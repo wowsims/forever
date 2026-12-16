@@ -1,10 +1,11 @@
 import { creatureFamilyValues, mobTypeEnumValues, setMobType } from '@features/encounter/model/conditions';
 import type { BooleanPickerConfig, ChoiceFieldConfig, NumberFieldConfig } from '@features/inputs/configs';
 import type { ListItemsConfig } from '@features/inputs/hooks/useListItems';
-import { SpellSchool, Stat, Target as TargetProto } from '@generated/proto/common';
+import { Class, SpellSchool, Stat, Target as TargetProto } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import { tankIndexOptions, translateSpellSchool, translateStat } from '@i18n/localization';
-import { CREATURE_ARMOR_BY_LEVEL } from '@sim/proto/sim_tables_auto_gen';
+import { getClassI18nKey } from '@i18n/entity_mapping';
+import { tankIndexOptions, translateClass, translateSpellSchool, translateStat } from '@i18n/localization';
+import { CREATURE_ARMOR_BY_CLASS } from '@sim/proto/sim_tables_auto_gen';
 import { Encounter } from '@sim/raid/encounter';
 import { subscribeEncounterField } from '@sim/state/subscriptions';
 import { distinct } from '@sim/utils/collections';
@@ -120,8 +121,36 @@ export const levelConfig = ({ idPrefix, getTarget, modifyTarget }: TargetFieldCo
 		trackEvent({ action: 'settings', category: 'targets', label: 'level', value: newValue });
 		modifyTarget(target => {
 			target.level = newValue;
-			const armor = CREATURE_ARMOR_BY_LEVEL[newValue];
-			if (armor !== undefined) target.stats[Stat.StatArmor] = armor;
+			setCreatureArmor(target);
+		});
+	},
+});
+
+const unitClassOf = (target: TargetProto) => (CREATURE_ARMOR_BY_CLASS[target.unitClass] ? target.unitClass : Class.ClassWarrior);
+
+/** The armor a creature of the target's level and class has. */
+const setCreatureArmor = (target: TargetProto) => {
+	const armor = CREATURE_ARMOR_BY_CLASS[unitClassOf(target)]?.[target.level];
+	if (armor !== undefined) target.stats[Stat.StatArmor] = armor;
+};
+
+const unitClassValues = Object.keys(CREATURE_ARMOR_BY_CLASS).map(key => {
+	const value = Number(key) as Class;
+	return { name: translateClass(getClassI18nKey(value)), value };
+});
+
+export const unitClassConfig = ({ idPrefix, getTarget, modifyTarget }: TargetFieldContext): ChoiceFieldConfig<null> => ({
+	id: targetId(idPrefix, 'unit-class'),
+	label: i18n.t('settings_tab.encounter.unit_class.label'),
+	labelTooltip: i18n.t('settings_tab.encounter.unit_class.tooltip'),
+	values: unitClassValues,
+	getValue: () => unitClassOf(getTarget()),
+	setValue: (_: null, newValue: number) => {
+		trackEvent({ action: 'settings', category: 'targets', label: 'unit_class', value: newValue });
+		modifyTarget(target => {
+			// A warrior stays unset, so a preset target still reads as that preset.
+			target.unitClass = newValue === Class.ClassWarrior ? Class.ClassUnknown : newValue;
+			setCreatureArmor(target);
 		});
 	},
 });

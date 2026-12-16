@@ -22,7 +22,7 @@ import { UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 import type { StoreField } from '../hooks/useStoreField';
 import type { Player, SpecConfigData } from '../player/player';
 import type { EquippedItem } from '../proto/equipped_item';
-import { Stats, type StatSets, type UnitStat, unitStatsOf } from '../proto/stats';
+import { EVERY_SPEC_STATS, Stats, type StatSets, type UnitStat, unitStatsOf } from '../proto/stats';
 import { targetMobType } from '../proto/target';
 import { memoLast } from '../utils/misc';
 
@@ -164,7 +164,7 @@ type EnchantRelevanceSpec = Pick<SpecConfigData<any>, 'epStats' | 'epPseudoStats
 const enchantRelevanceCache = new WeakMap<EnchantRelevanceSpec, StatSets>();
 
 // Whether an enchant counts under the consumables' rule on the stats the spec weighs. Enchants are weighed by the
-// spec's EP stats alone, not by its consumableStats.
+// spec's EP stats and EVERY_SPEC_STATS, not by its consumableStats.
 export function isEnchantRelevantFor(enchant: Enchant, specConfig: EnchantRelevanceSpec): boolean {
 	const grantedStats: Stat[] = enchant.stats.flatMap((value, stat) => (value ? [stat] : []));
 	if (enchant.weaponDamage) grantedStats.push(Stat.StatPhysicalDamage);
@@ -173,7 +173,7 @@ export function isEnchantRelevantFor(enchant: Enchant, specConfig: EnchantReleva
 
 	let relevant = enchantRelevanceCache.get(specConfig);
 	if (!relevant) {
-		relevant = { stats: consumableStatsOf({ epStats: specConfig.epStats }), pseudoStats: consumablePseudoStatsOf(specConfig) };
+		relevant = { stats: consumableStatsOf({ epStats: [...specConfig.epStats, ...EVERY_SPEC_STATS] }), pseudoStats: consumablePseudoStatsOf(specConfig) };
 		enchantRelevanceCache.set(specConfig, relevant);
 	}
 	const { stats, pseudoStats } = relevant;
@@ -241,12 +241,13 @@ export function consumableAllowed(consumable: Consumable, user: ConsumableUser):
 	return !consumable.raceAllowlist.length || consumable.raceAllowlist.includes(user.getRace());
 }
 
-// Whether the consumable does something for these stats: a stat among them, a percent among them, a
-// resource they use, or, for a consumable that grants none of these, an effect of another kind.
+// Whether the consumable does something for these stats: damage to enemies, a stat among them, a percent
+// among them, a resource they use, or, for a consumable that grants none of these, an effect of another kind.
 function isConsumableRelevant(consumable: Consumable, db: SpellEffectSource, stats: Set<Stat>, pseudoStats: Set<PseudoStat>): boolean {
 	const { grantedStats, grantedPseudoStats, restores } = factsOf(consumable, db);
 	if (
 		consumable.buffsMainStat ||
+		consumable.damages ||
 		grantedStats.some(stat => stats.has(stat)) ||
 		grantedPseudoStats.some(pseudoStat => pseudoStats.has(pseudoStat)) ||
 		restores.some(resource => restoresForSpec(resource, stats))

@@ -1,13 +1,14 @@
 import { usePendingIcon, useResolvedIcon } from '@sim/hooks/useResolvedIcon';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import type { Player } from '@sim/player/player';
+import { batch } from '@sim/state/batch';
 import type { StoreSubscribe } from '@sim/state/subscriptions';
 import { MultiIconPicker } from '@ui-kit/MultiIconPicker';
 
 import { keptTooltipOf, overwrittenOf } from '../../input';
 import { valuePicked } from '../ConnectedIconEnumPicker/utils';
 import { ConnectedIconPicker } from '../ConnectedIconPicker';
-import type { MultiIconPickerConfig } from './types';
+import type { MultiIconPickerConfig, MultiIconPickerItemConfig } from './types';
 
 export interface ConnectedMultiIconPickerProps<ModObject> {
 	modObject: ModObject;
@@ -24,6 +25,23 @@ const firstActiveInput = <ModObject,>(config: MultiIconPickerConfig<ModObject>, 
 	}
 	return null;
 };
+
+// An exclusive group's input clears the group's other picks before it takes its own.
+const pickedAlone = <ModObject,>(
+	config: MultiIconPickerConfig<ModObject>,
+	input: MultiIconPickerItemConfig<ModObject>,
+): MultiIconPickerItemConfig<ModObject> => ({
+	...input,
+	setValue: (modObject: ModObject, value: unknown) =>
+		batch(() => {
+			if (valuePicked(input, value)) {
+				for (const other of config.inputs) {
+					if (other !== input && valuePicked(other, other.getValue(modObject))) other.setValue(modObject, other.states === 2 ? false : 0);
+				}
+			}
+			input.setValue(modObject, value);
+		}),
+});
 
 export const ConnectedMultiIconPicker = <ModObject,>({ modObject, config, subscribe, onClear, testId }: ConnectedMultiIconPickerProps<ModObject>) => {
 	// Subscribed only to re-render on each notification: the reads below take `config` from the render, so a new
@@ -58,7 +76,11 @@ export const ConnectedMultiIconPicker = <ModObject,>({ modObject, config, subscr
 			testId={testId}>
 			{/* The menu is a row of bare swatches: each input's label would sit beside its icon, and the icon's tooltip names it. */}
 			{config.inputs.map((input, index) => (
-				<ConnectedIconPicker key={index} modObject={modObject} config={{ ...input, label: undefined }} />
+				<ConnectedIconPicker
+					key={index}
+					modObject={modObject}
+					config={{ ...(config.exclusive ? pickedAlone(config, input) : input), label: undefined }}
+				/>
 			))}
 		</MultiIconPicker>
 	);

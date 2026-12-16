@@ -1,7 +1,7 @@
 # EV-0183: Proc rates of fifteen weapons from the second 2026-11-22 sweep
 
 - Claim: each weapon below procs at the rate its section gives, priced on the weapon base speed of each hit that rolls
-  it; Glacial Blade's and Mug O' Hurt's rates are measured, and the others observed.
+  it; Glacial Blade's, Hedgecutter's and Mug O' Hurt's rates are measured, and the others observed.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each weapon's section lists, from
   every wearer stream on disk for the 15 weapons; 193 reports in all for them, of the count's 3,714
 - Game build: 1.60.1.70862 to 1.60.1.71037 by report date (70888 from 2026-11-10 15:11 UTC in the US and 2026-11-11
@@ -10,9 +10,9 @@
   The sim's database is 1.60.1.71037, push 114332; the hotfix each player ran is not recorded
 - Date: 2026-11-06 to 2026-11-22
 - Pull request: #1180
-- Later count: Hedgecutter, §Count of the 2026-11-06 to 2026-11-23 reports
 - Later count: Electrified Dagger, §Count of the 2026-11-13 to 2026-11-26 reports
 - Later count: Glacial Blade, §Count of the 2026-11-13 to 2026-12-02 reports
+- Later count: Hedgecutter, §Count of the 2026-11-24 to 2026-12-14 reports
 
 ## Method
 
@@ -270,33 +270,44 @@ pzqmvw9ArhNPF4gT 1-3; qab9ZtVfnGh7FkcL 4-36; qp46TzYx1NdJZPKt 4; rPGWNVBTzfc1x3h
 vQGbV31mYyzN4Xhq 1-2, 4-5; vwdFz2YXJHbxCQqn 1; wkrzY3mDh7RGfMc2 54; wyxgXLcZz4qNTJBr 1-10; x4vVKBRGNzWahw6Q 1;
 yDwBXH4grxq316kv 1-7; ytAkVpZLQWFDf72z 2-4; z1dafpqhmA8LgTB7 1; zFadBfPncVwqt2YJ 1; zFgthGWvPMJ6aDLc 1-5.
 
-## Hedgecutter (item 18498, spell 1302344): 1.95, observed
+## Hedgecutter (item 18498, spell 1302344): 2.05, measured
 
-- Count: §Count of the 2026-11-06 to 2026-11-23 reports
+- Count: §Count of the 2026-11-24 to 2026-12-14 reports
 
-449 procs on 7,225 rolling hits, 11 wearers, 11 runs, in the main hand or the off hand: all hits 1.96 [1.77, 2.14].
+10,106 procs on 155,964.3 rolling hits, 92 wearers, 133 runs, in the main hand or the off hand: all hits 2.046 [2.007,
+2.090].
 
-- Rate: all hits, which the one-hand white rate agrees with.
-- Observed on the owner's call (2026-11-24): the interval's lower end, 1.772, is just above 90% of the rate, 1.755.
-- The earlier count's reports read 1.77 on 220 procs, the new reports 2.19 on 229.
-- One-hand white: 2.11 [1.62, 2.70], 62 procs on 929 lone units, 3 wearers (a Poisson interval: under 5 wearers).
-- Dual-wield white, which sets no rate: 1.74 [1.35, 2.07], 134 procs on 2,427 lone units, 8 wearers.
-- Specials: 2.15 [1.43, 3.10], 28 procs on 412 lone units, 4 wearers (a Poisson interval: under 5 wearers).
-- Two-roll abilities are priced as one roll: 1.71, 2 procs on 37 lone units (Execute 2 on 26 and Mongoose Bite 0 on 11).
-  They are left out of the rate.
-- Direct: window [-10, 100] ms, median 0 ms, 98th percentile 0 ms, 164 isolated hits.
-- Swapped stretches: dropping them (17 active minutes, 7% of hits, in 1 run) moved the read from 1.82 to 1.96.
-- Reports from 2026-11-16 to 2026-11-23.
+- Rate: all hits, which the one-hand white and specials rates agree with.
+- The rate rests on the point estimate. The interval's low end, 2.007, sits under 2.025, the edge between 2.0 and 2.05.
+  The read before the swap drop is 2.025.
+- Paladins count. They read 1.998 [1.952, 2.062], 3,982 procs, 21 wearers. The other classes read 2.079 [2.027,
+  2.128], 6,124 procs, 71 wearers. The two overlap.
+- Hands: 85 runs in the main hand and 48 in the off hand. The white swings of 67 dual-wield runs are split between the
+  hands, 63 runs by damage and 4 by the weapons' speeds.
+- One-hand white: 2.068 [1.920, 2.193], 1,159 procs on 17,700 lone units, 50 wearers. Without paladins it reads 2.076
+  [1.928, 2.204], 1,083 procs on 16,475 lone units, 29 wearers.
+- Dual-wield white, which sets no rate: 1.995 [1.880, 2.091], 1,339 procs on 21,192 lone units, 45 wearers.
+- Specials: 2.094 [1.971, 2.216], 702 procs on 10,589 lone units, 57 wearers.
+- Paladins' lone units: one-hand white 1.959 [1.633, 2.373], 76 procs on 1,225, and specials 2.007 [1.657, 2.380], 145
+  procs on 2,282.
+- Two-roll abilities, priced as one roll: 0.89, 4 procs on 142 lone units, left out of the rate.
+- Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 1,324 isolated hits.
+- Swapped stretches: dropping them (35.9 active minutes, 1% of hits, in 3 runs) moved the read from 2.025 to 2.046.
+- Players who proc it with no gear showing the weapon add 6 wearers. With them the read is 2.044 [2.004, 2.090],
+  10,208 procs on 157,683 rolling hits.
+- Reports from 2026-11-25 to 2026-12-14, 133 in all: 4 on build 71091, 42 on 71139, 25 on 71309 and 62 on 71346.
 
-| Class   | Wearers | Procs |  Hits |  PPM |
-| ------- | ------: | ----: | ----: | ---: |
-| Warrior |       6 |   263 | 3,891 | 2.13 |
-| Rogue   |       3 |   144 | 2,605 | 1.75 |
-| Hunter  |       2 |    42 |   729 | 1.82 |
+| Class   | Wearers | Procs |     Hits |   PPM |
+| ------- | ------: | ----: | -------: | ----: |
+| Warrior |      56 | 5,318 | 80,693.4 | 2.081 |
+| Paladin |      21 | 3,982 |   62,929 | 1.998 |
+| Rogue   |       9 |   684 | 10,538.9 | 2.050 |
+| Hunter  |       6 |   122 |    1,803 | 2.137 |
 
-Reports and fights: DcykPCwKQNzq7btT 4; TG7ZMLJB1cYAhq4k 1-3, 5-6; WRta3xn1PLJqj2rp 3; XWbYtZ6mTHND2G3P 1-3;
-ZhyVJcb2v1zaLx3j 10-50; dCzLqgx2cBH31Jwb 50-103; dx7pZB298K6DYgnh 2, 4; gdBnpzCGaJ2THt3y 1; jfNB6a8wchntJC7v 59, 61-63,
-65-67; qFnZWz3fpbdBVQrg 1-2; xD7kTXQ3LYFCVjP8 4-5, 7-23.
+Reports and fights, the 10 with the most procs: 2pC7rFNZxzqjJQhn 4-10; 9r4YhwAQZ2XnxMaT 1, 3-16; Ghf3TV6HBAmXqbDd
+17-18, 20-22; GranT8cX72h931ZB 1-2; LH3zgJhNfcmW647T 3-6; Lv8Zjt6MJDYPAVzh 27-28, 39-46, 48-54, 56-71, 73-82, 84;
+WRkGA1dtJf7ZwbB9 1-3, 5-14, 16-21, 23-26, 28, 30-35, 37-39, 43-52, 54-58; ftv9zFkVRJwNdnb8 1-15, 17-52;
+mqCBhRNDF4YXjPzW 1-12; zM3kmrqyGpxZ4h9f 1, 3-4.
 
 ## Mug O' Hurt (item 4090, spell 13496): 2.15, measured
 
@@ -464,20 +475,6 @@ ah4jpXRfKY7FrPdG 1-5; b1ZxqrmHWn48MYQ9 1-3; cfBNnYH4Xp18F3bk 1-15; dfpkK4jbyY97L
 qGzkgDbAXjpc8Qad 1-5; rFcbq4XAamKhZ8gk 1-3; tbJx8pVKDrMBCYaP 1-4; wrx8NJY1tZKFgkyq 2-6; xMB7vGKDqz6knCW3 1-5;
 zD4VF1278AymkKXY 4-5.
 
-## Count of the 2026-11-06 to 2026-11-23 reports
-
-- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights the Hedgecutter section lists,
-  from every wearer stream on disk for it; 36 reports in all for the count, 11 of them for Hedgecutter
-- Game build: 1.60.1.70862 to 1.60.1.71037 by report date (70888 from 2026-11-10 15:11 UTC in the US and 2026-11-11
-  02:19 UTC in the EU, 70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19 UTC, 71037 from 2026-11-20 18:23
-  UTC); 20 reports of the count start after hotfix push 114313 (2026-11-20 23:47 UTC), 7 of them for Hedgecutter, and
-  none start after 2026-11-24 01:00 UTC. The sim's database is 1.60.1.71037, push 114366; the hotfix each player ran is
-  not recorded
-- Date: 2026-11-06 to 2026-11-23
-- Pull request: #1198
-
-The count is EV-0186 §Method, run on this weapon.
-
 ## Count of the 2026-11-13 to 2026-11-26 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights the Electrified Dagger section
@@ -505,3 +502,14 @@ The count is EV-0221 §Method, run on this weapon.
 - Pull request: #1345
 
 The count is EV-0247 §Method, run on this weapon.
+
+## Count of the 2026-11-24 to 2026-12-14 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, dungeons and the raids of zones 3001 to 3003), the 133 reports from
+  2026-11-24 01:00 UTC on that show a Hedgecutter wearer; the Hedgecutter section gives the reports with the most procs
+- Game build: 1.60.1.71091 to 1.60.1.71346 by report date (71139 from 2026-11-25 19:14 UTC in the US and the EU, 71309
+  from 2026-12-05 00:57 UTC, 71346 from 2026-12-09 00:58 UTC); the hotfix each player ran is not recorded
+- Date: 2026-11-25 to 2026-12-14
+- Pull request: #1573
+
+The count is EV-0136 §Count of the 2026-11-24 to 2026-12-14 reports, run on this weapon.

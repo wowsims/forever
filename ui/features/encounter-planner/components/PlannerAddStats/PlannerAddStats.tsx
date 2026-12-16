@@ -22,6 +22,7 @@ import {
 	tankIndexConfig,
 	type TargetFieldContext,
 	type TargetSection,
+	unitClassConfig,
 } from './utils/configs';
 
 export interface PlannerAddStatsProps {
@@ -101,6 +102,7 @@ export const PlannerAddStats = ({ target, onModify, idPrefix, identity = [], thr
 					{choice(mobTypeConfig(context))}
 					{choice(creatureFamilyConfig(context, target))}
 					{choice(levelConfig(context))}
+					{choice(unitClassConfig(context))}
 					{statFields('basics')}
 					{toggle(bleedImmuneConfig(context))}
 				</FieldGrid>

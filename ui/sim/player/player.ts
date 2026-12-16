@@ -34,7 +34,6 @@ import {
 	DatabaseFilters,
 	DungeonDifficulty,
 	FactionFilter,
-	RaidFilterOption,
 	SourceFilterOption,
 	UIEnchant as Enchant,
 	UIItem as Item,
@@ -63,6 +62,7 @@ import { ConsumableSlot, isEnchantRelevantFor, relevantConsumableIds } from '../
 import { ItemSwapSettings } from '../settings/item_swap_settings';
 import { Sim, type StatWeightsOptions } from '../sim';
 import { batch } from '../state/batch';
+import type { RefStatKind } from '../state/serialization';
 import { deleteKeyed, patchKeyed, PLAYER_FIELDS, PlayerField, PlayerSlice, seedKeyed, zeroVersions } from '../state/sim_store';
 import { playerBrokenTalentNames, playerNormalizedTalentsString, playerTalentStringToProto } from '../talents/factory';
 import { arrayEquals, omitDeep, stringComparator } from '../utils/collections';
@@ -279,6 +279,7 @@ export interface SpecConfigData<SpecType extends Spec> extends PlayerConfig<Spec
 	epStats: Array<Stat>;
 	epPseudoStats?: Array<PseudoStat>;
 	consumableStats?: Array<Stat>;
+	consumablesAtAnyLevel?: ReadonlyArray<number>;
 	// Per-spec override for the default EP ratios. It must be exactly numEpRatios long.
 	epRatios?: Array<number>;
 	displayStats?: Array<UnitStat>;
@@ -468,11 +469,11 @@ export class Player<SpecType extends Spec> {
 
 	// Stat-weight reference stats, persisted with the settings and sharing one
 	// 'epRefStat' version counter.
-	getRefStat(kind: 'dpsRefStat' | 'healRefStat' | 'tankRefStat'): Stat | undefined {
+	getRefStat(kind: RefStatKind): Stat | undefined {
 		return this.slice()[kind] as Stat | undefined;
 	}
 
-	setRefStat(kind: 'dpsRefStat' | 'healRefStat' | 'tankRefStat', stat: Stat | undefined) {
+	setRefStat(kind: RefStatKind, stat: Stat | undefined) {
 		if (this.slice()[kind] === stat) return;
 		this.write({ [kind]: stat }, ['epRefStat']);
 	}
@@ -1345,16 +1346,6 @@ export class Player<SpecType extends Spec> {
 
 	static WEAPON_SLOTS: Array<ItemSlot> = [ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand];
 
-	static readonly RAID_IDS: Partial<Record<RaidFilterOption, number>> = {
-		[RaidFilterOption.RaidMC]: 2717,
-		[RaidFilterOption.RaidOny]: 2159,
-		[RaidFilterOption.RaidBWL]: 2677,
-		[RaidFilterOption.RaidZG]: 1977,
-		[RaidFilterOption.RaidAQ20]: 3429,
-		[RaidFilterOption.RaidAQ40]: 3428,
-		[RaidFilterOption.RaidNaxx]: 3456,
-	};
-
 	// The game files give a quest reward no required level, since the quest carries it. Such an item is placed
 	// by its item level, which tracks the level that equips it: 60 from item level 60, 5 below it otherwise.
 	static requiredLevelOf(item: Item): number {
@@ -1416,11 +1407,7 @@ export class Player<SpecType extends Spec> {
 		// An item shows while one of its sources counts as ticked: its kind is ticked and, for a drop in a raid zone, that raid
 		// is ticked too. PvP is a tag rather than a place, so unticking PvP hides every PvP item whatever its other sources.
 		const pvpTicked = filters.sources.includes(SourceFilterOption.SourcePvp);
-		const untickedRaidZones = new Set(
-			Object.entries(Player.RAID_IDS)
-				.filter(([raidOption]) => !filters.raids.includes(parseInt(raidOption)))
-				.map(([, zoneId]) => zoneId),
-		);
+		const untickedRaidZones = new Set(filters.hiddenRaidZoneIds);
 		itemData = filterItems(itemData, item => {
 			if (!item.sources.length) return true;
 			if (!pvpTicked && item.sources.some(itemSrc => itemSrc.source.oneofKind == 'pvp')) return false;
@@ -1604,6 +1591,11 @@ export class Player<SpecType extends Spec> {
 					proto.rotation.type = APLRotationType.TypeAuto;
 				}
 				this.setAplRotation(proto.rotation || APLRotation.create());
+				// A payload such as a SIML setup can hold the threshold outside the rotation. The timings stay the rotation's,
+				// and a zero there, as in `cooldowns: {}`, leaves the rotation's threshold.
+				if (proto.cooldowns?.hpPercentForDefensives) {
+					this.setSimpleCooldowns({ ...this.getSimpleCooldowns(), hpPercentForDefensives: proto.cooldowns.hpPercentForDefensives });
+				}
 			}
 			if (loadCategory(SimSettingCategories.Consumes)) {
 				this.setConsumes(proto.consumables || ConsumesSpec.create());

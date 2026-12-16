@@ -27,7 +27,7 @@ type Simulation struct {
 
 	Options *proto.SimOptions
 
-	rand          Rand
+	rand          *SplitMix64
 	deathRand     Rand // The kill rolls of target deaths, apart from the combat rolls, so gear does not move them.
 	planRand      Rand // The encounter plan's jitter, apart from the combat rolls.
 	addDebuffRand Rand // The rolls of the add debuff jitter, apart from the combat rolls, so gear does not move them.
@@ -67,6 +67,7 @@ type Simulation struct {
 	tasks       []Task
 
 	movingUnits []*Unit // Units on a walk, whose position advance keeps current.
+	manaTicks   manaTicks
 
 	isInPrepull bool
 	isResetting bool // A health curve set now waits for the first advance to move the target's execute phase.
@@ -426,6 +427,9 @@ func newSimWithEnv(env *Environment, simOptions *proto.SimOptions, signals simsi
 // Test results are very sensitive to the exact order of RandomFloat() calls, so
 // tests use a separate rand object for each callsite, distinguished by the label string.
 func (sim *Simulation) RandomFloat(label string) float64 {
+	if !sim.isTest {
+		return sim.rand.NextFloat64()
+	}
 	return sim.labelRand(label).NextFloat64()
 }
 
@@ -637,6 +641,7 @@ func (sim *Simulation) reset() {
 
 	sim.tasks = sim.tasks[:0]
 	sim.minTaskTime = NeverExpires
+	sim.manaTicks.reset(sim)
 
 	sim.movingUnits = sim.movingUnits[:0]
 
@@ -714,6 +719,14 @@ func (sim *Simulation) runPendingActions() {
 func (sim *Simulation) Step() bool {
 	last := len(sim.pendingActions) - 1
 	pa := sim.pendingActions[last]
+
+	// An aura expires at its own time, so what its expiry changes counts from then even when no other
+	// event comes at it.
+	if expires := sim.minTrackerTime; expires > sim.CurrentTime && expires < pa.NextActionAt && expires < sim.minWeaponAttackTime &&
+		expires < sim.minTaskTime && expires <= sim.endOfCombatDuration {
+		sim.advance(expires)
+		return false
+	}
 
 	if pa.NextActionAt >= sim.minWeaponAttackTime && sim.minWeaponAttackTime <= sim.minTaskTime {
 		if sim.minWeaponAttackTime > sim.endOfCombatDuration {
@@ -809,21 +822,18 @@ func (sim *Simulation) AddPendingAction(pa *PendingAction) {
 	pa.cancelled = false
 	// The queue is sorted with the next action at the end, and most new actions
 	// are near-term, so scan from the end to find the insertion point.
-	pas := sim.pendingActions
-	k := len(pas)
+	pas := append(sim.pendingActions, pa)
+	k := len(pas) - 1
 	for k > 1 {
 		v := pas[k-1]
 		if v.NextActionAt < pa.NextActionAt || (v.NextActionAt == pa.NextActionAt && v.Priority >= pa.Priority) {
+			pas[k] = v
 			k--
 			continue
 		}
 		break
 	}
-	pas = append(pas, pa)
-	if k < len(pas)-1 {
-		copy(pas[k+1:], pas[k:])
-		pas[k] = pa
-	}
+	pas[k] = pa
 	sim.pendingActions = pas
 }
 

@@ -3,6 +3,7 @@ import { JSON_IMPORTER } from '@features/import-export/importers/json';
 import { Player as PlayerProto } from '@generated/proto/api';
 import {
 	AddWave,
+	Class,
 	Encounter as EncounterProto,
 	EncounterPlan,
 	HealthKeyframe,
@@ -20,7 +21,7 @@ import {
 import { IndividualSimSettings, UIDatabase } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { CURRENT_API_VERSION } from '@sim/constants/other';
-import { CREATURE_ARMOR_BY_LEVEL } from '@sim/proto/sim_tables_auto_gen';
+import { CREATURE_ARMOR_BY_CLASS } from '@sim/proto/sim_tables_auto_gen';
 import { Encounter } from '@sim/raid/encounter';
 import { MY_ENCOUNTERS_STORAGE_KEY } from '@sim/state/storage_keys';
 import { renderWithHost } from '@testing/react';
@@ -159,8 +160,8 @@ describe('EncounterPlanner', () => {
 		let addDialog = screen.getByTestId('encounter-planner-add-dialog');
 		expect(within(addDialog).getByTestId('sim-dialog-title').textContent).toBe('Dynamic Add');
 		await pickLevel(addDialog, 61);
-		expect(CREATURE_ARMOR_BY_LEVEL[61]).toBeGreaterThan(0);
-		expect(armorField(addDialog)).toBe(String(CREATURE_ARMOR_BY_LEVEL[61]));
+		expect(CREATURE_ARMOR_BY_CLASS[Class.ClassWarrior]![61]).toBeGreaterThan(0);
+		expect(armorField(addDialog)).toBe(String(CREATURE_ARMOR_BY_CLASS[Class.ClassWarrior]![61]));
 		await commit(within(addDialog).getByLabelText('Health'), '9000');
 		await act(async () => void fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' }));
 		await waitFor(() => expect(screen.queryByTestId('encounter-planner-add-dialog')).toBeNull());
@@ -172,7 +173,7 @@ describe('EncounterPlanner', () => {
 			fireEvent.click(edit);
 		});
 		addDialog = screen.getByTestId('encounter-planner-add-dialog');
-		expect(armorField(addDialog)).toBe(String(CREATURE_ARMOR_BY_LEVEL[61]));
+		expect(armorField(addDialog)).toBe(String(CREATURE_ARMOR_BY_CLASS[Class.ClassWarrior]![61]));
 		await act(async () => void fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' }));
 		await waitFor(() => expect(screen.queryByTestId('encounter-planner-add-dialog')).toBeNull());
 		expect(document.activeElement).toBe(edit);
@@ -181,7 +182,7 @@ describe('EncounterPlanner', () => {
 		const [first, second] = encounter.getPlan().addWaves[0].adds;
 		expect(first).toEqual(DYNAMIC_ADD);
 		expect(second.level).toBe(61);
-		expect(second.stats[Stat.StatArmor]).toBe(CREATURE_ARMOR_BY_LEVEL[61]);
+		expect(second.stats[Stat.StatArmor]).toBe(CREATURE_ARMOR_BY_CLASS[Class.ClassWarrior]![61]);
 		expect(second.stats[Stat.StatHealth]).toBe(9000);
 	});
 
@@ -196,13 +197,13 @@ describe('EncounterPlanner', () => {
 		const addDialog = screen.getByTestId('encounter-planner-add-dialog');
 		expect(within(addDialog).getByLabelText('Level').textContent).toContain('63');
 		await pickLevel(addDialog, 60);
-		expect(armorField(addDialog)).toBe(String(CREATURE_ARMOR_BY_LEVEL[60]));
+		expect(armorField(addDialog)).toBe(String(CREATURE_ARMOR_BY_CLASS[Class.ClassWarrior]![60]));
 
 		await clickButton('Done');
 		await clickButton('Save');
 		const [savedAdd] = encounter.getPlan().addWaves[0].adds;
 		expect(savedAdd.level).toBe(60);
-		expect(savedAdd.stats[Stat.StatArmor]).toBe(CREATURE_ARMOR_BY_LEVEL[60]);
+		expect(savedAdd.stats[Stat.StatArmor]).toBe(CREATURE_ARMOR_BY_CLASS[Class.ClassWarrior]![60]);
 	});
 
 	it('adds a wave in the draft, moves and edits it, and saves it to the store as fractions', async () => {

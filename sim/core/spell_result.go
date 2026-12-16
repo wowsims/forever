@@ -70,6 +70,13 @@ func (resultCache SpellResultCache) Get(target *Unit) *SpellResult {
 	return result
 }
 
+// Frees the results an iteration left in use.
+func (resultCache SpellResultCache) reset() {
+	for _, result := range resultCache {
+		result.inUse = false
+	}
+}
+
 func (spell *Spell) NewResult(target *Unit) *SpellResult {
 	result := spell.resultCache.Get(target)
 	result.Target = target
@@ -321,12 +328,11 @@ func (spell *Spell) SpellChanceToMiss(attackTable *AttackTable) float64 {
 
 // The spell miss chance with the given level-based miss in place of the attack table's, e.g. a wand hand's.
 func (spell *Spell) spellChanceToMiss(attackTable *AttackTable, baseMissChance float64) float64 {
-	// hitChance = baseLevelHit * (1 - averageResist) + spellHitBonus, with no miss floor:
-	// Forever has no 1% minimum miss. The spell hit bonus is added after the resistance roll, which
-	// is why spell hit above the level-based miss counteracts resistance for binary spells.
+	// No miss floor: Forever has no 1% minimum miss. Spell hit is added after a binary spell's resistance roll, so
+	// spell hit above the level-based miss counteracts resistance.
 	baseHitChance := 1 - baseMissChance
 	if spell.Flags.Matches(SpellFlagBinary) {
-		baseHitChance *= attackTable.GetBinaryHitChance(spell)
+		baseHitChance = attackTable.Defender.binaryHitChance(spell, attackTable.Attacker, baseMissChance)
 	}
 	hitChance := baseHitChance + spell.SpellHitChance(attackTable.Defender)
 	return math.Max(0, 1-hitChance)
@@ -482,17 +488,25 @@ func (spell *Spell) CalcDamage(sim *Simulation, target *Unit, baseDamage float64
 	baseDamage *= spell.VersusBonus.Against(target)
 	// Flat physical damage bonus in EV-0196.
 	if spell.BonusCoefficient > 0 {
-		baseDamage += spell.BonusCoefficient * spell.BonusDamage(attackTable)
+		baseDamage += spell.BonusCoefficient * spell.BonusDamage(attackTable) * spell.BonusRoll(sim)
 	} else if spell.Flags.Matches(SpellFlagPhysicalSchoolDamage) {
 		baseDamage += spell.BonusBaseDamage
 	} else if spell.SpellSchool.Matches(SpellSchoolPhysical) {
 		baseDamage += spell.BonusDamage(attackTable)
 	}
-	// A spell-school hit rolls its whole amount once power is added, not its base alone.
-	if spell.DirectVariance > 0 && !spell.expecting {
-		baseDamage *= sim.RollWithLabel(1-spell.DirectVariance/2, 1+spell.DirectVariance/2, "Damage Roll")
+	if spell.WholeHitVariance > 0 && !spell.expecting {
+		baseDamage *= sim.RollWithLabel(1-spell.WholeHitVariance/2, 1+spell.WholeHitVariance/2, "Damage Roll")
 	}
 	return spell.calcDamageInternal(sim, target, baseDamage, attackerMultiplier*spell.areaShare(), false, outcomeApplier)
+}
+
+// The multiplier on the power a spell-school hit or a heal adds: one roll within ±BonusVariance/2, apart
+// from the base's own roll (EV-0267), and 1 while an expected-damage call runs.
+func (spell *Spell) BonusRoll(sim *Simulation) float64 {
+	if spell.BonusVariance == 0 || spell.expecting {
+		return 1
+	}
+	return sim.RollWithLabel(1-spell.BonusVariance/2, 1+spell.BonusVariance/2, "Bonus Roll")
 }
 
 func (spell *Spell) areaShare() float64 {
@@ -899,10 +913,7 @@ func (spell *Spell) calcHealingInternal(sim *Simulation, target *Unit, baseHeali
 }
 func (spell *Spell) CalcHealing(sim *Simulation, target *Unit, baseHealing float64, outcomeApplier OutcomeApplier) *SpellResult {
 	if spell.BonusCoefficient > 0 {
-		baseHealing += spell.BonusCoefficient * spell.HealingPower(target)
-	}
-	if spell.DirectVariance > 0 && !spell.expecting {
-		baseHealing *= sim.RollWithLabel(1-spell.DirectVariance/2, 1+spell.DirectVariance/2, "Healing Roll")
+		baseHealing += spell.BonusCoefficient * spell.HealingPower(target) * spell.BonusRoll(sim)
 	}
 	return spell.calcHealingInternal(sim, target, baseHealing, spell.CasterHealingMultiplier(), outcomeApplier)
 }

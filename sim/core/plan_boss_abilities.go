@@ -242,7 +242,7 @@ func (ability *planBossAbility) registerStrike() {
 		Cast: CastConfig{IgnoreHaste: true},
 
 		ApplyEffects: func(sim *Simulation, target *Unit, spell *Spell) {
-			baseDamage := spell.Unit.AutoAttacks.MH().EnemyWeaponDamage(sim, spell.MeleeAttackPower(target), spell.Unit.PseudoStats.DamageSpread)
+			baseDamage := spell.Unit.AutoAttacks.MH().EnemyWeaponDamage(sim, spell.MeleeAttackPower(target), spell.Unit.PseudoStats.DamageSpread, spell.Unit.PseudoStats.CreatureMeleeDamageMod)
 			spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeEnemyMeleeWhite)
 		},
 	})

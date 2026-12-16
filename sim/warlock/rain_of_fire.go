@@ -27,7 +27,7 @@ func (warlock *Warlock) registerRainOfFireRank(rankedSpell *spelldata.Spell) *co
 		spelldata.Flags(core.SpellFlagTenthResistance))
 	waveConfig.ClassSpellMask = WarlockSpellRainOfFire
 	waveConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealAoeDamage(sim, waveHit.Average(), spell.OutcomeMagicHitAndCrit)
+		spell.CalcAndDealAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, waveHit.RollPerTarget)
 	}
 	wave := warlock.RegisterSpell(waveConfig)
 

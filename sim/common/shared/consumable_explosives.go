@@ -53,19 +53,23 @@ func DamageCloudOf(row *spelldata.Spell) (cloud, damage *spelldata.Spell) {
 	return spelldata.Nil, spelldata.Nil
 }
 
-// Whether a consumable's spell deals damage to enemies: a hit or a damage over time of its own, or a
-// cloud's.
+// Whether a consumable's spell deals damage to enemies: a hit or a damage over time of its own, a
+// cloud's, or the ticks of an aura on the user.
 func ConsumableDamages(row *spelldata.Spell) bool {
 	if cloud, _ := DamageCloudOf(row); cloud != spelldata.Nil {
 		return true
 	}
-	return row.DamagesAnEnemy()
+	return row.DamagesAnEnemy() || row.DamageTickAura() != spelldata.NilEffect
 }
 
-// The spell a consumable that damages enemies registers: its cloud's, or the damage its own spell deals.
+// The spell a consumable that damages enemies registers: its cloud's, its aura's ticks, or the damage
+// its own spell deals.
 func consumableDamageSpell(character *core.Character, itemID int32, row *spelldata.Spell) core.SpellConfig {
 	if cloud, damage := DamageCloudOf(row); cloud != spelldata.Nil {
 		return cloudDamageSpell(character, itemID, row, cloud, damage)
+	}
+	if row.DamageTickAura() != spelldata.NilEffect {
+		return periodicDamageSpell(character, itemID, row)
 	}
 
 	return spellDataOnUseDamageSpell(character, row)
@@ -108,7 +112,7 @@ func NewSpellDataExplosive(itemID int32) {
 			config := consumableDamageSpell(character, itemID, row)
 			config.ActionID = core.ActionID{ItemID: itemID}
 			config.Flags |= core.SpellFlagExplosive | core.SpellFlagKeepsSwingTimer
-			config.Cast = consumableCast(character, itemEffect, row)
+			config.Cast = ConsumableCast(character, itemEffect, row)
 			if config.Cast.DefaultCast.CastTime > 0 {
 				config.Flags |= core.SpellFlagDropsQueuedSwing
 			}
@@ -148,10 +152,10 @@ func NewSpellDataExplosive(itemID int32) {
 // the character as a harmful spell hit, which is what a listener on spell damage taken hears.
 func registerCasterDamageSpell(character *core.Character, config core.SpellConfig, e *spelldata.Effect) *core.Spell {
 	config.ActionID = config.ActionID.WithTag(1)
-	config.DirectVariance = e.DirectVariance()
+	config.BonusVariance = e.BonusVariance()
 	var outcome core.OutcomeApplier
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, e.DirectAmount(sim), outcome)
+		spell.CalcAndDealDamage(sim, target, e.Roll(sim), outcome)
 	}
 	spell := character.RegisterSpell(config)
 	outcome = casterDamageOutcome(spell, spelldata.Find(e.SpellID).CannotCrit())

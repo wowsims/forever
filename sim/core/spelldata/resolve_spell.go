@@ -141,9 +141,9 @@ func SpellConfig(unit *core.Unit, s *Spell, opts ...SpellOpt) core.SpellConfig {
 	}
 	// An area centred on the caster, or a cone from it, reaches only the enemies inside it: a cast
 	// reaches the radius, and a proc or tick has no range. Damage centred on the caster does so even
-	// where the spell states a range. A cone, or an area on another effect, does so only where it
-	// states none.
-	if radius, ok := casterAreaRadius(s); ok && (config.MaxRange == 0 || damage.HitsAroundTheCaster()) {
+	// where the spell states a range, and so does damage its periodic trigger on the caster fires. A
+	// cone, or an area on another effect, does so only where it states none.
+	if radius, ok := casterAreaRadius(s); ok && (config.MaxRange == 0 || damage.HitsAroundTheCaster() || s.DamageTickAura().Trigger().DamageEffect().HitsAroundTheCaster()) {
 		config.MaxRange = core.TernaryFloat64(config.Flags.Matches(core.SpellFlagPassiveSpell), 0, float64(radius))
 	}
 	return config
@@ -197,7 +197,7 @@ func Magic(mask core.ProcMask) SpellOpt {
 		config.DamageMultiplier = 1
 		config.ThreatMultiplier = threatMultiplier(s)
 		config.BonusCoefficient = spellPowerCoeff(s)
-		config.DirectVariance = amountEffect(s).DirectVariance()
+		config.BonusVariance = amountEffect(s).BonusVariance()
 	}
 }
 

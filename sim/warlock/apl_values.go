@@ -2,6 +2,7 @@ package warlock
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/wowsims/forever/sim/core"
@@ -17,12 +18,12 @@ func (warlock *Warlock) NewAPLValue(rot *core.APLRotation, config *proto.APLValu
 	case *proto.APLValue_WarlockAssignedCurseIsActive:
 		return warlock.newValueWarlockAssignedCurseIsActive(rot, config.GetWarlockAssignedCurseIsActive())
 	case *proto.APLValue_WarlockBaneIsActiveOnAllTargets:
-		return &APLValueWarlockActiveOnAllTargets{spells: warlock.Banes, label: "Bane Is Active On All Targets"}
+		return &APLValueWarlockActiveOnAllTargets{spells: core.MapSlice(warlock.Banes, newDebuffReading), label: "Bane Is Active On All Targets"}
 	case *proto.APLValue_WarlockAssignedCurseIsActiveOnAllTargets:
 		// With no curse assigned it holds no spell and reads false, with no validation warning.
 		value := &APLValueWarlockActiveOnAllTargets{label: "Assigned Curse Is Active On All Targets (none)"}
 		if curse := warlock.GetAssignedCurse(); curse != nil {
-			value.spells = []*core.Spell{curse}
+			value.spells = []debuffReading{newDebuffReading(curse)}
 			value.label = fmt.Sprintf("Assigned Curse Is Active On All Targets (%s)", curse.ActionID)
 		}
 		return value
@@ -100,7 +101,7 @@ func (x *APLValueWarlockTimeToHalfTick) String() string {
 // True while every target that is up holds one of the spells.
 type APLValueWarlockActiveOnAllTargets struct {
 	core.DefaultAPLValueImpl
-	spells []*core.Spell
+	spells []debuffReading
 	label  string
 }
 
@@ -110,7 +111,7 @@ func (x *APLValueWarlockActiveOnAllTargets) Type() proto.APLValueType {
 
 func (x *APLValueWarlockActiveOnAllTargets) GetBool(sim *core.Simulation) bool {
 	for _, target := range sim.Encounter.ActiveTargetUnits {
-		if !anyActiveOn(x.spells, target) {
+		if !slices.ContainsFunc(x.spells, func(spell debuffReading) bool { return spell.activeOn(target) }) {
 			return false
 		}
 	}
@@ -130,17 +131,44 @@ func anyActiveOn(spells []*core.Spell, target *core.Unit) bool {
 	return false
 }
 
-// Whether the spell's dot or one of its debuffs is up on the target, read as it is: Banes and curses are
-// instant, so none is ever the running hardcast that the rotation reads as landed.
+// Whether the spell's dot or one of its debuffs is up on the target.
 func activeOn(spell *core.Spell, target *core.Unit) bool {
 	dot := spell.Dot(target)
 	return (dot != nil && dot.IsActive()) || spell.RelatedAuraArrays.AnyActive(target)
 }
 
+// A spell as a rotation value reads it: its dot or one of its debuffs up on the target, read as it is, since
+// Banes and curses are instant and never the running hardcast. The arrays come out of the RelatedAuraArrays
+// map once, as a value reads them every rotation pass and ranging over a map costs more than the check.
+type debuffReading struct {
+	spell *core.Spell
+	auras []core.AuraArray
+}
+
+func newDebuffReading(spell *core.Spell) debuffReading {
+	reading := debuffReading{spell: spell}
+	for _, auras := range spell.RelatedAuraArrays {
+		reading.auras = append(reading.auras, auras)
+	}
+	return reading
+}
+
+func (reading debuffReading) activeOn(target *core.Unit) bool {
+	if dot := reading.spell.Dot(target); dot != nil && dot.IsActive() {
+		return true
+	}
+	for _, auras := range reading.auras {
+		if auras.Get(target).IsActive() {
+			return true
+		}
+	}
+	return false
+}
+
 type APLValueWarlockAssignedCurseIsActive struct {
 	core.DefaultAPLValueImpl
 	target core.UnitReference
-	spell  *core.Spell
+	curse  debuffReading // Holds no spell when no curse is assigned.
 }
 
 func (warlock *Warlock) newValueWarlockAssignedCurseIsActive(rot *core.APLRotation, config *proto.APLValueWarlockAssignedCurseIsActive) core.APLValue {
@@ -149,10 +177,11 @@ func (warlock *Warlock) newValueWarlockAssignedCurseIsActive(rot *core.APLRotati
 	if target.Get() == nil {
 		return nil
 	}
-	return &APLValueWarlockAssignedCurseIsActive{
-		target: target,
-		spell:  warlock.GetAssignedCurse(),
+	value := &APLValueWarlockAssignedCurseIsActive{target: target}
+	if curse := warlock.GetAssignedCurse(); curse != nil {
+		value.curse = newDebuffReading(curse)
 	}
+	return value
 }
 
 func (x *APLValueWarlockAssignedCurseIsActive) Type() proto.APLValueType {
@@ -160,14 +189,14 @@ func (x *APLValueWarlockAssignedCurseIsActive) Type() proto.APLValueType {
 }
 
 func (x *APLValueWarlockAssignedCurseIsActive) GetBool(sim *core.Simulation) bool {
-	return x.spell != nil && activeOn(x.spell, x.target.Get())
+	return x.curse.spell != nil && x.curse.activeOn(x.target.Get())
 }
 
 func (x *APLValueWarlockAssignedCurseIsActive) String() string {
-	if x.spell == nil {
+	if x.curse.spell == nil {
 		return "Is Assigned Curse Active (none)"
 	}
-	return fmt.Sprintf("Is Assigned Curse Active (%s)", x.spell.ActionID)
+	return fmt.Sprintf("Is Assigned Curse Active (%s)", x.curse.spell.ActionID)
 }
 
 type APLValueWarlockIsAssignedCurse struct {

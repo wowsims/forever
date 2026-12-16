@@ -168,13 +168,13 @@ func NewSpellDataJudgementOfLightAuraRank(target *core.Unit, caster *core.Unit, 
 // so on the tie the paladin's copy rolls with its chance mods.
 func AttachJudgementOfLightHeal(aura *core.Aura, caster *core.Unit, rank JudgementRank) *core.Aura {
 	healRow := spelldata.MustFind(rank.HealID)
-	heal := healRow.HealEffect().Average()
-	judgement := aura.NewExclusiveEffect("Judgement of Light", false, core.ExclusiveEffect{Priority: heal})
+	heal := healRow.HealEffect()
+	judgement := aura.NewExclusiveEffect("Judgement of Light", false, core.ExclusiveEffect{Priority: heal.Average()})
 	for _, unit := range aura.Unit.Env.Raid.AllUnits {
 		config := spelldata.SpellConfig(unit, healRow, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc(),
 			spelldata.Flags(core.SpellFlagProc))
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealHealing(sim, target, heal, spell.OutcomeAlwaysHit)
+			spell.CalcAndDealHealing(sim, target, heal.Roll(sim), spell.OutcomeAlwaysHit)
 		}
 		unit.GetOrRegisterSpell(config)
 	}

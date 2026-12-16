@@ -252,3 +252,31 @@ func TestTrappingsOfTheUnseenPathRaiseThePetsDamage(t *testing.T) {
 		t.Errorf("the returned pet's damage is multiplied by %v, want %v", got, want)
 	}
 }
+
+// The pet takes the hunter's melee haste, but nothing of MultiplyWeaponSpeed, even when called under it.
+func TestPetTakesNoneOfTheHuntersWeaponSpeed(t *testing.T) {
+	sim, hunter := newTalentSim("", proto.HunterOptions_Cat)
+	pet := hunter.Pet
+	bare := pet.TotalMeleeHasteMultiplier()
+	check := func(when string, want float64) {
+		t.Helper()
+		end := sim.CurrentTime + core.PetUpdateInterval
+		sim.AddPendingAction(&core.PendingAction{NextActionAt: end, OnAction: func(*core.Simulation) {}})
+		for sim.CurrentTime < end {
+			sim.Step()
+		}
+		if got := pet.TotalMeleeHasteMultiplier() / bare; !core.WithinToleranceFloat64(want, got, 1e-9) {
+			t.Errorf("%s the pet swings at x%v its speed, want x%v", when, got, want)
+		}
+	}
+
+	hunter.MultiplyWeaponSpeed(sim, 1.5)
+	check("under the hunter's weapon speed", 1)
+	pet.Disable(sim)
+	pet.Enable(sim, pet)
+	check("called under the hunter's weapon speed", 1)
+	hunter.MultiplyMeleeSpeed(sim, 1.2)
+	check("under both", 1.2)
+	hunter.MultiplyWeaponSpeed(sim, 1/1.5)
+	check("after the weapon speed", 1.2)
+}

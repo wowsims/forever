@@ -2,13 +2,16 @@
 
 - Claim: each weapon below procs at the rate its section gives, priced on each landed hit's weapon base speed. A rate
   is measured where 5 or more wearers of more than one class give it, a lone-unit rate agrees and its 95% interval is
-  within 10% of it either side. Every other rate is observed. Dreampiercer's logs give no rate.
+  within 10% of it either side, except in a section that names a later count, which takes that count's test. Every
+  other rate is observed. Dreampiercer's logs give no rate.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, raid zones 3001 to 3006), the reports each section lists. Each
   count takes the stream of every wearer of its weapon in the report index on 2026-12-11 17:49 UTC.
 - Game build: 1.60.1.71346, which every region listed from 2026-12-09 00:58 UTC. The reports are other players', so the
   hotfix each player ran is not recorded
 - Date: 2026-12-09 to 2026-12-11
 - Pull request: #1536
+- Later count: Hexcalibur, §Count of the 2026-11-24 to 2026-12-14 reports
+- Later count: Eskhandar's Right Claw, §Count of the 2026-12-10 to 2026-12-15 reports
 
 ## Method
 
@@ -113,21 +116,34 @@ x2DkFG3b6aQwnZtM; xPzyNFp23L97cGrt.
 
 ## Eskhandar's Right Claw (18203)
 
+- Count: §Count of the 2026-12-10 to 2026-12-15 reports
 - Proc: weapon proc 22640 (Eskhandar's Rage)
-- Rate: 1.5 PPM, observed
+- Rate: 1.5 PPM, measured
 
-236 procs on 6,381 rolling hits, 4 wearers, 4 runs: all hits 1.48 [1.22, 1.69] (under 5 wearers: the interval is about
-the per-wearer range). Observed: 4 wearers. One-hand white 1.54 [0.96, 1.98] (under 5 wearers: the interval is about the
-per-wearer range), 48 procs on 1,249 lone units, 3 wearers. Dual-wield white 0.32 no interval, 1 proc on 126 lone units,
-1 wearer. Specials 1.58 [1.45, 1.84] (under 5 wearers: the interval is about the per-wearer range), 43 procs on 1,086
-lone units, 4 wearers. Direct: window [-17, 100] ms, median 0 ms. Reports of 2026-12-11.
+2,078 procs on 55,243 rolling hits, 26 wearers, 37 runs: all hits 1.50 [1.43, 1.57]. Measured: two lone-unit rates
+agree, 26 wearers of three classes, and the interval lies within 5% of the read. One-hand white 1.46 [1.30, 1.61], 372
+procs on 10,210 lone units, 18 wearers. Dual-wield white 1.18 [1.00, 1.56], 65 procs on 2,211 lone units, 6 wearers.
+Specials 1.53 [1.36, 1.78], 252 procs on 6,597 lone units, 25 wearers. Direct: window [-20, 100] ms, median 0 ms.
+Reports from 2026-12-10 to 2026-12-15. The reports that began before 2026-12-14 18:41 UTC read 1.50 (1,781 procs, 23
+wearers), the later ones 1.54 (297 procs, 5 wearers).
 
-| Class   | Wearers | Procs |  Hits |
-| ------- | ------: | ----: | ----: |
-| Warrior |       3 |   203 | 5,703 |
-| Rogue   |       1 |    33 |   678 |
+A separate count that shares no code with this one reads 1.49 [1.35, 1.63] on 569 procs on 15,284 rolling hits, 6
+wearers, 9 runs, every one of them also in this count. Its one-hand white reads 1.51 [1.22, 1.97] (77 procs, 4 wearers)
+and its specials 1.33 [1.25, 1.58] (82 procs, 6 wearers). The count section gives its method.
 
-Reports: DnpyCNzB3jxmQK7d; pgZm4RbCjtc7rdw3; qCXvZjFaBVPR4M2T; y6rNfZCYahAVpBPG.
+| Class   | Wearers | Procs |   Hits |
+| ------- | ------: | ----: | -----: |
+| Warrior |      21 | 1,768 | 46,003 |
+| Rogue   |       4 |   212 |  6,192 |
+| Hunter  |       1 |    98 |  3,048 |
+
+Reports: 1cRJqzgjfLWvBAyn; 4AdHWQLRvrPYawGz; 4GJfd91nzWgZRHY7; 4gPtYfyFjW7GLBHd; 7L2c3bM8Y1wZVrPT; 9czTW6Ytq34M8hVn;
+aWGbABLRdJ9g62z1; B4zWqkp6vYFrCR7m; c3Av1pRwFD7T92rX; CZx4PX7AQTMVWBy8; d3MDazjc61XHyvkq; DnpyCNzB3jxmQK7d;
+GB6W1rt3FPCKYgwL; GCVgXA41Pdkp7NKt; Gvb1m6MYXjN8Vr4w; hPCpGTYjrKzL4gbk; jkA4cf8YdHNPwGbL; kmVPH2b9phKN3JX1;
+kpmhMYzFLWPNKvb3; MD3XkchBpwRLjgv1; n4X8dBvRjWrAFQwc; nqxZ4abw8vYJd71R; pgZm4RbCjtc7rdw3; PmdzaZyXcrjJ2fDM;
+qCXvZjFaBVPR4M2T; qnzbQXNKMFcj9wBJ; qt8hyCrR7MG9Xb3Q; QV4RWhZKmGxp8gX9; qxgAwzNyrh671mjk; r8w3cJzR7DtKjhkb;
+rkTPcgZq1CjtyNx6; vrtYaWFNBzAZjd73; whnjr74QCfJFqLTt; wt9qaXZhYKGBkpWT; xwnrX13b28KgcqkM; y6rNfZCYahAVpBPG;
+YkZAt382FK1Jvhjq.
 
 ## Yjn'raathma, Sword of the Still Wind (278224)
 
@@ -165,21 +181,24 @@ Reports: r6KTLdhcAPHMYGaw.
 
 ## Hexcalibur (278661)
 
+- Count: §Count of the 2026-11-24 to 2026-12-14 reports
 - Proc: weapon proc 1308843, a buff on the wearer
-- Rate: 1.95 PPM, observed
+- Rate: 2 PPM, measured
 
-3,267 procs on 31,226 rolling hits, 17 wearers, 24 runs: all hits 1.96 [1.91, 2.02]. Observed: every wearer is a
-paladin, so no other class checks the paladins' count. One-hand white 1.76 [1.49, 2.09], 92 procs on 981 lone units, 16
-wearers. Direct: window [-20, 100] ms, median 0 ms. Reports from 2026-12-09 to 2026-12-11.
+30,485 procs on 283,249 rolling hits, 192 wearers, 362 runs: all hits 2.018 [1.991, 2.045]. Measured on paladins alone,
+since no other class is seen wielding it (owner ruling, 2026-12-14). Both lone-unit rates agree, and the interval lies
+within 1.4% of the read. One-hand white 1.953 [1.832, 2.082], 968 procs on 9,294 lone units, 179 wearers. Specials,
+which are Holy Strike, 2.001 [1.922, 2.082], 1,697 procs on 15,905 lone units, 188 wearers. Direct: window [-20, 100]
+ms, median 0 ms, 98th percentile 0 ms, 939 isolated hits. Dropping the swapped stretches (143 active minutes, 2.7% of
+hits, in 14 runs) moved the read from 1.963 to 2.018. Each of those stretches had 17 to 218 procs due and logged none.
+Procs from 2026-12-10 to 2026-12-14.
 
-| Class   | Wearers | Procs |   Hits |
-| ------- | ------: | ----: | -----: |
-| Paladin |      17 | 3,267 | 31,226 |
+| Class   | Wearers |  Procs |    Hits |
+| ------- | ------: | -----: | ------: |
+| Paladin |     192 | 30,485 | 283,249 |
 
-Reports: 3nV8LKmHMNrCAwPh; 4WHDZgb8vyk9p6mP; 8hgwRnYmzv3PLba9; AVTZgwy1GdkJqWP3; CNmdtLGBz9MjPyHc; ChdGqaF9XDWBxRmH;
-HhMzpGRmBF9wvr1k; KnzwRBGQjFAPZahg; L3HY2c4bzBtWpjVv; Qam7zwDjpNh82xWZ; RCGyHxb7ZTXarBgV; TPpJ9mrMcHGzb4Qj;
-YnFwDMAaqPBJZhrX; ZC1LYnmqVv9MPKNA; ZdTAmcKBayvQ2Yw7; Ztc284mYaHJ1fypG; b1WxfVPN3GHDhm6Y; gNqBbMCJXpxd2z36;
-hxVKWr2Cnmk9DYj6; pzq1raFVAcQ8yTvN; qK7VN1Fb3gcPC9DZ; rKbzcpZgYV2P3FvA; rPGHQb6wDpz7g2cv; yMjkGQBY1aKr4ngw.
+Reports, the 10 of 358 with the most procs: ZQmYjA7DzrFBMnNR; 2NTMXW1mrvtHc9Kx; rPGHQb6wDpz7g2cv; 9tFybAvMTP468qzV;
+k18QnRYMd7ztB4FP; L4f7HwqCAF3TKzrd; NYRTznjhXg1trxyG; 2pmdDF9kRNLAZfBG; pNjMBTJw9vnFxQPc; rKbzcpZgYV2P3FvA.
 
 ## Dreampiercer (278202)
 
@@ -199,3 +218,49 @@ McmTGLWg6ZhRBdjx; NKbFLRaAhtVQjp3W; Nfx3JWTgrvw4cHmq; P3TXpyCgRLWJZq68; PbCY9dNM
 V9JcQwzrY7fMdTXt; YXTy8qQfBcv1NMzW; abB74g23MD9NFhkW; bP2JYjWpkXBdHG4h; bX3PQMDZNAqc72ap; jQ7H1tgZX9PdRD2q;
 kpNFKw6h4yZGWTRC; nQ79aP2zfTtq8cMY; ndcVkMGwmARy37TD; ptwBX79vrD13mPf8; q186nNbrhFTQvcpZ; qFwn1Zmc9d76jTRH;
 qgmb6FX8ZArdp1PK; vbD4yPLxNXnQM3Vk; y63KT2NRbJqYFtD7.
+
+## Count of the 2026-11-24 to 2026-12-14 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com), every report from 2026-11-24 01:00 UTC on that shows a wearer of
+  Hexcalibur; 358 reports in all, and Hexcalibur's section lists the 10 with the most procs
+- Game build: 1.60.1.71346, which every region listed from 2026-12-09 00:58 UTC; the hotfix each player ran is not
+  recorded
+- Date: 2026-12-10 to 2026-12-14
+- Pull request: #1573
+
+Run EV-0136 §Count of the 2026-11-24 to 2026-12-14 reports on Hexcalibur.
+
+## Count of the 2026-12-10 to 2026-12-15 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com), every report in the report index on 2026-12-15 08:41 UTC that
+  shows a wearer of Eskhandar's Right Claw in the main hand, with the stream of each wearer. Two such reports are
+  private and give nothing. Eskhandar's Right Claw's section lists the reports counted
+- Game build: 1.60.1.71346, which every region listed from 2026-12-09 00:58 UTC, and 1.60.1.71427, which they listed
+  from 2026-12-14 18:41 UTC. The claw's section gives the rate of each. The hotfix each player ran is not recorded
+- Date: 2026-12-10 to 2026-12-15
+- Pull request: #1590
+
+Run this file's §Method with version 22 of the analyzer, which counts a proc that kills its target. No paladin and no
+feral druid wears the claw.
+
+The separate count in the claw's section is EV-0136 §Method with these changes:
+
+- Take a boss fight only if the wearer's gear for it lists the claw in the main hand. The reports list gear for boss
+  fights alone.
+- Take another fight only if the boss fights before and after it both list the claw. Leave it out if only one does, or
+  if no boss fight lies on one side.
+- Count a Sunder Armor or Rend cast as a hit. Neither logs damage, and each landing rolls the main-hand weapon once
+  (EV-0155). A cast logs whether or not it lands. So give each cast the landed share of the run's own abilities.
+- If a dual wielder's white hits form two clusters by damage before armor, label the higher one the main hand. If they
+  form one cluster, give the main hand the weapon speeds' share of the landed white hits.
+- Leave out Mutilate's off-hand hit.
+- If two reports log one fight, count it once, from the report with the more procs.
+- A lone unit is a hit or cast with no other hit or cast of the wearer within 150 ms. Credit it a proc logged from 20 ms
+  before it to 100 ms after it.
+- Take the bootstrap interval from every one of the 46,656 ways to draw six whole wearers from the six.
+
+Two other ways to pick its fights read the same: boss fights alone 1.52 [1.38, 1.73] (433 procs on 11,366 hits), and
+every fight that logs the buff 1.52 [1.41, 1.68] (657 procs on 17,240 hits). A fight picked for its procs reads high,
+so the second does not set a rate.
+
+The test for a measured rate is the header's.

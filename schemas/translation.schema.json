@@ -366,6 +366,9 @@
 						},
 						"serpentine": {
 							"type": "string"
+						},
+						"elf": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
@@ -388,7 +391,8 @@
 						"furbolg",
 						"dwarf",
 						"dinosaur",
-						"serpentine"
+						"serpentine",
+						"elf"
 					]
 				},
 				"area_types": {
@@ -516,37 +520,6 @@
 					"additionalProperties": false,
 					"required": ["uncommon", "rare", "epic", "legendary"]
 				},
-				"raids": {
-					"type": "object",
-					"properties": {
-						"unknown": {
-							"type": "string"
-						},
-						"mc": {
-							"type": "string"
-						},
-						"ony": {
-							"type": "string"
-						},
-						"bwl": {
-							"type": "string"
-						},
-						"zg": {
-							"type": "string"
-						},
-						"aq20": {
-							"type": "string"
-						},
-						"aq40": {
-							"type": "string"
-						},
-						"naxx": {
-							"type": "string"
-						}
-					},
-					"additionalProperties": false,
-					"required": ["unknown", "mc", "ony", "bwl", "zg", "aq20", "aq40", "naxx"]
-				},
 				"armor_types": {
 					"type": "object",
 					"properties": {
@@ -626,10 +599,22 @@
 						},
 						"wand": {
 							"type": "string"
+						},
+						"idol": {
+							"type": "string"
+						},
+						"libram": {
+							"type": "string"
+						},
+						"totem": {
+							"type": "string"
+						},
+						"sigil": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
-					"required": ["unknown", "bow", "crossbow", "gun", "thrown", "wand"]
+					"required": ["unknown", "bow", "crossbow", "gun", "thrown", "wand", "idol", "libram", "totem", "sigil"]
 				},
 				"weapon_skills": {
 					"type": "object",
@@ -1523,12 +1508,6 @@
 				"action_tags": {
 					"type": "object",
 					"properties": {
-						"casting": {
-							"type": "string"
-						},
-						"not_casting": {
-							"type": "string"
-						},
 						"main_hand": {
 							"type": "string"
 						},
@@ -1675,8 +1654,6 @@
 						}
 					},
 					"required": [
-						"casting",
-						"not_casting",
 						"main_hand",
 						"off_hand",
 						"caster_buff",
@@ -1784,7 +1761,6 @@
 				"area_types",
 				"sources",
 				"item_qualities",
-				"raids",
 				"armor_types",
 				"weapon_types",
 				"ranged_weapon_types",
@@ -2605,12 +2581,9 @@
 							"properties": {
 								"zumrahs_vexing_cane": {
 									"type": "string"
-								},
-								"eluvitor": {
-									"type": "string"
 								}
 							},
-							"required": ["zumrahs_vexing_cane", "eluvitor"],
+							"required": ["zumrahs_vexing_cane"],
 							"additionalProperties": false
 						},
 						"set_bonus_warnings": {
@@ -2788,7 +2761,28 @@
 						"attack_power": {
 							"type": "string"
 						},
-						"attack_power_tooltip": {
+						"attack_power_shout": {
+							"type": "string"
+						},
+						"stronger_applies": {
+							"type": "string"
+						},
+						"strength": {
+							"type": "string"
+						},
+						"intellect": {
+							"type": "string"
+						},
+						"spirit": {
+							"type": "string"
+						},
+						"stats_percent": {
+							"type": "string"
+						},
+						"mana_regen": {
+							"type": "string"
+						},
+						"stats_armor": {
 							"type": "string"
 						},
 						"attack_speed": {
@@ -2830,7 +2824,14 @@
 						"misc",
 						"stats",
 						"attack_power",
-						"attack_power_tooltip",
+						"attack_power_shout",
+						"stronger_applies",
+						"strength",
+						"intellect",
+						"spirit",
+						"stats_percent",
+						"mana_regen",
+						"stats_armor",
 						"attack_speed",
 						"spell_power",
 						"spell_haste",
@@ -3184,6 +3185,19 @@
 							"required": ["label", "tooltip"]
 						},
 						"thorns_spell_power": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
+						},
+						"weaves_made": {
 							"type": "object",
 							"properties": {
 								"label": {
@@ -3746,6 +3760,7 @@
 						"hp_percent_for_defensives",
 						"retribution_aura_spell_power",
 						"thorns_spell_power",
+						"weaves_made",
 						"pet_uptime",
 						"pet_type",
 						"ammo",
@@ -4336,6 +4351,19 @@
 							"required": ["label", "tooltip"]
 						},
 						"creature_family": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
+						},
+						"unit_class": {
 							"type": "object",
 							"properties": {
 								"label": {
@@ -5502,6 +5530,7 @@
 						"level",
 						"mob_type",
 						"creature_family",
+						"unit_class",
 						"tanked_by",
 						"swing_speed",
 						"dual_wield",
@@ -9012,6 +9041,19 @@
 									"additionalProperties": false,
 									"required": ["label", "tooltip"]
 								},
+								"hunter_weave_window": {
+									"type": "object",
+									"properties": {
+										"label": {
+											"type": "string"
+										},
+										"tooltip": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["label", "tooltip"]
+								},
 								"hunter_active_hawks": {
 									"type": "object",
 									"properties": {
@@ -9592,6 +9634,7 @@
 								"druid_bleed_is_active",
 								"druid_excess_energy",
 								"hunter_active_hawks",
+								"hunter_weave_window",
 								"dot_is_active_on_all_targets",
 								"dot_is_active_on_any_target",
 								"dot_remaining_time",
@@ -11729,6 +11772,9 @@
 								"casts": {
 									"type": "string"
 								},
+								"events": {
+									"type": "string"
+								},
 								"avg_cast": {
 									"type": "string"
 								},
@@ -11883,6 +11929,7 @@
 								"threat_done",
 								"healing_done",
 								"casts",
+								"events",
 								"avg_cast",
 								"hits",
 								"avg_hit",
@@ -12540,6 +12587,25 @@
 					],
 					"additionalProperties": false
 				},
+				"link": {
+					"type": "object",
+					"properties": {
+						"title": {
+							"type": "string"
+						},
+						"description": {
+							"type": "string"
+						},
+						"import_button": {
+							"type": "string"
+						},
+						"cancel_button": {
+							"type": "string"
+						}
+					},
+					"additionalProperties": false,
+					"required": ["title", "description", "import_button", "cancel_button"]
+				},
 				"menu": {
 					"type": "object",
 					"properties": {
@@ -12570,6 +12636,7 @@
 				"errors",
 				"sixty_upgrades",
 				"menu",
+				"link",
 				"siml",
 				"siml_rotation"
 			]
@@ -12812,10 +12879,23 @@
 							},
 							"additionalProperties": false,
 							"required": ["label", "tooltip"]
+						},
+						"ui_settings": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
 						}
 					},
 					"additionalProperties": false,
-					"required": ["gear", "talents", "rotation", "consumes", "external", "miscellaneous", "encounter"]
+					"required": ["gear", "talents", "rotation", "consumes", "external", "miscellaneous", "encounter", "ui_settings"]
 				},
 				"sixty_upgrades_ep": {
 					"type": "object",
@@ -12963,6 +13043,12 @@
 								},
 								"show_quick_swap_tooltip": {
 									"type": "string"
+								},
+								"dynamic_tooltips": {
+									"type": "string"
+								},
+								"dynamic_tooltips_tooltip": {
+									"type": "string"
 								}
 							},
 							"additionalProperties": false,
@@ -12976,7 +13062,9 @@
 								"show_threat_metrics_tooltip",
 								"show_damage_metrics_tooltip",
 								"show_experimental_tooltip",
-								"show_quick_swap_tooltip"
+								"show_quick_swap_tooltip",
+								"dynamic_tooltips",
+								"dynamic_tooltips_tooltip"
 							]
 						},
 						"use_multiple_cpu_cores": {

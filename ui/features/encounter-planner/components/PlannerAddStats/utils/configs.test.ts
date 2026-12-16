@@ -1,4 +1,5 @@
-import { CreatureFamily, MobType, PresetTarget, Target as TargetProto } from '@generated/proto/common';
+import { Class, CreatureFamily, MobType, PresetTarget, Stat, Target as TargetProto } from '@generated/proto/common';
+import { CREATURE_ARMOR_BY_CLASS } from '@sim/proto/sim_tables_auto_gen';
 import type { Encounter } from '@sim/raid/encounter';
 import { describe, expect, it } from 'vitest';
 
@@ -7,9 +8,11 @@ import {
 	booleanConfigs,
 	creatureFamilyConfig,
 	type EncounterTargetFieldContext,
+	levelConfig,
 	mobTypeConfig,
 	presetTargetConfig,
 	type TargetFieldContext,
+	unitClassConfig,
 } from './configs';
 
 const contextOf = (target: TargetProto): TargetFieldContext => ({
@@ -47,6 +50,27 @@ describe('creature family', () => {
 		const target = TargetProto.create({ creatureFamily: CreatureFamily.CreatureFamilyAquatic });
 		const values = creatureFamilyConfig(contextOf(target), target).values.map(({ value }) => value);
 		expect(values).toEqual([CreatureFamily.CreatureFamilyUnknown, CreatureFamily.CreatureFamilyAquatic]);
+	});
+});
+
+describe('unit class', () => {
+	it("sets the class and the armor to the game files' creature armor of that class at the target's level, and leaves a warrior unset", () => {
+		const target = TargetProto.create({ level: 63 });
+		const context = contextOf(target);
+		const paladin = CREATURE_ARMOR_BY_CLASS[Class.ClassPaladin]![63]!;
+		expect(paladin).toBeLessThan(CREATURE_ARMOR_BY_CLASS[Class.ClassWarrior]![63]!);
+
+		unitClassConfig(context).setValue(null, Class.ClassPaladin);
+		expect(target.unitClass).toBe(Class.ClassPaladin);
+		expect(target.stats[Stat.StatArmor]).toBe(paladin);
+
+		levelConfig(context).setValue(null, 60);
+		expect(target.stats[Stat.StatArmor]).toBe(CREATURE_ARMOR_BY_CLASS[Class.ClassPaladin]![60]);
+
+		unitClassConfig(context).setValue(null, Class.ClassWarrior);
+		expect(target.unitClass).toBe(Class.ClassUnknown);
+		expect(unitClassConfig(context).getValue(null)).toBe(Class.ClassWarrior);
+		expect(target.stats[Stat.StatArmor]).toBe(CREATURE_ARMOR_BY_CLASS[Class.ClassWarrior]![60]);
 	});
 });
 

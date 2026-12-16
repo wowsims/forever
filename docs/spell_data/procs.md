@@ -63,14 +63,14 @@ which scales the ICD a proc starts. Moonkin Form 24858 takes Omen of Clarity 168
 10 s to 5 s while the form is up. The length is read each time a proc starts the cooldown, so one
 already running keeps its length.
 
-|                     |                                                                                                                                                                               |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PPM(n)`            | a rate the game files do not carry. It clears the chance and binds a manager to the trigger's proc mask, so an option that narrows the mask has to come first                 |
-| `WeaponSpeedPPM(n)` | the same, on the main hand's speed as Seal of the Crusader leaves it: the seal's faster swings each carry 1/1.4 of the chance and haste leaves it alone. Vindication rolls it |
-| `Chance(f)`         | a rate the caller states outright, manager included                                                                                                                           |
-| `ChanceFrom(e)`     | the chance an effect states, for a `$mN` the generator could not resolve                                                                                                      |
-| `WeaponProc()`      | the listener of a chance-on-hit effect or combat enchant: every landed weapon hit, the weapon deciding which                                                                  |
-| `ItemProcChance(s)` | an item or enchant proc rolls the column where it contradicts the effect's chance (Uther's Light 8397)                                                                        |
+|                     |                                                                                                                                                                                                                 |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PPM(n)`            | a rate the game files do not carry. It clears the chance and binds a manager to the trigger's proc mask, so an option that narrows the mask has to come first                                                   |
+| `WeaponSpeedPPM(n)` | the same, on the main hand's speed as Seal of the Crusader and Juju Flurry leave it: each faster swing has that much less of the chance (1/1.4 under the seal), and haste leaves it alone. Vindication rolls it |
+| `Chance(f)`         | a rate the caller states outright, manager included                                                                                                                                                             |
+| `ChanceFrom(e)`     | the chance an effect states, for a `$mN` the generator could not resolve                                                                                                                                        |
+| `WeaponProc()`      | the listener of a chance-on-hit effect or combat enchant: every landed weapon hit, the weapon deciding which                                                                                                    |
+| `ItemProcChance(s)` | an item or enchant proc rolls the column where it contradicts the effect's chance (Uther's Light 8397)                                                                                                          |
 
 If a trigger ends with neither a chance nor a manager, it panics and names the spell. A spell with
 no stated rate never means a listener that fires on every qualifying hit. A procs-per-minute rate with

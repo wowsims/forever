@@ -62,8 +62,9 @@ func consumablePartsOf(row *spelldata.Spell) (consumableParts, []string) {
 	if ConsumableDamages(row) {
 		parts.damage = true
 		unsupported = DamageConsumableUnsupported(row)
+		ticking := row.DamageTickAura()
 		for i := range row.Effects {
-			if LandsOnTheUser(&row.Effects[i]) {
+			if &row.Effects[i] != ticking && LandsOnTheUser(&row.Effects[i]) {
 				unsupported = append(unsupported, fmt.Sprintf("%s lands on the user beside the damage", row.Effects[i].Type))
 			}
 		}
@@ -168,7 +169,7 @@ func registerSpellDataConsumable(itemID int32) {
 			config.Flags |= core.SpellFlagConjured
 		}
 
-		config.Cast = consumableCast(character, itemEffect, row)
+		config.Cast = ConsumableCast(character, itemEffect, row)
 		sharedCD := config.Cast.SharedCD.Duration
 
 		cdType := core.CooldownTypeUnknown
@@ -248,6 +249,13 @@ func registerSpellDataConsumable(itemID int32) {
 
 		consumables := character.Consumables
 		mcd := core.MajorCooldown{Spell: spell, Type: cdType}
+		// A second use restarts the ticks and uses another item, so the manager waits for the aura to drop (EV-0308).
+		if row.DamageTickAura() != spelldata.NilEffect {
+			ticking := spell.SelfHot()
+			mcd.ShouldActivate = func(_ *core.Simulation, _ *core.Character) bool {
+				return !ticking.IsActive()
+			}
+		}
 		if parts.gainsOnly() {
 			mcd.ShouldActivate = func(sim *core.Simulation, character *core.Character) bool {
 				for i := range gains {
@@ -304,7 +312,7 @@ func (c consumableCooldowns) longest() time.Duration {
 }
 
 // The cast the spell states, on the item's cooldown and the category cooldown it shares.
-func consumableCast(character *core.Character, itemEffect *proto.ItemEffect, row *spelldata.Spell) core.CastConfig {
+func ConsumableCast(character *core.Character, itemEffect *proto.ItemEffect, row *spelldata.Spell) core.CastConfig {
 	c := consumableCooldownsOf(itemEffect, row)
 	cast := spelldata.Cast(row)
 	if c.cooldownMs > 0 {

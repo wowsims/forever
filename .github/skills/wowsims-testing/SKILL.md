@@ -46,8 +46,9 @@ grep -n -A3 '^test:\|^update-tests' makefile
 
 - **`make sim/core/proto/api.pb.go binary_dist/dist.go`**: the compiled protos and the dist stub. Nothing under `sim/`
   builds without them.
-- **`go test ./tools/database/... ./tools/gen_buffs_proto/...`**, untagged, on one shard: the buff manifest, the proto
-  emitter and the buff generator. Tests that need `wowsims.db` or the DBC inputs skip there. Run them locally.
+- **`go test ./tools/database/... ./tools/gen_buffs_proto/... ./tools/tooltip/...`**, untagged, on one shard: the buff
+  manifest, the proto emitter, the buff generator and the tooltip compiler. Tests that need `wowsims.db` or the DBC inputs
+  skip there. Run them locally.
 - **`go test --tags=with_db` over `./sim/...`**, `GOARCH=amd64`: every class suite against its `.results`, the shared
   and core tests, and `TestProtoVersioning`. That test shells out to `npx buf` and so needs `npm ci`.
 - **`make skills-check`** in `build-ui`: every path, route and skill name the skills under `.github/skills/` mention.
@@ -126,6 +127,11 @@ every run writes `<Suite>.results.tmp`, which git ignores. Its presence means no
     - A target of a family and no mob type counts as the family's mob type only when `NewTarget` builds it from a
       `proto.Target`. So a test that sets `CreatureFamily` on a built unit sets its `MobType` too.
     - UI component tests are `wowsims-ui`.
+- **A test that steps the sim to a time queues its own wake there.** No regen task keeps the clock moving. With an
+  empty rotation the queue runs dry and `sim.Step()` returns finished without advancing. A `for sim.CurrentTime < end`
+  loop then spins forever or stops far past `end`. Add a no-op `core.PendingAction` at `end`, then step until the clock
+  reaches it (`stepFor` in `sim/mage/mage_test.go`). Step an execute phase the same way: to the crossing time, not
+  until `IsExecutePhase35()` turns true (`stepToExecute35` in `sim/warlock/warlock_test.go`).
 - **A snapshot test writes its list when missing** and rewrites it under an `UPDATE_*` variable. Its path joins the
   snapshot block in `.gitignore`. The suites' `.results` stay tracked.
 

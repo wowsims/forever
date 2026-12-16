@@ -26,8 +26,13 @@ export interface SimOnboardingProps {
  */
 export const SimOnboarding = ({ host, simReady }: SimOnboardingProps) => {
 	const renderTour = useCallback((run: TourRun) => host && <SimTour host={host} run={run} />, [host]);
-	return <OnboardingOutlet ready={simReady && !!host} autoOpen={!isDevMode()} renderTour={renderTour} />;
+	// A held sim link asks its question first, so the tour does not open over it.
+	const linkPending = useSyncExternalStore(host?.linkImport.subscribe ?? NO_SUBSCRIBE, host?.linkImport.getPending ?? NO_PENDING);
+	return <OnboardingOutlet ready={simReady && !!host && linkPending == null} autoOpen={!isDevMode()} renderTour={renderTour} />;
 };
+
+const NO_SUBSCRIBE = () => () => {};
+const NO_PENDING = () => null;
 
 const LOGO = '/forever/assets/img/WoW-Simulator-Icon.png';
 
@@ -43,7 +48,31 @@ const text = (step: TourStep<SimTourContext>) => ({
 	media: step.id === 'welcome' ? <img className="size-16 self-center" src={LOGO} alt="" data-testid="tour-logo" /> : undefined,
 });
 
-const simulationState = (stage: ResultsPanelStage): SimulationState => (isRunStage(stage) ? 'running' : stage === ResultsPanelStage.Result ? 'done' : 'idle');
+const simulationState = (stage: ResultsPanelStage, landed: boolean): SimulationState =>
+	isRunStage(stage) ? 'running' : stage === ResultsPanelStage.Result && landed ? 'done' : 'idle';
+
+// A stopped run shows the result from before it again, so only a result that lands during the run counts as done.
+// The manager announces a new result before the panel shows it, and a swap announces one outside a run.
+const useSimulationState = (host: SimHostObject<any>): SimulationState => {
+	const panel = host.resultsPanel;
+	const [state, setState] = useState(() => simulationState(panel.getStage(), false));
+	useEffect(() => {
+		let landed = false;
+		const offResult = host.raidSimResultsManager.currentChangeEmitter.on(() => {
+			if (isRunStage(panel.getStage())) landed = true;
+		});
+		const offStage = panel.subscribe(() => {
+			const stage = panel.getStage();
+			if (isRunStage(stage)) landed = false;
+			setState(simulationState(stage, landed));
+		});
+		return () => {
+			offResult();
+			offStage();
+		};
+	}, [host, panel]);
+	return state;
+};
 
 // The tab strip's open tab, whose test id is the tab's id.
 const openTab = () => document.querySelector('[data-testid="sim-tabs"] [aria-selected="true"]')?.getAttribute('data-testid') ?? null;
@@ -51,6 +80,7 @@ const openTab = () => document.querySelector('[data-testid="sim-tabs"] [aria-sel
 const SimTour = ({ host, run }: { host: SimHostObject<any>; run: TourRun }) => {
 	const activateTab = useActivateTab();
 	const stage = useSyncExternalStore(host.resultsPanel.subscribe, host.resultsPanel.getStage);
+	const simulation = useSimulationState(host);
 	const context = useMemo((): SimTourContext => ({ canSimulate: !host.simDisabled, hasResult: stage === ResultsPanelStage.Result }), [host, stage]);
 	const steps = useMemo(() => applicableSteps(SIM_TOUR_STEPS, context), [context]);
 	// The tour opens tabs as it goes. The player gets back the one they were on.
@@ -82,5 +112,5 @@ const SimTour = ({ host, run }: { host: SimHostObject<any>; run: TourRun }) => {
 		[activateTab, run, startTab],
 	);
 
-	return <OnboardingTour steps={steps} text={text} prepare={prepare} simulation={simulationState(stage)} onEnd={onEnd} />;
+	return <OnboardingTour steps={steps} text={text} prepare={prepare} simulation={simulation} onEnd={onEnd} />;
 };

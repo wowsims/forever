@@ -28,6 +28,11 @@ type Hunter struct {
 	Hawks    []*HawkPet
 	nextHawk int // The hawk the next Summon Hawk sends.
 
+	// The weave window of the last Auto Shot: whether it is rolled yet, for which Auto Shot, and whether it is taken.
+	weaveRolled   bool
+	weaveRolledAt time.Duration
+	weaveTaken    bool
+
 	RapidFire         *core.Spell
 	RaptorStrike      *core.Spell
 	raptorStrikeQueue *core.Aura
@@ -183,6 +188,21 @@ func (hunter *Hunter) AddPartyBuffs(_ *proto.PartyBuffs) {
 
 func (hunter *Hunter) Reset(_ *core.Simulation) {
 	hunter.nextHawk = 0
+	hunter.weaveRolled = false
+}
+
+// Whether the hunter takes the weave window its last Auto Shot opened: rolled at the first ask after each Auto Shot,
+// so a window missed stays missed until the next Auto Shot.
+func (hunter *Hunter) weaveWindowTaken(sim *core.Simulation) bool {
+	missed := hunter.Options.GetMissedWeaves()
+	if missed <= 0 {
+		return true
+	}
+	if last := hunter.AutoAttacks.PreviousRangedAttack(); !hunter.weaveRolled || last != hunter.weaveRolledAt {
+		hunter.weaveRolled, hunter.weaveRolledAt = true, last
+		hunter.weaveTaken = !sim.Proc(missed, "Missed Weave")
+	}
+	return hunter.weaveTaken
 }
 
 func (hunter *Hunter) OnEncounterStart(sim *core.Simulation) {

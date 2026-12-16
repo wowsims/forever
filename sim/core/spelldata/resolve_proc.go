@@ -77,8 +77,8 @@ func PPM(ppm float64) ProcOpt {
 	}
 }
 
-// A hand-supplied rate on the main hand's speed as Seal of the Crusader leaves it. Like PPM, it
-// reads the trigger's proc mask.
+// A hand-supplied rate on the main hand's speed as WeaponSpeedMultiplier (Seal of the Crusader, Juju Flurry)
+// leaves it. Like PPM, it reads the trigger's proc mask.
 func WeaponSpeedPPM(ppm float64) ProcOpt {
 	return func(character *core.Character, trigger *core.ProcTrigger) {
 		trigger.ProcChance = 0

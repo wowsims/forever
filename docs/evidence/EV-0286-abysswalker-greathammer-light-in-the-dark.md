@@ -1,9 +1,10 @@
 # EV-0286: Abysswalker Greathammer's Light in the Dark rate and damage
 
 - Claim: Abysswalker Greathammer (280206) procs Light in the Dark (1307940) at 1.5 PPM on landed melee hits priced at
-  3.6 s, measured, and an Undead or a Demon takes no more damage from it than another target.
+  3.6 s, measured, and an Undead or a Demon takes three times its damage.
 - Later count: the rate, §Count of the 2026-12-09 to 2026-12-11 reports
-- Sources: Warcraft Logs reports on forever.warcraftlogs.com, seven paladins with the hammer and one with two procs of it. The fights: Lr8KCfwyTW2mBqtn 1-2; cD6fXHwAnN23BjtC 30; CF2PdR34XqArZvTG 26; anJw8pkZRrXFTz6L 47; zTnH3k2cMbCPhatr 36; PNaVHZfq8WQyx7nF 32; tFqyVKYcHApnzJbW 75.
+- Later count: the damage to Undead and Demons, §Count of the 2026-12-14 to 2026-12-15 reports
+- Sources: Warcraft Logs reports on forever.warcraftlogs.com, seven paladins with the hammer. The fights: Lr8KCfwyTW2mBqtn 1-2; cD6fXHwAnN23BjtC 30; CF2PdR34XqArZvTG 26; anJw8pkZRrXFTz6L 47; zTnH3k2cMbCPhatr 36; PNaVHZfq8WQyx7nF 32; tFqyVKYcHApnzJbW 75.
 - Game build: 1.60.1.71346, which every region listed from 2026-12-09 00:58 UTC. The reports are other players', so the hotfix each player ran is not recorded.
 - Date: fights from 2026-12-10 01:17 UTC to 08:46 UTC.
 - Pull request: #1512
@@ -18,31 +19,28 @@ Take each wearer's damage events of the fights the Sources name. One wearer is a
 - Leave out periodic ticks and every hit of a spell on the magic or ranged table.
 - Leave out killing blows. The wearers' rolls hold four, none with a proc.
 - Count a proc as a damage event of Light in the Dark, a missed one included. Every proc logs within 1 ms of a counted roll.
-- Read the damage off `unmitigatedAmount`, which holds the caster's modifiers and none of the target's.
+- Read the damage off `unmitigatedAmount`, which holds the caster's modifiers and none of the target's damage taken modifiers.
 - If the same paladin's Exorcism (10314) or Holy Wrath (10318) hits a target, count it as Undead or Demon. Both spells hit only those two creature types.
 
 ## Damage
 
-| Hits                                              | Count |  Mean | Lowest | Highest |
-| ------------------------------------------------- | ----: | ----: | -----: | ------: |
-| White-swing session, hits that did not crit       |    62 | 197.3 |    165 |     225 |
-| Every hit with no stack of Vengeance (20050)      |    13 | 181.1 |    169 |     194 |
-| Every hit with five stacks of Vengeance           |    39 | 206.9 |    187 |     225 |
-| Every hit without Crusader's Wrath (27499)        |    55 | 198.1 |    165 |     225 |
-| Every hit with Crusader's Wrath                   |    22 | 197.7 |    169 |     224 |
-| Kathris the Haunted kills, hits that did not crit |    68 | 198.0 |     92 |     225 |
+| Hits                                         | Count |  Mean | Lowest | Highest |
+| -------------------------------------------- | ----: | ----: | -----: | ------: |
+| White-swing session, hits that did not crit  |    62 | 197.3 |    165 |     225 |
+| Every hit with no stack of Vengeance (20050) |    13 | 181.1 |    169 |     194 |
+| Every hit with five stacks of Vengeance      |    39 | 206.9 |    187 |     225 |
+| Every hit without Crusader's Wrath (27499)   |    55 | 198.1 |    165 |     225 |
+| Every hit with Crusader's Wrath              |    22 | 197.7 |    169 |     224 |
 
 - The rows on Vengeance and Crusader's Wrath are of the white-swing session and count its crits too, each at its amount before the crit bonus.
 - A crit deals 1.5 times the hit in every report.
-- The 68 raid hits land for 1.10 times `unmitigatedAmount` on 57 and for the same amount on 11.
-- Two raid hits of one wearer read 92 and 100, under the spell's lowest roll of 151.2. Their cause was not read.
 
 ## Findings
 
 - Light in the Dark: it can miss. 3 of the 90 procs on the raid targets missed, and none of the 77 on the first target did.
 - Light in the Dark: abilities proc it. 54 of the 90 raid procs sit on a roll that is no white swing.
-- Undead and Demons: the hit deals no three times as much. All 90 raid procs are on a target that Exorcism or Holy Wrath of the same paladin also hits. The 68 that hit without a crit read a mean of 198.0 before the target's modifiers.
-- Undead and Demons: in rRHFmtvQpkyWdxaN fight 51 a paladin's two procs read 160 and 175 and land for 177 each. Both hit Giant Infernals, which the same paladin's Exorcism hits in that fight. The gear snapshots show another weapon there, so the fight enters no rate.
+- Undead and Demons: they take three times the hit.
+    - Count: §Count of the 2026-12-14 to 2026-12-15 reports
 - Spell power: the hit takes none. Crusader's Wrath adds 65 and moves the mean by -0.4 (55 hits without, 22 with).
 - Vengeance: the hit takes its Holy damage bonus. The hits at five stacks read 1.14 times those at none, and five stacks state 15%.
 - Base amount: the hits with no stack of Vengeance read 181.1, 8% over the spell's 168. The log holds no gear or talents for that paladin, so the cause is not read.
@@ -84,3 +82,56 @@ hYRMZ9gmT2CBr84Q; haGq284VcRwHt3Yx; jNzgd8D6wmVYBhny; kMvcxpWy84gtQfjP; kY3wz61r
 qCXvZjFaBVPR4M2T; rknY76QNLXMFHbJK; rmV821MjvBJ943Zh; rxZw7zd3WKjQpAYm; t67pL3JWKVjkZHXb; tFqyVKYcHApnzJbW;
 w6hBa2ZRqxgP19HQ; wQ3BX2aVCJAHPFYq; wpkhyHrJPqdfYTa6; xRFjWZqyVHJ64aGD; yT9KHDzcFLngG6Qk; yXpTwCxaB6YRfDLn;
 zDdfK8amLcHybvFJ; zda1rQDHht9bR74W; zkt36Kbx1amqjTgy.
+
+## Count of the 2026-12-14 to 2026-12-15 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com), every report with a Light in the Dark hit inside the windows below:
+  160 reports, 82 wearers (US 5,564 hits, EU 3,881), listed below
+- Game build: 1.60.1.71427. The reports are other players', so the hotfix each player ran is not recorded
+- Date: 2026-12-14 21:00 to 2026-12-15 12:22 UTC
+- Pull request: #1605
+
+Take every Light in the Dark hit that landed without a crit, and read its `unmitigatedAmount`.
+
+- Count EU hits from 2026-12-14 21:00 UTC and US hits from 2026-12-15 01:00 UTC. Every region listed 71427 from
+  2026-12-14 18:41 UTC, and the first hit at three times the damage logs at 20:53 UTC in the EU and at 01:12 UTC in the
+  US. KR and TW log no hit in the window.
+- Count a target as Undead or Demon when players' Exorcism or Holy Wrath lands on its NPC id three times or more in
+  the reports from 2026-12-01 on that log any item spell with a creature type factor (401 NPC ids).
+
+| Target          |  Hits |  Mean | Median | 10th percentile | 90th percentile |
+| --------------- | ----: | ----: | -----: | --------------: | --------------: |
+| Undead or Demon | 1,179 | 565.8 |    570 |             486 |             646 |
+| Any other       | 8,266 | 191.8 |    192 |             163 |             218 |
+
+- Undead and Demons: 1,168 of the 1,179 hits read 300 or more, and those read 2.96 times the mean on other targets.
+  The other 11 were not read.
+- Other targets: 1 of the 8,266 hits reads 300 or more.
+
+Reports: 1QXPJrxFTwNkn7jc; 1pNdw8qfhPzyMF2V; 2cKxdqzLAyVRpJtY; 2jcYJnTpZqzAW1m8; 2jxPY1qQGByzpV9R; 3gzYxA4wJDhytPpR;
+3rnMDAd8GQVq21PN; 49hXKjg6AWbdf8nJ; 4YdCbvABkQrnyxT2; 4ZnfPTkNbQXVFtcw; 4rZMp2dNBRGTF1YD; 6AfdJrYbNVyMBH4Z;
+6Bc7M4kDThpg2aA3; 6HC2qJTcaZtMpA9P; 6xFgW491tHPDAQw8; 7VPyKDfx89tqgY12; 7rRpPg3kwhLbmTDQ; 813nZYtRMaBFw2rH;
+96KbmtNQMjvgRxaH; 9bxQdf6LZH37pXJW; 9v6JDXhCkyfcRHKA; A6RKZJMHrdCXmpLD; AVHM1a2Gx4c7BJCq; B1qpfAcFDtnvmaz3;
+Bdn4txCXJTv2M6Zp; BhZtLqxrjbQ1YNcv; CNJ2Kwkt1WxAZDfj; Cb1Mv9mBcJywgRfN; CcrYxjFNgy1XZw3L; D1bCKANjcqyVfYT8;
+DKhAvmCbBjcry9JZ; DQ4MLkjbF81WrpCy; DRB7zHmLKAkf6a21; DnrV2W6NfyvTxpAB; F8CQTz13KMnDvVRg; FDhtMqZJCYwAm2Lx;
+FMcpBfA8Db6wgQCG; GJfkY6n8v34BhVK7; Gbt61Y7RwkPgzW39; GyK2hPa9MN8rQ6tC; HFqnLf8J7Nbm1dyz; HkTWavyVtPhZ42w9;
+HwZjWBG9y14Dqpnx; J3dR2VzWNLCBQFA8; JzgkvdtP6NFr1pqB; KHqn9tYhAvy3G4ZB; L69rVQvyFKTR87YA; L8XxaWyJhjPp6RHt;
+L9ybfB4dnAthNRQ7; La8xkXN4RPy3QbCq; LcrNTkgP67pfzxVR; LnJktaXdj7MCpvRQ; MJ9xapANbtmFWd2c; MbmGB1TP42JjkFfH;
+MmRh9VC8Qxy6Krpk; NaBLdyCWfDJtk8nw; NjyWxztp3mVXRGFw; PGDXq6ZwLVzjCJhr; PHKCc78Xw4Wkb3pg; PQJYTzXp17FxgBMW;
+QBLtpwh3JMRz8HZy; QD1WjPTCfwpvGHB3; Qf4aqMpdAtYcv9b6; R7wk2V8GmLC9DaqX; RGMWCcrHkx2XZbFj; RNmHkGf2W8z17wQa;
+Rqg76j2WH8zpnKr1; T4ChV1ND3LqWdgZz; T8NPnZq3rBF2JV1z; TB21rFKZaLVt8Dvn; TcHZ2LA6m1byrGJB; TjgBkr9KXyPfLC86;
+V1aQbpykcRCXMWrJ; VrNjbnmxpdX9P3tq; VwtYhKyTqALJWPgH; W2KRy1XPmQ6zbCw9; WCjFvtAbpD8h1xYd; WFhKVPdarwtXQHjL;
+WPxdHMyhcT4KXJv3; X68zfLnPktZqwmKB; X9yk413KCTNMmwtJ; XAdKPaDJmWNbZxYw; XZGqYBmbwx2N47hF; XaczPv1y6GAtW2M3;
+Xdh8vAg4rZaPyYnD; Y3zy6jZFgvaXkJNM; YG46k8yQpDhbCqvr; YcnVB1rfF7kM8dmW; Yg3zQVGwFyMWR6DB; aKZJX2chmdTgkb91;
+ag8MmGjWhZvPb193; bkFpZcVnaq9vNzYJ; bv3DGayJVwzHFqCg; cAYVKFN9TrC2MHxv; cfJQhGNbkYXx9Z4D; cwrQknh7tZC3XgRb;
+czG498gBJTNtkKwM; d2B19c3ZNyvVMaCf; d2rWCAVmwgJa9f1k; dmYtZ7gj8zBkTC3W; dtCqfWbpakJh7VFr; f7KHhWt8zZbjd4TY;
+fATBKdNQ9yaC1GtW; fgzVXnQtGbRLwqHJ; ft81gadj2XAZJqTh; gDTMrCfmxqPZcN24; gNzXb9ynchAtHpCJ; gPvN6x2rTn8A9XhL;
+gdLQ97CDzNphJPjH; gtZAQfp7YVwzaLqD; h1Z7dNtFBGcnk4gR; hdgx2KtrR4vaz7Gj; jxLHP16YBWzbADXT; k2aMRvZXAx6Lr1Bq;
+kVvx4FwmXr9MJKh1; kbMRzmwj78XtTDJV; kyfnwv746KzmpFa3; m8vrtTGxWwh46fP7; mKC28qkdwGARpTBQ; mVgQqYxvync9kNWG;
+mp3QxB4wVAaGRYr6; nGavDmNwhxCXKp7P; nKj1P2fQ9v6z7Rbq; nLDWMarT48z6Qmgy; nMG83AmCKbZF4TwL; nqp1jXdaWmAZNCKJ;
+nvKm8VfZQ4PMTxzD; p3JqcQAm6CWRk8Hv; pbcYLrNkA9Hhf4Dx; qCN7LjTY1rcZQ9WD; qfFQxh2pTtNy6X7V; qgKYZVmMwbhrGCA2;
+qmdFX4c9QCwZY2Va; rANfPBGJjvTWKHDp; rATMqyFBW8wJmbK7; rHXyhKGFD7M2qC1t; rJb183zm42FLHxvy; rtXRpFvQY1KWg4ZH;
+tYF86mBf9TdMjnZy; tyPKrCQ8wDfgqa6F; vRCVqa3mj6DZx8Kp; vaxL6JPpBQw7mhr4; vxMXAgJqFhrkVnTb; w2qzBK4vLpTZym1X;
+w87MgThz1QdRKtAp; wDvQh6nRdmTCzj9g; wqZvYHa42G93pr7f; xV9b76kzQDvhdH2n; xmFDaLMRPdJBztT9; xrbZfpG1MCL6zmRj;
+yG4JPhd7CDBrTqwc; yGcFBfMjq49hnK86; yJmfQjhBznNAqwPG; yNmBa7HCj9TPqt32; yqCnAfJjPwMQRdcF; yqTAQv2nfVR3zr8c;
+z4MKd8ctVr1BA3W7; z8B1wgkmx3jFpMNv; zcHj1n8khbP4a7tq; zy4r7QPFwg9h63L8.

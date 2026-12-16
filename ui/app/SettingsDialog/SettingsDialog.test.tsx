@@ -56,6 +56,9 @@ class FakeSim {
 	setShowQuickSwap(value: boolean) {
 		this.store.setState(state => ({ ui: { ...state.ui, showQuickSwap: value } }));
 	}
+	setStaticTooltips(value: boolean) {
+		this.store.setState(state => ({ ui: { ...state.ui, staticTooltips: value } }));
+	}
 	setWasmConcurrency(value: number) {
 		this.store.setState(state => ({ ui: { ...state.ui, wasmConcurrency: value } }));
 	}
@@ -89,6 +92,16 @@ describe('SettingsDialog', () => {
 			fireEvent.click(byId('simui-show-threat-metrics'));
 		});
 		expect(sim.getShowThreatMetrics()).toBe(true);
+	});
+
+	it('turns static tooltips on when dynamic ones are turned off', () => {
+		const sim = new FakeSim();
+		mount(sim);
+
+		act(() => {
+			fireEvent.click(byId('simui-dynamic-tooltips'));
+		});
+		expect(sim.store.getState().ui.staticTooltips).toBe(true);
 	});
 
 	it('follows the last used rng seed', async () => {
@@ -128,6 +141,8 @@ const props = (overrides: Partial<SettingsDialogViewProps> = {}): SettingsDialog
 	onLanguageChange: vi.fn(),
 	showThreatMetrics: false,
 	onShowThreatMetricsChange: vi.fn(),
+	dynamicTooltips: true,
+	onDynamicTooltipsChange: vi.fn(),
 	showDamageMetrics: false,
 	onShowDamageMetricsChange: vi.fn(),
 	showDamageMetricsRow: false,

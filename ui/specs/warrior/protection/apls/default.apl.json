@@ -48,7 +48,7 @@
 		{"action":{"condition":{"const":{"val":"false"}},"castSpell":{"spellId":{"spellId":1719}}}},
 		{"action":{"condition":{"const":{"val":"false"}},"castSpell":{"spellId":{"spellId":20230}}}},
 		{"action":{"condition":{"or":{"vals":[{"not":{"val":{"variableRef":{"name":"Shield Equipped"}}}},{"variableRef":{"name":"Delay Check"}}]}},"castSpell":{"spellId":{"spellId":11597,"rank":5}}}},
-		{"hide":true,"action":{"autocastOtherCooldowns":{}}}
+		{"action":{"autocastOtherCooldowns":{}}}
 	],
 	"groups": [
 		{"name":"Execute Swap ON/OFF","actions":[{"action":{}}]},

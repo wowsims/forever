@@ -29,6 +29,10 @@ const DISPLAY_STATS = [
 	UnitStat.fromPseudoStat(PseudoStat.PseudoStatMeleeCritPercent),
 ];
 
+// The Spirit row every spec's sheet shows beside its display stats, in the attributes group ahead of them.
+const SPIRIT = UnitStat.fromStat(Stat.StatSpirit);
+const SHEET_STATS = [SPIRIT, ...DISPLAY_STATS];
+
 interface SheetSetup {
 	displayStats: Array<UnitStat>;
 	displayWeaponSkillGroups?: Array<WeaponSkillGroup>;
@@ -172,10 +176,20 @@ describe('CharacterStats stat filter', () => {
 		window.localStorage.clear();
 	});
 
-	it('shows the spec display stats and the crit cap while the filter is unset', () => {
+	it('shows Spirit, the spec display stats and the crit cap while the filter is unset', () => {
 		renderStats(true);
 
-		expect(rowLabels()).toEqual([...DISPLAY_STATS.map(stat => stat.getShortName(Class.ClassWarrior)), i18n.t('sidebar.character_stats.melee_crit_cap')]);
+		expect(rowLabels()).toEqual([...SHEET_STATS.map(stat => stat.getShortName(Class.ClassWarrior)), i18n.t('sidebar.character_stats.melee_crit_cap')]);
+	});
+
+	it('shows one Spirit row for a spec whose display stats already hold Spirit', () => {
+		renderSheet({
+			displayStats: [SPIRIT, ...DISPLAY_STATS],
+			currentStats: statsWhen(true),
+			player: { getPlayerSpec: () => ({ isTankSpec: false, isMeleeDpsSpec: false }) },
+		});
+
+		expect(rowLabels().filter(label => label === SPIRIT.getShortName(Class.ClassWarrior))).toHaveLength(1);
 	});
 
 	it('drops the row of a stat hidden in the filter', async () => {
@@ -184,6 +198,7 @@ describe('CharacterStats stat filter', () => {
 		await toggleStats(DISPLAY_STATS[0]);
 
 		expect(rowLabels()).toEqual([
+			SPIRIT.getShortName(Class.ClassWarrior),
 			...DISPLAY_STATS.slice(1).map(stat => stat.getShortName(Class.ClassWarrior)),
 			i18n.t('sidebar.character_stats.melee_crit_cap'),
 		]);
@@ -303,7 +318,7 @@ describe('CharacterStats loading state', () => {
 	it('shows a skeleton in every row, crit cap included, while the stats are still loading', () => {
 		const { view, rows } = renderStats(false);
 
-		expect(rows.length).toBe(DISPLAY_STATS.length + 1);
+		expect(rows.length).toBe(SHEET_STATS.length + 1);
 		expect(view.container.querySelector('table')!.getAttribute('aria-busy')).toBe('true');
 		for (const row of rows) expect(row.querySelector('.ui-character-stats-value > .ui-skeleton')).not.toBeNull();
 		expect(view.container.querySelectorAll('[data-testid="stat-value-link"]').length).toBe(0);
@@ -313,7 +328,7 @@ describe('CharacterStats loading state', () => {
 	it('replaces every skeleton with its value once the stats arrive', () => {
 		const { view, rows } = renderStats(true);
 
-		expect(rows.length).toBe(DISPLAY_STATS.length + 1);
+		expect(rows.length).toBe(SHEET_STATS.length + 1);
 		expect(view.container.querySelector('table')!.hasAttribute('aria-busy')).toBe(false);
 		expect(view.container.querySelectorAll('.ui-skeleton').length).toBe(0);
 		expect(view.container.querySelectorAll('[data-testid="stat-value-link"]').length).toBe(rows.length);
@@ -323,7 +338,7 @@ describe('CharacterStats loading state', () => {
 	it('leaves the crit cap row out while the sim sends no melee crit cap', () => {
 		const { rows } = renderStats(true, { getMeleeCritCapInfo: () => undefined });
 
-		expect(rows.length).toBe(DISPLAY_STATS.length);
+		expect(rows.length).toBe(SHEET_STATS.length);
 		const labels = rows.map(row => row.querySelector('.ui-character-stats-label')!.textContent);
 		expect(labels).not.toContain(i18n.t('sidebar.character_stats.melee_crit_cap'));
 	});
@@ -390,7 +405,8 @@ const renderMeleeHitRow = (dualWielding: boolean, stats = MELEE_HIT_STATS) => {
 			isDualWielding: () => dualWielding,
 		},
 	});
-	return { meleeHitRow: rows[0] };
+	const meleeHitLabel = MELEE_HIT_DISPLAY_STATS[0].getShortName(Class.ClassWarrior);
+	return { meleeHitRow: rows.find(row => row.firstElementChild!.textContent === meleeHitLabel)! };
 };
 
 const MAIN_HAND_LABEL = i18n.t('slots.main_hand', { ns: 'character' });

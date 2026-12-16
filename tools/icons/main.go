@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"image"
 	"image/jpeg"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -62,7 +63,10 @@ func run() error {
 	}
 	fmt.Printf("Reading icons from %s %s\n", build.Entry.Product, build.Entry.Version)
 
-	names := iconNames()
+	names, err := iconNames()
+	if err != nil {
+		return err
+	}
 	var missing, found []string
 	for _, name := range names {
 		if _, ok := fdids[name]; ok {
@@ -138,8 +142,8 @@ func iconFDIDs(listfile string) (map[string]uint32, error) {
 	return fdids, scanner.Err()
 }
 
-// Every icon name the shipped database holds, db.bin and leftover_db.bin together.
-func iconNames() []string {
+// Every icon name the shipped database holds, db.bin and leftover_db.bin together, and the tooltips'.
+func iconNames() ([]string, error) {
 	db := database.Load()
 	var names []string
 	for _, item := range db.Items {
@@ -154,9 +158,30 @@ func iconNames() []string {
 	for _, data := range slices.Concat(db.ItemIcons, db.SpellIcons) {
 		names = append(names, data.Icon)
 	}
+	// The spells and items the site's tooltips show, whose icons the item database does not name
+	// (tools/database/tooltips.go), from both tooltip files.
+	for _, file := range []string{"tooltips.json", "tooltips_extra.json"} {
+		data, err := os.ReadFile(filepath.Join("assets", "database", file))
+		if err != nil {
+			return nil, err
+		}
+		type named struct {
+			Icon string `json:"i"`
+		}
+		var tooltips struct {
+			Spells map[string]named `json:"spells"`
+			Items  map[string]named `json:"items"`
+		}
+		if err := json.Unmarshal(data, &tooltips); err != nil {
+			return nil, fmt.Errorf("%s: %w", file, err)
+		}
+		for _, entry := range slices.Concat(slices.Collect(maps.Values(tooltips.Spells)), slices.Collect(maps.Values(tooltips.Items))) {
+			names = append(names, entry.Icon)
+		}
+	}
 	slices.Sort(names)
 	names = slices.Compact(names)
-	return slices.DeleteFunc(names, func(name string) bool { return name == "" })
+	return slices.DeleteFunc(names, func(name string) bool { return name == "" }), nil
 }
 
 func writeIcon(build *tact.Build, fdid uint32, path string) error {

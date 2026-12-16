@@ -311,9 +311,10 @@ new field.
 
 ## The guard tests
 
-`go test ./tools/database/...` needs no game files database. It is the "Test the buff generator" step
-of `.github/workflows/run_tests.yml`, the gate list run locally before each commit. Only
-`TestManifestAnchorsMatchTheGameFiles` and `TestProcShapeOfNamedSpells` skip without a database.
+`go test ./tools/database/...` needs no game files database. It is the "Test the buff generator and the tooltip compiler"
+step of `.github/workflows/run_tests.yml`, the gate list run locally before each commit. The tests that read `wowsims.db`
+or the DBC inputs skip without them: every test that calls `withDBCInputs`, `TestItemSpellTextsCompile` among them, and
+those that open the database, such as `TestManifestAnchorsMatchTheGameFiles` and `TestProcShapeOfNamedSpells`.
 
 | Test                                                                       | What it holds                                                                                                                                        |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -441,3 +442,13 @@ A priest's own prayer and the raid's `power_word_fortitude`, `prayer_of_spirit` 
 count once. Mark of the Wild and Blood Pact still add their Stamina on top. Prayer of Fortitude and
 Prayer of Spirit are built from the raid buffs' `Meta`. So they overwrite the elixirs and scrolls of
 their stat as well (R-0054).
+
+The camp structures' rows (`camp_*`) bid in the category of the raid buff that grants the same stats, so
+only the stronger counts. Four buffs carry a category for that pairing alone:
+
+- Greater Blessing of Might, against Lodestone, in `BlessingOfMight`.
+- Mark of the Wild, against Enchanted Lute, in `MarkOfTheWild`.
+- Greater Blessing of Kings, against Fish Bowl, in `BlessingOfKings`.
+- Greater Blessing of Wisdom, against Mana Well, in `BlessingOfWisdom`.
+
+No camp row names an `ElixirCategory`, so the camp buffs stack with the elixirs and scrolls.

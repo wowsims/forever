@@ -170,7 +170,8 @@ func applyRaceEffects(agent Agent) {
 		// Regeneration 20555: "Health regeneration rate increased by 20%. In addition, 20% of total Health regeneration
 		// will continue during combat." The game files' values, typed in here. The logs read 0.20 of the Troll's own
 		// out-of-combat tick in combat (EV-0158).
-		character.healthBar.regenerateSpiritInCombat(character.Class, 0.2*1.2)
+		character.PseudoStats.HealthRegenInCombatShare += 0.2
+		character.PseudoStats.HealthRegenMultiplier *= 1.2
 
 		actionID := ActionID{SpellID: 20554}
 
@@ -207,12 +208,15 @@ func applyRaceEffects(agent Agent) {
 	case proto.Race_RaceHighOrderSkyborne:
 		applySkyborneSharedRacials(character)
 
-		// The sim tracks no health regeneration, so Energized raises mana regeneration only. Innervate
-		// takes its place: Read Leyline cannot be cast under it, and an Innervate that lands ends Energized.
+		// Energized raises mana and health regen. Its health part scales only the Spirit regen that goes on in
+		// combat, which a Skyborne has only under an effect such as Eluvi'tor's Shen'dorei Spirit.
+		// Innervate takes its place: Read Leyline cannot be cast under it, and an Innervate that lands ends Energized.
 		energizedAura := registerSkyborneCasts(character, 1259705, time.Millisecond*500, Aura{Label: "Energized", ActionID: ActionID{SpellID: 1270842}}, 1.5, 2, func(sim *Simulation, multiplier float64) {
 			if character.HasManaBar() {
 				character.MultiplyManaRegenSpeed(sim, multiplier)
 			}
+			character.PseudoStats.HealthRegenMultiplier *= multiplier
+			character.WakeHealthRegen(sim)
 		}, func(_ *Simulation, _ *Unit) bool {
 			return !character.HasActiveAuraWithTag(innervateTag)
 		})

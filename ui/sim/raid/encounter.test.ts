@@ -4,6 +4,7 @@ import {
 	AreaType,
 	Encounter as EncounterProto,
 	EncounterPlan,
+	HealingModel,
 	HealthKeyframe,
 	PlanBossAbility,
 	PlanDamageAmp,
@@ -15,7 +16,7 @@ import {
 	PresetTarget,
 	Target as TargetProto,
 } from '@generated/proto/common';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { SimSettingCategories } from '../constants/sim_settings';
 import type { Sim } from '../sim';
@@ -398,5 +399,18 @@ describe('Encounter', () => {
 			encounter.setTargets([TargetProto.clone(a), c, b]);
 			expect(indices(encounter)).toEqual({ downtimes: [0, 1], swaps: [2], abilities: [2], amps: [[2, 1]] });
 		});
+	});
+
+	it("gives a preset's healing model to the tanks and leaves the other players' alone", () => {
+		const player = (isTankSpec: boolean) => ({ playerSpec: { isTankSpec }, setHealingModel: vi.fn() });
+		const tank = player(true);
+		const dps = player(false);
+		const encounter = new Encounter({ store: createSimStore(), db, raid: { getActivePlayers: () => [tank, dps] } } as unknown as Sim);
+		const healingModel = HealingModel.create({ hps: 1337, cadenceSeconds: 0.39 });
+
+		encounter.applyPreset(PresetEncounter.create({ ...presetEncounter(), healingModel }));
+
+		expect(tank.setHealingModel).toHaveBeenCalledWith(healingModel);
+		expect(dps.setHealingModel).not.toHaveBeenCalled();
 	});
 });

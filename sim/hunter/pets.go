@@ -86,7 +86,7 @@ func (hunter *Hunter) NewHunterPet() *HunterPet {
 			return hp.keepSummonStats(inherit(ownerStats))
 		},
 		EnabledOnStart: true,
-		// Rapid Fire's melee haste reaches the pet this way, and the owner's ranged haste does not reach its swing.
+		// Rapid Fire's melee haste reaches the pet this way, and the owner's ranged haste does not reach its swing (EV-0302).
 		HasDynamicMeleeSpeedInheritance: true,
 	})
 
@@ -404,10 +404,10 @@ func (hp *HunterPet) registerStrike(rank *spelldata.Spell, onCast func(sim *core
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		if targets > 1 {
 			spell.CalcCleaveDamageWithVariance(sim, target, targets, hitAndCritOutcome(spell, rank),
-				func(sim *core.Simulation, spell *core.Spell) float64 { return damage.DirectAmount(sim) })
+				func(sim *core.Simulation, spell *core.Spell) float64 { return damage.Roll(sim) })
 			spell.DealBatchedAoeDamage(sim)
 		} else {
-			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), hitAndCritOutcome(spell, rank))
+			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), hitAndCritOutcome(spell, rank))
 		}
 		if onCast != nil {
 			onCast(sim, target)

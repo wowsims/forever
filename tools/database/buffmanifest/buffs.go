@@ -31,8 +31,9 @@ var Raid = []BuffSpec{
 		},
 	},
 	{
-		Field:   "mark_of_the_wild",
-		SpellID: 9885,
+		Field:    "mark_of_the_wild",
+		SpellID:  9885,
+		Category: "MarkOfTheWild",
 		Stats: []proto.Stat{
 			proto.Stat_StatArmor,
 			proto.Stat_StatStrength,
@@ -197,7 +198,7 @@ var Raid = []BuffSpec{
 			proto.Stat_StatNatureResistance,
 		},
 	},
-	// Raises all crit, as Moonkin Aura below does. The two share one category, so only one counts.
+	// Raises all crit, as Moonkin Aura and Camp Chair below do. The three share one category, so only one counts.
 	{
 		Field:      "leader_of_the_pack",
 		SpellID:    24932,
@@ -213,6 +214,111 @@ var Raid = []BuffSpec{
 		Field:      "moonkin_aura",
 		SpellID:    24907,
 		TooltipID:  24858,
+		Category:   "RaidCrit",
+		SingleAura: true,
+		Stats: []proto.Stat{
+			proto.Stat_StatAttackPower,
+			proto.Stat_StatSpellDamage,
+		},
+	},
+	// The camp structures: the cast places the structure, and its buff lands on the players around it.
+	// Each buff bids in the category of the raid buff that grants the same stats, so only the stronger
+	// counts. They stack with each other and with every other raid buff.
+	{
+		Field:    "camp_lodestone",
+		SpellID:  1230164,
+		CastID:   1307254,
+		Label:    "Lodestone",
+		Category: "BlessingOfMight",
+		Stats: []proto.Stat{
+			proto.Stat_StatAttackPower,
+		},
+	},
+	{
+		Field:    "camp_sharpening_wheel",
+		SpellID:  1230172,
+		CastID:   1307392,
+		Label:    "Sharpening Wheel",
+		Category: "StrengthOfEarthTotem",
+		Stats: []proto.Stat{
+			proto.Stat_StatStrength,
+		},
+	},
+	{
+		Field:    "camp_first_aid_kit",
+		SpellID:  1230124,
+		CastID:   1307244,
+		Label:    "First Aid Kit",
+		Category: "StatBuff",
+		Stats: []proto.Stat{
+			proto.Stat_StatStamina,
+		},
+	},
+	{
+		Field:    "camp_incense_candle",
+		SpellID:  1229513,
+		CastID:   1307251,
+		Label:    "Incense Candle",
+		Category: "StatBuff",
+		Stats: []proto.Stat{
+			proto.Stat_StatIntellect,
+		},
+	},
+	// The banner is two casts, one per faction, that apply the same buff.
+	{
+		Field:    "camp_faction_banner",
+		SpellID:  1229718,
+		CastID:   1307239,
+		Label:    "Faction Banner",
+		Category: "StatBuff",
+		Stats: []proto.Stat{
+			proto.Stat_StatSpirit,
+		},
+	},
+	{
+		Field:    "camp_enchanted_lute",
+		SpellID:  1230653,
+		CastID:   1307234,
+		Label:    "Enchanted Lute",
+		Category: "MarkOfTheWild",
+		Stats: []proto.Stat{
+			proto.Stat_StatArmor,
+			proto.Stat_StatStrength,
+			proto.Stat_StatAgility,
+			proto.Stat_StatIntellect,
+			proto.Stat_StatSpirit,
+			proto.Stat_StatStamina,
+		},
+	},
+	{
+		Field:    "camp_fish_bowl",
+		SpellID:  1230098,
+		CastID:   1307245,
+		Label:    "Fish Bowl",
+		Category: "BlessingOfKings",
+		Stats: []proto.Stat{
+			proto.Stat_StatAgility,
+			proto.Stat_StatIntellect,
+			proto.Stat_StatSpirit,
+			proto.Stat_StatStamina,
+			proto.Stat_StatStrength,
+		},
+	},
+	{
+		Field:    "camp_mana_well",
+		SpellID:  1230587,
+		CastID:   1307259,
+		Label:    "Mana Well",
+		Category: "BlessingOfWisdom",
+		Stats: []proto.Stat{
+			proto.Stat_StatMP5,
+		},
+	},
+	{
+		Field:      "camp_chair",
+		SpellID:    1229519,
+		CastID:     1307229,
+		Label:      "Camp Chair",
 		Category:   "RaidCrit",
 		SingleAura: true,
 		Stats: []proto.Stat{
@@ -398,8 +504,9 @@ var Party = []BuffSpec{
 
 var Individual = []BuffSpec{
 	{
-		Field:   "greater_blessing_of_kings",
-		SpellID: 25898,
+		Field:    "greater_blessing_of_kings",
+		SpellID:  25898,
+		Category: "BlessingOfKings",
 		Stats: []proto.Stat{
 			proto.Stat_StatAgility,
 			proto.Stat_StatIntellect,
@@ -409,17 +516,19 @@ var Individual = []BuffSpec{
 		},
 	},
 	{
-		Field:   "greater_blessing_of_might",
-		SpellID: 25782,
-		Ranks:   []BuffRank{{SpellID: 25782}, {SpellID: 25916}},
+		Field:    "greater_blessing_of_might",
+		SpellID:  25782,
+		Category: "BlessingOfMight",
+		Ranks:    []BuffRank{{SpellID: 25782}, {SpellID: 25916}},
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
 		},
 	},
 	{
-		Field:   "greater_blessing_of_wisdom",
-		SpellID: 25894,
-		Ranks:   []BuffRank{{SpellID: 25894}, {SpellID: 25918}},
+		Field:    "greater_blessing_of_wisdom",
+		SpellID:  25894,
+		Category: "BlessingOfWisdom",
+		Ranks:    []BuffRank{{SpellID: 25894}, {SpellID: 25918}},
 		Stats: []proto.Stat{
 			proto.Stat_StatMP5,
 		},

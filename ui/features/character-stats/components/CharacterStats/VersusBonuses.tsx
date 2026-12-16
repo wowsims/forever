@@ -29,11 +29,11 @@ import { signedStatAmount } from '@sim/proto/stats';
 import { encounterAreaTypes, isTerrain } from '@sim/raid/encounter';
 import { AccordionItem } from '@ui-kit/Accordion';
 import { Button } from '@ui-kit/Button';
+import { GameIcon } from '@ui-kit/GameIcon';
 import { Icon } from '@ui-kit/Icon';
 import { PillButton } from '@ui-kit/Pill';
 import { Table, TableCell, TableHeaderCell, TableRow } from '@ui-kit/Table';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
-import { WowheadIcon } from '@ui-kit/WowheadIcon';
 import clsx from 'clsx';
 import { useId, useMemo, useState } from 'react';
 import { useStore } from 'zustand';
@@ -177,7 +177,7 @@ const SourceLabel = ({ actionId, label }: { actionId: ActionId; label?: string }
 	const { iconUrl, name } = useActionId(actionId);
 	return (
 		<>
-			<WowheadIcon as="div" className="size-4 flex-none border border-border" testId="character-stats-versus-source-icon" iconUrl={iconUrl} />
+			<GameIcon as="div" className="size-4 flex-none border border-border" testId="character-stats-versus-source-icon" iconUrl={iconUrl} />
 			{label ?? name}
 		</>
 	);

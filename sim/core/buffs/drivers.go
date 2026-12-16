@@ -264,13 +264,20 @@ func NewWindfuryTotemProcTrigger(char *core.Character) *core.Aura {
 	// The proc rolls off the hit's cast result, and the Windfury Totem hit follows once that hit has
 	// been dealt, in the same instant. It requires a main hand, but it lands inside the 100 ms cooldown
 	// its proc has just started, so it never rolls.
+	// One hit func for each target, so a proc allocates nothing.
+	hitOn := map[*core.Unit]func(*core.Simulation){}
 	trigger := spelldata.ProcTrigger(char, windfuryTotemSpell, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
 		target := result.Target
-		sim.RunAfterCurrentEvent(func(sim *core.Simulation) {
-			if target.IsEnabled() {
-				strike.Cast(sim, target)
+		hit, ok := hitOn[target]
+		if !ok {
+			hit = func(sim *core.Simulation) {
+				if target.IsEnabled() {
+					strike.Cast(sim, target)
+				}
 			}
-		})
+			hitOn[target] = hit
+		}
+		sim.RunAfterCurrentEvent(hit)
 	})
 	trigger.Name = windfuryTotemTriggerLabel
 	trigger.MetricsActionID = core.ActionID{SpellID: windfuryTotemSpell.ID, Tag: -1}

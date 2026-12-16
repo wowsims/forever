@@ -1,21 +1,10 @@
-import {
-	AreaType,
-	Encounter as EncounterProto,
-	EncounterPlan,
-	MobType,
-	PresetEncounter,
-	PresetTarget,
-	SpellSchool,
-	Stat,
-	Target as TargetProto,
-} from '@generated/proto/common';
+import { AreaType, Encounter as EncounterProto, EncounterPlan, PresetEncounter, PresetTarget, Stat, Target as TargetProto } from '@generated/proto/common';
 
 import { ENCOUNTER_DEFAULTS } from '../constants/encounter';
-import * as Mechanics from '../constants/mechanics';
 import { CURRENT_API_VERSION } from '../constants/other';
 import { UnitMetadataList } from '../player/player';
 import type { Database } from '../proto/database';
-import { Stats } from '../proto/stats';
+import { raidTargetProto } from '../proto/sim_tables_auto_gen';
 import { Sim } from '../sim';
 import { batch } from '../state/batch';
 import { EncounterSlice, SimStore } from '../state/sim_store';
@@ -271,6 +260,12 @@ export class Encounter {
 		const { targets, zoneId, areaTypes } = presetChanges(this.sim.db, preset);
 		this.set({ name: '', myEncounter: false, targets, plan: preset.plan ? EncounterPlan.clone(preset.plan) : EncounterPlan.create() });
 		if (zoneId && areaTypes) this.setAreaTypes(areaTypes, zoneId);
+		const healingModel = preset.healingModel;
+		if (healingModel) {
+			for (const player of this.sim.raid.getActivePlayers()) {
+				if (player.playerSpec.isTankSpec) player.setHealingModel(healingModel);
+			}
+		}
 	}
 
 	applyPresetTarget(preset: PresetTarget, index: number) {
@@ -335,29 +330,9 @@ export class Encounter {
 	}
 
 	static defaultTargetProto(): TargetProto {
-		// Copy default raid target used as fallback for missing DB.
-		// https://github.com/wowsims/forever/blob/3570c4fcf1a4e2cd81926019d4a1b3182f613de1/sim/encounters/register_all.go#L24
-		return TargetProto.create({
-			id: 31146,
-			name: 'Raid Target',
-			level: Mechanics.BOSS_LEVEL,
-			mobType: MobType.MobTypeUnknown,
-			stats: Stats.fromMap({
-				[Stat.StatArmor]: 3731,
-				[Stat.StatAttackPower]: 320,
-				[Stat.StatBlockValue]: 54,
-				[Stat.StatHealth]: 1428900,
-			}).asProtoArray(),
-			minBaseDamage: 6260,
-			damageSpread: 0.5,
-			tankIndex: 0,
-			swingSpeed: 2,
-			suppressDodge: false,
-			parryHaste: true,
-			canCrush: true,
-			dualWield: false,
-			dualWieldPenalty: false,
-			spellSchool: SpellSchool.SpellSchoolPhysical,
-		});
+		// The database's Raid Target with BlockValue 54, the fallback when the database is missing.
+		const target = raidTargetProto();
+		target.stats[Stat.StatBlockValue] = 54;
+		return target;
 	}
 }

@@ -223,7 +223,8 @@
 		"proto.ActionID.spell_id": "number",
 		"proto.ActionID.item_id": "number",
 		"proto.Target.id": "number",
-		"proto.Encounter.zone_id": "number"
+		"proto.Encounter.zone_id": "number",
+		"proto.DatabaseFilters.hidden_raid_zone_ids": "number"
 	},
 	"indexed": {
 		"proto.UnitStats.stats": "proto.Stat",

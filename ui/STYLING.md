@@ -254,7 +254,7 @@ The tree-wide tests at the `ui/` root run in `npm run test:unit`, all under
       CSS included.
     - `findTestidStyling()` flags a `[data-testid]` selector in CSS or in a TSX arbitrary variant.
 - **`ui/no_raw_controls.test.ts`** checks that `ui/features`, `ui/app` and `ui/specs` render every
-  control through a kit primitive (`Button`, `WowheadAnchor`, the menu items), so a production
+  control through a kit primitive (`Button`, `GameAnchor`, the menu items), so a production
   `.tsx` file there has no bare `<a>` or `<button>`. `ui/ui-kit` and `ui/design-system` are outside
   its scope because those primitives and their docs live there.
 - **`ui/no_testid_wrappers.test.ts`** flags a `<div>`, `<span>` or `<section>` anywhere in `ui/`

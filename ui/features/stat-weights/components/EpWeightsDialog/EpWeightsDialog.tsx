@@ -12,10 +12,11 @@ import { useSimStore } from '@sim/hooks/useSimStore';
 import { useStatWeights } from '@sim/hooks/useStatWeights';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import { useUiStore } from '@sim/hooks/useUiStore';
-import { Stats, UnitStat } from '@sim/proto/stats';
+import { EVERY_SPEC_STATS, Stats, UnitStat } from '@sim/proto/stats';
 import { precisionRunnable } from '@sim/settings/precision';
 import { STAT_WEIGHTS_PRECISION_DEFAULTS, type StatWeightActionSettings } from '@sim/settings/stat_weight_settings';
 import { subscribeAll, subscribePlayerField, subscribeStatWeightsChange } from '@sim/state/subscriptions';
+import { distinct } from '@sim/utils/collections';
 import { timeRemainingAtRate } from '@sim/utils/math';
 import { Button } from '@ui-kit/Button';
 import { ContentBlock } from '@ui-kit/ContentBlock';
@@ -154,10 +155,13 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 	const isExcluded = useCallback((stat: UnitStat) => !isReferenceStat(stat) && settings.isUnitStatExcludedFromCalc(stat), [isReferenceStat, settings]);
 	// The spec's DPS reference stat outside its list, such as a healer's Spell Damage, gets a row, is weighed and can be
 	// picked.
-	const epStats = useMemo(() => {
+	const dpsEpStats = useMemo(() => {
 		const { epStats: specEpStats, dpsRefStat } = individualConfig;
 		return usesDpsReference && dpsRefStat !== undefined && !specEpStats.includes(dpsRefStat) ? [...specEpStats, dpsRefStat] : specEpStats;
 	}, [usesDpsReference, individualConfig]);
+	// Every spec gets a row for each of EVERY_SPEC_STATS, which `StatWeightActionSettings` leaves unchecked where the
+	// spec does not weigh it. The reference stat pickers do not offer them.
+	const epStats = useMemo(() => distinct([...dpsEpStats, ...EVERY_SPEC_STATS]), [dpsEpStats]);
 	const epStatSet = useMemo(() => ({ epStats, epPseudoStats }), [epStats, epPseudoStats]);
 	const scope = useMemo(() => epFilterScope(epStatSet), [epStatSet]);
 	const statFilter = useStatFilter('ep', scope);
@@ -363,7 +367,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 							{!editOnly && (
 								<>
 									<EpReferenceOptions
-										dpsEpStats={epStats}
+										dpsEpStats={dpsEpStats}
 										epReferenceStat={epReferenceStat}
 										dpsReferenceStat={dpsReferenceStat}
 										displayMetrics={displayMetrics}

@@ -1267,6 +1267,95 @@ func TestKindlingStaveDealsItsFactorToPlants(t *testing.T) {
 	}
 }
 
+// Soulrip Staff 278229 rolls 1307315 on each landed harmful spell at 1307315's procs per minute, priced on
+// the cast time of the landing spell's cast. Each proc casts 1307288 at the enemy hit.
+func TestSoulripStaffRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
+	sim, character := weaponWearerFor(t, proto.Class_ClassDruid, 278229, 1, 14400)
+	character.AutoAttacks.CancelAutoSwing(sim)
+	proc := character.GetAura("Soulrip Staff")
+	soulrip := character.GetSpell(core.ActionID{SpellID: 1307288})
+	if proc == nil || proc.Dpm != nil || soulrip == nil {
+		t.Fatal("278229 registers no 1307288, or no proc that rolls its own chance")
+	}
+	checkCastTimeRate(t, sim, character, 1307315, func() int32 { return procCasts(sim, soulrip) })
+}
+
+// Soulrip Staff 278229's 1307288 deals its spell's factor at its second effect times as much to an
+// Undead, and the wearer's stats sheet lists the factor against the Undead.
+func TestSoulripStaffDealsItsFactorToUndead(t *testing.T) {
+	factor := spelldata.MustFind(1307288).EffectAtIndex(1).BaseValue()
+	if factor <= 1 {
+		t.Fatalf("1307288 states a factor of %v, want one above 1 to tell the targets apart", factor)
+	}
+	deal := func(mobType proto.MobType) (float64, []*proto.VersusEffect) {
+		sim, character := weaponWearer(t, proto.Class_ClassDruid, 278229, 1)
+		character.AutoAttacks.CancelAutoSwing(sim)
+		target := sim.Encounter.ActiveTargetUnits[0]
+		target.MobType = mobType
+		soulrip := character.GetSpell(core.ActionID{SpellID: 1307288})
+		if soulrip == nil {
+			t.Fatal("278229 registers no 1307288")
+		}
+		for range 20 {
+			soulrip.Cast(sim, target)
+		}
+		stepTo(t, sim, sim.CurrentTime+soulrip.TravelTime()+core.SpellBatchWindow)
+		playerStats := &proto.PlayerStats{}
+		character.FillPlayerStats(playerStats)
+		return soulrip.SpellMetrics[target.UnitIndex].TotalDamage, playerStats.VersusEffects
+	}
+
+	undead, sheet := deal(proto.MobType_MobTypeUndead)
+	other, _ := deal(proto.MobType_MobTypeUnknown)
+	if other <= 0 {
+		t.Fatalf("1307288 dealt %v to a target of no mob type, want some damage", other)
+	}
+	if !core.WithinToleranceFloat64(undead, factor*other, 1e-6) {
+		t.Errorf("1307288 dealt %v to an Undead, want %v times the %v it dealt to a target of no mob type", undead, factor, other)
+	}
+	if len(sheet) != 1 || sheet[0].ItemId != 278229 || sheet[0].Multiplier != factor ||
+		!slices.Equal(sheet[0].MobTypes, []proto.MobType{proto.MobType_MobTypeUndead}) {
+		t.Errorf("the stats sheet lists %v, want 278229's factor of %v against the Undead", sheet, factor)
+	}
+}
+
+// Each Soulrip Staff 278229 bolt that lands on a Paladin-class target gives the wearer 1307288's drain in
+// mana, and one that lands on a Warrior-class target gives nothing.
+func TestSoulripStaffDrainsManaFromPaladinClassTargets(t *testing.T) {
+	drain := spelldata.MustFind(1307288).FindEffect(dbcenums.E_POWER_DRAIN, 0, 0).Average()
+	if drain <= 0 {
+		t.Fatal("1307288 drains no mana, nothing to check")
+	}
+	gained := func(class proto.Class) (float64, int32) {
+		sim, character := itemWearerAgainst(t, proto.Class_ClassPaladin, equipping(proto.ItemSlot_ItemSlotMainHand, &proto.ItemSpec{Id: 278229}),
+			&proto.Target{Name: "target", Level: 60, UnitClass: class})
+		character.AutoAttacks.CancelAutoSwing(sim)
+		target := sim.Encounter.ActiveTargetUnits[0]
+		soulrip := character.GetSpell(core.ActionID{SpellID: 1307288})
+		if soulrip == nil {
+			t.Fatal("278229 registers no 1307288")
+		}
+		character.SpendMana(sim, character.CurrentMana(), character.NewManaMetrics(core.ActionID{OtherID: proto.OtherAction_OtherActionManaRegen}))
+		for range 20 {
+			soulrip.Cast(sim, target)
+		}
+		stepTo(t, sim, sim.CurrentTime+soulrip.TravelTime()+core.SpellBatchWindow)
+		metrics := soulrip.SpellMetrics[target.UnitIndex]
+		return character.CurrentMana(), metrics.Hits + metrics.Crits
+	}
+
+	paladin, landed := gained(proto.Class_ClassPaladin)
+	if landed == 0 {
+		t.Fatal("no 1307288 landed on the Paladin-class target")
+	}
+	if !core.WithinToleranceFloat64(paladin, drain*float64(landed), 1e-6) {
+		t.Errorf("the wearer gained %v mana from %v bolts on a Paladin-class target, want %v each", paladin, landed, drain)
+	}
+	if warrior, _ := gained(proto.Class_ClassWarrior); warrior != 0 {
+		t.Errorf("the wearer gained %v mana from bolts on a Warrior-class target, want none", warrior)
+	}
+}
+
 // Energetic Rod 18321 rolls 1302190 on each landed harmful spell at 1302190's procs per minute, priced on
 // the cast time of the landing spell's cast, a landing that deals no damage included. Each proc restores
 // 1302191's mana to the wearer.
@@ -2288,8 +2377,9 @@ func TestManaChannelingWandRestoresManaOnLandedShots(t *testing.T) {
 }
 
 // A warrior holding the item in the main hand against one target with no armor, which spends the
-// execute35 and execute20 shares of the encounter's end below 35% and 20% health.
-func procWeaponWearer(t *testing.T, itemID int32, procName string, target *proto.Target, execute35, execute20 float64) (*core.Simulation, *core.Character) {
+// execute35 and execute20 shares of the encounter's end below 35% and 20% health. Each player option changes
+// the player before the sim is built.
+func procWeaponWearer(t *testing.T, itemID int32, procName string, target *proto.Target, execute35, execute20 float64, playerOpts ...func(*proto.Player)) (*core.Simulation, *core.Character) {
 	t.Helper()
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
 	for i := range items {
@@ -2304,6 +2394,9 @@ func procWeaponWearer(t *testing.T, itemID int32, procName string, target *proto
 		Rotation:    &proto.APLRotation{},
 	}
 	core.WithSpec(player, &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{}})
+	for _, opt := range playerOpts {
+		opt(player)
+	}
 	sim := core.NewSim(&proto.RaidSimRequest{
 		SimOptions: &proto.SimOptions{RandomSeed: 1},
 		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}},
@@ -2345,6 +2438,28 @@ func TestBarmanShankerRendFromBehindIgnoresArmor(t *testing.T) {
 	stepTo(t, sim, sim.CurrentTime+row.Duration()+time.Second)
 	if got := rend.SpellMetrics[enemy.UnitIndex].TotalDamage; multiple <= 1 || math.Abs(got-want) > 0.5 {
 		t.Errorf("a Rend from behind dealt %v against %v armor, want the spell's ticks × %v with no armor taken off, %v", got, enemy.Armor(), multiple, want)
+	}
+}
+
+// Amalgamation Splitter 280207's Split 1308463 deals the multiple its second effect states when the
+// wearer stands in front of the target, and its plain damage from behind.
+func TestAmalgamationSplitterSplitFromTheFront(t *testing.T) {
+	row := spelldata.MustFind(1308463)
+	split := func(inFront bool) float64 {
+		sim, character := procWeaponWearer(t, 280207, "Amalgamation Splitter", &proto.Target{Name: "target", Level: 60}, 0, 0,
+			func(player *proto.Player) { player.InFrontOfTarget = inFront })
+		spell := character.GetSpell(core.ActionID{SpellID: row.ID})
+		if spell == nil {
+			t.Fatal("280207 registers no Split")
+		}
+		enemy := character.CurrentTarget
+		spell.Cast(sim, enemy)
+		stepTo(t, sim, sim.CurrentTime+row.Duration()+time.Second)
+		return spell.SpellMetrics[enemy.UnitIndex].TotalDamage
+	}
+	behind, front := split(false), split(true)
+	if multiple := row.EffectN(2).Average(); multiple <= 1 || behind <= 0 || math.Abs(front-behind*multiple) > 0.5 {
+		t.Errorf("Split dealt %v from the front and %v from behind, want the front %v times the damage from behind", front, behind, multiple)
 	}
 }
 
@@ -2719,5 +2834,34 @@ func TestYjnraathmaAddsItsFireInSnowyAreas(t *testing.T) {
 		if !listed {
 			t.Errorf("%v: the stats sheet does not list 278224's Fire against Snowy areas", area)
 		}
+	}
+}
+
+// Eluvi'tor 284042's Shen'dorei Spirit 1321504 adds Spirit and keeps its share of the Spirit health regen going in
+// combat while it is up.
+func TestEluvitorKeepsSpiritHealthRegenInCombat(t *testing.T) {
+	row := spelldata.MustFind(1321504)
+	spirit := row.FirstAura(dbcenums.A_MOD_STAT).Average()
+	share := row.FirstAura(dbcenums.A_MOD_REGEN_DURING_COMBAT).Percent()
+	if spirit <= 0 || share <= 0 {
+		t.Fatalf("the buff's row states %v Spirit and a %v in-combat share, want both above 0", spirit, share)
+	}
+	sim, character := itemWearer(t, proto.Class_ClassWarrior, proto.ItemSlot_ItemSlotMainHand, 284042)
+	before := character.GetStats()
+
+	useTrinketAsEntryStates(t, sim, character, 284042, core.CooldownTypeMana)
+	buff := character.GetAuraByID(core.ActionID{SpellID: 1321504})
+	if buff == nil || !buff.IsActive() || buff.Duration != row.Duration() {
+		t.Fatalf("the buff after the use: %v, want it up for the row's duration", buff)
+	}
+	if got := gained(character, before, stats.Spirit); got < spirit {
+		t.Errorf("the buff grants %v Spirit, want at least the row's %v", got, spirit)
+	}
+	if got := character.PseudoStats.HealthRegenInCombatShare; !statNear(got, share) {
+		t.Errorf("the in-combat share of Spirit health regen while the buff is up: %v, want the row's %v", got, share)
+	}
+	buff.Deactivate(sim)
+	if got := character.PseudoStats.HealthRegenInCombatShare; got != 0 {
+		t.Errorf("the in-combat share of Spirit health regen after the buff drops: %v, want 0", got)
 	}
 }

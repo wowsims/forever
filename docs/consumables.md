@@ -38,9 +38,10 @@ carried in the spell store.
 
 **Routing.** `RouteConsumable` in `tools/database/gen_consumables.go` reads the spell the consumable's
 first on-use row casts. Damage, heals and absorbs are routed the way an item's on-use is. A missile that
-leaves a cloud dealing damage over time (`shared.DamageCloudOf`) routes as damage. Otherwise the first effect
-that fits a shape decides it. The spell's own effects count, and so do those of a spell it triggers on the
-user:
+leaves a cloud dealing damage over time (`shared.DamageCloudOf`) routes as damage. So does an aura on the user that
+casts damage on the enemies around it every period (`Spell.DamageTickAura`, Oil of Immolation 8956: 11350).
+Otherwise the first effect that fits a shape decides it. The spell's own effects count, and so do those of a spell it
+triggers on the user:
 
 | kind                | what the spell does                                                    |
 | ------------------- | ---------------------------------------------------------------------- |
@@ -115,13 +116,13 @@ potion files keep a consumable their builder refuses, commented out with the rea
 states what it refuses beside itself (`shared.ConsumableUnsupported`, `DamageConsumableUnsupported`,
 `StatConsumableUnsupported`), and the router reads the same checks.
 
-| family                                                         | file                                 | builder                        |
-| -------------------------------------------------------------- | ------------------------------------ | ------------------------------ |
-| `ConsumableTypeImbue`                                          | `consumables_imbues_auto_gen.go`     | `NewSpellDataTemporaryEnchant` |
-| `ConsumableTypeExplosive` that routes as `damage`              | `consumables_explosives_auto_gen.go` | `NewSpellDataExplosive`        |
-| potions (category 4) and `ConsumableTypeConjured`              | `consumables_potions_auto_gen.go`    | `NewSpellDataOnUseConsumable`  |
-| other consumables that route as `heal`, `energize` or `absorb` | `consumables_potions_auto_gen.go`    | `NewSpellDataOnUseConsumable`  |
-| other consumables that route as `stat aura`                    | `consumable_stats_auto_gen.go`       | `NewSpellDataStatConsumable`   |
+| family                                                                   | file                                 | builder                        |
+| ------------------------------------------------------------------------ | ------------------------------------ | ------------------------------ |
+| `ConsumableTypeImbue`                                                    | `consumables_imbues_auto_gen.go`     | `NewSpellDataTemporaryEnchant` |
+| `ConsumableTypeExplosive` that routes as `damage`                        | `consumables_explosives_auto_gen.go` | `NewSpellDataExplosive`        |
+| potions (category 4) and `ConsumableTypeConjured`                        | `consumables_potions_auto_gen.go`    | `NewSpellDataOnUseConsumable`  |
+| other consumables that route as `heal`, `energize`, `absorb` or `damage` | `consumables_potions_auto_gen.go`    | `NewSpellDataOnUseConsumable`  |
+| other consumables that route as `stat aura`                              | `consumable_stats_auto_gen.go`       | `NewSpellDataStatConsumable`   |
 
 The potion builder runs one spell on the user. That spell can hold a heal, an absorb, a gain of mana, rage or
 energy, damage to the user and the auras the parser attaches. A spell that damages enemies goes through the
@@ -129,21 +130,26 @@ damage builders instead (`consumableDamageSpell`, which the explosives use too),
 user. Such a potion is a DPS cooldown and never an explosive. A cone or an area around the user that states no
 range reaches as far as its radius. A row with Fixed Travel Time lands after its Speed in seconds at any distance
 (`docs/spell_data/building-an-ability.md`). `cloudDamageSpell` puts a cloud's damage over time on every enemy.
+`periodicDamageSpell` builds an aura that ticks from the user, as it does an item's. Oil of Immolation's 11350 casts
+11351, 50 Fire to every enemy within 5 yd, every 3 s for 15 s. A second use restarts the ticks (EV-0308), and a tick
+finds no enemy while the user stands past 5 yd.
 
 A potion shares category 4's timer. A consumable is a major cooldown as follows:
 
 - A potion is one only as one of the spec's three potion picks (`resource_pot_id`, `defensive_pot_id`,
   `offensive_pot_id`). The APL's Resource, Defensive and Offensive Potion placeholders cast them.
 - A conjured item is one only as the spec's conjured item.
-- Any other is one whenever the spec names it.
+- Any other is one whenever the spec names it. If its aura ticks damage (Oil of Immolation), it is used again only
+  once the aura drops. Its 15 s outlast the 3 s of its category, 79.
 
 The builder tells them apart by the consumable's type. Damage a consumable deals its own user, a sapper's or
 Demonic Rune's, always lands and can crit. If an aura outlasts the item's cooldown, the stat builder puts it up
 from the pull. It uses the item on its cooldown otherwise.
 
 Every builder reads an item's cooldowns the same way (`consumableCooldownsOf`). It takes the item row's own
-cooldown and the category it shares. Where the item row states -1 or no category, it takes the spell row's.
-`consumableCast` puts them on the spell a builder registers. A stat consumable that is up from the pull
+cooldown and the category it shares. Where the item row states -1 or no category, it takes the spell row's. Oil of
+Immolation's item row names category 79 and its spell 11350 names category 4, so it starts no potion timer (EV-0308).
+`ConsumableCast` puts them on the spell a builder registers. A stat consumable that is up from the pull
 registers no spell and no cooldown. Which consumables stack is their
 [exclusive group](#exclusive-groups), and for the elixirs and scrolls which stats they grant.
 
@@ -160,6 +166,9 @@ equip spell is already the enchant's spell damage, and is not named. Elemental S
 2506 names 22755, 2% crit (`A_MOD_WEAPON_CRIT_PERCENT`) on the melee weapons its mask 42483 names. The
 generated entry parses it once per stoned hand with `spelldata.OnHand`, so the crit reaches only the attacks of
 the hand carrying the stone. `consumables_gift_of_arthas.go` registers Gift of Arthas 9088.
+`consumables_juju_flurry.go` registers Juju Flurry 12450. Its 16322 applies `A_MOD_ATTACKSPEED`, the aura of Seal of
+the Crusader, which the stat builder would read as plain attack speed. By hand it speeds the melee swings up and lowers
+the weapon damage of swings and strikes by the same factor (`AttachMultiplyWeaponSpeed`).
 `consumables_dragonbreath_chili.go` registers Dragonbreath Chili 12217, whose 15852 rolls on melee hits and casts
 15851's fire damage.
 
@@ -220,7 +229,7 @@ category. It bids an elixir's crit under `ElixirCrit`. These cases show how the 
   the Blasted Lands buffs qualify, with category 103's 1 h and buffs of 1 h. They are R.O.I.D.S. 8410, Lung Juice
   Cocktail 8411, Ground Scorpok Assay 8412, Cerebral Cortex Compound 8423 and Gizzard Gum 8424.
 
-Anything else has no group from its rows. A flask stacks with every elixir, since the 3 s of the category 79 they
+Anything else has no group from its rows. A flask stacks with every elixir, since the 3 s of the category 2593 they
 share is shorter than any of their buffs.
 
 The label of a row group comes from its aura (`auraGroupName`): "Strength", "Spell Power", "Fire Spell
@@ -296,6 +305,9 @@ list and which reaches melee and ranged attacks alone. So their db.json `pseudoS
 - `A_MOD_SPELL_HIT_CHANCE` lists spell hit (Scroll of Arcane Accuracy I 211954, 1%).
 - `A_MOD_WEAPON_CRIT_PERCENT` lists melee and ranged crit.
 - `A_MOD_SPELL_CRIT_CHANCE` lists spell crit (Scroll of Arcane Power I 211957, 1%).
+
+`A_MOD_ATTACKSPEED` lists melee haste (Juju Flurry 12450, 3%). The listing leaves out the weapon damage the aura
+costs, so the pickers' EP order puts Juju Flurry above its worth.
 
 `A_MOD_CRIT_PCT` reaches every channel, so it lists melee, ranged and spell crit alike. Elixir of the Mongoose
 13452 and the 250337/250338/250348/250351 elixirs each carry 2, listed as 2 `PseudoStatMeleeCritPercent`, 2
@@ -486,9 +498,14 @@ An ungrouped consumable with a `holiday` goes into the Holiday row. A consumable
 [exclusive group](#exclusive-groups) goes into its group's picker instead (`makeConsumableGroupInput`). That
 picker writes at most one of the group's ids, into `elixir_ids` for an elixir and into `extra_ids` for anything
 else. It reads its pick from either list. A toggle (`makeIdListInput`) picks into `extra_ids` and reads the elixir
-ids as well. So a saved setting with Juju Might among the elixir ids loads as picked. Juju Power, Juju Might and
-Bogling Root, ungrouped, are toggles in the Miscellaneous row's Offensive menu. The pickers are labelled with
+ids as well. So a saved setting with Bogling Root among the elixir ids loads as picked. The pickers are labelled with
 `group_name`.
+
+Juju Power 12451 and Juju Might 12460 are offered in the first elixir picker whose shared stat they grant
+(`groupGrantingTheSame`): Juju Power in the Strength picker and Juju Might in the Attack Power picker. So each is one
+pick with that group's elixirs in the settings. The sim keeps no such group, so a saved setting with both still sims
+both, each stat at the strongest amount. Juju Flurry and Bogling Root, ungrouped, are toggles in the Miscellaneous
+row's Offensive menu.
 
 A group holding an elixir goes into the Flask & Elixirs row after the flask. The groups follow the order the
 spec's character stats panel shows the stat every consumable of the group grants. That order is `inDisplayOrder`,
@@ -590,11 +607,14 @@ A picker offers a consumable when all of these hold (`offeredTo` in
 - the class, profession and race the game files allow it (`consumableAllowed`: `class_allowlist`,
   `required_profession` at `req_prof_rank`, `race_allowlist`, the last read from
   `ItemSparse.AllowableRace` by the generator).
-- its required level reaches the filter's minimum for its type.
+- its required level reaches the filter's minimum for its type, or the spec's `consumablesAtAnyLevel` names it. Both
+  shaman DPS specs name Elixir of Fire Power 6373, the only fire damage elixir, whose level is below the default minimum.
 - it does something for the stats the consumables stat filter shows (`isConsumableRelevant`). It grants one of
   them or a percent among them, or it restores a resource they use. A consumable that grants none of these counts
-  when it has an effect of another kind (damage, an absorb, a weapon enchant). A stat it grants only against some mob
-  types or in some zones counts as granted.
+  when it has an effect of another kind (damage, an absorb, a weapon enchant). One that damages enemies counts for
+  every spec whatever its type, such as Oil of Immolation, an Other with no stat. The generator sets `damages` on
+  every consumable that routes as damage. A stat it grants only against some mob types or in some zones counts as
+  granted.
 - for an imbue, the hand's item fits the enchant's weapon subclass and inventory type masks
   (`handTakesImbue`), so a shield coating shows on a shield.
 
@@ -612,6 +632,10 @@ Each picker and each row of toggles orders its consumables by EP at the player's
 target is of one of its mob types. A zone stat counts only while the encounter is in one of its zones. A consumable
 that grants nothing countable there (a proc, a restore, damage, a stat against other mob types or in other zones)
 comes after every one that does. Ties go by required level, highest first, then by name.
+
+A group's picker orders by the stats and percents all its consumables grant before their EP (`sharedAmountOf`). In
+the Strength picker, Juju Power's 30 Strength goes above Elixir of Ferocity's 18 Strength and 18 Agility at any
+weights. Elixir of Ferocity and Elixir of Brute Force tie on their 18 Strength, and their EP orders them.
 
 `Player.getConsumes(true)` sends the potions and conjured items relevant to the spec's own stats as
 the spec's lists, whatever the filter shows (`relevantConsumableIds`). Of the ranks of one name that

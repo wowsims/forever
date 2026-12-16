@@ -204,6 +204,8 @@ func (encounter *Encounter) GetMetricsProto() *proto.EncounterMetrics {
 type Target struct {
 	Unit
 
+	AI TargetAI // A preset target's scripted abilities, nil for none.
+
 	health healthCurve
 
 	raidDebuffsLanding PendingAction // Puts the raid's debuffs on at the time ApplyRaidDebuffsAt gave.
@@ -225,6 +227,7 @@ func NewTarget(options *proto.Target, targetIndex int32) *Target {
 			Level:          options.Level,
 			MobType:        targetMobType(options),
 			CreatureFamily: options.CreatureFamily,
+			CreatureMana:   options.UnitClass == proto.Class_ClassPaladin,
 			BleedImmune:    options.BleedImmune,
 			auraTracker:    newAuraTracker(),
 			stats:          unitStats,
@@ -264,6 +267,12 @@ func NewTarget(options *proto.Target, targetIndex int32) *Target {
 	target.PseudoStats.ParryHaste = options.ParryHaste
 	target.PseudoStats.InFrontOfTarget = true
 	target.PseudoStats.DamageSpread = options.DamageSpread
+	target.PseudoStats.CreatureMeleeDamageMod = options.CreatureMeleeDamageMod
+
+	preset := GetPresetTargetWithID(options.Id)
+	if preset != nil && preset.AI != nil {
+		target.AI = preset.AI()
+	}
 
 	return target
 }
@@ -278,6 +287,10 @@ func (target *Target) Reset(sim *Simulation) {
 	}
 
 	target.SetGCDTimer(sim, 0)
+
+	if target.AI != nil {
+		target.AI.Reset(sim)
+	}
 }
 
 func (target *Target) Enable(sim *Simulation) {

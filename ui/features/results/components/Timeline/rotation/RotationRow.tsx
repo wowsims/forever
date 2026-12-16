@@ -1,5 +1,5 @@
 import { useActionId } from '@sim/hooks/useActionId';
-import { WowheadIcon } from '@ui-kit/WowheadIcon';
+import { GameIcon } from '@ui-kit/GameIcon';
 import { memo } from 'react';
 
 import type { ContentRow, RowItem } from '../../../model/timeline/rotation';
@@ -67,7 +67,7 @@ export const RotationRow = memo(({ row, items, onHide, hideTooltipId }: Rotation
 				text={row.label}
 				icon={
 					row.kind === 'resource' ? (
-						<WowheadIcon testId="rotation-row-icon" className="ui-timeline-row-icon" iconUrl={row.icon} />
+						<GameIcon testId="rotation-row-icon" className="ui-timeline-row-icon" iconUrl={row.icon} />
 					) : row.kind === 'gcd' ? (
 						// The GCD strip covers every ability, so its icon cell stays empty and only holds the column.
 						<span className="ui-timeline-row-icon" />

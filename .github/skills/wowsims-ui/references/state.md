@@ -185,8 +185,8 @@ without the picker subscribing to the EP fields.
 
 **Choice options that change.** A Base UI select writes the value it mounted with back through `setValue` when its
 options change and the shown value moves in the list. Give a `ConnectedChoiceField` whose `values` depend on the model a
-`key` that changes with them, so the field remounts. The creature family fields in `EncounterConditions` and
-`TargetPicker` (`ui/features/encounter/components/`) do this.
+`key` that changes with them, so the field remounts. The creature family field in `EncounterConditions`
+(`ui/features/encounter/components/`) does this.
 
 **Kept selections.** The icon, icon-enum and multi-icon configs implement `KeptInput.keptBy(obj, value)`
 (`ui/features/inputs/input.ts`). It is true when a filter hides a selection that stays offered because it is selected.
