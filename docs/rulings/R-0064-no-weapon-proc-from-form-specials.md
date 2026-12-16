@@ -2,7 +2,7 @@
 
 - Skill: wowsims-procs
 - Code: `sim/core/aura_helpers.go`, `canProcFrom`; `sim/core/weapon_skill.go`, `SetFeralCombat`
-- Pull request: #1641
+- Pull request: #1640
 - Evidence: EV-0307, EV-0178
 
 If a druid is in Cat, Bear or Dire Bear Form, no weapon proc hears a special. Only the paw's white swing rolls them.
