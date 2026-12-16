@@ -153,9 +153,9 @@ export interface VersusLog {
 export interface DamageLog extends BaseLog {
 	readonly kind: 'damage';
 	readonly outcome: Outcome;
-	// null when the line carries no "for N <effect>" clause at all, which is what a miss, dodge or
-	// parry looks like. isDamage() is false for it, so absence has to stay distinguishable from
-	// damage.
+	// null when the line carries no "for N <effect>" clause at all, which is what a miss, dodge,
+	// parry or channel start looks like. isDamage() is false for it, so absence has to stay
+	// distinguishable from damage.
 	readonly effect: DamageEffect | null;
 	readonly amount: number;
 	readonly resist: PartialResist;
