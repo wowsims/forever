@@ -1672,6 +1672,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-Matron'sCall-278551"
+ value: {
+  dps: 999.90571
+  tps: 877.18823
+  dtps: 2.58021
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-MawofMin'loth-274608"
  value: {
   dps: 1011.62246

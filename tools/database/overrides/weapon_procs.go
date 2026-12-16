@@ -1409,7 +1409,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  278661,
 		SpellID: 1308843,
-		PPM:     2,
+		PPM:     2.1,
 		Reason:  "Hexcalibur: no proc row",
 		Source:  "EV-0293",
 	},
@@ -1417,7 +1417,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  18202,
 		SpellID: 22639,
-		PPM:     2.1,
+		PPM:     2.05,
 		Reason:  "Eskhandar's Left Claw: column reads 101; a log fit not yet validated (EV-0293)",
 		Source:  "observed",
 	},
@@ -1433,17 +1433,17 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  278224,
 		SpellID: 1306933,
-		PPM:     2.05,
+		PPM:     2,
 		Reason:  "Yjn'raathma, Sword of the Still Wind: no proc row; a log fit not yet validated (EV-0293)",
 		Source:  "observed",
 	},
-	// Observed PPM in EV-0293.
+	// PPM measurement in EV-0293.
 	{
 		ItemID:  278461,
 		SpellID: 1307696,
-		PPM:     3.1,
-		Reason:  "Secare'alas, Edge of Shattering Skies: no proc row; a log fit not yet validated (EV-0293)",
-		Source:  "observed",
+		PPM:     2.9,
+		Reason:  "Secare'alas, Edge of Shattering Skies: no proc row",
+		Source:  "EV-0293",
 	},
 	// PPM measurement in EV-0136.
 	{
@@ -1500,7 +1500,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  17068,
 		SpellID: 1305398,
-		PPM:     2,
+		PPM:     1.95,
 		Reason:  "Deathbringer: no proc row; a log fit not yet validated (EV-0292)",
 		Source:  "observed",
 	},
@@ -1516,7 +1516,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  280207,
 		SpellID: 1308463,
-		PPM:     2.1,
+		PPM:     2.25,
 		Reason:  "Amalgamation Splitter: column reads 101; a log fit not yet validated (EV-0299)",
 		Source:  "observed",
 	},

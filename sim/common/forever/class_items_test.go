@@ -18,6 +18,7 @@ import (
 	"github.com/wowsims/forever/sim/druid/feralbear"
 	_ "github.com/wowsims/forever/sim/hunter" // registers the hunter's item effects.
 	"github.com/wowsims/forever/sim/priest"
+	"github.com/wowsims/forever/sim/priest/healer"
 	"github.com/wowsims/forever/sim/shaman"
 	"github.com/wowsims/forever/sim/shaman/enhancement"
 	_ "github.com/wowsims/forever/sim/warrior" // registers the warrior's item effects.
@@ -35,6 +36,7 @@ func init() {
 	feralbear.RegisterFeralBearDruid()
 	enhancement.RegisterEnhancementShaman()
 	priest.RegisterPriest()
+	healer.RegisterHealerPriest()
 
 	// The warrior stand-in: a rage bar, which the game files' tenths of rage are read against.
 	testagent.Register(proto.Player_ProtectionWarrior{}, proto.Spec_SpecProtectionWarrior, func(player *proto.Player, spec any) {

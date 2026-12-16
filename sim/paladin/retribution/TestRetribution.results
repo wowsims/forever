@@ -1299,8 +1299,8 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-Hexcalibur-278661"
  value: {
-  dps: 959.2487
-  tps: 783.70571
+  dps: 959.27292
+  tps: 783.72508
   dtps: 5.72416
   hps: 42.44787
  }

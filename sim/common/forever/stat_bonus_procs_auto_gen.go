@@ -4150,7 +4150,7 @@ func RegisterAllProcs() {
 
 	// Sends a shadowy bolt at the enemy, causing 140 Shadow damage.
 	// https://www.wowhead.com/forever/spell=1305398
-	// trigger 1305398 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1305398 (1.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1305398, BuffSpellID: 1305398, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 17068, ItemName: "Deathbringer"},
@@ -4256,7 +4256,7 @@ func RegisterAllProcs() {
 
 	// Slows enemy's movement by 60% and causes them to bleed for 105 damage over 5s.
 	// https://www.wowhead.com/forever/spell=22639
-	// trigger 22639 (2.1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 22639 (2.05 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 22639, BuffSpellID: 22639, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 18202, ItemName: "Eskhandar's Left Claw"},
@@ -4551,7 +4551,7 @@ func RegisterAllProcs() {
 
 	// Blasts a target for 84 Frost damage. In Snowy areas, also deals an additional 84 Fire damage.
 	// https://www.wowhead.com/forever/spell=1306933
-	// trigger 1306933 (2.05 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1306933 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1306933, BuffSpellID: 1306933, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 278224, ItemName: "Yjn'raathma, Sword of the Still Wind"},
@@ -4559,7 +4559,7 @@ func RegisterAllProcs() {
 
 	// Deal 61 Nature damage to the target. Deals 3 times as much damage to Dragonkin and Winged enemies.
 	// https://www.wowhead.com/forever/spell=1307696
-	// trigger 1307696 (3.1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1307696 (2.9 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1307696, BuffSpellID: 1307696, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 278461, ItemName: "Secare'alas, Edge of Shattering Skies"},
@@ -4576,7 +4576,7 @@ func RegisterAllProcs() {
 
 	// Increases damage and healing done by magical spells and effects by up to 50 for 10s.
 	// https://www.wowhead.com/forever/spell=1308843
-	// trigger 1308843 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1308843 (2.1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataProc(shared.SpellDataProc{TriggerSpellID: 1308843, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 278661, ItemName: "Hexcalibur"},
@@ -4609,7 +4609,7 @@ func RegisterAllProcs() {
 	// Split the target in two, inflicting 70 Shadow damage over 5s. Deals 3 times as much damage if applied
 	// while in front of the target.
 	// https://www.wowhead.com/forever/spell=1308463
-	// trigger 1308463 (2.1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1308463 (2.25 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1308463, BuffSpellID: 1308463, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 280207, ItemName: "Amalgamation Splitter"},
