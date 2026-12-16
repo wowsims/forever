@@ -23,8 +23,8 @@ import warrior from './warrior/dps/spec';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
-// The icon of the Arcane Intellect input.
-const ARCANE_INTELLECT_ICON = 10157;
+// Arcane Intellect sits in the Intellect group, whose swatch is labelled by its key.
+const INTELLECT_GROUP = 'settings_tab.raid_buffs.intellect';
 const ELIXIR_OF_GREATER_AGILITY = Consumable.create({
 	id: 9187,
 	name: 'Elixir of Greater Agility',
@@ -74,17 +74,17 @@ describe('a shared build', () => {
 			</>,
 			viewer.host as unknown as Record<string, unknown>,
 		);
-		const swatch = (href: string) =>
+		const swatch = (selector: string) =>
 			waitFor(() => {
-				const anchor = container.querySelector(`a[href="${href}"]`);
+				const anchor = container.querySelector(selector);
 				expect(anchor).not.toBeNull();
 				return anchor!;
 			});
 
-		const buff = await swatch(ActionId.makeSpellUrl(ARCANE_INTELLECT_ICON));
+		const buff = await swatch(`a[aria-label="${INTELLECT_GROUP}"]`);
 		expect(buff.hasAttribute('data-active')).toBe(true);
 		expect(buff.parentElement!.hasAttribute('data-kept')).toBe(true);
-		const elixir = await swatch(ActionId.makeItemUrl(ELIXIR_OF_GREATER_AGILITY.id));
+		const elixir = await swatch(`a[href="${ActionId.makeItemUrl(ELIXIR_OF_GREATER_AGILITY.id)}"]`);
 		expect(elixir.parentElement!.hasAttribute('data-kept')).toBe(true);
 
 		const request = viewer.sim.makeRaidSimRequest();
