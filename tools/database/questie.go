@@ -26,7 +26,7 @@ import (
 // QuestieDB (github.com/Questie/QuestieDB, GPLv3) names each item's quest rewards, vendors and dropping NPCs, which
 // the game files do not hold. A release's baked Forever data has QuestieDB's Forever corrections applied. The
 // repository's data/Forever Lua files do not.
-const questieRelease = "1.1.7"
+const questieRelease = "1.1.15"
 
 // An item with more dropping NPCs than this takes one source in their place, since a list can run to hundreds of mobs:
 // multipleNpcsName in their zone when they share one, else worldDropName. Only QuestieDB's list says so: an item with no
@@ -273,17 +273,15 @@ func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPl
 			if err != nil {
 				return nil, nil, err
 			}
-			name, unlisted := overrides.UnlistedQuests[questID]
-			switch {
-			case unlisted && quest != nil:
-				return nil, nil, fmt.Errorf("overrides.UnlistedQuests: QuestieDB has quest %d, so its entry goes", questID)
-			case unlisted:
-				sources = append(sources, &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{Id: questID, Name: name}}})
-			case quest == nil:
-				return nil, nil, fmt.Errorf("overrides.QuestRewardLinks: neither QuestieDB nor overrides.UnlistedQuests has quest %d for item %d", questID, id)
-			default:
+			if quest != nil {
 				questIDs = append(questIDs, int(questID))
+				continue
 			}
+			name, unlisted := overrides.UnlistedQuests[questID]
+			if !unlisted {
+				return nil, nil, fmt.Errorf("overrides.QuestRewardLinks: neither QuestieDB nor overrides.UnlistedQuests has quest %d for item %d", questID, id)
+			}
+			sources = append(sources, &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{Id: questID, Name: name}}})
 		}
 		npcIDs, err := item.ids(vendors)
 		if err != nil {
@@ -304,6 +302,15 @@ func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPl
 			name, err := quest.text(questName)
 			if err != nil {
 				return nil, nil, err
+			}
+			if unlistedName, ok := overrides.UnlistedQuests[int32(questID)]; ok {
+				if name != "" {
+					return nil, nil, fmt.Errorf("overrides.UnlistedQuests: QuestieDB names quest %d, so its entry goes", questID)
+				}
+				name = unlistedName
+			}
+			if name == "" {
+				return nil, nil, fmt.Errorf("QuestieDB has no name for quest %d: add it to overrides.UnlistedQuests", questID)
 			}
 			races, err := quest.integer(questRaces)
 			if err != nil {
