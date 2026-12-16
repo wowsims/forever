@@ -5,11 +5,17 @@ game files' tables, so NPCs keep their English names.
 The tables come as CSV from wago.tools, for one build:
 
     python3 tools/locales/gen_db_names.py <build> <locale> [<classic era build>]
-    # e.g. 1.60.1.71309 koKR 1.15.9.71313
+    # e.g. 1.60.1.71427 koKR 1.15.9.71313 [--dbcache <game>/Cache/ADB/koKR/DBCache.bin]
 
 The Forever build's ItemSparse leaves out about half the database's items, which reach the game through hotfixes.
-Those take their name from the Classic Era build's ItemSparse, but only where its English name is the database's, case aside: Forever renamed some items.
-Items still unnamed after that, Forever's new ones, take their name from Wowhead's tooltip in the locale. Wowhead
+The game sends an install the hotfixed rows in its own text language and caches them in DBCache.bin, and the one
+public copy of that file, raidbots', is enUS. So tools/locales/hotfixes/<locale>.json keeps the item and spell names
+a game install in the locale got by hotfix, where they differ from the build's, and the script reads it on every run. With
+--dbcache, the script first writes that file again from a DBCache.bin of the build, found at
+Cache/ADB/<locale>/DBCache.bin in a game install with the text language set to the locale. A hotfix name stands over
+the build's when the file is of the same build, and otherwise only names what the build leaves unnamed.
+Items still unnamed take their name from the Classic Era build's ItemSparse, but only where its English name is the database's, case aside: Forever renamed some items.
+Items still unnamed after that take their name from Wowhead's tooltip in the locale. Wowhead
 writes a name it has not translated in brackets, and those are left out. It also answers some items with another
 locale's name, so for koKR a Wowhead name is kept only when it has Hangul in it.
 
@@ -20,11 +26,13 @@ Forever's new enchanting scrolls have an English name in the koKR ItemSparse, so
 Hangul gives way to the spell's.
 """
 
+import argparse
 import concurrent.futures
 import csv
 import io
 import json
 import re
+import struct
 import sys
 import urllib.request
 from pathlib import Path
@@ -32,6 +40,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DB_FILES = [ROOT / 'assets/database/db.json', ROOT / 'assets/database/leftover_db.json']
 ITEM_BONUS_SUFFIX = 5
+HOTFIX_DIR = ROOT / 'tools/locales/hotfixes'
+
+# The name's place among the strings a hotfix row starts with. The row leaves out the id and holds the table's
+# fields in WoWDBDefs order: ItemSparse's are Description, Display3, Display2, Display1, Display.
+HOTFIX_NAME_STRING = {'ItemSparse': 4, 'SpellName': 0}
+# The hash Blizzard's SStrHash gives a table's upper-cased name, as tools/db2tool/wdc/hotfix.go computes it.
+SSTRHASH_TABLE = [
+	0x486E26EE, 0xDCAA16B3, 0xE1918EEF, 0x202DAFDB, 0x341C7DC7, 0x1C365303, 0x40EF2D37, 0x65FD5E49,
+	0xD6057177, 0x904ECE93, 0x1C38024F, 0x98FD323B, 0xE3061AE7, 0xA39B0FA1, 0x9797F25F, 0xE4444563,
+]
 
 csv.field_size_limit(sys.maxsize)
 
@@ -64,11 +82,74 @@ def wowhead_name(item_id, locale):
 	return None if not name or name.startswith('[') else localized(name, locale)
 
 
+def table_hash(table):
+	v, x = 0x7FED7FED, 0xEEEEEEEE
+	for c in table.upper().encode():
+		v = (v + x) & 0xFFFFFFFF
+		v ^= (SSTRHASH_TABLE[c >> 4] - SSTRHASH_TABLE[c & 0xF]) & 0xFFFFFFFF
+		x = (x * 33 + v + c + 3) & 0xFFFFFFFF
+	return v
+
+
+def read_dbcache(path):
+	"""The build a DBCache.bin is of, and the names its rows give each table in HOTFIX_NAME_STRING, {table: {id: name}}.
+	Rows apply as db2tool applies them: in push order, a row cached on demand dropped when a server push of the row
+	comes after it, and a record without data deleting the row. Push ids from 0x01000000 up are the ones given to rows
+	cached on demand."""
+	data = Path(path).read_bytes()
+	magic, version, build = struct.unpack_from('<4sII', data)
+	if magic != b'XFTH' or version != 9:
+		sys.exit(f'{path} is not an XFTH v9 DBCache.bin')
+	tables = {table_hash(table): table for table in HOTFIX_NAME_STRING}
+	records, pos = [], 44
+	while pos < len(data):
+		if data[pos:pos + 4] != b'XFTH':
+			sys.exit(f'{path} is corrupted at offset {pos}')
+		# Entry: magic, region, push, unique id, table hash, record id, data size, status and 3 bytes of padding.
+		push, table, record_id, size = struct.unpack_from('<i4xIiI', data, pos + 8)
+		valid = data[pos + 28] == 1
+		if (table := tables.get(table)) is not None:
+			records.append((push, table, record_id, data[pos + 32:pos + 32 + size] if valid and size else None))
+		pos += 32 + size
+	synthetic = lambda push: push >= 0x01000000
+	last_push = {(table, record_id): i for i, (push, table, record_id, _) in enumerate(records) if 0 < push < 0x01000000}
+	records = [r for i, r in enumerate(records) if not (synthetic(r[0]) and i < last_push.get((r[1], r[2]), -1))]
+	out = {table: {} for table in HOTFIX_NAME_STRING}
+	for _, table, record_id, row in sorted(records, key=lambda r: r[0]):
+		if row is None:
+			out[table].pop(record_id, None)
+		else:
+			out[table][record_id] = row.split(b'\0')[HOTFIX_NAME_STRING[table]].decode('utf-8')
+	return build, out
+
+
+def hotfix_names(build, locale, dbcache, items, spells):
+	"""The hotfix names for the locale, written first from dbcache if given, and whether they are of build."""
+	path = HOTFIX_DIR / f'{locale}.json'
+	if dbcache:
+		cache_build, cached = read_dbcache(dbcache)
+		if str(cache_build) != build.split('.')[-1]:
+			sys.exit(f'{dbcache} is of build {cache_build}, not {build}')
+		hotfixes = {
+			'build': build,
+			'items': {str(i): name for i, name in sorted(cached['ItemSparse'].items()) if name and items.get(i) != name},
+			'spells': {str(i): name for i, name in sorted(cached['SpellName'].items()) if name and spells.get(i) != name},
+		}
+		path.parent.mkdir(exist_ok=True)
+		path.write_text(json.dumps(hotfixes, ensure_ascii=False, indent='\t') + '\n', encoding='utf-8', newline='\n')
+		print(f'wrote {path.relative_to(ROOT)}: {len(hotfixes["items"])} items, {len(hotfixes["spells"])} spells')
+	elif path.exists():
+		hotfixes = json.loads(path.read_text(encoding='utf-8'))
+	else:
+		return {'items': {}, 'spells': {}}, False
+	return hotfixes, hotfixes['build'] == build
+
+
 def names(rows, column):
 	return {int(row['ID']): row[column] for row in rows if row[column]}
 
 
-def main(build, locale, era_build=None):
+def main(build, locale, era_build=None, dbcache=None):
 	items = names(fetch('ItemSparse', build, locale), 'Display_lang')
 	era_items = names(fetch('ItemSparse', era_build, locale), 'Display_lang') if era_build else {}
 	era_items_en = names(fetch('ItemSparse', era_build, 'enUS'), 'Display_lang') if era_build else {}
@@ -79,6 +160,11 @@ def main(build, locale, era_build=None):
 	factions = names(fetch('Faction', build, locale), 'Name_lang')
 	items_en = names(fetch('ItemSparse', build, 'enUS'), 'Display_lang')
 	spells_en = names(fetch('SpellName', build, 'enUS'), 'Name_lang')
+	hotfixes, same_build = hotfix_names(build, locale, dbcache, items, spells)
+	for table, key in ((items, 'items'), (spells, 'spells')):
+		for i, name in hotfixes[key].items():
+			if same_build or int(i) not in table:
+				table[int(i)] = name
 	suffixes = {
 		int(row['ParentItemBonusListID']): descriptions[int(row['Value_0'])]
 		for row in fetch('ItemBonus', build)
@@ -148,4 +234,10 @@ def main(build, locale, era_build=None):
 
 
 if __name__ == '__main__':
-	main(*sys.argv[1:4])
+	parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+	parser.add_argument('build')
+	parser.add_argument('locale')
+	parser.add_argument('era_build', nargs='?')
+	parser.add_argument('--dbcache', help="a DBCache.bin of the build from a game install in the locale, to write tools/locales/hotfixes/<locale>.json again")
+	args = parser.parse_args()
+	main(args.build, args.locale, args.era_build, args.dbcache)
