@@ -75,9 +75,11 @@ A value or action reaches the rotation and the kind picker in five places, all i
   pruned lines included. Every other major cooldown, racials included, fires only through Autocast Other Cooldowns,
   whose Information validation lists them. A rotation without Autocast Other Cooldowns never casts them. One with
   `DisableAutocast` set (Innervate, a non-tank's defensive cooldown) goes only at a cooldown timing and is listed only
-  when it has one. A hidden row is never built, so it names nothing: a rotation whose only Recklessness row is a hidden
-  `cast recklessness if false` has Autocast Other Cooldowns cast Recklessness at the pull. A rotation search that drops
-  the visible rows of an option it keeps off (the warrior "Recklessness ON/OFF" group) gains 7 to 9 % that way.
+  when it has one. A hidden row is never built, so it names nothing (`apl.go`). If a rotation's only Recklessness row
+  is a hidden `cast recklessness if false`, Autocast Other Cooldowns casts Recklessness as soon as it can. To keep a
+  cooldown out of Autocast Other Cooldowns, name it in a visible row. A visible `cast recklessness if false` is pruned
+  and still names it. Even when every reference to a group is hidden, the group's own rows are built and name their
+  spells.
 - **With the combat log on, a `Casting` line of a rotation cast ends with ` APL: <path>`.** The path joins segments with
   a spaced `>`. Every number is a 1-based config position that counts hidden rows. The segments are `prepull N`,
   `priority N`, `group G.N` and `step N`. In `group G.N`, G is the group's index in the rotation's groups and N is the
