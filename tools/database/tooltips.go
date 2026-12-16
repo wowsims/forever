@@ -567,7 +567,10 @@ func wholeItemTooltips(helper *DBHelper, instance *dbc.DBC) (map[int32]itemToolt
 		skill      string
 		standing   int32
 		reputation string
-		price      itemPriceFields
+		variance   float32
+		random     float32
+		flags1     int64
+		stack      int32
 	}
 	prices, err := loadItemPriceTables(helper.db)
 	if err != nil {
@@ -577,9 +580,9 @@ func wholeItemTooltips(helper *DBHelper, instance *dbc.DBC) (map[int32]itemToolt
 		var r row
 		err := rows.Scan(&r.id, &r.item.Name, &r.item.Quality, &r.item.ItemLevel, &r.item.RequiredLevel, &r.item.Binding, &r.item.Flavor,
 			&r.iconID, &r.class, &r.subclass, &r.item.Type, &r.item.Slots, &r.ammoRows,
-			&r.item.InventoryType, &r.classMask, &r.price.sellPrice, &r.maxCount, &r.flags,
+			&r.item.InventoryType, &r.classMask, &r.item.SellPrice, &r.maxCount, &r.flags,
 			&r.skillRank, &r.skill, &r.standing, &r.reputation,
-			&r.price.variance, &r.price.random, &r.price.flags1, &r.price.vendorStack)
+			&r.variance, &r.random, &r.flags1, &r.stack)
 		return r, err
 	})
 	if err != nil {
@@ -587,9 +590,9 @@ func wholeItemTooltips(helper *DBHelper, instance *dbc.DBC) (map[int32]itemToolt
 	}
 	items := map[int32]itemTooltip{}
 	for _, r := range rows {
-		r.price.quality, r.price.itemLevel, r.price.inventoryType = r.item.Quality, r.item.ItemLevel, r.item.InventoryType
-		r.price.class, r.price.subclass = int32(r.class), int32(r.subclass)
-		r.item.SellPrice = prices.sellPrice(r.price)
+		r.item.SellPrice = prices.sellPrice(itemPriceFields{quality: r.item.Quality, itemLevel: r.item.ItemLevel,
+			inventoryType: r.item.InventoryType, class: int32(r.class), subclass: int32(r.subclass), sellPrice: r.item.SellPrice,
+			vendorStack: r.stack, variance: r.variance, random: r.random, flags1: r.flags1})
 		r.item.Icon = GetIconName(iconsMap, r.iconID)
 		r.item.Spells = itemSpells(instance, r.id)
 		if strings.Contains(r.item.Type, "OBSOLETE") || (r.item.InventoryType == 0 && r.item.Slots == 0) || (r.class == dbc.ITEM_CLASS_ARMOR && r.subclass == 0) {

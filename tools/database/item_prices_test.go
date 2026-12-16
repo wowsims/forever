@@ -26,10 +26,10 @@ func TestItemSellPrice(t *testing.T) {
 		return rare(inventoryType, dbc.ITEM_CLASS_ARMOR, subclass)
 	}
 	weapon := func(inventoryType int32) itemPriceFields { return rare(inventoryType, dbc.ITEM_CLASS_WEAPON, 0) }
-	withFields := func(item itemPriceFields, edit func(*itemPriceFields)) itemPriceFields {
-		edit(&item)
-		return item
-	}
+	stacked := armor(dbc.INVTYPE_WRISTS, dbc.ITEM_SUBCLASS_ARMOR_CLOTH)
+	stacked.random, stacked.vendorStack = 0.999, 4
+	overridden := weapon(dbc.INVTYPE_WEAPONMAINHAND)
+	overridden.flags1 = int64(dbc.OVERRIDE_GOLD_COST)
 
 	for _, test := range []struct {
 		name string
@@ -41,10 +41,8 @@ func TestItemSellPrice(t *testing.T) {
 		{"a main hand weapon reads the weapon base and weapon type 0", weapon(dbc.INVTYPE_WEAPONMAINHAND), 900},
 		{"a one-hand weapon reads weapon type 2", weapon(dbc.INVTYPE_WEAPON), 450},
 		{"a shield reads the shield factor", armor(dbc.INVTYPE_SHIELD, dbc.ITEM_SUBCLASS_ARMOR_SHIELD), 450},
-		{"the item's own factors and its vendor stack apply, truncated at each step",
-			withFields(armor(dbc.INVTYPE_WRISTS, dbc.ITEM_SUBCLASS_ARMOR_CLOTH), func(i *itemPriceFields) { i.random, i.vendorStack = 0.999, 4 }), 18},
-		{"OVERRIDE_GOLD_COST keeps the item's own sell price",
-			withFields(weapon(dbc.INVTYPE_WEAPONMAINHAND), func(i *itemPriceFields) { i.flags1 = int64(dbc.OVERRIDE_GOLD_COST) }), 7},
+		{"the item's own factors and its vendor stack apply, truncated at each step", stacked, 18},
+		{"OVERRIDE_GOLD_COST keeps the item's own sell price", overridden, 7},
 		{"a slot the tables do not cover keeps the item's own sell price", rare(dbc.INVTYPE_BAG, 1, 0), 7},
 	} {
 		if got := tables.sellPrice(test.item); got != test.want {
