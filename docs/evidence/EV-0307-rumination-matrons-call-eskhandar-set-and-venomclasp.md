@@ -168,7 +168,12 @@ summons.
 - Between casts: the next begincast logs a median 245 ms after a cast, 231 to 1,041 ms between the 25th and 75th
   percentile, of 2,996.
 - Damage: a Fireball hit that does not crit reads a median 341 and a mean 334, 82 to 401 between the 2nd and 98th
-  percentile, of 2,777.
+  percentile, of 2,777, debuffs included. `whelp_fireball_debuffs.py` splits the hits by the debuffs on the target as
+  each lands, from every warlock's and mage's applied debuffs in these reports (the `debuffs` fetch of
+  `fetch_debuffs.mjs`). On a target with no Curse of the Elements and no Fire Vulnerability, 708 hits read a median 316
+  (25th to 75th percentile 290 to 341). Under Curse of the Elements and no Fire Vulnerability, 1,909 hits read a median
+  349 (323 to 375), 10% more. Fire Vulnerability's stacks move the median by under 2% (65 hits at 5 stacks under the
+  curse, 355).
 - Casts a summon: 4 in 621 summons, 3 in 288, 2 in 169, 1 in 90 and none logged in 616.
 - Melee: 578 swings against the 3,776 Fireball casts.
 - Deaths: no whelp death logs.

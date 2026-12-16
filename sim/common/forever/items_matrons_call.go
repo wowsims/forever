@@ -6,7 +6,8 @@ import (
 	"github.com/wowsims/forever/sim/common/shared"
 )
 
-// The Onyxia Whelpling 269862 that Matron's Call's 1305718 summons. Fireball timing in EV-0307.
+// The Onyxia Whelpling 269862 that Matron's Call's 1305718 summons. Fireball timing, and its damage on a target with no
+// fire debuff, in EV-0307.
 // The logs do not measure its health, armor or mana. Its health and armor stay unset, as the Arcane Elemental's do,
 // and it casts free. Its rare swings are left out, so it stays at Fireball's range.
 var onyxiaWhelpling = shared.GuardianCreature{
