@@ -6,7 +6,7 @@
   (`nether.wowhead.com/forever/tooltip/item/<id>`) of about 175 items.
 - Game build: 1.60.1.71427, after the 2026-12-16 hotfix (push 115108), relogged
 - Date: 2026-12-16
-- Pull request: #<PR>
+- Pull request: #1644
 
 ## Method
 
