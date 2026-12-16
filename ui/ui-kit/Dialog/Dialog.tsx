@@ -29,6 +29,8 @@ export interface DialogProps {
 	scrollContents?: boolean;
 	/** Removes the close button, the backdrop press and the Escape key. */
 	preventClose?: boolean;
+	/** A backdrop press leaves the dialog open. The close button and the Escape key still close it. */
+	disableBackdropClose?: boolean;
 	/** Keep the dialog in the DOM while closed. */
 	keepMounted?: boolean;
 	/** For a dialog opened from another dialog or a popover, so its backdrop renders over what opened it. A popover opened inside an elevated dialog renders under it. */
@@ -56,6 +58,7 @@ export const Dialog = ({
 	footer,
 	scrollContents = false,
 	preventClose = false,
+	disableBackdropClose = false,
 	keepMounted = false,
 	elevated = false,
 	verticalAlign = 'top',
@@ -69,6 +72,7 @@ export const Dialog = ({
 	return (
 		<BaseDialog.Root
 			open={open}
+			disablePointerDismissal={disableBackdropClose}
 			onOpenChange={(nextOpen, details) => {
 				if (!nextOpen && preventClose) {
 					details.cancel();

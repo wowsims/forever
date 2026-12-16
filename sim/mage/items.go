@@ -181,7 +181,6 @@ var (
 	illusionistFlamestrike = spelldata.MustFind(24491) // 5pc: Flamestrike casts 0.5 sec faster
 )
 
-// (3) Set: Arcane Intellect and Arcane Brilliance cost less, and the sim casts neither.
 var ItemSetIllusionistsAttire = core.NewItemSet(core.ItemSet{
 	Name: "Illusionist's Attire",
 	ID:   482,
@@ -190,6 +189,7 @@ var ItemSetIllusionistsAttire = core.NewItemSet(core.ItemSet{
 			mage := agent.(MageAgent).GetMage()
 			spelldata.ParseEffects(&mage.Character, setBonusAura, illusionistSpellDamage)
 		},
+		3: shared.ParsedSetBonus(spelldata.MustFind(24489)), // Decreases the mana cost of Arcane Intellect and Arcane Brilliance by 5%.
 		5: func(agent core.Agent, setBonusAura *core.Aura) {
 			mage := agent.(MageAgent).GetMage()
 			spelldata.ParseEffects(&mage.Character, setBonusAura, illusionistFlamestrike)
@@ -202,7 +202,7 @@ var (
 	enigmaAnswer     = spelldata.MustFind(26129) // 5pc: Enigma's Answer, the spell hit buff
 )
 
-// (3) Set: a chance for Blizzard not to be interrupted, which the sim never does.
+// The 3-piece bonus (26127), a 30% chance for Blizzard not to be cut short by damage, is not implemented.
 var ItemSetEnigmaVestments = core.NewItemSet(core.ItemSet{
 	Name: "Enigma Vestments",
 	ID:   503,

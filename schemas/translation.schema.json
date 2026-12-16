@@ -2565,12 +2565,9 @@
 							"properties": {
 								"zumrahs_vexing_cane": {
 									"type": "string"
-								},
-								"eluvitor": {
-									"type": "string"
 								}
 							},
-							"required": ["zumrahs_vexing_cane", "eluvitor"],
+							"required": ["zumrahs_vexing_cane"],
 							"additionalProperties": false
 						},
 						"set_bonus_warnings": {
@@ -4561,6 +4558,19 @@
 							"additionalProperties": false,
 							"required": ["label", "tooltip"]
 						},
+						"unit_class": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
+						},
 						"tanked_by": {
 							"type": "object",
 							"properties": {
@@ -4768,6 +4778,7 @@
 						"level",
 						"mob_type",
 						"creature_family",
+						"unit_class",
 						"tanked_by",
 						"swing_speed",
 						"dual_wield",
@@ -11671,6 +11682,25 @@
 					],
 					"additionalProperties": false
 				},
+				"link": {
+					"type": "object",
+					"properties": {
+						"title": {
+							"type": "string"
+						},
+						"description": {
+							"type": "string"
+						},
+						"import_button": {
+							"type": "string"
+						},
+						"cancel_button": {
+							"type": "string"
+						}
+					},
+					"additionalProperties": false,
+					"required": ["title", "description", "import_button", "cancel_button"]
+				},
 				"menu": {
 					"type": "object",
 					"properties": {
@@ -11701,6 +11731,7 @@
 				"errors",
 				"sixty_upgrades",
 				"menu",
+				"link",
 				"siml",
 				"siml_rotation"
 			]
@@ -11943,10 +11974,23 @@
 							},
 							"additionalProperties": false,
 							"required": ["label", "tooltip"]
+						},
+						"ui_settings": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
 						}
 					},
 					"additionalProperties": false,
-					"required": ["gear", "talents", "rotation", "consumes", "external", "miscellaneous", "encounter"]
+					"required": ["gear", "talents", "rotation", "consumes", "external", "miscellaneous", "encounter", "ui_settings"]
 				},
 				"sixty_upgrades_ep": {
 					"type": "object",

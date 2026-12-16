@@ -536,7 +536,10 @@ type PseudoStats struct {
 	SpiritRegenRateCasting    float64       // percentage of spirit regen allowed during casting
 
 	SpiritRegenMultiplier float64 // Multiplier on spirit portion of mana regen.
-	EnergizeMP5           float64 // The share of MP5 that periodic energize auras tick, which Innervate leaves unscaled.
+
+	HealthRegenInCombatShare float64 // The share of the out-of-combat Spirit health regen that goes on in combat, capped at 1.
+	HealthRegenMultiplier    float64 // Multiplier on that in-combat Spirit health regen.
+	EnergizeMP5              float64 // The share of MP5 that periodic energize auras tick, which Innervate leaves unscaled.
 
 	// If true, allows block/parry.
 	InFrontOfTarget bool
@@ -653,6 +656,7 @@ func NewPseudoStats() PseudoStats {
 		AttackSpeedMultiplier: 1,
 		WeaponSpeedMultiplier: 1,
 		SpiritRegenMultiplier: 1,
+		HealthRegenMultiplier: 1,
 
 		ThreatMultiplier:       1,
 		SchoolThreatMultiplier: NewSchoolFloatArray(),

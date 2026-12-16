@@ -20,11 +20,20 @@ back the character-stat recomputation until the load ends and then runs it once:
 2. saved settings from `env.storage`, read with `fromJsonStringLenient` (`ui/sim/proto/lenient_json.ts`). A plain
    `ignoreUnknownFields` read leaves a oneof holding an enum name the protos do not list with an undefined value, and
    the next `toBinary` throws. Parse failures are warned and swallowed, so a corrupt blob cannot brick the page.
-3. the URL-hash link, via `tryParseUrlLocation(env.location)`. It comes after step 2 so that a partial link (rotation
-   only, say) keeps the saved settings for the other categories. `withViewerStatFilters` puts the viewer's stat
-   filters into the link's envelope first.
-4. `env.location.setHash('')`
-5. `player.setName('Player')`
+3. `player.setName('Player')`
+4. the URL-hash link, held back. The `Sim` constructor decodes it with `tryParseUrlLocation(env.location)` into
+   `sim.linkedSettings`. `withViewerStatFilters` puts the viewer's stat filters into its envelope, and its player name
+   becomes `'Player'`. The load applies the link's categories on trial over the saved settings, keeps the ones that
+   change something, then restores the loaded state. A partial link (rotation only, say) is measured against the saved
+   settings for its own categories only.
+5. If the link changes nothing, `env.location.setHash('')`. Otherwise the load offers the changed categories through
+   `opts.linkImport` (`ui/sim/state/link_import_prompt.ts`), and `LinkImportDialog` asks the user. The answer applies
+   the ticked categories, or nothing on cancel. Then it clears the hash and the offer. An offer is answered once.
+   In the browser, an empty hash leaves no bare `#` in the address and keeps the query string.
+   `SimHostObject` runs `repairTargetInputs` after `applyDefaults` and after every `fromProto` that loads the encounter.
+   That covers the defaults, the saved settings, the answered link and the imports. `SimHostObject` runs
+   `applyTargetDummies` (`ui/features/encounter/model/target_dummies.ts`) after every `fromProto` that loads the
+   External settings. The link trial and an External import then keep only a dummy count the spec may use.
 6. `opts.autosaveSubscribe(schedulePersist)`, last, so initialization does not re-store what it just loaded
 7. `opts.statWeightSettings.load()`, then `opts.statSweepSettings.load()`
 
@@ -55,6 +64,12 @@ shared key says so in a comment, since the shared form is easy to copy by accide
 build and apply `IndividualSimSettings`. `SimHostObject.toProto` / `fromProto` wrap them. The envelope covers more than
 the store: `IndividualSimSerializationContext` also carries the gear-optimizer settings and the EP reference-stat
 selections. There are no load-time migrations of older envelopes.
+
+A load of the UISettings category sets all three EP reference stats from the envelope. Each has a `has_*_ref_stat`
+flag, because Strength is the enum's zero. A stat whose flag is set loads as written. Without the flag a zero reads
+as unset (`envelopeRefStat` in `serialization.ts`). An unset one loads the spec's default from `defaultRefStats`
+(`ui/features/settings/model/apply_defaults.ts`), or none. `applyIndividualDefaults` sets all three from the same
+defaults. So the restore after a link trial, and its fallback to the saved settings, need no snapshot of them.
 
 Category filtering is shared with link import through `SimSettingCategories`. `LINK_DEFAULT_CATEGORIES`
 (`sim_links.ts`) is every category except `UISettings`, so show-flags and language do not travel in a link.

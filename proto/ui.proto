@@ -104,8 +104,8 @@ message UIItem {
 	ItemQuality quality = 17;
 	double quality_modifier = 33; // Negative for caster weapons; used by Seal of Righteousness proc among others.
 	bool unique = 18;
-	// How many of that item can be equipped at once.
-	int32 limit_category = 32;
+	int32 limit_category = 32; // Items sharing a category count toward one equip limit.
+	int32 limit_quantity = 41; // How many items of limit_category may be worn at once, or 0 when the item has no category.
 	string name_description = 19;
 
 	// Classes that are allowed to use the item. Empty indicates no special class restrictions.
@@ -435,6 +435,11 @@ message IndividualSimSettings {
 	UnitStats breakpoint_limits = 17 [deprecated=true];
 	ReforgeSettings reforge_settings = 18;
 	HealingSimSettings healing_settings = 19;
+	// Set when the ref stat holds a choice. Strength is the Stat enum's zero, so without these a chosen Strength
+	// reads as no ref stat.
+	bool has_dps_ref_stat = 20;
+	bool has_heal_ref_stat = 21;
+	bool has_tank_ref_stat = 22;
 }
 
 message HealingSimSettings {
@@ -468,6 +473,7 @@ message SavedStatWeightSettings {
 	int32 iterations = 5; // The iterations mode's count; 0 runs the global sim iteration count.
 	double target_ci = 6; // The 90% ± of each EP to reach.
 	int32 max_iteration_multiplier = 7; // Caps a stat's iterations, both sides together, at this many thousand; 0 means no cap.
+	int32 default_exclusions_version = 8; // The default exclusions these settings hold. Settings saved under an older version gain the new ones on load.
 }
 
 enum StatSweepMetric {

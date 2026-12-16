@@ -33,7 +33,8 @@ type schemaIndex struct {
 	unitPrefixes   map[string]proto.UnitReference_Type // target → Target: the prefixes of targetN, playerN and petN.
 	messages       map[string]*message
 	enums          map[string]*enum
-	sequenceFields map[string]bool // The string fields that name a sequence: the sequence head's subject.
+	sequenceFields map[string]bool                // The string fields that name a sequence: the sequence head's subject.
+	writtenFlags   map[protoreflect.FullName]bool // Every written flag of SPEC.md §5.1, which no line writes.
 }
 
 // An action or value kind, with its field in APLAction's or APLValue's oneof.
@@ -54,6 +55,7 @@ type message struct {
 type field struct {
 	*schemaField
 	desc protoreflect.FieldDescriptor
+	flag protoreflect.FieldDescriptor // Its written flag (SPEC.md §5.1), or nil.
 }
 
 type enum struct {
@@ -99,6 +101,7 @@ func buildIndex() (*schemaIndex, error) {
 		messages:       map[string]*message{},
 		enums:          map[string]*enum{},
 		sequenceFields: map[string]bool{},
+		writtenFlags:   map[protoreflect.FullName]bool{},
 	}
 	for name, m := range s.Messages {
 		d, err := protoregistry.GlobalFiles.FindDescriptorByName(protoreflect.FullName(name))
@@ -107,8 +110,13 @@ func buildIndex() (*schemaIndex, error) {
 		}
 		md := d.(protoreflect.MessageDescriptor)
 		msg := &message{desc: md, byName: map[string]*field{}, byProto: map[string]*field{}, byJSON: map[string]*field{}}
+		flags := writtenFlags(md)
+		for _, has := range flags {
+			ix.writtenFlags[has.FullName()] = true
+		}
 		for i := range m.Fields {
 			f := &field{schemaField: &m.Fields[i], desc: md.Fields().ByName(protoreflect.Name(m.Fields[i].Name))}
+			f.flag = flags[f.desc.Name()]
 			msg.fields = append(msg.fields, f)
 			msg.byProto[f.Name] = f
 			msg.byJSON[f.JSON] = f
