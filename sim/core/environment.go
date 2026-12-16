@@ -251,7 +251,7 @@ func (env *Environment) fakePrepull() {
 	// Stops before the pull, the first event at 0, which starts the rotations and the auto attacks.
 	sim.endOfCombatDuration = -1
 	func() {
-		// A prepull action that panics is the sim run's to report. The stats still come back.
+		// A panic in a prepull action or in Cleanup is the sim run's to report. The stats still come back.
 		defer func() { _ = recover() }()
 		sim.runPendingActions()
 		sim.Cleanup()

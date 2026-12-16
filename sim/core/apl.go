@@ -126,7 +126,7 @@ func (rot *APLRotation) ValidationMessageByUUID(uuid *proto.UUID, log_level prot
 }
 
 // A cast that fails before the pull warns on the prepull action that ran last. A queued spell or the end of a
-// hardcast that fails warns there too, whichever action queued or started it.
+// hardcast that fails warns there too, no matter which action queued or started it.
 func (rot *APLRotation) warnOnLastPrepullAction(message string, vals ...any) {
 	if rot.lastPrepullWarnings != nil {
 		*rot.lastPrepullWarnings = append(*rot.lastPrepullWarnings, &proto.APLValidation{

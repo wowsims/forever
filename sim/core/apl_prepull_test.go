@@ -55,12 +55,15 @@ func TestPrepullCastFailureWarnsInStats(t *testing.T) {
 	wantWarnings(t, "cast pressed on its GCD", prepull[1].Validations, "{SpellID: 4} failed to cast: GCD on cooldown for 500ms, curTime = -2s")
 }
 
-// A pre-pull hardcast that cannot complete warns on the prepull action that ran last before its end, here its own.
+// A pre-pull hardcast that cannot complete warns on the prepull action that ran last before its end: its own, or one pressed during it.
 func TestPrepullCastEndFailureWarnsOnTheLastActionRun(t *testing.T) {
 	prepull := prepullWarningsInStats(prepullCastAt(3, "-5s"), prepullCastAt(1, "-2s"))
-
 	wantWarnings(t, "cast that cannot complete", prepull[0].Validations, "{SpellID: 3} failed to cast: extra spell condition")
 	wantWarnings(t, "cast after it", prepull[1].Validations)
+
+	prepull = prepullWarningsInStats(prepullCastAt(3, "-5s"), prepullCastAt(4, "-4s"))
+	wantWarnings(t, "cast with a press during it", prepull[0].Validations)
+	wantWarnings(t, "press during the cast", prepull[1].Validations, "{SpellID: 4} failed to cast: GCD on cooldown", "{SpellID: 3} failed to cast: extra spell condition")
 }
 
 // A prepull action that panics leaves the stats whole.
