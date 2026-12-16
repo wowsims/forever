@@ -273,24 +273,15 @@ func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPl
 			if err != nil {
 				return nil, nil, err
 			}
-			name, unlisted := overrides.UnlistedQuests[questID]
-			if unlisted && quest != nil {
-				questieName, err := quest.text(questName)
-				if err != nil {
-					return nil, nil, err
-				}
-				if questieName != "" {
-					return nil, nil, fmt.Errorf("overrides.UnlistedQuests: QuestieDB names quest %d, so its entry goes", questID)
-				}
-			}
-			switch {
-			case unlisted && quest == nil:
-				sources = append(sources, &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{Id: questID, Name: name}}})
-			case quest == nil:
-				return nil, nil, fmt.Errorf("overrides.QuestRewardLinks: neither QuestieDB nor overrides.UnlistedQuests has quest %d for item %d", questID, id)
-			default:
+			if quest != nil {
 				questIDs = append(questIDs, int(questID))
+				continue
 			}
+			name, unlisted := overrides.UnlistedQuests[questID]
+			if !unlisted {
+				return nil, nil, fmt.Errorf("overrides.QuestRewardLinks: neither QuestieDB nor overrides.UnlistedQuests has quest %d for item %d", questID, id)
+			}
+			sources = append(sources, &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{Id: questID, Name: name}}})
 		}
 		npcIDs, err := item.ids(vendors)
 		if err != nil {
@@ -312,8 +303,14 @@ func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPl
 			if err != nil {
 				return nil, nil, err
 			}
+			if unlistedName, ok := overrides.UnlistedQuests[int32(questID)]; ok {
+				if name != "" {
+					return nil, nil, fmt.Errorf("overrides.UnlistedQuests: QuestieDB names quest %d, so its entry goes", questID)
+				}
+				name = unlistedName
+			}
 			if name == "" {
-				name = overrides.UnlistedQuests[int32(questID)]
+				return nil, nil, fmt.Errorf("QuestieDB has no name for quest %d: add it to overrides.UnlistedQuests", questID)
 			}
 			races, err := quest.integer(questRaces)
 			if err != nil {

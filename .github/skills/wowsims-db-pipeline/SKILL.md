@@ -127,7 +127,7 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
   also names a quest whose QuestieDB row has no name (96422), and the row gives the side and zone. `-gen=questie`
   stops on an entry whose item QuestieDB has no row for, or whose quest is in neither. It also stops on a link
   QuestieDB already has, and on an `UnlistedQuests` quest QuestieDB names. So an entry goes once a QuestieDB release
-  holds it. Season of Discovery items stay out: the quests listed for them are
+  holds it. A reward quest whose row has no name and no entry stops it too. Season of Discovery items stay out: the quests listed for them are
   Season of Discovery's and not observed in Forever. After adding an entry, run `-gen=questie` before `-gen=db`.
 - **Raid loot neither the game files nor AtlasLoot lists is a hand-kept table.** The game files hold no loot tables
   (`JournalEncounterItem` is empty), and QuestieDB has no Forever raid drops. `RaidBossDrops`

@@ -138,6 +138,7 @@ func questieTestTOC() string {
 		"## X-Quest-9010-5: " + questieValue([]any{15407}),
 		"## X-Quest-9011-S: " + questieValue(map[any]any{1: "Any Race", 3: 0}),
 		"## X-Quest-9012-S: " + questieValue(map[any]any{3: 4294967373}),
+		"## X-Quest-9013-S: " + questieValue(map[any]any{3: 0}),
 		"## X-Item-112-S: " + questieValue(map[any]any{1: "Sold To Sides", "p": 1 << 2}),
 		"## X-Item-112-3: " + questieValue([]any{51, 52, 53, 54}),
 		"## X-Npc-51-S: " + questieValue([]any{"Alliance Vendor", nil, 28, "A"}),
@@ -273,20 +274,24 @@ func TestParseQuestieData(t *testing.T) {
 // A reward link QuestieDB lacks takes the quest's name, side and zone from its row, after the item's own links. A link
 // QuestieDB already has and a quest it has no row for stop the parse, and an item it has no row for fails
 // rewardLinksHaveItems. An UnlistedQuests quest gives its name alone, or its name beside a nameless QuestieDB row's
-// side, and one QuestieDB names stops the parse.
+// side. One QuestieDB names stops the parse, and so does a nameless row with no UnlistedQuests entry.
 func TestParseQuestieDataTakesRewardLinks(t *testing.T) {
 	links := overrides.QuestRewardLinks
 	unlisted := overrides.UnlistedQuests
 	t.Cleanup(func() { overrides.QuestRewardLinks, overrides.UnlistedQuests = links, unlisted })
-	overrides.UnlistedQuests = map[int32]string{9998: "Unlisted", 9011: "Any Race", 9012: "Nameless"}
 	parse := func(table map[int32][]int32) (*WowDatabase, map[int32]*QuestieQuest, error) {
 		overrides.QuestRewardLinks = table
 		return parseQuestieData(questieTestTOC(), questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, newNpcPlacement(nil, nil, nil))
 	}
+	overrides.UnlistedQuests = map[int32]string{9011: "Any Race"}
+	if _, _, err := parse(nil); err == nil {
+		t.Error("an unlisted quest QuestieDB names: parsed without an error")
+	}
+	overrides.UnlistedQuests = map[int32]string{9998: "Unlisted", 9012: "Nameless"}
 	for name, table := range map[string]map[int32][]int32{
-		"a link QuestieDB has":            {111: {9004}},
-		"a quest with no row":             {102: {9999}},
-		"an unlisted quest QuestieDB has": {102: {9011}},
+		"a link QuestieDB has": {111: {9004}},
+		"a quest with no row":  {102: {9999}},
+		"a quest with no name": {102: {9013}},
 	} {
 		if _, _, err := parse(table); err == nil {
 			t.Errorf("%s: parsed without an error", name)
