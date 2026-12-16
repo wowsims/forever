@@ -4598,6 +4598,14 @@ func RegisterAllProcs() {
 			{ItemID: 279852, ItemName: "Rock on Stick"},
 		})
 
+	// Blasts a target for 42 Fire damage.
+	// https://www.wowhead.com/forever/spell=1322295
+	// trigger 1322295 (2.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1322295, BuffSpellID: 1322295, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 279895, ItemName: "Ironforge Greathammer"},
+		})
+
 	// Deal 168 Holy damage to the target. Deals 3 times as much damage to Undead and Demons.
 	// https://www.wowhead.com/forever/spell=1307940
 	// trigger 1307940 (1.5 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
