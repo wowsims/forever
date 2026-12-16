@@ -965,8 +965,7 @@ func TestOverpowerAndRevengeWindowsOpenOnAvoidedMeleeHits(t *testing.T) {
 	}
 }
 
-// A normal hit's Enrage leaves a crit's Enrage alone while that one has 3 s or more left. Under 3 s it takes its
-// place with its own percent and a full duration.
+// A normal hit's Enrage leaves a crit Enrage with 3 s or more left alone and replaces one with less, for its full duration.
 func TestNormalEnrageWaitsForACritEnragesLastThreeSeconds(t *testing.T) {
 	sim, war, target := newWindowSim(t)
 	if war.EnrageAura == nil {
@@ -988,6 +987,10 @@ func TestNormalEnrageWaitsForACritEnragesLastThreeSeconds(t *testing.T) {
 	crit := takeHits(core.OutcomeCrit, 1)
 	if !war.EnrageAura.IsActive() || crit <= 1 {
 		t.Fatalf("a crit taken gives Enrage: %v, at x%0.3f physical damage; want Enrage with a bonus", war.EnrageAura.IsActive(), crit)
+	}
+	firstEnd := war.EnrageAura.ExpiresAt()
+	if takeHits(core.OutcomeCrit, 1); war.EnrageAura.ExpiresAt() <= firstEnd {
+		t.Fatalf("a crit on a crit Enrage leaves its end at %v, want a full duration past %v", war.EnrageAura.ExpiresAt(), firstEnd)
 	}
 	expires := war.EnrageAura.ExpiresAt()
 

@@ -117,8 +117,7 @@ func (warrior *Warrior) registerImprovedExecute() {
 
 var enrageBuff = spellData.EnrageTriggered.Highest()
 
-// The time left under which a stronger Enrage gives way to a weaker one. The game files do not state it.
-const enrageStrongerHoldsUntil = 3 * time.Second
+const enrageStrongerHoldsUntil = 3 * time.Second // TODO: The hotfix notes' number. Not in game files. A log brackets it (EV-0304).
 
 func (warrior *Warrior) registerEnrage() {
 	if warrior.Talents.Enrage == 0 {
@@ -127,8 +126,7 @@ func (warrior *Warrior) registerEnrage() {
 
 	row := spellData.Enrage.Rank(warrior.Talents.Enrage)
 
-	// A critical strike taken always Enrages, for the physical damage the tooltip reads as $m3%, the talent's
-	// third ladder.
+	// The crit Enrage's physical damage, the tooltip's $m3%.
 	critEnrage := spellData.Enrage.EffectAt(3).MultiplierAt(warrior.Talents.Enrage)
 
 	// The buff spell states a flat 10. The percentage per rank is the talent's own ladder, which is what
@@ -148,8 +146,8 @@ func (warrior *Warrior) registerEnrage() {
 
 	warrior.EnrageAura.NewExclusiveEffect("Enrage", true, core.ExclusiveEffect{Priority: ladder.ValueAt(warrior.Talents.Enrage)})
 
-	// One Enrage is up at a time. A weaker Enrage's proc does nothing while a stronger one has 3 s or more left.
-	// Any other proc sets the percent and the duration, and Gore Drinker refreshes with it (EV-0304).
+	// A normal hit's proc does nothing while a crit Enrage has 3 s or more left (EV-0304).
+	// TODO: No log shows the percent a normal Enrage gives once it replaces a crit Enrage. The log shows one aura and no amount.
 	apply := func(sim *core.Simulation, crit bool) {
 		multiplier := core.Ternary(crit, critEnrage, enrage)
 		if multiplier < active && warrior.EnrageAura.RemainingDuration(sim) >= enrageStrongerHoldsUntil {
