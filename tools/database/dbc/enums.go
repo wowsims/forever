@@ -326,7 +326,7 @@ const (
 	ITEM_MOD_ALL_RESISTANCES = 124
 
 	// Attack power against one creature type: 7731 Ghostshard Talisman states 128, +12 attack power and
-	// ranged attack power against Undead, and 278614 Strataspike states 130, +42 against Giants.
+	// ranged attack power against Undead.
 	ITEM_MOD_ATTACK_POWER_VS_HUMANOID   = 125
 	ITEM_MOD_ATTACK_POWER_VS_ELEMENTAL  = 126
 	ITEM_MOD_ATTACK_POWER_VS_DEMON      = 127
@@ -337,7 +337,7 @@ const (
 	ITEM_MOD_ATTACK_POWER_VS_MECHANICAL = 132
 
 	// Spell damage against one creature type: 6695 Stygian Bone Amulet states 136, +12 spell damage
-	// against Undead, and 278659 Webwoven Sash states 139, +28 against Beasts.
+	// against Undead. No item states 138.
 	ITEM_MOD_SPELL_DAMAGE_VS_HUMANOID  = 133
 	ITEM_MOD_SPELL_DAMAGE_VS_ELEMENTAL = 134
 	ITEM_MOD_SPELL_DAMAGE_VS_DEMON     = 135
