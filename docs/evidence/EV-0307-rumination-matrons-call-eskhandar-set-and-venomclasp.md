@@ -58,6 +58,26 @@ before to 150 ms after it.
 - Cooldown: the shortest gap between two strikes is 6,026 ms, and 1 of 474 white misses in the cooldown strikes again.
 - Wearers: 6 rogues and 5 warriors. One rogue wears two.
 
+`rumination_procs.py` asks whether a strike rolls weapon and equip procs. It lists the wearer's events within 60 ms
+after each landed strike (546) and after each landed white swing with no other hit or cast of the wearer just before it
+(31,895), each ability once a unit. White swings of both hands count, so a proc on one weapon reads under its own
+hand's share there.
+
+| Event after the unit     | After a white swing | After a strike |
+| ------------------------ | ------------------: | -------------: |
+| Instant Poison VI damage |                8.5% |     14.7% (80) |
+| Windfury Totem damage    |                5.9% |     12.8% (70) |
+| Judgement of Light heal  |                3.1% |      5.1% (28) |
+| Flame Lash damage        |                4.1% |      4.9% (27) |
+| Blade Flurry damage      |                2.0% |      2.4% (13) |
+| Holy Strength heal       |                2.0% |       1.3% (7) |
+| Deep Wound apply         |                1.1% |       1.1% (6) |
+| Unbridled Wrath rage     |               16.3% |      1.8% (10) |
+
+- Procs: a strike rolls weapon procs (Instant Poison, Crusader's Holy Strength), Windfury Totem and equip procs (Heart
+  of Wyrmthalak's Flame Lash) like any landed melee hit. Unbridled Wrath, which hears white swings only, all but never
+  follows one.
+
 Reports: 4G1K67gnJyHLD8qv; 6MvgXZLQprycYwt7; 729mwqpxXnP3N4j1; H7cXq4mB6pKfQRVr; Jyfrtjdg7RnqKFYA; QRBNDWxVTnG3q4A6;
 ZN6tQrLkm4RbJ7hv; mJZCV9xP1W6rwXf3; mx9fFpBZq6Ac4Nhg; pkCHQJcf8Zb7KY4x; tJ3wYFmz19rCxHkB.
 

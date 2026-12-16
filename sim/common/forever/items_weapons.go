@@ -826,9 +826,7 @@ func init() {
 	// Misses with Rumination have a 50% chance to strike again.
 	//
 	// Only a white swing that misses with Rumination's own hand strikes again, never a missed ability, a dodge
-	// or a parry (EV-0307).
-	//
-	// TODO: Ingame test needed -- whether the strike rolls weapon procs. The sim lets it.
+	// or a parry. The strike rolls weapon and equip procs like any landed melee hit (EV-0307).
 	core.NewItemEffect(278218, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		registerStrike := func(spellID int32, mask core.ProcMask, weaponDamage func(sim *core.Simulation, attackPower float64) float64) *core.Spell {
