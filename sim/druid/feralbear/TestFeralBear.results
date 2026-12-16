@@ -57,9 +57,9 @@ character_stats_results: {
 stat_weights_results: {
  key: "TestFeralBear-StatWeights-Default"
  value: {
-  weights: 7.62445
+  weights: 5.45069
   weights: 1
-  weights: 0.19041
+  weights: 0.18078
   weights: 0
   weights: 0
   weights: 0
@@ -71,31 +71,31 @@ stat_weights_results: {
   weights: 0
   weights: 0
   weights: 0
-  weights: 3.46566
+  weights: 2.47759
   weights: 0
   weights: 0
-  weights: 12.90762
-  weights: 0
-  weights: 0
-  weights: 0
-  weights: 24.09492
-  weights: 3.5821
-  weights: 0
-  weights: 0
-  weights: 2.71738
-  weights: 0
-  weights: 0.01028
-  weights: 0.01028
-  weights: 0.17892
+  weights: 8.6537
   weights: 0
   weights: 0
   weights: 0
+  weights: 16.86417
+  weights: 2.69137
+  weights: 0
+  weights: 0
+  weights: 1.67258
+  weights: 0
+  weights: 0.0387
+  weights: 0.0387
+  weights: 0.20641
   weights: 0
   weights: 0
   weights: 0
   weights: 0
   weights: 0
-  weights: 0.09104
+  weights: 0
+  weights: 0
+  weights: 0
+  weights: 0.05714
   weights: 0
   weights: 0
   weights: 0
@@ -113,1070 +113,1070 @@ stat_weights_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-AbysswalkerGreathammer-280206"
  value: {
-  dps: 545.55967
-  tps: 1910.15745
-  dtps: 292.14982
-  hps: 160.42806
+  dps: 545.86858
+  tps: 1911.96988
+  dtps: 292.08431
+  hps: 160.23781
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Admiral'sHat-10030"
  value: {
-  dps: 483.64246
-  tps: 1699.96908
-  dtps: 287.52869
-  hps: 150.86553
+  dps: 482.53783
+  tps: 1698.94849
+  dtps: 287.91455
+  hps: 150.86604
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Alcor'sSunrazor-14555"
  value: {
-  dps: 472.40427
-  tps: 1679.32346
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 474.52787
+  tps: 1683.35439
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-AnkhofLife-1713"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-ArcaniteDragonling-16022"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-ArenaGrandMaster-19024"
  value: {
-  dps: 474.19017
-  tps: 1689.68478
-  dtps: 265.78397
-  hps: 158.77987
+  dps: 474.47194
+  tps: 1691.28016
+  dtps: 265.93401
+  hps: 158.53237
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-BadgeoftheSwarmguard-21670"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-BarbaricBelt-4264"
  value: {
-  dps: 493.24265
-  tps: 1740.93449
-  dtps: 280.50284
-  hps: 154.96585
+  dps: 493.94692
+  tps: 1744.77995
+  dtps: 280.35233
+  hps: 154.94707
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-BarkoftheScale-278476"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-BarmanShanker-12791"
  value: {
-  dps: 445.05158
-  tps: 1597.78
-  dtps: 292.91454
-  hps: 155.52532
+  dps: 444.92923
+  tps: 1598.96843
+  dtps: 292.74146
+  hps: 155.13888
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Bashguuder-13204"
  value: {
-  dps: 461.99043
-  tps: 1647.8132
-  dtps: 291.80911
-  hps: 155.51679
+  dps: 460.90809
+  tps: 1644.37867
+  dtps: 291.679
+  hps: 155.85093
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-BehemothBones-280065"
  value: {
-  dps: 481.33532
-  tps: 1715.80421
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 482.72841
+  tps: 1720.61033
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-BiggerRockonBiggerStick-279480"
  value: {
-  dps: 465.11422
-  tps: 1657.94893
-  dtps: 292.58167
-  hps: 155.06678
+  dps: 468.36747
+  tps: 1665.47923
+  dtps: 292.47559
+  hps: 155.16739
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-BlackMenace-6831"
  value: {
-  dps: 426.94799
-  tps: 1541.12959
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 428.97993
+  tps: 1544.9951
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Blackhand'sBreadth-13965"
  value: {
-  dps: 478.70562
-  tps: 1708.18161
-  dtps: 270.26218
-  hps: 157.75748
+  dps: 480.10508
+  tps: 1712.7168
+  dtps: 270.56833
+  hps: 157.2517
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-BlackthorneBoots-278501"
  value: {
-  dps: 493.44368
-  tps: 1744.6797
-  dtps: 275.17105
-  hps: 153.38962
+  dps: 495.22618
+  tps: 1749.33151
+  dtps: 275.14203
+  hps: 154.4361
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-BladeofEternalDarkness-17780"
  value: {
-  dps: 454.50013
-  tps: 1625.46302
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 456.65474
+  tps: 1629.57252
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-BlazefuryMedallion-17111"
  value: {
-  dps: 491.71559
-  tps: 1743.02217
-  dtps: 277.37787
-  hps: 159.32337
+  dps: 493.87967
+  tps: 1748.90026
+  dtps: 277.38903
+  hps: 159.18497
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-BlazingEmblem-2802"
  value: {
-  dps: 474.71179
-  tps: 1695.47885
-  dtps: 270.67269
-  hps: 158.36903
+  dps: 476.0858
+  tps: 1700.2159
+  dtps: 270.97885
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-BloodTalon-12795"
  value: {
-  dps: 455.67543
-  tps: 1626.28698
-  dtps: 292.04694
-  hps: 155.4929
+  dps: 457.83004
+  tps: 1630.39649
+  dtps: 291.91375
+  hps: 155.37979
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-BloodTigerHarness"
  value: {
-  dps: 484.91263
-  tps: 1712.48975
-  dtps: 293.62115
-  hps: 153.91529
+  dps: 486.75505
+  tps: 1718.91564
+  dtps: 293.56184
+  hps: 153.35671
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Bloodfist-11744"
  value: {
-  dps: 447.4795
-  tps: 1611.02328
-  dtps: 291.86936
-  hps: 154.64319
+  dps: 445.87056
+  tps: 1603.63279
+  dtps: 291.73945
+  hps: 154.94028
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-BloodvineGarb"
  value: {
-  dps: 486.27668
-  tps: 1707.24692
-  dtps: 316.8159
-  hps: 142.60619
+  dps: 487.13286
+  tps: 1709.94937
+  dtps: 316.21366
+  hps: 142.70952
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-BludgeonoftheGrinningDog-10627"
  value: {
-  dps: 463.126
-  tps: 1652.59137
-  dtps: 293.68007
-  hps: 157.02686
+  dps: 464.31901
+  tps: 1655.37759
+  dtps: 293.25913
+  hps: 156.58736
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Bolt'sChargedEyeball-280032"
  value: {
-  dps: 481.05005
-  tps: 1709.13364
-  dtps: 270.75537
-  hps: 158.36903
+  dps: 482.40792
+  tps: 1713.836
+  dtps: 271.06153
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-BonechillHammer-14487"
  value: {
-  dps: 458.39496
-  tps: 1636.91253
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 460.55753
+  tps: 1641.0371
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-BristleconeCloak-275833"
  value: {
-  dps: 489.81028
-  tps: 1734.67284
-  dtps: 289.28549
-  hps: 159.88684
+  dps: 490.08497
+  tps: 1736.25575
+  dtps: 289.22496
+  hps: 159.69659
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-CadaverousGarb"
  value: {
-  dps: 501.89868
-  tps: 1758.40034
-  dtps: 314.07527
-  hps: 147.52925
+  dps: 501.48105
+  tps: 1757.82602
+  dtps: 314.71721
+  hps: 147.28442
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-CannonballRunner-13382"
  value: {
-  dps: 478.61396
-  tps: 1709.13221
-  dtps: 271.36633
-  hps: 158.78219
+  dps: 479.54013
+  tps: 1713.13987
+  dtps: 271.49097
+  hps: 158.02798
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Champion'sRefuge"
  value: {
-  dps: 434.46713
-  tps: 1563.73911
-  dtps: 345.46358
-  hps: 154.80208
+  dps: 432.66206
+  tps: 1558.72836
+  dtps: 345.60939
+  hps: 154.40501
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Champion'sSanctuary"
  value: {
-  dps: 481.41987
-  tps: 1706.21071
-  dtps: 328.03055
-  hps: 154.83604
+  dps: 480.75925
+  tps: 1701.78301
+  dtps: 328.52055
+  hps: 154.83175
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Champion'sWildhide"
  value: {
-  dps: 438.78525
-  tps: 1576.27514
-  dtps: 342.19643
-  hps: 155.66363
+  dps: 436.72814
+  tps: 1571.54018
+  dtps: 342.2927
+  hps: 155.20873
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-CleverHat-18308"
  value: {
-  dps: 488.05996
-  tps: 1652.30544
-  dtps: 279.98978
-  hps: 151.06869
+  dps: 488.15653
+  tps: 1650.41477
+  dtps: 280.2726
+  hps: 151.33952
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-CloakofFire-14134"
  value: {
-  dps: 491.42802
-  tps: 1738.40638
-  dtps: 287.93041
-  hps: 158.47465
+  dps: 491.67049
+  tps: 1739.35736
+  dtps: 287.75282
+  hps: 158.2551
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-CloakofFlames-3475"
  value: {
-  dps: 500.55906
-  tps: 1760.15106
-  dtps: 286.36299
-  hps: 157.47742
+  dps: 498.72262
+  tps: 1755.13656
+  dtps: 286.31232
+  hps: 157.50219
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-ColdBasiliskEye-5079"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-ColdrageDagger-10761"
  value: {
-  dps: 425.05444
-  tps: 1535.52064
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 427.10794
+  tps: 1539.43353
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-DarkmistDirk-285102"
  value: {
-  dps: 411.98085
-  tps: 1495.0003
-  dtps: 291.68608
-  hps: 155.92528
+  dps: 413.79029
+  tps: 1498.29544
+  dtps: 291.60153
+  hps: 155.81257
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-DarkmoonCard:BlueDragon-19288"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-DarkmoonCard:Heroism-19287"
  value: {
-  dps: 476.98484
-  tps: 1714.9186
-  dtps: 273.15283
-  hps: 171.137
+  dps: 477.84969
+  tps: 1716.47647
+  dtps: 273.4207
+  hps: 170.26976
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-DarkmoonCard:Maelstrom-19289"
  value: {
-  dps: 485.24354
-  tps: 1718.12994
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 486.7772
+  tps: 1723.21024
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Darrowspike-13984"
  value: {
-  dps: 459.65542
-  tps: 1640.64579
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 461.79041
+  tps: 1644.71011
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-DeadheadBlade-274271"
  value: {
-  dps: 437.04774
-  tps: 1575.02678
-  dtps: 288.85885
-  hps: 155.31481
+  dps: 438.89656
+  tps: 1578.16072
+  dtps: 288.72573
+  hps: 155.20171
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Defender'sGripStabilizer-272440"
  value: {
-  dps: 472.35714
-  tps: 1687.79845
-  dtps: 260.90439
-  hps: 158.64595
+  dps: 474.65256
+  tps: 1691.62872
+  dtps: 261.15559
+  hps: 158.00463
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-DefiasEnforcer'sGarb"
  value: {
-  dps: 497.17742
-  tps: 1741.56053
-  dtps: 316.34852
-  hps: 143.18458
+  dps: 497.27269
+  tps: 1742.78175
+  dtps: 317.03628
+  hps: 143.37088
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Defiler'sTalisman-20072"
  value: {
-  dps: 480.30022
-  tps: 1713.01065
-  dtps: 268.26886
-  hps: 160.25648
+  dps: 481.12445
+  tps: 1714.81499
+  dtps: 268.48261
+  hps: 158.85796
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Defiler'sTalisman-21115"
  value: {
-  dps: 478.39366
-  tps: 1709.9277
-  dtps: 271.19293
-  hps: 159.62444
+  dps: 480.14389
+  tps: 1713.15607
+  dtps: 271.33482
+  hps: 159.91098
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Defiler'sTalisman-21116"
  value: {
-  dps: 477.01853
-  tps: 1706.00378
-  dtps: 270.90812
-  hps: 159.95669
+  dps: 478.60879
+  tps: 1711.04283
+  dtps: 271.17599
+  hps: 159.48462
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-DevilsaurArmor"
  value: {
-  dps: 515.53469
-  tps: 1800.8567
-  dtps: 294.04066
+  dps: 515.32478
+  tps: 1801.88207
+  dtps: 293.85447
   hps: 151.46636
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-DormantHeartoftheMountain-249473"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-DraconicInfusedEmblem-22268"
  value: {
-  dps: 474.71179
-  tps: 1695.47885
-  dtps: 270.67269
-  hps: 158.36903
+  dps: 476.0858
+  tps: 1700.2159
+  dtps: 270.97885
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-DreadmistRaiment"
  value: {
-  dps: 434.81217
-  tps: 1548.00526
-  dtps: 408.03214
-  hps: 143.61552
+  dps: 435.07763
+  tps: 1549.70262
+  dtps: 407.9744
+  hps: 144.08949
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-DreamwalkerRaiment"
  value: {
-  dps: 422.48719
-  tps: 1523.03834
-  dtps: 335.70851
-  hps: 151.60594
+  dps: 422.91711
+  tps: 1528.67224
+  dtps: 335.98874
+  hps: 151.19812
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EarthenSigil-20525"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Earthstrike-21180"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EbonHand-19170"
  value: {
-  dps: 491.27162
-  tps: 1737.99433
-  dtps: 290.91038
-  hps: 156.06332
+  dps: 491.26045
+  tps: 1735.64052
+  dtps: 291.20378
+  hps: 156.34705
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EidolonTalisman-18340"
  value: {
-  dps: 493.78814
-  tps: 1742.33271
-  dtps: 279.73951
-  hps: 154.99196
+  dps: 495.27225
+  tps: 1746.62622
+  dtps: 279.71058
+  hps: 156.06434
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-ElectrifiedDagger-19100"
  value: {
-  dps: 464.02259
-  tps: 1656.53108
-  dtps: 288.56837
-  hps: 154.52502
+  dps: 463.34122
+  tps: 1652.15833
+  dtps: 288.05777
+  hps: 154.83847
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Enchant2HWeapon-GrandArcanist-7941"
  value: {
-  dps: 485.11167
-  tps: 1671.16285
-  dtps: 267.47372
-  hps: 109.39066
+  dps: 486.15177
+  tps: 1674.3428
+  dtps: 267.48008
+  hps: 109.86114
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Enchant:FieryBlaze-36"
  value: {
-  dps: 485.28897
-  tps: 1671.54404
-  dtps: 267.47372
-  hps: 109.39066
+  dps: 486.32739
+  tps: 1674.72037
+  dtps: 267.48008
+  hps: 109.86114
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EnchantBoots-Speed-8737"
  value: {
-  dps: 489.27558
-  tps: 1733.38746
-  dtps: 269.57655
-  hps: 157.45994
+  dps: 489.11859
+  tps: 1734.11429
+  dtps: 269.89037
+  hps: 157.40622
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EnchantChest-Absorption-8220"
  value: {
-  dps: 491.06923
-  tps: 1739.77268
-  dtps: 267.13624
-  hps: 157.39201
+  dps: 491.62377
+  tps: 1743.50459
+  dtps: 267.05133
+  hps: 157.38939
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EnchantChest-LesserAbsorption-63"
  value: {
-  dps: 491.29888
-  tps: 1735.73096
-  dtps: 269.39843
-  hps: 156.84299
+  dps: 491.88064
+  tps: 1739.47661
+  dtps: 269.31352
+  hps: 156.84038
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EnchantChest-MinorAbsorption-44"
  value: {
-  dps: 491.29888
-  tps: 1735.81607
-  dtps: 269.63593
-  hps: 156.84299
+  dps: 491.88064
+  tps: 1739.56172
+  dtps: 269.55102
+  hps: 156.84038
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EnchantChest-Retricutioner-7223"
  value: {
-  dps: 493.48168
-  tps: 1740.52105
-  dtps: 269.69704
-  hps: 156.84299
+  dps: 494.06345
+  tps: 1744.26669
+  dtps: 269.61213
+  hps: 156.84038
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EnchantCloak-Subtlety-2621"
  value: {
-  dps: 491.29888
-  tps: 1702.04218
-  dtps: 271.39816
-  hps: 157.6618
+  dps: 491.88064
+  tps: 1705.71456
+  dtps: 271.31272
+  hps: 157.6589
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EnchantGloves-Threat-2613"
  value: {
-  dps: 491.29888
-  tps: 1770.45911
-  dtps: 269.69704
-  hps: 156.84299
+  dps: 491.88064
+  tps: 1774.27909
+  dtps: 269.61213
+  hps: 156.84038
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EnchantWeapon-Crusader-1900"
  value: {
-  dps: 485.4495
-  tps: 1672.22917
-  dtps: 267.47372
-  hps: 109.39066
+  dps: 486.5849
+  tps: 1675.60555
+  dtps: 267.48008
+  hps: 109.86114
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EnchantWeapon-Demonslaying-912"
  value: {
-  dps: 485.11369
-  tps: 1671.16719
-  dtps: 267.47372
-  hps: 109.39066
+  dps: 486.15379
+  tps: 1674.34713
+  dtps: 267.48008
+  hps: 109.86114
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EnchantWeapon-Dismantle-7210"
  value: {
-  dps: 485.11369
-  tps: 1671.16719
-  dtps: 267.47372
-  hps: 109.39066
+  dps: 486.15379
+  tps: 1674.34713
+  dtps: 267.48008
+  hps: 109.86114
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EnchantWeapon-FieryWeapon-803"
  value: {
-  dps: 485.79331
-  tps: 1672.62836
-  dtps: 267.47372
-  hps: 109.39066
+  dps: 486.81458
+  tps: 1675.76784
+  dtps: 267.48008
+  hps: 109.86114
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EnchantWeapon-GrandSorcerer-7942"
  value: {
-  dps: 485.1147
-  tps: 1671.16935
-  dtps: 267.47372
-  hps: 109.39066
+  dps: 486.1548
+  tps: 1674.3493
+  dtps: 267.48008
+  hps: 109.86114
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EnchantWeapon-IcyChill-1894"
  value: {
-  dps: 484.65513
-  tps: 1669.78992
-  dtps: 266.89213
-  hps: 108.67241
+  dps: 486.2314
+  tps: 1674.62695
+  dtps: 266.91735
+  hps: 109.17678
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EnchantWeapon-Insight-8216"
  value: {
-  dps: 485.11369
-  tps: 1671.16719
-  dtps: 267.47372
-  hps: 109.39066
+  dps: 486.15379
+  tps: 1674.34713
+  dtps: 267.48008
+  hps: 109.86114
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EnchantWeapon-LesserBeastslayer-853"
  value: {
-  dps: 485.11369
-  tps: 1671.16719
-  dtps: 267.47372
-  hps: 109.39066
+  dps: 486.15379
+  tps: 1674.34713
+  dtps: 267.48008
+  hps: 109.86114
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EnchantWeapon-LesserElementalSlayer-854"
  value: {
-  dps: 485.11369
-  tps: 1671.16719
-  dtps: 267.47372
-  hps: 109.39066
+  dps: 486.15379
+  tps: 1674.34713
+  dtps: 267.48008
+  hps: 109.86114
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EnchantWeapon-Lifestealing-1898"
  value: {
-  dps: 485.35552
-  tps: 1671.95269
-  dtps: 267.47372
-  hps: 109.65787
+  dps: 486.35495
+  tps: 1675.03436
+  dtps: 267.48008
+  hps: 110.11826
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EnchantWeapon-MinorBeastslayer-249"
  value: {
-  dps: 485.11369
-  tps: 1671.16719
-  dtps: 267.47372
-  hps: 109.39066
+  dps: 486.15379
+  tps: 1674.34713
+  dtps: 267.48008
+  hps: 109.86114
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EnchantWeapon-Revelation-8217"
  value: {
-  dps: 485.11369
-  tps: 1671.16719
-  dtps: 267.47372
-  hps: 109.39066
+  dps: 486.15379
+  tps: 1674.34713
+  dtps: 267.48008
+  hps: 109.86114
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EnergeticRod-18321"
  value: {
-  dps: 414.94585
-  tps: 1505.08063
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 416.93841
+  tps: 1508.86941
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EnragedIdol-272428"
  value: {
-  dps: 481.96449
-  tps: 1712.87874
-  dtps: 268.55777
-  hps: 156.78416
+  dps: 482.8218
+  tps: 1715.00789
+  dtps: 268.58047
+  hps: 156.63296
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Eskhandar'sRightClaw-18203"
  value: {
-  dps: 489.4968
-  tps: 1730.94527
-  dtps: 292.51366
-  hps: 154.95634
+  dps: 492.24947
+  tps: 1737.86736
+  dtps: 292.44095
+  hps: 154.97223
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EssenceofthePureFlame-18815"
  value: {
-  dps: 478.0079
-  tps: 1702.57333
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 479.37956
+  tps: 1707.30531
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EverlookDeliveryBot-274760"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EverlookPathcarver-274759"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EyeofDiminution-23001"
  value: {
-  dps: 481.91726
-  tps: 1719.30848
-  dtps: 271.64933
-  hps: 159.34392
+  dps: 482.07233
+  tps: 1719.6142
+  dtps: 271.90769
+  hps: 158.62472
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EyeofMoam-21473"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EyeoftheBeast-13968"
  value: {
-  dps: 474.31943
-  tps: 1694.53041
-  dtps: 271.51303
-  hps: 158.70273
+  dps: 475.69344
+  tps: 1699.26746
+  dtps: 271.81919
+  hps: 158.19694
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-EyeoftheDead-23047"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-FangoftheCrystalSpider-13218"
  value: {
-  dps: 456.22025
-  tps: 1630.69909
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 458.38153
+  tps: 1634.82191
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Felstriker-12590"
  value: {
-  dps: 474.62012
-  tps: 1685.95483
-  dtps: 291.33944
-  hps: 155.78134
+  dps: 476.84489
+  tps: 1690.20327
+  dtps: 291.20626
+  hps: 155.66824
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-FeralheartRaiment"
  value: {
-  dps: 494.87403
-  tps: 1745.41493
-  dtps: 280.50942
-  hps: 152.91732
+  dps: 495.29589
+  tps: 1745.72775
+  dtps: 280.75794
+  hps: 153.066
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-FetishofChitinousSpikes-21488"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-FetishoftheSandReaver-21647"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-FieldMarshal'sRefuge"
  value: {
-  dps: 435.85158
-  tps: 1577.11127
-  dtps: 333.27576
-  hps: 167.96514
+  dps: 434.5376
+  tps: 1574.24449
+  dtps: 333.37557
+  hps: 168.0924
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-FieldMarshal'sSanctuary"
  value: {
-  dps: 495.59695
-  tps: 1759.62896
-  dtps: 298.21206
-  hps: 165.99128
+  dps: 495.70212
+  tps: 1760.55555
+  dtps: 298.27153
+  hps: 166.14859
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-FieldMarshal'sWildhide"
  value: {
-  dps: 442.68175
-  tps: 1597.15787
+  dps: 442.53498
+  tps: 1597.48227
   dtps: 329.19459
-  hps: 169.44893
+  hps: 169.44913
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-FistofStone-17943"
  value: {
-  dps: 443.62022
-  tps: 1589.77783
-  dtps: 288.90566
-  hps: 154.10326
+  dps: 443.68769
+  tps: 1587.88715
+  dtps: 289.1965
+  hps: 154.38281
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-FistoftheDamned-10804"
  value: {
-  dps: 444.36311
-  tps: 1593.71137
-  dtps: 288.82673
-  hps: 156.15695
+  dps: 446.38823
+  tps: 1597.48932
+  dtps: 288.69372
+  hps: 155.98738
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-FlameSearedSignet-282080"
  value: {
-  dps: 491.69908
-  tps: 1738.31387
-  dtps: 276.45672
-  hps: 156.63318
+  dps: 491.56862
+  tps: 1740.39233
+  dtps: 276.36086
+  hps: 156.63034
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-FlamebreakTalisman-280071"
  value: {
-  dps: 474.71179
-  tps: 1695.4353
-  dtps: 270.63217
-  hps: 158.36903
+  dps: 476.0858
+  tps: 1700.17234
+  dtps: 270.93833
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-ForceofMagma-11803"
  value: {
-  dps: 486.33319
-  tps: 1721.41246
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 488.5598
+  tps: 1725.65474
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-ForceofWill-11810"
  value: {
-  dps: 472.27546
-  tps: 1687.79889
-  dtps: 267.45977
-  hps: 159.0687
+  dps: 474.95554
+  tps: 1695.13579
+  dtps: 267.65077
+  hps: 158.57986
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-FreezingBand-942"
  value: {
-  dps: 490.43811
-  tps: 1734.47145
-  dtps: 277.26433
-  hps: 155.64206
+  dps: 490.71588
+  tps: 1738.00595
+  dtps: 276.8005
+  hps: 155.80739
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-FrightskullShaft-14531"
  value: {
-  dps: 487.63384
-  tps: 1724.80766
-  dtps: 290.05803
-  hps: 154.98831
+  dps: 488.26237
+  tps: 1725.33761
+  dtps: 290.14515
+  hps: 155.13223
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-FrozenHeartoftheMountain-249469"
  value: {
-  dps: 483.37601
-  tps: 1719.23402
-  dtps: 271.93061
-  hps: 159.34879
+  dps: 483.45337
+  tps: 1716.49999
+  dtps: 271.85289
+  hps: 158.68967
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Gahz'rillaFang-9467"
  value: {
-  dps: 433.80493
-  tps: 1562.01745
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 435.84376
+  tps: 1565.89287
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-GauntletsoftheSea-8346"
  value: {
-  dps: 485.07503
-  tps: 1720.96509
-  dtps: 282.1473
-  hps: 155.04746
+  dps: 487.65776
+  tps: 1726.4578
+  dtps: 282.17627
+  hps: 154.66484
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-GenesisRaiment"
  value: {
-  dps: 496.43404
-  tps: 1749.52678
-  dtps: 275.34949
-  hps: 149.04551
+  dps: 496.07438
+  tps: 1744.98853
+  dtps: 275.39561
+  hps: 148.96777
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-GlacialBlade-19099"
  value: {
-  dps: 463.85672
-  tps: 1656.17446
-  dtps: 288.56837
-  hps: 154.52502
+  dps: 463.19182
+  tps: 1651.83712
+  dtps: 288.05777
+  hps: 154.83847
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-GlovesofHolyMight-867"
  value: {
-  dps: 498.70312
-  tps: 1749.67122
-  dtps: 284.77854
-  hps: 155.25027
+  dps: 500.54945
+  tps: 1756.16025
+  dtps: 284.74277
+  hps: 155.14876
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-GlyphofDeflection-23040"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-GnomishBattleChicken-10725"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-GnomishHarmPreventionBelt-10721"
  value: {
-  dps: 485.17747
-  tps: 1718.13081
-  dtps: 279.0976
-  hps: 153.48179
+  dps: 486.55078
+  tps: 1722.01763
+  dtps: 279.06857
+  hps: 154.53125
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-GoblinConstructionHelmet-10543"
  value: {
-  dps: 483.4862
-  tps: 1703.91968
-  dtps: 286.73065
-  hps: 150.6963
+  dps: 483.63181
+  tps: 1703.02232
+  dtps: 286.36909
+  hps: 150.24056
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-GoldenBanana-270226"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-GrovekeeperEclipse"
  value: {
-  dps: 464.82352
-  tps: 1642.74641
-  dtps: 330.67418
-  hps: 149.98188
+  dps: 465.15993
+  tps: 1642.64601
+  dtps: 329.87652
+  hps: 150.11823
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-GrovekeeperFerocity"
  value: {
-  dps: 506.62527
-  tps: 1781.48686
+  dps: 507.27152
+  tps: 1782.64671
   dtps: 298.5024
   hps: 147.0787
  }
@@ -1184,1405 +1184,1405 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-GrovekeeperRage"
  value: {
-  dps: 521.03377
-  tps: 1820.64469
-  dtps: 255.19854
-  hps: 152.16631
+  dps: 521.0527
+  tps: 1818.18871
+  dtps: 255.83336
+  hps: 150.83703
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-GrovekeeperRaiment"
  value: {
-  dps: 439.7382
-  tps: 1570.36015
-  dtps: 331.03143
-  hps: 147.64777
+  dps: 438.44872
+  tps: 1566.80164
+  dtps: 331.17062
+  hps: 147.27653
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-GryphonRider'sStormhammer-9651"
  value: {
-  dps: 431.82382
-  tps: 1556.22026
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 433.91312
+  tps: 1560.2052
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-GutRipper-2164"
  value: {
-  dps: 436.81425
-  tps: 1572.20852
-  dtps: 292.30602
-  hps: 155.33252
+  dps: 438.90372
+  tps: 1576.18892
+  dtps: 292.17283
+  hps: 155.21941
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-HammerofExpertise-8708"
  value: {
-  dps: 445.83711
-  tps: 1603.6714
-  dtps: 292.55742
-  hps: 155.72895
+  dps: 449.35805
+  tps: 1611.55564
+  dtps: 292.6164
+  hps: 154.96486
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-HammeroftheNorthernWind-810"
  value: {
-  dps: 454.87976
-  tps: 1626.27924
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 457.00547
+  tps: 1630.3266
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-HandofEdwardtheOdd-2243"
  value: {
-  dps: 426.9833
-  tps: 1541.71424
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 429.026
+  tps: 1545.60201
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-HandofJustice-11815"
  value: {
-  dps: 480.86441
-  tps: 1711.16085
-  dtps: 272.83154
-  hps: 158.93025
+  dps: 482.17441
+  tps: 1716.02337
+  dtps: 273.14398
+  hps: 159.18318
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Haruspex'sGarb"
  value: {
-  dps: 454.98186
-  tps: 1628.67387
-  dtps: 303.04045
-  hps: 155.26482
+  dps: 455.72597
+  tps: 1630.60847
+  dtps: 303.22176
+  hps: 155.50275
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Headmaster'sCharge-13937"
  value: {
-  dps: 465.45879
-  tps: 1663.14721
-  dtps: 292.86591
-  hps: 159.81116
+  dps: 466.01714
+  tps: 1666.45317
+  dtps: 292.70852
+  hps: 159.79041
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-HeartofWyrmthalak-22321"
  value: {
-  dps: 486.32224
-  tps: 1720.45907
-  dtps: 270.70358
-  hps: 158.36903
+  dps: 487.6087
+  tps: 1725.00786
+  dtps: 271.00974
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-HeartoftheScale-13164"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-HelmofFire-8348"
  value: {
-  dps: 487.18066
-  tps: 1722.17952
-  dtps: 275.21809
-  hps: 151.26623
+  dps: 487.53153
+  tps: 1724.69442
+  dtps: 274.64934
+  hps: 151.26454
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-HibernationCrystal-20636"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-HighborneResearchTablet-260205"
  value: {
-  dps: 482.91227
-  tps: 1713.15507
-  dtps: 270.75656
-  hps: 158.40378
+  dps: 484.25922
+  tps: 1717.83394
+  dtps: 271.06272
+  hps: 157.898
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-HookfangShanker-11635"
  value: {
-  dps: 444.06064
-  tps: 1593.39493
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 446.10824
+  tps: 1597.25838
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-HowlingIdol-272427"
  value: {
-  dps: 481.12073
-  tps: 1711.14474
-  dtps: 269.08876
-  hps: 156.49828
+  dps: 483.31246
+  tps: 1713.30268
+  dtps: 269.17485
+  hps: 156.4703
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-IdolofFerocity-22397"
  value: {
-  dps: 481.12073
-  tps: 1711.14474
-  dtps: 269.08876
-  hps: 156.49828
+  dps: 483.31246
+  tps: 1713.30268
+  dtps: 269.17485
+  hps: 156.4703
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-IdolofHealth-22399"
  value: {
-  dps: 481.12073
-  tps: 1711.14474
-  dtps: 269.08876
-  hps: 156.49828
+  dps: 483.31246
+  tps: 1713.30268
+  dtps: 269.17485
+  hps: 156.4703
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-IdolofLongevity-23004"
  value: {
-  dps: 481.12073
-  tps: 1711.14474
-  dtps: 269.08876
-  hps: 156.49828
+  dps: 483.31246
+  tps: 1713.30268
+  dtps: 269.17485
+  hps: 156.4703
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-IdolofPrimalAttraction-278969"
  value: {
-  dps: 481.12073
-  tps: 1711.14474
-  dtps: 269.08876
-  hps: 156.49828
+  dps: 483.31246
+  tps: 1713.30268
+  dtps: 269.17485
+  hps: 156.4703
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-IdolofSwiftness-279250"
  value: {
-  dps: 481.12073
-  tps: 1711.14474
-  dtps: 269.08876
-  hps: 156.49828
+  dps: 483.31246
+  tps: 1713.30268
+  dtps: 269.17485
+  hps: 156.4703
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-IdoloftheDream-220606"
  value: {
-  dps: 481.12073
-  tps: 1711.14474
-  dtps: 269.08876
-  hps: 156.49828
+  dps: 483.31246
+  tps: 1713.30268
+  dtps: 269.17485
+  hps: 156.4703
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-IdoloftheMoon-23197"
  value: {
-  dps: 481.12073
-  tps: 1711.14474
-  dtps: 269.08876
-  hps: 156.49828
+  dps: 483.31246
+  tps: 1713.30268
+  dtps: 269.17485
+  hps: 156.4703
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-IdoloftheUrsineTwins-279251"
  value: {
-  dps: 488.50738
-  tps: 1734.89168
-  dtps: 269.16473
-  hps: 155.57839
+  dps: 489.10695
+  tps: 1735.82927
+  dtps: 269.14979
+  hps: 155.76733
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-IdoloftheWildCourt-278460"
  value: {
-  dps: 481.12073
-  tps: 1711.14474
-  dtps: 269.08876
-  hps: 156.49828
+  dps: 483.31246
+  tps: 1713.30268
+  dtps: 269.17485
+  hps: 156.4703
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-InfernalLasso-219345"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-IronShieldSpike-43"
  value: {
-  dps: 485.11369
-  tps: 1671.16719
-  dtps: 267.47372
-  hps: 109.39066
+  dps: 486.15379
+  tps: 1674.34713
+  dtps: 267.48008
+  hps: 109.86114
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-IronfeatherArmor"
  value: {
-  dps: 479.91651
-  tps: 1692.65926
-  dtps: 297.68769
-  hps: 148.7441
+  dps: 478.59766
+  tps: 1688.98491
+  dtps: 297.66496
+  hps: 148.71138
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Ironfoe-11684"
  value: {
-  dps: 485.21565
-  tps: 1714.21273
-  dtps: 292.83764
-  hps: 157.03456
+  dps: 485.46525
+  tps: 1713.04615
+  dtps: 292.82934
+  hps: 157.19312
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Jom-jom'sGabbar-274952"
  value: {
-  dps: 413.90013
-  tps: 1498.67018
-  dtps: 291.60988
-  hps: 154.83771
+  dps: 412.70937
+  tps: 1497.63409
+  dtps: 291.90409
+  hps: 155.19346
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-JomGabbar-23570"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Julie'sDagger-6660"
  value: {
-  dps: 445.43849
-  tps: 1596.85448
-  dtps: 291.5936
-  hps: 155.16498
+  dps: 446.86955
+  tps: 1599.63981
+  dtps: 291.45559
+  hps: 155.28493
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-KerisofZul'Serak-12582"
  value: {
-  dps: 454.87002
-  tps: 1626.25829
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 457.02463
+  tps: 1630.36779
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-KindlingStave-11750"
  value: {
-  dps: 442.92526
-  tps: 1594.29233
-  dtps: 291.58861
-  hps: 157.437
+  dps: 442.58625
+  tps: 1589.73398
+  dtps: 291.53702
+  hps: 157.55589
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-KissoftheSpider-22954"
  value: {
-  dps: 481.95597
-  tps: 1720.26568
-  dtps: 272.27876
-  hps: 158.26554
+  dps: 482.50617
+  tps: 1720.21791
+  dtps: 272.15411
+  hps: 157.5892
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-LegwrapsofGatheringFlame-278970"
  value: {
-  dps: 488.9414
-  tps: 1732.93637
-  dtps: 285.21256
-  hps: 157.25797
+  dps: 489.65799
+  tps: 1735.90886
+  dtps: 285.05983
+  hps: 157.23878
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-LieutenantCommander'sRefuge"
  value: {
-  dps: 434.46713
-  tps: 1563.73911
-  dtps: 345.46358
-  hps: 154.80208
+  dps: 432.66206
+  tps: 1558.72836
+  dtps: 345.60939
+  hps: 154.40501
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-LieutenantCommander'sSanctuary"
  value: {
-  dps: 481.41987
-  tps: 1706.21071
-  dtps: 328.03055
-  hps: 154.83604
+  dps: 480.75925
+  tps: 1701.78301
+  dtps: 328.52055
+  hps: 154.83175
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-LieutenantCommander'sWildhide"
  value: {
-  dps: 438.78525
-  tps: 1576.27514
-  dtps: 342.19643
-  hps: 155.66363
+  dps: 436.72814
+  tps: 1571.54018
+  dtps: 342.2927
+  hps: 155.20873
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-LifeforceDirk-10750"
  value: {
-  dps: 444.29929
-  tps: 1595.162
-  dtps: 291.21721
-  hps: 156.85471
+  dps: 444.36314
+  tps: 1593.26868
+  dtps: 291.51061
+  hps: 157.13958
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Lifestone-833"
  value: {
-  dps: 477.65629
-  tps: 1705.5475
-  dtps: 270.91294
-  hps: 158.28225
+  dps: 478.8363
+  tps: 1708.96059
+  dtps: 271.17129
+  hps: 157.81659
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-LightcrestHammer-276419"
  value: {
-  dps: 455.14395
-  tps: 1626.84724
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 457.31973
+  tps: 1631.00226
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Linken'sBoomerang-11905"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Loatheb'sReflection-23042"
  value: {
-  dps: 474.71179
-  tps: 1695.49659
-  dtps: 270.70358
-  hps: 158.36903
+  dps: 476.0858
+  tps: 1700.23363
+  dtps: 271.00974
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-LuckyShovelnoseTuft-280060"
  value: {
-  dps: 479.36405
-  tps: 1709.77865
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 480.75153
+  tps: 1714.56446
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Magister'sRegalia"
  value: {
-  dps: 432.77337
-  tps: 1530.12028
-  dtps: 408.96211
-  hps: 135.43423
+  dps: 432.27393
+  tps: 1529.70254
+  dtps: 409.30193
+  hps: 135.29134
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-MajorRecombobulator-18637"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Malown'sSlam-13393"
  value: {
-  dps: 491.93268
-  tps: 1739.30175
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 494.12027
+  tps: 1743.42136
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-MarkofResolution-17759"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-MarkofTyranny-13966"
  value: {
-  dps: 474.19017
-  tps: 1689.68478
-  dtps: 265.78397
-  hps: 158.77987
+  dps: 474.47194
+  tps: 1691.28016
+  dtps: 265.93401
+  hps: 158.53237
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-MarkoftheChosen-17774"
  value: {
-  dps: 475.19592
-  tps: 1701.85422
-  dtps: 269.72024
-  hps: 159.7444
+  dps: 476.56378
+  tps: 1706.57757
+  dtps: 269.91566
+  hps: 159.23861
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-MarkoftheDragonLord-13143"
  value: {
-  dps: 490.36887
-  tps: 1734.32258
-  dtps: 277.26433
-  hps: 155.64206
+  dps: 490.64664
+  tps: 1737.85708
+  dtps: 276.8005
+  hps: 155.80739
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-MarkoftheRedFlight-282778"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-MasterworkStormhammer-12794"
  value: {
-  dps: 459.28905
-  tps: 1639.85811
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 461.48892
+  tps: 1644.0619
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Matron'sCall-278551"
  value: {
-  dps: 439.41545
-  tps: 1579.75568
-  dtps: 291.28833
-  hps: 156.45942
+  dps: 441.23604
+  tps: 1583.18182
+  dtps: 291.20378
+  hps: 156.34705
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-MindtapTalisman-18371"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-MithrilShieldSpike-463"
  value: {
-  dps: 485.11369
-  tps: 1671.16719
-  dtps: 267.47372
-  hps: 109.39066
+  dps: 486.15379
+  tps: 1674.34713
+  dtps: 267.48008
+  hps: 109.86114
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-MoltenHeartoftheMountain-249470"
  value: {
-  dps: 476.62733
-  tps: 1701.38213
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 478.00676
+  tps: 1706.13872
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-MoonmistMask-278929"
  value: {
-  dps: 486.93602
-  tps: 1687.82149
-  dtps: 279.21003
-  hps: 154.17869
+  dps: 487.27939
+  tps: 1689.47557
+  dtps: 279.23644
+  hps: 153.99989
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-MoonshadowStave-22458"
  value: {
-  dps: 440.93149
-  tps: 1585.01641
-  dtps: 291.2466
-  hps: 155.2695
+  dps: 442.25827
+  tps: 1586.58594
+  dtps: 291.10859
+  hps: 155.47089
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Naglering-11669"
  value: {
-  dps: 489.76067
-  tps: 1732.07271
-  dtps: 268.55112
-  hps: 158.21547
+  dps: 490.71141
+  tps: 1736.88473
+  dtps: 268.57834
+  hps: 158.21248
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-NecropileRaiment"
  value: {
-  dps: 451.17558
-  tps: 1610.95317
+  dps: 451.54582
+  tps: 1612.35412
   dtps: 351.0547
-  hps: 149.83013
+  hps: 149.87675
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-OrbofFire-12805"
  value: {
-  dps: 475.1239
-  tps: 1696.37273
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.49791
+  tps: 1701.10977
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-PetrifiedScarab-21685"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-PrincessTheradras'Scepter-17766"
  value: {
-  dps: 476.1988
-  tps: 1690.31206
-  dtps: 291.84142
-  hps: 155.68375
+  dps: 475.36343
+  tps: 1690.41709
+  dtps: 292.3422
+  hps: 154.99582
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Prismcharm-15867"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-PrismofDuality-278304"
  value: {
-  dps: 481.54712
-  tps: 1714.41917
-  dtps: 271.88542
-  hps: 158.37481
+  dps: 482.48825
+  tps: 1713.53528
+  dtps: 271.87132
+  hps: 156.99504
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-PristineEnchantedSouthSeasKelp-19613"
  value: {
-  dps: 495.37447
-  tps: 1753.54348
-  dtps: 280.22965
-  hps: 158.43939
+  dps: 496.19841
+  tps: 1758.01978
+  dtps: 280.07978
+  hps: 158.60247
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Pyromancer'sBaton-286650"
  value: {
-  dps: 419.32671
-  tps: 1518.08385
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 421.33161
+  tps: 1521.89623
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Ragehammer-10626"
  value: {
-  dps: 468.77679
-  tps: 1665.91846
-  dtps: 293.70696
-  hps: 154.99073
+  dps: 471.65759
+  tps: 1672.88744
+  dtps: 293.44813
+  hps: 154.65024
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-RegaliaofUndeadCleansing"
  value: {
-  dps: 480.84352
-  tps: 1712.93603
-  dtps: 286.18762
-  hps: 156.78846
+  dps: 483.57314
+  tps: 1718.72115
+  dtps: 285.88569
+  hps: 156.51438
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-RiderofthePlaguelands"
  value: {
-  dps: 484.33187
-  tps: 1719.71761
-  dtps: 324.00641
-  hps: 159.01507
+  dps: 484.71005
+  tps: 1721.9773
+  dtps: 323.68915
+  hps: 158.24438
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-RingofRootandStar-278506"
  value: {
-  dps: 507.86598
-  tps: 1787.97048
-  dtps: 271.5297
-  hps: 158.11687
+  dps: 509.7318
+  tps: 1791.07086
+  dtps: 271.59242
+  hps: 157.21543
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-RingofSaviors-1447"
  value: {
-  dps: 491.29888
-  tps: 1737.83208
-  dtps: 276.04154
-  hps: 158.75354
+  dps: 491.88064
+  tps: 1741.57255
+  dtps: 275.95463
+  hps: 158.75027
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-RobeofVeiledStars-278299"
  value: {
-  dps: 485.44993
-  tps: 1647.01801
-  dtps: 290.98716
-  hps: 154.42336
+  dps: 487.32165
+  tps: 1650.08219
+  dtps: 290.90274
+  hps: 154.31039
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-RockonStick-279852"
  value: {
-  dps: 432.33504
-  tps: 1561.20742
-  dtps: 290.2038
-  hps: 156.57119
+  dps: 431.62199
+  tps: 1558.48602
+  dtps: 290.30605
+  hps: 156.63282
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-RuneofMetamorphosis-19340"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Satyr'sLash-17752"
  value: {
-  dps: 434.59225
-  tps: 1567.69942
-  dtps: 288.85885
-  hps: 155.31481
+  dps: 436.43481
+  tps: 1570.82427
+  dtps: 288.72573
+  hps: 155.20171
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-ScaleoftheGods"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-ScentedRunewoodBrooch-269741"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-SearingNeedle-12531"
  value: {
-  dps: 438.85889
-  tps: 1577.49112
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 440.94837
+  tps: 1581.47152
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
  value: {
-  dps: 497.49426
-  tps: 1756.51553
-  dtps: 291.8519
-  hps: 155.23476
+  dps: 496.62193
+  tps: 1753.08146
+  dtps: 291.75041
+  hps: 155.18081
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-SecondWind-11819"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-SeedofEternity-278208"
  value: {
-  dps: 472.02338
-  tps: 1686.70447
-  dtps: 262.65963
-  hps: 160.37797
+  dps: 475.75614
+  tps: 1696.30608
+  dtps: 262.57102
+  hps: 159.98917
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-SeepingWillow-12969"
  value: {
-  dps: 496.79192
-  tps: 1752.76013
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 499.03357
+  tps: 1757.02894
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-SerenityField-272439"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Shadowblade-2163"
  value: {
-  dps: 458.31997
-  tps: 1635.20847
-  dtps: 288.9641
-  hps: 155.35452
+  dps: 456.73675
+  tps: 1630.79724
+  dtps: 288.91318
+  hps: 155.38262
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-ShadowcraftArmor"
  value: {
-  dps: 480.27503
-  tps: 1687.18475
-  dtps: 314.51005
-  hps: 136.47582
+  dps: 479.45618
+  tps: 1685.22738
+  dtps: 314.39173
+  hps: 136.51311
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-ShardoftheFallenStar-21891"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-ShardoftheScale-17064"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-ShimmeringPlatinumWarhammer-15418"
  value: {
-  dps: 495.98878
-  tps: 1751.03339
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 498.23077
+  tps: 1755.30292
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-SkywardenPendant-278298"
  value: {
-  dps: 501.44545
-  tps: 1771.24064
-  dtps: 277.96358
-  hps: 157.92059
+  dps: 500.29398
+  tps: 1768.55411
+  dtps: 277.84204
+  hps: 157.12247
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Slayer'sCrest-23041"
  value: {
-  dps: 487.24912
-  tps: 1733.88089
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 488.65905
+  tps: 1738.74795
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Smokey'sLighter-13171"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-SmokingHeartoftheMountain-11811"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-SoulripStaff-278229"
  value: {
-  dps: 490.09594
-  tps: 1744.52486
-  dtps: 293.61943
-  hps: 162.29816
+  dps: 491.22901
+  tps: 1747.03706
+  dtps: 293.6432
+  hps: 162.26055
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Spider'sKiss"
  value: {
-  dps: 456.22025
-  tps: 1630.69909
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 458.38153
+  tps: 1634.82191
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-SpireoftheStoneshaper-12532"
  value: {
-  dps: 444.94128
-  tps: 1602.43563
-  dtps: 291.68791
-  hps: 159.37706
+  dps: 445.16312
+  tps: 1603.27232
+  dtps: 291.50981
+  hps: 159.15281
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-SpiritofEskhandar"
  value: {
-  dps: 522.65543
-  tps: 1841.27189
-  dtps: 320.13459
-  hps: 160.19445
+  dps: 523.27742
+  tps: 1844.01142
+  dtps: 319.83704
+  hps: 160.6935
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-StormclothRegalia"
  value: {
-  dps: 437.63325
-  tps: 1549.8224
+  dps: 436.38575
+  tps: 1548.17872
   dtps: 393.44445
-  hps: 133.33701
+  hps: 133.2779
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-StormshroudArmor"
  value: {
-  dps: 482.50633
-  tps: 1702.73381
-  dtps: 311.71245
-  hps: 142.9757
+  dps: 483.62882
+  tps: 1705.14969
+  dtps: 311.55166
+  hps: 143.64799
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Sulfuras,HandofRagnaros-17182"
  value: {
-  dps: 581.71119
-  tps: 2008.84761
-  dtps: 291.66732
-  hps: 156.70986
+  dps: 582.08211
+  tps: 2008.86675
+  dtps: 291.92275
+  hps: 156.86298
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-SulfuronHammer-17193"
  value: {
-  dps: 523.59872
-  tps: 1835.49111
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 526.00507
+  tps: 1840.09424
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-SwarmingIdol-272430"
  value: {
-  dps: 481.12073
-  tps: 1711.14474
-  dtps: 269.08876
-  hps: 156.49828
+  dps: 483.31246
+  tps: 1713.30268
+  dtps: 269.17485
+  hps: 156.4703
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-SwineFists-10760"
  value: {
-  dps: 487.90346
-  tps: 1731.29201
-  dtps: 282.62188
-  hps: 155.80615
+  dps: 490.39964
+  tps: 1736.87602
+  dtps: 282.73572
+  hps: 155.42352
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-SymbolsofUnendingLife"
  value: {
-  dps: 485.59624
-  tps: 1729.70196
-  dtps: 312.31985
-  hps: 158.70476
+  dps: 485.08664
+  tps: 1729.72193
+  dtps: 312.22335
+  hps: 159.23344
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-TalismanofArathor-20071"
  value: {
-  dps: 480.30022
-  tps: 1713.01065
-  dtps: 268.26886
-  hps: 160.25648
+  dps: 481.12445
+  tps: 1714.81499
+  dtps: 268.48261
+  hps: 158.85796
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-TalismanofArathor-21117"
  value: {
-  dps: 478.39366
-  tps: 1709.9277
-  dtps: 271.19293
-  hps: 159.62444
+  dps: 480.14389
+  tps: 1713.15607
+  dtps: 271.33482
+  hps: 159.91098
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-TalismanofArathor-21118"
  value: {
-  dps: 477.01853
-  tps: 1706.00378
-  dtps: 270.90812
-  hps: 159.95669
+  dps: 478.60879
+  tps: 1711.04283
+  dtps: 271.17599
+  hps: 159.48462
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-TalismanofAscendance-22678"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-TalismanofEphemeralPower-18820"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-TalonsofWrath-249441"
  value: {
-  dps: 481.12073
-  tps: 1711.14474
-  dtps: 269.08876
-  hps: 156.49828
+  dps: 483.31246
+  tps: 1713.30268
+  dtps: 269.17485
+  hps: 156.4703
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-TaranIcebreaker-2915"
  value: {
-  dps: 485.797
-  tps: 1719.9629
-  dtps: 292.48875
-  hps: 157.39977
+  dps: 485.56479
+  tps: 1718.19877
+  dtps: 292.39918
+  hps: 157.38676
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-TeachingsoftheFurbolgs"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-TheBurrower'sShell-23558"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-TheChief'sEnforcer-9477"
  value: {
-  dps: 464.80372
-  tps: 1656.70826
-  dtps: 292.39603
-  hps: 155.50031
+  dps: 467.00511
+  tps: 1660.91039
+  dtps: 292.26284
+  hps: 155.38721
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-TheCruelHandofTimmy-13401"
  value: {
-  dps: 455.02412
-  tps: 1627.06565
-  dtps: 291.58877
-  hps: 156.07934
+  dps: 457.17873
+  tps: 1631.14444
+  dtps: 291.45559
+  hps: 155.93766
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-TheDefiler'sIntent"
  value: {
-  dps: 467.20593
-  tps: 1667.01261
-  dtps: 278.93122
-  hps: 155.92359
+  dps: 469.75434
+  tps: 1673.33442
+  dtps: 278.98726
+  hps: 156.40132
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-TheDefiler'sPurpose"
  value: {
-  dps: 494.83542
-  tps: 1747.9322
-  dtps: 269.60443
-  hps: 155.65095
+  dps: 495.2952
+  tps: 1750.18639
+  dtps: 269.93852
+  hps: 156.32842
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-TheDefiler'sWill"
  value: {
-  dps: 481.89093
-  tps: 1706.80899
-  dtps: 270.17065
-  hps: 154.44213
+  dps: 481.94788
+  tps: 1704.82755
+  dtps: 270.59237
+  hps: 155.28187
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-TheHandofAntu'sul-9639"
  value: {
-  dps: 436.3573
-  tps: 1570.06614
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 438.45992
+  tps: 1574.07672
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-TheHighlander'sIntent"
  value: {
-  dps: 467.20593
-  tps: 1667.01261
-  dtps: 278.93122
-  hps: 155.92359
+  dps: 469.75434
+  tps: 1673.33442
+  dtps: 278.98726
+  hps: 156.40132
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-TheHighlander'sPurpose"
  value: {
-  dps: 494.83542
-  tps: 1747.9322
-  dtps: 269.60443
-  hps: 155.65095
+  dps: 495.2952
+  tps: 1750.18639
+  dtps: 269.93852
+  hps: 156.32842
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-TheHighlander'sWill"
  value: {
-  dps: 481.89093
-  tps: 1706.80899
-  dtps: 270.17065
-  hps: 154.44213
+  dps: 481.94788
+  tps: 1704.82755
+  dtps: 270.59237
+  hps: 155.28187
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-TheLionHornofStormwind-14557"
  value: {
-  dps: 469.64092
-  tps: 1678.15338
-  dtps: 261.25194
-  hps: 159.13248
+  dps: 472.3206
+  tps: 1685.49408
+  dtps: 261.44297
+  hps: 158.64364
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-TheLobotomizer-19324"
  value: {
-  dps: 466.41303
-  tps: 1661.32012
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 468.54484
+  tps: 1665.37266
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-ThePostmaster"
  value: {
-  dps: 449.4828
-  tps: 1595.44982
-  dtps: 348.92098
-  hps: 143.81111
+  dps: 450.70792
+  tps: 1599.34821
+  dtps: 348.85573
+  hps: 144.80703
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-TheRestrainedEssenceofSapphiron-23046"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-ThoriumShieldSpike-1704"
  value: {
-  dps: 485.11369
-  tps: 1671.16719
-  dtps: 267.47372
-  hps: 109.39066
+  dps: 486.15379
+  tps: 1674.34713
+  dtps: 267.48008
+  hps: 109.86114
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Thunderbrew'sBootFlask-744"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Toofbreaker-286430"
  value: {
-  dps: 431.80344
-  tps: 1559.62328
-  dtps: 292.82207
-  hps: 157.08475
+  dps: 433.03028
+  tps: 1561.62142
+  dtps: 293.26173
+  hps: 157.02023
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-ToySoldier-274386"
  value: {
-  dps: 477.65629
-  tps: 1705.49924
-  dtps: 270.91294
-  hps: 158.28225
+  dps: 478.8363
+  tps: 1708.91209
+  dtps: 271.17129
+  hps: 157.81659
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-TwilightForgehammer-281665"
  value: {
-  dps: 430.49897
-  tps: 1551.83401
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 432.51639
+  tps: 1555.66545
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-UndeadSlayer'sArmor"
  value: {
-  dps: 489.36595
-  tps: 1735.01583
-  dtps: 282.17852
-  hps: 156.54115
+  dps: 492.96469
+  tps: 1744.20397
+  dtps: 282.0447
+  hps: 157.14179
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Uther'sStrength-11302"
  value: {
-  dps: 476.23697
-  tps: 1700.90475
-  dtps: 269.9802
-  hps: 158.40292
+  dps: 477.61098
+  tps: 1705.64667
+  dtps: 270.28635
+  hps: 157.89713
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Vaelorian'sClutches-278264"
  value: {
-  dps: 493.36815
-  tps: 1741.76417
-  dtps: 277.73671
-  hps: 155.66452
+  dps: 494.78874
+  tps: 1745.0564
+  dtps: 277.70784
+  hps: 156.73491
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Venomspitter-13183"
  value: {
-  dps: 454.93505
-  tps: 1626.39812
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 457.1063
+  tps: 1630.54339
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-VestmentsoftheDevout"
  value: {
-  dps: 429.03746
-  tps: 1521.01135
-  dtps: 408.95023
-  hps: 134.89442
+  dps: 429.37112
+  tps: 1525.23828
+  dtps: 408.89516
+  hps: 134.96492
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-VigilanceCharm-18370"
  value: {
-  dps: 480.31105
-  tps: 1716.07205
-  dtps: 268.50557
-  hps: 160.02449
+  dps: 480.62148
+  tps: 1716.81748
+  dtps: 268.27492
+  hps: 157.85927
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-VolcanicArmor"
  value: {
-  dps: 459.55544
-  tps: 1625.69907
-  dtps: 312.26405
-  hps: 145.28982
+  dps: 459.04208
+  tps: 1624.66069
+  dtps: 312.2099
+  hps: 145.55596
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-VolcanicHammer-12792"
  value: {
-  dps: 440.54944
-  tps: 1582.6636
-  dtps: 291.58877
-  hps: 155.57937
+  dps: 442.58205
+  tps: 1586.52073
+  dtps: 291.45559
+  hps: 155.46626
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Warlord'sRefuge"
  value: {
-  dps: 435.85158
-  tps: 1577.11127
-  dtps: 333.27576
-  hps: 167.96514
+  dps: 434.5376
+  tps: 1574.24449
+  dtps: 333.37557
+  hps: 168.0924
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Warlord'sSanctuary"
  value: {
-  dps: 496.00523
-  tps: 1760.87023
-  dtps: 298.21206
-  hps: 165.99128
+  dps: 496.11088
+  tps: 1761.79888
+  dtps: 298.27153
+  hps: 166.14859
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Warlord'sWildhide"
  value: {
-  dps: 442.68175
-  tps: 1597.15787
+  dps: 442.53498
+  tps: 1597.48227
   dtps: 329.19459
-  hps: 169.44893
+  hps: 169.44913
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-WarmthofForgiveness-23027"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-WeaknessAnalyzer-272438"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-WildheartRaiment"
  value: {
-  dps: 444.35644
-  tps: 1570.25763
-  dtps: 359.0596
-  hps: 134.66515
+  dps: 443.79539
+  tps: 1568.15287
+  dtps: 360.31392
+  hps: 134.8991
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-WolfsheadHelm-8345"
  value: {
-  dps: 488.38403
-  tps: 1718.53934
-  dtps: 281.53505
-  hps: 149.7094
+  dps: 486.66953
+  tps: 1714.80813
+  dtps: 281.35055
+  hps: 149.8263
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-WrathofCenarius-21190"
  value: {
-  dps: 490.36887
-  tps: 1734.32258
-  dtps: 277.26433
-  hps: 155.64206
+  dps: 490.64664
+  tps: 1737.85708
+  dtps: 276.8005
+  hps: 155.80739
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Wushoolay'sCharmofNature-19955"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-ZandalarianHeroBadge-19948"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-ZandalarianHeroCharm-19950"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-ZandalarianHeroMedallion-19949"
  value: {
-  dps: 474.63301
-  tps: 1695.31731
-  dtps: 270.73704
-  hps: 158.36903
+  dps: 476.00702
+  tps: 1700.05436
+  dtps: 271.0432
+  hps: 157.86325
  }
 }
 dps_results: {
  key: "TestFeralBear-Average-Default"
  value: {
-  dps: 496.74839
-  tps: 1753.77868
-  dtps: 266.89542
-  hps: 157.69915
+  dps: 496.76393
+  tps: 1753.77877
+  dtps: 266.91217
+  hps: 157.71978
  }
 }
 dps_results: {
@@ -2597,19 +2597,19 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-NightElf-bear-DefaultTalents-BleedAssumed-adaptive-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 571.71731
-  tps: 1956.21913
-  dtps: 242.89704
-  hps: 139.62607
+  dps: 573.14992
+  tps: 1962.2079
+  dtps: 242.91009
+  hps: 140.12784
  }
 }
 dps_results: {
  key: "TestFeralBear-Settings-NightElf-bear-DefaultTalents-BleedAssumed-adaptive-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 573.77064
-  tps: 2006.37277
-  dtps: 256.19204
-  hps: 189.54414
+  dps: 572.39952
+  tps: 2004.75168
+  dtps: 256.35932
+  hps: 190.59605
  }
 }
 dps_results: {
@@ -2624,19 +2624,19 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-NightElf-bear-DefaultTalents-BleedAssumed-adaptive-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 263.06801
-  tps: 964.32702
-  dtps: 403.86171
-  hps: 56.01976
+  dps: 262.82205
+  tps: 963.12369
+  dtps: 403.7419
+  hps: 55.86992
  }
 }
 dps_results: {
  key: "TestFeralBear-Settings-NightElf-bear-DefaultTalents-BleedAssumed-adaptive-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 240.35585
-  tps: 968.4198
-  dtps: 387.99321
-  hps: 136.21862
+  dps: 240.59338
+  tps: 968.14661
+  dtps: 387.91862
+  hps: 135.76911
  }
 }
 dps_results: {
@@ -2651,19 +2651,19 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-NightElf-bear-DefaultTalents-Standard-adaptive-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 570.84905
-  tps: 1953.33194
-  dtps: 242.89704
-  hps: 139.62607
+  dps: 572.28166
+  tps: 1959.32072
+  dtps: 242.91009
+  hps: 140.12784
  }
 }
 dps_results: {
  key: "TestFeralBear-Settings-NightElf-bear-DefaultTalents-Standard-adaptive-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 571.16587
-  tps: 1997.71122
-  dtps: 256.19204
-  hps: 189.54414
+  dps: 569.79474
+  tps: 1996.09013
+  dtps: 256.35932
+  hps: 190.59605
  }
 }
 dps_results: {
@@ -2678,19 +2678,19 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-NightElf-bear-DefaultTalents-Standard-adaptive-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 262.28076
-  tps: 961.85216
-  dtps: 403.86171
-  hps: 56.01976
+  dps: 262.0348
+  tps: 960.64883
+  dtps: 403.7419
+  hps: 55.86992
  }
 }
 dps_results: {
  key: "TestFeralBear-Settings-NightElf-bear-DefaultTalents-Standard-adaptive-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 237.99409
-  tps: 960.9952
-  dtps: 387.99321
-  hps: 136.21862
+  dps: 238.23162
+  tps: 960.722
+  dtps: 387.91862
+  hps: 135.76911
  }
 }
 dps_results: {
@@ -2705,19 +2705,19 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-NightElf-bear-Hybrid-BleedAssumed-adaptive-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 604.2352
-  tps: 2047.02897
+  dps: 602.53497
+  tps: 2040.98256
   dtps: 281.47231
-  hps: 139.10515
+  hps: 138.95806
  }
 }
 dps_results: {
  key: "TestFeralBear-Settings-NightElf-bear-Hybrid-BleedAssumed-adaptive-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 591.59604
-  tps: 2094.92681
+  dps: 588.7065
+  tps: 2090.20991
   dtps: 286.65007
-  hps: 226.08667
+  hps: 226.09512
  }
 }
 dps_results: {
@@ -2732,19 +2732,19 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-NightElf-bear-Hybrid-BleedAssumed-adaptive-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 279.61327
-  tps: 1012.11826
-  dtps: 450.04117
-  hps: 55.26342
+  dps: 279.46918
+  tps: 1011.78212
+  dtps: 449.85277
+  hps: 55.23504
  }
 }
 dps_results: {
  key: "TestFeralBear-Settings-NightElf-bear-Hybrid-BleedAssumed-adaptive-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 262.29815
-  tps: 1032.67412
-  dtps: 444.85874
-  hps: 135.31177
+  dps: 261.91673
+  tps: 1031.29964
+  dtps: 444.64306
+  hps: 135.22663
  }
 }
 dps_results: {
@@ -2759,19 +2759,19 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-NightElf-bear-Hybrid-Standard-adaptive-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 603.32639
-  tps: 2044.03716
+  dps: 601.62616
+  tps: 2037.99076
   dtps: 281.47231
-  hps: 139.10515
+  hps: 138.95806
  }
 }
 dps_results: {
  key: "TestFeralBear-Settings-NightElf-bear-Hybrid-Standard-adaptive-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 588.86961
-  tps: 2085.95138
+  dps: 585.98007
+  tps: 2081.23449
   dtps: 286.65007
-  hps: 226.08667
+  hps: 226.09512
  }
 }
 dps_results: {
@@ -2786,19 +2786,19 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-NightElf-bear-Hybrid-Standard-adaptive-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 278.79665
-  tps: 1009.54307
-  dtps: 450.04117
-  hps: 55.26342
+  dps: 278.64029
+  tps: 1009.17526
+  dtps: 449.85277
+  hps: 55.23504
  }
 }
 dps_results: {
  key: "TestFeralBear-Settings-NightElf-bear-Hybrid-Standard-adaptive-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 259.8483
-  tps: 1024.94854
-  dtps: 444.85874
-  hps: 135.31177
+  dps: 259.43005
+  tps: 1023.47906
+  dtps: 444.64306
+  hps: 135.22663
  }
 }
 dps_results: {
@@ -2813,19 +2813,19 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-Tauren-bear-DefaultTalents-BleedAssumed-adaptive-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 571.95449
-  tps: 1958.77061
-  dtps: 253.22921
-  hps: 143.02943
+  dps: 572.14028
+  tps: 1960.83565
+  dtps: 253.24009
+  hps: 142.88352
  }
 }
 dps_results: {
  key: "TestFeralBear-Settings-Tauren-bear-DefaultTalents-BleedAssumed-adaptive-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 559.90177
-  tps: 1942.64753
-  dtps: 257.86493
-  hps: 168.35141
+  dps: 557.49354
+  tps: 1938.53097
+  dtps: 258.04633
+  hps: 167.33465
  }
 }
 dps_results: {
@@ -2840,19 +2840,19 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-Tauren-bear-DefaultTalents-BleedAssumed-adaptive-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 262.59383
-  tps: 962.18349
+  dps: 262.44973
+  tps: 961.54847
   dtps: 412.77914
-  hps: 58.7362
+  hps: 58.39401
  }
 }
 dps_results: {
  key: "TestFeralBear-Settings-Tauren-bear-DefaultTalents-BleedAssumed-adaptive-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 234.25978
-  tps: 954.05091
+  dps: 234.21322
+  tps: 953.03928
   dtps: 394.54076
-  hps: 143.25086
+  hps: 142.22431
  }
 }
 dps_results: {
@@ -2867,19 +2867,19 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-Tauren-bear-DefaultTalents-Standard-adaptive-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 571.15763
-  tps: 1956.10445
-  dtps: 253.22921
-  hps: 143.02943
+  dps: 571.34343
+  tps: 1958.1695
+  dtps: 253.24009
+  hps: 142.88352
  }
 }
 dps_results: {
  key: "TestFeralBear-Settings-Tauren-bear-DefaultTalents-Standard-adaptive-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 557.51119
-  tps: 1934.64906
-  dtps: 257.86493
-  hps: 168.35141
+  dps: 555.10296
+  tps: 1930.5325
+  dtps: 258.04633
+  hps: 167.33465
  }
 }
 dps_results: {
@@ -2894,19 +2894,19 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-Tauren-bear-DefaultTalents-Standard-adaptive-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 261.87017
-  tps: 959.91419
+  dps: 261.72606
+  tps: 959.27917
   dtps: 412.77914
-  hps: 58.7362
+  hps: 58.39401
  }
 }
 dps_results: {
  key: "TestFeralBear-Settings-Tauren-bear-DefaultTalents-Standard-adaptive-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 232.08879
-  tps: 947.243
+  dps: 232.04223
+  tps: 946.23137
   dtps: 394.54076
-  hps: 143.25086
+  hps: 142.22431
  }
 }
 dps_results: {
@@ -2921,19 +2921,19 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-Tauren-bear-Hybrid-BleedAssumed-adaptive-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 597.43152
-  tps: 2039.7716
-  dtps: 288.29244
-  hps: 144.7742
+  dps: 594.89416
+  tps: 2034.51562
+  dtps: 288.41231
+  hps: 144.0129
  }
 }
 dps_results: {
  key: "TestFeralBear-Settings-Tauren-bear-Hybrid-BleedAssumed-adaptive-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 583.06108
-  tps: 2066.30781
-  dtps: 292.74939
-  hps: 225.6889
+  dps: 579.13069
+  tps: 2056.22101
+  dtps: 292.7273
+  hps: 224.12132
  }
 }
 dps_results: {
@@ -2948,19 +2948,19 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-Tauren-bear-Hybrid-BleedAssumed-adaptive-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 282.66917
-  tps: 1021.50422
-  dtps: 458.55365
-  hps: 58.33969
+  dps: 282.063
+  tps: 1020.16198
+  dtps: 458.66001
+  hps: 58.33308
  }
 }
 dps_results: {
  key: "TestFeralBear-Settings-Tauren-bear-Hybrid-BleedAssumed-adaptive-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 259.87898
-  tps: 1032.24499
-  dtps: 449.9581
-  hps: 143.14193
+  dps: 259.72146
+  tps: 1030.68699
+  dtps: 450.10986
+  hps: 143.1221
  }
 }
 dps_results: {
@@ -2975,19 +2975,19 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-Tauren-bear-Hybrid-Standard-adaptive-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 596.61611
-  tps: 2037.05757
-  dtps: 288.29244
-  hps: 144.7742
+  dps: 594.07874
+  tps: 2031.80159
+  dtps: 288.41231
+  hps: 144.0129
  }
 }
 dps_results: {
  key: "TestFeralBear-Settings-Tauren-bear-Hybrid-Standard-adaptive-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 580.61484
-  tps: 2058.16572
-  dtps: 292.74939
-  hps: 225.6889
+  dps: 576.68445
+  tps: 2048.07893
+  dtps: 292.7273
+  hps: 224.12132
  }
 }
 dps_results: {
@@ -3002,27 +3002,27 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-Tauren-bear-Hybrid-Standard-adaptive-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 281.91661
-  tps: 1019.13745
-  dtps: 458.55365
-  hps: 58.33969
+  dps: 281.29808
+  tps: 1017.7633
+  dtps: 458.66001
+  hps: 58.33308
  }
 }
 dps_results: {
  key: "TestFeralBear-Settings-Tauren-bear-Hybrid-Standard-adaptive-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 257.62132
-  tps: 1025.14467
-  dtps: 449.9581
-  hps: 143.14193
+  dps: 257.4267
+  tps: 1023.49096
+  dtps: 450.10986
+  hps: 143.1221
  }
 }
 dps_results: {
  key: "TestFeralBear-SwitchInFrontOfTarget-Default"
  value: {
-  dps: 570.84905
-  tps: 1953.33194
-  dtps: 242.89704
-  hps: 139.62607
+  dps: 572.28166
+  tps: 1959.32072
+  dtps: 242.91009
+  hps: 140.12784
  }
 }

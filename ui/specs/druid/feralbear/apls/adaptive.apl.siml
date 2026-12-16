@@ -81,10 +81,10 @@ priority:
   cast swipe
       if not spell(lacerate).is_known
       or target_is_bleed_immune and current_rage >= $bleed_immune_swipe_minimum_rage
-  /// Bank more rage for specials once the opener is over and health is high
+  /// Queue Maul when affordable in the opener, then bank rage for specials
   cast maul
-      if (current_rage >= $maul_minimum_rage_at_high_health or current_rage >= $maul_minimum_rage and (current_time < $opening_maul_window or current_health_percent < $maul_high_health_threshold))
-      and $maul_leaves_rage_for_a_nearby_primal_bite
+      if $maul_leaves_rage_for_a_nearby_primal_bite
+      and (current_time <= $opening_maul_window or current_rage >= $maul_minimum_rage_at_high_health or current_rage >= $maul_minimum_rage and current_health_percent < $maul_high_health_threshold)
 
 group "Reactive defensive trinkets":
   /// Use Vigilance Charm at 40% health or lower; avoid Barkskin overlap above 30%
