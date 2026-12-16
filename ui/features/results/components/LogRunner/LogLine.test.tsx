@@ -40,7 +40,7 @@ describe('LogLine', () => {
 			<LogLine log={line({ kind: 'damage', outcome: 'hit', effect: null, amount: 0, tick: false, channelStart: true, target: boss, threat: 0 })} />,
 		);
 		expect(getByTestId('log-action')).toBeTruthy();
-		expect(container.textContent).toMatch(/started channeling +at \[Target 1\]\.$/);
+		expect(container.textContent).toMatch(/Started channeling +at \[Target 1\]\.$/);
 		expect(container.textContent).not.toContain('Threat');
 	});
 
