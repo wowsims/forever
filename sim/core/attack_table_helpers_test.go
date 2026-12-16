@@ -791,3 +791,30 @@ func TestDamageWithoutALogBuildsNoTag(t *testing.T) {
 		t.Errorf("a hit with no log allocates %v times under versus bonuses, %v without", with, without)
 	}
 }
+
+// A channel's start that lands for no damage is marked as the channel start, and one that misses keeps its miss.
+func TestDamageLogMarksAChannelsStart(t *testing.T) {
+	vt := newVersusLogTest()
+	channel := vt.unit.RegisterSpell(SpellConfig{
+		ActionID:    ActionID{SpellID: 102},
+		SpellSchool: SpellSchoolArcane,
+		ProcMask:    ProcMaskSpellDamage,
+		Flags:       SpellFlagChanneled,
+	})
+
+	for _, c := range []struct {
+		outcome HitOutcome
+		want    string
+	}{
+		{OutcomeHit, "{SpellID: 102} Hit (channel start) (SpellSchool: "},
+		{OutcomeMiss, "{SpellID: 102} Miss (SpellSchool: "},
+	} {
+		line := vt.lineOf(t, func() {
+			result := channel.CalcOutcome(vt.sim, vt.target, func(_ *Simulation, result *SpellResult, _ *AttackTable) { result.Outcome = c.outcome })
+			channel.DealOutcome(vt.sim, result)
+		})
+		if !strings.Contains(line, c.want) {
+			t.Errorf("%v line %q, want it to hold %q", c.outcome, line, c.want)
+		}
+	}
+}

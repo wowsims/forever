@@ -162,6 +162,8 @@ export interface DamageLog extends BaseLog {
 	// Periodic damage. Orthogonal to `outcome` — a tick can crit, and the display only says
 	// "Tick" when the outcome is a plain hit.
 	readonly tick: boolean;
+	// A channel's start that landed for no damage. The channel's ticks deal its damage.
+	readonly channelStart: boolean;
 	// Absent when the hit took no versus bonus.
 	readonly versus?: VersusLog;
 }

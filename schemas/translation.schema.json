@@ -11152,6 +11152,9 @@
 								"tick": {
 									"type": "string"
 								},
+								"channel_start": {
+									"type": "string"
+								},
 								"resisted_tick": {
 									"type": "string"
 								},
@@ -11219,6 +11222,7 @@
 								"resisted_critical_hit",
 								"pierced_critical_hit",
 								"tick",
+								"channel_start",
 								"resisted_tick",
 								"pierced_tick",
 								"critical_tick",
