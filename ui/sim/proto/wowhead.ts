@@ -47,12 +47,12 @@ const LOCAL_ICON_BASE_URL = '/forever/assets/icons';
 let localIcons: ReadonlySet<string> = new Set();
 let localIconsLoad: Promise<void> | null = null;
 
-// One fetch for the page. A missing manifest fails to parse on Cloudflare Pages, which answers a missing file
-// with the site's HTML.
+// One fetch for the page, given up after a few seconds so a stalled request cannot hold back the first render. A
+// missing manifest fails to parse on Cloudflare Pages, which answers a missing file with the site's HTML.
 export function loadLocalIcons(): Promise<void> {
 	localIconsLoad ??= (async () => {
 		try {
-			const response = await fetch(`${LOCAL_ICON_BASE_URL}/manifest.json`);
+			const response = await fetch(`${LOCAL_ICON_BASE_URL}/manifest.json`, { signal: AbortSignal.timeout(5000) });
 			if (!response.ok) throw new Error(`HTTP ${response.status}`);
 			localIcons = new Set(await response.json());
 		} catch (error) {

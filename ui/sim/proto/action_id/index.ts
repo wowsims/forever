@@ -166,22 +166,22 @@ export class ActionId {
 				break;
 			case OtherAction.OtherActionMove:
 				baseName = i18n.t('common.action_names.moving');
-				iconUrl = wowheadIconUrl('inv_boots_cloth_03');
+				iconUrl = wowheadIconUrl('inv_boots_cloth_03', 'medium');
 				// Tag 1 holds the walks a spell or a pet's own logic causes, e.g. Charge's.
 				if (this.tag == 1) name = i18n.t('common.action_names.moving_from_spell');
 				break;
 			case OtherAction.OtherActionPrepull:
 				baseName = i18n.t('common.action_names.prepull');
-				iconUrl = wowheadIconUrl('inv_misc_pocketwatch_02');
+				iconUrl = wowheadIconUrl('inv_misc_pocketwatch_02', 'medium');
 				break;
 			case OtherAction.OtherActionEncounterStart:
 				baseName = i18n.t('common.action_names.encounter_start');
-				iconUrl = wowheadIconUrl('achievement_faction_elders');
+				iconUrl = wowheadIconUrl('achievement_faction_elders', 'medium');
 				break;
 			case OtherAction.OtherActionItemSwap:
 				baseName =
 					this.tag == APLActionItemSwap_SwapSet.Main ? i18n.t('common.action_names.item_swap_main') : i18n.t('common.action_names.item_swap_swapped');
-				iconUrl = wowheadIconUrl('ability_dualwield');
+				iconUrl = wowheadIconUrl('ability_dualwield', 'medium');
 				break;
 		}
 		this.baseName = baseName ?? '';
@@ -1035,7 +1035,7 @@ const petNameToIcon: Record<string, string> = {
 	Fox: 'inv_misc_monstertail_07',
 };
 
-const petIconUrl = (name: string): string | undefined => (petNameToIcon[name] ? wowheadIconUrl(petNameToIcon[name]) : undefined);
+const petIconUrl = (name: string): string | undefined => (petNameToIcon[name] ? wowheadIconUrl(petNameToIcon[name], 'medium') : undefined);
 
 export function getPetIconFromName(name: string): string | ActionId | undefined {
 	return petNameToActionId[name] || petIconUrl(name);
@@ -1054,7 +1054,7 @@ const resourceTypeIcons: Record<ResourceType, string> = {
 
 export function resourceTypeToIcon(resourceType: ResourceType): string {
 	const icon = resourceTypeIcons[resourceType];
-	return icon ? wowheadIconUrl(icon) : '';
+	return icon ? wowheadIconUrl(icon, 'medium') : '';
 }
 
 // Use this to connect a buff row to a cast row in the timeline view

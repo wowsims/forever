@@ -13,8 +13,9 @@ runs:
               echo "config=$config" >> "$GITHUB_OUTPUT"
 
         # tools/icons also decodes the icon names the UI code holds as string literals. The key hashes the UI's
-        # snake_case literals, the shape of every icon name the UI holds, so other UI edits keep the cache. The paths
-        # it skips are the ones uiIconNames in tools/icons skips.
+        # snake_case literals, which hold those names and some others, so it moves only when one of them changes. A
+        # name with no underscore ('temp') does not move it. The paths it skips are the ones uiIconNames in tools/icons
+        # skips.
         - name: Hash the UI icon names
           id: ui
           shell: bash

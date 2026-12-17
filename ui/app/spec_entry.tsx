@@ -39,7 +39,8 @@ void (async () => {
 		throw new Error(`No spec module for ${location.pathname} (looked for ${key}.ts(x)).`);
 	}
 
-	// Spec modules build icon urls when they evaluate, so the manifest loads before the spec module is imported.
+	// Spec modules build icon urls when they evaluate (the hunter's pet picker), so the manifest loads before the spec
+	// module is imported.
 	await loadLocalIcons();
 	const loaded = (await loadSpec()).default;
 	const def = isPreviewOrDevMode(location.hostname) ? loaded : withoutDevOnlyGear(loaded);
