@@ -82,6 +82,23 @@ describe('PresetConfigurationPicker', () => {
 		expect(container.querySelector('[data-testid="content-block"]')).not.toBeNull();
 		expect(chips(container)).toHaveLength(0);
 	});
+
+	it('hides preset builds and restores them from the saved preference', () => {
+		const builds = [{ name: 'P1', gear: {} }];
+		const first = setup(builds);
+
+		fireEvent.click(first.getByRole('button', { name: 'gear_tab.preset_configurations.title' }));
+
+		expect(chips(first.container)).toHaveLength(0);
+		expect(window.localStorage.getItem('spec__presetBuildsCollapsed__')).toBe('true');
+
+		first.unmount();
+		const reopened = setup(builds);
+
+		expect(chips(reopened.container)).toHaveLength(0);
+		fireEvent.click(reopened.getByRole('button', { name: 'gear_tab.preset_configurations.title' }));
+		expect(chips(reopened.container)).toHaveLength(1);
+	});
 });
 
 // A spec whose builds carry a phase gets the tab bar, and only the chosen phase's chips.
@@ -106,6 +123,16 @@ describe('PresetConfigurationPicker, grouped by phase', () => {
 		// CURRENT_PHASE is 1, and it is among the builds' phases, so that tab opens selected.
 		expect(phaseTabs(container).map(tab => tab.hasAttribute('data-active'))).toEqual([true, false]);
 		expect(chips(container).map(chip => chip.textContent)).toEqual(['P1a', 'P1b']);
+	});
+
+	it('hides phase filters with collapsed preset builds', () => {
+		const { container, getByRole } = setup(phased);
+
+		fireEvent.click(getByRole('button', { name: 'gear_tab.preset_configurations.title' }));
+
+		expect(chips(container)).toHaveLength(0);
+		expect(phaseTabs(container)).toHaveLength(0);
+		expect(getByRole('button', { name: 'gear_tab.preset_configurations.title' }).getAttribute('aria-expanded')).toBe('false');
 	});
 
 	it('switches the visible chips when another phase tab is clicked', () => {
@@ -143,6 +170,7 @@ describe('PresetConfigurationPicker, grouped by phase', () => {
 const props = (overrides: Partial<PresetConfigurationPickerViewProps> = {}): PresetConfigurationPickerViewProps => ({
 	builds: [{ name: 'P1' }, { name: 'P2' }] as Array<PresetBuild>,
 	active: [false, true],
+	collapsible: { expanded: true, onToggle: vi.fn() },
 	ready: true,
 	phases: [],
 	phase: 1,
