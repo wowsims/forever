@@ -23,9 +23,9 @@ export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', SavedTalent
 export const DefaultEncounter = PresetUtils.makePresetEncounter('Default', Encounter.defaultEncounterProto());
 export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - P1', onyxiaEncounterProto(), ONYXIA_HEALING_MODEL);
 
-export const DefaultEp = BearEp;
-export const DefaultEpWeights = PresetUtils.makePresetEpWeights('Bear', DefaultEp);
-export const PreBisProgressionEpWeights = PresetUtils.makePresetEpWeights('Pre-BiS Progression', PreBisProgressionEp);
+export const DefaultEp = PreBisProgressionEp;
+export const DefaultEpWeights = PresetUtils.makePresetEpWeights('Pre-BiS Progression', DefaultEp);
+export const BearEpWeights = PresetUtils.makePresetEpWeights('Bear', BearEp);
 export const HybridEpWeights = PresetUtils.makePresetEpWeights('Hybrid', HybridEp);
 
 // Another raid member's bleed keeps Rend and Tear up.
