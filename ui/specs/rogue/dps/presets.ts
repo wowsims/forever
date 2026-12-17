@@ -8,14 +8,14 @@ import type { PresetSettings } from '@sim/presets/types';
 import { Stats } from '@sim/proto/stats';
 
 import DefaultAPL from './apls/default.apl.json';
-import BackstabBisGear from './gear_sets/Backstab/backstab.gear.json';
-import BackstabPreRaidGear from './gear_sets/Backstab/backstab_preraid.gear.json';
-import HemoBisGear from './gear_sets/Hemo/hemo.gear.json';
-import HemoPreRaidGear from './gear_sets/Hemo/hemo_preraid.gear.json';
-import MutiBisGear from './gear_sets/Muti/muti.gear.json';
-import MutiPreRaidGear from './gear_sets/Muti/muti_preraid.gear.json';
-import SinisterBisGear from './gear_sets/Sinister/sinister.gear.json';
-import SinisterPreRaidGear from './gear_sets/Sinister/sinister_preraid.gear.json';
+import BackstabBisGear from './gear_sets/backstab/backstab.gear.json';
+import BackstabPreRaidGear from './gear_sets/backstab/backstab_preraid.gear.json';
+import HemoBisGear from './gear_sets/hemo/hemo.gear.json';
+import HemoPreRaidGear from './gear_sets/hemo/hemo_preraid.gear.json';
+import MutiBisGear from './gear_sets/muti/muti.gear.json';
+import MutiPreRaidGear from './gear_sets/muti/muti_preraid.gear.json';
+import SinisterBisGear from './gear_sets/sinister/sinister.gear.json';
+import SinisterPreRaidGear from './gear_sets/sinister/sinister_preraid.gear.json';
 
 // Preset options for this spec.
 
