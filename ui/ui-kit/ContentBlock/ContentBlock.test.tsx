@@ -1,9 +1,29 @@
 import '@i18n/config';
 
 import { fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { ContentBlock, type ContentBlockHeaderProps } from './ContentBlock';
+
+const CollapsibleBlock = () => {
+	const [expanded, setExpanded] = useState(true);
+
+	return (
+		<ContentBlock
+			config={{
+				header: {
+					title: 'Preset Configurations',
+					collapsible: {
+						expanded,
+						onToggle: () => setExpanded(!expanded),
+					},
+				},
+			}}>
+			<p>Preset builds</p>
+		</ContentBlock>
+	);
+};
 
 describe('ContentBlock', () => {
 	it.each([
@@ -19,5 +39,18 @@ describe('ContentBlock', () => {
 		render(<ContentBlock className="mt-2" config={{ header: { title: 'Raid Buffs', tooltip: 'Buffs by <strong>other</strong> members' } }} />);
 		fireEvent.mouseEnter(screen.getByRole('button'));
 		expect(screen.getByText('other').tagName).toBe('STRONG');
+	});
+
+	it('collapses the body from the accordion-style header', () => {
+		render(<CollapsibleBlock />);
+
+		const trigger = screen.getByText('Preset Configurations');
+		expect(trigger.getAttribute('aria-expanded')).toBe('true');
+		expect(screen.getByText('Preset builds')).toBeDefined();
+
+		fireEvent.click(trigger);
+
+		expect(screen.getByRole('button', { name: 'Preset Configurations' }).getAttribute('aria-expanded')).toBe('false');
+		expect(screen.queryByText('Preset builds')).toBeNull();
 	});
 });

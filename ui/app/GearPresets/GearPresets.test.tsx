@@ -29,6 +29,25 @@ const setup = (presets: { gear: Array<Record<string, unknown>>; builds: Array<Re
 const saveInputs = (container: HTMLElement) => container.querySelectorAll('[data-testid="saved-data-save-input"]');
 
 describe('GearPresets', () => {
+	it('hides grouped build presets while keeping gear presets visible', () => {
+		window.localStorage.clear();
+		const { container, getByRole } = setup(
+			{
+				gear: [{ name: 'Gear', group: 'Fury', gear: EquipmentSpec.create() }],
+				builds: [{ name: 'Build', group: 'Fury', gear: EquipmentSpec.create() }],
+			},
+			true,
+		);
+
+		expect(container.textContent).toContain('Build');
+		expect(container.textContent).toContain('Gear');
+
+		fireEvent.click(getByRole('button', { name: 'gear_tab.preset_configurations.title' }));
+
+		expect(container.textContent).not.toContain('Build');
+		expect(container.textContent).toContain('Gear');
+	});
+
 	// A production build drops the dev-only gearsets, which leaves grouped builds with no gear.
 	it('keeps the saved gear sets when grouped builds carry no gear and no gear presets remain', () => {
 		const { container } = setup({ gear: [], builds: [{ name: 'Pre-BiS', group: 'Fury', talents: {} }] });
