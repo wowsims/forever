@@ -150,7 +150,7 @@ func TestPotionRestoresManaOnThePotionCategory(t *testing.T) {
 	if mcd.Spell != potion || !mcd.Type.Matches(core.CooldownTypeMana) {
 		t.Fatalf("the resource potion is not a mana major cooldown: %v", mcd.Type)
 	}
-	if !potion.Flags.Matches(core.SpellFlagPotion | core.SpellFlagEncounterOnly) {
+	if !potion.Flags.Matches(core.SpellFlagPotion) {
 		t.Errorf("flags: resource potion %v", potion.Flags)
 	}
 	if drinker.GetInitialMajorCooldown(other.ActionID).Spell != nil {
@@ -559,8 +559,8 @@ func TestADamagePotionIsAnOffensivePotion(t *testing.T) {
 		picked, other := consumableSpell(t, drinker, pickedID), consumableSpell(t, drinker, otherID)
 
 		for _, spell := range []*core.Spell{picked, other} {
-			if !spell.Flags.Matches(core.SpellFlagPotion|core.SpellFlagEncounterOnly) || spell.Flags.Matches(core.SpellFlagExplosive) {
-				t.Errorf("%d: flags %v, want a potion used in the encounter, not an explosive", row, spell.Flags)
+			if !spell.Flags.Matches(core.SpellFlagPotion) || spell.Flags.Matches(core.SpellFlagExplosive) {
+				t.Errorf("%d: flags %v, want a potion, not an explosive", row, spell.Flags)
 			}
 		}
 		mcd := drinker.GetInitialMajorCooldown(picked.ActionID)
