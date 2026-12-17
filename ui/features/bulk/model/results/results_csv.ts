@@ -17,7 +17,7 @@ import { changedEnchantLabels } from './compare';
 import { formatBulkItemLabel } from './format';
 import { bulkRowMetrics, byGain, gainPct } from './row_metrics';
 
-export const BULK_RESULTS_CSV_FILE_NAME = 'wowsims-batch-results.csv';
+export const BULK_RESULTS_CSV_FILE_NAME = 'wowsims-upgrades-results.csv';
 
 // The typed name with ".csv" added once; a blank name, or one that is only the extension, takes the default name.
 export const bulkResultsCsvFileName = (typed: string): string => {

@@ -347,9 +347,9 @@ describe('bulkResultsCsvFileName', () => {
 		expect(['my-results', ' my-results.CSV ', '', '   ', '.csv'].map(bulkResultsCsvFileName)).toEqual([
 			'my-results.csv',
 			'my-results.csv',
-			'wowsims-batch-results.csv',
-			'wowsims-batch-results.csv',
-			'wowsims-batch-results.csv',
+			'wowsims-upgrades-results.csv',
+			'wowsims-upgrades-results.csv',
+			'wowsims-upgrades-results.csv',
 		]);
 	});
 });

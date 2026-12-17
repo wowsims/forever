@@ -270,7 +270,7 @@ describe('BulkTabBody', () => {
 
 		expect(downloadString).toHaveBeenCalledOnce();
 		const [csv, fileName, mimeType] = downloadString.mock.calls[0];
-		expect([fileName, mimeType]).toEqual(['wowsims-batch-results.csv', 'text/csv']);
+		expect([fileName, mimeType]).toEqual(['wowsims-upgrades-results.csv', 'text/csv']);
 		expect(csv.trimEnd().split('\n')).toHaveLength(1 + 3 * 2);
 	});
 
