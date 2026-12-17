@@ -11,7 +11,7 @@ import { OtherDefaults as SimUIOtherDefaults } from '@sim/spec_config';
 import { HybridEp } from '../feral_ep';
 import AdaptiveApl from './apls/adaptive.apl.siml';
 import SimplifiedApl from './apls/simplified.apl.siml';
-import { BearEp } from './ep';
+import { BearEp, PreBisProgressionEp } from './ep';
 import RoleGearSet from './gear_sets/bear.gear.siml';
 import HybridGearSet from './gear_sets/hybrid.gear.siml';
 export const ROTATION_ADAPTIVE = PresetUtils.makePresetAPLRotation('Adaptive Bear', AdaptiveApl);
@@ -25,6 +25,7 @@ export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - P1', on
 
 export const DefaultEp = BearEp;
 export const DefaultEpWeights = PresetUtils.makePresetEpWeights('Bear', DefaultEp);
+export const PreBisProgressionEpWeights = PresetUtils.makePresetEpWeights('Pre-BiS Progression', PreBisProgressionEp);
 export const HybridEpWeights = PresetUtils.makePresetEpWeights('Hybrid', HybridEp);
 
 // Another raid member's bleed keeps Rend and Tear up.

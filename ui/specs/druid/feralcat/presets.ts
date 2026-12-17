@@ -1,11 +1,12 @@
 import * as PresetUtils from '@app/preset_utils';
 import * as Consumables from '@features/settings/model/consumables_auto_gen';
-import { ConsumesSpec, Profession, Race } from '@generated/proto/common';
+import { ConsumesSpec, Profession, PseudoStat, Race, Stat } from '@generated/proto/common';
 import { FeralCatDruid_Options as FeralDruidOptions } from '@generated/proto/druid';
 import { SavedTalents } from '@generated/proto/ui';
+import { Stats } from '@sim/proto/stats';
 import { Encounter } from '@sim/raid/encounter';
 
-import { CatEp, HybridEp } from '../feral_ep';
+import { HybridEp } from '../feral_ep';
 import AdaptiveApl from './apls/adaptive.apl.siml';
 import RoleGearSet from './gear_sets/cat.gear.siml';
 import HybridGearSet from './gear_sets/hybrid.gear.siml';
@@ -50,7 +51,28 @@ export const OtherDefaults = {
 	reactionTimeMax: 350,
 };
 
-export const DefaultEp = CatEp;
+// Personal DPS per point from Phase 1 Cat gear across the 13 Hyjal bosses.
+export const DefaultEp = Stats.fromMap(
+	{
+		[Stat.StatStrength]: 0.736975761,
+		[Stat.StatAgility]: 0.828382127,
+		[Stat.StatIntellect]: 0.016771784,
+		[Stat.StatSpirit]: 0.011084746,
+		[Stat.StatAttackPower]: 0.305684448,
+		[Stat.StatFeralAttackPower]: 0.305577092,
+		[Stat.StatHitRating]: 0.491357385,
+		[Stat.StatCritRating]: 0.643690134,
+		[Stat.StatHasteRating]: 0.423767987,
+		[Stat.StatArmorPenetration]: 0.11299901,
+		[Stat.StatExpertiseRating]: 0.620337266,
+		[Stat.StatMP5]: 0.03628392,
+		[Stat.StatPhysicalDamage]: 2.260044312,
+	},
+	{
+		[PseudoStat.PseudoStatMainHandDps]: 2.740935923,
+		[PseudoStat.PseudoStatFeralCombatSkill]: 5.017608819,
+	},
+);
 export const DefaultEpWeights = PresetUtils.makePresetEpWeights('Cat', DefaultEp);
 export const HybridEpWeights = PresetUtils.makePresetEpWeights('Hybrid', HybridEp);
 
