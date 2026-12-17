@@ -159,6 +159,13 @@ describe('consumable relevance', () => {
 		expect(offered(consumable({ type: ConsumableType.ConsumableTypeOther }), user())).toBe(false);
 		expect(offered(consumable({ type: ConsumableType.ConsumableTypeElixir }), user())).toBe(false);
 	});
+
+	it('offers a consumable that damages enemies to every spec whatever its type and stats', () => {
+		// Oil of Immolation 8956: an Other that grants no stat and burns the enemies around its user.
+		const oil = consumable({ type: ConsumableType.ConsumableTypeOther, damages: true });
+		expect(offered(oil, user())).toBe(true);
+		expect(offered(oil, user({ cls: Class.ClassMage, epStats: [Stat.StatIntellect] }))).toBe(true);
+	});
 });
 
 describe('handTakesImbue', () => {
@@ -281,6 +288,11 @@ describe('isEnchantRelevantFor', () => {
 	it('keeps an enchant granting a stat the spec weighs and drops one granting only stats it does not', () => {
 		expect(relevant(statEnchant(3, Stat.StatStrength))).toBe(true);
 		expect(relevant(statEnchant(4, Stat.StatIntellect))).toBe(false);
+	});
+
+	it("keeps an enchant granting one of every spec's stats in a spec that does not weigh it", () => {
+		expect(relevant(statEnchant(7, Stat.StatSpirit))).toBe(true);
+		expect(relevant(statEnchant(7, Stat.StatSpirit), caster)).toBe(true);
 	});
 
 	it('widens the weighed stats as the consumables do: stamina brings the resistances', () => {

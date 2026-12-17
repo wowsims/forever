@@ -5,7 +5,7 @@ import { Stats } from '@sim/proto/stats';
 import { createSimStore, patchSlice } from '@sim/state/sim_store';
 import { renderWithHost } from '@testing/react';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@i18n/config', () => ({ default: { t: (key: string) => key } }));
 vi.mock('@sim/state/subscriptions', async () => (await import('@testing/sim/subscriptions')).mockSubscriptions());
@@ -29,6 +29,22 @@ const setup = (presets: { gear: Array<Record<string, unknown>>; builds: Array<Re
 const saveInputs = (container: HTMLElement) => container.querySelectorAll('[data-testid="saved-data-save-input"]');
 
 describe('GearPresets', () => {
+	beforeEach(() => window.localStorage.clear());
+
+	it('hides grouped build presets while keeping gear presets visible', () => {
+		setup({
+			gear: [{ name: 'Gear', group: 'Fury', gear: EquipmentSpec.create() }],
+			builds: [{ name: 'Build', group: 'Fury', gear: EquipmentSpec.create() }],
+		});
+
+		expect(screen.queryByText('Build')).not.toBeNull();
+
+		fireEvent.click(screen.getByRole('button', { name: 'gear_tab.preset_configurations.title' }));
+
+		expect(screen.queryByText('Build')).toBeNull();
+		expect(screen.queryByText('Gear')).not.toBeNull();
+	});
+
 	// A production build drops the dev-only gearsets, which leaves grouped builds with no gear.
 	it('keeps the saved gear sets when grouped builds carry no gear and no gear presets remain', () => {
 		const { container } = setup({ gear: [], builds: [{ name: 'Pre-BiS', group: 'Fury', talents: {} }] });
@@ -38,7 +54,6 @@ describe('GearPresets', () => {
 	});
 
 	it('steps an import around the gear presets, which its saved panel does not list', async () => {
-		window.localStorage.clear();
 		setup({ gear: [{ name: 'BiS', group: 'Fury', gear: EquipmentSpec.create() }], builds: [] }, true);
 
 		fireEvent.click(screen.getByTestId('saved-data-transfer-button'));

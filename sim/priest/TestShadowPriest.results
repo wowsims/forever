@@ -831,19 +831,19 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-FieldMarshal'sInvestiture"
  value: {
-  dps: 818.68064
-  tps: 615.20604
+  dps: 819.7876
+  tps: 616.08741
   dtps: 5.20896
-  hps: 95.1409
+  hps: 95.19616
  }
 }
 dps_results: {
  key: "TestShadowPriest-AllItems-FieldMarshal'sRaiment"
  value: {
-  dps: 856.46251
-  tps: 642.9502
+  dps: 858.22599
+  tps: 644.32145
   dtps: 6.42548
-  hps: 98.3226
+  hps: 98.4886
  }
 }
 dps_results: {
@@ -1189,6 +1189,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-LegwrapsofGatheringFlame-278970"
+ value: {
+  dps: 907.6142
+  tps: 671.15309
+  dtps: 5.4326
+  hps: 107.45156
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-LieutenantCommander'sInvestiture"
  value: {
   dps: 804.82028
@@ -1342,6 +1351,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-Matron'sCall-278551"
+ value: {
+  dps: 855.1457
+  tps: 630.76405
+  dtps: 5.20156
+  hps: 101.42734
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-MindtapTalisman-18371"
  value: {
   dps: 891.32816
@@ -1443,10 +1461,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-RaimentsofConviction"
  value: {
-  dps: 900.08572
-  tps: 675.54161
+  dps: 903.69022
+  tps: 678.03764
   dtps: 6.27609
-  hps: 102.57506
+  hps: 102.38525
  }
 }
 dps_results: {
@@ -1884,10 +1902,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-VestmentsofConviction"
  value: {
-  dps: 829.62334
-  tps: 620.2397
-  dtps: 5.56122
-  hps: 96.85171
+  dps: 830.49258
+  tps: 621.00601
+  dtps: 5.67387
+  hps: 97.29451
  }
 }
 dps_results: {
@@ -1937,19 +1955,19 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-Warlord'sInvestiture"
  value: {
-  dps: 818.68064
-  tps: 615.20604
+  dps: 819.7876
+  tps: 616.08741
   dtps: 5.20896
-  hps: 95.1409
+  hps: 95.19616
  }
 }
 dps_results: {
  key: "TestShadowPriest-AllItems-Warlord'sRaiment"
  value: {
-  dps: 856.46251
-  tps: 642.9502
+  dps: 858.22599
+  tps: 644.32145
   dtps: 6.42548
-  hps: 98.3226
+  hps: 98.4886
  }
 }
 dps_results: {

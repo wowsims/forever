@@ -63,6 +63,7 @@ type Dot struct {
 	BaseTickCount          int32 // base tick count without haste applied
 	remainingTicks         int32
 	ticksDone              int32         // The periodic ticks since the dot was applied.
+	shortTickAt            time.Duration // Where ExtendExpiry left the end between two ticks, NeverExpires for an end on one.
 	BaseDurationMultiplier float64       // Some effects extend the BaseDuration - i.E. 50% - the DoTs will be subject to normal DoT fitting for base duration extend
 	BaseDurationFlat       time.Duration // Added to the BaseDuration; the DoT fits it into whole extra ticks
 
@@ -186,7 +187,7 @@ func (dot *Dot) NextTickAt() time.Duration {
 	if !dot.IsActive() {
 		return 0
 	}
-	return dot.tickAction.NextActionAt
+	return min(dot.tickAction.NextActionAt, dot.shortTickAt)
 }
 
 func (dot *Dot) TimeUntilNextTick(sim *Simulation) time.Duration {
@@ -264,16 +265,29 @@ func (dot *Dot) CopyDotAndApply(sim *Simulation, originaldot *Dot) {
 	dot.scheduleTick(sim, nextTick)
 }
 
-// Lets a running dot last extendBy longer and leaves its tick timer alone. A tick that now falls before the
-// end is dealt, so extensions shorter than a tick add up. An ended dot stays down.
-func (dot *Dot) ExtendExpiry(extendBy time.Duration) {
+// Lets a running dot last extendBy longer and leaves its tick timer alone. At most longest is left after it, even
+// on a dot with more than that left. An end between two ticks deals a whole tick (EV-0306). An ended dot stays down.
+func (dot *Dot) ExtendExpiry(sim *Simulation, extendBy time.Duration, longest time.Duration) {
 	if !dot.IsActive() {
 		return
 	}
 
-	end := dot.expires + extendBy
-	dot.remainingTicks = int32((end - dot.tickAction.NextActionAt + dot.tickPeriod) / dot.tickPeriod)
+	end := sim.CurrentTime + min(dot.RemainingDuration(sim)+extendBy, longest)
+	afterNext := end - dot.tickAction.NextActionAt
+	// The tick at the end counts as one more when it is short.
+	dot.remainingTicks = int32((afterNext + 2*dot.tickPeriod - 1) / dot.tickPeriod)
+	dot.shortTickAt = TernaryDuration(afterNext%dot.tickPeriod == 0, NeverExpires, end)
+	dot.moveEnd(sim, end)
+}
+
+// Moves a running dot's end, to an earlier time too.
+func (dot *Dot) moveEnd(sim *Simulation, end time.Duration) {
 	dot.UpdateExpires(end)
+	// An aura's end is checked at its unit's earliest one, which a shorter end has to move.
+	if end < dot.Aura.Unit.minExpires {
+		dot.Aura.Unit.minExpires = end
+		sim.rescheduleTracker(end)
+	}
 }
 
 // This is the incredibly cursed way of extending DoT durations.
@@ -344,12 +358,7 @@ func (dot *Dot) pushBackChannel(sim *Simulation) time.Duration {
 		return cut
 	}
 	dot.remainingTicks = int32((end-next)/dot.tickPeriod) + 1
-	dot.UpdateExpires(end)
-	// An aura's end is checked at its unit's earliest one, which a shorter end has to move.
-	if end < dot.Aura.Unit.minExpires {
-		dot.Aura.Unit.minExpires = end
-		sim.rescheduleTracker(end)
-	}
+	dot.moveEnd(sim, end)
 	return cut
 }
 
@@ -452,6 +461,7 @@ func newDot(config Dot) *Dot {
 	dot.tickFn = dot.periodicTick
 
 	dot.ApplyOnGain(func(aura *Aura, sim *Simulation) {
+		dot.shortTickAt = NeverExpires
 		dot.scheduleTick(sim, sim.CurrentTime+dot.tickPeriod)
 		if dot.isChanneled {
 			// Starting a channel ends the unit's running one with no further tick. That end clears the
@@ -472,7 +482,7 @@ func newDot(config Dot) *Dot {
 	dot.ApplyOnExpire(func(aura *Aura, sim *Simulation) {
 		// the core scheduling fails to process ticks first so we need to apply the last tick
 		// A channel whose last tick has run keeps its tick action at that time, as one cut short does.
-		if dot.tickAction.NextActionAt == sim.CurrentTime && !(dot.isChanneled && dot.remainingTicks == 0) {
+		if (dot.tickAction.NextActionAt == sim.CurrentTime || dot.shortTickAt == sim.CurrentTime) && !(dot.isChanneled && dot.remainingTicks == 0) {
 			dot.remainingTicks--
 			dot.ticksDone++
 			dot.TickOnce(sim)

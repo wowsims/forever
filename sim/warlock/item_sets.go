@@ -174,13 +174,13 @@ var ItemSetPlagueheartRaiment = core.NewItemSet(core.ItemSet{
 })
 
 // Tier 1
-// The 3-piece bonus shortens Banish, which the sim does not cast.
 var ItemSetDemonheartRaiment = core.NewItemSet(core.ItemSet{
 	ID:    2100,
 	Name:  "Demonheart Raiment",
 	Slots: sixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: parsedSetBonus(demonheartHit),
+		3: shared.ParsedSetBonus(spelldata.MustFind(1301068)), // Reduces the cast time of your Banish spell by 1.5 sec.
 		4: func(agent core.Agent, setBonusAura *core.Aura) {
 			shared.AttachSpellDamageVersus(setBonusAura, demonheartDemons)
 			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, demonheartSpellPower)

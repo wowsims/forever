@@ -18,8 +18,8 @@ const (
 // gen_db -gen=db refuses an item AtlasLoot already lists a drop for outside database.DropZonesNotInForever, so an entry
 // goes once AtlasLoot holds it.
 //
-// Not listed until their loot is known: Torment of the Sayaad, Del'lynar Songwood, Sonya Darkhallow and Umbrinoth in
-// The Barrow Deeps, and the Time-Lost Battalion and the rest of The Wild King's loot in Hyjal Summit.
+// Not listed until their loot is known: Del'lynar Songwood, Sonya Darkhallow, Umbrinoth and the rest of Torment of the
+// Sayaad's loot in The Barrow Deeps, and the rest of The Wild King's loot in Hyjal Summit.
 var RaidBossDrops = []BossLoot{
 	{
 		Npc:  259867,
@@ -107,6 +107,15 @@ var RaidBossDrops = []BossLoot{
 		},
 	},
 	{
+		Npc:  259906,
+		Name: "Darlissa",
+		Zone: barrowDeeps,
+		Items: []int32{
+			278916, // Waistguard of Hidden Splendor
+			278964, // Darlissa's Embrace
+		},
+	},
+	{
 		Npc:  249790,
 		Name: "Bandalar, Summit Guardian",
 		Zone: hyjalSummit,
@@ -176,6 +185,7 @@ var RaidBossDrops = []BossLoot{
 			278267, // Legguards of the Last Stand
 			278268, // Girdle of Living Granite
 			278269, // Basaltus' Seal
+			278498, // Astraea's Promise
 			278520, // Moonscribe Trousers
 			278526, // Pauldrons of Zin-Azshari
 			278539, // Astral Veil
@@ -202,6 +212,7 @@ var RaidBossDrops = []BossLoot{
 			278296, // Aerieguard Breastplate
 			278297, // Thundercrest Pauldrons
 			278298, // Skywarden Pendant
+			278499, // Kindred Bands
 			278537, // Great-Horn Gauntlets
 			278546, // Shockseed Amulet
 			278547, // Nighthunt Signet
@@ -222,11 +233,14 @@ var RaidBossDrops = []BossLoot{
 			278305, // Wand of Pale Light
 			278306, // Moonstep Slippers
 			278307, // Starshaper Vestments
+			278308, // Moonsplitter Cord
 			278309, // Starfall Leggings
 			278310, // Gauntlets of Lunar Resolve
 			278311, // Ring of Last Light
+			278500, // Convergence Plate
 			278524, // Moon Guard Warhelm
 			278538, // Oath of Elune
+			278540, // Starlight Throwing Knives
 			279487, // Shoulders of the First Priestess
 		},
 	},
@@ -235,10 +249,14 @@ var RaidBossDrops = []BossLoot{
 		Name: "Tracker Stillwind",
 		Zone: hyjalSummit,
 		Items: []int32{
+			278224, // Yjn'raathma, Sword of the Still Wind
 			278389, // Wildweave Pants
 			278390, // Godhunter Grips
+			278393, // Primeval Beast Girdle
 			278410, // Spaulders of the King's Hunt
 			278412, // Cloak of the Unerring
+			278451, // Crown of Vigilance
+			278502, // Stillwind's Bindings
 		},
 	},
 	{
@@ -277,6 +295,7 @@ var RaidBossDrops = []BossLoot{
 			278449, // Tunic of the Restless
 			278450, // Phantomspeaker Mask
 			278453, // Whisperchain Amulet
+			278463, // Shriekstep Slippers
 			278474, // Legplates of Mourning
 			278505, // Shackles of Lost Sisters
 		},
@@ -288,10 +307,15 @@ var RaidBossDrops = []BossLoot{
 			278407, // Gloves of Flourishing Grace
 			278409, // Ashleaf Treads
 			278443, // Leggings of Ancient Council
+			278446, // Cloak of the Verdant Conclave
 			278447, // Sacred Glade Talwar
 			278454, // Astralthorn Dagger
+			278455, // Footwraps of Serenity
 			278456, // Rootbinder's Boots
 			278457, // Starsong Circlet
+			278458, // Bracers of Natural Order
+			278460, // Idol of the Wild Court
+			278522, // Footpads of the Sisterhood
 			279488, // Nightsaber Leggings
 		},
 	},
@@ -314,9 +338,17 @@ var RaidBossDrops = []BossLoot{
 		Zone: hyjalSummit,
 		Items: []int32{
 			278427, // Worldspine Maul
+			278477, // Sorlandris, Branch of a Thousand Shapes
+			278478, // Temerabor, Greatsword of Reckoning
 			278481, // Final Bloom Spaulders
+			278487, // Wild God's Favor
+			278495, // King's Covenant
 			279482, // Mantle of Malignant Ascension
+			280205, // Cloak of Wild Majesty
 			280207, // Amalgamation Splitter
+			280208, // Bracers of the Unmade King
+			280210, // Ritualforged Breastplate
+			280213, // Darkened Apotheosis Signet
 			291869, // Wild God's Blessing
 		},
 	},
@@ -326,16 +358,19 @@ var RaidBossDrops = []BossLoot{
 		Zone: hyjalSummit,
 		Items: []int32{
 			278222, // Beastbreaker
+			278223, // Fang of the Forlorn
 			278312, // Frozen Shoulderpads
 			278313, // Cowl of Winter's Grace
 			278314, // Chain of the Dark Elder
 			278315, // Helm of the Unbreakable
+			278316, // Froststride Sabatons
 			278317, // Shroud of Vitality
 			278318, // Headdress of Enduring Faith
 			278319, // Leggings of the White Summit
 			278320, // Waistband of Ala'ro
 			278321, // Snowdrift Bindings
 			278322, // Bearclaw Bracers
+			278323, // Great Bear's Mark
 			278480, // Foreststalker Treads
 			278501, // Blackthorne Boots
 			278541, // Vest of Unshackled Beasts

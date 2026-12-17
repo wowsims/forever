@@ -57,9 +57,9 @@ export default defineSpec<Spec.SpecDpsWarrior>({
 
 	defaults: {
 		// Default equipped gear.
-		gear: Presets.PreBiSFuryGear.gear,
+		gear: Presets.BiSFuryGear.gear,
 		// Default EP weights for sorting gear in the gear picker.
-		epWeights: Presets.PreBiSFuryEpWeights.epWeights,
+		epWeights: Presets.BiSFuryEpWeights.epWeights,
 		statCaps: (() => {
 			const expCap = new Stats().withPseudoStat(PseudoStat.PseudoStatExpertisePercent, 6.5);
 			return expCap;
@@ -117,15 +117,29 @@ export default defineSpec<Spec.SpecDpsWarrior>({
 	},
 
 	presets: {
-		epWeights: [Presets.PreBiSFuryEpWeights, Presets.PreBiSFury2HEpWeights, Presets.PreBiSArmsEpWeights],
+		epWeights: [
+			Presets.PreBiSFuryEpWeights,
+			Presets.PreBiSFury2HEpWeights,
+			Presets.PreBiSArmsEpWeights,
+			Presets.BiSFuryEpWeights,
+			Presets.BiSFury2HEpWeights,
+			Presets.BiSArmsEpWeights,
+		],
 		// Preset talents that the user can quickly select.
-		talents: [Presets.FuryTalents, Presets.FuryDragonkinGiantTalents, Presets.Fury2HTalents, Presets.ArmsTalents],
+		talents: [Presets.FuryTalents, Presets.Fury2HTalents, Presets.ArmsTalents],
 		// Preset rotations that the user can quickly select.
 		rotations: [Presets.SIMPLE_DEFAULT_ROTATION, Presets.FURY_DEFAULT_ROTATION, Presets.FURY_2H_ROTATION, Presets.ARMS_DEFAULT_ROTATION],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.PreBiSFuryGear, Presets.PreBiSFury2HGear, Presets.PreBiSArmsGear],
+		gear: [Presets.PreBiSFuryGear, Presets.PreBiSFury2HGear, Presets.PreBiSArmsGear, Presets.BiSFuryGear, Presets.BiSFury2HGear, Presets.BiSArmsGear],
 		settings: [Presets.DefaultSettings],
-		builds: [Presets.PreBiSFuryBuild, Presets.PreBiSFury2HBuild, Presets.PreBiSArmsBuild],
+		builds: [
+			Presets.PreBiSFuryBuild,
+			Presets.PreBiSFury2HBuild,
+			Presets.PreBiSArmsBuild,
+			Presets.BiSFuryBuild,
+			Presets.BiSFury2HBuild,
+			Presets.BiSArmsBuild,
+		],
 	},
 
 	autoRotation: (player: Player<Spec.SpecDpsWarrior>): APLRotation => {

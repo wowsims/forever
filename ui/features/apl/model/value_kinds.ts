@@ -56,6 +56,7 @@ import {
 	APLValueGCDIsReady,
 	APLValueGCDTimeToReady,
 	APLValueHunterActiveHawks,
+	APLValueHunterWeaveWindow,
 	APLValueInputDelay,
 	APLValueIsExecutePhase,
 	APLValueItemProcsMaxRemainingICD,
@@ -1265,6 +1266,14 @@ export const valueKinds: { [f in ValidAPLValueKind]: ValueKindModel<APLValueImpl
 		includeIf: (player: Player<any>, isPrepull: boolean) => !isPrepull && player.getSpec() === Spec.SpecHunter,
 		fields: [],
 	}),
+	hunterWeaveWindow: inputBuilder({
+		label: i18n.t('rotation_tab.apl.values.hunter_weave_window.label'),
+		submenu: ['hunter'],
+		shortDescription: i18n.t('rotation_tab.apl.values.hunter_weave_window.tooltip'),
+		newValue: APLValueHunterWeaveWindow.create,
+		includeIf: (player: Player<any>, isPrepull: boolean) => !isPrepull && player.getSpec() === Spec.SpecHunter,
+		fields: [],
+	}),
 	variableRef: inputBuilder({
 		label: i18n.t('rotation_tab.apl.values.variable_ref.label'),
 		submenu: ['variables'],
@@ -1305,7 +1314,6 @@ export const valueKinds: { [f in ValidAPLValueKind]: ValueKindModel<APLValueImpl
 		submenu: ['misc'],
 		shortDescription: i18n.t('rotation_tab.apl.values.selected_potion.tooltip'),
 		newValue: APLValueSelectedPotion.create,
-		includeIf: (_: Player<any>, isPrepull: boolean) => !isPrepull,
 		fields: [actionIdFieldConfig('potionId', 'potions'), potionSlotFieldConfig('slot')],
 	}),
 	selectedConjured: inputBuilder({
@@ -1313,7 +1321,6 @@ export const valueKinds: { [f in ValidAPLValueKind]: ValueKindModel<APLValueImpl
 		submenu: ['misc'],
 		shortDescription: i18n.t('rotation_tab.apl.values.selected_conjured.tooltip'),
 		newValue: APLValueSelectedConjured.create,
-		includeIf: (_: Player<any>, isPrepull: boolean) => !isPrepull,
 		fields: [actionIdFieldConfig('conjuredId', 'conjured_items')],
 	}),
 	multipleCdUsages: inputBuilder({

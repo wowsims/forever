@@ -1,6 +1,8 @@
 package warrior
 
 import (
+	"time"
+
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
@@ -115,35 +117,68 @@ func (warrior *Warrior) registerImprovedExecute() {
 
 var enrageBuff = spellData.EnrageTriggered.Highest()
 
+const enrageStrongerHoldsUntil = 3 * time.Second // TODO: The hotfix notes' number. Not in game files. A log brackets it (EV-0304).
+
 func (warrior *Warrior) registerEnrage() {
 	if warrior.Talents.Enrage == 0 {
 		return
 	}
 
+	row := spellData.Enrage.Rank(warrior.Talents.Enrage)
+
+	// The crit Enrage's physical damage, the tooltip's $m3%.
+	critEnrage := spellData.Enrage.EffectAt(3).MultiplierAt(warrior.Talents.Enrage)
+
+	// The buff spell states a flat 10. The percentage per rank is the talent's own ladder, which is what
+	// 12317's tooltip reads as $m1%.
+	ladder := spellData.Enrage.EffectAt(1)
+	enrage := ladder.MultiplierAt(warrior.Talents.Enrage)
+
+	physical := &warrior.PseudoStats.SchoolDamageDealtMultiplier[stats.SchoolIndexPhysical]
+	active := enrage
 	warrior.EnrageAura = warrior.GetOrRegisterAura(spelldata.AuraConfig(enrageBuff))
+	warrior.EnrageAura.ApplyOnGain(func(_ *core.Aura, _ *core.Simulation) {
+		*physical *= active
+	})
+	warrior.EnrageAura.ApplyOnExpire(func(_ *core.Aura, _ *core.Simulation) {
+		*physical /= active
+	})
 
-	// The sim's only Enrage buff spell states a flat 10. The percentage per rank is the talent's own
-	// ladder, which is what 12317's tooltip reads as $m1%.
-	warrior.EnrageAura.AttachMultiplicativePseudoStatBuff(
-		&warrior.PseudoStats.SchoolDamageDealtMultiplier[stats.SchoolIndexPhysical],
-		spellData.Enrage.MultiplierAt(warrior.Talents.Enrage),
-	)
+	warrior.EnrageAura.NewExclusiveEffect("Enrage", true, core.ExclusiveEffect{Priority: ladder.ValueAt(warrior.Talents.Enrage)})
 
-	warrior.EnrageAura.NewExclusiveEffect("Enrage", true, core.ExclusiveEffect{Priority: spellData.Enrage.ValueAt(warrior.Talents.Enrage)})
+	// A normal hit's proc does nothing while a crit Enrage has 3 s or more left (EV-0304).
+	// TODO: No log shows the percent a normal Enrage gives once it replaces a crit Enrage. The log shows one aura and no amount.
+	apply := func(sim *core.Simulation, crit bool) {
+		multiplier := core.Ternary(crit, critEnrage, enrage)
+		if multiplier < active && warrior.EnrageAura.RemainingDuration(sim) >= enrageStrongerHoldsUntil {
+			return
+		}
+		if active != multiplier {
+			warrior.EnrageAura.Deactivate(sim)
+		}
+		active = multiplier
+		warrior.EnrageAura.Activate(sim)
+		warrior.activateGoreDrinker(sim)
+	}
+
+	// The talent's proc chance is the crit's, the tooltip's $h. The chance for any other damaging hit is its second
+	// effect.
+	critChance, hitChance := row.StatedChance(), row.EffectN(2).Percent()
 
 	// Proc chance measurement in EV-0050. A landed spell hit of any school but physical rolls 25%, though the
-	// game files state 30% for it too. A swing rolls the talent's rate whatever its school. Chance(1) leaves
-	// core no roll of its own, so the one draw is made here. Damaging hits in EV-0123.
-	row := spellData.Enrage.Rank(warrior.Talents.Enrage)
+	// game files state 30% for it too. A swing rolls the talent's rate whatever its school. A crit taken rolls
+	// the talent's own chance. Chance(1) leaves core no roll of its own, so the one draw is made here. Damaging hits
+	// in EV-0123.
 	trigger := spelldata.ProcTrigger(&warrior.Character, row,
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			warrior.EnrageAura.Activate(sim)
-			warrior.activateGoreDrinker(sim)
+			apply(sim, result.DidCrit())
 		}, spelldata.Chance(1))
 	trigger.Name = "Enrage - Trigger"
-	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
-		chance := row.StatedChance()
-		if spell.SpellSchool != core.SpellSchoolPhysical && !spell.ProcMask.Matches(core.ProcMaskWhiteHit) {
+	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+		chance := hitChance
+		if result.DidCrit() {
+			chance = critChance
+		} else if spell.SpellSchool != core.SpellSchoolPhysical && !spell.ProcMask.Matches(core.ProcMaskWhiteHit) {
 			chance = 0.25
 		}
 		return sim.Proc(warrior.ModifiedProcChance(trigger.ProcSpellClassFlags, chance), trigger.Name)

@@ -53,19 +53,23 @@ func DamageCloudOf(row *spelldata.Spell) (cloud, damage *spelldata.Spell) {
 	return spelldata.Nil, spelldata.Nil
 }
 
-// Whether a consumable's spell deals damage to enemies: a hit or a damage over time of its own, or a
-// cloud's.
+// Whether a consumable's spell deals damage to enemies: a hit or a damage over time of its own, a
+// cloud's, or the ticks of an aura on the user.
 func ConsumableDamages(row *spelldata.Spell) bool {
 	if cloud, _ := DamageCloudOf(row); cloud != spelldata.Nil {
 		return true
 	}
-	return row.DamagesAnEnemy()
+	return row.DamagesAnEnemy() || row.DamageTickAura() != spelldata.NilEffect
 }
 
-// The spell a consumable that damages enemies registers: its cloud's, or the damage its own spell deals.
+// The spell a consumable that damages enemies registers: its cloud's, its aura's ticks, or the damage
+// its own spell deals.
 func consumableDamageSpell(character *core.Character, itemID int32, row *spelldata.Spell) core.SpellConfig {
 	if cloud, damage := DamageCloudOf(row); cloud != spelldata.Nil {
 		return cloudDamageSpell(character, itemID, row, cloud, damage)
+	}
+	if row.DamageTickAura() != spelldata.NilEffect {
+		return periodicDamageSpell(character, itemID, row)
 	}
 
 	return spellDataOnUseDamageSpell(character, row)

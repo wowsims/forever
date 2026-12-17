@@ -536,7 +536,10 @@ type PseudoStats struct {
 	SpiritRegenRateCasting    float64       // percentage of spirit regen allowed during casting
 
 	SpiritRegenMultiplier float64 // Multiplier on spirit portion of mana regen.
-	EnergizeMP5           float64 // The share of MP5 that periodic energize auras tick, which Innervate leaves unscaled.
+
+	HealthRegenInCombatShare float64 // The share of the out-of-combat Spirit health regen that goes on in combat, capped at 1.
+	HealthRegenMultiplier    float64 // Multiplier on that in-combat Spirit health regen.
+	EnergizeMP5              float64 // The share of MP5 that periodic energize auras tick, which Innervate leaves unscaled.
 
 	// If true, allows block/parry.
 	InFrontOfTarget bool
@@ -554,7 +557,7 @@ type PseudoStats struct {
 	MHWeaponSkill      float64                                         // Bonus skill for whatever weapon the main hand holds, on top of its WeaponSkills entry.
 	OHWeaponSkill      float64                                         // Bonus skill for whatever weapon the off hand holds, on top of its WeaponSkills entry.
 	FeralCombatSkill   float64
-	FeralCombatEnabled bool // While set the unit swings its form's paw: FeralCombatSkill replaces the weapon's skill. A weapon proc's strike off that swing rolls no weapon proc (R-0040).
+	FeralCombatEnabled bool // While set the unit swings its form's paw: FeralCombatSkill replaces the weapon's skill. Only the paw's white swing casts weapon procs (R-0064), and a weapon proc's strike off it rolls none (R-0040).
 
 	ThreatMultiplier       float64            // Modulates the threat generated. Affected by things like salv.
 	SchoolThreatMultiplier [SchoolLen]float64 // The threat of one spell school, on top of ThreatMultiplier.
@@ -653,6 +656,7 @@ func NewPseudoStats() PseudoStats {
 		AttackSpeedMultiplier: 1,
 		WeaponSpeedMultiplier: 1,
 		SpiritRegenMultiplier: 1,
+		HealthRegenMultiplier: 1,
 
 		ThreatMultiplier:       1,
 		SchoolThreatMultiplier: NewSchoolFloatArray(),

@@ -150,7 +150,7 @@ func TestPotionRestoresManaOnThePotionCategory(t *testing.T) {
 	if mcd.Spell != potion || !mcd.Type.Matches(core.CooldownTypeMana) {
 		t.Fatalf("the resource potion is not a mana major cooldown: %v", mcd.Type)
 	}
-	if !potion.Flags.Matches(core.SpellFlagPotion | core.SpellFlagEncounterOnly) {
+	if !potion.Flags.Matches(core.SpellFlagPotion) {
 		t.Errorf("flags: resource potion %v", potion.Flags)
 	}
 	if drinker.GetInitialMajorCooldown(other.ActionID).Spell != nil {
@@ -559,8 +559,8 @@ func TestADamagePotionIsAnOffensivePotion(t *testing.T) {
 		picked, other := consumableSpell(t, drinker, pickedID), consumableSpell(t, drinker, otherID)
 
 		for _, spell := range []*core.Spell{picked, other} {
-			if !spell.Flags.Matches(core.SpellFlagPotion|core.SpellFlagEncounterOnly) || spell.Flags.Matches(core.SpellFlagExplosive) {
-				t.Errorf("%d: flags %v, want a potion used in the encounter, not an explosive", row, spell.Flags)
+			if !spell.Flags.Matches(core.SpellFlagPotion) || spell.Flags.Matches(core.SpellFlagExplosive) {
+				t.Errorf("%d: flags %v, want a potion, not an explosive", row, spell.Flags)
 			}
 		}
 		mcd := drinker.GetInitialMajorCooldown(picked.ActionID)
@@ -703,5 +703,89 @@ func TestDragonfirePotionBurnsEveryEnemyInItsCone(t *testing.T) {
 				t.Errorf("at %v yd: target %d took %v over time, want %d ticks of %v to %v", distance, i, metrics.TotalTickDamage, ticks, burn.Min(), burn.Max())
 			}
 		}
+	}
+}
+
+// Oil of Immolation's 11350 ticks 11351 on every enemy within 11351's radius, starts no potion timer, and is reused once its aura drops.
+func TestOilOfImmolationBurnsEveryEnemyAroundItsUser(t *testing.T) {
+	const oilID, manaID int32 = 993030, 993031
+	const oilCategory, oilCategoryMs, potionCategory int32 = 79, 3000, 4
+	row := spelldata.MustFind(11350)
+	periodic := row.DamageTickAura()
+	if periodic == spelldata.NilEffect {
+		t.Fatalf("%d keeps no aura that ticks damage on the enemies", row.ID)
+	}
+	amount := spelldata.MustFind(periodic.TriggerID).DamageEffect()
+	needAmount(t, "11351's damage", amount.Average())
+	ticks := int(row.Duration() / periodic.Period())
+
+	sim, user := newConsumableSimAgainst(t, manaUser(), &proto.ConsumesSpec{ExtraIds: []int32{oilID}, Potions: []int32{manaID}}, 0, 3,
+		testConsumable{oilID, other, testOnUse(row.ID, 0, oilCategory, oilCategoryMs)},
+		testConsumable{manaID, potion, testOnUse(17531, 0, potionCategory, 120000)})
+	categoryCD := time.Duration(oilCategoryMs) * time.Millisecond
+	oil, mana := consumableSpell(t, user, oilID), consumableSpell(t, user, manaID)
+	damage := user.GetSpell(core.ActionID{SpellID: periodic.TriggerID})
+	if damage == nil {
+		t.Fatalf("the oil registered no spell for %d", periodic.TriggerID)
+	}
+	targets := sim.Encounter.ActiveTargetUnits
+
+	mcd := user.GetInitialMajorCooldown(oil.ActionID)
+	if mcd.Spell != oil || !mcd.Type.Matches(core.CooldownTypeDPS) || mcd.DisableAutocast || mcd.ShouldActivate == nil {
+		t.Fatalf("the oil is not a DPS major cooldown the manager uses by a rule of its own: %v", mcd.Type)
+	}
+	if !mcd.ShouldActivate(sim, &user.Character) {
+		t.Errorf("the manager holds the oil before its first use")
+	}
+
+	radius := float64(spelldata.MustFind(periodic.TriggerID).DamageEffect().RadiusMax)
+	user.DistanceFromTarget = radius + 1
+	if oil.CanCast(sim, targets[0]) {
+		t.Errorf("the oil can be used from %v yd, past the %v yd its ticks reach, although %d states %v yd",
+			user.DistanceFromTarget, radius, row.ID, row.MaxRange)
+	}
+	user.DistanceFromTarget = radius
+	if !oil.CanCast(sim, targets[0]) {
+		t.Fatalf("the oil cannot be used from %v yd, within the %v yd its ticks reach", radius, radius)
+	}
+
+	start := sim.CurrentTime
+	if !oil.Cast(sim, targets[0]) {
+		t.Fatalf("the oil could not be used")
+	}
+	if !offCooldown(sim, mana) {
+		t.Errorf("the mana potion is not usable after the oil: the oil started the potion category")
+	}
+	stepPast(t, sim, start+categoryCD-time.Millisecond)
+	if offCooldown(sim, oil) {
+		t.Errorf("the oil is usable again before its category cooldown ran out")
+	}
+	stepPast(t, sim, start+categoryCD+time.Millisecond)
+	if !offCooldown(sim, oil) {
+		t.Errorf("the oil is not usable once its category cooldown ran out")
+	}
+	if mcd.ShouldActivate(sim, &user.Character) {
+		t.Errorf("the manager uses the oil again while its aura is up")
+	}
+
+	stepPast(t, sim, start+row.Duration()+time.Millisecond)
+	for i, target := range targets {
+		metrics := damage.SpellMetrics[target.UnitIndex]
+		if metrics.Hits != int32(ticks) || metrics.TotalDamage != float64(ticks)*amount.Average() {
+			t.Errorf("target %d took %d hits for %v, want %d ticks of %v", i, metrics.Hits, metrics.TotalDamage, ticks, amount.Average())
+		}
+	}
+	if !mcd.ShouldActivate(sim, &user.Character) {
+		t.Errorf("the manager holds the oil once its aura dropped")
+	}
+
+	again := sim.CurrentTime
+	if !oil.Cast(sim, targets[0]) {
+		t.Fatalf("the oil could not be used again")
+	}
+	user.DistanceFromTarget = radius + 1
+	stepPast(t, sim, again+row.Duration()+time.Millisecond)
+	if hits := damage.SpellMetrics[targets[0].UnitIndex].Hits; hits != int32(ticks) {
+		t.Errorf("the oil ticked %d times on a target the user stepped %v yd away from, want none", hits-int32(ticks), user.DistanceFromTarget)
 	}
 }

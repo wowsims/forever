@@ -9,6 +9,8 @@ func (hunter *Hunter) NewAPLValue(rot *core.APLRotation, config *proto.APLValue)
 	switch config.Value.(type) {
 	case *proto.APLValue_HunterActiveHawks:
 		return &APLValueHunterActiveHawks{hunter: hunter}
+	case *proto.APLValue_HunterWeaveWindow:
+		return &APLValueHunterWeaveWindow{hunter: hunter}
 	default:
 		return nil
 	}
@@ -36,4 +38,22 @@ func (value *APLValueHunterActiveHawks) GetInt(_ *core.Simulation) int32 {
 
 func (value *APLValueHunterActiveHawks) String() string {
 	return "Active Hawks()"
+}
+
+// Whether the hunter takes the weave window its last Auto Shot opened, by its missed_weaves option.
+type APLValueHunterWeaveWindow struct {
+	core.DefaultAPLValueImpl
+	hunter *Hunter
+}
+
+func (value *APLValueHunterWeaveWindow) Type() proto.APLValueType {
+	return proto.APLValueType_ValueTypeBool
+}
+
+func (value *APLValueHunterWeaveWindow) GetBool(sim *core.Simulation) bool {
+	return value.hunter.weaveWindowTaken(sim)
+}
+
+func (value *APLValueHunterWeaveWindow) String() string {
+	return "Weave Window()"
 }

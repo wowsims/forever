@@ -360,8 +360,7 @@ var VersusBonuses = []VersusBonus{
 		Reason:      "Rotcleaver: 'Deals $s2 times as much damage to Plants and Undead'",
 		Source:      "tooltip",
 	},
-	// In game an Undead or a Demon takes the spell's damage with no factor (EV-0286). The tooltip's
-	// factor stays, an owner decision.
+	// In game an Undead or a Demon takes three times the damage (EV-0286).
 	{
 		SpellID:     1307940,
 		EffectIndex: 1,
@@ -1023,6 +1022,13 @@ var Spells = []Override{
 		Field:   PPM,
 		Value:   2.8,
 		Reason:  "Prism of Duality: 2.8 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s, and nothing on an area channel's landings; column reads 100, tooltip says 'Chance on harmful spellcast', a log fit not yet validated (EV-0297)",
+		Source:  "observed",
+	},
+	{
+		SpellID: 1305732,
+		Field:   PPM,
+		Value:   3.75,
+		Reason:  "Matron's Call: 3.75 procs per minute on the cast time of each landed direct heal and each HoT application of a spell the wearer casts, at least 1.5 s; column reads 100, tooltip says 'Healing spells have a chance', a log fit not yet validated (EV-0307)",
 		Source:  "observed",
 	},
 	{

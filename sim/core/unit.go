@@ -63,6 +63,7 @@ type Unit struct {
 	BleedImmune    bool // A bleed misses this unit, and its Dot does not land (SpellFlagBleed).
 	StunImmune     bool // A stun misses this unit whole (SpellFlagStun), and stun auras do not land: a raid boss.
 	CreatureFamily proto.CreatureFamily
+	CreatureMana   bool // An enemy with mana to drain, a Paladin-class creature (EV-0303). Its pool never runs dry.
 
 	// Amount of time it takes for the human agent to react to in-game events.
 	ReactionTime    time.Duration

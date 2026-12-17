@@ -1,5 +1,6 @@
 {
 	"wowhead_link": "View on Wowhead",
+	"wowhead_hint": "{{key}}+click to view on Wowhead",
 	"item_level": "Item Level {{ilvl}}",
 	"talent": "Talent",
 	"talent_in": "Talent · {{tree}}",
@@ -111,7 +112,7 @@
 		"parry": "Increases your chance to parry an attack by {{value}}%.",
 		"block": "Increases your chance to block attacks with a shield by {{value}}%.",
 		"block_value": "Increases the block value of your shield by {{value}}.",
-		"spell_piercing": "Decreases the magical resistances of your spell targets by {{value}}.",
+		"spell_piercing": "Your spells pierce {{value}} Magical Resistance.",
 		"other": "+{{value}} {{stat}}.",
 		"weapon_damage": "+{{value}} Weapon Damage.",
 		"weapon_skill": "Increased {{skill}} +{{value}}.",

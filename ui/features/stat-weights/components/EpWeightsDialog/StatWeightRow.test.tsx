@@ -32,7 +32,7 @@ const setup = (editResult: (result: StatWeightsResult) => void = () => {}, stat:
 		getEpWeights: () => new Stats(),
 		setEpWeights: () => {},
 	} as unknown as Player<any>;
-	const settings = new StatWeightActionSettings(player, 'stat-weight-row-test');
+	const settings = new StatWeightActionSettings(player, 'stat-weight-row-test', []);
 
 	const result = emptyStatWeightsResult();
 	AGILITY.setProtoValue(result.dps!.weights!, 1.9);

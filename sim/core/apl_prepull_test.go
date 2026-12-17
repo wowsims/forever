@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -9,20 +10,30 @@ import (
 	"github.com/wowsims/forever/sim/core/simsignals"
 )
 
+// A pre-pull cast of one of the fake swing caster's spells.
+func prepullCastAt(spellID int32, doAt string) *proto.APLPrepullAction {
+	return &proto.APLPrepullAction{
+		DoAtValue: constValue(doAt),
+		Action: &proto.APLAction{Action: &proto.APLAction_CastSpell{CastSpell: &proto.APLActionCastSpell{
+			SpellId: &proto.ActionID{RawId: &proto.ActionID_SpellId{SpellId: spellID}},
+		}}},
+	}
+}
+
+// The warnings on each prepull action, as ComputeStats hands them to the UI.
+func prepullWarningsInStats(prepullActions ...*proto.APLPrepullAction) []*proto.APLActionStats {
+	request := fakeSwingCasterRequest()
+	request.Raid.Parties[0].Players[0].Rotation.PrepullActions = prepullActions
+	result := ComputeStats(&proto.ComputeStatsRequest{Raid: request.Raid, Encounter: request.Encounter})
+	return result.RaidStats.Parties[0].Players[0].RotationStats.PrepullActions
+}
+
 // Two pre-pull casts back to back, the second at the instant the first one ends or pressed inside the
 // spell queue window before it ends. The spell has no cooldown. Both complete before the pull.
 func TestPrepullCastAtPreviousCastEnd(t *testing.T) {
-	castAt := func(doAt string) *proto.APLPrepullAction {
-		return &proto.APLPrepullAction{
-			DoAtValue: constValue(doAt),
-			Action: &proto.APLAction{Action: &proto.APLAction_CastSpell{CastSpell: &proto.APLActionCastSpell{
-				SpellId: &proto.ActionID{RawId: &proto.ActionID_SpellId{SpellId: 1}},
-			}}},
-		}
-	}
 	for _, secondAt := range []string{"-3s", "-3.2s"} {
 		request := fakeSwingCasterRequest()
-		request.Raid.Parties[0].Players[0].Rotation.PrepullActions = []*proto.APLPrepullAction{castAt("-5s"), castAt(secondAt)}
+		request.Raid.Parties[0].Players[0].Rotation.PrepullActions = []*proto.APLPrepullAction{prepullCastAt(1, "-5s"), prepullCastAt(1, secondAt)}
 
 		sim := NewSim(request, simsignals.CreateSignals())
 		sim.Reset()
@@ -33,6 +44,44 @@ func TestPrepullCastAtPreviousCastEnd(t *testing.T) {
 		if casts := fc.Resetting.SpellMetrics[0].Casts; casts != 2 {
 			t.Fatalf("second cast at %s: expected both pre-pull casts complete by -0.5s, got %d", secondAt, casts)
 		}
+	}
+}
+
+// A pre-pull cast pressed on a GCD held past the spell queue window warns, with the reason, on its own prepull action.
+func TestPrepullCastFailureWarnsInStats(t *testing.T) {
+	prepull := prepullWarningsInStats(prepullCastAt(4, "-3s"), prepullCastAt(4, "-2s"))
+
+	wantWarnings(t, "cast that starts", prepull[0].Validations)
+	wantWarnings(t, "cast pressed on its GCD", prepull[1].Validations, "{SpellID: 4} failed to cast 2s before the pull: GCD on cooldown for 500ms")
+}
+
+// A pre-pull hardcast that cannot complete warns on the prepull action that ran last before its end: its own, or one pressed during it.
+func TestPrepullCastEndFailureWarnsOnTheLastActionRun(t *testing.T) {
+	prepull := prepullWarningsInStats(prepullCastAt(3, "-5s"), prepullCastAt(1, "-2s"))
+	wantWarnings(t, "cast that cannot complete", prepull[0].Validations, "{SpellID: 3} failed to cast 3s before the pull: extra spell condition")
+	wantWarnings(t, "cast after it", prepull[1].Validations)
+
+	prepull = prepullWarningsInStats(prepullCastAt(3, "-5s"), prepullCastAt(4, "-4s"))
+	wantWarnings(t, "cast with a press during it", prepull[0].Validations)
+	wantWarnings(t, "press during the cast", prepull[1].Validations, "{SpellID: 4} failed to cast 4s before the pull: GCD on cooldown", "{SpellID: 3} failed to cast 3s before the pull: extra spell condition")
+}
+
+// A prepull action that panics leaves the stats whole.
+func TestPrepullPanicKeepsStats(t *testing.T) {
+	prepull := prepullWarningsInStats(prepullCastAt(5, "-1s"))
+
+	wantWarnings(t, "cast that panics", prepull[0].Validations)
+}
+
+// A pre-pull cast that fails is in the sim's log at its time.
+func TestPrepullCastFailureIsLogged(t *testing.T) {
+	request := fakeSwingCasterRequest()
+	request.SimOptions.Debug, request.SimOptions.Iterations = true, 1
+	request.Raid.Parties[0].Players[0].Rotation.PrepullActions = []*proto.APLPrepullAction{prepullCastAt(4, "-3s"), prepullCastAt(4, "-2s")}
+
+	logs := RunRaidSim(request).Logs
+	if want := "[-2.00] [Paladin (#1)] {SpellID: 4} failed to cast: GCD on cooldown"; !strings.Contains(logs, want) {
+		t.Errorf("the log has no line %q", want)
 	}
 }
 

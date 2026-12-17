@@ -75,7 +75,11 @@ A value or action reaches the rotation and the kind picker in five places, all i
   pruned lines included. Every other major cooldown, racials included, fires only through Autocast Other Cooldowns,
   whose Information validation lists them. A rotation without Autocast Other Cooldowns never casts them. One with
   `DisableAutocast` set (Innervate, a non-tank's defensive cooldown) goes only at a cooldown timing and is listed only
-  when it has one.
+  when it has one. A hidden row is never built, so it names nothing (`apl.go`). If a rotation's only Recklessness row
+  is a hidden `cast recklessness if false`, Autocast Other Cooldowns casts Recklessness as soon as it can. To keep a
+  cooldown out of Autocast Other Cooldowns, name it in a visible row. A visible `cast recklessness if false` is pruned
+  and still names it. Even when every reference to a group is hidden, the group's own rows are built and name their
+  spells.
 - **With the combat log on, a `Casting` line of a rotation cast ends with ` APL: <path>`.** The path joins segments with
   a spaced `>`. Every number is a 1-based config position that counts hidden rows. The segments are `prepull N`,
   `priority N`, `group G.N` and `step N`. In `group G.N`, G is the group's index in the rotation's groups and N is the
@@ -118,6 +122,11 @@ preset names:
   (`sim/core/apl_action.go`).
 - **A misspelled preset name in a suite.** `GetAplRotation` logs "no apl json file" and the suite runs no rotation
   (`GetTestBuildFromJSON` stops the run instead).
+- **A prepull cast that fails before the pull.** The cast is dropped. The prepull line that ran last warns "failed to
+  cast" with the reason, such as a GCD still running past the spell queue window. A hardcast that ends at 0 or
+  later, and an action at 0, warn nowhere. Only `ComputeStats` runs the prepull to find it (`fakePrepull` in
+  `sim/core/environment.go`). A suite builds its sim without that pass, so the warning shows in the dump below and
+  never in a suite run.
 
 **Dump the validations** before trusting a preset. Write a throwaway `_test.go` in the class package that does these
 steps:
@@ -228,7 +237,8 @@ The branches were for another race's racial or an untaken talent.
     - Arms' Stance Dance stays in Battle Stance like the plain Arms rotation. It swaps to Berserker Stance only for
       Whirlwind on two or more targets at 25 to 40 rage and for Recklessness, then back. On one target any Whirlwind
       dance loses DPS, so it plays the plain rotation there.
-    - A dance based in Berserker Stance loses Overpower, Spearing Strike and Mortal Strike to the rage every swap drops.
+    - A dance based in Berserker Stance loses Overpower and Mortal Strike to the rage every swap drops. Spearing
+      Strike costs no rage and gives 15.
     - `Delay Check` reads Whirlwind's cooldown only on two or more targets. On one, Whirlwind never goes, its cooldown
       never runs, and a check that waits on it never lets Battle Shout refresh.
 - **`Selected Potion` reads every potion slot unless its Slot is set** (`sim/core/apl_values_consumables.go`). If a
@@ -236,8 +246,8 @@ The branches were for another race's racial or an untaken talent.
   slot (`Resource Potion: Rage`, `Offensive Potion: Rage`). So a rage potion picked as the offensive potion follows the
   Resource Potion line's rage check. An offensive potion beside a rage potion in another slot still aligns with the
   cooldowns.
-- **A warrior explosive the Engineering group does not list never goes.** An explosive is a major cooldown, the
-  Protection preset hides Autocast Other Cooldowns and the Fury and Arms presets have none. Autocast throws it just
+- **A warrior explosive the Engineering group does not list goes through Autocast Other Cooldowns.** An explosive is
+  a major cooldown, and every warrior preset runs Autocast Other Cooldowns. Autocast throws it just
   after a GCD starts (`getFirstReadyMCD` in `sim/core/major_cooldown.go`). A Cast Spell line throws it at a GCD-ready
   look (§Timing). So the line's hardcast holds back the next ability.
 - **Cast All Stat Buff Cooldowns casts only a major cooldown whose `BuffAura` raises one of its stats**

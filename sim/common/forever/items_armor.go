@@ -1,6 +1,8 @@
 package forever
 
 import (
+	"time"
+
 	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
@@ -323,6 +325,82 @@ func init() {
 			},
 		}))
 		character.ItemSwap.RegisterProc(13955, equip)
+	})
+
+	// Legwraps of Gathering Flame
+	// https://www.wowhead.com/forever/item=278970/legwraps-of-gathering-flame
+	//
+	// Increases healing done by up to 44 and damage done by up to 15 for all magical spells and effects.
+	// When you have not moved for 5 sec, this effect is doubled.
+	//
+	// The item's stats carry the single bonus. The doubled half is up from the reset, since the player
+	// stands still before the pull. A walk, prepull ones included, takes it off until the third effect's
+	// time has passed without one. The game checks once every 1 sec, and the sim brings it back at the mark.
+	core.NewItemEffect(278970, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		row := spelldata.MustFind(1309241)
+		stillFor := time.Duration(row.EffectN(3).BasePoints) * time.Second
+
+		doubled := character.RegisterAura(core.Aura{
+			Label:    "Legwraps of Gathering Flame - Doubled",
+			ActionID: core.ActionID{SpellID: 1309241},
+			Duration: core.NeverExpires,
+		})
+		spelldata.ParseEffects(character, doubled, row)
+
+		var lastStop time.Duration
+		var gather *core.PendingAction
+		var equip *core.Aura
+		stopGathering := func(sim *core.Simulation) {
+			if gather != nil {
+				gather.Cancel(sim)
+				gather = nil
+			}
+			doubled.Deactivate(sim)
+		}
+		gatherAt := func(sim *core.Simulation, doAt time.Duration) {
+			if doAt <= sim.CurrentTime {
+				doubled.Activate(sim)
+				return
+			}
+			gather = core.NewDelayedAction(core.DelayedActionOptions{
+				DoAt: doAt,
+				OnAction: func(sim *core.Simulation) {
+					gather = nil
+					doubled.Activate(sim)
+				},
+			})
+			sim.AddPendingAction(gather)
+		}
+
+		equip = core.MakePermanent(character.RegisterAura(core.Aura{
+			Label:    "Legwraps of Gathering Flame",
+			ActionID: core.ActionID{ItemID: 278970},
+			OnReset: func(_ *core.Aura, sim *core.Simulation) {
+				lastStop = -core.NeverExpires
+				gather = nil
+			},
+			OnGain: func(_ *core.Aura, sim *core.Simulation) {
+				if !character.Moving {
+					gatherAt(sim, lastStop+stillFor)
+				}
+			},
+			OnExpire: func(_ *core.Aura, sim *core.Simulation) {
+				stopGathering(sim)
+			},
+		}))
+		character.RegisterMovementCallback(func(sim *core.Simulation, _ float64, kind core.MovementUpdateType) {
+			switch kind {
+			case core.MovementStart:
+				stopGathering(sim)
+			case core.MovementEnd:
+				lastStop = sim.CurrentTime
+				if equip.IsActive() {
+					gatherAt(sim, lastStop+stillFor)
+				}
+			}
+		})
+		character.ItemSwap.RegisterProc(278970, equip)
 	})
 
 	// Blackthorne Boots

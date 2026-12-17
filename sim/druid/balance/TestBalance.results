@@ -866,25 +866,25 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-FieldMarshal'sRefuge"
  value: {
-  dps: 738.35615
-  tps: 755.93093
-  dtps: 7.91913
+  dps: 739.05998
+  tps: 756.58286
+  dtps: 7.60227
  }
 }
 dps_results: {
  key: "TestBalance-AllItems-FieldMarshal'sSanctuary"
  value: {
-  dps: 682.54588
-  tps: 700.58336
-  dtps: 8.96111
+  dps: 684.65133
+  tps: 702.40303
+  dtps: 8.81462
  }
 }
 dps_results: {
  key: "TestBalance-AllItems-FieldMarshal'sWildhide"
  value: {
-  dps: 772.67738
-  tps: 790.33867
-  dtps: 8.5203
+  dps: 777.94285
+  tps: 795.54025
+  dtps: 8.55909
  }
 }
 dps_results: {
@@ -1050,16 +1050,16 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-GrovekeeperEclipse"
  value: {
-  dps: 837.39595
-  tps: 854.73092
-  dtps: 7.56844
+  dps: 838.9422
+  tps: 856.22285
+  dtps: 7.56317
  }
 }
 dps_results: {
  key: "TestBalance-AllItems-GrovekeeperFerocity"
  value: {
-  dps: 689.50241
-  tps: 707.07073
+  dps: 690.04159
+  tps: 707.60991
   dtps: 7.86722
  }
 }
@@ -1075,7 +1075,7 @@ dps_results: {
  key: "TestBalance-AllItems-GrovekeeperRaiment"
  value: {
   dps: 753.30193
-  tps: 769.2934
+  tps: 769.28811
   dtps: 5.14426
  }
 }
@@ -1224,6 +1224,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestBalance-AllItems-IdolofPrimalAttraction-278969"
+ value: {
+  dps: 881.79619
+  tps: 900.79301
+  dtps: 6.54637
+ }
+}
+dps_results: {
  key: "TestBalance-AllItems-IdolofSwiftness-279250"
  value: {
   dps: 881.79619
@@ -1258,9 +1266,9 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-IdoloftheWildCourt-278460"
  value: {
-  dps: 883.63538
-  tps: 902.28548
-  dtps: 5.76657
+  dps: 873.6071
+  tps: 892.64494
+  dtps: 5.81346
  }
 }
 dps_results: {
@@ -1341,6 +1349,14 @@ dps_results: {
   dps: 885.86341
   tps: 903.81673
   dtps: 5.61619
+ }
+}
+dps_results: {
+ key: "TestBalance-AllItems-LegwrapsofGatheringFlame-278970"
+ value: {
+  dps: 864.37524
+  tps: 882.29487
+  dtps: 6.44088
  }
 }
 dps_results: {
@@ -1485,6 +1501,14 @@ dps_results: {
   dps: 755.67193
   tps: 774.46217
   dtps: 6.94585
+ }
+}
+dps_results: {
+ key: "TestBalance-AllItems-Matron'sCall-278551"
+ value: {
+  dps: 800.13441
+  tps: 818.41638
+  dtps: 5.63703
  }
 }
 dps_results: {
@@ -2171,25 +2195,25 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-Warlord'sRefuge"
  value: {
-  dps: 738.35615
-  tps: 755.93093
-  dtps: 7.91913
+  dps: 739.05998
+  tps: 756.58286
+  dtps: 7.60227
  }
 }
 dps_results: {
  key: "TestBalance-AllItems-Warlord'sSanctuary"
  value: {
-  dps: 682.54588
-  tps: 700.58336
-  dtps: 8.96111
+  dps: 684.65133
+  tps: 702.40303
+  dtps: 8.81462
  }
 }
 dps_results: {
  key: "TestBalance-AllItems-Warlord'sWildhide"
  value: {
-  dps: 772.67738
-  tps: 790.33867
-  dtps: 8.5203
+  dps: 777.94285
+  tps: 795.54025
+  dtps: 8.55909
  }
 }
 dps_results: {
