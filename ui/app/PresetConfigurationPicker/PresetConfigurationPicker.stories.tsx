@@ -1,22 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { makePhasedPresetBuilds, makePresetBuild } from '@testing/storybook/fixtures/app';
-import { useState } from 'react';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
-import type { PresetConfigurationPickerViewProps } from './PresetConfigurationPicker';
 import { PresetConfigurationPickerView } from './PresetConfigurationPicker';
-
-const StatefulPresetConfigurationPickerView = (props: PresetConfigurationPickerViewProps) => {
-	const [expanded, setExpanded] = useState(props.collapsible.expanded);
-
-	return <PresetConfigurationPickerView {...props} collapsible={{ ...props.collapsible, expanded, onToggle: () => setExpanded(!expanded) }} />;
-};
 
 const meta = {
 	title: 'App/Presets/PresetConfigurationPicker',
 	component: PresetConfigurationPickerView,
 	tags: ['autodocs'],
-	render: args => <StatefulPresetConfigurationPickerView {...args} />,
 	args: {
 		builds: [makePresetBuild('Pre-Raid'), makePresetBuild('Phase 1'), makePresetBuild('Phase 2')],
 		active: [false, true, false],
@@ -53,3 +44,5 @@ export const Loading: Story = { args: { ready: false, active: null } };
 export const GroupedByPhase: Story = {
 	args: { builds: makePhasedPresetBuilds(), active: [true, false, false], phases: [1, 2], phase: 1 },
 };
+
+export const Collapsed: Story = { args: { collapsible: { expanded: false, onToggle: fn() } } };

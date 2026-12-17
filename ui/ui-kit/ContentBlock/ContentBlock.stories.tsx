@@ -12,6 +12,7 @@ const CollapsibleContentBlock = () => {
 			config={{
 				header: {
 					title: 'Preset Configurations',
+					tooltip: 'The builds this spec ships.',
 					collapsible: {
 						expanded,
 						onToggle: () => setExpanded(!expanded),

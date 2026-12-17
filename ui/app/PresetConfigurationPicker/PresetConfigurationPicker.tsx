@@ -13,7 +13,7 @@ import { isBuildActive } from '../preset_build_state';
 import type { PresetBuild } from '../preset_utils';
 import { PresetBuildChip, PresetBuildChipTooltip } from '../PresetBuildChip';
 import { PresetGroupPicker, usePresetFilterPhase } from '../PresetGroupPicker';
-import { usePresetBuildCollapsed } from './usePresetBuildCollapsed';
+import { usePresetBuildCollapsed } from './hooks/usePresetBuildCollapsed';
 
 export interface PresetConfigurationPickerViewProps {
 	builds: ReadonlyArray<PresetBuild>;
@@ -38,7 +38,6 @@ export const PresetConfigurationPickerView = ({
 	onApply,
 }: PresetConfigurationPickerViewProps) => {
 	const tooltipId = useId();
-	const collapsed = !collapsible.expanded;
 
 	if (!builds.length) return null;
 
@@ -53,7 +52,7 @@ export const PresetConfigurationPickerView = ({
 		<>
 			{grouped ? (
 				<PresetGroupPicker
-					phases={collapsed ? [] : phases}
+					phases={collapsible.expanded ? phases : []}
 					phase={phase}
 					onSelectPhase={onSelectPhase}
 					sections={[
@@ -62,12 +61,7 @@ export const PresetConfigurationPickerView = ({
 							tooltip,
 							collapsible,
 							items: ready
-								? builds.map((build, index) => ({
-										key: `${index}-${build.name}`,
-										phase: build.phase,
-										group: build.group,
-										node: chips[index],
-									}))
+								? builds.map((build, index) => ({ key: `${index}-${build.name}`, phase: build.phase, group: build.group, node: chips[index] }))
 								: [],
 						},
 					]}
@@ -104,7 +98,7 @@ export const PresetConfigurationPicker = ({ categories }: PresetConfigurationPic
 	const active = useReadyStoreSubscribe(subscribeSimChange(host.sim), () => builds.map(build => isBuildActive(build, host, categories)), ready);
 
 	const filter = usePresetFilterPhase(builds);
-	const { collapsible } = usePresetBuildCollapsed();
+	const collapsible = usePresetBuildCollapsed();
 
 	const apply = (build: PresetBuild) => {
 		applyBuild(build, host);

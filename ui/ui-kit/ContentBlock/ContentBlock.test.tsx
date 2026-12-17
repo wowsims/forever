@@ -1,29 +1,9 @@
 import '@i18n/config';
 
 import { fireEvent, render, screen } from '@testing-library/react';
-import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ContentBlock, type ContentBlockHeaderProps } from './ContentBlock';
-
-const CollapsibleBlock = () => {
-	const [expanded, setExpanded] = useState(true);
-
-	return (
-		<ContentBlock
-			config={{
-				header: {
-					title: 'Preset Configurations',
-					collapsible: {
-						expanded,
-						onToggle: () => setExpanded(!expanded),
-					},
-				},
-			}}>
-			<p>Preset builds</p>
-		</ContentBlock>
-	);
-};
 
 describe('ContentBlock', () => {
 	it.each([
@@ -41,16 +21,22 @@ describe('ContentBlock', () => {
 		expect(screen.getByText('other').tagName).toBe('STRONG');
 	});
 
-	it('collapses the body from the accordion-style header', () => {
-		render(<CollapsibleBlock />);
-
-		const trigger = screen.getByText('Preset Configurations');
+	it('reports a header click and drops the body while collapsed', () => {
+		const onToggle = vi.fn();
+		const block = (expanded: boolean) => (
+			<ContentBlock config={{ header: { title: 'Presets', collapsible: { expanded, onToggle } } }}>
+				<p>Preset builds</p>
+			</ContentBlock>
+		);
+		const { rerender } = render(block(true));
+		const trigger = screen.getByRole('button', { name: 'Presets' });
 		expect(trigger.getAttribute('aria-expanded')).toBe('true');
-		expect(screen.getByText('Preset builds')).toBeDefined();
 
 		fireEvent.click(trigger);
+		expect(onToggle).toHaveBeenCalledOnce();
 
-		expect(screen.getByRole('button', { name: 'Preset Configurations' }).getAttribute('aria-expanded')).toBe('false');
+		rerender(block(false));
+		expect(trigger.getAttribute('aria-expanded')).toBe('false');
 		expect(screen.queryByText('Preset builds')).toBeNull();
 	});
 });

@@ -132,7 +132,7 @@ describe('PresetConfigurationPicker, grouped by phase', () => {
 
 		expect(chips(container)).toHaveLength(0);
 		expect(phaseTabs(container)).toHaveLength(0);
-		expect(getByRole('button', { name: 'gear_tab.preset_configurations.title' })).toBeDefined();
+		expect(getByRole('button', { name: 'gear_tab.preset_configurations.title' }).getAttribute('aria-expanded')).toBe('false');
 	});
 
 	it('switches the visible chips when another phase tab is clicked', () => {

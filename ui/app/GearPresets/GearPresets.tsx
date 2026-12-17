@@ -57,7 +57,7 @@ const GroupedGearPresets = () => {
 	const { player, sim } = host;
 	const presets = useSpecPresets();
 	const ready = useSimReady();
-	const { collapsible } = usePresetBuildCollapsed();
+	const collapsible = usePresetBuildCollapsed();
 	const buildTooltipId = useId();
 	const gearTooltipId = useId();
 
