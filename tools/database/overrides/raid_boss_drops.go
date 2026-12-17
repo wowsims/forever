@@ -18,8 +18,8 @@ const (
 // gen_db -gen=db refuses an item AtlasLoot already lists a drop for outside database.DropZonesNotInForever, so an entry
 // goes once AtlasLoot holds it.
 //
-// Not listed until their loot is known: Torment of the Sayaad, Del'lynar Songwood, Sonya Darkhallow and Umbrinoth in
-// The Barrow Deeps, and the rest of The Wild King's loot in Hyjal Summit.
+// Not listed until their loot is known: Del'lynar Songwood, Sonya Darkhallow, Umbrinoth and the rest of Torment of the
+// Sayaad's loot in The Barrow Deeps, and the rest of The Wild King's loot in Hyjal Summit.
 var RaidBossDrops = []BossLoot{
 	{
 		Npc:  259867,
@@ -104,6 +104,15 @@ var RaidBossDrops = []BossLoot{
 			278962, // Omenfur Pelt
 			278963, // Totem of Elders
 			279497, // Warbelt of the Wildlord
+		},
+	},
+	{
+		Npc:  259906,
+		Name: "Darlissa",
+		Zone: barrowDeeps,
+		Items: []int32{
+			278916, // Waistguard of Hidden Splendor
+			278964, // Darlissa's Embrace
 		},
 	},
 	{
@@ -306,6 +315,7 @@ var RaidBossDrops = []BossLoot{
 			278457, // Starsong Circlet
 			278458, // Bracers of Natural Order
 			278460, // Idol of the Wild Court
+			278522, // Footpads of the Sisterhood
 			279488, // Nightsaber Leggings
 		},
 	},
@@ -334,6 +344,7 @@ var RaidBossDrops = []BossLoot{
 			278487, // Wild God's Favor
 			278495, // King's Covenant
 			279482, // Mantle of Malignant Ascension
+			280205, // Cloak of Wild Majesty
 			280207, // Amalgamation Splitter
 			280208, // Bracers of the Unmade King
 			280210, // Ritualforged Breastplate
