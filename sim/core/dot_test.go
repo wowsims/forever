@@ -206,6 +206,44 @@ func TestChanneledTicksKeepTheTicksTheChannelStartedWith(t *testing.T) {
 	}
 }
 
+// A four-tick, 8 s channel at a cast speed, run past its end: the ticks it dealt and when it ended.
+func hastedChannelTicks(castSpeed float64, keepsDuration bool) (int32, time.Duration) {
+	ct := newChannelTest(func(_ *channelTest, char *Character) *Spell {
+		config := manaChannelConfig(4, false)
+		config.Dot.TickLength = 2 * time.Second
+		config.Dot.AffectedByCastSpeed = true
+		config.Dot.HasteKeepsDuration = keepsDuration
+		return char.RegisterSpell(config)
+	})
+	ct.start()
+	ct.fw.MultiplyCastSpeed(ct.sim, castSpeed)
+	ct.spell.Cast(ct.sim, ct.fw.CurrentTarget)
+	ct.runUntil(10 * time.Second)
+	return ct.spell.Dot(ct.fw.CurrentTarget).TickCount(), ct.channelEnd[0]
+}
+
+func TestHasteKeepsDurationFitsTheHastedTicksInTheDuration(t *testing.T) {
+	for _, c := range []struct {
+		castSpeed float64
+		ticks     int32
+		end       time.Duration
+	}{
+		{1, 4, 8 * time.Second},
+		{1.15, 4, 4 * 1739 * time.Millisecond},
+		{1.25, 5, 8 * time.Second},
+		{1.63, 6, 6 * 1227 * time.Millisecond},
+	} {
+		ticks, end := hastedChannelTicks(c.castSpeed, true)
+		if ticks != c.ticks || end != c.end {
+			t.Errorf("at %.2fx cast speed the channel dealt %d ticks and ended at %v, want %d and %v",
+				c.castSpeed, ticks, end, c.ticks, c.end)
+		}
+	}
+	if ticks, _ := hastedChannelTicks(1.15, false); ticks != 5 {
+		t.Errorf("without HasteKeepsDuration at 1.15x cast speed the channel dealt %d ticks, want the nearest whole 5", ticks)
+	}
+}
+
 // A started test whose spell is a five-tick dot, and that dot on the target.
 func newFakeDotTest() (*channelTest, *Dot) {
 	ct := newChannelTest(func(_ *channelTest, char *Character) *Spell {

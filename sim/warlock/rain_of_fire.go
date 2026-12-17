@@ -40,6 +40,10 @@ func (warlock *Warlock) registerRainOfFireRank(rankedSpell *spelldata.Spell) *co
 
 	config.Dot = spelldata.DotConfig(rankedSpell, channelTick)
 	config.Dot.IsAOE = true
+	// Cast speed shortens the waves' period, and the channel's 8 s hold every wave that fits: a fifth
+	// from 25% (EV-0313).
+	config.Dot.AffectedByCastSpeed = true
+	config.Dot.HasteKeepsDuration = true
 	config.Dot.OnTick = func(sim *core.Simulation, _ *core.Unit, _ *core.Dot) {
 		wave.Cast(sim, warlock.CurrentTarget)
 	}

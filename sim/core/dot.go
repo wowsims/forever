@@ -27,6 +27,7 @@ type DotConfig struct {
 	AffectedByCastSpeed  bool // tick length are shortened based on casting speed
 	AffectedByRealHaste  bool // tick length are shortened based on real haste (melee/ranged but not spell)
 	HasteReducesDuration bool // does not gain additional ticks after a certain haste threshold
+	HasteKeepsDuration   bool // With a haste flag: the duration stays and holds only the hasted ticks that fit inside it.
 
 	BonusCoefficient float64 // EffectBonusCoefficient in the game files' SpellEffect table, "SP mod" on Wowhead (not necessarily shown there even if > 0)
 
@@ -74,6 +75,7 @@ type Dot struct {
 	affectedByCastSpeed  bool // tick length are shortened based on casting speed
 	affectedByRealHaste  bool // tick length are shortened based on real haste
 	hasteReducesDuration bool // does not gain additional ticks after a haste threshold, HasteAffectsDuration in dbc
+	hasteKeepsDuration   bool // the duration holds only the hasted ticks that fit inside it
 	isChanneled          bool
 	paidMana             bool          // The channel paid mana when it started.
 	clipDelay            time.Duration // The channel's clip delay, drawn when it starts.
@@ -200,13 +202,22 @@ func (dot *Dot) calculateTickCount(baseDuration time.Duration, tickPeriod time.D
 
 // Returns the total amount of ticks with the snapshotted haste
 func (dot *Dot) HastedTickCount() int32 {
-	return dot.calculateTickCount(dot.BaseDuration(), dot.tickPeriod)
+	return dot.ticksAt(dot.tickPeriod)
+}
+
+// The ticks the base duration holds at a hasted period: the nearest whole number, or with
+// hasteKeepsDuration only those that land inside it.
+func (dot *Dot) ticksAt(tickPeriod time.Duration) int32 {
+	if dot.hasteKeepsDuration {
+		return int32(dot.BaseDuration() / tickPeriod)
+	}
+	return dot.calculateTickCount(dot.BaseDuration(), tickPeriod)
 }
 
 func (dot *Dot) ExpectedTickCount() int32 {
 	tickCount := dot.calculateTickCount(dot.BaseDuration(), dot.BaseTickLength)
 	if (dot.affectedByCastSpeed || dot.affectedByRealHaste) && !dot.hasteReducesDuration {
-		tickCount = dot.calculateTickCount(dot.BaseDuration(), dot.CalcTickPeriod())
+		tickCount = dot.ticksAt(dot.CalcTickPeriod())
 	}
 	return tickCount
 }
@@ -547,6 +558,7 @@ func (spell *Spell) createDots(config DotConfig, isHot bool) {
 		affectedByCastSpeed:  config.AffectedByCastSpeed,
 		affectedByRealHaste:  config.AffectedByRealHaste,
 		hasteReducesDuration: config.HasteReducesDuration,
+		hasteKeepsDuration:   config.HasteKeepsDuration,
 		isChanneled:          config.Spell.Flags.Matches(SpellFlagChanneled),
 
 		BonusCoefficient:         config.BonusCoefficient,
