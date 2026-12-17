@@ -950,18 +950,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		18469, // Royal Seal of Eldre'Thalas
-		[
-			"Increases Spirit by 16 in Cavernous or Underground areas.", // 1318480 - https://www.wowhead.com/forever/spell=1318480
-		]
-	],
-	[
-		18470, // Royal Seal of Eldre'Thalas
-		[
-			"Increases Spirit by 16 in Forest and Grassland areas.", // 1318478 - https://www.wowhead.com/forever/spell=1318478
-		]
-	],
-	[
 		18537, // Counterattack Lodestone
 		[
 			"Energize the lodestone for 10s, heightening its magnetic pull and drawing in the weapon of the next melee attacker that strikes you, Disarming them for 8s.", // 1302356 - https://www.wowhead.com/forever/spell=1302356
@@ -2154,6 +2142,12 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
+		276786, // Quel'Shalla, the Perfect Darkness
+		[
+			"Increases Attack Power by 60 for 10s. This effect is doubled against Demons.", // 1309318 - https://www.wowhead.com/forever/spell=1309318
+		]
+	],
+	[
 		277559, // Shen'dralar Relic
 		[
 			"Dispel 1 beneficial magic effect from the target enemy and 1 additional magic effect every 4.0 sec for 8s.", // 1302359 - https://www.wowhead.com/forever/spell=1302359
@@ -2278,6 +2272,12 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		280209, // Gloves of Stolen Divinity
 		[
 			"Increases the chance your Pick Pocket and Distract abilities are successful by 3%.", // 1307943 - https://www.wowhead.com/forever/spell=1307943
+		]
+	],
+	[
+		280573, // Right Tusk of Umbrinoth
+		[
+			"Melee and ranged attacks against Demons have a chance to deal 392 Shadowflame damage.", // 1309323 - https://www.wowhead.com/forever/spell=1309323
 		]
 	],
 	[

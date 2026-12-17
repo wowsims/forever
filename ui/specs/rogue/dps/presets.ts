@@ -14,7 +14,7 @@ import MutiBisGear from './gear_sets/muti/muti.gear.json';
 import MutiPreRaidGear from './gear_sets/muti/muti_preraid.gear.json';
 import SinisterArBisGear from './gear_sets/sinister/sinister_ar.gear.json';
 import SinisterPreRaidGear from './gear_sets/sinister/sinister_preraid.gear.json';
-import SinisterVenomBisGear from './gear_sets/sinister/sinister_venom.gear.json';
+//import SinisterVenomBisGear from './gear_sets/sinister/sinister_venom.gear.json';
 
 // Preset options for this spec.
 
@@ -86,8 +86,8 @@ export const BACKSTAB_BIS_GEAR = PresetUtils.makePresetGear('BiS', BackstabBisGe
 export const MUTI_GEAR = PresetUtils.makePresetGear('Pre-raid', MutiPreRaidGear, { group: 'Mutilate' });
 export const MUTI_BIS_GEAR = PresetUtils.makePresetGear('BiS', MutiBisGear, { group: 'Mutilate' });
 export const SINISTER_GEAR = PresetUtils.makePresetGear('Pre-raid', SinisterPreRaidGear, { group: 'Sinister Strike' });
-export const SINISTER_VENOM_BIS_GEAR = PresetUtils.makePresetGear('Venom BiS', SinisterVenomBisGear, { group: 'Sinister Strike' });
-export const SINISTER_AR_BIS_GEAR = PresetUtils.makePresetGear('Deep Combat BiS', SinisterArBisGear, { group: 'Sinister Strike' });
+//export const SINISTER_VENOM_BIS_GEAR = PresetUtils.makePresetGear('Venom BiS', SinisterVenomBisGear, { group: 'Sinister Strike' });
+export const SINISTER_BIS_GEAR = PresetUtils.makePresetGear('BiS', SinisterArBisGear, { group: 'Sinister Strike' });
 export const HEMO_GEAR = PresetUtils.makePresetGear('Pre-raid', HemoPreRaidGear, { group: 'Hemorrhage' });
 export const HEMO_BIS_GEAR = PresetUtils.makePresetGear('BiS', HemoBisGear, { group: 'Hemorrhage' });
 
@@ -245,7 +245,7 @@ export const PRESET_BUILD_COMBAT_SS_BIS = PresetUtils.makePresetBuild('BiS', {
 	group: 'Combat Sinister Strike',
 	talents: TALENTS_COMBAT_SS,
 	rotation: SIMPLE_ROTATION,
-	gear: SINISTER_AR_BIS_GEAR,
+	gear: SINISTER_BIS_GEAR,
 	settings: DP_MH_Settings,
 	epWeights: EP_PRESET_COMBAT_SINISTER,
 });
@@ -296,7 +296,7 @@ export const PRESET_BUILD_COM_VEN_BIS = PresetUtils.makePresetBuild('BiS', {
 	group: 'Combat Venom',
 	talents: TALENTS_COMBAT_VENOM,
 	rotation: SIMPLE_ROTATION,
-	gear: SINISTER_VENOM_BIS_GEAR,
+	gear: SINISTER_BIS_GEAR,
 	settings: IP_MH_Settings,
 	epWeights: EP_PRESET_COMBAT_SINISTER,
 });
