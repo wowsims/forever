@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -2804,6 +2805,47 @@ func TestRuminationStrikesAgainAfterItsHandMisses(t *testing.T) {
 			}
 			if got := metrics(tc.otherID).Casts; got != 0 {
 				t.Errorf("the misses cast the other hand's strike %d times, want none", got)
+			}
+		})
+	}
+}
+
+// Buriza-Do Spike 1309005 strikes a lone enemy once and never strikes the enemy it struck last.
+func TestBurizaDoSpikeStrikesAnEnemyOtherThanTheLast(t *testing.T) {
+	strikes := int(spelldata.MustFind(1309005).DamageEffect().ChainTargets)
+	if strikes < 3 {
+		t.Fatalf("the spike's chain reaches %d enemies, too few for a strike to return", strikes)
+	}
+	for enemies := 1; enemies <= 3; enemies++ {
+		t.Run(fmt.Sprintf("%d enemies", enemies), func(t *testing.T) {
+			targets := make([]*proto.Target, enemies)
+			for i := range targets {
+				targets[i] = &proto.Target{Name: "target", Level: 60}
+			}
+			sim, character := itemWearerAgainst(t, proto.Class_ClassRogue, equipping(proto.ItemSlot_ItemSlotRanged, &proto.ItemSpec{Id: 278957}), targets...)
+			spike := character.GetSpell(core.ActionID{SpellID: 1309005})
+			if spike == nil {
+				t.Fatal("278957 registers no Buriza-Do Spike")
+			}
+			var struck []string
+			sim.Log = func(message string, vals ...any) {
+				if len(vals) > 1 && vals[1] == spike.ActionID && strings.Contains(message, "(SpellSchool: ") {
+					struck = append(struck, vals[0].(string))
+				}
+			}
+
+			var want []string
+			if enemies == 1 {
+				want = []string{sim.Encounter.ActiveTargetUnits[0].LogLabel()}
+			} else {
+				for i := range strikes {
+					want = append(want, sim.Encounter.ActiveTargetUnits[i%enemies].LogLabel())
+				}
+			}
+			spike.Cast(sim, sim.Encounter.ActiveTargetUnits[0])
+			stepTo(t, sim, sim.CurrentTime+spike.TravelTime()+core.SpellBatchWindow)
+			if !slices.Equal(struck, want) {
+				t.Errorf("the spike struck %v, want %v", struck, want)
 			}
 		})
 	}

@@ -402,6 +402,11 @@ type SpellDataProc struct {
 // Hand-written code fills it from init, so the item's effect stays generated.
 var DamageProcExtras = map[int32]func(character *core.Character, config *core.SpellConfig){}
 
+// The enemies a chain strikes, in order, where the spells leave the walk to a script, by spell id, given the first
+// target and the strikes the spell states: Buriza-Do Spike returns to an enemy it struck before. Only a chain whose
+// spell names no creature types reads it. Hand-written code fills it from init.
+var ChainOrders = map[int32]func(sim *core.Simulation, first *core.Unit, strikes int) []*core.Unit{}
+
 // What an item changes on the listener its generated proc builds, by item id, given the wearer, before the
 // handler is set: Felstriker's buff goes up in the instant of the hit that procs it. Hand-written code fills
 // it from init, so the item's effect stays generated.
@@ -1014,11 +1019,15 @@ func calcMultiTargetDamageOnAll(sim *core.Simulation, spell *core.Spell, target 
 
 	if !effect.HitsAnArea() {
 		keep := 1.0
-		return spell.CalcCleaveDamageWithVariance(sim, target, int32(effect.ChainTargets), outcome, func(sim *core.Simulation, spell *core.Spell) float64 {
+		chained := func(sim *core.Simulation, spell *core.Spell) float64 {
 			damage := roll(sim, spell) * keep
 			keep *= float64(effect.ChainAmp)
 			return damage
-		})
+		}
+		if order, ok := ChainOrders[row.ID]; ok {
+			return spell.CalcDamageOnEach(sim, order(sim, target, int(effect.ChainTargets)), outcome, chained)
+		}
+		return spell.CalcCleaveDamageWithVariance(sim, target, int32(effect.ChainTargets), outcome, chained)
 	}
 
 	capped := row.MaxTargets > 0

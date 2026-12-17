@@ -3008,20 +3008,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Deal 54 Frost damage and slow movement speed by 40% for 5s. Strikes up to 2 additional nearby enemies,
-	// may strike the original target multiple times.
-	// https://www.wowhead.com/forever/spell=1309005
-	// unsupported: states no rate
-	// trigger 1309005 (0%, core.CallbackEmpty, core.ProcMaskUnknown)
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309005, BuffSpellID: 1309005, IsWeaponProc: true},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 278957, ItemName: "Buriza-Do Kyanon"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// Movement speed increased by 2% in Forest and Grassland areas.
 	// https://www.wowhead.com/forever/spell=1308520
 	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
@@ -4591,6 +4577,15 @@ func RegisterAllProcs() {
 	shared.NewSpellDataProc(shared.SpellDataProc{TriggerSpellID: 1308843, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 278661, ItemName: "Hexcalibur"},
+		})
+
+	// Deal 54 Frost damage and slow movement speed by 40% for 5s. Strikes up to 2 additional nearby enemies,
+	// may strike the original target multiple times.
+	// https://www.wowhead.com/forever/spell=1309005
+	// trigger 1309005 (3.25 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309005, BuffSpellID: 1309005, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 278957, ItemName: "Buriza-Do Kyanon"},
 		})
 
 	// Bash the target in the face, causing 14 Physical damage every 2.0 sec for 20 sec.

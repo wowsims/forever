@@ -1528,6 +1528,14 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Windreaper: column reads 101; a log fit not yet validated (EV-0300)",
 		Source:  "observed",
 	},
+	// Observed PPM in EV-0314.
+	{
+		ItemID:  278957,
+		SpellID: 1309005,
+		PPM:     3.25,
+		Reason:  "Buriza-Do Kyanon: no proc row; a log fit not yet validated (EV-0314)",
+		Source:  "observed",
+	},
 	// TODO: The rates below are vanilla and TBC carry-overs, simulator assumptions or old community tests, and
 	// none has been measured on this server. Replace each with a measured rate, its Source the id of a
 	// docs/evidence file, when logs exist.
