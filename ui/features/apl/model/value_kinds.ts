@@ -1314,7 +1314,6 @@ export const valueKinds: { [f in ValidAPLValueKind]: ValueKindModel<APLValueImpl
 		submenu: ['misc'],
 		shortDescription: i18n.t('rotation_tab.apl.values.selected_potion.tooltip'),
 		newValue: APLValueSelectedPotion.create,
-		includeIf: (_: Player<any>, isPrepull: boolean) => !isPrepull,
 		fields: [actionIdFieldConfig('potionId', 'potions'), potionSlotFieldConfig('slot')],
 	}),
 	selectedConjured: inputBuilder({
@@ -1322,7 +1321,6 @@ export const valueKinds: { [f in ValidAPLValueKind]: ValueKindModel<APLValueImpl
 		submenu: ['misc'],
 		shortDescription: i18n.t('rotation_tab.apl.values.selected_conjured.tooltip'),
 		newValue: APLValueSelectedConjured.create,
-		includeIf: (_: Player<any>, isPrepull: boolean) => !isPrepull,
 		fields: [actionIdFieldConfig('conjuredId', 'conjured_items')],
 	}),
 	multipleCdUsages: inputBuilder({
