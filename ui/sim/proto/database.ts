@@ -42,7 +42,8 @@ export class Database {
 	static async get(): Promise<Database> {
 		if (!Database.loadPromise) {
 			Database.loadPromise = (async () => {
-				// Every icon url is built after the database loads, so the local icon manifest loads with it.
+				// The page entries start the local icon manifest first. It is awaited here too, so an icon url built
+				// from the database finds it on every page that loads the database.
 				const [dbData, itemFirstSeen] = await Promise.all([Database.loadWithRetry(), Database.loadItemFirstSeen(), loadLocalIcons()]);
 				const db = new Database(dbData, itemFirstSeen);
 				Database.instance = db;

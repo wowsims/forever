@@ -1,4 +1,4 @@
-import { Class } from '@generated/proto/common';
+import type { Class } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { translatePlayerClass, translatePlayerSpec, translateStatus } from '@i18n/localization';
 import { LaunchStatus } from '@sim/constants/other';
@@ -48,10 +48,7 @@ export const LandingClassCard = ({ playerClass, index }: LandingClassCardProps) 
 	const specs = Object.values(playerClass.specs) as Array<PlayerSpec<any>>;
 	// Picked when the card mounts, so a re-render keeps the card's background.
 	const [coverSpec] = useState(() => specs[Math.floor(Math.random() * specs.length)]);
-	// Priest's class-level icon (`getIcon`) is a spell icon (spell_shadow_shadowwordpain), not the
-	// generic class_*.jpg every other class returns, so the landing page hardcodes class_priest.jpg here.
-	const classIconPath =
-		playerClass.classID === Class.ClassPriest ? 'https://wow.zamimg.com/images/wow/icons/large/class_priest.jpg' : playerClass.getIcon('large');
+	const classIconPath = playerClass.getIcon('large');
 
 	// A class with one sim for all its specs gets a single "All Specializations" link, under the class icon.
 	const links =

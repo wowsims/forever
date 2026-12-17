@@ -4,6 +4,7 @@ import '../shared/page_boot';
 import { browserEnv } from '@app/browser_env';
 import { Player } from '@sim/player/player';
 import { PlayerSpecs } from '@sim/player/specs';
+import { loadLocalIcons } from '@sim/proto/wowhead';
 import { Sim } from '@sim/sim';
 import type { SpecDefinition } from '@sim/spec_config';
 import { registerSpecConfig, withoutDevOnlyGear } from '@sim/spec_config';
@@ -38,6 +39,9 @@ void (async () => {
 		throw new Error(`No spec module for ${location.pathname} (looked for ${key}.ts(x)).`);
 	}
 
+	// Spec modules build icon urls when they evaluate (the hunter's pet picker), so the manifest loads before the spec
+	// module is imported.
+	await loadLocalIcons();
 	const loaded = (await loadSpec()).default;
 	const def = isPreviewOrDevMode(location.hostname) ? loaded : withoutDevOnlyGear(loaded);
 

@@ -1,6 +1,7 @@
 import { Class, Spec } from '@generated/proto/common';
 
 import { CURRENT_PHASE, getSpecSitePath, LaunchStatus } from '../../constants/other';
+import { wowheadIconUrl } from '../../proto/wowhead';
 import { isSpecDualWieldCapable } from '../classes/capabilities';
 import { IconSize } from '../player_class';
 import { PlayerSpec, SimStatus } from '../player_spec';
@@ -40,7 +41,7 @@ export class HolyPaladin extends PlayerSpec<Spec.SpecHolyPaladin> {
 	readonly launch = HolyPaladin.launch;
 
 	static getIcon = (size: IconSize): string => {
-		return `https://wow.zamimg.com/images/wow/icons/${size}/spell_holy_holybolt.jpg`;
+		return wowheadIconUrl('spell_holy_holybolt', size);
 	};
 
 	getIcon = (size: IconSize): string => {
@@ -83,7 +84,7 @@ export class ProtectionPaladin extends PlayerSpec<Spec.SpecProtectionPaladin> {
 	readonly launch = ProtectionPaladin.launch;
 
 	static getIcon = (size: IconSize): string => {
-		return `https://wow.zamimg.com/images/wow/icons/${size}/ability_paladin_shieldofthetemplar.jpg`;
+		return wowheadIconUrl('ability_paladin_shieldofthetemplar', size);
 	};
 
 	getIcon = (size: IconSize): string => {
@@ -125,7 +126,7 @@ export class RetributionPaladin extends PlayerSpec<Spec.SpecRetributionPaladin> 
 	readonly launch = RetributionPaladin.launch;
 
 	static getIcon = (size: IconSize): string => {
-		return `https://wow.zamimg.com/images/wow/icons/${size}/spell_holy_auraoflight.jpg`;
+		return wowheadIconUrl('spell_holy_auraoflight', size);
 	};
 
 	getIcon = (size: IconSize): string => {
