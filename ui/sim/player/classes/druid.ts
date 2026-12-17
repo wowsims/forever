@@ -1,6 +1,7 @@
 import { Class } from '@generated/proto/common';
 
 import type { DruidSpecs } from '../../proto/spec_types';
+import { wowheadIconUrl } from '../../proto/wowhead';
 import { IconSize, PlayerClass } from '../player_class';
 import { PlayerSpec } from '../player_spec';
 import { BalanceDruid, FeralBearDruid, FeralCatDruid, RestorationDruid } from '../specs/druid';
@@ -32,7 +33,7 @@ export class Druid extends PlayerClass<Class.ClassDruid> {
 	readonly rangedWeaponTypes = Druid.rangedWeaponTypes;
 
 	static getIcon = (size: IconSize): string => {
-		return `https://wow.zamimg.com/images/wow/icons/${size}/class_druid.jpg`;
+		return wowheadIconUrl('classicon_druid', size);
 	};
 
 	getIcon = (size: IconSize): string => {

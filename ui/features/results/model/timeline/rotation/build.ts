@@ -235,7 +235,7 @@ export function buildRotationModel({ player, targets, duration, showGcd }: Build
 		if (resourceLogs.length == 0) return;
 
 		const label = resourceNames.get(resourceType)!;
-		const icon = resourceTypeToIcon[resourceType];
+		const icon = resourceTypeToIcon(resourceType);
 		const cssName = resourceCssName(resourceType);
 
 		const items: Array<RowItem> = resourceItems(resourceType, resourceLogs, duration);

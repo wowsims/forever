@@ -1,6 +1,7 @@
 import { Class, Spec } from '@generated/proto/common';
 
 import { CURRENT_PHASE, getSpecSitePath, LaunchStatus } from '../../constants/other';
+import { wowheadIconUrl } from '../../proto/wowhead';
 import { isSpecDualWieldCapable } from '../classes/capabilities';
 import { IconSize } from '../player_class';
 import { PlayerSpec, SimStatus } from '../player_spec';
@@ -40,7 +41,7 @@ export class Mage extends PlayerSpec<Spec.SpecMage> {
 	readonly launch = Mage.launch;
 
 	static getIcon = (size: IconSize): string => {
-		return `https://wow.zamimg.com/images/wow/icons/${size}/class_mage.jpg`;
+		return wowheadIconUrl('classicon_mage', size);
 	};
 
 	getIcon = (size: IconSize): string => {
