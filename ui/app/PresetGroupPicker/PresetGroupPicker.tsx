@@ -53,7 +53,7 @@ export const PresetGroupPicker = ({ sections, phases, phase, onSelectPhase }: Pr
 			{sections.map(section => (
 				<ContentBlock
 					key={section.title}
-					config={{ header: { title: section.title, tooltip: section.tooltip } }}
+					config={{ header: { title: section.title, tooltip: section.tooltip, collapsible: section.collapsible } }}
 					headerChildren={section.headerChildren}>
 					<div className="flex flex-col gap-2" data-testid="preset-group-section-body">
 						{rowsOf(section.items, phase, groupNames).map(([group, items]) => (

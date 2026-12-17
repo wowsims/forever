@@ -1,6 +1,7 @@
 import { Class, Spec } from '@generated/proto/common';
 
 import { CURRENT_PHASE, getSpecSitePath, LaunchStatus } from '../../constants/other';
+import { wowheadIconUrl } from '../../proto/wowhead';
 import { isSpecDualWieldCapable } from '../classes/capabilities';
 import { IconSize } from '../player_class';
 import { PlayerSpec, SimStatus } from '../player_spec';
@@ -39,7 +40,7 @@ export class BalanceDruid extends PlayerSpec<Spec.SpecBalanceDruid> {
 	readonly launch = BalanceDruid.launch;
 
 	static getIcon = (size: IconSize): string => {
-		return `https://wow.zamimg.com/images/wow/icons/${size}/spell_nature_starfall.jpg`;
+		return wowheadIconUrl('spell_nature_starfall', size);
 	};
 
 	getIcon = (size: IconSize): string => {
@@ -82,7 +83,7 @@ export class FeralCatDruid extends PlayerSpec<Spec.SpecFeralCatDruid> {
 	readonly launch = FeralCatDruid.launch;
 
 	static getIcon = (size: IconSize): string => {
-		return `https://wow.zamimg.com/images/wow/icons/${size}/ability_druid_catform.jpg`;
+		return wowheadIconUrl('ability_druid_catform', size);
 	};
 
 	getIcon = (size: IconSize): string => {
@@ -126,7 +127,7 @@ export class FeralBearDruid extends PlayerSpec<Spec.SpecFeralBearDruid> {
 	readonly launch = FeralBearDruid.launch;
 
 	static getIcon = (size: IconSize): string => {
-		return `https://wow.zamimg.com/images/wow/icons/${size}/ability_racial_bearform.jpg`;
+		return wowheadIconUrl('ability_racial_bearform', size);
 	};
 
 	getIcon = (size: IconSize): string => {
@@ -169,7 +170,7 @@ export class RestorationDruid extends PlayerSpec<Spec.SpecRestorationDruid> {
 	readonly launch = RestorationDruid.launch;
 
 	static getIcon = (size: IconSize): string => {
-		return `https://wow.zamimg.com/images/wow/icons/${size}/spell_nature_healingtouch.jpg`;
+		return wowheadIconUrl('spell_nature_healingtouch', size);
 	};
 
 	getIcon = (size: IconSize): string => {

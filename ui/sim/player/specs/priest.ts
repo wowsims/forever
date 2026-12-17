@@ -1,6 +1,7 @@
 import { Class, Spec } from '@generated/proto/common';
 
 import { CURRENT_PHASE, getSpecSitePath, LaunchStatus } from '../../constants/other';
+import { wowheadIconUrl } from '../../proto/wowhead';
 import { isSpecDualWieldCapable } from '../classes/capabilities';
 import { IconSize } from '../player_class';
 import { PlayerSpec, SimStatus } from '../player_spec';
@@ -39,7 +40,7 @@ export class DpsPriest extends PlayerSpec<Spec.SpecDpsPriest> {
 	readonly launch = DpsPriest.launch;
 
 	static getIcon = (size: IconSize): string => {
-		return `https://wow.zamimg.com/images/wow/icons/${size}/spell_shadow_shadowwordpain.jpg`;
+		return wowheadIconUrl('spell_shadow_shadowwordpain', size);
 	};
 
 	getIcon = (size: IconSize): string => {
@@ -81,7 +82,7 @@ export class HealerPriest extends PlayerSpec<Spec.SpecHealerPriest> {
 	readonly launch = HealerPriest.launch;
 
 	static getIcon = (size: IconSize): string => {
-		return `https://wow.zamimg.com/images/wow/icons/${size}/spell_holy_guardianspirit.jpg`;
+		return wowheadIconUrl('spell_holy_guardianspirit', size);
 	};
 
 	getIcon = (size: IconSize): string => {

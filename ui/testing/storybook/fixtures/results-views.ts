@@ -359,7 +359,7 @@ export const rageRotationRow = (items: Array<RowItem>): ResourceRow => ({
 	section: 'player',
 	height: ROW_HEIGHTS.resource,
 	label: 'Rage',
-	icon: resourceTypeToIcon[ResourceType.ResourceTypeRage],
+	icon: resourceTypeToIcon(ResourceType.ResourceTypeRage),
 	cssName: 'rage',
 	items,
 	maxRightUpTo: prefixMax(items),

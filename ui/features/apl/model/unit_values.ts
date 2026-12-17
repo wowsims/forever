@@ -65,7 +65,7 @@ export const refToValue = (
 		}
 		case UnitType.Target: {
 			const targetMetadata = player.sim.encounter.targetsMetadata.asList()[ref.index];
-			return targetMetadata ? { value: ref, iconUrl: defaultTargetIcon, text: `${label('target')} ${ref.index + 1}` } : { value: ref };
+			return targetMetadata ? { value: ref, iconUrl: defaultTargetIcon(), text: `${label('target')} ${ref.index + 1}` } : { value: ref };
 		}
 		case UnitType.Pet: {
 			const petMetadata = player.sim.getUnitMetadata(ref, player, UnitReference.create({ type: UnitType.Self }));

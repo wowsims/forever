@@ -39,11 +39,11 @@ describe('LandingClassCard', () => {
 		else expect(badge!.textContent).toBe(translateStatus(classLaunchStatus(multiSpec)));
 	});
 
-	it('uses the generic class crest for the priest, and each spec link its own icon', () => {
-		render(<LandingClassCard playerClass={PlayerClasses.Priest} index={0} />);
+	it('uses the class icon for the crest, and each spec link its own icon', () => {
+		render(<LandingClassCard playerClass={multiSpec} index={0} />);
 		const card = screen.getByTestId('class-card');
 		const [crest, ...specIcons] = [...card.querySelectorAll('img')].map(img => img.getAttribute('src'));
-		expect(crest).toContain('class_priest.jpg');
-		expect(specIcons).toEqual(specsOf(PlayerClasses.Priest).map(spec => spec.getIcon('large')));
+		expect(crest).toBe(multiSpec.getIcon('large'));
+		expect(specIcons).toEqual(specsOf(multiSpec).map(spec => spec.getIcon('large')));
 	});
 });
