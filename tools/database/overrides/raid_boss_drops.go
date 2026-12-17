@@ -107,7 +107,8 @@ var RaidBossDrops = []BossLoot{
 		},
 	},
 	{
-		Name: "Torment of the Sayaad",
+		Npc:  259906,
+		Name: "Darlissa",
 		Zone: barrowDeeps,
 		Items: []int32{
 			278916, // Waistguard of Hidden Splendor
