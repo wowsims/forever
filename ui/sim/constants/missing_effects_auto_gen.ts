@@ -950,18 +950,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		18469, // Royal Seal of Eldre'Thalas
-		[
-			"Increases Spirit by 16 in Cavernous or Underground areas.", // 1318480 - https://www.wowhead.com/forever/spell=1318480
-		]
-	],
-	[
-		18470, // Royal Seal of Eldre'Thalas
-		[
-			"Increases Spirit by 16 in Forest and Grassland areas.", // 1318478 - https://www.wowhead.com/forever/spell=1318478
-		]
-	],
-	[
 		18537, // Counterattack Lodestone
 		[
 			"Energize the lodestone for 10s, heightening its magnetic pull and drawing in the weapon of the next melee attacker that strikes you, Disarming them for 8s.", // 1302356 - https://www.wowhead.com/forever/spell=1302356
@@ -2236,12 +2224,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		278665, // Riftbite
 		[
 			"Deal 70 Arcane damage to the target. Deals 3 times as much damage if the target is casting.", // 1309191 - https://www.wowhead.com/forever/spell=1309191
-		]
-	],
-	[
-		278915, // Pauldrons of Shattered Summits
-		[
-			"Strength increased by 6 in Mountainous areas.", // 1308764 - https://www.wowhead.com/forever/spell=1308764
 		]
 	],
 	[

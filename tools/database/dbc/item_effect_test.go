@@ -213,6 +213,43 @@ func TestEquipSpellGrantingOnlyVersusStatsFoldsIntoMobTypeStats(t *testing.T) {
 	}
 }
 
+// An equip spell raising main stats in an area group leaves the item's effects for the area stats of that
+// group: one main stat by its misc value, all five for a misc value of -1.
+func TestEquipSpellRaisingMainStatsInAnAreaFoldsIntoAreaStats(t *testing.T) {
+	once.Do(func() {})
+	previous := dbcInstance
+	dbcInstance = NewDBC()
+	t.Cleanup(func() { dbcInstance = previous })
+	const spellID, itemID, mountainous, points = 1, 10, 9165, 6
+	for _, tc := range []struct {
+		name string
+		misc int
+		want map[int32]float64
+	}{
+		{"Strength", 0, map[int32]float64{int32(proto.Stat_StatStrength): points}},
+		{"every main stat", -1, map[int32]float64{int32(proto.Stat_StatStrength): points, int32(proto.Stat_StatAgility): points,
+			int32(proto.Stat_StatStamina): points, int32(proto.Stat_StatIntellect): points, int32(proto.Stat_StatSpirit): points}},
+	} {
+		dbcInstance.SpellEffects[spellID] = map[int]SpellEffect{0: {SpellID: spellID, EffectType: dbcenums.E_APPLY_AURA,
+			EffectAura: dbcenums.A_MOD_STAT, EffectMiscValues: []int{tc.misc, 0}, EffectBasePoints: points}}
+		dbcInstance.Spells[spellID] = Spell{ID: spellID, RequiredAreasID: mountainous}
+		dbcInstance.indexSpellEffects()
+		dbcInstance.ItemEffectsByParentID[itemID] = []ItemEffect{{SpellID: spellID, TriggerType: ITEM_SPELLTRIGGER_ON_EQUIP, ParentItemID: itemID}}
+		parsed := &proto.UIItem{Id: itemID, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {Stats: map[int32]float64{}}}}
+		if effects := MergeItemEffectsForAllStates(parsed); len(effects) != 0 {
+			t.Errorf("%s: the equip spell stays among the item's effects", tc.name)
+		}
+		opts := parsed.ScalingOptions[0]
+		if len(opts.Stats) != 0 {
+			t.Errorf("%s: the item's stats are %v, want none", tc.name, opts.Stats)
+		}
+		want := []*proto.AreaStats{{AreaType: spelldata.AreaTypeOfGroup(mountainous), Stats: tc.want}}
+		if !slices.EqualFunc(opts.AreaStats, want, func(a, b *proto.AreaStats) bool { return googleProto.Equal(a, b) }) {
+			t.Errorf("%s: the item's area stats are %v, want %v", tc.name, opts.AreaStats, want)
+		}
+	}
+}
+
 func protoEqual(a, b *proto.WeaponSkillValue) bool {
 	return googleProto.Equal(a, b)
 }

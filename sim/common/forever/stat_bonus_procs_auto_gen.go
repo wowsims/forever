@@ -1223,22 +1223,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Increases Spirit by 16 in Cavernous or Underground areas.
-	// https://www.wowhead.com/forever/spell=1318480
-	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
-	//	Callback:           core.CallbackEmpty,
-	//	ProcMask:           core.ProcMaskUnknown,
-	//	Outcome:            core.OutcomeEmpty,
-	//	RequireDamageDealt: false
-	// }, []shared.ItemVariant{
-	//	{ItemID: 18469, ItemName: "Royal Seal of Eldre'Thalas"},
-	//	{ItemID: 18470, ItemName: "Royal Seal of Eldre'Thalas"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// Blasts a target for 90 Fire damage.
 	// https://www.wowhead.com/forever/spell=13442
 	// unsupported: states no rate
@@ -2957,21 +2941,6 @@ func RegisterAllProcs() {
 	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309191, BuffSpellID: 1309191, IsWeaponProc: true},
 	//	[]shared.ItemVariant{
 	//	{ItemID: 278665, ItemName: "Riftbite"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
-	// Strength increased by 6 in Mountainous areas.
-	// https://www.wowhead.com/forever/spell=1308764
-	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
-	//	Callback:           core.CallbackEmpty,
-	//	ProcMask:           core.ProcMaskUnknown,
-	//	Outcome:            core.OutcomeEmpty,
-	//	RequireDamageDealt: false
-	// }, []shared.ItemVariant{
-	//	{ItemID: 278915, ItemName: "Pauldrons of Shattered Summits"},
 	// })
 
 	// TODO: Manual implementation required
