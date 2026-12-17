@@ -14,7 +14,7 @@ import MutiBisGear from './gear_sets/muti/muti.gear.json';
 import MutiPreRaidGear from './gear_sets/muti/muti_preraid.gear.json';
 import SinisterArBisGear from './gear_sets/sinister/sinister_ar.gear.json';
 import SinisterPreRaidGear from './gear_sets/sinister/sinister_preraid.gear.json';
-import SinisterVenomBisGear from './gear_sets/sinister/sinister_venom.gear.json';
+//import SinisterVenomBisGear from './gear_sets/sinister/sinister_venom.gear.json';
 
 // Preset options for this spec.
 
