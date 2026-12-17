@@ -2801,6 +2801,19 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
+	// Increases Attack Power by 60 for 10s. This effect is doubled against Demons.
+	// https://www.wowhead.com/forever/spell=1309318
+	// unsupported: states no rate
+	// trigger 1309318 (0%, core.CallbackEmpty, core.ProcMaskUnknown)
+	// shared.NewSpellDataProc(shared.SpellDataProc{TriggerSpellID: 1309318, IsWeaponProc: true},
+	//	[]shared.ItemVariant{
+	//	{ItemID: 276786, ItemName: "Quel'Shalla, the Perfect Darkness"},
+	// })
+
+	// TODO: Manual implementation required
+	//       This can be ignored if the effect has already been implemented.
+	//       With next db run the item will be removed if implemented.
+	//
 	// https://www.wowhead.com/forever/spell=1317283
 	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
 	//	Callback:           core.CallbackEmpty,
