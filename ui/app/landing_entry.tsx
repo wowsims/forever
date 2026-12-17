@@ -13,14 +13,12 @@ updateLandingPageMetadata();
 const rootElem = document.getElementById('root');
 if (!rootElem) throw new Error('No #root element on the page; ui/index.html should provide it.');
 
-// An async IIFE because the vite build target has no top-level await.
-void (async () => {
-	await loadLocalIcons();
+void loadLocalIcons().then(() =>
 	createRoot(rootElem).render(
 		<StrictMode>
 			<PortalContainerContext value={rootElem}>
 				<LandingPage />
 			</PortalContainerContext>
 		</StrictMode>,
-	);
-})();
+	),
+);

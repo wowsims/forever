@@ -859,7 +859,7 @@ export class ActionId {
 			petNameToActionId[petName] ||
 			new ActionId({
 				baseName: petName,
-				iconUrl: petNameToIcon[petName] ? wowheadIconUrl(petNameToIcon[petName]) : iconUrl,
+				iconUrl: petIconUrl(petName) ?? iconUrl,
 			})
 		);
 	}
@@ -1035,9 +1035,10 @@ const petNameToIcon: Record<string, string> = {
 	Fox: 'inv_misc_monstertail_07',
 };
 
+const petIconUrl = (name: string): string | undefined => (petNameToIcon[name] ? wowheadIconUrl(petNameToIcon[name]) : undefined);
+
 export function getPetIconFromName(name: string): string | ActionId | undefined {
-	const icon = petNameToIcon[name];
-	return petNameToActionId[name] || (icon ? wowheadIconUrl(icon) : undefined);
+	return petNameToActionId[name] || petIconUrl(name);
 }
 
 const resourceTypeIcons: Record<ResourceType, string> = {

@@ -5,7 +5,7 @@
 // It also writes the icons the UI code names (class, spec, pet, resource and other action icons). These are
 // the single-quoted string literals in ui/**/*.ts and *.tsx that name an icon in the listfile. Tests,
 // stories, ui/testing and ui/generated are skipped. A name the UI builds from parts, writes in a template
-// string, or misspells is not found, and stays on zamimg with no line in the output.
+// string, writes with capitals, or misspells is not found, and stays on zamimg with no line in the output.
 //
 // Run from the repository root: go run ./tools/icons
 package main
@@ -77,16 +77,11 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	added := 0
-	for _, name := range uiNames {
-		if _, ok := slices.BinarySearch(names, name); !ok {
-			added++
-		}
-	}
-	fmt.Printf("The UI code names %d icons, %d of them not in the database\n", len(uiNames), added)
+	before := len(names)
 	names = append(names, uiNames...)
 	slices.Sort(names)
 	names = slices.Compact(names)
+	fmt.Printf("The UI code names %d icons the database does not\n", len(names)-before)
 	var missing, found []string
 	for _, name := range names {
 		if _, ok := fdids[name]; ok {
@@ -204,7 +199,9 @@ func iconNames() ([]string, error) {
 	return slices.DeleteFunc(names, func(name string) bool { return name == "" }), nil
 }
 
-// The single-quoted string literals in the UI code that name an icon in the listfile, sorted.
+// The single-quoted string literals in the UI code that name an icon in the listfile. The Game files icons action
+// (.github/actions/game-files-icons) hashes the same literals for its cache key, so a change to this scan changes
+// that hash too.
 func uiIconNames(fdids map[string]uint32) ([]string, error) {
 	var names []string
 	err := filepath.WalkDir("ui", func(path string, entry os.DirEntry, err error) error {
@@ -226,14 +223,13 @@ func uiIconNames(fdids map[string]uint32) ([]string, error) {
 			return err
 		}
 		for _, match := range singleQuoted.FindAllSubmatch(data, -1) {
-			if name := string(match[1]); fdids[name] != 0 {
-				names = append(names, name)
+			if _, ok := fdids[string(match[1])]; ok {
+				names = append(names, string(match[1]))
 			}
 		}
 		return nil
 	})
-	slices.Sort(names)
-	return slices.Compact(names), err
+	return names, err
 }
 
 var singleQuoted = regexp.MustCompile(`'([a-z0-9_-]+)'`)
