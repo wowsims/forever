@@ -810,10 +810,9 @@ func init() {
 	// Chance on hit: Deal 54 Frost damage and slow movement speed by 40% for 5s. Strikes up to 2 additional
 	// nearby enemies, may strike the original target multiple times.
 	//
-	// Each strike goes to an enemy other than the one it struck last, so on two enemies the chain returns to
-	// the first (EV-0314).
+	// Chain order in EV-0314.
 	shared.ChainOrders[1309005] = func(sim *core.Simulation, first *core.Unit, strikes int) []*core.Unit {
-		order := []*core.Unit{first}
+		order := append(make([]*core.Unit, 0, strikes), first)
 		for len(order) < strikes {
 			next := sim.Environment.NextActiveTargetUnit(order[len(order)-1])
 			if next == order[len(order)-1] {

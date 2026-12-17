@@ -402,9 +402,9 @@ type SpellDataProc struct {
 // Hand-written code fills it from init, so the item's effect stays generated.
 var DamageProcExtras = map[int32]func(character *core.Character, config *core.SpellConfig){}
 
-// The enemies a chain strikes, in order, where the spells leave the walk to a script, by spell id, given the first
-// target and the strikes the spell states: Buriza-Do Spike returns to an enemy it struck before. Only a chain whose
-// spell names no creature types reads it. Hand-written code fills it from init.
+// The enemies a chain strikes, in order, by spell id, given the first target and the strikes the spell states:
+// Buriza-Do Spike returns to an enemy it struck before. Only a chain whose spell names no creature types reads it.
+// Hand-written code fills it from init.
 var ChainOrders = map[int32]func(sim *core.Simulation, first *core.Unit, strikes int) []*core.Unit{}
 
 // What an item changes on the listener its generated proc builds, by item id, given the wearer, before the

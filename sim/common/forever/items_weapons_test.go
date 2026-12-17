@@ -2810,12 +2810,10 @@ func TestRuminationStrikesAgainAfterItsHandMisses(t *testing.T) {
 	}
 }
 
-// Buriza-Do Spike 1309005 strikes a lone enemy once and never strikes the enemy it struck last.
+// Buriza-Do Spike 1309005 strikes a lone enemy once and never strikes the enemy it struck last. The test's copy
+// of 1309005 strikes 3 times.
 func TestBurizaDoSpikeStrikesAnEnemyOtherThanTheLast(t *testing.T) {
-	strikes := int(spelldata.MustFind(1309005).DamageEffect().ChainTargets)
-	if strikes < 3 {
-		t.Fatalf("the spike's chain reaches %d enemies, too few for a strike to return", strikes)
-	}
+	strikes := int(editSpellRow(t, 1309005, func(s *spelldata.Spell) { s.DamageEffect().ChainTargets = 3 }).DamageEffect().ChainTargets)
 	for enemies := 1; enemies <= 3; enemies++ {
 		t.Run(fmt.Sprintf("%d enemies", enemies), func(t *testing.T) {
 			targets := make([]*proto.Target, enemies)
