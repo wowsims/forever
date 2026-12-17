@@ -1,11 +1,10 @@
-import { Class } from '@generated/proto/common';
+import type { Class } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { translatePlayerClass, translatePlayerSpec, translateStatus } from '@i18n/localization';
 import { LaunchStatus } from '@sim/constants/other';
 import { PlayerClasses } from '@sim/player/classes/index';
 import type { PlayerClass } from '@sim/player/player_class';
 import type { PlayerSpec } from '@sim/player/player_spec';
-import { wowheadIconUrl } from '@sim/proto/wowhead';
 import { Button } from '@ui-kit/Button';
 import { SimLinkContent } from '@ui-kit/SimLinkContent';
 import clsx from 'clsx';
@@ -49,9 +48,7 @@ export const LandingClassCard = ({ playerClass, index }: LandingClassCardProps) 
 	const specs = Object.values(playerClass.specs) as Array<PlayerSpec<any>>;
 	// Picked when the card mounts, so a re-render keeps the card's background.
 	const [coverSpec] = useState(() => specs[Math.floor(Math.random() * specs.length)]);
-	// Priest's class-level icon (`getIcon`) is a spell icon (spell_shadow_shadowwordpain), where every other class
-	// returns its classicon_* icon, so the landing page names classicon_priest here.
-	const classIconPath = playerClass.classID === Class.ClassPriest ? wowheadIconUrl('classicon_priest') : playerClass.getIcon('large');
+	const classIconPath = playerClass.getIcon('large');
 
 	// A class with one sim for all its specs gets a single "All Specializations" link, under the class icon.
 	const links =

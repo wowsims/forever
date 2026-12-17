@@ -30,7 +30,7 @@ export class Priest extends PlayerClass<Class.ClassPriest> {
 	readonly rangedWeaponTypes = Priest.rangedWeaponTypes;
 
 	static getIcon = (size: IconSize): string => {
-		return wowheadIconUrl('spell_shadow_shadowwordpain', size);
+		return wowheadIconUrl('classicon_priest', size);
 	};
 
 	getIcon = (size: IconSize): string => {

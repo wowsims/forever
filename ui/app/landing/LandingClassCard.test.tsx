@@ -39,7 +39,7 @@ describe('LandingClassCard', () => {
 		else expect(badge!.textContent).toBe(translateStatus(classLaunchStatus(multiSpec)));
 	});
 
-	it('uses the generic class crest for the priest, and each spec link its own icon', () => {
+	it('uses the class icon for the priest crest, and each spec link its own icon', () => {
 		render(<LandingClassCard playerClass={PlayerClasses.Priest} index={0} />);
 		const card = screen.getByTestId('class-card');
 		const [crest, ...specIcons] = [...card.querySelectorAll('img')].map(img => img.getAttribute('src'));
