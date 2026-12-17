@@ -11730,6 +11730,9 @@
 										"major_cooldown": {
 											"type": "string"
 										},
+										"channel_started": {
+											"type": "string"
+										},
 										"cast_began": {
 											"type": "string"
 										},
@@ -11775,6 +11778,7 @@
 										"aura_refreshed",
 										"aura_stacks",
 										"major_cooldown",
+										"channel_started",
 										"cast_began",
 										"cast_cancelled",
 										"cast_completed",
@@ -12147,6 +12151,9 @@
 								"tick": {
 									"type": "string"
 								},
+								"channel_start": {
+									"type": "string"
+								},
 								"resisted_tick": {
 									"type": "string"
 								},
@@ -12214,6 +12221,7 @@
 								"resisted_critical_hit",
 								"pierced_critical_hit",
 								"tick",
+								"channel_start",
 								"resisted_tick",
 								"pierced_tick",
 								"critical_tick",
