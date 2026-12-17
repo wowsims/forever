@@ -2257,6 +2257,12 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
+		278990, // Left Tusk of Umbrinoth
+		[
+			"Harmful spell casts against Demons have a chance to deal 392 Shadowflame damage.", // 1309321 - https://www.wowhead.com/forever/spell=1309321
+		]
+	],
+	[
 		279891, // Guidance of Ursoc
 		[
 			"Movement speed increased by 2% in Forest and Grassland areas.", // 1308520 - https://www.wowhead.com/forever/spell=1308520
