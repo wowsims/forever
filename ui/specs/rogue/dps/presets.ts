@@ -190,8 +190,8 @@ export const DefaultConsumables = ConsumesSpec.create({
 	foodId: Consumables.SwiftstrikeSteak.id,
 	offensivePotId: Consumables.MajorFrenzyPotion.id,
 	conjuredId: Consumables.ThistleTea.id,
-	mhImbueId: Consumables.DenseWeightstone.id,
-	ohImbueId: Consumables.DenseSharpeningStone.id,
+	mhImbueId: Consumables.ElementalSharpeningStone.id,
+	ohImbueId: Consumables.ElementalSharpeningStone.id,
 	mhWeaponImbueId: Consumables.InstantPoisonVI.id,
 	ohWeaponImbueId: Consumables.DeadlyPoisonIV.id,
 });
