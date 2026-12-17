@@ -5,6 +5,7 @@ import { LaunchStatus } from '@sim/constants/other';
 import { PlayerClasses } from '@sim/player/classes/index';
 import type { PlayerClass } from '@sim/player/player_class';
 import type { PlayerSpec } from '@sim/player/player_spec';
+import { wowheadIconUrl } from '@sim/proto/wowhead';
 import { Button } from '@ui-kit/Button';
 import { SimLinkContent } from '@ui-kit/SimLinkContent';
 import clsx from 'clsx';
@@ -48,10 +49,9 @@ export const LandingClassCard = ({ playerClass, index }: LandingClassCardProps) 
 	const specs = Object.values(playerClass.specs) as Array<PlayerSpec<any>>;
 	// Picked when the card mounts, so a re-render keeps the card's background.
 	const [coverSpec] = useState(() => specs[Math.floor(Math.random() * specs.length)]);
-	// Priest's class-level icon (`getIcon`) is a spell icon (spell_shadow_shadowwordpain), not the
-	// generic class_*.jpg every other class returns, so the landing page hardcodes class_priest.jpg here.
-	const classIconPath =
-		playerClass.classID === Class.ClassPriest ? 'https://wow.zamimg.com/images/wow/icons/large/class_priest.jpg' : playerClass.getIcon('large');
+	// Priest's class-level icon (`getIcon`) is a spell icon (spell_shadow_shadowwordpain), where every other class
+	// returns its classicon_* icon, so the landing page names classicon_priest here.
+	const classIconPath = playerClass.classID === Class.ClassPriest ? wowheadIconUrl('classicon_priest') : playerClass.getIcon('large');
 
 	// A class with one sim for all its specs gets a single "All Specializations" link, under the class icon.
 	const links =

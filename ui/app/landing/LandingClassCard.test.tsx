@@ -43,7 +43,7 @@ describe('LandingClassCard', () => {
 		render(<LandingClassCard playerClass={PlayerClasses.Priest} index={0} />);
 		const card = screen.getByTestId('class-card');
 		const [crest, ...specIcons] = [...card.querySelectorAll('img')].map(img => img.getAttribute('src'));
-		expect(crest).toContain('class_priest.jpg');
+		expect(crest).toContain('classicon_priest.jpg');
 		expect(specIcons).toEqual(specsOf(PlayerClasses.Priest).map(spec => spec.getIcon('large')));
 	});
 });
