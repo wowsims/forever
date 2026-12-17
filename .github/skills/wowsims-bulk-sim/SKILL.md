@@ -1053,7 +1053,7 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - The card estimates every request with the batch's top results (`bulkBuildsCount`, and in Gear mode
       `bulkGearIterations` from the combination count).
     - A request that shows every candidate costs 10,000 per candidate and the baseline in the estimate. With All, from
-      100 candidates a request passes the browser's 1,000,000 limit, the card warns, and Simulate is off. With power
+      1,000 candidates a request passes the browser's 10,000,000 limit, the card warns, and Simulate is off. With power
       tools on, the warning ends with a hint to lower Top results.
     - A stored negative top results loads as its mode's default.
     - A column with nothing ticked leaves no run. The card names each such column ("Select at least one row

@@ -7,11 +7,11 @@ import type { EquippedItem } from '../proto/equipped_item';
 import { Gear } from '../proto/gear';
 import type { Stats } from '../proto/stats';
 
-export const WEB_ITERATIONS_LIMIT = 1_000_000;
-export const NATIVE_ITERATIONS_LIMIT = 10_000_000;
+export const WEB_ITERATIONS_LIMIT = 10_000_000;
+export const NATIVE_ITERATIONS_LIMIT = 100_000_000;
 
-export const WEB_COMBINATIONS_LIMIT = 5_000;
-export const NATIVE_COMBINATIONS_LIMIT = 100_000;
+export const WEB_COMBINATIONS_LIMIT = 50_000;
+export const NATIVE_COMBINATIONS_LIMIT = 1_000_000;
 
 /** The narrow step while candidates outside the shown rows run, then the sort step. */
 export type BulkRankingStepName = 'narrow' | 'sort';

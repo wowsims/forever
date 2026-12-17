@@ -487,6 +487,7 @@ describe('BulkSettings', () => {
 	});
 
 	it('estimates the Gear minimum iterations with the top results picked, warns past the limit, and stores the pick', () => {
+		limits.iterations = 1_000_000;
 		const { player } = mount({ combinations: 100 });
 
 		// The ranking's first 1,000 iterations with the ceiling dropping, then the five shown rows and the baseline to 10,000.
@@ -496,7 +497,7 @@ describe('BulkSettings', () => {
 
 		fireEvent.click(allCheckbox());
 
-		// Every combination and the baseline to 10,000, past the web limit of 1,000,000.
+		// Every combination and the baseline to 10,000, past this limit of 1,000,000.
 		expect(text('bulk-total-iterations')).toContain('1,010,000');
 		expect(screen.getByTestId('warning').getAttribute('aria-label')).toContain('Lower Top results');
 		expect(simulate().disabled).toBe(true);
