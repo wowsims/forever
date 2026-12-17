@@ -201,6 +201,7 @@ export const damageLog = (timestamp: number, amount: number, overrides: Partial<
 	amount,
 	resist: 0,
 	tick: false,
+	channelStart: false,
 	spellSchool: SpellSchool.SpellSchoolPhysical,
 	threat: amount * 1.5,
 	...overrides,

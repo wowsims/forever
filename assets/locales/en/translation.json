@@ -2688,6 +2688,9 @@
 		},
 		"options": {
 			"rogue": {
+				"use_slice_and_dice": {
+					"label": "Use Slice and Dice"
+				},
 				"start_in_stealth": {
 					"label": "Start In Stealth"
 				},
@@ -3031,6 +3034,7 @@
 					"aura_refreshed": "Aura refreshed: <action/>.",
 					"aura_stacks": "<action/> stacks: {{from}} → {{to}}.",
 					"major_cooldown": "Major cooldown used: <action/>.",
+					"channel_started": "Started channeling <action/> at <target/>.",
 					"cast_began": "Casting <action/> (Cast time: {{castTime}}s, Cost: {{cost}} Mana).",
 					"cast_cancelled": "Cancelled <action/> after {{time}}s.",
 					"cast_completed": "Completed cast {{spell}}.",
@@ -3134,6 +3138,7 @@
 				"resisted_critical_hit": "Resisted Critical Hit",
 				"pierced_critical_hit": "Pierced Critical Hit",
 				"tick": "Tick",
+				"channel_start": "Channel Start",
 				"resisted_tick": "Resisted Tick",
 				"pierced_tick": "Pierced Tick",
 				"critical_tick": "Critical Tick",

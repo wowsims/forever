@@ -170,6 +170,7 @@ function buildDamageLog(log: PendingLog, match: RegExpExecArray): DamageLog {
 	const resist = RESIST_BY_TOKEN[match[14]] ?? 0;
 	out.resist = resist && match[13].includes('Pierced') ? (-resist as PartialResist) : resist;
 	out.tick = Boolean(match[2]) && match[2].includes('tick');
+	out.channelStart = Boolean(match[21]);
 	// Always assigned, like the other kinds' optional fields, so the key exists either way.
 	out.versus = undefined;
 	return out;
@@ -348,9 +349,9 @@ const LOG_MATCHERS: Array<LogMatcher> = [
 		// BlockedCrit has to precede Block: the token is matched at one position, so `Block` would
 		// take the front of `BlockedCrit` and the optional tail groups would all skip, which reads
 		// back as a block with no amount. Crit is safe anywhere in the alternation because a space
-		// is required before the token. The resist group is match[14], amount match[16] and effect
-		// match[17].
-		regex: /] (.*?) (tick )?((Miss)|(Hit)|(BlockedCrit)|(Crit)|(Crush)|(Glance)|(Dodge)|(Parry)|(Block))( \((\d+)% (?:Resist|Pierced)\))?( for (\d+\.\d+) ((damage)|(healing)|(shielding)))?/,
+		// is required before the token. The resist group is match[14], amount match[16], effect
+		// match[17] and the channel start mark match[21].
+		regex: /] (.*?) (tick )?((Miss)|(Hit)|(BlockedCrit)|(Crit)|(Crush)|(Glance)|(Dodge)|(Parry)|(Block))( \((\d+)% (?:Resist|Pierced)\))?( for (\d+\.\d+) ((damage)|(healing)|(shielding)))?( \(channel start\))?/,
 		idString: match => match[1],
 		build: (log, match) => buildDamageLog(log, match),
 	},
