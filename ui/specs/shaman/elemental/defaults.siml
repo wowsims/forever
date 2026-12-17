@@ -17,13 +17,13 @@ gear:
   neck       kings_covenant + necklace_spell_power
   shoulder   skyhowl_spaulder
   back       decayers_drape
-  chest      robe_of_withered_boughs + mystic_rugged_armor_kit
+  chest      starshaper_vestments + mystic_rugged_armor_kit
   wrist      vambraces_of_echoing_stone + bracer_greater_spellpower
-  hands      grips_of_influence + gloves_natural_power
+  hands      legionmasters_handgrips + gloves_natural_power
   waist      starcaller_cord
   legs       miststalker_leggings + arcanum_of_focus
   feet       phasewalkers + mystic_rugged_armor_kit
-  finger1    brilliant_watchers_signet_ilvl65
+  finger1    signet_of_darkhallow
   finger2    band_of_the_bound_wyrm
   trinket1   weakness_analyzer
   trinket2   prism_of_duality
