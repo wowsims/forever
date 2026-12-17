@@ -54,7 +54,7 @@ const initialBulkSlice = (): BulkSlice => ({
 	dropsExcluded: [],
 	dropsView: 'sources',
 	dropsOrder: 'recommended',
-	dropsItemOrder: 'gain',
+	dropsItemOrder: 'slot',
 	dropsFilters: null,
 	dropsCombinedGain: false,
 	dropsTarget: ROUND_DEFAULT_TARGET_ERROR_PCT,

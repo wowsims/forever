@@ -263,7 +263,7 @@ describe('DropsResults', () => {
 	});
 
 	it('filters the item list to a card’s source on a click, and clears it', () => {
-		mount();
+		mount({ itemOrder: 'gain' });
 		fireEvent.click(within(cards()[0]).getByTestId('drops-source-filter-button'));
 
 		expect(loadStoredBulkDropsSettings(player)?.dropsView).toBe('items');
@@ -277,7 +277,7 @@ describe('DropsResults', () => {
 	});
 
 	it('shows a new run’s results unfiltered', () => {
-		mount();
+		mount({ itemOrder: 'gain' });
 		fireEvent.click(within(cards()[0]).getByTestId('drops-source-filter-button'));
 
 		act(() => patchBulkState(player, { dropsResults: dropsResultsFixture().dropsResults }));
@@ -287,7 +287,7 @@ describe('DropsResults', () => {
 	});
 
 	it('lists every row of an item that upgrades in more than one slot, and one row for an item that upgrades in none', () => {
-		mount();
+		mount({ itemOrder: 'gain' });
 		fireEvent.click(view('items'));
 
 		// Mark of the Dragon Lord upgrades in both ring slots. Blackblade of Shahram has one losing row. Reiver Claws ranks
@@ -296,7 +296,7 @@ describe('DropsResults', () => {
 	});
 
 	it('shows the current gear row at its rank, labelled, with no gear cells and its Equip hidden', () => {
-		mount();
+		mount({ itemOrder: 'gain' });
 		fireEvent.click(view('items'));
 
 		const current = resultRows()[4];
@@ -315,7 +315,7 @@ describe('DropsResults', () => {
 	});
 
 	it('ranks a DTPS run lowest first, shows a drop as a green upgrade in DTPS, and keeps the run’s metric, outdated, when the picker changes', async () => {
-		mount({ view: 'items', runMetric: PrecisionMetric.PrecisionMetricDtps, threat: true, tank: true });
+		mount({ view: 'items', itemOrder: 'gain', runMetric: PrecisionMetric.PrecisionMetricDtps, threat: true, tank: true });
 		act(() => setDropsMetric(player, PrecisionMetric.PrecisionMetricDtps));
 		const shows = () => {
 			// Dracorian Gauntlets pair 5 below the current gear, Felstriker 30 above.
@@ -449,7 +449,7 @@ describe('DropsResults', () => {
 	});
 
 	it('orders the Items view by slot on a pick: the current gear on top, then a section per slot group with its upgrades, rows by gain within it', async () => {
-		mount({ view: 'items' });
+		mount({ view: 'items', itemOrder: 'gain' });
 		expect(itemOrderField().textContent).toBe(`${RESULTS}.item_order.gain`);
 		expect(screen.queryByTestId('drops-order')).toBeNull();
 		expect(slotSections()).toEqual([]);
@@ -620,6 +620,7 @@ describe('DropsResults', () => {
 		// Mark of the Dragon Lord's two ring rows share a tie group. Reiver Claws ties with the current gear by its paired error.
 		mount({
 			view: 'items',
+			itemOrder: 'gain',
 			chains: chains => {
 				const rowAt = (avg: number) => chains.flat().find(row => row.dpsMetrics.avg === avg)!;
 				rowAt(762.1).tieGroup = rowAt(765).tieGroup;

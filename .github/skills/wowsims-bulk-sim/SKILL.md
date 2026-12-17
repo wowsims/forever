@@ -697,7 +697,7 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - `excluded` (item ids deselected under them, sorted),
     - `view` (`sources` or `items`),
     - `order` (the Sources view's order, `BULK_DROPS_ORDERS`),
-    - `item_order` (the Items view's order, `BULK_DROPS_ITEM_ORDERS`: `gain` until set, or `slot`),
+    - `item_order` (the Items view's order, `BULK_DROPS_ITEM_ORDERS`: `slot` until set, or `gain`),
     - `filters` (the dialog's filters),
     - `combined_gain` (the Combined gain box in `DropsRunCount`, off until set),
     - `target` (the Target ± in percent, `BulkSlice.dropsTarget`). It is stored as 0 at
