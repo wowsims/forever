@@ -1521,12 +1521,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		22345, // Totem of Tides
-		[
-			"Reduces the Mana cost of Riptide by 5%.", // 27797 - https://www.wowhead.com/forever/spell=27797
-		]
-	],
-	[
 		22396, // Totem of Life
 		[
 			"Increases healing done by Lesser Healing Wave by up to 80.", // 27855 - https://www.wowhead.com/forever/spell=27855
@@ -1644,12 +1638,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		228162, // Deceit
 		[
 			"Deceive enemies with a look-alike, causing nearby creatures to attack it for 15s.", // 1305416 - https://www.wowhead.com/forever/spell=1305416
-		]
-	],
-	[
-		249443, // Totem of Ancestral Protection
-		[
-			"Reduces the cooldown of Grounding Totem by 1 sec.", // 1249011 - https://www.wowhead.com/forever/spell=1249011
 		]
 	],
 	[
@@ -2245,6 +2233,12 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
+		278915, // Pauldrons of Shattered Summits
+		[
+			"Strength increased by 6 in Mountainous areas.", // 1308764 - https://www.wowhead.com/forever/spell=1308764
+		]
+	],
+	[
 		278936, // Mask of the Dreadmother
 		[
 			"Reduces the duration of all poison effects applied to you by 10%.", // 1294777 - https://www.wowhead.com/forever/spell=1294777
@@ -2290,6 +2284,12 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		280209, // Gloves of Stolen Divinity
 		[
 			"Increases the chance your Pick Pocket and Distract abilities are successful by 3%.", // 1307943 - https://www.wowhead.com/forever/spell=1307943
+		]
+	],
+	[
+		280573, // Right Tusk of Umbrinoth
+		[
+			"Melee and ranged attacks against Demons have a chance to deal 392 Shadowflame damage.", // 1309323 - https://www.wowhead.com/forever/spell=1309323
 		]
 	],
 	[
