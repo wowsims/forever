@@ -299,7 +299,7 @@ func buildBaseStatScalingProps(spellID int, itemSpellID int) *proto.ScalingItemE
 			}
 			// Items can have "static" ItemEffects that don't have a duration, parsed into stats just as
 			// ItemSparse data is.
-			if addEquipAuraStat(&total, se, float64(se.EffectBasePoints)) {
+			if addEquipEffectStat(&total, se, float64(se.EffectBasePoints)) {
 				continue
 			}
 
