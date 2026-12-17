@@ -340,6 +340,16 @@ func (unit *Unit) AddDynamicDamageTakenModifier(ddtm DynamicDamageTakenModifier)
 	unit.DynamicDamageTakenModifiers = append(unit.DynamicDamageTakenModifiers, ddtm)
 }
 
+// AddDynamicDamageTakenModifier for an effect that keeps a hit from reaching the unit. The modifier runs before those
+// added so far, the absorb shields of items, consumables and the healing model among them, so no shield absorbs any of
+// the hit.
+func (unit *Unit) AddDynamicDamageTakenModifierFirst(ddtm DynamicDamageTakenModifier) {
+	if unit.Env != nil && unit.Env.IsFinalized() {
+		panic("Already finalized, cannot add dynamic damage taken modifier!")
+	}
+	unit.DynamicDamageTakenModifiers = slices.Insert(unit.DynamicDamageTakenModifiers, 0, ddtm)
+}
+
 func (unit *Unit) AddDynamicHealingTakenModifier(dhtm DynamicHealingTakenModifier) {
 	if unit.Env != nil && unit.Env.IsFinalized() {
 		panic("Already finalized, cannot add dynamic healing taken modifier!")

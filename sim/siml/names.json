@@ -2357,6 +2357,7 @@
         "greater_blessing_of_salvation": {"spellId": 25895, "tag": -1, "registeredBy": []},
         "greater_blessing_of_wisdom": {"spellId": 25894, "tag": -1, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
         "greater_blessing_of_wisdom_25918": {"spellId": 25918, "tag": -1, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
+        "grounding_totem": {"spellId": 8177, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
         "headmasters_charge": {"spellId": 18264, "tag": -1, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
         "healing_stream_totem": {"spellId": 10463, "rank": 5, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
         "improved_stormstrike": {"spellId": 1238931, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
@@ -2398,6 +2399,7 @@
         "shatter_curse": {"spellId": 1299026, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
         "stoneform": {"spellId": 20594, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
         "stoneskin": {"spellId": 10405, "tag": -1, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
+        "stoneskin_tag0": {"spellId": 10405, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
         "strength_of_earth": {"spellId": 10441, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
         "strength_of_earth_10441_external": {"spellId": 10441, "tag": -1, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
         "strength_of_earth_25362_external": {"spellId": 25362, "tag": -1, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
@@ -2409,7 +2411,8 @@
         "windfury_totem_aura": {"spellId": 10614, "tag": -1, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
         "windfury_totem_buff": {"spellId": 10610, "tag": -1, "registeredBy": []},
         "windfury_totem_proc": {"spellId": 10612, "tag": -1, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
-        "windfury_weapon": {"spellId": 16362, "rank": 4, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]}
+        "windfury_weapon": {"spellId": 16362, "rank": 4, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
+        "windwall": {"spellId": 15110, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]}
       },
       "spell": {
         "ancestral_healing": {"spellId": 16176, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"], "talentOnlyBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"], "uncastable": true},
@@ -2478,6 +2481,7 @@
         "frostbrand_weapon": {"spellId": 16356, "rank": 5, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
         "grace_of_air_totem": {"spellId": 10627, "rank": 2, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
         "grace_of_air_totem_rank3": {"spellId": 25359, "rank": 3, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
+        "grounding_totem": {"spellId": 8177, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
         "guardian_totems": {"spellId": 16258, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"], "talentOnlyBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"], "uncastable": true},
         "healing_focus": {"spellId": 16181, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"], "talentOnlyBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"], "uncastable": true},
         "healing_stream": {"spellId": 10461, "rank": 5, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"], "uncastable": true},
@@ -2566,6 +2570,7 @@
         "skysight_tag1": {"spellId": 1259686, "tag": 1, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
         "spirit_weapons": {"spellId": 16268, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"], "talentOnlyBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"], "uncastable": true},
         "stoneform": {"spellId": 20594, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
+        "stoneskin_totem": {"spellId": 10408, "rank": 6, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
         "stormstrike": {"spellId": 17364, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
         "strength_of_earth_totem": {"spellId": 10442, "rank": 4, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
         "strength_of_earth_totem_rank5": {"spellId": 25361, "rank": 5, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
@@ -2580,7 +2585,8 @@
         "water_shield": {"spellId": 408510, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
         "windfury_totem": {"spellId": 10614, "rank": 3, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
         "windfury_totem_10610": {"spellId": 10610, "rank": 3, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"], "uncastable": true},
-        "windfury_weapon": {"spellId": 16362, "rank": 4, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]}
+        "windfury_weapon": {"spellId": 16362, "rank": 4, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
+        "windwall_totem": {"spellId": 15112, "rank": 3, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]}
       },
       "target_aura": {
         "armor_shatter": {"spellId": 16928, "tag": -1, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
@@ -16085,6 +16091,7 @@
       "reduced_claw_and_rake_cost": {"spellId": 27851, "registeredBy": ["balance_druid", "feral_bear_druid", "feral_cat_druid", "restoration_druid"]},
       "reduced_healing_wave_cost": {"spellId": 1291076, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
       "reduced_maul_and_swipe_cost": {"spellId": 28855, "registeredBy": ["balance_druid", "feral_bear_druid", "feral_cat_druid", "restoration_druid"]},
+      "reduced_riptide_cost": {"spellId": 27797, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
       "reduced_threat": {"spellId": 28808, "registeredBy": ["dps_priest", "healer_priest"]},
       "reduced_threat_28811": {"spellId": 28811, "registeredBy": ["rogue"]},
       "renew_28807": {"spellId": 28807, "registeredBy": ["dps_priest", "healer_priest"]},
@@ -16237,6 +16244,7 @@
       "thorns_15438": {"spellId": 15438, "registeredBy": ["balance_druid", "dps_priest", "dps_warrior", "elemental_shaman", "enhancement_shaman", "feral_bear_druid", "feral_cat_druid", "healer_priest", "holy_paladin", "hunter", "mage", "protection_paladin", "protection_warrior", "restoration_druid", "restoration_shaman", "retribution_paladin", "rogue", "warlock"]},
       "thorns_tag0": {"spellId": 1312955, "registeredBy": ["balance_druid", "dps_priest", "dps_warrior", "elemental_shaman", "enhancement_shaman", "feral_bear_druid", "feral_cat_druid", "healer_priest", "holy_paladin", "hunter", "mage", "protection_paladin", "protection_warrior", "restoration_druid", "restoration_shaman", "retribution_paladin", "rogue", "warlock"]},
       "tidebringers_claw": {"spellId": 1309539, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
+      "totem_of_ancestral_protection": {"spellId": 1249011, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
       "totem_of_thunder": {"spellId": 461295, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
       "totemic_energy": {"spellId": 28818, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman"]},
       "toy_soldier": {"spellId": 1293820, "registeredBy": ["balance_druid", "dps_priest", "dps_warrior", "elemental_shaman", "enhancement_shaman", "feral_bear_druid", "feral_cat_druid", "healer_priest", "holy_paladin", "hunter", "mage", "protection_paladin", "protection_warrior", "restoration_druid", "restoration_shaman", "retribution_paladin", "rogue", "warlock"]},
