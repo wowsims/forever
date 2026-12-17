@@ -1,10 +1,8 @@
 import * as PresetUtils from '@app/preset_utils';
 import * as Consumables from '@features/settings/model/consumables_auto_gen';
-import { Debuffs, IndividualBuffs, RaidBuffs } from '@generated/proto/buffs';
 import { ConsumesSpec, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { Rogue_Options as RogueOptions, Rogue_Rotation as RogueRotation } from '@generated/proto/rogue';
 import { SavedTalents } from '@generated/proto/ui';
-import type { PresetSettings } from '@sim/presets/types';
 import { Stats } from '@sim/proto/stats';
 
 import DefaultAPL from './apls/default.apl.json';
