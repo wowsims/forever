@@ -65,7 +65,7 @@ const GroupedGearPresets = () => {
 
 	const filter = usePresetFilterPhase(useMemo(() => [...builds, ...gearPresets], [builds, gearPresets]));
 
-	const buildsActive = useReadyStoreSubscribe(subscribeSimChange(sim), () => builds.map(build => isBuildActive(build, host, GEAR_PRESETS)), ready);
+	const buildsActive = useReadyStoreSubscribe(subscribeSimChange(sim), () => builds.map(build => isBuildActive(build, host)), ready);
 
 	const gearData = useMemo(
 		() =>

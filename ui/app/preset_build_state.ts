@@ -45,83 +45,57 @@ export function buildCategories(build: PresetBuild): Array<string> {
 	return [...new Set(categories)].sort();
 }
 
-/**
- * Whether the live settings already match the build, scoped to the categories the picker showing
- * the chip cares about.
- */
+/** Whether the live settings match every category defined by the build. */
 export function isBuildActive(
 	{ gear, itemSwap, rotation, rotationType, talents, epWeights, encounter, settings }: PresetBuild,
 	simUI: IndividualSimHost<Spec>,
-	categories?: Array<PresetConfigurationCategory>,
 ): boolean {
-	const checks = (category: PresetConfigurationCategory) => !categories || categories.includes(category);
-
-	const hasGear = checks(PresetConfigurationCategory.Gear) && gear ? EquipmentSpec.equals(gear.gear, simUI.player.getGear().asSpec()) : true;
+	const hasGear = gear ? EquipmentSpec.equals(gear.gear, simUI.player.getGear().asSpec()) : true;
 	// A build's swap set goes with its gear, and loading the build turns item swap on with it.
-	const hasSwapSet =
-		checks(PresetConfigurationCategory.Gear) && itemSwap
-			? simUI.player.itemSwapSettings.getEnableItemSwap() && isEqualItemSwap(simUI.player.itemSwapSettings.toProto(), itemSwap.itemSwap)
-			: true;
-	const hasTalents =
-		checks(PresetConfigurationCategory.Talents) && talents
-			? SavedTalents.equals(talents.data, SavedTalents.create({ talentsString: simUI.player.getTalentsString() }))
-			: true;
+	const hasSwapSet = itemSwap
+		? simUI.player.itemSwapSettings.getEnableItemSwap() && isEqualItemSwap(simUI.player.itemSwapSettings.toProto(), itemSwap.itemSwap)
+		: true;
+	const hasTalents = talents ? SavedTalents.equals(talents.data, SavedTalents.create({ talentsString: simUI.player.getTalentsString() })) : true;
 
 	let hasRotation = true;
-	if (checks(PresetConfigurationCategory.Rotation)) {
-		if (rotationType) {
-			hasRotation = rotationType === simUI.player.getRotationType();
-		} else if (rotation?.rotation.rotation) {
-			hasRotation = isEqualAPLRotation(simUI.player, simUI.player.getResolvedAplRotation(), rotation.rotation.rotation);
-		}
+	if (rotationType) {
+		hasRotation = rotationType === simUI.player.getRotationType();
+	} else if (rotation?.rotation.rotation) {
+		hasRotation = isEqualAPLRotation(simUI.player, simUI.player.getResolvedAplRotation(), rotation.rotation.rotation);
 	}
 
-	const hasEpWeights = checks(PresetConfigurationCategory.EPWeights) && epWeights ? simUI.player.getEpWeights().equals(epWeights.epWeights) : true;
+	const hasEpWeights = epWeights ? simUI.player.getEpWeights().equals(epWeights.epWeights) : true;
 
-	let hasEncounter = true;
-	let hasHealingModel = true;
-	if (checks(PresetConfigurationCategory.Encounter)) {
-		hasEncounter = encounter?.encounter
-			? Encounter.equals({ ...encounter.encounter, apiVersion: 0 }, { ...simUI.sim.encounter.toProto(), apiVersion: 0 })
+	const hasEncounter = encounter?.encounter
+		? Encounter.equals({ ...encounter.encounter, apiVersion: 0 }, { ...simUI.sim.encounter.toProto(), apiVersion: 0 })
+		: true;
+	const hasHealingModel = encounter?.healingModel ? HealingModel.equals(encounter.healingModel, simUI.player.getHealingModel()) : true;
+
+	const hasRace = settings?.race ? simUI.player.getRace() === settings.race : true;
+	const hasProfession1 = settings?.playerOptions?.profession1 === undefined || simUI.player.getProfession1() === settings.playerOptions.profession1;
+	const hasProfession2 = settings?.playerOptions?.profession2 === undefined || simUI.player.getProfession2() === settings.playerOptions.profession2;
+	const hasDistanceFromTarget =
+		settings?.playerOptions?.distanceFromTarget === undefined || simUI.player.getDistanceFromTarget() === settings.playerOptions.distanceFromTarget;
+	const hasEnableItemSwap =
+		settings?.playerOptions?.enableItemSwap === undefined || simUI.player.itemSwapSettings.getEnableItemSwap() === settings.playerOptions.enableItemSwap;
+	const hasItemSwap =
+		settings?.playerOptions?.itemSwap === undefined ||
+		(!settings?.playerOptions?.enableItemSwap && !simUI.player.itemSwapSettings.getEnableItemSwap()) ||
+		isEqualItemSwap(simUI.player.itemSwapSettings.toProto(), settings.playerOptions.itemSwap);
+	const hasSpecOptions =
+		settings?.specOptions && Object.keys(settings.specOptions).length
+			? JSON.stringify(simUI.player.getSpecOptions()) == JSON.stringify(settings.specOptions)
 			: true;
-		hasHealingModel = encounter?.healingModel ? HealingModel.equals(encounter.healingModel, simUI.player.getHealingModel()) : true;
-	}
-
-	let hasRace = true;
-	let hasProfession1 = true;
-	let hasProfession2 = true;
-	let hasDistanceFromTarget = true;
-	let hasEnableItemSwap = true;
-	let hasItemSwap = true;
-	let hasSpecOptions = true;
-	let hasConsumables = true;
-	let hasPartyBuffs = true;
-	let hasRaidBuffs = true;
-	let hasBuffs = true;
-	let hasDebuffs = true;
-	if (checks(PresetConfigurationCategory.Settings)) {
-		hasRace = settings?.race ? simUI.player.getRace() === settings.race : true;
-		hasProfession1 = settings?.playerOptions?.profession1 === undefined || simUI.player.getProfession1() === settings.playerOptions.profession1;
-		hasProfession2 = settings?.playerOptions?.profession2 === undefined || simUI.player.getProfession2() === settings.playerOptions.profession2;
-		hasDistanceFromTarget =
-			settings?.playerOptions?.distanceFromTarget === undefined || simUI.player.getDistanceFromTarget() === settings.playerOptions.distanceFromTarget;
-		hasEnableItemSwap =
-			settings?.playerOptions?.enableItemSwap === undefined ||
-			simUI.player.itemSwapSettings.getEnableItemSwap() === settings.playerOptions.enableItemSwap;
-		hasItemSwap =
-			settings?.playerOptions?.itemSwap === undefined ||
-			(!settings?.playerOptions?.enableItemSwap && !simUI.player.itemSwapSettings.getEnableItemSwap()) ||
-			isEqualItemSwap(simUI.player.itemSwapSettings.toProto(), settings.playerOptions.itemSwap);
-		hasSpecOptions =
-			settings?.specOptions && Object.keys(settings.specOptions).length
-				? JSON.stringify(simUI.player.getSpecOptions()) == JSON.stringify(settings.specOptions)
-				: true;
-		hasConsumables = settings?.consumables ? ConsumesSpec.equals(simUI.player.getConsumes(), settings.consumables) : true;
-		hasPartyBuffs = settings?.partyBuffs ? PartyBuffs.equals(simUI.player.getParty()?.getBuffs(), settings.partyBuffs) : true;
-		hasRaidBuffs = settings?.raidBuffs ? RaidBuffs.equals(simUI.sim.raid.getBuffs(), settings.raidBuffs) : true;
-		hasBuffs = settings?.buffs ? IndividualBuffs.equals(simUI.player.getBuffs(), settings.buffs) : true;
-		hasDebuffs = settings?.debuffs ? Debuffs.equals(simUI.sim.raid.getDebuffs(), settings.debuffs) : true;
-	}
+	const hasConsumables = settings?.consumables
+		? ConsumesSpec.equals(
+				simUI.player.getConsumes(),
+				simUI.player.itemSwapSettings.getGear().adjustSwapImbues(simUI.player.getGear().adjustImbues(settings.consumables)),
+			)
+		: true;
+	const hasPartyBuffs = settings?.partyBuffs ? PartyBuffs.equals(simUI.player.getParty()?.getBuffs(), settings.partyBuffs) : true;
+	const hasRaidBuffs = settings?.raidBuffs ? RaidBuffs.equals(simUI.sim.raid.getBuffs(), settings.raidBuffs) : true;
+	const hasBuffs = settings?.buffs ? IndividualBuffs.equals(simUI.player.getBuffs(), settings.buffs) : true;
+	const hasDebuffs = settings?.debuffs ? Debuffs.equals(simUI.sim.raid.getDebuffs(), settings.debuffs) : true;
 
 	return (
 		hasGear &&
