@@ -47,7 +47,7 @@ export const SimSideSwitch = ({ dock = false, className }: { dock?: boolean; cla
 	const side = useSimSide();
 	const singleTabId = use(SimSingleTabContext);
 	if (!singleTabId) return null;
-	const label = (value: SimSide, icon: 'user' | 'arrow-up') =>
+	const label = (value: SimSide, icon: 'user' | 'cart-plus') =>
 		dock ? <Icon name={icon} title={i18n.t(`sim_sides.${value}`)} /> : i18n.t(`sim_sides.${value}`);
 	return (
 		<ToggleGroup<SimSide>
@@ -57,7 +57,7 @@ export const SimSideSwitch = ({ dock = false, className }: { dock?: boolean; cla
 			testId="sim-side-switch"
 			options={[
 				{ value: 'single', label: label('single', 'user') },
-				{ value: 'upgrades', label: label('upgrades', 'arrow-up') },
+				{ value: 'upgrades', label: label('upgrades', 'cart-plus') },
 			]}
 			value={side}
 			onChange={next => activate(next === 'upgrades' ? BULK_TAB_ID : singleTabId)}
