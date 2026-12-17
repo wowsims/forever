@@ -2950,6 +2950,21 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
+	// Strength increased by 6 in Mountainous areas.
+	// https://www.wowhead.com/forever/spell=1308764
+	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
+	//	Callback:           core.CallbackEmpty,
+	//	ProcMask:           core.ProcMaskUnknown,
+	//	Outcome:            core.OutcomeEmpty,
+	//	RequireDamageDealt: false
+	// }, []shared.ItemVariant{
+	//	{ItemID: 278915, ItemName: "Pauldrons of Shattered Summits"},
+	// })
+
+	// TODO: Manual implementation required
+	//       This can be ignored if the effect has already been implemented.
+	//       With next db run the item will be removed if implemented.
+	//
 	// Reduces the duration of all poison effects applied to you by 10%.
 	// https://www.wowhead.com/forever/spell=1294777
 	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
@@ -3018,6 +3033,19 @@ func RegisterAllProcs() {
 	//	RequireDamageDealt: false
 	// }, []shared.ItemVariant{
 	//	{ItemID: 280209, ItemName: "Gloves of Stolen Divinity"},
+	// })
+
+	// TODO: Manual implementation required
+	//       This can be ignored if the effect has already been implemented.
+	//       With next db run the item will be removed if implemented.
+	//
+	// Melee and ranged attacks against Demons have a chance to deal 392 Shadowflame damage.
+	// https://www.wowhead.com/forever/spell=1309323
+	// unsupported: states no rate
+	// trigger 1309322 (no stated rate, core.CallbackOnSpellHitDealt, core.ProcMaskMeleeMHAuto | core.ProcMaskMeleeOHAuto | core.ProcMaskMeleeMHSpecial | core.ProcMaskMeleeOHSpecial | core.ProcMaskRangedAuto | core.ProcMaskRangedSpecial) -> buff 1309323
+	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309322, BuffSpellID: 1309323},
+	//	[]shared.ItemVariant{
+	//	{ItemID: 280573, ItemName: "Right Tusk of Umbrinoth"},
 	// })
 
 	// TODO: Manual implementation required
