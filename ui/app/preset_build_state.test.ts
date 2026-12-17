@@ -1,5 +1,5 @@
-import { ItemSpec, ItemSwap } from '@generated/proto/common';
-import { PresetConfigurationCategory } from '@sim/constants/preset_categories';
+import { ConsumesSpec, EquipmentSpec, ItemSpec, ItemSwap } from '@generated/proto/common';
+import { SavedTalents } from '@generated/proto/ui';
 import { Stats } from '@sim/proto/stats';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -55,12 +55,46 @@ describe('isBuildActive', () => {
 	it('matches a preset item swap without prepull stats against the live all-zero ones', () => {
 		const live = { ...swapWith(15257), prepullBonusStats: { ...new Stats().toProto(), apiVersion: 2 } };
 
-		expect(isBuildActive(swapBuild(swapWith(15257)), hostWithSwap(live), [PresetConfigurationCategory.Settings])).toBe(true);
+		expect(isBuildActive(swapBuild(swapWith(15257)), hostWithSwap(live))).toBe(true);
 	});
 
 	it('tells a different swap item apart', () => {
 		const live = { ...swapWith(15257), prepullBonusStats: new Stats().toProto() };
 
-		expect(isBuildActive(swapBuild(swapWith(9449)), hostWithSwap(live), [PresetConfigurationCategory.Settings])).toBe(false);
+		expect(isBuildActive(swapBuild(swapWith(9449)), hostWithSwap(live))).toBe(false);
+	});
+
+	it('does not match a build when its gear matches but its talents do not', () => {
+		const gear = EquipmentSpec.create({ items: [ItemSpec.create({ id: 1 })] });
+		const talents = SavedTalents.create({ talentsString: '1-2-3' });
+		const preset = build({ gear: { gear }, talents: { data: talents } });
+		const host = {
+			player: {
+				getGear: () => ({ asSpec: () => gear }),
+				getTalentsString: () => '3-2-1',
+			},
+		} as any;
+
+		expect(isBuildActive(preset, host)).toBe(false);
+	});
+
+	it('matches consumables after the equipped and swap gear adjust their imbues', () => {
+		const presetConsumes = ConsumesSpec.create({ mhImbueId: 1, ohImbueId: 1 });
+		const liveConsumes = ConsumesSpec.create({ mhImbueId: 2, ohImbueId: 2 });
+		const host = {
+			player: {
+				getConsumes: () => liveConsumes,
+				getGear: () => ({
+					adjustImbues: (consumes: ConsumesSpec) => ConsumesSpec.create({ ...consumes, mhImbueId: 2 }),
+				}),
+				itemSwapSettings: {
+					getGear: () => ({
+						adjustSwapImbues: (consumes: ConsumesSpec) => ConsumesSpec.create({ ...consumes, ohImbueId: 2 }),
+					}),
+				},
+			},
+		} as any;
+
+		expect(isBuildActive(build({ settings: { consumables: presetConsumes } }), host)).toBe(true);
 	});
 });

@@ -83,7 +83,7 @@ export const PresetConfigurationPicker = ({ categories }: PresetConfigurationPic
 
 	// The active check must never run against an uninitialised sim. `useReadyStoreSubscribe` keeps
 	// that true here.
-	const active = useReadyStoreSubscribe(subscribeSimChange(host.sim), () => builds.map(build => isBuildActive(build, host, categories)), ready);
+	const active = useReadyStoreSubscribe(subscribeSimChange(host.sim), () => builds.map(build => isBuildActive(build, host)), ready);
 
 	const filter = usePresetFilterPhase(builds);
 
