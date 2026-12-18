@@ -1,3 +1,4 @@
+import { Profession } from '@generated/proto/common';
 import { UIItem as Item, UIItem_FactionRestriction } from '@generated/proto/ui';
 import { describe, expect, it } from 'vitest';
 
@@ -94,6 +95,20 @@ describe('matchesSearch on item sources', () => {
 		});
 		expect(matchesSearch('shatari quartermaster', entry, noNpc, noFaction)).toBe(true);
 		expect(matchesSearch("sha'tari", entry, noNpc, noFaction)).toBe(true);
+	});
+
+	it('matches a trainer by its name', () => {
+		const entry = row({
+			item: item({
+				sources: [{ source: { oneofKind: 'trainer', trainer: { npcId: 11073, npcName: 'Annora', zoneId: 1337, faction: 0, spellId: 13939 } } }],
+			}),
+		});
+		expect(matchesSearch('annora', entry, noNpc, noFaction)).toBe(true);
+	});
+
+	it('matches a spell learned with its profession by the profession', () => {
+		const entry = row({ item: item({ sources: [{ source: { oneofKind: 'learned', learned: { profession: Profession.Enchanting, spellId: 7418 } } }] }) });
+		expect(matchesSearch('enchanting', entry, noNpc, noFaction)).toBe(true);
 	});
 
 	it('matches a reputation source by its faction name', () => {

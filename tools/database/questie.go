@@ -47,7 +47,7 @@ type QuestieQuest struct {
 
 // Every item QuestieDB lists a reward quest, a vendor or a dropping NPC for, as Quest, SoldBy and Drop sources, with
 // the NPCs of the listed drops in Npcs, and each of those reward quests by id. An item's reward quests include its
-// overrides.QuestRewardLinks.
+// overrides.QuestRewardLinks. Enchants holds the trainers of each spell overrides.EnchantTrainers lists.
 func ReadQuestieData(placement *NpcPlacement) (*WowDatabase, map[int32]*QuestieQuest) {
 	archive := tools.ReadWebRequired("https://github.com/Questie/QuestieDB/releases/download/v" + questieRelease + "/QuestieDB-" + questieRelease + "-Forever.zip")
 	reader, err := zip.NewReader(strings.NewReader(archive), int64(len(archive)))
@@ -65,18 +65,20 @@ func ReadQuestieData(placement *NpcPlacement) (*WowDatabase, map[int32]*QuestieQ
 	if err != nil {
 		log.Fatalf("parsing the QuestieDB data: %v", err)
 	}
-	if err := rewardLinksHaveItems(db); err != nil {
+	if err := linksHaveItems(db); err != nil {
 		log.Fatal(err)
 	}
 	return db, quests
 }
 
-// An overrides.QuestRewardLinks entry always yields a quest source on an item QuestieDB has a row for, so an entry
-// whose item db lacks names an item QuestieDB does not know.
-func rewardLinksHaveItems(db *WowDatabase) error {
-	for itemID := range overrides.QuestRewardLinks {
-		if db.Items[itemID] == nil {
-			return fmt.Errorf("overrides.QuestRewardLinks: QuestieDB has no item %d", itemID)
+// An overrides.QuestRewardLinks or overrides.VendorLinks entry always yields a source on an item QuestieDB has a row
+// for, so an entry whose item db lacks names an item QuestieDB does not know.
+func linksHaveItems(db *WowDatabase) error {
+	for name, links := range map[string]map[int32][]int32{"QuestRewardLinks": overrides.QuestRewardLinks, "VendorLinks": overrides.VendorLinks} {
+		for itemID := range links {
+			if db.Items[itemID] == nil {
+				return fmt.Errorf("overrides.%s: QuestieDB has no item %d", name, itemID)
+			}
 		}
 	}
 	return nil
@@ -287,6 +289,17 @@ func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPl
 		if err != nil {
 			return nil, nil, err
 		}
+		for _, npcID := range overrides.VendorLinks[int32(id)] {
+			if slices.Contains(npcIDs, int(npcID)) {
+				return nil, nil, fmt.Errorf("overrides.VendorLinks: QuestieDB lists vendor %d for item %d, so its entry goes", npcID, id)
+			}
+			if npc, err := npcs.row(int(npcID)); err != nil {
+				return nil, nil, err
+			} else if npc == nil {
+				return nil, nil, fmt.Errorf("overrides.VendorLinks: QuestieDB has no NPC %d for item %d", npcID, id)
+			}
+			npcIDs = append(npcIDs, int(npcID))
+		}
 
 		for _, questID := range questIDs {
 			quest, err := quests.row(questID)
@@ -355,6 +368,29 @@ func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPl
 		if len(sources) > 0 {
 			db.Items[int32(id)] = &proto.UIItem{Id: int32(id), Sources: sources}
 		}
+	}
+
+	// A spell overrides.EnchantTrainers lists is an enchant whose SpellId is that spell, with a trainer source for each
+	// of its NPCs.
+	for spellID, npcIDs := range overrides.EnchantTrainers {
+		enchant := &proto.UIEnchant{SpellId: spellID}
+		for _, npcID := range npcIDs {
+			npc, faction, err := readNpc(int(npcID))
+			if err != nil {
+				return nil, nil, err
+			}
+			if npc == nil {
+				return nil, nil, fmt.Errorf("overrides.EnchantTrainers: QuestieDB has no NPC %d for spell %d", npcID, spellID)
+			}
+			enchant.Sources = append(enchant.Sources, &proto.UIItemSource{Source: &proto.UIItemSource_Trainer{Trainer: &proto.TrainerSource{
+				NpcId:   npc.Id,
+				NpcName: npc.Name,
+				ZoneId:  npc.ZoneId,
+				Faction: faction,
+				SpellId: spellID,
+			}}})
+		}
+		db.Enchants[trainersKey(spellID)] = enchant
 	}
 	return db, rewardQuests, nil
 }

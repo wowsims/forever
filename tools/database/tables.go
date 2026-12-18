@@ -459,7 +459,7 @@ func ScanEnchantsTable(rows *sql.Rows) (dbc.Enchant, error) {
 			if err != nil {
 				return raw, fmt.Errorf("parsing recipe items for enchant %d (%s): %w", raw.EffectId, recipeItemIds, err)
 			}
-			raw.RecipeItemIds = append(raw.RecipeItemIds, id)
+			raw.RecipeItemIds = append(raw.RecipeItemIds, int32(id))
 		}
 		slices.Sort(raw.RecipeItemIds)
 	}
@@ -544,13 +544,28 @@ func scrollCarries(spell string) string {
 		)`
 }
 
-// The SQL condition that the item in itemXEffect, with its ItemSparse row in sparse, may name the enchant whose apply
-// spell is spell: any item but a scroll. A Season of Discovery item does not count either when a scroll carries the
-// spell, so that enchant names no item. KeepEnchant drops an enchant a Season of Discovery item names, and keeps
-// this one.
-func enchantNamingItem(itemXEffect, sparse, spell string) string {
+// The SQL condition that a recipe the game files ship teaches spell.
+func recipeTeaches(spell string) string {
+	return `EXISTS (
+			SELECT 1 FROM ItemEffect rcie
+				JOIN ItemXItemEffect rcixie ON rcixie.ItemEffectID = rcie.ID
+				JOIN ItemSparse rcisp ON rcisp.ID = rcixie.ItemID
+			WHERE rcie.SpellID = ` + spell + ` AND ` + shippedRecipeItem("rcie", "rcixie", "rcisp") + `
+		)`
+}
+
+// The SQL condition that the item in itemXEffect, with its ItemEffect row in effect and its ItemSparse row in sparse,
+// may name the enchant whose apply spell is spell: an item that puts the enchant on, such as an armor kit or an
+// Arcanum. A scroll names nothing, nor does a recipe outside the Season of Discovery range. No item names an enchant a
+// shipped recipe teaches either, so a scroll the game files do not ship cannot stand in for the recipe. A Season of
+// Discovery item does not count when a scroll carries the spell. KeepEnchant drops an enchant a Season of Discovery
+// item names.
+func enchantNamingItem(effect, itemXEffect, sparse, spell string) string {
+	sod := sodItemID(itemXEffect + ".ItemID")
 	return itemXEffect + ".ItemID IS NOT NULL AND NOT " + enchantScroll(sparse) +
-		" AND NOT (" + sodItemID(itemXEffect+".ItemID") + " AND " + scrollCarries(spell) + ")"
+		" AND NOT (" + effect + ".TriggerType = 6 AND NOT " + sod + ")" +
+		" AND NOT " + recipeTeaches(spell) +
+		" AND NOT (" + sod + " AND " + scrollCarries(spell) + ")"
 }
 
 // The SQL condition that the item id in column is in the Season of Discovery range.
@@ -559,7 +574,7 @@ func sodItemID(column string) string {
 }
 
 func LoadAndWriteRawEnchants(dbHelper *DBHelper, inputsDir string) ([]dbc.Enchant, error) {
-	naming := enchantNamingItem("ixie", "isp", "se.SpellID")
+	naming := enchantNamingItem("ie", "ixie", "isp", "se.SpellID")
 	query := `
 		SELECT DISTINCT
 			sie.ID as effectId,
@@ -608,13 +623,10 @@ func LoadAndWriteRawEnchants(dbHelper *DBHelper, inputsDir string) ([]dbc.Enchan
 					JOIN ItemSparse lisp ON lisp.ID = lixie.ItemID
 				WHERE lie.SpellID = se.SpellID AND NOT ` + sodItemID("lixie.ItemID") + `
 			), '') ELSE '' END AS ItemClassMasks,
-			-- The named item's icon and quality. An enchant a scroll carries that names no item takes its apply
-			-- spell's icon.
+			-- The named item's icon and quality. An enchant that names no item takes its apply spell's icon.
 			COALESCE(
 				CASE WHEN ` + naming + ` THEN it.IconFileDataID END,
-				CASE WHEN ` + scrollCarries("se.SpellID") + ` THEN (
-					SELECT sm.SpellIconFileDataID FROM SpellMisc sm WHERE sm.SpellID = se.SpellID ORDER BY sm.DifficultyID LIMIT 1
-				) END,
+				(SELECT sm.SpellIconFileDataID FROM SpellMisc sm WHERE sm.SpellID = se.SpellID ORDER BY sm.DifficultyID LIMIT 1),
 				0
 			),
 			COALESCE(CASE WHEN ` + naming + ` THEN isp.OverallQualityID END, 1),
@@ -2330,6 +2342,22 @@ func ScanCraftedItems(rows *sql.Rows) (itemID int, ds *proto.CraftedSource, err 
 		return 0, nil, fmt.Errorf("scanning drop row: %w", err)
 	}
 	return itemID, &crafted, nil
+}
+
+// The profession of each spell a character knows from learning that profession, by spell id. SkillLineAbility marks
+// one with AcquireMethod 1.
+func LoadLearnedSpells(dbHelper *DBHelper) (map[int32]proto.Profession, error) {
+	pairs, err := loadIDPairs(dbHelper, `SELECT Spell, SkillLine FROM SkillLineAbility WHERE AcquireMethod = 1`, "the learned spells")
+	if err != nil {
+		return nil, err
+	}
+	learned := map[int32]proto.Profession{}
+	for _, pair := range pairs {
+		if profession := dbc.GetProfession(int(pair[1])); profession != proto.Profession_ProfessionUnknown {
+			learned[pair[0]] = profession
+		}
+	}
+	return learned, nil
 }
 
 func LoadCraftedItems(dbHelper *DBHelper) (

@@ -227,7 +227,7 @@ describe('ItemList', () => {
 		expect(head.container.querySelector('[data-testid="ep-label"]')).not.toBeNull();
 	});
 
-	it('lists enchants by EP, highest first, with the EP column and toggle, and sorts by level from its header', () => {
+	it('lists enchants by EP, highest first, with the EP column and toggle, and no level column', () => {
 		const enchants = [
 			Enchant.create({ effectId: 1, name: 'Low', lvl: 60 }),
 			Enchant.create({ effectId: 2, name: 'High', lvl: 20 }),
@@ -245,9 +245,7 @@ describe('ItemList', () => {
 		expect(Array.from(container.querySelectorAll<HTMLElement>('[data-row]')).map(node => node.dataset.ep)).toEqual(['90', '30', '30', '5']);
 		expect(container.querySelector('[data-testid="selector-modal-show-ep-values"]')).not.toBeNull();
 		expect(container.querySelector('[data-testid="selector-modal-show-all-enchants"]')).not.toBeNull();
-
-		act(() => container.querySelector<HTMLElement>('[data-testid="ilvl-label"] button')!.click());
-		expect(names(container)).toEqual(['Low', 'TieFirst', 'TieSecond', 'High']);
+		expect(container.querySelector('[data-testid="ilvl-label"]')).toBeNull();
 	});
 
 	it('gives the toggles of the items and enchants panes ids of their own, each label pointing into its pane', () => {

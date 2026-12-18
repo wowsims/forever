@@ -431,6 +431,7 @@ var RaidBossDrops = []BossLoot{
 		Zone: barrowDeeps,
 		Items: []int32{
 			18259, // Formula: Enchant Weapon - Spell Power
+			18260, // Formula: Enchant Weapon - Healing Power
 		},
 	},
 	{
@@ -438,6 +439,7 @@ var RaidBossDrops = []BossLoot{
 		Zone: hyjalSummit,
 		Items: []int32{
 			18259, // Formula: Enchant Weapon - Spell Power
+			18260, // Formula: Enchant Weapon - Healing Power
 		},
 	},
 	{

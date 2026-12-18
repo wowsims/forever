@@ -160,6 +160,7 @@ func main() {
 		raidZoneMaps    map[int32]int32
 		spellReagents   map[int32][]int32
 		spellRecipes    map[int32][]int32
+		learnedSpells   map[int32]proto.Profession
 		dungeonZones    map[int32]bool
 		areaNames       map[int32]string
 		setListedItems  map[int32]bool
@@ -189,6 +190,7 @@ func main() {
 	g.Go(func() (err error) { raidZoneMaps, err = database.LoadRaidZoneMaps(helper); return })
 	g.Go(func() (err error) { spellReagents, err = database.LoadSpellReagents(helper); return })
 	g.Go(func() (err error) { spellRecipes, err = database.LoadSpellRecipes(helper); return })
+	g.Go(func() (err error) { learnedSpells, err = database.LoadLearnedSpells(helper); return })
 	g.Go(func() (err error) { dungeonZones, err = database.LoadDungeonZoneIDs(helper); return })
 	g.Go(func() (err error) { areaNames, err = database.LoadAreaTableNames(helper); return })
 	g.Go(func() (err error) { setListedItems, err = database.LoadItemSetListedItems(helper); return })
@@ -227,7 +229,6 @@ func main() {
 
 	processItems(instance, iconsMap, names, dropSources, craftingSources, repSources, db)
 
-	enchantRecipes := map[database.EnchantDBKey][]int{}
 	for _, enchant := range instance.Enchants {
 		parsed := enchant.ToProto()
 
@@ -237,7 +238,6 @@ func main() {
 		if !enchant.IsLive {
 			nonLiveEnchants[database.EnchantToDBKey(parsed)] = struct{}{}
 		}
-		enchantRecipes[database.EnchantToDBKey(parsed)] = enchant.RecipeItemIds
 		db.MergeEnchant(parsed)
 	}
 
@@ -249,10 +249,10 @@ func main() {
 	}
 	// An enchant's formula is no item of the database.
 	enchantItems := map[int32]bool{}
-	for key, enchant := range db.Enchants {
+	for _, enchant := range db.Enchants {
 		enchantItems[enchant.ItemId] = true
-		for _, id := range enchantRecipes[key] {
-			enchantItems[int32(id)] = true
+		for _, id := range enchant.RecipeItemIds {
+			enchantItems[id] = true
 		}
 	}
 	for _, boss := range overrides.RaidBossDrops {
@@ -300,22 +300,25 @@ func main() {
 		Rep:     repSources,
 		Atlas:   atlaslootDB,
 		Questie: questieDB,
+		Learned: learnedSpells,
 	}
-	database.AddEnchantSources(db.Enchants, enchantRecipes, sourceInputs)
+	database.AddEnchantSources(db.Enchants, sourceInputs)
+	if err := database.CheckEnchantTrainers(db.Enchants, questieDB); err != nil {
+		log.Fatal(err)
+	}
 	// Only db.json's items and enchants take a stamp, so the rule reads them alone.
 	addedItems, addedEnchants := database.AddedSinceFirstImport(fmt.Sprintf("%s/item_first_seen.json", dbDir), database.FirstSeenSubjects{
 		Items:    core.FilterMap(db.Items, simmableItemFilter),
 		Enchants: core.FilterMap(db.Enchants, simmableEnchantFilter),
 	})
 	database.InferPhases(db, database.PhaseInputs{
-		Sources:        database.PhaseSources(sourceInputs),
-		Reagents:       spellReagents,
-		Recipes:        spellRecipes,
-		EnchantRecipes: enchantRecipes,
-		Quests:         questieQuests,
-		RaidMaps:       raidZoneMaps,
-		AddedItems:     addedItems,
-		AddedEnchants:  addedEnchants,
+		Sources:       database.PhaseSources(sourceInputs),
+		Reagents:      spellReagents,
+		Recipes:       spellRecipes,
+		Quests:        questieQuests,
+		RaidMaps:      raidZoneMaps,
+		AddedItems:    addedItems,
+		AddedEnchants: addedEnchants,
 	})
 	database.RemoveDropsNotInForever(db)
 	leftovers := db.Clone()

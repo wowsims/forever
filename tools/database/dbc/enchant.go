@@ -32,7 +32,7 @@ type Enchant struct {
 	EffectName         string
 	IsLive             bool
 	Lvl                int
-	RecipeItemIds      []int // The items that teach the enchant's spell.
+	RecipeItemIds      []int32 // The items that teach the enchant's spell.
 }
 
 // A spell an enchant slot casts off a hit, or hangs a listener on.
@@ -170,6 +170,7 @@ func (enchant *Enchant) ToProtoWithSlots() (*proto.UIEnchant, []EnchantProcSlot)
 		ItemId:             int32(enchant.ItemId),
 		SpellId:            int32(enchant.SpellId),
 		ApplySpellIds:      enchant.ApplySpellIds,
+		RecipeItemIds:      enchant.RecipeItemIds,
 		EffectId:           int32(enchant.EffectId),
 		ClassAllowlist:     GetClassesFromClassMask(enchant.ClassMask),
 		ExtraTypes:         []proto.ItemType{},

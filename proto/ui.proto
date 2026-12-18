@@ -183,6 +183,8 @@ message UIItemSource {
 		SoldBySource sold_by = 4;
 		RepSource rep = 5;
 		PvpSource pvp = 6;
+		TrainerSource trainer = 7;
+		LearnedSource learned = 8;
 	}
 }
 message CraftedSource {
@@ -216,13 +218,28 @@ message RepSource {
 
 message PvpSource {} // gen_db sets it on an item whose name is an honor rank or battleground name.
 
+// An NPC overrides.EnchantTrainers lists for an enchant's spell, with its QuestieDB name, zone and side.
+message TrainerSource {
+	int32 npc_id = 1;
+	string npc_name = 2;
+	int32 zone_id = 3;
+	Faction faction = 4; // The side the trainer teaches. Unknown is both.
+	int32 spell_id = 5; // The spell the trainer teaches.
+}
+
+// A spell a character knows from learning its profession, which SkillLineAbility marks with AcquireMethod 1.
+message LearnedSource {
+	Profession profession = 1;
+	int32 spell_id = 2;
+}
+
 message UIEnchant {
 	// All enchants have an effect ID. Some also have an item ID, others have a spell ID,
 	// and yet others have both item and spell IDs. No single ID alone is enough to
 	// uniquely identify an enchant. Uniqueness requires either effect ID + slot, or
 	// effect ID + item/spell ID.
 	int32 effect_id = 1; // ID of the effect.
-	int32 item_id = 2;   // ID of the enchant "item". Might be 0 if not available.
+	int32 item_id = 2;   // The item that puts the enchant on, such as an armor kit or an Arcanum. 0 for an enchant a spell puts on: its recipes are recipe_item_ids.
 	int32 spell_id = 3;  // ID of the enchant "spell". Might be 0 if not available.
 
 	string name = 4;
@@ -245,9 +262,10 @@ message UIEnchant {
 	Profession required_profession = 12;
 	repeated ItemEffect enchant_effects = 14;
 	EnchantProcKind proc_kind = 18;
-	repeated UIItemSource sources = 19; // Of the enchant's own item and the items that teach it.
+	repeated UIItemSource sources = 19; // Of the enchant's own item and the items that teach it, then the NPCs that teach it, then the profession whose learning teaches it.
 	ProcRate proc_rate = 20;
 	repeated int32 apply_spell_ids = 21; // The spells that put the enchant on an item, which can differ from spell_id: Arcanum of Focus is put on by 22844 and grants 22843.
+	repeated int32 recipe_item_ids = 22; // The items that teach the spell that puts the enchant on.
 }
 
 enum ProcRateKind {
