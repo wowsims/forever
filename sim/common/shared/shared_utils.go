@@ -402,6 +402,15 @@ type SpellDataProc struct {
 // Hand-written code fills it from init, so the item's effect stays generated.
 var DamageProcExtras = map[int32]func(character *core.Character, config *core.SpellConfig){}
 
+// The enemies a chain strikes, in order, by spell id, given the first target and the strikes the spell states:
+// Buriza-Do Spike returns to an enemy it struck before. Only a chain whose spell names no creature types reads it.
+// Hand-written code fills it from init.
+var ChainOrders = map[int32]func(sim *core.Simulation, first *core.Unit, strikes int) []*core.Unit{}
+
+// The outcome a proc's damage rolls in place of its DefenseType's hit table, by spell id: Buriza-Do Spike rolls the
+// spell miss less ranged hit, and the ranged crit. Hand-written code fills it from init.
+var ProcDamageOutcomes = map[int32]OutcomeType{}
+
 // What an item changes on the listener its generated proc builds, by item id, given the wearer, before the
 // handler is set: Felstriker's buff goes up in the instant of the hit that procs it. Hand-written code fills
 // it from init, so the item's effect stays generated.
@@ -746,7 +755,7 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 
 	defenseType := damageDefenseType(config.DefenseType, config.SpellSchool, false)
 	config.DefenseType = defenseType
-	outcome := damageOutcome(defenseType, damage.CannotCrit(), OutcomeDefault)
+	outcome := damageOutcome(defenseType, damage.CannotCrit(), ProcDamageOutcomes[damage.ID])
 	application := damageOutcome(defenseType, true, OutcomeDefault)
 	alwaysHits := damage.AlwaysHits()
 	effect := damage.ProcDamageEffect()
@@ -1014,11 +1023,15 @@ func calcMultiTargetDamageOnAll(sim *core.Simulation, spell *core.Spell, target 
 
 	if !effect.HitsAnArea() {
 		keep := 1.0
-		return spell.CalcCleaveDamageWithVariance(sim, target, int32(effect.ChainTargets), outcome, func(sim *core.Simulation, spell *core.Spell) float64 {
+		chained := func(sim *core.Simulation, spell *core.Spell) float64 {
 			damage := roll(sim, spell) * keep
 			keep *= float64(effect.ChainAmp)
 			return damage
-		})
+		}
+		if order, ok := ChainOrders[row.ID]; ok {
+			return spell.CalcDamageOnEach(sim, order(sim, target, int(effect.ChainTargets)), outcome, chained)
+		}
+		return spell.CalcCleaveDamageWithVariance(sim, target, int32(effect.ChainTargets), outcome, chained)
 	}
 
 	capped := row.MaxTargets > 0
@@ -1902,6 +1915,7 @@ const (
 	OutcomeRangedCanCrit
 	OutcomeRangedNoCrit
 	OutcomeAlwaysHit
+	OutcomeSpellHitRangedCrit
 )
 
 type ProcDamageEffect struct {
@@ -1942,6 +1956,8 @@ func GetOutcome(spell *core.Spell, outcome OutcomeType) core.OutcomeApplier {
 		return spell.OutcomeRangedHit
 	case OutcomeAlwaysHit:
 		return spell.OutcomeAlwaysHit
+	case OutcomeSpellHitRangedCrit:
+		return spell.OutcomeMagicHitAndRangedCrit
 	default:
 		return spell.OutcomeMagicHitAndCrit
 	}
