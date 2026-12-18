@@ -111,8 +111,16 @@ var RaidBossDrops = []BossLoot{
 		Name: "Darlissa",
 		Zone: barrowDeeps,
 		Items: []int32{
+			278556, // Sayaadstep Sandals
+			278670, // Edge of Obsession
 			278916, // Waistguard of Hidden Splendor
 			278964, // Darlissa's Embrace
+			278965, // Lover's Guile
+			278966, // Footpads of Secret Trysts
+			278967, // Kilt of Eternal Devotion
+			278968, // Mantle of Desire
+			278969, // Idol of Primal Attraction
+			279498, // Locket of Forbidden Love
 		},
 	},
 	{
@@ -341,13 +349,17 @@ var RaidBossDrops = []BossLoot{
 			278477, // Sorlandris, Branch of a Thousand Shapes
 			278478, // Temerabor, Greatsword of Reckoning
 			278481, // Final Bloom Spaulders
+			278486, // Mortal King Legguards
 			278487, // Wild God's Favor
 			278495, // King's Covenant
 			279482, // Mantle of Malignant Ascension
 			280205, // Cloak of Wild Majesty
 			280207, // Amalgamation Splitter
 			280208, // Bracers of the Unmade King
+			280209, // Gloves of Stolen Divinity
 			280210, // Ritualforged Breastplate
+			280211, // Bracers of Borrowed Power
+			280212, // Band of Fallen Ambition
 			280213, // Darkened Apotheosis Signet
 			291869, // Wild God's Blessing
 		},

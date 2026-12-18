@@ -152,7 +152,7 @@ func TestEveryCritModCountsAsAuraCrit(t *testing.T) {
 			}
 			table := character.AttackTables[character.CurrentTarget.UnitIndex]
 
-			if got := auto.physicalCritSuppression(table, critPercent+auto.BonusCritPercent) * 100; !WithinToleranceFloat64(tc.wantSuppression, got, 1e-9) {
+			if got := auto.physicalCritSuppression(table, table.Hand(auto), critPercent+auto.BonusCritPercent) * 100; !WithinToleranceFloat64(tc.wantSuppression, got, 1e-9) {
 				t.Errorf("the auto loses %v%% crit, want %v%%", got, tc.wantSuppression)
 			}
 			pseudoStats := character.GetPseudoStatsProto()

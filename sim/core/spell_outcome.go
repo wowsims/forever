@@ -93,6 +93,25 @@ func (spell *Spell) OutcomeRangedHitAndMagicCrit(sim *Simulation, result *SpellR
 	}
 }
 
+// Rolls the spell table's level-based miss, which physical and ranged hit lower and spell hit does not, then the
+// crit chance a ranged attack of the caster has, for the spell's own crit multiplier.
+func (spell *Spell) OutcomeMagicHitAndRangedCrit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
+	missChance := spell.spellChanceToMiss(attackTable, spell.physicalHitChance(attackTable, true))
+	if !sim.Proc(1-missChance, "Magical Hit Roll") {
+		spell.OutcomeAlwaysMiss(sim, result, attackTable)
+		return
+	}
+	partial := result.Outcome
+	if sim.RandomFloat("Physical Crit Roll") < spell.physicalCritChanceUnclamped(attackTable, &attackTable.Ranged, 0) {
+		result.Outcome = OutcomeCrit
+		result.Damage *= spell.CritDamageMultiplier(attackTable)
+		spell.SpellMetrics[result.Target.UnitIndex].countCrit(partial)
+	} else {
+		result.Outcome = OutcomeHit
+		spell.SpellMetrics[result.Target.UnitIndex].countHit(partial)
+	}
+}
+
 func (spell *Spell) OutcomeMagicCrit(sim *Simulation, result *SpellResult, at *AttackTable) {
 	spell.outcomeMagicCrit(sim, result, at, true)
 }
