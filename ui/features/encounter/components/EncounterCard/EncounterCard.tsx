@@ -18,7 +18,7 @@ import { TARGET_FLAGS } from '../../model/target_flags';
 
 export interface EncounterCardProps {
 	name: string;
-	/** The header badge. The current encounter is neither and shows none. */
+	/** The header badge. The current encounter has no source and shows none. */
 	source?: 'preset' | 'my_encounter' | 'saved';
 	encounter: EncounterProto;
 	zoneName?: string;
@@ -240,7 +240,7 @@ export const EncounterCard = ({ name, source, encounter, zoneName, showAttacks =
 };
 
 interface ConnectedEncounterCardProps extends Pick<EncounterCardProps, 'name' | 'encounter'> {
-	/** A preset's card or a saved encounter's. Left out for the current encounter, whose card has no badge. */
+	/** True for a preset, false for a saved encounter or an entry of My encounters, which `myEncounter` tells apart. Left out for the current encounter, whose card has no badge. */
 	preset?: boolean;
 	/** The card of an entry of My encounters, which is no preset. */
 	myEncounter?: boolean;

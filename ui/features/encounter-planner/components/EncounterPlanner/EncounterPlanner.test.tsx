@@ -1324,6 +1324,23 @@ describe('My encounters', () => {
 		expect(choice().textContent).toBe('Second');
 	});
 
+	it('updates an entry picked in the header of a planner started from the +, adding no copy', async () => {
+		storeEncounters([own('First', 200)]);
+		await setup();
+
+		await clickButton('New encounter');
+		const dialog = screen.getByTestId('encounter-planner');
+		await userEvent.click(within(dialog).getByLabelText('Encounter'));
+		await userEvent.click(screen.getByRole('option', { name: 'First' }));
+		expect(within(dialog).getByRole('button', { name: 'Save as copy' })).toBeTruthy();
+		await add('Raid Target', 'Downtime');
+		await clickButton('Save');
+
+		expect(Object.keys(stored())).toEqual(['First']);
+		expect(EncounterProto.fromJson(stored().First as never).plan!.downtimes).toHaveLength(2);
+		expect(choice().textContent).toBe('First');
+	});
+
 	it('stores a preset with a wave picked in the header as New encounter on Save, and leaves the entry the planner opened on as it was', async () => {
 		storeEncounters([own('First', 200)]);
 		const { encounter } = await setup();

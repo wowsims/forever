@@ -115,8 +115,8 @@ included, sits on its target's row, where a switch to an area kind makes it that
 
 **The encounter name** (`encounter:name`) and the mark `encounter:myEncounter` tie the encounter to My encounters, the
 encounters the player built in the planner, in a per-spec `useSavedData` slot keyed by name
-(`ui/features/encounter/hooks/useMyEncounters.ts`). Picking an entry, or storing one from the planner, sets the mark.
-`loadEncounter` (`ui/features/encounter/model/encounter_list.ts`) sets it for an entry of My encounters alone. The
+(`ui/features/encounter/hooks/useMyEncounters.ts`). `loadEncounter` (`ui/features/encounter/model/encounter_list.ts`)
+marks an entry of My encounters and clears the mark for anything else, and storing an entry from the planner sets it. The
 Saved Encounters panel saves an encounter without it, so a preset or a saved encounter never loads marked. The mark is
 in the encounter proto, so the autosave keeps it through a reload, and `withoutMyEncounter`
 (`ui/sim/state/my_encounter_sharing.ts`) drops it from every export and import, so an imported encounter under an entry's
@@ -132,7 +132,8 @@ encounters are not in them. `encounterPick` decides which entry the live encount
 - A named encounter with no match shows its name, with "(imported)" when an entry has that name.
 
 The planner's draft takes up the plan of an encounter picked there. A picked entry of My encounters is the one Save
-updates. A preset or a saved encounter is no entry, so Save adds it as a new one. A fight with a plan (`hasPlan()` in `ui/sim/raid/encounter.ts`: an event
+updates, in a planner started from the + too. A preset or a saved encounter is no entry, so Save adds it as a new one
+when it has a name or a plan, as it does any encounter. A fight with a plan (`hasPlan()` in `ui/sim/raid/encounter.ts`: an event
 in any lane) has its execute proportions in the planner's header only, and the Encounter panel shows them for a
 simple fight.
 

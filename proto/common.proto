@@ -734,8 +734,8 @@ message PresetEncounter {
 	repeated PresetTarget targets = 2;
 	HealingModel healing_model = 3; // The healing a tank receives in the encounter, which applying the preset gives a tank.
 	EncounterPlan plan = 4;
-	double duration = 5; // Seconds. Applying the preset sets the fight's duration to it, and 0 keeps the current one.
-	double duration_variation = 6; // Seconds. Applying the preset sets it with the duration, and 0 keeps the current one.
+	double duration = 5; // Seconds, the fight's duration for the preset. The generated sim tables carry Onyxia's to the UI.
+	double duration_variation = 6; // Seconds, beside the duration.
 }
 
 enum DamageAmpType {

@@ -240,6 +240,8 @@ export const EncounterPlanner = ({ open, onOpenChange, replaced, showExecuteProp
 	const [snapshot, setSnapshot] = useState<EncounterSnapshot>();
 	// What the planner edits: the encounter it opened on, or the one picked last in the header.
 	const [origin, setOrigin] = useState<{ name: string; myEncounter: boolean }>();
+	// A pick in the header ends a start from the +, though Cancel still puts back what the + replaced.
+	const [picked, setPicked] = useState(false);
 	const [openedWith, setOpenedWith] = useState(false);
 	if (open !== openedWith) {
 		setOpenedWith(open);
@@ -262,6 +264,7 @@ export const EncounterPlanner = ({ open, onOpenChange, replaced, showExecuteProp
 			setOrigin({ name: encounter.getName(), myEncounter: encounter.isMyEncounter() });
 			setDraft({ plan: encounter.getPlan(), targets: encounter.getTargets() });
 			setSelected(undefined);
+			setPicked(false);
 		}
 	} else if (draft.targets !== targets) {
 		// The store remaps its own plan when targets move. The draft follows the same way.
@@ -276,6 +279,7 @@ export const EncounterPlanner = ({ open, onOpenChange, replaced, showExecuteProp
 		setDraft({ plan: encounter.getPlan(), targets: encounter.getTargets() });
 		setOrigin({ name: encounter.getName(), myEncounter: encounter.isMyEncounter() });
 		setSelected(undefined);
+		setPicked(true);
 	};
 
 	const close = (nextOpen: boolean) => {
@@ -350,7 +354,8 @@ export const EncounterPlanner = ({ open, onOpenChange, replaced, showExecuteProp
 
 	// The entry the planner edits: the encounter was marked as one when it opened or was picked in the header, under
 	// the name it had then.
-	const entry = origin?.myEncounter && !replaced ? myEncounters.entries.find(entry => entry.name === origin.name) : undefined;
+	const startedNew = !!replaced && !picked;
+	const entry = origin?.myEncounter && !startedNew ? myEncounters.entries.find(entry => entry.name === origin.name) : undefined;
 
 	// The list holds an entry without the mark, which the encounter takes once it is stored.
 	const store = (replacing?: string) => {
@@ -368,7 +373,7 @@ export const EncounterPlanner = ({ open, onOpenChange, replaced, showExecuteProp
 	// name (a typed one counts) or holds an event in any lane.
 	const save = () => {
 		encounter.setPlan(draft.plan);
-		if (entry || replaced || encounter.getName() || encounter.hasPlan()) return store(entry?.name);
+		if (entry || startedNew || encounter.getName() || encounter.hasPlan()) return store(entry?.name);
 		onOpenChange(false);
 	};
 
@@ -403,7 +408,7 @@ export const EncounterPlanner = ({ open, onOpenChange, replaced, showExecuteProp
 			onAdd={add}
 			onAddTarget={addTarget}
 			onSave={save}
-			onSaveCopy={replaced ? undefined : () => store()}
+			onSaveCopy={startedNew ? undefined : () => store()}
 			onDelete={entry && deleteEntry}
 			deleteName={entry?.name}
 		/>

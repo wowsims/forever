@@ -75,7 +75,7 @@ export const CUSTOM_ENCOUNTER = -1;
 // No option has it, so the picker shows the name the encounter goes by.
 const UNLISTED_ENCOUNTER = -2;
 
-export interface EncounterPick {
+interface EncounterPick {
 	/** The index in the list of the entry the live encounter is, CUSTOM_ENCOUNTER or UNLISTED_ENCOUNTER. */
 	value: number;
 	/** The text the picker shows in place of the picked entry's name, or with no entry picked. */

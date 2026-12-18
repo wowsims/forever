@@ -9,7 +9,7 @@ export interface SimEncounterPickerViewProps {
 	id?: string;
 	/** The spec's preset encounters, then My encounters, then the saved ones. */
 	entries: ReadonlyArray<Pick<PickableEncounter, 'name' | 'preset' | 'myEncounter'>>;
-	/** The index in `entries` of the one the live encounter is, or a value no entry has, which shows `shown` or else Custom. */
+	/** The index in `entries` of the one the live encounter is, CUSTOM_ENCOUNTER, which lists Custom, or a value no entry has, which shows `shown`. */
 	picked: number;
 	/** The text the trigger shows in place of the picked entry's name, or with no entry picked: an edited or imported encounter's. */
 	shown?: string;

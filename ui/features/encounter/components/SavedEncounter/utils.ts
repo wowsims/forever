@@ -6,7 +6,7 @@ import type { SavedDataPanelEntry } from '@ui-kit/SavedDataPanel';
 
 import { giveTankHealing, loadEncounter, presetEncounters } from '../../model/encounter_list';
 
-// Saved without the My encounters mark, so loading the entry cannot tie the encounter to an entry of My encounters.
+// Saved without the My encounters mark, so a stored or exported entry never carries it.
 export const encounterData = (encounter: Encounter): SavedEncounter => SavedEncounter.create({ encounter: { ...encounter.toProto(), myEncounter: false } });
 
 export const serializeEncounter = (data: SavedEncounter): string => JSON.stringify(SavedEncounter.toJson(data));
