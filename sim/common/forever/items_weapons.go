@@ -762,15 +762,12 @@ func init() {
 		default:
 			panic(fmt.Sprintf("Fatal Wound: %d's third effect states %d%% health, which starts no execute phase", row.ID, health))
 		}
-		deal := config.ApplyEffects
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			multiplier := spell.DamageMultiplier
+		scaleProcDamage(config, func(_ *core.Simulation, target *core.Unit) float64 {
 			if target.IsBelowExecuteHealth(health) {
-				spell.DamageMultiplier *= bonus
+				return bonus
 			}
-			deal(sim, target, spell)
-			spell.DamageMultiplier = multiplier
-		}
+			return 1
+		})
 	}
 	shared.DamageProcExtras[9425] = fatalWound
 	shared.DamageProcExtras[9475] = fatalWound
@@ -802,6 +799,23 @@ func init() {
 			frost(sim, target, spell)
 			fire.Cast(sim, target)
 		}
+	}
+
+	// Riftbite
+	// https://www.wowhead.com/forever/item=278665/riftbite
+	//
+	// Chance on hit: Deal 70 Arcane damage to the target. Deals 3 times as much damage if the target is
+	// casting.
+	//
+	// Casting target in EV-0316.
+	shared.DamageProcExtras[278665] = func(_ *core.Character, config *core.SpellConfig) {
+		factor := spelldata.MustFind(1309191).EffectAtIndex(1).BaseValue()
+		scaleProcDamage(config, func(sim *core.Simulation, target *core.Unit) float64 {
+			if target.Hardcast.Expires > sim.CurrentTime {
+				return factor
+			}
+			return 1
+		})
 	}
 
 	// Buriza-Do Kyanon
@@ -1003,14 +1017,13 @@ func init() {
 		row := spelldata.MustFind(1294477)
 		perStack := row.EffectN(1).Average() / 100
 		static := character.RegisterAura(spelldata.AuraConfig(row))
+		scaleProcDamage(config, func(*core.Simulation, *core.Unit) float64 {
+			return 1 + perStack*float64(static.GetStacks())
+		})
 		deal := config.ApplyEffects
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			stacks := static.GetStacks()
-			multiplier := spell.DamageMultiplier
-			spell.DamageMultiplier *= 1 + perStack*float64(stacks)
 			deal(sim, target, spell)
-			spell.DamageMultiplier = multiplier
-			if stacks > 1 {
+			if static.GetStacks() > 1 {
 				static.SetStacks(sim, 1)
 			}
 		}
@@ -1139,6 +1152,17 @@ func newEntryRateItemEffect(itemID int32, spellID int32, apply func(character *c
 			apply(agent.GetCharacter(), ppm)
 		}
 	})
+}
+
+// Each cast of the proc deals its damage times the factor the target gives at that moment.
+func scaleProcDamage(config *core.SpellConfig, factor func(sim *core.Simulation, target *core.Unit) float64) {
+	deal := config.ApplyEffects
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		multiplier := spell.DamageMultiplier
+		spell.DamageMultiplier *= factor(sim, target)
+		deal(sim, target, spell)
+		spell.DamageMultiplier = multiplier
+	}
 }
 
 // The procs per minute the item's chance-on-hit entry for the spell carries, or 0 where it states none.

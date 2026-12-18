@@ -1536,6 +1536,14 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Buriza-Do Kyanon: no proc row; a log fit not yet validated (EV-0314)",
 		Source:  "observed",
 	},
+	// Observed PPM in EV-0316.
+	{
+		ItemID:  278665,
+		SpellID: 1309191,
+		PPM:     4,
+		Reason:  "Riftbite: no proc row; a log fit not yet validated (EV-0316)",
+		Source:  "observed",
+	},
 	// TODO: The rates below are vanilla and TBC carry-overs, simulator assumptions or old community tests, and
 	// none has been measured on this server. Replace each with a measured rate, its Source the id of a
 	// docs/evidence file, when logs exist.

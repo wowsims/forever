@@ -2934,19 +2934,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Deal 70 Arcane damage to the target. Deals 3 times as much damage if the target is casting.
-	// https://www.wowhead.com/forever/spell=1309191
-	// unsupported: states no rate
-	// trigger 1309191 (0%, core.CallbackEmpty, core.ProcMaskUnknown)
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309191, BuffSpellID: 1309191, IsWeaponProc: true},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 278665, ItemName: "Riftbite"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// Reduces the duration of all poison effects applied to you by 10%.
 	// https://www.wowhead.com/forever/spell=1294777
 	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
@@ -4559,6 +4546,14 @@ func RegisterAllProcs() {
 	shared.NewSpellDataProc(shared.SpellDataProc{TriggerSpellID: 1308843, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 278661, ItemName: "Hexcalibur"},
+		})
+
+	// Deal 70 Arcane damage to the target. Deals 3 times as much damage if the target is casting.
+	// https://www.wowhead.com/forever/spell=1309191
+	// trigger 1309191 (4 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309191, BuffSpellID: 1309191, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 278665, ItemName: "Riftbite"},
 		})
 
 	// Deal 54 Frost damage and slow movement speed by 40% for 5s. Strikes up to 2 additional nearby enemies,
