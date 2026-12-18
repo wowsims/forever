@@ -1,15 +1,19 @@
 import { useEnchantDescription } from '@features/gear/hooks/useEnchantDescription';
 import { enchantActionId } from '@features/gear/model/item_data';
-import type { ItemSlot } from '@generated/proto/common';
+import type { ItemQuality, ItemSlot } from '@generated/proto/common';
 import type { UIEnchant as Enchant } from '@generated/proto/ui';
 import { useActionId } from '@sim/hooks/useActionId';
 import { GameAnchor } from '@ui-kit/GameAnchor';
 import { GameIcon } from '@ui-kit/GameIcon';
 import { Icon } from '@ui-kit/Icon';
+import { itemQualityClassName } from '@ui-kit/utils/css';
+import clsx from 'clsx';
 import { memo, useCallback, useMemo } from 'react';
 
 export interface EnchantPresetTileViewProps {
 	name: string;
+	/** The name's color, as a row of the gear picker's Enchants tab gives it. */
+	quality?: ItemQuality;
 	effect?: string;
 	iconUrl?: string;
 	href?: string;
@@ -17,7 +21,7 @@ export interface EnchantPresetTileViewProps {
 	onToggle: () => void;
 }
 
-export const EnchantPresetTileView = ({ name, effect, iconUrl, href, checked, onToggle }: EnchantPresetTileViewProps) => (
+export const EnchantPresetTileView = ({ name, quality, effect, iconUrl, href, checked, onToggle }: EnchantPresetTileViewProps) => (
 	<GameAnchor
 		className="flex min-w-0 items-center gap-2 border border-border p-2 text-foreground hover:bg-surface-hover hover:text-foreground aria-checked:border-primary"
 		testId="bulk-enchant-tile"
@@ -34,7 +38,7 @@ export const EnchantPresetTileView = ({ name, effect, iconUrl, href, checked, on
 		</span>
 		<GameIcon as="div" className="size-8 shrink-0" iconUrl={iconUrl || undefined} />
 		<span className="flex min-w-0 flex-col">
-			<span className="truncate">{name}</span>
+			<span className={clsx('truncate', itemQualityClassName(quality))}>{name}</span>
 			{effect && <span className="truncate text-xs text-gray-400">{effect}</span>}
 		</span>
 	</GameAnchor>
@@ -57,6 +61,7 @@ export const EnchantPresetTile = memo(({ slot, enchant, checked, onToggle }: Enc
 	return (
 		<EnchantPresetTileView
 			name={enchant.name}
+			quality={enchant.quality}
 			effect={description === enchant.name ? undefined : description}
 			iconUrl={iconUrl}
 			href={href}
