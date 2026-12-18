@@ -1,7 +1,6 @@
 # EV-0315: A sub-zone counts as the areas of the zone it lies in
 
-- Claim: A sub-zone counts in game as its own areas and as the areas of every zone it lies in, so an effect that needs
-  an area holds there when only the parent zone lists that area.
+- Claim: In game a sub-zone counts as its own areas and as the areas of every zone it lies in.
 - Sources: a screenshot and a VOD of one Hyjal Summit raid, posted on the pull request by the player who wore the
   trinket (https://www.youtube.com/watch?v=TsGubu8AUyM)
 - Game build: not recorded
@@ -11,8 +10,10 @@
 ## Method
 
 Wear Cleansed Vilebranch Medallion (270275), which grants Authority only in Forest and Grassland areas. Fight the boss
-that stands in The Undergrove (16805). The game files give The Undergrove Swamp, Haunted and Cavernous, and its parent
-zone Hyjal Summit (16597) Forest and Grassland and Mountainous. Watch whether Authority is up.
+that stands in The Undergrove (16805). Watch whether Authority is up. The game files give these areas:
+
+- The Undergrove: Swamp, Haunted and Cavernous.
+- Its parent zone Hyjal Summit (16597): Forest and Grassland, and Mountainous.
 
 ## Findings
 

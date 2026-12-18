@@ -110,7 +110,7 @@ func TestInheritZoneAreas(t *testing.T) {
 
 	InheritZoneAreas(db)
 	forestMountainSnow := []proto.AreaType{proto.AreaType_AreaTypeForestGrassland, proto.AreaType_AreaTypeMountainous, proto.AreaType_AreaTypeSnowy}
-	if got := db.Zones[1].AreaTypes; !slices.Equal(got, forestMountainSnow[:2]) {
+	if got := db.Zones[1].AreaTypes; !slices.Equal(got, []proto.AreaType{proto.AreaType_AreaTypeForestGrassland, proto.AreaType_AreaTypeMountainous}) {
 		t.Errorf("the raid reads %v, want only its own areas", got)
 	}
 	if got := db.Zones[2].AreaTypes; !slices.Equal(got, forestMountainSnow) {
