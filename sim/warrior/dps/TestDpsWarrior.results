@@ -424,6 +424,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDpsWarrior-AllItems-Buriza-DoKyanon-278957"
+ value: {
+  dps: 583.08362
+  tps: 511.17593
+  dtps: 2.94371
+  hps: 45.34333
+ }
+}
+dps_results: {
  key: "TestDpsWarrior-AllItems-CadaverousGarb"
  value: {
   dps: 611.55826
