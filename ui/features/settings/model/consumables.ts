@@ -11,7 +11,7 @@ import type { StoreField } from '@sim/hooks/useStoreField';
 import { Player } from '@sim/player/player';
 import { ActionId } from '@sim/proto/action_id';
 import type { Database } from '@sim/proto/database';
-import { pseudoStatArrayOf, statArrayOf, UnitStat, unitStatsOf } from '@sim/proto/stats';
+import { pseudoStatArrayOf, RATING_CHANNELS, statArrayOf, UnitStat, unitStatsOf } from '@sim/proto/stats';
 import { consumableAllowed, consumableOrderOf, consumablePseudoStatsOf, consumableStatsOf, consumableUniverse, orderedByEp } from '@sim/settings/consumables';
 import { formatList } from '@sim/utils/format';
 import { memoLast } from '@sim/utils/misc';
@@ -333,14 +333,14 @@ interface Lost {
 	stats: Array<string>;
 }
 
-const CRIT_PERCENTS = [PseudoStat.PseudoStatMeleeCritPercent, PseudoStat.PseudoStatSpellCritPercent, PseudoStat.PseudoStatRangedCritPercent];
+const CRIT_PERCENTS: ReadonlyArray<PseudoStat> = RATING_CHANNELS.get(Stat.StatCritRating)!.channels;
 
 // The names of the stats and percents behind amount keys, the three crit percents as one Crit.
 const statNamesOf = (keys: ReadonlyArray<string>): Array<string> => {
 	const names = keys.map(key => {
 		const [kind, id] = key.split(' ');
 		if (kind === 'stat') return translateStat(Number(id));
-		return CRIT_PERCENTS.includes(Number(id)) ? i18n.t('common.stats.crit') : translatePseudoStat(Number(id));
+		return CRIT_PERCENTS.includes(Number(id)) ? translateStat(Stat.StatCritRating) : translatePseudoStat(Number(id));
 	});
 	return [...new Set(names)];
 };

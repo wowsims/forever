@@ -6,7 +6,6 @@ import {
 	familyState,
 	mobTypeState,
 	toggleHint,
-	unitStatAmounts,
 	VERSUS_PRESSED,
 	VERSUS_TONES,
 	type VersusCondition,
@@ -25,6 +24,7 @@ import { useSim } from '@sim/context/SimHostContext';
 import { useActionId } from '@sim/hooks/useActionId';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { ActionId } from '@sim/proto/action_id';
+import { unitStatAmounts } from '@sim/proto/stats';
 import { encounterAreaTypes, isTerrain } from '@sim/raid/encounter';
 import { AccordionItem } from '@ui-kit/Accordion';
 import { Button } from '@ui-kit/Button';

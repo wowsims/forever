@@ -349,7 +349,7 @@ const RATING_WEIGHTED_PERCENT_PSEUDO_STATS = new Map<PseudoStat, { root: Stat; p
 // per percent point. Each percent's weight measures its own channel alone: melee attacks, ranged attacks or
 // spells. RatingChannelTable in sim/core/unit.go is the back end's copy of the same channels, and the two are
 // kept in sync by hand.
-const RATING_CHANNELS = new Map<Stat, { channels: [PseudoStat, PseudoStat, PseudoStat]; perPercent: number }>([
+export const RATING_CHANNELS: ReadonlyMap<Stat, { channels: readonly [PseudoStat, PseudoStat, PseudoStat]; perPercent: number }> = new Map([
 	[
 		Stat.StatHitRating,
 		{
@@ -895,10 +895,62 @@ export function computeStatAttribution(
 	return { base: baseDelta, gear: gearDelta, talents: talentsDelta, buffs: buffsDelta, consumes: consumesDelta, debuffs: debuffsDelta, final: finalStats };
 }
 
+const signedAmount = (value: number): string => `${value > 0 ? '+' : ''}${Number(value.toFixed(2))}`;
+
+/** A percent bonus as the UI shows it, with its sign and to two decimals, as "+1.5%". */
+export const signedPercent = (percent: number): string => `${signedAmount(percent)}%`;
+
 // A stat bonus as the UI shows it, with its sign. A rating the game shows as a percent reads as that percent.
 export const signedStatAmount = (stat: Stat, value: number): string => {
 	const unitStat = UnitStat.fromStat(stat);
-	const percent = unitStat.isPercentRating();
-	const shown = percent ? unitStat.convertRatingToPercent(value)! : value;
-	return `${shown > 0 ? '+' : ''}${Number(shown.toFixed(2))}${percent ? '%' : ''}`;
+	return unitStat.isPercentRating() ? signedPercent(unitStat.convertRatingToPercent(value)!) : signedAmount(value);
+};
+
+/** The stats unit stats hold, by Stat, leaving out zeros. */
+export const statMapOf = (unitStats: UnitStats | undefined): Record<number, number> =>
+	Object.fromEntries(
+		Stats.fromProto(unitStats)
+			.asProtoArray()
+			.flatMap((value, stat) => (value !== 0 ? [[stat, value]] : [])),
+	);
+
+export interface StatAmount {
+	key: string;
+	stat?: Stat;
+	name: string;
+	/** Signed, as "+35" or "+1%". */
+	amount: string;
+}
+
+/**
+ * Each stat and percent unit stats hold. A percent equal on a rating's three channels reads as one, "+1% Crit". A ranged
+ * hit or crit percent holds the melee share, so one equal to the melee percent is left out. Ranged haste is a channel of
+ * its own and stays.
+ */
+export const unitStatAmounts = (unitStats: UnitStats | undefined): Array<StatAmount> => {
+	const percents = new Map<PseudoStat, number>();
+	unitStats?.pseudoStats.forEach((value, pseudoStat) => value !== 0 && percents.set(pseudoStat, value));
+	const channels: Array<StatAmount> = [];
+	RATING_CHANNELS.forEach(({ channels: [melee, ranged, spell] }, rating) => {
+		const value = percents.get(melee);
+		if (value === undefined) return;
+		const all = percents.get(ranged) === value && percents.get(spell) === value;
+		if (all || (rating !== Stat.StatHasteRating && percents.get(ranged) === value)) percents.delete(ranged);
+		if (!all) return;
+		percents.delete(melee);
+		percents.delete(spell);
+		channels.push({ key: `percent-${Stat[rating]}`, name: translateStat(rating), amount: signedPercent(value) });
+	});
+	return [
+		...Object.entries(statMapOf(unitStats)).map(([key, value]) => {
+			const stat = Number(key) as Stat;
+			return { key: `stat-${stat}`, stat, name: translateStat(stat), amount: signedStatAmount(stat, value) };
+		}),
+		...channels,
+		...[...percents].map(([pseudoStat, value]) => ({
+			key: `percent-${PseudoStat[pseudoStat]}`,
+			name: translatePseudoStat(pseudoStat),
+			amount: signedPercent(value),
+		})),
+	];
 };

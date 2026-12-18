@@ -1,4 +1,4 @@
-import { conditionName, statMapOf, unitStatAmounts, type VersusChip, versusStatLines } from '@features/gear/model/versus_state';
+import { conditionName, type VersusChip, versusStatLines } from '@features/gear/model/versus_state';
 import { ArmorType, Class, HandType, ItemType, PseudoStat, RangedWeaponType, SpellSchool, Stat, type UnitStats, WeaponType } from '@generated/proto/common';
 import { RepLevel, type UIEnchant as Enchant, type UIItem as Item } from '@generated/proto/ui';
 import i18n from '@i18n/config';
@@ -14,7 +14,7 @@ import {
 import { PlayerClasses } from '@sim/player/classes';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import { classNames, REP_LEVEL_NAMES } from '@sim/proto/names';
-import { pseudoStatArrayOf, statArrayOf, UnitStat } from '@sim/proto/stats';
+import { pseudoStatArrayOf, statArrayOf, statMapOf, UnitStat, unitStatAmounts } from '@sim/proto/stats';
 import type { ItemTooltipData, SetTooltipData } from '@sim/proto/tooltips';
 import { textClassNameForClass } from '@sim/proto/utils';
 import { escapeRegExp } from '@sim/utils/misc';
