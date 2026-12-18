@@ -2,13 +2,15 @@
 
 - Claim: each weapon below procs at the rate its section gives, priced on each landed hit's weapon base speed. A rate
   is measured where 5 or more wearers of more than one class give it, a lone-unit rate agrees and its 95% interval is
-  within 10% of it either side. Every other rate is observed. Dreampiercer's logs give no rate.
+  within 10% of it either side, except in a section that names a later count, which takes that count's test. Every
+  other rate is observed. Dreampiercer's logs give no rate.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, raid zones 3001 to 3006), the reports each section lists. Each
   count takes the stream of every wearer of its weapon in the report index on 2026-12-11 17:49 UTC.
 - Game build: 1.60.1.71346, which every region listed from 2026-12-09 00:58 UTC. The reports are other players', so the
   hotfix each player ran is not recorded
 - Date: 2026-12-09 to 2026-12-11
 - Pull request: #1536
+- Later count: Hexcalibur, §Count of the 2026-11-24 to 2026-12-14 reports
 
 ## Method
 
@@ -165,21 +167,24 @@ Reports: r6KTLdhcAPHMYGaw.
 
 ## Hexcalibur (278661)
 
+- Count: §Count of the 2026-11-24 to 2026-12-14 reports
 - Proc: weapon proc 1308843, a buff on the wearer
-- Rate: 1.95 PPM, observed
+- Rate: 2 PPM, measured
 
-3,267 procs on 31,226 rolling hits, 17 wearers, 24 runs: all hits 1.96 [1.91, 2.02]. Observed: every wearer is a
-paladin, so no other class checks the paladins' count. One-hand white 1.76 [1.49, 2.09], 92 procs on 981 lone units, 16
-wearers. Direct: window [-20, 100] ms, median 0 ms. Reports from 2026-12-09 to 2026-12-11.
+30,485 procs on 283,249 rolling hits, 192 wearers, 362 runs: all hits 2.018 [1.991, 2.045]. Measured on paladins alone,
+since no other class is seen wielding it (owner ruling, 2026-12-14). Both lone-unit rates agree, and the interval lies
+within 1.4% of the read. One-hand white 1.953 [1.832, 2.082], 968 procs on 9,294 lone units, 179 wearers. Specials,
+which are Holy Strike, 2.001 [1.922, 2.082], 1,697 procs on 15,905 lone units, 188 wearers. Direct: window [-20, 100]
+ms, median 0 ms, 98th percentile 0 ms, 939 isolated hits. Dropping the swapped stretches (143 active minutes, 2.7% of
+hits, in 14 runs) moved the read from 1.963 to 2.018. Each of those stretches had 17 to 218 procs due and logged none.
+Procs from 2026-12-10 to 2026-12-14.
 
-| Class   | Wearers | Procs |   Hits |
-| ------- | ------: | ----: | -----: |
-| Paladin |      17 | 3,267 | 31,226 |
+| Class   | Wearers |  Procs |    Hits |
+| ------- | ------: | -----: | ------: |
+| Paladin |     192 | 30,485 | 283,249 |
 
-Reports: 3nV8LKmHMNrCAwPh; 4WHDZgb8vyk9p6mP; 8hgwRnYmzv3PLba9; AVTZgwy1GdkJqWP3; CNmdtLGBz9MjPyHc; ChdGqaF9XDWBxRmH;
-HhMzpGRmBF9wvr1k; KnzwRBGQjFAPZahg; L3HY2c4bzBtWpjVv; Qam7zwDjpNh82xWZ; RCGyHxb7ZTXarBgV; TPpJ9mrMcHGzb4Qj;
-YnFwDMAaqPBJZhrX; ZC1LYnmqVv9MPKNA; ZdTAmcKBayvQ2Yw7; Ztc284mYaHJ1fypG; b1WxfVPN3GHDhm6Y; gNqBbMCJXpxd2z36;
-hxVKWr2Cnmk9DYj6; pzq1raFVAcQ8yTvN; qK7VN1Fb3gcPC9DZ; rKbzcpZgYV2P3FvA; rPGHQb6wDpz7g2cv; yMjkGQBY1aKr4ngw.
+Reports, the 10 of 358 with the most procs: ZQmYjA7DzrFBMnNR; 2NTMXW1mrvtHc9Kx; rPGHQb6wDpz7g2cv; 9tFybAvMTP468qzV;
+k18QnRYMd7ztB4FP; L4f7HwqCAF3TKzrd; NYRTznjhXg1trxyG; 2pmdDF9kRNLAZfBG; pNjMBTJw9vnFxQPc; rKbzcpZgYV2P3FvA.
 
 ## Dreampiercer (278202)
 
@@ -199,3 +204,14 @@ McmTGLWg6ZhRBdjx; NKbFLRaAhtVQjp3W; Nfx3JWTgrvw4cHmq; P3TXpyCgRLWJZq68; PbCY9dNM
 V9JcQwzrY7fMdTXt; YXTy8qQfBcv1NMzW; abB74g23MD9NFhkW; bP2JYjWpkXBdHG4h; bX3PQMDZNAqc72ap; jQ7H1tgZX9PdRD2q;
 kpNFKw6h4yZGWTRC; nQ79aP2zfTtq8cMY; ndcVkMGwmARy37TD; ptwBX79vrD13mPf8; q186nNbrhFTQvcpZ; qFwn1Zmc9d76jTRH;
 qgmb6FX8ZArdp1PK; vbD4yPLxNXnQM3Vk; y63KT2NRbJqYFtD7.
+
+## Count of the 2026-11-24 to 2026-12-14 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com), every report from 2026-11-24 01:00 UTC on that shows a wearer of
+  Hexcalibur; 358 reports in all, and Hexcalibur's section lists the 10 with the most procs
+- Game build: 1.60.1.71346, which every region listed from 2026-12-09 00:58 UTC; the hotfix each player ran is not
+  recorded
+- Date: 2026-12-10 to 2026-12-14
+- Pull request: #1573
+
+Run EV-0136 §Count of the 2026-11-24 to 2026-12-14 reports on Hexcalibur.

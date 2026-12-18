@@ -1,7 +1,7 @@
 # EV-0186: Proc rates of three weapons from the 2026-11-24 sweep
 
 - Claim: each weapon below procs at the rate its section gives, priced on the weapon base speed of each hit that rolls
-  it; Winter's Bite's rate is measured, and Ragehammer's and Whipfang's Skinsearer's observed.
+  it; Winter's Bite's and Ragehammer's rates are measured, and Whipfang's Skinsearer's observed.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each weapon's section lists, from
   every wearer stream on disk for the three weapons; 25 reports in all for them, of the count's 36
 - Game build: 1.60.1.70862 to 1.60.1.71037 by report date (70888 from 2026-11-10 15:11 UTC in the US and 2026-11-11
@@ -12,6 +12,7 @@
 - Date: 2026-11-06 to 2026-11-23
 - Pull request: #1198
 - Later count: Whipfang's Skinsearer and Winter's Bite, §Count of the 2026-11-05 to 2026-12-08 reports
+- Later count: Ragehammer, §Count of the 2026-11-24 to 2026-12-14 reports
 
 ## Method
 
@@ -20,40 +21,43 @@ sweep covers four weapons: the three here and Hedgecutter, whose home is EV-0183
 version 18 only on melee-table strike procs and on Torturing Poker, and touches none of these weapons. Count paladins in
 a rate by EV-0155's and EV-0156's rolls. Do so wherever their rate does not read apart from the other classes'. This
 follows the owner ruling of 2026-11-23 and EV-0184. The sweep's counts leave paladins out and keep their lone white
-swings of one-hand wearers as a check. Ragehammer's paladin check reads 1.93 [1.42, 2.57] against 2.02 on all hits, not
-apart. Paladins in at that rate, on as many hits per lone unit as the shamans', read 2.00, so the rate is 2.0 either
-way. Hedgecutter's paladin wearers all carry an off-hand item, so the count holds no paladin check for it. The sweep
-cuts at 2026-11-24 01:00 UTC for the 2026-11-23 hotfix. Its note reads "Fixed an issue where a few spells and abilities
-were causing more weapon procs than intended". One Hedgecutter report, dCzLqgx2cBH31Jwb, runs on to 07:44 UTC.
+swings of one-hand wearers as a check. The sweep cuts at 2026-11-24 01:00 UTC for the 2026-11-23 hotfix. Its note reads
+"Fixed an issue where a few spells and abilities were causing more weapon procs than intended".
 
 Scripts and inputs, in `forever-sweep-auto`: the run `runs/2026-11-24-1450`, whose `results.json` (`analyze.py` version
 19, cache `cache_v18`) holds each weapon's count. Take the rate as each result's `all_hits`, matched on item and
 `effect_spell`. Round it to the nearest 0.05 at full precision. The result's `ppm`, a lone-unit rate where one has
 enough procs, sets no rate. Give a lone-unit rate from fewer than 5 wearers a Poisson interval on its procs.
 
-## Rates
+## Ragehammer (item 10626, spell 12686): 2, measured
 
-Rate is the override row's rate. The one-hand white and specials columns give the read and, in parentheses, the procs.
+- Count: §Count of the 2026-11-24 to 2026-12-14 reports
 
-| Weapon     |  Item | Rate | Call     | All hits [95%]    | Procs / hits | Wearers | One-hand white | Specials |
-| ---------- | ----: | ---: | -------- | ----------------- | -----------: | ------: | -------------- | -------- |
-| Ragehammer | 10626 |    2 | observed | 2.02 [1.87, 2.16] |  536 / 4,311 |       5 | 2.01 (161)     | 3.56 (9) |
+6,344 procs on 51,298 rolling hits, 60 wearers, 65 runs, in the main hand: all hits 2.005 [1.956, 2.051]. The rate is
+all hits, which the one-hand white and specials rates agree with. It is measured: wearers of three classes give it, and
+its interval lies within 2.5% of the read. The rate rests on the count's rules. With paladins out it reads 1.958, which rounds
+to 1.95. Before the swap drop it reads 1.916. The procs run from 2026-11-25 to 2026-12-13.
 
-## Ragehammer (item 10626, spell 12686): 2, observed
+- One-hand white: 1.960 [1.836, 2.079], 912 procs on 7,546 lone units, 57 wearers. Without paladins it reads 1.899
+  [1.746, 2.065], 582 procs on 4,969 lone units, 35 wearers.
+- Specials: 2.018 [1.886, 2.145], 577 procs on 4,637 lone units, 50 wearers.
+- Paladins' lone units: one-hand white 2.077 [1.906, 2.217], 330 procs on 2,577 lone units, 22 wearers. Specials 2.110
+  [1.941, 2.273], 333 procs on 2,559 lone units, 21 wearers.
+- Paladins: in, since their read is not apart. Paladins alone read 2.037 [1.989, 2.083], 3,880 procs, and the other
+  classes 1.958 [1.870, 2.040], 2,464 procs.
+- Swapped stretches: dropping them (84 active minutes, 4.5% of hits, in 6 runs) moved the read from 1.916 to 2.005.
+- Direct: window [-20, 100] ms, median 0 ms, 98th percentile 0 ms, 787 isolated hits.
+- Left out: 23 runs of druids who cast a form or a feral ability.
 
-536 procs on 4,311 rolling hits, 5 wearers, 5 runs, in the main hand: all hits 2.02 [1.87, 2.16]. The rate is all hits,
-which the one-hand white rate agrees with. Observed: every wearer is a shaman. One-hand white: 2.01 [1.70, 2.28], 161
-procs on 1,301 lone units, 5 wearers. Specials: 3.56 [2.12, 5.72], 9 procs on 41 lone units, 5 wearers, every one a
-Stormstrike. The paladin check sets no rate. Lone white swings read 1.93 [1.42, 2.57], 47 procs on 394 lone units, 3
-wearers (a Poisson interval: under 5 wearers). Direct: window [-20, 100] ms, median 0 ms, 98th percentile 0 ms, 147
-isolated hits. Left out: 2 of 7 runs in Cat or Bear Form. Reports from 2026-11-16 to 2026-11-23.
+| Class   | Wearers | Procs |   Hits |   PPM |
+| ------- | ------: | ----: | -----: | ----: |
+| Paladin |      22 | 3,880 | 30,890 | 2.037 |
+| Shaman  |      34 | 1,863 | 15,417 | 1.960 |
+| Warrior |       4 |   601 |  4,991 | 1.953 |
 
-| Class  | Wearers | Procs |  Hits |  PPM |
-| ------ | ------: | ----: | ----: | ---: |
-| Shaman |       5 |   536 | 4,311 | 2.02 |
-
-Reports and fights: AtdvyFrPCWzMTKp2 1-3; P6RGB3A9FxNVQrkw 1-8; QN8pLwHmn19zCPkA 1-5, 7-8; mayrdRq4hwZBjCQN 1-6;
-pr3mcRDhzXQHwkx1 1-7.
+Reports and fights, the 10 of 63 reports with the most procs: jn1K9aBYvyGdzbFH 1, 11-18, 20-43; mQLp4znwcr2WAFX1 1-2;
+mTFdWhRYrQxPzn1k 1-4, 7-13, 15-18, 21, 24-29; KXqrGfZbHVwQd61Y 1-2; cV1M38YgxdWHPLmw 1-12; zyZhY7Pkr3j8bWwt 1-3;
+cyNajHX9qRLk28BT 1; 1Bd2QkFaqDGP8bVw 1-4, 6-21, 23-38; 4pGC3dnJ7DrxMKB8 1; FTc2vH7rVRjzdPmh 1, 3-9.
 
 ## Whipfang's Skinsearer (item 284386, spell 1316039): 0.85, observed
 
@@ -117,3 +121,15 @@ tBk9vLmJgqwX84ar 1-7; vL6N1dRqFymVnGHz 1.
 - Pull request: #1543
 
 The count is EV-0136 §Count of the 2026-11-05 to 2026-12-08 reports, run on these weapons.
+
+## Count of the 2026-11-24 to 2026-12-14 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com), every report from 2026-11-24 01:00 UTC on that shows a wearer of
+  Ragehammer; 63 reports in all, and Ragehammer's section lists the 10 with the most procs
+- Game build: 1.60.1.71091 to 1.60.1.71346 by report date (71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25
+  02:19 UTC in the EU, 71139 from 2026-11-25 19:14 UTC in the US and the EU, 71309 from 2026-12-05 00:57 UTC, 71346 from
+  2026-12-09 00:58 UTC); the hotfix each player ran is not recorded
+- Date: 2026-11-25 to 2026-12-13
+- Pull request: #1573
+
+Run EV-0136 §Count of the 2026-11-24 to 2026-12-14 reports on Ragehammer.

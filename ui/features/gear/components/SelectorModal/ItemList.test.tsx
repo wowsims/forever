@@ -144,7 +144,7 @@ describe('ItemList', () => {
 			player: {
 				sim: {
 					store: realStore,
-					db: { getNpc: () => undefined, getItemFirstSeen: () => undefined },
+					db: { getNpc: () => undefined, getItemFirstSeen: () => undefined, getRaidDropZones: () => [] },
 					getFilters: () => DatabaseFilters.clone(filters),
 					setFilters,
 					getPhase: () => 5,
@@ -194,13 +194,13 @@ describe('ItemList', () => {
 
 	it('shows the count of filters off their default on the filters button, and none while all stand on it', () => {
 		const button = (container: HTMLElement) => container.querySelector('[data-testid="selector-modal-filters-button"]')!.textContent;
-		const defaults = { sources: Sim.ALL_SOURCES.slice(), raids: Sim.ALL_RAIDS.slice() };
+		const defaults = { sources: Sim.ALL_SOURCES.slice() };
 		filters = DatabaseFilters.create(defaults);
 		const plain = setup();
 		expect(button(plain.container)).toBe('gear_tab.gear_picker.filters_button');
 		plain.unmount();
 
-		filters = DatabaseFilters.create({ ...defaults, raids: defaults.raids.slice(2), newlyDiscoveredOnly: true });
+		filters = DatabaseFilters.create({ ...defaults, hideWorldDrops: true, newlyDiscoveredOnly: true });
 		expect(button(setup().container)).toBe('gear_tab.gear_picker.filters_button_active');
 	});
 

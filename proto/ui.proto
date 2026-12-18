@@ -299,6 +299,7 @@ enum SourceFilterOption {
 	SourceSoldBy = 6;
 }
 
+// The raids a gear filter list saved before hidden_raid_zone_ids names.
 enum RaidFilterOption {
 	RaidUnknown = 0;
 	reserved 1 to 9;
@@ -332,7 +333,7 @@ message StatFilters {
 	StatSelection consumables = 5;
 }
 
-// NextIndex: 36
+// NextIndex: 37
 message DatabaseFilters {
 	repeated ArmorType armor_types = 1;
 	repeated WeaponType weapon_types = 2;
@@ -340,7 +341,10 @@ message DatabaseFilters {
 	repeated SourceFilterOption sources = 17;
 	// Hides world drops and open-world NPC drops. A bool and not a SourceFilterOption, so a saved partial sources list leaves them shown.
 	bool hide_world_drops = 28;
+	// Read only to carry a list saved before hidden_raid_zone_ids into it; never written.
 	repeated RaidFilterOption raids = 18;
+	// The raid zones whose drops the item list hides; empty hides none, so a new raid shows ticked.
+	repeated int32 hidden_raid_zone_ids = 36;
 	FactionFilter faction_filter = 19;
 	int32 min_ilvl = 20;
 	int32 max_ilvl = 21;

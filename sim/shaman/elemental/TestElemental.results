@@ -83,6 +83,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-AmalgamationSplitter-280207"
+ value: {
+  dps: 811.54993
+  tps: 748.45456
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-Angerforge'sBattleAxe-11816"
  value: {
   dps: 852.82752
@@ -2263,6 +2270,13 @@ dps_results: {
  value: {
   dps: 730.60063
   tps: 677.43294
+ }
+}
+dps_results: {
+ key: "TestElemental-AllItems-Windreaper-15853"
+ value: {
+  dps: 811.54993
+  tps: 748.45456
  }
 }
 dps_results: {

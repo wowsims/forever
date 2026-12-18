@@ -200,6 +200,7 @@ export const DragonbreathChili = { id: 12217 };
 export const MonsterOmelet = { id: 12218 };
 export const CrispyBatWing = { id: 12224 };
 export const DenseSharpeningStone = { id: 12404 };
+export const JujuFlurry = { id: 12450 };
 export const JujuPower = { id: 12451 };
 export const JujuMight = { id: 12460 };
 export const DenseWeightstone = { id: 12643 };

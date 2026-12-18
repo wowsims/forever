@@ -245,6 +245,14 @@ describe('consumeConfigs', () => {
 		expect(offered(configs.food, player)).toEqual([238637]);
 	});
 
+	it('offers a consumable the spec names below the minimum level, unmarked when picked', () => {
+		const specConfig = { epStats: [Stat.StatStrength], consumablesAtAnyLevel: [2289] } as unknown as SpecConfigData<any>;
+		const { player } = playerOf({ specConfig, minLvl: { [ConsumableType.ConsumableTypeScroll]: 61 }, consumes: ConsumesSpec.create({ extraIds: [2289] }) });
+		const [strengthScrolls] = consumeConfigs(player, db).scrolls;
+		expect(offered(strengthScrolls, player)).toEqual([2289]);
+		expect(marked(strengthScrolls, player)).toBe(false);
+	});
+
 	describe('order', () => {
 		const potion = (id: number, name: string, lvl: number, stats: Array<number> = []) =>
 			Consumable.create({ id, name, type: ConsumableType.ConsumableTypePotion, lvl, stats, potionClasses: [PotionClass.PotionClassOffensive] });
