@@ -11,7 +11,7 @@ import type { StoreField } from '@sim/hooks/useStoreField';
 import { Player } from '@sim/player/player';
 import { ActionId } from '@sim/proto/action_id';
 import type { Database } from '@sim/proto/database';
-import { pseudoStatArrayOf, RATING_CHANNELS, statArrayOf, UnitStat, unitStatsOf } from '@sim/proto/stats';
+import { channelRatingOf, pseudoStatArrayOf, statArrayOf, UnitStat, unitStatsOf } from '@sim/proto/stats';
 import { consumableAllowed, consumableOrderOf, consumablePseudoStatsOf, consumableStatsOf, consumableUniverse, orderedByEp } from '@sim/settings/consumables';
 import { formatList } from '@sim/utils/format';
 import { memoLast } from '@sim/utils/misc';
@@ -333,14 +333,12 @@ interface Lost {
 	stats: Array<string>;
 }
 
-const RATING_OF_CHANNEL = new Map([...RATING_CHANNELS].flatMap(([rating, { channels }]) => channels.map(channel => [channel, rating] as const)));
-
 // The names of the stats and percents behind amount keys, a rating's three channel percents as the rating, one Crit.
 const statNamesOf = (keys: ReadonlyArray<string>): Array<string> => {
 	const names = keys.map(key => {
 		const [kind, id] = key.split(' ');
 		if (kind === 'stat') return translateStat(Number(id));
-		const rating = RATING_OF_CHANNEL.get(Number(id));
+		const rating = channelRatingOf(Number(id));
 		return rating === undefined ? translatePseudoStat(Number(id)) : translateStat(rating);
 	});
 	return [...new Set(names)];

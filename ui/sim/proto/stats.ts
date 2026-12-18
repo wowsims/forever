@@ -348,13 +348,15 @@ const RATING_WEIGHTED_PERCENT_PSEUDO_STATS = new Map<PseudoStat, { root: Stat; p
 // The melee, ranged and spell percents one hit, crit or haste rating raises together, at perPercent rating
 // per percent point. Each percent's weight measures its own channel alone: melee attacks, ranged attacks or
 // spells. RatingChannelTable in sim/core/unit.go is the back end's copy of the same channels, and the two are
-// kept in sync by hand.
-export const RATING_CHANNELS: ReadonlyMap<Stat, { channels: readonly [PseudoStat, PseudoStat, PseudoStat]; perPercent: number }> = new Map([
+// kept in sync by hand. A ranged percent with rangedHoldsMelee includes the melee share, as an item states it
+// (PercentPseudoStat.MeleeShare in sim/core/stats/stats.go).
+const RATING_CHANNELS = new Map<Stat, { channels: [PseudoStat, PseudoStat, PseudoStat]; perPercent: number; rangedHoldsMelee: boolean }>([
 	[
 		Stat.StatHitRating,
 		{
 			channels: [PseudoStat.PseudoStatMeleeHitPercent, PseudoStat.PseudoStatRangedHitPercent, PseudoStat.PseudoStatSpellHitPercent],
 			perPercent: Mechanics.HIT_RATING_PER_HIT_PERCENT,
+			rangedHoldsMelee: true,
 		},
 	],
 	[
@@ -362,6 +364,7 @@ export const RATING_CHANNELS: ReadonlyMap<Stat, { channels: readonly [PseudoStat
 		{
 			channels: [PseudoStat.PseudoStatMeleeCritPercent, PseudoStat.PseudoStatRangedCritPercent, PseudoStat.PseudoStatSpellCritPercent],
 			perPercent: Mechanics.CRIT_RATING_PER_CRIT_PERCENT,
+			rangedHoldsMelee: true,
 		},
 	],
 	[
@@ -369,10 +372,15 @@ export const RATING_CHANNELS: ReadonlyMap<Stat, { channels: readonly [PseudoStat
 		{
 			channels: [PseudoStat.PseudoStatMeleeHastePercent, PseudoStat.PseudoStatRangedHastePercent, PseudoStat.PseudoStatSpellHastePercent],
 			perPercent: Mechanics.HASTE_RATING_PER_HASTE_PERCENT,
+			rangedHoldsMelee: false,
 		},
 	],
 ]);
-const CHANNEL_PSEUDO_STATS = new Set([...RATING_CHANNELS.values()].flatMap(({ channels }) => channels));
+const RATING_OF_CHANNEL = new Map([...RATING_CHANNELS].flatMap(([rating, { channels }]) => channels.map(channel => [channel, rating] as const)));
+const CHANNEL_PSEUDO_STATS = new Set(RATING_OF_CHANNEL.keys());
+
+// The hit, crit or haste rating whose melee, ranged and spell percents include this one, or undefined for any other.
+export const channelRatingOf = (pseudoStat: PseudoStat): Stat | undefined => RATING_OF_CHANNEL.get(pseudoStat);
 
 // The stats every spec offers beside its own: a row on the character sheet, a row in the EP dialog and the enchants
 // that grant them. Spirit, for its health regen.
@@ -931,15 +939,17 @@ export const unitStatAmounts = (unitStats: UnitStats | undefined): Array<StatAmo
 	const percents = new Map<PseudoStat, number>();
 	unitStats?.pseudoStats.forEach((value, pseudoStat) => value !== 0 && percents.set(pseudoStat, value));
 	const channels: Array<StatAmount> = [];
-	RATING_CHANNELS.forEach(({ channels: [melee, ranged, spell] }, rating) => {
+	RATING_CHANNELS.forEach(({ channels: [melee, ranged, spell], rangedHoldsMelee }, rating) => {
 		const value = percents.get(melee);
 		if (value === undefined) return;
-		const all = percents.get(ranged) === value && percents.get(spell) === value;
-		if (all || (rating !== Stat.StatHasteRating && percents.get(ranged) === value)) percents.delete(ranged);
-		if (!all) return;
-		percents.delete(melee);
-		percents.delete(spell);
-		channels.push({ key: `percent-${Stat[rating]}`, name: translateStat(rating), amount: signedPercent(value) });
+		if (percents.get(ranged) === value && percents.get(spell) === value) {
+			percents.delete(melee);
+			percents.delete(ranged);
+			percents.delete(spell);
+			channels.push({ key: `percent-${Stat[rating]}`, name: translateStat(rating), amount: signedPercent(value) });
+		} else if (rangedHoldsMelee && percents.get(ranged) === value) {
+			percents.delete(ranged);
+		}
 	});
 	return [
 		...Object.entries(statMapOf(unitStats)).map(([key, value]) => {

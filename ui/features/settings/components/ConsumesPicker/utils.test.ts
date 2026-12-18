@@ -26,7 +26,7 @@ import { DatabaseFilters, UIItem } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import type { Player, SpecConfigData } from '@sim/player/player';
 import type { Database } from '@sim/proto/database';
-import { epChannelsOf, RATING_CHANNELS, Stats, UnitStat } from '@sim/proto/stats';
+import { epChannelsOf, Stats, UnitStat } from '@sim/proto/stats';
 import { ConsumableSlot, relevantConsumableIds } from '@sim/settings/consumables';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -911,8 +911,7 @@ describe('consumeConfigs on picks that add nothing', () => {
 		extraIds: Array<number> = [],
 		raidBuffs = RaidBuffs.create(),
 		cls = Class.ClassWarrior,
-		more: Partial<PlayerState> = {},
-		db = stackingDb,
+		{ db = stackingDb, ...more }: Partial<PlayerState> & { db?: Database } = {},
 	) => {
 		const { player, state } = playerOf({ consumes: ConsumesSpec.create({ elixirIds, extraIds }), raidBuffs, cls, ...more });
 		const configs = consumeConfigs(player, db);
@@ -1004,8 +1003,17 @@ describe('consumeConfigs on picks that add nothing', () => {
 	});
 
 	it('names a percent on all three channels of a rating as the rating', () => {
-		const channels = (rating: Stat, value: number) => Object.fromEntries(RATING_CHANNELS.get(rating)!.channels.map(channel => [channel, value]));
-		const percents = { ...channels(Stat.StatHitRating, 1), ...channels(Stat.StatCritRating, 2), ...channels(Stat.StatHasteRating, 3) };
+		const percents = {
+			[PseudoStat.PseudoStatMeleeHitPercent]: 1,
+			[PseudoStat.PseudoStatRangedHitPercent]: 1,
+			[PseudoStat.PseudoStatSpellHitPercent]: 1,
+			[PseudoStat.PseudoStatMeleeCritPercent]: 2,
+			[PseudoStat.PseudoStatRangedCritPercent]: 2,
+			[PseudoStat.PseudoStatSpellCritPercent]: 2,
+			[PseudoStat.PseudoStatMeleeHastePercent]: 3,
+			[PseudoStat.PseudoStatRangedHastePercent]: 3,
+			[PseudoStat.PseudoStatSpellHastePercent]: 3,
+		};
 		const percentElixir = (id: number, name: string, groupKey: string) =>
 			Consumable.create({
 				...elixir(id, name, [], groupKey, name),
@@ -1015,7 +1023,7 @@ describe('consumeConfigs on picks that add nothing', () => {
 			getConsumables: () => [percentElixir(1, 'First Elixir', 'a'), percentElixir(2, 'Second Elixir', 'b')],
 			getSpellEffect: () => undefined,
 		} as unknown as Database;
-		const { overwrittenBy } = picking([1, 2], [], RaidBuffs.create(), Class.ClassWarrior, {}, db);
+		const { overwrittenBy } = picking([1, 2], [], RaidBuffs.create(), Class.ClassWarrior, { db });
 		expect(overwrittenBy(2)).toBe('Hit, Crit, and Haste overwritten by First Elixir');
 	});
 
