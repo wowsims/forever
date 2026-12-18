@@ -130,7 +130,8 @@ Once an effect of the spell states the linked spell as its `TriggerID`, the rege
 `the hand trigger ... is stale` and stays until the entry is removed.
 
 `overrides.EffectStatAuras` (`tools/database/overrides/effect_stat_auras.go`) maps an item to the stacking aura that
-holds its stats. It covers an item whose use spell is a dummy, when no effect or `$<id>` token links the two.
+holds its stats. It covers an item whose spells reach no aura with its stats. The server applies the stacks, and no
+effect or `$<id>` token names them.
 `dbc.ItemEffectStats` walks the aura with the item's spells, and the gear picker's stat filter reads the result as the
 item's `effect_stats`. Each entry says why on its line. Once the item's spells reach the aura, `gen_db -gen=db` stops
 with `its entry in overrides.EffectStatAuras is stale`. Remove the entry then.

@@ -139,17 +139,11 @@ func TestItemEffectStatsCollectEveryFriendlyStatTheEffectsReach(t *testing.T) {
 		{SpellID: areaEquip, TriggerType: ITEM_SPELLTRIGGER_ON_EQUIP},
 		{SpellID: useSpell, TriggerType: ITEM_SPELLTRIGGER_ON_USE},
 	}}
-	merged := &proto.ItemEffect{StackingAura: &proto.ItemEffect{ScalingOptions: map[int32]*proto.ScalingItemEffectProperties{
-		0: {Stats: map[int32]float64{int32(proto.Stat_StatArmor): 100}},
-	}}}
 
-	got := ItemEffectStats(&proto.UIItem{Id: itemID, ItemEffects: []*proto.ItemEffect{merged}})
-	want := []proto.Stat{proto.Stat_StatStrength, proto.Stat_StatIntellect, proto.Stat_StatSpirit, proto.Stat_StatArmor, proto.Stat_StatDefenseRating, proto.Stat_StatHP5}
-	slices.Sort(want)
+	got := ItemEffectStats(&proto.UIItem{Id: itemID})
+	want := []proto.Stat{proto.Stat_StatStrength, proto.Stat_StatIntellect, proto.Stat_StatSpirit, proto.Stat_StatDefenseRating, proto.Stat_StatHP5}
 	if !slices.Equal(got, want) {
-		t.Errorf("effect stats = %v, want %v: the proc below a folded equip spell, the area equip spell, the party aura, the "+
-			"conditional trigger, the description's spell and the merged stacking aura, and not the folded agility, the "+
-			"enemy's and negative auras, the removed aura or the periodic debuff", got, want)
+		t.Errorf("effect stats = %v, want %v", got, want)
 	}
 
 	const handAura = 9000009

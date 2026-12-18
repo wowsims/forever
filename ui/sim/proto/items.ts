@@ -76,10 +76,14 @@ export function canEquipItem<SpecType extends Spec>(item: Item, playerSpec: Play
 
 export const baseIlvl = (item: Item): number => item.scalingOptions?.[0]?.ilvl || item.ilvl;
 
-// The stats an item adds by itself at its base item level (scaling option 0), and those its effects grant, whatever triggers them.
+// The stats an item adds by itself at its base item level (scaling option 0), against a mob type included, and those its effects grant, whatever triggers them.
 export function itemGrantedStats(item: Item): Set<Stat> {
-	const stats = Object.entries(item.scalingOptions[0]?.stats ?? {});
-	return new Set([...stats.filter(([, value]) => value > 0).map(([stat]) => Number(stat) as Stat), ...item.effectStats]);
+	const base = item.scalingOptions[0];
+	const own = Object.entries(base?.stats ?? {})
+		.filter(([, value]) => value > 0)
+		.map(([stat]) => Number(stat) as Stat);
+	const versus = (base?.mobTypeStats ?? []).flatMap(entry => statArrayOf(entry.unitStats).flatMap((value, stat) => (value > 0 ? [stat as Stat] : [])));
+	return new Set([...own, ...versus, ...item.effectStats]);
 }
 
 // Whether the item carries every one of the stats: by itself or its effects, or together with one of the random suffixes it can roll.

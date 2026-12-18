@@ -231,8 +231,9 @@ func ItemEffectTypes(itemID int32, modelledItem bool, modelledSetBonus func(piec
 
 // The stats an item's effects grant the wearer or an ally, which the gear picker's stat filter counts. Every
 // spell an effect reaches counts, through a trigger whatever its condition, a periodic trigger, a $<id> token
-// in a description or overrides.EffectStatAuras. An equip spell folded into the item's own stats adds none,
-// unless an area gates it. A debuff, a removed aura and a set bonus add none, and neither does a pseudo stat.
+// in a description, an overrides.HandTriggers link or overrides.EffectStatAuras. An equip spell folded into the
+// item's own stats adds none, unless an area gates it. A debuff, a removed aura and a set bonus add none, and
+// neither does a pseudo stat.
 func ItemEffectStats(item *proto.UIItem) []proto.Stat {
 	granted := map[proto.Stat]bool{}
 	addPositive := func(s map[int32]float64) {
@@ -241,18 +242,6 @@ func ItemEffectStats(item *proto.UIItem) []proto.Stat {
 				granted[proto.Stat(stat)] = true
 			}
 		}
-	}
-	var addEffect func(effect *proto.ItemEffect)
-	addEffect = func(effect *proto.ItemEffect) {
-		for _, opt := range effect.GetScalingOptions() {
-			addPositive(opt.GetStats())
-		}
-		if effect.GetStackingAura() != nil {
-			addEffect(effect.GetStackingAura())
-		}
-	}
-	for _, effect := range item.ItemEffects {
-		addEffect(effect)
 	}
 
 	ilvl := int(item.GetScalingOptions()[0].GetIlvl())
@@ -271,10 +260,14 @@ func ItemEffectStats(item *proto.UIItem) []proto.Stat {
 				visit(effect.EffectTriggerSpell, true)
 			}
 		}
-		for _, match := range descriptionSpellRef.FindAllStringSubmatch(spell.Description, -1) {
-			if referenced, err := strconv.Atoi(match[1]); err == nil && dbcInstance.Spells[referenced].ID != 0 {
-				visit(referenced, true)
+		for _, link := range overrides.HandTriggers {
+			if int(link.Spell) == spellID {
+				visit(int(link.Triggers), true)
 			}
+		}
+		for _, match := range descriptionSpellRef.FindAllStringSubmatch(spell.Description, -1) {
+			referenced, _ := strconv.Atoi(match[1])
+			visit(referenced, true)
 		}
 	}
 	for _, itemEffect := range dbcInstance.ItemEffectsByParentID[int(item.Id)] {
@@ -296,9 +289,7 @@ func ItemEffectStats(item *proto.UIItem) []proto.Stat {
 		visit(int(aura), true)
 	}
 
-	effectStats := slices.Collect(maps.Keys(granted))
-	slices.Sort(effectStats)
-	return effectStats
+	return slices.Sorted(maps.Keys(granted))
 }
 
 // The stats one effect puts on its caster or an ally: an aura, a party or raid aura included. A periodic trigger

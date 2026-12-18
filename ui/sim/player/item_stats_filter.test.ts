@@ -1,4 +1,4 @@
-import { ItemRandomSuffix, ItemSlot, Stat, UnitStats } from '@generated/proto/common';
+import { ItemRandomSuffix, ItemSlot, MobType, Stat, UnitStats } from '@generated/proto/common';
 import { UIItem as Item } from '@generated/proto/ui';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -25,6 +25,13 @@ const ITEMS = [
 	Item.create({ id: 5, scalingOptions: { 0: { stats: { [Stat.StatStamina]: 6 } } }, randomSuffixOptions: [101] }),
 	// Stamina of its own, and spell damage from an effect.
 	Item.create({ id: 6, scalingOptions: { 0: { stats: { [Stat.StatStamina]: 4 } } }, effectStats: [Stat.StatSpellDamage] }),
+	// Attack power only against a mob type.
+	Item.create({
+		id: 7,
+		scalingOptions: {
+			0: { mobTypeStats: [{ mobTypes: [MobType.MobTypeUndead], unitStats: UnitStats.create({ stats: suffixStats({ [Stat.StatAttackPower]: 20 }) }) }] },
+		},
+	}),
 ];
 
 describe('Player.filterItemData item stats filter', () => {
@@ -47,12 +54,17 @@ describe('Player.filterItemData item stats filter', () => {
 
 	it('keeps every item with no stat picked', async () => {
 		const { listed } = await setup();
-		expect(listed([])).toEqual([2, 3, 4, 5, 6]);
+		expect(listed([])).toEqual([2, 3, 4, 5, 6, 7]);
 	});
 
 	it('counts the stats an item’s effects grant beside its own', async () => {
 		const { listed } = await setup();
 		expect(listed([Stat.StatSpellDamage, Stat.StatStamina])).toEqual([6]);
+	});
+
+	it('counts the stats an item holds only against a mob type', async () => {
+		const { listed } = await setup();
+		expect(listed([Stat.StatAttackPower])).toEqual([7]);
 	});
 
 	it('keeps the items that carry every picked stat, by themselves or with one suffix', async () => {
