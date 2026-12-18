@@ -31,7 +31,7 @@ export interface ItemListRowViewProps extends RowActionsProps {
 	nameDescription: string;
 	iconUrl: string;
 	href: string;
-	/** The level column: an item's ilvl on the items tab, an enchant's lvl on the enchants tab. A 0 leaves the cell empty. */
+	/** The level column, the items tab's alone. A 0 leaves the cell empty. */
 	ilvl?: number;
 	active: boolean;
 	onEquip: () => void;
@@ -135,7 +135,8 @@ export const ItemListRow = ({
 	const item = isItemsTab ? (itemData.item as unknown as Item) : undefined;
 	const level = tabHasLevel(label) ? itemData.ilvl || (item?.ilvl ?? 0) : undefined;
 	const enchant = itemData.item as unknown as Enchant;
-	const sourceItem = item ?? (isEnchantsTab ? { id: enchant.itemId, sources: enchant.sources } : undefined);
+	// An enchant with no item of its own lends its first recipe's id to the links and tooltips that name an item.
+	const sourceItem = item ?? (isEnchantsTab ? { id: enchant.itemId || (enchant.recipeItemIds[0] ?? 0), sources: enchant.sources } : undefined);
 	const hasRandomSuffix = !!item?.randomSuffixOptions?.length;
 	const discovered = isItemsTab && firstSeen !== undefined && isNewlyDiscovered(firstSeen) ? discoveredLabel(firstSeen) : undefined;
 

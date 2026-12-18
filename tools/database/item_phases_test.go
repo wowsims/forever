@@ -103,6 +103,10 @@ func TestInferPhases(t *testing.T) {
 	db.Enchants[EnchantToDBKey(enchants[7])] = enchants[7]
 	enchants[8] = &proto.UIEnchant{EffectId: 8, ItemId: 101}
 	db.Enchants[EnchantToDBKey(enchants[8])] = enchants[8]
+	enchants[9] = &proto.UIEnchant{EffectId: 9, RecipeItemIds: []int32{unknownItem}}
+	db.Enchants[EnchantToDBKey(enchants[9])] = enchants[9]
+	enchants[5].RecipeItemIds = []int32{906}
+	enchants[6].RecipeItemIds = []int32{100}
 
 	InferPhases(db, PhaseInputs{
 		Sources: map[int32][]*proto.UIItemSource{
@@ -115,17 +119,18 @@ func TestInferPhases(t *testing.T) {
 			905: {craft(504)},
 			906: {drop(unknownRaidZone)},
 		},
-		Reagents:       map[int32][]int32{500: {900}, 502: {902}, 503: {903}, 504: {904}, 505: {905}},
-		Recipes:        map[int32][]int32{501: {901}},
-		EnchantRecipes: map[EnchantDBKey][]int{EnchantToDBKey(enchants[5]): {906}, EnchantToDBKey(enchants[6]): {100}},
+		Reagents: map[int32][]int32{500: {900}, 502: {902}, 503: {903}, 504: {904}, 505: {905}},
+		Recipes:  map[int32][]int32{501: {901}},
 		Quests: map[int32]*QuestieQuest{
 			600: {Zone: unknownRaidZone},
 			601: {Zone: openWorld, Items: []int32{101}},
 			603: {Zone: openWorld, Items: []int32{unknownItem}},
 		},
-		RaidMaps:      map[int32]int32{openRaidZone: openRaid, unknownRaidZone: unknownRaid, unknownRaidSubzone: unknownRaid},
-		AddedItems:    map[int32]bool{128: true, unknownItem: true},
-		AddedEnchants: map[EnchantDBKey]bool{EnchantToDBKey(enchants[6]): true, EnchantToDBKey(enchants[7]): true, EnchantToDBKey(enchants[8]): true},
+		RaidMaps:   map[int32]int32{openRaidZone: openRaid, unknownRaidZone: unknownRaid, unknownRaidSubzone: unknownRaid},
+		AddedItems: map[int32]bool{128: true, unknownItem: true},
+		AddedEnchants: map[EnchantDBKey]bool{
+			EnchantToDBKey(enchants[6]): true, EnchantToDBKey(enchants[7]): true, EnchantToDBKey(enchants[8]): true, EnchantToDBKey(enchants[9]): true,
+		},
 	})
 
 	for id, want := range map[int32]struct {
@@ -175,6 +180,7 @@ func TestInferPhases(t *testing.T) {
 		6: {unknownPhase, "an enchant whose item phase 1 does not hold is Unknown beside an open source, added or not"},
 		7: {unknownPhase, "an enchant with no item whose spell phase 1 does not hold is Unknown, added or not"},
 		8: {phase1, "an enchant a build or hotfix added is phase 1 though its item drops in an Unknown raid"},
+		9: {unknownPhase, "an enchant whose recipe phase 1 does not hold is Unknown, added or not"},
 	} {
 		if got := enchants[effect].Phase; got != want.phase {
 			t.Errorf("enchant %d has phase %d, want %d: %s", effect, got, want.phase, want.why)

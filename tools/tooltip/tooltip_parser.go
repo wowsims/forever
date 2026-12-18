@@ -410,6 +410,32 @@ type RowValueProvider interface {
 	GetSpellMaxTargetLevel(spellId int64) float64
 }
 
+// A provider that reads the enchant a spell's Enchant Item effect puts on: its effects' points and the lowest item
+// level it goes on.
+type EnchantValueProvider interface {
+	GetSpellEnchant(spellId int64) (points []int, itemLevelMin int64)
+}
+
+// $ec1 to $ec3, the points of the enchant the spell puts on by its effects, and $ecim, the lowest item level it goes
+// on. Another name reads nothing, and so does a spell that puts on no enchant.
+func enchantVariable(provider TooltipDataProvider, spellId int64, name string) (float64, bool) {
+	enchants, ok := provider.(EnchantValueProvider)
+	if !ok || !strings.HasPrefix(name, "ec") {
+		return 0, false
+	}
+	points, itemLevelMin := enchants.GetSpellEnchant(spellId)
+	if len(points) == 0 {
+		return 0, false
+	}
+	if name == "ecim" {
+		return float64(itemLevelMin), true
+	}
+	if i, err := strconv.Atoi(name[2:]); err == nil && i >= 1 && i <= len(points) {
+		return float64(points[i-1]), true
+	}
+	return 0, false
+}
+
 // The text the reference includes: the description, or the buff text where the provider has one.
 func (d DescriptionRef) Text(provider TooltipDataProvider) string {
 	if d.Kind == "$@spellaura" || d.Kind == "$@auradesc" {
@@ -658,6 +684,9 @@ func (v VariableRef) getValue(ctx *TooltipContext) float64 {
 	}
 
 	value, ok := ctx.Variables[varName]
+	if !ok {
+		value, ok = enchantVariable(ctx.DataProvider, ctx.SpellId, varName)
+	}
 	if ok {
 		ctx.LastEval = value
 		return value

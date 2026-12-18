@@ -252,6 +252,26 @@ func TestCompileIncludes(t *testing.T) {
 	}
 }
 
+// Forceful Rugged Armor Kit's text reads the enchant its spell puts on (8491). $ec2 and $ec1 are its effects' points,
+// $ecim the lowest item level it goes on. Without an enchant on the spell's row, $ec1 fails the text instead of
+// reading 0.
+func TestCompileEnchantValues(t *testing.T) {
+	provider := fixtureProvider(
+		fixtureRow{spell: dbc.Spell{ID: 1254772, EnchantPoints: []int{40, 10, 0}, EnchantItemLevelMin: 35}},
+		fixtureRow{spell: dbc.Spell{ID: 7771}},
+	)
+	text := "Permanently increase the Attack Power value by $ec2 and armor value by $ec1 of an item worn on the chest, legs, hands, " +
+		"or feet. Only usable on items level $ecim and above."
+	want := "Permanently increase the Attack Power value by 10 and armor value by 40 of an item worn on the chest, legs, hands, " +
+		"or feet. Only usable on items level 35 and above."
+	compileCase(t, provider, 1254772, text, nil, player{}, want)
+	renderTooltipTest(t, provider, 1254772, text, want)
+
+	if segments, err := Compile("Permanently enchant a cloak to increase armor by $ec1.", provider, 7771, nil); err == nil {
+		t.Errorf("$ec1 without an enchant on the spell's row compiles to %v with no error", segments)
+	}
+}
+
 // A PlayerCondition the extracted tables do not hold reads as not met.
 func TestCompilePlayerCondition(t *testing.T) {
 	provider := fixtureProvider(fixtureRow{spell: dbc.Spell{ID: 1312670}}, fixtureRow{spell: dbc.Spell{ID: 2484, NameLang: "Earthbind Totem"}})

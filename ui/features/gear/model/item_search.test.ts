@@ -96,6 +96,15 @@ describe('matchesSearch on item sources', () => {
 		expect(matchesSearch("sha'tari", entry, noNpc, noFaction)).toBe(true);
 	});
 
+	it('matches a trainer by its name', () => {
+		const entry = row({
+			item: item({
+				sources: [{ source: { oneofKind: 'trainer', trainer: { npcId: 11073, npcName: 'Annora', zoneId: 1337, faction: 0, spellId: 13939 } } }],
+			}),
+		});
+		expect(matchesSearch('annora', entry, noNpc, noFaction)).toBe(true);
+	});
+
 	it('matches a reputation source by its faction name', () => {
 		const entry = row({
 			item: item({ sources: [{ source: { oneofKind: 'rep', rep: { repFactionId: 509, repLevel: 8, factionId: 0 } } }] }),
