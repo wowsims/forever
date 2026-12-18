@@ -1,5 +1,5 @@
 import { Spec, Stat } from '@generated/proto/common';
-import { type ProcRate, ProcRateKind, ProcRateStatus, type SetBonusProcRate } from '@generated/proto/ui';
+import { ProcRate, ProcRateKind, ProcRateStatus, type SetBonusProcRate } from '@generated/proto/ui';
 import type { Database } from '@sim/proto/database';
 import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -47,7 +47,7 @@ vi.mock('@sim/constants/missing_effects_auto_gen', () => ({
 const { ProcRateKindPpm: PPM, ProcRateKindChance: CHANCE } = ProcRateKind;
 const { ProcRateStatusMeasured: MEASURED, ProcRateStatusGameFiles: GAME_FILES, ProcRateStatusObserved: OBSERVED } = ProcRateStatus;
 const { ProcRateStatusTbcCarryover: TBC, ProcRateStatusVanillaCarryover: VANILLA } = ProcRateStatus;
-const rate = (kind: ProcRateKind, value: number, status: ProcRateStatus): ProcRate => ({ kind, rate: value, status });
+const rate = (kind: ProcRateKind, value: number, status: ProcRateStatus): ProcRate => ProcRate.create({ kind, rate: value, status });
 
 const ITEM_RATES = new Map<number, ProcRate>([
 	[1, rate(PPM, 1, VANILLA)],

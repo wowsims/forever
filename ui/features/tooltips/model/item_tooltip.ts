@@ -1,10 +1,11 @@
 import { conditionName, type VersusChip, versusStatLines } from '@features/gear/model/versus_state';
 import { ArmorType, Class, HandType, ItemType, PseudoStat, RangedWeaponType, SpellSchool, Stat, WeaponType } from '@generated/proto/common';
-import { RepLevel, type UIEnchant as Enchant, type UIItem as Item } from '@generated/proto/ui';
+import { type ProcRate, ProcRateKind, RepLevel, type SetBonusProcRate, type UIEnchant as Enchant, type UIItem as Item } from '@generated/proto/ui';
 import i18n from '@i18n/config';
-import { getMobTypeI18nKey } from '@i18n/entity_mapping';
+import { getCreatureFamilyI18nKey, getMobTypeI18nKey } from '@i18n/entity_mapping';
 import {
 	translateArmorType,
+	translateCreatureFamily,
 	translateRangedWeaponType,
 	translateSpellSchool,
 	translateStat,
@@ -17,6 +18,7 @@ import { classNames, REP_LEVEL_NAMES } from '@sim/proto/names';
 import { UnitStat } from '@sim/proto/stats';
 import type { ItemTooltipData, SetTooltipData } from '@sim/proto/tooltips';
 import { textClassNameForClass } from '@sim/proto/utils';
+import { formatList } from '@sim/utils/format';
 import { escapeRegExp } from '@sim/utils/misc';
 import type { GameTooltipLine, GameTooltipProps, GameTooltipSegment } from '@ui-kit/GameTooltip';
 
@@ -30,6 +32,8 @@ export interface ItemTooltipInput {
 	equipped: EquippedItem;
 	data?: ItemTooltipData;
 	set?: SetTooltipData;
+	/** The proc rates of the set's bonuses. */
+	setRates?: ReadonlyArray<SetBonusProcRate>;
 	/** The items the player wears, which the set counts. */
 	worn: ReadonlySet<number>;
 	/** The player's class, which greys out the other classes an item allows; none to grey out none. */
@@ -337,6 +341,47 @@ const versusSegments = (text: string, versus: ReadonlyArray<VersusChip> | undefi
 	return segments.some(segment => segment.muted) ? segments : undefined;
 };
 
+// Whether the rate is the sim's for the line of the spell, or for an enchant's line with none given.
+const ratedOn = (rate: ProcRate | undefined, spellId?: number): rate is ProcRate =>
+	!!rate && rate.rate > 0 && (spellId === undefined ? rate.spells.length > 0 : rate.spells.includes(spellId));
+
+const icdText = (ms: number) => (ms < 1000 ? t('proc_rate.icd_ms', { n: ms }) : t('proc_rate.icd_sec', { n: number(ms / 1000) }));
+
+// The rate the sim rolls the proc at, after its line: "(Proc chance: 3%, 6% against Orcs, 100ms ICD)". The rate
+// against the factor's targets or in its areas greys out when every chip naming them is off.
+const procRateSegments = (rate: ProcRate, versus: ReadonlyArray<VersusChip> | undefined): Array<GameTooltipSegment> => {
+	const kind = rate.kind === ProcRateKind.ProcRateKindChance ? 'chance' : 'ppm';
+	const segments: Array<GameTooltipSegment> = [{ text: ` (${t(`proc_rate.${kind}`, { rate: number(rate.rate) })}` }];
+	if (rate.factor > 0) {
+		const conditions: Array<Pick<VersusChip, 'kind' | 'value'>> = [
+			...rate.factorMobTypes.map(value => ({ kind: 'mobType' as const, value })),
+			...rate.factorFamilies.map(value => ({ kind: 'family' as const, value })),
+			...rate.factorAreas.map(value => ({ kind: 'area' as const, value })),
+		];
+		const targets = [
+			...rate.factorMobTypes.map(mobType => t(`mob_types.${getMobTypeI18nKey(mobType)}`)),
+			...rate.factorFamilies.map(family => t(`creature_families.${getCreatureFamilyI18nKey(family)}`, { defaultValue: translateCreatureFamily(family) })),
+		];
+		const areas = rate.factorAreas.map(value => conditionName({ kind: 'area', value }));
+		const chips = versus?.filter(chip => conditions.some(condition => condition.kind === chip.kind && condition.value === chip.value)) ?? [];
+		const values = { rate: number(rate.rate * rate.factor), targets: formatList(targets), areas: formatList(areas) };
+		segments.push({
+			text: `, ${t(`proc_rate.${kind}_${areas.length ? 'in' : 'against'}`, values)}`,
+			muted: chips.length > 0 && chips.every(chip => chip.state === 'off'),
+		});
+	}
+	segments.push({ text: `${rate.icdMs > 0 ? `, ${icdText(rate.icdMs)}` : ''})` });
+	return segments;
+};
+
+// A green line's text with the proc rate after it, the sentences versusSegments greys and the rate's greyed factor
+// as segments, and as plain text where nothing greys.
+const greenLine = (text: string, rate: Array<GameTooltipSegment>, sentenceVersus?: ReadonlyArray<VersusChip>): GameTooltipLine => {
+	const sentences = versusSegments(text, sentenceVersus);
+	if (!sentences && !rate.some(segment => segment.muted)) return { left: text + rate.map(segment => segment.text).join(''), tone: 'green' };
+	return { segments: [...(sentences ?? [{ text }]), ...rate], tone: 'green' };
+};
+
 // The classes that may use the item, each in its colour.
 const classLines = (classes: ReadonlyArray<Class>, playerClass?: Class): Array<GameTooltipLine> => {
 	const names = classes
@@ -376,6 +421,7 @@ const spellLines = (
 	data: ItemTooltipData | undefined,
 	spellText: (spellId: number) => string | undefined,
 	versus?: ReadonlyArray<VersusChip>,
+	rate?: ProcRate,
 ): Array<GameTooltipLine> =>
 	(data?.e ?? []).flatMap(([trigger, spellId, cooldownMs, charges], index, spells) => {
 		const own = spellText(spellId);
@@ -387,8 +433,7 @@ const spellLines = (
 		const lines: Array<GameTooltipLine> = [];
 		const cooldown = trigger === 0 && cooldownMs > 0 && !described ? ` ${t('cooldown', { time: cooldownText(cooldownMs) })}` : '';
 		const full = t(trigger === 0 ? 'use' : trigger === 2 ? 'chance_on_hit' : 'equip', { text }).trimEnd() + cooldown;
-		const segments = versusSegments(full, versus);
-		lines.push(segments ? { segments, tone: 'green' } : { left: full, tone: 'green' });
+		lines.push(greenLine(full, ratedOn(rate, spellId) ? procRateSegments(rate, versus) : [], versus));
 		if (charges) lines.push({ left: t('charges', { n: charges }) });
 		return lines;
 	});
@@ -396,7 +441,7 @@ const spellLines = (
 // A set as the game lays it out: a blank line, its name with the count worn and each piece, lit when worn, then a
 // blank line and the bonuses, green without their count once active and grey with it until then. An item that takes a
 // listed piece's place lights that piece.
-const setLines = ({ set, worn, itemName, spellText }: ItemTooltipInput): Array<GameTooltipLine> => {
+const setLines = ({ set, setRates, worn, itemName, spellText, versus }: ItemTooltipInput): Array<GameTooltipLine> => {
 	if (!set) return [];
 	const lit = new Set([...worn].map(id => set.v?.[id] ?? id));
 	const count = set.p.filter(id => lit.has(id)).length;
@@ -405,7 +450,10 @@ const setLines = ({ set, worn, itemName, spellText }: ItemTooltipInput): Array<G
 	const bonuses = set.b.flatMap(([pieces, spellId]): Array<GameTooltipLine> => {
 		const text = spellText(spellId);
 		if (!text) return [];
-		return count >= pieces ? [{ left: t('set_bonus_active', { text }), tone: 'green' }] : [{ left: t('set_bonus', { count: pieces, text }), tone: 'grey' }];
+		const rate = setRates?.find(entry => entry.pieces === pieces && ratedOn(entry.rate, spellId))?.rate;
+		const rateSegments = rate ? procRateSegments(rate, versus) : [];
+		if (count >= pieces) return [greenLine(t('set_bonus_active', { text }), rateSegments)];
+		return [{ left: t('set_bonus', { count: pieces, text }) + rateSegments.map(segment => segment.text).join(''), tone: 'grey' }];
 	});
 	return [...lines, ...grouped('line', bonuses)];
 };
@@ -439,14 +487,15 @@ export const itemTooltip = (input: ItemTooltipInput): ItemTooltipParts => {
 	const base = [...headLines(equipped.ilvl, data, data ? data.u : Number(item.unique), slot, type), ...weaponLines(item), ...stats.white];
 	if (equipped.enchant) {
 		const name = input.enchantName ?? enchantText(equipped.enchant);
-		base.push({ left: t('enchanted', { name }), tone: 'green', icon: input.enchantIcon });
+		const rate = equipped.enchant.procRate;
+		base.push({ ...greenLine(t('enchanted', { name }), ratedOn(rate) ? procRateSegments(rate, input.versus) : []), icon: input.enchantIcon });
 	}
 	base.push(...classLines(item.classAllowlist, input.playerClass));
 	const effects = [
 		...requirementLines(item.reqLvl, data),
 		...stats.green,
 		...mobTypeLines(item, data?.m, input.versus),
-		...spellLines(data, input.spellText, input.versus),
+		...spellLines(data, input.spellText, input.versus, item.procRate),
 	];
 	if (!data?.e?.length) effects.push(...areaLines(item, input.versus));
 	effects.push(...flavourLines(data, input.spellText));

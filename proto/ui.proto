@@ -271,6 +271,14 @@ message ProcRate {
 	ProcRateKind kind = 1;
 	double rate = 2; // Procs per minute, or a percent from 0 to 100 for a chance; 0 where the gear has no single rate.
 	ProcRateStatus status = 3;
+	int32 icd_ms = 4; // The ICD between two procs; 0 for none.
+	// The proc spells the rate rolls on. An item's and a set bonus's name the tooltip lines that show it, and there are
+	// none where those lines are not sure.
+	repeated int32 spells = 5;
+	double factor = 6; // How many times the rate against factor_mob_types or factor_families, or in factor_areas; 0 for none.
+	repeated MobType factor_mob_types = 7;
+	repeated CreatureFamily factor_families = 8;
+	repeated AreaType factor_areas = 9;
 }
 
 message SetBonusProcRate {
