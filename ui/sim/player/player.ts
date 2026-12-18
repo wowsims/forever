@@ -54,7 +54,7 @@ import { isNewlyDiscovered } from '../proto/item_first_seen';
 import { baseIlvl, canEquipEnchant, canEquipItem, enchantAppliesToItem, itemCarriesStats } from '../proto/items';
 import { simpleSpecRotationFromJson, specTypeFunctions, withSpec } from '../proto/spec_functions';
 import type { ClassOptions, ClassSpecs, SpecClasses, SpecOptions, SpecRotation, SpecTalents, SpecTypeFunctions } from '../proto/spec_types';
-import { epChannelsOf, Stats, UnitStat } from '../proto/stats';
+import { epChannelsOf, pseudoStatArrayOf, statArrayOf, Stats, UnitStat } from '../proto/stats';
 import { emptyUnitReference, getTalentTreePoints, newUnitReference, raceToFaction } from '../proto/utils';
 import { MAX_PARTY_SIZE, Party } from '../raid/party';
 import { Raid } from '../raid/raid';
@@ -1250,7 +1250,7 @@ export class Player<SpecType extends Spec> {
 	computeEnchantEP(enchant: Enchant, weaponSpeed = 0, epPerWeaponDps = 0): number {
 		let ep = this.enchantEPCache.get(enchant.effectId);
 		if (ep === undefined) {
-			ep = this.computeStatsEP(new Stats(enchant.stats, enchant.pseudoStats));
+			ep = this.computeStatsEP(Stats.fromProto(enchant.unitStats));
 			this.enchantEPCache.set(enchant.effectId, ep);
 		}
 		return ep + enchantWeaponDamageEP(enchant, weaponSpeed, epPerWeaponDps);
@@ -1270,8 +1270,8 @@ export class Player<SpecType extends Spec> {
 		const key = `${randomSuffix.id}:${randPropPoints}`;
 		let ep = this.randomSuffixEPCache.get(key);
 		if (ep === undefined) {
-			const stats = randomSuffix.stats.map(allocation => Math.round((allocation * randPropPoints) / 10000));
-			ep = this.computeStatsEP(new Stats(stats, randomSuffix.pseudoStats));
+			const stats = statArrayOf(randomSuffix.unitStats).map(allocation => Math.round((allocation * randPropPoints) / 10000));
+			ep = this.computeStatsEP(new Stats(stats, pseudoStatArrayOf(randomSuffix.unitStats)));
 			this.randomSuffixEPCache.set(key, ep);
 		}
 		return ep;

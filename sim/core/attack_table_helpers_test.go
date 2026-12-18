@@ -716,7 +716,7 @@ func TestAreaHitsTakeTheAoECapBeforeTheOutcomeRoll(t *testing.T) {
 func TestDamageLogNamesAnItemsStatsByTheItem(t *testing.T) {
 	vt := newVersusLogTest()
 	item := &Item{ID: 12345, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {MobTypeStats: []*proto.MobTypeStats{
-		{MobTypes: []proto.MobType{vt.target.MobType}, Stats: map[int32]float64{int32(stats.AttackPower): 81}},
+		{MobTypes: []proto.MobType{vt.target.MobType}, UnitStats: stats.Stats{stats.AttackPower: 81}.ToUnitStatsProto()},
 	}}}}
 	vt.unit.addItemMobTypeStats(item, 1)
 

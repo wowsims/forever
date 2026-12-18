@@ -12,6 +12,7 @@ import {
 	ScalingItemProperties,
 	Stat,
 	TristateEffect,
+	UnitStats,
 	WeaponSkill,
 	WeaponSkillValue,
 	WeaponType,
@@ -193,8 +194,8 @@ describe('Player.getBestRandomSuffix', () => {
 describe('Player.setEpWeights', () => {
 	// Two suffixes, one worth Stamina and one worth Strength, on an item whose random property points are 10000.
 	const allocation = (stat: Stat) => Object.assign(new Array<number>(Stat.StatStamina + Stat.StatStrength + 40).fill(0), { [stat]: 10000 });
-	const STAMINA_SUFFIX = ItemRandomSuffix.create({ id: 1, stats: allocation(Stat.StatStamina) });
-	const STRENGTH_SUFFIX = ItemRandomSuffix.create({ id: 2, stats: allocation(Stat.StatStrength) });
+	const STAMINA_SUFFIX = ItemRandomSuffix.create({ id: 1, unitStats: UnitStats.create({ stats: allocation(Stat.StatStamina) }) });
+	const STRENGTH_SUFFIX = ItemRandomSuffix.create({ id: 2, unitStats: UnitStats.create({ stats: allocation(Stat.StatStrength) }) });
 	const suffixItem = Item.create({
 		id: 5,
 		randomSuffixOptions: [STAMINA_SUFFIX.id, STRENGTH_SUFFIX.id],
@@ -458,7 +459,7 @@ describe('Player.computeItemEP', () => {
 					weaponDamageMin: 0,
 					weaponDamageMax: 0,
 					stats: { [Stat.StatAttackPower]: 15 },
-					areaStats: [{ areaType: AreaType.AreaTypeForestGrassland, stats: { [Stat.StatAttackPower]: 29 } }],
+					areaStats: [{ areaType: AreaType.AreaTypeForestGrassland, unitStats: Stats.fromMap({ [Stat.StatAttackPower]: 29 }).toProto() }],
 				},
 			},
 		});

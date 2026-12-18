@@ -165,7 +165,7 @@ spells. The generator refuses an override once the game files state the value. R
   are keyed by item and spell, since two weapons can share a trigger spell. An enchant's rate goes in `EnchantProcs`. A
   rate every carrier of the spell shares (Omen of Clarity, Seal of Light) goes in `Spells` with `Field: PPM`.
   Hand-written gear whose code rolls something the game files do not state goes in `GearProcRates`
-  (`gear_proc_rates.go`), which only the gear tab's rate reads. Proc wiring is `wowsims-procs`.
+  (`gear_proc_rates.go`), which only the gear tab's and the tooltips' rate reads. Proc wiring is `wowsims-procs`.
 - **Rows are keyed struct literals, one field per line.** `Source` and `Reason` name where the value comes from. A
   `// TODO:` on the value line marks a row still to measure in game.
 - **A rate override's `Source` sets the gear tab's status for that rate** (`ProcRateStatus` in `proto/ui.proto`). A

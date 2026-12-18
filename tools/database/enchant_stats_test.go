@@ -112,7 +112,7 @@ func TestEnchantStats(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			raw := rawEnchantByName(t, tc.effectID, tc.name)
 			want := tc.want(t, raw)
-			if got := stats.FromProtoArray(raw.ToProto().Stats); got != want {
+			if got := stats.FromProtoArray(raw.ToProto().GetUnitStats().GetStats()); got != want {
 				t.Errorf("stats %v, want %v", got.FlatString(), want.FlatString())
 			}
 		})
@@ -158,8 +158,8 @@ func TestEnchantWeaponDamage(t *testing.T) {
 			if enchant.WeaponDamage != want {
 				t.Errorf("weapon damage %v, want %v", enchant.WeaponDamage, want)
 			}
-			if tc.damage && stats.FromProtoArray(enchant.Stats) != (stats.Stats{}) {
-				t.Errorf("stats %v, want none", enchant.Stats)
+			if tc.damage && stats.FromProtoArray(enchant.GetUnitStats().GetStats()) != (stats.Stats{}) {
+				t.Errorf("stats %v, want none", enchant.GetUnitStats().GetStats())
 			}
 		})
 	}
@@ -186,8 +186,8 @@ func TestEnchantHaste(t *testing.T) {
 			raw := rawEnchantByName(t, tc.effectID, tc.name)
 			enchant := raw.ToProto()
 			pseudoStat := func(pseudoStat proto.PseudoStat) float64 {
-				if int(pseudoStat) < len(enchant.PseudoStats) {
-					return enchant.PseudoStats[pseudoStat]
+				if int(pseudoStat) < len(enchant.GetUnitStats().GetPseudoStats()) {
+					return enchant.GetUnitStats().GetPseudoStats()[pseudoStat]
 				}
 				return 0
 			}
@@ -209,8 +209,8 @@ func TestEnchantHaste(t *testing.T) {
 					t.Errorf("%s %v, want %v", haste.pseudoStat, got, want)
 				}
 			}
-			if tc.melee != 0 && stats.FromProtoArray(enchant.Stats) != (stats.Stats{}) {
-				t.Errorf("stats %v, want none", enchant.Stats)
+			if tc.melee != 0 && stats.FromProtoArray(enchant.GetUnitStats().GetStats()) != (stats.Stats{}) {
+				t.Errorf("stats %v, want none", enchant.GetUnitStats().GetStats())
 			}
 		})
 	}

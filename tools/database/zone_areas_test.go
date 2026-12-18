@@ -97,6 +97,48 @@ func TestCommittedZoneInstanceTypesAndParents(t *testing.T) {
 	}
 }
 
+// A zone takes the areas of every zone above it, and a loop in the parents ends.
+func TestInheritZoneAreas(t *testing.T) {
+	db := NewWowDatabase()
+	db.Zones = map[int32]*proto.UIZone{
+		1: {Id: 1, Name: "Raid", AreaTypes: []proto.AreaType{proto.AreaType_AreaTypeForestGrassland, proto.AreaType_AreaTypeMountainous}},
+		2: {Id: 2, Name: "Area in the raid", ParentZoneId: 1, AreaTypes: []proto.AreaType{proto.AreaType_AreaTypeSnowy}},
+		3: {Id: 3, Name: "Area in that area", ParentZoneId: 2},
+		4: {Id: 4, Name: "Loop", ParentZoneId: 5, AreaTypes: []proto.AreaType{proto.AreaType_AreaTypeDesert}},
+		5: {Id: 5, Name: "Loop back", ParentZoneId: 4, AreaTypes: []proto.AreaType{proto.AreaType_AreaTypeSwamp}},
+	}
+
+	InheritZoneAreas(db)
+	forestMountainSnow := []proto.AreaType{proto.AreaType_AreaTypeForestGrassland, proto.AreaType_AreaTypeMountainous, proto.AreaType_AreaTypeSnowy}
+	if got := db.Zones[1].AreaTypes; !slices.Equal(got, []proto.AreaType{proto.AreaType_AreaTypeForestGrassland, proto.AreaType_AreaTypeMountainous}) {
+		t.Errorf("the raid reads %v, want only its own areas", got)
+	}
+	if got := db.Zones[2].AreaTypes; !slices.Equal(got, forestMountainSnow) {
+		t.Errorf("the area in the raid reads %v, want its own and the raid's", got)
+	}
+	if got := db.Zones[3].AreaTypes; !slices.Equal(got, forestMountainSnow) {
+		t.Errorf("the area two levels down reads %v, want both zones' above it", got)
+	}
+	if got := db.Zones[4].AreaTypes; !slices.Equal(got, []proto.AreaType{proto.AreaType_AreaTypeDesert, proto.AreaType_AreaTypeSwamp}) {
+		t.Errorf("the zone in a loop reads %v, want its own and the other's", got)
+	}
+}
+
+// The committed zones hold the areas of the zones they lie in already.
+func TestCommittedZonesHoldTheirParentsAreas(t *testing.T) {
+	committed := ReadDatabaseFromJson(tools.ReadFile("../../assets/database/db.json"))
+	want := map[int32][]proto.AreaType{}
+	for id, zone := range committed.Zones {
+		want[id] = slices.Clone(zone.AreaTypes)
+	}
+	InheritZoneAreas(committed)
+	for id, zone := range committed.Zones {
+		if !slices.Equal(zone.AreaTypes, want[id]) {
+			t.Errorf("zone %d (%s) reads %v, want %v", id, zone.Name, want[id], zone.AreaTypes)
+		}
+	}
+}
+
 // A consumable's zone stats take in the areas of the zones they name, and only those.
 func TestExpandZoneStats(t *testing.T) {
 	db := NewWowDatabase()

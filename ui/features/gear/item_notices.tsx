@@ -1,12 +1,14 @@
+import { procRateFactorText } from '@features/gear/model/proc_rate';
 import { Spec } from '@generated/proto/common';
 import { type ProcRate, ProcRateKind, ProcRateStatus } from '@generated/proto/ui';
 import i18n from '@i18n/config';
-import { translateAreaType, translateStat } from '@i18n/localization';
+import { translateAreaType } from '@i18n/localization';
 import { MISSING_ENCHANT_EFFECTS, MISSING_ITEM_EFFECTS, MISSING_SET_BONUSES } from '@sim/constants/missing_effects_auto_gen';
 import type { Database } from '@sim/proto/database';
-import { signedStatAmount } from '@sim/proto/stats';
 import { LocaleHtml } from '@ui-kit/Tooltip';
 import { Fragment, type ReactNode } from 'react';
+
+import { versusUnitStatLines } from './model/versus_state';
 
 export type ItemNoticeData = {
 	// SpecUnknown is used as default and should always be present.
@@ -75,13 +77,20 @@ const formatRate = (rate: number): string => String(Math.round(rate * 100) / 100
 // A measured rate and one the game files state show as a line. Any other is a warning.
 const isKnownRate = ({ status }: ProcRate): boolean => status === ProcRateStatus.ProcRateStatusMeasured || status === ProcRateStatus.ProcRateStatusGameFiles;
 
+// The rate against the factor's targets or in its areas, as it follows the rate: ", 6% against Orcs".
+const factorText = (rate: ProcRate, format: (value: number) => string): string => {
+	const text = procRateFactorText(rate, format);
+	return text ? `, ${text}` : '';
+};
+
 // The sim's rate is stated where the gear has a single one: procs per minute for a ppm, a percent for a chance.
-const unvalidatedRateText = ({ kind, rate, status }: ProcRate): string => {
+const unvalidatedRateText = (procRate: ProcRate): string => {
+	const { kind, rate, status } = procRate;
 	const ppm = kind === ProcRateKind.ProcRateKindPpm;
 	const vanilla = status === ProcRateStatus.ProcRateStatusVanillaCarryover;
 	const observed = status === ProcRateStatus.ProcRateStatusObserved;
 	if (rate > 0) {
-		const options = { rate: formatRate(rate) };
+		const options = { rate: formatRate(rate), factor: factorText(procRate, formatRate) };
 		if (ppm) {
 			if (vanilla) return i18n.t('gear_tab.item_notices.unvalidated_rate.ppm_vanilla_rate', options);
 			if (observed) return i18n.t('gear_tab.item_notices.unvalidated_rate.ppm_observed_rate', options);
@@ -101,10 +110,13 @@ const unvalidatedRateText = ({ kind, rate, status }: ProcRate): string => {
 	return i18n.t('gear_tab.item_notices.unvalidated_rate.chance_tbc');
 };
 
-const knownRateText = ({ kind, rate }: ProcRate): string =>
-	kind === ProcRateKind.ProcRateKindPpm
-		? i18n.t('gear_tab.item_notices.proc_rate', { rate: rate.toFixed(2) })
-		: i18n.t('gear_tab.item_notices.proc_chance', { rate: formatRate(rate) });
+const knownRateText = (procRate: ProcRate): string => {
+	if (procRate.kind === ProcRateKind.ProcRateKindPpm) {
+		const twoDecimals = (value: number) => value.toFixed(2);
+		return i18n.t('gear_tab.item_notices.proc_rate', { rate: twoDecimals(procRate.rate), factor: factorText(procRate, twoDecimals) });
+	}
+	return i18n.t('gear_tab.item_notices.proc_chance', { rate: formatRate(procRate.rate), factor: factorText(procRate, formatRate) });
+};
 
 const KnownRateLine = ({ rate, prefix }: { rate: ProcRate; prefix?: string }) => (
 	<p className="mb-0">
@@ -374,10 +386,7 @@ export const registerAreaStatsNotices = (db: Database) => {
 				<ul className="mb-0">
 					{areaStats.map(bonus => (
 						<li key={bonus.areaType}>
-							{translateAreaType(bonus.areaType)}:{' '}
-							{Object.entries(bonus.stats)
-								.map(([stat, value]) => `${signedStatAmount(Number(stat), value)} ${translateStat(Number(stat))}`)
-								.join(', ')}
+							{translateAreaType(bonus.areaType)}: {versusUnitStatLines(bonus.unitStats).join(', ')}
 						</li>
 					))}
 				</ul>

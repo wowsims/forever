@@ -4,7 +4,7 @@ import { StatOptionIcons } from '@features/settings/components/StatOptionIcons';
 import { BUFFS_CONFIG, PARTY_BUFFS_CONFIG } from '@features/settings/model/buffs_debuffs';
 import { relevantStatOptions, statOptionScope } from '@features/settings/model/stat_options';
 import { shownStats } from '@features/stat-filters/model/stat_filters';
-import { ConsumableType, ConsumesSpec, Stat } from '@generated/proto/common';
+import { ConsumableType, ConsumesSpec, Stat, UnitStats } from '@generated/proto/common';
 import { Consumable } from '@generated/proto/db';
 import { IndividualSimSettings, StatFilters, UIDatabase } from '@generated/proto/ui';
 import { SimSettingCategories } from '@sim/constants/sim_settings';
@@ -30,7 +30,7 @@ const ELIXIR_OF_GREATER_AGILITY = Consumable.create({
 	name: 'Elixir of Greater Agility',
 	type: ConsumableType.ConsumableTypeElixir,
 	lvl: 38,
-	stats: Object.assign(new Array<number>(42).fill(0), { [Stat.StatAgility]: 25 }),
+	unitStats: UnitStats.create({ stats: Object.assign(new Array<number>(42).fill(0), { [Stat.StatAgility]: 25 }) }),
 	groupKey: '29/1',
 	groupName: 'Agility',
 });

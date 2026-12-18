@@ -159,7 +159,7 @@ func ConsumableFromProto(consumable *proto.Consumable) Consumable {
 	return Consumable{
 		Id:                      consumable.Id,
 		Type:                    consumable.Type,
-		Stats:                   stats.FromProtoArray(consumable.Stats),
+		Stats:                   stats.FromProtoArray(consumable.GetUnitStats().GetStats()),
 		BuffsMainStat:           consumable.BuffsMainStat,
 		Name:                    consumable.Name,
 		ItemEffects:             consumable.ItemEffects,
@@ -271,8 +271,8 @@ func RandomSuffixFromProto(pData *proto.ItemRandomSuffix) RandomSuffix {
 	return RandomSuffix{
 		ID:               pData.Id,
 		Name:             pData.Name,
-		Stats:            stats.FromProtoArray(pData.Stats),
-		PseudoStats:      pData.PseudoStats,
+		Stats:            stats.FromProtoArray(pData.GetUnitStats().GetStats()),
+		PseudoStats:      pData.GetUnitStats().GetPseudoStats(),
 		ReducedCasterDps: pData.ReducedCasterDps,
 	}
 }
@@ -293,8 +293,8 @@ type Enchant struct {
 func EnchantFromProto(pData *proto.SimEnchant) Enchant {
 	return Enchant{
 		EffectID:       pData.EffectId,
-		Stats:          stats.FromProtoArray(pData.Stats),
-		PseudoStats:    pData.PseudoStats,
+		Stats:          stats.FromProtoArray(pData.GetUnitStats().GetStats()),
+		PseudoStats:    pData.GetUnitStats().GetPseudoStats(),
 		WeaponDamage:   pData.WeaponDamage,
 		EnchantEffects: pData.EnchantEffects,
 		Name:           pData.Name,
@@ -631,7 +631,7 @@ func (item *Item) areaStats(encounter *Encounter) stats.Stats {
 	var sum stats.Stats
 	for _, areaStats := range item.ScalingOptions[0].GetAreaStats() {
 		if encounter.InArea(areaStats.AreaType) {
-			sum = sum.Add(stats.FromProtoMap(areaStats.Stats))
+			sum = sum.Add(stats.FromUnitStatsProto(areaStats.UnitStats))
 		}
 	}
 	return sum
@@ -653,12 +653,12 @@ func (equipment Equipment) areaStatsProto() []*proto.AreaStats {
 			continue
 		}
 		for _, areaStats := range item.ScalingOptions[0].GetAreaStats() {
-			byArea[areaStats.AreaType] = byArea[areaStats.AreaType].Add(stats.FromProtoMap(areaStats.Stats))
+			byArea[areaStats.AreaType] = byArea[areaStats.AreaType].Add(stats.FromUnitStatsProto(areaStats.UnitStats))
 		}
 	}
 	var areaStats []*proto.AreaStats
 	for _, areaType := range slices.Sorted(maps.Keys(byArea)) {
-		areaStats = append(areaStats, &proto.AreaStats{AreaType: areaType, Stats: byArea[areaType].ToProtoMap()})
+		areaStats = append(areaStats, &proto.AreaStats{AreaType: areaType, UnitStats: byArea[areaType].ToUnitStatsProto()})
 	}
 	return areaStats
 }
