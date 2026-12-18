@@ -2233,6 +2233,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtectionWarrior-AllItems-Riftbite-278665"
+ value: {
+  dps: 568.63341
+  tps: 1917.46455
+  dtps: 346.54656
+  hps: 49.67347
+ }
+}
+dps_results: {
  key: "TestProtectionWarrior-AllItems-RingofRootandStar-278506"
  value: {
   dps: 584.33506

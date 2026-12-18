@@ -1323,6 +1323,40 @@ func TestSoulripStaffDealsItsFactorToUndead(t *testing.T) {
 	}
 }
 
+// Riftbite 278665's 1309191 deals its second effect's factor times as much to a target in the middle of a
+// hardcast, and its plain damage to a target that is not casting.
+func TestRiftbiteDealsItsFactorToACastingTarget(t *testing.T) {
+	factor := spelldata.MustFind(1309191).EffectAtIndex(1).BaseValue()
+	if factor <= 1 {
+		t.Fatalf("1309191 states a factor of %v, want one above 1 to tell the targets apart", factor)
+	}
+	deal := func(casting bool) float64 {
+		sim, character := weaponWearer(t, proto.Class_ClassWarrior, 278665, 1)
+		character.AutoAttacks.CancelAutoSwing(sim)
+		target := sim.Encounter.ActiveTargetUnits[0]
+		if casting {
+			target.Hardcast.Expires = sim.CurrentTime + time.Minute
+		}
+		riftbite := character.GetSpell(core.ActionID{SpellID: 1309191})
+		if riftbite == nil {
+			t.Fatal("278665 registers no 1309191")
+		}
+		for range 20 {
+			riftbite.Cast(sim, target)
+		}
+		return riftbite.SpellMetrics[target.UnitIndex].TotalDamage
+	}
+
+	casting, idle := deal(true), deal(false)
+	if idle <= 0 {
+		t.Fatalf("1309191 dealt %v to a target that is not casting, want some damage", idle)
+	}
+	if !core.WithinToleranceFloat64(casting, factor*idle, 1e-6) {
+		t.Errorf("1309191 dealt %v to a casting target, want %v times the %v it dealt to one that is not casting",
+			casting, factor, idle)
+	}
+}
+
 // Each Soulrip Staff 278229 bolt that lands on a Paladin-class target gives the wearer 1307288's drain in
 // mana, and one that lands on a Warrior-class target gives nothing.
 func TestSoulripStaffDrainsManaFromPaladinClassTargets(t *testing.T) {

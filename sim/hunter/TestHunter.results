@@ -2260,6 +2260,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunter-AllItems-Riftbite-278665"
+ value: {
+  dps: 693.17415
+  tps: 715.79638
+  dtps: 8.55763
+  hps: 15.04667
+ }
+}
+dps_results: {
  key: "TestHunter-AllItems-RingofRootandStar-278506"
  value: {
   dps: 816.3126

@@ -1695,6 +1695,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-Riftbite-278665"
+ value: {
+  dps: 1090.18295
+  tps: 774.02989
+  hps: 47.34278
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-RingofRootandStar-278506"
  value: {
   dps: 1101.63716
