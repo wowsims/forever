@@ -237,10 +237,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-BlackbladeofShahram-12592"
  value: {
-  dps: 941.71546
-  tps: 771.71464
-  dtps: 6.662
-  hps: 41.02624
+  dps: 941.68937
+  tps: 771.51839
+  dtps: 6.75755
+  hps: 41.21064
  }
 }
 dps_results: {

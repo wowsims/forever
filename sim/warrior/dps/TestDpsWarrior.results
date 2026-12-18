@@ -246,10 +246,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-BlackbladeofShahram-12592"
  value: {
-  dps: 577.62767
-  tps: 499.75848
+  dps: 580.22067
+  tps: 502.16367
   dtps: 2.97707
-  hps: 25.39972
+  hps: 25.48444
  }
 }
 dps_results: {
