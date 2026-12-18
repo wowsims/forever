@@ -1,3 +1,4 @@
+import { anchorTarget } from '@features/tooltips/components/AnchorTooltip/AnchorTooltip';
 import { EnchantType, ItemSlot } from '@generated/proto/common';
 import { ContentPhase, DatabaseFilters, UIEnchant } from '@generated/proto/ui';
 import { SimHostProvider } from '@sim/context/SimHostContext';
@@ -108,6 +109,15 @@ describe('EnchantPresets', () => {
 		await userEvent.click(saveButton());
 
 		expect(bulkState(player).enchantPresets[0].slots).toEqual([{ slot: ItemSlot.ItemSlotMainHand, effectIds: [1897] }]);
+	});
+
+	it('opens the tooltip of the page a tile links, as a row of the gear picker’s Enchants tab does', async () => {
+		mount();
+
+		await openNewPreset();
+		await expandSlots();
+
+		expect(anchorTarget(screen.getByRole('checkbox', { name: /Lesser Agility/ }))).toMatchObject({ kind: 'spell', spellId: 1 });
 	});
 
 	it('opens the slots with ticked enchants when editing, each with its tick count', async () => {
