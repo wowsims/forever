@@ -1532,7 +1532,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  278957,
 		SpellID: 1309005,
-		PPM:     3.25,
+		PPM:     3,
 		Reason:  "Buriza-Do Kyanon: no proc row; a log fit not yet validated (EV-0314)",
 		Source:  "observed",
 	},

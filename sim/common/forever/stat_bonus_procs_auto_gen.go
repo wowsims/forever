@@ -4551,7 +4551,7 @@ func RegisterAllProcs() {
 	// Deal 54 Frost damage and slow movement speed by 40% for 5s. Strikes up to 2 additional nearby enemies,
 	// may strike the original target multiple times.
 	// https://www.wowhead.com/forever/spell=1309005
-	// trigger 1309005 (3.25 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1309005 (3 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309005, BuffSpellID: 1309005, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 278957, ItemName: "Buriza-Do Kyanon"},

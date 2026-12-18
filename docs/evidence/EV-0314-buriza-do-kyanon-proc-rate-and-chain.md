@@ -1,55 +1,74 @@
-# EV-0314: Proc rate and chain of Buriza-Do Kyanon
+# EV-0314: Proc rate, hit table and chain of Buriza-Do Kyanon
 
-- Claim: Buriza-Do Kyanon (item 278957) casts Buriza-Do Spike 1309005 at about 3.25 procs per minute, priced on the
-  gun's 3.1 s base speed for each landed ranged hit, and each proc strikes up to 3 times, each time on an enemy other
-  than the one it struck last.
-- Sources: Warcraft Logs (forever.warcraftlogs.com, raid zones 3001 to 3003), the stream of every wearer in the report
-  index on 2026-12-17 21:00 UTC, the fights in which the wearer's CombatantInfo shows the gun: HMvzcmYNTPhtZRfW
-  55-82; 2GDQyCPLdgWtA1Yj 72-86, 88-95; QJyd3CkY9WtrKhz7 60; m8hwrbpKMcg49Jvj 1; akhgGywzCPYv92KX 26;
-  wYkMbn4xX7CKGgJR 99; kQCvaJq2w43tNWZ8 73; DdQ3Vm9N8Y4gMcyZ 74. Five more reports log the same runs a second time
-  and were not counted.
+- Claim: Buriza-Do Kyanon (item 278957) casts Buriza-Do Spike 1309005 at about 3.0 procs per minute, priced on the
+  gun's 3.1 s base speed for each landed shot and each Serpent Sting landing, and each spike misses as a spell does
+  against the target's level less the wearer's ranged hit, crits at the wearer's ranged crit chance for 1.5 times a
+  hit, and strikes up to 3 times, each time on an enemy other than the one it struck last.
+- Sources: Warcraft Logs (forever.warcraftlogs.com, raid zones 3000 to 3003), the streams of these wearers, in the
+  fights whose CombatantInfo shows the gun:
+    - the report index on 2026-12-17 21:00 UTC: HMvzcmYNTPhtZRfW 55-82; 2GDQyCPLdgWtA1Yj 72-86, 88-95;
+      QJyd3CkY9WtrKhz7 60; m8hwrbpKMcg49Jvj 1; akhgGywzCPYv92KX 26; wYkMbn4xX7CKGgJR 99; kQCvaJq2w43tNWZ8 73;
+      DdQ3Vm9N8Y4gMcyZ 74
+    - the reports in ToxicKevinFerm's review of #1674: PwZMW78fQRV9Ft4q actor 66, rHhkR8fpwKYXn2bM actor 14,
+      n96QxjYaMAd47wq2 actor 1, DAcBaYz43jwt8Jmb actor 8, TrwNPBYh82gDyZM9 actor 72, yAtB6ZC2zqmdrD1K actor 13
+    - More reports log the same runs a second time and were not counted.
 - Game build: 1.60.1.71427. The reports are other players', so the hotfix each player ran is not recorded
-- Date: 2026-12-16 21:59 to 2026-12-17 13:18 UTC, by report start
+- Date: 2026-12-16 21:59 to 2026-12-18 02:00 UTC, by report start
 - Pull request: #1674
 
 ## Method
 
-1. Run EV-0136 §Method as the sweep analyzer runs it (`analyze.py` version 22), with the two changes below.
-2. Count no roll for Serpent Sting, Concussive Shot or Scorpid Sting landings.
-3. Count one proc for each chain. Join a damage event of 1309005 to the open chain if all of these hold:
-    - the chain's last strike is at most 300 ms before it
-    - the chain has fewer than 3 strikes
-    - the chain's last strike hit another enemy
+1. Take the wearer's own events in the fights whose CombatantInfo shows the gun.
+2. Count as triggers the landed Auto Shot, Multi-Shot, Arcane Shot, Aimed Shot and Sniper Shot hits and every Serpent
+   Sting landing (its applydebuff or refreshdebuff).
+3. Single-target count: keep the triggers whose wearer hit no other enemy for 3 s either side, and count the strikes of
+   1309005 in the same stretches. A lone enemy takes one strike a proc. The interval is the binomial one.
+4. Join a strike of 1309005 to a chain when it logs at most 300 ms after the chain's last strike.
+5. Trigger match: a trigger procced when a chain's first strike lands on its target from 450 ms before it to 500 ms
+   after it.
+6. Hit table: split the strikes by the target's level. Damage events fetched with includeResources carry the level, but
+   that fetch holds no misses, so take every strike from the stream and give each target the level of its landed hits.
 
-    Join its aura events to the latest chain within 300 ms.
-
-4. As a check that holds no chain, count landed Auto Shot, Multi-Shot, Arcane Shot and Aimed Shot hits. Count only
-   those whose wearer hit no other enemy for 3 s either side. Count the strikes of 1309005 in the same stretches.
-
-The scripts and results are in `requests/forever-buriza-1217` in the log parser's folder.
+The scripts and results are in `requests/forever-buriza-1217` in the log parser's folder: `single2.py` (step 3),
+`overlap.py` (step 5), `rolls.py` and `kevin_new.py` (what rolls), `levels.py` (step 6) and `ev.py` (chain, timing,
+crit size).
 
 ## Rate
 
-| Count                                   | Procs | Rolls | Wearers | PPM               |
-| --------------------------------------- | ----: | ----: | ------: | ----------------- |
-| Single-target stretches, the sim's rate |   161 |   952 |       7 | 3.27 [3.04, 4.67] |
-| All hits, one proc a chain (300 ms)     |   344 | 1,795 |       7 | 3.71 [3.45, 4.71] |
-| All hits, one proc a chain (200 ms)     |   359 | 1,795 |       7 | 3.87              |
-| All hits, one proc a chain (400 ms)     |   333 | 1,795 |       7 | 3.59              |
+| Count                                              | Procs | Triggers | PPM               |
+| -------------------------------------------------- | ----: | -------: | ----------------- |
+| Single-target stretches, every trigger             | 1,273 |    8,791 | 2.80 [2.66, 2.95] |
+| Chains matched to a trigger, each once, newer runs | 1,973 |   12,986 | 2.94              |
+| Every chain over every trigger, newer runs         | 2,229 |   12,986 | 3.32              |
 
-- Rate: observed. Every wearer is a hunter, one player gives 214 of the 344 all-hits procs, and the intervals span more
-  than 10% either side. The owner chose the single-target rate, rounded to 3.25.
-- All hits: a chain's strikes log up to about 300 ms apart, so the count moves with the join window. The analyzer's
-  own 50 ms join reads 481 procs, 5.19 PPM, as it counts a chain's later strikes as procs.
-- No lone-unit rate checks it. The proc lands a median 35 ms after its shot, 98th percentile 570 ms, past the 400 ms
-  window a lone-unit rate allows.
+- Rate: observed. Every wearer is a hunter and the counts disagree by more than their intervals. The owner chose 3.0,
+  between the single-target count and the trigger match.
+- Trigger match: 676 chains match two triggers or more, so counting matched triggers instead of chains reads 3.97.
+- Every chain: 256 chains match no trigger.
+- No lone-unit rate checks it. The spike logs a median 61 ms before the damage event of the shot that rolled it (2,407
+  chains), so a lone-unit window holds the proc and not its shot.
 
 ## What rolls
 
-- Serpent Sting does not roll it. A Serpent Sting cast with no shot within 1.5 s either side is followed by a proc
-  within 1.5 s 5 times in 261 (1.9%). A shot procs it 16.9% of the time.
-- Volley does not roll it. None of 89 Volley casts with no shot within 1.5 s either side is followed by a proc within
-  1.5 s.
+- Serpent Sting rolls it when it lands. Around the 289 landings with no shot on that target within 1.5 s, 41 strikes
+  on that target log in the 250 ms before the landing, and 35 in the other eleven 250 ms bins from 1.5 s before to
+  1.5 s after it.
+- Volley does not roll it. None of 44 Volley casts with no shot within 1.5 s either side has a strike within 1.5 s.
+
+## Hit table
+
+Strikes of 1309005 and the same wearers' shots, by target level, in the 8 runs `levels.py` reads (the six newer ones,
+2GDQyCPLdgWtA1Yj and HMvzcmYNTPhtZRfW):
+
+| Target level | Spike strikes | Spike misses | Spike crits of landed |  Shots | Shot misses | Shot crits of landed |
+| ------------ | ------------: | -----------: | --------------------: | -----: | ----------: | -------------------: |
+| 63           |         2,508 |   209 (8.3%) |                 24.2% | 10,722 |   12 (0.1%) |                25.9% |
+| 60 to 62     |         3,826 |            0 |                 24.6% |  8,399 |           0 |                25.8% |
+
+- Misses: the spell table's level miss, 17% against level 63 and 6% against level 62, less a hunter's 9% ranged hit,
+  reads 8% and 0. The ranged table would miss as the shots do.
+- Crits: the spike crits about as often as the shots, far above a hunter's spell crit.
+- Crit size: a crit deals 1.50 times a hit (mean 94.3 against 63.0, 3,029 hits and 978 crits).
 
 ## Chain
 
@@ -57,12 +76,12 @@ Each proc's strikes in order, grouped at a 300 ms gap, with each enemy named by 
 
 | Targets in order | Procs |
 | ---------------- | ----: |
-| A                |   199 |
-| A, B, C          |    72 |
-| A, B, A          |    31 |
-| A, B             |    12 |
-| A, A             |     7 |
-| Longer groups    |    16 |
+| A                | 1,698 |
+| A, B, C          |   378 |
+| A, B, A          |   240 |
+| A, B             |   116 |
+| A, A             |    47 |
+| Longer groups    |    72 |
 
 - One enemy: a proc strikes once. A group of A, A counts as two procs, as a chain never strikes the enemy it struck
   last.

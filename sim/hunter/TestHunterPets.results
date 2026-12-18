@@ -497,9 +497,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-Buriza-DoKyanon-278957"
  value: {
-  dps: 709.97517
-  tps: 474.31918
-  dtps: 4.57155
+  dps: 711.08388
+  tps: 474.64162
+  dtps: 4.78789
  }
 }
 dps_results: {

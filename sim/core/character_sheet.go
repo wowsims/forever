@@ -40,7 +40,7 @@ func (character *Character) sheetCritSuppressionPercent(probe ProcMask, scoped S
 		return 0
 	}
 	probeSpell := &Spell{Unit: &character.Unit, ProcMask: probe, BonusCritPercent: scoped.Crit}
-	return probeSpell.physicalCritSuppression(table, critPercent) * 100
+	return probeSpell.physicalCritSuppression(table, table.Hand(probeSpell), critPercent) * 100
 }
 
 // The attack table against the current target, nil before the attack tables exist.
@@ -74,7 +74,7 @@ func (character *Character) meleeCritCapProto(sheetCritPercent float64) *proto.M
 	if modifier, ok := character.Env.GetAgentFromUnit(&character.Unit).(MeleeCritCapModifier); ok {
 		modifier.ModifyMeleeCritCap(info)
 	}
-	info.Suppression = sheetCritPercent + info.SpecOffset - auto.physicalCritChanceUnclamped(table, info.SpecOffset)*100
+	info.Suppression = sheetCritPercent + info.SpecOffset - auto.physicalCritChanceUnclamped(table, table.Hand(auto), info.SpecOffset)*100
 	info.CritCap = 100 - info.Glancing - info.RemainingHit - info.RemainingExpertise - info.Block - info.SpecOffset + info.Suppression
 	info.Delta = sheetCritPercent - info.CritCap
 	return info
