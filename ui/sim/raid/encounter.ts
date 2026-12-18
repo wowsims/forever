@@ -14,7 +14,7 @@ const areaTypeSet = (areaTypes: ReadonlyArray<AreaType>): Array<AreaType> =>
 	[...new Set(areaTypes)].filter(areaType => areaType != AreaType.AreaTypeUnknown).sort((a, b) => a - b);
 
 // The areas a zone counts as: its own and those of every zone it lies in, so a sub-zone is also what its zone is.
-export const zoneAreaTypes = (db: Pick<Database, 'getZone'> | undefined, zoneId: number): Array<AreaType> => {
+const zoneAreaTypes = (db: Pick<Database, 'getZone'> | undefined, zoneId: number): Array<AreaType> => {
 	const areaTypes: Array<AreaType> = [];
 	const seen = new Set<number>();
 	for (let zone = db?.getZone(zoneId); zone && !seen.has(zone.id); zone = db?.getZone(zone.parentZoneId)) {
@@ -44,7 +44,7 @@ export const encounterAreaTypes = ({
 // What applying a preset sets. A preset's target proto is owned by `sim.db` and shared by every encounter naming that
 // preset, so the targets are clones. The zone is the first target's NPC zone when that zone has area types.
 export const presetChanges = (
-	db: Pick<Database, 'getZone' | 'getNpc'> | undefined,
+	db: Database | undefined,
 	preset: PresetEncounter,
 ): Pick<EncounterProto, 'targets'> & Partial<Pick<EncounterProto, 'zoneId' | 'areaTypes'>> => {
 	const targets = preset.targets.map(presetTarget => (presetTarget.target ? TargetProto.clone(presetTarget.target) : TargetProto.create()));
