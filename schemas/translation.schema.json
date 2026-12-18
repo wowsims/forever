@@ -4136,6 +4136,9 @@
 								"own": {
 									"type": "string"
 								},
+								"saved": {
+									"type": "string"
+								},
 								"edited": {
 									"type": "string"
 								},
@@ -4144,7 +4147,7 @@
 								}
 							},
 							"additionalProperties": false,
-							"required": ["label", "tooltip", "presets", "own", "edited", "imported"]
+							"required": ["label", "tooltip", "presets", "own", "saved", "edited", "imported"]
 						},
 						"new_encounter": {
 							"type": "string"
@@ -5509,6 +5512,9 @@
 								"preset": {
 									"type": "string"
 								},
+								"my_encounter": {
+									"type": "string"
+								},
 								"saved": {
 									"type": "string"
 								},
@@ -5582,7 +5588,7 @@
 								}
 							},
 							"additionalProperties": false,
-							"required": ["preset", "saved", "swing", "damage", "mob_type", "seconds", "variation", "plan", "flags"]
+							"required": ["preset", "my_encounter", "saved", "swing", "damage", "mob_type", "seconds", "variation", "plan", "flags"]
 						}
 					},
 					"additionalProperties": false,

@@ -1,5 +1,4 @@
 import { EncounterPlanner } from '@features/encounter-planner';
-import { ConnectedChoiceField } from '@features/inputs/components/ConnectedChoiceField';
 import { ConnectedNumberField } from '@features/inputs/components/ConnectedTextField';
 import type { Encounter as EncounterProto } from '@generated/proto/common';
 import i18n from '@i18n/config';
@@ -7,7 +6,6 @@ import { useSimHost } from '@sim/context/SimHostContext';
 import { useDisplayMetrics } from '@sim/hooks/useDisplayMetrics';
 import { useStoreField } from '@sim/hooks/useStoreField';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
-import type { Encounter } from '@sim/raid/encounter';
 import { subscribeEncounterField } from '@sim/state/subscriptions';
 import { Button } from '@ui-kit/Button';
 import { ContentBlock } from '@ui-kit/ContentBlock';
@@ -16,10 +14,8 @@ import { FieldSection } from '@ui-kit/FieldSection';
 import { Icon } from '@ui-kit/Icon';
 import { type ReactNode, useMemo, useState } from 'react';
 
-import { useEncounterChoice } from '../../hooks/useEncounterChoice';
-import { targetsSummaryText } from '../../model/encounter_card';
 import { newEncounterProto } from '../../model/my_encounters';
-import { presetEncounterCard } from '../EncounterCard';
+import { ConnectedEncounterChoice } from '../EncounterChoice';
 import { EncounterConditions } from '../EncounterConditions';
 import { durationConfigs, executeConfigs, minBaseDamageConfig, numAlliesConfig } from './utils/configs';
 
@@ -74,14 +70,11 @@ export interface EncounterPickerProps {
 	showExecuteProportion: boolean;
 }
 
-const CHOICE_FIELD = { id: 'encounter-preset-encouter', extraClassNames: ['w-full'] };
-
 export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps) => {
 	const host = useSimHost();
 	const encounter = host.sim.encounter;
 	const player = host.player;
 	const { damage: showDamage } = useDisplayMetrics(host.sim);
-	const choice = useEncounterChoice(encounter, CHOICE_FIELD);
 	// A fight with a plan has its execute proportions set in the planner.
 	const plannerFight = useStoreSubscribe(subscribeEncounterField(encounter, 'plan'), () => encounter.hasPlan());
 
@@ -90,7 +83,6 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 	const allies = useMemo(() => numAlliesConfig(), []);
 	const showAllies = useStoreSubscribe(useStoreField('itemSwap')!, () => player.shouldEnableTargetDummies());
 	const minBaseDamage = useMemo(() => minBaseDamageConfig(), []);
-	const presetCard = useMemo(() => presetEncounterCard(encounter), [encounter]);
 
 	const [plannerOpen, setPlannerOpen] = useState(false);
 	const [replaced, setReplaced] = useState<EncounterProto>();
@@ -116,14 +108,7 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 					!plannerFight &&
 					execute.map(config => <ConnectedNumberField key={config.id} modObject={encounter} config={config} />)
 				}
-				preset={
-					showDamage && (
-						<div className="flex w-full flex-col gap-1">
-							<ConnectedChoiceField {...choice} renderOptionTooltip={presetCard} />
-							<TargetsSummary encounter={encounter} />
-						</div>
-					)
-				}
+				preset={showDamage && <ConnectedEncounterChoice id="encounter-preset" className="w-full" showTargets />}
 				allies={
 					player.canEnableTargetDummies() &&
 					!player.getPlayerSpec().isHealingSpec &&
@@ -136,14 +121,5 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 			/>
 			<EncounterPlanner open={plannerOpen} onOpenChange={onPlannerOpenChange} replaced={replaced} showExecuteProportion={showExecuteProportion} />
 		</>
-	);
-};
-
-const TargetsSummary = ({ encounter }: { encounter: Encounter }) => {
-	const targets = useStoreSubscribe(useStoreField('encounter:targets')!, () => encounter.toProto().targets);
-	return (
-		<span className="text-xs text-muted" data-testid="encounter-targets-summary">
-			{targetsSummaryText(targets)}
-		</span>
 	);
 };

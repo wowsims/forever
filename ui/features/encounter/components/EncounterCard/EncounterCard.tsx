@@ -19,7 +19,7 @@ import { TARGET_FLAGS } from '../../model/target_flags';
 export interface EncounterCardProps {
 	name: string;
 	/** The header badge. The current encounter is neither and shows none. */
-	source?: 'preset' | 'saved';
+	source?: 'preset' | 'my_encounter' | 'saved';
 	encounter: EncounterProto;
 	zoneName?: string;
 	/** Swing and Damage columns, which only matter to a tank. */
@@ -242,11 +242,13 @@ export const EncounterCard = ({ name, source, encounter, zoneName, showAttacks =
 interface ConnectedEncounterCardProps extends Pick<EncounterCardProps, 'name' | 'encounter'> {
 	/** A preset's card or a saved encounter's. Left out for the current encounter, whose card has no badge. */
 	preset?: boolean;
+	/** The card of an entry of My encounters, which is no preset. */
+	myEncounter?: boolean;
 }
 
-export const ConnectedEncounterCard = ({ name, preset, encounter }: ConnectedEncounterCardProps) => {
+export const ConnectedEncounterCard = ({ name, preset, myEncounter, encounter }: ConnectedEncounterCardProps) => {
 	const sim = useSim();
 	const { threat } = useDisplayMetrics(sim);
-	const source = preset === undefined ? undefined : preset ? 'preset' : 'saved';
+	const source = preset === undefined ? undefined : preset ? 'preset' : myEncounter ? 'my_encounter' : 'saved';
 	return <EncounterCard name={name} source={source} encounter={encounter} zoneName={zoneNameOf(sim.db, encounter)} showAttacks={threat} />;
 };

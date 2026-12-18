@@ -161,5 +161,8 @@ export const NoTargets: Story = {
 	args: { name: 'Empty', source: 'saved', encounter: EncounterProto.create({ ...ENCOUNTER_DEFAULTS, targets: [] }) },
 };
 
+/** An entry of My encounters, badged as one. */
+export const MyEncounter: Story = { args: { name: 'Two adds', source: 'my_encounter' } };
+
 /** The current encounter is neither a preset nor saved, so its card has no badge. */
 export const CurrentEncounter: Story = { args: { name: 'Current encounter', source: undefined } };

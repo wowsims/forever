@@ -1,8 +1,7 @@
+import { ConnectedEncounterChoice } from '@features/encounter/components/EncounterChoice';
 import { durationConfigs, executeConfigs } from '@features/encounter/components/EncounterPicker/utils/configs';
-import { useEncounterChoice } from '@features/encounter/hooks/useEncounterChoice';
 import { useMyEncounters } from '@features/encounter/hooks/useMyEncounters';
 import { uniqueEncounterName } from '@features/encounter/model/my_encounters';
-import { ConnectedChoiceField } from '@features/inputs/components/ConnectedChoiceField';
 import { ConnectedNumberField, ConnectedStringField } from '@features/inputs/components/ConnectedTextField';
 import { useListItems } from '@features/inputs/hooks/useListItems';
 import { type AreaType, type Encounter as EncounterProto, EncounterPlan, type PresetTarget, Target } from '@generated/proto/common';
@@ -33,7 +32,7 @@ export interface EncounterPlannerViewProps {
 	onOpenChange: (open: boolean) => void;
 	/** The encounter's duration fields. The timeline is drawn against the base duration. */
 	duration: ReactNode;
-	/** The encounter choice: Custom, the presets and My encounters. */
+	/** The encounter choice: Custom, the spec's presets, My encounters and the saved encounters. */
 	preset?: ReactNode;
 	/** The execute proportions, for the specs that read them. */
 	execute?: ReactNode;
@@ -105,7 +104,7 @@ export const EncounterPlannerView = ({
 			title={plannerText('title')}
 			headerChildren={
 				<div className="mx-4 flex w-full max-w-2xl flex-col gap-2">
-					{/* The encounter choice shares its row with the name only, so a preset path such as Default/Dynamic Adds fits. */}
+					{/* The encounter choice shares its row with the name only, so a long encounter name fits. */}
 					<FieldGrid>
 						{preset}
 						{name}
@@ -201,18 +200,19 @@ interface EncounterSnapshot {
 	executeProportion35: number;
 	areaTypes: Array<AreaType>;
 	zoneId: number;
+	timeOfDay: AreaType;
+	season: AreaType;
+	inWater: boolean;
 	targets: Array<Target>;
 	plan: EncounterPlan;
 }
 
-const CHOICE_FIELD = { id: 'encounter-planner-preset' };
 const TARGET_LIST = targetsListConfig();
 
 export const EncounterPlanner = ({ open, onOpenChange, replaced, showExecuteProportion }: EncounterPlannerProps) => {
 	const host = useSimHost();
 	const encounter = host.sim.encounter;
 	const myEncounters = useMyEncounters();
-	const choice = useEncounterChoice(encounter, CHOICE_FIELD);
 	// The first target follows the boss health keyframes on its row when it has some. Every other target follows these.
 	const execute = useMemo(
 		() =>
@@ -253,6 +253,9 @@ export const EncounterPlanner = ({ open, onOpenChange, replaced, showExecuteProp
 				executeProportion35: encounter.getExecuteProportion35(),
 				areaTypes: encounter.getAreaTypes(),
 				zoneId: encounter.getZoneId(),
+				timeOfDay: encounter.getTimeOfDay(),
+				season: encounter.getSeason(),
+				inWater: encounter.getInWater(),
 				targets,
 				plan: encounter.getPlan(),
 			});
@@ -266,21 +269,13 @@ export const EncounterPlanner = ({ open, onOpenChange, replaced, showExecuteProp
 	}
 	const issues = useMemo(() => validatePlan(draft.plan, targets.length), [draft.plan, targets.length]);
 
-	// A preset or an entry picked here writes its own targets and plan to the store, and the draft takes up that
-	// plan in place of its own. Custom writes nothing, so the draft stays.
-	const presetField = {
-		...choice,
-		config: {
-			...choice.config,
-			setValue: (subject: Encounter, value: string) => {
-				const [plan, targets] = [encounter.getPlan(), encounter.getTargets()];
-				choice.config.setValue(subject, value);
-				if (encounter.getPlan() === plan && encounter.getTargets() === targets) return;
-				setDraft({ plan: encounter.getPlan(), targets: encounter.getTargets() });
-				setOrigin({ name: encounter.getName(), myEncounter: encounter.isMyEncounter() });
-				setSelected(undefined);
-			},
-		},
+	// An encounter picked here loads its own targets and plan, and the draft takes up that plan in place of its own. The
+	// planner then edits what was loaded: an entry of My encounters is the entry Save updates, and a preset or a saved
+	// encounter is no entry. Custom loads nothing, so the draft stays.
+	const onEncounterLoad = () => {
+		setDraft({ plan: encounter.getPlan(), targets: encounter.getTargets() });
+		setOrigin({ name: encounter.getName(), myEncounter: encounter.isMyEncounter() });
+		setSelected(undefined);
 	};
 
 	const close = (nextOpen: boolean) => {
@@ -295,6 +290,9 @@ export const EncounterPlanner = ({ open, onOpenChange, replaced, showExecuteProp
 				encounter.setExecuteProportion20(snapshot.executeProportion20);
 				encounter.setExecuteProportion35(snapshot.executeProportion35);
 				encounter.setAreaTypes(snapshot.areaTypes, snapshot.zoneId);
+				encounter.setTimeOfDay(snapshot.timeOfDay);
+				encounter.setSeason(snapshot.season);
+				encounter.setInWater(snapshot.inWater);
 				if (encounter.getTargets() !== snapshot.targets) encounter.setTargets(snapshot.targets);
 				encounter.setPlan(snapshot.plan);
 			});
@@ -388,7 +386,7 @@ export const EncounterPlanner = ({ open, onOpenChange, replaced, showExecuteProp
 			duration={duration.map(config => (
 				<ConnectedNumberField key={config.id} modObject={encounter} config={config} />
 			))}
-			preset={<ConnectedChoiceField {...presetField} />}
+			preset={<ConnectedEncounterChoice id="encounter-planner-preset" onLoad={onEncounterLoad} />}
 			execute={showExecuteProportion && execute.map(config => <ConnectedNumberField key={config.id} modObject={encounter} config={config} />)}
 			newAdd={newAdd}
 			plan={draft.plan}

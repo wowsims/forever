@@ -4,6 +4,7 @@ import i18n from '@i18n/config';
 import type { PresetEncounter } from '@sim/presets/types';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { keyedOnce } from '@sim/utils/collections';
+import type { ChoiceEntry, ChoiceOption } from '@ui-kit/ChoiceField';
 
 import { fightClock } from './encounter_card';
 
@@ -45,24 +46,88 @@ export const pickableEncounters = (
 		...saved.flatMap(({ name, data }) => (data.encounter ? [{ name, preset: false, encounter: data.encounter }] : [])),
 	].filter(({ encounter }) => encounter.targets.length > 0);
 
-// Two encounters with the same key sim the same: the proto version, the name given in the encounter planner, the My
-// encounters mark and the target names change nothing the sim reads. Neither does an empty encounter plan, which the
-// live encounter holds where a saved one has none.
+// Without the proto version, the My encounters mark or an empty encounter plan, which the live encounter holds where a
+// saved one has none.
+const withoutBookkeeping = (encounter: Encounter): Encounter => ({
+	...encounter,
+	apiVersion: 0,
+	myEncounter: false,
+	plan: EncounterPlan.equals(encounter.plan, EncounterPlan.create()) ? undefined : encounter.plan,
+});
+
+// Two encounters with the same key sim the same: the name given in the encounter planner and the target names change
+// nothing the sim reads, and neither does what withoutBookkeeping drops.
 export const encounterContentKey = keyedOnce((encounter: Encounter) =>
 	Encounter.toJsonString({
-		...encounter,
-		apiVersion: 0,
+		...withoutBookkeeping(encounter),
 		name: '',
-		myEncounter: false,
-		plan: EncounterPlan.equals(encounter.plan, EncounterPlan.create()) ? undefined : encounter.plan,
 		targets: encounter.targets.map(target => ({ ...target, name: '' })),
 	}),
 );
 
-// Whether `encounter` is the one loaded: the sidebar picker names it and the Saved Encounters panel marks it.
+// Whether `encounter` is the one loaded: the encounter pickers name it and the Saved Encounters panel marks it.
 export const isLoadedEncounter = (encounter: Encounter, live: Encounter): boolean => encounterContentKey(encounter) === encounterContentKey(live);
 
-// A preset's healing model goes to a tank with it, as a database preset's does in the encounter picker.
+// The form Save in the planner stores, names included, which the content key leaves out.
+const storedForm = (encounter: Encounter) => Encounter.toJsonString(withoutBookkeeping(encounter));
+
+export const CUSTOM_ENCOUNTER = -1;
+// No option has it, so the picker shows the name the encounter goes by.
+const UNLISTED_ENCOUNTER = -2;
+
+export interface EncounterPick {
+	/** The index in the list of the entry the live encounter is, CUSTOM_ENCOUNTER or UNLISTED_ENCOUNTER. */
+	value: number;
+	/** The text the picker shows in place of the picked entry's name, or with no entry picked. */
+	shown?: string;
+}
+
+const pickText = (key: 'edited' | 'imported', name: string) => i18n.t(`settings_tab.encounter.encounter_preset.${key}`, { name });
+
+// An encounter marked as one of My encounters is the entry of its name, edited once it differs from what is stored.
+// Any other is the first preset or saved encounter it sims the same as. Failing that, a named one goes by its name,
+// "imported" when an entry has that name, and an unnamed one is Custom.
+export const encounterPick = (live: Encounter, encounters: readonly PickableEncounter[]): EncounterPick => {
+	const { name } = live;
+	const entry = name ? encounters.findIndex(candidate => candidate.myEncounter && candidate.name === name) : -1;
+	if (live.myEncounter && entry !== -1) {
+		return { value: entry, shown: storedForm(encounters[entry].encounter) === storedForm(live) ? undefined : pickText('edited', name) };
+	}
+	const loaded = encounters.findIndex(candidate => !candidate.myEncounter && isLoadedEncounter(candidate.encounter, live));
+	if (loaded !== -1) return { value: loaded };
+	if (!name) return { value: CUSTOM_ENCOUNTER };
+	return { value: UNLISTED_ENCOUNTER, shown: entry === -1 ? name : pickText('imported', name) };
+};
+
+const section = (key: string, options: Array<ChoiceOption<number>>): Array<ChoiceEntry<number>> =>
+	options.length ? [{ label: i18n.t(`settings_tab.encounter.encounter_preset.${key}`), options }] : [];
+
+// Custom, when listed, then the presets, My encounters and the saved encounters, each under its heading, so an entry of
+// My encounters and a saved encounter of one name read apart.
+export const encounterOptions = (
+	encounters: ReadonlyArray<Pick<PickableEncounter, 'name' | 'preset' | 'myEncounter'>>,
+	custom: boolean,
+): Array<ChoiceEntry<number>> => {
+	const where = (keep: (entry: (typeof encounters)[number]) => boolean | undefined) =>
+		encounters.flatMap((entry, index) => (keep(entry) ? [{ value: index, label: entry.name }] : []));
+	return [
+		...(custom ? [{ value: CUSTOM_ENCOUNTER, label: i18n.t('common.custom') }] : []),
+		...section(
+			'presets',
+			where(entry => entry.preset),
+		),
+		...section(
+			'own',
+			where(entry => entry.myEncounter),
+		),
+		...section(
+			'saved',
+			where(entry => !entry.preset && !entry.myEncounter),
+		),
+	];
+};
+
+// A preset's healing model goes to a tank with it.
 export const giveTankHealing = ({ player }: IndividualSimHost<any>, healingModel: HealingModel | undefined) => {
 	if (healingModel && player.playerSpec.isTankSpec) player.setHealingModel(healingModel);
 };
@@ -71,6 +136,6 @@ export const loadEncounter = (
 	host: IndividualSimHost<any>,
 	{ encounter, healingModel, myEncounter }: Pick<PickableEncounter, 'encounter' | 'healingModel' | 'myEncounter'>,
 ) => {
-	host.sim.encounter.fromProto(myEncounter ? { ...encounter, myEncounter } : encounter);
+	host.sim.encounter.fromProto({ ...encounter, myEncounter: !!myEncounter });
 	giveTankHealing(host, healingModel);
 };

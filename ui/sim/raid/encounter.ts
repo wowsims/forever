@@ -1,9 +1,8 @@
-import { AreaType, Encounter as EncounterProto, EncounterPlan, PresetEncounter, PresetTarget, Stat, Target as TargetProto } from '@generated/proto/common';
+import { AreaType, Encounter as EncounterProto, EncounterPlan, PresetTarget, Stat, Target as TargetProto } from '@generated/proto/common';
 
 import { ENCOUNTER_DEFAULTS } from '../constants/encounter';
 import { CURRENT_API_VERSION } from '../constants/other';
 import { UnitMetadataList } from '../player/player';
-import type { Database } from '../proto/database';
 import { raidTargetProto } from '../proto/sim_tables_auto_gen';
 import { Sim } from '../sim';
 import { batch } from '../state/batch';
@@ -61,26 +60,6 @@ export const encounterAreaTypes = ({
 	inWater,
 }: Pick<EncounterSlice, 'areaTypes' | 'timeOfDay' | 'season' | 'inWater'>): Array<AreaType> =>
 	areaTypeSet([...areaTypes, timeOfDay, season, ...(inWater ? [AreaType.AreaTypeWater] : [])]);
-
-// What applying a preset sets. A preset's target and plan protos are owned by `sim.db` and shared by every encounter
-// naming that preset, so they are clones, and a preset without a plan clears the current one. The zone is the first
-// target's NPC zone when that zone has area types. A duration or variation of 0 keeps the current one.
-export const presetChanges = (
-	db: Database | undefined,
-	preset: PresetEncounter,
-): Pick<EncounterProto, 'targets'> & { plan: EncounterPlan } & Partial<Pick<EncounterProto, 'zoneId' | 'areaTypes' | 'duration' | 'durationVariation'>> => {
-	const targets = preset.targets.map(presetTarget => (presetTarget.target ? TargetProto.clone(presetTarget.target) : TargetProto.create()));
-	const plan = preset.plan ? EncounterPlan.clone(preset.plan) : EncounterPlan.create();
-	const zoneId = db?.getNpc(preset.targets[0]?.target?.id ?? 0)?.zoneId ?? 0;
-	const areaTypes = zoneId ? db?.getZone(zoneId)?.areaTypes : undefined;
-	return {
-		targets,
-		plan,
-		...(areaTypes?.length ? { zoneId, areaTypes: areaTypeSet(areaTypes) } : {}),
-		...(preset.duration > 0 ? { duration: preset.duration } : {}),
-		...(preset.durationVariation > 0 ? { durationVariation: preset.durationVariation } : {}),
-	};
-};
 
 // Manages all the settings for an Encounter. State lives in the Zustand
 // store's `encounter` slice.
@@ -250,32 +229,6 @@ export class Encounter {
 	setInWater(inWater: boolean) {
 		if (inWater == this.enc.inWater) return;
 		this.set({ inWater });
-	}
-
-	matchesPreset(preset: PresetEncounter): boolean {
-		const targets = this.enc.targets;
-		// A preset has no name, and one without a plan matches an empty one.
-		return (
-			!this.enc.name &&
-			preset.targets.length == targets.length &&
-			targets.every((t, i) => TargetProto.equals(t, preset.targets[i].target)) &&
-			EncounterPlan.equals(this.enc.plan, preset.plan ?? EncounterPlan.create())
-		);
-	}
-
-	applyPreset(preset: PresetEncounter) {
-		// The preset's plan replaces the current one together with the targets.
-		const { targets, plan, zoneId, areaTypes, duration, durationVariation } = presetChanges(this.sim.db, preset);
-		this.set({ name: '', myEncounter: false, targets, plan });
-		if (zoneId && areaTypes) this.setAreaTypes(areaTypes, zoneId);
-		if (duration !== undefined) this.setDuration(duration);
-		if (durationVariation !== undefined) this.setDurationVariation(durationVariation);
-		const healingModel = preset.healingModel;
-		if (healingModel) {
-			for (const player of this.sim.raid.getActivePlayers()) {
-				if (player.playerSpec.isTankSpec) player.setHealingModel(healingModel);
-			}
-		}
 	}
 
 	applyPresetTarget(preset: PresetTarget, index: number) {

@@ -107,8 +107,7 @@ greppable and cannot capture the wrong object.
 `setTargets` runs `remapPlanTargets`, which follows each old target object to its new position and sends a removed
 target's events to -1, where `validatePlan` flags them (an Environment Pulse or Area hit, `isEnvironmentArea` in
 `lanes.ts`, ignores its target index, so its -1 goes unflagged, while every other ability is flagged). `removeEvent`
-does the same for the waves an amp names. A
-preset matches the encounter by targets and plan together. The planner dialog is `ui/features/encounter-planner/components/EncounterPlanner/` over the model in
+does the same for the waves an amp names. The planner dialog is `ui/features/encounter-planner/components/EncounterPlanner/` over the model in
 `ui/features/encounter-planner/model/` (`lanes.ts`, `time.ts`, `validate.ts`), which has no DOM and no React. Where an
 ability's bar sits sets its source, so the panel has no Source picker: an Environment Pulse or Area hit sits in the
 Events section's Abilities lane, which offers only those two kinds, and every other ability, a Boss Pulse or Area hit
@@ -117,12 +116,23 @@ included, sits on its target's row, where a switch to an area kind makes it that
 **The encounter name** (`encounter:name`) and the mark `encounter:myEncounter` tie the encounter to My encounters, the
 encounters the player built in the planner, in a per-spec `useSavedData` slot keyed by name
 (`ui/features/encounter/hooks/useMyEncounters.ts`). Picking an entry, or storing one from the planner, sets the mark.
-`applyPreset` clears the name and the mark, and `matchesPreset` never matches a named encounter. The mark is in the
-encounter proto, so the autosave keeps it through a reload, and `withoutMyEncounter`
+`loadEncounter` (`ui/features/encounter/model/encounter_list.ts`) sets it for an entry of My encounters alone. The
+Saved Encounters panel saves an encounter without it, so a preset or a saved encounter never loads marked. The mark is
+in the encounter proto, so the autosave keeps it through a reload, and `withoutMyEncounter`
 (`ui/sim/state/my_encounter_sharing.ts`) drops it from every export and import, so an imported encounter under an entry's
-name reads as imported, and its Save adds a new entry under a free name. Both encounter choices, the picker's and the
-planner's, come from `useEncounterChoice` (`ui/features/encounter/hooks/useEncounterChoice.ts`). The planner's draft
-takes up the plan a choice made there writes. A fight with a plan (`hasPlan()` in `ui/sim/raid/encounter.ts`: an event
+name reads as imported, and its Save adds a new entry under a free name.
+
+The three encounter pickers share `useEncounterChoice` (`ui/features/encounter/hooks/useEncounterChoice.ts`). They are
+the sidebar's `SimEncounterPicker` and the `ConnectedEncounterChoice` of the Settings tab and the planner's header.
+Each lists the spec's presets, My encounters and the saved encounters under their headings. The database's preset
+encounters are not in them. `encounterPick` decides which entry the live encounter is:
+
+- A marked encounter is the entry of its name. It reads "(edited)" once it differs from what the planner stored.
+- Any other encounter is the first preset or saved encounter it sims the same as (`isLoadedEncounter`).
+- A named encounter with no match shows its name, with "(imported)" when an entry has that name.
+
+The planner's draft takes up the plan of an encounter picked there. A picked entry of My encounters is the one Save
+updates. A preset or a saved encounter is no entry, so Save adds it as a new one. A fight with a plan (`hasPlan()` in `ui/sim/raid/encounter.ts`: an event
 in any lane) has its execute proportions in the planner's header only, and the Encounter panel shows them for a
 simple fight.
 

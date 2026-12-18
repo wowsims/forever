@@ -4,7 +4,6 @@ import {
 	AreaType,
 	Encounter as EncounterProto,
 	EncounterPlan,
-	HealingModel,
 	HealthKeyframe,
 	PlanBossAbility,
 	PlanDamageAmp,
@@ -16,7 +15,7 @@ import {
 	PresetTarget,
 	Target as TargetProto,
 } from '@generated/proto/common';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { SimSettingCategories } from '../constants/sim_settings';
 import type { Sim } from '../sim';
@@ -27,12 +26,9 @@ import { Encounter, encounterAreaTypes, remapPlanTargets } from './encounter';
 const ZONES: Record<number, { id: number; name: string; areaTypes: Array<AreaType> }> = {
 	2677: { id: 2677, name: 'Blackwing Lair', areaTypes: [AreaType.AreaTypeCavernous, AreaType.AreaTypeVolcanic] },
 	44: { id: 44, name: 'Redridge Mountains', areaTypes: [AreaType.AreaTypeForestGrassland, AreaType.AreaTypeMountainous] },
-	1: { id: 1, name: 'Nowhere', areaTypes: [] },
 };
-const NPC_ZONES: Record<number, number> = { 11583: 2677, 71543: 1 };
 const db = {
 	getZone: (id: number) => ZONES[id] ?? null,
-	getNpc: (id: number) => (NPC_ZONES[id] ? { id, name: '', zoneId: NPC_ZONES[id] } : null),
 };
 const makeEncounter = () => new Encounter({ store: createSimStore(), db } as unknown as Sim);
 
@@ -54,15 +50,12 @@ const presetEncounter = () =>
 	});
 
 describe('Encounter', () => {
-	it.each([
-		['applyPreset', (encounter: Encounter, preset: PresetEncounter) => encounter.applyPreset(preset)],
-		['applyPresetTarget', (encounter: Encounter, preset: PresetEncounter) => encounter.applyPresetTarget(preset.targets[0], 0)],
-	] as const)('%s stores a copy of the preset target, down to its stats', (_name, apply) => {
+	it('applyPresetTarget stores a copy of the preset target, down to its stats', () => {
 		const preset = presetEncounter();
 		const dbTarget = preset.targets[0].target!;
 		const encounter = makeEncounter();
 
-		apply(encounter, preset);
+		encounter.applyPresetTarget(preset.targets[0], 0);
 
 		const stored = encounter.getTarget(0)!;
 		expect(stored).not.toBe(dbTarget);
@@ -94,18 +87,6 @@ describe('Encounter', () => {
 			expect(encounter.getAreaTypes()).toEqual([AreaType.AreaTypeSnowy, AreaType.AreaTypeCavernous, AreaType.AreaTypeVolcanic]);
 			encounter.setZone(999999);
 			expect(encounter.getZoneId()).toBe(0);
-		});
-
-		it('fills the zone in from a preset boss whose zone the database knows, and leaves it for one it does not', () => {
-			const encounter = makeEncounter();
-			encounter.setZone(44);
-
-			encounter.applyPreset(PresetEncounter.create({ targets: [PresetTarget.create({ target: TargetProto.create({ id: 11583 }) })] }));
-			expect(encounter.getZoneId()).toBe(2677);
-			expect(encounter.getAreaTypes()).toEqual([AreaType.AreaTypeCavernous, AreaType.AreaTypeVolcanic]);
-
-			encounter.applyPreset(presetEncounter());
-			expect(encounter.getZoneId()).toBe(2677);
 		});
 
 		it('survives the proto round trip and clears on a proto without any', () => {
@@ -151,35 +132,6 @@ describe('Encounter', () => {
 		});
 	});
 
-	it('sets the duration and variation a preset gives on applyPreset, and keeps the current ones where it gives 0', () => {
-		const encounter = makeEncounter();
-		encounter.setDuration(240);
-		encounter.setDurationVariation(10);
-
-		encounter.applyPreset(PresetEncounter.create({ ...presetEncounter(), duration: 600, durationVariation: 60 }));
-		expect([encounter.getDuration(), encounter.getDurationVariation()]).toEqual([600, 60]);
-
-		encounter.applyPreset(PresetEncounter.create({ ...presetEncounter(), duration: 300 }));
-		expect([encounter.getDuration(), encounter.getDurationVariation()]).toEqual([300, 60]);
-
-		encounter.applyPreset(presetEncounter());
-		expect([encounter.getDuration(), encounter.getDurationVariation()]).toEqual([300, 60]);
-	});
-
-	it('leaves the database preset untouched when a writer edits the applied target in place', () => {
-		const preset = presetEncounter();
-		const dbTarget = preset.targets[0].target!;
-		const encounter = makeEncounter();
-
-		encounter.applyPreset(preset);
-		const stored = encounter.getTarget(0)!;
-		stored.level = 88;
-		stored.stats[0] = 9;
-
-		expect(dbTarget.level).toBe(93);
-		expect(dbTarget.stats[0]).toBe(3);
-	});
-
 	describe('name', () => {
 		it('survives the proto, binary and JSON round trips, and clears on a proto without one', () => {
 			const encounter = makeEncounter();
@@ -196,22 +148,6 @@ describe('Encounter', () => {
 			other.applyDefaults();
 			other.fromProto(EncounterProto.fromJsonString(EncounterProto.toJsonString(encounter.toProto())));
 			expect(other.getName()).toBe('Phase two');
-		});
-
-		it('keeps a named encounter from matching a preset, and clears the name and the My encounters mark when a preset is applied', () => {
-			const preset = presetEncounter();
-			const encounter = makeEncounter();
-			encounter.applyPreset(preset);
-			expect(encounter.matchesPreset(preset)).toBe(true);
-
-			encounter.setName('Mine');
-			expect(encounter.matchesPreset(preset)).toBe(false);
-
-			encounter.setMyEncounter(true);
-			encounter.applyPreset(preset);
-			expect(encounter.getName()).toBe('');
-			expect(encounter.isMyEncounter()).toBe(false);
-			expect(encounter.matchesPreset(preset)).toBe(true);
 		});
 
 		it('carries the My encounters mark through the proto, and loses it on a proto without one', () => {
@@ -338,18 +274,6 @@ describe('Encounter', () => {
 			expect(encounter.getPlan().damageAmps[0].targets?.targetIndices).toEqual([]);
 		});
 
-		it('replaces the plan with the preset plan on applyPreset, and clears it for a preset without one', () => {
-			const encounter = withThreeTargets();
-			const plan = EncounterPlan.create({ bossHealth: [HealthKeyframe.create({ healthPercent: 0.5 })] });
-
-			encounter.applyPreset(PresetEncounter.create({ targets: [PresetTarget.create({ target: TargetProto.create({ id: 5 }) })], plan }));
-			expect(EncounterPlan.equals(encounter.getPlan(), plan)).toBe(true);
-			expect(encounter.getPlan()).not.toBe(plan);
-
-			encounter.applyPreset(presetEncounter());
-			expect(encounter.hasPlan()).toBe(false);
-		});
-
 		it('round-trips through the settings serialization of the Encounter category', () => {
 			const encounter = withThreeTargets();
 			const player = { toProto: () => PlayerProto.create(), fromProto: () => {}, getPlayerSpec: () => ({}) };
@@ -414,18 +338,5 @@ describe('Encounter', () => {
 			encounter.setTargets([TargetProto.clone(a), c, b]);
 			expect(indices(encounter)).toEqual({ downtimes: [0, 1], swaps: [2], abilities: [2], amps: [[2, 1]] });
 		});
-	});
-
-	it("gives a preset's healing model to the tanks and leaves the other players' alone", () => {
-		const player = (isTankSpec: boolean) => ({ playerSpec: { isTankSpec }, setHealingModel: vi.fn() });
-		const tank = player(true);
-		const dps = player(false);
-		const encounter = new Encounter({ store: createSimStore(), db, raid: { getActivePlayers: () => [tank, dps] } } as unknown as Sim);
-		const healingModel = HealingModel.create({ hps: 1337, cadenceSeconds: 0.39 });
-
-		encounter.applyPreset(PresetEncounter.create({ ...presetEncounter(), healingModel }));
-
-		expect(tank.setHealingModel).toHaveBeenCalledWith(healingModel);
-		expect(dps.setHealingModel).not.toHaveBeenCalled();
 	});
 });

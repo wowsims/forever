@@ -18,7 +18,7 @@ import {
 	Stat,
 	Target,
 } from '@generated/proto/common';
-import { IndividualSimSettings, UIDatabase } from '@generated/proto/ui';
+import { IndividualSimSettings, SavedEncounter, UIDatabase } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { CURRENT_API_VERSION } from '@sim/constants/other';
 import { CREATURE_ARMOR_BY_CLASS } from '@sim/proto/sim_tables_auto_gen';
@@ -47,6 +47,20 @@ const ADD = PresetTarget.create({
 	target: Target.create({ id: 12143, name: 'Son of Flame', level: 62, mobType: MobType.MobTypeElemental }),
 });
 
+// The spec's preset encounters, which the encounter choices list. The database's above give the planner its add templates.
+const SPEC_PRESETS = [
+	{ name: 'Ragnaros', encounter: EncounterProto.create({ ...Encounter.defaultEncounterProto(), targets: [ADD.target!] }) },
+	{
+		name: 'Dynamic Adds',
+		encounter: EncounterProto.create({
+			...Encounter.defaultEncounterProto(),
+			targets: [Target.create({ id: 99000, name: 'Dynamic Boss' })],
+			inWater: true,
+			plan: EncounterPlan.create({ addWaves: [AddWave.create({ name: 'Add', adds: [DYNAMIC_ADD] })] }),
+		}),
+	},
+];
+
 // The fields, buttons and lanes are found by the names a player reads, so the suite loads the English strings.
 beforeAll(() => {
 	serveDatabase(
@@ -72,11 +86,23 @@ beforeEach(() => window.localStorage.clear());
 const specKey = (spec: string) => (part: string) => `__${spec}__${part}`;
 const myEncountersKey = (spec = 'warrior') => specKey(spec)(MY_ENCOUNTERS_STORAGE_KEY);
 const stored = (spec?: string): Record<string, unknown> => JSON.parse(window.localStorage.getItem(myEncountersKey(spec)) ?? '{}');
+// A Saved Encounters entry, saved with no name and no mark.
+const storeSaved = (name: string, encounter: EncounterProto) =>
+	window.localStorage.setItem(
+		specKey('warrior')('saved-encounters'),
+		JSON.stringify({ [name]: SavedEncounter.toJson(SavedEncounter.create({ encounter })) }),
+	);
 const storeEncounters = (encounters: Array<EncounterProto>, spec?: string) =>
 	window.localStorage.setItem(myEncountersKey(spec), JSON.stringify(Object.fromEntries(encounters.map(proto => [proto.name, EncounterProto.toJson(proto)]))));
 
 const renderPicker = ({ sim, player }: Awaited<ReturnType<typeof makeIndividualSim>>, spec = 'warrior', execute = false) =>
-	renderWithHost(<EncounterPicker showExecuteProportion={execute} />, { sim, player, getStorageKey: specKey(spec), individualConfig: { defaults: {} } });
+	renderWithHost(<EncounterPicker showExecuteProportion={execute} />, {
+		sim,
+		player,
+		getStorageKey: specKey(spec),
+		getSavedEncounterStorageKey: () => specKey(spec)('saved-encounters'),
+		individualConfig: { defaults: {}, presets: { encounters: SPEC_PRESETS } },
+	});
 
 const setup = async ({ targets = 1, plan = EncounterPlan.create(), spec = 'warrior', execute = false } = {}) => {
 	const built = await makeIndividualSim();
@@ -189,7 +215,7 @@ describe('EncounterPlanner', () => {
 	it("sets the armor of the Dynamic Adds preset's add to the game files' creature armor of the level picked", async () => {
 		const { encounter } = await setup();
 		await userEvent.click(screen.getByLabelText('Encounter'));
-		await userEvent.click(screen.getByRole('option', { name: 'Default/Dynamic Adds' }));
+		await userEvent.click(screen.getByRole('option', { name: 'Dynamic Adds' }));
 		await openPlanner();
 
 		await act(async () => fireEvent.click(within(lane('Add waves')).getAllByRole('slider')[0]));
@@ -1095,7 +1121,7 @@ describe('My encounters', () => {
 
 	it('starts a named blank encounter from the +, and Save adds it to My encounters and selects it', async () => {
 		const { encounter } = await setup();
-		await pick('Default/Dynamic Adds');
+		await pick('Dynamic Adds');
 
 		await clickButton('New encounter');
 		const dialog = screen.getByTestId('encounter-planner');
@@ -1116,14 +1142,14 @@ describe('My encounters', () => {
 
 	it('puts back what was selected on Cancel of a new encounter, and stores nothing', async () => {
 		const { encounter } = await setup();
-		await pick('Default/Dynamic Adds');
+		await pick('Dynamic Adds');
 
 		await clickButton('New encounter');
 		await clickButton('Cancel');
 
 		expect(stored()).toEqual({});
 		expect(encounter.getName()).toBe('');
-		expect(choice().textContent).toBe('Default/Dynamic Adds');
+		expect(choice().textContent).toBe('Dynamic Adds');
 	});
 
 	it('loads an entry picked from the list, and the planner opens on it again after another preset', async () => {
@@ -1132,7 +1158,7 @@ describe('My encounters', () => {
 
 		await pick('Two adds');
 		expect(encounter.getDuration()).toBe(200);
-		await pick('Default/Dynamic Adds');
+		await pick('Dynamic Adds');
 		expect(encounter.getName()).toBe('');
 		await pick('Two adds');
 
@@ -1211,7 +1237,7 @@ describe('My encounters', () => {
 
 	it('adds a preset with a wave to My encounters as New encounter on Save, and a named encounter from an import', async () => {
 		const { encounter } = await setup();
-		await pick('Default/Dynamic Adds');
+		await pick('Dynamic Adds');
 		await openPlanner();
 		await clickButton('Save');
 		expect(Object.keys(stored())).toEqual(['New encounter']);
@@ -1262,7 +1288,7 @@ describe('My encounters', () => {
 		await add('Target 1', 'Downtime');
 
 		await userEvent.click(within(dialog).getByLabelText('Encounter'));
-		await userEvent.click(screen.getByRole('option', { name: 'Default/Dynamic Adds' }));
+		await userEvent.click(screen.getByRole('option', { name: 'Dynamic Adds' }));
 		expect(within(lane('Dynamic Boss')).queryAllByRole('slider')).toEqual([]);
 		expect(within(lane('Add waves')).getAllByRole('slider')).toHaveLength(1);
 		expect(within(lane('Targets')).getAllByRole('button', { name: 'Dynamic Boss' })).toHaveLength(1);
@@ -1276,7 +1302,7 @@ describe('My encounters', () => {
 		await setup();
 		const dialog = await openPlanner();
 		await userEvent.click(within(dialog).getByLabelText('Encounter'));
-		await userEvent.click(screen.getByRole('option', { name: 'Default/Dynamic Adds' }));
+		await userEvent.click(screen.getByRole('option', { name: 'Dynamic Adds' }));
 		await add('Dynamic Boss', 'Downtime');
 
 		await userEvent.click(within(dialog).getByLabelText('Encounter'));
@@ -1304,7 +1330,7 @@ describe('My encounters', () => {
 		await pick('First');
 		const dialog = await openPlanner();
 		await userEvent.click(within(dialog).getByLabelText('Encounter'));
-		await userEvent.click(screen.getByRole('option', { name: 'Default/Dynamic Adds' }));
+		await userEvent.click(screen.getByRole('option', { name: 'Dynamic Adds' }));
 		await clickButton('Save');
 
 		expect(Object.keys(stored())).toEqual(['First', 'New encounter']);
@@ -1312,6 +1338,23 @@ describe('My encounters', () => {
 		expect(encounter.isMyEncounter()).toBe(true);
 		expect(encounter.getPlan().addWaves.map(wave => wave.name)).toEqual(['Add']);
 		expect(choice().textContent).toBe('New encounter');
+	});
+
+	it('stores a saved encounter picked in the header as New encounter on Save, as a preset, and leaves the entry the planner opened on as it was', async () => {
+		storeEncounters([own('First', 200)]);
+		storeSaved('Council', { ...own('', 120), targets: Encounter.defaultEncounterProto(2).targets });
+		const { encounter } = await setup();
+		await pick('First');
+		const dialog = await openPlanner();
+		await userEvent.click(within(dialog).getByLabelText('Encounter'));
+		await userEvent.click(within(screen.getByRole('group', { name: 'Saved' })).getByRole('option', { name: 'Council' }));
+		expect(encounter.getDuration()).toBe(120);
+		expect(within(dialog).queryByRole('button', { name: 'Delete' })).toBeNull();
+		await clickButton('Save');
+
+		expect(Object.keys(stored())).toEqual(['First', 'New encounter']);
+		expect(EncounterProto.fromJson(stored()['First'] as never).duration).toBe(200);
+		expect(EncounterProto.fromJson(stored()['New encounter'] as never).duration).toBe(120);
 	});
 
 	it('deletes the entry picked in the header, and leaves the one the planner opened on', async () => {
@@ -1343,7 +1386,7 @@ describe('My encounters', () => {
 
 	it('stores a preset opened in the planner under the name typed once a downtime is added, lists it and selects it', async () => {
 		const { encounter } = await setup();
-		await pick('Default/Dynamic Adds');
+		await pick('Dynamic Adds');
 		const dialog = await openPlanner();
 		await commit(nameField(dialog), 'Adds practice');
 		await add('Dynamic Boss', 'Downtime');
@@ -1452,18 +1495,38 @@ describe('My encounters', () => {
 	});
 });
 
+describe('the encounter choice', () => {
+	it("lists the spec's presets, My encounters and the saved encounters, and none of the database's", async () => {
+		storeEncounters([EncounterProto.create({ ...Encounter.defaultEncounterProto(), name: 'Two adds' })]);
+		storeSaved('Council', Encounter.defaultEncounterProto(3));
+		await setup();
+		await userEvent.click(screen.getByLabelText('Encounter'));
+
+		expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['Custom', 'Ragnaros', 'Dynamic Adds', 'Two adds', 'Council']);
+	});
+});
+
 describe('the preset hover card', () => {
 	it('shows the card for a hovered preset without touching the encounter, and none for Custom', async () => {
 		const { encounter } = await setup();
 		const before = EncounterProto.clone(encounter.toProto());
 		await userEvent.click(screen.getByLabelText('Encounter'));
 
-		await hoverUntil(screen.getByRole('option', { name: 'Molten Core/Ragnaros' }), () => screen.getByTestId('encounter-card'));
+		await hoverUntil(screen.getByRole('option', { name: 'Ragnaros' }), () => screen.getByTestId('encounter-card'));
 		const card = screen.getByTestId('encounter-card');
-		expect(card.textContent).toContain('Molten Core/Ragnaros');
+		expect(card.textContent).toContain('Ragnaros');
 		expect(card.textContent).toContain('Son of Flame');
 		expect(EncounterProto.equals(encounter.toProto(), before)).toBe(true);
 
 		await hoverUntil(screen.getByRole('option', { name: 'Custom' }), () => expect(screen.queryByTestId('encounter-card')).toBeNull());
+	});
+
+	it('badges the card of an entry of My encounters as one', async () => {
+		storeEncounters([EncounterProto.create({ ...Encounter.defaultEncounterProto(), name: 'Two adds' })]);
+		await setup();
+		await userEvent.click(screen.getByLabelText('Encounter'));
+
+		await hoverUntil(screen.getByRole('option', { name: 'Two adds' }), () => screen.getByTestId('encounter-card'));
+		expect(screen.getByTestId('encounter-card-source').textContent).toBe('My encounter');
 	});
 });

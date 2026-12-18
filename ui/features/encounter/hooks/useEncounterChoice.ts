@@ -1,37 +1,24 @@
-import type { ConnectedChoiceFieldProps } from '@features/inputs/configs';
-import { Encounter as EncounterProto } from '@generated/proto/common';
-import i18n from '@i18n/config';
-import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
-import type { Encounter } from '@sim/raid/encounter';
-import { subscribeEncounterChange } from '@sim/state/subscriptions';
+import { useSimHost } from '@sim/context/SimHostContext';
 import { useMemo } from 'react';
 
-import { encounterChoiceConfig, encounterChoices } from '../components/EncounterPicker/utils/configs';
-import { useMyEncounters } from './useMyEncounters';
+import { trackEvent } from '../../../tracking/utils';
+import { encounterOptionCard } from '../components/EncounterCard';
+import { encounterPick, loadEncounter } from '../model/encounter_list';
+import { usePickableEncounters } from './usePickableEncounters';
 
-type EncounterChoiceProps = Pick<ConnectedChoiceFieldProps<Encounter, string>, 'modObject' | 'config' | 'options' | 'placeholder' | 'renderValue'>;
-
-// The encounter choice the picker and the planner share: Custom, the presets and My encounters.
-export const useEncounterChoice = (encounter: Encounter, field: Parameters<typeof encounterChoiceConfig>[2]): EncounterChoiceProps => {
-	const { entries: own } = useMyEncounters();
-	const config = useMemo(() => encounterChoiceConfig(encounter, own, field), [encounter, own, field]);
-	const options = useMemo(() => encounterChoices(encounter.sim.db.getAllPresetEncounters(), own), [encounter, own]);
-
-	const current = useStoreSubscribe(subscribeEncounterChange(encounter), () => ({
-		name: encounter.getName(),
-		mine: encounter.isMyEncounter(),
-		// The list holds its entries without the mark, so the comparison leaves it out too.
-		json: JSON.stringify(EncounterProto.toJson({ ...encounter.toProto(), myEncounter: false })),
-	}));
-	const entry = own.find(entry => entry.name === current.name);
-	const edited = current.mine && !!entry && entry.json !== current.json;
-	const imported = !current.mine && !!entry;
-
-	return {
-		modObject: encounter,
-		config,
-		options,
-		placeholder: imported ? i18n.t('settings_tab.encounter.encounter_preset.imported', { name: current.name }) : current.name,
-		renderValue: edited ? () => i18n.t('settings_tab.encounter.encounter_preset.edited', { name: current.name }) : undefined,
+// The encounter choice the sidebar, the Settings tab and the planner share. `onLoad` runs once a pick has loaded an
+// entry, which Custom never does.
+export const useEncounterChoice = (onLoad?: () => void) => {
+	const host = useSimHost();
+	const { current, encounters } = usePickableEncounters();
+	const pick = useMemo(() => encounterPick(current, encounters), [current, encounters]);
+	const renderOptionTooltip = useMemo(() => encounterOptionCard(encounters), [encounters]);
+	const onPick = (value: number) => {
+		const entry = encounters[value];
+		if (!entry) return;
+		if (entry.preset) trackEvent({ action: 'settings', category: 'encounter', label: 'preset', value: entry.name });
+		loadEncounter(host, entry);
+		onLoad?.();
 	};
+	return { current, encounters, ...pick, renderOptionTooltip, onPick };
 };

@@ -516,8 +516,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
   encounter into the sim (`loadEncounter`), so the Settings tab and the Single card show it too, and a tank takes a
   preset's healing model. The batch stores no encounter of its own.
     - The run sends the loaded encounter as `BulkSimOverrides.encounter` with no healing model. Its results and its
-      step row name it as the picker does (`loadedEncounterSetup` in `run.ts`): the first preset or saved encounter it
-      equals, else Custom.
+      step row take the text the picker shows, "(edited)" and "(imported)" included, or Custom
+      (`loadedEncounterSetup` in `run.ts` reads `encounterPick`). The rule is in `.github/skills/wowsims-ui/references/state.md`.
     - The Single card's picker stays mounted beside it, so the run card's takes the id `bulk-run-encounter`.
     - Builds shows no picker (`BulkSettings` passes none while the Builds plan exists). Its Encounters column picks
       what it runs.

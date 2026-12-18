@@ -41,7 +41,7 @@ export const EncounterList = () => {
 			ref: row,
 			name: row.name,
 			summary: formatEncounterSummary(row.encounter),
-			tooltip: <ConnectedEncounterCard name={row.name} preset={row.preset} encounter={row.encounter} />,
+			tooltip: <ConnectedEncounterCard name={row.name} preset={row.preset} myEncounter={row.myEncounter} encounter={row.encounter} />,
 			checked: row.checked,
 			duplicate: false,
 			disabledReason: row.duplicateOf === null ? undefined : t('duplicate', { encounter: row.duplicateOf }),

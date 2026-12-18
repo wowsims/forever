@@ -1149,9 +1149,10 @@
 			},
 			"encounter_preset": {
 				"label": "Encounter",
-				"tooltip": "Selects a preset encounter configuration.",
+				"tooltip": "Loads a preset, one of My encounters or a saved encounter.",
 				"presets": "Presets",
 				"own": "My encounters",
+				"saved": "Saved",
 				"edited": "{{name}} (edited)",
 				"imported": "{{name}} (imported)"
 			},
@@ -1544,6 +1545,7 @@
 			},
 			"card": {
 				"preset": "Preset",
+				"my_encounter": "My encounter",
 				"saved": "Saved",
 				"swing": "Swing",
 				"damage": "Damage",
@@ -4048,7 +4050,7 @@
 	"sidebar": {
 		"encounter": {
 			"label": "Encounter",
-			"tooltip": "Loads a preset or saved encounter. (Changes the Settings tab's Encounter)"
+			"tooltip": "Loads a preset, one of My encounters or a saved encounter. (Changes the Settings tab's Encounter)"
 		},
 		"precision": {
 			"settings": "Precision settings",

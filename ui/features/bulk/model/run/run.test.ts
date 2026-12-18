@@ -473,6 +473,18 @@ describe('runBulkBatch', () => {
 		expect(steps(host).rows[0].encounter).toBe('Council');
 	});
 
+	it('names a Gear-mode run after the entry of My encounters the loaded encounter is marked as, over a saved encounter it equals', async () => {
+		const host = batchHost({ mode: 'gear' });
+		writeSaved(host, MY_ENCOUNTERS_KEY, Encounter, { 'Short fight': { ...COUNCIL, name: 'Short fight' } });
+		host.sim.encounter.toProto = () => Encounter.create({ ...COUNCIL, name: 'Short fight', myEncounter: true });
+		vi.mocked(runCoreBulkSim).mockResolvedValue(CORE_RESULT as never);
+
+		await runBulkBatch(host);
+
+		expect(bulkState(host.player).gearResults![0].name).toBe('Short fight');
+		expect(steps(host).rows[0].encounter).toBe('Short fight');
+	});
+
 	it('sends every gear setup as a candidate with empty settings in Builds mode', async () => {
 		const host = batchHost();
 		vi.mocked(runCoreBulkSim).mockImplementation(echoCandidates as never);
