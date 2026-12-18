@@ -1989,6 +1989,7 @@ func ScanSpells(rows *sql.Rows) (dbc.Spell, error) {
 	var stringChannelInterruptFlags string // 2
 	var stringShapeShift string            //2
 	var iconId int                         //
+	var enchantPoints string
 	err := rows.Scan(
 		&spell.NameLang,
 		&spell.ID,
@@ -2038,9 +2039,14 @@ func ScanSpells(rows *sql.Rows) (dbc.Spell, error) {
 		&spell.MaxTargetLevel,
 		&spell.RequiredAreasID,
 		&iconId,
+		&enchantPoints,
+		&spell.EnchantItemLevelMin,
 	)
 	if err != nil {
 		return spell, fmt.Errorf("scanning spell data: %w", err)
+	}
+	if spell.EnchantPoints, err = parseIntArrayField(enchantPoints, 3); err != nil {
+		return spell, fmt.Errorf("parsing the enchant points of spell %d (%s): %w", spell.ID, enchantPoints, err)
 	}
 
 	spell.Attributes, err = parseIntArrayField(stringAttr, 17)
@@ -2071,6 +2077,9 @@ func ScanSpells(rows *sql.Rows) (dbc.Spell, error) {
 	spell.IconPath = iconsMap[iconId]
 	return spell, nil
 }
+
+// The effects that put an enchant on an item, permanent and temporary.
+var enchantItemEffects = fmt.Sprintf("%d, %d", dbcenums.E_ENCHANT_ITEM, dbcenums.E_ENCHANT_ITEM_TEMPORARY)
 
 func LoadAndWriteSpells(dbHelper *DBHelper, inputsDir string) ([]dbc.Spell, error) {
 	query := `
@@ -2122,7 +2131,9 @@ func LoadAndWriteSpells(dbHelper *DBHelper, inputsDir string) ([]dbc.Spell, erro
 	COALESCE(str.MaxTargets, 0),
 	COALESCE(str.MaxTargetLevel, 0),
 	COALESCE(scr.RequiredAreasID, 0),
-	COALESCE(sm.SpellIconFileDataID, 0)
+	COALESCE(sm.SpellIconFileDataID, 0),
+	COALESCE(sie.EffectPointsMin, ''),
+	COALESCE(sie.ItemLevelMin, 0)
 FROM
     Spell as s
 	LEFT JOIN SpellName sn ON s.ID = sn.ID
@@ -2202,6 +2213,12 @@ FROM
 			SpellID
 	) scr ON s.ID = scr.SpellID
 	LEFT JOIN SpellRange sr ON sr.ID = sm.RangeIndex
+	-- The enchant the spell's first Enchant Item effect puts on, permanent or temporary.
+	LEFT JOIN SpellItemEnchantment sie ON sie.ID = (
+		SELECT ese.EffectMiscValue_0 FROM SpellEffect ese
+		WHERE ese.SpellID = s.ID AND ese.Effect IN (` + enchantItemEffects + `)
+		ORDER BY ese.EffectIndex, ese.DifficultyID LIMIT 1
+	)
 	GROUP BY s.ID
 	ORDER BY s.ID asc
 `
