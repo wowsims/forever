@@ -13,6 +13,6 @@ export const presetEncounterCard = (encounter: Encounter) => {
 	return (option: ChoiceOption<string>): ReactNode => {
 		const preset = presets.find((_, index) => presetChoice(index) === option.value);
 		if (!preset) return null;
-		return <ConnectedEncounterCard name={preset.path} source="preset" encounter={presetPreview(encounter.toProto(), preset, db)} />;
+		return <ConnectedEncounterCard name={preset.path} preset encounter={presetPreview(encounter.toProto(), preset, db)} />;
 	};
 };

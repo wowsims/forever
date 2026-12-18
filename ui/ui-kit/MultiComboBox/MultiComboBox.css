@@ -75,8 +75,13 @@
 		@apply z-dropdown w-max max-w-(--available-width) min-w-(--anchor-width);
 	}
 
+	.ui-multi-combo-box-popup,
+	.ui-search-combo-box-popup {
+		@apply flex max-h-(--available-height) flex-col border border-surface-border bg-surface-raised py-1 text-ui text-foreground shadow-popup;
+	}
+
 	.ui-multi-combo-box-popup {
-		@apply flex max-h-(--available-height) w-full flex-col overflow-y-auto border border-surface-border bg-surface-raised bg-clip-padding py-1 text-left text-ui text-foreground shadow-popup;
+		@apply w-full overflow-y-auto bg-clip-padding text-left;
 	}
 
 	.ui-multi-combo-box-list {
@@ -100,7 +105,8 @@
 		@apply pl-8;
 	}
 
-	.ui-multi-combo-box-item {
+	.ui-multi-combo-box-item,
+	.ui-search-combo-box-item {
 		@apply m-0 flex cursor-pointer flex-row items-center gap-2 px-2 py-1 outline-none select-none;
 
 		&[data-highlighted] {
@@ -112,7 +118,8 @@
 		@apply ml-auto flex shrink-0 items-center text-primary;
 	}
 
-	.ui-multi-combo-box-empty {
+	.ui-multi-combo-box-empty,
+	.ui-search-combo-box-empty {
 		@apply px-2 py-1 text-secondary;
 
 		&:empty {

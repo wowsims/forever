@@ -84,5 +84,5 @@ export const axisTicks = (duration: number) => {
 export const targetsSummaryText = (targets: ReadonlyArray<TargetProto>): string => {
 	const names = targets.slice(0, SUMMARY_NAMES).map(target => target.name);
 	const more = targets.length - names.length;
-	return [i18n.t('settings_tab.encounter.targets_summary', { count: targets.length }), ...names, ...(more > 0 ? [`+${more}`] : [])].join(' · ');
+	return [i18n.t('settings_tab.encounter.summary_targets', { count: targets.length }), ...names, ...(more > 0 ? [`+${more}`] : [])].join(' · ');
 };

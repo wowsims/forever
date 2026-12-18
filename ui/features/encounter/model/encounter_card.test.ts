@@ -74,7 +74,7 @@ describe('axisTicks', () => {
 
 describe('targetsSummaryText', () => {
 	const named = (...names: Array<string>) => names.map(name => TargetProto.create({ name }));
-	const count = (n: number) => i18n.t('settings_tab.encounter.targets_summary', { count: n });
+	const count = (n: number) => i18n.t('settings_tab.encounter.summary_targets', { count: n });
 
 	it('counts the targets and names each one', () => {
 		expect(targetsSummaryText(named('Dynamic Boss', 'Dynamic Add'))).toBe(`${count(2)} · Dynamic Boss · Dynamic Add`);

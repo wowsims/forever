@@ -1,5 +1,6 @@
-import { Encounter, EncounterPlan, PlanDowntime, Target } from '@generated/proto/common';
+import { Encounter, EncounterPlan, HealingModel, PlanDowntime, Target } from '@generated/proto/common';
 import { BulkEncounterRef, SavedEncounter } from '@generated/proto/ui';
+import { PlayerSpecs } from '@sim/player/specs';
 import { bulkState, loadStoredBulkEncounters } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { MY_ENCOUNTERS_STORAGE_KEY } from '@sim/state/storage_keys';
@@ -11,8 +12,6 @@ import {
 	bulkEncounterRuns,
 	CURRENT_ENCOUNTER_REF,
 	currentEncounterChecked,
-	formatEncounterDuration,
-	formatEncounterSummary,
 	pickableBulkEncounters,
 	setBulkEncounterChecked,
 } from './encounters';
@@ -26,8 +25,13 @@ const SAVED_KEY = 'saved-encounters';
 const encounter = (duration: number, durationVariation = 5, targets = 1) =>
 	Encounter.create({ duration, durationVariation, targets: Array.from({ length: targets }, () => Target.create()) });
 
-const hostWith = (presets: Array<{ name: string; encounter?: Encounter }>, saved: Record<string, Encounter>, mine: Record<string, Encounter> = {}) => {
-	const player = makeBulkPlayer();
+const hostWith = (
+	presets: Array<{ name: string; encounter?: Encounter; healingModel?: HealingModel }>,
+	saved: Record<string, Encounter>,
+	tank = false,
+	mine: Record<string, Encounter> = {},
+) => {
+	const player = makeBulkPlayer(tank ? { getPlayerSpec: () => PlayerSpecs.ProtectionWarrior } : {});
 	const record = Object.fromEntries(Object.entries(saved).map(([name, proto]) => [name, SavedEncounter.toJson(SavedEncounter.create({ encounter: proto }))]));
 	player.sim.env.storage.setItem(SAVED_KEY, JSON.stringify(record));
 	const myRecord = Object.fromEntries(Object.entries(mine).map(([name, proto]) => [name, Encounter.toJson(proto)]));
@@ -40,25 +44,6 @@ const hostWith = (presets: Array<{ name: string; encounter?: Encounter }>, saved
 		getSavedEncounterStorageKey: () => SAVED_KEY,
 	} as unknown as IndividualSimHost<any>;
 };
-
-describe('formatEncounterDuration', () => {
-	it.each([
-		[{ duration: 90, durationVariation: 10 }, '1:30 ±10s'],
-		[{ duration: 300, durationVariation: null }, '5:00'],
-	])('formats %#', (length, label) => {
-		expect(formatEncounterDuration(length)).toBe(label);
-	});
-});
-
-describe('formatEncounterSummary', () => {
-	it.each([
-		[encounter(180), '3:00 ±5s · bulk_tab.settings.encounters.targets:1'],
-		[encounter(90, 10, 3), '1:30 ±10s · bulk_tab.settings.encounters.targets:3'],
-		[encounter(600, 30, 0), '10:00 ±30s · bulk_tab.settings.encounters.targets:1'],
-	])('formats %#', (proto, summary) => {
-		expect(formatEncounterSummary(proto)).toBe(summary);
-	});
-});
 
 describe('pickableBulkEncounters', () => {
 	it('leaves out a preset or a saved encounter with no target', () => {
@@ -82,7 +67,7 @@ describe('pickableBulkEncounters', () => {
 			{ Council: encounter(90), Patchwerk: encounter(120) },
 		);
 
-		expect(pickableBulkEncounters(host).map(entry => [entry.name, entry.ref.preset, entry.encounter.duration])).toEqual([
+		expect(pickableBulkEncounters(host).map(entry => [entry.name, entry.preset, entry.encounter.duration])).toEqual([
 			['Patchwerk', true, 300],
 			['Council', false, 90],
 			['Patchwerk', false, 120],
@@ -90,13 +75,12 @@ describe('pickableBulkEncounters', () => {
 	});
 
 	it('lists My encounters between the presets and the saved encounters, leaving out one with no target', () => {
-		const host = hostWith(
-			[{ name: 'Patchwerk', encounter: encounter(300) }],
-			{ Council: encounter(90) },
-			{ Council: encounter(240), Empty: encounter(60, 5, 0) },
-		);
+		const host = hostWith([{ name: 'Patchwerk', encounter: encounter(300) }], { Council: encounter(90) }, false, {
+			Council: encounter(240),
+			Empty: encounter(60, 5, 0),
+		});
 
-		expect(pickableBulkEncounters(host).map(({ name, ref, encounter }) => [name, ref.preset, ref.myEncounter, encounter.duration])).toEqual([
+		expect(pickableBulkEncounters(host).map(entry => [entry.name, entry.preset, !!entry.myEncounter, entry.encounter.duration])).toEqual([
 			['Patchwerk', true, false, 300],
 			['Council', false, true, 240],
 			['Council', false, false, 90],
@@ -108,7 +92,7 @@ const CURRENT = encounter(180);
 
 const ref = (name: string, preset = false) => BulkEncounterRef.create({ name, preset });
 
-const entryOf = (name: string, proto: Encounter, preset = false) => ({ ref: ref(name, preset), name, encounter: proto });
+const entryOf = (name: string, proto: Encounter, preset = false) => ({ name, preset, encounter: proto });
 
 describe('bulkEncounterList', () => {
 	it('lists every preset and saved encounter, each checked by its stored ref, and the current encounter checked on fresh storage', () => {
@@ -118,7 +102,7 @@ describe('bulkEncounterList', () => {
 		const rows = bulkEncounterList(CURRENT, pickableBulkEncounters(host), [...stored, ref('Patchwerk')]);
 
 		expect(currentEncounterChecked(stored)).toBe(true);
-		expect(rows.map(row => [row.name, row.ref.preset, row.checked, row.duplicateOf])).toEqual([
+		expect(rows.map(row => [row.name, row.preset, row.checked, row.duplicateOf])).toEqual([
 			['Patchwerk', true, false, null],
 			['Council', false, false, null],
 			['Patchwerk', false, true, null],
@@ -126,10 +110,10 @@ describe('bulkEncounterList', () => {
 	});
 
 	it('checks a saved encounter and an entry of My encounters of one name apart', () => {
-		const host = hostWith([], { Council: encounter(90) }, { Council: encounter(240) });
+		const host = hostWith([], { Council: encounter(90) }, false, { Council: encounter(240) });
 		const mine = BulkEncounterRef.create({ name: 'Council', myEncounter: true });
 		const rows = (checked: BulkEncounterRef[]) =>
-			bulkEncounterList(CURRENT, pickableBulkEncounters(host), checked).map(row => [row.ref.myEncounter, row.checked, row.duplicateOf]);
+			bulkEncounterList(CURRENT, pickableBulkEncounters(host), checked).map(row => [!!row.myEncounter, row.checked, row.duplicateOf]);
 
 		expect(rows([mine])).toEqual([
 			[true, true, null],
@@ -204,7 +188,7 @@ describe('bulkEncounterList', () => {
 			bulkEncounterList(
 				CURRENT,
 				entries,
-				entries.map(entry => entry.ref),
+				entries.map(entry => ref(entry.name)),
 			).map(row => row.duplicateOf),
 		).toEqual([null, 'Raid', null, null, null]);
 	});
@@ -222,10 +206,62 @@ describe('bulkEncounterRuns', () => {
 	});
 });
 
+describe('a preset encounter’s healing model', () => {
+	const MODEL = HealingModel.create({ hps: 900, cadenceSeconds: 1 });
+	const OTHER_MODEL = HealingModel.create({ hps: 1200, cadenceSeconds: 1 });
+	// Every entry has the current encounter's targets and length.
+	const hostFor = (tank: boolean) =>
+		hostWith(
+			[
+				{ name: 'Onyxia', encounter: encounter(180), healingModel: MODEL },
+				{ name: 'Onyxia healed', encounter: encounter(180), healingModel: OTHER_MODEL },
+				{ name: 'Onyxia again', encounter: encounter(180), healingModel: MODEL },
+			],
+			{ 'Onyxia saved': encounter(180) },
+			tank,
+		);
+	const ALL = [ref('Onyxia', true), ref('Onyxia healed', true), ref('Onyxia again', true), ref('Onyxia saved')];
+	const listed = (host: IndividualSimHost<any>, checked: BulkEncounterRef[]) =>
+		bulkEncounterList(CURRENT, pickableBulkEncounters(host), checked).map(row => [row.name, row.duplicateOf]);
+	const runs = (host: IndividualSimHost<any>, checked: BulkEncounterRef[]) =>
+		bulkEncounterRuns(CURRENT, pickableBulkEncounters(host), checked).map(run => [run.name, run.healingModel]);
+
+	it('runs a tank’s preset with its model apart from the current encounter and from a preset with another model', () => {
+		const host = hostFor(true);
+		const checked = [CURRENT_ENCOUNTER_REF, ...ALL];
+
+		expect(listed(host, checked)).toEqual([
+			['Onyxia', null],
+			['Onyxia healed', null],
+			['Onyxia again', 'Onyxia'],
+			['Onyxia saved', 'bulk_tab.settings.encounters.current'],
+		]);
+		expect(runs(host, checked)).toEqual([
+			['', undefined],
+			['Onyxia', MODEL],
+			['Onyxia healed', OTHER_MODEL],
+		]);
+	});
+
+	it('reads a non-tank’s presets with the same targets as one encounter, and runs them with no model', () => {
+		const host = hostFor(false);
+
+		const current = 'bulk_tab.settings.encounters.current';
+		expect(listed(host, [CURRENT_ENCOUNTER_REF, ...ALL]).map(([, duplicateOf]) => duplicateOf)).toEqual([current, current, current, current]);
+		expect(listed(host, ALL)).toEqual([
+			['Onyxia', null],
+			['Onyxia healed', 'Onyxia'],
+			['Onyxia again', 'Onyxia'],
+			['Onyxia saved', 'Onyxia'],
+		]);
+		expect(runs(host, ALL)).toEqual([['Onyxia', undefined]]);
+	});
+});
+
 describe('setBulkEncounterChecked', () => {
 	it('stores the checked refs in list order so they load back, the current one included, dropping refs that are not pickable', () => {
 		const player = makeBulkPlayer();
-		const pickable = [ref('Raid', true), ref('Council')];
+		const pickable = [entryOf('Raid', encounter(300), true), entryOf('Council', encounter(90))];
 		const { settings } = bulkState(player).v;
 
 		setBulkEncounterChecked(player, ref('Council'), true, pickable);

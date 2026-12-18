@@ -1,4 +1,4 @@
-import { getGearIdentityKey } from '@sim/proto/items';
+import { gearIdentityKey } from '@sim/proto/items';
 import { subscribeGated } from '@sim/state/batch';
 import { Emitter } from '@sim/state/events';
 import { PLAYER_FIELDS, type PlayerField, SimRunKind, type SimState, type SimStore } from '@sim/state/sim_store';
@@ -18,7 +18,7 @@ const PLAYER_INPUT_FIELDS = PLAYER_FIELDS.filter(field => !NON_INPUT_FIELDS.incl
 export function resultInputsKey(s: SimState): Array<unknown> {
 	const key: Array<unknown> = [s.encounter, s.raid];
 	for (const [storeKey, player] of Object.entries(s.players)) {
-		key.push(storeKey, getGearIdentityKey(player.gear.asSpec()), ...PLAYER_INPUT_FIELDS.map(field => player.v[field]));
+		key.push(storeKey, gearIdentityKey(player.gear), ...PLAYER_INPUT_FIELDS.map(field => player.v[field]));
 	}
 	return key;
 }

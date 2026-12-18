@@ -4,6 +4,7 @@ import { Input } from '@ui-kit/FormControl';
 import { Icon } from '@ui-kit/Icon';
 import { downloadString } from '@ui-kit/utils/dom';
 
+import { useBulkMode } from '../../hooks/useBulkMode';
 import { useBulkResults } from '../../hooks/useBulkResults';
 import { BULK_RESULTS_CSV_FILE_NAME, bulkResultsCsv, bulkResultsCsvFileName } from '../../model/results/results_csv';
 
@@ -37,6 +38,7 @@ export const BulkResultsCsvButtonView = ({ onExport }: BulkResultsCsvButtonViewP
 // Exports every finished encounter of the shown mode's last run. It renders nothing before a run has finished one.
 export const BulkResultsCsvButton = () => {
 	const results = useBulkResults();
+	const { drops } = useBulkMode();
 	if (!results) return null;
-	return <BulkResultsCsvButtonView onExport={fileName => downloadString(bulkResultsCsv(results), bulkResultsCsvFileName(fileName), 'text/csv')} />;
+	return <BulkResultsCsvButtonView onExport={fileName => downloadString(bulkResultsCsv(results, { drops }), bulkResultsCsvFileName(fileName), 'text/csv')} />;
 };

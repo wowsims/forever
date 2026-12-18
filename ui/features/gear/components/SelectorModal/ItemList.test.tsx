@@ -46,7 +46,8 @@ vi.mock('./ItemListRow', () => ({
 }));
 
 const filtersMenu = vi.hoisted(() => ({ opens: [] as boolean[], setOpen: null as ((open: boolean) => void) | null }));
-vi.mock('../FiltersMenu', () => ({
+vi.mock('../FiltersMenu', async importOriginal => ({
+	...(await importOriginal<typeof import('../FiltersMenu')>()),
 	FiltersMenu: ({ open, onOpenChange, slot }: any) => {
 		filtersMenu.opens.push(open);
 		filtersMenu.setOpen = onOpenChange;
@@ -150,7 +151,8 @@ describe('ItemList', () => {
 					getPhase: () => 5,
 					getShowEPValues: () => true,
 				},
-				getPlayerClass: () => ({ weaponTypes: [{ weaponType: 1 }] }),
+				getPlayerClass: () => ({ armorTypes: [], weaponTypes: [{ weaponType: 1 }], rangedWeaponTypes: [] }),
+				getPlayerSpec: () => ({ canDualWield: false }),
 				getClass: () => Class.ClassWarrior,
 				filterItemData: (idxs: number[]) => idxs,
 				filterEnchantData: (idxs: number[]) => idxs,

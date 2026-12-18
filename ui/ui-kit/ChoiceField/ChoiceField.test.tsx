@@ -1,5 +1,5 @@
 import { hoverUntil } from '@testing/tooltip';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type Ref, useImperativeHandle, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -96,6 +96,26 @@ describe('ChoiceField', () => {
 			render(<Harness options={MODES} initial={0} />);
 			await open();
 
+			await hoverUntil(options()[0], () => screen.getByText('Do nothing'));
+		});
+
+		it("shows the picked option's tooltip when the keyboard opens the list", async () => {
+			render(<Harness options={MODES} initial={0} />);
+			trigger().focus();
+			await userEvent.keyboard('{Enter}');
+
+			await waitFor(() => screen.getByText('Do nothing'));
+		});
+
+		it("keeps the picked option's tooltip closed under the mouse press that opens the list, and shows it on a hover after the release", async () => {
+			render(<Harness options={MODES} initial={0} />);
+			const user = userEvent.setup();
+			await user.pointer({ keys: '[MouseLeft>]', target: trigger() });
+			await waitFor(() => expect(document.activeElement).toBe(options()[0]));
+			await act(() => new Promise(resolve => setTimeout(resolve, 100)));
+			expect(screen.queryByText('Do nothing')).toBeNull();
+
+			await user.pointer({ keys: '[/MouseLeft]' });
 			await hoverUntil(options()[0], () => screen.getByText('Do nothing'));
 		});
 

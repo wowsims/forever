@@ -2,11 +2,11 @@ import { IndividualSimSettings } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { Database } from '@sim/proto/database';
 import { fromJsonStringLenient } from '@sim/proto/lenient_json';
-import { withoutMyEncounter } from '@sim/state/my_encounter_sharing';
 import { individualSimSettingsCategories } from '@sim/state/serialization';
 import { withViewerStatFilters } from '@sim/state/stat_filter_sharing';
 
 import { IMPORT_EXPORT_ICONS } from '../icons';
+import { loadBatchLeftovers, loadImportedSettings } from './load_imported_settings';
 import type { ImporterDefinition } from './types';
 
 export const JSON_IMPORTER: ImporterDefinition = {
@@ -23,6 +23,7 @@ export const JSON_IMPORTER: ImporterDefinition = {
 		if (proto.player?.equipment) {
 			await Database.loadLeftoversIfNecessary(proto.player.equipment);
 		}
-		host.fromProto(withoutMyEncounter(withViewerStatFilters(proto, host.sim)), individualSimSettingsCategories(proto));
+		await loadBatchLeftovers(proto);
+		loadImportedSettings(host, withViewerStatFilters(proto, host.sim), individualSimSettingsCategories(proto));
 	},
 };

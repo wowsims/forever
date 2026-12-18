@@ -54,7 +54,7 @@ export interface DeltaText {
 export const formatSignificance = ({ z, isDiff }: { z: number; isDiff: boolean }): string =>
 	isDiff ? i18n.t('common.significance.significant', { z: z.toFixed(3) }) : i18n.t('common.significance.not_significant', { z: z.toFixed(3) });
 
-/** `value` against `reference`, the percentage of the reference's value either way: 1000 → 800 and 1000 → 1200 are both 20%. */
+/** `value` against `reference`, the percentage of the reference's value either way: 1000 → 800 and 1000 → 1200 are both 20%. A 0 reference gets no percentage. */
 export function formatDeltaText(
 	reference: number,
 	value: number,
@@ -64,13 +64,12 @@ export function formatDeltaText(
 	showPercentage?: boolean,
 ): DeltaText {
 	const delta = value - reference;
-	const deltaPct = Math.abs((delta / (reference === 0 ? 1 : reference)) * 100).toFixed(precision);
 	let text = delta.toFixed(precision);
 	if (delta >= 0) {
 		text = `+${text}`;
 	}
-	if (showPercentage) {
-		text = `${text} (${deltaPct}%)`;
+	if (showPercentage && reference !== 0) {
+		text = `${text} (${Math.abs((delta / reference) * 100).toFixed(precision)}%)`;
 	}
 
 	if (noColor || delta == 0) return { text, tone: null };
