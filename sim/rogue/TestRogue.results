@@ -343,6 +343,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-Buriza-DoKyanon-278957"
+ value: {
+  dps: 1111.51667
+  tps: 789.17684
+  hps: 49.47778
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-CadaverousGarb"
  value: {
   dps: 1005.19594

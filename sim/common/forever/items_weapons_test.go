@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -2804,6 +2805,111 @@ func TestRuminationStrikesAgainAfterItsHandMisses(t *testing.T) {
 			}
 			if got := metrics(tc.otherID).Casts; got != 0 {
 				t.Errorf("the misses cast the other hand's strike %d times, want none", got)
+			}
+		})
+	}
+}
+
+// Buriza-Do Spike 1309005 strikes a lone enemy once and never strikes the enemy it struck last. The test's copy
+// of 1309005 strikes 3 times.
+func TestBurizaDoSpikeStrikesAnEnemyOtherThanTheLast(t *testing.T) {
+	strikes := int(editSpellRow(t, 1309005, func(s *spelldata.Spell) { s.DamageEffect().ChainTargets = 3 }).DamageEffect().ChainTargets)
+	for enemies := 1; enemies <= 3; enemies++ {
+		t.Run(fmt.Sprintf("%d enemies", enemies), func(t *testing.T) {
+			targets := make([]*proto.Target, enemies)
+			for i := range targets {
+				targets[i] = &proto.Target{Name: "target", Level: 60}
+			}
+			sim, character := itemWearerAgainst(t, proto.Class_ClassRogue, equipping(proto.ItemSlot_ItemSlotRanged, &proto.ItemSpec{Id: 278957}), targets...)
+			spike := character.GetSpell(core.ActionID{SpellID: 1309005})
+			if spike == nil {
+				t.Fatal("278957 registers no Buriza-Do Spike")
+			}
+			var struck []string
+			sim.Log = func(message string, vals ...any) {
+				if len(vals) > 1 && vals[1] == spike.ActionID && strings.Contains(message, "(SpellSchool: ") {
+					struck = append(struck, vals[0].(string))
+				}
+			}
+
+			var want []string
+			if enemies == 1 {
+				want = []string{sim.Encounter.ActiveTargetUnits[0].LogLabel()}
+			} else {
+				for i := range strikes {
+					want = append(want, sim.Encounter.ActiveTargetUnits[i%enemies].LogLabel())
+				}
+			}
+			spike.Cast(sim, sim.Encounter.ActiveTargetUnits[0])
+			stepTo(t, sim, sim.CurrentTime+spike.TravelTime()+core.SpellBatchWindow)
+			if !slices.Equal(struck, want) {
+				t.Errorf("the spike struck %v, want %v", struck, want)
+			}
+		})
+	}
+}
+
+// Buriza-Do Spike 1309005 misses as a spell less physical and ranged hit and crits at ranged crit for a spell crit, on
+// every strike of its chain. The test's copy strikes 3 times for a fixed amount.
+func TestBurizaDoSpikeRollsTheSpellMissAndRangedCrit(t *testing.T) {
+	editSpellRow(t, 1309005, func(s *spelldata.Spell) {
+		s.DamageEffect().ChainTargets = 3
+		s.DamageEffect().Variance = 0
+	})
+	for _, level := range []int32{63, 62} {
+		t.Run(fmt.Sprintf("level %d", level), func(t *testing.T) {
+			sim, character := itemWearerAgainst(t, proto.Class_ClassRogue, equipping(proto.ItemSlot_ItemSlotRanged, &proto.ItemSpec{Id: 278957}),
+				&proto.Target{Name: "target", Level: level}, &proto.Target{Name: "target", Level: level})
+			spike := character.GetSpell(core.ActionID{SpellID: 1309005})
+			if spike == nil {
+				t.Fatal("278957 registers no Buriza-Do Spike")
+			}
+			// Hit that covers the level 62 miss only with its ranged part, spell hit that would cover the miss alone
+			// and must not count, ranged crit far above melee crit, no spell crit.
+			character.AddStatsDynamic(sim, stats.Stats{
+				stats.PhysicalHitPercent: 4 - character.GetStat(stats.PhysicalHitPercent),
+				stats.RangedHitPercent:   2 - character.GetStat(stats.RangedHitPercent),
+				stats.SpellHitPercent:    5 - character.GetStat(stats.SpellHitPercent),
+				stats.RangedCritPercent:  30 - character.GetStat(stats.RangedCritPercent),
+				stats.SpellCritPercent:   -character.GetStat(stats.SpellCritPercent),
+			})
+			enemy := sim.Encounter.ActiveTargetUnits[0]
+			table := character.AttackTables[enemy.UnitIndex]
+			hit := (character.GetStat(stats.PhysicalHitPercent) + character.GetStat(stats.RangedHitPercent)) / 100
+			wantMiss := max(0, table.BaseSpellMissChance-hit)
+			wantCrit := (&core.Spell{Unit: &character.Unit, ProcMask: core.ProcMaskRangedSpecial}).PhysicalCritChance(table)
+			const casts = 3000
+
+			for range casts {
+				spike.Cast(sim, enemy)
+				stepTo(t, sim, sim.CurrentTime+spike.TravelTime()+core.SpellBatchWindow)
+			}
+			var metrics core.SpellMetrics
+			for _, unit := range sim.Encounter.ActiveTargetUnits {
+				m := spike.SpellMetrics[unit.UnitIndex]
+				metrics.Misses += m.Misses
+				metrics.Hits += m.Hits
+				metrics.Crits += m.Crits
+				metrics.TotalDamage += m.TotalDamage
+				metrics.TotalCritDamage += m.TotalCritDamage
+			}
+			strikes := metrics.Misses + metrics.Hits + metrics.Crits
+			if strikes != 3*casts {
+				t.Fatalf("%d casts struck %d times, want 3 each", casts, strikes)
+			}
+			if metrics.Hits == 0 || metrics.Crits == 0 {
+				t.Fatalf("the spike landed %d hits and %d crits, want both", metrics.Hits, metrics.Crits)
+			}
+			if missRate := float64(metrics.Misses) / float64(strikes); math.Abs(missRate-wantMiss) > 0.015 || wantMiss == 0 && metrics.Misses != 0 {
+				t.Errorf("the spike missed %.2f%% of its strikes, want %.2f%%", missRate*100, wantMiss*100)
+			}
+			if critRate := float64(metrics.Crits) / float64(metrics.Hits+metrics.Crits); math.Abs(critRate-wantCrit) > 0.02 {
+				t.Errorf("the spike crit on %.2f%% of its landed strikes, want the ranged crit chance %.2f%%", critRate*100, wantCrit*100)
+			}
+			hitDamage := (metrics.TotalDamage - metrics.TotalCritDamage) / float64(metrics.Hits)
+			spellCrit := (&core.Spell{Unit: &character.Unit, DefenseType: core.DefenseTypeMagic, CritMultiplierPct: 1}).CritDamageMultiplier(table)
+			if ratio := metrics.TotalCritDamage / float64(metrics.Crits) / hitDamage; math.Abs(ratio-spellCrit) > 1e-9 {
+				t.Errorf("a crit dealt %.3f times a hit, want a spell crit's %.3f", ratio, spellCrit)
 			}
 		})
 	}
