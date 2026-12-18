@@ -47,9 +47,10 @@ func init() {
 
 	for i, suffix := range db.RandomSuffixes {
 		simDB.RandomSuffixes[i] = &proto.ItemRandomSuffix{
-			Id:        suffix.Id,
-			Name:      suffix.Name,
-			UnitStats: suffix.UnitStats,
+			Id:               suffix.Id,
+			Name:             suffix.Name,
+			UnitStats:        suffix.UnitStats,
+			ReducedCasterDps: suffix.ReducedCasterDps,
 		}
 	}
 
