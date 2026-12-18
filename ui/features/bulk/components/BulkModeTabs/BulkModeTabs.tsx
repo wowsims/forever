@@ -35,7 +35,11 @@ export const BulkModeTabsView = ({ modes, current, onPick, settingsOpen, onOpenS
 			className={className}
 			testId="bulk-mode-tabs"
 			tabs={[
-				...modes.map(mode => ({ id: tabId(mode), label: i18n.t(`bulk_tab.modes.${mode}.label`) })),
+				...modes.map(mode => ({
+					id: tabId(mode),
+					label: i18n.t(`bulk_tab.modes.${mode}.label`),
+					badge: mode === 'drops' ? i18n.t('common.status.beta') : undefined,
+				})),
 				{ id: SETTINGS_ID, label: i18n.t('settings_tab.title') },
 			]}
 		/>
