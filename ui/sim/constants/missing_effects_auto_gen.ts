@@ -2245,12 +2245,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		278957, // Buriza-Do Kyanon
-		[
-			"Deal 54 Frost damage and slow movement speed by 40% for 5s. Strikes up to 2 additional nearby enemies, may strike the original target multiple times.", // 1309005 - https://www.wowhead.com/forever/spell=1309005
-		]
-	],
-	[
 		278975, // Inverted Stopwatch
 		[
 			"Increases movement speed while walking backwards by 200% for 12s.", // 1309283 - https://www.wowhead.com/forever/spell=1309283

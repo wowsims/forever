@@ -355,7 +355,7 @@ func TestSheetMeleeCritCapIsWhatTheWhiteHitTableLeaves(t *testing.T) {
 			if (tc.targetDefense > 0) != (reducedCritTaken > 0) {
 				t.Fatalf("a target with %v defense rating takes %v%% less crit", tc.targetDefense, reducedCritTaken)
 			}
-			levelSuppression := auto.physicalCritSuppression(table, playerStats.FinalStats.PseudoStats[proto.PseudoStat_PseudoStatMeleeCritPercent]) * 100
+			levelSuppression := auto.physicalCritSuppression(table, table.Hand(auto), playerStats.FinalStats.PseudoStats[proto.PseudoStat_PseudoStatMeleeCritPercent]) * 100
 			suppression := levelSuppression + reducedCritTaken
 			if levelSuppression <= 0 {
 				t.Fatalf("the level takes %v suppression, want above 0", levelSuppression)
