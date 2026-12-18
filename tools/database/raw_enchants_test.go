@@ -156,13 +156,14 @@ func TestRawEnchantsKeepOneRowPerEnchantAndName(t *testing.T) {
 // A grant put on by an item names the lowest such item id the game files ship, or the lowest item id
 // where they ship none, and the icon and quality are that item's. A recipe names nothing, and nor does
 // any item when a shipped recipe teaches the grant, a scroll or a Season of Discovery item beside a
-// scroll. Then the grant names no item and takes its spell's icon.
+// scroll. Then the grant names no item and takes its spell's icon and its lowest shipped recipe's
+// quality, else quality 1.
 func TestRawEnchantNamesTheItemThatPutsItOn(t *testing.T) {
 	byKey := rawEnchantsByKey(loadRawEnchantFixture(t))
 
 	for key, want := range map[rawEnchantKey]struct{ item, icon, quality int }{
-		{8203, "Enchant Bracer - Lesser Spirit"}:        {0, 135925, 1},
-		{8203, "Enchant Boots - Lesser Spirit"}:         {0, 135926, 1},
+		{8203, "Enchant Bracer - Lesser Spirit"}:        {0, 135925, 2},
+		{8203, "Enchant Boots - Lesser Spirit"}:         {0, 135926, 2},
 		{7884, "Might of the Scourge"}:                  {236326, 10, 1},
 		{7940, "Enchant Weapon - Grand Crusader"}:       {0, 135913, 1},
 		{247, "Enchant Bracer - Minor Agility"}:         {0, 135753, 1},

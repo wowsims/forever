@@ -544,14 +544,18 @@ func scrollCarries(spell string) string {
 		)`
 }
 
-// The SQL condition that a recipe the game files ship teaches spell.
-func recipeTeaches(spell string) string {
-	return `EXISTS (
-			SELECT 1 FROM ItemEffect rcie
+// The SQL query of column over the recipes the game files ship that teach spell, with each recipe's ItemXItemEffect row
+// in rcixie and its ItemSparse row in rcisp.
+func shippedRecipesOf(spell, column string) string {
+	return `SELECT ` + column + ` FROM ItemEffect rcie
 				JOIN ItemXItemEffect rcixie ON rcixie.ItemEffectID = rcie.ID
 				JOIN ItemSparse rcisp ON rcisp.ID = rcixie.ItemID
-			WHERE rcie.SpellID = ` + spell + ` AND ` + shippedRecipeItem("rcie", "rcixie", "rcisp") + `
-		)`
+			WHERE rcie.SpellID = ` + spell + ` AND ` + shippedRecipeItem("rcie", "rcixie", "rcisp")
+}
+
+// The SQL condition that a recipe the game files ship teaches spell.
+func recipeTeaches(spell string) string {
+	return "EXISTS (" + shippedRecipesOf(spell, "1") + ")"
 }
 
 // The SQL condition that the item in itemXEffect, with its ItemEffect row in effect and its ItemSparse row in sparse,
@@ -623,13 +627,18 @@ func LoadAndWriteRawEnchants(dbHelper *DBHelper, inputsDir string) ([]dbc.Enchan
 					JOIN ItemSparse lisp ON lisp.ID = lixie.ItemID
 				WHERE lie.SpellID = se.SpellID AND NOT ` + sodItemID("lixie.ItemID") + `
 			), '') ELSE '' END AS ItemClassMasks,
-			-- The named item's icon and quality. An enchant that names no item takes its apply spell's icon.
+			-- The named item's icon and quality. An enchant that names no item takes its apply spell's icon, and the
+			-- quality of the lowest recipe that teaches the spell.
 			COALESCE(
 				CASE WHEN ` + naming + ` THEN it.IconFileDataID END,
 				(SELECT sm.SpellIconFileDataID FROM SpellMisc sm WHERE sm.SpellID = se.SpellID ORDER BY sm.DifficultyID LIMIT 1),
 				0
 			),
-			COALESCE(CASE WHEN ` + naming + ` THEN isp.OverallQualityID END, 1),
+			COALESCE(
+				CASE WHEN ` + naming + ` THEN isp.OverallQualityID END,
+				(` + shippedRecipesOf("se.SpellID", "rcisp.OverallQualityID") + ` ORDER BY rcixie.ItemID LIMIT 1),
+				1
+			),
 			COALESCE(sla.SkillLine, 0) as RequiredProfession,
 			COALESCE(sie.Name_lang, ""),
 			COALESCE(sie.Flags, 0) AS SpellItemEnchantmentFlags,
