@@ -13,17 +13,6 @@ import { EncounterSlice, SimStore } from '../state/sim_store';
 const areaTypeSet = (areaTypes: ReadonlyArray<AreaType>): Array<AreaType> =>
 	[...new Set(areaTypes)].filter(areaType => areaType != AreaType.AreaTypeUnknown).sort((a, b) => a - b);
 
-// The areas a zone counts as: its own and those of every zone it lies in, so a sub-zone is also what its zone is.
-const zoneAreaTypes = (db: Pick<Database, 'getZone'> | undefined, zoneId: number): Array<AreaType> => {
-	const areaTypes: Array<AreaType> = [];
-	const seen = new Set<number>();
-	for (let zone = db?.getZone(zoneId); zone && !seen.has(zone.id); zone = db?.getZone(zone.parentZoneId)) {
-		seen.add(zone.id);
-		areaTypes.push(...zone.areaTypes);
-	}
-	return areaTypeSet(areaTypes);
-};
-
 export const TIMES_OF_DAY: ReadonlyArray<AreaType> = [AreaType.AreaTypeDay, AreaType.AreaTypeNight];
 
 export const SEASONS: ReadonlyArray<AreaType> = [AreaType.AreaTypeSpring, AreaType.AreaTypeSummer, AreaType.AreaTypeAutumn, AreaType.AreaTypeWinter];
@@ -49,8 +38,8 @@ export const presetChanges = (
 ): Pick<EncounterProto, 'targets'> & Partial<Pick<EncounterProto, 'zoneId' | 'areaTypes'>> => {
 	const targets = preset.targets.map(presetTarget => (presetTarget.target ? TargetProto.clone(presetTarget.target) : TargetProto.create()));
 	const zoneId = db?.getNpc(preset.targets[0]?.target?.id ?? 0)?.zoneId ?? 0;
-	const areaTypes = zoneId ? zoneAreaTypes(db, zoneId) : [];
-	return areaTypes.length ? { targets, zoneId, areaTypes } : { targets };
+	const areaTypes = zoneId ? db?.getZone(zoneId)?.areaTypes : undefined;
+	return areaTypes?.length ? { targets, zoneId, areaTypes: areaTypeSet(areaTypes) } : { targets };
 };
 
 // Manages all the settings for an Encounter. State lives in the Zustand
@@ -161,7 +150,7 @@ export class Encounter {
 	// An unknown zone (0 is Custom) keeps the set and clears the zone.
 	setZone(zoneId: number) {
 		const zone = zoneId ? this.sim.db.getZone(zoneId) : null;
-		this.setAreaTypes(zone ? zoneAreaTypes(this.sim.db, zoneId) : this.enc.areaTypes, zone ? zoneId : 0);
+		this.setAreaTypes(zone ? zone.areaTypes : this.enc.areaTypes, zone ? zoneId : 0);
 	}
 
 	getTimeOfDay(): AreaType {

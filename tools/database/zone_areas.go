@@ -101,6 +101,27 @@ func LoadZoneParents(db *WowDatabase, dbHelper *DBHelper) error {
 	return nil
 }
 
+// Adds to each zone's areas those of every zone it lies in, since a sub-zone counts in game as each zone around it
+// too (EV-0315). Runs after LoadZoneParents.
+func InheritZoneAreas(db *WowDatabase) {
+	own := make(map[int32][]proto.AreaType, len(db.Zones))
+	for id, zone := range db.Zones {
+		own[id] = slices.Clone(zone.AreaTypes)
+	}
+	for id, zone := range db.Zones {
+		seen := map[int32]bool{id: true}
+		for parent := db.Zones[zone.ParentZoneId]; parent != nil && !seen[parent.Id]; parent = db.Zones[parent.ParentZoneId] {
+			seen[parent.Id] = true
+			for _, areaType := range own[parent.Id] {
+				if !slices.Contains(zone.AreaTypes, areaType) {
+					zone.AreaTypes = append(zone.AreaTypes, areaType)
+				}
+			}
+		}
+		slices.Sort(zone.AreaTypes)
+	}
+}
+
 // Adds to each consumable's zone stats the zones that lie in one they name, since a zone's bonus holds anywhere inside
 // it. Runs after LoadZoneParents.
 func ExpandZoneStats(db *WowDatabase) {
