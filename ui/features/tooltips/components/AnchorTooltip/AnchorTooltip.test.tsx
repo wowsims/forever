@@ -100,7 +100,7 @@ describe('AnchorTooltip without the sim', () => {
 	beforeAll(async () => {
 		vi.stubGlobal('fetch', async (url: string) => ({
 			ok: true,
-			json: async () => (url.endsWith('/tooltips.json') ? TOOLTIPS : url.endsWith('/db.json') ? UIDatabase.toJson(DATABASE) : []),
+			json: async () => (url.endsWith('/tooltips.json') ? TOOLTIPS : url.split('?')[0].endsWith('/db.json') ? UIDatabase.toJson(DATABASE) : []),
 		}));
 		// Fireball's icon waits for the first tooltip file.
 		await Promise.all([Database.get(), tooltipIconData('spell', FIREBALL)]);

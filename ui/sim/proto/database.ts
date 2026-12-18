@@ -23,11 +23,14 @@ import { Stats } from './stats';
 import { tooltipIconData } from './tooltips';
 import { loadLocalIcons, WOWHEAD_DOMAIN, WOWHEAD_EXPANSION_ENV } from './wowhead';
 
-const dbUrlJson = '/forever/assets/database/db.json';
-const dbUrlBin = '/forever/assets/database/db.bin';
-const leftoversUrlJson = '/forever/assets/database/leftover_db.json';
-const leftoversUrlBin = '/forever/assets/database/leftover_db.bin';
-const itemFirstSeenUrl = '/forever/assets/database/item_first_seen.json';
+// The build's database version, so a deploy that changes the files is not served a cached copy (vite.config.mts).
+// The preload in ui/index_template.html names db.json's URL the same way.
+const databaseUrl = (file: string) => `/forever/assets/database/${file}?v=${import.meta.env.VITE_DATABASE_VERSION}`;
+const dbUrlJson = databaseUrl('db.json');
+const dbUrlBin = databaseUrl('db.bin');
+const leftoversUrlJson = databaseUrl('leftover_db.json');
+const leftoversUrlBin = databaseUrl('leftover_db.bin');
+const itemFirstSeenUrl = databaseUrl('item_first_seen.json');
 // When changing this value, don't forget to change the html <link> for preloading!
 const READ_JSON = true;
 const RANK_REGEX = /Rank ([0-9]+)/g;

@@ -21,6 +21,8 @@ export default defineConfig({
 		},
 	},
 	plugins: [simlPlugin()],
+	// The site build hashes the database files into this (vite.config.mts); a test reads the URLs it gives.
+	define: { 'import.meta.env.VITE_DATABASE_VERSION': JSON.stringify('test') },
 	// Same JSX contract as the app.
 	oxc: {
 		jsx: { runtime: 'automatic', importSource: 'react' },

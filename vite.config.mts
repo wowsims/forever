@@ -1,5 +1,6 @@
 /** @type {import('vite').UserConfig} */
 
+import { createHash } from 'crypto';
 import fs from 'fs';
 import type { IncomingMessage, ServerResponse } from 'http';
 import path from 'path';
@@ -114,6 +115,15 @@ function determineContentType(filePath: string) {
 	}
 }
 
+// The database files the page fetches. A deploy that changes one gets new URLs, so no browser is served an older
+// build's copy, which the page's protos may no longer read.
+const DATABASE_FILES = ['db.json', 'db.bin', 'leftover_db.json', 'leftover_db.bin', 'item_first_seen.json'];
+const databaseVersion = (): string => {
+	const hash = createHash('sha256');
+	for (const file of DATABASE_FILES) hash.update(fs.readFileSync(path.resolve(__dirname, 'assets/database', file)));
+	return hash.digest('hex').slice(0, 16);
+};
+
 export const getBaseConfig = ({ command, mode }: ConfigEnv) =>
 	({
 		base: '/forever/',
@@ -196,6 +206,8 @@ export default defineConfig(({ command, mode }) => {
 			// The deployed Armory Worker (workers/armory), from the repository variable of that name. Empty hides the import.
 			'import.meta.env.VITE_ARMORY_API_URL': JSON.stringify(process.env.ARMORY_API_URL ?? ''),
 			'import.meta.env.VITE_BUILD_INFO': JSON.stringify(buildInfo),
+			// The query string of the database URLs, which ui/index_template.html's preload reads as %VITE_DATABASE_VERSION%.
+			'import.meta.env.VITE_DATABASE_VERSION': JSON.stringify(databaseVersion()),
 		},
 		oxc: {
 			jsx: {
