@@ -1182,6 +1182,10 @@ func (p *parser) onAttackTables(apply func(sim *core.Simulation, v float64)) fun
 
 func (p *parser) addStats(sts []stats.Stat) func(sim *core.Simulation, delta float64) {
 	return func(sim *core.Simulation, delta float64) {
+		if sim != nil && len(sts) == 1 {
+			p.unit.AddStatDynamic(sim, sts[0], delta)
+			return
+		}
 		bonus := stats.Stats{}
 		for _, stat := range sts {
 			bonus[stat] = delta

@@ -196,6 +196,19 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   spell's id. Tags 1 and 2 are not hands. Each spell or item gives them its own meaning, such as a queue spell or
   Weaponmaster's weapon branches.
 
+## Stats
+
+- **After finalize, a stat changes only through the `Unit` functions.** These are `AddStatsDynamic`,
+  `AddStatDynamic`, `EnableDynamicStatDep`, `DisableDynamicStatDep`, `UpdateDynamicStatDep` and the build-phase pair
+  `EnableBuildPhaseStatDep` and `DisableBuildPhaseStatDep` (`sim/core/unit.go`).
+    - A change recomputes that stat and every stat that reads it, directly or through another (`recomputeStats`,
+      `UpdateStats`). The other totals keep their values.
+    - Each stat's formula and the order the stats resolve in come from the dependencies (`compile` in
+      `sim/core/stats/deps.go`). A dependency cycle panics at finalize.
+    - After finalize, a direct call to the embedded `StatDependencyManager`'s `EnableDynamicStatDep`,
+      `DisableDynamicStatDep` or `UpdateDynamicStatDep` only marks the stat stale. The totals stay stale until the
+      next `Unit` call.
+
 ## Auras and exclusive effects
 
 - **`MakePermanent` sets `NeverExpires` and re-activates the aura in its `OnReset`** (`aura_helpers.go`). An aura with

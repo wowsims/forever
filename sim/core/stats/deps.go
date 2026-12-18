@@ -2,119 +2,101 @@ package stats
 
 import (
 	"fmt"
+	"iter"
 	"math"
-	"slices"
+	"math/bits"
+	"strings"
 )
 
-// This stat list is arranged such that evaluating dependencies in this order
-// is always safe, given the set of dependencies actually used in the game.
-//
-// Note that many stats are omitted from this list, because they are not used
-// in any dependencies.
-var safeDepsOrder = []Stat{
-	Strength,
-	Agility,
-	Stamina,
-	Intellect,
-	Spirit,
-	DefenseRating,
-	BonusArmor,
-	ArmorNoMods,
-	Armor,
-	FeralAttackPower,
-	AttackPower,
-	RangedAttackPower,
-	SpellDamage,
-	ArcaneDamage,
-	FireDamage,
-	FrostDamage,
-	HolyDamage,
-	NatureDamage,
-	ShadowDamage,
-	HealingPower,
-	Health,
-	Mana,
-	MP5,
-	HasteRating,
-	CritRating,
-	HitRating,
-	BlockRating,
-	BlockPercent,
-	DodgeRating,
-	ParryRating,
-	ExpertiseRating,
-	BlockValue,
-	ArmorPenetration,
-	SpellPiercing,
-	SpellCritPercent,
-	PhysicalCritPercent,
-	SpellHitPercent,
-	PhysicalHitPercent,
-	DodgePercent,
-	ParryPercent,
-	ReducedCritTakenPercent,
-	ExpertisePercent,
-}
+type StatSet uint64
 
-func isSafeDep(s Stat) bool {
-	return slices.Contains(safeDepsOrder, s)
-}
-func isValidDep(src Stat, dst Stat) bool {
-	if !isSafeDep(src) || !isSafeDep(dst) {
-		return false
-	}
+var _ [64 - SimStatsLen]struct{} // Every stat has its bit in a StatSet.
 
-	// Check that src occurs before dst in the list
-	for _, v := range safeDepsOrder {
-		if v == src {
-			return true
-		} else if v == dst {
-			return false
-		}
-	}
-	return false
-}
-func validateDep(src Stat, dst Stat) {
-	if !isValidDep(src, dst) {
-		panic("Invalid stat dependency: " + src.StatName() + " --> " + dst.StatName())
-	}
-}
+const allStats = StatSet(1)<<SimStatsLen - 1
+
+type depKind byte
+
+const (
+	addScaled  depKind = iota
+	addFloored         // The game reads attributes whole.
+	addStepped
+	addUnmultiplied
+	multiply
+)
 
 type StatDependency struct {
-	dynamic bool
-	enabled bool
+	kind    depKind
 	src     Stat
 	dst     Stat
+	amount  float64
+	step    float64
+	dynamic bool
+	enabled bool
+}
 
-	// Note that amount is treated differently depending on whether src and dst
-	// stats are the same.
-	amount float64
-
-	// Where non-zero, src counts in whole steps of this size only.
-	step float64
-
-	// Where set, src adds to dst whole, outside dst's own multipliers.
-	unmultiplied bool
+func newStatDependency(src Stat, dst Stat, amount float64) *StatDependency {
+	if src == dst {
+		panic("For same-stat dependencies, use MultiplyStat or NewDynamicMultiplyStat instead!")
+	}
+	kind := addScaled
+	if isFlooredGameStat[src] {
+		kind = addFloored
+	}
+	return &StatDependency{kind: kind, src: src, dst: dst, amount: amount, enabled: true}
 }
 
 func (sd StatDependency) String() string {
-	if sd.src == sd.dst {
+	if sd.kind == multiply {
 		return fmt.Sprintf("%s *= %0.2f", sd.src.StatName(), sd.amount)
 	} else {
 		return fmt.Sprintf("%s += %s * %0.2f", sd.dst.StatName(), sd.src.StatName(), sd.amount)
 	}
 }
 
-// Updates the "amount" field for a previously defined dep. If this is
-// called after the stats measurement phase, call ApplyStatDependencies()
-// immediately afterwards!
-func (dep *StatDependency) UpdateValue(newAmount float64) {
-	dep.amount = newAmount
+func (dep *StatDependency) term(total *Stats) float64 {
+	switch dep.kind {
+	case addFloored:
+		return math.Floor(total[dep.src]) * dep.amount
+	case addStepped:
+		return math.Floor(total[dep.src]/dep.step) * dep.step * dep.amount
+	case addUnmultiplied:
+		return total[dep.src]
+	}
+	return total[dep.src] * dep.amount
+}
+
+type formula struct {
+	terms       []*StatDependency
+	multipliers []*StatDependency
+}
+
+func (f *formula) eval(own float64, total *Stats) float64 {
+	v, unmultiplied := own, 0.0
+	for _, dep := range f.terms {
+		if dep.enabled {
+			t := dep.term(total)
+			v += t
+			if dep.kind == addUnmultiplied {
+				unmultiplied += t
+			}
+		}
+	}
+	for _, dep := range f.multipliers {
+		if dep.enabled {
+			v = (v-unmultiplied)*dep.amount + unmultiplied
+		}
+	}
+	return v
 }
 
 // Manages dependencies between stats.
 type StatDependencyManager struct {
-	deps      []*StatDependency
+	deps      []*StatDependency // As added.
+	formulas  [SimStatsLen]formula
+	order     []Stat // Every stat after the stats its formula reads.
+	rank      [SimStatsLen]byte
+	readers   [SimStatsLen]uint64 // By rank, the ranks of the stats whose formulas read it.
+	stale     StatSet             // Stats the next UpdateStats recomputes: all after a compile or reset, else those whose formulas changed.
 	finalized bool
 }
 
@@ -122,143 +104,151 @@ func NewStatDependencyManager() StatDependencyManager {
 	return StatDependencyManager{}
 }
 
-func (sdm *StatDependencyManager) AddStatDependency(src Stat, dst Stat, amount float64) {
-	validateDep(src, dst)
+func (sdm *StatDependencyManager) add(dep *StatDependency) *StatDependency {
 	if sdm.IsFinalized() {
 		panic("StatDependencyManager already finalized!")
 	}
-	if src == dst {
-		panic("For same-stat dependencies, use MultiplyStat instead!")
-	}
+	sdm.deps = append(sdm.deps, dep)
+	return dep
+}
 
-	sdm.deps = append(sdm.deps, &StatDependency{
-		dynamic: false,
-		enabled: true,
-		src:     src,
-		dst:     dst,
-		amount:  amount,
-	})
+func (sdm *StatDependencyManager) AddStatDependency(src Stat, dst Stat, amount float64) {
+	sdm.add(newStatDependency(src, dst, amount))
 }
 
 // Adds amount of dst per point of src, counting src in whole steps of step
 // points only.
 func (sdm *StatDependencyManager) AddFlooredStatDependency(src Stat, dst Stat, step float64, amount float64) {
-	sdm.AddStatDependency(src, dst, amount)
-	sdm.deps[len(sdm.deps)-1].step = step
+	dep := sdm.add(newStatDependency(src, dst, amount))
+	dep.kind, dep.step = addStepped, step
 }
 
 // Adds all of src to dst after dst's own multipliers, which scale the rest of dst and leave src's
 // share whole. Every dependency that reads dst counts all of it.
 func (sdm *StatDependencyManager) AddUnmultipliedStatDependency(src Stat, dst Stat) {
-	sdm.AddStatDependency(src, dst, 1)
-	sdm.deps[len(sdm.deps)-1].unmultiplied = true
+	sdm.add(newStatDependency(src, dst, 1)).kind = addUnmultiplied
 }
 
 func (sdm *StatDependencyManager) MultiplyStat(s Stat, amount float64) {
-	validateDep(s, s)
-	if sdm.IsFinalized() {
-		panic("StatDependencyManager already finalized!")
-	}
-
-	sdm.deps = append(sdm.deps, &StatDependency{
-		dynamic: false,
-		enabled: true,
-		src:     s,
-		dst:     s,
-		amount:  amount,
-	})
+	sdm.add(&StatDependency{kind: multiply, src: s, dst: s, amount: amount, enabled: true})
 }
 
 func (sdm *StatDependencyManager) NewDynamicStatDependency(src Stat, dst Stat, amount float64) *StatDependency {
-	validateDep(src, dst)
-	if sdm.IsFinalized() {
-		panic("StatDependencyManager already finalized!")
-	}
-	if src == dst {
-		panic("For same-stat dependencies, use NewDynamicMultiplyStat instead!")
-	}
-
-	dep := &StatDependency{
-		dynamic: true,
-		enabled: false,
-		src:     src,
-		dst:     dst,
-		amount:  amount,
-	}
-	sdm.deps = append(sdm.deps, dep)
+	dep := sdm.add(newStatDependency(src, dst, amount))
+	dep.dynamic, dep.enabled = true, false
 	return dep
 }
 
 func (sdm *StatDependencyManager) NewDynamicMultiplyStat(s Stat, amount float64) *StatDependency {
-	validateDep(s, s)
-	if sdm.IsFinalized() {
-		panic("StatDependencyManager already finalized!")
-	}
-
-	dep := &StatDependency{
-		dynamic: true,
-		enabled: false,
-		src:     s,
-		dst:     s,
-		amount:  amount,
-	}
-	sdm.deps = append(sdm.deps, dep)
-	return dep
+	return sdm.add(&StatDependency{kind: multiply, src: s, dst: s, amount: amount, dynamic: true})
 }
 
-func (sdm *StatDependencyManager) sortDeps() {
-	deps := make([]*StatDependency, 0, len(sdm.deps))
-
-	// By looping through the stats in order of safeDeps, we guarantee proper
-	// sorting of dependencies.
-	for i, srcStat := range safeDepsOrder {
-		for _, dstStat := range safeDepsOrder[i:] {
-			// Combine all static deps into 1 for performance.
-			startAmount := 0.0
-			if srcStat == dstStat {
-				startAmount = 1
-			}
-
-			amount := startAmount
-			for _, dep := range sdm.deps {
-				if dep.src != srcStat || dep.dst != dstStat {
-					continue
-				}
-
-				if dep.dynamic || dep.step != 0 || dep.unmultiplied {
-					// Dynamic deps need to remain separate, so
-					// they can be turned on/off, floored ones
-					// so they keep their step, and unmultiplied
-					// ones so they stay outside the multipliers.
-					deps = append(deps, dep)
-				} else {
-					if srcStat == dstStat {
-						amount *= dep.amount
-					} else {
-						amount += dep.amount
-					}
-				}
-			}
-
-			if amount != startAmount {
-				deps = append(deps, &StatDependency{
-					enabled: true,
-					src:     srcStat,
-					dst:     dstStat,
-					amount:  amount,
-				})
-			}
+// Builds each stat's formula and orders the stats so each follows those its formula reads. The order of
+// the terms fixes the float result: by source in that order, and of one source the dynamic, stepped and
+// unmultiplied ones as added, then the rest summed. The multipliers are the dynamic ones as added, then the
+// rest as one product.
+func (sdm *StatDependencyManager) compile() {
+	var readers, reads [SimStatsLen]StatSet
+	for _, dep := range sdm.deps {
+		if dep.kind != multiply {
+			readers[dep.src] |= 1 << dep.dst
+			reads[dep.dst] |= 1 << dep.src
+		}
+	}
+	sdm.order = topologicalOrder(reads)
+	for r, s := range sdm.order {
+		sdm.rank[s] = byte(r)
+	}
+	for _, s := range sdm.order {
+		sdm.readers[sdm.rank[s]] = 0
+		for d := range readers[s].All() {
+			sdm.readers[sdm.rank[s]] |= 1 << sdm.rank[d]
 		}
 	}
 
-	sdm.deps = deps
+	sdm.formulas = [SimStatsLen]formula{}
+	product := [SimStatsLen]float64{}
+	for s := range product {
+		product[s] = 1
+	}
+	for _, dep := range sdm.deps {
+		if dep.kind != multiply {
+			continue
+		}
+		f := &sdm.formulas[dep.dst]
+		if dep.dynamic {
+			f.multipliers = append(f.multipliers, dep)
+		} else {
+			product[dep.dst] *= dep.amount
+		}
+	}
+	for _, src := range sdm.order {
+		var sum [SimStatsLen]float64
+		for _, dep := range sdm.deps {
+			if dep.src != src || dep.kind == multiply {
+				continue
+			}
+			if dep.dynamic || dep.kind == addStepped || dep.kind == addUnmultiplied {
+				sdm.formulas[dep.dst].terms = append(sdm.formulas[dep.dst].terms, dep)
+			} else {
+				sum[dep.dst] += dep.amount
+			}
+		}
+		for dst := range readers[src].All() {
+			if sum[dst] != 0 {
+				sdm.formulas[dst].terms = append(sdm.formulas[dst].terms, newStatDependency(src, dst, sum[dst]))
+			}
+		}
+	}
+	for s := range sdm.formulas {
+		if product[s] != 1 {
+			sdm.formulas[s].multipliers = append(sdm.formulas[s].multipliers,
+				&StatDependency{kind: multiply, src: Stat(s), dst: Stat(s), amount: product[s], enabled: true})
+		}
+	}
+	sdm.stale = allStats
+}
+
+// The stats, each after those it reads, the lowest first where several could go next.
+func topologicalOrder(reads [SimStatsLen]StatSet) []Stat {
+	order := make([]Stat, 0, SimStatsLen)
+	var done StatSet
+	for len(order) < int(SimStatsLen) {
+		next := Stat(SimStatsLen)
+		for s := range (allStats &^ done).All() {
+			if reads[s]&^done == 0 {
+				next = s
+				break
+			}
+		}
+		if next == SimStatsLen {
+			var names []string
+			for s := range (allStats &^ done).All() {
+				names = append(names, s.StatName())
+			}
+			panic("Stat dependency cycle among: " + strings.Join(names, ", "))
+		}
+		order = append(order, next)
+		done |= 1 << next
+	}
+	return order
+}
+
+func (set StatSet) All() iter.Seq[Stat] {
+	return func(yield func(Stat) bool) {
+		for rest := set; rest != 0; rest &= rest - 1 {
+			if !yield(Stat(bits.TrailingZeros64(uint64(rest)))) {
+				return
+			}
+		}
+	}
 }
 
 func (sdm *StatDependencyManager) FinalizeStatDeps() {
 	if sdm.IsFinalized() {
 		panic("StatDependencyManager already finalized!")
 	}
-	sdm.sortDeps()
+	sdm.compile()
 	sdm.finalized = true
 }
 
@@ -268,51 +258,53 @@ func (sdm *StatDependencyManager) ResetStatDeps() {
 			dep.enabled = false
 		}
 	}
+	sdm.stale = allStats
 }
 
 func (sdm *StatDependencyManager) IsFinalized() bool {
 	return sdm.finalized
 }
 
-// ApplyStatDependenciesInPlace is ApplyStatDependencies without copying the array.
-func (sdm *StatDependencyManager) ApplyStatDependenciesInPlace(s *Stats) {
-	var unmultiplied Stats
-	for _, dep := range sdm.deps {
-		if dep.enabled {
-			if dep.src == dep.dst {
-				s[dep.dst] = (s[dep.dst]-unmultiplied[dep.dst])*dep.amount + unmultiplied[dep.dst]
-			} else if dep.unmultiplied {
-				s[dep.dst] += s[dep.src]
-				unmultiplied[dep.dst] += s[dep.src]
-			} else if dep.step != 0 {
-				s[dep.dst] += math.Floor(s[dep.src]/dep.step) * dep.step * dep.amount
-			} else if isFlooredGameStat[dep.src] {
-				// The dep sort guarantees the source stat is final here, and
-				// the game floors attributes before dependents consume them
-				// (e.g. dodge is derived from the floored Agility).
-				s[dep.dst] += math.Floor(s[dep.src]) * dep.amount
-			} else {
-				s[dep.dst] += s[dep.src] * dep.amount
-			}
-		}
-	}
-}
-
 func (sdm *StatDependencyManager) ApplyStatDependencies(s Stats) Stats {
-	sdm.ApplyStatDependenciesInPlace(&s)
+	for _, k := range sdm.order {
+		s[k] = sdm.formulas[k].eval(s[k], &s)
+	}
 	return s
 }
 
 func (sdm *StatDependencyManager) SortAndApplyStatDependencies(s Stats) Stats {
-	sdm.sortDeps()
+	sdm.compile()
 	return sdm.ApplyStatDependencies(s)
 }
 
-// The combined linear coefficient for how much of dst is gained per unit of src from all
-// currently-enabled dependencies.
+// Recomputes in total, from own, the stats in dirty, those whose formulas changed since the last update
+// and every stat that reads them, and returns the stats it recomputed. The rest of total must hold
+// ApplyStatDependencies(own) already.
+func (sdm *StatDependencyManager) UpdateStats(dirty StatSet, own *Stats, total *Stats) StatSet {
+	var pending uint64
+	for s := range (dirty | sdm.stale).All() {
+		pending |= 1 << sdm.rank[s]
+	}
+	sdm.stale = 0
+	var updated StatSet
+	for ; pending != 0; pending &= pending - 1 {
+		r := bits.TrailingZeros64(pending)
+		s := sdm.order[r]
+		total[s] = sdm.formulas[s].eval(own[s], total)
+		updated |= 1 << s
+		pending |= sdm.readers[r]
+	}
+	return updated
+}
+
+// The coefficient of the first enabled dependency from src to dst.
 func (sdm *StatDependencyManager) GetStatDependencyCoeff(src, dst Stat) float64 {
-	for _, dep := range sdm.deps {
-		if dep.enabled && dep.src == src && dep.dst == dst {
+	deps := sdm.formulas[dst].terms
+	if src == dst {
+		deps = sdm.formulas[dst].multipliers
+	}
+	for _, dep := range deps {
+		if dep.enabled && dep.src == src {
 			return dep.amount
 		}
 	}
@@ -321,18 +313,24 @@ func (sdm *StatDependencyManager) GetStatDependencyCoeff(src, dst Stat) float64 
 
 // Returns whether the state changed.
 func (sdm *StatDependencyManager) EnableDynamicStatDep(dep *StatDependency) bool {
-	if !dep.enabled {
-		dep.enabled = true
-		return true
-	}
-	return false
+	return sdm.setEnabled(dep, true)
 }
 
 // Returns whether the state changed.
 func (sdm *StatDependencyManager) DisableDynamicStatDep(dep *StatDependency) bool {
-	if dep.enabled {
-		dep.enabled = false
-		return true
+	return sdm.setEnabled(dep, false)
+}
+
+func (sdm *StatDependencyManager) setEnabled(dep *StatDependency, enabled bool) bool {
+	if dep.enabled == enabled {
+		return false
 	}
-	return false
+	dep.enabled = enabled
+	sdm.stale |= 1 << dep.dst
+	return true
+}
+
+func (sdm *StatDependencyManager) UpdateDynamicStatDep(dep *StatDependency, amount float64) {
+	dep.amount = amount
+	sdm.stale |= 1 << dep.dst
 }

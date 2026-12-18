@@ -374,6 +374,10 @@ var isFlooredGameStat = func() [SimStatsLen]bool {
 	return m
 }()
 
+func IsFlooredGameStat(s Stat) bool {
+	return isFlooredGameStat[s]
+}
+
 // Rounds attributes down to integers, matching how the game stores them.
 // Must be applied after stat dependencies are resolved.
 func (stats Stats) FloorGameStats() Stats {
@@ -381,13 +385,6 @@ func (stats Stats) FloorGameStats() Stats {
 		stats[k] = math.Floor(stats[k])
 	}
 	return stats
-}
-
-// FloorGameStatsInPlace is FloorGameStats without copying the array.
-func (stats *Stats) FloorGameStatsInPlace() {
-	for _, k := range flooredGameStats {
-		stats[k] = math.Floor(stats[k])
-	}
 }
 
 func (stats Stats) Multiply(multiplier float64) Stats {

@@ -125,7 +125,8 @@ type Unit struct {
 	statsWithoutDeps stats.Stats
 
 	// Current stats, including temporary effects and dependencies.
-	stats stats.Stats
+	stats          stats.Stats
+	statsUnfloored stats.Stats // The stats before attributes are floored, which the dependencies read.
 
 	// Provides stat dependency management behavior.
 	stats.StatDependencyManager
@@ -406,29 +407,31 @@ func (unit *Unit) AddOnTemporaryStatsChange(otsc OnTemporaryStatsChange) {
 }
 
 func (unit *Unit) AddStatsDynamic(sim *Simulation, bonus stats.Stats) {
-	unit.addStatsDynamic(sim, &bonus)
+	var changed stats.StatSet
+	for k, v := range bonus {
+		if v != 0 {
+			changed |= 1 << k
+		}
+	}
+	unit.addStatsDynamic(sim, &bonus, changed)
 }
 
-func (unit *Unit) addStatsDynamic(sim *Simulation, bonus *stats.Stats) {
+// changed must hold every stat the bonus moves.
+func (unit *Unit) addStatsDynamic(sim *Simulation, bonus *stats.Stats, changed stats.StatSet) {
 	if unit.Env == nil {
 		panic("Environment not constructed.")
 	} else if !unit.Env.IsFinalized() && !unit.Env.MeasuringStats {
 		panic("Not finalized, use AddStats instead!")
 	}
 
-	unit.statsWithoutDeps.AddInplace(bonus)
+	for k := range changed.All() {
+		unit.statsWithoutDeps[k] += bonus[k]
+	}
 
 	if !unit.Env.MeasuringStats || unit.Env.State == Finalized {
-		// Recompute the full total rather than applying dependencies to the
+		// Recompute the totals rather than applying dependencies to the
 		// delta: flooring per-delta would drift on every aura gain/expire cycle.
-		old := &unit.stats
-		*bonus = unit.statsWithoutDeps
-		unit.StatDependencyManager.ApplyStatDependenciesInPlace(bonus)
-		bonus.FloorGameStatsInPlace()
-		unit.creditManaBeforeStatChange(sim, bonus[stats.Mana])
-		for k := range bonus {
-			bonus[k], old[k] = bonus[k]-old[k], bonus[k]
-		}
+		unit.recomputeStats(sim, changed, bonus)
 	} else {
 		unit.stats.AddInplace(bonus)
 	}
@@ -443,7 +446,7 @@ func (unit *Unit) addStatsDynamic(sim *Simulation, bonus *stats.Stats) {
 func (unit *Unit) AddStatDynamic(sim *Simulation, stat stats.Stat, amount float64) {
 	var bonus stats.Stats
 	bonus[stat] = amount
-	unit.addStatsDynamic(sim, &bonus)
+	unit.addStatsDynamic(sim, &bonus, 1<<stat)
 }
 
 var prepullActionID = ActionID{OtherID: proto.OtherAction_OtherActionPrepull}
@@ -500,12 +503,24 @@ func (unit *Unit) processDynamicBonus(sim *Simulation, bonus *stats.Stats) {
 	}
 }
 
-// Recomputes the stats from the stats without dependencies and applies the change, which it returns.
+// Recomputes the totals of the stats in changed and of those that read them, and sets in delta how each
+// moved. Delta keeps its other values, which must be 0.
+func (unit *Unit) recomputeStats(sim *Simulation, changed stats.StatSet, delta *stats.Stats) {
+	updated := unit.UpdateStats(changed, &unit.statsWithoutDeps, &unit.statsUnfloored)
+	unit.creditManaBeforeStatChange(sim, unit.statsUnfloored[stats.Mana])
+	for k := range updated.All() {
+		total := unit.statsUnfloored[k]
+		if stats.IsFlooredGameStat(k) {
+			total = math.Floor(total)
+		}
+		delta[k], unit.stats[k] = total-unit.stats[k], total
+	}
+}
+
+// Recomputes the stats after a dependency changed and applies the change, which it returns.
 func (unit *Unit) recomputeDynamicStats(sim *Simulation) stats.Stats {
-	newStats := unit.ApplyStatDependencies(unit.statsWithoutDeps).FloorGameStats()
-	unit.creditManaBeforeStatChange(sim, newStats[stats.Mana])
-	change := newStats.Subtract(unit.stats)
-	unit.stats = newStats
+	var change stats.Stats
+	unit.recomputeStats(sim, 0, &change)
 	unit.processDynamicBonus(sim, &change)
 	return change
 }
@@ -530,7 +545,7 @@ func (unit *Unit) DisableDynamicStatDep(sim *Simulation, dep *stats.StatDependen
 }
 
 func (unit *Unit) UpdateDynamicStatDep(sim *Simulation, dep *stats.StatDependency, newAmount float64) {
-	dep.UpdateValue(newAmount)
+	unit.StatDependencyManager.UpdateDynamicStatDep(dep, newAmount)
 
 	if unit.Env.IsFinalized() {
 		change := unit.recomputeDynamicStats(sim)
@@ -996,7 +1011,8 @@ func (unit *Unit) finalize() {
 	unit.initialRangedSwingSpeed = unit.TotalRangedHasteMultiplier()
 
 	unit.StatDependencyManager.FinalizeStatDeps()
-	unit.initialStats = unit.ApplyStatDependencies(unit.initialStatsWithoutDeps).FloorGameStats()
+	unit.statsUnfloored = unit.ApplyStatDependencies(unit.initialStatsWithoutDeps)
+	unit.initialStats = unit.statsUnfloored.FloorGameStats()
 	unit.statsWithoutDeps = unit.initialStatsWithoutDeps
 	unit.stats = unit.initialStats
 
