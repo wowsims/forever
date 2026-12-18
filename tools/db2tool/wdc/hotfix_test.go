@@ -35,10 +35,14 @@ func TestSStrHashKnownTableHashes(t *testing.T) {
 // xfthEntry builds one DBCache record: per-entry magic, the 28-byte header, then
 // the payload.
 func xfthEntry(pushID int32, tableHash uint32, recordID int32, status byte, data []byte) []byte {
+	return xfthRegionEntry(1, pushID, tableHash, recordID, status, data)
+}
+
+func xfthRegionEntry(region, pushID int32, tableHash uint32, recordID int32, status byte, data []byte) []byte {
 	b := make([]byte, 0, 32+len(data))
 	b = append(b, []byte(hotfixMagic)...)
 	var hdr [28]byte
-	binary.LittleEndian.PutUint32(hdr[0:], 1) // RegionID
+	binary.LittleEndian.PutUint32(hdr[0:], uint32(region))
 	binary.LittleEndian.PutUint32(hdr[4:], uint32(pushID))
 	binary.LittleEndian.PutUint32(hdr[8:], 42) // UniqueID
 	binary.LittleEndian.PutUint32(hdr[12:], tableHash)
@@ -305,6 +309,50 @@ func TestApplyHotfixesLaterOfServerAndSyntheticRecordWins(t *testing.T) {
 	}
 	if len(decoded.Rows) != 1 || decoded.Rows[0].ID != 2 {
 		t.Errorf("rows %v, want row 2 alone: row 1's server push delete follows its synthetic add, row 2's synthetic add follows its delete", decoded.Rows)
+	}
+}
+
+// A file holds each push once for every region. The second region's records follow the first's.
+func TestApplyHotfixesRegionsSettleARowApart(t *testing.T) {
+	const synthetic = 0x01000005
+	add, drop := []byte{1}, []byte(nil)
+	rec := func(region, push int32, row int32, data []byte) []byte {
+		status := byte(3)
+		if data != nil {
+			status = 1
+		}
+		return xfthRegionEntry(region, push, 0x1, row, status, data)
+	}
+	r, err := parseHotfix(xfthFile(9, 70630,
+		rec(91, 114977, 1, add),
+		rec(91, 114977, 2, drop),
+		rec(91, synthetic, 2, add),
+		rec(91, 114977, 3, drop),
+		rec(91, 114000, 4, add),
+		rec(91, 114977, 4, drop),
+		rec(91, synthetic, 5, add),
+		rec(91, 114977, 5, drop),
+		rec(93, 114977, 1, drop),
+		rec(93, 114977, 2, drop),
+		rec(93, 114977, 3, drop),
+		rec(93, 114000, 4, add),
+		rec(93, 114977, 5, drop),
+	))
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded := &Decoded{}
+	if _, _, err := r.ApplyHotfixes(&Table{TableHash: 0x1}, dbd.DBDefinition{}, dbd.VersionDefinitions{}, 70630, decoded); err != nil {
+		t.Fatal(err)
+	}
+	var got []int32
+	for _, row := range decoded.Rows {
+		got = append(got, row.ID)
+	}
+	if want := []int32{1, 2}; !slices.Equal(got, want) {
+		t.Errorf("rows %v, want %v: one region's valid record of a push (row 1) and its later synthetic add (row 2) "+
+			"outlast the other region's delete at that push; a row no region holds (3), one a newer push deletes in "+
+			"one region (4) and one whose synthetic add its own region's push follows (5) are gone", got, want)
 	}
 }
 
