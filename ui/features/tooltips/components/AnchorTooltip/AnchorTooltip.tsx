@@ -206,6 +206,7 @@ const EquippedItemTooltip = ({ equipped, surroundings, foot }: EquippedItemToolt
 		equipped,
 		data: loadedItemTooltip(item.id),
 		set: item.setId ? loadedSetTooltip(item.setId) : undefined,
+		setRates: item.setId ? db.getSetBonusProcRates().filter(rate => rate.setId === item.setId) : undefined,
 		worn,
 		playerClass,
 		// The text greys out what no target matches only with the player's values; the chips show it either way.
