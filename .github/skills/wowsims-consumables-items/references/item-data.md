@@ -4,7 +4,8 @@ What the game files' item, enchant, suffix and set rows say, and where they misl
 
 - **An enchant effect id can carry several rows of different type** (1897 is both 2H Lesser Impact and Superior
   Striking). `core.GetEnchantByEffectID` answers the first. So for a fit or slot rule, use `core.FittingEnchantRow` or
-  `core.GetEnchantRowsByEffectID` (`sim/core/database.go`). The request database ships every row.
+  `core.GetEnchantRowsByEffectID` (`sim/core/database.go`). The request database ships one row per slot rule (type,
+  enchant type and extra types), since rows can share their spell and have no item (2564).
 - **An enchant's `item_id` is the item that puts it on, and is 0 for an enchant a spell puts on.** It is the lowest
   item that applies the spell, such as an armor kit, a scope or an Arcanum. A recipe never names its enchant. Its
   enchant has `item_id` 0, `recipe_item_ids` lists the recipes, and the UI shows the first of its `apply_spell_ids`.

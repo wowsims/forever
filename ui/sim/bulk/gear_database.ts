@@ -8,9 +8,12 @@ import { Database } from '../proto/database';
 import { EquippedItem } from '../proto/equipped_item';
 import { Gear } from '../proto/gear';
 
-const enchantRowKey = (enchant: Enchant) => `${enchant.effectId}-${enchant.itemId}-${enchant.spellId}`;
+// One row per slot rule, as sameSlotRules and Database.mergeSimDatabases tell rows apart: 2564 is both Gloves -
+// Superior Agility and Weapon - Agility, with the same spell and no item.
+const enchantRowKey = (enchant: Enchant) => `${enchant.effectId}-${enchant.type}-${enchant.enchantType}-${enchant.extraTypes.join(',')}`;
 
-// An effect id can carry several enchant rows of different types, and the sim judges fit by any of them, so every row of a shipped effect id ships.
+// An effect id can carry several enchant rows of different types, and the sim judges fit by any of them. So every row
+// of a shipped effect id ships, one per slot rule.
 export const makeBulkGearDatabase = (db: Database, gearSets: Gear[], extraItems: EquippedItem[] = [], extraEnchantIds: readonly number[] = []): SimDatabase => {
 	const items = new Map<number, Item>();
 	const randomSuffixes = new Map<number, ItemRandomSuffix>();

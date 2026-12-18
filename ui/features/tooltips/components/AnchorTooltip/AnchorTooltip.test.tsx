@@ -1,4 +1,4 @@
-import { HandType, ItemType, MobType, ScalingItemProperties, Target } from '@generated/proto/common';
+import { EnchantType, HandType, ItemType, MobType, ScalingItemProperties, Target } from '@generated/proto/common';
 import { DungeonDifficulty, UIDatabase, UIEnchant, type UIItemSource } from '@generated/proto/ui';
 import { ActionId } from '@sim/proto/action_id';
 import { Database } from '@sim/proto/database';
@@ -19,6 +19,8 @@ const FIERY_WEAPON_PROC = 13897;
 const FIERY_WEAPON_CRAFT = 13898;
 const INFERIOR_STAMINA = 41;
 const INFERIOR_STAMINA_SPELL = 7419;
+const SPIRIT = 851;
+const SPIRIT_SPELL = 13368;
 
 const DROP: UIItemSource = {
 	source: { oneofKind: 'drop', drop: { npcId: BALNAZZAR, zoneId: STRATHOLME, otherName: '', difficulty: DungeonDifficulty.DifficultyDungeon, category: '' } },
@@ -56,6 +58,21 @@ const DATABASE = UIDatabase.create({
 			spellId: INFERIOR_STAMINA_SPELL,
 			name: 'Enchant Bracer - Inferior Stamina',
 			type: ItemType.ItemTypeWrist,
+		}),
+		// Two weapon rows of one effect and spell, with no item, that the enchant type tells apart.
+		UIEnchant.create({
+			effectId: SPIRIT,
+			spellId: SPIRIT_SPELL,
+			name: 'Enchant 2H Weapon - Lesser Spirit',
+			type: ItemType.ItemTypeWeapon,
+			enchantType: EnchantType.EnchantTypeTwoHand,
+		}),
+		UIEnchant.create({
+			effectId: SPIRIT,
+			spellId: SPIRIT_SPELL,
+			name: 'Enchant Shield - Spirit',
+			type: ItemType.ItemTypeWeapon,
+			enchantType: EnchantType.EnchantTypeShield,
 		}),
 	],
 	npcs: [{ id: BALNAZZAR, name: 'Balnazzar', zoneId: STRATHOLME }],
@@ -146,6 +163,12 @@ describe('AnchorTooltip without the sim', () => {
 		const bracer = Database.getSync().getEnchantsByEffectId(INFERIOR_STAMINA)[1];
 		renderStatic(anchor(enchantTooltipAnchor(bracer)));
 		expect(screen.getByTestId('enchant-tooltip').textContent).toContain('Enchant Bracer - Inferior Stamina');
+	});
+
+	it('shows the row of the enchant type an enchant anchor names, where rows share the slot type too', () => {
+		const shield = Database.getSync().getEnchantsByEffectId(SPIRIT)[1];
+		renderStatic(anchor(enchantTooltipAnchor(shield)));
+		expect(screen.getByTestId('enchant-tooltip').textContent).toContain('Enchant Shield - Spirit');
 	});
 
 	it('shows the boss and zone of a source link', () => {
