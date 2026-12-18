@@ -38,10 +38,11 @@ type HotfixEntry struct {
 	Data      []byte
 }
 
-// hotfixIdentity is the identity Combine dedups on: the 5-tuple plus the
-// record's data bytes, so records that differ only in data are both kept.
-// RegionID/UniqueID never participate.
+// hotfixIdentity is the identity Combine dedups on: the region, the 5-tuple
+// and the record's data bytes, so records that differ only in data are both
+// kept. UniqueID never participates.
 type hotfixIdentity struct {
+	regionID  int32
 	pushID    int32
 	tableHash uint32
 	recordID  int32
@@ -52,6 +53,7 @@ type hotfixIdentity struct {
 
 func (e *HotfixEntry) identity() hotfixIdentity {
 	return hotfixIdentity{
+		regionID:  e.RegionID,
 		pushID:    e.PushID,
 		tableHash: e.TableHash,
 		recordID:  e.RecordID,
@@ -289,22 +291,18 @@ func SStrHash(s string) uint32 {
 	return v
 }
 
-// A row as one region's records hold it. A cache file holds a push once for each region it covers.
-type regionRow struct {
-	region, record int32
-}
-
 // ApplyHotfixes overlays this reader's records for table t onto decoded in
-// place. Each region's records settle a row on their own, in a stable
-// ascending-PushId sort (file/combine insertion order preserved within a
-// PushId), except that a record cached on demand under a synthetic push id is
-// dropped when a server push record of the same row and region comes after it
-// in insertion order: the later of the two holds the newer row, and a
-// synthetic id says nothing about when the row was fetched. Within one build,
-// a later --dbcache file counts as later. The region with the highest server
-// push for a row decides the row. If regions hold the same push, an Add
-// outranks a delete: one region's copy of a push can hold a row as not valid
-// while another's holds it valid. Among Adds the later record decides. An Add
+// place. A cache holds a push once for each region it covers, and each
+// region's records settle a row on their own, in a stable ascending-PushId
+// sort (file/combine insertion order preserved within a PushId), except that
+// a record cached on demand under a synthetic push id is dropped when a server
+// push record of the same row and region comes after it in insertion order:
+// the later of the two holds the newer row, and a synthetic id says nothing
+// about when the row was fetched. Within one build, a later --dbcache file
+// counts as later. The region with the highest server push for a row decides
+// the row. If regions hold the same push, an Add outranks a delete: one
+// region's copy of a push can hold a row as not valid while another's holds it
+// valid. Among Adds the one later in that sort decides. An Add
 // (IsValid && DataSize > 0) replaces or inserts the whole row decoded from
 // the blob. Otherwise, if shouldDelete, the row is deleted. Rows come back
 // out in ascending-ID order, the order the sqlite inserts expect. If version
@@ -312,6 +310,7 @@ type regionRow struct {
 // and reports layoutSkipped if it holds records for t. The applied result
 // reports whether any record applied.
 func (h *HotfixReader) ApplyHotfixes(t *Table, def dbd.DBDefinition, version dbd.VersionDefinitions, buildNumber uint32, decoded *Decoded) (applied, layoutSkipped bool, err error) {
+	type regionRow struct{ region, record int32 }
 	var recs []*HotfixEntry
 	lastPush := make(map[regionRow]int) // Each region's last server push record of a row, by insertion index.
 	for i := range h.records {

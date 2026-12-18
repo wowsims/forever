@@ -238,21 +238,20 @@ extracted `wowsims.db` before trusting the run.
 A raidbots file can hold one row twice, once under a server push and once under a synthetic id, with different
 data. Whichever of the two comes later in the file holds the newer row. The 71427 file put push 114977, the raid
 item level raise, after stale synthetic copies of 378 of its 438 `ItemSparse` rows. The 71346 file put the synthetic
-copies after the pushes. So `ApplyHotfixes` drops a synthetic record when a server push record of the same row and
-region follows it, in the same file or in a later `--dbcache` file of the same build. A record two files share takes
-the later file's position. Server pushes among themselves still apply in push order.
+copies after the pushes. If a server push record of the same row and region follows a synthetic record, `ApplyHotfixes`
+drops the synthetic one. That holds in the same file and in a later `--dbcache` file of the same build. A record two
+files share in one region takes the later file's position. Server pushes among themselves still apply in push order.
 
-A raidbots file holds each push once for every region it covers, under the record's `RegionID`. The 71542 files hold
-regions 91 and 93, and a game install's own cache holds one. The copies of one push can disagree on a row:
+A raidbots file holds each push once for every region it covers, under the record's `RegionID`. It can hold two, such
+as 91 and 93. A game install's own cache holds one. A region's copy marks a row it does not carry with status 3 and no
+data. So the copies of one push can disagree on a row:
 
-- A copy marks a row it does not carry with status 3 and no data.
-- On 71427, push 114977 held 14 raid items not valid in both regions.
-- On 71542, it held each of them valid only in the region that had fetched the item on demand on 71427.
+- On 71427, both regions held 14 raid items of push 114977 as not valid.
+- On 71542, each of them was valid only in the region that had fetched it on demand on 71427.
 - Deepburn Mantle 278946 was valid under region 91 and not valid under region 93.
 
-So `ApplyHotfixes` settles a row for each region on its own. The region with the highest push for the row decides.
-If regions hold the same push, a valid record outranks a not valid one. Without that rule the region later in the file
-deletes a row the other holds. The item stays out of the database until an on-demand copy lands behind that push.
+So `ApplyHotfixes` settles a row for each region on its own. The region with the highest push for the row decides. If
+regions hold the same push, a valid record outranks one that is not valid.
 
 The game writes that file when it exits, so quit the game before reading it. While it runs, the new records sit in a
 locked `DBCache.bin<pid>.tmp` beside it. A hotfix can also arrive under a push number below the committed stamp, as
