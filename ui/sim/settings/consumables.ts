@@ -22,7 +22,7 @@ import { UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 import type { StoreField } from '../hooks/useStoreField';
 import type { Player, SpecConfigData } from '../player/player';
 import type { EquippedItem } from '../proto/equipped_item';
-import { EVERY_SPEC_STATS, Stats, type StatSets, type UnitStat, unitStatsOf } from '../proto/stats';
+import { EVERY_SPEC_STATS, pseudoStatArrayOf, statArrayOf, Stats, type StatSets, type UnitStat, unitStatsOf } from '../proto/stats';
 import { targetMobType } from '../proto/target';
 import { memoLast } from '../utils/misc';
 
@@ -166,9 +166,9 @@ const enchantRelevanceCache = new WeakMap<EnchantRelevanceSpec, StatSets>();
 // Whether an enchant counts under the consumables' rule on the stats the spec weighs. Enchants are weighed by the
 // spec's EP stats and EVERY_SPEC_STATS, not by its consumableStats.
 export function isEnchantRelevantFor(enchant: Enchant, specConfig: EnchantRelevanceSpec): boolean {
-	const grantedStats: Stat[] = enchant.stats.flatMap((value, stat) => (value ? [stat] : []));
+	const grantedStats: Stat[] = statArrayOf(enchant.unitStats).flatMap((value, stat) => (value ? [stat] : []));
 	if (enchant.weaponDamage) grantedStats.push(Stat.StatPhysicalDamage);
-	const grantedPseudoStats: PseudoStat[] = enchant.pseudoStats.flatMap((value, pseudoStat) => (value ? [pseudoStat] : []));
+	const grantedPseudoStats: PseudoStat[] = pseudoStatArrayOf(enchant.unitStats).flatMap((value, pseudoStat) => (value ? [pseudoStat] : []));
 	if (!grantedStats.length && !grantedPseudoStats.length) return true;
 
 	let relevant = enchantRelevanceCache.get(specConfig);
@@ -188,7 +188,7 @@ interface ConsumableFacts {
 }
 
 const statsWith = (consumable: Consumable, conditional: ReadonlyArray<MobTypeStats | ZoneStats>): Stats =>
-	conditional.reduce((sum, { stats }) => sum.add(Stats.fromMap(stats)), new Stats(consumable.stats, consumable.pseudoStats));
+	conditional.reduce((sum, { unitStats }) => sum.add(Stats.fromProto(unitStats)), Stats.fromProto(consumable.unitStats));
 
 // What relevance reads off a consumable and its spell effects, worked out once per consumable. A stat
 // the consumable grants only against some mob types or in some zones counts as granted.
@@ -196,12 +196,11 @@ const factsCache = new WeakMap<Consumable, ConsumableFacts>();
 const factsOf = (consumable: Consumable, db: SpellEffectSource): ConsumableFacts => {
 	const cached = factsCache.get(consumable);
 	if (cached?.db === db) return cached;
+	const granted = statsWith(consumable, [...consumable.mobTypeStats, ...consumable.zoneStats]).toProto();
 	const facts = {
 		db,
-		grantedStats: statsWith(consumable, [...consumable.mobTypeStats, ...consumable.zoneStats])
-			.asProtoArray()
-			.flatMap((value, stat) => (value > 0 ? [stat as Stat] : [])),
-		grantedPseudoStats: consumable.pseudoStats.flatMap((value, pseudoStat) => (value > 0 ? [pseudoStat as PseudoStat] : [])),
+		grantedStats: granted.stats.flatMap((value, stat) => (value > 0 ? [stat as Stat] : [])),
+		grantedPseudoStats: granted.pseudoStats.flatMap((value, pseudoStat) => (value > 0 ? [pseudoStat as PseudoStat] : [])),
 		restores: consumable.effectIds.flatMap(effectId => {
 			const miscValue = db.getSpellEffect(effectId)?.miscValue0;
 			return miscValue?.oneofKind === 'resourceType' ? [miscValue.resourceType] : [];
@@ -351,7 +350,7 @@ export function orderedByEp<T>(
 				...consumable.zoneStats.filter(({ zoneIds }) => zoneIds.includes(zoneId)),
 			];
 			const stats = statsWith(consumable, conditional);
-			const grants = stats.asProtoArray().some(value => value > 0) || consumable.pseudoStats.some(value => value > 0);
+			const grants = stats.asProtoArray().some(value => value > 0) || stats.toProto().pseudoStats.some(value => value > 0);
 			return { item, consumable, grants, ep: grants ? stats.computeEP(weights, epChannels) : 0 };
 		})
 		.sort(

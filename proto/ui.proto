@@ -232,8 +232,8 @@ message UIEnchant {
 	repeated ItemType extra_types = 13; // Extra types for enchants that can go in multiple slots (like armor kits).
 	EnchantType enchant_type = 7;
 
-	repeated double stats = 8;
-	repeated double pseudo_stats = 15; // Indexed by PseudoStat.
+	reserved 8, 15;
+	reserved "stats", "pseudo_stats";
 	double weapon_damage = 16; // Flat damage on the enchanted weapon's minimum and maximum.
 
 	ItemQuality quality = 9;
@@ -248,6 +248,7 @@ message UIEnchant {
 	repeated UIItemSource sources = 19; // Of the enchant's own item and the items that teach it.
 	ProcRate proc_rate = 20;
 	repeated int32 apply_spell_ids = 21; // The spells that put the enchant on an item, which can differ from spell_id: Arcanum of Focus is put on by 22844 and grants 22843.
+	UnitStats unit_stats = 22; // The stats and the pseudo stats, indexed by Stat and PseudoStat.
 }
 
 enum ProcRateKind {
@@ -271,6 +272,14 @@ message ProcRate {
 	ProcRateKind kind = 1;
 	double rate = 2; // Procs per minute, or a percent from 0 to 100 for a chance; 0 where the gear has no single rate.
 	ProcRateStatus status = 3;
+	int32 icd_ms = 4; // The ICD between two procs; 0 for none.
+	// The proc spells the rate rolls on. An item's and a set bonus's name the tooltip lines that show it, and there are
+	// none where those lines are not sure.
+	repeated int32 spells = 5;
+	double factor = 6; // How many times the rate against factor_mob_types or factor_families, or in factor_areas; 0 for none.
+	repeated MobType factor_mob_types = 7;
+	repeated CreatureFamily factor_families = 8;
+	repeated AreaType factor_areas = 9;
 }
 
 message SetBonusProcRate {

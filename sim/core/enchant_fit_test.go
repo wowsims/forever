@@ -32,8 +32,8 @@ func TestEnchantIsStatic(t *testing.T) {
 	agility := make([]float64, stats.ProtoStatsLen)
 	agility[stats.Agility] = 1
 	AddToDatabase(&proto.SimDatabase{Enchants: []*proto.SimEnchant{
-		{EffectId: statsOnly, Type: proto.ItemType_ItemTypeWrist, Stats: agility},
-		{EffectId: procWithStats, Type: proto.ItemType_ItemTypeWeapon, Stats: agility, ProcKind: proto.EnchantProcKind_EnchantProcKindCombat},
+		{EffectId: statsOnly, Type: proto.ItemType_ItemTypeWrist, UnitStats: &proto.UnitStats{Stats: agility}},
+		{EffectId: procWithStats, Type: proto.ItemType_ItemTypeWeapon, UnitStats: &proto.UnitStats{Stats: agility}, ProcKind: proto.EnchantProcKind_EnchantProcKindCombat},
 		{EffectId: empty, Type: proto.ItemType_ItemTypeHands},
 	}})
 

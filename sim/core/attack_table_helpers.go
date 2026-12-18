@@ -84,7 +84,7 @@ func (unit *Unit) AddMobTypeBonusStats(source ActionID, bonus stats.Stats, mobTy
 // An item's stats against mob types, every copy worn counting. A sign of -1 takes them off.
 func (character *Character) addItemMobTypeStats(item *Item, sign float64) {
 	for _, versus := range item.ScalingOptions[0].GetMobTypeStats() {
-		character.AddMobTypeBonusStats(ActionID{ItemID: item.ID}, stats.FromProtoMap(versus.Stats).Multiply(sign), versus.MobTypes...)
+		character.AddMobTypeBonusStats(ActionID{ItemID: item.ID}, stats.FromUnitStatsProto(versus.UnitStats).Multiply(sign), versus.MobTypes...)
 	}
 }
 
@@ -208,19 +208,22 @@ func (parentAura *Aura) AttachStatsBelowHealth(healthPercent int32, bonus stats.
 // A bonus taken back off can leave a rounding error, which counts as none.
 const versusEpsilon = 1e-9
 
-// The stats as a proto map, leaving out any that only a rounding error left behind.
-func versusStatMap(bonus stats.Stats) map[int32]float64 {
-	statMap := map[int32]float64{}
-	for stat, value := range bonus[:stats.ProtoStatsLen] {
-		if math.Abs(value) > versusEpsilon {
-			statMap[int32(stat)] = value
+// The stats as unit stats, leaving out any that only a rounding error left behind, or nil when none is left.
+func versusUnitStats(bonus stats.Stats) *proto.UnitStats {
+	for stat, value := range bonus {
+		if math.Abs(value) <= versusEpsilon {
+			bonus[stat] = 0
 		}
 	}
-	return statMap
+	unitStats := bonus.ToUnitStatsProto()
+	if len(unitStats.Stats) == 0 && len(unitStats.PseudoStats) == 0 {
+		return nil
+	}
+	return unitStats
 }
 
-func (bonus *mobTypeBonus) isNone(statMap map[int32]float64) bool {
-	return len(statMap) == 0 && math.Abs(bonus.damageMultiplier-1) <= versusEpsilon && math.Abs(bonus.critMultiplier-1) <= versusEpsilon
+func (bonus *mobTypeBonus) isNone(unitStats *proto.UnitStats) bool {
+	return unitStats == nil && math.Abs(bonus.damageMultiplier-1) <= versusEpsilon && math.Abs(bonus.critMultiplier-1) <= versusEpsilon
 }
 
 // The unit's bonuses against each mob type, leaving out a mob type with none. Each lists its sources'
@@ -229,8 +232,8 @@ func (unit *Unit) mobTypeBonusesProto() []*proto.MobTypeBonus {
 	var bonuses []*proto.MobTypeBonus
 	for _, mobType := range slices.Sorted(maps.Keys(unit.mobTypeBonuses)) {
 		bonus := unit.mobTypeBonuses[mobType]
-		statMap := versusStatMap(bonus.stats)
-		if bonus.isNone(statMap) {
+		unitStats := versusUnitStats(bonus.stats)
+		if bonus.isNone(unitStats) {
 			continue
 		}
 		var sources []*proto.MobTypeBonusSource
@@ -238,10 +241,10 @@ func (unit *Unit) mobTypeBonusesProto() []*proto.MobTypeBonus {
 			if share.mobType != mobType {
 				continue
 			}
-			if shareStats := versusStatMap(share.stats); !share.isNone(shareStats) {
+			if shareStats := versusUnitStats(share.stats); !share.isNone(shareStats) {
 				sources = append(sources, &proto.MobTypeBonusSource{
 					ActionId:             share.source.ToProto(),
-					Stats:                shareStats,
+					UnitStats:            shareStats,
 					DamageMultiplier:     share.damageMultiplier,
 					CritDamageMultiplier: share.critMultiplier,
 				})
@@ -249,7 +252,7 @@ func (unit *Unit) mobTypeBonusesProto() []*proto.MobTypeBonus {
 		}
 		bonuses = append(bonuses, &proto.MobTypeBonus{
 			MobType:              mobType,
-			Stats:                statMap,
+			UnitStats:            unitStats,
 			DamageMultiplier:     bonus.damageMultiplier,
 			CritDamageMultiplier: bonus.critMultiplier,
 			Sources:              sources,

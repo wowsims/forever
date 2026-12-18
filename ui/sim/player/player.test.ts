@@ -429,7 +429,7 @@ describe('Player.computeItemEP', () => {
 					weaponDamageMin: 0,
 					weaponDamageMax: 0,
 					stats: { [Stat.StatAttackPower]: 15 },
-					areaStats: [{ areaType: AreaType.AreaTypeForestGrassland, stats: { [Stat.StatAttackPower]: 29 } }],
+					areaStats: [{ areaType: AreaType.AreaTypeForestGrassland, unitStats: Stats.fromMap({ [Stat.StatAttackPower]: 29 }).toProto() }],
 				},
 			},
 		});

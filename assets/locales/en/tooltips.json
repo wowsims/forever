@@ -94,6 +94,37 @@
 		"mechanical": "Mechanical units",
 		"undead": "Undead"
 	},
+	"creature_families": {
+		"naga": "Naga",
+		"satyr": "Satyrs",
+		"aquatic": "Aquatic creatures",
+		"earth_elemental": "Earth Elementals",
+		"fire_elemental": "Fire Elementals",
+		"mountain_giant": "Mountain Giants",
+		"swine": "Swine",
+		"plant": "Plants",
+		"troll": "Trolls",
+		"orc": "Orcs",
+		"ogre": "Ogres",
+		"wolf": "Wolves",
+		"worgen": "Worgen",
+		"murloc": "Murlocs",
+		"furbolg": "Furbolgs",
+		"dwarf": "Dwarves",
+		"dinosaur": "Dinosaurs",
+		"serpentine": "Serpents",
+		"elf": "Elves"
+	},
+	"proc_rate": {
+		"chance": "Proc chance: {{rate}}%",
+		"ppm": "{{rate}} PPM",
+		"chance_against": "{{rate}}% against {{targets}}",
+		"ppm_against": "{{rate}} PPM against {{targets}}",
+		"chance_in": "{{rate}}% in {{areas}}",
+		"ppm_in": "{{rate}} PPM in {{areas}}",
+		"icd_ms": "{{n}}ms ICD",
+		"icd_sec": "{{n}}s ICD"
+	},
 	"equip_stats": {
 		"hit": "Improves your chance to hit by {{value}}%.",
 		"crit": "Improves your chance to get a critical strike by {{value}}%.",
