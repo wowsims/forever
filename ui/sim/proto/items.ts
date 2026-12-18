@@ -76,16 +76,16 @@ export function canEquipItem<SpecType extends Spec>(item: Item, playerSpec: Play
 
 export const baseIlvl = (item: Item): number => item.scalingOptions?.[0]?.ilvl || item.ilvl;
 
-// The stats an item adds by itself, at its base item level (scaling option 0).
-export function itemOwnStats(item: Item): Set<Stat> {
+// The stats an item adds by itself at its base item level (scaling option 0), and those its effects grant, whatever triggers them.
+export function itemGrantedStats(item: Item): Set<Stat> {
 	const stats = Object.entries(item.scalingOptions[0]?.stats ?? {});
-	return new Set(stats.filter(([, value]) => value > 0).map(([stat]) => Number(stat) as Stat));
+	return new Set([...stats.filter(([, value]) => value > 0).map(([stat]) => Number(stat) as Stat), ...item.effectStats]);
 }
 
-// Whether the item carries every one of the stats: by itself, or together with one of the random suffixes it can roll.
+// Whether the item carries every one of the stats: by itself or its effects, or together with one of the random suffixes it can roll.
 export function itemCarriesStats(item: Item, suffixes: ReadonlyArray<ItemRandomSuffix>, stats: ReadonlyArray<Stat>): boolean {
-	const own = itemOwnStats(item);
-	const covers = (suffixStats: ReadonlyArray<number>) => stats.every(stat => own.has(stat) || (suffixStats[stat] ?? 0) > 0);
+	const granted = itemGrantedStats(item);
+	const covers = (suffixStats: ReadonlyArray<number>) => stats.every(stat => granted.has(stat) || (suffixStats[stat] ?? 0) > 0);
 	return suffixes.length ? suffixes.some(suffix => covers(statArrayOf(suffix.unitStats))) : covers([]);
 }
 

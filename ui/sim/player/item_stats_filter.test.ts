@@ -23,6 +23,8 @@ const ITEMS = [
 	Item.create({ id: 4, randomSuffixOptions: [100, 101] }),
 	// Stamina of its own, and agility from its only suffix.
 	Item.create({ id: 5, scalingOptions: { 0: { stats: { [Stat.StatStamina]: 6 } } }, randomSuffixOptions: [101] }),
+	// Stamina of its own, and spell damage from an effect.
+	Item.create({ id: 6, scalingOptions: { 0: { stats: { [Stat.StatStamina]: 4 } } }, effectStats: [Stat.StatSpellDamage] }),
 ];
 
 describe('Player.filterItemData item stats filter', () => {
@@ -45,7 +47,12 @@ describe('Player.filterItemData item stats filter', () => {
 
 	it('keeps every item with no stat picked', async () => {
 		const { listed } = await setup();
-		expect(listed([])).toEqual([2, 3, 4, 5]);
+		expect(listed([])).toEqual([2, 3, 4, 5, 6]);
+	});
+
+	it('counts the stats an item’s effects grant beside its own', async () => {
+		const { listed } = await setup();
+		expect(listed([Stat.StatSpellDamage, Stat.StatStamina])).toEqual([6]);
 	});
 
 	it('keeps the items that carry every picked stat, by themselves or with one suffix', async () => {

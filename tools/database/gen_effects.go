@@ -1957,6 +1957,7 @@ func GenerateItemEffects(instance *dbc.DBC, db *WowDatabase) {
 	// Example loop over your items
 	for _, parsed := range db.Items {
 		parsed.ItemEffects = dbc.MergeItemEffectsForAllStates(parsed)
+		parsed.EffectStats = dbc.ItemEffectStats(parsed)
 		hand := implementedByHand(parsed.Id)
 		parsed.AreaTypes, parsed.MobTypes, parsed.CreatureFamilies = dbc.ItemEffectTypes(parsed.Id, hand, func(pieces int32) bool {
 			return slices.ContainsFunc(core.ItemSets(), func(set *core.ItemSet) bool {
