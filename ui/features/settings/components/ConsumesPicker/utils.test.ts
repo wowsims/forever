@@ -26,7 +26,7 @@ import { DatabaseFilters, UIItem } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import type { Player, SpecConfigData } from '@sim/player/player';
 import type { Database } from '@sim/proto/database';
-import { epChannelsOf, Stats, UnitStat } from '@sim/proto/stats';
+import { epChannelsOf, RATING_CHANNELS, Stats, UnitStat } from '@sim/proto/stats';
 import { ConsumableSlot, relevantConsumableIds } from '@sim/settings/consumables';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -912,9 +912,10 @@ describe('consumeConfigs on picks that add nothing', () => {
 		raidBuffs = RaidBuffs.create(),
 		cls = Class.ClassWarrior,
 		more: Partial<PlayerState> = {},
+		db = stackingDb,
 	) => {
 		const { player, state } = playerOf({ consumes: ConsumesSpec.create({ elixirIds, extraIds }), raidBuffs, cls, ...more });
-		const configs = consumeConfigs(player, stackingDb);
+		const configs = consumeConfigs(player, db);
 		const groupNamed = (name: string) => configs.elixirs.find(config => config.tooltip === name)!;
 		// The badge of the consumable's dropdown, undefined unless it is the pick its group shows, or of its toggle in the
 		// miscellaneous row, undefined unless it is picked.
@@ -1000,6 +1001,22 @@ describe('consumeConfigs on picks that add nothing', () => {
 		const { overwrittenBy } = picking([250351, 9206]);
 		expect(overwrittenBy(9206)).toBe('Strength overwritten by Elixir of the Grizzly');
 		expect(overwrittenBy(250351)).toBeUndefined();
+	});
+
+	it('names a percent on all three channels of a rating as the rating', () => {
+		const channels = (rating: Stat, value: number) => Object.fromEntries(RATING_CHANNELS.get(rating)!.channels.map(channel => [channel, value]));
+		const percents = { ...channels(Stat.StatHitRating, 1), ...channels(Stat.StatCritRating, 2), ...channels(Stat.StatHasteRating, 3) };
+		const percentElixir = (id: number, name: string, groupKey: string) =>
+			Consumable.create({
+				...elixir(id, name, [], groupKey, name),
+				unitStats: UnitStats.create({ pseudoStats: Stats.fromMap({}, percents).toProto().pseudoStats }),
+			});
+		const db = {
+			getConsumables: () => [percentElixir(1, 'First Elixir', 'a'), percentElixir(2, 'Second Elixir', 'b')],
+			getSpellEffect: () => undefined,
+		} as unknown as Database;
+		const { overwrittenBy } = picking([1, 2], [], RaidBuffs.create(), Class.ClassWarrior, {}, db);
+		expect(overwrittenBy(2)).toBe('Hit, Crit, and Haste overwritten by First Elixir');
 	});
 
 	it('marks Elixir of the Grizzly beside Juju Power as partly overwritten, its crit still counting', () => {

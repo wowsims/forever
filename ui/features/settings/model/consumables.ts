@@ -333,14 +333,15 @@ interface Lost {
 	stats: Array<string>;
 }
 
-const CRIT_PERCENTS: ReadonlyArray<PseudoStat> = RATING_CHANNELS.get(Stat.StatCritRating)!.channels;
+const RATING_OF_CHANNEL = new Map([...RATING_CHANNELS].flatMap(([rating, { channels }]) => channels.map(channel => [channel, rating] as const)));
 
-// The names of the stats and percents behind amount keys, the three crit percents as one Crit.
+// The names of the stats and percents behind amount keys, a rating's three channel percents as the rating, one Crit.
 const statNamesOf = (keys: ReadonlyArray<string>): Array<string> => {
 	const names = keys.map(key => {
 		const [kind, id] = key.split(' ');
 		if (kind === 'stat') return translateStat(Number(id));
-		return CRIT_PERCENTS.includes(Number(id)) ? translateStat(Stat.StatCritRating) : translatePseudoStat(Number(id));
+		const rating = RATING_OF_CHANNEL.get(Number(id));
+		return rating === undefined ? translatePseudoStat(Number(id)) : translateStat(rating);
 	});
 	return [...new Set(names)];
 };
