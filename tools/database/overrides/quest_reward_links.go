@@ -244,6 +244,7 @@ var QuestRewardLinks = map[int32][]int32{
 	281588: {92446},        // Nature's Cull
 	281636: {84394},        // Museum Keeper's Chain
 	281637: {84394},        // Antique Bulwark
+	282707: {98685},        // Arcanum of Binding
 	286408: {99187},        // Sword of Mourning
 	287074: {7840},         // Lard's Lunch Slicer
 	287076: {8282},         // Noggle's Razorblade

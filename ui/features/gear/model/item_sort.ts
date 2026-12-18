@@ -14,7 +14,7 @@ export enum ItemListSortBy {
 // so a proc enchant reads 0 and sinks.
 export const slotSortsByEP = (slot: ItemSlot): boolean => ![ItemSlot.ItemSlotTrinket1, ItemSlot.ItemSlotTrinket2].includes(slot);
 
-export const tabHasLevel = (label: SelectorModalTabs): boolean => label === SelectorModalTabs.Items || label === SelectorModalTabs.Enchants;
+export const tabHasLevel = (label: SelectorModalTabs): boolean => label === SelectorModalTabs.Items;
 
 export const tabHasSource = (label: SelectorModalTabs): boolean => label === SelectorModalTabs.Items || label === SelectorModalTabs.Enchants;
 

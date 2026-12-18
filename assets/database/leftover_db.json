@@ -3728,8 +3728,8 @@
 "randomSuffixes":[
 ],
 "enchants":[
-{"effectId":1,"spellId":15568,"name":"Sharpen Blade","icon":"trade_engraving","type":13,"quality":1,"phase":1,"applySpellIds":[2605],"unitStats":{"stats":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,88,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}},
-{"effectId":924,"spellId":7427,"name":"Runecarve Bracer - Minor Deflect","icon":"trade_engraving","type":6,"quality":1,"phase":1,"applySpellIds":[398538],"unitStats":{"stats":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}},
+{"effectId":1,"spellId":15568,"name":"Sharpen Blade","icon":"temp","type":13,"quality":1,"phase":1,"applySpellIds":[2605],"unitStats":{"stats":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,88,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}},
+{"effectId":924,"spellId":7427,"name":"Runecarve Bracer - Minor Deflect","icon":"spell_holy_greaterheal","type":6,"quality":1,"phase":1,"applySpellIds":[398538],"unitStats":{"stats":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}},
 {"effectId":1523,"itemId":11663,"spellId":15408,"name":"Greater Arcane Amalgamation","icon":"inv_misc_gem_diamond_01","type":9,"quality":3,"phase":1,"lvl":50,"applySpellIds":[15427],"unitStats":{"stats":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,85,0,0,14,0,0,0,0,0,0]}},
 {"effectId":1524,"itemId":11664,"spellId":15428,"name":"Greater Arcane Amalgamation","icon":"inv_misc_gem_diamond_01","type":9,"quality":3,"phase":1,"lvl":50,"applySpellIds":[15429],"unitStats":{"stats":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,75,0,0,0,14,0,0,0,0,0,0]}},
 {"effectId":1525,"itemId":11666,"spellId":15437,"name":"Greater Arcane Amalgamation","icon":"inv_misc_gem_diamond_01","type":9,"quality":3,"phase":1,"lvl":50,"applySpellIds":[15439],"unitStats":{"stats":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,14,0,0,0,0,110,0]}},

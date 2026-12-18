@@ -42,9 +42,14 @@ describe('itemsTabData', () => {
 });
 
 describe('enchantActionId', () => {
-	it('shows the item an enchant names', () => {
-		const cloakAgility = Enchant.create({ effectId: 7667, itemId: 274399, spellId: 1219587, applySpellIds: [1219587] });
-		expect(enchantActionId(cloakAgility).itemId).toBe(274399);
+	it('shows the item that puts an enchant on', () => {
+		const lightArmorKit = Enchant.create({ effectId: 15, itemId: 2304, spellId: 2831, applySpellIds: [2831] });
+		expect(enchantActionId(lightArmorKit).itemId).toBe(2304);
+	});
+
+	it('shows the spell a recipe teaches, not the recipe', () => {
+		const cloakAgility = Enchant.create({ effectId: 7667, spellId: 1219587, applySpellIds: [1219587], recipeItemIds: [274399] });
+		expect(enchantActionId(cloakAgility)).toMatchObject({ itemId: 0, spellId: 1219587 });
 	});
 
 	it('shows the spell that applies an enchant with no item, not the spell it grants', () => {

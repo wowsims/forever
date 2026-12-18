@@ -57,6 +57,33 @@ export const SoldBy: Story = {
 	args: { item: withSource({ oneofKind: 'soldBy', soldBy: { npcId: 12944, npcName: 'Lokhtos Darkbargainer', zoneId: 1584, faction: Faction.Unknown } }) },
 };
 
+export const Trainer: Story = {
+	args: {
+		item: withSource({ oneofKind: 'trainer', trainer: { npcId: 11073, npcName: 'Annora', zoneId: 1337, faction: Faction.Unknown, spellId: 13939 } }),
+	},
+};
+
+export const Trainers: Story = {
+	args: {
+		item: makeUIItem({
+			sources: [
+				UIItemSource.create({
+					source: {
+						oneofKind: 'trainer',
+						trainer: { npcId: 1317, npcName: 'Lucan Cordell', zoneId: 1519, faction: Faction.Alliance, spellId: 13661 },
+					},
+				}),
+				UIItemSource.create({
+					source: {
+						oneofKind: 'trainer',
+						trainer: { npcId: 3011, npcName: 'Teg Dawnstrider', zoneId: 1638, faction: Faction.Horde, spellId: 13661 },
+					},
+				}),
+			],
+		}),
+	},
+};
+
 export const OwnFactionQuest: Story = {
 	args: {
 		item: makeUIItem({
