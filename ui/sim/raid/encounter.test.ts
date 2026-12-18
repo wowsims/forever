@@ -14,12 +14,15 @@ import type { Sim } from '../sim';
 import { createSimStore } from '../state/sim_store';
 import { Encounter, encounterAreaTypes } from './encounter';
 
-const ZONES: Record<number, { id: number; name: string; areaTypes: Array<AreaType> }> = {
+const ZONES: Record<number, { id: number; name: string; areaTypes: Array<AreaType>; parentZoneId?: number }> = {
 	2677: { id: 2677, name: 'Blackwing Lair', areaTypes: [AreaType.AreaTypeCavernous, AreaType.AreaTypeVolcanic] },
 	44: { id: 44, name: 'Redridge Mountains', areaTypes: [AreaType.AreaTypeForestGrassland, AreaType.AreaTypeMountainous] },
 	1: { id: 1, name: 'Nowhere', areaTypes: [] },
+	45: { id: 45, name: 'Southern Peaks', areaTypes: [AreaType.AreaTypeSnowy], parentZoneId: 44 },
+	46: { id: 46, name: 'Looped', areaTypes: [AreaType.AreaTypeDesert], parentZoneId: 47 },
+	47: { id: 47, name: 'Loop', areaTypes: [AreaType.AreaTypeHaunted], parentZoneId: 46 },
 };
-const NPC_ZONES: Record<number, number> = { 11583: 2677, 71543: 1 };
+const NPC_ZONES: Record<number, number> = { 11583: 2677, 71543: 1, 71544: 45 };
 const db = {
 	getZone: (id: number) => ZONES[id] ?? null,
 	getNpc: (id: number) => (NPC_ZONES[id] ? { id, name: '', zoneId: NPC_ZONES[id] } : null),
@@ -84,6 +87,21 @@ describe('Encounter', () => {
 			expect(encounter.getAreaTypes()).toEqual([AreaType.AreaTypeSnowy, AreaType.AreaTypeCavernous, AreaType.AreaTypeVolcanic]);
 			encounter.setZone(999999);
 			expect(encounter.getZoneId()).toBe(0);
+		});
+
+		it('gives a sub-zone its own areas and those of the zones it lies in', () => {
+			const encounter = makeEncounter();
+
+			encounter.setZone(45);
+			expect(encounter.getZoneId()).toBe(45);
+			expect(encounter.getAreaTypes()).toEqual([AreaType.AreaTypeForestGrassland, AreaType.AreaTypeMountainous, AreaType.AreaTypeSnowy]);
+
+			encounter.setZone(46);
+			expect(encounter.getAreaTypes()).toEqual([AreaType.AreaTypeDesert, AreaType.AreaTypeHaunted]);
+
+			encounter.applyPreset(PresetEncounter.create({ targets: [PresetTarget.create({ target: TargetProto.create({ id: 71544 }) })] }));
+			expect(encounter.getZoneId()).toBe(45);
+			expect(encounter.getAreaTypes()).toEqual([AreaType.AreaTypeForestGrassland, AreaType.AreaTypeMountainous, AreaType.AreaTypeSnowy]);
 		});
 
 		it('fills the zone in from a preset boss whose zone the database knows, and leaves it for one it does not', () => {
