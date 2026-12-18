@@ -11,7 +11,7 @@ import type { StoreField } from '@sim/hooks/useStoreField';
 import { Player } from '@sim/player/player';
 import { ActionId } from '@sim/proto/action_id';
 import type { Database } from '@sim/proto/database';
-import { UnitStat, unitStatsOf } from '@sim/proto/stats';
+import { channelRatingOf, pseudoStatArrayOf, statArrayOf, UnitStat, unitStatsOf } from '@sim/proto/stats';
 import { consumableAllowed, consumableOrderOf, consumablePseudoStatsOf, consumableStatsOf, consumableUniverse, orderedByEp } from '@sim/settings/consumables';
 import { formatList } from '@sim/utils/format';
 import { memoLast } from '@sim/utils/misc';
@@ -65,14 +65,15 @@ const atLeast = (a: ReadonlyArray<number>, b: ReadonlyArray<number>): boolean =>
 	return true;
 };
 
-const grantsAtLeast = (a: Consumable, b: Consumable): boolean => atLeast(a.stats, b.stats) && atLeast(a.pseudoStats, b.pseudoStats);
+const grantsAtLeast = (a: Consumable, b: Consumable): boolean =>
+	atLeast(statArrayOf(a.unitStats), statArrayOf(b.unitStats)) && atLeast(pseudoStatArrayOf(a.unitStats), pseudoStatArrayOf(b.unitStats));
 
 // A consumable all of whose worth is in its stats and percents. One granting a stat only against some
 // mob types or in some zones, or granting no stat or percent, is never compared.
 const comparable = (consumable: Consumable): boolean =>
 	!consumable.mobTypeStats.length &&
 	!consumable.zoneStats.length &&
-	(consumable.stats.some(value => value !== 0) || consumable.pseudoStats.some(value => value !== 0));
+	(statArrayOf(consumable.unitStats).some(value => value !== 0) || pseudoStatArrayOf(consumable.unitStats).some(value => value !== 0));
 
 // The upgrades to each consumable: those granting as much or more of every stat and percent, and more of at least
 // one. Of two consumables granting exactly the same, neither is an upgrade to the other.
@@ -147,9 +148,9 @@ const sharedAmountOf = (consumables: ReadonlyArray<Consumable>): ((consumable: C
 		return amountsOf(first).flatMap((_, index) => (consumables.every(consumable => (amountsOf(consumable)[index] ?? 0) > 0) ? [index] : []));
 	};
 	const total = (amounts: ReadonlyArray<number>, indices: ReadonlyArray<number>) => indices.reduce((sum, index) => sum + amounts[index], 0);
-	const stats = sharedIn(consumable => consumable.stats);
-	const pseudoStats = sharedIn(consumable => consumable.pseudoStats);
-	return consumable => total(consumable.stats, stats) + total(consumable.pseudoStats, pseudoStats);
+	const stats = sharedIn(consumable => statArrayOf(consumable.unitStats));
+	const pseudoStats = sharedIn(consumable => pseudoStatArrayOf(consumable.unitStats));
+	return consumable => total(statArrayOf(consumable.unitStats), stats) + total(pseudoStatArrayOf(consumable.unitStats), pseudoStats);
 };
 
 // One exclusive group's pick: at most one of the group's consumables in the spec's elixir and extra ids. Its options
@@ -258,9 +259,9 @@ export function makeIdListInput(consumable: Consumable, relevance: ConsumableRel
 // The keys of the stats and percents the consumable grants. Its armor of either kind counts as Armor too, the row the
 // character stats panel shows it in.
 const grantedKeys = (consumable: Consumable): Set<string> => {
-	const stats = new Set(consumable.stats.flatMap((value, stat) => (value > 0 ? [stat as Stat] : [])));
+	const stats = new Set(statArrayOf(consumable.unitStats).flatMap((value, stat) => (value > 0 ? [stat as Stat] : [])));
 	if (stats.has(Stat.StatArmorNoMods) || stats.has(Stat.StatBonusArmor)) stats.add(Stat.StatArmor);
-	const pseudoStats = new Set(consumable.pseudoStats.flatMap((value, pseudoStat) => (value > 0 ? [pseudoStat as PseudoStat] : [])));
+	const pseudoStats = new Set(pseudoStatArrayOf(consumable.unitStats).flatMap((value, pseudoStat) => (value > 0 ? [pseudoStat as PseudoStat] : [])));
 	return new Set(unitStatsOf({ stats, pseudoStats }).map(stat => stat.getKey()));
 };
 
@@ -308,8 +309,8 @@ interface PickGrants extends Grants {
 
 const grantsOf = (consumable: Consumable): PickGrants => {
 	const amounts = new Map<string, number>();
-	consumable.stats.forEach((value, stat) => value > 0 && amounts.set(`stat ${stat}`, value));
-	consumable.pseudoStats.forEach((value, pseudoStat) => value > 0 && amounts.set(`percent ${pseudoStat}`, value));
+	statArrayOf(consumable.unitStats).forEach((value, stat) => value > 0 && amounts.set(`stat ${stat}`, value));
+	pseudoStatArrayOf(consumable.unitStats).forEach((value, pseudoStat) => value > 0 && amounts.set(`percent ${pseudoStat}`, value));
 	return { consumable, name: consumable.name, amounts };
 };
 
@@ -332,14 +333,13 @@ interface Lost {
 	stats: Array<string>;
 }
 
-const CRIT_PERCENTS = [PseudoStat.PseudoStatMeleeCritPercent, PseudoStat.PseudoStatSpellCritPercent, PseudoStat.PseudoStatRangedCritPercent];
-
-// The names of the stats and percents behind amount keys, the three crit percents as one Crit.
+// The names of the stats and percents behind amount keys, a rating's three channel percents as the rating, one Crit.
 const statNamesOf = (keys: ReadonlyArray<string>): Array<string> => {
 	const names = keys.map(key => {
 		const [kind, id] = key.split(' ');
 		if (kind === 'stat') return translateStat(Number(id));
-		return CRIT_PERCENTS.includes(Number(id)) ? i18n.t('common.stats.crit') : translatePseudoStat(Number(id));
+		const rating = channelRatingOf(Number(id));
+		return rating === undefined ? translatePseudoStat(Number(id)) : translateStat(rating);
 	});
 	return [...new Set(names)];
 };

@@ -20,6 +20,7 @@ import { PlayerSpec } from '../player/player_spec';
 import { PlayerSpecs } from '../player/specs';
 import { intersection, swap } from '../utils/collections';
 import { BLUNT_WEAPON_TYPES, ITEM_TYPE_TO_SLOTS, SHARP_WEAPON_TYPES } from './sim_tables_auto_gen';
+import { pseudoStatArrayOf, statArrayOf } from './stats';
 
 export function isSharpWeaponType(weaponType: WeaponType): boolean {
 	return SHARP_WEAPON_TYPES.includes(weaponType);
@@ -82,7 +83,7 @@ export function itemOwnStats(item: Item): Set<Stat> {
 export function itemCarriesStats(item: Item, suffixes: ReadonlyArray<ItemRandomSuffix>, stats: ReadonlyArray<Stat>): boolean {
 	const own = itemOwnStats(item);
 	const covers = (suffixStats: ReadonlyArray<number>) => stats.every(stat => own.has(stat) || (suffixStats[stat] ?? 0) > 0);
-	return suffixes.length ? suffixes.some(suffix => covers(suffix.stats)) : covers([]);
+	return suffixes.length ? suffixes.some(suffix => covers(statArrayOf(suffix.unitStats))) : covers([]);
 }
 
 export function getEligibleItemSlots(item: Item): Array<ItemSlot> {
@@ -180,7 +181,9 @@ export function canEquipEnchant<SpecType extends Spec>(enchant: Enchant, playerS
 // An enchant with no proc that grants stats, pseudo-stats or weapon damage: its EP is the whole of its worth.
 export const isStaticEnchant = (enchant: Enchant): boolean =>
 	enchant.procKind === EnchantProcKind.EnchantProcKindNone &&
-	(enchant.stats.some(value => value !== 0) || enchant.pseudoStats.some(value => value !== 0) || enchant.weaponDamage !== 0);
+	(statArrayOf(enchant.unitStats).some(value => value !== 0) ||
+		pseudoStatArrayOf(enchant.unitStats).some(value => value !== 0) ||
+		enchant.weaponDamage !== 0);
 
 /**
  * Fingerprint for comparing or deduplicating gear sets: item, random suffix and enchant.

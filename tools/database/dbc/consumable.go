@@ -54,8 +54,7 @@ func (t TemporaryEnchant) ToProto() *proto.SimEnchant {
 	parsed, slots := enchant.ToProtoWithSlots()
 	simEnchant := &proto.SimEnchant{
 		EffectId:       parsed.EffectId,
-		Stats:          parsed.Stats,
-		PseudoStats:    parsed.PseudoStats,
+		UnitStats:      parsed.UnitStats,
 		WeaponDamage:   parsed.WeaponDamage,
 		EnchantEffects: parsed.EnchantEffects,
 	}
@@ -94,7 +93,7 @@ func (c *Consumable) ToProto() *proto.Consumable {
 	consumable := &proto.Consumable{
 		Id:                 int32(c.Id),
 		Type:               c.consumableType(enchantEffect, category),
-		Stats:              c.GetStatModifiers().ToProtoArray(),
+		UnitStats:          &proto.UnitStats{Stats: c.GetStatModifiers().ToProtoArray()},
 		Name:               c.Name,
 		Lvl:                int32(c.ItemLevel),
 		BuffsMainStat:      false, // Todo: Should be food currently, might be more in MoP, figure out how to tell

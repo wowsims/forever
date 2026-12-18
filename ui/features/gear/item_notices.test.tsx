@@ -1,6 +1,7 @@
 import { AreaType, MobType, Spec, Stat } from '@generated/proto/common';
 import { ProcRate, ProcRateKind, ProcRateStatus, type SetBonusProcRate } from '@generated/proto/ui';
 import type { Database } from '@sim/proto/database';
+import { Stats } from '@sim/proto/stats';
 import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -276,7 +277,7 @@ describe('registerAreaStatsNotices', () => {
 	const PLAIN = 90011;
 	const db = {
 		getAllItems: () => [
-			{ id: RUNE, scalingOptions: { 0: { stats: { 17: 15 }, areaStats: [{ areaType: 1, stats: { 17: 29, 18: 29 } }] } } },
+			{ id: RUNE, scalingOptions: { 0: { stats: { 17: 15 }, areaStats: [{ areaType: 1, unitStats: Stats.fromMap({ 17: 29, 18: 29 }).toProto() }] } } },
 			{ id: PLAIN, scalingOptions: { 0: { stats: { 17: 15 }, areaStats: [] } } },
 		],
 	} as unknown as Database;
@@ -300,7 +301,9 @@ describe('registerAreaStatsNotices', () => {
 	it('writes a rating that has a percent as that percent, and any other stat as its number', () => {
 		const item = {
 			id: RUNE,
-			scalingOptions: { 0: { stats: {}, areaStats: [{ areaType: 1, stats: { [Stat.StatHitRating]: 4, [Stat.StatAgility]: 4 } }] } },
+			scalingOptions: {
+				0: { stats: {}, areaStats: [{ areaType: 1, unitStats: Stats.fromMap({ [Stat.StatHitRating]: 4, [Stat.StatAgility]: 4 }).toProto() }] },
+			},
 		};
 		registerAreaStatsNotices({ getAllItems: () => [item] } as unknown as Database);
 

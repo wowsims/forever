@@ -805,7 +805,7 @@ func TestEquipStatsDoubleAtTheTimeOrInTheWaterTheirTooltipsName(t *testing.T) {
 		for _, character := range []*core.Character{unset, doubled} {
 			playerStats := &proto.PlayerStats{}
 			character.FillPlayerStats(playerStats)
-			if sheet := playerStats.AreaStats; len(sheet) != 1 || sheet[0].AreaType != tc.area || stats.FromProtoMap(sheet[0].Stats) != tc.bonus {
+			if sheet := playerStats.AreaStats; len(sheet) != 1 || sheet[0].AreaType != tc.area || stats.FromUnitStatsProto(sheet[0].UnitStats) != tc.bonus {
 				t.Errorf("%s: the stats sheet lists %v, want %v in %v", tc.name, sheet, tc.bonus, tc.area)
 			}
 		}

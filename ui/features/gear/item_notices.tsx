@@ -2,12 +2,13 @@ import { procRateFactorText } from '@features/gear/model/proc_rate';
 import { Spec } from '@generated/proto/common';
 import { type ProcRate, ProcRateKind, ProcRateStatus } from '@generated/proto/ui';
 import i18n from '@i18n/config';
-import { translateAreaType, translateStat } from '@i18n/localization';
+import { translateAreaType } from '@i18n/localization';
 import { MISSING_ENCHANT_EFFECTS, MISSING_ITEM_EFFECTS, MISSING_SET_BONUSES } from '@sim/constants/missing_effects_auto_gen';
 import type { Database } from '@sim/proto/database';
-import { signedStatAmount } from '@sim/proto/stats';
 import { LocaleHtml } from '@ui-kit/Tooltip';
 import { Fragment, type ReactNode } from 'react';
+
+import { versusUnitStatLines } from './model/versus_state';
 
 export type ItemNoticeData = {
 	// SpecUnknown is used as default and should always be present.
@@ -385,10 +386,7 @@ export const registerAreaStatsNotices = (db: Database) => {
 				<ul className="mb-0">
 					{areaStats.map(bonus => (
 						<li key={bonus.areaType}>
-							{translateAreaType(bonus.areaType)}:{' '}
-							{Object.entries(bonus.stats)
-								.map(([stat, value]) => `${signedStatAmount(Number(stat), value)} ${translateStat(Number(stat))}`)
-								.join(', ')}
+							{translateAreaType(bonus.areaType)}: {versusUnitStatLines(bonus.unitStats).join(', ')}
 						</li>
 					))}
 				</ul>

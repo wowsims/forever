@@ -2,9 +2,11 @@ package core
 
 import (
 	"math"
+	"slices"
 	"testing"
 
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
@@ -36,9 +38,9 @@ func TestItemAndEnchantPseudoStatsReachTheWearer(t *testing.T) {
 			ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {Stats: map[int32]float64{int32(stats.DodgeRating): itemStats[stats.DodgeRating]}}},
 		}},
 		Enchants: []*proto.SimEnchant{{
-			EffectId:    testEnchantID,
-			Name:        "Test Pseudo Stat Scope",
-			PseudoStats: enchantPseudoStats,
+			EffectId:  testEnchantID,
+			Name:      "Test Pseudo Stat Scope",
+			UnitStats: &proto.UnitStats{PseudoStats: enchantPseudoStats},
 		}},
 	})
 
@@ -98,10 +100,9 @@ func TestRandomSuffixStatsAddToTheItem(t *testing.T) {
 			}},
 		}},
 		RandomSuffixes: []*proto.ItemRandomSuffix{{
-			Id:          testSuffixID,
-			Name:        "of the Test",
-			Stats:       suffixStats,
-			PseudoStats: suffixPseudoStats,
+			Id:        testSuffixID,
+			Name:      "of the Test",
+			UnitStats: &proto.UnitStats{Stats: suffixStats, PseudoStats: suffixPseudoStats},
 		}},
 	})
 
@@ -145,8 +146,8 @@ func TestReducedCasterDpsSuffixSwapsTheWeaponDamage(t *testing.T) {
 			}},
 		}},
 		RandomSuffixes: []*proto.ItemRandomSuffix{
-			{Id: reducingSuffixID, Name: "of the Physician", Stats: make([]float64, stats.ProtoStatsLen), ReducedCasterDps: true},
-			{Id: plainSuffixID, Name: "of the Bear", Stats: make([]float64, stats.ProtoStatsLen)},
+			{Id: reducingSuffixID, Name: "of the Physician", UnitStats: &proto.UnitStats{Stats: make([]float64, stats.ProtoStatsLen)}, ReducedCasterDps: true},
+			{Id: plainSuffixID, Name: "of the Bear", UnitStats: &proto.UnitStats{Stats: make([]float64, stats.ProtoStatsLen)}},
 		},
 	})
 
@@ -166,4 +167,62 @@ func TestReducedCasterDpsSuffixSwapsTheWeaponDamage(t *testing.T) {
 			t.Errorf("%s: damage %v-%v at %v DPS, want %v-%v at %v", tc.name, item.WeaponDamageMin, item.WeaponDamageMax, item.UnroundedDPS, tc.min, tc.max, tc.dps)
 		}
 	}
+}
+
+// Legguards of Bitter Cold's (278611) Snowy crit joins in the area alone, ranged crit counts once, and swaps follow the item.
+func TestAreaPseudoStatsApplyInTheArea(t *testing.T) {
+	const snowySwordID, plainSwordID int32 = 990108, 990109
+	critPseudoStats := make([]float64, stats.PseudoStatsLen)
+	for _, pseudoStat := range []proto.PseudoStat{proto.PseudoStat_PseudoStatMeleeCritPercent, proto.PseudoStat_PseudoStatRangedCritPercent, proto.PseudoStat_PseudoStatSpellCritPercent} {
+		critPseudoStats[pseudoStat] = 1
+	}
+	sword := func(id int32, areaStats []*proto.AreaStats) *proto.SimItem {
+		return &proto.SimItem{Id: id, Name: "Test Snowy Sword", Type: proto.ItemType_ItemTypeWeapon, WeaponType: proto.WeaponType_WeaponTypeSword,
+			HandType: proto.HandType_HandTypeOneHand, WeaponSpeed: 2.6, ScalingOptions: map[int32]*proto.ScalingItemProperties{
+				0: {WeaponDamageMin: 50, WeaponDamageMax: 90, AreaStats: areaStats},
+			}}
+	}
+	AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{
+		sword(snowySwordID, []*proto.AreaStats{{AreaType: proto.AreaType_AreaTypeSnowy, UnitStats: &proto.UnitStats{PseudoStats: critPseudoStats}}}),
+		sword(plainSwordID, nil),
+	}})
+
+	inSnow := weaponTestEncounter()
+	inSnow.AreaTypes = []proto.AreaType{proto.AreaType_AreaTypeSnowy}
+	reset := func(raid *proto.Raid, encounter *proto.Encounter) (*Simulation, *Character) {
+		sim := NewSim(&proto.RaidSimRequest{SimOptions: &proto.SimOptions{RandomSeed: 1}, Raid: raid, Encounter: encounter}, simsignals.CreateSignals())
+		sim.Reset()
+		return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
+	}
+	_, plain := reset(weaponTestRaid(proto.Race_RaceHuman, WeaponTestSlots(plainSwordID, 0, 0), nil), inSnow)
+	wantCrit := func(name string, character *Character, bonus float64) {
+		t.Helper()
+		for _, want := range []struct {
+			stat  stats.Stat
+			bonus float64
+		}{
+			{stats.PhysicalCritPercent, bonus},
+			{stats.RangedCritPercent, 0},
+			{stats.SpellCritPercent, bonus},
+		} {
+			if got := character.GetStat(want.stat) - plain.GetStat(want.stat); math.Abs(got-want.bonus) > 1e-9 {
+				t.Errorf("%s: %s %v over the plain sword's, want %v", name, want.stat.StatName(), got, want.bonus)
+			}
+		}
+	}
+
+	raid := weaponTestRaid(proto.Race_RaceHuman, WeaponTestSlots(snowySwordID, 0, 0), WeaponTestSlots(plainSwordID, 0, 0))
+	sheet := ComputeStats(&proto.ComputeStatsRequest{Raid: raid, Encounter: inSnow}).RaidStats.Parties[0].Players[0].AreaStats
+	if len(sheet) != 1 || sheet[0].AreaType != proto.AreaType_AreaTypeSnowy || !slices.Equal(sheet[0].UnitStats.GetPseudoStats(), critPseudoStats[:proto.PseudoStat_PseudoStatRangedCritPercent+1]) {
+		t.Errorf("the sheet lists area stats %v, want the sword's crit in Snowy areas as the item states it", sheet)
+	}
+	sim, character := reset(raid, inSnow)
+	wantCrit("worn in a Snowy area", character, 1)
+	character.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Swap1, false)
+	wantCrit("swapped off", character, 0)
+	character.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Main, false)
+	wantCrit("swapped back on", character, 1)
+
+	_, outside := reset(raid, weaponTestEncounter())
+	wantCrit("worn outside the area", outside, 0)
 }

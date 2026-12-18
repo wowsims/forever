@@ -1,6 +1,6 @@
 import { procRateFactorText, targetsName } from '@features/gear/model/proc_rate';
 import { conditionName, type VersusChip, versusStatLines } from '@features/gear/model/versus_state';
-import { ArmorType, Class, HandType, ItemType, PseudoStat, RangedWeaponType, SpellSchool, Stat, WeaponType } from '@generated/proto/common';
+import { ArmorType, Class, HandType, ItemType, PseudoStat, RangedWeaponType, SpellSchool, Stat, type UnitStats, WeaponType } from '@generated/proto/common';
 import { type ProcRate, ProcRateKind, RepLevel, type SetBonusProcRate, type UIEnchant as Enchant, type UIItem as Item } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { getMobTypeI18nKey } from '@i18n/entity_mapping';
@@ -15,7 +15,7 @@ import {
 import { PlayerClasses } from '@sim/player/classes';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import { classNames, REP_LEVEL_NAMES } from '@sim/proto/names';
-import { UnitStat } from '@sim/proto/stats';
+import { pseudoStatArrayOf, statArrayOf, statMapOf, UnitStat, unitStatAmounts } from '@sim/proto/stats';
 import type { ItemTooltipData, SetTooltipData } from '@sim/proto/tooltips';
 import { textClassNameForClass } from '@sim/proto/utils';
 import { escapeRegExp } from '@sim/utils/misc';
@@ -253,7 +253,7 @@ const statLines = (equipped: EquippedItem, folded: Record<number, number> = {}):
 		if (points > 0) equip('weapon_skill', { skill: translateWeaponSkill(skill), value: points });
 	}
 	// A random suffix's dodge ("of Eluding"), which the game writes as its equip spell's text.
-	const dodge = equipped.randomSuffix?.pseudoStats[PseudoStat.PseudoStatDodgePercent] ?? 0;
+	const dodge = pseudoStatArrayOf(equipped.randomSuffix?.unitStats)[PseudoStat.PseudoStatDodgePercent] ?? 0;
 	if (dodge > 0) equip('dodge', { value: number(dodge) });
 	return { white, green };
 };
@@ -288,7 +288,7 @@ const mobTypeLines = (item: Item, folded: Record<number, Record<number, number>>
 	(item.scalingOptions[0]?.mobTypeStats ?? []).flatMap(entry =>
 		entry.mobTypes.flatMap(mobType => {
 			const left: Record<number, number> = {};
-			for (const [stat, value] of Object.entries(entry.stats)) {
+			for (const [stat, value] of Object.entries(statMapOf(entry.unitStats))) {
 				const rest = value - (folded[mobType]?.[Number(stat)] ?? 0);
 				if (rest > 1e-6) left[Number(stat)] = rest;
 			}
@@ -314,15 +314,18 @@ const mobTypeLines = (item: Item, folded: Record<number, Record<number, number>>
 // It greys out when no target matches.
 const areaLines = (item: Item, versus: ReadonlyArray<VersusChip> | undefined): Array<GameTooltipLine> =>
 	(item.scalingOptions[0]?.areaStats ?? []).map(entry => ({
-		left: t('versus_equip_area', { stats: versusStatsText(entry.stats), area: conditionName({ kind: 'area', value: entry.areaType }) }),
+		left: t('versus_equip_area', { stats: versusStatsText(entry.unitStats), area: conditionName({ kind: 'area', value: entry.areaType }) }),
 		tone: versusTone(versus, 'area', entry.areaType),
 	}));
 
 // An attack power bonus is melee and ranged both, so the ranged one is written only beyond it, as on the item's own stats.
-const versusStatsText = (stats: { [key: number]: number }) => {
-	const shown = { ...stats };
-	if ((shown[Stat.StatRangedAttackPower] ?? 0) <= (shown[Stat.StatAttackPower] ?? 0)) delete shown[Stat.StatRangedAttackPower];
-	return versusStatLines(shown).join(', ');
+const versusStatsText = (unitStats: UnitStats | undefined) => {
+	const stats = statMapOf(unitStats);
+	const rangedShown = (stats[Stat.StatRangedAttackPower] ?? 0) > (stats[Stat.StatAttackPower] ?? 0);
+	return unitStatAmounts(unitStats)
+		.filter(({ stat }) => rangedShown || stat !== Stat.StatRangedAttackPower)
+		.map(({ name, amount }) => `${amount} ${name}`)
+		.join(', ');
 };
 
 // A spell line's sentences, the one naming a mob type, family or area no target matches greyed out, such as Ironfoe's
@@ -469,7 +472,9 @@ const grouped = (spaced: GameTooltipLine['spaced'], lines: Array<GameTooltipLine
 // What an enchant adds, for one the tooltip files do not name: its stats, such as "+7 Agility", or for one without, its
 // name without the recipe's "Enchant Weapon - " (Crusader).
 export const enchantText = (enchant: Enchant) => {
-	const stats = enchant.stats.flatMap((value, stat) => (value > 0 ? [t('stat', { value: Math.round(value), stat: translateStat(stat) })] : []));
+	const stats = statArrayOf(enchant.unitStats).flatMap((value, stat) =>
+		value > 0 ? [t('stat', { value: Math.round(value), stat: translateStat(stat) })] : [],
+	);
 	if (enchant.weaponDamage > 0) stats.push(t('stat', { value: Math.round(enchant.weaponDamage), stat: t('weapon_damage') }));
 	return stats.length ? stats.join(', ') : enchant.name.replace(/^Enchant [^-]+ - /, '');
 };

@@ -14,6 +14,7 @@ import {
 	ScalingItemProperties,
 	SpellSchool,
 	Stat,
+	UnitStats,
 	WeaponSkill,
 	WeaponType,
 } from '@generated/proto/common';
@@ -192,7 +193,10 @@ describe('itemTooltip', () => {
 						ilvl: 61,
 						// As the database holds Mark of the Champion: one entry per mob type, attack power as melee and ranged.
 						mobTypeStats: [MobType.MobTypeUndead, MobType.MobTypeDemon].map(mobType =>
-							MobTypeStats.create({ mobTypes: [mobType], stats: { [Stat.StatAttackPower]: 150, [Stat.StatRangedAttackPower]: 150 } }),
+							MobTypeStats.create({
+								mobTypes: [mobType],
+								unitStats: Stats.fromMap({ [Stat.StatAttackPower]: 150, [Stat.StatRangedAttackPower]: 150 }).toProto(),
+							}),
 						),
 					}),
 				},
@@ -238,7 +242,11 @@ describe('itemTooltip', () => {
 							mobTypeStats: [
 								MobTypeStats.create({
 									mobTypes: [MobType.MobTypeUndead],
-									stats: { [Stat.StatAttackPower]: 51, [Stat.StatRangedAttackPower]: 51, [Stat.StatSpellDamage]: 30 },
+									unitStats: Stats.fromMap({
+										[Stat.StatAttackPower]: 51,
+										[Stat.StatRangedAttackPower]: 51,
+										[Stat.StatSpellDamage]: 30,
+									}).toProto(),
 								}),
 							],
 						}),
@@ -407,7 +415,9 @@ describe('itemTooltip', () => {
 
 	it("writes a random suffix's dodge as the game writes its equip spell", () => {
 		const pseudoStats = Stats.fromMap({}, { [PseudoStat.PseudoStatDodgePercent]: 1 }).toProto().pseudoStats;
-		const ring = equippedItem({}, {}).withRandomSuffix(ItemRandomSuffix.create({ id: 1, name: 'of Eluding', pseudoStats }));
+		const ring = equippedItem({}, {}).withRandomSuffix(
+			ItemRandomSuffix.create({ id: 1, name: 'of Eluding', unitStats: UnitStats.create({ pseudoStats }) }),
+		);
 		expect(undashedLines({ equipped: ring })).toEqual(['Equip: Increases your chance to dodge an attack by 1%.']);
 	});
 

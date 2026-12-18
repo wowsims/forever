@@ -1,4 +1,4 @@
-import { Class, EnchantType, Faction, HandType, ItemQuality, ItemSlot, ItemType, Race, ScalingItemProperties, Stat } from '@generated/proto/common';
+import { Class, EnchantType, Faction, HandType, ItemQuality, ItemSlot, ItemType, Race, ScalingItemProperties, Stat, UnitStats } from '@generated/proto/common';
 import { ItemEffect } from '@generated/proto/spell';
 import { DatabaseFilters, UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 import { SimHostProvider } from '@sim/context/SimHostContext';
@@ -387,7 +387,7 @@ describe('ItemList', () => {
 
 	it('lists the enchants worth something to the spec, the procs and the equipped one, and every enchant once Show All is ticked', () => {
 		const head = (effectId: number, name: string, over: Partial<Enchant> = {}) => Enchant.create({ effectId, name, type: ItemType.ItemTypeHead, ...over });
-		const granting = (stat: Stat) => ({ stats: new Stats().withStat(stat, 3).asProtoArray() });
+		const granting = (stat: Stat) => ({ unitStats: UnitStats.create({ stats: new Stats().withStat(stat, 3).asProtoArray() }) });
 		const relevant = head(1, 'Relevant', granting(Stat.StatStrength));
 		const worthless = head(2, 'Worthless', granting(Stat.StatIntellect));
 		const proc = head(3, 'Proc', { enchantEffects: [ItemEffect.create()] });
