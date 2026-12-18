@@ -622,15 +622,8 @@ describe('dropsOrders', () => {
 
 describe('dropsOrderedGroups', () => {
 	// A drop's card in the zone `detail` whose items gain `gains` over the current gear, whose first `upgrades` items
-	// upgrade, and whose source drops `lootTable` items. With no backend rank, two cards' best rows compare unpaired at ±1 DPS.
-	const card = (
-		name: string,
-		detail: string,
-		gains: number[],
-		upgrades: number,
-		extra: Partial<TopGearResult> = {},
-		lootTable = gains.length,
-	): DropsSourceGroup => ({
+	// upgrade, and whose source drops no other item. With no backend rank, two cards' best rows compare unpaired at ±1 DPS.
+	const card = (name: string, detail: string, gains: number[], upgrades: number, extra: Partial<TopGearResult> = {}): DropsSourceGroup => ({
 		key: `drop:${name}`,
 		label: { label: name, detail },
 		items: gains.map((gain, index) => ({
@@ -644,7 +637,7 @@ describe('dropsOrderedGroups', () => {
 		wornIds: [],
 		upgrades,
 		total: gains.length,
-		lootTable,
+		lootTable: gains.length,
 	});
 	// A is 0.5 DPS above B, inside the error. B upgrades with both its items and A with one of three, so B gains more per
 	// drop. C is 10 DPS below both.
@@ -667,7 +660,7 @@ describe('dropsOrderedGroups', () => {
 
 	it('Recommended keeps best gain first between cards that do not tie, whatever their gain per drop', () => {
 		// 10 DPS apart. The first gains 0.4 a drop over its 50 items, the second 10 over its 3.
-		const rare = card('R', 'Stratholme', [20], 1, {}, 50);
+		const rare = { ...card('R', 'Stratholme', [20], 1), lootTable: 50 };
 		const common = card('M', 'Stratholme', [10, 10, 10], 3);
 		expect(keys(dropsOrderedGroups([common, rare], 'recommended', DROPS_ITERATIONS, null, PrecisionMetric.PrecisionMetricDps))).toEqual(['R', 'M']);
 	});

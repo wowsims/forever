@@ -51,8 +51,8 @@ func (generator *bulkSimCandidateGenerator) singleChangeGearSets() ([]core.Equip
 
 	var sets []core.EquipmentSpec
 	seen := map[core.EquipmentSpec]bool{base: true}
-	add := func(gear core.EquipmentSpec, item core.Item, slot proto.ItemSlot) {
-		if !seen[gear] && !exceedsLimitQuantity(gear, item, slot) {
+	add := func(gear core.EquipmentSpec, item core.Item) {
+		if !seen[gear] && !exceedsLimitQuantity(gear, item) {
 			seen[gear] = true
 			sets = append(sets, gear)
 		}
@@ -68,7 +68,7 @@ func (generator *bulkSimCandidateGenerator) singleChangeGearSets() ([]core.Equip
 				case proto.ItemSlot_ItemSlotMainHand, proto.ItemSlot_ItemSlotOffHand:
 					for _, partner := range generator.otherHandPartners(base, option.item, slot) {
 						gear[pairedSlot(slot)] = partner
-						add(gear, option.item, slot)
+						add(gear, option.item)
 					}
 					continue
 				case proto.ItemSlot_ItemSlotFinger1, proto.ItemSlot_ItemSlotFinger2, proto.ItemSlot_ItemSlotTrinket1, proto.ItemSlot_ItemSlotTrinket2:
@@ -76,7 +76,7 @@ func (generator *bulkSimCandidateGenerator) singleChangeGearSets() ([]core.Equip
 						continue
 					}
 				}
-				add(gear, option.item, slot)
+				add(gear, option.item)
 			}
 		}
 	}

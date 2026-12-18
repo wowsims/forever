@@ -44,15 +44,15 @@ func excludesEachOther(item core.Item, other core.Item) bool {
 		(item.LimitCategory != 0 && item.LimitCategory == other.LimitCategory && item.LimitQuantity <= 1)
 }
 
-// Whether the gear holds more items of the item's limit category than the category allows, counting the item in `slot`
-// and every other slot's item. A category with no quantity allows one.
-func exceedsLimitQuantity(gear core.EquipmentSpec, item core.Item, slot proto.ItemSlot) bool {
+// Whether the gear, which wears the item, holds more items of the item's limit category than the category allows. A
+// category with no quantity allows one.
+func exceedsLimitQuantity(gear core.EquipmentSpec, item core.Item) bool {
 	if item.LimitCategory == 0 {
 		return false
 	}
-	worn := int32(1)
-	for other, spec := range gear {
-		if proto.ItemSlot(other) == slot || spec.ID == 0 {
+	worn := int32(0)
+	for _, spec := range gear {
+		if spec.ID == 0 {
 			continue
 		}
 		if wornItem := core.GetItemByID(spec.ID); wornItem != nil && wornItem.LimitCategory == item.LimitCategory {

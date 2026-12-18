@@ -152,11 +152,12 @@ the player does not wear gets nil.
 - The baseline is `base_request.raid.parties[0].players[0].equipment`. `BulkGearCandidate.index` is a candidate's
   stable identity through the ranking.
 - `rawCombinations` is the mixed-radix index space of the combination table. `combinations` is the runnable count
-  the UI shows: the sets of that space that wear no more items of a limit category than the category's quantity
-  allows (`combinationTable.withinLimits`, which `buildCandidates` skips by). `combinationsCount` counts them digit by
-  digit over the per-category counts (`withinLimitsCount`), never by walking the space, and equals the raw count
-  while no option carries a limit category. The count carries no iterations: the UI estimates the run card's
-  iterations itself with the picked top results.
+  the UI shows. It counts the sets of that space that wear no more items of a limit category than the category
+  allows (`combinationTable.withinLimits`). `buildCandidates` skips every other set.
+- `combinationsCount` counts these sets digit by digit over the per-category counts (`withinLimitsCount`). It never
+  walks the space. While no option carries a limit category, it equals the raw count. So a Combinations run holds at
+  most two Artisan's Tier pieces. The count carries no iterations: the UI estimates the run card's iterations itself
+  with the picked top results.
 - Slot eligibility goes through `core.EligibleSlotsForItem` (shared with item swap), spec lookup through
   `core.PlayerProtoToSpecSafe`, request validation through `newGeneratorFromRequest`.
 - Hand swap (`initSelectedItems`): with no weapon selected, the worn weapons stay in the hands they are worn in.
@@ -168,13 +169,11 @@ the player does not wear gets nil.
     - Each candidate is built straight from the selection, not through the combination table.
     - A ring or trinket goes into either slot.
     - A placement is dropped when the item staying in the paired slot (other ring, other trinket, other hand) is the
-      same Unique-Equipped item (`excludesEachOther`).
-    - A set is dropped when it wears more items of the new item's limit category than the category's quantity allows
-      (`exceedsLimitQuantity`). The count covers every slot, so a third Artisan's Tier piece on two worn makes no
-      candidate, and the item then has no row and no place on its card. `SimItem.limit_quantity` carries the quantity;
-      a category that states none allows one.
-    - The combination table keeps the same limit over a whole set (`withinLimits`), so a Combinations run holds no
-      more than two Artisan's Tier pieces either.
+      same Unique-Equipped item, or shares a limit category that allows one (`excludesEachOther`).
+    - A set is dropped when it wears more items of the new item's limit category than the category allows
+      (`exceedsLimitQuantity`). The count covers every slot. So a third Artisan's Tier piece on two worn makes no
+      candidate, and that item has no row and no place on its card.
+    - `SimItem.limit_quantity` carries the quantity. A category that states none allows one.
     - Enchant presets apply to new items only. If no pool entry fits, the new item takes the slot's worn enchant when
       that enchant fits, else none. Into an empty slot it keeps its own.
     - Worn items join no pool and are never re-enchanted.
@@ -810,10 +809,11 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       cache is per item.
     - The key (`dropsCacheKey`) is the request `Sim.makeBulkSimRequest` builds, seed included, with its request ids,
       the player's database, the rotation's APL uuids and `BulkSettings.items` cleared. The sim reads a uuid only to
-      tie a validation message to its value, and the rotation editor gives one to a value that has none without a
-      change notice, so a uuid in the key would move it on opening the editor. `CURRENT_API_VERSION` and `BUILD_INFO.commit` follow,
-      then the item's key, `:<item id>:<suffix id>` (`dropsItemKey`, suffix 0 on an item without one). The EP weights
-      that pick the suffix are not in the request, so an item sent with another suffix is simmed again.
+      tie a validation message to its value. The rotation editor gives a uuid to a value that has none, with no change
+      notice. So a uuid in the key would move the key when the editor opens. `CURRENT_API_VERSION` and
+      `BUILD_INFO.commit` follow, then the item's key, `:<item id>:<suffix id>` (`dropsItemKey`, suffix 0 on an item
+      without one). The EP weights that pick the suffix are not in the request, so an item sent with another suffix is
+      simmed again.
     - The key hashes `simOptions.precision`, its Max cleared, with the rest of the request. So an item simmed at another
       Target ± is simmed again.
     - The key hashes the player as sent, its healing model included. So a tank's item simmed with another healing
@@ -841,11 +841,11 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
   It holds a set for every card with more than one upgrade (`dropsCombinedSets` in `model/drops/combined.ts`, which
   groups the cards as `DropsResults` does).
     - A set is the card's upgrades worn together. Each upgrade, largest gain first, takes its best upgrade row that
-      passes two checks:
+      passes three checks:
         - No earlier pick took the row's changed slots (by item id and random suffix, against the current gear).
-        - Nothing left in the set is a copy of one of the row's Unique-Equipped items, and no limit category then
-          holds more items than its `limitQuantity` (one when it states none), the count the gear tab keeps when it
-          equips. A set can hold two Artisan's Tier pieces and leaves out a third.
+        - Nothing left in the set is a copy of one of the row's Unique-Equipped items.
+        - No limit category then holds more items than its `limitQuantity`, or one when it states none. The gear tab
+          keeps the same count when it equips. So a set can hold two Artisan's Tier pieces and leaves out a third.
     - The row brings every slot it changed, so the generator's hand rules carry over. A ring may take the other ring
       slot.
     - A card where fewer than two fit gets no set.
@@ -868,8 +868,10 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - Recommended puts best gain first and cards with no upgrade last. A run of cards whose best upgrade rows
       `buildTieChains` brackets together goes by gain per drop (`gainPerDrop`), then best gain.
         - A drop card's gain per drop is the sum of its upgrade gains over the source's loot table
-          (`DropsSourceGroup.lootTable`, every item the database lists for the source, usable or not). The database
-          holds no drop chance and no count of items per kill, so each item of a table counts the same.
+          (`DropsSourceGroup.lootTable`). The table is every item the database lists for the source, usable or not.
+          The database holds no drop chance and no count of items per kill, so each item of a table counts the same.
+          Once the page loads the leftover items (`loadLeftoversIfNecessary`, when the worn gear holds an item
+          `db.json` lacks), the table counts theirs too.
         - A quest, crafted, reputation or vendor card hands out the item the player picks, so it counts its best
           upgrade whole.
     - Biggest upgrade is `dropsSourceGroups`' order.
@@ -891,8 +893,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - `metric`: a run now would rank on another metric than the run's `BulkResults.metric`.
     - `setup`: any other input of the request differs, such as the encounter, the talents, the rotation, a buff or a
       consumable. `dropsRequestKey` (`model/drops/request.ts`) keys the request with `dropsCacheKey`, whatever the
-      cache's state. `dropsModeRun` keeps the run's key (`BulkSlice.dropsRunKey`), and the Drops count
-      (`calculateBulkCombinations`) keeps the key of the request as it stands (`dropsCurrentKey`) before its first
+      cache's state. `dropsModeRun` keeps the run's key (`BulkSlice.dropsRunKey`). The Drops count
+      (`calculateBulkCombinations`) writes the key of the request as it stands (`dropsCurrentKey`) before its first
       await. A key that could not be built is null and raises no notice. The Combined gain toggle is not in the
       request.
 

@@ -404,9 +404,9 @@ type slotItem struct {
 type combinationTable struct {
 	base      core.EquipmentSpec
 	digits    [][][]slotItem
-	limits    []int32 // Per limit category the table holds, how many of its items a set may wear.
-	strides   []int   // Per limit category, the place value of its count in a limit state.
-	baseState int     // The limit state of the baseline items no digit replaces, -1 when they wear too many already.
+	limits    []int // Per limit category the table holds, how many of its items a set may wear.
+	strides   []int // Per limit category, the place value of its count in a limit state.
+	baseState int   // The limit state of the baseline items no digit replaces, -1 when they wear too many already.
 }
 
 // The worn gear as every candidate starts from: ring enchants stripped for a player without
@@ -435,7 +435,7 @@ func (generator *bulkSimCandidateGenerator) newCombinationTable() combinationTab
 		}
 		if _, ok := categories[item.LimitCategory]; !ok {
 			categories[item.LimitCategory] = len(table.limits)
-			table.limits = append(table.limits, max(item.LimitQuantity, 1))
+			table.limits = append(table.limits, int(max(item.LimitQuantity, 1)))
 		}
 		return categories[item.LimitCategory] + 1
 	}
@@ -514,7 +514,7 @@ func (generator *bulkSimCandidateGenerator) newCombinationTable() combinationTab
 	stride := 1
 	for i, limit := range table.limits {
 		table.strides[i] = stride
-		stride *= int(limit) + 1
+		stride *= limit + 1
 	}
 	if state, ok := table.place(0, fixed); ok {
 		table.baseState = state
@@ -531,7 +531,7 @@ func (table *combinationTable) place(state int, choice []slotItem) (int, bool) {
 			continue
 		}
 		i := placed.limit - 1
-		if state/table.strides[i]%(int(table.limits[i])+1) == int(table.limits[i]) {
+		if state/table.strides[i]%(table.limits[i]+1) == table.limits[i] {
 			return state, false
 		}
 		state += table.strides[i]

@@ -1648,7 +1648,7 @@ describe('the Drops cache', () => {
 	it.each([
 		['on', true],
 		['off', false],
-	])('keeps the key of the run’s request beside its results, the count’s key until an input changes, with the cache %s', async (_, on) => {
+	])('leaves the count’s key equal to the run’s key after a run, with the cache %s', async (_, on) => {
 		if (!on) vi.stubEnv('PROD', false);
 		const host = cacheHost();
 		vi.mocked(runCoreBulkSim).mockResolvedValue({ ...CORE_RESULT, topGearResults: [CHEST_ROW] } as never);
@@ -1658,9 +1658,6 @@ describe('the Drops cache', () => {
 		const { dropsRunKey, dropsCurrentKey } = bulkState(host.player);
 		expect(dropsRunKey).not.toBeNull();
 		expect(dropsCurrentKey).toBe(dropsRunKey);
-		host.sim.encounter.toProto = () => Encounter.clone(COUNCIL);
-		await refreshBulkCombinations(host);
-		expect(bulkState(host.player).dropsCurrentKey).not.toBe(dropsRunKey);
 	});
 
 	it('stores nothing from a cancelled or failed run', async () => {

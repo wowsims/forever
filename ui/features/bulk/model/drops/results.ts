@@ -8,6 +8,7 @@ import type { EquippedItem } from '@sim/proto/equipped_item';
 import type { Gear } from '@sim/proto/gear';
 import { BULK_DROPS_ORDERS, type BulkDropsOrder } from '@sim/state/sim_store';
 import { pushTo } from '@sim/utils/collections';
+import { sum } from '@sim/utils/math';
 
 import { formatBulkItemName } from '../results/format';
 import { baselineGap, byGain, gainPct, metricLead } from '../results/row_metrics';
@@ -221,10 +222,8 @@ const byShare = (a: DropsSourceGroup, b: DropsSourceGroup) => upgradeShare(b) - 
 // A drop hands out one item of the source's loot table. The database holds no drop chance and no count of items per
 // kill, so each item of the table is as likely, and the card's upgrade gains are spread over the whole table. Any other
 // source hands out the item the player picks, so its card counts its best upgrade whole.
-const gainPerDrop = (group: DropsSourceGroup) => {
-	if (!group.key.startsWith('drop:')) return bestGain(group);
-	return group.items.reduce((sum, entry) => (entry.upgrade ? sum + entry.gain : sum), 0) / group.lootTable;
-};
+const gainPerDrop = (group: DropsSourceGroup) =>
+	group.key.startsWith('drop:') ? sum(group.items.filter(entry => entry.upgrade).map(entry => entry.gain)) / group.lootTable : bestGain(group);
 
 const byGainPerDrop = (a: DropsSourceGroup, b: DropsSourceGroup) => gainPerDrop(b) - gainPerDrop(a) || bestGain(b) - bestGain(a);
 

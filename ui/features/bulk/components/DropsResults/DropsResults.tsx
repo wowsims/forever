@@ -167,8 +167,8 @@ const DropsRerunButton = ({ onRun }: { onRun: () => void }) => {
 
 const staleText = (stale: DropsStale): string => {
 	if (stale.kind === 'gear') return t('stale.gear');
-	if (stale.kind === 'metric' || stale.kind === 'setup') return t('stale.setup');
-	return stale.from === stale.to ? t('stale.setup') : t('stale.setup_count', { from: stale.from, to: stale.to });
+	if (stale.kind === 'selection' && stale.from !== stale.to) return t('stale.setup_count', { from: stale.from, to: stale.to });
+	return t('stale.setup');
 };
 
 // Long enough to reach the button.
