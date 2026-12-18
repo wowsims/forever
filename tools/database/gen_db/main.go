@@ -430,6 +430,7 @@ func main() {
 	if err := database.LoadZoneParents(db, helper); err != nil {
 		log.Fatal(err)
 	}
+	database.InheritZoneAreas(db)
 	database.ExpandZoneStats(db)
 	applyRepSources(db, factionNames)
 	db.WriteBinaryAndJson(fmt.Sprintf("%s/db.bin", dbDir), fmt.Sprintf("%s/db.json", dbDir))
