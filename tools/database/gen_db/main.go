@@ -303,7 +303,7 @@ func main() {
 		Learned: learnedSpells,
 	}
 	database.AddEnchantSources(db.Enchants, sourceInputs)
-	if err := database.CheckEnchantTrainers(db.Enchants, learnedSpells, questieDB); err != nil {
+	if err := database.CheckEnchantTrainers(db.Enchants, sourceInputs); err != nil {
 		log.Fatal(err)
 	}
 	// Only db.json's items and enchants take a stamp, so the rule reads them alone.

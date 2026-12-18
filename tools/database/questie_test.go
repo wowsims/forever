@@ -194,14 +194,8 @@ func questieTestTOC() string {
 	}, "\r\n")
 }
 
-// The test QuestieDB holds none of the NPCs overrides.EnchantTrainers names, so the tests start with an empty table.
-func TestMain(m *testing.M) {
-	overrides.EnchantTrainers = nil
-	os.Exit(m.Run())
-}
-
 func parseQuestieTestData() (*WowDatabase, map[int32]*QuestieQuest, error) {
-	return parseQuestieData(questieTestTOC(), questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, newNpcPlacement(nil, nil, nil))
+	return parseQuestieData(questieTestTOC(), questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, newNpcPlacement(nil, nil, nil), nil)
 }
 
 func TestParseQuestieData(t *testing.T) {
@@ -382,17 +376,17 @@ func TestParseQuestieDataTakesVendorLinks(t *testing.T) {
 	}
 }
 
-// A spell overrides.EnchantTrainers lists takes a trainer source for each of its NPCs, with the row's name, zone and
+// A spell the trainer table lists takes a trainer source for each of its NPCs, with its QuestieDB name, zone and
 // side. -gen=questie refuses an NPC with no row.
 func TestParseQuestieDataTakesEnchantTrainers(t *testing.T) {
-	t.Cleanup(func() { overrides.EnchantTrainers = nil })
-	overrides.EnchantTrainers = map[int32][]int32{13939: {51, 9999}}
-	if _, _, err := parseQuestieTestData(); err == nil {
+	parse := func(trainers map[int32][]int32) (*WowDatabase, map[int32]*QuestieQuest, error) {
+		return parseQuestieData(questieTestTOC(), questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, newNpcPlacement(nil, nil, nil), trainers)
+	}
+	if _, _, err := parse(map[int32][]int32{13939: {51, 9999}}); err == nil {
 		t.Error("an NPC with no row: parsed without an error")
 	}
 
-	overrides.EnchantTrainers = map[int32][]int32{13939: {51, 53}}
-	db, _, err := parseQuestieTestData()
+	db, _, err := parse(map[int32][]int32{13939: {51, 53}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -426,7 +420,7 @@ func TestParseQuestieDataRejectsMalformedData(t *testing.T) {
 		"objectives are a number":  {toc + "\n## X-Quest-9004-4: " + questieValue(7), questieTestItemMeta},
 		"item objective has no id": {toc + "\n## X-Quest-9004-4: " + questieValue([]any{nil, nil, []any{[]any{"Bars"}}}), questieTestItemMeta},
 	} {
-		if _, _, err := parseQuestieData(test.toc, test.itemMeta, questieTestQuestMeta, questieTestNpcMeta, newNpcPlacement(nil, nil, nil)); err == nil {
+		if _, _, err := parseQuestieData(test.toc, test.itemMeta, questieTestQuestMeta, questieTestNpcMeta, newNpcPlacement(nil, nil, nil), nil); err == nil {
 			t.Errorf("%s: parsed without an error", name)
 		}
 	}

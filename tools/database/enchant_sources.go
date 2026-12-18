@@ -32,11 +32,8 @@ func AddEnchantSources(enchants map[EnchantDBKey]*proto.UIEnchant, inputs ItemSo
 				found = append(found, inputs.itemSources(int(itemID))...)
 			}
 		}
-		for _, spellID := range enchant.ApplySpellIds {
+		for _, spellID := range inputs.trainerSpells(enchant) {
 			found = append(found, inputs.Questie.Enchants[trainersKey(spellID)].GetSources()...)
-			if rank, ok := inputs.Learned[spellID]; ok {
-				found = append(found, inputs.Questie.Enchants[trainersKey(rank)].GetSources()...)
-			}
 		}
 		var sources []*proto.UIItemSource
 		for _, source := range found {
@@ -48,21 +45,17 @@ func AddEnchantSources(enchants map[EnchantDBKey]*proto.UIEnchant, inputs ItemSo
 	}
 }
 
-// The first fault in overrides.EnchantTrainers: a spell that neither puts on an enchant in enchants nor is the rank in
-// learned of one that does, or a spell whose trainers in questie, read from questie_db.json, differ from the ones it
-// lists. Nil when there is none.
-func CheckEnchantTrainers(enchants map[EnchantDBKey]*proto.UIEnchant, learned map[int32]int32, questie *WowDatabase) error {
+// The first fault in overrides.EnchantTrainers: a spell whose trainers teach no enchant in enchants, or a spell whose
+// trainers in inputs.Questie, read from questie_db.json, differ from the ones it lists. Nil when there is none.
+func CheckEnchantTrainers(enchants map[EnchantDBKey]*proto.UIEnchant, inputs ItemSourceInputs) error {
 	applied := map[int32]bool{}
 	for _, enchant := range enchants {
-		for _, spellID := range enchant.ApplySpellIds {
+		for _, spellID := range inputs.trainerSpells(enchant) {
 			applied[spellID] = true
-			if rank, ok := learned[spellID]; ok {
-				applied[rank] = true
-			}
 		}
 	}
 	held := map[int32][]int32{}
-	for _, enchant := range questie.Enchants {
+	for _, enchant := range inputs.Questie.Enchants {
 		for _, source := range enchant.Sources {
 			held[enchant.SpellId] = append(held[enchant.SpellId], source.GetTrainer().GetNpcId())
 		}
@@ -80,6 +73,19 @@ func CheckEnchantTrainers(enchants map[EnchantDBKey]*proto.UIEnchant, learned ma
 		}
 	}
 	return nil
+}
+
+// The spells whose trainers teach enchant: each spell that puts it on, and the first rank of the profession whose
+// learning teaches that spell.
+func (inputs ItemSourceInputs) trainerSpells(enchant *proto.UIEnchant) []int32 {
+	var spellIDs []int32
+	for _, spellID := range enchant.ApplySpellIds {
+		spellIDs = append(spellIDs, spellID)
+		if rank, ok := inputs.Learned[spellID]; ok {
+			spellIDs = append(spellIDs, rank)
+		}
+	}
+	return spellIDs
 }
 
 // The key of the questie_db.json enchant that holds the trainers of spellID.

@@ -14,6 +14,7 @@ import { useStore } from 'zustand';
 import { trackEvent } from '../../../../tracking/utils';
 import { BEST_RANDOM_SUFFIX_INFO } from '../../item_notices';
 import { discoveredLabel, isNewlyDiscovered } from '../../model/item_first_seen';
+import { tabHasLevel } from '../../model/item_sort';
 import type { ItemData, ItemListType } from '../../types';
 import { SelectorModalTabs } from '../../types';
 import { ItemNoticeIcon } from '../GearPicker/ItemNoticeIcon';
@@ -132,7 +133,7 @@ export const ItemListRow = ({
 	const isItemsTab = label === SelectorModalTabs.Items;
 	const isEnchantsTab = label === SelectorModalTabs.Enchants;
 	const item = isItemsTab ? (itemData.item as unknown as Item) : undefined;
-	const level = item && (itemData.ilvl || item.ilvl);
+	const level = tabHasLevel(label) ? itemData.ilvl || (item?.ilvl ?? 0) : undefined;
 	const enchant = itemData.item as unknown as Enchant;
 	// An enchant with no item of its own lends its first recipe's id to the links and tooltips that name an item.
 	const sourceItem = item ?? (isEnchantsTab ? { id: enchant.itemId || (enchant.recipeItemIds[0] ?? 0), sources: enchant.sources } : undefined);

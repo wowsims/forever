@@ -61,7 +61,7 @@ func ReadQuestieData(placement *NpcPlacement) (*WowDatabase, map[int32]*QuestieQ
 		}
 		return string(data)
 	}
-	db, quests, err := parseQuestieData(read("QuestieDB_Forever.toc"), read("src/meta/itemMeta.lua"), read("src/meta/questMeta.lua"), read("src/meta/npcMeta.lua"), placement)
+	db, quests, err := parseQuestieData(read("QuestieDB_Forever.toc"), read("src/meta/itemMeta.lua"), read("src/meta/questMeta.lua"), read("src/meta/npcMeta.lua"), placement, overrides.EnchantTrainers)
 	if err != nil {
 		log.Fatalf("parsing the QuestieDB data: %v", err)
 	}
@@ -106,8 +106,9 @@ func ReadQuestieQuests(path string) map[int32]*QuestieQuest {
 }
 
 // The baked data is the TOC's "## X-<entity>-<id>-<field>: <value>" lines. Each meta file maps an entity's field
-// names to indexes. Each NPC takes the zone placement gives it, else the zone its Questie zone stands for.
-func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPlacement) (*WowDatabase, map[int32]*QuestieQuest, error) {
+// names to indexes. Each NPC takes the zone placement gives it, else the zone its Questie zone stands for. trainers
+// lists the NPCs that teach each spell, as overrides.EnchantTrainers does.
+func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPlacement, trainers map[int32][]int32) (*WowDatabase, map[int32]*QuestieQuest, error) {
 	store := readQuestieStore(toc)
 	items, err := newQuestieEntity(store, "Item", itemMeta)
 	if err != nil {
@@ -370,9 +371,8 @@ func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPl
 		}
 	}
 
-	// A spell overrides.EnchantTrainers lists is an enchant whose SpellId is that spell, with a trainer source for each
-	// of its NPCs.
-	for spellID, npcIDs := range overrides.EnchantTrainers {
+	// A spell trainers lists is an enchant whose SpellId is that spell, with a trainer source for each of its NPCs.
+	for spellID, npcIDs := range trainers {
 		enchant := &proto.UIEnchant{SpellId: spellID}
 		for _, npcID := range npcIDs {
 			npc, faction, err := readNpc(int(npcID))

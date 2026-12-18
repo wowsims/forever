@@ -12,7 +12,7 @@ import (
 // reputation with a faction such a raid rewards, or needs an Unknown item: a quest's objective, a craft's reagent, or
 // every recipe that teaches the craft. An item is Unknown when every source it has is, or when it needs such
 // reputation. An item db.json first shipped after the first import is phase 1 unless unknownItems lists it, and an
-// enchant unless unknownItems lists its item or unknownEnchantSpells its spell.
+// enchant unless unknownItems lists its item or one of its recipes, or unknownEnchantSpells its spell.
 const (
 	phase1       = int32(proto.ContentPhase_ContentPhase1)
 	unknownPhase = int32(proto.ContentPhase_ContentPhaseUnknown)

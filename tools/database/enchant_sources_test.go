@@ -125,7 +125,7 @@ func TestCheckEnchantTrainers(t *testing.T) {
 		return enchants, questie
 	}
 	enchants, questie := listed()
-	if err := CheckEnchantTrainers(enchants, learned, questie); err != nil {
+	if err := CheckEnchantTrainers(enchants, ItemSourceInputs{Learned: learned, Questie: questie}); err != nil {
 		t.Errorf("every listed spell, held as listed: %v", err)
 	}
 	for _, test := range []struct {
@@ -153,7 +153,7 @@ func TestCheckEnchantTrainers(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			enchants, questie := listed()
 			test.change(enchants, questie)
-			if err := CheckEnchantTrainers(enchants, learned, questie); err == nil || !strings.Contains(err.Error(), fmt.Sprint(test.spellID)) {
+			if err := CheckEnchantTrainers(enchants, ItemSourceInputs{Learned: learned, Questie: questie}); err == nil || !strings.Contains(err.Error(), fmt.Sprint(test.spellID)) {
 				t.Errorf("error %v, want one naming spell %d", err, test.spellID)
 			}
 		})
