@@ -464,8 +464,8 @@ describe('dropsRunGroups summary', () => {
 	});
 
 	it('takes the card to farm first from the Recommended order, not the card with the best gain', () => {
-		// The cloak and the chest are 0.5 DPS apart, inside the unpaired error of two rows at ±1.41. Wyrmthalak's belt loses,
-		// so Drakkisath's card holds the better share.
+		// The cloak and the chest are 0.5 DPS apart, inside the unpaired error of two rows at ±1.41. Wyrmthalak drops the
+		// cloak and the belt, Drakkisath the chest alone, so Drakkisath's card gains more per drop.
 		const { cards, summary } = runOf(
 			rank([
 				paired(wearing({ [ItemSlot.ItemSlotBack]: CLOAK }), 770),
@@ -475,6 +475,61 @@ describe('dropsRunGroups summary', () => {
 		);
 		expect(cards.map(entry => entry.key)).toEqual([WYRMTHALAK_KEY, DRAKKISATH_KEY]);
 		expect(summary.farmFirst?.label).toBe(names.npc(DRAKKISATH));
+	});
+
+	// `count` items of `boss` the database lists and the run never simmed.
+	const unsimmed = (firstId: number, count: number, boss: number) =>
+		Array.from({ length: count }, (_, index) => item(firstId + index, ItemType.ItemTypeLegs, [dropSource(BLACKROCK_SPIRE, boss)]));
+
+	it('spreads a tied drop card’s upgrades over every item the database lists for the source, not over the items the run simmed', () => {
+		// The belt, the cloak and the chest sit within 0.5 DPS, inside the unpaired error of two rows at ±1.41. Drakkisath
+		// upgrades with 1 of 1 simmed item and Wyrmthalak with 2 of 3, but the database lists 10 items for Drakkisath and 19
+		// for Wyrmthalak: Wyrmthalak gains (8 + 7.9) / 19 a drop and Drakkisath 7.5 / 10.
+		const legs = item(301, ItemType.ItemTypeLegs, [dropSource(BLACKROCK_SPIRE, WYRMTHALAK)]);
+		const db = dropsDb([...ITEMS.values(), legs, ...unsimmed(310, 9, DRAKKISATH), ...unsimmed(320, 16, WYRMTHALAK)]);
+		const { cards, summary } = runOf(
+			rank([
+				paired(wearing({ [ItemSlot.ItemSlotWaist]: BELT }), 758),
+				paired(wearing({ [ItemSlot.ItemSlotBack]: CLOAK }), 757.9),
+				paired(wearing({ [ItemSlot.ItemSlotChest]: CHEST }), 757.5),
+				paired(wearing({ [ItemSlot.ItemSlotLegs]: legs }), 740),
+			]),
+			{ db },
+		);
+		expect(cards.map(entry => [entry.key, entry.upgrades, entry.total, entry.lootTable])).toEqual([
+			[WYRMTHALAK_KEY, 2, 3, 19],
+			[DRAKKISATH_KEY, 1, 1, 10],
+		]);
+		expect(dropsOrderedGroups(cards, 'recommended', DROPS_ITERATIONS, null, PrecisionMetric.PrecisionMetricDps).map(entry => entry.key)).toEqual([
+			WYRMTHALAK_KEY,
+			DRAKKISATH_KEY,
+		]);
+		expect(summary.farmFirst).toMatchObject({ label: names.npc(WYRMTHALAK), upgrades: 2, total: 3 });
+	});
+
+	it('counts a tied quest card’s best upgrade whole, as the player picks its reward, against a drop card’s gain per drop', () => {
+		// The belt, the cloak and the quest reward sit within 0.5 DPS. Wyrmthalak upgrades with both its simmed items but
+		// drops 4, so it gains (8 + 7.8) / 4 a drop, below the reward's 7.5. Five rewards of the quest leave that 7.5 whole.
+		const quest = `quest:${BLACKROCK_SPIRE}`;
+		const reward = (id: number) =>
+			item(id, ItemType.ItemTypeFeet, [
+				UIItemSource.create({ source: { oneofKind: 'quest', quest: { id: 1, name: 'q', faction: Faction.Unknown, zoneId: BLACKROCK_SPIRE } } }),
+			]);
+		const boots = reward(330);
+		const db = dropsDb([...ITEMS.values(), boots, ...[331, 332, 333, 334].map(reward), ...unsimmed(340, 2, WYRMTHALAK)]);
+		const { cards, summary } = runOf(
+			rank([
+				paired(wearing({ [ItemSlot.ItemSlotWaist]: BELT }), 758),
+				paired(wearing({ [ItemSlot.ItemSlotBack]: CLOAK }), 757.8),
+				paired(wearing({ [ItemSlot.ItemSlotFeet]: boots }), 757.5),
+			]),
+			{ runSources: new Set([WYRMTHALAK_KEY, quest]), db },
+		);
+		expect(dropsOrderedGroups(cards, 'recommended', DROPS_ITERATIONS, null, PrecisionMetric.PrecisionMetricDps).map(entry => entry.key)).toEqual([
+			quest,
+			WYRMTHALAK_KEY,
+		]);
+		expect(summary.farmFirst?.label).toBe(names.zone(BLACKROCK_SPIRE));
 	});
 
 	it('names no best drop or card to farm first when nothing upgrades', () => {
@@ -566,11 +621,18 @@ describe('dropsOrders', () => {
 });
 
 describe('dropsOrderedGroups', () => {
-	// A card in the zone `detail` whose items gain `gains` over the current gear and whose first `upgrades` items upgrade.
-	// With no backend rank, two cards' best rows compare unpaired at ±1 DPS.
-	const card = (key: string, detail: string, gains: number[], upgrades: number, extra: Partial<TopGearResult> = {}): DropsSourceGroup => ({
-		key,
-		label: { label: key, detail },
+	// A drop's card in the zone `detail` whose items gain `gains` over the current gear, whose first `upgrades` items
+	// upgrade, and whose source drops `lootTable` items. With no backend rank, two cards' best rows compare unpaired at ±1 DPS.
+	const card = (
+		name: string,
+		detail: string,
+		gains: number[],
+		upgrades: number,
+		extra: Partial<TopGearResult> = {},
+		lootTable = gains.length,
+	): DropsSourceGroup => ({
+		key: `drop:${name}`,
+		label: { label: name, detail },
 		items: gains.map((gain, index) => ({
 			itemId: index,
 			best: paired(CURRENT_GEAR, DROPS_CURRENT_DPS + gain, index === 0 ? extra : {}) as BulkRankedResult,
@@ -582,23 +644,32 @@ describe('dropsOrderedGroups', () => {
 		wornIds: [],
 		upgrades,
 		total: gains.length,
+		lootTable,
 	});
-	// A is 0.5 DPS above B, inside the error. B upgrades with both its items and A with one of three. C is 10 DPS below both.
+	// A is 0.5 DPS above B, inside the error. B upgrades with both its items and A with one of three, so B gains more per
+	// drop. C is 10 DPS below both.
 	const A = card('A', 'Stratholme', [20, -5, -8], 1);
 	const B = card('B', 'Blackrock Spire', [19.5, 3], 2);
 	const C = card('C', 'Blackrock Spire', [10, 9, 8], 3);
 	const D = card('D', 'Scholomance', [-2], 0);
 	// In `dropsRunGroups`' order.
 	const GROUPS = [A, B, C, D];
-	const keys = (groups: DropsSourceGroup[]) => groups.map(group => group.key);
+	const keys = (groups: DropsSourceGroup[]) => groups.map(group => group.label.label);
 	const order = (
 		value: Parameters<typeof dropsOrderedGroups>[1],
 		combined: ReadonlyMap<string, BulkDropsCombined> | null = null,
 		metric = PrecisionMetric.PrecisionMetricDps,
 	) => keys(dropsOrderedGroups(GROUPS, value, DROPS_ITERATIONS, combined, metric));
 
-	it('Recommended breaks a tie between two best upgrades by upgrade share, and keeps cards with no upgrade last', () => {
+	it('Recommended breaks a tie between two best upgrades by gain per drop, and keeps cards with no upgrade last', () => {
 		expect(order('recommended')).toEqual(['B', 'A', 'C', 'D']);
+	});
+
+	it('Recommended keeps best gain first between cards that do not tie, whatever their gain per drop', () => {
+		// 10 DPS apart. The first gains 0.4 a drop over its 50 items, the second 10 over its 3.
+		const rare = card('R', 'Stratholme', [20], 1, {}, 50);
+		const common = card('M', 'Stratholme', [10, 10, 10], 3);
+		expect(keys(dropsOrderedGroups([common, rare], 'recommended', DROPS_ITERATIONS, null, PrecisionMetric.PrecisionMetricDps))).toEqual(['R', 'M']);
 	});
 
 	it('Recommended keeps the gain order where the tie groups tell the two apart', () => {
@@ -613,7 +684,7 @@ describe('dropsOrderedGroups', () => {
 	});
 
 	it('Recommended ties each card with the card leading its run, so a card passes only the cards within the error of its gain', () => {
-		// 2 DPS apart, inside the error of two rows at ±1, 4 DPS apart outside it. The last card has the best share.
+		// 2 DPS apart, inside the error of two rows at ±1, 4 DPS apart outside it. The last card gains the most per drop.
 		const steps = [20, 18, 16, 14].map((gain, index) => card(`S${index}`, 'Stratholme', index === 3 ? [gain] : [gain, -1, -2], 1));
 		expect(keys(dropsOrderedGroups(steps, 'recommended', DROPS_ITERATIONS, null, PrecisionMetric.PrecisionMetricDps))).toEqual(['S0', 'S1', 'S3', 'S2']);
 	});
@@ -643,8 +714,8 @@ describe('dropsOrderedGroups', () => {
 			order(
 				'combined',
 				new Map([
-					['C', combined(30)],
-					['B', combined(25)],
+					[C.key, combined(30)],
+					[B.key, combined(25)],
 				]),
 			),
 		).toEqual(['C', 'B', 'A', 'D']);
@@ -656,8 +727,8 @@ describe('dropsOrderedGroups', () => {
 			order(
 				'combined',
 				new Map([
-					['C', combined(30, 40)],
-					['B', combined(25, 5)],
+					[C.key, combined(30, 40)],
+					[B.key, combined(25, 5)],
 				]),
 			),
 		).toEqual(['B', 'C', 'A', 'D']);
@@ -669,9 +740,9 @@ describe('dropsOrderedGroups', () => {
 			order(
 				'combined',
 				new Map([
-					['B', combined(30)],
-					['D', combined(-25)],
-					['C', combined(-30)],
+					[B.key, combined(30)],
+					[D.key, combined(-25)],
+					[C.key, combined(-30)],
 				]),
 				PrecisionMetric.PrecisionMetricDtps,
 			),
@@ -687,20 +758,21 @@ describe('dropsOrderedGroups', () => {
 describe('dropsStale', () => {
 	const specs = (...ids: number[]) => ids.map(id => ItemSpec.create({ id }));
 	const SELECTED = specs(FELSTRIKER.id, GLOVES.id);
-	const now = (selected: readonly ItemSpec[], metric = PrecisionMetric.PrecisionMetricDps) => ({ selected, metric });
+	const RUN = { selected: SELECTED, key: 'run' };
+	const now = (selected: readonly ItemSpec[], metric = PrecisionMetric.PrecisionMetricDps, key: string | null = 'run') => ({ selected, metric, key });
 
-	it('reads as the run’s while the worn gear, the selection and the metric are the run’s', () => {
-		expect(dropsStale(RESULTS, CURRENT_GEAR, SELECTED, now(SELECTED))).toBeNull();
+	it('reads as the run’s while the worn gear, the selection, the metric and the request’s key are the run’s', () => {
+		expect(dropsStale(RESULTS, CURRENT_GEAR, RUN, now(SELECTED))).toBeNull();
 	});
 
-	it('reads as a gear change once the worn gear differs, whatever the selection and the metric', () => {
-		expect(dropsStale(RESULTS, FELSTRIKER_GEAR, SELECTED, now(specs(GLOVES.id), PrecisionMetric.PrecisionMetricTps))).toEqual({ kind: 'gear' });
-		expect(dropsStale(RESULTS, wearing({ [ItemSlot.ItemSlotHands]: null }), SELECTED, now(SELECTED))).toEqual({ kind: 'gear' });
+	it('reads as a gear change once the worn gear differs, whatever the selection, the metric and the key', () => {
+		expect(dropsStale(RESULTS, FELSTRIKER_GEAR, RUN, now(specs(GLOVES.id), PrecisionMetric.PrecisionMetricTps, 'other'))).toEqual({ kind: 'gear' });
+		expect(dropsStale(RESULTS, wearing({ [ItemSlot.ItemSlotHands]: null }), RUN, now(SELECTED))).toEqual({ kind: 'gear' });
 	});
 
-	it('counts the selection of the run and of now once they differ under the run’s gear, whatever the metric', () => {
-		expect(dropsStale(RESULTS, CURRENT_GEAR, SELECTED, now([...SELECTED, ...specs(RING.id)]))).toEqual({ kind: 'selection', from: 2, to: 3 });
-		expect(dropsStale(RESULTS, CURRENT_GEAR, SELECTED, now(specs(FELSTRIKER.id, RING.id), PrecisionMetric.PrecisionMetricTps))).toEqual({
+	it('counts the selection of the run and of now once they differ under the run’s gear, whatever the metric and the key', () => {
+		expect(dropsStale(RESULTS, CURRENT_GEAR, RUN, now([...SELECTED, ...specs(RING.id)]))).toEqual({ kind: 'selection', from: 2, to: 3 });
+		expect(dropsStale(RESULTS, CURRENT_GEAR, RUN, now(specs(FELSTRIKER.id, RING.id), PrecisionMetric.PrecisionMetricTps, 'other'))).toEqual({
 			kind: 'selection',
 			from: 2,
 			to: 2,
@@ -708,7 +780,7 @@ describe('dropsStale', () => {
 	});
 
 	it('reads as a selection change once a selected item would be sent with another random suffix', () => {
-		const run = [ItemSpec.create({ id: SUFFIX_RING.id, randomSuffix: BEAR.id })];
+		const run = { selected: [ItemSpec.create({ id: SUFFIX_RING.id, randomSuffix: BEAR.id })], key: 'run' };
 		expect(dropsStale(RESULTS, CURRENT_GEAR, run, now([ItemSpec.create({ id: SUFFIX_RING.id, randomSuffix: MONKEY.id })]))).toEqual({
 			kind: 'selection',
 			from: 1,
@@ -716,10 +788,16 @@ describe('dropsStale', () => {
 		});
 	});
 
-	it('reads as a metric change once a run now would rank on another metric than the results’ under the run’s gear and selection', () => {
-		expect(dropsStale(RESULTS, CURRENT_GEAR, SELECTED, now(SELECTED, PrecisionMetric.PrecisionMetricTmi))).toEqual({ kind: 'metric' });
+	it('reads as a metric change once a run now would rank on another metric than the results’ under the run’s gear and selection, whatever the key', () => {
+		expect(dropsStale(RESULTS, CURRENT_GEAR, RUN, now(SELECTED, PrecisionMetric.PrecisionMetricTmi, 'other'))).toEqual({ kind: 'metric' });
 		expect(
-			dropsStale({ ...RESULTS, metric: PrecisionMetric.PrecisionMetricTmi }, CURRENT_GEAR, SELECTED, now(SELECTED, PrecisionMetric.PrecisionMetricTmi)),
+			dropsStale({ ...RESULTS, metric: PrecisionMetric.PrecisionMetricTmi }, CURRENT_GEAR, RUN, now(SELECTED, PrecisionMetric.PrecisionMetricTmi)),
 		).toBeNull();
+	});
+
+	it('reads as a setup change once the request’s key differs under the run’s gear, selection and metric, and not while either key is missing', () => {
+		expect(dropsStale(RESULTS, CURRENT_GEAR, RUN, now(SELECTED, PrecisionMetric.PrecisionMetricDps, 'other'))).toEqual({ kind: 'setup' });
+		expect(dropsStale(RESULTS, CURRENT_GEAR, RUN, now(SELECTED, PrecisionMetric.PrecisionMetricDps, null))).toBeNull();
+		expect(dropsStale(RESULTS, CURRENT_GEAR, { ...RUN, key: null }, now(SELECTED, PrecisionMetric.PrecisionMetricDps, 'other'))).toBeNull();
 	});
 });

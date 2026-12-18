@@ -41,7 +41,7 @@ import { DropsSummaryView } from '../DropsSummary';
 const t = (key: string, options: { name?: string; from?: number; to?: number } = {}) => i18n.t(`bulk_tab.drops.results.${key}`, options);
 
 export interface DropsResultsViewProps {
-	/** Set once the gear or the selection are no longer the run's. Its notice takes the place of the "Next upgrades only" one. */
+	/** Set once an input of the run is no longer the run's. Its notice takes the place of the "Next upgrades only" one. */
 	stale?: { title: string; text: string; action: ReactNode } | null;
 	summary: ReactNode;
 	view: BulkDropsView;
@@ -167,7 +167,7 @@ const DropsRerunButton = ({ onRun }: { onRun: () => void }) => {
 
 const staleText = (stale: DropsStale): string => {
 	if (stale.kind === 'gear') return t('stale.gear');
-	if (stale.kind === 'metric') return t('stale.setup');
+	if (stale.kind === 'metric' || stale.kind === 'setup') return t('stale.setup');
 	return stale.from === stale.to ? t('stale.setup') : t('stale.setup_count', { from: stale.from, to: stale.to });
 };
 
@@ -197,9 +197,14 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 	const { originalGearResults: current, currentGear, iterations, metric: runMetric } = results;
 	const gear = usePlayerStore('gear');
 	const runSelected = useBulkState(slice => slice.dropsRunSelected);
+	const runKey = useBulkState(slice => slice.dropsRunKey);
+	const key = useBulkState(slice => slice.dropsCurrentKey);
 	const { selected } = useDropsSetup();
 	const metric = PRECISION_METRICS[useRankingMetric().shown];
-	const stale = useMemo(() => dropsStale(results, gear, runSelected, { selected, metric }), [results, gear, runSelected, selected, metric]);
+	const stale = useMemo(
+		() => dropsStale(results, gear, { selected: runSelected, key: runKey }, { selected, metric, key }),
+		[results, gear, runSelected, runKey, selected, metric, key],
+	);
 
 	const db = player.sim.db;
 	const run = useMemo(

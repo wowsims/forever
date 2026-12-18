@@ -572,6 +572,39 @@ describe('DropsResults', () => {
 		expect(screen.getByTestId('drops-next-upgrade-note')).toBeTruthy();
 	});
 
+	// The run leaves its request's key on the slice and the Drops count the key of the request as it stands, both from
+	// `dropsRequestKey`. An encounter or a buff change moves the count's key (request.test.ts).
+	it('says the results are outdated once the request’s key differs from the run’s, and goes back when the keys match again', async () => {
+		mount();
+		act(() => patchBulkState(player, { dropsRunKey: 'run', dropsCurrentKey: 'run' }));
+		expect(screen.getByTestId('drops-results').hasAttribute('data-stale')).toBe(false);
+		expect(screen.getByTestId('drops-next-upgrade-note')).toBeTruthy();
+
+		act(() => patchBulkState(player, { dropsCurrentKey: 'edited' }));
+
+		const note = await within(screen.getByTestId('drops-stale-note')).findByTestId('sim-toast');
+		expect(within(note).getByTestId('sim-toast-title').textContent).toBe(`${RESULTS}.stale.title`);
+		expect(within(note).getByTestId('sim-toast-body').textContent).toContain(`${RESULTS}.stale.setup`);
+		expect(within(note).getByTestId('sim-toast-body').textContent).not.toContain(`${RESULTS}.stale.setup_count`);
+		expect(within(note).getByTestId('drops-run-again')).toBeTruthy();
+
+		act(() => patchBulkState(player, { dropsCurrentKey: 'run' }));
+
+		expect(screen.queryByTestId('drops-stale-note')).toBeNull();
+		expect(screen.getByTestId('drops-next-upgrade-note')).toBeTruthy();
+	});
+
+	it('names the selection change over another input’s, and reads a missing key as the run’s', async () => {
+		mount();
+		act(() => patchBulkState(player, { dropsRunKey: 'run', dropsCurrentKey: null }));
+		expect(screen.getByTestId('drops-results').hasAttribute('data-stale')).toBe(false);
+
+		act(() => patchBulkState(player, { dropsCurrentKey: 'edited', dropsSources: bulkState(player).dropsRunSources }, ['settings']));
+
+		const note = await within(screen.getByTestId('drops-stale-note')).findByTestId('sim-toast');
+		expect(within(note).getByTestId('sim-toast-body').textContent).toContain(`${RESULTS}.stale.setup_count`);
+	});
+
 	it('keeps the run’s cards under a phase that lists none of its items', () => {
 		mount({ phase: ContentPhase.ContentPhaseNone });
 

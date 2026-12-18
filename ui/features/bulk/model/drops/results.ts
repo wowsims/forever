@@ -122,6 +122,8 @@ export interface DropsSourceGroup {
 	upgrades: number;
 	/** The card's strip, worn items included, as its "N of M" counts it. */
 	total: number;
+	/** The items the database lists for the source, whatever the level cutoff, the phase, the side, the class or the selection. */
+	lootTable: number;
 }
 
 /** A drop names its zone as the card's detail. Any other source names its category, so a quest or vendor zone is not read as a drop zone. */
@@ -161,13 +163,29 @@ const bestGain = (group: DropsSourceGroup) => (topUpgrade(group.items) ?? group.
 // Best gain first, groups with no upgrade last.
 const byBestGain = (a: DropsSourceGroup, b: DropsSourceGroup) => Number(b.upgrades > 0) - Number(a.upgrades > 0) || bestGain(b) - bestGain(a);
 
-/** One card per selected leaf the run's rows reach, best gain first, groups with no upgrade last. */
+/** By selected key, how many items the database lists for the source. */
+const dropsLootTables = (db: Database, runSources: ReadonlySet<string>, names: DropsNames): Map<string, number> => {
+	const sizes = new Map<string, number>();
+	for (const item of db.getAllItems()) {
+		for (const key of dropsItemSourceKeys(item, names)) {
+			if (runSources.has(key)) sizes.set(key, (sizes.get(key) ?? 0) + 1);
+		}
+	}
+	return sizes;
+};
+
+/**
+ * One card per selected leaf the run's rows reach, best gain first, groups with no upgrade last. A card's items resolve
+ * from the database that `lootTables` counts, each with some of its sources, so a card's loot table holds every item of
+ * the card.
+ */
 const dropsSourceGroups = (
 	items: readonly DropsResultItem[],
 	runSources: ReadonlySet<string>,
 	currentGear: Gear,
 	itemById: DropsItemLookup,
 	names: DropsNames,
+	lootTables: ReadonlyMap<string, number>,
 ): DropsSourceGroup[] => {
 	const itemsByKey = new Map<string, DropsResultItem[]>();
 	for (const entry of items) {
@@ -190,6 +208,7 @@ const dropsSourceGroups = (
 				wornIds,
 				upgrades: groupItems.filter(entry => entry.upgrade).length,
 				total: groupItems.length + wornIds.length,
+				lootTable: lootTables.get(key)!,
 			};
 		})
 		.sort(byBestGain);
@@ -199,9 +218,19 @@ const upgradeShare = (group: DropsSourceGroup) => group.upgrades / group.total;
 
 const byShare = (a: DropsSourceGroup, b: DropsSourceGroup) => upgradeShare(b) - upgradeShare(a) || bestGain(b) - bestGain(a);
 
+// A drop hands out one item of the source's loot table. The database holds no drop chance and no count of items per
+// kill, so each item of the table is as likely, and the card's upgrade gains are spread over the whole table. Any other
+// source hands out the item the player picks, so its card counts its best upgrade whole.
+const gainPerDrop = (group: DropsSourceGroup) => {
+	if (!group.key.startsWith('drop:')) return bestGain(group);
+	return group.items.reduce((sum, entry) => (entry.upgrade ? sum + entry.gain : sum), 0) / group.lootTable;
+};
+
+const byGainPerDrop = (a: DropsSourceGroup, b: DropsSourceGroup) => gainPerDrop(b) - gainPerDrop(a) || bestGain(b) - bestGain(a);
+
 /**
  * Best gain first, groups with no upgrade last. Cards whose best upgrade ties with the best upgrade of the card leading
- * them go by upgrade share, then best gain. Each tie is with the leader, never chained through a neighbour, so a card can
+ * them go by gain per drop, then best gain. Each tie is with the leader, never chained through a neighbour, so a card can
  * only pass cards within the error of its own gain.
  */
 const recommendedOrder = <T extends DropsSourceGroup>(groups: readonly T[], iterations: number): T[] => {
@@ -213,7 +242,7 @@ const recommendedOrder = <T extends DropsSourceGroup>(groups: readonly T[], iter
 		if (run && rowsTied(run.leader, top, null, iterations)) run.groups.push(group);
 		else runs.push({ leader: top, groups: [group] });
 	}
-	return [...runs.flatMap(run => run.groups.sort(byShare)), ...sorted.filter(group => !group.upgrades)];
+	return [...runs.flatMap(run => run.groups.sort(byGainPerDrop)), ...sorted.filter(group => !group.upgrades)];
 };
 
 /** A combined set leads the current gear by more than its 95% margin, the rule a single upgrade passes. An unpaired set never does. */
@@ -348,7 +377,7 @@ export const dropsRunGroups = (
 	const items = dropsResultItems(results, rowDetails, metric);
 	const currentAvg = results.originalGearResults.dpsMetrics.avg;
 	const suffixes = dropsRunSuffixes(results.currentGear, rowDetails);
-	const cards = dropsSourceGroups(items, runKeys, results.currentGear, itemById, names).map(group =>
+	const cards = dropsSourceGroups(items, runKeys, results.currentGear, itemById, names, dropsLootTables(db, runKeys, names)).map(group =>
 		dropsCardView(group, currentAvg, { itemById, suffixes, names, metric }, combined?.get(group.key)),
 	);
 	const nameOf = (id: number) => runItemName(id, itemById, suffixes);
@@ -443,21 +472,36 @@ export const dropsItemsView = (
 /**
  * Why a run's results no longer describe the player. `gear`: the worn gear differs from the gear the run started on.
  * `selection`: the gear is the run's, and the selected items went from `from` to `to`. `metric`: the gear and the
- * selection are the run's, and a run now would rank on another metric.
+ * selection are the run's, and a run now would rank on another metric. `setup`: the gear, the selection and the metric
+ * are the run's, and another input of the request differs, such as the encounter, the talents, the rotation, a buff or a
+ * consumable.
  */
-export type DropsStale = { kind: 'gear' } | { kind: 'selection'; from: number; to: number } | { kind: 'metric' };
+export type DropsStale = { kind: 'gear' } | { kind: 'selection'; from: number; to: number } | { kind: 'metric' } | { kind: 'setup' };
 
-/** The selected items, sorted as `dropsSelectedItemSpecs` gives them, and the metric a run ranks on. */
+/**
+ * The selected items, sorted as `dropsSelectedItemSpecs` gives them, the metric a run ranks on, and the key
+ * `dropsRequestKey` gives the request as it stands.
+ */
 export interface DropsStaleSetup {
 	selected: readonly ItemSpec[];
 	metric: PrecisionMetric;
+	key: string | null;
 }
 
-/** Null while the worn gear, the selection with its suffixes and the metric are the run's. */
-export const dropsStale = (results: BulkResults, gear: Gear, runSelected: readonly ItemSpec[], now: DropsStaleSetup): DropsStale | null => {
+/**
+ * Null while the worn gear, the selection with its suffixes, the metric and the request's key are the run's. A key that
+ * is null on either side counts as the run's.
+ */
+export const dropsStale = (
+	results: BulkResults,
+	gear: Gear,
+	run: { selected: readonly ItemSpec[]; key: string | null },
+	now: DropsStaleSetup,
+): DropsStale | null => {
 	if (!results.currentGear.equals(gear)) return { kind: 'gear' };
-	if (runSelected.length !== now.selected.length || runSelected.some((spec, index) => !ItemSpec.equals(spec, now.selected[index])))
-		return { kind: 'selection', from: runSelected.length, to: now.selected.length };
+	if (run.selected.length !== now.selected.length || run.selected.some((spec, index) => !ItemSpec.equals(spec, now.selected[index])))
+		return { kind: 'selection', from: run.selected.length, to: now.selected.length };
 	if (results.metric !== now.metric) return { kind: 'metric' };
+	if (run.key !== null && now.key !== null && run.key !== now.key) return { kind: 'setup' };
 	return null;
 };
