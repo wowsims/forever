@@ -135,6 +135,19 @@ message Raid {
 
 	// Extra fake players to add. Currently only used by healing sims.
 	int32 target_dummies = 6;
+
+	// The damage each target dummy takes. Unset, they take none and every heal counts whole.
+	TargetDummyDamage target_dummy_damage = 8;
+}
+
+// Damage the encounter's first target deals to each target dummy, so heals can overheal and shields absorb. A hit
+// lands every hit_interval seconds from a random point in the first interval, of dps times the interval, varied by
+// up to spread either way.
+message TargetDummyDamage {
+	double health = 1; // each target dummy's health; 0 gives them no health and no damage
+	double dps = 2;
+	double hit_interval = 3; // seconds; 0 means 2
+	double spread = 4; // a share of the hit, 0 to 1
 }
 
 message SimOptions {
@@ -435,6 +448,9 @@ message TargetedActionMetrics {
 	// # of times the rotation or a major cooldown pressed this action on this target, so procs, swings and
 	// spells cast by other spells never count. A cleave counts once, on the target it was pressed on.
 	int32 manual_casts = 40;
+
+	// Total healing and shielding done to this target by this action that restored health or absorbed damage.
+	double effective_healing = 49;
 }
 
 // The outcome a range in TargetedActionMetrics.ranges covers. The resisted kinds are partial resists; the pierced kinds are hits Spell Piercing raised.
@@ -537,6 +553,10 @@ message UnitMetrics {
 	repeated UnitMetrics pets = 7;
 
 	int32 summon_item_id = 17; // The item that summons a pet, whose icon the results show it with; 0 for any other unit.
+
+	// The healing that restored health, overheal left out, and the shielding that absorbed damage. Equals hps when
+	// the healed units have no health.
+	DistributionMetrics effective_hps = 18;
 }
 
 // Results for a whole raid.

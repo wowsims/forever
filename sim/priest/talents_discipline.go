@@ -252,6 +252,8 @@ func (priest *Priest) applyDivineAegis() {
 	shieldFraction := spellData.DivineAegis.EffectAt(1).FractionAt(priest.Talents.DivineAegis)
 	// The tooltip prices the cap as $s2*$pl, the second effect's points per caster level.
 	maxShield := spellData.DivineAegis.EffectAt(2).ValueAt(priest.Talents.DivineAegis) * float64(priest.Level)
+	// The shield's last top-up names the spell its absorbs credit.
+	lastBy := make([]*core.Spell, len(priest.Env.AllUnits))
 	shields := priest.NewAllyDamageAbsorptionAuraArray(func(target *core.Unit) *core.DamageAbsorptionAura {
 		return target.NewDamageAbsorptionAura(core.AbsorptionAuraConfig{
 			Aura: core.Aura{
@@ -260,6 +262,9 @@ func (priest *Priest) applyDivineAegis() {
 				Duration: core.DurationFromSeconds(12),
 			},
 			ShieldStrengthCalculator: func(_ *core.Unit) float64 { return 0 },
+			OnDamageAbsorbed: func(_ *core.Simulation, _ *core.DamageAbsorptionAura, _ *core.SpellResult, absorbed float64) {
+				lastBy[target.UnitIndex].RecordAbsorbed(target, absorbed)
+			},
 		})
 	})
 	var pendingStrength float64
@@ -299,6 +304,7 @@ func (priest *Priest) applyDivineAegis() {
 			gained := shield.ShieldStrength - previousStrength
 			shield.SetStacks(sim, max(1, int32(shield.ShieldStrength)))
 			spell.RecordShielding(target, gained)
+			lastBy[target.UnitIndex] = spell
 			spell.SpellMetrics[target.UnitIndex].Hits++
 			if gained > 0 {
 				sourceSpell.RecordCustomMetric(target, "divine_aegis", gained)

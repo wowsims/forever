@@ -193,14 +193,21 @@ export const progressCounts = (completed: number, total: number, beforeFirstDeci
 
 /**
  * What the stat weights and the stat sweep rules read of a block: the first player's per-iteration values in the five
- * metrics and the chance of death, which the sweep's rule does not read.
+ * metrics and the chance of death, which the sweep's rule does not read. The rules read the effective HPS for HPS.
  */
 export const valuesBlockOf = (lane: number, result: RaidSimResult): RoundBlock => {
-	const { dps, hps, threat, dtps, tmi, chanceOfDeath } = result.raidMetrics!.parties[0].players[0];
+	const { dps, effectiveHps, threat, dtps, tmi, chanceOfDeath } = result.raidMetrics!.parties[0].players[0];
 	const values = (metric?: DistributionMetrics) => DistributionMetrics.create({ allValues: metric?.allValues });
 	return RoundBlock.create({
 		lane,
-		player: UnitMetrics.create({ dps: values(dps), hps: values(hps), threat: values(threat), dtps: values(dtps), tmi: values(tmi), chanceOfDeath }),
+		player: UnitMetrics.create({
+			dps: values(dps),
+			effectiveHps: values(effectiveHps),
+			threat: values(threat),
+			dtps: values(dtps),
+			tmi: values(tmi),
+			chanceOfDeath,
+		}),
 	});
 };
 

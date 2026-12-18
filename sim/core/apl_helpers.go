@@ -16,14 +16,16 @@ type UnitReference struct {
 	randomFriendly     *randomFriendlyTarget
 }
 
-// One target dummy for an action pick, shared by every reference in its conditions and cast.
+// One target dummy for an action pick, shared by every reference in its conditions and cast. A random one, or with
+// injured the one with the most health missing, ties to the first in raid order, and a random one when none is hurt.
 type randomFriendlyTarget struct {
-	units []*Unit
-	unit  *Unit
+	units   []*Unit
+	unit    *Unit
+	injured bool
 }
 
-func newRandomFriendlyTarget(raid *Raid) *randomFriendlyTarget {
-	r := &randomFriendlyTarget{units: MapSlice(raid.GetTargetDummies(), func(dummy *TargetDummy) *Unit { return &dummy.Unit })}
+func newRandomFriendlyTarget(raid *Raid, injured bool) *randomFriendlyTarget {
+	r := &randomFriendlyTarget{units: MapSlice(raid.GetTargetDummies(), func(dummy *TargetDummy) *Unit { return &dummy.Unit }), injured: injured}
 	if len(r.units) > 0 {
 		r.unit = r.units[0]
 	}
@@ -31,9 +33,21 @@ func newRandomFriendlyTarget(raid *Raid) *randomFriendlyTarget {
 }
 
 func (r *randomFriendlyTarget) roll(sim *Simulation) {
-	if len(r.units) > 0 {
-		r.unit = r.units[int(sim.RandomFloat("APL Random Friendly Target")*float64(len(r.units)))]
+	if len(r.units) == 0 {
+		return
 	}
+	if r.injured {
+		missing := 0.0
+		for _, unit := range r.units {
+			if unit.HasHealthBar() && unit.MaxHealth()-unit.CurrentHealth() > missing {
+				missing, r.unit = unit.MaxHealth()-unit.CurrentHealth(), unit
+			}
+		}
+		if missing > 0 {
+			return
+		}
+	}
+	r.unit = r.units[int(sim.RandomFloat("APL Random Friendly Target")*float64(len(r.units)))]
 }
 
 func (ur UnitReference) Get() *Unit {
@@ -81,14 +95,19 @@ func NewUnitReference(ref *proto.UnitReference, contextUnit *Unit) UnitReference
 func (rot *APLRotation) getUnit(ref *proto.UnitReference, defaultRef *proto.UnitReference) UnitReference {
 	if ref == nil || ref.Type == proto.UnitReference_Unknown {
 		return NewUnitReference(defaultRef, rot.unit)
-	} else if ref.Type == proto.UnitReference_RandomFriendlyTarget {
-		if rot.randomFriendlyTarget == nil {
-			rot.randomFriendlyTarget = newRandomFriendlyTarget(rot.unit.Env.Raid)
+	} else if ref.Type == proto.UnitReference_RandomFriendlyTarget || ref.Type == proto.UnitReference_MostInjuredFriendlyTarget {
+		injured := ref.Type == proto.UnitReference_MostInjuredFriendlyTarget
+		target, name := &rot.randomFriendlyTarget, "random friendly target"
+		if injured {
+			target, name = &rot.injuredFriendlyTarget, "most injured friendly target"
 		}
-		if rot.randomFriendlyTarget.unit == nil {
-			rot.ValidationMessage(proto.LogLevel_Warning, "No target dummy found for the random friendly target")
+		if *target == nil {
+			*target = newRandomFriendlyTarget(rot.unit.Env.Raid, injured)
 		}
-		return UnitReference{Type: ref.Type, randomFriendly: rot.randomFriendlyTarget}
+		if (*target).unit == nil {
+			rot.ValidationMessage(proto.LogLevel_Warning, "No target dummy found for the %s", name)
+		}
+		return UnitReference{Type: ref.Type, randomFriendly: *target}
 	} else {
 		unitRef := NewUnitReference(ref, rot.unit)
 		if unitRef.Get() == nil {

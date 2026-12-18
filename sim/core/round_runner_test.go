@@ -33,9 +33,9 @@ func randomPlayer(rng *rand.Rand, mean, sd float64, n int32) *proto.UnitMetrics 
 		return &proto.DistributionMetrics{Avg: avg, AggregatorData: &proto.AggregatorData{N: n, SumSq: float64(n) * (sd*sd*(0.5+rng.Float64()) + avg*avg)}}
 	}
 	return &proto.UnitMetrics{
-		Dps:    metric(mean + rng.NormFloat64()*sd/10),
-		Hps:    metric(mean/2 + rng.NormFloat64()*sd/10),
-		Threat: metric(mean*2 + rng.NormFloat64()*sd/10),
+		Dps:          metric(mean + rng.NormFloat64()*sd/10),
+		EffectiveHps: metric(mean/2 + rng.NormFloat64()*sd/10),
+		Threat:       metric(mean*2 + rng.NormFloat64()*sd/10),
 	}
 }
 
@@ -110,8 +110,8 @@ func (twin *statWeightsDecideTwin) Extract(lane int32, result *proto.RaidSimResu
 		return &proto.DistributionMetrics{AllValues: metric.AllValues}
 	}
 	twin.players[lane] = &proto.UnitMetrics{
-		Dps: values(player.Dps), Hps: values(player.Hps), Threat: values(player.Threat), Dtps: values(player.Dtps), Tmi: values(player.Tmi),
-		ChanceOfDeath: player.ChanceOfDeath,
+		Dps: values(player.Dps), EffectiveHps: values(player.EffectiveHps), Threat: values(player.Threat), Dtps: values(player.Dtps),
+		Tmi: values(player.Tmi), ChanceOfDeath: player.ChanceOfDeath,
 	}
 	return twin.held.Extract(lane, result)
 }
@@ -361,7 +361,7 @@ func (lane madeUpSweepLane) player(round, maxIterations int32) *proto.UnitMetric
 		}
 		return &proto.DistributionMetrics{AllValues: values}
 	}
-	return &proto.UnitMetrics{Dps: metric(0), Hps: metric(1), Threat: metric(2), Dtps: metric(3), Tmi: metric(4)}
+	return &proto.UnitMetrics{Dps: metric(0), EffectiveHps: metric(1), Threat: metric(2), Dtps: metric(3), Tmi: metric(4)}
 }
 
 // A spread whose 90 % ± comes down to 1 at about this many iterations.

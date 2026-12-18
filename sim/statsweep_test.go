@@ -164,7 +164,7 @@ func TestStatSweepLanesThroughRoundDecideArePlainSims(t *testing.T) {
 				continue
 			}
 			player := plains[lane].RaidMetrics.Parties[0].Players[0]
-			for i, want := range []*proto.DistributionMetrics{player.Dps, player.Hps, player.Threat, player.Dtps, player.Tmi} {
+			for i, want := range rounds.Metrics(player) {
 				sample := []*proto.StatSweepSample{got.Dps, got.Hps, got.Tps, got.Dtps, got.Tmi}[i]
 				if !withinCombiningNoise(sample.Avg, want.Avg) || !withinCombiningNoise(sample.Stdev, want.Stdev) || sample.N != want.AggregatorData.N {
 					t.Errorf("%s: lane %d's metric %d is %v ± %v over %d, a plain sim's %v ± %v over %d", name, lane, i, sample.Avg, sample.Stdev, sample.N, want.Avg, want.Stdev, want.AggregatorData.N)

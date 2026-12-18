@@ -966,6 +966,7 @@ func (spell *Spell) dealHealingInternal(sim *Simulation, isPeriodic bool, result
 	if result.Target.HasHealthBar() {
 		healed = max(0, min(healed, result.Target.MaxHealth()-result.Target.CurrentHealth()))
 	}
+	spell.SpellMetrics[result.Target.UnitIndex].TotalEffectiveHealing += healed
 	result.Threat = spell.ThreatFromDamage(sim, result.Outcome, healed*ThreatPerHealingDone, spell.Unit.AttackTables[result.Target.UnitIndex])
 	spell.ApplySplitThreat(sim, result.Threat)
 	kind := proto.HitKind_HitKindHeal

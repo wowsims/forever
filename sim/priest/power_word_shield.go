@@ -29,6 +29,9 @@ func (priest *Priest) registerPowerWordShield() {
 			ShouldApplyToResult: func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult, _ bool) bool {
 				return spell.SpellSchool.Matches(schools)
 			},
+			OnDamageAbsorbed: func(_ *core.Simulation, _ *core.DamageAbsorptionAura, _ *core.SpellResult, absorbed float64) {
+				castBy[target.UnitIndex].RecordAbsorbed(target, absorbed)
+			},
 		})
 		// The APL's Multishield reads the spell's Shield, which ends with the absorb.
 		absorb.ApplyOnExpire(func(_ *core.Aura, sim *core.Simulation) {
