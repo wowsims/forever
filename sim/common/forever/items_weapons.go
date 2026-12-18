@@ -804,6 +804,26 @@ func init() {
 		}
 	}
 
+	// Buriza-Do Kyanon
+	// https://www.wowhead.com/forever/item=278957/buriza-do-kyanon
+	//
+	// Chance on hit: Deal 54 Frost damage and slow movement speed by 40% for 5s. Strikes up to 2 additional
+	// nearby enemies, may strike the original target multiple times.
+	//
+	// Chain order and hit table in EV-0314.
+	shared.ProcDamageOutcomes[1309005] = shared.OutcomeSpellHitRangedCrit
+	shared.ChainOrders[1309005] = func(sim *core.Simulation, first *core.Unit, strikes int) []*core.Unit {
+		order := append(make([]*core.Unit, 0, strikes), first)
+		for len(order) < strikes {
+			next := sim.Environment.NextActiveTargetUnit(order[len(order)-1])
+			if next == order[len(order)-1] {
+				break
+			}
+			order = append(order, next)
+		}
+		return order
+	}
+
 	// Eskhandar's Right Claw
 	// https://www.wowhead.com/forever/item=18203/eskhandars-right-claw
 	//
