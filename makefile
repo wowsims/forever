@@ -41,7 +41,6 @@ $(OUT_DIR)/bundle/.dirstamp: \
   tools/vite/siml.mts \
   tools/vite/build_info.mts \
   assets/db_inputs/spell_store_inputs.json \
-  $(addprefix assets/database/,db.json db.bin leftover_db.json leftover_db.bin item_first_seen.json) \
   $(if $(GIT_DIR),$(GIT_DIR)/HEAD $(GIT_DIR)/index) \
   node_modules \
   tsconfig.json \

@@ -17,7 +17,7 @@ const freshDatabase = async () => {
 
 const okResponse = () => ({ json: () => Promise.resolve({}) });
 
-const FIRST_SEEN_URL = '/forever/assets/database/item_first_seen.json?v=test';
+const FIRST_SEEN_URL = '/forever/assets/database/item_first_seen.json';
 const ICON_MANIFEST_URL = '/forever/assets/icons/manifest.json';
 // `Database.get` fetches the first-seen stamps beside db.json and the local icon manifest, and this answers
 // both with no entries so the inner mock sees and counts the db.json requests alone.
@@ -74,8 +74,8 @@ describe('Database.get', () => {
 
 	it('keeps the consumables of db.json when it merges the leftovers', async () => {
 		const bodies: Record<string, object> = {
-			'/forever/assets/database/db.json?v=test': { consumables: [{ id: 5, name: 'Potion' }], itemIcons: [{ id: 5, name: 'Potion', icon: 'inv_potion' }] },
-			'/forever/assets/database/leftover_db.json?v=test': { items: [{ id: 7, name: 'Grey Sword', scalingOptions: { 0: { ilvl: 5 } } }] },
+			'/forever/assets/database/db.json': { consumables: [{ id: 5, name: 'Potion' }], itemIcons: [{ id: 5, name: 'Potion', icon: 'inv_potion' }] },
+			'/forever/assets/database/leftover_db.json': { items: [{ id: 7, name: 'Grey Sword', scalingOptions: { 0: { ilvl: 5 } } }] },
 		};
 		const fetchMock = vi.fn((url: string) => Promise.resolve({ json: () => Promise.resolve(bodies[url]) }));
 		vi.stubGlobal('fetch', withFirstSeen(fetchMock));
@@ -83,7 +83,7 @@ describe('Database.get', () => {
 		const Database = await freshDatabase();
 		const db = await Database.loadLeftoversIfNecessary(EquipmentSpec.create({ items: [ItemSpec.create({ id: 7 })] }));
 
-		expect(fetchMock).toHaveBeenCalledWith('/forever/assets/database/leftover_db.json?v=test');
+		expect(fetchMock).toHaveBeenCalledWith('/forever/assets/database/leftover_db.json');
 		expect(db.getItemById(7)?.name).toBe('Grey Sword');
 		expect(db.getConsumable(5)?.name).toBe('Potion');
 	}, 30000);
@@ -101,7 +101,7 @@ describe('Database.get', () => {
 
 	it('reads the first-seen stamps beside db.json and skips the enchant lines', async () => {
 		const bodies: Record<string, unknown> = {
-			'/forever/assets/database/db.json?v=test': {},
+			'/forever/assets/database/db.json': {},
 			[FIRST_SEEN_URL]: [
 				{ id: 7, firstSeen: 1700000000 },
 				{ effect: 8, spell: 9, firstSeen: 1700000001 },
