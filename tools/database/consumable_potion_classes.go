@@ -62,7 +62,7 @@ func AddPotionClasses(db *WowDatabase) error {
 
 		granted := stats.FromProtoArray(consumable.Stats)
 		for _, versus := range consumable.MobTypeStats {
-			granted = granted.Add(stats.FromProtoMap(versus.Stats))
+			granted = granted.Add(stats.FromUnitStatsProto(versus.UnitStats))
 		}
 		if misc {
 			granted[stats.Health] += granted[stats.Stamina]

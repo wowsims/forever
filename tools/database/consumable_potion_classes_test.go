@@ -82,7 +82,7 @@ func TestPotionClassesCountMobTypeStats(t *testing.T) {
 	editRow(t, host, func(s *spelldata.Spell) { s.Effects = nil })
 	db := NewWowDatabase()
 	db.Consumables[1] = &proto.Consumable{Id: 1, Type: proto.ConsumableType_ConsumableTypePotion,
-		MobTypeStats: []*proto.MobTypeStats{{MobTypes: []proto.MobType{proto.MobType_MobTypeDemon}, Stats: map[int32]float64{int32(stats.AttackPower): 1}}},
+		MobTypeStats: []*proto.MobTypeStats{{MobTypes: []proto.MobType{proto.MobType_MobTypeDemon}, UnitStats: stats.Stats{stats.AttackPower: 1}.ToUnitStatsProto()}},
 		ItemEffects:  []*proto.ItemEffect{{BuffId: host}}}
 	if err := AddPotionClasses(db); err != nil {
 		t.Fatal(err)

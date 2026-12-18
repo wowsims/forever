@@ -1,8 +1,9 @@
-import { EnchantType, EquipmentSpec, ItemSpec, ItemType } from '@generated/proto/common';
+import { EnchantType, EquipmentSpec, ItemSpec, ItemType, Stat } from '@generated/proto/common';
 import { SimDatabase, SimEnchant } from '@generated/proto/db';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Database } from './database';
+import { Stats } from './stats';
 
 // `Database.get` memoises its load in module scope, so every case resets the module registry to get
 // a fresh memo rather than sharing one across tests.
@@ -155,6 +156,36 @@ describe('Database.get', () => {
 		const db = await Database.get();
 
 		expect(db.getEnchantsByEffectId(1897).map(enchant => enchant.name)).toEqual([enchants[0].name, enchants[1].name]);
+	}, 30000);
+
+	it("moves an older payload's area, mob type and zone stats into their unit stats once", async () => {
+		const legacy = { [Stat.StatAgility]: 16 };
+		const body = {
+			items: [
+				{
+					id: 10,
+					scalingOptions: {
+						0: { areaStats: [{ areaType: 'AreaTypeSnowy', stats: legacy }], mobTypeStats: [{ mobTypes: ['MobTypeUndead'], stats: legacy }] },
+					},
+				},
+				{ id: 11, scalingOptions: { 0: { areaStats: [{ areaType: 'AreaTypeSnowy', stats: legacy, unitStats: { stats: [0, 7] } }] } } },
+			],
+			consumables: [{ id: 5, zoneStats: [{ zoneIds: [1], stats: legacy }] }],
+		};
+		vi.stubGlobal('fetch', withFirstSeen(vi.fn().mockResolvedValue({ json: () => Promise.resolve(body) })));
+
+		const Database = await freshDatabase();
+		const db = await Database.get();
+
+		const legacyItem = db.getItemById(10)!.scalingOptions[0];
+		const entries = [legacyItem.areaStats[0], legacyItem.mobTypeStats[0], db.getConsumable(5)!.zoneStats[0]];
+		expect(entries.map(entry => [entry.stats, Stats.fromProto(entry.unitStats).getStat(Stat.StatAgility)])).toEqual([
+			[{}, 16],
+			[{}, 16],
+			[{}, 16],
+		]);
+		const both = db.getItemById(11)!.scalingOptions[0].areaStats[0];
+		expect([both.stats, Stats.fromProto(both.unitStats).getStat(Stat.StatAgility)]).toEqual([{}, 7]);
 	}, 30000);
 
 	it('lists the raid zones some item drops in, by name', async () => {

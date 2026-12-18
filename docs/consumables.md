@@ -320,13 +320,13 @@ default the Hit food picker shows for the melee and ranged specs and not for the
 **Mob type stats.** A versus aura (`spelldata.VersusAura`) is `A_MOD_MELEE_ATTACK_POWER_VERSUS`,
 `A_MOD_RANGED_ATTACK_POWER_VERSUS`, `A_MOD_FLAT_SPELL_DAMAGE_VERSUS` or `A_MOD_DAMAGE_DONE_CREATURE`, the last both
 physical and spell damage. It grants its stats only against the creature types its misc value masks. Its amount
-goes into `mob_type_stats` (`mobTypeStats` in db.json, `MobTypeStats` in `proto/common.proto`) under the mob types
-that mask names (`spelldata.MobTypes`). Potion of Demon Slaying 9224 lists 180 attack power under Demon, and
+goes into the `unit_stats` of a `mob_type_stats` entry (`mobTypeStats` in db.json, `MobTypeStats` in
+`proto/common.proto`) under the mob types that mask names (`spelldata.MobTypes`). Potion of Demon Slaying 9224 lists 180 attack power under Demon, and
 Potion of Elemental Purging 250954 lists 105 spell damage under Elemental. A versus aura whose mask names no mob type
 is listed as a plain stat.
 
-**Zone stats.** A Natural flask's zone bonus goes into `zone_stats` (`zoneStats`, `ZoneStats`) under
-the zones it applies in, as [the Natural flasks](#writing-an-effect-by-hand-the-natural-flasks)
+**Zone stats.** A Natural flask's zone bonus goes into the `unit_stats` of a `zone_stats` entry (`zoneStats`,
+`ZoneStats`) under the zones it applies in, as [the Natural flasks](#writing-an-effect-by-hand-the-natural-flasks)
 describe.
 
 The settings read these lists as described under [What the settings offer](#what-the-settings-offer).
@@ -399,7 +399,8 @@ flask's `zone_stats` (`zoneStats` in db.json). It lists it at the rating one per
 The zones are those of `NaturalFlaskZones`: Mount Hyjal 616, Hyjal Summit 16597 and The Barrow Deeps 16871, which only
 the tooltip names. The pickers count those stats toward a flask's EP while the encounter is in one of the zones, as the
 sim applies them. One rating feeds the physical and the spell percent alike, so a flask
-that grants both lists the rating once. The sim reads the rows, not those stats.
+that grants both lists the rating once. A flask that grants one of them lists that channel's percents, as
+`ratingsOf` lists a consumable's own stats. The sim reads the rows, not those stats.
 
 ## Adding a consumable the rows do not support
 

@@ -66,19 +66,28 @@ message ReducedCasterWeaponDamage {
 
 message AreaStats {
 	AreaType area_type = 1;
-	map<int32, double> stats = 2; // keys are the numeric values of Stat
+	// Deprecated: unit_stats holds the stats. The field stays so an older payload decodes, and the sim and the UI
+	// copy it into unit_stats when they load one. Keys are the numeric values of Stat.
+	map<int32, double> stats = 2;
+	UnitStats unit_stats = 3; // Pseudo stats as an item states them: ranged hit and crit include the melee share.
 }
 
 // Stats that only apply against a target of one of these mob types.
 message MobTypeStats {
 	repeated MobType mob_types = 1;
-	map<int32, double> stats = 2; // keys are the numeric values of Stat
+	// Deprecated: unit_stats holds the stats. The field stays so an older payload decodes, and the sim and the UI
+	// copy it into unit_stats when they load one. Keys are the numeric values of Stat.
+	map<int32, double> stats = 2;
+	UnitStats unit_stats = 3; // Pseudo stats as an item states them: ranged hit and crit include the melee share.
 }
 
 // Stats that only apply while the encounter is in one of these zones, by AreaTable id.
 message ZoneStats {
 	repeated int32 zone_ids = 1;
-	map<int32, double> stats = 2; // keys are the numeric values of Stat
+	// Deprecated: unit_stats holds the stats. The field stays so an older payload decodes, and the sim and the UI
+	// copy it into unit_stats when they load one. Keys are the numeric values of Stat.
+	map<int32, double> stats = 2;
+	UnitStats unit_stats = 3; // Pseudo stats as an item states them: ranged hit and crit include the melee share.
 }
 
 enum Spec {

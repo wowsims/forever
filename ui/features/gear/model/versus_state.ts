@@ -1,9 +1,9 @@
 import { type VersusEffect, VersusEffectKind } from '@generated/proto/api';
-import { type AreaType, CreatureFamily, MobType, type Stat, type Target } from '@generated/proto/common';
+import { type AreaType, CreatureFamily, MobType, PseudoStat, Stat, type Target, type UnitStats } from '@generated/proto/common';
 import type { UIItem } from '@generated/proto/ui';
 import i18n from '@i18n/config';
-import { translateAreaType, translateCreatureFamily, translateMobType, translateSpellSchool, translateStat } from '@i18n/localization';
-import { signedStatAmount } from '@sim/proto/stats';
+import { translateAreaType, translateCreatureFamily, translateMobType, translatePseudoStat, translateSpellSchool, translateStat } from '@i18n/localization';
+import { signedStatAmount, Stats } from '@sim/proto/stats';
 import { targetMobType } from '@sim/proto/target';
 import type { PillTone } from '@ui-kit/Pill';
 
@@ -113,9 +113,77 @@ export const versusStatLines = (stats: { [key: number]: number }): Array<string>
 		return `${signedStatAmount(stat, amount)} ${translateStat(stat)}`;
 	});
 
+/** The stats a conditional entry's unit stats hold, by Stat, leaving out zeros. */
+export const statMapOf = (unitStats: UnitStats | undefined): Record<number, number> =>
+	Object.fromEntries(
+		Stats.fromProto(unitStats)
+			.asProtoArray()
+			.flatMap((value, stat) => (value !== 0 ? [[stat, value]] : [])),
+	);
+
+// The hit and crit percents by channel, each with the rating whose name stands for all three.
+const PERCENT_CHANNELS = [
+	{
+		rating: Stat.StatHitRating,
+		melee: PseudoStat.PseudoStatMeleeHitPercent,
+		ranged: PseudoStat.PseudoStatRangedHitPercent,
+		spell: PseudoStat.PseudoStatSpellHitPercent,
+	},
+	{
+		rating: Stat.StatCritRating,
+		melee: PseudoStat.PseudoStatMeleeCritPercent,
+		ranged: PseudoStat.PseudoStatRangedCritPercent,
+		spell: PseudoStat.PseudoStatSpellCritPercent,
+	},
+];
+
+export interface StatAmount {
+	key: string;
+	stat?: Stat;
+	name: string;
+	/** Signed, as "+35" or "+1%". */
+	amount: string;
+}
+
+/**
+ * Each stat and percent a conditional entry's unit stats hold. A ranged percent holds the melee share, so one equal to
+ * the melee percent is left out, and a percent equal on all three channels reads as one, "+1% Crit".
+ */
+export const unitStatAmounts = (unitStats: UnitStats | undefined): Array<StatAmount> => {
+	const percents = new Map<PseudoStat, number>();
+	unitStats?.pseudoStats.forEach((value, pseudoStat) => value !== 0 && percents.set(pseudoStat, value));
+	const percentAmount = (value: number) => `${value > 0 ? '+' : ''}${Number(value.toFixed(2))}%`;
+	const channels: Array<StatAmount> = [];
+	for (const { rating, melee, ranged, spell } of PERCENT_CHANNELS) {
+		const value = percents.get(melee);
+		if (value === undefined || percents.get(ranged) !== value) continue;
+		percents.delete(ranged);
+		if (percents.get(spell) !== value) continue;
+		percents.delete(melee);
+		percents.delete(spell);
+		channels.push({ key: `percent-${Stat[rating]}`, name: translateStat(rating), amount: percentAmount(value) });
+	}
+	return [
+		...Object.entries(statMapOf(unitStats)).map(([key, value]) => {
+			const stat = Number(key) as Stat;
+			return { key: `stat-${stat}`, stat, name: translateStat(stat), amount: signedStatAmount(stat, value) };
+		}),
+		...channels,
+		...[...percents].map(([pseudoStat, value]) => ({
+			key: `percent-${PseudoStat[pseudoStat]}`,
+			name: translatePseudoStat(pseudoStat),
+			amount: percentAmount(value),
+		})),
+	];
+};
+
+/** Each stat and percent as "+35 Spell Damage" or "+1% Crit". */
+export const versusUnitStatLines = (unitStats: UnitStats | undefined): Array<string> =>
+	unitStatAmounts(unitStats).map(({ name, amount }) => `${amount} ${name}`);
+
 export const versusEffectFactor = (effect: VersusEffect): string => {
 	if (effect.kind === VersusEffectKind.VersusEffectKindStats) {
-		return i18n.t('sidebar.character_stats.versus.effect_stats', { stats: versusStatLines(effect.stats).join(', ') });
+		return i18n.t('sidebar.character_stats.versus.effect_stats', { stats: versusUnitStatLines(effect.unitStats).join(', ') });
 	}
 	if (effect.schoolDamage) {
 		const { min, max, school } = effect.schoolDamage;

@@ -53,6 +53,14 @@ func addToDatabase(newDB *proto.SimDatabase) {
 
 	for _, v := range newDB.Items {
 		if _, ok := itemsByID[v.Id]; !ok {
+			for _, opts := range v.ScalingOptions {
+				for _, entry := range opts.GetAreaStats() {
+					upgradeBucketStats(&entry.UnitStats, &entry.Stats)
+				}
+				for _, entry := range opts.GetMobTypeStats() {
+					upgradeBucketStats(&entry.UnitStats, &entry.Stats)
+				}
+			}
 			itemsByID[v.Id] = ItemFromProto(v)
 		}
 	}
@@ -77,6 +85,12 @@ func addToDatabase(newDB *proto.SimDatabase) {
 	}
 	for _, v := range newDB.Consumables {
 		if _, ok := consumablesByID[v.Id]; !ok {
+			for _, entry := range v.MobTypeStats {
+				upgradeBucketStats(&entry.UnitStats, &entry.Stats)
+			}
+			for _, entry := range v.ZoneStats {
+				upgradeBucketStats(&entry.UnitStats, &entry.Stats)
+			}
 			consumablesByID[v.Id] = ConsumableFromProto(v)
 		}
 	}
@@ -85,6 +99,18 @@ func addToDatabase(newDB *proto.SimDatabase) {
 			spellEffectsById[v.Id] = v
 		}
 	}
+}
+
+// Moves a payload's stats from the deprecated map into unit_stats, which wins where both are set, and clears the
+// map, so no reader counts both.
+func upgradeBucketStats(unitStats **proto.UnitStats, legacy *map[int32]float64) {
+	if len(*legacy) == 0 {
+		return
+	}
+	if *unitStats == nil {
+		*unitStats = stats.FromProtoMap(*legacy).ToUnitStatsProto()
+	}
+	*legacy = nil
 }
 
 type ItemEffectRandPropPoints struct {
@@ -631,7 +657,7 @@ func (item *Item) areaStats(encounter *Encounter) stats.Stats {
 	var sum stats.Stats
 	for _, areaStats := range item.ScalingOptions[0].GetAreaStats() {
 		if encounter.InArea(areaStats.AreaType) {
-			sum = sum.Add(stats.FromProtoMap(areaStats.Stats))
+			sum = sum.Add(stats.FromUnitStatsProto(areaStats.UnitStats))
 		}
 	}
 	return sum
@@ -653,12 +679,12 @@ func (equipment Equipment) areaStatsProto() []*proto.AreaStats {
 			continue
 		}
 		for _, areaStats := range item.ScalingOptions[0].GetAreaStats() {
-			byArea[areaStats.AreaType] = byArea[areaStats.AreaType].Add(stats.FromProtoMap(areaStats.Stats))
+			byArea[areaStats.AreaType] = byArea[areaStats.AreaType].Add(stats.FromUnitStatsProto(areaStats.UnitStats))
 		}
 	}
 	var areaStats []*proto.AreaStats
 	for _, areaType := range slices.Sorted(maps.Keys(byArea)) {
-		areaStats = append(areaStats, &proto.AreaStats{AreaType: areaType, Stats: byArea[areaType].ToProtoMap()})
+		areaStats = append(areaStats, &proto.AreaStats{AreaType: areaType, UnitStats: byArea[areaType].ToUnitStatsProto()})
 	}
 	return areaStats
 }

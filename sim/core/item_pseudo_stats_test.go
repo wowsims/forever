@@ -1,10 +1,13 @@
 package core
 
 import (
+	"maps"
 	"math"
+	"slices"
 	"testing"
 
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
@@ -164,6 +167,91 @@ func TestReducedCasterDpsSuffixSwapsTheWeaponDamage(t *testing.T) {
 		item := equipment.MainHand()
 		if item.WeaponDamageMin != tc.min || item.WeaponDamageMax != tc.max || item.UnroundedDPS != tc.dps {
 			t.Errorf("%s: damage %v-%v at %v DPS, want %v-%v at %v", tc.name, item.WeaponDamageMin, item.WeaponDamageMax, item.UnroundedDPS, tc.min, tc.max, tc.dps)
+		}
+	}
+}
+
+// Legguards of Bitter Cold's (278611) Snowy crit joins in the area alone, ranged crit counts once, and swaps follow the item.
+func TestAreaPseudoStatsApplyInTheArea(t *testing.T) {
+	const snowySwordID, plainSwordID int32 = 990108, 990109
+	critPseudoStats := make([]float64, stats.PseudoStatsLen)
+	for _, pseudoStat := range []proto.PseudoStat{proto.PseudoStat_PseudoStatMeleeCritPercent, proto.PseudoStat_PseudoStatRangedCritPercent, proto.PseudoStat_PseudoStatSpellCritPercent} {
+		critPseudoStats[pseudoStat] = 1
+	}
+	sword := func(id int32, areaStats []*proto.AreaStats) *proto.SimItem {
+		return &proto.SimItem{Id: id, Name: "Test Snowy Sword", Type: proto.ItemType_ItemTypeWeapon, WeaponType: proto.WeaponType_WeaponTypeSword,
+			HandType: proto.HandType_HandTypeOneHand, WeaponSpeed: 2.6, ScalingOptions: map[int32]*proto.ScalingItemProperties{
+				0: {WeaponDamageMin: 50, WeaponDamageMax: 90, AreaStats: areaStats},
+			}}
+	}
+	AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{
+		sword(snowySwordID, []*proto.AreaStats{{AreaType: proto.AreaType_AreaTypeSnowy, UnitStats: &proto.UnitStats{PseudoStats: critPseudoStats}}}),
+		sword(plainSwordID, nil),
+	}})
+
+	inSnow := weaponTestEncounter()
+	inSnow.AreaTypes = []proto.AreaType{proto.AreaType_AreaTypeSnowy}
+	reset := func(raid *proto.Raid, encounter *proto.Encounter) (*Simulation, *Character) {
+		sim := NewSim(&proto.RaidSimRequest{SimOptions: &proto.SimOptions{RandomSeed: 1}, Raid: raid, Encounter: encounter}, simsignals.CreateSignals())
+		sim.Reset()
+		return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
+	}
+	_, plain := reset(weaponTestRaid(proto.Race_RaceHuman, WeaponTestSlots(plainSwordID, 0, 0), nil), inSnow)
+	wantCrit := func(name string, character *Character, bonus float64) {
+		t.Helper()
+		for _, want := range []struct {
+			stat  stats.Stat
+			bonus float64
+		}{
+			{stats.PhysicalCritPercent, bonus},
+			{stats.RangedCritPercent, 0},
+			{stats.SpellCritPercent, bonus},
+		} {
+			if got := character.GetStat(want.stat) - plain.GetStat(want.stat); math.Abs(got-want.bonus) > 1e-9 {
+				t.Errorf("%s: %s %v over the plain sword's, want %v", name, want.stat.StatName(), got, want.bonus)
+			}
+		}
+	}
+
+	raid := weaponTestRaid(proto.Race_RaceHuman, WeaponTestSlots(snowySwordID, 0, 0), WeaponTestSlots(plainSwordID, 0, 0))
+	sheet := ComputeStats(&proto.ComputeStatsRequest{Raid: raid, Encounter: inSnow}).RaidStats.Parties[0].Players[0].AreaStats
+	if len(sheet) != 1 || sheet[0].AreaType != proto.AreaType_AreaTypeSnowy || !slices.Equal(sheet[0].UnitStats.GetPseudoStats(), critPseudoStats[:proto.PseudoStat_PseudoStatRangedCritPercent+1]) {
+		t.Errorf("the sheet lists area stats %v, want the sword's crit in Snowy areas as the item states it", sheet)
+	}
+	sim, character := reset(raid, inSnow)
+	wantCrit("worn in a Snowy area", character, 1)
+	character.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Swap1, false)
+	wantCrit("swapped off", character, 0)
+	character.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Main, false)
+	wantCrit("swapped back on", character, 1)
+
+	_, outside := reset(raid, weaponTestEncounter())
+	wantCrit("worn outside the area", outside, 0)
+}
+
+// A deprecated stats map loads as unit stats, and unit stats count alone where a payload sets both.
+func TestDeprecatedBucketStatsLoadOnce(t *testing.T) {
+	const legacyID, bothID int32 = 990110, 990111
+	legacy := map[int32]float64{int32(stats.AttackPower): 29}
+	unitStats := stats.Stats{stats.AttackPower: 29}.ToUnitStatsProto()
+	ring := func(id int32, unitStats *proto.UnitStats) *proto.SimItem {
+		return &proto.SimItem{Id: id, Name: "Test Legacy Ring", Type: proto.ItemType_ItemTypeFinger, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {
+			AreaStats:    []*proto.AreaStats{{AreaType: proto.AreaType_AreaTypeSnowy, Stats: maps.Clone(legacy), UnitStats: unitStats}},
+			MobTypeStats: []*proto.MobTypeStats{{MobTypes: []proto.MobType{proto.MobType_MobTypeUndead}, Stats: maps.Clone(legacy), UnitStats: unitStats}},
+		}}}
+	}
+	AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{ring(legacyID, nil), ring(bothID, unitStats)}})
+
+	for _, id := range []int32{legacyID, bothID} {
+		opts := GetItemByID(id).ScalingOptions[0]
+		area, mobType := opts.AreaStats[0], opts.MobTypeStats[0]
+		if len(area.Stats) != 0 || len(mobType.Stats) != 0 {
+			t.Errorf("item %d keeps the deprecated maps %v and %v, want them cleared", id, area.Stats, mobType.Stats)
+		}
+		for _, got := range []*proto.UnitStats{area.UnitStats, mobType.UnitStats} {
+			if stats.FromUnitStatsProto(got) != (stats.Stats{stats.AttackPower: 29}) {
+				t.Errorf("item %d loads unit stats %v, want 29 attack power", id, got)
+			}
 		}
 	}
 }

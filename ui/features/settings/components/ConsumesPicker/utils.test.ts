@@ -310,11 +310,11 @@ describe('consumeConfigs', () => {
 		it("orders again when the target's mob type or the zone changes, on the configs already built", () => {
 			const slaying = Consumable.create({
 				...potion(1, 'Slaying', 0),
-				mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeDemon], stats: { [Stat.StatStrength]: 20 } })],
+				mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeDemon], unitStats: Stats.fromMap({ [Stat.StatStrength]: 20 }).toProto() })],
 			});
 			const natural = Consumable.create({
 				...potion(2, 'Natural', 0, strength(5)),
-				zoneStats: [ZoneStats.create({ zoneIds: [101, 102], stats: { [Stat.StatStrength]: 20 } })],
+				zoneStats: [ZoneStats.create({ zoneIds: [101, 102], unitStats: Stats.fromMap({ [Stat.StatStrength]: 20 }).toProto() })],
 			});
 			const potions = dbOf([slaying, natural, potion(3, 'Strong', 0, strength(10))]);
 			const { player, state } = playerOf({ epWeights: Stats.fromMap({ [Stat.StatStrength]: 1 }) });
@@ -798,9 +798,11 @@ describe('consumeConfigs on outclassed foods', () => {
 
 	it('neither hides nor is hidden by a food granting a stat only against some mob types or in some zones', () => {
 		const slaying = meal(5, 'Slaying Pie', 40, strength(20), {
-			mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeDemon], stats: { [Stat.StatStrength]: 20 } })],
+			mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeDemon], unitStats: Stats.fromMap({ [Stat.StatStrength]: 20 }).toProto() })],
 		});
-		const local = meal(6, 'Local Bread', 1, strength(5), { zoneStats: [ZoneStats.create({ zoneIds: [101], stats: { [Stat.StatStrength]: 20 } })] });
+		const local = meal(6, 'Local Bread', 1, strength(5), {
+			zoneStats: [ZoneStats.create({ zoneIds: [101], unitStats: Stats.fromMap({ [Stat.StatStrength]: 20 }).toProto() })],
+		});
 		const { player } = eater();
 		expect(offered(consumeConfigs(player, dbOf([slaying, plain, local])).food, player)).toEqual([5, 2, 6]);
 	});

@@ -1,5 +1,5 @@
-import { conditionName, type VersusChip, versusStatLines } from '@features/gear/model/versus_state';
-import { ArmorType, Class, HandType, ItemType, PseudoStat, RangedWeaponType, SpellSchool, Stat, WeaponType } from '@generated/proto/common';
+import { conditionName, statMapOf, unitStatAmounts, type VersusChip, versusStatLines } from '@features/gear/model/versus_state';
+import { ArmorType, Class, HandType, ItemType, PseudoStat, RangedWeaponType, SpellSchool, Stat, type UnitStats, WeaponType } from '@generated/proto/common';
 import { RepLevel, type UIEnchant as Enchant, type UIItem as Item } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { getMobTypeI18nKey } from '@i18n/entity_mapping';
@@ -285,7 +285,7 @@ const mobTypeLines = (item: Item, folded: Record<number, Record<number, number>>
 	(item.scalingOptions[0]?.mobTypeStats ?? []).flatMap(entry =>
 		entry.mobTypes.flatMap(mobType => {
 			const left: Record<number, number> = {};
-			for (const [stat, value] of Object.entries(entry.stats)) {
+			for (const [stat, value] of Object.entries(statMapOf(entry.unitStats))) {
 				const rest = value - (folded[mobType]?.[Number(stat)] ?? 0);
 				if (rest > 1e-6) left[Number(stat)] = rest;
 			}
@@ -311,15 +311,18 @@ const mobTypeLines = (item: Item, folded: Record<number, Record<number, number>>
 // It greys out when no target matches.
 const areaLines = (item: Item, versus: ReadonlyArray<VersusChip> | undefined): Array<GameTooltipLine> =>
 	(item.scalingOptions[0]?.areaStats ?? []).map(entry => ({
-		left: t('versus_equip_area', { stats: versusStatsText(entry.stats), area: conditionName({ kind: 'area', value: entry.areaType }) }),
+		left: t('versus_equip_area', { stats: versusStatsText(entry.unitStats), area: conditionName({ kind: 'area', value: entry.areaType }) }),
 		tone: versusTone(versus, 'area', entry.areaType),
 	}));
 
 // An attack power bonus is melee and ranged both, so the ranged one is written only beyond it, as on the item's own stats.
-const versusStatsText = (stats: { [key: number]: number }) => {
-	const shown = { ...stats };
-	if ((shown[Stat.StatRangedAttackPower] ?? 0) <= (shown[Stat.StatAttackPower] ?? 0)) delete shown[Stat.StatRangedAttackPower];
-	return versusStatLines(shown).join(', ');
+const versusStatsText = (unitStats: UnitStats | undefined) => {
+	const stats = statMapOf(unitStats);
+	const rangedShown = (stats[Stat.StatRangedAttackPower] ?? 0) > (stats[Stat.StatAttackPower] ?? 0);
+	return unitStatAmounts(unitStats)
+		.filter(({ stat }) => rangedShown || stat !== Stat.StatRangedAttackPower)
+		.map(({ name, amount }) => `${amount} ${name}`)
+		.join(', ');
 };
 
 // A spell line's sentences, the one naming a mob type, family or area no target matches greyed out, such as Ironfoe's

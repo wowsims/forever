@@ -1,6 +1,6 @@
 import type { VersusBonusSet } from '@features/character-stats/components/CharacterStats/VersusBonuses';
 import { type MeleeCritCapInfo, VersusEffectKind } from '@generated/proto/api';
-import { ActionID, AreaType, CreatureFamily, MobType, PseudoStat, RangedWeaponType, Stat, Target } from '@generated/proto/common';
+import { ActionID, AreaStats, AreaType, CreatureFamily, MobType, PseudoStat, RangedWeaponType, Stat, Target } from '@generated/proto/common';
 import { Consumable } from '@generated/proto/db';
 import { UIItem } from '@generated/proto/ui';
 import { type StatAttribution, Stats, type UnitStat } from '@sim/proto/stats';
@@ -72,7 +72,7 @@ export const VERSUS_ZONES = {
 		Consumable.create({
 			id: 274274,
 			name: 'Flask of Natural Aggression',
-			zoneStats: [{ zoneIds: [616, 16597, 16871, 17185], stats: { [Stat.StatCritRating]: 28 } }],
+			zoneStats: [{ zoneIds: [616, 16597, 16871, 17185], unitStats: Stats.fromMap({ [Stat.StatCritRating]: 28 }).toProto() }],
 		}),
 	],
 	zoneId: 16597,
@@ -81,8 +81,8 @@ export const VERSUS_ZONES = {
 
 const itemSource = (itemId: number) => ActionID.create({ rawId: { oneofKind: 'itemId', itemId } });
 const spellSource = (spellId: number) => ActionID.create({ rawId: { oneofKind: 'spellId', spellId } });
-const humanoidStats = { [Stat.StatAttackPower]: 6, [Stat.StatRangedAttackPower]: 6 };
-const undeadStats = { [Stat.StatAttackPower]: 18, [Stat.StatRangedAttackPower]: 18 };
+const humanoidStats = Stats.fromMap({ [Stat.StatAttackPower]: 6, [Stat.StatRangedAttackPower]: 6 }).toProto();
+const undeadStats = Stats.fromMap({ [Stat.StatAttackPower]: 18, [Stat.StatRangedAttackPower]: 18 }).toProto();
 
 /** A Troll hunter with Beast Slaying, The Jaw Breaker and Humanoid Slaying against Humanoids, Gargoyle Slashers against Undead, an area ring, items whose spells deal, restore or last more against some targets, the Chain of the Scarlet Crusade 4-piece's damage against Undead, and area factors: Golden Banana's in Forest and Grassland, Darkmoon Card: Heroism's and the Krol'dok Battlegear 4-piece's in Strongholds and Cities. */
 export const VERSUS_BONUSES: VersusBonusSet = {
@@ -96,23 +96,30 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 		},
 		{
 			mobType: MobType.MobTypeHumanoid,
-			stats: humanoidStats,
+			stats: {},
+			unitStats: humanoidStats,
 			damageMultiplier: 1.03,
 			critDamageMultiplier: 1.03,
 			sources: [
-				{ actionId: itemSource(22322), stats: humanoidStats, damageMultiplier: 1, critDamageMultiplier: 1 },
+				{ actionId: itemSource(22322), stats: {}, unitStats: humanoidStats, damageMultiplier: 1, critDamageMultiplier: 1 },
 				{ actionId: spellSource(19153), stats: {}, damageMultiplier: 1.03, critDamageMultiplier: 1.03 },
 			],
 		},
 		{
 			mobType: MobType.MobTypeUndead,
-			stats: undeadStats,
+			stats: {},
+			unitStats: undeadStats,
 			damageMultiplier: 1,
 			critDamageMultiplier: 1,
-			sources: [{ actionId: itemSource(13957), stats: undeadStats, damageMultiplier: 1, critDamageMultiplier: 1 }],
+			sources: [{ actionId: itemSource(13957), stats: {}, unitStats: undeadStats, damageMultiplier: 1, critDamageMultiplier: 1 }],
 		},
 	],
-	areaStats: [{ areaType: AreaType.AreaTypeForestGrassland, stats: { [Stat.StatAttackPower]: 28, [Stat.StatHitRating]: 10 } }],
+	areaStats: [
+		AreaStats.create({
+			areaType: AreaType.AreaTypeForestGrassland,
+			unitStats: Stats.fromMap({ [Stat.StatAttackPower]: 28, [Stat.StatHitRating]: 10 }).toProto(),
+		}),
+	],
 	versusEffects: [
 		{
 			itemId: 22268,
@@ -124,7 +131,8 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindStats,
 			areaTypes: [],
 			amount: 0,
-			stats: { [Stat.StatSpellDamage]: 35 },
+			stats: {},
+			unitStats: Stats.fromMap({ [Stat.StatSpellDamage]: 35 }).toProto(),
 		},
 		{
 			itemId: 280032,

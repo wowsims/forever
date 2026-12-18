@@ -228,12 +228,12 @@ describe('relevanceFor', () => {
 		const slaying = consumable({
 			id: 5,
 			type: ConsumableType.ConsumableTypePotion,
-			mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeDemon], stats: { [Stat.StatAttackPower]: 20 } })],
+			mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeDemon], unitStats: Stats.fromMap({ [Stat.StatAttackPower]: 20 }).toProto() })],
 		});
 		const natural = consumable({
 			id: 6,
 			type: ConsumableType.ConsumableTypeFlask,
-			zoneStats: [ZoneStats.create({ zoneIds: [101], stats: { [Stat.StatHitRating]: 20 } })],
+			zoneStats: [ZoneStats.create({ zoneIds: [101], unitStats: Stats.fromMap({ [Stat.StatHitRating]: 20 }).toProto() })],
 		});
 		let shown = statsOf([Stat.StatAttackPower, Stat.StatHitRating]);
 		const relevant = relevanceFor([slaying, natural], db, () => shown);
@@ -265,12 +265,12 @@ describe('consumableUniverse', () => {
 		const slaying = consumable({
 			id: 9,
 			type: ConsumableType.ConsumableTypePotion,
-			mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeDemon], stats: { [Stat.StatAttackPower]: 20 } })],
+			mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeDemon], unitStats: Stats.fromMap({ [Stat.StatAttackPower]: 20 }).toProto() })],
 		});
 		const natural = consumable({
 			id: 10,
 			type: ConsumableType.ConsumableTypeFlask,
-			zoneStats: [ZoneStats.create({ zoneIds: [101], stats: { [Stat.StatHitRating]: 20 } })],
+			zoneStats: [ZoneStats.create({ zoneIds: [101], unitStats: Stats.fromMap({ [Stat.StatHitRating]: 20 }).toProto() })],
 		});
 		const keys = consumableUniverse([slaying, natural], db).map(stat => stat.getKey());
 		expect(new Set(keys)).toEqual(new Set(['StatAttackPower', 'StatHitRating']));

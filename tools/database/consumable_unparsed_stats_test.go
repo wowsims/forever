@@ -9,6 +9,7 @@ import (
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
+	"github.com/wowsims/forever/sim/core/stats"
 	googleProto "google.golang.org/protobuf/proto"
 )
 
@@ -87,7 +88,7 @@ func TestUnparsedStatsListChannelPercentsAndZoneBonus(t *testing.T) {
 		consumable := db.Consumables[id]
 		var wantZoneStats []*proto.ZoneStats
 		if want.zoneStats != nil {
-			wantZoneStats = []*proto.ZoneStats{{ZoneIds: forever.NaturalFlaskZones, Stats: want.zoneStats}}
+			wantZoneStats = []*proto.ZoneStats{{ZoneIds: forever.NaturalFlaskZones, UnitStats: stats.FromProtoMap(want.zoneStats).ToUnitStatsProto()}}
 		}
 		if !slices.EqualFunc(consumable.ZoneStats, wantZoneStats, func(a, b *proto.ZoneStats) bool { return googleProto.Equal(a, b) }) {
 			t.Errorf("%d lists zone stats %v, want %v", id, consumable.ZoneStats, wantZoneStats)
@@ -144,7 +145,7 @@ func TestUnparsedStatsListVersusStatsUnderTheirMobTypes(t *testing.T) {
 			if e.Average() == 0 || len(mobTypes) == 0 {
 				t.Fatalf("%d's versus aura states %v against %v, want an amount against some mob type", id, e.Average(), mobTypes)
 			}
-			want = append(want, &proto.MobTypeStats{MobTypes: mobTypes, Stats: map[int32]float64{int32(v.stat): e.Average()}})
+			want = append(want, &proto.MobTypeStats{MobTypes: mobTypes, UnitStats: stats.FromProtoMap(map[int32]float64{int32(v.stat): e.Average()}).ToUnitStatsProto()})
 		}
 		got := db.Consumables[id]
 		if len(got.Stats) != 0 || len(got.PseudoStats) != 0 {
@@ -172,8 +173,27 @@ func TestUnparsedStatsListAVersusStatWithNoMobTypeAsAPlainStat(t *testing.T) {
 	if len(consumable.Stats) <= int(stat) || consumable.Stats[stat] != row.Effects[0].Average() {
 		t.Errorf("lists stats %v, want %v %v from the aura that names no mob type", consumable.Stats, stat, row.Effects[0].Average())
 	}
-	want := []*proto.MobTypeStats{{MobTypes: spelldata.MobTypes(demons), Stats: map[int32]float64{int32(stat): row.Effects[1].Average()}}}
+	want := []*proto.MobTypeStats{{MobTypes: spelldata.MobTypes(demons), UnitStats: stats.FromProtoMap(map[int32]float64{int32(stat): row.Effects[1].Average()}).ToUnitStatsProto()}}
 	if !slices.EqualFunc(consumable.MobTypeStats, want, func(a, b *proto.MobTypeStats) bool { return googleProto.Equal(a, b) }) {
 		t.Errorf("lists mob type stats %v, want %v", consumable.MobTypeStats, want)
+	}
+}
+
+// A Natural flask zone bonus that reaches the physical channel alone lists melee and ranged hit as its unit stats' percents.
+func TestUnparsedStatsListAOneChannelZoneBonusAsPercents(t *testing.T) {
+	const accuracy, bonusSpell int32 = 274273, 1293740
+	editRow(t, bonusSpell, func(s *spelldata.Spell) {
+		s.Effects = slices.DeleteFunc(slices.Clone(s.Effects), func(e spelldata.Effect) bool { return e.Aura == dbcenums.A_MOD_SPELL_HIT_CHANCE })
+	})
+	row := spelldata.MustFind(bonusSpell)
+	consumable := &proto.Consumable{Id: accuracy, Name: "Flask of Natural Accuracy", ItemEffects: []*proto.ItemEffect{{BuffId: bonusSpell}}}
+	if err := addUnparsedStats(accuracy, consumable, row); err != nil {
+		t.Fatal(err)
+	}
+
+	hit := row.EffectN(2).Average()
+	want := stats.Stats{stats.PhysicalHitPercent: hit}.ToUnitStatsProto()
+	if len(consumable.ZoneStats) != 1 || !googleProto.Equal(consumable.ZoneStats[0].UnitStats, want) {
+		t.Errorf("lists zone stats %v, want melee and ranged hit %v", consumable.ZoneStats, hit)
 	}
 }
