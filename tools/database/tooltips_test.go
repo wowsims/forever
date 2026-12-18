@@ -7,6 +7,7 @@ import (
 
 	assetsdb "github.com/wowsims/forever/assets/database"
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/stats"
 	"github.com/wowsims/forever/tools/database/dbc"
 	"github.com/wowsims/forever/tools/tooltip"
 )
@@ -49,7 +50,7 @@ func TestItemTooltipFoldedStatsMatchTheItemDatabase(t *testing.T) {
 		}
 		added := map[int32]map[int32]float64{}
 		for _, entry := range parsed.ScalingOptions[0].MobTypeStats {
-			added[int32(entry.MobTypes[0])] = entry.Stats
+			added[int32(entry.MobTypes[0])] = stats.FromUnitStatsProto(entry.UnitStats).ToProtoMap()
 		}
 		gotMobTypes := foldedEquipMobTypeStats(instance, int32(id))
 		if !maps.EqualFunc(gotMobTypes, added, maps.Equal) {

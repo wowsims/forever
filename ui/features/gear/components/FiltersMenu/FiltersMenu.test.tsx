@@ -9,6 +9,7 @@ import {
 	MobType,
 	RangedWeaponType,
 	Stat,
+	UnitStats,
 	WeaponType,
 } from '@generated/proto/common';
 import { DatabaseFilters, FactionFilter, SourceFilterOption, StatFilters, StatSelection, UIItem, UIZone } from '@generated/proto/ui';
@@ -132,7 +133,7 @@ describe('FiltersMenu', () => {
 		];
 		const agility = new Array<number>(Stat.StatAgility + 1).fill(0);
 		agility[Stat.StatAgility] = 5;
-		suffixes = { 7: ItemRandomSuffix.create({ id: 7, stats: agility }) };
+		suffixes = { 7: ItemRandomSuffix.create({ id: 7, unitStats: UnitStats.create({ stats: agility }) }) };
 		setup();
 
 		expect(bonusOptions('filters-item-stats')).toEqual(['StatStrength', 'StatAgility', 'StatStamina']);

@@ -70,7 +70,7 @@ What an on-use grants only against some creature types, or only in some zones, i
 `mob_type_stats` and `zone_stats` in `proto/db.proto`. How each is filled and read is `docs/consumables.md` §Stats
 db.json lists outside the parse and §What the settings offer, which holds the EP order.
 
-- **A conditional stat never goes into `stats`.** The sim reads the rows, never the lists, so a list that is wrong
+- **A conditional stat never goes into the consumable's own `unit_stats`.** The sim reads the rows, never the lists, so a list that is wrong
   moves the settings and no sim number.
 - **A terrain area type is an area group `areaTypeByGroup` maps** (`sim/core/spelldata/area.go`, each entry citing a
   tooltip). Day, night, water and the seasons have no group: only overrides, tooltips and hand-written code name them. A

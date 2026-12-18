@@ -173,7 +173,7 @@ func (enchant *Enchant) ToProtoWithSlots() (*proto.UIEnchant, []EnchantProcSlot)
 		EffectId:           int32(enchant.EffectId),
 		ClassAllowlist:     GetClassesFromClassMask(enchant.ClassMask),
 		ExtraTypes:         []proto.ItemType{},
-		Stats:              stats.Stats{}.ToProtoArray(),
+		UnitStats:          &proto.UnitStats{Stats: stats.Stats{}.ToProtoArray()},
 		Quality:            enchant.Quality.ToProto(),
 		Lvl:                int32(enchant.Lvl),
 		RequiredProfession: GetProfession(enchant.RequiredProfession),
@@ -251,8 +251,7 @@ func (enchant *Enchant) ToProtoWithSlots() (*proto.UIEnchant, []EnchantProcSlot)
 	enchantStats := stats.Stats{}
 	pseudoStats := make([]float64, stats.PseudoStatsLen)
 	processEnchantmentEffects(enchant.Effects, effectArgs, enchant.EffectPoints, &enchantStats, pseudoStats)
-	uiEnchant.Stats = enchantStats.ToProtoArray()
-	uiEnchant.PseudoStats = NullFloat(pseudoStats)
+	uiEnchant.UnitStats = &proto.UnitStats{Stats: enchantStats.ToProtoArray(), PseudoStats: NullFloat(pseudoStats)}
 	for i, effect := range enchant.Effects {
 		if effect == ITEM_ENCHANTMENT_DAMAGE {
 			uiEnchant.WeaponDamage += float64(enchant.EffectPoints[i])

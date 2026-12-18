@@ -94,7 +94,7 @@ func TestEnchantCarriesEquipSpellPseudoStats(t *testing.T) {
 			continue
 		}
 		hit := equipAuraPoints(t, enchantEquipSpell(t, enchant), dbcenums.A_MOD_HIT_CHANCE)
-		pseudoStats := enchant.ToProto().PseudoStats
+		pseudoStats := enchant.ToProto().GetUnitStats().GetPseudoStats()
 		if len(pseudoStats) <= int(proto.PseudoStat_PseudoStatRangedHitPercent) ||
 			pseudoStats[proto.PseudoStat_PseudoStatRangedHitPercent] != hit ||
 			pseudoStats[proto.PseudoStat_PseudoStatMeleeHitPercent] != 0 {
