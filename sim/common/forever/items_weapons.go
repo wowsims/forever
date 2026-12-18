@@ -807,7 +807,7 @@ func init() {
 	// Chance on hit: Deal 70 Arcane damage to the target. Deals 3 times as much damage if the target is
 	// casting.
 	//
-	// A target is casting while a hardcast of its own runs (EV-0316).
+	// Casting target in EV-0316.
 	shared.DamageProcExtras[278665] = func(_ *core.Character, config *core.SpellConfig) {
 		factor := spelldata.MustFind(1309191).EffectAtIndex(1).BaseValue()
 		scaleProcDamage(config, func(sim *core.Simulation, target *core.Unit) float64 {

@@ -33,13 +33,13 @@
 ## Method
 
 1. Take each wearer's own events. Skip a fight that another report holds for the same character.
-2. Split the events into stretches of gear snapshots that show the same main hand and off hand, with Riftbite in one.
+2. Split the events into stretches whose gear snapshots show the same two weapons, Riftbite among them.
 3. In each stretch, count only the events strictly between its first and last proc of 1309191.
 4. Leave out killing blows. A target-side proc never logs on a hit that kills.
 5. Split a dual wielder's landed white swings by hand. Run Otsu's method on log(unmitigatedAmount), which is the
    amount before crits and glancing blows. Pick the hand for each cluster by its mean damage and its swing count
    against the weapon speeds. Drop a stretch whose split is unclear.
-6. Give each proc to the last landed melee hit of the wearer at its millisecond, or 1 to 2 ms before it.
+6. Give each proc to the wearer's last landed melee hit at its millisecond, or 1 to 2 ms before it.
 7. Price a chance per hit at 60 / 1.8 procs per minute.
 
 115 players in 115 reports pass these steps. 24 players have no snapshot that shows the dagger, 52 stretches have
@@ -108,9 +108,13 @@ Every damage event of 1309191 in the reports of the Sources line, from every wea
 
 ## Against a casting target
 
-To find whether the target was casting at each proc, read the full events of the first 25 reports of the Sources
-line, 1B3kV2yvjrMnwq7z to BkRCmNyFjfXtgV9J. Count a target as casting from its `begincast` until its `cast` of the
-same spell, an interrupt of it or its death, and for at most 10 s.
+To find whether the target was casting at each proc, read the full events of the first 25 Sources reports. These run
+from 1B3kV2yvjrMnwq7z to BkRCmNyFjfXtgV9J. Count a target as casting from its `begincast` until the first of these,
+and for at most 10 s:
+
+- its `cast` of the same spell
+- an interrupt of the cast
+- its death
 
 | Plain hit of 1309191 | Target casting | Target not casting |
 | -------------------- | -------------: | -----------------: |
