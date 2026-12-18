@@ -22,11 +22,11 @@ message SimEnchant {
 	int32 effect_id = 1;
 	string name = 2; // Only needed for unit tests.
 	ItemType type = 3; // Only needed for unit tests.
-	repeated double stats = 4; // Deprecated: unit_stats holds them. The field stays so an older payload decodes.
+	reserved 4, 8;
+	reserved "stats", "pseudo_stats";
 	repeated ItemEffect enchant_effects = 5;
 	EnchantType enchant_type = 6;
 	repeated ItemType extra_types = 7;
-	repeated double pseudo_stats = 8; // Deprecated: unit_stats holds them. The field stays so an older payload decodes.
 	double weapon_damage = 9; // Flat damage on the enchanted weapon's minimum and maximum.
 	EnchantProcKind proc_kind = 10;
 	UnitStats unit_stats = 11; // The stats and the pseudo stats, indexed by Stat and PseudoStat.
@@ -64,7 +64,8 @@ message SimItem {
 message Consumable {
 	int32 id = 1;
 	ConsumableType type = 2;
-	repeated double stats = 3; // Deprecated: unit_stats holds them. The field stays so an older payload decodes.
+	reserved 3, 18;
+	reserved "stats", "pseudo_stats";
 	bool buffs_main_stat = 4;
 	string name = 5;
 	string icon = 6;
@@ -95,7 +96,6 @@ message Consumable {
 	string group_key = 16;
 	// The group's label in the settings.
 	string group_name = 17;
-	repeated double pseudo_stats = 18; // Deprecated: unit_stats holds them. The field stays so an older payload decodes.
 	// The world event the consumable belongs to, by name, which the settings list it under. Empty for
 	// one available all year.
 	string holiday = 21;

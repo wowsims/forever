@@ -2,7 +2,7 @@
 
 - Skill: wowsims-core-mechanics
 - Code: `proto/`, `tools/database/buffmanifest/buffs.go`
-- Pull request: #1092, #1294
+- Pull request: #1092, #1294, #1685
 - Evidence: not needed: a repo process rule
 
 The sim is live in alpha, and saved settings carry proto field numbers. Give a new field the next free number at the end
@@ -15,3 +15,7 @@ No saved payload can hold it, so it may be removed or renamed. Reserve the numbe
 value. Keep a renamed one's number and reserve its old name. In the same change, raise `current_version_number` in
 `proto/common.proto`, since `buf breaking` calls the change breaking. Everything saved settings and sim links carry
 (`proto/ui.proto`, `proto/common.proto` and whatever they embed) keeps the strict rule.
+
+The database counts as travelling within a run. Saves and sim links leave `Player.database` out, and the build ships
+`db.json` and `db.bin` with the code. So a message only the database and the sim's results hold may be removed or
+renamed the same way. Item, enchant, consumable and suffix rows are such messages.

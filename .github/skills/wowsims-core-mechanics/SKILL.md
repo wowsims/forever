@@ -446,8 +446,9 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   is a plain field whose zero value means none or the default, or a message-typed field.
 - **A new field takes the next free number at the end of its message**, and no field is dropped, moved or reused. The
   sim is live in alpha and saved settings carry the numbers. A field, enum value or message that only travels within a
-  run may be removed with its number and name reserved. Progress, results and a session's calls are such fields. It may
-  also be renamed under its number with its old name reserved. Either needs the same change to raise
+  run may be removed with its number and name reserved. Progress, results, a session's calls and the database's rows
+  are such fields, since saves and sim links leave `Player.database` out. It may also be renamed under its number with
+  its old name reserved. Either needs the same change to raise
   `current_version_number`. The full ruling is in `references/rulings.md`.
 - **`TestProtoVersioning` (`sim/core/proto_test.go`) runs `buf breaking` against master** (a deploy run: the master
   tip before its push, a release: the released commit).

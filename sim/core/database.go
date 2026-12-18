@@ -53,27 +53,17 @@ func addToDatabase(newDB *proto.SimDatabase) {
 
 	for _, v := range newDB.Items {
 		if _, ok := itemsByID[v.Id]; !ok {
-			for _, opts := range v.ScalingOptions {
-				for _, entry := range opts.GetAreaStats() {
-					upgradeBucketStats(&entry.UnitStats, &entry.Stats)
-				}
-				for _, entry := range opts.GetMobTypeStats() {
-					upgradeBucketStats(&entry.UnitStats, &entry.Stats)
-				}
-			}
 			itemsByID[v.Id] = ItemFromProto(v)
 		}
 	}
 
 	for _, v := range newDB.RandomSuffixes {
 		if _, ok := randomSuffixesByID[v.Id]; !ok {
-			upgradeStatArrays(&v.UnitStats, &v.Stats, &v.PseudoStats)
 			randomSuffixesByID[v.Id] = RandomSuffixFromProto(v)
 		}
 	}
 
 	for _, v := range newDB.Enchants {
-		upgradeStatArrays(&v.UnitStats, &v.Stats, &v.PseudoStats)
 		enchant := EnchantFromProto(v)
 		if !slices.ContainsFunc(enchantRowsByEffectID[v.EffectId], enchant.sameSlotRules) {
 			enchantRowsByEffectID[v.EffectId] = append(enchantRowsByEffectID[v.EffectId], enchant)
@@ -87,16 +77,6 @@ func addToDatabase(newDB *proto.SimDatabase) {
 	}
 	for _, v := range newDB.Consumables {
 		if _, ok := consumablesByID[v.Id]; !ok {
-			upgradeStatArrays(&v.UnitStats, &v.Stats, &v.PseudoStats)
-			if enchant := v.TemporaryEnchant; enchant != nil {
-				upgradeStatArrays(&enchant.UnitStats, &enchant.Stats, &enchant.PseudoStats)
-			}
-			for _, entry := range v.MobTypeStats {
-				upgradeBucketStats(&entry.UnitStats, &entry.Stats)
-			}
-			for _, entry := range v.ZoneStats {
-				upgradeBucketStats(&entry.UnitStats, &entry.Stats)
-			}
 			consumablesByID[v.Id] = ConsumableFromProto(v)
 		}
 	}
@@ -105,30 +85,6 @@ func addToDatabase(newDB *proto.SimDatabase) {
 			spellEffectsById[v.Id] = v
 		}
 	}
-}
-
-// Moves a payload's stats from the deprecated map into unit_stats, which wins where both are set, and clears the
-// map, so no reader counts both.
-func upgradeBucketStats(unitStats **proto.UnitStats, legacy *map[int32]float64) {
-	if len(*legacy) == 0 {
-		return
-	}
-	if *unitStats == nil {
-		*unitStats = stats.FromProtoMap(*legacy).ToUnitStatsProto()
-	}
-	*legacy = nil
-}
-
-// Moves a payload's deprecated stats and pseudo stats arrays into unit_stats as they are, which wins where both are
-// set, and clears them, so no reader counts both.
-func upgradeStatArrays(unitStats **proto.UnitStats, legacyStats, legacyPseudoStats *[]float64) {
-	if len(*legacyStats) == 0 && len(*legacyPseudoStats) == 0 {
-		return
-	}
-	if *unitStats == nil {
-		*unitStats = &proto.UnitStats{Stats: *legacyStats, PseudoStats: *legacyPseudoStats}
-	}
-	*legacyStats, *legacyPseudoStats = nil, nil
 }
 
 type ItemEffectRandPropPoints struct {

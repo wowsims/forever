@@ -232,8 +232,8 @@ message UIEnchant {
 	repeated ItemType extra_types = 13; // Extra types for enchants that can go in multiple slots (like armor kits).
 	EnchantType enchant_type = 7;
 
-	repeated double stats = 8; // Deprecated: unit_stats holds them. The field stays so an older payload decodes.
-	repeated double pseudo_stats = 15; // Deprecated: unit_stats holds them. The field stays so an older payload decodes.
+	reserved 8, 15;
+	reserved "stats", "pseudo_stats";
 	double weapon_damage = 16; // Flat damage on the enchanted weapon's minimum and maximum.
 
 	ItemQuality quality = 9;
