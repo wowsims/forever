@@ -1,12 +1,11 @@
 # EV-0125: Blackblade of Shahram's rate and what Shahram casts
 
-- Claim: Blackblade of Shahram 12592 summons Shahram (16602) 1.0 times a minute on landed main-hand hits. Each
-  Shahram casts exactly one of his six spells, picked about 7:5:2:2:2:2 (Flames, Will, Might, Blessing, Fist, Curse),
-  and starts its hardcast about 1.0 to 1.8 s after the summon. Will lands on the wearer alone, Blessing on the players
-  of the wearer's party and never on a pet, Flames, Curse and Might on enemies, and Fist, 30% melee attack speed for
-  8 s, on the wearer from hotfix push 114378 and on Shahram himself before it; every copy of his Will or Blessing runs
-  on its own timer. Flames can miss and crit; the sim rolls it on the wearer's spell hit and spell crit, an owner
-  ruling.
+- Claim: Blackblade of Shahram 12592 summons Shahram (16602) 1.0 times a minute on landed main-hand hits. Each Shahram
+  casts exactly one of his six spells, picked about 34:25:11:10:10:10 (Flames, Will, Might, Blessing, Fist, Curse), and
+  starts its hardcast about 1.0 to 1.8 s after the summon. Will lands on the wearer alone, Blessing on the players of
+  the wearer's party and never on a pet, Flames, Curse and Might on enemies, and Fist, 30% melee attack speed for 8 s,
+  on the wearer from hotfix push 114378 and on Shahram himself before it; every copy of his Will or Blessing runs on its
+  own timer. Flames can miss and crit; the sim rolls it on the wearer's spell hit and spell crit, an owner ruling.
 - Sources: public reports on forever.warcraftlogs.com, two paladins wearing the sword in the main hand:
   NXMZV9xjvWpB7GtP fight 13 and D463FZBX1C9maJ7b fight 7.
 - Game build: 1.60.1.70938; the hotfix state and relogs were not recorded.
@@ -14,6 +13,7 @@
 - Pull request: #1051
 - Later count: Blackblade of Shahram's rate and Shahram's spells, §Count of the 2026-11-13 to 2026-11-24 reports
 - Later count: Fist of Shahram on the wearer, §Count of the 2026-11-24 to 2026-11-25 reports and combat log
+- Later count: Shahram's spells and the rate, §Count of the 2026-11-27 to 2026-12-18 reports
 
 A proc is one summon line of 16602 by the wearer. A hit is either of these:
 
@@ -37,6 +37,7 @@ Ranged-type hits (Judgement of Righteousness) roll nothing, 0 of 95 isolated one
 ## Rate
 
 - Count: §Count of the 2026-11-13 to 2026-11-24 reports
+- Count: §Count of the 2026-11-27 to 2026-12-18 reports
 - Proc: weapon proc 16602
 - Rate: 1 PPM, measured
 
@@ -58,11 +59,16 @@ read 1.07 [0.94, 1.21], 113 procs on 1,817 lone units, 29 wearers.
 | Warrior |      10 |   16 | 1,288 | 22,808 | 0.97 |                    1.00 |
 | Hunter  |       3 |    4 |    44 |    630 | 1.20 |                    1.20 |
 
+The streams from 2026-12-01 to 2026-12-16 agree. They give 488 procs on 8,256 rolling hits, 10 warriors and hunters,
+12 runs: all hits 1.01 [0.88, 1.09]. One-hand white reads 1.14 [0.70, 1.62] (48 procs) and specials 1.22 [0.83, 1.71]
+(20 procs). The paladins' lone white swings read 1.09 [0.92, 1.31], 110 procs, 23 wearers.
+
 ## Shahram's spells
 
 - Count: §Count of the 2026-11-13 to 2026-11-24 reports
 - Count: §Count of the 2026-11-24 to 2026-11-25 reports and combat log
-- Weights: 7:5:2:2:2:2, observed
+- Count: §Count of the 2026-11-27 to 2026-12-18 reports
+- Weights: 34:25:11:10:10:10, observed
 - Flames: rolls the wearer's spell hit and spell crit, an owner ruling
 
 A pick is the spell of the begincast Shahram logs 0.5 to 3 s after his summon. 3,689 of the 3,754 summons have one, and
@@ -72,23 +78,32 @@ each Shahram casts that spell and nothing else. Of the 65 summons without one:
 - 8 log an application of Will and 1 of Blessing.
 - 28 fall within 1.5 s of a fight's end.
 
-| Spell                     | Picks | Share | 95% interval   |
-| ------------------------- | ----: | ----: | -------------- |
-| Flames of Shahram 16596   | 1,272 | 34.5% | [33.0%, 36.0%] |
-| Will of Shahram 16598     |   943 | 25.6% | [24.2%, 27.0%] |
-| Might of Shahram 16600    |   403 | 10.9% | [10.0%, 12.0%] |
-| Blessing of Shahram 16599 |   370 | 10.0% | [9.1%, 11.0%]  |
-| Fist of Shahram 16601     |   353 |  9.6% | [8.7%, 10.6%]  |
-| Curse of Shahram 16597    |   348 |  9.4% | [8.5%, 10.4%]  |
+| Spell                     | Picks | Share | 95% interval   | 34:25:11:10:10:10 |
+| ------------------------- | ----: | ----: | -------------- | ----------------: |
+| Flames of Shahram 16596   | 7,342 | 34.2% | [33.6%, 34.8%] |               34% |
+| Will of Shahram 16598     | 5,364 | 25.0% | [24.4%, 25.6%] |               25% |
+| Might of Shahram 16600    | 2,360 | 11.0% | [10.6%, 11.4%] |               11% |
+| Blessing of Shahram 16599 | 2,148 | 10.0% | [9.6%, 10.4%]  |               10% |
+| Fist of Shahram 16601     | 2,102 |  9.8% | [9.4%, 10.2%]  |               10% |
+| Curse of Shahram 16597    | 2,159 | 10.1% | [9.7%, 10.5%]  |               10% |
 
-The picks come from 56 wearers (34 paladins, 18 warriors and 4 hunters) in 63 reports. Weights of 3:3:1:1:1:1 do not
-fit them (chi-square 53.9, p = 2e-10). Flames comes up more often than Will (p = 3e-12), and the four other spells
-equally often (p = 0.17). The weights 7:5:2:2:2:2 are a round ratio the owner chose to fit these counts (chi-square
-5.78, p = 0.33). The picks do not differ in any of these splits:
+The picks are 21,475 in all, from three samples:
 
-- The 45 wearers with 8 picks or more: p = 0.43.
-- The reports on 70938, 70959 and 71037: p = 0.84.
-- Before and from 2026-11-23: p = 0.19.
+| Sample                                    |  Picks | Flames |  Will | Might | Blessing | Fist | Curse |
+| ----------------------------------------- | -----: | -----: | ----: | ----: | -------: | ---: | ----: |
+| Streams, 2026-11-13 to 2026-11-24         |  3,689 |  34.5% | 25.6% | 10.9% |    10.0% | 9.6% |  9.4% |
+| Streams, 2026-12-01 to 2026-12-16         |  2,869 |  32.9% | 24.5% | 11.6% |    10.6% | 9.9% | 10.5% |
+| Shahram's begincasts, 2026-11-27 to 12-18 | 14,917 |  34.4% | 24.9% | 10.9% |     9.9% | 9.8% | 10.1% |
+
+- The three samples do not differ (p = 0.70).
+- Might comes up more often than each of the three other small spells in every sample. Blessing, Fist and Curse come up
+  equally often (p = 0.65). With Might among them, they do not (p = 0.0005).
+- The weights 34:25:11:10:10:10 fit all the picks (chi-square 1.26, p = 0.94) and each sample (p = 0.76, 0.54 and
+  0.88). The owner chose them.
+- The weights 7:5:2:2:2:2 do not fit them (p = 9e-5), nor do 3:3:1:1:1:1.
+- In the begincast sample the picks do not differ by the master's class (p = 0.55): 11,442 under paladins, 3,289
+  under warriors and 186 under hunters.
+- Nor do they differ between raids and dungeons (p = 0.51): 14,018 picks in raids and 899 in dungeons.
 
 Shahram's hardcast and each spell read as follows:
 
@@ -172,3 +187,27 @@ Fist's copy to its removal by Shahram's instance. The two Fists 0 s apart come f
 picking Fist. The 48 summons in the combat log pick Flames 17, Will 12, Might 7, Fist 5, Blessing 5 and Curse 2. Each
 Shahram casts one spell, his hardcast beginning 1.01 to 1.81 s after the summon (median 1.42 s). None of this moves the
 picks or timing above. Scripts and outputs: `requests/forever-shahram-fist-1125` in the log parser's folder.
+
+## Count of the 2026-11-27 to 2026-12-18 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000 and the raid zones 3001 to 3006). The streams: every
+  wearer stream on disk from 2026-12-01 on that holds a summon of 16602, 40 reports and 35 wearers. The begincasts: 205
+  Shahram actors (creature 10718), one a report, drawn at random from the reports from 2026-11-27 on whose index holds
+  one, with a paladin, warrior or hunter as master. Neither sample shares a report with the other
+- Game build: 1.60.1.71091 to 1.60.1.71427 by report date (71346 from 2026-12-09 00:58 UTC, 71427 from 2026-12-14 18:41
+  UTC). Of the 205 begincast reports 13 are on 71091, 108 on 71346 and 84 on 71427. Of the 40 stream reports 23 are on
+  71091, 16 on 71346 and 1 on 71427. The hotfix each player ran is not recorded
+- Date: 2026-11-27 to 2026-12-18
+
+Run §Count of the 2026-11-13 to 2026-11-24 reports on the streams. Run the rate with the sweep analyzer (v22) as well.
+
+1. Take a pick as the spell of the begincast Shahram logs 0.5 to 3 s after his summon.
+2. Count a summon twice in two reports of one run once: same wearer, clocks a constant offset apart.
+3. Of the 2,894 summons left, 2,869 have a pick.
+
+The hardcast begins 1,018 to 1,805 ms after the summon (2nd to 98th percentile, median 1,412 ms). It runs a median
+1,003 ms. Flames crits 5.2% of its landed hits from a paladin's Shahram and 3.0% from a warrior's.
+
+For the begincast sample, fetch the begincasts of each Shahram actor. Count each begincast of one of his six spells
+once, keyed on its time, instance and spell. Scripts and outputs: `requests/forever-shahram-1218` in the log parser's
+folder.
