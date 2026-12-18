@@ -78,19 +78,20 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
 - **`gen_db` sets every item source. The UI infers none.** The gear picker shows and filters the sources in the
   database. It never derives one from an item's name or random suffixes. So put a new rule (the PvP name list in
   `InferPvpSource`) into the generator. An item with no source shows none. It is not a world drop.
-- **An enchant's sources are its own item's and its recipes', then its trainers and its profession.**
-  `LoadAndWriteRawEnchants` collects the recipes for each enchant row into `recipe_item_ids`. These are the shipped
-  items whose `ItemEffect` on the enchant's spell has `TriggerType` 6, Season of Discovery items left out. Joining
-  through the effect id alone crosses slots. Effect 66 is a bracer, a boots and a shield enchant, and only the boots has a
-  recipe. A spell that `SkillLineAbility` marks with `AcquireMethod` 1 comes with its profession, as Disenchant and
-  Enchant Bracer - Inferior Stamina do. Its enchant takes a `learned` source (`LoadLearnedSpells`).
+- **An enchant's sources are its own item's and its recipes', then its trainers.** `LoadAndWriteRawEnchants` collects
+  the recipes for each enchant row into `recipe_item_ids`. These are the shipped items whose `ItemEffect` on the
+  enchant's spell has `TriggerType` 6, Season of Discovery items left out. Joining through the effect id alone crosses
+  slots. Effect 66 is a bracer, a boots and a shield enchant, and only the boots has a recipe. A spell that
+  `SkillLineAbility` marks with `AcquireMethod` 1 comes with its profession, as Disenchant and Enchant Bracer - Inferior
+  Stamina do. Its enchant takes the trainers of the profession's first rank, the spell whose `E_SKILL` effect names the
+  skill at rank 1 (`LoadLearnedSpells`). For Enchanting that is spell 7411.
 - **The game files hold no trainers.** `overrides.EnchantTrainers` lists the NPCs that teach each spell, one a recipe
   teaches included (trainers and formula 6376 both teach Boots - Minor Stamina). Read them off the "Taught by" tab of
-  the spell's Wowhead Forever page. `-gen=questie` gives each NPC its name, zone and side from its QuestieDB row, as
-  for a vendor, and stops on an NPC with no row. `-gen=db` stops on a spell no enchant is put on by, so remove the
-  entry of a spell that leaves. It also stops when `questie_db.json` does not hold an entry's trainers as listed. So
-  after changing an entry, run `-gen=questie` before `-gen=db`. Each tier's NPCs teach the tiers below it too, so a
-  tier's list starts from the one above.
+  the spell's Wowhead Forever page. `-gen=questie` gives each NPC its name, zone and side from its QuestieDB row, as for
+  a vendor, and stops on an NPC with no row. `-gen=db` stops on a spell that neither puts on an enchant nor is the first
+  rank such a spell comes with, so remove the entry of a spell that leaves. It also stops when `questie_db.json` does
+  not hold an entry's trainers as listed. So after changing an entry, run `-gen=questie` before `-gen=db`. Each tier's
+  NPCs teach the tiers below it too, so a tier's list starts from the one above.
 - **QuestieDB's NPC drops reach items and recipes no vendor sells.** Its drop lists hold an item's vendors (Grunnda
   Wolfheart is both on 19083). So `parseQuestieData` drops the list of a sold item before counting it. An NPC with no
   zone is never listed but counts toward the five. So 287005, dropped by 15 Drowned City NPCs of which one has a zone,

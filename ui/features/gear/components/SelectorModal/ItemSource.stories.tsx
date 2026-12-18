@@ -84,10 +84,6 @@ export const Trainers: Story = {
 	},
 };
 
-export const Learned: Story = {
-	args: { item: withSource({ oneofKind: 'learned', learned: { profession: Profession.Enchanting, spellId: 7418 } }) },
-};
-
 export const OwnFactionQuest: Story = {
 	args: {
 		item: makeUIItem({

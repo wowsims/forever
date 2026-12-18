@@ -184,7 +184,6 @@ message UIItemSource {
 		RepSource rep = 5;
 		PvpSource pvp = 6;
 		TrainerSource trainer = 7;
-		LearnedSource learned = 8;
 	}
 }
 message CraftedSource {
@@ -224,13 +223,7 @@ message TrainerSource {
 	string npc_name = 2;
 	int32 zone_id = 3;
 	Faction faction = 4; // The side the trainer teaches. Unknown is both.
-	int32 spell_id = 5; // The spell the trainer teaches.
-}
-
-// A spell a character knows from learning its profession, which SkillLineAbility marks with AcquireMethod 1.
-message LearnedSource {
-	Profession profession = 1;
-	int32 spell_id = 2;
+	int32 spell_id = 5; // The spell the trainer teaches: the enchant's, or the first rank of the profession that teaches it.
 }
 
 message UIEnchant {
@@ -262,7 +255,7 @@ message UIEnchant {
 	Profession required_profession = 12;
 	repeated ItemEffect enchant_effects = 14;
 	EnchantProcKind proc_kind = 18;
-	repeated UIItemSource sources = 19; // Of the enchant's own item and the items that teach it, then the NPCs that teach it, then the profession whose learning teaches it.
+	repeated UIItemSource sources = 19; // Of the enchant's own item and the items that teach it, then the NPCs that teach it.
 	ProcRate proc_rate = 20;
 	repeated int32 apply_spell_ids = 21; // The spells that put the enchant on an item, which can differ from spell_id: Arcanum of Focus is put on by 22844 and grants 22843.
 	repeated int32 recipe_item_ids = 22; // The items that teach the spell that puts the enchant on.

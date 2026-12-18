@@ -1,4 +1,3 @@
-import { Profession } from '@generated/proto/common';
 import { UIItem as Item, UIItem_FactionRestriction } from '@generated/proto/ui';
 import { describe, expect, it } from 'vitest';
 
@@ -104,11 +103,6 @@ describe('matchesSearch on item sources', () => {
 			}),
 		});
 		expect(matchesSearch('annora', entry, noNpc, noFaction)).toBe(true);
-	});
-
-	it('matches a spell learned with its profession by the profession', () => {
-		const entry = row({ item: item({ sources: [{ source: { oneofKind: 'learned', learned: { profession: Profession.Enchanting, spellId: 7418 } } }] }) });
-		expect(matchesSearch('enchanting', entry, noNpc, noFaction)).toBe(true);
 	});
 
 	it('matches a reputation source by its faction name', () => {

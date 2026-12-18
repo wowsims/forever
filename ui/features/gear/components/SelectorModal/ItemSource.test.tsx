@@ -368,14 +368,6 @@ describe('ItemSource', () => {
 		});
 	});
 
-	it('reads a spell learned with its profession as that profession, linked to the skill on the spell page', () => {
-		const learned = { source: { oneofKind: 'learned', learned: { profession: Profession.Enchanting, spellId: 7418 } } } as const;
-		const { getByRole } = show([learned]);
-
-		expect(getByRole('link').textContent).toBe(`common.sources.learned_with${professionNames.get(Profession.Enchanting)}`);
-		expect(getByRole('link').getAttribute('href')).toBe(`${ActionId.makeSpellUrl(7418)}#recipes`);
-	});
-
 	describe('the other sources', () => {
 		const drop = (npcId: number) => ({ source: { oneofKind: 'drop', drop: { zoneId: 28, npcId, difficulty: 0, otherName: '', category: '' } } }) as const;
 		const quest = { source: { oneofKind: 'quest', quest: { id: 7, name: 'Bounty', faction: 0, zoneId: 0 } } } as const;

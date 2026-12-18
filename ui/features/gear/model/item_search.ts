@@ -28,8 +28,6 @@ const itemSourceSearchNames = <T extends ItemListType>(itemData: ItemDataFields<
 				label = source.quest.name;
 			} else if (source.oneofKind === 'crafted') {
 				label = professionNames.get(source.crafted.profession);
-			} else if (source.oneofKind === 'learned') {
-				label = professionNames.get(source.learned.profession);
 			} else if (source.oneofKind === 'rep') {
 				label = getFactionName(source.rep.repFactionId);
 			}

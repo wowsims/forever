@@ -160,7 +160,7 @@ func main() {
 		raidZoneMaps    map[int32]int32
 		spellReagents   map[int32][]int32
 		spellRecipes    map[int32][]int32
-		learnedSpells   map[int32]proto.Profession
+		learnedSpells   map[int32]int32
 		dungeonZones    map[int32]bool
 		areaNames       map[int32]string
 		setListedItems  map[int32]bool
@@ -303,7 +303,7 @@ func main() {
 		Learned: learnedSpells,
 	}
 	database.AddEnchantSources(db.Enchants, sourceInputs)
-	if err := database.CheckEnchantTrainers(db.Enchants, questieDB); err != nil {
+	if err := database.CheckEnchantTrainers(db.Enchants, learnedSpells, questieDB); err != nil {
 		log.Fatal(err)
 	}
 	// Only db.json's items and enchants take a stamp, so the rule reads them alone.

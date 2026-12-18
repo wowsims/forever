@@ -37,7 +37,7 @@ func TestAddEnchantSources(t *testing.T) {
 		Rep:     map[int][]*proto.RepSource{50: {rep}},
 		Atlas:   NewWowDatabase(),
 		Questie: NewWowDatabase(),
-		Learned: map[int32]proto.Profession{7418: proto.Profession_Enchanting},
+		Learned: map[int32]int32{7418: 7411},
 	}
 	inputs.Atlas.Items[40] = itemWithSources(40, atlasDrop)
 	inputs.Atlas.Items[50] = itemWithSources(50, atlasRep)
@@ -51,7 +51,9 @@ func TestAddEnchantSources(t *testing.T) {
 	// Enchant Bracer - Greater Strength, which Annora teaches.
 	annora := trainerSource(&proto.TrainerSource{NpcId: 11073, NpcName: "Annora", ZoneId: 1337, SpellId: 13939})
 	inputs.Questie.Enchants[trainersKey(13939)] = &proto.UIEnchant{SpellId: 13939, Sources: []*proto.UIItemSource{annora}}
-	learned := &proto.UIItemSource{Source: &proto.UIItemSource_Learned{Learned: &proto.LearnedSource{Profession: proto.Profession_Enchanting, SpellId: 7418}}}
+	// Enchanting, whose first rank Betty Quin teaches, with Enchant Bracer - Inferior Stamina.
+	betty := trainerSource(&proto.TrainerSource{NpcId: 11068, NpcName: "Betty Quin", SpellId: 7411})
+	inputs.Questie.Enchants[trainersKey(7411)] = &proto.UIEnchant{SpellId: 7411, Sources: []*proto.UIItemSource{betty}}
 
 	repSource := &proto.UIItemSource{Source: &proto.UIItemSource_Rep{Rep: rep}}
 	craftedSource := &proto.UIItemSource{Source: &proto.UIItemSource_Crafted{Crafted: crafted}}
@@ -71,8 +73,8 @@ func TestAddEnchantSources(t *testing.T) {
 		{name: "the trainers of a spell that puts it on", applied: []int32{13939}, want: []*proto.UIItemSource{annora}},
 		{name: "items before trainers", itemID: 10, applied: []int32{13939}, want: []*proto.UIItemSource{craftedSource, annora}},
 		{name: "a spell no trainer teaches", applied: []int32{1}},
-		{name: "a spell learned with its profession", applied: []int32{7418}, want: []*proto.UIItemSource{learned}},
-		{name: "trainers before a learned spell", applied: []int32{13939, 7418}, want: []*proto.UIItemSource{annora, learned}},
+		{name: "the trainers of the profession rank a spell comes with", applied: []int32{7418}, want: []*proto.UIItemSource{betty}},
+		{name: "a spell's own trainers before its rank's", applied: []int32{13939, 7418}, want: []*proto.UIItemSource{annora, betty}},
 		{name: "AtlasLoot's drop stands in for QuestieDB's", itemID: 40, want: []*proto.UIItemSource{atlasDrop}},
 		{name: "a sold item with an AtlasLoot drop keeps both", itemID: 41, want: []*proto.UIItemSource{atlasDrop, soldBySource(8)}},
 		{name: "the game files' rep stands in for AtlasLoot's", itemID: 50, want: []*proto.UIItemSource{repSource}},
@@ -95,18 +97,24 @@ func TestAddEnchantSources(t *testing.T) {
 	}
 }
 
-// gen_db refuses a trainer entry no enchant is put on by, so an entry for a spell that leaves the database goes, and
-// trainers questie_db.json does not hold as listed, so -gen=questie reruns after an entry changes.
+// gen_db refuses a trainer entry for a spell that neither puts on an enchant nor is the rank a spell that does comes
+// with, so an entry for a spell that leaves the database goes. It also refuses trainers questie_db.json does not hold
+// as listed, so -gen=questie reruns after an entry changes.
 func TestCheckEnchantTrainers(t *testing.T) {
 	trainers := overrides.EnchantTrainers
 	t.Cleanup(func() { overrides.EnchantTrainers = trainers })
-	overrides.EnchantTrainers = map[int32][]int32{7001: {51, 52}, 7002: {53}}
-	// An enchant each listed spell puts on, and questie_db.json holding each spell's trainers as listed.
+	overrides.EnchantTrainers = map[int32][]int32{7001: {51, 52}, 7002: {53}, 7010: {54}}
+	// Spell 7011 comes with the profession rank 7010.
+	learned := map[int32]int32{7011: 7010}
+	// An enchant each listed spell puts on, 7010 through 7011, and questie_db.json holding each spell's trainers as listed.
 	listed := func() (map[EnchantDBKey]*proto.UIEnchant, *WowDatabase) {
 		enchants := map[EnchantDBKey]*proto.UIEnchant{}
 		questie := NewWowDatabase()
 		for spellID, npcIDs := range overrides.EnchantTrainers {
 			enchant := &proto.UIEnchant{EffectId: spellID, ApplySpellIds: []int32{spellID}}
+			if spellID == 7010 {
+				enchant.ApplySpellIds = []int32{7011}
+			}
 			enchants[EnchantToDBKey(enchant)] = enchant
 			trainers := &proto.UIEnchant{SpellId: spellID}
 			for _, npcID := range npcIDs {
@@ -116,7 +124,8 @@ func TestCheckEnchantTrainers(t *testing.T) {
 		}
 		return enchants, questie
 	}
-	if err := CheckEnchantTrainers(listed()); err != nil {
+	enchants, questie := listed()
+	if err := CheckEnchantTrainers(enchants, learned, questie); err != nil {
 		t.Errorf("every listed spell, held as listed: %v", err)
 	}
 	for _, test := range []struct {
@@ -127,6 +136,9 @@ func TestCheckEnchantTrainers(t *testing.T) {
 		{"a spell no enchant is put on by", func(enchants map[EnchantDBKey]*proto.UIEnchant, _ *WowDatabase) {
 			delete(enchants, EnchantDBKey{EffectID: 7001})
 		}, 7001},
+		{"a rank no enchant's spell comes with", func(enchants map[EnchantDBKey]*proto.UIEnchant, _ *WowDatabase) {
+			delete(enchants, EnchantDBKey{EffectID: 7010})
+		}, 7010},
 		{"a spell questie_db.json lacks", func(_ map[EnchantDBKey]*proto.UIEnchant, questie *WowDatabase) {
 			delete(questie.Enchants, trainersKey(7001))
 		}, 7001},
@@ -141,7 +153,7 @@ func TestCheckEnchantTrainers(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			enchants, questie := listed()
 			test.change(enchants, questie)
-			if err := CheckEnchantTrainers(enchants, questie); err == nil || !strings.Contains(err.Error(), fmt.Sprint(test.spellID)) {
+			if err := CheckEnchantTrainers(enchants, learned, questie); err == nil || !strings.Contains(err.Error(), fmt.Sprint(test.spellID)) {
 				t.Errorf("error %v, want one naming spell %d", err, test.spellID)
 			}
 		})

@@ -2344,20 +2344,15 @@ func ScanCraftedItems(rows *sql.Rows) (itemID int, ds *proto.CraftedSource, err 
 	return itemID, &crafted, nil
 }
 
-// The profession of each spell a character knows from learning that profession, by spell id. SkillLineAbility marks
-// one with AcquireMethod 1.
-func LoadLearnedSpells(dbHelper *DBHelper) (map[int32]proto.Profession, error) {
-	pairs, err := loadIDPairs(dbHelper, `SELECT Spell, SkillLine FROM SkillLineAbility WHERE AcquireMethod = 1`, "the learned spells")
-	if err != nil {
-		return nil, err
-	}
-	learned := map[int32]proto.Profession{}
-	for _, pair := range pairs {
-		if profession := dbc.GetProfession(int(pair[1])); profession != proto.Profession_ProfessionUnknown {
-			learned[pair[0]] = profession
-		}
-	}
-	return learned, nil
+// By spell id, the spell of the first rank of the skill whose learning teaches it. SkillLineAbility marks such a spell
+// with AcquireMethod 1, and a rank's skill effect names its skill and rank. Where several spells give a skill's first
+// rank, the lowest id stands.
+func LoadLearnedSpells(dbHelper *DBHelper) (map[int32]int32, error) {
+	return loadIDMap(dbHelper, fmt.Sprintf(`
+		SELECT sla.Spell, MIN(se.SpellID) FROM SkillLineAbility sla
+		JOIN SpellEffect se ON se.Effect = %d AND se.EffectMiscValue_0 = sla.SkillLine AND se.EffectBasePointsF = 1
+		WHERE sla.AcquireMethod = 1
+		GROUP BY sla.Spell`, dbcenums.E_SKILL), "the learned spells")
 }
 
 func LoadCraftedItems(dbHelper *DBHelper) (

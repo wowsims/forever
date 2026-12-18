@@ -12,9 +12,9 @@ What the game files' item, enchant, suffix and set rows say, and where they misl
   in for the recipe (273603 beside 274398). The level 1 "Enchant …" scrolls never count. The game files ship one for
   nearly every enchanting spell (`NO_REAGENT_COST` in `Flags_0`), and no player can get one. A Season of Discovery item
   counts only when no scroll carries the spell.
-- **An enchant takes the sources of its own item and its recipes, then its trainers and its profession.** Items and
-  recipes no vendor sells take QuestieDB's NPC drops. `wowsims-db-pipeline` `## Regenerating` has the rules and the
-  trainer table. A source list can run past a hundred vendors, and no sim code reads it.
+- **An enchant takes the sources of its own item and its recipes, then its trainers.** Items and recipes no vendor sells
+  take QuestieDB's NPC drops. `wowsims-db-pipeline` `## Regenerating` has the rules and the trainer table. A source list
+  can run past a hundred vendors, and no sim code reads it.
 - **An enchant's name can point at a dead slot.** Read the description of the `E_ENCHANT_ITEM` spell that grants it
   instead. Treat the grant effect's base points as a display magnitude, never a proc chance. Count defense as 1
   rating per skill point. The table is `SpellItemEnchantment` in `tools/database/wowsims.db`.

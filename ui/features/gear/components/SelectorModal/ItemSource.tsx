@@ -23,7 +23,7 @@ export interface ItemSourceProps {
 type SourceContext = Pick<ItemSourceProps, 'item' | 'sim'> & { trainers: number };
 
 // The cell shows the first source by kind, whatever order the sources come in, and the list behind `+N` the rest in this order.
-const KIND_ORDER = ['crafted', 'drop', 'quest', 'rep', 'pvp', 'soldBy', 'trainer', 'learned'] as const;
+const KIND_ORDER = ['crafted', 'drop', 'quest', 'rep', 'pvp', 'soldBy', 'trainer'] as const;
 
 const FactionIcon = ({ restriction }: { restriction?: UIItem_FactionRestriction }) => {
 	if (restriction === UIItem_FactionRestriction.ALLIANCE_ONLY)
@@ -35,8 +35,8 @@ const FactionIcon = ({ restriction }: { restriction?: UIItem_FactionRestriction 
 // A world drop has a name and no zone.
 const isWorldDrop = ({ zoneId, otherName }: DropSource): boolean => !zoneId && !!otherName;
 
-// A source opens its own tooltip. PvP, a learned spell and a list of trainers carry none: PvP links the item's page, the
-// others the spell's.
+// A source opens its own tooltip. PvP and a list of trainers carry none: PvP links the item's page, a list of trainers
+// the spell's.
 const SourceLink = ({ href, tooltip, children }: { href: string; tooltip?: Record<string, string>; children: ReactNode }) => (
 	<GameAnchor href={href} target="_blank" className="relative z-1" {...tooltip}>
 		<small>{children}</small>
@@ -154,16 +154,6 @@ const renderSource = (entry: ItemSourceEntry, { item, sim, trainers }: SourceCon
 			if (trainers > 1)
 				return <SourceLink href={`${ActionId.makeSpellUrl(source.trainer.spellId)}#taught-by-npc`}>{i18n.t('common.sources.trainers')}</SourceLink>;
 			return <NpcSourceLink heading={i18n.t('common.sources.trainer')} npc={source.trainer} tooltip={tooltip} />;
-		case 'learned':
-			return (
-				<SourceLink href={`${ActionId.makeSpellUrl(source.learned.spellId)}#recipes`}>
-					<span>
-						{i18n.t('common.sources.learned_with')}
-						<br />
-						{professionNames.get(source.learned.profession) ?? i18n.t('common.sources.unknown')}
-					</span>
-				</SourceLink>
-			);
 		default:
 			return null;
 	}

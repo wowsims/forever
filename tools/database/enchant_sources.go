@@ -18,12 +18,12 @@ type ItemSourceInputs struct {
 	Rep     map[int][]*proto.RepSource
 	Atlas   *WowDatabase
 	Questie *WowDatabase
-	Learned map[int32]proto.Profession // By spell id, the profession whose learning teaches the spell.
+	Learned map[int32]int32 // By spell id, the first rank of the skill whose learning teaches the spell.
 }
 
 // Sets each enchant's sources, without repeats: those of its own item and its recipes, then the trainers QuestieDB
-// gives a spell that puts it on, then the profession whose learning teaches that spell. An enchant none of them gives a
-// source takes none.
+// gives a spell that puts it on, or the first rank of the profession whose learning teaches that spell. An enchant none
+// of them gives a source takes none.
 func AddEnchantSources(enchants map[EnchantDBKey]*proto.UIEnchant, inputs ItemSourceInputs) {
 	for _, enchant := range enchants {
 		var found []*proto.UIItemSource
@@ -34,8 +34,8 @@ func AddEnchantSources(enchants map[EnchantDBKey]*proto.UIEnchant, inputs ItemSo
 		}
 		for _, spellID := range enchant.ApplySpellIds {
 			found = append(found, inputs.Questie.Enchants[trainersKey(spellID)].GetSources()...)
-			if profession, ok := inputs.Learned[spellID]; ok {
-				found = append(found, &proto.UIItemSource{Source: &proto.UIItemSource_Learned{Learned: &proto.LearnedSource{Profession: profession, SpellId: spellID}}})
+			if rank, ok := inputs.Learned[spellID]; ok {
+				found = append(found, inputs.Questie.Enchants[trainersKey(rank)].GetSources()...)
 			}
 		}
 		var sources []*proto.UIItemSource
@@ -48,13 +48,17 @@ func AddEnchantSources(enchants map[EnchantDBKey]*proto.UIEnchant, inputs ItemSo
 	}
 }
 
-// The first fault in overrides.EnchantTrainers: a spell no enchant in enchants is put on by, or a spell whose trainers in
-// questie, read from questie_db.json, differ from the ones it lists. Nil when there is none.
-func CheckEnchantTrainers(enchants map[EnchantDBKey]*proto.UIEnchant, questie *WowDatabase) error {
+// The first fault in overrides.EnchantTrainers: a spell that neither puts on an enchant in enchants nor is the rank in
+// learned of one that does, or a spell whose trainers in questie, read from questie_db.json, differ from the ones it
+// lists. Nil when there is none.
+func CheckEnchantTrainers(enchants map[EnchantDBKey]*proto.UIEnchant, learned map[int32]int32, questie *WowDatabase) error {
 	applied := map[int32]bool{}
 	for _, enchant := range enchants {
 		for _, spellID := range enchant.ApplySpellIds {
 			applied[spellID] = true
+			if rank, ok := learned[spellID]; ok {
+				applied[rank] = true
+			}
 		}
 	}
 	held := map[int32][]int32{}
@@ -68,7 +72,7 @@ func CheckEnchantTrainers(enchants map[EnchantDBKey]*proto.UIEnchant, questie *W
 	for _, spellID := range slices.Compact(spellIDs) {
 		listed, ok := overrides.EnchantTrainers[spellID]
 		if ok && !applied[spellID] {
-			return fmt.Errorf("overrides.EnchantTrainers: no enchant is put on by spell %d", spellID)
+			return fmt.Errorf("overrides.EnchantTrainers: spell %d puts on no enchant and teaches no spell that does", spellID)
 		}
 		if !slices.Equal(held[spellID], listed) {
 			return fmt.Errorf("overrides.EnchantTrainers lists trainers %v for spell %d and questie_db.json %v: run gen_db -gen=questie",

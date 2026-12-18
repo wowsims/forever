@@ -496,9 +496,6 @@
 						"trainers": {
 							"type": "string"
 						},
-						"learned_with": {
-							"type": "string"
-						},
 						"reputation": {
 							"type": "string"
 						},
@@ -516,20 +513,7 @@
 						}
 					},
 					"additionalProperties": false,
-					"required": [
-						"unknown",
-						"crafting",
-						"quest",
-						"sold_by",
-						"trainer",
-						"trainers",
-						"learned_with",
-						"reputation",
-						"pvp",
-						"dungeon",
-						"raid",
-						"world_drop"
-					]
+					"required": ["unknown", "crafting", "quest", "sold_by", "trainer", "trainers", "reputation", "pvp", "dungeon", "raid", "world_drop"]
 				},
 				"item_qualities": {
 					"type": "object",
