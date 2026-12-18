@@ -72,9 +72,10 @@ A few facts shape the code:
 - There is no raid sim UI.
 
 The gear tab's proc rate line (`ui/features/gear/item_notices.tsx`) reads `procRate` on the item or enchant and the
-database's `setBonusProcRates` (`proto/ui.proto`), which `gen_db` writes into `db.json`. Never add or correct a rate in
-the UI. If a rate is missing or wrong, fix it in an override, for hand-written gear in
-`tools/database/overrides/gear_proc_rates.go`, as `wowsims-procs` `## Measuring a rate` says.
+database's `setBonusProcRates` (`proto/ui.proto`), which `gen_db` writes into `db.json`. The item tooltip's proc suffix
+(`ui/features/tooltips/model/item_tooltip.ts`) reads them too. Never add or correct a rate in the UI. If a rate is
+missing or wrong, fix it in an override, for hand-written gear in `tools/database/overrides/gear_proc_rates.go`, as
+`wowsims-procs` `## Measuring a rate` says.
 
 ## Which file to open
 

@@ -45,15 +45,15 @@ func addFixtureEnchants() {
 	holyHit := make([]float64, len(proto.PseudoStat_name))
 	holyHit[proto.PseudoStat_PseudoStatSchoolHitPercentHoly] = 1
 	core.AddToDatabase(&proto.SimDatabase{Enchants: []*proto.SimEnchant{
-		{EffectId: agilityWristID, Type: proto.ItemType_ItemTypeWrist, Stats: stat(proto.Stat_StatAgility, 7)},
-		{EffectId: strengthWristID, Type: proto.ItemType_ItemTypeWrist, Stats: stat(proto.Stat_StatStrength, 7)},
-		{EffectId: agilityFeetID, Type: proto.ItemType_ItemTypeFeet, Stats: stat(proto.Stat_StatAgility, 7)},
+		{EffectId: agilityWristID, Type: proto.ItemType_ItemTypeWrist, UnitStats: &proto.UnitStats{Stats: stat(proto.Stat_StatAgility, 7)}},
+		{EffectId: strengthWristID, Type: proto.ItemType_ItemTypeWrist, UnitStats: &proto.UnitStats{Stats: stat(proto.Stat_StatStrength, 7)}},
+		{EffectId: agilityFeetID, Type: proto.ItemType_ItemTypeFeet, UnitStats: &proto.UnitStats{Stats: stat(proto.Stat_StatAgility, 7)}},
 		{EffectId: noStatsFeetID, Type: proto.ItemType_ItemTypeFeet},
-		{EffectId: agilityWeaponID, Type: proto.ItemType_ItemTypeWeapon, Stats: stat(proto.Stat_StatAgility, 15)},
-		{EffectId: attackPowerShoulderID, Type: proto.ItemType_ItemTypeShoulder, Stats: stat(proto.Stat_StatAttackPower, attackPowerShoulderAP)},
-		{EffectId: critShoulderID, Type: proto.ItemType_ItemTypeShoulder, Stats: stat(proto.Stat_StatAttackPower, critShoulderAP), PseudoStats: crit},
-		{EffectId: hitRatingWristID, Type: proto.ItemType_ItemTypeWrist, Stats: stat(proto.Stat_StatHitRating, core.HitRatingPerHitPercent)},
-		{EffectId: holyHitWristID, Type: proto.ItemType_ItemTypeWrist, PseudoStats: holyHit},
+		{EffectId: agilityWeaponID, Type: proto.ItemType_ItemTypeWeapon, UnitStats: &proto.UnitStats{Stats: stat(proto.Stat_StatAgility, 15)}},
+		{EffectId: attackPowerShoulderID, Type: proto.ItemType_ItemTypeShoulder, UnitStats: &proto.UnitStats{Stats: stat(proto.Stat_StatAttackPower, attackPowerShoulderAP)}},
+		{EffectId: critShoulderID, Type: proto.ItemType_ItemTypeShoulder, UnitStats: &proto.UnitStats{Stats: stat(proto.Stat_StatAttackPower, critShoulderAP), PseudoStats: crit}},
+		{EffectId: hitRatingWristID, Type: proto.ItemType_ItemTypeWrist, UnitStats: &proto.UnitStats{Stats: stat(proto.Stat_StatHitRating, core.HitRatingPerHitPercent)}},
+		{EffectId: holyHitWristID, Type: proto.ItemType_ItemTypeWrist, UnitStats: &proto.UnitStats{PseudoStats: holyHit}},
 	}})
 }
 
@@ -250,8 +250,8 @@ func TestOptimizeValuesArmorNoModsAtItsOwnWeight(t *testing.T) {
 		Items: []*proto.SimItem{{Id: armorScalingNeckID, Name: "Test Armor Scaling Neck", Type: proto.ItemType_ItemTypeNeck,
 			ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}}}},
 		Enchants: []*proto.SimEnchant{
-			{EffectId: plainArmorEnchantID, Type: proto.ItemType_ItemTypeChest, Stats: values(proto.Stat_StatArmor)},
-			{EffectId: armorNoModsEnchantID, Type: proto.ItemType_ItemTypeChest, Stats: values(proto.Stat_StatArmorNoMods)},
+			{EffectId: plainArmorEnchantID, Type: proto.ItemType_ItemTypeChest, UnitStats: &proto.UnitStats{Stats: values(proto.Stat_StatArmor)}},
+			{EffectId: armorNoModsEnchantID, Type: proto.ItemType_ItemTypeChest, UnitStats: &proto.UnitStats{Stats: values(proto.Stat_StatArmorNoMods)}},
 		},
 	})
 	if !core.HasItemEffect(armorScalingNeckID) {
@@ -331,7 +331,7 @@ func TestOptimizeResolvesAnEnchantFromTheRequestDatabase(t *testing.T) {
 	raid := protectionWarriorRaid("preraid")
 	player := raid.Parties[0].Players[0]
 	player.Equipment.Items[proto.ItemSlot_ItemSlotWrist].Enchant = 0
-	player.Database = &proto.SimDatabase{Enchants: []*proto.SimEnchant{{EffectId: effectID, Type: proto.ItemType_ItemTypeWrist, Stats: agility}}}
+	player.Database = &proto.SimDatabase{Enchants: []*proto.SimEnchant{{EffectId: effectID, Type: proto.ItemType_ItemTypeWrist, UnitStats: &proto.UnitStats{Stats: agility}}}}
 	if got := slotEnchant(optimize(t, enchantRequest(raid, agilityOverStrength, wrist(effectID))), proto.ItemSlot_ItemSlotWrist); got != effectID {
 		t.Errorf("wrist enchant %d, want %d", got, effectID)
 	}

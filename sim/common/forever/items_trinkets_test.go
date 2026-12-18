@@ -123,7 +123,7 @@ func TestDraconicInfusedEmblemBuffGrantsSpellDamageAgainstDragonkin(t *testing.T
 		character.FillPlayerStats(playerStats)
 		if sheet := playerStats.VersusEffects; len(sheet) != 1 || sheet[0].Kind != proto.VersusEffectKind_VersusEffectKindStats ||
 			sheet[0].ItemId != 22268 || !slices.Equal(sheet[0].MobTypes, []proto.MobType{proto.MobType_MobTypeDragonkin}) ||
-			sheet[0].Stats[int32(stats.SpellDamage)] != row.EffectN(3).Average() {
+			stats.FromUnitStatsProto(sheet[0].UnitStats)[stats.SpellDamage] != row.EffectN(3).Average() {
 			t.Errorf("the stats sheet lists %v, want 22268's %v spell damage against Dragonkin", sheet, row.EffectN(3).Average())
 		}
 	}

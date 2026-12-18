@@ -4,7 +4,7 @@ import { UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 import { distinct } from '../utils/collections';
 import { ActionId } from './action_id';
 import { enchantAppliesToItem } from './items';
-import { Stats } from './stats';
+import { pseudoStatArrayOf, statArrayOf, Stats } from './stats';
 
 // The damage range the item deals with the suffix: one that reduces caster DPS swaps in the range the item carries for it.
 export const getWeaponDamageRange = (item: Item, upgradeStep: 0, randomSuffix?: ItemRandomSuffix | null) => {
@@ -36,7 +36,7 @@ export const enchantWeaponDamageEP = (enchant: Enchant, weaponSpeed: number, epP
 	enchant.weaponDamage && weaponSpeed ? (enchant.weaponDamage / weaponSpeed) * epPerWeaponDps : 0;
 
 export const enchantEP = (enchant: Enchant, weights: Stats, epChannels: ReadonlyArray<PseudoStat>, weaponSpeed: number, epPerWeaponDps: number): number =>
-	new Stats(enchant.stats, enchant.pseudoStats).computeEP(weights, epChannels) + enchantWeaponDamageEP(enchant, weaponSpeed, epPerWeaponDps);
+	Stats.fromProto(enchant.unitStats).computeEP(weights, epChannels) + enchantWeaponDamageEP(enchant, weaponSpeed, epPerWeaponDps);
 
 export const getWeaponStatsBySlot = (item: Item, slot: ItemSlot, upgradeStep: 0, randomSuffix?: ItemRandomSuffix | null) => {
 	if (item.weaponSpeed > 0) {
@@ -152,7 +152,7 @@ export class EquippedItem {
 		item.randPropPoints = scalingOptions.randPropPoints;
 
 		if (this._randomSuffix) {
-			const suffixStats = this._randomSuffix.stats;
+			const suffixStats = statArrayOf(this._randomSuffix.unitStats);
 			// The game rounds each suffix stat to the nearest point and adds it to the item's own.
 			item.stats = item.stats.map((stat, index) => stat + Math.round(((suffixStats[index] || 0) * item.randPropPoints) / 10000));
 		}
@@ -169,7 +169,7 @@ export class EquippedItem {
 	calcStats(slot?: ItemSlot): Stats {
 		const item = this.item;
 		let stats = new Stats(item.stats, item.pseudoStats);
-		if (this._randomSuffix) stats = stats.add(new Stats([], this._randomSuffix.pseudoStats));
+		if (this._randomSuffix) stats = stats.add(new Stats([], pseudoStatArrayOf(this._randomSuffix.unitStats)));
 		if (typeof slot === 'number') stats = stats.add(getWeaponStatsBySlot(item, slot, 0, this._randomSuffix));
 		return stats;
 	}

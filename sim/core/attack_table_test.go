@@ -490,8 +490,8 @@ func TestGearMobTypeStatsFollowTheItem(t *testing.T) {
 	AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{
 		{Id: humanoidRingID, Name: "Test Humanoid Slaying Ring", Type: proto.ItemType_ItemTypeFinger, ScalingOptions: map[int32]*proto.ScalingItemProperties{
 			0: {MobTypeStats: []*proto.MobTypeStats{{
-				MobTypes: []proto.MobType{proto.MobType_MobTypeHumanoid},
-				Stats:    map[int32]float64{int32(stats.AttackPower): ringAttackPower},
+				MobTypes:  []proto.MobType{proto.MobType_MobTypeHumanoid},
+				UnitStats: stats.Stats{stats.AttackPower: ringAttackPower}.ToUnitStatsProto(),
 			}}},
 		}},
 		{Id: plainRingID, Name: "Test Ring", Type: proto.ItemType_ItemTypeFinger, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}}},
