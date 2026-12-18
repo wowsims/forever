@@ -118,7 +118,7 @@ var ItemSetTheSpiritcallersRage = core.NewItemSet(core.ItemSet{
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: shared.ParsedSetBonus(spelldata.MustFind(1300957)),                              // +1% attack and casting speed
 		3: shared.InertSetBonus(spelldata.MustFind(1301051)),                               // Air and Earth totem radius +10 yds
-		4: shared.ParsedSetBonus(spelldata.MustFind(1301090), spelldata.MustFind(1335843)), // +36 melee attack power against Elementals, +24 attack power
+		4: shared.ParsedSetBonus(spelldata.MustFind(1301090), spelldata.MustFind(1335843)), // +36 melee and ranged attack power against Elementals, +24 melee and ranged attack power
 		5: shared.ParsedSetBonus(spelldata.MustFind(1301709)),                              // Stormstrike cooldown -0.5 sec
 	},
 })
