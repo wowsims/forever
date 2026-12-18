@@ -21,6 +21,7 @@ import { APLListItem, APLRotation, APLRotation_Type as APLRotationType } from '@
 import {
 	ConsumableType,
 	Cooldowns,
+	EnchantType,
 	Encounter as EncounterProto,
 	EquipmentSpec,
 	ItemRandomSuffix,
@@ -527,7 +528,13 @@ describe('Sim.makeRaidSimRequest seed', () => {
 describe('Sim.reforgeOptimize', () => {
 	it('ships every row of each enchant the optimizer may pick, beside the equipped ones', async () => {
 		const crusader = UIEnchant.create({ effectId: 1900, itemId: 1, name: 'Enchant Weapon - Crusader', type: ItemType.ItemTypeWeapon });
-		const lesserImpact = UIEnchant.create({ effectId: 1897, itemId: 2, name: 'Enchant 2H Weapon - Lesser Impact', type: ItemType.ItemTypeWeapon });
+		const lesserImpact = UIEnchant.create({
+			effectId: 1897,
+			itemId: 2,
+			name: 'Enchant 2H Weapon - Lesser Impact',
+			type: ItemType.ItemTypeWeapon,
+			enchantType: EnchantType.EnchantTypeTwoHand,
+		});
 		const superiorStriking = UIEnchant.create({ effectId: 1897, itemId: 3, name: 'Enchant Weapon - Superior Striking', type: ItemType.ItemTypeWeapon });
 		Object.assign(mocks.db, {
 			getItemEffectRandPropPoints: () => undefined,

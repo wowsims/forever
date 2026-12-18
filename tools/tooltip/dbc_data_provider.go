@@ -438,6 +438,12 @@ func (d DBCTooltipDataProvider) KnowsSpell(spellId int64) bool {
 	return true
 }
 
+// $ec1 to $ec3 and $ecim: the enchant the spell puts on, its points and the lowest item level it goes on.
+func (d DBCTooltipDataProvider) GetSpellEnchant(spellId int64) ([]int, int64) {
+	spell := d.DBC.Spells[int(spellId)]
+	return spell.EnchantPoints, int64(spell.EnchantItemLevelMin)
+}
+
 func (d DBCTooltipDataProvider) GetEffectEnchantValue(enchantId int64, effectIdx int64) float64 {
 	enchantInfo, ok := d.DBC.EnchantsByEffectId[int(enchantId)]
 	if !ok {

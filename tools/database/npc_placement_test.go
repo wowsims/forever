@@ -117,7 +117,7 @@ func TestParseQuestieDataPlacesNpcsInTheirInstance(t *testing.T) {
 		"## X-Npc-62-S: " + questieValue(map[any]any{1: "Shade of the Archmage", 3: nil}),
 		"## X-Npc-63-S: " + questieValue([]any{"Dalaran Guard", nil, 36}),
 	}, "\n")
-	db, _, err := parseQuestieData(toc, questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, testNpcPlacement())
+	db, _, err := parseQuestieData(toc, questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, testNpcPlacement(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,7 +149,7 @@ func TestParseQuestieDataMovesAZoneWithItsPlacedNpcs(t *testing.T) {
 		"## X-Npc-65-S: " + questieValue([]any{"Verek", nil, 1585}),
 		"## X-Npc-66-S: " + questieValue([]any{"Unplaced", nil, 10074}),
 	}, "\n")
-	db, _, err := parseQuestieData(toc, questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, testNpcPlacement())
+	db, _, err := parseQuestieData(toc, questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, testNpcPlacement(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,7 +180,7 @@ func TestParseQuestieDataKeepsAZoneWhoseNpcsMoveApart(t *testing.T) {
 		"## X-Npc-70-S: " + questieValue([]any{"Titanosaur"}),
 		"## X-Npc-71-S: " + questieValue([]any{"Unplaced"}),
 	}, "\n")
-	db, _, err := parseQuestieData(toc, questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, testNpcPlacement())
+	db, _, err := parseQuestieData(toc, questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, testNpcPlacement(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

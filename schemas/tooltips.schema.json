@@ -68,6 +68,9 @@
 				"vendor": {
 					"type": "string"
 				},
+				"trainer": {
+					"type": "string"
+				},
 				"reputation": {
 					"type": "string"
 				},
@@ -82,7 +85,7 @@
 				}
 			},
 			"additionalProperties": false,
-			"required": ["drops", "sells", "rewards", "more", "quest", "vendor", "reputation", "alliance", "horde", "any_zone"]
+			"required": ["drops", "sells", "rewards", "more", "quest", "vendor", "trainer", "reputation", "alliance", "horde", "any_zone"]
 		},
 		"slots": {
 			"type": "object",

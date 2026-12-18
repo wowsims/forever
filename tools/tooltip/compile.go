@@ -569,6 +569,13 @@ func (c *compiler) variable(name string) symbol {
 	if player, ok := playerValues[name]; ok {
 		return symbol{expr: playerVar(player)}
 	}
+	if value, ok := enchantVariable(c.provider, c.spellId, name); ok {
+		return constant(value)
+	}
+	// The text fails rather than write 0 where the game writes the enchant's number.
+	if strings.HasPrefix(name, "ec") {
+		panic(fmt.Sprintf("$%s reads no enchant the spell puts on", name))
+	}
 	switch name {
 	case "proccooldown":
 		return constant(c.provider.GetSpellProcCooldown(c.spellId).Seconds())
