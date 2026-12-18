@@ -2275,12 +2275,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		280573, // Right Tusk of Umbrinoth
-		[
-			"Melee and ranged attacks against Demons have a chance to deal 392 Shadowflame damage.", // 1309323 - https://www.wowhead.com/forever/spell=1309323
-		]
-	],
-	[
 		281598, // Rusthowl's Worn Collar
 		[
 			"Increases movement speed by 4% in Mount Hyjal.", // 1311895 - https://www.wowhead.com/forever/spell=1311895
