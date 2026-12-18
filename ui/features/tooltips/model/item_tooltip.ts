@@ -108,18 +108,9 @@ const INVENTORY_TYPE_BACK = 16;
 
 const BINDING_KEYS: Record<number, string> = { 1: 'picked_up', 2: 'equipped', 3: 'used' };
 
-const WHITE_STATS = [
-	Stat.StatStrength,
-	Stat.StatAgility,
-	Stat.StatStamina,
-	Stat.StatIntellect,
-	Stat.StatSpirit,
-	Stat.StatArcaneResistance,
-	Stat.StatFireResistance,
-	Stat.StatFrostResistance,
-	Stat.StatNatureResistance,
-	Stat.StatShadowResistance,
-];
+const PRIMARY_STATS = [Stat.StatStrength, Stat.StatAgility, Stat.StatStamina, Stat.StatIntellect, Stat.StatSpirit, Stat.StatBonusArmor];
+
+const RESISTANCE_STATS = [Stat.StatArcaneResistance, Stat.StatFireResistance, Stat.StatFrostResistance, Stat.StatNatureResistance, Stat.StatShadowResistance];
 
 // The ratings the game writes as a share of a percent: 14 crit rating is 1%.
 const PERCENT_STATS: Array<[Stat, string]> = [
@@ -199,7 +190,7 @@ const weaponLines = (item: Item): Array<GameTooltipLine> => {
 	];
 };
 
-// The lines the game writes for an item's bonus stats: the armor, a shield's block, the primary stats and
+// The lines the game writes for an item's bonus stats: the armor, a shield's block, the primary stats, bonus armor and
 // resistances in white, the rest as green Equip lines, which the game writes below the requirements. An attack power
 // bonus is melee and ranged both (item stat 38), so the ranged line carries only a ranged bonus beyond it. Spell damage
 // and healing share one line, which names both amounts where they differ, and either alone takes a line of its own.
@@ -214,16 +205,20 @@ const statLines = (equipped: EquippedItem, folded: Record<number, number> = {}):
 	const asPercent = (stat: Stat) => UnitStat.fromStat(stat).convertRatingToPercent(value(stat))!;
 	const white: Array<GameTooltipLine> = [];
 	const green: Array<GameTooltipLine> = [];
-	const armor = value(Stat.StatArmor) + value(Stat.StatBonusArmor);
+	const armor = value(Stat.StatArmor);
 	if (armor > 0) white.push({ left: t('armor', { armor: Math.round(armor) }) });
 	const shield = equipped.item.weaponType === WeaponType.WeaponTypeShield;
 	if (shield && value(Stat.StatBlockValue) > 0) white.push({ left: t('block', { value: Math.round(value(Stat.StatBlockValue)) }) });
-	for (const stat of WHITE_STATS) {
-		if (value(stat) > 0) white.push({ left: t('stat', { value: Math.round(value(stat)), stat: translateStat(stat) }) });
-	}
-	// The game writes mana and health regeneration in green among these, with no "Equip:".
+	const plus = (stat: Stat) => {
+		// The game names bonus armor "Armor", as it does the item's own: +150 Armor.
+		const name = translateStat(stat === Stat.StatBonusArmor ? Stat.StatArmor : stat);
+		if (value(stat) > 0) white.push({ left: t('stat', { value: Math.round(value(stat)), stat: name }) });
+	};
+	PRIMARY_STATS.forEach(plus);
+	// The game writes mana and health regeneration in green above the resistances, with no "Equip:".
 	if (value(Stat.StatMP5) > 0) white.push({ left: t('restores_mana', { value: number(value(Stat.StatMP5)) }), tone: 'green' });
 	if (value(Stat.StatHP5) > 0) white.push({ left: t('restores_health', { value: number(value(Stat.StatHP5)) }), tone: 'green' });
+	RESISTANCE_STATS.forEach(plus);
 
 	const equip = (key: string, values: Record<string, unknown>) => green.push({ left: equipText(key, values), tone: 'green' });
 	for (const [stat, key] of PERCENT_STATS) {

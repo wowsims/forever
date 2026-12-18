@@ -385,10 +385,21 @@ describe('itemTooltip', () => {
 		expect(equipLines({ [Stat.StatHealingPower]: 150 })).toEqual(['Equip: Increases healing done by spells and effects by up to 150.']);
 	});
 
-	it('writes mana and health regeneration in green among the white stats, above the requirements', () => {
-		const vest = equippedItem({ reqLvl: 60 }, { [Stat.StatStamina]: 5, [Stat.StatMP5]: 5, [Stat.StatHP5]: 127 });
+	it('writes bonus armor on a line of its own between the primary stats and the resistances', () => {
+		const breastplate = equippedItem({}, { [Stat.StatArmor]: 398, [Stat.StatSpirit]: 14, [Stat.StatBonusArmor]: 150, [Stat.StatFireResistance]: 9 });
+		expect(text(lines({ equipped: breastplate }))).toEqual(['398 Armor', '+14 Spirit', '+150 Armor', '+9 Fire Resistance']);
+	});
+
+	it('writes mana and health regeneration in green between the primary stats and the resistances', () => {
+		const vest = equippedItem({ reqLvl: 60 }, { [Stat.StatStamina]: 5, [Stat.StatMP5]: 5, [Stat.StatHP5]: 127, [Stat.StatFireResistance]: 9 });
 		const tooltip = lines({ equipped: vest });
-		expect(text(tooltip)).toEqual(['+5 Stamina', 'Restores +5 mana per 5 sec.', 'Restores +127 health per 5 sec.', '— Requires Level 60']);
+		expect(text(tooltip)).toEqual([
+			'+5 Stamina',
+			'Restores +5 mana per 5 sec.',
+			'Restores +127 health per 5 sec.',
+			'+9 Fire Resistance',
+			'— Requires Level 60',
+		]);
 		expect(tooltip.slice(1, 3).map(line => line.tone)).toEqual(['green', 'green']);
 	});
 
