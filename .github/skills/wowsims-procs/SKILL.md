@@ -173,11 +173,8 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
     spell's one procs per minute rate (Highborne Research Tablet, Scented Runewood Brooch).
 
     A row with no `Kind` leaves the gear with no rate and may leave `Source` empty. A row with a `Kind` states its
-    `Rate`, with the status its `Source` gives (`tooltip` is the game files'). The row's other fields are:
-    - `Rate`: the rate against any target and in any area.
-    - `Spell`: the proc spell the rate rolls on, whose tooltip line shows it.
-    - `Versus`: the rate is times `Spell`'s versus bonus against its targets (Ironfoe).
-    - `Area`: the rate is times its multiplier in its areas (Darkmoon Card: Heroism).
+    `Rate`, with the status its `Source` gives (`tooltip` is the game files'). The comments on the `GearProcRate`
+    struct describe its other fields: `Spell`, `Versus` and `Area`.
 
     Gear listed unvalidated still shows its unvalidated rate, with the row's factor where the two rates agree. Gear
     missing its effect shows none. The test refuses a `Kind` with no factor on gear whose tooltip prints a fraction of

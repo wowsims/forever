@@ -29,19 +29,18 @@ func (g GearKind) String() string {
 // The rate the gear tab and the tooltips show for hand-written gear whose code rolls something its rows do not
 // state: it scales the chance by target type, halves it by area, adds a flat chance or splits the procs. The
 // generator reads the gear's rate from its proc rows, and a row here replaces it. With no Kind the gear states no
-// single rate and shows none. With one it shows Rate on Spell's tooltip line, and the rate times the factor
-// against the factor's targets or in its areas. Gear listed unvalidated still shows its unvalidated rate, and gear
-// missing its effect shows none. Only the generator reads this table. The sim rolls what its code rolls. Reason
-// and Source weigh the same as an Override's.
+// single rate and shows none. With one it shows Rate. Gear listed unvalidated still shows its unvalidated rate,
+// and gear missing its effect shows none. Only the generator reads this table. The sim rolls what its code rolls.
+// Reason and Source weigh the same as an Override's.
 type GearProcRate struct {
 	Gear   GearKind
 	ID     int32          // The item id, the enchant effect id or the set id.
 	Pieces int32          // The set bonus's piece count; 0 on an item or an enchant.
 	Kind   RateKind       // 0 where the gear states no single rate.
 	Rate   float64        // Procs per minute, or a chance from 0 to 1, against any target and in any area.
-	Spell  int32          // The proc spell the rate rolls on, whose tooltip line shows it; 0 with no Kind.
+	Spell  int32          // The proc spell the rate rolls on, whose tooltip line shows it. 0 with no Kind.
 	Versus bool           // Spell's versus bonus multiplies the rate against its mob types and families.
-	Area   core.AreaBonus // The factor on the rate in its areas; none outside them.
+	Area   core.AreaBonus // The factor on the rate in its areas.
 	Reason string
 	Source string // "EV-<n>" (docs/evidence), "tooltip", "tbc-carryover", "vanilla-carryover" or "observed"; empty only with no Kind.
 }

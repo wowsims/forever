@@ -1,11 +1,11 @@
+import { procRateFactorText, targetsName } from '@features/gear/model/proc_rate';
 import { conditionName, type VersusChip, versusStatLines } from '@features/gear/model/versus_state';
 import { ArmorType, Class, HandType, ItemType, PseudoStat, RangedWeaponType, SpellSchool, Stat, WeaponType } from '@generated/proto/common';
 import { type ProcRate, ProcRateKind, RepLevel, type SetBonusProcRate, type UIEnchant as Enchant, type UIItem as Item } from '@generated/proto/ui';
 import i18n from '@i18n/config';
-import { getCreatureFamilyI18nKey, getMobTypeI18nKey } from '@i18n/entity_mapping';
+import { getMobTypeI18nKey } from '@i18n/entity_mapping';
 import {
 	translateArmorType,
-	translateCreatureFamily,
 	translateRangedWeaponType,
 	translateSpellSchool,
 	translateStat,
@@ -18,7 +18,6 @@ import { classNames, REP_LEVEL_NAMES } from '@sim/proto/names';
 import { UnitStat } from '@sim/proto/stats';
 import type { ItemTooltipData, SetTooltipData } from '@sim/proto/tooltips';
 import { textClassNameForClass } from '@sim/proto/utils';
-import { formatList } from '@sim/utils/format';
 import { escapeRegExp } from '@sim/utils/misc';
 import type { GameTooltipLine, GameTooltipProps, GameTooltipSegment } from '@ui-kit/GameTooltip';
 
@@ -277,10 +276,10 @@ const headLines = (
 	return lines;
 };
 
-const versusTone = (versus: ReadonlyArray<VersusChip> | undefined, kind: VersusChip['kind'], value: number): 'grey' | 'green' => {
-	const chips = versus?.filter(chip => chip.kind === kind && chip.value === value) ?? [];
-	return chips.length > 0 && chips.every(chip => chip.state === 'off') ? 'grey' : 'green';
-};
+const allOff = (chips: ReadonlyArray<VersusChip>): boolean => chips.length > 0 && chips.every(chip => chip.state === 'off');
+
+const versusTone = (versus: ReadonlyArray<VersusChip> | undefined, kind: VersusChip['kind'], value: number): 'grey' | 'green' =>
+	allOff(versus?.filter(chip => chip.kind === kind && chip.value === value) ?? []) ? 'grey' : 'green';
 
 // The bonus an item gives against a mob type, as the game writes it: for each mob type an Equip line for attack power,
 // one for spell damage and one the other stats share, greyed out when no target matches. What the item's Equip spells
@@ -330,7 +329,13 @@ const versusStatsText = (stats: { [key: number]: number }) => {
 // "Attacks against Orcs are 2 times as likely to activate this effect."; nothing when no sentence greys.
 const versusSegments = (text: string, versus: ReadonlyArray<VersusChip> | undefined): Array<GameTooltipSegment> | undefined => {
 	if (!versus?.length) return undefined;
-	const names = (state: (chip: VersusChip) => boolean) => versus.filter(state).map(chip => new RegExp(`\\b${escapeRegExp(conditionName(chip))}`, 'i'));
+	const names = (state: (chip: VersusChip) => boolean) =>
+		versus
+			.filter(state)
+			.flatMap(chip =>
+				chip.kind === 'mobType' || chip.kind === 'family' ? [conditionName(chip), targetsName(chip.kind, chip.value)] : [conditionName(chip)],
+			)
+			.map(name => new RegExp(`\\b${escapeRegExp(name)}`, 'i'));
 	const off = names(chip => chip.state === 'off');
 	const live = names(chip => chip.state !== 'off');
 	const sentences = text.split(/(?<=[.!?])\s+/);
@@ -352,33 +357,27 @@ const icdText = (ms: number) => (ms < 1000 ? t('proc_rate.icd_ms', { n: ms }) : 
 const procRateSegments = (rate: ProcRate, versus: ReadonlyArray<VersusChip> | undefined): Array<GameTooltipSegment> => {
 	const kind = rate.kind === ProcRateKind.ProcRateKindChance ? 'chance' : 'ppm';
 	const segments: Array<GameTooltipSegment> = [{ text: ` (${t(`proc_rate.${kind}`, { rate: number(rate.rate) })}` }];
-	if (rate.factor > 0) {
+	const factor = procRateFactorText(rate, number);
+	if (factor) {
 		const conditions: Array<Pick<VersusChip, 'kind' | 'value'>> = [
 			...rate.factorMobTypes.map(value => ({ kind: 'mobType' as const, value })),
 			...rate.factorFamilies.map(value => ({ kind: 'family' as const, value })),
 			...rate.factorAreas.map(value => ({ kind: 'area' as const, value })),
 		];
-		const targets = [
-			...rate.factorMobTypes.map(mobType => t(`mob_types.${getMobTypeI18nKey(mobType)}`)),
-			...rate.factorFamilies.map(family => t(`creature_families.${getCreatureFamilyI18nKey(family)}`, { defaultValue: translateCreatureFamily(family) })),
-		];
-		const areas = rate.factorAreas.map(value => conditionName({ kind: 'area', value }));
 		const chips = versus?.filter(chip => conditions.some(condition => condition.kind === chip.kind && condition.value === chip.value)) ?? [];
-		const values = { rate: number(rate.rate * rate.factor), targets: formatList(targets), areas: formatList(areas) };
-		segments.push({
-			text: `, ${t(`proc_rate.${kind}_${areas.length ? 'in' : 'against'}`, values)}`,
-			muted: chips.length > 0 && chips.every(chip => chip.state === 'off'),
-		});
+		segments.push({ text: `, ${factor}`, muted: allOff(chips) });
 	}
 	segments.push({ text: `${rate.icdMs > 0 ? `, ${icdText(rate.icdMs)}` : ''})` });
 	return segments;
 };
 
+const plainText = (segments: ReadonlyArray<GameTooltipSegment>): string => segments.map(segment => segment.text).join('');
+
 // A green line's text with the proc rate after it, the sentences versusSegments greys and the rate's greyed factor
 // as segments, and as plain text where nothing greys.
 const greenLine = (text: string, rate: Array<GameTooltipSegment>, sentenceVersus?: ReadonlyArray<VersusChip>): GameTooltipLine => {
 	const sentences = versusSegments(text, sentenceVersus);
-	if (!sentences && !rate.some(segment => segment.muted)) return { left: text + rate.map(segment => segment.text).join(''), tone: 'green' };
+	if (!sentences && !rate.some(segment => segment.muted)) return { left: text + plainText(rate), tone: 'green' };
 	return { segments: [...(sentences ?? [{ text }]), ...rate], tone: 'green' };
 };
 
@@ -453,7 +452,7 @@ const setLines = ({ set, setRates, worn, itemName, spellText, versus }: ItemTool
 		const rate = setRates?.find(entry => entry.pieces === pieces && ratedOn(entry.rate, spellId))?.rate;
 		const rateSegments = rate ? procRateSegments(rate, versus) : [];
 		if (count >= pieces) return [greenLine(t('set_bonus_active', { text }), rateSegments)];
-		return [{ left: t('set_bonus', { count: pieces, text }) + rateSegments.map(segment => segment.text).join(''), tone: 'grey' }];
+		return [{ left: t('set_bonus', { count: pieces, text }) + plainText(rateSegments), tone: 'grey' }];
 	});
 	return [...lines, ...grouped('line', bonuses)];
 };

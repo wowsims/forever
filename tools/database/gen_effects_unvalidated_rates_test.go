@@ -365,39 +365,39 @@ func TestKnownRatesListEachSettledRateOnItsGear(t *testing.T) {
 	}
 }
 
-// Each settled and unvalidated rate names the spells it rolls on and their ICD: a hand-written row's spell, a
-// database effect's item effect spell, a set bonus's row. Rates whose ICDs differ name neither. A GearProcRate
-// with a Kind settles gear whose rate varies by target type, and its factor reaches the rate it states, settled
-// or unvalidated, but not a rate that differs from it. StampProcRates writes them all on the gear.
+// Each rate carries its spells, their ICD where all share one, and the factor of the GearProcRate stating it.
+// A GearProcRate with a Kind settles gear whose rate varies by target type.
 func TestProcRatesCarryTheirSpellsICDAndFactor(t *testing.T) {
 	ppm := func(rate float64, buffID int32) *proto.ItemEffect {
 		return &proto.ItemEffect{BuffId: buffID, Effect: &proto.ItemEffect_Proc{Proc: &proto.ProcEffect{ProcRate: &proto.ProcEffect_Ppm{Ppm: rate}}}}
 	}
-	db := rateTestDB([]int32{40, 41, 42, 43, 44, 45}, nil, map[int32]int32{70: 7000})
+	db := rateTestDB([]int32{40, 41, 42, 43, 44, 45, 46}, nil, map[int32]int32{70: 7000})
 	db.Items[42].ItemEffects = []*proto.ItemEffect{ppm(1, 520), ppm(1, 521)}
 	db.Items[43].ItemEffects = []*proto.ItemEffect{ppm(1, 530), ppm(1, 531)}
-	orcs := RateFactor{Multiplier: 2, Families: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyOrc}}
-	cities := RateFactor{Multiplier: 2, Areas: []proto.AreaType{proto.AreaType_AreaTypeStrongholdsCities}}
+	cities := core.AreaBonus{AreaTargets: core.AreaTargets{Areas: []proto.AreaType{proto.AreaType_AreaTypeStrongholdsCities}}, Multiplier: 2}
+	inCities := RateFactor{Multiplier: 2, Areas: cities.Areas}
 	in := rateInputs{
 		WeaponProcs: []overrides.WeaponProc{
 			{ItemID: 44, SpellID: 54, PPM: 2, Source: "vanilla-carryover"},
 			{ItemID: 45, SpellID: 55, PPM: 3, Source: "vanilla-carryover"},
+			{ItemID: 46, SpellID: 56, PPM: 1, Source: "vanilla-carryover"},
+			{ItemID: 46, SpellID: 57, PPM: 1, Source: "vanilla-carryover"},
+			{ItemID: 46, SpellID: 58, PPM: 1, Source: "vanilla-carryover"},
 		},
 		HandProcs: map[string]map[[2]int32][]HandProc{
 			"item":      {{40, 0}: {{SpellID: 50, Row: gameFilesChance(5)}}, {41, 0}: {{SpellID: 51, Row: gameFilesChance(6)}}},
 			"set bonus": {{7000, 2}: {{SpellID: 70, Row: gameFilesChance(4)}}},
 		},
-		GearProcRates: []overrides.GearProcRate{{Gear: overrides.GearItem, ID: 41, Kind: overrides.RateChance, Rate: 0.03, Spell: 51, Source: "EV-0001"}},
-		HandItems:     map[int32]bool{40: true, 41: true, 44: true, 45: true},
-		LiveItems:     map[int32]LiveProcs{42: {2, true}, 43: {2, true}},
-		TargetScaled:  map[string]map[[2]int32]bool{"item": {{41, 0}: true}},
-		ICDs:          map[int32]int32{50: 100, 51: 2000, 54: 500, 65: 2000, 70: 10},
-		ItemLines:     map[int32]map[int32]int32{42: {520: 62, 521: 63}, 43: {530: 64, 531: 65}},
-		Factors: map[string]map[[2]int32]KnownRate{"item": {
-			{41, 0}: {Kind: overrides.RateChance, Rate: 3, RateDetails: RateDetails{Factor: orcs}},
-			{44, 0}: {Kind: overrides.RatePPM, Rate: 2, RateDetails: RateDetails{Factor: cities}},
-			{45, 0}: {Kind: overrides.RatePPM, Rate: 1, RateDetails: RateDetails{Factor: cities}}, // Its rate is 3, not the 1 the factor is on.
-		}},
+		GearProcRates: []overrides.GearProcRate{
+			{Gear: overrides.GearItem, ID: 41, Kind: overrides.RateChance, Rate: 0.03, Spell: 51, Area: cities, Source: "EV-0001"},
+			{Gear: overrides.GearItem, ID: 44, Kind: overrides.RatePPM, Rate: 2, Spell: 54, Area: cities, Source: "vanilla-carryover"},
+			{Gear: overrides.GearItem, ID: 45, Kind: overrides.RatePPM, Rate: 1, Spell: 55, Area: cities, Source: "vanilla-carryover"}, // Its rate is 3, not the 1 the factor is on.
+		},
+		HandItems:    map[int32]bool{40: true, 41: true, 44: true, 45: true, 46: true},
+		LiveItems:    map[int32]LiveProcs{42: {2, true}, 43: {2, true}},
+		TargetScaled: map[string]map[[2]int32]bool{"item": {{41, 0}: true}},
+		ICDs:         map[int32]int32{50: 100, 51: 2000, 54: 500, 56: 100, 65: 2000, 70: 10},
+		ItemLines:    map[int32]map[int32]int32{42: {520: 62, 521: 63}, 43: {530: 64, 531: 65}},
 	}
 	unvalidated, err := unvalidatedRates(in, db)
 	if err != nil {
@@ -417,12 +417,13 @@ func TestProcRatesCarryTheirSpellsICDAndFactor(t *testing.T) {
 	}
 	for name, want := range map[string]RateDetails{
 		"item 40":             {Spells: []int32{50}, ICDMs: 100},
-		"item 41":             {Spells: []int32{51}, ICDMs: 2000, Factor: orcs},
+		"item 41":             {Spells: []int32{51}, ICDMs: 2000, Factor: inCities},
 		"item 42":             {Spells: []int32{62, 63}},
 		"item 43":             {},
 		"set 7000 (2)":        {Spells: []int32{70}, ICDMs: 10},
-		"unvalidated item 44": {Spells: []int32{54}, ICDMs: 500, Factor: cities},
+		"unvalidated item 44": {Spells: []int32{54}, ICDMs: 500, Factor: inCities},
 		"unvalidated item 45": {Spells: []int32{55}},
+		"unvalidated item 46": {},
 	} {
 		got, ok := details[name]
 		if !ok || fmt.Sprint(got) != fmt.Sprint(want) {
@@ -432,12 +433,12 @@ func TestProcRatesCarryTheirSpellsICDAndFactor(t *testing.T) {
 
 	StampProcRates(db, known, unvalidated)
 	want := &proto.ProcRate{Kind: proto.ProcRateKind_ProcRateKindChance, Rate: 3, Status: proto.ProcRateStatus_ProcRateStatusMeasured, IcdMs: 2000,
-		Spells: []int32{51}, Factor: 2, FactorFamilies: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyOrc}}
+		Spells: []int32{51}, Factor: 2, FactorAreas: cities.Areas}
 	if !googleProto.Equal(db.Items[41].ProcRate, want) {
 		t.Errorf("item 41 carries %v, want %v", db.Items[41].ProcRate, want)
 	}
 	want = &proto.ProcRate{Kind: proto.ProcRateKind_ProcRateKindPpm, Rate: 2, Status: proto.ProcRateStatus_ProcRateStatusVanillaCarryover, IcdMs: 500,
-		Spells: []int32{54}, Factor: 2, FactorAreas: []proto.AreaType{proto.AreaType_AreaTypeStrongholdsCities}}
+		Spells: []int32{54}, Factor: 2, FactorAreas: cities.Areas}
 	if !googleProto.Equal(db.Items[44].ProcRate, want) {
 		t.Errorf("item 44 carries %v, want %v", db.Items[44].ProcRate, want)
 	}
@@ -761,6 +762,25 @@ func TestGearProcRatesNameHandWrittenGear(t *testing.T) {
 		if o.Kind != 0 && !o.Versus && !area && in.TargetScaled[o.Gear.String()][[2]int32{o.ID, o.Pieces}] {
 			t.Errorf("the %s %d rate states a %s and no factor: its tooltip prints the chance as a fraction of the column", o.Gear, o.ID, o.Kind)
 		}
+	}
+}
+
+// A GearProcRate's chance times its factor is the chance its Spell rolls, which the gear's code divides by the factor.
+func TestGearProcRateChanceTimesItsFactorIsTheSpellsChance(t *testing.T) {
+	in := rateInputs{GearProcRates: overrides.GearProcRates}
+	checked := 0
+	for _, o := range overrides.GearProcRates {
+		factor := in.factor(o.Gear.String(), o.ID, o.Pieces, o.Kind, overridePercent(o.Kind, o.Rate))
+		if o.Kind != overrides.RateChance || factor.Multiplier == 0 {
+			continue
+		}
+		checked++
+		if got, want := chancePercent(o.Rate*factor.Multiplier), chancePercent(itemProcRowChance(spelldata.Find(o.Spell))); got != want {
+			t.Errorf("the %s %d chance of %v times its factor %v is %v%%, want the %v%% spell %d rolls", o.Gear, o.ID, o.Rate, factor.Multiplier, got, want, o.Spell)
+		}
+	}
+	if checked == 0 {
+		t.Error("no GearProcRate states a chance with a factor")
 	}
 }
 

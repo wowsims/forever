@@ -624,7 +624,7 @@ type UnvalidatedRate struct {
 
 // What the tooltips show beside a proc rate.
 type RateDetails struct {
-	Spells []int32 // The proc spells the rate rolls on, in id order; none where their ICDs differ.
+	Spells []int32 // The proc spells the rate rolls on, in id order. None where their ICDs differ.
 	ICDMs  int32
 	Factor RateFactor
 }
@@ -709,15 +709,14 @@ type rateInputs struct {
 	HandItems      map[int32]bool                     // The items whose effect is written by hand.
 	HandEnchants   map[int32]bool                     // The enchant effect ids whose effect is written by hand.
 	HandSets       map[int32]bool                     // The set ids registered by hand.
-	SetChances     map[[2]int32][]RowChance           // The chance each proc row of a generated set bonus rolls, by set id and piece count; rows with a rate override left out.
-	EnchantChances map[int32][]RowChance              // The chance each proc spell of an enchant rolls, by enchant effect id; spells with a rate override left out.
+	SetChances     map[[2]int32][]RowChance           // The chance each proc row of a generated set bonus rolls, by set id and piece count. Rows with a rate override are left out.
+	EnchantChances map[int32][]RowChance              // The chance each proc spell of an enchant rolls, by enchant effect id. Spells with a rate override are left out.
 	LiveItems      map[int32]LiveProcs                // The generated item procs that register, by item id.
 	LiveEnchants   map[int32]LiveProcs                // The generated enchant procs that register, by enchant effect id.
 	TargetScaled   map[string]map[[2]int32]bool       // The gear whose rate varies by target type, by kind ("item", "enchant" or "set bonus"), id and piece count (0 for an item or enchant).
 	Missing        map[string]map[int32]bool          // The items and enchants missing an effect, which roll nothing for it, by kind ("item" or "enchant") and id.
 	ICDs           map[int32]int32                    // The ICD in milliseconds of each proc spell of an item, an enchant or a set bonus, by spell id.
 	ItemLines      map[int32]map[int32]int32          // The spell of the item effect each database effect of an item comes from, by item id and the effect's buff id.
-	Factors        map[string]map[[2]int32]KnownRate  // The rate and factor each GearProcRate with a factor states, by kind, id and piece count.
 }
 
 // A proc row of generated gear and the chance in percent it rolls, 0 where it states none.
@@ -786,7 +785,6 @@ func shippedRateInputs(instance *dbc.DBC, db *WowDatabase) rateInputs {
 		Missing:        map[string]map[int32]bool{"item": {}, "enchant": {}},
 		ICDs:           map[int32]int32{},
 		ItemLines:      map[int32]map[int32]int32{},
-		Factors:        gearRateFactors(overrides.GearProcRates),
 	}
 	for id := range missingEffectsMap["ItemEffects"] {
 		in.Missing["item"][id] = true
@@ -819,16 +817,14 @@ func shippedRateInputs(instance *dbc.DBC, db *WowDatabase) rateInputs {
 			in.TargetScaled["item"][[2]int32{int32(itemID), 0}] = true
 		}
 		for _, effect := range effects {
-			if isItemProcEffect(effect) {
-				in.ICDs[int32(effect.SpellID)] = spelldata.Find(int32(effect.SpellID)).ICDMs
+			if !isItemProcEffect(effect) {
+				continue
 			}
-		}
-		if in.HandItems[int32(itemID)] {
-			for _, effect := range effects {
-				if isItemProcEffect(effect) {
-					key := [2]int32{int32(itemID), 0}
-					in.HandProcs["item"][key] = append(in.HandProcs["item"][key], HandProc{SpellID: int32(effect.SpellID), Row: rowRate(spelldata.Find(int32(effect.SpellID)))})
-				}
+			spell := spelldata.Find(int32(effect.SpellID))
+			in.ICDs[int32(effect.SpellID)] = spell.ICDMs
+			if in.HandItems[int32(itemID)] {
+				key := [2]int32{int32(itemID), 0}
+				in.HandProcs["item"][key] = append(in.HandProcs["item"][key], HandProc{SpellID: int32(effect.SpellID), Row: rowRate(spell)})
 			}
 		}
 		for _, o := range rateOverrides {
@@ -852,9 +848,10 @@ func shippedRateInputs(instance *dbc.DBC, db *WowDatabase) rateInputs {
 		}
 		slots := enchant.ProcSlots()
 		for _, slot := range slots {
-			in.ICDs[int32(slot.SpellID)] = spelldata.Find(int32(slot.SpellID)).ICDMs
+			spell := spelldata.Find(int32(slot.SpellID))
+			in.ICDs[int32(slot.SpellID)] = spell.ICDMs
 			if !rated[int32(slot.SpellID)] && overrides.EnchantProcRate(id, int32(slot.SpellID)) == nil {
-				in.EnchantChances[id] = append(in.EnchantChances[id], RowChance{SpellID: int32(slot.SpellID), Chance: chancePercent(itemProcRowChance(spelldata.Find(int32(slot.SpellID))))})
+				in.EnchantChances[id] = append(in.EnchantChances[id], RowChance{SpellID: int32(slot.SpellID), Chance: chancePercent(itemProcRowChance(spell))})
 			}
 			// An equip slot that triggers another slot's combat spell is that proc's carrier, as Crusader's
 			// 458112 is for 20007, so the combat slot alone states the rate.
@@ -864,7 +861,7 @@ func shippedRateInputs(instance *dbc.DBC, db *WowDatabase) rateInputs {
 			if !in.HandEnchants[id] || carrier {
 				continue
 			}
-			row := rowRate(spelldata.Find(int32(slot.SpellID)))
+			row := rowRate(spell)
 			if slot.ChancePct > 0 {
 				row = gameFilesChance(float64(slot.ChancePct))
 			}
@@ -888,7 +885,8 @@ func shippedRateInputs(instance *dbc.DBC, db *WowDatabase) rateInputs {
 		}
 		for _, row := range rows {
 			bonus := [2]int32{id, int32(row.Threshold)}
-			in.ICDs[int32(row.SpellID)] = spelldata.Find(int32(row.SpellID)).ICDMs
+			spell := spelldata.Find(int32(row.SpellID))
+			in.ICDs[int32(row.SpellID)] = spell.ICDMs
 			if scaled(row.SpellID) {
 				in.TargetScaled["set bonus"][bonus] = true
 			}
@@ -897,16 +895,15 @@ func shippedRateInputs(instance *dbc.DBC, db *WowDatabase) rateInputs {
 					in.SpellSets[o.SpellID] = append(in.SpellSets[o.SpellID], bonus)
 				}
 			}
-			if spell := spelldata.Find(int32(row.SpellID)); !hand && shared.IsSetBonusProc(spell) && !rated[int32(row.SpellID)] {
+			if !hand && shared.IsSetBonusProc(spell) && !rated[int32(row.SpellID)] {
 				in.SetChances[bonus] = append(in.SetChances[bonus], RowChance{SpellID: int32(row.SpellID), Chance: chancePercent(itemProcRowChance(spell))})
 			} else if registered(bonus[1]) && shared.IsSetBonusProc(spell) {
 				in.HandProcs["set bonus"][bonus] = append(in.HandProcs["set bonus"][bonus], HandProc{SpellID: int32(row.SpellID), Row: rowRate(spell)})
 			}
 		}
 	}
-	// A stat proc's spell with no ICD of its own takes its buff's category cooldown, as procIcdMs and
-	// applySpellDataProc do, which the item's database effect states. A damage proc's cast clears it.
-	buffICDs := map[int32]int32{}
+	// A proc spell with no ICD takes the one the sim falls back on (applySpellDataProc, applySpellDataDamageProc).
+	fallbackICDs := map[int32]int32{}
 	for id, item := range db.Items {
 		for _, effect := range item.ItemEffects {
 			line := dbc.GetItemEffectForBuffID(int(id), int(effect.BuffId))
@@ -917,37 +914,23 @@ func shippedRateInputs(instance *dbc.DBC, db *WowDatabase) rateInputs {
 				in.ItemLines[id] = map[int32]int32{}
 			}
 			in.ItemLines[id][effect.BuffId] = int32(line.SpellID)
+			icd := int32(0)
 			if len(dbc.EffectStats(effect)) > 0 {
-				buffICDs[int32(line.SpellID)] = max(buffICDs[int32(line.SpellID)], effect.GetProc().GetIcdMs())
+				icd = effect.GetProc().GetIcdMs()
+			} else if shape, damageID := pickNoStatShape(int(effect.BuffId), effect.BuffId); shape == ShapeDamage {
+				if damage := spelldata.Find(damageID); damage.ProcDamageEffect().Aura != dbcenums.A_PROC_TRIGGER_DAMAGE {
+					icd = damage.CooldownMs
+				}
 			}
+			fallbackICDs[int32(line.SpellID)] = max(fallbackICDs[int32(line.SpellID)], icd)
 		}
 	}
-	for spell, icd := range buffICDs {
+	for spell, icd := range fallbackICDs {
 		if in.ICDs[spell] == 0 {
 			in.ICDs[spell] = icd
 		}
 	}
 	return in
-}
-
-// The rate and factor of each GearProcRate with a factor, by kind, id and piece count. A versus factor is the
-// Spell's versus bonus.
-func gearRateFactors(rates []overrides.GearProcRate) map[string]map[[2]int32]KnownRate {
-	factors := map[string]map[[2]int32]KnownRate{}
-	for _, o := range rates {
-		factor := RateFactor{Multiplier: o.Area.Multiplier, Areas: o.Area.Areas}
-		if bonus, ok := spelldata.Find(o.Spell).VersusBonus(); o.Versus && ok {
-			factor = RateFactor{Multiplier: bonus.Multiplier, MobTypes: bonus.MobTypes, Families: bonus.Families}
-		}
-		if factor.Multiplier == 0 {
-			continue
-		}
-		if factors[o.Gear.String()] == nil {
-			factors[o.Gear.String()] = map[[2]int32]KnownRate{}
-		}
-		factors[o.Gear.String()][[2]int32{o.ID, o.Pieces}] = KnownRate{Kind: o.Kind, Rate: overridePercent(o.Kind, o.Rate), RateDetails: RateDetails{Factor: factor}}
-	}
-	return factors
 }
 
 // The rate a proc row states: its procs per minute, else the chance itemProcRowChance reads. None where it
@@ -983,33 +966,23 @@ func gearProcRateStatus(source string) (proto.ProcRateStatus, error) {
 // spell rates through the items, enchants and set bonuses that cast the spell, and the enchant rates. Two
 // rates of different kind or origin on one piece is an error.
 func unvalidatedRates(in rateInputs, db *WowDatabase) (UnvalidatedRates, error) {
-	items := map[int32]UnvalidatedRate{}
-	enchants := map[int32]UnvalidatedRate{}
-	setBonuses := map[[2]int32]UnvalidatedRate{}
+	listed := map[string]map[[2]int32]UnvalidatedRate{"item": {}, "enchant": {}, "set bonus": {}}
+	details := map[string]map[[2]int32][]RateDetails{"item": {}, "enchant": {}, "set bonus": {}}
 	var conflict error
 	// Two rates on one piece of gear that differ leave it with no single rate to state.
-	check := func(listed UnvalidatedRate, ok bool, rate *UnvalidatedRate) {
-		if ok && listed.Rate != rate.Rate {
-			rate.Rate = 0
-		}
-		if ok {
-			rate.RateDetails = sharedDetails(listed.RateDetails, rate.RateDetails)
-		}
-		if ok && (listed.Kind != rate.Kind || listed.Origin != rate.Origin) && conflict == nil {
-			conflict = fmt.Errorf("%s (%d) carries two rates, a %s %s one and a %s %s one",
-				rate.Name, rate.ID, listed.Origin, listed.Kind, rate.Origin, rate.Kind)
-		}
-	}
-	put := func(list map[int32]UnvalidatedRate, rate UnvalidatedRate) {
-		listed, ok := list[rate.ID]
-		check(listed, ok, &rate)
-		list[rate.ID] = rate
-	}
-	putSetBonus := func(rate UnvalidatedRate) {
+	put := func(gear string, rate UnvalidatedRate) {
 		key := [2]int32{rate.ID, rate.Pieces}
-		listed, ok := setBonuses[key]
-		check(listed, ok, &rate)
-		setBonuses[key] = rate
+		if prior, ok := listed[gear][key]; ok {
+			if prior.Rate != rate.Rate {
+				rate.Rate = 0
+			}
+			if (prior.Kind != rate.Kind || prior.Origin != rate.Origin) && conflict == nil {
+				conflict = fmt.Errorf("%s (%d) carries two rates, a %s %s one and a %s %s one",
+					rate.Name, rate.ID, prior.Origin, prior.Kind, rate.Origin, rate.Kind)
+			}
+		}
+		details[gear][key] = append(details[gear][key], rate.RateDetails)
+		listed[gear][key] = rate
 	}
 	enchantByEffectID := map[int32]*proto.UIEnchant{}
 	for _, enchant := range db.Enchants {
@@ -1024,7 +997,7 @@ func unvalidatedRates(in rateInputs, db *WowDatabase) (UnvalidatedRates, error) 
 			return UnvalidatedRates{}, fmt.Errorf("weapon proc on item %d: %w", proc.ItemID, err)
 		}
 		if origin != "" && ok {
-			put(items, UnvalidatedRate{ID: item.Id, Name: item.Name, Kind: overrides.RatePPM, Rate: proc.PPM, Origin: origin, RateDetails: in.rolledOn(proc.SpellID)})
+			put("item", UnvalidatedRate{ID: item.Id, Name: item.Name, Kind: overrides.RatePPM, Rate: proc.PPM, Origin: origin, RateDetails: in.rolledOn(proc.SpellID)})
 		}
 	}
 
@@ -1042,17 +1015,17 @@ func unvalidatedRates(in rateInputs, db *WowDatabase) (UnvalidatedRates, error) 
 		}
 		for _, itemID := range in.SpellItems[o.SpellID] {
 			if item, ok := db.Items[itemID]; ok {
-				put(items, UnvalidatedRate{ID: itemID, Name: item.Name, Kind: kind, Rate: o.Value, Origin: origin, RateDetails: in.rolledOn(o.SpellID)})
+				put("item", UnvalidatedRate{ID: itemID, Name: item.Name, Kind: kind, Rate: o.Value, Origin: origin, RateDetails: in.rolledOn(o.SpellID)})
 			}
 		}
 		for _, effectID := range in.SpellEnchants[o.SpellID] {
 			if enchant, ok := enchantByEffectID[effectID]; ok {
-				put(enchants, UnvalidatedRate{ID: effectID, Name: enchant.Name, Kind: kind, Rate: o.Value, Origin: origin, RateDetails: in.rolledOn(o.SpellID)})
+				put("enchant", UnvalidatedRate{ID: effectID, Name: enchant.Name, Kind: kind, Rate: o.Value, Origin: origin, RateDetails: in.rolledOn(o.SpellID)})
 			}
 		}
 		for _, bonus := range in.SpellSets[o.SpellID] {
 			if name, ok := setNames[bonus[0]]; ok {
-				putSetBonus(UnvalidatedRate{ID: bonus[0], Pieces: bonus[1], Name: name, Kind: kind, Rate: o.Value, Origin: origin, RateDetails: in.rolledOn(o.SpellID)})
+				put("set bonus", UnvalidatedRate{ID: bonus[0], Pieces: bonus[1], Name: name, Kind: kind, Rate: o.Value, Origin: origin, RateDetails: in.rolledOn(o.SpellID)})
 			}
 		}
 	}
@@ -1064,12 +1037,14 @@ func unvalidatedRates(in rateInputs, db *WowDatabase) (UnvalidatedRates, error) 
 			return UnvalidatedRates{}, fmt.Errorf("enchant %d rate: %w", proc.EnchantID, err)
 		}
 		if origin != "" && ok {
-			put(enchants, UnvalidatedRate{ID: proc.EnchantID, Name: enchant.Name, Kind: proc.Kind, Rate: overridePercent(proc.Kind, proc.Value), Origin: origin, RateDetails: in.rolledOn(proc.SpellID)})
+			put("enchant", UnvalidatedRate{ID: proc.EnchantID, Name: enchant.Name, Kind: proc.Kind, Rate: overridePercent(proc.Kind, proc.Value), Origin: origin, RateDetails: in.rolledOn(proc.SpellID)})
 		}
 	}
 
-	byID := func(gear string, list []UnvalidatedRate) []UnvalidatedRate {
+	byID := func(gear string) []UnvalidatedRate {
+		list := slices.Collect(maps.Values(listed[gear]))
 		for i, rate := range list {
+			list[i].RateDetails = sharedDetails(details[gear][[2]int32{rate.ID, rate.Pieces}]...)
 			list[i].Factor = in.factor(gear, rate.ID, rate.Pieces, rate.Kind, rate.Rate)
 		}
 		sort.Slice(list, func(i, j int) bool {
@@ -1078,9 +1053,9 @@ func unvalidatedRates(in rateInputs, db *WowDatabase) (UnvalidatedRates, error) 
 		return list
 	}
 	return UnvalidatedRates{
-		Items:      byID("item", slices.Collect(maps.Values(items))),
-		Enchants:   byID("enchant", slices.Collect(maps.Values(enchants))),
-		SetBonuses: byID("set bonus", slices.Collect(maps.Values(setBonuses))),
+		Items:      byID("item"),
+		Enchants:   byID("enchant"),
+		SetBonuses: byID("set bonus"),
 	}, conflict
 }
 
@@ -1109,15 +1084,20 @@ func sharedDetails(details ...RateDetails) RateDetails {
 
 // The factor a GearProcRate states on the piece, where the piece's rate is the one the row states.
 func (in rateInputs) factor(gear string, id, pieces int32, kind overrides.RateKind, rate float64) RateFactor {
-	if stated, ok := in.Factors[gear][[2]int32{id, pieces}]; ok && stated.Kind == kind && stated.Rate == rate {
-		return stated.Factor
+	i := slices.IndexFunc(in.GearProcRates, func(o overrides.GearProcRate) bool {
+		return o.Gear.String() == gear && o.ID == id && o.Pieces == pieces && o.Kind == kind && overridePercent(o.Kind, o.Rate) == rate
+	})
+	if i < 0 {
+		return RateFactor{}
 	}
-	return RateFactor{}
-}
-
-// An enchant's database effect rolls on its buff, with the ICD the effect states (procIcdMs).
-func enchantEffectDetails(effect *proto.ItemEffect) RateDetails {
-	return RateDetails{Spells: []int32{effect.BuffId}, ICDMs: effect.GetProc().GetIcdMs()}
+	o := in.GearProcRates[i]
+	if bonus, ok := spelldata.Find(o.Spell).VersusBonus(); o.Versus && ok {
+		return RateFactor{Multiplier: bonus.Multiplier, MobTypes: bonus.MobTypes, Families: bonus.Families}
+	}
+	if o.Area.Multiplier == 0 {
+		return RateFactor{}
+	}
+	return RateFactor{Multiplier: o.Area.Multiplier, Areas: o.Area.Areas}
 }
 
 // The rate a database effect's proc states, or none where it states neither procs per minute nor a chance. Procs
@@ -1203,7 +1183,9 @@ func knownRates(in rateInputs, db *WowDatabase, unvalidated UnvalidatedRates, mi
 	}
 	for gear, keys := range in.TargetScaled {
 		for key := range keys {
-			left[gear][key] = left[gear][key] || !stated[gear][key]
+			if !stated[gear][key] {
+				left[gear][key] = true
+			}
 		}
 	}
 	for gear, ids := range in.Missing {
@@ -1323,7 +1305,9 @@ func knownRates(in rateInputs, db *WowDatabase, unvalidated UnvalidatedRates, mi
 			if enchantChanceMeasured[id] {
 				chanceStatus = proto.ProcRateStatus_ProcRateStatusMeasured
 			}
-			rates = append(rates, gearRates(enchant.EnchantEffects, enchantEffectDetails, live, enchantRowRates[id], chanceStatus)...)
+			rates = append(rates, gearRates(enchant.EnchantEffects, func(effect *proto.ItemEffect) RateDetails {
+				return RateDetails{Spells: []int32{effect.BuffId}, ICDMs: effect.GetProc().GetIcdMs()}
+			}, live, enchantRowRates[id], chanceStatus)...)
 		}
 		enchantRates[id] = rates
 	}

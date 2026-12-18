@@ -289,6 +289,18 @@ describe('itemTooltip', () => {
 			expect(text([procLine('off')])).toEqual(text([procLine('on')]));
 		});
 
+		it("greys Hand of Justice's sentence naming Dwarves and its chance against them when no target is one", () => {
+			const proc = '1% chance on Melee hit to gain 1 extra attack. Attacks against Dwarves are 3 times as likely to activate this effect.';
+			const hand = weapon({ kind: CHANCE, rate: 1, spells: [15600], factor: 3, factorFamilies: [CreatureFamily.CreatureFamilyDwarf] });
+			const [procLine] = effectLine(
+				hand,
+				{ e: [[1, 15600, 0]] },
+				[{ kind: 'family', value: CreatureFamily.CreatureFamilyDwarf, state: 'off', matched: 0, total: 1 }],
+				() => proc,
+			);
+			expect(muted(procLine)).toEqual(['Attacks against Dwarves are 3 times as likely to activate this effect.', ', 3% against Dwarves']);
+		});
+
 		it('writes procs per minute, an ICD of a second or more in seconds, and an area factor', () => {
 			const ppmLine = (procRate: Partial<ProcRate>) => text(effectLine(weapon({ kind: PPM, spells: [21992], ...procRate }), { e: [[2, 21992, 0]] }));
 			expect(ppmLine({ rate: 6 })).toEqual(['— Chance on hit: Spell 21992. (6 PPM)']);
