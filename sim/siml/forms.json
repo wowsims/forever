@@ -168,6 +168,13 @@
 			"presence": "settings"
 		},
 		{
+			"name": "batch",
+			"category": "b",
+			"body": ["entries"],
+			"sources": [{ "path": "batch" }],
+			"presence": "batch"
+		},
+		{
 			"name": "apl",
 			"category": "r",
 			"body": ["entries", "var"],
@@ -224,7 +231,9 @@
 		"proto.ActionID.item_id": "number",
 		"proto.Target.id": "number",
 		"proto.Encounter.zone_id": "number",
-		"proto.DatabaseFilters.hidden_raid_zone_ids": "number"
+		"proto.DatabaseFilters.hidden_raid_zone_ids": "number",
+		"proto.BulkDropsSelection.excluded_item_ids": "item",
+		"proto.BulkEnchantSlotOptions.effect_ids": "enchant"
 	},
 	"indexed": {
 		"proto.UnitStats.stats": "proto.Stat",

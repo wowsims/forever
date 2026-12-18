@@ -17,10 +17,13 @@ import {
 } from '@features/import-export';
 import i18n from '@i18n/config';
 import { ARMORY_API_URL } from '@sim/constants/other';
+import { SimSettingCategories } from '@sim/constants/sim_settings';
 import { useSimReady } from '@sim/hooks/useSimReady';
+import { LINK_DEFAULT_CATEGORIES } from '@sim/state/sim_links';
 
 import { ImportExportKind } from './header/import_export';
 import { ImportExportItem, ImportExportMenu } from './header/ImportExportMenu';
+import { useSimSide } from './SimSide';
 
 // Module scope, because `exporterDialog` builds a component type: called in the render body it would
 // build a new one each time and remount the open dialog.
@@ -31,11 +34,16 @@ const SixtyUpgradesExporterDialog = exporterDialog(SIXTY_UPGRADES_EP_EXPORTER);
 const PawnExporterDialog = exporterDialog(PAWN_EP_EXPORTER);
 const CliExporterDialog = exporterDialog(CLI_EXPORTER);
 const SimlExporterDialog = exporterDialog(SIML_EXPORTER);
+// The Upgrades side exports the batch selection with the rest, so its JSON and SIML dialogs open with the Batch box ticked.
+const BATCH_CATEGORIES = [...LINK_DEFAULT_CATEGORIES, SimSettingCategories.Batch];
+const UpgradesJsonExporterDialog = exporterDialog({ ...JSON_EXPORTER, initialCategories: BATCH_CATEGORIES });
+const UpgradesSimlExporterDialog = exporterDialog({ ...SIML_EXPORTER, initialCategories: BATCH_CATEGORIES });
 
 export const SimImportExport = () => {
 	// The menus open from the first frame but every dialog reads the item database, so the entries
 	// wait for init.
 	const ready = useSimReady();
+	const upgrades = useSimSide() === 'upgrades';
 
 	return (
 		<div className="flex flex-nowrap items-end font-bold" data-testid="import-export">
@@ -64,8 +72,8 @@ export const SimImportExport = () => {
 						/>
 						<ImportExportItem label="Wowhead" icon={IMPORT_EXPORT_ICONS.wowhead} dialog={WowheadExporterDialog} />
 						<ImportExportItem label={i18n.t('export.menu.pawn_ep')} icon={IMPORT_EXPORT_ICONS.pawn} dialog={PawnExporterDialog} />
-						<ImportExportItem label="SIML" icon={IMPORT_EXPORT_ICONS.siml} dialog={SimlExporterDialog} />
-						<ImportExportItem label="JSON" icon={IMPORT_EXPORT_ICONS.json} dialog={JsonExporterDialog} />
+						<ImportExportItem label="SIML" icon={IMPORT_EXPORT_ICONS.siml} dialog={upgrades ? UpgradesSimlExporterDialog : SimlExporterDialog} />
+						<ImportExportItem label="JSON" icon={IMPORT_EXPORT_ICONS.json} dialog={upgrades ? UpgradesJsonExporterDialog : JsonExporterDialog} />
 						<ImportExportItem label="CLI" icon={IMPORT_EXPORT_ICONS.cli} dialog={CliExporterDialog} />
 					</>
 				)}

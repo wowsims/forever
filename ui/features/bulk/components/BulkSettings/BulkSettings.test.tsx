@@ -1,4 +1,4 @@
-import { BulkEnchantSlotOptions } from '@generated/proto/api';
+import { BulkEnchantSlotOptions, PrecisionMetric } from '@generated/proto/api';
 import { APLListItem, APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { Encounter, type EquipmentSpec, HandType, ItemSlot, ItemType, Target } from '@generated/proto/common';
 import {
@@ -19,12 +19,22 @@ import i18n from '@i18n/config';
 import { BulkSimItemSlot } from '@sim/bulk/constants_auto_gen';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import type { Player } from '@sim/player/player';
+import type { PlayerSpec } from '@sim/player/player_spec';
 import { PlayerSpecs } from '@sim/player/specs';
+import type { PresetEncounter } from '@sim/presets/types';
 import { Gear } from '@sim/proto/gear';
 import { getGearIdentityKey } from '@sim/proto/items';
 import { Stats } from '@sim/proto/stats';
-import { bulkState, loadStoredBulkTopResults, patchBulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
-import { type BulkMode, createSimStore, patchSlice, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
+import {
+	bulkState,
+	loadStoredBulkDropsSettings,
+	loadStoredBulkRankingMetrics,
+	loadStoredBulkTopResults,
+	patchBulkState,
+	seedBulkSettings,
+} from '@sim/settings/bulk_settings';
+import { type BulkMode, createSimStore, patchKeyed, patchSlice, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
+import { ROUND_DEFAULT_TARGET_ERROR_PCT } from '@sim/wasm/rounds_constants_auto_gen';
 import { memoryEnv } from '@testing/sim/memory_env';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { makeUIEnchant } from '@testing/storybook/fixtures/protos';
@@ -34,10 +44,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import english from '../../../../../assets/locales/en/translation.json';
 import { BulkBuildsProvider } from '../../context/BulkBuildsContext';
+import { DropsSetupProvider } from '../../context/DropsSetupContext';
 import { setBulkCurrentBundleChecked } from '../../model/builds/bundles';
 import { setBulkEnchantPickChecked } from '../../model/builds/enchant_picks';
 import { CURRENT_ENCOUNTER_REF, setBulkEncounterChecked } from '../../model/builds/encounters';
+import { setBulkFrozenItem } from '../../model/gear/settings';
 import { BuildBundles } from '../BuildBundles';
+import type { BulkSettingsDock } from './BulkSettings';
 
 const limits = vi.hoisted(() => ({ iterations: null as number | null }));
 
@@ -61,8 +74,21 @@ vi.mock('@sim/bulk/utils', async () => {
 	return { ...actual, getBulkPlayerCanDualWield: () => true, getBulkFreezeWeaponTypes: () => [] };
 });
 vi.mock('../../model/run/run', () => ({ runBulkBatch: vi.fn() }));
+// The Drops selection comes off the database and the live gear, which the stub host has none of. The card reads only
+// the count.
+const drops = vi.hoisted(() => ({ selectedIds: [] as number[], selectedKeys: [] as string[] }));
+vi.mock('../../hooks/useDropsSetupRead', () => ({
+	useDropsSetupRead: () => ({
+		list: { items: drops.selectedIds.map(id => ({ item: { id }, excluded: false, worn: false })) },
+		selectedKeys: new Set(drops.selectedKeys),
+	}),
+}));
+// An encounter option's hover card reads the display metrics and zones off a full sim, which the stub host has none of.
+vi.mock('@features/encounter/components/EncounterCard', () => ({ ConnectedEncounterCard: () => null }));
 // The stub host has none of the raid and player getters the live settings are read from.
 vi.mock('@features/settings/hooks/useCurrentSettings', () => ({ useCurrentSettings: () => null }));
+// A worn item's icon and tooltip load the item database, which no test serves.
+vi.mock('../BulkGearStrip', () => ({ BulkGearStrip: () => <div data-testid="bulk-gear-strip" /> }));
 // Passing the web limit takes some hundred candidates in one run, so the warning case sets a limit of its own.
 vi.mock('../../model/run/limits', async () => {
 	const actual = await vi.importActual<typeof import('../../model/run/limits')>('../../model/run/limits');
@@ -160,6 +186,10 @@ interface MountOptions {
 	buildEnchantPresets?: string[];
 	encounters?: BulkEncounterRef[];
 	buildBundles?: boolean;
+	encounterPresets?: PresetEncounter[];
+	savedEncounters?: Record<string, unknown>;
+	dock?: BulkSettingsDock;
+	playerSpec?: PlayerSpec<any>;
 }
 
 const lookupEquipmentSpec = (spec: EquipmentSpec) => KNOWN_GEAR.find(known => getGearIdentityKey(known.asSpec()) === getGearIdentityKey(spec)) ?? new Gear({});
@@ -172,8 +202,13 @@ const mount = ({
 	buildEnchantPresets = [],
 	encounters = [CURRENT_ENCOUNTER_REF],
 	buildBundles = false,
+	encounterPresets = [],
+	savedEncounters = SAVED.encounters,
+	dock,
+	playerSpec = PlayerSpecs.DpsWarrior,
 }: MountOptions = {}) => {
 	for (const [kind, key] of Object.entries(KEYS)) localStorage.setItem(key, JSON.stringify(SAVED[kind as keyof typeof KEYS]));
+	localStorage.setItem(KEYS.encounters, JSON.stringify(savedEncounters));
 	const store = createSimStore();
 	patchSlice(store, 'encounter', { duration: 180, durationVariation: 5, targets: [Target.create()] });
 	patchSlice(store, 'ui', { showPowerTools: powerTools });
@@ -191,13 +226,18 @@ const mount = ({
 			store,
 			isNative: false,
 			env: memoryEnv(),
+			encounter: { fromProto: vi.fn() },
 			get db() {
 				return init.ready ? db : null;
 			},
+			getShowDamageMetrics: () => store.getState().ui.showDamageMetrics,
+			getShowHealingMetrics: () => store.getState().ui.showHealingMetrics,
+			getShowThreatMetrics: () => store.getState().ui.showThreatMetrics,
+			raid: { getPlayer: () => ({ playerSpec }) },
 		},
 		storeKey: STORE_KEY,
 		getGear: () => CURRENT_GEAR,
-		getPlayerSpec: () => PlayerSpecs.DpsWarrior,
+		getPlayerSpec: () => playerSpec,
 		aplRotation: LIVE_ROTATION,
 		getResolvedAplRotationForBuild: resolve,
 	} as unknown as Player<any>;
@@ -215,7 +255,7 @@ const mount = ({
 		sim: player.sim,
 		reforger: null,
 		reforgeOptions: null,
-		individualConfig: { presets: PRESETS },
+		individualConfig: { presets: { ...PRESETS, encounters: encounterPresets } },
 		getStorageKey: (key: string) => `test-${key}`,
 		getSavedGearStorageKey: () => KEYS.gear,
 		getSavedEncounterStorageKey: () => KEYS.encounters,
@@ -226,8 +266,10 @@ const mount = ({
 	const { container } = render(
 		<SimHostProvider host={host}>
 			<BulkBuildsProvider>
-				<BulkSettings />
-				{buildBundles && <BuildBundles />}
+				<DropsSetupProvider>
+					<BulkSettings dock={dock} />
+					{buildBundles && <BuildBundles />}
+				</DropsSetupProvider>
 			</BulkBuildsProvider>
 		</SimHostProvider>,
 	);
@@ -242,7 +284,7 @@ const mount = ({
 	const openGroup = (group: string) => fireEvent.click(container.querySelector(`[data-testid="bulk-settings-group-${group}-trigger"]`)!);
 	const groups = () =>
 		[...container.querySelectorAll('[data-testid^="bulk-settings-group-"][data-testid$="-trigger"]')].map(trigger => trigger.getAttribute('data-testid'));
-	return { player, pick, openGroup, groups };
+	return { player, container, pick, openGroup, groups };
 };
 
 const text = (testId: string) => screen.getByTestId(testId).textContent;
@@ -250,11 +292,16 @@ const runsLabel = () => text('bulk-runs-label');
 const simulate = () => screen.getByTestId('bulk-settings-btn') as HTMLButtonElement;
 const topResultsInput = () => within(screen.getByTestId('bulk-top-results')).getByRole('textbox') as HTMLInputElement;
 const allCheckbox = () => within(screen.getByTestId('bulk-top-results')).getByRole('checkbox');
+const runEncounterBlock = () => screen.getByTestId('bulk-run-encounter');
+const runEncounterPick = (container: HTMLElement) => container.querySelector('#bulk-run-encounter-pick')!;
+const PATCHWERK_PRESET = { name: 'Patchwerk', encounter: Encounter.create({ duration: 300, targets: [Target.create()] }) };
 const isAll = () => allCheckbox().getAttribute('aria-checked') === 'true';
 
 beforeEach(() => {
 	localStorage.clear();
 	limits.iterations = null;
+	drops.selectedIds = [];
+	drops.selectedKeys = [];
 	init.ready = true;
 });
 
@@ -306,7 +353,7 @@ describe('BulkSettings', () => {
 		expect(text('bulk-gear-setups')).toBe('1');
 		expect(text('bulk-runs-count')).toBe('1 run');
 		expect(simulate().disabled).toBe(true);
-		expect(text('bulk-runs-hint')).toBe('Tick a second build to compare.');
+		expect(text('bulk-runs-hint')).toBe('Select a second build to compare.');
 
 		act(() => setBulkEnchantPickChecked(player, 'Cloaks', true, ['Agility', 'Cloaks']));
 
@@ -323,11 +370,11 @@ describe('BulkSettings', () => {
 		act(() => setBulkCurrentBundleChecked(player, false));
 
 		expect(simulate().disabled).toBe(true);
-		expect(hints()).toEqual(['Tick at least one row under Builds to run.']);
+		expect(hints()).toEqual(['Select at least one option under Builds to run.']);
 
 		act(() => setBulkEncounterChecked(player, CURRENT_ENCOUNTER_REF, false, []));
 
-		expect(hints()).toEqual(['Tick at least one row under Builds to run.', 'Tick at least one row under Encounters to run.']);
+		expect(hints()).toEqual(['Select at least one option under Builds to run.', 'Select at least one option under Encounters to run.']);
 	});
 
 	it('counts a bundle that sims like the Current bundle in its place once the Current bundle is unticked, over two encounters too', () => {
@@ -346,16 +393,29 @@ describe('BulkSettings', () => {
 		expect(bulkState(player).bundles).toEqual([twin]);
 	});
 
-	it('keeps Simulate off in Gear mode until the sim is ready', () => {
+	it('says under an off Find best combination to add an item, with a dash for the estimate, until there is a set to compare', () => {
+		const { player } = mount({ combinations: 1 });
+
+		expect(text('bulk-run-hint')).toBe('Add an item to any slot to compare it with your gear.');
+		expect(text('bulk-total-iterations')).toBe('–');
+
+		act(() => patchBulkState(player, { combinations: 2 }));
+
+		expect(screen.queryByTestId('bulk-run-hint')).toBeNull();
+		expect(text('bulk-total-iterations')).not.toBe('–');
+	});
+
+	it('keeps Simulate off and shows a spinner for the count in Gear mode until the sim is ready', () => {
 		init.ready = false;
 		const { player } = mount();
 		act(() => patchBulkState(player, { combinations: 2 }));
 
-		expect(text('bulk-combinations')).toBe('2');
+		expect(screen.getByTestId('bulk-combinations').querySelector('[data-testid="loader"]')).not.toBeNull();
 		expect(simulate().disabled).toBe(true);
 
 		act(setReady);
 
+		expect(text('bulk-combinations')).toBe('2');
 		expect(simulate().disabled).toBe(false);
 	});
 
@@ -380,6 +440,37 @@ describe('BulkSettings', () => {
 		expect(bulkState(player).bundles).toEqual([raid]);
 	});
 
+	it('holds the single sim’s encounter picker, which loads the picked encounter into the sim', async () => {
+		const { player, container, pick } = mount({ encounterPresets: [PATCHWERK_PRESET] });
+		expect(runEncounterPick(container).textContent).toBe('Custom');
+		const summaryId = runEncounterPick(container).getAttribute('aria-describedby')!;
+		expect(document.getElementById(summaryId)!.textContent).toContain('3:00');
+
+		const [, label] = await pick('bulk-run-encounter-pick', 2);
+
+		expect(label).toBe('Council');
+		expect(vi.mocked(player.sim.encounter.fromProto).mock.calls.map(([encounter]) => encounter.duration)).toEqual([90]);
+	});
+
+	it('shows the encounter picker in Gear mode, a stored Builds mode with power tools off included, and not in Builds', () => {
+		mount({ mode: 'builds', powerTools: false });
+		expect(runEncounterBlock()).toBeTruthy();
+		cleanup();
+		mount({ mode: 'builds' });
+		expect(screen.queryByTestId('bulk-run-encounter')).toBeNull();
+	});
+
+	it('shows the worn gear in Gear and Drops mode, and not in Builds', () => {
+		mount();
+		expect(screen.getByTestId('bulk-gear-strip')).toBeTruthy();
+		cleanup();
+		mount({ mode: 'drops' });
+		expect(screen.getByTestId('bulk-gear-strip')).toBeTruthy();
+		cleanup();
+		mount({ mode: 'builds' });
+		expect(screen.queryByTestId('bulk-gear-strip')).toBeNull();
+	});
+
 	it('offers the top results only with power tools on, Gear at 5 and Builds at All', () => {
 		mount({ powerTools: false });
 		expect(screen.queryByTestId('bulk-top-results')).toBeNull();
@@ -396,6 +487,7 @@ describe('BulkSettings', () => {
 	});
 
 	it('estimates the Gear minimum iterations with the top results picked, warns past the limit, and stores the pick', () => {
+		limits.iterations = 1_000_000;
 		const { player } = mount({ combinations: 100 });
 
 		// The ranking's first 1,000 iterations with the ceiling dropping, then the five shown rows and the baseline to 10,000.
@@ -405,7 +497,7 @@ describe('BulkSettings', () => {
 
 		fireEvent.click(allCheckbox());
 
-		// Every combination and the baseline to 10,000, past the web limit of 1,000,000.
+		// Every combination and the baseline to 10,000, past this limit of 1,000,000.
 		expect(text('bulk-total-iterations')).toContain('1,010,000');
 		expect(screen.getByTestId('warning').getAttribute('aria-label')).toContain('Lower Top results');
 		expect(simulate().disabled).toBe(true);
@@ -458,5 +550,234 @@ describe('BulkSettings', () => {
 
 		expect(screen.getByTestId('warning')).toBeTruthy();
 		expect(simulate().disabled).toBe(true);
+	});
+
+	it('hands the run button and the count to the dock for its bar and the rest for its sheet, and tells it as a run starts', () => {
+		const onRunStart = vi.fn();
+		const layout: BulkSettingsDock['layout'] = ({ action, summary, panel }) => (
+			<>
+				<div data-testid="dock-bar">
+					{summary}
+					{action}
+				</div>
+				<div data-testid="dock-sheet">{panel}</div>
+			</>
+		);
+		mount({ combinations: 4, dock: { layout, onRunStart } });
+
+		const bar = screen.getByTestId('dock-bar');
+		expect(bar.contains(simulate())).toBe(true);
+		expect(bar.contains(screen.getByTestId('bulk-dock-summary'))).toBe(true);
+		expect(screen.getByTestId('dock-sheet').contains(screen.getByTestId('bulk-run-card'))).toBe(true);
+
+		fireEvent.click(simulate());
+
+		expect(onRunStart).toHaveBeenCalledOnce();
+	});
+});
+
+describe('BulkSettings in Drops mode', () => {
+	it('shows the Drops run card with Find next upgrade, the enchant group alone and no Top results', () => {
+		const { groups } = mount({ mode: 'drops' });
+
+		expect(groups()).toEqual(['bulk-settings-group-enchants-trigger']);
+		expect(screen.queryByTestId('bulk-top-results')).toBeNull();
+		expect(screen.getByTestId('bulk-run-encounter')).toBeTruthy();
+		expect(simulate().textContent).toBe('Find next upgrade');
+	});
+
+	it('offers its own Target ± in a cog beside the run button only in Drops with power tools on, at the default until set, and keeps a typed one for the next run', () => {
+		const cog = () => screen.queryByTestId('drops-precision-settings');
+		mount({ mode: 'drops', powerTools: false });
+		expect(cog()).toBeNull();
+		cleanup();
+		mount();
+		expect(cog()).toBeNull();
+		cleanup();
+		mount({ mode: 'builds' });
+		expect(cog()).toBeNull();
+		cleanup();
+		const { player } = mount({ mode: 'drops' });
+		fireEvent.click(cog()!);
+		const input = () => within(screen.getByTestId('drops-target')).getByRole('textbox') as HTMLInputElement;
+		expect(Number(input().value)).toBe(ROUND_DEFAULT_TARGET_ERROR_PCT);
+
+		fireEvent.change(input(), { target: { value: '0.35' } });
+		fireEvent.change(input(), { target: { value: '' } });
+
+		expect(loadStoredBulkDropsSettings(player)?.dropsTarget).toBe(0.35);
+		expect(input().value).toBe('0.35');
+	});
+
+	it('turns the Target ± cog off while a batch runs', () => {
+		const { player } = mount({ mode: 'drops' });
+		const cog = () => screen.getByTestId('drops-precision-settings') as HTMLButtonElement;
+		expect(cog().disabled).toBe(false);
+
+		act(() => patchBulkState(player, { isRunning: true }));
+
+		expect(cog().disabled).toBe(true);
+	});
+
+	it('lists the selected items, the candidates with how they are built behind a help icon, and the expected iterations', async () => {
+		drops.selectedIds = [1, 2, 3];
+		mount({ mode: 'drops', combinations: 5 });
+
+		expect(text('drops-run-selected')).toBe('3');
+		expect(text('drops-run-candidates')).toBe('5');
+		expect(screen.queryByTestId('drops-run-variants')).toBeNull();
+		expect(text('bulk-total-iterations')).toBe('15,000');
+		expect(screen.queryByTestId('drops-run-selected-help')).toBeNull();
+
+		fireEvent.focus(screen.getByTestId('drops-run-candidates-help'));
+		expect(await screen.findAllByTestId('drops-run-note')).toHaveLength(3);
+	});
+
+	it('counts and estimates the candidates the cache holds with the others', () => {
+		drops.selectedIds = [1, 2, 3];
+		const { player } = mount({ mode: 'drops', combinations: 2 });
+		act(() => patchBulkState(player, { dropsCached: 3 }));
+
+		expect(text('drops-run-candidates')).toBe('5');
+		expect(text('bulk-total-iterations')).toBe('15,000');
+	});
+
+	it('keeps Find next upgrade off with nothing selected, whatever the count', () => {
+		const { player } = mount({ mode: 'drops', combinations: 0 });
+
+		expect(simulate().disabled).toBe(true);
+
+		act(() => patchBulkState(player, { combinations: 1 }));
+		expect(simulate().disabled).toBe(true);
+	});
+
+	it('says under an off Find next upgrade to select a source, with a dash for the estimate', () => {
+		mount({ mode: 'drops', combinations: 0 });
+
+		expect(text('bulk-run-hint')).toBe('Select a source to pick items.');
+		expect(simulate().getAttribute('aria-describedby')).toBe(screen.getByTestId('bulk-run-hint').id);
+		expect(text('bulk-total-iterations')).toBe('–');
+	});
+
+	it('says that no selected item is left to sim once a source is selected and no item is', () => {
+		drops.selectedKeys = ['drop:1583:10429'];
+		mount({ mode: 'drops', combinations: 0 });
+
+		expect(text('bulk-run-hint')).toBe("There's no more selected items left to sim. Select more sources or items.");
+	});
+
+	it('shows no hint once an item is selected', () => {
+		drops.selectedIds = [7];
+		mount({ mode: 'drops', combinations: 1 });
+
+		expect(screen.queryByTestId('bulk-run-hint')).toBeNull();
+		expect(simulate().getAttribute('aria-describedby')).toBeNull();
+		expect(text('bulk-total-iterations')).toBe('11,000');
+	});
+
+	it('keeps the hint while the count is pending', () => {
+		const { player } = mount({ mode: 'drops', combinations: 0 });
+		expect(screen.getByTestId('bulk-run-hint')).toBeTruthy();
+
+		act(() => patchBulkState(player, { combinationsPending: true }));
+
+		expect(text('bulk-run-hint')).toBe('Select a source to pick items.');
+	});
+
+	it('turns Find next upgrade on once an item is selected and counted', () => {
+		drops.selectedIds = [7];
+		const { player } = mount({ mode: 'drops', combinations: 0 });
+
+		expect(simulate().disabled).toBe(true);
+
+		act(() => patchBulkState(player, { combinations: 1 }));
+		expect(simulate().disabled).toBe(false);
+	});
+
+	it('warns past the iterations limit with power tools off and gates on it with them on', () => {
+		limits.iterations = 10000;
+		drops.selectedIds = [7];
+		const { player } = mount({ mode: 'drops', combinations: 5, powerTools: false });
+
+		expect(screen.getByTestId('bulk-total-iterations').querySelector('[data-testid="warning"]')).not.toBeNull();
+		expect(simulate().disabled).toBe(false);
+
+		act(() => patchSlice(player.sim.store, 'ui', { showPowerTools: true }));
+
+		expect(simulate().disabled).toBe(true);
+	});
+
+	it('unfreezes a frozen ring taken off in Drops, so wearing it again leaves it unfrozen', () => {
+		const { player } = mount({ mode: 'drops' });
+		act(() => setBulkFrozenItem(player, BulkSimItemSlot.ItemSlotFinger, RING));
+
+		act(() => patchKeyed(player.sim.store, 'players', STORE_KEY, { gear: new Gear({ [ItemSlot.ItemSlotBack]: cloak(CLOAK_AGILITY) }) }));
+		act(() => patchKeyed(player.sim.store, 'players', STORE_KEY, { gear: CURRENT_GEAR }));
+
+		expect(bulkState(player).frozenItems.get(BulkSimItemSlot.ItemSlotFinger)).toBeNull();
+	});
+
+	it('ticks an enchant preset in Drops that Gear shows ticked too', async () => {
+		const { player, openGroup } = mount({ mode: 'drops' });
+		openGroup('enchants');
+		const agility = () => within(screen.getByTestId('bulk-enchant-presets')).getAllByRole('checkbox')[0];
+
+		await userEvent.click(agility());
+
+		expect(bulkState(player).enchantPresets.find(preset => preset.name === 'Agility')!.checked).toBe(true);
+		act(() => patchBulkState(player, { mode: 'gear' }));
+		expect(agility().getAttribute('aria-checked')).toBe('true');
+	});
+});
+
+describe('BulkSettings Rank by', () => {
+	const metrics = english.sidebar.results.metrics;
+	const options = () => within(screen.getByTestId('bulk-ranking-metric')).getAllByRole('button') as HTMLButtonElement[];
+	const labels = () => options().map(option => option.textContent);
+	const pressed = () => options().find(option => option.getAttribute('aria-pressed') === 'true')?.textContent;
+	const picker = () => screen.queryByTestId('bulk-ranking-metric-field');
+	const MODES: BulkMode[] = ['gear', 'builds', 'drops'];
+
+	it.each(MODES)('in %s, offers DPS alone with damage metrics shown, so there is no picker', mode => {
+		const { player } = mount({ mode });
+		expect(picker()).toBeNull();
+
+		act(() => patchSlice(player.sim.store, 'ui', { showHealingMetrics: true }));
+		expect(picker()).toBeNull();
+	});
+
+	it.each(MODES)('in %s, offers a tank DPS, TPS, DTPS and TMI with threat metrics shown', mode => {
+		const { player } = mount({ mode, playerSpec: PlayerSpecs.ProtectionWarrior });
+		act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: true }));
+
+		expect(labels()).toEqual([metrics.dps.label, metrics.tps.label, metrics.dtps.label, metrics.tmi.label]);
+	});
+
+	it.each([
+		['gear', 'builds'],
+		['builds', 'gear'],
+	] as const)('stores the %s pick under its own mode, leaves the %s one and the count alone, and shows each mode its own', async (mode, other) => {
+		const { player } = mount({ mode, playerSpec: PlayerSpecs.ProtectionWarrior });
+		act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: true }));
+		const version = bulkState(player).v.settings;
+
+		await userEvent.click(options()[3]);
+
+		expect(pressed()).toBe(metrics.tmi.label);
+		expect(loadStoredBulkRankingMetrics(player)).toEqual({ [mode]: PrecisionMetric.PrecisionMetricTmi, [other]: PrecisionMetric.PrecisionMetricDps });
+		expect(bulkState(player).v.settings).toBe(version);
+
+		act(() => patchBulkState(player, { mode: other }));
+		expect(pressed()).toBe(metrics.dps.label);
+	});
+
+	it('shows the Gear metric for a stored Builds with power tools off, which runs as Gear', () => {
+		const { player } = mount({ mode: 'builds', powerTools: false, playerSpec: PlayerSpecs.ProtectionWarrior });
+		act(() => {
+			patchSlice(player.sim.store, 'ui', { showThreatMetrics: true });
+			patchBulkState(player, { gearMetric: PrecisionMetric.PrecisionMetricDtps, buildsMetric: PrecisionMetric.PrecisionMetricTmi });
+		});
+
+		expect(pressed()).toBe(metrics.dtps.label);
 	});
 });

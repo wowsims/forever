@@ -3,9 +3,9 @@ import { enchantActionId } from '@features/gear/model/item_data';
 import type { ItemQuality, ItemSlot } from '@generated/proto/common';
 import type { UIEnchant as Enchant } from '@generated/proto/ui';
 import { useActionId } from '@sim/hooks/useActionId';
+import { BooleanPickerBox } from '@ui-kit/BooleanPicker';
 import { GameAnchor } from '@ui-kit/GameAnchor';
 import { GameIcon } from '@ui-kit/GameIcon';
-import { Icon } from '@ui-kit/Icon';
 import { itemQualityClassName } from '@ui-kit/utils/css';
 import clsx from 'clsx';
 import { memo, useCallback, useMemo } from 'react';
@@ -21,6 +21,8 @@ export interface EnchantPresetTileViewProps {
 	onToggle: () => void;
 }
 
+// The whole tile is the checkbox and the enchant's link, whose tooltip it shows, so it draws the kit box itself rather than
+// holding a `CheckTile`, whose box is a checkbox of its own.
 export const EnchantPresetTileView = ({ name, quality, effect, iconUrl, href, checked, onToggle }: EnchantPresetTileViewProps) => (
 	<GameAnchor
 		className="flex min-w-0 items-center gap-2 border border-border p-2 text-foreground hover:bg-surface-hover hover:text-foreground aria-checked:border-primary"
@@ -29,13 +31,7 @@ export const EnchantPresetTileView = ({ name, quality, effect, iconUrl, href, ch
 		role="checkbox"
 		aria-checked={checked}
 		onActivate={onToggle}>
-		<span className="ui-boolean-picker-input" data-size="xs" data-checked={checked ? '' : undefined} aria-hidden>
-			{checked && (
-				<span className="ui-boolean-picker-indicator">
-					<Icon name="check" className="text-primary-foreground" />
-				</span>
-			)}
-		</span>
+		<BooleanPickerBox checked={checked} size="xs" />
 		<GameIcon as="div" className="size-8 shrink-0" iconUrl={iconUrl || undefined} />
 		<span className="flex min-w-0 flex-col">
 			<span className={clsx('truncate', itemQualityClassName(quality))}>{name}</span>

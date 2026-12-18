@@ -83,7 +83,7 @@ export const BuildBundlesView = ({
 					testIds={{ list: 'bulk-enchant-picks', row: 'bulk-enchant-pick' }}
 				/>
 				{!enchantPicks.length && (
-					<Button variant="outline-primary" size="sm" className="justify-self-start" onClick={onNewEnchantPreset} data-testid="bulk-enchant-pick-new">
+					<Button variant="outline-primary" size="sm" className="justify-self-start" onClick={onNewEnchantPreset}>
 						<Icon name="plus" />
 						{i18n.t('bulk_tab.settings.enchant_presets.new')}
 					</Button>

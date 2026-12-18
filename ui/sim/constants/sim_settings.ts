@@ -7,6 +7,7 @@ export enum SimSettingCategories {
 	External, // Buffs and debuffs
 	Encounter,
 	UISettings, // # iterations, EP weights, filters, etc
+	Batch, // The batch tab's selection, which only a JSON or SIML file carries
 }
 
 export const SIM_CATEGORY_KEYS: Map<SimSettingCategories, string> = (() => {
@@ -20,6 +21,8 @@ export const SIM_CATEGORY_KEYS: Map<SimSettingCategories, string> = (() => {
 	map.set(SimSettingCategories.External, 'x');
 	map.set(SimSettingCategories.Encounter, 'e');
 	map.set(SimSettingCategories.UISettings, 'u');
+	// A link never carries the batch, so one that names it loads nothing for it.
+	map.set(SimSettingCategories.Batch, 'b');
 	return map;
 })();
 

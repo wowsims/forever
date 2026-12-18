@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SimHostObject } from './individual_sim_ui';
 import { SimRunActions, SimRunCard } from './SimRunCard';
 
+vi.mock('@features/encounter/components/SimEncounterPicker', () => ({ SimEncounterPicker: () => <div data-testid="sim-encounter" /> }));
 vi.mock('@features/results/components/SimulateAction', () => ({ SimulateAction: () => <button data-testid="dps-action" /> }));
 vi.mock('@features/stat-weights/components/StatWeightsAction', () => ({ StatWeightsAction: () => <button data-testid="ep-weights-action" /> }));
 vi.mock('./SidebarActions', () => ({ SidebarActions: () => <div data-testid="registry-actions" /> }));
@@ -48,6 +49,16 @@ describe('SimRunCard', () => {
 			</TabActivationContext>,
 		);
 		expect(queryByTestId('run-card-loading')).toBeNull();
+	});
+
+	it('puts the encounter over stat weights, the spec actions and Simulate on one row, and the last run under them', () => {
+		const { getByTestId } = renderCard(host());
+
+		expect(ids(getByTestId('run-card-controls'))).toEqual(['sim-encounter', 'sim-run-card-run-row']);
+		const row = getByTestId('sim-run-card-run-row');
+		expect(ids(row).slice(0, 2)).toEqual(['ep-weights-action', 'registry-actions']);
+		expect(row.lastElementChild!.contains(getByTestId('dps-action'))).toBe(true);
+		expect(ids(getByTestId('run-card-body'))).toEqual(['results-viewer']);
 	});
 
 	it('shows nothing before the host is constructed', () => {

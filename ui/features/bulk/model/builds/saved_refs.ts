@@ -22,15 +22,6 @@ export const refName = ({ name, group }: SavedRef): string => (group ? i18n.t('b
 export const checkedRefsAfter = <R extends SavedRef>(stored: readonly R[], ref: R, checked: boolean, pickable: readonly R[]): R[] =>
 	pickable.filter(item => (sameRef(item, ref) ? checked : holdsRef(stored, item)));
 
-// Each proto object is keyed once, so a list that shows again keys only the entries it has not seen.
-export const keyedOnce = <T extends object>(key: (value: T) => string): ((value: T) => string) => {
-	const keys = new WeakMap<T, string>();
-	return value => {
-		if (!keys.has(value)) keys.set(value, key(value));
-		return keys.get(value)!;
-	};
-};
-
 // The record a Saved panel writes under `key`, read leniently so an entry with fields the protos no longer list still
 // loads.
 export const storedSavedData = <T extends object>(

@@ -4,9 +4,16 @@ import { BulkEnchantPreset, UIEnchant } from '@generated/proto/ui';
 import type { Player } from '@sim/player/player';
 import { bulkState, loadStoredBulkBuildEnchantPresets, loadStoredEnchantPresets, patchBulkState } from '@sim/settings/bulk_settings';
 import { makeBulkPlayer } from '@testing/sim/bulk_player';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { deleteEnchantPreset, enchantPresetPool, saveEnchantPreset, setEnchantPresetChecked, validateEnchantPresetName } from './enchant_presets';
+import {
+	deleteEnchantPreset,
+	enchantPresetPool,
+	mergeEnchantPresets,
+	saveEnchantPreset,
+	setEnchantPresetChecked,
+	validateEnchantPresetName,
+} from './enchant_presets';
 
 const AGILITY = 10;
 const STAMINA = 11;
@@ -165,6 +172,178 @@ describe('enchant preset writers', () => {
 		saveEnchantPreset(player, preset('Undead', [[ItemSlot.ItemSlotBack, [AGILITY]]]));
 
 		expect(bulkState(player).enchantPresets.map(saved => saved.name)).toEqual(['Undead']);
+	});
+});
+
+describe('mergeEnchantPresets', () => {
+	const filePreset = (name: string, checked: boolean, slots: Array<[ItemSlot, number[]]>) => BulkEnchantPreset.create({ ...preset(name, slots), checked });
+	const ticks = () => bulkState(player).enchantPresets.map(saved => [saved.name, saved.checked]);
+	const presetWrites = () => {
+		const setItem = vi.spyOn(player.sim.env.storage, 'setItem').mockClear();
+		return () => setItem.mock.calls.filter(([key]) => key.includes('bulk-enchant-presets')).length;
+	};
+
+	it('takes the tick of a preset whose name and content match, whatever the slot order, id order, repeats and empty slots', () => {
+		saveEnchantPreset(
+			player,
+			preset('Undead', [
+				[ItemSlot.ItemSlotBack, [AGILITY, STAMINA]],
+				[ItemSlot.ItemSlotMainHand, [CRUSADER]],
+			]),
+		);
+		const local = bulkState(player).enchantPresets[0];
+
+		mergeEnchantPresets(player, [
+			filePreset('Undead', true, [
+				[ItemSlot.ItemSlotHead, []],
+				[ItemSlot.ItemSlotMainHand, [CRUSADER]],
+				[ItemSlot.ItemSlotBack, [STAMINA, AGILITY, STAMINA]],
+			]),
+		]);
+
+		expect(ticks()).toEqual([['Undead', true]]);
+		expect(bulkState(player).enchantPresets[0].slots).toBe(local.slots);
+	});
+
+	it('saves a preset whose name holds other content under the next free numbered name, and keeps the local one', () => {
+		saveChecked(preset('Undead', [[ItemSlot.ItemSlotBack, [AGILITY]]]));
+
+		mergeEnchantPresets(player, [filePreset('Undead', true, [[ItemSlot.ItemSlotBack, [STAMINA]]])]);
+		mergeEnchantPresets(player, [filePreset('Undead', true, [[ItemSlot.ItemSlotBack, [STRENGTH]]])]);
+
+		expect(ticks()).toEqual([
+			['Undead', false],
+			['Undead (2)', false],
+			['Undead (3)', true],
+		]);
+		expect(bulkState(player).enchantPresets.map(saved => saved.slots[0].effectIds)).toEqual([[AGILITY], [STAMINA], [STRENGTH]]);
+	});
+
+	it('reuses a numbered preset that holds the same content, even past a free number', () => {
+		saveEnchantPreset(player, preset('Undead', [[ItemSlot.ItemSlotBack, [AGILITY]]]));
+		saveEnchantPreset(player, preset('Undead (3)', [[ItemSlot.ItemSlotBack, [STAMINA]]]));
+
+		mergeEnchantPresets(player, [filePreset('Undead', true, [[ItemSlot.ItemSlotBack, [STAMINA]]])]);
+
+		expect(ticks()).toEqual([
+			['Undead', false],
+			['Undead (3)', true],
+		]);
+	});
+
+	it('takes the preset under the plain name over a numbered one with the same content', () => {
+		saveEnchantPreset(player, preset('Undead (2)', [[ItemSlot.ItemSlotBack, [AGILITY]]]));
+		saveEnchantPreset(player, preset('Undead', [[ItemSlot.ItemSlotBack, [AGILITY]]]));
+
+		mergeEnchantPresets(player, [filePreset('Undead', true, [[ItemSlot.ItemSlotBack, [AGILITY]]])]);
+
+		expect(ticks()).toEqual([
+			['Undead (2)', false],
+			['Undead', true],
+		]);
+	});
+
+	it('changes and writes nothing when the same file loads a second time', () => {
+		saveChecked(preset('Undead', [[ItemSlot.ItemSlotBack, [AGILITY]]]), preset('Beasts', [[ItemSlot.ItemSlotBack, [STAMINA]]]));
+		const file = [
+			filePreset('Undead', true, [[ItemSlot.ItemSlotBack, [STRENGTH]]]),
+			filePreset('Beasts', false, [[ItemSlot.ItemSlotBack, [STAMINA]]]),
+			filePreset('Outdoor', true, [[ItemSlot.ItemSlotMainHand, [CRUSADER]]]),
+		];
+		mergeEnchantPresets(player, file);
+		const after = ticks();
+		const before = settingsVersion();
+		const writes = presetWrites();
+
+		mergeEnchantPresets(player, file);
+
+		expect(ticks()).toEqual(after);
+		expect(after).toEqual([
+			['Undead', false],
+			['Beasts', false],
+			['Undead (2)', true],
+			['Outdoor', true],
+		]);
+		expect(writes()).toBe(0);
+		expect(settingsVersion()).toBe(before);
+	});
+
+	it('unchecks every local preset the file does not hold', () => {
+		saveChecked(preset('Undead', [[ItemSlot.ItemSlotBack, [AGILITY]]]), preset('Beasts', [[ItemSlot.ItemSlotBack, [STAMINA]]]));
+
+		mergeEnchantPresets(player, [filePreset('Outdoor', false, [[ItemSlot.ItemSlotBack, [STRENGTH]]])]);
+
+		expect(ticks()).toEqual([
+			['Undead', false],
+			['Beasts', false],
+			['Outdoor', false],
+		]);
+		expect(enchantPresetPool(player)).toEqual([]);
+	});
+
+	it('adds a new preset under its trimmed name without its empty slots, and skips one with a blank name', () => {
+		mergeEnchantPresets(player, [
+			filePreset(' Outdoor ', true, [
+				[ItemSlot.ItemSlotHead, []],
+				[ItemSlot.ItemSlotBack, [AGILITY]],
+			]),
+			filePreset('  ', true, [[ItemSlot.ItemSlotBack, [STAMINA]]]),
+		]);
+
+		const added = BulkEnchantPreset.create({
+			name: 'Outdoor',
+			slots: [BulkEnchantSlotOptions.create({ slot: ItemSlot.ItemSlotBack, effectIds: [AGILITY] })],
+			checked: true,
+		});
+		expect(bulkState(player).enchantPresets).toEqual([added]);
+		expect(loadStoredEnchantPresets(player)?.presets).toEqual([added]);
+	});
+
+	it('takes a name the file holds twice by the same rules', () => {
+		mergeEnchantPresets(player, [
+			filePreset('Undead', true, [[ItemSlot.ItemSlotBack, [AGILITY]]]),
+			filePreset('Undead', false, [[ItemSlot.ItemSlotBack, [STAMINA]]]),
+			filePreset('Undead', true, [[ItemSlot.ItemSlotBack, [STAMINA]]]),
+		]);
+
+		expect(ticks()).toEqual([
+			['Undead', true],
+			['Undead (2)', true],
+		]);
+	});
+
+	it('leaves the Builds picks as they are', () => {
+		saveEnchantPreset(player, preset('Undead', [[ItemSlot.ItemSlotBack, [AGILITY]]]));
+		patchBulkState(player, { buildEnchantPresets: ['Undead', 'Beasts'] });
+
+		mergeEnchantPresets(player, [
+			filePreset('Undead', true, [[ItemSlot.ItemSlotBack, [STAMINA]]]),
+			filePreset('Beasts', true, [[ItemSlot.ItemSlotBack, [STAMINA]]]),
+		]);
+
+		expect(bulkState(player).buildEnchantPresets).toEqual(['Undead', 'Beasts']);
+		expect(loadStoredBulkBuildEnchantPresets(player)).toBeNull();
+	});
+
+	it('writes the store once, and recounts the combinations only when the checked presets change', () => {
+		saveEnchantPreset(player, preset('Undead', [[ItemSlot.ItemSlotBack, [AGILITY]]]));
+
+		let before = settingsVersion();
+		let writes = presetWrites();
+		mergeEnchantPresets(player, [
+			filePreset('Beasts', false, [[ItemSlot.ItemSlotBack, [STAMINA]]]),
+			filePreset('Outdoor', false, [[ItemSlot.ItemSlotBack, [STRENGTH]]]),
+		]);
+		expect([writes(), settingsVersion() - before]).toEqual([1, 0]);
+
+		before = settingsVersion();
+		writes = presetWrites();
+		mergeEnchantPresets(player, [
+			filePreset('Undead', true, [[ItemSlot.ItemSlotBack, [AGILITY]]]),
+			filePreset('Beasts', true, [[ItemSlot.ItemSlotBack, [STAMINA]]]),
+		]);
+		expect([writes(), settingsVersion() - before]).toEqual([1, 1]);
+		expect(enchantPresetPool(player)).toEqual([BulkEnchantSlotOptions.create({ slot: ItemSlot.ItemSlotBack, effectIds: [AGILITY, STAMINA] })]);
 	});
 });
 

@@ -32,7 +32,8 @@ ui/
                      useActivateTab), one per file, beside the capability folders
   features/components/   components several features share and none owns, one folder each
                      (PrecisionOptions: the single sim's, stat weights' and the stat sweep's
-                     precision fields)
+                     precision fields. PrecisionCog: the cog after the single sim's and
+                     Drops' run buttons that opens their precision fields)
   features/inputs/   the binding layer between the store and ui-kit's controlled pickers:
                      input.ts (InputConfig, StoreBinding, InputFrame), hooks/ (useInput,
                      useConnectedField, useHideZeroRestore, useListItems), components/Connected*/
@@ -142,7 +143,7 @@ and `STYLING.md` cover placement and co-located CSS.
     - **Icons arrive resolved.** An icon prop is a `ResolvedIcon` (`iconUrl`, `name`, optional `href`). The caller resolves it (`useResolvedIcon`, `useActionIds` in `ui/sim/hooks/`) and the kit paints it with `resolvedIconStyle` (`ui/ui-kit/utils/icons.ts`).
     - **`testId` everywhere**, forwarded to the element that carries the identity (`STYLING.md` §5).
     - **A story and a test per folder.** `Box` has a story and no test.
-    - **Shared building blocks live here** rather than in a feature: `Table`, `Notice`, `Menu`'s `MenuLinkItem`, `Button`'s `loading` state, `Popover`'s `title` (a heading that names the popup and stays in view above a body that carries `ui-popover-body` and scrolls on its own), and `Accordion`'s `density="compact"` (smaller, lighter item titles for an accordion under a heading of its own).
+    - **Shared building blocks live here** rather than in a feature: `Table`, `Notice`, `Menu`'s `MenuLinkItem`, `Button`'s `loading` state, `Popover`'s `title` (a heading that names the popup and stays in view above a body that carries `ui-popover-body` and scrolls on its own), `Accordion`'s `density="compact"` (smaller, lighter item titles for an accordion under a heading of its own), `BooleanPicker`'s `density="compact"` (a 1rem box for a dense list row) and `CheckTile` (a row or tile that a press anywhere on it ticks, its box the one control).
 - `features/<x>/model/`: the DOM-free logic of one capability. It is also framework-free, with no React, not even as a type. `features/<x>/components/`: its React components, with the imperative helpers that touch the DOM without being components beside them. The timeline's chart builders, zoom controllers and
   ruler sit in `results/components/Timeline/{chart,rotation}/`. The two folders may share a name:
   `results/model/timeline/` and `results/components/Timeline/`.

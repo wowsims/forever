@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { InlineToast } from './InlineToast';
 import { createToastManager, DEFAULT_TOAST_DELAY, toastManager } from './manager';
 import { ToastArea } from './ToastArea';
 
@@ -96,5 +97,44 @@ describe('Toast', () => {
 		expect(screen.queryByText('transient')).toBeNull();
 		expect(screen.getByText('sticky')).toBeTruthy();
 		expect(screen.getByText('patient')).toBeTruthy();
+	});
+});
+
+describe('InlineToast', () => {
+	it('shows its toast in flow, in place, and keeps the content it mounted with', () => {
+		const { rerender } = render(<InlineToast variant="warning" title="First" body="first body" canClose={false} testId="note" />);
+		const area = screen.getByTestId('note');
+		expect(area.getAttribute('data-inline')).toBe('true');
+		expect(within(area).getByTestId('sim-toast-title').textContent).toBe('First');
+		expect(within(area).queryByRole('button', { name: 'common.close' })).toBeNull();
+
+		rerender(<InlineToast variant="warning" title="Second" body="second body" canClose={false} testId="note" />);
+		expect(
+			within(area)
+				.getAllByTestId('sim-toast-body')
+				.map(body => body.textContent),
+		).toEqual(['first body']);
+	});
+
+	it('stays until it is closed, and reports the close', async () => {
+		vi.useFakeTimers();
+		const onClose = vi.fn();
+		render(<InlineToast variant="info" body="notice" onClose={onClose} testId="note" />);
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(DEFAULT_TOAST_DELAY * 2);
+		});
+		expect(screen.getByText('notice')).toBeTruthy();
+		vi.useRealTimers();
+
+		fireEvent.click(screen.getByRole('button', { name: 'common.close' }));
+		await waitFor(() => expect(screen.queryByText('notice')).toBeNull());
+		expect(onClose).toHaveBeenCalledOnce();
+	});
+
+	it('reports no close when it unmounts', () => {
+		const onClose = vi.fn();
+		const { unmount } = render(<InlineToast variant="info" body="notice" onClose={onClose} testId="note" />);
+		unmount();
+		expect(onClose).not.toHaveBeenCalled();
 	});
 });
