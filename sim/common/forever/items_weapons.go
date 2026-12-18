@@ -804,6 +804,26 @@ func init() {
 		}
 	}
 
+	// Riftbite
+	// https://www.wowhead.com/forever/item=278665/riftbite
+	//
+	// Chance on hit: Deal 70 Arcane damage to the target. Deals 3 times as much damage if the target is
+	// casting.
+	//
+	// A target is casting while a hardcast of its own runs (EV-0316).
+	shared.DamageProcExtras[278665] = func(_ *core.Character, config *core.SpellConfig) {
+		factor := spelldata.MustFind(1309191).EffectAtIndex(1).BaseValue()
+		deal := config.ApplyEffects
+		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			multiplier := spell.DamageMultiplier
+			if target.Hardcast.Expires > sim.CurrentTime {
+				spell.DamageMultiplier *= factor
+			}
+			deal(sim, target, spell)
+			spell.DamageMultiplier = multiplier
+		}
+	}
+
 	// Buriza-Do Kyanon
 	// https://www.wowhead.com/forever/item=278957/buriza-do-kyanon
 	//

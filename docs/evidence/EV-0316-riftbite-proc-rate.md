@@ -1,7 +1,8 @@
 # EV-0316: Proc rate of Riftbite
 
 - Claim: Riftbite (item 278665, a 1.8 s dagger) deals Riftbite 1309191 on about 12% of the landed hits of the hand
-  that holds it, 4.0 procs per minute, and haste does not lower the chance per hit.
+  that holds it, 4.0 procs per minute, haste does not lower the chance per hit, and a proc deals 3 times its damage
+  to a target in the middle of a hardcast.
 - Sources: Warcraft Logs (forever.warcraftlogs.com), the wearer's own events in these reports, in the stretches whose
   CombatantInfo shows the dagger:
   1B3kV2yvjrMnwq7z 1jGhYWrmyLM2Fb6V 1q4wBaWZFYQnc3kN 2QxPGXZ6dDk1NKb4 2ZV3a6J1tTAvPqMC 2rm6gY7wcADyTHLq
@@ -27,7 +28,7 @@
 - Game build: 1.60.1.71427 and 1.60.1.71542, by each report's region and start time. The reports are other players',
   so the hotfix each player ran is not recorded
 - Date: 2026-12-16 01:44 to 2026-12-18 17:46 UTC, by report start and end
-- Pull request: not recorded
+- Pull request: #1694
 
 ## Method
 
@@ -45,8 +46,8 @@
 fewer than two procs and 42 stretches have no clear hand split.
 
 The scripts are in `forever-riftbite-1218` in the log parser's folder: `rates.py` (steps 1 to 7), `xcheck.py` (the
-count without a hand split), `haste.py` (the chance by the wearer's own buffs) and `unattr.py` (what logs at the procs
-that no hit explains).
+count without a hand split), `haste.py` (the chance by the wearer's own buffs), `unattr.py` (what logs at the procs
+that no hit explains) and `casting.py` (the target's hardcast at each proc).
 
 ## Rate
 
@@ -98,6 +99,23 @@ since their Windfury Totem hits log beside a seal's strike.
 
 ## The proc
 
-- Of 12,889 damage events of 1309191, 605 miss (4.7%), 1,434 crit, 19 are resisted in full and 3 hit an immune
-  target.
-- A proc logs at its hit's millisecond, after the hit, and sometimes 1 to 2 ms later.
+Every damage event of 1309191 in the reports of the Sources line, from every wearer:
+
+- Outcomes: of 16,265 events, 698 miss (4.3%), 1,628 crit, 5 are resisted in full and 5 hit an immune target.
+- Damage: 1,442 of the 13,929 plain hits deal 130 or more before mitigation, three times the spell's 58 to 82. No
+  plain hit deals from 101 to 129.
+- Timing: a proc logs at its hit's millisecond, after the hit, and sometimes 1 to 2 ms later.
+
+## Against a casting target
+
+To find whether the target was casting at each proc, read the full events of the first 25 reports of the Sources
+line, 1B3kV2yvjrMnwq7z to BkRCmNyFjfXtgV9J. Count a target as casting from its `begincast` until its `cast` of the
+same spell, an interrupt of it or its death, and for at most 10 s.
+
+| Plain hit of 1309191 | Target casting | Target not casting |
+| -------------------- | -------------: | -----------------: |
+| 130 or more          |            290 |                 12 |
+| Below 130            |              7 |              2,601 |
+
+- Tripled hits: 290 of 302 land on a casting target. The other 12 were not traced further.
+- Plain hits: 7 of 2,608 land on a casting target.
