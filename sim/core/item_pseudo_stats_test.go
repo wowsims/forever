@@ -39,9 +39,9 @@ func TestItemAndEnchantPseudoStatsReachTheWearer(t *testing.T) {
 			ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {Stats: map[int32]float64{int32(stats.DodgeRating): itemStats[stats.DodgeRating]}}},
 		}},
 		Enchants: []*proto.SimEnchant{{
-			EffectId:    testEnchantID,
-			Name:        "Test Pseudo Stat Scope",
-			PseudoStats: enchantPseudoStats,
+			EffectId:  testEnchantID,
+			Name:      "Test Pseudo Stat Scope",
+			UnitStats: &proto.UnitStats{PseudoStats: enchantPseudoStats},
 		}},
 	})
 
@@ -101,10 +101,9 @@ func TestRandomSuffixStatsAddToTheItem(t *testing.T) {
 			}},
 		}},
 		RandomSuffixes: []*proto.ItemRandomSuffix{{
-			Id:          testSuffixID,
-			Name:        "of the Test",
-			Stats:       suffixStats,
-			PseudoStats: suffixPseudoStats,
+			Id:        testSuffixID,
+			Name:      "of the Test",
+			UnitStats: &proto.UnitStats{Stats: suffixStats, PseudoStats: suffixPseudoStats},
 		}},
 	})
 
@@ -148,8 +147,8 @@ func TestReducedCasterDpsSuffixSwapsTheWeaponDamage(t *testing.T) {
 			}},
 		}},
 		RandomSuffixes: []*proto.ItemRandomSuffix{
-			{Id: reducingSuffixID, Name: "of the Physician", Stats: make([]float64, stats.ProtoStatsLen), ReducedCasterDps: true},
-			{Id: plainSuffixID, Name: "of the Bear", Stats: make([]float64, stats.ProtoStatsLen)},
+			{Id: reducingSuffixID, Name: "of the Physician", UnitStats: &proto.UnitStats{Stats: make([]float64, stats.ProtoStatsLen)}, ReducedCasterDps: true},
+			{Id: plainSuffixID, Name: "of the Bear", UnitStats: &proto.UnitStats{Stats: make([]float64, stats.ProtoStatsLen)}},
 		},
 	})
 
@@ -251,6 +250,51 @@ func TestDeprecatedBucketStatsLoadOnce(t *testing.T) {
 		for _, got := range []*proto.UnitStats{area.UnitStats, mobType.UnitStats} {
 			if stats.FromUnitStatsProto(got) != (stats.Stats{stats.AttackPower: 29}) {
 				t.Errorf("item %d loads unit stats %v, want 29 attack power", id, got)
+			}
+		}
+	}
+}
+
+// Deprecated enchant, random suffix, consumable and oil stat arrays load as unit stats unchanged, haste kept, and set unit stats win.
+func TestDeprecatedStatArraysLoadOnce(t *testing.T) {
+	const legacyID, bothID int32 = 990112, 990113
+	legacyStats := stats.Stats{stats.AttackPower: 29}.ToProtoArray()
+	legacyPseudoStats := make([]float64, stats.PseudoStatsLen)
+	legacyPseudoStats[proto.PseudoStat_PseudoStatMeleeHastePercent] = 3
+	legacyPseudoStats[proto.PseudoStat_PseudoStatMeleeCritPercent] = 1
+	both := &proto.UnitStats{Stats: stats.Stats{stats.AttackPower: 7}.ToProtoArray()}
+	AddToDatabase(&proto.SimDatabase{
+		Enchants: []*proto.SimEnchant{
+			{EffectId: legacyID, Name: "Test Legacy Enchant", Stats: slices.Clone(legacyStats), PseudoStats: slices.Clone(legacyPseudoStats)},
+			{EffectId: bothID, Name: "Test Enchant", Stats: slices.Clone(legacyStats), PseudoStats: slices.Clone(legacyPseudoStats), UnitStats: both},
+		},
+		RandomSuffixes: []*proto.ItemRandomSuffix{
+			{Id: legacyID, Name: "of the Legacy", Stats: slices.Clone(legacyStats), PseudoStats: slices.Clone(legacyPseudoStats)},
+			{Id: bothID, Name: "of the Test", Stats: slices.Clone(legacyStats), PseudoStats: slices.Clone(legacyPseudoStats), UnitStats: both},
+		},
+		Consumables: []*proto.Consumable{
+			{Id: legacyID, Name: "Test Legacy Oil", Stats: slices.Clone(legacyStats), PseudoStats: slices.Clone(legacyPseudoStats),
+				TemporaryEnchant: &proto.SimEnchant{EffectId: legacyID, Stats: slices.Clone(legacyStats), PseudoStats: slices.Clone(legacyPseudoStats)}},
+			{Id: bothID, Name: "Test Oil", Stats: slices.Clone(legacyStats), PseudoStats: slices.Clone(legacyPseudoStats), UnitStats: both,
+				TemporaryEnchant: &proto.SimEnchant{EffectId: bothID, Stats: slices.Clone(legacyStats), PseudoStats: slices.Clone(legacyPseudoStats), UnitStats: both}},
+		},
+	})
+
+	for _, tc := range []struct {
+		id          int32
+		attackPower float64
+		pseudoStats []float64
+	}{{legacyID, 29, legacyPseudoStats}, {bothID, 7, nil}} {
+		enchant, suffix, consumable := GetEnchantRowsByEffectID(tc.id)[0], randomSuffixesByID[tc.id], GetConsumableByID(tc.id)
+		temporary := consumable.TemporaryEnchant
+		for name, got := range map[string]stats.Stats{"enchant": enchant.Stats, "random suffix": suffix.Stats, "consumable": consumable.Stats, "temporary enchant": temporary.Stats} {
+			if got != (stats.Stats{stats.AttackPower: tc.attackPower}) {
+				t.Errorf("%d: the %s loads stats %v, want %v attack power", tc.id, name, got.FlatString(), tc.attackPower)
+			}
+		}
+		for name, got := range map[string][]float64{"enchant": enchant.PseudoStats, "random suffix": suffix.PseudoStats, "temporary enchant": temporary.PseudoStats} {
+			if !slices.Equal(got, tc.pseudoStats) {
+				t.Errorf("%d: the %s loads pseudo stats %v, want %v", tc.id, name, got, tc.pseudoStats)
 			}
 		}
 	}

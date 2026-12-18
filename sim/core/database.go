@@ -67,11 +67,13 @@ func addToDatabase(newDB *proto.SimDatabase) {
 
 	for _, v := range newDB.RandomSuffixes {
 		if _, ok := randomSuffixesByID[v.Id]; !ok {
+			upgradeStatArrays(&v.UnitStats, &v.Stats, &v.PseudoStats)
 			randomSuffixesByID[v.Id] = RandomSuffixFromProto(v)
 		}
 	}
 
 	for _, v := range newDB.Enchants {
+		upgradeStatArrays(&v.UnitStats, &v.Stats, &v.PseudoStats)
 		enchant := EnchantFromProto(v)
 		if !slices.ContainsFunc(enchantRowsByEffectID[v.EffectId], enchant.sameSlotRules) {
 			enchantRowsByEffectID[v.EffectId] = append(enchantRowsByEffectID[v.EffectId], enchant)
@@ -85,6 +87,10 @@ func addToDatabase(newDB *proto.SimDatabase) {
 	}
 	for _, v := range newDB.Consumables {
 		if _, ok := consumablesByID[v.Id]; !ok {
+			upgradeStatArrays(&v.UnitStats, &v.Stats, &v.PseudoStats)
+			if enchant := v.TemporaryEnchant; enchant != nil {
+				upgradeStatArrays(&enchant.UnitStats, &enchant.Stats, &enchant.PseudoStats)
+			}
 			for _, entry := range v.MobTypeStats {
 				upgradeBucketStats(&entry.UnitStats, &entry.Stats)
 			}
@@ -111,6 +117,18 @@ func upgradeBucketStats(unitStats **proto.UnitStats, legacy *map[int32]float64) 
 		*unitStats = stats.FromProtoMap(*legacy).ToUnitStatsProto()
 	}
 	*legacy = nil
+}
+
+// Moves a payload's deprecated stats and pseudo stats arrays into unit_stats as they are, which wins where both are
+// set, and clears them, so no reader counts both.
+func upgradeStatArrays(unitStats **proto.UnitStats, legacyStats, legacyPseudoStats *[]float64) {
+	if len(*legacyStats) == 0 && len(*legacyPseudoStats) == 0 {
+		return
+	}
+	if *unitStats == nil {
+		*unitStats = &proto.UnitStats{Stats: *legacyStats, PseudoStats: *legacyPseudoStats}
+	}
+	*legacyStats, *legacyPseudoStats = nil, nil
 }
 
 type ItemEffectRandPropPoints struct {
@@ -185,7 +203,7 @@ func ConsumableFromProto(consumable *proto.Consumable) Consumable {
 	return Consumable{
 		Id:                      consumable.Id,
 		Type:                    consumable.Type,
-		Stats:                   stats.FromProtoArray(consumable.Stats),
+		Stats:                   stats.FromProtoArray(consumable.GetUnitStats().GetStats()),
 		BuffsMainStat:           consumable.BuffsMainStat,
 		Name:                    consumable.Name,
 		ItemEffects:             consumable.ItemEffects,
@@ -297,8 +315,8 @@ func RandomSuffixFromProto(pData *proto.ItemRandomSuffix) RandomSuffix {
 	return RandomSuffix{
 		ID:               pData.Id,
 		Name:             pData.Name,
-		Stats:            stats.FromProtoArray(pData.Stats),
-		PseudoStats:      pData.PseudoStats,
+		Stats:            stats.FromProtoArray(pData.GetUnitStats().GetStats()),
+		PseudoStats:      pData.GetUnitStats().GetPseudoStats(),
 		ReducedCasterDps: pData.ReducedCasterDps,
 	}
 }
@@ -319,8 +337,8 @@ type Enchant struct {
 func EnchantFromProto(pData *proto.SimEnchant) Enchant {
 	return Enchant{
 		EffectID:       pData.EffectId,
-		Stats:          stats.FromProtoArray(pData.Stats),
-		PseudoStats:    pData.PseudoStats,
+		Stats:          stats.FromProtoArray(pData.GetUnitStats().GetStats()),
+		PseudoStats:    pData.GetUnitStats().GetPseudoStats(),
 		WeaponDamage:   pData.WeaponDamage,
 		EnchantEffects: pData.EnchantEffects,
 		Name:           pData.Name,

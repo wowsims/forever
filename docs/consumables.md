@@ -298,7 +298,7 @@ seated 18140 restores. `AddUnparsedStats` reads
 `A_MOD_CRIT_PCT` 1, list 1% melee, ranged and spell crit.
 
 **One-channel percents.** The two hit foods apply `A_MOD_HIT_CHANCE` 2, which the stat parse does not
-list and which reaches melee and ranged attacks alone. So their db.json `pseudoStats` carry 2
+list and which reaches melee and ranged attacks alone. So their db.json `unitStats.pseudoStats` carry 2
 `PseudoStatMeleeHitPercent` and 2 `PseudoStatRangedHitPercent` (the ranged total includes the melee share, as
 `stats.PercentPseudoStats` reads it). The other one-channel auras go the same way:
 

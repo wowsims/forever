@@ -1,4 +1,4 @@
-import { ItemRandomSuffix, ItemSlot, Stat } from '@generated/proto/common';
+import { ItemRandomSuffix, ItemSlot, Stat, UnitStats } from '@generated/proto/common';
 import { UIItem as Item } from '@generated/proto/ui';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -10,8 +10,8 @@ afterEach(() => vi.restoreAllMocks());
 
 const suffixStats = (stats: Partial<Record<Stat, number>>) => Object.assign(new Array<number>(Stat.StatAgility + 10).fill(0), stats);
 const SUFFIXES: Record<number, ItemRandomSuffix | undefined> = {
-	100: ItemRandomSuffix.create({ id: 100, stats: suffixStats({ [Stat.StatStrength]: 10, [Stat.StatStamina]: 10 }) }),
-	101: ItemRandomSuffix.create({ id: 101, stats: suffixStats({ [Stat.StatAgility]: 10 }) }),
+	100: ItemRandomSuffix.create({ id: 100, unitStats: UnitStats.create({ stats: suffixStats({ [Stat.StatStrength]: 10, [Stat.StatStamina]: 10 }) }) }),
+	101: ItemRandomSuffix.create({ id: 101, unitStats: UnitStats.create({ stats: suffixStats({ [Stat.StatAgility]: 10 }) }) }),
 };
 
 const ITEMS = [

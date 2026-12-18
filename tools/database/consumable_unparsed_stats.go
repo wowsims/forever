@@ -82,11 +82,14 @@ func addUnparsedStats(id int32, consumable *proto.Consumable, row *spelldata.Spe
 
 	pseudoStats[proto.PseudoStat_PseudoStatMeleeHastePercent] += meleeHaste
 
+	if consumable.UnitStats == nil {
+		consumable.UnitStats = &proto.UnitStats{}
+	}
 	if granted != (stats.Stats{}) {
-		consumable.Stats = stats.FromProtoArray(consumable.Stats).Add(granted).ToProtoArray()
+		consumable.UnitStats.Stats = stats.FromProtoArray(consumable.UnitStats.Stats).Add(granted).ToProtoArray()
 	}
 	if slices.ContainsFunc(pseudoStats, func(v float64) bool { return v != 0 }) {
-		consumable.PseudoStats = pseudoStats
+		consumable.UnitStats.PseudoStats = pseudoStats
 	}
 	return nil
 }

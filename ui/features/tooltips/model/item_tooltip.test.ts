@@ -12,6 +12,7 @@ import {
 	ScalingItemProperties,
 	SpellSchool,
 	Stat,
+	UnitStats,
 	WeaponSkill,
 	WeaponType,
 } from '@generated/proto/common';
@@ -335,7 +336,9 @@ describe('itemTooltip', () => {
 
 	it("writes a random suffix's dodge as the game writes its equip spell", () => {
 		const pseudoStats = Stats.fromMap({}, { [PseudoStat.PseudoStatDodgePercent]: 1 }).toProto().pseudoStats;
-		const ring = equippedItem({}, {}).withRandomSuffix(ItemRandomSuffix.create({ id: 1, name: 'of Eluding', pseudoStats }));
+		const ring = equippedItem({}, {}).withRandomSuffix(
+			ItemRandomSuffix.create({ id: 1, name: 'of Eluding', unitStats: UnitStats.create({ pseudoStats }) }),
+		);
 		expect(undashedLines({ equipped: ring })).toEqual(['Equip: Increases your chance to dodge an attack by 1%.']);
 	});
 

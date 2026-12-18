@@ -1,4 +1,4 @@
-import { EquipmentSpec, ItemRandomSuffix, ItemSlot, ItemSpec, ItemSwap, PresetEncounter, PresetTarget, type UnitStats } from '@generated/proto/common';
+import { EquipmentSpec, ItemRandomSuffix, ItemSlot, ItemSpec, ItemSwap, PresetEncounter, PresetTarget, UnitStats } from '@generated/proto/common';
 import { Consumable, ItemEffectRandPropPoints, SimDatabase } from '@generated/proto/db';
 import { SpellEffect } from '@generated/proto/spell';
 import {
@@ -29,6 +29,15 @@ const upgradeBucketStats = (entry: { stats: { [key: number]: number }; unitStats
 	if (!Object.keys(entry.stats).length) return;
 	entry.unitStats ??= Stats.fromMap(entry.stats).toProto();
 	entry.stats = {};
+};
+
+// Moves an entry's deprecated stats and pseudo stats arrays into unitStats as they are, which wins where both are set,
+// and clears them, so no reader counts both.
+const upgradeStatArrays = (entry: { stats: Array<number>; pseudoStats: Array<number>; unitStats?: UnitStats }) => {
+	if (!entry.stats.length && !entry.pseudoStats.length) return;
+	entry.unitStats ??= UnitStats.create({ stats: entry.stats, pseudoStats: entry.pseudoStats });
+	entry.stats = [];
+	entry.pseudoStats = [];
 };
 
 const dbUrlJson = '/forever/assets/database/db.json';
@@ -166,6 +175,8 @@ export class Database {
 			Object.values(item.scalingOptions).forEach(scaling => [...scaling.areaStats, ...scaling.mobTypeStats].forEach(upgradeBucketStats)),
 		);
 		db.consumables.forEach(consumable => [...consumable.mobTypeStats, ...consumable.zoneStats].forEach(upgradeBucketStats));
+		[...db.enchants, ...db.randomSuffixes, ...db.consumables].forEach(upgradeStatArrays);
+		db.consumables.forEach(({ temporaryEnchant }) => temporaryEnchant && upgradeStatArrays(temporaryEnchant));
 		db.items.forEach(item => {
 			const itemCopy = { ...item };
 			// Pre populate the item with stats from the highest base state the item can have.

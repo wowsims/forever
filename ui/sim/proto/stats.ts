@@ -702,6 +702,12 @@ export class Stats {
 	}
 }
 
+/** The stats of a database entry's unit stats, indexed by Stat, empty when it holds none. */
+export const statArrayOf = (unitStats: UnitStats | undefined): Array<number> => unitStats?.stats ?? [];
+
+/** The pseudo stats of a database entry's unit stats, indexed by PseudoStat, empty when it holds none. */
+export const pseudoStatArrayOf = (unitStats: UnitStats | undefined): Array<number> => unitStats?.pseudoStats ?? [];
+
 // Folds a stat weights result down to a single EP number, weighted by the
 // player's EP ratios (dps, hps, tps, dtps, tmi, pDeath — in that order).
 export const scaledEpValue = (stat: UnitStat, epRatios: number[], result: StatWeightsResult | null): number => {

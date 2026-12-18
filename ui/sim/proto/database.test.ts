@@ -188,6 +188,29 @@ describe('Database.get', () => {
 		expect([both.stats, Stats.fromProto(both.unitStats).getStat(Stat.StatAgility)]).toEqual([{}, 7]);
 	}, 30000);
 
+	it("moves an older payload's enchant, random suffix, consumable and oil stat arrays into their unit stats once", async () => {
+		const legacy = { stats: [0, 16], pseudoStats: [0, 0, 0, 0, 0, 0, 0, 0, 0, 3] };
+		const body = {
+			enchants: [{ effectId: 1, name: 'Old Enchant', ...legacy }],
+			randomSuffixes: [
+				{ id: 2, ...legacy },
+				{ id: 3, ...legacy, unitStats: { stats: [0, 7] } },
+			],
+			consumables: [{ id: 4, ...legacy, temporaryEnchant: { effectId: 5, ...legacy } }],
+		};
+		vi.stubGlobal('fetch', withFirstSeen(vi.fn().mockResolvedValue({ json: () => Promise.resolve(body) })));
+
+		const Database = await freshDatabase();
+		const db = await Database.get();
+
+		const entries = [db.getEnchantsByEffectId(1)[0], db.getRandomSuffixById(2)!, db.getConsumable(4)!, db.getConsumable(4)!.temporaryEnchant!];
+		expect(entries.map(entry => [entry.stats, entry.pseudoStats, entry.unitStats?.stats, entry.unitStats?.pseudoStats])).toEqual(
+			Array(4).fill([[], [], legacy.stats, legacy.pseudoStats]),
+		);
+		const both = db.getRandomSuffixById(3)!;
+		expect([both.stats, both.unitStats?.stats]).toEqual([[], [0, 7]]);
+	}, 30000);
+
 	it('lists the raid zones some item drops in, by name', async () => {
 		const drop = (zoneId: number) => ({ drop: { zoneId } });
 		const body = {

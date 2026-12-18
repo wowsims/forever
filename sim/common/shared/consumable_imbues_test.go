@@ -37,16 +37,16 @@ var registerSwapTestImbues = sync.OnceFunc(func() {
 		Consumables: []*proto.Consumable{
 			{Id: swapTestOil, Name: "Test Oil", Type: proto.ConsumableType_ConsumableTypeImbue,
 				TemporaryEnchant: &proto.SimEnchant{EffectId: 991541,
-					Stats:       stats.Stats{stats.HealingPower: 36, stats.SpellDamage: 36}.ToProtoArray(),
-					PseudoStats: pseudoStats(proto.PseudoStat_PseudoStatSpellCritPercent, 1)}},
+					UnitStats: &proto.UnitStats{Stats: stats.Stats{stats.HealingPower: 36, stats.SpellDamage: 36}.ToProtoArray(),
+						PseudoStats: pseudoStats(proto.PseudoStat_PseudoStatSpellCritPercent, 1)}}},
 			{Id: swapTestStone, Name: "Test Stone", Type: proto.ConsumableType_ConsumableTypeImbue,
 				TemporaryEnchant: &proto.SimEnchant{EffectId: 991542, WeaponDamage: 8}},
 			{Id: swapTestFirestone, Name: "Test Firestone", Type: proto.ConsumableType_ConsumableTypeWeaponImbue,
-				TemporaryEnchant: &proto.SimEnchant{EffectId: 991543, Stats: stats.Stats{stats.FireDamage: 14}.ToProtoArray()}},
+				TemporaryEnchant: &proto.SimEnchant{EffectId: 991543, UnitStats: &proto.UnitStats{Stats: stats.Stats{stats.FireDamage: 14}.ToProtoArray()}}},
 			{Id: swapTestSpellstone, Name: "Test Spellstone", Type: proto.ConsumableType_ConsumableTypeWeaponImbue,
 				TemporaryEnchant: &proto.SimEnchant{EffectId: 991544,
-					Stats:       stats.Stats{stats.FireDamage: 21, stats.ShadowDamage: 21}.ToProtoArray(),
-					PseudoStats: pseudoStats(proto.PseudoStat_PseudoStatSpellHastePercent, 2)}},
+					UnitStats: &proto.UnitStats{Stats: stats.Stats{stats.FireDamage: 21, stats.ShadowDamage: 21}.ToProtoArray(),
+						PseudoStats: pseudoStats(proto.PseudoStat_PseudoStatSpellHastePercent, 2)}}},
 		},
 	})
 	for _, id := range []int32{swapTestOil, swapTestStone, swapTestFirestone, swapTestSpellstone} {

@@ -14,7 +14,7 @@ import {
 import { PlayerClasses } from '@sim/player/classes';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import { classNames, REP_LEVEL_NAMES } from '@sim/proto/names';
-import { UnitStat } from '@sim/proto/stats';
+import { pseudoStatArrayOf, statArrayOf, UnitStat } from '@sim/proto/stats';
 import type { ItemTooltipData, SetTooltipData } from '@sim/proto/tooltips';
 import { textClassNameForClass } from '@sim/proto/utils';
 import { escapeRegExp } from '@sim/utils/misc';
@@ -250,7 +250,7 @@ const statLines = (equipped: EquippedItem, folded: Record<number, number> = {}):
 		if (points > 0) equip('weapon_skill', { skill: translateWeaponSkill(skill), value: points });
 	}
 	// A random suffix's dodge ("of Eluding"), which the game writes as its equip spell's text.
-	const dodge = equipped.randomSuffix?.pseudoStats[PseudoStat.PseudoStatDodgePercent] ?? 0;
+	const dodge = pseudoStatArrayOf(equipped.randomSuffix?.unitStats)[PseudoStat.PseudoStatDodgePercent] ?? 0;
 	if (dodge > 0) equip('dodge', { value: number(dodge) });
 	return { white, green };
 };
@@ -425,7 +425,9 @@ const grouped = (spaced: GameTooltipLine['spaced'], lines: Array<GameTooltipLine
 // What an enchant adds, for one the tooltip files do not name: its stats, such as "+7 Agility", or for one without, its
 // name without the recipe's "Enchant Weapon - " (Crusader).
 export const enchantText = (enchant: Enchant) => {
-	const stats = enchant.stats.flatMap((value, stat) => (value > 0 ? [t('stat', { value: Math.round(value), stat: translateStat(stat) })] : []));
+	const stats = statArrayOf(enchant.unitStats).flatMap((value, stat) =>
+		value > 0 ? [t('stat', { value: Math.round(value), stat: translateStat(stat) })] : [],
+	);
 	if (enchant.weaponDamage > 0) stats.push(t('stat', { value: Math.round(enchant.weaponDamage), stat: t('weapon_damage') }));
 	return stats.length ? stats.join(', ') : enchant.name.replace(/^Enchant [^-]+ - /, '');
 };

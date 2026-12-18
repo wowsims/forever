@@ -728,9 +728,11 @@ message PresetEncounter {
 message ItemRandomSuffix {
 	int32 id = 1;
 	string name = 2;
-	repeated double stats = 3;
-	repeated double pseudo_stats = 4; // Indexed by PseudoStat; flat, not scaled by the item's random property points.
+	repeated double stats = 3; // Deprecated: unit_stats holds them. The field stays so an older payload decodes.
+	repeated double pseudo_stats = 4; // Deprecated: unit_stats holds them. The field stays so an older payload decodes.
 	bool reduced_caster_dps = 5; // A weapon with the suffix deals the reduced_caster_weapon_damage of its scaling options.
+	// The allocations per 10000 of the item's random property points, and the pseudo stats, flat and not scaled by them.
+	UnitStats unit_stats = 6;
 }
 
 message ItemSpec {

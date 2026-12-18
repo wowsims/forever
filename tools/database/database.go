@@ -130,6 +130,24 @@ func (db *WowDatabase) MergeItem(src *proto.UIItem) {
 	}
 }
 
+// Moves src's stats and pseudo stats into dst, each array replacing dst's where src sets it, since googleproto.Merge
+// concatenates lists.
+func mergeUnitStats(dst, src **proto.UnitStats) {
+	if *src == nil {
+		return
+	}
+	if *dst == nil {
+		*dst = &proto.UnitStats{}
+	}
+	if (*src).Stats != nil {
+		(*dst).Stats = (*src).Stats
+	}
+	if (*src).PseudoStats != nil {
+		(*dst).PseudoStats = (*src).PseudoStats
+	}
+	*src = nil
+}
+
 func (db *WowDatabase) MergeEnchants(arr []*proto.UIEnchant) {
 	for _, enchant := range arr {
 		db.MergeEnchant(enchant)
@@ -139,15 +157,7 @@ func (db *WowDatabase) MergeEnchants(arr []*proto.UIEnchant) {
 func (db *WowDatabase) MergeEnchant(src *proto.UIEnchant) {
 	key := EnchantToDBKey(src)
 	if dst, ok := db.Enchants[key]; ok {
-		// googleproto.Merge concatenates lists, but we want replacement, so do them manually.
-		if src.Stats != nil {
-			dst.Stats = src.Stats
-			src.Stats = nil
-		}
-		if src.PseudoStats != nil {
-			dst.PseudoStats = src.PseudoStats
-			src.PseudoStats = nil
-		}
+		mergeUnitStats(&dst.UnitStats, &src.UnitStats)
 		googleProto.Merge(dst, src)
 	} else {
 		db.Enchants[key] = src
@@ -191,14 +201,7 @@ func (db *WowDatabase) MergeFaction(src *proto.UIFaction) {
 
 func (db *WowDatabase) MergeConsumable(src *proto.Consumable) {
 	if dst, ok := db.Consumables[src.Id]; ok {
-		if src.Stats != nil {
-			dst.Stats = src.Stats
-			src.Stats = nil
-		}
-		if src.PseudoStats != nil {
-			dst.PseudoStats = src.PseudoStats
-			src.PseudoStats = nil
-		}
+		mergeUnitStats(&dst.UnitStats, &src.UnitStats)
 		googleProto.Merge(dst, src)
 	} else {
 		db.Consumables[src.Id] = src
