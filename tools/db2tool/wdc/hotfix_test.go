@@ -338,7 +338,7 @@ func TestApplyHotfixesLaterOfServerAndSyntheticRecordWins(t *testing.T) {
 	}
 }
 
-// Each region settles a row apart. The region with the highest server push decides, then a valid record, then the later one.
+// Each region settles a row on its own. The highest server push decides, on the same push a valid record, among valid ones the later.
 func TestApplyHotfixesRegionsSettleARowApart(t *testing.T) {
 	const synthetic = 0x01000005
 	rec := func(region, push, row int32, value byte) []byte {
@@ -380,7 +380,7 @@ func TestApplyHotfixesRegionsSettleARowApart(t *testing.T) {
 		got[row.ID] = row.Values[0]
 	}
 	if want := map[int32]any{1: int64(1), 2: int64(2), 7: int64(8)}; !maps.Equal(got, want) {
-		t.Errorf("rows %v, want %v: the region with the highest server push decides a row, then a valid record, then the later one", got, want)
+		t.Errorf("rows %v, want %v: the region with the highest server push decides a row, on the same push a valid record, among valid records the later one", got, want)
 	}
 }
 
