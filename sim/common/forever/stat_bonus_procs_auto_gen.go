@@ -2991,19 +2991,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Harmful spell casts against Demons have a chance to deal 392 Shadowflame damage.
-	// https://www.wowhead.com/forever/spell=1309321
-	// unsupported: states no rate
-	// trigger 1309320 (no stated rate, core.CallbackOnCastComplete, core.ProcMaskSpellDamage) -> buff 1309321
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309320, BuffSpellID: 1309321},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 278990, ItemName: "Left Tusk of Umbrinoth"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// Movement speed increased by 2% in Forest and Grassland areas.
 	// https://www.wowhead.com/forever/spell=1308520
 	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
@@ -3028,19 +3015,6 @@ func RegisterAllProcs() {
 	//	RequireDamageDealt: false
 	// }, []shared.ItemVariant{
 	//	{ItemID: 280209, ItemName: "Gloves of Stolen Divinity"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
-	// Melee and ranged attacks against Demons have a chance to deal 392 Shadowflame damage.
-	// https://www.wowhead.com/forever/spell=1309323
-	// unsupported: states no rate
-	// trigger 1309322 (no stated rate, core.CallbackOnSpellHitDealt, core.ProcMaskMeleeMHAuto | core.ProcMaskMeleeOHAuto | core.ProcMaskMeleeMHSpecial | core.ProcMaskMeleeOHSpecial | core.ProcMaskRangedAuto | core.ProcMaskRangedSpecial) -> buff 1309323
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309322, BuffSpellID: 1309323},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 280573, ItemName: "Right Tusk of Umbrinoth"},
 	// })
 
 	// TODO: Manual implementation required
