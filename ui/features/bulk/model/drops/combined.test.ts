@@ -6,6 +6,7 @@ import { Gear } from '@sim/proto/gear';
 import { CURRENT_ROTATION_SETUP, CURRENT_TALENT_SETUP } from '@testing/storybook/fixtures/bulk-compare';
 import {
 	BLACKROCK_SPIRE,
+	DRAKKISATH,
 	DROPS_CURRENT_DPS,
 	DROPS_ITERATIONS,
 	dropsDbFixture,
@@ -26,6 +27,7 @@ import { dropsCombinedSets } from './combined';
 const REND_KEY = `drop:${BLACKROCK_SPIRE}:${REND}`;
 const RIVENDARE_KEY = `drop:${STRATHOLME}:${RIVENDARE}`;
 const WYRMTHALAK_KEY = `drop:${BLACKROCK_SPIRE}:${WYRMTHALAK}`;
+const DRAKKISATH_KEY = `drop:${BLACKROCK_SPIRE}:${DRAKKISATH}`;
 
 const item = (id: number, type: ItemType, sources: UIItemSource[], fields: Partial<UIItem> = {}) =>
 	makeUIItem({ id, name: `Item ${id}`, type, handType: HandType.HandTypeUnknown, reqLvl: 60, sources, ...fields });
@@ -44,6 +46,14 @@ const TRINKET = item(106, ItemType.ItemTypeTrinket, rend, { limitCategory: 7 });
 const SAME_CATEGORY_TRINKET = item(107, ItemType.ItemTypeTrinket, rend, { limitCategory: 7 });
 const LOSING_CHEST = item(108, ItemType.ItemTypeChest, rend);
 const BELT = item(109, ItemType.ItemTypeWaist, [dropSource(BLACKROCK_SPIRE, WYRMTHALAK)]);
+const drakkisath = [dropSource(BLACKROCK_SPIRE, DRAKKISATH)];
+const pairOf = { limitCategory: 8, limitQuantity: 2 };
+const oneOf = { limitCategory: 9, limitQuantity: 1 };
+const PAIR_HEAD = item(110, ItemType.ItemTypeHead, drakkisath, pairOf);
+const PAIR_SHOULDERS = item(111, ItemType.ItemTypeShoulder, drakkisath, pairOf);
+const PAIR_CHEST = item(112, ItemType.ItemTypeChest, drakkisath, pairOf);
+const ONE_OF_TRINKET = item(113, ItemType.ItemTypeTrinket, drakkisath, oneOf);
+const OTHER_ONE_OF_TRINKET = item(114, ItemType.ItemTypeTrinket, drakkisath, oneOf);
 const ITEMS = [
 	WORN_MAIN_HAND,
 	WORN_OFF_HAND,
@@ -58,6 +68,11 @@ const ITEMS = [
 	SAME_CATEGORY_TRINKET,
 	LOSING_CHEST,
 	BELT,
+	PAIR_HEAD,
+	PAIR_SHOULDERS,
+	PAIR_CHEST,
+	ONE_OF_TRINKET,
+	OTHER_ONE_OF_TRINKET,
 ];
 
 const DB = dropsDbFixture(ITEMS);
@@ -130,5 +145,18 @@ describe('dropsCombinedSets', () => {
 
 	it('sims no set for a card whose upgrades all want the same hands, nor for a card with one upgrade', () => {
 		expect([...SETS.keys()]).toEqual([REND_KEY]);
+	});
+
+	it('wears as many items of a limit category as its quantity allows', () => {
+		const results = resultsOf([
+			row(wearing({ [ItemSlot.ItemSlotHead]: PAIR_HEAD }), 30),
+			row(wearing({ [ItemSlot.ItemSlotShoulder]: PAIR_SHOULDERS }), 25),
+			row(wearing({ [ItemSlot.ItemSlotChest]: PAIR_CHEST }), 20),
+			row(wearing({ [ItemSlot.ItemSlotTrinket1]: ONE_OF_TRINKET }), 6),
+			row(wearing({ [ItemSlot.ItemSlotTrinket2]: OTHER_ONE_OF_TRINKET }), 5),
+		]);
+		const set = dropsCombinedSets(DB, results, [DRAKKISATH_KEY], Faction.Alliance, PrecisionMetric.PrecisionMetricDps).get(DRAKKISATH_KEY)!;
+		expect(set.itemIds).toEqual([PAIR_HEAD.id, PAIR_SHOULDERS.id, ONE_OF_TRINKET.id]);
+		expect(set.leftOutIds).toEqual([PAIR_CHEST.id, OTHER_ONE_OF_TRINKET.id]);
 	});
 });

@@ -37,9 +37,29 @@ func createSelectedItem(option bulkSimCandidateOption) core.Item {
 	})
 }
 
-// Unique-Equipped: two copies of a unique item, or two items of one limit category, cannot be worn together.
+// Unique-Equipped: two copies of a unique item cannot be worn together, nor two items of a limit category that allows
+// one.
 func excludesEachOther(item core.Item, other core.Item) bool {
-	return (item.Unique && item.ID == other.ID) || (item.LimitCategory != 0 && item.LimitCategory == other.LimitCategory)
+	return (item.Unique && item.ID == other.ID) ||
+		(item.LimitCategory != 0 && item.LimitCategory == other.LimitCategory && item.LimitQuantity <= 1)
+}
+
+// Whether the gear holds more items of the item's limit category than the category allows, counting the item in `slot`
+// and every other slot's item. A category with no quantity allows one.
+func exceedsLimitQuantity(gear core.EquipmentSpec, item core.Item, slot proto.ItemSlot) bool {
+	if item.LimitCategory == 0 {
+		return false
+	}
+	worn := int32(1)
+	for other, spec := range gear {
+		if proto.ItemSlot(other) == slot || spec.ID == 0 {
+			continue
+		}
+		if wornItem := core.GetItemByID(spec.ID); wornItem != nil && wornItem.LimitCategory == item.LimitCategory {
+			worn++
+		}
+	}
+	return worn > max(item.LimitQuantity, 1)
 }
 
 // The slots an item fits that the player can equip it in, in EligibleSlotsForItem's order.

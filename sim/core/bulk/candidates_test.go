@@ -1280,3 +1280,170 @@ func TestBulkCandidatesStripRingEnchantsWithoutEnchanting(t *testing.T) {
 		}
 	}
 }
+
+// Limit categories across separate slots.
+
+const (
+	lqHeadPlain     int32 = 910700
+	lqHeadPlainNew  int32 = 910701
+	lqHeadLimit     int32 = 910702
+	lqShoulderPlain int32 = 910703
+	lqShoulderLimit int32 = 910704
+	lqChestPlain    int32 = 910705
+	lqChestPlainNew int32 = 910706
+	lqChestLimit    int32 = 910707
+	lqHandsPlain    int32 = 910708
+	lqHandsPlainNew int32 = 910709
+	lqHandsLimit    int32 = 910710
+	lqBackPlain     int32 = 910711
+	lqBackPlainNew  int32 = 910712
+	lqShoulderNew   int32 = 910713
+)
+
+const lqLimitCategory int32 = 4545
+
+func registerLimitQuantityFixtures() {
+	limited := func(id int32, itemType proto.ItemType) *proto.SimItem {
+		simItem := bulkTestItem(id, itemType)
+		simItem.LimitCategory = lqLimitCategory
+		simItem.LimitQuantity = 2
+		return simItem
+	}
+	core.AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{
+		bulkTestItem(lqHeadPlain, proto.ItemType_ItemTypeHead),
+		bulkTestItem(lqHeadPlainNew, proto.ItemType_ItemTypeHead),
+		limited(lqHeadLimit, proto.ItemType_ItemTypeHead),
+		bulkTestItem(lqShoulderPlain, proto.ItemType_ItemTypeShoulder),
+		limited(lqShoulderLimit, proto.ItemType_ItemTypeShoulder),
+		bulkTestItem(lqChestPlain, proto.ItemType_ItemTypeChest),
+		bulkTestItem(lqChestPlainNew, proto.ItemType_ItemTypeChest),
+		limited(lqChestLimit, proto.ItemType_ItemTypeChest),
+		bulkTestItem(lqHandsPlain, proto.ItemType_ItemTypeHands),
+		bulkTestItem(lqHandsPlainNew, proto.ItemType_ItemTypeHands),
+		limited(lqHandsLimit, proto.ItemType_ItemTypeHands),
+		bulkTestItem(lqBackPlain, proto.ItemType_ItemTypeBack),
+		bulkTestItem(lqBackPlainNew, proto.ItemType_ItemTypeBack),
+		bulkTestItem(lqShoulderNew, proto.ItemType_ItemTypeShoulder),
+	}})
+}
+
+// The count and the candidates of a Combinations run over the worn and the selected items, through the entry points,
+// after checking that the candidates' indices are dense.
+func limitQuantityRun(t *testing.T, worn []bulkEnchantEquipped, selected []int32) (*proto.BulkCombinationCountResult, []*proto.BulkGearCandidate) {
+	t.Helper()
+	items := make([]*proto.ItemSpec, core.NumItemSlots)
+	for slot := range items {
+		items[slot] = &proto.ItemSpec{}
+	}
+	for _, equipped := range worn {
+		items[equipped.slot] = &proto.ItemSpec{Id: equipped.id}
+	}
+	base := &proto.RaidSimRequest{
+		Raid: core.SinglePlayerRaidProto(&proto.Player{
+			Class:     proto.Class_ClassWarrior,
+			Race:      proto.Race_RaceOrc,
+			Equipment: &proto.EquipmentSpec{Items: items},
+			Spec:      &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{Options: &proto.DpsWarrior_Options{ClassOptions: &proto.WarriorOptions{}}}},
+		}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+	}
+	settings := &proto.BulkSettings{Items: bulkEnchantSelection(selected...)}
+	count := BulkCombinationCount(&proto.BulkCombinationCountRequest{BaseRequest: base, BulkSettings: settings})
+	if count.GetError() != nil {
+		t.Fatalf("BulkCombinationCount: %s", count.GetError().GetMessage())
+	}
+	result := BulkCandidates(&proto.BulkCandidatesRequest{BaseRequest: base, BulkSettings: settings})
+	if result.GetError() != nil {
+		t.Fatalf("BulkCandidates: %s", result.GetError().GetMessage())
+	}
+	for i, candidate := range result.GetCandidates() {
+		if int(candidate.GetIndex()) != i {
+			t.Fatalf("candidate %d has index %d", i, candidate.GetIndex())
+		}
+	}
+	return count, result.GetCandidates()
+}
+
+// Five slots of two choices each, four of them offering a piece of one category: with the category allowing two, the
+// sets wearing three or four drop out, the worn shoulder counted where it is worn.
+func TestCombinationsLimitQuantityAcrossSlots(t *testing.T) {
+	registerPairedSlotItems()
+	registerLimitQuantityFixtures()
+	armor := func(shoulder int32) []bulkEnchantEquipped {
+		return []bulkEnchantEquipped{
+			{slot: proto.ItemSlot_ItemSlotHead, id: lqHeadPlain},
+			{slot: proto.ItemSlot_ItemSlotShoulder, id: shoulder},
+			{slot: proto.ItemSlot_ItemSlotChest, id: lqChestPlain},
+			{slot: proto.ItemSlot_ItemSlotHands, id: lqHandsPlain},
+			{slot: proto.ItemSlot_ItemSlotBack, id: lqBackPlain},
+		}
+	}
+	limitedSelection := []int32{lqHeadLimit, lqShoulderPlain, lqChestLimit, lqHandsLimit, lqBackPlainNew}
+	rows := []struct {
+		name     string
+		worn     []bulkEnchantEquipped
+		selected []int32
+		wantRaw  int32
+		want     int
+	}{
+		// Sets wearing at most two of the four pieces (1 + 4 + 6), each with either cloak.
+		{name: "a category that allows two", worn: armor(lqShoulderLimit), selected: limitedSelection, wantRaw: 32, want: 22},
+		// The ring category allows one, and each of its two ring pairs wears one.
+		{
+			name: "a second category beside it",
+			worn: append(armor(lqShoulderLimit),
+				bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotFinger1, id: pairRingLimitAID},
+				bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotFinger2, id: pairRingPlainID}),
+			selected: append(slices.Clone(limitedSelection), pairRingLimitBID),
+			wantRaw:  64, want: 44,
+		},
+		{
+			name: "no category anywhere", worn: armor(lqShoulderPlain),
+			selected: []int32{lqHeadPlainNew, lqShoulderNew, lqChestPlainNew, lqHandsPlainNew, lqBackPlainNew},
+			wantRaw:  32, want: 32,
+		},
+	}
+	for _, row := range rows {
+		t.Run(row.name, func(t *testing.T) {
+			count, candidates := limitQuantityRun(t, row.worn, row.selected)
+			if count.GetRawCombinations() != row.wantRaw {
+				t.Fatalf("raw combinations %d, want %d", count.GetRawCombinations(), row.wantRaw)
+			}
+			if int(count.GetCombinations()) != row.want || len(candidates) != row.want {
+				t.Fatalf("count %d and %d candidates, want %d", count.GetCombinations(), len(candidates), row.want)
+			}
+			gear := make([]*proto.EquipmentSpec, 0, len(candidates))
+			for _, candidate := range candidates {
+				gear = append(gear, candidate.GetGear())
+				limited := 0
+				for _, item := range candidate.GetGear().GetItems() {
+					if dbItem := core.GetItemByID(item.GetId()); dbItem != nil && dbItem.LimitCategory == lqLimitCategory {
+						limited++
+					}
+				}
+				if limited > 2 {
+					t.Fatalf("candidate %d wears %d pieces of a category that allows two", candidate.GetIndex(), limited)
+				}
+			}
+			assertDistinctGear(t, gear)
+		})
+	}
+}
+
+// Two pieces worn where nothing is selected leave no room for a third, so only the set keeping the worn chest remains.
+func TestCombinationsLimitQuantityCountsWornPieces(t *testing.T) {
+	registerLimitQuantityFixtures()
+	worn := []bulkEnchantEquipped{
+		{slot: proto.ItemSlot_ItemSlotHead, id: lqHeadLimit},
+		{slot: proto.ItemSlot_ItemSlotShoulder, id: lqShoulderLimit},
+		{slot: proto.ItemSlot_ItemSlotChest, id: lqChestPlain},
+	}
+
+	count, candidates := limitQuantityRun(t, worn, []int32{lqChestLimit})
+
+	if count.GetRawCombinations() != 2 || count.GetCombinations() != 1 || len(candidates) != 1 {
+		t.Fatalf("raw %d, count %d, %d candidates; want 2, 1 and 1", count.GetRawCombinations(), count.GetCombinations(), len(candidates))
+	}
+	if chest := candidates[0].GetGear().GetItems()[proto.ItemSlot_ItemSlotChest].GetId(); chest != lqChestPlain {
+		t.Fatalf("the candidate wears chest %d, want the worn %d", chest, lqChestPlain)
+	}
+}
