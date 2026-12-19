@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { SimResultData } from '../../model/result_data';
 import { ALL_UNITS, hasTarget, targetOptions } from './utils';
 
-const resultWith = (...targets: Array<{ index: number; planAddName?: string }>) =>
+const resultWith = (...targets: Array<{ index: number; planAddName?: string; targetName?: string }>) =>
 	({
 		result: { raidMetrics: { parties: [] } },
 		getRaidIndexedPlayers: () => [],
@@ -57,6 +57,23 @@ describe('the filter the pane emits', () => {
 			'results_tab.details.all_targets',
 			'results_tab.details.target_number',
 			'Adds 1 · Son of Flame',
+		]);
+	});
+
+	it('names an encounter target by its name, and by its number when the name is missing or shared', () => {
+		const result = resultWith(
+			{ index: 0, targetName: 'Onyxia' },
+			{ index: 1, targetName: 'Lair Guard' },
+			{ index: 2, targetName: 'Lair Guard' },
+			{ index: 3 },
+		);
+
+		expect(targetOptions(result).map(option => option.label)).toEqual([
+			'results_tab.details.all_targets',
+			'Onyxia',
+			'results_tab.details.target_number',
+			'results_tab.details.target_number',
+			'results_tab.details.target_number',
 		]);
 	});
 });
