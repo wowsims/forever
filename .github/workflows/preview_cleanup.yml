@@ -1,13 +1,14 @@
 name: Remove pull request preview
+# pull_request_target, so a fork pull request's close carries the secrets too. It runs master's copy and checks
+# out no code. A public repository needs this path in the Actions policy that allows pull_request_target, or the run
+# ends as a startup_failure with no jobs.
 on:
-    pull_request:
+    pull_request_target:
         types: [closed]
-# Every push of a same-repository pull request lands in the Pages project as a <hash> branch,
-# the HMAC run_tests.yml's preview steps derive from the number. Nothing on Cloudflare expires those, so the
-# closing pull request deletes them itself; fork pull requests never had one.
+# Every preview push of a pull request lands in the Pages project as a <hash> branch, the HMAC the pages-preview
+# action derives from the number. Nothing on Cloudflare expires those, so the closing pull request deletes them itself.
 jobs:
     remove-preview:
-        if: github.event.pull_request.head.repo.full_name == github.repository
         runs-on: ubuntu-latest
         permissions:
             contents: read
