@@ -93,7 +93,7 @@ export default defineSpec<Spec.SpecDpsPriest>({
 		talents: [Presets.StandardTalents],
 		rotations: [Presets.ROTATION_PRESET_DEFAULT],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.ShadowGear],
+		gear: [Presets.Phase1BisGear, Presets.PreRaidGear],
 		// Preset builds that the user can quickly select.
 		builds: [Presets.ShadowBuild],
 	},
