@@ -14,6 +14,7 @@ import { wowheadEntityUrl, wowheadIconUrl } from '../wowhead';
 const SHIELDSWORN_TAG = 1328544;
 // The tag on the mana a regen boost or an energize buff adds (manaRegenBoostTag in sim/core/mana.go). It names no source.
 const MANA_REGEN_BOOST_TAG = 99997;
+const DYNAMIC_ADD_ATTACK_TAG = 99998;
 // The tag on a leech's heal on its caster (leechHealTag in sim/core/health.go).
 const LEECH_HEAL_TAG = 99996;
 // The Holy Shield hit a Shieldsworn Holy Strike casts, a spell of its own.
@@ -121,7 +122,7 @@ export class ActionId {
 					name += ` (${hand})`;
 				} else if (this.tag == 99999) {
 					name += ` (${i18n.t('common.action_tags.boss')})`;
-				} else if (this.tag == 99998) {
+				} else if (this.isAddAttack) {
 					name += ` (${i18n.t('common.action_tags.add')})`;
 				} else if (this.tag == 100000) {
 					name += ` (${i18n.t('common.action_tags.custom_boss')})`;
@@ -247,6 +248,10 @@ export class ActionId {
 	}
 	static makeZoneUrl(id: number): string {
 		return wowheadEntityUrl('zone', id);
+	}
+
+	get isAddAttack(): boolean {
+		return this.otherId === OtherAction.OtherActionAttack && this.tag === DYNAMIC_ADD_ATTACK_TAG;
 	}
 
 	// The name of the spell a tag holds, or '' where no spell answers. Each tag is asked for once, so a
