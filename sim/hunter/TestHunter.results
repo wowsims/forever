@@ -687,9 +687,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-DarkmistDirk-285102"
  value: {
-  dps: 661.99325
-  tps: 684.73477
-  dtps: 9.42816
+  dps: 662.78001
+  tps: 685.45403
+  dtps: 9.16438
   hps: 15.08056
  }
 }
@@ -750,9 +750,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-DeadheadBlade-274271"
  value: {
-  dps: 681.57958
-  tps: 704.22503
-  dtps: 8.7441
+  dps: 681.89648
+  tps: 704.60294
+  dtps: 8.62909
   hps: 15.04667
  }
 }
@@ -867,9 +867,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Doombringer-13053"
  value: {
-  dps: 758.92143
-  tps: 781.32908
-  dtps: 8.38431
+  dps: 759.5058
+  tps: 781.79291
+  dtps: 8.08819
   hps: 15.01278
  }
 }
@@ -2262,9 +2262,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Riftbite-278665"
  value: {
-  dps: 693.17415
-  tps: 715.79638
-  dtps: 8.55763
+  dps: 692.84126
+  tps: 715.39108
+  dtps: 8.84393
   hps: 15.04667
  }
 }
@@ -2370,9 +2370,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-SearingNeedle-12531"
  value: {
-  dps: 678.54377
-  tps: 700.98913
-  dtps: 8.28495
+  dps: 677.60601
+  tps: 700.07852
+  dtps: 8.33926
   hps: 15.04667
  }
 }

@@ -457,8 +457,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-DarkmistDirk-285102"
  value: {
-  dps: 1025.57048
-  tps: 728.15504
+  dps: 1025.06777
+  tps: 727.79812
   hps: 49.27444
  }
 }
@@ -505,8 +505,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-DeadheadBlade-274271"
  value: {
-  dps: 1060.50286
-  tps: 752.95703
+  dps: 1060.48875
+  tps: 752.94701
   hps: 47.34278
  }
 }
@@ -1209,9 +1209,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-HammerofExpertise-8708"
  value: {
-  dps: 1060.107
-  tps: 752.67597
-  hps: 44.90278
+  dps: 1063.41726
+  tps: 755.02626
+  hps: 44.88583
  }
 }
 dps_results: {
@@ -1697,8 +1697,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Riftbite-278665"
  value: {
-  dps: 1090.18295
-  tps: 774.02989
+  dps: 1090.98198
+  tps: 774.59721
   hps: 47.34278
  }
 }
@@ -1809,8 +1809,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-SearingNeedle-12531"
  value: {
-  dps: 1058.61621
-  tps: 751.61751
+  dps: 1058.81487
+  tps: 751.75856
   hps: 47.34278
  }
 }

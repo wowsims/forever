@@ -633,10 +633,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-Doombringer-13053"
  value: {
-  dps: 869.85337
-  tps: 714.23514
-  dtps: 6.78078
-  hps: 44.33519
+  dps: 871.69058
+  tps: 715.64483
+  dtps: 6.97482
+  hps: 44.23726
  }
 }
 dps_results: {
