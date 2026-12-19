@@ -3401,7 +3401,7 @@
 			},
 			"movement": {
 				"note": "Shows the same single iteration as the timeline. Distances are to the player's target, and each unit has a bearing of its own so the circles stay apart. Targets have no position in the sim, so the others are drawn near the player's target, and an add walking in comes in from the edge.",
-				"no_walks": "No unit walked and no target came, went or went down in this run.",
+				"no_walks": "No unit walked in this run, and its one target stayed up.",
 				"field_label": "The player, its pets and the targets around the player's target",
 				"play": "Play",
 				"pause": "Pause",

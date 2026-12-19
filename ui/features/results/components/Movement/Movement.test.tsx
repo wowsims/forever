@@ -144,9 +144,9 @@ describe('Movement', () => {
 		expect(screen.getByRole('slider')).toBeTruthy();
 	});
 
-	it('says so when no unit walked and no target came or went', async () => {
+	it('shows no playback when no unit walked and the one target stayed up', async () => {
 		state.result = await runOf('[1.00] [p (#1)] [Target 1] {OtherID: 3, Tag: 1} Hit for 10.000 damage (SpellSchool: 1). (Threat: 10.000)');
 		render(<Movement active />);
-		expect(screen.getByText('No unit walked and no target came, went or went down in this run.')).toBeTruthy();
+		expect(screen.queryByRole('slider')).toBeNull();
 	});
 });

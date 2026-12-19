@@ -136,8 +136,10 @@ function walksOf(legs: ReadonlyArray<Leg>): Array<TimeSpan> {
 	return walks;
 }
 
-// The lines a target logs as the plan and its death move it in and out of the fight (sim/core/plan_runner.go, target_death.go).
+// The lines a target logs as the plan, an encounter's own adds and its death move it in and out of the fight
+// (sim/core/plan_runner.go, sim/core/target_death.go, sim/encounters/umbrinoth_adds.go).
 const SPAWN_REGEX = /\] Encounter plan: spawns from wave .*, walking in for (\d+\.?\d*)s\./;
+const ENCOUNTER_SPAWN_TEXT = '] Spawned ';
 const ARRIVE_TEXT = '] Encounter plan: in melee reach after walking in.';
 const DOWNTIME_START_TEXT = '] Downtime starts (';
 const DOWNTIME_BACK_TEXT = '] Downtime ends (target back: true)';
@@ -160,6 +162,8 @@ function laneOf(target: MovementTarget, start: number, end: number): TargetLane 
 		if (spawn) {
 			const seconds = parseFloat(spawn[1]);
 			enter(log.timestamp, seconds > 0 ? 'walking_in' : 'up', seconds);
+		} else if (log.raw.includes(ENCOUNTER_SPAWN_TEXT)) {
+			enter(log.timestamp, 'up');
 		} else if (log.raw.includes(ARRIVE_TEXT)) {
 			if (state === 'walking_in') enter(log.timestamp, 'up');
 		} else if (log.raw.includes(DOWNTIME_START_TEXT)) {
@@ -220,7 +224,7 @@ function liveEnd(lane: TargetLane, from: LaneSpan): number {
 	return end;
 }
 
-/** The run's movement, or null when no unit walked in it and no target came, went or went down. */
+/** The run's movement, or null when no unit walked in it and its one target stayed up. */
 export function buildMovementRun({ player, playerStartYards, logs, duration, deadZone, targets }: MovementRunParams): MovementRun | null {
 	const playerLegs = legsOf(player.logs);
 	const pets = player.pets.map(pet => ({ name: pet.name, legs: legsOf(pet.logs) })).filter(pet => pet.legs.length > 0);
@@ -322,8 +326,8 @@ export const walkingAt = (run: MovementRun, time: number): boolean => run.walks.
 export const playerTargetAt = (run: MovementRun, time: number): number | null =>
 	run.playerTargets.find(stretch => stretch.start <= time && time < stretch.end)?.index ?? null;
 
-/** The share of its walk-in a span walking in has done at `time`, from 0 at the spawn to 1 in melee reach. */
-export const walkInDone = (span: LaneSpan, time: number): number => (span.walkIn > 0 ? Math.min(1, Math.max(0, (time - span.start) / span.walkIn)) : 1);
+// The share of its walk-in a span walking in has done at `time`, from 0 at the spawn to 1 in melee reach.
+const walkInDone = (span: LaneSpan, time: number): number => (span.walkIn > 0 ? Math.min(1, Math.max(0, (time - span.start) / span.walkIn)) : 1);
 
 /** The target drawn in the middle at `time`: the player's, else the first one up, else the first in the fight, else the first of all. */
 export function centerLaneAt(run: MovementRun, time: number): TargetLane | undefined {

@@ -10,14 +10,12 @@ import {
 	castsUnderWay,
 	centerLaneAt,
 	fieldTargetsAt,
-	laneSpanAt,
 	type MovementRun,
 	type MovementTrack,
 	pathOf,
 	playerTargetAt,
 	positionAt,
 	rangeZone,
-	walkInDone,
 	walkingAt,
 } from './movement';
 
@@ -277,18 +275,31 @@ describe('the target lanes', () => {
 
 	it('draws an add walking in from the edge of the field to its spot, and one in reach at its spot', async () => {
 		const run = await airPhaseOf();
-		const whelp = run.lanes[1];
-		expect(walkInDone(laneSpanAt(whelp, 12)!, 12)).toBe(0.5);
-		// The second life's walk-in outlasts the fight, so it is still on its way at the end.
-		expect(walkInDone(laneSpanAt(run.lanes[2], 26)!, 26)).toBe(0.5);
-
 		const at12 = fieldTargetsAt(run, 12, run.lanes[0]);
-		expect(at12.map(target => [target.lane, target.state])).toEqual([
-			[1, 'walking_in'],
-			[2, 'up'],
+		expect(at12.map(target => [target.lane, target.state, target.yards])).toEqual([
+			[1, 'walking_in', (run.reach + MAX_MELEE_RANGE) / 2],
+			[2, 'up', MAX_MELEE_RANGE],
 		]);
-		expect(at12[0].yards).toBeCloseTo((run.reach + at12[1].yards) / 2);
 		expect(fieldTargetsAt(run, 15.5, run.lanes[0]).map(target => target.lane)).toEqual([1]);
+		// The second life's walk-in outlasts the fight, so it is still on its way at the end.
+		expect(fieldTargetsAt(run, 26, run.lanes[0]).map(target => target.yards)).toEqual([(run.reach + MAX_MELEE_RANGE) / 2]);
+	});
+
+	it("brings an encounter's own add in on its spawn and out on its death, each time", async () => {
+		const run = (await runOf(
+			`
+				[5.00] [Target 2] Spawned Remnant of Umbrinoth
+				[9.00] [Target 2] Died (kill credited: false)
+				[12.00] [Target 2] Spawned Remnant of Umbrinoth
+			`,
+			20,
+			30,
+			['Umbrinoth', '-Remnant'],
+		))!;
+		expect(spansOf(run, '-Remnant')).toEqual([
+			[5, 9, 'up'],
+			[12, 30, 'up'],
+		]);
 	});
 
 	it('has something to draw with no walk when a target comes, goes or goes down', async () => {

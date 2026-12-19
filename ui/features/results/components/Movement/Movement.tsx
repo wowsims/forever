@@ -230,7 +230,7 @@ const MovementPlayback = ({ run, targetName, active }: MovementPlaybackProps) =>
 };
 
 export interface MovementViewProps {
-	/** The run's movement, or null when no unit walked in it and no target came, went or went down. */
+	/** The run's movement, or null when no unit walked in it and its one target stayed up. */
 	run: MovementRun | null;
 	/** The name drawn under the target in the middle when the run has no target lanes. */
 	targetName: string;
