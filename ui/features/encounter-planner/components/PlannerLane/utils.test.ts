@@ -3,7 +3,7 @@ import { eventAt } from '@testing/encounter_plan';
 import { describe, expect, it } from 'vitest';
 
 import { defaultEvent } from '../../model/lanes';
-import { laneEvents, withWindow } from './utils';
+import { laneEvents, repeatLabelSeconds, withWindow } from './utils';
 
 const downtime = (start: number, end: number) => ({ ...defaultEvent('downtime'), start: { at: start, jitter: 0 }, end: { at: end, jitter: 0 } });
 const BASE = 180;
@@ -196,6 +196,16 @@ describe('laneEvents', () => {
 		);
 		expect([casting.tickSeconds, casting.castSeconds]).toEqual([3, 2]);
 		expect([outlasting.tickSeconds, outlasting.castSeconds]).toEqual([0, 0]);
+	});
+});
+
+describe('repeatLabelSeconds', () => {
+	it("gives a ghost the time up to the next ghost, its own end or the fight's end, and none when it starts under the bar", () => {
+		const dense = { ...eventAt('move', 0.12), yards: 0, seconds: 36, repeat: { interval: 0.15, jitter: 0, count: 5 } };
+		const sparse = { ...eventAt('move', 0.05), yards: 0, seconds: 9, repeat: { interval: 0.5, jitter: 0, count: 1 } };
+		const [first, second] = laneEvents(EncounterPlan.create({ moves: [dense, sparse] }), 'moves', BASE);
+		expect(repeatLabelSeconds(first, BASE)).toEqual([expect.closeTo(9)]);
+		expect(repeatLabelSeconds(second, BASE)).toEqual([0, expect.closeTo(27), expect.closeTo(27), expect.closeTo(27), expect.closeTo(23.4)]);
 	});
 });
 

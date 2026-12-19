@@ -9,7 +9,7 @@ import { useRef, useState } from 'react';
 import type { TimeWindow } from '../../model/time';
 import { fractionToSeconds, keyStep, secondsToFraction, snap } from '../../model/time';
 import { plannerText } from '../EncounterPlanner/utils/configs';
-import { BAR_CLASSES, barKeyAction, barVars, editWindow, tickVars } from './utils';
+import { BAR_CLASSES, barKeyAction, barVars, editWindow, LABEL_BOX_CLASSES, LABEL_TEXT_CLASSES, tickVars } from './utils';
 
 export interface PlannerEventBarProps {
 	name: string;
@@ -292,8 +292,10 @@ export const PlannerEventBar = ({
 				<Whisker seconds={endJitter} at="end" />
 				{invalid && <Icon name="triangle-exclamation" className="ml-1 shrink-0" />}
 				{!renaming && (
-					<span className="min-w-0 truncate px-1" onDoubleClick={onRenameStart}>
-						{label ?? name}
+					<span className={`flex-1 ${LABEL_BOX_CLASSES}`}>
+						<span className={`px-1 ${LABEL_TEXT_CLASSES}`} onDoubleClick={onRenameStart}>
+							{label ?? name}
+						</span>
 					</span>
 				)}
 				{/* At most a quarter of the bar each, so a short bar keeps a middle that moves it. */}
