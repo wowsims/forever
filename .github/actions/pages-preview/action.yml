@@ -24,7 +24,7 @@ runs:
     steps:
         # The build is hosted at https://<hash>.wowsims-forever.pages.dev/forever/. The hash is an HMAC of the
         # number under DEPLOY_PREVIEW_SALT, so the link stays the same across pushes but neither shows nor can be
-        # guessed from the number; preview_cleanup.yml derives the same one. The whole site folder is uploaded
+        # guessed from the number. preview_cleanup.yml derives the same one. The whole site folder is uploaded
         # because the bundle is built for the `/forever/` base path, and `_redirects` sends the bare host there.
         - name: Deploy preview ☁️
           id: deploy
