@@ -26,8 +26,8 @@ export const StandardTalents = {
 
 // Measured over a three minute fight on a pre-raid set at the 8% melee hit cap, where more hit adds only spell hit, so
 // hit is measured with 40 hit rating taken off, for its value below the cap.
-export const PreBiSEpWeights = PresetUtils.makePresetEpWeights(
-	'Pre-BiS',
+export const PreRaidEpWeights = PresetUtils.makePresetEpWeights(
+	'Pre-Raid BiS',
 	Stats.fromMap(
 		{
 			[Stat.StatStrength]: 2.2,
