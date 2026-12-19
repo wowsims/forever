@@ -1,6 +1,7 @@
 package database
 
 import (
+	"maps"
 	"slices"
 	"testing"
 
@@ -96,21 +97,21 @@ func TestAddRaidBossDropsTierTokens(t *testing.T) {
 	}
 }
 
-// A token buys the uncrafted pieces of its sets in its slot whose classes it covers. A piece no token or two tokens buy,
-// or a token buying two pieces of one set, stops the run.
+// A token buys the pieces of its sets in its slot whose classes it covers. A piece no token or two tokens buy, a token
+// buying two pieces of one set or none, and a token the game files lack stop the run.
 func TestTierTokenPieces(t *testing.T) {
 	tokens, sets := overrides.TierTokens, overrides.TierTokenSets
 	t.Cleanup(func() { overrides.TierTokens, overrides.TierTokenSets = tokens, sets })
-	overrides.TierTokens = map[int32]proto.ItemType{10: proto.ItemType_ItemTypeChest, 11: proto.ItemType_ItemTypeChest}
+	chests := map[int32]proto.ItemType{10: proto.ItemType_ItemTypeChest, 11: proto.ItemType_ItemTypeChest}
+	overrides.TierTokens = maps.Clone(chests)
 	overrides.TierTokenSets = []int32{900, 902}
-	const paladin, priest, mage = 1 << 1, 1 << 4, 1 << 7
+	const warrior, paladin, priest, mage = 1 << 0, 1 << 1, 1 << 4, 1 << 7
 	rows := []tierTokenItem{
 		{id: 10, allowableClass: paladin | priest},
 		{id: 11, allowableClass: mage},
 		{id: 101, allowableClass: paladin, inventoryType: dbc.INVTYPE_CHEST, itemSet: 900},
 		{id: 102, allowableClass: priest, inventoryType: dbc.INVTYPE_ROBE, itemSet: 902},
 		{id: 103, allowableClass: mage, inventoryType: dbc.INVTYPE_ROBE, itemSet: 900},
-		{id: 104, allowableClass: paladin, inventoryType: dbc.INVTYPE_CHEST, itemSet: 900, crafted: true},
 		{id: 105, allowableClass: paladin, inventoryType: dbc.INVTYPE_CHEST, itemSet: 901},
 	}
 	pieces, err := tierTokenPieces(rows)
@@ -121,8 +122,7 @@ func TestTierTokenPieces(t *testing.T) {
 		t.Errorf("pieces = %v, want 10: [101 102], 11: [103]", pieces)
 	}
 
-	twin := slices.Clone(rows)
-	twin[5].crafted = false
+	twin := append(slices.Clone(rows), tierTokenItem{id: 104, allowableClass: paladin, inventoryType: dbc.INVTYPE_CHEST, itemSet: 900})
 	if _, err := tierTokenPieces(twin); err == nil {
 		t.Error("a token buying two pieces of one set: no error")
 	}
@@ -131,11 +131,26 @@ func TestTierTokenPieces(t *testing.T) {
 	if _, err := tierTokenPieces(legs); err == nil {
 		t.Error("a piece no token buys: no error")
 	}
+
+	// Token 12 has warrior piece 107 to itself, so piece 101 is the only fault.
 	overrides.TierTokens[12] = proto.ItemType_ItemTypeChest
-	if _, err := tierTokenPieces(append(slices.Clone(rows), tierTokenItem{id: 12, allowableClass: paladin})); err == nil {
+	shared := append(slices.Clone(rows),
+		tierTokenItem{id: 12, allowableClass: paladin | warrior},
+		tierTokenItem{id: 107, allowableClass: warrior, inventoryType: dbc.INVTYPE_CHEST, itemSet: 900})
+	if _, err := tierTokenPieces(shared); err == nil {
 		t.Error("a piece two tokens buy: no error")
 	}
-	if _, err := tierTokenPieces(rows); err == nil {
+
+	overrides.TierTokens = maps.Clone(chests)
+	overrides.TierTokens[13] = proto.ItemType_ItemTypeHead
+	if _, err := tierTokenPieces(append(slices.Clone(rows), tierTokenItem{id: 13, allowableClass: paladin})); err == nil {
+		t.Error("a token that buys no piece: no error")
+	}
+
+	// Token 14, alone in its slot and with no row, would take the classless piece 108 as its own.
+	overrides.TierTokens = maps.Clone(chests)
+	overrides.TierTokens[14] = proto.ItemType_ItemTypeFeet
+	if _, err := tierTokenPieces(append(slices.Clone(rows), tierTokenItem{id: 108, inventoryType: dbc.INVTYPE_FEET, itemSet: 900})); err == nil {
 		t.Error("a token the game files lack: no error")
 	}
 }

@@ -21,8 +21,8 @@ const (
 // goes once AtlasLoot holds it. A TierTokens token gives its drop to the set pieces it buys and keeps none.
 //
 // An encounter preset can use the boss's zone before the loot is recorded here.
-// Loot coverage is incomplete for Del'lynar Songwood, Sonya Darkhallow, Umbrinoth, Ravus, Torment of the Sayaad and The
-// Wild King. Sonya Darkhallow's loot is the Cache of the Warden her death leaves.
+// Loot coverage is incomplete for Del'lynar Songwood, Sonya Darkhallow, Umbrinoth, Torment of the Sayaad and The Wild
+// King. Sonya Darkhallow's loot is the Cache of the Warden her death leaves.
 var RaidBossDrops = []BossLoot{
 	{
 		Npc:  259913,
@@ -521,7 +521,7 @@ var RaidBossDrops = []BossLoot{
 }
 
 // The tier tokens, by the slot of the piece each buys. A vendor trades a token for its slot's piece of each
-// TierTokenSets set its AllowableClass covers. No link from a token to its pieces in game files: ItemExtendedCost names
+// TierTokenSets set its AllowableClass covers. No link from a token to its pieces in game files. ItemExtendedCost names
 // each token as a cost, but not the item it buys.
 var TierTokens = map[int32]proto.ItemType{
 	279024: proto.ItemType_ItemTypeChest,    // Corrupted Chestguard of the Warden
@@ -544,7 +544,7 @@ var TierTokens = map[int32]proto.ItemType{
 	279042: proto.ItemType_ItemTypeFeet,     // Corrupted Boots of the Harbinger
 }
 
-// The sets whose pieces TierTokens buys. Their crafted pieces share the slots and are left out.
+// The sets whose listed pieces TierTokens buys. Their crafted pieces share the slots, and the sets do not list them.
 var TierTokenSets = []int32{
 	2098, // Manaflare Regalia
 	2099, // Grimstitch Armor

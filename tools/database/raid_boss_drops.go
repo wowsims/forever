@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"strings"
 
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/tools/database/dbc"
@@ -77,30 +76,25 @@ func AddRaidBossDrops(atlas *WowDatabase, tokenPieces map[int32][]int32) error {
 	return nil
 }
 
-// An ItemSparse row of a tier token or of a piece of overrides.TierTokenSets.
+// An ItemSparse row of a tier token, with set 0, or of a piece an overrides.TierTokenSets set lists.
 type tierTokenItem struct {
 	id, allowableClass, inventoryType, itemSet int32
-	crafted                                    bool
 }
 
-// The set pieces each token of overrides.TierTokens buys, from the game files' rows of the tokens and the sets.
+// The set pieces each token of overrides.TierTokens buys, from the game files' rows of the tokens and the sets. A set's
+// crafted pieces carry its id in ItemSparse, but its list leaves them out.
 func LoadTierTokenPieces(dbHelper *DBHelper) (map[int32][]int32, error) {
-	list := func(ids []int32) string {
-		parts := make([]string, len(ids))
-		for i, id := range ids {
-			parts[i] = fmt.Sprint(id)
-		}
-		return strings.Join(parts, ", ")
-	}
 	rows, err := LoadRows(dbHelper.db, fmt.Sprintf(`
-		SELECT s.ID, s.AllowableClass, s.InventoryType, s.ItemSet, COALESCE(d.Description_lang, '') = 'Crafted'
-		FROM ItemSparse s
-		LEFT JOIN ItemNameDescription d ON d.ID = s.ItemNameDescriptionID
-		WHERE s.ID IN (%s) OR s.ItemSet IN (%s)`,
-		list(slices.Sorted(maps.Keys(overrides.TierTokens))), list(overrides.TierTokenSets)),
+		SELECT ID, AllowableClass, InventoryType, 0 FROM ItemSparse WHERE ID IN (%s)
+		UNION ALL
+		SELECT s.ID, s.AllowableClass, s.InventoryType, ItemSet.ID
+		FROM ItemSet, json_each(ItemSet.ItemID) piece
+		JOIN ItemSparse s ON s.ID = piece.value
+		WHERE ItemSet.ID IN (%s)`,
+		joinIDs(slices.Sorted(maps.Keys(overrides.TierTokens))), joinIDs(overrides.TierTokenSets)),
 		func(rows *sql.Rows) (tierTokenItem, error) {
 			var item tierTokenItem
-			return item, rows.Scan(&item.id, &item.allowableClass, &item.inventoryType, &item.itemSet, &item.crafted)
+			return item, rows.Scan(&item.id, &item.allowableClass, &item.inventoryType, &item.itemSet)
 		})
 	if err != nil {
 		return nil, fmt.Errorf("loading the tier tokens and their sets: %w", err)
@@ -108,7 +102,7 @@ func LoadTierTokenPieces(dbHelper *DBHelper) (map[int32][]int32, error) {
 	return tierTokenPieces(rows)
 }
 
-// A token buys each uncrafted piece of overrides.TierTokenSets in its slot whose classes its own cover. Every token
+// A token buys each listed piece of overrides.TierTokenSets in its slot whose classes its own cover. Every token
 // must buy a piece, every such piece must have exactly one token, and no token buys two pieces of one set.
 func tierTokenPieces(rows []tierTokenItem) (map[int32][]int32, error) {
 	tokens := map[int32]tierTokenItem{}
@@ -127,7 +121,7 @@ func tierTokenPieces(rows []tierTokenItem) (map[int32][]int32, error) {
 	type tokenSet struct{ token, set int32 }
 	bought := map[tokenSet]int32{}
 	for _, row := range rows {
-		if row.crafted || !slices.Contains(overrides.TierTokenSets, row.itemSet) {
+		if !slices.Contains(overrides.TierTokenSets, row.itemSet) {
 			continue
 		}
 		var buyers []int32

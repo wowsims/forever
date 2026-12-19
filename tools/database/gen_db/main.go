@@ -257,10 +257,17 @@ func main() {
 			enchantItems[id] = true
 		}
 	}
+	// A tier token is no item of the database, and its pieces stand in for it.
 	for _, boss := range overrides.RaidBossDrops {
-		for _, id := range boss.Items {
-			if _, token := overrides.TierTokens[id]; !token && db.Items[id] == nil && !enchantItems[id] {
-				log.Fatalf("overrides.RaidBossDrops: the database holds no item %d, listed under %s in zone %d", id, boss.Name, boss.Zone)
+		for _, listed := range boss.Items {
+			ids, token := tierTokenPieces[listed]
+			if !token {
+				ids = []int32{listed}
+			}
+			for _, id := range ids {
+				if db.Items[id] == nil && !enchantItems[id] {
+					log.Fatalf("overrides.RaidBossDrops: the database holds no item %d, listed under %s in zone %d", id, boss.Name, boss.Zone)
+				}
 			}
 		}
 	}
