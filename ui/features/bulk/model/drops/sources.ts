@@ -113,6 +113,33 @@ export interface DropsSourceNode {
 	children: readonly DropsSourceNode[];
 }
 
+export interface DropsZoneGroup {
+	/** The key prefix: drop, quest, soldBy, crafted or rep. */
+	sourceType: string;
+	/** English: the zone, the profession or the faction. */
+	name: string;
+	keys: string[];
+}
+
+/** The keys grouped by zone (drop, quest and vendor keys), profession (crafted) or faction (rep), in key order. A zoneless key reads as World or Other. */
+export const dropsZoneGroups = (keys: readonly string[], names: DropsNames): DropsZoneGroup[] => {
+	const groups = new Map<string, DropsZoneGroup>();
+	for (const key of keys) {
+		const [sourceType, first] = key.split(':');
+		const id = Number(first);
+		let name: string;
+		if (sourceType === 'crafted') name = professionNames.get(id as Profession) ?? String(id);
+		else if (sourceType === 'rep') name = names.faction(id) ?? String(id);
+		else if (!(id > 0)) name = sourceType === 'drop' ? 'World' : 'Other';
+		else name = names.zone(id) ?? String(id);
+		const groupKey = `${sourceType}:${Number.isNaN(id) ? first : id}`;
+		const group = groups.get(groupKey);
+		if (group) group.keys.push(key);
+		else groups.set(groupKey, { sourceType, name, keys: [key] });
+	}
+	return [...groups.values()];
+};
+
 /** The zone of a drop key ('drop:<zoneId>' and the leaves under it), 0 for a drop with no zone. */
 export const dropsZoneId = (key: string): number => Number(key.split(':')[1]);
 

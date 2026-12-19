@@ -1,5 +1,5 @@
 import { PrecisionCog } from '@features/components/PrecisionCog';
-import type { ProgressMetrics } from '@generated/proto/api';
+import { ErrorOutcomeType, type ProgressMetrics } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import { useSimHost } from '@sim/context/SimHostContext';
 import { useUiStore } from '@sim/hooks/useUiStore';
@@ -54,12 +54,23 @@ export const SimulateAction = () => {
 
 		host.resultsViewer.addAbortButton(() => void abort());
 
-		await host.runIndividualSim((progress: ProgressMetrics) => {
+		const startedAt = Date.now();
+		const result = await host.runIndividualSim((progress: ProgressMetrics) => {
 			if (progress.finalRaidResult?.error) {
 				host.resultsViewer.hideAll();
 				return;
 			}
 			host.resultsViewer.setProgress(progress);
+		});
+
+		// A crash is caught by the host and leaves no result.
+		const label = !result ? 'error' : 'type' in result ? (result.type === ErrorOutcomeType.ErrorOutcomeAborted ? 'cancel' : 'error') : 'complete';
+		trackEvent({
+			action: 'sim',
+			category: 'simulate',
+			label,
+			value: Math.ceil((Date.now() - startedAt) / 1000),
+			additionalData: label === 'error' ? { error: (result && 'message' in result ? result.message : 'crash').slice(0, 100) } : undefined,
 		});
 
 		host.resultsViewer.removeAbortButton();

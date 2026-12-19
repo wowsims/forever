@@ -26,6 +26,7 @@ import { bulkEncounterRuns, pickableBulkEncounters } from '../builds/encounters'
 import { dropsCacheHits, dropsUncachedRequest, dropsUncachedSettings, storeDropsRows, withDropsCachedRows } from '../drops/cache';
 import { dropsCombinedCandidates, dropsCombinedGains, dropsCombinedSets } from '../drops/combined';
 import { dropsRequest, dropsRequestKey } from '../drops/request';
+import { dropsNamesOf, dropsZoneGroups } from '../drops/sources';
 import { createBulkSettingsProto } from '../gear/settings';
 import { BULK_MODE_FIELDS, bulkRunMode } from '../mode';
 import { type BulkFinishedRequest, rankEncounterResults } from '../results/results';
@@ -310,6 +311,8 @@ interface BulkModeRun {
 	lastStep?: BulkStepRow & { run: (entries: readonly BulkEncounterResults[], runStep: RunStep) => Promise<void> };
 	/** Wraps how the plan's requests are sent, from the gear the run starts on. */
 	sendWith?: (send: SendRequest, baseGear: Gear) => SendRequest;
+	/** Sends the mode's own analytics events once the run starts. */
+	track?: () => void;
 	/** The mode's own fields beside its results. */
 	fields?: () => Partial<Omit<BulkSlice, 'v'>>;
 }
@@ -460,6 +463,23 @@ const dropsModeRun = (host: IndividualSimHost<any>, current: CurrentBuild, runMe
 	return {
 		plan,
 		topResults: 0,
+		track: () => {
+			const groups = dropsZoneGroups(runSources, dropsNamesOf(player.sim.db));
+			trackEvent({
+				action: 'sim',
+				category: 'drops',
+				label: 'run',
+				value: runSelected.length,
+				additionalData: { items: runSelected.length, sources: runSources.length, zones: groups.length, combined_gain: slice.dropsCombinedGain ? 1 : 0 },
+			});
+			for (const group of groups)
+				trackEvent({
+					action: 'sim',
+					category: 'drops_zone',
+					label: group.name,
+					additionalData: { source_type: group.sourceType, sources: group.keys.length },
+				});
+		},
 		lastStep: slice.dropsCombinedGain ? { row: plan[0].steps[0].row, group: 1, run: runCombined } : undefined,
 		// The recount after the store moves the cached rows from the count to the held count.
 		sendWith: (send, baseGear) => async request => {
@@ -537,7 +557,10 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 		category: 'simulate',
 		label: 'batch',
 		value: builds ? plan.flatMap(encounterPlan => encounterPlan.steps.flatMap(step => step.requests)).length : bulkState(player).combinations,
+		additionalData: { mode: runMode },
 	});
+	mode.track?.();
+	const startedAt = Date.now();
 
 	run.isCancelling = false;
 	const planSteps = plan.flatMap(encounterPlan => encounterPlan.steps);
@@ -616,6 +639,14 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 		}
 	} finally {
 		const wasCancelling = run.isCancelling;
+		const failure = runError === null ? undefined : String(runError instanceof Error ? runError.message : runError);
+		trackEvent({
+			action: 'sim',
+			category: 'simulate',
+			label: wasCancelling ? 'batch_cancel' : failure !== undefined ? 'batch_error' : 'batch_complete',
+			value: Math.ceil((Date.now() - startedAt) / 1000),
+			additionalData: { mode: runMode, ...(!wasCancelling && failure !== undefined && { error: failure.slice(0, 100) }) },
+		});
 		if (wasCancelling || runError) {
 			await abortBulkSimWork(host);
 		}

@@ -254,6 +254,8 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 
 		let result: StatWeightsResult | null = null;
 		let runIterations = 0;
+		let outcome: 'complete' | 'cancel' | 'error' = 'complete';
+		let failure: string | undefined;
 		const weighed = {
 			epStats: epStats.filter(stat => !isExcluded(UnitStat.fromStat(stat))),
 			epPseudoStats: epPseudoStats.filter(pseudoStat => !settings.isPseudoStatExcludedFromCalc(pseudoStat)),
@@ -268,12 +270,19 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 				options: { ...precisionRunOptions(precision, displayMetrics), hpsReferenceStat },
 			});
 			if (result.error) {
-				if (result.error.type === ErrorOutcomeType.ErrorOutcomeAborted)
+				if (result.error.type === ErrorOutcomeType.ErrorOutcomeAborted) {
+					outcome = 'cancel';
 					toastManager.add({ variant: 'info', body: i18n.t('sidebar.buttons.stat_weights.modal.notifications.cancelled') });
+				} else {
+					outcome = 'error';
+					failure = result.error.message;
+				}
 				result = null;
 			}
 		} catch (error: any) {
 			console.error(error);
+			outcome = 'error';
+			failure = String(error?.message ?? error);
 			toastManager.add({
 				variant: 'error',
 				body: error?.message || i18n.t('sidebar.buttons.stat_weights.modal.notifications.failed'),
@@ -281,6 +290,13 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 			result = null;
 		}
 
+		trackEvent({
+			action: 'sim',
+			category: 'stat_weights',
+			label: outcome,
+			value: Math.ceil((Date.now() - runCounts.current.startedAt) / 1000),
+			additionalData: failure !== undefined ? { error: failure.slice(0, 100) } : undefined,
+		});
 		if (!result) return;
 		setIterations(runIterations);
 		setLastRun({ result, weighed });

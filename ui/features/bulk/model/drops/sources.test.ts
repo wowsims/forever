@@ -16,6 +16,7 @@ import {
 	type DropsSourceNode,
 	dropsSourceSearch,
 	dropsSourceTree,
+	dropsZoneGroups,
 	selectionState,
 } from './sources';
 
@@ -384,5 +385,27 @@ describe('drops source labels', () => {
 			label: 'bulk_tab.drops.sources.other_vendors',
 			detail: 'bulk_tab.drops.sources.categories.soldBy',
 		});
+	});
+});
+
+describe('drops zone groups', () => {
+	it('groups drop keys by zone, a zoneless drop as World, and quest and vendor keys with no zone as Other', () => {
+		expect(
+			dropsZoneGroups(['drop:1583:10363', 'drop:1583:9568', 'drop:2717:11502', 'drop:0:other:World Drop', 'quest:139', 'quest:other', 'soldBy:0'], NAMES),
+		).toEqual([
+			{ sourceType: 'drop', name: 'Blackrock Spire', keys: ['drop:1583:10363', 'drop:1583:9568'] },
+			{ sourceType: 'drop', name: 'Molten Core', keys: ['drop:2717:11502'] },
+			{ sourceType: 'drop', name: 'World', keys: ['drop:0:other:World Drop'] },
+			{ sourceType: 'quest', name: 'Eastern Plaguelands', keys: ['quest:139'] },
+			{ sourceType: 'quest', name: 'Other', keys: ['quest:other'] },
+			{ sourceType: 'soldBy', name: 'Other', keys: ['soldBy:0'] },
+		]);
+	});
+
+	it('names a crafted key by its profession and a rep key by its faction', () => {
+		expect(dropsZoneGroups([`crafted:${Profession.Alchemy}`, 'rep:529'], NAMES)).toEqual([
+			{ sourceType: 'crafted', name: professionNames.get(Profession.Alchemy), keys: [`crafted:${Profession.Alchemy}`] },
+			{ sourceType: 'rep', name: 'Argent Dawn', keys: ['rep:529'] },
+		]);
 	});
 });

@@ -5,6 +5,7 @@ import { usePlayer } from '@sim/context/SimHostContext';
 import type { BulkMode } from '@sim/state/sim_store';
 import { TabNav, type TabNavProps } from '@ui-kit/TabNav';
 
+import { trackPageView } from '../../../../tracking/utils';
 import { useBulkMode } from '../../hooks/useBulkMode';
 import { bulkMenuModes, setBulkMode } from '../../model/mode';
 
@@ -61,6 +62,7 @@ export const BulkModeTabs = ({
 			current={runMode}
 			onPick={mode => {
 				setBulkMode(player, mode);
+				trackPageView(i18n.t(`bulk_tab.modes.${mode}.label`), `bulk-tab/${mode}`);
 				if (settingsOpen) activate(BULK_TAB_ID);
 			}}
 			settingsOpen={settingsOpen}
