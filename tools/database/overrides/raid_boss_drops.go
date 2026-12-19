@@ -1,7 +1,9 @@
 package overrides
 
+import "github.com/wowsims/forever/sim/core/proto"
+
 // The loot of a raid boss, or of a raid's trash, the game files and AtlasLoot do not list. An encounter whose loot comes
-// from a group, trash, and Multiple NPCs, for a drop whose NPCs are not known, have no NPC and show their name.
+// from a group or a chest, trash, and Multiple NPCs, for a drop whose NPCs are not known, have no NPC and show their name.
 type BossLoot struct {
 	Npc   int32
 	Name  string
@@ -16,10 +18,11 @@ const (
 )
 
 // gen_db -gen=db refuses an item AtlasLoot already lists a drop for outside database.DropZonesNotInForever, so an entry
-// goes once AtlasLoot holds it.
+// goes once AtlasLoot holds it. A TierTokens token gives its drop to the set pieces it buys and keeps none.
 //
 // An encounter preset can use the boss's zone before the loot is recorded here.
-// Loot coverage is incomplete for Del'lynar Songwood, Sonya Darkhallow, Umbrinoth, Torment of the Sayaad and The Wild King.
+// Loot coverage is incomplete for Del'lynar Songwood, Sonya Darkhallow, Umbrinoth, Ravus, Torment of the Sayaad and The
+// Wild King. Sonya Darkhallow's loot is the Cache of the Warden her death leaves.
 var RaidBossDrops = []BossLoot{
 	{
 		Npc:  259913,
@@ -134,6 +137,32 @@ var RaidBossDrops = []BossLoot{
 			278968, // Mantle of Desire
 			278969, // Idol of Primal Attraction
 			279498, // Locket of Forbidden Love
+		},
+	},
+	{
+		Npc:  259905,
+		Name: "Ravus",
+		Zone: barrowDeeps,
+		Items: []int32{
+			279034, // Corrupted Gloves of the Warden
+			279035, // Corrupted Gloves of the Sentinel
+			279036, // Corrupted Gloves of the Harbinger
+		},
+	},
+	{
+		Name: "Cache of the Warden",
+		Zone: barrowDeeps,
+		Items: []int32{
+			269027, // Sonya's Darkened Glaive
+			278957, // Buriza-Do Kyanon
+			278976, // Footpads of Final Judgment
+			278977, // Nightwarden Bindings
+			278979, // Warden's Resolve
+			278980, // Hunter's Trophy
+			278981, // Signet of Darkhallow
+			279037, // Corrupted Leggings of the Warden
+			279038, // Corrupted Leggings of the Sentinel
+			279039, // Corrupted Leggings of the Harbinger
 		},
 	},
 	{
@@ -278,6 +307,9 @@ var RaidBossDrops = []BossLoot{
 			278412, // Cloak of the Unerring
 			278451, // Crown of Vigilance
 			278502, // Stillwind's Bindings
+			279040, // Corrupted Boots of the Warden
+			279041, // Corrupted Boots of the Sentinel
+			279042, // Corrupted Boots of the Harbinger
 		},
 	},
 	{
@@ -319,6 +351,9 @@ var RaidBossDrops = []BossLoot{
 			278463, // Shriekstep Slippers
 			278474, // Legplates of Mourning
 			278505, // Shackles of Lost Sisters
+			279028, // Corrupted Pauldrons of the Warden
+			279029, // Corrupted Pauldrons of the Sentinel
+			279030, // Corrupted Pauldrons of the Harbinger
 		},
 	},
 	{
@@ -367,6 +402,9 @@ var RaidBossDrops = []BossLoot{
 			278487, // Wild God's Favor
 			278488, // Thaloruun, Crown of the Wild King
 			278495, // King's Covenant
+			279024, // Corrupted Chestguard of the Warden
+			279025, // Corrupted Chestguard of the Sentinel
+			279026, // Corrupted Chestguard of the Harbinger
 			279482, // Mantle of Malignant Ascension
 			280205, // Cloak of Wild Majesty
 			280207, // Amalgamation Splitter
@@ -474,7 +512,56 @@ var RaidBossDrops = []BossLoot{
 		Name: "Onyxia",
 		Zone: onyxiasLair,
 		Items: []int32{
+			279031, // Corrupted Helm of the Warden
+			279032, // Corrupted Helm of the Sentinel
+			279033, // Corrupted Helm of the Harbinger
 			279047, // Black Court Bindings
 		},
 	},
+}
+
+// The tier tokens, by the slot of the piece each buys. A vendor trades a token for its slot's piece of each
+// TierTokenSets set its AllowableClass covers. No link from a token to its pieces in game files: ItemExtendedCost names
+// each token as a cost, but not the item it buys.
+var TierTokens = map[int32]proto.ItemType{
+	279024: proto.ItemType_ItemTypeChest,    // Corrupted Chestguard of the Warden
+	279025: proto.ItemType_ItemTypeChest,    // Corrupted Chestguard of the Sentinel
+	279026: proto.ItemType_ItemTypeChest,    // Corrupted Chestguard of the Harbinger
+	279028: proto.ItemType_ItemTypeShoulder, // Corrupted Pauldrons of the Warden
+	279029: proto.ItemType_ItemTypeShoulder, // Corrupted Pauldrons of the Sentinel
+	279030: proto.ItemType_ItemTypeShoulder, // Corrupted Pauldrons of the Harbinger
+	279031: proto.ItemType_ItemTypeHead,     // Corrupted Helm of the Warden
+	279032: proto.ItemType_ItemTypeHead,     // Corrupted Helm of the Sentinel
+	279033: proto.ItemType_ItemTypeHead,     // Corrupted Helm of the Harbinger
+	279034: proto.ItemType_ItemTypeHands,    // Corrupted Gloves of the Warden
+	279035: proto.ItemType_ItemTypeHands,    // Corrupted Gloves of the Sentinel
+	279036: proto.ItemType_ItemTypeHands,    // Corrupted Gloves of the Harbinger
+	279037: proto.ItemType_ItemTypeLegs,     // Corrupted Leggings of the Warden
+	279038: proto.ItemType_ItemTypeLegs,     // Corrupted Leggings of the Sentinel
+	279039: proto.ItemType_ItemTypeLegs,     // Corrupted Leggings of the Harbinger
+	279040: proto.ItemType_ItemTypeFeet,     // Corrupted Boots of the Warden
+	279041: proto.ItemType_ItemTypeFeet,     // Corrupted Boots of the Sentinel
+	279042: proto.ItemType_ItemTypeFeet,     // Corrupted Boots of the Harbinger
+}
+
+// The sets whose pieces TierTokens buys. Their crafted pieces share the slots and are left out.
+var TierTokenSets = []int32{
+	2098, // Manaflare Regalia
+	2099, // Grimstitch Armor
+	2100, // Demonheart Raiment
+	2101, // Wildstalker Armor
+	2102, // Battlegear of Glory
+	2103, // Battleplate of Glory
+	2104, // Vestments of Conviction
+	2105, // Raiments of Conviction
+	2106, // Justice Battlegear
+	2107, // Justice Armor
+	2108, // Justice Battleplate
+	2109, // The Spiritcaller
+	2110, // The Spiritcaller's Rage
+	2111, // The Spiritcaller's Storm
+	2112, // Grovekeeper Raiment
+	2113, // Grovekeeper Rage
+	2114, // Grovekeeper Eclipse
+	2115, // Grovekeeper Ferocity
 }
