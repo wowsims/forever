@@ -1551,10 +1551,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-HammerofExpertise-8708"
  value: {
-  dps: 559.52113
-  tps: 1899.42494
-  dtps: 347.13609
-  hps: 47.32681
+  dps: 561.03612
+  tps: 1899.41799
+  dtps: 346.73145
+  hps: 47.22514
  }
 }
 dps_results: {
@@ -2235,10 +2235,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Riftbite-278665"
  value: {
-  dps: 568.63341
-  tps: 1917.46455
-  dtps: 346.54656
-  hps: 49.67347
+  dps: 571.04145
+  tps: 1925.07269
+  dtps: 347.35106
+  hps: 49.62264
  }
 }
 dps_results: {

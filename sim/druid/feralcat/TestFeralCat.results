@@ -353,8 +353,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-DarkmistDirk-285102"
  value: {
-  dps: 755.8912
-  tps: 560.64347
+  dps: 756.01085
+  tps: 560.72842
   hps: 45.08917
  }
 }
@@ -393,8 +393,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-DeadheadBlade-274271"
  value: {
-  dps: 781.00802
-  tps: 578.47905
+  dps: 781.12287
+  tps: 578.56059
   hps: 45.10611
  }
 }
@@ -1057,9 +1057,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-HammerofExpertise-8708"
  value: {
-  dps: 781.12964
-  tps: 578.43974
-  hps: 44.97056
+  dps: 781.37463
+  tps: 578.60549
+  hps: 44.95361
  }
 }
 dps_results: {
@@ -1681,8 +1681,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-SearingNeedle-12531"
  value: {
-  dps: 777.5478
-  tps: 576.01965
+  dps: 777.67956
+  tps: 576.1132
   hps: 45.08917
  }
 }

@@ -266,6 +266,13 @@ var WeaponProcs = []WeaponProc{
 		Source:  "EV-0136",
 	},
 	{
+		ItemID:  1318,
+		SpellID: 13480,
+		PPM:     1.95,
+		Reason:  "Night Reaver: no proc row",
+		Source:  "EV-0136",
+	},
+	{
 		ItemID:  6660,
 		SpellID: 8348,
 		PPM:     1,
@@ -287,6 +294,13 @@ var WeaponProcs = []WeaponProc{
 		Source:  "EV-0136",
 	},
 	{
+		ItemID:  8708,
+		SpellID: 1317432,
+		PPM:     1.95,
+		Reason:  "Hammer of Expertise: no proc row",
+		Source:  "EV-0136",
+	},
+	{
 		ItemID:  9477,
 		SpellID: 1294339,
 		PPM:     1,
@@ -305,6 +319,13 @@ var WeaponProcs = []WeaponProc{
 		SpellID: 1302166,
 		PPM:     1.95,
 		Reason:  "Waveslicer: no proc row",
+		Source:  "EV-0136",
+	},
+	{
+		ItemID:  274271,
+		SpellID: 1293518,
+		PPM:     2,
+		Reason:  "Deadhead Blade: no proc row; shares the trigger with Brush Cutter",
 		Source:  "EV-0136",
 	},
 	// PPM measurement in EV-0136, EV-0153.
@@ -420,13 +441,6 @@ var WeaponProcs = []WeaponProc{
 		SpellID: 16405,
 		PPM:     1,
 		Reason:  "Hanzo Sword: column reads 101; shares the trigger with The Needler; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  8708,
-		SpellID: 1317432,
-		PPM:     1.85,
-		Reason:  "Hammer of Expertise: no proc row; a log fit not yet validated (EV-0136)",
 		Source:  "observed",
 	},
 	{
@@ -665,6 +679,27 @@ var WeaponProcs = []WeaponProc{
 		SpellID: 1302344,
 		PPM:     2.05,
 		Reason:  "Hedgecutter: no proc row",
+		Source:  "EV-0183",
+	},
+	{
+		ItemID:  899,
+		SpellID: 18077,
+		PPM:     1,
+		Reason:  "Venom Web Fang: column reads 101",
+		Source:  "EV-0183",
+	},
+	{
+		ItemID:  12531,
+		SpellID: 16454,
+		PPM:     2.95,
+		Reason:  "Searing Needle: column reads 101",
+		Source:  "EV-0183",
+	},
+	{
+		ItemID:  19323,
+		SpellID: 23454,
+		PPM:     1,
+		Reason:  "The Unstoppable Force: column reads 101",
 		Source:  "EV-0183",
 	},
 	// PPM measurement in EV-0121, EV-0136, EV-0146, EV-0150, EV-0153, EV-0177, EV-0178, EV-0183.
@@ -951,20 +986,6 @@ var WeaponProcs = []WeaponProc{
 		Source:  "observed",
 	},
 	{
-		ItemID:  899,
-		SpellID: 18077,
-		PPM:     1.1,
-		Reason:  "Venom Web Fang: column reads 101; a log fit not yet validated (EV-0183)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  1318,
-		SpellID: 13480,
-		PPM:     1.7,
-		Reason:  "Night Reaver: no proc row; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
 		ItemID:  2099,
 		SpellID: 29639,
 		PPM:     4,
@@ -1091,13 +1112,6 @@ var WeaponProcs = []WeaponProc{
 		Source:  "observed",
 	},
 	{
-		ItemID:  12531,
-		SpellID: 16454,
-		PPM:     2.8,
-		Reason:  "Searing Needle: column reads 101; a log fit not yet validated (EV-0183)",
-		Source:  "observed",
-	},
-	{
 		ItemID:  12791,
 		SpellID: 1300787,
 		PPM:     1.95,
@@ -1190,20 +1204,6 @@ var WeaponProcs = []WeaponProc{
 		Source:  "observed",
 	},
 	{
-		ItemID:  19323,
-		SpellID: 23454,
-		PPM:     1.05,
-		Reason:  "The Unstoppable Force: column reads 101; a log fit not yet validated (EV-0183)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  274271,
-		SpellID: 1293518,
-		PPM:     1.9,
-		Reason:  "Deadhead Blade: no proc row; shares the trigger with Brush Cutter; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
 		ItemID:  274952,
 		SpellID: 1295736,
 		PPM:     1.85,
@@ -1234,7 +1234,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  285102,
 		SpellID: 1317583,
-		PPM:     3.65,
+		PPM:     4.05,
 		Reason:  "Darkmist Dirk: column reads 101; a log fit not yet validated (EV-0183)",
 		Source:  "observed",
 	},
@@ -1536,12 +1536,28 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Buriza-Do Kyanon: no proc row; a log fit not yet validated (EV-0314)",
 		Source:  "observed",
 	},
-	// Observed PPM in EV-0316.
+	// PPM measurement in EV-0316.
 	{
 		ItemID:  278665,
 		SpellID: 1309191,
-		PPM:     4,
-		Reason:  "Riftbite: no proc row; a log fit not yet validated (EV-0316)",
+		PPM:     4.2,
+		Reason:  "Riftbite: no proc row",
+		Source:  "EV-0316",
+	},
+	// PPM measurement in EV-0318.
+	{
+		ItemID:  9386,
+		SpellID: 13438,
+		PPM:     2,
+		Reason:  "Excavator's Brand: column reads 101",
+		Source:  "EV-0318",
+	},
+	// Observed PPM in EV-0318.
+	{
+		ItemID:  13053,
+		SpellID: 18211,
+		PPM:     0.95,
+		Reason:  "Doombringer: no proc row; shares the trigger with Ebon Hand and Nightblade; a log fit not yet validated (EV-0318)",
 		Source:  "observed",
 	},
 	// TODO: The rates below are vanilla and TBC carry-overs, simulator assumptions or old community tests, and
@@ -1566,13 +1582,6 @@ var WeaponProcs = []WeaponProc{
 		SpellID: 18092,
 		PPM:     0.5, // TODO: Vanilla value - verify in-game
 		Reason:  "Shiver Blade: no proc row",
-		Source:  "vanilla-carryover",
-	},
-	{
-		ItemID:  13053,
-		SpellID: 18211,
-		PPM:     0.75, // TODO: Vanilla value - verify in-game
-		Reason:  "Doombringer: no proc row; shares the trigger with Ebon Hand",
 		Source:  "vanilla-carryover",
 	},
 	{
