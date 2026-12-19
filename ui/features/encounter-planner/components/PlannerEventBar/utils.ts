@@ -7,6 +7,12 @@ import { moveWindow, resizeEnd, resizeStart } from '../../model/time';
 export const BAR_CLASSES =
 	'top-1 bottom-1 flex w-timeline-segment min-w-2 items-center border border-transparent bg-(--bar) bg-(image:--planner-ticks) bg-position-(--planner-ticks-at) bg-size-(--planner-ticks-size) bg-no-repeat data-selected:border-white';
 
+// The text on a bar or a ghost shows whole, cut to an ellipsis after at least `basis-12`, or not at all. An item that
+// does not fit wraps onto a second line, which the box clips, and the box's `before` pseudo-element holds the first line
+// at full height. The items fill the line right to left in `order`, so the lowest keeps its place when room runs short.
+export const LABEL_BOX_CLASSES = 'flex h-full min-w-0 flex-row-reverse flex-wrap items-center justify-end overflow-hidden before:order-first before:h-full';
+export const LABEL_TEXT_CLASSES = 'max-w-max min-w-0 grow basis-12 truncate';
+
 // An absolutely placed grid item with an auto end line reaches the grid's edge, so the span is spelled out.
 export const barVars = (row: number, start: number, duration: number) =>
 	cssVars({ '--row': `${row + 1} / span 1`, '--t': String(start), '--dur': String(duration) });

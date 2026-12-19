@@ -36,7 +36,7 @@ import {
 	serializeTip,
 } from '../EncounterPlanner/utils/tips';
 import { PlannerEventBar } from '../PlannerEventBar';
-import { barVars, tickVars } from '../PlannerEventBar/utils';
+import { barVars, LABEL_BOX_CLASSES, LABEL_TEXT_CLASSES, tickVars } from '../PlannerEventBar/utils';
 import {
 	adjustHealth,
 	followed,
@@ -47,6 +47,7 @@ import {
 	LANE_LABEL_CLASSES,
 	laneEvents,
 	refKey,
+	repeatLabelSeconds,
 	rowKinds,
 	TARGET_LABEL_CLASSES,
 	withWindow,
@@ -355,6 +356,7 @@ export const PlannerLane = ({
 				{domOrder.flatMap(event => {
 					const name = eventName(plan, event.ref);
 					const color = barColor(lane, event.ref);
+					const rooms = repeatLabelSeconds(event, baseSeconds);
 					return event.repeats.map((repeat, index) => {
 						const label = occurrenceName(name, index + 2);
 						return (
@@ -373,8 +375,10 @@ export const PlannerLane = ({
 									...tickVars(event.tickSeconds, event.castSeconds),
 									...(color ? cssVars({ '--bar': color }) : undefined),
 								}}>
-								<span className="min-w-0 truncate pl-1">{name}</span>
-								<span className="shrink-0 px-1">{plannerText('occurrence_number', { number: index + 2 })}</span>
+								<span className={`w-timeline-segment shrink-0 ${LABEL_BOX_CLASSES}`} style={cssVars({ '--dur': String(rooms[index]) })}>
+									<span className={`pl-1 ${LABEL_TEXT_CLASSES}`}>{name}</span>
+									<span className="-order-1 shrink-0 px-1">{plannerText('occurrence_number', { number: index + 2 })}</span>
+								</span>
 							</div>
 						);
 					});
@@ -390,7 +394,9 @@ export const PlannerLane = ({
 						})}
 						className={`absolute left-planner-pos col-start-1 row-(--row) border border-dashed border-white/50 bg-(--bar)/40 ${GHOST_CLASSES}`}
 						style={barVars(0, fractionToSeconds(endSegment.start, baseSeconds), fractionToSeconds(endSegment.end - endSegment.start, baseSeconds))}>
-						<span className="min-w-0 truncate px-1">{plannerText('health_end')}</span>
+						<span className={`flex-1 ${LABEL_BOX_CLASSES}`}>
+							<span className={`px-1 ${LABEL_TEXT_CLASSES}`}>{plannerText('health_end')}</span>
+						</span>
 					</div>
 				)}
 				{domOrder.map(event => {

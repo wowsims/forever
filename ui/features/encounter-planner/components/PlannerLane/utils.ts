@@ -174,6 +174,13 @@ export const laneEvents = (plan: EncounterPlan, lane: PlanLaneKind, baseSeconds:
 	return events.sort((a, b) => a.window.start - b.window.start || a.row - b.row);
 };
 
+// The seconds each ghost's label may take: up to the next ghost's start, which draws over it, and the fight's end, where
+// the lane stops. A ghost that starts under the event's own bar gets none.
+export const repeatLabelSeconds = (event: LaneEvent, baseSeconds: number): Array<number> =>
+	event.repeats.map((repeat, index) =>
+		repeat.start < event.window.end ? 0 : fractionToSeconds(Math.min(repeat.end, event.repeats[index + 1]?.start ?? 1) - repeat.start, baseSeconds),
+	);
+
 const EPSILON = 1e-9;
 
 // Both edges of a boss health segment stay between its neighbours in time.
