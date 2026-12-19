@@ -75,7 +75,7 @@ vi.mock('@sim/cache/drops_cache', async importOriginal => ({
 		for (const { key, rows } of entries) cachedRows.set(key, rows);
 	},
 }));
-vi.mock('../../../../tracking/utils', () => ({ trackEvent: () => {} }));
+vi.mock('../../../../tracking/utils', () => ({ trackEvent: () => {}, trackSimOutcome: () => {} }));
 // The stub host has none of the getters the live settings are read from, so they read as the defaults.
 vi.mock('@features/settings/model/saved_settings', async importOriginal => {
 	const { SavedSettings: Settings } = await import('@generated/proto/ui');

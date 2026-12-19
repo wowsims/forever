@@ -17,6 +17,7 @@ import { ToggleGroup } from '@ui-kit/ToggleGroup';
 import clsx from 'clsx';
 import { type ReactNode, useMemo, useState } from 'react';
 
+import { trackEvent } from '../../../../tracking/utils';
 import { DropsSetupProvider, useDropsSetup } from '../../context/DropsSetupContext';
 import { useBulkMode } from '../../hooks/useBulkMode';
 import { useBulkResults } from '../../hooks/useBulkResults';
@@ -154,12 +155,22 @@ export const DropsResultsView = ({
 	</div>
 );
 
+const trackResults = (label: 'view' | 'order' | 'item_order', value: string) => trackEvent({ action: 'click', category: 'drops_results', label, value });
+
 // The rerun is the run button's own start, under its gate: off until the equip's recount is in, and off outside Drops.
-const DropsRerunButton = ({ onRun }: { onRun: () => void }) => {
+const DropsRerunButton = ({ from, onRun }: { from: 'after_equip' | 'outdated'; onRun: () => void }) => {
 	const { drops } = useBulkMode();
 	const canRun = useCanRunDrops();
 	return (
-		<Button size="sm" className="mt-2" data-testid="drops-run-again" disabled={!(drops && canRun)} onClick={onRun}>
+		<Button
+			size="sm"
+			className="mt-2"
+			data-testid="drops-run-again"
+			disabled={!(drops && canRun)}
+			onClick={() => {
+				trackEvent({ action: 'click', category: 'drops', label: 'rerun', value: from });
+				onRun();
+			}}>
 			{t('run_again')}
 		</Button>
 	);
@@ -233,6 +244,7 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 					<p className="mb-0">{text}</p>
 					<DropsSetupProvider>
 						<DropsRerunButton
+							from="after_equip"
 							onRun={() => {
 								toastManager.close(toastId);
 								void runBulkBatch(host);
@@ -281,17 +293,33 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 				stale && {
 					title: t('stale.title'),
 					text: staleText(stale),
-					action: <DropsRerunButton onRun={() => void runBulkBatch(host)} />,
+					action: (
+						<DropsRerunButton
+							from="outdated"
+							onRun={() => {
+								void runBulkBatch(host);
+							}}
+						/>
+					),
 				}
 			}
 			summary={<DropsSummaryView {...run.summary} unit={unit} />}
 			view={view}
-			onViewChange={next => setDropsView(player, next)}
+			onViewChange={next => {
+				trackResults('view', next);
+				setDropsView(player, next);
+			}}
 			order={order}
 			combinedOrder={combined !== null}
-			onOrderChange={next => setDropsOrder(player, next)}
+			onOrderChange={next => {
+				trackResults('order', next);
+				setDropsOrder(player, next);
+			}}
 			itemOrder={itemOrder}
-			onItemOrderChange={next => setDropsItemOrder(player, next)}
+			onItemOrderChange={next => {
+				trackResults('item_order', next);
+				setDropsItemOrder(player, next);
+			}}
 			filter={filterCard ? { label: filterCard.text, onClear: () => setSource(null) } : null}
 			// The rank follows the Recommended order alone.
 			cards={cards.map((card, index) => (

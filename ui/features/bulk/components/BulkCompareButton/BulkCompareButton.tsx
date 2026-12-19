@@ -4,6 +4,8 @@ import { Button } from '@ui-kit/Button';
 import { Icon } from '@ui-kit/Icon';
 import { useState } from 'react';
 
+import { trackEvent } from '../../../../tracking/utils';
+import { useBulkMode } from '../../hooks/useBulkMode';
 import { BulkCompareDialog } from '../BulkCompareDialog';
 
 export interface BulkCompareButtonViewProps {
@@ -19,11 +21,17 @@ export const BulkCompareButtonView = ({ onOpen }: BulkCompareButtonViewProps) =>
 
 export const BulkCompareButton = () => {
 	const shown = useUiStore('showPowerTools');
+	const { runMode } = useBulkMode();
 	const [open, setOpen] = useState(false);
 	if (!shown) return null;
 	return (
 		<>
-			<BulkCompareButtonView onOpen={() => setOpen(true)} />
+			<BulkCompareButtonView
+				onOpen={() => {
+					trackEvent({ action: 'click', category: 'bulk_results', label: 'compare', additionalData: { mode: runMode } });
+					setOpen(true);
+				}}
+			/>
 			<BulkCompareDialog open={open} onOpenChange={setOpen} />
 		</>
 	);

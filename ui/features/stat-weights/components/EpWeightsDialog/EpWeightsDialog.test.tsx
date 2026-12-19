@@ -118,7 +118,7 @@ vi.mock('@ui-kit/Toast', async importOriginal => ({
 	},
 }));
 const trackEvent = vi.hoisted(() => vi.fn());
-vi.mock('../../../../tracking/utils', () => ({ trackEvent }));
+vi.mock('../../../../tracking/utils', () => ({ trackEvent, trackSimOutcome: vi.fn() }));
 
 const STRENGTH = UnitStat.fromStat(Stat.StatStrength);
 const AGILITY = UnitStat.fromStat(Stat.StatAgility);
