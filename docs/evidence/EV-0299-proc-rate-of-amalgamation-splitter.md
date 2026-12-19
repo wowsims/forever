@@ -66,7 +66,7 @@ In the raid report, 18 of the procs are missed or immune applications.
   runs, ran 1.60.1.71427 after the 16 December class tuning (push 115073). The reports are other players', so the
   hotfix each player ran is not recorded
 - Date: 2026-12-12 to 2026-12-19
-- Pull request: #PR
+- Pull request: #1712
 
 The count is EV-0293 §Method on `analyze.py` version 23, which ends a wearer's run at the first fight whose gear holds
 the sword in the other hand. Three warriors move it between hands within one report, in 8 runs.
