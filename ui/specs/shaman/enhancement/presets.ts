@@ -4,15 +4,18 @@ import { SavedTalents } from '@generated/proto/ui';
 import { Stats } from '@sim/proto/stats';
 
 import DefaultsJson from './defaults.siml';
+import PreRaidGearJson from './gear_sets/pre_raid.gear.siml';
 
 // The spec's defaults, from defaults.siml.
 export const Defaults = PresetUtils.specDefaultsFromSettings(Spec.SpecEnhancementShaman, DefaultsJson);
 
 export const ROTATION_PRESET_DEFAULT = PresetUtils.makePresetAPLRotation('Default', DefaultsJson.player.rotation);
 
-export const DefaultGear = PresetUtils.makePresetGear('Default', DefaultsJson.player.equipment);
+export const Phase1BisGear = PresetUtils.makePresetGear('Phase 1 BiS', DefaultsJson.player.equipment);
 
-export const DefaultBuild = PresetUtils.makePresetBuildFromSiml('Default', Spec.SpecEnhancementShaman, DefaultsJson, { gear: DefaultGear });
+export const PreRaidGear = PresetUtils.makePresetGear('Pre-Raid BiS', PreRaidGearJson);
+
+export const DefaultBuild = PresetUtils.makePresetBuildFromSiml('Default', Spec.SpecEnhancementShaman, DefaultsJson, { gear: Phase1BisGear });
 
 export const StandardTalents = {
 	name: 'Standard',
