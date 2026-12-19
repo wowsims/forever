@@ -406,7 +406,8 @@ message DatabaseFilters {
 	// Shows only the items the sim's database first held within the last week, the ones the item list marks.
 	bool newly_discovered_only = 32;
 	// With any set, the item list shows only the items that carry every one of these stats, from their own stats (against
-	// a mob type too), their effects (UIItem.effect_stats) or one of their random suffixes. Empty hides none.
+	// a mob type too), their effects (UIItem.effect_stats) or one of their random suffixes. Empty hides none. Armor (No
+	// Mods) counts as Armor, a saved pick of it included.
 	repeated Stat item_stats = 33;
 	// With any set, the item list shows only the items of one of these qualities. Empty hides none.
 	repeated ItemQuality item_qualities = 35;

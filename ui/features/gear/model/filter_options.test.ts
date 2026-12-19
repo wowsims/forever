@@ -17,4 +17,13 @@ describe('filterOptionsOf', () => {
 		];
 		expect(filterOptionsOf(items, id => (id === 100 ? SUFFIX : undefined)).itemStats).toEqual([Stat.StatAgility, Stat.StatStamina, Stat.StatSpellDamage]);
 	});
+
+	it('offers Armor (No Mods) from an effect or a suffix as Armor alone', () => {
+		const suffix = ItemRandomSuffix.create({
+			id: 101,
+			unitStats: UnitStats.create({ stats: Object.assign(new Array<number>(Stat.StatArmorNoMods + 1).fill(0), { [Stat.StatArmorNoMods]: 30 }) }),
+		});
+		const items = [UIItem.create({ id: 1, effectStats: [Stat.StatArmorNoMods] }), UIItem.create({ id: 2, randomSuffixOptions: [101] })];
+		expect(filterOptionsOf(items, id => (id === 101 ? suffix : undefined)).itemStats).toEqual([Stat.StatArmor]);
+	});
 });

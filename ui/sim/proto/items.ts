@@ -82,15 +82,21 @@ export function itemGrantedStats(item: Item): Set<Stat> {
 	const own = Object.entries(base?.stats ?? {})
 		.filter(([, value]) => value > 0)
 		.map(([stat]) => Number(stat) as Stat);
-	const versus = (base?.mobTypeStats ?? []).flatMap(entry => statArrayOf(entry.unitStats).flatMap((value, stat) => (value > 0 ? [stat as Stat] : [])));
-	return new Set([...own, ...versus, ...item.effectStats]);
+	const versus = (base?.mobTypeStats ?? []).flatMap(entry => carriedStats(statArrayOf(entry.unitStats)));
+	return new Set([...own, ...versus, ...item.effectStats].map(asFilterStat));
 }
+
+// The owner counts Armor (No Mods) as Armor in the gear stat filter, so it is offered and matched as Armor.
+const asFilterStat = (stat: Stat): Stat => (stat === Stat.StatArmorNoMods ? Stat.StatArmor : stat);
+
+// The stats a stat array holds above zero, as the gear stat filter names them.
+export const carriedStats = (values: ReadonlyArray<number>): Stat[] => values.flatMap((value, stat) => (value > 0 ? [asFilterStat(stat)] : []));
 
 // Whether the item carries every one of the stats: by itself or its effects, or together with one of the random suffixes it can roll.
 export function itemCarriesStats(item: Item, suffixes: ReadonlyArray<ItemRandomSuffix>, stats: ReadonlyArray<Stat>): boolean {
 	const granted = itemGrantedStats(item);
-	const covers = (suffixStats: ReadonlyArray<number>) => stats.every(stat => granted.has(stat) || (suffixStats[stat] ?? 0) > 0);
-	return suffixes.length ? suffixes.some(suffix => covers(statArrayOf(suffix.unitStats))) : covers([]);
+	const covers = (suffixStats: ReadonlyArray<Stat>) => stats.every(stat => granted.has(asFilterStat(stat)) || suffixStats.includes(asFilterStat(stat)));
+	return suffixes.length ? suffixes.some(suffix => covers(carriedStats(statArrayOf(suffix.unitStats)))) : covers([]);
 }
 
 export function getEligibleItemSlots(item: Item): Array<ItemSlot> {

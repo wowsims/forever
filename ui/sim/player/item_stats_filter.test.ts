@@ -32,6 +32,10 @@ const ITEMS = [
 			0: { mobTypeStats: [{ mobTypes: [MobType.MobTypeUndead], unitStats: UnitStats.create({ stats: suffixStats({ [Stat.StatAttackPower]: 20 }) }) }] },
 		},
 	}),
+	// Armor (No Mods) from an effect.
+	Item.create({ id: 8, effectStats: [Stat.StatArmorNoMods] }),
+	// Armor of its own.
+	Item.create({ id: 9, scalingOptions: { 0: { stats: { [Stat.StatArmor]: 50 } } } }),
 ];
 
 describe('Player.filterItemData item stats filter', () => {
@@ -54,7 +58,13 @@ describe('Player.filterItemData item stats filter', () => {
 
 	it('keeps every item with no stat picked', async () => {
 		const { listed } = await setup();
-		expect(listed([])).toEqual([2, 3, 4, 5, 6, 7]);
+		expect(listed([])).toEqual([2, 3, 4, 5, 6, 7, 8, 9]);
+	});
+
+	it('matches Armor (No Mods) as Armor, a saved pick of Armor (No Mods) included', async () => {
+		const { listed } = await setup();
+		expect(listed([Stat.StatArmor])).toEqual([8, 9]);
+		expect(listed([Stat.StatArmorNoMods])).toEqual([8, 9]);
 	});
 
 	it('counts the stats an item’s effects grant beside its own', async () => {

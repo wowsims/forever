@@ -1,6 +1,6 @@
 import type { AreaType, CreatureFamily, ItemRandomSuffix, MobType, Stat } from '@generated/proto/common';
 import type { UIItem } from '@generated/proto/ui';
-import { itemGrantedStats } from '@sim/proto/items';
+import { carriedStats, itemGrantedStats } from '@sim/proto/items';
 import { statArrayOf } from '@sim/proto/stats';
 
 export interface FilterOptions {
@@ -15,9 +15,7 @@ export const filterOptionsOf = (items: readonly UIItem[], suffixById: (id: numbe
 	const listed = <T extends number>(typesOf: (item: UIItem) => Array<T>) => [...new Set(items.flatMap(typesOf))].sort((a, b) => a - b);
 	const carried = new Set<Stat>(items.flatMap(item => [...itemGrantedStats(item)]));
 	for (const id of new Set(items.flatMap(item => item.randomSuffixOptions))) {
-		statArrayOf(suffixById(id)?.unitStats).forEach((value, stat) => {
-			if (value > 0) carried.add(stat);
-		});
+		carriedStats(statArrayOf(suffixById(id)?.unitStats)).forEach(stat => carried.add(stat));
 	}
 	return {
 		areaTypes: listed(item => item.areaTypes),
