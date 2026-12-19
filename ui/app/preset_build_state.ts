@@ -1,3 +1,4 @@
+import { resolveBuildEncounter } from '@features/settings/model/apply_build';
 import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
 import { ConsumesSpec, Encounter, EquipmentSpec, HealingModel, ItemSwap, Spec } from '@generated/proto/common';
 import { SavedTalents } from '@generated/proto/ui';
@@ -26,7 +27,7 @@ export function buildCategories(build: PresetBuild): Array<string> {
 
 	// A build's swap set goes with its gear.
 	if (build.itemSwap) categories.push(translatePresetConfigurationCategory(PresetConfigurationCategory.Gear));
-	if (build.encounter?.encounter) categories.push(translatePresetConfigurationCategory(PresetConfigurationCategory.Encounter));
+	if (build.encounter?.encounter || build.encounter?.presetPath) categories.push(translatePresetConfigurationCategory(PresetConfigurationCategory.Encounter));
 	if (build.epWeights) categories.push(i18n.t('common.preset.stat_weights'));
 	if (build.reforgeSettings) categories.push(i18n.t('common.preset.reforge_settings'));
 
@@ -47,7 +48,7 @@ export function buildCategories(build: PresetBuild): Array<string> {
 
 /** Whether the live settings match every category defined by the build. */
 export function isBuildActive(
-	{ gear, itemSwap, rotation, rotationType, talents, epWeights, encounter, settings }: PresetBuild,
+	{ gear, itemSwap, rotation, rotationType, talents, epWeights, encounter: encounterPreset, settings }: PresetBuild,
 	simUI: IndividualSimHost<Spec>,
 ): boolean {
 	const hasGear = gear ? EquipmentSpec.equals(gear.gear, simUI.player.getGear().asSpec()) : true;
@@ -66,9 +67,10 @@ export function isBuildActive(
 
 	const hasEpWeights = epWeights ? simUI.player.getEpWeights().equals(epWeights.epWeights) : true;
 
+	const encounter = resolveBuildEncounter(encounterPreset, simUI.sim);
 	const hasEncounter = encounter?.encounter
 		? Encounter.equals({ ...encounter.encounter, apiVersion: 0 }, { ...simUI.sim.encounter.toProto(), apiVersion: 0 })
-		: true;
+		: !encounterPreset?.presetPath;
 	const hasHealingModel = encounter?.healingModel ? HealingModel.equals(encounter.healingModel, simUI.player.getHealingModel()) : true;
 
 	const hasRace = settings?.race ? simUI.player.getRace() === settings.race : true;

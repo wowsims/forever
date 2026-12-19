@@ -1,8 +1,10 @@
 import * as PresetUtils from '@app/preset_utils';
 import * as Consumables from '@features/settings/model/consumables_auto_gen';
-import { ConsumesSpec, Profession, Race, UnitReference_Type } from '@generated/proto/common';
+import { RaidBuffs } from '@generated/proto/buffs';
+import { ConsumesSpec, Encounter as EncounterProto, Profession, Race, UnitReference_Type } from '@generated/proto/common';
 import { FeralBearDruid_Options as DruidOptions } from '@generated/proto/druid';
 import { SavedTalents } from '@generated/proto/ui';
+import { ENCOUNTER_DEFAULTS } from '@sim/constants/encounter';
 import { ONYXIA_HEALING_MODEL, RAID_TARGET_HEALING_MODEL } from '@sim/proto/sim_tables_auto_gen';
 import { Encounter } from '@sim/raid/encounter';
 import { onyxiaEncounterProto } from '@sim/raid/onyxia';
@@ -65,7 +67,30 @@ export const HybridGear = PresetUtils.makePresetGear('Hybrid', HybridGearSet, {
 	tooltip: 'Shared Hybrid gear for this role, with Unyielding Maul with Weapon Recovery and Idol of Brutality equipped before the pull.',
 });
 
-export const DefaultBuild = PresetUtils.makePresetBuild('Default', {
+export const DefaultRaidBuffs = RaidBuffs.create({
+	arcaneIntellect: true,
+	prayerOfSpirit: true,
+	markOfTheWild: true,
+	powerWordFortitude: true,
+	shadowProtection: true,
+	fireResistanceAura: true,
+	strengthOfEarthTotem: 1,
+	graceOfAirTotem: 1,
+	windfuryTotem: true,
+	battleShout: 1,
+});
+
+export const DefaultBuild = PresetUtils.makePresetBuild('Umbrinoth', {
 	gear: BearGear,
 	talents: BearTalents,
+	rotation: ROTATION_ADAPTIVE,
+	encounter: {
+		name: 'Umbrinoth',
+		presetPath: 'Barrow Deeps/Umbrinoth',
+		// Use the midpoint and half-range of the logged kill times (EV-0317).
+		encounter: EncounterProto.create({ ...ENCOUNTER_DEFAULTS, duration: 493, durationVariation: 22 }),
+		tanks: OtherDefaults.tanks,
+		targetDummies: 0,
+	},
+	settings: { name: 'Umbrinoth', raidBuffs: DefaultRaidBuffs },
 });

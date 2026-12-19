@@ -18,9 +18,14 @@ const (
 // gen_db -gen=db refuses an item AtlasLoot already lists a drop for outside database.DropZonesNotInForever, so an entry
 // goes once AtlasLoot holds it.
 //
-// Not listed until their loot is known: Del'lynar Songwood, Sonya Darkhallow, Umbrinoth and the rest of Torment of the
-// Sayaad's loot in The Barrow Deeps, and the rest of The Wild King's loot in Hyjal Summit.
+// An encounter preset can use the boss's zone before the loot is recorded here.
+// Loot coverage is incomplete for Del'lynar Songwood, Sonya Darkhallow, Umbrinoth, Torment of the Sayaad and The Wild King.
 var RaidBossDrops = []BossLoot{
+	{
+		Npc:  259913,
+		Name: "Umbrinoth",
+		Zone: barrowDeeps,
+	},
 	{
 		Npc:  259867,
 		Name: "Chillhowl",

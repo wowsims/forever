@@ -1,3 +1,6 @@
+import { ItemSlot, OtherAction } from '@generated/proto/common';
+import i18n from '@i18n/config';
+import { ActionId } from '@sim/proto/action_id';
 import type { ActionMetrics } from '@sim/proto/sim_result';
 import {
 	actionMetric as metric,
@@ -50,6 +53,32 @@ describe('DtpsMetricsTable', () => {
 			['Melee', true, false],
 			['Melee', false, true],
 			['Melee', false, true],
+		]);
+	});
+
+	it("labels an add's attack with the creature that dealt it", () => {
+		const attack = i18n.t('common.action_names.attack');
+		const mainHand = ActionId.fromOtherId(OtherAction.OtherActionAttack, ItemSlot.ItemSlotMainHand);
+		const addAttack = ActionId.fromOtherId(OtherAction.OtherActionAttack, 99998);
+		const attackFrom = (actionId: ActionId, name: string, dps: number) => metric(actionId.name, { actionId, unit: { targetName: name }, dps });
+
+		result = targetResult(
+			[attackFrom(mainHand, 'Umbrinoth', 50)],
+			[attackFrom(addAttack, 'Fel Imp', 40)],
+			[attackFrom(addAttack, 'Felhunter', 30)],
+			[attackFrom(addAttack, 'Enraged Felguard', 20)],
+			[attackFrom(addAttack, '', 10)],
+		);
+		const { container } = render(<DtpsMetricsTable />);
+		const [total, ...sources] = rows(container);
+		expect(total.hasAttribute('data-parent')).toBe(true);
+		expect(total.cells[0].textContent).not.toContain('Umbrinoth');
+		expect(sources.map(row => row.cells[0].textContent)).toEqual([
+			mainHand.name,
+			`${attack} (Fel Imp)`,
+			`${attack} (Felhunter)`,
+			`${attack} (Enraged Felguard)`,
+			addAttack.name,
 		]);
 	});
 
