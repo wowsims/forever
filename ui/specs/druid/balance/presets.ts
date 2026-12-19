@@ -1,5 +1,4 @@
 import * as PresetUtils from '@app/preset_utils';
-import { APLRotation_Type } from '@generated/proto/apl';
 import { Spec, Stat } from '@generated/proto/common';
 import { Stats } from '@sim/proto/stats';
 
@@ -17,11 +16,7 @@ export const Phase1BisGear = PresetUtils.makePresetGear('Phase 1 BiS', DefaultsJ
 
 export const PreRaidGear = PresetUtils.makePresetGear('Pre-Raid BiS', PreRaidGearJson);
 
-// Starts on Auto as the page does, which runs the same rotation.
-export const DefaultBuild = PresetUtils.makePresetBuildFromSiml('Default', Spec.SpecBalanceDruid, DefaultsJson, {
-	gear: Phase1BisGear,
-	rotationType: APLRotation_Type.TypeAuto,
-});
+export const DefaultBuild = PresetUtils.makePresetBuildFromSiml('Default', Spec.SpecBalanceDruid, DefaultsJson, { gear: Phase1BisGear });
 
 // Measured with the sim's stat weights on the default build in the Pre-Raid BiS gear.
 export const DefaultEpWeights = PresetUtils.makePresetEpWeights(
