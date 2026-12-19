@@ -10,19 +10,22 @@ import { OtherDefaults as SimUIOtherDefaults } from '@sim/spec_config';
 
 import { HybridEp } from '../feral_ep';
 import AdaptiveApl from './apls/adaptive.apl.siml';
-import { BearEp } from './ep';
+import SimplifiedApl from './apls/simplified.apl.siml';
+import { BearEp, PreBisProgressionEp } from './ep';
 import RoleGearSet from './gear_sets/bear.gear.siml';
 import HybridGearSet from './gear_sets/hybrid.gear.siml';
 export const ROTATION_ADAPTIVE = PresetUtils.makePresetAPLRotation('Adaptive Bear', AdaptiveApl);
+export const ROTATION_SIMPLIFIED = PresetUtils.makePresetAPLRotation('Simplified Bear', SimplifiedApl);
 
-export const BearTalents = PresetUtils.makePresetTalents('Bear', SavedTalents.create({ talentsString: '-50230332123110125511-055' }));
+export const BearTalents = PresetUtils.makePresetTalents('Bear', SavedTalents.create({ talentsString: '-51230302123112125511-055' }));
 export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', SavedTalents.create({ talentsString: '050012-50230302123110125011-055' }));
 
 export const DefaultEncounter = PresetUtils.makePresetEncounter('Default', Encounter.defaultEncounterProto());
 export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - P1', onyxiaEncounterProto(), ONYXIA_HEALING_MODEL);
 
-export const DefaultEp = BearEp;
-export const DefaultEpWeights = PresetUtils.makePresetEpWeights('Bear', DefaultEp);
+export const DefaultEp = PreBisProgressionEp;
+export const DefaultEpWeights = PresetUtils.makePresetEpWeights('Pre-BiS Progression', DefaultEp);
+export const BearEpWeights = PresetUtils.makePresetEpWeights('Bear', BearEp);
 export const HybridEpWeights = PresetUtils.makePresetEpWeights('Hybrid', HybridEp);
 
 // Another raid member's bleed keeps Rend and Tear up.
@@ -60,7 +63,7 @@ export const OtherDefaults: Partial<SimUIOtherDefaults> = {
 	healingModel: RAID_TARGET_HEALING_MODEL,
 };
 
-export const BearGear = PresetUtils.makePresetGear('Bear', RoleGearSet);
+export const BearGear = PresetUtils.makePresetGear('Pre-Raid', RoleGearSet);
 export const HybridGear = PresetUtils.makePresetGear('Hybrid', HybridGearSet, {
 	tooltip: 'Shared Hybrid gear for this role, with Unyielding Maul with Weapon Recovery and Idol of Brutality equipped before the pull.',
 });

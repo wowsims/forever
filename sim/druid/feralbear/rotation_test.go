@@ -33,22 +33,26 @@ func TestBearShippedAplRuns(t *testing.T) {
 	}
 }
 
-func TestAdaptiveBearMaulsOnFirstSwing(t *testing.T) {
+func TestBearRotationsMaulOnFirstSwing(t *testing.T) {
 	whiteSwing := core.ActionID{OtherID: proto.OtherAction_OtherActionAttack}.WithHand(proto.ItemSlot_ItemSlotMainHand)
 	maulSwing := core.ActionID{SpellID: spellMaul, Tag: 1}
 	for _, tc := range []struct {
 		name     string
+		rotation string
 		distance float64
 		swap     bool
 	}{
-		{name: "melee"},
-		{name: "charge", distance: 25},
-		{name: "MCP then charge", distance: 25, swap: true},
+		{name: "Adaptive melee", rotation: "adaptive"},
+		{name: "Simplified melee", rotation: "simplified"},
+		{name: "Adaptive charge", rotation: "adaptive", distance: 25},
+		{name: "Simplified charge", rotation: "simplified", distance: 25},
+		{name: "Adaptive MCP then charge", rotation: "adaptive", distance: 25, swap: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			req := bearNakedRequest()
 			player := req.Raid.Parties[0].Players[0]
 			player.DistanceFromTarget = tc.distance
+			player.Rotation = core.GetAplRotation("../../../ui/specs/druid/feralbear/apls", tc.rotation).Rotation
 			if tc.swap {
 				equipBearMcpSwap(player)
 			}

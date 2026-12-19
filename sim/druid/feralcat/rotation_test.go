@@ -208,6 +208,7 @@ func TestBleedIsActiveSeesRakeAndTheAssumedBleed(t *testing.T) {
 func TestManaPotionAndThistleTeaAreUsed(t *testing.T) {
 	const iterations int32 = 100
 	req := sweepRequest(powershiftTalents, defaultCatRotation(), false, iterations)
+	req.Encounter.Duration = 300
 	req.Raid.Parties[0].Players[0].Consumables = &proto.ConsumesSpec{ResourcePotId: 13444, ConjuredId: 7676}
 	result := core.RunSim(req, nil, simsignals.CreateSignals())
 	if result.Error != nil {
@@ -858,10 +859,10 @@ func TestAdaptiveBitePoolsByComboPointsAndClearcasting(t *testing.T) {
 		ripLeft   time.Duration
 		want      int32
 	}{
-		{"one rank four points below pool", '1', 4, 84, false, 4 * time.Second, 0},
-		{"one rank four points funded", '1', 4, 85, false, 4 * time.Second, 1},
-		{"two ranks four points below pool", '2', 4, 64, false, 4 * time.Second, 0},
-		{"two ranks four points funded", '2', 4, 65, false, 4 * time.Second, 1},
+		{"one rank four points below pool", '1', 4, 94, false, 4 * time.Second, 0},
+		{"one rank four points funded", '1', 4, 95, false, 4 * time.Second, 1},
+		{"two ranks four points below pool", '2', 4, 84, false, 4 * time.Second, 0},
+		{"two ranks four points funded", '2', 4, 85, false, 4 * time.Second, 1},
 		{"five points below pool", '2', 5, 59, false, 4 * time.Second, 0},
 		{"five points funded", '2', 5, 60, false, 4 * time.Second, 1},
 		{"four points clearcast below pool", '2', 4, 44, true, 4 * time.Second, 0},
@@ -870,6 +871,8 @@ func TestAdaptiveBitePoolsByComboPointsAndClearcasting(t *testing.T) {
 		{"five points clearcast funded", '2', 5, 45, true, 4 * time.Second, 1},
 		{"Rip window below minimum", '2', 5, 100, false, 3 * time.Second, 0},
 		{"Rip window funded", '2', 5, 100, false, 4 * time.Second, 1},
+		{"without Blood Frenzy Rip window below minimum", '0', 5, 100, false, 4 * time.Second, 0},
+		{"without Blood Frenzy Rip window funded", '0', 5, 100, false, 5 * time.Second, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			rotation := defaultCatRotation()
