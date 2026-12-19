@@ -158,10 +158,10 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
   be listed too. A tier token in `TierTokens` drops as the set pieces it buys. The game files do not link a token to its
   pieces. `LoadTierTokenPieces` matches each piece a `TierTokenSets` set lists to a token by slot and class. The sets
   leave their crafted pieces out of their lists. The match stops on a token the game files lack, on a token that buys no
-  piece or two pieces of one set, and on a piece that no token, or two tokens, buy. `AddRaidBossDrops` stops on a token
-  no boss lists. If `-gen=db` stops on an item AtlasLoot already lists a drop for, remove that item's entry. When the
-  table gets a raid that phase 1 opens, add its map to `raids` in `tools/database/item_phases.go`. Otherwise the raid's
-  drops the first import held read Unknown, and so does every craft or quest that needs one of its drops.
+  piece or two pieces of one set, and on a piece that no token, or two tokens, buy. `ResolveRaidBossDrops` stops on a
+  token no boss lists. If `-gen=db` stops on an item AtlasLoot already lists a drop for, remove that item's entry. When
+  the table gets a raid that phase 1 opens, add its map to `raids` in `tools/database/item_phases.go`. Otherwise the
+  raid's drops the first import held read Unknown, and so does every craft or quest that needs one of its drops.
 - **An item's limit quantity is its category's `ItemLimitCategory.Quantity`.** The sim cannot tell whether a player has
   unlocked a category's condition, so the generator adds no `ItemLimitCategoryCondition`. `LimitCategoryQuantities`
   (`tools/database/overrides/limit_quantities.go`) raises a category the owner takes as unlocked, Artisan's Tier so

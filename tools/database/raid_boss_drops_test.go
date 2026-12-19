@@ -14,16 +14,14 @@ import (
 // A boss with an NPC adds its row and names it on each drop, and a group names the encounter. An item AtlasLoot already
 // drops stops the run.
 func TestAddRaidBossDrops(t *testing.T) {
-	table := overrides.RaidBossDrops
-	t.Cleanup(func() { overrides.RaidBossDrops = table })
-	overrides.RaidBossDrops = []overrides.BossLoot{
+	loot := []overrides.BossLoot{
 		{Npc: 7, Name: "Boss", Zone: 3, Items: []int32{1, 2}},
 		{Name: "Council", Zone: 3, Items: []int32{2}},
 	}
 
 	atlas := NewWowDatabase()
 	atlas.Items[2] = &proto.UIItem{Id: 2, Sources: []*proto.UIItemSource{{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{Id: 5}}}}}
-	if err := AddRaidBossDrops(atlas, nil); err != nil {
+	if err := AddRaidBossDrops(atlas, loot); err != nil {
 		t.Fatal(err)
 	}
 	if npc := atlas.Npcs[7]; npc.GetName() != "Boss" || npc.GetZoneId() != 3 {
@@ -40,16 +38,13 @@ func TestAddRaidBossDrops(t *testing.T) {
 
 	atlas = NewWowDatabase()
 	atlas.Items[1] = &proto.UIItem{Id: 1, Sources: []*proto.UIItemSource{{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{NpcId: 9, ZoneId: 3}}}}}
-	if err := AddRaidBossDrops(atlas, nil); err == nil {
+	if err := AddRaidBossDrops(atlas, loot); err == nil {
 		t.Error("an item AtlasLoot drops: no error")
 	}
 }
 
 // A drop in an instance Forever does not open neither stops the run nor stays on an item or enchant, and other sources stay.
 func TestDropsNotInForever(t *testing.T) {
-	table := overrides.RaidBossDrops
-	t.Cleanup(func() { overrides.RaidBossDrops = table })
-	overrides.RaidBossDrops = []overrides.BossLoot{{Npc: 7, Name: "Boss", Zone: 3, Items: []int32{1}}}
 	zones := DropZonesNotInForever
 	t.Cleanup(func() { DropZonesNotInForever = zones })
 	DropZonesNotInForever = map[int32]bool{4: true}
@@ -57,7 +52,7 @@ func TestDropsNotInForever(t *testing.T) {
 
 	atlas := NewWowDatabase()
 	atlas.Items[1] = &proto.UIItem{Id: 1, Sources: []*proto.UIItemSource{closed}}
-	if err := AddRaidBossDrops(atlas, nil); err != nil {
+	if err := AddRaidBossDrops(atlas, []overrides.BossLoot{{Npc: 7, Name: "Boss", Zone: 3, Items: []int32{1}}}); err != nil {
 		t.Fatalf("a drop in an instance Forever does not open stopped the run: %v", err)
 	}
 	quest := &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{Id: 5}}}
@@ -73,84 +68,77 @@ func TestDropsNotInForever(t *testing.T) {
 	}
 }
 
-// A listed tier token drops as its pieces, and a token no boss lists stops the run.
-func TestAddRaidBossDropsTierTokens(t *testing.T) {
+// A listed tier token gives way to its pieces, and a token no boss lists stops the run.
+func TestResolveRaidBossDrops(t *testing.T) {
 	table := overrides.RaidBossDrops
 	t.Cleanup(func() { overrides.RaidBossDrops = table })
 	overrides.RaidBossDrops = []overrides.BossLoot{{Npc: 7, Name: "Boss", Zone: 3, Items: []int32{1, 50}}}
 
-	atlas := NewWowDatabase()
-	if err := AddRaidBossDrops(atlas, map[int32][]int32{50: {51, 52}}); err != nil {
+	loot, err := ResolveRaidBossDrops(map[int32][]int32{50: {51, 52}})
+	if err != nil {
 		t.Fatal(err)
 	}
-	if atlas.Items[50] != nil {
-		t.Errorf("token 50 took a drop: %v", atlas.Items[50])
+	if len(loot) != 1 || loot[0].Npc != 7 || !slices.Equal(loot[0].Items, []int32{1, 51, 52}) {
+		t.Errorf("loot = %v, want boss 7 with items [1 51 52]", loot)
 	}
-	for _, id := range []int32{1, 51, 52} {
-		if sources := atlas.Items[id].GetSources(); len(sources) != 1 || sources[0].GetDrop().GetNpcId() != 7 {
-			t.Errorf("item %d sources %v, want the boss drop", id, sources)
-		}
+	if !slices.Equal(overrides.RaidBossDrops[0].Items, []int32{1, 50}) {
+		t.Errorf("the override's items became %v", overrides.RaidBossDrops[0].Items)
 	}
 
-	if err := AddRaidBossDrops(NewWowDatabase(), map[int32][]int32{50: {51}, 60: {61}}); err == nil {
+	if _, err := ResolveRaidBossDrops(map[int32][]int32{50: {51}, 60: {61}}); err == nil {
 		t.Error("token 60 no boss lists: no error")
 	}
 }
 
-// A token buys the pieces of its sets in its slot whose classes it covers. A piece no token or two tokens buy, a token
-// buying two pieces of one set or none, and a token the game files lack stop the run.
+// A token buys the pieces of its sets in its slot whose classes it covers. Each case adds one fault that stops the run.
 func TestTierTokenPieces(t *testing.T) {
-	tokens, sets := overrides.TierTokens, overrides.TierTokenSets
-	t.Cleanup(func() { overrides.TierTokens, overrides.TierTokenSets = tokens, sets })
-	chests := map[int32]proto.ItemType{10: proto.ItemType_ItemTypeChest, 11: proto.ItemType_ItemTypeChest}
-	overrides.TierTokens = maps.Clone(chests)
-	overrides.TierTokenSets = []int32{900, 902}
+	tokens := overrides.TierTokens
+	t.Cleanup(func() { overrides.TierTokens = tokens })
 	const warrior, paladin, priest, mage = 1 << 0, 1 << 1, 1 << 4, 1 << 7
-	rows := []tierTokenItem{
-		{id: 10, allowableClass: paladin | priest},
-		{id: 11, allowableClass: mage},
+	chests := map[int32]proto.ItemType{10: proto.ItemType_ItemTypeChest, 11: proto.ItemType_ItemTypeChest}
+	classes := map[int32]int32{10: paladin | priest, 11: mage}
+	pieces := []tierSetPiece{
 		{id: 101, allowableClass: paladin, inventoryType: dbc.INVTYPE_CHEST, itemSet: 900},
 		{id: 102, allowableClass: priest, inventoryType: dbc.INVTYPE_ROBE, itemSet: 902},
 		{id: 103, allowableClass: mage, inventoryType: dbc.INVTYPE_ROBE, itemSet: 900},
-		{id: 105, allowableClass: paladin, inventoryType: dbc.INVTYPE_CHEST, itemSet: 901},
 	}
-	pieces, err := tierTokenPieces(rows)
+
+	overrides.TierTokens = chests
+	bought, err := tierTokenPieces(classes, pieces)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(pieces[10], []int32{101, 102}) || !slices.Equal(pieces[11], []int32{103}) || len(pieces) != 2 {
-		t.Errorf("pieces = %v, want 10: [101 102], 11: [103]", pieces)
+	if !slices.Equal(bought[10], []int32{101, 102}) || !slices.Equal(bought[11], []int32{103}) || len(bought) != 2 {
+		t.Errorf("pieces = %v, want 10: [101 102], 11: [103]", bought)
 	}
 
-	twin := append(slices.Clone(rows), tierTokenItem{id: 104, allowableClass: paladin, inventoryType: dbc.INVTYPE_CHEST, itemSet: 900})
-	if _, err := tierTokenPieces(twin); err == nil {
-		t.Error("a token buying two pieces of one set: no error")
-	}
-
-	legs := append(slices.Clone(rows), tierTokenItem{id: 106, allowableClass: paladin, inventoryType: dbc.INVTYPE_LEGS, itemSet: 900})
-	if _, err := tierTokenPieces(legs); err == nil {
-		t.Error("a piece no token buys: no error")
-	}
-
-	// Token 12 has warrior piece 107 to itself, so piece 101 is the only fault.
-	overrides.TierTokens[12] = proto.ItemType_ItemTypeChest
-	shared := append(slices.Clone(rows),
-		tierTokenItem{id: 12, allowableClass: paladin | warrior},
-		tierTokenItem{id: 107, allowableClass: warrior, inventoryType: dbc.INVTYPE_CHEST, itemSet: 900})
-	if _, err := tierTokenPieces(shared); err == nil {
-		t.Error("a piece two tokens buy: no error")
-	}
-
-	overrides.TierTokens = maps.Clone(chests)
-	overrides.TierTokens[13] = proto.ItemType_ItemTypeHead
-	if _, err := tierTokenPieces(append(slices.Clone(rows), tierTokenItem{id: 13, allowableClass: paladin})); err == nil {
-		t.Error("a token that buys no piece: no error")
-	}
-
-	// Token 14, alone in its slot and with no row, would take the classless piece 108 as its own.
-	overrides.TierTokens = maps.Clone(chests)
-	overrides.TierTokens[14] = proto.ItemType_ItemTypeFeet
-	if _, err := tierTokenPieces(append(slices.Clone(rows), tierTokenItem{id: 108, inventoryType: dbc.INVTYPE_FEET, itemSet: 900})); err == nil {
-		t.Error("a token the game files lack: no error")
+	for _, c := range []struct {
+		name    string
+		tokens  map[int32]proto.ItemType // added to chests
+		classes map[int32]int32          // added to classes
+		pieces  []tierSetPiece           // added to pieces
+	}{
+		{name: "a token buying two pieces of one set",
+			pieces: []tierSetPiece{{id: 104, allowableClass: paladin, inventoryType: dbc.INVTYPE_CHEST, itemSet: 900}}},
+		{name: "a piece no token buys",
+			pieces: []tierSetPiece{{id: 106, allowableClass: paladin, inventoryType: dbc.INVTYPE_LEGS, itemSet: 900}}},
+		{name: "a piece two tokens buy, token 12 buying warrior piece 107 too",
+			tokens:  map[int32]proto.ItemType{12: proto.ItemType_ItemTypeChest},
+			classes: map[int32]int32{12: paladin | warrior},
+			pieces:  []tierSetPiece{{id: 107, allowableClass: warrior, inventoryType: dbc.INVTYPE_CHEST, itemSet: 900}}},
+		{name: "a token that buys no piece",
+			tokens:  map[int32]proto.ItemType{13: proto.ItemType_ItemTypeHead},
+			classes: map[int32]int32{13: paladin}},
+		{name: "a token the game files lack, alone in its slot with the classless piece 108",
+			tokens: map[int32]proto.ItemType{14: proto.ItemType_ItemTypeFeet},
+			pieces: []tierSetPiece{{id: 108, inventoryType: dbc.INVTYPE_FEET, itemSet: 900}}},
+	} {
+		overrides.TierTokens = maps.Clone(chests)
+		maps.Copy(overrides.TierTokens, c.tokens)
+		caseClasses := maps.Clone(classes)
+		maps.Copy(caseClasses, c.classes)
+		if _, err := tierTokenPieces(caseClasses, append(slices.Clone(pieces), c.pieces...)); err == nil {
+			t.Errorf("%s: no error", c.name)
+		}
 	}
 }

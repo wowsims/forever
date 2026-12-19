@@ -21,7 +21,6 @@ import (
 	"github.com/wowsims/forever/tools"
 	"github.com/wowsims/forever/tools/database"
 	"github.com/wowsims/forever/tools/database/dbc"
-	"github.com/wowsims/forever/tools/database/overrides"
 	googleProto "google.golang.org/protobuf/proto"
 )
 
@@ -202,7 +201,11 @@ func main() {
 	}
 
 	raidZones := core.MapMap(raidZoneMaps, func(zone, _ int32) (int32, bool) { return zone, true })
-	if err := database.AddRaidBossDrops(atlaslootDB, tierTokenPieces); err != nil {
+	raidBossDrops, err := database.ResolveRaidBossDrops(tierTokenPieces)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if err := database.AddRaidBossDrops(atlaslootDB, raidBossDrops); err != nil {
 		log.Fatal(err)
 	}
 	pruneAtlasLootDrops(atlaslootDB, raidZones, areaNames)
@@ -257,17 +260,10 @@ func main() {
 			enchantItems[id] = true
 		}
 	}
-	// A tier token is no item of the database, and its pieces stand in for it.
-	for _, boss := range overrides.RaidBossDrops {
-		for _, listed := range boss.Items {
-			ids, token := tierTokenPieces[listed]
-			if !token {
-				ids = []int32{listed}
-			}
-			for _, id := range ids {
-				if db.Items[id] == nil && !enchantItems[id] {
-					log.Fatalf("overrides.RaidBossDrops: the database holds no item %d, listed under %s in zone %d", id, boss.Name, boss.Zone)
-				}
+	for _, boss := range raidBossDrops {
+		for _, id := range boss.Items {
+			if db.Items[id] == nil && !enchantItems[id] {
+				log.Fatalf("overrides.RaidBossDrops: the database holds no item %d, listed under %s in zone %d", id, boss.Name, boss.Zone)
 			}
 		}
 	}
