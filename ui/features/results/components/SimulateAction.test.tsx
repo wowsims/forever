@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { SimulateAction } from './SimulateAction';
 
-vi.mock('../../../tracking/utils', () => ({ trackEvent: vi.fn() }));
+vi.mock('../../../tracking/utils', () => ({ trackEvent: vi.fn(), trackSimOutcome: vi.fn() }));
 
 const setup = ({ powerTools = true } = {}) => {
 	let finishRun = () => {};

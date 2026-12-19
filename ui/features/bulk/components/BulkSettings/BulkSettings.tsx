@@ -1,6 +1,7 @@
 import { PrecisionCog } from '@features/components/PrecisionCog';
 import { EnchantPresets } from '@features/enchant-presets/components/EnchantPresets';
 import { SimEncounterPicker } from '@features/encounter/components/SimEncounterPicker';
+import { PrecisionMetric } from '@generated/proto/api';
 import { ItemSlot } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { BulkSimItemSlot, getBulkPlayerCanDualWield } from '@sim/bulk/utils';
@@ -17,6 +18,7 @@ import { RunCard } from '@ui-kit/RunCard';
 import { Spinner } from '@ui-kit/Spinner';
 import { type ReactNode, useEffect, useId } from 'react';
 
+import { trackEvent } from '../../../../tracking/utils';
 import { useBulkBuildsPlan } from '../../context/BulkBuildsContext';
 import { useDropsSetup } from '../../context/DropsSetupContext';
 import { useBulkMode } from '../../hooks/useBulkMode';
@@ -309,7 +311,11 @@ const useRunCard = () => {
 				options={offered}
 				value={shown}
 				disabled={isRunning}
-				onChange={metric => setRankingMetric(host.player, runMode, PRECISION_METRICS[metric])}
+				onChange={metric => {
+					if (runMode === 'drops')
+						trackEvent({ action: 'settings', category: 'drops', label: 'metric', value: PrecisionMetric[PRECISION_METRICS[metric]] });
+					setRankingMetric(host.player, runMode, PRECISION_METRICS[metric]);
+				}}
 			/>
 		) : null;
 	return { ready, isRunning, powerTools, limits: bulkRunLimits(host.sim.isNative, powerTools), rankingMetric, onRun: () => void runBulkBatch(host) };

@@ -2,6 +2,7 @@ import i18n from '@i18n/config';
 import { usePlayer } from '@sim/context/SimHostContext';
 import { NumberField } from '@ui-kit/TextField';
 
+import { trackEvent } from '../../../../tracking/utils';
 import { useBulkState } from '../../hooks/useBulkState';
 import { setDropsTarget } from '../../model/drops/settings';
 
@@ -33,5 +34,13 @@ export const DropsTargetFieldView = ({ value, onChange }: DropsTargetFieldViewPr
 export const DropsTargetField = () => {
 	const player = usePlayer();
 	const value = useBulkState(slice => slice.dropsTarget);
-	return <DropsTargetFieldView value={value} onChange={target => setDropsTarget(player, target)} />;
+	return (
+		<DropsTargetFieldView
+			value={value}
+			onChange={target => {
+				trackEvent({ action: 'settings', category: 'drops', label: 'target', value: target });
+				setDropsTarget(player, target);
+			}}
+		/>
+	);
 };

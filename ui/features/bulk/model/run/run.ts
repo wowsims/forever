@@ -18,7 +18,7 @@ import { BULK_SIM_DEFAULT_TOP_RESULTS } from '@sim/wasm/bulk_sim/constants_auto_
 import { estimateBulkSimIterations, estimateRankToBaselineIterations } from '@sim/wasm/bulk_sim/estimate';
 import { toastManager } from '@ui-kit/Toast';
 
-import { trackEvent } from '../../../../tracking/utils';
+import { trackEvent, trackSimOutcome } from '../../../../tracking/utils';
 import { bulkBuildPlan, type BulkBuildStep, bulkBuildStep, bulkBundlePlans, bulkGearSetSetups, bulkPlanRuns } from '../builds/builds';
 import { bulkBundleRuns, pickableBulkBundleParts } from '../builds/bundles';
 import { bulkEnchantPickEntries, bulkEnchantPickRuns } from '../builds/enchant_picks';
@@ -26,6 +26,7 @@ import { bulkEncounterRuns, pickableBulkEncounters } from '../builds/encounters'
 import { dropsCacheHits, dropsUncachedRequest, dropsUncachedSettings, storeDropsRows, withDropsCachedRows } from '../drops/cache';
 import { dropsCombinedCandidates, dropsCombinedGains, dropsCombinedSets } from '../drops/combined';
 import { dropsRequest, dropsRequestKey } from '../drops/request';
+import { dropsNamesOf, dropsZoneGroups } from '../drops/sources';
 import { createBulkSettingsProto } from '../gear/settings';
 import { BULK_MODE_FIELDS, bulkRunMode } from '../mode';
 import { type BulkFinishedRequest, rankEncounterResults } from '../results/results';
@@ -310,6 +311,8 @@ interface BulkModeRun {
 	lastStep?: BulkStepRow & { run: (entries: readonly BulkEncounterResults[], runStep: RunStep) => Promise<void> };
 	/** Wraps how the plan's requests are sent, from the gear the run starts on. */
 	sendWith?: (send: SendRequest, baseGear: Gear) => SendRequest;
+	/** Sends the mode's own analytics events once the run starts. */
+	track?: () => void;
 	/** The mode's own fields beside its results. */
 	fields?: () => Partial<Omit<BulkSlice, 'v'>>;
 }
@@ -461,12 +464,44 @@ const dropsModeRun = (host: IndividualSimHost<any>, current: CurrentBuild, runMe
 	return {
 		plan,
 		topResults: 0,
+		track: () => {
+			const groups = dropsZoneGroups(runSources, dropsNamesOf(player.sim.db));
+			trackEvent({
+				action: 'sim',
+				category: 'drops',
+				label: 'run',
+				value: runSelected.length,
+				additionalData: {
+					item_count: runSelected.length,
+					sources: runSources.length,
+					zones: groups.length,
+					combined_gain: String(slice.dropsCombinedGain),
+				},
+			});
+			for (const group of groups)
+				trackEvent({
+					action: 'sim',
+					category: 'drops_zone',
+					label: group.name,
+					additionalData: { source_type: group.sourceType, sources: group.keys.length },
+				});
+		},
 		lastStep: slice.dropsCombinedGain ? { row: plan[0].steps[0].row, group: 1, run: runCombined } : undefined,
 		// The recount after the store moves the cached rows from the count to the held count.
 		sendWith: (send, baseGear) => async request => {
 			const hits = await dropsCacheHits(sim, request.bulkSettings, request.overrides);
 			if (!hits) return send(request);
 			const uncached = dropsUncachedRequest(request.bulkSettings, request.overrides, hits);
+			trackEvent({
+				action: 'sim',
+				category: 'drops',
+				label: 'cache',
+				value: hits.rows.size,
+				additionalData: {
+					cached: sumOf([...hits.rows.values()].map(rows => rows.length)),
+					simmed: uncached.bulkSettings.items.length,
+				},
+			});
 			const result = await send(uncached);
 			await storeDropsRows(hits, uncached.bulkSettings, result, baseGear);
 			await refreshBulkCombinations(host);
@@ -538,7 +573,10 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 		category: 'simulate',
 		label: 'batch',
 		value: builds ? plan.flatMap(encounterPlan => encounterPlan.steps.flatMap(step => step.requests)).length : bulkState(player).combinations,
+		additionalData: { mode: runMode },
 	});
+	mode.track?.();
+	const startedAt = Date.now();
 
 	run.isCancelling = false;
 	const planSteps = plan.flatMap(encounterPlan => encounterPlan.steps);
@@ -617,6 +655,18 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 		}
 	} finally {
 		const wasCancelling = run.isCancelling;
+		const failure = runError === null ? undefined : String(runError instanceof Error ? runError.message : runError);
+		// Stat weights and the stat sweep abort every request. The batch then ends on an aborted outcome, which `runCoreBulkSim` throws with no message.
+		const cancelled = wasCancelling || failure === '';
+		trackSimOutcome(
+			'simulate',
+			cancelled ? 'batch_cancel' : failure !== undefined ? 'batch_error' : 'batch_complete',
+			startedAt,
+			cancelled ? undefined : failure,
+			{
+				mode: runMode,
+			},
+		);
 		if (wasCancelling || runError) {
 			await abortBulkSimWork(host);
 		}
