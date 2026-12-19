@@ -12138,6 +12138,18 @@
 								"unit": {
 									"type": "string"
 								},
+								"unit_moving": {
+									"type": "string"
+								},
+								"moving": {
+									"type": "string"
+								},
+								"target": {
+									"type": "string"
+								},
+								"no_target": {
+									"type": "string"
+								},
 								"cast": {
 									"type": "string"
 								},
@@ -12183,6 +12195,10 @@
 								"time_label",
 								"time",
 								"unit",
+								"unit_moving",
+								"moving",
+								"target",
+								"no_target",
 								"cast",
 								"zones",
 								"rings"

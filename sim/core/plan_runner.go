@@ -595,6 +595,10 @@ func (wave *planWave) spawn(sim *Simulation) {
 		target.SetHealthCurve(sim, sim.CurrentTime, lifetime, wave.knots[:]...)
 		sim.Encounter.ScheduleAddRaidDebuffs(sim, target, !wave.config.HoldDebuffs, delay, jitter)
 		target.Enable(sim)
+		// The results page's movement view starts each add's life at this line and its walk-in from the seconds.
+		if sim.Log != nil {
+			target.Log(sim, "Encounter plan: spawns from wave %s, walking in for %.3fs.", wave.name(), walkIn.Seconds())
+		}
 	}
 	if sim.Log != nil {
 		sim.Log("Encounter plan: wave %s spawned %d adds.", wave.name(), numAdds)

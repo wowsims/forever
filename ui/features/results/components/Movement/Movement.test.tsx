@@ -12,10 +12,11 @@ import { Movement } from './Movement';
 const state = vi.hoisted(() => ({ result: null as SimResultData | null }));
 vi.mock('../../hooks/useSimResult', () => ({ useSimResult: () => state.result }));
 
-// One player `p` with a cat and a ranged weapon of the given type.
+// One player `p` with a cat and a ranged weapon of the given type, against Onyxia and a whelp of the plan.
 const runOf = async (text: string, ranged = RangedWeaponType.RangedWeaponTypeBow): Promise<SimResultData> => {
 	const logs = await parseAll(RaidSimResult.create({ logs: text.trim().replace(/^\s+/gm, '') }));
-	const of = (pet: boolean) => logs.filter((log: CombatLog) => log.source && log.source.isPet === pet);
+	const of = (pet: boolean) => logs.filter((log: CombatLog) => log.source && !log.source.isTarget && log.source.isPet === pet);
+	const targetLogs = (index: number) => logs.filter((log: CombatLog) => log.source?.isTarget && log.source.index === index);
 	return {
 		result: {
 			request: RaidSimRequest.create({
@@ -37,13 +38,17 @@ const runOf = async (text: string, ranged = RangedWeaponType.RangedWeaponTypeBow
 						},
 					],
 				},
+				encounter: { targets: [{ name: 'Onyxia' }] },
 			}),
 			logs,
 			firstIterationDuration: 30,
 			getRaidIndexedPlayers: () => [
 				{ name: 'p', index: 0, logs: of(false), castLogs: buildCastLogs(of(false)), pets: [{ name: 'Cat', logs: of(true) }] },
 			],
-			getTargets: () => [{ name: 'Target 1' }],
+			getTargets: () => [
+				{ index: 0, name: 'Target 1', targetName: 'Onyxia', planAddName: null, logs: targetLogs(0) },
+				{ index: 1, name: 'Target 2', targetName: 'Onyxian Whelp', planAddName: 'Whelps · Onyxian Whelp', logs: targetLogs(1) },
+			],
 		},
 		filter: {},
 	} as unknown as SimResultData;
@@ -76,7 +81,7 @@ describe('Movement', () => {
 		state.result = await runOf(WEAVE);
 		const { container } = render(<Movement active />);
 
-		expect(screen.getByRole('img', { name: 'The player and pets around the target' })).toBeTruthy();
+		expect(screen.getByRole('img', { name: "The player, its pets and the targets around the player's target" })).toBeTruthy();
 		expect(slider().getAttribute('aria-valuetext')).toBe('-10.00 s');
 		expect(screen.getByText('p: 12.00 yd')).toBeTruthy();
 		expect(zone(container)?.textContent).toBe('At range');
@@ -106,5 +111,42 @@ describe('Movement', () => {
 		expect(screen.queryByRole('slider')).toBeNull();
 		rerender(<Movement active />);
 		expect(screen.getByRole('slider')).toBeTruthy();
+	});
+
+	it("names the player's target and says when the player walks in place, with no walk to another distance", async () => {
+		state.result = await runOf(`
+			[1.00] [p (#1)] [Target 1] {OtherID: 3, Tag: 1} Hit for 10.000 damage (SpellSchool: 1). (Threat: 10.000)
+			[5.00] [Target 1] Downtime starts (debuffs cleared: true).
+			[5.00] [Target 2] Encounter plan: spawns from wave Whelps, walking in for 2.000s.
+			[6.00] [p (#1)] Walking from 12.00 to 12.00 yards over 2.000s
+			[7.00] [Target 2] Encounter plan: in melee reach after walking in.
+			[7.50] [p (#1)] [Target 2] {OtherID: 3, Tag: 1} Hit for 10.000 damage (SpellSchool: 1). (Threat: 10.000)
+			[8.00] [p (#1)] Stopped walking at 12.00 yards
+		`);
+		render(<Movement active />);
+
+		fireEvent.change(slider(), { target: { value: '2' } });
+		expect(screen.getByText('Attacking Onyxia')).toBeTruthy();
+		expect(screen.queryByText('Moving')).toBeNull();
+
+		fireEvent.change(slider(), { target: { value: '6.5' } });
+		expect(screen.getByText('Attacking no target')).toBeTruthy();
+		expect(screen.getByText('Moving')).toBeTruthy();
+		expect(screen.getByText('p: 12.00 yd')).toBeTruthy();
+
+		fireEvent.change(slider(), { target: { value: '7.6' } });
+		expect(screen.getByText('Attacking Whelps · Onyxian Whelp')).toBeTruthy();
+	});
+
+	it('shows a fight whose targets come and go even when no unit walked', async () => {
+		state.result = await runOf('[5.00] [Target 1] Downtime starts (debuffs cleared: true).');
+		render(<Movement active />);
+		expect(screen.getByRole('slider')).toBeTruthy();
+	});
+
+	it('shows no playback when no unit walked and the one target stayed up', async () => {
+		state.result = await runOf('[1.00] [p (#1)] [Target 1] {OtherID: 3, Tag: 1} Hit for 10.000 damage (SpellSchool: 1). (Threat: 10.000)');
+		render(<Movement active />);
+		expect(screen.queryByRole('slider')).toBeNull();
 	});
 });
