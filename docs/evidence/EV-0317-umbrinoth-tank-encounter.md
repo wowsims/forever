@@ -7,7 +7,7 @@
 - Game build: 1.60.1.71427 by report date and region. Blizzard excluded Umbrinoth from the December 16 raid adjustments.
   These are other players' reports, and the boss's melee and spell timing are server-side.
 - Date: 2026-12-15 to 2026-12-17, Pacific time.
-- Pull request: pending.
+- Pull request: #1703
 
 ## Melee
 
