@@ -9,6 +9,8 @@ import { onyxiaEncounterProto } from '@sim/raid/onyxia';
 import { OtherDefaults as SimUIOtherDefaults } from '@sim/spec_config';
 
 import GenericApl from './apls/default.apl.json';
+import BiSBalancedGearJson from './gear_sets/bis_balanced.gear.json';
+import BiSOffensiveGearJson from './gear_sets/bis_offensive.gear.json';
 import PreBiSBalancedGearJson from './gear_sets/prebis_balanced.gear.json';
 import PreBiSOffensiveGearJson from './gear_sets/prebis_offensive.gear.json';
 
@@ -29,9 +31,14 @@ export const PreBiSOffensiveGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSO
 // makes a level 63 boss unable to crit.
 export const PreBiSBalancedGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSBalancedGearJson, { group: 'Balanced' });
 
+// Gear from Hyjal Summit, the Barrow Deeps, Onyxia and phase 1 PvP, ranked on DPS against TMI on Onyxia. The Offensive
+// set wears the Offensive enchants and a leather head and wrist for their threat. The Balanced set is all plate.
+export const BiSOffensiveGear = PresetUtils.makePresetGear('BiS', BiSOffensiveGearJson, { group: 'Offensive' });
+export const BiSBalancedGear = PresetUtils.makePresetGear('BiS', BiSBalancedGearJson, { group: 'Balanced' });
+
 export const OffensiveTalents = PresetUtils.makePresetTalents('Offensive', SavedTalents.create({ talentsString: '3-0505000501-050032120331021351' }));
 
-export const BalancedTalents = PresetUtils.makePresetTalents('Balanced', SavedTalents.create({ talentsString: '05-05050005-150531120300001351' }));
+export const BalancedTalents = PresetUtils.makePresetTalents('Balanced', SavedTalents.create({ talentsString: '04-05050005-050530120301021351' }));
 
 export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - P1', onyxiaEncounterProto(), ONYXIA_HEALING_MODEL);
 
@@ -75,25 +82,85 @@ export const PreBiSBalancedEpWeights = PresetUtils.makePresetEpWeights(
 		{
 			[Stat.StatStamina]: 1.15,
 			[Stat.StatHP5]: 0.07,
-			[Stat.StatStrength]: 0.63,
-			[Stat.StatAgility]: 0.58,
+			[Stat.StatStrength]: 0.62,
+			[Stat.StatAgility]: 0.56,
 			[Stat.StatAttackPower]: 0.27,
 			[Stat.StatHitRating]: 0.04,
-			[Stat.StatCritRating]: 0.43,
-			[Stat.StatHasteRating]: 0.26,
-			[Stat.StatExpertiseRating]: 2.06,
+			[Stat.StatCritRating]: 0.44,
+			[Stat.StatHasteRating]: 0.27,
+			[Stat.StatExpertiseRating]: 2.16,
 			[Stat.StatArmorPenetration]: 0.11,
-			[Stat.StatDefenseRating]: 0.41,
+			[Stat.StatDefenseRating]: 0.32,
 			[Stat.StatBlockRating]: 0,
-			[Stat.StatBlockValue]: 0.8,
-			[Stat.StatDodgeRating]: 0.11,
-			[Stat.StatParryRating]: 0.13,
+			[Stat.StatBlockValue]: 0.74,
+			[Stat.StatDodgeRating]: 0.09,
+			[Stat.StatParryRating]: 0.11,
 			[Stat.StatArmor]: 0.07,
 			[Stat.StatBonusArmor]: 0.07,
 			[Stat.StatArmorNoMods]: 0.07,
 		},
 		{
-			[PseudoStat.PseudoStatMainHandDps]: 1.38,
+			[PseudoStat.PseudoStatMainHandDps]: 1.39,
+		},
+	),
+);
+
+// Measured on each BiS set the same way. The Balanced set sits at 7.3% hit, under the 8% cap, where hit is worth its
+// value below it.
+export const BiSOffensiveEpWeights = PresetUtils.makePresetEpWeights(
+	'BiS - Offensive',
+	Stats.fromMap(
+		{
+			[Stat.StatStamina]: 1.15,
+			[Stat.StatHP5]: 0.07,
+			[Stat.StatStrength]: 0.64,
+			[Stat.StatAgility]: 0.74,
+			[Stat.StatAttackPower]: 0.27,
+			[Stat.StatHitRating]: 0.02,
+			[Stat.StatCritRating]: 0.47,
+			[Stat.StatHasteRating]: 0.33,
+			[Stat.StatExpertiseRating]: 0.95,
+			[Stat.StatArmorPenetration]: 0.12,
+			[Stat.StatDefenseRating]: 0.61,
+			[Stat.StatBlockRating]: 0,
+			[Stat.StatBlockValue]: 1.1,
+			[Stat.StatDodgeRating]: 0.28,
+			[Stat.StatParryRating]: 0.27,
+			[Stat.StatArmor]: 0.1,
+			[Stat.StatBonusArmor]: 0.1,
+			[Stat.StatArmorNoMods]: 0.1,
+		},
+		{
+			[PseudoStat.PseudoStatMainHandDps]: 1.35,
+		},
+	),
+);
+
+export const BiSBalancedEpWeights = PresetUtils.makePresetEpWeights(
+	'BiS - Balanced',
+	Stats.fromMap(
+		{
+			[Stat.StatStamina]: 1.15,
+			[Stat.StatHP5]: 0.07,
+			[Stat.StatStrength]: 0.63,
+			[Stat.StatAgility]: 0.66,
+			[Stat.StatAttackPower]: 0.27,
+			[Stat.StatHitRating]: 0.68,
+			[Stat.StatCritRating]: 0.49,
+			[Stat.StatHasteRating]: 0.28,
+			[Stat.StatExpertiseRating]: 0.79,
+			[Stat.StatArmorPenetration]: 0.12,
+			[Stat.StatDefenseRating]: 0.5,
+			[Stat.StatBlockRating]: 0,
+			[Stat.StatBlockValue]: 0.95,
+			[Stat.StatDodgeRating]: 0.2,
+			[Stat.StatParryRating]: 0.22,
+			[Stat.StatArmor]: 0.08,
+			[Stat.StatBonusArmor]: 0.08,
+			[Stat.StatArmorNoMods]: 0.08,
+		},
+		{
+			[PseudoStat.PseudoStatMainHandDps]: 1.32,
 		},
 	),
 );
@@ -134,6 +201,20 @@ export const DefaultConsumables = ConsumesSpec.create({
 	offensivePotId: Consumables.MajorFrenzyPotion.id,
 });
 
+export const BiSConsumables = ConsumesSpec.create({
+	flaskId: Consumables.FlaskOfTheTitans.id,
+	foodId: Consumables.SmokedDesertDumplings.id,
+	conjuredId: Consumables.MajorHealthstone9421.id,
+	explosiveId: Consumables.SAFTCleverDynamite.id,
+	// The stone fits any weapon type.
+	mhImbueId: Consumables.ElementalSharpeningStone.id,
+	extraIds: [Consumables.RumseyRumBlackLabel.id, Consumables.JujuPower.id, Consumables.JujuMight.id, Consumables.ROIDS.id, Consumables.DragonbreathChili.id],
+	elixirIds: [Consumables.ElixirOfTheMongoose.id, Consumables.ElixirOfThePhalanx.id, Consumables.GiftOfArthas.id],
+	resourcePotId: Consumables.MightyRagePotion.id,
+	defensivePotId: Consumables.GreaterStoneshieldPotion.id,
+	offensivePotId: Consumables.MajorFrenzyPotion.id,
+});
+
 // The healing Ancient of Decay's tanks receive, overhealing included (EV-0287). The default target deals only his melee,
 // so the HPS is a warrior's healing per damage taken in those logs times what this spec takes from the default target.
 export const OtherDefaults: Partial<SimUIOtherDefaults> = {
@@ -160,4 +241,22 @@ export const PreBiSBalancedBuild = PresetUtils.makePresetBuild('Pre-BiS', {
 	rotation: ROTATION_DEFAULT,
 	epWeights: PreBiSBalancedEpWeights,
 	settings: { name: 'Pre-BiS - Balanced', consumables: DefaultConsumables },
+});
+
+export const BiSOffensiveBuild = PresetUtils.makePresetBuild('BiS', {
+	group: 'Offensive',
+	gear: BiSOffensiveGear,
+	talents: OffensiveTalents,
+	rotation: ROTATION_DEFAULT,
+	epWeights: BiSOffensiveEpWeights,
+	settings: { name: 'BiS - Offensive', consumables: BiSConsumables },
+});
+
+export const BiSBalancedBuild = PresetUtils.makePresetBuild('BiS', {
+	group: 'Balanced',
+	gear: BiSBalancedGear,
+	talents: BalancedTalents,
+	rotation: ROTATION_DEFAULT,
+	epWeights: BiSBalancedEpWeights,
+	settings: { name: 'BiS - Balanced', consumables: BiSConsumables },
 });
