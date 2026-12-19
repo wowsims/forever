@@ -9,7 +9,7 @@
   dates them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is
   not recorded
 - Date: 2026-11-18 to 2026-12-18
-- Pull request: #TBD
+- Pull request: #1705
 
 ## Method
 

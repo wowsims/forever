@@ -550,6 +550,6 @@ The count is EV-0136 §Count of the 2026-11-24 to 2026-12-14 reports, run on thi
   dates them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is
   not recorded
 - Date: 2026-11-08 to 2026-12-18
-- Pull request: #TBD
+- Pull request: #1705
 
 The count is EV-0136 §Count of the 2026-11-08 to 2026-12-18 reports, run on these weapons.

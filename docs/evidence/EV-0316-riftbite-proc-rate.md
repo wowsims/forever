@@ -148,7 +148,7 @@ and for at most 10 s:
 - Game build: 1.60.1.71427 and 1.60.1.71542 from 2026-12-18 00:58 UTC, by each report's start. The reports are other
   players', so the hotfix each player ran is not recorded
 - Date: 2026-12-15 23:53 to 2026-12-18 23:23 UTC, by report start and end
-- Pull request: #TBD
+- Pull request: #1705
 
 The rate is EV-0136 §Count of the 2026-11-08 to 2026-12-18 reports, run on this weapon. Count the proc's outcomes and
 sizes over the count's runs. These are the report and actor pairs that `runs_detail` lists in
