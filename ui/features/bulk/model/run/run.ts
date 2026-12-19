@@ -470,7 +470,12 @@ const dropsModeRun = (host: IndividualSimHost<any>, current: CurrentBuild, runMe
 				category: 'drops',
 				label: 'run',
 				value: runSelected.length,
-				additionalData: { items: runSelected.length, sources: runSources.length, zones: groups.length, combined_gain: slice.dropsCombinedGain ? 1 : 0 },
+				additionalData: {
+					item_count: runSelected.length,
+					sources: runSources.length,
+					zones: groups.length,
+					combined_gain: slice.dropsCombinedGain ? 1 : 0,
+				},
 			});
 			for (const group of groups)
 				trackEvent({
