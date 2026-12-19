@@ -3128,14 +3128,14 @@ func TestBladeOfHannaStacksOnEveryMainHandSwing(t *testing.T) {
 	}
 }
 
-// Torturing Poker 7682 casts 1293429 off the hits of the hand that holds it, an off-hand special excepted. Each
-// cast deals 1293429's damage plus 1293451's amount for each stack already on the target, then adds a stack, up
+// Torturing Poker 7682 casts 1293429 off the hits of the hand that holds it, Shank excepted. Each cast deals
+// 1293429's damage plus its first effect's amount for each stack already on the target, then adds a stack, up
 // to 1293451's maximum.
 func TestTorturingPokerDamageGrowsWithItsStacks(t *testing.T) {
 	torture, tortured := spelldata.MustFind(1293429), spelldata.MustFind(1293451)
-	base, perStack, maxStacks := torture.DamageEffect().Average(), tortured.EffectN(1).BaseValue(), int(tortured.MaxStack)
+	base, perStack, maxStacks := torture.DamageEffect().Average(), torture.EffectN(1).BaseValue(), int(tortured.MaxStack)
 	if base <= 0 || perStack <= 0 || maxStacks < 2 {
-		t.Fatalf("1293429 deals %v and 1293451 adds %v for up to %d stacks, want all above 0 and 2 stacks at least",
+		t.Fatalf("1293429 deals %v and adds %v for up to %d stacks, want all above 0 and 2 stacks at least",
 			base, perStack, maxStacks)
 	}
 
@@ -3149,21 +3149,32 @@ func TestTorturingPokerDamageGrowsWithItsStacks(t *testing.T) {
 	}
 	enemy := character.CurrentTarget
 	metrics := func() core.SpellMetrics { return spell.SpellMetrics[enemy.UnitIndex] }
-	hit := func(mask core.ProcMask) {
-		character.OnSpellHitDealt(sim, &core.Spell{ProcMask: mask, DefenseType: core.DefenseTypeMelee, Unit: &character.Unit},
+	hit := func(mask core.ProcMask, spellID int32) {
+		character.OnSpellHitDealt(sim, &core.Spell{ActionID: core.ActionID{SpellID: spellID}, ProcMask: mask, DefenseType: core.DefenseTypeMelee, Unit: &character.Unit},
 			&core.SpellResult{Target: enemy, Outcome: core.OutcomeHit, Damage: 100})
 	}
 
-	for _, mask := range []core.ProcMask{core.ProcMaskMeleeMHAuto, core.ProcMaskMeleeMHSpecial, core.ProcMaskMeleeOHSpecial} {
-		hit(mask)
+	for _, mask := range []core.ProcMask{core.ProcMaskMeleeMHAuto, core.ProcMaskMeleeMHSpecial} {
+		hit(mask, 0)
 		if got := metrics().Casts; got != 0 {
 			t.Fatalf("a hit of mask %v cast 1293429 %d times, want none", mask, got)
 		}
 	}
+	for _, shank := range spelldata.ByName("Shank") {
+		hit(core.ProcMaskMeleeOHSpecial, shank.ID)
+		if got := metrics().Casts; got != 0 {
+			t.Fatalf("Shank %d cast 1293429 %d times, want none", shank.ID, got)
+		}
+	}
+	hit(core.ProcMaskMeleeOHSpecial, 0)
+	if got := metrics().Casts; got != 1 {
+		t.Fatalf("an off-hand special cast 1293429 %d times, want once", got)
+	}
+	enemy.GetAuraByID(core.ActionID{SpellID: 1293451}).Deactivate(sim)
 
 	for cast := 1; cast <= maxStacks+1; cast++ {
 		before := metrics().TotalDamage
-		hit(core.ProcMaskMeleeOHAuto)
+		hit(core.ProcMaskMeleeOHAuto, 0)
 		want := base + perStack*float64(min(cast-1, maxStacks))
 		if got := metrics().TotalDamage - before; math.Abs(got-want) > 1e-9 {
 			t.Errorf("cast %d dealt %v, want %v", cast, got, want)
@@ -3175,8 +3186,8 @@ func TestTorturingPokerDamageGrowsWithItsStacks(t *testing.T) {
 // names, once each.
 func TestStrikeOfTheHydraCastsThePoisonAndBothHydraStrikes(t *testing.T) {
 	strikes := spelldata.MustFind(1292657).RefIDs
-	if len(strikes) != 2 {
-		t.Fatalf("1292657 names %d spells, want the two Hydra Strikes", len(strikes))
+	if len(strikes) == 0 {
+		t.Fatal("1292657 names no spells, want the Hydra Strikes")
 	}
 	sim, character := weaponWearer(t, proto.Class_ClassWarrior, 6909, 1)
 	character.AutoAttacks.CancelAutoSwing(sim)

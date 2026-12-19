@@ -75,8 +75,8 @@ The rate comes from one paladin, so it is observed.
 
 31,772 procs on 177,371 rolling hits, 125 wearers, 132 runs, in the main hand: all hits 3.838 [3.783, 3.894].
 
-- Observed: the lone-unit rates below agree with the all-hits rate only on a rerun that leaves the drain's heals out of
-  the proc marks, which the sweep analyzer does not do yet. Rogues and warriors read apart.
+- Observed: the classes read apart, rogues 3.956 against warriors 3.728, with intervals that do not meet. The lone-unit
+  rates below, with the drain's heals left out of the proc marks, agree with the all-hits rate.
 - Drain heals: the drain 16603 is a periodic leech. The sweep analyzer reads a lone unit's proc marks off the drain's
   events that are not ticks, so the leech's heals on the wearer, one a second while a drain runs, count as marks. They
   break lone units and stretch the travel window to [-10, 953] ms, and its lone rates read 8.57 (one-hand white) and

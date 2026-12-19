@@ -10,7 +10,7 @@
   dates them; §Shell Launcher Shotgun gives the reports' builds. The reports are other players', so the hotfix each
   player ran is not recorded
 - Date: 2026-11-13 to 2026-12-19
-- Pull request: #1231 for the method, #1720 for this count
+- Pull request: #1720
 
 ## Method
 

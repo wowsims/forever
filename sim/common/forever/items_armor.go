@@ -33,7 +33,7 @@ func init() {
 		charge := character.RegisterSpell(config)
 
 		// The block is the tooltip's, and full blocks still fire it. It fires on every block, the game files' chance,
-		// where logs read it on about 80% of blocks within 20 s of its last proc (EV-0322).
+		// more often than the logs read (EV-0322).
 		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(22618), func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
 			charge.Cast(sim, spell.Unit)
 		})

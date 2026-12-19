@@ -321,8 +321,7 @@ per minute on cast time.
 - All wearers: 1.981 [1.934, 2.028], 7,761 procs on 151,401 rolls, 117 wearers, with the hybrids.
 - Window: [-20, 1800] ms. After a lone landing the proc logs a median 559 ms later, 98th percentile 1,767 ms (65 procs).
   Cooldown: 1,000 ms.
-- Landings with no cast of their own, lone units: Ignite 2 of 1,149. None reads as a roll: each gives under half the
-  procs a 1.5 s roll predicts, or under 5 are predicted.
+- Landings with no cast of their own, lone units: Ignite 2 of 1,149.
 - Short window: the proc is a missile, and a [-20, 1300] ms window cuts the tail of its delays. On that window the
   casters read 1.936 [1.892, 1.978] on 7,545 procs and the lone casters 1.988 [1.874, 2.100] on 1,236.
 - Game build: 1.60.1.71346 in 93 reports, 71427 in 64 and 71542 in 6.
@@ -351,8 +350,7 @@ per minute on cast time.
 - Flat chance: 6.97% [6.71, 7.22] a roll. Cast time fits better, by 93.7 [39.0, 160.5] in log-likelihood.
 - All wearers: 2.617 [2.536, 2.704], 8,966 procs on 128,673 rolls, 99 wearers, with the hybrids, hunters and paladins.
 - Window: [-20, 1800] ms. After a lone landing the proc logs a median 332 ms later, 98th percentile 1,117 ms (60 procs).
-- Landings with no cast of their own, lone units: Ignite 0 of 1,191. None reads as a roll: each gives under half the
-  procs a 1.5 s roll predicts, or under 5 are predicted.
+- Landings with no cast of their own, lone units: Ignite 0 of 1,191.
 - Short window: the Nature 1308131 is a missile. On a [-20, 1300] ms window the casters read 2.589 [2.512, 2.667] on
   8,763 procs and the lone casters 2.496 [2.278, 2.704] on 957.
 - Weapon side: wearers with one weapon roll nothing on their melee landings, 2 procs on 8,517 landings.

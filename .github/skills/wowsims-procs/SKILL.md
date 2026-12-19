@@ -134,18 +134,17 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
   second class to call the rate final.
 - **A missile proc whose failed outcomes log late reads its credit window off its landed outcomes** (owner ruling,
   2026-12-14, EV-0136 for Witchfury and Nightblade).
-- **Lone Shank units are an off-hand weapon's specials rate** (owner ruling, 2026-12-19). Shank rolls the off hand
-  alone, so it checks a weapon worn in the off hand that no one-hand white rate can check (EV-0136 for Frightalon).
-- **One warrior beside the shamans makes the second class** (owner ruling, 2026-12-19). One warrior beside 25 shamans
-  measures The Judge's Gavel (EV-0221).
-- **A chain proc's rate counts each chain once** (owner ruling, 2026-12-19). If a proc strikes 2 enemies in a chain,
-  its rate is per proc, not per strike (EV-0136 for Thornspike). Code that strikes each enemy of the chain rolls that
-  rate once.
+- **Lone Shank units are an off-hand weapon's specials rate** (owner ruling, 2026-12-19). A lone unit is a rolling hit
+  with no other event of the wearer within the credit window's far edge either side. Shank rolls the off hand alone,
+  so it checks a weapon worn in the off hand that no one-hand white rate can check (EV-0136 for Frightalon).
+- **One warrior beside the shamans makes the second class** (owner ruling, 2026-12-19, EV-0221 for The Judge's Gavel).
+- **A chain proc's rate counts each chain once** (owner ruling, 2026-12-19, EV-0136 for Thornspike). Code that strikes
+  each enemy of the chain rolls that rate once.
 - **Spells a proc casts beside its own spell join its proc set** (owner ruling, 2026-12-19). They count with it as one
-  proc and break no unit's lone-ness (EV-0136 for Strike of the Hydra's two Hydra Strikes).
-- **A leech's heals on the wearer are no proc marks.** They log one a second while the leech runs, with no tick flag,
-  so they read as new procs. Counted as marks, they break lone units and stretch the window (EV-0228 for Demonfork,
-  EV-0321 for Spire of Hakkar).
+  proc, and a unit that holds them stays lone (EV-0136 for Strike of the Hydra's two Hydra Strikes).
+- **A leech's heals on the wearer are no proc marks** (owner ruling, 2026-12-19). They log one a second while the
+  leech runs, with no tick flag, so they read as new procs. Counted as marks, they break lone units and stretch the
+  window (EV-0228 for Demonfork, EV-0321 for Spire of Hakkar).
 - **An unstated rate follows the carry-over ruling** in `references/rulings.md`. Its `Source` sets the rate's
   `ProcRateStatus` (`proto/ui.proto`, set by `rateOrigin` and `knownRates` in `tools/database/gen_effects.go`). The gear
   tab's notice shows the status (`ui/features/gear/item_notices.tsx`). The values of `Source`:

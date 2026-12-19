@@ -113,8 +113,7 @@ y7zwF9TbN6MZ81xR.
 9,965 procs on 196,988 rolling hits, 129 wearers, 151 runs, in the main hand or the off hand: all hits 2.018 [1.972,
 2.064]. The read sits just under 2.025, the edge between 2 and 2.05.
 
-- Rate: all hits, which the lone Shank rate agrees with. Shank rolls the off hand alone, so it is the off hand's
-  specials rate (owner ruling, 2026-12-19).
+- Rate: all hits, which the lone Shank rate agrees with.
 - Lone Shank: 1.996 [1.816, 2.175], 536 procs on 10,713 lone units, 75 wearers.
 - One-hand white swings: none. Every wearer holds a weapon in each hand.
 - Dual-wield white swings, which set no rate: 1.887 [1.825, 1.950], 5,397 procs on 114,086 lone units, 129 wearers.

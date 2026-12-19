@@ -792,7 +792,7 @@ export class ResourceMetrics {
 	}
 
 	get avgGain() {
-		return this.data.gain / this.data.events;
+		return this.data.gain / Math.max(this.data.events, 1);
 	}
 
 	get wastedGain() {

@@ -8,7 +8,7 @@
 - Game build: 1.60.1.70862
 - Date: 2026-11-08 to 2026-11-09
 - Pull request: #919
-- Later count: Aegis of the Scarlet Commander's Scarlet Retribution on blocks, §Count of the 2026-11-14 to 2026-12-19
+- Later count: Aegis of the Scarlet Commander's Scarlet Retribution on blocks, §Count of the 2026-11-13 to 2026-12-19
   reports
 
 ## Shield Block's last charge
@@ -26,7 +26,7 @@ The counts of used-up auras that took extra blocks, and the batch rule the sim f
 
 Mithril Shield Spike and Aegis of the Scarlet Commander's Scarlet Retribution dealt their damage on nearly every block.
 The rows state 5 s in RecoveryTime. That is the cooldown on casting the aura, a cast an item never makes. §Count of the
-2026-11-14 to 2026-12-19 reports counts Aegis of the Scarlet Commander.
+2026-11-13 to 2026-12-19 reports counts Aegis of the Scarlet Commander.
 
 | Reading                  | Mithril Shield Spike |
 | ------------------------ | -------------------- |
@@ -36,7 +36,7 @@ The rows state 5 s in RecoveryTime. That is the cooldown on casting the aura, a 
 Of 1658 spike gaps, 1178 were under 5 s and 67 under 10 ms. In game the spike damage is logged 90 to 210 ms after the
 block.
 
-## Count of the 2026-11-14 to 2026-12-19 reports
+## Count of the 2026-11-13 to 2026-12-19 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3003), every report on disk whose gear snapshots show
   a wearer of Aegis of the Scarlet Commander; 78 reports

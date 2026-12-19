@@ -12,10 +12,9 @@
 - Date: 2026-11-13 to 2026-12-19
 - Pull request: #1720
 
-Three items of this sweep have their counts in their homes: Aegis of the Scarlet Commander in EV-0047 §Count of the
-2026-11-14 to 2026-12-19 reports, Warblade of Caer Darrow in EV-0156 §Count of the 2026-12-01 to 2026-12-19 reports and
-Force Imbued Gauntlets in EV-0195 §Count of the 2026-11-23 to 2026-12-19 reports. Which hand Torturing Poker hears is
-EV-0155's.
+Three items of this sweep have their counts in their homes, each under §Count of the 2026-11-13 to 2026-12-19 reports:
+Aegis of the Scarlet Commander in EV-0047, Warblade of Caer Darrow in EV-0156 and Force Imbued Gauntlets in EV-0195.
+Which hand Torturing Poker hears is EV-0155's.
 
 ## Method
 
@@ -48,7 +47,7 @@ For a proc on hits the wearer takes:
 1. Count as a block each hit taken with the block outcome or a blocked amount, and split the hits taken by outcome and
    kind.
 2. Join the proc's events within 100 ms into one proc. Credit each proc to the latest hit taken in the 100 ms before it.
-3. Leave a hit inside the row's cooldown after a credited proc out as no trial.
+3. Leave a hit inside the spell's cooldown after a credited proc out as no trial.
 
 The scripts are `count.py`, `hands.py`, `hanna_unmatched.py`, `torture_stacks.py` and `run_all.sh` in `requests/forever-nonfinal-1219/analysis/chance` in the log
 parser's folder, and `taken.py` and `spellfit.py` in `analysis/spells-taken`. Each item's output is `out_<item>.txt` in
@@ -105,7 +104,7 @@ the first folder and `out/taken_<item>.txt` or `out/<item>.txt` in the second. B
 - Torturing Poker, Shank: all Shanks read 29.3% (755 of 2,578). By the hand that holds the item, lone Shanks read 0 of 645
   in the off hand, as EV-0155 counts. In the main hand they read 404 of 682 (59.2%), most of them 0 to 60 ms after the
   Shank. Why a Shank, which rolls the off hand, procs the main-hand item on about 6 in 10 lone Shanks stays open. The
-  sim lets no off-hand special proc it. Same 24 runs and reports.
+  sim lets no Shank proc it. Same 24 runs and reports.
 - Swine Fists: it fires on hits against quilboars and boars alone. On the 37 targets with a share over 50%, landed hits
   read 95.8% (1,021 of 1,066). Quilguard Champion, Razorfen Defender, Death's Head Necromancer, Bonesnout the Unbroken,
   Charlga Razorflank and the other Razorfen quilboars are among them. Every other target reads 0 of 105,787. Wearers: 47

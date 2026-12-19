@@ -24,8 +24,11 @@ Keep one copy of a player logged in two reports that start within 2 minutes of e
 1. Count as a roll each landing on an enemy of an ability the wearer cast in the 3 s before it: direct damage, or an
    aura apply or refresh. Ticks, misses, dodges, parries, immunes and full resists roll nothing.
 2. Take a landing with no cast of its own in the 3 s before it (an area pulse, Ignite, a spell fired as a proc) as no
-   roll. Its lone units show whether it rolls.
-3. Join the proc spell's events within 50 ms on one target into one proc.
+   roll. Its lone units show whether it rolls. Read it as no roll where it gives under half the procs a 1.5 s roll
+   predicts, or where under 5 are predicted.
+3. Join the proc spell's events within 50 ms on one target into one proc. For a leech, take the debuff's applies and
+   refreshes alone as its events, since its heals on the wearer log with no tick flag
+   (`--marks applydebuff,refreshdebuff`).
 4. Credit each proc to the latest uncredited roll in the window before it. The window is [-20, 100] ms for a proc that
    lands with its hit, and [-20, 1800] ms for the missiles of Soulrip Staff and Prism of Duality. A roll inside the
    proc's cooldown after a credited roll is no trial.
@@ -57,10 +60,7 @@ minute on cast time.
 - All wearers: 1.864 [1.772, 1.964], 2,308 procs on 46,798 rolls, 80 wearers, with the hybrids.
 - Window: [-20, 100] ms. After a lone landing the proc logs a median 23 ms later, 98th percentile 41 ms (30 procs).
 - Landings with no cast of their own, lone units: Bane of Havoc 1 of 612, Retribution Aura 0 of 401, Hellfire Effect 0
-  of 234, Ignite 0 of 227, Lightning Bolt 0 of 210 and Blizzard 0 of 183. None reads as a roll: each gives under half
-  the procs a 1.5 s roll predicts, or under 5 are predicted.
-- Proc marks: the debuff's applies and refreshes alone. The leech's heals on the wearer log with no tick flag, so they
-  would read as procs (`--marks applydebuff,refreshdebuff`).
+  of 234, Ignite 0 of 227, Lightning Bolt 0 of 210 and Blizzard 0 of 183.
 - Proc: Blood Siphon 1299943, a leech on the target.
 - Game build: 1.60.1.71139 in 1 report, 71309 in 2, 71346 in 38, 71427 in 32 and 71542 in 8.
 
@@ -89,10 +89,7 @@ minute on cast time.
 - All wearers: 1.733 [1.636, 1.830], 2,602 procs on 56,916 rolls, 82 wearers, with the hybrids.
 - Window: [-20, 100] ms. After a lone landing the proc logs a median 25 ms later, 98th percentile 1,771 ms (45 procs).
 - Landings with no cast of their own, lone units: Ignite 0 of 1,486, Retribution Aura 0 of 302, Lightning Bolt 0 of 300,
-  Hurricane 0 of 164, Flamestrike 1 of 141 and Ancient Power 0 of 124. None reads as a roll: each gives under half the
-  procs a 1.5 s roll predicts, or under 5 are predicted.
-- Proc marks: the debuff's applies and refreshes alone. The leech's heals on the wearer log with no tick flag, so they
-  would read as procs (`--marks applydebuff,refreshdebuff`).
+  Hurricane 0 of 164, Flamestrike 1 of 141 and Ancient Power 0 of 124.
 - Proc: Blood Sacrifice 1294645, a leech on the target.
 - Game build: 1.60.1.71139 in 1 report, 71309 in 5, 71346 in 40, 71427 in 31 and 71542 in 5.
 
@@ -122,8 +119,7 @@ time.
 - All wearers: 1.987 [1.900, 2.070], 1,840 procs on 35,064 rolls, 56 wearers, with the hybrids and paladins.
 - Window: [-20, 100] ms. After a lone landing the proc logs a median 28 ms later, 98th percentile 65 ms (26 procs).
 - Landings with no cast of their own, lone units: Lightning Bolt 0 of 1,603, Retribution Aura 0 of 103, Hurricane 0 of
-  75 and Shadow Weaving 5 of 63. None reads as a roll: each gives under half the procs a 1.5 s roll predicts, or under 5
-  are predicted.
+  75 and Shadow Weaving 5 of 63.
 - Proc: Firebolt 18083, 77 Fire damage, which lands with its hit.
 - Game build: 1.60.1.71309 in 1 report, 71346 in 19, 71427 in 29 and 71542 in 9.
 
@@ -151,8 +147,7 @@ minute on cast time.
 - All wearers: 0.910 [0.803, 1.012], 1,067 procs on 45,343 rolls, 82 wearers, with the hybrids.
 - Window: [-20, 100] ms. After a lone landing the proc logs a median 23 ms later, 98th percentile 52 ms (11 procs).
 - Landings with no cast of their own, lone units: Bane of Havoc 0 of 228, Retribution Aura 0 of 123, Hurricane 0 of 121,
-  Blizzard 0 of 121, Ignite 0 of 119 and Hellfire Effect 0 of 118. None reads as a roll: each gives under half the procs
-  a 1.5 s roll predicts, or under 5 are predicted.
+  Blizzard 0 of 121, Ignite 0 of 119 and Hellfire Effect 0 of 118.
 - Proc: Eye of Influence 1297082, an attack power debuff on the target.
 - Game build: 1.60.1.71139 in 1 report, 71309 in 1, 71346 in 44, 71427 in 36 and 71542 in 5.
 

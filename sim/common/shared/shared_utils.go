@@ -709,7 +709,12 @@ func applySpellDataDamageProc(agent core.Agent, cfg SpellDataProc, source effect
 	if extra, ok := DamageProcExtras[source.id]; ok && !source.isEnchant {
 		extra(character, &damageConfig)
 	}
-	withCasterDamage(character, damage, &damageConfig)
+	// A damage spell that also strikes its caster deals that damage to the wearer with each cast (EV-0322).
+	if self := damage.CasterDamageEffect(); self != spelldata.NilEffect {
+		selfConfig := spelldata.SpellConfig(&character.Unit, damage, spelldata.Magic(core.ProcMaskEmpty), castBy(true))
+		selfConfig.DefenseType = damageConfig.DefenseType
+		withCasterDamage(character, &damageConfig, selfConfig, self)
+	}
 	attachProcDamage(character, &config, damageConfig)
 	// The restore takes the trigger's factor against the hit's target.
 	config.Handler = withProcEnergize(character, damage, config.Handler, func() *core.VersusBonus {
@@ -718,15 +723,8 @@ func applySpellDataDamageProc(agent core.Agent, cfg SpellDataProc, source effect
 	source.registerTrigger(character, config)
 }
 
-// A damage spell that also strikes its caster deals that damage to the wearer with each cast, as Thorncursed
-// Grips' 1293333 does (EV-0322).
-func withCasterDamage(character *core.Character, damage *spelldata.Spell, config *core.SpellConfig) {
-	self := damage.CasterDamageEffect()
-	if self == spelldata.NilEffect {
-		return
-	}
-	selfConfig := spelldata.SpellConfig(&character.Unit, damage, spelldata.Magic(core.ProcMaskEmpty), castBy(true))
-	selfConfig.DefenseType = config.DefenseType
+// The config's own effects, then the damage it deals its caster as the self config's spell.
+func withCasterDamage(character *core.Character, config *core.SpellConfig, selfConfig core.SpellConfig, self *spelldata.Effect) {
 	selfSpell := registerCasterDamageSpell(character, selfConfig, self)
 	deal := config.ApplyEffects
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {

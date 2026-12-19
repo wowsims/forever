@@ -3287,7 +3287,7 @@ func RegisterAllProcs() {
 	// Hurl spikes at the target, dealing 45 Physical damage and jumping to 1 additional nearby enemy. Each jump
 	// reduces the damage by 50%.
 	// https://www.wowhead.com/forever/spell=1293183
-	// trigger 1293183 (1.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1293183 (2.05 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1293183, BuffSpellID: 1293183, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 6681, ItemName: "Thornspike"},

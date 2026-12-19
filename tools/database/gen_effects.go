@@ -269,8 +269,7 @@ func pickNoStatShape(spellID int, debuffID int32) (ProcShape, int32) {
 		return ShapeExtraAttack, int32(spellID)
 	}
 	if debuff := spelldata.Find(debuffID); debuff.DebuffsTheTarget() {
-		// A trigger that states an enemy aura of its own but no duration debuffs through the spell it fires,
-		// as Howling Hide's 1330916 fires 1315767.
+		// A debuff trigger that states no duration debuffs through the spell it fires (Howling Hide's 1330916).
 		if fired := debuff.FiredSpell(); debuff.DurationMs <= 0 && fired.DebuffsTheTarget() {
 			return ShapeDebuff, fired.ID
 		}

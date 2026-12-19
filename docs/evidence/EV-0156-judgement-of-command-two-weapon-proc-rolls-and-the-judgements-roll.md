@@ -15,7 +15,7 @@
 - Date: 2026-11-06 to 2026-11-19
 - Pull request: #1119
 - Later count: the weapon effect that fires on every main-hand hit, §Count of the 2026-11-16 to 2026-12-01 reports
-- Later count: Warblade of Caer Darrow's share of main-hand hits with its damage, §Count of the 2026-12-01 to
+- Later count: Warblade of Caer Darrow's share of main-hand hits with its damage, §Count of the 2026-11-13 to
   2026-12-19 reports
 
 ## Method
@@ -164,7 +164,7 @@ Scripts and output are in `requests/forever-two-hit-casts-1206` in the log parse
 - `count.py` with `joc_iso_out.txt`.
 - `judgement.py` with `judgement_out.txt`.
 
-## Count of the 2026-12-01 to 2026-12-19 reports
+## Count of the 2026-11-13 to 2026-12-19 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3003 and 3006), every report on disk whose gear
   snapshots show a wearer of Warblade of Caer Darrow; 90 reports

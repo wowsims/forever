@@ -1089,7 +1089,7 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Spellsever Crossbow: no proc row",
 		Source:  "EV-0136",
 	},
-	// Observed PPM in EV-0120, EV-0136, EV-0146, EV-0157, EV-0177, EV-0183, EV-0209.
+	// Observed PPM in EV-0120, EV-0136, EV-0157, EV-0177, EV-0183, EV-0209.
 	{
 		ItemID:  810,
 		SpellID: 13439,
@@ -1149,7 +1149,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  6681,
 		SpellID: 1293183,
-		PPM:     1.95,
+		PPM:     2.05,
 		Reason:  "Thornspike: no proc row; the rate is per proc, its chain striking 2 enemies as one proc; a log fit not yet validated (EV-0136)",
 		Source:  "observed",
 	},

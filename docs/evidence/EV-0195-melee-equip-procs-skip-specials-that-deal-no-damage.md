@@ -10,7 +10,7 @@
 - Date: 2026-11-10 to 2026-11-24
 - Pull request: #1226
 - Later count: Iceblade Hacker, §Count of the 2026-12-08 to 2026-12-09 reports
-- Later count: Force Imbued Gauntlets' share of landed hits with its damage, §Count of the 2026-11-23 to 2026-12-19
+- Later count: Force Imbued Gauntlets' share of landed hits with its damage, §Count of the 2026-11-13 to 2026-12-19
   reports
 
 ## Method
@@ -116,7 +116,7 @@ Casts by the number of Frost damage events in the window, then the share with on
 - Execute: EV-0272 §Iceblade Hacker counts it.
 - Warblade of Caer Darrow, Dreadfrost Saber and rogue wearers were not counted.
 
-## Count of the 2026-11-23 to 2026-12-19 reports
+## Count of the 2026-11-13 to 2026-12-19 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3003 and 3006), every report on disk whose gear
   snapshots show a wearer of Force Imbued Gauntlets; 90 reports

@@ -654,8 +654,7 @@ ryqgQphLxMBz4TmH 1-4; t6HbjRZmkyx3pQwK 1-14; xGndPFNVX7Lg38Hj 1-4; zdyXxBwMPTQph
 3,926 procs on 64,905 rolling hits, 81 wearers, 81 runs, in the main hand or the off hand: all hits 2.008 [1.945,
 2.069].
 
-- Rate: all hits, which the lone Shank rate agrees with. Shank rolls the off hand alone, so it is the off hand's
-  specials rate (owner ruling, 2026-12-19).
+- Rate: all hits, which the lone Shank rate agrees with.
 - Lone Shank: 1.645 [1.342, 1.950], 182 procs on 3,673 lone units, 51 wearers. Its interval only touches the all-hits
   interval, at 1.950 against 1.945.
 - One-hand white swings: none. Every wearer holds a weapon in each hand.
@@ -1571,8 +1570,7 @@ on 16559 locks nothing out.
 13,222 procs on 278,609 rolling hits, 195 wearers, 204 runs, in the main hand or the off hand: all hits 2.028 [1.994,
 2.064]. The read sits just above 2.025, the edge between 2 and 2.05.
 
-- Rate: all hits, which the lone Shank rate agrees with. Shank rolls the off hand alone, so it is the off hand's
-  specials rate (owner ruling, 2026-12-19).
+- Rate: all hits, which the lone Shank rate agrees with.
 - Lone Shank: 1.867 [1.661, 2.070], 405 procs on 9,269 lone units, 150 wearers.
 - One-hand white swings: none. Every wearer holds a weapon in each hand.
 - Specials: 1.359 [1.130, 1.658], 36 procs on 1,132 lone units, 16 wearers, under 50 procs.
@@ -1986,8 +1984,7 @@ d4cyWQD9aX3Jbztx 1, 3-4.
 4,288 procs on 170,608 rolling hits, 148 wearers, 153 runs, in the main hand or the off hand: all hits 0.973 [0.949,
 0.998]. The read sits just under 0.975, the edge between 0.95 and 1.
 
-- Rate: all hits, which the lone Shank rate agrees with. Shank rolls the off hand alone, so it is the off hand's
-  specials rate (owner ruling, 2026-12-19).
+- Rate: all hits, which the lone Shank rate agrees with.
 - Lone Shank: 1.019 [0.892, 1.156], 299 procs on 11,360 lone units, 98 wearers.
 - One-hand white swings: 0.916 [0.668, 1.225], 45 procs on 1,902 lone units, 4 wearers (a Poisson interval: under 5
   wearers), under 50 procs.
@@ -3320,7 +3317,7 @@ procced never stood alone, and this count's lone-unit rates check nothing.
 - Rate: all hits, which the one-hand white and specials rates of §Count of the 2026-11-05 to 2026-12-19 reports agree
   with.
 - Proc set: that count puts Corrosive Poison 1292657 and both Hydra Strikes in the proc set, as one proc (owner ruling,
-  2026-12-19). Only the poison marks a proc, and the Hydra Strikes break no unit's lone-ness.
+  2026-12-19). Only the poison marks a proc, and a unit that holds the Hydra Strikes stays lone.
 - One-hand white swings, that count: 1.802 [1.661, 1.936], 596 procs on 5,998 lone units, 71 wearers. Its interval only
   touches this count's all-hits interval [1.93, 2.04].
 - Wearers of that count: its 77 wearers are those whose streams the log store holds on 2026-12-19, fewer than this
@@ -3697,7 +3694,7 @@ zhkQZTaX8cVg47Jv 1-5, 7-8.
 - Count: §Count of the 2026-11-06 to 2026-11-22 reports, with the per-proc read of §Count of the 2026-11-05 to
   2026-12-19 reports
 - Proc: weapon proc 1293183
-- Rate: 1.95 PPM per proc, observed
+- Rate: 2.05 PPM per proc, observed
 
 19,457 procs on 220,571 rolling hits, 283 wearers, 330 runs, in the main hand or the off hand: all hits 3.11 [3.05,
 3.18]. Its lone-unit rates of 50 or more procs read on a travel window past 400 ms, so none checks the all-hits rate.
@@ -3708,15 +3705,18 @@ percentile 1284 ms, window [-20, 1294] ms (68 isolated hits). Dropping the swapp
 hits, in 47 runs) moved the read from 2.97 to 3.11. Left out: 2 of 332 runs in Cat or Bear Form. 3 runs logged in two
 reports count once. One run is dropped whole as swapped. Reports from 2026-11-07 to 2026-11-22.
 
-- Rate: per proc, from §Count of the 2026-11-05 to 2026-12-19 reports. Each proc's chain strikes 2 enemies, and the
-  count above takes each strike as a proc. The rate is the procs per minute, with a chain of strikes as one proc (owner
-  ruling, 2026-12-19).
-- Per proc: that count reads 3.026 [2.931, 3.129] per strike, 5,220 procs on 60,880 rolling hits, 98 wearers. Join a
-  strike to the open chain whose last strike is at most 2,000 ms before it on another enemy, up to 2 strikes a chain.
-  The 5,717 strikes make 3,463 chains, 2,254 of 2 strikes and 1,209 of 1. The read scales by 0.652 to 1.972 [1.910,
-  2.039] per proc.
-- Chain gap: a 1,500 ms gap gives 3,494 chains and 1.990 [1.927, 2.058], and a 1,000 ms gap 3,565 chains and 2.031
-  [1.966, 2.099]. The proc flies at 5 yards a second, so the second strike can land well over 1 s after the first.
+- Rate: per proc. Each proc's chain strikes 2 enemies, and the count above takes each strike as a proc. The rate is the
+  procs per minute, with a chain of strikes as one proc (owner ruling, 2026-12-19).
+- Per proc: §Count of the 2026-11-05 to 2026-12-19 reports gives the factor. There the analyzer joins strikes within
+  50 ms into 5,313 procs. Join a strike to the open chain whose last strike is at most 2,000 ms before it on another
+  enemy, up to 2 strikes a chain. The 5,717 strikes make 3,463 chains, 2,254 of 2 strikes and 1,209 of 1. The factor
+  is 3,463 / 5,313 = 0.652. Applied to the all-hits read above, 3.11 per strike, it gives 2.03 per proc, rounded to
+  2.05.
+- That count alone reads 3.026 [2.931, 3.129] per strike, 5,220 procs on 60,880 rolling hits, 98 wearers, and 1.972
+  [1.910, 2.039] per proc. Its 5,220 procs are those of the 5,313 the analyzer credits to a rolling hit.
+- Chain gap: on that count, a 1,500 ms gap gives 3,494 chains and 1.990 [1.927, 2.058], and a 1,000 ms gap 3,565
+  chains and 2.031 [1.966, 2.099]. The proc flies at 5 yards a second, so the second strike can land well over 1 s
+  after the first.
 - Observed: no lone-unit rate checks the rate, since the proc's travel window passes 400 ms.
 
 | Class   | Wearers |  Procs |    Hits |  PPM |
@@ -4459,7 +4459,7 @@ Some weapons take one of these reads beside the analyzer's, and their sections s
 - An off-hand weapon: take lone Shank units as its specials rate. Shank rolls the off hand alone (owner ruling,
   2026-12-19).
 - Strike of the Hydra: count its two Hydra Strikes 1292738 and 1292739 with the poison as one proc. Only the poison
-  marks a proc, and the Hydra Strikes break no unit's lone-ness (owner ruling, 2026-12-19).
+  marks a proc, and a unit that holds the Hydra Strikes stays lone (owner ruling, 2026-12-19).
 - Thornspike: count a chain of strikes as one proc (owner ruling, 2026-12-19).
 - A periodic leech: leave its heals on the wearer out of the proc marks of the lone units (EV-0228 §Demonfork (12621)).
 - The Judge's Gavel: one warrior beside the shamans counts as a second class (owner ruling, 2026-12-19).

@@ -136,13 +136,12 @@ time.
 - Rate: 2.05, measured, on cast time, which the lone casters agree with. The flat chance fits as well. The rate stays
   on cast time, as for the other harmful-spell triggers (EV-0219, EV-0297).
 - Lone casters: 2.122 [2.004, 2.246], 1,430 procs on 24,542 lone units, 71 wearers.
-- Flat chance: 5.73% [5.52, 5.93] a roll. Neither fits clearly better: cast time leads the flat chance by -11.6 [-29.2,
-  4.5] in log-likelihood.
+- Flat chance: 5.73% [5.52, 5.93] a roll. Neither fits clearly better: the flat chance leads cast time by 11.6 [-4.5,
+  29.2] in log-likelihood.
 - All wearers: 2.049 [1.963, 2.128], 2,912 procs on 51,149 rolls, 76 wearers, with the hybrids and paladins.
 - Window: [-20, 100] ms. After a lone landing the proc logs a median 18 ms later, 98th percentile 70 ms (53 procs).
 - Landings with no cast of their own, lone units: Lightning Bolt 0 of 4,116, Retribution Aura 0 of 490, Hurricane 0 of
-  304, Lightning Shield 0 of 166, Fire Nova 0 of 75 and Flame Shock 0 of 68. None reads as a roll: each gives under half
-  the procs a 1.5 s roll predicts, or under 5 are predicted.
+  304, Lightning Shield 0 of 166, Fire Nova 0 of 75 and Flame Shock 0 of 68.
 - Game build: 1.60.1.71139 in 1 report, 71346 in 38, 71427 in 31 and 71542 in 6.
 
 | Class         | Wearers |  Rolls | Procs |  PPM |

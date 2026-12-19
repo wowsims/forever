@@ -368,12 +368,8 @@ func init() {
 	//
 	// PPM measurement in EV-0025.
 	// 21978 lacks Can Proc From Procs, so a spell fired as a proc never rolls it (EV-0025).
-	row := spelldata.MustFind(21978)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 21978, BuffSpellID: 27860,
-		Rate: func(character *core.Character, trigger *core.ProcTrigger) {
-			castTimePPM(row)(character, trigger)
-			harmfulSpells(character, trigger)
-		}},
+		Rate: harmfulCastTimePPM(spelldata.MustFind(21978))},
 		[]shared.ItemVariant{
 			{ItemID: 17780, ItemName: "Blade of Eternal Darkness"},
 		})
@@ -489,12 +485,8 @@ func init() {
 	// Smite your target with the power of the holy spring, inflicting 56 Holy damage.
 	//
 	// Cast-time pricing in EV-0136.
-	sakrasis := spelldata.MustFind(1326019)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1326019, BuffSpellID: 1312330,
-		Rate: func(character *core.Character, trigger *core.ProcTrigger) {
-			castTimePPM(sakrasis)(character, trigger)
-			harmfulSpells(character, trigger)
-		}},
+		Rate: harmfulCastTimePPM(spelldata.MustFind(1326019))},
 		[]shared.ItemVariant{
 			{ItemID: 5028, ItemName: "Lord Sakrasis' Scepter"},
 		})
@@ -533,12 +525,8 @@ func init() {
 	// Chance on harmful spell cast to blast a target for 77 Fire damage.
 	//
 	// PPM measurement in EV-0321.
-	firehammer := spelldata.MustFind(1293980)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1293980, BuffSpellID: 18083,
-		Rate: func(character *core.Character, trigger *core.ProcTrigger) {
-			castTimePPM(firehammer)(character, trigger)
-			harmfulSpells(character, trigger)
-		}},
+		Rate: harmfulCastTimePPM(spelldata.MustFind(1293980))},
 		[]shared.ItemVariant{
 			{ItemID: 9419, ItemName: "Galgann's Firehammer"},
 		})
@@ -549,12 +537,8 @@ func init() {
 	// Chance on harmful spell cast to reduce target's attack power by 60 for 30s.
 	//
 	// Observed PPM in EV-0321.
-	depletedEye := spelldata.MustFind(1297085)
 	shared.NewSpellDataDebuffProc(shared.SpellDataProc{TriggerSpellID: 1297085, BuffSpellID: 1297082,
-		Rate: func(character *core.Character, trigger *core.ProcTrigger) {
-			castTimePPM(depletedEye)(character, trigger)
-			harmfulSpells(character, trigger)
-		}},
+		Rate: harmfulCastTimePPM(spelldata.MustFind(1297085))},
 		[]shared.ItemVariant{
 			{ItemID: 275630, ItemName: "Depleted Eye of Influence"},
 		})
@@ -611,13 +595,13 @@ func init() {
 	//
 	// Hits of its own hand roll it (EV-0322), and a Shank never does with it in the off hand (EV-0155).
 	// Stack order in EV-0322.
-	// TODO: A lone Shank procs it in the main hand on about 6 in 10 (EV-0322), and the sim never does.
+	// TODO: A lone Shank procs it in the main hand in the logs (EV-0322), and the sim never does.
 	core.NewItemEffect(7682, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		torture := spelldata.MustFind(1293429)
 		tortured := spelldata.MustFind(1293451)
 		damage := torture.DamageEffect()
-		perStack := tortured.EffectN(1).BaseValue()
+		perStack := torture.EffectN(1).BaseValue()
 
 		debuffs := character.NewEnemyAuraArray(func(target *core.Unit) *core.Aura {
 			return target.RegisterAura(spelldata.AuraConfig(tortured))
@@ -634,6 +618,10 @@ func init() {
 		tortureSpell := character.RegisterSpell(config)
 
 		hands := character.GetDynamicProcMaskForWeaponEffect(7682)
+		shank := map[int32]bool{}
+		for _, rank := range spelldata.ByName("Shank") {
+			shank[rank.ID] = true
+		}
 		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1293433), func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
 			tortureSpell.Cast(sim, result.Target)
 		})
@@ -641,7 +629,7 @@ func init() {
 		trigger.ActionID = core.ActionID{ItemID: 7682}
 		trigger.TriggerImmediately = true
 		trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
-			return spell.ProcMask.Matches(*hands) && !spell.ProcMask.Matches(core.ProcMaskMeleeOHSpecial)
+			return spell.ProcMask.Matches(*hands) && !shank[spell.ActionID.SpellID]
 		}
 		character.ItemSwap.RegisterProc(7682, character.MakeProcTriggerAura(trigger))
 	})
@@ -1332,7 +1320,7 @@ func registerHarmfulSpellLeech(itemID int32, name string, triggerID int32) {
 
 		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
 			drain.Cast(sim, result.Target)
-		}, castTimePPM(row), harmfulSpells)
+		}, harmfulCastTimePPM(row))
 		trigger.Name = name
 		trigger.ActionID = core.ActionID{ItemID: itemID}
 		trigger.TriggerImmediately = true
@@ -1399,5 +1387,13 @@ func castTimePPM(row *spelldata.Spell) spelldata.ProcOpt {
 			return shared.RollCastTimePPM(sim, character, row, flags, castTime)
 		}
 		spelldata.Chance(1)(character, trigger)
+	}
+}
+
+// Cast-time pricing on the wearer's harmful spells that land on an enemy.
+func harmfulCastTimePPM(row *spelldata.Spell) spelldata.ProcOpt {
+	return func(character *core.Character, trigger *core.ProcTrigger) {
+		castTimePPM(row)(character, trigger)
+		harmfulSpells(character, trigger)
 	}
 }

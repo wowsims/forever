@@ -72,7 +72,7 @@ The wearers are 9 warriors, 3 hunters and 4 paladins. The rate leaves the paladi
 | All hits, paladins in   |      16 | 1,507 / 15,703 | 9.60% [8.74, 10.93]  | 1.86 [1.69, 2.12] |
 | Lone white, paladins in |      16 |    356 / 3,950 | 9.01% [8.01, 10.27]  | 1.74 [1.55, 1.99] |
 
-- Rate: 1.95 from all hits without paladins, which the lone white swings agree with.
+- Rate: 1.95 from all hits without paladins, 1.971 at full precision, which the lone white swings agree with.
 - Observed: the all-hits interval is wider than 10% of the rate.
 - Per minute: every wearer swings the same 3.1 s weapon, so a rate per minute and a flat chance per hit cannot be told
   apart. Read the spell's ProcChance of 100 with no rate as procs per minute, as EV-0144 measured for such spells.

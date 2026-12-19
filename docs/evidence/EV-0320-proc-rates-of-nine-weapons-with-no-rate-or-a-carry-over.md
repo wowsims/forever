@@ -63,7 +63,7 @@ xvcjd2KJykmqNgTM 27.
   than 10% of the rate.
 - Classes: 1 hunter gives 0.8% of the rolling hits, and rogues give the rest.
 - One-hand white swings: none. Every wearer holds a weapon in each hand.
-- Specials: 1.875 [0.047, 10.447], 1 procs on 20 lone units, 1 wearer (a Poisson interval: under 5 wearers), under 50
+- Specials: 1.875 [0.047, 10.447], 1 proc on 20 lone units, 1 wearer (a Poisson interval: under 5 wearers), under 50
   procs.
 - Dual-wield white swings, which set no rate: 1.795 [1.447, 2.046], 201 procs on 4,198 lone units, 11 wearers.
 - Hands: 1 run in the main hand and 11 in the off hand.
