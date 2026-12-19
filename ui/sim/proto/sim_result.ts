@@ -1679,11 +1679,14 @@ export class ActionMetrics {
 
 	// Groups similar metrics, i.e. metrics with the same item/spell/other ID but
 	// different tags, and returns them as separate arrays.
+	// Each boss ability of a plan keeps a group of its own, since the abilities share one spell and differ only by tag.
 	static groupById(actions: Array<ActionMetrics>, useTag?: boolean): Array<Array<ActionMetrics>> {
 		if (useTag) {
 			return Object.values(bucket(actions, action => action.actionId.toString()));
 		} else {
-			return Object.values(bucket(actions, action => action.actionId.toStringIgnoringTag()));
+			return Object.values(
+				bucket(actions, ({ actionId }) => (actionId.tag >= ENCOUNTER_PLAN_ABILITY_TAG ? actionId.toString() : actionId.toStringIgnoringTag())),
+			);
 		}
 	}
 

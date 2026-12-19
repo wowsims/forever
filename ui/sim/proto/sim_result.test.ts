@@ -482,6 +482,17 @@ describe('the boss abilities of an encounter plan', () => {
 		expect(boss.actions.map(action => action.actionId.name)).toEqual([`Frenzy (${kinds}.thrash)`]);
 	});
 
+	it('groups each ability on its own, while the tags of any other spell share a group', async () => {
+		vi.spyOn(ActionId, 'getTooltipData').mockImplementation(async () => ({ name: 'Dummy Spell', icon: '' }) as never);
+		const abilities = [
+			PlanBossAbility.create({ kind: PlanBossAbility_Kind.AreaHit, name: 'Fireball' }),
+			PlanBossAbility.create({ kind: PlanBossAbility_Kind.AreaHit, name: 'Deep Breath' }),
+		];
+		const [boss] = (await planRun(abilities, [spellId(18282, 2_000_000), spellId(18282, 2_000_001), spellId(15284, 1), spellId(15284, 2)])).getTargets();
+
+		expect(ActionMetrics.groupById(boss.actions).map(group => group.length)).toEqual([1, 1, 2]);
+	});
+
 	it("leaves a player's Cleave and an ability of another kind at the tag unnamed", async () => {
 		vi.spyOn(ActionId, 'getTooltipData').mockImplementation(async () => ({ name: 'Cleave', icon: '' }) as never);
 		const abilities = [PlanBossAbility.create({ kind: PlanBossAbility_Kind.SpellHit, name: 'Fireball' })];
