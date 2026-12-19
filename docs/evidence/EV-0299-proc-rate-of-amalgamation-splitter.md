@@ -1,7 +1,7 @@
 # EV-0299: Proc rate of Amalgamation Splitter
 
-- Claim: Amalgamation Splitter 280207 procs Split 1308463 at 2.25 PPM, observed, a seal hit rolls it again, and Split deals triple damage from the front.
-- Later count: the rate, §Count of the 2026-12-09 to 2026-12-16 reports
+- Claim: Amalgamation Splitter 280207 procs Split 1308463 at 2.25 PPM, measured, a seal hit rolls it again, and Split deals triple damage from the front.
+- Later count: the rate, §Count of the 2026-12-12 to 2026-12-19 reports
 - Sources: Warcraft Logs (forever.warcraftlogs.com) `Gt2cZBNAwHQWa8RY` fight 2 (Kirith the Damned, 43 minutes on
   Servant of Allistarj) and the raid report `c3Av1pRwFD7T92rX` (zone 3003, 56 fights). Each report has one
   wearer, a protection paladin with a shield.
@@ -58,26 +58,44 @@ In the raid report, 18 of the procs are missed or immune applications.
   tanked, so it stood in front of its targets. The other report's target takes 1 damage from every hit after its
   first five Split ticks of 42.
 
-## Count of the 2026-12-09 to 2026-12-16 reports
+## Count of the 2026-12-12 to 2026-12-19 reports
 
-- Sources: Warcraft Logs (forever.warcraftlogs.com), the wearers EV-0293 takes: 6 reports, five of raid zones 3001 to
-  3003 and `Gt2cZBNAwHQWa8RY` of zone 3000, listed below
-- Game build: 1.60.1.71346, and 1.60.1.71427 from 2026-12-14 18:41 UTC. The reports are other players', so the hotfix
-  each player ran is not recorded. The window spans the 16 December class tuning (push 115073), split below
-- Date: 2026-12-12 to 2026-12-16
-- Pull request: #1641
+- Sources: Warcraft Logs (forever.warcraftlogs.com), every wearer the report index holds, one run in each of 96
+  reports of zones 3000 to 3006. 36 repeat a run another report holds, so 60 runs count, listed below
+- Game build: 1.60.1.71346, and 1.60.1.71427 from 2026-12-14 18:41 UTC. 55 of the 60 runs come from 2026-12-16 on,
+  after the 16 December class tuning (push 115073). The reports are other players', so the hotfix each player ran is
+  not recorded
+- Date: 2026-12-12 to 2026-12-19
+- Pull request: #1712
 
-The count is EV-0293 §Method.
+The count is EV-0293 §Method on `analyze.py` version 23. It ends a wearer's run at the first fight whose gear holds
+the sword in the other hand. Three warriors move it between hands within one report, in 4 of the 60 runs.
 
-874 procs on 11,535 rolling hits, 5 wearers, 6 runs: all hits 2.273 [2.112, 2.339], which rounds to 2.25. Observed:
-836 of the procs, 96%, come from 3 paladins. The 2 warriors read 2.33 (38 procs on 489 hits), too few to check the
-rate. One-hand white 1.24 [0.48, 1.71], 6 procs on 145 lone units. Specials 2.23 [2.01, 4.29], 16 procs on 215 lone
-units, 2 wearers. Both are under the 50 procs a lone check needs. Direct: window [-11, 100] ms. The reports before
-2026-12-16 read 2.17 (325 procs, 5 runs), the later one 2.34 (549 procs, 1 run).
+The scripts and results are in `requests/forever-amalgamation-splitter-1219` in the log parser's folder.
+`all_classes.py` counts every class, and `summarize.py` reads the results.
 
-| Class   | Wearers | Procs |   Hits |
-| ------- | ------: | ----: | -----: |
-| Paladin |       3 |   836 | 11,046 |
-| Warrior |       2 |    38 |    489 |
+Direct: window [-11, 100] ms.
 
-Reports: 4PZfpDLy9GJ7MvxC; FvwDrLjpAbRhKkW1; Gt2cZBNAwHQWa8RY; c3Av1pRwFD7T92rX; cDJK47Y1Pmtk68rN; hCxPrZMB6paWnw4f.
+| Rate                      |   PPM | 95% interval | Procs | Hits or lone units | Wearers |
+| ------------------------- | ----: | -----------: | ----: | -----------------: | ------: |
+| All hits                  | 2.234 | 2.168, 2.291 | 6,885 |             92,478 |      44 |
+| All hits without paladins | 2.238 | 2.165, 2.309 | 4,482 |             60,072 |      33 |
+| One-hand white            | 2.138 | 2.021, 2.236 |   949 |             13,316 |      36 |
+| Specials                  | 2.154 | 2.037, 2.265 | 1,026 |             14,287 |      26 |
+| Dual-wield white          | 2.116 | 1.925, 2.398 |   321 |              4,552 |       8 |
+
+| Class   | Wearers | Procs |  PPM |
+| ------- | ------: | ----: | ---: |
+| Warrior |      32 | 4,358 | 2.23 |
+| Paladin |      11 | 2,403 | 2.22 |
+| Rogue   |       1 |   124 | 2.47 |
+
+- Rate: all hits read 2.234, which rounds to 2.25.
+- Measured: the lone one-hand white and specials rates read about 4% under all hits, and their intervals overlap the
+  all-hits interval. Wearers of three classes give the rate, and its interval lies within 3% of it.
+- Class tuning: the reports before 2026-12-16 read 2.17 (325 procs, 4 wearers), the later ones 2.24 [2.17, 2.29]
+  (6,560 procs, 43 wearers).
+- Rogue: the one rogue wears the sword in the off hand. The count tells its swings from the main hand's by timing and
+  damage.
+
+Reports: 1DprYFdVbXCPHK6W; 2b1RKNMXH4nQckVz; 2nKqXYfQ7DGFJPyT; 2wbMJRngyzWA7tXL; 4PZfpDLy9GJ7MvxC; 7WBG98TFLg4yaCMf; 7dMtfwPg3xAc2JCF; 83zVtTr29QZJpXjx; 8dRNkK47pgqLXVBC; 9kNG1QfXv6rCcVj4; AvxtNjW9PQg3BDJr; DghXLbWNtJdkv2V9; FdVgBPctn7RkpGMW; FvwDrLjpAbRhKkW1; Fx1fqJBTPbM4N3Az; Gg9X4CZNHdPytwfv; Gt2cZBNAwHQWa8RY; H9QPX1WqGyj8BcVJ; JGVM17N9ZX6KmqRf; KbyAqTv1RPWLNxzV; LJqaxDWcHbZfmrVh; MWvdy8JDkLxGVaCm; NYQADjpr1kh7PBa6; NZFHbwhRMkV2TKfA; PFhapHT7JNQtgmr9; PfjXBwcAqn3YkvCJ; T3cWjqzMaYmQbw81; W38HRg1AFn2zh6GJ; WMfgmy2RYqNP1hnk; XGhfQF6b8Kq1V2zk; XP7pf9zWwYqnghQr; XPLYnz7rwFA8HxNp; YcDTLv6HgmphBtk9; Yck4mTbHja9BQyKx; YrRTkQAK4MH18nCy; a81jgQXPNb6d7Ym9; ayZ6QmkcHNVxw1Kb; b4ftz9pgamc3wBDR; c3Av1pRwFD7T92rX; cDJK47Y1Pmtk68rN; cFMRxLkYZWTBg9Nb; dMtb4jNqVnf3zraT; gmdJFbj2TZayLKwP; hCxPrZMB6paWnw4f; hk49fm67KaA8H2MG; hvM136ZzQxqn9BwX; jTG3zPYV1Cwka7Zd; jWNyYbFRxakKGqTP; n7vfmMqL4rZybpg2; npFZyVtTMX2Rv9kr; npJa6ZBGx7qfdDKt; pzFXMqtgvhZAdQ2P; q2TB3CQv1LxVmNnM; qHgWQaXrYmcpBMFd; qjXvBP3zkKbpZ9Cw; rzbBHTpRD1Yn8v2J; vPq4xFbaTjz6Nk8t; xbN23q1D8TtzLnWm; xdgyZB7HaFqJX3LY; zd1XvCFahLRTgt2H.
