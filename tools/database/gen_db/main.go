@@ -21,7 +21,6 @@ import (
 	"github.com/wowsims/forever/tools"
 	"github.com/wowsims/forever/tools/database"
 	"github.com/wowsims/forever/tools/database/dbc"
-	"github.com/wowsims/forever/tools/database/overrides"
 	googleProto "google.golang.org/protobuf/proto"
 )
 
@@ -164,6 +163,7 @@ func main() {
 		dungeonZones    map[int32]bool
 		areaNames       map[int32]string
 		setListedItems  map[int32]bool
+		tierTokenPieces map[int32][]int32
 		iconsMap        map[int]string
 		icons           map[int]database.SpellIcon
 	)
@@ -194,13 +194,18 @@ func main() {
 	g.Go(func() (err error) { dungeonZones, err = database.LoadDungeonZoneIDs(helper); return })
 	g.Go(func() (err error) { areaNames, err = database.LoadAreaTableNames(helper); return })
 	g.Go(func() (err error) { setListedItems, err = database.LoadItemSetListedItems(helper); return })
+	g.Go(func() (err error) { tierTokenPieces, err = database.LoadTierTokenPieces(helper); return })
 	g.Go(func() (err error) { iconsMap, err = database.LoadArtTexturePaths(database.ListfilePath); return })
 	if err := g.Wait(); err != nil {
 		panic(fmt.Sprintf("Error loading DBC data %v", err))
 	}
 
 	raidZones := core.MapMap(raidZoneMaps, func(zone, _ int32) (int32, bool) { return zone, true })
-	if err := database.AddRaidBossDrops(atlaslootDB); err != nil {
+	raidBossDrops, err := database.ResolveRaidBossDrops(tierTokenPieces)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if err := database.AddRaidBossDrops(atlaslootDB, raidBossDrops); err != nil {
 		log.Fatal(err)
 	}
 	pruneAtlasLootDrops(atlaslootDB, raidZones, areaNames)
@@ -255,7 +260,7 @@ func main() {
 			enchantItems[id] = true
 		}
 	}
-	for _, boss := range overrides.RaidBossDrops {
+	for _, boss := range raidBossDrops {
 		for _, id := range boss.Items {
 			if db.Items[id] == nil && !enchantItems[id] {
 				log.Fatalf("overrides.RaidBossDrops: the database holds no item %d, listed under %s in zone %d", id, boss.Name, boss.Zone)
