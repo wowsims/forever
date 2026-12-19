@@ -25,6 +25,14 @@ var RaidBossDrops = []BossLoot{
 		Npc:  259913,
 		Name: "Umbrinoth",
 		Zone: barrowDeeps,
+		Items: []int32{
+			278926, // Fallen World Girdle
+			278951, // Darklash Girdle
+			278970, // Legwraps of Gathering Flame
+			278973, // Warhide Vest
+			278986, // Defiance Waistcord
+			278988, // Legionmaster's Handgrips
+		},
 	},
 	{
 		Npc:  259867,
@@ -330,6 +338,7 @@ var RaidBossDrops = []BossLoot{
 			278460, // Idol of the Wild Court
 			278522, // Footpads of the Sisterhood
 			279488, // Nightsaber Leggings
+			279490, // Vanguard Greathelm
 		},
 	},
 	{
@@ -356,6 +365,7 @@ var RaidBossDrops = []BossLoot{
 			278481, // Final Bloom Spaulders
 			278486, // Mortal King Legguards
 			278487, // Wild God's Favor
+			278488, // Thaloruun, Crown of the Wild King
 			278495, // King's Covenant
 			279482, // Mantle of Malignant Ascension
 			280205, // Cloak of Wild Majesty
