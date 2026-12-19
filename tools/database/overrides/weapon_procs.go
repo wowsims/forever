@@ -1689,13 +1689,12 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Thunderstrike: column reads 101; vanilla figures differ, 1.5 against 1.0",
 		Source:  "vanilla-carryover",
 	},
-	// The owner keeps the entry's 2, doubled in Strongholds and Cities, against the logs' rate (EV-0291).
 	{
 		ItemID:  19287,
 		SpellID: 23689,
 		PPM:     2,
-		Reason:  "Darkmoon Card: Heroism: column reads 100",
-		Source:  "vanilla-carryover",
+		Reason:  "Darkmoon Card: Heroism: column reads 100; 2 outside Strongholds and Cities, twice that in them (EV-0291)",
+		Source:  "EV-0291",
 	},
 	// TODO: waiting for PPM data. The rows below stay commented out until a rate is known.
 	// {
