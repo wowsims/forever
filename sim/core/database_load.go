@@ -37,6 +37,7 @@ func init() {
 			SpellSchool:      item.SpellSchool,
 			Unique:           item.Unique,
 			LimitCategory:    item.LimitCategory,
+			LimitQuantity:    item.LimitQuantity,
 			SetName:          item.SetName,
 			SetId:            item.SetId,
 			ClassAllowlist:   item.ClassAllowlist,

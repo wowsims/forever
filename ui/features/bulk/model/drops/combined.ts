@@ -4,7 +4,7 @@ import type { BulkDropsCombined, BulkRankedResult, BulkResults } from '@sim/bulk
 import type { Database } from '@sim/proto/database';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import { Gear } from '@sim/proto/gear';
-import { gearIdentityKey, itemsExcludeEachOther } from '@sim/proto/items';
+import { gearIdentityKey } from '@sim/proto/items';
 
 import { baselineGap } from '../results/row_metrics';
 import { hasPairedDiffToBaseline, pairedMargin95 } from '../results/tie_chains';
@@ -29,9 +29,10 @@ const changedSlots = (gear: Gear, current: Gear): ItemSlot[] => gear.getItemSlot
 
 /**
  * The card's upgrades worn together, null when fewer than two fit. Each upgrade, largest gain first, takes its row with the
- * largest gain whose changed slots no earlier pick took and whose items no item left in the set excludes by Unique-Equipped
- * or limit category. A row brings every slot it changed, so a two-hander brings its empty off hand. The set starts from
- * the first pick's gear, which keys as the sim will return it.
+ * largest gain whose changed slots no earlier pick took. No item left in the set may be a copy of one of the row's
+ * Unique-Equipped items, and no limit category may then hold more items than its quantity allows (one when it states
+ * none). A row brings every slot it changed, so a two-hander brings its empty off hand. The set starts from the first
+ * pick's gear, which keys as the sim will return it.
  */
 const dropsCombinedSet = (group: DropsSourceGroup, results: BulkResults): DropsCombinedSet | null => {
 	const { currentGear } = results;
@@ -44,7 +45,12 @@ const dropsCombinedSet = (group: DropsSourceGroup, results: BulkResults): DropsC
 		if (changed.some(slot => taken.has(slot))) return false;
 		const kept = Object.entries(slots).flatMap(([slot, equipped]) => (equipped && !changed.includes(Number(slot)) ? [equipped.item] : []));
 		const incoming = changed.flatMap(slot => row.gear.getEquippedItem(slot)?.item ?? []);
-		return !incoming.some(item => kept.some(other => itemsExcludeEachOther(item, other)));
+		const worn = [...kept, ...incoming];
+		return incoming.every(
+			item =>
+				!kept.some(other => item.unique && other.id === item.id) &&
+				(!item.limitCategory || worn.filter(other => other.limitCategory === item.limitCategory).length <= Math.max(item.limitQuantity, 1)),
+		);
 	};
 	for (const entry of group.items.filter(item => item.upgrade)) {
 		const pick = entry.upgradeRows.map(row => ({ row, changed: changedSlots(row.gear, currentGear) })).find(({ row, changed }) => fits(row, changed));

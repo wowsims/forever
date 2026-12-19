@@ -118,6 +118,7 @@ func getDatabase(itemIds *int32, numItems int32, enchantIds *int32, numEnchants 
 			WeaponSpeed:      item.SwingSpeed,
 			Unique:           item.Unique,
 			LimitCategory:    item.LimitCategory,
+			LimitQuantity:    item.LimitQuantity,
 			SetName:          item.SetName,
 			SetId:            item.SetID,
 			ClassAllowlist:   item.ClassAllowlist,

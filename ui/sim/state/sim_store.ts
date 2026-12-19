@@ -311,6 +311,11 @@ export interface BulkSlice {
 	// The items the last Drops run selected, by ascending id, each with the random suffix it sent. Its results read as
 	// out of date once the selection differs.
 	dropsRunSelected: readonly ItemSpec[];
+	// The key of the last Drops run's request as it started, null when none could be built. Its results read as out of
+	// date once `dropsCurrentKey` differs.
+	dropsRunKey: string | null;
+	// The key of the Drops request as it stands, which the Drops count keeps, null when none could be built.
+	dropsCurrentKey: string | null;
 	// The side the last Drops run started on. Its item lookup filters by it, not by the race as it is now.
 	dropsRunFaction: Faction;
 	// The last Drops run's combined sets by source card key, or null when the run simmed none.

@@ -572,6 +572,27 @@ describe('DropsResults', () => {
 		expect(screen.getByTestId('drops-next-upgrade-note')).toBeTruthy();
 	});
 
+	// The run and the Drops count each leave a `dropsRequestKey` on the slice; request.test.ts moves the count's key.
+	it('says the results are outdated once the request’s key differs from the run’s, and goes back when the keys match again', async () => {
+		mount();
+		act(() => patchBulkState(player, { dropsRunKey: 'run', dropsCurrentKey: 'run' }));
+		expect(screen.getByTestId('drops-results').hasAttribute('data-stale')).toBe(false);
+		expect(screen.getByTestId('drops-next-upgrade-note')).toBeTruthy();
+
+		act(() => patchBulkState(player, { dropsCurrentKey: 'edited' }));
+
+		const note = await within(screen.getByTestId('drops-stale-note')).findByTestId('sim-toast');
+		expect(within(note).getByTestId('sim-toast-title').textContent).toBe(`${RESULTS}.stale.title`);
+		expect(within(note).getByTestId('sim-toast-body').textContent).toContain(`${RESULTS}.stale.setup`);
+		expect(within(note).getByTestId('sim-toast-body').textContent).not.toContain(`${RESULTS}.stale.setup_count`);
+		expect(within(note).getByTestId('drops-run-again')).toBeTruthy();
+
+		act(() => patchBulkState(player, { dropsCurrentKey: 'run' }));
+
+		expect(screen.queryByTestId('drops-stale-note')).toBeNull();
+		expect(screen.getByTestId('drops-next-upgrade-note')).toBeTruthy();
+	});
+
 	it('keeps the run’s cards under a phase that lists none of its items', () => {
 		mount({ phase: ContentPhase.ContentPhaseNone });
 
