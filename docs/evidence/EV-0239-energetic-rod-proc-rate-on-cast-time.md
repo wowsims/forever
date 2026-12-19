@@ -126,7 +126,7 @@ BNqap3DvXVn7jczb/2,6, Cpw8vMH4YzAGNJ3F/2, v2ZN96JqYj1DynTf/1, 9Ym4dWatnApTJDPb/1
   dates them; the build line below gives the reports' builds. The reports are other players', so the hotfix each player
   ran is not recorded
 - Date: 2026-12-01 to 2026-12-18
-- Pull request: #TBD
+- Pull request: #1720
 
 The count is EV-0321 §Method, run on this item. Paladins stay out of the fit.
 

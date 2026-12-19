@@ -43,7 +43,7 @@ block.
 - Game build: 1.60.1.70938 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
   dates them. The reports are other players', so the hotfix each player ran is not recorded
 - Date: 2026-11-14 to 2026-12-19
-- Pull request: #TBD
+- Pull request: #1720
 
 Run EV-0322 §Method for hits taken on Aegis of the Scarlet Commander's Scarlet Retribution 1293539. Its row states a
 `ProcChance` of 100, no rate and no cooldown.

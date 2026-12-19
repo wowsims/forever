@@ -4442,7 +4442,7 @@ The scripts and results are in `requests/forever-coh-weapons-1218` in the log pa
   18:41 UTC, 71542 from 2026-12-18 00:58 UTC); each section gives its reports' builds. The reports are other players',
   so the hotfix each player ran is not recorded
 - Date: 2026-11-05 to 2026-12-19, with the wearer streams fetched up to 2026-12-19
-- Pull request: #TBD
+- Pull request: #1720
 
 Run §Count of the 2026-11-08 to 2026-12-18 reports again on the count's weapons with `analyze.py` version 22. Call each
 rate measured or observed by that count's rules. Leave out its split at build 71427. Take the wearers this way:

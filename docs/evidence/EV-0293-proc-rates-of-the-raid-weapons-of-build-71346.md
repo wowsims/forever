@@ -274,7 +274,7 @@ qgmb6FX8ZArdp1PK; vbD4yPLxNXnQM3Vk; y63KT2NRbJqYFtD7.
   dates them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is
   not recorded
 - Date: 2026-12-09 to 2026-12-18
-- Pull request: #TBD
+- Pull request: #1720
 
 The count is EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports, run on Eskhandar's Left Claw, with its lone Shank
 check.

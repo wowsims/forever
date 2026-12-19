@@ -123,7 +123,7 @@ Casts by the number of Frost damage events in the window, then the share with on
 - Game build: 1.60.1.71037 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
   dates them. The reports are other players', so the hotfix each player ran is not recorded
 - Date: 2026-11-23 to 2026-12-19
-- Pull request: #TBD
+- Pull request: #1720
 
 Run EV-0322 §Method for hits the wearer deals on Force Imbued Gauntlets' every-hit 1302248, whose damage is 1302247. The
 trigger states a `ProcChance` of 100 and no rate.

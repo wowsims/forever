@@ -9,7 +9,7 @@
   dates them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is
   not recorded
 - Date: 2026-11-14 to 2026-12-19
-- Pull request: #TBD
+- Pull request: #1720
 
 The game files state no rate for any of them. Each proc spell has no proc row, or its `ProcChance` column reads 101, as
 each override row's `Reason` says.

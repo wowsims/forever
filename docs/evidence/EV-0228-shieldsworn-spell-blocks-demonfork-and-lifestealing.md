@@ -119,7 +119,7 @@ xd9njVq8A6cQwYFH 10-36, 38-69; vZ24gWk8NmhXnH7q 1-8, 10-39, 41-50; FfmxcXyvrw6CG
   dates them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is
   not recorded
 - Date: 2026-11-16 to 2026-12-19
-- Pull request: #TBD
+- Pull request: #1720
 
 The count is EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports, run on Demonfork, with the drain-heal rerun its
 section gives (`drain_lone.py` in `requests/forever-nonfinal-1219/analysis/missiles-a` in the log parser's folder).

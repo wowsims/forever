@@ -10,7 +10,7 @@
 - Game build: 1.60.1.70938 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
   dates them. The reports are other players', so the hotfix each player ran is not recorded
 - Date: 2026-11-13 to 2026-12-19
-- Pull request: #TBD
+- Pull request: #1720
 
 Three items of this sweep have their counts in their homes: Aegis of the Scarlet Commander in EV-0047 §Count of the
 2026-11-14 to 2026-12-19 reports, Warblade of Caer Darrow in EV-0156 §Count of the 2026-12-01 to 2026-12-19 reports and

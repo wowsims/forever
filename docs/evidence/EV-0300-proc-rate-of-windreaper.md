@@ -74,6 +74,6 @@ xwpAzvH9rndb2PYt 5, 6.
   dates them; §Rate gives the reports' builds. The reports are other players', so the hotfix each player ran is not
   recorded
 - Date: 2026-11-17 to 2026-12-19
-- Pull request: #TBD
+- Pull request: #1720
 
 The count is EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports, run on the axe with §Method's two proc rules.

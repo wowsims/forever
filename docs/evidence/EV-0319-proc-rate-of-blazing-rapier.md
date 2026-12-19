@@ -8,7 +8,7 @@
   dates them; §Rate gives the reports' builds. The reports are other players', so the hotfix each player ran is not
   recorded
 - Date: 2026-11-19 to 2026-12-19
-- Pull request: #TBD
+- Pull request: #1720
 
 No rate in game files. The spell has no proc row.
 

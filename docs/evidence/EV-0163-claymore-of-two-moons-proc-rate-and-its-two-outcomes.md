@@ -54,7 +54,7 @@ hits, 2 Waning Moons). That reads Waxing Moon about 1 to 3% low against Waning M
   2026-11-05 to 2026-12-19 reports dates them. The reports are other players', so the hotfix each player ran is not
   recorded
 - Date: 2026-12-01 to 2026-12-18
-- Pull request: #TBD
+- Pull request: #1720
 
 Run §Method again on every wearer, with two changes:
 

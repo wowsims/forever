@@ -118,6 +118,6 @@ XAftaRTYKVd8QcHW 6, 8-10; Zc6rHGwgT12t7AjC 1-17, 19-24; akfCQbA17HcmNMTn 3-9; bN
   dates them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is
   not recorded
 - Date: 2026-11-20 to 2026-12-16
-- Pull request: #TBD
+- Pull request: #1720
 
 The count is EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports, run on The Judge's Gavel.

@@ -10,7 +10,7 @@
   dates them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is
   not recorded
 - Date: 2026-12-01 to 2026-12-19
-- Pull request: #TBD
+- Pull request: #1720
 
 The count covers seven items. Energetic Rod's home is EV-0239, and Soulrip Staff's and Prism of Duality's EV-0297. The
 game files state no rate for any of them: each trigger's `ProcChance` reads 100, no procs per minute row exists, and

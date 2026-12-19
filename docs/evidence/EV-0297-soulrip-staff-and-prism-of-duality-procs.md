@@ -306,7 +306,7 @@ Prism of Duality 2,892 on 35,597.
   dates them; each part gives its reports' builds. The reports are other players', so the hotfix each player ran is not
   recorded
 - Date: 2026-12-09 to 2026-12-18
-- Pull request: #TBD
+- Pull request: #1720
 
 The count is EV-0321 §Method, run on these items with a [-20, 1800] ms window and Soulrip Staff's 1 s cooldown.
 

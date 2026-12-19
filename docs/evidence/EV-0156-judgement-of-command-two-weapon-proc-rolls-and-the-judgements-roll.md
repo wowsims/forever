@@ -171,7 +171,7 @@ Scripts and output are in `requests/forever-two-hit-casts-1206` in the log parse
 - Game build: 1.60.1.71139 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
   dates them. The reports are other players', so the hotfix each player ran is not recorded
 - Date: 2026-12-01 to 2026-12-19
-- Pull request: #TBD
+- Pull request: #1720
 
 Run EV-0322 §Method for hits the wearer deals on Warblade of Caer Darrow's 1298499, with its window from 350 to 560 ms
 after the hit. Its trigger 1298500 states a `ProcChance` of 100 and no rate.
