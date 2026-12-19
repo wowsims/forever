@@ -19,8 +19,8 @@ const computeEnchantEP = (enchant: Enchant, slot?: ItemSlot, weapon?: Item | nul
 		enchantEPCache: new Map<number, number>(),
 		computeStatsEP: (stats: Stats) => stats.computeEP(epWeights, epChannels),
 	} as unknown as Player<any>;
-	const epPerWeaponDps = slot === undefined ? 0 : Player.prototype.computeWeaponDpsEP.call(player, slot);
-	return Player.prototype.computeEnchantEP.call(player, enchant, weapon?.weaponSpeed ?? 0, epPerWeaponDps);
+	const epPerWeaponDamage = slot === undefined ? 0 : Player.prototype.computeWeaponDamageEP.call(player, slot, weapon?.weaponSpeed ?? 0);
+	return Player.prototype.computeEnchantEP.call(player, enchant, epPerWeaponDamage);
 };
 
 const enchantEP = (effectId: number, pseudoStats: Partial<Record<PseudoStat, number>>, epWeights: Stats, epChannels?: ReadonlyArray<PseudoStat>) =>
@@ -39,6 +39,11 @@ describe('Player.computeEnchantEP', () => {
 	it('values flat weapon damage as the DPS it adds at the weapon speed of the slot it enchants', () => {
 		expect(computeEnchantEP(striking, ItemSlot.ItemSlotMainHand, sword)).toBeCloseTo((5 / 2.5) * 10);
 		expect(computeEnchantEP(striking, ItemSlot.ItemSlotOffHand, sword)).toBeCloseTo((5 / 2.5) * 4);
+	});
+
+	it('adds the damage of each hit at the hand average hit weight', () => {
+		const hitWeights = weights.withPseudoStat(PseudoStat.PseudoStatMainHandAverageHit, 3);
+		expect(computeEnchantEP(striking, ItemSlot.ItemSlotMainHand, sword, hitWeights)).toBeCloseTo((5 / 2.5) * 10 + 5 * 3);
 	});
 
 	it('adds the weapon damage on top of the stats', () => {

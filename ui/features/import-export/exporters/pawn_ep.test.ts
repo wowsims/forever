@@ -9,6 +9,7 @@ const exportFor = (weights: Stats) =>
 		{
 			player: {
 				getEpWeights: () => weights,
+				getEquippedItem: () => null,
 				getPlayerSpec: () => ({ friendlyName: 'Warlock' }),
 				getPlayerClass: () => ({ friendlyName: 'Warlock' }),
 			},

@@ -48,7 +48,7 @@ import type { PresetEpWeights } from '../presets/types';
 import { ActionId } from '../proto/action_id';
 import { addDebuffItems, addPartyBuffItems } from '../proto/buff_items';
 import { Database } from '../proto/database';
-import { enchantWeaponDamageEP, EquippedItem, getWeaponDpsStatsBySlot } from '../proto/equipped_item';
+import { enchantWeaponDamageEP, EquippedItem, weaponDamageStatsBySlot } from '../proto/equipped_item';
 import { Gear, ItemSwapGear } from '../proto/gear';
 import { isNewlyDiscovered } from '../proto/item_first_seen';
 import { baseIlvl, canEquipEnchant, canEquipItem, enchantAppliesToItem, itemCarriesStats } from '../proto/items';
@@ -1247,17 +1247,18 @@ export class Player<SpecType extends Spec> {
 		return stats.computeEP(this.getEpWeights(), this.getEpChannels());
 	}
 
-	computeEnchantEP(enchant: Enchant, weaponSpeed = 0, epPerWeaponDps = 0): number {
+	computeEnchantEP(enchant: Enchant, epPerWeaponDamage = 0): number {
 		let ep = this.enchantEPCache.get(enchant.effectId);
 		if (ep === undefined) {
 			ep = this.computeStatsEP(Stats.fromProto(enchant.unitStats));
 			this.enchantEPCache.set(enchant.effectId, ep);
 		}
-		return ep + enchantWeaponDamageEP(enchant, weaponSpeed, epPerWeaponDps);
+		return ep + enchantWeaponDamageEP(enchant, epPerWeaponDamage);
 	}
 
-	computeWeaponDpsEP(slot: ItemSlot): number {
-		return this.computeStatsEP(getWeaponDpsStatsBySlot(1, slot));
+	// What a point of damage on each hit of the slot's weapon is worth.
+	computeWeaponDamageEP(slot: ItemSlot, weaponSpeed: number): number {
+		return this.computeStatsEP(weaponDamageStatsBySlot(1, weaponSpeed, slot));
 	}
 
 	isEnchantRelevant(enchant: Enchant): boolean {

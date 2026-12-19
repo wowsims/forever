@@ -91,8 +91,10 @@ func (o *reforgeOptimizer) buildEnchantModel(weights core.UnitStats) (*lpVariabl
 	for _, candidate := range o.candidates {
 		pseudoStats := make([]float64, stats.PseudoStatsLen)
 		copy(pseudoStats, candidate.enchant.PseudoStats)
-		if dpsStat, ok := weaponDpsPseudoStat[candidate.slot]; ok {
-			pseudoStats[dpsStat] += candidate.weaponDps
+		// Flat weapon damage adds its DPS at the weapon's speed and the same damage to every hit.
+		if dps, averageHit, ok := core.WeaponDamagePseudoStats(candidate.slot); ok && candidate.weaponDps != 0 {
+			pseudoStats[dps] += candidate.weaponDps
+			pseudoStats[averageHit] += candidate.enchant.WeaponDamage
 		}
 
 		capDelta := core.NewUnitStats()
@@ -209,12 +211,6 @@ func percentRootRating(pseudoStat proto.PseudoStat) (ratingPercent, bool) {
 		}
 	}
 	return ratingPercent{}, false
-}
-
-var weaponDpsPseudoStat = map[proto.ItemSlot]proto.PseudoStat{
-	proto.ItemSlot_ItemSlotMainHand: proto.PseudoStat_PseudoStatMainHandDps,
-	proto.ItemSlot_ItemSlotOffHand:  proto.PseudoStat_PseudoStatOffHandDps,
-	proto.ItemSlot_ItemSlotRanged:   proto.PseudoStat_PseudoStatRangedDps,
 }
 
 // The enchant's weapon damage as bonus DPS on the weapon it sits on. A swing deals

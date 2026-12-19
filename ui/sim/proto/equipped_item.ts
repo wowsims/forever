@@ -19,28 +19,61 @@ export const getWeaponDPS = (item: Item, upgradeStep: 0, randomSuffix?: ItemRand
 	return (weaponDamageMin + weaponDamageMax) / 2 / (item.weaponSpeed || 1);
 };
 
-export const getWeaponDpsStatsBySlot = (weaponDps: number, slot: ItemSlot): Stats => {
-	const stats = new Stats();
-	if (slot === ItemSlot.ItemSlotMainHand) {
-		return stats.withPseudoStat(PseudoStat.PseudoStatMainHandDps, weaponDps);
-	} else if (slot === ItemSlot.ItemSlotOffHand) {
-		return stats.withPseudoStat(PseudoStat.PseudoStatOffHandDps, weaponDps);
-	} else if (slot === ItemSlot.ItemSlotRanged) {
-		return stats.withPseudoStat(PseudoStat.PseudoStatRangedDps, weaponDps);
-	}
-	return stats;
+// A hand's weapon pseudo stats. The ranged hand's speed counts in attacks per second, the melee hands' in seconds.
+const WEAPON_HAND_PSEUDO_STATS: Partial<Record<ItemSlot, { dps: PseudoStat; averageHit: PseudoStat; speed: PseudoStat; perAttack?: boolean }>> = {
+	[ItemSlot.ItemSlotMainHand]: {
+		dps: PseudoStat.PseudoStatMainHandDps,
+		averageHit: PseudoStat.PseudoStatMainHandAverageHit,
+		speed: PseudoStat.PseudoStatMainHandWeaponSpeed,
+	},
+	[ItemSlot.ItemSlotOffHand]: {
+		dps: PseudoStat.PseudoStatOffHandDps,
+		averageHit: PseudoStat.PseudoStatOffHandAverageHit,
+		speed: PseudoStat.PseudoStatOffHandWeaponSpeed,
+	},
+	[ItemSlot.ItemSlotRanged]: {
+		dps: PseudoStat.PseudoStatRangedDps,
+		averageHit: PseudoStat.PseudoStatRangedAverageHit,
+		speed: PseudoStat.PseudoStatRangedAttacksPerSecond,
+		perAttack: true,
+	},
 };
 
-// Flat weapon damage is worth the DPS it adds at the enchanted weapon's speed, as a weapon's own damage is.
-export const enchantWeaponDamageEP = (enchant: Enchant, weaponSpeed: number, epPerWeaponDps: number): number =>
-	enchant.weaponDamage && weaponSpeed ? (enchant.weaponDamage / weaponSpeed) * epPerWeaponDps : 0;
+// A hand's average hit and weapon speed share its DPS row's exclusion: stat weights solve the three from the same runs.
+const EXCLUSION_PSEUDO_STATS = new Map(
+	Object.values(WEAPON_HAND_PSEUDO_STATS).flatMap(hand => [
+		[hand.averageHit, hand.dps],
+		[hand.speed, hand.dps],
+	]),
+);
+export const exclusionPseudoStat = (pseudoStat: PseudoStat): PseudoStat => EXCLUSION_PSEUDO_STATS.get(pseudoStat) ?? pseudoStat;
 
-export const enchantEP = (enchant: Enchant, weights: Stats, epChannels: ReadonlyArray<PseudoStat>, weaponSpeed: number, epPerWeaponDps: number): number =>
-	Stats.fromProto(enchant.unitStats).computeEP(weights, epChannels) + enchantWeaponDamageEP(enchant, weaponSpeed, epPerWeaponDps);
+// The weights with each hand's average hit folded into its DPS at the speed of the weapon it holds: what a point of DPS
+// is worth on that weapon, for a reader that weighs a weapon by its DPS alone. The speed weight has no place there.
+export const withAverageHitInDps = (weights: Stats, weaponSpeedIn: (slot: ItemSlot) => number): Stats =>
+	Object.entries(WEAPON_HAND_PSEUDO_STATS).reduce((merged, [slot, hand]) => {
+		const speed = weaponSpeedIn(Number(slot) as ItemSlot);
+		return speed ? merged.withPseudoStat(hand.dps, merged.getPseudoStat(hand.dps) + merged.getPseudoStat(hand.averageHit) * speed) : merged;
+	}, weights);
+
+// Damage added to each of a weapon's hits: its DPS at the weapon's speed, and the same damage as average hit.
+export const weaponDamageStatsBySlot = (damagePerHit: number, weaponSpeed: number, slot: ItemSlot): Stats => {
+	const hand = WEAPON_HAND_PSEUDO_STATS[slot];
+	if (!hand || !weaponSpeed) return new Stats();
+	return new Stats().withPseudoStat(hand.dps, damagePerHit / weaponSpeed).withPseudoStat(hand.averageHit, damagePerHit);
+};
+
+export const enchantWeaponDamageEP = (enchant: Enchant, epPerWeaponDamage: number): number => (enchant.weaponDamage || 0) * epPerWeaponDamage;
+
+export const enchantEP = (enchant: Enchant, weights: Stats, epChannels: ReadonlyArray<PseudoStat>, epPerWeaponDamage: number): number =>
+	Stats.fromProto(enchant.unitStats).computeEP(weights, epChannels) + enchantWeaponDamageEP(enchant, epPerWeaponDamage);
 
 export const getWeaponStatsBySlot = (item: Item, slot: ItemSlot, upgradeStep: 0, randomSuffix?: ItemRandomSuffix | null) => {
-	if (item.weaponSpeed > 0) {
-		return getWeaponDpsStatsBySlot(getWeaponDPS(item, upgradeStep, randomSuffix), slot);
+	const hand = WEAPON_HAND_PSEUDO_STATS[slot];
+	if (item.weaponSpeed > 0 && hand) {
+		const { weaponDamageMin, weaponDamageMax } = getWeaponDamageRange(item, upgradeStep, randomSuffix);
+		const averageHit = (weaponDamageMin + weaponDamageMax) / 2;
+		return weaponDamageStatsBySlot(averageHit, item.weaponSpeed, slot).withPseudoStat(hand.speed, hand.perAttack ? 1 / item.weaponSpeed : item.weaponSpeed);
 	}
 	return new Stats();
 };
