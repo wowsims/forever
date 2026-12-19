@@ -10530,6 +10530,9 @@
 								"encounter": {
 									"type": "string"
 								},
+								"target": {
+									"type": "string"
+								},
 								"boss": {
 									"type": "string"
 								},
@@ -10697,6 +10700,7 @@
 							"required": [
 								"logic",
 								"encounter",
+								"target",
 								"boss",
 								"unit",
 								"resources",

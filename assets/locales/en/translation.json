@@ -2400,7 +2400,7 @@
 				},
 				"boss_current_target": {
 					"label": "Is Tanking",
-					"tooltip": "True if the player is currently tanking"
+					"tooltip": "True while the chosen target attacks the player"
 				},
 				"target_is_mob_type": {
 					"label": "Target Is Mob Type",
@@ -2966,6 +2966,7 @@
 			"submenus": {
 				"logic": "Logic",
 				"encounter": "Encounter",
+				"target": "Target",
 				"boss": "Boss",
 				"unit": "Unit",
 				"resources": "Resources",
