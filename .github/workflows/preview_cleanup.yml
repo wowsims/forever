@@ -1,20 +1,21 @@
 name: Remove pull request preview
+# pull_request_target, so a fork pull request's close carries the secrets too. It runs master's copy and checks
+# out no code. If the Actions policy that allows pull_request_target does not list this path, the run ends as a
+# startup_failure with no jobs.
 on:
-    pull_request:
+    pull_request_target:
         types: [closed]
-# Every push of a same-repository pull request lands in the Pages project as a <hash> branch,
-# the HMAC run_tests.yml's preview steps derive from the number. Nothing on Cloudflare expires those, so the
-# closing pull request deletes them itself; fork pull requests never had one.
+# Every preview a pull request deploys lands in the Pages project as a <hash> branch, the HMAC the pages-preview
+# action derives from the number. Nothing on Cloudflare expires those, so the closing pull request deletes them itself.
 jobs:
     remove-preview:
-        if: github.event.pull_request.head.repo.full_name == github.repository
         runs-on: ubuntu-latest
         permissions:
             contents: read
             pull-requests: write
         steps:
             - name: Delete the preview deployments 🗑️
-              uses: actions/github-script@v8
+              uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
               env:
                   CLOUDFLARE_API_TOKEN: ${{ secrets.DEPLOY_PREVIEW_TOKEN }}
                   CLOUDFLARE_ACCOUNT_ID: ${{ secrets.DEPLOY_PREVIEW_ACCOUNT_ID }}
