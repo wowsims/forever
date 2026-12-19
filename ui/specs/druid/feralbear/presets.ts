@@ -1,13 +1,13 @@
 import * as PresetUtils from '@app/preset_utils';
 import * as Consumables from '@features/settings/model/consumables_auto_gen';
 import { RaidBuffs } from '@generated/proto/buffs';
-import { ConsumesSpec, Encounter as EncounterProto, Profession, Race, UnitReference_Type } from '@generated/proto/common';
+import { ConsumesSpec, Profession, Race, UnitReference_Type } from '@generated/proto/common';
 import { FeralBearDruid_Options as DruidOptions } from '@generated/proto/druid';
 import { SavedTalents } from '@generated/proto/ui';
-import { ENCOUNTER_DEFAULTS } from '@sim/constants/encounter';
 import { ONYXIA_HEALING_MODEL, RAID_TARGET_HEALING_MODEL } from '@sim/proto/sim_tables_auto_gen';
 import { Encounter } from '@sim/raid/encounter';
 import { onyxiaEncounterProto } from '@sim/raid/onyxia';
+import { umbrinothPresetEncounter } from '@sim/raid/umbrinoth';
 import { OtherDefaults as SimUIOtherDefaults } from '@sim/spec_config';
 
 import { HybridEp } from '../feral_ep';
@@ -84,13 +84,6 @@ export const DefaultBuild = PresetUtils.makePresetBuild('Umbrinoth', {
 	gear: BearGear,
 	talents: BearTalents,
 	rotation: ROTATION_ADAPTIVE,
-	encounter: {
-		name: 'Umbrinoth',
-		presetPath: 'Barrow Deeps/Umbrinoth',
-		// Use the midpoint and half-range of the logged kill times (EV-0317).
-		encounter: EncounterProto.create({ ...ENCOUNTER_DEFAULTS, duration: 493, durationVariation: 22 }),
-		tanks: OtherDefaults.tanks,
-		targetDummies: 0,
-	},
+	encounter: umbrinothPresetEncounter(),
 	settings: { name: 'Umbrinoth', raidBuffs: DefaultRaidBuffs },
 });

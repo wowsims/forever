@@ -83,11 +83,13 @@ export default defineSpec<Spec.SpecProtectionWarrior>({
 	),
 	displayWeaponSkillGroups: [WeaponSkillGroup.Melee],
 
+	defaultBuild: Presets.UmbrinothDefaultBuild,
+
 	defaults: {
 		// Default equipped gear.
-		gear: Presets.PreBiSBalancedGear.gear,
+		gear: Presets.BiSBalancedGear.gear,
 		// Default EP weights for sorting gear in the gear picker.
-		epWeights: Presets.PreBiSBalancedEpWeights.epWeights,
+		epWeights: Presets.BiSBalancedEpWeights.epWeights,
 		statCaps: (() => {
 			const hitCap = new Stats().withPseudoStat(PseudoStat.PseudoStatMeleeHitPercent, 8);
 			const expCap = new Stats().withPseudoStat(PseudoStat.PseudoStatExpertisePercent, 6.5);
@@ -97,7 +99,7 @@ export default defineSpec<Spec.SpecProtectionWarrior>({
 		})(),
 		other: Presets.OtherDefaults,
 		// Default consumes settings.
-		consumables: Presets.DefaultConsumables,
+		consumables: Presets.BiSConsumables,
 		// Default talents.
 		talents: Presets.BalancedTalents.data,
 		// Default spec-specific settings.
@@ -151,14 +153,14 @@ export default defineSpec<Spec.SpecProtectionWarrior>({
 	},
 
 	presets: {
-		epWeights: [Presets.PreBiSOffensiveEpWeights, Presets.PreBiSBalancedEpWeights],
+		epWeights: [Presets.PreBiSOffensiveEpWeights, Presets.PreBiSBalancedEpWeights, Presets.BiSOffensiveEpWeights, Presets.BiSBalancedEpWeights],
 		// Preset talents that the user can quickly select.
 		talents: [Presets.OffensiveTalents, Presets.BalancedTalents],
 		// Preset rotations that the user can quickly select.
 		rotations: [Presets.ROTATION_DEFAULT],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.PreBiSOffensiveGear, Presets.PreBiSBalancedGear],
-		builds: [Presets.PreBiSOffensiveBuild, Presets.PreBiSBalancedBuild],
+		gear: [Presets.PreBiSOffensiveGear, Presets.PreBiSBalancedGear, Presets.BiSOffensiveGear, Presets.BiSBalancedGear],
+		builds: [Presets.PreBiSOffensiveBuild, Presets.PreBiSBalancedBuild, Presets.BiSOffensiveBuild, Presets.BiSBalancedBuild],
 		encounters: [Presets.OnyxiaEncounter],
 	},
 
