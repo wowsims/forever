@@ -139,6 +139,7 @@ type Unit struct {
 
 	currentPowerBar PowerBarType
 	healthBar
+	healingModelPlan *HealingModelPlan
 	manaBar
 	rageBar
 	energyBar
