@@ -561,8 +561,8 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ClawofCelebras-17738"
  value: {
-  dps: 440.18659
-  tps: 1313.32766
+  dps: 440.01663
+  tps: 1313.02174
   dtps: 562.55045
   hps: 53.88569
  }
@@ -646,6 +646,15 @@ dps_results: {
   tps: 1303.62733
   dtps: 554.57841
   hps: 51.88486
+ }
+}
+dps_results: {
+ key: "TestProtectionWarrior-AllItems-DarkIronRifle-16004"
+ value: {
+  dps: 572.29602
+  tps: 1907.4736
+  dtps: 348.05466
+  hps: 46.56403
  }
 }
 dps_results: {
@@ -759,10 +768,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Demonfork-12621"
  value: {
-  dps: 559.90461
-  tps: 1882.0102
-  dtps: 345.92289
-  hps: 48.00236
+  dps: 560.16171
+  tps: 1882.22305
+  dtps: 346.09185
+  hps: 48.56175
  }
 }
 dps_results: {
@@ -1128,10 +1137,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Eskhandar'sLeftClaw-18202"
  value: {
-  dps: 449.62895
-  tps: 1339.33577
+  dps: 448.93403
+  tps: 1336.18706
   dtps: 575.62261
-  hps: 55.78181
+  hps: 55.73097
  }
 }
 dps_results: {
@@ -1378,6 +1387,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtectionWarrior-AllItems-Galgann'sFirehammer-9419"
+ value: {
+  dps: 530.5105
+  tps: 1831.67763
+  dtps: 349.5276
+  hps: 46.83486
+ }
+}
+dps_results: {
  key: "TestProtectionWarrior-AllItems-GarboftheUndeadSlayer"
  value: {
   dps: 578.57687
@@ -1542,10 +1560,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Hameya'sSlayer-15814"
  value: {
-  dps: 540.65635
-  tps: 1858.30383
-  dtps: 356.35669
-  hps: 47.92375
+  dps: 543.25181
+  tps: 1866.55114
+  dtps: 354.77265
+  hps: 47.97458
  }
 }
 dps_results: {
@@ -1587,10 +1605,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-HanzoSword-8190"
  value: {
-  dps: 544.72937
-  tps: 1879.24161
-  dtps: 357.48316
-  hps: 53.48403
+  dps: 542.04966
+  tps: 1873.72837
+  dtps: 356.1869
+  hps: 53.38236
  }
 }
 dps_results: {
@@ -1666,6 +1684,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtectionWarrior-AllItems-HowlingHide-284262"
+ value: {
+  dps: 576.89067
+  tps: 1929.70676
+  dtps: 336.67033
+  hps: 46.59819
+ }
+}
+dps_results: {
  key: "TestProtectionWarrior-AllItems-Hurricane-2824"
  value: {
   dps: 572.29602
@@ -1681,6 +1708,15 @@ dps_results: {
   tps: 1944.05101
   dtps: 349.39906
   hps: 47.87125
+ }
+}
+dps_results: {
+ key: "TestProtectionWarrior-AllItems-IchorSpitter-17002"
+ value: {
+  dps: 548.03358
+  tps: 1860.22737
+  dtps: 347.64367
+  hps: 45.16653
  }
 }
 dps_results: {
@@ -2505,10 +2541,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-SoulBreaker-13408"
  value: {
-  dps: 550.01441
-  tps: 1903.01791
-  dtps: 355.13101
-  hps: 52.09236
+  dps: 549.60132
+  tps: 1904.72116
+  dtps: 356.74438
+  hps: 52.13875
  }
 }
 dps_results: {
@@ -2523,10 +2559,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-SpiritofEskhandar"
  value: {
-  dps: 451.92717
-  tps: 1372.32958
-  dtps: 593.44892
-  hps: 62.11278
+  dps: 452.39637
+  tps: 1374.37661
+  dtps: 594.32254
+  hps: 62.09583
  }
 }
 dps_results: {
@@ -2653,6 +2689,15 @@ dps_results: {
   tps: 1918.44585
   dtps: 352.84817
   hps: 46.86931
+ }
+}
+dps_results: {
+ key: "TestProtectionWarrior-AllItems-Teebu'sBlazingLongsword-1728"
+ value: {
+  dps: 572.6628
+  tps: 1912.31075
+  dtps: 344.98336
+  hps: 43.60903
  }
 }
 dps_results: {
@@ -3139,6 +3184,15 @@ dps_results: {
   tps: 1894.78174
   dtps: 349.7044
   hps: 46.49819
+ }
+}
+dps_results: {
+ key: "TestProtectionWarrior-AllItems-XorothianFirestick-18755"
+ value: {
+  dps: 570.43129
+  tps: 1904.78589
+  dtps: 343.85991
+  hps: 46.59819
  }
 }
 dps_results: {

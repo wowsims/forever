@@ -733,7 +733,7 @@ dps_results: {
  key: "TestShadowPriest-AllItems-EnergeticRod-18321"
  value: {
   dps: 859.15449
-  tps: 633.84027
+  tps: 633.84707
   dtps: 5.53122
   hps: 101.66922
  }
@@ -799,6 +799,15 @@ dps_results: {
   tps: 606.09704
   dtps: 5.64887
   hps: 98.02198
+ }
+}
+dps_results: {
+ key: "TestShadowPriest-AllItems-FarrakiKris-274647"
+ value: {
+  dps: 854.84964
+  tps: 630.46079
+  dtps: 5.70169
+  hps: 96.6118
  }
 }
 dps_results: {
@@ -928,6 +937,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-Galgann'sFirehammer-9419"
+ value: {
+  dps: 852.59676
+  tps: 628.82232
+  dtps: 5.65967
+  hps: 95.29951
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-GarmentsoftheOracle"
  value: {
   dps: 906.25464
@@ -1001,6 +1019,15 @@ dps_results: {
 }
 dps_results: {
  key: "TestShadowPriest-AllItems-GutRipper-2164"
+ value: {
+  dps: 820.4407
+  tps: 606.09704
+  dtps: 5.64887
+  hps: 98.02198
+ }
+}
+dps_results: {
+ key: "TestShadowPriest-AllItems-Gutwrencher-5616"
  value: {
   dps: 820.4407
   tps: 606.09704
@@ -1096,6 +1123,15 @@ dps_results: {
   tps: 606.09704
   dtps: 5.64887
   hps: 98.02198
+ }
+}
+dps_results: {
+ key: "TestShadowPriest-AllItems-HowlingHide-284262"
+ value: {
+  dps: 889.88806
+  tps: 657.3106
+  dtps: 6.10622
+  hps: 101.337
  }
 }
 dps_results: {
@@ -1434,10 +1470,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-PrismofDuality-278304"
  value: {
-  dps: 907.58868
-  tps: 671.86751
-  dtps: 5.66101
-  hps: 105.51153
+  dps: 909.16822
+  tps: 673.043
+  dtps: 5.62862
+  hps: 105.38997
  }
 }
 dps_results: {
@@ -1659,10 +1695,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-SoulripStaff-278229"
  value: {
-  dps: 927.82791
-  tps: 683.21678
-  dtps: 5.88974
-  hps: 104.101
+  dps: 928.33829
+  tps: 683.61889
+  dtps: 5.84827
+  hps: 103.81537
  }
 }
 dps_results: {
@@ -1672,6 +1708,15 @@ dps_results: {
   tps: 606.09704
   dtps: 5.64887
   hps: 98.02198
+ }
+}
+dps_results: {
+ key: "TestShadowPriest-AllItems-SpireofHakkar-10844"
+ value: {
+  dps: 893.84419
+  tps: 659.72304
+  dtps: 5.74379
+  hps: 103.43798
  }
 }
 dps_results: {

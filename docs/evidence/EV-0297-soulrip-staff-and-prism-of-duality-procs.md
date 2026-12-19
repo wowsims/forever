@@ -2,7 +2,7 @@
 
 - Claim: Soulrip Staff 278229's Soulrip 1307315 and Prism of Duality 278304's 1308128 each roll once for each enemy a
   harmful spell the wearer casts lands on, priced in procs per minute on the cast time of the cast behind the hit, at
-  least 1.5 s. The rates are 2.1 for Soulrip Staff and 2.8 for Prism of Duality, both observed. Soulrip Staff also
+  least 1.5 s. The rates are 2 for Soulrip Staff and 2.6 for Prism of Duality, both measured. Soulrip Staff also
   rolls once for each enemy in the area as Rain of Fire or Blizzard is cast, and Hellfire rolls nothing. An area
   channel rolls no Prism of Duality proc. Prism of Duality casts Nature 1308131 or Arcane 1308132, one in two each.
   Its 3 times as much reaches night elves, living and undead. Soulrip's reaches only the undead, and its drain moves
@@ -10,12 +10,12 @@
 - Sources: Warcraft Logs (forever.warcraftlogs.com, raid zones 3001 to 3006), every wearer in the 8,515 reports a scan
   of the report index reached by 2026-12-12 23:47 UTC, listed with the fights each wearer had the item on under
   §Reports; 38 reports and 27 wearers of the staff, 29 reports and 25 wearers of the trinket. The index serves the
-  newest 2,500 reports of a zone, so zones 3001 to 3003 are not complete. The sweep analyzer's count under §Sweep
-  analyzer took its own list of the same zones
+  newest 2,500 reports of a zone, so zones 3001 to 3003 are not complete
 - Game build: 1.60.1.71346, which every region listed from 2026-12-09 00:58 UTC. The reports are other players', so the
   hotfix each player ran is not recorded
 - Date: 2026-12-09 to 2026-12-12
 - Pull request: #1548
+- Later count: Soulrip Staff's and Prism of Duality's rates, §Count of the 2026-12-01 to 2026-12-19 reports
 
 The game files state no rate for either item. Each trigger's `ProcChance` column reads 100, no procs per minute row
 exists, and the tooltips read "Chance on harmful spell cast" and "Chance on harmful spellcast". Both triggers hear
@@ -39,46 +39,14 @@ Price each roll on the median cast time of its ability across the wearers, at le
 the summed cast times. The interval resamples the wearers. Where several raid members logged one wearer, keep each
 stretch of time once, from the report with the most procs. That dropped 32 copies of a wearer whole and cut 13.
 
-## Sweep analyzer
-
-A second count ran the spell side of the sweep analyzer (EV-0136 §Method) on every caster wearer its list of zones
-3001 to 3006 holds from 2026-12-09. It prices each spell hit on each target on the hit's own logged cast time, at
-least 1.5 s, and resamples the players.
-
-|                           | Soulrip Staff      | Prism of Duality   |
-| ------------------------- | ------------------ | ------------------ |
-| Players, runs             | 39, 47             | 22, 29             |
-| Procs on rolls            | 2,369 on 43,927    | 2,709 on 37,122    |
-| All hits                  | 2.095 [2.02, 2.18] | 2.825 [2.74, 2.93] |
-| Lone spell hits           | 2.03 [1.79, 2.24]  | 2.71 [2.40, 3.03]  |
-| Short window              | 2.07 [1.77, 2.37]  | 2.80 [2.32, 3.25]  |
-| Cast time over flat, logL | +5.1 [+0.6, +11.2] | +8.6 [+1.6, +15.6] |
-
-The short window is the drain on targets with mana for Soulrip Staff, which logs 0 to 24 ms after its hit, and twice
-the instant Arcane 1308132 for Prism of Duality.
-
 ## Soulrip Staff (278229)
 
+- Count: §Count of the 2026-12-01 to 2026-12-19 reports for the rate
 - Proc: trigger 1307315 casts Soulrip 1307288
-- Rate: 2.1 PPM, observed
+- Rate: 2 PPM, measured
 
-The sweep analyzer reads 2.095 a minute [2.02, 2.18] on 39 players, which rounds to 2.1. This file's count reads
-1.913 [1.81, 2.03] on 1,103 procs, 21,920 rolls, 18,334 runs and 27 wearers, and 1.96 [1.83, 2.11] on its 15,786
-runs of one landing (812 procs). Observed: the two counts differ by 9%, and the proc travels, so no count has a short
-window around every roll. §Cast-time check reads 2.231 [2.062, 2.536] on 50 players. Its interval holds the rate and
-overlaps the sweep analyzer's, and it lies above this file's count.
-
-| Model                         | Fit                | Log-likelihood |
-| ----------------------------- | ------------------ | -------------: |
-| Procs per minute on cast time | 1.913 [1.81, 2.03] |        −4094.2 |
-| Flat chance per landing       | 5.03 %             |        −4103.2 |
-
-| Class   | Wearers |  Rolls | Procs | Procs per minute |
-| ------- | ------: | -----: | ----: | ---------------: |
-| Warlock |      15 | 14,416 |   719 |             1.98 |
-| Mage    |       6 |  4,542 |   259 |             1.88 |
-| Priest  |       5 |  2,857 |   123 |             1.72 |
-| Druid   |       1 |    105 |     2 |             0.61 |
+§Count of the 2026-12-01 to 2026-12-19 reports gives the rate. The tables and findings below come from this file's first
+count, on its runs of one landing.
 
 Runs of one landing, by the cast time the roll is priced on:
 
@@ -127,27 +95,12 @@ Runs of one landing, by ability, for those with 200 or more:
 
 ## Prism of Duality (278304)
 
+- Count: §Count of the 2026-12-01 to 2026-12-19 reports for the rate
 - Proc: trigger 1308128 casts Nature 1308131 or Arcane 1308132
-- Rate: 2.8 PPM, observed
+- Rate: 2.6 PPM, measured
 
-The sweep analyzer reads 2.825 a minute [2.74, 2.93] on 22 players, on the boundary of 2.8 and 2.85 and rounded down.
-This file's count reads 2.666 [2.51, 2.85] on 1,389 procs, 19,067 rolls, 14,880 runs and 25 wearers, and 2.72
-[2.50, 2.93] on its 11,771 runs of one landing (865 procs). Observed: the two counts differ by 6%, and the Nature
-travels. §Cast-time check reads 2.850 [2.468, 3.133] on 34 players, and its interval holds the rate and overlaps both
-counts.
-
-| Model                         | Fit                | Log-likelihood |
-| ----------------------------- | ------------------ | -------------: |
-| Procs per minute on cast time | 2.666 [2.51, 2.85] |        −4497.2 |
-| Flat chance per landing       | 7.28 %             |        −4519.7 |
-
-| Class   | Wearers | Rolls | Procs | Procs per minute |
-| ------- | ------: | ----: | ----: | ---------------: |
-| Mage    |       6 | 5,968 |   477 |             2.82 |
-| Warlock |       5 | 5,652 |   362 |             2.54 |
-| Priest  |       5 | 3,014 |   198 |             2.63 |
-| Druid   |       4 | 2,792 |   231 |             2.74 |
-| Shaman  |       5 | 1,641 |   121 |             2.45 |
+§Count of the 2026-12-01 to 2026-12-19 reports gives the rate. The tables and findings below come from this file's first
+count, on its runs of one landing.
 
 Runs of one landing, by the cast time the roll is priced on:
 
@@ -219,9 +172,9 @@ cast. The enemies are those the channel damages in the 2.2 s after the cast.
 
 - Soulrip Staff: the 23 procs log 219 to 967 ms after the cast, before the channel's first damage (1 s after a
   Blizzard cast, 1.6 to 2 s after a Rain of Fire cast). Four procs log in the 3 s before those casts.
-- Soulrip Staff: 2.1 a minute on 1 s for each enemy, as EV-0115 prices these casts, gives 13.9 procs on the 396
-  enemies of Rain of Fire and 4.9 on the 141 of Blizzard. One roll a cast on 1.5 s gives 4.8 and 1.7.
-- Prism of Duality: 2.8 a minute on 1 s for each enemy gives 47 procs on the 1,009 enemies.
+- Soulrip Staff: 2 a minute on 1 s for each enemy, as EV-0115 prices these casts, gives 13.2 procs on the 396 enemies
+  of Rain of Fire and 4.7 on the 141 of Blizzard. One roll a cast on 1.5 s gives 4.6 and 1.6.
+- Prism of Duality: 2.6 a minute on 1 s for each enemy gives 44 procs on the 1,009 enemies.
 - Hellfire's cast lands on no enemy, and its Hellfire Effect hits are fired as procs (EV-0115).
 
 ## What does not roll
@@ -275,7 +228,7 @@ RWcf2yAgm6K1d9Vr/1-5, 4bPtaG21VAXwY8CF/8-23
 - Date: 2026-12-09 to 2026-12-16
 - Pull request: #1641
 
-This check is a third count, and it shares no code with the two above. `castppm.py` in
+This check is a second count, and it shares no code with the first. `castppm.py` in
 `requests/forever-raid-ppm-rounds-1216` in the log parser's folder runs it.
 
 1. Take only the fights whose CombatantInfo lists the item.
@@ -286,13 +239,7 @@ This check is a third count, and it shares no code with the two above. `castppm.
 4. Count a proc when it lands on a roll's target 0 to 1.3 s after the roll. Both items' procs are missiles.
 5. Divide the procs by the summed prices over 60. Take the interval from 2,000 draws that resample the players.
 
-| Item             | Players | Procs |  Rolls | Procs per minute [95%] |
-| ---------------- | ------: | ----: | -----: | ---------------------- |
-| Soulrip Staff    |      50 | 1,684 | 25,818 | 2.231 [2.062, 2.536]   |
-| Prism of Duality |      34 | 2,930 | 35,597 | 2.850 [2.468, 3.133]   |
-
-- Soulrip Staff: the check's interval holds the rate, 2.1.
-- Prism of Duality: the check's interval holds the rate, 2.8.
+§Cast-time floor fits these rolls.
 
 Soulrip Staff: 1KjQFypMtVJa7Dr6; 21qWgNwHvLXFrPCh; 36YcTDpMjQrvbBy4; 3G9H4JZPyvbX8gn6; 3W6TRVA8CGx1t72J; 49yBR6QDbnK1YZXv;
 4G1K67gnJyHLD8qv; 4TKLgJy39WGhXcbf; 8J2KdwpHG47CFWD9; 8NcWbxGKvBJt4LAz; 8pm3r6JYHycwV1gN; 9BTVLpNn6c7PAgxz;
@@ -350,3 +297,78 @@ Prism of Duality 2,892 on 35,597.
   below any cast-time rate. Soulrip Staff procs on 40 of 1,039 (3.8%) where 15.5% is expected, and Prism of Duality on
   162 of 2,139 (7.6%) where 19.1% is expected.
 - Moonshadow Stave and Kindling Stave: 79 and 54 procs, too few to tell the floors apart.
+
+## Count of the 2026-12-01 to 2026-12-19 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3006), every report on disk whose gear snapshots show
+  a wearer of either item; 302 reports for them, of 641 for the count
+- Game build: 1.60.1.71346 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
+  dates them; each part gives its reports' builds. The reports are other players', so the hotfix each player ran is not
+  recorded
+- Date: 2026-12-09 to 2026-12-18
+- Pull request: #TBD
+
+The count is EV-0321 §Method, run on these items with a [-20, 1800] ms window and Soulrip Staff's 1 s cooldown.
+
+### Soulrip Staff (278229): 2, measured
+
+7,714 procs on 150,682 rolls of 115 casters (druids, mages, priests, shamans and warlocks): 1.978 [1.935, 2.021] procs
+per minute on cast time.
+
+- Rate: on cast time, which the lone casters agree with.
+- Lone casters: 1.839 [1.595, 2.113], 262 procs on 5,344 lone units, 108 wearers.
+- Flat chance: 5.12% [5.01, 5.23] a roll. Cast time fits better, by 46.5 [13.4, 87.7] in log-likelihood.
+- All wearers: 1.981 [1.934, 2.028], 7,761 procs on 151,401 rolls, 117 wearers, with the hybrids.
+- Window: [-20, 1800] ms. After a lone landing the proc logs a median 559 ms later, 98th percentile 1,767 ms (65 procs).
+  Cooldown: 1,000 ms.
+- Landings with no cast of their own, lone units: Ignite 2 of 1,149. None reads as a roll: each gives under half the
+  procs a 1.5 s roll predicts, or under 5 are predicted.
+- Short window: the proc is a missile, and a [-20, 1300] ms window cuts the tail of its delays. On that window the
+  casters read 1.936 [1.892, 1.978] on 7,545 procs and the lone casters 1.988 [1.874, 2.100] on 1,236.
+- Game build: 1.60.1.71346 in 93 reports, 71427 in 64 and 71542 in 6.
+
+| Class         | Wearers |  Rolls | Procs |  PPM |
+| ------------- | ------: | -----: | ----: | ---: |
+| Mage          |      30 | 58,571 | 3,014 | 1.93 |
+| Warlock       |      46 | 53,214 | 2,711 | 2.02 |
+| Priest        |      24 | 27,327 | 1,327 | 1.94 |
+| Druid         |      11 |  8,810 |   512 | 2.19 |
+| Shaman        |       4 |  2,760 |   150 | 1.91 |
+| Hybrid shaman |       1 |    595 |    38 | 2.55 |
+| Hybrid druid  |       1 |    124 |     9 | 2.68 |
+
+163 reports from 2026-12-09 to 2026-12-18. The 10 with the most proc events: a6k4YMAbqCxjB71w; bFKnkPg2JQA7qfR3;
+TNBW7P9nvQJYK8Xm; mXVCwJxrA9RYk7fn; Vw9Wvnx7ZYTFGMRJ; 41dRjBQ2m8KhJw6L; ctjHVYxQDhzN4Z7v; BbWn83rKTM4qkXvg;
+vPq8fzBb2D4Vcgjp; FKxkC6WwDAbjmqXc.
+
+### Prism of Duality (278304): 2.6, measured
+
+8,850 procs on 127,058 rolls of 90 casters (druids, mages, priests, shamans and warlocks): 2.614 [2.534, 2.698] procs
+per minute on cast time.
+
+- Rate: on cast time, which the lone casters agree with.
+- Lone casters: 2.554 [2.164, 2.942], 427 procs on 6,062 lone units, 85 wearers.
+- Flat chance: 6.97% [6.71, 7.22] a roll. Cast time fits better, by 93.7 [39.0, 160.5] in log-likelihood.
+- All wearers: 2.617 [2.536, 2.704], 8,966 procs on 128,673 rolls, 99 wearers, with the hybrids, hunters and paladins.
+- Window: [-20, 1800] ms. After a lone landing the proc logs a median 332 ms later, 98th percentile 1,117 ms (60 procs).
+- Landings with no cast of their own, lone units: Ignite 0 of 1,191. None reads as a roll: each gives under half the
+  procs a 1.5 s roll predicts, or under 5 are predicted.
+- Short window: the Nature 1308131 is a missile. On a [-20, 1300] ms window the casters read 2.589 [2.512, 2.667] on
+  8,763 procs and the lone casters 2.496 [2.278, 2.704] on 957.
+- Weapon side: wearers with one weapon roll nothing on their melee landings, 2 procs on 8,517 landings.
+- Game build: 1.60.1.71346 in 75 reports, 71427 in 65 and 71542 in 9.
+
+| Class         | Wearers |  Rolls | Procs |  PPM |
+| ------------- | ------: | -----: | ----: | ---: |
+| Mage          |      39 | 74,089 | 5,011 | 2.53 |
+| Warlock       |      17 | 16,025 | 1,121 | 2.75 |
+| Shaman        |      13 | 15,802 | 1,313 | 2.93 |
+| Priest        |      11 | 13,583 |   816 | 2.40 |
+| Druid         |      10 |  7,559 |   589 | 2.84 |
+| Hybrid shaman |       7 |  1,390 |   102 | 2.93 |
+| Paladin       |       1 |    192 |    14 | 2.48 |
+| Hunter        |       1 |     33 |     0 | 0.00 |
+
+149 reports from 2026-12-09 to 2026-12-18. The 10 with the most proc events: CTBDqVxGXQLN4Ada; 41dRjBQ2m8KhJw6L;
+nwhDXT9cQF7R2Vap; 43BaKRM2gZJ8cTwp; GyPr8HWZXzcCLktR; 2ZAKmThfRkb1aBCd; P4Qntwcyzk2X9fmg; vHFX4Mn2pdx3V1kr;
+hMFLZrbwyKRD3jvA; kFtPaG1jQny7Bghv.

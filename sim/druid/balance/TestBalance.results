@@ -762,9 +762,9 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-EnergeticRod-18321"
  value: {
-  dps: 807.74285
-  tps: 826.51834
-  dtps: 5.71162
+  dps: 809.70744
+  tps: 828.37184
+  dtps: 5.74496
  }
 }
 dps_results: {
@@ -829,6 +829,15 @@ dps_results: {
   dps: 755.67193
   tps: 774.46217
   dtps: 6.94585
+ }
+}
+dps_results: {
+ key: "TestBalance-AllItems-FarrakiKris-274647"
+ value: {
+  dps: 797.44179
+  tps: 817.04541
+  dtps: 7.577
+  hps: 1.38825
  }
 }
 dps_results: {
@@ -968,6 +977,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestBalance-AllItems-Galgann'sFirehammer-9419"
+ value: {
+  dps: 800.55273
+  tps: 819.03537
+  dtps: 7.11684
+ }
+}
+dps_results: {
  key: "TestBalance-AllItems-GauntletsoftheSea-8346"
  value: {
   dps: 843.5308
@@ -1096,6 +1113,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestBalance-AllItems-Gutwrencher-5616"
+ value: {
+  dps: 755.67193
+  tps: 774.46217
+  dtps: 6.94585
+ }
+}
+dps_results: {
  key: "TestBalance-AllItems-HammerofExpertise-8708"
  value: {
   dps: 755.67193
@@ -1181,6 +1206,14 @@ dps_results: {
   dps: 755.67193
   tps: 774.46217
   dtps: 6.94585
+ }
+}
+dps_results: {
+ key: "TestBalance-AllItems-HowlingHide-284262"
+ value: {
+  dps: 859.5531
+  tps: 877.71935
+  dtps: 5.83451
  }
 }
 dps_results: {
@@ -1603,9 +1636,9 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-PrismofDuality-278304"
  value: {
-  dps: 877.71027
-  tps: 895.57118
-  dtps: 5.61312
+  dps: 881.44563
+  tps: 899.40645
+  dtps: 6.07005
  }
 }
 dps_results: {
@@ -1843,9 +1876,9 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-SoulripStaff-278229"
  value: {
-  dps: 909.41656
-  tps: 927.99574
-  dtps: 6.45114
+  dps: 908.28476
+  tps: 926.73931
+  dtps: 6.20828
  }
 }
 dps_results: {
@@ -1854,6 +1887,15 @@ dps_results: {
   dps: 755.67193
   tps: 774.46217
   dtps: 6.94585
+ }
+}
+dps_results: {
+ key: "TestBalance-AllItems-SpireofHakkar-10844"
+ value: {
+  dps: 857.01447
+  tps: 876.46852
+  dtps: 6.65914
+  hps: 3.08707
  }
 }
 dps_results: {

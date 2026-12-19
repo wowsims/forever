@@ -856,6 +856,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyFireBrand-AllItems-FarrakiKris-274647"
+ value: {
+  dps: 917.61833
+  tps: 725.70453
+  dtps: 8.50085
+  hps: 1.49496
+ }
+}
+dps_results: {
  key: "TestDemonologyFireBrand-AllItems-Felstriker-12590"
  value: {
   dps: 872.43326
@@ -1027,6 +1036,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyFireBrand-AllItems-Gutwrencher-5616"
+ value: {
+  dps: 872.43326
+  tps: 689.61724
+  dtps: 8.55763
+  hps: 1.17801
+ }
+}
+dps_results: {
  key: "TestDemonologyFireBrand-AllItems-Hameya'sSlayer-15814"
  value: {
   dps: 872.43326
@@ -1105,6 +1123,15 @@ dps_results: {
   tps: 689.61724
   dtps: 8.55763
   hps: 1.17801
+ }
+}
+dps_results: {
+ key: "TestDemonologyFireBrand-AllItems-HowlingHide-284262"
+ value: {
+  dps: 970.43618
+  tps: 770.96243
+  dtps: 8.64001
+  hps: 1.9574
  }
 }
 dps_results: {
@@ -1461,10 +1488,10 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-PrismofDuality-278304"
  value: {
-  dps: 1007.10194
-  tps: 801.87598
-  dtps: 8.33944
-  hps: 1.24691
+  dps: 1005.89423
+  tps: 799.66161
+  dtps: 8.33509
+  hps: 0.62346
  }
 }
 dps_results: {
@@ -1704,10 +1731,19 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-SoulripStaff-278229"
  value: {
-  dps: 1027.95855
-  tps: 820.8652
-  dtps: 8.45682
-  hps: 1.04554
+  dps: 1026.64985
+  tps: 818.57691
+  dtps: 8.34929
+  hps: 0.83713
+ }
+}
+dps_results: {
+ key: "TestDemonologyFireBrand-AllItems-SpireofHakkar-10844"
+ value: {
+  dps: 976.76775
+  tps: 775.38621
+  dtps: 8.4254
+  hps: 3.88742
  }
 }
 dps_results: {
@@ -1789,6 +1825,15 @@ dps_results: {
   tps: 785.75594
   dtps: 8.36998
   hps: 0.93519
+ }
+}
+dps_results: {
+ key: "TestDemonologyFireBrand-AllItems-Teebu'sBlazingLongsword-1728"
+ value: {
+  dps: 872.43326
+  tps: 689.61724
+  dtps: 8.55763
+  hps: 1.17801
  }
 }
 dps_results: {

@@ -709,12 +709,30 @@ func applySpellDataDamageProc(agent core.Agent, cfg SpellDataProc, source effect
 	if extra, ok := DamageProcExtras[source.id]; ok && !source.isEnchant {
 		extra(character, &damageConfig)
 	}
+	withCasterDamage(character, damage, &damageConfig)
 	attachProcDamage(character, &config, damageConfig)
 	// The restore takes the trigger's factor against the hit's target.
 	config.Handler = withProcEnergize(character, damage, config.Handler, func() *core.VersusBonus {
 		return RegisterVersus(character, source.versusSource(trigger), proto.VersusEffectKind_VersusEffectKindRestore, trigger)
 	})
 	source.registerTrigger(character, config)
+}
+
+// A damage spell that also strikes its caster deals that damage to the wearer with each cast, as Thorncursed
+// Grips' 1293333 does (EV-0322).
+func withCasterDamage(character *core.Character, damage *spelldata.Spell, config *core.SpellConfig) {
+	self := damage.CasterDamageEffect()
+	if self == spelldata.NilEffect {
+		return
+	}
+	selfConfig := spelldata.SpellConfig(&character.Unit, damage, spelldata.Magic(core.ProcMaskEmpty), castBy(true))
+	selfConfig.DefenseType = config.DefenseType
+	selfSpell := registerCasterDamageSpell(character, selfConfig, self)
+	deal := config.ApplyEffects
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		deal(sim, target, spell)
+		selfSpell.ApplyEffects(sim, &character.Unit, selfSpell)
+	}
 }
 
 // The handler followed by the spell's own gain of mana, rage or energy on its caster, which comes with

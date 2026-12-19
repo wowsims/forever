@@ -166,7 +166,7 @@ func init() {
 	// inflicting 490 Physical damage to your current target and increasing all your stats by 20 for
 	// 20 sec.
 	//
-	// No cooldown in game files.
+	// No cooldown in game files. Every main-hand white swing adds a stack, an avoided one too (EV-0322).
 	core.NewItemEffect(2801, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		stackRow := spelldata.MustFind(1325509)
@@ -196,6 +196,8 @@ func init() {
 		})
 		trigger.Name = "Blade of Hanna"
 		trigger.ActionID = core.ActionID{ItemID: 2801}
+		trigger.Outcome = core.OutcomeEmpty
+		trigger.RequireDamageDealt = false
 		trigger.TriggerImmediately = true
 		character.ItemSwap.RegisterProc(2801, character.MakeProcTriggerAura(trigger))
 	})
@@ -447,7 +449,7 @@ func init() {
 	// Chance on harmful spell cast to deal 82 to 114 Shadow damage to the target and drain 98 Mana. Deals
 	// 3 times as much damage to Undead.
 	//
-	// Observed PPM in EV-0297, where Rain of Fire and Blizzard roll it for each enemy as they are cast.
+	// PPM measurement in EV-0297, where Rain of Fire and Blizzard roll it for each enemy as they are cast.
 	// The drain moves mana from a target that has some to the wearer as the bolt lands (EV-0297).
 	core.NewItemEffect(278229, func(agent core.Agent) {
 		character := agent.GetCharacter()
@@ -502,7 +504,7 @@ func init() {
 	//
 	// Chance on landing a damaging spell to restore 48 mana to you.
 	//
-	// Observed PPM and the spells that roll it, Judgement of Fury among them, in EV-0239.
+	// PPM measurement and the spells that roll it, Judgement of Fury among them, in EV-0239.
 	energeticRod := spelldata.MustFind(1302190)
 	judgementOfFury := map[int32]bool{}
 	for _, rank := range spelldata.ByName("Judgement of Fury") {
@@ -524,6 +526,125 @@ func init() {
 		[]shared.ItemVariant{
 			{ItemID: 18321, ItemName: "Energetic Rod"},
 		})
+
+	// Galgann's Firehammer
+	// https://www.wowhead.com/forever/item=9419/galganns-firehammer
+	//
+	// Chance on harmful spell cast to blast a target for 77 Fire damage.
+	//
+	// PPM measurement in EV-0321.
+	firehammer := spelldata.MustFind(1293980)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1293980, BuffSpellID: 18083,
+		Rate: func(character *core.Character, trigger *core.ProcTrigger) {
+			castTimePPM(firehammer)(character, trigger)
+			harmfulSpells(character, trigger)
+		}},
+		[]shared.ItemVariant{
+			{ItemID: 9419, ItemName: "Galgann's Firehammer"},
+		})
+
+	// Depleted Eye of Influence
+	// https://www.wowhead.com/forever/item=275630/depleted-eye-of-influence
+	//
+	// Chance on harmful spell cast to reduce target's attack power by 60 for 30s.
+	//
+	// Observed PPM in EV-0321.
+	depletedEye := spelldata.MustFind(1297085)
+	shared.NewSpellDataDebuffProc(shared.SpellDataProc{TriggerSpellID: 1297085, BuffSpellID: 1297082,
+		Rate: func(character *core.Character, trigger *core.ProcTrigger) {
+			castTimePPM(depletedEye)(character, trigger)
+			harmfulSpells(character, trigger)
+		}},
+		[]shared.ItemVariant{
+			{ItemID: 275630, ItemName: "Depleted Eye of Influence"},
+		})
+
+	// Spire of Hakkar
+	// https://www.wowhead.com/forever/item=10844/spire-of-hakkar
+	//
+	// Harmful spell casts have a chance to steal 112 life from the target enemy over 8s.
+	//
+	// PPM measurement in EV-0321.
+	registerHarmfulSpellLeech(10844, "Spire of Hakkar", 1299948)
+
+	// Farraki Kris
+	// https://www.wowhead.com/forever/item=274647/farraki-kris
+	//
+	// Chance on harmful spell cast to afflict the target with a draining ritual, leeching 19 health every 2.0
+	// sec for 6s.
+	//
+	// PPM measurement in EV-0321.
+	registerHarmfulSpellLeech(274647, "Farraki Kris", 1294644)
+
+	// Strike of the Hydra
+	// https://www.wowhead.com/forever/item=6909/strike-of-the-hydra
+	//
+	// Chance on hit: Inflict 42 Fire and 14 Frost damage, slow the target by 50% for 5 sec, reduce armor by 50,
+	// and inflict 7 Nature damage every 3 sec for 12 sec.
+	//
+	// Each proc casts the two Hydra Strikes the poison's tooltip names beside the poison (EV-0136).
+	shared.DamageProcExtras[6909] = func(character *core.Character, config *core.SpellConfig) {
+		var strikes []*core.Spell
+		for _, id := range spelldata.MustFind(config.ActionID.SpellID).RefIDs {
+			row := spelldata.MustFind(id)
+			damage := row.DamageEffect()
+			strikeConfig := procSpellConfigAs(character, row, spelldata.Magic(core.ProcMaskSpellDamage))
+			strikeConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+				spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
+			}
+			strikes = append(strikes, character.RegisterSpell(strikeConfig))
+		}
+		poison := config.ApplyEffects
+		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			poison(sim, target, spell)
+			for _, strike := range strikes {
+				strike.Cast(sim, target)
+			}
+		}
+	}
+
+	// Torturing Poker
+	// https://www.wowhead.com/forever/item=7682/torturing-poker
+	//
+	// Melee attacks with this weapon torture the target, dealing 1 Fire damage and increasing your damage
+	// dealt to that target with this effect by 1, stacking up to 10 times.
+	//
+	// Hits of its own hand roll it (EV-0322), and a Shank never does with it in the off hand (EV-0155).
+	// Stack order in EV-0322.
+	// TODO: A lone Shank procs it in the main hand on about 6 in 10 (EV-0322), and the sim never does.
+	core.NewItemEffect(7682, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		torture := spelldata.MustFind(1293429)
+		tortured := spelldata.MustFind(1293451)
+		damage := torture.DamageEffect()
+		perStack := tortured.EffectN(1).BaseValue()
+
+		debuffs := character.NewEnemyAuraArray(func(target *core.Unit) *core.Aura {
+			return target.RegisterAura(spelldata.AuraConfig(tortured))
+		})
+		config := procSpellConfig(character, torture)
+		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			debuff := debuffs.Get(target)
+			baseDamage := damage.Roll(sim) + perStack*float64(debuff.GetStacks())
+			if spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMagicHit).Landed() {
+				debuff.Activate(sim)
+				debuff.AddStack(sim)
+			}
+		}
+		tortureSpell := character.RegisterSpell(config)
+
+		hands := character.GetDynamicProcMaskForWeaponEffect(7682)
+		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1293433), func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
+			tortureSpell.Cast(sim, result.Target)
+		})
+		trigger.Name = "Torturing Poker"
+		trigger.ActionID = core.ActionID{ItemID: 7682}
+		trigger.TriggerImmediately = true
+		trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+			return spell.ProcMask.Matches(*hands) && !spell.ProcMask.Matches(core.ProcMaskMeleeOHSpecial)
+		}
+		character.ItemSwap.RegisterProc(7682, character.MakeProcTriggerAura(trigger))
+	})
 
 	// Spinal Reaper
 	// https://www.wowhead.com/forever/item=288901/spinal-reaper
@@ -1200,6 +1321,23 @@ func registerExtraAttackVersus(character *core.Character, itemID int32, name str
 		}
 	})
 	character.ItemSwap.RegisterProc(itemID, aura)
+}
+
+// The trigger's leech on each enemy a harmful spell of the wearer lands on, rolled on the spell's cast time.
+func registerHarmfulSpellLeech(itemID int32, name string, triggerID int32) {
+	core.NewItemEffect(itemID, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		row := spelldata.MustFind(triggerID)
+		drain := registerLeechDrain(character, row.FiredSpell(), name)
+
+		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
+			drain.Cast(sim, result.Target)
+		}, castTimePPM(row), harmfulSpells)
+		trigger.Name = name
+		trigger.ActionID = core.ActionID{ItemID: itemID}
+		trigger.TriggerImmediately = true
+		character.ItemSwap.RegisterProc(itemID, character.MakeProcTriggerAura(trigger))
+	})
 }
 
 // Narrows the trigger to the wearer's harmful spells landing on an enemy (EV-0025, EV-0219).

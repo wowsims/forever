@@ -163,6 +163,28 @@ func TestDamageBehindAStackCountRoutesNoProc(t *testing.T) {
 	}
 }
 
+// A trigger that debuffs an enemy itself debuffs through the spell it fires only where it states no duration:
+// Howling Hide's 1330916 fires 1315767.
+func TestADebuffTriggerWithNoDurationRoutesTheSpellItFires(t *testing.T) {
+	withDBCInputs(t)
+	dbc.GetDBC()
+
+	const triggerSpellID, firedSpellID = 1330916, 1315767
+	for _, tc := range []struct {
+		durationMs int32
+		want       int32
+	}{
+		{0, firedSpellID},
+		{30000, triggerSpellID},
+	} {
+		editRow(t, triggerSpellID, func(s *spelldata.Spell) { s.DurationMs = tc.durationMs })
+		if shape, id := pickNoStatShape(triggerSpellID, triggerSpellID); shape != ShapeDebuff || id != tc.want {
+			t.Errorf("with %d ms on %d: shape %v with id %d, want shape %v with id %d",
+				tc.durationMs, triggerSpellID, shape, id, ShapeDebuff, tc.want)
+		}
+	}
+}
+
 // A trigger's ProcChance column reaches the item's proc only where it is a roll, below 100: Green Whelp
 // Armor 7375's 9160 rolls its column, while Storm Gauntlets 12632's 16615 states the 100 or more that
 // fires on its own condition.

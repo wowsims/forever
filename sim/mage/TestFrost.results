@@ -391,6 +391,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFrost-AllItems-DepletedEyeofInfluence-275630"
+ value: {
+  dps: 870.41958
+  tps: 803.59998
+ }
+}
+dps_results: {
  key: "TestFrost-AllItems-DormantHeartoftheMountain-249473"
  value: {
   dps: 870.14029
@@ -672,6 +679,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFrost-AllItems-FarrakiKris-274647"
+ value: {
+  dps: 853.28856
+  tps: 788.24136
+  hps: 1.41656
+ }
+}
+dps_results: {
  key: "TestFrost-AllItems-Felstriker-12590"
  value: {
   dps: 806.61641
@@ -819,6 +834,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFrost-AllItems-Gutwrencher-5616"
+ value: {
+  dps: 806.61641
+  tps: 746.12671
+ }
+}
+dps_results: {
  key: "TestFrost-AllItems-Hameya'sSlayer-15814"
  value: {
   dps: 806.61641
@@ -886,6 +908,13 @@ dps_results: {
  value: {
   dps: 806.61641
   tps: 746.12671
+ }
+}
+dps_results: {
+ key: "TestFrost-AllItems-HowlingHide-284262"
+ value: {
+  dps: 860.1203
+  tps: 794.28022
  }
 }
 dps_results: {
@@ -1179,8 +1208,8 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-PrismofDuality-278304"
  value: {
-  dps: 896.949
-  tps: 828.03007
+  dps: 896.85768
+  tps: 827.95903
  }
 }
 dps_results: {
@@ -1375,8 +1404,16 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-SoulripStaff-278229"
  value: {
-  dps: 884.66273
-  tps: 816.65374
+  dps: 884.2186
+  tps: 816.41044
+ }
+}
+dps_results: {
+ key: "TestFrost-AllItems-SpireofHakkar-10844"
+ value: {
+  dps: 841.45444
+  tps: 777.46158
+  hps: 3.19667
  }
 }
 dps_results: {
@@ -1440,6 +1477,13 @@ dps_results: {
  value: {
   dps: 870.14029
   tps: 803.15917
+ }
+}
+dps_results: {
+ key: "TestFrost-AllItems-Teebu'sBlazingLongsword-1728"
+ value: {
+  dps: 806.61641
+  tps: 746.12671
  }
 }
 dps_results: {

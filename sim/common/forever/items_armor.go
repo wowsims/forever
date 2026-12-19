@@ -32,7 +32,8 @@ func init() {
 		}
 		charge := character.RegisterSpell(config)
 
-		// The block is the tooltip's, and full blocks still fire it.
+		// The block is the tooltip's, and full blocks still fire it. It fires on every block, the game files' chance,
+		// where logs read it on about 80% of blocks within 20 s of its last proc (EV-0322).
 		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(22618), func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
 			charge.Cast(sim, spell.Unit)
 		})
@@ -200,30 +201,6 @@ func init() {
 		}
 		character.ItemSwap.RegisterProc(22196, character.MakeProcTriggerAura(trigger))
 	})
-
-	// Depleted Eye of Influence
-	// https://www.wowhead.com/forever/item=275630/depleted-eye-of-influence
-	//
-	// Chance on harmful spell cast to reduce target's attack power by 60 for 30s.
-	//
-	// TODO: waiting for PPM data
-	// core.NewItemEffect(275630, func(agent core.Agent) {
-	// 	character := agent.GetCharacter()
-	// 	row := spelldata.MustFind(1297082)
-	// 	debuffs := character.NewEnemyAuraArray(func(target *core.Unit) *core.Aura {
-	// 		aura := target.RegisterAura(spelldata.AuraConfig(row, spelldata.Label("Depleted Eye of Influence")))
-	// 		spelldata.ParseEffects(nil, aura, row)
-	// 		return aura
-	// 	})
-	//
-	// 	trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1297085), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-	// 		debuffs.Get(character.CurrentTarget).Activate(sim)
-	// 	}, spelldata.Chance(depletedEyeOfInfluenceChance))
-	// 	trigger.Name = "Depleted Eye of Influence"
-	// 	trigger.ActionID = core.ActionID{ItemID: 275630}
-	// 	trigger.TriggerImmediately = true
-	// 	character.ItemSwap.RegisterProc(275630, character.MakeProcTriggerAura(trigger))
-	// })
 
 	// Demon Forged Breastplate
 	// https://www.wowhead.com/forever/item=12628/demon-forged-breastplate
@@ -450,10 +427,6 @@ func init() {
 			{ItemID: 13243, ItemName: "Argent Defender"},
 		})
 }
-
-// TODO: The game files state no rate for Depleted Eye of Influence's 1297085, and none is measured on
-// Forever.
-// const depletedEyeOfInfluenceChance = 0 // TODO: waiting for PPM data
 
 // Bulwark of Lost Seasons' damage spell in each season, assumed from the school its tooltip names, which the
 // table notes. Not in game files.

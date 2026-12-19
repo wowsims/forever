@@ -73,14 +73,24 @@ var UnsupportedAbsorbBySpellID = map[int32]string{}
 // players still wear them.
 var EffectFloorExemptions = map[int32]string{
 	899:    "Venom Web Fang: melee players wear it for the Poison proc (EV-0183)",
+	1482:   "Shadowfang: melee players wear it for the Shadow Bolt proc (EV-0247)",
+	3194:   "Black Malice: melee players wear it for the Shadow Bolt proc (EV-0136)",
 	3336:   "Flesh Piercer: melee players wear it for the Rend proc (EV-0183)",
 	3822:   "Runic Darkblade: melee players wear it for the Shadow Bolt proc (EV-0183)",
 	4449:   "Naraxis' Fang: melee players wear it for the Poison proc (EV-0183)",
 	5752:   "Wyvern Tailspike: melee players wear it for the Poison proc (EV-0153)",
+	6469:   "Venomstrike: hunters wear it for the Venom Shot proc (EV-0136)",
+	6681:   "Thornspike: melee players wear it for the Thornspike proc (EV-0136)",
+	6909:   "Strike of the Hydra: melee players wear it for the Corrosive Poison proc (EV-0136)",
 	7284:   "Red Whelp Gloves: melee players wear them for the Firebolt proc (EV-0177)",
 	9449:   "Manual Crowd Pummeler: a level 60 melee swaps it in for its on-use attack speed",
+	273293: "Bandsaw Wristbands: tanks wear them for the damage on every block (EV-0322)",
+	273840: "Cursed Murloc Eye: players wear it for the Shadow damage on every hit (EV-0226)",
+	273841: "Twilight Maul: melee players wear it for the Lightning Bolt proc (EV-0136)",
+	274159: "Thorncursed Grips: melee players wear them for the Nature damage on every melee hit (EV-0322)",
 	279895: "Ironforge Greathammer: melee players wear it for the Firebolt proc (EV-0136)",
 	282703: "Needletooth's Needletooth: melee players wear it for the Puncture proc (EV-0183)",
+	286982: "Unearthed Barrier: tanks wear it for the damage on every block (EV-0322)",
 }
 
 var OtherItemIdsToFetch = []string{}

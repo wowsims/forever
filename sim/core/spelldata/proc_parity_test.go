@@ -95,13 +95,6 @@ func liveProcs() []liveProc {
 			outcome: core.OutcomeLanded, canProcFromProcs: true, chance: 1,
 			unsupported: "named ability",
 		},
-		{
-			// "Chance on harmful spell cast" beside a column of 100 states no rate.
-			itemID: 275630, name: "Depleted Eye of Influence", triggerSpellID: 1297085,
-			callback: core.CallbackOnCastComplete, procMask: core.ProcMaskSpellDamage,
-			outcome: core.OutcomeEmpty, chance: 1,
-			unsupported: "states no rate",
-		},
 	}
 }
 
