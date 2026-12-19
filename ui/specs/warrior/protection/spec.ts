@@ -83,6 +83,8 @@ export default defineSpec<Spec.SpecProtectionWarrior>({
 	),
 	displayWeaponSkillGroups: [WeaponSkillGroup.Melee],
 
+	defaultBuild: Presets.UmbrinothDefaultBuild,
+
 	defaults: {
 		// Default equipped gear.
 		gear: Presets.BiSBalancedGear.gear,
@@ -97,7 +99,7 @@ export default defineSpec<Spec.SpecProtectionWarrior>({
 		})(),
 		other: Presets.OtherDefaults,
 		// Default consumes settings.
-		consumables: Presets.DefaultConsumables,
+		consumables: Presets.BiSConsumables,
 		// Default talents.
 		talents: Presets.BalancedTalents.data,
 		// Default spec-specific settings.

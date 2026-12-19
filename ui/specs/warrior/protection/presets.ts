@@ -6,6 +6,7 @@ import { ProtectionWarrior_Options as ProtectionWarriorOptions, WarriorStance } 
 import { ONYXIA_HEALING_MODEL, RAID_TARGET_HEALING_MODEL } from '@sim/proto/sim_tables_auto_gen';
 import { Stats } from '@sim/proto/stats';
 import { onyxiaEncounterProto } from '@sim/raid/onyxia';
+import { umbrinothPresetEncounter } from '@sim/raid/umbrinoth';
 import { OtherDefaults as SimUIOtherDefaults } from '@sim/spec_config';
 
 import GenericApl from './apls/default.apl.json';
@@ -31,8 +32,9 @@ export const PreBiSOffensiveGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSO
 // makes a level 63 boss unable to crit.
 export const PreBiSBalancedGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSBalancedGearJson, { group: 'Balanced' });
 
-// Gear from Hyjal Summit, the Barrow Deeps, Onyxia and phase 1 PvP, ranked on DPS against TMI on Onyxia. The Offensive
-// set wears the Offensive enchants and a leather head and wrist for their threat. The Balanced set is all plate.
+// Raid drops of Hyjal Summit, the Barrow Deeps and Onyxia, phase 1 PvP and new items with no known source, on top of
+// the Pre-BiS Balanced trinkets and The Watchers' exalted ring, ranked on DPS against TMI on Onyxia. The Offensive set
+// wears the Offensive enchants and a leather head and wrist for their threat. The Balanced set is all plate.
 export const BiSOffensiveGear = PresetUtils.makePresetGear('BiS', BiSOffensiveGearJson, { group: 'Offensive' });
 export const BiSBalancedGear = PresetUtils.makePresetGear('BiS', BiSBalancedGearJson, { group: 'Balanced' });
 
@@ -42,8 +44,11 @@ export const BalancedTalents = PresetUtils.makePresetTalents('Balanced', SavedTa
 
 export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - P1', onyxiaEncounterProto(), ONYXIA_HEALING_MODEL);
 
+// Restore Defaults and a fresh session load the Umbrinoth encounter and its healing model.
+export const UmbrinothDefaultBuild = PresetUtils.makePresetBuild('Umbrinoth', { encounter: umbrinothPresetEncounter() });
+
 // Measured on each Pre-BiS gear set with its talents and the preset rotation, against the sim tests' default target with
-// no creature type, on the healing model TestPreBiSEp sets: 0.6 x the threat weights (Strength = 1) plus 1.15 x the TMI
+// no creature type, on the healing model TestPresetEp sets: 0.6 x the threat weights (Strength = 1) plus 1.15 x the TMI
 // weights (Stamina = 1). Both sets sit at or past the 8% hit cap, and hit is its value past it. Block rating measures
 // within noise of zero on both. ArmorNoMods weighs as Armor. The healing model's Inspiration scales only Armor, and the
 // two measure less than 0.01 apart.
@@ -105,8 +110,8 @@ export const PreBiSBalancedEpWeights = PresetUtils.makePresetEpWeights(
 	),
 );
 
-// Measured on each BiS set the same way. The Balanced set sits at 7.3% hit, under the 8% cap, where hit is worth its
-// value below it.
+// Measured on each BiS set the same way. The Balanced set sits at 7.3% hit, under the 8% cap. Hit is its value below
+// it.
 export const BiSOffensiveEpWeights = PresetUtils.makePresetEpWeights(
 	'BiS - Offensive',
 	Stats.fromMap(
@@ -206,7 +211,7 @@ export const BiSConsumables = ConsumesSpec.create({
 	foodId: Consumables.SmokedDesertDumplings.id,
 	conjuredId: Consumables.MajorHealthstone9421.id,
 	explosiveId: Consumables.SAFTCleverDynamite.id,
-	// The stone fits any weapon type.
+	// The stone fits any melee weapon.
 	mhImbueId: Consumables.ElementalSharpeningStone.id,
 	extraIds: [Consumables.RumseyRumBlackLabel.id, Consumables.JujuPower.id, Consumables.JujuMight.id, Consumables.ROIDS.id, Consumables.DragonbreathChili.id],
 	elixirIds: [Consumables.ElixirOfTheMongoose.id, Consumables.ElixirOfThePhalanx.id, Consumables.GiftOfArthas.id],

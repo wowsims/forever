@@ -14,11 +14,11 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// Prints the EP of each Pre-BiS and BiS build on the UI's defaults: 0.6 x the threat weights (Strength = 1) plus 1.15 x the
+// Prints the EP of each preset build on the UI's defaults: 0.6 x the threat weights (Strength = 1) plus 1.15 x the
 // TMI weights (Stamina = 1), the spec's epRatios.
-func TestPreBiSEp(t *testing.T) {
+func TestPresetEp(t *testing.T) {
 	if os.Getenv("EP_SWEEP") == "" {
-		t.Skip("set EP_SWEEP=1 (and EP_SWEEP_ITERATIONS) to compute the Pre-BiS and BiS EP")
+		t.Skip("set EP_SWEEP=1 (and EP_SWEEP_ITERATIONS) to compute the preset builds' EP")
 	}
 	iterations := int32(50000)
 	if n, err := strconv.Atoi(os.Getenv("EP_SWEEP_ITERATIONS")); err == nil && n > 0 {
@@ -55,7 +55,7 @@ func TestPreBiSEp(t *testing.T) {
 		{"BiS - Balanced", "bis_balanced", DefaultProtectionTalents, BiSConsumables},
 	}
 	for _, build := range builds {
-		result := core.StatWeights(preBiSEpRequest(build.gear, build.talents, build.consumables, weigh, iterations))
+		result := core.StatWeights(presetEpRequest(build.gear, build.talents, build.consumables, weigh, iterations))
 		if result.Error != nil {
 			t.Fatal(result.Error.Message)
 		}
@@ -79,7 +79,7 @@ func TestPreBiSEp(t *testing.T) {
 	}
 }
 
-func preBiSEpRequest(gear, talents string, consumables *proto.ConsumesSpec, weigh []proto.Stat, iterations int32) *proto.StatWeightsRequest {
+func presetEpRequest(gear, talents string, consumables *proto.ConsumesSpec, weigh []proto.Stat, iterations int32) *proto.StatWeightsRequest {
 	target := core.FreshDefaultTargetConfig()
 	target.Id = 31146
 	target.Name = "Raid Target"
