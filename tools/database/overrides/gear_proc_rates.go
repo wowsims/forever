@@ -103,8 +103,8 @@ var GearProcRates = []GearProcRate{
 		Rate:   2,
 		Spell:  23689,
 		Area:   core.AreaBonus{AreaTargets: core.AreaTargets{Areas: []proto.AreaType{proto.AreaType_AreaTypeStrongholdsCities}}, Multiplier: 2},
-		Reason: "Darkmoon Card: Heroism: the entry's 2 ppm, or twice that in Strongholds and Cities",
-		Source: "vanilla-carryover",
+		Reason: "Darkmoon Card: Heroism: 2 ppm, the owner's call over the fit's 2.15, or twice that in Strongholds and Cities",
+		Source: "EV-0291",
 	},
 	{
 		Gear:   GearItem,
