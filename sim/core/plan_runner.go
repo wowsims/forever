@@ -470,6 +470,7 @@ func (plan *encounterPlan) runDowntime(sim *Simulation, downtime *planDowntime) 
 		downtime.down = false
 		state.activeDowntimes--
 		back := state.activeDowntimes == 0 && state.backAfterDown
+		// The results page's movement view reads this line, so keep its words.
 		if sim.Log != nil {
 			target.Log(sim, "Downtime ends (target back: %t).", back)
 		}
@@ -509,6 +510,7 @@ func (plan *encounterPlan) runDowntime(sim *Simulation, downtime *planDowntime) 
 		state.nextActiveAt = state.latestEnd
 	}
 
+	// The results page's movement view reads this line, so keep its words.
 	if sim.Log != nil {
 		target.Log(sim, "Downtime starts (debuffs cleared: %t).", downtime.config.ClearDebuffs)
 	}
@@ -615,6 +617,7 @@ func (wave *planWave) despawn(sim *Simulation, target *Target) {
 		state.arriveAction.Cancel(sim)
 		state.arriveQueued = false
 	}
+	// The results page's movement view reads this line, so keep its words.
 	if sim.Log != nil {
 		target.Log(sim, "Encounter plan: despawns from wave %s.", wave.name())
 	}
@@ -627,6 +630,7 @@ func (wave *planWave) despawn(sim *Simulation, target *Target) {
 // look again, since their melee spells reach it now.
 func (wave *planWave) arrive(sim *Simulation, target *Target) {
 	wave.plan.targets[target.Index].arriveQueued = false
+	// The results page's movement view reads this line, so keep its words.
 	if sim.Log != nil {
 		target.Log(sim, "Encounter plan: in melee reach after walking in.")
 	}
