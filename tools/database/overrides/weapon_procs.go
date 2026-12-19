@@ -1693,7 +1693,7 @@ var WeaponProcs = []WeaponProc{
 		ItemID:  19287,
 		SpellID: 23689,
 		PPM:     2,
-		Reason:  "Darkmoon Card: Heroism: column reads 100; 2 outside Strongholds and Cities, twice that in them (EV-0291)",
+		Reason:  "Darkmoon Card: Heroism: column reads 100",
 		Source:  "EV-0291",
 	},
 	// TODO: waiting for PPM data. The rows below stay commented out until a rate is known.

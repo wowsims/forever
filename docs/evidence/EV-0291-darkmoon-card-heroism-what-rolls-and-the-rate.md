@@ -5,16 +5,15 @@
   Cleave, Whirlwind and Swipe rolls on its own. A landing that deals no damage rolls nothing, a DoT's application
   included (Rend, Rip, Garrote, Rupture, Death Mark, Sunder Armor, Demoralizing Shout and Roar, Faerie Fire). Thunder
   Clap, Lacerate, periodic damage, spells, damage shields, weapon damage procs, misses, dodges and parries roll nothing
-  either. The rate reads about 2 PPM on the hand's speed outside Strongholds and Cities and about 4 at four bosses of
-  The Barrow Deeps, a raid with three subzones in them, and the card has no cooldown.
+  either. The rate reads about 2 PPM on the hand's speed in Hyjal Summit and Onyxia's Lair, outside Strongholds and
+  Cities. It reads about 4 at four bosses of The Barrow Deeps, and the card has no cooldown.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3003), every player healed by 23682 in 697 reports.
   The counts come from 389 of them in 524 reports. The report codes are in the scripts' inputs and are not listed
   here.
 - Game build: 1.60.1.71346 by the reports' dates; the hotfix each player ran is not recorded
 - Date: reports started 2026-12-09 05:24 to 2026-12-11 09:18 UTC
 - Pull request: #1527
-- Later count: the rate on white swings and abilities, by raid and by Barrow Deeps boss, Shank, §Count of the
-  2026-12-18 to 2026-12-19 reports
+- Later count: the rates, §Count of the 2026-12-18 to 2026-12-19 reports
 
 The heal logs 0 to 60 ms after the hit that rolls it, most often 17 to 30 ms after.
 
@@ -66,15 +65,15 @@ A landing is a cast or a debuff's application, refresh or stack.
 ## Findings
 
 - Landings that deal no damage: Rend, Rip, Garrote, Rupture, Death Mark, Sunder Armor, Demoralizing Shout and Roar and
-  Faerie Fire give 6 heals on 18,360 units. Hamstring, whose landing deals damage, gives 133 on 666 landed hits.
+  Faerie Fire give 6 heals on 18,360 units.
 - Thunder Clap: 0 heals on 9,518 landed hits, in the 4,679 units of Thunder Clap alone (4,360 with damage, 319
   without).
 - Lacerate: 0 heals on 20,196 units holding its cast and its damage. 21 of its 23 heals fall on casts that log no hit,
   miss or dodge at all, so the hit behind each is missing from the log. The other 2 fall on damage with no cast.
 - Periodic damage: Deep Wound, Rend, Rip, Garrote and Rupture ticks give 1 heal on 33,229 units.
 - Windfury Totem: a white swing with a Windfury Totem hit gives about twice the heals of a lone swing. These counts
-  take units of any weapon speed, and a druid's form as the log tracks it. Warriors read 779 on 2,647 such units (63
-  of them with two heals) against 5,461 on 37,991 lone swings. Dire Bear Form reads 319 on 978 against 1,490 on 9,540.
+  take units of any weapon speed, and a druid's form as the log tracks it. Warriors read 2.05 times a lone swing's
+  heals on 2,647 such units, 63 of them with two heals. Dire Bear Form reads 2.09 times on 978.
 - Missed, dodged and parried white swings: lone ones give 1 heal on 17,827 units of rogues and warriors.
 - Spells, damage shields and weapon damage procs: Consecration gives 1 heal on 112,734 landed hits, Deadly Poison 1 on
   9,982 and Thorns 1 on 37,829 units. Retribution Aura, Holy Shield, shield spikes, Iceblade Hacker, Razorsteel,
@@ -89,7 +88,7 @@ A landing is a cast or a debuff's application, refresh or stack.
   come from 579 wearers (a character in one report) in 560 reports. The report codes are in the scripts' inputs and
   are not listed here.
 - Game build: 1.60.1.71427 and 1.60.1.71542 by the reports' dates, after a change between 2026-12-17 20:00 and 23:00
-  UTC that no hotfix record shows; the hotfix each player ran is not recorded
+  UTC that no hotfix record shows. The hotfix each player ran is not recorded.
 - Date: reports started 2026-12-18 00:02 to 2026-12-19 06:09 UTC
 - Pull request: #1709
 
@@ -164,15 +163,12 @@ Units of one ability, priced on the main hand's speed for each target hit.
 ### Findings of this count
 
 - Rate: lone white swings in Hyjal Summit and Onyxia's Lair read 2.16 PPM [2.11, 2.22] on the swing's speed. Each
-  class and form reads 2.0 to 2.5.
+  class and form reads 2.0 to 2.5. The fit rounds to 2.15. The sim keeps 2, the owner's call.
 - Wearers: of 231 wearers with at least 2 minutes of priced swings, 4 fit 4 PPM better than 2 by over 3 log-likelihood
   units. The rest form one group near 2.
 - Barrow Deeps bosses: Sonya Darkhallow, Del'lynar Songwood, Ravus and Darlissa and Umbrinoth read 4.1 to 4.8. The
   other five bosses read 2.0 to 2.4. The count does not tie these fights to the three subzones in AreaGroup 9326.
-- Barrow Deeps trash: 3.35, between the two, so its fights take place both in and out of those subzones.
-- Abilities: each reads 1.6 to 2.6 PPM on the main hand's speed. Cleave, Whirlwind and Swipe read about 2 with each
-  target counted as a roll, so each target rolls.
-- Stormstrike and Eviscerate: 1.27 [0.88, 1.82] and 1.58 [1.17, 2.11], below the white swings. Their samples are small.
+- Barrow Deeps trash: 3.35, between 2 and 4.
+- Abilities: each reads 2.0 to 2.6 PPM on the main hand's speed, but Stormstrike reads 1.27 and Eviscerate 1.58 on
+  small samples. Cleave, Whirlwind and Swipe read about 2 with each target counted as a roll, so each target rolls.
 - Shank: priced on the off hand it reads 2.02 PPM, on the main hand 1.44 (67 heals, 1,196 hits).
-- Cooldown: 1,162 pairs of heals log in the same millisecond.
-- Area fields: spells 23689 and 23682 carry none, and only the description names the doubling.
