@@ -91,7 +91,7 @@ A landing is a cast or a debuff's application, refresh or stack.
 - Game build: 1.60.1.71427 and 1.60.1.71542 by the reports' dates, after a change between 2026-12-17 20:00 and 23:00
   UTC that no hotfix record shows; the hotfix each player ran is not recorded
 - Date: reports started 2026-12-18 00:02 to 2026-12-19 06:09 UTC
-- Pull request: #PR
+- Pull request: #1709
 
 Run §Method with these changes:
 
