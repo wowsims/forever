@@ -60,39 +60,42 @@ In the raid report, 18 of the procs are missed or immune applications.
 
 ## Count of the 2026-12-12 to 2026-12-19 reports
 
-- Sources: Warcraft Logs (forever.warcraftlogs.com), every wearer the report index holds: 96 runs in 96 reports of
-  zones 3000 to 3006. 36 are uploads of a run another report holds and count once, so 60 runs count
-- Game build: 1.60.1.71346, and 1.60.1.71427 from 2026-12-14 18:41 UTC. The reports from 2026-12-16 on, 55 of the 60
-  runs, ran 1.60.1.71427 after the 16 December class tuning (push 115073). The reports are other players', so the
-  hotfix each player ran is not recorded
+- Sources: Warcraft Logs (forever.warcraftlogs.com), every wearer the report index holds, one run in each of 96
+  reports of zones 3000 to 3006. 36 repeat a run another report holds, so 60 runs count, listed below
+- Game build: 1.60.1.71346, and 1.60.1.71427 from 2026-12-14 18:41 UTC. 55 of the 60 runs come from 2026-12-16 on,
+  after the 16 December class tuning (push 115073). The reports are other players', so the hotfix each player ran is
+  not recorded
 - Date: 2026-12-12 to 2026-12-19
 - Pull request: #1712
 
-The count is EV-0293 §Method on `analyze.py` version 23, which ends a wearer's run at the first fight whose gear holds
-the sword in the other hand. Three warriors move it between hands within one report, in 8 runs.
+The count is EV-0293 §Method on `analyze.py` version 23. It ends a wearer's run at the first fight whose gear holds
+the sword in the other hand. Three warriors move it between hands within one report, in 4 of the 60 runs.
 
-6,885 procs on 92,478 rolling hits, 44 wearers: all hits 2.234 [2.168, 2.291], which rounds to 2.25. Measured: the
-one-hand white and specials intervals overlap its interval, the 44 wearers are of three classes, and the interval lies within 3 %
-of the rate. Direct: window [-11, 100] ms.
+The scripts and results are in `requests/forever-amalgamation-splitter-1219` in the log parser's folder.
+`all_classes.py` counts every class, and `summarize.py` reads the results.
 
-| Rate                      |   PPM | 95% interval | Procs | Units or hits | Wearers |
-| ------------------------- | ----: | -----------: | ----: | ------------: | ------: |
-| All hits                  | 2.234 | 2.168, 2.291 | 6,885 |        92,478 |      44 |
-| All hits without paladins | 2.238 | 2.165, 2.309 | 4,482 |        60,072 |      33 |
-| One-hand white, lone      | 2.138 | 2.021, 2.236 |   949 |        13,316 |      36 |
-| Specials, lone            | 2.154 | 2.037, 2.265 | 1,026 |        14,287 |      26 |
-| Dual-wield white, lone    | 2.116 | 1.925, 2.398 |   321 |         4,552 |       8 |
+Direct: window [-11, 100] ms.
+
+| Rate                      |   PPM | 95% interval | Procs | Hits or lone units | Wearers |
+| ------------------------- | ----: | -----------: | ----: | -----------------: | ------: |
+| All hits                  | 2.234 | 2.168, 2.291 | 6,885 |             92,478 |      44 |
+| All hits without paladins | 2.238 | 2.165, 2.309 | 4,482 |             60,072 |      33 |
+| One-hand white            | 2.138 | 2.021, 2.236 |   949 |             13,316 |      36 |
+| Specials                  | 2.154 | 2.037, 2.265 | 1,026 |             14,287 |      26 |
+| Dual-wield white          | 2.116 | 1.925, 2.398 |   321 |              4,552 |       8 |
 
 | Class   | Wearers | Procs |  PPM |
 | ------- | ------: | ----: | ---: |
 | Warrior |      32 | 4,358 | 2.23 |
-| Paladin |      11 | 2,403 | 2.23 |
+| Paladin |      11 | 2,403 | 2.22 |
 | Rogue   |       1 |   124 | 2.47 |
 
-- Reports before 2026-12-16 read 2.17 (325 procs, 4 wearers), the later ones 2.24 [2.17, 2.29] (6,560 procs, 43
-  wearers).
-- Both lone rates read about 4 % under all hits, and their intervals overlap its interval.
-- The rogue's rate comes from an off-hand sword, whose swings are told apart from the main hand's by timing and damage.
+- Rate: all hits read 2.234, which rounds to 2.25.
+- Measured: the lone one-hand white and specials rates read about 4% under all hits, and their intervals overlap the
+  all-hits interval. Wearers of three classes give the rate, and its interval lies within 3% of it.
+- Class tuning: the reports before 2026-12-16 read 2.17 (325 procs, 4 wearers), the later ones 2.24 [2.17, 2.29]
+  (6,560 procs, 43 wearers).
+- Rogue: the one rogue wears the sword in the off hand. The count tells its swings from the main hand's by timing and
+  damage.
 
-The scripts and results are in `requests/forever-amalgamation-splitter-1219` in the log parser's folder
-(`all_classes.py` counts every class, `summarize.py` reads the results).
+Reports: 1DprYFdVbXCPHK6W; 2b1RKNMXH4nQckVz; 2nKqXYfQ7DGFJPyT; 2wbMJRngyzWA7tXL; 4PZfpDLy9GJ7MvxC; 7WBG98TFLg4yaCMf; 7dMtfwPg3xAc2JCF; 83zVtTr29QZJpXjx; 8dRNkK47pgqLXVBC; 9kNG1QfXv6rCcVj4; AvxtNjW9PQg3BDJr; DghXLbWNtJdkv2V9; FdVgBPctn7RkpGMW; FvwDrLjpAbRhKkW1; Fx1fqJBTPbM4N3Az; Gg9X4CZNHdPytwfv; Gt2cZBNAwHQWa8RY; H9QPX1WqGyj8BcVJ; JGVM17N9ZX6KmqRf; KbyAqTv1RPWLNxzV; LJqaxDWcHbZfmrVh; MWvdy8JDkLxGVaCm; NYQADjpr1kh7PBa6; NZFHbwhRMkV2TKfA; PFhapHT7JNQtgmr9; PfjXBwcAqn3YkvCJ; T3cWjqzMaYmQbw81; W38HRg1AFn2zh6GJ; WMfgmy2RYqNP1hnk; XGhfQF6b8Kq1V2zk; XP7pf9zWwYqnghQr; XPLYnz7rwFA8HxNp; YcDTLv6HgmphBtk9; Yck4mTbHja9BQyKx; YrRTkQAK4MH18nCy; a81jgQXPNb6d7Ym9; ayZ6QmkcHNVxw1Kb; b4ftz9pgamc3wBDR; c3Av1pRwFD7T92rX; cDJK47Y1Pmtk68rN; cFMRxLkYZWTBg9Nb; dMtb4jNqVnf3zraT; gmdJFbj2TZayLKwP; hCxPrZMB6paWnw4f; hk49fm67KaA8H2MG; hvM136ZzQxqn9BwX; jTG3zPYV1Cwka7Zd; jWNyYbFRxakKGqTP; n7vfmMqL4rZybpg2; npFZyVtTMX2Rv9kr; npJa6ZBGx7qfdDKt; pzFXMqtgvhZAdQ2P; q2TB3CQv1LxVmNnM; qHgWQaXrYmcpBMFd; qjXvBP3zkKbpZ9Cw; rzbBHTpRD1Yn8v2J; vPq4xFbaTjz6Nk8t; xbN23q1D8TtzLnWm; xdgyZB7HaFqJX3LY; zd1XvCFahLRTgt2H.
