@@ -7,8 +7,9 @@ import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { bulkState } from '@sim/settings/bulk_settings';
 import { useTypedLocalStorage } from '@ui-kit/hooks/useTypedLocalStorage';
 import { InlineToast } from '@ui-kit/Toast';
-import { type ReactNode, type RefObject, useMemo, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 
+import { trackPageView } from '../../../../tracking/utils';
 import { useDropsSetup } from '../../context/DropsSetupContext';
 import { useBulkState } from '../../hooks/useBulkState';
 import { dropsDefaultFilters, dropsHiddenIds } from '../../model/drops/filters';
@@ -73,6 +74,12 @@ export const DropsSetup = () => {
 	const wornItemIds = useMemo(() => new Set(list.items.filter(entry => entry.worn).map(entry => entry.item.id)), [list]);
 	const [choose, setChoose] = useState<{ open: boolean; target: string | null; showHidden?: boolean }>({ open: false, target: null });
 	const [browse, setBrowse] = useState<{ open: boolean; target: string | null }>({ open: false, target: null });
+	useEffect(() => {
+		if (browse.open) trackPageView(t('sources_title'), 'bulk-tab/drops/sources');
+	}, [browse.open]);
+	useEffect(() => {
+		if (choose.open) trackPageView(t('items_title'), 'bulk-tab/drops/items');
+	}, [choose.open]);
 	const searchRef = useRef<HTMLInputElement>(null);
 	const browseOpener = useRef<Element | null>(null);
 	// A chip that opened the source list leaves the page when the dialog deselects its zone or fills its category. Focus
