@@ -34,7 +34,7 @@ import { toastManager } from '@ui-kit/Toast';
 import { Tooltip } from '@ui-kit/Tooltip';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
-import { trackEvent } from '../../../../tracking/utils';
+import { trackEvent, trackSimOutcome } from '../../../../tracking/utils';
 import {
 	calculateEp,
 	combineScaledEpValues,
@@ -290,14 +290,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 			result = null;
 		}
 
-		const seconds = Math.ceil((Date.now() - runCounts.current.startedAt) / 1000);
-		trackEvent({
-			action: 'sim',
-			category: 'stat_weights',
-			label: outcome,
-			value: seconds,
-			additionalData: { duration_s: seconds, ...(failure !== undefined && { error: failure.slice(0, 100) }) },
-		});
+		trackSimOutcome('stat_weights', outcome, runCounts.current.startedAt, failure);
 		if (!result) return;
 		setIterations(runIterations);
 		setLastRun({ result, weighed });

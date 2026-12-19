@@ -18,7 +18,7 @@ import { BULK_SIM_DEFAULT_TOP_RESULTS } from '@sim/wasm/bulk_sim/constants_auto_
 import { estimateBulkSimIterations, estimateRankToBaselineIterations } from '@sim/wasm/bulk_sim/estimate';
 import { toastManager } from '@ui-kit/Toast';
 
-import { trackEvent } from '../../../../tracking/utils';
+import { trackEvent, trackSimOutcome } from '../../../../tracking/utils';
 import { bulkBuildPlan, type BulkBuildStep, bulkBuildStep, bulkBundlePlans, bulkGearSetSetups, bulkPlanRuns } from '../builds/builds';
 import { bulkBundleRuns, pickableBulkBundleParts } from '../builds/bundles';
 import { bulkEnchantPickEntries, bulkEnchantPickRuns } from '../builds/enchant_picks';
@@ -474,7 +474,7 @@ const dropsModeRun = (host: IndividualSimHost<any>, current: CurrentBuild, runMe
 					item_count: runSelected.length,
 					sources: runSources.length,
 					zones: groups.length,
-					combined_gain: slice.dropsCombinedGain ? 1 : 0,
+					combined_gain: String(slice.dropsCombinedGain),
 				},
 			});
 			for (const group of groups)
@@ -497,7 +497,7 @@ const dropsModeRun = (host: IndividualSimHost<any>, current: CurrentBuild, runMe
 				label: 'cache',
 				value: hits.rows.size,
 				additionalData: {
-					cached: [...hits.rows.values()].reduce((sum, rows) => sum + rows.length, 0),
+					cached: sumOf([...hits.rows.values()].map(rows => rows.length)),
 					simmed: uncached.bulkSettings.items.length,
 				},
 			});
@@ -655,16 +655,17 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 	} finally {
 		const wasCancelling = run.isCancelling;
 		const failure = runError === null ? undefined : String(runError instanceof Error ? runError.message : runError);
-		// A batch another run aborts counts as cancelled, not failed.
-		const cancelled = wasCancelling || failure === i18n.t('bulk_tab.notifications.bulk_sim_aborted');
-		const seconds = Math.ceil((Date.now() - startedAt) / 1000);
-		trackEvent({
-			action: 'sim',
-			category: 'simulate',
-			label: cancelled ? 'batch_cancel' : failure !== undefined ? 'batch_error' : 'batch_complete',
-			value: seconds,
-			additionalData: { mode: runMode, duration_s: seconds, ...(!cancelled && failure !== undefined && { error: failure.slice(0, 100) }) },
-		});
+		// Stat weights and the stat sweep abort every request. The batch then ends on an aborted outcome, which `runCoreBulkSim` throws with no message.
+		const cancelled = wasCancelling || failure === '';
+		trackSimOutcome(
+			'simulate',
+			cancelled ? 'batch_cancel' : failure !== undefined ? 'batch_error' : 'batch_complete',
+			startedAt,
+			cancelled ? undefined : failure,
+			{
+				mode: runMode,
+			},
+		);
 		if (wasCancelling || runError) {
 			await abortBulkSimWork(host);
 		}

@@ -155,15 +155,22 @@ export const DropsResultsView = ({
 	</div>
 );
 
-const trackRerun = (value: 'after_equip' | 'outdated') => trackEvent({ action: 'click', category: 'drops', label: 'rerun', value });
 const trackResults = (label: 'view' | 'order' | 'item_order', value: string) => trackEvent({ action: 'click', category: 'drops_results', label, value });
 
 // The rerun is the run button's own start, under its gate: off until the equip's recount is in, and off outside Drops.
-const DropsRerunButton = ({ onRun }: { onRun: () => void }) => {
+const DropsRerunButton = ({ from, onRun }: { from: 'after_equip' | 'outdated'; onRun: () => void }) => {
 	const { drops } = useBulkMode();
 	const canRun = useCanRunDrops();
 	return (
-		<Button size="sm" className="mt-2" data-testid="drops-run-again" disabled={!(drops && canRun)} onClick={onRun}>
+		<Button
+			size="sm"
+			className="mt-2"
+			data-testid="drops-run-again"
+			disabled={!(drops && canRun)}
+			onClick={() => {
+				trackEvent({ action: 'click', category: 'drops', label: 'rerun', value: from });
+				onRun();
+			}}>
 			{t('run_again')}
 		</Button>
 	);
@@ -237,8 +244,8 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 					<p className="mb-0">{text}</p>
 					<DropsSetupProvider>
 						<DropsRerunButton
+							from="after_equip"
 							onRun={() => {
-								trackRerun('after_equip');
 								toastManager.close(toastId);
 								void runBulkBatch(host);
 							}}
@@ -288,8 +295,8 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 					text: staleText(stale),
 					action: (
 						<DropsRerunButton
+							from="outdated"
 							onRun={() => {
-								trackRerun('outdated');
 								void runBulkBatch(host);
 							}}
 						/>

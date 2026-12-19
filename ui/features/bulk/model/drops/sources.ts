@@ -1,4 +1,4 @@
-import type { Profession } from '@generated/proto/common';
+import { Profession } from '@generated/proto/common';
 import { DungeonDifficulty, type UIItem, type UIItemSource } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import type { Database } from '@sim/proto/database';
@@ -128,11 +128,11 @@ export const dropsZoneGroups = (keys: readonly string[], names: DropsNames): Dro
 		const [sourceType, first] = key.split(':');
 		const id = Number(first);
 		let name: string;
-		if (sourceType === 'crafted') name = professionNames.get(id as Profession) ?? String(id);
+		if (sourceType === 'crafted') name = Profession[id] ?? String(id);
 		else if (sourceType === 'rep') name = names.faction(id) ?? String(id);
 		else if (!(id > 0)) name = sourceType === 'drop' ? 'World' : 'Other';
 		else name = names.zone(id) ?? String(id);
-		const groupKey = `${sourceType}:${Number.isNaN(id) ? first : id}`;
+		const groupKey = `${sourceType}:${first}`;
 		const group = groups.get(groupKey);
 		if (group) group.keys.push(key);
 		else groups.set(groupKey, { sourceType, name, keys: [key] });

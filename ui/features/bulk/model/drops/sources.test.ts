@@ -404,7 +404,7 @@ describe('drops zone groups', () => {
 
 	it('names a crafted key by its profession and a rep key by its faction', () => {
 		expect(dropsZoneGroups([`crafted:${Profession.Alchemy}`, 'rep:529'], NAMES)).toEqual([
-			{ sourceType: 'crafted', name: professionNames.get(Profession.Alchemy), keys: [`crafted:${Profession.Alchemy}`] },
+			{ sourceType: 'crafted', name: 'Alchemy', keys: [`crafted:${Profession.Alchemy}`] },
 			{ sourceType: 'rep', name: 'Argent Dawn', keys: ['rep:529'] },
 		]);
 	});

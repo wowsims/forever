@@ -12,7 +12,7 @@ import { generateRequestId } from '@sim/workers/worker_pool';
 import { toastManager } from '@ui-kit/Toast';
 import { SimRequest } from '@worker/types';
 
-import { trackEvent } from '../../../tracking/utils';
+import { trackEvent, trackSimOutcome } from '../../../tracking/utils';
 import { SERIES_SLOT_COUNT } from './colors';
 import {
 	advanceSweepProgress,
@@ -185,14 +185,7 @@ export function runStatSweep({ sim, specId }: StatSweepDeps, args: StatSweepArgs
 			failure = String(error?.message ?? error);
 			toastManager.add({ variant: 'error', body: error?.message || 'Something went wrong running the stat sweep.' });
 		}
-		const seconds = Math.ceil((Date.now() - runStartedAt) / 1000);
-		trackEvent({
-			action: 'sim',
-			category: 'stat_sweep',
-			label: failure !== undefined ? 'error' : cancelled ? 'cancel' : 'complete',
-			value: seconds,
-			additionalData: { duration_s: seconds, ...(failure !== undefined && { error: failure.slice(0, 100) }) },
-		});
+		trackSimOutcome('stat_sweep', failure !== undefined ? 'error' : cancelled ? 'cancel' : 'complete', runStartedAt, failure);
 		if (stoppedElsewhere) toastManager.add({ variant: 'info', body: i18n.t('sidebar.buttons.stat_sweep.stopped') });
 	});
 }

@@ -10,7 +10,7 @@ import { SidebarActionButton, SidebarDisabledContext } from '@ui-kit/SidebarActi
 import { useContext, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
-import { trackEvent } from '../../../tracking/utils';
+import { trackEvent, trackSimOutcome } from '../../../tracking/utils';
 import { SimPrecisionPopover } from './SimPrecisionPopover';
 
 export const SimulateAction = () => {
@@ -65,17 +65,7 @@ export const SimulateAction = () => {
 
 		// A crash is caught by the host and leaves no result.
 		const label = !result ? 'error' : 'type' in result ? (result.type === ErrorOutcomeType.ErrorOutcomeAborted ? 'cancel' : 'error') : 'complete';
-		const seconds = Math.ceil((Date.now() - startedAt) / 1000);
-		trackEvent({
-			action: 'sim',
-			category: 'simulate',
-			label,
-			value: seconds,
-			additionalData: {
-				duration_s: seconds,
-				...(label === 'error' && { error: (result && 'message' in result ? result.message : 'crash').slice(0, 100) }),
-			},
-		});
+		trackSimOutcome('simulate', label, startedAt, label === 'error' ? (result && 'message' in result ? result.message : 'crash') : undefined);
 
 		host.resultsViewer.removeAbortButton();
 		if (!waitAbort.current) setRunning(false);
