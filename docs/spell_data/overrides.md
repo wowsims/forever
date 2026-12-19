@@ -128,3 +128,10 @@ linked spell is carried. Caustic Smog Potion's cloud 1252526 creates an area tri
 a source, and the generator refuses one without a reason. It also refuses an entry the game files have caught up with.
 Once an effect of the spell states the linked spell as its `TriggerID`, the regeneration fails. The failure reads
 `the hand trigger ... is stale` and stays until the entry is removed.
+
+`overrides.EffectStatAuras` (`tools/database/overrides/effect_stat_auras.go`) maps an item to the stacking aura that
+holds its stats. It covers an item whose spells reach no aura with its stats. The server applies the stacks, and no
+effect or `$<id>` token names them.
+`dbc.ItemEffectStats` walks the aura with the item's spells, and the gear picker's stat filter reads the result as the
+item's `effect_stats`. Each entry says why on its line. Once the item's spells reach the aura, `gen_db -gen=db` stops
+with `its entry in overrides.EffectStatAuras is stale`. Remove the entry then.
