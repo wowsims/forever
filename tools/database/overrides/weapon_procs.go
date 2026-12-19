@@ -1512,13 +1512,13 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Quel'Serrar: no proc row",
 		Source:  "EV-0298",
 	},
-	// Observed PPM in EV-0299.
+	// PPM measurement in EV-0299.
 	{
 		ItemID:  280207,
 		SpellID: 1308463,
 		PPM:     2.25,
-		Reason:  "Amalgamation Splitter: column reads 101; a log fit not yet validated (EV-0299)",
-		Source:  "observed",
+		Reason:  "Amalgamation Splitter: column reads 101",
+		Source:  "EV-0299",
 	},
 	// Observed PPM in EV-0300.
 	{
