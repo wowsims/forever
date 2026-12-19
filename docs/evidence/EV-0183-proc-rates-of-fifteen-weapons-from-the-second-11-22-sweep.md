@@ -101,9 +101,9 @@ w1Mrf9TACycaXhvY 1-7; wdRgBVHMYcvX94fr 1-17.
 1,081 procs on 10,058 rolling hits, 13 wearers, 13 runs, in the main hand or the off hand: all hits 4.030 [3.795, 4.340].
 The read sits just above 4.025, the edge between 4 and 4.05.
 
-- Observed: no lone-unit rate checks the rate. The one-hand white swings come from 1 wearer and the specials from 4.
-- One-hand white: 4.56, 87 procs on 716 lone units, 1 wearer.
-- Specials: 3.78, 72 procs on 714 lone units, 4 wearers.
+- Observed: no lone-unit rate checks the rate, each from under 5 wearers.
+- One-hand white: 4.56 [3.65, 5.62], 87 procs on 716 lone units, 1 wearer (a Poisson interval: under 5 wearers).
+- Specials: 3.78 [2.96, 4.76], 72 procs on 714 lone units, 4 wearers (a Poisson interval: under 5 wearers).
 - Dual-wield white, which sets no rate: 3.758 [3.284, 4.232], 358 procs on 3,572 lone units, 11 wearers.
 - Hands: 3 runs in the main hand, 9 in the off hand and 1 in both.
 - Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 352 isolated hits.
@@ -423,7 +423,8 @@ qrKPAtNvzfGpC7JR 1, 3-6; tv1PgkxVBcK74zM6 1-3; wATW3ryJnMP2BGjR 1-16.
 
 - Rate: all hits, which the specials rate agrees with.
 - Specials: 2.894 [2.271, 3.344], 184 procs on 2,119 lone units, 29 wearers.
-- One-hand white: 3.00, 104 procs on 1,157 lone units, 2 wearers, too few wearers to check the rate.
+- One-hand white: 3.00 [2.45, 3.63], 104 procs on 1,157 lone units, 2 wearers (a Poisson interval: under 5 wearers), too
+  few wearers to check the rate.
 - Dual-wield white, which sets no rate: 2.712 [2.575, 2.851], 1,802 procs on 22,150 lone units, 73 wearers.
 - Hands: 32 runs in the main hand and 48 in the off hand.
 - Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 1,442 isolated hits.
@@ -544,8 +545,8 @@ The count is EV-0136 §Count of the 2026-11-24 to 2026-12-14 reports, run on thi
 
 ## Count of the 2026-11-08 to 2026-12-18 reports
 
-- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3005), every report on disk
-  whose gear snapshots show a wearer of these weapons; 283 reports for them, 700 for the whole count
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3005), every report on disk whose gear snapshots show
+  a wearer of these weapons; 283 reports for them, 700 for the whole count
 - Game build: 1.60.1.70862 to 1.60.1.71427 by report start, as EV-0136 §Count of the 2026-11-08 to 2026-12-18 reports
   dates them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is
   not recorded

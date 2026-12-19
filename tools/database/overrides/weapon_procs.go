@@ -266,6 +266,13 @@ var WeaponProcs = []WeaponProc{
 		Source:  "EV-0136",
 	},
 	{
+		ItemID:  1318,
+		SpellID: 13480,
+		PPM:     1.95,
+		Reason:  "Night Reaver: no proc row",
+		Source:  "EV-0136",
+	},
+	{
 		ItemID:  6660,
 		SpellID: 8348,
 		PPM:     1,
@@ -979,13 +986,6 @@ var WeaponProcs = []WeaponProc{
 		Source:  "observed",
 	},
 	{
-		ItemID:  1318,
-		SpellID: 13480,
-		PPM:     1.95,
-		Reason:  "Night Reaver: no proc row; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
 		ItemID:  2099,
 		SpellID: 29639,
 		PPM:     4,
@@ -1557,7 +1557,7 @@ var WeaponProcs = []WeaponProc{
 		ItemID:  13053,
 		SpellID: 18211,
 		PPM:     0.95,
-		Reason:  "Doombringer: no proc row; shares the trigger with Ebon Hand; a log fit not yet validated (EV-0318)",
+		Reason:  "Doombringer: no proc row; shares the trigger with Ebon Hand and Nightblade; a log fit not yet validated (EV-0318)",
 		Source:  "observed",
 	},
 	// TODO: The rates below are vanilla and TBC carry-overs, simulator assumptions or old community tests, and

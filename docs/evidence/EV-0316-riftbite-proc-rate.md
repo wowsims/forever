@@ -1,10 +1,10 @@
 # EV-0316: Proc rate of Riftbite
 
-- Claim: Riftbite (item 278665, a 1.8 s dagger) procs Riftbite 1309191 at 4.2 per minute, priced on the weapon base
-  speed of each hit that rolls it, haste does not lower the chance per hit, and a proc deals 3 times its damage to a
-  target in the middle of a hardcast.
+- Claim: Riftbite (item 278665, a 1.8 s one-hand axe) procs Riftbite 1309191 at 4.2 per minute, priced on the weapon
+  base speed of each hit that rolls it, haste does not lower the chance per hit, and a proc deals 3 times its damage to
+  a target in the middle of a hardcast.
 - Sources: Warcraft Logs (forever.warcraftlogs.com), the wearer's own events in these reports, in the stretches whose
-  CombatantInfo shows the dagger:
+  CombatantInfo shows the axe:
   1B3kV2yvjrMnwq7z 1jGhYWrmyLM2Fb6V 1q4wBaWZFYQnc3kN 2QxPGXZ6dDk1NKb4 2ZV3a6J1tTAvPqMC 2rm6gY7wcADyTHLq
   34z2ZbV9MCKP8XfW 3KrTgDfXCYk1pFL8 3nQP1z9jgpbrDHXL 3vK7cLBXhyNAdCzx 4Jgv8q3fQLBwx2zc 4McAQqkTmPwDKjzF
   4xKChLn1NdvYHJAw 6FdV8p2zDbNGAwXB 6HqT1tCQ9KmRM3Pj 6nFTQNwbgW17tmXd 6xvdFyYg49XNHzfk 7fNZQhVjG84TdJk3
@@ -41,14 +41,13 @@
    amount before crits and glancing blows. Pick the hand for each cluster by its mean damage and its swing count
    against the weapon speeds. Drop a stretch whose split is unclear.
 6. Give each proc to the wearer's last landed melee hit at its millisecond, or 1 to 2 ms before it.
-7. Price a chance per hit at 60 / 1.8 procs per minute.
 
-115 players in 115 reports pass these steps. 24 players have no snapshot that shows the dagger, 52 stretches have
+115 players in 115 reports pass these steps. 24 players have no snapshot that shows the axe, 52 stretches have
 fewer than two procs and 42 stretches have no clear hand split.
 
-The scripts are in `forever-riftbite-1218` in the log parser's folder: `rates.py` (steps 1 to 7), `xcheck.py` (the
-count without a hand split), `haste.py` (the chance by the wearer's own buffs), `unattr.py` (what logs at the procs
-that no hit explains) and `casting.py` (the target's hardcast at each proc).
+The scripts are in `forever-riftbite-1218` in the log parser's folder: `rates.py` (steps 1 to 6), `haste.py` (the
+chance by the wearer's own buffs), `unattr.py` (what logs at the procs that no hit explains), `casting.py` (the
+target's hardcast at each proc) and `rift2.py` (the proc's outcomes and sizes).
 
 ## Rate
 
@@ -56,8 +55,7 @@ that no hit explains) and `casting.py` (the target's hardcast at each proc).
 - Rate: 4.2 PPM, measured
 
 24,702 procs on 196,980 rolling hits, 172 wearers, 210 runs, in the main hand or the off hand: all hits 4.180 [4.049,
-4.295]. The read sits just above 4.175, the edge between 4.15 and 4.2. The read before the swap drop, 4.173, rounds to
-4.15.
+4.295]. The read sits just above 4.175, the edge between 4.15 and 4.2.
 
 - Rate: all hits, which the one-hand white and specials rates agree with.
 - One-hand white: 4.252 [4.034, 4.481], 2,758 procs on 21,620 lone units, 50 wearers.
@@ -67,8 +65,9 @@ that no hit explains) and `casting.py` (the target's hardcast at each proc).
 - Hands: 70 runs in the main hand and 140 in the off hand.
 - Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 7,667 isolated hits.
 - Paladins: left out of the rate.
-- Swapped stretches: dropping them (9 active minutes, under 1% of hits, in 1 run) moved the read from 4.173 to 4.180.
-- Dates: every report starts after 2026-12-14 18:41 UTC, on build 71427 or later.
+- Swapped stretches: dropping them (9 active minutes, under 1% of hits, in 1 run) moved the read from 4.173, which
+  rounds to 4.15, to 4.180.
+- Dates: every report starts after 2026-12-14 18:41 UTC.
 - Game build: 1.60.1.71427 in 134 reports and 71542 in 76.
 
 | Class   | Wearers |  Procs |    Hits |  PPM |
@@ -151,11 +150,11 @@ and for at most 10 s:
 - Pull request: #1705
 
 The rate is EV-0136 §Count of the 2026-11-08 to 2026-12-18 reports, run on this weapon. Count the proc's outcomes and
-sizes over the count's runs. These are the report and actor pairs that `runs_detail` lists in
-`requests/forever-coh-weapons-1218/rates/278665.json` and does not leave out:
+sizes over the count's runs. The runs are the report and actor pairs `runs_detail` lists in
+`requests/forever-coh-weapons-1218/rates/278665.json` and does not leave out. Count each run's events in these steps:
 
 - Take every damage event of 1309191 whose source is the run's actor.
 - Size a plain hit by its `unmitigatedAmount`.
 - Size a crit the same way. A crit's `unmitigatedAmount` leaves out the crit's bonus.
-- Take a hit of 150 to 260 before mitigation as three times the spell's size, and one of 100 or less as the spell's
-  size.
+- Take a hit of 150 to 260 before mitigation as three times the spell's size.
+- Take a hit of 100 or less as the spell's size.

@@ -51,11 +51,15 @@ mjvP31a9TcNK26MV 6-8; mqtYTbQf2VGprDcA 1-2; qrDX6KBnNbM1hTCW 1-3; t2941DmF3HVvJZ
 
 - Observed: the window that covers the Shadow Bolt's travel ends past 400 ms, so no lone-unit rate checks the all-hits
   rate.
-- Travel time: the proc lands a median 185 ms after its hit, 98th percentile 584 ms, window [-20, 594] ms at 1,000 ms
-  isolation (183 isolated hits).
-- One-hand white: 0.975 [0.824, 1.100], 154 procs on 3,370 lone units, 29 wearers, on [-20, 594] ms.
-- Specials: 1.032 [0.850, 1.222], 85 procs on 1,756 lone units, 28 wearers, on the same window.
-- Two-roll abilities, priced as one roll: 1.07, 17 procs on 339 lone units, left out of the rate.
+- Travel time: a landed bolt logs a median 184 ms after its hit, 98th percentile 534 ms. Read off landed outcomes, the
+  window is [-20, 544] ms at 1,000 ms isolation (178 isolated hits). At each shorter isolation the 98th percentile is
+  over 70% of it.
+- Missed bolts: of 1,589 proc events, 65 miss and 1 hits an immune target. Read off every outcome, the window is [-20,
+  594] ms at 1,000 ms isolation.
+- One-hand white: 0.932 [0.780, 1.049], 162 procs on 3,706 lone units, 29 wearers, on the landed-outcome window [-20,
+  544] ms.
+- Specials: 0.980 [0.788, 1.173], 89 procs on 1,937 lone units, 28 wearers, on the same window.
+- Two-roll abilities, priced as one roll: 1.13, 20 procs on 379 lone units, left out of the rate.
 - Paladins: left out of the rate.
 - Other items: Ebon Hand and Nightblade also carry the proc spell, so only players whose gear shows Doombringer count.
 - Swapped stretches: dropping them (22 active minutes, 2% of hits, in 3 runs) moved the read from 0.934 to 0.950.

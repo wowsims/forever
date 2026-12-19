@@ -1899,8 +1899,7 @@ sits just under 1.975, the edge between 1.95 and 2.
 - Swapped stretches: dropping them (712 active minutes, 27% of hits, in 30 runs) moved the read from 1.439 to 1.974.
   One of the 30 runs is dropped whole.
 - Dates: the reports that start before 2026-12-14 18:41 UTC read 1.974 [1.911, 2.040], 4,050 procs on 58,506 hits, 58
-  wearers. After it, the one rogue gives 18 procs on 487 hits, which read 1.06, too few to compare. That read drops no
-  stretch. The whole count drops 6 minutes of the rogue's run as swapped, which leaves 245 hits.
+  wearers. After it, the one rogue's 18 procs are too few to compare.
 - Game build: 1.60.1.70862 in 1 report, 70938 in 5, 70959 in 6, 71037 in 6, 71091 in 1, 71139 in 19, 71309 in 12,
   71346 in 8 and 71427 in 1.
 
@@ -2555,17 +2554,20 @@ zaCRx8Zqvw6ytNKg 1, 4.
 
 - Count: §Count of the 2026-11-08 to 2026-12-18 reports
 - Proc: weapon proc 13480, a Shadow Bolt
-- Rate: 1.95 PPM, observed
+- Rate: 1.95 PPM, measured
 
 624 procs on 5,840 rolling hits, 16 wearers, 17 runs, in the main hand: all hits 1.943 [1.804, 2.063].
 
-- Observed: the window that covers the Shadow Bolt's travel ends past 400 ms, so no lone-unit rate checks the
-  all-hits rate.
-- Travel time: the proc lands a median 141 ms after its hit, 98th percentile 613 ms, window [-20, 623] ms at 1,000 ms
-  isolation (139 isolated hits). At 500 ms isolation the window ends at 337 ms and grows to 437 ms at 650 ms. At 650 ms
-  it grows to 623 ms at 800 ms.
-- One-hand white swings: 2.169 [1.878, 2.445], 144 procs on 1,207 lone units, 13 wearers, on [-20, 623] ms.
-- Specials: 2.17, 41 procs on 343 lone units, 3 wearers.
+- Rate: all hits, which the one-hand white rate agrees with.
+- One-hand white swings: 1.981 [1.661, 2.230], 172 procs on 1,579 lone units, 13 wearers, on the landed-outcome window
+  [-20, 337] ms.
+- Specials: 2.14 [1.61, 2.80], 54 procs on 458 lone units, 3 wearers (a Poisson interval: under 5 wearers), too few
+  wearers to check the rate.
+- Travel time: a landed bolt logs a median 145 ms after its hit, 98th percentile 327 ms. Read off landed outcomes, the
+  window is [-20, 337] ms at 500 ms isolation (203 isolated hits). It ends at 387 ms at 650 and 800 ms, and at 337 ms
+  at 1,000 ms.
+- Missed bolts: of 629 proc events, 17 miss and 14 hit an immune target. Read off every outcome, the window ends at
+  437 ms at 650 ms isolation and at 623 ms at 800 and 1,000 ms.
 - Paladins: left out of the rate.
 - Swapped stretches: none.
 - Dates: no report starts after 2026-12-14 18:41 UTC.
@@ -4328,9 +4330,9 @@ Every other rate is observed.
 
 ## Count of the 2026-11-08 to 2026-12-18 reports
 
-- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3006), every report on disk
-  whose gear snapshots show a wearer of the count's weapons; each section gives its report count and its reports, the
-  10 with the most procs where it has over 30; 157 reports for the weapons here, 700 for the whole count
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3006), every report on disk whose gear snapshots show
+  a wearer of the count's weapons; each section gives its report count and its reports, the 10 with the most procs
+  where it has over 30; 157 reports for the weapons here, 700 for the whole count
 - Game build: 1.60.1.70862 to 1.60.1.71542 by report start (70888 from 2026-11-10 15:11 UTC in the US and 2026-11-11
   02:19 UTC in the EU, 70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19 UTC, 71037 from 2026-11-20 18:23
   UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19 UTC in the EU, 71139 from 2026-11-25 19:14 UTC,
@@ -4340,27 +4342,14 @@ Every other rate is observed.
 - Date: 2026-11-10 to 2026-12-18 for the weapons here, 2026-11-08 to 2026-12-18 for the whole count
 - Pull request: #1705
 
-Run §Count of the 2026-11-05 to 2026-12-08 reports again on the count's weapons with `analyze.py` version 22:
+Run §Count of the 2026-11-05 to 2026-12-08 reports again on the count's weapons with `analyze.py` version 22. Call
+each rate measured or observed by that count's rules. The lone-unit rate that checks all hits meets two more rules:
 
-- Take every wearer stream whose gear snapshot shows the weapon. A player whose gear never shows it does not count,
-  even where no other item carries its proc spell.
-- Leave paladins out of every rate.
-- Count a run once where two reports hold it.
-- Drop the swapped stretches, and take the chance rise of the drop back out.
-- Leave out druids in Cat or Bear Form.
-- Read all hits, lone one-hand white swings and lone specials. Take each interval from 2,000 bootstrap draws of whole
-  wearers, or a Poisson interval under 5 wearers.
-- Round all hits to the nearest 0.05 at full precision.
+- 5 or more wearers give that lone-unit rate.
+- A missile proc whose failed outcomes log late reads its window off its landed outcomes (owner ruling, 2026-12-14).
 
-A rate is measured where all of these hold:
-
-- A lone-unit rate of 50 or more procs, from one-hand white swings or specials, overlaps the all-hits interval.
-- That lone-unit rate is read on a window of 400 ms or less.
-- 5 or more wearers of more than one class give the rate.
-- The 95% interval lies within 10% of the rate either side.
-
-Every other rate is observed. Read each weapon again on the reports that start before build 71427 (2026-12-14 18:41 UTC)
-and on those that start after it. Each section gives both reads.
+Read each weapon again on the reports that start before build 71427 (2026-12-14 18:41 UTC). Read it once more on those
+that start after it. Each section gives both reads.
 
 The scripts and results are in `requests/forever-coh-weapons-1218` in the log parser's folder:
 
@@ -4369,3 +4358,5 @@ The scripts and results are in `requests/forever-coh-weapons-1218` in the log pa
 - `pr_reports.json` holds each weapon's report codes and the first and last report times.
 - `period.sh` runs the split at build 71427. `period/<item>.old.json` holds the read before it and
   `period/<item>.new.json` the read after it.
+- `landed_window.py` reads Doombringer's and Night Reaver's windows off their landed bolts. `landed/<item>.json` holds
+  each read, with the analyzer's own read as a check.
