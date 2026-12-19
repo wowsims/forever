@@ -6,7 +6,7 @@ vi.mock('@i18n/localization', async () => (await import('@testing/sim/localizati
 
 import { EquippedItem } from './equipped_item';
 import { Gear } from './gear';
-import { baseIlvl, enchantAppliesToItem, gearIdentityKey, itemsExcludeEachOther } from './items';
+import { baseIlvl, enchantAppliesToItem, gearIdentityKey } from './items';
 
 const offHandEnchant = Enchant.create({ effectId: 7659, type: ItemType.ItemTypeWeapon, enchantType: EnchantType.EnchantTypeOffHand });
 const shieldEnchant = Enchant.create({ effectId: 7663, type: ItemType.ItemTypeWeapon, enchantType: EnchantType.EnchantTypeShield });
@@ -40,18 +40,6 @@ describe('baseIlvl', () => {
 	it('reads scaling option 0, and the item level without one', () => {
 		expect(baseIlvl(Item.create({ ilvl: 540, scalingOptions: { 0: ScalingItemProperties.create({ ilvl: 490 }) } }))).toBe(490);
 		expect(baseIlvl(Item.create({ ilvl: 540 }))).toBe(540);
-	});
-});
-
-describe('itemsExcludeEachOther', () => {
-	it('excludes a Unique-Equipped item from its copy and two items of one limit category', () => {
-		expect(itemsExcludeEachOther(Item.create({ id: 10, unique: true }), Item.create({ id: 10, unique: true }))).toBe(true);
-		expect(itemsExcludeEachOther(Item.create({ id: 11, limitCategory: 7 }), Item.create({ id: 12, limitCategory: 7 }))).toBe(true);
-	});
-
-	it('lets a copy of an item that is not unique and items of no limit category go together', () => {
-		expect(itemsExcludeEachOther(Item.create({ id: 10 }), Item.create({ id: 10 }))).toBe(false);
-		expect(itemsExcludeEachOther(Item.create({ id: 11 }), Item.create({ id: 12 }))).toBe(false);
 	});
 });
 

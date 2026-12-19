@@ -4,6 +4,7 @@ import { type IDBPDatabase, openDB } from 'idb';
 
 import { BUILD_INFO } from '../constants/build_info';
 import { CURRENT_API_VERSION, LOCAL_STORAGE_PREFIX } from '../constants/other';
+import { omitDeep } from '../utils/collections';
 import { hashString } from '../utils/misc';
 import { deleteOldest } from './idb_lru';
 
@@ -42,12 +43,16 @@ type DropsCacheDb = {
 // on, which a Go edit does not move, so only a production build that names its commit keeps the cache.
 export const dropsCacheOn = (): boolean => import.meta.env.PROD && import.meta.env.MODE === 'production' && BUILD_INFO.commit !== '';
 
-/** The request as sent, its ids, the player's database and the selected items left out, with the API version and the build. */
+/** The request as sent, its ids, the player's database, its APL uuids and the selected items left out, with the API version and the build. */
 export const dropsCacheKey = (request: BulkSimRequest): string => {
 	const sent = BulkSimRequest.clone(request);
 	sent.requestId = '';
 	sent.baseRequest!.requestId = '';
-	sent.baseRequest!.raid!.parties[0].players[0].database = undefined;
+	const player = sent.baseRequest!.raid!.parties[0].players[0];
+	player.database = undefined;
+	// The sim reads an APL value's uuid only to tie a validation message to it (ValidationMessageByUUID), so it moves no
+	// result. The rotation editor mints one, with no notification, on a value that has none.
+	if (player.rotation) player.rotation = omitDeep(player.rotation, ['uuid']);
 	// The ranking leaves the Max unread (bulkRankingFinish), so it moves no result.
 	if (sent.baseRequest!.simOptions!.precision) sent.baseRequest!.simOptions!.precision.maxIterationMultiplier = 0;
 	if (sent.bulkSettings) sent.bulkSettings.items = [];

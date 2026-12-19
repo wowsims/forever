@@ -126,10 +126,6 @@ export function validWeaponCombo(mainHand: Item | null | undefined, offHand: Ite
 	return mainHand?.handType != HandType.HandTypeTwoHand && offHand?.handType != HandType.HandTypeTwoHand;
 }
 
-// Whether the two cannot be worn together: the same Unique-Equipped item, or two items of one limit category.
-export const itemsExcludeEachOther = (a: Item, b: Item): boolean =>
-	(a.unique && a.id === b.id) || (a.limitCategory !== 0 && a.limitCategory === b.limitCategory);
-
 export function getEligibleEnchantSlots(enchant: Enchant): Array<ItemSlot> {
 	return [enchant.type]
 		.concat(enchant.extraTypes || [])

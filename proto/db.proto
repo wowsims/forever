@@ -59,6 +59,7 @@ message SimItem {
 	repeated double pseudo_stats = 18; // Indexed by PseudoStat.
 	repeated Class class_allowlist = 19; // Empty means every class may use the item.
 	SpellSchool spell_school = 20; // The weapon's damage school; unset means physical.
+	int32 limit_quantity = 21; // How many items of limit_category may be worn at once, or 0 when the item has no category.
 }
 
 message Consumable {

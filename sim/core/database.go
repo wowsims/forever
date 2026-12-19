@@ -196,6 +196,7 @@ type Item struct {
 	Quality       proto.ItemQuality
 	Unique        bool
 	LimitCategory int32
+	LimitQuantity int32  // How many items of LimitCategory may be worn at once, or 0 when the item has no category.
 	SetName       string // Empty string if not part of a set.
 	SetID         int32  // 0 if not part of a set.
 
@@ -237,6 +238,7 @@ func ItemFromProto(pData *proto.SimItem) Item {
 		PseudoStats:      pData.PseudoStats,
 		Unique:           pData.Unique,
 		LimitCategory:    pData.LimitCategory,
+		LimitQuantity:    pData.LimitQuantity,
 		SetName:          pData.SetName,
 		SetID:            pData.SetId,
 		ClassAllowlist:   pData.ClassAllowlist,
