@@ -218,7 +218,8 @@ func (encounter *Encounter) GetMetricsProto() *proto.EncounterMetrics {
 type Target struct {
 	Unit
 
-	AI TargetAI // A preset target's scripted abilities, nil for none.
+	AI       TargetAI       // A preset target's scripted abilities, nil for none.
+	Schedule TargetSchedule // Set by the AI that spawns and despawns the target, nil for none.
 
 	health healthCurve
 

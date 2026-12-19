@@ -14,6 +14,18 @@ const ThreatPerHealingDone = 0.5
 // The game's regen tick, counted from the pull and kept at 2.02 s. No base health regenerates in combat (EV-0158).
 const healthRegenTickDuration = time.Millisecond * 2020
 
+// HealingModelPlan lets an encounter distribute the tank's aggregate healing budget over the pull.
+type HealingModelPlan struct {
+	// BudgetSeconds returns the seconds of configured HPS due over a scheduled heal's interval.
+	BudgetSeconds func(sim *Simulation, from, to time.Duration) float64
+	// ShouldAdvance can deliver a scheduled heal early. Its usual slot still sets the next interval.
+	ShouldAdvance func(sim *Simulation, scheduledAt time.Duration) bool
+}
+
+func (unit *Unit) SetHealingModelPlan(plan HealingModelPlan) {
+	unit.healingModelPlan = &plan
+}
+
 type healthBar struct {
 	unit *Unit
 
@@ -369,6 +381,7 @@ func (character *Character) applyHealingModel(healingModel *proto.HealingModel) 
 
 	healingModelActionID := ActionID{OtherID: proto.OtherAction_OtherActionHealingModel}
 	healthMetrics := character.NewHealthMetrics(healingModelActionID)
+	plan := character.healingModelPlan
 
 	// Register a shield aura on the tank to model the aggregate impact of
 	// shield spells that contribute towards the total modeled HPS.
@@ -390,20 +403,16 @@ func (character *Character) applyHealingModel(healingModel *proto.HealingModel) 
 	}
 
 	character.RegisterResetEffect(func(sim *Simulation) {
-		// Hack since we don't have OnHealingReceived aura handlers yet.
-		//ardentDefenderAura := character.GetAura("Ardent Defender")
-		//willOfTheNecropolisAura := character.GetAura("Will of The Necropolis")
-
-		// Initialize randomized cadence model
-		timeToNextHeal := DurationFromSeconds(0.0)
+		var timeToNextHeal time.Duration
 		healPerTick = 0.0
-		pa := &PendingAction{
-			NextActionAt: timeToNextHeal,
-		}
+		pa := &PendingAction{}
 
-		pa.OnAction = func(sim *Simulation) {
-			// Use modeled HPS to scale heal per tick based on random cadence
-			healPerTick = healingModel.Hps * (float64(timeToNextHeal) / float64(time.Second)) * character.PseudoStats.HealingTakenMultiplier * character.PseudoStats.ExternalHealingTakenMultiplier
+		applyHeal := func(sim *Simulation) {
+			budgetSeconds := float64(timeToNextHeal) / float64(time.Second)
+			if plan != nil && plan.BudgetSeconds != nil {
+				budgetSeconds = plan.BudgetSeconds(sim, pa.NextActionAt-timeToNextHeal, pa.NextActionAt)
+			}
+			healPerTick = healingModel.Hps * budgetSeconds * character.PseudoStats.HealingTakenMultiplier * character.PseudoStats.ExternalHealingTakenMultiplier
 
 			if healPerTick > 0 {
 				// Execute the direct portion of the heal
@@ -415,14 +424,14 @@ func (character *Character) applyHealingModel(healingModel *proto.HealingModel) 
 				}
 			}
 
-			// Might use this again in the future to track "absorb" metrics but currently disabled
-			//if ardentDefenderAura != nil && character.CurrentHealthPercent() >= 0.35 {
-			//	ardentDefenderAura.Deactivate(sim)
-			//}
+		}
 
-			// if willOfTheNecropolisAura != nil && character.CurrentHealthPercent() > 0.35 {
-			// 	willOfTheNecropolisAura.Deactivate(sim)
-			// }
+		advanced := false
+		pa.OnAction = func(sim *Simulation) {
+			if !advanced {
+				applyHeal(sim)
+			}
+			advanced = false
 
 			// Random roll for time to next heal. In the case where CadenceVariation exceeds CadenceSeconds, then
 			// CadenceSeconds is treated as the median, with two separate uniform distributions to the left and right
@@ -442,6 +451,17 @@ func (character *Character) applyHealingModel(healingModel *proto.HealingModel) 
 		}
 
 		sim.AddPendingAction(pa)
+		if plan != nil && plan.ShouldAdvance != nil {
+			StartPeriodicAction(sim, PeriodicActionOptions{
+				Period: 150 * time.Millisecond,
+				OnAction: func(sim *Simulation) {
+					if plan.ShouldAdvance(sim, pa.NextActionAt) && !advanced && pa.NextActionAt > sim.CurrentTime && pa.NextActionAt < sim.endOfCombatDuration {
+						advanced = true
+						applyHeal(sim)
+					}
+				},
+			})
+		}
 	})
 }
 

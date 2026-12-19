@@ -41,7 +41,15 @@ const (
 	scBowNew          int32 = 910641
 )
 
+const (
+	scPairHeadWorn     int32 = 910650
+	scPairShoulderWorn int32 = 910651
+	scPairChestNew     int32 = 910652
+	scPairHeadNew      int32 = 910653
+)
+
 const scLimitCategory int32 = 4343
+const scPairLimitCategory int32 = 4344
 
 const (
 	scSuffixA int32 = 910630
@@ -62,6 +70,12 @@ func registerSingleChangeFixtures() {
 	limitDagger := func(id int32) *proto.SimItem {
 		simItem := bulkTestWeapon(id, proto.WeaponType_WeaponTypeDagger, proto.HandType_HandTypeOneHand)
 		simItem.LimitCategory = scLimitCategory
+		return simItem
+	}
+	pairLimitArmor := func(id int32, itemType proto.ItemType) *proto.SimItem {
+		simItem := bulkTestItem(id, itemType)
+		simItem.LimitCategory = scPairLimitCategory
+		simItem.LimitQuantity = 2
 		return simItem
 	}
 	bow := func(id int32) *proto.SimItem {
@@ -98,6 +112,10 @@ func registerSingleChangeFixtures() {
 		limitDagger(scLimitDaggerWorn),
 		bow(scBowWorn),
 		bow(scBowNew),
+		pairLimitArmor(scPairHeadWorn, proto.ItemType_ItemTypeHead),
+		pairLimitArmor(scPairShoulderWorn, proto.ItemType_ItemTypeShoulder),
+		pairLimitArmor(scPairChestNew, proto.ItemType_ItemTypeChest),
+		pairLimitArmor(scPairHeadNew, proto.ItemType_ItemTypeHead),
 	}, RandomSuffixes: []*proto.ItemRandomSuffix{
 		{Id: scSuffixA, Name: "of Test A"},
 		{Id: scSuffixB, Name: "of Test B"},
@@ -230,6 +248,37 @@ func TestSingleChangeLimitCategoryKeepsTheOtherSlot(t *testing.T) {
 	assertSingleChanges(t, generator, gear, []scChange{
 		{slot: proto.ItemSlot_ItemSlotFinger1, id: scRingLimitNew, enchant: -1},
 	})
+}
+
+// A category that allows two counts every slot but the one the new piece goes into.
+func TestSingleChangeLimitQuantityCountsEverySlot(t *testing.T) {
+	registerBulkEnchantFixtures()
+	registerSingleChangeFixtures()
+	head := bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotHead, id: scPairHeadWorn}
+	shoulder := bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotShoulder, id: scPairShoulderWorn}
+	rows := []struct {
+		name     string
+		worn     []bulkEnchantEquipped
+		selected int32
+		want     []scChange
+	}{
+		{name: "a third piece on two worn", worn: []bulkEnchantEquipped{head, shoulder}, selected: scPairChestNew},
+		{
+			name: "a second piece on one worn", worn: []bulkEnchantEquipped{head}, selected: scPairChestNew,
+			want: []scChange{{slot: proto.ItemSlot_ItemSlotChest, id: scPairChestNew, enchant: -1}},
+		},
+		{
+			name: "a piece in place of a worn one", worn: []bulkEnchantEquipped{head, shoulder}, selected: scPairHeadNew,
+			want: []scChange{{slot: proto.ItemSlot_ItemSlotHead, id: scPairHeadNew, enchant: -1}},
+		},
+	}
+	for _, row := range rows {
+		t.Run(row.name, func(t *testing.T) {
+			settings := &proto.BulkSettings{Items: bulkEnchantSelection(row.selected), SingleChange: true}
+			generator, gear := singleChangeGear(t, proto.Spec_SpecDpsWarrior, proto.Class_ClassWarrior, true, bulkEnchantEquipment(row.worn...), settings)
+			assertSingleChanges(t, generator, gear, row.want)
+		})
+	}
 }
 
 // Another suffix of a worn unique ring is a new item, and it cannot go on beside the worn copy.

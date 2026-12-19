@@ -21,6 +21,7 @@ func init() {
 	addDynamicAddsEncounter()
 	addOnyxia()
 	addOnyxiaDPSEncounters()
+	addUmbrinoth()
 }
 
 func fractionOfFight(seconds float64) float64 {

@@ -23,11 +23,14 @@ func timeUntil(sim *Simulation, at time.Duration) time.Duration {
 	return max(at-sim.CurrentTime, 0)
 }
 
-// The current time while the target is active, else the time a downtime or its wave brings it in next, or
-// NeverExpires.
+// The current time while the target is active, else the time its AI's schedule, a downtime or its wave brings it
+// in next, or NeverExpires.
 func (target *Target) NextActiveAt(sim *Simulation) time.Duration {
 	if target.IsEnabled() {
 		return sim.CurrentTime
+	}
+	if target.Schedule != nil {
+		return target.Schedule.NextActiveAt(sim)
 	}
 	plan := sim.Encounter.plan
 	if plan == nil {
@@ -40,10 +43,15 @@ func (target *Target) NextActiveAt(sim *Simulation) time.Duration {
 	return state.nextActiveAt
 }
 
-// When the target's current life ends: an add's despawn, the fight's end for the encounter's own targets and
-// for an add that outlives it. A target that is not active dies after the life its next activation starts,
-// or at NeverExpires with none.
+// When the target's current life ends: an add's despawn by its AI's schedule or its wave, the fight's end for the
+// encounter's own targets and for an add that outlives it. A target that is not active dies after the life its
+// next activation starts, or at NeverExpires with none.
 func (target *Target) DiesAt(sim *Simulation) time.Duration {
+	if target.Schedule != nil {
+		if at := target.Schedule.DiesAt(sim); at != NeverExpires {
+			return min(at, sim.Duration)
+		}
+	}
 	if plan := sim.Encounter.plan; plan != nil {
 		if state := &plan.targets[target.Index]; state.wave != nil {
 			if target.IsEnabled() {

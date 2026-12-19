@@ -112,7 +112,7 @@ export const HealingMetricsTable = () => {
 	const columns = useMemo(
 		() =>
 			helper.columns([
-				attackMetricsColumns.name(sourceActionOf),
+				attackMetricsColumns.name({ action: sourceActionOf }),
 				attackMetricsColumns.primary({
 					id: 'healing-done',
 					header: i18n.t('results_tab.details.columns.healing_done'),

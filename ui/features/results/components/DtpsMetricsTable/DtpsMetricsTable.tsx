@@ -5,7 +5,7 @@ import { Tooltip } from '@ui-kit/Tooltip';
 import { useMemo } from 'react';
 
 import { useActionRows } from '../../hooks/useActionRows';
-import { indexMetricRows } from '../../model/grouping';
+import { indexMetricRows, type MetricRow } from '../../model/grouping';
 import type { SimResultData } from '../../model/result_data';
 import {
 	type AttackBreakdownOptions,
@@ -45,6 +45,13 @@ const dtpsGroups = (resultData: SimResultData): Array<Array<ActionMetrics>> => {
 	return ActionMetrics.groupById([...targetActions, ...resultData.result.getOwnSideDamageOn(player)]);
 };
 
+const addAttackLabel = ({ metric, subRows }: MetricRow<ActionMetrics>): string | undefined => {
+	const addName = metric.unit?.targetName;
+	if (!subRows && metric.actionId.isAddAttack && addName) {
+		return `${i18n.t('common.action_names.attack')} (${addName})`;
+	}
+};
+
 const shouldCollapse = () => true;
 
 export const DtpsMetricsTable = () => {
@@ -56,7 +63,7 @@ export const DtpsMetricsTable = () => {
 	const columns = useMemo(
 		() =>
 			helper.columns([
-				attackMetricsColumns.name(),
+				attackMetricsColumns.name({ label: addAttackLabel }),
 				attackMetricsColumns.primary({
 					id: 'damage-taken',
 					header: i18n.t('results_tab.details.columns.damage_taken'),

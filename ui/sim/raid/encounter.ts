@@ -1,8 +1,9 @@
-import { AreaType, Encounter as EncounterProto, EncounterPlan, PresetTarget, Stat, Target as TargetProto } from '@generated/proto/common';
+import { AreaType, Encounter as EncounterProto, EncounterPlan, PresetEncounter, PresetTarget, Stat, Target as TargetProto } from '@generated/proto/common';
 
 import { ENCOUNTER_DEFAULTS } from '../constants/encounter';
 import { CURRENT_API_VERSION } from '../constants/other';
 import { UnitMetadataList } from '../player/player';
+import type { Database } from '../proto/database';
 import { raidTargetProto } from '../proto/sim_tables_auto_gen';
 import { Sim } from '../sim';
 import { batch } from '../state/batch';
@@ -60,6 +61,23 @@ export const encounterAreaTypes = ({
 	inWater,
 }: Pick<EncounterSlice, 'areaTypes' | 'timeOfDay' | 'season' | 'inWater'>): Array<AreaType> =>
 	areaTypeSet([...areaTypes, timeOfDay, season, ...(inWater ? [AreaType.AreaTypeWater] : [])]);
+
+// What a build naming a database preset takes from it. A preset's target and plan protos are owned by `sim.db` and
+// shared by every encounter naming that preset, so they are clones. The zone is the first target's NPC zone when that
+// zone has area types.
+export const presetChanges = (
+	db: Database | undefined,
+	preset: PresetEncounter,
+): Pick<EncounterProto, 'targets'> & Partial<Pick<EncounterProto, 'plan' | 'zoneId' | 'areaTypes'>> => {
+	const targets = preset.targets.map(presetTarget => (presetTarget.target ? TargetProto.clone(presetTarget.target) : TargetProto.create()));
+	const zoneId = db?.getNpc(preset.targets[0]?.target?.id ?? 0)?.zoneId ?? 0;
+	const areaTypes = zoneId ? db?.getZone(zoneId)?.areaTypes : undefined;
+	return {
+		targets,
+		...(preset.plan ? { plan: EncounterPlan.clone(preset.plan) } : {}),
+		...(areaTypes?.length ? { zoneId, areaTypes: areaTypeSet(areaTypes) } : {}),
+	};
+};
 
 // Manages all the settings for an Encounter. State lives in the Zustand
 // store's `encounter` slice.

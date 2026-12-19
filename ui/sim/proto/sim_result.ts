@@ -485,6 +485,10 @@ export class UnitMetrics {
 		}
 	}
 
+	get targetName(): string | undefined {
+		return this.target?.name;
+	}
+
 	get isPlayer() {
 		return this.player != null;
 	}

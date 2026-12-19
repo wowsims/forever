@@ -98,6 +98,9 @@ func (generator *bulkSimCandidateGenerator) buildCandidates() []*proto.BulkGearC
 	// so a few extra selections take it past anything that can be allocated for.
 	candidates := make([]*proto.BulkGearCandidate, 0, min(rawCombinations, maxBulkCandidatePreallocation))
 	for comboIdx := range rawCombinations {
+		if !table.withinLimits(comboIdx) {
+			continue
+		}
 		candidates = append(candidates, &proto.BulkGearCandidate{
 			Index: int32(len(candidates)),
 			Gear:  table.gear(comboIdx),
@@ -368,17 +371,42 @@ func (generator *bulkSimCandidateGenerator) rawCombinationsCount() int {
 	return rawCombinations
 }
 
+// The combinations a run sims: those of the raw space that wear no more items of a limit category than the category
+// allows.
+func (generator *bulkSimCandidateGenerator) combinationsCount() int {
+	if generator.settings.GetSingleChange() {
+		return len(generator.singleChangeSets)
+	}
+	// The worn items are options too, so this covers the whole table.
+	for _, options := range generator.selectedByBulkSlot {
+		for _, option := range options {
+			if option.item.LimitCategory != 0 {
+				table := generator.newCombinationTable()
+				return table.withinLimitsCount()
+			}
+		}
+	}
+	return generator.rawCombinationsCount()
+}
+
 type slotItem struct {
-	slot proto.ItemSlot
-	spec core.ItemSpec
+	slot  proto.ItemSlot
+	spec  core.ItemSpec
+	limit int // 1 + the index of the item's limit category in combinationTable.limits, 0 for none.
 }
 
 // Every part of a candidate, resolved once: the baseline items, and per mixed-radix digit of the
 // combination index the slots each choice fills. A choice resolves the same way in every
 // combination, as its carry-over enchant comes from the baseline item in its slot.
+//
+// A limit state packs how many items of each limit category a set wears into one int, one digit per category in base
+// limit + 1. The limit fields stay empty when no item in the table has a category.
 type combinationTable struct {
-	base   core.EquipmentSpec
-	digits [][][]slotItem
+	base      core.EquipmentSpec
+	digits    [][][]slotItem
+	limits    []int // Per limit category the table holds, how many of its items a set may wear.
+	strides   []int // Per limit category, the place value of its count in a limit state.
+	baseState int   // The limit state of the baseline items no digit replaces, -1 when they wear too many already.
 }
 
 // The worn gear as every candidate starts from: ring enchants stripped for a player without
@@ -400,6 +428,17 @@ func (generator *bulkSimCandidateGenerator) wearsTwoHander() bool {
 
 func (generator *bulkSimCandidateGenerator) newCombinationTable() combinationTable {
 	table := combinationTable{base: generator.baseGearSpec()}
+	categories := make(map[int32]int)
+	limitOf := func(item core.Item) int {
+		if item.LimitCategory == 0 {
+			return 0
+		}
+		if _, ok := categories[item.LimitCategory]; !ok {
+			categories[item.LimitCategory] = len(table.limits)
+			table.limits = append(table.limits, int(max(item.LimitQuantity, 1)))
+		}
+		return categories[item.LimitCategory] + 1
+	}
 
 	if len(generator.weaponCombos) > 0 {
 		choices := make([][]slotItem, 0, len(generator.weaponCombos))
@@ -416,8 +455,8 @@ func (generator *bulkSimCandidateGenerator) newCombinationTable() combinationTab
 				offHand = core.Item{}
 			}
 			choices = append(choices, []slotItem{
-				{slot: proto.ItemSlot_ItemSlotMainHand, spec: itemSpecOf(mainHand)},
-				{slot: proto.ItemSlot_ItemSlotOffHand, spec: itemSpecOf(offHand)},
+				{slot: proto.ItemSlot_ItemSlotMainHand, spec: itemSpecOf(mainHand), limit: limitOf(mainHand)},
+				{slot: proto.ItemSlot_ItemSlotOffHand, spec: itemSpecOf(offHand), limit: limitOf(offHand)},
 			})
 		}
 		table.digits = append(table.digits, choices)
@@ -437,7 +476,9 @@ func (generator *bulkSimCandidateGenerator) newCombinationTable() combinationTab
 				for i, option := range pair {
 					choice[i].slot = slots[i]
 					if option.spec != nil { // The empty half of a single-item pair leaves its slot empty.
-						choice[i].spec = generator.slotSpec(slots[i], generator.resolveItem(slots[i], option))
+						item := generator.resolveItem(slots[i], option)
+						choice[i].spec = generator.slotSpec(slots[i], item)
+						choice[i].limit = limitOf(item)
 					}
 				}
 				choices = append(choices, choice)
@@ -448,11 +489,98 @@ func (generator *bulkSimCandidateGenerator) newCombinationTable() combinationTab
 		slot := BulkSimItemSlotToSingleItemSlot[bulkSlot]
 		choices := make([][]slotItem, 0, len(options))
 		for _, option := range options {
-			choices = append(choices, []slotItem{{slot: slot, spec: itemSpecOf(generator.resolveItem(slot, option))}})
+			item := generator.resolveItem(slot, option)
+			choices = append(choices, []slotItem{{slot: slot, spec: itemSpecOf(item), limit: limitOf(item)}})
 		}
 		table.digits = append(table.digits, choices)
 	}
+
+	var replaced [core.NumItemSlots]bool
+	for _, choices := range table.digits {
+		for _, placed := range choices[0] {
+			replaced[placed.slot] = true
+		}
+	}
+	var fixed []slotItem
+	for slot, spec := range table.base {
+		if !replaced[slot] && spec.ID != 0 {
+			fixed = append(fixed, slotItem{limit: limitOf(generator.baseEquipment[slot])})
+		}
+	}
+	if len(table.limits) == 0 {
+		return table
+	}
+	table.strides = make([]int, len(table.limits))
+	stride := 1
+	for i, limit := range table.limits {
+		table.strides[i] = stride
+		stride *= limit + 1
+	}
+	if state, ok := table.place(0, fixed); ok {
+		table.baseState = state
+	} else {
+		table.baseState = -1
+	}
 	return table
+}
+
+// The limit state once the choice's items are worn, and false when that wears more items of a category than it allows.
+func (table *combinationTable) place(state int, choice []slotItem) (int, bool) {
+	for _, placed := range choice {
+		if placed.limit == 0 {
+			continue
+		}
+		i := placed.limit - 1
+		if state/table.strides[i]%(table.limits[i]+1) == table.limits[i] {
+			return state, false
+		}
+		state += table.strides[i]
+	}
+	return state, true
+}
+
+// Whether the set at the combination index wears no more items of any limit category than the category allows.
+func (table *combinationTable) withinLimits(comboIdx int) bool {
+	if len(table.limits) == 0 {
+		return true
+	}
+	state := table.baseState
+	if state < 0 {
+		return false
+	}
+	for _, choices := range table.digits {
+		var ok bool
+		if state, ok = table.place(state, choices[comboIdx%len(choices)]); !ok {
+			return false
+		}
+		comboIdx /= len(choices)
+	}
+	return true
+}
+
+// How many combinations withinLimits accepts, counted digit by digit over the limit states the digits so far reach.
+// Each state's count is clamped like the raw space, so the total is the exact count up to maxBulkRawCombinations.
+func (table *combinationTable) withinLimitsCount() int {
+	if table.baseState < 0 {
+		return 0
+	}
+	counts := map[int]int{table.baseState: 1}
+	for _, choices := range table.digits {
+		next := make(map[int]int, len(counts))
+		for state, count := range counts {
+			for _, choice := range choices {
+				if placed, ok := table.place(state, choice); ok {
+					next[placed] = min(next[placed]+count, maxBulkRawCombinations)
+				}
+			}
+		}
+		counts = next
+	}
+	total := 0
+	for _, count := range counts {
+		total = min(total+count, maxBulkRawCombinations)
+	}
+	return total
 }
 
 func (generator *bulkSimCandidateGenerator) resolveItem(slot proto.ItemSlot, option bulkSimCandidateOption) core.Item {
