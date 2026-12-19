@@ -16,7 +16,7 @@
     - More reports log the same runs a second time and were not counted.
 - Game build: 1.60.1.71427. The reports are other players', so the hotfix each player ran is not recorded
 - Date: 2026-12-16 21:59 to 2026-12-19 06:11 UTC, by report start
-- Pull request: #1674
+- Pull request: #1674 (the count), #1711 (vMDCX32w1byP9RdB)
 
 ## Method
 
