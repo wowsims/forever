@@ -455,8 +455,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-DarkmistDirk-285102"
  value: {
-  dps: 412.88979
-  tps: 1491.45567
+  dps: 412.8992
+  tps: 1491.4759
   dtps: 294.88174
   hps: 152.30254
  }
@@ -1220,10 +1220,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-HammerofExpertise-8708"
  value: {
-  dps: 451.6075
-  tps: 1603.22651
-  dtps: 295.80776
-  hps: 152.43243
+  dps: 450.81546
+  tps: 1601.04258
+  dtps: 295.86947
+  hps: 152.3816
  }
 }
 dps_results: {
@@ -1922,8 +1922,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-SearingNeedle-12531"
  value: {
-  dps: 442.03407
-  tps: 1576.16425
+  dps: 442.02534
+  tps: 1576.14546
   dtps: 296.2523
   hps: 151.9194
  }

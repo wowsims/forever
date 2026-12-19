@@ -678,10 +678,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Doombringer-13053"
  value: {
-  dps: 523.7575
-  tps: 459.80334
+  dps: 521.89337
+  tps: 457.80556
   dtps: 2.97707
-  hps: 28.2125
+  hps: 28.00917
  }
 }
 dps_results: {
@@ -1398,10 +1398,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-HammerofExpertise-8708"
  value: {
-  dps: 581.77618
-  tps: 509.26636
+  dps: 575.7943
+  tps: 504.81601
   dtps: 2.94371
-  hps: 44.75028
+  hps: 44.63167
  }
 }
 dps_results: {
@@ -2001,10 +2001,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Riftbite-278665"
  value: {
-  dps: 590.98517
-  tps: 516.067
+  dps: 590.95707
+  tps: 516.28246
   dtps: 2.94371
-  hps: 46.46167
+  hps: 46.39389
  }
 }
 dps_results: {

@@ -3239,7 +3239,7 @@ func RegisterAllProcs() {
 
 	// Poisons target for 3 Nature damage every 3.0 sec for 15s.
 	// https://www.wowhead.com/forever/spell=18077
-	// trigger 18077 (1.1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 18077 (1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 18077, BuffSpellID: 18077, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 899, ItemName: "Venom Web Fang"},
@@ -3460,7 +3460,7 @@ func RegisterAllProcs() {
 	// Deal 112 Fire damage. Deals 3 times as much damage to Earth Elementals, Fire Elementals, and Mountain
 	// Giants.
 	// https://www.wowhead.com/forever/spell=1317432
-	// trigger 1317432 (1.85 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1317432 (1.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1317432, BuffSpellID: 1317432, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 8708, ItemName: "Hammer of Expertise"},
@@ -3762,7 +3762,7 @@ func RegisterAllProcs() {
 
 	// Blasts a target for 56 Fire damage and increases Fire damage done to target by 10 for 30s.
 	// https://www.wowhead.com/forever/spell=16454
-	// trigger 16454 (2.8 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 16454 (2.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 16454, BuffSpellID: 16454, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 12531, ItemName: "Searing Needle"},
@@ -3908,7 +3908,7 @@ func RegisterAllProcs() {
 
 	// Sends a shadowy bolt at the enemy causing 231 Shadow damage.
 	// https://www.wowhead.com/forever/spell=18211
-	// trigger 18211 (0.75 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 18211 (0.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 18211, BuffSpellID: 18211, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 13053, ItemName: "Doombringer"},
@@ -4420,7 +4420,7 @@ func RegisterAllProcs() {
 
 	// Assault the target with a dangerous toxin, dealing 63 Nature damage. Deals 3 times as much damage to Plants.
 	// https://www.wowhead.com/forever/spell=1293518
-	// trigger 1293518 (1.9 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1293518 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1293518, BuffSpellID: 1293518, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 274271, ItemName: "Deadhead Blade"},
@@ -4550,7 +4550,7 @@ func RegisterAllProcs() {
 
 	// Deal 70 Arcane damage to the target. Deals 3 times as much damage if the target is casting.
 	// https://www.wowhead.com/forever/spell=1309191
-	// trigger 1309191 (4 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1309191 (4.2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309191, BuffSpellID: 1309191, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 278665, ItemName: "Riftbite"},
@@ -4632,7 +4632,7 @@ func RegisterAllProcs() {
 
 	// Your attacks have a high chance to poison the target for 8 Nature damage every 3.0 sec for 9s.
 	// https://www.wowhead.com/forever/spell=1317583
-	// trigger 1317583 (3.65 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1317583 (4.05 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1317583, BuffSpellID: 1317583, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 285102, ItemName: "Darkmist Dirk"},
