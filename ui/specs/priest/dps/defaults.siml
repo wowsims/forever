@@ -13,22 +13,22 @@ settings:
   pre_shadowform
 
 gear:
-  head       spellweavers_turban + arcanum_of_focus
-  neck       nacreous_shell_necklace + necklace_spell_power
-  shoulder   virtuous_epaulets
-  back       arcanoweave_cloak
-  chest      robe_of_winter_night + mystic_rugged_armor_kit
-  wrist      tearfall_bracers of_shadow_wrath_13062 + bracer_greater_spellpower
-  hands      gloves_of_spell_mastery + mystic_rugged_armor_kit
+  head       crown_of_the_hollow_queen + arcanum_of_focus
+  neck       shockseed_amulet + necklace_spell_power
+  shoulder   deepburn_mantle
+  back       decayers_drape
+  chest      robe_of_withered_boughs + mystic_rugged_armor_kit
+  wrist      bracers_of_the_unmade_king + bracer_greater_spellpower
+  hands      gloves_of_distant_self + mystic_rugged_armor_kit
   waist      belt_of_the_archmage
-  legs       masters_leggings of_shadow_wrath + arcanum_of_focus
-  feet       masters_boots of_shadow_wrath + mystic_rugged_armor_kit
-  finger1    songstone_of_ironforge
-  finger2    don_rodrigos_band
+  legs       leggings_of_overwhelming_power + arcanum_of_focus
+  feet       shriekstep_slippers + mystic_rugged_armor_kit
+  finger1    brilliant_watchers_signet_ilvl65
+  finger2    signet_of_darkhallow
   trinket1   weakness_analyzer
-  trinket2   eye_of_the_beast
-  main_hand  headmasters_charge + enchant_2h_weapon_spellblasting
-  ranged     skuls_ghastly_touch
+  trinket2   prism_of_duality
+  main_hand  soulrip_staff + enchant_2h_weapon_spellblasting
+  ranged     wand_of_forgotten_wails
 
 consumables:
   flask flask_of_supreme_power

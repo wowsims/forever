@@ -86,7 +86,7 @@ export default defineSpec<Spec.SpecBalanceDruid>({
 		talents: [Presets.StandardTalents],
 		rotations: [Presets.StandardRotation],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.DefaultGear],
+		gear: [Presets.Phase1BisGear, Presets.PreRaidGear],
 		// Preset builds that the user can quickly select.
 		builds: [Presets.DefaultBuild],
 	},
