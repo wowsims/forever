@@ -17,6 +17,7 @@ import { ToggleGroup } from '@ui-kit/ToggleGroup';
 import clsx from 'clsx';
 import { type ReactNode, useMemo, useState } from 'react';
 
+import { trackEvent } from '../../../../tracking/utils';
 import { DropsSetupProvider, useDropsSetup } from '../../context/DropsSetupContext';
 import { useBulkMode } from '../../hooks/useBulkMode';
 import { useBulkResults } from '../../hooks/useBulkResults';
@@ -154,6 +155,9 @@ export const DropsResultsView = ({
 	</div>
 );
 
+const trackRerun = (value: 'after_equip' | 'outdated') => trackEvent({ action: 'click', category: 'drops', label: 'rerun', value });
+const trackResults = (label: 'view' | 'order' | 'item_order', value: string) => trackEvent({ action: 'click', category: 'drops_results', label, value });
+
 // The rerun is the run button's own start, under its gate: off until the equip's recount is in, and off outside Drops.
 const DropsRerunButton = ({ onRun }: { onRun: () => void }) => {
 	const { drops } = useBulkMode();
@@ -234,6 +238,7 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 					<DropsSetupProvider>
 						<DropsRerunButton
 							onRun={() => {
+								trackRerun('after_equip');
 								toastManager.close(toastId);
 								void runBulkBatch(host);
 							}}
@@ -281,17 +286,33 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 				stale && {
 					title: t('stale.title'),
 					text: staleText(stale),
-					action: <DropsRerunButton onRun={() => void runBulkBatch(host)} />,
+					action: (
+						<DropsRerunButton
+							onRun={() => {
+								trackRerun('outdated');
+								void runBulkBatch(host);
+							}}
+						/>
+					),
 				}
 			}
 			summary={<DropsSummaryView {...run.summary} unit={unit} />}
 			view={view}
-			onViewChange={next => setDropsView(player, next)}
+			onViewChange={next => {
+				trackResults('view', next);
+				setDropsView(player, next);
+			}}
 			order={order}
 			combinedOrder={combined !== null}
-			onOrderChange={next => setDropsOrder(player, next)}
+			onOrderChange={next => {
+				trackResults('order', next);
+				setDropsOrder(player, next);
+			}}
 			itemOrder={itemOrder}
-			onItemOrderChange={next => setDropsItemOrder(player, next)}
+			onItemOrderChange={next => {
+				trackResults('item_order', next);
+				setDropsItemOrder(player, next);
+			}}
 			filter={filterCard ? { label: filterCard.text, onClear: () => setSource(null) } : null}
 			// The rank follows the Recommended order alone.
 			cards={cards.map((card, index) => (

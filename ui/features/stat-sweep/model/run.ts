@@ -185,12 +185,13 @@ export function runStatSweep({ sim, specId }: StatSweepDeps, args: StatSweepArgs
 			failure = String(error?.message ?? error);
 			toastManager.add({ variant: 'error', body: error?.message || 'Something went wrong running the stat sweep.' });
 		}
+		const seconds = Math.ceil((Date.now() - runStartedAt) / 1000);
 		trackEvent({
 			action: 'sim',
 			category: 'stat_sweep',
 			label: failure !== undefined ? 'error' : cancelled ? 'cancel' : 'complete',
-			value: Math.ceil((Date.now() - runStartedAt) / 1000),
-			additionalData: failure !== undefined ? { error: failure.slice(0, 100) } : undefined,
+			value: seconds,
+			additionalData: { duration_s: seconds, ...(failure !== undefined && { error: failure.slice(0, 100) }) },
 		});
 		if (stoppedElsewhere) toastManager.add({ variant: 'info', body: i18n.t('sidebar.buttons.stat_sweep.stopped') });
 	});

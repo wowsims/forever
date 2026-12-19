@@ -290,12 +290,13 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 			result = null;
 		}
 
+		const seconds = Math.ceil((Date.now() - runCounts.current.startedAt) / 1000);
 		trackEvent({
 			action: 'sim',
 			category: 'stat_weights',
 			label: outcome,
-			value: Math.ceil((Date.now() - runCounts.current.startedAt) / 1000),
-			additionalData: failure !== undefined ? { error: failure.slice(0, 100) } : undefined,
+			value: seconds,
+			additionalData: { duration_s: seconds, ...(failure !== undefined && { error: failure.slice(0, 100) }) },
 		});
 		if (!result) return;
 		setIterations(runIterations);

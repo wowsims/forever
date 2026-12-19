@@ -65,12 +65,16 @@ export const SimulateAction = () => {
 
 		// A crash is caught by the host and leaves no result.
 		const label = !result ? 'error' : 'type' in result ? (result.type === ErrorOutcomeType.ErrorOutcomeAborted ? 'cancel' : 'error') : 'complete';
+		const seconds = Math.ceil((Date.now() - startedAt) / 1000);
 		trackEvent({
 			action: 'sim',
 			category: 'simulate',
 			label,
-			value: Math.ceil((Date.now() - startedAt) / 1000),
-			additionalData: label === 'error' ? { error: (result && 'message' in result ? result.message : 'crash').slice(0, 100) } : undefined,
+			value: seconds,
+			additionalData: {
+				duration_s: seconds,
+				...(label === 'error' && { error: (result && 'message' in result ? result.message : 'crash').slice(0, 100) }),
+			},
 		});
 
 		host.resultsViewer.removeAbortButton();

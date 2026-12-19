@@ -491,6 +491,16 @@ const dropsModeRun = (host: IndividualSimHost<any>, current: CurrentBuild, runMe
 			const hits = await dropsCacheHits(sim, request.bulkSettings, request.overrides);
 			if (!hits) return send(request);
 			const uncached = dropsUncachedRequest(request.bulkSettings, request.overrides, hits);
+			trackEvent({
+				action: 'sim',
+				category: 'drops',
+				label: 'cache',
+				value: hits.rows.size,
+				additionalData: {
+					cached: [...hits.rows.values()].reduce((sum, rows) => sum + rows.length, 0),
+					simmed: uncached.bulkSettings.items.length,
+				},
+			});
 			const result = await send(uncached);
 			await storeDropsRows(hits, uncached.bulkSettings, result, baseGear);
 			await refreshBulkCombinations(host);
@@ -645,12 +655,15 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 	} finally {
 		const wasCancelling = run.isCancelling;
 		const failure = runError === null ? undefined : String(runError instanceof Error ? runError.message : runError);
+		// A batch another run aborts counts as cancelled, not failed.
+		const cancelled = wasCancelling || failure === i18n.t('bulk_tab.notifications.bulk_sim_aborted');
+		const seconds = Math.ceil((Date.now() - startedAt) / 1000);
 		trackEvent({
 			action: 'sim',
 			category: 'simulate',
-			label: wasCancelling ? 'batch_cancel' : failure !== undefined ? 'batch_error' : 'batch_complete',
-			value: Math.ceil((Date.now() - startedAt) / 1000),
-			additionalData: { mode: runMode, ...(!wasCancelling && failure !== undefined && { error: failure.slice(0, 100) }) },
+			label: cancelled ? 'batch_cancel' : failure !== undefined ? 'batch_error' : 'batch_complete',
+			value: seconds,
+			additionalData: { mode: runMode, duration_s: seconds, ...(!cancelled && failure !== undefined && { error: failure.slice(0, 100) }) },
 		});
 		if (wasCancelling || runError) {
 			await abortBulkSimWork(host);

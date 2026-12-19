@@ -3,6 +3,7 @@ import { usePlayer, useSim } from '@sim/context/SimHostContext';
 import { useSimReady } from '@sim/hooks/useSimReady';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
 
+import { trackEvent } from '../../../../tracking/utils';
 import { useDropsSetup } from '../../context/DropsSetupContext';
 import { useBulkState } from '../../hooks/useBulkState';
 import { setDropsCombinedGain } from '../../model/drops/settings';
@@ -103,7 +104,10 @@ export const DropsRunCount = () => {
 			iterationsLimit={bulkIterationsLimit(sim.isNative)}
 			error={error}
 			combinedGain={combinedGain}
-			onCombinedGainChange={on => setDropsCombinedGain(player, on)}
+			onCombinedGainChange={on => {
+				trackEvent({ action: 'settings', category: 'drops', label: 'combined_gain', value: on });
+				setDropsCombinedGain(player, on);
+			}}
 		/>
 	);
 };

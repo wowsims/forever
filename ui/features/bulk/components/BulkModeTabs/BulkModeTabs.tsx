@@ -4,6 +4,7 @@ import i18n from '@i18n/config';
 import { usePlayer } from '@sim/context/SimHostContext';
 import type { BulkMode } from '@sim/state/sim_store';
 import { TabNav, type TabNavProps } from '@ui-kit/TabNav';
+import { useEffect } from 'react';
 
 import { trackPageView } from '../../../../tracking/utils';
 import { useBulkMode } from '../../hooks/useBulkMode';
@@ -56,13 +57,14 @@ export const BulkModeTabs = ({
 	const player = usePlayer();
 	const activate = useActivateTab();
 	const { powerTools, runMode } = useBulkMode();
+	// The strip mounts with the Upgrades side, so opening it reports the mode as well as a pick does.
+	useEffect(() => trackPageView(i18n.t(`bulk_tab.modes.${runMode}.label`), `bulk-tab/${runMode}`), [runMode]);
 	return (
 		<BulkModeTabsView
 			modes={bulkMenuModes(powerTools)}
 			current={runMode}
 			onPick={mode => {
 				setBulkMode(player, mode);
-				trackPageView(i18n.t(`bulk_tab.modes.${mode}.label`), `bulk-tab/${mode}`);
 				if (settingsOpen) activate(BULK_TAB_ID);
 			}}
 			settingsOpen={settingsOpen}
