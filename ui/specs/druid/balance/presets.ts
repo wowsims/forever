@@ -4,6 +4,7 @@ import { Spec, Stat } from '@generated/proto/common';
 import { Stats } from '@sim/proto/stats';
 
 import DefaultsJson from './defaults.siml';
+import PreRaidGearJson from './gear_sets/pre_raid.gear.siml';
 
 // The spec's defaults, from defaults.siml.
 export const Defaults = PresetUtils.specDefaultsFromSettings(Spec.SpecBalanceDruid, DefaultsJson);
@@ -12,17 +13,19 @@ export const StandardRotation = PresetUtils.makePresetAPLRotation('Default', Def
 
 export const StandardTalents = PresetUtils.makePresetTalents('Moonkin', Defaults.talents);
 
-export const DefaultGear = PresetUtils.makePresetGear('Pre-BiS', DefaultsJson.player.equipment);
+export const Phase1BisGear = PresetUtils.makePresetGear('Phase 1 BiS', DefaultsJson.player.equipment);
+
+export const PreRaidGear = PresetUtils.makePresetGear('Pre-Raid BiS', PreRaidGearJson);
 
 // Starts on Auto as the page does, which runs the same rotation.
 export const DefaultBuild = PresetUtils.makePresetBuildFromSiml('Default', Spec.SpecBalanceDruid, DefaultsJson, {
-	gear: DefaultGear,
+	gear: Phase1BisGear,
 	rotationType: APLRotation_Type.TypeAuto,
 });
 
-// Measured with the sim's stat weights on the default build.
+// Measured with the sim's stat weights on the default build in the Pre-Raid BiS gear.
 export const DefaultEpWeights = PresetUtils.makePresetEpWeights(
-	'Pre-BiS',
+	'Pre-Raid BiS',
 	Stats.fromMap({
 		[Stat.StatIntellect]: 0.23,
 		[Stat.StatSpirit]: 0.02,
