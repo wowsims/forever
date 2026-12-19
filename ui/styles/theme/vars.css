@@ -60,4 +60,7 @@
 	--movement-dead-zone-opacity: 0.12;
 	--movement-tether-opacity: 0.35;
 	--movement-pet-path-opacity: 0.8;
+	--movement-walk-opacity: 0.2;
+	--movement-lane-opacity: 0.55;
+	--movement-faded-opacity: 0.35;
 }

@@ -3400,9 +3400,9 @@
 				}
 			},
 			"movement": {
-				"note": "Shows the same single iteration as the timeline. Distances are to the target, and each unit has a bearing of its own so the circles stay apart.",
-				"no_walks": "No unit walked in this run.",
-				"field_label": "The player and pets around the target",
+				"note": "Shows the same single iteration as the timeline. Distances are to the player's target, and each unit has a bearing of its own so the circles stay apart. Targets have no position in the sim, so the others are drawn near the player's target, and an add walking in comes in from the edge.",
+				"no_walks": "No unit walked and no target came, went or went down in this run.",
+				"field_label": "The player, its pets and the targets around the player's target",
 				"play": "Play",
 				"pause": "Pause",
 				"speed_label": "Playback speed",
@@ -3410,6 +3410,10 @@
 				"time_label": "Time",
 				"time": "{{time}} s",
 				"unit": "{{name}}: {{yards}} yd",
+				"unit_moving": "{{name}}: {{yards}} yd, moving",
+				"moving": "Moving",
+				"target": "Attacking {{name}}",
+				"no_target": "Attacking no target",
 				"cast": "{{name}} {{time}} s",
 				"zones": {
 					"melee": "In melee range",
