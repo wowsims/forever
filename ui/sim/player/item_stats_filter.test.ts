@@ -36,6 +36,8 @@ const ITEMS = [
 	Item.create({ id: 8, effectStats: [Stat.StatArmorNoMods] }),
 	// Armor of its own.
 	Item.create({ id: 9, scalingOptions: { 0: { stats: { [Stat.StatArmor]: 50 } } } }),
+	// Bonus Armor from an effect.
+	Item.create({ id: 10, effectStats: [Stat.StatBonusArmor] }),
 ];
 
 describe('Player.filterItemData item stats filter', () => {
@@ -58,7 +60,12 @@ describe('Player.filterItemData item stats filter', () => {
 
 	it('keeps every item with no stat picked', async () => {
 		const { listed } = await setup();
-		expect(listed([])).toEqual([2, 3, 4, 5, 6, 7, 8, 9]);
+		expect(listed([])).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10]);
+	});
+
+	it('keeps Bonus Armor its own stat', async () => {
+		const { listed } = await setup();
+		expect(listed([Stat.StatBonusArmor])).toEqual([10]);
 	});
 
 	it('matches Armor (No Mods) as Armor, a saved pick of Armor (No Mods) included', async () => {

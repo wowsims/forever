@@ -76,7 +76,7 @@ export function canEquipItem<SpecType extends Spec>(item: Item, playerSpec: Play
 
 export const baseIlvl = (item: Item): number => item.scalingOptions?.[0]?.ilvl || item.ilvl;
 
-// The stats an item adds by itself at its base item level (scaling option 0), against a mob type included, and those its effects grant, whatever triggers them.
+// The stats an item adds by itself at its base item level (scaling option 0), against a mob type included, and those its effects grant, whatever triggers them, as the gear stat filter names them.
 export function itemGrantedStats(item: Item): Set<Stat> {
 	const base = item.scalingOptions[0];
 	const own = Object.entries(base?.stats ?? {})
@@ -95,7 +95,8 @@ export const carriedStats = (values: ReadonlyArray<number>): Stat[] => values.fl
 // Whether the item carries every one of the stats: by itself or its effects, or together with one of the random suffixes it can roll.
 export function itemCarriesStats(item: Item, suffixes: ReadonlyArray<ItemRandomSuffix>, stats: ReadonlyArray<Stat>): boolean {
 	const granted = itemGrantedStats(item);
-	const covers = (suffixStats: ReadonlyArray<Stat>) => stats.every(stat => granted.has(asFilterStat(stat)) || suffixStats.includes(asFilterStat(stat)));
+	const picked = stats.map(asFilterStat);
+	const covers = (suffixStats: ReadonlyArray<Stat>) => picked.every(stat => granted.has(stat) || suffixStats.includes(stat));
 	return suffixes.length ? suffixes.some(suffix => covers(carriedStats(statArrayOf(suffix.unitStats)))) : covers([]);
 }
 
