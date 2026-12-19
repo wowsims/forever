@@ -39,7 +39,7 @@ const friendlyUnitNames = (result: SimResult): Map<number, string> =>
 			.map((unit): [number, string] => [unit.unitIndex, unit.name]),
 	);
 
-/** Encounter targets followed by friendly units that received healing or shielding. */
+/** Encounter targets, an add of the plan's waves by its wave and add, then friendly units that received healing or shielding. */
 export const targetOptions = (result: SimResult): Array<ChoiceOption<number>> => {
 	const healerIndexes = new Set(
 		result
@@ -57,7 +57,7 @@ export const targetOptions = (result: SimResult): Array<ChoiceOption<number>> =>
 	const healingTargets = healingTargetIndexes(result).map((index): ChoiceOption<number> => ({ value: index, label: healTargetLabel(index) }));
 	const targets = result.getTargets().map((unit): ChoiceOption<number> => ({
 		value: unit.index,
-		label: i18n.t('results_tab.details.target_number', { number: unit.index + 1 }),
+		label: unit.planAddName ?? i18n.t('results_tab.details.target_number', { number: unit.index + 1 }),
 		icon: unit.iconUrl ? { iconUrl: unit.iconUrl, name: unit.name } : undefined,
 		className: unit.classColor && CLASS_TEXT[unit.classColor],
 	}));

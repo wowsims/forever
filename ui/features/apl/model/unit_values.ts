@@ -32,10 +32,17 @@ export const withIconUrl = (unit: UnitModel, resolved?: ResolvedIcon): UnitValue
 
 /**
  * The icon, text and reference one unit shows as. A caller labelling many units passes the heal target slots it read
- * once.
+ * once. An empty reference that reads every target has no icon.
  */
-export const refToValue = (ref: UnitReference | undefined, player: Player<any>, targetUI: boolean | undefined, healTargets?: Array<number>): UnitModel => {
+export const refToValue = (
+	ref: UnitReference | undefined,
+	player: Player<any>,
+	targetUI: boolean | undefined,
+	healTargets?: Array<number>,
+	emptyIsAny?: boolean,
+): UnitModel => {
 	if (!ref || ref.type == UnitType.Unknown) {
+		if (emptyIsAny) return { value: ref, text: label('any_target') };
 		return { value: ref, icon: targetUI ? 'bullseye' : 'user', text: targetUI ? label('current_target') : label('self') };
 	}
 	switch (ref.type) {
@@ -92,7 +99,7 @@ export const unitOptionModels = (unitSet: UNIT_SET, player: Player<any>): Array<
 	const healingTargets = includesHealingTargets ? healTargetSlots(player) : [];
 	const raidHealing = healingTargets.length > 0 && isRaidHealing(player);
 	const models = set.getUnits(player).map(ref => {
-		const unit = refToValue(ref, player, set.targetUI, healingTargets);
+		const unit = refToValue(ref, player, set.targetUI, healingTargets, set.emptyIsAny);
 		if (ref?.type === UnitType.Player && healingTargets.includes(ref.index)) {
 			if (!raidHealing) return { unit, submenu: ['heal_target'] };
 			const group = Math.floor(ref.index / MAX_PARTY_SIZE) + 1;

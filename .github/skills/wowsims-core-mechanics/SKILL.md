@@ -1,6 +1,6 @@
 ---
 name: wowsims-core-mechanics
-description: "Use when WoWSims Forever Go code depends on what sim/core does around a spell that its row cannot show: the order of applyEffects, OnCastComplete and proc handlers (TriggerImmediately, SpellBatchWindow), costs, miss refunds, combo points and charges, how damage scales, how many targets an area hits, what CastRequirement refuses, registration hooks, whose auras a tag reads, the ActionID tag of a weapon hand's copy, aura lifetimes, exclusive categories, hit tables, resists, dot tick outcomes, pets, rage and threat, target death and the target lifecycle, per-target execute phases, and proto field rules. Use it too when asked whether the sim models something (a racial, crit damage, resists, rage, stat scaling), when a handler sees or misses the cast that procced it, a refund goes wrong, another caster's dot counts, a registration panics, or a new proto bool reads false in saved settings. Reading a row is wowsims-spell-store; building an ability or aura is wowsims-abilities-auras; proc triggers are wowsims-procs; the pick at a cast end is wowsims-apl; runtime proofs are wowsims-testing; the map is wowsims-spells."
+description: "Use when WoWSims Forever Go code depends on what sim/core does around a spell that its row cannot show: the order of applyEffects, OnCastComplete and proc handlers (TriggerImmediately, SpellBatchWindow), costs, miss refunds, combo points and charges, how damage scales, how many targets an area hits, what CastRequirement refuses, registration hooks, whose auras a tag reads, the ActionID tag of a weapon hand's copy, aura lifetimes, exclusive categories, hit tables, resists, dot tick outcomes, pets, rage and threat, target death and the target lifecycle, per-target execute phases, encounter plans, and proto field rules. Use it too when asked whether the sim models something (a racial, crit damage, resists, rage, stat scaling), when a handler sees or misses the cast that procced it, a refund goes wrong, another caster's dot counts, a registration panics, or a new proto bool reads false in saved settings. Reading a row is wowsims-spell-store; building an ability or aura is wowsims-abilities-auras; proc triggers are wowsims-procs; the pick at a cast end is wowsims-apl; runtime proofs are wowsims-testing; the map is wowsims-spells."
 ---
 
 # wowsims-core-mechanics
@@ -210,40 +210,39 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   category only by outbidding (`exclusive_effect.go`). The `SingleAura` reset is `wowsims-abilities-auras` §Buffs and
   debuffs.
 
-## Targets
+## Targets and encounter plans
 
 - **Zero active targets is a legal state** (`Target.Disable`, `moveRaidOffTarget` in `target.go`).
     - Units on a disabled target, its tank among them, move to the enabled target with the lowest index and look at
       their rotation again. With none left they keep the disabled target, their auto attacks stop, and `Target.Enable`
-      resumes them (`returnStrandedRaid`).
+      resumes them (`returnStrandedRaid`). A unit that attacks in melee and not at range takes the lowest one in melee
+      reach instead, while one is (`nextTargetFor`).
     - A target disabled at start strands the raid at the pull the same way (`moveRaidOffDisabledTargets`). A tank starts
       on the first enabled target it tanks.
     - Code that reads the current target may meet a disabled one.
     - `Target.Disable` interrupts the target's own hardcast, so it does not land once the target is back. It also ends
-      every raid unit's channel on the target with no further tick. A ground channel lives on its caster and runs on.
-    - A dot keeps ticking on a target disabled without clearing its debuffs.
-- **A target disabled while the sim resets only starts the iteration disabled.** A target AI's `Reset` runs before the
-  raid resets. So `Disable` then skips the raid side (channels, moving the raid, waking rotations). The pull moves the
-  raid off it. The Dynamic Adds boss disables its add this way (`sim/encounters/dynamic_adds_ai.go`).
-- **The AI that spawns an add decides when it gets the raid's debuffs** (`SourceExternalDebuff`).
-    - Every target's reset puts them on. So a target up from the pull, the boss or an add with no AI, gets them at the
-      pull.
-    - An AI that spawns adds sets their `Schedule` and calls `Encounter.ScheduleAddRaidDebuffs` at each spawn with its
-      own apply, delay and jitter. The debuffs land delay ± jitter later, or stay off with apply off
-      (`target_raid_debuffs.go`).
-    - The Dynamic Adds boss reads its apply, delay and jitter from three inputs after Kill share %: Apply debuffs to
-      adds, Debuff delay and Debuff jitter. A boss saved without them applies with no delay
-      (`sim/encounters/dynamic_adds_ai.go`).
+      every raid unit's channel on the target with no further tick, for a disable, cleared or not, and a death alike. A
+      ground channel lives on its caster and runs on.
+    - A dot keeps ticking on a target disabled without clearing its debuffs, as in a plan's downtime that keeps them.
+- **The code that spawns an add decides when it gets the raid's debuffs** (`SourceExternalDebuff`).
+    - Every target's reset puts them on. So a target up from the pull gets them at the pull.
+    - `Encounter.ScheduleAddRaidDebuffs` takes an apply, a delay and a jitter at each spawn. The debuffs land delay ±
+      jitter later, or stay off with apply off (`target_raid_debuffs.go`).
+    - A plan's add wave (`plan_runner.go`) holds them on its pool targets as the sim's reset starts, before those
+      targets' own resets. It calls `ScheduleAddRaidDebuffs` for each add at each spawn with the wave's Raid debuffs,
+      Debuff delay and Debuff jitter (seconds, zero values apply at once), and disables them after each despawn's
+      death.
     - The jitter rolls on `sim.addDebuffRand`, a stream apart from the combat rolls like `sim.deathRand`. So gear does
       not move a landing.
 - **`Disable` with its auras expired leaves every permanent aura on**, the raid's debuffs among them. `expireAll`
   walks only the auras with a duration (`aura.go`).
-    - An AI that takes a target away disables the raid's debuffs with `Target.DisableRaidDebuffs`. It lands them after a
+    - Code that takes a target away disables the raid's debuffs with `Target.DisableRaidDebuffs`. It lands them after a
       spawn with `ApplyRaidDebuffsAt`, through `Encounter.ScheduleAddRaidDebuffs` or at times of its own. That runs each
       one's `OnReset` again, so Sunder Armor ramps up anew.
+    - A plan's downtime that clears debuffs disables them at its start and lands them at its end, once no other
+      clearing downtime on the target runs, whether or not the target comes back then.
     - A held target's reset skips those `OnReset`s.
-    - Every target's hold clears as the sim's reset starts. The boss's reset, which runs before its add's, holds the add
-      again.
+    - Every target's hold clears as the sim's reset starts, and a plan's add wave then holds its pool targets' again.
     - A landing due while the sim resets, before the target's own reset, only releases the hold. So that reset puts the
       debuffs on before the raid's reset reads them.
     - A raid debuff on a timer of its own (`scheduledAura` in `sim/core/buffs/drivers.go`) ticks nothing on a held
@@ -255,13 +254,13 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
     - A death listener gets a nil spell. An aura on the dying target is checked in `ExtraCondition`, which runs inside
       `Die`.
     - The proc side is `docs/spell_data/procs.md`, which also says why a rated trigger hears no death.
-    - In a normal sim only the Dynamic Adds add dies, at the end of its lifetime. The boss's Kill share % input is the
-      share.
+    - Only a plan's add dies, at its despawn, with its wave's kill share (0.2 in the Dynamic Adds preset).
 - **Execute phases are per target** (`target_health.go`): an Execute-type check reads `result.Target` or the cast's
   target, never the encounter's first target.
     - Each target keeps only the times it reaches 35%, 20% and 25%. 35% and 20% fall at the encounter's execute
-      proportions of the fight, and 25% falls two thirds of the way between them (`resetExecutePhases`).
-      `IsBelowExecuteHealth` reads any of the three.
+      proportions of the fight, and 25% falls two thirds of the way between them (`resetExecutePhases`). A plan's
+      health curve for its boss or add sets where each crossing falls instead. `IsBelowExecuteHealth` reads any of the
+      three.
     - An enemy has no health bar to read.
     - Give stats against targets below 35%, 25% or 20% health with `AttachStatsBelowHealth`
       (`attack_table_helpers.go`). It reads a friendly target's health bar too. Only the stats its comment names
@@ -270,6 +269,48 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       whose spells state no buff counts per target (Quietus, Early Demise).
 - **Fights are time-based**: there is no health-based fight length, and no damage taken moves a target's execute
   phases.
+- **An encounter plan is a timeline of fractions of the rolled fight duration** (`plan_runner.go` and the
+  `plan_*.go` lanes). Jitter is rolled per occurrence at reset from `sim.planRand`, a stream apart from the
+  combat and kill rolls, so it does not move with gear. `PlanRepeat.count` is repeats after the first, 0 until the
+  fight ends. A boss ability's end is a Thrash, Swing Timing or Pulse window's end, while a Spell Hit, Strike or Area
+  Hit ignores it and repeats as an add wave does (`plan_boss_abilities.go`, `occurrences` in
+  `ui/features/encounter-planner/model/lanes.ts`). Overlapping downtimes on a target are a union. Boss health keyframes
+  get (0, 100) and (1, 0) added and are clamped. Add waves take targets from a pool allocated at construction. A
+  malformed plan never panics: what construction drops is logged at each reset (`constructNotes`).
+- **A wave's add is out of melee reach for the wave's Walks in seconds after each spawn** (`meleeReachAt` in
+  `plan_runner.go`). Ranged attacks and spells reach it.
+    - A melee swing on it or by it waits for its arrival, which wakes the rotations of the units on it. A switch to
+      another target lands the held swing at once, or holds it for that target's arrival.
+    - A spell whose range is melee range is out of range on it.
+    - A melee hit of `cleaveIteration` or `unitsIteration` skips it. If code picks the targets of a melee hit by hand,
+      it skips it too: through `NextActiveTargetUnitInMeleeReach` for a second target, as Sweeping Strikes and Blade
+      Flurry do, or through `InMeleeReach`.
+- **A plan's area damage comes from the environment or from a boss** (`registerArea`, `targetless` in
+  `plan_boss_abilities.go`). An Environment Pulse's ticks and Area Hit are target 0's spells, for its level and its
+  metrics, applied with `SkipCastAndApplyEffects`, so they land with every target down or dead and nothing interrupts
+  them. A Boss one is its `target_index` target's spell, a hardcast of `cast_time` (0 casts instantly): the Area Hit
+  lands when the cast completes, and so does a Pulse window's first tick, the rolled ticks starting one interval after
+  it. A target that is not active at the occurrence or window start casts nothing, a downtime or death mid-cast stops
+  the cast and with it that window's ticks, and a tick due while the target is down does not land. A cast that fails,
+  as one does while the target is mid hardcast of another ability, does the same. Both sources hit every player and
+  every enabled pet and skip the caster's damage dealt modifiers. Only a resistible one rolls spell hit and partial
+  resists. An avoidable one skips a player from the walk start of a plan's move to its end (`walkEnds`), not an APL
+  move. A Spell Hit's or a Boss area ability's hardcast holds the caster's swing and starts a full swing at its end
+  unless `keeps_swing_timer` sets `SpellFlagKeepsSwingTimer`.
+    - If `spare_chance` is above 0, each occurrence or tick leaves out each player and pet at that chance. Every
+      player and pet draws from `sim.planRand`, enabled or not (`spares`). At 0 nothing draws.
+    - If `fear_duration` is above 0, each player and pet hit takes the core Fear (`incapacitate.go`) for that long. A
+      damaging hit fears only where it lands, and a fear immunity such as Berserker Rage keeps it off. With no damage,
+      the ability only fears.
+- **A plan's tank swap moves a target's single-target attacks, not its `CurrentTarget`** (`plan_tank_swaps.go`).
+  While a window runs, the melee swing, a Strike, a Thrash's extra attacks and a Spell Hit go to the target's other
+  tank: the first player in a tank slot that is not its tank, or a tank outside the sim, on which they are spent.
+  Area Hit and Pulse hit everyone as before. The swing keeps its timer through the window. Code that asks whom a
+  target attacks reads `tankSwapVictim` first. A player a swap brings a target onto counts as tanking from setup.
+- **A pool target is a target of the results, after the encounter's own.** Its label stays `Target N`, which the log
+  and the UI's log parser key on. Its metrics carry the wave and add it spawns as (`UnitMetrics.plan_add`, copied
+  by the concurrent combiner too), and `EncounterMetrics.makeNew` in `ui/sim/proto/sim_result.ts` names it from
+  them. Every slot is listed, whether or not it spawned in an iteration.
 
 ## Target ± runs
 

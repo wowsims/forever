@@ -5,8 +5,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
+	"github.com/wowsims/forever/sim/core/stats"
 )
 
 // The damage spell used from a test trinket against the given number of targets, run until its
@@ -168,6 +171,76 @@ func TestAreaDamageOverTimeWithoutAHitStopsAtTheRowsMaxTargets(t *testing.T) {
 		}
 		if i >= int(row.MaxTargets) && got != 0 {
 			t.Errorf("target %d, past the row's %d, took %d ticks, want none", i, row.MaxTargets, got)
+		}
+	}
+}
+
+// An area damage over time on the melee defense type passes over an add walking in and goes on to the next enemy in
+// melee reach. A copy of 435968 with only its damage over time, two targets and that defense type stands in for one.
+func TestMeleeAreaDamageOverTimePassesOverAnAddWalkingIn(t *testing.T) {
+	editRow(t, 435968, func(s *spelldata.Spell) {
+		s.Effects = []spelldata.Effect{*s.PeriodicDamageEffect()}
+		s.MaxTargets = 2
+		s.DefenseType = core.DefenseTypeMelee
+	})
+	row := spelldata.MustFind(435968)
+	const itemID = 991114
+	core.AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{{Id: itemID, Name: "Test Trinket",
+		Type: proto.ItemType_ItemTypeTrinket, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}},
+		ItemEffects: []*proto.ItemEffect{testOnUse(row.ID, 60000, 0, 0)}}}})
+	NewSpellDataDamageOnUse(itemID)
+
+	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotTrinket2+1)
+	for i := range items {
+		items[i] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotTrinket1] = &proto.ItemSpec{Id: itemID}
+	newTarget := func() *proto.Target {
+		return &proto.Target{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}
+	}
+	// Both adds spawn at 9 s: the first walks in past the fight's end, the second stands in reach.
+	waves := make([]*proto.AddWave, 2)
+	for i, walkIn := range []float64{600, 0} {
+		waves[i] = &proto.AddWave{Name: "adds", Adds: []*proto.Target{newTarget()}, Spawn: &proto.PlanTime{At: 0.05},
+			Lifetime: 0.9, KillShare: 1, WalkIn: walkIn}
+	}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+		Raid: &proto.Raid{Parties: []*proto.Party{{
+			Players: []*proto.Player{{Name: "Caster", Class: proto.Class_ClassShaman, Race: proto.Race_RaceTroll,
+				Buffs: &proto.IndividualBuffs{}, Spec: &proto.Player_ElementalShaman{}, Equipment: &proto.EquipmentSpec{Items: items}}},
+			Buffs: &proto.PartyBuffs{},
+		}}},
+		Encounter: &proto.Encounter{Targets: []*proto.Target{newTarget()}, Duration: 180,
+			Plan: &proto.EncounterPlan{AddWaves: waves}},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	caster := sim.Raid.Parties[0].Players[0].(*testCaster)
+	caster.AddStatsDynamic(sim, stats.Stats{stats.PhysicalHitPercent: 100, stats.ExpertisePercent: 100})
+	spell := onUseSpell(t, caster, itemID)
+	boss, walking, reachable := sim.Encounter.AllTargetUnits[0], sim.Encounter.AllTargetUnits[1], sim.Encounter.AllTargetUnits[2]
+
+	stepPast(t, sim, 10*time.Second)
+	if !walking.IsEnabled() || !reachable.IsEnabled() {
+		t.Fatal("the adds are not up at 10 s")
+	}
+	if !spell.Cast(sim, boss) {
+		t.Fatalf("spell %d could not be used", row.ID)
+	}
+	stepPast(t, sim, sim.CurrentTime+row.CastTime()+row.Duration()+time.Second)
+
+	want := int32(row.Duration() / row.PeriodicDamageEffect().Period())
+	for _, c := range []struct {
+		name  string
+		unit  *core.Unit
+		ticks int32
+	}{
+		{"the boss", boss, want},
+		{"the add walking in", walking, 0},
+		{"the add in reach", reachable, want},
+	} {
+		if got := spell.SpellMetrics[c.unit.UnitIndex].Ticks; got != c.ticks {
+			t.Errorf("%s took %d ticks, want %d", c.name, got, c.ticks)
 		}
 	}
 }

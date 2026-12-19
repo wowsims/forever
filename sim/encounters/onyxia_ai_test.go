@@ -3,11 +3,18 @@ package encounters
 import (
 	"testing"
 
+	"github.com/wowsims/forever/sim/common"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/stats"
+	"github.com/wowsims/forever/sim/warrior/dps"
 )
+
+func init() {
+	dps.RegisterDpsWarrior()
+	common.RegisterAllEffects()
+}
 
 // A 145 s fight against Onyxia with the warrior tanking her at the fire resistance, ready to step from the pull.
 func newOnyxiaSim(fireResistance float64) (*core.Simulation, *OnyxiaAI, *core.Unit) {

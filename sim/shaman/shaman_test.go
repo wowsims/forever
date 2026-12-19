@@ -17,7 +17,6 @@ import (
 	"github.com/wowsims/forever/sim/shaman/elemental"
 	"github.com/wowsims/forever/sim/shaman/enhancement"
 	"github.com/wowsims/forever/sim/shaman/restoration"
-	googleproto "google.golang.org/protobuf/proto"
 )
 
 func init() {
@@ -934,15 +933,16 @@ func TestGuardianTotemsRaisesStoneskinAndWindwallAndShortensGrounding(t *testing
 	}
 }
 
-// The default boss with its magic spell on.
+// The default boss with a planned Arcane Spell Hit.
 func bossWithMagicSpell() *proto.Encounter {
-	boss := googleproto.Clone(core.GetPresetTargetWithPath("Default/Boss").Config).(*proto.Target)
-	for _, input := range boss.TargetInputs {
-		if input.Label == "Has Magic spell" {
-			input.BoolValue = true
-		}
-	}
-	return &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{boss}}
+	plan := &proto.EncounterPlan{BossAbilities: []*proto.PlanBossAbility{{
+		Kind:      proto.PlanBossAbility_SpellHit,
+		Start:     &proto.PlanTime{At: 0.5},
+		School:    proto.SpellSchool_SpellSchoolArcane,
+		MinDamage: 3000,
+		MaxDamage: 5000,
+	}}}
+	return &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{core.FreshDefaultTargetConfig()}, Plan: plan}
 }
 
 // The magic spell of bossWithMagicSpell.
@@ -992,8 +992,12 @@ func TestGroundingTotemTakesOneEnemySpell(t *testing.T) {
 	if got := sham.TotemExpirations[shaman.AirTotem]; got != sim.CurrentTime {
 		t.Errorf("the air totem's slot empties at %v after the totem took a spell, want now, %v", got, sim.CurrentTime)
 	}
-	if got := taken(magic); got <= 0 {
-		t.Errorf("the spell after the one Grounding Totem took dealt %v, want it to land", got)
+	landed := 0.0
+	for range 20 {
+		landed += taken(magic)
+	}
+	if landed <= 0 {
+		t.Errorf("20 casts of the spell after the one Grounding Totem took dealt %v, want them to land", landed)
 	}
 }
 

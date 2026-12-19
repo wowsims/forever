@@ -8,8 +8,8 @@ import { useMemo } from 'react';
 import { bulkEncounterEntries } from '../model/builds/encounters';
 import { useBulkState } from './useBulkState';
 
-// The same sources the batch resolves when it starts: the spec's preset encounters, the user's saved ones and the live
-// encounter.
+// The same sources the batch resolves when it starts: the spec's preset encounters, My encounters, the user's saved ones and
+// the live encounter.
 export const useBulkEncounters = (): { current: Encounter; entries: PickableEncounter[]; checked: readonly BulkEncounterRef[] } => {
 	const { player } = useSimHost();
 	const { current, encounters } = usePickableEncounters();

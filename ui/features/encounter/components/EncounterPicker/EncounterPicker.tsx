@@ -1,22 +1,23 @@
-import { ConnectedChoiceField } from '@features/inputs/components/ConnectedChoiceField';
+import { EncounterPlanner } from '@features/encounter-planner';
 import { ConnectedNumberField } from '@features/inputs/components/ConnectedTextField';
+import type { Encounter as EncounterProto } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { useSimHost } from '@sim/context/SimHostContext';
 import { useDisplayMetrics } from '@sim/hooks/useDisplayMetrics';
 import { useStoreField } from '@sim/hooks/useStoreField';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
-import type { Encounter } from '@sim/raid/encounter';
+import { subscribeEncounterField } from '@sim/state/subscriptions';
 import { Button } from '@ui-kit/Button';
+import { ContentBlock } from '@ui-kit/ContentBlock';
 import { FieldGrid } from '@ui-kit/FieldGrid';
 import { FieldSection } from '@ui-kit/FieldSection';
+import { Icon } from '@ui-kit/Icon';
 import { type ReactNode, useMemo, useState } from 'react';
 
-import { targetsSummaryText } from '../../model/encounter_card';
-import { AdvancedEncounterModal } from '../AdvancedEncounterModal';
-import { presetEncounterCard } from '../EncounterCard';
+import { newEncounterProto } from '../../model/my_encounters';
+import { ConnectedEncounterChoice } from '../EncounterChoice';
 import { EncounterConditions } from '../EncounterConditions';
-import { EncounterOptions } from '../EncounterOptions';
-import { durationConfigs, executeConfigs, minBaseDamageConfig, numAlliesConfig, presetEncounterConfig } from './utils/configs';
+import { durationConfigs, executeConfigs, minBaseDamageConfig, numAlliesConfig } from './utils/configs';
 
 export interface EncounterPickerViewProps {
 	duration: ReactNode;
@@ -25,30 +26,34 @@ export interface EncounterPickerViewProps {
 	allies?: ReactNode;
 	minBaseDamage?: ReactNode;
 	conditions: ReactNode;
-	targetInputs: ReactNode;
-	onAdvancedClick: () => void;
+	onPlannerClick: () => void;
+	/** Shows the + beside the title, which starts a new encounter of the player's own. */
+	onNewClick?: () => void;
 }
 
-export const EncounterPickerView = ({
-	duration,
-	execute,
-	preset,
-	allies,
-	minBaseDamage,
-	conditions,
-	targetInputs,
-	onAdvancedClick,
-}: EncounterPickerViewProps) => (
-	<div className="flex flex-col gap-4" data-testid="encounter-picker-root">
-		<FieldSection title={i18n.t('settings_tab.encounter.groups.timing')} testId="encounter-timing">
-			<FieldGrid columns={2}>
-				{duration}
-				{execute}
-			</FieldGrid>
-		</FieldSection>
-		{(preset || allies || minBaseDamage) && (
+export const EncounterPickerView = ({ duration, execute, preset, allies, minBaseDamage, conditions, onPlannerClick, onNewClick }: EncounterPickerViewProps) => (
+	<ContentBlock
+		rootDataAttributes={{ 'data-block': 'encounter-settings' }}
+		config={{ header: { title: i18n.t('settings_tab.encounter.title') } }}
+		headerChildren={
+			onNewClick && (
+				<Button iconOnly className="ml-auto" aria-label={i18n.t('settings_tab.encounter.new_encounter')} onClick={onNewClick}>
+					<Icon name="plus" />
+				</Button>
+			)
+		}>
+		<div className="flex flex-col gap-4" data-testid="encounter-picker-root">
+			<FieldSection title={i18n.t('settings_tab.encounter.groups.timing')} testId="encounter-timing">
+				<FieldGrid columns={2}>
+					{duration}
+					{execute}
+				</FieldGrid>
+			</FieldSection>
 			<FieldSection title={i18n.t('settings_tab.encounter.groups.targets')} testId="encounter-targets">
 				{preset}
+				<Button className="w-full" data-testid="encounter-planner-button" onClick={onPlannerClick}>
+					{i18n.t('settings_tab.encounter.planner.open')}
+				</Button>
 				{(allies || minBaseDamage) && (
 					<FieldGrid columns={2}>
 						{allies}
@@ -56,13 +61,9 @@ export const EncounterPickerView = ({
 					</FieldGrid>
 				)}
 			</FieldSection>
-		)}
-		{conditions}
-		{targetInputs}
-		<Button className="w-full" data-testid="advanced-button" onClick={onAdvancedClick}>
-			{i18n.t('settings_tab.encounter.advanced')}
-		</Button>
-	</div>
+			{conditions}
+		</div>
+	</ContentBlock>
 );
 
 export interface EncounterPickerProps {
@@ -74,16 +75,27 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 	const encounter = host.sim.encounter;
 	const player = host.player;
 	const { damage: showDamage } = useDisplayMetrics(host.sim);
+	// A fight with a plan has its execute proportions set in the planner.
+	const plannerFight = useStoreSubscribe(subscribeEncounterField(encounter, 'plan'), () => encounter.hasPlan());
 
 	const duration = useMemo(() => durationConfigs(), []);
 	const execute = useMemo(() => (showExecuteProportion ? executeConfigs() : []), [showExecuteProportion]);
-	const preset = useMemo(() => presetEncounterConfig(encounter), [encounter]);
 	const allies = useMemo(() => numAlliesConfig(), []);
 	const showAllies = useStoreSubscribe(useStoreField('itemSwap')!, () => player.shouldEnableTargetDummies());
 	const minBaseDamage = useMemo(() => minBaseDamageConfig(), []);
-	const presetCard = useMemo(() => presetEncounterCard(encounter), [encounter]);
 
-	const [advancedOpen, setAdvancedOpen] = useState(false);
+	const [plannerOpen, setPlannerOpen] = useState(false);
+	const [replaced, setReplaced] = useState<EncounterProto>();
+
+	const startNew = () => {
+		setReplaced(encounter.toProto());
+		encounter.fromProto(newEncounterProto());
+		setPlannerOpen(true);
+	};
+	const onPlannerOpenChange = (open: boolean) => {
+		setPlannerOpen(open);
+		if (!open) setReplaced(undefined);
+	};
 
 	return (
 		<>
@@ -91,15 +103,12 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 				duration={duration.map(config => (
 					<ConnectedNumberField key={config.id} modObject={encounter} config={config} />
 				))}
-				execute={showExecuteProportion && execute.map(config => <ConnectedNumberField key={config.id} modObject={encounter} config={config} />)}
-				preset={
-					showDamage && (
-						<div className="flex w-full flex-col gap-1">
-							<ConnectedChoiceField modObject={encounter} config={preset} renderOptionTooltip={presetCard} />
-							<TargetsSummary encounter={encounter} />
-						</div>
-					)
+				execute={
+					showExecuteProportion &&
+					!plannerFight &&
+					execute.map(config => <ConnectedNumberField key={config.id} modObject={encounter} config={config} />)
 				}
+				preset={showDamage && <ConnectedEncounterChoice id="encounter-preset" className="w-full" showTargets />}
 				allies={
 					player.canEnableTargetDummies() &&
 					!player.getPlayerSpec().isHealingSpec &&
@@ -107,19 +116,10 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 				}
 				minBaseDamage={player.getPlayerSpec().isTankSpec && <ConnectedNumberField modObject={encounter} config={minBaseDamage} />}
 				conditions={<EncounterConditions />}
-				targetInputs={<EncounterOptions encounter={encounter} />}
-				onAdvancedClick={() => setAdvancedOpen(true)}
+				onPlannerClick={() => setPlannerOpen(true)}
+				onNewClick={showDamage ? startNew : undefined}
 			/>
-			<AdvancedEncounterModal open={advancedOpen} onOpenChange={setAdvancedOpen} />
+			<EncounterPlanner open={plannerOpen} onOpenChange={onPlannerOpenChange} replaced={replaced} showExecuteProportion={showExecuteProportion} />
 		</>
-	);
-};
-
-const TargetsSummary = ({ encounter }: { encounter: Encounter }) => {
-	const targets = useStoreSubscribe(useStoreField('encounter:targets')!, () => encounter.toProto().targets);
-	return (
-		<span className="text-xs text-muted" data-testid="encounter-targets-summary">
-			{targetsSummaryText(targets)}
-		</span>
 	);
 };

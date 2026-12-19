@@ -8,9 +8,11 @@ export interface SavedRef {
 	name: string;
 	preset: boolean;
 	group?: string; // Only gear set refs carry one, empty or missing when ungrouped.
+	myEncounter?: boolean; // Only encounter refs carry one, set on an entry of My encounters.
 }
 
-export const sameRef = (a: SavedRef, b: SavedRef) => a.name === b.name && a.preset === b.preset && (a.group ?? '') === (b.group ?? '');
+export const sameRef = (a: SavedRef, b: SavedRef) =>
+	a.name === b.name && a.preset === b.preset && (a.group ?? '') === (b.group ?? '') && !!a.myEncounter === !!b.myEncounter;
 
 export const holdsRef = (refs: readonly SavedRef[], ref: SavedRef) => refs.some(item => sameRef(item, ref));
 

@@ -18,13 +18,14 @@ export interface BulkCheckRow {
 
 export interface BulkCheckListProps {
 	/**
-	 * `presets` heads the presets and `duplicate` describes a row flagged `duplicate`. A list with no presets, or with no
-	 * row flagged, leaves the string out.
+	 * `presets` and `myEncounters` head their rows and `duplicate` describes a row flagged `duplicate`. A list with no
+	 * such rows, or with no row flagged, leaves the string out.
 	 */
-	strings: { presets?: string; saved: string; empty: string; duplicate?: string };
+	strings: { presets?: string; myEncounters?: string; saved: string; empty: string; duplicate?: string };
 	/** The first row, or null for a list with no current entry. */
 	current: { label: string; summary: string; tooltip?: ReactNode; checked: boolean; onCheckedChange: (checked: boolean) => void } | null;
 	presets: readonly BulkCheckRow[];
+	myEncounters?: readonly BulkCheckRow[];
 	saved: readonly BulkCheckRow[];
 	onCheckedChange: (ref: SavedRef, checked: boolean) => void;
 	/** Each heading's rows read across, in as many columns as the list's width holds. */
@@ -83,7 +84,7 @@ const CheckRow = ({ id, label, summary, tooltip, checked, duplicate = false, dup
 	</>
 );
 
-export const BulkCheckList = ({ strings, current, presets, saved, onCheckedChange, columns = false, testIds }: BulkCheckListProps) => {
+export const BulkCheckList = ({ strings, current, presets, myEncounters = [], saved, onCheckedChange, columns = false, testIds }: BulkCheckListProps) => {
 	const idPrefix = useId();
 	// A labelled group per heading, so two rows of one name under two headings read apart.
 	const group = (key: string, heading: string, rows: readonly BulkCheckRow[]) =>
@@ -128,8 +129,9 @@ export const BulkCheckList = ({ strings, current, presets, saved, onCheckedChang
 				/>
 			)}
 			{group('presets', strings.presets ?? '', presets)}
+			{group('my-encounters', strings.myEncounters ?? '', myEncounters)}
 			{group('saved', strings.saved, saved)}
-			{!presets.length && !saved.length && <p className="mb-0 text-sm text-gray-400">{strings.empty}</p>}
+			{!presets.length && !myEncounters.length && !saved.length && <p className="mb-0 text-sm text-gray-400">{strings.empty}</p>}
 		</div>
 	);
 };

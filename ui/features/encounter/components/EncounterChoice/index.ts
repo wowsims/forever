@@ -1,1 +1,1 @@
-export { EncounterChoice, type EncounterChoiceProps } from './EncounterChoice';
+export { ConnectedEncounterChoice, EncounterChoice, type EncounterChoiceProps } from './EncounterChoice';

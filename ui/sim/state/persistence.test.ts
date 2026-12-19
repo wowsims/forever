@@ -1,6 +1,6 @@
 import { Player as PlayerProto } from '@generated/proto/api';
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
-import { Cooldowns, Race, Spec, Stat } from '@generated/proto/common';
+import { Cooldowns, Encounter as EncounterProto, EncounterPlan, PlanDowntime, Race, Spec, Stat } from '@generated/proto/common';
 import { DatabaseFilters, IndividualSimSettings, SimSettings, StatFilters } from '@generated/proto/ui';
 import { SimSettingCategories } from '@sim/constants/sim_settings';
 import { Stats } from '@sim/proto/stats';
@@ -107,6 +107,64 @@ describe('loadIndividualSettings', () => {
 		expect(withLink.linkImport.getPending()?.categories ?? []).not.toContain(UISettings);
 
 		expect(DatabaseFilters.equals(await load(await linkLocation(linked, null)), await load())).toBe(true);
+	});
+});
+
+describe('the My encounters mark', () => {
+	const withEncounter = (name: string) =>
+		IndividualSimSettings.create({ ...envelope(), encounter: EncounterProto.create({ name, myEncounter: true, duration: 200 }) });
+
+	const loadEncounter = async (location: { hash: string; search: string }) => {
+		const env = memoryEnv(location);
+		env.storage.setItem(STORAGE_KEY, IndividualSimSettings.toJsonString(withEncounter('Two adds')));
+		const built = await makeIndividualSim({ env });
+		const linkImport = new LinkImportPrompt();
+		loadSettings(built, linkImport);
+		acceptAll(linkImport);
+		return built.sim.encounter;
+	};
+
+	it('stays on the autosaved encounter through a reload', async () => {
+		const encounter = await loadEncounter({ hash: '', search: '' });
+
+		expect(encounter.getName()).toBe('Two adds');
+		expect(encounter.isMyEncounter()).toBe(true);
+	});
+
+	it('leaves the encounter of a link, even one marked and under the same name', async () => {
+		const encounter = await loadEncounter(await linkLocation(withEncounter('Two adds'), 'e'));
+
+		expect(encounter.getName()).toBe('Two adds');
+		expect(encounter.isMyEncounter()).toBe(false);
+	});
+
+	it("takes the plan of a link's encounter", async () => {
+		const plan = EncounterPlan.create({ downtimes: [PlanDowntime.create({ name: 'Phase 2' })] });
+		const link = withEncounter('Two adds');
+		link.encounter!.plan = plan;
+
+		const encounter = await loadEncounter(await linkLocation(link, 'e'));
+
+		expect(EncounterPlan.equals(encounter.getPlan(), plan)).toBe(true);
+	});
+
+	it("keeps the saved encounter's name, mark and plan through a link's trial and a cancelled offer", async () => {
+		const plan = EncounterPlan.create({ downtimes: [PlanDowntime.create({ name: 'Phase 2' })] });
+		const saved = withEncounter('Two adds');
+		saved.encounter!.plan = plan;
+		const loaded = await loadLink(withEncounter('Three adds'), 'e', saved);
+		const encounter = loaded.sim.encounter;
+		const expectSaved = () => {
+			expect(encounter.getName()).toBe('Two adds');
+			expect(encounter.isMyEncounter()).toBe(true);
+			expect(EncounterPlan.equals(encounter.getPlan(), plan)).toBe(true);
+		};
+		expect(loaded.linkImport.getPending()!.categories).toEqual([SimSettingCategories.Encounter]);
+		expectSaved();
+
+		loaded.linkImport.getPending()!.resolve([]);
+
+		expectSaved();
 	});
 });
 

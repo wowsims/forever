@@ -1,7 +1,9 @@
 import * as PresetUtils from '@app/preset_utils';
 import { APLRotation_Type } from '@generated/proto/apl';
 import { Spec, Stat } from '@generated/proto/common';
+import { onyxiaRangedPlan } from '@sim/proto/sim_tables_auto_gen';
 import { Stats } from '@sim/proto/stats';
+import { onyxiaDPSEncounterProto } from '@sim/raid/onyxia';
 
 import DefaultsJson from './defaults.siml';
 
@@ -35,3 +37,5 @@ export const DefaultEpWeights = PresetUtils.makePresetEpWeights(
 		[Stat.StatMP5]: 0.08,
 	}),
 );
+
+export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - Ranged', onyxiaDPSEncounterProto(onyxiaRangedPlan()));

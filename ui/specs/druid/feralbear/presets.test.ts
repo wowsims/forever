@@ -27,7 +27,7 @@ it('loads the Umbrinoth build on a fresh session and restores it after edits', a
 	const preset = sim.db.getPresetEncounter('Barrow Deeps/Umbrinoth')!;
 	expect(config.presets.builds).toContain(DefaultBuild);
 	expect(sim.encounter.primaryTarget.name).toBe('Umbrinoth');
-	expect(sim.encounter.matchesPreset(preset)).toBe(true);
+	expect(sim.encounter.toProto().targets).toEqual(preset.targets.map(({ target }) => target));
 	expect(sim.encounter.getDuration()).toBe(493);
 	expect(sim.encounter.getDurationVariation()).toBe(22);
 	expect(player.getHealingModel()).toEqual(preset.healingModel);

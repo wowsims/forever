@@ -838,9 +838,16 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 			if !enemy.IsEnabled() {
 				enemy = sim.Environment.NextActiveTargetUnit(enemy)
 			}
-			for range reached {
-				if effect == spelldata.NilEffect || enemy != target {
-					rolls = append(rolls, spell.CalcOutcome(sim, enemy, applicationOutcome))
+			taken := int32(0)
+			for range sim.Environment.ActiveTargetCount() {
+				if taken == reached {
+					break
+				}
+				if defenseType != core.DefenseTypeMelee || enemy.InMeleeReach(sim) {
+					taken++
+					if effect == spelldata.NilEffect || enemy != target {
+						rolls = append(rolls, spell.CalcOutcome(sim, enemy, applicationOutcome))
+					}
 				}
 				enemy = sim.Environment.NextActiveTargetUnit(enemy)
 			}
@@ -971,7 +978,7 @@ func calcMultiTargetDamage(sim *core.Simulation, spell *core.Spell, target *core
 	var units []*core.Unit
 	if effect.HitsAnArea() && row.MaxTargets == 0 {
 		for _, unit := range sim.Encounter.ActiveTargetUnits {
-			if types.Matches(unit) {
+			if types.Matches(unit) && (spell.DefenseType != core.DefenseTypeMelee || unit.InMeleeReach(sim)) {
 				units = append(units, unit)
 			}
 		}
@@ -985,7 +992,7 @@ func calcMultiTargetDamage(sim *core.Simulation, spell *core.Spell, target *core
 			if len(units) == reach {
 				break
 			}
-			if types.Matches(unit) {
+			if types.Matches(unit) && (spell.DefenseType != core.DefenseTypeMelee || unit.InMeleeReach(sim)) {
 				units = append(units, unit)
 			}
 			unit = sim.Environment.NextActiveTargetUnit(unit)
