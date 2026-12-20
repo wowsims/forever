@@ -136,7 +136,7 @@ the first folder and `out/taken_<item>.txt` or `out/<item>.txt` in the second. B
 - Game build: 1.60.1.70938 to 1.60.1.71542 by report start. Each event is split at hotfix push 114281 (2026-11-20 01:10
   UTC), before which Shank's spell suppressed weapon procs. The hotfix each player ran is not recorded
 - Date: 2026-11-14 to 2026-12-19
-- Pull request: not recorded
+- Pull request: #1726
 
 Take the gear snapshots for the hand that holds the item. Split every event at hotfix push 114281 by its time. Then:
 
