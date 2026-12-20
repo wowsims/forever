@@ -1,6 +1,6 @@
-# EV-0323: Winged enemies Skyshatter reads are Beasts
+# EV-0323: Skyshatter's Winged enemies are Beasts
 
-- Claim: Skyshatter 1307696 deals its 3 times as much damage to Stormwraith 250071 and Howling Matriarch 265265, both
+- Claim: Skyshatter 1307696 deals 3 times as much damage to Stormwraith 250071 and Howling Matriarch 265265, both
   Beasts, from 1 wearer in 1 report.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, raid zones 3001 to 3006), 6,786 reports. Skyshatter hits are in
   21 of them: 2RWmArPbxVfNBYtz, 2yanHZdDhTFkr4Mf, 4Dt1CKhjXJYTA7pm, 4dCWPVbtDLFGnfX1, 6k73Fja9ARJBvhwQ,
