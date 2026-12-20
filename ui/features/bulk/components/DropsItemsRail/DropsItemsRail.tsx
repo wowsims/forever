@@ -19,7 +19,9 @@ export interface DropsItemsRailProps {
 	expanded: ReadonlySet<string>;
 	onOpen: (key: string) => void;
 	onToggleParent: (key: string) => void;
-	/** Called with a row's non-worn ids, the hidden ones included, from its box. */
+	/** The ids of the listed items the filters hide. A row's box leaves them out. */
+	hidden: ReadonlySet<number>;
+	/** Called with a row's non-worn ids the filters pass, from its box. */
 	onItemsSelectedChange: DropsItemRowProps['onItemsSelectedChange'];
 	medium: boolean;
 }
@@ -79,9 +81,9 @@ const RailEntry = ({ group, title = group.title, active, onClick, compact }: Rai
 	);
 };
 
-// From md up every row has a box that selects its non-worn items, the ones the filters hide included, and by source a
-// parent's row only expands it. Below md the rail is a row of chips with no boxes, by source one per parent, and a
-// second row under it holds the open parent's sources.
+// From md up every row has a box that selects its non-worn items the filters pass, and by source a parent's row only
+// expands it. Below md the rail is a row of chips with no boxes, by source one per parent, and a second row under it
+// holds the open parent's sources.
 export const DropsItemsRail = ({
 	grouping,
 	groups,
@@ -90,23 +92,28 @@ export const DropsItemsRail = ({
 	expanded,
 	onOpen,
 	onToggleParent,
+	hidden,
 	onItemsSelectedChange,
 	medium,
 }: DropsItemsRailProps) => {
 	const [all] = groups;
 	const openParent = grouping === 'source' ? parents.find(parent => parent.group.key === (openGroup.parent ?? openGroup.key)) : undefined;
 
-	const railRow = (group: DropsRailGroup, onClick: () => void, parentExpanded?: boolean) => (
-		<DropsRailRow
-			key={group.key}
-			label={group.title}
-			{...dropsSelectedCount(group.items)}
-			onSelectedChange={all => onItemsSelectedChange(dropsSelectableIds(group.items), all)}
-			expanded={parentExpanded}
-			active={group.key === openGroup.key}
-			onClick={onClick}
-		/>
-	);
+	const railRow = (group: DropsRailGroup, onClick: () => void, parentExpanded?: boolean) => {
+		const shown = group.items.filter(entry => !hidden.has(entry.item.id));
+		return (
+			<DropsRailRow
+				key={group.key}
+				label={group.title}
+				{...dropsSelectedCount(group.items)}
+				box={dropsSelectedCount(shown)}
+				onSelectedChange={all => onItemsSelectedChange(dropsSelectableIds(shown), all)}
+				expanded={parentExpanded}
+				active={group.key === openGroup.key}
+				onClick={onClick}
+			/>
+		);
+	};
 	const openableRow = (group: DropsRailGroup) => railRow(group, () => onOpen(group.key));
 	const parentRows = (parent: DropsRailParent) => {
 		const parentExpanded = expanded.has(parent.group.key);

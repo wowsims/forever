@@ -25,10 +25,17 @@ const meta = {
 		expanded: new Set(),
 		onOpen: fn(),
 		onToggleParent: fn(),
+		hidden: new Set(),
 		onItemsSelectedChange: fn(),
 		medium: true,
 	},
-	argTypes: { groups: { control: false }, parents: { control: false }, openGroup: { control: false }, expanded: { control: false } },
+	argTypes: {
+		groups: { control: false },
+		parents: { control: false },
+		openGroup: { control: false },
+		expanded: { control: false },
+		hidden: { control: false },
+	},
 	decorators: [
 		Story => (
 			<div className="flex h-96 max-md:flex-col">
