@@ -593,9 +593,8 @@ func init() {
 	// Melee attacks with this weapon torture the target, dealing 1 Fire damage and increasing your damage
 	// dealt to that target with this effect by 1, stacking up to 10 times.
 	//
-	// Hits of its own hand roll it (EV-0322), and a Shank never does with it in the off hand (EV-0155).
-	// Stack order in EV-0322.
-	// TODO: A lone Shank procs it in the main hand in the logs (EV-0322), and the sim never does.
+	// Hand rule and stack order in EV-0322. A Shank strikes with the off hand yet rolls only a main-hand
+	// Poker (EV-0322), never an off-hand one (EV-0155).
 	core.NewItemEffect(7682, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		torture := spelldata.MustFind(1293429)
@@ -629,7 +628,10 @@ func init() {
 		trigger.ActionID = core.ActionID{ItemID: 7682}
 		trigger.TriggerImmediately = true
 		trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
-			return spell.ProcMask.Matches(*hands) && !shank[spell.ActionID.SpellID]
+			if shank[spell.ActionID.SpellID] {
+				return hands.Matches(core.ProcMaskMeleeMH)
+			}
+			return spell.ProcMask.Matches(*hands)
 		}
 		character.ItemSwap.RegisterProc(7682, character.MakeProcTriggerAura(trigger))
 	})
