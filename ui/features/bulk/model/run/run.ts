@@ -654,7 +654,9 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 		}
 	} finally {
 		const wasCancelling = run.isCancelling;
-		const failure = runError === null ? undefined : String(runError instanceof Error ? runError.message : runError);
+		// The toast shows a generic message for an error the sim did not report itself. Tracking reports the error beneath it.
+		const reported = runError instanceof Error && runError.cause !== undefined ? runError.cause : runError;
+		const failure = runError === null ? undefined : String(reported instanceof Error ? reported.message : reported);
 		// Stat weights and the stat sweep abort every request. The batch then ends on an aborted outcome, which `runCoreBulkSim` throws with no message.
 		const cancelled = wasCancelling || failure === '';
 		trackSimOutcome(
