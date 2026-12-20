@@ -1003,6 +1003,24 @@
 						"off_hand_weapon_skill": {
 							"type": "string"
 						},
+						"main_hand_average_hit": {
+							"type": "string"
+						},
+						"off_hand_average_hit": {
+							"type": "string"
+						},
+						"ranged_average_hit": {
+							"type": "string"
+						},
+						"main_hand_weapon_speed": {
+							"type": "string"
+						},
+						"off_hand_weapon_speed": {
+							"type": "string"
+						},
+						"ranged_attacks_per_second": {
+							"type": "string"
+						},
 						"healing_power": {
 							"type": "string"
 						},
@@ -1134,6 +1152,12 @@
 						"ranged_crit_suppression",
 						"main_hand_weapon_skill",
 						"off_hand_weapon_skill",
+						"main_hand_average_hit",
+						"off_hand_average_hit",
+						"ranged_average_hit",
+						"main_hand_weapon_speed",
+						"off_hand_weapon_speed",
+						"ranged_attacks_per_second",
 						"healing_power",
 						"spell_damage",
 						"arcane_damage",

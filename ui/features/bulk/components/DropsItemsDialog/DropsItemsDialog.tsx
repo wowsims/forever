@@ -31,8 +31,8 @@ export interface DropsItemsDialogViewProps {
 	/** Drops' own filters and what the menu offers. They only change what the dialog shows. */
 	filtersMenu: Omit<FiltersMenuViewProps, 'open' | 'onOpenChange' | 'rows'>;
 	/**
-	 * Called with an entry's non-worn ids, the hidden ones included, from its rail box, Select all or Clear selection.
-	 * Called with its hidden ids from Clear selected, or with one row's id.
+	 * Called with an entry's non-worn ids the filters pass, from its rail box, Select all or Clear selection. Called
+	 * with its hidden ids from Clear selected, or with one row's id.
 	 */
 	onItemsSelectedChange: (ids: readonly number[], selected: boolean) => void;
 	/** The rail key the dialog opens on. */
@@ -44,9 +44,9 @@ export interface DropsItemsDialogViewProps {
 const t = (key: string) => i18n.t(`bulk_tab.drops.setup.${key}`);
 
 // Search, the filters and the rail's open entry live here and reach nothing that runs. The rail is built from the items
-// the search leaves, and its counts and boxes hold the ones the filters hide. The list leaves those out and its hidden
-// sheet holds them. Below md the rail has no boxes, so Select all and Clear selection sit above the list and reach the
-// hidden items too.
+// the search leaves, and its counts hold the ones the filters hide. The list leaves those out and its hidden sheet holds
+// them. The rail's boxes, and Select all and Clear selection above the list below md where the rail has none, reach only
+// the items the filters pass.
 export const DropsItemsDialogView = ({
 	open,
 	onOpenChange,
@@ -88,8 +88,8 @@ export const DropsItemsDialogView = ({
 			if (!next.delete(key)) next.add(key);
 			return next;
 		});
-	const openSelectableIds = dropsSelectableIds(openGroup.items);
 	const shown = openGroup.items.filter(entry => !hidden.has(entry.item.id));
+	const openSelectableIds = dropsSelectableIds(shown);
 	const hiddenItems = openGroup.items.filter(entry => hidden.has(entry.item.id));
 	// Opening an entry, a search or a filters edit that leaves the entry no hidden item closes the sheet, so a later
 	// entry does not reopen it.
@@ -153,6 +153,7 @@ export const DropsItemsDialogView = ({
 					expanded={expanded}
 					onOpen={setOpenKey}
 					onToggleParent={toggleParent}
+					hidden={hidden}
 					onItemsSelectedChange={onItemsSelectedChange}
 					medium={medium}
 				/>

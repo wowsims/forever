@@ -185,10 +185,13 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 			player.setEpWeights(
 				epWeightsWithoutExcluded(newWeights, player.getEpWeights(), {
 					excludedStats: settings.excludedStats.filter(stat => isExcluded(UnitStat.fromStat(stat))),
-					excludedPseudoStats: settings.excludedPseudoStats,
+					excludedPseudoStats: [
+						...settings.excludedPseudoStats,
+						...epPseudoStats.filter(pseudoStat => settings.isPseudoStatExcludedFromCalc(pseudoStat)),
+					],
 				}),
 			),
-		[player, settings, isExcluded],
+		[player, settings, isExcluded, epPseudoStats],
 	);
 	const applyResultWeights = useCallback(
 		(newWeights: Stats) => lastRun && applyWeights(withWeighedStats(newWeights, player.getEpWeights(), lastRun.weighed)),

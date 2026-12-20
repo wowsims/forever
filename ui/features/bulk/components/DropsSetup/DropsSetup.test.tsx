@@ -700,7 +700,7 @@ describe('DropsSetup', () => {
 		expect(document.getElementById('filters-min-oh-weapon-speed')).toBeNull();
 	});
 
-	it('takes the items the filters hide out of the list, counts them in the bar under it and in the rail’s counts and boxes, and stores the filters per spec', () => {
+	it('takes the items the filters hide out of the list, counts them in the bar under it and in the rail’s counts, and stores the filters per spec', () => {
 		selectEndgame();
 		openDialog();
 		const settingsBefore = bulkState(player).v.settings;
@@ -722,10 +722,6 @@ describe('DropsSetup', () => {
 		expect(bulkState(player).v.settings).toBe(settingsBefore);
 
 		fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
-		fireEvent.click(railBox(`${SETUP}.all`));
-
-		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(NON_WORN);
-
 		pressRail(slotName(BulkSimItemSlot.ItemSlotHands));
 
 		expect(rows()).toHaveLength(0);
@@ -733,7 +729,7 @@ describe('DropsSetup', () => {
 		expect(screen.getByText(`${SETUP}.hidden_all`)).toBeTruthy();
 	});
 
-	it('opens the hidden sheet from the bar, closes it from the bar or the backdrop, and deselects its items from Clear selected', () => {
+	it('opens the hidden sheet from the bar, closes it from the bar or the backdrop, and deselects its items from Clear selected with the sheet left open', () => {
 		selectEndgame();
 		act(() => patchBulkState(player, { dropsExcluded: [DEATH_GRIPS] }, ['settings']));
 		hide(filters => (filters.armorTypes = filters.armorTypes.filter(type => type !== ArmorType.ArmorTypePlate)));
@@ -751,19 +747,21 @@ describe('DropsSetup', () => {
 		expect(listRows()).toHaveLength(4);
 		expect(screen.getByTestId('drops-item-list').hasAttribute('inert')).toBe(true);
 
-		fireEvent.click(screen.getByTestId('drops-items-hidden-bar'));
+		fireEvent.click(hiddenToggle(4));
 		expect(hiddenToggle(4).getAttribute('aria-expanded')).toBe('false');
 		expect(hiddenRowIds()).toEqual([]);
 		expect(screen.getByTestId('drops-item-list').hasAttribute('inert')).toBe(false);
-		fireEvent.click(screen.getByTestId('drops-items-hidden-bar'));
+		fireEvent.click(hiddenToggle(4));
 		expect(hiddenRowIds()).toEqual(HANDS);
 		fireEvent.click(screen.getByTestId('drops-items-hidden-backdrop'));
 		expect(hiddenToggle(4).getAttribute('aria-expanded')).toBe('false');
 		expect(hiddenRowIds()).toEqual([]);
+		fireEvent.click(hiddenToggle(4));
 
 		fireEvent.click(clear());
 
-		expect(hiddenRowIds()).toEqual([]);
+		expect(hiddenToggle(4).getAttribute('aria-expanded')).toBe('true');
+		expect(hiddenRowIds()).toEqual(HANDS);
 		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(HANDS);
 		expect(text('drops-items-hidden-bar')).toBe(`${SETUP}.hidden_bar total=4${SETUP}.hidden_none_selected${SETUP}.clear_hidden`);
 		expect(clear().disabled).toBe(true);
@@ -841,17 +839,39 @@ describe('DropsSetup', () => {
 		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(HANDS.filter(id => id !== WEARABLE_ITEM_ID));
 	});
 
-	it('selects all or clears the found rows that are not worn below md, the hidden ones with them', () => {
+	it('leaves the items the filters hide out of the rail’s boxes and below md out of Select all and Clear selection', () => {
 		selectEndgame();
+		act(() => patchBulkState(player, { dropsExcluded: [DEATH_GRIPS] }, ['settings']));
 		hide(filters => (filters.armorTypes = filters.armorTypes.filter(type => type !== ArmorType.ArmorTypePlate)));
+		openDialog();
+		const hands = slotName(BulkSimItemSlot.ItemSlotHands);
+
+		expect(railBox(`${SETUP}.all`).getAttribute('aria-checked')).toBe('true');
+		fireEvent.click(railBox(`${SETUP}.all`));
+		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(sorted([FELSTRIKER, BLACKBLADE, MARK, DEATH_GRIPS]));
+		expect(railBox(`${SETUP}.all`).getAttribute('aria-checked')).toBe('false');
+		expect(railBox(hands).getAttribute('aria-disabled')).toBe('true');
+		fireEvent.click(railBox(`${SETUP}.all`));
+		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual([DEATH_GRIPS]);
+
+		atWidth('phone');
+		press('clear_selection');
+		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(sorted([FELSTRIKER, BLACKBLADE, MARK, DEATH_GRIPS]));
+		press('select_all');
+		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual([DEATH_GRIPS]);
+		pressRail(hands);
+		expect(rows()).toHaveLength(0);
+		expect((within(dialog()).getByRole('button', { name: `${SETUP}.clear_selection` }) as HTMLButtonElement).disabled).toBe(true);
+	});
+
+	it('selects all or clears the found rows that are not worn below md', () => {
+		selectEndgame();
 		openDialog();
 		atWidth('phone');
 
 		pressRail(slotName(BulkSimItemSlot.ItemSlotHands));
-		expect(rows()).toHaveLength(0);
 		press('clear_selection');
 		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(HANDS);
-		hide(filters => filters.armorTypes.push(ArmorType.ArmorTypePlate));
 
 		search('claws');
 		press('select_all');

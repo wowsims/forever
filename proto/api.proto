@@ -1028,6 +1028,9 @@ message StatWeightsStatData {
 	int32 unit_stat = 1;
 	double mod_low = 2;
 	double mod_high = 3;
+	// A weapon speed row's weapon: its DPS and speed.
+	double weapon_dps = 4;
+	double weapon_speed = 5;
 }
 
 message StatWeightsStatRequestData {
