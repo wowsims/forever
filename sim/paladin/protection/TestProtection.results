@@ -2370,10 +2370,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-SkullforgeReaver-13361"
  value: {
-  dps: 378.0253
-  tps: 1203.20781
-  dtps: 337.95339
-  hps: 43.79789
+  dps: 378.70599
+  tps: 1205.07892
+  dtps: 337.90717
+  hps: 44.68231
  }
 }
 dps_results: {

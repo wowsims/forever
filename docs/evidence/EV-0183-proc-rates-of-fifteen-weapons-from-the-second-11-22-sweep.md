@@ -2,8 +2,8 @@
 
 - Claim: each weapon below procs at the rate its section gives, priced on the weapon base speed of each hit that rolls
   it; Electrified Dagger's, Flesh Piercer's, Frightskull Shaft's, Gargoyle Shredder Talons', Glacial Blade's,
-  Hedgecutter's, Mug O' Hurt's, Searing Needle's, The Unstoppable Force's and Venom Web Fang's rates are measured, and
-  the others observed.
+  Hedgecutter's, Mug O' Hurt's, Runic Darkblade's, Searing Needle's, The Unstoppable Force's and Venom Web Fang's rates
+  are measured, and the others observed.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each weapon's section lists, from
   every wearer stream on disk for the 15 weapons; 193 reports in all for them, of the count's 3,714
 - Game build: 1.60.1.70862 to 1.60.1.71037 by report date (70888 from 2026-11-10 15:11 UTC in the US and 2026-11-11
@@ -18,6 +18,7 @@
   2026-12-18 reports
 - Later count: Electrified Dagger, Flesh Piercer, Frightskull Shaft and Gargoyle Shredder Talons, §Count of the
   2026-11-05 to 2026-12-19 reports
+- Later count: Runic Darkblade, §Count of the 2026-11-05 to 2026-12-20 reports
 
 ## Method
 
@@ -66,7 +67,6 @@ Rate is the override row's rate. The one-hand white and specials columns give th
 | Mug O' Hurt               |   4090 | 2.15 | measured | 2.13 [2.01, 2.23] |    590 / 9,774 |       9 | 1.90 (80)      | 1.72 (21) |
 | Naraxis' Fang             |   4449 |  2.1 | observed | 2.11 [2.02, 2.31] |    357 / 6,337 |       8 | 2.68 (2)       | 3.07 (19) |
 | Needletooth's Needletooth | 282703 |    4 | observed | 3.98 [3.86, 4.18] | 1,353 / 12,012 |      10 | -              | 2.76 (21) |
-| Runic Darkblade           |   3822 |    2 | observed | 2.00 [1.68, 2.10] |    444 / 4,044 |      18 | 2.05 (133)     | 1.96 (68) |
 
 ## Bloodpike (item 13057, spell 18202): 0.9, observed
 
@@ -404,32 +404,37 @@ BAKxn2GMyVhdXFN9 1; C9tYRWgh3yrvZqQT 1-3, 5-13; CwXy1rQ6pHj2FfbW 1-10; DGxVHRvhb
 MQN29wtPzWYkKm6h 1-4; Ncg28vrtLzkDBw93 1-10; YTtFk7y8b6d92Gw4 1-5; haDR7cLrFYPZK1QT 1-14; pqR7YdvjkwXZyhC1 1;
 vPwpdrLM7tn3f4Wh 1.
 
-## Runic Darkblade (item 3822, spell 16409): 2, observed
+## Runic Darkblade (item 3822, spell 16409): 1.95, measured
 
-444 procs on 4,044 rolling hits, 18 wearers, 22 runs, in the main hand: all hits 2.00 [1.68, 2.10].
+- Count: §Count of the 2026-11-05 to 2026-12-20 reports
+
+542 procs on 5,023 rolling hits, 36 wearers, 36 runs, in the main hand: all hits 1.962 [1.806, 2.060].
 
 - Rate: all hits, which the one-hand white and specials rates agree with.
-- Observed: the interval is wider than 10% of the rate.
-- One-hand white: 2.05 [1.77, 2.21], 133 procs on 1,180 lone units, 18 wearers.
-- Specials: 1.96 [1.35, 2.16], 68 procs on 632 lone units, 13 wearers. Cleave gives 26 procs on 202 of them.
-- Two-roll abilities are priced as one roll: 1.33, 11 procs on 150 lone units. Execute gives 11 on 136, Mocking Blow 0
-  on 3 and Mongoose Bite 0 on 11. These units are left out of the rate.
-- Travel time: the proc lands a median 160 ms after its hit, 98th percentile 349 ms, window [-20, 359] ms (181 isolated
+- One-hand white swings: 2.016 [1.757, 2.191], 164 procs on 1,479 lone units, 34 wearers.
+- Specials: 1.812 [1.543, 2.007], 89 procs on 893 lone units, 24 wearers. Rend's landing gives 37 of the procs and
+  Cleave 25.
+- Two-roll abilities, priced as one roll: 1.445, 12 procs on 151 lone units (Execute 12 on 139, Mocking Blow 0 on 3
+  and Mongoose Bite 0 on 9), left out of the rate.
+- Classes: warriors read 2.022 [1.915, 2.103] (474 procs, 7 wearers) and hunters 1.625 [1.302, 2.007] (68 procs, 29
+  wearers).
+- Dates: the reports that start before 2026-11-25 01:15 UTC read 1.991 [1.839, 2.089], 505 procs, 22 wearers. Those
+  after it read 1.633 [1.184, 2.052], 37 procs, 14 wearers.
+- Travel time: the proc lands a median 167 ms after its hit, 98th percentile 328 ms, window [-20, 338] ms (263 isolated
   hits).
-- Swapped stretches: dropping them (23 active minutes, 9% of hits, in 2 runs) moved the read from 1.82 to 2.00.
-- The paladin check, which sets no rate: lone white swings 1.96, 67 procs on 622 lone units, 11 wearers.
-- Reports from 2026-11-10 to 2026-11-22.
+- Swapped stretches: dropping them (33 active minutes, 10% of hits, in 2 runs) moved the read from 1.758 to 1.962.
+- Paladins: left out of the rate.
+- Game build: 1.60.1.70862 or 70888 in 1 report, 70938 in 9, 70959 in 5, 71037 in 7, 71037 or 71091 in 1, 71139 in 11
+  and 71309 in 2.
 
 | Class   | Wearers | Procs |  Hits |  PPM |
 | ------- | ------: | ----: | ----: | ---: |
-| Warrior |       5 |   410 | 3,604 | 2.07 |
-| Hunter  |      13 |    34 |   440 | 1.40 |
+| Warrior |       7 |   474 | 4,262 | 2.02 |
+| Hunter  |      29 |    68 |   761 | 1.62 |
 
-Reports and fights: 1bxfCJMQhwnra8yF 1-2; 2AkBjF16x3rwVLXC 1; 2v3c1tVwAmWCpQJF 1-3; 3vVtMWRcg9H4FTPw 1; AkRKf9tvFmL4xXCj
-1-2; CH2dG7zJjqtRWTLr 1, 3-12; DLjAJ7VfXna8YtgZ 1-20; GJpYk7V1CyaKNPLb 1; H1kAdBR79zM4TChG 1; JQH2y6NWBXchGRbg 1;
-Lt6jZNqM4CBGv9Fh 1-2; QFxf2YycX4K1G67q 1; RVTNDtGcvLjFzqnX 1-4; bpM8VcnfdmyxZ1vg 1-7, 9-17, 19-20, 22-23;
-gBqYT9Da3KkpXHQj 1-4; gnZqNkAG9JDT2pQW 1; gqZDft46RKC2NLF7 11-12; h8gm2HFjGaZN4kKQ 1; nQf7GH3av6mDA4wT 1, 3-11;
-qrKPAtNvzfGpC7JR 1, 3-6; tv1PgkxVBcK74zM6 1-3; wATW3ryJnMP2BGjR 1-16.
+36 reports from 2026-11-10 to 2026-12-06. The 10 with the most procs, with their fights: 1bxfCJMQhwnra8yF 1-2;
+h8gm2HFjGaZN4kKQ 1; 3dMfARP4TwmaHnjk 14-22; gqZDft46RKC2NLF7 11-12; 3v9FwBgj2GdzZC1p 1-8; gBqYT9Da3KkpXHQj 1-4;
+3vVtMWRcg9H4FTPw 1-19; KWQnv9mYdxT4cXyH 1, 3-4; 2HgfvqCThWZa83JF 4-20; CH2dG7zJjqtRWTLr 1, 3-12.
 
 ## Searing Needle (item 12531, spell 16454): 2.95, measured
 
@@ -569,3 +574,15 @@ The count is EV-0136 §Count of the 2026-11-08 to 2026-12-18 reports, run on the
 - Pull request: #1720
 
 The count is EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports, run on these weapons, with its lone Shank check.
+
+## Count of the 2026-11-05 to 2026-12-20 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3006), every report on disk whose gear snapshots show
+  a wearer of Runic Darkblade; 36 reports for it
+- Game build: 1.60.1.70862 to 1.60.1.71309 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-20 reports
+  dates them; its section gives its reports' builds. The reports are other players', so the hotfix each player ran is
+  not recorded
+- Date: 2026-11-10 to 2026-12-06
+- Pull request: #1730
+
+The count is EV-0136 §Count of the 2026-11-05 to 2026-12-20 reports, run on Runic Darkblade.

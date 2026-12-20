@@ -24,9 +24,9 @@
 - Later count: Barbaric Crossbow, Bashguuder, Blade of the Wretched, Bloodspiller, Bonechill Hammer, Brush Cutter,
   Darrowspike, Dazzling Longsword, Dwarven Hand Cannon, Eater of the Dead, Firebelcher, Firebreather, Fist of the
   Damned, Galgann's Fireblaster, Gryphon Rider's Stormhammer, Gut Ripper, Iceblade Hacker, Iron Knuckles, Killmaim, Mana
-  Channeling Wand, Naga Heartpiercer, Phantom Blade, Quillshooter, Rivenspike, Spellsever Crossbow, Stalvan's Reaper,
-  Strike of the Hydra, Sword of Decay, Tainted Pierce, The Blackrock Slicer, The Ziggler, Thornspike, Venomstrike and
-  X'caliboar, §Count of the 2026-11-06 to 2026-11-22 reports
+  Channeling Wand, Naga Heartpiercer, Phantom Blade, Rivenspike, Spellsever Crossbow, Stalvan's Reaper, Strike of the
+  Hydra, Sword of Decay, Tainted Pierce, The Blackrock Slicer, The Ziggler, Thornspike, Venomstrike and X'caliboar,
+  §Count of the 2026-11-06 to 2026-11-22 reports
 - Later count: Shadowblade and The Cruel Hand of Timmy, §Count of the 2026-11-13 to 2026-11-26 reports
 - Later count: Kang the Decapitator and Linken's Sword of Mastery, §Count of the 2026-11-12 to 2026-11-29 reports
 - Later count: Felstriker, §Count of the 2026-11-15 to 2026-12-01 reports
@@ -42,6 +42,7 @@
 - Later count: Black Malice, Claw of Celebras, Cobalt Crusher, Fang of the Crystal Spider, Frightalon, Hameya's Slayer,
   Hanzo Sword, Jom-jom's Gabbar, Skeletal Club, Strike of the Hydra, Thornspike and Vibroblade, §Count of the 2026-11-05
   to 2026-12-19 reports
+- Later count: Quillshooter, §Count of the 2026-11-05 to 2026-12-20 reports
 
 ## Method
 
@@ -1561,6 +1562,10 @@ One hunter in 6yHgkT8LqP42NmxY, left out of the table, read 20 procs on 170 isol
 Fire Shield applies came 100 ms to 1 s apart 50 times and 1 to 5 s apart 508 times. So the 5 s category cooldown
 on 16559 locks nothing out.
 
+- §Count of the 2026-11-05 to 2026-12-20 reports reads all hits 1.36, a Poisson interval of [1.16, 1.56], on 175
+  procs from 4 wearers. The paladins' lone white swings read 2.09 on 164 procs from 13 wearers. That count does not
+  settle the rate.
+
 ## Frightalon (14024)
 
 - Count: §Count of the 2026-11-05 to 2026-12-19 reports
@@ -2778,26 +2783,31 @@ Wv3xD7KBm1C2tXNL 1-8, 10, 12-19; ZAjYLxr6TB7KGmav 1-9; zHYaAjmvQBT2fFW7 4-15.
 
 ## Quillshooter (10567)
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Count of the 2026-11-05 to 2026-12-20 reports
 - Proc: weapon proc 29646
-- Rate: 2.85 PPM, observed
+- Rate: 2.95 PPM, observed
 
-1,604 procs on 12,028 rolling hits, 16 wearers, 16 runs, in the ranged slot: all hits 2.86 [2.74, 2.96]. Its lone-unit
-rates of 50 or more procs read on a travel window past 400 ms, so none checks the all-hits rate. Observed: no lone-unit
-rate checks it. Every wearer is a hunter. Lone Auto Shots: 2.98 [2.78, 3.22], 331 procs on 2,384 lone units, 15 wearers.
-Specials: 2.18 [1.43, 3.02], 29 procs on 285 lone units, 16 wearers. Travel time: the proc lands a median 603 ms after
-its hit, 98th percentile 1003 ms, window [-20, 1013] ms (223 isolated hits). Dropping the swapped stretches (9.1 active
-minutes, 2% of hits, in 1 run) moved the read from 2.79 to 2.86. Report VQCRJWfq3KX7M1Nh logs the same run as
-rHM6TPA7NVckxQmh and counts once. Reports from 2026-11-13 to 2026-11-21.
+3,741 procs on 27,212 rolling hits, 39 wearers, 39 runs, in the ranged slot: all hits 2.946 [2.862, 3.030].
+
+- Rate: all hits. Its lone-unit rates read on a travel window past 400 ms, so none checks it, and it is observed.
+- Classes: every wearer is a hunter.
+- Lone Auto Shots: 2.995 [2.813, 3.193], 677 procs on 4,843 lone units, 38 wearers.
+- Specials: 2.718 [2.507, 2.921], 450 procs on 3,548 lone units, 39 wearers.
+- Travel time: the proc lands a median 618 ms after its hit, 98th percentile 1,174 ms, window [-20, 1184] ms (683
+  isolated hits).
+- Dates: the reports that start before 2026-11-25 01:15 UTC read 2.910 [2.797, 3.017], 2,339 procs, 21 wearers. Those
+  after it read 3.008 [2.893, 3.147], 1,402 procs, 18 wearers.
+- Swapped stretches: dropping them (9.4 active minutes, 1% of hits, in 1 run) moved the read from 2.915 to 2.946.
+- Game build: 1.60.1.70938 in 11 reports, 70959 in 7, 71037 in 2, 71037 or 71091 in 1, 71091 in 1, 71139 in 11, 71309
+  in 3 and 71346 in 3.
 
 | Class  | Wearers | Procs |   Hits |  PPM |
 | ------ | ------: | ----: | -----: | ---: |
-| Hunter |      16 | 1,604 | 12,028 | 2.86 |
+| Hunter |      39 | 3,741 | 27,212 | 2.95 |
 
-Reports and fights: 1QgdaxJ2GBpmvyjL 1-2, 4-8; 38TMrdKDYzwc1nvZ 1-2; 4bqYVtkjL6aKdwQM 1-2; ByRxHQmnzfhbvtcV 8-24;
-CpABMyt29JkdwjZf 1-20; FgMt3hxzyVBJp7bW 1-3, 5-7; Hrt2wgZkdjTRBC4A 12-13, 15-20; LkKn1mhzPwDJBVHC 1-6, 8, 10-15;
-MfXjTPdwar9gyKvW 1-2; VQCRJWfq3KX7M1Nh 1-2; XDjZrbFMgfC48a19 1-2, 5-6; YyVjhcz81AHad3X4 1-3; hyzdP12689vwfrj3 1-11;
-pbhgCm6PjYwZ3fRd 1-3; q167YKJGNhjpZcCz 1-2, 4-7; rHM6TPA7NVckxQmh 506 fights from 1 to 648; tQBgTykjJaq2xbXh 1-2.
+39 reports from 2026-11-13 to 2026-12-09. The 10 with the most procs, with their fights: NRhfdmQY6JPjpXxA 5-7;
+rHM6TPA7NVckxQmh 506 fights from 1 to 648; YKchWLHxXbg9v8AR 1-6; AQy4vckGMFLz8hfJ 1-2; 38TMrdKDYzwc1nvZ 1-2;
+vkTZdynzNGfFRPrx 1-4; q167YKJGNhjpZcCz 1-2, 4-7; ByRxHQmnzfhbvtcV 8-24; tQBgTykjJaq2xbXh 1-2; Tnc1bgGFpamJHD6r 1-2.
 
 ## Rivenspike (13286)
 
@@ -4474,3 +4484,38 @@ The scripts and results are in `requests/forever-nonfinal-1219` in the log parse
 - `analysis/missiles-a/landed_window.py` and `analysis/missiles-b/landed_window.py` read the landed windows,
   `analysis/weapons/xunits.py` the lone Shank units, `analysis/weapons/hydra_landed.py` Strike of the Hydra's proc set,
   `analysis/missiles-b/chain_scale.py` Thornspike's chains and `analysis/missiles-a/drain_lone.py` the leech reread.
+
+## Count of the 2026-11-05 to 2026-12-20 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3006), every report on disk whose gear snapshots show
+  a wearer of the count's items; each section gives its report count and its reports, the 10 with the most procs where
+  it has over 30; 7,833 reports for the count's 160 items, and 60 for Eskhandar's Right Claw. The count rewrites
+  Quillshooter here, Skullforge Reaver in EV-0121, Archeus in EV-0153, Runic Darkblade in EV-0183,
+  Demonfork in EV-0228, Eskhandar's Right Claw in EV-0293 and Galgann's Firehammer in EV-0321.
+  It writes Duskbringer, Howling Blade, The Shatterer and High Elf's Recurve into EV-0325
+- Game build: 1.60.1.70790 to 1.60.1.71542 by report start, as §Count of the 2026-11-05 to 2026-12-19 reports dates
+  them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is
+  not recorded
+- Date: 2026-11-05 to 2026-12-20, with the wearer streams fetched up to 2026-12-20
+- Pull request: #1730
+
+Run §Count of the 2026-11-05 to 2026-12-19 reports again with `analyze.py` version 26. Run it on every item #964 lists
+as observed or carry-over that has a wearer stream, and on Demonfork, Eskhandar's Right Claw, Flame Wrath, Skullforge
+Reaver and the instant leeches. Version 26 leaves a leech's heals on the wearer out of the proc marks. Its target-side vote counts only the
+marks a proc is credited by. Call each rate measured or observed by that count's rules. Take the wearers this way:
+
+- Take every wearer stream on disk whose gear snapshot shows the item, from any report date.
+- On 2026-12-20, fetch more streams from the reports that start on 2026-12-01 or later. Take each wearer's longest
+  report, until the item has 80 players with a stream or no wearer is left.
+- Fetch no paladin where 5 or more other players wear the item.
+- Keep an item's older count where it holds more procs or more wearers than this one, #964's rechecks included. The
+  store holds fewer wearer streams than some older counts used.
+
+The scripts and results are in `requests/forever-stream-gap-1220` in the log parser's folder:
+
+- `plan1220.py` picks the wearers to fetch, and `fetch1220.py` fetches them.
+- `items1220.py` lists the items, and `rates.sh` runs the analyzer on each (`logq.py procs`). Eskhandar's Right Claw
+  is not on the list: run `rates.sh`'s command on it by hand. `rates/<item>.json` holds each item's count, and its
+  `runs_detail` lists each run's report, actor and fights.
+- `triage.py` and `compare.py` apply the rules and set each read against the older count.
+- `split.py` reads the class and date splits, and `builds.py` the builds and reports.
