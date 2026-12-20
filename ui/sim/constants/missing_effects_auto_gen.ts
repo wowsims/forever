@@ -2167,6 +2167,12 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
+		286014, // Ravenlock's War Horn
+		[
+			"Summon Loren Ravenlock to assist you in battle against Umbrinoth.", // 1319256 - https://www.wowhead.com/forever/spell=1319256
+		]
+	],
+	[
 		286556, // Winds of Tanaris
 		[
 			"Slows nearby enemies by 50% for 10s, increased to 80% in Desert areas.", // 1320579 - https://www.wowhead.com/forever/spell=1320579
