@@ -69,7 +69,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   MaxLevel (`downrankMultiplier` in `sim/priest/priest.go`, EV-0243).
 - **Crit damage** is `(base × CritMultiplierPct × CritDamageMultiplier × table − 1) × (CritMultiplierAdditive + 1) + 1`
   (`spell.go`). The base is 1.5 for the magic DefenseType and 2.0 for melee and ranged. A spell with none panics on a
-  crit, except on `OutcomeBaseSpellCrit`, which crits on a base of 2.0 (EV-0324).
+  crit, except on `OutcomeBaseSpellCrit`, which crits on a base of 2.0 (EV-0324), and on
+  `OutcomeTickBaseSpellCrit`, a tick's outcome, which crits on 1.5 (EV-0326).
 - **The versus tag on a damage line names the stats the hit's damage read against the mob type** (`versusLogTag` in
   `sim/core/attack_table_helpers.go`).
     - `MeleeAttackPower`, `RangedAttackPower` and `BonusDamage` mark each versus stat they read on the spell. Each
@@ -202,7 +203,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
 - **`MakePermanent` sets `NeverExpires` and re-activates the aura in its `OnReset`** (`aura_helpers.go`). An aura with
   duration 0 panics on activation (`aura.go`).
 - **A dot tick rolls its amount, not its hit** (`docs/spell_data/auras-and-dots.md`). If a spell's ticks roll hit,
-  pass `Spell.OutcomeTickMagicHitAndCrit` or `Dot.OutcomeTickMagicHit`. Always Hit on a triggered spell:
+  pass `Spell.OutcomeTickMagicHitAndCrit` or `Dot.OutcomeTickMagicHit`. A proc's damage over time with no defense
+  type and no direct hit rolls no hit, on its landing or its ticks (EV-0326). Always Hit on a triggered spell:
   `.github/skills/wowsims-abilities-auras/references/rulings.md`.
 - **`Dot.Apply` on an active dot deactivates and reactivates it, so its tick timer restarts** (`dot.go`). To keep the
   tick grid on a stack, call `Dot.Refresh` and then set the stacks: `SetStacks` in Lacerate, `AddStack` in Deadly

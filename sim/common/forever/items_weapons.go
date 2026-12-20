@@ -798,16 +798,11 @@ func init() {
 	//
 	// Each tick heals the wearer for the amount the drain states, whatever the tick dealt.
 	// Tick heals in EV-0179.
-	// TODO: the heal crits several times as often as the tick in the logs (EV-0179), and the sim rolls both
-	// on the wearer's spell crit. Measure which chance each rolls.
+	// TODO: the heal crits several times as often as the tick in the logs (EV-0179), and the sim rolls it on
+	// the wearer's spell crit. Measure the heal's chance.
 	shared.DamageProcExtras[14541] = func(character *core.Character, config *core.SpellConfig) {
 		row := spelldata.MustFind(config.ActionID.SpellID)
 		drain := row.PeriodicDamageEffect()
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			result := spell.CalcOutcome(sim, target, spell.OutcomeAlwaysHit)
-			spell.Dot(target).Apply(sim)
-			spell.DealOutcome(sim, result)
-		}
 
 		linked := row.Triggered()
 		if len(linked) != 1 || linked[0].HealEffect() == spelldata.NilEffect {

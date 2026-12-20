@@ -83,9 +83,15 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
   Holy Water's hit, Fertile Bulb's Spore Burst and the Runes' damage to their user follow the rule too. No log has
   measured Spore Burst (its row matches Holy Water's). The hits that an `A_PERIODIC_TRIGGER_SPELL` on the user casts
   follow it as well, Cloak of Fire's among them (`periodicDamageSpell`). An `A_PROC_TRIGGER_DAMAGE` with none never
-  crits (EV-0296). Any other damage with none takes the table its school gives (`damageDefenseType`): weapon damage, a
-  leech, a spell that also deals `A_PERIODIC_DAMAGE`, an on-use item's own spell and a consumable imbue's hit. No log
-  has measured Linken's Boomerang, Shard of the Fallen Star or Instant Toxin, which take it too.
+  crits (EV-0296).
+- **A damage proc's damage over time with no defense type, and no direct hit, lands with no roll** (`procDamageSpell`,
+  EV-0326). Its ticks roll no hit. They crit for 150% at the class base spell crit alone where the spell states
+  Periodic Can Crit (`OutcomeTickBaseSpellCrit`), and never where it does not (`shared.NoDefenseTypeTickOutcome`).
+  Siphon Health follows it, Blood Siphon through `registerLeechDrain`, and 1300240, the debuff Chained Essence of
+  Eranikus's cloud puts on enemies, through the item's own tick (EV-0191). Any other damage with none takes the table
+  its school gives (`damageDefenseType`): weapon damage, an `E_HEALTH_LEECH`, a spell that deals a direct hit and
+  `A_PERIODIC_DAMAGE`, an on-use item's own spell and a consumable imbue's hit. No log has measured Linken's Boomerang,
+  Shard of the Fallen Star or Instant Toxin, which take it too.
 - **A spell's own proc mask decides which listeners hear it**, and the hit table decides the mask, not the school.
   The cases (a weapon proc's strike off either hand, oils) are in `references/rulings.md`.
 - **Suppress Caster Procs and Suppress Target Procs keep a spell's hits from `ProcTrigger` listeners on the side each
