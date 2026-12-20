@@ -315,7 +315,7 @@ func init() {
 	// Chance on harmful spellcast to deal 123 to 185 Nature or Arcane damage. Deals 3 times as much damage
 	// to Elves.
 	//
-	// Observed PPM and the one in two of each school in EV-0297.
+	// PPM measurement and the one in two of each school in EV-0297.
 	// 1308128 states the 3 times as its own value. 1308131 and 1308132 state only their damage.
 	// TODO: Bane of Doom rolls nothing as it lands (EV-0297), and rolls here for its tick a minute later.
 	core.NewItemEffect(278304, func(agent core.Agent) {

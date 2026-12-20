@@ -93,8 +93,8 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-ArcaniteChampion-12790"
  value: {
-  dps: 930.12881
-  tps: 760.39911
+  dps: 917.48454
+  tps: 750.2837
   dtps: 5.7205
   hps: 41.72371
  }
@@ -273,10 +273,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-BladeofHanna-2801"
  value: {
-  dps: 883.24626
-  tps: 730.66288
-  dtps: 7.20064
-  hps: 51.85484
+  dps: 885.00105
+  tps: 731.80158
+  dtps: 6.59696
+  hps: 50.90814
  }
 }
 dps_results: {
@@ -444,10 +444,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-ClaymoreofTwoMoons-280080"
  value: {
-  dps: 880.6221
-  tps: 721.60318
-  dtps: 5.66454
-  hps: 44.99653
+  dps: 884.7219
+  tps: 724.88827
+  dtps: 5.63641
+  hps: 44.89464
  }
 }
 dps_results: {
@@ -1324,6 +1324,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRetribution-AllItems-HowlingHide-284262"
+ value: {
+  dps: 939.06818
+  tps: 766.87233
+  dtps: 5.09021
+  hps: 39.85619
+ }
+}
+dps_results: {
  key: "TestRetribution-AllItems-ImperialPlate"
  value: {
   dps: 808.21695
@@ -2122,6 +2131,15 @@ dps_results: {
   tps: 772.77453
   dtps: 5.22244
   hps: 40.03563
+ }
+}
+dps_results: {
+ key: "TestRetribution-AllItems-SmolderingClaw-12243"
+ value: {
+  dps: 870.63682
+  tps: 714.62504
+  dtps: 6.4394
+  hps: 43.90548
  }
 }
 dps_results: {

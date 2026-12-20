@@ -391,6 +391,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestArcane-AllItems-DepletedEyeofInfluence-275630"
+ value: {
+  dps: 831.11038
+  tps: 644.10689
+ }
+}
+dps_results: {
  key: "TestArcane-AllItems-DormantHeartoftheMountain-249473"
  value: {
   dps: 824.20937
@@ -672,6 +679,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestArcane-AllItems-FarrakiKris-274647"
+ value: {
+  dps: 809.92511
+  tps: 628.73489
+  hps: 1.89842
+ }
+}
+dps_results: {
  key: "TestArcane-AllItems-Felstriker-12590"
  value: {
   dps: 777.10975
@@ -819,6 +834,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestArcane-AllItems-Gutwrencher-5616"
+ value: {
+  dps: 777.10975
+  tps: 604.4594
+ }
+}
+dps_results: {
  key: "TestArcane-AllItems-Hameya'sSlayer-15814"
  value: {
   dps: 777.10975
@@ -886,6 +908,13 @@ dps_results: {
  value: {
   dps: 777.10975
   tps: 604.4594
+ }
+}
+dps_results: {
+ key: "TestArcane-AllItems-HowlingHide-284262"
+ value: {
+  dps: 817.95725
+  tps: 634.4061
  }
 }
 dps_results: {
@@ -1179,8 +1208,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-PrismofDuality-278304"
  value: {
-  dps: 847.68773
-  tps: 659.47405
+  dps: 844.92384
+  tps: 657.25439
  }
 }
 dps_results: {
@@ -1375,8 +1404,16 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-SoulripStaff-278229"
  value: {
-  dps: 837.54482
-  tps: 650.52999
+  dps: 837.96642
+  tps: 650.81391
+ }
+}
+dps_results: {
+ key: "TestArcane-AllItems-SpireofHakkar-10844"
+ value: {
+  dps: 804.25017
+  tps: 625.30105
+  hps: 4.07556
  }
 }
 dps_results: {
@@ -1440,6 +1477,13 @@ dps_results: {
  value: {
   dps: 824.20937
   tps: 638.44064
+ }
+}
+dps_results: {
+ key: "TestArcane-AllItems-Teebu'sBlazingLongsword-1728"
+ value: {
+  dps: 777.10975
+  tps: 604.4594
  }
 }
 dps_results: {

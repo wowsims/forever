@@ -930,6 +930,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-FarrakiKris-274647"
+ value: {
+  dps: 404.91919
+  tps: 1463.4429
+  dtps: 296.2523
+  hps: 151.9194
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-Felstriker-12590"
  value: {
   dps: 474.24533
@@ -1083,6 +1092,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-Galgann'sFirehammer-9419"
+ value: {
+  dps: 404.88894
+  tps: 1463.37786
+  dtps: 296.2523
+  hps: 151.9194
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-GauntletsoftheSea-8346"
  value: {
   dps: 492.13979
@@ -1218,6 +1236,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-Gutwrencher-5616"
+ value: {
+  dps: 436.14674
+  tps: 1554.9061
+  dtps: 296.27402
+  hps: 151.1762
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-HammerofExpertise-8708"
  value: {
   dps: 450.81546
@@ -1323,6 +1350,15 @@ dps_results: {
   tps: 1591.99252
   dtps: 296.2523
   hps: 151.9194
+ }
+}
+dps_results: {
+ key: "TestFeralBear-AllItems-HowlingHide-284262"
+ value: {
+  dps: 503.06886
+  tps: 1762.64696
+  dtps: 281.74178
+  hps: 152.43208
  }
 }
 dps_results: {
@@ -2070,6 +2106,15 @@ dps_results: {
   tps: 1629.74877
   dtps: 296.2523
   hps: 151.9194
+ }
+}
+dps_results: {
+ key: "TestFeralBear-AllItems-SpireofHakkar-10844"
+ value: {
+  dps: 442.53071
+  tps: 1584.56412
+  dtps: 295.48819
+  hps: 154.56265
  }
 }
 dps_results: {

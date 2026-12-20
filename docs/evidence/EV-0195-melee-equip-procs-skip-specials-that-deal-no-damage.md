@@ -10,6 +10,8 @@
 - Date: 2026-11-10 to 2026-11-24
 - Pull request: #1226
 - Later count: Iceblade Hacker, §Count of the 2026-12-08 to 2026-12-09 reports
+- Later count: Force Imbued Gauntlets' share of landed hits with its damage, §Count of the 2026-11-13 to 2026-12-19
+  reports
 
 ## Method
 
@@ -113,3 +115,25 @@ Casts by the number of Frost damage events in the window, then the share with on
   that deal damage show it, almost always once.
 - Execute: EV-0272 §Iceblade Hacker counts it.
 - Warblade of Caer Darrow, Dreadfrost Saber and rogue wearers were not counted.
+
+## Count of the 2026-11-13 to 2026-12-19 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3003 and 3006), every report on disk whose gear
+  snapshots show a wearer of Force Imbued Gauntlets; 90 reports
+- Game build: 1.60.1.71037 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
+  dates them. The reports are other players', so the hotfix each player ran is not recorded
+- Date: 2026-11-23 to 2026-12-19
+- Pull request: #1720
+
+Run EV-0322 §Method for hits the wearer deals on Force Imbued Gauntlets' every-hit 1302248, whose damage is 1302247. The
+trigger states a `ProcChance` of 100 and no rate.
+
+- White swings: 47,912 of 50,975 landed white swings (94.0% [92.8, 95.0]) have its damage, on 90 wearers.
+- Every landed hit, either hand: 108,101 of 117,898 (91.7% [89.4, 93.6]).
+- Targets: on 175 targets with 30 or more white swings at 90% or more, white swings read 98.4% (35,755 of 36,351). The
+  low targets are elites and guards (Steelbark Ancient 58.1% of 313, Frost Elemental 83.2% of 476).
+- Paladins: Seal of Fury's hits read 20.8% and Judgement of Fury's 3.6%.
+- Wearers: 86 warriors and 4 paladins.
+
+The scripts are `count.py` and `run_all.sh` in `requests/forever-nonfinal-1219/analysis/chance` in the log parser's
+folder, and the output `out_18383.txt`.

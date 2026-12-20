@@ -847,6 +847,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAffliction-AllItems-FarrakiKris-274647"
+ value: {
+  dps: 835.62265
+  tps: 678.01527
+  dtps: 8.26987
+  hps: 37.13451
+ }
+}
+dps_results: {
  key: "TestAffliction-AllItems-Felstriker-12590"
  value: {
   dps: 789.62001
@@ -1018,6 +1027,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAffliction-AllItems-Gutwrencher-5616"
+ value: {
+  dps: 789.62001
+  tps: 641.20906
+  dtps: 8.37381
+  hps: 34.58271
+ }
+}
+dps_results: {
  key: "TestAffliction-AllItems-Hameya'sSlayer-15814"
  value: {
   dps: 789.62001
@@ -1105,6 +1123,15 @@ dps_results: {
   tps: 641.20906
   dtps: 8.37381
   hps: 34.58271
+ }
+}
+dps_results: {
+ key: "TestAffliction-AllItems-HowlingHide-284262"
+ value: {
+  dps: 845.55955
+  tps: 685.54535
+  dtps: 8.33181
+  hps: 36.21301
  }
 }
 dps_results: {
@@ -1461,10 +1488,10 @@ dps_results: {
 dps_results: {
  key: "TestAffliction-AllItems-PrismofDuality-278304"
  value: {
-  dps: 881.05481
-  tps: 714.00309
-  dtps: 8.39628
-  hps: 36.85233
+  dps: 877.01026
+  tps: 710.68936
+  dtps: 8.51619
+  hps: 36.99069
  }
 }
 dps_results: {
@@ -1704,10 +1731,19 @@ dps_results: {
 dps_results: {
  key: "TestAffliction-AllItems-SoulripStaff-278229"
  value: {
-  dps: 885.58161
-  tps: 715.90928
-  dtps: 8.74414
-  hps: 37.11295
+  dps: 874.68778
+  tps: 707.06469
+  dtps: 8.84392
+  hps: 37.20822
+ }
+}
+dps_results: {
+ key: "TestAffliction-AllItems-SpireofHakkar-10844"
+ value: {
+  dps: 827.51291
+  tps: 672.75244
+  dtps: 8.32036
+  hps: 38.46743
  }
 }
 dps_results: {
@@ -1789,6 +1825,15 @@ dps_results: {
   tps: 705.99471
   dtps: 8.3499
   hps: 36.90807
+ }
+}
+dps_results: {
+ key: "TestAffliction-AllItems-Teebu'sBlazingLongsword-1728"
+ value: {
+  dps: 789.62001
+  tps: 641.20906
+  dtps: 8.37381
+  hps: 34.58271
  }
 }
 dps_results: {

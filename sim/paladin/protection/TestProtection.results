@@ -642,10 +642,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Demonfork-12621"
  value: {
-  dps: 369.45868
-  tps: 1182.50974
-  dtps: 336.92726
-  hps: 37.52522
+  dps: 370.3291
+  tps: 1186.37153
+  dtps: 336.75336
+  hps: 37.75028
  }
 }
 dps_results: {
@@ -985,7 +985,7 @@ dps_results: {
  key: "TestProtection-AllItems-EnergeticRod-18321"
  value: {
   dps: 369.00072
-  tps: 1210.75109
+  tps: 1210.75776
   dtps: 332.56224
   hps: 34.608
  }
@@ -1216,6 +1216,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtection-AllItems-Galgann'sFirehammer-9419"
+ value: {
+  dps: 360.43336
+  tps: 1185.64318
+  dtps: 337.72108
+  hps: 35.58856
+ }
+}
+dps_results: {
  key: "TestProtection-AllItems-GarboftheUndeadSlayer"
  value: {
   dps: 370.40108
@@ -1362,10 +1371,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Hameya'sSlayer-15814"
  value: {
-  dps: 367.36457
-  tps: 1189.52263
-  dtps: 338.86818
-  hps: 36.79161
+  dps: 366.36127
+  tps: 1187.47457
+  dtps: 339.41973
+  hps: 36.93983
  }
 }
 dps_results: {
@@ -1407,10 +1416,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-HanzoSword-8190"
  value: {
-  dps: 376.20878
-  tps: 1236.12803
-  dtps: 346.8689
-  hps: 42.09506
+  dps: 376.2609
+  tps: 1236.16417
+  dtps: 346.93467
+  hps: 41.86211
  }
 }
 dps_results: {
@@ -1477,12 +1486,30 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtection-AllItems-HowlingHide-284262"
+ value: {
+  dps: 373.7604
+  tps: 1196.52727
+  dtps: 329.2304
+  hps: 34.50839
+ }
+}
+dps_results: {
  key: "TestProtection-AllItems-IcebladeHacker-13952"
  value: {
   dps: 392.55965
   tps: 1238.3784
   dtps: 336.62898
   hps: 37.59844
+ }
+}
+dps_results: {
+ key: "TestProtection-AllItems-IchorSpitter-17002"
+ value: {
+  dps: 366.60294
+  tps: 1181.27612
+  dtps: 335.06839
+  hps: 34.20133
  }
 }
 dps_results: {
@@ -2388,10 +2415,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-SoulBreaker-13408"
  value: {
-  dps: 376.41797
-  tps: 1221.85756
-  dtps: 341.47591
-  hps: 40.40283
+  dps: 376.7954
+  tps: 1223.31574
+  dtps: 341.52419
+  hps: 40.41978
  }
 }
 dps_results: {
@@ -2527,6 +2554,15 @@ dps_results: {
   tps: 1198.71855
   dtps: 343.49397
   hps: 33.62744
+ }
+}
+dps_results: {
+ key: "TestProtection-AllItems-Teebu'sBlazingLongsword-1728"
+ value: {
+  dps: 384.62141
+  tps: 1211.49322
+  dtps: 339.11977
+  hps: 31.13883
  }
 }
 dps_results: {
