@@ -63,9 +63,9 @@ spell power.
 
 Take every wearer run with an event stream in the store, all of them hunters. Keep the fights in which the wearer wears
 the bow. Count a cross-upload duplicate once: the same hunter, spell, amount, unmitigated amount and hit type within 5 s
-of absolute time. Where two reports of one hunter still overlap in time, drop the one with fewer Storm Shots. Count a
-partial resist as a landed hit. The script is `final_counts.py` in `requests/forever-featherstorm-1220` of the log
-parser's folder.
+of absolute time. Where two reports of one hunter still overlap in time, drop the hunter's events in the one with fewer
+Storm Shots. `checks.py` lists these pairs, and `final_counts.py` drops the overlapping reports it lists. Count a
+partial resist as a landed hit. Both scripts are in `requests/forever-featherstorm-1220` of the log parser's folder.
 
 Hit table:
 
@@ -78,8 +78,8 @@ Hit table:
 - Control: Flame Lash 27655, a Fire proc on the magic table, misses 464 of 9,329 (4.97%) for the same hunters in the
   same fights.
 
-Crit chance: 614 crits in 16,891 landed hits, 3.64% (Wilson [3.36, 3.93], bootstrap over the 108 hunters [3.35,
-3.94]).
+Crit chance: 614 crits in 16,891 landed hits, 3.64% (Wilson [3.36, 3.93], bootstrap over the 108 hunters [3.34,
+3.93]).
 
 - Before 2026-12-16 the rate reads 3.53% (210 in 5,951, 44 hunters), and from then 3.69% (404 in 10,940, 66 hunters).
 - Fit per hunter with each run's Intellect: a constant 3.6% gives a log-likelihood of -2,637.9. 3.6% plus the hunter's

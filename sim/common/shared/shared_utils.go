@@ -767,7 +767,7 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 }
 
 // With noDefenseRule, a direct hit with no defense type keeps none and rolls no hit table (EV-0289,
-// EV-0324). An on-use item's spell and its ticks take the table their school gives.
+// EV-0324). An on-use item's own spell takes the table its school gives.
 func procDamageSpell(character *core.Character, damage *spelldata.Spell, asProc, noDefenseRule bool) core.SpellConfig {
 	config := spelldata.SpellConfig(&character.Unit, damage, damageShape(damage), castBy(asProc))
 	// A spell whose mechanic is stun misses a stun-immune target whole, its damage included (EV-0088).
@@ -1424,7 +1424,7 @@ func NewSpellDataPeriodicDamageOnUse(itemID int32) {
 // the same spell.
 func periodicDamageSpell(character *core.Character, itemID int32, row *spelldata.Spell) core.SpellConfig {
 	periodic := row.FirstAura(dbcenums.A_PERIODIC_TRIGGER_SPELL)
-	damageConfig := procDamageSpell(character, spelldata.MustFind(periodic.TriggerID), true, false)
+	damageConfig := procDamageSpell(character, spelldata.MustFind(periodic.TriggerID), true, true)
 	damageConfig.VersusBonus = RegisterVersus(character, core.ActionID{ItemID: itemID}, proto.VersusEffectKind_VersusEffectKindDamage, row)
 	damage := character.RegisterSpell(damageConfig)
 

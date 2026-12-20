@@ -399,10 +399,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-CloakofFire-14134"
  value: {
-  dps: 1159.31509
-  tps: 936.76066
-  dtps: 7.98906
-  hps: 23.45111
+  dps: 1153.87691
+  tps: 935.60646
+  dtps: 8.50089
+  hps: 23.38333
  }
 }
 dps_results: {

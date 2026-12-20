@@ -462,10 +462,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-CloakofFire-14134"
  value: {
-  dps: 934.93531
-  tps: 763.75632
-  dtps: 5.3544
-  hps: 40.56153
+  dps: 934.92609
+  tps: 763.52154
+  dtps: 4.98198
+  hps: 39.85823
  }
 }
 dps_results: {

@@ -10,6 +10,7 @@
   players', so the hotfix each player ran is not recorded
 - Date: reports starting 2026-11-14 06:33 to 2026-12-19 03:41 UTC
 - Pull request: #1728
+- Later count: Cloak of Fire 18374, §Count of the 2026-11-17 to 2026-12-18 reports
 
 ## Method
 
@@ -63,7 +64,11 @@ The scripts are `dt0_all.py`, `dt0_class_dedup.py` and `dt0_crit_size.py` in the
 - Warriors show 3 crits in 1,217 Holy Water hits. These are left unexplained against a base of 0.
 - Storm Shot 1306765, a proc with no defense type, rolls the same way. Its counts are in EV-0289 §Count of the
   2026-12-09 to 2026-12-19 reports.
-- Crit size: the median crit of every spell and class reads 2.00 times its unmitigated amount, the casters included.
+- Fertile Bulb 5013: its Spore Burst 5100 follows the rule by its spell, with no logs. None of 238,699 indexed reports
+  lists 5100. Its spell matches Holy Water's in every field that decides the outcome: no defense type, one
+  `E_SCHOOL_DAMAGE` effect, and neither Can't Crit nor Always Hit.
+- Crit size: the median crit of every spell and class reads 2.00 times its unmitigated amount, for casters too, whose
+  own spells crit for 150%.
 
 | Spell        | Class   | Crits | Median crit size |
 | ------------ | ------- | ----: | ---------------: |
@@ -84,3 +89,56 @@ The scripts are `dt0_all.py`, `dt0_class_dedup.py` and `dt0_crit_size.py` in the
 | Dark Rune    | Paladin |     5 |            2.000 |
 | Dark Rune    | Priest  |     4 |            2.000 |
 | Dark Rune    | Shaman  |     6 |            2.000 |
+
+## Count of the 2026-11-17 to 2026-12-18 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3003), the event streams of 27 Cloak of Fire wearer
+  runs fetched for this count, one wearer in each report. The wearers' actor ids are in `wanted_cof.json`,
+  `wanted_cof_raid.json` and `wanted_cof_raid2.json` of `requests/forever-nodefense-1220` in the log parser's folder.
+  Reports: 3y1vV9ntDhRbXAP4; 4B2cdfLY67VNXQaG; 4nAxBh1kgRw9zFGV; 6fzXyknKJ8mGTcYx; 6jKThgnYda3NW1p2; 8bCYTF4Qndv3aWc6;
+  9mP3HLNqpchY7yFR; AQaG1vPL9hDBY2tF; BfTh9Jy3nt1g8krH; D3tXPzYZ7JdbTvQ8; FL6JhkcqQbvX2xKR; G3Y9JW8a4ygFdpvR;
+  GANFjCBbHv7Mmat1; GRYX7qpgh84fkwar; HcvJPTBZptmKXabh; N8PdkJ7Cmt4fMbrw; PRGFvM9CJ7LHTbxa; R1ApHZC2MJKDynTf;
+  Xg3QRAnrHhmKB8xN; XzhWBcjVHtyn4xN2; ZaJPCDqQYvt37TAr; a8pkMYqbnvx1TW2Z; ayDvfPFmVM4rKxz8; hDQf1PN4d2qMzabw;
+  qL6842zwcDPk9yrb; rDdJtbjH4CGwB7an; ygbGAZkMDTnCJ1p9
+- Game build: 1.60.1.70938 to 1.60.1.71542 by report start. The reports are other players', so the hotfix each player
+  ran is not recorded
+- Date: reports starting 2026-11-17 10:10 to 2026-12-18 19:18 UTC
+- Pull request: #1728
+
+Cloak of Fire 14134's use 18364 casts 18374 every 5 s. Each cast hits every enemy around the wearer for Fire damage,
+and 18374 states no defense type.
+
+Count Cloak of Fire 18374's damage events as §Method counts the other spells. Then:
+
+1. For the expected misses, take each event's wearer and target. Apply the wearer's own rate of misses and full resists
+   with magic-type spells on that target, or on all targets where it has fewer than 20 events. This is a lower bound,
+   since the control includes spells that cannot miss.
+2. For a second crit size, divide each crit by the median plain hit of the same wearer on the same target instance.
+
+The scripts are `extract_cof.py`, `analyze.py`, `control.py`, `extra.py` and `cof_same_run.py` in
+`requests/forever-nodefense-1220`. Their output is `results.tsv`, `control.tsv`, `extra.out` and `cof_same_run.out`.
+
+| Class   | Players | Events | Landed | Crits | Rate  | Wilson 95%    | Miss or full resist | Expected misses | Expected, base | Expected, base and Intellect |
+| ------- | ------: | -----: | -----: | ----: | ----- | ------------- | ------------------: | --------------: | -------------: | ---------------------------: |
+| Druid   |       1 |      4 |      4 |     0 | 0.00% | [0.00, 48.99] |                   0 |             0.0 |            0.1 |                          0.2 |
+| Mage    |       2 |    140 |    138 |     0 | 0.00% | [0.00, 2.71]  |                   0 |             3.0 |            0.3 |                          7.6 |
+| Paladin |       5 |  2,159 |  2,148 |   117 | 5.45% | [4.56, 6.49]  |                   0 |             1.7 |           75.2 |                        132.5 |
+| Warlock |       6 |    766 |    758 |    11 | 1.45% | [0.81, 2.58]  |                   0 |             4.1 |           12.9 |                         49.6 |
+| Warrior |       1 |     66 |     64 |     0 | 0.00% | [0.00, 5.66]  |                   0 |             3.8 |            0.0 |                          0.0 |
+
+- Cloak of Fire, hit table: 3,112 of 3,135 events land, with no miss and no full resist against 12.6 expected misses.
+  22 are immune and 1 is evaded. 160 are partial resists.
+- Cloak of Fire, crit size: the median crit reads 2.000 times its unmitigated amount, for paladins (116 crits) and
+  warlocks (11). Against the median plain hit on the same target, 51 crits read a median of 2.000.
+- Cloak of Fire, crits per target: each target rolls its own crit. 85 of the 89 casts with a crit also hit other
+  targets without one.
+- Cloak of Fire, warlocks: 11 crits in 758 hits (1.45%) against 12.9 expected at the base alone and 49.6 with
+  Intellect. They follow the rule.
+- Cloak of Fire, paladins: 117 crits in 2,148 hits (5.45%) against 75.2 expected at the base alone and 132.5 with
+  Intellect. Why they crit above the base is open.
+    - Two paladins hold 1,897 of the 2,148 hits.
+    - A judgement on the target does not split the rate (5.56% with one, 5.44% without), nor do dungeons and raids
+      (5.46%, 5.23%).
+    - The same paladins' Cloud of Chained Essence ticks, which crit near the base spell crit (EV-0191), read 4.9 to
+      6.6% in the four runs with over 200 events of each.
+    - The paladins of the Holy Water and Rune rows above read 31 crits in 851 hits (3.64%), near their 3.5% base.

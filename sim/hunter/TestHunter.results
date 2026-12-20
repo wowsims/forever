@@ -624,8 +624,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-CloakofFire-14134"
  value: {
-  dps: 810.6443
-  tps: 832.79105
+  dps: 810.07255
+  tps: 832.2193
   dtps: 7.79448
   hps: 14.92806
  }

@@ -505,9 +505,9 @@ dps_results: {
 dps_results: {
  key: "TestElemental-AllItems-CloakofFire-14134"
  value: {
-  dps: 1021.70359
-  tps: 896.81768
-  dtps: 3.15908
+  dps: 1021.43348
+  tps: 898.39319
+  dtps: 3.22433
  }
 }
 dps_results: {

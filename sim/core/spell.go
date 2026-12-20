@@ -102,7 +102,7 @@ type Spell struct {
 
 	// Decides the base crit multiplier (1.5 for Magic, 2.0 for Melee and Ranged) and which
 	// SpellMods with a DefenseType filter apply. Taken from the game files' SpellCategories table.
-	// A spell left at DefenseTypeNone panics if it crits on any outcome but OutcomeBaseSpellCrit.
+	// If a spell left at DefenseTypeNone crits on any outcome but OutcomeBaseSpellCrit, it panics.
 	DefenseType DefenseType
 
 	// Controls which effects can proc from this spell.
@@ -1001,7 +1001,7 @@ func (spell *Spell) ExpectedTickDamageFromCurrentSnapshot(sim *Simulation, targe
 }
 
 // The damage multiplier of a critical strike. The base comes from the DefenseType: spells crit
-// for 150%, melee and ranged attacks for 200%. The base-crit outcome gives 200% (EV-0289).
+// for 150%, melee and ranged attacks for 200%. The base-crit outcome gives 200% (EV-0324).
 // Multiplicative modifiers (the slaying talents on the attack table, SpellMod_CritMultiplier_Pct)
 // scale that base. Additive ones (Ruin, Impale, SpellMod_CritMultiplier_Flat) scale only the bonus
 // part above 100%.
@@ -1018,7 +1018,7 @@ func (spell *Spell) CritDamageMultiplier(at *AttackTable) float64 {
 	return spell.critDamageMultiplier(at, 2.0)
 }
 
-// The crit damage multiplier on the given base.
+// Any base: OutcomeBaseSpellCrit passes 2 whatever the DefenseType.
 func (spell *Spell) critDamageMultiplier(at *AttackTable, base float64) float64 {
 	// Heals roll their crit without an attack table.
 	tableMultiplier := 1.0
