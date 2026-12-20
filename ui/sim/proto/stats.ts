@@ -311,7 +311,8 @@ export class UnitStat {
 			return Stat.StatBlockValue;
 		} else if (pseudoStatName.includes('Block')) {
 			return Stat.StatBlockRating;
-		} else if (pseudoStatName.includes('SchoolHit')) {
+		} else if (pseudoStatName.includes('SchoolHit') || pseudoStatName.endsWith('AverageHit')) {
+			// A hand's average hit is weapon damage, not a hit chance.
 			return null;
 		} else if (pseudoStatName.includes('Haste')) {
 			return Stat.StatHasteRating;
