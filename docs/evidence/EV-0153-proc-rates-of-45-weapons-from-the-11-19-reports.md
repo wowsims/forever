@@ -1,8 +1,8 @@
 # EV-0153: Proc rates of 9 weapons from the Warcraft Logs reports up to 2026-11-19
 
 - Claim: each weapon below procs at the rate its section gives, priced on the weapon base speed of each hit that rolls
-  it. Angerforge's Battle Axe, Blade of the Basilisk, Diabolic Skiver, Plaguefang, Silent Fang, Wraith Scythe and Wyvern
-  Tailspike are measured, and Archeus and Bleeding Crescent observed.
+  it. Angerforge's Battle Axe, Archeus, Blade of the Basilisk, Diabolic Skiver, Plaguefang, Silent Fang, Wraith Scythe
+  and Wyvern Tailspike are measured, and Bleeding Crescent observed.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each weapon's section lists, from
   every indexed wearer of the weapons; 2,155 reports in all
 - Game build: 1.60.1.70790 to 1.60.1.70959 by report date; the sim's database is 1.60.1.70959, push 114196; the hotfix
@@ -12,6 +12,7 @@
 - Later count: Wraith Scythe, §Count of the 2026-11-12 to 2026-11-29 reports
 - Later count: Diabolic Skiver, §Count of the 2026-11-05 to 2026-12-08 reports
 - Later count: Blade of the Basilisk, Silent Fang and Wyvern Tailspike, §Count of the 2026-11-05 to 2026-12-19 reports
+- Later count: Archeus, §Count of the 2026-11-05 to 2026-12-20 reports
 
 ## Method
 
@@ -109,7 +110,6 @@ Rate is the override row's rate. The one-hand white and specials columns give th
 | Weapon                  |   Item | Rate | Call     | All hits [95%]    |   Procs / hits | Wearers | One-hand white | Specials   |
 | ----------------------- | -----: | ---: | -------- | ----------------- | -------------: | ------: | -------------- | ---------- |
 | Angerforge's Battle Axe |  11816 |    2 | measured | 2.01 [1.93, 2.10] | 1,068 / 12,283 |      14 | 1.70 (298)     | 2.25 (27)  |
-| Archeus                 |   2000 | 0.95 | observed | 0.94 [0.81, 1.08] |    221 / 4,268 |      27 | 0.87 (69)      | 0.87 (32)  |
 | Bleeding Crescent       |   6738 |    1 | observed | 0.99 [0.90, 1.09] |   482 / 12,205 |      31 | 0.95 (69)      | 0.87 (50)  |
 | Plaguefang              | 279876 |    2 | measured | 1.98 [1.87, 2.11] | 2,944 / 42,419 |      55 | 1.99 (560)     | 1.98 (324) |
 
@@ -131,26 +131,33 @@ Reports and fights: 1GBhzTR8CZwcJfFV 20-32, 35, 37-38, 40-51, 53-63, 65-66, 68-8
 HZpdWaVtA8TM6bqX 1; Kfk36GzDwnPVbHaN 1-18; cgmhtvNdTGCn7f6L 73-84; dnDg7j9kRw6WtbML 55-61, 63-69; jKQDqkwmx46ZLBFg
 17-24; jr7TAd93qLPxWzhp 1-2; zmDY4LVX7N8vh9aR 1-3; znBQHJTxXapkRLt3 1-11.
 
-## Archeus (item 2000, spell 18091): 0.95, observed
+## Archeus (item 2000, spell 18091): 1, measured
 
-221 procs on 4,268 rolling hits, 27 wearers, 30 runs, in the main hand: all hits 0.94 [0.81, 1.08]. The rate is all
-hits, which the one-hand white rate agrees with. Observed: its interval reaches further than 10% from the read. One-hand
-white: 0.87 [0.70, 1.09], 69 procs on 1,437 lone units, 26 wearers. Specials: 0.87 [0.60, 1.24], 32 procs on 670 lone
-units, 23 wearers. Two-roll abilities, priced as one roll: 2.11, 8 procs on 69 lone units. Direct: window [-10, 100] ms,
-median 0 ms, 98th percentile 1 ms, 108 isolated hits. Reports from 2026-11-10 to 2026-11-19.
+- Count: §Count of the 2026-11-05 to 2026-12-20 reports
 
-| Class   | Wearers | Procs |  Hits |  PPM |
-| ------- | ------: | ----: | ----: | ---: |
-| Warrior |       6 |   176 | 3,427 | 0.93 |
-| Hunter  |      21 |    45 |   841 | 0.97 |
+789 procs on 14,130 rolling hits, 80 wearers, 80 runs, in the main hand: all hits 0.999 [0.917, 1.075].
 
-Reports and fights: 1NRQ9tBnTrq24D3k 1-11; 2qk4MYw7cr8KGFtm 1-8; 6z9hqHARQr3vwLXd 1-2; 76ZV8FQ1RHDhbq3z 1-4, 6-9;
-FRxmtWLHr3wvB8Q1 1-8; FfAC3tWBxbp2HV9j 1-3; Hgp61KVdvPqYyr2N 1-11; KBZyYLg1WTqm6Chw 1-14; MmqC2hGvFY7x6Dgd 1-3;
-NFD1RP4LdQrhfw3W 12-17; TDjrhyCkw3P9YApc 1-9; W6nhHydV1wpMmZ7a 4-5; XvWP1x3FkAzwLHZC 1-9; aQGPVW4TBcv8y3wD 1-2, 4, 6;
-b186j7df4hKxNPkV 1-4; bPqj8zkJN3YatpwD 1-2; cvfBaDxQX7K2zFtk 1-7; gr9zjCAX3mY41aqf 8-12; kJq81KxZyTHD3A6z 1-3;
-mtBc1WZf3ydHVPFv 1-6; pdqmMHchNGQjTwgk 1-3; qpXkvRdWxKzfNr2G 1; rNXvGcnZabhLJd9A 1-2; rQdnmBHXCpKgJqw4 1;
-vN8WfZatBGgdCDHJ 1-4, 6-7; vRPQ237fWm1tFYDV 1-4; vTX3cKpNbY6jJVDa 1; wMRNLvP8CBrgd4x7 1-4, 6-13, 15-17, 19-26, 28-39;
-z1APqCWaMYvxbkd7 1-3; z4WhK2CnLbaHgNVQ 1-6.
+- Rate: all hits, which the one-hand white and specials rates agree with.
+- One-hand white swings: 0.933 [0.850, 1.038], 296 procs on 5,675 lone units, 79 wearers.
+- Specials: 0.972 [0.783, 1.135], 208 procs on 3,827 lone units, 71 wearers.
+- Two-roll abilities, priced as one roll: 0.861, 23 procs on 478 lone units, left out of the rate.
+- Classes: warriors read 1.005 [0.893, 1.097] (589 procs, 16 wearers) and hunters 0.982 [0.854, 1.117] (200 procs, 64
+  wearers).
+- Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 504 isolated hits.
+- Paladins: left out of the rate.
+- Swapped stretches: dropping them (70 active minutes, 14% of hits, in 5 runs) moved the read from 0.878 to 1.015, and
+  taking the chance rise back out (1.016) to 0.999.
+- Game build: 1.60.1.70862 or 70888 in 1 report, 70938 in 20, 70959 in 12, 71037 in 17, 71139 in 24, 71309 in 5 and
+  71346 in 1.
+
+| Class   | Wearers | Procs |   Hits |  PPM |
+| ------- | ------: | ----: | -----: | ---: |
+| Warrior |      16 |   589 | 10,487 | 1.00 |
+| Hunter  |      64 |   200 |  3,643 | 0.98 |
+
+80 reports from 2026-11-10 to 2026-12-11. The 10 with the most procs, with their fights: zJ39TWtLDdHwncgf 1, 3-16;
+pm4WAJPRLBdwbxnz 1-7; b186j7df4hKxNPkV 1-18; rCtWwA2JPQZ3pfY8 1-5; KBZyYLg1WTqm6Chw 1-14; FfAC3tWBxbp2HV9j 1-3;
+xbvpjkzYJ7hqGw4Z 1-6; 2qk4MYw7cr8KGFtm 1-8; 1Lx9kRqGFZ3twHbD 1-5; cmkPxfqF1Zw8jCvB 1-3.
 
 ## Blade of the Basilisk (item 8223, spell 10351): 1.1, measured
 
@@ -430,3 +437,15 @@ The count is EV-0136 §Count of the 2026-11-05 to 2026-12-08 reports, run on thi
 - Pull request: #1720
 
 The count is EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports, run on these weapons.
+
+## Count of the 2026-11-05 to 2026-12-20 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3006), every report on disk whose gear snapshots show
+  a wearer of Archeus; 80 reports for it
+- Game build: 1.60.1.70862 to 1.60.1.71346 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-20 reports
+  dates them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is
+  not recorded
+- Date: 2026-11-10 to 2026-12-11
+- Pull request: #1730
+
+The count is EV-0136 §Count of the 2026-11-05 to 2026-12-20 reports, run on Archeus.

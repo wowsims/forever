@@ -640,7 +640,7 @@ export class Sim {
 		} catch (error) {
 			if (error instanceof SimError) throw error;
 			console.error(error);
-			throw new Error(i18n.t('sim.run_errors.bulk_sim_failed'));
+			throw new Error(i18n.t('sim.run_errors.bulk_sim_failed'), { cause: error });
 		} finally {
 			this.signalManager.unregisterRunning(signals);
 		}

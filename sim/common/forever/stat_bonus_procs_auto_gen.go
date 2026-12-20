@@ -2940,19 +2940,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Strike your target with a Poisonous Sting, inflicting 27 damage every 3 sec for 9s.
-	// https://www.wowhead.com/forever/spell=1314888
-	// unsupported: states no rate
-	// trigger 1314888 (0%, core.CallbackEmpty, core.ProcMaskUnknown)
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1314888, BuffSpellID: 1314888, IsWeaponProc: true},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 284050, ItemName: "High Elf's Recurve"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// You have a small chance to find additional ore when mining Ooze Covered Thorium Veins.
 	// https://www.wowhead.com/forever/spell=1317446
 	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
@@ -3230,7 +3217,7 @@ func RegisterAllProcs() {
 
 	// Sends a shadowy bolt at the enemy causing 35 Shadow damage.
 	// https://www.wowhead.com/forever/spell=16409
-	// trigger 16409 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 16409 (1.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 16409, BuffSpellID: 16409, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 3822, ItemName: "Runic Darkblade"},
@@ -4602,6 +4589,14 @@ func RegisterAllProcs() {
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1314305, BuffSpellID: 1314305, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 282703, ItemName: "Needletooth's Needletooth"},
+		})
+
+	// Strike your target with a Poisonous Sting, inflicting 27 damage every 3 sec for 9s.
+	// https://www.wowhead.com/forever/spell=1314888
+	// trigger 1314888 (1.1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1314888, BuffSpellID: 1314888, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 284050, ItemName: "High Elf's Recurve"},
 		})
 
 	// Reduces the target enemy's attack power by 60 for 30s.

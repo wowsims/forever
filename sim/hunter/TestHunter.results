@@ -1738,6 +1738,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunter-AllItems-HighElf'sRecurve-284050"
+ value: {
+  dps: 773.88738
+  tps: 796.41965
+  dtps: 7.97071
+  hps: 15.50417
+ }
+}
+dps_results: {
  key: "TestHunter-AllItems-HighborneResearchTablet-260205"
  value: {
   dps: 829.11613
@@ -2541,10 +2550,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-SkullforgeReaver-13361"
  value: {
-  dps: 725.93582
-  tps: 748.71923
-  dtps: 8.7234
-  hps: 21.13139
+  dps: 726.90699
+  tps: 749.74834
+  dtps: 8.73851
+  hps: 21.33847
  }
 }
 dps_results: {

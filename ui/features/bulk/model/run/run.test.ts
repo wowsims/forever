@@ -53,6 +53,7 @@ import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { makeUIEnchant, makeUIItem } from '@testing/storybook/fixtures/protos';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 
+import { trackSimOutcome } from '../../../../tracking/utils';
 import { dropsRequest } from '../drops/request';
 import { setDropsCombinedGain, setDropsFilters, setDropsMetric, setDropsSources, setDropsTarget } from '../drops/settings';
 import { initBulk } from '../init';
@@ -75,7 +76,7 @@ vi.mock('@sim/cache/drops_cache', async importOriginal => ({
 		for (const { key, rows } of entries) cachedRows.set(key, rows);
 	},
 }));
-vi.mock('../../../../tracking/utils', () => ({ trackEvent: () => {}, trackSimOutcome: () => {} }));
+vi.mock('../../../../tracking/utils', () => ({ trackEvent: () => {}, trackSimOutcome: vi.fn() }));
 // The stub host has none of the getters the live settings are read from, so they read as the defaults.
 vi.mock('@features/settings/model/saved_settings', async importOriginal => {
 	const { SavedSettings: Settings } = await import('@generated/proto/ui');
@@ -1028,6 +1029,15 @@ describe('runBulkBatch', () => {
 
 		expect(consoleError).toHaveBeenCalled();
 		expect(bulkState(host.player).buildsResults).toBeNull();
+	});
+
+	it('tracks the error beneath the generic message of a failed bulk sim', async () => {
+		const host = batchHost({ encounters: [CURRENT_ENCOUNTER_REF] });
+		vi.mocked(runCoreBulkSim).mockRejectedValueOnce(new Error('sim.run_errors.bulk_sim_failed', { cause: new Error('memory access out of bounds') }));
+
+		await runBulkBatch(host);
+
+		expect(trackSimOutcome).toHaveBeenCalledWith('simulate', 'batch_error', expect.any(Number), 'memory access out of bounds', expect.anything());
 	});
 
 	it('runs Drops as one request showing every candidate, ranking every row it returns', async () => {

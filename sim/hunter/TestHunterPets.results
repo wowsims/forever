@@ -1550,6 +1550,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-HighElf'sRecurve-284050"
+ value: {
+  dps: 676.4666
+  tps: 441.29846
+  dtps: 4.06192
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-HighborneResearchTablet-260205"
  value: {
   dps: 693.25852
