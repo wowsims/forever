@@ -49,7 +49,7 @@ Count a proc when the libram's heal 1302540 logs from 20 ms before to 100 ms aft
 - Searing Dagger carries the same mask. It procs at the spell's landing and almost never off a missed or resisted cast
   (EV-0328).
 - Soulrip Staff and Prism of Duality carry the same mask and roll for each enemy a harmful spell lands on (EV-0297).
-- No count shows this mask procing off a missed or resisted spell.
+- A missed or resisted spell almost never procs this mask (EV-0297, EV-0328).
 
 ## Reports
 

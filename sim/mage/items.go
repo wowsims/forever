@@ -120,10 +120,6 @@ var ItemSetFrostfireRegalia = core.NewItemSet(core.ItemSet{
 					buff.Activate(sim)
 				})
 			trigger.Name = "Frostfire Regalia - 8PC"
-			trigger.Callback = core.CallbackOnSpellHitDealt
-			trigger.Outcome = core.OutcomeLanded
-			trigger.RequireDamageDealt = false
-			trigger.RequireDamageComponent = true
 
 			setBonusAura.AttachProcTrigger(trigger)
 		},
@@ -207,8 +203,7 @@ var ItemSetEnigmaVestments = core.NewItemSet(core.ItemSet{
 			answer := mage.RegisterAura(spelldata.AuraConfig(enigmaAnswer))
 			spelldata.ParseEffects(&mage.Character, answer, enigmaAnswer)
 
-			// The tooltip names a resisted spell, an outcome the mask has no bit for. A resisted spell
-			// deals nothing, so the listener does not ask for damage.
+			// The tooltip names a resisted spell, an outcome the mask has no bit for.
 			trigger := spelldata.ProcTrigger(&mage.Character, enigmaResistProc,
 				func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 					answer.Activate(sim)
@@ -216,7 +211,6 @@ var ItemSetEnigmaVestments = core.NewItemSet(core.ItemSet{
 				})
 			trigger.Name = "Enigma Vestments - 5PC"
 			trigger.Outcome = core.OutcomeMiss
-			trigger.RequireDamageDealt = false
 
 			setBonusAura.AttachProcTrigger(trigger)
 		},

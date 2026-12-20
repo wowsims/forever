@@ -235,7 +235,8 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
   `PROC_FLAG_DEAL_HARMFUL_PERIODIC` under `ProcMaskSpellDamage`, and a bleed tick carries a melee mask. Set
   `trigger.ProcMask = core.ProcMaskUnknown` at the call site, as Thousand Cuts does (`sim/rogue/talents_subtlety.go`).
 - **A harmful-spell-only mask (0x10000) decodes to the spell's landing** (EV-0094, EV-0328). A miss or a resist
-  rolls nothing, and an area spell rolls once for each enemy it lands on. `procs.md` §The decoder and the tooltip
+  rolls nothing, and an area spell rolls once for each enemy it lands on, unless the trigger's ICD stops the rest.
+  `procs.md` §The decoder and the tooltip
   hints has the rest. Missile Barrage, Stormcaller's Garb's 3-piece and Netherwind Regalia's 8-piece set the cast at
   their call sites, which no log has checked.
 - **Two triggers on one aura with the same callback keep only the last.** `AttachProcTriggerCallback`

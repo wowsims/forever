@@ -258,8 +258,6 @@ func (mage *Mage) registerFingersOfFrost() {
 	// The talent's own roll, on the landed hit, with the charges up at once.
 	trigger := spelldata.ProcTrigger(&mage.Character, talentRank, grant(false))
 	trigger.Name = "Fingers of Frost - Trigger"
-	trigger.Callback = core.CallbackOnSpellHitDealt
-	trigger.Outcome = core.OutcomeLanded
 	trigger.TriggerImmediately = true
 	trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 		return mage.isChill(spell)

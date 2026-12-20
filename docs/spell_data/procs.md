@@ -122,9 +122,12 @@ A mask of the harmful-spell bit alone (0x10000, or 0x11000 with the damage-class
 the landing and almost never off a miss or a resist (EV-0094, EV-0328). The rules that follow:
 
 - A missed or resisted spell rolls nothing.
-- A debuff that lands for no damage rolls, unless the tooltip names damaging spells (`ProcHintDamage`).
-- An area spell rolls once for each enemy it lands on, unless the trigger's ICD stops the rest. Searing Dagger's 10 ms
-  ICD gives one Sear for an area cast, as its logs show (EV-0328).
+- A debuff that lands for no damage rolls, unless the tooltip names damaging spells (`ProcHintDamage`). Libram of
+  Divinity rolls on a Judgement that lands as a debuff alone (EV-0094). Searing Dagger, whose tooltip names no damage,
+  almost never does (EV-0328).
+- An area spell rolls once for each enemy it lands on, unless the trigger's ICD stops the rest (EV-0297). Searing
+  Dagger sears once for an area cast, yet twice for two casts landing within its 10 ms ICD, so no ICD explains its
+  once per cast (EV-0328).
 - `ProcHintCastTrigger` keeps such a mask on the cast.
 
 Two bits name a death:

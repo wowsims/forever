@@ -408,13 +408,14 @@ func TestHarmfulSpellMaskRollsOnTheLanding(t *testing.T) {
 
 		decoded := DecodeProcTypeMask([2]uint32{0x10000, 0}, 0)
 		trigger = char.MakeProcTriggerAura(ProcTrigger{
-			Name:               "Harmful Spell Trigger",
-			Callback:           decoded.Callback,
-			ProcMask:           decoded.ProcMask,
-			Outcome:            decoded.Outcome,
-			RequireDamageDealt: decoded.RequireDamageDealt,
-			ProcChance:         1,
-			TriggerImmediately: true,
+			Name:                   "Harmful Spell Trigger",
+			Callback:               decoded.Callback,
+			ProcMask:               decoded.ProcMask,
+			Outcome:                decoded.Outcome,
+			RequireDamageDealt:     decoded.RequireDamageDealt,
+			RequireDamageComponent: decoded.RequireDamageComponent,
+			ProcChance:             1,
+			TriggerImmediately:     true,
 			Handler: func(_ *Simulation, _ *Spell, _ *SpellResult) {
 				rolls++
 			},

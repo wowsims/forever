@@ -85,7 +85,7 @@ func liveProcs() []liveProc {
 			outcome: core.OutcomeEmpty, rollsColumn: true,
 		},
 		{
-			// The generated call heard the cast. The harmful-spell mask listens to the landing (EV-0094).
+			// The harmful-spell mask listens to the landing (EV-0094).
 			itemID: 21190, name: "Wrath of Cenarius", triggerSpellID: 25906,
 			callback: core.CallbackOnSpellHitDealt, procMask: core.ProcMaskSpellDamage,
 			outcome: core.OutcomeLanded, canProcFromProcs: true, rollsColumn: true,
