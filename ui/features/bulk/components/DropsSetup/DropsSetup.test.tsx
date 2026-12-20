@@ -729,7 +729,7 @@ describe('DropsSetup', () => {
 		expect(screen.getByText(`${SETUP}.hidden_all`)).toBeTruthy();
 	});
 
-	it('opens the hidden sheet from the bar, closes it from the bar or the backdrop, and deselects its items from Clear selected', () => {
+	it('opens the hidden sheet from the bar, closes it from the bar or the backdrop, and deselects its items from Clear selected with the sheet left open', () => {
 		selectEndgame();
 		act(() => patchBulkState(player, { dropsExcluded: [DEATH_GRIPS] }, ['settings']));
 		hide(filters => (filters.armorTypes = filters.armorTypes.filter(type => type !== ArmorType.ArmorTypePlate)));
@@ -747,19 +747,21 @@ describe('DropsSetup', () => {
 		expect(listRows()).toHaveLength(4);
 		expect(screen.getByTestId('drops-item-list').hasAttribute('inert')).toBe(true);
 
-		fireEvent.click(screen.getByTestId('drops-items-hidden-bar'));
+		fireEvent.click(hiddenToggle(4));
 		expect(hiddenToggle(4).getAttribute('aria-expanded')).toBe('false');
 		expect(hiddenRowIds()).toEqual([]);
 		expect(screen.getByTestId('drops-item-list').hasAttribute('inert')).toBe(false);
-		fireEvent.click(screen.getByTestId('drops-items-hidden-bar'));
+		fireEvent.click(hiddenToggle(4));
 		expect(hiddenRowIds()).toEqual(HANDS);
 		fireEvent.click(screen.getByTestId('drops-items-hidden-backdrop'));
 		expect(hiddenToggle(4).getAttribute('aria-expanded')).toBe('false');
 		expect(hiddenRowIds()).toEqual([]);
+		fireEvent.click(hiddenToggle(4));
 
 		fireEvent.click(clear());
 
-		expect(hiddenRowIds()).toEqual([]);
+		expect(hiddenToggle(4).getAttribute('aria-expanded')).toBe('true');
+		expect(hiddenRowIds()).toEqual(HANDS);
 		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(HANDS);
 		expect(text('drops-items-hidden-bar')).toBe(`${SETUP}.hidden_bar total=4${SETUP}.hidden_none_selected${SETUP}.clear_hidden`);
 		expect(clear().disabled).toBe(true);
