@@ -1128,8 +1128,8 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-HowlingHide-284262"
  value: {
-  dps: 981.0431
-  tps: 781.55143
+  dps: 981.07695
+  tps: 781.58392
   dtps: 8.19188
   hps: 2.06071
  }

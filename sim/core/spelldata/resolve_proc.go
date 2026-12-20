@@ -110,6 +110,22 @@ func WeaponProc() ProcOpt {
 	}
 }
 
+// A landed hit that deals no damage rolls the proc, which the decoder keeps from a mask with melee or ranged
+// bits. Items with the same proc fields answer such landings apart, so it is the item's to choose (EV-0327).
+// A melee or ranged hit that deals no damage as part of another cast, as Execute's cast attack does, still
+// rolls nothing, so the cast rolls once, on its own hit (EV-0155).
+func ZeroDamageLandings() ProcOpt {
+	return func(_ *core.Character, trigger *core.ProcTrigger) {
+		trigger.RequireDamageDealt = false
+		condition := trigger.ExtraCondition
+		trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+			partOfAnotherCast := result.Damage == 0 && spell.ProcMask.Matches(core.ProcMaskMeleeOrRanged) &&
+				spell.Flags.Matches(core.SpellFlagPassiveSpell)
+			return !partOfAnotherCast && (condition == nil || condition(sim, spell, result))
+		}
+	}
+}
+
 // A rate the caller states outright, which replaces whatever the spell said, manager included.
 func Chance(chance float64) ProcOpt {
 	return func(_ *core.Character, trigger *core.ProcTrigger) {

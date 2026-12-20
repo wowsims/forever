@@ -265,6 +265,11 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
 - **A mask that pairs the harmful-spell bit with melee or ranged bits needs damage.** A debuff or a dot's application
   that lands for nothing rolls none of the three items measured with that shape. `DecodeProcTypeMask` applies the
   rule to every such mask (EV-0021, EV-0226). A mask of spell bits alone hears those landings.
+- **Some items with that mask roll on landings that deal no damage all the same.** No proc field tells them from
+  the items that do not, so the rule is per item. If an item's logs show it, give its trigger
+  `spelldata.ZeroDamageLandings()`. Howling Hide (`shared.ProcTriggerExtras`) and Swine Fists take it (EV-0327). Under
+  the option, a melee or ranged hit that deals no damage as part of another cast still rolls nothing. So Execute's
+  cast attack leaves the roll to the damage (EV-0155).
 
 ## Keeping this skill true
 

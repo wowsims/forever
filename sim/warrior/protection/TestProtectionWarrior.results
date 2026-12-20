@@ -1695,10 +1695,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-HowlingHide-284262"
  value: {
-  dps: 576.89067
-  tps: 1929.70676
-  dtps: 336.67033
-  hps: 46.59819
+  dps: 573.96802
+  tps: 1915.18316
+  dtps: 339.54406
+  hps: 46.53042
  }
 }
 dps_results: {
