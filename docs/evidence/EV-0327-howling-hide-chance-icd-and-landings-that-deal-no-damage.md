@@ -14,7 +14,7 @@
   EU dates), 71139 in 27, 71309 in 7, 71427 in 2 and 71542 in 1. The reports are other players', so the hotfix each
   player ran is not recorded
 - Date: Howling Hide 2026-12-01 to 2026-12-19, Swine Fists 2026-11-13 to 2026-12-18
-- Pull request: pending
+- Pull request: #1736
 
 In the game files 1330916 states ProcChance 10, a proc category recovery of 20,000 ms and the ProcTypeMask 0x11154. The
 mask holds the melee swing, melee ability, ranged attack, ranged ability, harmful ability and harmful spell bits.

@@ -141,7 +141,7 @@ bit.
   52, 71309 in 14, 71346 in 39, 71427 in 39 and 71542 in 8. The reports are other players', so the hotfix each player
   ran is not recorded
 - Date: 2026-11-09 to 2026-12-19
-- Pull request: pending
+- Pull request: #1736
 
 Count as one unit one ability of the wearer's on one target within 5 ms. Count a unit as a lone moment only when no
 other landed moment of the wearer falls within 300 ms of it. An area landing is one moment. Leave out the stretches
