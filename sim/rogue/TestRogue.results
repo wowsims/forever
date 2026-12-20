@@ -401,8 +401,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-CloakofFire-14134"
  value: {
-  dps: 1092.14152
-  tps: 775.42048
+  dps: 1091.8139
+  tps: 775.18787
   hps: 49.49472
  }
 }

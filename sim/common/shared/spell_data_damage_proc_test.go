@@ -1,6 +1,7 @@
 package shared
 
 import (
+	"math"
 	"slices"
 	"testing"
 	"time"
@@ -925,5 +926,47 @@ func TestDamageProcStrikesItsCasterWhereTheSpellDoes(t *testing.T) {
 				t.Errorf("the proc dealt the wearer no damage, want the second effect's")
 			}
 		})
+	}
+}
+
+// Storm Gauntlets' Lightning Strike 16614 with its defense type taken away: the proc's hit never misses,
+// crits at the caster's class base spell crit however much crit and Intellect it wears, and crits for 200%.
+func TestDamageProcWithNoDefenseTypeCritsAtTheClassBaseSpellCrit(t *testing.T) {
+	const itemID, trigger, strike int32 = 991903, 16615, 16614
+	const casts = 20000
+	editRow(t, strike, func(s *spelldata.Spell) { s.DefenseType = core.DefenseTypeNone })
+	if effect := spelldata.MustFind(strike).ProcDamageEffect(); effect.Type != dbcenums.E_SCHOOL_DAMAGE || effect.Variance != 0 {
+		t.Fatalf("%d deals no fixed E_SCHOOL_DAMAGE hit", strike)
+	}
+	core.AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{{Id: itemID, Name: "Test Gloves",
+		Type: proto.ItemType_ItemTypeHands, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}}}}})
+	registerSpellDataDamageProc(SpellDataProc{Name: "Test Gloves", ItemID: itemID, TriggerSpellID: trigger, BuffSpellID: strike})
+
+	items := testHands(&proto.ItemSpec{}, &proto.ItemSpec{})
+	items[proto.ItemSlot_ItemSlotHands] = &proto.ItemSpec{Id: itemID}
+	sim := newTestCasterSim(items, nil)
+	caster := sim.Raid.Parties[0].Players[0].(*testCaster)
+	target := sim.Encounter.ActiveTargetUnits[0]
+	base := caster.GetBaseStats()[stats.SpellCritPercent]
+	if base <= 0 {
+		t.Fatalf("the caster's class has no base spell crit")
+	}
+	caster.AddStatsDynamic(sim, stats.Stats{stats.SpellCritPercent: 40, stats.Intellect: 2000})
+
+	damage := mustGetSpell(t, caster, strike)
+	for range casts {
+		damage.Cast(sim, target)
+	}
+	settleChains(t, sim)
+	metrics := damage.SpellMetrics[target.UnitIndex]
+	if metrics.Misses != 0 {
+		t.Errorf("the hit missed %d times in %d, want never", metrics.Misses, casts)
+	}
+	if rate := 100 * float64(metrics.Crits) / casts; math.Abs(rate-base) > 0.5 {
+		t.Errorf("the hit crit %.2f%% of the time at %.2f%% spell crit, want the class base %.2f%%", rate, caster.GetStat(stats.SpellCritPercent), base)
+	}
+	hit := (metrics.TotalDamage - metrics.TotalCritDamage) / float64(metrics.Hits)
+	if crit := metrics.TotalCritDamage / float64(metrics.Crits); math.Abs(crit/hit-2) > 1e-9 {
+		t.Errorf("a crit dealt %v× a hit, want 2×", crit/hit)
 	}
 }

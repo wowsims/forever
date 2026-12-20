@@ -281,8 +281,8 @@ dps_results: {
 dps_results: {
  key: "TestFFB-AllItems-CloakofFire-14134"
  value: {
-  dps: 884.96352
-  tps: 913.69195
+  dps: 880.42515
+  tps: 908.72285
  }
 }
 dps_results: {

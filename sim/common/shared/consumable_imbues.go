@@ -83,7 +83,8 @@ func registerTemporaryEnchantCombatSpell(character *core.Character, consumable c
 	})
 	config.Name = consumable.Name
 	config.ActionID = core.ActionID{ItemID: consumable.Id}
-	attachProcDamage(character, &config, spellDataProcDamageSpell(character, damage, true))
+	// An imbue's hit takes the table its school gives: no log has measured one with no defense type.
+	attachProcDamage(character, &config, procDamageSpell(character, damage, true, false))
 
 	character.MakeProcTriggerAura(config)
 }

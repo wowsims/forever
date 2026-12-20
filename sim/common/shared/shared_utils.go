@@ -763,18 +763,28 @@ func withProcEnergize(character *core.Character, row *spelldata.Spell, handler c
 // cast of its own, and its hits reach the damage listeners as a proc's do. A spell that states Always Hit
 // rolls no miss, dodge or parry (EV-0164), and crits the way damage to its own caster does.
 func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell, asProc bool) core.SpellConfig {
+	return procDamageSpell(character, damage, asProc, asProc)
+}
+
+// With noDefenseRule, a direct hit with no defense type keeps none and rolls no hit table (EV-0289,
+// EV-0324). An on-use item's own spell takes the table its school gives.
+func procDamageSpell(character *core.Character, damage *spelldata.Spell, asProc, noDefenseRule bool) core.SpellConfig {
 	config := spelldata.SpellConfig(&character.Unit, damage, damageShape(damage), castBy(asProc))
 	// A spell whose mechanic is stun misses a stun-immune target whole, its damage included (EV-0088).
 	if damage.IsStun() {
 		config.Flags |= core.SpellFlagStun
 	}
 
-	defenseType := damageDefenseType(config.DefenseType, config.SpellSchool, false)
-	config.DefenseType = defenseType
+	effect, periodic := damage.ProcDamageEffect(), damage.PeriodicDamageEffect()
+	baseCrit := noDefenseRule && effect.Type == dbcenums.E_SCHOOL_DAMAGE && damage.DefenseTypeCore() == core.DefenseTypeNone &&
+		periodic == spelldata.NilEffect
+	if !baseCrit {
+		config.DefenseType = damageDefenseType(config.DefenseType, config.SpellSchool, false)
+	}
+	defenseType := config.DefenseType
 	outcome := damageOutcome(defenseType, damage.CannotCrit(), ProcDamageOutcomes[damage.ID])
 	application := damageOutcome(defenseType, true, OutcomeDefault)
 	alwaysHits := damage.AlwaysHits()
-	effect := damage.ProcDamageEffect()
 	// A proc's hit on the magic defense type is a spell hit, so a listener on spell damage that hears
 	// procs hears it. Defense types in EV-0149, EV-0161.
 	if asProc && damage.DefenseTypeCore() == core.DefenseTypeMagic {
@@ -799,6 +809,13 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 			hitOutcome, applicationOutcome = spell.OutcomeAlwaysHit, spell.OutcomeAlwaysHit
 			return
 		}
+		if baseCrit {
+			hitOutcome = spell.OutcomeBaseSpellCrit
+			if damage.CannotCrit() {
+				hitOutcome = spell.OutcomeAlwaysHit
+			}
+			return
+		}
 		if alwaysHits {
 			hitOutcome, applicationOutcome = casterDamageOutcome(spell, damage.CannotCrit()), spell.OutcomeAlwaysHit
 			return
@@ -809,7 +826,6 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 	single := make(core.SpellResultSlice, 1)
 	creatureTypes := damage.TargetCreatureTypes()
 	onLanding := bothAfter(bothAfter(debuffOnLanding(character, damage), stunOnLanding(character, damage)), leechOnLanding(character, config, effect))
-	periodic := damage.PeriodicDamageEffect()
 	if periodic == spelldata.NilEffect {
 		multiTarget := effect.HitsAnArea() || effect.ChainTargets > 1
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
@@ -1408,7 +1424,7 @@ func NewSpellDataPeriodicDamageOnUse(itemID int32) {
 // the same spell.
 func periodicDamageSpell(character *core.Character, itemID int32, row *spelldata.Spell) core.SpellConfig {
 	periodic := row.FirstAura(dbcenums.A_PERIODIC_TRIGGER_SPELL)
-	damageConfig := spellDataProcDamageSpell(character, spelldata.MustFind(periodic.TriggerID), true)
+	damageConfig := procDamageSpell(character, spelldata.MustFind(periodic.TriggerID), true, true)
 	damageConfig.VersusBonus = RegisterVersus(character, core.ActionID{ItemID: itemID}, proto.VersusEffectKind_VersusEffectKindDamage, row)
 	damage := character.RegisterSpell(damageConfig)
 

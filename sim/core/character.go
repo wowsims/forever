@@ -556,6 +556,7 @@ func (character *Character) Finalize() {
 
 	character.Unit.finalize()
 	character.basePhysicalCritPercent = character.baseStats[stats.PhysicalCritPercent]
+	character.baseSpellCritPercent = character.baseStats[stats.SpellCritPercent]
 	character.critPerAgility = character.GetStatDependencyCoeff(stats.Agility, stats.PhysicalCritPercent)
 
 	character.majorCooldownManager.finalize()
