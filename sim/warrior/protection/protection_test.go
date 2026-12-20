@@ -87,7 +87,7 @@ var DefaultOptions = &proto.Player_ProtectionWarrior{
 }
 
 var DefaultProtectionTalents = "04-05050005-050530120301021351"
-var OffensiveProtectionTalents = "3-0505000501-050032120331021351"
+var OffensiveProtectionTalents = "103-0505000500-050032120331021351"
 
 var DefaultConsumables = &proto.ConsumesSpec{
 	OffensivePotId: 250943, // Major Frenzy Potion
