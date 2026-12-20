@@ -177,17 +177,17 @@ export const DefaultRotation = WeaveAPLRotation;
 // The simple rotation of the spec's defaults.
 export const SimpleRotation = PresetUtils.makePresetSimpleRotation('Simple', Spec.SpecHunter, Defaults.simpleRotation!);
 
-const build = (name: string, json: any, gear: PresetUtils.PresetGear): PresetUtils.PresetBuild =>
-	PresetUtils.makePresetBuildFromSiml(name, Spec.SpecHunter, json, { gear });
+const build = (name: string, json: any, gear: PresetUtils.PresetGear, epWeights: PresetUtils.PresetEpWeights): PresetUtils.PresetBuild =>
+	PresetUtils.makePresetBuildFromSiml(name, Spec.SpecHunter, json, { gear, epWeights });
 
 // Only Survival has a weave build: Beast Mastery deals more damage shooting from range, and a weave's talents put most
 // points into Survival.
 export const Builds = [
-	build('SV Weave', SvWeaveBuild, PreBisWeaveGear),
-	build('MM', MmBuild, PreBisTurretGear),
-	build('BM', BmBuild, PreBisTurretGear),
-	build('SV', SvBuild, PreBisTurretGear),
-	build('SV Melee', SvMeleeBuild, PreBisMeleeGear),
+	build('SV Weave', SvWeaveBuild, PreBisWeaveGear, WeaveEpWeights),
+	build('MM', MmBuild, PreBisTurretGear, TurretEpWeights),
+	build('BM', BmBuild, PreBisTurretGear, TurretEpWeights),
+	build('SV', SvBuild, PreBisTurretGear, TurretEpWeights),
+	build('SV Melee', SvMeleeBuild, PreBisMeleeGear, MeleeEpWeights),
 ];
 
 // Each build's talents, under its name.
