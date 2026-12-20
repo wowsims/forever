@@ -594,6 +594,7 @@ enum CreatureFamily {
 	CreatureFamilyDinosaur = 17;
 	CreatureFamilySerpentine = 18;
 	CreatureFamilyElf = 19;
+	CreatureFamilyWinged = 20;
 }
 
 // Where and when an effect is stronger: the game files' terrain area groups (SpellCastingRequirements.RequiredAreasID),

@@ -513,8 +513,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-ElectrifiedDagger-19100"
  value: {
-  dps: 802.07312
-  tps: 593.42513
+  dps: 802.02018
+  tps: 593.38755
   hps: 45.08917
  }
 }
@@ -791,6 +791,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralCat-AllItems-FarrakiKris-274647"
+ value: {
+  dps: 744.92751
+  tps: 552.85925
+  hps: 45.08917
+ }
+}
+dps_results: {
  key: "TestFeralCat-AllItems-Felstriker-12590"
  value: {
   dps: 806.88811
@@ -927,6 +935,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralCat-AllItems-Galgann'sFirehammer-9419"
+ value: {
+  dps: 744.92751
+  tps: 552.85925
+  hps: 45.08917
+ }
+}
+dps_results: {
  key: "TestFeralCat-AllItems-GauntletsoftheSea-8346"
  value: {
   dps: 843.88459
@@ -1055,6 +1071,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralCat-AllItems-Gutwrencher-5616"
+ value: {
+  dps: 777.03984
+  tps: 575.64545
+  hps: 44.93667
+ }
+}
+dps_results: {
  key: "TestFeralCat-AllItems-HammerofExpertise-8708"
  value: {
   dps: 781.37463
@@ -1145,9 +1169,17 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-HookfangShanker-11635"
  value: {
-  dps: 781.17122
-  tps: 578.59228
+  dps: 781.2138
+  tps: 578.62251
   hps: 45.08917
+ }
+}
+dps_results: {
+ key: "TestFeralCat-AllItems-HowlingHide-284262"
+ value: {
+  dps: 857.71085
+  tps: 632.94118
+  hps: 45.07222
  }
 }
 dps_results: {
@@ -1265,9 +1297,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-Jom-jom'sGabbar-274952"
  value: {
-  dps: 760.00565
-  tps: 563.43509
-  hps: 44.81806
+  dps: 757.69199
+  tps: 561.8033
+  hps: 44.88583
  }
 }
 dps_results: {
@@ -1811,6 +1843,14 @@ dps_results: {
  value: {
   dps: 787.99289
   tps: 583.43567
+  hps: 45.08917
+ }
+}
+dps_results: {
+ key: "TestFeralCat-AllItems-SpireofHakkar-10844"
+ value: {
+  dps: 795.70373
+  tps: 588.88048
   hps: 45.08917
  }
 }

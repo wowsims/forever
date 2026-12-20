@@ -8,8 +8,8 @@
   Tough Love and the Rend procs among them; magic procs never do. Mongoose Bite and Mocking Blow are not settled: thin
   samples here read above one roll, a larger separate count reads one. Summon Hawk's hits roll the ranged weapon once. A
   rogue's Shank rolls the off-hand weapon and equip procs once, the main-hand weapon never and Windfury Totem once;
-  Torturing Poker, which procs only from its own hand's hits, never procs from it. A paladin's Holy Strike rolls the
-  main-hand weapon's chance-on-hit procs and its combat enchant once, at about a white swing's chance, also when
+  Torturing Poker held in the off hand never procs from it, while one in the main hand does (EV-0322). A paladin's Holy Strike rolls the main-hand weapon's
+  chance-on-hit procs and its combat enchant once, at about a white swing's chance, also when
   Shieldsworn makes it strike with the shield; Shield Slam and Shield Bash roll neither.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every indexed wearer run of the 24 census weapons: 2,670
   runs in 2,361 reports, too many to list; the examples below name report, fight and time
@@ -355,8 +355,9 @@ gives. Take the interval from 300 draws of whole wearers. Count a run logged in 
 | Torturing Poker | the 11-23 hotfix to hotfix push 114399 |       3 |         205 |     0 |            164 | 0.00 [0.00, 0.00] |
 
 A Shank rolls the off-hand weapon and equip procs once and the main-hand weapon never, in every period since hotfix
-push 114281. The main hand reads 0.00 to 0.04 rolls. Torturing Poker in the off hand, whose proc hears only its own
-hand's hits, never procs from a Shank. After hotfix push 114399 two wearers hold no lone Shank.
+push 114281. The main hand reads 0.00 to 0.04 rolls. Torturing Poker in the off hand never procs from a Shank. A Poker
+hears its own hand's white swings and ability strikes, and a Shank reaches only a main-hand Poker (EV-0322). After
+hotfix push 114399 two wearers hold no lone Shank.
 
 Execute and Mutilate from hotfix push 114313, and Judgement of Command from hotfix push 114399:
 

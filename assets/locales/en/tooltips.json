@@ -114,7 +114,8 @@
 		"dwarf": "Dwarves",
 		"dinosaur": "Dinosaurs",
 		"serpentine": "Serpents",
-		"elf": "Elves"
+		"elf": "Elves",
+		"winged": "Winged enemies"
 	},
 	"proc_rate": {
 		"chance": "Proc chance: {{rate}}%",

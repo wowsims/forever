@@ -369,6 +369,9 @@
 						},
 						"elf": {
 							"type": "string"
+						},
+						"winged": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
@@ -392,7 +395,8 @@
 						"dwarf",
 						"dinosaur",
 						"serpentine",
-						"elf"
+						"elf",
+						"winged"
 					]
 				},
 				"area_types": {

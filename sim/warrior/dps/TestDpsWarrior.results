@@ -120,8 +120,8 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-ArcaniteChampion-12790"
  value: {
-  dps: 586.49197
-  tps: 506.33517
+  dps: 573.47391
+  tps: 496.18238
   dtps: 2.97707
   hps: 25.55222
  }
@@ -273,10 +273,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-BladeofHanna-2801"
  value: {
-  dps: 534.9355
-  tps: 470.38456
+  dps: 536.61158
+  tps: 471.55052
   dtps: 2.97707
-  hps: 33.99056
+  hps: 34.05833
  }
 }
 dps_results: {
@@ -462,8 +462,8 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-ClawofCelebras-17738"
  value: {
-  dps: 558.3413
-  tps: 490.67516
+  dps: 558.37766
+  tps: 490.70425
   dtps: 2.97707
   hps: 48.88472
  }
@@ -471,8 +471,8 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-ClaymoreofTwoMoons-280080"
  value: {
-  dps: 531.66442
-  tps: 465.25047
+  dps: 536.78406
+  tps: 469.32027
   dtps: 2.97707
   hps: 26.85694
  }
@@ -529,6 +529,15 @@ dps_results: {
   tps: 534.44179
   dtps: 2.97707
   hps: 45.39417
+ }
+}
+dps_results: {
+ key: "TestDpsWarrior-AllItems-DarkIronRifle-16004"
+ value: {
+  dps: 575.6752
+  tps: 505.71119
+  dtps: 2.94371
+  hps: 45.05528
  }
 }
 dps_results: {
@@ -633,10 +642,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Demonfork-12621"
  value: {
-  dps: 593.29531
-  tps: 516.21515
+  dps: 593.16407
+  tps: 516.12427
   dtps: 2.94371
-  hps: 46.21167
+  hps: 46.94806
  }
 }
 dps_results: {
@@ -1029,10 +1038,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Eskhandar'sLeftClaw-18202"
  value: {
-  dps: 586.20846
-  tps: 512.95994
+  dps: 587.73348
+  tps: 514.55804
   dtps: 2.97707
-  hps: 51.44333
+  hps: 51.34167
  }
 }
 dps_results: {
@@ -1261,12 +1270,21 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDpsWarrior-AllItems-Galgann'sFirehammer-9419"
+ value: {
+  dps: 540.8455
+  tps: 477.32125
+  dtps: 2.94371
+  hps: 43.75056
+ }
+}
+dps_results: {
  key: "TestDpsWarrior-AllItems-GargoyleShredderTalons-13399"
  value: {
-  dps: 567.19683
-  tps: 499.17623
+  dps: 566.30878
+  tps: 498.75575
   dtps: 2.97707
-  hps: 48.52889
+  hps: 48.495
  }
 }
 dps_results: {
@@ -1389,10 +1407,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Hameya'sSlayer-15814"
  value: {
-  dps: 559.26709
-  tps: 489.91413
+  dps: 559.85701
+  tps: 491.40313
   dtps: 2.94371
-  hps: 44.91972
+  hps: 44.90278
  }
 }
 dps_results: {
@@ -1434,10 +1452,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-HanzoSword-8190"
  value: {
-  dps: 552.84156
-  tps: 485.53764
+  dps: 555.92391
+  tps: 488.00422
   dtps: 2.94371
-  hps: 50.08778
+  hps: 50.20639
  }
 }
 dps_results: {
@@ -1513,6 +1531,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDpsWarrior-AllItems-HowlingHide-284262"
+ value: {
+  dps: 584.33445
+  tps: 512.14309
+  dtps: 2.94371
+  hps: 44.95361
+ }
+}
+dps_results: {
  key: "TestDpsWarrior-AllItems-Hurricane-2824"
  value: {
   dps: 575.6752
@@ -1528,6 +1555,15 @@ dps_results: {
   tps: 521.27697
   dtps: 2.94371
   hps: 45.52972
+ }
+}
+dps_results: {
+ key: "TestDpsWarrior-AllItems-IchorSpitter-17002"
+ value: {
+  dps: 576.64508
+  tps: 503.93947
+  dtps: 2.94371
+  hps: 43.31
  }
 }
 dps_results: {
@@ -2271,8 +2307,8 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-SoulBreaker-13408"
  value: {
-  dps: 551.7678
-  tps: 485.24851
+  dps: 551.69844
+  tps: 485.19302
   dtps: 2.94371
   hps: 48.83389
  }
@@ -2289,10 +2325,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-SpiritofEskhandar"
  value: {
-  dps: 647.50931
-  tps: 563.7196
+  dps: 649.47009
+  tps: 565.5203
   dtps: 3.05948
-  hps: 58.7125
+  hps: 58.865
  }
 }
 dps_results: {
@@ -2455,6 +2491,15 @@ dps_results: {
   tps: 507.5313
   dtps: 2.94371
   hps: 44.95361
+ }
+}
+dps_results: {
+ key: "TestDpsWarrior-AllItems-Teebu'sBlazingLongsword-1728"
+ value: {
+  dps: 628.81089
+  tps: 545.79083
+  dtps: 2.94371
+  hps: 40.97167
  }
 }
 dps_results: {
@@ -2860,6 +2905,15 @@ dps_results: {
   tps: 439.0826
   dtps: 2.97707
   hps: 25.97583
+ }
+}
+dps_results: {
+ key: "TestDpsWarrior-AllItems-XorothianFirestick-18755"
+ value: {
+  dps: 578.26526
+  tps: 507.6553
+  dtps: 2.94371
+  hps: 45.00444
  }
 }
 dps_results: {

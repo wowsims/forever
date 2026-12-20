@@ -1,8 +1,9 @@
 # EV-0183: Proc rates of fifteen weapons from the second 2026-11-22 sweep
 
 - Claim: each weapon below procs at the rate its section gives, priced on the weapon base speed of each hit that rolls
-  it; Glacial Blade's, Hedgecutter's, Mug O' Hurt's, Searing Needle's, The Unstoppable Force's and Venom Web Fang's
-  rates are measured, and the others observed.
+  it; Electrified Dagger's, Flesh Piercer's, Frightskull Shaft's, Gargoyle Shredder Talons', Glacial Blade's,
+  Hedgecutter's, Mug O' Hurt's, Searing Needle's, The Unstoppable Force's and Venom Web Fang's rates are measured, and
+  the others observed.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each weapon's section lists, from
   every wearer stream on disk for the 15 weapons; 193 reports in all for them, of the count's 3,714
 - Game build: 1.60.1.70862 to 1.60.1.71037 by report date (70888 from 2026-11-10 15:11 UTC in the US and 2026-11-11
@@ -11,11 +12,12 @@
   The sim's database is 1.60.1.71037, push 114332; the hotfix each player ran is not recorded
 - Date: 2026-11-06 to 2026-11-22
 - Pull request: #1180
-- Later count: Electrified Dagger, §Count of the 2026-11-13 to 2026-11-26 reports
 - Later count: Glacial Blade, §Count of the 2026-11-13 to 2026-12-02 reports
 - Later count: Hedgecutter, §Count of the 2026-11-24 to 2026-12-14 reports
 - Later count: Darkmist Dirk, Searing Needle, The Unstoppable Force and Venom Web Fang, §Count of the 2026-11-08 to
   2026-12-18 reports
+- Later count: Electrified Dagger, Flesh Piercer, Frightskull Shaft and Gargoyle Shredder Talons, §Count of the
+  2026-11-05 to 2026-12-19 reports
 
 ## Method
 
@@ -61,9 +63,6 @@ Rate is the override row's rate. The one-hand white and specials columns give th
 | Weapon                    |   Item | Rate | Call     | All hits [95%]    |   Procs / hits | Wearers | One-hand white | Specials  |
 | ------------------------- | -----: | ---: | -------- | ----------------- | -------------: | ------: | -------------- | --------- |
 | Bloodpike                 |  13057 |  0.9 | observed | 0.90 [0.77, 0.96] |    170 / 3,533 |      13 | 0.85 (57)      | 0.70 (30) |
-| Flesh Piercer             |   3336 | 0.95 | observed | 0.95 [0.85, 1.04] |   519 / 16,313 |      20 | -              | 0.88 (65) |
-| Frightskull Shaft         |  14531 |    3 | observed | 3.02 [2.93, 3.16] |  1,036 / 6,046 |       6 | 2.78 (254)     | -         |
-| Gargoyle Shredder Talons  |  13399 | 2.05 | observed | 2.06 [1.82, 2.19] |    282 / 4,556 |       5 | -              | -         |
 | Mug O' Hurt               |   4090 | 2.15 | measured | 2.13 [2.01, 2.23] |    590 / 9,774 |       9 | 1.90 (80)      | 1.72 (21) |
 | Naraxis' Fang             |   4449 |  2.1 | observed | 2.11 [2.02, 2.31] |    357 / 6,337 |       8 | 2.68 (2)       | 3.07 (19) |
 | Needletooth's Needletooth | 282703 |    4 | observed | 3.98 [3.86, 4.18] | 1,353 / 12,012 |      10 | -              | 2.76 (21) |
@@ -125,105 +124,123 @@ R8LnATFfcY4KZmv1 1-7; W6zPpYJAyqaNXGkZ 10-12; gyAGh1VjcqTLnJf7 1-7, 9-17, 19-23,
 137-140, 142-150, 152, 154, 156-157, 159; hf1pF42aPHMv9kLX 15-20, 22, 24-36; m6JcKDxyVanQj3CY 1-7; m9PR7jgA6xDwnt8J
 1-2, 5-8, 10; r1tJ39Xp7M8byN64 7-8, 10-11; wL9nrZqGN71QTcKk 1-6.
 
-## Electrified Dagger (item 19100, spell 23592): 1.35, observed
+## Electrified Dagger (item 19100, spell 23592): 1.3, measured
 
-- Count: §Count of the 2026-11-13 to 2026-11-26 reports
+- Count: §Count of the 2026-11-05 to 2026-12-19 reports
 
-979 procs on 24,050 rolling hits, 15 wearers, 23 runs, in the main hand or the off hand: all hits 1.36 [1.27, 1.46].
-Neither the one-hand white swings nor the specials reach 50 procs, so no lone-unit rate checks the all-hits rate.
-
-- Observed: no lone-unit rate checks the rate. Every wearer is a rogue.
-- One-hand white: none.
-- Dual-wield white, which sets no rate: 1.33 [1.23, 1.48], 240 procs on 6,013 lone units, 15 wearers.
-- Specials: 1.10 [0.62, 1.82], 15 procs on 454 lone units, 4 wearers (a Poisson interval: under 5 wearers).
-- No paladin wears it in the count.
-- Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 148 isolated hits.
-- Swapped stretches: dropping them (13 active minutes, 1% of hits, in 2 runs) moved the read from 1.34 to 1.36.
-- Reports from 2026-11-17 to 2026-11-26.
-
-Across the 2026-11-23 hotfix, which sets no rate:
-
-- The reports before 2026-11-24 01:00 UTC read 1.30 [1.17, 1.44], 447 procs, 10 wearers.
-- The reports from then on read 1.40 [1.29, 1.52], 532 procs, 7 wearers.
-
-| Class | Wearers | Procs |   Hits |  PPM |
-| ----- | ------: | ----: | -----: | ---: |
-| Rogue |      15 |   979 | 24,050 | 1.36 |
-
-Reports and fights: 26RK9CBMPd3hHLm1 1, 3; 4P6DwTZCpKhA2fRx 1-6; 6FGBpCzVjqbXL8aY 1-6; 6nDXNY3H2gc4JdCL 1-3;
-83zLZQ4mYRPVrWaw 1-2; B6JLrnWKF9htyjv2 1; DH46zMyNxbfvRB3d 1; HG9xpPjdkr3VM8zt 1-2; Hg3j9FQxmNGP2DZM 3; JWwXvLm1C9TgGykB
-2; NjA7nRMvt2y3BqdQ 3-4; Pz3XcdNk8xCRjaTA 11-14, 16-20, 22-25, 27-30, 32-38, 40-49, 51-78, 80-84, 86-89, 91-97;
-QHqPwymAX4rLv6at 1-2; WqfyDhVHxT93Q7Pt 25-30; ZrYG8vXWTC6F4yQh 2-4; gCH7z2k6DnpjF4df 1-3; gLZ3CQrKAJvVXFY8 1;
-gRWbpVBwcJxPjKZ1 4; mDtg7CTxPqhKzGvQ 1; mr8DVQNXZ7CTJK6y 2-4; mvpgNjDRWKkXJ2tM 2; tPbh63Rc4J8xdv1Q 1-9; x8DrRH6NKhac7QZv
-1-3.
-
-## Flesh Piercer (item 3336, spell 18078): 0.95, observed
-
-519 procs on 16,313 rolling hits, 20 wearers, 26 runs, in the main hand or the off hand: all hits 0.95 [0.85, 1.04].
+7,076 procs on 177,455 rolling hits, 121 wearers, 124 runs, in the main hand or the off hand: all hits 1.317 [1.290,
+1.342]. The read sits just under 1.325, the edge between 1.3 and 1.35.
 
 - Rate: all hits, which the specials rate agrees with.
-- Observed: the interval is wider than 10% of the rate.
-- One-hand white: none.
-- Dual-wield white, which sets no rate: 0.87 [0.77, 0.99], 161 procs on 5,581 lone units, 19 wearers.
-- Specials: 0.88 [0.53, 1.14], 65 procs on 2,217 lone units, 11 wearers. Sinister Strike gives 61 procs on 1,850 of
-  them.
-- Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 147 isolated hits.
-- Swapped stretches: dropping them (59 active minutes, 9% of hits, in 4 runs) moved the read from 0.87 to 0.95.
-- Reports from 2026-11-07 to 2026-11-22.
+- Classes: 2 warriors give 0.6% of the rolling hits, and rogues give the rest.
+- One-hand white swings: 1.881 [0.860, 3.570], 9 procs on 158 lone units, 1 wearer (a Poisson interval: under 5
+  wearers), under 50 procs.
+- Specials: 1.316 [1.003, 1.631], 94 procs on 2,359 lone units, 41 wearers.
+- Dual-wield white swings, which set no rate: 1.269 [1.201, 1.340], 1,569 procs on 40,819 lone units, 116 wearers.
+- Hands: 44 runs in the main hand and 80 in the off hand.
+- Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 887 isolated hits.
+- Paladins: left out of the rate.
+- Swapped stretches: dropping them (78 active minutes, 1% of hits, in 8 runs) moved the read from 1.314 to 1.317.
+- Game build: 1.60.1.71139 in 26 reports, 71346 in 52, 71427 in 29 and 71542 in 3.
+
+| Class   | Wearers | Procs |    Hits |  PPM |
+| ------- | ------: | ----: | ------: | ---: |
+| Rogue   |     119 | 7,042 | 176,454 | 1.32 |
+| Warrior |       2 |    34 |   1,000 | 1.12 |
+
+110 reports from 2026-11-28 to 2026-12-18. The 10 with the most procs, with their fights: qat2YG61KH4BcJNy 9-23, 25,
+27-45, 47-96, 98-126, 128-145; pgZFzjLMGH2Pwk7y 1-34, 36-80, 82-100, 102-110, 112-122, 124; BrvJkaLAKQ64zmPn 2-28,
+30-31, 33-46, 48, 50-100, 102, 104-105, 107-131, 133-232, 234-236; qDf8a3LXpTJPcnk7 1-26, 28-36, 38-58, 60-84;
+AnYFt6gvPdfr9GXN 4-77; XqCdpgKz973ABHym 1, 3-21, 23-51, 53-59, 61-62, 64-136; dbvxCjzHY8X7TmqF 2-23, 25-43, 45-46,
+48-69, 71-72, 74-88; Kj9pbc7nZMwJ6zm8 1-7, 10, 12-29; RQvkaLFr2NJ9G6A1 8-42, 44, 46-84, 86-94, 96-97, 100-103;
+VX6jAMyL7p9NqcKG 22-40, 42-75.
+
+## Flesh Piercer (item 3336, spell 18078): 0.95, measured
+
+- Count: §Count of the 2026-11-05 to 2026-12-19 reports
+
+1,049 procs on 32,084 rolling hits, 54 wearers, 55 runs, in the main hand or the off hand: all hits 0.954 [0.891,
+1.016].
+
+- Rate: all hits, which the specials rate agrees with.
+- One-hand white swings: 1.488 [0.792, 2.545], 13 procs on 255 lone units, 2 wearers (a Poisson interval: under 5
+  wearers), under 50 procs.
+- Specials: 0.889 [0.635, 1.155], 97 procs on 3,186 lone units, 27 wearers.
+- Dual-wield white swings, which set no rate: 0.897 [0.817, 0.987], 490 procs on 15,954 lone units, 50 wearers.
+- Hands: 28 runs in the main hand, 24 in the off hand and 3 in both.
+- Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 459 isolated hits.
+- Paladins: left out of the rate.
+- Swapped stretches: dropping them (122 active minutes, 10% of hits, in 7 runs) moved the read from 0.880 to 0.954.
+- Game build: 1.60.1.70862 in 2 reports, 70862 or 70888 in 1 (between the US and the EU dates), 70938 in 7, 70959 in 5,
+  71037 in 8, 71037 or 71091 in 2 (between the US and the EU dates), 71091 in 3, 71139 in 13, 71309 in 10, 71346 in 3
+  and 71427 in 1.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
-| Rogue   |      18 |   498 | 15,760 | 0.95 |
-| Warrior |       1 |    20 |    535 | 1.12 |
-| Hunter  |       1 |     1 |     17 | 1.73 |
+| Rogue   |      46 |   998 | 30,898 | 0.94 |
+| Warrior |       2 |    36 |    826 | 1.27 |
+| Hunter  |       5 |     9 |    215 | 1.22 |
+| Shaman  |       1 |     6 |    145 | 1.21 |
 
-Reports and fights: 12xHrDfyTcWRk9M4 1-2, 4-5; 1KtWbHDQdyZAwrfa 1-19; 1grJhFB7DP6Nd2Wj 1-8; 2PtRnKzqJDMvG6rX 1-2;
-7kxNnWGw2FzfLJtR 5-8; 7qGfC4xYgJz91Qmw 1-6; 93ygXAq67nFGMxBh 1-3; AbBcj4dL7yXVzCft 1-3; B8APxj1fHGLRpz7k 1, 3;
-Ccarqm7TZDg4kxJW 1-4; D2p7zZ86V4KBGgrM 1-10; DpGahT9jyNQW42BK 1-12; GcjZ39HkxPXBAq7v 1-2; QNT4bZ6HB71mdaAF 1-8;
-RC9LfKAhdmV8J2nH 1-21; XGtYA7qMNQk39ZD1 1-7, 9-11; Z68xDjRV2H3JtWfq 1; b6QHjXT2GF7A1YPr 1-8; bKfP317hkVcdG6LH 1-3;
-bRDCX4NtdJKaxWhH 1-2; cG82vnXYjAVaTN1z 1-4; d1ZzbXAgTBjLMNfY 1-16; dV1C9qMBN7bZkcna 1-2; n7fPc4YgR3jBKGqd 1-5;
-vPwpdrLM7tn3f4Wh 1; x4hVmK9AH817JPbW 1-15.
+55 reports from 2026-11-07 to 2026-12-17. The 10 with the most procs, with their fights: qg8hFPkMNXKWV12m 1-4;
+bGB7KqtYjPpNTkdh 1-4; 2yC3K1gBkHbaYPmw 1-2, 4-7; GfCpHTjgh2VKc8nP 1-17; 2YQW6GkZNpw7g1Ba 1-4; b6QHjXT2GF7A1YPr 1-8;
+x4hVmK9AH817JPbW 1-15; 1grJhFB7DP6Nd2Wj 1-8; 3Na8kgvXcAKftB4G 1-15; B8APxj1fHGLRpz7k 1, 3.
 
-## Frightskull Shaft (item 14531, spell 18633): 3, observed
+## Frightskull Shaft (item 14531, spell 18633): 3, measured
 
-1,036 procs on 6,046 rolling hits, 6 wearers, 6 runs, in the main hand: all hits 3.02 [2.93, 3.16].
+- Count: §Count of the 2026-11-05 to 2026-12-19 reports
 
-- Rate: all hits, which the one-hand white rate agrees with.
-- Observed: every wearer is a shaman.
-- One-hand white: 2.78 [2.53, 3.08], 254 procs on 1,615 lone units, 6 wearers.
-- Direct: window [-11, 100] ms, median 0 ms, 98th percentile 0 ms, 217 isolated hits.
-- Swapped stretches: dropping them (13 active minutes, 5% of hits, in 1 run) moved the read from 2.86 to 3.02.
-- The paladin check, which sets no rate: lone white swings 2.97, 33 procs on 196 lone units, 2 wearers.
-- Left out: 1 of 7 runs in Cat or Bear Form.
-- Reports from 2026-11-16 to 2026-11-22.
+13,718 procs on 80,545 rolling hits, 83 wearers, 84 runs, in the main hand: all hits 3.006 [2.958, 3.052].
 
-| Class  | Wearers | Procs |  Hits |  PPM |
-| ------ | ------: | ----: | ----: | ---: |
-| Shaman |       6 | 1,036 | 6,046 | 3.02 |
+- Rate: all hits, which the one-hand white and specials rates agree with.
+- One-hand white swings: 2.956 [2.872, 3.037], 3,376 procs on 20,152 lone units, 82 wearers.
+- Specials: 3.027 [2.723, 3.207], 247 procs on 1,440 lone units, 16 wearers.
+- Two-roll abilities, priced as one roll: 3.22, 35 procs on 192 lone units, left out of the rate.
+- Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 2,986 isolated hits.
+- Paladins: left out of the rate.
+- Left out: 21 of 105 runs in Cat or Bear Form.
+- Swapped stretches: dropping them (62 active minutes, 2% of hits, in 6 runs) moved the read from 2.947 to 3.006.
+- Game build: 1.60.1.70938 in 2 reports, 70959 in 1, 71037 in 3, 71139 in 18, 71309 in 8, 71346 in 24, 71427 in 19 and
+  71542 in 9.
 
-Reports and fights: BCq3RcM6kYdFtGJj 1; BX8n2xTycaKr4CGL 3-15; MRJHKBWt2TCp17PG 1-2, 4-7; Nxznkwgt78HVyvPC 1-10;
-WcCH7rnkQdaLZJ6j 1-3; XfrWGm96NY1BTMng 1-2.
+| Class   | Wearers |  Procs |   Hits |  PPM |
+| ------- | ------: | -----: | -----: | ---: |
+| Shaman  |      76 | 11,662 | 69,056 | 2.98 |
+| Warrior |       7 |  2,056 | 11,489 | 3.16 |
 
-## Gargoyle Shredder Talons (item 13399, spell 1320824): 2.05, observed
+84 reports from 2026-11-15 to 2026-12-19. The 10 with the most procs, with their fights: GJ62D7YhjdAWtKFx 9-17, 19-41,
+43-88, 92; 8DCNygzfL2tbPvRx 6-7, 9-15, 17-23, 25-41, 43-56, 58-64; GzvDm2PwkFLXBbcq 14-39; bHtJqTWwnAZGD3KV 2, 4-22,
+24-34, 36-58; VJagC8KWvxz3tDZN 21-86; RHV7waD6bJq8y9pv 1-37; wgQCrqTbZhFf6Ldc 1-5, 7-23, 25-41; 86gHNbLMkJa71T9h 1-25,
+27-55; NYTbnHQjMgvF4xXk 2-21, 23-39, 41-73; jLTg9tW4bAfrYwDc 6-7, 9-16.
 
-282 procs on 4,556 rolling hits, 5 wearers, 5 runs, in the off hand: all hits 2.06 [1.82, 2.19]. Neither the one-hand
-white swings nor the specials reach 50 procs, so no lone-unit rate checks the all-hits rate.
+## Gargoyle Shredder Talons (item 13399, spell 1320824): 2, measured
 
-- Observed: no lone-unit rate checks the rate. The interval is wider than 10% of the rate.
-- One-hand white: none.
-- Dual-wield white, which sets no rate: 1.92 [1.60, 2.29], 124 procs on 2,153 lone units, 4 wearers (a Poisson
-  interval: under 5 wearers).
-- Direct: window [-10, 100] ms, median 0 ms, 98th percentile 0 ms, 83 isolated hits.
-- Swapped stretches: dropping them (37 active minutes, 18% of hits, in 2 runs) moved the read from 1.69 to 2.06.
-- Reports from 2026-11-16 to 2026-11-22.
+- Count: §Count of the 2026-11-05 to 2026-12-19 reports
 
-| Class   | Wearers | Procs |  Hits |  PPM |
-| ------- | ------: | ----: | ----: | ---: |
-| Rogue   |       3 |   144 | 2,391 | 2.01 |
-| Warrior |       2 |   138 | 2,165 | 2.13 |
+6,111 procs on 101,134 rolling hits, 119 wearers, 120 runs, in the main hand or the off hand: all hits 2.008 [1.955,
+2.059].
 
-Reports and fights: Kjk8dnN3y7BDhYAg 20; Qr9PmCnptRWMjN7k 27-31; d1vn7jt4RH2ZmLAB 1-2, 4-9; fMLcHzyZvt7QTCmg 1-9;
-ra2vD4ZnN79zkGbj 1.
+- Rate: all hits, which the lone Shank rate agrees with.
+- Lone Shank: 1.935 [1.739, 2.131], 477 procs on 8,191 lone units, 73 wearers.
+- One-hand white swings: none. Every wearer holds a weapon in each hand.
+- Dual-wield white swings, which set no rate: 1.837 [1.767, 1.906], 3,173 procs on 57,399 lone units, 116 wearers.
+- Hands: 120 runs in the off hand.
+- Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 2,167 isolated hits.
+- Paladins: left out of the rate.
+- Swapped stretches: dropping them (37 active minutes, 1% of hits, in 4 runs) moved the read from 2.001 to 2.008.
+- Game build: 1.60.1.70938 in 1 report, 71037 in 3, 71091 in 1, 71139 in 20, 71309 in 8, 71346 in 36, 71427 in 37 and
+  71542 in 12.
+
+| Class   | Wearers | Procs |   Hits |  PPM |
+| ------- | ------: | ----: | -----: | ---: |
+| Rogue   |      73 | 4,388 | 73,886 | 1.97 |
+| Warrior |      23 | 1,283 | 20,754 | 2.05 |
+| Hunter  |      23 |   440 |  6,494 | 2.25 |
+
+118 reports from 2026-11-16 to 2026-12-19. The 10 with the most procs, with their fights: NdpRBnk3TGc1y9xf 16-38, 40-67,
+69-86; 8tnqgNCRTpakb1Mh 1-3, 5-21, 23, 26-75; k7ZFLbP2QBn4cG96 4-15, 17-22, 24-29, 31-36; kZRTWLqH8vtMV6Pa 8-26, 28-82;
+DV6hqvn1yWZ8m4aH 9-22, 24-55, 57-70, 72-77, 79-89; xfKX9k3YtZQ2Cw8D 1-9, 11-42, 44-54; PFnAty7fxJjZTha6 6-45, 47-65;
+W9Gp4BgwtfKaJcRm 7-85; 3Z4Dfv1jtzVnPakH 1-34, 36-44; Lx8kvt97T4FwHmbj 5-42.
 
 ## Glacial Blade (item 19099, spell 18398): 1.35, measured
 
@@ -504,20 +521,6 @@ kdgZLHTjybGntPaB 1-11; ZqLW6zDFJbdtr4YA 2-10.
 cCtPywWMnYZL8RNx 90-98, 100-144; dFamp7jv6fGWJkAR 1-5, 7-10, 12-19; jJk4mv8Acfdt3BMr 1; b1ZxqrmHWn48MYQ9 1-3;
 2acq1mKhtkNBLCJH 1-4; LrDNmf1bgjkJy9cZ 1-6; jtyLDpHcr2VFYqCM 1-3; fCwjBZzcTqhMDGkF 1-4; 9nKGxYHVDhvApL83 3-4.
 
-## Count of the 2026-11-13 to 2026-11-26 reports
-
-- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights the Electrified Dagger section
-  lists, from every wearer stream on disk for it; 353 reports in all for the count, 23 of them for Electrified Dagger
-- Game build: 1.60.1.70938 to 1.60.1.71139 by report date (70959 from 2026-11-17 15:19 UTC, 71037 from 2026-11-20 18:23
-  UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19 UTC in the EU, 71139 from 2026-11-25 19:14 UTC in
-  the US and the EU); 202 reports of the count start after hotfix push 114313 (2026-11-20 23:47 UTC), 20 of them for
-  Electrified Dagger, and 66 after 2026-11-24 01:00 UTC, 11 of them for Electrified Dagger. The sim's item database is
-  1.60.1.71139, push 114448; the hotfix each player ran is not recorded
-- Date: 2026-11-13 to 2026-11-26
-- Pull request: #1262
-
-The count is EV-0221 §Method, run on this weapon.
-
 ## Count of the 2026-11-13 to 2026-12-02 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights the Glacial Blade section lists,
@@ -554,3 +557,15 @@ The count is EV-0136 §Count of the 2026-11-24 to 2026-12-14 reports, run on thi
 - Pull request: #1705
 
 The count is EV-0136 §Count of the 2026-11-08 to 2026-12-18 reports, run on these weapons.
+
+## Count of the 2026-11-05 to 2026-12-19 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3003, 3005 and 3006), every report on disk whose gear
+  snapshots show a wearer of these weapons; 364 reports for them, 6,874 for the whole count
+- Game build: 1.60.1.70862 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
+  dates them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is
+  not recorded
+- Date: 2026-11-07 to 2026-12-19
+- Pull request: #1720
+
+The count is EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports, run on these weapons, with its lone Shank check.

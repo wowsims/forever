@@ -385,8 +385,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-ClawofCelebras-17738"
  value: {
-  dps: 1089.13505
-  tps: 773.28589
+  dps: 1089.16369
+  tps: 773.30622
   hps: 48.91861
  }
 }
@@ -444,6 +444,14 @@ dps_results: {
   dps: 1104.76714
   tps: 784.38467
   hps: 40.12444
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-DarkIronRifle-16004"
+ value: {
+  dps: 1105.7134
+  tps: 785.05651
+  hps: 49.47778
  }
 }
 dps_results: {
@@ -569,9 +577,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Demonfork-12621"
  value: {
-  dps: 1085.90945
-  tps: 770.99571
-  hps: 46.57667
+  dps: 1087.40022
+  tps: 772.05415
+  hps: 47.23361
  }
 }
 dps_results: {
@@ -681,8 +689,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-ElectrifiedDagger-19100"
  value: {
-  dps: 1089.27292
-  tps: 773.38377
+  dps: 1089.22084
+  tps: 773.3468
   hps: 47.34278
  }
 }
@@ -881,9 +889,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Eskhandar'sLeftClaw-18202"
  value: {
-  dps: 1122.50415
-  tps: 796.97795
-  hps: 51.61278
+  dps: 1121.18047
+  tps: 796.03814
+  hps: 51.51111
  }
 }
 dps_results: {
@@ -955,6 +963,14 @@ dps_results: {
  value: {
   dps: 1068.9964
   tps: 758.98744
+  hps: 49.27444
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-FarrakiKris-274647"
+ value: {
+  dps: 1010.48132
+  tps: 717.44174
   hps: 49.27444
  }
 }
@@ -1087,11 +1103,19 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-Galgann'sFirehammer-9419"
+ value: {
+  dps: 1002.19412
+  tps: 711.55782
+  hps: 43.90306
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-GargoyleShredderTalons-13399"
  value: {
-  dps: 1105.94236
-  tps: 785.21907
-  hps: 49.17278
+  dps: 1105.45728
+  tps: 784.87467
+  hps: 49.12194
  }
 }
 dps_results: {
@@ -1199,11 +1223,19 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-Gutwrencher-5616"
+ value: {
+  dps: 1041.35364
+  tps: 739.36108
+  hps: 49.18972
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-Hameya'sSlayer-15814"
  value: {
-  dps: 1045.64129
-  tps: 742.40532
-  hps: 45.20778
+  dps: 1044.48328
+  tps: 741.58313
+  hps: 45.22472
  }
 }
 dps_results: {
@@ -1241,9 +1273,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-HanzoSword-8190"
  value: {
-  dps: 1031.29135
-  tps: 732.21686
-  hps: 50.37583
+  dps: 1031.53378
+  tps: 732.38898
+  hps: 50.35889
  }
 }
 dps_results: {
@@ -1297,9 +1329,17 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-HookfangShanker-11635"
  value: {
-  dps: 1042.5116
-  tps: 740.18324
+  dps: 1042.55453
+  tps: 740.21372
   hps: 51.61278
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-HowlingHide-284262"
+ value: {
+  dps: 1095.94737
+  tps: 778.12263
+  hps: 49.49472
  }
 }
 dps_results: {
@@ -1316,6 +1356,14 @@ dps_results: {
   dps: 1063.093
   tps: 754.79603
   hps: 45.36028
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-IchorSpitter-17002"
+ value: {
+  dps: 1063.74998
+  tps: 755.26248
+  hps: 43.10667
  }
 }
 dps_results: {
@@ -1361,9 +1409,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Jom-jom'sGabbar-274952"
  value: {
-  dps: 1027.58398
-  tps: 729.58462
-  hps: 46.12278
+  dps: 1027.13318
+  tps: 729.26456
+  hps: 46.055
  }
 }
 dps_results: {
@@ -1945,8 +1993,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-SoulBreaker-13408"
  value: {
-  dps: 1044.88809
-  tps: 741.87055
+  dps: 1045.23601
+  tps: 742.11757
   hps: 49.27444
  }
 }
@@ -1961,8 +2009,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-SpiritofEskhandar"
  value: {
-  dps: 1078.65251
-  tps: 765.84328
+  dps: 1078.2449
+  tps: 765.55388
   hps: 52.44306
  }
 }
@@ -2060,6 +2108,14 @@ dps_results: {
   dps: 1107.48142
   tps: 786.31181
   hps: 49.76583
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-Teebu'sBlazingLongsword-1728"
+ value: {
+  dps: 1135.99118
+  tps: 806.55374
+  hps: 40.80222
  }
 }
 dps_results: {
@@ -2372,6 +2428,14 @@ dps_results: {
   dps: 1091.31143
   tps: 774.83111
   hps: 49.29139
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-XorothianFirestick-18755"
+ value: {
+  dps: 1108.63181
+  tps: 787.12859
+  hps: 49.47778
  }
 }
 dps_results: {

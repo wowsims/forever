@@ -3109,3 +3109,140 @@ func TestEluvitorKeepsSpiritHealthRegenInCombat(t *testing.T) {
 		t.Errorf("the in-combat share of Spirit health regen after the buff drops: %v, want 0", got)
 	}
 }
+
+// Blade of Hanna 2801's 1325535 adds a stack of 1325509 for every main-hand white swing, a missed, dodged or
+// parried one too.
+func TestBladeOfHannaStacksOnEveryMainHandSwing(t *testing.T) {
+	sim, character := weaponWearer(t, proto.Class_ClassWarrior, 2801, 1)
+	character.AutoAttacks.CancelAutoSwing(sim)
+	stacks := character.GetAuraByID(core.ActionID{SpellID: 1325509})
+	if stacks == nil {
+		t.Fatal("2801 registers no 1325509")
+	}
+
+	for i, outcome := range []core.HitOutcome{core.OutcomeMiss, core.OutcomeDodge, core.OutcomeParry, core.OutcomeHit} {
+		character.OnSpellHitDealt(sim, meleeSwing(&character.Unit), &core.SpellResult{Target: character.CurrentTarget, Outcome: outcome})
+		if got := stacks.GetStacks(); got != int32(i+1) {
+			t.Errorf("after a swing with outcome %v: %d stacks, want %d", outcome, got, i+1)
+		}
+	}
+}
+
+// Torturing Poker 7682 casts 1293429 off its own hand's hits, and off a Shank only in the main hand.
+func TestTorturingPokerHearsTheHandThatStruck(t *testing.T) {
+	shanks := spelldata.ByName("Shank")
+	if len(shanks) == 0 {
+		t.Fatal("the spell store holds no Shank")
+	}
+	const plainSword = 2078
+	for _, tc := range []struct {
+		name   string
+		slots  []*proto.ItemSpec
+		struck core.ProcMask
+		shank  bool
+	}{
+		{"main hand", weaponSlots(7682, plainSword), core.ProcMaskMeleeMH, true},
+		{"off hand", weaponSlots(plainSword, 7682), core.ProcMaskMeleeOH, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sim, character := itemWearerWithEquipment(t, proto.Class_ClassWarrior, &proto.EquipmentSpec{Items: tc.slots})
+			character.AutoAttacks.CancelAutoSwing(sim)
+			spell := character.GetSpell(core.ActionID{SpellID: 1293429})
+			if spell == nil {
+				t.Fatal("7682 registers no 1293429")
+			}
+			enemy := character.CurrentTarget
+			casts := func(mask core.ProcMask, spellID int32) int32 {
+				before := spell.SpellMetrics[enemy.UnitIndex].Casts
+				character.OnSpellHitDealt(sim, &core.Spell{ActionID: core.ActionID{SpellID: spellID}, ProcMask: mask, DefenseType: core.DefenseTypeMelee, Unit: &character.Unit},
+					&core.SpellResult{Target: enemy, Outcome: core.OutcomeHit, Damage: 100})
+				return spell.SpellMetrics[enemy.UnitIndex].Casts - before
+			}
+
+			for _, mask := range []core.ProcMask{core.ProcMaskMeleeMHAuto, core.ProcMaskMeleeMHSpecial, core.ProcMaskMeleeOHAuto, core.ProcMaskMeleeOHSpecial} {
+				if got, want := casts(mask, 0), core.Ternary[int32](mask.Matches(tc.struck), 1, 0); got != want {
+					t.Errorf("a hit of mask %v cast 1293429 %d times, want %d", mask, got, want)
+				}
+			}
+			for _, shank := range shanks {
+				if got, want := casts(core.ProcMaskMeleeOHSpecial, shank.ID), core.Ternary[int32](tc.shank, 1, 0); got != want {
+					t.Errorf("Shank %d cast 1293429 %d times, want %d", shank.ID, got, want)
+				}
+			}
+		})
+	}
+}
+
+// Each Torture 1293429 of Torturing Poker 7682 deals its damage plus effect 1 per Tortured 1293451 stack, up to the cap.
+func TestTorturingPokerDamageGrowsWithItsStacks(t *testing.T) {
+	torture, tortured := spelldata.MustFind(1293429), spelldata.MustFind(1293451)
+	base, perStack, maxStacks := torture.DamageEffect().Average(), torture.EffectN(1).BaseValue(), int(tortured.MaxStack)
+	if base <= 0 || perStack <= 0 || maxStacks < 2 {
+		t.Fatalf("1293429 deals %v and adds %v for up to %d stacks, want all above 0 and 2 stacks at least",
+			base, perStack, maxStacks)
+	}
+
+	const plainSword = 2078
+	sim, character := itemWearerWithEquipment(t, proto.Class_ClassWarrior, &proto.EquipmentSpec{Items: weaponSlots(plainSword, 7682)})
+	character.AutoAttacks.CancelAutoSwing(sim)
+	character.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100})
+	spell := character.GetSpell(core.ActionID{SpellID: 1293429})
+	if spell == nil {
+		t.Fatal("7682 registers no 1293429")
+	}
+	enemy := character.CurrentTarget
+	metrics := func() core.SpellMetrics { return spell.SpellMetrics[enemy.UnitIndex] }
+	hit := func(mask core.ProcMask) {
+		character.OnSpellHitDealt(sim, &core.Spell{ProcMask: mask, DefenseType: core.DefenseTypeMelee, Unit: &character.Unit},
+			&core.SpellResult{Target: enemy, Outcome: core.OutcomeHit, Damage: 100})
+	}
+
+	for cast := 1; cast <= maxStacks+1; cast++ {
+		before := metrics().TotalDamage
+		hit(core.ProcMaskMeleeOHAuto)
+		want := base + perStack*float64(min(cast-1, maxStacks))
+		if got := metrics().TotalDamage - before; math.Abs(got-want) > 1e-9 {
+			t.Errorf("cast %d dealt %v, want %v", cast, got, want)
+		}
+	}
+}
+
+// Each proc of Strike of the Hydra 6909 casts Corrosive Poison 1292657 and the two Hydra Strikes its tooltip
+// names, once each.
+func TestStrikeOfTheHydraCastsThePoisonAndBothHydraStrikes(t *testing.T) {
+	strikes := spelldata.MustFind(1292657).RefIDs
+	if len(strikes) == 0 {
+		t.Fatal("1292657 names no spells, want the Hydra Strikes")
+	}
+	sim, character := weaponWearer(t, proto.Class_ClassWarrior, 6909, 1)
+	character.AutoAttacks.CancelAutoSwing(sim)
+	proc := character.GetAura("Strike of the Hydra")
+	if proc == nil || proc.Dpm == nil {
+		t.Fatal("6909 registers no proc on a procs per minute rate")
+	}
+	*proc.Dpm = *character.NewFixedProcChanceManager(1, core.ProcMaskMeleeMH)
+
+	dealHit(t, sim, character, meleeSwing(&character.Unit))
+	for _, id := range append([]int32{1292657}, strikes...) {
+		spell := character.GetSpell(core.ActionID{SpellID: id})
+		if spell == nil {
+			t.Fatalf("6909 registers no %d", id)
+		}
+		if got := procCasts(sim, spell); got != 1 {
+			t.Errorf("one proc cast %d %d times, want once", id, got)
+		}
+	}
+}
+
+// Spire of Hakkar 10844 rolls 1299948 on each landed harmful spell at its procs per minute, priced on the cast
+// time of the landing spell's cast. Each proc puts 1299943's leech on the enemy hit.
+func TestSpireOfHakkarLeechesOnLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
+	sim, character := weaponWearerFor(t, proto.Class_ClassDruid, 10844, 1, 14400)
+	character.AutoAttacks.CancelAutoSwing(sim)
+	proc := character.GetAura("Spire of Hakkar")
+	leech := character.GetSpell(core.ActionID{SpellID: 1299943})
+	if proc == nil || proc.Dpm != nil || leech == nil {
+		t.Fatal("10844 registers no 1299943, or no proc that rolls its own chance")
+	}
+	checkCastTimeRate(t, sim, character, 1299948, func() int32 { return procCasts(sim, leech) })
+}
