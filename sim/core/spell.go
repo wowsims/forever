@@ -100,9 +100,8 @@ type Spell struct {
 	SpellSchool SpellSchool
 	SchoolIndex stats.SchoolIndex
 
-	// Decides the base crit multiplier (1.5 for Magic, 2.0 for Melee and Ranged) and which
-	// SpellMods with a DefenseType filter apply. Taken from the game files' SpellCategories table.
-	// A spell left at DefenseTypeNone panics if it ever tries to crit.
+	// Decides the base crit multiplier (1.5 for Magic, 2.0 for the others) and which SpellMods with a
+	// DefenseType filter apply. Taken from the game files' SpellCategories table.
 	DefenseType DefenseType
 
 	// Controls which effects can proc from this spell.
@@ -1001,17 +1000,16 @@ func (spell *Spell) ExpectedTickDamageFromCurrentSnapshot(sim *Simulation, targe
 }
 
 // The damage multiplier of a critical strike. The base comes from the DefenseType: spells crit
-// for 150%, melee and ranged attacks for 200%. Multiplicative modifiers (the slaying
-// talents on the attack table, SpellMod_CritMultiplier_Pct) scale that base. Additive
-// ones (Ruin, Impale, SpellMod_CritMultiplier_Flat) scale only the bonus part above 100%.
+// for 150%, melee and ranged attacks and a spell with no DefenseType for 200% (EV-0289).
+// Multiplicative modifiers (the slaying talents on the attack table, SpellMod_CritMultiplier_Pct)
+// scale that base. Additive ones (Ruin, Impale, SpellMod_CritMultiplier_Flat) scale only the bonus
+// part above 100%.
 // Aura 163 (aura 50 for healing) multiplies PseudoStats.CritDamageMultiplier, so 2% gives 204% melee
 // and 153% spell crits.
 // https://web.archive.org/web/20081014064638/http://elitistjerks.com/f31/t12595-relentless_earthstorm_diamond_-_melee_only/p4/
 func (spell *Spell) CritDamageMultiplier(at *AttackTable) float64 {
 	var base float64
 	switch spell.DefenseType {
-	case DefenseTypeNone:
-		panic(fmt.Sprintf("CritDamageMultiplier() called for %s which has no DefenseType", spell.ActionID))
 	case DefenseTypeMagic:
 		base = 1.5
 	default:

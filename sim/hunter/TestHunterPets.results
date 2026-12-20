@@ -1168,9 +1168,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-FeatherstormLongbow-278219"
  value: {
-  dps: 704.7136
-  tps: 474.81444
-  dtps: 4.47131
+  dps: 705.75238
+  tps: 475.85323
+  dtps: 4.87977
  }
 }
 dps_results: {

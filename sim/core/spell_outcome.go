@@ -134,6 +134,20 @@ func (spell *Spell) outcomeMagicCrit(sim *Simulation, result *SpellResult, attac
 	}
 }
 
+// Rolls no hit table and crits at the caster's class base spell crit alone, which no gear, buff or talent
+// raises (EV-0324).
+func (spell *Spell) OutcomeBaseSpellCrit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
+	partial := result.Outcome
+	if sim.RandomFloat("Base Spell Crit Roll") < spell.Unit.baseSpellCritPercent/100 {
+		result.Outcome = OutcomeCrit
+		result.Damage *= spell.CritDamageMultiplier(attackTable)
+		spell.SpellMetrics[result.Target.UnitIndex].countCrit(partial)
+	} else {
+		result.Outcome = OutcomeHit
+		spell.SpellMetrics[result.Target.UnitIndex].countHit(partial)
+	}
+}
+
 func (spell *Spell) OutcomeHealing(_ *Simulation, result *SpellResult, _ *AttackTable) {
 	spell.outcomeHealing(nil, result, nil, true)
 }
