@@ -20,7 +20,9 @@ export const statName = (stat: Stat | undefined): string => (stat !== undefined 
 const simulatedStepText = (stat: UnitStat, result: StatWeightsResult | null): string | undefined => {
 	const stepAbove = result?.stepAbove ? stat.getProtoValue(result.stepAbove) : 0;
 	if (stepAbove === 0) return undefined;
-	const sign = result?.stepBelow && stat.getProtoValue(result.stepBelow) !== 0 ? '±' : '+';
+	const stepBelow = result?.stepBelow ? stat.getProtoValue(result.stepBelow) : 0;
+	// A weapon speed row runs both sides at the same speed step, so the step shows with its own sign.
+	const sign = stepAbove < 0 ? '' : stepBelow !== 0 && stepBelow !== stepAbove ? '±' : '+';
 	if (stat.isPercentRating() || stat.isRatingBackedPercent()) {
 		const percent = stat.isStat() ? stat.convertRatingToPercent(stepAbove)! : stepAbove;
 		return i18n.t('sidebar.buttons.stat_weights.modal.simulated_step_percent', { sign, percent: formatToNumber(percent) });
