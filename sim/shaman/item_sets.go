@@ -34,11 +34,10 @@ var ItemSetStormcallersGarb = core.NewItemSet(core.ItemSet{
 		// Your Lightning Bolt, Chain Lightning, and Shock spells have a 20% chance to grant up to 50
 		// Nature damage to spells for 8s.
 		// The proc effect names class family 11 and none of its spells, so the listener keeps to the
-		// spells the tooltip names. The copies Lightning Overload casts are not among them. The spell
-		// hears harmful spells, which the decode reads as the cast, so a Chain Lightning rolls once
-		// however many targets it hits.
+		// spells the tooltip names. The copies Lightning Overload casts are not among them. The listener
+		// hears the cast, so a Chain Lightning rolls once however many targets it hits.
 		// TODO: Ingame test needed -- whether only Lightning Bolt, Chain Lightning and the shocks roll it,
-		// once per cast.
+		// once per cast, or on each landing as its harmful-spell mask decodes.
 		3: func(agent core.Agent, setBonusAura *core.Aura) {
 			shaman := agent.(ShamanAgent).GetShaman()
 
@@ -50,6 +49,8 @@ var ItemSetStormcallersGarb = core.NewItemSet(core.ItemSet{
 					wrath.Activate(sim)
 				})
 			trigger.Name = "Stormcaller's Garb - 3PC"
+			trigger.Callback = core.CallbackOnCastComplete
+			trigger.Outcome = core.OutcomeEmpty
 			trigger.ClassSpellMask = SpellMaskLightningBolt | SpellMaskChainLightning | SpellMaskShock
 
 			setBonusAura.AttachProcTrigger(trigger).ExposeToAPL(stormcallerProc.ID)

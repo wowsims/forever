@@ -1643,8 +1643,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-WrathofCenarius-21190"
  value: {
-  dps: 948.34867
-  tps: 945.85174
+  dps: 948.10555
+  tps: 945.71816
  }
 }
 dps_results: {

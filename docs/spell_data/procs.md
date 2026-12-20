@@ -117,6 +117,16 @@ The decode does not model the last two shapes. It reads past them. A trigger is 
 and for the bits the decoder names as unsupported. Such a listener hears fewer hits than the game files
 state, and that narrower listener is deliberate.
 
+A mask of the harmful-spell bit alone (0x10000, or 0x11000 with the damage-class-none bit) decodes to the landing:
+`CallbackOnSpellHitDealt`, `ProcMaskSpellDamage` and `OutcomeLanded`. Libram of Divinity and Searing Dagger proc at
+the landing and almost never off a miss or a resist (EV-0094, EV-0328). The rules that follow:
+
+- A missed or resisted spell rolls nothing.
+- A debuff that lands for no damage rolls, unless the tooltip names damaging spells (`ProcHintDamage`).
+- An area spell rolls once for each enemy it lands on, unless the trigger's ICD stops the rest. Searing Dagger's 10 ms
+  ICD gives one Sear for an area cast, as its logs show (EV-0328).
+- `ProcHintCastTrigger` keeps such a mask on the cast.
+
 Two bits name a death:
 
 - `PROC_FLAG_KILL` (word 0, 0x2) decodes to `CallbackOnKill`: the owner's side landed the killing blow, which the kill

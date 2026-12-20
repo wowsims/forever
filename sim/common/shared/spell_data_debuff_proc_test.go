@@ -448,12 +448,14 @@ func TestPunctureArmorSharesFaerieFiresSlot(t *testing.T) {
 }
 
 // Eye of Influence 1297082 states A_MOD_ATTACK_POWER and A_MOD_RANGED_ATTACK_POWER on the enemy, off the
-// harmful spells its wearer casts. Its trigger states no rate, so the test hands it a 100% chance.
+// harmful spells its wearer casts. The item's own code prices its rate on cast time, so the test hands the
+// trigger a 100% chance and no procs per minute.
 func TestEyeOfInfluenceLowersTheTargetsAttackPower(t *testing.T) {
 	const itemID, trigger, debuff int32 = 991408, 1297085, 1297082
 	core.AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{{Id: itemID, Name: "Test Eye",
 		Type: proto.ItemType_ItemTypeNeck, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}}}}})
 	everyHit(t, trigger)
+	editRow(t, trigger, func(s *spelldata.Spell) { s.RPPM = 0 })
 	registerSpellDataDebuffProc(SpellDataProc{Name: "Test Eye", ItemID: itemID, TriggerSpellID: trigger,
 		BuffSpellID: debuff})
 

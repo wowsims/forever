@@ -2036,10 +2036,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-WrathofCenarius-21190"
  value: {
-  dps: 1013.66622
-  tps: 748.79052
+  dps: 1013.78038
+  tps: 748.87251
   dtps: 5.27993
-  hps: 118.28959
+  hps: 118.28265
  }
 }
 dps_results: {

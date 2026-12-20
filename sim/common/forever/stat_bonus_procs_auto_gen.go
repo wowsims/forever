@@ -1801,7 +1801,7 @@ func RegisterAllProcs() {
 	// Causes Judgement to heal all nearby party members for 25.
 	// https://www.wowhead.com/forever/spell=1302540
 	// unsupported: the heal lands on implicit target 20, not the wearer
-	// trigger 28853 (every time, core.CallbackOnCastComplete, core.ProcMaskSpellDamage) -> buff 1302540
+	// trigger 28853 (every time, core.CallbackOnSpellHitDealt, core.ProcMaskSpellDamage) -> buff 1302540
 	// shared.NewSpellDataHealProc(shared.SpellDataProc{TriggerSpellID: 28853, BuffSpellID: 1302540},
 	//	[]shared.ItemVariant{
 	//	{ItemID: 23201, ItemName: "Libram of Divinity"},
@@ -2831,7 +2831,7 @@ func RegisterAllProcs() {
 	// Harmful spell casts against Demons have a chance to deal 392 Shadowflame damage.
 	// https://www.wowhead.com/forever/spell=1309321
 	// unsupported: states no rate
-	// trigger 1309320 (no stated rate, core.CallbackOnCastComplete, core.ProcMaskSpellDamage) -> buff 1309321
+	// trigger 1309320 (no stated rate, core.CallbackOnSpellHitDealt, core.ProcMaskSpellDamage) -> buff 1309321
 	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309320, BuffSpellID: 1309321},
 	//	[]shared.ItemVariant{
 	//	{ItemID: 278990, ItemName: "Left Tusk of Umbrinoth"},
@@ -4283,7 +4283,7 @@ func RegisterAllProcs() {
 	// Gives a chance when your harmful spells land to increase the damage of your spells and effects by 132
 	// for 10s.
 	// https://www.wowhead.com/forever/spell=25907
-	// trigger 25906 (5%, core.CallbackOnCastComplete, core.ProcMaskSpellDamage) -> buff 25907
+	// trigger 25906 (5%, core.CallbackOnSpellHitDealt, core.ProcMaskSpellDamage) -> buff 25907
 	shared.NewSpellDataProc(shared.SpellDataProc{TriggerSpellID: 25906, BuffSpellID: 25907},
 		[]shared.ItemVariant{
 			{ItemID: 21190, ItemName: "Wrath of Cenarius"},

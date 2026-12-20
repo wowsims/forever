@@ -234,9 +234,10 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
 - **A periodic listener built from a row never hears a bleed.** `DecodeProcTypeMask` files
   `PROC_FLAG_DEAL_HARMFUL_PERIODIC` under `ProcMaskSpellDamage`, and a bleed tick carries a melee mask. Set
   `trigger.ProcMask = core.ProcMaskUnknown` at the call site, as Thousand Cuts does (`sim/rogue/talents_subtlety.go`).
-- **A harmful-spell-only mask (0x10000) decodes to a cast trigger that ignores misses.** The decoder keeps that rule
-  for items. If a spell must land to proc, move it to the hit listener at its call site, as Nature's Grace does
-  (`sim/druid/talents_balance.go`, PR #382).
+- **A harmful-spell-only mask (0x10000) decodes to the spell's landing** (EV-0094, EV-0328). A miss or a resist
+  rolls nothing, and an area spell rolls once for each enemy it lands on. `procs.md` §The decoder and the tooltip
+  hints has the rest. Missile Barrage, Stormcaller's Garb's 3-piece and Netherwind Regalia's 8-piece set the cast at
+  their call sites, which no log has checked.
 - **Two triggers on one aura with the same callback keep only the last.** `AttachProcTriggerCallback`
   (`sim/core/aura_helpers.go`) assigns the aura's `OnCastComplete`, `OnSpellHitDealt` and the rest outright. So a
   second cast listener on a set bonus aura silently drops the first. Give each trigger its own callback or its own

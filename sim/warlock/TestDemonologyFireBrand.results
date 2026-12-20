@@ -2037,10 +2037,10 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-WrathofCenarius-21190"
  value: {
-  dps: 1015.72193
-  tps: 808.85331
+  dps: 1011.4791
+  tps: 805.29319
   dtps: 8.0138
-  hps: 1.17194
+  hps: 1.14749
  }
 }
 dps_results: {
