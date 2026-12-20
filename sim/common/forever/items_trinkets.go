@@ -412,8 +412,7 @@ func init() {
 	// every 2 sec. Deals 2 times as much damage to Trolls. Lasts for 20 sec.
 	//
 	// The cloud puts 1300240 on every enemy active at the use and none that comes later. 1300240 states no
-	// defense type, so the debuff and its ticks land with no hit roll, and a tick crits at the class's base
-	// spell crit alone (EV-0191). The spell keeps the magic defense type its school gives for the spell mods
+	// defense type. Hit roll and tick crits in EV-0191. The spell keeps the magic defense type its school gives for the spell mods
 	// that filter on it.
 	core.NewItemEffect(10455, func(agent core.Agent) {
 		character := agent.GetCharacter()

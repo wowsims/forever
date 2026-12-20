@@ -1001,8 +1001,8 @@ func (spell *Spell) ExpectedTickDamageFromCurrentSnapshot(sim *Simulation, targe
 }
 
 // The damage multiplier of a critical strike. The base comes from the DefenseType: spells crit
-// for 150%, melee and ranged attacks for 200%. The base-crit outcome gives 200% (EV-0324), its tick
-// 150% (EV-0326).
+// for 150%, melee and ranged attacks for 200%. The base-crit outcome gives 200% (EV-0324), the
+// base-crit tick outcome 150% (EV-0326).
 // Multiplicative modifiers (the slaying talents on the attack table, SpellMod_CritMultiplier_Pct)
 // scale that base. Additive ones (Ruin, Impale, SpellMod_CritMultiplier_Flat) scale only the bonus
 // part above 100%.

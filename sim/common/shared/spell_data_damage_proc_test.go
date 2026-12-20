@@ -976,8 +976,13 @@ func TestDamageProcWithNoDefenseTypeCritsAtTheClassBaseSpellCrit(t *testing.T) {
 func TestDamageProcDamageOverTimeWithNoDefenseTypeLandsAndCritsAtTheClassBaseSpellCrit(t *testing.T) {
 	const blaze int32 = 16898
 	const casts, ticks = 5000, 20000
-	for itemID, canCrit := range map[int32]bool{991904: true, 991905: false} {
-		t.Run(map[bool]string{true: "periodic can crit", false: "no periodic crit"}[canCrit], func(t *testing.T) {
+	for _, c := range []struct {
+		name    string
+		itemID  int32
+		canCrit bool
+	}{{"periodic can crit", 991904, true}, {"no periodic crit", 991905, false}} {
+		itemID, canCrit := c.itemID, c.canCrit
+		t.Run(c.name, func(t *testing.T) {
 			editRow(t, blaze, func(s *spelldata.Spell) {
 				alwaysProcs(s)
 				s.DefenseType = core.DefenseTypeNone

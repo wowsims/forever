@@ -34,12 +34,12 @@ None of the three spells states a defense type or Periodic Can Crit.
 
 | Spell               | Players | Applications | Missed | Expected misses | Ticks | Missed | Expected misses | Crits | Expected crits, base |
 | ------------------- | ------: | -----------: | -----: | --------------: | ----: | -----: | --------------: | ----: | -------------------: |
-| Blood Siphon        |      73 |        2,308 |      0 |            79.6 | 7,570 |      0 |      no control |     0 |                 79.4 |
+| Blood Siphon        |      73 |        2,308 |      0 |            79.6 | 7,570 |      0 | 0.7 (536 ticks) |     0 |                 79.4 |
 | Venomhide Poison    |     137 |        1,141 |      0 |            53.0 | 4,360 |      0 |           181.2 |     0 |                 40.6 |
 | Radiation Poisoning |      16 |          121 |      0 |             6.8 |   842 |      0 |            57.4 |     0 |                  7.4 |
 
 - Blood Siphon: Spire of Hakkar 10844 casts it. Its debuff takes no miss, resist or immune line.
-- Venomhide Poison: 3,039 of its damage lines that are not ticks are immune lines. None is a miss or a resist.
+- Venomhide Poison: its 3,039 damage lines that are not ticks are all immune lines.
 - Radiation Poisoning: its debuff takes no miss, resist or immune line.
 - Siphon Health 18652, a spell that states Periodic Can Crit: its debuff lands with no roll, and its ticks crit at the
   class base spell crit for 150%. Its counts are in EV-0179 §Count of the 2026-11-10 to 2026-12-19 reports.
