@@ -8,7 +8,7 @@
   it. Flametongue Totem's crits (Flametongue Attack) set off Vengeance, which can proc from procs, as Fiery Weapon's do.
   A spell landing that deals no damage (a debuff, a dot's application, the Consecration cast) rolls none of the Eyeball
   and Murloc Eye, whose masks pair the harmful-spell bit with melee and ranged bits, as it rolls no Highborne Research
-  Tablet (EV-0021).
+  Tablet (EV-0021). A warrior ability landing that deals no damage rolls no Murloc Eye either.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000). The Eyeball: every player whose gear lists item 280032
   or who deals 1315996, 1,014 players in 922 reports. Murloc Eye: wearers of 273840 in the reports from 2026-11-26 on,
   396 players in 329 reports. Vengeance: paladins who gain 20050 from 2026-11-24 on, 3,463 players in 2,601 reports. The report codes are in the
@@ -26,6 +26,8 @@
   ran is not recorded.
 - Date: 2026-11-10 to 2026-11-27
 - Pull request: #1277
+- Later count: Cursed Murloc Eye on landings that deal no damage, warrior abilities included, §Count of the
+  2026-11-09 to 2026-12-19 reports
 
 ## Method
 
@@ -98,6 +100,8 @@ whether that hit rolls too. A second roll beside the swing reads about 27.75% (1
 
 ## Cursed Murloc Eye
 
+- Count: landings that deal no damage, by ability, §Count of the 2026-11-09 to 2026-12-19 reports
+
 | Roll                                       | Procs   | Rolls   |
 | ------------------------------------------ | ------- | ------- |
 | Landed direct hit, damage shields left out | 107,163 | 122,860 |
@@ -105,8 +109,6 @@ whether that hit rolls too. A second roll beside the swing reads about 27.75% (1
 | Periodic tick                              | 1       | 71,954  |
 | Deep Wound                                 | 0       | 247     |
 | Ignite                                     | 1       | 304     |
-| Landing with no damage, all                | 17      | 41,791  |
-| Of those: Hunter's Mark and Faerie Fire    | 0       | 1,824   |
 | Avoided hit                                | 17      | 23,095  |
 
 Murloc Eye's tooltip reads "Spells and attacks deal" with no word about damage, and it needs damage as the Eyeball
@@ -129,3 +131,44 @@ does.
 Vengeance's row carries Can Proc From Procs. Seal of Righteousness, Fiery Weapon and Flametongue Attack (10444, 16368
 and 29469, the hit Flametongue Totem gives), procs without Not A Proc, set it off. Its mask holds no periodic
 bit.
+
+## Count of the 2026-11-09 to 2026-12-19 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every stream on disk of a wearer of 273840, 228 runs in
+  213 reports (30 warriors, 46 hunters, 43 rogues, 26 mages, 26 shamans, 21 druids, 17 warlocks, 13 priests and 6
+  paladins). The report codes are in the scripts' inputs and are not listed here.
+- Game build: by report start, 1.60.1.70862 in 2 reports, 70938 in 23, 70959 in 15, 71037 in 18, 71091 in 3, 71139 in
+  52, 71309 in 14, 71346 in 39, 71427 in 39 and 71542 in 8. The reports are other players', so the hotfix each player
+  ran is not recorded
+- Date: 2026-11-09 to 2026-12-19
+- Pull request: pending
+
+Count as one unit one ability of the wearer's on one target within 5 ms. Count a unit as a lone moment only when no
+other landed moment of the wearer falls within 300 ms of it. An area landing is one moment. Leave out the stretches
+where the last combatantinfo in the stream before the event does not list the item. A moment procs when a 1292675
+damage event of any outcome lands on its target from 10 ms before to 100 ms after it. Split the count by event time at
+the hotfix of 2026-12-08 21:00 UTC.
+
+A landing that deals no damage is a debuff the wearer's own ability put up with no damage of its own. Give a share the
+interval from draws that resample the wearers, and a row of 0 the Wilson 95% upper bound.
+
+| Lone moment                                                                                                          | Before the hotfix                 | After                             |
+| -------------------------------------------------------------------------------------------------------------------- | --------------------------------- | --------------------------------- |
+| Warrior, magic DefenseType: Charge Stun, Taunt, Demoralizing Shout, Challenging Shout, Piercing Howl                 | 0/950 (< 0.4%), 21 wearers        | 0/358 (< 1.1%), 9 wearers         |
+| Of those: Charge Stun                                                                                                | 0/483, 21 wearers                 | 0/210, 9 wearers                  |
+| Of those: Taunt                                                                                                      | 0/222, 9 wearers                  | 0/73, 4 wearers                   |
+| Of those: Demoralizing Shout                                                                                         | 0/230, 15 wearers                 | 0/67, 7 wearers                   |
+| Warrior, melee DefenseType: Sunder Armor, Rend's landing, Concussion Blow, Disarm                                    | 0/975 (< 0.4%), 18 wearers        | 0/626 (< 0.6%), 8 wearers         |
+| Of those: Sunder Armor                                                                                               | 0/459, 12 wearers                 | 0/469, 6 wearers                  |
+| Of those: Rend's landing                                                                                             | 0/498, 15 wearers                 | 0/139, 6 wearers                  |
+| Druid: Faerie Fire                                                                                                   | 0/276, 8 wearers                  | 0/208, 8 wearers                  |
+| Druid: Growl                                                                                                         | 0/60, 5 wearers                   | 0/29, 4 wearers                   |
+| Druid: Rip's landing                                                                                                 | 0/56, 4 wearers                   | 0/30, 4 wearers                   |
+| Every class, every landing that deals no damage (Serpent Sting, Hunter's Mark, Corruption, Judgements, Cheap Shot …) | 0/6,154 (< 0.06%)                 | 0/5,383 (< 0.07%)                 |
+| Landed damage event of 0 damage (a full absorb)                                                                      | 0/102                             | 0/49                              |
+| White swing, auto shot or wand shot                                                                                  | 43,069/46,961, 91.7% [89.8, 93.2] | 17,775/19,249, 92.3% [90.4, 94.0] |
+
+- Murloc Eye answers no landing that deals no damage, the warriors' included, in either period.
+- Warrior specials that deal damage proc it on most lone moments, both periods together: Thunder Clap 1,233/1,246, Cleave
+  909/936, Revenge 829/932, Heroic Strike 699/793 and Shield Slam 226/257.
+- Howling Hide and Swine Fists share Murloc Eye's mask and roll on such landings (EV-0327).

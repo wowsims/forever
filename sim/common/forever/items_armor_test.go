@@ -362,6 +362,52 @@ func TestSwineFistsDealDamageOnlyToSwine(t *testing.T) {
 	}
 }
 
+// Howling Hide 284262 and Swine Fists 10760 roll on a landed special that deals no damage, and Cursed Murloc Eye
+// 273840, whose mask is theirs, does not. None rolls on an avoided special or on a hit of another cast's.
+func TestZeroDamageLandingsRollOnlyTheItemsThatHearThem(t *testing.T) {
+	editSpellRow(t, 1330916, func(s *spelldata.Spell) { s.ProcChance, s.ICDMs = 100, 0 })
+	equipment := equipping(proto.ItemSlot_ItemSlotBack, &proto.ItemSpec{Id: 284262})
+	equipment.Items[proto.ItemSlot_ItemSlotHands].Id = 10760
+	equipment.Items[proto.ItemSlot_ItemSlotTrinket1].Id = 273840
+	sim, character := itemWearerAgainst(t, proto.Class_ClassWarrior, equipment,
+		&proto.Target{Name: "swine", Level: 60, MobType: proto.MobType_MobTypeBeast, CreatureFamily: proto.CreatureFamily_CreatureFamilySwine})
+	character.AutoAttacks.CancelAutoSwing(sim)
+	enemy := character.CurrentTarget
+	howl := enemy.GetAuraByID(core.ActionID{SpellID: 1315767})
+	swine := character.GetSpell(core.ActionID{SpellID: 1293782})
+	murloc := character.GetSpell(core.ActionID{SpellID: 1292675})
+	if howl == nil || swine == nil || murloc == nil {
+		t.Fatal("284262 registers no debuff, or 10760 or 273840 no damage spell")
+	}
+
+	sunder := &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, SpellSchool: core.SpellSchoolPhysical, Unit: &character.Unit}
+	castAttack := &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, SpellSchool: core.SpellSchoolPhysical, Unit: &character.Unit,
+		Flags: core.SpellFlagPassiveSpell}
+	for _, c := range []struct {
+		name                string
+		spell               *core.Spell
+		outcome             core.HitOutcome
+		damage              float64
+		howl, swine, murloc bool
+	}{
+		{"landed special that deals no damage", sunder, core.OutcomeHit, 0, true, true, false},
+		{"dodged special", sunder, core.OutcomeDodge, 0, false, false, false},
+		{"hit that deals no damage as part of another cast", castAttack, core.OutcomeHit, 0, false, false, false},
+		{"landed swing", meleeSwing(&character.Unit), core.OutcomeHit, 100, true, true, true},
+	} {
+		howl.Deactivate(sim)
+		swineCasts, murlocCasts := swine.SpellMetrics[enemy.UnitIndex].Casts, murloc.SpellMetrics[enemy.UnitIndex].Casts
+		character.OnSpellHitDealt(sim, c.spell, &core.SpellResult{Target: enemy, Outcome: c.outcome, Damage: c.damage})
+		stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+		swined := swine.SpellMetrics[enemy.UnitIndex].Casts > swineCasts
+		murloced := murloc.SpellMetrics[enemy.UnitIndex].Casts > murlocCasts
+		if howl.IsActive() != c.howl || swined != c.swine || murloced != c.murloc {
+			t.Errorf("a %s rolled Howling Hide %t, Swine Fists %t and Cursed Murloc Eye %t, want %t, %t and %t",
+				c.name, howl.IsActive(), swined, murloced, c.howl, c.swine, c.murloc)
+		}
+	}
+}
+
 // Gloves of Holy Might 867's 1330855 casts 1325229's Holy damage on a hit, tripled against an Undead
 // target. Both wearers roll from the same seed, so the target's creature type is all that differs.
 func TestGlovesOfHolyMightTripleDamageAgainstUndead(t *testing.T) {
