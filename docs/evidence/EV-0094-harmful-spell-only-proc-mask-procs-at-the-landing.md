@@ -8,7 +8,7 @@
   dates them: 70938 in 3 reports, 71139 in 78, 71309 in 16, 71346 in 55, 71427 in 16 and 71542 in 38. The reports are
   other players', so the hotfix each player ran is not recorded
 - Date: 2026-11-17 to 2026-12-19
-- Pull request: not opened yet
+- Pull request: #1737
 
 ## Method
 

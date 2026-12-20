@@ -9,7 +9,7 @@
   dates them: 71139 in 15 reports, 71309 in 23 and 71346 in 5. The reports are other players', so the hotfix each
   player ran is not recorded
 - Date: 2026-12-01 to 2026-12-14
-- Pull request: not opened yet
+- Pull request: #1737
 
 The game files state ProcChance 100, no procs per minute, a 10 ms proc cooldown and the harmful-spell bit alone
 (0x10000) as the proc mask. The tooltip reads "Harmful spell casts sear the target".
