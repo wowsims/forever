@@ -579,10 +579,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-CloakofFire-14134"
  value: {
-  dps: 577.9716
-  tps: 1928.25673
-  dtps: 349.74841
-  hps: 46.76736
+  dps: 576.89894
+  tps: 1917.65901
+  dtps: 350.60896
+  hps: 46.57847
  }
 }
 dps_results: {

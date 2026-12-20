@@ -72,7 +72,7 @@ func consumableDamageSpell(character *core.Character, itemID int32, row *spellda
 		return periodicDamageSpell(character, itemID, row)
 	}
 
-	return spellDataOnUseDamageSpell(character, row)
+	return procDamageSpell(character, row, false, true)
 }
 
 // A cloud's damage, on every enemy for as long as the cloud lasts. The damage states Always Hit
@@ -158,11 +158,13 @@ func registerCasterDamageSpell(character *core.Character, config core.SpellConfi
 }
 
 // Damage a spell deals to its own caster always lands. It can still crit, on the crit of its defense
-// type, unless the spell says it cannot.
+// type, unless the spell says it cannot. With no defense type it crits at the class base spell crit (EV-0324).
 func casterDamageOutcome(spell *core.Spell, cannotCrit bool) core.OutcomeApplier {
 	switch {
 	case cannotCrit:
 		return spell.OutcomeAlwaysHit
+	case spell.DefenseType == core.DefenseTypeNone:
+		return spell.OutcomeBaseSpellCrit
 	case spell.DefenseType == core.DefenseTypeMelee:
 		return spell.OutcomeMeleeSpecialCritOnly
 	case spell.DefenseType == core.DefenseTypeRanged:
