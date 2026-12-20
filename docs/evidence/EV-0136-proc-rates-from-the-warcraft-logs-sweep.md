@@ -4497,7 +4497,7 @@ The scripts and results are in `requests/forever-nonfinal-1219` in the log parse
   them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is
   not recorded
 - Date: 2026-11-05 to 2026-12-20, with the wearer streams fetched up to 2026-12-20
-- Pull request: not yet opened
+- Pull request: #1730
 
 Run §Count of the 2026-11-05 to 2026-12-19 reports again with `analyze.py` version 26. Run it on every item #964 lists
 as observed or carry-over that has a wearer stream, and on Demonfork, Eskhandar's Right Claw, Flame Wrath, Skullforge

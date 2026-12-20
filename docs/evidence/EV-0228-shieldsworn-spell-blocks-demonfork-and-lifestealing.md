@@ -112,6 +112,6 @@ xd9njVq8A6cQwYFH 10-36, 38-69; vZ24gWk8NmhXnH7q 1-8, 10-39, 41-50; FfmxcXyvrw6CG
   dates them; §Demonfork (12621) gives its reports' builds. The reports are other players', so the hotfix each player
   ran is not recorded
 - Date: 2026-11-16 to 2026-12-19
-- Pull request: not yet opened
+- Pull request: #1730
 
 The count is EV-0136 §Count of the 2026-11-05 to 2026-12-20 reports, run on Demonfork.

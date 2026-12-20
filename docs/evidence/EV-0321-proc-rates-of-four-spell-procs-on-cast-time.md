@@ -175,7 +175,7 @@ rvRJnxmDBQNAcWbZ; RwXtGCaWHPQmy98T.
 - Game build: 1.60.1.71346 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-20 reports
   dates them. The reports are other players', so the hotfix each player ran is not recorded
 - Date: 2026-12-10 to 2026-12-20
-- Pull request: not yet opened
+- Pull request: #1730
 
 Run §Method again on the wearer streams of EV-0136 §Count of the 2026-11-05 to 2026-12-20 reports. Take only the runs
 that start at 2026-12-10 22:33 UTC or later. The scripts are `spellrolls.py` and `spellfit.py` in

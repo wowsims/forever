@@ -83,6 +83,6 @@ nAXYDatCyM2m3WZ8 1-17; 3kyrqbt4wgNzPYDB 1, 3-11, 13-28, 30-36, 38-44.
   dates them; §Rate gives its reports' builds. The reports are other players', so the hotfix each player ran is not
   recorded
 - Date: 2026-11-13 to 2026-12-18
-- Pull request: not yet opened
+- Pull request: #1730
 
 The count is EV-0136 §Count of the 2026-11-05 to 2026-12-20 reports, run on the sword.

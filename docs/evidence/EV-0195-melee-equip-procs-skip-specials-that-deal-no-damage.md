@@ -147,7 +147,7 @@ folder, and the output `out_18383.txt`.
 - Game build: as EV-0012 §Count of the 2026-12-08 to 2026-12-19 reports. The reports are other players', so the hotfix
   each player ran is not recorded
 - Date: 2026-12-08 to 2026-12-19
-- Pull request: not yet opened
+- Pull request: #1730
 
 The count is EV-0012 §Count of the 2026-12-08 to 2026-12-19 reports, run on Dreadfrost Saber's proc 1294940. A landing
 is the debuff the ability applies, stacks or refreshes. The landed main-hand hits that deal damage read 78.9 to 93.5%

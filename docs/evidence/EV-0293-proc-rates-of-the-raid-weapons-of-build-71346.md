@@ -291,6 +291,6 @@ check.
   dates them; §Eskhandar's Right Claw (18203) gives its reports' builds. The reports are other players', so the hotfix
   each player ran is not recorded
 - Date: 2026-12-10 to 2026-12-19
-- Pull request: not yet opened
+- Pull request: #1730
 
 The count is EV-0136 §Count of the 2026-11-05 to 2026-12-20 reports, run on Eskhandar's Right Claw.

@@ -62,7 +62,7 @@ The shares leave out the target instances that never take the proc.
   the 2026-11-05 to 2026-12-19 reports dates them. The reports are other players', so the hotfix each player ran is
   not recorded. Every counted event falls after the 2026-12-08 server hotfix
 - Date: 2026-12-08 to 2026-12-19
-- Pull request: not yet opened
+- Pull request: #1730
 
 Take every wearer stream on disk whose gear shows the Saber. Take a player once when two of their reports start within
 2 minutes. Count only events from 2026-12-08 21:00 UTC on.
