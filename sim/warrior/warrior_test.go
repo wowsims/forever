@@ -1287,6 +1287,55 @@ func TestHeroicStrikeCountsItsQueuingPressAsAManualCast(t *testing.T) {
 	t.Fatal("the result has no Heroic Strike action")
 }
 
+// Howling Hide 284262's 1330916, which hears landings that deal no damage, rolls on Execute's damage and never
+// on its cast attack: a dodged Execute puts up no Howler's Cry, and a landed one puts it up.
+func TestExecuteRollsAZeroDamageLandingProcOnItsDamageAlone(t *testing.T) {
+	row := spelldata.MustFind(1330916)
+	original := *row
+	row.ProcChance, row.ICDMs = 100, 0
+	t.Cleanup(func() { *row = original })
+
+	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
+	for i := range items {
+		items[i] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotBack].Id = 284262
+	player := &proto.Player{
+		Name:          "Execute",
+		Race:          proto.Race_RaceOrc,
+		Class:         proto.Class_ClassWarrior,
+		Equipment:     &proto.EquipmentSpec{Items: items},
+		TalentsString: furyTalents,
+		Spec:          dpsOptions,
+		Rotation:      &proto.APLRotation{},
+	}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	war := sim.Raid.Parties[0].Players[0].GetCharacter()
+	target := sim.Encounter.AllTargetUnits[0]
+	war.AutoAttacks.CancelAutoSwing(sim)
+	execute := war.GetSpell(core.ActionID{SpellID: 20662})
+	howl := target.GetAuraByID(core.ActionID{SpellID: 1315767})
+	if execute == nil || howl == nil {
+		t.Fatal("the warrior has no Execute, or 284262 registers no debuff")
+	}
+	landEveryCast(sim, war, target, execute)
+
+	for _, dodged := range []bool{true, false} {
+		war.AttackTables[target.UnitIndex].Hand(execute).BaseDodgeChance = core.TernaryFloat64(dodged, 1, 0)
+		howl.Deactivate(sim)
+		execute.SkipCastAndApplyEffects(sim, target)
+		stepPastBatch(t, sim)
+		if howl.IsActive() == dodged {
+			t.Errorf("an Execute dodged %t left Howler's Cry up %t, want %t", dodged, howl.IsActive(), !dodged)
+		}
+	}
+}
+
 // Runs the sim strictly past one spell batch, so every deferred proc due in it has fired whatever the
 // order of actions at the same time.
 func stepPastBatch(t *testing.T, sim *core.Simulation) {

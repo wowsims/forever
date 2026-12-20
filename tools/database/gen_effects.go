@@ -1421,8 +1421,8 @@ type MissingSetBonus struct {
 	Tooltips []string // One per spell.
 }
 
-// Every set bonus of a set with items in the database whose piece count no registered set covers,
-// in set id and piece count order. A set registered with ID 0 is matched by name.
+// Every set bonus of a set with items in the database whose piece count no registered set covers, leaving out the
+// spells IgnoreMissingEffectBySpellID lists, in set id and piece count order. A set registered with ID 0 is matched by name.
 func missingSetBonuses(registered []*core.ItemSet, setSpells map[int][]dbc.ItemSetSpell, db *WowDatabase, tooltipOf func(spellID int) string) []MissingSetBonus {
 	var missing []MissingSetBonus
 	for setID, name := range setNamesOf(db) {
@@ -1437,7 +1437,7 @@ func missingSetBonuses(registered []*core.ItemSet, setSpells map[int][]dbc.ItemS
 		byPieces := map[int32]*MissingSetBonus{}
 		for _, row := range setSpells[int(setID)] {
 			pieces := int32(row.Threshold)
-			if implemented[pieces] {
+			if _, ignored := IgnoreMissingEffectBySpellID[row.SpellID]; implemented[pieces] || ignored {
 				continue
 			}
 			bonus, ok := byPieces[pieces]
