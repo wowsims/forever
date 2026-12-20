@@ -148,7 +148,7 @@ The class and Intellect tables come from `analyze.py`, the buff counts from `tic
 - Game build: 1.60.1.70862 to 1.60.1.71542 by report start, the builds live from 2026-11-09 to 2026-12-19. The reports
   are other players', so the hotfix each player ran is not recorded
 - Date: reports starting 2026-11-09 12:54 to 2026-12-19 22:01 UTC
-- Pull request: not recorded
+- Pull request: #1732
 
 Method, as EV-0326: keep the stream owner's own events of 1300240 and count a cross-upload duplicate once (the same
 player, event type, amount, unmitigated amount, hit type and target within 5 s of absolute time). An application is an

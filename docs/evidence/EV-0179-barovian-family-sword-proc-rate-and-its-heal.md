@@ -143,7 +143,7 @@ RFGVCxDvb8mf2dPT 1; Vtb8Qkyr7A1zpCKw 57, 60; WfKv2TphtRrzNA3d 9; XytmY8TQFjpC7fK
 - Game build: 1.60.1.71139 to 1.60.1.71542 by report start. The reports are other players', so the hotfix each player
   ran is not recorded
 - Date: reports starting 2026-12-01 00:12 to 2026-12-18 09:12 UTC
-- Pull request: not recorded
+- Pull request: #1732
 
 Count the drain's applications, ticks and crits as EV-0326 §Method counts them. For the crit size, divide each crit by
 the median plain tick of the same wearer on the same target instance.
