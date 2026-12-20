@@ -4490,7 +4490,7 @@ The scripts and results are in `requests/forever-nonfinal-1219` in the log parse
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3006), every report on disk whose gear snapshots show
   a wearer of the count's items; each section gives its report count and its reports, the 10 with the most procs where
   it has over 30; 7,833 reports for the count's 160 items, and 60 for Eskhandar's Right Claw. The count rewrites
-  Quillshooter here, Skullforge Reaver in EV-0121, Archeus and Plaguefang in EV-0153, Runic Darkblade in EV-0183,
+  Quillshooter here, Skullforge Reaver in EV-0121, Archeus in EV-0153, Runic Darkblade in EV-0183,
   Demonfork in EV-0228, Eskhandar's Right Claw in EV-0293 and Galgann's Firehammer in EV-0321.
   It writes Duskbringer, Howling Blade, The Shatterer and High Elf's Recurve into EV-0325
 - Game build: 1.60.1.70790 to 1.60.1.71542 by report start, as §Count of the 2026-11-05 to 2026-12-19 reports dates
@@ -4508,8 +4508,8 @@ marks a proc is credited by. Call each rate measured or observed by that count's
 - On 2026-12-20, fetch more streams from the reports that start on 2026-12-01 or later. Take each wearer's longest
   report, until the item has 80 players with a stream or no wearer is left.
 - Fetch no paladin where 5 or more other players wear the item.
-- Keep an item's older count where it holds more procs or more wearers than this one. The store holds fewer wearer
-  streams than some older counts used.
+- Keep an item's older count where it holds more procs or more wearers than this one, #964's rechecks included. The
+  store holds fewer wearer streams than some older counts used.
 
 The scripts and results are in `requests/forever-stream-gap-1220` in the log parser's folder:
 

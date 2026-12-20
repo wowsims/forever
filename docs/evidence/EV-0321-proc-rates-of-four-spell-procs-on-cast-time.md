@@ -116,8 +116,7 @@ time.
 
 - Rate: on cast time, which the lone casters agree with. The flat chance fits as well, so the rate is priced on cast
   time as the other harmful-spell triggers are (EV-0219, EV-0239).
-- Start: the rate holds from 2026-12-10 22:33 UTC on, and the count takes the runs from then. The rate changed at that
-  time: the casters' runs before it read 1.578 on 281 procs.
+- Start: the count takes the runs from 2026-12-10 22:33 UTC on, when the rate changed.
 - Lone casters: 2.043 [1.819, 2.227], 526 procs on 9,574 lone units, 53 wearers.
 - Flat chance: 5.25% [4.97, 5.53] a roll. Neither fits clearly better: cast time leads the flat chance by 6.4 [-5.0,
   17.5] in log-likelihood.

@@ -473,7 +473,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  279876,
 		SpellID: 1309315,
-		PPM:     2.1,
+		PPM:     2,
 		Reason:  "Plaguefang: column reads 101",
 		Source:  "EV-0153",
 	},

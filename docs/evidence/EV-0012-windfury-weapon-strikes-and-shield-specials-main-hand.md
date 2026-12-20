@@ -2,7 +2,7 @@
 
 - Claim: each Windfury Weapon hit is logged under 439440, a main-hand ability, and never rolls Flametongue Totem;
   Dreadfrost Saber's equip proc answers only landed main-hand hits that deal damage, Shield Slam and Shield Bash among
-  them, at about 82 to 92% of them.
+  them, at the shares §Dreadfrost Saber (274603) gives.
 - Sources: two raw combat logs of Enhancement shamans (2026-10-05 and 2026-10-07); report codes not recorded
 - Game build: not recorded
 - Date: 2026-10-05 and 2026-10-07

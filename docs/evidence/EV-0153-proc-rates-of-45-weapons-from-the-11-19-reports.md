@@ -12,7 +12,7 @@
 - Later count: Wraith Scythe, §Count of the 2026-11-12 to 2026-11-29 reports
 - Later count: Diabolic Skiver, §Count of the 2026-11-05 to 2026-12-08 reports
 - Later count: Blade of the Basilisk, Silent Fang and Wyvern Tailspike, §Count of the 2026-11-05 to 2026-12-19 reports
-- Later count: Archeus and Plaguefang, §Count of the 2026-11-05 to 2026-12-20 reports
+- Later count: Archeus, §Count of the 2026-11-05 to 2026-12-20 reports
 
 ## Method
 
@@ -107,10 +107,11 @@ method, and `targets_final.json` for each weapon's rate and call.
 
 Rate is the override row's rate. The one-hand white and specials columns give the read and, in parentheses, the procs.
 
-| Weapon                  |  Item | Rate | Call     | All hits [95%]    |   Procs / hits | Wearers | One-hand white | Specials  |
-| ----------------------- | ----: | ---: | -------- | ----------------- | -------------: | ------: | -------------- | --------- |
-| Angerforge's Battle Axe | 11816 |    2 | measured | 2.01 [1.93, 2.10] | 1,068 / 12,283 |      14 | 1.70 (298)     | 2.25 (27) |
-| Bleeding Crescent       |  6738 |    1 | observed | 0.99 [0.90, 1.09] |   482 / 12,205 |      31 | 0.95 (69)      | 0.87 (50) |
+| Weapon                  |   Item | Rate | Call     | All hits [95%]    |   Procs / hits | Wearers | One-hand white | Specials   |
+| ----------------------- | -----: | ---: | -------- | ----------------- | -------------: | ------: | -------------- | ---------- |
+| Angerforge's Battle Axe |  11816 |    2 | measured | 2.01 [1.93, 2.10] | 1,068 / 12,283 |      14 | 1.70 (298)     | 2.25 (27)  |
+| Bleeding Crescent       |   6738 |    1 | observed | 0.99 [0.90, 1.09] |   482 / 12,205 |      31 | 0.95 (69)      | 0.87 (50)  |
+| Plaguefang              | 279876 |    2 | measured | 1.98 [1.87, 2.11] | 2,944 / 42,419 |      55 | 1.99 (560)     | 1.98 (324) |
 
 ## Angerforge's Battle Axe (item 11816, spell 1300783): 2, measured
 
@@ -240,35 +241,34 @@ jQrA6XgfY24wxLzD 1-3, 5-6; jZtdhVaHckGN72L9 1-11; jkxqbcFanJ98Nz7D 1-9; nVDpbhPL
 qcxrZQG46pzKRbfC 1; rDJL7nqX1VZHm9zk 1-8; tk86znZXxMCdwBKb 18-23, 25-27; tyh7xz2Z4wCX6KWA 1-8, 10-18; xjZknJqzfC82b3VA
 1-9; xwrkGVNA2Z7Hq4fW 1; yVcJHz7DjAWKdv8T 1-10; zTbHr3BPvKxRCMZg 9-20.
 
-## Plaguefang (item 279876, spell 1309315): 2.1, measured
+## Plaguefang (item 279876, spell 1309315): 2, measured
 
-- Count: §Count of the 2026-11-05 to 2026-12-20 reports
-
-3,382 procs on 46,030 rolling hits, 80 wearers, 81 runs, in the main hand or the off hand: all hits 2.080 [2.008,
-2.155].
-
-- Rate: all hits, which the one-hand white and specials rates agree with.
-- One-hand white swings: 2.110 [1.892, 2.276], 458 procs on 6,147 lone units, 10 wearers.
-- Specials: 2.146 [1.993, 2.305], 469 procs on 6,187 lone units, 26 wearers.
-- Dual-wield white swings: 1.873 [1.783, 1.963], 1,346 procs on 20,344 lone units, 69 wearers.
-- Classes: rogues read 2.051 [1.975, 2.122] (2,094 procs, 56 wearers), warriors 2.162 [2.016, 2.336] (1,199 procs, 18
-  wearers) and hunters 1.779 [1.498, 2.061] (89 procs, 6 wearers).
-- Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 1,648 isolated hits.
-- Paladins: left out of the rate.
-- Swapped stretches: dropping them (245 active minutes, 9% of hits, in 18 runs) moved the read from 1.909 to 2.099, and
-  taking the chance rise back out (1.009) to 2.080.
-- Game build: 1.60.1.70790 in 1 report, 70862 in 5, 70938 in 15, 70959 in 8, 71037 in 9, 71037 or 71091 in 2, 71091
-  in 1, 71139 in 22, 71309 in 6, 71346 in 4, 71427 in 6 and 71542 in 1.
+2,944 procs on 42,419 rolling hits, 55 wearers, 63 runs, in the main hand or the off hand: all hits 1.98 [1.87, 2.11].
+The rate is all hits, which the one-hand white rate and the specials rate agree with. One-hand white: 1.99 [1.82, 2.13],
+560 procs on 8,058 lone units, 14 wearers. Dual-wield white: 1.70 [1.55, 1.82], 942 procs on 15,817 lone units, 40
+wearers. Specials: 1.98 [1.69, 2.23], 324 procs on 4,674 lone units, 23 wearers. Two-roll abilities, priced as one roll:
+0.00, 0 procs on 1 lone unit. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 1,317 isolated hits.
+Reports from 2026-11-05 to 2026-11-19.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
-| Rogue   |      56 | 2,094 | 28,913 | 2.05 |
-| Warrior |      18 | 1,199 | 15,700 | 2.16 |
-| Hunter  |       6 |    89 |  1,417 | 1.78 |
+| Rogue   |      29 | 1,348 | 20,892 | 1.84 |
+| Warrior |      19 | 1,530 | 20,519 | 2.13 |
+| Hunter  |       7 |    66 |  1,008 | 1.87 |
 
-80 reports from 2026-11-05 to 2026-12-19. The 10 with the most procs, with their fights: 1XCND7YQJ86Ax32q 1, 3, 5;
-d7NfC9mbnKyhpaPj 1-7; XBLC32pmTrngdt4D 1-3; JXbHyjPA6NCVrR7K 1-3; gC1TQFwL4a2jJ7mn 1-2, 4-9; ZM24qDh9QKngcC3L 1-2,
-4-7; aVyXCj1NpnRTFKxt 1-2, 4; fNB2DW4nqAzXwjCp 4; HmPM4DCj7FvBfGWL 1-4; 7NbYtg6T2pjr1yL8 1-2.
+Reports and fights: 149bNrXGaKgQL38P 1, 3; 1Hgm9RqadvcjJh2w 1; 1HpaBdm9fFXDjYPy 1-4; 1XCND7YQJ86Ax32q 1, 3, 5;
+1ZJVMgcYWTyRQh2w 1-3; 3tPjXKNACMHcn9b7 1-2; 4ChPnBrVK2fJLMaX 4; 4hNWVC2Kzj8RxpZL 1, 3-4; 6TQkbpNXgGZwYat4 1-3;
+6tANqvfKQP1Fkdzg 1-2; 7DKRq39nf4yvFWLG 9-14; 7NbYtg6T2pjr1yL8 1-2; 8mBLvfVzCn4tWyTM 1-3; A4NykGFTwmXKj73Y 1-2;
+ARBxdp9znVDMTwJ4 1-4; AZLYpdc6r7P2CMRm 1-5; AgFRCzn6X2KDdtMr 1-11, 13-18; BgCQ6Xzp3Nh2HWkP 1, 4; Bxk8b1hKMz6vt9Vd 1;
+CJZhDp9FxwRMaWYy 1-2; CdXV4pYTKPwAqBmN 1-5; CfhkbPBKAZFRGp9g 2-3; FcC4vd2DkRqyMrVT 1-2; GAK2BMH8Wt3k9JFj 1-5;
+HPRbL3N7p6wFhrqk 1-3; HqQTwzArBZpPN1y3 1-12; JDH7bFz23Qakdgnh 1, 3; KAvPryL1zCdtWTxV 2, 4; KWZaQjqPLJ7Ry8Gd 1-2;
+KYD67nVqZT4jxWyN 1-6; L7QHtkhacypgd3D1 1-2; MzwcDrG3fdFBRy6a 3-5; PqjRDCnyaHt13QJb 1-2, 4-5, 7-8, 10-11;
+Qb7TJqYkKtgyz1ah 1; RB47hLrMjdDG8Z6a 1; Rp4QCr31TVmgyqnz 1-2; TH63PWxNv9gRarCY 1-2; TnbVQWRJ7r26CqpK 1, 3;
+W8YC9TA6bcXwLRMk 1-6; Z4GKmBf1HXdtkYDL 1-5; a8cL9vKhNmkQfBGd 1-3; aVyXCj1NpnRTFKxt 1-2, 4; afNcyKHdtY2qjPCp 1-4, 6;
+bcATfGPv3DX1Jnxy 1-2; d7DFtXL2jfNa8Bw4 1-5; dzTmC6F7xwLPJrq9 5-17; fTpYLw71QVR2qky8 2-13; gKmcRvAdBYqrDnbt 1-3;
+jKfkzadV3BLp1cbr 3; kLB1K4faPvhmGzqV 1-5; m2FqGpwzr9cQf7PK 1; n6DtHVNKp1wgymFL 1-2; nWxftVpvMycmw2FL 1-4;
+q8DXKyGLJFb1CwVp 10-13; qtcFwCBmkXz7JMH8 21-22; rKXWhHqLza39gkmA 1-2; tm2FQVrcZzfB97v8 1-2; vYQqkXLm43RJZGy7 1-3;
+x9vCJk6RYqFLhWGa 2-5; xXtbFrdR4qKAQVB1 7-8; yLKXxQgrPWTnmdZA 1-3; yMNq3krVBAHxG68w 1-3; yTDCtLmVK4kq7gQ8 1-5.
 
 ## Silent Fang (item 13953, spell 1293654): 1.45, measured
 
@@ -441,11 +441,11 @@ The count is EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports, run on the
 ## Count of the 2026-11-05 to 2026-12-20 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3006), every report on disk whose gear snapshots show
-  a wearer of Archeus or Plaguefang; 160 reports for them
-- Game build: 1.60.1.70790 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-20 reports
+  a wearer of Archeus; 80 reports for it
+- Game build: 1.60.1.70862 to 1.60.1.71346 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-20 reports
   dates them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is
   not recorded
-- Date: 2026-11-05 to 2026-12-19
+- Date: 2026-11-10 to 2026-12-11
 - Pull request: #1730
 
-The count is EV-0136 §Count of the 2026-11-05 to 2026-12-20 reports, run on Archeus and Plaguefang.
+The count is EV-0136 §Count of the 2026-11-05 to 2026-12-20 reports, run on Archeus.

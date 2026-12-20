@@ -77,8 +77,7 @@ The rate comes from one paladin, so it is observed.
 
 - Rate: all hits, which the one-hand white and specials rates agree with.
 - Classes: rogues read 3.956 [3.904, 4.011] (16,345 procs, 59 wearers) and warriors 3.774 [3.706, 3.851] (12,749
-  procs, 52 wearers), with intervals that do not meet. Hunters read 3.826 [3.667, 3.995] (2,678 procs, 14 wearers). The
-  rate is one for every class (owner ruling, 2026-12-20).
+  procs, 52 wearers), with intervals that do not meet. Hunters read 3.826 [3.667, 3.995] (2,678 procs, 14 wearers).
 - Drain heals: the drain 16603 is a periodic leech. Its heals on the wearer, one a second while a drain runs, are no
   proc marks (owner ruling, 2026-12-19). The count leaves them out of the proc events.
 - One-hand white swings: 3.859 [3.546, 4.135], 485 procs on 2,693 lone units, 10 wearers.

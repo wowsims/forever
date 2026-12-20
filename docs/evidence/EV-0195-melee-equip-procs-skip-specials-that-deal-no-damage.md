@@ -150,8 +150,8 @@ folder, and the output `out_18383.txt`.
 - Pull request: #1730
 
 The count is EV-0012 §Count of the 2026-12-08 to 2026-12-19 reports, run on Dreadfrost Saber's proc 1294940. A landing
-is the debuff the ability applies, stacks or refreshes. The landed main-hand hits that deal damage read 78.9 to 93.5%
-on the same units (EV-0012).
+is the debuff the ability applies, stacks or refreshes. EV-0012 §Dreadfrost Saber (274603) gives the shares of the
+landed main-hand hits that deal damage on the same units.
 
 - Sunder Armor: 2.1% [1.5, 2.9], 29 of 1,363 landings, 8 warriors.
 - Rend: 5.3% [2.2, 8.3], 10 of 188 landings, 8 warriors.
