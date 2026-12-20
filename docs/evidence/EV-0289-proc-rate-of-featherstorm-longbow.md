@@ -2,8 +2,7 @@
 
 - Claim: Featherstorm Longbow (item 278219) casts Storm Shot 1306765 at 1.95 procs per minute. The rate is priced on
   the weapon's 2.9 s base speed for each landed ranged hit. It is observed: every wearer is a hunter, and Storm Shot's
-  travel leaves no lone-unit rate to check it. Serpent Sting and Volley do not roll it. Storm Shot rolls no miss and
-  crits for 200% at the class base spell crit alone, with damage multipliers and no attack or spell power.
+  travel leaves no lone-unit rate to check it. Serpent Sting and Volley do not roll it.
 - Later count: the rate, §Count of the 2026-12-09 to 2026-12-16 reports
 - Later count: Storm Shot's hit table, crits and damage, §Count of the 2026-12-09 to 2026-12-19 reports
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3002, Hyjal Summit), the fights in which each wearer's
@@ -59,10 +58,14 @@ w6jMvP4zkTCfpcgH; y7HcqvPAKQWdaRbN; zJygh2fZ7TpAP63b; zbMrHcJjg8VLFCQ3.
 - Date: reports starting 2026-12-09 22:43 to 2026-12-19 01:54 UTC
 - Pull request: #1728
 
+Storm Shot rolls no miss and crits for 200% at the class base spell crit alone, with damage multipliers and no attack or
+spell power.
+
 Take every wearer run with an event stream in the store, all of them hunters. Keep the fights in which the wearer wears
 the bow. Count a cross-upload duplicate once: the same hunter, spell, amount, unmitigated amount and hit type within 5 s
 of absolute time. Where two reports of one hunter still overlap in time, drop the one with fewer Storm Shots. Count a
-partial resist as a landed hit.
+partial resist as a landed hit. The script is `final_counts.py` in `requests/forever-featherstorm-1220` of the log
+parser's folder.
 
 Hit table:
 
@@ -75,8 +78,8 @@ Hit table:
 - Control: Flame Lash 27655, a Fire proc on the magic table, misses 464 of 9,329 (4.97%) for the same hunters in the
   same fights.
 
-Crit chance: 614 crits in 16,891 landed hits, 3.64% (Wilson [3.36, 3.93], bootstrap over the 108 hunters [3.34,
-3.93]).
+Crit chance: 614 crits in 16,891 landed hits, 3.64% (Wilson [3.36, 3.93], bootstrap over the 108 hunters [3.35,
+3.94]).
 
 - Before 2026-12-16 the rate reads 3.53% (210 in 5,951, 44 hunters), and from then 3.69% (404 in 10,940, 66 hunters).
 - Fit per hunter with each run's Intellect: a constant 3.6% gives a log-likelihood of -2,637.9. 3.6% plus the hunter's

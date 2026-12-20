@@ -767,7 +767,7 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 }
 
 // With noDefenseRule, a direct hit with no defense type keeps none and rolls no hit table (EV-0289,
-// EV-0324). An on-use spell and its ticks take the table their school gives.
+// EV-0324). An on-use item's spell and its ticks take the table their school gives.
 func procDamageSpell(character *core.Character, damage *spelldata.Spell, asProc, noDefenseRule bool) core.SpellConfig {
 	config := spelldata.SpellConfig(&character.Unit, damage, damageShape(damage), castBy(asProc))
 	// A spell whose mechanic is stun misses a stun-immune target whole, its damage included (EV-0088).
@@ -775,14 +775,13 @@ func procDamageSpell(character *core.Character, damage *spelldata.Spell, asProc,
 		config.Flags |= core.SpellFlagStun
 	}
 
-	effect := damage.ProcDamageEffect()
+	effect, periodic := damage.ProcDamageEffect(), damage.PeriodicDamageEffect()
 	baseCrit := noDefenseRule && effect.Type == dbcenums.E_SCHOOL_DAMAGE && damage.DefenseTypeCore() == core.DefenseTypeNone &&
-		damage.PeriodicDamageEffect() == spelldata.NilEffect
-	defenseType := damageDefenseType(config.DefenseType, config.SpellSchool, false)
-	if baseCrit {
-		defenseType = core.DefenseTypeNone
+		periodic == spelldata.NilEffect
+	if !baseCrit {
+		config.DefenseType = damageDefenseType(config.DefenseType, config.SpellSchool, false)
 	}
-	config.DefenseType = defenseType
+	defenseType := config.DefenseType
 	outcome := damageOutcome(defenseType, damage.CannotCrit(), ProcDamageOutcomes[damage.ID])
 	application := damageOutcome(defenseType, true, OutcomeDefault)
 	alwaysHits := damage.AlwaysHits()
@@ -811,7 +810,7 @@ func procDamageSpell(character *core.Character, damage *spelldata.Spell, asProc,
 			return
 		}
 		if baseCrit {
-			hitOutcome, applicationOutcome = spell.OutcomeBaseSpellCrit, spell.OutcomeAlwaysHit
+			hitOutcome = spell.OutcomeBaseSpellCrit
 			if damage.CannotCrit() {
 				hitOutcome = spell.OutcomeAlwaysHit
 			}
@@ -827,7 +826,6 @@ func procDamageSpell(character *core.Character, damage *spelldata.Spell, asProc,
 	single := make(core.SpellResultSlice, 1)
 	creatureTypes := damage.TargetCreatureTypes()
 	onLanding := bothAfter(bothAfter(debuffOnLanding(character, damage), stunOnLanding(character, damage)), leechOnLanding(character, config, effect))
-	periodic := damage.PeriodicDamageEffect()
 	if periodic == spelldata.NilEffect {
 		multiTarget := effect.HitsAnArea() || effect.ChainTargets > 1
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {

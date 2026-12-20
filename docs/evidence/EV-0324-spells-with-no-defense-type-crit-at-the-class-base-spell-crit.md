@@ -1,7 +1,8 @@
 # EV-0324: Spells with no defense type crit at the class base spell crit
 
-- Claim: an item or consumable spell with no defense type that deals direct damage rolls no miss and crits at its
-  caster's class base spell crit, which Intellect does not raise, for 200%.
+- Claim: an item or consumable spell with no defense type that deals direct damage, to an enemy or to its own caster
+  as the Runes do, rolls no miss and crits at its caster's class base spell crit, which Intellect does not raise, for
+  200%.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3006), every damage event the stream owner deals with
   Stratholme Holy Water 17291, Demonic Rune 16666 or Dark Rune 27869 in the 1,009 reports listed in `dt0_reports.txt`
   of `requests/forever-featherstorm-1220` in the log parser's folder
@@ -22,7 +23,10 @@ For each class, compare the crits with two models:
 - the class base spell crit alone, from `ExtraClassBaseStats` in `sim/core/base_stats_auto_gen.go`
 - that base plus the player's Intellect times the class's spell crit per Intellect
 
-The scripts are `dt0_all.py` and `dt0_class_dedup.py` in the same folder.
+For the crit size, divide each crit's amount plus its absorbed and resisted damage by its unmitigated amount. Take the
+median per spell and class.
+
+The scripts are `dt0_all.py`, `dt0_class_dedup.py` and `dt0_crit_size.py` in the same folder.
 
 ## Counts
 
@@ -55,7 +59,28 @@ The scripts are `dt0_all.py` and `dt0_class_dedup.py` in the same folder.
 - Holy Water: 40 crits against 34.4 at the base alone and 90.9 with Intellect.
 - Demonic Rune: 62 crits against 69.6 at the base alone and 181.5 with Intellect.
 - Dark Rune: 36 crits against 48.0 at the base alone and 135.1 with Intellect.
-- Warriors and rogues have no base spell crit. Rogues show no crit in 804 Holy Water hits. Warriors show 3 in 1,217.
-- Crit size: the three spells' crits read 2.00 times a hit.
+- Warriors and rogues have no base spell crit. Rogues show no crit in 804 Holy Water hits.
+- Warriors show 3 crits in 1,217 Holy Water hits. These are left unexplained against a base of 0.
 - Storm Shot 1306765, a proc with no defense type, rolls the same way. Its counts are in EV-0289 §Count of the
   2026-12-09 to 2026-12-19 reports.
+- Crit size: the median crit of every spell and class reads 2.00 times its unmitigated amount, the casters included.
+
+| Spell        | Class   | Crits | Median crit size |
+| ------------ | ------- | ----: | ---------------: |
+| Holy Water   | Druid   |     2 |            2.003 |
+| Holy Water   | Hunter  |     5 |            2.000 |
+| Holy Water   | Paladin |    19 |            2.000 |
+| Holy Water   | Priest  |     4 |            2.001 |
+| Holy Water   | Shaman  |     7 |            2.000 |
+| Holy Water   | Warrior |     3 |            2.004 |
+| Demonic Rune | Druid   |     2 |            2.002 |
+| Demonic Rune | Hunter  |    37 |            2.001 |
+| Demonic Rune | Paladin |     7 |            2.000 |
+| Demonic Rune | Priest  |     3 |            2.000 |
+| Demonic Rune | Shaman  |    11 |            2.000 |
+| Demonic Rune | Warlock |     2 |            2.002 |
+| Dark Rune    | Druid   |     4 |            2.000 |
+| Dark Rune    | Hunter  |    17 |            2.001 |
+| Dark Rune    | Paladin |     5 |            2.000 |
+| Dark Rune    | Priest  |     4 |            2.000 |
+| Dark Rune    | Shaman  |     6 |            2.000 |

@@ -68,7 +68,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   registers a rank with the coefficient its spell states. Only the priest heals scale theirs down by the rank's
   MaxLevel (`downrankMultiplier` in `sim/priest/priest.go`, EV-0243).
 - **Crit damage** is `(base × CritMultiplierPct × CritDamageMultiplier × table − 1) × (CritMultiplierAdditive + 1) + 1`
-  (`spell.go`). The base is 1.5 for the magic DefenseType and 2.0 for the others, none included (EV-0289).
+  (`spell.go`). The base is 1.5 for the magic DefenseType and 2.0 for melee and ranged. A spell with none panics on a
+  crit, except on `OutcomeBaseSpellCrit`, which crits on a base of 2.0 (EV-0289).
 - **The versus tag on a damage line names the stats the hit's damage read against the mob type** (`versusLogTag` in
   `sim/core/attack_table_helpers.go`).
     - `MeleeAttackPower`, `RangedAttackPower` and `BonusDamage` mark each versus stat they read on the spell. Each

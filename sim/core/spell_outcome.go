@@ -140,7 +140,7 @@ func (spell *Spell) OutcomeBaseSpellCrit(sim *Simulation, result *SpellResult, a
 	partial := result.Outcome
 	if sim.RandomFloat("Base Spell Crit Roll") < spell.Unit.baseSpellCritPercent/100 {
 		result.Outcome = OutcomeCrit
-		result.Damage *= spell.CritDamageMultiplier(attackTable)
+		result.Damage *= spell.critDamageMultiplier(attackTable, 2)
 		spell.SpellMetrics[result.Target.UnitIndex].countCrit(partial)
 	} else {
 		result.Outcome = OutcomeHit

@@ -79,10 +79,12 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
   that field. A handler that tells swings apart by mask checks `core.SpellFlagCountsAsSwing` too.
   `docs/spell_data/procs.md` §The decoder and the tooltip hints has the rule and its exceptions.
 - **A damage proc's direct `E_SCHOOL_DAMAGE` hit with no defense type keeps none** (`procDamageSpell`). It rolls no
-  hit table and crits for 200% at the caster's class base spell crit alone (`OutcomeBaseSpellCrit`, EV-0324). An
-  `A_PROC_TRIGGER_DAMAGE` with none never crits (EV-0296). Any other damage with none takes the table its school gives
-  (`damageDefenseType`): weapon damage, a leech, a spell that also deals `A_PERIODIC_DAMAGE`, an on-use spell and its
-  periodic ticks, and a consumable imbue's hit (Instant Toxin), which no log has measured.
+  hit table and crits for 200% at the caster's class base spell crit alone (`OutcomeBaseSpellCrit`, EV-0324). Stratholme
+  Holy Water's hit and the Runes' damage to their user follow the rule too. An `A_PROC_TRIGGER_DAMAGE` with none never
+  crits (EV-0296). Any other damage with none takes the table its school gives (`damageDefenseType`): weapon damage, a
+  leech, a spell that also deals `A_PERIODIC_DAMAGE`, an on-use item's spell and its periodic ticks, and a consumable
+  imbue's hit. No log has measured Linken's Boomerang, Shard of the Fallen Star, Cloak of Fire's ticks or Instant
+  Toxin, which take it too.
 - **A spell's own proc mask decides which listeners hear it**, and the hit table decides the mask, not the school.
   The cases (a weapon proc's strike off either hand, oils) are in `references/rulings.md`.
 - **Suppress Caster Procs and Suppress Target Procs keep a spell's hits from `ProcTrigger` listeners on the side each
