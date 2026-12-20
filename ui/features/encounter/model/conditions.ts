@@ -12,6 +12,7 @@ const creatureFamiliesByMobType: Partial<Record<MobType, ReadonlyArray<CreatureF
 		CreatureFamily.CreatureFamilyElf,
 		CreatureFamily.CreatureFamilySerpentine,
 		CreatureFamily.CreatureFamilySwine,
+		CreatureFamily.CreatureFamilyWinged,
 		CreatureFamily.CreatureFamilyWolf,
 	],
 	[MobType.MobTypeDemon]: [CreatureFamily.CreatureFamilySatyr],

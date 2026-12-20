@@ -386,7 +386,8 @@ var VersusBonuses = []VersusBonus{
 		SpellID:     1307696,
 		EffectIndex: 1,
 		MobTypes:    []proto.MobType{proto.MobType_MobTypeDragonkin},
-		Reason:      "Secare'alas: 'Deals $s2 times as much damage to Dragonkin and Winged enemies'; no creature family holds the Winged",
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyWinged},
+		Reason:      "Secare'alas: 'Deals $s2 times as much damage to Dragonkin and Winged enemies'",
 		Source:      "tooltip",
 	},
 	{
