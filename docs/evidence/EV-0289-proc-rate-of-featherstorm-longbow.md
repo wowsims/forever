@@ -57,7 +57,7 @@ w6jMvP4zkTCfpcgH; y7HcqvPAKQWdaRbN; zJygh2fZ7TpAP63b; zbMrHcJjg8VLFCQ3.
   00:58 UTC (11), by report start. The reports are other players', so the hotfix each player ran is not recorded. The
   window spans the 16 December class tuning, split below
 - Date: reports starting 2026-12-09 22:43 to 2026-12-19 01:54 UTC
-- Pull request: not opened yet
+- Pull request: #1728
 
 Take every wearer run with an event stream in the store, all of them hunters. Keep the fights in which the wearer wears
 the bow. Count a cross-upload duplicate once: the same hunter, spell, amount, unmitigated amount and hit type within 5 s

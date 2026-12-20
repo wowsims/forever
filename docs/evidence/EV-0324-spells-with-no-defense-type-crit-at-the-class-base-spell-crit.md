@@ -8,7 +8,7 @@
 - Game build: 1.60.1.70938 to 1.60.1.71542, the builds live from 2026-11-14 to 2026-12-19. The reports are other
   players', so the hotfix each player ran is not recorded
 - Date: reports starting 2026-11-14 06:33 to 2026-12-19 03:41 UTC
-- Pull request: not opened yet
+- Pull request: #1728
 
 ## Method
 
