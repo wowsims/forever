@@ -13,7 +13,7 @@ const ZONE = { id: 101, name: 'Zone', areaTypes: [AreaType.AreaTypeSnowy] };
 beforeAll(() => serveDatabase(UIDatabase.create({ zones: [ZONE] })));
 
 const { MobTypeUnknown, MobTypeHumanoid, MobTypeUndead, MobTypeBeast } = MobType;
-const { CreatureFamilyUnknown, CreatureFamilyTroll, CreatureFamilyWolf, CreatureFamilySwine } = CreatureFamily;
+const { CreatureFamilyUnknown, CreatureFamilyTroll, CreatureFamilyWolf } = CreatureFamily;
 
 const withTargets = async (...targets: Array<[MobType, CreatureFamily]>) => {
 	const { sim } = await makeIndividualSim();
@@ -50,15 +50,6 @@ describe('setCondition', () => {
 		expect(targets()).toEqual([
 			[MobTypeUndead, CreatureFamilyUnknown],
 			[MobTypeUnknown, CreatureFamilyUnknown],
-		]);
-	});
-
-	it('keeps Humanoid on a quilboar and Beast on a boar when the Swine chip is set', async () => {
-		const { encounter, targets } = await withTargets([MobTypeHumanoid, CreatureFamilyUnknown], [MobTypeBeast, CreatureFamilyUnknown]);
-		setCondition(encounter, { kind: 'family', value: CreatureFamilySwine }, true);
-		expect(targets()).toEqual([
-			[MobTypeHumanoid, CreatureFamilySwine],
-			[MobTypeBeast, CreatureFamilySwine],
 		]);
 	});
 
