@@ -321,8 +321,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-CloakofFire-14134"
  value: {
-  dps: 851.64173
-  tps: 628.6321
+  dps: 851.62912
+  tps: 628.62315
   hps: 45.07222
  }
 }

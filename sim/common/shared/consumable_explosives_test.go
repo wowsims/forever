@@ -49,7 +49,7 @@ func init() {
 }
 
 // A caster with the given profession carrying the consumables, against the given number of level 60
-// targets, its spells certain to hit and never to crit.
+// targets, its spells certain to hit. Only a spell with no defense type crits, at the class base spell crit.
 func newExplosiveSim(t *testing.T, consumes *proto.ConsumesSpec, profession proto.Profession, targetCount int) (*core.Simulation, *testCaster) {
 	t.Helper()
 	return newExplosiveSimAt(t, consumes, profession, targetCount, 60)
@@ -176,7 +176,11 @@ func TestAnAreaExplosivesCapCountsOnlyTheCreatureTypesItsRowNames(t *testing.T) 
 	}
 	sim.Step()
 
-	if got, low, high := water.SpellMetrics[hit.UnitIndex].TotalDamage, effect.Min(), effect.Max(); got < low || got > high {
+	metrics, low, high := water.SpellMetrics[hit.UnitIndex], effect.Min(), effect.Max()
+	if metrics.Crits > 0 {
+		low, high = 2*low, 2*high
+	}
+	if got := metrics.TotalDamage; got < low || got > high {
 		t.Errorf("the %v enemy took %v, want one whole roll of %v to %v", named[0], got, low, high)
 	}
 	for _, other := range sim.Encounter.ActiveTargetUnits {
