@@ -839,20 +839,24 @@ describe('DropsSetup', () => {
 
 	it('leaves the items the filters hide out of the rail’s boxes and below md out of Select all and Clear selection', () => {
 		selectEndgame();
+		act(() => patchBulkState(player, { dropsExcluded: [DEATH_GRIPS] }, ['settings']));
 		hide(filters => (filters.armorTypes = filters.armorTypes.filter(type => type !== ArmorType.ArmorTypePlate)));
 		openDialog();
 		const hands = slotName(BulkSimItemSlot.ItemSlotHands);
 
+		expect(railBox(`${SETUP}.all`).getAttribute('aria-checked')).toBe('true');
 		fireEvent.click(railBox(`${SETUP}.all`));
-		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(sorted([FELSTRIKER, BLACKBLADE, MARK]));
+		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(sorted([FELSTRIKER, BLACKBLADE, MARK, DEATH_GRIPS]));
 		expect(railBox(`${SETUP}.all`).getAttribute('aria-checked')).toBe('false');
 		expect(railBox(hands).getAttribute('aria-disabled')).toBe('true');
 		fireEvent.click(railBox(`${SETUP}.all`));
-		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual([]);
+		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual([DEATH_GRIPS]);
 
 		atWidth('phone');
 		press('clear_selection');
-		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(sorted([FELSTRIKER, BLACKBLADE, MARK]));
+		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(sorted([FELSTRIKER, BLACKBLADE, MARK, DEATH_GRIPS]));
+		press('select_all');
+		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual([DEATH_GRIPS]);
 		pressRail(hands);
 		expect(rows()).toHaveLength(0);
 		expect((within(dialog()).getByRole('button', { name: `${SETUP}.clear_selection` }) as HTMLButtonElement).disabled).toBe(true);

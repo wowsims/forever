@@ -70,7 +70,7 @@ paths and TypeScript adds no floats.
       `DropsItemsDialog`.
     - `DropsRunCount` sits in the run card.
     - `DropsResults` holds `DropsSummary`, `DropsSourceCard`, `DropsItemLabel` and `DropsSlotSection`.
-    - `DropsRailRow` is a row of the items dialog's rail, with a box that selects its items.
+    - `DropsRailRow` is a row of the items dialog's rail, with a box that selects its items the filters pass.
     - `DropsSourceList` shows an item's first source, and every source behind a `+N` popover.
     - `DropsItemIcon` shows an item's framed icon with its item level.
 - Components the modes share, under `ui/features/bulk/components/`:
@@ -663,10 +663,11 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       its bosses, a category over its zones). A press on a node expands it to its sources. The sources are what a
       press opens.
     - From `md` up, every rail row, by slot or by source, has a box (`DropsRailRow`). The box selects or deselects
-      every non-worn item under it.
+      every non-worn item under it that the filters pass, and its state reads only those items.
     - The rail is built from the items the search leaves. So its counts and boxes follow the search, and a group the
-      search empties leaves the rail. The filters take nothing out of the rail. An entry's counts and its box hold the
-      items the filters hide, so the rail reads the same numbers as the card.
+      search empties leaves the rail. The filters take nothing out of the rail. An entry's counts hold the items the
+      filters hide, so the rail reads the same numbers as the card. Its box leaves them out, and is off when the
+      filters hide every item under it.
     - The list holds the open entry's items that pass the filters. A bar pinned under the list, "Hidden by filters
       (N)", counts the hidden ones. The bar shows only while the open entry has hidden items.
         - The filters hide no worn item (`dropsHiddenIds`). It has no box and sits in no count, so it stays in the list.
@@ -687,8 +688,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - Below `md` (`useMediumLayout`) the rail is one row of chips that scrolls sideways above the list. By source it has
       one chip per parent. A chip opens all of its items and a second row of its sources under the first.
     - The chips have no boxes. So below `md`, Select all and Clear selection above the list select or deselect the
-      open entry's non-worn items, the hidden ones with them. Each item row's sources sit under its name, at the same
-      row height.
+      open entry's non-worn items that the filters pass. Only the hidden bar's Clear selected reaches the hidden ones.
+      Each item row's sources sit under its name, at the same row height.
     - All lists each item once. A source's rows leave out that source.
     - Arrow up and down move the open entry (`railStep`, shared with the gear picker's slot rail) over the entries a
       press could open (`dropsRailKeys`). From an open entry whose row is hidden, they step on from its place in the

@@ -31,8 +31,8 @@ export interface DropsItemsDialogViewProps {
 	/** Drops' own filters and what the menu offers. They only change what the dialog shows. */
 	filtersMenu: Omit<FiltersMenuViewProps, 'open' | 'onOpenChange' | 'rows'>;
 	/**
-	 * Called with an entry's non-worn ids the filters pass from its rail box, Select all or Clear selection. Called with
-	 * its hidden ids from Clear selected, or with one row's id.
+	 * Called with an entry's non-worn ids the filters pass, from its rail box, Select all or Clear selection. Called
+	 * with its hidden ids from Clear selected, or with one row's id.
 	 */
 	onItemsSelectedChange: (ids: readonly number[], selected: boolean) => void;
 	/** The rail key the dialog opens on. */
