@@ -614,6 +614,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-DarkIronRifle-16004"
+ value: {
+  dps: 685.06618
+  tps: 451.69476
+  dtps: 4.6886
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-DarkmistDirk-285102"
  value: {
   dps: 665.18407
@@ -1150,6 +1158,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-FarrakiKris-274647"
+ value: {
+  dps: 663.10699
+  tps: 439.58048
+  dtps: 4.57593
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-FeatherstormLongbow-278219"
  value: {
   dps: 704.7136
@@ -1446,6 +1462,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-Gutwrencher-5616"
+ value: {
+  dps: 665.2987
+  tps: 439.58048
+  dtps: 4.57593
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-Hameya'sSlayer-15814"
  value: {
   dps: 666.16248
@@ -1542,6 +1566,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-HowlingHide-284262"
+ value: {
+  dps: 680.49717
+  tps: 447.43772
+  dtps: 4.81043
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-Hurricane-2824"
  value: {
   dps: 686.59574
@@ -1553,6 +1585,14 @@ dps_results: {
  key: "TestHunterPets-AllItems-IcebladeHacker-13952"
  value: {
   dps: 662.96518
+  tps: 439.58048
+  dtps: 4.57593
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-IchorSpitter-17002"
+ value: {
+  dps: 666.3086
   tps: 439.58048
   dtps: 4.57593
  }
@@ -2200,9 +2240,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-ShellLauncherShotgun-13146"
  value: {
-  dps: 691.40189
-  tps: 457.99233
-  dtps: 4.33507
+  dps: 690.56788
+  tps: 457.98074
+  dtps: 3.48778
  }
 }
 dps_results: {
@@ -2262,6 +2302,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-SmolderingClaw-12243"
+ value: {
+  dps: 680.71765
+  tps: 448.96839
+  dtps: 4.7409
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-SoulBreaker-13408"
  value: {
   dps: 666.52347
@@ -2275,6 +2323,14 @@ dps_results: {
   dps: 696.95075
   tps: 458.1591
   dtps: 4.89008
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-SpireofHakkar-10844"
+ value: {
+  dps: 678.26905
+  tps: 449.0241
+  dtps: 4.51187
  }
 }
 dps_results: {
@@ -2419,6 +2475,14 @@ dps_results: {
   dps: 686.14739
   tps: 453.86979
   dtps: 4.49302
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-Teebu'sBlazingLongsword-1728"
+ value: {
+  dps: 668.5329
+  tps: 439.58048
+  dtps: 4.57593
  }
 }
 dps_results: {
@@ -2835,6 +2899,14 @@ dps_results: {
   dps: 678.78535
   tps: 448.96839
   dtps: 4.7409
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-XorothianFirestick-18755"
+ value: {
+  dps: 691.23657
+  tps: 456.13056
+  dtps: 4.30179
  }
 }
 dps_results: {

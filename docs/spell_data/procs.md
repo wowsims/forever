@@ -215,6 +215,10 @@ If a damage spell also states an `E_ENERGIZE` on its caster, every proc puts tha
 or energy (`withProcEnergize`). This happens whether the damage lands or not, because the gain's target is the
 caster. Engulfing Shadows 27860 deals 112 Shadow and restores 104 mana.
 
+If a damage spell also states an `E_SCHOOL_DAMAGE` on its caster, every proc deals that damage to the wearer too
+(`withCasterDamage`). Thorncursed Grips 274159's Thorncurse 1293333 deals 2 Nature to the target and 2 to the wearer
+(EV-0322).
+
 If a rate is priced on something neither the item's entry nor the trigger spell states, set it in `SpellDataProc.Rate`.
 That field replaces the rate those give and may reshape the listener. Blade of Eternal Darkness 17780 is the case
 (`castTimePPM` in `sim/common/forever/items_weapons.go`). Each landed harmful spell rolls 21978's procs per minute, and

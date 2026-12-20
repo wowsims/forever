@@ -880,3 +880,50 @@ func TestDamageProcStunsTheTargetsItsHitLandsOn(t *testing.T) {
 		})
 	}
 }
+
+// Thorncursed Grips' 1293331 casts 1293333, whose first effect strikes the enemy and whose second strikes its
+// caster. Each proc deals both, the second to the wearer. Storm Gauntlets' 16614 strikes the enemy alone and
+// deals nothing to the wearer.
+func TestDamageProcStrikesItsCasterWhereTheSpellDoes(t *testing.T) {
+	for _, tc := range []struct {
+		name                    string
+		itemID, trigger, damage int32
+		hitsCaster              bool
+	}{
+		{"a spell that strikes its caster", 991901, 1293331, 1293333, true},
+		{"a spell that strikes the enemy alone", 991902, 16615, 16614, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := spelldata.MustFind(tc.damage).CasterDamageEffect() != spelldata.NilEffect; got != tc.hitsCaster {
+				t.Fatalf("%d strikes its caster: %v, want %v", tc.damage, got, tc.hitsCaster)
+			}
+			core.AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{{Id: tc.itemID, Name: "Test Gloves",
+				Type: proto.ItemType_ItemTypeHands, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}}}}})
+			registerSpellDataDamageProc(SpellDataProc{Name: "Test Gloves", ItemID: tc.itemID,
+				TriggerSpellID: tc.trigger, BuffSpellID: tc.damage})
+
+			items := testHands(&proto.ItemSpec{}, &proto.ItemSpec{})
+			items[proto.ItemSlot_ItemSlotHands] = &proto.ItemSpec{Id: tc.itemID}
+			sim := newTestCasterSim(items, nil)
+			caster := sim.Raid.Parties[0].Players[0].(*testCaster)
+			target := sim.Encounter.ActiveTargetUnits[0]
+			caster.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100})
+
+			landMainHandSwing(sim, caster, target)
+			settleChains(t, sim)
+			if got := mustGetSpell(t, caster, tc.damage).SpellMetrics[target.UnitIndex].TotalDamage; got <= 0 {
+				t.Fatalf("the proc dealt %v to the enemy, want some damage", got)
+			}
+			self := caster.GetSpell(core.ActionID{SpellID: tc.damage, Tag: 1})
+			if !tc.hitsCaster {
+				if self != nil {
+					t.Errorf("%d registers a hit on its caster, want none", tc.damage)
+				}
+				return
+			}
+			if self == nil || self.SpellMetrics[caster.UnitIndex].TotalDamage <= 0 {
+				t.Errorf("the proc dealt the wearer no damage, want the second effect's")
+			}
+		})
+	}
+}

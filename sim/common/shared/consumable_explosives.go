@@ -117,7 +117,7 @@ func NewSpellDataExplosive(itemID int32) {
 				config.Flags |= core.SpellFlagDropsQueuedSwing
 			}
 			if self := row.CasterDamageEffect(); self != spelldata.NilEffect {
-				selfSpell := registerCasterDamageSpell(character, core.SpellConfig{
+				withCasterDamage(character, &config, core.SpellConfig{
 					ActionID:         config.ActionID,
 					SpellSchool:      config.SpellSchool,
 					DefenseType:      config.DefenseType,
@@ -126,11 +126,6 @@ func NewSpellDataExplosive(itemID int32) {
 					DamageMultiplier: 1,
 					ThreatMultiplier: 1,
 				}, self)
-				applyEffects := config.ApplyEffects
-				config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-					applyEffects(sim, target, spell)
-					selfSpell.ApplyEffects(sim, &character.Unit, selfSpell)
-				}
 			}
 
 			// An explosive with a cooldown of its own, such as the sapper, goes before the ones only the
@@ -148,7 +143,7 @@ func NewSpellDataExplosive(itemID int32) {
 	})
 }
 
-// The damage a consumable's spell deals its user, as a spell of its own tagged 1, so that it reaches
+// The damage a spell deals its own caster, as a spell of its own tagged 1, so that it reaches
 // the character as a harmful spell hit, which is what a listener on spell damage taken hears.
 func registerCasterDamageSpell(character *core.Character, config core.SpellConfig, e *spelldata.Effect) *core.Spell {
 	config.ActionID = config.ActionID.WithTag(1)
