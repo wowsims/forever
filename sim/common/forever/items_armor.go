@@ -467,18 +467,26 @@ func procSpellConfigAs(character *core.Character, row *spelldata.Spell, kind spe
 	return config
 }
 
-// A proc's A_PERIODIC_LEECH drain.
+// A proc's A_PERIODIC_LEECH drain. One with no defense type lands with no roll (EV-0326).
 func registerLeechDrain(character *core.Character, row *spelldata.Spell, label string) *core.Spell {
 	leech := row.FirstAura(dbcenums.A_PERIODIC_LEECH)
 	config := procSpellConfig(character, row)
 	heal := shared.LeechHeal(character, config, leech)
 	config.Dot = spelldata.DotConfig(row, leech, spelldata.Label(label))
+	tickOutcome, noDefense := row.TickOutcome, row.DefenseTypeCore() == core.DefenseTypeNone
+	if noDefense {
+		tickOutcome = shared.NoDefenseTypeTickOutcome(row)
+	}
 	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
-		result := dot.Spell.CalcAndDealPeriodicDamage(sim, target, leech.Average(), row.TickOutcome(dot))
+		result := dot.Spell.CalcAndDealPeriodicDamage(sim, target, leech.Average(), tickOutcome(dot))
 		heal(sim, result.Damage)
 	}
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcOutcome(sim, target, spell.OutcomeMagicHit)
+		outcome := spell.OutcomeMagicHit
+		if noDefense {
+			outcome = spell.OutcomeAlwaysHit
+		}
+		result := spell.CalcOutcome(sim, target, outcome)
 		if result.Landed() {
 			spell.Dot(target).Apply(sim)
 		}

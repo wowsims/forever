@@ -767,7 +767,8 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 }
 
 // With noDefenseRule, a direct hit with no defense type keeps none and rolls no hit table (EV-0289,
-// EV-0324). An on-use item's own spell takes the table its school gives.
+// EV-0324), and a damage over time alone with none lands with no roll (EV-0326). An on-use item's own
+// spell takes the table its school gives.
 func procDamageSpell(character *core.Character, damage *spelldata.Spell, asProc, noDefenseRule bool) core.SpellConfig {
 	config := spelldata.SpellConfig(&character.Unit, damage, damageShape(damage), castBy(asProc))
 	// A spell whose mechanic is stun misses a stun-immune target whole, its damage included (EV-0088).
@@ -776,8 +777,9 @@ func procDamageSpell(character *core.Character, damage *spelldata.Spell, asProc,
 	}
 
 	effect, periodic := damage.ProcDamageEffect(), damage.PeriodicDamageEffect()
-	baseCrit := noDefenseRule && effect.Type == dbcenums.E_SCHOOL_DAMAGE && damage.DefenseTypeCore() == core.DefenseTypeNone &&
-		periodic == spelldata.NilEffect
+	noDefense := noDefenseRule && damage.DefenseTypeCore() == core.DefenseTypeNone
+	baseCrit := noDefense && effect.Type == dbcenums.E_SCHOOL_DAMAGE && periodic == spelldata.NilEffect
+	dotAlone := noDefense && effect == spelldata.NilEffect && periodic != spelldata.NilEffect
 	if !baseCrit {
 		config.DefenseType = damageDefenseType(config.DefenseType, config.SpellSchool, false)
 	}
@@ -816,6 +818,10 @@ func procDamageSpell(character *core.Character, damage *spelldata.Spell, asProc,
 			}
 			return
 		}
+		if dotAlone {
+			applicationOutcome = spell.OutcomeAlwaysHit
+			return
+		}
 		if alwaysHits {
 			hitOutcome, applicationOutcome = casterDamageOutcome(spell, damage.CannotCrit()), spell.OutcomeAlwaysHit
 			return
@@ -845,6 +851,9 @@ func procDamageSpell(character *core.Character, damage *spelldata.Spell, asProc,
 	// an area where their own effect covers one, and an enemy only the damage over time reaches rolls
 	// its own application.
 	config.Dot = spelldata.DotConfig(damage, periodic)
+	if dotAlone {
+		config.Dot.OnTick = spelldata.PeriodicDamageTick(periodic, NoDefenseTypeTickOutcome(damage))
+	}
 	areaHit, areaDot := effect.HitsAnArea(), periodic.HitsAnArea()
 	after := bothAfter(applyDotIfLanded(areaDot), onLanding)
 	var rolls core.SpellResultSlice
@@ -927,6 +936,15 @@ func LeechHeal(character *core.Character, config core.SpellConfig, leech *spelld
 	return func(sim *core.Simulation, dealt float64) {
 		heal(sim, dealt*share)
 	}
+}
+
+// A tick of a damage over time with no defense type rolls no hit. It crits at the class base spell crit only
+// where the spell states Periodic Can Crit (EV-0326).
+func NoDefenseTypeTickOutcome(row *spelldata.Spell) func(*core.Dot) core.OutcomeApplier {
+	if row.PeriodicCanCrit() && !row.CannotCrit() {
+		return func(dot *core.Dot) core.OutcomeApplier { return dot.Spell.OutcomeTickBaseSpellCrit }
+	}
+	return func(dot *core.Dot) core.OutcomeApplier { return dot.OutcomeTick }
 }
 
 // Deals the results the cast calculated, then runs after, once the spell has landed. The flight

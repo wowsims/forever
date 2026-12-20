@@ -337,9 +337,9 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 1006.78985
-  tps: 1025.5903
-  dtps: 8.34952
+  dps: 1030.086
+  tps: 1049.05822
+  dtps: 8.14395
  }
 }
 dps_results: {
@@ -1892,10 +1892,10 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-SpireofHakkar-10844"
  value: {
-  dps: 967.71358
-  tps: 987.88611
-  dtps: 8.74094
-  hps: 3.5797
+  dps: 967.93893
+  tps: 988.40912
+  dtps: 9.00427
+  hps: 3.53574
  }
 }
 dps_results: {

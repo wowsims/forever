@@ -369,8 +369,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 1115.12162
-  tps: 791.73635
+  dps: 1115.18142
+  tps: 791.77881
   hps: 49.76583
  }
 }

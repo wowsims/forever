@@ -260,8 +260,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 835.7574
-  tps: 649.51386
+  dps: 831.93076
+  tps: 646.16203
  }
 }
 dps_results: {
@@ -1411,9 +1411,9 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-SpireofHakkar-10844"
  value: {
-  dps: 804.25017
-  tps: 625.30105
-  hps: 4.07556
+  dps: 800.91369
+  tps: 623.25833
+  hps: 4.19222
  }
 }
 dps_results: {

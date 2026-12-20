@@ -291,10 +291,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 1018.87492
-  tps: 753.87474
-  dtps: 5.9192
-  hps: 115.33882
+  dps: 1025.96041
+  tps: 759.60649
+  dtps: 5.62705
+  hps: 118.01688
  }
 }
 dps_results: {
@@ -1713,10 +1713,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-SpireofHakkar-10844"
  value: {
-  dps: 981.06774
-  tps: 726.5145
+  dps: 982.084
+  tps: 727.27591
   dtps: 5.31912
-  hps: 117.38256
+  hps: 115.73429
  }
 }
 dps_results: {

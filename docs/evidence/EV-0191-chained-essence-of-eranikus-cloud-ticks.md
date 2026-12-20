@@ -2,9 +2,10 @@
 
 - Claim: the cloud of Chained Essence of Eranikus (item 10455, use 12766) stays where it was made for 20 s and puts
   1300240 on every enemy inside it, 22 at once with no cap seen. Each enemy takes Nature damage every 2 s, 140 on level
-  58 and 60 enemies, from 2 s after the debuff goes on, with no spell power added. A tick crits for 1.5 times at about
-  the wearer's class base spell crit, up to 0.8 points over it; Intellect adds little and buffs nothing. The cloud's end
-  takes the debuff just before the tenth tick, so an enemy inside from the start takes 9.
+  58 and 60 enemies, from 2 s after the debuff goes on, with no spell power added. The debuff and its ticks land with
+  no hit roll. A tick crits for 1.5 times at about the wearer's class base spell crit, up to 0.8 points over it;
+  Intellect adds little and buffs nothing. The cloud's end takes the debuff just before the tenth tick, so an enemy
+  inside from the start takes 9.
 - Sources: combat log `WoWCombatLog-112426_191754`, recorded by a level 60 rogue from 2026-11-24 19:17 to 23:25 UTC-5
   (2026-11-25 00:17 to 04:25 UTC). The item's wearer is a level 60 Enhancement shaman in the second of three
   Scholomance runs; the enemies are levels 58 to 61.
@@ -12,7 +13,8 @@
   unknown
 - Date: 2026-11-24
 - Pull request: #1222
-- Later count: the crit rate, §Count of the 2026-11-29 to 2026-12-06 reports
+- Later count: the crit rate, §Count of the 2026-11-29 to 2026-12-06 reports; the hit roll and the crit rate again,
+  §Count of the 2026-11-09 to 2026-12-19 reports
 
 The shaman used the item 3 times. Each use logs 12766's cast and buff and a summon of creature 8506. Then it logs
 1300240's cast, debuff and ticks on the enemies, all under the shaman. The creature logs nothing of its own. The
@@ -51,8 +53,8 @@ moved in up to 2.5 s.
 
 - **Crits:** 2 of 128 ticks, each 210 on a 140 tick, 1.5 times.
     - Count: §Count of the 2026-11-29 to 2026-12-06 reports
-- **No miss:** all 41 applications landed and none of the 128 ticks missed. That many on level 58 to 61 enemies cannot
-  tell a spell hit roll from none. Resists: EV-0142.
+- **No miss:** all 41 applications landed and none of the 128 ticks missed. Resists: EV-0142.
+    - Count: §Count of the 2026-11-09 to 2026-12-19 reports
 
 Not measured:
 
@@ -137,3 +139,47 @@ tuning, carried by two characters at 6.8% and 7.6%.
 
 The class and Intellect tables come from `analyze.py`, the buff counts from `ticks.py`, `fetch_buffs.mjs` and
 `buffs.py`, in the 2026-12-06 Chained Essence crit research folder.
+
+## Count of the 2026-11-09 to 2026-12-19 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3005), every event of 1300240 in the event streams of
+  the log parser's store on 2026-12-20: 1,024 wearers in 964 reports, 902 characters with an application. Duplicate
+  uploads are left out.
+- Game build: 1.60.1.70862 to 1.60.1.71542 by report start, the builds live from 2026-11-09 to 2026-12-19. The reports
+  are other players', so the hotfix each player ran is not recorded
+- Date: reports starting 2026-11-09 12:54 to 2026-12-19 22:01 UTC
+- Pull request: not recorded
+
+Method, as EV-0326: keep the stream owner's own events of 1300240 and count a cross-upload duplicate once (the same
+player, event type, amount, unmitigated amount, hit type and target within 5 s of absolute time). An application is an
+`applydebuff` line; a failed one logs a damage line that is not a tick. The expected misses take each owner's misses and
+full resists with magic-type spells (defense type 1) on the same target, or on all targets where it has fewer than 20
+such events there, and apply that rate to each application and each tick. The control holds spells that cannot miss, so
+the expectation is a lower bound. A tick counts when it hit or crit, partial resists included. Base is the class's base
+spell crit from `ExtraClassBaseStats`.
+
+| Class   | Characters | Applications | Expected misses |  Ticks | Expected misses | Crits | Rate % [95%]      | Base % | Expected crits, base |
+| ------- | ---------: | -----------: | --------------: | -----: | --------------: | ----: | ----------------- | -----: | -------------------: |
+| Mage    |         37 |          738 |             2.9 |  2,632 |            14.2 |     8 | 0.30 [0.15, 0.60] |    0.2 |                  5.3 |
+| Priest  |         39 |        1,414 |            70.2 |  5,033 |           257.9 |    46 | 0.91 [0.69, 1.22] |    0.8 |                 40.3 |
+| Warlock |         31 |          758 |             4.3 |  2,439 |            18.9 |    56 | 2.30 [1.77, 2.97] |    1.7 |                 41.5 |
+| Druid   |         94 |        2,732 |            34.7 | 12,230 |           159.7 |   265 | 2.17 [1.92, 2.44] |    1.8 |                220.1 |
+| Shaman  |         76 |        2,198 |            10.1 |  8,628 |            48.4 |   247 | 2.86 [2.53, 3.24] |    2.3 |                198.4 |
+| Paladin |         84 |        3,083 |            15.3 | 15,313 |            66.7 |   658 | 4.30 [3.99, 4.63] |    3.5 |                536.0 |
+| Hunter  |         49 |        1,172 |            50.3 |  4,170 |           218.4 |   160 | 3.84 [3.30, 4.46] |    3.6 |                150.1 |
+| Rogue   |        246 |        5,283 |           610.7 | 19,899 |         2,335.5 |    61 | 0.31 [0.24, 0.39] |      0 |                    0 |
+| Warrior |        246 |        6,074 |           184.4 | 25,661 |           825.7 |    71 | 0.28 [0.22, 0.35] |      0 |                    0 |
+| All     |        902 |       23,452 |           982.9 | 96,005 |         3,945.3 | 1,572 | 1.64              |        |              1,191.7 |
+
+- **No hit roll.** None of the applications or ticks missed or was fully resisted. The 2,773 failed applications are
+  2,746 immune and 27 evade lines; 98 further ticks were immune. No tick took a partial resist.
+- **Crits deal 1.5 times.** Each of 1,312 crits was divided by the median tick that did not crit on the same target in
+  the same report. The median is 1.500 and the 10th to 90th percentile 1.500 to 1.504, the same in every class.
+- **The crit rate follows the class base**, 0.1 to 0.8 points over it in every class. Over all classes the base
+  predicts 1,191.7 crits and the reports show 1,572, 0.40 points more. A bootstrap over characters (2,000 draws) gives
+  paladins 3.69 to 4.77%, shamans 2.47 to 3.17%, druids 1.83 to 2.50%, warlocks 1.64 to 2.90%, rogues 0.21 to 0.40% and
+  warriors 0.19 to 0.38%. Of the 20 paladins with 200 or more ticks, 13 crit over 3.5% and 4 over 5%; the two with the
+  most ticks read 5.09% of 2,356 and 5.94% of 1,718.
+
+The counts come from `chained/extract.py` and `chained/analyze.py` of `requests/forever-nodefense-1220` in the log
+parser's folder; their output is `chained/results.out`.

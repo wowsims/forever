@@ -165,10 +165,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-BarovianFamilySword-14541"
  value: {
-  dps: 873.84408
-  tps: 720.43971
-  dtps: 6.71486
-  hps: 69.92465
+  dps: 872.62374
+  tps: 719.46585
+  dtps: 6.72089
+  hps: 69.92719
  }
 }
 dps_results: {
@@ -408,10 +408,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 954.17562
-  tps: 779.04884
-  dtps: 5.20312
-  hps: 40.42481
+  dps: 954.22749
+  tps: 779.04505
+  dtps: 5.04054
+  hps: 40.03563
  }
 }
 dps_results: {
