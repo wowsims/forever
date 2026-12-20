@@ -360,8 +360,10 @@ var RaidBossDrops = []BossLoot{
 		Name: "Council of Thorns",
 		Zone: hyjalSummit,
 		Items: []int32{
+			278392, // Grovemender's Cinch
 			278407, // Gloves of Flourishing Grace
 			278409, // Ashleaf Treads
+			278411, // Legplates of Predatory Instinct
 			278443, // Leggings of Ancient Council
 			278446, // Cloak of the Verdant Conclave
 			278447, // Sacred Glade Talwar
@@ -370,7 +372,9 @@ var RaidBossDrops = []BossLoot{
 			278456, // Rootbinder's Boots
 			278457, // Starsong Circlet
 			278458, // Bracers of Natural Order
+			278459, // Direclaw Greaves
 			278460, // Idol of the Wild Court
+			278506, // Ring of Root and Star
 			278522, // Footpads of the Sisterhood
 			279488, // Nightsaber Leggings
 			279490, // Vanguard Greathelm

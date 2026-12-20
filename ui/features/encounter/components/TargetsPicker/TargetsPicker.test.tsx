@@ -267,6 +267,7 @@ describe('TargetsPicker', () => {
 			`family-${CreatureFamily.CreatureFamilyOrc}`,
 			`family-${CreatureFamily.CreatureFamilyPlant}`,
 			`family-${CreatureFamily.CreatureFamilySerpentine}`,
+			`family-${CreatureFamily.CreatureFamilySwine}`,
 			`family-${CreatureFamily.CreatureFamilyTroll}`,
 			`family-${CreatureFamily.CreatureFamilyWorgen}`,
 			`family-${CreatureFamily.CreatureFamilyAquatic}`,

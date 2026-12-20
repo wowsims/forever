@@ -577,7 +577,10 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 		}
 	}
 	free := apl.unit.GCD.IsReady(sim) && apl.unit.Hardcast.Expires <= sim.CurrentTime
-	apl.unit.costBlocked = false
+	// The pass that fires the pick made at a cast end looks at few spells, so it decides on the pick's mark.
+	if !apl.unit.pickPending(sim) {
+		apl.unit.costBlocked = false
+	}
 	for nextAction := apl.firstAction(sim); ; i, nextAction = i+1, apl.getNextAction(sim) {
 		if i > 1000 {
 			panic(fmt.Sprintf("[USER_ERROR] Infinite loop detected, current action:\n%s", nextAction))

@@ -67,6 +67,7 @@ func (unit *Unit) pickAtCastEnd(sim *Simulation) {
 		// the pick.
 		rot.inLoop = true
 		unit.UpdatePosition(sim, false)
+		unit.costBlocked = false
 		for i := 0; !unit.spellQueuedAfterHardcast(); i++ {
 			action := rot.getNextAction(sim)
 			if action == nil {

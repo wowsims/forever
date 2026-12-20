@@ -38243,11 +38243,11 @@ var generatedSpells = []Spell{
 		Effects: []Effect{
 			{ID: 1335830, SpellID: 1307644, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PROC_TRIGGER_SPELL, BaseLevel: 60, PvpMult: 1, TriggerID: 1306610, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
 		}},
-	{ID: 1307696, Name: "Skyshatter", School: 8, Attr: [17]uint32{0: 0x40000, 2: 0x1000, 15: 0x2000}, SpellLevel: 60, MaxRange: 100, DefenseType: 1, VersusEffectIndex: 1, VersusMobTypes: []int32{3},
+	{ID: 1307696, Name: "Skyshatter", School: 8, Attr: [17]uint32{0: 0x40000, 2: 0x1000, 15: 0x2000}, SpellLevel: 60, MaxRange: 100, DefenseType: 1, VersusEffectIndex: 1, VersusMobTypes: []int32{3}, VersusFamilies: []int32{20},
 		Effects: []Effect{
 			{ID: 1335900, SpellID: 1307696, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 61, Variance: 0.33000001311302185, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
 			{ID: 1335901, SpellID: 1307696, Index: 1, Type: dbcenums.E_DUMMY, BasePoints: 3, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
-		}}, // override: VersusBonus x3 ($s2) against MobTypeDragonkin -- Secare'alas: 'Deals $s2 times as much damage to Dragonkin and Winged enemies'; no creature family holds the Winged
+		}}, // override: VersusBonus x3 ($s2) against MobTypeDragonkin, CreatureFamilyWinged -- Secare'alas: 'Deals $s2 times as much damage to Dragonkin and Winged enemies'
 	{ID: 1307760, Name: "Warplate of Burden", School: 1, Attr: [17]uint32{0: 0x9800140, 1: 0x20, 2: 0x84001, 3: 0x100000, 5: 0x60008, 6: 0x1000, 8: 0x20, 9: 0x800, 10: 0x400000, 11: 0x4000000, 13: 0x2, 14: 0x10, 15: 0x2000}, RefIDs: []int32{1307762},
 		Effects: []Effect{
 			{ID: 1335945, SpellID: 1307760, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_DUMMY, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
