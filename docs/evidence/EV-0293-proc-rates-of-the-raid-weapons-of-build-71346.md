@@ -15,6 +15,7 @@
 - Date: 2026-12-09 to 2026-12-16
 - Pull request: #1641
 - Later count: Eskhandar's Left Claw, §Count of the 2026-11-05 to 2026-12-19 reports
+- Later count: Eskhandar's Right Claw, §Count of the 2026-11-05 to 2026-12-20 reports
 
 ## Method
 
@@ -139,32 +140,36 @@ y7zwF9TbN6MZ81xR.
 
 ## Eskhandar's Right Claw (18203)
 
+- Count: §Count of the 2026-11-05 to 2026-12-20 reports
 - Proc: weapon proc 22640 (Eskhandar's Rage)
 - Rate: 1.5 PPM, measured
 
-3,241 procs on 85,096 rolling hits, 45 wearers, 56 runs: all hits 1.521 [1.466, 1.574]. Measured: both lone-unit
-rates agree, 45 wearers of three classes give it, and the interval lies within 4% of the read. One-hand white 1.49
-[1.38, 1.59], 616 procs on 16,547 lone units, 31 wearers. Specials 1.52 [1.37, 1.71], 387 procs on 10,165 lone units,
-44 wearers. Dual-wield white 1.24 [0.93, 1.65], 100 procs on 3,228 lone units, 12 wearers. Direct: window [-20, 100]
-ms, median 0 ms. Reports from 2026-12-10 to 2026-12-16. Those before 2026-12-16 read 1.52 (2,963 procs, 47 runs), the
-later ones 1.51 (278 procs, 9 runs).
+3,327 procs on 87,468 rolling hits, 49 wearers, 60 runs, in the main hand: all hits 1.519 [1.467, 1.573].
 
-| Class   | Wearers | Procs |   Hits |
-| ------- | ------: | ----: | -----: |
-| Warrior |      36 | 2,784 | 72,121 |
-| Rogue   |       6 |   325 |  8,994 |
-| Hunter  |       3 |   132 |  3,982 |
+- Rate: all hits, which the one-hand white and specials rates agree with. 49 wearers of three classes give it, and the
+  interval lies within 4% of the read.
+- One-hand white swings: 1.481 [1.377, 1.591], 628 procs on 16,931 lone units, 33 wearers.
+- Specials: 1.536 [1.387, 1.728], 400 procs on 10,400 lone units, 48 wearers.
+- Dual-wield white swings, which set no rate: 1.266 [0.957, 1.676], 111 procs on 3,500 lone units, 14 wearers.
+- Landings that deal no damage: they roll it. Per lone unit, Sunder Armor landings read 0.96 of the one-hand white
+  share (144 procs on 4,102), and Rend landings 0.84 (18 procs on 586).
+- Direct: window [-20, 100] ms, median 0 ms, 98th percentile 0 ms, 841 isolated hits.
+- Dates: the reports that start before 2026-12-16 00:00 UTC read 1.522 [1.461, 1.580], 2,963 procs, 36 wearers. Those
+  after it read 1.494 [1.360, 1.605], 364 procs, 13 wearers.
+- Duplicates: 23 runs logged in two reports count once.
+- Swapped stretches: dropping them (23 active minutes, 1% of hits, in 3 runs) moved the read from 1.500 to 1.519.
+- Game build: 1.60.1.71346 in 32 reports, 71427 in 24 and 71542 in 4.
 
-Reports: 1cRJqzgjfLWvBAyn; 1x7qZy46dD38TwQX; 4AdHWQLRvrPYawGz; 4GJfd91nzWgZRHY7; 4gPtYfyFjW7GLBHd; 7L2c3bM8Y1wZVrPT;
-92Pmy1J7Qa6fdjvR; 9PQr8DnXbwFx7dM6; 9czTW6Ytq34M8hVn; Adf2FQJt46Tyw7Gr; B4zWqkp6vYFrCR7m; BfXhHkLxaPJdVq9Z;
-CZx4PX7AQTMVWBy8; DnpyCNzB3jxmQK7d; GB6W1rt3FPCKYgwL; GCVgXA41Pdkp7NKt; Gvb1m6MYXjN8Vr4w; LHdhymPaMpBkb23f;
-LvZWM34zBDfJtCFQ; MD3XkchBpwRLjgv1; PmdzaZyXcrjJ2fDM; QV4RWhZKmGxp8gX9; QwzNnGdBta6pDYRV; R28QpJwy7NYMZW3V;
-Tcamb3xPNFwXk7Mj; XvbWLDCFp39PjaG7; YkZAt382FK1Jvhjq; Z73VaA64bFhCcwKy; aWGbABLRdJ9g62z1; c3Av1pRwFD7T92rX;
-d3MDazjc61XHyvkq; fXRZwWtHVzbGgpBq; hPCpGTYjrKzL4gbk; hgbF4vnrdJyQjLYt; jkA4cf8YdHNPwGbL; jvDrhRpCAW29qKft;
-kPHCxgpaQqVwBfFn; kaTdq2J1PCALXyxf; kmVPH2b9phKN3JX1; kpmhMYzFLWPNKvb3; mqLPAKbwzt2MCXgr; n4X8dBvRjWrAFQwc;
-nqxZ4abw8vYJd71R; p36a2grdDjRhczTK; pgZm4RbCjtc7rdw3; qCXvZjFaBVPR4M2T; qnzbQXNKMFcj9wBJ; qt8hyCrR7MG9Xb3Q;
-qxgAwzNyrh671mjk; r8w3cJzR7DtKjhkb; rkTPcgZq1CjtyNx6; vrtYaWFNBzAZjd73; whnjr74QCfJFqLTt; wt9qaXZhYKGBkpWT;
-xwnrX13b28KgcqkM; y6rNfZCYahAVpBPG.
+| Class   | Wearers | Procs |   Hits |  PPM |
+| ------- | ------: | ----: | -----: | ---: |
+| Warrior |      39 | 2,846 | 73,787 | 1.54 |
+| Rogue   |       6 |   325 |  8,994 | 1.44 |
+| Hunter  |       4 |   156 |  4,688 | 1.33 |
+
+60 reports from 2026-12-10 to 2026-12-19. The 10 with the most procs, with their fights: p36a2grdDjRhczTK 1-28, 30-36;
+9czTW6Ytq34M8hVn 3-27, 29-32, 34-45; n4X8dBvRjWrAFQwc 6-47, 50-62, 64-72, 74; LvZWM34zBDfJtCFQ 6-42; BfXhHkLxaPJdVq9Z
+6-30, 32-54; 1x7qZy46dD38TwQX 1-18; 4GJfd91nzWgZRHY7 1-19; nqxZ4abw8vYJd71R 6, 8-50; jvDrhRpCAW29qKft 40-55;
+kmVPH2b9phKN3JX1 8-43, 45.
 
 ## Yjn'raathma, Sword of the Still Wind (278224)
 
@@ -277,3 +282,15 @@ qgmb6FX8ZArdp1PK; vbD4yPLxNXnQM3Vk; y63KT2NRbJqYFtD7.
 
 The count is EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports, run on Eskhandar's Left Claw, with its lone Shank
 check.
+
+## Count of the 2026-11-05 to 2026-12-20 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3001 to 3003, 3005 and 3006), every report on disk whose gear
+  snapshots show a wearer of Eskhandar's Right Claw; 60 reports for it
+- Game build: 1.60.1.71346 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-20 reports
+  dates them; §Eskhandar's Right Claw (18203) gives its reports' builds. The reports are other players', so the hotfix
+  each player ran is not recorded
+- Date: 2026-12-10 to 2026-12-19
+- Pull request: #1730
+
+The count is EV-0136 §Count of the 2026-11-05 to 2026-12-20 reports, run on Eskhandar's Right Claw.

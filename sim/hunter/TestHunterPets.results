@@ -521,9 +521,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 693.1041
-  tps: 460.8265
-  dtps: 4.1637
+  dps: 694.3489
+  tps: 462.07129
+  dtps: 3.92145
  }
 }
 dps_results: {
@@ -1547,6 +1547,14 @@ dps_results: {
   dps: 686.2331
   tps: 453.95549
   dtps: 4.1637
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-HighElf'sRecurve-284050"
+ value: {
+  dps: 676.4666
+  tps: 441.29846
+  dtps: 4.06192
  }
 }
 dps_results: {

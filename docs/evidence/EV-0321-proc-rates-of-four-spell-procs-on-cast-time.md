@@ -11,6 +11,7 @@
   not recorded
 - Date: 2026-12-01 to 2026-12-19
 - Pull request: #1720
+- Later count: Galgann's Firehammer, §Count of the 2026-11-05 to 2026-12-20 reports
 
 The count covers seven items. Energetic Rod's home is EV-0239, and Soulrip Staff's and Prism of Duality's EV-0297. The
 game files state no rate for any of them: each trigger's `ProcChance` reads 100, no procs per minute row exists, and
@@ -108,33 +109,35 @@ FtxdkB6g8rbypAnJ; byLzYNhxJfQqcrA9.
 
 ## Galgann's Firehammer (item 9419, trigger 1293980): 2, measured
 
-1,672 procs on 31,623 rolls of 48 casters (druids, priests and shamans): 2.009 [1.924, 2.092] procs per minute on cast
+- Count: §Count of the 2026-11-05 to 2026-12-20 reports
+
+1,820 procs on 34,682 rolls of 53 casters (druids, priests and shamans): 1.998 [1.918, 2.077] procs per minute on cast
 time.
 
 - Rate: on cast time, which the lone casters agree with. The flat chance fits as well, so the rate is priced on cast
   time as the other harmful-spell triggers are (EV-0219, EV-0239).
-- Lone casters: 2.060 [1.824, 2.259], 478 procs on 8,590 lone units, 48 wearers.
-- Flat chance: 5.29% [4.99, 5.58] a roll. Neither fits clearly better: cast time leads the flat chance by 4.8 [-6.5,
-  16.1] in log-likelihood.
-- All wearers: 1.987 [1.900, 2.070], 1,840 procs on 35,064 rolls, 56 wearers, with the hybrids and paladins.
-- Window: [-20, 100] ms. After a lone landing the proc logs a median 28 ms later, 98th percentile 65 ms (26 procs).
-- Landings with no cast of their own, lone units: Lightning Bolt 0 of 1,603, Retribution Aura 0 of 103, Hurricane 0 of
+- Start: the count takes the runs from 2026-12-10 22:33 UTC on, when the rate changed.
+- Lone casters: 2.043 [1.819, 2.227], 526 procs on 9,574 lone units, 53 wearers.
+- Flat chance: 5.25% [4.97, 5.53] a roll. Neither fits clearly better: cast time leads the flat chance by 6.4 [-5.0,
+  17.5] in log-likelihood.
+- All wearers: 1.988 [1.908, 2.066], 1,982 procs on 37,815 rolls, 60 wearers, with the hybrids.
+- Window: [-20, 100] ms. After a lone landing the proc logs a median 28 ms later, 98th percentile 65 ms (27 procs).
+- Landings with no cast of their own, lone units: Lightning Bolt 0 of 1,808, Retribution Aura 0 of 107, Hurricane 0 of
   75 and Shadow Weaving 5 of 63.
 - Proc: Firebolt 18083, 77 Fire damage, which lands with its hit.
-- Game build: 1.60.1.71309 in 1 report, 71346 in 19, 71427 in 29 and 71542 in 9.
+- Game build: 1.60.1.71346 in 22 reports, 71427 in 29 and 71542 in 11.
 
 | Class         | Wearers |  Rolls | Procs |  PPM |
 | ------------- | ------: | -----: | ----: | ---: |
-| Priest        |      29 | 19,756 |   956 | 1.94 |
-| Shaman        |      16 | 11,300 |   683 | 2.11 |
+| Priest        |      32 | 21,516 | 1,029 | 1.91 |
+| Shaman        |      18 | 12,599 |   758 | 2.12 |
 | Hybrid shaman |       5 |  2,936 |   155 | 1.92 |
 | Druid         |       3 |    567 |    33 | 2.27 |
-| Paladin       |       1 |    308 |     6 | 0.78 |
 | Hybrid druid  |       2 |    197 |     7 | 1.31 |
 
-58 reports from 2026-12-06 to 2026-12-19. The 10 with the most proc events: j2JLyQ9ZcFkGnBrC; HW2wZRygFAvLJP6z;
-xLrzCTcH3ZR8JnMV; Adv74xWcHZTfa2K6; Gdbj12pgFkvR6TfM; HQRC7MkPDAxXJYdG; NFBDWt3fmCyJ4jwL; 4WgKcfHrV92BndkG;
-6vb9Q2xCdmaTYF7y; 3MRWPv8yKBkbTxZH.
+62 reports from 2026-12-10 to 2026-12-20, each run from 22:33 UTC on 2026-12-10. The 10 with the most proc events:
+j2JLyQ9ZcFkGnBrC; HW2wZRygFAvLJP6z; xLrzCTcH3ZR8JnMV; Adv74xWcHZTfa2K6; Gdbj12pgFkvR6TfM; HQRC7MkPDAxXJYdG;
+NFBDWt3fmCyJ4jwL; 4WgKcfHrV92BndkG; 6vb9Q2xCdmaTYF7y; 3MRWPv8yKBkbTxZH.
 
 ## Depleted Eye of Influence (item 275630, trigger 1297085): 0.9, observed
 
@@ -163,3 +166,17 @@ minute on cast time.
 87 reports from 2026-12-02 to 2026-12-18. The 10 with the most proc events: gC4h7vfz3QVGFNj6; D63rQkRXaALmT2wz;
 NdpRBnk3TGc1y9xf; JqnGVvc7KHNf3W8r; dB1qmL9z7bVCAYWw; TthDmPaXBW2H8xrv; LHh7DN2B3gWpm1Xz; Dn6G1V8HgpYTjQ72;
 rvRJnxmDBQNAcWbZ; RwXtGCaWHPQmy98T.
+
+## Count of the 2026-11-05 to 2026-12-20 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3006), every report on disk whose gear snapshots show
+  a wearer of Galgann's Firehammer; 62 reports for its runs from 2026-12-10 22:33 UTC on
+- Game build: 1.60.1.71346 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-20 reports
+  dates them. The reports are other players', so the hotfix each player ran is not recorded
+- Date: 2026-12-10 to 2026-12-20
+- Pull request: #1730
+
+Run §Method again on the wearer streams of EV-0136 §Count of the 2026-11-05 to 2026-12-20 reports. Take only the runs
+that start at 2026-12-10 22:33 UTC or later. The scripts are `spellrolls.py` and `spellfit.py` in
+`requests/forever-stream-gap-1220/analysis/spells` in the log parser's folder. Run
+`spellfit.py 9419 --since 2026-12-10T22:33:00 --tag _since1210`, which writes `out/9419_since1210.json`.

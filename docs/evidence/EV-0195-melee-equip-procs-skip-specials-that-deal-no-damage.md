@@ -1,8 +1,9 @@
 # EV-0195: Melee equip procs skip landed specials that deal no damage
 
 - Claim: Iceblade Hacker's every-hit 1298414 never answers a landed main-hand special that deals no damage, and the
-  rolled equip procs of Hand of Justice 15600 and Ironfoe 1301046 and Force Imbued Gauntlets' every-hit 1302248, which
-  names either hand, answer one at a quarter or less of their share on a damaging special.
+  rolled equip procs of Hand of Justice 15600 and Ironfoe 1301046 and the every-hit procs of Force Imbued Gauntlets
+  1302248, which names either hand, and Dreadfrost Saber 1294939 answer one at a quarter or less of their share on a
+  damaging special.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the warrior wearer streams on disk for each item, in
   the fights whose gear lists the item: Force Imbued Gauntlets 21 reports, Ironfoe 27, Hand of Justice 542, the reports
   and fights §Reports lists
@@ -12,6 +13,7 @@
 - Later count: Iceblade Hacker, §Count of the 2026-12-08 to 2026-12-09 reports
 - Later count: Force Imbued Gauntlets' share of landed hits with its damage, §Count of the 2026-11-13 to 2026-12-19
   reports
+- Later count: Dreadfrost Saber, §Count of the 2026-12-08 to 2026-12-19 reports
 
 ## Method
 
@@ -114,7 +116,8 @@ Casts by the number of Frost damage events in the window, then the share with on
 - Heroic Strike, Revenge, Shield Slam, Cleave, Bloodthirst, Victory Rush and Shield Bash: 0.90 to 0.97 of the casts
   that deal damage show it, almost always once.
 - Execute: EV-0272 §Iceblade Hacker counts it.
-- Warblade of Caer Darrow, Dreadfrost Saber and rogue wearers were not counted.
+- Warblade of Caer Darrow and rogue wearers were not counted.
+- Dreadfrost Saber: §Count of the 2026-12-08 to 2026-12-19 reports counts it.
 
 ## Count of the 2026-11-13 to 2026-12-19 reports
 
@@ -137,3 +140,21 @@ trigger states a `ProcChance` of 100 and no rate.
 
 The scripts are `count.py` and `run_all.sh` in `requests/forever-nonfinal-1219/analysis/chance` in the log parser's
 folder, and the output `out_18383.txt`.
+
+## Count of the 2026-12-08 to 2026-12-19 reports
+
+- Sources: as EV-0012 §Count of the 2026-12-08 to 2026-12-19 reports, 19 reports
+- Game build: as EV-0012 §Count of the 2026-12-08 to 2026-12-19 reports. The reports are other players', so the hotfix
+  each player ran is not recorded
+- Date: 2026-12-08 to 2026-12-19
+- Pull request: #1730
+
+The count is EV-0012 §Count of the 2026-12-08 to 2026-12-19 reports, run on Dreadfrost Saber's proc 1294940. A landing
+is the debuff the ability applies, stacks or refreshes. EV-0012 §Dreadfrost Saber (274603) gives the shares of the
+landed main-hand hits that deal damage on the same units.
+
+- Sunder Armor: 2.1% [1.5, 2.9], 29 of 1,363 landings, 8 warriors.
+- Rend: 5.3% [2.2, 8.3], 10 of 188 landings, 8 warriors.
+- Concussion Blow: 0 of 43 landings, 6 warriors.
+- Cheap Shot: 0 of 50 landings, 5 rogues.
+- Garrote: 0 of 24 landings, 4 rogues.

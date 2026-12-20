@@ -970,3 +970,68 @@ func TestDamageProcWithNoDefenseTypeCritsAtTheClassBaseSpellCrit(t *testing.T) {
 		t.Errorf("a crit dealt %v× a hit, want 2×", crit/hit)
 	}
 }
+
+// Blaze 16898 with its defense type taken away: the damage over time lands on every cast, and its ticks crit
+// at the caster's class base spell crit for 150% where the spell states Periodic Can Crit, never where it does not.
+func TestDamageProcDamageOverTimeWithNoDefenseTypeLandsAndCritsAtTheClassBaseSpellCrit(t *testing.T) {
+	const blaze int32 = 16898
+	const casts, ticks = 5000, 20000
+	for _, c := range []struct {
+		name    string
+		itemID  int32
+		canCrit bool
+	}{{"periodic can crit", 991904, true}, {"no periodic crit", 991905, false}} {
+		itemID, canCrit := c.itemID, c.canCrit
+		t.Run(c.name, func(t *testing.T) {
+			editRow(t, blaze, func(s *spelldata.Spell) {
+				alwaysProcs(s)
+				s.DefenseType = core.DefenseTypeNone
+				s.Attr[dbcenums.ATTR_INDEX_EX_8] &^= dbcenums.ATTR_EX_8_PERIODIC_CAN_CRIT
+				if canCrit {
+					s.Attr[dbcenums.ATTR_INDEX_EX_8] |= dbcenums.ATTR_EX_8_PERIODIC_CAN_CRIT
+				}
+			})
+			row := spelldata.MustFind(blaze)
+			if row.DamageEffect() != spelldata.NilEffect || row.PeriodicDamageEffect().Variance != 0 {
+				t.Fatalf("%d deals a direct hit or a spread tick", blaze)
+			}
+			sim, caster, target := newSlowProcSim(t, itemID, registerSpellDataDamageProc, blaze, nil)
+			base := caster.GetBaseStats()[stats.SpellCritPercent]
+			if base <= 0 {
+				t.Fatalf("the caster's class has no base spell crit")
+			}
+			caster.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: -caster.GetStat(stats.SpellHitPercent),
+				stats.SpellCritPercent: 40, stats.Intellect: 2000})
+
+			damage := mustGetSpell(t, caster, blaze)
+			for range casts {
+				damage.Cast(sim, target)
+			}
+			dot := damage.Dot(target)
+			if !dot.IsActive() {
+				t.Fatalf("%d casts left no damage over time on the target", casts)
+			}
+			for range ticks {
+				dot.TickOnce(sim)
+			}
+			metrics := damage.SpellMetrics[target.UnitIndex]
+			if metrics.Misses != 0 || metrics.TickMisses != 0 {
+				t.Errorf("%d of %d casts and %d of %d ticks missed, want none", metrics.Misses, casts, metrics.TickMisses, ticks)
+			}
+			rate := 100 * float64(metrics.CritTicks) / ticks
+			if !canCrit {
+				if metrics.CritTicks != 0 {
+					t.Errorf("the ticks crit %.2f%% of the time, want never", rate)
+				}
+				return
+			}
+			if math.Abs(rate-base) > 0.5 {
+				t.Errorf("the ticks crit %.2f%% of the time at %.2f%% spell crit, want the class base %.2f%%", rate, caster.GetStat(stats.SpellCritPercent), base)
+			}
+			tick := (metrics.TotalTickDamage - metrics.TotalCritTickDamage) / float64(metrics.Ticks)
+			if crit := metrics.TotalCritTickDamage / float64(metrics.CritTicks); math.Abs(crit/tick-1.5) > 1e-9 {
+				t.Errorf("a crit tick dealt %v× a tick, want 1.5×", crit/tick)
+			}
+		})
+	}
+}

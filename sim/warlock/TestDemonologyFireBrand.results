@@ -282,10 +282,10 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 1004.23359
-  tps: 804.29801
-  dtps: 8.27636
-  hps: 1.12868
+  dps: 997.905
+  tps: 795.7351
+  dtps: 8.36326
+  hps: 0.83128
  }
 }
 dps_results: {
@@ -1740,10 +1740,10 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-SpireofHakkar-10844"
  value: {
-  dps: 975.02138
-  tps: 774.12205
-  dtps: 7.8997
-  hps: 3.78455
+  dps: 984.68491
+  tps: 786.13881
+  dtps: 7.8767
+  hps: 3.89519
  }
 }
 dps_results: {

@@ -317,7 +317,8 @@ func init() {
 	//
 	// Chance on hit: Transfers 10 health every 1.0 seconds from the target to the caster for 5s.
 	//
-	// Observed PPM in EV-0228.
+	// PPM measurement in EV-0228.
+	// One rate for every class, though rogues and warriors read apart (owner ruling, 2026-12-20).
 	// A proc refreshes the drain.
 	newEntryRateItemEffect(12621, 16603, func(character *core.Character, ppm float64) {
 		row := spelldata.MustFind(16603)
@@ -797,16 +798,11 @@ func init() {
 	//
 	// Each tick heals the wearer for the amount the drain states, whatever the tick dealt.
 	// Tick heals in EV-0179.
-	// TODO: the heal crits several times as often as the tick in the logs (EV-0179), and the sim rolls both
-	// on the wearer's spell crit. Measure which chance each rolls.
+	// TODO: the heal crits several times as often as the tick in the logs (EV-0179), and the sim rolls it on
+	// the wearer's spell crit. Measure the heal's chance.
 	shared.DamageProcExtras[14541] = func(character *core.Character, config *core.SpellConfig) {
 		row := spelldata.MustFind(config.ActionID.SpellID)
 		drain := row.PeriodicDamageEffect()
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			result := spell.CalcOutcome(sim, target, spell.OutcomeAlwaysHit)
-			spell.Dot(target).Apply(sim)
-			spell.DealOutcome(sim, result)
-		}
 
 		linked := row.Triggered()
 		if len(linked) != 1 || linked[0].HealEffect() == spelldata.NilEffect {

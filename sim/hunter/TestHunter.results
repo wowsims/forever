@@ -219,9 +219,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-BarovianFamilySword-14541"
  value: {
-  dps: 728.61046
-  tps: 751.26355
-  dtps: 8.01242
+  dps: 727.9398
+  tps: 750.41846
+  dtps: 7.61695
   hps: 23.26097
  }
 }
@@ -579,9 +579,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 820.58376
-  tps: 842.65062
-  dtps: 7.67235
+  dps: 825.32259
+  tps: 847.44652
+  dtps: 7.55489
   hps: 14.92806
  }
 }
@@ -1738,6 +1738,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunter-AllItems-HighElf'sRecurve-284050"
+ value: {
+  dps: 773.88738
+  tps: 796.41965
+  dtps: 7.97071
+  hps: 15.50417
+ }
+}
+dps_results: {
  key: "TestHunter-AllItems-HighborneResearchTablet-260205"
  value: {
   dps: 829.11613
@@ -2541,10 +2550,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-SkullforgeReaver-13361"
  value: {
-  dps: 725.93582
-  tps: 748.71923
-  dtps: 8.7234
-  hps: 21.13139
+  dps: 726.90699
+  tps: 749.74834
+  dtps: 8.73851
+  hps: 21.33847
  }
 }
 dps_results: {

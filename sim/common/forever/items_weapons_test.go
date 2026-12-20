@@ -3246,3 +3246,23 @@ func TestSpireOfHakkarLeechesOnLandedHarmfulSpellsOnTheirCastTime(t *testing.T) 
 	}
 	checkCastTimeRate(t, sim, character, 1299948, func() int32 { return procCasts(sim, leech) })
 }
+
+// Spire of Hakkar's 1299943 states no defense type and lands at no spell hit; Demonfork's 16603 rolls it (EV-0326).
+func TestLeechDrainRollsHitOnlyWhereItsSpellStatesADefenseType(t *testing.T) {
+	for _, c := range []struct {
+		itemID, spellID int32
+		misses          bool
+	}{{10844, 1299943, false}, {12621, 16603, true}} {
+		sim, character := itemWearerAgainst(t, proto.Class_ClassDruid, &proto.EquipmentSpec{Items: weaponSlots(c.itemID, 0)},
+			&proto.Target{Name: "target", Level: 63})
+		character.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: -1000})
+		drain := character.GetSpell(core.ActionID{SpellID: c.spellID})
+		enemy := character.CurrentTarget
+		for range 200 {
+			drain.Cast(sim, enemy)
+		}
+		if misses := drain.SpellMetrics[enemy.UnitIndex].Misses; (misses > 0) != c.misses {
+			t.Errorf("%d missed %d of 200 casts at no spell hit, want misses %v", c.spellID, misses, c.misses)
+		}
+	}
+}
