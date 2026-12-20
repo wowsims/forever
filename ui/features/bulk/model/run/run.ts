@@ -16,6 +16,7 @@ import { RequestTypes } from '@sim/sim_signal_manager';
 import type { BulkSlice } from '@sim/state/sim_store';
 import { BULK_SIM_DEFAULT_TOP_RESULTS } from '@sim/wasm/bulk_sim/constants_auto_gen';
 import { estimateBulkSimIterations, estimateRankToBaselineIterations } from '@sim/wasm/bulk_sim/estimate';
+import { messageOf } from '@sim/wasm/round_runner';
 import { toastManager } from '@ui-kit/Toast';
 
 import { trackEvent, trackSimOutcome } from '../../../../tracking/utils';
@@ -654,9 +655,8 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 		}
 	} finally {
 		const wasCancelling = run.isCancelling;
-		// The toast shows a generic message for an error the sim did not report itself. Tracking reports the error beneath it.
-		const reported = runError instanceof Error && runError.cause !== undefined ? runError.cause : runError;
-		const failure = runError === null ? undefined : String(reported instanceof Error ? reported.message : reported);
+		// Tracking reports the error that the toast's generic message wraps.
+		const failure = runError === null ? undefined : messageOf(runError instanceof Error ? (runError.cause ?? runError) : runError);
 		// Stat weights and the stat sweep abort every request. The batch then ends on an aborted outcome, which `runCoreBulkSim` throws with no message.
 		const cancelled = wasCancelling || failure === '';
 		trackSimOutcome(

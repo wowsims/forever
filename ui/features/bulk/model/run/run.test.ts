@@ -1033,7 +1033,6 @@ describe('runBulkBatch', () => {
 
 	it('tracks the error beneath the generic message of a failed bulk sim', async () => {
 		const host = batchHost({ encounters: [CURRENT_ENCOUNTER_REF] });
-		vi.mocked(trackSimOutcome).mockClear();
 		vi.mocked(runCoreBulkSim).mockRejectedValueOnce(new Error('sim.run_errors.bulk_sim_failed', { cause: new Error('memory access out of bounds') }));
 
 		await runBulkBatch(host);
