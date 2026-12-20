@@ -45,14 +45,14 @@ interface HiddenBarProps {
 }
 
 // Pinned under the list, with Clear selected and the chevron at its end. Below md the message sits under the label. The
-// label, the collapsible's trigger, stretches over the whole bar under the other content, so a press anywhere on the bar
-// but Clear selected, which sits above it, opens or closes the sheet. The bar lights up under the pointer as a whole, so
-// the label has no hover colour of its own. The sheet opens upward, so the chevron points up while it is closed.
+// label, the collapsible's trigger, stretches over the whole bar and Clear selected sits above it, so a press anywhere
+// on the bar but Clear selected opens or closes the sheet. The bar lights up under the pointer as a whole, so the label
+// has no hover colour of its own. The sheet opens upward, so the chevron points up while it is closed.
 const HiddenBar = ({ hidden, open, onItemsSelectedChange, labelId }: HiddenBarProps) => {
 	const { selected, total } = dropsSelectedCount(hidden);
 	return (
 		<div
-			className="relative flex min-h-10 shrink-0 cursor-pointer flex-wrap content-center items-center gap-x-4 border-t border-border bg-table-odd px-2 py-1 text-sm text-gray-400 hover:bg-gray-800"
+			className="relative flex min-h-10 shrink-0 flex-wrap content-center items-center gap-x-4 border-t border-border bg-table-odd px-2 py-1 text-sm text-gray-400 hover:bg-gray-800"
 			data-testid="drops-items-hidden-bar">
 			<Collapsible.Trigger render={<Button variant="link" size="sm" id={labelId} className="after:absolute after:inset-0 hover:text-link" />}>
 				{t('hidden_bar', { total })}
