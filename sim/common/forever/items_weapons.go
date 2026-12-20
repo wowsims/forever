@@ -317,7 +317,7 @@ func init() {
 	//
 	// Chance on hit: Transfers 10 health every 1.0 seconds from the target to the caster for 5s.
 	//
-	// Observed PPM in EV-0228.
+	// PPM measurement in EV-0228.
 	// A proc refreshes the drain.
 	newEntryRateItemEffect(12621, 16603, func(character *core.Character, ppm float64) {
 		row := spelldata.MustFind(16603)

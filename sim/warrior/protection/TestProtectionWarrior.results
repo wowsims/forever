@@ -1666,6 +1666,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtectionWarrior-AllItems-HighElf'sRecurve-284050"
+ value: {
+  dps: 571.55546
+  tps: 1903.41337
+  dtps: 343.71861
+  hps: 46.63208
+ }
+}
+dps_results: {
  key: "TestProtectionWarrior-AllItems-HighWarlord'sShieldWall-18826"
  value: {
   dps: 581.06528
@@ -2496,10 +2505,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-SkullforgeReaver-13361"
  value: {
-  dps: 564.84592
-  tps: 1899.03481
-  dtps: 345.98068
-  hps: 54.61194
+  dps: 564.81158
+  tps: 1899.77318
+  dtps: 344.92246
+  hps: 54.54292
  }
 }
 dps_results: {

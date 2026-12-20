@@ -2179,12 +2179,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		284050, // High Elf's Recurve
-		[
-			"Strike your target with a Poisonous Sting, inflicting 27 damage every 3 sec for 9s.", // 1314888 - https://www.wowhead.com/forever/spell=1314888
-		]
-	],
-	[
 		284231, // Sayaad Charm
 		[
 			"Charms the target, preventing all actions for up to 15s. Any damage caused will remove the effect. Only works against Humanoids.", // 1315557 - https://www.wowhead.com/forever/spell=1315557

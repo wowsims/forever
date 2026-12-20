@@ -1319,6 +1319,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-HighElf'sRecurve-284050"
+ value: {
+  dps: 1108.16513
+  tps: 786.79724
+  hps: 49.47778
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-HighborneResearchTablet-260205"
  value: {
   dps: 1118.94135
@@ -1953,9 +1961,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-SkullforgeReaver-13361"
  value: {
-  dps: 1083.24317
-  tps: 769.10265
-  hps: 52.94639
+  dps: 1083.1569
+  tps: 769.0414
+  hps: 53.24681
  }
 }
 dps_results: {

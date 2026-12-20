@@ -1522,6 +1522,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDpsWarrior-AllItems-HighElf'sRecurve-284050"
+ value: {
+  dps: 576.6925
+  tps: 506.1709
+  dtps: 2.94371
+  hps: 44.95361
+ }
+}
+dps_results: {
  key: "TestDpsWarrior-AllItems-HighborneResearchTablet-260205"
  value: {
   dps: 586.39712
@@ -2262,10 +2271,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-SkullforgeReaver-13361"
  value: {
-  dps: 597.93533
-  tps: 522.3941
+  dps: 598.32445
+  tps: 522.72018
   dtps: 2.94371
-  hps: 52.87972
+  hps: 53.31722
  }
 }
 dps_results: {
