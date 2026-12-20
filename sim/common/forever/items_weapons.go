@@ -593,8 +593,8 @@ func init() {
 	// Melee attacks with this weapon torture the target, dealing 1 Fire damage and increasing your damage
 	// dealt to that target with this effect by 1, stacking up to 10 times.
 	//
-	// A strike rolls only the Poker in the hand that struck (EV-0322). A Shank strikes with the off hand
-	// and rolls only a main-hand Poker (EV-0155, EV-0322). Stack order in EV-0322.
+	// Hand rule and stack order in EV-0322. A Shank strikes with the off hand yet rolls only a main-hand
+	// Poker (EV-0322), never an off-hand one (EV-0155).
 	core.NewItemEffect(7682, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		torture := spelldata.MustFind(1293429)
@@ -629,7 +629,7 @@ func init() {
 		trigger.TriggerImmediately = true
 		trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 			if shank[spell.ActionID.SpellID] {
-				return hands.Matches(core.ProcMaskMeleeMHAuto)
+				return hands.Matches(core.ProcMaskMeleeMH)
 			}
 			return spell.ProcMask.Matches(*hands)
 		}

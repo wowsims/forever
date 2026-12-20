@@ -132,24 +132,28 @@ the first folder and `out/taken_<item>.txt` or `out/<item>.txt` in the second. B
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the Torturing Poker wearer runs listed in
   `requests/forever-nonfinal-1219/analysis/poker-mh/README.md` (24 runs, Shank and the other specials) and
-  `analysis/poker-oh-strikes/README.md` (14 runs, Whirlwind and Mutilate) in the log parser's folder. No run is in both
-- Game build: 1.60.1.70938 to 1.60.1.71542 by report start. Each event is split at hotfix push 114281 (2026-11-20 01:10
-  UTC), before which Shank's spell suppressed weapon procs. The hotfix each player ran is not recorded
+  `analysis/poker-oh-strikes/README.md` (14 runs, Whirlwind and Mutilate) in the log parser's folder. No report is in
+  both. pBDRbPHGqmdTgnQ8/10 fight 6 and k9XvKwtgzHFZJnVq/14 fight 24 log one pull
+- Game build: 1.60.1.70938 to 1.60.1.71542 by report start. Only events after hotfix push 114281 (2026-11-20 01:10
+  UTC) are counted. The hotfix each player ran is not recorded
 - Date: 2026-11-14 to 2026-12-19
 - Pull request: #1726
 
-Take the gear snapshots for the hand that holds the item. Split every event at hotfix push 114281 by its time. Then:
+Take the gear snapshots for the hand that holds the item. Leave out every event before hotfix push 114281. Count a
+Torture 1293429 on the unit's target from 20 ms before to 100 ms after it. Then:
 
-1. Shank and the other melee specials: take a lone strike as a landed strike with no other landed hit of the wearer
-   within 150 ms either side. Count a Torture 1293429 on its target from 20 ms before to 100 ms after it.
-2. Whirlwind: take as a unit the main-hand hit 1680 and the off-hand hit 462891 on one target within 2 ms. Split the
-   units by which hits landed.
-3. Mutilate: take as a unit the main-hand and the off-hand strike on one target within 50 ms.
-4. For Whirlwind and Mutilate, keep a unit when no other landed hit of the wearer reaches its target within 150 ms
-   either side. Exempt the unit's own strikes, ticks, poisons and Torture. Leave out units with overkill.
-5. For Whirlwind and Mutilate, count only from 3 s before the first to 3 s after the last Torture of each fight, as
-   swaps leave no gear snapshot. Count a Torture on the unit's target from 20 ms before to 100 ms after it.
-6. Take the interval from 2,000 draws that resample the wearers, or an exact Poisson interval under 5 wearers.
+1. In `poker-mh`, take a lone strike as a landed Shank or other melee special with no other landed hit of the wearer
+   within 150 ms either side.
+2. In `poker-oh-strikes`, take as a unit:
+    - the main-hand hit 1680 and the off-hand hit 462891 of a Whirlwind on one target within 2 ms, split by which hits
+      landed
+    - the main-hand and the off-hand strike of a Mutilate on one target within 50 ms
+    - any other landed melee special, Shank among them
+3. In `poker-oh-strikes`, keep a unit when no other landed hit of the wearer reaches its target within 150 ms either
+   side. Exempt the unit's own strikes, ticks, poisons and Torture. Leave out units with overkill.
+4. In `poker-oh-strikes`, count only from 3 s before the first to 3 s after the last Torture of each fight, as swaps
+   leave no gear snapshot.
+5. Take the interval from 2,000 draws that resample the wearers, or an exact Poisson interval under 5 wearers.
 
 The scripts are `perwearer.py`, `byability.py` and `summary.py` in `analysis/poker-mh`, and `count.py` and `summary.py`
 in `analysis/poker-oh-strikes`. Their output is `summary.txt` and `byability.txt` in the first folder and `count.txt`
@@ -160,12 +164,11 @@ and `summary.txt` in the second.
 | Main hand | Shank (poker-mh)                      |       6 |      404 / 427 | 94.6% [90.3, 99.1] |
 | Main hand | Shank (poker-oh-strikes)              |       2 |      130 / 131 | 99.2% [82.9, 100]  |
 | Main hand | other melee specials (poker-mh)       |       - |  1,459 / 1,648 | 88.5%              |
+| Main hand | main-hand specials (poker-oh-strikes) |       3 |      324 / 349 | 92.8% [83.0, 100]  |
 | Main hand | Whirlwind, only the main-hand hit     |       1 |        15 / 22 | 68.2% [38.2, 100]  |
 | Main hand | Whirlwind, only the off-hand hit      |       1 |         0 / 36 | 0.0% [0, 10.2]     |
 | Main hand | Whirlwind, both hits                  |       1 |      276 / 323 | 85.4% [75.7, 96.1] |
 | Main hand | Mutilate pair                         |       2 |      257 / 261 | 98.5% [86.8, 100]  |
-| Off hand  | Shank (poker-mh)                      |       9 |        0 / 555 | 0.0%               |
-| Off hand  | Shank (poker-oh-strikes)              |       3 |        0 / 207 | 0.0% [0, 1.8]      |
 | Off hand  | main-hand specials (poker-mh)         |       - |      0 / 2,154 | 0.0%               |
 | Off hand  | main-hand specials (poker-oh-strikes) |      11 |      5 / 1,705 | 0.3% [0.0, 0.9]    |
 | Off hand  | Whirlwind, only the off-hand hit      |       8 |       90 / 118 | 76.3% [65.8, 84.3] |
@@ -173,18 +176,17 @@ and `summary.txt` in the second.
 | Off hand  | Whirlwind, both hits                  |       8 |    880 / 1,096 | 80.3% [70.9, 85.6] |
 | Off hand  | Mutilate pair                         |       3 |      447 / 453 | 98.7% [89.7, 100]  |
 
-- Torturing Poker, Shank: a lone Shank procs a main-hand Poker after hotfix push 114281. Every main-hand wearer reads 88
-  to 100%. Before the push the one main-hand wearer reads 0 of 255 (haDR7cLrFYPZK1QT). An off-hand Poker reads 0 of 90
-  on its one wearer before the push and 0 on all 12 wearers after it.
+- Torturing Poker, Shank: a lone Shank procs a main-hand Poker. Every main-hand wearer reads 88 to 100%. An off-hand
+  Poker never procs from a Shank (EV-0155).
 - Torturing Poker, Shank timing: Torture lands 20 to 40 ms after 350 of the 404 main-hand Shanks with a Torture. White
   swings and the other specials show the same delay.
-- Torturing Poker, main-hand specials: they reach a main-hand Poker and not an off-hand one. Before the push the main
-  hand reads 588 of 631. The poker-mh wearer counts differ by ability and are in its `byability.txt`. All 5 off-hand procs are on one wearer
-  (2zx6HnX4DCwKQjZG/1), whose Whirlwind pairs the matcher partly missed.
+- Torturing Poker, main-hand specials: they reach a main-hand Poker and not an off-hand one. `byability.txt` in
+  `analysis/poker-mh` gives each ability's count. All 5 off-hand procs are on one wearer (2zx6HnX4DCwKQjZG/1), whose
+  Whirlwind pairs the matcher partly missed.
 - Torturing Poker, Whirlwind: each hit reaches only the Poker in its own hand. Every off-hand wearer reads above 0 on its
-  off-hand-only units. The main-hand reading rests on one wearer (mL39g4Yrzdx6KP18/5). A landed Whirlwind hit reads 76
+  off-hand-only units. The main-hand reading rests on one wearer (mL39g4Yrzdx6KP18/5). A landed Whirlwind hit reads 68
   to 85%, below Shank and Mutilate. That gap was not followed up.
 - Torturing Poker, Mutilate: a lone Mutilate procs either hand's Poker once per pair, never twice. No pair has one
   strike alone, so the logs do not show which strike rolled. The off-hand strike is inferred: the same three off-hand
-  rogues read 0 of 180 on their lone main-hand specials and 0 of 207 on Shank. The off-hand wearers ran from 2026-11-21
+  rogues read 0 of 180 on their lone main-hand specials. The off-hand wearers ran from 2026-11-21
   to 2026-11-26, all on the 399960/399961 ladder.

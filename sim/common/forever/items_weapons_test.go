@@ -3173,8 +3173,7 @@ func TestTorturingPokerHearsTheHandThatStruck(t *testing.T) {
 	}
 }
 
-// Each cast of Torturing Poker 7682's 1293429 deals 1293429's damage plus its first effect's amount for each
-// stack already on the target, then adds a stack, up to 1293451's maximum.
+// Each Torture 1293429 of Torturing Poker 7682 deals its damage plus effect 1 per Tortured 1293451 stack, up to the cap.
 func TestTorturingPokerDamageGrowsWithItsStacks(t *testing.T) {
 	torture, tortured := spelldata.MustFind(1293429), spelldata.MustFind(1293451)
 	base, perStack, maxStacks := torture.DamageEffect().Average(), torture.EffectN(1).BaseValue(), int(tortured.MaxStack)

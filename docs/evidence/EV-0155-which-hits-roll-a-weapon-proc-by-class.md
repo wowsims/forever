@@ -8,8 +8,7 @@
   Tough Love and the Rend procs among them; magic procs never do. Mongoose Bite and Mocking Blow are not settled: thin
   samples here read above one roll, a larger separate count reads one. Summon Hawk's hits roll the ranged weapon once. A
   rogue's Shank rolls the off-hand weapon and equip procs once, the main-hand weapon never and Windfury Totem once;
-  Torturing Poker held in the off hand never procs from it, as a Poker hears its own hand's white swings and ability
-  strikes and a Shank reaches only a main-hand Poker. A paladin's Holy Strike rolls the main-hand weapon's
+  Torturing Poker held in the off hand never procs from it, while one in the main hand does (EV-0322). A paladin's Holy Strike rolls the main-hand weapon's
   chance-on-hit procs and its combat enchant once, at about a white swing's chance, also when
   Shieldsworn makes it strike with the shield; Shield Slam and Shield Bash roll neither.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every indexed wearer run of the 24 census weapons: 2,670
