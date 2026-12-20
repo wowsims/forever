@@ -411,12 +411,11 @@ func init() {
 	// Use: Creates a cloud of poison around the caster. Enemies inside the cloud suffer 140 Nature damage
 	// every 2 sec. Deals 2 times as much damage to Trolls. Lasts for 20 sec.
 	//
-	// The cloud puts 1300240 on every enemy active at the use and none that comes later. It is a ground
-	// effect, so the debuff always lands and each tick rolls its own spell hit. A tick crits at the class's base
-	// spell crit alone (EV-0191).
+	// The cloud puts 1300240 on every enemy active at the use and none that comes later. 1300240 states no
+	// defense type. Hit roll and tick crits in EV-0191. The spell keeps the magic defense type its school gives for the spell mods
+	// that filter on it.
 	core.NewItemEffect(10455, func(agent core.Agent) {
 		character := agent.GetCharacter()
-		critChance := character.GetBaseStats()[stats.SpellCritPercent] / 100
 		cloud := spelldata.MustFind(12766)
 		row := spelldata.MustFind(1300240)
 		tick := row.FirstAura(dbcenums.A_PERIODIC_DAMAGE)
@@ -429,9 +428,7 @@ func init() {
 			TickLength:       tick.Period(),
 			NumberOfTicks:    int32(cloud.Duration()/tick.Period()) - 1,
 			BonusCoefficient: tick.Coeff(),
-			OnTick: spelldata.PeriodicDamageTick(tick, func(dot *core.Dot) core.OutcomeApplier {
-				return dot.OutcomeTickMagicHitAndCritAt(critChance)
-			}),
+			OnTick:           spelldata.PeriodicDamageTick(tick, shared.NoDefenseTypeTickOutcome(row)),
 		}
 		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 			spell.ApplyAllDots(sim)

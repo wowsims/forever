@@ -260,8 +260,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 944.66908
-  tps: 942.97643
+  dps: 939.31266
+  tps: 937.08258
  }
 }
 dps_results: {
@@ -281,8 +281,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-CloakofFire-14134"
  value: {
-  dps: 924.29325
-  tps: 922.67827
+  dps: 925.82875
+  tps: 925.4537
  }
 }
 dps_results: {
@@ -1411,9 +1411,9 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-SpireofHakkar-10844"
  value: {
-  dps: 894.12573
-  tps: 894.23756
-  hps: 3.53111
+  dps: 896.58645
+  tps: 897.78515
+  hps: 3.55444
  }
 }
 dps_results: {

@@ -215,7 +215,6 @@ func registerSpellDataConsumable(itemID int32) {
 			selfConfig := spelldata.SpellConfig(&character.Unit, row, spelldata.Magic(core.ProcMaskEmpty), spelldata.Proc())
 			selfConfig.ActionID = actionID
 			selfConfig.Flags &^= core.SpellFlagHelpful
-			selfConfig.DefenseType = damageDefenseType(selfConfig.DefenseType, selfConfig.SpellSchool, false)
 			selfDamage = registerCasterDamageSpell(character, selfConfig, parts.selfDamage)
 		}
 

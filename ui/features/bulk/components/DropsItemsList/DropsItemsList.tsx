@@ -39,36 +39,32 @@ const keepArrows = (event: KeyboardEvent<HTMLDivElement>) => {
 interface HiddenBarProps {
 	hidden: readonly DropsItem[];
 	open: boolean;
-	onToggle: () => void;
 	onItemsSelectedChange: DropsItemsListProps['onItemsSelectedChange'];
 	/** The label's id, which names the sheet. */
 	labelId: string;
 }
 
-// Pinned under the list, with Clear selected and the chevron at its end. Below md the message sits under the label. A
-// press anywhere on the bar but Clear selected opens or closes the sheet, and the label, the collapsible's trigger, is
-// the keyboard's way in. The bar lights up under the pointer as a whole, so the label has no hover colour of its own.
-// The sheet opens upward, so the chevron points up while it is closed.
-const HiddenBar = ({ hidden, open, onToggle, onItemsSelectedChange, labelId }: HiddenBarProps) => {
+// Pinned under the list, with Clear selected and the chevron at its end. Below md the message sits under the label. The
+// label, the collapsible's trigger, stretches over the whole bar and Clear selected sits above it, so a press anywhere
+// on the bar but Clear selected opens or closes the sheet. The bar lights up under the pointer as a whole, so the label
+// has no hover colour of its own. The sheet opens upward, so the chevron points up while it is closed.
+const HiddenBar = ({ hidden, open, onItemsSelectedChange, labelId }: HiddenBarProps) => {
 	const { selected, total } = dropsSelectedCount(hidden);
 	return (
 		<div
-			className="flex min-h-10 shrink-0 cursor-pointer flex-wrap content-center items-center gap-x-4 border-t border-border bg-table-odd px-2 py-1 text-sm text-gray-400 hover:bg-gray-800"
-			data-testid="drops-items-hidden-bar"
-			onClick={event => {
-				if (!(event.target as Element).closest('button')) onToggle();
-			}}>
-			<Collapsible.Trigger render={<Button variant="link" size="sm" id={labelId} className="hover:text-link" />}>
+			className="relative flex min-h-10 shrink-0 flex-wrap content-center items-center gap-x-4 border-t border-border bg-table-odd px-2 py-1 text-sm text-gray-400 hover:bg-gray-800"
+			data-testid="drops-items-hidden-bar">
+			<Collapsible.Trigger render={<Button variant="link" size="sm" id={labelId} className="after:absolute after:inset-0 hover:text-link" />}>
 				{t('hidden_bar', { total })}
 			</Collapsible.Trigger>
 			<span className="max-md:order-last max-md:basis-full max-md:text-xs">
 				{selected > 0 ? t('hidden_still_simmed', { selected }) : t('hidden_none_selected')}
 			</span>
-			{/* A link button takes no press while it is off, so the press would reach the bar and toggle the sheet. */}
+			{/* A link button takes no pointer while it is off, so the press would fall through to the label and toggle the sheet. */}
 			<Button
 				variant="link"
 				size="sm"
-				className="ms-auto disabled:pointer-events-auto"
+				className="relative ms-auto disabled:pointer-events-auto"
 				disabled={selected === 0}
 				onClick={() => onItemsSelectedChange(dropsSelectableIds(hidden), false)}>
 				{t('clear_hidden')}
@@ -142,15 +138,7 @@ export const DropsItemsList = ({ shown, hidden, sheetOpen, onSheetOpenChange, so
 					</div>
 				</Collapsible.Panel>
 			</div>
-			{hidden.length > 0 && (
-				<HiddenBar
-					hidden={hidden}
-					open={sheetOpen}
-					onToggle={() => onSheetOpenChange(!sheetOpen)}
-					onItemsSelectedChange={onItemsSelectedChange}
-					labelId={sheetLabelId}
-				/>
-			)}
+			{hidden.length > 0 && <HiddenBar hidden={hidden} open={sheetOpen} onItemsSelectedChange={onItemsSelectedChange} labelId={sheetLabelId} />}
 		</Collapsible.Root>
 	);
 };

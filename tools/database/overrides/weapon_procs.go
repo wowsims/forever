@@ -505,14 +505,14 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Silent Fang: no proc row; shares the trigger with Fight Club",
 		Source:  "EV-0153",
 	},
-	// Observed PPM in EV-0136, EV-0153.
 	{
 		ItemID:  2000,
 		SpellID: 18091,
-		PPM:     0.95,
-		Reason:  "Archeus: column reads 101; a log fit not yet validated (EV-0153)",
-		Source:  "observed",
+		PPM:     1,
+		Reason:  "Archeus: column reads 101",
+		Source:  "EV-0153",
 	},
+	// Observed PPM in EV-0136, EV-0153.
 	{
 		ItemID:  6738,
 		SpellID: 16403,
@@ -1007,7 +1007,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  13361,
 		SpellID: 17484,
-		PPM:     1.9,
+		PPM:     2,
 		Reason:  "Skullforge Reaver: column reads 100",
 		Source:  "EV-0121",
 	},
@@ -1081,6 +1081,13 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Barman Shanker: column reads 101",
 		Source:  "EV-0146",
 	},
+	{
+		ItemID:  3822,
+		SpellID: 16409,
+		PPM:     1.95,
+		Reason:  "Runic Darkblade: no proc row; shares the trigger with Claw of the Shadowmancer",
+		Source:  "EV-0183",
+	},
 	// PPM measurement in EV-0136.
 	{
 		ItemID:  274293,
@@ -1116,13 +1123,6 @@ var WeaponProcs = []WeaponProc{
 		SpellID: 1292647,
 		PPM:     2.1,
 		Reason:  "Naga Heartpiercer: no proc row; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  3822,
-		SpellID: 16409,
-		PPM:     2,
-		Reason:  "Runic Darkblade: no proc row; shares the trigger with Claw of the Shadowmancer; a log fit not yet validated (EV-0183)",
 		Source:  "observed",
 	},
 	{
@@ -1163,7 +1163,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  10567,
 		SpellID: 29646,
-		PPM:     2.85,
+		PPM:     2.95,
 		Reason:  "Quillshooter: no proc row; a log fit not yet validated (EV-0136)",
 		Source:  "observed",
 	},
@@ -1275,13 +1275,13 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Seeping Willow: column reads 101; a log fit not yet validated (EV-0003)",
 		Source:  "observed",
 	},
-	// Observed PPM in EV-0228.
+	// PPM measurement in EV-0228.
 	{
 		ItemID:  12621,
 		SpellID: 16603,
 		PPM:     3.85,
-		Reason:  "Demonfork: no proc row; a log fit not yet validated (EV-0228)",
-		Source:  "observed",
+		Reason:  "Demonfork: no proc row",
+		Source:  "EV-0228",
 	},
 	// Observed PPM in EV-0186.
 	{
@@ -1630,6 +1630,35 @@ var WeaponProcs = []WeaponProc{
 		SpellID: 1302343,
 		PPM:     1.9,
 		Reason:  "Xorothian Firestick: no proc row; a log fit not yet validated (EV-0320)",
+		Source:  "observed",
+	},
+	// Observed PPM in EV-0325.
+	{
+		ItemID:  2205,
+		SpellID: 18217,
+		PPM:     1.9,
+		Reason:  "Duskbringer: no proc row; a log fit not yet validated (EV-0325)",
+		Source:  "observed",
+	},
+	{
+		ItemID:  6331,
+		SpellID: 13490,
+		PPM:     1.05,
+		Reason:  "Howling Blade: no proc row; a log fit not yet validated (EV-0325)",
+		Source:  "observed",
+	},
+	{
+		ItemID:  7954,
+		SpellID: 13534,
+		PPM:     0.7,
+		Reason:  "The Shatterer: column reads 101; shares the trigger with Escape Plan; a log fit not yet validated (EV-0325)",
+		Source:  "observed",
+	},
+	{
+		ItemID:  284050,
+		SpellID: 1314888,
+		PPM:     1.1,
+		Reason:  "High Elf's Recurve: no proc row; a log fit not yet validated (EV-0325)",
 		Source:  "observed",
 	},
 	// TODO: The rates below are vanilla and TBC carry-overs, simulator assumptions or old community tests, and

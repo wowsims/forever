@@ -38,13 +38,13 @@ the cooldown and a shortest gap of 45.000 s.
 Fiery Blaze is counted on the three Warcraft Logs reports, and Dragon's Call on the level 57 log. The pull request does
 not say which logs hold the other rows.
 
-| Proc                                | Kind           | Shield Slam                        | Shield Bash       | Thunder Clap | White hits  |
-| ----------------------------------- | -------------- | ---------------------------------- | ----------------- | ------------ | ----------- |
-| Fiery Blaze (enchant 36), 3 players | combat enchant | 0 of 617                           | 0 of 78           | 0 of 436     | 212 of 1517 |
-| Rock on Stick (279852)              | chance on hit  | 0 of 157                           |                   |              | 41 of 528   |
-| Dragon's Call (10847)               | chance on hit  | 1 of 50                            | 0 of 4            |              |             |
-| Dreadfrost Saber (274603)           | equip aura     | 60 of 105, and 54 of 80 in EV-0012 | 7 of 8 in EV-0012 |              | 208 of 311  |
-| Highborne Research Tablet (260205)  | equip aura     | about 11%                          |                   |              | about 10%   |
+| Proc                                | Kind           | Shield Slam | Shield Bash | Thunder Clap | White hits  |
+| ----------------------------------- | -------------- | ----------- | ----------- | ------------ | ----------- |
+| Fiery Blaze (enchant 36), 3 players | combat enchant | 0 of 617    | 0 of 78     | 0 of 436     | 212 of 1517 |
+| Rock on Stick (279852)              | chance on hit  | 0 of 157    |             |              | 41 of 528   |
+| Dragon's Call (10847)               | chance on hit  | 1 of 50     | 0 of 4      |              |             |
+| Dreadfrost Saber (274603)           | equip aura     | EV-0012     | EV-0012     |              | EV-0012     |
+| Highborne Research Tablet (260205)  | equip aura     | about 11%   |             |              | about 10%   |
 
 Dragon's Call's one Shield Slam proc shares its millisecond with a white hit. Non-damaging Sunder Armor, Concussion Blow
 and Rend applications proc Fiery Blaze and Dragon's Call. Rend ticks proc neither.

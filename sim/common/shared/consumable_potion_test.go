@@ -264,6 +264,39 @@ func TestConjuredRuneAlwaysHitsTheUser(t *testing.T) {
 	}
 }
 
+// 16666 with no defense type and no spread: its damage to the user crits at the class base spell crit alone, for 200%.
+func TestConjuredRuneCritsTheUserAtTheClassBaseSpellCrit(t *testing.T) {
+	const runeID int32 = 992032
+	const hits = 20000
+	editRow(t, 16666, func(s *spelldata.Spell) {
+		s.DefenseType = core.DefenseTypeNone
+		for i := range s.Effects {
+			s.Effects[i].Variance = 0
+		}
+	})
+	sim, drinker := newConsumableSim(t, manaUser(), &proto.ConsumesSpec{ConjuredId: runeID, ConjuredItems: []int32{runeID}}, 0,
+		testConsumable{runeID, conjured, testOnUse(16666, -1, 1153, 120000)})
+	base := drinker.GetBaseStats()[stats.SpellCritPercent]
+	if base <= 0 {
+		t.Fatalf("the user's class has no base spell crit")
+	}
+	drinker.AddStatsDynamic(sim, stats.Stats{stats.SpellCritPercent: 40, stats.Intellect: 2000})
+	self := drinker.GetSpell(core.ActionID{ItemID: runeID}.WithTag(1))
+
+	for range hits {
+		self.ApplyEffects(sim, &drinker.Unit, self)
+		drinker.GainHealth(sim, drinker.MaxHealth(), self.HealthMetrics(&drinker.Unit))
+	}
+	metrics := self.SpellMetrics[drinker.UnitIndex]
+	if rate := 100 * float64(metrics.Crits) / hits; math.Abs(rate-base) > 0.5 {
+		t.Errorf("the hit crit %.2f%% of the time at %.2f%% spell crit, want the class base %.2f%%", rate, drinker.GetStat(stats.SpellCritPercent), base)
+	}
+	hit := (metrics.TotalDamage - metrics.TotalCritDamage) / float64(metrics.Hits)
+	if crit := metrics.TotalCritDamage / float64(metrics.Crits); math.Abs(crit/hit-2) > 1e-9 {
+		t.Errorf("a crit dealt %v× a hit, want 2×", crit/hit)
+	}
+}
+
 // Thistle Tea 7676 casts 9512, E_ENERGIZE into energy, here a copy with no spread.
 func TestConjuredTeaRestoresAFlatAmountOfEnergy(t *testing.T) {
 	const teaID int32 = 992006

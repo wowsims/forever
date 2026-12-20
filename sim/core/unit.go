@@ -117,6 +117,7 @@ type Unit struct {
 
 	basePhysicalCritPercent float64 // The base physical crit of the class or pet, which no defender suppresses.
 	critPerAgility          float64 // The physical crit per point of Agility, which no defender suppresses.
+	baseSpellCritPercent    float64 // The base spell crit of the class, the whole crit chance of the two base-crit outcomes.
 
 	// Provides aura tracking behavior.
 	auraTracker

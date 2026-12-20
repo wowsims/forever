@@ -525,10 +525,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 579.17448
-  tps: 1936.07413
-  dtps: 354.75429
-  hps: 46.90319
+  dps: 577.10063
+  tps: 1933.41465
+  dtps: 352.84817
+  hps: 46.86931
  }
 }
 dps_results: {
@@ -579,10 +579,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-CloakofFire-14134"
  value: {
-  dps: 577.9716
-  tps: 1928.25673
-  dtps: 349.74841
-  hps: 46.76736
+  dps: 576.89894
+  tps: 1917.65901
+  dtps: 350.60896
+  hps: 46.57847
  }
 }
 dps_results: {
@@ -1666,6 +1666,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtectionWarrior-AllItems-HighElf'sRecurve-284050"
+ value: {
+  dps: 571.55546
+  tps: 1903.41337
+  dtps: 343.71861
+  hps: 46.63208
+ }
+}
+dps_results: {
  key: "TestProtectionWarrior-AllItems-HighWarlord'sShieldWall-18826"
  value: {
   dps: 581.06528
@@ -2496,10 +2505,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-SkullforgeReaver-13361"
  value: {
-  dps: 564.84592
-  tps: 1899.03481
-  dtps: 345.98068
-  hps: 54.61194
+  dps: 564.81158
+  tps: 1899.77318
+  dtps: 344.92246
+  hps: 54.54292
  }
 }
 dps_results: {
