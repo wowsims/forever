@@ -100,7 +100,7 @@ whether that hit rolls too. A second roll beside the swing reads about 27.75% (1
 
 ## Cursed Murloc Eye
 
-- Count: landings that deal no damage, by ability, §Count of the 2026-11-09 to 2026-12-19 reports
+- Count: §Count of the 2026-11-09 to 2026-12-19 reports
 
 | Roll                                       | Procs   | Rolls   |
 | ------------------------------------------ | ------- | ------- |
@@ -137,9 +137,9 @@ bit.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every stream on disk of a wearer of 273840, 228 runs in
   213 reports (30 warriors, 46 hunters, 43 rogues, 26 mages, 26 shamans, 21 druids, 17 warlocks, 13 priests and 6
   paladins). The report codes are in the scripts' inputs and are not listed here.
-- Game build: by report start, 1.60.1.70862 in 2 reports, 70938 in 23, 70959 in 15, 71037 in 18, 71091 in 3, 71139 in
-  52, 71309 in 14, 71346 in 39, 71427 in 39 and 71542 in 8. The reports are other players', so the hotfix each player
-  ran is not recorded
+- Game build: by report start, 1.60.1.70862 in 2 reports, 70938 in 23, 70959 in 15, 71037 or 71091 in 2, 71091 in 1,
+  71139 in 52, 71309 in 14, 71346 in 39, 71427 in 39 and 71542 in 8. The reports are other players', so the hotfix each
+  player ran is not recorded.
 - Date: 2026-11-09 to 2026-12-19
 - Pull request: #1736
 
@@ -154,17 +154,17 @@ interval from draws that resample the wearers, and a row of 0 the Wilson 95% upp
 
 | Lone moment                                                                                                          | Before the hotfix                 | After                             |
 | -------------------------------------------------------------------------------------------------------------------- | --------------------------------- | --------------------------------- |
-| Warrior, magic DefenseType: Charge Stun, Taunt, Demoralizing Shout, Challenging Shout, Piercing Howl                 | 0/950 (< 0.4%), 21 wearers        | 0/358 (< 1.1%), 9 wearers         |
+| Warrior, magic DefenseType: Charge Stun, Taunt, Demoralizing Shout, Challenging Shout, Piercing Howl                 | 0/950 (< 0.5%), 21 wearers        | 0/358 (< 1.1%), 9 wearers         |
 | Of those: Charge Stun                                                                                                | 0/483, 21 wearers                 | 0/210, 9 wearers                  |
 | Of those: Taunt                                                                                                      | 0/222, 9 wearers                  | 0/73, 4 wearers                   |
 | Of those: Demoralizing Shout                                                                                         | 0/230, 15 wearers                 | 0/67, 7 wearers                   |
-| Warrior, melee DefenseType: Sunder Armor, Rend's landing, Concussion Blow, Disarm                                    | 0/975 (< 0.4%), 18 wearers        | 0/626 (< 0.6%), 8 wearers         |
+| Warrior, melee DefenseType: Sunder Armor, Rend's landing, Concussion Blow, Disarm                                    | 0/975 (< 0.4%), 18 wearers        | 0/626 (< 0.7%), 8 wearers         |
 | Of those: Sunder Armor                                                                                               | 0/459, 12 wearers                 | 0/469, 6 wearers                  |
 | Of those: Rend's landing                                                                                             | 0/498, 15 wearers                 | 0/139, 6 wearers                  |
 | Druid: Faerie Fire                                                                                                   | 0/276, 8 wearers                  | 0/208, 8 wearers                  |
 | Druid: Growl                                                                                                         | 0/60, 5 wearers                   | 0/29, 4 wearers                   |
 | Druid: Rip's landing                                                                                                 | 0/56, 4 wearers                   | 0/30, 4 wearers                   |
-| Every class, every landing that deals no damage (Serpent Sting, Hunter's Mark, Corruption, Judgements, Cheap Shot …) | 0/6,154 (< 0.06%)                 | 0/5,383 (< 0.07%)                 |
+| Every class, every landing that deals no damage (Serpent Sting, Hunter's Mark, Corruption, Judgements, Cheap Shot …) | 0/6,154 (< 0.07%)                 | 0/5,383 (< 0.08%)                 |
 | Landed damage event of 0 damage (a full absorb)                                                                      | 0/102                             | 0/49                              |
 | White swing, auto shot or wand shot                                                                                  | 43,069/46,961, 91.7% [89.8, 93.2] | 17,775/19,249, 92.3% [90.4, 94.0] |
 

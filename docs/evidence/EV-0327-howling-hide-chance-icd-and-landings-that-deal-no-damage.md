@@ -12,7 +12,7 @@
 - Game build: by report start, Howling Hide 1.60.1.71139 in 8 reports, 71309 in 8, 71346 in 17, 71427 in 4 and 71542
   in 3. Swine Fists 1.60.1.70938 in 16 reports, 70959 in 13, 71037 in 13, 71037 or 71091 in 2 (between the US and the
   EU dates), 71139 in 27, 71309 in 7, 71427 in 2 and 71542 in 1. The reports are other players', so the hotfix each
-  player ran is not recorded
+  player ran is not recorded.
 - Date: Howling Hide 2026-12-01 to 2026-12-19, Swine Fists 2026-11-13 to 2026-12-18
 - Pull request: #1736
 
@@ -88,18 +88,25 @@ white swing's procs do.
 | Hurricane, the cast, on any enemy      | 5/10                      | 6/13   | 2 runs / 2 runs                      | –                   |
 | War Stomp                              | 3/8                       | 2/11   | 4 / 6                                | 1/3                 |
 | Blackhand's Breadth, the on-use        | 7/41, 17.1% [8.5, 31.3]   | 1/8    | 4 / 13                               | 4/16                |
-| Growl                                  | –                         | 2/11   | 1 / 1                                | 0/1                 |
+| Growl                                  | –                         | 2/11   | 1 / 1                                | –                   |
 | Every kind but Sunder Armor, pooled    | 52/492, 10.6% [8.2, 13.6] | –      | 16                                   | 15/158              |
 | Sunder Armor, pooled                   | 9/170, 5.3% [2.8, 9.8]    | –      | 4                                    | –                   |
-| Sunder Armor dodged, parried or missed | 0/34                      | –      | –                                    | –                   |
-| Faerie Fire missed or immune           | 0/5                       | –      | –                                    | –                   |
+| Sunder Armor dodged, parried or missed | 0/27                      | 0/7    | –                                    | –                   |
+| Faerie Fire missed or immune           | –                         | 0/5    | –                                    | –                   |
 | Taunt and Demoralizing Shout missed    | 0/6                       | –      | –                                    | –                   |
 
+- Pooled rows: each takes every kind after the hotfix except Sunder Armor. Refreshes count, and so do the kinds with
+  one to four landings. Hurricane is left out, because it counts on any enemy.
 - Every row with procs above stands far beyond the background rate.
 - Charge Stun logged as immune still procs the Hide. So Charge itself rolls it, whether or not the stun takes.
 - Taunt and Demoralizing Shout: their procs come from 2 and 4 wearers, and no strict unit procs.
 - Hurricane: the cast lands on each enemy in its area, so it counts on any enemy.
 - Failed landings: no proc is seen, but the counts are too few to rule one out. At 7%, Sunder's 0 of 34 has p ≈ 0.08.
+- Sunder Armor's refresh at 5 stacks: 0/46. The lone white swings in the same stretches read 0/21, so the stretch
+  cannot be told from the Sunder. Whether a refresh rolls the Hide is open.
+- Caster damage-over-time, curse and channel landings (Shadow Word: Pain, Corruption, the curses, Siphon Life,
+  Mind Flay, Arcane Missiles) roll both items in the sim. No mage, priest or warlock wearer of either item is in the
+  logs. The nearest support is the druid's Insect Swarm (Swine Fists 6/6), Faerie Fire and Hurricane.
 - Concussion Blow (0/2 and 0/2), Disarm (0/2), Purge (0/4 and 0/2), Bash (0/1), Feral Charge (0/3), Demoralizing
   Roar (0/1 and 1/6), Challenging Shout (1/1) and Intimidating Shout (1/1) have too few units to read.
 - Intercept Stun, Hamstring, Mocking Blow, Thunder Clap, Pummel, Shield Bash and Earth Shock deal damage on every
@@ -113,8 +120,8 @@ white swing's procs do.
 
 A landed taunt rolls no proc in the sim (`sim/druid/growl.go`). The measurement nearest that rule is EV-0195, where
 Taunt is the control for other items. On the Hide, over both periods, Taunt reads 4/30 from 2 wearers and Growl 2/11
-from 1 wearer. Each
-proc logs 10 to 23 ms after the landing. Whether the rule holds for the Hide is open: the evidence comes from 3 players.
+from 1 wearer. Each proc logs 10 to 23 ms after the landing. Whether the rule holds for the Hide is open: the evidence
+comes from 3 players.
 
 ## Swine Fists
 

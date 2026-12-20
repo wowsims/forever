@@ -365,7 +365,9 @@ func TestSwineFistsDealDamageOnlyToSwine(t *testing.T) {
 // Howling Hide 284262 and Swine Fists 10760 roll on a landed special that deals no damage, and Cursed Murloc Eye
 // 273840, whose mask is theirs, does not. None rolls on an avoided special or on a hit of another cast's.
 func TestZeroDamageLandingsRollOnlyTheItemsThatHearThem(t *testing.T) {
-	editSpellRow(t, 1330916, func(s *spelldata.Spell) { s.ProcChance, s.ICDMs = 100, 0 })
+	for _, id := range []int32{1330916, 1293783, 1292674} {
+		editSpellRow(t, id, func(s *spelldata.Spell) { s.ProcChance, s.ICDMs = 100, 0 })
+	}
 	equipment := equipping(proto.ItemSlot_ItemSlotBack, &proto.ItemSpec{Id: 284262})
 	equipment.Items[proto.ItemSlot_ItemSlotHands].Id = 10760
 	equipment.Items[proto.ItemSlot_ItemSlotTrinket1].Id = 273840
