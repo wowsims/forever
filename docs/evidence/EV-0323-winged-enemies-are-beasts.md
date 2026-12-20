@@ -8,7 +8,7 @@
 - Game build: 1.60.1.71346 to 1.60.1.71542 by report start. The reports are other players', so the hotfix each player
   ran is not recorded
 - Date: 2026-12-09 to 2026-12-19
-- Pull request: the one that adds the Winged creature family
+- Pull request: #1724
 
 Skyshatter's tooltip reads "Deals $s2 times as much damage to Dragonkin and Winged enemies", and `$s2` is 3. No creature
 type in the game files is Winged.
