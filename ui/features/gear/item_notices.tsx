@@ -5,6 +5,7 @@ import i18n from '@i18n/config';
 import { translateAreaType } from '@i18n/localization';
 import { MISSING_ENCHANT_EFFECTS, MISSING_ITEM_EFFECTS, MISSING_SET_BONUSES } from '@sim/constants/missing_effects_auto_gen';
 import type { Database } from '@sim/proto/database';
+import { loadedSpellTooltip, subscribeTooltips } from '@sim/proto/tooltips';
 import { LocaleHtml } from '@ui-kit/Tooltip';
 import { Fragment, type ReactNode } from 'react';
 
@@ -143,14 +144,57 @@ const addUnvalidatedRateNotice = (notices: Map<number, ItemNoticeData>, id: numb
 	});
 };
 
-// Each item's own rate line.
-const OWN_ITEM_RATE_NOTICES = new Map<number, ReactNode>();
+// The settled rates: each item's own, each set bonus's by set id and piece count with the pieces of its set, and each
+// enchant's by effect id.
+const OWN_ITEM_RATES = new Map<number, ProcRate>();
+const SET_RATES = new Map<number, Map<number, ProcRate>>();
+const SET_PIECES = new Map<number, number[]>();
+const ENCHANT_RATES = new Map<number, ProcRate>();
 
 // Each item's rate lines: its own, then those of the set bonuses it belongs to.
 export const ITEM_RATE_NOTICES = new Map<number, ReactNode>();
 
 // By enchant effect id.
 export const ENCHANT_RATE_NOTICES = new Map<number, ReactNode>();
+
+// Whether the proc's own text states the chance, as "3% chance on successful spellcast", so a line would only repeat
+// it. A text never states a factor.
+const textStatesRate = (rate: ProcRate): boolean => {
+	if (rate.kind !== ProcRateKind.ProcRateKindChance || rate.factor > 0) return false;
+	const chance = new RegExp(`(^|[^\\d.])${formatRate(rate.rate).replace('.', '\\.')}% chance`, 'i');
+	return rate.spells.some(spellId => chance.test((loadedSpellTooltip(spellId)?.d ?? []).filter(segment => typeof segment === 'string').join('')));
+};
+
+// The rate lines of every settled rate whose proc's text does not state it. The texts load after the database, so
+// the lines are built again once they arrive.
+const buildRateNotices = () => {
+	ITEM_RATE_NOTICES.clear();
+	ENCHANT_RATE_NOTICES.clear();
+	for (const [id, rate] of OWN_ITEM_RATES) {
+		if (!textStatesRate(rate)) ITEM_RATE_NOTICES.set(id, <KnownRateLine rate={rate} />);
+	}
+	for (const [setID, setRates] of SET_RATES) {
+		const lines = [...setRates]
+			.filter(([, rate]) => !textStatesRate(rate))
+			.sort(([a], [b]) => a - b)
+			.map(([pieceCount, rate]) => (
+				<KnownRateLine key={pieceCount} rate={rate} prefix={i18n.t('gear_tab.item_notices.set_bonus_piece', { pieces: pieceCount.toFixed(0) })} />
+			));
+		if (!lines.length) continue;
+		for (const id of SET_PIECES.get(setID) ?? []) {
+			ITEM_RATE_NOTICES.set(
+				id,
+				<>
+					{ITEM_RATE_NOTICES.get(id)}
+					{lines}
+				</>,
+			);
+		}
+	}
+	for (const [effectID, rate] of ENCHANT_RATES) {
+		if (!textStatesRate(rate)) ENCHANT_RATE_NOTICES.set(effectID, <KnownRateLine rate={rate} />);
+	}
+};
 
 const WILL_NOT_BE_IMPLEMENTED_ITEMS: number[] = [];
 
@@ -189,9 +233,7 @@ export const registerProcRateNotices = (db: Database) => {
 	for (const item of db.getAllItems()) {
 		if (!item.procRate) continue;
 		if (isKnownRate(item.procRate)) {
-			const line = <KnownRateLine rate={item.procRate} />;
-			OWN_ITEM_RATE_NOTICES.set(item.id, line);
-			ITEM_RATE_NOTICES.set(item.id, line);
+			OWN_ITEM_RATES.set(item.id, item.procRate);
 		} else {
 			addUnvalidatedRateNotice(ITEM_NOTICES, item.id, item.procRate);
 		}
@@ -203,9 +245,11 @@ export const registerProcRateNotices = (db: Database) => {
 		if (enchant.procRate) enchantRates.set(enchant.effectId, enchant.procRate);
 	}
 	for (const [effectID, rate] of enchantRates) {
-		if (isKnownRate(rate)) ENCHANT_RATE_NOTICES.set(effectID, <KnownRateLine rate={rate} />);
+		if (isKnownRate(rate)) ENCHANT_RATES.set(effectID, rate);
 		else addUnvalidatedRateNotice(ENCHANT_NOTICES, effectID, rate);
 	}
+	buildRateNotices();
+	subscribeTooltips(buildRateNotices);
 };
 
 const NotYetImplementedBonus = ({ tooltips }: { tooltips: string[] }) => (
@@ -300,11 +344,10 @@ export const registerSetBonusNotices = (db: Database) => {
 	}
 
 	// By set id, then by piece count.
-	const knownRates = new Map<number, Map<number, ProcRate>>();
 	const unvalidatedRates = new Map<number, Map<number, ProcRate>>();
 	for (const { setId, pieces, rate } of db.getSetBonusProcRates()) {
 		if (!rate) continue;
-		const rates = isKnownRate(rate) ? knownRates : unvalidatedRates;
+		const rates = isKnownRate(rate) ? SET_RATES : unvalidatedRates;
 		rates.set(setId, (rates.get(setId) ?? new Map<number, ProcRate>()).set(pieces, rate));
 	}
 
@@ -315,23 +358,8 @@ export const registerSetBonusNotices = (db: Database) => {
 	addSetBonusNotices(setBonusNotices, UNTESTED_SET_BONUSES, text => <UntestedBonus text={text} />);
 	addSetBonusNotices(setBonusNotices, unvalidatedRates, rate => <UnvalidatedRateText rate={rate} />);
 
-	knownRates.forEach((setRates, setID) => {
-		const lines = [...setRates]
-			.sort(([a], [b]) => a - b)
-			.map(([pieceCount, rate]) => (
-				<KnownRateLine key={pieceCount} rate={rate} prefix={i18n.t('gear_tab.item_notices.set_bonus_piece', { pieces: pieceCount.toFixed(0) })} />
-			));
-
-		for (const id of itemIdsBySet.get(setID) ?? []) {
-			ITEM_RATE_NOTICES.set(
-				id,
-				<>
-					{OWN_ITEM_RATE_NOTICES.get(id)}
-					{lines}
-				</>,
-			);
-		}
-	});
+	for (const setID of SET_RATES.keys()) SET_PIECES.set(setID, itemIdsBySet.get(setID) ?? []);
+	buildRateNotices();
 
 	setBonusNotices.forEach((bonuses, setID) => {
 		const noticeContent = (
