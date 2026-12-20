@@ -7,9 +7,11 @@ import { selectionState } from '../../model/drops/sources';
 
 export interface DropsRailRowProps {
 	label: string;
-	/** The row's selected items of its non-worn ones. A row with none has its box off. */
+	/** The row's selected items of its non-worn ones, which its counts show. */
 	selected: number;
 	total: number;
+	/** The same counts over the items the filters pass, which the box reads. A row with none has its box off. */
+	box: { selected: number; total: number };
 	onSelectedChange: (all: boolean) => void;
 	/** Set on a parent: the chevron at the end shows whether its children are expanded. */
 	expanded?: boolean;
@@ -25,8 +27,8 @@ const BUTTON = clsx(
 // A compact box that selects the row's items, then one button named by its text, which holds the
 // grey, truncated label, the counts and a parent's chevron. A partly selected row passes `value={false}` with
 // `indeterminate`, so pressing the box reports `true` and selects the rest.
-export const DropsRailRow = ({ label, selected, total, onSelectedChange, expanded, onClick, active }: DropsRailRowProps) => {
-	const state = selectionState(selected, total);
+export const DropsRailRow = ({ label, selected, total, box, onSelectedChange, expanded, onClick, active }: DropsRailRowProps) => {
+	const state = selectionState(box.selected, box.total);
 	return (
 		<div data-active={active ? '' : undefined} className={ROW}>
 			<BooleanPicker
@@ -34,7 +36,7 @@ export const DropsRailRow = ({ label, selected, total, onSelectedChange, expande
 				density="compact"
 				value={state === 'checked'}
 				indeterminate={state === 'mixed'}
-				disabled={total === 0}
+				disabled={box.total === 0}
 				onChange={onSelectedChange}
 			/>
 			<Button variant="unstyled" aria-current={active ? 'true' : undefined} aria-expanded={expanded} className={BUTTON} onClick={onClick}>

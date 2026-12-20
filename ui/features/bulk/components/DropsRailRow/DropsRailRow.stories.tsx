@@ -11,6 +11,7 @@ const meta = {
 		label: 'Blackrock Spire',
 		selected: 4,
 		total: 5,
+		box: { selected: 4, total: 5 },
 		onSelectedChange: fn(),
 		expanded: false,
 		onClick: fn(),
@@ -31,4 +32,4 @@ type Story = StoryObj<typeof meta>;
 export const Rail: Story = { args: { active: true } };
 
 // A rail row by slot, which has no chevron, every item of it worn.
-export const RailNothingToSelect: Story = { args: { label: 'Hands', selected: 0, total: 0, expanded: undefined } };
+export const RailNothingToSelect: Story = { args: { label: 'Hands', selected: 0, total: 0, box: { selected: 0, total: 0 }, expanded: undefined } };
