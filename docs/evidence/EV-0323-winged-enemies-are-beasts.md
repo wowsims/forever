@@ -1,10 +1,13 @@
 # EV-0323: Winged enemies Skyshatter reads are Beasts
 
-- Claim: Skyshatter 1307696 deals its 3 times as much damage to Stormwraith 250071 and Howling Matriarch 265265, and
-  both are Beasts, so a target that is only Winged counts as a Beast.
-- Sources: Warcraft Logs (forever.warcraftlogs.com, raid zones 3001 to 3006), the 6,786 reports of the raid boss mob
-  type study in issue #1722. The events quoted are in 4dCWPVbtDLFGnfX1, Nq4WytD8TaXnRzrY, qk7cX3zvZ1BDGyLr,
-  RKFrhaVYP3Bv947D, VBqhc6Z2WaDHMNQv and zYDQcBnXVGWwbN2j
+- Claim: Skyshatter 1307696 deals its 3 times as much damage to Stormwraith 250071 and Howling Matriarch 265265, both
+  Beasts, from 1 wearer in 1 report.
+- Sources: Warcraft Logs (forever.warcraftlogs.com, raid zones 3001 to 3006), 6,786 reports. Skyshatter hits are in
+  21 of them: 2RWmArPbxVfNBYtz, 2yanHZdDhTFkr4Mf, 4Dt1CKhjXJYTA7pm, 4dCWPVbtDLFGnfX1, 6k73Fja9ARJBvhwQ,
+  7NJ3wZcxzrVdFmg9, C7fMkvLXWnZN3QTa, CcYQBHm3xTjPrRbk, M1gJNvdYkX9nC64Z, MKv2dDzb96Qa1gyL, TcRzCgyt6q1HbPr4,
+  VJWdXpAfBxhF1zQN, YJ8xpXf9vhWPNyab, jdNPpHmXG8QnkaBz, kjP4gfLp2QdxFZwT, pmqd9YCQJ1V6jTxZ, r6KTLdhcAPHMYGaw,
+  rB47jqTNwFLdfA8V, wN92GQBH6Vdk8ZTn, x2FG6bAHnm4dQP7M and xYCZ1XkLp2qPcj3W. The type checks are in Nq4WytD8TaXnRzrY,
+  qk7cX3zvZ1BDGyLr, RKFrhaVYP3Bv947D, VBqhc6Z2WaDHMNQv and zYDQcBnXVGWwbN2j
 - Game build: 1.60.1.71346 to 1.60.1.71542 by report start. The reports are other players', so the hotfix each player
   ran is not recorded
 - Date: 2026-12-09 to 2026-12-19
@@ -50,6 +53,10 @@ Every other target reads 54 to 78.
   00:01:05.837. A druid's Soothe Animal lands on it 7 times in qk7cX3zvZ1BDGyLr fight 186, from 00:00:00.249. Hibernate
   meets an immune result in RKFrhaVYP3Bv947D at 00:00:42.227, VBqhc6Z2WaDHMNQv at 00:00:14.761 and zYDQcBnXVGWwbN2j at
   00:00:34.046. Howling Matriarch is a Winged Beast.
-- Astraea, Onyxia and the Onyxian Lair Guards, Whelps and Warders: Dragonkin, which the tooltip names.
+- Control: the same wearer's Instant Poison 11337, also Nature, reads 135 on Stormwraith and 127 on Howling Matriarch,
+  against 118 to 138 on the other targets. Neither takes more Nature damage from another effect.
+- Onyxia and the Onyxian Lair Guards, Whelps and Warders: Dragonkin, which the tooltip names.
+- Astraea: Dragonkin or Winged. Spearing Strike reads twice as much on her, which a mounted Winged creature also takes.
+  Her mob type is not tested.
 - Overlord Wyrmthalak: reads 2.6 times the median from 1 wearer. His mob type is not tested.
 - Valdrus Blackthorne, the Wild King: 2,443 hits from 13 wearers read 1.0. He is not Winged.

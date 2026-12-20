@@ -10,9 +10,9 @@ import (
 // The mob type each creature family belongs to. A target of a family and no mob type of its own counts
 // as the family's mob type in every versus check, and a target's own mob type stays its only one.
 // Aquatic spans Beasts, Elementals and Humanoids, and Serpentine Beasts and Humanoids, so neither gives
-// one. Every other family gives one mob type, and a creature of another (an Undead troll, a Giant plant)
-// carries that as its own. The Winged enemies Skyshatter reads in logs are Beasts (EV-0323). make go-to-ts
-// writes the UI's copy (CREATURE_FAMILY_MOB_TYPES) from this table.
+// one. Winged gives none either, since logs show only two Winged Beasts (EV-0323). Every other family
+// gives one mob type, and a creature of another (an Undead troll, a Giant plant) carries that as its own.
+// make go-to-ts writes the UI's copy (CREATURE_FAMILY_MOB_TYPES) from this table.
 var creatureFamilyMobTypes = [...]proto.MobType{
 	proto.CreatureFamily_CreatureFamilyUnknown:        proto.MobType_MobTypeUnknown,
 	proto.CreatureFamily_CreatureFamilyNaga:           proto.MobType_MobTypeHumanoid,
@@ -34,7 +34,7 @@ var creatureFamilyMobTypes = [...]proto.MobType{
 	proto.CreatureFamily_CreatureFamilyDinosaur:       proto.MobType_MobTypeBeast,
 	proto.CreatureFamily_CreatureFamilySerpentine:     proto.MobType_MobTypeUnknown,
 	proto.CreatureFamily_CreatureFamilyElf:            proto.MobType_MobTypeHumanoid,
-	proto.CreatureFamily_CreatureFamilyWinged:         proto.MobType_MobTypeBeast,
+	proto.CreatureFamily_CreatureFamilyWinged:         proto.MobType_MobTypeUnknown,
 }
 
 // The target's own mob type, or its family's where it has none.
