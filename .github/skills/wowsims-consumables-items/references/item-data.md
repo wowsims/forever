@@ -34,7 +34,7 @@ What the game files' item, enchant, suffix and set rows say, and where they misl
   tooltip through `tooltipTargetNames` after a lead in `tooltipTargetLead`. A name neither knows gives no chip, and
   `overrides.VersusBonuses` cannot name it. Add these:
     - the enum value at the next free number, and the name
-    - the family in `ui/features/encounter/model/conditions.ts`
+    - the family under its mob types in `ui/features/encounter/model/conditions.ts`
     - its mob type in `creatureFamilyMobTypes` (`sim/core/versus.go`), which `gen_db -gen=go-to-ts` copies for the UI
     - its label in `ui/i18n/entity_mapping.ts` and the locale
 

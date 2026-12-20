@@ -117,7 +117,8 @@
 			"dwarf": "Dwarf",
 			"dinosaur": "Dinosaur",
 			"serpentine": "Serpentine",
-			"elf": "Elf"
+			"elf": "Elf",
+			"winged": "Winged"
 		},
 		"area_types": {
 			"unknown": "None",

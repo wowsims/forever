@@ -52,6 +52,7 @@ var tooltipTargetNames = []struct {
 	{name: "serpentine", family: proto.CreatureFamily_CreatureFamilySerpentine},
 	{name: "elves", family: proto.CreatureFamily_CreatureFamilyElf},
 	{name: "elf", family: proto.CreatureFamily_CreatureFamilyElf},
+	{name: "winged", family: proto.CreatureFamily_CreatureFamilyWinged},
 }
 
 // The words a tooltip puts before the creatures an effect counts against.

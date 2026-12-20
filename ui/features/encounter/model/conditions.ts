@@ -6,7 +6,8 @@ import { distinct } from '@sim/utils/collections';
 
 // The families each mob type holds. A family under more than one mob type has creatures of each: undead trolls and
 // elves, druids in animal form (beast elves), ancients and dryads (giant and humanoid plants), stone giants (giant
-// earth elementals) and Gharalis the Abyssal (an undead dinosaur).
+// earth elementals), quilboars (humanoid swine) and Gharalis the Abyssal (an undead dinosaur). Every Winged creature
+// in the logs is a Beast (EV-0323).
 const creatureFamiliesByMobType: Partial<Record<MobType, ReadonlyArray<CreatureFamily>>> = {
 	[MobType.MobTypeBeast]: [
 		CreatureFamily.CreatureFamilyAquatic,
@@ -14,6 +15,7 @@ const creatureFamiliesByMobType: Partial<Record<MobType, ReadonlyArray<CreatureF
 		CreatureFamily.CreatureFamilyElf,
 		CreatureFamily.CreatureFamilySerpentine,
 		CreatureFamily.CreatureFamilySwine,
+		CreatureFamily.CreatureFamilyWinged,
 		CreatureFamily.CreatureFamilyWolf,
 	],
 	[MobType.MobTypeDemon]: [CreatureFamily.CreatureFamilySatyr],
@@ -34,6 +36,7 @@ const creatureFamiliesByMobType: Partial<Record<MobType, ReadonlyArray<CreatureF
 		CreatureFamily.CreatureFamilyOrc,
 		CreatureFamily.CreatureFamilyPlant,
 		CreatureFamily.CreatureFamilySerpentine,
+		CreatureFamily.CreatureFamilySwine,
 		CreatureFamily.CreatureFamilyTroll,
 		CreatureFamily.CreatureFamilyWorgen,
 		CreatureFamily.CreatureFamilyAquatic,

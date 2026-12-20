@@ -3128,9 +3128,52 @@ func TestBladeOfHannaStacksOnEveryMainHandSwing(t *testing.T) {
 	}
 }
 
-// Torturing Poker 7682 casts 1293429 off the hits of the hand that holds it, Shank excepted. Each cast deals
-// 1293429's damage plus its first effect's amount for each stack already on the target, then adds a stack, up
-// to 1293451's maximum.
+// Torturing Poker 7682 casts 1293429 off its own hand's hits, and off a Shank only in the main hand.
+func TestTorturingPokerHearsTheHandThatStruck(t *testing.T) {
+	shanks := spelldata.ByName("Shank")
+	if len(shanks) == 0 {
+		t.Fatal("the spell store holds no Shank")
+	}
+	const plainSword = 2078
+	for _, tc := range []struct {
+		name   string
+		slots  []*proto.ItemSpec
+		struck core.ProcMask
+		shank  bool
+	}{
+		{"main hand", weaponSlots(7682, plainSword), core.ProcMaskMeleeMH, true},
+		{"off hand", weaponSlots(plainSword, 7682), core.ProcMaskMeleeOH, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sim, character := itemWearerWithEquipment(t, proto.Class_ClassWarrior, &proto.EquipmentSpec{Items: tc.slots})
+			character.AutoAttacks.CancelAutoSwing(sim)
+			spell := character.GetSpell(core.ActionID{SpellID: 1293429})
+			if spell == nil {
+				t.Fatal("7682 registers no 1293429")
+			}
+			enemy := character.CurrentTarget
+			casts := func(mask core.ProcMask, spellID int32) int32 {
+				before := spell.SpellMetrics[enemy.UnitIndex].Casts
+				character.OnSpellHitDealt(sim, &core.Spell{ActionID: core.ActionID{SpellID: spellID}, ProcMask: mask, DefenseType: core.DefenseTypeMelee, Unit: &character.Unit},
+					&core.SpellResult{Target: enemy, Outcome: core.OutcomeHit, Damage: 100})
+				return spell.SpellMetrics[enemy.UnitIndex].Casts - before
+			}
+
+			for _, mask := range []core.ProcMask{core.ProcMaskMeleeMHAuto, core.ProcMaskMeleeMHSpecial, core.ProcMaskMeleeOHAuto, core.ProcMaskMeleeOHSpecial} {
+				if got, want := casts(mask, 0), core.Ternary[int32](mask.Matches(tc.struck), 1, 0); got != want {
+					t.Errorf("a hit of mask %v cast 1293429 %d times, want %d", mask, got, want)
+				}
+			}
+			for _, shank := range shanks {
+				if got, want := casts(core.ProcMaskMeleeOHSpecial, shank.ID), core.Ternary[int32](tc.shank, 1, 0); got != want {
+					t.Errorf("Shank %d cast 1293429 %d times, want %d", shank.ID, got, want)
+				}
+			}
+		})
+	}
+}
+
+// Each Torture 1293429 of Torturing Poker 7682 deals its damage plus effect 1 per Tortured 1293451 stack, up to the cap.
 func TestTorturingPokerDamageGrowsWithItsStacks(t *testing.T) {
 	torture, tortured := spelldata.MustFind(1293429), spelldata.MustFind(1293451)
 	base, perStack, maxStacks := torture.DamageEffect().Average(), torture.EffectN(1).BaseValue(), int(tortured.MaxStack)
@@ -3149,32 +3192,14 @@ func TestTorturingPokerDamageGrowsWithItsStacks(t *testing.T) {
 	}
 	enemy := character.CurrentTarget
 	metrics := func() core.SpellMetrics { return spell.SpellMetrics[enemy.UnitIndex] }
-	hit := func(mask core.ProcMask, spellID int32) {
-		character.OnSpellHitDealt(sim, &core.Spell{ActionID: core.ActionID{SpellID: spellID}, ProcMask: mask, DefenseType: core.DefenseTypeMelee, Unit: &character.Unit},
+	hit := func(mask core.ProcMask) {
+		character.OnSpellHitDealt(sim, &core.Spell{ProcMask: mask, DefenseType: core.DefenseTypeMelee, Unit: &character.Unit},
 			&core.SpellResult{Target: enemy, Outcome: core.OutcomeHit, Damage: 100})
 	}
 
-	for _, mask := range []core.ProcMask{core.ProcMaskMeleeMHAuto, core.ProcMaskMeleeMHSpecial} {
-		hit(mask, 0)
-		if got := metrics().Casts; got != 0 {
-			t.Fatalf("a hit of mask %v cast 1293429 %d times, want none", mask, got)
-		}
-	}
-	for _, shank := range spelldata.ByName("Shank") {
-		hit(core.ProcMaskMeleeOHSpecial, shank.ID)
-		if got := metrics().Casts; got != 0 {
-			t.Fatalf("Shank %d cast 1293429 %d times, want none", shank.ID, got)
-		}
-	}
-	hit(core.ProcMaskMeleeOHSpecial, 0)
-	if got := metrics().Casts; got != 1 {
-		t.Fatalf("an off-hand special cast 1293429 %d times, want once", got)
-	}
-	enemy.GetAuraByID(core.ActionID{SpellID: 1293451}).Deactivate(sim)
-
 	for cast := 1; cast <= maxStacks+1; cast++ {
 		before := metrics().TotalDamage
-		hit(core.ProcMaskMeleeOHAuto, 0)
+		hit(core.ProcMaskMeleeOHAuto)
 		want := base + perStack*float64(min(cast-1, maxStacks))
 		if got := metrics().TotalDamage - before; math.Abs(got-want) > 1e-9 {
 			t.Errorf("cast %d dealt %v, want %v", cast, got, want)
