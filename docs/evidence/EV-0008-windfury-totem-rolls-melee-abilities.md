@@ -7,7 +7,8 @@
   hit, Judgement of Command and Retaliation roll it at about a white swing's chance, and Windfury Weapon hits never roll
   it. Of the off-hand abilities, a rogue's Shank rolls it (EV-0155). A melee ability that lands and deals no damage
   rolls it too: Sunder Armor, Disarm and Rend at about a warrior's white swing chance, Kidney Shot, Expose Armor and
-  Rupture at about a rogue's Sinister Strike chance, and Garrote and Cheap Shot.
+  Rupture at about a rogue's Sinister Strike chance, and Garrote and Cheap Shot. A warrior's Hamstring rolls it at
+  about the chance of the warrior's other main-hand specials.
 - Sources: combat logs after the hotfix, ranks 1 to 3 of the totem, seven players; report codes not recorded
 - Game build: not recorded
 - Date: 2026-11-13
@@ -15,6 +16,8 @@
 - Later count: the triggered hits with Not a Proc, Holy Strike, Shield Slam and Shield Bash, §Count of the 2026-11-25
   to 2026-11-27 reports
 - Later count: the melee abilities that deal no damage, §Count of the 2026-11-14 to 2026-12-02 reports
+- Later count: Hamstring against the warrior's other main-hand specials, §Count of the 2026-12-01 to 2026-12-20
+  reports
 
 Combat logs after the hotfix of 2026-11-13. The rule for which abilities rolled the totem came from logs before the
 hotfix. An ability rolled it only where its row requires a main-hand weapon or goes off on the next swing.
@@ -393,3 +396,30 @@ A Cheap Shot with its debuff logged brings none of 3.
 
 Sunder Armor landings roll none of Bolt's Charged Eyeball and Cursed Murloc Eye. Their masks pair spell and melee bits,
 and the two need damage (EV-0226). Windfury Totem's trigger needs none.
+
+## Count of the 2026-12-01 to 2026-12-20 reports
+
+- Sources: public reports on forever.warcraftlogs.com, zones 3000 to 3006: the warrior streams of 3,909 reports starting
+  from 2026-12-01 00:00 to 2026-12-20 03:58 UTC; the report codes are too many to list here
+- Game build: not recorded
+- Date: 2026-12-01 to 2026-12-20
+- Pull request: #PR
+
+Run the method of §Count of the 2026-11-14 to 2026-12-02 reports, with these changes:
+
+- A parent is the landed hit of one of the warrior's main-hand specials below.
+- A parent stands alone when no other cast or non-periodic hit of the player logs from 150 ms before it to 110 ms after
+  it. Leave out Windfury Totem hits and the parent's own ability. A weapon proc hit in that window leaves the parent out
+  too.
+
+| Parent                 | Procs                     | Players |
+| ---------------------- | ------------------------- | ------: |
+| Warrior, Hamstring     | 2,885 of 17,275 (16.7%)   |     926 |
+| Warrior, Mortal Strike | 3,285 of 19,664 (16.7%)   |     246 |
+| Warrior, Bloodthirst   | 19,993 of 115,974 (17.2%) |   1,402 |
+| Warrior, Overpower     | 3,222 of 18,701 (17.2%)   |     972 |
+| Warrior, Slam          | 46 of 268 (17.2%)         |      76 |
+| Warrior, Heroic Strike | 54,970 of 302,970 (18.1%) |   3,065 |
+
+- Hamstring: 16.7% [16.2, 17.3], the same as Mortal Strike's 16.7% [16.2, 17.2] and within a point of Bloodthirst and
+  Overpower. It is no exception like Shield Slam.
