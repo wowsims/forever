@@ -852,9 +852,10 @@ var DefaultConsumables = &proto.ConsumesSpec{
 		250348, // Elixir of the Whale
 		250341, // Greater Mageblood Elixir
 	},
-	MhImbueId:       20750,  // Wizard Oil
-	MhWeaponImbueId: 277502, // Scroll of Imbue Precision
-	ResourcePotId:   13444,  // Major Mana Potion
+	MhImbueId:       20750,           // Wizard Oil
+	MhWeaponImbueId: 277502,          // Scroll of Imbue Precision
+	ResourcePotId:   13444,           // Major Mana Potion
+	ExtraIds:        []int32{277493}, // Scroll of Cat Familiar
 }
 
 // A Counterspell that lands deals its outcome, so a listener for landed harmful spells hears it:

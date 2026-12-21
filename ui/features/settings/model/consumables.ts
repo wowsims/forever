@@ -295,7 +295,9 @@ export const groupGrantingTheSame = (consumable: Consumable, groups: ReadonlyArr
 };
 
 export const countsWithTheElixirs = (consumable: Consumable): boolean =>
-	consumable.type === ConsumableType.ConsumableTypeElixir || consumable.type === ConsumableType.ConsumableTypeScroll || consumable.countsWithElixirs;
+	consumable.type === ConsumableType.ConsumableTypeElixir ||
+	(consumable.type === ConsumableType.ConsumableTypeScroll && !consumable.stacksWithElixirs) ||
+	consumable.countsWithElixirs;
 
 interface Grants {
 	name: string;

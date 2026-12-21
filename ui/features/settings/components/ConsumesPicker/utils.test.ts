@@ -903,6 +903,11 @@ describe('consumeConfigs on picks that add nothing', () => {
 			elixir(13445, 'Elixir of Greater Defense', stats({ [Stat.StatArmorNoMods]: 450 }), '674/1', 'Armor'),
 			scroll(10310, 'Scroll of Strength IV', strength(17), 'scroll 29/0', 'Strength'),
 			scroll(10308, 'Scroll of Intellect IV', stats({ [Stat.StatIntellect]: 16 }), 'scroll 29/3', 'Intellect'),
+			Consumable.create({
+				...scroll(277493, 'Scroll of Cat Familiar', stats({ [Stat.StatIntellect]: 12 }), 'Familiar', 'Familiar'),
+				classAllowlist: [Class.ClassMage],
+				stacksWithElixirs: true,
+			}),
 		],
 		getSpellEffect: () => undefined,
 	} as unknown as Database;
@@ -1101,6 +1106,14 @@ describe('consumeConfigs on picks that add nothing', () => {
 		const mage = picking([3383], [10308], RaidBuffs.create(), Class.ClassMage);
 		expect(mage.overwrittenBy(10308)).toBe('Intellect overwritten by Arcane Intellect');
 		expect(mage.overwrittenBy(3383)).toBe('Intellect overwritten by Arcane Intellect');
+	});
+
+	it('leaves Scroll of Cat Familiar unmarked under Arcane Intellect, and the Intellect elixir and scroll marked as before', () => {
+		const mage = picking([3383], [10308, 277493], RaidBuffs.create(), Class.ClassMage);
+		expect(mage.overwrittenBy(277493)).toBeUndefined();
+		expect(mage.overwrittenBy(10308)).toBe('Intellect overwritten by Arcane Intellect');
+		expect(mage.overwrittenBy(3383)).toBe('Intellect overwritten by Arcane Intellect');
+		expect(mage.configs.scrolls.map(config => config.tooltip)).toContain('Familiar');
 	});
 
 	it('leaves a scroll unmarked under Mark of the Wild, which stacks with the scrolls', () => {
