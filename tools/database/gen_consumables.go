@@ -80,6 +80,7 @@ func ShippedConsumable(c *dbc.Consumable, routing *ConsumableRouting, instance *
 	}
 	setConsumableGroup(c, consumable, routing, instance)
 	consumable.CountsWithElixirs = slices.Contains(ConsumablesCountWithElixirs, consumable.Id)
+	consumable.StacksWithElixirs = slices.Contains(ScrollsStackWithElixirs, consumable.Id)
 	consumable.Holiday = consumableHoliday(c)
 	return consumable
 }

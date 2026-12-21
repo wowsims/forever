@@ -87,6 +87,7 @@ export const DefaultConsumables = ConsumesSpec.create({
 	mhImbueId: Consumables.WizardOil.id,
 	mhWeaponImbueId: Consumables.ScrollOfImbuePrecision.id,
 	resourcePotId: Consumables.MajorManaPotion.id,
+	extraIds: [Consumables.ScrollOfCatFamiliar.id],
 });
 
 export const DefaultRaidBuffs = RaidBuffs.create({

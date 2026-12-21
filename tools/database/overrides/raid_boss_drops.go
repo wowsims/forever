@@ -386,8 +386,10 @@ var RaidBossDrops = []BossLoot{
 		Zone: hyjalSummit,
 		Items: []int32{
 			278394, // Drake Root Pauldrons
+			278395, // Band of the Bound Wyrm
 			278405, // Despair's End
 			278429, // Dreambound Husk
+			278452, // Warplate of Burden
 			278464, // Gloves of Bitter Service
 			278473, // Sky-Shorn Bracers
 			278475, // Gorget of Remorse
