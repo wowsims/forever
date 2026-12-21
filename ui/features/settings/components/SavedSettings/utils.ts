@@ -1,7 +1,9 @@
 import type { SpecPresets } from '@features/hooks/useSavedPanel';
 import { applySavedSettings, readSavedSettings } from '@features/settings/model/saved_settings';
+import { groupOf, mergeSettings, type SettingsGroup } from '@features/settings/model/settings_groups';
 import { Player } from '@generated/proto/api';
 import { SavedSettings } from '@generated/proto/ui';
+import type { PresetSettings } from '@sim/presets/types';
 import { withSpec } from '@sim/proto/spec_functions';
 import type { IndividualSimHost } from '@sim/sim_host';
 import type { SavedDataPanelEntry } from '@ui-kit/SavedDataPanel';
@@ -48,4 +50,53 @@ export const settingsPresets = (presets: SpecPresets, host: IndividualSimHost<an
 	return [...settingsEntries, ...itemSwapEntries];
 };
 
-export const loadSettings = ({ data }: SavedDataPanelEntry<SavedSettings>, host: IndividualSimHost<any>) => applySavedSettings(host, data);
+export const presetStatesGroup = (preset: PresetSettings, group: SettingsGroup): boolean => {
+	switch (group) {
+		case 'character':
+			return preset.race !== undefined || preset.specOptions !== undefined || preset.playerOptions !== undefined;
+		case 'consumables':
+			return preset.consumables !== undefined;
+		case 'buffs':
+			return preset.raidBuffs !== undefined || preset.partyBuffs !== undefined || preset.buffs !== undefined || preset.debuffs !== undefined;
+	}
+};
+
+type GroupPresets = (presets: SpecPresets, host: IndividualSimHost<any>) => Array<SavedDataPanelEntry<SavedSettings>>;
+
+const buildGroupPresets =
+	(group: SettingsGroup): GroupPresets =>
+	(presets, host) =>
+		settingsPresets(
+			{
+				...presets,
+				settings: presets.settings?.filter(preset => presetStatesGroup(preset, group)),
+				itemSwaps: group === 'character' ? presets.itemSwaps : undefined,
+			},
+			host,
+		).map(entry => {
+			const data = groupOf(entry.data, group);
+			return { ...entry, data, json: serializeSettings(data) };
+		});
+
+const GROUP_PRESETS: Record<SettingsGroup, GroupPresets> = {
+	character: buildGroupPresets('character'),
+	consumables: buildGroupPresets('consumables'),
+	buffs: buildGroupPresets('buffs'),
+};
+
+export const groupPresets = (group: SettingsGroup): GroupPresets => GROUP_PRESETS[group];
+
+type LoadGroup = (entry: SavedDataPanelEntry<SavedSettings>, host: IndividualSimHost<any>) => void;
+
+const buildLoadGroup =
+	(group: SettingsGroup): LoadGroup =>
+	({ data }, host) =>
+		applySavedSettings(host, mergeSettings(readSavedSettings(host), { [group]: data }));
+
+const LOAD_GROUP: Record<SettingsGroup, LoadGroup> = {
+	character: buildLoadGroup('character'),
+	consumables: buildLoadGroup('consumables'),
+	buffs: buildLoadGroup('buffs'),
+};
+
+export const loadGroup = (group: SettingsGroup): LoadGroup => LOAD_GROUP[group];

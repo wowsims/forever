@@ -2,6 +2,7 @@ import { EncounterPicker, SavedEncounter, TargetsPicker } from '@features/encoun
 import { SelectorModal } from '@features/gear/components/SelectorModal';
 import { OpenSelectorModalContext, useSelectorModalState } from '@features/gear/hooks/useSelectorModal';
 import { CustomSection, OtherSettings, PlayerSettings, SavedSettings } from '@features/settings';
+import { SETTINGS_GROUPS } from '@features/settings/model/settings_groups';
 import i18n from '@i18n/config';
 import { PresetConfigurationCategory } from '@sim/constants/preset_categories';
 import { useSimHost, useSpecConfig } from '@sim/context/SimHostContext';
@@ -20,7 +21,9 @@ const SETTINGS_AND_ENCOUNTER_PRESETS = [PresetConfigurationCategory.Settings, Pr
 export const SettingsPresets = () => (
 	<>
 		<PresetConfigurationPicker categories={SETTINGS_PRESETS} />
-		<SavedSettings />
+		{SETTINGS_GROUPS.map(group => (
+			<SavedSettings key={group} group={group} />
+		))}
 	</>
 );
 
@@ -95,7 +98,9 @@ export const SettingsTabBody = () => {
 			</TabPanelColumns.Left>
 			<TabPanelColumns.Right testId="settings-presets">
 				<PresetConfigurationPicker categories={gearPlanner ? SETTINGS_PRESETS : SETTINGS_AND_ENCOUNTER_PRESETS} />
-				<SavedSettings />
+				{SETTINGS_GROUPS.map(group => (
+					<SavedSettings key={group} group={group} />
+				))}
 				{!gearPlanner && <SavedEncounter />}
 			</TabPanelColumns.Right>
 			<SelectorModal state={selector} id="item-swap-selector-modal" rail={false} />

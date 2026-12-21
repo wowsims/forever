@@ -1,10 +1,13 @@
 import { readSavedSettings } from '@features/settings/model/saved_settings';
+import { groupOf, type SettingsGroup } from '@features/settings/model/settings_groups';
+import { SavedSettings } from '@generated/proto/ui';
 import { useSimHost } from '@sim/context/SimHostContext';
 import { useReadyStoreSubscribe } from '@sim/hooks/useReadyStoreSubscribe';
 import { useSimReady } from '@sim/hooks/useSimReady';
 import { subscribeAll, subscribePartyBuffs, subscribePlayerField, subscribeRaidField } from '@sim/state/subscriptions';
+import { useRef } from 'react';
 
-// The live settings as the Saved Settings panel saves them, or null until the sim is ready.
+// The live settings as a whole saved settings entry, or null until the sim is ready.
 export const useCurrentSettings = () => {
 	const host = useSimHost();
 	const ready = useSimReady();
@@ -33,4 +36,19 @@ export const useCurrentSettings = () => {
 		() => readSavedSettings(host),
 		ready,
 	);
+};
+
+// The group's part of the live settings. It keeps its identity while the part's JSON stays the same, so a change in
+// another group leaves this group's panel alone.
+export const useCurrentGroup = (group: SettingsGroup): SavedSettings | null => {
+	const settings = useCurrentSettings();
+	const last = useRef<{ json: string; part: SavedSettings } | null>(null);
+	if (settings === null) {
+		last.current = null;
+		return null;
+	}
+	const part = groupOf(settings, group);
+	const json = JSON.stringify(SavedSettings.toJson(part));
+	if (last.current?.json !== json) last.current = { json, part };
+	return last.current.part;
 };
