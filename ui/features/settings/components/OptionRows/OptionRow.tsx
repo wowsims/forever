@@ -3,7 +3,7 @@ import type { ChoiceOption } from '@ui-kit/ChoiceField';
 import { Field, type ResolvedIcon } from '@ui-kit/Field';
 import { IconSwatch } from '@ui-kit/IconSwatch';
 import clsx from 'clsx';
-import { Fragment, type ReactNode } from 'react';
+import { createContext, Fragment, type ReactNode, use } from 'react';
 
 import type { StatPart } from './consumable_stats';
 
@@ -43,10 +43,15 @@ export const OptionIcon = ({ icon, active, overwritten, kept, linked = true, cla
  * name; on/off rows (`rows`) stay two to a line. A hidden option renders nothing and takes no cell.
  */
 export const OptionGrid = ({ children, rows = false, testId }: { children: ReactNode; rows?: boolean; testId?: string }) => (
-	<div className={clsx('grid grid-cols-2 gap-x-4 gap-y-2', !rows && 'max-md:grid-cols-1')} data-testid={testId}>
+	<div
+		className={clsx('grid gap-x-4 gap-y-2', use(SingleColumnContext) ? 'grid-cols-1' : ['grid-cols-2', !rows && 'max-md:grid-cols-1'])}
+		data-testid={testId}>
 		{children}
 	</div>
 );
+
+/** Puts each option of the grids inside on a line of its own, for a column too narrow for two. */
+export const SingleColumnContext = createContext(false);
 
 /**
  * An option's name in a list, with what it gives after it in a muted tone, such as a food's "+30 Stamina". Where the

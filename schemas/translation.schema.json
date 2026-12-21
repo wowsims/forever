@@ -2785,10 +2785,23 @@
 							},
 							"additionalProperties": false,
 							"required": ["all", "arcane", "fire", "frost", "nature", "shadow"]
+						},
+						"restore": { "type": "string" },
+						"restore_cost": { "type": "string" },
+						"resources": {
+							"type": "object",
+							"properties": {
+								"health": { "type": "string" },
+								"mana": { "type": "string" },
+								"rage": { "type": "string" },
+								"energy": { "type": "string" }
+							},
+							"additionalProperties": false,
+							"required": ["health", "mana", "rage", "energy"]
 						}
 					},
 					"additionalProperties": false,
-					"required": ["none", "improved", "less", "more", "stat", "resistances"]
+					"required": ["none", "improved", "less", "more", "stat", "resistances", "restore", "restore_cost", "resources"]
 				},
 				"title": {
 					"type": "string"

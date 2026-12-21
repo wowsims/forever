@@ -773,6 +773,14 @@
 				"frost": "Frost Res",
 				"nature": "Nature Res",
 				"shadow": "Shadow Res"
+			},
+			"restore": "+{{amount}} {{resource}}",
+			"restore_cost": "−{{amount}} {{resource}}",
+			"resources": {
+				"health": "Health",
+				"mana": "Mana",
+				"rage": "Rage",
+				"energy": "Energy"
 			}
 		},
 		"raid_buffs": {

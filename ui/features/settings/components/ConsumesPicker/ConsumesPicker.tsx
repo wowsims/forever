@@ -8,17 +8,19 @@ import { useStoreField } from '@sim/hooks/useStoreField';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import type { Player } from '@sim/player/player';
 import { Database } from '@sim/proto/database';
+import { subscribeTooltips, tooltipsVersion } from '@sim/proto/tooltips';
 import { CONSUMABLE_ORDER_FIELDS, consumableOrderOf, orderedByEp } from '@sim/settings/consumables';
 import { ChoiceField } from '@ui-kit/ChoiceField';
 import { FieldSection } from '@ui-kit/FieldSection';
 import { Switch } from '@ui-kit/Switch';
-import { type ReactNode, useMemo, useState } from 'react';
+import clsx from 'clsx';
+import { type ReactNode, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { AddCategoryField, type Category, categoryOptions, CategoryRow, emptyCategories } from '../OptionRows/CategoryRow';
 import { ChoiceRow } from '../OptionRows/ChoiceRow';
 import { consumableStats } from '../OptionRows/consumable_stats';
 import { coveredByBuffs } from '../OptionRows/covered';
-import { NONE, OptionGrid, OptionSlot, statDetail, withDetail } from '../OptionRows/OptionRow';
+import { NONE, OptionGrid, OptionSlot, SingleColumnContext, statDetail, withDetail } from '../OptionRows/OptionRow';
 import { ToggleRow } from '../OptionRows/ToggleRow';
 import { type ConsumeConfig, consumeConfigs, type ConsumeToggle } from './utils';
 
@@ -26,6 +28,8 @@ export interface ConsumesPickerProps {
 	// Potions, explosives and the combat-only miscellany matter inside an encounter. A gear planner
 	// never runs one and passes false.
 	encounterConsumes?: boolean;
+	/** Two columns, each option on a line of its own: the potions and the flask, elixirs and scrolls, then the rest. */
+	split?: boolean;
 }
 
 type Row =
@@ -116,6 +120,8 @@ const Section = ({ title, rows, after }: SectionProps) => {
 			return next;
 		});
 	const states = useStoreSubscribe(useStoreField(OVERWRITTEN_PICKER_FIELDS)!, () => rows.map(row => rowState(row, player, added)).join(',')).split(',');
+	// The spell tooltips name what a healthstone or a mana gem restores, and they load after the database.
+	useSyncExternalStore(subscribeTooltips, tooltipsVersion);
 	// The encounter's target and zone, which decide the stats a consumable gives only there.
 	const where = useStoreSubscribe(useStoreField(CONSUMABLE_ORDER_FIELDS)!, () => consumableOrderOf(player));
 	const render = (row: Row, index: number) => {
@@ -220,7 +226,7 @@ const title = (key: string) => i18n.t(`settings_tab.consumables.${key}.title`);
  * Every consumable slot by section. A slot is a field whose list names each option, an on/off consumable a tile, and
  * one stat's elixirs and scrolls share a field (`CategoryRow`).
  */
-export const ConsumesPicker = ({ encounterConsumes = true }: ConsumesPickerProps) => {
+export const ConsumesPicker = ({ encounterConsumes = true, split = false }: ConsumesPickerProps) => {
 	const player = usePlayer() as Player<any>;
 	const sim = useSim();
 	const configs = useMemo(() => consumeConfigs(player, Database.getSync()), [player]);
@@ -231,50 +237,60 @@ export const ConsumesPicker = ({ encounterConsumes = true }: ConsumesPickerProps
 	const miscDefensive = useOrdered(player, configs.miscDefensive);
 
 	return (
-		<div className="flex flex-col gap-4" data-testid="consumes-picker">
-			{encounterConsumes && (
-				<Section
-					title={title('potions')}
-					rows={[
-						choice(configs.offensivePotion),
-						choice(configs.defensivePotion),
-						choice(configs.resourcePotion),
-						choice(configs.conjured, slot('conjured')),
-					]}
-				/>
-			)}
-			<Section
-				title={i18n.t('settings_tab.consumables.elixirs_and_scrolls')}
-				rows={[choice(configs.flask, slot('flask')), ...byStat([...configs.elixirs, ...configs.scrolls])]}
-			/>
-			<Section
-				title={title('food')}
-				rows={[
-					choice(configs.food, slot('food')),
-					...(configs.dragonbreathChili ? [toggle(configs.dragonbreathChili)] : []),
-					...configs.foodGroups.map(config => choice(config)),
-				]}
-				after={
-					<div className="flex justify-end">
-						<Switch
-							size="sm"
-							label={i18n.t('settings_tab.consumables.filters.show_all_food')}
-							value={showAllFood}
-							onChange={next => sim.setFilters({ ...sim.getFilters(), showAllFood: next })}
+		// Split, the potions and the flask, elixirs and scrolls make one column and the rest a second.
+		<SingleColumnContext value={split}>
+			<div className={clsx('grid gap-x-8 gap-y-4', split && 'grid-cols-2')} data-testid="consumes-picker">
+				<div className="flex min-w-0 flex-col gap-4">
+					{encounterConsumes && (
+						<Section
+							title={title('potions')}
+							rows={[
+								choice(configs.offensivePotion),
+								choice(configs.defensivePotion),
+								choice(configs.resourcePotion),
+								choice(configs.conjured, slot('conjured')),
+							]}
 						/>
-					</div>
-				}
-			/>
-			{encounterConsumes && (
-				<Section title={title('engineering')} rows={[choice(configs.explosive, slot('explosive')), ...explosiveExtras.map(toggle)]} />
-			)}
-			<Section title={title('imbue')} rows={[choice(configs.mhImbue, slot('main_hand')), choice(configs.ohImbue, slot('off_hand'))]} />
-			<Section title={title('weaponImbue')} rows={[choice(configs.mhWeaponImbue, slot('main_hand')), choice(configs.ohWeaponImbue, slot('off_hand'))]} />
-			<Section title={title('holiday')} rows={[...configs.holidayGroups.map(config => choice(config)), ...holiday.map(toggle)]} />
-			<Section
-				title={title('miscellaneous')}
-				rows={[...configs.miscGroups.map(config => choice(config)), ...(encounterConsumes ? listed([...miscOffensive, ...miscDefensive]) : [])]}
-			/>
-		</div>
+					)}
+					<Section
+						title={i18n.t('settings_tab.consumables.elixirs_and_scrolls')}
+						rows={[choice(configs.flask, slot('flask')), ...byStat([...configs.elixirs, ...configs.scrolls])]}
+					/>
+				</div>
+				<div className="flex min-w-0 flex-col gap-4">
+					<Section
+						title={title('food')}
+						rows={[
+							choice(configs.food, slot('food')),
+							...(configs.dragonbreathChili ? [toggle(configs.dragonbreathChili)] : []),
+							...configs.foodGroups.map(config => choice(config)),
+						]}
+						after={
+							<div className="flex justify-end">
+								<Switch
+									size="sm"
+									label={i18n.t('settings_tab.consumables.filters.show_all_food')}
+									value={showAllFood}
+									onChange={next => sim.setFilters({ ...sim.getFilters(), showAllFood: next })}
+								/>
+							</div>
+						}
+					/>
+					{encounterConsumes && (
+						<Section title={title('engineering')} rows={[choice(configs.explosive, slot('explosive')), ...explosiveExtras.map(toggle)]} />
+					)}
+					<Section title={title('imbue')} rows={[choice(configs.mhImbue, slot('main_hand')), choice(configs.ohImbue, slot('off_hand'))]} />
+					<Section
+						title={title('weaponImbue')}
+						rows={[choice(configs.mhWeaponImbue, slot('main_hand')), choice(configs.ohWeaponImbue, slot('off_hand'))]}
+					/>
+					<Section title={title('holiday')} rows={[...configs.holidayGroups.map(config => choice(config)), ...holiday.map(toggle)]} />
+					<Section
+						title={title('miscellaneous')}
+						rows={[...configs.miscGroups.map(config => choice(config)), ...(encounterConsumes ? listed([...miscOffensive, ...miscDefensive]) : [])]}
+					/>
+				</div>
+			</div>
+		</SingleColumnContext>
 	);
 };

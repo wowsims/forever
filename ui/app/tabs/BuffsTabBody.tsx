@@ -12,6 +12,7 @@ import { memoLast } from '@sim/utils/misc';
 import { ContentBlock } from '@ui-kit/ContentBlock';
 import { TabPanelColumns } from '@ui-kit/TabPanelColumns';
 import { useMemo, useState } from 'react';
+import { useMeasure } from 'react-use';
 import { useStore } from 'zustand';
 
 import { SettingsPresets } from './SettingsTabBody';
@@ -80,10 +81,14 @@ const BuffSections = ({ gearPlanner }: { gearPlanner: boolean }) => {
 	);
 };
 
+// From this width the consumables split into two columns, each option on a line of its own.
+const SPLIT_WIDTH = 512;
+
 export const BuffsTabBody = () => {
 	const ready = useSimReady();
 	// With simulation disabled, only sections that change the character's stats are shown.
 	const gearPlanner = useSimHost().simDisabled;
+	const [consumesRef, { width }] = useMeasure<HTMLDivElement>();
 
 	return (
 		<>
@@ -94,7 +99,9 @@ export const BuffsTabBody = () => {
 							rootDataAttributes={{ 'data-block': 'consumes-settings' }}
 							config={{ header: { title: i18n.t('settings_tab.consumables.title') } }}
 							headerChildren={<ConsumesFilters />}>
-							<ConsumesPicker encounterConsumes={!gearPlanner} />
+							<div ref={consumesRef}>
+								<ConsumesPicker encounterConsumes={!gearPlanner} split={width >= SPLIT_WIDTH} />
+							</div>
 						</ContentBlock>
 					)}
 				</TabPanelColumns.Col>

@@ -4,6 +4,8 @@ import { Database } from '@sim/proto/database';
 import { type StatAmount, unitStatAmounts } from '@sim/proto/stats';
 import type { ConsumableOrder } from '@sim/settings/consumables';
 
+import { consumableRestores, restoreText } from './consumable_restores';
+
 // Each resistance by the key of its short name, "Frost Res", which keeps a list's line short.
 const RESISTANCE_KEYS = new Map<Stat, string>([
 	[Stat.StatArcaneResistance, 'arcane'],
@@ -61,8 +63,9 @@ const byCondition = <E extends { unitStats?: UnitStats }>(entries: ReadonlyArray
 /**
  * What the consumable with this id gives, for its name in a list: its stats, then those it gives only against some mob
  * types or in some zones, such as a Hyjal flask's rating, each inactive unless the encounter's first target is of those
- * mob types or the encounter is in those zones, as the pickers rank them. Undefined for an id that is no consumable or one
- * that gives no stat or percent, such as a proc or a weapon oil's damage.
+ * mob types or the encounter is in those zones, as the pickers rank them, then what it restores, such as a healthstone's
+ * health. Undefined for an id that is no consumable or one that gives nothing a list can name, such as a proc or a weapon
+ * oil's damage.
  */
 export const consumableStats = (value: unknown, { mobType, zoneId }: Pick<ConsumableOrder, 'mobType' | 'zoneId'>): Array<StatPart> | undefined => {
 	const consumable = typeof value === 'number' && value ? Database.getSync().getConsumable(value) : undefined;
@@ -73,6 +76,7 @@ export const consumableStats = (value: unknown, { mobType, zoneId }: Pick<Consum
 			partsOf(amounts, mobType !== undefined && entry.mobTypes.includes(mobType)),
 		),
 		...byCondition(consumable.zoneStats, entry => entry.zoneIds).flatMap(({ entry, amounts }) => partsOf(amounts, entry.zoneIds.includes(zoneId))),
+		...consumableRestores(consumable).map(restore => ({ text: restoreText(restore), active: true })),
 	];
 	return parts.length ? parts : undefined;
 };
