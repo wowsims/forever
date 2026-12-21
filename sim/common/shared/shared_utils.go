@@ -766,8 +766,8 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 	return procDamageSpell(character, damage, asProc, asProc)
 }
 
-// With noDefenseRule, a direct hit with no defense type keeps none and rolls no hit table (EV-0289,
-// EV-0324), and a damage over time alone with none lands with no roll (EV-0326). An on-use item's own
+// With noDefenseRule, a direct hit with no defense type keeps none and rolls no hit table
+// (EV-0324), and a damage over time alone with none lands with no roll (EV-0326). An on-use item's own
 // spell takes the table its school gives.
 func procDamageSpell(character *core.Character, damage *spelldata.Spell, asProc, noDefenseRule bool) core.SpellConfig {
 	config := spelldata.SpellConfig(&character.Unit, damage, damageShape(damage), castBy(asProc))

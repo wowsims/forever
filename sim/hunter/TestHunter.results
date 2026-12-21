@@ -543,9 +543,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-BrushCutter-274265"
  value: {
-  dps: 726.53714
-  tps: 748.90844
-  dtps: 8.44672
+  dps: 728.19345
+  tps: 750.59726
+  dtps: 8.32977
   hps: 14.945
  }
 }
@@ -1308,9 +1308,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-FeatherstormLongbow-278219"
  value: {
-  dps: 808.04556
-  tps: 830.39525
-  dtps: 8.43412
+  dps: 806.53434
+  tps: 828.88367
+  dtps: 8.75198
   hps: 15.25
  }
 }
