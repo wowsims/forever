@@ -152,6 +152,6 @@ Run EV-0136 §Count of the 2026-11-24 to 2026-12-14 reports on Ragehammer.
   dates them; its section gives its reports' builds. The reports are other players', so the hotfix each player ran is
   not recorded
 - Date: 2026-11-06 to 2026-12-19
-- Pull request: not yet opened
+- Pull request: #1753
 
 The count is EV-0136 §Count of the 2026-11-05 to 2026-12-21 reports, run on Whipfang's Skinsearer.

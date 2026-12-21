@@ -4547,7 +4547,7 @@ The scripts and results are in `requests/forever-stream-gap-1220` in the log par
   them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is
   not recorded
 - Date: 2026-11-05 to 2026-12-21, with the wearer streams fetched up to 2026-12-21
-- Pull request: not yet opened
+- Pull request: #1753
 
 Run §Count of the 2026-11-05 to 2026-12-20 reports again with `analyze.py` version 27. Version 27 reads each gear
 snapshot in the stream, those inside a long fight too. Each snapshot sets whether the item is worn in the run's hand. A
