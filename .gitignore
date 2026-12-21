@@ -74,6 +74,7 @@ assets/icons/
 # install, tens of MB each, and rebuildable - the same reason wowsims.db is here.
 tools/database/*.db
 tools/database/sources.log
+tools/database/sources.failed
 
 __pycache__/
 

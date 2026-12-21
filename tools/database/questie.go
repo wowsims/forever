@@ -31,9 +31,9 @@ import (
 // multipleNpcsName in their zone when they share one, else worldDropName. Only QuestieDB's or AllTheThings' list says
 // so: an item with no drop data has no drop source.
 const (
-	questieMaxListedDrops = 5
-	worldDropName         = "World Drop"
-	multipleNpcsName      = "Multiple NPCs"
+	maxListedDrops   = 5
+	worldDropName    = "World Drop"
+	multipleNpcsName = "Multiple NPCs"
 )
 
 // A reward quest's zone and the items it asks for, which decide the phase of the items it rewards, and the classes
@@ -258,12 +258,31 @@ func (r *questieReader) readNpc(id int) (*proto.UINPC, proto.Faction, error) {
 	return &proto.UINPC{Id: int32(id), Name: name, ZoneId: placed}, questieNpcFaction(friendlyTo), nil
 }
 
-func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPlacement, trainers map[int32][]int32) (*WowDatabase, map[int32]*QuestieQuest, error) {
-	r, err := newQuestieReader(toc, itemMeta, questMeta, npcMeta, placement)
+// A quest's name and the side that may take it.
+func (r *questieReader) questNameAndSide(quest *questieRow) (string, proto.Faction, error) {
+	name, err := quest.text(r.questName)
 	if err != nil {
-		return nil, nil, err
+		return "", proto.Faction_Unknown, err
 	}
-	return r.database(trainers)
+	races, err := quest.integer(r.questRaces)
+	return name, factionOfRaceMask(dbc.Race(races)), err
+}
+
+// Nil for an NPC with no row and for one of NotVendorNpcs.
+func (r *questieReader) vendorSource(id int32) (*proto.UIItemSource, error) {
+	if _, ok := NotVendorNpcs[id]; ok {
+		return nil, nil
+	}
+	npc, faction, err := r.readNpc(int(id))
+	if err != nil || npc == nil {
+		return nil, err
+	}
+	return &proto.UIItemSource{Source: &proto.UIItemSource_SoldBy{SoldBy: &proto.SoldBySource{
+		NpcId:   npc.Id,
+		NpcName: npc.Name,
+		ZoneId:  npc.ZoneId,
+		Faction: faction,
+	}}}, nil
 }
 
 // Every item QuestieDB lists a reward quest, a vendor or a dropping NPC for, as Quest, SoldBy and Drop sources, with
@@ -328,7 +347,7 @@ func (r *questieReader) database(trainers map[int32][]int32) (*WowDatabase, map[
 			if rewardQuests[int32(questID)], err = r.readQuest(quest); err != nil {
 				return nil, nil, err
 			}
-			name, err := quest.text(r.questName)
+			name, side, err := r.questNameAndSide(quest)
 			if err != nil {
 				return nil, nil, err
 			}
@@ -341,35 +360,23 @@ func (r *questieReader) database(trainers map[int32][]int32) (*WowDatabase, map[
 			if name == "" {
 				return nil, nil, fmt.Errorf("QuestieDB has no name for quest %d: add it to overrides.UnlistedQuests", questID)
 			}
-			races, err := quest.integer(r.questRaces)
-			if err != nil {
-				return nil, nil, err
-			}
 			sources = append(sources, &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{
 				Id:      int32(questID),
 				Name:    name,
-				Faction: factionOfRaceMask(dbc.Race(races)),
+				Faction: side,
 			}}})
 		}
 		soldInAZone := false
 		for _, npcID := range npcIDs {
-			if _, ok := NotVendorNpcs[int32(npcID)]; ok {
-				continue
-			}
-			npc, faction, err := r.readNpc(npcID)
+			source, err := r.vendorSource(int32(npcID))
 			if err != nil {
 				return nil, nil, err
 			}
-			if npc == nil {
+			if source == nil {
 				continue
 			}
-			soldInAZone = soldInAZone || npc.ZoneId != 0
-			sources = append(sources, &proto.UIItemSource{Source: &proto.UIItemSource_SoldBy{SoldBy: &proto.SoldBySource{
-				NpcId:   npc.Id,
-				NpcName: npc.Name,
-				ZoneId:  npc.ZoneId,
-				Faction: faction,
-			}}})
+			soldInAZone = soldInAZone || source.GetSoldBy().ZoneId != 0
+			sources = append(sources, source)
 		}
 		// An item a vendor sells takes no drops, recipes included: QuestieDB's drop lists hold an item's vendors. An NPC
 		// with no zone counts as no vendor, since it is pruned and an item it alone sells would rest on a source that
@@ -429,11 +436,11 @@ func (r *questieReader) dropSources(db *WowDatabase, item *questieRow) ([]*proto
 }
 
 // The drop sources of an item's dropping NPCs, which are added to db.Npcs: one source per NPC in a zone, or one
-// source in their place when over questieMaxListedDrops. An NPC with no zone is never listed, since it is pruned, but
-// counts toward questieMaxListedDrops, so a long list never reads as the few NPCs that have a zone.
+// source in their place when over maxListedDrops. An NPC with no zone is never listed, since it is pruned, but
+// counts toward maxListedDrops, so a long list never reads as the few NPCs that have a zone.
 func npcDropSources(db *WowDatabase, npcs []*proto.UINPC) []*proto.UIItemSource {
 	placed := core.FilterSlice(npcs, func(npc *proto.UINPC) bool { return npc.ZoneId != 0 })
-	if len(npcs) > questieMaxListedDrops && len(placed) > 0 {
+	if len(npcs) > maxListedDrops && len(placed) > 0 {
 		zone := placed[0].ZoneId
 		drop := &proto.DropSource{OtherName: worldDropName}
 		if !slices.ContainsFunc(placed, func(npc *proto.UINPC) bool { return npc.ZoneId != zone }) {

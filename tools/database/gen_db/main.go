@@ -185,8 +185,8 @@ func main() {
 		return nil
 	})
 	g.Go(func() error {
-		questieDB = database.ReadDatabaseFromJson(tools.ReadFile(fmt.Sprintf("%s/questie_db.json", inputsDir)))
-		questieQuests = database.ReadQuestieQuests(fmt.Sprintf("%s/questie_quests.json", inputsDir))
+		questieDB = database.ReadDatabaseFromJson(tools.ReadFile(fmt.Sprintf("%s/%s", inputsDir, database.QuestieFile)))
+		questieQuests = database.ReadQuestieQuests(fmt.Sprintf("%s/%s", inputsDir, database.QuestieQuestsFile))
 		return nil
 	})
 	g.Go(func() error {
@@ -310,11 +310,12 @@ func main() {
 		database.InferPvpSource(item)
 	}
 	sourceInputs := database.ItemSourceInputs{
-		Crafted: craftingSources,
-		Rep:     repSources,
-		Atlas:   atlaslootDB,
-		Questie: questieDB,
-		Learned: learnedSpells,
+		Crafted:      craftingSources,
+		Rep:          repSources,
+		Atlas:        atlaslootDB,
+		Questie:      questieDB,
+		AllTheThings: allTheThingsDB,
+		Learned:      learnedSpells,
 	}
 	database.AddEnchantSources(db.Enchants, sourceInputs)
 	if err := database.CheckEnchantTrainers(db.Enchants, sourceInputs); err != nil {

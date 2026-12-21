@@ -15,7 +15,6 @@ import (
 	"strings"
 
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/tools/database/dbc"
 	"github.com/wowsims/forever/tools/database/overrides"
 )
 
@@ -26,7 +25,9 @@ const (
 	allTheThingsDir = ".contrib/.db/forever"
 )
 
-// The Lua files of the Forever database at a commit, by path. "00 - " folders list what it has not sorted yet.
+// The Lua files of the Forever database at a commit, by path, without its settings, what it marks as never implemented
+// (.nyi) and the "00 - " folders of what it has not sorted yet. An excluded folder needs its own "/**": the ".lua"
+// pattern still takes the files of one named alone.
 func readAllTheThingsFiles(commit string) (map[string]string, error) {
 	dir, err := os.MkdirTemp("", "allthethings")
 	if err != nil {
@@ -36,7 +37,7 @@ func readAllTheThingsFiles(commit string) (map[string]string, error) {
 	for _, args := range [][]string{
 		{"init", "-q"},
 		{"remote", "add", "origin", allTheThingsURL},
-		{"sparse-checkout", "set", "--no-cone", "/" + allTheThingsDir + "/**/*.lua", "!/" + allTheThingsDir + "/.config/", "!/" + allTheThingsDir + "/00 - */"},
+		{"sparse-checkout", "set", "--no-cone", "/" + allTheThingsDir + "/**/*.lua", "!/" + allTheThingsDir + "/.*/**", "!/" + allTheThingsDir + "/00 - */**"},
 		{"fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", commit},
 		{"checkout", "-q", "FETCH_HEAD"},
 	} {
@@ -85,6 +86,11 @@ var attHeaderRoles = map[string]attRole{
 	"RIDING_TRAINER": attNone, "WEAPON_MASTER": attNone, "MAILBOX": attNone, "STARTER_GEAR": attNone,
 }
 
+// Quest NPCs with an item to find for them below them, and no header that says so.
+var attNotDroppers = map[int32]bool{
+	259012: true, // Ealaane Nimbuswalker.
+}
+
 // Items below these headers drop from the zone's mobs.
 var attZoneDropHeaders = map[string]bool{"ZONE_DROPS": true, "COMMON_BOSS_DROPS": true}
 
@@ -117,7 +123,7 @@ type attReader struct {
 	zone   int32
 }
 
-var attFilePrefix = regexp.MustCompile(`^\d+\.\d+ - `)
+var attFilePrefix = regexp.MustCompile(`^\d+(\.\d+)? - `)
 
 func parseAllTheThings(files map[string]string, placement *NpcPlacement) (map[int32]*attItem, error) {
 	reader := &attReader{items: map[int32]*attItem{}}
@@ -134,7 +140,7 @@ func parseAllTheThings(files map[string]string, placement *NpcPlacement) (map[in
 		case "dungeons & raids":
 			reader.zone = placement.instanceZoneNamed(area)
 		case "zones":
-			reader.zone = placement.worldZoneNamed(area)
+			reader.zone = placement.topLevelZoneNamed(area, false)
 		}
 		for _, call := range calls {
 			reader.walk(call, attContext{})
@@ -178,14 +184,20 @@ func (r *attReader) creatures(table luaValue) []int32 {
 	return slices.Compact(ids)
 }
 
-// Whether no player can get what an entry holds: it left the game before Forever, or is in the game files alone.
+// Whether no player can get what an entry holds in Forever: it left the game before, is in the game files alone, or
+// comes with a later expansion. The timeline lists its changes in order, as ADDED_1_60_1, and one a later expansion
+// makes to an entry the game already has does not count.
 func attUnobtainable(table luaValue) bool {
-	timeline := table.fields["timeline"].list
-	if len(timeline) == 0 {
-		return false
+	obtainable := true
+	for i, entry := range table.fields["timeline"].list {
+		change, version, _ := strings.Cut(strings.TrimPrefix(entry.text, "TIMELINE."), "_")
+		if strings.HasPrefix(version, "1_") {
+			obtainable = change == "ADDED"
+		} else if i == 0 && change != "REMOVED" && change != "DELETED" {
+			return true
+		}
 	}
-	last := strings.TrimPrefix(timeline[len(timeline)-1].text, "TIMELINE.")
-	return strings.HasPrefix(last, "REMOVED_1_") || strings.HasPrefix(last, "CREATED_")
+	return !obtainable
 }
 
 func (r *attReader) walk(value luaValue, ctx attContext) {
@@ -226,9 +238,12 @@ func (r *attReader) walk(value luaValue, ctx attContext) {
 	switch value.text {
 	case "root":
 		ctx.worldDrops = head.text == "ROOTS.WorldDrops"
+	case "sharedData", "bubbleDown", "bubbleDownSelf": // The fields of the first argument hold for all below.
+		if attUnobtainable(r.resolve(head)) {
+			return
+		}
 	case "n", "e", "o", "q":
 		children = children[min(1, len(children)):]
-		ctx.zoneDrops = false
 		if id != 0 {
 			ctx.entry = attEntry{kind: value.text, id: id, name: table.comment}
 			if value.text != "q" { // "Pusillin <the Imp>" names a title.
@@ -290,6 +305,8 @@ func (r *attReader) addItem(id int32, table luaValue, ctx attContext) {
 		for _, npc := range creatures {
 			mob(npc, "")
 		}
+	case entry.kind == "n" && attNotDroppers[entry.id]:
+		return
 	case entry.kind == "n":
 		mob(entry.id, entry.name)
 	case entry.kind == "e" && len(entry.npcs) == 1:
@@ -330,14 +347,12 @@ func allTheThingsDatabase(items map[int32]*attItem, questie *questieReader) (*Wo
 			}
 		}
 		for _, npcID := range slices.Sorted(maps.Keys(item.vendors)) {
-			npc, faction, err := questie.readNpc(int(npcID))
+			source, err := questie.vendorSource(npcID)
 			if err != nil {
 				return nil, err
 			}
-			if npc != nil && npc.ZoneId != 0 {
-				sources = append(sources, &proto.UIItemSource{Source: &proto.UIItemSource_SoldBy{SoldBy: &proto.SoldBySource{
-					NpcId: npc.Id, NpcName: npc.Name, ZoneId: npc.ZoneId, Faction: faction,
-				}}})
+			if source.GetSoldBy().GetZoneId() != 0 {
+				sources = append(sources, source)
 			}
 		}
 		var npcs []*proto.UINPC
@@ -370,36 +385,34 @@ func allTheThingsDatabase(items map[int32]*attItem, questie *questieReader) (*Wo
 // A reward quest, with its name and side from its QuestieDB row. One QuestieDB does not name takes
 // overrides.UnlistedQuests' name, else fallback.
 func (r *questieReader) questSource(id int32, fallback string) (*proto.UIItemSource, error) {
-	source := &proto.QuestSource{Id: id, Name: fallback}
-	if name, ok := overrides.UnlistedQuests[id]; ok {
-		source.Name = name
-	}
+	source := &proto.QuestSource{Id: id, Name: cmp.Or(overrides.UnlistedQuests[id], fallback)}
 	quest, err := r.quests.row(int(id))
 	if err != nil {
 		return nil, err
 	}
 	if quest != nil {
-		name, err := quest.text(r.questName)
+		name, side, err := r.questNameAndSide(quest)
 		if err != nil {
 			return nil, err
 		}
-		if name != "" {
-			source.Name = name
-		}
-		races, err := quest.integer(r.questRaces)
-		if err != nil {
-			return nil, err
-		}
-		source.Faction = factionOfRaceMask(dbc.Race(races))
+		source.Name, source.Faction = cmp.Or(name, source.Name), side
 	}
 	return &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: source}}, nil
+}
+
+// AllTheThings' sources for an item that already holds existing from every other source: none unless existing is empty.
+func allTheThingsSourcesBeside(existing, allTheThings []*proto.UIItemSource) []*proto.UIItemSource {
+	if len(existing) > 0 {
+		return nil
+	}
+	return allTheThings
 }
 
 // Gives AllTheThings' sources to the items no other source reaches. A PvP item gets its source from its name.
 func FillAllTheThingsSources(db, allTheThings *WowDatabase) {
 	for id, listed := range allTheThings.Items {
-		if item, ok := db.Items[id]; ok && len(item.Sources) == 0 && !isPvpItemName(item.Name) {
-			item.Sources = listed.Sources
+		if item, ok := db.Items[id]; ok && !isPvpItemName(item.Name) {
+			item.Sources = append(item.Sources, allTheThingsSourcesBeside(item.Sources, listed.Sources)...)
 		}
 	}
 }

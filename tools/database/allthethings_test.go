@@ -20,6 +20,7 @@ func attTestPlacement() *NpcPlacement {
 		[]instanceAreaRow{
 			{ID: 28, Name: "Western Plaguelands"},
 			{ID: 29, Name: "Western Plaguelands", ParentID: 28},
+			{ID: 1637, Name: "Orgrimmar"},
 			{ID: 2557, Name: "Dire Maul", ContinentID: 429},
 		}, nil)
 }
@@ -67,6 +68,10 @@ instanceroot(230, {	-- Dire Maul
 						i(110, { timeline = { REMOVED_1_7_0 } }),
 						i(111, { timeline = { REMOVED_5_0_4 } }),
 						i(112, { cost = 100 }),
+						i(126, { timeline = { ADDED_7_0_3 } }),
+						i(127, { timeline = { CREATED_7_0_3 } }),
+						i(128, { timeline = { REMOVED_1_7_0, ADDED_1_60_1 } }),
+						i(129, { timeline = { ADDED_1_1_1, REMOVED_1_7_0, ADDED_4_0_3 } }),
 					},
 				}),
 			},
@@ -83,6 +88,14 @@ instanceroot(230, {	-- Dire Maul
 });`,
 	"dungeons & raids/1.0 - barrow deeps.lua": `instanceroot(78790, { n(9001, {	-- Songwood
 		i(116) }) });`,
+	"zones/kalimdor/1 - orgrimmar.lua": `maproot(MAP.KALIMDOR, MAP.ORGRIMMAR, { o(1, {	-- A Crate
+		i(122) }) });`,
+	"pvp/battlegrounds.lua": `local SHARED = { timeline = { CREATED_1_60_1 } };
+root(ROOTS.PVP, {
+	n(5, { groups = sharedData({ timeline = { TIMELINE.CREATED_1_60_1 } }, { i(123) }) }),
+	n(5, bubbleDown(SHARED, { i(124) })),
+	n(5, bubbleDown({ classes = { DRUID } }, { i(125) })),
+});`,
 	"zones/eastern kingdoms/western plaguelands.lua": `maproot(MAP.EASTERN_KINGDOMS, MAP.WESTERN_PLAGUELANDS, { n(ZONE_DROPS, { i(117) }) });`,
 	"world drops/world drops.lua": `root(ROOTS.WorldDrops, {
 	filter(CLOTH, { i(118), i(18316), i(119, { i(120) }) }),
@@ -132,6 +145,9 @@ func TestAllTheThingsSources(t *testing.T) {
 		118:   {other(worldDropName, 0)},
 		119:   {other(worldDropName, 0)},
 		121:   {other(worldDropName, 0)},
+		122:   {other("A Crate", 1637)},
+		125:   {npc(5, 1519)},
+		128:   {npc(14354, 2557)}, // Forever brings it back.
 		18316: {npc(14354, 2557), other(worldDropName, 0)},
 	}
 	if got, want := slices.Sorted(maps.Keys(db.Items)), slices.Sorted(maps.Keys(want)); !slices.Equal(got, want) {

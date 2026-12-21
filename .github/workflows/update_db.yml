@@ -109,17 +109,8 @@ jobs:
                       echo "SOURCES_EOF"
                   } >> "$GITHUB_OUTPUT"
 
-            # In dependency order: the base stats and spell tables read
-            # wowsims.db; the protos pick up the rewritten .proto files; the TS
-            # constants are derived from the regenerated Go, so they go last and
-            # call gen_db directly (on a fresh checkout `make go-to-ts` would
-            # consider its outputs up to date).
             - name: Regenerate the derived Go, protos and TypeScript 📐
-              run: |
-                  make basestats
-                  go run ./tools/database/gen_spelldata
-                  make proto
-                  go run ./tools/database/gen_db -gen=go-to-ts
+              run: make derived
 
             - name: Check the regenerated code builds 🧪
               run: |
@@ -211,7 +202,7 @@ jobs:
 
                       - Build: ${{ steps.build.outputs.version }}
                       - Hotfixes: ${{ steps.db.outputs.hotfixes }} (from ${{ env.DBCACHE_URL }})
-                      - Ran `make db SOURCES=1 --cdn`, `make basestats`, `gen_spelldata`, `make proto`, `go-to-ts` and `simlnames`; the Go builds, the generator tests pass and the UI type-checks
+                      - Ran `make db SOURCES=1 --cdn`, `make derived` and `simlnames`; the Go builds, the generator tests pass and the UI type-checks
 
                       Item sources:
 
@@ -224,10 +215,11 @@ jobs:
                       ${{ steps.db.outputs.report }}
 
             - name: Fail on an item source
-              if: contains(steps.db.outputs.sources, 'FAILED')
               run: |
-                  echo "::error::An item source could not be updated and keeps its committed file; the pull request names it"
-                  exit 1
+                  make check-sources || {
+                      echo "::error::An item source could not be updated and keeps its committed file; the pull request names it"
+                      exit 1
+                  }
 
             - name: Fail on the SIML name table
               if: steps.names.outcome == 'failure'

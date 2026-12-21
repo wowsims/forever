@@ -302,9 +302,10 @@ SHARED ?=
 SPELLDATA_FLAGS := $(if $(CLASSES),-classes=$(CLASSES)) $(if $(filter 1 true yes,$(RACIALS)),-racials) $(if $(filter 0 false no,$(SHARED)),-shared=false)
 GEN_DB_FLAGS := $(if $(CLASSES),-classes=$(CLASSES))
 # `make db SOURCES=1` also takes the newest QuestieDB release and AllTheThings commit for the item sources. A source that
-# fails keeps its committed file and does not stop the run: its line in SOURCES_LOG says FAILED.
+# fails keeps its committed file and does not stop the run. `make check-sources` then ends in an error.
 SOURCES ?=
 SOURCES_LOG := tools/database/sources.log
+SOURCES_FAILED := tools/database/sources.failed
 HOTFIX_CACHE_URL ?= https://storage.googleapis.com/raidbots-static/wow/forever/enUS/DBCache.bin
 HOTFIX_CACHE := tools/db2tool/caches/DBCache-latest.bin
 
@@ -317,30 +318,50 @@ db:
 	@echo "Extracting game files data"
 	go run ./tools/db2tool -s $(CLIENTDATA_SETTINGS) --output $(CLIENTDATA_OUTPUT) $(DB2TOOL_FLAGS)
 ifneq ($(filter 1 true yes,$(SOURCES)),)
-	@echo "Updating the item sources"
-	@go run ./tools/database/gen_db -outDir=./assets -gen=sources -latest > $(SOURCES_LOG) 2>&1 || echo "sources: FAILED, see the lines above" >> $(SOURCES_LOG); cat $(SOURCES_LOG)
+	-@$(MAKE) sources
 endif
 	@echo "Regenerating the spell store"
 	go run ./tools/database/gen_spelldata $(SPELLDATA_FLAGS)
 	@echo "Running DBC generation tool"
 	go run tools/database/gen_db/*.go -outDir=./assets -gen=db $(GEN_DB_FLAGS)
 
+# Takes the newest QuestieDB release and AllTheThings commit for the item sources, and ends in an error when one fails.
+# It reads tools/database/wowsims.db, and `gen_db -gen=db` gives the sources to the items.
+.PHONY: sources
+sources:
+	@echo "Updating the item sources"
+	@rm -f $(SOURCES_FAILED)
+	@go run ./tools/database/gen_db -outDir=./assets -gen=sources -latest > $(SOURCES_LOG) 2>&1 || touch $(SOURCES_FAILED); cat $(SOURCES_LOG)
+	@$(MAKE) --no-print-directory check-sources
+
+# Whether the last `make sources` took every source.
+.PHONY: check-sources
+check-sources:
+	@test ! -e $(SOURCES_FAILED) || { echo "An item source failed and keeps its committed file: see $(SOURCES_LOG)"; exit 1; }
+
+# What is generated from the extracted game files after `make db`. The base stats and spell tables read wowsims.db, the
+# protos pick up the talent enums gen_db rewrites, and the TypeScript constants come from the regenerated Go. It calls
+# gen_db for them, since `make go-to-ts` counts its outputs as up to date on a fresh checkout.
+.PHONY: derived
+derived:
+	$(MAKE) basestats
+	$(MAKE) spelldata
+	$(MAKE) proto
+	go run ./tools/database/gen_db -gen=go-to-ts
+
 # Checks every outside source and takes what is new: the game build on Blizzard's CDN, raidbots' newest hotfixes,
 # QuestieDB and AllTheThings. Then regenerates all that is generated from them, as the Update DB workflow does. It needs
 # no WoW install. CLASSES, RACIALS and SHARED narrow it as they do `make db`. It ends in an error when an item source
 # failed, with everything else updated.
 .PHONY: update
-update:
+update: sim/core/proto/api.pb.go binary_dist/dist.go
 	mkdir -p $(dir $(HOTFIX_CACHE))
 	curl -fsSL -o $(HOTFIX_CACHE) "$(HOTFIX_CACHE_URL)"
 	$(MAKE) db SOURCES=1 DB2TOOL_FLAGS="--cdn --dbcache $(HOTFIX_CACHE) --carry-hotfixes"
-	$(MAKE) basestats
-	$(MAKE) spelldata
-	$(MAKE) proto
-	go run ./tools/database/gen_db -gen=go-to-ts
+	$(MAKE) derived
 	$(MAKE) siml-names
-	@grep '^sources: ' $(SOURCES_LOG)
-	@! grep -q '^sources: .*FAILED' $(SOURCES_LOG)
+	@cat $(SOURCES_LOG)
+	@$(MAKE) --no-print-directory check-sources
 
 # Decodes the icon of every item, enchant, consumable and spell the database names from the game files into the
 # gitignored assets/icons, which the build copies beside the site. Reads the current build off Blizzard's CDN.

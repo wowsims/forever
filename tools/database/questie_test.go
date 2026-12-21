@@ -718,3 +718,11 @@ func TestCommittedDropsCarryTheirZoneDifficulty(t *testing.T) {
 		}
 	}
 }
+
+func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPlacement, trainers map[int32][]int32) (*WowDatabase, map[int32]*QuestieQuest, error) {
+	r, err := newQuestieReader(toc, itemMeta, questMeta, npcMeta, placement)
+	if err != nil {
+		return nil, nil, err
+	}
+	return r.database(trainers)
+}

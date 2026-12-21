@@ -46,13 +46,14 @@ pages below hold the detail, and this skill carries the traps and commands they 
 
 `make update` checks every outside source and takes what is new, with no WoW install: the game build, raidbots' newest
 hotfixes, the QuestieDB release and the AllTheThings commit. It then runs the steps below and the SIML name table. The
-Update DB workflow does the same and opens a pull request. For the items alone, run
-`make update CLASSES=none SHARED=0`.
+Update DB workflow does the same and opens a pull request. `make update CLASSES=none SHARED=0`
+takes the items and the base stats, and `make sources` the item sources alone.
 
 A full regeneration runs in this order, each step reading what the one before wrote (`update_db.yml`):
 
 1. `make db`: `db2tool` extracts `wowsims.db`, then `gen_spelldata`, then `gen_db -gen=db`. With `SOURCES=1`,
-   `gen_db -gen=sources -latest` runs after the extraction, since it reads `wowsims.db`.
+   `make sources` runs after the extraction, since it reads `wowsims.db`. A source that fails does not stop `make db`,
+   and `make check-sources` then ends in an error.
 2. `make basestats`, which reads `wowsims.db` into `sim/core/base_stats_auto_gen.go`.
 3. `gen_spelldata` once more, then `make proto`, since `gen_db` rewrites the talent enums in `proto/`.
 4. `go run ./tools/database/gen_db -gen=go-to-ts` last, since the TS constants come from the regenerated Go.
@@ -108,7 +109,7 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
   not hold an entry's trainers as listed. So after changing an entry, run `-gen=sources` before `-gen=db`. Each tier's
   NPCs teach the tiers below it too, so a tier's list starts from the one above.
 - **QuestieDB's NPC drops reach items and recipes no vendor sells.** Its drop lists hold an item's vendors (Grunnda
-  Wolfheart is both on 19083). So `parseQuestieData` drops the list of a sold item before counting it. An NPC with no
+  Wolfheart is both on 19083). So `questieReader` drops the list of a sold item before counting it. An NPC with no
   zone is never listed but counts toward the five. So 287005, dropped by 15 Drowned City NPCs of which one has a zone,
   reads `Multiple NPCs` and not as that one NPC's drop. An item with an AtlasLoot drop keeps it and skips QuestieDB's,
   which list every mob where AtlasLoot names the boss or the trash. One to five NPCs are listed, each with its zone.
@@ -123,7 +124,7 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
   instance's difficulty. The rule and the guard that keeps open-world NPCs out are the comments in
   `tools/database/npc_placement.go`. No NPC or instance is placed by hand. A map with no zone to move to never takes an
   NPC. Deadmines has `AreaTableID` 0 and no top-level area named as the map. A Questie zone with no `AreaTable` row
-  moves whole when every NPC placed out of it lands in one zone (`parseQuestieData`). So Verek in 1585 follows the
+  moves whole when every NPC placed out of it lands in one zone (`questieReader`). So Verek in 1585 follows the
   Blackrock Depths bosses to 1584 with no encounter or quest of his own. After a build adds an instance, run
   `-gen=sources` before `-gen=db`.
 - **AtlasLoot repeats the game files' crafting spells.** `AtlasLootSourcesBeside` removes them on both the item and the
@@ -134,30 +135,31 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
   or an open-world NPC's, and Dungeon and Raid the rest. It is the bool `hide_world_drops`, since a saved partial
   `sources` list would read a new `SourceFilterOption` as off. `questie_db.json` holds every item QuestieDB lists, most
   of them never shipped, and `-gen=db` picks the ones it has.
-- **AllTheThings fills only the items no other source reaches.** `FillAllTheThingsSources` leaves an item with any
-  source, or with a PvP name, as it is. `parseAllTheThings` (`tools/database/allthethings.go`) reads an item's source
-  from the entries around it. An item under an NPC is a drop, or a sale if the header is `VENDORS` or the item has a
-  `cost`. An item in another item is skipped unless a quest gives the outer one. An entry whose timeline ends in
-  `CREATED_` or `REMOVED_1_` is out of reach in Forever, so its items get no source. NPC names, zones and sides come from
-  the QuestieDB rows, and what a row lacks from AllTheThings. Season of Discovery quests go in `QuestsNotInForever`
-  (`tools/database/overrides/quests_not_in_forever.go`).
-- **Each item source updates on its own.** If QuestieDB or AllTheThings fails, `gen_db -gen=sources` keeps its file and
-  its pin, updates the other and exits with an error. Its `sources:` lines say which. A `make update` or an Update DB run
-  finishes everything else before it fails. A QuestieDB release that holds a hand-kept link fails until you remove that
-  entry. AllTheThings also fails when it gives sources to under 90% of the items the file holds, since a change in how
-  its files are written would drop items without an error. AtlasLoot is not part of the run.
-- **Quests and vendors carry a side.** `parseQuestieData` reads a quest's `requiredRaces`, which holds the game's race
+- **AllTheThings fills only the items no other source reaches.** `allTheThingsSourcesBeside` leaves an item or an
+  enchant's formula with any source as it is, and `FillAllTheThingsSources` an item with a PvP name.
+  `parseAllTheThings` (`tools/database/allthethings.go`) reads an item's source from the entries around it. An item
+  under an NPC is a drop, or a sale if the header is `VENDORS` or the item has a `cost`. An item in another item is
+  skipped unless a quest gives the outer one. `attUnobtainable` reads an entry's timeline, and one that no player can
+  get in Forever gives its items no source. A quest NPC with the item to find below it goes in `attNotDroppers`. NPC
+  names, zones and sides come from the QuestieDB rows, and what a row lacks from AllTheThings. Season of Discovery
+  quests go in `QuestsNotInForever` (`tools/database/overrides/quests_not_in_forever.go`).
+- **Each item source updates on its own.** If QuestieDB or AllTheThings fails, `gen_db -gen=sources` keeps its file
+  and its pin, updates the other and exits with an error. Its `sources:` lines say which. A `make update` or an Update
+  DB run finishes everything else before it fails. A QuestieDB release that holds a hand-kept link fails until you
+  remove that entry. Either also fails when it gives sources to under 90% of the items its file holds, since a change
+  in how it is written would drop items without an error. AtlasLoot is not part of the run.
+- **Quests and vendors carry a side.** `questieReader` reads a quest's `requiredRaces`, which holds the game's race
   bits, and a vendor's `friendlyToFaction`. Both sides, none or no data is `Unknown`. `ItemSource` leaves the other
   side's out of the cell and `+N`, unless they are all an item has. The source filter, `factionFilter` and search read
   every source.
 - **A class quest's reward takes the quest's classes.** The game files open many class quest rewards to every class,
-  such as those of the Sunken Temple and Silithus class quests. `parseQuestieData` reads a quest's `requiredClasses`.
+  such as those of the Sunken Temple and Silithus class quests. `questieReader` reads a quest's `requiredClasses`.
   `ApplyQuestClasses` gives a bind-on-pickup item with no allowlist of its own the classes of its quests. It does so
   only when every source the item has is a quest that names classes. A craft or a drop beside the quest keeps it open,
   and so do quests that together allow every class.
 - **Reward links QuestieDB lacks are a hand-kept table.** QuestieDB has many Forever quests without the items they
   reward (quest 7862 rewards 270225). `QuestRewardLinks` (`tools/database/overrides/quest_reward_links.go`) maps an item
-  to those quests, one line per item with its name. `parseQuestieData` adds them to the reward quests of the item's
+  to those quests, one line per item with its name. `questieReader` adds them to the reward quests of the item's
   row. So each quest's name, side, zone and classes come from its QuestieDB row as for QuestieDB's own links.
   `UnlistedQuests` in the same file names a quest QuestieDB has no row for, and its source shows no zone or side. It
   also names a quest whose QuestieDB row has no name (96422), and the row gives the side and zone. `-gen=sources`
@@ -167,7 +169,7 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
   quests listed for them are Season of Discovery's and not observed in Forever. After adding an entry, run
   `-gen=sources` before `-gen=db`.
 - **Vendors QuestieDB lacks are a hand-kept table.** `VendorLinks` (`tools/database/overrides/vendor_links.go`) maps
-  an item to the NPCs that sell it, one line per item with its name. `parseQuestieData` adds them to the vendors of the
+  an item to the NPCs that sell it, one line per item with its name. `questieReader` adds them to the vendors of the
   item's row, so each takes its name, zone and side from its QuestieDB row. `-gen=sources` stops on an entry whose item
   or NPC QuestieDB has no row for, and on a vendor QuestieDB already lists. After adding an entry, run `-gen=sources`
   before `-gen=db`.

@@ -14,11 +14,12 @@ import (
 // What says where an item or an enchant comes from, by item id, or by spell id for an enchant's trainers and Learned.
 // Atlas and Questie are the pruned inputs.
 type ItemSourceInputs struct {
-	Crafted map[int][]*proto.CraftedSource
-	Rep     map[int][]*proto.RepSource
-	Atlas   *WowDatabase
-	Questie *WowDatabase
-	Learned map[int32]int32 // By spell id, the first rank of the skill whose learning teaches the spell.
+	Crafted      map[int][]*proto.CraftedSource
+	Rep          map[int][]*proto.RepSource
+	Atlas        *WowDatabase
+	Questie      *WowDatabase
+	AllTheThings *WowDatabase
+	Learned      map[int32]int32 // By spell id, the first rank of the skill whose learning teaches the spell.
 }
 
 // Sets each enchant's sources, without repeats: those of its own item and its recipes, then the trainers QuestieDB
@@ -97,7 +98,8 @@ func trainersKey(spellID int32) EnchantDBKey {
 func (inputs ItemSourceInputs) itemSources(itemID int) []*proto.UIItemSource {
 	sources := inputs.gameFilesSources(itemID)
 	sources = append(sources, AtlasLootSourcesBeside(sources, inputs.Atlas.Items[int32(itemID)].GetSources())...)
-	return append(sources, questieSourcesBeside(sources, inputs.Questie.Items[int32(itemID)].GetSources())...)
+	sources = append(sources, questieSourcesBeside(sources, inputs.Questie.Items[int32(itemID)].GetSources())...)
+	return append(sources, allTheThingsSourcesBeside(sources, inputs.AllTheThings.Items[int32(itemID)].GetSources())...)
 }
 
 // One item's crafting and reputation sources from the game files.

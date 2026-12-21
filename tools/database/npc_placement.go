@@ -100,18 +100,14 @@ func (p *NpcPlacement) instanceZoneNamed(name string) int32 {
 	if zone != 0 {
 		return zone
 	}
-	for _, id := range slices.Sorted(maps.Keys(p.areas)) {
-		if area := p.areas[id]; area.ParentID == 0 && p.zoneMaps[id] != 0 && areaKey(area.Name) == areaKey(name) {
-			return id
-		}
-	}
-	return 0
+	return p.topLevelZoneNamed(name, true)
 }
 
-// The top-level zone with this name outside the instances, 0 for none.
-func (p *NpcPlacement) worldZoneNamed(name string) int32 {
+// The top-level zone with this name, inside the instances or outside them, 0 for none.
+func (p *NpcPlacement) topLevelZoneNamed(name string, instance bool) int32 {
+	key := areaKey(name)
 	for _, id := range slices.Sorted(maps.Keys(p.areas)) {
-		if area := p.areas[id]; area.ParentID == 0 && p.zoneMaps[id] == 0 && areaKey(area.Name) == areaKey(name) {
+		if area := p.areas[id]; area.ParentID == 0 && (p.zoneMaps[id] != 0) == instance && areaKey(area.Name) == key {
 			return id
 		}
 	}

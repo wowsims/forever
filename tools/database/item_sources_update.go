@@ -16,8 +16,8 @@ import (
 
 const (
 	AllTheThingsFile   = "allthethings_db.json"
-	questieFile        = "questie_db.json"
-	questieQuestsFile  = "questie_quests.json"
+	QuestieFile        = "questie_db.json"
+	QuestieQuestsFile  = "questie_quests.json"
 	sourceVersionsFile = "source_versions.json"
 )
 
@@ -48,11 +48,10 @@ func UpdateSources(inputsDir string, placement *NpcPlacement, latest bool) error
 		reader, _ = readQuestieRelease(pinned.Questie, placement)
 	}
 	attErr := errors.New("needs QuestieDB's names")
+	var questsErr error
 	if reader != nil {
 		attErr = updateAllTheThings(inputsDir, placement, reader, &versions.AllTheThings, latest)
-		if err := addAllTheThingsQuests(inputsDir, reader); err != nil {
-			attErr = errors.Join(attErr, err)
-		}
+		questsErr = addAllTheThingsQuests(inputsDir, reader)
 	}
 
 	report := func(name, from, to string, err error) error {
@@ -71,6 +70,10 @@ func UpdateSources(inputsDir string, placement *NpcPlacement, latest bool) error
 		report("QuestieDB", pinned.Questie, versions.Questie, questieErr),
 		report("AllTheThings", pinned.AllTheThings, versions.AllTheThings, attErr),
 	)
+	if questsErr != nil {
+		fmt.Printf("sources: AllTheThings' quests FAILED: %v\n", questsErr)
+		failed = errors.Join(failed, fmt.Errorf("AllTheThings' quests: %w", questsErr))
+	}
 	fmt.Println("sources: AtlasLoot is kept by hand and was not checked")
 	if versions == pinned {
 		return failed
@@ -90,21 +93,43 @@ func updateQuestie(inputsDir string, placement *NpcPlacement, version *string, l
 			return nil, err
 		}
 	}
-	reader, err := readQuestieRelease(release, placement)
+	reader, db, quests, err := readCheckedQuestie(filepath.Join(inputsDir, QuestieFile), release, placement)
 	if err != nil {
 		return nil, fmt.Errorf("release %s: %w", release, err)
+	}
+	db.WriteJson(filepath.Join(inputsDir, QuestieFile))
+	WriteQuestieQuests(filepath.Join(inputsDir, QuestieQuestsFile), quests)
+	*version = release
+	return reader, nil
+}
+
+func readCheckedQuestie(file, release string, placement *NpcPlacement) (*questieReader, *WowDatabase, map[int32]*QuestieQuest, error) {
+	reader, err := readQuestieRelease(release, placement)
+	if err != nil {
+		return nil, nil, nil, err
 	}
 	db, quests, err := reader.database(overrides.EnchantTrainers)
 	if err != nil {
-		return nil, fmt.Errorf("release %s: %w", release, err)
+		return nil, nil, nil, err
 	}
 	if err := linksHaveItems(db); err != nil {
-		return nil, fmt.Errorf("release %s: %w", release, err)
+		return nil, nil, nil, err
 	}
-	db.WriteJson(filepath.Join(inputsDir, questieFile))
-	WriteQuestieQuests(filepath.Join(inputsDir, questieQuestsFile), quests)
-	*version = release
-	return reader, nil
+	return reader, db, quests, checkItemCount(file, db)
+}
+
+// An error when db has under 90% of the items of the committed file it replaces: a source that changes how it is
+// written can lose items without an error.
+func checkItemCount(file string, db *WowDatabase) error {
+	existing, err := os.ReadFile(file)
+	if err != nil {
+		return nil // No file to compare with.
+	}
+	if held := len(ReadDatabaseFromJson(string(existing)).Items); len(db.Items) < held*9/10 {
+		name := filepath.Base(file)
+		return fmt.Errorf("gives sources to %d items and %s holds %d: check how it reads, or delete %s to take it", len(db.Items), name, held, name)
+	}
+	return nil
 }
 
 // GitHub redirects releases/latest to the release's tag.
@@ -147,14 +172,11 @@ func updateAllTheThings(inputsDir string, placement *NpcPlacement, questie *ques
 		return fmt.Errorf("commit %s: %w", commit, err)
 	}
 	file := filepath.Join(inputsDir, AllTheThingsFile)
-	if existing, err := os.ReadFile(file); err == nil {
-		if string(existing) == string(db.toJsonBytes()) {
-			return nil
-		}
-		// Its files are code, so a new way to write them would drop items without an error.
-		if held := len(ReadDatabaseFromJson(string(existing)).Items); len(db.Items) < held*9/10 {
-			return fmt.Errorf("commit %s gives sources to %d items and %s holds %d: check how its files read, or delete %s to take it", commit, len(db.Items), AllTheThingsFile, held, AllTheThingsFile)
-		}
+	if existing, err := os.ReadFile(file); err == nil && string(existing) == string(db.toJsonBytes()) {
+		return nil
+	}
+	if err := checkItemCount(file, db); err != nil {
+		return fmt.Errorf("commit %s: %w", commit, err)
 	}
 	db.WriteJson(file)
 	*version = commit
@@ -167,7 +189,7 @@ func addAllTheThingsQuests(inputsDir string, questie *questieReader) error {
 	if _, err := os.Stat(file); err != nil {
 		return nil
 	}
-	questsPath := filepath.Join(inputsDir, questieQuestsFile)
+	questsPath := filepath.Join(inputsDir, QuestieQuestsFile)
 	quests := ReadQuestieQuests(questsPath)
 	held := len(quests)
 	for _, item := range ReadDatabaseFromJson(tools.ReadFile(file)).Items {

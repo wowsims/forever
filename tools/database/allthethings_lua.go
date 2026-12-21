@@ -2,6 +2,7 @@ package database
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -75,11 +76,11 @@ func scanLua(src string) ([]luaToken, error) {
 		case strings.IndexByte(" \t\r\n", c) >= 0:
 			i++
 		case strings.HasPrefix(src[i:], "--"):
-			if body, end, ok := luaLongString(src, i+2); ok {
+			if _, end, ok := luaLongString(src, i+2); ok {
 				if end < 0 {
 					return nil, fmt.Errorf("line %d: unclosed comment", line)
 				}
-				_, i = body, end
+				i = end
 				break
 			}
 			end := strings.IndexByte(src[i:], '\n')
@@ -176,6 +177,15 @@ func (p *luaCallParser) peek(punctuation string) bool {
 	return token.kind == luaOther && token.text == punctuation
 }
 
+// Takes the next token when it is this punctuation.
+func (p *luaCallParser) accept(punctuation string) bool {
+	if !p.peek(punctuation) {
+		return false
+	}
+	p.next()
+	return true
+}
+
 // Moves behind the "end" of the block whose first word was just read.
 func (p *luaCallParser) skipBlock() {
 	for depth := 1; depth > 0 && p.pos < len(p.tokens); {
@@ -201,22 +211,18 @@ func (p *luaCallParser) value() (luaValue, error) {
 	case token.kind == luaName && luaBlockStart[token.text]:
 		p.skipBlock()
 		return luaValue{}, nil
-	case token.kind == luaName && p.peek("("):
-		p.next()
+	case token.kind == luaName && p.accept("("):
 		value := luaValue{kind: luaCall, text: token.text}
-		for !p.peek(")") {
+		for !p.accept(")") {
 			arg, err := p.operand()
 			if err != nil {
 				return value, err
 			}
 			value.list = append(value.list, arg)
-			if p.peek(",") {
-				p.next()
-			} else if !p.peek(")") {
+			if !p.accept(",") && !p.peek(")") {
 				return value, p.errorf("expected , or ) in %s", token.text)
 			}
 		}
-		p.next()
 		return value, nil
 	case token.kind != luaOther:
 		return luaValue{kind: token.kind, text: token.text}, nil
@@ -227,10 +233,9 @@ func (p *luaCallParser) value() (luaValue, error) {
 		if err != nil {
 			return value, err
 		}
-		if !p.peek(")") {
+		if !p.accept(")") {
 			return value, p.errorf("expected )")
 		}
-		p.next()
 		return value, nil
 	case token.text == "":
 		return luaValue{}, p.errorf("unexpected end of file")
@@ -241,13 +246,11 @@ func (p *luaCallParser) value() (luaValue, error) {
 // A value up to the comma, semicolon or closing bracket behind it. One with an operator has no value here.
 func (p *luaCallParser) operand() (luaValue, error) {
 	value, err := p.value()
-	for err == nil && !p.peek(",") && !p.peek(";") && !p.peek(")") && !p.peek("}") && !p.peek("]") {
-		if p.peek("[") {
-			p.next()
-			if _, err = p.operand(); err == nil && !p.peek("]") {
+	for err == nil && !slices.ContainsFunc([]string{",", ";", ")", "}", "]"}, p.peek) {
+		if p.accept("[") {
+			if _, err = p.operand(); err == nil && !p.accept("]") {
 				err = p.errorf("expected ]")
 			}
-			p.next()
 		} else {
 			_, err = p.value()
 		}
@@ -261,7 +264,7 @@ func (p *luaCallParser) table() (luaValue, error) {
 	if p.pos < len(p.tokens) && p.tokens[p.pos].comment && p.tokens[p.pos].line == p.tokens[p.pos-1].line {
 		table.comment = p.tokens[p.pos].text
 	}
-	for !p.peek("}") {
+	for !p.accept("}") {
 		start := p.pos
 		key := p.next()
 		if key.kind == luaOther && key.text == "[" {
@@ -269,19 +272,12 @@ func (p *luaCallParser) table() (luaValue, error) {
 			if err != nil {
 				return table, err
 			}
-			if !p.peek("]") {
+			if !p.accept("]") {
 				return table, p.errorf("expected ]")
 			}
-			p.next()
 			key = luaToken{kind: luaName, text: index.text}
 		}
-		named := key.kind == luaName && p.peek("=")
-		if named {
-			p.next()
-			if p.peek("=") { // A comparison.
-				named = false
-			}
-		}
+		named := key.kind == luaName && p.accept("=") && !p.peek("=") // Two are a comparison.
 		if !named {
 			p.pos = start
 		}
@@ -294,12 +290,9 @@ func (p *luaCallParser) table() (luaValue, error) {
 		} else {
 			table.list = append(table.list, value)
 		}
-		if p.peek(",") || p.peek(";") {
-			p.next()
-		} else if !p.peek("}") {
+		if !p.accept(",") && !p.accept(";") && !p.peek("}") {
 			return table, p.errorf("expected , or }")
 		}
 	}
-	p.next()
 	return table, nil
 }
