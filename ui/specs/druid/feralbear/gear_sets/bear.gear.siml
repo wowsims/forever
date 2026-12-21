@@ -1,18 +1,18 @@
 siml 1
 
-head       feralheart_faceguard + lesser_arcane_amalgamation_1507
-neck       horn_of_veho + necklace_deflection
-shoulder   feralheart_pauldrons + chromatic_mantle_of_the_dawn
-back       cloak_of_warding + cloak_superior_defense
-chest      feralheart_armor + rugged_armor_kit
-wrist      feralheart_wristguards + bracer_superior_deflection
-hands      feralheart_grips + rugged_armor_kit
-waist      feralheart_waistguard
-legs       feralheart_legguards + rugged_armor_kit
-feet       feralheart_treads + boots_minor_speed
-finger1    ouroboros_ring
-finger2    ring_of_protection
-trinket1   glimmering_mithril_insignia
+head       hood_of_fractured_halls + lesser_arcane_amalgamation_1507
+neck       gorget_of_remorse + necklace_agility
+shoulder   grovekeeper_spaulders_ilvl65 + chromatic_mantle_of_the_dawn
+back       cloak_of_the_unerring + cloak_superior_defense
+chest      grovekeeper_armor + rugged_armor_kit
+wrist      destructive_bindings + bracer_superior_stamina
+hands      talons_of_the_iron_raven + gloves_superior_strength
+waist      lovers_guile
+legs       grovekeeper_leggings_ilvl65 + rugged_armor_kit
+feet       grovekeeper_treads_ilvl65 + rugged_armor_kit
+finger1    nordrassils_ward
+finger2    ring_of_root_and_star
+trinket1   seed_of_eternity
 trinket2   adaptive_combat_assistant
-main_hand  unyielding_maul + weapon_recovery
-ranged     idol_of_brutality
+main_hand  sorlandris_branch_of_a_thousand_shapes + enchant_2h_weapon_agility
+ranged     idol_of_the_ursine_twins
