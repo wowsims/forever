@@ -22,6 +22,7 @@ import AffWrackPreRaidGearJson from './gear_sets/aff_wrack_preraid.gear.json';
 import DemoFireBrandGearJson from './gear_sets/demo_fire_brand.gear.json';
 import DemoFireBrandPreRaidGearJson from './gear_sets/demo_fire_brand_preraid.gear.json';
 import DemoShadowBrandGearJson from './gear_sets/demo_shadow_brand.gear.json';
+import DemoShadowBrandPreRaidGearJson from './gear_sets/demo_shadow_brand_preraid.gear.json';
 import DestroGearJson from './gear_sets/destro.gear.json';
 
 // Preset options for this spec.
@@ -32,7 +33,8 @@ const gear = (name: string, group: string, json: unknown) => PresetUtils.makePre
 
 export const DemoFireBrandPreRaidGear = gear('Pre-raid', 'Demo (Fire Brand)', DemoFireBrandPreRaidGearJson);
 export const DemoFireBrandGear = gear('P1', 'Demo (Fire Brand)', DemoFireBrandGearJson);
-export const DemoShadowBrandGear = PresetUtils.makePresetGear('Demo (Shadow Brand)', DemoShadowBrandGearJson);
+export const DemoShadowBrandPreRaidGear = gear('Pre-raid', 'Demo (Shadow Brand)', DemoShadowBrandPreRaidGearJson);
+export const DemoShadowBrandGear = gear('P1', 'Demo (Shadow Brand)', DemoShadowBrandGearJson);
 export const DestroGear = PresetUtils.makePresetGear('Destro', DestroGearJson);
 export const AffWrackPreRaidGear = gear('Pre-raid', 'Aff (Wrack)', AffWrackPreRaidGearJson);
 export const AffWrackGear = gear('P1', 'Aff (Wrack)', AffWrackGearJson);
