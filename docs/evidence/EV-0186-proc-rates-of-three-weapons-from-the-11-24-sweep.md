@@ -73,7 +73,7 @@ cyNajHX9qRLk28BT 1; 1Bd2QkFaqDGP8bVw 1-4, 6-21, 23-38; 4pGC3dnJ7DrxMKB8 1; FTc2v
 - Specials: 0.997 [0.785, 1.240], 33 procs on 1,145 lone units, 16 wearers. Sinister Strike gives 11 of the procs and
   Rend's landing 10.
 - Direct: window [4, 100] ms, median 33 ms, 98th percentile 50 ms, 135 isolated hits.
-- Swapped stretches: dropping them (22.9 active minutes, 7% of hits, in 3 runs) moved the read from 0.936 to 0.982.
+- Swapped stretches: dropping them (22.9 active minutes, 6% of hits, in 3 runs) moved the read from 0.936 to 0.982.
 - Paladins: left out of the rate.
 - Game build: 1.60.1.70790 in 1 report, 70938 in 6, 70959 in 2, 71037 in 4, 71139 in 7, 71309 in 5, 71346 in 3 and
   71542 in 1.
