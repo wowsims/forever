@@ -26,11 +26,12 @@ func addUmbrinoth() {
 	core.AddPresetTarget(&core.PresetTarget{
 		PathPrefix: raid,
 		Config: &proto.Target{
-			Id:        umbrinothID,
-			Name:      name,
-			Level:     63,
-			MobType:   proto.MobType_MobTypeDemon,
-			TankIndex: 0,
+			Id:             umbrinothID,
+			Name:           name,
+			Level:          63,
+			MobType:        proto.MobType_MobTypeDemon,
+			CreatureFamily: proto.CreatureFamily_CreatureFamilyWinged, // Winged all fight (EV-0323).
+			TankIndex:      0,
 			Stats: stats.Stats{
 				stats.Health:      2_260_000,
 				stats.Armor:       core.CreatureArmor(63, proto.Class_ClassWarrior),
