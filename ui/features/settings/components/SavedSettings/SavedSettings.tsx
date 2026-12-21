@@ -76,7 +76,7 @@ export const SavedSettings = ({ group }: SavedSettingsProps) => {
 			nameLabel={nameLabel}
 			saveButtonText={saveButtonText}
 			isActive={isActive}
-			headerChildren={<SavedDataTransfer type="settings" label={panel.label} storage={storage} presets={panel.presets} />}
+			headerChildren={<SavedDataTransfer type={group} label={panel.label} storage={storage} presets={panel.presets} />}
 			{...panel}
 		/>
 	);

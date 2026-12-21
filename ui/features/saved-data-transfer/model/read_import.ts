@@ -1,7 +1,11 @@
 import { ImportProblems } from '@features/import-export/importers/types';
+import { savedSettingsCodec } from '@features/settings/model/saved_settings_codec';
+import { groupOf, SETTINGS_GROUPS, type SettingsGroup } from '@features/settings/model/settings_groups';
 import { Spec } from '@generated/proto/common';
 import i18n from '@i18n/config';
+import type { JsonValue } from '@protobuf-ts/runtime';
 import type { IndividualSimHost } from '@sim/sim_host';
+import { readSavedDataEntry } from '@ui-kit/hooks/useSavedData';
 
 import { type ImportPlan, type ImportPlanSources, planImport } from './import_plan';
 import { SAVED_DATA_TYPE_RULES, specFromName, specFullName } from './saved_data_types';
@@ -21,6 +25,17 @@ const decodeOrRefuse = async (text: string): Promise<SavedDataExport> => {
 	}
 };
 
+const isSettingsGroup = (type: SavedDataType): type is SettingsGroup => SETTINGS_GROUPS.includes(type as SettingsGroup);
+
+// An entry that does not decode stays as it is, and the plan counts it unreadable.
+const groupPartOf = (json: JsonValue, group: SettingsGroup): JsonValue => {
+	try {
+		return savedSettingsCodec.toJson(groupOf(readSavedDataEntry('', json, savedSettingsCodec).data, group));
+	} catch {
+		return json;
+	}
+};
+
 export const readSavedDataImport = async <T>(
 	text: string,
 	host: IndividualSimHost<any>,
@@ -29,7 +44,9 @@ export const readSavedDataImport = async <T>(
 	signal: AbortSignal,
 ): Promise<ImportPlan<T>> => {
 	const data = await decodeOrRefuse(text);
-	if (data.type !== type) throw refusal('wrong_type', { found: t(`types.${data.type}`), wanted: t(`types.${type}`) });
+	// A settings text holds every group, so a group panel reads its own part of it.
+	const isWholeSettings = data.type === 'settings' && isSettingsGroup(type);
+	if (data.type !== type && !isWholeSettings) throw refusal('wrong_type', { found: t(`types.${data.type}`), wanted: t(`types.${type}`) });
 
 	const { specLocked, check } = SAVED_DATA_TYPE_RULES[type];
 	if (specLocked && data.spec !== Spec[host.player.getSpec()]) {
@@ -39,7 +56,11 @@ export const readSavedDataImport = async <T>(
 	if (Object.keys(data.entries).length > MAX_IMPORT_ENTRIES) throw refusal('too_large');
 
 	signal.throwIfAborted();
-	const plan = planImport<T>(data.entries, {
+	// A group panel keeps its own fields of an entry, whatever else the text put in it.
+	const entries = isSettingsGroup(type)
+		? Object.fromEntries(Object.entries(data.entries).map(([name, json]) => [name, groupPartOf(json, type)]))
+		: data.entries;
+	const plan = planImport<T>(entries, {
 		...sources,
 		check: check && (entry => check(entry, host)),
 	});
