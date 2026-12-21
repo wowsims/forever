@@ -196,9 +196,9 @@ category. It bids an elixir's crit under `ElixirCrit`. These cases show how the 
 - Juju Power 12451, Juju Might 12460 and Bogling Root 5206, which the game files do not type as elixirs, bid with
   the elixirs. Their `counts_with_elixirs` is set, which the generator writes from `ConsumablesCountWithElixirs` in
   `tools/database/overrides.go`. They belong to no group.
-- Scroll of Rat Familiar 275069, of Frog Familiar 277483 and of Cat Familiar 277493 bid nowhere, so they stack with
-  the elixirs, the other scrolls and Arcane Intellect (EV-0329). Their `stacks_with_elixirs` is set, which the
-  generator writes from `ScrollsStackWithElixirs` in `tools/database/overrides.go`.
+- Scroll of Cat Familiar 277493 bids nowhere, so it stacks with the elixirs and Arcane Intellect (EV-0329). Its
+  `stacks_with_elixirs` is set, which the generator writes from `ScrollsStackWithElixirs` in
+  `tools/database/overrides.go`.
 - Spell damage of every school and one school's are two stats, so Arcane Elixir 9155 and Elixir of Fire Power
   6373 stack.
 - Arcane Intellect, Prayer of Spirit and Power Word: Fortitude bid their stat in `ElixirStat` too, without
@@ -266,6 +266,7 @@ var ConsumableExclusiveGroups = []ConsumableGroup{
 		22237, // Dark Desire
 		23327, // Fire-toasted Bun
 	}},
+	// A pick of its own in the scroll row, apart from Scroll of Intellect's.
 	{Group: ConsumableGroupKey{Key: "Familiar", Name: "Familiar"}, Items: familiarScrolls},
 }
 ```
@@ -279,8 +280,8 @@ The entries and the allow and deny lists cover these cases:
 - The rums stack with the food and not with each other. The three the game files type as food leave the food pick
   for the Rum group.
 - The two hit foods' 2% hit is listed outside the stat parse, as [below](#stats-dbjson-lists-outside-the-parse).
-- The three mage familiars replace each other in game. Their scroll group would hold Scroll of Intellect too, so
-  they take the Familiar group instead.
+- Scroll of Cat Familiar takes the Familiar group, since its scroll group would hold Scroll of Intellect. The
+  weaker Rat and Frog familiars replace it in game, and `ConsumableDenyList` keeps them out (EV-0329).
 
 **Adding a group.** Add an entry to `ConsumableExclusiveGroups`. To put items into a row group,
 give it `ElixirGroup` or `ScrollGroup`. For a group of their own, give it a new key and label. List every item id

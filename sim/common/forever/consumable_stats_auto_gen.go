@@ -239,8 +239,6 @@ func RegisterAllStatConsumables() {
 		268913, // Expiring Crocolisk Steak
 		274971, // Briny Seafood Stew
 		274976, // Plain Ol' Paletusk
-		275069, // Scroll of Rat Familiar
-		277483, // Scroll of Frog Familiar
 		277493, // Scroll of Cat Familiar
 		286152, // Plated Armorfish
 	} {

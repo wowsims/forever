@@ -84,8 +84,6 @@ func TestAConsumableTakesItsExclusiveGroup(t *testing.T) {
 		{"Fire-toasted Bun", 23327, "Hit food", "Hit food"},
 		{"Dark Desire", 22237, "Hit food", "Hit food"},
 		{"Scroll of Cat Familiar, a scroll of Intellect, takes Familiar", 277493, "Familiar", "Familiar"},
-		{"Scroll of Frog Familiar", 277483, "Familiar", "Familiar"},
-		{"Scroll of Rat Familiar", 275069, "Familiar", "Familiar"},
 		{"Juju Power, which counts with the elixirs instead", 12451, "", ""},
 		{"Juju Might", 12460, "", ""},
 		{"Bogling Root", 5206, "", ""},

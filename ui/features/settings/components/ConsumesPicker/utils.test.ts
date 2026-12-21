@@ -1108,7 +1108,7 @@ describe('consumeConfigs on picks that add nothing', () => {
 		expect(mage.overwrittenBy(3383)).toBe('Intellect overwritten by Arcane Intellect');
 	});
 
-	it('leaves Scroll of Cat Familiar unmarked under Arcane Intellect and beside the Intellect elixirs and scrolls, and them as they were', () => {
+	it('leaves Scroll of Cat Familiar unmarked under Arcane Intellect, and the Intellect elixir and scroll marked as before', () => {
 		const mage = picking([3383], [10308, 277493], RaidBuffs.create(), Class.ClassMage);
 		expect(mage.overwrittenBy(277493)).toBeUndefined();
 		expect(mage.overwrittenBy(10308)).toBe('Intellect overwritten by Arcane Intellect');

@@ -7,7 +7,6 @@
 - Game build: 1.60.1.71542, the build that went live 2026-12-18 00:58 UTC, which a boss reset picked up before the log
 - Date: 2026-12-17 for the log, 2026-12-20 for the in-game check
 - Pull request: #1739
-- Later count: the elixir, Arcane Intellect and the familiars, §Count of the 2026-12-20 in-game check
 
 Read the mage's Intellect off each `COMBATANT_INFO` line, which the log writes at every encounter start. Take which
 buffs were up from the `SPELL_AURA_APPLIED` and `SPELL_AURA_REMOVED` lines on the mage before it, since the line's own
@@ -26,12 +25,7 @@ every line counted. Greater Blessing of Kings was up on every line counted.
 - Arcane Brilliance (31 Intellect): beside Cat Familiar and Headmaster's Charge it adds 38.
 - Cat Familiar: it drops on death with Arcane Brilliance, and the mage cast it again 66 times across the raid.
 
-## Count of the 2026-12-20 in-game check
-
-- Sources: checked in game by the owner, no log
-- Game build: 1.60.1.71542, the live build on 2026-12-20
-- Date: 2026-12-20
-- Pull request: #1739
+## The 2026-12-20 in-game check
 
 The owner cast the buffs one at a time and read which stayed up.
 

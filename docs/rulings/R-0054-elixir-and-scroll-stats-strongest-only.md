@@ -21,8 +21,8 @@ Minor Force, Bogling Root adds nothing.
 
 A scroll counts with the elixirs, the Jujus and Bogling Root by its type. Beside Juju Power's 30 Strength, Scroll of
 Strength IV adds none of its 17. Beside Elixir of Cunning's 25 Intellect, Scroll of Intellect IV adds none of its 16.
-The mage familiars are the exception. Scroll of Rat, Frog and Cat Familiar stack with the elixirs, the other scrolls
-and Arcane Intellect, which their db.json `stacks_with_elixirs` marks (EV-0329). Only one familiar is up at a time.
+Scroll of Cat Familiar is the exception. It stacks with the elixirs and Arcane Intellect, which its db.json
+`stacks_with_elixirs` marks (EV-0329).
 Flasks, food and the other consumables stack with the elixirs and scrolls.
 
 The owner ruled the scroll part on 2026-11-23 after Juju Power removed Scroll of Strength's buff in game (EV-0185). The
