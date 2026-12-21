@@ -212,7 +212,7 @@ const statLines = (equipped: EquippedItem, folded: Record<number, number> = {}):
 	const signed = (stat: Stat) => {
 		// The game names bonus armor "Armor", as it does the item's own: +150 Armor.
 		const name = translateStat(stat === Stat.StatBonusArmor ? Stat.StatArmor : stat);
-		if (value(stat) !== 0) white.push({ left: t(value(stat) > 0 ? 'stat' : 'stat_loss', { value: Math.round(value(stat)), stat: name }) });
+		if (value(stat) !== 0) white.push({ left: t('stat', { value: Math.round(value(stat)), stat: name }) });
 	};
 	PRIMARY_STATS.forEach(signed);
 	// The game writes mana and health regeneration in green above the resistances, with no "Equip:".
@@ -224,6 +224,7 @@ const statLines = (equipped: EquippedItem, folded: Record<number, number> = {}):
 	for (const [stat, key] of PERCENT_STATS) {
 		if (value(stat) > 0) equip(key, { value: percent(asPercent(stat)) });
 	}
+	if (value(Stat.StatParryRating) < 0) equip('parry_loss', { value: percent(-asPercent(Stat.StatParryRating)) });
 	if (value(Stat.StatDefenseRating) > 0) equip('defense', { value: number(asPercent(Stat.StatDefenseRating)) });
 	const attackPower = value(Stat.StatAttackPower);
 	if (attackPower > 0) equip('attack_power', { value: Math.round(attackPower) });
