@@ -22,7 +22,8 @@ const (
 //
 // An encounter preset can use the boss's zone before the loot is recorded here.
 // Loot coverage is incomplete for Del'lynar Songwood, Sonya Darkhallow, Umbrinoth, Torment of the Sayaad and The Wild
-// King. Sonya Darkhallow's loot is the Cache of the Warden her death leaves.
+// King. Sonya Darkhallow's loot is the Cache of the Warden her death leaves, and most of Del'lynar Songwood's is
+// Del'lynar's Effects.
 var RaidBossDrops = []BossLoot{
 	{
 		Npc:  259913,
@@ -137,6 +138,29 @@ var RaidBossDrops = []BossLoot{
 			278968, // Mantle of Desire
 			278969, // Idol of Primal Attraction
 			279498, // Locket of Forbidden Love
+		},
+	},
+	{
+		Npc:  259911,
+		Name: "Del'lynar Songwood",
+		Zone: barrowDeeps,
+		Items: []int32{
+			278940, // Circlet of Preserved Moments
+		},
+	},
+	{
+		Name: "Del'lynar's Effects",
+		Zone: barrowDeeps,
+		Items: []int32{
+			278665, // Riftbite
+			278671, // Parallax
+			278937, // Flickerstep Treads
+			278941, // Songwood Grasps
+			278943, // Bracers of Elsewhere
+			278945, // The Uncertain Circle
+			278971, // Gloves of Distant Self
+			278975, // Inverted Stopwatch
+			279499, // Paradox Band
 		},
 	},
 	{
@@ -392,6 +416,8 @@ var RaidBossDrops = []BossLoot{
 			278464, // Gloves of Bitter Service
 			278473, // Sky-Shorn Bracers
 			278475, // Gorget of Remorse
+			278408, // Chaps of Faded Reverie
+			278476, // Bark of the Scale
 		},
 	},
 	{
@@ -521,6 +547,15 @@ var RaidBossDrops = []BossLoot{
 			279032, // Corrupted Helm of the Sentinel
 			279033, // Corrupted Helm of the Harbinger
 			279047, // Black Court Bindings
+			228162, // Deceit
+			228165, // Dragonslayer's Javelin
+			228166, // Key to the Kingdom
+			278548, // Sash of the Broodmother
+			278549, // Bracers of Royal Authority
+			278550, // Regent's Veil
+			278551, // Matron's Call
+			278552, // Grips of Influence
+			278553, // Prestor's Stride
 		},
 	},
 }
