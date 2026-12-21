@@ -2073,10 +2073,10 @@ dps_results: {
 dps_results: {
  key: "TestAffliction-Average-Default"
  value: {
-  dps: 880.75549
-  tps: 713.48097
+  dps: 880.72234
+  tps: 713.45516
   dtps: 7.79559
-  hps: 37.73384
+  hps: 37.7332
  }
 }
 dps_results: {
