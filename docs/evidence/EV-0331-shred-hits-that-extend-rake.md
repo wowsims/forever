@@ -8,7 +8,7 @@
   00:58 UTC, for the three of 2026-12-19 and 2026-12-20. The reports are other players', so the hotfix each player ran
   is not recorded
 - Date: 2026-12-16 to 2026-12-20
-- Pull request: not recorded
+- Pull request: #1747
 
 The game files state the time in the equip spell 1309062: a dummy effect of 1000 ms and one of 2000 ms for Demons, with
 a proc chance of 100 and no cooldown or charges. They do not state whether a second hit extends the dot again, a cap,
