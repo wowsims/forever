@@ -128,6 +128,7 @@ type Consumable struct {
 	// consumables that stack with everything.
 	GroupKey          string
 	CountsWithElixirs bool // Stats that count with the elixirs', though the game files do not type it as one (R-0054).
+	StacksWithElixirs bool // A scroll whose stats stack with the elixirs' and the other scrolls' (EV-0329).
 	ZoneStats         []*proto.ZoneStats
 }
 
@@ -171,6 +172,7 @@ func ConsumableFromProto(consumable *proto.Consumable) Consumable {
 		WeaponInventoryTypeMask: consumable.WeaponInventoryTypeMask,
 		GroupKey:                consumable.GroupKey,
 		CountsWithElixirs:       consumable.CountsWithElixirs,
+		StacksWithElixirs:       consumable.StacksWithElixirs,
 		ZoneStats:               consumable.ZoneStats,
 	}
 }

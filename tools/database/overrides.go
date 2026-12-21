@@ -1161,10 +1161,6 @@ var ConsumableDenyList = []int32{
 	289329, // Elixir of Endless Growth
 	289330, // Scroll of Endless Speed
 	289334, // Elixir of Endless Experience
-	// Mage familiar summons, which the settings leave out
-	275069, // Scroll of Rat Familiar
-	277483, // Scroll of Frog Familiar
-	277493, // Scroll of Cat Familiar
 	// Scourge Invasion rewards, which phase 1 does not hold
 	23122, // Consecrated Sharpening Stone
 	23123, // Blessed Wizard Oil
@@ -1216,6 +1212,17 @@ var ConsumablesCountWithElixirs = []int32{
 	12460, // Juju Might
 }
 
+// The mage familiars, which stack with every other Intellect buff and replace each other (EV-0329).
+var familiarScrolls = []int32{
+	275069, // Scroll of Rat Familiar
+	277483, // Scroll of Frog Familiar
+	277493, // Scroll of Cat Familiar
+}
+
+// Scrolls whose stats stack with the elixirs', the other scrolls' and the raid buffs that overwrite those.
+// The generator sets their stacks_with_elixirs.
+var ScrollsStackWithElixirs = familiarScrolls
+
 // Exclusive groups the server keeps that the rows do not state: the game files carry no stacking
 // table, the rows group by aura only elixirs and scrolls, and by category only the stat consumables
 // whose category cooldown lasts as long as their buffs. A consumable named here takes this group
@@ -1245,6 +1252,7 @@ var ConsumableExclusiveGroups = []ConsumableGroup{
 		22237, // Dark Desire
 		23327, // Fire-toasted Bun
 	}},
+	{Group: ConsumableGroupKey{Key: "Familiar", Name: "Familiar"}, Items: familiarScrolls},
 }
 
 // The world events by the ItemSparse.RequiredHoliday ids the items state.

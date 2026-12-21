@@ -83,6 +83,9 @@ func TestAConsumableTakesItsExclusiveGroup(t *testing.T) {
 		{"Kreeg's Stout Beatdown", 18284, "Rum", "Rum"},
 		{"Fire-toasted Bun", 23327, "Hit food", "Hit food"},
 		{"Dark Desire", 22237, "Hit food", "Hit food"},
+		{"Scroll of Cat Familiar, a scroll of Intellect, takes Familiar", 277493, "Familiar", "Familiar"},
+		{"Scroll of Frog Familiar", 277483, "Familiar", "Familiar"},
+		{"Scroll of Rat Familiar", 275069, "Familiar", "Familiar"},
 		{"Juju Power, which counts with the elixirs instead", 12451, "", ""},
 		{"Juju Might", 12460, "", ""},
 		{"Bogling Root", 5206, "", ""},
@@ -229,7 +232,8 @@ func TestTheRowsGroupEveryElixirAndByCategoryOnlyWhereTheCategoryOutlastsTheBuff
 	}
 }
 
-// The consumables ConsumablesCountWithElixirs names ship marked, and no other consumable is.
+// The consumables ConsumablesCountWithElixirs and ScrollsStackWithElixirs name ship marked, and no other
+// consumable is.
 func TestTheConsumablesThatCountWithTheElixirsShipMarked(t *testing.T) {
 	withDBCInputs(t)
 	instance := dbc.GetDBC()
@@ -238,13 +242,20 @@ func TestTheConsumablesThatCountWithTheElixirsShipMarked(t *testing.T) {
 		catalogued := instance.Consumables[id]
 		routing := RouteConsumable(&catalogued, instance)
 		if !ShipsConsumable(routing) {
-			if slices.Contains(ConsumablesCountWithElixirs, int32(id)) {
-				t.Errorf("%d %s counts with the elixirs but does not ship", id, catalogued.Name)
+			if slices.Contains(ConsumablesCountWithElixirs, int32(id)) || slices.Contains(ScrollsStackWithElixirs, int32(id)) {
+				t.Errorf("%d %s is marked but does not ship", id, catalogued.Name)
 			}
 			continue
 		}
-		if got, want := ShippedConsumable(&catalogued, routing, instance).CountsWithElixirs, slices.Contains(ConsumablesCountWithElixirs, int32(id)); got != want {
+		shipped := ShippedConsumable(&catalogued, routing, instance)
+		if got, want := shipped.CountsWithElixirs, slices.Contains(ConsumablesCountWithElixirs, int32(id)); got != want {
 			t.Errorf("%d %s counts with the elixirs: %v, want %v", id, catalogued.Name, got, want)
+		}
+		if got, want := shipped.StacksWithElixirs, slices.Contains(ScrollsStackWithElixirs, int32(id)); got != want {
+			t.Errorf("%d %s stacks with the elixirs: %v, want %v", id, catalogued.Name, got, want)
+		}
+		if shipped.StacksWithElixirs && shipped.Type != proto.ConsumableType_ConsumableTypeScroll {
+			t.Errorf("%d %s stacks with the elixirs but ships as %v, want a scroll", id, catalogued.Name, shipped.Type)
 		}
 	}
 }

@@ -391,6 +391,33 @@ func TestTheRaidBuffsOverwriteTheIntellectSpiritAndStaminaOfTheElixirsAndScrolls
 	}
 }
 
+// Scroll of Cat Familiar 277493 adds its Intellect under Arcane Intellect and beside Elixir of Greater
+// Intellect 9179 and Scroll of Intellect IV, and only the first familiar the spec names applies (EV-0329).
+func TestAFamiliarStacksWithTheIntellectBuffsAndReplacesAnother(t *testing.T) {
+	const ratFamiliar, catFamiliar, greaterIntellect int32 = 275069, 277493, 9179
+	for _, id := range []int32{ratFamiliar, catFamiliar, greaterIntellect, scrollOfIntellectIVID} {
+		registerStatConsumable(t, id)
+	}
+	cat := soloGain(catFamiliar)[stats.Intellect]
+	if cat <= 0 {
+		t.Fatalf("Scroll of Cat Familiar adds %v Intellect, want some", cat)
+	}
+	if gain := statGain(&proto.ConsumesSpec{ExtraIds: []int32{catFamiliar}}, &proto.RaidBuffs{ArcaneIntellect: true}); gain[stats.Intellect] != cat {
+		t.Errorf("under Arcane Intellect, Scroll of Cat Familiar adds %v Intellect, want its own %v", gain[stats.Intellect], cat)
+	}
+	others := soloGain(greaterIntellect)[stats.Intellect]
+	both := statGain(&proto.ConsumesSpec{ElixirIds: []int32{greaterIntellect}, ExtraIds: []int32{scrollOfIntellectIVID, catFamiliar}}, &proto.RaidBuffs{})
+	if both[stats.Intellect] != others+cat {
+		t.Errorf("beside Elixir of Greater Intellect and Scroll of Intellect IV, Scroll of Cat Familiar brings %v Intellect, want the elixir's %v and its own %v",
+			both[stats.Intellect], others, cat)
+	}
+	for _, ids := range [][]int32{{ratFamiliar, catFamiliar}, {catFamiliar, ratFamiliar}} {
+		if gain, first := statGain(&proto.ConsumesSpec{ExtraIds: ids}, &proto.RaidBuffs{}), soloGain(ids[0]); gain != first {
+			t.Errorf("familiars %v add %v, want the first one's alone: %v", ids, gain, first)
+		}
+	}
+}
+
 // Elixir of the Mongoose's 13452 crit stacks with Moonkin Aura's and Leader of the Pack's.
 func TestTheElixirCritStacksWithTheRaidCrit(t *testing.T) {
 	registerStatConsumable(t, elixirOfTheMongooseID)
@@ -435,8 +462,7 @@ func TestNoElixirOrScrollOutbidsTheRaidBuffOfItsStat(t *testing.T) {
 	}
 	checked := 0
 	for _, consumable := range database.Load().Consumables {
-		if consumable.Type != proto.ConsumableType_ConsumableTypeElixir && consumable.Type != proto.ConsumableType_ConsumableTypeScroll &&
-			!consumable.CountsWithElixirs || len(consumable.ItemEffects) == 0 {
+		if !countsWithElixirs(core.ConsumableFromProto(consumable)) || len(consumable.ItemEffects) == 0 {
 			continue
 		}
 		for _, buff := range consumableBuffs(spelldata.Find(consumable.ItemEffects[0].BuffId)) {
