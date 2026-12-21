@@ -64,14 +64,15 @@ which scales the ICD a proc starts. Moonkin Form 24858 takes Omen of Clarity 168
 10 s to 5 s while the form is up. The length is read each time a proc starts the cooldown, so one
 already running keeps its length.
 
-|                     |                                                                                                                                                                                                                 |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PPM(n)`            | a rate the game files do not carry. It clears the chance and binds a manager to the trigger's proc mask, so an option that narrows the mask has to come first                                                   |
-| `WeaponSpeedPPM(n)` | the same, on the main hand's speed as Seal of the Crusader and Juju Flurry leave it: each faster swing has that much less of the chance (1/1.4 under the seal), and haste leaves it alone. Vindication rolls it |
-| `Chance(f)`         | a rate the caller states outright, manager included                                                                                                                                                             |
-| `ChanceFrom(e)`     | the chance an effect states, for a `$mN` the generator could not resolve                                                                                                                                        |
-| `WeaponProc()`      | the listener of a chance-on-hit effect or combat enchant: every landed weapon hit, the weapon deciding which                                                                                                    |
-| `ItemProcChance(s)` | an item or enchant proc rolls the column where it contradicts the effect's chance (Uther's Light 8397)                                                                                                          |
+|                        |                                                                                                                                                                                                                                          |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PPM(n)`               | a rate the game files do not carry. It clears the chance and binds a manager to the trigger's proc mask, so an option that narrows the mask has to come first                                                                            |
+| `WeaponSpeedPPM(n)`    | the same, on the main hand's speed as Seal of the Crusader and Juju Flurry leave it: each faster swing has that much less of the chance (1/1.4 under the seal), and haste leaves it alone. Vindication rolls it                          |
+| `Chance(f)`            | a rate the caller states outright, manager included                                                                                                                                                                                      |
+| `ChanceFrom(e)`        | the chance an effect states, for a `$mN` the generator could not resolve                                                                                                                                                                 |
+| `WeaponProc()`         | the listener of a chance-on-hit effect or combat enchant: every landed weapon hit, the weapon deciding which                                                                                                                             |
+| `ZeroDamageLandings()` | a landed hit that deals no damage rolls the proc, for an item whose logs show it on a mask the decoder makes need damage. A melee or ranged hit that deals no damage as part of another cast, Execute's cast attack, still rolls nothing |
+| `ItemProcChance(s)`    | an item or enchant proc rolls the column where it contradicts the effect's chance (Uther's Light 8397)                                                                                                                                   |
 
 If a trigger ends with neither a chance nor a manager, it panics and names the spell. A spell with
 no stated rate never means a listener that fires on every qualifying hit. A procs-per-minute rate with
@@ -116,6 +117,21 @@ generator reads that off the tooltip into `core.ProcHint`:
 The decode does not model the last two shapes. It reads past them. A trigger is still built for them,
 and for the bits the decoder names as unsupported. Such a listener hears fewer hits than the game files
 state, and that narrower listener is deliberate.
+
+A mask of the harmful-spell bit alone (0x10000, or 0x11000 with the damage-class-none bit) decodes to the landing:
+`CallbackOnSpellHitDealt`, `ProcMaskSpellDamage` and `OutcomeLanded`. Libram of Divinity and Searing Dagger proc at
+the landing and almost never off a miss or a resist (EV-0094, EV-0328). The rules that follow:
+
+- A missed or resisted spell rolls nothing.
+- A debuff that lands for no damage rolls, unless the tooltip names damaging spells (`ProcHintDamage`). Libram of
+  Divinity rolls on a Judgement that lands as a debuff alone (EV-0094). Searing Dagger, whose tooltip names no damage,
+  almost never does (EV-0328).
+- An area spell rolls once for each enemy it lands on, unless the trigger's ICD stops the rest (EV-0297). Searing
+  Dagger sears once for an area cast, yet twice for two casts landing within its 10 ms ICD, so no ICD explains its
+  once per cast (EV-0328).
+- `ProcHintCastTrigger` keeps such a mask on the cast.
+- Missile Barrage is the measured exception: the talent rolls at the cast, a bolt that misses included, so it stays on
+  the cast (EV-0330). Stormcaller's Garb's 3-piece and Netherwind Regalia's 8-piece stay on the cast with no data.
 
 Two bits name a death:
 

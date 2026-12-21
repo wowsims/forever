@@ -1643,8 +1643,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-WrathofCenarius-21190"
  value: {
-  dps: 847.35078
-  tps: 655.6151
+  dps: 846.52464
+  tps: 655.03219
  }
 }
 dps_results: {

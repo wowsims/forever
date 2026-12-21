@@ -227,12 +227,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		6321, // Silverlaine's Family Seal
-		[
-			"Increases movement speed by 2% in Tirisfal Glades, Silverpine Forest, and Shadowfang Keep.", // 1292121 - https://www.wowhead.com/forever/spell=1292121
-		]
-	],
-	[
 		6331, // Howling Blade
 		[
 			"Reduces target's attack power by 30 for 30s.", // 13490 - https://www.wowhead.com/forever/spell=13490
@@ -248,12 +242,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		6629, // Sporid Cape
 		[
 			"When struck in combat, inflicts 1 Nature damage to the attacker.", // 1291698 - https://www.wowhead.com/forever/spell=1291698
-		]
-	],
-	[
-		6693, // Agamaggan's Clutch
-		[
-			"Increases movement speed by 3% in The Barrens, Thousand Needles, Razorfen Kraul, and Razorfen Downs.", // 1293199 - https://www.wowhead.com/forever/spell=1293199
 		]
 	],
 	[
@@ -1545,18 +1533,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		251533, // Forsaken Greataxe
-		[
-			"Increases movement speed by 2% in Silverpine Forest and Hillsbrad Foothills.", // 1309369 - https://www.wowhead.com/forever/spell=1309369
-		]
-	],
-	[
-		251534, // Gnarled Necromancer's Staff
-		[
-			"Increases movement speed by 2% in Silverpine Forest and Hillsbrad Foothills.", // 1309369 - https://www.wowhead.com/forever/spell=1309369
-		]
-	],
-	[
 		260186, // Darkblade
 		[
 			"Sends a shadowy bolt at the enemy causing 140 Shadow damage.", // 16784 - https://www.wowhead.com/forever/spell=16784
@@ -1852,12 +1828,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		273820, // Nightskulker Ring
-		[
-			"Increases movement speed by 2% in Duskwood.", // 1292575 - https://www.wowhead.com/forever/spell=1292575
-		]
-	],
-	[
 		273824, // Defias Jailbreakers
 		[
 			"Lockpicking +4.", // 1292581 - https://www.wowhead.com/forever/spell=1292581
@@ -2113,18 +2083,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		278939, // The Hanging Thread
-		[
-			"Negates the next Knockback effect taken within 10s, but prevents jumping while active.", // 17330 - https://www.wowhead.com/forever/spell=17330
-		]
-	],
-	[
-		278975, // Inverted Stopwatch
-		[
-			"Increases movement speed while walking backwards by 200% for 12s.", // 1309283 - https://www.wowhead.com/forever/spell=1309283
-		]
-	],
-	[
 		278990, // Left Tusk of Umbrinoth
 		[
 			"Harmful spell casts against Demons have a chance to deal 392 Shadowflame damage.", // 1309321 - https://www.wowhead.com/forever/spell=1309321
@@ -2152,12 +2110,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		280573, // Right Tusk of Umbrinoth
 		[
 			"Melee and ranged attacks against Demons have a chance to deal 392 Shadowflame damage.", // 1309323 - https://www.wowhead.com/forever/spell=1309323
-		]
-	],
-	[
-		281598, // Rusthowl's Worn Collar
-		[
-			"Increases movement speed by 4% in Mount Hyjal.", // 1311895 - https://www.wowhead.com/forever/spell=1311895
 		]
 	],
 	[
@@ -2212,6 +2164,12 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		285332, // Puncturing Spear
 		[
 			"Puncture the target, inflicting 90 Physical damage.", // 1318250 - https://www.wowhead.com/forever/spell=1318250
+		]
+	],
+	[
+		286014, // Ravenlock's War Horn
+		[
+			"Summon Loren Ravenlock to assist you in battle against Umbrinoth.", // 1319256 - https://www.wowhead.com/forever/spell=1319256
 		]
 	],
 	[
@@ -2306,17 +2264,6 @@ export const MISSING_ENCHANT_EFFECTS = new Map<number, string[]>([
 // The tooltips of the spells the sim leaves out, keyed by set id, then by the bonus's piece count.
 export const MISSING_SET_BONUSES = new Map<number, Map<number, string[]>>([
 	[
-		1, // The Gladiator
-		new Map([
-			[
-				2,
-				[
-					"Reduces the hit chance of Fear effects against you by 8%.", // 1301126 - https://www.wowhead.com/forever/spell=1301126
-				],
-			],
-		]),
-	],
-	[
 		81, // The Postmaster
 		new Map([
 			[
@@ -2404,37 +2351,9 @@ export const MISSING_SET_BONUSES = new Map<number, Map<number, string[]>>([
 		184, // Shadowcraft Armor
 		new Map([
 			[
-				4,
-				[
-					"When struck in combat, has a 5% chance to remove a Snare effect from yourself. Can only occur once every 60 sec.", // 1302698 - https://www.wowhead.com/forever/spell=1302698
-				],
-			],
-			[
 				6,
 				[
 					"Restores 15 health per 5 sec.", // 21347 - https://www.wowhead.com/forever/spell=21347
-				],
-			],
-		]),
-	],
-	[
-		186, // Beaststalker Armor
-		new Map([
-			[
-				4,
-				[
-					"When struck in combat, has a 8% chance to remove a Root effect from yourself. Can only occur once every 60 sec.", // 1302712 - https://www.wowhead.com/forever/spell=1302712
-				],
-			],
-		]),
-	],
-	[
-		187, // The Elements
-		new Map([
-			[
-				4,
-				[
-					"When struck in melee combat, has a 5% chance of Disarming the attacker for 4s. Can only occur once every 60 sec.", // 1302718 - https://www.wowhead.com/forever/spell=1302718
 				],
 			],
 		]),
@@ -2453,12 +2372,6 @@ export const MISSING_SET_BONUSES = new Map<number, Map<number, string[]>>([
 	[
 		189, // Battlegear of Valor
 		new Map([
-			[
-				4,
-				[
-					"When struck in combat, has a 10% chance to remove a Disarm effect from yourself. Can only occur once every 60 sec.", // 1302721 - https://www.wowhead.com/forever/spell=1302721
-				],
-			],
 			[
 				6,
 				[
@@ -2580,12 +2493,6 @@ export const MISSING_SET_BONUSES = new Map<number, Map<number, string[]>>([
 	[
 		520, // Ironweave Battlesuit
 		new Map([
-			[
-				4,
-				[
-					"Reduces the hit chance of Silence and Interrupt effects against you by 10%.", // 27733 - https://www.wowhead.com/forever/spell=27733
-				],
-			],
 			[
 				6,
 				[
@@ -2718,17 +2625,6 @@ export const MISSING_SET_BONUSES = new Map<number, Map<number, string[]>>([
 		]),
 	],
 	[
-		1669, // Beastmaster Armor
-		new Map([
-			[
-				5,
-				[
-					"When struck in combat, has a 8% chance to remove a Root effect from yourself. Can only occur once every 60 sec.", // 1302712 - https://www.wowhead.com/forever/spell=1302712
-				],
-			],
-		]),
-	],
-	[
 		1671, // Sorcerer's Regalia
 		new Map([
 			[
@@ -2770,23 +2666,6 @@ export const MISSING_SET_BONUSES = new Map<number, Map<number, string[]>>([
 					"Restores 15 health per 5 sec.", // 21347 - https://www.wowhead.com/forever/spell=21347
 				],
 			],
-			[
-				5,
-				[
-					"When struck in combat, has a 5% chance to remove a Snare effect from yourself. Can only occur once every 60 sec.", // 1302698 - https://www.wowhead.com/forever/spell=1302698
-				],
-			],
-		]),
-	],
-	[
-		1679, // The Five Thunders
-		new Map([
-			[
-				5,
-				[
-					"When struck in melee combat, has a 5% chance of Disarming the attacker for 4s. Can only occur once every 60 sec.", // 1302718 - https://www.wowhead.com/forever/spell=1302718
-				],
-			],
 		]),
 	],
 	[
@@ -2807,12 +2686,6 @@ export const MISSING_SET_BONUSES = new Map<number, Map<number, string[]>>([
 				3,
 				[
 					"Restores 15 health per 5 sec.", // 21347 - https://www.wowhead.com/forever/spell=21347
-				],
-			],
-			[
-				5,
-				[
-					"When struck in combat, has a 10% chance to remove a Disarm effect from yourself. Can only occur once every 60 sec.", // 1302721 - https://www.wowhead.com/forever/spell=1302721
 				],
 			],
 		]),
@@ -2879,28 +2752,6 @@ export const MISSING_SET_BONUSES = new Map<number, Map<number, string[]>>([
 				4,
 				[
 					"Increases your movement speed by 15% while in Bear, Cat, or Travel Form. Only active outdoors.", // 23218 - https://www.wowhead.com/forever/spell=23218
-				],
-			],
-		]),
-	],
-	[
-		2130, // Rider of the Plaguelands
-		new Map([
-			[
-				2,
-				[
-					"Increases movement speed while mounted by 5% in Eastern and Western Plaguelands.", // 1315080 - https://www.wowhead.com/forever/spell=1315080
-				],
-			],
-		]),
-	],
-	[
-		2132, // Blessing of Kalimdor
-		new Map([
-			[
-				2,
-				[
-					"Increases movement speed by 5% in The Barrens and Stonetalon Mountains.", // 1318244 - https://www.wowhead.com/forever/spell=1318244
 				],
 			],
 		]),

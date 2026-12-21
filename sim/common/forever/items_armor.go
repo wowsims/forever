@@ -83,6 +83,9 @@ func init() {
 	//
 	// The spells deal the Nature damage to any target, though the tooltip limits it to Swine. The tooltip reads
 	// its amount from Cursed Murloc Eye's 1292675. The damage dealt is 1293782's own.
+	// Zero-damage landings in EV-0327.
+	// TODO: Casts that land nothing on the target (Slice and Dice, Pick Pocket, Feint) and ProcMaskEmpty spells
+	// (shouts, roars, taunts) roll it in the logs (EV-0327), but none of them reaches an item trigger in the sim.
 	core.NewItemEffect(10760, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(1293782)
@@ -98,12 +101,23 @@ func init() {
 
 		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1293783), func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
 			swineFists.Cast(sim, result.Target)
-		}, shared.OnlyAgainst(swine))
+		}, spelldata.ZeroDamageLandings(), shared.OnlyAgainst(swine))
 		trigger.Name = "Swine Fists"
 		trigger.ActionID = core.ActionID{ItemID: 10760}
 		trigger.TriggerImmediately = true
 		character.ItemSwap.RegisterProc(10760, character.MakeProcTriggerAura(trigger))
 	})
+
+	// Howling Hide
+	// https://www.wowhead.com/forever/item=284262/howling-hide
+	//
+	// Reduces the target enemy's attack power by 60 for 30s.
+	//
+	// The registration is generated.
+	// Zero-damage landings in EV-0327.
+	// TODO: Charge (immune stuns included), Taunt, Demoralizing Shout, War Stomp and Blackhand's Breadth's on-use
+	// roll it in the logs (EV-0327), but none of them reaches an item trigger in the sim.
+	shared.ProcTriggerExtras[284262] = spelldata.ZeroDamageLandings()
 
 	// Gloves of Holy Might
 	// https://www.wowhead.com/forever/item=867/gloves-of-holy-might

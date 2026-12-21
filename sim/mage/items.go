@@ -63,17 +63,11 @@ var ItemSetFrostfireRegalia = core.NewItemSet(core.ItemSet{
 				return aura.AttachProcTrigger(consume)
 			})
 
-			// PROC_FLAG_DEAL_HARMFUL_SPELL decodes to the cast, which names no target. The debuff goes
-			// on the one a damage spell landed on, the tooltip's "your damage spells".
 			trigger := spelldata.ProcTrigger(character, frostfireVulnerability,
 				func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
 					debuffs.Get(result.Target).Activate(sim)
 				})
 			trigger.Name = "Frostfire Regalia - 6PC"
-			trigger.Callback = core.CallbackOnSpellHitDealt
-			trigger.Outcome = core.OutcomeLanded
-			trigger.RequireDamageDealt = false
-			trigger.RequireDamageComponent = true
 
 			setBonusAura.AttachProcTrigger(trigger)
 		},
@@ -126,10 +120,6 @@ var ItemSetFrostfireRegalia = core.NewItemSet(core.ItemSet{
 					buff.Activate(sim)
 				})
 			trigger.Name = "Frostfire Regalia - 8PC"
-			trigger.Callback = core.CallbackOnSpellHitDealt
-			trigger.Outcome = core.OutcomeLanded
-			trigger.RequireDamageDealt = false
-			trigger.RequireDamageComponent = true
 
 			setBonusAura.AttachProcTrigger(trigger)
 		},
@@ -213,18 +203,14 @@ var ItemSetEnigmaVestments = core.NewItemSet(core.ItemSet{
 			answer := mage.RegisterAura(spelldata.AuraConfig(enigmaAnswer))
 			spelldata.ParseEffects(&mage.Character, answer, enigmaAnswer)
 
-			// The spell fires on every harmful spell, which decodes to the cast. Its tooltip names
-			// a resisted spell, an outcome the mask has no bit for and one only the hit knows. A
-			// resisted spell deals nothing, so the listener does not ask for damage.
+			// The tooltip names a resisted spell, an outcome the mask has no bit for.
 			trigger := spelldata.ProcTrigger(&mage.Character, enigmaResistProc,
 				func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 					answer.Activate(sim)
 					answer.AddStack(sim)
 				})
 			trigger.Name = "Enigma Vestments - 5PC"
-			trigger.Callback = core.CallbackOnSpellHitDealt
 			trigger.Outcome = core.OutcomeMiss
-			trigger.RequireDamageDealt = false
 
 			setBonusAura.AttachProcTrigger(trigger)
 		},
@@ -301,6 +287,10 @@ var ItemSetNetherwindRegalia = core.NewItemSet(core.ItemSet{
 					buff.Activate(sim)
 				})
 			trigger.Name = "Netherwind Regalia - 8PC"
+			// TODO: Ingame test needed -- whether the bonus rolls on the cast, as here, or on the landing
+			// its harmful-spell mask decodes to.
+			trigger.Callback = core.CallbackOnCastComplete
+			trigger.Outcome = core.OutcomeEmpty
 			trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 				return spellData.ArcaneMissiles.Contains(spell) || spellData.Fireball.Contains(spell) ||
 					spellData.Frostbolt.Contains(spell)

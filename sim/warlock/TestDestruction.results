@@ -1012,8 +1012,8 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-HowlingHide-284262"
  value: {
-  dps: 957.65671
-  tps: 768.47761
+  dps: 957.66753
+  tps: 768.48627
   dtps: 9.717
  }
 }
@@ -1814,8 +1814,8 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-WrathofCenarius-21190"
  value: {
-  dps: 977.60172
-  tps: 784.19801
+  dps: 977.10073
+  tps: 783.82137
   dtps: 9.5401
  }
 }

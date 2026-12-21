@@ -234,9 +234,12 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
 - **A periodic listener built from a row never hears a bleed.** `DecodeProcTypeMask` files
   `PROC_FLAG_DEAL_HARMFUL_PERIODIC` under `ProcMaskSpellDamage`, and a bleed tick carries a melee mask. Set
   `trigger.ProcMask = core.ProcMaskUnknown` at the call site, as Thousand Cuts does (`sim/rogue/talents_subtlety.go`).
-- **A harmful-spell-only mask (0x10000) decodes to a cast trigger that ignores misses.** The decoder keeps that rule
-  for items. If a spell must land to proc, move it to the hit listener at its call site, as Nature's Grace does
-  (`sim/druid/talents_balance.go`, PR #382).
+- **A harmful-spell-only mask (0x10000) decodes to the spell's landing** (EV-0094, EV-0328). A miss or a resist
+  rolls nothing, and an area spell rolls once for each enemy it lands on, unless the trigger's ICD stops the rest.
+  `procs.md` §The decoder and the tooltip
+  hints has the rest. Missile Barrage is the measured exception: the talent rolls at the cast, a miss included, and
+  stays on the cast (EV-0330). Stormcaller's Garb's 3-piece and Netherwind Regalia's 8-piece set the cast at their
+  call sites, which no log has checked.
 - **Two triggers on one aura with the same callback keep only the last.** `AttachProcTriggerCallback`
   (`sim/core/aura_helpers.go`) assigns the aura's `OnCastComplete`, `OnSpellHitDealt` and the rest outright. So a
   second cast listener on a set bonus aura silently drops the first. Give each trigger its own callback or its own
@@ -263,6 +266,11 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
 - **A mask that pairs the harmful-spell bit with melee or ranged bits needs damage.** A debuff or a dot's application
   that lands for nothing rolls none of the three items measured with that shape. `DecodeProcTypeMask` applies the
   rule to every such mask (EV-0021, EV-0226). A mask of spell bits alone hears those landings.
+- **Some items with that mask roll on landings that deal no damage all the same.** No proc field tells them from
+  the items that do not, so the rule is per item. If an item's logs show it, give its trigger
+  `spelldata.ZeroDamageLandings()`. Howling Hide (`shared.ProcTriggerExtras`) and Swine Fists take it (EV-0327). Under
+  the option, a melee or ranged hit that deals no damage as part of another cast still rolls nothing. So Execute's
+  cast attack leaves the roll to the damage (EV-0155).
 
 ## Keeping this skill true
 

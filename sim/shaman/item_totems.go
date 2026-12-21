@@ -176,8 +176,6 @@ func init() {
 				fs.spell.Dot(result.Target).ExtendExpiry(sim, longer, fs.longest)
 			}
 		})
-		trigger.Callback = core.CallbackOnSpellHitDealt
-		trigger.Outcome = core.OutcomeLanded
 		trigger.RequireDamageDealt = true
 		trigger.ClassSpellMask = SpellMaskFireNova
 		shaman.ItemSwap.RegisterProc(278963, shaman.MakeProcTriggerAura(trigger))

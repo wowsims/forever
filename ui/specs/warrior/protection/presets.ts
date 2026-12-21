@@ -38,7 +38,7 @@ export const PreBiSBalancedGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSBa
 export const BiSOffensiveGear = PresetUtils.makePresetGear('BiS', BiSOffensiveGearJson, { group: 'Offensive' });
 export const BiSBalancedGear = PresetUtils.makePresetGear('BiS', BiSBalancedGearJson, { group: 'Balanced' });
 
-export const OffensiveTalents = PresetUtils.makePresetTalents('Offensive', SavedTalents.create({ talentsString: '3-0505000501-050032120331021351' }));
+export const OffensiveTalents = PresetUtils.makePresetTalents('Offensive', SavedTalents.create({ talentsString: '103-0505000500-050032120331021351' }));
 
 export const BalancedTalents = PresetUtils.makePresetTalents('Balanced', SavedTalents.create({ talentsString: '04-05050005-050530120301021351' }));
 

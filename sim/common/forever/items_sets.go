@@ -1106,7 +1106,7 @@ func necropileDrainLeech(agent core.Agent, setBonusAura *core.Aura) {
 
 	trigger := spelldata.ProcTrigger(character, necropileDrainProc, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
 		drain.Cast(sim, result.Target)
-	}, spelldata.Chance(necropileDrainChance), landedHits(core.ProcMaskSpellDamage))
+	}, spelldata.Chance(necropileDrainChance))
 	trigger.Name = "Necropile Raiment - 3PC"
 	setBonusAura.AttachProcTrigger(trigger).ExposeToAPL(necropileDrainProc.ID)
 }
