@@ -6,7 +6,7 @@ import { currentUnitStatsJson } from '@sim/proto/stats';
 import type { SavedDataCodec } from '@ui-kit/hooks/useSavedData';
 import { useSavedData } from '@ui-kit/hooks/useSavedData';
 
-// Settings saved under an older proto version match the live ones once the swap's bonus stats are in the current form.
+// Settings saved in an older form match the live ones once the swap's bonus stats are in the current form.
 const savedSettingsCodec: SavedDataCodec<SavedSettings> = {
 	toJson: settings => SavedSettings.toJson(settings),
 	fromJson: json => fromJsonLenient(SavedSettings, json),

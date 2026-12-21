@@ -8,7 +8,7 @@ export interface SavedDataCodec<T> {
 	toJson: (data: T) => JsonValue;
 	fromJson: (json: any) => T;
 	// Brings a stored entry in an older form up to the current one before `fromJson` reads it. The hook writes the
-	// result back once, so it changes only what the older form gets wrong and leaves the rest as stored.
+	// result back where it changed, so it changes only what the older form gets wrong and leaves the rest as stored.
 	migrate?: (json: JsonValue) => JsonValue;
 }
 

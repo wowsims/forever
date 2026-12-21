@@ -712,8 +712,15 @@ export class Stats {
 	}
 }
 
-/** Stored unit stats JSON in the form `Stats.toProto` writes now: the current proto version, every stat and pseudo stat. */
-export const currentUnitStatsJson = (json: JsonValue): JsonValue => UnitStats.toJson(Stats.fromProto(UnitStats.fromJson(json)).toProto());
+/**
+ * Stored unit stats JSON in the form `Stats.toProto` writes now: the current proto version, every stat and pseudo stat.
+ * Stats a newer build wrote stay as they are, since this build would cut the pseudo stats it does not know.
+ */
+export const currentUnitStatsJson = (json: JsonValue): JsonValue => {
+	const unitStats = UnitStats.fromJson(json, { ignoreUnknownFields: true });
+	const newer = unitStats.apiVersion > CURRENT_API_VERSION || unitStats.stats.length > STATS_LEN || unitStats.pseudoStats.length > PSEUDOSTATS_LEN;
+	return newer ? json : (Stats.fromProto(unitStats).toJson() as JsonValue);
+};
 
 /** The stats of a database entry's unit stats, indexed by Stat, empty when it holds none. */
 export const statArrayOf = (unitStats: UnitStats | undefined): Array<number> => unitStats?.stats ?? [];

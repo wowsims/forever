@@ -5,6 +5,7 @@ import { Stats } from '@sim/proto/stats';
 import { subscribeGated } from '@sim/state/batch';
 import { createSimStore } from '@sim/state/sim_store';
 import { renderWithHost } from '@testing/react';
+import { olderUnitStats } from '@testing/saved_panel';
 import { act, fireEvent } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -49,7 +50,8 @@ vi.mock('../../../../tracking/utils', () => ({ trackEvent }));
 const STORAGE_KEY = 'mop-warrior-savedGearSets';
 
 const gearWith = (itemId: number) => EquipmentSpec.create({ items: [ItemSpec.create({ id: itemId })] });
-const storedJson = (itemId: number) => SavedGearSet.toJson(SavedGearSet.create({ gear: gearWith(itemId), bonusStatsStats: new Stats().toProto() }));
+const storedJson = (itemId: number, bonusStatsStats = new Stats().toProto()) =>
+	SavedGearSet.toJson(SavedGearSet.create({ gear: gearWith(itemId), bonusStatsStats }));
 
 class FakeGear {
 	constructor(private readonly spec: EquipmentSpec) {}
@@ -168,14 +170,12 @@ describe('SavedGear', () => {
 			['an older proto version', CURRENT_API_VERSION - 1],
 			['the current proto version', CURRENT_API_VERSION],
 		])('marks a set saved under %s with fewer pseudo stats active while its gear is worn, and stores only its bonus stats anew', async (_, apiVersion) => {
-			const bonusStats = new Stats().toProto();
-			const olderBonusStats = { ...bonusStats, apiVersion, pseudoStats: bonusStats.pseudoStats.slice(0, -1) };
 			const unread = { gems: [3] };
 			const bare = { gear: { items: [{ id: 5 }] }, ...unread };
 			window.localStorage.setItem(
 				STORAGE_KEY,
 				JSON.stringify({
-					Raiding: { ...(SavedGearSet.toJson(SavedGearSet.create({ gear: gearWith(4), bonusStatsStats: olderBonusStats })) as object), ...unread },
+					Raiding: { ...(storedJson(4, olderUnitStats(new Stats().toProto(), apiVersion)) as object), ...unread },
 					Bare: bare,
 				}),
 			);
@@ -184,6 +184,16 @@ describe('SavedGear', () => {
 
 			expect(chipNamed('Raiding').hasAttribute('data-active')).toBe(true);
 			expect(stored()).toEqual({ Raiding: { ...(storedJson(4) as object), ...unread }, Bare: bare });
+		});
+
+		it('leaves a set a newer build saved as stored', async () => {
+			const bonusStats = new Stats().toProto();
+			const newer = storedJson(4, { ...bonusStats, apiVersion: CURRENT_API_VERSION + 1, pseudoStats: [...bonusStats.pseudoStats, 7] });
+			window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ Newer: newer }));
+			await renderPanel();
+
+			expect(chips('custom').map(chip => chip.textContent)).toEqual(['Newer']);
+			expect(stored()).toEqual({ Newer: newer });
 		});
 
 		it('hides a preset whose enableWhen is false and runs onLoad for an enabled one', async () => {

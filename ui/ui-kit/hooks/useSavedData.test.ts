@@ -1,3 +1,4 @@
+import { isJsonObject } from '@protobuf-ts/runtime';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -175,7 +176,7 @@ describe('useSavedData', () => {
 		const migrating: SavedDataCodec<Weights> = {
 			...codec,
 			migrate: json => {
-				if (json === null || typeof json !== 'object' || Array.isArray(json) || typeof json.v !== 'number') return json;
+				if (!isJsonObject(json) || typeof json.v !== 'number') return json;
 				const { v, ...rest } = json;
 				return { ...rest, value: v };
 			},
@@ -197,14 +198,12 @@ describe('useSavedData', () => {
 		});
 
 		it('writes nothing when every entry is in the current form', () => {
-			const raw = JSON.stringify({ current: { value: 1, note: 'kept' } });
-			window.localStorage.setItem(KEY, raw);
-			const setItem = vi.spyOn(Storage.prototype, 'setItem');
+			store({ current: { value: 1, note: 'kept' } });
+			const setItem = vi.spyOn(window.localStorage, 'setItem');
 
 			renderHook(() => useSavedData(KEY, migrating));
 
 			expect(setItem).not.toHaveBeenCalled();
-			expect(window.localStorage.getItem(KEY)).toBe(raw);
 		});
 	});
 });

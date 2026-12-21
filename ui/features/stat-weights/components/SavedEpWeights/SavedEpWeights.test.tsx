@@ -1,9 +1,8 @@
 import { Stat } from '@generated/proto/common';
 import { SavedEPWeights } from '@generated/proto/ui';
-import { CURRENT_API_VERSION } from '@sim/constants/other';
 import { Stats } from '@sim/proto/stats';
 import { createSimStore, patchKeyed, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
-import { chipNamed, chips, nameInput, readStored, renderReady, saveButton, source } from '@testing/saved_panel';
+import { chipNamed, chips, nameInput, olderUnitStats, readStored, renderReady, saveButton, source } from '@testing/saved_panel';
 import { fireEvent } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -140,9 +139,10 @@ describe('SavedEpWeights', () => {
 		});
 
 		it('marks a set saved under an older proto version active while its weights are current, and stores it in the current form', async () => {
-			const epWeights = weights(3).toProto();
-			const olderEpWeights = { ...epWeights, apiVersion: CURRENT_API_VERSION - 1, pseudoStats: epWeights.pseudoStats.slice(0, -1) };
-			window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ Mine: SavedEPWeights.toJson(SavedEPWeights.create({ epWeights: olderEpWeights })) }));
+			window.localStorage.setItem(
+				STORAGE_KEY,
+				JSON.stringify({ Mine: SavedEPWeights.toJson(SavedEPWeights.create({ epWeights: olderUnitStats(weights(3).toProto()) })) }),
+			);
 			player.epWeights = weights(3);
 			await renderManager();
 
