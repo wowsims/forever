@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-/** Marks an anchor whose tap runs an action of its own, such as a gear slot's icon opening the gear picker. `GameAnchor` sets it. */
+/** Marks an anchor whose tap runs an action of its own, such as a gear slot's icon opening the gear picker or a buff's row turning it on. `GameAnchor` sets it. */
 export const ACTS_ATTRIBUTE = 'data-acts';
 
 // How long a press stays still before it opens the tooltip, and how far it may drift.

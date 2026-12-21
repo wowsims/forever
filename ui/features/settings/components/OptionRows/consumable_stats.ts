@@ -4,16 +4,19 @@ import { Database } from '@sim/proto/database';
 import { type StatAmount, unitStatAmounts } from '@sim/proto/stats';
 import type { ConsumableOrder } from '@sim/settings/consumables';
 
-const RESISTANCES: ReadonlyArray<Stat> = [
-	Stat.StatArcaneResistance,
-	Stat.StatFireResistance,
-	Stat.StatFrostResistance,
-	Stat.StatNatureResistance,
-	Stat.StatShadowResistance,
-];
+// Each resistance by the key of its short name, "Frost Res", which keeps a list's line short.
+const RESISTANCE_KEYS = new Map<Stat, string>([
+	[Stat.StatArcaneResistance, 'arcane'],
+	[Stat.StatFireResistance, 'fire'],
+	[Stat.StatFrostResistance, 'frost'],
+	[Stat.StatNatureResistance, 'nature'],
+	[Stat.StatShadowResistance, 'shadow'],
+]);
+const RESISTANCES = [...RESISTANCE_KEYS.keys()];
+const resistanceName = (key: string) => i18n.t(`settings_tab.rows.resistances.${key}`);
 
-// The amounts as a list reads them: ranged attack power equal to the attack power beside it says nothing more, and five
-// equal resistances read as one.
+// The amounts as a list reads them: ranged attack power equal to the attack power beside it says nothing more, five
+// equal resistances read as one, and a resistance goes by its short name.
 const folded = (amounts: Array<StatAmount>): Array<StatAmount> => {
 	const of = (stat: Stat) => amounts.find(entry => entry.stat === stat)?.amount;
 	let out = amounts;
@@ -24,10 +27,13 @@ const folded = (amounts: Array<StatAmount>): Array<StatAmount> => {
 	if (resistance !== undefined && RESISTANCES.every(stat => of(stat) === resistance)) {
 		const at = out.findIndex(entry => entry.stat !== undefined && RESISTANCES.includes(entry.stat));
 		const rest = out.filter(entry => entry.stat === undefined || !RESISTANCES.includes(entry.stat));
-		rest.splice(at, 0, { key: 'all-resistances', name: i18n.t('settings_tab.rows.all_resistances'), amount: resistance });
+		rest.splice(at, 0, { key: 'all-resistances', name: resistanceName('all'), amount: resistance });
 		out = rest;
 	}
-	return out;
+	return out.map(entry => {
+		const key = entry.stat === undefined ? undefined : RESISTANCE_KEYS.get(entry.stat);
+		return key ? { ...entry, name: resistanceName(key) } : entry;
+	});
 };
 
 /** One stat a consumable gives, such as "+2% Crit", and whether it applies against the encounter's target and in its zone. */

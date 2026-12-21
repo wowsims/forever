@@ -2,5 +2,6 @@ export { Tooltip } from './Tooltip';
 export type { TooltipPlace, TooltipProps } from './Tooltip';
 export type { TooltipRefProps } from 'react-tooltip';
 export { tooltipAnchorProps } from './utils';
+export { ACTS_ATTRIBUTE } from './useHoldToOpen';
 export { LocaleHtml, type LocaleHtmlProps } from './LocaleHtml';
 export { IndexedTooltip, type IndexedTooltipProps } from './IndexedTooltip';

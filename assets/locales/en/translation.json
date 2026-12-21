@@ -766,7 +766,14 @@
 			"less": "One fewer",
 			"more": "One more",
 			"stat": "{{amount}} {{stat}}",
-			"all_resistances": "All Resistances"
+			"resistances": {
+				"all": "All Res",
+				"arcane": "Arcane Res",
+				"fire": "Fire Res",
+				"frost": "Frost Res",
+				"nature": "Nature Res",
+				"shadow": "Shadow Res"
+			}
 		},
 		"raid_buffs": {
 			"title": "Raid Buffs",

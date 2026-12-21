@@ -12,6 +12,7 @@ const MIGHTFISH_STEAK = 13934;
 const BLOODKELP_ELIXIR_OF_RESISTANCE = 22193;
 const FLASK_OF_NATURAL_AGGRESSION = 274274;
 const POTION_OF_DEMON_SLAYING = 9224;
+const CRYSTAL_BASILISK_SPINE = 1703;
 const MOUNT_HYJAL = 616;
 const ELDERWILD = 16848;
 const NOWHERE = { mobType: undefined, zoneId: 0 };
@@ -40,8 +41,12 @@ describe('consumableStats', () => {
 		expect(text(MIGHTFISH_STEAK)).toBe('+40 Attack Power');
 	});
 
+	it('names a resistance by its short name', () => {
+		expect(text(CRYSTAL_BASILISK_SPINE)).toBe('+10 Frost Res, +10 Shadow Res');
+	});
+
 	it('reads five equal resistances as one', () => {
-		expect(text(BLOODKELP_ELIXIR_OF_RESISTANCE)).toBe('+15 All Resistances');
+		expect(text(BLOODKELP_ELIXIR_OF_RESISTANCE)).toBe('+15 All Res');
 	});
 
 	it('fades what it gives only in some zones while the encounter is elsewhere', () => {

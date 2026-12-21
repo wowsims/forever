@@ -6,10 +6,12 @@ import { keptTooltipOf, overwrittenOf } from '@features/inputs/input';
 import i18n from '@i18n/config';
 import { useResolvedIcon } from '@sim/hooks/useResolvedIcon';
 import type { Player } from '@sim/player/player';
+import { itemTooltipAnchor, spellTooltipAnchor, tooltipFromLink } from '@sim/proto/tooltips';
 import { Button } from '@ui-kit/Button';
 import { Icon } from '@ui-kit/Icon';
 import { IconSwatch } from '@ui-kit/IconSwatch';
 import { PillButton } from '@ui-kit/Pill';
+import { ACTS_ATTRIBUTE } from '@ui-kit/Tooltip';
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
 
@@ -120,6 +122,12 @@ export const RankControls = ({ config, level, set, disabled }: RankControlsProps
 	);
 };
 
+// The props that open the spell's or the item's tooltip from the whole row, read off the icon's link.
+const rowTooltip = (href: string | undefined) => {
+	const { spellId, itemId, randomSuffix } = tooltipFromLink(href ?? '');
+	return spellId ? spellTooltipAnchor(spellId) : itemId ? itemTooltipAnchor(itemId, { randomSuffix }) : {};
+};
+
 export interface ToggleRowProps<V> {
 	player: Player<any>;
 	config: ToggleConfig<V>;
@@ -131,7 +139,9 @@ export interface ToggleRowProps<V> {
 
 /**
  * One buff, debuff or consumable that is on or off, as its icon and name: the icon lights while it is on, and a press
- * anywhere on the row turns it on or off. While it is on, a buff with talent ranks shows a swatch for each improving
+ * anywhere on the row turns it on or off. The icon and the name are one target, no wider than they are, so the tooltip
+ * opens right after the name: hovering either opens the spell's or the item's tooltip and lights both, and without hover
+ * a held press opens the tooltip. While it is on, a buff with talent ranks shows a swatch for each improving
  * talent under its name, and one that stacks (Innervates) shows its count there.
  */
 export const ToggleRow = <V,>({ player, config, hideWhenOff = false, detail }: ToggleRowProps<V>) => {
@@ -147,8 +157,10 @@ export const ToggleRow = <V,>({ player, config, hideWhenOff = false, detail }: T
 
 	return (
 		<div
-			className={clsx('flex min-w-0 items-center gap-2', disabled ? 'opacity-50' : 'cursor-pointer')}
+			className={clsx('group flex w-fit max-w-full min-w-0 items-center gap-2', disabled ? 'opacity-50' : 'cursor-pointer')}
 			data-testid="option-tile"
+			{...rowTooltip(icon?.href)}
+			{...{ [ACTS_ATTRIBUTE]: '' }}
 			data-active={on ? '' : undefined}
 			onClick={event => {
 				// The talent swatches and the count's buttons keep their presses.
@@ -158,6 +170,9 @@ export const ToggleRow = <V,>({ player, config, hideWhenOff = false, detail }: T
 			<OptionIcon
 				icon={icon}
 				active={on}
+				linked={false}
+				// The icon's colour and border change in step with the name, over the swatch's own border fade.
+				className={clsx('transition duration-150 ease-in-out', !on && 'group-hover:border-foreground group-hover:grayscale-50')}
 				overwritten={on ? overwrittenOf(config, player, value) : undefined}
 				kept={on ? keptTooltipOf(config, player, value) : undefined}
 			/>
@@ -168,8 +183,8 @@ export const ToggleRow = <V,>({ player, config, hideWhenOff = false, detail }: T
 					aria-checked={on}
 					disabled={disabled}
 					className={clsx(
-						'min-w-0 cursor-[inherit] rounded-sm text-left text-sm leading-tight focus-visible:focus-ring',
-						on ? 'text-foreground' : 'text-muted hover:text-foreground',
+						'min-w-0 cursor-[inherit] rounded-sm text-left text-sm leading-tight transition-colors duration-150 ease-in-out focus-visible:focus-ring',
+						on ? 'text-foreground' : 'text-muted group-hover:text-foreground',
 					)}>
 					<span className="line-clamp-2">{name}</span>
 				</Button>

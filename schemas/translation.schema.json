@@ -2773,12 +2773,22 @@
 						"stat": {
 							"type": "string"
 						},
-						"all_resistances": {
-							"type": "string"
+						"resistances": {
+							"type": "object",
+							"properties": {
+								"all": { "type": "string" },
+								"arcane": { "type": "string" },
+								"fire": { "type": "string" },
+								"frost": { "type": "string" },
+								"nature": { "type": "string" },
+								"shadow": { "type": "string" }
+							},
+							"additionalProperties": false,
+							"required": ["all", "arcane", "fire", "frost", "nature", "shadow"]
 						}
 					},
 					"additionalProperties": false,
-					"required": ["none", "improved", "less", "more", "stat", "all_resistances"]
+					"required": ["none", "improved", "less", "more", "stat", "resistances"]
 				},
 				"title": {
 					"type": "string"

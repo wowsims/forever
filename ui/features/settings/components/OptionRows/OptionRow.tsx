@@ -15,20 +15,23 @@ export interface OptionIconProps {
 	overwritten?: ReturnType<typeof overwrittenOf>;
 	/** Why a pick the stat filters hide is still offered, shown on a corner badge. */
 	kept?: string;
+	/** Opens the spell's or the item's tooltip on its own. A row that opens the tooltip for its whole width passes false. */
+	linked?: boolean;
+	className?: string;
 }
 
 /**
  * An option's icon, as the classic pickers draw it. Hovering it opens the spell's or the item's tooltip, a press on it
  * goes nowhere, and its corner badges say what overwrites the pick or why it is kept.
  */
-export const OptionIcon = ({ icon, active, overwritten, kept }: OptionIconProps) => (
+export const OptionIcon = ({ icon, active, overwritten, kept, linked = true, className }: OptionIconProps) => (
 	<IconSwatch
 		icon={icon}
-		href={icon?.href}
+		href={linked ? icon?.href : undefined}
 		navigate={false}
 		aria-label={icon?.name || undefined}
 		active={active}
-		className={active ? undefined : 'grayscale'}
+		className={clsx(!active && 'grayscale', className)}
 		keptTooltip={kept}
 		overwrittenTooltip={overwritten?.overwrittenTooltip}
 		overwrittenPartly={overwritten?.overwrittenPartly}
