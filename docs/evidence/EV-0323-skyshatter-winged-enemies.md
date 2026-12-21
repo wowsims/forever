@@ -1,8 +1,8 @@
-# EV-0323: Skyshatter's Winged enemies are Beasts, Demons and a Humanoid in one form
+# EV-0323: Skyshatter's Winged enemies are Beasts and Demons
 
 - Claim: Skyshatter 1307696 deals 3 times as much damage to the Beasts Stormwraith 250071 and Howling Matriarch 265265,
-  to the Demons Ravus 259905 and Darlissa 259906, and to the Humanoid Valdrus Blackthorne 250079 in part of each
-  fight. Winged holds creatures of more than one mob type.
+  to the Demons Ravus 259905 and Darlissa 259906, and to Valdrus Blackthorne 250079 in one of his forms, so Winged holds
+  creatures of more than one mob type.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, raid zones 3001 to 3006). Skyshatter hits are in 39 reports:
   2RWmArPbxVfNBYtz, 2yanHZdDhTFkr4Mf, 4Dt1CKhjXJYTA7pm, 4dCWPVbtDLFGnfX1, 6k73Fja9ARJBvhwQ, 7NJ3wZcxzrVdFmg9,
   94ArvxZMwfgbTFm7, 9Fq8JtaQkMYCb6G4, 9PtGpQ2d1YNzwgBF, 9RFvTGQXVK324acD, BnHvW3ftK2DM7gzN, BqcJWhGZYyxbKnt3,
@@ -14,7 +14,7 @@
   qk7cX3zvZ1BDGyLr, RKFrhaVYP3Bv947D, VBqhc6Z2WaDHMNQv, zYDQcBnXVGWwbN2j, and the Exorcism reports named below
 - Game build: 1.60.1.71346 to 1.60.1.71542 by report start. The reports are other players', so the hotfix each player
   ran is not recorded
-- Date: 2026-12-10 to 2026-12-20
+- Date: 2026-12-09 to 2026-12-20 UTC
 - Pull request: #1724, #1744
 
 Skyshatter's tooltip reads "Deals $s2 times as much damage to Dragonkin and Winged enemies", and `$s2` is 3. No creature
@@ -26,13 +26,13 @@ type in the game files is Winged.
    non-critical hits above 0. Leave out a report that repeats another's upload: gfMV6cPkvjGLzFCD repeats
    rTKqHF9d73bRPMjv, and wQz1KrnJmq8RjZF6 repeats rXzVyYag9DhZcd4C.
 2. Group the hits by the target's NPC id. Read each NPC's median against the median of all hits.
-3. Count the hits of 150 or more on each NPC, which only a tripled hit reaches. A boss that changes form takes the
-   extra damage in one form only, and its median hides that.
+3. Count the hits of 150 or more on each NPC, which only a tripled hit reaches. If a boss takes the extra damage in one
+   form only, its median hides it.
 4. Find the mob type of each NPC that reads 3 times as much. Use the effects that a creature type gates:
     - Soothe Animal 9901 lands on Beasts only.
     - Hibernate 18658 passes Beasts and Dragonkin, immune results included.
     - Beast Lore 1462 lands on Beasts only.
-    - Exorcism hits Demons and Undead only.
+    - Exorcism 879, 5614, 5615, 10312, 10313 and 10314 hits Demons and Undead only.
 
 ## Skyshatter hits
 
@@ -65,17 +65,19 @@ On every other target, 90% of hits read 52 to 76.
   meets an immune result in RKFrhaVYP3Bv947D at 00:00:42.227, VBqhc6Z2WaDHMNQv at 00:00:14.761 and zYDQcBnXVGWwbN2j at
   00:00:34.046. Howling Matriarch is a Winged Beast.
 - Ravus: Skyshatter reads 3 times as much in yWBkMCPVQY8hAjqX fight 8, 00:00:04.465 to 00:02:35.518. Exorcism hits him
-  69 times in 12 reports, pnDMwL3d7bvX8PAt and vrF8WT6PVXRNAqwK among them. Ravus is a Winged Demon.
+  69 times in 12 reports, pnDMwL3d7bvX8PAt and vrF8WT6PVXRNAqwK among them. His tooltip makes him a Demon. Ravus is a
+  Winged Demon.
 - Darlissa: Skyshatter reads 210 and 156 in yWBkMCPVQY8hAjqX fight 8 at 00:02:58.691 and 00:03:02.107. Exorcism hits
-  her 215 times in 20 reports, cBWLfMPXvkT3FDzJ and pnDMwL3d7bvX8PAt among them. Darlissa is a Winged Demon, from 2
-  hits.
+  her 215 times in 20 reports, cBWLfMPXvkT3FDzJ and pnDMwL3d7bvX8PAt among them. Her tooltip makes her a Demon.
+  Darlissa is a Winged Demon. This rests on 2 hits from 1 wearer.
 - Valdrus Blackthorne, the Wild King: 649 of his 3,523 hits read 150 or more, from 28 of 29 wearers. None lands before
-  00:00:23.558, and his median stays at 68. He is Winged in one of his forms. His tooltip makes him a Humanoid.
-- Control: the Stormwraith wearer's Instant Poison 11337, also Nature, reads 135 on Stormwraith and 127 on Howling
-  Matriarch, against 118 to 138 on the other targets. The Ravus wearer's Instant Poison reads 129.5 on Ravus (12 hits),
+  00:00:23.558, and his median stays at 68. He is Winged in one of his forms. His tooltip makes him a Humanoid. His mob
+  type in that form is not tested.
+- Control: the 4dCWPVbtDLFGnfX1 wearer's Instant Poison 11337, also Nature, reads 135 on Stormwraith and 127 on Howling
+  Matriarch, against 118 to 138 on the other targets. The yWBkMCPVQY8hAjqX wearer's Instant Poison reads 129.5 on Ravus (12 hits),
   against 109 to 134 on the other targets. None of them takes more Nature damage from another effect.
 - Onyxia and the Onyxian Lair Guards, Whelps and Warders: Dragonkin, which the tooltip names.
 - Astraea and Nythus: Dragonkin or Winged. Spearing Strike reads twice as much on both, which Dragonkin and mounted
   creatures take. Their tooltips make them Dragonkin.
-- Overlord Wyrmthalak: reads 2.6 times the median from 1 wearer. His mob type is not tested.
-- Vaelorian: 11 hits from 5 wearers read 1.0.
+- Overlord Wyrmthalak: reads 2.7 times the median from 1 wearer. His mob type is not tested.
+- Vaelorian: 11 hits from 5 wearers read a median of 66, 1.0 times the median of all hits.

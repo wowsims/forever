@@ -9,9 +9,9 @@ import (
 
 // The mob type each creature family belongs to. A target of a family and no mob type of its own counts
 // as the family's mob type in every versus check, and a target's own mob type stays its only one.
-// Aquatic spans Beasts, Elementals and Humanoids, and Serpentine and Swine span Beasts and Humanoids, so
-// none of them gives one. Swine holds boars and quilboars (EV-0322). Winged spans Beasts, Demons and
-// Humanoids, so it gives none either (EV-0323). Every other family gives one mob type, and a creature of
+// Aquatic spans Beasts, Elementals and Humanoids, Serpentine and Swine span Beasts and Humanoids, and
+// Winged spans Beasts and Demons (EV-0323), so none of them gives one. Swine holds boars and quilboars
+// (EV-0322). Every other family gives one mob type, and a creature of
 // another (an Undead troll, a Giant plant) carries that as its own. make go-to-ts writes the UI's copy
 // (CREATURE_FAMILY_MOB_TYPES) from this table.
 var creatureFamilyMobTypes = [...]proto.MobType{
