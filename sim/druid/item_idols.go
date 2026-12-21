@@ -156,8 +156,7 @@ func init() {
 	// Shred damage extends the duration of your Rake on the target by 1 sec. Against Demons, this duration is
 	// extended by an additional 2 sec.
 	//
-	// TODO: Ingame test needed -- whether Rake follows Flame Shock and Insect Swarm in EV-0306: every hit extends it, it
-	// has at most its full duration left after one, and an end between two ticks deals a whole tick.
+	// Every Shred with damage extends the Rake (EV-0331), which has at most its full duration left after one.
 	core.NewItemEffect(278969, func(agent core.Agent) {
 		druid := agent.(DruidAgent).GetDruid()
 		row := spelldata.MustFind(1309062)
