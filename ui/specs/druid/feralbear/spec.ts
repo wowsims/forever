@@ -45,6 +45,8 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 		Stat.StatArmorPenetration,
 	],
 	epPseudoStats: [PseudoStat.PseudoStatMainHandDps, PseudoStat.PseudoStatFeralCombatSkill],
+	// GetBearWeapon in sim/druid/forms.go.
+	formSwingSpeed: 2.5,
 	epReferenceStat: Stat.StatStrength,
 	tankRefStat: Stat.StatArmor,
 	displayStats: UnitStat.createDisplayStatArray(
