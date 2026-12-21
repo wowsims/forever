@@ -13,6 +13,8 @@ import { PresetConfigurationPicker } from '../PresetConfigurationPicker';
 
 const SETTINGS_PRESETS = [PresetConfigurationCategory.Settings];
 const ENCOUNTER_PRESETS = [PresetConfigurationCategory.Encounter];
+// One list for the tab, as a build that sets both the settings and the encounter would show in each list otherwise.
+const SETTINGS_AND_ENCOUNTER_PRESETS = [PresetConfigurationCategory.Settings, PresetConfigurationCategory.Encounter];
 
 /** The settings presets of the Settings and the Buffs & Consumes tabs, which the narrow screen's presets dialog also shows. */
 export const SettingsPresets = () => (
@@ -32,8 +34,8 @@ export const EncounterPresets = () => (
 
 /**
  * The character besides its gear and talents, and the fight: the player, the spec's own sections and its other settings
- * in one column, the encounter in the next and its targets, each one's level, mob type and defenses, in the third. A gear
- * planner runs no encounter, so it shows the character alone.
+ * in one column, and the encounter across the other two with its targets, each one's level, mob type and defenses,
+ * under it. A gear planner runs no encounter, so it shows the character alone.
  */
 export const SettingsTabBody = () => {
 	const host = useSimHost();
@@ -71,32 +73,30 @@ export const SettingsTabBody = () => {
 						</>
 					)}
 				</TabPanelColumns.Col>
+				{/* The encounter takes two of the three columns, and its targets the full width under it. */}
 				{!gearPlanner && (
-					<TabPanelColumns.Col>
+					<TabPanelColumns.Col className="lg:col-span-2">
 						{ready && (
-							<ContentBlock
-								rootDataAttributes={{ 'data-block': 'encounter-settings' }}
-								config={{ header: { title: i18n.t('settings_tab.encounter.title') } }}>
-								<EncounterPicker showExecuteProportion={config.encounterPicker.showExecuteProportion} />
-							</ContentBlock>
-						)}
-					</TabPanelColumns.Col>
-				)}
-				{!gearPlanner && (
-					<TabPanelColumns.Col>
-						{ready && (
-							<ContentBlock
-								rootDataAttributes={{ 'data-block': 'targets-settings' }}
-								config={{ header: { title: i18n.t('settings_tab.encounter.groups.targets') } }}>
-								<TargetsPicker encounter={host.sim.encounter} />
-							</ContentBlock>
+							<>
+								<ContentBlock
+									rootDataAttributes={{ 'data-block': 'encounter-settings' }}
+									config={{ header: { title: i18n.t('settings_tab.encounter.title') } }}>
+									<EncounterPicker showExecuteProportion={config.encounterPicker.showExecuteProportion} />
+								</ContentBlock>
+								<ContentBlock
+									rootDataAttributes={{ 'data-block': 'targets-settings' }}
+									config={{ header: { title: i18n.t('settings_tab.encounter.groups.targets') } }}>
+									<TargetsPicker encounter={host.sim.encounter} />
+								</ContentBlock>
+							</>
 						)}
 					</TabPanelColumns.Col>
 				)}
 			</TabPanelColumns.Left>
 			<TabPanelColumns.Right testId="settings-presets">
-				<SettingsPresets />
-				{!gearPlanner && <EncounterPresets />}
+				<PresetConfigurationPicker categories={gearPlanner ? SETTINGS_PRESETS : SETTINGS_AND_ENCOUNTER_PRESETS} />
+				<SavedSettings />
+				{!gearPlanner && <SavedEncounter />}
 			</TabPanelColumns.Right>
 			<SelectorModal state={selector} id="item-swap-selector-modal" rail={false} />
 		</OpenSelectorModalContext>
