@@ -1,8 +1,8 @@
 # EV-0323: Skyshatter's Winged enemies are Beasts and Demons
 
 - Claim: Skyshatter 1307696 deals 3 times as much damage to the Beasts Stormwraith 250071 and Howling Matriarch 265265,
-  to the Demons Ravus 259905 and Darlissa 259906, and to Valdrus Blackthorne 250079 in one of his forms, so Winged holds
-  creatures of more than one mob type.
+  to the Demons Ravus 259905, Darlissa 259906 and Umbrinoth 259913, and to Valdrus Blackthorne 250079 in one of his
+  forms, so Winged holds creatures of more than one mob type.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, raid zones 3001 to 3006). Skyshatter hits are in 39 reports:
   2RWmArPbxVfNBYtz, 2yanHZdDhTFkr4Mf, 4Dt1CKhjXJYTA7pm, 4dCWPVbtDLFGnfX1, 6k73Fja9ARJBvhwQ, 7NJ3wZcxzrVdFmg9,
   94ArvxZMwfgbTFm7, 9Fq8JtaQkMYCb6G4, 9PtGpQ2d1YNzwgBF, 9RFvTGQXVK324acD, BnHvW3ftK2DM7gzN, BqcJWhGZYyxbKnt3,
@@ -11,7 +11,9 @@
   jdNPpHmXG8QnkaBz, kjP4gfLp2QdxFZwT, nkNByLGCp13fK78Q, pNY6gbcAV4x8Qzjw, pmqd9YCQJ1V6jTxZ, r6KTLdhcAPHMYGaw,
   rB47jqTNwFLdfA8V, rTKqHF9d73bRPMjv, rXzVyYag9DhZcd4C, w7TRg2VfmpWZ8HAb, wN92GQBH6Vdk8ZTn, x2FG6bAHnm4dQP7M,
   xXRCQDb71vZKtk82, xYCZ1XkLp2qPcj3W and yWBkMCPVQY8hAjqX. The type checks are in Nq4WytD8TaXnRzrY,
-  qk7cX3zvZ1BDGyLr, RKFrhaVYP3Bv947D, VBqhc6Z2WaDHMNQv, zYDQcBnXVGWwbN2j, and the Exorcism reports named below
+  qk7cX3zvZ1BDGyLr, RKFrhaVYP3Bv947D, VBqhc6Z2WaDHMNQv, zYDQcBnXVGWwbN2j, and the Exorcism reports named below.
+  Umbrinoth's Skyshatter count is ericbtaylorjr's, posted on #1722
+  (https://github.com/wowsims/forever/issues/1722#issuecomment-7914025643) without its report codes
 - Game build: 1.60.1.71346 to 1.60.1.71542 by report start. The reports are other players', so the hotfix each player
   ran is not recorded
 - Date: 2026-12-09 to 2026-12-20 UTC
@@ -70,6 +72,9 @@ On every other target, 90% of hits read 52 to 76.
 - Darlissa: Skyshatter reads 210 and 156 in yWBkMCPVQY8hAjqX fight 8 at 00:02:58.691 and 00:03:02.107. Exorcism hits
   her 215 times in 20 reports, cBWLfMPXvkT3FDzJ and pnDMwL3d7bvX8PAt among them. Her tooltip makes her a Demon.
   Darlissa is a Winged Demon. This rests on 2 hits from 1 wearer.
+- Umbrinoth: in ericbtaylorjr's count, all 577 Skyshatter hits from 6 wearers read 3 times as much. These 39 reports
+  hold no Skyshatter hits on him. Exorcism hits him 769 times, from 10 of the 17 paladin-reports that cast it, and his
+  tooltip makes him a Demon. Umbrinoth is a Winged Demon all fight.
 - Valdrus Blackthorne, the Wild King: 649 of his 3,523 hits read 150 or more, from 28 of 29 wearers. None lands before
   00:00:23.558, and his median stays at 68. He is Winged in one of his forms. His tooltip makes him a Humanoid. His mob
   type in that form is not tested.
