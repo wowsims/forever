@@ -259,6 +259,8 @@ func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightReq
 			// points, so the step is 2 points and the weight their average per point. A wider step would average
 			// over breakpoints past what an item reaches.
 			statMod = 2
+		} else if isWeaponSpeedTerm(stat) {
+			continue
 		} else if strings.Contains(statName, "Dps") {
 			statMod *= 0.5
 		} else {
@@ -295,9 +297,118 @@ func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightReq
 			RequestHigh: highSimRequest,
 		})
 	}
+	swBaseResponse.StatSimRequests = append(swBaseResponse.StatSimRequests, weaponSpeedRequests(swr, swBaseResponse.BaseRequest, statMods)...)
 	swBaseResponse.Rule = statWeightRoundRule(swr.Target, swBaseResponse)
 
 	return swBaseResponse
+}
+
+func isWeaponSpeedTerm(stat stats.UnitStat) bool {
+	return slices.ContainsFunc(weaponHands, func(hand weaponHand) bool { return stat == hand.averageHit || stat == hand.speed })
+}
+
+// The speeds most weapons of the kind come in, in the item database. Wands and thrown weapons take the bow range.
+func weaponSpeedRange(weapon *Item) (float64, float64) {
+	switch {
+	case weapon.RangedWeaponType != proto.RangedWeaponType_RangedWeaponTypeUnknown:
+		return 1.8, 3.3
+	case weapon.HandType == proto.HandType_HandTypeTwoHand:
+		return 2.6, 3.9
+	case weapon.WeaponType == proto.WeaponType_WeaponTypeDagger:
+		return 1.3, 2.0
+	default:
+		return 1.5, 2.9
+	}
+}
+
+// A speed row for each hand whose DPS, average hit and speed the request weighs and that holds a weapon. Its runs change
+// the weapon to the far end of its kind's speeds at the same DPS, and add bonus DPS below and above as the DPS row's do.
+// The speed answer is curved, so a step near the weapon's own speed reads the slope there and misjudges the weapons far
+// from it. solveWeaponSpeedWeights turns the row and the DPS row into the three weights.
+func weaponSpeedRequests(swr *proto.StatWeightsRequest, baseRequest *proto.RaidSimRequest, statMods []float64) []*proto.StatWeightsStatRequestData {
+	weighs := func(stat stats.UnitStat) bool {
+		return slices.Contains(swr.PseudoStatsToWeigh, proto.PseudoStat(stat.PseudoStatIdx()))
+	}
+	if swr.Player.Database != nil {
+		addToDatabase(swr.Player.Database)
+	}
+	equipped := swr.Player.GetEquipment().GetItems()
+	var requests []*proto.StatWeightsStatRequestData
+	for _, hand := range weaponHands {
+		dpsStep := statMods[hand.dps]
+		if dpsStep == 0 || !weighs(hand.averageHit) || !weighs(hand.speed) || int(hand.slot) >= len(equipped) {
+			continue
+		}
+		weapon := GetItemByID(equipped[hand.slot].GetId())
+		if weapon == nil || weapon.SwingSpeed == 0 {
+			continue
+		}
+		low, high := weaponSpeedRange(weapon)
+		otherSpeed := high
+		if weapon.SwingSpeed-low > high-weapon.SwingSpeed {
+			otherSpeed = low
+		}
+		speedBonus := hand.speedValue(otherSpeed) - hand.speedValue(weapon.SwingSpeed)
+		withBonus := func(dps float64) *proto.RaidSimRequest {
+			request := googleProto.Clone(baseRequest).(*proto.RaidSimRequest)
+			bonusStats := request.Raid.Parties[0].Players[0].BonusStats
+			hand.speed.AddToStatsProto(bonusStats, speedBonus)
+			hand.dps.AddToStatsProto(bonusStats, dps)
+			return request
+		}
+		requests = append(requests, &proto.StatWeightsStatRequestData{
+			StatData: &proto.StatWeightsStatData{
+				UnitStat: int32(hand.speed), ModLow: speedBonus, ModHigh: speedBonus,
+				WeaponDps: (weapon.ScalingOptions[0].WeaponDamageMin + weapon.ScalingOptions[0].WeaponDamageMax) / 2 / weapon.SwingSpeed, WeaponSpeed: weapon.SwingSpeed,
+			},
+			RequestLow:  withBonus(-dpsStep),
+			RequestHigh: withBonus(dpsStep),
+		})
+	}
+	return requests
+}
+
+// A hand's weapon is worth a·DPS + b·DPS·S + k·v(S), with S its speed and v the hand's speed pseudo stat: a for its
+// white hits, b for the specials that add a hit's damage, k for the rest the speed brings. At the weapon's speed S0 and
+// DPS D0 and the other speed S1, the DPS row measures a + b·S0. The speed row's two sides differ by twice the DPS row's
+// step times a + b·S1. Their mean is b·D0·(S1 - S0) + k·(v(S1) - v(S0)), which the row's weight holds per step of v.
+func solveWeaponSpeedWeights(result *StatWeightsResult, hand weaponHand, pairs *proto.StatWeightsStatPairs) {
+	data := pairs.StatData
+	dpsStep := result.StepAbove.Get(hand.dps)
+	speedStep := hand.speedValue(hand.speedValue(data.WeaponSpeed)+data.ModHigh) - data.WeaponSpeed
+	// The DPS·S share of the speed row, per point of b.
+	shareOfSpeedRow := data.WeaponDps * speedStep / data.ModHigh
+	set := func(target *UnitStats, stat stats.UnitStat, value float64) {
+		target.AddStat(stat, value-target.Get(stat))
+	}
+	// The DPS slope at the other speed, from the difference of the speed row's sides.
+	slopeAtOther := func(low, high *proto.StatWeightsPairedSums) (float64, float64) {
+		lo, hi := statWeightAggregator(low), statWeightAggregator(high)
+		loMean, loSd := lo.meanAndStdDev()
+		hiMean, hiSd := hi.meanAndStdDev()
+		return (hiMean - loMean) / (2 * dpsStep), math.Hypot(hiSd, loSd) / (2 * dpsStep)
+	}
+	lows, highs := statWeightSideSums(pairs.Low), statWeightSideSums(pairs.High)
+	metrics := []*StatWeightValues{&result.Dps, &result.Hps, &result.Tps, &result.Dtps, &result.Tmi}
+	for metric, values := range append(metrics, &result.PDeath) {
+		var atOther, atOtherSd float64
+		if metric < len(metrics) {
+			atOther, atOtherSd = slopeAtOther(*lows[metric], *highs[metric])
+		} else {
+			atOther = (pairs.High.ChanceOfDeath - pairs.Low.ChanceOfDeath) / (2 * dpsStep)
+		}
+		atSpeed, speed := values.Weights.Get(hand.dps), values.Weights.Get(hand.speed)
+		atSpeedSd, speedSd := values.WeightsStdev.Get(hand.dps), values.WeightsStdev.Get(hand.speed)
+		b := (atOther - atSpeed) / speedStep
+		bSd := math.Hypot(atOtherSd, atSpeedSd) / math.Abs(speedStep)
+		set(&values.Weights, hand.averageHit, b)
+		set(&values.Weights, hand.dps, atSpeed-b*data.WeaponSpeed)
+		set(&values.Weights, hand.speed, speed-b*shareOfSpeedRow)
+		set(&values.WeightsStdev, hand.averageHit, bSd)
+		set(&values.WeightsStdev, hand.dps, math.Hypot(atSpeedSd, bSd*data.WeaponSpeed))
+		set(&values.WeightsStdev, hand.speed, math.Hypot(speedSd, bSd*math.Abs(shareOfSpeedRow)))
+	}
+	set(&result.SampleCounts, hand.averageHit, result.SampleCounts.Get(hand.speed))
 }
 
 const (
@@ -412,19 +523,34 @@ func calcStatWeights(swcr *proto.StatWeightsCalcRequest) (*StatWeightsResult, *p
 		result.PDeath.WeightsStdev.AddStat(stat, 0)
 	}
 
+	// A solved hand's weights can be below 0, as a faster weapon can be worth more.
+	signed := map[stats.UnitStat]bool{}
+	weighed := make([]stats.UnitStat, 0, len(swcr.StatPairs))
+	for _, statPairs := range swcr.StatPairs {
+		stat := stats.UnitStatFromIdx(int(statPairs.StatData.UnitStat))
+		weighed = append(weighed, stat)
+		if i := slices.IndexFunc(weaponHands, func(hand weaponHand) bool { return hand.speed == stat }); i >= 0 {
+			hand := weaponHands[i]
+			solveWeaponSpeedWeights(result, hand, statPairs)
+			weighed = append(weighed, hand.averageHit)
+			signed[hand.dps], signed[hand.averageHit], signed[hand.speed] = true, true, true
+		}
+	}
+
 	referenceStat := stats.Stat(swcr.EpReferenceStat)
 
 	// Compute EP results.
-	for _, statData := range swcr.StatPairs {
-		stat := stats.UnitStatFromIdx(int(statData.StatData.UnitStat))
-
+	for _, stat := range weighed {
 		calcEpResults := func(weightResults *StatWeightValues, refStat stats.Stat) {
 			if weightResults.Weights.Stats[refStat] == 0 {
 				return
 			}
 			mean := weightResults.Weights.Get(stat) / weightResults.Weights.Stats[refStat]
 			stdev := weightResults.WeightsStdev.Get(stat) / math.Abs(weightResults.Weights.Stats[refStat])
-			weightResults.EpValues.AddStat(stat, math.Abs(mean))
+			if !signed[stat] {
+				mean = math.Abs(mean)
+			}
+			weightResults.EpValues.AddStat(stat, mean)
 			weightResults.EpValuesStdev.AddStat(stat, math.Abs(stdev))
 		}
 

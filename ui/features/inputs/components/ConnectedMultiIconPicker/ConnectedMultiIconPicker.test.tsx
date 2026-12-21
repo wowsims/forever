@@ -84,6 +84,26 @@ describe('ConnectedMultiIconPicker', () => {
 		expect(buffs.values.mark).toBe(1);
 	});
 
+	it('clears the other picks when an exclusive group takes one, and keeps them otherwise', () => {
+		const clickOption = (index: number) => {
+			open();
+			fireEvent.click(within(Array.from(menu().children).slice(1)[index] as HTMLElement).getByTestId('icon-picker-root'));
+		};
+
+		const exclusive = new Buffs();
+		exclusive.set('kings', 1);
+		const { unmount } = mount(exclusive, configFor({ exclusive: true }));
+		clickOption(1);
+		expect(exclusive.values).toEqual({ kings: 0, mark: 1, emperor: 0 });
+		unmount();
+
+		const shared = new Buffs();
+		shared.set('kings', 1);
+		mount(shared);
+		clickOption(1);
+		expect(shared.values).toEqual({ kings: 1, mark: 1, emperor: 0 });
+	});
+
 	it('takes the button image from the first active child, not the last, and from the first child while none is on', () => {
 		const buffs = new Buffs();
 		mount(buffs);

@@ -221,6 +221,7 @@ var mobTypeStatByBonusStat = map[int]struct {
 	ITEM_MOD_ATTACK_POWER_VS_DEMON:      {proto.MobType_MobTypeDemon, attackPowerStats},
 	ITEM_MOD_ATTACK_POWER_VS_UNDEAD:     {proto.MobType_MobTypeUndead, attackPowerStats},
 	ITEM_MOD_ATTACK_POWER_VS_DRAGONKIN:  {proto.MobType_MobTypeDragonkin, attackPowerStats},
+	ITEM_MOD_ATTACK_POWER_VS_GIANT:      {proto.MobType_MobTypeGiant, attackPowerStats},
 	ITEM_MOD_ATTACK_POWER_VS_BEAST:      {proto.MobType_MobTypeBeast, attackPowerStats},
 	ITEM_MOD_ATTACK_POWER_VS_MECHANICAL: {proto.MobType_MobTypeMechanical, attackPowerStats},
 	ITEM_MOD_SPELL_DAMAGE_VS_HUMANOID:   {proto.MobType_MobTypeHumanoid, spellDamageStats},
@@ -228,6 +229,7 @@ var mobTypeStatByBonusStat = map[int]struct {
 	ITEM_MOD_SPELL_DAMAGE_VS_DEMON:      {proto.MobType_MobTypeDemon, spellDamageStats},
 	ITEM_MOD_SPELL_DAMAGE_VS_UNDEAD:     {proto.MobType_MobTypeUndead, spellDamageStats},
 	ITEM_MOD_SPELL_DAMAGE_VS_DRAGONKIN:  {proto.MobType_MobTypeDragonkin, spellDamageStats},
+	ITEM_MOD_SPELL_DAMAGE_VS_BEAST:      {proto.MobType_MobTypeBeast, spellDamageStats},
 }
 
 var MapProfessionIdToProfession = map[int]proto.Profession{

@@ -30,8 +30,8 @@ export const ResourceMetricsTable = () => {
 					),
 				}),
 				helper.accessor(row => row.metric.events, {
-					id: 'casts',
-					header: i18n.t('results_tab.details.columns.casts'),
+					id: 'events',
+					header: i18n.t('results_tab.details.columns.events'),
 					cell: info => info.getValue().toFixed(1),
 				}),
 				helper.accessor(row => row.metric.gain, {

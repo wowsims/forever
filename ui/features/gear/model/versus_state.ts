@@ -1,9 +1,9 @@
 import { type VersusEffect, VersusEffectKind } from '@generated/proto/api';
-import { type AreaType, CreatureFamily, MobType, type Stat, type Target } from '@generated/proto/common';
+import { type AreaType, CreatureFamily, MobType, type Stat, type Target, type UnitStats } from '@generated/proto/common';
 import type { UIItem } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { translateAreaType, translateCreatureFamily, translateMobType, translateSpellSchool, translateStat } from '@i18n/localization';
-import { signedStatAmount } from '@sim/proto/stats';
+import { signedStatAmount, unitStatAmounts } from '@sim/proto/stats';
 import { targetMobType } from '@sim/proto/target';
 import type { PillTone } from '@ui-kit/Pill';
 
@@ -79,6 +79,11 @@ export const itemVersusChips = (item: UIItem, targets: ReadonlyArray<Target>, ar
 	...item.areaTypes.map(value => ({ kind: 'area' as const, value, ...areaState(value, areaTypes) })),
 ];
 
+export const chipLabel = (chip: VersusChip) => {
+	const name = conditionName(chip);
+	return chip.state === 'partial' ? i18n.t('gear_tab.versus.partial', { name, matched: chip.matched, total: chip.total }) : name;
+};
+
 /** The mob types, creature families or area types the effect names, by `kind`. An effect names no zone. */
 export const versusEffectValues = (effect: VersusEffect, kind: VersusChip['kind']): ReadonlyArray<number> =>
 	kind === 'mobType' ? effect.mobTypes : kind === 'family' ? effect.creatureFamilies : kind === 'area' ? effect.areaTypes : [];
@@ -108,9 +113,13 @@ export const versusStatLines = (stats: { [key: number]: number }): Array<string>
 		return `${signedStatAmount(stat, amount)} ${translateStat(stat)}`;
 	});
 
+/** Each stat and percent as "+35 Spell Damage" or "+1% Crit". */
+export const versusUnitStatLines = (unitStats: UnitStats | undefined): Array<string> =>
+	unitStatAmounts(unitStats).map(({ name, amount }) => `${amount} ${name}`);
+
 export const versusEffectFactor = (effect: VersusEffect): string => {
 	if (effect.kind === VersusEffectKind.VersusEffectKindStats) {
-		return i18n.t('sidebar.character_stats.versus.effect_stats', { stats: versusStatLines(effect.stats).join(', ') });
+		return i18n.t('sidebar.character_stats.versus.effect_stats', { stats: versusUnitStatLines(effect.unitStats).join(', ') });
 	}
 	if (effect.schoolDamage) {
 		const { min, max, school } = effect.schoolDamage;

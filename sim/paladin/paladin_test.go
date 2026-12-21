@@ -234,6 +234,57 @@ func TestPaladinsJudgementDoesNotStackWithTheRaids(t *testing.T) {
 	}
 }
 
+// A judgement takes the paladin's earlier one off the target and leaves the raid's Judgement of the Crusader up.
+func TestJudgingAnotherSealRemovesThePaladinsPreviousJudgement(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		raidJC proto.TristateEffect
+	}{
+		{"with no raid judgements", proto.TristateEffect_TristateEffectMissing},
+		{"under the raid's Judgement of the Crusader", proto.TristateEffect_TristateEffectRegular},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			sim, pal, target := paladinUnder(t, nil, core.MakeSingleTargetEncounter(0), proto.Race_RaceHuman,
+				&proto.Debuffs{JudgementOfTheCrusader: c.raidJC})
+			holyBonus := func() float64 { return target.PseudoStats.SchoolBonusSpellDamage[stats.SchoolIndexHoly] }
+			activeJudgements := func() (active []string) {
+				for _, auras := range pal.JudgementAuras {
+					if aura := auras.Get(target); aura.IsActive() {
+						active = append(active, aura.Label)
+					}
+				}
+				return active
+			}
+			judge := func(seal *spelldata.Spell) {
+				pal.GetSpell(core.ActionID{SpellID: seal.ID}).SkipCastAndApplyEffects(sim, target)
+				pal.Judgement.SkipCastAndApplyEffects(sim, target)
+			}
+			before := holyBonus()
+
+			judge(paladin.SealOfTheCrusaderRankMap.Highest())
+			crusader := activeJudgements()
+			if len(crusader) != 1 {
+				t.Fatalf("Judgement of the Crusader left %d of the paladin's judgements on the target, want 1", len(crusader))
+			}
+			// The paladin's top rank ties the raid's copy, so the bonus does not rise under it.
+			if c.raidJC == proto.TristateEffect_TristateEffectMissing && holyBonus() <= before {
+				t.Fatalf("Judgement of the Crusader left the target's Holy bonus at %v", holyBonus())
+			}
+
+			judge(paladin.SealOfWisdomRankMap.Highest())
+			if active := activeJudgements(); len(active) != 1 || active[0] == crusader[0] {
+				t.Errorf("after Judgement of Wisdom the paladin has %q up on the target, want Judgement of Wisdom alone", active)
+			}
+			if holyBonus() != before {
+				t.Errorf("the target's Holy bonus is %v after Judgement of Wisdom, want %v", holyBonus(), before)
+			}
+			if c.raidJC != proto.TristateEffect_TristateEffectMissing && !target.GetAura("Judgement of the Crusader").IsActive() {
+				t.Error("the paladin's Judgement of Wisdom took off the raid's Judgement of the Crusader")
+			}
+		})
+	}
+}
+
 // Battlegear of Eternal Justice's 3-piece bonus restores the mana of its spell 26975 on its
 // share of Judgement casts, once a cast at most.
 func TestBattlegearOfEternalJusticeRestoresManaOnJudgement(t *testing.T) {

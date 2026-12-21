@@ -1,5 +1,6 @@
 import { Emitter } from '@sim/state/events';
 import { createSimStore } from '@sim/state/sim_store';
+import { stubMatchMedia } from '@testing/media';
 import { renderWithHost } from '@testing/react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { TabPanel } from '@ui-kit/TabNav';
@@ -356,7 +357,7 @@ describe('DetailedResults names', () => {
 	});
 
 	it('folds the names away below lg, and one table folds them out of every table', () => {
-		vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
+		stubMatchMedia(false);
 		renderPane();
 		expect(names()).toEqual(['false', 'false']);
 

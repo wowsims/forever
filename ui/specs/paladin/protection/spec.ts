@@ -83,6 +83,8 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 	),
 	displayWeaponSkillGroups: [WeaponSkillGroup.Melee],
 
+	defaultBuild: Presets.UmbrinothDefaultBuild,
+
 	defaults: {
 		...Presets.Defaults,
 		softCapBreakpoints: [

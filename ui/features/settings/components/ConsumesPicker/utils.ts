@@ -5,6 +5,7 @@ import {
 	type ConsumeToggle,
 	countsWithTheElixirs,
 	EXPLOSIVE_PICKER_FIELDS,
+	groupGrantingTheSame,
 	inDisplayOrder,
 	makeConsumableGroupInput,
 	makeConsumableInput,
@@ -36,6 +37,8 @@ export interface ConsumeConfigs {
 	conjured: ConsumeConfig;
 	flask: ConsumeConfig;
 	// One pick per exclusive group holding an elixir, in the order the spec's character stats panel shows the group's stat.
+	// The Jujus are offered in the first whose shared stat they grant, one pick with its elixirs here, though the sim
+	// keeps no such group.
 	elixirs: Array<ConsumeConfig>;
 	// One pick per exclusive group holding a scroll and no elixir, in the order of the groups' keys.
 	scrolls: Array<ConsumeConfig>;
@@ -131,6 +134,13 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 	const groupInput = (group: Array<Consumable>) => makeConsumableGroupInput(group, relevance, group[0].groupName);
 	const groupInputs = (row: GroupRow) => groupsIn(row).map(groupInput);
 	const elixirGroups = inDisplayOrder(groupsIn('elixirs'), player.getSpecConfig().displayStats ?? []);
+	const elixirPicks = elixirGroups.map(group => [...group]);
+	const miscellaneous: Array<Consumable> = [];
+	// A consumable that counts with the elixirs is offered in the elixir pick of its stat, and stays a toggle when no elixir group shares one.
+	for (const consumable of inSlot(ConsumableSlot.Extra)) {
+		const index = consumable.countsWithElixirs ? groupGrantingTheSame(consumable, elixirGroups) : -1;
+		(index >= 0 ? elixirPicks[index] : miscellaneous).push(consumable);
+	}
 	const overwritten = overwrittenTooltips(all.filter(countsWithTheElixirs));
 	const badged = (group: Array<Consumable>): ConsumeConfig => ({
 		...groupInput(group),
@@ -174,7 +184,7 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 		}),
 		conjured: input(ConsumableSlot.Conjured, { consumesFieldName: 'conjuredId' }),
 		flask: input(ConsumableSlot.Flask, { consumesFieldName: 'flaskId' }),
-		elixirs: elixirGroups.map(badged),
+		elixirs: elixirPicks.map(badged),
 		scrolls: groupsIn('scrolls').map(badged),
 		foodGroups: groupInputs('food'),
 		miscGroups: groupInputs('miscellaneous'),
@@ -243,9 +253,7 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 			includeIf: fitsSwapWeaponIn(ItemSlot.ItemSlotOffHand),
 			showWhen: swapOn,
 		}),
-		miscOffensive: inSlot(ConsumableSlot.Extra)
-			.filter(consumable => !defensiveOnly(consumable))
-			.map(miscToggle),
-		miscDefensive: inSlot(ConsumableSlot.Extra).filter(defensiveOnly).map(miscToggle),
+		miscOffensive: miscellaneous.filter(consumable => !defensiveOnly(consumable)).map(miscToggle),
+		miscDefensive: miscellaneous.filter(defensiveOnly).map(miscToggle),
 	};
 };

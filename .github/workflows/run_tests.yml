@@ -62,9 +62,6 @@ jobs:
                     exit 1
                   fi
 
-            - name: Skill paths
-              run: make skills-check
-
             # setup-go's own cache holds what the first job to finish built, under a key only go.sum, the Go version and the
             # runner image change.
             - name: Install Go
@@ -78,6 +75,11 @@ jobs:
               uses: ./.github/actions/go-cache
               with:
                   name: build-ui
+
+            # The makefile runs `go env` as it loads. Before Install Go that is the runner's own Go, which downloads the
+            # go.mod toolchain into the module cache, and the restore then fails on those read-only files.
+            - name: Skill paths
+              run: make skills-check
 
             - name: Install Protoc
               uses: ./.github/actions/setup-protoc
@@ -143,7 +145,7 @@ jobs:
             # For the preview below, which serves them like the live site, and for a caller that asks; a failure leaves
             # the build on zamimg icons.
             - name: Decode the game files icons 🖼️
-              if: inputs.icons || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+              if: inputs.icons || github.event_name == 'pull_request'
               uses: ./.github/actions/game-files-icons
               continue-on-error: true
               # A stalled download fails the step, which continue-on-error then lets pass.
@@ -174,111 +176,33 @@ jobs:
 
             - name: Save the Go cache
               if: github.ref == 'refs/heads/master' && !inputs.ref && steps.go-cache.outputs.hit != 'true'
-              uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+              uses: ./.github/actions/go-cache-save
               with:
                   path: ${{ steps.go-cache.outputs.path }}
                   key: ${{ steps.go-cache.outputs.key }}
 
-            # Each pull request from this repository gets its build hosted at
-            # https://<hash>.wowsims-forever.pages.dev/forever/ as a Cloudflare Pages preview; fork
-            # pull requests carry no secrets, so they get none. The hash is an HMAC of the number
-            # under DEPLOY_PREVIEW_SALT, so the link stays the same across pushes but neither shows
-            # nor can be guessed from the number; preview_cleanup.yml derives the same one. The whole `dist` folder is uploaded because
-            # the bundle is built for the `/forever/` base path, and `_redirects` sends the bare
-            # host there.
+            # A same-repository pull request deploys its build as a Cloudflare Pages preview here. A fork pull
+            # request's run carries no secrets, so it uploads the site instead, and preview_fork.yml deploys it once a
+            # maintainer approves.
             - name: Deploy preview ☁️
-              id: deploy
               if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-              env:
-                  CLOUDFLARE_API_TOKEN: ${{ secrets.DEPLOY_PREVIEW_TOKEN }}
-                  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.DEPLOY_PREVIEW_ACCOUNT_ID }}
-                  DEPLOY_PREVIEW_SALT: ${{ secrets.DEPLOY_PREVIEW_SALT }}
-                  NUMBER: ${{ github.event.pull_request.number }}
-              run: |
-                  set -o pipefail
-                  : "${DEPLOY_PREVIEW_SALT:?is empty, so the preview link would be guessable}"
-                  branch="$(printf '%s' "$NUMBER" | openssl dgst -sha256 -hmac "$DEPLOY_PREVIEW_SALT" -r | cut -c1-16)"
-                  echo "/ /forever/ 302" > dist/_redirects
-                  npx --yes wrangler@4 pages deploy dist \
-                    --project-name=wowsims-forever \
-                    --branch="$branch" \
-                    --commit-hash=${{ github.event.pull_request.head.sha }} \
-                    --commit-dirty=true | tee "$RUNNER_TEMP/wrangler-deploy.log"
-                  echo "branch=$branch" >> "$GITHUB_OUTPUT"
-                  # The per-deployment URL (a hash host, unlike the branch alias) is only in wrangler's output.
-                  echo "url=$(grep -o 'https://[a-z0-9]*\.wowsims-forever\.pages\.dev' "$RUNNER_TEMP/wrangler-deploy.log" | head -1)" >> "$GITHUB_OUTPUT"
-
-            # One comment per pull request, found again by its marker and edited on every push, so
-            # the link stays in one place instead of repeating. The body is the layout Cloudflare's
-            # own GitHub integration posts, with the workflow run as the log link. The pull
-            # request's older deployments are deleted first, so only the latest commit's
-            # per-deployment URL stays live.
-            - name: Comment preview link 🔗
-              if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-              uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
-              env:
-                  CLOUDFLARE_API_TOKEN: ${{ secrets.DEPLOY_PREVIEW_TOKEN }}
-                  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.DEPLOY_PREVIEW_ACCOUNT_ID }}
-                  BRANCH: ${{ steps.deploy.outputs.branch }}
-                  DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
+              uses: ./.github/actions/pages-preview
               with:
-                  script: |
-                      const marker = '<!-- preview-link -->';
-                      const number = context.payload.pull_request.number;
-                      const sha = context.payload.pull_request.head.sha;
-                      const branchUrl = `https://${process.env.BRANCH}.wowsims-forever.pages.dev`;
-                      const deploymentUrl = process.env.DEPLOYMENT_URL || branchUrl;
+                  number: ${{ github.event.pull_request.number }}
+                  sha: ${{ github.event.pull_request.head.sha }}
+                  site: dist
+                  token: ${{ secrets.DEPLOY_PREVIEW_TOKEN }}
+                  account-id: ${{ secrets.DEPLOY_PREVIEW_ACCOUNT_ID }}
+                  salt: ${{ secrets.DEPLOY_PREVIEW_SALT }}
 
-                      if (process.env.DEPLOYMENT_URL) {
-                          const base = `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/pages/projects/wowsims-forever/deployments`;
-                          const headers = { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` };
-                          const call = async (url, method = 'GET') => {
-                              const response = await fetch(url, { method, headers });
-                              const json = await response.json();
-                              if (!json.success) throw new Error(`${method} ${url.replace(process.env.CLOUDFLARE_ACCOUNT_ID, '<account>')}: ${JSON.stringify(json.errors)}`);
-                              return json;
-                          };
-                          const ofThisPullRequest = branch => branch === process.env.BRANCH || branch === `pr-${number}` || branch?.startsWith(`pr-${number}-`);
-                          const ids = [];
-                          for (let page = 1; ; page++) {
-                              const { result, result_info } = await call(`${base}?env=preview&page=${page}`);
-                              ids.push(
-                                  ...result
-                                      .filter(deployment => ofThisPullRequest(deployment.deployment_trigger?.metadata?.branch) && deployment.url !== deploymentUrl)
-                                      .map(deployment => deployment.id),
-                              );
-                              if (!result.length || page >= (result_info?.total_pages ?? page)) break;
-                          }
-                          // A pr-<number> branch's newest deployment holds that guessable alias, which only `force` lets go of.
-                          for (const id of ids) await call(`${base}/${id}?force=true`, 'DELETE');
-                          core.info(`Deleted ${ids.length} older deployment(s) of pull request ${number}.`);
-                      }
-                      const logsUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
-                      const body = [
-                          marker,
-                          '## Deploying wowsims-forever with &nbsp;<a href="https://pages.dev"><img alt="Cloudflare Pages" src="https://user-images.githubusercontent.com/23264/106598434-9e719e00-654f-11eb-9e59-6167043cfa01.png" width="16"></a> &nbsp;Cloudflare Pages',
-                          '',
-                          '<table><tr><td><strong>Latest commit:</strong> </td><td>',
-                          `<code>${sha.slice(0, 7)}</code>`,
-                          '</td></tr>',
-                          '<tr><td><strong>Status:</strong></td><td>&nbsp;✅&nbsp; Deploy successful!</td></tr>',
-                          '<tr><td><strong>Preview URL:</strong></td><td>',
-                          `<a href='${deploymentUrl}'>${deploymentUrl}</a>`,
-                          '</td></tr>',
-                          '<tr><td><strong>Branch Preview URL:</strong></td><td>',
-                          `<a href='${branchUrl}'>${branchUrl}</a>`,
-                          '</td></tr>',
-                          '</table>',
-                          '',
-                          `[View logs](${logsUrl})`,
-                      ].join('\n');
-                      const comments = await github.paginate(github.rest.issues.listComments, { ...context.repo, issue_number: number, per_page: 100 });
-                      const existing = comments.find(comment => comment.body?.startsWith(marker));
-                      if (existing) {
-                          await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body });
-                      } else {
-                          await github.rest.issues.createComment({ ...context.repo, issue_number: number, body });
-                      }
+            - name: Upload the fork preview site
+              if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: fork-preview-site
+                  path: dist/forever
+                  if-no-files-found: error
+                  retention-days: 7
 
     # Vitest splits the test files across the shards; each shard generates the TS sources it imports.
     test-ui:
@@ -337,7 +261,7 @@ jobs:
 
             - name: Save the Go cache
               if: github.ref == 'refs/heads/master' && !inputs.ref && steps.go-cache.outputs.hit != 'true' && matrix.shard == 1
-              uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+              uses: ./.github/actions/go-cache-save
               with:
                   path: ${{ steps.go-cache.outputs.path }}
                   key: ${{ steps.go-cache.outputs.key }}
@@ -405,12 +329,12 @@ jobs:
                   git rev-parse --verify --quiet HEAD^2 > /dev/null || { echo "HEAD is not the pull request's merge commit"; exit 1; }
                   go run ./sim/siml/cmd/simlnames -base HEAD^1
 
-            # The buff manifest, the proto emitter and the buff generator's render and
-            # TS tests need no game files database, and the database is not in the repo, so
-            # the tests that do need it skip. One shard runs them.
-            - name: Test the buff generator
+            # The buff manifest, the proto emitter, the buff generator's render and TS tests and
+            # the tooltip compiler's tests need no game files database, and the database is not in
+            # the repo, so the tests that do need it skip. One shard runs them.
+            - name: Test the buff generator and the tooltip compiler
               if: matrix.shard == 0
-              run: go test ./tools/database/... ./tools/gen_buffs_proto/...
+              run: go test ./tools/database/... ./tools/gen_buffs_proto/... ./tools/tooltip/...
 
             # The tools that read and sim SIML files, wowsimcli's check of the files under ui/specs among them, and
             # sim/siml built without the with_db tag, which holds no name table. The test that the table keeps its
@@ -433,7 +357,7 @@ jobs:
 
             - name: Save the Go cache
               if: github.ref == 'refs/heads/master' && !inputs.ref && steps.go-cache.outputs.hit != 'true'
-              uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+              uses: ./.github/actions/go-cache-save
               with:
                   path: ${{ steps.go-cache.outputs.path }}
                   key: ${{ steps.go-cache.outputs.key }}

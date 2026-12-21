@@ -111,7 +111,8 @@
 					"quiverBonus": "AncientSinewWrappedLamina",
 					"ammo": "ThoriumHeadedArrow",
 					"petUptime": 1,
-					"petAttackSpeed": "FasterAttackII"
+					"petAttackSpeed": "FasterAttackII",
+					"missedWeaves": 0.1
 				}
 			}
 		},
@@ -1030,21 +1031,30 @@
 							}
 						},
 						{
-							"notes": "Auto Shot went off since my last swing: walk in and swing.",
+							"notes": "Auto Shot went off since my last swing and I take this window: walk in and swing.",
 							"action": {
 								"condition": {
-									"cmp": {
-										"op": "OpLe",
-										"lhs": {
-											"autoTimeSinceLast": {
-												"autoType": "RangedAuto"
+									"and": {
+										"vals": [
+											{
+												"cmp": {
+													"op": "OpLe",
+													"lhs": {
+														"autoTimeSinceLast": {
+															"autoType": "RangedAuto"
+														}
+													},
+													"rhs": {
+														"autoTimeSinceLast": {
+															"autoType": "MainHandAuto"
+														}
+													}
+												}
+											},
+											{
+												"hunterWeaveWindow": {}
 											}
-										},
-										"rhs": {
-											"autoTimeSinceLast": {
-												"autoType": "MainHandAuto"
-											}
-										}
+										]
 									}
 								},
 								"move": {

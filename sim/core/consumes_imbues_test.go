@@ -103,7 +103,7 @@ func TestSwapImbueGoesOnTheSwapWeaponsItTakes(t *testing.T) {
 			{Id: stoneID, Name: "Test Sharpening Stone", Type: proto.ConsumableType_ConsumableTypeImbue,
 				WeaponSubclassMask: 33219, TemporaryEnchant: &proto.SimEnchant{EffectId: stoneEnchantID, WeaponDamage: 8}},
 			{Id: firestoneID, Name: "Test Firestone", Type: proto.ConsumableType_ConsumableTypeWeaponImbue,
-				TemporaryEnchant: &proto.SimEnchant{EffectId: firestoneEnchantID, Stats: stats.Stats{stats.FireDamage: 14}.ToProtoArray()}},
+				TemporaryEnchant: &proto.SimEnchant{EffectId: firestoneEnchantID, UnitStats: &proto.UnitStats{Stats: stats.Stats{stats.FireDamage: 14}.ToProtoArray()}}},
 		},
 	})
 

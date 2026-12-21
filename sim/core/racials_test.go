@@ -505,6 +505,7 @@ func TestSkyborneCastsShareACooldown(t *testing.T) {
 		buffed  float64
 	}{
 		{proto.Race_RaceHighOrderSkyborne, 1259705, "Energized", func(fw *fakeDotWarlock) float64 { return fw.manaRegenMultiplier }, 1.5, 2},
+		{proto.Race_RaceHighOrderSkyborne, 1259705, "Energized", func(fw *fakeDotWarlock) float64 { return fw.PseudoStats.HealthRegenMultiplier }, 1.5, 2},
 		{proto.Race_RaceWindshaperSkyborne, 1259686, "Elemental Blessing", func(fw *fakeDotWarlock) float64 { return fw.PseudoStats.MovementSpeedMultiplier }, 1.15, 1.3},
 	} {
 		for tag, want := range []float64{tc.plain, tc.buffed} {

@@ -77,7 +77,7 @@ export default defineSpec<Spec.SpecEnhancementShaman>({
 	defaults: {
 		...Presets.Defaults,
 		// Default EP weights for sorting gear in the gear picker.
-		epWeights: Presets.PreBiSEpWeights.epWeights,
+		epWeights: Presets.PreRaidEpWeights.epWeights,
 		statCaps: (() => {
 			const expCap = new Stats().withPseudoStat(PseudoStat.PseudoStatExpertisePercent, 6.5);
 			return expCap;
@@ -109,13 +109,13 @@ export default defineSpec<Spec.SpecEnhancementShaman>({
 	},
 
 	presets: {
-		epWeights: [Presets.PreBiSEpWeights],
+		epWeights: [Presets.PreRaidEpWeights],
 		// Preset talents that the user can quickly select.
 		talents: [Presets.StandardTalents],
 		// Preset rotations that the user can quickly select.
 		rotations: [Presets.ROTATION_PRESET_DEFAULT],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.DefaultGear],
+		gear: [Presets.Phase1BisGear, Presets.PreRaidGear],
 		// Preset builds that the user can quickly select.
 		builds: [Presets.DefaultBuild],
 	},

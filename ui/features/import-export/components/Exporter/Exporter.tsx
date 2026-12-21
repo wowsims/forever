@@ -37,6 +37,8 @@ export const Exporter = ({
 	downloadFileName = 'wowsims.json',
 	downloadMimeType,
 	selectCategories = false,
+	selectBatch = false,
+	initialCategories,
 	holdsLink = false,
 	singleLine = false,
 	description,
@@ -44,7 +46,7 @@ export const Exporter = ({
 	children,
 }: ExporterProps) => {
 	const host = useSimHost();
-	const categories = useRef(defaultExportCategories());
+	const categories = useRef(defaultExportCategories(initialCategories));
 	const [categoryRevision, setCategoryRevision] = useState(0);
 	const onCategoryChange = useCallback(() => setCategoryRevision(revision => revision + 1), []);
 
@@ -117,7 +119,9 @@ export const Exporter = ({
 					<Trans i18n={i18n} i18nKey={key} components={{ site: <Button href={description.link} target="_blank" variant="unstyled" /> }} />
 				</p>
 			))}
-			{selectCategories && <ExporterCategoryPickers categories={categories.current} onChange={onCategoryChange} />}
+			{selectCategories && (
+				<ExporterCategoryPickers categories={categories.current} batch={selectBatch && !host.simDisabled} onChange={onCategoryChange} />
+			)}
 			{children}
 			{singleLine ? (
 				<Input className="w-full font-mono text-ui" data-testid="exporter-textarea" value={data} readOnly />

@@ -39,6 +39,42 @@ func TestOOMTracking(t *testing.T) {
 		}
 	})
 
+	t.Run("the pick at each cast end of back-to-back hardcasts opens, keeps and ends OOM", func(t *testing.T) {
+		var filler *Spell
+		var fillerCasts, costlyCasts []time.Duration
+		ct := newManaTickTest(func(char *Character) *Spell {
+			config := manaSpellConfig(910333, 100, 2*time.Second, &fillerCasts)
+			config.Cast.DefaultCast.GCD = GCDDefault
+			filler = char.RegisterSpell(config)
+			config = manaSpellConfig(910334, unaffordableCost, 0, &costlyCasts)
+			config.Cast.CD = Cooldown{Timer: char.NewTimer(), Duration: time.Minute}
+			return char.RegisterSpell(config)
+		})
+		filler.finalize()
+		ct.spell.CD.Set(5 * time.Second)
+		ct.start(ct.castOf(ct.spell), ct.castOf(filler))
+		ct.runUntil(5500 * time.Millisecond)
+		if ct.fw.IsOOM() || ct.fw.Metrics.WentOOM {
+			t.Fatalf("OOM from %v while the costlier spell was on cooldown", ct.fw.Metrics.FirstOOMTimestamp)
+		}
+		ct.runUntil(9 * time.Second)
+		if len(fillerCasts) < 4 {
+			t.Fatalf("filler completed at %v, want back-to-back hardcasts", fillerCasts)
+		}
+		if got := ct.fw.Metrics.OOMTime; !ct.fw.IsOOM() || ct.fw.Metrics.FirstOOMTimestamp != 6*time.Second || got != 0 {
+			t.Fatalf("OOM %v from %v with %v closed OOM time, want OOM from the cast end at 6s and never closed",
+				ct.fw.IsOOM(), ct.fw.Metrics.FirstOOMTimestamp, got)
+		}
+		ct.spell.Cost.FlatModifier = 100 - unaffordableCost
+		ct.runUntil(11 * time.Second)
+		if len(costlyCasts) == 0 {
+			t.Fatal("the costlier spell was never cast once affordable")
+		}
+		if got, want := ct.fw.Metrics.OOMTime, costlyCasts[0]-6*time.Second; ct.fw.IsOOM() || got != want {
+			t.Errorf("OOM %v with %v OOM time, want %v: from the cast end at 6s to the costlier spell's cast", ct.fw.IsOOM(), got, want)
+		}
+	})
+
 	t.Run("OOM ends at the first pass after the GCD that skips no spell for mana", func(t *testing.T) {
 		var costlyCasts []time.Duration
 		var filler *Spell

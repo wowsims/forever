@@ -1,10 +1,12 @@
 package shaman
 
 import (
+	"slices"
 	"time"
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/buffs"
+	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
@@ -18,6 +20,9 @@ var graceOfAirTotemRanks = []*spelldata.Spell{spellData.GraceOfAirTotem.Trained(
 var manaSpringTotemRank = spellData.ManaSpringTotem.Highest()
 var flametongueTotemRank = spellData.FlametongueTotem.Highest()
 var frostResistanceTotemRank = spellData.FrostResistanceTotem.Highest()
+var stoneskinTotemRank = spellData.StoneskinTotem.Highest()
+var windwallTotemRank = spellData.WindwallTotem.Highest()
+var groundingTotemRank = spellData.GroundingTotem.Highest()
 
 // A totem's cast: the spell's cost, GCD and cooldown, and nothing it hits.
 func (shaman *Shaman) newTotemSpellConfig(rank *spelldata.Spell) core.SpellConfig {
@@ -146,38 +151,46 @@ func (shaman *Shaman) registerFrostResistanceTotemSpell() {
 		buffs.NewSpellDataFrostResistanceTotemAura(&shaman.Unit, true, 0))
 }
 
-// The body is the only record of how the totem was modelled, and shaman.HealingStreamTotem stays nil
-// until someone revisits totem slots.
-/* func (shaman *Shaman) registerHealingStreamTotemSpell() {
-	config := shaman.newTotemSpellConfig(3, 5394, SpellMaskBasicTotem, time.Second)
-	hsHeal := shaman.RegisterSpell(core.SpellConfig{
-		ActionID:         core.ActionID{SpellID: 5394},
-		SpellSchool:      core.SpellSchoolNature,
-		ProcMask:         core.ProcMaskEmpty,
-		Flags:            core.SpellFlagHelpful | core.SpellFlagNoOnCastComplete | SpellFlagInstant,
-		DamageMultiplier: 1,
-		CritMultiplier:   1,
-		ThreatMultiplier: 1,
-		ApplyEffects: func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			healing := 28 + spell.HealingPower(target)*0.08272
-			spell.CalcAndDealHealing(sim, target, healing, spell.OutcomeHealing)
-		},
-	})
-	config.Hot = core.DotConfig{
-		Aura: core.Aura{
-			Label: "HealingStreamHot",
-		},
-		NumberOfTicks: 150,
-		TickLength:    time.Second * 2,
-		OnTick: func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
-			hsHeal.Cast(sim, target)
-		},
-	}
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		shaman.TotemExpirations[WaterTotem] = sim.CurrentTime + time.Second*300
-		for _, agent := range shaman.Party.Players {
-			spell.Hot(&agent.GetCharacter().Unit).Activate(sim)
+// The aura reads Guardian Totems' first effect, the raise to the damage taken off, from the talent points.
+func (shaman *Shaman) registerStoneskinTotemSpell() {
+	shaman.registerBuffTotem(stoneskinTotemRank, EarthTotem,
+		buffs.NewSpellDataStoneskinTotemAura(&shaman.Unit, true, shaman.Talents.GuardianTotems))
+}
+
+// No raid buff carries Windwall, so the aura is the rank's own.
+func (shaman *Shaman) registerWindwallTotemSpell() {
+	windwall := spellData.WindwallTotemTriggered.Rank(windwallTotemRank.RankNumber())
+	aura := shaman.RegisterAura(spelldata.AuraConfig(windwall))
+	spelldata.ParseEffects(&shaman.Character, aura, windwall,
+		spelldata.SkipAuras(dbcenums.A_MOD_DAMAGE_PERCENT_TAKEN), // No amount in game files, so it is left out as Stoneskin's is.
+		spelldata.ScaledBy(spellData.GuardianTotems.Rank(shaman.Talents.GuardianTotems).EffectN(1)))
+
+	shaman.registerBuffTotem(windwallTotemRank, AirTotem, aura)
+}
+
+// While the totem stands, the next harmful spell an enemy casts on the shaman alone lands on the totem, whose
+// health does not outlast a spell that deals damage. The spell never reaches the shaman, so the modifier runs ahead
+// of the absorb shields. The tooltip's "Will not redirect area of effect spells" lets through a spell that hits an
+// area, as Onyxia's Flame Breath and Wing Buffet do.
+//
+// TODO: Verify in game that the totem redirects from the moment it is summoned. Its passive's first pulse comes
+// a period later.
+// TODO: A proc on a hit taken still sees the grounded spell, Water Shield's among them, as with a spell Ice Block
+// takes.
+func (shaman *Shaman) registerGroundingTotemSpell() {
+	totem := shaman.RegisterAura(spelldata.AuraConfig(groundingTotemRank))
+
+	shaman.AddDynamicDamageTakenModifierFirst(func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult, isPeriodic bool) {
+		if !totem.IsActive() || isPeriodic || spell.DefenseType != core.DefenseTypeMagic || !spell.Unit.IsOpponent(&shaman.Unit) {
+			return
 		}
-	}
-	shaman.HealingStreamTotem = shaman.RegisterSpell(config)
-} */
+		if row := spelldata.Find(spell.ActionID.SpellID); row != nil && slices.ContainsFunc(row.Effects, func(e spelldata.Effect) bool { return e.HitsAnArea() }) {
+			return
+		}
+		result.Damage = 0
+		totem.Deactivate(sim)
+		shaman.TotemExpirations[AirTotem] = sim.CurrentTime
+	})
+
+	shaman.registerBuffTotem(groundingTotemRank, AirTotem, totem)
+}

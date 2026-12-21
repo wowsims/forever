@@ -53,22 +53,26 @@ func DamageCloudOf(row *spelldata.Spell) (cloud, damage *spelldata.Spell) {
 	return spelldata.Nil, spelldata.Nil
 }
 
-// Whether a consumable's spell deals damage to enemies: a hit or a damage over time of its own, or a
-// cloud's.
+// Whether a consumable's spell deals damage to enemies: a hit or a damage over time of its own, a
+// cloud's, or the ticks of an aura on the user.
 func ConsumableDamages(row *spelldata.Spell) bool {
 	if cloud, _ := DamageCloudOf(row); cloud != spelldata.Nil {
 		return true
 	}
-	return row.DamagesAnEnemy()
+	return row.DamagesAnEnemy() || row.DamageTickAura() != spelldata.NilEffect
 }
 
-// The spell a consumable that damages enemies registers: its cloud's, or the damage its own spell deals.
+// The spell a consumable that damages enemies registers: its cloud's, its aura's ticks, or the damage
+// its own spell deals.
 func consumableDamageSpell(character *core.Character, itemID int32, row *spelldata.Spell) core.SpellConfig {
 	if cloud, damage := DamageCloudOf(row); cloud != spelldata.Nil {
 		return cloudDamageSpell(character, itemID, row, cloud, damage)
 	}
+	if row.DamageTickAura() != spelldata.NilEffect {
+		return periodicDamageSpell(character, itemID, row)
+	}
 
-	return spellDataOnUseDamageSpell(character, row)
+	return procDamageSpell(character, row, false, true)
 }
 
 // A cloud's damage, on every enemy for as long as the cloud lasts. The damage states Always Hit
@@ -113,7 +117,7 @@ func NewSpellDataExplosive(itemID int32) {
 				config.Flags |= core.SpellFlagDropsQueuedSwing
 			}
 			if self := row.CasterDamageEffect(); self != spelldata.NilEffect {
-				selfSpell := registerCasterDamageSpell(character, core.SpellConfig{
+				withCasterDamage(character, &config, core.SpellConfig{
 					ActionID:         config.ActionID,
 					SpellSchool:      config.SpellSchool,
 					DefenseType:      config.DefenseType,
@@ -122,11 +126,6 @@ func NewSpellDataExplosive(itemID int32) {
 					DamageMultiplier: 1,
 					ThreatMultiplier: 1,
 				}, self)
-				applyEffects := config.ApplyEffects
-				config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-					applyEffects(sim, target, spell)
-					selfSpell.ApplyEffects(sim, &character.Unit, selfSpell)
-				}
 			}
 
 			// An explosive with a cooldown of its own, such as the sapper, goes before the ones only the
@@ -144,7 +143,7 @@ func NewSpellDataExplosive(itemID int32) {
 	})
 }
 
-// The damage a consumable's spell deals its user, as a spell of its own tagged 1, so that it reaches
+// The damage a spell deals its own caster, as a spell of its own tagged 1, so that it reaches
 // the character as a harmful spell hit, which is what a listener on spell damage taken hears.
 func registerCasterDamageSpell(character *core.Character, config core.SpellConfig, e *spelldata.Effect) *core.Spell {
 	config.ActionID = config.ActionID.WithTag(1)
@@ -159,11 +158,13 @@ func registerCasterDamageSpell(character *core.Character, config core.SpellConfi
 }
 
 // Damage a spell deals to its own caster always lands. It can still crit, on the crit of its defense
-// type, unless the spell says it cannot.
+// type, unless the spell says it cannot. With no defense type it crits at the class base spell crit (EV-0324).
 func casterDamageOutcome(spell *core.Spell, cannotCrit bool) core.OutcomeApplier {
 	switch {
 	case cannotCrit:
 		return spell.OutcomeAlwaysHit
+	case spell.DefenseType == core.DefenseTypeNone:
+		return spell.OutcomeBaseSpellCrit
 	case spell.DefenseType == core.DefenseTypeMelee:
 		return spell.OutcomeMeleeSpecialCritOnly
 	case spell.DefenseType == core.DefenseTypeRanged:

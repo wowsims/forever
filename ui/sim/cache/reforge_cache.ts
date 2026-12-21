@@ -8,6 +8,7 @@ import { PlayerSpecs } from '../player/specs';
 import type { Env } from '../state/env';
 import { tryParseUrlLocation } from '../state/sim_links';
 import { hashString, sleep } from '../utils/misc';
+import { deleteOldest } from './idb_lru';
 
 const REFORGE_CACHE_DB_NAME = `${LOCAL_STORAGE_PREFIX}_reforge-cache`;
 const REFORGE_CACHE_DB_VERSION = 6;
@@ -275,15 +276,8 @@ export class ReforgeGearCache<SpecType extends Spec = Spec> {
 
 			const tx = db.transaction(this.storeName, 'readwrite');
 			const store = tx.objectStore(this.storeName);
-			const oldestAllowedAccess = now - REFORGE_CACHE_MAX_AGE_MS;
-
-			let staleEntriesDeleted = 0;
-			let cursor = await store.index('byLastAccessedAt').openCursor(IDBKeyRange.upperBound(oldestAllowedAccess));
-			while (cursor) {
-				await cursor.delete();
-				staleEntriesDeleted++;
-				cursor = await cursor.continue();
-			}
+			const index = store.index('byLastAccessedAt');
+			const staleEntriesDeleted = await deleteOldest(index, { olderThan: now - REFORGE_CACHE_MAX_AGE_MS });
 
 			const count = await store.count();
 			let entriesToDelete = Math.max(0, count - REFORGE_CACHE_MAX_ENTRIES);
@@ -291,12 +285,7 @@ export class ReforgeGearCache<SpecType extends Spec = Spec> {
 				entriesToDelete = Math.max(1, Math.ceil(count * 0.2));
 			}
 
-			cursor = await store.index('byLastAccessedAt').openCursor();
-			while (cursor && entriesToDelete > 0) {
-				await cursor.delete();
-				entriesToDelete--;
-				cursor = await cursor.continue();
-			}
+			await deleteOldest(index, { limit: entriesToDelete });
 			await tx.done;
 		} catch (error) {
 			console.warn('[Reforge Cache] Failed to prune old cache entries.', error);

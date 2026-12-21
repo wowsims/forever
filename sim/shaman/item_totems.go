@@ -31,6 +31,24 @@ func init() {
 			{ItemID: 22395, ItemName: "Totem of Rage"},
 		})
 
+	// Totem of Tides
+	// https://www.wowhead.com/forever/item=22345/totem-of-tides
+	//
+	// Reduces the Mana cost of Riptide by 5%.
+	shared.NewSpellDataEquipAura(shared.SpellDataProc{TriggerSpellID: 27797},
+		[]shared.ItemVariant{
+			{ItemID: 22345, ItemName: "Totem of Tides"},
+		})
+
+	// Totem of Ancestral Protection
+	// https://www.wowhead.com/forever/item=249443/totem-of-ancestral-protection
+	//
+	// Reduces the cooldown of Grounding Totem by 1 sec.
+	shared.NewSpellDataEquipAura(shared.SpellDataProc{TriggerSpellID: 1249011},
+		[]shared.ItemVariant{
+			{ItemID: 249443, ItemName: "Totem of Ancestral Protection"},
+		})
+
 	// Polished Driftwood Icon
 	// https://www.wowhead.com/forever/item=249398/polished-driftwood-icon
 	//
@@ -136,24 +154,28 @@ func init() {
 	// Fire Nova damage extends the duration of your Flame Shock on the target by 1 sec. Against Beasts,
 	// this duration is extended by an additional 2 sec.
 	//
-	// TODO: Ingame test needed -- whether the extension has a cap. The tooltip states none.
+	// The Flame Shock has at most its own duration left after a hit, without what Call of Flame adds (EV-0306).
 	core.NewItemEffect(278963, func(agent core.Agent) {
 		shaman := agent.(ShamanAgent).GetShaman()
 		row := spelldata.MustFind(1308939)
-		base, extra := row.EffectN(1).TimeValue(), row.EffectN(2).TimeValue()
-		beasts := shaman.RegisterVersus(core.ActionID{ItemID: 278963}, proto.VersusEffectKind_VersusEffectKindEffect, core.VersusBonus{
-			VersusTargets: core.VersusTargets{MobTypes: []proto.MobType{proto.MobType_MobTypeBeast}},
-			Multiplier:    float64(base+extra) / float64(base),
-		})
-
-		trigger := spelldata.ProcTrigger(&shaman.Character, row, func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			extension := time.Duration(float64(base) * beasts.Against(result.Target))
-			for _, flameShock := range shaman.FlameShock {
-				flameShock.Dot(result.Target).ExtendExpiry(extension)
+		extension := shared.ExtensionVersus(&shaman.Character, 278963, row, proto.MobType_MobTypeBeast)
+		type flameShock struct {
+			spell   *core.Spell
+			longest time.Duration
+		}
+		var flameShocks []flameShock
+		shaman.OnSpellRegistered(func(spell *core.Spell) {
+			if spellData.FlameShock.Contains(spell) {
+				flameShocks = append(flameShocks, flameShock{spell, spellData.FlameShock.ByID(spell.SpellID).Duration()})
 			}
 		})
-		trigger.Callback = core.CallbackOnSpellHitDealt
-		trigger.Outcome = core.OutcomeLanded
+
+		trigger := spelldata.ProcTrigger(&shaman.Character, row, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
+			longer := extension(result.Target)
+			for _, fs := range flameShocks {
+				fs.spell.Dot(result.Target).ExtendExpiry(sim, longer, fs.longest)
+			}
+		})
 		trigger.RequireDamageDealt = true
 		trigger.ClassSpellMask = SpellMaskFireNova
 		shaman.ItemSwap.RegisterProc(278963, shaman.MakeProcTriggerAura(trigger))

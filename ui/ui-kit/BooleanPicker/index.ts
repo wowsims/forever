@@ -1,3 +1,3 @@
-export { BooleanPicker } from './BooleanPicker';
-export type { BooleanPickerProps } from './BooleanPicker';
-export type { BooleanPickerOptions } from './types';
+export { BooleanPicker, BooleanPickerBox } from './BooleanPicker';
+export type { BooleanPickerBoxProps, BooleanPickerProps } from './BooleanPicker';
+export type { BooleanPickerDensity, BooleanPickerOptions } from './types';

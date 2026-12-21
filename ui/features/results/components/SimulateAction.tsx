@@ -1,17 +1,16 @@
-import type { ProgressMetrics } from '@generated/proto/api';
+import { PrecisionCog } from '@features/components/PrecisionCog';
+import { ErrorOutcomeType, type ProgressMetrics } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import { useSimHost } from '@sim/context/SimHostContext';
 import { useUiStore } from '@sim/hooks/useUiStore';
 import { SimRunKind } from '@sim/state/sim_store';
-import { Button } from '@ui-kit/Button';
 import { ButtonGroup } from '@ui-kit/ButtonGroup';
 import { Icon } from '@ui-kit/Icon';
-import { Popover } from '@ui-kit/Popover';
 import { SidebarActionButton, SidebarDisabledContext } from '@ui-kit/SidebarActionButton';
 import { useContext, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
-import { trackEvent } from '../../../tracking/utils';
+import { trackEvent, trackSimOutcome } from '../../../tracking/utils';
 import { SimPrecisionPopover } from './SimPrecisionPopover';
 
 export const SimulateAction = () => {
@@ -55,13 +54,18 @@ export const SimulateAction = () => {
 
 		host.resultsViewer.addAbortButton(() => void abort());
 
-		await host.runIndividualSim((progress: ProgressMetrics) => {
+		const startedAt = Date.now();
+		const result = await host.runIndividualSim((progress: ProgressMetrics) => {
 			if (progress.finalRaidResult?.error) {
 				host.resultsViewer.hideAll();
 				return;
 			}
 			host.resultsViewer.setProgress(progress);
 		});
+
+		// A crash is caught by the host and leaves no result.
+		const label = !result ? 'error' : 'type' in result ? (result.type === ErrorOutcomeType.ErrorOutcomeAborted ? 'cancel' : 'error') : 'complete';
+		trackSimOutcome('simulate', label, startedAt, label === 'error' ? (result && 'message' in result ? result.message : 'crash') : undefined);
 
 		host.resultsViewer.removeAbortButton();
 		if (!waitAbort.current) setRunning(false);
@@ -89,16 +93,9 @@ export const SimulateAction = () => {
 			)}
 			{/* A power tool; without it a run takes the defaults (`Sim.getRunPrecision`). */}
 			{powerTools && (
-				<Popover
-					side="right"
-					align="start"
-					backdrop
-					triggerRender={<Button variant="primary" className="shrink-0" />}
-					triggerTestId="sim-precision-settings"
-					triggerProps={{ 'aria-label': i18n.t('sidebar.precision.settings'), disabled: running || sidebarDisabled }}
-					trigger={<Icon name="gear" />}>
+				<PrecisionCog testId="sim-precision-settings" disabled={running || sidebarDisabled}>
 					<SimPrecisionPopover />
-				</Popover>
+				</PrecisionCog>
 			)}
 		</ButtonGroup>
 	);

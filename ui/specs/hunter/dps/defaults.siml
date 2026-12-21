@@ -13,6 +13,7 @@ settings:
   quiver_bonus ancient_sinew_wrapped_lamina
   ammo thorium_headed_arrow
   pet_uptime 1
+  missed_weaves 0.1
   pet_attack_speed faster_attack_ii
 
 consumables:

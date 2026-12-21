@@ -16,6 +16,7 @@ import {
 	Spec,
 	Stat,
 	Target,
+	UnitStats,
 	WeaponType,
 	ZoneStats,
 } from '@generated/proto/common';
@@ -38,7 +39,7 @@ const onUse = (categoryId: number, cooldownMs = 0) =>
 const statArray = (stat: Stat, value: number) => Object.assign(new Array<number>(42).fill(0), { [stat]: value });
 const strength = (value: number) => statArray(Stat.StatStrength, value);
 const grouped = (type: ConsumableType) => (id: number, name: string, stats: Array<number>, groupKey: string, groupName: string) =>
-	Consumable.create({ id, name, type, stats, groupKey, groupName });
+	Consumable.create({ id, name, type, unitStats: UnitStats.create({ stats }), groupKey, groupName });
 const elixir = grouped(ConsumableType.ConsumableTypeElixir);
 const scroll = grouped(ConsumableType.ConsumableTypeScroll);
 const other = grouped(ConsumableType.ConsumableTypeOther);
@@ -46,7 +47,13 @@ const food = grouped(ConsumableType.ConsumableTypeFood);
 const meleeHit = (food: Consumable) =>
 	Consumable.create({
 		...food,
-		pseudoStats: Object.assign(new Array<number>(36).fill(0), { [PseudoStat.PseudoStatMeleeHitPercent]: 2, [PseudoStat.PseudoStatRangedHitPercent]: 2 }),
+		unitStats: UnitStats.create({
+			...food.unitStats,
+			pseudoStats: Object.assign(new Array<number>(36).fill(0), {
+				[PseudoStat.PseudoStatMeleeHitPercent]: 2,
+				[PseudoStat.PseudoStatRangedHitPercent]: 2,
+			}),
+		}),
 	});
 const during = (holiday: string, consumable: Consumable) => Consumable.create({ ...consumable, holiday });
 
@@ -58,23 +65,34 @@ const CONSUMABLES = [
 		categoryId: 4,
 		itemEffects: [onUse(4)],
 		classAllowlist: [Class.ClassWarrior, Class.ClassDruid],
-		stats: strength(60),
+		unitStats: UnitStats.create({ stats: strength(60) }),
 		potionClasses: [PotionClass.PotionClassResource, PotionClass.PotionClassOffensive],
 	}),
 	Consumable.create({ id: 9421, name: 'Major Healthstone', type: ConsumableType.ConsumableTypeConjured, categoryId: 1153, itemEffects: [onUse(1153)] }),
-	Consumable.create({ id: 13510, name: 'Flask of the Titans', type: ConsumableType.ConsumableTypeFlask, stats: strength(10) }),
+	Consumable.create({
+		id: 13510,
+		name: 'Flask of the Titans',
+		type: ConsumableType.ConsumableTypeFlask,
+		unitStats: UnitStats.create({ stats: strength(10) }),
+	}),
 	elixir(9206, 'Elixir of Greater Strength', strength(25), '29/0', 'Strength'),
 	elixir(6662, 'Elixir of Giant Growth', strength(8), '29/0', 'Strength'),
 	elixir(3383, 'Elixir of Wisdom', statArray(Stat.StatIntellect, 6), '29/3', 'Intellect'),
 	elixir(12820, 'Winterfall Firewater', statArray(Stat.StatAttackPower, 35), '99/0', 'Attack Power'),
-	Consumable.create({ id: 12451, name: 'Juju Power', type: ConsumableType.ConsumableTypeUnknown, stats: strength(30), countsWithElixirs: true }),
+	Consumable.create({
+		id: 12451,
+		name: 'Juju Power',
+		type: ConsumableType.ConsumableTypeUnknown,
+		unitStats: UnitStats.create({ stats: strength(30) }),
+		countsWithElixirs: true,
+	}),
 	Consumable.create({
 		id: 238637,
 		name: 'Prowler Steak',
 		type: ConsumableType.ConsumableTypeFood,
 		categoryId: 11,
 		itemEffects: [onUse(11)],
-		stats: strength(20),
+		unitStats: UnitStats.create({ stats: strength(20) }),
 	}),
 	Consumable.create({
 		id: 18588,
@@ -107,10 +125,23 @@ const CONSUMABLES = [
 	during('Love is in the Air', meleeHit(other(22237, 'Dark Desire', [], 'Hit food', 'Hit food'))),
 	during(
 		'Midsummer Fire Festival',
-		Consumable.create({ id: 23326, name: 'Midsummer Sausage', type: ConsumableType.ConsumableTypeOther, stats: statArray(Stat.StatSpellDamage, 23) }),
+		Consumable.create({
+			id: 23326,
+			name: 'Midsummer Sausage',
+			type: ConsumableType.ConsumableTypeOther,
+			unitStats: UnitStats.create({ stats: statArray(Stat.StatSpellDamage, 23) }),
+		}),
 	),
 	Consumable.create({ id: 4376, name: 'Flame Deflector', type: ConsumableType.ConsumableTypeDevice, potionClasses: [PotionClass.PotionClassDefensive] }),
 	Consumable.create({ id: 1400, name: 'Swiftfeather Token', type: ConsumableType.ConsumableTypeOther, potionClasses: [PotionClass.PotionClassOffensive] }),
+	Consumable.create({
+		id: 8956,
+		name: 'Oil of Immolation',
+		type: ConsumableType.ConsumableTypeOther,
+		lvl: 31,
+		potionClasses: [PotionClass.PotionClassOffensive],
+		damages: true,
+	}),
 ];
 
 const db = { getConsumables: () => CONSUMABLES, getSpellEffect: () => undefined } as unknown as Database;
@@ -225,8 +256,8 @@ describe('consumeConfigs', () => {
 		const configs = consumeConfigs(player, db);
 		expect(offered(configs.conjured, player)).toEqual([]);
 		expect(offered(configs.flask, player)).toEqual([13510]);
-		expect(configs.elixirs.map(config => offered(config, player))).toEqual([[6662, 9206], [], [12820]]);
-		expect(configs.scrolls.map(config => offered(config, player))).toEqual([[2289, 10310], []]);
+		expect(configs.elixirs.map(config => offered(config, player))).toEqual([[12451, 9206, 6662], [], [12820]]);
+		expect(configs.scrolls.map(config => offered(config, player))).toEqual([[10310, 2289], []]);
 		expect(offered(configs.food, player)).toEqual([238637]);
 		expect(configs.foodGroups.map(config => offered(config, player))).toEqual([[]]);
 		expect(configs.miscGroups.map(config => offered(config, player))).toEqual([[8410]]);
@@ -234,7 +265,7 @@ describe('consumeConfigs', () => {
 		expect(toggled(configs.holiday, player)).toEqual([]);
 		expect(offered(configs.explosive, player)).toEqual([18588]);
 		expect(toggled(configs.explosiveExtras, player)).toEqual([10646]);
-		expect(toggled(misc(configs), player)).toEqual([12451, 4376]);
+		expect(toggled(misc(configs), player)).toEqual([8956, 4376]);
 	});
 
 	it('hides a consumable below the minimum level set for its type only', () => {
@@ -255,7 +286,14 @@ describe('consumeConfigs', () => {
 
 	describe('order', () => {
 		const potion = (id: number, name: string, lvl: number, stats: Array<number> = []) =>
-			Consumable.create({ id, name, type: ConsumableType.ConsumableTypePotion, lvl, stats, potionClasses: [PotionClass.PotionClassOffensive] });
+			Consumable.create({
+				id,
+				name,
+				type: ConsumableType.ConsumableTypePotion,
+				lvl,
+				unitStats: UnitStats.create({ stats }),
+				potionClasses: [PotionClass.PotionClassOffensive],
+			});
 		const agility = (value: number) => statArray(Stat.StatAgility, value);
 		const epStats = [Stat.StatStrength, Stat.StatAgility];
 
@@ -270,6 +308,23 @@ describe('consumeConfigs', () => {
 			const config = consumeConfigs(player, potions).offensivePotion;
 			expect(iconEnumValues(config, player)[0].value).toBe(0);
 			expect(offered(config, player)).toEqual([4, 3, 2, 1]);
+		});
+
+		it("orders a group's picker by the stat its consumables share before their EP, the Jujus among them", () => {
+			const strengthDb = dbOf([
+				elixir(250350, 'Elixir of Ferocity', Object.assign(strength(18), { [Stat.StatAgility]: 18 }), '29/0', 'Strength'),
+				elixir(13453, 'Elixir of Brute Force', Object.assign(strength(18), { [Stat.StatStamina]: 18 }), '29/0', 'Strength'),
+				elixir(9206, 'Elixir of Greater Strength', strength(25), '29/0', 'Strength'),
+				Consumable.create({
+					id: 12451,
+					name: 'Juju Power',
+					type: ConsumableType.ConsumableTypeUnknown,
+					unitStats: UnitStats.create({ stats: strength(30) }),
+					countsWithElixirs: true,
+				}),
+			]);
+			const { player } = playerOf({ epStats, epWeights: Stats.fromMap({ [Stat.StatStrength]: 1, [Stat.StatAgility]: 1 }) });
+			expect(offered(consumeConfigs(player, strengthDb).elixirs[0], player)).toEqual([12451, 9206, 250350, 13453]);
 		});
 
 		it('orders an equal EP by level, highest first, then by name', () => {
@@ -291,11 +346,11 @@ describe('consumeConfigs', () => {
 		it("orders again when the target's mob type or the zone changes, on the configs already built", () => {
 			const slaying = Consumable.create({
 				...potion(1, 'Slaying', 0),
-				mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeDemon], stats: { [Stat.StatStrength]: 20 } })],
+				mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeDemon], unitStats: Stats.fromMap({ [Stat.StatStrength]: 20 }).toProto() })],
 			});
 			const natural = Consumable.create({
 				...potion(2, 'Natural', 0, strength(5)),
-				zoneStats: [ZoneStats.create({ zoneIds: [101, 102], stats: { [Stat.StatStrength]: 20 } })],
+				zoneStats: [ZoneStats.create({ zoneIds: [101, 102], unitStats: Stats.fromMap({ [Stat.StatStrength]: 20 }).toProto() })],
 			});
 			const potions = dbOf([slaying, natural, potion(3, 'Strong', 0, strength(10))]);
 			const { player, state } = playerOf({ epWeights: Stats.fromMap({ [Stat.StatStrength]: 1 }) });
@@ -414,7 +469,7 @@ describe('consumeConfigs', () => {
 		const { player, state } = playerOf({ epStats: [Stat.StatStrength, Stat.StatStamina] });
 		const configs = consumeConfigs(player, db);
 		const [rum] = configs.foodGroups;
-		expect(offered(rum, player)).toEqual([18269, 21151]);
+		expect(offered(rum, player)).toEqual([21151, 18269]);
 		expect(offered(configs.food, player)).toEqual([238637]);
 		expect(toggled(misc(configs), player)).not.toContain(18269);
 		configs.food.setValue(player, 238637);
@@ -428,15 +483,15 @@ describe('consumeConfigs', () => {
 		expect(iconEnumPickerShown(consumeConfigs(weighed, db).foodGroups[0], weighed)).toBe(false);
 		const { player } = playerOf({ displayStats: [UnitStat.fromStat(Stat.StatStamina)] });
 		const configs = consumeConfigs(player, db);
-		expect(offered(configs.foodGroups[0], player)).toEqual([18269, 21151]);
-		expect(configs.scrolls.map(config => offered(config, player))).toEqual([[2289, 10310], [1180]]);
+		expect(offered(configs.foodGroups[0], player)).toEqual([21151, 18269]);
+		expect(configs.scrolls.map(config => offered(config, player))).toEqual([[10310, 2289], [1180]]);
 	});
 
 	it('splits the miscellaneous row as the generator classes each consumable', () => {
 		const { player } = playerOf();
 		const { miscOffensive, miscDefensive } = consumeConfigs(player, db);
 		expect(miscDefensive.map(toggle => toggle.consumable.id)).toEqual([4376]);
-		expect(miscOffensive.map(toggle => toggle.consumable.id)).toEqual([12451, 1400]);
+		expect(miscOffensive.map(toggle => toggle.consumable.id)).toEqual([1400, 8956]);
 	});
 
 	it('offers Dragonbreath Chili beside the food to the specs that hit in melee', () => {
@@ -509,20 +564,27 @@ describe('consumeConfigs', () => {
 		expect([state.consumes.flaskId, state.consumes.elixirIds]).toEqual([13510, [9206, 12820]]);
 	});
 
-	it('picks an elixir group member into the elixir ids, and Juju Power beside it from the miscellaneous row into the extra ids', () => {
+	it('picks Juju Power from the Strength picker into the extra ids, in place of the Strength elixir', () => {
 		const { player, state } = playerOf({ consumes: ConsumesSpec.create({ extraIds: [4376] }) });
 		const configs = consumeConfigs(player, db);
 		const [strengthGroup] = configs.elixirs;
-		const juju = misc(configs).find(toggle => toggle.consumable.id === 12451)!;
 		strengthGroup.setValue(player, 9206);
-		juju.setValue(player, true);
-		expect([state.consumes.elixirIds, state.consumes.extraIds]).toEqual([[9206], [4376, 12451]]);
-		juju.setValue(player, false);
+		strengthGroup.setValue(player, 12451);
+		expect([state.consumes.elixirIds, state.consumes.extraIds]).toEqual([[], [4376, 12451]]);
+		strengthGroup.setValue(player, 9206);
 		expect([state.consumes.elixirIds, state.consumes.extraIds]).toEqual([[9206], [4376]]);
 
-		state.consumes = ConsumesSpec.create({ elixirIds: [9206, 12451] });
-		expect(juju.getValue(player)).toBe(true);
-		juju.setValue(player, false);
+		state.consumes = ConsumesSpec.create({ extraIds: [12451] });
+		expect(strengthGroup.getValue(player)).toBe(12451);
+		strengthGroup.setValue(player, 0);
+		expect([state.consumes.elixirIds, state.consumes.extraIds]).toEqual([[], []]);
+	});
+
+	it('reads a toggle as picked from the elixir ids, and takes it out of both lists when unpicked', () => {
+		const { player, state } = playerOf({ consumes: ConsumesSpec.create({ elixirIds: [9206, 1400] }) });
+		const token = misc(consumeConfigs(player, db)).find(toggle => toggle.consumable.id === 1400)!;
+		expect(token.getValue(player)).toBe(true);
+		token.setValue(player, false);
 		expect([state.consumes.elixirIds, state.consumes.extraIds]).toEqual([[9206], []]);
 	});
 
@@ -566,7 +628,7 @@ describe('consumeConfigs', () => {
 
 		const rogue = playerOf({ cls: Class.ClassRogue, mainHand: dagger }).player;
 		const rogueConfigs = consumeConfigs(rogue, rankDb);
-		expect(offered(rogueConfigs.scrolls[0], rogue)).toEqual([2289, 10310]);
+		expect(offered(rogueConfigs.scrolls[0], rogue)).toEqual([10310, 2289]);
 		expect(offered(rogueConfigs.mhImbue, rogue)).toEqual([12643]);
 		expect(offered(rogueConfigs.mhWeaponImbue, rogue)).toEqual([8928, 8927]);
 	});
@@ -588,7 +650,7 @@ describe('consumeConfigs under the consumables stat filter', () => {
 		getConsumables: () => [
 			...CONSUMABLES,
 			elixir(9187, 'Elixir of Greater Agility', agility, '29/1', 'Agility'),
-			Consumable.create({ id: 21023, name: 'Agility Snack', type: ConsumableType.ConsumableTypeOther, stats: agility }),
+			Consumable.create({ id: 21023, name: 'Agility Snack', type: ConsumableType.ConsumableTypeOther, unitStats: UnitStats.create({ stats: agility }) }),
 		],
 		getSpellEffect: () => undefined,
 	} as unknown as Database;
@@ -628,7 +690,7 @@ describe('consumeConfigs under the consumables stat filter', () => {
 		state.filters = hiding(player, agilityDb, Stat.StatAgility);
 		expect(offered(configs.elixirs[1], player)).toEqual([]);
 		expect(toggled(misc(configs), player)).not.toContain(21023);
-		expect(offered(configs.elixirs[0], player)).toEqual([6662, 9206]);
+		expect(offered(configs.elixirs[0], player)).toEqual([12451, 9206, 6662]);
 	});
 
 	it('reads the filters without copying them on each offer check', () => {
@@ -713,14 +775,21 @@ describe('consumeConfigs under the consumables stat filter', () => {
 
 describe('consumeConfigs on outclassed foods', () => {
 	const meal = (id: number, name: string, lvl: number, granted: Array<number>, rest: Partial<Consumable> = {}) =>
-		Consumable.create({ id, name, type: ConsumableType.ConsumableTypeFood, lvl, stats: granted, ...rest });
+		Consumable.create({
+			id,
+			name,
+			type: ConsumableType.ConsumableTypeFood,
+			lvl,
+			...rest,
+			unitStats: UnitStats.create({ ...rest.unitStats, stats: granted }),
+		});
 	const eater = (state: Partial<PlayerState> = {}) => playerOf({ epStats: [Stat.StatStrength, Stat.StatStamina, Stat.StatAttackPower], ...state });
 	const showingAll = DatabaseFilters.create({ showAllFood: true });
 	const hearty = meal(1, 'Hearty Stew', 20, Object.assign(strength(10), { [Stat.StatStamina]: 10 }));
 	const plain = meal(2, 'Plain Steak', 30, strength(10));
 	const tough = meal(3, 'Tough Jerky', 10, statArray(Stat.StatStamina, 12));
 	const keen = meal(4, 'Keen Fish', 5, strength(5), {
-		pseudoStats: Object.assign(new Array<number>(36).fill(0), { [PseudoStat.PseudoStatMeleeHitPercent]: 1 }),
+		unitStats: UnitStats.create({ pseudoStats: Object.assign(new Array<number>(36).fill(0), { [PseudoStat.PseudoStatMeleeHitPercent]: 1 }) }),
 	});
 	const foods = dbOf([hearty, plain, tough, keen]);
 
@@ -772,16 +841,18 @@ describe('consumeConfigs on outclassed foods', () => {
 
 	it('neither hides nor is hidden by a food granting a stat only against some mob types or in some zones', () => {
 		const slaying = meal(5, 'Slaying Pie', 40, strength(20), {
-			mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeDemon], stats: { [Stat.StatStrength]: 20 } })],
+			mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeDemon], unitStats: Stats.fromMap({ [Stat.StatStrength]: 20 }).toProto() })],
 		});
-		const local = meal(6, 'Local Bread', 1, strength(5), { zoneStats: [ZoneStats.create({ zoneIds: [101], stats: { [Stat.StatStrength]: 20 } })] });
+		const local = meal(6, 'Local Bread', 1, strength(5), {
+			zoneStats: [ZoneStats.create({ zoneIds: [101], unitStats: Stats.fromMap({ [Stat.StatStrength]: 20 }).toProto() })],
+		});
 		const { player } = eater();
 		expect(offered(consumeConfigs(player, dbOf([slaying, plain, local])).food, player)).toEqual([5, 2, 6]);
 	});
 
 	it('leaves the other pickers offering what another of theirs outclasses', () => {
 		const flask = (id: number, name: string, granted: Array<number>) =>
-			Consumable.create({ id, name, type: ConsumableType.ConsumableTypeFlask, stats: granted });
+			Consumable.create({ id, name, type: ConsumableType.ConsumableTypeFlask, unitStats: UnitStats.create({ stats: granted }) });
 		const { player } = eater();
 		expect(offered(consumeConfigs(player, dbOf([flask(1, 'Great Flask', strength(20)), flask(2, 'Small Flask', strength(10))])).flask, player)).toEqual([
 			1, 2,
@@ -797,12 +868,18 @@ describe('consumeConfigs on picks that add nothing', () => {
 		[PseudoStat.PseudoStatRangedCritPercent]: 2,
 	});
 	const critElixir = (id: number, name: string, granted: Array<number>) =>
-		Consumable.create({ ...elixir(id, name, granted, '290/0', 'Critical Strike'), pseudoStats: crit });
+		Consumable.create({ ...elixir(id, name, granted, '290/0', 'Critical Strike'), unitStats: UnitStats.create({ stats: granted, pseudoStats: crit }) });
 	const stackingDb = {
 		getConsumables: () => [
 			elixir(250350, 'Elixir of Ferocity', stats({ [Stat.StatStrength]: 18, [Stat.StatAgility]: 18 }), '29/0', 'Strength'),
 			critElixir(13452, 'Elixir of the Mongoose', stats({ [Stat.StatAgility]: 25 })),
-			Consumable.create({ id: 12451, name: 'Juju Power', type: ConsumableType.ConsumableTypeUnknown, stats: strength(30), countsWithElixirs: true }),
+			Consumable.create({
+				id: 12451,
+				name: 'Juju Power',
+				type: ConsumableType.ConsumableTypeUnknown,
+				unitStats: UnitStats.create({ stats: strength(30) }),
+				countsWithElixirs: true,
+			}),
 			critElixir(250351, 'Elixir of the Grizzly', strength(25)),
 			elixir(9206, 'Elixir of Greater Strength', strength(25), '29/0', 'Strength'),
 			elixir(6662, 'Elixir of Giant Growth', strength(8), '29/0', 'Strength'),
@@ -813,7 +890,7 @@ describe('consumeConfigs on picks that add nothing', () => {
 				id: 5206,
 				name: 'Bogling Root',
 				type: ConsumableType.ConsumableTypeOther,
-				stats: stats({ [Stat.StatPhysicalDamage]: 1 }),
+				unitStats: UnitStats.create({ stats: stats({ [Stat.StatPhysicalDamage]: 1 }) }),
 				countsWithElixirs: true,
 			}),
 			elixir(22192, 'Bloodkelp Elixir of Dodging', [], '0/0', 'Other'),
@@ -826,6 +903,11 @@ describe('consumeConfigs on picks that add nothing', () => {
 			elixir(13445, 'Elixir of Greater Defense', stats({ [Stat.StatArmorNoMods]: 450 }), '674/1', 'Armor'),
 			scroll(10310, 'Scroll of Strength IV', strength(17), 'scroll 29/0', 'Strength'),
 			scroll(10308, 'Scroll of Intellect IV', stats({ [Stat.StatIntellect]: 16 }), 'scroll 29/3', 'Intellect'),
+			Consumable.create({
+				...scroll(277493, 'Scroll of Cat Familiar', stats({ [Stat.StatIntellect]: 12 }), 'Familiar', 'Familiar'),
+				classAllowlist: [Class.ClassMage],
+				stacksWithElixirs: true,
+			}),
 		],
 		getSpellEffect: () => undefined,
 	} as unknown as Database;
@@ -834,10 +916,10 @@ describe('consumeConfigs on picks that add nothing', () => {
 		extraIds: Array<number> = [],
 		raidBuffs = RaidBuffs.create(),
 		cls = Class.ClassWarrior,
-		more: Partial<PlayerState> = {},
+		{ db = stackingDb, ...more }: Partial<PlayerState> & { db?: Database } = {},
 	) => {
 		const { player, state } = playerOf({ consumes: ConsumesSpec.create({ elixirIds, extraIds }), raidBuffs, cls, ...more });
-		const configs = consumeConfigs(player, stackingDb);
+		const configs = consumeConfigs(player, db);
 		const groupNamed = (name: string) => configs.elixirs.find(config => config.tooltip === name)!;
 		// The badge of the consumable's dropdown, undefined unless it is the pick its group shows, or of its toggle in the
 		// miscellaneous row, undefined unless it is picked.
@@ -925,6 +1007,31 @@ describe('consumeConfigs on picks that add nothing', () => {
 		expect(overwrittenBy(250351)).toBeUndefined();
 	});
 
+	it('names a percent on all three channels of a rating as the rating', () => {
+		const percents = {
+			[PseudoStat.PseudoStatMeleeHitPercent]: 1,
+			[PseudoStat.PseudoStatRangedHitPercent]: 1,
+			[PseudoStat.PseudoStatSpellHitPercent]: 1,
+			[PseudoStat.PseudoStatMeleeCritPercent]: 2,
+			[PseudoStat.PseudoStatRangedCritPercent]: 2,
+			[PseudoStat.PseudoStatSpellCritPercent]: 2,
+			[PseudoStat.PseudoStatMeleeHastePercent]: 3,
+			[PseudoStat.PseudoStatRangedHastePercent]: 3,
+			[PseudoStat.PseudoStatSpellHastePercent]: 3,
+		};
+		const percentElixir = (id: number, name: string, groupKey: string) =>
+			Consumable.create({
+				...elixir(id, name, [], groupKey, name),
+				unitStats: UnitStats.create({ pseudoStats: Stats.fromMap({}, percents).toProto().pseudoStats }),
+			});
+		const db = {
+			getConsumables: () => [percentElixir(1, 'First Elixir', 'a'), percentElixir(2, 'Second Elixir', 'b')],
+			getSpellEffect: () => undefined,
+		} as unknown as Database;
+		const { overwrittenBy } = picking([1, 2], [], RaidBuffs.create(), Class.ClassWarrior, { db });
+		expect(overwrittenBy(2)).toBe('Hit, Crit, and Haste overwritten by First Elixir');
+	});
+
 	it('marks Elixir of the Grizzly beside Juju Power as partly overwritten, its crit still counting', () => {
 		const { overwrittenBy, partly } = picking([250351], [12451]);
 		expect(overwrittenBy(250351)).toBe('Strength overwritten by Juju Power');
@@ -948,17 +1055,11 @@ describe('consumeConfigs on picks that add nothing', () => {
 		expect(grizzly.groupNamed('Strength').overwritten!(grizzly.player, 250350)?.tooltip).toBe('Strength overwritten by Elixir of the Grizzly');
 	});
 
-	it('badges a miscellaneous toggle that counts with the elixirs as if it were picked, before it is', () => {
-		const { player, configs } = picking([247755, 250351]);
-		const toggleOf = (id: number) => misc(configs).find(toggle => toggle.consumable.id === id)!;
-		expect(toggleOf(5206).getValue(player)).toBe(false);
-		expect(toggleOf(5206).overwritten!(player, false)).toEqual({ tooltip: 'Bonus Weapon Damage overwritten by Elixir of Minor Force', partly: false });
-		expect(toggleOf(12451).overwritten!(player, false)).toBeUndefined();
-		expect(
-			misc(configs)
-				.filter(toggle => toggle.overwritten)
-				.map(toggle => toggle.consumable.id),
-		).toEqual([12451, 5206]);
+	it('offers Juju Power in the Strength picker and Bogling Root in the Physical Damage picker, leaving no miscellaneous toggle', () => {
+		const { player, configs, groupNamed } = picking([247755, 250351]);
+		expect(iconEnumValues(groupNamed('Strength'), player).map(value => value.value)).toContain(12451);
+		expect(iconEnumValues(groupNamed('Physical Damage'), player).map(value => value.value)).toContain(5206);
+		expect(misc(configs)).toEqual([]);
 	});
 
 	it('reads only the first pick of each group, as the sim selects them', () => {
@@ -1005,6 +1106,14 @@ describe('consumeConfigs on picks that add nothing', () => {
 		const mage = picking([3383], [10308], RaidBuffs.create(), Class.ClassMage);
 		expect(mage.overwrittenBy(10308)).toBe('Intellect overwritten by Arcane Intellect');
 		expect(mage.overwrittenBy(3383)).toBe('Intellect overwritten by Arcane Intellect');
+	});
+
+	it('leaves Scroll of Cat Familiar unmarked under Arcane Intellect, and the Intellect elixir and scroll marked as before', () => {
+		const mage = picking([3383], [10308, 277493], RaidBuffs.create(), Class.ClassMage);
+		expect(mage.overwrittenBy(277493)).toBeUndefined();
+		expect(mage.overwrittenBy(10308)).toBe('Intellect overwritten by Arcane Intellect');
+		expect(mage.overwrittenBy(3383)).toBe('Intellect overwritten by Arcane Intellect');
+		expect(mage.configs.scrolls.map(config => config.tooltip)).toContain('Familiar');
 	});
 
 	it('leaves a scroll unmarked under Mark of the Wild, which stacks with the scrolls', () => {

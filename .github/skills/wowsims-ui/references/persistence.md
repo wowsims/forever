@@ -20,11 +20,20 @@ back the character-stat recomputation until the load ends and then runs it once:
 2. saved settings from `env.storage`, read with `fromJsonStringLenient` (`ui/sim/proto/lenient_json.ts`). A plain
    `ignoreUnknownFields` read leaves a oneof holding an enum name the protos do not list with an undefined value, and
    the next `toBinary` throws. Parse failures are warned and swallowed, so a corrupt blob cannot brick the page.
-3. the URL-hash link, via `tryParseUrlLocation(env.location)`. It comes after step 2 so that a partial link (rotation
-   only, say) keeps the saved settings for the other categories. `withViewerStatFilters` puts the viewer's stat
-   filters into the link's envelope first.
-4. `env.location.setHash('')`
-5. `player.setName('Player')`
+3. `player.setName('Player')`
+4. the URL-hash link, held back. The `Sim` constructor decodes it with `tryParseUrlLocation(env.location)` into
+   `sim.linkedSettings`. `withViewerStatFilters` puts the viewer's stat filters into its envelope, and its player name
+   becomes `'Player'`. The load applies the link's categories on trial over the saved settings, keeps the ones that
+   change something, then restores the loaded state. A partial link (rotation only, say) is measured against the saved
+   settings for its own categories only.
+5. If the link changes nothing, `env.location.setHash('')`. Otherwise the load offers the changed categories through
+   `opts.linkImport` (`ui/sim/state/link_import_prompt.ts`), and `LinkImportDialog` asks the user. The answer applies
+   the ticked categories, or nothing on cancel. Then it clears the hash and the offer. An offer is answered once.
+   In the browser, an empty hash leaves no bare `#` in the address and keeps the query string.
+   `SimHostObject` runs `repairTargetInputs` after `applyDefaults` and after every `fromProto` that loads the encounter.
+   That covers the defaults, the saved settings, the answered link and the imports. `SimHostObject` runs
+   `applyTargetDummies` (`ui/features/encounter/model/target_dummies.ts`) after every `fromProto` that loads the
+   External settings. The link trial and an External import then keep only a dummy count the spec may use.
 6. `opts.autosaveSubscribe(schedulePersist)`, last, so initialization does not re-store what it just loaded
 7. `opts.statWeightSettings.load()`, then `opts.statSweepSettings.load()`
 
@@ -56,17 +65,39 @@ build and apply `IndividualSimSettings`. `SimHostObject.toProto` / `fromProto` w
 the store: `IndividualSimSerializationContext` also carries the gear-optimizer settings and the EP reference-stat
 selections. There are no load-time migrations of older envelopes.
 
-Category filtering is shared with link import through `SimSettingCategories`. `LINK_DEFAULT_CATEGORIES`
-(`sim_links.ts`) is every category except `UISettings`, so show-flags and language do not travel in a link.
+A load of the UISettings category sets all three EP reference stats from the envelope. Each has a `has_*_ref_stat`
+flag, because Strength is the enum's zero. A stat whose flag is set loads as written. Without the flag a zero reads
+as unset (`envelopeRefStat` in `serialization.ts`). An unset one loads the spec's default from `defaultRefStats`
+(`ui/features/settings/model/apply_defaults.ts`), or none. `applyIndividualDefaults` sets all three from the same
+defaults. So the restore after a link trial, and its fallback to the saved settings, need no snapshot of them.
 
-**Stat filters belong to the viewer.** `DatabaseFilters.stat_filters` never travels. The link and JSON exporters
-(`ui/features/import-export/exporters/link.ts`, `ui/features/import-export/exporters/json.ts`) strip it with
-`withoutStatFilters` whatever the categories. The JSON importer (`ui/features/import-export/importers/json.ts`)
+Category filtering is shared with link import through `SimSettingCategories`. `LINK_DEFAULT_CATEGORIES`
+(`sim_links.ts`) is every category except `UISettings` and `Batch`, so show-flags and language do not travel in a link.
+`Batch` is the batch tab's selection and the enchant presets, which only the JSON and SIML exports write and their
+imports load. The envelope functions never touch it (`wowsims-bulk-sim` §The selection in a JSON or SIML file).
+
+**Stat filters belong to the viewer.** `DatabaseFilters.stat_filters` never travels. The link, JSON and SIML exporters
+strip it with `withoutStatFilters` whatever the categories: `ui/features/import-export/exporters/link.ts`, and
+`exportedSettings` in `ui/features/import-export/exporters/json.ts` for both file exports. The JSON importer (`ui/features/import-export/importers/json.ts`)
 and the link import write the viewer's filters into the envelope with `withViewerStatFilters` before `fromProto`.
 Both helpers change the envelope they are given and return it. An envelope without filters needs nothing, since the
 defaults it loads keep the viewer's. The autosaved envelope keeps them. There are five per-panel filters (EP,
 character stats, buffs, debuffs, consumables). An unset one means the spec default. A pick a filter hides stays
 offered, dimmed with a kept badge. Restore defaults keeps the filters.
+
+## Older saved entries
+
+A saved panel marks an entry active when its codec's JSON equals the live value's, so an entry stored in an older form
+never matches. A codec's `migrate` brings the stored JSON up to the current form before `fromJson` reads it, and
+`useSavedData` writes the result back where it changed. A migration rewrites only the part the older form gets
+wrong and leaves the rest as stored, the fields the codec skips included. An entry the codec rejects stays as stored.
+
+The gear, EP weights and settings codecs migrate the `UnitStats` they hold through `currentUnitStatsJson`
+(`ui/sim/proto/stats.ts`): the current proto version and every stat and pseudo stat. A pseudo stat appended at the end
+raises no version, so the migration checks the stats' form and ignores the version. Restamping the version is safe while
+`Stat` and `PseudoStat` only grow at the end. Stats a newer build wrote stay as stored, whether they carry a higher
+version or more stats or pseudo stats. This build would cut what it does not know. A stale tab and a fresh one would
+then rewrite each other on every storage event. The talents, rotation and encounter entries hold no `UnitStats`.
 
 ## Moving saved entries between browsers
 

@@ -21,7 +21,6 @@ import (
 	"github.com/wowsims/forever/tools"
 	"github.com/wowsims/forever/tools/database"
 	"github.com/wowsims/forever/tools/database/dbc"
-	"github.com/wowsims/forever/tools/database/overrides"
 	googleProto "google.golang.org/protobuf/proto"
 )
 
@@ -29,9 +28,10 @@ import (
 // go run ./tools/database/gen_db -outDir=assets -gen=atlasloot
 // go run ./tools/database/gen_db -outDir=assets -gen=questie
 // go run ./tools/database/gen_db -outDir=assets -gen=db
+// go run ./tools/database/gen_db -outDir=assets -gen=tooltips
 
 var outDir = flag.String("outDir", "assets", "Path to output directory for writing generated .go files.")
-var genAsset = flag.String("gen", "", "Asset to generate. Valid values are 'db', 'atlasloot', 'questie' and 'go-to-ts'")
+var genAsset = flag.String("gen", "", "Asset to generate. Valid values are 'db', 'tooltips', 'atlasloot', 'questie' and 'go-to-ts'")
 var dbPath = flag.String("dbPath", "./tools/database/wowsims.db", "Location of the wowsims.db file produced by tools/db2tool")
 var classes = flag.String("classes", "", "Write the talent files of these classes only (comma-separated package names, all or none, as gen_spelldata -classes); the item database is always written")
 
@@ -90,6 +90,30 @@ func main() {
 		questieDB.WriteJson(fmt.Sprintf("%s/questie_db.json", inputsDir))
 		database.WriteQuestieQuests(fmt.Sprintf("%s/questie_quests.json", inputsDir), questieQuests)
 		return
+	} else if *genAsset == "tooltips" {
+		// The tooltips alone, which -gen=db writes too: the parser reads the spells, their effects and the enchants
+		// from the game files database the overrides have run on, and the item sell prices need the price tables.
+		helper, err := database.NewDBHelper()
+		if err != nil {
+			log.Fatalf("failed to initialize database: %v", err)
+		}
+		defer helper.Close()
+		if err := database.RequireItemPriceTables(helper); err != nil {
+			log.Fatalf("%v", err)
+		}
+		if err := database.RunOverrides(helper, "tools/database/overrides"); err != nil {
+			log.Fatalf("failed to run overrides: %v", err)
+		}
+		var g errgroup.Group
+		writeDBCInputs(&g, helper, inputsDir)
+		g.Go(func() error { _, err := database.LoadAndWriteConsumables(helper, inputsDir); return err })
+		if err := g.Wait(); err != nil {
+			log.Fatalf("failed to write the game files tables: %v", err)
+		}
+		db := database.ReadDatabaseFromJson(tools.ReadFile(fmt.Sprintf("%s/db.json", dbDir)))
+		leftovers := database.ReadDatabaseFromJson(tools.ReadFile(fmt.Sprintf("%s/leftover_db.json", dbDir)))
+		writeTooltips(helper, dbc.GetDBC(), dbDir, inputsDir, db.ToUIProto(), leftovers.ToUIProto())
+		return
 	} else if *genAsset != "db" {
 		panic("Invalid gen value")
 	}
@@ -112,6 +136,9 @@ func main() {
 	if err := database.RequireCommittedHotfixes(helper, only); err != nil {
 		log.Fatalf("hotfixes: %v", err)
 	}
+	if err := database.RequireItemPriceTables(helper); err != nil {
+		log.Fatalf("%v", err)
+	}
 
 	if err := database.RunOverrides(helper, "tools/database/overrides"); err != nil {
 		log.Fatalf("failed to run overrides: %v", err)
@@ -132,29 +159,16 @@ func main() {
 		raidZoneMaps    map[int32]int32
 		spellReagents   map[int32][]int32
 		spellRecipes    map[int32][]int32
+		learnedSpells   map[int32]int32
 		dungeonZones    map[int32]bool
 		areaNames       map[int32]string
 		setListedItems  map[int32]bool
+		tierTokenPieces map[int32][]int32
 		iconsMap        map[int]string
 		icons           map[int]database.SpellIcon
 	)
 	var g errgroup.Group
-	g.Go(func() error { _, err := database.LoadAndWriteRawRandomSuffixes(helper, inputsDir); return err })
-	g.Go(func() error {
-		_, err := database.LoadAndWriteRawItems(helper, database.SimItemFilter(core.CharacterLevel), inputsDir)
-		return err
-	})
-	g.Go(func() error { _, err := database.LoadAndWriteRandomPropAllocations(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteRawEnchants(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteRawSpellEffects(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteItemDamageTables(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteItemArmorTotal(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteItemArmorQuality(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteItemArmorShield(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteArmorLocation(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteItemEffects(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteItemSetSpells(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteSpells(helper, inputsDir); return err })
+	writeDBCInputs(&g, helper, inputsDir)
 	g.Go(func() (err error) { consumables, err = database.LoadAndWriteConsumables(helper, inputsDir); return })
 	g.Go(func() (err error) {
 		dropSources, names, err = database.LoadAndWriteDropSources(helper, inputsDir)
@@ -176,16 +190,22 @@ func main() {
 	g.Go(func() (err error) { raidZoneMaps, err = database.LoadRaidZoneMaps(helper); return })
 	g.Go(func() (err error) { spellReagents, err = database.LoadSpellReagents(helper); return })
 	g.Go(func() (err error) { spellRecipes, err = database.LoadSpellRecipes(helper); return })
+	g.Go(func() (err error) { learnedSpells, err = database.LoadLearnedSpells(helper); return })
 	g.Go(func() (err error) { dungeonZones, err = database.LoadDungeonZoneIDs(helper); return })
 	g.Go(func() (err error) { areaNames, err = database.LoadAreaTableNames(helper); return })
 	g.Go(func() (err error) { setListedItems, err = database.LoadItemSetListedItems(helper); return })
+	g.Go(func() (err error) { tierTokenPieces, err = database.LoadTierTokenPieces(helper); return })
 	g.Go(func() (err error) { iconsMap, err = database.LoadArtTexturePaths(database.ListfilePath); return })
 	if err := g.Wait(); err != nil {
 		panic(fmt.Sprintf("Error loading DBC data %v", err))
 	}
 
 	raidZones := core.MapMap(raidZoneMaps, func(zone, _ int32) (int32, bool) { return zone, true })
-	if err := database.AddRaidBossDrops(atlaslootDB); err != nil {
+	raidBossDrops, err := database.ResolveRaidBossDrops(tierTokenPieces)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if err := database.AddRaidBossDrops(atlaslootDB, raidBossDrops); err != nil {
 		log.Fatal(err)
 	}
 	pruneAtlasLootDrops(atlaslootDB, raidZones, areaNames)
@@ -214,7 +234,6 @@ func main() {
 
 	processItems(instance, iconsMap, names, dropSources, craftingSources, repSources, db)
 
-	enchantRecipes := map[database.EnchantDBKey][]int{}
 	for _, enchant := range instance.Enchants {
 		parsed := enchant.ToProto()
 
@@ -224,7 +243,6 @@ func main() {
 		if !enchant.IsLive {
 			nonLiveEnchants[database.EnchantToDBKey(parsed)] = struct{}{}
 		}
-		enchantRecipes[database.EnchantToDBKey(parsed)] = enchant.RecipeItemIds
 		db.MergeEnchant(parsed)
 	}
 
@@ -236,13 +254,13 @@ func main() {
 	}
 	// An enchant's formula is no item of the database.
 	enchantItems := map[int32]bool{}
-	for key, enchant := range db.Enchants {
+	for _, enchant := range db.Enchants {
 		enchantItems[enchant.ItemId] = true
-		for _, id := range enchantRecipes[key] {
-			enchantItems[int32(id)] = true
+		for _, id := range enchant.RecipeItemIds {
+			enchantItems[id] = true
 		}
 	}
-	for _, boss := range overrides.RaidBossDrops {
+	for _, boss := range raidBossDrops {
 		for _, id := range boss.Items {
 			if db.Items[id] == nil && !enchantItems[id] {
 				log.Fatalf("overrides.RaidBossDrops: the database holds no item %d, listed under %s in zone %d", id, boss.Name, boss.Zone)
@@ -273,7 +291,7 @@ func main() {
 
 	db.MergeItems(database.ItemOverrides)
 	database.ApplyItemSetClasses(db)
-	database.ApplyQuestClasses(db, questieQuests, instance.Items)
+	database.ApplyQuestClasses(db, questieQuests)
 	db.MergeEnchants(database.EnchantOverrides)
 	ApplyGlobalFilters(db)
 	database.DropObsoleteDungeonSetPieces(db, setListedItems)
@@ -287,22 +305,25 @@ func main() {
 		Rep:     repSources,
 		Atlas:   atlaslootDB,
 		Questie: questieDB,
+		Learned: learnedSpells,
 	}
-	database.AddEnchantSources(db.Enchants, enchantRecipes, sourceInputs)
+	database.AddEnchantSources(db.Enchants, sourceInputs)
+	if err := database.CheckEnchantTrainers(db.Enchants, sourceInputs); err != nil {
+		log.Fatal(err)
+	}
 	// Only db.json's items and enchants take a stamp, so the rule reads them alone.
 	addedItems, addedEnchants := database.AddedSinceFirstImport(fmt.Sprintf("%s/item_first_seen.json", dbDir), database.FirstSeenSubjects{
 		Items:    core.FilterMap(db.Items, simmableItemFilter),
 		Enchants: core.FilterMap(db.Enchants, simmableEnchantFilter),
 	})
 	database.InferPhases(db, database.PhaseInputs{
-		Sources:        database.PhaseSources(sourceInputs),
-		Reagents:       spellReagents,
-		Recipes:        spellRecipes,
-		EnchantRecipes: enchantRecipes,
-		Quests:         questieQuests,
-		RaidMaps:       raidZoneMaps,
-		AddedItems:     addedItems,
-		AddedEnchants:  addedEnchants,
+		Sources:       database.PhaseSources(sourceInputs),
+		Reagents:      spellReagents,
+		Recipes:       spellRecipes,
+		Quests:        questieQuests,
+		RaidMaps:      raidZoneMaps,
+		AddedItems:    addedItems,
+		AddedEnchants: addedEnchants,
 	})
 	database.RemoveDropsNotInForever(db)
 	leftovers := db.Clone()
@@ -378,7 +399,7 @@ func main() {
 				craftedSpellIds = append(craftedSpellIds, crafted.SpellId)
 
 				// Manual override for epic crafted items with crafting requirement
-				if instance.Items[int(item.Id)].Bonding == dbc.BIND_ON_ACQUIRE && item.Quality == proto.ItemQuality_ItemQualityEpic && item.RequiredProfession == proto.Profession_ProfessionUnknown {
+				if item.BindType == proto.BindType_BindTypeOnPickup && item.Quality == proto.ItemQuality_ItemQualityEpic && item.RequiredProfession == proto.Profession_ProfessionUnknown {
 					item.RequiredProfession = crafted.Profession
 				}
 			}
@@ -414,10 +435,51 @@ func main() {
 	if err := database.LoadZoneParents(db, helper); err != nil {
 		log.Fatal(err)
 	}
+	database.InheritZoneAreas(db)
 	database.ExpandZoneStats(db)
 	applyRepSources(db, factionNames)
 	db.WriteBinaryAndJson(fmt.Sprintf("%s/db.bin", dbDir), fmt.Sprintf("%s/db.json", dbDir))
 	database.UpdateItemFirstSeen(fmt.Sprintf("%s/item_first_seen.json", dbDir), database.FirstSeenSubjects{Items: db.Items, Enchants: db.Enchants}, time.Now().Unix())
+	writeTooltips(helper, instance, dbDir, inputsDir, db.ToUIProto(), leftovers.ToUIProto())
+}
+
+func writeTooltips(helper *database.DBHelper, instance *dbc.DBC, dbDir string, inputsDir string, databases ...*proto.UIDatabase) {
+	talents, err := database.LoadTalents(helper)
+	if err != nil {
+		log.Fatalf("failed to load the talents: %v", err)
+	}
+	treeTalents := map[int32]int32{}
+	for _, class := range talentClasses {
+		for _, tree := range loadTalentTrees(fmt.Sprintf("%s/%s.json", talentTreesDir, class)) {
+			for _, talent := range tree.Talents {
+				treeTalents[int32(talent.SpellID)] = int32(talent.MaxPoints)
+			}
+		}
+	}
+	if err := database.WriteTooltips(fmt.Sprintf("%s/tooltips.json", dbDir), helper, instance, treeTalents, talents, databases...); err != nil {
+		log.Fatalf("failed to write the spell tooltips: %v", err)
+	}
+}
+
+// The game files tables dbc.GetDBC reads, written under inputsDir/dbc in g. The consumables are not among them:
+// each caller loads those itself.
+func writeDBCInputs(g *errgroup.Group, helper *database.DBHelper, inputsDir string) {
+	g.Go(func() error { _, err := database.LoadAndWriteRawRandomSuffixes(helper, inputsDir); return err })
+	g.Go(func() error {
+		_, err := database.LoadAndWriteRawItems(helper, database.SimItemFilter(core.CharacterLevel), inputsDir)
+		return err
+	})
+	g.Go(func() error { _, err := database.LoadAndWriteRandomPropAllocations(helper, inputsDir); return err })
+	g.Go(func() error { _, err := database.LoadAndWriteRawEnchants(helper, inputsDir); return err })
+	g.Go(func() error { _, err := database.LoadAndWriteRawSpellEffects(helper, inputsDir); return err })
+	g.Go(func() error { _, err := database.LoadAndWriteItemDamageTables(helper, inputsDir); return err })
+	g.Go(func() error { _, err := database.LoadAndWriteItemArmorTotal(helper, inputsDir); return err })
+	g.Go(func() error { _, err := database.LoadAndWriteItemArmorQuality(helper, inputsDir); return err })
+	g.Go(func() error { _, err := database.LoadAndWriteItemArmorShield(helper, inputsDir); return err })
+	g.Go(func() error { _, err := database.LoadAndWriteArmorLocation(helper, inputsDir); return err })
+	g.Go(func() error { _, err := database.LoadAndWriteItemEffects(helper, inputsDir); return err })
+	g.Go(func() error { _, err := database.LoadAndWriteItemSetSpells(helper, inputsDir); return err })
+	g.Go(func() error { _, err := database.LoadAndWriteSpells(helper, inputsDir); return err })
 }
 
 // Drop sources from NPCs that are not in Forever although their zone is.
@@ -736,25 +798,17 @@ func rotationTalentsString(class string) string {
 	return database.MaxedTalentsString(loadTalentTrees(fmt.Sprintf("%s/%s.json", talentTreesDir, class)))
 }
 
+// The classes with a talent tree file under talentTreesDir, by file name.
+var talentClasses = []string{"druid", "hunter", "mage", "paladin", "priest", "rogue", "shaman", "warlock", "warrior"}
+
 func GetAllTalentSpellIds(inputsDir *string) map[string][]int32 {
 	talentsDir := talentTreesDir
-	specFiles := []string{
-		"druid.json",
-		"hunter.json",
-		"mage.json",
-		"paladin.json",
-		"priest.json",
-		"rogue.json",
-		"shaman.json",
-		"warlock.json",
-		"warrior.json",
-	}
 
 	ret_db := make(map[string][]int32, 0)
 
-	for _, specFile := range specFiles {
-		specPath := fmt.Sprintf("%s/%s", talentsDir, specFile)
-		ret_db[specFile[:len(specFile)-5]] = getSpellIdsFromTalentJson(&specPath)
+	for _, class := range talentClasses {
+		specPath := fmt.Sprintf("%s/%s.json", talentsDir, class)
+		ret_db[class] = getSpellIdsFromTalentJson(&specPath)
 	}
 
 	return ret_db

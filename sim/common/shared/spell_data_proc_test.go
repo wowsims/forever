@@ -487,6 +487,7 @@ func TestWeaponProcsIgnoreShieldAndMagicDefenseSpecials(t *testing.T) {
 		auras = append(auras, aura)
 	}
 	hit := func(spell *core.Spell) {
+		spell.Unit = &character.Unit
 		for _, aura := range auras {
 			aura.OnSpellHitDealt(aura, nil, spell, &core.SpellResult{Outcome: core.OutcomeHit, Damage: 100})
 		}

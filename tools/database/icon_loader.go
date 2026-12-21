@@ -5,9 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"strconv"
-	"strings"
 )
 
 // Where tools/db2tool caches the community listfile. It maps file data ids to
@@ -49,14 +47,5 @@ func LoadArtTexturePaths(filePath string) (map[int]string, error) {
 }
 
 func GetIconName(artPaths map[int]string, fdid int) string {
-	path, ok := artPaths[fdid]
-	if !ok {
-		return ""
-	}
-
-	fileName := filepath.Base(path)
-	fileName = strings.ReplaceAll(fileName, " ", "-")
-	fileName = strings.TrimSuffix(fileName, filepath.Ext(fileName))
-
-	return strings.ToLower(fileName)
+	return iconName(artPaths[fdid])
 }

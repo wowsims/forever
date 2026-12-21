@@ -8,7 +8,7 @@ import (
 // Terrain area groups, each citing a tooltip. Any other group is a single zone.
 var areaTypeByGroup = map[int32]proto.AreaType{
 	9161: proto.AreaType_AreaTypeForestGrassland,   // "in Forest and Grassland areas", Grovewalker 1306076
-	9165: proto.AreaType_AreaTypeMountainous,       // "in Mountainous areas", Might of Bedrock 1308764
+	9165: proto.AreaType_AreaTypeMountainous,       // "in Mountainous areas", Pauldrons of Shattered Summits 1308764
 	9164: proto.AreaType_AreaTypeSnowy,             // "in Snowy areas", Bitter Cold 1308511
 	9097: proto.AreaType_AreaTypeDesert,            // "in Desert areas", The Desert Rose 1294646
 	9162: proto.AreaType_AreaTypeSwamp,             // "in Swamp areas", Sporebloom 1306672

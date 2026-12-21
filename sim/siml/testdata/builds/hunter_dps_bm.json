@@ -112,7 +112,8 @@
 					"ammo": "ThoriumHeadedArrow",
 					"petType": "Cat",
 					"petUptime": 1,
-					"petAttackSpeed": "FasterAttackII"
+					"petAttackSpeed": "FasterAttackII",
+					"missedWeaves": 0.1
 				}
 			}
 		},

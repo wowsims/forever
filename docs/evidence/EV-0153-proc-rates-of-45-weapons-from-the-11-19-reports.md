@@ -1,17 +1,18 @@
 # EV-0153: Proc rates of 9 weapons from the Warcraft Logs reports up to 2026-11-19
 
 - Claim: each weapon below procs at the rate its section gives, priced on the weapon base speed of each hit that rolls
-  it. Angerforge's Battle Axe, Diabolic Skiver, Plaguefang and Wraith Scythe are measured, and Archeus, Blade of the
-  Basilisk, Bleeding Crescent, Silent Fang and Wyvern Tailspike observed.
+  it. Angerforge's Battle Axe, Archeus, Blade of the Basilisk, Diabolic Skiver, Plaguefang, Silent Fang, Wraith Scythe
+  and Wyvern Tailspike are measured, and Bleeding Crescent observed.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each weapon's section lists, from
   every indexed wearer of the weapons; 2,155 reports in all
 - Game build: 1.60.1.70790 to 1.60.1.70959 by report date; the sim's database is 1.60.1.70959, push 114196; the hotfix
   each player ran is not recorded
 - Date: 2026-11-05 to 2026-11-19
 - Pull request: #1108
-- Later count: Blade of the Basilisk and Wyvern Tailspike, §Count of the 2026-11-06 to 2026-11-22 reports
 - Later count: Wraith Scythe, §Count of the 2026-11-12 to 2026-11-29 reports
 - Later count: Diabolic Skiver, §Count of the 2026-11-05 to 2026-12-08 reports
+- Later count: Blade of the Basilisk, Silent Fang and Wyvern Tailspike, §Count of the 2026-11-05 to 2026-12-19 reports
+- Later count: Archeus, §Count of the 2026-11-05 to 2026-12-20 reports
 
 ## Method
 
@@ -109,10 +110,8 @@ Rate is the override row's rate. The one-hand white and specials columns give th
 | Weapon                  |   Item | Rate | Call     | All hits [95%]    |   Procs / hits | Wearers | One-hand white | Specials   |
 | ----------------------- | -----: | ---: | -------- | ----------------- | -------------: | ------: | -------------- | ---------- |
 | Angerforge's Battle Axe |  11816 |    2 | measured | 2.01 [1.93, 2.10] | 1,068 / 12,283 |      14 | 1.70 (298)     | 2.25 (27)  |
-| Archeus                 |   2000 | 0.95 | observed | 0.94 [0.81, 1.08] |    221 / 4,268 |      27 | 0.87 (69)      | 0.87 (32)  |
 | Bleeding Crescent       |   6738 |    1 | observed | 0.99 [0.90, 1.09] |   482 / 12,205 |      31 | 0.95 (69)      | 0.87 (50)  |
 | Plaguefang              | 279876 |    2 | measured | 1.98 [1.87, 2.11] | 2,944 / 42,419 |      55 | 1.99 (560)     | 1.98 (324) |
-| Silent Fang             |  13953 | 1.45 | observed | 1.47 [1.30, 1.61] |   466 / 11,915 |       9 | 1.50 (154)     | 1.49 (64)  |
 
 ## Angerforge's Battle Axe (item 11816, spell 1300783): 2, measured
 
@@ -132,46 +131,59 @@ Reports and fights: 1GBhzTR8CZwcJfFV 20-32, 35, 37-38, 40-51, 53-63, 65-66, 68-8
 HZpdWaVtA8TM6bqX 1; Kfk36GzDwnPVbHaN 1-18; cgmhtvNdTGCn7f6L 73-84; dnDg7j9kRw6WtbML 55-61, 63-69; jKQDqkwmx46ZLBFg
 17-24; jr7TAd93qLPxWzhp 1-2; zmDY4LVX7N8vh9aR 1-3; znBQHJTxXapkRLt3 1-11.
 
-## Archeus (item 2000, spell 18091): 0.95, observed
+## Archeus (item 2000, spell 18091): 1, measured
 
-221 procs on 4,268 rolling hits, 27 wearers, 30 runs, in the main hand: all hits 0.94 [0.81, 1.08]. The rate is all
-hits, which the one-hand white rate agrees with. Observed: its interval reaches further than 10% from the read. One-hand
-white: 0.87 [0.70, 1.09], 69 procs on 1,437 lone units, 26 wearers. Specials: 0.87 [0.60, 1.24], 32 procs on 670 lone
-units, 23 wearers. Two-roll abilities, priced as one roll: 2.11, 8 procs on 69 lone units. Direct: window [-10, 100] ms,
-median 0 ms, 98th percentile 1 ms, 108 isolated hits. Reports from 2026-11-10 to 2026-11-19.
+- Count: §Count of the 2026-11-05 to 2026-12-20 reports
+
+789 procs on 14,130 rolling hits, 80 wearers, 80 runs, in the main hand: all hits 0.999 [0.917, 1.075].
+
+- Rate: all hits, which the one-hand white and specials rates agree with.
+- One-hand white swings: 0.933 [0.850, 1.038], 296 procs on 5,675 lone units, 79 wearers.
+- Specials: 0.972 [0.783, 1.135], 208 procs on 3,827 lone units, 71 wearers.
+- Two-roll abilities, priced as one roll: 0.861, 23 procs on 478 lone units, left out of the rate.
+- Classes: warriors read 1.005 [0.893, 1.097] (589 procs, 16 wearers) and hunters 0.982 [0.854, 1.117] (200 procs, 64
+  wearers).
+- Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 504 isolated hits.
+- Paladins: left out of the rate.
+- Swapped stretches: dropping them (70 active minutes, 14% of hits, in 5 runs) moved the read from 0.878 to 1.015, and
+  taking the chance rise back out (1.016) to 0.999.
+- Game build: 1.60.1.70862 or 70888 in 1 report, 70938 in 20, 70959 in 12, 71037 in 17, 71139 in 24, 71309 in 5 and
+  71346 in 1.
+
+| Class   | Wearers | Procs |   Hits |  PPM |
+| ------- | ------: | ----: | -----: | ---: |
+| Warrior |      16 |   589 | 10,487 | 1.00 |
+| Hunter  |      64 |   200 |  3,643 | 0.98 |
+
+80 reports from 2026-11-10 to 2026-12-11. The 10 with the most procs, with their fights: zJ39TWtLDdHwncgf 1, 3-16;
+pm4WAJPRLBdwbxnz 1-7; b186j7df4hKxNPkV 1-18; rCtWwA2JPQZ3pfY8 1-5; KBZyYLg1WTqm6Chw 1-14; FfAC3tWBxbp2HV9j 1-3;
+xbvpjkzYJ7hqGw4Z 1-6; 2qk4MYw7cr8KGFtm 1-8; 1Lx9kRqGFZ3twHbD 1-5; cmkPxfqF1Zw8jCvB 1-3.
+
+## Blade of the Basilisk (item 8223, spell 10351): 1.1, measured
+
+- Count: §Count of the 2026-11-05 to 2026-12-19 reports
+
+431 procs on 12,247 rolling hits, 11 wearers, 12 runs, in the main hand or the off hand: all hits 1.096 [0.996, 1.199].
+
+- Rate: all hits, which the one-hand white and specials rates agree with.
+- One-hand white swings: 0.928 [0.735, 1.087], 86 procs on 2,888 lone units, 9 wearers.
+- Specials: 1.005 [0.803, 1.259], 55 procs on 1,704 lone units, 10 wearers.
+- Dual-wield white swings, which set no rate: 0.722 [0.453, 1.093], 22 procs on 949 lone units, 2 wearers (a Poisson
+  interval: under 5 wearers), under 50 procs.
+- Hands: 11 runs in the main hand and 1 in the off hand.
+- Direct: window [-16, 100] ms, median 0 ms, 98th percentile 0 ms, 137 isolated hits.
+- Paladins: left out of the rate.
+- Swapped stretches: dropping them (39 active minutes, 8% of hits, in 4 runs) moved the read from 1.018 to 1.096.
+- Game build: 1.60.1.70938 in 2 reports, 70959 in 3, 71037 in 2, 71139 in 2, 71346 in 1 and 71427 in 2.
 
 | Class   | Wearers | Procs |  Hits |  PPM |
 | ------- | ------: | ----: | ----: | ---: |
-| Warrior |       6 |   176 | 3,427 | 0.93 |
-| Hunter  |      21 |    45 |   841 | 0.97 |
+| Warrior |       9 |   347 | 9,714 | 1.11 |
+| Rogue   |       2 |    84 | 2,533 | 1.03 |
 
-Reports and fights: 1NRQ9tBnTrq24D3k 1-11; 2qk4MYw7cr8KGFtm 1-8; 6z9hqHARQr3vwLXd 1-2; 76ZV8FQ1RHDhbq3z 1-4, 6-9;
-FRxmtWLHr3wvB8Q1 1-8; FfAC3tWBxbp2HV9j 1-3; Hgp61KVdvPqYyr2N 1-11; KBZyYLg1WTqm6Chw 1-14; MmqC2hGvFY7x6Dgd 1-3;
-NFD1RP4LdQrhfw3W 12-17; TDjrhyCkw3P9YApc 1-9; W6nhHydV1wpMmZ7a 4-5; XvWP1x3FkAzwLHZC 1-9; aQGPVW4TBcv8y3wD 1-2, 4, 6;
-b186j7df4hKxNPkV 1-4; bPqj8zkJN3YatpwD 1-2; cvfBaDxQX7K2zFtk 1-7; gr9zjCAX3mY41aqf 8-12; kJq81KxZyTHD3A6z 1-3;
-mtBc1WZf3ydHVPFv 1-6; pdqmMHchNGQjTwgk 1-3; qpXkvRdWxKzfNr2G 1; rNXvGcnZabhLJd9A 1-2; rQdnmBHXCpKgJqw4 1;
-vN8WfZatBGgdCDHJ 1-4, 6-7; vRPQ237fWm1tFYDV 1-4; vTX3cKpNbY6jJVDa 1; wMRNLvP8CBrgd4x7 1-4, 6-13, 15-17, 19-26, 28-39;
-z1APqCWaMYvxbkd7 1-3; z4WhK2CnLbaHgNVQ 1-6.
-
-## Blade of the Basilisk (item 8223, spell 10351): 1.05, observed
-
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
-
-230 procs on 6,787 rolling hits, 6 wearers, 7 runs, in the main hand: all hits 1.07 [0.98, 1.20]. The rate is all hits,
-which the one-hand white rate agrees with. Observed: the interval is wider than 10% of the rate. One-hand white: 1.09
-[0.98, 1.22], 67 procs on 1,943 lone units, 5 wearers. Dual-wield white, which sets no rate: 1.18 [0.66, 1.94], 15 procs
-on 403 lone units, 1 wearer (a Poisson interval: under 5 wearers). Specials: 0.94 [0.76, 1.14], 32 procs on 1,080 lone
-units, 6 wearers. Direct: window [-16, 100] ms, median 0 ms, 98th percentile 0 ms, 88 isolated hits. Dropping the
-swapped stretches (23 active minutes, 9% of hits, in 2 runs) moved the read from 0.97 to 1.07. Reports from 2026-11-16
-to 2026-11-21.
-
-| Class   | Wearers | Procs |  Hits |  PPM |
-| ------- | ------: | ----: | ----: | ---: |
-| Warrior |       5 |   193 | 5,664 | 1.08 |
-| Rogue   |       1 |    37 | 1,123 | 1.04 |
-
-Reports and fights: 7fgdkyv1njDKa8Gc 6; 8kFbLv24Dz9QYrdc 1; 96pBnGdAKJMaCb3N 1-12; hYHBQ9ZJX3vFAnkj 7-14;
-qa1tKFnvZ98hwj6x 1-6; vYmFJGLbwPWNcdxA 1-13; xH8TDPQKb6mYragf 1.
+12 reports from 2026-11-16 to 2026-12-17, with their fights: 6qbB7QxdKz4tDTXM 15-18, 20-24; 7fgdkyv1njDKa8Gc 6-11;
+7rRDJLM2KTjHWzPZ 1-31; 8kFbLv24Dz9QYrdc 1-12; C6dXGrD9hazg1bwB 10-14; YkrwcDz69Byq1X73 5-6; g6AxZFQ1GYkrWhqd 3-4;
+hYHBQ9ZJX3vFAnkj 7-14; qa1tKFnvZ98hwj6x 1-6; vYmFJGLbwPWNcdxA 1-15, 17-25; xH8TDPQKb6mYragf 1-2; zHxM4BKraht1DjkT 1-4.
 
 ## Bleeding Crescent (item 6738, spell 16403): 1, observed
 
@@ -258,22 +270,35 @@ jKfkzadV3BLp1cbr 3; kLB1K4faPvhmGzqV 1-5; m2FqGpwzr9cQf7PK 1; n6DtHVNKp1wgymFL 1
 q8DXKyGLJFb1CwVp 10-13; qtcFwCBmkXz7JMH8 21-22; rKXWhHqLza39gkmA 1-2; tm2FQVrcZzfB97v8 1-2; vYQqkXLm43RJZGy7 1-3;
 x9vCJk6RYqFLhWGa 2-5; xXtbFrdR4qKAQVB1 7-8; yLKXxQgrPWTnmdZA 1-3; yMNq3krVBAHxG68w 1-3; yTDCtLmVK4kq7gQ8 1-5.
 
-## Silent Fang (item 13953, spell 1293654): 1.45, observed
+## Silent Fang (item 13953, spell 1293654): 1.45, measured
 
-466 procs on 11,915 rolling hits, 9 wearers, 9 runs, in the main hand: all hits 1.47 [1.30, 1.61]. The rate is all hits,
-which the one-hand white rate and the specials rate agree with. Observed: its interval reaches further than 10% from the
-read. One-hand white: 1.50 [1.41, 1.81], 154 procs on 3,839 lone units, 6 wearers. Dual-wield white: 0.92 [0.48, 1.19],
-16 procs on 651 lone units, 3 wearers. Specials: 1.49 [1.23, 2.11], 64 procs on 1,609 lone units, 9 wearers. Two-roll
-abilities, priced as one roll: 0.00, 0 procs on 1 lone unit. Direct: window [-11, 100] ms, median 0 ms, 98th percentile
-1 ms, 188 isolated hits. Reports from 2026-11-16 to 2026-11-18.
+- Count: §Count of the 2026-11-05 to 2026-12-19 reports
 
-| Class   | Wearers | Procs |  Hits |  PPM |
-| ------- | ------: | ----: | ----: | ---: |
-| Warrior |       7 |   397 | 9,673 | 1.54 |
-| Hunter  |       2 |    69 | 2,242 | 1.15 |
+6,701 procs on 172,493 rolling hits, 135 wearers, 139 runs, in the main hand: all hits 1.450 [1.417, 1.483].
 
-Reports and fights: 2qMm9WvRpzYx3GaB 1-2; 4hHBvakRnT7p1GVK 6-7; DmjBrYd7M9VZwCHF 14-22; YZkH8CA3wQxNc1hB 7;
-Ya9kKCWRwqjFpgz1 3-4; fMLcHzyZvt7QTCmg 1-9; nyAx3XNDVmYWGdrh 1-6; pNKJR39CwGnmXtbL 1; y6FZRHQnckD8YjAC 5.
+- Rate: all hits, which the one-hand white and specials rates agree with.
+- Other items: Fight Club also carries the proc spell, so only players whose gear shows Silent Fang count.
+- One-hand white swings: 1.436 [1.374, 1.500], 1,681 procs on 43,695 lone units, 92 wearers.
+- Specials: 1.469 [1.402, 1.535], 1,257 procs on 31,926 lone units, 128 wearers.
+- Dual-wield white swings, which set no rate: 1.369 [1.224, 1.514], 444 procs on 12,102 lone units, 42 wearers.
+- Two-roll abilities, priced as one roll: 1.78, 23 procs on 483 lone units, left out of the rate.
+- Direct: window [-18, 100] ms, median 0 ms, 98th percentile 1 ms, 2,580 isolated hits.
+- Paladins: left out of the rate.
+- Swapped stretches: dropping them (280 active minutes, 5% of hits, in 22 runs) moved the read from 1.379 to 1.450.
+- Game build: 1.60.1.70959 in 2 reports, 71037 in 4, 71091 in 1, 71139 in 33, 71309 in 12, 71346 in 48, 71427 in 28 and
+  71542 in 11.
+
+| Class   | Wearers | Procs |    Hits |   PPM |
+| ------- | ------: | ----: | ------: | ----: |
+| Warrior |     110 | 5,794 | 149,128 |  1.45 |
+| Rogue   |      14 |   750 |  19,283 |  1.45 |
+| Hunter  |      10 |   156 |   4,080 |  1.43 |
+| Mage    |       1 |     1 |       1 | 37.31 |
+
+139 reports from 2026-11-17 to 2026-12-19. The 10 with the most procs, with their fights: QAXBzp4PNYG3D21k 11-24;
+3cp7tfDdKaJMQNPy 7-53; WMfb9raKXAkhg2mt 8-77; VawLGKFNyh1YTJrA 1-26, 28-58; VGKRtv1bfhNxXjzp 1-44, 48-49, 51-58, 60,
+62-66, 68-81; VHTZCA9z6M4rNfgR 4-11, 13-26, 29-46, 48, 50-52, 54-62, 65-78; M1T37vKgcNqCzL2h 16-31, 33-39, 41-48, 50-79,
+81-85; vTKbr76hCAJa82pn 5-38, 40-64; Mfmr1A6FVbw9vq4B 3-35, 37-75; 2HVm7y6tGdqcJKTp 1-26.
 
 ## Wraith Scythe (item 11920, spell 16414): 3.8, measured
 
@@ -307,31 +332,36 @@ XPgHryZdABkRDhwV 3; XYpdqWNbcZ7aHhVg 4-5; YdDVQRfKq6kCTc2Z 2-3; YfKdMX7t9vxVjwgA
 ZQtv6AqYmdJFWwhy 7-8; ZbgJqNa4R9pfTr6n 1; cyHkNqh36TZWg4Vd 1-3, 5-6; h4gWnT3HLBbYzMcK 1; nGVxArJhwYQZF3KW 8-48, 51-53;
 p1VPMyG8jgR6Ymc7 1-4; tyknhgYAVvDjbJHN 1; zfY7WknARLxtXhJ8 3-4; zxtbh1BmNVC8W2FH 10-14, 16-21.
 
-## Wyvern Tailspike (item 5752, spell 16400): 2.1, observed
+## Wyvern Tailspike (item 5752, spell 16400): 2.05, measured
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Count of the 2026-11-05 to 2026-12-19 reports
 
-738 procs on 11,824 rolling hits, 29 wearers, 31 runs, in the main hand or the off hand: all hits 2.08 [1.90, 2.24].
-Neither the one-hand white swings nor the specials reach 50 procs, so no lone-unit rate checks the all-hits rate.
-Observed: no lone-unit rate checks it. One-hand white: 2.41 [1.68, 3.35], 35 procs on 484 lone units, 4 wearers (a
-Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 1.92 [1.72, 2.19], 277 procs on 4,809 lone
-units, 21 wearers. Specials: 2.04 [1.33, 2.57], 41 procs on 671 lone units, 14 wearers. Direct: window [-10, 100] ms,
-median 0 ms, 98th percentile 1 ms, 281 isolated hits. Dropping the swapped stretches (9.1 active minutes, 1% of hits, in
-1 run) moved the read from 2.05 to 2.08. Reports from 2026-11-10 to 2026-11-22.
+1,893 procs on 30,779 rolling hits, 69 wearers, 70 runs, in the main hand or the off hand: all hits 2.040 [1.944,
+2.130].
 
-| Class  | Wearers | Procs |  Hits |  PPM |
-| ------ | ------: | ----: | ----: | ---: |
-| Rogue  |      13 |   622 | 9,874 | 2.10 |
-| Hunter |      14 |    69 | 1,232 | 1.87 |
-| Shaman |       2 |    47 |   718 | 2.18 |
+- Rate: all hits, which the specials rate agrees with.
+- Other items: Naraxis' Fang also carries the proc spell, so only players whose gear shows Wyvern Tailspike count.
+- One-hand white swings: 2.283 [1.547, 3.038], 36 procs on 523 lone units, 5 wearers, under 50 procs.
+- Specials: 2.212 [1.908, 2.506], 167 procs on 2,504 lone units, 31 wearers.
+- Dual-wield white swings, which set no rate: 1.879 [1.775, 1.992], 783 procs on 13,821 lone units, 57 wearers.
+- Hands: 32 runs in the main hand, 33 in the off hand and 5 in both.
+- Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 692 isolated hits.
+- Paladins: left out of the rate.
+- Duplicates: 1 run logged in two reports counts once.
+- Swapped stretches: dropping them (75 active minutes, 6% of hits, in 4 runs) moved the read from 1.934 to 2.040.
+- Game build: 1.60.1.70862 in 1 report, 70938 in 15, 70959 in 6, 71037 in 12, 71091 in 1, 71139 in 13, 71309 in 10,
+  71346 in 10 and 71427 in 1.
 
-Reports and fights: 2C6paPN987vMZWwd 1, 3; 2RdqgkHFNVMnKCh8 1-2; 4NWagKbPRwT81yh7 3-8; 7YcB9haxNGD463Cj 4;
-8129XG6zfMVJrvmg 1-3; 8X94GnMwCpFcZ2Q6 1; 9h4H3bVCgyfPQWt7 1; 9nKGxYHVDhvApL83 1-2; Amh4kVqaFGB3xPZ9 1-3;
-D4jMGTC7Q1cVtF6p 1; DMYyPqt27cGjL1K8 1; JD2ag1wYV8qCxhtQ 1; JPymD8BKctgqMFLH 1; L7rDtmvMqbH9xnVF 1-24; MLhC3KjWrngq2vtZ
-1-2; PzbCdMALrYJh7vNV 1-2; QZyPVgTvLJnamk84 1-3; Wh7fgRNMmLP4YBnX 1; XYDcxmK8A3at2wgN 1; b6QHjXT2GF7A1YPr 1-8;
-cT71Vr9tPDKkxWv3 1-2; dGhawD4rxCAH7bR2 1-4, 6-10, 12, 14-21, 23-30, 32-37, 39, 41-51; fyb2xc14zNRdvDMY 1-2;
-hxZPKTfQYzdVjvN3 6-9, 11; qVY1prKMP6GjFdXm 1; qxACn7fMgDQL3Vw6 1-9; rqhGLfWyaAtZvjTC 3, 6; vnDM8K4RYx6kW2GH 1-2;
-wtJqpy9ThGxFz4nZ 1-2; yF1hGHxMnrPJK83T 1; ynGtWRk4cZX3TmYv 1.
+| Class   | Wearers | Procs |   Hits |  PPM |
+| ------- | ------: | ----: | -----: | ---: |
+| Rogue   |      40 | 1,751 | 28,430 | 2.04 |
+| Hunter  |      26 |    93 |  1,647 | 1.87 |
+| Shaman  |       2 |    47 |    661 | 2.36 |
+| Warlock |       1 |     2 |     41 | 1.62 |
+
+69 reports from 2026-11-10 to 2026-12-15. The 10 with the most procs, with their fights: DMYyPqt27cGjL1K8 1-4;
+yCj4Y7qFPxwhpgHN 1-2; VgxMRN1Qcr2vdz4a 1-2; zCJWZmRH6c9G8QYP 1; ZJBADCMXWvPHKdhY 7-10, 12; aKhbHZCJ2rgnBvz9 50-56,
+58-74; K8gw7AGHCq4YJdbv 1-2; 8129XG6zfMVJrvmg 1-3; qAf86p1jvnHcyR2J 1-3; 7YcB9haxNGD463Cj 4-5.
 
 ## Count of the 2026-11-06 to 2026-11-21 reports
 
@@ -367,20 +397,6 @@ Scripts and inputs, in `forever-notices-1121`:
 - `report.py`, the call per weapon (`rep_final.json`).
 - `dates.py`, the report dates (`dates_final.json`).
 
-## Count of the 2026-11-06 to 2026-11-22 reports
-
-- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each section naming this count
-  lists, from every wearer stream on disk for its weapon; 3,714 reports in all for the count, 78 of them for these
-  weapons
-- Game build: 1.60.1.70862 to 1.60.1.71037 by report date (70888 from 2026-11-10 15:11 UTC in the US and 2026-11-11
-  02:19 UTC in the EU, 70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19 UTC, 71037 from 2026-11-20 18:23
-  UTC); 748 reports of the count start after hotfix push 114313 (2026-11-20 23:47 UTC), 22 of them for these weapons.
-  The sim's database is 1.60.1.71037, push 114332; the hotfix each player ran is not recorded
-- Date: 2026-11-06 to 2026-11-22
-- Pull request: #1180
-
-On these weapons, run EV-0183 §Method.
-
 ## Count of the 2026-11-12 to 2026-11-29 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights the Wraith Scythe section lists,
@@ -409,3 +425,27 @@ On this weapon, run EV-0234 §Method.
 - Pull request: #1543
 
 The count is EV-0136 §Count of the 2026-11-05 to 2026-12-08 reports, run on this weapon.
+
+## Count of the 2026-11-05 to 2026-12-19 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3003 and 3005), every report on disk whose gear
+  snapshots show a wearer of these weapons; 220 reports for them, 6,874 for the whole count
+- Game build: 1.60.1.70862 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
+  dates them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is
+  not recorded
+- Date: 2026-11-10 to 2026-12-19
+- Pull request: #1720
+
+The count is EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports, run on these weapons.
+
+## Count of the 2026-11-05 to 2026-12-20 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3006), every report on disk whose gear snapshots show
+  a wearer of Archeus; 80 reports for it
+- Game build: 1.60.1.70862 to 1.60.1.71346 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-20 reports
+  dates them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is
+  not recorded
+- Date: 2026-11-10 to 2026-12-11
+- Pull request: #1730
+
+The count is EV-0136 §Count of the 2026-11-05 to 2026-12-20 reports, run on Archeus.

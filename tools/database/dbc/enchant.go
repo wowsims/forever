@@ -32,7 +32,7 @@ type Enchant struct {
 	EffectName         string
 	IsLive             bool
 	Lvl                int
-	RecipeItemIds      []int // The items that teach the enchant's spell.
+	RecipeItemIds      []int32 // The items that teach the enchant's spell.
 }
 
 // A spell an enchant slot casts off a hit, or hangs a listener on.
@@ -170,10 +170,11 @@ func (enchant *Enchant) ToProtoWithSlots() (*proto.UIEnchant, []EnchantProcSlot)
 		ItemId:             int32(enchant.ItemId),
 		SpellId:            int32(enchant.SpellId),
 		ApplySpellIds:      enchant.ApplySpellIds,
+		RecipeItemIds:      enchant.RecipeItemIds,
 		EffectId:           int32(enchant.EffectId),
 		ClassAllowlist:     GetClassesFromClassMask(enchant.ClassMask),
 		ExtraTypes:         []proto.ItemType{},
-		Stats:              stats.Stats{}.ToProtoArray(),
+		UnitStats:          &proto.UnitStats{Stats: stats.Stats{}.ToProtoArray()},
 		Quality:            enchant.Quality.ToProto(),
 		Lvl:                int32(enchant.Lvl),
 		RequiredProfession: GetProfession(enchant.RequiredProfession),
@@ -251,8 +252,7 @@ func (enchant *Enchant) ToProtoWithSlots() (*proto.UIEnchant, []EnchantProcSlot)
 	enchantStats := stats.Stats{}
 	pseudoStats := make([]float64, stats.PseudoStatsLen)
 	processEnchantmentEffects(enchant.Effects, effectArgs, enchant.EffectPoints, &enchantStats, pseudoStats)
-	uiEnchant.Stats = enchantStats.ToProtoArray()
-	uiEnchant.PseudoStats = NullFloat(pseudoStats)
+	uiEnchant.UnitStats = &proto.UnitStats{Stats: enchantStats.ToProtoArray(), PseudoStats: NullFloat(pseudoStats)}
 	for i, effect := range enchant.Effects {
 		if effect == ITEM_ENCHANTMENT_DAMAGE {
 			uiEnchant.WeaponDamage += float64(enchant.EffectPoints[i])

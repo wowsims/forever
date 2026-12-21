@@ -677,9 +677,9 @@ func noModsArmorFixtures(t *testing.T) float64 {
 		},
 		Enchants: []*proto.SimEnchant{
 			{EffectId: noModsArmorEnchantID, Name: "Test Armor No Mods", Type: proto.ItemType_ItemTypeChest,
-				Stats: stats.Stats{stats.ArmorNoMods: armor}.ToProtoArray()},
+				UnitStats: &proto.UnitStats{Stats: stats.Stats{stats.ArmorNoMods: armor}.ToProtoArray()}},
 			{EffectId: plainArmorEnchantID, Name: "Test Armor", Type: proto.ItemType_ItemTypeChest,
-				Stats: stats.Stats{stats.Armor: armor}.ToProtoArray()},
+				UnitStats: &proto.UnitStats{Stats: stats.Stats{stats.Armor: armor}.ToProtoArray()}},
 		},
 	})
 	if !core.HasItemEffect(armorScalingNeckID) {

@@ -360,8 +360,7 @@ var VersusBonuses = []VersusBonus{
 		Reason:      "Rotcleaver: 'Deals $s2 times as much damage to Plants and Undead'",
 		Source:      "tooltip",
 	},
-	// In game an Undead or a Demon takes the spell's damage with no factor (EV-0286). The tooltip's
-	// factor stays, an owner decision.
+	// In game an Undead or a Demon takes three times the damage (EV-0286).
 	{
 		SpellID:     1307940,
 		EffectIndex: 1,
@@ -387,7 +386,8 @@ var VersusBonuses = []VersusBonus{
 		SpellID:     1307696,
 		EffectIndex: 1,
 		MobTypes:    []proto.MobType{proto.MobType_MobTypeDragonkin},
-		Reason:      "Secare'alas: 'Deals $s2 times as much damage to Dragonkin and Winged enemies'; no creature family holds the Winged",
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyWinged},
+		Reason:      "Secare'alas: 'Deals $s2 times as much damage to Dragonkin and Winged enemies'",
 		Source:      "tooltip",
 	},
 	{
@@ -530,6 +530,13 @@ var VersusBonuses = []VersusBonus{
 		EffectIndex: 1,
 		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyTroll},
 		Reason:      "Cloud of Chained Essence (Chained Essence of Eranikus): 'Deals $1300240s2 times as much damage to Trolls'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1292674,
+		EffectIndex: 0,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyMurloc},
+		Reason:      "Cursed Murloc Eye: 'Deals $s1 times as much damage to Murlocs'",
 		Source:      "tooltip",
 	},
 	{
@@ -923,8 +930,8 @@ var Spells = []Override{
 	{
 		SpellID: 1309550,
 		Field:   PPM,
-		Value:   1.35,
-		Reason:  "Claymore of Two Moons: 1.35 procs per minute on landed melee hits, read off paladins alone (EV-0163); the game files state none",
+		Value:   1.95,
+		Reason:  "Claymore of Two Moons: 1.95 procs per minute on landed melee hits; the game files state none; a log fit not yet validated (EV-0163)",
 		Source:  "observed",
 	},
 	{
@@ -1007,22 +1014,57 @@ var Spells = []Override{
 	{
 		SpellID: 1302190,
 		Field:   PPM,
-		Value:   2,
-		Reason:  "Energetic Rod: 2 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s, and on 1 s for an area channel's cast landing on each enemy; column reads 100, tooltip says 'Chance on landing a damaging spell', a log fit not yet validated (EV-0239)",
-		Source:  "observed",
+		Value:   2.05,
+		Reason:  "Energetic Rod: 2.05 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s, and on 1 s for an area channel's cast landing on each enemy; column reads 100, tooltip says 'Chance on landing a damaging spell'",
+		Source:  "EV-0239",
 	},
 	{
 		SpellID: 1307315,
 		Field:   PPM,
-		Value:   2.1,
-		Reason:  "Soulrip Staff: 2.1 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast', a log fit not yet validated (EV-0297)",
-		Source:  "observed",
+		Value:   2,
+		Reason:  "Soulrip Staff: 2 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast'",
+		Source:  "EV-0297",
 	},
 	{
 		SpellID: 1308128,
 		Field:   PPM,
-		Value:   2.8,
-		Reason:  "Prism of Duality: 2.8 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s, and nothing on an area channel's landings; column reads 100, tooltip says 'Chance on harmful spellcast', a log fit not yet validated (EV-0297)",
+		Value:   2.6,
+		Reason:  "Prism of Duality: 2.6 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s, and nothing on an area channel's landings; column reads 100, tooltip says 'Chance on harmful spellcast'",
+		Source:  "EV-0297",
+	},
+	{
+		SpellID: 1299948,
+		Field:   PPM,
+		Value:   1.85,
+		Reason:  "Spire of Hakkar: 1.85 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Harmful spell casts have a chance'",
+		Source:  "EV-0321",
+	},
+	{
+		SpellID: 1294644,
+		Field:   PPM,
+		Value:   1.75,
+		Reason:  "Farraki Kris: 1.75 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast'",
+		Source:  "EV-0321",
+	},
+	{
+		SpellID: 1293980,
+		Field:   PPM,
+		Value:   2,
+		Reason:  "Galgann's Firehammer: 2 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast'",
+		Source:  "EV-0321",
+	},
+	{
+		SpellID: 1297085,
+		Field:   PPM,
+		Value:   0.9,
+		Reason:  "Depleted Eye of Influence: 0.9 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast', a log fit not yet validated (EV-0321)",
+		Source:  "observed",
+	},
+	{
+		SpellID: 1305732,
+		Field:   PPM,
+		Value:   3.75,
+		Reason:  "Matron's Call: 3.75 procs per minute on the cast time of each landed direct heal and each HoT application of a spell the wearer casts, at least 1.5 s; column reads 100, tooltip says 'Healing spells have a chance', a log fit not yet validated (EV-0307)",
 		Source:  "observed",
 	},
 	{

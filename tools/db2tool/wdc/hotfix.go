@@ -38,10 +38,11 @@ type HotfixEntry struct {
 	Data      []byte
 }
 
-// hotfixIdentity is the identity Combine dedups on: the 5-tuple plus the
-// record's data bytes, so records that differ only in data are both kept.
-// RegionID/UniqueID never participate.
+// The identity Combine dedups on: the region, the 5-tuple and the record's
+// data bytes, so records that differ only in data are both kept. UniqueID
+// never participates.
 type hotfixIdentity struct {
+	regionID  int32
 	pushID    int32
 	tableHash uint32
 	recordID  int32
@@ -52,6 +53,7 @@ type hotfixIdentity struct {
 
 func (e *HotfixEntry) identity() hotfixIdentity {
 	return hotfixIdentity{
+		regionID:  e.RegionID,
 		pushID:    e.PushID,
 		tableHash: e.TableHash,
 		recordID:  e.RecordID,
@@ -133,23 +135,22 @@ func parseHotfix(buf []byte) (*HotfixReader, error) {
 }
 
 // Combine merges another reader into this one: other's records are appended
-// in order, unless an identical record is already present. Readers for a
-// different build are ignored.
+// in order, and a record identical to one already held moves to other's
+// position, so the later file's order decides. Readers for a different build
+// are ignored.
 func (h *HotfixReader) Combine(other *HotfixReader) {
 	if other.BuildID != h.BuildID {
 		return
 	}
-	lookup := make(map[hotfixIdentity]struct{}, len(h.records))
-	for i := range h.records {
-		lookup[h.records[i].identity()] = struct{}{}
-	}
+	incoming := make(map[hotfixIdentity]struct{}, len(other.records))
 	for i := range other.records {
-		id := other.records[i].identity()
-		if _, ok := lookup[id]; !ok {
-			h.records = append(h.records, other.records[i])
-			lookup[id] = struct{}{}
-		}
+		incoming[other.records[i].identity()] = struct{}{}
 	}
+	h.records = slices.DeleteFunc(h.records, func(e HotfixEntry) bool {
+		_, ok := incoming[e.identity()]
+		return ok
+	})
+	h.records = append(h.records, other.records...)
 }
 
 // The highest server push among the records, the hotfix level the reader brings, or 0 if it holds
@@ -158,11 +159,19 @@ func (h *HotfixReader) Combine(other *HotfixReader) {
 func (h *HotfixReader) HighestPush() int32 {
 	var highest int32
 	for i := range h.records {
-		if push := h.records[i].PushID; push > 0 && push < 0x01000000 {
+		if push := h.records[i].PushID; isServerPush(push) {
 			highest = max(highest, push)
 		}
 	}
 	return highest
+}
+
+func isServerPush(push int32) bool {
+	return push > 0 && !isSyntheticPush(push)
+}
+
+func isSyntheticPush(push int32) bool {
+	return push >= 0x01000000
 }
 
 // The readers that overlay build: own is build's own reader, or nil. With carry, carried holds the
@@ -283,8 +292,17 @@ func SStrHash(s string) uint32 {
 }
 
 // ApplyHotfixes overlays this reader's records for table t onto decoded in
-// place. Records apply in a stable ascending-PushId sort (file/combine
-// insertion order preserved within a PushId). An Add
+// place. A cache holds a push once for each region it covers, and each
+// region's records settle a row on their own, in a stable ascending-PushId
+// sort (file/combine insertion order preserved within a PushId). If a server
+// push record of the same row and region comes after a record cached on
+// demand under a synthetic push id, in insertion order, the synthetic record
+// is dropped: the later of the two holds the newer row, and a synthetic id
+// says nothing about when the row was fetched. Within one build, a later
+// --dbcache file counts as later. The region with the highest server push for
+// a row decides the row. If regions hold the same push, an Add outranks a
+// delete: one region's copy of a push can hold a row as not valid while
+// another's holds it valid. Among Adds the one later in that sort decides. An Add
 // (IsValid && DataSize > 0) replaces or inserts the whole row decoded from
 // the blob. Otherwise, if shouldDelete, the row is deleted. Rows come back
 // out in ascending-ID order, the order the sqlite inserts expect. If version
@@ -292,11 +310,23 @@ func SStrHash(s string) uint32 {
 // and reports layoutSkipped if it holds records for t. The applied result
 // reports whether any record applied.
 func (h *HotfixReader) ApplyHotfixes(t *Table, def dbd.DBDefinition, version dbd.VersionDefinitions, buildNumber uint32, decoded *Decoded) (applied, layoutSkipped bool, err error) {
+	type regionRow struct{ region, record int32 }
 	var recs []*HotfixEntry
+	lastPush := make(map[regionRow]int) // Each region's last server push record of a row, by insertion index.
 	for i := range h.records {
-		if h.records[i].TableHash == t.TableHash {
-			recs = append(recs, &h.records[i])
+		if r := &h.records[i]; r.TableHash == t.TableHash && isServerPush(r.PushID) {
+			lastPush[regionRow{r.RegionID, r.RecordID}] = i
 		}
+	}
+	for i := range h.records {
+		r := &h.records[i]
+		if r.TableHash != t.TableHash {
+			continue
+		}
+		if isSyntheticPush(r.PushID) && i < lastPush[regionRow{r.RegionID, r.RecordID}] {
+			continue
+		}
+		recs = append(recs, r)
 	}
 	if len(recs) == 0 {
 		return false, false, nil
@@ -328,18 +358,49 @@ func (h *HotfixReader) ApplyHotfixes(t *Table, def dbd.DBDefinition, version dbd
 		byID[row.ID] = row.Values
 	}
 
-	for _, rec := range recs {
-		switch {
-		case rec.IsValid && rec.DataSize > 0: // RowOp.Add
-			values, err := decodeHotfixRow(t, plans, rec)
-			if err != nil {
-				return false, false, fmt.Errorf("hotfix record %d (push %d): %w", rec.RecordID, rec.PushID, err)
-			}
-			byID[rec.RecordID] = values
-		case shouldDelete: // RowOp.Delete
-			delete(byID, rec.RecordID)
+	type verdict struct {
+		at   int   // The record the region ends on, by index in recs.
+		push int32 // The region's highest server push for the row.
+	}
+	isAdd := func(rec *HotfixEntry) bool { return rec.IsValid && rec.DataSize > 0 }
+	regions := make(map[regionRow]verdict)
+	for i, rec := range recs {
+		if !isAdd(rec) && !shouldDelete {
+			continue // RowOp.Ignore
 		}
-		// else RowOp.Ignore
+		key := regionRow{rec.RegionID, rec.RecordID}
+		v := verdict{at: i, push: regions[key].push}
+		if isServerPush(rec.PushID) {
+			v.push = max(v.push, rec.PushID)
+		}
+		regions[key] = v
+	}
+	outranks := func(v, w verdict) bool {
+		if v.push != w.push {
+			return v.push > w.push
+		}
+		if a, b := isAdd(recs[v.at]), isAdd(recs[w.at]); a != b {
+			return a
+		}
+		return v.at > w.at
+	}
+	decided := make(map[int32]verdict)
+	for key, v := range regions {
+		if w, ok := decided[key.record]; !ok || outranks(v, w) {
+			decided[key.record] = v
+		}
+	}
+	for _, id := range slices.Sorted(maps.Keys(decided)) {
+		rec := recs[decided[id].at]
+		if !isAdd(rec) { // RowOp.Delete
+			delete(byID, id)
+			continue
+		}
+		values, err := decodeHotfixRow(t, plans, rec)
+		if err != nil {
+			return false, false, fmt.Errorf("hotfix record %d (push %d): %w", rec.RecordID, rec.PushID, err)
+		}
+		byID[id] = values
 	}
 
 	ids := make([]int32, 0, len(byID))

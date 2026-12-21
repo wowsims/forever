@@ -17,24 +17,22 @@ import {
 	zoneState,
 } from '@features/gear/model/versus_state';
 import type { MobTypeBonusSource, PlayerStats, VersusEffect } from '@generated/proto/api';
-import type { AreaType, Stat, Target } from '@generated/proto/common';
+import type { AreaType, Target, UnitStats } from '@generated/proto/common';
 import type { Consumable } from '@generated/proto/db';
 import i18n from '@i18n/config';
-import { translateStat } from '@i18n/localization';
 import { useSim } from '@sim/context/SimHostContext';
 import { useActionId } from '@sim/hooks/useActionId';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { ActionId } from '@sim/proto/action_id';
-import { signedStatAmount } from '@sim/proto/stats';
+import { unitStatAmounts } from '@sim/proto/stats';
 import { encounterAreaTypes, isTerrain } from '@sim/raid/encounter';
 import { AccordionItem } from '@ui-kit/Accordion';
 import { Button } from '@ui-kit/Button';
-import { Icon } from '@ui-kit/Icon';
+import { GameIcon } from '@ui-kit/GameIcon';
+import { DisclosureChevron } from '@ui-kit/Icon';
 import { PillButton } from '@ui-kit/Pill';
 import { Table, TableCell, TableHeaderCell, TableRow } from '@ui-kit/Table';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
-import { WowheadIcon } from '@ui-kit/WowheadIcon';
-import clsx from 'clsx';
 import { useId, useMemo, useState } from 'react';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
@@ -78,10 +76,8 @@ const stateText = ({ match, on }: VersusGroup) =>
 		? i18n.t('sidebar.character_stats.versus.state_partial', { matched: match.matched, total: match.total })
 		: i18n.t(`sidebar.character_stats.versus.${on === 'targets' ? 'state_' : `state_${on}_`}${match.state}`);
 
-const statEntries = (stats: { [key: number]: number }): Array<[Stat, number]> => Object.entries(stats).map(([key, value]) => [Number(key) as Stat, value]);
-
-const areaStatLines = (stats: { [key: number]: number }): Array<VersusLine> =>
-	statEntries(stats).map(([stat, value]) => ({ key: `stat-${stat}`, label: translateStat(stat), values: [signedStatAmount(stat, value)] }));
+const areaStatLines = (unitStats: UnitStats | undefined): Array<VersusLine> =>
+	unitStatAmounts(unitStats).map(({ key, name, amount }) => ({ key, label: name, values: [amount] }));
 
 const factorValues = (key: string, multiplier: number): Array<string> => (Math.abs(multiplier - 1) < 1e-9 ? [] : [versusFactorText(key, multiplier)]);
 
@@ -92,9 +88,7 @@ const sourceLines = (sources: Array<MobTypeBonusSource>): Array<VersusLine> =>
 			key: `source-${actionId.equalityKey()}`,
 			actionId,
 			values: [
-				...statEntries(source.stats).map(([stat, value]) =>
-					i18n.t('sidebar.character_stats.versus.stat', { amount: signedStatAmount(stat, value), stat: translateStat(stat) }),
-				),
+				...unitStatAmounts(source.unitStats).map(({ name, amount }) => i18n.t('sidebar.character_stats.versus.stat', { amount, stat: name })),
 				...factorValues('effect_damage', source.damageMultiplier),
 				...factorValues('effect_crit_damage', source.critDamageMultiplier),
 			],
@@ -128,15 +122,13 @@ const zoneGroups = ({ consumables, zoneId, zoneOf }: VersusBonusesViewProps['zon
 		match: zoneState(zone, inZones),
 		on: 'setting',
 		lines: consumables.flatMap(consumable => {
-			const stats = consumable.zoneStats.filter(entry => entry.zoneIds.includes(zone)).flatMap(entry => statEntries(entry.stats));
-			return stats.length
+			const amounts = consumable.zoneStats.filter(entry => entry.zoneIds.includes(zone)).flatMap(entry => unitStatAmounts(entry.unitStats));
+			return amounts.length
 				? [
 						{
 							key: `zone-source-${consumable.id}`,
 							actionId: ActionId.fromItemId(consumable.id),
-							values: stats.map(([stat, value]) =>
-								i18n.t('sidebar.character_stats.versus.stat', { amount: signedStatAmount(stat, value), stat: translateStat(stat) }),
-							),
+							values: amounts.map(({ name, amount }) => i18n.t('sidebar.character_stats.versus.stat', { amount, stat: name })),
 						},
 					]
 				: [];
@@ -168,7 +160,7 @@ const versusGroups = ({ bonuses, targets, areaTypes, zones }: Omit<VersusBonuses
 		condition: { kind: 'area', value: areaType },
 		match: areaState(areaType, areaTypes),
 		on: isTerrain(areaType) ? 'area' : 'setting',
-		lines: [...areaStatLines(bonuses.areaStats.find(entry => entry.areaType === areaType)?.stats ?? {}), ...effectsOn('area', areaType)],
+		lines: [...areaStatLines(bonuses.areaStats.find(entry => entry.areaType === areaType)?.unitStats), ...effectsOn('area', areaType)],
 	}));
 	return [...mobTypeGroups, ...familyGroups, ...areaGroups, ...zoneGroups(zones)];
 };
@@ -177,7 +169,7 @@ const SourceLabel = ({ actionId, label }: { actionId: ActionId; label?: string }
 	const { iconUrl, name } = useActionId(actionId);
 	return (
 		<>
-			<WowheadIcon as="div" className="size-4 flex-none border border-border" testId="character-stats-versus-source-icon" iconUrl={iconUrl} />
+			<GameIcon as="div" className="size-4 flex-none border border-border" testId="character-stats-versus-source-icon" iconUrl={iconUrl} />
 			{label ?? name}
 		</>
 	);
@@ -272,7 +264,7 @@ export const VersusBonusesView = (props: VersusBonusesViewProps) => {
 									aria-expanded={showInactive}
 									onClick={() => setShowInactive(!showInactive)}>
 									{i18n.t('sidebar.character_stats.versus.inactive', { count: inactive.length })}
-									<Icon name="chevron-down" fixedWidth className={clsx('transition-transform duration-150', !showInactive && '-rotate-90')} />
+									<DisclosureChevron open={showInactive} />
 								</Button>
 							</TableCell>
 						</TableRow>

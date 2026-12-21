@@ -46,8 +46,9 @@ grep -n -A3 '^test:\|^update-tests' makefile
 
 - **`make sim/core/proto/api.pb.go binary_dist/dist.go`**: the compiled protos and the dist stub. Nothing under `sim/`
   builds without them.
-- **`go test ./tools/database/... ./tools/gen_buffs_proto/...`**, untagged, on one shard: the buff manifest, the proto
-  emitter and the buff generator. Tests that need `wowsims.db` or the DBC inputs skip there. Run them locally.
+- **`go test ./tools/database/... ./tools/gen_buffs_proto/... ./tools/tooltip/...`**, untagged, on one shard: the buff
+  manifest, the proto emitter, the buff generator and the tooltip compiler. Tests that need `wowsims.db` or the DBC inputs
+  skip there. Run them locally.
 - **`go test --tags=with_db` over `./sim/...`**, `GOARCH=amd64`: every class suite against its `.results`, the shared
   and core tests, and `TestProtoVersioning`. That test shells out to `npx buf` and so needs `npm ci`.
 - **`make skills-check`** in `build-ui`: every path, route and skill name the skills under `.github/skills/` mention.
@@ -84,6 +85,10 @@ every run writes `<Suite>.results.tmp`, which git ignores. Its presence means no
   run loses its file, and the next run fails every one of its tests as unexpected. Run the tests, `cmp` each
   `.results.tmp` against its `.results`, and copy only the ones that moved on purpose. Afterwards
   `git status --porcelain -- '*.results'` is empty unless a number was meant to move.
+- **If a merge conflicts in a `.results` file, take either side and let the suite write it again.** Never resolve
+  its hunks by hand. Take master's side with `git checkout --theirs`, run the suite, and copy each `.results.tmp` that
+  moved. Then run the suite once without the branch's change. It writes master's file unchanged when the change is the
+  only cause.
 - **One isolated cause per move**, found by reverting one change at a time. Rows that move on their own are in
   `references/traps.md`.
 - **`.results` carry no OOM metric**: `TestDPS` records DPS, TPS, DTPS, HPS and TMI (`proto/test.proto`). Compare an OOM

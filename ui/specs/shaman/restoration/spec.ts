@@ -3,7 +3,6 @@ import { HealingSettingsSection } from '@features/settings/model/healing_inputs'
 import { APLRotation } from '@generated/proto/apl';
 import { Debuffs } from '@generated/proto/buffs';
 import { EquipmentSpec, PseudoStat, Spec, Stat } from '@generated/proto/common';
-import { SavedTalents } from '@generated/proto/ui';
 import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { Stats, UnitStat } from '@sim/proto/stats';
@@ -12,10 +11,9 @@ import { defineSpec } from '@sim/spec_config';
 
 import * as Presets from './presets';
 
-// Gear planner only: no healing spells are implemented, so there is no simulation for this spec.
 export default defineSpec<Spec.SpecRestorationShaman>({
 	spec: Spec.SpecRestorationShaman,
-	// Nothing is simulated, so the incoming-healing model stays off.
+	// The rotation measures raw healing.
 	enableHealing: false,
 
 	className: 'restoration-shaman-sim-ui',
@@ -42,7 +40,7 @@ export default defineSpec<Spec.SpecRestorationShaman>({
 		// Default consumes settings.
 		consumables: Presets.DefaultConsumables,
 		// Default talents.
-		talents: SavedTalents.create(),
+		talents: Presets.RestorationTalents.data,
 		// Default spec-specific settings.
 		specOptions: Presets.DefaultOptions,
 		other: Presets.OtherDefaults,
@@ -58,7 +56,7 @@ export default defineSpec<Spec.SpecRestorationShaman>({
 	// Buff and Debuff inputs to include/exclude, overriding the EP-based defaults.
 	// Stamina is not an EP stat for healers, but the buff still belongs in the stats panel.
 	includeBuffDebuffInputs: [BuffDebuffInputs.PowerWordFortitude],
-	// Nothing is simulated, so buffs that only matter inside an encounter would only mislead.
+	// Exclude buffs outside the raw-healing model.
 	excludeBuffDebuffInputs: [BuffDebuffInputs.Thorns, BuffDebuffInputs.Innervate, BuffDebuffInputs.PowerInfusion, BuffDebuffInputs.ManaTideTotem],
 	// Inputs to include in the 'Other' section on the settings tab.
 	otherInputs: {
@@ -73,15 +71,15 @@ export default defineSpec<Spec.SpecRestorationShaman>({
 	presets: {
 		epWeights: [],
 		// Preset talents that the user can quickly select.
-		talents: [],
+		talents: [Presets.RestorationTalents],
 		// Preset rotations that the user can quickly select.
-		rotations: [],
+		rotations: [Presets.ChainHealRotation, Presets.ManaFirstRotation],
 		// Preset gear configurations that the user can quickly select.
 		gear: [],
 	},
 
 	autoRotation: (_: Player<Spec.SpecRestorationShaman>): APLRotation => {
-		return APLRotation.create();
+		return Presets.ChainHealRotation.rotation.rotation!;
 	},
 
 	// The gear optimizer.

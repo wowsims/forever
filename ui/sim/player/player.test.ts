@@ -12,11 +12,13 @@ import {
 	ScalingItemProperties,
 	Stat,
 	TristateEffect,
+	UnitStats,
 	WeaponSkill,
 	WeaponSkillValue,
 	WeaponType,
 } from '@generated/proto/common';
-import { UIItem as Item } from '@generated/proto/ui';
+import { UIDatabase, UIItem as Item } from '@generated/proto/ui';
+import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import * as Mechanics from '../constants/mechanics';
@@ -25,9 +27,12 @@ import { EquippedItem } from '../proto/equipped_item';
 import { Gear } from '../proto/gear';
 import { Stats } from '../proto/stats';
 import { adjustImbues, adjustSwapImbues, getTalentTreePoints } from '../proto/utils';
+import { subscribePlayerField } from '../state/subscriptions';
 import { playerTalentStringToProto } from '../talents/factory';
 import { Player, UnitMetadata } from './player';
 import { PlayerSpecs } from './specs';
+
+vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
 // getDebuffStats reads nothing but the raid's debuffs, so the method is called against that one
 // dependency.
@@ -183,6 +188,31 @@ describe('Player.getBestRandomSuffix', () => {
 
 	it('has none for an item without suffixes', () => {
 		expect(bestOf({}).id).toBeUndefined();
+	});
+});
+
+describe('Player.setEpWeights', () => {
+	// Two suffixes, one worth Stamina and one worth Strength, on an item whose random property points are 10000.
+	const allocation = (stat: Stat) => Object.assign(new Array<number>(Stat.StatStamina + Stat.StatStrength + 40).fill(0), { [stat]: 10000 });
+	const STAMINA_SUFFIX = ItemRandomSuffix.create({ id: 1, unitStats: UnitStats.create({ stats: allocation(Stat.StatStamina) }) });
+	const STRENGTH_SUFFIX = ItemRandomSuffix.create({ id: 2, unitStats: UnitStats.create({ stats: allocation(Stat.StatStrength) }) });
+	const suffixItem = Item.create({
+		id: 5,
+		randomSuffixOptions: [STAMINA_SUFFIX.id, STRENGTH_SUFFIX.id],
+		scalingOptions: { 0: ScalingItemProperties.create({ randPropPoints: 10000 }) },
+	});
+
+	it('rates a suffix at the new weights for a subscriber told of the change', async () => {
+		serveDatabase(UIDatabase.create({ randomSuffixes: [STAMINA_SUFFIX, STRENGTH_SUFFIX] }));
+		const { player } = await makeIndividualSim();
+		player.setEpWeights(Stats.fromMap({ [Stat.StatStamina]: 1 }));
+		expect(player.getBestRandomSuffix(suffixItem)?.id).toBe(STAMINA_SUFFIX.id);
+
+		let seen: number | undefined;
+		subscribePlayerField(player, 'epWeights')(() => (seen = player.getBestRandomSuffix(suffixItem)?.id));
+		player.setEpWeights(Stats.fromMap({ [Stat.StatStrength]: 1 }));
+
+		expect(seen).toBe(STRENGTH_SUFFIX.id);
 	});
 });
 
@@ -429,7 +459,7 @@ describe('Player.computeItemEP', () => {
 					weaponDamageMin: 0,
 					weaponDamageMax: 0,
 					stats: { [Stat.StatAttackPower]: 15 },
-					areaStats: [{ areaType: AreaType.AreaTypeForestGrassland, stats: { [Stat.StatAttackPower]: 29 } }],
+					areaStats: [{ areaType: AreaType.AreaTypeForestGrassland, unitStats: Stats.fromMap({ [Stat.StatAttackPower]: 29 }).toProto() }],
 				},
 			},
 		});

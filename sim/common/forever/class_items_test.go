@@ -18,6 +18,7 @@ import (
 	"github.com/wowsims/forever/sim/druid/feralbear"
 	_ "github.com/wowsims/forever/sim/hunter" // registers the hunter's item effects.
 	"github.com/wowsims/forever/sim/priest"
+	"github.com/wowsims/forever/sim/priest/healer"
 	"github.com/wowsims/forever/sim/shaman"
 	"github.com/wowsims/forever/sim/shaman/enhancement"
 	_ "github.com/wowsims/forever/sim/warrior" // registers the warrior's item effects.
@@ -35,6 +36,7 @@ func init() {
 	feralbear.RegisterFeralBearDruid()
 	enhancement.RegisterEnhancementShaman()
 	priest.RegisterPriest()
+	healer.RegisterHealerPriest()
 
 	// The warrior stand-in: a rage bar, which the game files' tenths of rage are read against.
 	testagent.Register(proto.Player_ProtectionWarrior{}, proto.Spec_SpecProtectionWarrior, func(player *proto.Player, spec any) {
@@ -1017,16 +1019,12 @@ func TestTotemOfTheUndergroveCutsStormstrike(t *testing.T) {
 	}
 }
 
-// Totem of Elders 278963: a landed Fire Nova hit moves the end of the Flame Shock on its target by
-// 1308939's first effect, and by its second as well on a Beast.
+// Totem of Elders 278963: each landed Fire Nova hit moves the end of the Flame Shock on its target by 1308939's first
+// effect, and by its second as well on a Beast. It leaves at most Flame Shock's own duration, Call of Flame's share aside.
 func TestTotemOfEldersExtendsFlameShock(t *testing.T) {
 	sim, wearer := enhancementShamanWithTotem(t, 278963)
 	wearer.AutoAttacks.CancelAutoSwing(sim)
-	row := spelldata.MustFind(1308939)
-	base, beasts := row.EffectN(1).TimeValue(), row.EffectN(2).TimeValue()
-	if base <= 0 || beasts <= 0 {
-		t.Fatalf("1308939 states %v and %v, want both", base, beasts)
-	}
+	base, beasts := extensionTimes(t, 1308939)
 	target := wearer.CurrentTarget
 	nova := wearer.GetSpell(wearer.FireNova.ActionID.WithTag(1))
 	if nova == nil {
@@ -1034,73 +1032,166 @@ func TestTotemOfEldersExtendsFlameShock(t *testing.T) {
 	}
 	for _, flameShock := range wearer.FlameShock {
 		dot := flameShock.Dot(target)
-		moved := func(outcome core.HitOutcome, damage float64) time.Duration {
-			dot.Apply(sim)
-			end := dot.ExpiresAt()
+		hit := func(outcome core.HitOutcome, damage float64) {
 			wearer.Unit.OnSpellHitDealt(sim, nova, &core.SpellResult{Target: target, Outcome: outcome, Damage: damage})
 			stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
-			return dot.ExpiresAt() - end
 		}
+		own := spelldata.MustFind(flameShock.SpellID).Duration()
+		// With room for two hits on a Beast under the cap.
+		late := func() time.Duration {
+			dot.Apply(sim)
+			stepTo(t, sim, dot.ExpiresAt()-own+2*(base+beasts))
+			return dot.ExpiresAt()
+		}
+
 		target.MobType = proto.MobType_MobTypeUnknown
-		if got := moved(core.OutcomeMiss, 0); got != 0 {
+		end := late()
+		hit(core.OutcomeMiss, 0)
+		if got := dot.ExpiresAt() - end; got != 0 {
 			t.Errorf("a missed Fire Nova moved %v by %v, want nothing", flameShock.ActionID, got)
 		}
-		if got := moved(core.OutcomeHit, 100); got != base {
-			t.Errorf("a Fire Nova hit moved %v by %v, want %v", flameShock.ActionID, got, base)
+		hit(core.OutcomeHit, 100)
+		hit(core.OutcomeHit, 100)
+		if got := dot.ExpiresAt() - end; got != 2*base {
+			t.Errorf("two Fire Nova hits moved %v by %v, want %v", flameShock.ActionID, got, 2*base)
 		}
 		target.MobType = proto.MobType_MobTypeBeast
-		if got := moved(core.OutcomeHit, 100); got != base+beasts {
+		end = late()
+		hit(core.OutcomeHit, 100)
+		if got := dot.ExpiresAt() - end; got != base+beasts {
 			t.Errorf("a Fire Nova hit on a Beast moved %v by %v, want %v", flameShock.ActionID, got, base+beasts)
+		}
+
+		dot.Apply(sim)
+		at := sim.CurrentTime
+		hit(core.OutcomeHit, 100)
+		if got := dot.ExpiresAt() - at; got < own || got > own+core.SpellBatchWindow {
+			t.Errorf("a Fire Nova hit right after %v leaves %v of it, want its own %v", flameShock.ActionID, got, own)
 		}
 		dot.Deactivate(sim)
 	}
 }
 
 // Idol of the Wild Court 278460: a Wrath crit moves the end of Insect Swarm and of its hit debuff on the
-// target by 1307400's first effect, and by its second as well on a Beast.
+// target by 1307400's first effect, and by its second as well on a Beast, to at most the full duration left.
 func TestIdolOfTheWildCourtExtendsInsectSwarm(t *testing.T) {
-	req := bearItemRequest()
-	player := req.Raid.Parties[0].Players[0]
-	player.TalentsString = "5232220115201301--5053"
-	player.Equipment.Items[proto.ItemSlot_ItemSlotRanged].Id = 278460
-	sim, wearer := bearFromRequest(t, req)
+	sim, wearer := druidWithIdol(t, 278460, "5232220115201301--5053")
 	if wearer.InsectSwarm == nil {
 		t.Fatal("the druid has no Insect Swarm")
 	}
 	// The bear registers no Wrath, so its hit comes under rank 8's id.
 	wrath := &core.Spell{ActionID: core.ActionID{SpellID: 9912}, ProcMask: core.ProcMaskSpellDamage, SpellSchool: core.SpellSchoolNature, Unit: &wearer.Unit}
-	row := spelldata.MustFind(1307400)
-	base, beasts := row.EffectN(1).TimeValue(), row.EffectN(2).TimeValue()
-	if base <= 0 || beasts <= 0 {
-		t.Fatalf("1307400 states %v and %v, want both", base, beasts)
-	}
 	target := wearer.CurrentTarget
 	dot := wearer.InsectSwarm.Dot(target)
 	var debuff *core.Aura
 	for _, debuffs := range wearer.InsectSwarm.RelatedAuraArrays {
 		debuff = debuffs.Get(target)
 	}
-
-	for _, tc := range []struct {
-		name    string
-		spell   *core.Spell
-		outcome core.HitOutcome
-		mobType proto.MobType
-		want    time.Duration
-	}{
+	apply := func() {
+		dot.Apply(sim)
+		debuff.Activate(sim)
+	}
+	base, versus := extensionTimes(t, 1307400)
+	for _, tc := range []idolExtensionCase{
 		{"a Wrath hit", wrath, core.OutcomeHit, proto.MobType_MobTypeBeast, 0},
 		{"another spell's crit", wearer.InsectSwarm.Spell, core.OutcomeCrit, proto.MobType_MobTypeBeast, 0},
 		{"a Wrath crit", wrath, core.OutcomeCrit, proto.MobType_MobTypeUnknown, base},
-		{"a Wrath crit on a Beast", wrath, core.OutcomeCrit, proto.MobType_MobTypeBeast, base + beasts},
+		{"a Wrath crit on a Beast", wrath, core.OutcomeCrit, proto.MobType_MobTypeBeast, base + versus},
 	} {
-		target.MobType = tc.mobType
-		dot.Apply(sim)
-		debuff.Activate(sim)
-		dotEnd, debuffEnd := dot.ExpiresAt(), debuff.ExpiresAt()
+		checkIdolExtension(t, sim, wearer, tc, apply, dot.Aura, debuff)
+	}
+}
+
+// Idol of Primal Attraction 278969: each landed Shred moves the end of Rake on the target by 1309062's first effect,
+// and by its second as well on a Demon, to at most the full duration left.
+func TestIdolOfPrimalAttractionExtendsRake(t *testing.T) {
+	sim, wearer := druidWithIdol(t, 278969, "")
+	target := wearer.CurrentTarget
+	dot := wearer.Rake.Dot(target)
+	base, versus := extensionTimes(t, 1309062)
+	for _, tc := range []idolExtensionCase{
+		{"a missed Shred", wearer.Shred.Spell, core.OutcomeMiss, proto.MobType_MobTypeDemon, 0},
+		{"a Claw", wearer.Claw.Spell, core.OutcomeHit, proto.MobType_MobTypeDemon, 0},
+		{"a Shred", wearer.Shred.Spell, core.OutcomeHit, proto.MobType_MobTypeBeast, base},
+		{"a Shred crit", wearer.Shred.Spell, core.OutcomeCrit, proto.MobType_MobTypeUnknown, base},
+		{"a Shred on a Demon", wearer.Shred.Spell, core.OutcomeHit, proto.MobType_MobTypeDemon, base + versus},
+	} {
+		checkIdolExtension(t, sim, wearer, tc, func() { dot.Apply(sim) }, dot.Aura)
+	}
+
+	// A Shred puts up no Rake.
+	dot.Deactivate(sim)
+	wearer.Unit.OnSpellHitDealt(sim, wearer.Shred.Spell, &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: 100})
+	stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+	if dot.IsActive() {
+		t.Error("a Shred put up a Rake that was not there")
+	}
+}
+
+func druidWithIdol(t *testing.T, idol int32, talents string) (*core.Simulation, *druid.Druid) {
+	t.Helper()
+	req := bearItemRequest()
+	player := req.Raid.Parties[0].Players[0]
+	if talents != "" {
+		player.TalentsString = talents
+	}
+	player.Equipment.Items[proto.ItemSlot_ItemSlotRanged].Id = idol
+	return bearFromRequest(t, req)
+}
+
+// The time a relic's equip spell adds, and the time it adds on top against the creatures it names.
+func extensionTimes(t *testing.T, id int32) (base, versus time.Duration) {
+	t.Helper()
+	row := spelldata.MustFind(id)
+	base, versus = row.EffectN(1).TimeValue(), row.EffectN(2).TimeValue()
+	if base <= 0 || versus <= 0 {
+		t.Fatalf("%d states %v and %v, want both", id, base, versus)
+	}
+	return base, versus
+}
+
+type idolExtensionCase struct {
+	name    string
+	spell   *core.Spell
+	outcome core.HitOutcome
+	mobType proto.MobType
+	want    time.Duration
+}
+
+// Checks what a hit moves the end of each aura by, twice over with room under the full duration, and that the full
+// duration is left after one right after the cast.
+func checkIdolExtension(t *testing.T, sim *core.Simulation, wearer *druid.Druid, tc idolExtensionCase, apply func(), auras ...*core.Aura) {
+	t.Helper()
+	target := wearer.CurrentTarget
+	target.MobType = tc.mobType
+	hit := func() {
 		wearer.Unit.OnSpellHitDealt(sim, tc.spell, &core.SpellResult{Target: target, Outcome: tc.outcome, Damage: 100})
 		stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
-		if gotDot, gotDebuff := dot.ExpiresAt()-dotEnd, debuff.ExpiresAt()-debuffEnd; gotDot != tc.want || gotDebuff != tc.want {
-			t.Errorf("%s moved the dot by %v and the hit debuff by %v, want %v for both", tc.name, gotDot, gotDebuff, tc.want)
+	}
+	ends := func() (at []time.Duration) {
+		for _, aura := range auras {
+			at = append(at, aura.ExpiresAt())
+		}
+		return at
+	}
+
+	apply()
+	stepTo(t, sim, sim.CurrentTime+2*tc.want)
+	before := ends()
+	hit()
+	hit()
+	for i, end := range ends() {
+		if got := end - before[i]; got != 2*tc.want {
+			t.Errorf("%s twice moved %v by %v, want %v", tc.name, auras[i].ActionID, got, 2*tc.want)
+		}
+	}
+
+	apply()
+	before = ends()
+	hit()
+	for i, end := range ends() {
+		if got := end - before[i]; got < 0 || got > core.SpellBatchWindow {
+			t.Errorf("%s right after the cast moved %v by %v, want the full duration left", tc.name, auras[i].ActionID, got)
 		}
 	}
 }

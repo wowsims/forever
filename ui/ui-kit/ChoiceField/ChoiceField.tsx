@@ -3,7 +3,7 @@ import { Field, hasFieldFrame, useControlSize } from '@ui-kit/Field';
 import { FieldContext } from '@ui-kit/Field/context/FieldContext';
 import { usePortalContainer } from '@ui-kit/hooks/usePortalContainer';
 import clsx from 'clsx';
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 
 import { ChoiceMenu } from './ChoiceMenu';
 import { OptionContent } from './OptionContent';
@@ -39,6 +39,19 @@ export const ChoiceField = <V,>({
 	...frameProps
 }: ChoiceFieldProps<V>) => {
 	const [open, setOpen] = useState(false);
+	// A select opens on the press and focuses the picked option, and a tooltip opens on focus. That tooltip would show
+	// until the release closes it, so the options' tooltip mounts once the press that opened the list is over.
+	const [pressed, setPressed] = useState(false);
+	useEffect(() => {
+		if (!pressed) return;
+		const release = () => setPressed(false);
+		window.addEventListener('pointerup', release);
+		window.addEventListener('pointercancel', release);
+		return () => {
+			window.removeEventListener('pointerup', release);
+			window.removeEventListener('pointercancel', release);
+		};
+	}, [pressed]);
 	const tooltipId = `${useId()}-option`;
 	const portalContainer = usePortalContainer();
 	const size = useControlSize(frameProps.size);
@@ -88,7 +101,7 @@ export const ChoiceField = <V,>({
 				onOpenChange={setOpen}
 				disabled={disabled}
 				modal={false}>
-				<Select.Trigger {...triggerProps}>
+				<Select.Trigger {...triggerProps} onPointerDown={() => setPressed(true)}>
 					<Select.Value className="flex min-w-0 items-center overflow-hidden">{trigger}</Select.Value>
 				</Select.Trigger>
 				{/* Out of any Field the trigger sits in, so the popup's contents take no size from that field. */}
@@ -119,7 +132,7 @@ export const ChoiceField = <V,>({
 					</Select.Portal>
 				</FieldContext.Provider>
 				{/* The options exist only while the list is open, and so does the one tooltip they share. ChoiceMenu renders the menu's. */}
-				{open && <OptionTooltip id={tooltipId} flat={flat} renderOptionTooltip={renderOptionTooltip} />}
+				{open && !pressed && <OptionTooltip id={tooltipId} flat={flat} renderOptionTooltip={renderOptionTooltip} />}
 			</Select.Root>
 		);
 

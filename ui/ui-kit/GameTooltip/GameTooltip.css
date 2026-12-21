@@ -1,0 +1,29 @@
+@layer components {
+	.ui-game-tooltip {
+		@apply flex max-w-dvw items-start gap-1 text-left text-game-tooltip;
+
+		& * {
+			@apply tracking-normal;
+		}
+	}
+
+	.ui-game-tooltip-frame {
+		@apply flex max-w-game-tooltip min-w-0 flex-1 flex-col rounded-xs border border-surface-border bg-game-tooltip-fill p-2;
+	}
+
+	.ui-game-tooltip-name {
+		@apply min-w-0 text-game-tooltip-name;
+	}
+
+	.ui-game-tooltip-icon {
+		@apply relative size-12 shrink-0 rounded-xs border border-surface-border bg-cover bg-center;
+	}
+
+	.ui-game-tooltip-points {
+		@apply absolute right-0 bottom-0 bg-black px-1 py-px text-game-tooltip leading-tight text-talent-partial;
+
+		&[data-full] {
+			@apply text-talent-full;
+		}
+	}
+}

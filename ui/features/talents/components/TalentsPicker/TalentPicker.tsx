@@ -1,8 +1,9 @@
 import { useActionId } from '@sim/hooks/useActionId';
+import { useTalentTooltipAnchor } from '@sim/hooks/useTalentTooltipAnchor';
 import { ActionId } from '@sim/proto/action_id';
 import type { TalentConfig } from '@sim/talents/config';
+import { GameAnchor } from '@ui-kit/GameAnchor';
 import { isRightClick } from '@ui-kit/utils/dom';
-import { WowheadAnchor } from '@ui-kit/WowheadAnchor';
 import { useEffect, useRef } from 'react';
 
 export interface TalentPickerProps<TalentsProto> {
@@ -26,6 +27,8 @@ export const TalentPicker = <TalentsProto,>({ config, points, canAdd, broken, al
 	// cell for a frame.
 	const { iconUrl } = useActionId(ActionId.fromTalent(config.spellId, 1, definitionId));
 	const href = ActionId.makeSpellUrl(config.spellId, Math.max(points, 1), definitionId);
+	// The site's own tooltip, which reads the points off the talents themselves (ui/features/tooltips).
+	const tooltip = useTalentTooltipAnchor(config.spellId);
 	const isFull = points >= config.maxPoints;
 
 	const spend = () => onSetPoints(points + 1);
@@ -98,7 +101,7 @@ export const TalentPicker = <TalentsProto,>({ config, points, canAdd, broken, al
 	}, []);
 
 	return (
-		<WowheadAnchor
+		<GameAnchor
 			ref={rootRef}
 			className="ui-talent-picker-root"
 			testId="talent-picker-root"
@@ -109,6 +112,7 @@ export const TalentPicker = <TalentsProto,>({ config, points, canAdd, broken, al
 			data-broken={String(broken)}
 			data-full={String(isFull)}
 			data-all-spent={String(allPointsSpent)}
+			{...tooltip}
 			style={{
 				gridRow: config.location.rowIdx + 1,
 				gridColumn: config.location.colIdx + 1,
@@ -123,6 +127,6 @@ export const TalentPicker = <TalentsProto,>({ config, points, canAdd, broken, al
 			<span className="ui-talent-picker-points" data-testid="talent-picker-points">
 				{points}/{config.maxPoints}
 			</span>
-		</WowheadAnchor>
+		</GameAnchor>
 	);
 };

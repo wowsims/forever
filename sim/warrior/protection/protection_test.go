@@ -32,6 +32,8 @@ func protectionWarriorSuite() core.CharacterSuiteConfig {
 		OtherGearSets: []core.GearSetCombo{
 			core.GetGearSet("../../../ui/specs/warrior/protection/gear_sets", "prebis_offensive"),
 			core.GetGearSet("../../../ui/specs/warrior/protection/gear_sets", "p1_bis"),
+			core.GetGearSet("../../../ui/specs/warrior/protection/gear_sets", "bis_offensive"),
+			core.GetGearSet("../../../ui/specs/warrior/protection/gear_sets", "bis_balanced"),
 		},
 		Talents:          DefaultProtectionTalents,
 		OtherTalentSets:  []core.TalentsCombo{{Label: "Offensive", Talents: OffensiveProtectionTalents}},
@@ -84,8 +86,8 @@ var DefaultOptions = &proto.Player_ProtectionWarrior{
 	},
 }
 
-var DefaultProtectionTalents = "05-05050005-150531120300001351"
-var OffensiveProtectionTalents = "3-0505000501-050032120331021351"
+var DefaultProtectionTalents = "04-05050005-050530120301021351"
+var OffensiveProtectionTalents = "103-0505000500-050032120331021351"
 
 var DefaultConsumables = &proto.ConsumesSpec{
 	OffensivePotId: 250943, // Major Frenzy Potion
@@ -97,4 +99,19 @@ var DefaultConsumables = &proto.ConsumesSpec{
 	ElixirIds: []int32{13452, 9088, 250335, 13445},
 	// Goblin Sapper Charge, Rumsey Rum, Juju Power, Juju Might, Bogling Root, R.O.I.D.S.
 	ExtraIds: []int32{10646, 17048, 12451, 12460, 5206, 8410},
+}
+
+var BiSConsumables = &proto.ConsumesSpec{
+	FlaskId:        13510,  // Flask of the Titans
+	FoodId:         20452,  // Smoked Desert Dumplings
+	ExplosiveId:    260814, // SAF-T Clever Dynamite
+	MhImbueId:      18262,  // Elemental Sharpening Stone
+	ConjuredId:     9421,   // Major Healthstone
+	ResourcePotId:  13442,  // Mighty Rage Potion
+	DefensivePotId: 13455,  // Greater Stoneshield Potion
+	OffensivePotId: 250943, // Major Frenzy Potion
+	// Elixir of the Mongoose, Elixir of the Phalanx, Gift of Arthas
+	ElixirIds: []int32{13452, 250329, 9088},
+	// Rumsey Rum Black Label, Juju Power, Juju Might, R.O.I.D.S., Dragonbreath Chili
+	ExtraIds: []int32{21151, 12451, 12460, 8410, 12217},
 }

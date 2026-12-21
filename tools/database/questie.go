@@ -26,7 +26,7 @@ import (
 // QuestieDB (github.com/Questie/QuestieDB, GPLv3) names each item's quest rewards, vendors and dropping NPCs, which
 // the game files do not hold. A release's baked Forever data has QuestieDB's Forever corrections applied. The
 // repository's data/Forever Lua files do not.
-const questieRelease = "1.1.7"
+const questieRelease = "1.1.15"
 
 // An item with more dropping NPCs than this takes one source in their place, since a list can run to hundreds of mobs:
 // multipleNpcsName in their zone when they share one, else worldDropName. Only QuestieDB's list says so: an item with no
@@ -47,7 +47,7 @@ type QuestieQuest struct {
 
 // Every item QuestieDB lists a reward quest, a vendor or a dropping NPC for, as Quest, SoldBy and Drop sources, with
 // the NPCs of the listed drops in Npcs, and each of those reward quests by id. An item's reward quests include its
-// overrides.QuestRewardLinks.
+// overrides.QuestRewardLinks. Enchants holds the trainers of each spell overrides.EnchantTrainers lists.
 func ReadQuestieData(placement *NpcPlacement) (*WowDatabase, map[int32]*QuestieQuest) {
 	archive := tools.ReadWebRequired("https://github.com/Questie/QuestieDB/releases/download/v" + questieRelease + "/QuestieDB-" + questieRelease + "-Forever.zip")
 	reader, err := zip.NewReader(strings.NewReader(archive), int64(len(archive)))
@@ -61,22 +61,24 @@ func ReadQuestieData(placement *NpcPlacement) (*WowDatabase, map[int32]*QuestieQ
 		}
 		return string(data)
 	}
-	db, quests, err := parseQuestieData(read("QuestieDB_Forever.toc"), read("src/meta/itemMeta.lua"), read("src/meta/questMeta.lua"), read("src/meta/npcMeta.lua"), placement)
+	db, quests, err := parseQuestieData(read("QuestieDB_Forever.toc"), read("src/meta/itemMeta.lua"), read("src/meta/questMeta.lua"), read("src/meta/npcMeta.lua"), placement, overrides.EnchantTrainers)
 	if err != nil {
 		log.Fatalf("parsing the QuestieDB data: %v", err)
 	}
-	if err := rewardLinksHaveItems(db); err != nil {
+	if err := linksHaveItems(db); err != nil {
 		log.Fatal(err)
 	}
 	return db, quests
 }
 
-// An overrides.QuestRewardLinks entry always yields a quest source on an item QuestieDB has a row for, so an entry
-// whose item db lacks names an item QuestieDB does not know.
-func rewardLinksHaveItems(db *WowDatabase) error {
-	for itemID := range overrides.QuestRewardLinks {
-		if db.Items[itemID] == nil {
-			return fmt.Errorf("overrides.QuestRewardLinks: QuestieDB has no item %d", itemID)
+// An overrides.QuestRewardLinks or overrides.VendorLinks entry always yields a source on an item QuestieDB has a row
+// for, so an entry whose item db lacks names an item QuestieDB does not know.
+func linksHaveItems(db *WowDatabase) error {
+	for name, links := range map[string]map[int32][]int32{"QuestRewardLinks": overrides.QuestRewardLinks, "VendorLinks": overrides.VendorLinks} {
+		for itemID := range links {
+			if db.Items[itemID] == nil {
+				return fmt.Errorf("overrides.%s: QuestieDB has no item %d", name, itemID)
+			}
 		}
 	}
 	return nil
@@ -104,8 +106,9 @@ func ReadQuestieQuests(path string) map[int32]*QuestieQuest {
 }
 
 // The baked data is the TOC's "## X-<entity>-<id>-<field>: <value>" lines. Each meta file maps an entity's field
-// names to indexes. Each NPC takes the zone placement gives it, else the zone its Questie zone stands for.
-func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPlacement) (*WowDatabase, map[int32]*QuestieQuest, error) {
+// names to indexes. Each NPC takes the zone placement gives it, else the zone its Questie zone stands for. trainers
+// lists the NPCs that teach each spell, as overrides.EnchantTrainers does.
+func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPlacement, trainers map[int32][]int32) (*WowDatabase, map[int32]*QuestieQuest, error) {
 	store := readQuestieStore(toc)
 	items, err := newQuestieEntity(store, "Item", itemMeta)
 	if err != nil {
@@ -273,21 +276,30 @@ func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPl
 			if err != nil {
 				return nil, nil, err
 			}
-			name, unlisted := overrides.UnlistedQuests[questID]
-			switch {
-			case unlisted && quest != nil:
-				return nil, nil, fmt.Errorf("overrides.UnlistedQuests: QuestieDB has quest %d, so its entry goes", questID)
-			case unlisted:
-				sources = append(sources, &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{Id: questID, Name: name}}})
-			case quest == nil:
-				return nil, nil, fmt.Errorf("overrides.QuestRewardLinks: neither QuestieDB nor overrides.UnlistedQuests has quest %d for item %d", questID, id)
-			default:
+			if quest != nil {
 				questIDs = append(questIDs, int(questID))
+				continue
 			}
+			name, unlisted := overrides.UnlistedQuests[questID]
+			if !unlisted {
+				return nil, nil, fmt.Errorf("overrides.QuestRewardLinks: neither QuestieDB nor overrides.UnlistedQuests has quest %d for item %d", questID, id)
+			}
+			sources = append(sources, &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{Id: questID, Name: name}}})
 		}
 		npcIDs, err := item.ids(vendors)
 		if err != nil {
 			return nil, nil, err
+		}
+		for _, npcID := range overrides.VendorLinks[int32(id)] {
+			if slices.Contains(npcIDs, int(npcID)) {
+				return nil, nil, fmt.Errorf("overrides.VendorLinks: QuestieDB lists vendor %d for item %d, so its entry goes", npcID, id)
+			}
+			if npc, err := npcs.row(int(npcID)); err != nil {
+				return nil, nil, err
+			} else if npc == nil {
+				return nil, nil, fmt.Errorf("overrides.VendorLinks: QuestieDB has no NPC %d for item %d", npcID, id)
+			}
+			npcIDs = append(npcIDs, int(npcID))
 		}
 
 		for _, questID := range questIDs {
@@ -304,6 +316,15 @@ func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPl
 			name, err := quest.text(questName)
 			if err != nil {
 				return nil, nil, err
+			}
+			if unlistedName, ok := overrides.UnlistedQuests[int32(questID)]; ok {
+				if name != "" {
+					return nil, nil, fmt.Errorf("overrides.UnlistedQuests: QuestieDB names quest %d, so its entry goes", questID)
+				}
+				name = unlistedName
+			}
+			if name == "" {
+				return nil, nil, fmt.Errorf("QuestieDB has no name for quest %d: add it to overrides.UnlistedQuests", questID)
 			}
 			races, err := quest.integer(questRaces)
 			if err != nil {
@@ -348,6 +369,28 @@ func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPl
 		if len(sources) > 0 {
 			db.Items[int32(id)] = &proto.UIItem{Id: int32(id), Sources: sources}
 		}
+	}
+
+	// A spell trainers lists is an enchant whose SpellId is that spell, with a trainer source for each of its NPCs.
+	for spellID, npcIDs := range trainers {
+		enchant := &proto.UIEnchant{SpellId: spellID}
+		for _, npcID := range npcIDs {
+			npc, faction, err := readNpc(int(npcID))
+			if err != nil {
+				return nil, nil, err
+			}
+			if npc == nil {
+				return nil, nil, fmt.Errorf("overrides.EnchantTrainers: QuestieDB has no NPC %d for spell %d", npcID, spellID)
+			}
+			enchant.Sources = append(enchant.Sources, &proto.UIItemSource{Source: &proto.UIItemSource_Trainer{Trainer: &proto.TrainerSource{
+				NpcId:   npc.Id,
+				NpcName: npc.Name,
+				ZoneId:  npc.ZoneId,
+				Faction: faction,
+				SpellId: spellID,
+			}}})
+		}
+		db.Enchants[trainersKey(spellID)] = enchant
 	}
 	return db, rewardQuests, nil
 }
@@ -483,12 +526,12 @@ func AddQuestZones(db, from *WowDatabase, areaNames map[int32]string) {
 // game files open the Sunken Temple and Silithus class quests' rewards to every class. An item another source reaches, a
 // craft or a drop, stays open, and one that already has an allowlist keeps it. Quests that together allow every class
 // leave the item open, and so does QuestClassExemptions.
-func ApplyQuestClasses(db *WowDatabase, quests map[int32]*QuestieQuest, items map[int]dbc.Item) {
+func ApplyQuestClasses(db *WowDatabase, quests map[int32]*QuestieQuest) {
 	for _, item := range db.Items {
 		if _, exempt := QuestClassExemptions[item.Id]; exempt {
 			continue
 		}
-		if len(item.ClassAllowlist) > 0 || items[int(item.Id)].Bonding != dbc.BIND_ON_ACQUIRE {
+		if len(item.ClassAllowlist) > 0 || item.BindType != proto.BindType_BindTypeOnPickup {
 			continue
 		}
 		mask := 0

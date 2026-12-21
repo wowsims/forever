@@ -2,7 +2,6 @@
 import { isBuildActive } from '@app/preset_build_state';
 import { applyBuild } from '@features/settings/model/apply_build';
 import { Spec } from '@generated/proto/common';
-import { PresetConfigurationCategory } from '@sim/constants/preset_categories';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -15,12 +14,12 @@ beforeAll(() => serveDatabase());
 // Every build goes through the same build() in presets.ts, so one stands for all.
 describe('a hunter build', () => {
 	const build = Builds[0];
-	it('stays active once item swap is turned on after it loads', async () => {
+	it('is inactive when item swap changes after it loads', async () => {
 		const { player, host } = await makeIndividualSim({ spec: Spec.SpecHunter });
 		applyBuild(build, host);
 
 		player.itemSwapSettings.setEnableItemSwap(true);
 
-		expect(isBuildActive(build, host, [PresetConfigurationCategory.Settings])).toBe(true);
+		expect(isBuildActive(build, host)).toBe(false);
 	});
 });

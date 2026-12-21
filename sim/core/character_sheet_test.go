@@ -1,7 +1,6 @@
 package core
 
 import (
-	"maps"
 	"slices"
 	"testing"
 	"time"
@@ -356,7 +355,7 @@ func TestSheetMeleeCritCapIsWhatTheWhiteHitTableLeaves(t *testing.T) {
 			if (tc.targetDefense > 0) != (reducedCritTaken > 0) {
 				t.Fatalf("a target with %v defense rating takes %v%% less crit", tc.targetDefense, reducedCritTaken)
 			}
-			levelSuppression := auto.physicalCritSuppression(table, playerStats.FinalStats.PseudoStats[proto.PseudoStat_PseudoStatMeleeCritPercent]) * 100
+			levelSuppression := auto.physicalCritSuppression(table, table.Hand(auto), playerStats.FinalStats.PseudoStats[proto.PseudoStat_PseudoStatMeleeCritPercent]) * 100
 			suppression := levelSuppression + reducedCritTaken
 			if levelSuppression <= 0 {
 				t.Fatalf("the level takes %v suppression, want above 0", levelSuppression)
@@ -397,12 +396,12 @@ func TestSheetListsBonusesAgainstEveryMobType(t *testing.T) {
 		{Id: ringID, Name: "Test Humanoid Slaying Ring", Type: proto.ItemType_ItemTypeFinger, ScalingOptions: map[int32]*proto.ScalingItemProperties{
 			0: {
 				MobTypeStats: []*proto.MobTypeStats{{
-					MobTypes: []proto.MobType{proto.MobType_MobTypeHumanoid},
-					Stats:    map[int32]float64{int32(stats.AttackPower): ringAttackPower},
+					MobTypes:  []proto.MobType{proto.MobType_MobTypeHumanoid},
+					UnitStats: stats.Stats{stats.AttackPower: ringAttackPower}.ToUnitStatsProto(),
 				}},
 				AreaStats: []*proto.AreaStats{{
-					AreaType: proto.AreaType_AreaTypeForestGrassland,
-					Stats:    map[int32]float64{int32(stats.AttackPower): ringAreaAttackPower},
+					AreaType:  proto.AreaType_AreaTypeForestGrassland,
+					UnitStats: stats.Stats{stats.AttackPower: ringAreaAttackPower}.ToUnitStatsProto(),
 				}},
 			},
 		}},
@@ -436,12 +435,12 @@ func TestSheetListsBonusesAgainstEveryMobType(t *testing.T) {
 		t.Errorf("the sheet credits %v against Humanoids, want the ring alone", sources)
 	}
 	if len(playerStats.AreaStats) != 1 || playerStats.AreaStats[0].AreaType != proto.AreaType_AreaTypeForestGrassland ||
-		stats.FromProtoMap(playerStats.AreaStats[0].Stats) != (stats.Stats{stats.AttackPower: ringAreaAttackPower}) {
+		stats.FromUnitStatsProto(playerStats.AreaStats[0].UnitStats) != (stats.Stats{stats.AttackPower: ringAreaAttackPower}) {
 		t.Errorf("the sheet lists area stats %v, want the ring's attack power in Forest and Grassland", playerStats.AreaStats)
 	}
 
 	for mobType, bonus := range sheet {
-		if got := stats.FromProtoMap(bonus.Stats); got != wantStats[mobType] {
+		if got := stats.FromUnitStatsProto(bonus.UnitStats); got != wantStats[mobType] {
 			t.Errorf("the sheet lists %v against %s, want %v", got, mobType, wantStats[mobType])
 		}
 		encounter := weaponTestEncounter()
@@ -484,14 +483,47 @@ func TestSheetListsEachSourceOfAMobTypeBonus(t *testing.T) {
 	if len(sources) != 2 {
 		t.Fatalf("the sheet credits %v against Demons, want the item's and the spell's shares alone", sources)
 	}
-	if got := ProtoToActionID(sources[0].ActionId); got != item || stats.FromProtoMap(sources[0].Stats) != (stats.Stats{stats.AttackPower: 10}) ||
+	if got := ProtoToActionID(sources[0].ActionId); got != item || stats.FromUnitStatsProto(sources[0].UnitStats) != (stats.Stats{stats.AttackPower: 10}) ||
 		sources[0].DamageMultiplier != 1 || sources[0].CritDamageMultiplier != 1 {
 		t.Errorf("the first share is %v, want %v with 10 attack power alone", sources[0], item)
 	}
-	if got := ProtoToActionID(sources[1].ActionId); got != spell || len(sources[1].Stats) != 0 ||
+	if got := ProtoToActionID(sources[1].ActionId); got != spell || sources[1].UnitStats != nil ||
 		!WithinToleranceFloat64(sources[1].DamageMultiplier, 1.1, 1e-9) || sources[1].CritDamageMultiplier != 1 {
 		t.Errorf("the second share is %v, want %v with a 1.1 damage multiplier alone", sources[1], spell)
 	}
+}
+
+// A percent against a mob type reaches the sheet as a pseudo stat, ranged crit holding the melee share.
+func TestSheetListsPercentsAgainstAMobType(t *testing.T) {
+	sim := NewSim(&proto.RaidSimRequest{SimOptions: &proto.SimOptions{RandomSeed: 1},
+		Raid: weaponTestRaid(proto.Race_RaceHuman, WeaponTestSlots(WeaponTestSwordID, 0, 0), nil), Encounter: weaponTestEncounter()}, simsignals.CreateSignals())
+	character := sim.Raid.Parties[0].Players[0].GetCharacter()
+	bonus := stats.Stats{stats.PhysicalCritPercent: 2, stats.SpellHitPercent: 1}
+	character.AddMobTypeBonusStats(ActionID{SpellID: 990932}, bonus, proto.MobType_MobTypeDragonkin)
+
+	for _, sheet := range character.mobTypeBonusesProto() {
+		if sheet.MobType != proto.MobType_MobTypeDragonkin {
+			continue
+		}
+		pseudoStats := sheet.UnitStats.GetPseudoStats()
+		for _, want := range []struct {
+			pseudoStat proto.PseudoStat
+			value      float64
+		}{
+			{proto.PseudoStat_PseudoStatMeleeCritPercent, 2},
+			{proto.PseudoStat_PseudoStatRangedCritPercent, 2},
+			{proto.PseudoStat_PseudoStatSpellHitPercent, 1},
+		} {
+			if got := stats.PseudoStatValue(pseudoStats, want.pseudoStat); got != want.value {
+				t.Errorf("the sheet lists %s %v against Dragonkin, want %v", want.pseudoStat, got, want.value)
+			}
+		}
+		if got := stats.FromUnitStatsProto(sheet.Sources[0].UnitStats); got != bonus {
+			t.Errorf("the source's share decodes as %v, want %v", got.FlatString(), bonus.FlatString())
+		}
+		return
+	}
+	t.Error("the sheet lists nothing against Dragonkin")
 }
 
 // An area factor applies in an encounter in any of its areas, once however many, and the sheet lists it under
@@ -562,17 +594,17 @@ func TestSheetListsAnExpiringBuffsVersusStats(t *testing.T) {
 		Raid: weaponTestRaid(proto.Race_RaceHuman, WeaponTestSlots(WeaponTestSwordID, 0, 0), nil), Encounter: weaponTestEncounter()}, simsignals.CreateSignals())
 	character := sim.Raid.Parties[0].Players[0].GetCharacter()
 
-	var listed []map[int32]float64
+	var listed []stats.Stats
 	for _, effect := range character.versusEffectsProto() {
 		if effect.Kind == proto.VersusEffectKind_VersusEffectKindStats {
 			if source := ProtoToActionID(effect.Source); source != (ActionID{SpellID: 990940}) || !slices.Equal(effect.MobTypes, undead) {
 				t.Errorf("the sheet lists stats of %v against %v, want only the expiring buff's against Undead", source, effect.MobTypes)
 			}
-			listed = append(listed, effect.Stats)
+			listed = append(listed, stats.FromUnitStatsProto(effect.UnitStats))
 		}
 	}
-	want := []map[int32]float64{{int32(stats.AttackPower): 30}, {int32(stats.RangedAttackPower): 30}}
-	if !slices.EqualFunc(listed, want, maps.Equal) {
+	want := []stats.Stats{{stats.AttackPower: 30}, {stats.RangedAttackPower: 30}}
+	if !slices.Equal(listed, want) {
 		t.Errorf("the sheet lists %v, want %v", listed, want)
 	}
 }
@@ -588,7 +620,7 @@ func TestAreaStatsJoinTheStatsAtTheReset(t *testing.T) {
 			HandType: proto.HandType_HandTypeOneHand, WeaponSpeed: 2.6, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: scaling}}
 	}
 	AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{
-		sword(areaSwordID, &proto.ScalingItemProperties{AreaStats: []*proto.AreaStats{{AreaType: proto.AreaType_AreaTypeForestGrassland, Stats: bonus}}}),
+		sword(areaSwordID, &proto.ScalingItemProperties{AreaStats: []*proto.AreaStats{{AreaType: proto.AreaType_AreaTypeForestGrassland, UnitStats: stats.FromProtoMap(bonus).ToUnitStatsProto()}}}),
 		sword(plainSwordID, &proto.ScalingItemProperties{Stats: bonus}),
 	}})
 	weaponTestTalents = func(character *Character) { character.EnableManaBar() }
@@ -629,7 +661,7 @@ func TestAreaStatsJoinTheStatsAtTheReset(t *testing.T) {
 	if got, want := stats.FromUnitStatsProto(sheet.FinalStats), stats.FromUnitStatsProto(plainSheet.FinalStats); got != want {
 		t.Errorf("the sheet's totals in the area %v, want %v, the area stats left out", got.FlatString(), want.FlatString())
 	}
-	if len(sheet.AreaStats) != 1 || sheet.AreaStats[0].AreaType != proto.AreaType_AreaTypeForestGrassland || stats.FromProtoMap(sheet.AreaStats[0].Stats) != stats.FromProtoMap(bonus) {
+	if len(sheet.AreaStats) != 1 || sheet.AreaStats[0].AreaType != proto.AreaType_AreaTypeForestGrassland || stats.FromUnitStatsProto(sheet.AreaStats[0].UnitStats) != stats.FromProtoMap(bonus) {
 		t.Errorf("the sheet lists area stats %v, want the sword's in Forest and Grassland", sheet.AreaStats)
 	}
 

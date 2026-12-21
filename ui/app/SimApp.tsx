@@ -1,6 +1,8 @@
+import { LinkImportDialog } from '@features/import-export/components/LinkImportDialog';
 import { OnboardingProvider } from '@features/onboarding';
 import { EpWeightsDialog } from '@features/stat-weights/components/EpWeightsDialog';
 import { OpenEpWeightsContext } from '@features/stat-weights/hooks/useEpWeightsDialog';
+import { SpellTooltipHost } from '@features/tooltips';
 import type { Spec } from '@generated/proto/common';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import type { Player } from '@sim/player/player';
@@ -59,8 +61,10 @@ export const SimApp = <SpecType extends Spec>({ player, def }: SimAppProps<SpecT
 						{simUI && (
 							<>
 								<CrashReportDialog opener={simUI.crashReport} />
+								<LinkImportDialog prompt={simUI.linkImport} />
 								<EpWeightsDialog open={epWeightsOpen} onOpenChange={setEpWeightsOpen} settings={simUI.statWeightActionSettings} />
 								<SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} host={simUI} />
+								<SpellTooltipHost />
 							</>
 						)}
 					</OpenEpWeightsContext>

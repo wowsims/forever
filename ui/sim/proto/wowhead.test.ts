@@ -26,6 +26,16 @@ describe('wowheadIconUrl', () => {
 		expect(wowheadIconUrl('inv_axe_01')).toBe(`${ZAMIMG}/large/inv_axe_01.jpg`);
 	});
 
+	it('fetches the manifest once however many callers load it', async () => {
+		const fetch = vi.fn(() => Promise.resolve(Response.json(['inv_sword_39'])));
+		vi.stubGlobal('fetch', fetch);
+		const { loadLocalIcons } = await freshWowhead();
+		await Promise.all([loadLocalIcons(), loadLocalIcons()]);
+		await loadLocalIcons();
+
+		expect(fetch).toHaveBeenCalledOnce();
+	});
+
 	// Cloudflare Pages answers a missing file with the site's HTML and a 200.
 	it.each([
 		['the site HTML in place of the manifest', () => new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } })],

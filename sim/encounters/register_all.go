@@ -12,6 +12,7 @@ func init() {
 	addDynamicAddsAI()
 	addCustomBossAI()
 	addOnyxia()
+	addUmbrinoth()
 }
 
 const hyjalSummitRaid int32 = 6007 // Hyjal Summit's 20-player MapDifficulty.

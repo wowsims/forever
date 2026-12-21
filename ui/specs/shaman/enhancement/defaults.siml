@@ -11,28 +11,26 @@ settings:
   distance_from_target 5
   healing_model()
   imbue_mh windfury_weapon
-  imbue_mh_swap windfury_weapon
   healing_settings(group_size=10)
 
 gear:
-  head       black_dragonscale_helm + arcanum_of_rapidity
-  neck       nacreous_shell_necklace + necklace_strength
-  shoulder   spaulders_of_the_five_thunders
-  back       arcanoweave_cloak + cloak_agility
-  chest      chain_of_the_five_thunders + chest_greater_stats
-  wrist      bands_of_the_five_thunders + bracer_greater_spellpower
-  hands      gauntlets_of_the_five_thunders_ilvl55 + gloves_superior_strength
-  waist      girdle_of_the_five_thunders
-  legs       ironfeather_leggings + arcanum_of_rapidity
-  feet       treads_of_the_five_thunders + boots_speed
-  finger1    channelers_ring
-  finger2    don_julios_band
+  head       spiritcaller_crown + arcanum_of_rapidity
+  neck       locket_of_forbidden_love + necklace_strength
+  shoulder   spiritcaller_spaulders_ilvl65
+  back       astral_veil + cloak_agility
+  chest      spiritcaller_armor + chest_greater_stats
+  wrist      kindred_bands + bracer_greater_spellpower
+  hands      songwood_grasps + gloves_superior_strength
+  waist      moonsplitter_cord
+  legs       spiritcaller_leggings_ilvl65 + arcanum_of_rapidity
+  feet       spiritcaller_treads_ilvl65 + boots_speed
+  finger1    ring_of_violet_diamonds
+  finger2    ring_of_last_light
   trinket1   heart_of_wyrmthalak
-  trinket2   blackhands_breadth
-  main_hand  the_unstoppable_force + enchant_2h_weapon_spellblasting
+  trinket2   prism_of_duality
+  main_hand  wyrraendor_the_rotcleaver + enchant_2h_weapon_spellblasting
   ranged     totem_of_the_maelstrom
   bonus_stats()
-  enable_item_swap
 
 item_swap:
   main_hand  manual_crowd_pummeler + weapon_crusader
@@ -100,7 +98,6 @@ consumables:
       gift_of_arthas,
       elixir_of_the_phalanx,
       elixir_of_fire_power
-  swap_mh_imbue frost_oil
   resource_pot major_mana_potion
 
 buffs:
@@ -157,7 +154,8 @@ prepull:
 
 priority:
   cast other.resource_potion if current_mana_percent < 75%
-  cast item.demonic_rune if current_mana_percent < 70%
+  cast item.dark_rune if selected_conjured(item.dark_rune) and current_mana_percent < 70%
+  cast item.demonic_rune if selected_conjured(item.demonic_rune) and current_mana_percent < 70%
   cast water_shield if not aura(water_shield).is_active(include_reaction_time=true)
   cast windfury_totem if totem_remaining_time(air) <= 2s
   cast strength_of_earth_totem if totem_remaining_time(earth) <= 2s

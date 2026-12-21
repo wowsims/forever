@@ -6,13 +6,15 @@ import { WarlockOptions_Summon as Summon } from '@generated/proto/warlock';
 import i18n from '@i18n/config';
 
 import { CHARACTER_LEVEL } from '../../constants/mechanics';
+import { escapeRegExp } from '../../utils/misc';
 import { Database } from '../database';
-import { buildWowheadTooltipDataset, wowheadEntityUrl, wowheadIconUrl, WowheadTooltipItemParams, WowheadTooltipSpellParams } from '../wowhead';
+import { wowheadEntityUrl, wowheadIconUrl } from '../wowhead';
 
 // Shieldsworn's talent id, the tag on the Shield Specialization mana its Holy Strike causes.
 const SHIELDSWORN_TAG = 1328544;
 // The tag on the mana a regen boost or an energize buff adds (manaRegenBoostTag in sim/core/mana.go). It names no source.
 const MANA_REGEN_BOOST_TAG = 99997;
+const DYNAMIC_ADD_ATTACK_TAG = 99998;
 // The tag on a leech's heal on its caster (leechHealTag in sim/core/health.go).
 const LEECH_HEAL_TAG = 99996;
 // The Holy Shield hit a Shieldsworn Holy Strike casts, a spell of its own.
@@ -88,35 +90,30 @@ export class ActionId {
 				break;
 			case OtherAction.OtherActionWait:
 				baseName = i18n.t('rotation_tab.apl.actions.wait.label');
-				iconUrl = 'https://wow.zamimg.com/images/wow/icons/large/inv_misc_pocketwatch_01.jpg';
+				iconUrl = wowheadIconUrl('inv_misc_pocketwatch_01');
 				break;
 			case OtherAction.OtherActionManaRegen:
 				name = i18n.t('common.action_names.mana_tick');
-				iconUrl = resourceTypeToIcon[ResourceType.ResourceTypeMana];
-				if (tag == 1) {
-					name += ` (${i18n.t('common.action_tags.casting')})`;
-				} else if (tag == 2) {
-					name += ` (${i18n.t('common.action_tags.not_casting')})`;
-				}
+				iconUrl = resourceTypeToIcon(ResourceType.ResourceTypeMana);
 				break;
 			case OtherAction.OtherActionEnergyRegen:
 				baseName = i18n.t('common.action_names.energy_tick');
-				iconUrl = resourceTypeToIcon[ResourceType.ResourceTypeEnergy];
+				iconUrl = resourceTypeToIcon(ResourceType.ResourceTypeEnergy);
 				break;
 			case OtherAction.OtherActionFocusRegen:
 				baseName = i18n.t('common.action_names.focus_tick');
-				iconUrl = resourceTypeToIcon[ResourceType.ResourceTypeFocus];
+				iconUrl = resourceTypeToIcon(ResourceType.ResourceTypeFocus);
 				break;
 			case OtherAction.OtherActionManaGain:
 				baseName = i18n.t('common.action_names.mana_gain');
-				iconUrl = resourceTypeToIcon[ResourceType.ResourceTypeMana];
+				iconUrl = resourceTypeToIcon(ResourceType.ResourceTypeMana);
 				break;
 			case OtherAction.OtherActionRageGain:
 				baseName = i18n.t('common.action_names.rage_gain');
-				iconUrl = resourceTypeToIcon[ResourceType.ResourceTypeRage];
+				iconUrl = resourceTypeToIcon(ResourceType.ResourceTypeRage);
 				break;
 			case OtherAction.OtherActionAttack: {
-				iconUrl = 'https://wow.zamimg.com/images/wow/icons/large/inv_sword_04.jpg';
+				iconUrl = wowheadIconUrl('inv_sword_04');
 				// A name handed in is a filled one: an extra attack's, from the spell that tagged it.
 				if (name) break;
 				name = i18n.t('common.action_names.attack');
@@ -125,7 +122,7 @@ export class ActionId {
 					name += ` (${hand})`;
 				} else if (this.tag == 99999) {
 					name += ` (${i18n.t('common.action_tags.boss')})`;
-				} else if (this.tag == 99998) {
+				} else if (this.isAddAttack) {
 					name += ` (${i18n.t('common.action_tags.add')})`;
 				} else if (this.tag == 100000) {
 					name += ` (${i18n.t('common.action_tags.custom_boss')})`;
@@ -136,56 +133,56 @@ export class ActionId {
 			}
 			case OtherAction.OtherActionShoot:
 				name = i18n.t('common.action_names.shoot');
-				iconUrl = 'https://wow.zamimg.com/images/wow/icons/large/ability_marksmanship.jpg';
+				iconUrl = wowheadIconUrl('ability_marksmanship');
 				break;
 			case OtherAction.OtherActionPet:
 				break;
 			case OtherAction.OtherActionRefund:
 				baseName = i18n.t('common.action_names.refund');
-				iconUrl = 'https://wow.zamimg.com/images/wow/icons/large/inv_misc_coin_01.jpg';
+				iconUrl = wowheadIconUrl('inv_misc_coin_01');
 				break;
 			case OtherAction.OtherActionDamageTaken:
 				baseName = i18n.t('results_tab.details.columns.damage_taken');
-				iconUrl = 'https://wow.zamimg.com/images/wow/icons/large/inv_sword_04.jpg';
+				iconUrl = wowheadIconUrl('inv_sword_04');
 				break;
 			case OtherAction.OtherActionHealingModel:
 				baseName = i18n.t('settings_tab.other.incoming_hps.label');
-				iconUrl = 'https://wow.zamimg.com/images/wow/icons/large/spell_holy_renew.jpg';
+				iconUrl = wowheadIconUrl('spell_holy_renew');
 				break;
 			case OtherAction.OtherActionHealthRegen:
 				baseName = i18n.t('common.action_names.health_regen');
-				iconUrl = resourceTypeToIcon[ResourceType.ResourceTypeHealth];
+				iconUrl = resourceTypeToIcon(ResourceType.ResourceTypeHealth);
 				break;
 			case OtherAction.OtherActionResourcePotion:
 				baseName = i18n.t('settings_tab.consumables.potions.resource');
-				iconUrl = 'https://wow.zamimg.com/images/wow/icons/large/inv_potion_76.jpg';
+				iconUrl = wowheadIconUrl('inv_potion_76');
 				break;
 			case OtherAction.OtherActionDefensivePotion:
 				baseName = i18n.t('settings_tab.consumables.potions.defensive');
-				iconUrl = 'https://wow.zamimg.com/images/wow/icons/large/inv_potion_69.jpg';
+				iconUrl = wowheadIconUrl('inv_potion_69');
 				break;
 			case OtherAction.OtherActionOffensivePotion:
 				baseName = i18n.t('settings_tab.consumables.potions.offensive');
-				iconUrl = 'https://wow.zamimg.com/images/wow/icons/large/inv_alchemy_elixir_04.jpg';
+				iconUrl = wowheadIconUrl('inv_alchemy_elixir_04');
 				break;
 			case OtherAction.OtherActionMove:
 				baseName = i18n.t('common.action_names.moving');
-				iconUrl = 'https://wow.zamimg.com/images/wow/icons/medium/inv_boots_cloth_03.jpg';
+				iconUrl = wowheadIconUrl('inv_boots_cloth_03', 'medium');
 				// Tag 1 holds the walks a spell or a pet's own logic causes, e.g. Charge's.
 				if (this.tag == 1) name = i18n.t('common.action_names.moving_from_spell');
 				break;
 			case OtherAction.OtherActionPrepull:
 				baseName = i18n.t('common.action_names.prepull');
-				iconUrl = 'https://wow.zamimg.com/images/wow/icons/medium/inv_misc_pocketwatch_02.jpg';
+				iconUrl = wowheadIconUrl('inv_misc_pocketwatch_02', 'medium');
 				break;
 			case OtherAction.OtherActionEncounterStart:
 				baseName = i18n.t('common.action_names.encounter_start');
-				iconUrl = 'https://wow.zamimg.com/images/wow/icons/medium/achievement_faction_elders.jpg';
+				iconUrl = wowheadIconUrl('achievement_faction_elders', 'medium');
 				break;
 			case OtherAction.OtherActionItemSwap:
 				baseName =
 					this.tag == APLActionItemSwap_SwapSet.Main ? i18n.t('common.action_names.item_swap_main') : i18n.t('common.action_names.item_swap_swapped');
-				iconUrl = 'https://wow.zamimg.com/images/wow/icons/medium/ability_dualwield.jpg';
+				iconUrl = wowheadIconUrl('ability_dualwield', 'medium');
 				break;
 		}
 		this.baseName = baseName ?? '';
@@ -229,20 +226,16 @@ export class ActionId {
 		return this.itemId == other.itemId && this.randomSuffixId == other.randomSuffixId && this.spellId == other.spellId && this.otherId == other.otherId;
 	}
 
-	static makeItemUrl(id: number, randomSuffixId?: number): string {
+	/** The enchant is its effect id. */
+	static makeItemUrl(id: number, randomSuffixId?: number, enchantId?: number): string {
 		const url = new URL(wowheadEntityUrl('item', id));
 		url.searchParams.set('level', String(CHARACTER_LEVEL));
 		if (randomSuffixId) url.searchParams.set('bonus', String(randomSuffixId));
+		if (enchantId) url.searchParams.set('ench', String(enchantId));
 		return url.toString();
 	}
 	static makeSpellUrl(id: number, rank = 0, definitionId = 0): string {
 		return wowheadEntityUrl('spell', id, rank, definitionId);
-	}
-	static async makeItemTooltipData(id: number, params?: Omit<WowheadTooltipItemParams, 'itemId'>) {
-		return buildWowheadTooltipDataset({ itemId: id, ...params });
-	}
-	static async makeSpellTooltipData(id: number, params?: Omit<WowheadTooltipSpellParams, 'spellId'>) {
-		return buildWowheadTooltipDataset({ spellId: id, ...params });
 	}
 	static makeQuestUrl(id: number): string {
 		return wowheadEntityUrl('quest', id);
@@ -255,6 +248,10 @@ export class ActionId {
 	}
 	static makeZoneUrl(id: number): string {
 		return wowheadEntityUrl('zone', id);
+	}
+
+	get isAddAttack(): boolean {
+		return this.otherId === OtherAction.OtherActionAttack && this.tag === DYNAMIC_ADD_ATTACK_TAG;
 	}
 
 	// The name of the spell a tag holds, or '' where no spell answers. Each tag is asked for once, so a
@@ -867,7 +864,7 @@ export class ActionId {
 			petNameToActionId[petName] ||
 			new ActionId({
 				baseName: petName,
-				iconUrl: petNameToIcon[petName] ?? iconUrl,
+				iconUrl: petIconUrl(petName) ?? iconUrl,
 			})
 		);
 	}
@@ -973,8 +970,7 @@ export class ActionId {
 // Matches the " (Rank N)" suffix the constructor appends, in the current locale's wording.
 const rankSuffixPattern = (): RegExp => {
 	const [before, after] = i18n.t('common.action_tags.rank', { rank: '\u0000' }).split('\u0000');
-	const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-	const rank = after === undefined ? escape(before) : `${escape(before)}\\d+${escape(after)}`;
+	const rank = after === undefined ? escapeRegExp(before) : `${escapeRegExp(before)}\\d+${escapeRegExp(after)}`;
 	return new RegExp(` \\(${rank}\\)`, 'g');
 };
 
@@ -995,7 +991,7 @@ const spellIdTooltipOverrides: Map<string, ActionIdOverride> = new Map([
 	[JSON.stringify({ spellId: 12723, tag: 1 }), { spellId: 26654 }], // Sweeping Strikes (Normalized)
 ]);
 
-export const defaultTargetIcon = 'https://wow.zamimg.com/images/wow/icons/large/spell_shadow_metamorphosis.jpg';
+export const defaultTargetIcon = (): string => wowheadIconUrl('spell_shadow_metamorphosis');
 
 const petNameToActionId: Record<string, ActionId> = {
 	Shadowfiend: ActionId.fromSpellId(34433),
@@ -1015,49 +1011,56 @@ export const petNameToSummonSpell: Record<string, string> = {
 
 // https://wowhead.com/forever/hunter-pets
 const petNameToIcon: Record<string, string> = {
-	'Hawk 1': 'https://wow.zamimg.com/images/wow/icons/medium/spell_nature_ravenform.jpg',
-	'Hawk 2': 'https://wow.zamimg.com/images/wow/icons/medium/spell_nature_ravenform.jpg',
-	Bat: 'https://wow.zamimg.com/images/wow/icons/medium/ability_hunter_pet_bat.jpg',
-	Bear: 'https://wow.zamimg.com/images/wow/icons/medium/ability_hunter_pet_bear.jpg',
-	'Bird of Prey': 'https://wow.zamimg.com/images/wow/icons/medium/ability_hunter_pet_owl.jpg',
-	Boar: 'https://wow.zamimg.com/images/wow/icons/medium/ability_hunter_pet_boar.jpg',
-	'Carrion Bird': 'https://wow.zamimg.com/images/wow/icons/medium/ability_hunter_pet_vulture.jpg',
-	Cat: 'https://wow.zamimg.com/images/wow/icons/medium/ability_hunter_pet_cat.jpg',
-	'Core Hound': 'https://wow.zamimg.com/images/wow/icons/medium/ability_hunter_pet_corehound.jpg',
-	Crab: 'https://wow.zamimg.com/images/wow/icons/medium/ability_hunter_pet_crab.jpg',
-	Crocilisk: 'https://wow.zamimg.com/images/wow/icons/medium/ability_hunter_pet_crocolisk.jpg',
-	Felguard: 'https://wow.zamimg.com/images/wow/icons/large/spell_shadow_summonfelguard.jpg',
-	Felhunter: 'https://wow.zamimg.com/images/wow/icons/large/spell_shadow_summonfelhunter.jpg',
-	Infernal: 'https://wow.zamimg.com/images/wow/icons/large/spell_shadow_summoninfernal.jpg',
-	Doomguard: 'https://wow.zamimg.com/images/wow/icons/large/warlock_summon_doomguard.jpg',
-	Gorilla: 'https://wow.zamimg.com/images/wow/icons/medium/ability_hunter_pet_gorilla.jpg',
-	Hyena: 'https://wow.zamimg.com/images/wow/icons/medium/ability_hunter_pet_hyena.jpg',
-	Imp: 'https://wow.zamimg.com/images/wow/icons/large/spell_shadow_summonimp.jpg',
-	Raptor: 'https://wow.zamimg.com/images/wow/icons/medium/ability_hunter_pet_raptor.jpg',
-	Scorpid: 'https://wow.zamimg.com/images/wow/icons/medium/ability_hunter_pet_scorpid.jpg',
-	Spider: 'https://wow.zamimg.com/images/wow/icons/medium/ability_hunter_pet_spider.jpg',
-	Succubus: 'https://wow.zamimg.com/images/wow/icons/large/spell_shadow_summonsuccubus.jpg',
-	Tallstrider: 'https://wow.zamimg.com/images/wow/icons/medium/ability_hunter_pet_tallstrider.jpg',
-	Turtle: 'https://wow.zamimg.com/images/wow/icons/medium/ability_hunter_pet_turtle.jpg',
-	'Wind Serpent': 'https://wow.zamimg.com/images/wow/icons/medium/ability_hunter_pet_windserpent.jpg',
-	Wolf: 'https://wow.zamimg.com/images/wow/icons/medium/ability_hunter_pet_wolf.jpg',
-	Fox: 'https://wow.zamimg.com/images/wow/icons/medium/inv_misc_monstertail_07.jpg',
+	'Hawk 1': 'spell_nature_ravenform',
+	'Hawk 2': 'spell_nature_ravenform',
+	Bat: 'ability_hunter_pet_bat',
+	Bear: 'ability_hunter_pet_bear',
+	'Bird of Prey': 'ability_hunter_pet_owl',
+	Boar: 'ability_hunter_pet_boar',
+	'Carrion Bird': 'ability_hunter_pet_vulture',
+	Cat: 'ability_hunter_pet_cat',
+	'Core Hound': 'ability_hunter_pet_corehound',
+	Crab: 'ability_hunter_pet_crab',
+	Crocilisk: 'ability_hunter_pet_crocolisk',
+	Felguard: 'spell_shadow_summonfelguard',
+	Felhunter: 'spell_shadow_summonfelhunter',
+	Infernal: 'spell_shadow_summoninfernal',
+	Doomguard: 'warlock_summon_doomguard',
+	Gorilla: 'ability_hunter_pet_gorilla',
+	Hyena: 'ability_hunter_pet_hyena',
+	Imp: 'spell_shadow_summonimp',
+	Raptor: 'ability_hunter_pet_raptor',
+	Scorpid: 'ability_hunter_pet_scorpid',
+	Spider: 'ability_hunter_pet_spider',
+	Succubus: 'spell_shadow_summonsuccubus',
+	Tallstrider: 'ability_hunter_pet_tallstrider',
+	Turtle: 'ability_hunter_pet_turtle',
+	'Wind Serpent': 'ability_hunter_pet_windserpent',
+	Wolf: 'ability_hunter_pet_wolf',
+	Fox: 'inv_misc_monstertail_07',
 };
+
+const petIconUrl = (name: string): string | undefined => (petNameToIcon[name] ? wowheadIconUrl(petNameToIcon[name], 'medium') : undefined);
 
 export function getPetIconFromName(name: string): string | ActionId | undefined {
-	return petNameToActionId[name] || petNameToIcon[name];
+	return petNameToActionId[name] || petIconUrl(name);
 }
 
-export const resourceTypeToIcon: Record<ResourceType, string> = {
+const resourceTypeIcons: Record<ResourceType, string> = {
 	[ResourceType.ResourceTypeNone]: '',
-	[ResourceType.ResourceTypeHealth]: 'https://wow.zamimg.com/images/wow/icons/medium/inv_elemental_mote_life01.jpg',
-	[ResourceType.ResourceTypeMana]: 'https://wow.zamimg.com/images/wow/icons/medium/inv_elemental_mote_mana.jpg',
-	[ResourceType.ResourceTypeEnergy]: 'https://wow.zamimg.com/images/wow/icons/medium/spell_shadow_shadowworddominate.jpg',
-	[ResourceType.ResourceTypeRage]: 'https://wow.zamimg.com/images/wow/icons/medium/spell_misc_emotionangry.jpg',
-	[ResourceType.ResourceTypeComboPoints]: 'https://wow.zamimg.com/images/wow/icons/medium/inv_mace_2h_pvp410_c_01.jpg',
-	[ResourceType.ResourceTypeFocus]: 'https://wow.zamimg.com/images/wow/icons/medium/ability_hunter_focusfire.jpg',
-	[ResourceType.ResourceTypeGenericResource]: 'https://wow.zamimg.com/images/wow/icons/medium/spell_holy_holybolt.jpg',
+	[ResourceType.ResourceTypeHealth]: 'inv_elemental_mote_life01',
+	[ResourceType.ResourceTypeMana]: 'inv_elemental_mote_mana',
+	[ResourceType.ResourceTypeEnergy]: 'spell_shadow_shadowworddominate',
+	[ResourceType.ResourceTypeRage]: 'spell_misc_emotionangry',
+	[ResourceType.ResourceTypeComboPoints]: 'inv_mace_2h_pvp410_c_01',
+	[ResourceType.ResourceTypeFocus]: 'ability_hunter_focusfire',
+	[ResourceType.ResourceTypeGenericResource]: 'spell_holy_holybolt',
 };
+
+export function resourceTypeToIcon(resourceType: ResourceType): string {
+	const icon = resourceTypeIcons[resourceType];
+	return icon ? wowheadIconUrl(icon, 'medium') : '';
+}
 
 // Use this to connect a buff row to a cast row in the timeline view
 export const buffAuraToSpellIdMap: Record<number, ActionId> = {

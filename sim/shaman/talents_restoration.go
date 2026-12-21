@@ -26,9 +26,6 @@ func (shaman *Shaman) registerRestorationTalents() {
 
 	// Tier 4
 	shaman.applyTidalMastery()
-	// Restorative Totems (16187): effect 1, Mana Spring Totem's, is read by its aura in totems.go.
-	//
-	// TODO: Effect 2, Healing Stream Totem's, waits on that totem.
 	shaman.applyManaTideTotem()
 
 	// Tier 5
@@ -164,10 +161,8 @@ func (shaman *Shaman) applyPurification() {
 }
 
 // The talent teaches Riptide (408521).
-//
-// TODO: To be implemented with the healing spells.
 func (shaman *Shaman) applyRiptide() {
-	if !shaman.Talents.Riptide {
-		return
+	if shaman.Talents.Riptide {
+		shaman.registerRiptide()
 	}
 }

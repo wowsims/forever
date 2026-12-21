@@ -118,7 +118,7 @@ vi.mock('@ui-kit/Toast', async importOriginal => ({
 	},
 }));
 const trackEvent = vi.hoisted(() => vi.fn());
-vi.mock('../../../../tracking/utils', () => ({ trackEvent }));
+vi.mock('../../../../tracking/utils', () => ({ trackEvent, trackSimOutcome: vi.fn() }));
 
 const STRENGTH = UnitStat.fromStat(Stat.StatStrength);
 const AGILITY = UnitStat.fromStat(Stat.StatAgility);
@@ -177,8 +177,9 @@ class FakePlayer {
 	}
 }
 
+// Starts with Spirit excluded, as StatWeightActionSettings does for a spec that does not weigh it.
 class FakeSettings {
-	excludedStats: Stat[] = [];
+	excludedStats: Stat[] = [Stat.StatSpirit];
 	excludedPseudoStats: PseudoStat[] = [];
 	precision: PrecisionSettings = { precisionMode: 'iterations', iterations: 0, target: 0.01, maxIterationMultiplier: 0 };
 
@@ -335,10 +336,12 @@ describe('EpWeightsDialog', () => {
 		expect(popup().textContent).not.toContain('sidebar.buttons.stat_weights.modal.simulated_step_description');
 	});
 
-	it('shows the spec stats, and a stat ticked in the stat filter without an include toggle', async () => {
+	it('shows the spec stats, Spirit unchecked, and a stat ticked in the stat filter without an include toggle', async () => {
 		renderDialog();
 		const names = () => [...table().querySelectorAll('tbody tr')].map(row => row.firstElementChild!.textContent);
-		expect(names()).toEqual(['Strength', 'Agility', '1% Crit', '1% Spell Hit']);
+		const spirit = UnitStat.fromStat(Stat.StatSpirit).getFullName(Class.ClassWarrior);
+		expect(names()).toEqual(['Strength', 'Agility', spirit, '1% Crit', '1% Spell Hit']);
+		expect(includeToggle(spirit).checked).toBe(false);
 
 		await openStatFilter();
 		act(() => {
@@ -346,7 +349,7 @@ describe('EpWeightsDialog', () => {
 		});
 
 		const unweighted = STAMINA.getFullName(Class.ClassWarrior);
-		expect(names()).toEqual(['Strength', 'Agility', unweighted, '1% Crit', '1% Spell Hit']);
+		expect(names()).toEqual(['Strength', 'Agility', unweighted, spirit, '1% Crit', '1% Spell Hit']);
 		expect(rowFor(unweighted).querySelector('[data-testid="swcalc-include-toggle"] input')).toBeNull();
 		expect(rowFor('Strength').querySelector('[data-testid="swcalc-include-toggle"] input')).not.toBeNull();
 	});
@@ -367,13 +370,15 @@ describe('EpWeightsDialog', () => {
 		expect(player.computeStatWeights.mock.calls[0][0]).toEqual([Stat.StatStrength, Stat.StatAgility, Stat.StatCritRating]);
 	});
 
-	it("shows and weights a hand's weapon skill where a spec showing melee weapon skill weights that hand's weapon DPS and the hand holds a weapon", async () => {
+	it("shows a hand's weapon skill unchecked where a spec showing melee weapon skill weights that hand's weapon DPS and the hand holds a weapon, and weights it once checked", async () => {
 		const mainHandSkill = UnitStat.fromPseudoStat(PseudoStat.PseudoStatMainHandWeaponSkill);
 		const offHandSkill = UnitStat.fromPseudoStat(PseudoStat.PseudoStatOffHandWeaponSkill);
 		host.individualConfig.epPseudoStats = [PseudoStat.PseudoStatMainHandDps, PseudoStat.PseudoStatOffHandDps];
 		host.individualConfig.displayWeaponSkillGroups = [WeaponSkillGroup.Melee];
+		// The two weapon skill rows start excluded, as StatWeightActionSettings seeds them.
+		settings.excludedPseudoStats = [PseudoStat.PseudoStatMainHandWeaponSkill, PseudoStat.PseudoStatOffHandWeaponSkill];
 		player.weaponSlots = [ItemSlot.ItemSlotMainHand];
-		player.epWeights = new Stats().withPseudoStat(PseudoStat.PseudoStatOffHandWeaponSkill, 9);
+		player.epWeights = new Stats().withPseudoStat(PseudoStat.PseudoStatMainHandWeaponSkill, 3).withPseudoStat(PseudoStat.PseudoStatOffHandWeaponSkill, 9);
 		const result = weightsResult([
 			[STRENGTH, 2],
 			[mainHandSkill, 10],
@@ -381,21 +386,35 @@ describe('EpWeightsDialog', () => {
 		result.stepAbove = new Stats().withUnitStat(STRENGTH, 10).withUnitStat(mainHandSkill, 5).toProto();
 		player.computeStatWeights.mockResolvedValue(result);
 		renderDialog();
+		const mainHandRow = () => rowFor(mainHandSkill.getWeightName(Class.ClassWarrior));
+		const mainHandToggle = () => mainHandRow().querySelector('[data-testid="swcalc-include-toggle"] [data-testid="boolean-picker-input"]')!;
+		const copyEp = () =>
+			act(() => {
+				fireEvent.click(table().querySelector('thead th[data-column-type="ep"] [data-testid="col-action"]')!);
+			});
 
-		expect(rowFor(mainHandSkill.getWeightName(Class.ClassWarrior))).toBeDefined();
+		expect(mainHandRow()).toBeDefined();
+		expect(mainHandToggle().getAttribute('aria-checked')).toBe('false');
 		expect(rowFor(offHandSkill.getWeightName(Class.ClassWarrior))).toBeUndefined();
 		await act(async () => {
 			fireEvent.click(calculate());
 		});
-		expect(player.computeStatWeights.mock.calls[0][1]).toEqual([
+		expect(player.computeStatWeights.mock.calls[0][1]).toEqual([PseudoStat.PseudoStatMainHandDps, PseudoStat.PseudoStatOffHandDps]);
+		copyEp();
+		expect(player.epWeights.getPseudoStat(PseudoStat.PseudoStatMainHandWeaponSkill)).toBe(3);
+
+		act(() => {
+			fireEvent.click(mainHandToggle());
+		});
+		await act(async () => {
+			fireEvent.click(calculate());
+		});
+		expect(player.computeStatWeights.mock.calls[1][1]).toEqual([
 			PseudoStat.PseudoStatMainHandDps,
 			PseudoStat.PseudoStatOffHandDps,
 			PseudoStat.PseudoStatMainHandWeaponSkill,
 		]);
-
-		act(() => {
-			fireEvent.click(table().querySelector('thead th[data-column-type="ep"] [data-testid="col-action"]')!);
-		});
+		copyEp();
 		expect(player.epWeights.getPseudoStat(PseudoStat.PseudoStatMainHandWeaponSkill)).toBe(5);
 		expect(player.epWeights.getPseudoStat(PseudoStat.PseudoStatOffHandWeaponSkill)).toBe(9);
 	});
@@ -844,7 +863,7 @@ describe('EpWeightsDialog', () => {
 				]),
 			);
 			host.individualConfig.dpsRefStat = Stat.StatAgility;
-			settings.excludedStats = [Stat.StatAgility, Stat.StatCritRating];
+			settings.excludedStats = [Stat.StatSpirit, Stat.StatAgility, Stat.StatCritRating];
 			renderDialog();
 
 			const toggle = includeToggle('Agility');
@@ -864,12 +883,12 @@ describe('EpWeightsDialog', () => {
 				fireEvent.click(table().querySelector('thead th[data-column-type="ep"] [data-testid="col-action"]')!);
 			});
 			expect(player.epWeights.getStat(Stat.StatAgility)).toBe(1);
-			expect(settings.excludedStats).toEqual([Stat.StatAgility, Stat.StatCritRating]);
+			expect(settings.excludedStats).toEqual([Stat.StatSpirit, Stat.StatAgility, Stat.StatCritRating]);
 		});
 
 		it('counts the mitigation reference stat excluded before as included while threat shows, and the run weighs it', async () => {
 			player.refStats.tankRefStat = Stat.StatAgility;
-			settings.excludedStats = [Stat.StatAgility];
+			settings.excludedStats = [Stat.StatSpirit, Stat.StatAgility];
 			host.sim.showThreatMetrics = true;
 			renderDialog();
 
@@ -917,7 +936,7 @@ describe('EpWeightsDialog', () => {
 			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
 			host.sim.getShowDamageMetrics = () => false;
 			host.individualConfig.dpsRefStat = Stat.StatSpellDamage;
-			settings.excludedStats = [Stat.StatAgility];
+			settings.excludedStats = [Stat.StatSpirit, Stat.StatAgility];
 			renderDialog();
 
 			expect(rowFor('Spell Damage')).toBeUndefined();
@@ -963,7 +982,7 @@ describe('EpWeightsDialog', () => {
 			await userEvent.click(
 				rowFor('Spell Damage').querySelector<HTMLElement>('[data-testid="swcalc-include-toggle"] [data-testid="boolean-picker-input"]')!,
 			);
-			expect(settings.excludedStats).toEqual([Stat.StatSpellDamage]);
+			expect(settings.excludedStats).toEqual([Stat.StatSpirit, Stat.StatSpellDamage]);
 			expect(includeToggle('Spell Damage').checked).toBe(false);
 		});
 
@@ -997,7 +1016,7 @@ describe('EpWeightsDialog', () => {
 					[AGILITY, 1],
 				]),
 			);
-			settings.excludedStats = [Stat.StatCritRating];
+			settings.excludedStats = [Stat.StatSpirit, Stat.StatCritRating];
 			player.epWeights = new Stats().withStat(Stat.StatCritRating, 4).withStat(Stat.StatStrength, 1).withStat(Stat.StatAgility, 0.8);
 			renderDialog();
 			await act(async () => {

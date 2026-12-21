@@ -111,7 +111,8 @@
 					"quiverBonus": "AncientSinewWrappedLamina",
 					"ammo": "ThoriumHeadedArrow",
 					"petType": "Raptor",
-					"petUptime": 1
+					"petUptime": 1,
+					"missedWeaves": 0.1
 				}
 			}
 		},

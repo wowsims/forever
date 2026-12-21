@@ -1,4 +1,4 @@
-import { Class, ConsumableType, PseudoStat, Stat } from '@generated/proto/common';
+import { Class, ConsumableType, PseudoStat, Stat, UnitStats } from '@generated/proto/common';
 import { Consumable } from '@generated/proto/db';
 import { DatabaseFilters } from '@generated/proto/ui';
 import i18n from '@i18n/config';
@@ -13,8 +13,20 @@ import english from '../../../../../assets/locales/en/translation.json';
 const agility = Object.assign(new Array<number>(42).fill(0), { [Stat.StatAgility]: 25 });
 const expertise = Object.assign(new Array<number>(42).fill(0), { [Stat.StatExpertiseRating]: 20 });
 const CONSUMABLES = [
-	Consumable.create({ id: 9187, name: 'Elixir of Greater Agility', type: ConsumableType.ConsumableTypeElixir, lvl: 38, stats: agility }),
-	Consumable.create({ id: 9188, name: 'Elixir of Expertise', type: ConsumableType.ConsumableTypeElixir, lvl: 38, stats: expertise }),
+	Consumable.create({
+		id: 9187,
+		name: 'Elixir of Greater Agility',
+		type: ConsumableType.ConsumableTypeElixir,
+		lvl: 38,
+		unitStats: UnitStats.create({ stats: agility }),
+	}),
+	Consumable.create({
+		id: 9188,
+		name: 'Elixir of Expertise',
+		type: ConsumableType.ConsumableTypeElixir,
+		lvl: 38,
+		unitStats: UnitStats.create({ stats: expertise }),
+	}),
 ];
 
 vi.mock('@sim/proto/database', () => ({ Database: { getSync: () => ({ getConsumables: () => CONSUMABLES, getSpellEffect: () => undefined }) } }));

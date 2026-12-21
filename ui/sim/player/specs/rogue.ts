@@ -1,6 +1,7 @@
 import { Class, Spec } from '@generated/proto/common';
 
 import { CURRENT_PHASE, getSpecSitePath, LaunchStatus } from '../../constants/other';
+import { wowheadIconUrl } from '../../proto/wowhead';
 import { isSpecDualWieldCapable } from '../classes/capabilities';
 import { IconSize } from '../player_class';
 import { PlayerSpec, SimStatus } from '../player_spec';
@@ -39,7 +40,7 @@ export class Rogue extends PlayerSpec<Spec.SpecRogue> {
 	readonly launch = Rogue.launch;
 
 	static getIcon = (size: IconSize): string => {
-		return `https://wow.zamimg.com/images/wow/icons/${size}/class_rogue.jpg`;
+		return wowheadIconUrl('classicon_rogue', size);
 	};
 
 	getIcon = (size: IconSize): string => {

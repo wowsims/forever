@@ -84,6 +84,9 @@ type Pet struct {
 
 	isReset bool
 
+	// Counts the summons, so a delayed inheritance queued before a dismissal skips the pet summoned after it.
+	summons int
+
 	// Some pets expire after a certain duration. This is the pending action that disables
 	// the pet on expiration.
 	timeoutAction *PendingAction
@@ -286,6 +289,7 @@ func (pet *Pet) Enable(sim *Simulation, petAgent PetAgent) {
 		pet.reset(sim, petAgent)
 	}
 
+	pet.summons++
 	if pet.isDynamic {
 		pet.enableDynamicStats(sim)
 	} else {
@@ -567,8 +571,9 @@ func (env *Environment) TriggerDelayedPetInheritance(sim *Simulation, dynamicPet
 		pa.NextActionAt = nextHeartbeat
 		pa.Priority = ActionPriorityDOT
 
+		summons := pet.summons
 		pa.OnAction = func(sim *Simulation) {
-			if pet.enabled {
+			if pet.enabled && pet.summons == summons {
 				inheritanceFunc(sim, pet)
 			}
 		}

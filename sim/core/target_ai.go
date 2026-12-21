@@ -75,10 +75,26 @@ func (target *Target) ExecuteCustomRotation(sim *Simulation) {
 
 type AIFactory func() TargetAI
 
-// The creature damage mods of an ExpectedStatMod row, or the product of the rows a content's tuning lists.
+// The creature mods of an ExpectedStatMod row, or the product of the rows a content's tuning lists.
 type ExpectedStatMod struct {
 	CreatureMeleeDamageMod float64 // CreatureAutoAttackDPSMod in the game files.
 	CreatureSpellDamageMod float64
+	CreatureArmorMod       float64
+}
+
+// The ExpectedStatMod row each creature class takes its mods from (EV-0303).
+var UnitClassExpectedStatMods = map[proto.Class]int32{
+	proto.Class_ClassWarrior: 4,
+	proto.Class_ClassPaladin: 2,
+}
+
+// ExpectedStat's armor at the level times the class's armor mod, rounded down (EV-0303). An unset class is a
+// warrior.
+func CreatureArmor(level int32, class proto.Class) float64 {
+	if class == proto.Class_ClassUnknown {
+		class = proto.Class_ClassWarrior
+	}
+	return math.Floor(CreatureStatsByLevel[level].Armor * ExpectedStatMods[UnitClassExpectedStatMods[class]].CreatureArmorMod)
 }
 
 type PresetTarget struct {

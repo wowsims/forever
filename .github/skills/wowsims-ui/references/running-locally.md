@@ -112,14 +112,16 @@ with headless `playwright-core`. It is not a dependency of this repo, so use a l
 `~/.cache/ms-playwright` (a `chromium_headless_shell-*` matching that install's version). What works:
 
 - Route `**/*wowhead.com/**` through one `page.route` handler that aborts every request except those to
-  `nether.wowhead.com`, so a Wowhead link or redirect cannot take the page away. A spell or item missing from the
-  database's icons, such as the triggered Divine Aegis 431624, takes its name and icon from that tooltip API. So
-  blocking the API leaves the row blank. The same API feeds Wowhead's hover popups: a shot that hovers an icon picker
-  aborts `nether.wowhead.com` too. Without network those rows stay blank on both builds.
+  `nether.wowhead.com`, so a Wowhead link or redirect cannot take the page away. Names, icons and hover tooltips come
+  from `assets/database/tooltips.json`, and from `tooltips_extra.json` for an id the first lacks
+  (`ui/sim/proto/tooltips.ts`). Only a spell or item neither file holds takes its name and icon from that Wowhead API,
+  and its row stays blank when the API is blocked.
 - Load with `waitUntil: 'load'` and then wait about 8 seconds. The page never reaches `networkidle`.
 - A fresh profile opens the onboarding tour, whose shield takes every click. Set the localStorage key
   `__forever_onboarding` to `skipped` in `page.addInitScript` before the page loads.
 - Icon pickers open on hover, and their trigger is a Wowhead link, so a click navigates away. Hover, never click.
+- If the change touches a tooltip's or a list's layout, check it in Firefox too. Firefox gives a `repeat(auto-fit, …)`
+  grid with only a `max-height` one row, so its items run out of the box to the right.
 - Screenshot the element (`locator.screenshot()`) rather than the page, and find it by its `data-testid`
   (`ui/STYLING.md` §5).
 - Headless Chromium may draw overlay scrollbars, so a layout that depends on scrollbar width can differ from a desktop
@@ -132,7 +134,9 @@ with headless `playwright-core`. It is not a dependency of this repo, so use a l
   whole run by touch, `locator.tap()` included. A mouse `click()` leaves a virtual cursor. The browser moves hover back
   to it after every layout change, which sends `mouseout`s a phone never would.
 - To load a realistic build, edit the page's `…__currentSettings__` localStorage key, or paste an
-  `IndividualSimSettings` JSON into Import → JSON, and reload.
+  `IndividualSimSettings` JSON into Import → JSON, and reload. `wowsimcli siml parse -json` prints a spec's
+  `defaults.siml` as that message, with its gear even when the gear set is `devOnly`. The message holds no display
+  settings, so a page seeded from it shows only TPS and APM in the sidebar.
 - A spec's preset builds are chips under `[data-testid=saved-data-presets]`. Every tab renders its own copy and only
   the open tab's is visible, so pick with `filter({ visible: true })`.
 - Healer specs are gear planning only and run no sim. To show a healing metric, use Shadow Priest with Discipline
@@ -159,4 +163,4 @@ plugins. The Storybook config takes only `UI_ALIASES` from it, plus React, Tailw
 plugin (`simlPlugin`, which `vitest.config.mts` registers too). `staticDirs` serves `assets/` under `/forever/assets`,
 where fonts and spec backgrounds are root-absolute. `.storybook/preview.tsx` imports `.storybook/storybook.css` (the
 Storybook stylesheet entry, see `ui/STYLING.md`), the i18n config and `ui/shared/page_boot.ts`. It stubs `gtag` and
-adds the spec toolbar and the `withSimUi` frame. `.storybook/preview-head.html` loads the Wowhead tooltip script.
+adds the spec toolbar and the `withSimUi` frame. `.storybook/preview-head.html` loads the site footer's stylesheet.

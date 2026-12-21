@@ -1,6 +1,7 @@
 import { Class } from '@generated/proto/common';
 
 import type { WarriorSpecs } from '../../proto/spec_types';
+import { wowheadIconUrl } from '../../proto/wowhead';
 import { IconSize, PlayerClass } from '../player_class';
 import { PlayerSpec } from '../player_spec';
 import { DpsWarrior, ProtectionWarrior } from '../specs/warrior';
@@ -29,7 +30,7 @@ export class Warrior extends PlayerClass<Class.ClassWarrior> {
 	readonly rangedWeaponTypes = Warrior.rangedWeaponTypes;
 
 	static getIcon = (size: IconSize): string => {
-		return `https://wow.zamimg.com/images/wow/icons/${size}/class_warrior.jpg`;
+		return wowheadIconUrl('classicon_warrior', size);
 	};
 
 	getIcon = (size: IconSize): string => {

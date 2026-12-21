@@ -11,6 +11,8 @@ export interface MultiIconPickerConfig<ModObject> extends KeptInput<ModObject, b
 	inputs: Array<MultiIconPickerItemConfig<ModObject>>;
 	label?: string;
 	categoryId?: ActionId;
+	// Picking one input clears the others.
+	exclusive?: boolean;
 	showWhen?: (obj: Player<any>) => boolean;
 	// The menu's columns when it opens below, from the inputs the player is offered.
 	numColumns?: (obj: ModObject) => number;

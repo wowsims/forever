@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/stats"
 	"google.golang.org/protobuf/encoding/protojson"
 	googleProto "google.golang.org/protobuf/proto"
 )
@@ -174,13 +175,12 @@ func TestCreatureTypeAndHP5Stats(t *testing.T) {
 
 	item := Item{Id: 1, ItemClass: ITEM_CLASS_ARMOR, InventoryType: INVTYPE_FINGER, ItemLevel: 60, OverallQuality: RARE,
 		BonusStat: []int{ITEM_MOD_ATTACK_POWER_VS_UNDEAD, ITEM_MOD_ATTACK_POWER_VS_BEAST, ITEM_MOD_SPELL_DAMAGE_VS_UNDEAD,
-			ITEM_MOD_HEALTH_REGEN, 130},
+			ITEM_MOD_HEALTH_REGEN, 138},
 		StatAlloc: []float64{10000, 20000, 5000, 30000, 10000}}
 
-	ap, rap, sd := int32(proto.Stat_StatAttackPower), int32(proto.Stat_StatRangedAttackPower), int32(proto.Stat_StatSpellDamage)
 	want := []*proto.MobTypeStats{
-		{MobTypes: []proto.MobType{proto.MobType_MobTypeUndead}, Stats: map[int32]float64{ap: 10, rap: 10, sd: 5}},
-		{MobTypes: []proto.MobType{proto.MobType_MobTypeBeast}, Stats: map[int32]float64{ap: 20, rap: 20}},
+		{MobTypes: []proto.MobType{proto.MobType_MobTypeUndead}, UnitStats: stats.Stats{stats.AttackPower: 10, stats.RangedAttackPower: 10, stats.SpellDamage: 5}.ToUnitStatsProto()},
+		{MobTypes: []proto.MobType{proto.MobType_MobTypeBeast}, UnitStats: stats.Stats{stats.AttackPower: 20, stats.RangedAttackPower: 20}.ToUnitStatsProto()},
 	}
 	if got := item.GetMobTypeStats(item.ItemLevel); !slices.EqualFunc(got, want, func(a, b *proto.MobTypeStats) bool { return googleProto.Equal(a, b) }) {
 		t.Errorf("mob type stats %v, want %v", got, want)

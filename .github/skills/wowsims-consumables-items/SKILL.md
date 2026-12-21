@@ -70,7 +70,7 @@ What an on-use grants only against some creature types, or only in some zones, i
 `mob_type_stats` and `zone_stats` in `proto/db.proto`. How each is filled and read is `docs/consumables.md` §Stats
 db.json lists outside the parse and §What the settings offer, which holds the EP order.
 
-- **A conditional stat never goes into `stats`.** The sim reads the rows, never the lists, so a list that is wrong
+- **A conditional stat never goes into the consumable's own `unit_stats`.** The sim reads the rows, never the lists, so a list that is wrong
   moves the settings and no sim number.
 - **A terrain area type is an area group `areaTypeByGroup` maps** (`sim/core/spelldata/area.go`, each entry citing a
   tooltip). Day, night, water and the seasons have no group: only overrides, tooltips and hand-written code name them. A
@@ -105,6 +105,10 @@ is registered. Items and enchants work differently:
   after the hand-written ones. So the generator reads `core.ItemSets()` as the hand-written list, and both
   constructors skip an id a hand-written set already holds. A set written by hand leaves the generated file on the
   next run, so it carries every bonus of the set, the generated ones included.
+- **A set bonus the sim will never model still registers.** If its spell parses whole, register it with
+  `shared.ParsedSetBonus`, even when its class flags reach only spells the sim does not cast. If the parse cannot state
+  it and the sim does not model its effect, register `shared.InertSetBonus`. Its aura has no effect, and the bonus
+  leaves the gear tab's missing list. A bonus the sim could model stays unregistered, so the gear tab keeps listing it.
 - **The gear tab's set bonus notices are kept by hand.** `PARTLY_IMPLEMENTED_SET_BONUSES` and `UNTESTED_SET_BONUSES`
   in `ui/features/gear/item_notices.tsx` key a notice by set id and piece count. Its English text sits under
   `gear_tab.item_notices` in `assets/locales/en/translation.json`, and its key in `schemas/translation.schema.json`.

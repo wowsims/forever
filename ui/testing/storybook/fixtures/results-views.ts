@@ -201,6 +201,7 @@ export const damageLog = (timestamp: number, amount: number, overrides: Partial<
 	amount,
 	resist: 0,
 	tick: false,
+	channelStart: false,
 	spellSchool: SpellSchool.SpellSchoolPhysical,
 	threat: amount * 1.5,
 	...overrides,
@@ -358,7 +359,7 @@ export const rageRotationRow = (items: Array<RowItem>): ResourceRow => ({
 	section: 'player',
 	height: ROW_HEIGHTS.resource,
 	label: 'Rage',
-	icon: resourceTypeToIcon[ResourceType.ResourceTypeRage],
+	icon: resourceTypeToIcon(ResourceType.ResourceTypeRage),
 	cssName: 'rage',
 	items,
 	maxRightUpTo: prefixMax(items),
@@ -386,7 +387,7 @@ export const PLAYER_HEADER_ROW: HeaderRow = {
 export const TARGET_SEPARATOR_ROW: SeparatorRow = { kind: 'separator', key: 'separator:target', section: 'target', height: ROW_HEIGHTS.separator };
 
 /**
- * Thirty seconds of the warrior's player section. No aura rows, since an aura row's Wowhead tooltip
+ * Thirty seconds of the warrior's player section. No aura rows, since an aura row's tooltip
  * asks the spell database whether the spell has a buff.
  */
 export const warriorRotationModel = (): RotationModel => {

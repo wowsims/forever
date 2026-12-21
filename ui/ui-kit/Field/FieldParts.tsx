@@ -23,7 +23,6 @@ export const Root = ({
 	layout,
 	size: ownSize,
 	disabled,
-	grow,
 	className,
 	testId,
 	ref,
@@ -49,8 +48,8 @@ export const Root = ({
 	const parentSize = useContext(FieldContext)?.size;
 	const size = ownSize ?? parentSize;
 	const context = useMemo(
-		() => ({ id, role, layout, size, disabled: !!disabled, grow: grow !== false, describedBy, registerDescription, labelId, controlRef, labelTooltip }),
-		[id, role, layout, size, disabled, grow, describedBy, registerDescription, labelId, controlRef],
+		() => ({ id, role, layout, size, disabled: !!disabled, describedBy, registerDescription, labelId, controlRef, labelTooltip }),
+		[id, role, layout, size, disabled, describedBy, registerDescription, labelId, controlRef],
 	);
 
 	return (
@@ -66,7 +65,7 @@ export const Root = ({
 				data-size={size}
 				data-reverse={reverse ? '' : undefined}
 				data-testid={testId ?? 'input-root'}
-				className={dedupe(clsx(describedBy && 'flex-wrap', 'ui-field', grow === false && 'flex-none', className))}>
+				className={dedupe(clsx(describedBy && 'flex-wrap', 'ui-field', className))}>
 				{children}
 			</BaseField.Root>
 		</FieldContext.Provider>
@@ -112,7 +111,7 @@ export const Label = ({ as, id, tooltip, tooltipPlace, hasFramedTooltip, classNa
 
 	// A group's caption and an icon field's label both name a control they cannot carry a `for` to,
 	// so both fall back to `field.labelId`. An icon field's label also clicks the control it names,
-	// since it is the only thing a wowhead anchor swatch can be labelled by.
+	// since it is the only thing an icon anchor swatch can be labelled by.
 	const spanned = !as && (field.role === 'group' || field.layout === 'icon');
 	const tag = as ?? (spanned ? 'span' : 'label');
 	const activates = spanned && field.layout === 'icon';
@@ -193,9 +192,8 @@ export const After = ({ className, testId, children }: FieldSlotProps) => {
 
 /** Wraps its control with an absolute clear button, where `show: false` keeps the wrapper and hides the button. */
 export const Clear = ({ show, label, className, testId, onClear, children }: FieldClearPartProps) => {
-	const { grow } = useField();
 	return (
-		<div className={clsx('relative flex', grow ? 'w-full' : 'flex-none')}>
+		<div className="relative flex w-full">
 			{children}
 			{show && (
 				<Button

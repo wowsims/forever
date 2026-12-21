@@ -150,6 +150,10 @@ message HunterOptions {
 		FasterAttackVII    = 9;
 	}
 	PetAttackSpeed pet_attack_speed = 12;
+
+	// The share of weave windows the hunter lets go by, from 0 to 1: at each Auto Shot the weave priority lists roll
+	// whether to walk in for a melee swing (hunter_weave_window). 0 takes every window.
+	double missed_weaves = 13;
 }
 
 message Hunter {

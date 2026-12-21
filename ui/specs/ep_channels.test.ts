@@ -1,4 +1,4 @@
-import { PseudoStat, Spec, Stat } from '@generated/proto/common';
+import { PseudoStat, Spec, Stat, UnitStats } from '@generated/proto/common';
 import { UIEnchant as Enchant } from '@generated/proto/ui';
 import * as Mechanics from '@sim/constants/mechanics';
 import { Stats } from '@sim/proto/stats';
@@ -16,7 +16,9 @@ beforeAll(() => serveDatabase());
 // 2543 Arcanum of Rapidity: 1% melee and 1% ranged haste, no cast speed.
 const rapidity = Enchant.create({
 	effectId: 2543,
-	pseudoStats: Stats.fromMap({}, { [PseudoStat.PseudoStatMeleeHastePercent]: 1, [PseudoStat.PseudoStatRangedHastePercent]: 1 }).toProto().pseudoStats,
+	unitStats: UnitStats.create({
+		pseudoStats: Stats.fromMap({}, { [PseudoStat.PseudoStatMeleeHastePercent]: 1, [PseudoStat.PseudoStatRangedHastePercent]: 1 }).toProto().pseudoStats,
+	}),
 });
 
 const defaultEnchantEP = async (spec: Spec, def: SpecDefinition<any>, enchant: Enchant) => {

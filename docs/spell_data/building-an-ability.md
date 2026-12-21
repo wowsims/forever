@@ -102,7 +102,7 @@ A required caster aura must then be active on the caster, matched by `ActionID.S
 
 The equipment is read as the spell is cast, so it follows item swaps. A weapon row (item class 2) is
 `CastRequirement.Weapon`, a `core.EquipRequirement`. Each hand that a hand bit names must hold a weapon its subclass
-and inventory-type masks match. Spearing Strike 1310222 needs a two-hander in the main hand and Mutilate a dagger in
+and inventory-type masks match. Spearing Strike 1310222 needs a melee weapon in the main hand and Mutilate a dagger in
 both. A row with no hand bit is met by any weapon slot (Aimed Shot's bow, gun or crossbow in the ranged slot). An armor
 row (item class 4) naming the shield subclass is `CastRequirement.Shield`. A shield in the off hand meets it. A shield
 is the only armor a castable spell asks for. A unit that is not a player meets neither, and a player with no weapon

@@ -13,6 +13,7 @@ import DefaultsJson from './defaults.siml';
 import DefaultGear from './gear_sets/default.gear.siml';
 import HolyShockGear from './gear_sets/holy_shock.gear.siml';
 import HolyShockItemSwapGear from './gear_sets/holy_shock_item_swap.gear.siml';
+import P1UnsealedWrathGear from './gear_sets/p1_unsealed_wrath.gear.siml';
 
 // The spec's defaults, from defaults.siml.
 export const Defaults = PresetUtils.specDefaultsFromSettings(Spec.SpecRetributionPaladin, DefaultsJson);
@@ -25,11 +26,18 @@ export const SimpleRotation = PresetUtils.makePresetSimpleRotation('Simple', Spe
 
 // Pre-raid sets: dungeon drops, quest and vendor rewards, the Soulforge set, BoE world drops, at most two crafted
 // pieces and at most one battleground reputation reward.
-export const HolyShockGearPreset = PresetUtils.makePresetGear('Holy Shock', HolyShockGear, {
+export const HolyShockGearPreset = PresetUtils.makePresetGear('Pre-BiS', HolyShockGear, {
+	group: 'Holy Shock',
 	tooltip: 'Pre-raid gear for Holy Shock.',
 });
-export const DefaultGearPreset = PresetUtils.makePresetGear('Default', DefaultGear, {
+export const DefaultGearPreset = PresetUtils.makePresetGear('Pre-BiS', DefaultGear, {
+	group: 'Unsealed Wrath',
 	tooltip: 'Pre-raid gear for Unsealed Wrath.',
+});
+
+export const P1UnsealedWrathGearPreset = PresetUtils.makePresetGear('P1 BiS', P1UnsealedWrathGear, {
+	group: 'Unsealed Wrath',
+	tooltip: 'Phase 1 raid gear for a Human Retribution Paladin.',
 });
 
 // The Manual Crowd Pummeler, which the Holy Shock APL equips before the pull and swaps back in when its cooldown is nearly up.

@@ -9,9 +9,11 @@ import (
 
 // The mob type each creature family belongs to. A target of a family and no mob type of its own counts
 // as the family's mob type in every versus check, and a target's own mob type stays its only one.
-// Aquatic spans Beasts, Elementals and Humanoids, and Serpentine Beasts and Humanoids, so neither gives
-// one. Every other family gives one mob type, and a creature of another (an Undead troll, a Giant plant)
-// carries that as its own. make go-to-ts writes the UI's copy (CREATURE_FAMILY_MOB_TYPES) from this table.
+// Aquatic spans Beasts, Elementals and Humanoids, Serpentine and Swine span Beasts and Humanoids, and
+// Winged spans Beasts and Demons (EV-0323), so none of them gives one. Swine holds boars and quilboars
+// (EV-0322). Every other family gives one mob type, and a creature of
+// another (an Undead troll, a Giant plant) carries that as its own. make go-to-ts writes the UI's copy
+// (CREATURE_FAMILY_MOB_TYPES) from this table.
 var creatureFamilyMobTypes = [...]proto.MobType{
 	proto.CreatureFamily_CreatureFamilyUnknown:        proto.MobType_MobTypeUnknown,
 	proto.CreatureFamily_CreatureFamilyNaga:           proto.MobType_MobTypeHumanoid,
@@ -20,7 +22,7 @@ var creatureFamilyMobTypes = [...]proto.MobType{
 	proto.CreatureFamily_CreatureFamilyEarthElemental: proto.MobType_MobTypeElemental,
 	proto.CreatureFamily_CreatureFamilyFireElemental:  proto.MobType_MobTypeElemental,
 	proto.CreatureFamily_CreatureFamilyMountainGiant:  proto.MobType_MobTypeGiant,
-	proto.CreatureFamily_CreatureFamilySwine:          proto.MobType_MobTypeBeast,
+	proto.CreatureFamily_CreatureFamilySwine:          proto.MobType_MobTypeUnknown,
 	proto.CreatureFamily_CreatureFamilyPlant:          proto.MobType_MobTypeElemental,
 	proto.CreatureFamily_CreatureFamilyTroll:          proto.MobType_MobTypeHumanoid,
 	proto.CreatureFamily_CreatureFamilyOrc:            proto.MobType_MobTypeHumanoid,
@@ -33,6 +35,7 @@ var creatureFamilyMobTypes = [...]proto.MobType{
 	proto.CreatureFamily_CreatureFamilyDinosaur:       proto.MobType_MobTypeBeast,
 	proto.CreatureFamily_CreatureFamilySerpentine:     proto.MobType_MobTypeUnknown,
 	proto.CreatureFamily_CreatureFamilyElf:            proto.MobType_MobTypeHumanoid,
+	proto.CreatureFamily_CreatureFamilyWinged:         proto.MobType_MobTypeUnknown,
 }
 
 // The target's own mob type, or its family's where it has none.
@@ -110,12 +113,12 @@ func (character *Character) RegisterVersusProc(source ActionID, targets VersusTa
 // them only while it is up. A build-phase aura shows there already. Each stat is listed, also two
 // against the same mob types.
 func (aura *Aura) RegisterVersusStats(source ActionID, bonus stats.Stats, mobTypes []proto.MobType) {
-	statMap := versusStatMap(bonus)
-	if aura.Duration == NeverExpires || aura.BuildPhase != CharacterBuildPhaseNone || len(statMap) == 0 || len(mobTypes) == 0 {
+	unitStats := versusUnitStats(bonus)
+	if aura.Duration == NeverExpires || aura.BuildPhase != CharacterBuildPhaseNone || unitStats == nil || len(mobTypes) == 0 {
 		return
 	}
 	aura.Unit.versusEffects = append(aura.Unit.versusEffects, &proto.VersusEffect{Source: source.ToProto(),
-		Kind: proto.VersusEffectKind_VersusEffectKindStats, MobTypes: mobTypes, Stats: statMap})
+		Kind: proto.VersusEffectKind_VersusEffectKindStats, MobTypes: mobTypes, UnitStats: unitStats})
 }
 
 // Runs apply, which registers the effects of a set bonus or of items only the item swap set holds, and

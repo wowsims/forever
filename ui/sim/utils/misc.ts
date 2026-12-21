@@ -14,6 +14,8 @@ export const noop = () => {};
 
 export const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
+export const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /** `name` when it is free, otherwise the first free `base (2)`, `base (3)`, ..., where `base` is `name` without a ` (n)` it already ends in. */
 export const freeName = (name: string, taken: Iterable<string>): string => {
 	const names = taken instanceof Set ? taken : new Set(taken);

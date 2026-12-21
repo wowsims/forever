@@ -38,8 +38,8 @@ func TestEnchantSpeedFollowsTheEnchantedItem(t *testing.T) {
 			{Id: glovesID, Name: "Test Speed Gloves", Type: proto.ItemType_ItemTypeHands, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}}},
 		},
 		Enchants: []*proto.SimEnchant{
-			{EffectId: counterweightID, Name: "Test Counterweight", PseudoStats: haste(3, 0, 0)},
-			{EffectId: minorHasteID, Name: "Test Minor Haste", PseudoStats: haste(1, 1, 1)},
+			{EffectId: counterweightID, Name: "Test Counterweight", UnitStats: &proto.UnitStats{PseudoStats: haste(3, 0, 0)}},
+			{EffectId: minorHasteID, Name: "Test Minor Haste", UnitStats: &proto.UnitStats{PseudoStats: haste(1, 1, 1)}},
 		},
 	})
 
@@ -146,7 +146,7 @@ func TestEquipSpeedAppliesPerItem(t *testing.T) {
 			{Id: helmID, Name: "Test Speed Helm", Type: proto.ItemType_ItemTypeHead, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}}},
 			{Id: legsID, Name: "Test Speed Legs", Type: proto.ItemType_ItemTypeLegs, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}}},
 		},
-		Enchants: []*proto.SimEnchant{{EffectId: rapidityID, Name: "Test 2543 Arcanum of Rapidity", PseudoStats: haste(1, 1, 0)}},
+		Enchants: []*proto.SimEnchant{{EffectId: rapidityID, Name: "Test 2543 Arcanum of Rapidity", UnitStats: &proto.UnitStats{PseudoStats: haste(1, 1, 0)}}},
 	})
 
 	items := func(head, legs, mainHand *proto.ItemSpec) []*proto.ItemSpec {

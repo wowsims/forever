@@ -1,6 +1,7 @@
 import { Class } from '@generated/proto/common';
 
 import type { WarlockSpecs } from '../../proto/spec_types';
+import { wowheadIconUrl } from '../../proto/wowhead';
 import { IconSize, PlayerClass } from '../player_class';
 import { PlayerSpec } from '../player_spec';
 import { Warlock as WarlockSpec } from '../specs/warlock';
@@ -28,7 +29,7 @@ export class Warlock extends PlayerClass<Class.ClassWarlock> {
 	readonly rangedWeaponTypes = Warlock.rangedWeaponTypes;
 
 	static getIcon = (size: IconSize): string => {
-		return `https://wow.zamimg.com/images/wow/icons/${size}/class_warlock.jpg`;
+		return wowheadIconUrl('classicon_warlock', size);
 	};
 
 	getIcon = (size: IconSize): string => {

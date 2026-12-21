@@ -3,7 +3,7 @@ import { ItemSlot, PseudoStat, Spec } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { useSimHost, useSpecConfig } from '@sim/context/SimHostContext';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
-import { computeStatAttribution, type Stats, type UnitStat } from '@sim/proto/stats';
+import { computeStatAttribution, EVERY_SPEC_STATS, type Stats, UnitStat } from '@sim/proto/stats';
 import { Accordion, AccordionItem } from '@ui-kit/Accordion';
 import { parseStringArray, useLocalStorageState } from '@ui-kit/hooks/useLocalStorageState';
 import { Table } from '@ui-kit/Table';
@@ -65,7 +65,17 @@ export const CharacterStats = ({ className }: CharacterStatsProps) => {
 	const host = useSimHost();
 	const player = host.player;
 	const { displayStats, modifyDisplayStats, overwriteDisplayStats } = useSpecConfig();
-	const scope = useMemo(() => ({ defaults: displayStats, universe: STAT_FILTER_UNIVERSE }), [displayStats]);
+	// The sheet shows EVERY_SPEC_STATS beside the spec's own stats, each with its bonus stat input.
+	const scope = useMemo(
+		() => ({
+			defaults: [
+				...displayStats,
+				...EVERY_SPEC_STATS.map(stat => UnitStat.fromStat(stat)).filter(extra => !displayStats.some(shown => shown.equals(extra))),
+			],
+			universe: STAT_FILTER_UNIVERSE,
+		}),
+		[displayStats],
+	);
 	const statFilter = useStatFilter('characterStats', scope);
 	const [openGroups, setOpenGroups] = useLocalStorageState<string[]>(host.getStorageKey(GROUPS_STORAGE_SUFFIX), parseStringArray, () =>
 		defaultOpenStatGroups(player.getPlayerSpec().isTankSpec, displayStats),

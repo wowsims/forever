@@ -12,7 +12,7 @@ import (
 
 // Thunderbrew's Boot Flask 744's on-use 12257 and Cloak of Fire 14134's 18364 each keep an aura on the
 // wearer for the spell's duration that casts the spell it triggers every period. Each tick deals the
-// triggered spell's amount to all three targets.
+// triggered spell's amount to all three targets, twice that on a crit.
 func TestPeriodicDamageOnUseTicksOnEveryTarget(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
@@ -56,15 +56,15 @@ func TestPeriodicDamageOnUseTicksOnEveryTarget(t *testing.T) {
 				t.Fatalf("using %s put no aura on the wearer", tc.name)
 			}
 
-			dealt := func(i int) float64 {
+			dealt := func(i int) (float64, int) {
 				metrics := damage.SpellMetrics[targets[i].UnitIndex]
 				if metrics.Misses+metrics.ResistedHits > 0 {
 					t.Fatalf("%d missed target %d", damageID, i)
 				}
-				return metrics.TotalDamage
+				return metrics.TotalDamage, int(metrics.Crits)
 			}
 			for i := range targets {
-				if got := dealt(i); got != 0 {
+				if got, _ := dealt(i); got != 0 {
 					t.Errorf("target %d took %v when the item was used, want nothing until the first tick", i, got)
 				}
 			}
@@ -72,7 +72,8 @@ func TestPeriodicDamageOnUseTicksOnEveryTarget(t *testing.T) {
 			for tick := 1; tick <= ticks; tick++ {
 				stepPast(t, sim, start+time.Duration(tick)*period+time.Millisecond)
 				for i := range targets {
-					if got, want := dealt(i), float64(tick)*amount.Average(); got != want {
+					got, crits := dealt(i)
+					if want := float64(tick+crits) * amount.Average(); got != want {
 						t.Errorf("after tick %d target %d took %v in all, want %v", tick, i, got, want)
 					}
 				}
@@ -83,7 +84,8 @@ func TestPeriodicDamageOnUseTicksOnEveryTarget(t *testing.T) {
 
 			stepPast(t, sim, start+time.Duration(ticks+1)*period+time.Millisecond)
 			for i := range targets {
-				if got, want := dealt(i), float64(ticks)*amount.Average(); got != want {
+				got, crits := dealt(i)
+				if want := float64(ticks+crits) * amount.Average(); got != want {
 					t.Errorf("target %d took %v once the aura was gone, want the %v of its ticks", i, got, want)
 				}
 			}

@@ -3,6 +3,7 @@ import { DatabaseFilters, DungeonDifficulty, RepLevel, SourceFilterOption, UIIte
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import { ActionId } from '@sim/proto/action_id';
 import { professionNames, REP_LEVEL_NAMES } from '@sim/proto/names';
+import { sourceFromAnchor } from '@sim/proto/tooltips';
 import type { Sim } from '@sim/sim';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -43,6 +44,9 @@ const sim = ({ zones = {}, npcs = {}, factions = {} }: DbStub = {}) =>
 
 const mount = (item: Item, dbStub: DbStub = {}) => render(<ItemSource item={item} sim={sim(dbStub)} />);
 
+// An enchant's sources, which come with no item, shown to a character of that side.
+const show = (sources: Item['sources'], faction?: Faction) => render(<ItemSource item={Item.create({ id: 0, sources })} sim={sim()} faction={faction} />);
+
 const vendor = (npcId: number, npcName: string) => ({ source: { oneofKind: 'soldBy', soldBy: { npcId, npcName, zoneId: 0, faction: 0 } } }) as const;
 
 describe('ItemSource', () => {
@@ -52,6 +56,16 @@ describe('ItemSource', () => {
 
 		expect(getByRole('link').getAttribute('href')).toBe(ActionId.makeItemUrl(200));
 		expect(container.textContent).toBe('common.sources.pvp');
+	});
+
+	it("opens the source's own tooltip from every link but pvp's, carrying the source and the item", () => {
+		const sold = vendor(13218, 'Grunnda Wolfheart');
+		const sourced = mount(Item.create({ id: 19083, sources: [sold] }));
+		expect(sourceFromAnchor(sourced.getByRole('link'))).toEqual({ source: sold, itemId: 19083 });
+		sourced.unmount();
+
+		const pvp = mount(Item.create({ id: 200, sources: [{ source: { oneofKind: 'pvp', pvp: {} } }] }));
+		expect(sourceFromAnchor(pvp.getByRole('link'))).toBeUndefined();
 	});
 
 	it('shows no pvp source beside any other, and does not count it', () => {
@@ -75,8 +89,6 @@ describe('ItemSource', () => {
 		const vendorFor = (npcId: number, faction: Faction) =>
 			({ source: { oneofKind: 'soldBy', soldBy: { npcId, npcName: `Vendor ${npcId}`, zoneId: 0, faction } } }) as const;
 		const craftedSource = { source: { oneofKind: 'crafted', crafted: { profession: Profession.Tailoring, spellId: 1 } } } as const;
-		const show = (sources: Item['sources'], faction?: Faction) =>
-			render(<ItemSource item={Item.create({ id: 22005, sources })} sim={sim()} faction={faction} />);
 		const darkmantleCap = [questFor(9004, Faction.Alliance), questFor(9010, Faction.Horde)];
 
 		it.each([
@@ -323,6 +335,37 @@ describe('ItemSource', () => {
 
 		expect(getByRole('link').getAttribute('href')).toBe(ActionId.makeFactionUrl(270));
 		expect(getByRole('link').textContent).toBe(`Zandalar Tribe - ${REP_LEVEL_NAMES[RepLevel.RepLevelRevered]}`);
+	});
+
+	describe('trainers', () => {
+		const trainer = (npcId: number, npcName: string, faction = Faction.Unknown) =>
+			({ source: { oneofKind: 'trainer', trainer: { npcId, npcName, zoneId: 0, faction, spellId: 13661 } } }) as const;
+
+		it('names the one trainer and links to its page, with its own tooltip', () => {
+			const annora = trainer(11073, 'Annora');
+			const { getByRole } = show([annora]);
+
+			expect(getByRole('link').textContent).toBe('common.sources.trainerAnnora');
+			expect(getByRole('link').getAttribute('href')).toBe(ActionId.makeNpcUrl(11073));
+			expect(sourceFromAnchor(getByRole('link'))).toEqual({ source: annora, itemId: 0 });
+		});
+
+		it('reads several trainers as one source linked to the list on the spell page, uncounted', () => {
+			const { getByRole, queryByRole, container } = show([trainer(1317, 'Lucan Cordell'), trainer(3011, 'Teg Dawnstrider')]);
+
+			expect(container.textContent).toBe('common.sources.trainers');
+			expect(getByRole('link').getAttribute('href')).toBe(`${ActionId.makeSpellUrl(13661)}#taught-by-npc`);
+			expect(queryByRole('button')).toBeNull();
+		});
+
+		const lucan = trainer(1317, 'Lucan Cordell', Faction.Alliance);
+		const teg = trainer(3011, 'Teg Dawnstrider', Faction.Horde);
+		it.each([
+			['a Horde and a neutral trainer as several', [lucan, teg, trainer(11073, 'Annora')], 'common.sources.trainers'],
+			['the one Horde trainer by name', [lucan, teg], 'common.sources.trainerTeg Dawnstrider'],
+		])('counts for a Horde character %s', (_name, sources, text) => {
+			expect(show(sources, Faction.Horde).container.textContent).toBe(text);
+		});
 	});
 
 	describe('the other sources', () => {

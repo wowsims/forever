@@ -229,9 +229,14 @@ func (spell *Spell) DodgeParrySuppression() float64 {
 }
 
 func (spell *Spell) PhysicalHitChance(attackTable *AttackTable) float64 {
+	return spell.physicalHitChance(attackTable, spell.ProcMask.Matches(ProcMaskRanged))
+}
+
+// The physical hit chance, with ranged hit added for a ranged attack whatever the spell's own mask.
+func (spell *Spell) physicalHitChance(attackTable *AttackTable, ranged bool) float64 {
 	hitPercent := spell.Unit.stats[stats.PhysicalHitPercent] + spell.BonusHitPercent - attackTable.Defender.PseudoStats.ReducedPhysicalHitTakenChance
 
-	if spell.ProcMask.Matches(ProcMaskRanged) {
+	if ranged {
 		hitPercent += spell.Unit.stats[stats.RangedHitPercent]
 	}
 
@@ -241,28 +246,29 @@ func (spell *Spell) PhysicalHitCheck(sim *Simulation, attackTable *AttackTable) 
 	return sim.Proc(1.0-spell.GetPhysicalMissChance(attackTable), "Physical Hit Roll")
 }
 func (spell *Spell) PhysicalCritChance(attackTable *AttackTable) float64 {
-	return max(spell.physicalCritChanceUnclamped(attackTable, 0), 0)
+	return max(spell.physicalCritChanceUnclamped(attackTable, attackTable.Hand(spell), 0), 0)
 }
 
-// The crit chance before the floor at 0, with extraCritPercent more crit on the spell.
-func (spell *Spell) physicalCritChanceUnclamped(attackTable *AttackTable, extraCritPercent float64) float64 {
+// The crit chance before the floor at 0 of an attack with the given hand, with extraCritPercent more crit on the spell.
+// The ranged hand adds ranged crit.
+func (spell *Spell) physicalCritChanceUnclamped(attackTable *AttackTable, hand *AttackTableHand, extraCritPercent float64) float64 {
 	critPercent := spell.Unit.stats[stats.PhysicalCritPercent] + spell.BonusCritPercent +
 		attackTable.BonusCritPercent + attackTable.critChanceByCaster(spell) + attackTable.statBelowHealth(stats.PhysicalCritPercent) + extraCritPercent
 
-	if spell.ProcMask.Matches(ProcMaskRanged) {
+	if hand == &attackTable.Ranged {
 		critPercent += spell.Unit.stats[stats.RangedCritPercent] + attackTable.statBelowHealth(stats.RangedCritPercent)
 	}
 
-	return critPercent/100 - attackTable.Defender.PseudoStats.ReducedCritTakenPercent - spell.physicalCritSuppression(attackTable, critPercent)
+	return critPercent/100 - attackTable.Defender.PseudoStats.ReducedCritTakenPercent - spell.physicalCritSuppression(attackTable, hand, critPercent)
 }
 
 // The crit a physical attack with critPercent in total loses to the defender's level: the skill part of
-// the attacking hand, and the aura crit up to AuraCritSuppression. Aura crit is all of critPercent but the
+// the given hand, and the aura crit up to AuraCritSuppression. Aura crit is all of critPercent but the
 // attacker's base and Agility crit.
-func (spell *Spell) physicalCritSuppression(attackTable *AttackTable, critPercent float64) float64 {
+func (spell *Spell) physicalCritSuppression(attackTable *AttackTable, hand *AttackTableHand, critPercent float64) float64 {
 	unit := spell.Unit
 	auraCritPercent := critPercent - unit.basePhysicalCritPercent - unit.stats[stats.Agility]*unit.critPerAgility
-	return attackTable.Hand(spell).MeleeCritSuppression + Clamp(auraCritPercent/100, 0, attackTable.AuraCritSuppression)
+	return hand.MeleeCritSuppression + Clamp(auraCritPercent/100, 0, attackTable.AuraCritSuppression)
 }
 func (spell *Spell) PhysicalCritCheck(sim *Simulation, attackTable *AttackTable) bool {
 	return sim.RandomFloat("Physical Crit Roll") < spell.PhysicalCritChance(attackTable)
@@ -323,19 +329,18 @@ func (spell *Spell) SpellHitChance(target *Unit) float64 {
 	return hitPercent / 100
 }
 func (spell *Spell) SpellChanceToMiss(attackTable *AttackTable) float64 {
-	return spell.spellChanceToMiss(attackTable, attackTable.BaseSpellMissChance)
+	return spell.spellChanceToMiss(attackTable, spell.SpellHitChance(attackTable.Defender))
 }
 
-// The spell miss chance with the given level-based miss in place of the attack table's, e.g. a wand hand's.
-func (spell *Spell) spellChanceToMiss(attackTable *AttackTable, baseMissChance float64) float64 {
-	// hitChance = baseLevelHit * (1 - averageResist) + spellHitBonus, with no miss floor:
-	// Forever has no 1% minimum miss. The spell hit bonus is added after the resistance roll, which
-	// is why spell hit above the level-based miss counteracts resistance for binary spells.
-	baseHitChance := 1 - baseMissChance
+// The spell miss chance with bonusHitChance in place of spell hit.
+func (spell *Spell) spellChanceToMiss(attackTable *AttackTable, bonusHitChance float64) float64 {
+	// No miss floor: Forever has no 1% minimum miss. Spell hit is added after a binary spell's resistance roll, so
+	// spell hit above the level-based miss counteracts resistance.
+	baseHitChance := 1 - attackTable.BaseSpellMissChance
 	if spell.Flags.Matches(SpellFlagBinary) {
-		baseHitChance *= attackTable.GetBinaryHitChance(spell)
+		baseHitChance = attackTable.Defender.binaryHitChance(spell, attackTable.Attacker, attackTable.BaseSpellMissChance)
 	}
-	hitChance := baseHitChance + spell.SpellHitChance(attackTable.Defender)
+	hitChance := baseHitChance + bonusHitChance
 	return math.Max(0, 1-hitChance)
 }
 func (spell *Spell) MagicHitCheck(sim *Simulation, attackTable *AttackTable) bool {
@@ -655,7 +660,13 @@ func (spell *Spell) dealDamageInternal(sim *Simulation, isPeriodic bool, result 
 		if isPeriodic {
 			spell.Unit.Log(sim, "%s %s tick %s (SpellSchool: %d). (Threat: %0.3f)%s", result.Target.LogLabel(), spell.ActionID, result.DamageString(), spell.SpellSchool, result.Threat, spell.versusLogTag(result))
 		} else {
-			spell.Unit.Log(sim, "%s %s %s (SpellSchool: %d). (Threat: %0.3f)%s", result.Target.LogLabel(), spell.ActionID, result.DamageString(), spell.SpellSchool, result.Threat, spell.versusLogTag(result))
+			outcome := result.DamageString()
+			if spell.Flags.Matches(SpellFlagChanneled) && result.Landed() && result.PostOutcomeDamage == 0 && result.Damage == 0 {
+				// A channel's start rolls no damage: it opens the channel, and its ticks deal the damage. A hit an absorb takes
+				// whole still rolled its damage, so it stays a hit.
+				outcome = result.Outcome.String() + " (channel start)"
+			}
+			spell.Unit.Log(sim, "%s %s %s (SpellSchool: %d). (Threat: %0.3f)%s", result.Target.LogLabel(), spell.ActionID, outcome, spell.SpellSchool, result.Threat, spell.versusLogTag(result))
 		}
 	}
 

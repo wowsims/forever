@@ -71,7 +71,7 @@ export function findRawControls(root: string): RawControlHit[] {
 }
 
 function formatHits(rows: RawControlHit[]): string {
-	return rows.map(r => `${r.file}:${r.line} ${r.token} -- use a kit control (Button, WowheadAnchor) for every control in features, app and specs`).join('\n');
+	return rows.map(r => `${r.file}:${r.line} ${r.token} -- use a kit control (Button, GameAnchor) for every control in features, app and specs`).join('\n');
 }
 
 describe('raw controls', () => {

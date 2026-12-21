@@ -44,9 +44,9 @@ export const PreBisTurretCheapGear = PresetUtils.makePresetGear('Pre-BiS (Cheap)
 export const PreBisMeleeGear = PresetUtils.makePresetGear('Pre-BiS', PreBisMeleeGearJson, { group: 'Melee' });
 export const PreBisMeleeCheapGear = PresetUtils.makePresetGear('Pre-BiS (Cheap)', PreBisMeleeCheapGearJson, { group: 'Melee' });
 
-// The best gear from Hyjal Summit, the Barrow Deeps, Onyxia and the Premier rank 14 rewards, searched on a Dragonkin boss
-// in Hyjal Summit. Weave is the Max weave set, Turret the MM set with a pet. A set takes the easier item when two are
-// within 0.3% of DPS.
+// The best gear from Hyjal Summit, the Barrow Deeps, Onyxia and the Premier rank 14 rewards, searched on a Giant boss
+// in Hyjal Summit, which no item has a bonus against. Weave is the Max weave set, Turret the MM set with a pet, Melee
+// the SV Melee set with a pet. A set takes the easier item when it costs at most 1.5 DPS.
 export const BisWeaveGear = PresetUtils.makePresetGear('BiS', BisWeaveGearJson, { group: 'Weave' });
 export const BisTurretGear = PresetUtils.makePresetGear('BiS', BisTurretGearJson, { group: 'Turret' });
 export const BisMeleeGear = PresetUtils.makePresetGear('BiS', BisMeleeGearJson, { group: 'Melee' });
@@ -71,8 +71,11 @@ export const WeaveEpWeights = PresetUtils.makePresetEpWeights(
 			[Stat.StatMP5]: 0.1,
 		},
 		{
-			[PseudoStat.PseudoStatMainHandDps]: 2.93,
-			[PseudoStat.PseudoStatRangedDps]: 1.63,
+			[PseudoStat.PseudoStatMainHandAverageHit]: 0.61,
+			[PseudoStat.PseudoStatMainHandWeaponSpeed]: 60.9,
+			[PseudoStat.PseudoStatRangedDps]: 0.31,
+			[PseudoStat.PseudoStatRangedAverageHit]: 0.5,
+			[PseudoStat.PseudoStatRangedAttacksPerSecond]: -264.77,
 		},
 	),
 );
@@ -91,7 +94,9 @@ export const TurretEpWeights = PresetUtils.makePresetEpWeights(
 			[Stat.StatMP5]: 0.66,
 		},
 		{
-			[PseudoStat.PseudoStatRangedDps]: 3.29,
+			[PseudoStat.PseudoStatRangedDps]: 2.63,
+			[PseudoStat.PseudoStatRangedAverageHit]: 0.21,
+			[PseudoStat.PseudoStatRangedAttacksPerSecond]: 120.86,
 		},
 	),
 );
@@ -112,9 +117,15 @@ export const MeleeEpWeights = PresetUtils.makePresetEpWeights(
 			[Stat.StatMP5]: 0.22,
 		},
 		{
-			[PseudoStat.PseudoStatMainHandDps]: 4.5,
-			[PseudoStat.PseudoStatOffHandDps]: 1.08,
-			[PseudoStat.PseudoStatRangedDps]: 0.23,
+			[PseudoStat.PseudoStatMainHandDps]: 2.28,
+			[PseudoStat.PseudoStatMainHandAverageHit]: 0.72,
+			[PseudoStat.PseudoStatMainHandWeaponSpeed]: 22.43,
+			[PseudoStat.PseudoStatOffHandDps]: 1.11,
+			[PseudoStat.PseudoStatOffHandAverageHit]: 0.01,
+			[PseudoStat.PseudoStatOffHandWeaponSpeed]: -60.4,
+			[PseudoStat.PseudoStatRangedDps]: 0.06,
+			[PseudoStat.PseudoStatRangedAverageHit]: 0.1,
+			[PseudoStat.PseudoStatRangedAttacksPerSecond]: 113.12,
 		},
 	),
 );
@@ -166,17 +177,17 @@ export const DefaultRotation = WeaveAPLRotation;
 // The simple rotation of the spec's defaults.
 export const SimpleRotation = PresetUtils.makePresetSimpleRotation('Simple', Spec.SpecHunter, Defaults.simpleRotation!);
 
-const build = (name: string, json: any, gear: PresetUtils.PresetGear): PresetUtils.PresetBuild =>
-	PresetUtils.makePresetBuildFromSiml(name, Spec.SpecHunter, json, { gear });
+const build = (name: string, json: any, gear: PresetUtils.PresetGear, epWeights: PresetUtils.PresetEpWeights): PresetUtils.PresetBuild =>
+	PresetUtils.makePresetBuildFromSiml(name, Spec.SpecHunter, json, { gear, epWeights });
 
 // Only Survival has a weave build: Beast Mastery deals more damage shooting from range, and a weave's talents put most
 // points into Survival.
 export const Builds = [
-	build('SV Weave', SvWeaveBuild, PreBisWeaveGear),
-	build('MM', MmBuild, PreBisTurretGear),
-	build('BM', BmBuild, PreBisTurretGear),
-	build('SV', SvBuild, PreBisTurretGear),
-	build('SV Melee', SvMeleeBuild, PreBisMeleeGear),
+	build('SV Weave', SvWeaveBuild, PreBisWeaveGear, WeaveEpWeights),
+	build('MM', MmBuild, PreBisTurretGear, TurretEpWeights),
+	build('BM', BmBuild, PreBisTurretGear, TurretEpWeights),
+	build('SV', SvBuild, PreBisTurretGear, TurretEpWeights),
+	build('SV Melee', SvMeleeBuild, PreBisMeleeGear, MeleeEpWeights),
 ];
 
 // Each build's talents, under its name.

@@ -1,6 +1,7 @@
 import { Class } from '@generated/proto/common';
 
 import type { ShamanSpecs } from '../../proto/spec_types';
+import { wowheadIconUrl } from '../../proto/wowhead';
 import { IconSize, PlayerClass } from '../player_class';
 import { PlayerSpec } from '../player_spec';
 import { ElementalShaman, EnhancementShaman, RestorationShaman } from '../specs/shaman';
@@ -30,7 +31,7 @@ export class Shaman extends PlayerClass<Class.ClassShaman> {
 	readonly rangedWeaponTypes = Shaman.rangedWeaponTypes;
 
 	static getIcon = (size: IconSize): string => {
-		return `https://wow.zamimg.com/images/wow/icons/${size}/class_shaman.jpg`;
+		return wowheadIconUrl('classicon_shaman', size);
 	};
 
 	getIcon = (size: IconSize): string => {

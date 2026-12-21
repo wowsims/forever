@@ -3,7 +3,7 @@
 import { Player } from '@generated/proto/api';
 import { APLListItem, APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { Spec } from '@generated/proto/common';
-import { IndividualSimSettings, SimlDiagnostic, SimlPrintResult } from '@generated/proto/ui';
+import { BulkSelection, IndividualSimSettings, SimlDiagnostic, SimlPrintResult } from '@generated/proto/ui';
 import { SimSettingCategories } from '@sim/constants/sim_settings';
 import { getEnumValues } from '@sim/utils/collections';
 import { fakeHost } from '@testing/sim/fake_host';
@@ -14,6 +14,11 @@ import type { ExportCategories } from './types';
 
 const printSiml = vi.hoisted(() => vi.fn());
 vi.mock('../siml_client', async importOriginal => ({ ...(await importOriginal<typeof import('../siml_client')>()), printSiml }));
+
+// The batch tab's selection, which the bulk model reads from a real player (ui/features/bulk/model/selection.test.ts).
+const SELECTION = BulkSelection.fromJson({ drops: { sources: ['drop:2017:10440'], excludedItemIds: [21670] } });
+const bulkSelectionOf = vi.hoisted(() => vi.fn());
+vi.mock('@features/bulk/model/selection', () => ({ bulkSelectionOf }));
 
 // The key, and what it is filled with, so a test can tell which message was given and about what.
 vi.mock('@i18n/config', () => ({ default: { t: (key: string, values?: object) => (values ? `${key} ${JSON.stringify(values)}` : key) } }));
@@ -30,7 +35,7 @@ const generated = (type: 'TypeAuto' | 'TypeSimple') =>
 	});
 const settings = IndividualSimSettings.create({ player: Player.create({ talentsString: '-0053', rotation }) });
 
-const toProto = vi.fn((_categories: Array<SimSettingCategories>) => settings);
+const toProto = vi.fn((_categories: Array<SimSettingCategories>) => IndividualSimSettings.clone(settings));
 const host = fakeHost({ player: { getSpec: () => Spec.SpecHunter, getResolvedAplRotation: () => rotation }, toProto });
 
 const ticked = (...categories: Array<SimSettingCategories>) =>
@@ -49,6 +54,8 @@ const unreadable = SimlPrintResult.create({
 beforeEach(() => {
 	printSiml.mockReset();
 	printSiml.mockResolvedValue(SimlPrintResult.create({ text: TEXT }));
+	bulkSelectionOf.mockReset();
+	bulkSelectionOf.mockReturnValue(SELECTION);
 });
 
 describe('SIML_EXPORTER', () => {
@@ -64,6 +71,20 @@ describe('SIML_EXPORTER', () => {
 	it('asks for each ticked category by its letter', async () => {
 		await SIML_EXPORTER.getData(host, ticked(SimSettingCategories.Talents, SimSettingCategories.Rotation, SimSettingCategories.Consumes));
 		expect(asked().categories).toEqual(['t', 'r', 'c']);
+	});
+
+	it("writes the batch tab's selection in a batch: section with Batch ticked", async () => {
+		await SIML_EXPORTER.getData(host, ticked(SimSettingCategories.Rotation, SimSettingCategories.Batch));
+		expect(toProto).toHaveBeenLastCalledWith([SimSettingCategories.Rotation, SimSettingCategories.Batch]);
+		expect(bulkSelectionOf).toHaveBeenCalledWith(host.player);
+		expect(asked().categories).toEqual(['r', 'b']);
+		expect(asked().settings.batch).toEqual(SELECTION);
+	});
+
+	it('writes no batch with Batch unticked', async () => {
+		await SIML_EXPORTER.getData(host, ticked(SimSettingCategories.Rotation));
+		expect(bulkSelectionOf).not.toHaveBeenCalled();
+		expect(asked().settings.batch).toBeUndefined();
 	});
 
 	it('asks for every section the settings hold when no category is ticked, as the JSON export does', async () => {

@@ -1,7 +1,7 @@
 # EV-0221: Proc rates of two weapons from the 2026-11-26 sweep
 
 - Claim: each weapon below procs at the rate its section gives, priced on the weapon base speed of each hit that rolls
-  it; Alcor's Sunrazor's rate is measured, and The Judge's Gavel's observed.
+  it; both rates are measured.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each weapon's section lists, from
   every wearer stream on disk for the two weapons; 18 reports in all for them, of the count's 353
 - Game build: 1.60.1.70938 to 1.60.1.71139 by report date (70959 from 2026-11-17 15:19 UTC, 71037 from 2026-11-20 18:23
@@ -11,6 +11,7 @@
   1.60.1.71139, push 114448; the hotfix each player ran is not recorded
 - Date: 2026-11-13 to 2026-11-26
 - Pull request: #1262
+- Later count: The Judge's Gavel, §Count of the 2026-11-05 to 2026-12-19 reports
 
 ## Method
 
@@ -48,10 +49,9 @@ Platinum Warhammer's higher. The owner ruled on 2026-11-26 that both stay observ
 
 Rate is the override row's rate. The one-hand white and specials columns give the read and, in parentheses, the procs.
 
-| Weapon            |  Item | Rate | Call     | All hits [95%]    | Procs / hits | Wearers | One-hand white | Specials  |
-| ----------------- | ----: | ---: | -------- | ----------------- | -----------: | ------: | -------------- | --------- |
-| Alcor's Sunrazor  | 14555 | 1.95 | measured | 1.95 [1.84, 1.99] | 595 / 14,084 |       6 | 1.92 (52)      | 2.52 (43) |
-| The Judge's Gavel | 12528 | 1.05 | observed | 1.06 [1.00, 1.19] |  318 / 5,271 |       6 | 1.05 (95)      | 1.00 (9)  |
+| Weapon           |  Item | Rate | Call     | All hits [95%]    | Procs / hits | Wearers | One-hand white | Specials  |
+| ---------------- | ----: | ---: | -------- | ----------------- | -----------: | ------: | -------------- | --------- |
+| Alcor's Sunrazor | 14555 | 1.95 | measured | 1.95 [1.84, 1.99] | 595 / 14,084 |       6 | 1.92 (52)      | 2.52 (43) |
 
 ## Alcor's Sunrazor (item 14555, spell 18833): 1.95, measured
 
@@ -78,27 +78,46 @@ Reports and fights: 83B9JpGFmVtkThWL 2; 9wm8cNnWv7p2DCbV 1-3; CxbgQvRAL61MZdc4 4
 1; KL9mjTYDkwMztf8r 2-5; KZAyNqgzHQ8VwtdB 3-8; M1n84TjqH3admxtc 1; PafbczYWBMjgHCG7 77; TgQJ7t3wHrzPqM4C 2;
 W2d6nPMQ9tV1BjZx 2-3; pQxYvP8khVb7ZMwB 1-3.
 
-## The Judge's Gavel (item 12528, spell 56): 1.05, observed
+## The Judge's Gavel (item 12528, spell 56): 1.05, measured
 
-318 procs on 5,271 rolling hits, 6 wearers, 6 runs, in the main hand: all hits 1.06 [1.00, 1.19]. The rate is all hits,
-which the one-hand white rate agrees with. Observed: the interval is wider than 10% of the rate. One-hand white: 1.05
-[0.96, 1.13], 95 procs on 1,599 lone units, 6 wearers. Specials: 1.00 [0.46, 1.90], 9 procs on 159 lone units, 3 wearers
-(a Poisson interval: under 5 wearers). Two-roll abilities, priced as one roll: 3.28, 8 procs on 43 lone units (Execute),
-left out of the rate. Its 2 paladin wearers in the count give no lone-unit rate, so the count holds no paladin check.
-Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 99 isolated hits. Left out: 3 of 9 runs in Cat or Bear
-Form. The sim does not simulate the stun (the generator lists it as a missing effect). The rate is recorded on the
-item's effect. Reports from 2026-11-20 to 2026-11-26.
+- Count: §Count of the 2026-11-05 to 2026-12-19 reports
 
-Across the 2026-11-23 hotfix, which sets no rate:
+1,296 procs on 21,878 rolling hits, 26 wearers, 26 runs, in the main hand: all hits 1.041 [0.991, 1.082].
 
-- The reports before 2026-11-24 01:00 UTC read 1.00 [1.00, 1.01] (Poisson [0.86, 1.15]: under 5 wearers), 188 procs, 3
-  wearers.
-- The reports from then on read 1.17 [1.04, 1.44] (Poisson [0.98, 1.39]: under 5 wearers), 130 procs, 3 wearers.
+- Rate: all hits, which the one-hand white rate agrees with.
+- Classes: 1 warrior beside the shamans counts as a second class (owner ruling, 2026-12-19).
+- One-hand white swings: 1.016 [0.913, 1.098], 369 procs on 6,382 lone units, 26 wearers.
+- Specials: 0.764 [0.000, 2.196], 9 procs on 207 lone units, 7 wearers, under 50 procs.
+- Two-roll abilities, priced as one roll: 2.55, 8 procs on 55 lone units, left out of the rate.
+- Direct: window [-11, 100] ms, median 0 ms, 98th percentile 11 ms, 326 isolated hits.
+- Stun: the sim does not simulate it (the generator lists it as a missing effect). The rate is recorded on the item's
+  effect.
+- Paladins: left out of the rate.
+- Left out: 7 of 33 runs in Cat or Bear Form.
+- Swapped stretches: dropping them (40 active minutes, 4% of hits, in 3 runs) moved the read from 1.001 to 1.041.
+- Game build: 1.60.1.70959 in 1 report, 71037 in 2, 71037 or 71091 in 2 (between the US and the EU dates), 71091 in 1,
+  71139 in 10, 71309 in 6, 71346 in 1 and 71427 in 3.
 
-| Class   | Wearers | Procs |  Hits |  PPM |
-| ------- | ------: | ----: | ----: | ---: |
-| Shaman  |       5 |   266 | 4,349 | 1.08 |
-| Warrior |       1 |    52 |   922 | 1.00 |
+| Class   | Wearers | Procs |   Hits |  PPM |
+| ------- | ------: | ----: | -----: | ---: |
+| Shaman  |      25 | 1,235 | 20,742 | 1.05 |
+| Warrior |       1 |    61 |  1,136 | 0.94 |
 
-Reports and fights: 8GHAfMvNmbRrWQKj 1; 8ghPD6kpwR4LCxc1 1-4; TRBpca3wfFJAVyQh 1; bNfrjh3dkPDBc6QC 1-6; jDmbJA49cXdayRqv
-1; vLa1NzdYWTJbjc7V 1-18, 20-33, 35-42.
+26 reports from 2026-11-20 to 2026-12-16, with their fights: 1Fd69nQBqNWJHCXZ 10; 2DyNLc3q8vbmfK6h 1-14, 16;
+39fPtHDZQxVpnqTB 54-55, 57-65; 6VbzLDqxjGXKBR9Q 1-21; 7AaFTKmBnZ6wc3yq 1-13; 8GHAfMvNmbRrWQKj 1-25; 8ghPD6kpwR4LCxc1
+1-4; 9jPQ2bpghmWZynCJ 44-45; AYBb1dZGp2wDgPjX 1-22; F6nJCt3fkPWvYqjy 1-32; Gph6gaZYMz92RbcJ 15; KPBDTyjRrwc9nN8W 4-8;
+LvVk7pQ1cAFaPHD8 3-10; MGCynk2bVrHYPdXx 1-5; TRBpca3wfFJAVyQh 1-2; V9CWdamr24H1QBYP 1, 3-10; VBJ4tcbmzW7Cj9dD 1;
+XAftaRTYKVd8QcHW 6, 8-10; Zc6rHGwgT12t7AjC 1-17, 19-24; akfCQbA17HcmNMTn 3-9; bNfrjh3dkPDBc6QC 1-6; jDmbJA49cXdayRqv
+1-8; mQY9Ky8hw1MxapZD 1-3; vLa1NzdYWTJbjc7V 1-18, 20-33, 35-42; wCVavrGfjkWAb1Ld 5-12, 14-21; wpQv8xM6739trjBq 3.
+
+## Count of the 2026-11-05 to 2026-12-19 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3003), every report on disk whose gear snapshots show
+  a wearer of The Judge's Gavel; 26 reports for it, 6,874 for the whole count
+- Game build: 1.60.1.70959 to 1.60.1.71427 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
+  dates them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is
+  not recorded
+- Date: 2026-11-20 to 2026-12-16
+- Pull request: #1720
+
+The count is EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports, run on The Judge's Gavel.

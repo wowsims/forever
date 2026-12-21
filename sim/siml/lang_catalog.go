@@ -101,7 +101,7 @@ func ReadCatalog(root string) *DatabaseCatalog {
 		}
 		for _, s := range db.RandomSuffixes {
 			if _, ok := c.suffixes[s.Id]; !ok {
-				c.suffixes[s.Id] = CatalogSuffix{ID: s.Id, Name: s.Name, Stats: s.Stats}
+				c.suffixes[s.Id] = CatalogSuffix{ID: s.Id, Name: s.Name, Stats: s.GetUnitStats().GetStats()}
 			}
 		}
 	}

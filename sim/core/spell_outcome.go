@@ -40,20 +40,6 @@ func (dot *Dot) OutcomeTickMagicHit(sim *Simulation, result *SpellResult, attack
 	}
 }
 
-// A tick that rolls the spell hit, then crits at critChance in place of the caster's spell crit.
-func (dot *Dot) OutcomeTickMagicHitAndCritAt(critChance float64) OutcomeApplier {
-	return func(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
-		spell := dot.Spell
-		if spell.MagicHitCheck(sim, attackTable) {
-			spell.outcomeTickCrit(result, attackTable, sim.Proc(critChance, "Magical Crit Roll"))
-		} else {
-			result.Outcome = OutcomeMiss
-			result.Damage = 0
-			spell.SpellMetrics[result.Target.UnitIndex].TickMisses++
-		}
-	}
-}
-
 func (spell *Spell) OutcomeMagicHitAndCrit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
 	spell.outcomeMagicHitAndCrit(sim, result, attackTable, true)
 }
@@ -93,6 +79,25 @@ func (spell *Spell) OutcomeRangedHitAndMagicCrit(sim *Simulation, result *SpellR
 	}
 }
 
+// Rolls the spell table's level-based miss, which physical and ranged hit lower and spell hit does not, then the
+// crit chance a ranged attack of the caster has, for the spell's own crit multiplier.
+func (spell *Spell) OutcomeMagicHitAndRangedCrit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
+	missChance := spell.spellChanceToMiss(attackTable, spell.physicalHitChance(attackTable, true))
+	if !sim.Proc(1-missChance, "Magical Hit Roll") {
+		spell.OutcomeAlwaysMiss(sim, result, attackTable)
+		return
+	}
+	partial := result.Outcome
+	if sim.RandomFloat("Physical Crit Roll") < spell.physicalCritChanceUnclamped(attackTable, &attackTable.Ranged, 0) {
+		result.Outcome = OutcomeCrit
+		result.Damage *= spell.CritDamageMultiplier(attackTable)
+		spell.SpellMetrics[result.Target.UnitIndex].countCrit(partial)
+	} else {
+		result.Outcome = OutcomeHit
+		spell.SpellMetrics[result.Target.UnitIndex].countHit(partial)
+	}
+}
+
 func (spell *Spell) OutcomeMagicCrit(sim *Simulation, result *SpellResult, at *AttackTable) {
 	spell.outcomeMagicCrit(sim, result, at, true)
 }
@@ -112,6 +117,33 @@ func (spell *Spell) outcomeMagicCrit(sim *Simulation, result *SpellResult, attac
 		if countHits {
 			spell.SpellMetrics[result.Target.UnitIndex].countHit(partial)
 		}
+	}
+}
+
+// Rolls no hit table and crits at the caster's class base spell crit alone, which no gear, buff or talent
+// raises (EV-0324).
+func (spell *Spell) OutcomeBaseSpellCrit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
+	partial := result.Outcome
+	if sim.RandomFloat("Base Spell Crit Roll") < spell.Unit.baseSpellCritPercent/100 {
+		result.Outcome = OutcomeCrit
+		result.Damage *= spell.critDamageMultiplier(attackTable, 2)
+		spell.SpellMetrics[result.Target.UnitIndex].countCrit(partial)
+	} else {
+		result.Outcome = OutcomeHit
+		spell.SpellMetrics[result.Target.UnitIndex].countHit(partial)
+	}
+}
+
+// A tick that rolls no hit and crits at the caster's class base spell crit alone, for 150% (EV-0326).
+func (spell *Spell) OutcomeTickBaseSpellCrit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
+	partial := result.Outcome
+	if sim.RandomFloat("Base Spell Crit Roll") < spell.Unit.baseSpellCritPercent/100 {
+		result.Outcome = OutcomeCrit
+		result.Damage *= spell.critDamageMultiplier(attackTable, 1.5)
+		spell.SpellMetrics[result.Target.UnitIndex].countCritTick(partial)
+	} else {
+		result.Outcome = OutcomeHit
+		spell.SpellMetrics[result.Target.UnitIndex].countTick(partial)
 	}
 }
 

@@ -28,6 +28,8 @@ type Paladin struct {
 
 	// The judgement effects this paladin can put on enemies.
 	JudgementAuras []core.AuraArray
+	// The judgement debuff this paladin last put on each enemy.
+	lastJudgements core.AuraArray
 
 	// Unsealed Wrath: one Echo per seal that leaves one.
 	echoes []*sealEcho

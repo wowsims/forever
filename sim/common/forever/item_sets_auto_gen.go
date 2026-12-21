@@ -884,35 +884,6 @@ func RegisterAllSetBonuses() {
 		6: {14467},
 	})
 
-	// Redemption Armor
-	// https://www.wowhead.com/forever/item-set=528
-	shared.NewParsedItemSet(528, "Redemption Armor", []proto.ItemSlot{proto.ItemSlot_ItemSlotHead, proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotChest, proto.ItemSlot_ItemSlotWrist, proto.ItemSlot_ItemSlotHands, proto.ItemSlot_ItemSlotWaist, proto.ItemSlot_ItemSlotLegs, proto.ItemSlot_ItemSlotFeet, proto.ItemSlot_ItemSlotFinger1, proto.ItemSlot_ItemSlotFinger2}, map[int32][]int32{
-		// TODO: Manual implementation required
-		//
-		// Increases the amount healed by your Judgement of Light by 20.
-		// https://www.wowhead.com/forever/spell=28775
-		// unsupported: effect 1 A_DUMMY misc 0 is not parsed
-		// 2: {28775},
-
-		// Reduces cooldown on your Lay on Hands by 12.0 min.
-		// https://www.wowhead.com/forever/spell=28774
-		4: {28774},
-
-		// TODO: Manual implementation required
-		//
-		// Your Flash of Light and Holy Light spells have a chance to imbue your target with Holy Power.
-		// https://www.wowhead.com/forever/spell=28789
-		// unsupported: effect 1 A_DUMMY misc 0 is not parsed
-		// 6: {28789},
-
-		// TODO: Manual implementation required
-		//
-		// Your Cleanse spell also heals the target for 200.
-		// https://www.wowhead.com/forever/spell=28787
-		// unsupported: effect 1 A_ADD_TARGET_TRIGGER misc 0 is not parsed
-		// 8: {28787},
-	})
-
 	// Battlegear of Undead Slaying
 	// https://www.wowhead.com/forever/item-set=533
 	shared.NewParsedItemSet(533, "Battlegear of Undead Slaying", []proto.ItemSlot{proto.ItemSlot_ItemSlotHands}, map[int32][]int32{
@@ -1324,28 +1295,6 @@ func RegisterAllSetBonuses() {
 		// Reduces the cost of your Eviscerate and Death Mark abilities by 5 Energy.
 		// https://www.wowhead.com/forever/spell=1301708
 		5: {1301708},
-	})
-
-	// The Spiritcaller
-	// https://www.wowhead.com/forever/item-set=2109
-	shared.NewParsedItemSet(2109, "The Spiritcaller", []proto.ItemSlot{proto.ItemSlot_ItemSlotHead, proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotChest, proto.ItemSlot_ItemSlotHands, proto.ItemSlot_ItemSlotLegs, proto.ItemSlot_ItemSlotFeet}, map[int32][]int32{
-		// Increases Spirit by 10.
-		// https://www.wowhead.com/forever/spell=1300960
-		2: {1300960},
-
-		// TODO: Manual implementation required
-		//
-		// Increases the radius of effect of your beneficial Fire and Water totems by 10 yds.
-		// https://www.wowhead.com/forever/spell=1301059
-		// unsupported: effect 1 A_ADD_FLAT_MODIFIER misc 6 is not parsed
-		// 3: {1301059},
-
-		// Increases healing done by up to 26 and damage done by up to 9 for all magical spells and effects.
-		// https://www.wowhead.com/forever/spell=1301093
-		4: {1301093},
-		// Reduces the cooldown of your Riptide spell by 1 sec.
-		// https://www.wowhead.com/forever/spell=1301713
-		5: {1301713},
 	})
 
 	// Grovekeeper Raiment

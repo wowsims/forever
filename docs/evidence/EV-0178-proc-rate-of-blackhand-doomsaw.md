@@ -80,7 +80,7 @@ The druids, 161 runs of 121 characters, priced on the paw's speed:
 | Bear and Dire Bear Form |            17,704 |   720 |  4.07% |              0.98 |              0.70 |
 | Both                    |            83,912 | 1,810 |  2.16% | 0.98 [0.94, 1.02] |                   |
 
-The form's attacks bring 2 procs on 121,513 units (R-0056), and the Windfury Totem hits of a druid in a form none on
+The form's attacks bring 2 procs on 121,513 units (R-0064), and the Windfury Totem hits of a druid in a form none on
 17,455. A white swing's Fatal Wound brings no second proc for a druid in a form.
 
 ## Reports

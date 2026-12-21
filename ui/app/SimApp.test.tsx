@@ -14,6 +14,7 @@ const constructedMains: Array<Element | null> = [];
 vi.mock('./individual_sim_ui', async () => {
 	const { SidebarRegistry } = await import('@app/sidebar_registry');
 	const { CrashReportOpener } = await import('./crash_report_opener');
+	const { LinkImportPrompt } = await import('@sim/state/link_import_prompt');
 	return {
 		SimHostObject: class {
 			// `NoticeNativeSim` asks the host's sim whether this is a local build. A native one raises no notice.
@@ -27,6 +28,7 @@ vi.mock('./individual_sim_ui', async () => {
 			readonly warnings = {} as never;
 			readonly raidSimResultsManager = {} as never;
 			readonly crashReport = new CrashReportOpener();
+			readonly linkImport = new LinkImportPrompt();
 			constructor(dom: { root: HTMLElement }) {
 				constructions.push(dom);
 				constructedHeaders.push(dom.root.querySelector('[data-testid="sim-header"]'));
@@ -63,6 +65,8 @@ vi.mock('./SimOnboarding', () => ({ SimOnboarding: () => null }));
 // Both reach through the host for the run facade. SidebarActions.test.tsx asserts the sidebar's gate.
 vi.mock('@features/results/components/SimulateAction', () => ({ SimulateAction: () => <button className="dps-action" /> }));
 vi.mock('@features/stat-weights/components/StatWeightsAction', () => ({ StatWeightsAction: () => <button className="ep-weights-action" /> }));
+// Reads the saved encounters and the live encounter, which the stub host does not have.
+vi.mock('@features/encounter/components/SimEncounterPicker', () => ({ SimEncounterPicker: () => <div className="sim-encounter" /> }));
 
 // The real one needs a Player with a live store. What is under test here is the portal, not it.
 vi.mock('@features/character-stats', () => ({ CharacterStats: () => <div className="character-stats-root" /> }));

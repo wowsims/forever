@@ -11,6 +11,7 @@ settings:
   ammo thorium_headed_arrow
   pet_type raptor
   pet_uptime 1
+  missed_weaves 0.1
 
 // The turret never swings its weapon, and a sharpening stone's damage counts only for that weapon's swings, so it carries a mana oil.
 consumables:

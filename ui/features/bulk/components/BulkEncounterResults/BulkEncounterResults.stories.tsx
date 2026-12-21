@@ -32,6 +32,7 @@ const meta = {
 			{ label: 'Council', durationLabel: '4:00 ±10s', bestDps: '1,104.90', gain: null },
 		],
 		gains: true,
+		metric: 'DPS',
 		selected: 0,
 		onSelect: fn(),
 		footer: (

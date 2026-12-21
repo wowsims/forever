@@ -40,7 +40,7 @@ func (character *Character) sheetCritSuppressionPercent(probe ProcMask, scoped S
 		return 0
 	}
 	probeSpell := &Spell{Unit: &character.Unit, ProcMask: probe, BonusCritPercent: scoped.Crit}
-	return probeSpell.physicalCritSuppression(table, critPercent) * 100
+	return probeSpell.physicalCritSuppression(table, table.Hand(probeSpell), critPercent) * 100
 }
 
 // The attack table against the current target, nil before the attack tables exist.
@@ -74,7 +74,7 @@ func (character *Character) meleeCritCapProto(sheetCritPercent float64) *proto.M
 	if modifier, ok := character.Env.GetAgentFromUnit(&character.Unit).(MeleeCritCapModifier); ok {
 		modifier.ModifyMeleeCritCap(info)
 	}
-	info.Suppression = sheetCritPercent + info.SpecOffset - auto.physicalCritChanceUnclamped(table, info.SpecOffset)*100
+	info.Suppression = sheetCritPercent + info.SpecOffset - auto.physicalCritChanceUnclamped(table, table.Hand(auto), info.SpecOffset)*100
 	info.CritCap = 100 - info.Glancing - info.RemainingHit - info.RemainingExpertise - info.Block - info.SpecOffset + info.Suppression
 	info.Delta = sheetCritPercent - info.CritCap
 	return info
@@ -171,4 +171,15 @@ func (character *Character) GetPseudoStatsProto() []float64 {
 	}
 	character.sheetAvoidance().Gate(pseudoStats)
 	return pseudoStats
+}
+
+// The damage multiplier of every school, in proto.SpellSchool order, and the healing one. A spell of several
+// schools takes the multiplier of the school MultiplierSchool picks.
+func (character *Character) doneMultipliersProto() *proto.DoneMultipliers {
+	damage := make([]float64, len(proto.SpellSchool_name))
+	for i := range damage {
+		school := SpellSchoolFromProto(proto.SpellSchool(i)).SchoolIndex()
+		damage[i] = character.PseudoStats.DamageDealtMultiplier * character.PseudoStats.SchoolDamageDealtMultiplier[school]
+	}
+	return &proto.DoneMultipliers{Damage: damage, Healing: character.PseudoStats.HealingDealtMultiplier}
 }

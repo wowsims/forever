@@ -64,6 +64,12 @@ export default defineSpec<Spec.SpecHunter>({
 		PseudoStat.PseudoStatMainHandDps,
 		PseudoStat.PseudoStatOffHandDps,
 		PseudoStat.PseudoStatRangedDps,
+		PseudoStat.PseudoStatMainHandAverageHit,
+		PseudoStat.PseudoStatOffHandAverageHit,
+		PseudoStat.PseudoStatRangedAverageHit,
+		PseudoStat.PseudoStatMainHandWeaponSpeed,
+		PseudoStat.PseudoStatOffHandWeaponSpeed,
+		PseudoStat.PseudoStatRangedAttacksPerSecond,
 	],
 	// Shadow Oil, Frost Oil and other weapon procs scale with spell power, so the spell power consumables show too.
 	consumableStats: [Stat.StatStamina, Stat.StatHealth, Stat.StatMana, Stat.StatSpellDamage, Stat.StatShadowDamage, Stat.StatFrostDamage, Stat.StatFireDamage],
@@ -135,7 +141,13 @@ export default defineSpec<Spec.SpecHunter>({
 	rotationInputs: HunterInputs.RotationInputs,
 	// Inputs to include in the 'Other' section on the settings tab.
 	otherInputs: {
-		inputs: [other_inputs.InputDelay, other_inputs.ChannelClipDelay, other_inputs.DistanceFromTarget, other_inputs.TankAssignment],
+		inputs: [
+			other_inputs.InputDelay,
+			other_inputs.ChannelClipDelay,
+			other_inputs.DistanceFromTarget,
+			HunterInputs.WeavesMade(),
+			other_inputs.TankAssignment,
+		],
 	},
 	encounterPicker: {
 		// Whether to include 'Execute Duration (%)' in the 'Encounter' section of the settings tab.

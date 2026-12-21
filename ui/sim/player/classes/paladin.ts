@@ -1,6 +1,7 @@
 import { Class } from '@generated/proto/common';
 
 import type { PaladinSpecs } from '../../proto/spec_types';
+import { wowheadIconUrl } from '../../proto/wowhead';
 import { IconSize, PlayerClass } from '../player_class';
 import { PlayerSpec } from '../player_spec';
 import { HolyPaladin, ProtectionPaladin, RetributionPaladin } from '../specs/paladin';
@@ -32,7 +33,7 @@ export class Paladin extends PlayerClass<Class.ClassPaladin> {
 	readonly rangedWeaponTypes = Paladin.rangedWeaponTypes;
 
 	static getIcon = (size: IconSize): string => {
-		return `https://wow.zamimg.com/images/wow/icons/${size}/class_paladin.jpg`;
+		return wowheadIconUrl('classicon_paladin', size);
 	};
 
 	getIcon = (size: IconSize): string => {

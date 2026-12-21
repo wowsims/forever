@@ -61,7 +61,7 @@ type manaBar struct {
 	// the unit starts free to act updates it.
 	oom          bool
 	oomStartedAt time.Duration
-	costBlocked  bool // The current rotation pass skipped a spell for its mana cost.
+	costBlocked  bool // The current rotation pass, or the pick at a cast end it fires, skipped a spell for its mana cost.
 }
 
 func (character *Character) EnableManaBar() {

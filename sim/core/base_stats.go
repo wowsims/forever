@@ -220,26 +220,6 @@ func dodgePerAgility(class proto.Class) float64 {
 	return CritPerAgiMaxLevel[class]
 }
 
-// The LEVEL 60 rows of GameTables/SpellScaling.txt. Only tools/tooltip reads this, so the sim is
-// unaffected.
-//
-// TODO: these numbers came from a MoP-era copy of that gametable. The checked-in
-// assets/db_inputs/basestats/SpellScaling.txt is now the beta's own extraction, and
-// every class column in it is 0 at every level, so there is no build-native
-// confirmation of these numbers and none is currently obtainable.
-var ClassBaseScaling = map[proto.Class]float64{
-	proto.Class_ClassUnknown: 49.000000,
-	proto.Class_ClassWarrior: 491.949980,
-	proto.Class_ClassPaladin: 332.962490,
-	proto.Class_ClassHunter:  355.055050,
-	proto.Class_ClassRogue:   532.945800,
-	proto.Class_ClassPriest:  336.625000,
-	proto.Class_ClassShaman:  251.970830,
-	proto.Class_ClassMage:    366.620820,
-	proto.Class_ClassWarlock: 308.962490,
-	proto.Class_ClassDruid:   282.633330,
-}
-
 // No game file ships class base crit: ExtraClassBaseStats carries it from the hand-kept tables in
 // assets/db_inputs/basestats/, and crit per Agility comes from PlayerExpectedStat.
 func AddBaseStatsCombo(r proto.Race, c proto.Class) {

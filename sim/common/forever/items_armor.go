@@ -1,6 +1,8 @@
 package forever
 
 import (
+	"time"
+
 	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
@@ -30,7 +32,8 @@ func init() {
 		}
 		charge := character.RegisterSpell(config)
 
-		// The block is the tooltip's, and full blocks still fire it.
+		// The block is the tooltip's, and full blocks still fire it. It fires on every block, the game files' chance,
+		// more often than the logs read (EV-0322).
 		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(22618), func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
 			charge.Cast(sim, spell.Unit)
 		})
@@ -80,6 +83,9 @@ func init() {
 	//
 	// The spells deal the Nature damage to any target, though the tooltip limits it to Swine. The tooltip reads
 	// its amount from Cursed Murloc Eye's 1292675. The damage dealt is 1293782's own.
+	// Zero-damage landings in EV-0327.
+	// TODO: Casts that land nothing on the target (Slice and Dice, Pick Pocket, Feint) and ProcMaskEmpty spells
+	// (shouts, roars, taunts) roll it in the logs (EV-0327), but none of them reaches an item trigger in the sim.
 	core.NewItemEffect(10760, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(1293782)
@@ -95,12 +101,23 @@ func init() {
 
 		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1293783), func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
 			swineFists.Cast(sim, result.Target)
-		}, shared.OnlyAgainst(swine))
+		}, spelldata.ZeroDamageLandings(), shared.OnlyAgainst(swine))
 		trigger.Name = "Swine Fists"
 		trigger.ActionID = core.ActionID{ItemID: 10760}
 		trigger.TriggerImmediately = true
 		character.ItemSwap.RegisterProc(10760, character.MakeProcTriggerAura(trigger))
 	})
+
+	// Howling Hide
+	// https://www.wowhead.com/forever/item=284262/howling-hide
+	//
+	// Reduces the target enemy's attack power by 60 for 30s.
+	//
+	// The registration is generated.
+	// Zero-damage landings in EV-0327.
+	// TODO: Charge (immune stuns included), Taunt, Demoralizing Shout, War Stomp and Blackhand's Breadth's on-use
+	// roll it in the logs (EV-0327), but none of them reaches an item trigger in the sim.
+	shared.ProcTriggerExtras[284262] = spelldata.ZeroDamageLandings()
 
 	// Gloves of Holy Might
 	// https://www.wowhead.com/forever/item=867/gloves-of-holy-might
@@ -198,30 +215,6 @@ func init() {
 		}
 		character.ItemSwap.RegisterProc(22196, character.MakeProcTriggerAura(trigger))
 	})
-
-	// Depleted Eye of Influence
-	// https://www.wowhead.com/forever/item=275630/depleted-eye-of-influence
-	//
-	// Chance on harmful spell cast to reduce target's attack power by 60 for 30s.
-	//
-	// TODO: waiting for PPM data
-	// core.NewItemEffect(275630, func(agent core.Agent) {
-	// 	character := agent.GetCharacter()
-	// 	row := spelldata.MustFind(1297082)
-	// 	debuffs := character.NewEnemyAuraArray(func(target *core.Unit) *core.Aura {
-	// 		aura := target.RegisterAura(spelldata.AuraConfig(row, spelldata.Label("Depleted Eye of Influence")))
-	// 		spelldata.ParseEffects(nil, aura, row)
-	// 		return aura
-	// 	})
-	//
-	// 	trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1297085), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-	// 		debuffs.Get(character.CurrentTarget).Activate(sim)
-	// 	}, spelldata.Chance(depletedEyeOfInfluenceChance))
-	// 	trigger.Name = "Depleted Eye of Influence"
-	// 	trigger.ActionID = core.ActionID{ItemID: 275630}
-	// 	trigger.TriggerImmediately = true
-	// 	character.ItemSwap.RegisterProc(275630, character.MakeProcTriggerAura(trigger))
-	// })
 
 	// Demon Forged Breastplate
 	// https://www.wowhead.com/forever/item=12628/demon-forged-breastplate
@@ -325,6 +318,82 @@ func init() {
 		character.ItemSwap.RegisterProc(13955, equip)
 	})
 
+	// Legwraps of Gathering Flame
+	// https://www.wowhead.com/forever/item=278970/legwraps-of-gathering-flame
+	//
+	// Increases healing done by up to 44 and damage done by up to 15 for all magical spells and effects.
+	// When you have not moved for 5 sec, this effect is doubled.
+	//
+	// The item's stats carry the single bonus. The doubled half is up from the reset, since the player
+	// stands still before the pull. A walk, prepull ones included, takes it off until the third effect's
+	// time has passed without one. The game checks once every 1 sec, and the sim brings it back at the mark.
+	core.NewItemEffect(278970, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		row := spelldata.MustFind(1309241)
+		stillFor := time.Duration(row.EffectN(3).BasePoints) * time.Second
+
+		doubled := character.RegisterAura(core.Aura{
+			Label:    "Legwraps of Gathering Flame - Doubled",
+			ActionID: core.ActionID{SpellID: 1309241},
+			Duration: core.NeverExpires,
+		})
+		spelldata.ParseEffects(character, doubled, row)
+
+		var lastStop time.Duration
+		var gather *core.PendingAction
+		var equip *core.Aura
+		stopGathering := func(sim *core.Simulation) {
+			if gather != nil {
+				gather.Cancel(sim)
+				gather = nil
+			}
+			doubled.Deactivate(sim)
+		}
+		gatherAt := func(sim *core.Simulation, doAt time.Duration) {
+			if doAt <= sim.CurrentTime {
+				doubled.Activate(sim)
+				return
+			}
+			gather = core.NewDelayedAction(core.DelayedActionOptions{
+				DoAt: doAt,
+				OnAction: func(sim *core.Simulation) {
+					gather = nil
+					doubled.Activate(sim)
+				},
+			})
+			sim.AddPendingAction(gather)
+		}
+
+		equip = core.MakePermanent(character.RegisterAura(core.Aura{
+			Label:    "Legwraps of Gathering Flame",
+			ActionID: core.ActionID{ItemID: 278970},
+			OnReset: func(_ *core.Aura, sim *core.Simulation) {
+				lastStop = -core.NeverExpires
+				gather = nil
+			},
+			OnGain: func(_ *core.Aura, sim *core.Simulation) {
+				if !character.Moving {
+					gatherAt(sim, lastStop+stillFor)
+				}
+			},
+			OnExpire: func(_ *core.Aura, sim *core.Simulation) {
+				stopGathering(sim)
+			},
+		}))
+		character.RegisterMovementCallback(func(sim *core.Simulation, _ float64, kind core.MovementUpdateType) {
+			switch kind {
+			case core.MovementStart:
+				stopGathering(sim)
+			case core.MovementEnd:
+				lastStop = sim.CurrentTime
+				if equip.IsActive() {
+					gatherAt(sim, lastStop+stillFor)
+				}
+			}
+		})
+		character.ItemSwap.RegisterProc(278970, equip)
+	})
+
 	// Blackthorne Boots
 	// https://www.wowhead.com/forever/item=278501/blackthorne-boots
 	//
@@ -373,10 +442,6 @@ func init() {
 		})
 }
 
-// TODO: The game files state no rate for Depleted Eye of Influence's 1297085, and none is measured on
-// Forever.
-// const depletedEyeOfInfluenceChance = 0 // TODO: waiting for PPM data
-
 // Bulwark of Lost Seasons' damage spell in each season, assumed from the school its tooltip names, which the
 // table notes. Not in game files.
 // TODO: Ingame test needed -- which spells spring, summer and autumn cast.
@@ -416,18 +481,26 @@ func procSpellConfigAs(character *core.Character, row *spelldata.Spell, kind spe
 	return config
 }
 
-// A proc's A_PERIODIC_LEECH drain.
+// A proc's A_PERIODIC_LEECH drain. One with no defense type lands with no roll (EV-0326).
 func registerLeechDrain(character *core.Character, row *spelldata.Spell, label string) *core.Spell {
 	leech := row.FirstAura(dbcenums.A_PERIODIC_LEECH)
 	config := procSpellConfig(character, row)
 	heal := shared.LeechHeal(character, config, leech)
 	config.Dot = spelldata.DotConfig(row, leech, spelldata.Label(label))
+	tickOutcome, noDefense := row.TickOutcome, row.DefenseTypeCore() == core.DefenseTypeNone
+	if noDefense {
+		tickOutcome = shared.NoDefenseTypeTickOutcome(row)
+	}
 	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
-		result := dot.Spell.CalcAndDealPeriodicDamage(sim, target, leech.Average(), row.TickOutcome(dot))
+		result := dot.Spell.CalcAndDealPeriodicDamage(sim, target, leech.Average(), tickOutcome(dot))
 		heal(sim, result.Damage)
 	}
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcOutcome(sim, target, spell.OutcomeMagicHit)
+		outcome := spell.OutcomeMagicHit
+		if noDefense {
+			outcome = spell.OutcomeAlwaysHit
+		}
+		result := spell.CalcOutcome(sim, target, outcome)
 		if result.Landed() {
 			spell.Dot(target).Apply(sim)
 		}

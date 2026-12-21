@@ -60,9 +60,9 @@ func AddPotionClasses(db *WowDatabase) error {
 			add(proto.PotionClass_PotionClassOffensive)
 		}
 
-		granted := stats.FromProtoArray(consumable.Stats)
+		granted := stats.FromProtoArray(consumable.GetUnitStats().GetStats())
 		for _, versus := range consumable.MobTypeStats {
-			granted = granted.Add(stats.FromProtoMap(versus.Stats))
+			granted = granted.Add(stats.FromUnitStatsProto(versus.UnitStats))
 		}
 		if misc {
 			granted[stats.Health] += granted[stats.Stamina]
@@ -81,7 +81,7 @@ func AddPotionClasses(db *WowDatabase) error {
 				add(proto.PotionClass_PotionClassOffensive)
 			}
 		}
-		if slices.ContainsFunc(consumable.PseudoStats, func(v float64) bool { return v != 0 }) {
+		if slices.ContainsFunc(consumable.GetUnitStats().GetPseudoStats(), func(v float64) bool { return v != 0 }) {
 			add(proto.PotionClass_PotionClassOffensive)
 		}
 

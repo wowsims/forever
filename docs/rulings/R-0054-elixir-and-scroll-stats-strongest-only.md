@@ -1,9 +1,9 @@
 # R-0054: Each stat counts its strongest elixir or scroll, and three raid buffs overwrite them
 
 - Skill: wowsims-consumables-items
-- Code: `sim/common/shared/consumable_stats.go`, `consumableAura` with `spelldata.ExclusivePerStat(core.ElixirStatCategory)`, `spelldata.Exclusive(core.ElixirCritCategory, false)` and `CountsWithElixirs`; `sim/core/spelldata/parse_effects.go`, `Overwrites`; `tools/database/buffmanifest/buffs.go`, `ElixirCategory`; `sim/core/consumes.go`, `selectedConsumableIDs`; `tools/database/consumable_groups.go`, `rowGroupOf` and `ElixirCritGroup`; `tools/database/overrides.go`, `ConsumablesCountWithElixirs`; `ui/features/settings/model/consumables.ts`, `overwrittenTooltips` and `countsWithTheElixirs`
+- Code: `sim/common/shared/consumable_stats.go`, `consumableAura` with `spelldata.ExclusivePerStat(core.ElixirStatCategory)`, `spelldata.Exclusive(core.ElixirCritCategory, false)` and `countsWithElixirs`; `sim/core/spelldata/parse_effects.go`, `Overwrites`; `tools/database/buffmanifest/buffs.go`, `ElixirCategory`; `sim/core/consumes.go`, `selectedConsumableIDs`; `tools/database/consumable_groups.go`, `rowGroupOf` and `ElixirCritGroup`; `tools/database/overrides.go`, `ConsumablesCountWithElixirs` and `ScrollsStackWithElixirs`; `ui/features/settings/model/consumables.ts`, `overwrittenTooltips` and `countsWithTheElixirs`
 - Pull request: #1185, #1192
-- Evidence: EV-0185
+- Evidence: EV-0185, EV-0329
 
 The settings offer one elixir per exclusive group and one scroll per scroll group. The sim takes the first of each group
 the spec names.
@@ -21,6 +21,8 @@ Minor Force, Bogling Root adds nothing.
 
 A scroll counts with the elixirs, the Jujus and Bogling Root by its type. Beside Juju Power's 30 Strength, Scroll of
 Strength IV adds none of its 17. Beside Elixir of Cunning's 25 Intellect, Scroll of Intellect IV adds none of its 16.
+Scroll of Cat Familiar is the exception. It stacks with the elixirs and Arcane Intellect, which its db.json
+`stacks_with_elixirs` marks (EV-0329).
 Flasks, food and the other consumables stack with the elixirs and scrolls.
 
 The owner ruled the scroll part on 2026-11-23 after Juju Power removed Scroll of Strength's buff in game (EV-0185). The

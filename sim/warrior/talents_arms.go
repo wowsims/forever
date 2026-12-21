@@ -224,17 +224,19 @@ func (warrior *Warrior) registerSpearingStrike() {
 		return
 	}
 
+	// The cast gains the rage whether the strike lands or not (EV-0305).
+	rageGained := spearingStrikeRank.EnergizeEffect().Tenths()
+	rageMetrics := warrior.NewRageMetrics(core.ActionID{SpellID: spearingStrikeRank.ID})
+
 	config := spelldata.SpellConfig(&warrior.Unit, spearingStrikeRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
 	config.VersusBonus = &core.VersusBonus{Multiplier: spearingStrikeGiantMultiplier, MobTypes: []proto.MobType{proto.MobType_MobTypeGiant, proto.MobType_MobTypeDragonkin}}
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		warrior.AddRage(sim, rageGained, rageMetrics)
+
 		baseDamage := spearingStrikeWeaponShare * spell.Unit.MHNormalizedWeaponDamage(sim, spell.MeleeAttackPower(target))
 
-		result := spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeWeaponSpecialHitAndCrit)
-
-		if !result.Landed() {
-			spell.IssueRefund(sim)
-		}
+		spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeWeaponSpecialHitAndCrit)
 	}
 
 	warrior.RegisterSpell(config)

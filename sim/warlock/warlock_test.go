@@ -175,6 +175,40 @@ func TestDemonCritIsTheWarlocksSpellCrit(t *testing.T) {
 	check("a pet update after +5% spell crit")
 }
 
+// A troll warlock's Berserking reaches the demon's swing or cast at the next pet update, a resummon included.
+func TestDemonTakesTheWarlocksBerserking(t *testing.T) {
+	for _, summon := range []proto.WarlockOptions_Summon{proto.WarlockOptions_Succubus, proto.WarlockOptions_Imp} {
+		player := warlockPlayer("Warlock", "", &proto.WarlockOptions{Summon: summon})
+		player.Race = proto.Race_RaceTroll
+		sim := newWarlockRaidSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
+		warlock := sim.Raid.Parties[0].Players[0].(*Warlock)
+		demon := warlock.ActivePet
+		speeds := func() (float64, float64) {
+			if summon == proto.WarlockOptions_Imp {
+				return 1 / demon.CastSpeed, 1 / warlock.CastSpeed
+			}
+			return 1 / float64(demon.AutoAttacks.MainhandSwingSpeed()), warlock.TotalMeleeHasteMultiplier()
+		}
+		demonBefore, warlockBefore := speeds()
+		check := func(when string) {
+			demonNow, warlockNow := speeds()
+			if got, want := demonNow/demonBefore, warlockNow/warlockBefore; math.Abs(got-want) > 1e-9 {
+				t.Errorf("%v %s: demon speed x%.4f, warlock x%.4f", summon, when, got, want)
+			}
+		}
+
+		berserking := warlock.GetAura("Berserking")
+		berserking.Activate(sim)
+		stepFor(sim, core.PetUpdateInterval)
+		check("under Berserking")
+		// A resummon before the next pet update takes the change once.
+		berserking.Deactivate(sim)
+		warlock.summonDemon(sim, demon)
+		stepFor(sim, core.PetUpdateInterval)
+		check("after Berserking and a resummon")
+	}
+}
+
 // A demon takes the warlock's spell hit whole as spell hit, and 8/17 of it as melee hit.
 func TestDemonHitIsTheWarlocksSpellHit(t *testing.T) {
 	_, warlock := newWarlockSim("", &proto.WarlockOptions{}, core.MakeSingleTargetEncounter(0))

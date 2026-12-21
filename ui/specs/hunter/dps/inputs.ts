@@ -189,6 +189,23 @@ export const PetUptime = () =>
 		percent: true,
 	});
 
+// The share of weave windows the hunter takes. The sim keeps the share it lets go by (missedWeaves), so a setup without
+// the field weaves every window.
+export const WeavesMade = () =>
+	InputHelpers.makeClassOptionsNumberInput<Spec.SpecHunter>({
+		fieldName: 'missedWeaves',
+		label: i18n.t('settings_tab.other.weaves_made.label'),
+		labelTooltip: i18n.t('settings_tab.other.weaves_made.tooltip'),
+		positive: true,
+		max: 100,
+		getValue: (player: Player<Spec.SpecHunter>) => Math.round((1 - player.getClassOptions().missedWeaves) * 1000) / 10,
+		setValue: (player: Player<Spec.SpecHunter>, newValue: number) => {
+			const options = player.getClassOptions();
+			options.missedWeaves = Math.round((100 - Math.min(100, Math.max(0, newValue))) * 10) / 1000;
+			player.setClassOptions(options);
+		},
+	});
+
 // The pet's own settings block.
 export const PetSection: CustomSection<Spec.SpecHunter> = {
 	id: 'hunter-pet-settings',

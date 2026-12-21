@@ -259,6 +259,7 @@ APLValueWarlockAssignedCurseIsActive warlock_assigned_curse_is_active = 59;
 		APLValueDruidBleedIsActive druid_bleed_is_active = 68;
 		APLValueDruidExcessEnergy druid_excess_energy = 137;
 		APLValueHunterActiveHawks hunter_active_hawks = 148;
+		APLValueHunterWeaveWindow hunter_weave_window = 150;
 
 		// Variable reference
 		APLValueVariableRef variable_ref = 111;
@@ -876,6 +877,9 @@ message APLValueDruidBleedIsActive {
 message APLValueDruidExcessEnergy {}
 // The hunter's hawks up on the target now, from none to two.
 message APLValueHunterActiveHawks {}
+// True when the hunter takes the weave window its last Auto Shot opened. It rolls once per Auto Shot against its
+// missed_weaves option and keeps the answer until the next Auto Shot.
+message APLValueHunterWeaveWindow {}
 message APLValueAfflictionCurrentSnapshot {
 	ActionID spell_id = 1;
 	UnitReference target_unit = 2;

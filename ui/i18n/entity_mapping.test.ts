@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { MobType } from '@generated/proto/common';
 import { describe, expect, it } from 'vitest';
 
-import { getTargetInputI18nKey, protoStatNameI18nKeys } from './entity_mapping';
+import { getMobTypeI18nKey, getTargetInputI18nKey, protoStatNameI18nKeys } from './entity_mapping';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 
@@ -44,5 +45,26 @@ describe('getTargetInputI18nKey', () => {
 
 		expect(labels).toContain('Kill share %');
 		expect(missing).toEqual([]);
+	});
+});
+
+// The sim's mob types, from its proto enum, without the "none" type no item names.
+const mobTypes = (): Array<MobType> =>
+	Object.values(MobType).filter((value): value is MobType => typeof value === 'number' && value !== MobType.MobTypeUnknown);
+
+describe('getMobTypeI18nKey', () => {
+	const locale = (file: string) => JSON.parse(readFileSync(join(ROOT, 'assets', 'locales', 'en', file), 'utf8'));
+
+	it("gives every mob type of the sim a name in common.mob_types and a plural in the tooltips' mob_types, and the tooltips no other", () => {
+		const names: Record<string, string> = locale('translation.json').common.mob_types;
+		const plurals: Record<string, string> = locale('tooltips.json').mob_types;
+		const keys = mobTypes().map(getMobTypeI18nKey);
+
+		expect(keys.filter(key => !names[key] || !plurals[key])).toEqual([]);
+		expect(Object.keys(plurals).filter(key => !keys.includes(key))).toEqual([]);
+	});
+
+	it('reads the mob types from the sim, so an empty enum cannot pass', () => {
+		expect(mobTypes().length).toBeGreaterThan(5);
 	});
 });

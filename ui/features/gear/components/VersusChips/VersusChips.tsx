@@ -16,6 +16,7 @@ import { useShallow } from 'zustand/react/shallow';
 
 import { hasHover } from '../../../../shared/pointer';
 import {
+	chipLabel,
 	conditionName,
 	itemVersusChips,
 	namesVersus,
@@ -27,7 +28,7 @@ import {
 	versusEffectFactor,
 	versusEffectValues,
 	type VersusState,
-	versusStatLines,
+	versusUnitStatLines,
 } from '../../model/versus_state';
 
 // A family chip names a target by its family, or by its mob type when it has none.
@@ -40,12 +41,12 @@ const valueLines = (chip: VersusChip, item: UIItem, versusEffects: ReadonlyArray
 	const scaling = item.scalingOptions[0];
 	const stats =
 		chip.kind === 'mobType'
-			? (scaling?.mobTypeStats ?? []).filter(entry => entry.mobTypes.includes(chip.value)).map(entry => entry.stats)
+			? (scaling?.mobTypeStats ?? []).filter(entry => entry.mobTypes.includes(chip.value)).map(entry => entry.unitStats)
 			: chip.kind === 'area'
-				? (scaling?.areaStats ?? []).filter(entry => entry.areaType === chip.value).map(entry => entry.stats)
+				? (scaling?.areaStats ?? []).filter(entry => entry.areaType === chip.value).map(entry => entry.unitStats)
 				: [];
 	const effects = versusEffects.filter(effect => effect.itemId === item.id && versusEffectValues(effect, chip.kind).includes(chip.value));
-	return [...stats.flatMap(versusStatLines), ...effects.map(versusEffectFactor)];
+	return [...stats.flatMap(versusUnitStatLines), ...effects.map(versusEffectFactor)];
 };
 
 const reasonLine = (chip: VersusChip, targets: ReadonlyArray<Target>): string => {
@@ -106,7 +107,7 @@ export const VersusChipsView = ({ item, targets, areaTypes, versusEffects, onTog
 							aria-describedby={`${id}-text`}
 							testId="gear-versus-chip"
 							{...tooltipAnchorProps(id)}>
-							{chip.state === 'partial' ? i18n.t('gear_tab.versus.partial', { name, matched: chip.matched, total: chip.total }) : name}
+							{chipLabel(chip)}
 						</PillButton>
 						<span id={`${id}-text`} className="sr-only">
 							{[...values, reason, hint].join('. ')}

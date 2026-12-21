@@ -15,6 +15,8 @@ func (shaman *Shaman) newShockSpellConfig(rank *spelldata.Spell) core.SpellConfi
 func (shaman *Shaman) registerEarthShockSpell(rank *spelldata.Spell) {
 	config := shaman.newShockSpellConfig(rank)
 	config.ClassSpellMask = SpellMaskEarthShock
+	// The tooltip's "Causes a high amount of threat" states no number and the spell has no threat effect.
+	config.ThreatMultiplier = 2 // TODO: Measure Earth Shock's threat in game.
 
 	damage := rank.DamageEffect()
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {

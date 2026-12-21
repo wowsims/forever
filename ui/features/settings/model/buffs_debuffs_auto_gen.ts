@@ -239,6 +239,60 @@ export const MoonkinAura = makeBooleanRaidBuffInput({
 	label: 'Moonkin Aura',
 });
 
+export const CampLodestone = makeBooleanRaidBuffInput({
+	actionId: ActionId.fromSpellId(1307254),
+	fieldName: 'campLodestone',
+	label: 'Lodestone',
+});
+
+export const CampSharpeningWheel = makeBooleanRaidBuffInput({
+	actionId: ActionId.fromSpellId(1307392),
+	fieldName: 'campSharpeningWheel',
+	label: 'Sharpening Wheel',
+});
+
+export const CampFirstAidKit = makeBooleanRaidBuffInput({
+	actionId: ActionId.fromSpellId(1307244),
+	fieldName: 'campFirstAidKit',
+	label: 'First Aid Kit',
+});
+
+export const CampIncenseCandle = makeBooleanRaidBuffInput({
+	actionId: ActionId.fromSpellId(1307251),
+	fieldName: 'campIncenseCandle',
+	label: 'Incense Candle',
+});
+
+export const CampFactionBanner = makeBooleanRaidBuffInput({
+	actionId: ActionId.fromSpellId(1307239),
+	fieldName: 'campFactionBanner',
+	label: 'Faction Banner',
+});
+
+export const CampEnchantedLute = makeBooleanRaidBuffInput({
+	actionId: ActionId.fromSpellId(1307234),
+	fieldName: 'campEnchantedLute',
+	label: 'Enchanted Lute',
+});
+
+export const CampFishBowl = makeBooleanRaidBuffInput({
+	actionId: ActionId.fromSpellId(1307245),
+	fieldName: 'campFishBowl',
+	label: 'Fish Bowl',
+});
+
+export const CampManaWell = makeBooleanRaidBuffInput({
+	actionId: ActionId.fromSpellId(1307259),
+	fieldName: 'campManaWell',
+	label: 'Mana Well',
+});
+
+export const CampChair = makeBooleanRaidBuffInput({
+	actionId: ActionId.fromSpellId(1307229),
+	fieldName: 'campChair',
+	label: 'Camp Chair',
+});
+
 export const GreaterBlessingOfKings = makeBooleanIndividualBuffInput({
 	actionId: ActionId.fromSpellId(25898),
 	fieldName: 'greaterBlessingOfKings',
@@ -525,6 +579,42 @@ export const GENERATED_RAID_BUFFS_CONFIG: RenderableStatOptions[] = [
 		config: MoonkinAura,
 		stats: [Stat.StatAttackPower, Stat.StatSpellDamage],
 		ownerClass: Class.ClassDruid,
+	},
+	{
+		config: CampLodestone,
+		stats: [Stat.StatAttackPower],
+	},
+	{
+		config: CampSharpeningWheel,
+		stats: [Stat.StatStrength],
+	},
+	{
+		config: CampFirstAidKit,
+		stats: [Stat.StatStamina],
+	},
+	{
+		config: CampIncenseCandle,
+		stats: [Stat.StatIntellect],
+	},
+	{
+		config: CampFactionBanner,
+		stats: [Stat.StatSpirit],
+	},
+	{
+		config: CampEnchantedLute,
+		stats: [Stat.StatArmor, Stat.StatStrength, Stat.StatAgility, Stat.StatIntellect, Stat.StatSpirit, Stat.StatStamina],
+	},
+	{
+		config: CampFishBowl,
+		stats: [Stat.StatAgility, Stat.StatIntellect, Stat.StatSpirit, Stat.StatStamina, Stat.StatStrength],
+	},
+	{
+		config: CampManaWell,
+		stats: [Stat.StatMP5],
+	},
+	{
+		config: CampChair,
+		stats: [Stat.StatAttackPower, Stat.StatSpellDamage],
 	},
 ];
 

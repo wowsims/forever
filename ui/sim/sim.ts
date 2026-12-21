@@ -4,7 +4,6 @@ import {
 	BulkCombinationCountRequest,
 	BulkCombinationCountResult,
 	BulkEnchantSlotOptions,
-	BulkGearCandidate,
 	BulkSettings,
 	BulkSimRequest,
 	BulkSimResult,
@@ -104,6 +103,8 @@ import { generateRequestId, WorkerPool, WorkerProgressCallback } from './workers
 export const WASM_CONCURRENCY_STORAGE_KEY = `${LOCAL_STORAGE_PREFIX}_wasmconcurrency`;
 // Without the spec prefix, so every spec page shares the one setting.
 export const SHOW_POWER_TOOLS_STORAGE_KEY = `${LOCAL_STORAGE_PREFIX}_showpowertools`;
+// Without the spec prefix too: one choice for every tooltip on every spec page.
+export const STATIC_TOOLTIPS_STORAGE_KEY = `${LOCAL_STORAGE_PREFIX}_statictooltips`;
 export type ReforgeOptimizeConfig = {
 	gear: Gear;
 	preCapEPWeights: Stats;
@@ -129,6 +130,7 @@ export type RunSimOptions = {
 	singleIteration?: boolean; // If true, only run a single iteration (for testing purposes).
 	iterations?: number;
 	precision?: boolean; // In Target ± mode, runs until the setting's ± is reached, in place of singleIteration or iterations.
+	targetErrorPct?: number; // Runs until this ± is reached in any precision mode, with the setting's cap.
 	// Replaces the request player's equipment and database, rather than merging into them.
 	gear?: Gear;
 	onProgress?: WorkerProgressCallback;
@@ -166,7 +168,7 @@ export class Sim {
 
 	private db_: Database | null = null;
 	// The settings the page's link carries, decoded before `waitForInit` resolves so that the settings load
-	// at its first callback stays synchronous: callbacks registered after it expect the settings applied.
+	// at its first callback stays synchronous. The load holds the link until the user answers which parts it imports.
 	linkedSettings: UrlParseData | null = null;
 
 	// The Zustand store backing this sim's state (see state/sim_store.ts).
@@ -210,14 +212,16 @@ export class Sim {
 		let wasmConcurrencySetting = parseInt(this.env.storage.getItem(WASM_CONCURRENCY_STORAGE_KEY) ?? 'NaN');
 		if (isNaN(wasmConcurrencySetting)) {
 			wasmConcurrencySetting = 0;
-			// Set a default worker count if env supports multiple threads. Should not be too high as to be safe for all situations.
+			// With more than one logical core, half of them and at least 4, capped at 16 and at the cores there are.
 			// TODO: Set based on browser/engine? E.g. Firefox has significant RAM and CPU usage per worker while Chrome can run many without a downside.
-			if (this.env.hardwareConcurrency > 1) {
-				wasmConcurrencySetting = Math.min(4, Math.floor(this.env.hardwareConcurrency / 2));
+			const cores = this.env.hardwareConcurrency;
+			if (cores > 1) {
+				wasmConcurrencySetting = Math.min(cores, 16, Math.max(4, Math.floor(cores / 2)));
 			}
 		}
 		this.setWasmConcurrency(wasmConcurrencySetting);
 		this.setShowPowerTools(this.env.storage.getItem(SHOW_POWER_TOOLS_STORAGE_KEY) === 'true');
+		this.setStaticTooltips(this.env.storage.getItem(STATIC_TOOLTIPS_STORAGE_KEY) === 'true');
 
 		// A native run goes on in the local server after its page is gone, so the page aborts it on the way out. A page
 		// put in the back/forward cache loses its runs too.
@@ -327,12 +331,13 @@ export class Sim {
 		return raidProto;
 	}
 
-	makeRaidSimRequest(options: RunSimOptions = {}): RaidSimRequest {
+	// With `recordSeed` false the seed is not recorded as the last used, for a request that runs another seed or none.
+	makeRaidSimRequest(options: RunSimOptions = {}, recordSeed = true): RaidSimRequest {
 		const raid = this.getModifiedRaidProto();
 		const encounter = this.encounter.toProto();
 
 		const runPrecision = this.getRunPrecision();
-		const precise = options.precision && runPrecision.precisionMode === 'target';
+		const precise = options.targetErrorPct !== undefined || (options.precision && runPrecision.precisionMode === 'target');
 		const fixedIterations = options.singleIteration ? 1 : (options.iterations ?? runPrecision.iterations);
 
 		// TODO: remove any replenishment from sim request here? probably makes more sense to do it inside the sim to protect against accidents
@@ -343,12 +348,12 @@ export class Sim {
 			encounter: encounter,
 			simOptions: SimOptions.create({
 				iterations: precise ? 0 : fixedIterations,
-				randomSeed: BigInt(this.nextRngSeed()),
+				randomSeed: BigInt(this.nextRngSeed(recordSeed)),
 				debugFirstIteration: true,
 				debug: options.debug ?? false,
 				precision: precise
 					? SimPrecision.create({
-							targetErrorPct: runPrecision.target,
+							targetErrorPct: options.targetErrorPct ?? runPrecision.target,
 							metric: this.precisionMetric(),
 							maxIterationMultiplier: Math.min(runPrecision.maxIterationMultiplier, MAX_ITERATIONS),
 						})
@@ -509,6 +514,84 @@ export class Sim {
 		extendPlayerProtoWithMissingEffects(player, this.db);
 	}
 
+	private prepareBulkSimRequest(bulkSettings: BulkSettings, overrides: BulkSimOverrides) {
+		const requestId = generateRequestId(SimRequest.bulkSimAsync);
+		// The ranking finishes the shown rows at the precision Simulate runs at, or at the overrides' target, so the request
+		// carries it as Simulate's does.
+		const baseRequest = this.makeRaidSimRequest({ precision: true, targetErrorPct: overrides.targetErrorPct }, false);
+		if (overrides.encounter) {
+			baseRequest.encounter = EncounterProto.clone(overrides.encounter);
+		}
+		baseRequest.requestId = requestId;
+		baseRequest.simOptions!.debugFirstIteration = false;
+		baseRequest.simOptions!.debug = false;
+
+		if (overrides.settings) {
+			this.applyBulkSettings(baseRequest, overrides.settings);
+		}
+		const player = baseRequest.raid!.parties[0].players[0];
+		// A tank on a preset encounter sims with the preset's healing model, as loading the preset gives it, over the
+		// settings' one.
+		if (overrides.healingModel) {
+			player.healingModel = this.raid.getActivePlayers()[0].getHealingModelFor(overrides.healingModel, baseRequest.encounter!.targets[0]);
+		}
+		if (overrides.build) {
+			// Capped to the class's trees, as the live player's own string is when it is set.
+			player.talentsString = normalizedTalentsString(player.class, overrides.build.talentsString);
+			player.rotation = APLRotation.clone(overrides.build.rotation);
+			player.bonusStats = UnitStats.clone(overrides.build.bonusStats);
+			if (overrides.build.rotation.type == APLRotationType.TypeSimple) {
+				player.cooldowns = Cooldowns.create({ hpPercentForDefensives: overrides.build.rotation.simple?.cooldowns?.hpPercentForDefensives ?? 0 });
+			}
+		}
+		const isEnchanter = [player.profession1, player.profession2].includes(Profession.Enchanting);
+
+		const baselineGear = Sim.prepareGear(overrides.baselineGear ?? this.raid.getActivePlayers()[0].getGear(), isEnchanter);
+		const preparedCandidates = overrides.candidates?.map(gear => Sim.prepareGear(gear, isEnchanter));
+		const explicitCandidates = preparedCandidates
+			? dedupeGearSets(
+					preparedCandidates.map(gear => gear.asSpec()),
+					[baselineGear.asSpec()],
+				).map((gear, index) => ({ index, gear }))
+			: null;
+		if (!this.getFixedRngSeed()) {
+			// Derive the seed from the run's content: the same setup then reproduces
+			// bit-identical results, while any change to the setup draws a fresh
+			// sample. The parts are hashed individually and the digests combined,
+			// avoiding a second full serialization pass. Drops (`single_change`) hashes neither its selected items nor a
+			// candidate list, so every item, cached or not, and a baseline simmed alone run on one seed.
+			const singleChange = bulkSettings.singleChange;
+			const candidatesHash =
+				explicitCandidates && !singleChange
+					? hashString(explicitCandidates.map(candidate => EquipmentSpec.toJsonString(candidate.gear)).join(','))
+					: '';
+			const seededSettings = singleChange ? { ...bulkSettings, items: [] } : bulkSettings;
+			const contentHash = hashString(
+				hashString(EquipmentSpec.toJsonString(baselineGear.asSpec())) + hashString(BulkSettings.toJsonString(seededSettings)) + candidatesHash,
+			);
+			baseRequest.simOptions!.randomSeed = BigInt(Number(BigInt('0x' + contentHash.slice(0, 8))));
+		}
+		player.equipment = baselineGear.asSpec();
+		const request = BulkSimRequest.create({
+			requestId,
+			baseRequest,
+			candidates: explicitCandidates ?? [],
+			topResults: overrides.topResults ?? 0,
+			allResults: overrides.topResults === 0,
+			rankToBaseline: overrides.rankToBaseline ?? false,
+			rankingMetric: overrides.rankingMetric ?? PrecisionMetric.PrecisionMetricDps,
+			// The native sim generates candidates for a request with bulk settings and no candidates, so an explicit list,
+			// which is empty once every candidate repeats the baseline, goes without bulk settings.
+			bulkSettings: explicitCandidates ? undefined : bulkSettings,
+		});
+		return { request, baselineGear, preparedCandidates };
+	}
+
+	/** The request `runBulkSim` sends for these settings, without the candidates the workers generate and the bulk gear database. */
+	makeBulkSimRequest(bulkSettings: BulkSettings, overrides: BulkSimOverrides = {}): BulkSimRequest {
+		return this.prepareBulkSimRequest(bulkSettings, overrides).request;
+	}
+
 	async runBulkSim(
 		onProgress: WorkerProgressCallback,
 		bulkSettings: BulkSettings,
@@ -521,65 +604,18 @@ export class Sim {
 		try {
 			await this.waitForInit();
 
-			const requestId = generateRequestId(SimRequest.bulkSimAsync);
-			// The ranking finishes the shown rows at the precision Simulate runs at, so the request carries it as Simulate's does.
-			const baseRequest = this.makeRaidSimRequest({ precision: true });
-			if (overrides.encounter) {
-				baseRequest.encounter = EncounterProto.clone(overrides.encounter);
-			}
-			baseRequest.requestId = requestId;
-			baseRequest.simOptions!.debugFirstIteration = false;
-			baseRequest.simOptions!.debug = false;
-
-			if (overrides.settings) {
-				this.applyBulkSettings(baseRequest, overrides.settings);
-			}
-			const player = baseRequest.raid!.parties[0].players[0];
-			if (overrides.build) {
-				// Capped to the class's trees, as the live player's own string is when it is set.
-				player.talentsString = normalizedTalentsString(player.class, overrides.build.talentsString);
-				player.rotation = APLRotation.clone(overrides.build.rotation);
-				player.bonusStats = UnitStats.clone(overrides.build.bonusStats);
-				if (overrides.build.rotation.type == APLRotationType.TypeSimple) {
-					player.cooldowns = Cooldowns.create({ hpPercentForDefensives: overrides.build.rotation.simple?.cooldowns?.hpPercentForDefensives ?? 0 });
-				}
-			}
-			const isEnchanter = [player.profession1, player.profession2].includes(Profession.Enchanting);
-
-			const baselineGear = Sim.prepareGear(overrides.baselineGear ?? this.raid.getActivePlayers()[0].getGear(), isEnchanter);
-			const preparedCandidates = overrides.candidates?.map(gear => Sim.prepareGear(gear, isEnchanter));
-			const explicitCandidates = preparedCandidates
-				? dedupeGearSets(
-						preparedCandidates.map(gear => gear.asSpec()),
-						[baselineGear.asSpec()],
-					).map((gear, index) => ({ index, gear }))
-				: null;
-			if (!this.getFixedRngSeed()) {
-				// Derive the seed from the run's content: the same setup then reproduces
-				// bit-identical results, while any change to the setup draws a fresh
-				// sample. The parts are hashed individually and the digests combined,
-				// avoiding a second full serialization pass.
-				const candidatesHash = explicitCandidates
-					? hashString(explicitCandidates.map(candidate => EquipmentSpec.toJsonString(candidate.gear)).join(','))
-					: '';
-				const contentHash = hashString(
-					hashString(EquipmentSpec.toJsonString(baselineGear.asSpec())) + hashString(BulkSettings.toJsonString(bulkSettings)) + candidatesHash,
-				);
-				const contentSeed = Number(BigInt('0x' + contentHash.slice(0, 8)));
-				baseRequest.simOptions!.randomSeed = BigInt(contentSeed);
-				// makeRaidSimRequest already drew and recorded a random seed. Overwrite the
-				// record too, so getLastUsedRngSeed() reflects the seed actually used.
-				this.setLastUsedRngSeed(contentSeed);
-			}
+			const { request: bulkRequest, baselineGear, preparedCandidates } = this.prepareBulkSimRequest(bulkSettings, overrides);
+			// Building a bulk request records no seed, so a count or a Drops cache read leaves the last run's.
+			this.setLastUsedRngSeed(Number(bulkRequest.baseRequest!.simOptions!.randomSeed));
+			const player = bulkRequest.baseRequest!.raid!.parties[0].players[0];
 			// When the request carries none, the native sim generates the candidates itself. A wasm worker does not.
-			let candidates: BulkGearCandidate[] = explicitCandidates ?? [];
-			if ((await this.isWasm()) && !explicitCandidates) {
+			if ((await this.isWasm()) && !preparedCandidates) {
 				const bulkCandidatesResult = await this.getBulkCandidates(bulkSettings);
 				if (bulkCandidatesResult.error) {
 					throw new SimError(bulkCandidatesResult.error.message || i18n.t('sim.run_errors.bulk_candidates_failed'));
 				}
 				const gearSets = bulkCandidatesResult.candidates.flatMap(candidate => (candidate.gear ? [candidate.gear] : []));
-				candidates = dedupeGearSets(gearSets, [baselineGear.asSpec()]).map((gear, index) => ({ index, gear }));
+				bulkRequest.candidates = dedupeGearSets(gearSets, [baselineGear.asSpec()]).map((gear, index) => ({ index, gear }));
 			}
 			throwIfAborted(abortSignal);
 			const bulkGearDatabase = preparedCandidates
@@ -591,19 +627,7 @@ export class Sim {
 					)
 				: makeBulkItemDatabaseFromSpecs(this.db, baselineGear, bulkSettings);
 			player.database = player.database ? Database.mergeSimDatabases(player.database, bulkGearDatabase) : bulkGearDatabase;
-			player.equipment = baselineGear.asSpec();
-			baseRequest.raid!.parties[0].players[0] = player;
 			throwIfAborted(abortSignal);
-			const bulkRequest = BulkSimRequest.create({
-				requestId,
-				baseRequest,
-				candidates,
-				topResults: overrides.topResults ?? 0,
-				allResults: overrides.topResults === 0,
-				// The native sim generates candidates for a request with bulk settings and no candidates, so an explicit list,
-				// which is empty once every candidate repeats the baseline, goes without bulk settings.
-				bulkSettings: explicitCandidates ? undefined : bulkSettings,
-			});
 			const result = (await this.shouldUseWasmConcurrency())
 				? await runConcurrentBulkSim(bulkRequest, this.workerPool, onProgress, signals)
 				: await this.workerPool.bulkSimAsync(bulkRequest, onProgress, signals);
@@ -616,14 +640,14 @@ export class Sim {
 		} catch (error) {
 			if (error instanceof SimError) throw error;
 			console.error(error);
-			throw new Error(i18n.t('sim.run_errors.bulk_sim_failed'));
+			throw new Error(i18n.t('sim.run_errors.bulk_sim_failed'), { cause: error });
 		} finally {
 			this.signalManager.unregisterRunning(signals);
 		}
 	}
 
 	private makeBulkBaseRequest(bulkSettings: BulkSettings): RaidSimRequest {
-		const baseRequest = this.makeRaidSimRequest({ precision: true });
+		const baseRequest = this.makeRaidSimRequest({ precision: true }, false);
 		const player = baseRequest.raid!.parties[0].players[0];
 		const isEnchanter = [player.profession1, player.profession2].includes(Profession.Enchanting);
 		const baselineGear = Sim.prepareGear(this.raid.getActivePlayers()[0].getGear(), isEnchanter);
@@ -919,7 +943,7 @@ export class Sim {
 
 	static MAX_RNG_SEED = Math.pow(2, 32) - 1;
 	// Never 0: the sim replaces a 0 seed with the clock, so a seed shared by several requests would not hold.
-	private nextRngSeed(): number {
+	private nextRngSeed(record = true): number {
 		let rngSeed = 0;
 		if (this.getFixedRngSeed()) {
 			rngSeed = this.getFixedRngSeed();
@@ -927,7 +951,7 @@ export class Sim {
 			rngSeed = Math.floor(Math.random() * Sim.MAX_RNG_SEED) + 1;
 		}
 
-		this.setLastUsedRngSeed(rngSeed);
+		if (record) this.setLastUsedRngSeed(rngSeed);
 		return rngSeed;
 	}
 	// Counts as a change on every call, so
@@ -989,7 +1013,7 @@ export class Sim {
 	}
 
 	// A plain field read: `toProto` serializes whatever this returns, so the "threat metrics on, and the
-	// player is a tank" term lives in `useDisplayMetrics`.
+	// player is a tank" term lives in `displayMetricsOf`.
 	getShowHealingMetrics(): boolean {
 		return this.ui.showHealingMetrics;
 	}
@@ -1011,6 +1035,13 @@ export class Sim {
 		if (newShowPowerTools != this.ui.showPowerTools) {
 			this.env.storage.setItem(SHOW_POWER_TOOLS_STORAGE_KEY, newShowPowerTools.toString());
 			this.setUi({ showPowerTools: newShowPowerTools });
+		}
+	}
+
+	setStaticTooltips(staticTooltips: boolean) {
+		if (staticTooltips != this.ui.staticTooltips) {
+			this.env.storage.setItem(STATIC_TOOLTIPS_STORAGE_KEY, staticTooltips.toString());
+			this.setUi({ staticTooltips });
 		}
 	}
 

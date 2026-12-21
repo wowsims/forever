@@ -231,7 +231,7 @@ var spellData = generatedSpellData{
 	InterceptTriggered:              spelldata.Ranked(20253, 20614, 20615),
 	IntimidatingShout:               spelldata.Ranked(5246),
 	IntimidatingShoutTriggered:      spelldata.Ranked(20511),
-	IronWill:                        spelldata.Talent(12962, 5),
+	IronWill:                        spelldata.Talent(12962, 3),
 	LastStand:                       spelldata.Ranked(12975),
 	LastStandTriggered:              spelldata.Ranked(12976),
 	LingeringRage:                   spelldata.Talent(1323964, 5),

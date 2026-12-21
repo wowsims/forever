@@ -60,8 +60,6 @@ const renderPicker = async (consumes: ConsumesSpec) => {
 		return tooltip ? { tooltip, dimmed: box.hasAttribute('data-overwritten') } : undefined;
 	};
 	const badge = async (scope: () => ParentNode, itemId: number) => badgeOn(await swatch(scope, itemId));
-	// The badge of the miscellaneous row's Offensive icon, which shows its first picked consumable.
-	const offensiveBadge = async () => badgeOn(await screen.findByTestId('consumes-misc-offensive'));
 	// Opens the food menu from its trigger, the first swatch of the food row.
 	const openFood = () => {
 		const trigger = within(container.querySelector<HTMLElement>('[data-testid="consumes-food"]')!).getAllByTestId('icon-enum-picker-root')[0];
@@ -71,22 +69,20 @@ const renderPicker = async (consumes: ConsumesSpec) => {
 		});
 		return trigger;
 	};
-	return { player, elixirs, scrolls, engineering, swatch, badge, offensiveBadge, openFood };
+	return { player, elixirs, scrolls, engineering, swatch, badge, openFood };
 };
 
 describe('ConsumesPicker', () => {
-	it('offers the crit elixirs in a dropdown of their own, so Elixir of the Grizzly goes beside Juju Power from the miscellaneous row', async () => {
-		const { elixirs, badge, offensiveBadge } = await renderPicker(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_THE_GRIZZLY], extraIds: [JUJU_POWER] }));
+	it('offers the crit elixirs in a dropdown of their own, so Elixir of the Grizzly goes beside Juju Power from the Strength dropdown', async () => {
+		const { elixirs, badge } = await renderPicker(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_THE_GRIZZLY], extraIds: [JUJU_POWER] }));
 		expect(await badge(elixirs, ELIXIR_OF_THE_GRIZZLY)).toEqual({ tooltip: 'Strength overwritten by Juju Power', dimmed: false });
-		expect(await offensiveBadge()).toBeUndefined();
+		expect(await badge(elixirs, JUJU_POWER)).toBeUndefined();
 	});
 
-	it('dims Bogling Root in the miscellaneous row beside Elixir of Minor Force, which grants as much', async () => {
-		const { offensiveBadge } = await renderPicker(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_MINOR_FORCE], extraIds: [BOGLING_ROOT] }));
-		expect(await offensiveBadge()).toEqual({
-			tooltip: 'Bonus Weapon Damage overwritten by Elixir of Minor Force',
-			dimmed: true,
-		});
+	it('offers Bogling Root in the elixirs row, so a picked Bogling Root shows in place of Elixir of Minor Force', async () => {
+		const { elixirs, swatch } = await renderPicker(ConsumesSpec.create({ extraIds: [BOGLING_ROOT] }));
+		await swatch(elixirs, BOGLING_ROOT);
+		expect(elixirs().querySelector(`a[href="${ActionId.makeItemUrl(ELIXIR_OF_MINOR_FORCE)}"]`)).toBeNull();
 	});
 
 	it('dims the picked scroll once a raid buff of its stat that grants as much is turned on', async () => {

@@ -12,7 +12,7 @@ import (
 // reputation with a faction such a raid rewards, or needs an Unknown item: a quest's objective, a craft's reagent, or
 // every recipe that teaches the craft. An item is Unknown when every source it has is, or when it needs such
 // reputation. An item db.json first shipped after the first import is phase 1 unless unknownItems lists it, and an
-// enchant unless unknownItems lists its item or unknownEnchantSpells its spell.
+// enchant unless unknownItems lists its item or one of its recipes, or unknownEnchantSpells its spell.
 const (
 	phase1       = int32(proto.ContentPhase_ContentPhase1)
 	unknownPhase = int32(proto.ContentPhase_ContentPhaseUnknown)
@@ -77,21 +77,20 @@ var unknownDropNpcs = map[int32]bool{
 }
 
 // The highest item level phase 1 rewards outside its raids: its dungeons, Onyxia's quest rewards and Forever's own
-// crafted epics. An item above it is Unknown unless an open raid drops it, an open raid's faction sells it, db.json
-// first shipped it after the first import, or every
-// piece of its set the item level does not make Unknown is phase 1.
+// crafted epics. An item above it is Unknown unless an open raid drops it, an open raid's faction sells it, PvP is its
+// only source, db.json first shipped it after the first import, or every piece of its set the item level does not make
+// Unknown is phase 1.
 const phase1MaxIlvl = 65
 
 // What InferPhases reads besides the database's items.
 type PhaseInputs struct {
-	Sources        map[int32][]*proto.UIItemSource // Every source the inputs give each item, the ones the database does not show included.
-	Reagents       map[int32][]int32               // The reagent items of each spell.
-	Recipes        map[int32][]int32               // The items that teach each spell.
-	EnchantRecipes map[EnchantDBKey][]int          // The items that teach each enchant.
-	Quests         map[int32]*QuestieQuest         // The reward quests by id.
-	RaidMaps       map[int32]int32                 // The raid map of each raid zone.
-	AddedItems     map[int32]bool                  // The items db.json first shipped after the first import.
-	AddedEnchants  map[EnchantDBKey]bool           // The enchants db.json first shipped after the first import.
+	Sources       map[int32][]*proto.UIItemSource // Every source the inputs give each item, the ones the database does not show included.
+	Reagents      map[int32][]int32               // The reagent items of each spell.
+	Recipes       map[int32][]int32               // The items that teach each spell.
+	Quests        map[int32]*QuestieQuest         // The reward quests by id.
+	RaidMaps      map[int32]int32                 // The raid map of each raid zone.
+	AddedItems    map[int32]bool                  // The items db.json first shipped after the first import.
+	AddedEnchants map[EnchantDBKey]bool           // The enchants db.json first shipped after the first import.
 }
 
 // Sets the phase of every item and enchant in db, from their sources and what db.json first shipped after the first
@@ -101,7 +100,7 @@ func InferPhases(db *WowDatabase, inputs PhaseInputs) {
 	p.findUnknownItems()
 	for _, item := range db.Items {
 		item.Phase = phase1
-		if p.unknown[item.Id] || item.ScalingOptions[0].Ilvl > phase1MaxIlvl && !p.openRaidSource(item.Id) {
+		if p.unknown[item.Id] || item.ScalingOptions[0].Ilvl > phase1MaxIlvl && !p.openRaidSource(item.Id) && !p.pvpOnly(item.Id) {
 			item.Phase = unknownPhase
 		}
 	}
@@ -117,11 +116,13 @@ func InferPhases(db *WowDatabase, inputs PhaseInputs) {
 	}
 	for key, enchant := range db.Enchants {
 		var sources []*proto.UIItemSource
-		for _, id := range append([]int{int(enchant.ItemId)}, inputs.EnchantRecipes[key]...) {
-			sources = append(sources, p.sources[int32(id)]...)
+		listed := false
+		for _, id := range append([]int32{enchant.ItemId}, enchant.RecipeItemIds...) {
+			sources = append(sources, p.sources[id]...)
+			listed = listed || unknownItems[id]
 		}
 		enchant.Phase = phase1
-		if unknownItems[enchant.ItemId] || unknownEnchantSpells[enchant.SpellId] || !inputs.AddedEnchants[key] && p.allUnknown(sources) {
+		if listed || unknownEnchantSpells[enchant.SpellId] || !inputs.AddedEnchants[key] && p.allUnknown(sources) {
 			enchant.Phase = unknownPhase
 		}
 	}
@@ -227,6 +228,12 @@ func (p *phaser) openRaidSource(id int32) bool {
 	return slices.ContainsFunc(p.sources[id], func(source *proto.UIItemSource) bool {
 		return p.openMaps[p.inputs.RaidMaps[source.GetDrop().GetZoneId()]] || p.openFactions[source.GetRep().GetRepFactionId()]
 	})
+}
+
+// The Premier PvP gear is the only gear whose every source is PvP, and it is phase 1 at any item level. The older PvP
+// ranks also list a vendor.
+func (p *phaser) pvpOnly(id int32) bool {
+	return every(p.sources[id], func(source *proto.UIItemSource) bool { return source.GetPvp() != nil })
 }
 
 // Whether items holds one and f holds for each.

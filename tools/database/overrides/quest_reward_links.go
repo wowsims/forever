@@ -1,7 +1,8 @@
 package overrides
 
 // Reward links QuestieDB lacks, as item id to the ids of the quests that reward it. Each quest's name, zone, side and
-// classes come from its QuestieDB row as for QuestieDB's own links, or its name alone from UnlistedQuests.
+// classes come from its QuestieDB row as for QuestieDB's own links. UnlistedQuests
+// gives the name of a quest QuestieDB has no row for, or a row with no name.
 // gen_db -gen=questie refuses an entry whose item QuestieDB has no row for, one whose quest is in neither, and one
 // QuestieDB already links, so an entry goes once QuestieDB holds it.
 //
@@ -243,13 +244,15 @@ var QuestRewardLinks = map[int32][]int32{
 	281588: {92446},        // Nature's Cull
 	281636: {84394},        // Museum Keeper's Chain
 	281637: {84394},        // Antique Bulwark
+	282707: {98685},        // Arcanum of Binding
 	286408: {99187},        // Sword of Mourning
 	287074: {7840},         // Lard's Lunch Slicer
 	287076: {8282},         // Noggle's Razorblade
 }
 
-// Quests QuestRewardLinks names that QuestieDB has no row for, as quest id to name.
-// gen_db -gen=questie refuses a quest QuestieDB has a row for, so an entry goes once QuestieDB holds it.
+// Names for quests QuestRewardLinks names that QuestieDB has no row for, or a row with no name, as quest id to name.
+// A nameless row still gives the quest's side and zone. gen_db -gen=questie refuses a quest QuestieDB names, so an
+// entry goes once QuestieDB holds the name.
 var UnlistedQuests = map[int32]string{
 	96422: "Dust to Dust",
 }

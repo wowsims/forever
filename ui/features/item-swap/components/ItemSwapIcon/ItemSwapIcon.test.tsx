@@ -28,16 +28,13 @@ vi.mock('@sim/hooks/useActionId', () => ({
 			: { iconUrl: '', name: '', href: '', ready: true },
 }));
 
-vi.mock('@sim/proto/action_id/tooltip_data', () => ({
-	equippedItemWowheadTooltipData: () => new Promise<string>(() => {}),
-}));
-
 const { ItemSwapIcon } = await import('./ItemSwapIcon');
 
 const SLOTS = [ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand, ItemSlot.ItemSlotTrinket1, ItemSlot.ItemSlotTrinket2];
 
 const equippedItem = (itemId: number, ilvl = 63) =>
 	({
+		id: itemId,
 		ilvl,
 		asActionId: () => ({ itemId }),
 		// The selector modal reads a swap item through the same decorators the gear picker uses, so the

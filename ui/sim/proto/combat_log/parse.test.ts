@@ -72,6 +72,17 @@ describe('parseAll on sim log lines', () => {
 		expect(log.resist).toBe(resist);
 	});
 
+	// spell_result.go writes the mark on a channel's start that lands for no damage.
+	it.each([
+		['{SpellID: 10212} Hit (channel start) (SpellSchool: 64). (Threat: 0.000)', true],
+		['{SpellID: 10212} Hit for 0.000 damage (SpellSchool: 64). (Threat: 0.000)', false],
+	])('reads the channel start mark off %s', async (tail, channelStart) => {
+		const log = (await parseLine(`[5.00] [Player (#1)] [Target 1] ${tail}`)) as DamageLog;
+		expect(log.kind).toBe('damage');
+		expect(log.outcome).toBe('hit');
+		expect(log.channelStart).toBe(channelStart);
+	});
+
 	it('reads an auto attack delay', async () => {
 		// attack.go:528.
 		const log = await parseLine('[1.00] [Player (#1)] {SpellID: 6603} delayed by 250ms, was ready at 1.5s');
@@ -85,11 +96,11 @@ describe('parseAll on sim log lines', () => {
 		expect(log.fireAt).toBe(2.5);
 	});
 
-	it('reads a cast failure and drops the redundant curTime', async () => {
+	it('reads a cast failure', async () => {
 		// cast.go:83.
-		const log = (await parseLine('[3.00] [Player (#1)] {SpellID: 11605} failed to cast: not enough mana, curTime = 3s')) as CastFailedLog;
+		const log = (await parseLine('[3.00] [Player (#1)] {SpellID: 11605} failed to cast: GCD on cooldown for 500ms')) as CastFailedLog;
 		expect(log.kind).toBe('cast-failed');
-		expect(log.reason).toBe('not enough mana');
+		expect(log.reason).toBe('GCD on cooldown for 500ms');
 	});
 
 	it('reads a cast pushback', async () => {

@@ -362,10 +362,12 @@ func NewSpellDataPrayerOfSpiritAura(unit *core.Unit, isPlayer bool, talentPoints
 
 // Mark of the Wild
 // Left out: effect 3 A_MOD_RESISTANCE(22) misc 2
+var MarkOfTheWildCategory = "MarkOfTheWild"
 var markOfTheWildSpell = spelldata.MustFind(9885)
 var markOfTheWildMeta = &Meta{
-	Label: "Mark of the Wild",
-	Spell: markOfTheWildSpell,
+	Label:    "Mark of the Wild",
+	Spell:    markOfTheWildSpell,
+	Category: MarkOfTheWildCategory,
 }
 
 func MarkOfTheWildValue(talentPoints int32) float64 {
@@ -721,11 +723,186 @@ func NewSpellDataMoonkinAura(unit *core.Unit, isPlayer bool, talentPoints int32)
 	return newBuff(unit, moonkinAuraMeta, isPlayer, talentPoints)
 }
 
+// Lodestone
+var CampLodestoneCategory = "BlessingOfMight"
+var campLodestoneSpell = spelldata.MustFind(1230164)
+var campLodestoneMeta = &Meta{
+	Label:    "Lodestone",
+	Spell:    campLodestoneSpell,
+	Category: CampLodestoneCategory,
+}
+
+func CampLodestoneValue(talentPoints int32) float64 {
+	return campLodestoneMeta.Value(talentPoints)
+}
+func CampLodestoneDuration(talentPoints int32) time.Duration {
+	return campLodestoneMeta.Duration(talentPoints)
+}
+func NewSpellDataCampLodestoneAura(unit *core.Unit, isPlayer bool, talentPoints int32) *core.Aura {
+	return newBuff(unit, campLodestoneMeta, isPlayer, talentPoints)
+}
+
+// Sharpening Wheel
+var CampSharpeningWheelCategory = "StrengthOfEarthTotem"
+var campSharpeningWheelSpell = spelldata.MustFind(1230172)
+var campSharpeningWheelMeta = &Meta{
+	Label:    "Sharpening Wheel",
+	Spell:    campSharpeningWheelSpell,
+	Category: CampSharpeningWheelCategory,
+}
+
+func CampSharpeningWheelValue(talentPoints int32) float64 {
+	return campSharpeningWheelMeta.Value(talentPoints)
+}
+func CampSharpeningWheelDuration(talentPoints int32) time.Duration {
+	return campSharpeningWheelMeta.Duration(talentPoints)
+}
+func NewSpellDataCampSharpeningWheelAura(unit *core.Unit, isPlayer bool, talentPoints int32) *core.Aura {
+	return newBuff(unit, campSharpeningWheelMeta, isPlayer, talentPoints)
+}
+
+// First Aid Kit
+var CampFirstAidKitCategory = "StatBuff"
+var campFirstAidKitSpell = spelldata.MustFind(1230124)
+var campFirstAidKitMeta = &Meta{
+	Label:    "First Aid Kit",
+	Spell:    campFirstAidKitSpell,
+	Category: CampFirstAidKitCategory,
+}
+
+func CampFirstAidKitValue(talentPoints int32) float64 {
+	return campFirstAidKitMeta.Value(talentPoints)
+}
+func CampFirstAidKitDuration(talentPoints int32) time.Duration {
+	return campFirstAidKitMeta.Duration(talentPoints)
+}
+func NewSpellDataCampFirstAidKitAura(unit *core.Unit, isPlayer bool, talentPoints int32) *core.Aura {
+	return newBuff(unit, campFirstAidKitMeta, isPlayer, talentPoints)
+}
+
+// Incense Candle
+var CampIncenseCandleCategory = "StatBuff"
+var campIncenseCandleSpell = spelldata.MustFind(1229513)
+var campIncenseCandleMeta = &Meta{
+	Label:    "Incense Candle",
+	Spell:    campIncenseCandleSpell,
+	Category: CampIncenseCandleCategory,
+}
+
+func CampIncenseCandleValue(talentPoints int32) float64 {
+	return campIncenseCandleMeta.Value(talentPoints)
+}
+func CampIncenseCandleDuration(talentPoints int32) time.Duration {
+	return campIncenseCandleMeta.Duration(talentPoints)
+}
+func NewSpellDataCampIncenseCandleAura(unit *core.Unit, isPlayer bool, talentPoints int32) *core.Aura {
+	return newBuff(unit, campIncenseCandleMeta, isPlayer, talentPoints)
+}
+
+// Faction Banner
+var CampFactionBannerCategory = "StatBuff"
+var campFactionBannerSpell = spelldata.MustFind(1229718)
+var campFactionBannerMeta = &Meta{
+	Label:    "Faction Banner",
+	Spell:    campFactionBannerSpell,
+	Category: CampFactionBannerCategory,
+}
+
+func CampFactionBannerValue(talentPoints int32) float64 {
+	return campFactionBannerMeta.Value(talentPoints)
+}
+func CampFactionBannerDuration(talentPoints int32) time.Duration {
+	return campFactionBannerMeta.Duration(talentPoints)
+}
+func NewSpellDataCampFactionBannerAura(unit *core.Unit, isPlayer bool, talentPoints int32) *core.Aura {
+	return newBuff(unit, campFactionBannerMeta, isPlayer, talentPoints)
+}
+
+// Enchanted Lute
+// Left out: effect 3 A_MOD_RESISTANCE(22) misc 2
+var CampEnchantedLuteCategory = "MarkOfTheWild"
+var campEnchantedLuteSpell = spelldata.MustFind(1230653)
+var campEnchantedLuteMeta = &Meta{
+	Label:    "Enchanted Lute",
+	Spell:    campEnchantedLuteSpell,
+	Category: CampEnchantedLuteCategory,
+}
+
+func CampEnchantedLuteValue(talentPoints int32) float64 {
+	return campEnchantedLuteMeta.Value(talentPoints)
+}
+func CampEnchantedLuteDuration(talentPoints int32) time.Duration {
+	return campEnchantedLuteMeta.Duration(talentPoints)
+}
+func NewSpellDataCampEnchantedLuteAura(unit *core.Unit, isPlayer bool, talentPoints int32) *core.Aura {
+	return newBuff(unit, campEnchantedLuteMeta, isPlayer, talentPoints)
+}
+
+// Fish Bowl
+var CampFishBowlCategory = "BlessingOfKings"
+var campFishBowlSpell = spelldata.MustFind(1230098)
+var campFishBowlMeta = &Meta{
+	Label:    "Fish Bowl",
+	Spell:    campFishBowlSpell,
+	Category: CampFishBowlCategory,
+}
+
+func CampFishBowlValue(talentPoints int32) float64 {
+	return campFishBowlMeta.Value(talentPoints)
+}
+func CampFishBowlDuration(talentPoints int32) time.Duration {
+	return campFishBowlMeta.Duration(talentPoints)
+}
+func NewSpellDataCampFishBowlAura(unit *core.Unit, isPlayer bool, talentPoints int32) *core.Aura {
+	return newBuff(unit, campFishBowlMeta, isPlayer, talentPoints)
+}
+
+// Mana Well
+var CampManaWellCategory = "BlessingOfWisdom"
+var campManaWellSpell = spelldata.MustFind(1230587)
+var campManaWellMeta = &Meta{
+	Label:    "Mana Well",
+	Spell:    campManaWellSpell,
+	Category: CampManaWellCategory,
+}
+
+func CampManaWellValue(talentPoints int32) float64 {
+	return campManaWellMeta.Value(talentPoints)
+}
+func CampManaWellDuration(talentPoints int32) time.Duration {
+	return campManaWellMeta.Duration(talentPoints)
+}
+func NewSpellDataCampManaWellAura(unit *core.Unit, isPlayer bool, talentPoints int32) *core.Aura {
+	return newBuff(unit, campManaWellMeta, isPlayer, talentPoints)
+}
+
+// Camp Chair
+var CampChairCategory = "RaidCrit"
+var campChairSpell = spelldata.MustFind(1229519)
+var campChairMeta = &Meta{
+	Label:      "Camp Chair",
+	Spell:      campChairSpell,
+	Category:   CampChairCategory,
+	SingleAura: true,
+}
+
+func CampChairValue(talentPoints int32) float64 {
+	return campChairMeta.Value(talentPoints)
+}
+func CampChairDuration(talentPoints int32) time.Duration {
+	return campChairMeta.Duration(talentPoints)
+}
+func NewSpellDataCampChairAura(unit *core.Unit, isPlayer bool, talentPoints int32) *core.Aura {
+	return newBuff(unit, campChairMeta, isPlayer, talentPoints)
+}
+
 // Greater Blessing of Kings
+var GreaterBlessingOfKingsCategory = "BlessingOfKings"
 var greaterBlessingOfKingsSpell = spelldata.MustFind(25898)
 var greaterBlessingOfKingsMeta = &Meta{
-	Label: "Greater Blessing of Kings",
-	Spell: greaterBlessingOfKingsSpell,
+	Label:    "Greater Blessing of Kings",
+	Spell:    greaterBlessingOfKingsSpell,
+	Category: GreaterBlessingOfKingsCategory,
 }
 
 func GreaterBlessingOfKingsValue(talentPoints int32) float64 {
@@ -739,10 +916,12 @@ func NewSpellDataGreaterBlessingOfKingsAura(unit *core.Unit, isPlayer bool, tale
 }
 
 // Greater Blessing of Might
+var GreaterBlessingOfMightCategory = "BlessingOfMight"
 var greaterBlessingOfMightSpell = spelldata.MustFind(25782)
 var greaterBlessingOfMightMeta = &Meta{
-	Label: "Greater Blessing of Might",
-	Spell: greaterBlessingOfMightSpell,
+	Label:    "Greater Blessing of Might",
+	Spell:    greaterBlessingOfMightSpell,
+	Category: GreaterBlessingOfMightCategory,
 }
 var greaterBlessingOfMightRanks = rankStates{
 	greaterBlessingOfMightMeta.atRank(spelldata.MustFind(25782)),
@@ -757,10 +936,12 @@ func GreaterBlessingOfMightDuration(talentPoints int32) time.Duration {
 }
 
 // Greater Blessing of Wisdom
+var GreaterBlessingOfWisdomCategory = "BlessingOfWisdom"
 var greaterBlessingOfWisdomSpell = spelldata.MustFind(25894)
 var greaterBlessingOfWisdomMeta = &Meta{
-	Label: "Greater Blessing of Wisdom",
-	Spell: greaterBlessingOfWisdomSpell,
+	Label:    "Greater Blessing of Wisdom",
+	Spell:    greaterBlessingOfWisdomSpell,
+	Category: GreaterBlessingOfWisdomCategory,
 }
 var greaterBlessingOfWisdomRanks = rankStates{
 	greaterBlessingOfWisdomMeta.atRank(spelldata.MustFind(25894)),
@@ -953,6 +1134,33 @@ func applyGeneratedBuffs(char *core.Character, raid *proto.RaidBuffs, party *pro
 	}
 	if raid.MoonkinAura {
 		core.MakePermanent(NewSpellDataMoonkinAura(&char.Unit, false, 0))
+	}
+	if raid.CampLodestone {
+		core.MakePermanent(NewSpellDataCampLodestoneAura(&char.Unit, false, 0))
+	}
+	if raid.CampSharpeningWheel {
+		core.MakePermanent(NewSpellDataCampSharpeningWheelAura(&char.Unit, false, 0))
+	}
+	if raid.CampFirstAidKit {
+		core.MakePermanent(NewSpellDataCampFirstAidKitAura(&char.Unit, false, 0))
+	}
+	if raid.CampIncenseCandle {
+		core.MakePermanent(NewSpellDataCampIncenseCandleAura(&char.Unit, false, 0))
+	}
+	if raid.CampFactionBanner {
+		core.MakePermanent(NewSpellDataCampFactionBannerAura(&char.Unit, false, 0))
+	}
+	if raid.CampEnchantedLute {
+		core.MakePermanent(NewSpellDataCampEnchantedLuteAura(&char.Unit, false, 0))
+	}
+	if raid.CampFishBowl {
+		core.MakePermanent(NewSpellDataCampFishBowlAura(&char.Unit, false, 0))
+	}
+	if raid.CampManaWell {
+		core.MakePermanent(NewSpellDataCampManaWellAura(&char.Unit, false, 0))
+	}
+	if raid.CampChair {
+		core.MakePermanent(NewSpellDataCampChairAura(&char.Unit, false, 0))
 	}
 	if individual.GreaterBlessingOfKings {
 		core.MakePermanent(NewSpellDataGreaterBlessingOfKingsAura(&char.Unit, false, 0))

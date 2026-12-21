@@ -1,26 +1,15 @@
 import type { EquippedItem } from '../equipped_item';
-import type { Gear } from '../gear';
-import type { WowheadTooltipItemParams, WowheadTooltipSpellParams } from '../wowhead';
-import { ActionId } from './index';
+import { itemTooltipAnchor, spellTooltipAnchor } from '../tooltips';
+import type { ActionId } from './index';
 
-export function actionIdWowheadTooltipData(
-	actionId: ActionId,
-	params?: Omit<WowheadTooltipItemParams, 'itemId'> | Omit<WowheadTooltipSpellParams, 'spellId'>,
-): Promise<string> {
-	return actionId.itemId
-		? ActionId.makeItemTooltipData(actionId.itemId, params)
-		: ActionId.makeSpellTooltipData(actionId.spellIdTooltipOverride || actionId.spellId, params);
+/** The tooltip props for an action's anchor: the item's or spell's own tooltip, or none for an action with neither. */
+export function actionIdTooltipProps(actionId: ActionId, options: { useBuffAura?: boolean } = {}): Record<string, string> {
+	if (actionId.itemId) return itemTooltipAnchor(actionId.itemId, { randomSuffix: actionId.randomSuffixId });
+	const spellId = actionId.spellIdTooltipOverride || actionId.spellId;
+	return spellId ? spellTooltipAnchor(spellId, { buff: options.useBuffAura }) : {};
 }
 
-export function equippedItemWowheadTooltipData(gear: Gear, equippedItem: EquippedItem): Promise<string> {
-	const enchantIds = [equippedItem.enchant?.effectId].filter((id): id is number => id !== undefined);
-	return actionIdWowheadTooltipData(equippedItem.asActionId(), {
-		itemLevel: Number(equippedItem.ilvl),
-		enchantIds: enchantIds,
-		randomEnchantmentId: equippedItem.randomSuffix?.id,
-		setPieceIds: gear
-			.asArray()
-			.filter(ei => ei != null)
-			.map(ei => ei!.item.id),
-	});
+/** The tooltip props for an equipped item's anchor, with the suffix and enchant it carries. */
+export function equippedItemTooltipProps(equippedItem: EquippedItem): Record<string, string> {
+	return itemTooltipAnchor(equippedItem.id, { randomSuffix: equippedItem.randomSuffix?.id, enchant: equippedItem.enchant?.effectId });
 }

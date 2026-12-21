@@ -20,6 +20,11 @@
 		"ItemXBonusTree",
 		"ItemEffect",
 		"ItemClass",
+		"ItemPriceBase",
+		"ImportPriceArmor",
+		"ImportPriceQuality",
+		"ImportPriceShield",
+		"ImportPriceWeapon",
 		"SpellCategory",
 		"ItemExtendedCost",
 		"RandPropPoints",
@@ -33,6 +38,7 @@
 		"ItemDamageWand",
 		"ItemNameDescription",
 		"ItemSparse",
+		"ItemLimitCategory",
 		"ArmorLocation",
 		"ItemArmorTotal",
 		"ItemArmorShield",
@@ -97,6 +103,8 @@
 		"ContentTuning",
 		"ContentTuningXExpected",
 		"SpellCastTimes",
-		"SpellCastingRequirements"
+		"SpellCastingRequirements",
+		"SpellTotems",
+		"TotemCategory"
 	]
 }
