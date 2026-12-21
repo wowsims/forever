@@ -1,5 +1,6 @@
 import { EquipmentSpec, ItemSpec } from '@generated/proto/common';
 import { SavedGearSet } from '@generated/proto/ui';
+import { CURRENT_API_VERSION } from '@sim/constants/other';
 import { Stats } from '@sim/proto/stats';
 import { subscribeGated } from '@sim/state/batch';
 import { createSimStore } from '@sim/state/sim_store';
@@ -160,6 +161,29 @@ describe('SavedGear', () => {
 
 			expect(notified).toBe(1);
 			unsub();
+		});
+
+		// Pseudo stats are appended without a version raise, so a set can hold the current version and fewer of them.
+		it.each([
+			['an older proto version', CURRENT_API_VERSION - 1],
+			['the current proto version', CURRENT_API_VERSION],
+		])('marks a set saved under %s with fewer pseudo stats active while its gear is worn, and stores only its bonus stats anew', async (_, apiVersion) => {
+			const bonusStats = new Stats().toProto();
+			const olderBonusStats = { ...bonusStats, apiVersion, pseudoStats: bonusStats.pseudoStats.slice(0, -1) };
+			const unread = { gems: [3] };
+			const bare = { gear: { items: [{ id: 5 }] }, ...unread };
+			window.localStorage.setItem(
+				STORAGE_KEY,
+				JSON.stringify({
+					Raiding: { ...(SavedGearSet.toJson(SavedGearSet.create({ gear: gearWith(4), bonusStatsStats: olderBonusStats })) as object), ...unread },
+					Bare: bare,
+				}),
+			);
+			player.gear = new FakeGear(gearWith(4));
+			await renderPanel();
+
+			expect(chipNamed('Raiding').hasAttribute('data-active')).toBe(true);
+			expect(stored()).toEqual({ Raiding: { ...(storedJson(4) as object), ...unread }, Bare: bare });
 		});
 
 		it('hides a preset whose enableWhen is false and runs onLoad for an enabled one', async () => {

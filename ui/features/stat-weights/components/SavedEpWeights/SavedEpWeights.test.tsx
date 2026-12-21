@@ -1,5 +1,6 @@
 import { Stat } from '@generated/proto/common';
 import { SavedEPWeights } from '@generated/proto/ui';
+import { CURRENT_API_VERSION } from '@sim/constants/other';
 import { Stats } from '@sim/proto/stats';
 import { createSimStore, patchKeyed, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
 import { chipNamed, chips, nameInput, readStored, renderReady, saveButton, source } from '@testing/saved_panel';
@@ -136,6 +137,17 @@ describe('SavedEpWeights', () => {
 
 			expect(chipNamed('Mine').hasAttribute('data-active')).toBe(true);
 			expect(chipNamed('Default').hasAttribute('data-active')).toBe(true);
+		});
+
+		it('marks a set saved under an older proto version active while its weights are current, and stores it in the current form', async () => {
+			const epWeights = weights(3).toProto();
+			const olderEpWeights = { ...epWeights, apiVersion: CURRENT_API_VERSION - 1, pseudoStats: epWeights.pseudoStats.slice(0, -1) };
+			window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ Mine: SavedEPWeights.toJson(SavedEPWeights.create({ epWeights: olderEpWeights })) }));
+			player.epWeights = weights(3);
+			await renderManager();
+
+			expect(chipNamed('Mine').hasAttribute('data-active')).toBe(true);
+			expect(stored()).toEqual({ Mine: storedJson(3) });
 		});
 
 		// The only part of this that can lose data: an entry saved under the old

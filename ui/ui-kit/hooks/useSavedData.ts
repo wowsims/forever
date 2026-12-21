@@ -1,5 +1,5 @@
 import type { JsonValue } from '@protobuf-ts/runtime';
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { useTypedLocalStorage } from './useTypedLocalStorage';
 
@@ -7,6 +7,9 @@ import { useTypedLocalStorage } from './useTypedLocalStorage';
 export interface SavedDataCodec<T> {
 	toJson: (data: T) => JsonValue;
 	fromJson: (json: any) => T;
+	// Brings a stored entry in an older form up to the current one before `fromJson` reads it. The hook writes the
+	// result back once, so it changes only what the older form gets wrong and leaves the rest as stored.
+	migrate?: (json: JsonValue) => JsonValue;
 }
 
 export interface SavedDataEntry<T> {
@@ -34,7 +37,7 @@ const parseStoredRecord = (value: unknown): StoredRecord | undefined =>
 
 // Throws when the codec cannot read the entry.
 export const readSavedDataEntry = <T>(name: string, json: JsonValue, codec: SavedDataCodec<T>): SavedDataEntry<T> => {
-	const data = codec.fromJson(json);
+	const data = codec.fromJson(codec.migrate ? codec.migrate(json) : json);
 	return { name, data, json: JSON.stringify(codec.toJson(data)) };
 };
 
@@ -90,6 +93,16 @@ export const useSavedData = <T>(key: string, codec: SavedDataCodec<T>): UseSaved
 			write(record => ({ ...record, ...Object.fromEntries(items.map(({ name, data }) => [name, codecRef.current.toJson(data)])) })),
 		[write],
 	);
+
+	useEffect(() => {
+		const { migrate } = codecRef.current;
+		if (!migrate || !stored) return;
+		const migrated = entries.flatMap(({ name }) => {
+			const next = migrate(stored[name]);
+			return JSON.stringify(next) === JSON.stringify(stored[name]) ? [] : [[name, next] as const];
+		});
+		if (migrated.length) write(record => ({ ...record, ...Object.fromEntries(migrated) }));
+	}, [entries, stored, write]);
 
 	const remove = useCallback(
 		(name: string) => {

@@ -1,7 +1,9 @@
-import { ItemSpec, ItemSwap, Race, Spec } from '@generated/proto/common';
+import { ItemSpec, ItemSwap, Race, Spec, type UnitStats } from '@generated/proto/common';
 import { SavedSettings as SavedSettingsProto } from '@generated/proto/ui';
 import { DpsWarrior, DpsWarrior_Options } from '@generated/proto/warrior';
+import { CURRENT_API_VERSION } from '@sim/constants/other';
 import { specTypeFunctions } from '@sim/proto/spec_functions';
+import { Stats } from '@sim/proto/stats';
 import { createSimStore } from '@sim/state/sim_store';
 import { chipNamed, chips, nameInput, readStored, renderReady, saveButton, source } from '@testing/saved_panel';
 import { act, fireEvent } from '@testing-library/react';
@@ -189,6 +191,19 @@ describe('SavedSettings', () => {
 
 			expect(chipNamed('Rage').hasAttribute('data-active')).toBe(true);
 			expect(chipNamed('Plain').hasAttribute('data-active')).toBe(true);
+		});
+
+		it("shows an entry saved under an older proto version as active, and stores the swap's bonus stats in the current form", async () => {
+			const withSwapStats = (prepullBonusStats: UnitStats) =>
+				SavedSettingsProto.create({ race: Race.RaceHuman, spec: rageSpec(50), itemSwap: ItemSwap.create({ prepullBonusStats }) });
+			const bonusStats = new Stats().toProto();
+			const olderBonusStats = { ...bonusStats, apiVersion: CURRENT_API_VERSION - 1, pseudoStats: bonusStats.pseudoStats.slice(0, -1) };
+			savedSettingsModel.readSavedSettings.mockImplementation(() => withSwapStats(bonusStats));
+			window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ Old: SavedSettingsProto.toJson(withSwapStats(olderBonusStats)) }));
+			await renderPanel();
+
+			expect(chipNamed('Old').hasAttribute('data-active')).toBe(true);
+			expect(stored()).toEqual({ Old: SavedSettingsProto.toJson(withSwapStats(bonusStats)) });
 		});
 	});
 });

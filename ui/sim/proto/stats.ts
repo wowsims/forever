@@ -1,6 +1,7 @@
 import { StatCapConfig, StatCapType, StatWeightsResult, UIStat as UnitStatProto } from '@generated/proto/api';
 import { Class, PseudoStat, Stat, UnitStats } from '@generated/proto/common';
 import { translatePseudoStat, translateStat } from '@i18n/localization';
+import type { JsonValue } from '@protobuf-ts/runtime';
 
 import * as Mechanics from '../constants/mechanics';
 import { CURRENT_API_VERSION } from '../constants/other';
@@ -710,6 +711,9 @@ export class Stats {
 		}
 	}
 }
+
+/** Stored unit stats JSON in the form `Stats.toProto` writes now: the current proto version, every stat and pseudo stat. */
+export const currentUnitStatsJson = (json: JsonValue): JsonValue => UnitStats.toJson(Stats.fromProto(UnitStats.fromJson(json)).toProto());
 
 /** The stats of a database entry's unit stats, indexed by Stat, empty when it holds none. */
 export const statArrayOf = (unitStats: UnitStats | undefined): Array<number> => unitStats?.stats ?? [];
