@@ -140,7 +140,7 @@ export default defineSpec<Spec.SpecFeralCatDruid>({
 		builds: [],
 		encounters: [Presets.DefaultEncounter],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.CatGear, Presets.HybridGear],
+		gear: [Presets.CatGear, Presets.Phase1Gear, Presets.Phase1T1Gear, Presets.HybridGear],
 	},
 
 	// Auto uses the adaptive rotation.
