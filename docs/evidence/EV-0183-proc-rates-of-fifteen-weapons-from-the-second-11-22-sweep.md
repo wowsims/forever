@@ -19,6 +19,7 @@
 - Later count: Electrified Dagger, Flesh Piercer, Frightskull Shaft and Gargoyle Shredder Talons, §Count of the
   2026-11-05 to 2026-12-19 reports
 - Later count: Runic Darkblade, §Count of the 2026-11-05 to 2026-12-20 reports
+- Later count: Bloodpike, §Count of the 2026-11-05 to 2026-12-21 reports
 
 ## Method
 
@@ -63,35 +64,40 @@ Rate is the override row's rate. The one-hand white and specials columns give th
 
 | Weapon                    |   Item | Rate | Call     | All hits [95%]    |   Procs / hits | Wearers | One-hand white | Specials  |
 | ------------------------- | -----: | ---: | -------- | ----------------- | -------------: | ------: | -------------- | --------- |
-| Bloodpike                 |  13057 |  0.9 | observed | 0.90 [0.77, 0.96] |    170 / 3,533 |      13 | 0.85 (57)      | 0.70 (30) |
 | Mug O' Hurt               |   4090 | 2.15 | measured | 2.13 [2.01, 2.23] |    590 / 9,774 |       9 | 1.90 (80)      | 1.72 (21) |
 | Naraxis' Fang             |   4449 |  2.1 | observed | 2.11 [2.02, 2.31] |    357 / 6,337 |       8 | 2.68 (2)       | 3.07 (19) |
 | Needletooth's Needletooth | 282703 |    4 | observed | 3.98 [3.86, 4.18] | 1,353 / 12,012 |      10 | -              | 2.76 (21) |
 
-## Bloodpike (item 13057, spell 18202): 0.9, observed
+## Bloodpike (item 13057, spell 18202): 1, observed
 
-170 procs on 3,533 rolling hits, 13 wearers, 16 runs, in the main hand: all hits 0.90 [0.77, 0.96].
+- Count: §Count of the 2026-11-05 to 2026-12-21 reports
 
-- Rate: all hits, which the one-hand white rate agrees with.
+240 procs on 4,399 rolling hits, 22 wearers, 25 runs, in the main hand: all hits 1.001 [0.902, 1.114].
+
+- Rate: all hits, which the one-hand white rate agrees with. The specials stay under 50 procs.
 - Observed: the interval is wider than 10% of the rate.
-- One-hand white: 0.85 [0.50, 1.00], 57 procs on 1,256 lone units, 13 wearers.
-- Specials: 0.70 [0.49, 1.20], 30 procs on 803 lone units, 12 wearers.
-- Two-roll abilities are priced as one roll: 1.93, 7 procs on 68 lone units (Execute 2 on 27 and Mongoose Bite 5 on 41).
-  They are left out of the rate.
-- Direct: window [-11, 100] ms, median 0 ms, 98th percentile 0 ms, 97 isolated hits.
-- Swapped stretches: dropping them (7.7 active minutes, 4% of hits, in 1 run) moved the read from 0.86 to 0.90.
-- Left out: 34 of 50 runs in Cat or Bear Form.
-- Reports from 2026-11-13 to 2026-11-22.
+- One-hand white: 1.008 [0.759, 1.237], 94 procs on 1,711 lone units, 22 wearers.
+- Specials: 0.763 [0.488, 1.001], 41 procs on 986 lone units, 20 wearers. Raptor Strike gives 39 of the procs.
+- Two-roll abilities, priced as one roll: 1.223, 6 procs on 90 lone units (Execute 2 on 27 and Mongoose Bite 4 on
+  63), left out of the rate.
+- Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 134 isolated hits.
+- Swapped stretches: dropping them (24.9 active minutes, 9% of hits, in 3 runs) moved the read from 0.936 to 1.001.
+- Left out: 78 of 103 runs in Cat or Bear Form.
+- The paladin check, which sets no rate: lone white swings 1.154, 24 procs on 390 lone units, 3 wearers.
+- Game build: 1.60.1.70938 in 3 reports, 70959 in 4, 71037 in 8, 71037 or 71091 in 1, 71139 in 5, 71309 in 2, 71427
+  in 1 and 71542 in 1.
 
 | Class   | Wearers | Procs |  Hits |  PPM |
 | ------- | ------: | ----: | ----: | ---: |
-| Hunter  |      12 |   130 | 2,720 | 0.90 |
-| Warrior |       1 |    40 |   813 | 0.92 |
+| Hunter  |      21 |   200 | 3,586 | 1.02 |
+| Warrior |       1 |    40 |   813 | 0.90 |
 
-Reports and fights: 3HFWCJzxwqVAgMmB 1-3; 4fdqGcQjnvYg839V 1-3; B3pPdXHwrJkbKzhx 1-2; BCfabHPZ2YkqK7c8 1-2;
-FRnrthqDC29Gajgy 1-3; GHw4ZrQRTk9BczXF 6-12; L2CWacgHtKQ9NFRM 1-9; NxmwqXVA7JkpP8Qn 1-4; Tby1rLwFvkgRtxpn 15-27, 29-35;
-aDhRj9cFYQLn6Kzk 1; bNadwz7k2rM1htLP 1; d1gNRY9bxLtmqQyJ 1-2; dT4RAM6tkfaGJmBP 1-5; h9Nv8qJwW3QbRYpD 1-2;
-w1Mrf9TACycaXhvY 1-7; wdRgBVHMYcvX94fr 1-17.
+25 reports from 2026-11-13 to 2026-12-19, with their fights: 3HFWCJzxwqVAgMmB 1; 3r8ZXdgWCvVMtkwb 1-8;
+7bNJG81AzXhaxdTc 14-21; B3pPdXHwrJkbKzhx 1-2; BCfabHPZ2YkqK7c8 1-2; Bwap3YNFLc86ZHCg 1-5; CXn6aTz1Hgx4tkPG 15, 17-18,
+20-21, 23-35; CwkatMgqyGzK3FLv 21-26; GHw4ZrQRTk9BczXF 6-14, 16-51; KdZVh9AqXkLM18jx 1-13; NxmwqXVA7JkpP8Qn 1-4;
+RmCxT61qwpKZaYQc 6-8; Tby1rLwFvkgRtxpn 15-27, 29-35; V9JAWndgCaZTDv4F 1-11; WDc1bfawq3RvZCB2 1; XjZ7yKaMLrnFNcHY 1-2;
+ZgcfKY3LRAQm2Xta 1, 3; aDhRj9cFYQLn6Kzk 1; c8adJBf73bYKzGky 1; dpK1xXT8PLFzZBct 7-23, 25-71; g4MWpRqdYJLnX3kH 1-4;
+jNqbdBJ1v7fmPLkR 1-2; qkgNm36a8vA42JfT 14, 16-18; w1Mrf9TACycaXhvY 1-13; wdRgBVHMYcvX94fr 1-17.
 
 ## Darkmist Dirk (item 285102, spell 1317583): 4.05, observed
 
@@ -586,3 +592,15 @@ The count is EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports, run on the
 - Pull request: #1730
 
 The count is EV-0136 §Count of the 2026-11-05 to 2026-12-20 reports, run on Runic Darkblade.
+
+## Count of the 2026-11-05 to 2026-12-21 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 and 3001), every report on disk whose gear
+  snapshots show a wearer of Bloodpike; 25 reports for it
+- Game build: 1.60.1.70938 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-21 reports
+  dates them; its section gives its reports' builds. The reports are other players', so the hotfix each player ran is
+  not recorded
+- Date: 2026-11-13 to 2026-12-19
+- Pull request: #1753
+
+The count is EV-0136 §Count of the 2026-11-05 to 2026-12-21 reports, run on Bloodpike.
