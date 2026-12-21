@@ -6,7 +6,7 @@
   the owner, no log
 - Game build: 1.60.1.71542, the build that went live 2026-12-18 00:58 UTC, which a boss reset picked up before the log
 - Date: 2026-12-17 for the log, 2026-12-20 for the in-game check
-- Pull request: not recorded
+- Pull request: #1739
 - Later count: the elixir, Arcane Intellect and the familiars, §Count of the 2026-12-20 in-game check
 
 Read the mage's Intellect off each `COMBATANT_INFO` line, which the log writes at every encounter start. Take which
@@ -31,7 +31,7 @@ every line counted. Greater Blessing of Kings was up on every line counted.
 - Sources: checked in game by the owner, no log
 - Game build: 1.60.1.71542, the live build on 2026-12-20
 - Date: 2026-12-20
-- Pull request: not recorded
+- Pull request: #1739
 
 The owner cast the buffs one at a time and read which stayed up.
 
