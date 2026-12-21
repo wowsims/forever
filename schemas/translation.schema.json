@@ -3859,9 +3859,6 @@
 						"elixirs_and_scrolls": {
 							"type": "string"
 						},
-						"other_stats": {
-							"type": "string"
-						},
 						"add_elixir": {
 							"type": "string"
 						},

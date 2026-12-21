@@ -406,6 +406,21 @@ const buffsOn = (player: Player<any>) =>
 /** Whether the raid buffs that are on give as much of everything the consumable gives, whatever else is picked. */
 export const coveredByRaidBuffs = (player: Player<any>, consumable: Consumable): boolean => matchedBy(grantsOf(consumable).amounts, buffsOn(player));
 
+/**
+ * Whether the raid buffs that are on and the other elixirs and scrolls picked give as much of everything the consumable
+ * gives (R-0054), so beside Elixir of the Mongoose an Agility elixir adds nothing. `replaced` names the picks the
+ * consumable would take the place of, which do not count.
+ */
+export const coveredByOtherPicks = (player: Player<any>, consumable: Consumable, db: Database, replaced: ReadonlyArray<unknown>): boolean => {
+	if (!countsWithTheElixirs(consumable)) return coveredByRaidBuffs(player, consumable);
+	const { elixirIds, extraIds } = player.getConsumes();
+	const others = [...elixirIds, ...extraIds].flatMap(id => {
+		const other = id !== consumable.id && !replaced.includes(id) ? db.getConsumable(id) : undefined;
+		return other && countsWithTheElixirs(other) ? [grantsOf(other)] : [];
+	});
+	return matchedBy(grantsOf(consumable).amounts, [...others, ...buffsOn(player)]);
+};
+
 interface Overwritten {
 	tooltip: string;
 	// Whether the pick keeps some of what it grants while it loses the rest.

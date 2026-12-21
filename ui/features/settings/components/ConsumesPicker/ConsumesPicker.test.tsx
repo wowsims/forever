@@ -7,7 +7,7 @@ import { UnitStat } from '@sim/proto/stats';
 import { renderWithHost } from '@testing/react';
 import { filled } from '@testing/sim/hooks';
 import { makeIndividualSim, serveRealDatabase } from '@testing/sim/individual_sim';
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -23,6 +23,9 @@ const ELIXIR_OF_MINOR_FORCE = 247755;
 const SCROLL_OF_INTELLECT_IV = 10308;
 const CRYSTAL_CHARGE = 11566;
 const SCROLL_OF_STRENGTH_IV = 10310;
+const ELIXIR_OF_THE_MONGOOSE = 13452;
+const ELIXIR_OF_GREATER_AGILITY = 9187;
+const ELIXIR_OF_CUNNING = 250328;
 const STRENGTH_AND_AGILITY = {
 	autoRotation: () => APLRotation.create(),
 	epStats: [Stat.StatStrength, Stat.StatAgility],
@@ -84,20 +87,36 @@ describe('ConsumesPicker', () => {
 		expect(player.getConsumes().extraIds).toEqual([SCROLL_OF_STRENGTH_IV]);
 	});
 
-	it('adds a pick to a stat with none from the other stats list, which then shows that stat as a field of its own', async () => {
-		const { container } = await renderPicker(ConsumesSpec.create());
+	it('adds a stat from the add list as its own field with its list open, which a pick fills and None takes back to the list', async () => {
+		const { player, container } = await renderPicker(ConsumesSpec.create());
 		// Each slot's list, by the slot's name.
 		const slotLabels = () => [...container.querySelectorAll('[data-testid="option-slot"] [aria-haspopup]')].map(list => list.getAttribute('aria-label'));
+		const addList = () => screen.getByRole('combobox', { name: 'Add an elixir or scroll' });
 		expect(slotLabels()).not.toContain('Agility');
 
-		const openOtherStats = () => act(() => void fireEvent.click(screen.getByRole('button', { name: 'Other stats' })));
-		await openOtherStats();
-		await act(() => void fireEvent.click(screen.getByRole('menuitem', { name: 'Agility' })));
-		await act(() => void fireEvent.click(within(screen.getByTestId('choice-field-submenu')).getAllByRole('menuitemradio')[0]));
-
+		await userEvent.click(addList());
+		await userEvent.click(screen.getByRole('option', { name: 'Agility' }));
 		await waitFor(() => expect(slotLabels()).toContain('Agility'));
-		await openOtherStats();
-		expect(screen.queryByRole('menuitem', { name: 'Agility' })).toBeNull();
+		await userEvent.click(await screen.findByRole('option', { name: new RegExp(`^${ELIXIR_OF_GREATER_AGILITY}\\b`) }));
+		await waitFor(() => expect(player.getConsumes().elixirIds).toContain(ELIXIR_OF_GREATER_AGILITY));
+		await userEvent.click(addList());
+		expect(screen.queryByRole('option', { name: 'Agility' })).toBeNull();
+		await userEvent.keyboard('{Escape}');
+
+		await userEvent.click(screen.getByRole('combobox', { name: 'Agility' }));
+		await userEvent.click(screen.getByRole('option', { name: 'None' }));
+		await waitFor(() => expect(slotLabels()).not.toContain('Agility'));
+		await userEvent.click(addList());
+		expect(screen.getByRole('option', { name: 'Agility' })).toBeDefined();
+	});
+
+	it('leaves out the Agility elixirs and scrolls beside Elixir of the Mongoose, whose Agility covers them', async () => {
+		await renderPicker(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_THE_MONGOOSE] }));
+		await userEvent.click(screen.getByRole('combobox', { name: 'Add an elixir or scroll' }));
+		await userEvent.click(screen.getByRole('option', { name: 'Agility' }));
+		await screen.findByRole('option', { name: 'None' });
+		// Only Elixir of Cunning, which gives Intellect too, adds anything.
+		expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['None', `${ELIXIR_OF_CUNNING}+25 Agility, +25 Intellect`]);
 	});
 
 	it('lists the miscellaneous consumables that are off in one list, and a pick shows as a row of its own', async () => {

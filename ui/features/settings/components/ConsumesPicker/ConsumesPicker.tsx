@@ -12,13 +12,13 @@ import { CONSUMABLE_ORDER_FIELDS, consumableOrderOf, orderedByEp } from '@sim/se
 import { ChoiceField } from '@ui-kit/ChoiceField';
 import { FieldSection } from '@ui-kit/FieldSection';
 import { Switch } from '@ui-kit/Switch';
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 
 import { AddCategoryField, type Category, categoryOptions, CategoryRow, emptyCategories } from '../OptionRows/CategoryRow';
 import { ChoiceRow } from '../OptionRows/ChoiceRow';
 import { consumableStats } from '../OptionRows/consumable_stats';
 import { coveredByBuffs } from '../OptionRows/covered';
-import { NONE, OptionGrid, OptionSlot, withDetail } from '../OptionRows/OptionRow';
+import { NONE, OptionGrid, OptionSlot, statDetail, withDetail } from '../OptionRows/OptionRow';
 import { ToggleRow } from '../OptionRows/ToggleRow';
 import { type ConsumeConfig, consumeConfigs, type ConsumeToggle } from './utils';
 
@@ -37,15 +37,17 @@ type Row =
 	| { kind: 'add'; categories: ReadonlyArray<Category> };
 
 // A row reads as hidden while it offers nothing: no slot shown, or every option covered by the raid buffs that are on.
-const rowState = (row: Row, player: Player<any>): 'hidden' | 'empty' | 'picked' => {
+// `added` holds the stats the add list put up, which show with nothing picked.
+const rowState = (row: Row, player: Player<any>, added: ReadonlySet<string> = new Set()): 'hidden' | 'empty' | 'picked' => {
 	switch (row.kind) {
-		// A stat's field shows only while something is picked in it; the add field offers the rest.
+		// A stat's field shows only while something is picked in it or the add list put it up; the add list offers the rest.
 		case 'category': {
-			const picked = row.configs.some(config => valuePicked(config, config.getValue(player)));
-			return picked && categoryOptions(player, row.configs).length ? 'picked' : 'hidden';
+			if (!categoryOptions(player, row.configs).length) return 'hidden';
+			if (row.configs.some(config => valuePicked(config, config.getValue(player)))) return 'picked';
+			return added.has(row.label) ? 'empty' : 'hidden';
 		}
 		case 'add':
-			return emptyCategories(player, row.categories).length ? 'empty' : 'hidden';
+			return emptyCategories(player, row.categories).some(category => !added.has(category.label)) ? 'empty' : 'hidden';
 		case 'add-toggle':
 			return addable(row.toggles, player).length ? 'empty' : 'hidden';
 		case 'choice': {
@@ -68,6 +70,7 @@ const addable = (toggles: ReadonlyArray<ConsumeToggle>, player: Player<any>) =>
 /** One list of a section's on/off consumables that are off. A pick turns it on, and its own row then shows it. */
 const AddToggleField = ({ player, toggles }: { player: Player<any>; toggles: ReadonlyArray<ConsumeToggle> }) => {
 	const offered = addable(toggles, player);
+	const where = consumableOrderOf(player);
 	const icons = useActionIds(offered.map(config => config.actionId ?? undefined));
 	if (!offered.length) return null;
 	const label = i18n.t('settings_tab.consumables.add_consumable');
@@ -80,7 +83,7 @@ const AddToggleField = ({ player, toggles }: { player: Player<any>; toggles: Rea
 				placeholder={<span className="text-muted">{label}</span>}
 				options={offered.map((config, index) => ({
 					value: String(index),
-					label: withDetail(config.label ?? icons[index]?.name ?? '', consumableStats(config.consumable.id)),
+					label: withDetail(config.label ?? icons[index]?.name ?? '', statDetail(consumableStats(config.consumable.id, where))),
 					icon: icons[index],
 				}))}
 				onChange={next => offered[Number(next)].setValue(player, true)}
@@ -101,15 +104,57 @@ interface SectionProps {
  */
 const Section = ({ title, rows, after }: SectionProps) => {
 	const player = usePlayer();
-	const states = useStoreSubscribe(useStoreField(OVERWRITTEN_PICKER_FIELDS)!, () => rows.map(row => rowState(row, player)).join(',')).split(',');
+	// The stats the add list put up, each shown as its own empty field until a pick or None.
+	const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
+	// The stat added last, whose list opens as its field shows.
+	const [opening, setOpening] = useState<string>();
+	const setShown = (label: string, shown: boolean) =>
+		setAdded(current => {
+			const next = new Set(current);
+			if (shown) next.add(label);
+			else next.delete(label);
+			return next;
+		});
+	const states = useStoreSubscribe(useStoreField(OVERWRITTEN_PICKER_FIELDS)!, () => rows.map(row => rowState(row, player, added)).join(',')).split(',');
+	// The encounter's target and zone, which decide the stats a consumable gives only there.
+	const where = useStoreSubscribe(useStoreField(CONSUMABLE_ORDER_FIELDS)!, () => consumableOrderOf(player));
 	const render = (row: Row, index: number) => {
 		switch (row.kind) {
 			case 'category':
-				return <CategoryRow key={index} player={player} configs={row.configs} label={row.label} onlyPicked />;
+				return (
+					<CategoryRow
+						key={index}
+						player={player}
+						configs={row.configs}
+						label={row.label}
+						onlyPicked={!added.has(row.label)}
+						onCleared={() => setShown(row.label, false)}
+						openOnShow={opening === row.label}
+					/>
+				);
 			case 'add':
-				return <AddCategoryField key={index} player={player} categories={row.categories} label={i18n.t('settings_tab.consumables.other_stats')} />;
+				return (
+					<AddCategoryField
+						key={index}
+						player={player}
+						categories={row.categories.filter(category => !added.has(category.label))}
+						onAdd={category => {
+							setOpening(category.label);
+							setShown(category.label, true);
+						}}
+					/>
+				);
 			case 'choice':
-				return <ChoiceRow key={index} player={player} config={row.config} label={row.label} hideCovered detail={consumableStats} />;
+				return (
+					<ChoiceRow
+						key={index}
+						player={player}
+						config={row.config}
+						label={row.label}
+						hideCovered
+						detail={value => statDetail(consumableStats(value, where))}
+					/>
+				);
 			case 'add-toggle':
 				return <AddToggleField key={index} player={player} toggles={row.toggles} />;
 			case 'toggle':
@@ -119,7 +164,7 @@ const Section = ({ title, rows, after }: SectionProps) => {
 						player={player}
 						config={row.config}
 						hideWhenOff={row.listed || states[index] === 'hidden'}
-						detail={consumableStats(row.config.consumable.id)}
+						detail={statDetail(consumableStats(row.config.consumable.id, where))}
 					/>
 				);
 		}

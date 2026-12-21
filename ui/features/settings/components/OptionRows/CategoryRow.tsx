@@ -9,12 +9,13 @@ import { useActionIds } from '@sim/hooks/useActionIds';
 import { useStoreField } from '@sim/hooks/useStoreField';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import type { Player } from '@sim/player/player';
+import { consumableOrderOf } from '@sim/settings/consumables';
 import { batch } from '@sim/state/batch';
 import { ChoiceField } from '@ui-kit/ChoiceField';
 
 import { consumableStats } from './consumable_stats';
 import { coveredByBuffs } from './covered';
-import { NONE, OptionSlot, slotValue, withDetail } from './OptionRow';
+import { NONE, OptionSlot, slotValue, statDetail, withDetail } from './OptionRow';
 
 type EnumConfig = IconEnumPickerConfig<Player<any>, any>;
 
@@ -27,18 +28,19 @@ const SlotKeeper = ({ player, config }: { player: Player<any>; config: EnumConfi
 };
 
 /**
- * Every slot's options, each with the slot it is picked in, but those the raid buffs that are on already cover. A slot's
- * pick stays, so the row shows it with what overwrites it.
+ * Every slot's options, each with the slot it is picked in, but those the raid buffs that are on and the elixirs and
+ * scrolls picked in other stats already cover. A slot's pick stays, so the row shows it with what overwrites it.
  */
-export const categoryOptions = (player: Player<any>, configs: ReadonlyArray<EnumConfig>) =>
-	configs.flatMap((config, slot) => {
+export const categoryOptions = (player: Player<any>, configs: ReadonlyArray<EnumConfig>) => {
+	const picks = configs.map(config => config.getValue(player));
+	return configs.flatMap((config, slot) => {
 		if (!iconEnumPickerShown(config, player)) return [];
-		const current = config.getValue(player);
 		return iconEnumValues(config, player)
 			.filter(valueConfig => (!valueConfig.showWhen || valueConfig.showWhen(player)) && !config.equals(valueConfig.value, config.zeroValue))
-			.filter(valueConfig => config.equals(valueConfig.value, current) || !coveredByBuffs(player, valueConfig.value))
+			.filter(valueConfig => config.equals(valueConfig.value, picks[slot]) || !coveredByBuffs(player, valueConfig.value, picks))
 			.map(valueConfig => ({ slot, value: valueConfig.value, actionId: valueConfig.actionId, text: valueConfig.text }));
 	});
+};
 
 type CategoryOption = ReturnType<typeof categoryOptions>[number];
 
@@ -63,14 +65,18 @@ export interface CategoryRowProps extends Category {
 	player: Player<any>;
 	/** Shows the field only while something is picked in it; `AddCategoryField` offers it otherwise. */
 	onlyPicked?: boolean;
+	/** Called when None is picked, so a field the add list put up goes back into it. */
+	onCleared?: () => void;
+	/** Opens the list as the field shows, for a field the add list just put up. */
+	openOnShow?: boolean;
 }
 
 /**
  * One stat's elixirs and scrolls as a single pick. The choices list every slot's options but those the raid buffs that
- * are on already cover, and the row hides when none is left. Picking one clears the other slots, as a second source of
+ * are on and the picks of other stats already cover, and the row hides when none is left. Picking one clears the other slots, as a second source of
  * the same stat adds nothing (R-0054).
  */
-export const CategoryRow = ({ player, configs, label, onlyPicked = false }: CategoryRowProps) => {
+export const CategoryRow = ({ player, configs, label, onlyPicked = false, onCleared, openOnShow = false }: CategoryRowProps) => {
 	useStoreSubscribe(useStoreField(OVERWRITTEN_PICKER_FIELDS)!, () => ({}));
 	const options = categoryOptions(player, configs);
 	const icons = useActionIds(options.map(option => option.actionId));
@@ -80,8 +86,12 @@ export const CategoryRow = ({ player, configs, label, onlyPicked = false }: Cate
 	if (!options.length || (onlyPicked && pickedIndex < 0)) return <>{keepers}</>;
 
 	const picked = pickedIndex >= 0 ? options[pickedIndex] : undefined;
-	const pick = (next: string) => pickIn(player, configs, next === NONE ? null : options[Number(next)]);
+	const pick = (next: string) => {
+		pickIn(player, configs, next === NONE ? null : options[Number(next)]);
+		if (next === NONE) onCleared?.();
+	};
 	const names = options.map((option, index) => icons[index]?.name || option.text || String(option.value));
+	const where = consumableOrderOf(player);
 
 	return (
 		<>
@@ -95,13 +105,14 @@ export const CategoryRow = ({ player, configs, label, onlyPicked = false }: Cate
 					className="w-full"
 					ariaLabel={label}
 					value={picked ? String(pickedIndex) : NONE}
+					defaultOpen={openOnShow}
 					// The closed list names the pick alone; the open one adds what each elixir or scroll gives.
 					renderValue={slotValue(label, option => names[Number(option.value)])}
 					options={[
 						{ value: NONE, label: i18n.t('settings_tab.rows.none') },
 						...options.map((option, index) => ({
 							value: String(index),
-							label: withDetail(names[index], consumableStats(option.value)),
+							label: withDetail(names[index], statDetail(consumableStats(option.value, where))),
 							icon: icons[index],
 						})),
 					]}
@@ -112,52 +123,33 @@ export const CategoryRow = ({ player, configs, label, onlyPicked = false }: Cate
 	);
 };
 
-/** The categories with nothing picked that still offer something, each with its options. */
+/** The categories with nothing picked that still offer something. */
 export const emptyCategories = (player: Player<any>, categories: ReadonlyArray<Category>) =>
-	categories
-		.filter(category => !categoryPicked(player, category.configs))
-		.map(category => ({ ...category, options: categoryOptions(player, category.configs) }))
-		.filter(category => category.options.length > 0);
+	categories.filter(category => !categoryPicked(player, category.configs) && categoryOptions(player, category.configs).length > 0);
 
 export interface AddCategoryFieldProps {
 	player: Player<any>;
+	/** The categories it may offer; those with a pick, or no option left, it leaves out. */
 	categories: ReadonlyArray<Category>;
-	label: string;
+	/** Puts up the category's own field, empty, for its elixir or scroll to be picked there. */
+	onAdd: (category: Category) => void;
 }
 
-/**
- * One list for the categories that `CategoryRow` with `onlyPicked` leaves out, each a submenu of its options. A pick
- * fills that category, whose own field then shows it.
- */
-export const AddCategoryField = ({ player, categories, label }: AddCategoryFieldProps) => {
+/** One list of the stats that `CategoryRow` with `onlyPicked` leaves out. A pick puts up that stat's own field. */
+export const AddCategoryField = ({ player, categories, onAdd }: AddCategoryFieldProps) => {
 	useStoreSubscribe(useStoreField(OVERWRITTEN_PICKER_FIELDS)!, () => ({}));
 	const empty = emptyCategories(player, categories);
-	const flat = empty.flatMap((category, index) => category.options.map(option => ({ category: index, option })));
-	const icons = useActionIds(flat.map(({ option }) => option.actionId));
 	if (!empty.length) return null;
-
-	const optionLabel = (index: number) => icons[index]?.name || flat[index].option.text || String(flat[index].option.value);
-	let index = 0;
-	const groups = empty.map(category => ({
-		label: category.label,
-		submenu: category.options.map(() => {
-			const at = index++;
-			return { value: String(at), label: withDetail(optionLabel(at), consumableStats(flat[at].option.value)), icon: icons[at] };
-		}),
-	}));
-
+	const label = i18n.t('settings_tab.consumables.add_elixir');
 	return (
 		<OptionSlot icon={undefined} active={false}>
 			<ChoiceField<string>
 				className="w-full"
 				ariaLabel={label}
 				value={NONE}
-				placeholder={<span className="text-muted">{i18n.t('settings_tab.consumables.add_elixir')}</span>}
-				options={groups}
-				onChange={next => {
-					const { category, option } = flat[Number(next)];
-					pickIn(player, empty[category].configs, option);
-				}}
+				placeholder={<span className="text-muted">{label}</span>}
+				options={empty.map((category, index) => ({ value: String(index), label: category.label }))}
+				onChange={next => onAdd(empty[Number(next)])}
 			/>
 		</OptionSlot>
 	);

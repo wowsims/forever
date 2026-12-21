@@ -3,7 +3,9 @@ import type { ChoiceOption } from '@ui-kit/ChoiceField';
 import { Field, type ResolvedIcon } from '@ui-kit/Field';
 import { IconSwatch } from '@ui-kit/IconSwatch';
 import clsx from 'clsx';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
+
+import type { StatPart } from './consumable_stats';
 
 export interface OptionIconProps {
 	icon: ResolvedIcon | undefined;
@@ -45,17 +47,26 @@ export const OptionGrid = ({ children, rows = false, testId }: { children: React
 
 /**
  * An option's name in a list, with what it gives after it in a muted tone, such as a food's "+30 Stamina". Where the
- * row runs out of room, what it gives is cut short before the name.
+ * row runs out of room, what it gives moves under the name and wraps, as its end can be what sets two options apart.
  */
-export const withDetail = (name: string, detail: string | undefined): ReactNode =>
+export const withDetail = (name: string, detail: ReactNode): ReactNode =>
 	detail ? (
-		<span className="flex min-w-0 items-center gap-2">
-			<span className="max-w-full shrink-0 truncate">{name}</span>
-			<span className="min-w-0 truncate text-muted">{detail}</span>
+		<span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+			<span className="max-w-full truncate">{name}</span>
+			<span className="min-w-0 text-sm whitespace-normal text-muted">{detail}</span>
 		</span>
 	) : (
 		name
 	);
+
+/** A consumable's stats, those that do not apply to the encounter faded. */
+export const statDetail = (parts: ReadonlyArray<StatPart> | undefined): ReactNode =>
+	parts?.map((part, index) => (
+		<Fragment key={index}>
+			{index > 0 && ', '}
+			<span className={clsx(!part.active && 'opacity-50')}>{part.text}</span>
+		</Fragment>
+	));
 
 /** The value of a slot list's "None" option. */
 export const NONE = 'none';

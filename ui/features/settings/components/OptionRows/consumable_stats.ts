@@ -1,7 +1,8 @@
-import { Stat } from '@generated/proto/common';
+import { Stat, type UnitStats } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { Database } from '@sim/proto/database';
 import { type StatAmount, unitStatAmounts } from '@sim/proto/stats';
+import type { ConsumableOrder } from '@sim/settings/consumables';
 
 const RESISTANCES: ReadonlyArray<Stat> = [
 	Stat.StatArcaneResistance,
@@ -29,12 +30,43 @@ const folded = (amounts: Array<StatAmount>): Array<StatAmount> => {
 	return out;
 };
 
+/** One stat a consumable gives, such as "+2% Crit", and whether it applies against the encounter's target and in its zone. */
+export interface StatPart {
+	text: string;
+	active: boolean;
+}
+
+const partsOf = (amounts: Array<StatAmount>, active: boolean): Array<StatPart> =>
+	folded(amounts).map(({ amount, name }) => ({ text: i18n.t('settings_tab.rows.stat', { amount, stat: name }), active }));
+
+// The amounts of the entries that name the same mob types or zones, together, so a potion's attack power and ranged
+// attack power against demons read as one.
+const byCondition = <E extends { unitStats?: UnitStats }>(entries: ReadonlyArray<E>, keyOf: (entry: E) => ReadonlyArray<number>) => {
+	const groups = new Map<string, { entry: E; amounts: Array<StatAmount> }>();
+	for (const entry of entries) {
+		const key = keyOf(entry).join();
+		const group = groups.get(key) ?? { entry, amounts: [] };
+		group.amounts.push(...unitStatAmounts(entry.unitStats));
+		groups.set(key, group);
+	}
+	return [...groups.values()];
+};
+
 /**
- * What the consumable with this id gives, such as "+30 Stamina, +20 Spirit", for its name in a list. Undefined for an
- * id that is no consumable or one that gives no stat or percent, such as a proc or a weapon oil's damage.
+ * What the consumable with this id gives, for its name in a list: its stats, then those it gives only against some mob
+ * types or in some zones, such as a Hyjal flask's rating, each inactive unless the encounter's first target is of those
+ * mob types or the encounter is in those zones, as the pickers rank them. Undefined for an id that is no consumable or one
+ * that gives no stat or percent, such as a proc or a weapon oil's damage.
  */
-export const consumableStats = (value: unknown): string | undefined => {
+export const consumableStats = (value: unknown, { mobType, zoneId }: Pick<ConsumableOrder, 'mobType' | 'zoneId'>): Array<StatPart> | undefined => {
 	const consumable = typeof value === 'number' && value ? Database.getSync().getConsumable(value) : undefined;
-	const amounts = folded(unitStatAmounts(consumable?.unitStats));
-	return amounts.length ? amounts.map(({ amount, name }) => i18n.t('settings_tab.rows.stat', { amount, stat: name })).join(', ') : undefined;
+	if (!consumable) return undefined;
+	const parts = [
+		...partsOf(unitStatAmounts(consumable.unitStats), true),
+		...byCondition(consumable.mobTypeStats, entry => entry.mobTypes).flatMap(({ entry, amounts }) =>
+			partsOf(amounts, mobType !== undefined && entry.mobTypes.includes(mobType)),
+		),
+		...byCondition(consumable.zoneStats, entry => entry.zoneIds).flatMap(({ entry, amounts }) => partsOf(amounts, entry.zoneIds.includes(zoneId))),
+	];
+	return parts.length ? parts : undefined;
 };

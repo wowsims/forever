@@ -11,6 +11,7 @@ import { Icon } from '@ui-kit/Icon';
 import { IconSwatch } from '@ui-kit/IconSwatch';
 import { PillButton } from '@ui-kit/Pill';
 import clsx from 'clsx';
+import type { ReactNode } from 'react';
 
 import { OptionIcon } from './OptionRow';
 import { rankSuffix } from './ranks';
@@ -118,7 +119,7 @@ export interface ToggleRowProps<V> {
 	/** Hides the row while it is off: the raid buffs that are on cover it, or an add list offers it. */
 	hideWhenOff?: boolean;
 	/** What it gives, on a muted line under its name, such as a consumable's stats. */
-	detail?: string;
+	detail?: ReactNode;
 }
 
 /**

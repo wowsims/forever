@@ -373,7 +373,8 @@ describe('ItemSource', () => {
 		const quest = { source: { oneofKind: 'quest', quest: { id: 7, name: 'Bounty', faction: 0, zoneId: 0 } } } as const;
 		const db: DbStub = { zones: { 28: { id: 28, name: 'Western Plaguelands' } }, npcs: { 4494: { id: 4494, name: 'Scarlet Spellbinder' } } };
 		const threeSources = () => Item.create({ id: 900, sources: [vendor(5, 'Quartermaster'), quest, drop(4494)] });
-		const moreButton = () => screen.getByRole('button', { name: 'gear_tab.gear_picker.more_sources' });
+		// A list row renders the source twice, under the name for a narrow list and in its column; either count opens the list.
+		const moreButton = () => screen.getAllByRole('button', { name: 'gear_tab.gear_picker.more_sources' })[0];
 		const openList = () => {
 			fireEvent.click(moreButton());
 			return screen.findByTestId('sim-popover-popup');

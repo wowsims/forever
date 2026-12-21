@@ -35,6 +35,11 @@ const FactionIcon = ({ restriction }: { restriction?: UIItem_FactionRestriction 
 // A world drop has a name and no zone.
 const isWorldDrop = ({ zoneId, otherName }: DropSource): boolean => !zoneId && !!otherName;
 
+// Where a source's second line starts, such as a drop's boss under its zone or a vendor's name under "Sold by". Under the
+// item's name, where a narrow list shows the source, the two read as one line: a heading's with a colon, and a drop's
+// boss first, then its zone.
+const SourceBreak = ({ heading = false }: { heading?: boolean }) => <span className="ui-item-source-break" data-heading={heading ? '' : undefined} />;
+
 // A source opens its own tooltip. PvP and a list of trainers carry none: PvP links the item's page, a list of trainers
 // the spell's.
 const SourceLink = ({ href, tooltip, children }: { href: string; tooltip?: Record<string, string>; children: ReactNode }) => (
@@ -48,7 +53,7 @@ const NpcSourceLink = ({ heading, npc, tooltip }: { heading: string; npc: { npcI
 	<SourceLink tooltip={tooltip} href={ActionId.makeNpcUrl(npc.npcId)}>
 		<span>
 			{heading}
-			<br />
+			<SourceBreak heading />
 			{npc.npcName}
 		</span>
 	</SourceLink>
@@ -89,7 +94,10 @@ const renderSource = (entry: ItemSourceEntry, { item, sim, trainers }: SourceCon
 			const zoneText = (
 				<>
 					{zone.name}
-					{src.difficulty !== DungeonDifficulty.DifficultyUnknown && ` (${difficultyNames.get(src.difficulty) ?? i18n.t('common.sources.unknown')})`}
+					{src.difficulty !== DungeonDifficulty.DifficultyUnknown && (
+						// The zone names its kind well enough where the source shares a line with the boss.
+						<span className="ui-item-source-difficulty"> ({difficultyNames.get(src.difficulty) ?? i18n.t('common.sources.unknown')})</span>
+					)}
 				</>
 			);
 
@@ -97,9 +105,9 @@ const renderSource = (entry: ItemSourceEntry, { item, sim, trainers }: SourceCon
 			if (npc) {
 				return (
 					<SourceLink tooltip={tooltip} href={ActionId.makeNpcUrl(npc.id)}>
-						<span>
+						<span className="ui-item-source-drop">
 							{zoneText}
-							<br />
+							<SourceBreak />
 							{npc.name + category}
 						</span>
 					</SourceLink>
@@ -108,9 +116,9 @@ const renderSource = (entry: ItemSourceEntry, { item, sim, trainers }: SourceCon
 			if (src.otherName) {
 				return (
 					<SourceLink tooltip={tooltip} href={ActionId.makeZoneUrl(zone.id)}>
-						<span>
+						<span className="ui-item-source-drop">
 							{zoneText}
-							<br />
+							<SourceBreak />
 							{src.otherName}
 						</span>
 					</SourceLink>
@@ -129,7 +137,7 @@ const renderSource = (entry: ItemSourceEntry, { item, sim, trainers }: SourceCon
 					<span>
 						{i18n.t('common.sources.quest')}
 						<FactionIcon restriction={item.factionRestriction} />
-						<br />
+						<SourceBreak heading />
 						{src.name}
 					</span>
 				</SourceLink>

@@ -7,6 +7,7 @@ import i18n from '@i18n/config';
 import { useActionIds } from '@sim/hooks/useActionIds';
 import type { Player } from '@sim/player/player';
 import { ChoiceField } from '@ui-kit/ChoiceField';
+import type { ReactNode } from 'react';
 
 import { coveredByBuffs } from './covered';
 import { NONE, OptionSlot, slotValue, withDetail } from './OptionRow';
@@ -21,7 +22,7 @@ export interface ChoiceRowProps<T> {
 	/** Shows the slot's name on a line above it as well, for a slot whose picks do not say what it is for. */
 	labelled?: boolean;
 	/** What a choice gives, after its name in the list, such as a consumable's stats. */
-	detail?: (value: T) => string | undefined;
+	detail?: (value: T) => ReactNode;
 }
 
 /**
@@ -45,7 +46,7 @@ export const ChoiceRow = <T,>({ player, config, label, hideCovered = false, labe
 		valueConfig =>
 			shows(valueConfig) &&
 			!config.equals(valueConfig.value, config.zeroValue) &&
-			!(hideCovered && !config.equals(valueConfig.value, value) && coveredByBuffs(player, valueConfig.value)),
+			!(hideCovered && !config.equals(valueConfig.value, value) && coveredByBuffs(player, valueConfig.value, [value])),
 	);
 	const icons = useActionIds(offered.map(valueConfig => valueConfig.actionId));
 
