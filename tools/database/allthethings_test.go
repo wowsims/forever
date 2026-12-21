@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/tools/database/overrides"
 	googleProto "google.golang.org/protobuf/proto"
 )
 
@@ -190,5 +191,41 @@ func TestFillAllTheThingsSources(t *testing.T) {
 	}
 	if len(db.Items) != 3 {
 		t.Errorf("got %d items, want the 3 the database has", len(db.Items))
+	}
+}
+
+// A link AllTheThings gives in full to an item with no other source stops the run. One AllTheThings gives in part, or
+// beside another source, stays.
+func TestCheckLinksAllTheThingsHolds(t *testing.T) {
+	quests, vendors := overrides.QuestRewardLinks, overrides.VendorLinks
+	t.Cleanup(func() { overrides.QuestRewardLinks, overrides.VendorLinks = quests, vendors })
+	quest := func(id int32) *proto.UIItemSource {
+		return &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{Id: id}}}
+	}
+	vendor := &proto.UIItemSource{Source: &proto.UIItemSource_SoldBy{SoldBy: &proto.SoldBySource{NpcId: 9}}}
+	crafted := &proto.UIItemSource{Source: &proto.UIItemSource_Crafted{Crafted: &proto.CraftedSource{SpellId: 1}}}
+	db, att := NewWowDatabase(), NewWowDatabase()
+	db.Items[1] = &proto.UIItem{Id: 1, Sources: []*proto.UIItemSource{quest(7), quest(8)}}
+	att.Items[1] = &proto.UIItem{Id: 1, Sources: []*proto.UIItemSource{quest(7)}}
+	db.Items[2] = &proto.UIItem{Id: 2, Sources: []*proto.UIItemSource{quest(7), crafted}}
+	att.Items[2] = &proto.UIItem{Id: 2, Sources: []*proto.UIItemSource{quest(7)}}
+	att.Items[3] = &proto.UIItem{Id: 3, Sources: []*proto.UIItemSource{vendor}}
+	db.Items[4] = &proto.UIItem{Id: 4, Sources: []*proto.UIItemSource{quest(7)}}
+	att.Items[4] = &proto.UIItem{Id: 4, Sources: []*proto.UIItemSource{quest(7)}}
+
+	for _, test := range []struct {
+		name            string
+		quests, vendors map[int32][]int32
+		fails           bool
+	}{
+		{name: "AllTheThings lists one of two quests", quests: map[int32][]int32{1: {7, 8}}},
+		{name: "a craft beside the quest", quests: map[int32][]int32{2: {7}}},
+		{name: "AllTheThings lists every quest", quests: map[int32][]int32{4: {7}}, fails: true},
+		{name: "AllTheThings lists the vendor", vendors: map[int32][]int32{3: {9}}, fails: true},
+	} {
+		overrides.QuestRewardLinks, overrides.VendorLinks = test.quests, test.vendors
+		if err := CheckLinksAllTheThingsHolds(db, att); (err != nil) != test.fails {
+			t.Errorf("%s: error %v, want one: %v", test.name, err, test.fails)
+		}
 	}
 }

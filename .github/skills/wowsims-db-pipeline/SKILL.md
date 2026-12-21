@@ -157,22 +157,23 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
   `ApplyQuestClasses` gives a bind-on-pickup item with no allowlist of its own the classes of its quests. It does so
   only when every source the item has is a quest that names classes. A craft or a drop beside the quest keeps it open,
   and so do quests that together allow every class.
-- **Reward links QuestieDB lacks are a hand-kept table.** QuestieDB has many Forever quests without the items they
-  reward (quest 7862 rewards 270225). `QuestRewardLinks` (`tools/database/overrides/quest_reward_links.go`) maps an item
-  to those quests, one line per item with its name. `questieReader` adds them to the reward quests of the item's
-  row. So each quest's name, side, zone and classes come from its QuestieDB row as for QuestieDB's own links.
-  `UnlistedQuests` in the same file names a quest QuestieDB has no row for, and its source shows no zone or side. It
-  also names a quest whose QuestieDB row has no name (96422), and the row gives the side and zone. `-gen=sources`
-  stops on an entry whose item QuestieDB has no row for, or whose quest is in neither. It also stops on a link
-  QuestieDB already has, and on an `UnlistedQuests` quest QuestieDB names. So an entry goes once a QuestieDB release
-  holds it. A reward quest whose row has no name and no entry stops it too. Season of Discovery items stay out: the
-  quests listed for them are Season of Discovery's and not observed in Forever. After adding an entry, run
-  `-gen=sources` before `-gen=db`.
-- **Vendors QuestieDB lacks are a hand-kept table.** `VendorLinks` (`tools/database/overrides/vendor_links.go`) maps
-  an item to the NPCs that sell it, one line per item with its name. `questieReader` adds them to the vendors of the
-  item's row, so each takes its name, zone and side from its QuestieDB row. `-gen=sources` stops on an entry whose item
-  or NPC QuestieDB has no row for, and on a vendor QuestieDB already lists. After adding an entry, run `-gen=sources`
-  before `-gen=db`.
+- **Reward links QuestieDB and AllTheThings lack are a hand-kept table.** QuestieDB has many Forever quests without
+  the items they reward. AllTheThings lists most of those, and `QuestRewardLinks`
+  (`tools/database/overrides/quest_reward_links.go`) maps an item to the quests neither links, one line per item with
+  its name. `questieReader` adds them to the reward quests of the item's row. So each quest's name, side, zone and
+  classes come from its QuestieDB row as for QuestieDB's own links. `UnlistedQuests` in the same file names a quest
+  QuestieDB has no row for, or a row with no name. `-gen=sources` stops on an entry whose item QuestieDB has no row
+  for, or whose quest is in neither. It also stops on a link QuestieDB already has, and on an `UnlistedQuests` quest
+  QuestieDB names. `CheckLinksAllTheThingsHolds` stops `-gen=db` on an entry AllTheThings gives an item with no other
+  source. So an entry goes once either source holds it. A reward quest whose row has no name and no entry stops it
+  too. Season of Discovery items stay out: the quests listed for them are Season of Discovery's and not observed in
+  Forever. After adding an entry, run `-gen=sources` before `-gen=db`.
+- **Vendors QuestieDB and AllTheThings lack are a hand-kept table.** `VendorLinks`
+  (`tools/database/overrides/vendor_links.go`) maps an item to the NPCs that sell it, one line per item with its name.
+  `questieReader` adds them to the vendors of the item's row, so each takes its name, zone and side from its QuestieDB
+  row. `-gen=sources` stops on an entry whose item or NPC QuestieDB has no row for, and on a vendor QuestieDB already
+  lists. `CheckLinksAllTheThingsHolds` stops `-gen=db` on one AllTheThings gives an item with no other source. After
+  adding an entry, run `-gen=sources` before `-gen=db`.
 - **Raid loot neither the game files nor AtlasLoot lists is a hand-kept table.** The game files hold no loot tables
   (`JournalEncounterItem` is empty), and QuestieDB has no Forever raid drops. `RaidBossDrops`
   (`tools/database/overrides/raid_boss_drops.go`) lists each boss's NPC, name, zone and items, one line per item with

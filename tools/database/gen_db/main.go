@@ -277,6 +277,9 @@ func main() {
 	}
 	database.AppendQuestieSources(db, questieDB)
 	database.FillAllTheThingsSources(db, allTheThingsDB)
+	if err := database.CheckLinksAllTheThingsHolds(db, allTheThingsDB); err != nil {
+		log.Fatal(err)
+	}
 
 	consumableRoutes := map[int]*database.ConsumableRouting{}
 	for _, consumable := range consumables {

@@ -416,3 +416,30 @@ func FillAllTheThingsSources(db, allTheThings *WowDatabase) {
 		}
 	}
 }
+
+// The first entry of overrides.QuestRewardLinks or overrides.VendorLinks that AllTheThings gives as it is: its item has
+// no source in db but the entry's quests or vendors, and AllTheThings lists them all. Nil when there is none.
+func CheckLinksAllTheThingsHolds(db, allTheThings *WowDatabase) error {
+	for name, links := range map[string]map[int32][]int32{"QuestRewardLinks": overrides.QuestRewardLinks, "VendorLinks": overrides.VendorLinks} {
+		for _, id := range slices.Sorted(maps.Keys(links)) {
+			listed := links[id]
+			linked := func(source *proto.UIItemSource) int32 {
+				if name == "VendorLinks" {
+					return source.GetSoldBy().GetNpcId()
+				}
+				return source.GetQuest().GetId()
+			}
+			held := map[int32]bool{}
+			for _, source := range allTheThings.Items[id].GetSources() {
+				held[linked(source)] = true
+			}
+			other := slices.ContainsFunc(db.Items[id].GetSources(), func(source *proto.UIItemSource) bool {
+				return !slices.Contains(listed, linked(source))
+			})
+			if !other && !slices.ContainsFunc(listed, func(link int32) bool { return !held[link] }) {
+				return fmt.Errorf("overrides.%s: AllTheThings gives item %d %v, so its entry goes", name, id, listed)
+			}
+		}
+	}
+	return nil
+}
