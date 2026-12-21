@@ -1643,8 +1643,8 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-WrathofCenarius-21190"
  value: {
-  dps: 877.78439
-  tps: 810.20692
+  dps: 878.71891
+  tps: 811.04799
  }
 }
 dps_results: {

@@ -2262,8 +2262,8 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-WrathofCenarius-21190"
  value: {
-  dps: 1158.38946
-  tps: 937.93941
+  dps: 1163.46032
+  tps: 942.17587
   dtps: 7.63175
   hps: 23.43417
  }

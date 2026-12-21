@@ -601,8 +601,8 @@ func init() {
 	// Chance on harmful spellcast to increase your spell damage and healing by up to 35 for 10 sec.
 	// This spell damage increase is doubled against Dragonkin.
 	//
-	// The spell's lone harmful-spell bit decodes to a cast, so the listener is moved to landed spell hits
-	// by hand. Misses are undetermined, so only landed spells roll.
+	// The tooltip's "harmful spellcast" keeps the lone harmful-spell bit on the cast, so the listener is moved to
+	// landed spell hits by hand. Misses are undetermined, so only landed spells roll.
 	// Proc chance measurement in EV-0115.
 	shared.NewSpellDataProc(shared.SpellDataProc{TriggerSpellID: 1318931, BuffSpellID: 1318930,
 		Rate: func(character *core.Character, trigger *core.ProcTrigger) {
