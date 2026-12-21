@@ -39,29 +39,34 @@ export const EncounterPickerView = ({
 	targetInputs,
 	onAdvancedClick,
 }: EncounterPickerViewProps) => (
-	<div className="flex flex-col gap-4" data-testid="encounter-picker-root">
-		<FieldSection title={i18n.t('settings_tab.encounter.groups.timing')} testId="encounter-timing">
-			<FieldGrid columns={2}>
-				{duration}
-				{execute}
-			</FieldGrid>
-		</FieldSection>
-		{(preset || allies || minBaseDamage) && (
-			<FieldSection title={i18n.t('settings_tab.encounter.groups.targets')} testId="encounter-targets">
-				{preset}
-				{(allies || minBaseDamage) && (
-					<FieldGrid columns={2}>
-						{allies}
-						{minBaseDamage}
-					</FieldGrid>
-				)}
+	// Wide enough, the timing and the targets sit beside the conditions.
+	<div className="grid gap-x-8 gap-y-4 xl:grid-cols-2" data-testid="encounter-picker-root">
+		<div className="flex min-w-0 flex-col gap-4">
+			<FieldSection title={i18n.t('settings_tab.encounter.groups.timing')} testId="encounter-timing">
+				<FieldGrid columns={2}>
+					{duration}
+					{execute}
+				</FieldGrid>
 			</FieldSection>
-		)}
-		{conditions}
-		{targetInputs}
-		<Button className="w-full" data-testid="advanced-button" onClick={onAdvancedClick}>
-			{i18n.t('settings_tab.encounter.advanced')}
-		</Button>
+			{(preset || allies || minBaseDamage) && (
+				<FieldSection title={i18n.t('settings_tab.encounter.groups.targets')} testId="encounter-targets">
+					{preset}
+					{(allies || minBaseDamage) && (
+						<FieldGrid columns={2}>
+							{allies}
+							{minBaseDamage}
+						</FieldGrid>
+					)}
+				</FieldSection>
+			)}
+			{targetInputs}
+			<div>
+				<Button variant="outline-secondary" size="sm" data-testid="advanced-button" onClick={onAdvancedClick}>
+					{i18n.t('settings_tab.encounter.advanced')}
+				</Button>
+			</div>
+		</div>
+		<div className="flex min-w-0 flex-col gap-4">{conditions}</div>
 	</div>
 );
 

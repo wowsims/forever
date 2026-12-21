@@ -34,10 +34,7 @@ export const BattleShout = {
 const BattleShoutOption: IconPickerStatOption = { config: BattleShout, stats: [Stat.StatAttackPower], ownerClass: Class.ClassWarrior };
 
 const strongerApplies = i18n.t('settings_tab.raid_buffs.stronger_applies');
-const strongestOf = (label: string, configs: StatOptionGroup['configs']): StatOptionGroup => ({
-	...statOptionGroup(label, configs, strongerApplies),
-	exclusive: true,
-});
+const strongestOf = (label: string, configs: StatOptionGroup['configs']): StatOptionGroup => statOptionGroup(label, configs, strongerApplies);
 
 // Debuffs
 // The raid's Puncture Armor field holds the weapon that procs it. Each weapon is an icon of its own that writes its

@@ -1,0 +1,82 @@
+import { BattleShout, BUFFS_CONFIG, DEBUFFS_CONFIG, GreaterBlessingOfWisdom } from '@features/settings/model/buffs_debuffs';
+import { isMultiIconOption } from '@features/settings/model/stat_options';
+import { APLRotation } from '@generated/proto/apl';
+import { Debuffs, RaidBuffs } from '@generated/proto/buffs';
+import { Stat } from '@generated/proto/common';
+import { ActionId } from '@sim/proto/action_id';
+import { UnitStat } from '@sim/proto/stats';
+import { renderWithHost } from '@testing/react';
+import { filled } from '@testing/sim/hooks';
+import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { StatOptionRows } from './StatOptionRows';
+
+vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
+
+const fillNames = () =>
+	vi.spyOn(ActionId.prototype, 'fill').mockImplementation(function (this: ActionId) {
+		return Promise.resolve(filled(this, this.itemId ? `Item ${this.itemId}` : `Spell ${this.spellId}`, 'icon.jpg'));
+	});
+
+const SPEC = {
+	autoRotation: () => APLRotation.create(),
+	epStats: [Stat.StatAttackPower],
+	displayStats: [UnitStat.fromStat(Stat.StatAttackPower)],
+	presets: { epWeights: [] },
+};
+
+beforeAll(() => serveDatabase());
+
+describe('StatOptionRows', () => {
+	// The minor armor debuffs share one category in the sim, so only the strongest applies.
+	it('offers a group whose debuffs do not stack as one list, and a pick turns the others off', async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		player.getRaid()!.setDebuffs(Debuffs.create({ faerieFire: true, curseOfRecklessness: true }));
+		fillNames();
+		const minorArmor = DEBUFFS_CONFIG.filter(
+			option => isMultiIconOption(option) && option.config.inputs.some(input => input.label?.startsWith('Puncture Armor')),
+		);
+		renderWithHost(<StatOptionRows options={minorArmor} />, host as unknown as Record<string, unknown>);
+
+		expect(screen.queryByRole('switch')).toBeNull();
+		await userEvent.click(await screen.findByRole('combobox'));
+		await userEvent.click(await screen.findByRole('option', { name: 'Puncture Armor (Rivenspike)' }));
+
+		const debuffs = player.getRaid()!.getDebuffs();
+		expect([debuffs.faerieFire, debuffs.curseOfRecklessness, debuffs.punctureArmor]).toEqual([false, false, 2]);
+	});
+
+	// Battle Shout's ranks add the Manual of Battle Shout VII (item 21298) and then Enhanced Battle Shout (spell 23563).
+	it("offers each talent rank of a grouped buff as an option, which sets the rank and turns the group's other buff off", async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		player.getRaid()!.setBuffs(RaidBuffs.create({ furiousHowl: true }));
+		fillNames();
+		const shouts = BUFFS_CONFIG.filter(option => isMultiIconOption(option) && option.config.inputs.includes(BattleShout));
+		renderWithHost(<StatOptionRows options={shouts} />, host as unknown as Record<string, unknown>);
+
+		await userEvent.click(await screen.findByRole('combobox'));
+		await userEvent.click(await screen.findByRole('option', { name: /Item 21298.*Spell 23563/ }));
+		expect([player.getRaid()!.getBuffs().battleShout, player.getRaid()!.getBuffs().furiousHowl]).toEqual([3, false]);
+
+		await userEvent.click(screen.getByRole('combobox'));
+		await userEvent.click(await screen.findByRole('option', { name: 'Battle Shout' }));
+		expect(player.getRaid()!.getBuffs().battleShout).toBe(1);
+	});
+
+	// Greater Blessing of Wisdom's second level is its Rank 2 spell, whose icon is the buff's own, so the list names it.
+	it('names a spell rank in the list and on the closed list', async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		fillNames();
+		const wisdom = BUFFS_CONFIG.filter(option => isMultiIconOption(option) && option.config.inputs.includes(GreaterBlessingOfWisdom));
+		renderWithHost(<StatOptionRows options={wisdom} />, host as unknown as Record<string, unknown>);
+
+		await userEvent.click(await screen.findByRole('combobox'));
+		await userEvent.click(await screen.findByRole('option', { name: 'Greater Blessing of Wisdom Rank 2' }));
+
+		expect(player.getBuffs().greaterBlessingOfWisdom).toBe(2);
+		expect(screen.getByRole('combobox').textContent).toBe('Greater Blessing of WisdomRank 2');
+	});
+});

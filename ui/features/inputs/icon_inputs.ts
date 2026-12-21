@@ -266,6 +266,7 @@ const rankedInput = <SpecType extends Spec, Message>(
 	{ ranks, fieldName, label }: RankedInputConfig<Message>,
 ): InputHelpers.TypedIconPickerConfig<Player<SpecType>, number> => ({
 	...make({ actionId: ranks[0].actionId, impId: ranks[1].actionId, fieldName, label }),
+	rankLabels: ranks.map(rank => rank.label),
 	labelTooltip: i18n.t('settings_tab.raid_buffs.rank_select_tooltip', { ranks: ranks.map(rank => rank.label).join(', ') }),
 });
 

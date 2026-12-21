@@ -1,38 +1,14 @@
-import { ConnectedMultiIconPicker } from '@features/inputs/components/ConnectedMultiIconPicker';
-import { clearMultiIconInputs } from '@features/settings/model/multi_icon';
 import type { IconPickerStatOption, RenderableStatOptions } from '@features/settings/model/stat_options';
-import i18n from '@i18n/config';
-import { usePlayer, useSim } from '@sim/context/SimHostContext';
-import { subscribeSimChange } from '@sim/state/subscriptions';
 import { useMemo } from 'react';
 
-import { StatOptionIcons } from '../StatOptionIcons';
+import { StatOptionRows } from '../OptionRows/StatOptionRows';
 
 export interface RaidBuffsProps {
 	options: ReadonlyArray<RenderableStatOptions>;
+	/** On/off options listed after the rest, such as the debuffs no stat filter covers. */
 	miscOptions: ReadonlyArray<IconPickerStatOption>;
 }
 
-export const RaidBuffs = ({ options, miscOptions }: RaidBuffsProps) => {
-	const player = usePlayer();
-	const sim = useSim();
-	const subscribe = subscribeSimChange(sim);
-	const miscConfig = useMemo(
-		() => ({ inputs: miscOptions.map(option => option.config), label: i18n.t('settings_tab.raid_buffs.misc.label') }),
-		[miscOptions],
-	);
-
-	return (
-		<>
-			<StatOptionIcons options={options} />
-			{miscOptions.length > 0 && (
-				<ConnectedMultiIconPicker
-					modObject={player}
-					config={miscConfig}
-					subscribe={subscribe}
-					onClear={() => clearMultiIconInputs(player, miscConfig)}
-				/>
-			)}
-		</>
-	);
-};
+export const RaidBuffs = ({ options, miscOptions }: RaidBuffsProps) => (
+	<StatOptionRows options={useMemo(() => [...options, ...miscOptions], [options, miscOptions])} />
+);

@@ -1,12 +1,14 @@
 import { createLink } from '@features/import-export/exporters/link';
 import { ConsumesPicker } from '@features/settings/components/ConsumesPicker';
-import { StatOptionIcons } from '@features/settings/components/StatOptionIcons';
+import { RaidBuffs } from '@features/settings/components/RaidBuffs';
 import { BUFFS_CONFIG, PARTY_BUFFS_CONFIG } from '@features/settings/model/buffs_debuffs';
+import { ArcaneIntellect } from '@features/settings/model/buffs_debuffs_auto_gen';
 import { relevantStatOptions, statOptionScope } from '@features/settings/model/stat_options';
 import { shownStats } from '@features/stat-filters/model/stat_filters';
 import { ConsumableType, ConsumesSpec, Stat, UnitStats } from '@generated/proto/common';
 import { Consumable } from '@generated/proto/db';
 import { IndividualSimSettings, StatFilters, UIDatabase } from '@generated/proto/ui';
+import i18n from '@i18n/config';
 import { SimSettingCategories } from '@sim/constants/sim_settings';
 import { ActionId } from '@sim/proto/action_id';
 import { LinkImportPrompt } from '@sim/state/link_import_prompt';
@@ -23,8 +25,6 @@ import warrior from './warrior/dps/spec';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
-// Arcane Intellect sits in the Intellect group, whose swatch is labelled by its key.
-const INTELLECT_GROUP = 'settings_tab.raid_buffs.intellect';
 const ELIXIR_OF_GREATER_AGILITY = Consumable.create({
 	id: 9187,
 	name: 'Elixir of Greater Agility',
@@ -69,23 +69,26 @@ describe('a shared build', () => {
 		});
 		const { container } = renderWithHost(
 			<>
-				<StatOptionIcons options={relevantStatOptions(BUFFS_CONFIG, warrior, shown)} />
+				<RaidBuffs options={relevantStatOptions(BUFFS_CONFIG, warrior, shown)} miscOptions={[]} />
 				<ConsumesPicker />
 			</>,
 			viewer.host as unknown as Record<string, unknown>,
 		);
-		const swatch = (selector: string) =>
+		// The options whose swatch carries the kept badge, each found by its icon's link.
+		const kept = (selector: string, href: string) =>
 			waitFor(() => {
-				const anchor = container.querySelector(selector);
-				expect(anchor).not.toBeNull();
-				return anchor!;
+				const option = [...container.querySelectorAll(selector)].find(element => element.querySelector(`a[href="${href}"]`));
+				expect(option?.querySelector('[data-testid="icon-swatch-kept"]')?.getAttribute('data-tooltip-content')).toBe(
+					i18n.t('stat_filters.kept_tooltip'),
+				);
+				return option!;
 			});
 
-		const buff = await swatch(`a[aria-label="${INTELLECT_GROUP}"]`);
+		// Arcane Intellect is the Intellect group's pick, with the Incense Candle.
+		const buff = await kept('[data-testid="option-slot"]', ActionId.makeSpellUrl(ArcaneIntellect.actionId!.spellId));
 		expect(buff.hasAttribute('data-active')).toBe(true);
-		expect(buff.parentElement!.hasAttribute('data-kept')).toBe(true);
-		const elixir = await swatch(`a[href="${ActionId.makeItemUrl(ELIXIR_OF_GREATER_AGILITY.id)}"]`);
-		expect(elixir.parentElement!.hasAttribute('data-kept')).toBe(true);
+		const elixir = await kept('[data-testid="option-slot"]', ActionId.makeItemUrl(ELIXIR_OF_GREATER_AGILITY.id));
+		expect(elixir.hasAttribute('data-active')).toBe(true);
 
 		const request = viewer.sim.makeRaidSimRequest();
 		expect(request.raid!.buffs!.arcaneIntellect).toBe(true);

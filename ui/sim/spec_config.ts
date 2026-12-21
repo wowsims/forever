@@ -47,8 +47,7 @@ export interface InputSection {
 	inputs: Array<InputConfig<Player<any>>>;
 }
 
-// An extra settings-tab section, declared as data. Core renders it (see
-// `SettingsTab.buildCustomSettingsSections`). A spec never builds DOM.
+// An extra Character tab section, declared as data. `CharacterTabBody` renders it. A spec never builds DOM.
 export interface CustomSection<SpecType extends Spec> {
 	// Stable identifier. Without a `className`, it doubles as the ContentBlock css
 	// class.
@@ -62,10 +61,8 @@ export interface CustomSection<SpecType extends Spec> {
 	className?: string;
 	// Hides the whole section when this evaluates to false.
 	when?: (player: Player<SpecType>) => boolean;
-	// Icon pickers, rendered into a group container above `inputs`.
+	// Icon inputs, rendered as rows above `inputs`: the ones with several choices as fields, the on/off ones as rows.
 	iconInputs?: Array<IconInputs.IconInputConfig<Player<SpecType>, any>>;
-	// Extra css class for that group container, the layout hook for the icon row.
-	iconGroupClassName?: string;
 	// Non-icon pickers, same shape as `otherInputs.inputs`.
 	inputs?: Array<InputConfig<Player<any>>>;
 }
@@ -178,7 +175,7 @@ export interface IndividualSimUIConfig<SpecType extends Spec> extends PlayerConf
 	// So enable it only where it is supported.
 	itemSwapSlots?: Array<ItemSlot>;
 
-	// Extra settings-tab sections, as data (e.g. Shaman totems).
+	// Extra Character tab sections, as data (e.g. the hunter's pet).
 	sections?: Array<CustomSection<SpecType>>;
 
 	encounterPicker: EncounterPickerConfig;

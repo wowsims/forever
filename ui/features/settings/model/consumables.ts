@@ -403,6 +403,9 @@ const turnedOnBySim = (player: Player<any>, config: (typeof OVERWRITING_BUFFS)[n
 const buffsOn = (player: Player<any>) =>
 	OVERWRITING_BUFFS.filter(buff => buff.config.getValue(player) || turnedOnBySim(player, buff.config)).map(buff => buff.grants);
 
+/** Whether the raid buffs that are on give as much of everything the consumable gives, whatever else is picked. */
+export const coveredByRaidBuffs = (player: Player<any>, consumable: Consumable): boolean => matchedBy(grantsOf(consumable).amounts, buffsOn(player));
+
 interface Overwritten {
 	tooltip: string;
 	// Whether the pick keeps some of what it grants while it loses the rest.

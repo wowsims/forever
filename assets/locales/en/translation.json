@@ -755,12 +755,28 @@
 			"click_clear": "Click to clear {{name}}"
 		}
 	},
+	"character_tab": {
+		"title": "Character"
+	},
+	"buffs_tab": {
+		"title": "Buffs & Consumes"
+	},
+	"encounter_tab": {
+		"title": "Encounter"
+	},
 	"settings_tab": {
 		"title": "Settings",
+		"rows": {
+			"none": "None",
+			"improved": "Improved",
+			"less": "One fewer",
+			"more": "One more",
+			"stat": "{{amount}} {{stat}}",
+			"all_resistances": "All Resistances"
+		},
 		"raid_buffs": {
 			"title": "Raid Buffs",
 			"tooltip": "Buffs provided by <strong>other</strong> party/raid members.",
-			"description": "All raid buffs/debuffs selected are assumed to be provided by other raid members than the simulated player.",
 			"misc": {
 				"label": "Misc",
 				"tooltip": "Miscellaneous raid buffs"
@@ -788,8 +804,7 @@
 		},
 		"party_buffs": {
 			"title": "Party Buffs",
-			"tooltip": "Buffs provided by <strong>other</strong> party members.",
-			"description": "All party buffs/debuffs selected are assumed to be provided by other raid members than the simulated player."
+			"tooltip": "Buffs provided by <strong>other</strong> party members."
 		},
 		"external_damage_cooldowns": {
 			"title": "External Damage Cooldowns",
@@ -1120,6 +1135,19 @@
 				"defensive": "Defensive"
 			},
 			"overwritten_tooltip": "{{stats}} overwritten by {{name}}",
+			"elixirs_and_scrolls": "Flask, elixirs & scrolls",
+			"other_stats": "Other stats",
+			"add_elixir": "Add an elixir or scroll",
+			"add_consumable": "Add a consumable",
+			"slots": {
+				"flask": "Flask",
+				"elixir": "Elixir",
+				"food": "Food",
+				"explosive": "Explosive",
+				"main_hand": "Main hand",
+				"off_hand": "Off hand",
+				"conjured": "Conjured"
+			},
 			"stun_immune_tooltip": "Immune: {{name}} (level {{level}}) ignores stuns, which includes this explosive's damage"
 		},
 		"healing_settings": {
@@ -3667,13 +3695,9 @@
 					"title": "Optimize enchants",
 					"body": "Let the sim choose your enchants for the best result. The cog next to it sets what it aims for."
 				},
-				"settings_tab": {
-					"title": "Settings",
-					"body": "Everything around your character for the sim: the fight, your race and professions, consumables, buffs and debuffs."
-				},
-				"encounter": {
-					"title": "Encounter",
-					"body": "The fight: how long it lasts, the target, and how much it varies."
+				"character_tab": {
+					"title": "Character",
+					"body": "Everything about your character besides gear and talents: race, professions and what only your spec has."
 				},
 				"player": {
 					"title": "Player",
@@ -3683,6 +3707,14 @@
 					"title": "Spec settings",
 					"body": "Fight settings only this spec has."
 				},
+				"settings_presets": {
+					"title": "Save your settings",
+					"body": "Load preset settings, or save your own and load them again later. The Buffs & Consumes tab lists the same ones."
+				},
+				"buffs_tab": {
+					"title": "Buffs & Consumes",
+					"body": "What you bring to the fight and what your raid gives you."
+				},
 				"consumables": {
 					"title": "Consumables",
 					"body": "Potions, flasks, food and the rest you bring to the fight."
@@ -3691,9 +3723,13 @@
 					"title": "Raid buffs and debuffs",
 					"body": "What your raid or party gives you, and the debuffs on the target."
 				},
-				"settings_presets": {
-					"title": "Save your settings",
-					"body": "Load a preset encounter or settings, or save your own and load them again later."
+				"encounter_tab": {
+					"title": "Encounter",
+					"body": "The fight you sim against, with preset and saved encounters beside it."
+				},
+				"encounter": {
+					"title": "Encounter",
+					"body": "The fight: how long it lasts, the target, and how much it varies."
 				},
 				"talents_tab": {
 					"title": "Talents",

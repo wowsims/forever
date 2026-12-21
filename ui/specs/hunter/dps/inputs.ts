@@ -210,7 +210,6 @@ export const WeavesMade = () =>
 export const PetSection: CustomSection<Spec.SpecHunter> = {
 	id: 'hunter-pet-settings',
 	title: i18n.t('settings_tab.other.pet_section.title'),
-	iconGroupClassName: 'grid grid-cols-2 gap-x-6 gap-y-2',
 	iconInputs: [PetTypeInput(), PetAttackSpeed(), CobraReflexes()],
 	inputs: [PetUptime()],
 };

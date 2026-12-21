@@ -521,7 +521,7 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - `bulkRunMode` is the mode a batch runs in. With power tools off a stored Builds runs as Gear, and a stored Drops
       stays Drops.
 - Gear and Drops hold the single sim's encounter picker (`SimEncounterPicker`) in the run card. A pick loads the
-  encounter into the sim (`loadEncounter`), so the Settings tab and the Single card show it too, and a tank takes a
+  encounter into the sim (`loadEncounter`), so the Encounter tab and the Single card show it too, and a tank takes a
   preset's healing model. The batch stores no encounter of its own.
     - The run sends the loaded encounter as `BulkSimOverrides.encounter` with no healing model. Its results and its
       step row name it as the picker does (`loadedEncounterSetup` in `run.ts`): the first preset or saved encounter it
@@ -925,7 +925,7 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
   tab disabled, with the hint to run a simulation as the tooltip. Compare encounters stays tied to power tools and two
   or more finished encounters.
 - The Batch tab waits for the sim (`useSimReady`) before it reads the database, and Simulate stays disabled until then.
-- **Builds column** (`BuildBundles`): a bundle is one gear set, one talents, one rotation and one Settings tab entry.
+- **Builds column** (`BuildBundles`): a bundle is one gear set, one talents, one rotation and one saved settings entry.
   It is the unit that runs.
     - The Current bundle (the live gear, talents, rotation and settings) heads the list, ticked by default. Unticked, it
       is stored as `current_unchecked`.
@@ -1048,7 +1048,7 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
   and keep those, as Gear and Drops do: their picker has already put a preset's model on the player.
 - `BulkSimOverrides.build` sets the talents, rotation and bonus stats. A Simple rotation also sends its own
   `hpPercentForDefensives` (as `player.cooldowns`), and an Auto or APL one keeps the live threshold.
-- `BulkSimOverrides.settings` is the Settings tab entry a request runs under. The current settings send none.
+- `BulkSimOverrides.settings` is the saved settings entry a request runs under. The current settings send none.
     - `applyBulkSettings` writes the fields `applySavedSettings` loads, with its defaults. The fields are raid, party
       and player buffs, debuffs, consumables, race, professions, item swap, reaction time, channel clip delay, facing,
       distance and healing model.

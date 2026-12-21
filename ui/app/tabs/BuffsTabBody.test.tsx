@@ -12,8 +12,8 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
-// Everything the tab mounts besides the buff and debuff sections. None of it is under test here.
-vi.mock('@features/encounter', () => ({ EncounterPicker: () => null, SavedEncounter: () => null }));
+// Everything the tabs mount besides the buff and debuff sections and the Character tab's custom sections. None of it is
+// under test here.
 vi.mock('@features/gear/components/SelectorModal', () => ({ SelectorModal: () => null }));
 vi.mock('../PresetConfigurationPicker', () => ({ PresetConfigurationPicker: () => null }));
 vi.mock('@sim/hooks/useSimReady', () => ({ useSimReady: () => true }));
@@ -37,7 +37,8 @@ vi.mock('@features/settings', () => ({
 }));
 
 let rendered: RenderableStatOptions[][] = [];
-const { SettingsTabBody } = await import('./SettingsTabBody');
+const { BuffsTabBody } = await import('./BuffsTabBody');
+const { CharacterTabBody } = await import('./CharacterTabBody');
 
 const SPEC = {
 	autoRotation: () => APLRotation.create(),
@@ -53,11 +54,15 @@ const SPEC = {
 
 beforeAll(() => serveDatabase());
 
-const setup = async (overrides: Partial<typeof SPEC> & { sections?: Array<{ id: string; title: string }> } = {}, simDisabled = false) => {
+const setup = async (
+	overrides: Partial<typeof SPEC> & { sections?: Array<{ id: string; title: string }> } = {},
+	simDisabled = false,
+	body = <BuffsTabBody />,
+) => {
 	const config = { ...SPEC, ...overrides };
 	const { sim, player } = await makeIndividualSim({ config });
 	rendered = [];
-	renderWithHost(<SettingsTabBody />, { sim, player, individualConfig: config, simDisabled, getStorageKey: (keyPart: string) => `test${keyPart}` });
+	renderWithHost(body, { sim, player, individualConfig: config, simDisabled, getStorageKey: (keyPart: string) => `test${keyPart}` });
 	return { sim, player };
 };
 
@@ -75,7 +80,7 @@ const showAll = async (slot: 'buffs' | 'debuffs') => {
 	});
 };
 
-describe('SettingsTabBody buff and debuff filters', () => {
+describe('BuffsTabBody buff and debuff filters', () => {
 	it('offers every buff once the buff filter shows every stat, and leaves the debuffs to their own filter', async () => {
 		await setup();
 		const [raidBuffs, , debuffs] = unpickedOfferCounts();
@@ -99,7 +104,7 @@ describe('SettingsTabBody buff and debuff filters', () => {
 	});
 });
 
-describe('SettingsTabBody sections', () => {
+describe('BuffsTabBody sections', () => {
 	const noPartyBuffStats = { displayStats: [], epStats: [Stat.StatStrength] };
 
 	it('shows Party Buffs while a party buff the filter hides is picked, and drops it once cleared', async () => {
@@ -125,17 +130,30 @@ describe('SettingsTabBody sections', () => {
 	});
 });
 
-describe('SettingsTabBody custom sections', () => {
+describe('CharacterTabBody custom sections', () => {
 	const sections = [
 		{ id: 'healing-settings', title: 'Healing Settings' },
 		{ id: 'healing-inputs', title: 'Healing Inputs' },
 	];
 	const customSections = () => [...document.querySelectorAll('[data-custom-section]')].map(node => node.getAttribute('data-custom-section'));
 
-	it('leaves the sections and the debuffs out with simulation disabled', async () => {
-		await setup({ sections }, true);
+	it('shows the sections in a sim', async () => {
+		await setup({ sections }, false, <CharacterTabBody />);
+
+		expect(customSections()).toEqual(['healing-settings', 'healing-inputs']);
+	});
+
+	it('leaves the sections out with simulation disabled', async () => {
+		await setup({ sections }, true, <CharacterTabBody />);
 
 		expect(customSections()).toEqual([]);
+	});
+});
+
+describe('BuffsTabBody with simulation disabled', () => {
+	it('leaves the debuffs out', async () => {
+		await setup({}, true);
+
 		expect(section('debuffs')).toBeNull();
 	});
 });

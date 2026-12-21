@@ -105,7 +105,7 @@ Two traps:
   the body checked against the union.
 - **A custom settings section is data, never DOM.** Declare it in `sections` as a `CustomSection`
   (`ui/sim/spec_config.ts`). `ui/features/settings/components/CustomSection/CustomSection.tsx` renders it from
-  `ui/app/tabs/SettingsTabBody.tsx` through the same path as the standard sections. `CursesSection` in
+  `ui/app/tabs/CharacterTabBody.tsx` through the same path as the standard sections. `CursesSection` in
   `ui/specs/warlock/dps/inputs.ts` is a worked example.
 
 ## Localization

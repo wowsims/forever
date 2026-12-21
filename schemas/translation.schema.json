@@ -2742,9 +2742,64 @@
 			"additionalProperties": false,
 			"required": ["title", "reforge_success", "gear_sets", "gear_picker", "preset_configurations", "upgrade_summary", "item_notices", "versus"]
 		},
+		"character_tab": {
+			"type": "object",
+			"properties": {
+				"title": {
+					"type": "string"
+				}
+			},
+			"additionalProperties": false,
+			"required": ["title"]
+		},
+		"buffs_tab": {
+			"type": "object",
+			"properties": {
+				"title": {
+					"type": "string"
+				}
+			},
+			"additionalProperties": false,
+			"required": ["title"]
+		},
+		"encounter_tab": {
+			"type": "object",
+			"properties": {
+				"title": {
+					"type": "string"
+				}
+			},
+			"additionalProperties": false,
+			"required": ["title"]
+		},
 		"settings_tab": {
 			"type": "object",
 			"properties": {
+				"rows": {
+					"type": "object",
+					"properties": {
+						"none": {
+							"type": "string"
+						},
+						"improved": {
+							"type": "string"
+						},
+						"less": {
+							"type": "string"
+						},
+						"more": {
+							"type": "string"
+						},
+						"stat": {
+							"type": "string"
+						},
+						"all_resistances": {
+							"type": "string"
+						}
+					},
+					"additionalProperties": false,
+					"required": ["none", "improved", "less", "more", "stat", "all_resistances"]
+				},
 				"title": {
 					"type": "string"
 				},
@@ -2755,9 +2810,6 @@
 							"type": "string"
 						},
 						"tooltip": {
-							"type": "string"
-						},
-						"description": {
 							"type": "string"
 						},
 						"misc": {
@@ -2838,7 +2890,6 @@
 					"required": [
 						"title",
 						"tooltip",
-						"description",
 						"misc",
 						"stats",
 						"attack_power",
@@ -2870,13 +2921,10 @@
 						},
 						"tooltip": {
 							"type": "string"
-						},
-						"description": {
-							"type": "string"
 						}
 					},
 					"additionalProperties": false,
-					"required": ["title", "tooltip", "description"]
+					"required": ["title", "tooltip"]
 				},
 				"external_damage_cooldowns": {
 					"type": "object",
@@ -3808,6 +3856,46 @@
 				"consumables": {
 					"type": "object",
 					"properties": {
+						"elixirs_and_scrolls": {
+							"type": "string"
+						},
+						"other_stats": {
+							"type": "string"
+						},
+						"add_elixir": {
+							"type": "string"
+						},
+						"add_consumable": {
+							"type": "string"
+						},
+						"slots": {
+							"type": "object",
+							"properties": {
+								"flask": {
+									"type": "string"
+								},
+								"elixir": {
+									"type": "string"
+								},
+								"food": {
+									"type": "string"
+								},
+								"explosive": {
+									"type": "string"
+								},
+								"main_hand": {
+									"type": "string"
+								},
+								"off_hand": {
+									"type": "string"
+								},
+								"conjured": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["flask", "elixir", "food", "explosive", "main_hand", "off_hand", "conjured"]
+						},
 						"title": {
 							"type": "string"
 						},
@@ -4041,7 +4129,9 @@
 						"scrolls",
 						"miscellaneous",
 						"overwritten_tooltip",
-						"stun_immune_tooltip"
+						"stun_immune_tooltip",
+						"elixirs_and_scrolls",
+						"slots"
 					]
 				},
 				"healing_settings": {
@@ -4905,7 +4995,8 @@
 				"player",
 				"saved_encounters",
 				"saved_settings",
-				"external_label"
+				"external_label",
+				"rows"
 			]
 		},
 		"talents_tab": {
@@ -14573,6 +14664,9 @@
 		"common",
 		"sim",
 		"gear_tab",
+		"character_tab",
+		"buffs_tab",
+		"encounter_tab",
 		"settings_tab",
 		"talents_tab",
 		"sim_sides",

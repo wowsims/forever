@@ -23,7 +23,7 @@ import { areaChoiceConfigs, creatureFamilyConfig, inWaterConfig, mobTypeConfig, 
 interface CountedFieldProps {
 	/** The player's bonuses that depend on the field. */
 	bonuses: ReadonlyArray<ConditionBonus & { active: boolean }>;
-	/** Left of the checkbox in place of the corner above the control. */
+	/** After the checkbox's label in place of the corner above the control. */
 	inline?: boolean;
 	children: ReactNode;
 }
@@ -35,7 +35,7 @@ const CountedField = ({ bonuses, inline = false, children }: CountedFieldProps) 
 	const text = i18n.t('settings_tab.encounter.condition_bonuses', { count, active });
 
 	return (
-		<div className="relative w-full min-w-0" data-testid="encounter-condition">
+		<div className={clsx('relative w-full min-w-0', inline && 'flex items-center gap-2')} data-testid="encounter-condition">
 			{children}
 			{count > 0 && (
 				<>
@@ -44,7 +44,7 @@ const CountedField = ({ bonuses, inline = false, children }: CountedFieldProps) 
 						size="xs"
 						rounded="xs"
 						tabIndex={0}
-						className={clsx('absolute focus-visible:focus-ring', inline ? 'top-1 right-8' : 'top-0 right-0 leading-tight')}
+						className={clsx('focus-visible:focus-ring', !inline && 'absolute top-0 right-0 leading-tight')}
 						testId="condition-bonus-count"
 						{...tooltipAnchorProps(tooltipId)}>
 						<span aria-hidden>{count}</span>

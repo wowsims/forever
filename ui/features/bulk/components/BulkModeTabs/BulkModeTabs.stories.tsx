@@ -12,7 +12,12 @@ const meta = {
 		modes: bulkMenuModes(false),
 		current: 'drops',
 		onPick: fn(),
-		settingsOpen: false,
+		settings: [
+			{ id: 'character-tab', label: 'Character' },
+			{ id: 'buffs-tab', label: 'Buffs & Consumes' },
+			{ id: 'encounter-tab', label: 'Encounter' },
+		],
+		openSettingsId: null,
 		onOpenSettings: fn(),
 	},
 	argTypes: {
@@ -33,14 +38,14 @@ export const Default: Story = {
 		const canvas = within(canvasElement);
 		await userEvent.click(canvas.getByTestId('bulk-mode-gear'));
 		await expect(args.onPick).toHaveBeenCalledWith('gear');
-		await userEvent.click(canvas.getByTestId('bulk-mode-settings'));
-		await expect(args.onOpenSettings).toHaveBeenCalled();
+		await userEvent.click(canvas.getByTestId('bulk-buffs-tab'));
+		await expect(args.onOpenSettings).toHaveBeenCalledWith('buffs-tab');
 	},
 };
 
 export const PowerTools: Story = { args: { modes: bulkMenuModes(true), current: 'builds' } };
 
-export const SettingsOpen: Story = { args: { settingsOpen: true } };
+export const SettingsOpen: Story = { args: { openSettingsId: 'buffs-tab' } };
 
 export const Dock: Story = {
 	args: { placement: 'bottom', className: 'h-12 w-full border-t border-border' },

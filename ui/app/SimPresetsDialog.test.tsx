@@ -11,7 +11,8 @@ vi.mock('./SimTabs', () => ({ useActiveSimTab: () => open.tab }));
 vi.mock('./GearPresets', () => ({ GearPresets: () => <p>gear presets</p> }));
 vi.mock('./PresetConfigurationPicker', () => ({ PresetConfigurationPicker: () => <p>build presets</p> }));
 vi.mock('./tabs/RotationTabBody', () => ({ RotationSidebar: () => <p>rotation presets</p> }));
-vi.mock('./tabs/SettingsTabBody', () => ({ SettingsPresets: () => <p>settings presets</p> }));
+vi.mock('./tabs/CharacterTabBody', () => ({ SettingsPresets: () => <p>settings presets</p> }));
+vi.mock('./tabs/EncounterTabBody', () => ({ EncounterPresets: () => <p>encounter presets</p> }));
 vi.mock('./tabs/TalentsTabBody', () => ({ TalentPresets: () => <p>talent presets</p> }));
 
 const selected = () => screen.getByRole('tab', { selected: true }).textContent;
@@ -25,6 +26,14 @@ describe('SimPresetsDialog', () => {
 		expect(screen.getByRole('tabpanel').textContent).toBe('talent presets');
 	});
 
+	it('opens on the settings presets from the Buffs & Consumes tab, which shares them with the Character tab', () => {
+		open.tab = 'buffs-tab';
+		render(<SimPresetsDialog open onOpenChange={() => {}} />);
+
+		expect(selected()).toBe(i18n.t('settings_tab.title'));
+		expect(screen.getByRole('tabpanel').textContent).toBe('settings presets');
+	});
+
 	it('opens on the builds from a tab with no presets column', () => {
 		open.tab = 'detailed-results-tab-tab';
 		render(<SimPresetsDialog open onOpenChange={() => {}} />);
@@ -32,7 +41,7 @@ describe('SimPresetsDialog', () => {
 		expect(selected()).toBe(i18n.t('sidebar.buttons.presets.builds'));
 	});
 
-	it('leaves the rotation out of a gear planner', () => {
+	it('leaves the encounter and the rotation out of a gear planner', () => {
 		host.simDisabled = true;
 		render(<SimPresetsDialog open onOpenChange={() => {}} />);
 

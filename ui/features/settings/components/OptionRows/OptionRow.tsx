@@ -1,0 +1,96 @@
+import type { overwrittenOf } from '@features/inputs/input';
+import type { ChoiceOption } from '@ui-kit/ChoiceField';
+import { Field, type ResolvedIcon } from '@ui-kit/Field';
+import { IconSwatch } from '@ui-kit/IconSwatch';
+import clsx from 'clsx';
+import type { ReactNode } from 'react';
+
+export interface OptionIconProps {
+	icon: ResolvedIcon | undefined;
+	/** The option is picked, which lights the swatch's border. */
+	active: boolean;
+	/** What overwrites the pick, shown on a corner badge. */
+	overwritten?: ReturnType<typeof overwrittenOf>;
+	/** Why a pick the stat filters hide is still offered, shown on a corner badge. */
+	kept?: string;
+}
+
+/**
+ * An option's icon, as the classic pickers draw it. Hovering it opens the spell's or the item's tooltip, a press on it
+ * goes nowhere, and its corner badges say what overwrites the pick or why it is kept.
+ */
+export const OptionIcon = ({ icon, active, overwritten, kept }: OptionIconProps) => (
+	<IconSwatch
+		icon={icon}
+		href={icon?.href}
+		navigate={false}
+		aria-label={icon?.name || undefined}
+		active={active}
+		className={active ? undefined : 'grayscale'}
+		keptTooltip={kept}
+		overwrittenTooltip={overwritten?.overwrittenTooltip}
+		overwrittenPartly={overwritten?.overwrittenPartly}
+	/>
+);
+
+/**
+ * Options laid out two to a line. Slots go one to a line on a phone, where a list two to a line leaves too little of its
+ * name; on/off rows (`rows`) stay two to a line. A hidden option renders nothing and takes no cell.
+ */
+export const OptionGrid = ({ children, rows = false, testId }: { children: ReactNode; rows?: boolean; testId?: string }) => (
+	<div className={clsx('grid grid-cols-2 gap-x-4 gap-y-2', !rows && 'max-md:grid-cols-1')} data-testid={testId}>
+		{children}
+	</div>
+);
+
+/**
+ * An option's name in a list, with what it gives after it in a muted tone, such as a food's "+30 Stamina". Where the
+ * row runs out of room, what it gives is cut short before the name.
+ */
+export const withDetail = (name: string, detail: string | undefined): ReactNode =>
+	detail ? (
+		<span className="flex min-w-0 items-center gap-2">
+			<span className="max-w-full shrink-0 truncate">{name}</span>
+			<span className="min-w-0 truncate text-muted">{detail}</span>
+		</span>
+	) : (
+		name
+	);
+
+/** The value of a slot list's "None" option. */
+export const NONE = 'none';
+
+/**
+ * A slot list's trigger: the picked option's name alone, as its icon stands beside the list. With nothing picked it
+ * shows the slot's name in place of "None", so the slot needs no label line above it.
+ */
+export const slotValue =
+	(label: string, name: (option: ChoiceOption<string>) => ReactNode = option => option.label) =>
+	(option: ChoiceOption<string>) => (
+		<span className={clsx('truncate', option.value === NONE && 'text-muted')}>{option.value === NONE ? label : name(option)}</span>
+	);
+
+export interface OptionSlotProps extends Omit<OptionIconProps, 'active'> {
+	/** Something is picked in the slot. */
+	active: boolean;
+	/** The slot's list, which names the slot while nothing is picked in it. */
+	children: ReactNode;
+	/** A label line above the slot, for a slot whose picks do not say what it is for, such as a sacrificed demon. */
+	label?: string;
+}
+
+/** One slot: the picked option's icon beside the list. */
+export const OptionSlot = ({ children, label, ...icon }: OptionSlotProps) => {
+	const row = (
+		<div className="flex w-full min-w-0 items-center gap-2" data-testid={label ? undefined : 'option-slot'} data-active={icon.active ? '' : undefined}>
+			<OptionIcon {...icon} />
+			<div className="min-w-0 flex-1">{children}</div>
+		</div>
+	);
+	if (!label) return row;
+	return (
+		<div className="min-w-0" data-testid="option-slot" data-active={icon.active ? '' : undefined}>
+			<Field label={label}>{row}</Field>
+		</div>
+	);
+};

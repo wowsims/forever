@@ -1,13 +1,9 @@
-import { EncounterPicker, SavedEncounter } from '@features/encounter';
-import { SelectorModal } from '@features/gear/components/SelectorModal';
-import { OpenSelectorModalContext, useSelectorModalState } from '@features/gear/hooks/useSelectorModal';
 import { inputPicked } from '@features/inputs/components/ConnectedIconEnumPicker';
-import { BuffSection, ConsumesFilters, ConsumesPicker, CustomSection, OtherSettings, PlayerSettings, RaidBuffs, SavedSettings } from '@features/settings';
+import { BuffSection, ConsumesFilters, ConsumesPicker, RaidBuffs } from '@features/settings';
 import * as BuffDebuffInputs from '@features/settings/model/buffs_debuffs';
 import { applyOwnerClassLabels, relevantStatOptions, type RenderableStatOptions, statOptionScope } from '@features/settings/model/stat_options';
 import { StatFilterPopover, useStatFilter } from '@features/stat-filters';
 import i18n from '@i18n/config';
-import { PresetConfigurationCategory } from '@sim/constants/preset_categories';
 import { usePlayer, useSimHost, useSpecConfig } from '@sim/context/SimHostContext';
 import { useSimReady } from '@sim/hooks/useSimReady';
 import type { Player } from '@sim/player/player';
@@ -18,23 +14,9 @@ import { TabPanelColumns } from '@ui-kit/TabPanelColumns';
 import { useMemo, useState } from 'react';
 import { useStore } from 'zustand';
 
-import { PresetConfigurationPicker } from '../PresetConfigurationPicker';
+import { SettingsPresets } from './CharacterTabBody';
 
-const SETTINGS_PRESETS = [PresetConfigurationCategory.Encounter, PresetConfigurationCategory.Settings];
-const GEAR_PLANNER_PRESETS = [PresetConfigurationCategory.Settings];
 const BUFF_OPTIONS = [...BuffDebuffInputs.BUFFS_CONFIG, ...BuffDebuffInputs.PARTY_BUFFS_CONFIG];
-
-/** The tab's presets column, which the narrow screen's presets dialog also shows. A gear planner runs no encounter. */
-export const SettingsPresets = () => {
-	const gearPlanner = useSimHost().simDisabled;
-	return (
-		<>
-			<PresetConfigurationPicker categories={gearPlanner ? GEAR_PLANNER_PRESETS : SETTINGS_PRESETS} />
-			{!gearPlanner && <SavedEncounter />}
-			<SavedSettings />
-		</>
-	);
-};
 const DEBUFF_OPTIONS = [...BuffDebuffInputs.DEBUFFS_CONFIG, ...BuffDebuffInputs.DEBUFFS_MISC_CONFIG];
 
 const anyOffered = (list: ReadonlyArray<RenderableStatOptions>, player: Player<any>) =>
@@ -98,64 +80,29 @@ const BuffSections = ({ gearPlanner }: { gearPlanner: boolean }) => {
 	);
 };
 
-export const SettingsTabBody = () => {
-	const host = useSimHost();
-	const config = useSpecConfig();
+export const BuffsTabBody = () => {
 	const ready = useSimReady();
-
-	const itemSwapSlots = config.itemSwapSlots || [];
-	const hasOtherSettings = config.otherInputs.inputs.length > 0 || itemSwapSlots.length > 0;
-	const selector = useSelectorModalState();
 	// With simulation disabled, only sections that change the character's stats are shown.
-	const gearPlanner = host.simDisabled;
+	const gearPlanner = useSimHost().simDisabled;
 
 	return (
-		<OpenSelectorModalContext value={selector.openTab}>
-			<TabPanelColumns.Left variant="settings-columns">
+		<>
+			<TabPanelColumns.Left>
 				<TabPanelColumns.Col>
 					{ready && (
-						<>
-							{!gearPlanner && (
-								<ContentBlock
-									rootDataAttributes={{ 'data-block': 'encounter-settings' }}
-									config={{ header: { title: i18n.t('settings_tab.encounter.title') } }}>
-									<EncounterPicker showExecuteProportion={config.encounterPicker.showExecuteProportion} />
-								</ContentBlock>
-							)}
-							<ContentBlock
-								rootDataAttributes={{ 'data-block': 'player-settings' }}
-								config={{ header: { title: i18n.t('settings_tab.player.title') } }}>
-								<PlayerSettings iconInputs={config.playerIconInputs} inputs={config.playerInputs?.inputs ?? []} />
-							</ContentBlock>
-						</>
-					)}
-				</TabPanelColumns.Col>
-				<TabPanelColumns.Col>
-					{ready && (
-						<>
-							{!gearPlanner && config.sections?.map(section => <CustomSection key={section.id} section={section} />)}
-							<ContentBlock
-								rootDataAttributes={{ 'data-block': 'consumes-settings' }}
-								config={{ header: { title: i18n.t('settings_tab.consumables.title') } }}
-								headerChildren={<ConsumesFilters />}>
-								<ConsumesPicker encounterConsumes={!gearPlanner} />
-							</ContentBlock>
-							{hasOtherSettings && (
-								<ContentBlock
-									rootDataAttributes={{ 'data-block': 'other-settings' }}
-									config={{ header: { title: i18n.t('settings_tab.other.title') } }}>
-									<OtherSettings inputs={config.otherInputs.inputs} itemSlots={itemSwapSlots} />
-								</ContentBlock>
-							)}
-						</>
+						<ContentBlock
+							rootDataAttributes={{ 'data-block': 'consumes-settings' }}
+							config={{ header: { title: i18n.t('settings_tab.consumables.title') } }}
+							headerChildren={<ConsumesFilters />}>
+							<ConsumesPicker encounterConsumes={!gearPlanner} />
+						</ContentBlock>
 					)}
 				</TabPanelColumns.Col>
 				<TabPanelColumns.Col testId="buff-settings">{ready && <BuffSections gearPlanner={gearPlanner} />}</TabPanelColumns.Col>
 			</TabPanelColumns.Left>
-			<TabPanelColumns.Right testId="settings-presets">
+			<TabPanelColumns.Right testId="buffs-presets">
 				<SettingsPresets />
 			</TabPanelColumns.Right>
-			<SelectorModal state={selector} id="item-swap-selector-modal" rail={false} />
-		</OpenSelectorModalContext>
+		</>
 	);
 };

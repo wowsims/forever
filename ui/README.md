@@ -251,8 +251,8 @@ the spec as an explicit type argument so `Player<Spec.SpecX>` callbacks keep the
 
 ### Custom settings sections
 
-A spec that needs an extra block on the settings tab declares it as a `CustomSection` in
-`sections`. `app/tabs/SettingsTabBody.tsx` renders each one through `<CustomSection>`
+A spec that needs an extra block on the Character tab declares it as a `CustomSection` in
+`sections`. `app/tabs/CharacterTabBody.tsx` renders each one through `<CustomSection>`
 (`@features/settings`) in a `ContentBlock`, with the same connected pickers the standard sections use:
 
 ```ts

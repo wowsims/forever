@@ -63,14 +63,12 @@ export const statOptionScope = (options: ReadonlyArray<PickerStatOptions>, confi
 	};
 };
 
-// Buffs the sim lets only one of apply, offered as one multi icon under a label for what they give.
+// Buffs the sim lets only one of apply, offered as one pick under a label for what they give.
 export interface StatOptionGroup {
 	groupLabel: string;
 	configs: ReadonlyArray<IconPickerStatOption['config']>;
-	// Shown on the group's icon, for a group whose inputs the label alone does not explain.
+	// Shown on the group's label, for a group whose inputs the label alone does not explain.
 	tooltip?: string;
-	// Picking one input clears the others.
-	exclusive?: boolean;
 }
 
 export const statOptionGroup = (label: string, configs: ReadonlyArray<IconPickerStatOption['config']>, tooltip?: string): StatOptionGroup => ({
@@ -82,10 +80,10 @@ export const statOptionGroup = (label: string, configs: ReadonlyArray<IconPicker
 const isGroupRow = (row: object): row is StatOptionGroup => 'groupLabel' in row;
 
 // Offered while any member is, tagged with every stat a member carries.
-const groupOf = (label: string, members: IconPickerStatOption[], tooltip?: string, exclusive?: boolean): MultiIconPickerStatOption => {
+const groupOf = (label: string, members: IconPickerStatOption[], tooltip?: string): MultiIconPickerStatOption => {
 	const inputs = members.map(member => member.config);
 	return {
-		config: { label, tooltip, exclusive, inputs, showWhen: player => inputs.some(input => !input.showWhen || input.showWhen(player)) },
+		config: { label, tooltip, inputs, showWhen: player => inputs.some(input => !input.showWhen || input.showWhen(player)) },
 		stats: [...new Set(members.flatMap(member => member.stats))],
 		members,
 	};
@@ -123,9 +121,7 @@ export function relevantStatOptions<OptionsType extends PickerStatOptions>(
 		if (config.excludeBuffDebuffInputs.includes(option.config)) return undefined;
 		const members = option.members.filter(member => !listed(config.excludeBuffDebuffInputs, member));
 		if (members.length === 0) return undefined;
-		return members.length === option.members.length
-			? option
-			: (groupOf(option.config.label ?? '', members, option.config.tooltip, option.config.exclusive) as OptionsType);
+		return members.length === option.members.length ? option : (groupOf(option.config.label ?? '', members, option.config.tooltip) as OptionsType);
 	};
 	const included = (option: OptionsType) =>
 		config.includeBuffDebuffInputs.includes(option.config) ||
@@ -183,7 +179,7 @@ export function inDisplayOrder(
 	};
 
 	const composed = rows.map(row => {
-		if (isGroupRow(row)) return groupOf(row.groupLabel, row.configs.map(member), row.tooltip, row.exclusive);
+		if (isGroupRow(row)) return groupOf(row.groupLabel, row.configs.map(member), row.tooltip);
 		if ('config' in row) return row;
 		return resolve(row);
 	});

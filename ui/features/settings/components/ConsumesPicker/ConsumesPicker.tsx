@@ -1,22 +1,25 @@
-import { ConnectedIconEnumPicker } from '@features/inputs/components/ConnectedIconEnumPicker';
-import { ConnectedIconPicker } from '@features/inputs/components/ConnectedIconPicker';
-import { ConnectedMultiIconPicker } from '@features/inputs/components/ConnectedMultiIconPicker';
-import type { MultiIconPickerConfig } from '@features/inputs/configs';
-import { consumableColumns, OVERWRITTEN_PICKER_FIELDS } from '@features/settings/model/consumables';
-import { clearMultiIconInputs } from '@features/settings/model/multi_icon';
+import { iconEnumPickerShown, valuePicked } from '@features/inputs/components/ConnectedIconEnumPicker/utils';
+import { OVERWRITTEN_PICKER_FIELDS } from '@features/settings/model/consumables';
 import i18n from '@i18n/config';
 import { usePlayer, useSim } from '@sim/context/SimHostContext';
+import { useActionIds } from '@sim/hooks/useActionIds';
 import { useSimStore } from '@sim/hooks/useSimStore';
 import { useStoreField } from '@sim/hooks/useStoreField';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import type { Player } from '@sim/player/player';
 import { Database } from '@sim/proto/database';
 import { CONSUMABLE_ORDER_FIELDS, consumableOrderOf, orderedByEp } from '@sim/settings/consumables';
-import { IconEnumPickerDirection, IconMenuCheckbox } from '@ui-kit/IconEnumPicker';
-import { IconRow } from '@ui-kit/IconRow';
-import { useMemo } from 'react';
+import { ChoiceField } from '@ui-kit/ChoiceField';
+import { FieldSection } from '@ui-kit/FieldSection';
+import { Switch } from '@ui-kit/Switch';
+import { type ReactNode, useMemo } from 'react';
 
-import { ConsumeRow } from './ConsumeRow';
+import { AddCategoryField, type Category, categoryOptions, CategoryRow, emptyCategories } from '../OptionRows/CategoryRow';
+import { ChoiceRow } from '../OptionRows/ChoiceRow';
+import { consumableStats } from '../OptionRows/consumable_stats';
+import { coveredByBuffs } from '../OptionRows/covered';
+import { NONE, OptionGrid, OptionSlot, withDetail } from '../OptionRows/OptionRow';
+import { ToggleRow } from '../OptionRows/ToggleRow';
 import { type ConsumeConfig, consumeConfigs, type ConsumeToggle } from './utils';
 
 export interface ConsumesPickerProps {
@@ -25,164 +28,208 @@ export interface ConsumesPickerProps {
 	encounterConsumes?: boolean;
 }
 
-const useOrderedToggles = (player: Player<any>, toggles: ReadonlyArray<ConsumeToggle>) => {
+type Row =
+	| { kind: 'choice'; config: ConsumeConfig; label?: string }
+	// `listed`: offered from the section's add list while it is off, so the row shows only while it is on.
+	| { kind: 'toggle'; config: ConsumeToggle; listed?: boolean }
+	| { kind: 'add-toggle'; toggles: ReadonlyArray<ConsumeToggle> }
+	| { kind: 'category'; configs: ReadonlyArray<ConsumeConfig>; label: string }
+	| { kind: 'add'; categories: ReadonlyArray<Category> };
+
+// A row reads as hidden while it offers nothing: no slot shown, or every option covered by the raid buffs that are on.
+const rowState = (row: Row, player: Player<any>): 'hidden' | 'empty' | 'picked' => {
+	switch (row.kind) {
+		// A stat's field shows only while something is picked in it; the add field offers the rest.
+		case 'category': {
+			const picked = row.configs.some(config => valuePicked(config, config.getValue(player)));
+			return picked && categoryOptions(player, row.configs).length ? 'picked' : 'hidden';
+		}
+		case 'add':
+			return emptyCategories(player, row.categories).length ? 'empty' : 'hidden';
+		case 'add-toggle':
+			return addable(row.toggles, player).length ? 'empty' : 'hidden';
+		case 'choice': {
+			if (!iconEnumPickerShown(row.config, player) || !categoryOptions(player, [row.config]).length) return 'hidden';
+			return valuePicked(row.config, row.config.getValue(player)) ? 'picked' : 'empty';
+		}
+		case 'toggle': {
+			const shown = row.config.actionId != null && (!row.config.showWhen || row.config.showWhen(player));
+			const picked = valuePicked(row.config, row.config.getValue(player));
+			if (!shown || (!picked && coveredByBuffs(player, row.config.consumable.id))) return 'hidden';
+			return picked ? 'picked' : 'empty';
+		}
+	}
+};
+
+// The section's on/off consumables its add list offers: shown, off, and not covered by the raid buffs that are on.
+const addable = (toggles: ReadonlyArray<ConsumeToggle>, player: Player<any>) =>
+	toggles.filter(config => rowState({ kind: 'toggle', config }, player) === 'empty');
+
+/** One list of a section's on/off consumables that are off. A pick turns it on, and its own row then shows it. */
+const AddToggleField = ({ player, toggles }: { player: Player<any>; toggles: ReadonlyArray<ConsumeToggle> }) => {
+	const offered = addable(toggles, player);
+	const icons = useActionIds(offered.map(config => config.actionId ?? undefined));
+	if (!offered.length) return null;
+	const label = i18n.t('settings_tab.consumables.add_consumable');
+	return (
+		<OptionSlot icon={undefined} active={false}>
+			<ChoiceField<string>
+				className="w-full"
+				ariaLabel={label}
+				value={NONE}
+				placeholder={<span className="text-muted">{label}</span>}
+				options={offered.map((config, index) => ({
+					value: String(index),
+					label: withDetail(config.label ?? icons[index]?.name ?? '', consumableStats(config.consumable.id)),
+					icon: icons[index],
+				}))}
+				onChange={next => offered[Number(next)].setValue(player, true)}
+			/>
+		</OptionSlot>
+	);
+};
+
+interface SectionProps {
+	title: string;
+	rows: ReadonlyArray<Row>;
+	after?: ReactNode;
+}
+
+/**
+ * A heading over the section's slots and then its on/off consumables, each kind in a grid. The section hides while none
+ * of its rows offers anything; the rows stay mounted, as they zero a hidden pick.
+ */
+const Section = ({ title, rows, after }: SectionProps) => {
+	const player = usePlayer();
+	const states = useStoreSubscribe(useStoreField(OVERWRITTEN_PICKER_FIELDS)!, () => rows.map(row => rowState(row, player)).join(',')).split(',');
+	const render = (row: Row, index: number) => {
+		switch (row.kind) {
+			case 'category':
+				return <CategoryRow key={index} player={player} configs={row.configs} label={row.label} onlyPicked />;
+			case 'add':
+				return <AddCategoryField key={index} player={player} categories={row.categories} label={i18n.t('settings_tab.consumables.other_stats')} />;
+			case 'choice':
+				return <ChoiceRow key={index} player={player} config={row.config} label={row.label} hideCovered detail={consumableStats} />;
+			case 'add-toggle':
+				return <AddToggleField key={index} player={player} toggles={row.toggles} />;
+			case 'toggle':
+				return (
+					<ToggleRow
+						key={index}
+						player={player}
+						config={row.config}
+						hideWhenOff={row.listed || states[index] === 'hidden'}
+						detail={consumableStats(row.config.consumable.id)}
+					/>
+				);
+		}
+	};
+	const slots = rows.flatMap((row, index) => (row.kind === 'toggle' ? [] : [render(row, index)]));
+	const toggles = rows.flatMap((row, index) => (row.kind === 'toggle' ? [render(row, index)] : []));
+	return (
+		<div hidden={!states.some(state => state !== 'hidden')} data-testid="consumes-section">
+			<FieldSection title={title}>
+				{slots.length > 0 && <OptionGrid>{slots}</OptionGrid>}
+				{toggles.length > 0 && <OptionGrid rows>{toggles}</OptionGrid>}
+				{after}
+			</FieldSection>
+		</div>
+	);
+};
+
+/**
+ * The elixir and scroll slots by the stat they give, in the order the elixirs list them: a field for each stat with a
+ * pick, then one list that adds a pick to any other.
+ */
+const byStat = (configs: ReadonlyArray<ConsumeConfig>): Array<Row> => {
+	const labels: Array<string> = [];
+	const groups = new Map<string, Array<ConsumeConfig>>();
+	for (const config of configs) {
+		const label = config.tooltip || i18n.t('settings_tab.consumables.slots.elixir');
+		if (!groups.has(label)) {
+			groups.set(label, []);
+			labels.push(label);
+		}
+		groups.get(label)!.push(config);
+	}
+	const categories = labels.map(label => ({ label, configs: groups.get(label)! }));
+	return [...categories.map((category): Row => ({ kind: 'category', ...category })), { kind: 'add', categories }];
+};
+
+const useOrdered = (player: Player<any>, toggles: ReadonlyArray<ConsumeToggle>) => {
 	const order = useStoreSubscribe(useStoreField(CONSUMABLE_ORDER_FIELDS)!, () => consumableOrderOf(player));
 	return useMemo(() => orderedByEp(toggles, toggle => toggle.consumable, order), [toggles, order]);
 };
 
-const Toggles = ({ player, toggles }: { player: Player<any>; toggles: ReadonlyArray<ConsumeToggle> }) =>
-	useOrderedToggles(player, toggles).map(config => <ConnectedIconPicker key={config.actionId.itemId} modObject={player} config={config} />);
+const choice = (config: ConsumeConfig, label?: string): Row => ({ kind: 'choice', config, label: label ?? config.tooltip });
+const toggle = (config: ConsumeToggle): Row => ({ kind: 'toggle', config });
+// A long run of rarely picked consumables: a row for each one that is on, and one list that adds the rest.
+const listed = (toggles: ReadonlyArray<ConsumeToggle>): Array<Row> => [
+	...toggles.map((config): Row => ({ kind: 'toggle', config, listed: true })),
+	{ kind: 'add-toggle', toggles },
+];
+const slot = (key: string) => i18n.t(`settings_tab.consumables.slots.${key}`);
+const title = (key: string) => i18n.t(`settings_tab.consumables.${key}.title`);
 
-// The toggles behind one icon, which opens below on a menu of them, as the pickers beside it do.
-interface MultiToggleProps {
-	player: Player<any>;
-	toggles: ReadonlyArray<ConsumeToggle>;
-	tooltip: string;
-	testId: string;
-}
-
-const MultiToggle = ({ player, toggles, tooltip, testId }: MultiToggleProps) => {
-	// The overwritten fields too, so the trigger's badge follows the raid buffs.
-	const subscribe = useStoreField(OVERWRITTEN_PICKER_FIELDS)!;
-	const ordered = useOrderedToggles(player, toggles);
-	const config = useMemo<MultiIconPickerConfig<Player<any>>>(() => {
-		const offered = (p: Player<any>) => ordered.filter(toggle => !toggle.showWhen || toggle.showWhen(p)).length;
-		return {
-			inputs: ordered,
-			tooltip,
-			direction: IconEnumPickerDirection.Vertical,
-			numColumns: p => consumableColumns(offered(p)),
-			showWhen: p => offered(p) > 0,
-		};
-	}, [ordered, tooltip]);
-	return (
-		<ConnectedMultiIconPicker
-			modObject={player}
-			config={config}
-			subscribe={subscribe}
-			onClear={() => clearMultiIconInputs(player, config)}
-			testId={testId}
-		/>
-	);
-};
-
-// The food menu's last row, which also offers the outclassed foods.
-const ShowAllFood = () => {
-	const sim = useSim();
-	return (
-		<IconMenuCheckbox checked={useSimStore('filters').showAllFood} onCheckedChange={showAllFood => sim.setFilters({ ...sim.getFilters(), showAllFood })}>
-			{i18n.t('settings_tab.consumables.filters.show_all_food')}
-		</IconMenuCheckbox>
-	);
-};
-
-const Pickers = ({ player, configs }: { player: Player<any>; configs: ReadonlyArray<ConsumeConfig> }) =>
-	configs.map((config, i) => <ConnectedIconEnumPicker key={i} modObject={player} config={config} />);
-
-export interface ImbueRowsProps {
-	player: Player<any>;
-	/** The main hand's and the off hand's pick. */
-	imbues: [ConsumeConfig, ConsumeConfig];
-	weaponImbues: [ConsumeConfig, ConsumeConfig];
-	imbueTestId: string;
-	weaponImbueTestId: string;
-}
-
-export const ImbueRows = ({ player, imbues, weaponImbues, imbueTestId, weaponImbueTestId }: ImbueRowsProps) => (
-	<>
-		<ConsumeRow name="imbue" configs={imbues}>
-			<IconRow className="justify-end" data-testid={imbueTestId}>
-				<Pickers player={player} configs={imbues} />
-			</IconRow>
-		</ConsumeRow>
-		<ConsumeRow name="weaponImbue" configs={weaponImbues}>
-			<IconRow className="justify-end" data-testid={weaponImbueTestId}>
-				<Pickers player={player} configs={weaponImbues} />
-			</IconRow>
-		</ConsumeRow>
-	</>
-);
-
+/**
+ * Every consumable slot by section. A slot is a field whose list names each option, an on/off consumable a tile, and
+ * one stat's elixirs and scrolls share a field (`CategoryRow`).
+ */
 export const ConsumesPicker = ({ encounterConsumes = true }: ConsumesPickerProps) => {
 	const player = usePlayer() as Player<any>;
+	const sim = useSim();
 	const configs = useMemo(() => consumeConfigs(player, Database.getSync()), [player]);
-	// Three columns, so the checkbox label fits beside its box.
-	const food = useMemo(() => ({ ...configs.food, numColumns: 3, footer: <ShowAllFood /> }), [configs]);
+	const showAllFood = useSimStore('filters').showAllFood;
+	const explosiveExtras = useOrdered(player, configs.explosiveExtras);
+	const holiday = useOrdered(player, configs.holiday);
+	const miscOffensive = useOrdered(player, configs.miscOffensive);
+	const miscDefensive = useOrdered(player, configs.miscDefensive);
 
 	return (
-		<div className="grid gap-2 max-lg:grid-cols-3 max-md:grid-cols-1">
+		<div className="flex flex-col gap-4" data-testid="consumes-picker">
 			{encounterConsumes && (
-				<ConsumeRow name="potions" configs={[configs.offensivePotion, configs.defensivePotion, configs.resourcePotion, configs.conjured]}>
-					<IconRow className="justify-end" data-testid="consumes-potions">
-						<ConnectedIconEnumPicker modObject={player} config={configs.offensivePotion} />
-						<ConnectedIconEnumPicker modObject={player} config={configs.defensivePotion} />
-						<ConnectedIconEnumPicker modObject={player} config={configs.resourcePotion} />
-						<ConnectedIconEnumPicker modObject={player} config={configs.conjured} />
-					</IconRow>
-				</ConsumeRow>
+				<Section
+					title={title('potions')}
+					rows={[
+						choice(configs.offensivePotion),
+						choice(configs.defensivePotion),
+						choice(configs.resourcePotion),
+						choice(configs.conjured, slot('conjured')),
+					]}
+				/>
 			)}
-			<ConsumeRow name="elixirs" configs={[configs.flask, ...configs.elixirs]}>
-				<IconRow className="justify-end">
-					<ConnectedIconEnumPicker modObject={player} config={configs.flask} testId="consumes-flasks" />
-					<Pickers player={player} configs={configs.elixirs} />
-				</IconRow>
-			</ConsumeRow>
-			<ConsumeRow name="scrolls" configs={configs.scrolls}>
-				<IconRow className="justify-end" data-testid="consumes-scrolls">
-					<Pickers player={player} configs={configs.scrolls} />
-				</IconRow>
-			</ConsumeRow>
-			<ConsumeRow name="food" configs={[configs.food, ...(configs.dragonbreathChili ? [configs.dragonbreathChili] : []), ...configs.foodGroups]}>
-				<IconRow className="justify-end" data-testid="consumes-food">
-					<ConnectedIconEnumPicker modObject={player} config={food} />
-					{configs.dragonbreathChili && <ConnectedIconPicker modObject={player} config={configs.dragonbreathChili} />}
-					<Pickers player={player} configs={configs.foodGroups} />
-				</IconRow>
-			</ConsumeRow>
-			{encounterConsumes && (
-				<ConsumeRow name="engineering" configs={[configs.explosive, ...configs.explosiveExtras]}>
-					<IconRow className="justify-end" data-testid="consumes-engi">
-						<ConnectedIconEnumPicker modObject={player} config={configs.explosive} />
-						<Toggles player={player} toggles={configs.explosiveExtras} />
-					</IconRow>
-				</ConsumeRow>
-			)}
-			<ImbueRows
-				player={player}
-				imbues={[configs.mhImbue, configs.ohImbue]}
-				weaponImbues={[configs.mhWeaponImbue, configs.ohWeaponImbue]}
-				imbueTestId="consumes-imbue"
-				weaponImbueTestId="consumes-weapon-imbue"
+			<Section
+				title={i18n.t('settings_tab.consumables.elixirs_and_scrolls')}
+				rows={[choice(configs.flask, slot('flask')), ...byStat([...configs.elixirs, ...configs.scrolls])]}
 			/>
-			<ConsumeRow name="holiday" configs={[...configs.holidayGroups, ...configs.holiday]}>
-				<IconRow className="justify-end" data-testid="consumes-holiday">
-					<Pickers player={player} configs={configs.holidayGroups} />
-					<Toggles player={player} toggles={configs.holiday} />
-				</IconRow>
-			</ConsumeRow>
-			<ConsumeRow
-				name="miscellaneous"
-				configs={[...configs.miscGroups, ...(encounterConsumes ? [...configs.miscOffensive, ...configs.miscDefensive] : [])]}>
-				<IconRow className="justify-end" data-testid="consumes-misc">
-					<Pickers player={player} configs={configs.miscGroups} />
-					{encounterConsumes && (
-						<>
-							<MultiToggle
-								player={player}
-								toggles={configs.miscOffensive}
-								tooltip={i18n.t('settings_tab.consumables.miscellaneous.offensive')}
-								testId="consumes-misc-offensive"
-							/>
-							<MultiToggle
-								player={player}
-								toggles={configs.miscDefensive}
-								tooltip={i18n.t('settings_tab.consumables.miscellaneous.defensive')}
-								testId="consumes-misc-defensive"
-							/>
-						</>
-					)}
-				</IconRow>
-			</ConsumeRow>
+			<Section
+				title={title('food')}
+				rows={[
+					choice(configs.food, slot('food')),
+					...(configs.dragonbreathChili ? [toggle(configs.dragonbreathChili)] : []),
+					...configs.foodGroups.map(config => choice(config)),
+				]}
+				after={
+					<div className="flex justify-end">
+						<Switch
+							size="sm"
+							label={i18n.t('settings_tab.consumables.filters.show_all_food')}
+							value={showAllFood}
+							onChange={next => sim.setFilters({ ...sim.getFilters(), showAllFood: next })}
+						/>
+					</div>
+				}
+			/>
+			{encounterConsumes && (
+				<Section title={title('engineering')} rows={[choice(configs.explosive, slot('explosive')), ...explosiveExtras.map(toggle)]} />
+			)}
+			<Section title={title('imbue')} rows={[choice(configs.mhImbue, slot('main_hand')), choice(configs.ohImbue, slot('off_hand'))]} />
+			<Section title={title('weaponImbue')} rows={[choice(configs.mhWeaponImbue, slot('main_hand')), choice(configs.ohWeaponImbue, slot('off_hand'))]} />
+			<Section title={title('holiday')} rows={[...configs.holidayGroups.map(config => choice(config)), ...holiday.map(toggle)]} />
+			<Section
+				title={title('miscellaneous')}
+				rows={[...configs.miscGroups.map(config => choice(config)), ...(encounterConsumes ? listed([...miscOffensive, ...miscDefensive]) : [])]}
+			/>
 		</div>
 	);
 };
