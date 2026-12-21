@@ -6,4 +6,6 @@
 - Evidence: not needed: a sim design choice
 
 An APL value reads `unit.ReactionTime` when the value runs, never a copy taken when the rotation is built. With a
-reaction range (`reaction_time_max_ms`), each rotation pass draws a new reaction time.
+reaction range (`reaction_time_max_ms`), each rotation pass draws a new reaction time. If an event sets the next look a
+reaction time after it, that look reads the same reaction and draws none. So a value with `include_reaction_time` sees
+the event at that look.
