@@ -336,6 +336,7 @@ var RaidBossDrops = []BossLoot{
 			279484, // Shawl of the Seventh Vision
 			279485, // Gloves of Unbound Thought
 			279486, // Dynastic Breastplate
+			272403, // Valiant's Waistguard
 		},
 	},
 	{
