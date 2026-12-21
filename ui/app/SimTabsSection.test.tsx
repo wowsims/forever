@@ -28,9 +28,8 @@ vi.mock('@features/bulk/model/run/run', () => ({ runBulkBatch: vi.fn() }));
 vi.mock('@features/settings/hooks/useCurrentSettings', () => ({ useCurrentSettings: () => null }));
 vi.mock('@features/results/components/DetailedResults', () => ({ DetailedResults: () => null }));
 vi.mock('./tabs/GearTabBody', () => ({ GearTabBody: () => null }));
-vi.mock('./tabs/CharacterTabBody', () => ({ CharacterTabBody: () => null }));
+vi.mock('./tabs/SettingsTabBody', () => ({ SettingsTabBody: () => null }));
 vi.mock('./tabs/BuffsTabBody', () => ({ BuffsTabBody: () => null }));
-vi.mock('./tabs/EncounterTabBody', () => ({ EncounterTabBody: () => null }));
 vi.mock('./tabs/TalentsTabBody', () => ({ TalentsTabBody: () => null }));
 vi.mock('./tabs/RotationTabPane', () => ({ RotationTabPane: () => null }));
 // The batch pane is its run panel alone, where the mode shows, under the Builds plan the pane provides.
@@ -163,7 +162,7 @@ describe('SimTabsSection side switch', () => {
 		expect(sideButton('upgrades').getAttribute('aria-pressed')).toBe('true');
 		expect(openPanelId()).toBe(BULK_TAB_ID);
 		expect(screen.queryByTestId('sim-tabs')).toBeNull();
-		expect(modeTabs()).toEqual(['bulk-mode-drops', 'bulk-mode-gear', 'bulk-character-tab', 'bulk-buffs-tab', 'bulk-encounter-tab']);
+		expect(modeTabs()).toEqual(['bulk-mode-drops', 'bulk-mode-gear', 'bulk-settings-tab', 'bulk-buffs-tab']);
 		expect(groups()).toEqual(['bulk-settings-group-enchants-trigger', 'bulk-settings-group-freezes-trigger']);
 	});
 
@@ -222,7 +221,7 @@ describe('SimTabsSection Upgrades modes', () => {
 	it('offers Builds with power tools on and opens the run card alone from it', async () => {
 		const player = mount({ powerTools: true });
 		await click(sideButton('upgrades'));
-		expect(modeTabs()).toEqual(['bulk-mode-drops', 'bulk-mode-gear', 'bulk-mode-builds', 'bulk-character-tab', 'bulk-buffs-tab', 'bulk-encounter-tab']);
+		expect(modeTabs()).toEqual(['bulk-mode-drops', 'bulk-mode-gear', 'bulk-mode-builds', 'bulk-settings-tab', 'bulk-buffs-tab']);
 
 		await click(screen.getByTestId('bulk-mode-builds'));
 
@@ -238,7 +237,7 @@ describe('SimTabsSection Upgrades modes', () => {
 		act(() => patchBulkState(player, { mode: 'builds' }));
 		await click(sideButton('upgrades'));
 
-		expect(modeTabs()).toEqual(['bulk-mode-drops', 'bulk-mode-gear', 'bulk-character-tab', 'bulk-buffs-tab', 'bulk-encounter-tab']);
+		expect(modeTabs()).toEqual(['bulk-mode-drops', 'bulk-mode-gear', 'bulk-settings-tab', 'bulk-buffs-tab']);
 		expect(groups()).toEqual(['bulk-settings-group-enchants-trigger', 'bulk-settings-group-freezes-trigger']);
 
 		act(() => patchSlice(player.sim.store, 'ui', { showPowerTools: true }));

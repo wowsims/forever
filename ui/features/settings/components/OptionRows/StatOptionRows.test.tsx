@@ -1,4 +1,4 @@
-import { BattleShout, BUFFS_CONFIG, DEBUFFS_CONFIG, GreaterBlessingOfWisdom } from '@features/settings/model/buffs_debuffs';
+import { BattleShout, BUFFS_CONFIG, DEBUFFS_CONFIG, GreaterBlessingOfWisdom, ManaTideTotem } from '@features/settings/model/buffs_debuffs';
 import { isMultiIconOption } from '@features/settings/model/stat_options';
 import { APLRotation } from '@generated/proto/apl';
 import { Debuffs, RaidBuffs } from '@generated/proto/buffs';
@@ -13,6 +13,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { StatOptionRows } from './StatOptionRows';
+import { ToggleRow } from './ToggleRow';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
@@ -78,5 +79,19 @@ describe('StatOptionRows', () => {
 
 		expect(player.getBuffs().greaterBlessingOfWisdom).toBe(2);
 		expect(screen.getByRole('combobox').textContent).toBe('Greater Blessing of WisdomRank 2');
+	});
+
+	// Mana Tide Totems counts the totems, up to 4, and has no improving talents.
+	it('shows a capped count as one, which counts up to its cap', async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		fillNames();
+		renderWithHost(<ToggleRow player={player} config={ManaTideTotem} />, host as unknown as Record<string, unknown>);
+
+		await userEvent.click(await screen.findByRole('switch'));
+		expect(screen.queryByRole('button', { name: 'Improved' })).toBeNull();
+		const more = screen.getByRole('button', { name: 'settings_tab.rows.more' });
+		for (let count = 1; count < 4; count++) await userEvent.click(more);
+		expect(player.getParty()!.getBuffs().manaTideTotems).toBe(4);
+		expect((more as HTMLButtonElement).disabled).toBe(true);
 	});
 });

@@ -11,7 +11,6 @@ import { subscribeEncounterField } from '@sim/state/subscriptions';
 import { Field } from '@ui-kit/Field';
 import { FieldGrid } from '@ui-kit/FieldGrid';
 import { FieldSection } from '@ui-kit/FieldSection';
-import clsx from 'clsx';
 import { type ReactNode, useMemo } from 'react';
 
 import { useShownTargetInputs } from '../../hooks/useShownTargetInputs';
@@ -50,7 +49,8 @@ export interface TargetPickerViewProps {
 const SECTION_TEST_ID = 'target-picker-section';
 
 export const TargetPickerView = ({ identity, inputs, identityFlags, defenses, resistances, attacks, attackFlags }: TargetPickerViewProps) => (
-	<Field testId="target-picker-root" className={clsx('grid grid-cols-1 gap-4', attacks ? 'xl:grid-cols-3' : 'xl:grid-cols-2')}>
+	// One group under the other, as the targets have a column of their own on the Settings tab.
+	<Field testId="target-picker-root" className="grid grid-cols-1 gap-4">
 		<FieldSection title={i18n.t('settings_tab.encounter.target')} flags={identityFlags} testId={SECTION_TEST_ID}>
 			<FieldGrid>{identity}</FieldGrid>
 			{inputs}

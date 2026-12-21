@@ -60,7 +60,6 @@ const meta = {
 			/>
 		),
 		targetInputs: <EncounterOptions encounter={makeStoryEncounter([makeDynamicBossTarget()])} />,
-		onAdvancedClick: fn(),
 	},
 	argTypes: {
 		duration: { control: false },

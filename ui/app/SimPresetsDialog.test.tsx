@@ -11,8 +11,7 @@ vi.mock('./SimTabs', () => ({ useActiveSimTab: () => open.tab }));
 vi.mock('./GearPresets', () => ({ GearPresets: () => <p>gear presets</p> }));
 vi.mock('./PresetConfigurationPicker', () => ({ PresetConfigurationPicker: () => <p>build presets</p> }));
 vi.mock('./tabs/RotationTabBody', () => ({ RotationSidebar: () => <p>rotation presets</p> }));
-vi.mock('./tabs/CharacterTabBody', () => ({ SettingsPresets: () => <p>settings presets</p> }));
-vi.mock('./tabs/EncounterTabBody', () => ({ EncounterPresets: () => <p>encounter presets</p> }));
+vi.mock('./tabs/SettingsTabBody', () => ({ SettingsPresets: () => <p>settings presets</p>, EncounterPresets: () => <p>encounter presets</p> }));
 vi.mock('./tabs/TalentsTabBody', () => ({ TalentPresets: () => <p>talent presets</p> }));
 
 const selected = () => screen.getByRole('tab', { selected: true }).textContent;
@@ -26,7 +25,7 @@ describe('SimPresetsDialog', () => {
 		expect(screen.getByRole('tabpanel').textContent).toBe('talent presets');
 	});
 
-	it('opens on the settings presets from the Buffs & Consumes tab, which shares them with the Character tab', () => {
+	it('opens on the settings presets from the Buffs & Consumes tab, which shares them with the Settings tab', () => {
 		open.tab = 'buffs-tab';
 		render(<SimPresetsDialog open onOpenChange={() => {}} />);
 

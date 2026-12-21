@@ -11,7 +11,7 @@ import { ChoiceField, type ChoiceOption, UnitIcon } from '@ui-kit/ChoiceField';
 import { type ReactNode, useMemo } from 'react';
 
 import { NONE, OptionSlot, slotValue } from './OptionRow';
-import { rankSuffix } from './ranks';
+import { isCount, rankSuffix } from './ranks';
 import { RankControls, ToggleKeeper } from './ToggleRow';
 
 type ToggleConfig = IconPickerConfig<Player<any>, any>;
@@ -21,7 +21,7 @@ const pickedIn = (player: Player<any>, inputs: ReadonlyArray<ToggleConfig>) => i
 
 // The levels a pick in the list sets: a buff with spell ranks or talent ranks offers each level, the talents' 2 with
 // the improving talent and 3 with the second one as well. A count (Innervates) starts at one and changes beside the list.
-const ranksOf = (input: ToggleConfig) => (input.states > 2 ? Array.from({ length: input.states - 1 }, (_, rank) => rank + 1) : [1]);
+const ranksOf = (input: ToggleConfig) => (input.states > 2 && !isCount(input) ? Array.from({ length: input.states - 1 }, (_, rank) => rank + 1) : [1]);
 
 const valueOf = (index: number, rank: number) => `${index}:${rank}`;
 
@@ -92,7 +92,7 @@ export const GroupRow = ({ player, label, inputs }: GroupRowProps) => {
 
 	const pickedInput = picked >= 0 ? inputs[picked] : undefined;
 	const pickedValue = pickedInput?.getValue(player);
-	const current = pickedInput ? valueOf(picked, pickedInput.states > 2 ? level : 1) : NONE;
+	const current = pickedInput ? valueOf(picked, pickedInput.states > 2 && !isCount(pickedInput) ? level : 1) : NONE;
 	const shownPick = options.find(option => option.value === current);
 	const pick = (next: string) =>
 		batch(() => {
@@ -100,7 +100,7 @@ export const GroupRow = ({ player, label, inputs }: GroupRowProps) => {
 			inputs.forEach((input, index) => {
 				const now = input.getValue(player);
 				// A count that stays picked keeps its count.
-				if (index === chosen && input.states === 0 && valuePicked(input, now)) return;
+				if (index === chosen && isCount(input) && valuePicked(input, now)) return;
 				const target = index === chosen ? rank : 0;
 				if (input.states === 2 ? Boolean(now) !== Boolean(target) : Number(now) !== target)
 					input.setValue(player, input.states === 2 ? Boolean(target) : target);
@@ -125,7 +125,7 @@ export const GroupRow = ({ player, label, inputs }: GroupRowProps) => {
 						options={[{ value: NONE, label: i18n.t('settings_tab.rows.none') }, ...options]}
 						onChange={pick}
 					/>
-					{shownPick && pickedInput?.states === 0 && (
+					{shownPick && pickedInput && isCount(pickedInput) && (
 						<span className="flex shrink-0 items-center gap-1">
 							<RankControls config={pickedInput} level={level} set={next => pickedInput.setValue(player, next)} disabled={disabled} />
 						</span>

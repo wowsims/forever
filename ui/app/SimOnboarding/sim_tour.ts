@@ -1,4 +1,4 @@
-import { BUFFS_TAB_ID, BULK_TAB_ID, CHARACTER_TAB_ID, ENCOUNTER_TAB_ID, RESULTS_TAB_ID } from '@features/hooks/useActivateTab';
+import { BUFFS_TAB_ID, BULK_TAB_ID, RESULTS_TAB_ID, SETTINGS_TAB_ID } from '@features/hooks/useActivateTab';
 import type { TourStep } from '@features/onboarding';
 import { DETAILED_RESULTS_TABS, tabButtonId } from '@features/results/components/DetailedResults/utils';
 
@@ -34,15 +34,14 @@ export const SIM_TOUR_STEPS: ReadonlyArray<TourStep<SimTourContext>> = [
 	{ id: 'gear_picker', tab: 'gear-tab', target: `${testId('gear-picker-root')} ${testId('item-picker-root')}` },
 	{ id: 'gear_presets', tab: 'gear-tab', target: testId('gear-presets') },
 	{ id: 'enchants', target: testId('suggest-reforges-settings-group'), optional: true },
-	{ id: 'character_tab', tab: CHARACTER_TAB_ID, target: tabButton(CHARACTER_TAB_ID) },
-	{ id: 'player', tab: CHARACTER_TAB_ID, target: '[data-block="player-settings"]' },
-	{ id: 'other', tab: CHARACTER_TAB_ID, target: '[data-block="other-settings"]', optional: true },
-	{ id: 'settings_presets', tab: CHARACTER_TAB_ID, target: testId('character-presets') },
+	{ id: 'settings_tab', tab: SETTINGS_TAB_ID, target: tabButton(SETTINGS_TAB_ID) },
+	{ id: 'player', tab: SETTINGS_TAB_ID, target: '[data-block="player-settings"]' },
+	{ id: 'other', tab: SETTINGS_TAB_ID, target: '[data-block="other-settings"]', optional: true },
+	{ id: 'encounter', tab: SETTINGS_TAB_ID, target: '[data-block="encounter-settings"]', applies: canSimulate },
+	{ id: 'settings_presets', tab: SETTINGS_TAB_ID, target: testId('settings-presets') },
 	{ id: 'buffs_tab', tab: BUFFS_TAB_ID, target: tabButton(BUFFS_TAB_ID) },
 	{ id: 'consumables', tab: BUFFS_TAB_ID, target: '[data-block="consumes-settings"]' },
 	{ id: 'buffs', tab: BUFFS_TAB_ID, target: testId('buff-settings') },
-	{ id: 'encounter_tab', tab: ENCOUNTER_TAB_ID, target: tabButton(ENCOUNTER_TAB_ID), applies: canSimulate },
-	{ id: 'encounter', tab: ENCOUNTER_TAB_ID, target: '[data-block="encounter-settings"]', applies: canSimulate },
 	{ id: 'talents_tab', tab: 'talents-tab', target: tabButton('talents-tab') },
 	{ id: 'rotation_tab', tab: 'rotation-tab', target: tabButton('rotation-tab'), applies: canSimulate },
 	{ id: 'rotation_auto', tab: 'rotation-tab', target: testId('rotation-auto'), optional: true, applies: canSimulate },

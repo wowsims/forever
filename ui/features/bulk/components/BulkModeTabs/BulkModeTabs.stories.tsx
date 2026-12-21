@@ -13,9 +13,8 @@ const meta = {
 		current: 'drops',
 		onPick: fn(),
 		settings: [
-			{ id: 'character-tab', label: 'Character' },
+			{ id: 'settings-tab', label: 'Settings' },
 			{ id: 'buffs-tab', label: 'Buffs & Consumes' },
-			{ id: 'encounter-tab', label: 'Encounter' },
 		],
 		openSettingsId: null,
 		onOpenSettings: fn(),

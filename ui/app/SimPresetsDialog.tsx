@@ -1,5 +1,5 @@
 import { Tabs } from '@base-ui/react/tabs';
-import { BUFFS_TAB_ID, CHARACTER_TAB_ID, ENCOUNTER_TAB_ID, GEAR_TAB_ID, ROTATION_TAB_ID, TALENTS_TAB_ID } from '@features/hooks/useActivateTab';
+import { BUFFS_TAB_ID, GEAR_TAB_ID, ROTATION_TAB_ID, SETTINGS_TAB_ID, TALENTS_TAB_ID } from '@features/hooks/useActivateTab';
 import i18n from '@i18n/config';
 import { PresetConfigurationCategory } from '@sim/constants/preset_categories';
 import { useSimHost } from '@sim/context/SimHostContext';
@@ -10,9 +10,8 @@ import type { ComponentType } from 'react';
 import { GearPresets } from './GearPresets';
 import { PresetConfigurationPicker } from './PresetConfigurationPicker';
 import { useActiveSimTab } from './SimTabs';
-import { SettingsPresets } from './tabs/CharacterTabBody';
-import { EncounterPresets } from './tabs/EncounterTabBody';
 import { RotationSidebar } from './tabs/RotationTabBody';
+import { EncounterPresets, SettingsPresets } from './tabs/SettingsTabBody';
 import { TalentPresets } from './tabs/TalentsTabBody';
 
 const ALL_CATEGORIES = Object.values(PresetConfigurationCategory);
@@ -30,8 +29,8 @@ interface PresetSection {
 const presetSections = (simDisabled: boolean): ReadonlyArray<PresetSection> => [
 	{ id: 'presets-builds', title: i18n.t('sidebar.buttons.presets.builds'), body: BuildPresets },
 	{ id: 'presets-gear', tabs: [GEAR_TAB_ID], title: i18n.t('gear_tab.title'), body: GearPresets },
-	{ id: 'presets-settings', tabs: [CHARACTER_TAB_ID, BUFFS_TAB_ID], title: i18n.t('settings_tab.title'), body: SettingsPresets },
-	...(simDisabled ? [] : [{ id: 'presets-encounter', tabs: [ENCOUNTER_TAB_ID], title: i18n.t('encounter_tab.title'), body: EncounterPresets }]),
+	{ id: 'presets-settings', tabs: [SETTINGS_TAB_ID, BUFFS_TAB_ID], title: i18n.t('settings_tab.title'), body: SettingsPresets },
+	...(simDisabled ? [] : [{ id: 'presets-encounter', title: i18n.t('settings_tab.encounter.title'), body: EncounterPresets }]),
 	{ id: 'presets-talents', tabs: [TALENTS_TAB_ID], title: i18n.t('talents_tab.title'), body: TalentPresets },
 	...(simDisabled ? [] : [{ id: 'presets-rotation', tabs: [ROTATION_TAB_ID], title: i18n.t('rotation_tab.title'), body: RotationSidebar }]),
 ];

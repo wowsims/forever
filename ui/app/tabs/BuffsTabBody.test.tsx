@@ -12,11 +12,12 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
-// Everything the tabs mount besides the buff and debuff sections and the Character tab's custom sections. None of it is
+// Everything the tabs mount besides the buff and debuff sections and the Settings tab's custom sections. None of it is
 // under test here.
 vi.mock('@features/gear/components/SelectorModal', () => ({ SelectorModal: () => null }));
 vi.mock('../PresetConfigurationPicker', () => ({ PresetConfigurationPicker: () => null }));
 vi.mock('@sim/hooks/useSimReady', () => ({ useSimReady: () => true }));
+vi.mock('@features/encounter', () => ({ EncounterPicker: () => null, SavedEncounter: () => null, TargetsPicker: () => null }));
 vi.mock('@features/settings', () => ({
 	BuffSection: ({ section, empty, filter, children }: { section: string; empty: boolean; filter?: ReactNode; children: ReactNode }) => (
 		<section data-section={section} data-empty={empty}>
@@ -38,7 +39,7 @@ vi.mock('@features/settings', () => ({
 
 let rendered: RenderableStatOptions[][] = [];
 const { BuffsTabBody } = await import('./BuffsTabBody');
-const { CharacterTabBody } = await import('./CharacterTabBody');
+const { SettingsTabBody } = await import('./SettingsTabBody');
 
 const SPEC = {
 	autoRotation: () => APLRotation.create(),
@@ -130,7 +131,7 @@ describe('BuffsTabBody sections', () => {
 	});
 });
 
-describe('CharacterTabBody custom sections', () => {
+describe('SettingsTabBody custom sections', () => {
 	const sections = [
 		{ id: 'healing-settings', title: 'Healing Settings' },
 		{ id: 'healing-inputs', title: 'Healing Inputs' },
@@ -138,13 +139,13 @@ describe('CharacterTabBody custom sections', () => {
 	const customSections = () => [...document.querySelectorAll('[data-custom-section]')].map(node => node.getAttribute('data-custom-section'));
 
 	it('shows the sections in a sim', async () => {
-		await setup({ sections }, false, <CharacterTabBody />);
+		await setup({ sections }, false, <SettingsTabBody />);
 
 		expect(customSections()).toEqual(['healing-settings', 'healing-inputs']);
 	});
 
 	it('leaves the sections out with simulation disabled', async () => {
-		await setup({ sections }, true, <CharacterTabBody />);
+		await setup({ sections }, true, <SettingsTabBody />);
 
 		expect(customSections()).toEqual([]);
 	});

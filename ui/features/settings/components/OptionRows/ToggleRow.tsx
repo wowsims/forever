@@ -14,7 +14,7 @@ import clsx from 'clsx';
 import type { ReactNode } from 'react';
 
 import { OptionIcon } from './OptionRow';
-import { rankSuffix } from './ranks';
+import { countCap, isCount, rankSuffix } from './ranks';
 
 type ToggleConfig<V> = IconPickerConfig<Player<any>, V>;
 
@@ -48,20 +48,27 @@ export interface RankControlsProps {
 /**
  * What an input that is on offers beyond on and off. A buff whose levels are spell ranks shows a toggle naming each
  * higher rank. A buff with talent ranks shows a swatch for each improving talent: 2 adds the improving talent, 3 the
- * second one as well, and each swatch turns its talent on and off with its own tooltip. One that stacks (Innervates)
- * shows its count. A plain on/off input shows nothing.
+ * second one as well, and each swatch turns its talent on and off with its own tooltip. One that counts (Innervates,
+ * Mana Tide Totems) shows its count, up to its cap. A plain on/off input shows nothing.
  */
 export const RankControls = ({ config, level, set, disabled }: RankControlsProps) => {
 	const improved = useResolvedIcon(config.improvedId);
 	const improved2 = useResolvedIcon(config.improvedId2);
-	if (config.states === 0) {
+	if (isCount(config)) {
+		const cap = countCap(config);
 		return (
 			<>
 				<Button variant="link" size="xs" iconOnly aria-label={i18n.t('settings_tab.rows.less')} disabled={disabled} onClick={() => set(level - 1)}>
 					<Icon name="minus" />
 				</Button>
 				<span className="w-4 text-center text-sm tabular-nums">{level}</span>
-				<Button variant="link" size="xs" iconOnly aria-label={i18n.t('settings_tab.rows.more')} disabled={disabled} onClick={() => set(level + 1)}>
+				<Button
+					variant="link"
+					size="xs"
+					iconOnly
+					aria-label={i18n.t('settings_tab.rows.more')}
+					disabled={disabled || (cap !== undefined && level >= cap)}
+					onClick={() => set(level + 1)}>
 					<Icon name="plus" />
 				</Button>
 			</>

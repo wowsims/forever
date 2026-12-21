@@ -2742,27 +2742,7 @@
 			"additionalProperties": false,
 			"required": ["title", "reforge_success", "gear_sets", "gear_picker", "preset_configurations", "upgrade_summary", "item_notices", "versus"]
 		},
-		"character_tab": {
-			"type": "object",
-			"properties": {
-				"title": {
-					"type": "string"
-				}
-			},
-			"additionalProperties": false,
-			"required": ["title"]
-		},
 		"buffs_tab": {
-			"type": "object",
-			"properties": {
-				"title": {
-					"type": "string"
-				}
-			},
-			"additionalProperties": false,
-			"required": ["title"]
-		},
-		"encounter_tab": {
 			"type": "object",
 			"properties": {
 				"title": {
@@ -4558,9 +4538,6 @@
 							"additionalProperties": false,
 							"required": ["label"]
 						},
-						"advanced": {
-							"type": "string"
-						},
 						"groups": {
 							"type": "object",
 							"properties": {
@@ -4887,7 +4864,6 @@
 						"time_of_day",
 						"season",
 						"in_water",
-						"advanced",
 						"groups",
 						"target",
 						"summary_targets_one",
@@ -14661,9 +14637,7 @@
 		"common",
 		"sim",
 		"gear_tab",
-		"character_tab",
 		"buffs_tab",
-		"encounter_tab",
 		"settings_tab",
 		"talents_tab",
 		"sim_sides",

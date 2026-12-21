@@ -755,14 +755,8 @@
 			"click_clear": "Click to clear {{name}}"
 		}
 	},
-	"character_tab": {
-		"title": "Character"
-	},
 	"buffs_tab": {
 		"title": "Buffs & Consumes"
-	},
-	"encounter_tab": {
-		"title": "Encounter"
 	},
 	"settings_tab": {
 		"title": "Settings",
@@ -1282,7 +1276,6 @@
 			"in_water": {
 				"label": "In or on Water"
 			},
-			"advanced": "Advanced",
 			"groups": {
 				"defenses": "Defenses",
 				"resistances": "Resistances",
@@ -3694,9 +3687,9 @@
 					"title": "Optimize enchants",
 					"body": "Let the sim choose your enchants for the best result. The cog next to it sets what it aims for."
 				},
-				"character_tab": {
-					"title": "Character",
-					"body": "Everything about your character besides gear and talents: race, professions and what only your spec has."
+				"settings_tab": {
+					"title": "Settings",
+					"body": "Everything about your character besides gear and talents, and the fight you sim against."
 				},
 				"player": {
 					"title": "Player",
@@ -3708,7 +3701,7 @@
 				},
 				"settings_presets": {
 					"title": "Save your settings",
-					"body": "Load preset settings, or save your own and load them again later. The Buffs & Consumes tab lists the same ones."
+					"body": "Load preset settings and encounters, or save your own and load them again later. The Buffs & Consumes tab lists the same settings."
 				},
 				"buffs_tab": {
 					"title": "Buffs & Consumes",
@@ -3721,10 +3714,6 @@
 				"buffs": {
 					"title": "Raid buffs and debuffs",
 					"body": "What your raid or party gives you, and the debuffs on the target."
-				},
-				"encounter_tab": {
-					"title": "Encounter",
-					"body": "The fight you sim against, with preset and saved encounters beside it."
 				},
 				"encounter": {
 					"title": "Encounter",

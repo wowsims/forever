@@ -47,7 +47,7 @@ export interface InputSection {
 	inputs: Array<InputConfig<Player<any>>>;
 }
 
-// An extra Character tab section, declared as data. `CharacterTabBody` renders it. A spec never builds DOM.
+// An extra Settings tab section, declared as data. `SettingsTabBody` renders it. A spec never builds DOM.
 export interface CustomSection<SpecType extends Spec> {
 	// Stable identifier. Without a `className`, it doubles as the ContentBlock css
 	// class.
@@ -175,7 +175,7 @@ export interface IndividualSimUIConfig<SpecType extends Spec> extends PlayerConf
 	// So enable it only where it is supported.
 	itemSwapSlots?: Array<ItemSlot>;
 
-	// Extra Character tab sections, as data (e.g. the hunter's pet).
+	// Extra Settings tab sections, as data (e.g. the hunter's pet).
 	sections?: Array<CustomSection<SpecType>>;
 
 	encounterPicker: EncounterPickerConfig;

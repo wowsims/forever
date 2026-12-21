@@ -1,13 +1,4 @@
-import {
-	BUFFS_TAB_ID,
-	BULK_TAB_ID,
-	CHARACTER_TAB_ID,
-	ENCOUNTER_TAB_ID,
-	GEAR_TAB_ID,
-	RESULTS_TAB_ID,
-	ROTATION_TAB_ID,
-	TALENTS_TAB_ID,
-} from '@features/hooks/useActivateTab';
+import { BUFFS_TAB_ID, BULK_TAB_ID, GEAR_TAB_ID, RESULTS_TAB_ID, ROTATION_TAB_ID, SETTINGS_TAB_ID, TALENTS_TAB_ID } from '@features/hooks/useActivateTab';
 import { DetailedResults } from '@features/results/components/DetailedResults';
 import i18n from '@i18n/config';
 import { SimTabPane } from '@ui-kit/SimTabPane';
@@ -18,10 +9,9 @@ import { SimTabDef } from './SimTabDef';
 import { SimTabs } from './SimTabs';
 import { BuffsTabBody } from './tabs/BuffsTabBody';
 import { BulkTabBody } from './tabs/BulkTabBody';
-import { CharacterTabBody } from './tabs/CharacterTabBody';
-import { EncounterTabBody } from './tabs/EncounterTabBody';
 import { GearTabBody } from './tabs/GearTabBody';
 import { RotationTabPane } from './tabs/RotationTabPane';
+import { SettingsTabBody } from './tabs/SettingsTabBody';
 import { TalentsTabBody } from './tabs/TalentsTabBody';
 
 export interface SimTabsSectionProps {
@@ -41,9 +31,9 @@ export const SimTabsSection = ({ host, children }: SimTabsSectionProps) => {
 							<GearTabBody />
 						</SimTabPane>
 					</SimTabDef>
-					<SimTabDef id={CHARACTER_TAB_ID} title={i18n.t('character_tab.title')}>
-						<SimTabPane id={CHARACTER_TAB_ID}>
-							<CharacterTabBody />
+					<SimTabDef id={SETTINGS_TAB_ID} title={i18n.t('settings_tab.title')}>
+						<SimTabPane id={SETTINGS_TAB_ID}>
+							<SettingsTabBody />
 						</SimTabPane>
 					</SimTabDef>
 					<SimTabDef id={BUFFS_TAB_ID} title={i18n.t('buffs_tab.title')}>
@@ -51,13 +41,6 @@ export const SimTabsSection = ({ host, children }: SimTabsSectionProps) => {
 							<BuffsTabBody />
 						</SimTabPane>
 					</SimTabDef>
-					{!host.simDisabled && (
-						<SimTabDef id={ENCOUNTER_TAB_ID} title={i18n.t('encounter_tab.title')}>
-							<SimTabPane id={ENCOUNTER_TAB_ID}>
-								<EncounterTabBody />
-							</SimTabPane>
-						</SimTabDef>
-					)}
 					<SimTabDef id={TALENTS_TAB_ID} title={i18n.t('talents_tab.title')}>
 						<SimTabPane id={TALENTS_TAB_ID}>
 							<TalentsTabBody />

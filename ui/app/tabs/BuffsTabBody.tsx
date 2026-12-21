@@ -14,7 +14,7 @@ import { TabPanelColumns } from '@ui-kit/TabPanelColumns';
 import { useMemo, useState } from 'react';
 import { useStore } from 'zustand';
 
-import { SettingsPresets } from './CharacterTabBody';
+import { SettingsPresets } from './SettingsTabBody';
 
 const BUFF_OPTIONS = [...BuffDebuffInputs.BUFFS_CONFIG, ...BuffDebuffInputs.PARTY_BUFFS_CONFIG];
 const DEBUFF_OPTIONS = [...BuffDebuffInputs.DEBUFFS_CONFIG, ...BuffDebuffInputs.DEBUFFS_MISC_CONFIG];

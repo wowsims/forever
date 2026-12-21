@@ -521,7 +521,7 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - `bulkRunMode` is the mode a batch runs in. With power tools off a stored Builds runs as Gear, and a stored Drops
       stays Drops.
 - Gear and Drops hold the single sim's encounter picker (`SimEncounterPicker`) in the run card. A pick loads the
-  encounter into the sim (`loadEncounter`), so the Encounter tab and the Single card show it too, and a tank takes a
+  encounter into the sim (`loadEncounter`), so the Settings tab and the Single card show it too, and a tank takes a
   preset's healing model. The batch stores no encounter of its own.
     - The run sends the loaded encounter as `BulkSimOverrides.encounter` with no healing model. Its results and its
       step row name it as the picker does (`loadedEncounterSetup` in `run.ts`): the first preset or saved encounter it
