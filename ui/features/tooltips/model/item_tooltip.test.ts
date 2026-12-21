@@ -390,6 +390,14 @@ describe('itemTooltip', () => {
 		expect(text(lines({ equipped: breastplate }))).toEqual(['398 Armor', '+14 Spirit', '+150 Armor', '+9 Fire Resistance']);
 	});
 
+	it('writes a stat the item takes away with its minus, in the place of the stat', () => {
+		const boots = equippedItem(
+			{},
+			{ [Stat.StatStrength]: 8, [Stat.StatSpirit]: -10, [Stat.StatArmor]: 143, [Stat.StatBonusArmor]: -100, [Stat.StatNatureResistance]: -5 },
+		);
+		expect(text(lines({ equipped: boots }))).toEqual(['143 Armor', '+8 Strength', '-10 Spirit', '-100 Armor', '-5 Nature Resistance']);
+	});
+
 	it('writes mana and health regeneration in green between the primary stats and the resistances', () => {
 		const vest = equippedItem({ reqLvl: 60 }, { [Stat.StatStamina]: 5, [Stat.StatMP5]: 5, [Stat.StatHP5]: 127, [Stat.StatFireResistance]: 9 });
 		const tooltip = lines({ equipped: vest });

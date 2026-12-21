@@ -193,6 +193,24 @@ func TestCreatureTypeAndHP5Stats(t *testing.T) {
 	}
 }
 
+// A negative allocation takes the stat away, half a point rounding away from zero, and an unused slot gives nothing.
+func TestNegativeStats(t *testing.T) {
+	once.Do(func() {})
+	previous := dbcInstance
+	dbcInstance = NewDBC()
+	t.Cleanup(func() { dbcInstance = previous })
+	dbcInstance.RandomPropertiesByIlvl[60] = RandomPropAllocationMap{proto.ItemQuality_ItemQualityRare: {10, 10, 10, 10, 10}}
+
+	item := Item{Id: 1, ItemClass: ITEM_CLASS_ARMOR, InventoryType: INVTYPE_FINGER, ItemLevel: 60, OverallQuality: RARE,
+		BonusStat: []int{ITEM_MOD_STRENGTH, ITEM_MOD_SPIRIT, ITEM_MOD_STAMINA, ITEM_MOD_EXTRA_ARMOR, -1},
+		StatAlloc: []float64{8000, -9999, -10500, -90000, 0}}
+	want := map[int32]float64{int32(proto.Stat_StatStrength): 8, int32(proto.Stat_StatSpirit): -10,
+		int32(proto.Stat_StatStamina): -11, int32(proto.Stat_StatBonusArmor): -90}
+	if got := item.GetStats(item.ItemLevel).ToProtoMap(); !maps.Equal(got, want) {
+		t.Errorf("stats %v, want %v", got, want)
+	}
+}
+
 // Bonus armor in R-0052.
 func TestBonusArmorFromExtraArmorStatOnly(t *testing.T) {
 	once.Do(func() {})

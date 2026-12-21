@@ -60,6 +60,7 @@
 	"container": "{{slots}} Slot {{type}}",
 	"ammo_dps": "Adds {{dps}} damage per second",
 	"stat": "+{{value}} {{stat}}",
+	"stat_loss": "{{value}} {{stat}}",
 	"restores_mana": "Restores +{{value}} mana per 5 sec.",
 	"restores_health": "Restores +{{value}} health per 5 sec.",
 	"weapon_damage": "Damage",

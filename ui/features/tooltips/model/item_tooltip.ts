@@ -209,16 +209,16 @@ const statLines = (equipped: EquippedItem, folded: Record<number, number> = {}):
 	if (armor > 0) white.push({ left: t('armor', { armor: Math.round(armor) }) });
 	const shield = equipped.item.weaponType === WeaponType.WeaponTypeShield;
 	if (shield && value(Stat.StatBlockValue) > 0) white.push({ left: t('block', { value: Math.round(value(Stat.StatBlockValue)) }) });
-	const plus = (stat: Stat) => {
+	const signed = (stat: Stat) => {
 		// The game names bonus armor "Armor", as it does the item's own: +150 Armor.
 		const name = translateStat(stat === Stat.StatBonusArmor ? Stat.StatArmor : stat);
-		if (value(stat) > 0) white.push({ left: t('stat', { value: Math.round(value(stat)), stat: name }) });
+		if (value(stat) !== 0) white.push({ left: t(value(stat) > 0 ? 'stat' : 'stat_loss', { value: Math.round(value(stat)), stat: name }) });
 	};
-	PRIMARY_STATS.forEach(plus);
+	PRIMARY_STATS.forEach(signed);
 	// The game writes mana and health regeneration in green above the resistances, with no "Equip:".
 	if (value(Stat.StatMP5) > 0) white.push({ left: t('restores_mana', { value: number(value(Stat.StatMP5)) }), tone: 'green' });
 	if (value(Stat.StatHP5) > 0) white.push({ left: t('restores_health', { value: number(value(Stat.StatHP5)) }), tone: 'green' });
-	RESISTANCE_STATS.forEach(plus);
+	RESISTANCE_STATS.forEach(signed);
 
 	const equip = (key: string, values: Record<string, unknown>) => green.push({ left: equipText(key, values), tone: 'green' });
 	for (const [stat, key] of PERCENT_STATS) {
