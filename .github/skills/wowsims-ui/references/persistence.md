@@ -95,9 +95,9 @@ wrong and leaves the rest as stored, the fields the codec skips included. An ent
 The gear, EP weights and settings codecs migrate the `UnitStats` they hold through `currentUnitStatsJson`
 (`ui/sim/proto/stats.ts`): the current proto version and every stat and pseudo stat. A pseudo stat appended at the end
 raises no version, so the migration checks the stats' form and ignores the version. Restamping the version is safe while
-`Stat` and `PseudoStat` only grow at the end. Stats a newer build wrote (a higher version, or more stats or pseudo stats)
-stay as stored: this build would cut what it does not know, and a stale tab and a fresh one would rewrite each other on
-every storage event. The talents, rotation and encounter entries hold no `UnitStats`.
+`Stat` and `PseudoStat` only grow at the end. Stats a newer build wrote stay as stored, whether they carry a higher
+version or more stats or pseudo stats. This build would cut what it does not know. A stale tab and a fresh one would
+then rewrite each other on every storage event. The talents, rotation and encounter entries hold no `UnitStats`.
 
 ## Moving saved entries between browsers
 
