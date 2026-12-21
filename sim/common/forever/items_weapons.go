@@ -1371,6 +1371,8 @@ func castTimePPM(row *spelldata.Spell) spelldata.ProcOpt {
 		trigger.Callback = core.CallbackOnSpellHitDealt
 		trigger.Outcome = core.OutcomeLanded
 		trigger.RequireDamageDealt = false
+		// A debuff's landing rolls too, where the tooltip names damaging spells (EV-0025, EV-0239).
+		trigger.RequireDamageComponent = false
 		flags := trigger.ProcSpellClassFlags
 		trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
 			castTime, ok := castTimes[result]

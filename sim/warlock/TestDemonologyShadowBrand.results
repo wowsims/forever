@@ -1814,8 +1814,8 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-WrathofCenarius-21190"
  value: {
-  dps: 991.50552
-  tps: 826.10772
+  dps: 989.40265
+  tps: 824.30281
   dtps: 10.09529
  }
 }

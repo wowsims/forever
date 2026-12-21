@@ -1998,7 +1998,7 @@ dps_results: {
  key: "TestBalance-AllItems-TalonsofWrath-249441"
  value: {
   dps: 1024.6884
-  tps: 1044.8524
+  tps: 1044.85804
   dtps: 9.11678
  }
 }
@@ -2285,8 +2285,8 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-WrathofCenarius-21190"
  value: {
-  dps: 1024.7634
-  tps: 1043.01165
+  dps: 1024.91118
+  tps: 1043.15943
   dtps: 8.21516
  }
 }

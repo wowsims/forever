@@ -2827,8 +2827,8 @@ dps_results: {
 dps_results: {
  key: "TestElemental-AllItems-WrathofCenarius-21190"
  value: {
-  dps: 1043.93215
-  tps: 916.45634
+  dps: 1046.12795
+  tps: 918.20519
   dtps: 3.14894
  }
 }
