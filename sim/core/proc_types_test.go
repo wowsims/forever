@@ -28,15 +28,23 @@ func TestDecodeProcTypeMask(t *testing.T) {
 			requireDamageDealt: true,
 		},
 		{
-			name:     "Striking, the harmful-spell bit alone",
+			name:     "Striking, the harmful-spell bit alone, which lands",
 			mask:     [2]uint32{0x10000, 0},
-			callback: CallbackOnCastComplete,
+			callback: CallbackOnSpellHitDealt,
 			procMask: ProcMaskSpellDamage,
-			outcome:  OutcomeEmpty,
+			outcome:  OutcomeLanded,
 		},
 		{
-			name:     "the damage-class-none bit beside the harmful-spell one, the same cast either way",
+			name:     "the damage-class-none bit beside the harmful-spell one, the same landing either way",
 			mask:     [2]uint32{0x11000, 0},
+			callback: CallbackOnSpellHitDealt,
+			procMask: ProcMaskSpellDamage,
+			outcome:  OutcomeLanded,
+		},
+		{
+			name:     "Prism of Duality 1308128, the harmful-spell bit alone with a cast tooltip",
+			mask:     [2]uint32{0x10000, 0},
+			hint:     ProcHintCastTrigger,
 			callback: CallbackOnCastComplete,
 			procMask: ProcMaskSpellDamage,
 			outcome:  OutcomeEmpty,
@@ -247,12 +255,14 @@ func TestDecodeProcTypeMask(t *testing.T) {
 			requireDamageComponent: true,
 		},
 		{
-			name:     "the harmful-spell bit alone with damage wording, still a cast",
+			name:     "the harmful-spell bit alone with damage wording",
 			mask:     [2]uint32{0x10000, 0},
 			hint:     ProcHintDamage,
-			callback: CallbackOnCastComplete,
+			callback: CallbackOnSpellHitDealt,
 			procMask: ProcMaskSpellDamage,
-			outcome:  OutcomeEmpty,
+			outcome:  OutcomeLanded,
+
+			requireDamageComponent: true,
 		},
 		{
 			name:               "Enrage, damage wording beside a taken mask",
@@ -364,6 +374,71 @@ func TestDecodedDeathFlagsFireOnDie(t *testing.T) {
 		target.Die(sim, 1)
 		if fired != tc.credited {
 			t.Errorf("%s: fired %d times on a credited kill, want %d", tc.name, fired, tc.credited)
+		}
+	}
+}
+
+// The harmful-spell bit alone rolls on a spell's landing, one that deals no damage too, and never on a miss.
+func TestHarmfulSpellMaskRollsOnTheLanding(t *testing.T) {
+	spellConfig := func(id int32, base float64, misses bool) SpellConfig {
+		return SpellConfig{
+			ActionID:         ActionID{SpellID: id},
+			SpellSchool:      SpellSchoolFire,
+			DefenseType:      DefenseTypeMagic,
+			ProcMask:         ProcMaskSpellDamage,
+			DamageMultiplier: 1,
+			ThreatMultiplier: 1,
+			ApplyEffects: func(sim *Simulation, target *Unit, spell *Spell) {
+				outcome := spell.OutcomeAlwaysHit
+				if misses {
+					outcome = spell.OutcomeAlwaysMiss
+				}
+				spell.CalcAndDealDamage(sim, target, base, outcome)
+			},
+		}
+	}
+
+	rolls := 0
+	var trigger *Aura
+	var missed, landed, debuff *Spell
+	sim, target := setupTargetDeathSim(func(char *Character) {
+		missed = char.RegisterSpell(spellConfig(910301, 100, true))
+		landed = char.RegisterSpell(spellConfig(910302, 100, false))
+		debuff = char.RegisterSpell(spellConfig(910303, 0, false))
+
+		decoded := DecodeProcTypeMask([2]uint32{0x10000, 0}, 0)
+		trigger = char.MakeProcTriggerAura(ProcTrigger{
+			Name:                   "Harmful Spell Trigger",
+			Callback:               decoded.Callback,
+			ProcMask:               decoded.ProcMask,
+			Outcome:                decoded.Outcome,
+			RequireDamageDealt:     decoded.RequireDamageDealt,
+			RequireDamageComponent: decoded.RequireDamageComponent,
+			ProcChance:             1,
+			TriggerImmediately:     true,
+			Handler: func(_ *Simulation, _ *Spell, _ *SpellResult) {
+				rolls++
+			},
+		})
+	})
+	for _, spell := range []*Spell{missed, landed, debuff} {
+		spell.finalize()
+	}
+	trigger.Activate(sim)
+
+	for _, tc := range []struct {
+		name  string
+		spell *Spell
+		want  int
+	}{
+		{"a missed spell", missed, 0},
+		{"a landed spell", landed, 1},
+		{"a landed spell that deals no damage", debuff, 1},
+	} {
+		rolls = 0
+		tc.spell.Cast(sim, &target.Unit)
+		if rolls != tc.want {
+			t.Errorf("%s rolled the trigger %d times, want %d", tc.name, rolls, tc.want)
 		}
 	}
 }

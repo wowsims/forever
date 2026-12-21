@@ -118,6 +118,21 @@ The decode does not model the last two shapes. It reads past them. A trigger is 
 and for the bits the decoder names as unsupported. Such a listener hears fewer hits than the game files
 state, and that narrower listener is deliberate.
 
+A mask of the harmful-spell bit alone (0x10000, or 0x11000 with the damage-class-none bit) decodes to the landing:
+`CallbackOnSpellHitDealt`, `ProcMaskSpellDamage` and `OutcomeLanded`. Libram of Divinity and Searing Dagger proc at
+the landing and almost never off a miss or a resist (EV-0094, EV-0328). The rules that follow:
+
+- A missed or resisted spell rolls nothing.
+- A debuff that lands for no damage rolls, unless the tooltip names damaging spells (`ProcHintDamage`). Libram of
+  Divinity rolls on a Judgement that lands as a debuff alone (EV-0094). Searing Dagger, whose tooltip names no damage,
+  almost never does (EV-0328).
+- An area spell rolls once for each enemy it lands on, unless the trigger's ICD stops the rest (EV-0297). Searing
+  Dagger sears once for an area cast, yet twice for two casts landing within its 10 ms ICD, so no ICD explains its
+  once per cast (EV-0328).
+- `ProcHintCastTrigger` keeps such a mask on the cast.
+- Missile Barrage is the measured exception: the talent rolls at the cast, a bolt that misses included, so it stays on
+  the cast (EV-0330). Stormcaller's Garb's 3-piece and Netherwind Regalia's 8-piece stay on the cast with no data.
+
 Two bits name a death:
 
 - `PROC_FLAG_KILL` (word 0, 0x2) decodes to `CallbackOnKill`: the owner's side landed the killing blow, which the kill

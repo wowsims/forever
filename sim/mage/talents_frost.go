@@ -258,8 +258,6 @@ func (mage *Mage) registerFingersOfFrost() {
 	// The talent's own roll, on the landed hit, with the charges up at once.
 	trigger := spelldata.ProcTrigger(&mage.Character, talentRank, grant(false))
 	trigger.Name = "Fingers of Frost - Trigger"
-	trigger.Callback = core.CallbackOnSpellHitDealt
-	trigger.Outcome = core.OutcomeLanded
 	trigger.TriggerImmediately = true
 	trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 		return mage.isChill(spell)
@@ -342,12 +340,8 @@ func (mage *Mage) registerWinterChill() {
 		aura.AddStack(sim)
 	}
 
-	// PROC_FLAG_DEAL_HARMFUL_SPELL decodes to the cast, which names no target. The debuff goes on
-	// the one the bolt landed on, when it lands.
 	trigger := spelldata.ProcTrigger(&mage.Character, talentRank, addStack)
 	trigger.Name = "Winter's Chill - Trigger"
-	trigger.Callback = core.CallbackOnSpellHitDealt
-	trigger.Outcome = core.OutcomeLanded
 	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 		share, ok := frostboltShare[spell.SpellID]
 		return ok && sim.Proc(share, "Winter's Chill - Frostbolt Rank")

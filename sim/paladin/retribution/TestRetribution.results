@@ -2721,8 +2721,8 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-WrathofCenarius-21190"
  value: {
-  dps: 938.06864
-  tps: 766.04557
+  dps: 942.08115
+  tps: 769.25558
   dtps: 5.18029
   hps: 39.85721
  }

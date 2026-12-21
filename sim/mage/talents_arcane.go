@@ -298,6 +298,10 @@ func (mage *Mage) registerMissileBarrage() {
 			}
 		}, spelldata.Chance(1))
 	trigger.Name = "Missile Barrage - Trigger"
+	// The talent rolls at the cast, a bolt that misses included, though its harmful-spell mask decodes to the
+	// landing (EV-0330).
+	trigger.Callback = core.CallbackOnCastComplete
+	trigger.Outcome = core.OutcomeEmpty
 	// The buff goes up on the hit that procs it, with no spell batch window delay, so the next Arcane
 	// Missiles consumes it with nothing landing after.
 	trigger.TriggerImmediately = true
