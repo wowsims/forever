@@ -417,10 +417,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-BrushCutter-274265"
  value: {
-  dps: 581.65216
-  tps: 508.35396
+  dps: 580.43999
+  tps: 506.81807
   dtps: 2.94371
-  hps: 41.31056
+  hps: 41.3275
  }
 }
 dps_results: {
