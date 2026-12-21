@@ -265,16 +265,16 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-Champion'sDreadgear"
  value: {
-  dps: 922.65347
-  tps: 738.2311
+  dps: 923.00516
+  tps: 738.53204
   dtps: 9.58037
  }
 }
 dps_results: {
  key: "TestDestruction-AllItems-Champion'sThreads"
  value: {
-  dps: 865.2978
-  tps: 694.9434
+  dps: 864.95663
+  tps: 694.81806
   dtps: 9.63853
  }
 }
@@ -1116,16 +1116,16 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-LieutenantCommander'sDreadgear"
  value: {
-  dps: 922.65347
-  tps: 738.2311
+  dps: 923.00516
+  tps: 738.53204
   dtps: 9.58037
  }
 }
 dps_results: {
  key: "TestDestruction-AllItems-LieutenantCommander'sThreads"
  value: {
-  dps: 865.2978
-  tps: 694.9434
+  dps: 864.95663
+  tps: 694.81806
   dtps: 9.63853
  }
 }

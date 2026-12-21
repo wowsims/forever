@@ -78,8 +78,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-AncientCornerstoneGrimoire-17067"
  value: {
-  dps: 849.22179
-  tps: 645.86622
+  dps: 850.3409
+  tps: 646.66697
  }
 }
 dps_results: {
@@ -92,8 +92,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-ArcaniteDragonling-16022"
  value: {
-  dps: 842.55195
-  tps: 644.19825
+  dps: 842.93743
+  tps: 644.26577
  }
 }
 dps_results: {
@@ -232,8 +232,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-BookoftheDead-13353"
  value: {
-  dps: 838.07422
-  tps: 637.58816
+  dps: 839.53455
+  tps: 638.63349
  }
 }
 dps_results: {
@@ -808,8 +808,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-GnomishBattleChicken-10725"
  value: {
-  dps: 837.59299
-  tps: 637.2257
+  dps: 837.6392
+  tps: 637.40525
  }
 }
 dps_results: {
