@@ -54,7 +54,7 @@ export default defineSpec<Spec.SpecWarlock>({
 	displayWeaponSkillGroups: [WeaponSkillGroup.Wands],
 
 	defaults: {
-		// Default equipped gear, that of the default simple rotation's build.
+		// Default equipped gear, the P1 set of the default simple rotation's build.
 		gear: Presets.DemoFireBrandGear.gear,
 
 		// Default EP weights for sorting gear in the gear picker.
@@ -124,6 +124,7 @@ export default defineSpec<Spec.SpecWarlock>({
 
 		// Preset gear configurations that the user can quickly select.
 		gear: [
+			Presets.DemoFireBrandPreRaidGear,
 			Presets.DemoFireBrandGear,
 			Presets.DemoShadowBrandGear,
 			Presets.DestroGear,

@@ -20,6 +20,7 @@ import DestroBuildJson from './builds/destro.build.json';
 import AffWrackGearJson from './gear_sets/aff_wrack.gear.json';
 import AffWrackPreRaidGearJson from './gear_sets/aff_wrack_preraid.gear.json';
 import DemoFireBrandGearJson from './gear_sets/demo_fire_brand.gear.json';
+import DemoFireBrandPreRaidGearJson from './gear_sets/demo_fire_brand_preraid.gear.json';
 import DemoShadowBrandGearJson from './gear_sets/demo_shadow_brand.gear.json';
 import DestroGearJson from './gear_sets/destro.gear.json';
 
@@ -29,7 +30,8 @@ import DestroGearJson from './gear_sets/destro.gear.json';
 // set, which applying the build equips. A test in spec.test.ts checks the copies match.
 const gear = (name: string, group: string, json: unknown) => PresetUtils.makePresetGear(name, json, { group, phase: Phase.Phase1 });
 
-export const DemoFireBrandGear = PresetUtils.makePresetGear('Demo (Fire Brand)', DemoFireBrandGearJson);
+export const DemoFireBrandPreRaidGear = gear('Pre-raid', 'Demo (Fire Brand)', DemoFireBrandPreRaidGearJson);
+export const DemoFireBrandGear = gear('P1', 'Demo (Fire Brand)', DemoFireBrandGearJson);
 export const DemoShadowBrandGear = PresetUtils.makePresetGear('Demo (Shadow Brand)', DemoShadowBrandGearJson);
 export const DestroGear = PresetUtils.makePresetGear('Destro', DestroGearJson);
 export const AffWrackPreRaidGear = gear('Pre-raid', 'Aff (Wrack)', AffWrackPreRaidGearJson);
