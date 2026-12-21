@@ -187,6 +187,7 @@ func (r *attReader) creatures(table luaValue) []int32 {
 // Whether no player can get what an entry holds in Forever: it left the game before, is in the game files alone, or
 // comes with a later expansion. The timeline lists its changes in order, as ADDED_1_60_1, and one a later expansion
 // makes to an entry the game already has does not count.
+// A CREATED_ mark often runs behind the game, so it only keeps AllTheThings from giving a source.
 func attUnobtainable(table luaValue) bool {
 	obtainable := true
 	for i, entry := range table.fields["timeline"].list {
