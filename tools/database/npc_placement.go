@@ -3,6 +3,10 @@ package database
 import (
 	"database/sql"
 	"fmt"
+	"maps"
+	"slices"
+	"strings"
+	"unicode"
 )
 
 // The difficulty of the Forever dungeons: every live dungeon, vanilla and new, has a MapDifficulty row with it, and
@@ -80,6 +84,48 @@ func newNpcPlacement(maps []instanceMapRow, areas []instanceAreaRow, encounters 
 func (p *NpcPlacement) instanceOf(zone int32) (int32, bool) {
 	m, ok := p.zoneMaps[zone]
 	return m, ok
+}
+
+// The zone of the dungeon or raid with this name, 0 for none. A map that has the Forever dungeon difficulty goes before
+// a Season of Discovery copy of its name.
+func (p *NpcPlacement) instanceZoneNamed(name string) int32 {
+	var found instanceMapRow
+	zone := int32(0)
+	for _, id := range slices.Sorted(maps.Keys(p.targets)) {
+		m := p.maps[id]
+		if areaKey(m.Name) == areaKey(name) && (zone == 0 || m.ForeverDifficulty && !found.ForeverDifficulty) {
+			found, zone = m, p.targets[id]
+		}
+	}
+	if zone != 0 {
+		return zone
+	}
+	for _, id := range slices.Sorted(maps.Keys(p.areas)) {
+		if area := p.areas[id]; area.ParentID == 0 && p.zoneMaps[id] != 0 && areaKey(area.Name) == areaKey(name) {
+			return id
+		}
+	}
+	return 0
+}
+
+// The top-level zone with this name outside the instances, 0 for none.
+func (p *NpcPlacement) worldZoneNamed(name string) int32 {
+	for _, id := range slices.Sorted(maps.Keys(p.areas)) {
+		if area := p.areas[id]; area.ParentID == 0 && p.zoneMaps[id] == 0 && areaKey(area.Name) == areaKey(name) {
+			return id
+		}
+	}
+	return 0
+}
+
+// An area's name without its case, punctuation and leading "The".
+func areaKey(name string) string {
+	return strings.Map(func(c rune) rune {
+		if unicode.IsLetter(c) || unicode.IsDigit(c) {
+			return c
+		}
+		return -1
+	}, strings.TrimPrefix(strings.ToLower(name), "the "))
 }
 
 func (p *NpcPlacement) inAreaTable(zone int32) bool {

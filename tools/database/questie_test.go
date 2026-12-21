@@ -342,7 +342,7 @@ func TestParseQuestieDataTakesRewardLinks(t *testing.T) {
 }
 
 // A vendor overrides.VendorLinks names joins the item's QuestieDB vendors, with its row's name, zone and side.
-// -gen=questie refuses a vendor QuestieDB already lists, an NPC with no row, and an item with no row.
+// -gen=sources refuses a vendor QuestieDB already lists, an NPC with no row, and an item with no row.
 func TestParseQuestieDataTakesVendorLinks(t *testing.T) {
 	links := overrides.VendorLinks
 	t.Cleanup(func() { overrides.VendorLinks = links })
@@ -376,7 +376,7 @@ func TestParseQuestieDataTakesVendorLinks(t *testing.T) {
 }
 
 // A spell the trainer table lists takes a trainer source for each of its NPCs, with its QuestieDB name, zone and
-// side. -gen=questie refuses an NPC with no row.
+// side. -gen=sources refuses an NPC with no row.
 func TestParseQuestieDataTakesEnchantTrainers(t *testing.T) {
 	parse := func(trainers map[int32][]int32) (*WowDatabase, map[int32]*QuestieQuest, error) {
 		return parseQuestieData(questieTestTOC(), questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, newNpcPlacement(nil, nil, nil), trainers)
@@ -425,7 +425,7 @@ func TestParseQuestieDataRejectsMalformedData(t *testing.T) {
 	}
 }
 
-func TestPruneQuestieSources(t *testing.T) {
+func TestPruneZonelessSources(t *testing.T) {
 	soldBy := func(zoneID int32) *proto.UIItemSource {
 		return &proto.UIItemSource{Source: &proto.UIItemSource_SoldBy{SoldBy: &proto.SoldBySource{NpcId: 1, ZoneId: zoneID}}}
 	}
@@ -437,7 +437,7 @@ func TestPruneQuestieSources(t *testing.T) {
 
 	questie := NewWowDatabase()
 	questie.Items[1] = &proto.UIItem{Id: 1, Sources: []*proto.UIItemSource{quest, vendor, soldBy(1585), openWorld, inDungeon, inRaid, dropSource(4, 1585), dropSource(5, 0), worldDrop, zoneDrop, lostZoneDrop}}
-	PruneQuestieSources(questie, map[int32]bool{2717: true}, map[int32]bool{2057: true}, map[int32]string{28: "Western Plaguelands", 2057: "Scholomance", 2717: "Molten Core"})
+	PruneZonelessSources(questie, map[int32]bool{2717: true}, map[int32]bool{2057: true}, map[int32]string{28: "Western Plaguelands", 2057: "Scholomance", 2717: "Molten Core"})
 
 	want := []*proto.UIItemSource{quest, vendor, openWorld, inDungeon, inRaid, worldDrop, zoneDrop}
 	got := questie.Items[1].Sources

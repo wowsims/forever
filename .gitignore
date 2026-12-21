@@ -73,6 +73,7 @@ assets/icons/
 # Client-extracted databases and caches. Output of `make db` from a local WoW
 # install, tens of MB each, and rebuildable - the same reason wowsims.db is here.
 tools/database/*.db
+tools/database/sources.log
 
 __pycache__/
 

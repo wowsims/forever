@@ -301,6 +301,12 @@ RACIALS ?=
 SHARED ?=
 SPELLDATA_FLAGS := $(if $(CLASSES),-classes=$(CLASSES)) $(if $(filter 1 true yes,$(RACIALS)),-racials) $(if $(filter 0 false no,$(SHARED)),-shared=false)
 GEN_DB_FLAGS := $(if $(CLASSES),-classes=$(CLASSES))
+# `make db SOURCES=1` also takes the newest QuestieDB release and AllTheThings commit for the item sources. A source that
+# fails keeps its committed file and does not stop the run: its line in SOURCES_LOG says FAILED.
+SOURCES ?=
+SOURCES_LOG := tools/database/sources.log
+HOTFIX_CACHE_URL ?= https://storage.googleapis.com/raidbots-static/wow/forever/enUS/DBCache.bin
+HOTFIX_CACHE := tools/db2tool/caches/DBCache-latest.bin
 
 # The spell store is regenerated before the item database, and the order is load-bearing: gen_db
 # classifies every item and enchant proc from the store compiled into it, so running it against a
@@ -310,10 +316,31 @@ GEN_DB_FLAGS := $(if $(CLASSES),-classes=$(CLASSES))
 db:
 	@echo "Extracting game files data"
 	go run ./tools/db2tool -s $(CLIENTDATA_SETTINGS) --output $(CLIENTDATA_OUTPUT) $(DB2TOOL_FLAGS)
+ifneq ($(filter 1 true yes,$(SOURCES)),)
+	@echo "Updating the item sources"
+	@go run ./tools/database/gen_db -outDir=./assets -gen=sources -latest > $(SOURCES_LOG) 2>&1 || echo "sources: FAILED, see the lines above" >> $(SOURCES_LOG); cat $(SOURCES_LOG)
+endif
 	@echo "Regenerating the spell store"
 	go run ./tools/database/gen_spelldata $(SPELLDATA_FLAGS)
 	@echo "Running DBC generation tool"
 	go run tools/database/gen_db/*.go -outDir=./assets -gen=db $(GEN_DB_FLAGS)
+
+# Checks every outside source and takes what is new: the game build on Blizzard's CDN, raidbots' newest hotfixes,
+# QuestieDB and AllTheThings. Then regenerates all that is generated from them, as the Update DB workflow does. It needs
+# no WoW install. CLASSES, RACIALS and SHARED narrow it as they do `make db`. It ends in an error when an item source
+# failed, with everything else updated.
+.PHONY: update
+update:
+	mkdir -p $(dir $(HOTFIX_CACHE))
+	curl -fsSL -o $(HOTFIX_CACHE) "$(HOTFIX_CACHE_URL)"
+	$(MAKE) db SOURCES=1 DB2TOOL_FLAGS="--cdn --dbcache $(HOTFIX_CACHE) --carry-hotfixes"
+	$(MAKE) basestats
+	$(MAKE) spelldata
+	$(MAKE) proto
+	go run ./tools/database/gen_db -gen=go-to-ts
+	$(MAKE) siml-names
+	@grep '^sources: ' $(SOURCES_LOG)
+	@! grep -q '^sources: .*FAILED' $(SOURCES_LOG)
 
 # Decodes the icon of every item, enchant, consumable and spell the database names from the game files into the
 # gitignored assets/icons, which the build copies beside the site. Reads the current build off Blizzard's CDN.

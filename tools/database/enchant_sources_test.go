@@ -99,7 +99,7 @@ func TestAddEnchantSources(t *testing.T) {
 
 // gen_db refuses a trainer entry for a spell that neither puts on an enchant nor is the rank a spell that does comes
 // with, so an entry for a spell that leaves the database goes. It also refuses trainers questie_db.json does not hold
-// as listed, so -gen=questie reruns after an entry changes.
+// as listed, so -gen=sources reruns after an entry changes.
 func TestCheckEnchantTrainers(t *testing.T) {
 	trainers := overrides.EnchantTrainers
 	t.Cleanup(func() { overrides.EnchantTrainers = trainers })
