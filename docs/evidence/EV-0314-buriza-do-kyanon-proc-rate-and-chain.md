@@ -1,9 +1,10 @@
 # EV-0314: Proc rate, hit table and chain of Buriza-Do Kyanon
 
 - Claim: Buriza-Do Kyanon (item 278957) casts Buriza-Do Spike 1309005 at about 3.0 procs per minute, priced on the
-  gun's 3.1 s base speed for each landed shot and each Serpent Sting landing, and each spike misses as a spell does
-  against the target's level less the wearer's ranged hit, crits at the wearer's ranged crit chance for 1.5 times a
-  hit, and strikes up to 3 times, each time on an enemy other than the one it struck last.
+  gun's 3.1 s base speed for each landed shot, each enemy a Multi-Shot hits, each Summon Hawk cast and each Serpent
+  Sting landing, and each spike misses as a spell does against the target's level less the wearer's ranged hit, crits
+  at the wearer's ranged crit chance for 1.5 times a hit, and strikes up to 3 times, each time on an enemy other than
+  the one it struck last.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3003 and the open world), the streams of these
   wearers, in the fights whose CombatantInfo shows the gun or, with no CombatantInfo, the whole report:
     - the report index on 2026-12-17 21:00 UTC: HMvzcmYNTPhtZRfW 55-82; 2GDQyCPLdgWtA1Yj 72-86, 88-95;
@@ -20,6 +21,8 @@
   other players', so the hotfix each player ran is not recorded
 - Date: 2026-12-16 21:59 to 2026-12-19 06:11 UTC, by report start
 - Pull request: #1674 (the count), #1711 (vMDCX32w1byP9RdB)
+- Later count: the rate, the spike's timing and what rolls it besides shots, Serpent Sting and Volley, §Count of the
+  2026-12-16 to 2026-12-21 reports
 
 ## Method
 
@@ -27,34 +30,17 @@
    take the whole report.
 2. Count as triggers the landed Auto Shot, Multi-Shot, Arcane Shot, Aimed Shot and Sniper Shot hits and every Serpent
    Sting landing (its applydebuff or refreshdebuff).
-3. Single-target count: keep the triggers whose wearer hit no other enemy for 3 s either side, and count the strikes of
-   1309005 in the same stretches. A lone enemy takes one strike a proc. The interval is the binomial one.
-4. Join a strike of 1309005 to a chain when it logs at most 300 ms after the chain's last strike.
-5. Trigger match: a trigger procced when a chain's first strike lands on its target from 450 ms before it to 500 ms
-   after it.
-6. Hit table: split the strikes by the target's level. Damage events fetched with includeResources carry the level, but
+3. Join a strike of 1309005 to a chain when it logs at most 300 ms after the chain's last strike.
+4. Hit table: split the strikes by the target's level. Damage events fetched with includeResources carry the level, but
    that fetch holds no misses, so take every strike from the stream and give each target the level of its landed hits.
 
-The scripts and results are in `requests/forever-buriza-1217` in the log parser's folder: `single2.py` (step 3),
-`overlap.py` (step 5), `rolls.py` and `kevin_new.py` (what rolls), `levels.py` (step 6) and `ev.py` (chain, timing,
-crit size). `add_1219.py` repeats the counts of `single2.py`, `ev.py`, `kevin_new.py` and `levels.py` on
-vMDCX32w1byP9RdB.
+The scripts and results are in `requests/forever-buriza-1217` in the log parser's folder: `rolls.py` and
+`kevin_new.py` (what rolls), `levels.py` (step 4) and `ev.py` (chain, crit size). `add_1219.py` repeats the counts of
+`ev.py`, `kevin_new.py` and `levels.py` on vMDCX32w1byP9RdB.
 
 ## Rate
 
-| Count                                               | Procs | Triggers | PPM               |
-| --------------------------------------------------- | ----: | -------: | ----------------- |
-| Single-target stretches, every trigger              | 1,497 |   10,247 | 2.83 [2.70, 2.96] |
-| Chains matched to a trigger, each once, review runs | 1,973 |   12,986 | 2.94              |
-| Every chain over every trigger, review runs         | 2,229 |   12,986 | 3.32              |
-
-- Rate: observed. Every wearer is a hunter and the counts disagree by more than their intervals. The owner chose 3.0,
-  between the single-target count and the trigger match.
-- Trigger match: 676 chains match two triggers or more, so counting matched triggers instead of chains reads 3.97.
-- Every chain: 256 chains match no trigger.
-- No lone-unit rate checks it. The spike logs a median 61 ms before the damage event of the shot that rolled it (2,407
-  chains in the review runs), so a lone-unit window holds the proc and not its shot. vMDCX32w1byP9RdB reads a median
-  of 0 ms (243 chains). The cause was not checked.
+- Count: §Count of the 2026-12-16 to 2026-12-21 reports
 
 ## What rolls
 
@@ -98,5 +84,87 @@ Each proc's strikes in order, grouped at a 300 ms gap, with each enemy named by 
   last.
 - Two enemies: the chain returns to the first enemy, A, B, A.
 - Three or more enemies: the chain strikes three different enemies, A, B, C.
-- A, B: no third strike is logged. The cause was not checked.
+- A, B: a missed return strike logs late and starts a group of its own. Count: §Count of the 2026-12-16 to
+  2026-12-21 reports
 - Longer groups count as two or more chains.
+
+## Count of the 2026-12-16 to 2026-12-21 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3003 and 3005), the reports of the 2026-12-21 12:16
+  UTC sweep whose gear snapshots show a wearer of the gun; 95 reports, of 113 with 18 that log the same runs a second
+  time
+- Game build: 1.60.1.71427 and 1.60.1.71542 from 2026-12-18 00:58 UTC, by each report's start. The reports are other
+  players', so the hotfix each player ran is not recorded
+- Date: 2026-12-16 21:59 to 2026-12-21 06:49 UTC, by report start and end
+- Pull request: #PR
+
+Run the sweep analyzer, `analyze.py` version 29, on the gun. Count each run's events in these steps:
+
+1. Take the wearer's own events in the stretches whose gear snapshots show the gun.
+2. Count as rolling hits the landed Auto Shots and shots and every Serpent Sting landing. A Multi-Shot counts once for
+   each enemy it hits. Leave out Volley and the abilities this section's §What rolls names.
+3. Move each missed strike of 1309005 earlier by the median landed delay less the median miss delay, from isolated
+   rolling hits.
+4. Join a strike to a chain when it logs at most the jump gap after the chain's last strike. Read the gap off the
+   strikes. Count each chain as one proc.
+5. All hits: divide the chains by the rolling hits, priced on the 3.1 s base speed.
+6. Lone Auto Shots: take the Auto Shots with no other rolling hit within 300 ms. Count those with a chain start from
+   115 ms before the shot to 100 ms after it.
+7. Specials: count the lone shots and Serpent Sting landings in the same window.
+
+Count the single-enemy stretches on the same streams as version 28 extracted them, with its chains
+(`../2026-12-21-v28-chain/278957.pkl`):
+
+1. Keep the rolling hits whose wearer's own events, from 3 s before to 3 s after, all land on one enemy.
+2. Count the chains whose first strike falls in those stretches and lands on that enemy.
+
+The scripts and results are in `requests/forever-sweep-auto/runs/2026-12-21-v29-buriza` in the log parser's folder:
+
+- `abx.py` extracts the runs again (`x278957.pkl`). `final.py` runs version 29 on them and writes `v29.278957.json`.
+  Its `runs_detail` lists each run's report, actor and fights, and marks the runs left out.
+- `probe1.py` counts the single-enemy stretches, and `probe6.py` splits their chains by the first strike's enemy.
+- `probe2.py` counts Multi-Shot, `probe5.py` Summon Hawk and Volley, and `probe3.py` the other abilities.
+
+### Rate
+
+| Count                          |  Procs | Rolling hits | PPM               |
+| ------------------------------ | -----: | -----------: | ----------------- |
+| All hits                       | 18,717 |      115,689 | 3.13 [3.09, 3.17] |
+| Lone Auto Shots                |  5,784 |       36,452 | 3.07 [3.00, 3.14] |
+| Specials                       |  3,622 |       23,870 | 2.94 [2.84, 3.03] |
+| Single-enemy stretches, chains | 12,781 |       82,444 | 3.00 [2.95, 3.05] |
+
+- Wearers: 83 give all hits and the specials, 82 the lone Auto Shots.
+- Rate: observed. Every wearer with a counted hit is a hunter. Two warriors and a rogue wear the gun with no counted
+  hit. The owner keeps 3.0 (2026-12-21).
+- Lone Auto Shots: the rate agrees with all hits.
+- Specials: Serpent Sting reads 2.98 [2.85, 3.11] (1,535 procs), Arcane Shot 2.92 [2.75, 3.07] (1,269), Aimed Shot
+  2.86 [2.67, 3.06] (674) and Multi-Shot 2.97 [2.56, 3.41] (144). Multi-Shot's and Aimed Shot's chains start before the
+  window does, so the specials read low.
+- Window: on Auto Shots 2 s from every other rolling hit, with no Summon Hawk or Sniper Shot near, 0.159 of them proc
+  in the window. 0.167 proc within 600 ms either side and 0.169 within 1,500 ms, so the window misses about 5% of procs.
+- Single-enemy stretches: with the chains whose first strike lands on another enemy, the count reads 3.07 (13,063
+  chains).
+- Single-enemy stretches decided by the spike's own strikes too: 10,328 strikes on 74,954 rolling hits read 2.67 [2.62,
+  2.71]. A chain that jumps to a second enemy marks its stretch as two enemies. A stretch beside a second enemy passes
+  only when it holds no proc.
+
+### Timing
+
+- Shots and Serpent Sting: a chain starts a median 62 ms before the hit that rolled it. The window runs from 115 ms
+  before the hit to 100 ms after it.
+- Multi-Shot: its chains start 100 to 400 ms before its damage.
+- Summon Hawk: its chain starts at the cast, about 900 ms before the damage.
+- Misses: a missed strike logs 350 to 800 ms after the shot, and a landed strike before it. The analyzer moves each
+  missed strike 480 ms earlier, a shift read off 580 misses. Before the shift, 482 of 26,420 chains were a missed
+  strike split off its chain. 131 of them were a missed return to A after A, B.
+- Chain: the jump gap reads 470 ms over 5,997 jumps.
+
+### What rolls
+
+- Multi-Shot: it rolls once for each enemy it hits. Isolated casts on 1, 2 and 3 enemies give 0.20, 0.40 and 0.52
+  chains a cast, against 0.165 for an Auto Shot. 211 of 216 chains on 3 enemies have 3 strikes, so the chains do not
+  merge.
+- Summon Hawk: it rolls once a cast, 0.166 chains a cast.
+- Raptor Strike, Wing Clip, traps, Hunter's Mark and sting ticks: they roll nothing, 0 to 0.011 chains an isolated
+  event.
