@@ -21,8 +21,8 @@ const (
 // goes once AtlasLoot holds it. A TierTokens token gives its drop to the set pieces it buys and keeps none.
 //
 // An encounter preset can use the boss's zone before the loot is recorded here.
-// Loot coverage is incomplete for Del'lynar Songwood, Sonya Darkhallow, Umbrinoth, Torment of the Sayaad and The Wild
-// King. Sonya Darkhallow's loot is the Cache of the Warden her death leaves, and most of Del'lynar Songwood's is
+// Loot coverage is incomplete for Sonya Darkhallow, Umbrinoth, Torment of the Sayaad and The Wild King. Sonya
+// Darkhallow's loot is the Cache of the Warden her death leaves, and Del'lynar Songwood's is his circlet and
 // Del'lynar's Effects.
 var RaidBossDrops = []BossLoot{
 	{
@@ -341,6 +341,7 @@ var RaidBossDrops = []BossLoot{
 		Name: "Ancient of Decay",
 		Zone: hyjalSummit,
 		Items: []int32{
+			272403, // Valiant's Waistguard
 			278216, // Bulwark of Lost Seasons
 			278217, // Wyr'raendor, the Rotcleaver
 			278236, // Robe of Withered Boughs
@@ -360,7 +361,6 @@ var RaidBossDrops = []BossLoot{
 			279484, // Shawl of the Seventh Vision
 			279485, // Gloves of Unbound Thought
 			279486, // Dynastic Breastplate
-			272403, // Valiant's Waistguard
 		},
 	},
 	{
@@ -412,11 +412,11 @@ var RaidBossDrops = []BossLoot{
 		Items: []int32{
 			278394, // Drake Root Pauldrons
 			278405, // Despair's End
+			278408, // Chaps of Faded Reverie
 			278429, // Dreambound Husk
 			278464, // Gloves of Bitter Service
 			278473, // Sky-Shorn Bracers
 			278475, // Gorget of Remorse
-			278408, // Chaps of Faded Reverie
 			278476, // Bark of the Scale
 		},
 	},
@@ -543,10 +543,6 @@ var RaidBossDrops = []BossLoot{
 		Name: "Onyxia",
 		Zone: onyxiasLair,
 		Items: []int32{
-			279031, // Corrupted Helm of the Warden
-			279032, // Corrupted Helm of the Sentinel
-			279033, // Corrupted Helm of the Harbinger
-			279047, // Black Court Bindings
 			228162, // Deceit
 			228165, // Dragonslayer's Javelin
 			228166, // Key to the Kingdom
@@ -556,6 +552,10 @@ var RaidBossDrops = []BossLoot{
 			278551, // Matron's Call
 			278552, // Grips of Influence
 			278553, // Prestor's Stride
+			279031, // Corrupted Helm of the Warden
+			279032, // Corrupted Helm of the Sentinel
+			279033, // Corrupted Helm of the Harbinger
+			279047, // Black Court Bindings
 		},
 	},
 }

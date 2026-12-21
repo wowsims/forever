@@ -64,13 +64,28 @@ func readQuestieRelease(release string, placement *NpcPlacement) (*questieReader
 	return newQuestieReader(contents[0], contents[1], contents[2], contents[3], placement)
 }
 
+// One override table of item id to the ids of the quests or NPCs that give it, with the id a source of its kind names.
+type linkTable struct {
+	name   string
+	links  map[int32][]int32
+	linked func(*proto.UIItemSource) int32
+}
+
+// A func, so a test that swaps an overrides table is read here.
+func linkTables() []linkTable {
+	return []linkTable{
+		{"QuestRewardLinks", overrides.QuestRewardLinks, func(source *proto.UIItemSource) int32 { return source.GetQuest().GetId() }},
+		{"VendorLinks", overrides.VendorLinks, func(source *proto.UIItemSource) int32 { return source.GetSoldBy().GetNpcId() }},
+	}
+}
+
 // An overrides.QuestRewardLinks or overrides.VendorLinks entry always yields a source on an item QuestieDB has a row
 // for, so an entry whose item db lacks names an item QuestieDB does not know.
 func linksHaveItems(db *WowDatabase) error {
-	for name, links := range map[string]map[int32][]int32{"QuestRewardLinks": overrides.QuestRewardLinks, "VendorLinks": overrides.VendorLinks} {
-		for itemID := range links {
+	for _, table := range linkTables() {
+		for itemID := range table.links {
 			if db.Items[itemID] == nil {
-				return fmt.Errorf("overrides.%s: QuestieDB has no item %d", name, itemID)
+				return fmt.Errorf("overrides.%s: QuestieDB has no item %d", table.name, itemID)
 			}
 		}
 	}

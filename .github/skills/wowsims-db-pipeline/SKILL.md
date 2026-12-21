@@ -140,9 +140,10 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
   `parseAllTheThings` (`tools/database/allthethings.go`) reads an item's source from the entries around it. An item
   under an NPC is a drop, or a sale if the header is `VENDORS` or the item has a `cost`. An item in another item is
   skipped unless a quest gives the outer one. `attUnobtainable` reads an entry's timeline, and one that no player can
-  get in Forever gives its items no source. Its `CREATED_` mark runs behind the game, so it never takes away a source
-  another input lists, the hand-kept tables included: six Hyjal Summit drops in `RaidBossDrops` carry it. A quest NPC
-  with the item to find below it goes in `attNotDroppers`. NPC names, zones and sides come from the QuestieDB rows,
+  get in Forever gives its items no source. A `CREATED_` mark there often stays on an item the game already has. So it
+  takes away AllTheThings' source alone, and a source another input lists stays, a hand-kept table's included. Six
+  Hyjal Summit drops in `RaidBossDrops` have the mark. A quest NPC with the item to find below it goes in
+  `attNotDroppers`. NPC names, zones and sides come from the QuestieDB rows,
   and what a row lacks from AllTheThings. Season of Discovery quests go in `QuestsNotInForever`
   (`tools/database/overrides/quests_not_in_forever.go`).
 - **Each item source updates on its own.** If QuestieDB or AllTheThings fails, `gen_db -gen=sources` keeps its file

@@ -194,8 +194,7 @@ func TestFillAllTheThingsSources(t *testing.T) {
 	}
 }
 
-// A link AllTheThings gives in full to an item with no other source stops the run. One AllTheThings gives in part, or
-// beside another source, stays.
+// An entry AllTheThings gives in full to an item with no other source stops the run, and no other entry does.
 func TestCheckLinksAllTheThingsHolds(t *testing.T) {
 	quests, vendors := overrides.QuestRewardLinks, overrides.VendorLinks
 	t.Cleanup(func() { overrides.QuestRewardLinks, overrides.VendorLinks = quests, vendors })

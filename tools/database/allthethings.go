@@ -187,7 +187,7 @@ func (r *attReader) creatures(table luaValue) []int32 {
 // Whether no player can get what an entry holds in Forever: it left the game before, is in the game files alone, or
 // comes with a later expansion. The timeline lists its changes in order, as ADDED_1_60_1, and one a later expansion
 // makes to an entry the game already has does not count.
-// A CREATED_ mark often runs behind the game, so it only keeps AllTheThings from giving a source.
+// A CREATED_ mark often stays on an item the game already has, so it takes away AllTheThings' source alone.
 func attUnobtainable(table luaValue) bool {
 	obtainable := true
 	for i, entry := range table.fields["timeline"].list {
@@ -421,24 +421,18 @@ func FillAllTheThingsSources(db, allTheThings *WowDatabase) {
 // The first entry of overrides.QuestRewardLinks or overrides.VendorLinks that AllTheThings gives as it is: its item has
 // no source in db but the entry's quests or vendors, and AllTheThings lists them all. Nil when there is none.
 func CheckLinksAllTheThingsHolds(db, allTheThings *WowDatabase) error {
-	for name, links := range map[string]map[int32][]int32{"QuestRewardLinks": overrides.QuestRewardLinks, "VendorLinks": overrides.VendorLinks} {
-		for _, id := range slices.Sorted(maps.Keys(links)) {
-			listed := links[id]
-			linked := func(source *proto.UIItemSource) int32 {
-				if name == "VendorLinks" {
-					return source.GetSoldBy().GetNpcId()
-				}
-				return source.GetQuest().GetId()
-			}
+	for _, table := range linkTables() {
+		for _, id := range slices.Sorted(maps.Keys(table.links)) {
+			listed := table.links[id]
 			held := map[int32]bool{}
 			for _, source := range allTheThings.Items[id].GetSources() {
-				held[linked(source)] = true
+				held[table.linked(source)] = true
 			}
 			other := slices.ContainsFunc(db.Items[id].GetSources(), func(source *proto.UIItemSource) bool {
-				return !slices.Contains(listed, linked(source))
+				return !slices.Contains(listed, table.linked(source))
 			})
 			if !other && !slices.ContainsFunc(listed, func(link int32) bool { return !held[link] }) {
-				return fmt.Errorf("overrides.%s: AllTheThings gives item %d %v, so its entry goes", name, id, listed)
+				return fmt.Errorf("overrides.%s: AllTheThings gives item %d %v, so its entry goes", table.name, id, listed)
 			}
 		}
 	}

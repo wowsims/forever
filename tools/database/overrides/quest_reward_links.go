@@ -1,11 +1,10 @@
 package overrides
 
-// Reward links QuestieDB and AllTheThings lack, as item id to the ids of the quests that reward it. Each quest's name, zone, side and
-// classes come from its QuestieDB row as for QuestieDB's own links. UnlistedQuests
-// gives the name of a quest QuestieDB has no row for, or a row with no name.
-// gen_db -gen=sources refuses an entry whose item QuestieDB has no row for, one whose quest is in neither, and one
-// QuestieDB already links. gen_db -gen=db refuses an entry AllTheThings gives an item that has no other source. So an
-// entry goes once either holds it.
+// Reward links QuestieDB and AllTheThings lack, as item id to the ids of the quests that reward it. Each quest's name,
+// zone, side and classes come from its QuestieDB row as for QuestieDB's own links. UnlistedQuests gives the name of a
+// quest QuestieDB has no row for, or a row with no name. gen_db -gen=sources refuses an entry whose item QuestieDB has
+// no row for, one whose quest is in neither, and one QuestieDB already links. gen_db -gen=db refuses an entry
+// AllTheThings gives an item that has no other source. So an entry goes once either holds it.
 //
 // Left out: 13811, 13812 and 19065, whose listed quests (5530, 5532, 7741) are marked not implemented, and 191481,
 // whose listing is an achievement (15637), not a quest.
