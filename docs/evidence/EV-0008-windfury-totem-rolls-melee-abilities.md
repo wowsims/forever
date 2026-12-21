@@ -403,7 +403,7 @@ and the two need damage (EV-0226). Windfury Totem's trigger needs none.
   from 2026-12-01 00:00 to 2026-12-20 03:58 UTC; the report codes are too many to list here
 - Game build: not recorded
 - Date: 2026-12-01 to 2026-12-20
-- Pull request: #PR
+- Pull request: #1741
 
 Run the method of §Count of the 2026-11-14 to 2026-12-02 reports, with these changes:
 
