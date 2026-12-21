@@ -1129,7 +1129,7 @@
 				"defensive": "Defensive"
 			},
 			"overwritten_tooltip": "{{stats}} overwritten by {{name}}",
-			"elixirs_and_scrolls": "Flask, elixirs & scrolls",
+			"elixirs_and_scrolls": "Flask, Elixirs, & Scrolls",
 			"add_elixir": "Add an elixir or scroll",
 			"add_consumable": "Add a consumable",
 			"slots": {
