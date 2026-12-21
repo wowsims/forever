@@ -96,7 +96,7 @@ Each proc's strikes in order, grouped at a 300 ms gap, with each enemy named by 
 - Game build: 1.60.1.71427 and 1.60.1.71542 from 2026-12-18 00:58 UTC, by each report's start. The reports are other
   players', so the hotfix each player ran is not recorded
 - Date: 2026-12-16 21:59 to 2026-12-21 06:49 UTC, by report start and end
-- Pull request: #PR
+- Pull request: #1755
 
 Run the sweep analyzer, `analyze.py` version 29, on the gun. Count each run's events in these steps:
 
