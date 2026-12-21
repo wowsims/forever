@@ -10,8 +10,8 @@ import (
 //
 // Heals for 679 over 7 sec, more at first and less as it runs out.
 //
-// It heals the target's party, the players and pets that are present (partyOf). Tick k of 7 heals the tick's amount plus (4 - k) sevenths
-// of the tick's base, both under the tick's multipliers (EV-0274).
+// It heals the target's party, the players and pets that are present (partyOf). Tick k of 7 heals the
+// tick's amount plus (4 - k) sevenths of the tick's base, both under the tick's multipliers (EV-0274).
 func (druid *Druid) registerWildGrowth(_ int32, rank *spelldata.Spell) {
 	tick := rank.PeriodicEffect()
 	base := tick.Average()

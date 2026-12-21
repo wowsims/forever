@@ -8,7 +8,7 @@ import RestoTestingBuildJson from './builds/resto_testing.build.json';
 import PreraidGear from './gear_sets/preraid.gear.json';
 
 // Level 60 healing blues from dungeons, quests, reputations and crafting: the Healer Priest's pre-raid set
-// with Idol of Health for its wand. A placeholder until Phase 1 gear is known.
+// with Mystic Mushroom for its wand. A placeholder until Phase 1 gear is known.
 export const GEAR_PRERAID = PresetUtils.makePresetGear('Pre-raid', PreraidGear, {
 	devOnly: true,
 	tooltip: 'Level 60 healing blues from dungeons, quests, reputations and crafting. A placeholder until the Phase 1 gear is known.',

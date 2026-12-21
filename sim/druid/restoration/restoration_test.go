@@ -83,11 +83,19 @@ func raidHealingRequest(buildFile string, talents string) *proto.RaidSimRequest 
 	}
 }
 
-// The Restoration preset rotation casts each of its heals on the raid-healing encounter, Bloom heals, and
-// Omen of Clarity procs from the heals.
+// The Restoration preset names consumables the sim has, its rotation casts each of its heals on the
+// raid-healing encounter, Bloom heals, and Omen of Clarity procs from the heals.
 func TestRestorationPresetCastsEachOfItsSpells(t *testing.T) {
 	request := raidHealingRequest("resto_testing", StandardTalents)
 	request.SimOptions = &proto.SimOptions{Iterations: 20, RandomSeed: 1}
+	consumables := request.Raid.Parties[0].Players[0].Consumables
+	for _, id := range append([]int32{consumables.FoodId, consumables.ResourcePotId, consumables.ConjuredId, consumables.MhImbueId},
+		consumables.ElixirIds...) {
+		if !core.HasConsumableEffect(id) {
+			t.Errorf("the preset names consumable %d, which the sim has no effect for", id)
+		}
+	}
+
 	result := core.RunRaidSim(request)
 	if result.Error != nil {
 		t.Fatal(result.Error.Message)

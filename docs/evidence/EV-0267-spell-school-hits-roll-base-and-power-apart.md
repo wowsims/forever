@@ -323,7 +323,7 @@ Take the non-crit direct heals of Healing Touch ranks 8 and 10 (9758, 9889) and 
 druid, on their full amount (healed, overhealed and absorbed). Count a heal logged twice, once in each of two
 overlapping fights 1 to 10 ms apart, once. Pair consecutive heals of one druid on one target 1 to 15 s apart. For each
 pair, take the healing power part from the pair's mean at the Restoration direct multiplier of EV-0274, × 1.10, and
-draw 200 pairs under C and under D from the row's range and bonus variance. A pair whose mean is below the base's middle
+draw 200 pairs under C and under D from the spell's range and bonus variance. A pair whose mean is below the base's middle
 at that multiplier draws none, as D and C then need a negative healing power; it stays in the log column.
 
 | Heal               | Pairs | Druids | β (median) | Median gap, logs |     C |     D | Over 5%, logs |     C |    D | Past D's widest |
