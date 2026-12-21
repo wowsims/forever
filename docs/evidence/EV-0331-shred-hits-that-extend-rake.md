@@ -1,8 +1,8 @@
 # EV-0331: Shred hits that extend Rake
 
-- Claim: every Shred hit with damage of an Idol of Primal Attraction 278969 wearer extends the Rake on its target by
-  1 s, or by 3 s on a Demon. A hit leaves Rake at most 9 s, also when more was left. A Shred that misses or is dodged
-  extends nothing. A Rake that ends between two ticks deals a whole tick at its end.
+- Claim: every Shred hit with damage of an Idol of Primal Attraction 278969 wearer, and no Shred that misses or is
+  dodged, extends the Rake on its target by 1 s, or by 3 s on a Demon, to at most 9 s left, and a Rake that ends
+  between two ticks deals a whole tick at its end.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, raid zone 3003), the boss pulls of 4 wearers, listed under §Reports
 - Game build: 1.60.1.71427 for the 2026-12-16 report, and 1.60.1.71542, which every region listed from 2026-12-18
   00:58 UTC, for the three of 2026-12-19 and 2026-12-20. The reports are other players', so the hotfix each player ran
@@ -19,12 +19,13 @@ or what becomes of an end between two ticks.
 - Take the wearers from the gear in the ranked parses of Umbrinoth, and the pulls with the idol on from each pull's
   `CombatantInfo`. The same players' pulls with another relic listed there are the control.
 - Start an application at its `applydebuff` or `refreshdebuff`, and read its end off its `removedebuff`.
-- Leave out an application that was refreshed. Leave out one after whose end the player dealt no Rake or Shred damage
-  to the target for 3 s, since the target may have died or left.
+- Leave out an application that was refreshed. Leave out one whose target took no Rake or Shred damage from the
+  player later than 3 s after its end, since the target may have died or left.
 - Count the Shred hits with damage on the same target before that end.
 - Compute the end each rule gives and compare it with the one read. They agree within 0.1 s.
 
-Every druid's Rake lasts 9 s without a hit, with the idol on and without it.
+Each druid's Rake lasts 9 s without a hit, with the idol on and without it. Five on Sonya Darkhallow end early and
+are listed under §Every hit extends.
 
 ## Every hit extends
 
