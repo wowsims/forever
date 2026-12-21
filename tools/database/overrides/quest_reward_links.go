@@ -7,11 +7,8 @@ package overrides
 // QuestieDB already links. gen_db -gen=db refuses an entry AllTheThings gives an item that has no other source. So an
 // entry goes once either holds it.
 //
-// Left out until checked in game, since only one side's quest is listed while the other side has a quest of the same
-// name: 18807 Helm of Latent Power (Horde 7668, and Skyfury Gauntlets lists both sides) and 259890 Deep-Sea Waders
-// (Horde 91610, and the Alliance 89228 more likely rewards 259891 Berdun's Trusty Rifle). Also left out: 13811, 13812
-// and 19065, whose listed quests (5530, 5532, 7741) are marked not implemented, and 191481, whose listing is an
-// achievement (15637), not a quest.
+// Left out: 13811, 13812 and 19065, whose listed quests (5530, 5532, 7741) are marked not implemented, and 191481,
+// whose listing is an achievement (15637), not a quest.
 var QuestRewardLinks = map[int32][]int32{
 	20133:  {8258, 97169},  // Skyfury Gauntlets
 	270100: {614, 8551},    // Freebooter's Armband
