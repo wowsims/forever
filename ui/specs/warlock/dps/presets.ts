@@ -24,6 +24,7 @@ import DemoFireBrandPreRaidGearJson from './gear_sets/demo_fire_brand_preraid.ge
 import DemoShadowBrandGearJson from './gear_sets/demo_shadow_brand.gear.json';
 import DemoShadowBrandPreRaidGearJson from './gear_sets/demo_shadow_brand_preraid.gear.json';
 import DestroGearJson from './gear_sets/destro.gear.json';
+import DestroPreRaidGearJson from './gear_sets/destro_preraid.gear.json';
 
 // Preset options for this spec.
 
@@ -35,7 +36,8 @@ export const DemoFireBrandPreRaidGear = gear('Pre-raid', 'Demo (Fire Brand)', De
 export const DemoFireBrandGear = gear('P1', 'Demo (Fire Brand)', DemoFireBrandGearJson);
 export const DemoShadowBrandPreRaidGear = gear('Pre-raid', 'Demo (Shadow Brand)', DemoShadowBrandPreRaidGearJson);
 export const DemoShadowBrandGear = gear('P1', 'Demo (Shadow Brand)', DemoShadowBrandGearJson);
-export const DestroGear = PresetUtils.makePresetGear('Destro', DestroGearJson);
+export const DestroPreRaidGear = gear('Pre-raid', 'Destro', DestroPreRaidGearJson);
+export const DestroGear = gear('P1', 'Destro', DestroGearJson);
 export const AffWrackPreRaidGear = gear('Pre-raid', 'Aff (Wrack)', AffWrackPreRaidGearJson);
 export const AffWrackGear = gear('P1', 'Aff (Wrack)', AffWrackGearJson);
 

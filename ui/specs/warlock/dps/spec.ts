@@ -128,6 +128,7 @@ export default defineSpec<Spec.SpecWarlock>({
 			Presets.DemoFireBrandGear,
 			Presets.DemoShadowBrandPreRaidGear,
 			Presets.DemoShadowBrandGear,
+			Presets.DestroPreRaidGear,
 			Presets.DestroGear,
 			Presets.AffWrackPreRaidGear,
 			Presets.AffWrackGear,
