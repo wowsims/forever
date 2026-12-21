@@ -83,6 +83,20 @@ defaults it loads keep the viewer's. The autosaved envelope keeps them. There ar
 character stats, buffs, debuffs, consumables). An unset one means the spec default. A pick a filter hides stays
 offered, dimmed with a kept badge. Restore defaults keeps the filters.
 
+## Older saved entries
+
+A saved panel marks an entry active when its codec's JSON equals the live value's, so an entry stored in an older form
+never matches. A codec's `migrate` brings the stored JSON up to the current form before `fromJson` reads it, and
+`useSavedData` writes the result back where it changed. A migration rewrites only the part the older form gets
+wrong and leaves the rest as stored, the fields the codec skips included. An entry the codec rejects stays as stored.
+
+The gear, EP weights and settings codecs migrate the `UnitStats` they hold through `currentUnitStatsJson`
+(`ui/sim/proto/stats.ts`): the current proto version and every stat and pseudo stat. A pseudo stat appended at the end
+raises no version, so the migration checks the stats' form and ignores the version. Restamping the version is safe while
+`Stat` and `PseudoStat` only grow at the end. Stats a newer build wrote stay as stored, whether they carry a higher
+version or more stats or pseudo stats. This build would cut what it does not know. A stale tab and a fresh one would
+then rewrite each other on every storage event. The talents, rotation and encounter entries hold no `UnitStats`.
+
 ## Moving saved entries between browsers
 
 `ui/features/saved-data-transfer/` exports and imports a saved panel's own entries, behind a cog in the panel's header
