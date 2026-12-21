@@ -123,7 +123,13 @@ export default defineSpec<Spec.SpecWarlock>({
 		rotations: [Presets.DEMO_FIRE_BRAND_APL, Presets.DEMO_SHADOW_BRAND_APL, Presets.DESTRO_APL, Presets.AFF_WRACK_APL],
 
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.DemoFireBrandGear, Presets.DemoShadowBrandGear, Presets.DestroGear, Presets.AffWrackGear],
+		gear: [
+			Presets.DemoFireBrandGear,
+			Presets.DemoShadowBrandGear,
+			Presets.DestroGear,
+			Presets.AffWrackPreRaidGear,
+			Presets.AffWrackGear,
+		],
 		// Talents, demons and rotation together, one per build.
 		builds: Presets.Builds,
 	},

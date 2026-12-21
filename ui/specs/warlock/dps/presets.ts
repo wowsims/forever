@@ -11,24 +11,29 @@ import {
 	WarlockOptions_Summon,
 	WarlockRotation,
 } from '@generated/proto/warlock';
+import { Phase } from '@sim/constants/other';
 
 import AffWrackBuildJson from './builds/aff_wrack.build.json';
 import DemoFireBrandBuildJson from './builds/demo_fire_brand.build.json';
 import DemoShadowBrandBuildJson from './builds/demo_shadow_brand.build.json';
 import DestroBuildJson from './builds/destro.build.json';
 import AffWrackGearJson from './gear_sets/aff_wrack.gear.json';
+import AffWrackPreRaidGearJson from './gear_sets/aff_wrack_preraid.gear.json';
 import DemoFireBrandGearJson from './gear_sets/demo_fire_brand.gear.json';
 import DemoShadowBrandGearJson from './gear_sets/demo_shadow_brand.gear.json';
 import DestroGearJson from './gear_sets/destro.gear.json';
 
 // Preset options for this spec.
 
-// One gear set per build. Each build file holds a copy of its set, which applying the build equips. A test in
-// spec.test.ts checks the copies match.
+// A Pre-raid and a P1 gear set per build, grouped under the build's name. Each build file holds a copy of its P1
+// set, which applying the build equips. A test in spec.test.ts checks the copies match.
+const gear = (name: string, group: string, json: unknown) => PresetUtils.makePresetGear(name, json, { group, phase: Phase.Phase1 });
+
 export const DemoFireBrandGear = PresetUtils.makePresetGear('Demo (Fire Brand)', DemoFireBrandGearJson);
 export const DemoShadowBrandGear = PresetUtils.makePresetGear('Demo (Shadow Brand)', DemoShadowBrandGearJson);
 export const DestroGear = PresetUtils.makePresetGear('Destro', DestroGearJson);
-export const AffWrackGear = PresetUtils.makePresetGear('Aff (Wrack)', AffWrackGearJson);
+export const AffWrackPreRaidGear = gear('Pre-raid', 'Aff (Wrack)', AffWrackPreRaidGearJson);
+export const AffWrackGear = gear('P1', 'Aff (Wrack)', AffWrackGearJson);
 
 export const DEMO_FIRE_BRAND_APL = PresetUtils.makePresetAPLRotation('Demo (Fire Brand)', DemoFireBrandBuildJson.player.rotation);
 export const DEMO_SHADOW_BRAND_APL = PresetUtils.makePresetAPLRotation('Demo (Shadow Brand)', DemoShadowBrandBuildJson.player.rotation);
