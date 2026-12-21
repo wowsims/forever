@@ -1,3 +1,5 @@
+import type { UnitStats } from '@generated/proto/common';
+import { CURRENT_API_VERSION } from '@sim/constants/other';
 import { renderWithHost } from '@testing/react';
 import type { FakeHostParts } from '@testing/sim/fake_host';
 import { act } from '@testing-library/react';
@@ -24,6 +26,13 @@ export const renderReady = async (ui: ReactElement, host: FakeHostParts) => {
 	await act(async () => {});
 	return result;
 };
+
+// Unit stats in the form an older save holds: one pseudo stat fewer, at the given version.
+export const olderUnitStats = (unitStats: UnitStats, apiVersion = CURRENT_API_VERSION - 1): UnitStats => ({
+	...unitStats,
+	apiVersion,
+	pseudoStats: unitStats.pseudoStats.slice(0, -1),
+});
 
 export const nameInput = () => document.querySelector<HTMLInputElement>('[data-testid="saved-data-save-input"]')!;
 export const saveButton = () => document.querySelector<HTMLButtonElement>('[data-testid="saved-data-save-button"]')!;
