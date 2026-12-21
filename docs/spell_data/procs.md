@@ -130,6 +130,8 @@ the landing and almost never off a miss or a resist (EV-0094, EV-0328). The rule
   Dagger sears once for an area cast, yet twice for two casts landing within its 10 ms ICD, so no ICD explains its
   once per cast (EV-0328).
 - `ProcHintCastTrigger` keeps such a mask on the cast.
+- Missile Barrage is the measured exception: the talent rolls at the cast, a bolt that misses included, so it stays on
+  the cast (EV-0330). Stormcaller's Garb's 3-piece and Netherwind Regalia's 8-piece stay on the cast with no data.
 
 Two bits name a death:
 

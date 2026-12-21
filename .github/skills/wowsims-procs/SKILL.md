@@ -237,8 +237,9 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
 - **A harmful-spell-only mask (0x10000) decodes to the spell's landing** (EV-0094, EV-0328). A miss or a resist
   rolls nothing, and an area spell rolls once for each enemy it lands on, unless the trigger's ICD stops the rest.
   `procs.md` §The decoder and the tooltip
-  hints has the rest. Missile Barrage, Stormcaller's Garb's 3-piece and Netherwind Regalia's 8-piece set the cast at
-  their call sites, which no log has checked.
+  hints has the rest. Missile Barrage is the measured exception: the talent rolls at the cast, a miss included, and
+  stays on the cast (EV-0330). Stormcaller's Garb's 3-piece and Netherwind Regalia's 8-piece set the cast at their
+  call sites, which no log has checked.
 - **Two triggers on one aura with the same callback keep only the last.** `AttachProcTriggerCallback`
   (`sim/core/aura_helpers.go`) assigns the aura's `OnCastComplete`, `OnSpellHitDealt` and the rest outright. So a
   second cast listener on a set bonus aura silently drops the first. Give each trigger its own callback or its own
