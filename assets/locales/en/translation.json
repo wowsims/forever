@@ -785,7 +785,6 @@
 		},
 		"rows": {
 			"none": "None",
-			"improved": "Improved",
 			"less": "One fewer",
 			"more": "One more",
 			"stat": "{{amount}} {{stat}}",

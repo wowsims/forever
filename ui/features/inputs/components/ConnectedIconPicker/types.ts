@@ -12,8 +12,7 @@ interface IconPickerBase<ModObject, ValueType>
 	improvedId?: ActionId;
 	// Only used if states >= 4.
 	improvedId2?: ActionId;
-	// For a buff whose levels are its spell ranks rather than talents: each level's name from level 1, such as
-	// "Greater Blessing of Wisdom Rank 2".
+	// For a buff whose levels are its spell ranks rather than talents: each level's rank from level 1, such as "Rank 2".
 	rankLabels?: ReadonlyArray<string>;
 }
 

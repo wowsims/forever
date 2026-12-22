@@ -1,129 +1,40 @@
 import type { IconPickerConfig } from '@features/inputs/configs';
 import { useIconField } from '@features/inputs/hooks/useIconField';
 import { keptTooltipOf, overwrittenOf } from '@features/inputs/input';
-import { countCap, isCount, rankSuffix } from '@features/settings/model/ranks';
-import i18n from '@i18n/config';
+import { hasLevels, isCount } from '@features/settings/model/ranks';
 import { useActionIdTooltip } from '@sim/hooks/useActionIdTooltip';
 import { useResolvedIcon } from '@sim/hooks/useResolvedIcon';
 import type { Player } from '@sim/player/player';
 import { Button } from '@ui-kit/Button';
-import { Icon } from '@ui-kit/Icon';
-import { IconSwatch } from '@ui-kit/IconSwatch';
-import { PillButton } from '@ui-kit/Pill';
+import { ControlBox } from '@ui-kit/FormControl';
 import { ACTS_ATTRIBUTE } from '@ui-kit/Tooltip';
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
 
+import { CountControls } from './CountControls';
+import { GroupRow } from './GroupRow';
 import { OptionIcon } from './OptionRow';
 
 type ToggleConfig<V> = IconPickerConfig<Player<any>, V>;
 
-/** An on/off input's hide-and-restore rule with no control of its own, for an input another row picks for. */
-export const ToggleKeeper = <V,>({ player, config }: { player: Player<any>; config: ToggleConfig<V> }) => {
-	useIconField(player, config);
-	return null;
-};
-
-export interface RankControlsProps {
-	config: ToggleConfig<any>;
-	/** The input's level, above 0 while it is on. */
-	level: number;
-	set: (level: number) => void;
-	disabled: boolean;
-}
-
-/**
- * What an input that is on offers beyond on and off. A buff whose levels are spell ranks shows a toggle naming each
- * higher rank. A buff with talent ranks shows a swatch for each improving talent: 2 adds the improving talent, 3 the
- * second one as well, and each swatch turns its talent on and off with its own tooltip. One that counts (Innervates,
- * Mana Tide Totems) shows its count, up to its cap. A plain on/off input shows nothing.
- */
-export const RankControls = ({ config, level, set, disabled }: RankControlsProps) => {
-	const improved = useResolvedIcon(config.improvedId);
-	const improved2 = useResolvedIcon(config.improvedId2);
-	if (isCount(config)) {
-		const cap = countCap(config);
-		return (
-			<>
-				<Button variant="link" size="xs" iconOnly aria-label={i18n.t('settings_tab.rows.less')} disabled={disabled} onClick={() => set(level - 1)}>
-					<Icon name="minus" />
-				</Button>
-				<span className="w-4 text-center text-sm tabular-nums">{level}</span>
-				<Button
-					variant="link"
-					size="xs"
-					iconOnly
-					aria-label={i18n.t('settings_tab.rows.more')}
-					disabled={disabled || (cap !== undefined && level >= cap)}
-					onClick={() => set(level + 1)}>
-					<Icon name="plus" />
-				</Button>
-			</>
-		);
-	}
-	if (config.states <= 2) return null;
-	// A buff whose levels are its spell ranks names its higher rank, as that rank's icon is the buff's own.
-	if (config.rankLabels) {
-		return (
-			<>
-				{Array.from({ length: config.states - 2 }, (_, at) => {
-					const rank = at + 2;
-					const active = level >= rank;
-					return (
-						<PillButton
-							key={rank}
-							size="xs"
-							tone={active ? 'primary' : 'neutral'}
-							aria-pressed={active}
-							disabled={disabled}
-							onClick={() => set(active ? rank - 1 : rank)}>
-							{rankSuffix(config, rank)}
-						</PillButton>
-					);
-				})}
-			</>
-		);
-	}
-	const talent = (talentIcon: typeof improved, rank: number) => {
-		const active = level >= rank;
-		return (
-			<IconSwatch
-				icon={talentIcon}
-				href={talentIcon?.href}
-				active={active}
-				disabled={disabled}
-				aria-label={talentIcon?.name || i18n.t('settings_tab.rows.improved')}
-				aria-pressed={active}
-				className={clsx('size-6 min-w-6', !active && 'grayscale')}
-				onActivate={() => set(active ? rank - 1 : rank)}
-			/>
-		);
-	};
-	return (
-		<>
-			{talent(improved, 2)}
-			{config.states > 3 && talent(improved2, 3)}
-		</>
-	);
-};
-
 export interface ToggleRowProps<V> {
 	player: Player<any>;
 	config: ToggleConfig<V>;
-	/** Hides the row while it is off: the raid buffs that are on cover it, or an add list offers it. */
+	/** Hides an on/off input's row while it is off: the raid buffs that are on cover it, or an add list offers it. */
 	hideWhenOff?: boolean;
-	/** What it gives, on a muted line under its name, such as a consumable's stats. */
+	/** What an on/off input gives, muted at the end of its box, such as a consumable's stats. */
 	detail?: ReactNode;
+	/** What an on/off input is for, muted under its box, such as a spec's own setting. */
+	help?: ReactNode;
 }
 
 /**
- * One buff, debuff or consumable that is on or off, as its icon and name: the icon lights while it is on, and a press
- * anywhere on the row turns it on or off. The icon and the name are one target, no wider than they are, so the tooltip
- * opens right after the name: hovering either opens the spell's or the item's tooltip and lights both, and without hover
- * a held press opens the tooltip. While it is on, a buff with talent ranks shows a swatch for each improving
- * talent under its name, and one that stacks (Innervates) shows its count there.
+ * An input that is on or off, or that counts, as its icon beside a box with its name: both light while it is on. The
+ * icon and the box are one target: a press anywhere on it turns the input on or off, hovering it opens the spell's or
+ * the item's tooltip, and without hover a held press does. While one that counts (Innervates) is on, its box ends in the
+ * count.
  */
-export const ToggleRow = <V,>({ player, config, hideWhenOff = false, detail }: ToggleRowProps<V>) => {
+const OnOffRow = <V,>({ player, config, hideWhenOff = false, detail, help }: ToggleRowProps<V>) => {
 	const { value, level, set, hidden, disabled } = useIconField(player, config);
 	const icon = useResolvedIcon(config.actionId ?? undefined);
 	const tooltip = useActionIdTooltip(config.actionId);
@@ -133,17 +44,15 @@ export const ToggleRow = <V,>({ player, config, hideWhenOff = false, detail }: T
 	const on = level > 0;
 	const name = config.label ?? icon?.name ?? '';
 
-	const extra = on && config.states !== 2 && <RankControls config={config} level={level} set={set} disabled={disabled} />;
-
 	return (
 		<div
-			className={clsx('group flex w-fit max-w-full min-w-0 items-center gap-2', disabled ? 'opacity-50' : 'cursor-pointer')}
+			className={clsx('group flex w-full min-w-0 items-start gap-2', disabled ? 'opacity-50' : 'cursor-pointer')}
 			data-testid="option-tile"
 			{...tooltip}
 			{...{ [ACTS_ATTRIBUTE]: '' }}
 			data-active={on ? '' : undefined}
 			onClick={event => {
-				// The talent swatches, the count's buttons and the icon's corner badges keep their presses.
+				// The count's buttons and the icon's corner badges keep their presses.
 				const inner = (event.target as Element).closest('[data-row-control], [data-tooltip-id]');
 				if (disabled || (inner !== event.currentTarget && event.currentTarget.contains(inner))) return;
 				set(on ? 0 : 1);
@@ -157,25 +66,33 @@ export const ToggleRow = <V,>({ player, config, hideWhenOff = false, detail }: T
 				overwritten={on ? overwrittenOf(config, player, value) : undefined}
 				kept={on ? keptTooltipOf(config, player, value) : undefined}
 			/>
-			<span className="flex min-w-0 flex-col items-start gap-px">
-				<Button
-					variant="unstyled"
-					role="switch"
-					aria-checked={on}
-					disabled={disabled}
-					className={clsx(
-						'min-w-0 cursor-[inherit] rounded-sm text-left text-sm leading-tight transition-colors duration-150 ease-in-out focus-visible:focus-ring',
-						on ? 'text-foreground' : 'text-muted group-hover:text-foreground',
-					)}>
-					<span className="line-clamp-2">{name}</span>
-				</Button>
-				{detail && <span className="text-xs text-muted">{detail}</span>}
-				{extra && (
-					<span className="flex items-center gap-1" data-row-control>
-						{extra}
-					</span>
-				)}
-			</span>
+			<div className="flex min-w-0 flex-1 flex-col gap-1">
+				<ControlBox>
+					<Button
+						variant="unstyled"
+						role="switch"
+						aria-checked={on}
+						disabled={disabled}
+						className={clsx(
+							'grow cursor-[inherit] truncate transition-colors duration-150 ease-in-out',
+							// Beside a detail the name keeps its width, up to the whole box, so the detail gives way first.
+							detail && 'max-w-full shrink-0',
+							on ? 'text-foreground' : 'text-muted group-hover:text-foreground',
+						)}>
+						{name}
+					</Button>
+					{detail && <span className="truncate text-muted">{detail}</span>}
+					{on && isCount(config) && <CountControls config={config} level={level} set={set} disabled={disabled} />}
+				</ControlBox>
+				{help && <span className="text-xs text-muted">{help}</span>}
+			</div>
 		</div>
 	);
 };
+
+/**
+ * One buff, debuff or consumable: a box to press for one that is on or off or that counts, and for one with spell ranks
+ * or talent levels a list of them, as a group of that one input.
+ */
+export const ToggleRow = <V,>(props: ToggleRowProps<V>) =>
+	hasLevels(props.config) ? <GroupRow player={props.player} label={props.config.label ?? ''} inputs={[props.config]} /> : <OnOffRow {...props} />;

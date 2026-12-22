@@ -2834,9 +2834,6 @@
 						"none": {
 							"type": "string"
 						},
-						"improved": {
-							"type": "string"
-						},
 						"less": {
 							"type": "string"
 						},
@@ -2874,7 +2871,7 @@
 						}
 					},
 					"additionalProperties": false,
-					"required": ["none", "improved", "less", "more", "stat", "resistances", "restore", "restore_cost", "resources"]
+					"required": ["none", "less", "more", "stat", "resistances", "restore", "restore_cost", "resources"]
 				},
 				"title": {
 					"type": "string"

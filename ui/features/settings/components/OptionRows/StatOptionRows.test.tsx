@@ -3,15 +3,18 @@ import {
 	BUFFS_CONFIG,
 	DEBUFFS_CONFIG,
 	FaerieFire,
+	GraceOfAirTotem,
 	GreaterBlessingOfWisdom,
+	JudgementOfTheCrusader,
 	ManaTideTotem,
 	PARTY_BUFFS_CONFIG,
 	RetributionAura,
 	SunderArmor,
 	Thorns,
+	Vindication,
 } from '@features/settings/model/buffs_debuffs';
 import { RetributionAuraSpellPower, ThornsSpellPower } from '@features/settings/model/other_inputs';
-import { isMultiIconOption, relevantStatOptions } from '@features/settings/model/stat_options';
+import { applyOwnerClassLabels, isMultiIconOption, relevantStatOptions } from '@features/settings/model/stat_options';
 import { APLRotation } from '@generated/proto/apl';
 import { Debuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
 import { Spec, Stat } from '@generated/proto/common';
@@ -19,7 +22,7 @@ import { UnitStat } from '@sim/proto/stats';
 import { renderWithHost } from '@testing/react';
 import { fillNames } from '@testing/sim/hooks';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -34,6 +37,9 @@ const SPEC = {
 	displayStats: [UnitStat.fromStat(Stat.StatAttackPower)],
 	presets: { epWeights: [] },
 };
+
+const optionOf = (config: object) => [...BUFFS_CONFIG, ...DEBUFFS_CONFIG].filter(option => option.config === config);
+const optionNames = async () => (await screen.findAllByRole('option')).map(option => option.textContent);
 
 beforeAll(() => serveDatabase());
 
@@ -152,12 +158,126 @@ describe('StatOptionRows', () => {
 		fillNames();
 		renderWithHost(<ToggleRow player={player} config={ManaTideTotem} />, host as unknown as Record<string, unknown>);
 
+		expect(screen.queryByRole('combobox')).toBeNull();
 		await userEvent.click(await screen.findByRole('switch'));
-		expect(screen.queryByRole('button', { name: 'Improved' })).toBeNull();
 		const more = screen.getByRole('button', { name: 'settings_tab.rows.more' });
 		for (let count = 1; count < 4; count++) await userEvent.click(more);
 		expect(player.getParty()!.getBuffs().manaTideTotems).toBe(4);
 		expect((more as HTMLButtonElement).disabled).toBe(true);
+
+		await userEvent.click(screen.getByRole('button', { name: 'settings_tab.rows.less' }));
+		expect(player.getParty()!.getBuffs().manaTideTotems).toBe(3);
+		await userEvent.click(screen.getByText('3'));
+		expect(player.getParty()!.getBuffs().manaTideTotems).toBe(3);
+	});
+
+	// Grace of Air Totem's levels are its Rank 2 and Rank 3 spells.
+	it('offers a buff with spell ranks as a list of them beside None', async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		const raid = player.getRaid()!;
+		raid.setBuffs(RaidBuffs.create());
+		fillNames();
+		renderWithHost(<StatOptionRows options={optionOf(GraceOfAirTotem)} />, host as unknown as Record<string, unknown>);
+
+		const list = await screen.findByRole('combobox', { name: 'Grace of Air Totem' });
+		expect(await screen.findByLabelText('Spell 10627')).toBeDefined();
+		await userEvent.click(list);
+		expect((await optionNames()).slice(1)).toEqual(['Grace of Air TotemRank 2', 'Grace of Air TotemRank 3']);
+		await userEvent.click(screen.getByRole('option', { name: 'Grace of Air Totem Rank 3' }));
+		expect(raid.getBuffs().graceOfAirTotem).toBe(2);
+		expect(list.textContent).toBe('Grace of Air TotemRank 3');
+
+		act(() => raid.setBuffs(RaidBuffs.create({ graceOfAirTotem: 1 })));
+		expect(list.textContent).toBe('Grace of Air TotemRank 2');
+		await userEvent.click(list);
+		await userEvent.click(await screen.findByRole('option', { name: 'settings_tab.rows.none' }));
+		expect(raid.getBuffs().graceOfAirTotem).toBe(0);
+	});
+
+	it("names a rank after the label of the class's own buff", async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC, spec: Spec.SpecEnhancementShaman });
+		player.getRaid()!.setBuffs(RaidBuffs.create({ graceOfAirTotem: 1 }));
+		fillNames();
+		renderWithHost(<StatOptionRows options={applyOwnerClassLabels(optionOf(GraceOfAirTotem), player)} />, host as unknown as Record<string, unknown>);
+
+		const list = await screen.findByRole('combobox', { name: 'settings_tab.external_label' });
+		await waitFor(() => expect(list.textContent).toBe('settings_tab.external_labelRank 2'));
+	});
+
+	// Judgement of the Crusader's second level adds the Libram of Fervor (item 23203).
+	it('offers a debuff that an item improves as a list, with the item named after the debuff', async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		const raid = player.getRaid()!;
+		raid.setDebuffs(Debuffs.create());
+		fillNames();
+		renderWithHost(<StatOptionRows options={optionOf(JudgementOfTheCrusader)} />, host as unknown as Record<string, unknown>);
+
+		const list = await screen.findByRole('combobox', { name: 'Judgement of the Crusader' });
+		await userEvent.click(list);
+		await waitFor(async () => expect((await optionNames()).slice(1)).toEqual(['Judgement of the Crusader', 'Judgement of the Crusader+Item 23203']));
+		await userEvent.click(screen.getByRole('option', { name: /Item 23203/ }));
+		expect(raid.getDebuffs().judgementOfTheCrusader).toBe(2);
+		await waitFor(() => expect(within(list).getAllByTestId('unit-picker-item-icon')).toHaveLength(1));
+
+		await userEvent.click(list);
+		await userEvent.click(await screen.findByRole('option', { name: 'Judgement of the Crusader' }));
+		expect(raid.getDebuffs().judgementOfTheCrusader).toBe(1);
+		expect(within(list).queryAllByTestId('unit-picker-item-icon')).toHaveLength(0);
+	});
+
+	it('gives a buff with levels its level back when it shows again', async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		const raid = player.getRaid()!;
+		raid.setDebuffs(Debuffs.create());
+		raid.setBuffs(RaidBuffs.create({ graceOfAirTotem: 2 }));
+		// Hunter's Mark stands in for a condition that hides the input.
+		const input = { ...GraceOfAirTotem, storeField: ['raid:buffs', 'raid:debuffs'] as const, showWhen: () => !raid.getDebuffs().huntersMark };
+		renderWithHost(<StatOptionRows options={[{ stats: [], config: input }]} />, host as unknown as Record<string, unknown>);
+
+		act(() => raid.setDebuffs(Debuffs.create({ huntersMark: true })));
+		expect(raid.getBuffs().graceOfAirTotem).toBe(0);
+		expect(screen.queryByRole('combobox')).toBeNull();
+		act(() => raid.setDebuffs(Debuffs.create()));
+		expect(raid.getBuffs().graceOfAirTotem).toBe(2);
+		expect(screen.getByRole('combobox').textContent).toBe('Grace of Air TotemRank 3');
+	});
+
+	it('hides or disables a buff with levels that is off as its condition says', async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		const raid = player.getRaid()!;
+		raid.setBuffs(RaidBuffs.create());
+		raid.setDebuffs(Debuffs.create());
+		// Hunter's Mark stands in for the condition.
+		const allowed = () => !raid.getDebuffs().huntersMark;
+		const input = { ...GraceOfAirTotem, storeField: ['raid:buffs', 'raid:debuffs'] as const };
+		const options = [
+			{ stats: [], config: { ...input, label: 'Hidden', showWhen: allowed } },
+			{ stats: [], config: { ...input, label: 'Disabled', enableWhen: allowed } },
+		];
+		renderWithHost(<StatOptionRows options={options} />, host as unknown as Record<string, unknown>);
+		await screen.findByRole('combobox', { name: 'Hidden' });
+
+		act(() => raid.setDebuffs(Debuffs.create({ huntersMark: true })));
+		expect(screen.queryByRole('combobox', { name: 'Hidden' })).toBeNull();
+		expect((screen.getByRole('combobox', { name: 'Disabled' }) as HTMLButtonElement).disabled).toBe(true);
+	});
+
+	it('shows no icon for a group left with one on/off debuff while none is picked', async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		player.getRaid()!.setDebuffs(Debuffs.create());
+		fillNames();
+		const group = DEBUFFS_CONFIG.filter(option => isMultiIconOption(option) && option.config.inputs.includes(Vindication));
+		const others = group.flatMap(option => (isMultiIconOption(option) ? option.config.inputs.filter(input => input !== Vindication) : []));
+		const left = relevantStatOptions(
+			group,
+			{ includeBuffDebuffInputs: [], excludeBuffDebuffInputs: others },
+			new Set(group.flatMap(option => option.stats)),
+		);
+		renderWithHost(<StatOptionRows options={left} />, host as unknown as Record<string, unknown>);
+
+		await screen.findByRole('combobox', { name: 'settings_tab.debuffs.attack_power_reduction' });
+		await act(async () => new Promise(resolve => setTimeout(resolve, 50)));
+		expect(screen.queryByLabelText(/^Spell /)).toBeNull();
 	});
 
 	it("leaves a row on when its icon's badge is pressed, which says why the buff is kept", async () => {
@@ -186,5 +306,41 @@ describe('StatOptionRows', () => {
 		await userEvent.tab();
 
 		expect([player.getBuffs().thornsSpellPower, player.getParty()!.getBuffs().retributionAuraSpellPower]).toEqual([100, 200]);
+	});
+
+	it('keeps a pick made in the list as the stat filter hides the rest of its group', async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		const raid = player.getRaid()!;
+		raid.setDebuffs(Debuffs.create());
+		const group = DEBUFFS_CONFIG.filter(option => isMultiIconOption(option) && option.config.inputs.includes(Vindication));
+		const lists = { includeBuffDebuffInputs: [], excludeBuffDebuffInputs: [] };
+		const { rerender } = renderWithHost(<StatOptionRows options={group} />, host as unknown as Record<string, unknown>);
+
+		await userEvent.click(screen.getByRole('combobox'));
+		await userEvent.click(await screen.findByRole('option', { name: 'Vindication' }));
+		rerender(<StatOptionRows options={relevantStatOptions(group, lists, new Set())} />);
+		await act(async () => new Promise(resolve => setTimeout(resolve, 50)));
+		expect(raid.getDebuffs().vindication).toBe(true);
+		expect(screen.getByRole('combobox').textContent).toBe('Vindication');
+	});
+
+	it('keeps a pick made in the list as another buff of its group hides', async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		const raid = player.getRaid()!;
+		raid.setBuffs(RaidBuffs.create());
+		raid.setDebuffs(Debuffs.create());
+		const storeField = ['raid:buffs', 'raid:debuffs'] as const;
+		// Arcane Intellect stands in for the condition.
+		const inputs = [
+			{ ...FaerieFire, storeField, showWhen: () => !raid.getBuffs().arcaneIntellect },
+			{ ...Vindication, storeField },
+		];
+		renderWithHost(<StatOptionRows options={[{ stats: [], config: { label: 'Group', inputs } }]} />, host as unknown as Record<string, unknown>);
+
+		await userEvent.click(screen.getByRole('combobox'));
+		await userEvent.click(await screen.findByRole('option', { name: 'Vindication' }));
+		act(() => raid.setBuffs(RaidBuffs.create({ arcaneIntellect: true })));
+		await act(async () => new Promise(resolve => setTimeout(resolve, 50)));
+		expect(raid.getDebuffs().vindication).toBe(true);
 	});
 });

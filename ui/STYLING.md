@@ -65,7 +65,7 @@ Reach for a **named utility** first, including its variants and `!`-free forms. 
   (`ui/features/gear/components/SelectorModal/ItemList.tsx`) must keep its call. Reach for `clsx`
   when an argument is conditional or a variable, never to wrap or line-break a fixed list.
 
-**Form controls share one size scale.** `Input`, `TextArea`, the text fields,
+**Form controls share one size scale.** `Input`, `TextArea`, `ControlBox`, the text fields,
 `MultiComboBox`, `SearchComboBox`, `ChoiceField`'s select, `BooleanPicker`, `Button`, `ButtonGroup` and `ToggleGroup`
 take `size`: `xs`, `sm` or `md`, 24.75px, 31.75px and 34.38px tall at the 14px root. A size sets
 the height and the checkbox box only. The font belongs to the control's type, at every size:

@@ -42,13 +42,18 @@ export const OptionIcon = ({ icon, active, overwritten, kept, linked = true, cla
 );
 
 /**
- * Options laid out two to a line. Slots go one to a line on a phone, where a list two to a line leaves too little of its
- * name; on/off rows (`rows`) stay two to a line. Inside a consumables picker wide enough for two columns every option
- * takes a line of its own. A hidden option renders nothing and takes no cell, and a grid of hidden options no gap.
+ * Options laid out two to a line, or one where two do not fit. Slots go one to a line on a phone, where a list two to a
+ * line leaves too little of its name. The short on/off inputs and lists of levels (`rows`) stay two to a line there.
+ * Inside a consumables picker wide enough for two columns every option takes a line of its own. A hidden option renders
+ * nothing and takes no cell, and a grid of hidden options no gap.
  */
 export const OptionGrid = ({ children, rows = false, testId }: { children: ReactNode; rows?: boolean; testId?: string }) => (
 	<div
-		className={clsx('grid grid-cols-2 gap-x-4 gap-y-2 empty:hidden @min-[512px]/consumes:grid-cols-1', !rows && 'max-md:grid-cols-1')}
+		className={clsx(
+			// Two to a line at most, and one where a cell would be narrower than an icon and the least width of its box.
+			'grid grid-cols-[repeat(auto-fill,minmax(max(50%-0.5rem,10rem),1fr))] gap-x-4 gap-y-2 empty:hidden @min-[512px]/consumes:grid-cols-1',
+			!rows && 'max-md:grid-cols-1',
+		)}
 		data-testid={testId}>
 		{children}
 	</div>

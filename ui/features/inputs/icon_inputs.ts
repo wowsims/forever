@@ -265,7 +265,7 @@ const rankedInput = <SpecType extends Spec, Message>(
 	{ ranks, fieldName, label }: RankedInputConfig<Message>,
 ): InputHelpers.TypedIconPickerConfig<Player<SpecType>, number> => ({
 	...make({ actionId: ranks[0].actionId, impId: ranks[1].actionId, fieldName, label }),
-	rankLabels: ranks.map(rank => rank.label),
+	rankLabels: ranks.map(rank => rank.label.replace(label, '').trim()),
 });
 
 export const makeRankedRaidBuffInput = <SpecType extends Spec>(config: RankedInputConfig<RaidBuffs>) =>

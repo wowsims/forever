@@ -54,7 +54,7 @@ export const IconInputRows = ({ player, inputs }: IconInputRowsProps) => {
 	);
 	const choices = rows.flatMap((row, index) => (row.kind === 'choice' ? [<ChoiceRow key={index} player={player} config={row.config} labelled />] : []));
 	const toggles = rows.flatMap((row, index) =>
-		row.kind === 'toggle' ? [<ToggleRow key={index} player={player} config={row.config} detail={row.config.labelTooltip} />] : [],
+		row.kind === 'toggle' ? [<ToggleRow key={index} player={player} config={row.config} help={row.config.labelTooltip} />] : [],
 	);
 	return (
 		<>

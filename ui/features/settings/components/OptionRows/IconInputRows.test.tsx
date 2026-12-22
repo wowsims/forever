@@ -59,6 +59,22 @@ describe('IconInputRows', () => {
 		expect(player.getRaid()!.getDebuffs().huntersMark).toBe(false);
 	});
 
+	it('turns on from a press on the icon and off from one on the text under the box', async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		player.getRaid()!.setDebuffs(Debuffs.create());
+		fillNames();
+		renderWithHost(
+			<IconInputRows player={player} inputs={[{ ...markInput, labelTooltip: 'Marks the target.' }]} />,
+			host as unknown as Record<string, unknown>,
+		);
+		const row = screen.getByRole('switch', { name: 'Mark' });
+
+		await userEvent.click(await screen.findByLabelText('Spell 14325'));
+		expect([player.getRaid()!.getDebuffs().huntersMark, row.getAttribute('aria-checked')]).toEqual([true, 'true']);
+		await userEvent.click(screen.getByText('Marks the target.'));
+		expect([player.getRaid()!.getDebuffs().huntersMark, row.getAttribute('aria-checked')]).toEqual([false, 'false']);
+	});
+
 	it('gives the choice back when the row shows again', async () => {
 		const { player, host } = await makeIndividualSim({ config: SPEC });
 		const raid = player.getRaid()!;

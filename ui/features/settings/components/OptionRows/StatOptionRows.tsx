@@ -13,8 +13,9 @@ export interface StatOptionRowsProps {
 }
 
 /**
- * The buff, party buff or debuff options a section offers: the on/off buffs as rows in one grid, a buff's own input under
- * its row, then the buffs with several choices and the groups whose buffs do not stack as fields in another.
+ * The buff, party buff or debuff options a section offers: the single buffs as boxes to press or lists of their levels in
+ * one grid, a buff's own input under its row, then the buffs with several choices and the groups whose buffs do not stack
+ * as fields in another.
  */
 export const StatOptionRows = ({ options }: StatOptionRowsProps) => {
 	const player = usePlayer();
