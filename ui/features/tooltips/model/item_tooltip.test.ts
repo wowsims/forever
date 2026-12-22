@@ -385,9 +385,22 @@ describe('itemTooltip', () => {
 		expect(equipLines({ [Stat.StatHealingPower]: 150 })).toEqual(['Equip: Increases healing done by spells and effects by up to 150.']);
 	});
 
+	it('writes the parry an item takes away as a decrease', () => {
+		const gloves = equippedItem({}, { [Stat.StatParryRating]: -15 });
+		expect(undashedLines({ equipped: gloves })).toEqual(['Equip: Decreases your chance to Parry an attack by 1.0%.']);
+	});
+
 	it('writes bonus armor on a line of its own between the primary stats and the resistances', () => {
 		const breastplate = equippedItem({}, { [Stat.StatArmor]: 398, [Stat.StatSpirit]: 14, [Stat.StatBonusArmor]: 150, [Stat.StatFireResistance]: 9 });
 		expect(text(lines({ equipped: breastplate }))).toEqual(['398 Armor', '+14 Spirit', '+150 Armor', '+9 Fire Resistance']);
+	});
+
+	it('writes a stat the item takes away with its minus, in the place of the stat', () => {
+		const boots = equippedItem(
+			{},
+			{ [Stat.StatStrength]: 8, [Stat.StatSpirit]: -10, [Stat.StatArmor]: 143, [Stat.StatBonusArmor]: -100, [Stat.StatNatureResistance]: -5 },
+		);
+		expect(text(lines({ equipped: boots }))).toEqual(['143 Armor', '+8 Strength', '-10 Spirit', '-100 Armor', '-5 Nature Resistance']);
 	});
 
 	it('writes mana and health regeneration in green between the primary stats and the resistances', () => {

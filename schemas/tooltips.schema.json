@@ -488,6 +488,9 @@
 				"parry": {
 					"type": "string"
 				},
+				"parry_loss": {
+					"type": "string"
+				},
 				"block": {
 					"type": "string"
 				},
@@ -530,6 +533,7 @@
 				"defense",
 				"dodge",
 				"parry",
+				"parry_loss",
 				"block",
 				"block_value",
 				"spell_piercing",

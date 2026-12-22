@@ -215,7 +215,7 @@ func TestCommittedQuestieNpcsKeepTheirPlacement(t *testing.T) {
 	questie := ReadDatabaseFromJson(tools.ReadFile("../../assets/db_inputs/questie_db.json"))
 	for _, npc := range questie.Npcs {
 		if got := placement.zone(npc.Name, npc.ZoneId, nil); got != npc.ZoneId {
-			t.Errorf("%s (%d) in zone %d places in %d; run gen_db -gen=questie", npc.Name, npc.Id, npc.ZoneId, got)
+			t.Errorf("%s (%d) in zone %d places in %d; run gen_db -gen=sources", npc.Name, npc.Id, npc.ZoneId, got)
 		}
 	}
 }

@@ -315,7 +315,7 @@ func (d *DBC) scaledStat(item *Item, index int, itemLevel int) float64 {
 		randomProperty := d.RandomPropertiesByIlvl[itemLevel]
 		itemBudget = float64(randomProperty[item.OverallQuality.ToProto()][slotType])
 
-		if item.StatAlloc[index] > 0 && itemBudget > 0 {
+		if item.StatAlloc[index] != 0 && itemBudget > 0 {
 			rawValue := math.Round(item.StatAlloc[index] * itemBudget * 0.0001)
 
 			return rawValue

@@ -29,7 +29,6 @@ func NewShaman(character *core.Character, talents string, selfBuffs SelfBuffs) *
 	shaman.FillTalentsProto(shaman.Talents.ProtoReflect(), talents, TalentTreeSizes)
 
 	// Add Shaman stat dependencies
-	shaman.AddStatDependency(stats.BonusArmor, stats.Armor, 1)
 	shaman.AddStatDependency(stats.Agility, stats.PhysicalCritPercent, core.CritPerAgiMaxLevel[shaman.Class])
 	shaman.EnableManaBarWithModifier()
 
