@@ -1,0 +1,28 @@
+import { captureException, reactErrorHandler } from '@sentry/react';
+import type { RootOptions } from 'react-dom/client';
+
+/** Where this page was deployed: CI builds `production`, `preview` and `native`, the page inside the downloaded binary. */
+export const ENVIRONMENT: string = import.meta.env.VITE_SENTRY_ENVIRONMENT || 'development';
+
+export const IS_NATIVE = ENVIRONMENT === 'native';
+
+/** Reports what React catches. A root with handlers of its own drops React's, so each one then does what React's does. */
+export const REACT_ROOT_OPTIONS: RootOptions = {
+	onUncaughtError: reactErrorHandler(error => reportError(error)),
+	onCaughtError: reactErrorHandler(error => console.error(error)),
+	onRecoverableError: reactErrorHandler(error => reportError(error)),
+};
+
+// The function a recovered panic came from, in the stack trace the sim appends to its message.
+const PANICKED_IN = /\npanic\([\s\S]*?\n(github\.com\/wowsims\/forever\/[^\n]+)\(/;
+
+/** Reports a sim's crash, whose message is `errorStr`. In the binary its server reports it instead. */
+export const reportSimError = (error: Error, errorStr: string, rngSeed: number) => {
+	if (IS_NATIVE) return;
+	// Every sim crash is thrown from the same few lines here, so the message groups them, as SimError in
+	// sim/errorreport/errorreport.go does.
+	const fingerprint = ['sim', errorStr.split('\n')[0]];
+	const panickedIn = PANICKED_IN.exec(errorStr)?.[1];
+	if (panickedIn) fingerprint.push(panickedIn);
+	captureException(error, { tags: { component: 'sim' }, contexts: { sim: { rngSeed } }, fingerprint });
+};

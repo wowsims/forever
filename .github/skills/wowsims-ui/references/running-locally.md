@@ -78,6 +78,14 @@ button opens the sim build with the commit and the spec's presets and engine cha
 depends on the checkout's `HEAD` and `index`, so a commit or checkout rebuilds it. vitest and Storybook define no
 `VITE_BUILD_INFO`. The stories and tests fill `BUILD_INFO` from `ui/testing/build_info.ts`.
 
+## Error reports
+
+`ui/tracking/sentry_init.ts` starts Sentry, and only in a bundle built with `VITE_SENTRY_ENVIRONMENT`, which CI sets. A
+local build sends nothing. To send reports from one, set `VITE_SENTRY_DSN` for the page and `SENTRY_DSN` for the Go
+server. The page inside the released binary asks the server's `/version` for its DSN first, so `DO_NOT_TRACK=1` turns
+both off. CI's secret `SENTRY_AUTH_TOKEN` makes `vite.config.mts` upload source maps. A reusable workflow gets it only
+when its caller passes it.
+
 ## Running real sims
 
 The Go host serves `dist/forever` from disk and answers the worker's sim requests natively, so stats, Simulate,

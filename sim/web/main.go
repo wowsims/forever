@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -22,6 +23,7 @@ import (
 	"syscall"
 	"time"
 
+	sentryhttp "github.com/getsentry/sentry-go/http"
 	"github.com/pkg/browser"
 	dist "github.com/wowsims/forever/binary_dist"
 	"github.com/wowsims/forever/sim"
@@ -30,6 +32,7 @@ import (
 	proto "github.com/wowsims/forever/sim/core/proto"
 	reforgeoptimizer "github.com/wowsims/forever/sim/core/reforge_optimizer"
 	"github.com/wowsims/forever/sim/core/simsignals"
+	"github.com/wowsims/forever/sim/errorreport"
 	"github.com/wowsims/forever/sim/selfupdate"
 	"github.com/wowsims/forever/sim/siml"
 
@@ -52,6 +55,7 @@ type versionInfo struct {
 	Outdated  int    `json:"outdated"`  // 0 unknown, 1 current, 2 a newer release exists.
 	Latest    string `json:"latest"`    // The newer release's tag, "" when there is none.
 	CanUpdate bool   `json:"canUpdate"` // A newer release exists and the executable's folder is writable.
+	SentryDSN string `json:"sentryDsn"` // Where the page reports its errors, "" when reporting is off (ui/tracking/sentry_init.ts).
 }
 
 // What the last successful check found, as /version reports it.
@@ -119,6 +123,9 @@ func main() {
 	flag.Parse()
 
 	fmt.Printf("Version: %s\n", Version)
+	if err := errorreport.Init("server", Version); err != nil {
+		log.Printf("Error reporting is unavailable: %s", err)
+	}
 	if u, err := selfupdate.ForExecutable("wowsimforever", Version); err != nil {
 		log.Printf("Self-update is unavailable: %s", err)
 	} else {
@@ -323,8 +330,10 @@ func (s *server) handleAsyncAPI(w http.ResponseWriter, r *http.Request) {
 	if err := googleProto.Unmarshal(body, msg); err != nil {
 		message := fmt.Sprintf("Failed to parse %s request: %s (%s)", endpoint, err.Error(), protoParsePreview(body))
 		log.Print(message)
+		outcome := &proto.ErrorOutcome{Message: message}
+		errorreport.SimError(outcome)
 		simProgress := s.addNewSim()
-		simProgress.latestProgress.Store(handler.errorProgress(&proto.ErrorOutcome{Message: message}))
+		simProgress.latestProgress.Store(handler.errorProgress(outcome))
 		// With no run behind it, a poll reads the error, or the poll check drops it unread.
 		go s.drainAsync(simProgress, nil, "", asyncProgressPollTimeout)
 		s.writeAsyncAPIResult(w, simProgress.id)
@@ -403,6 +412,7 @@ func (s *server) drainAsync(simProgress *asyncProgress, reporter chan *proto.Pro
 			silence.Reset(asyncProgressSilenceTimeout)
 			simProgress.latestProgress.Store(progMetric)
 			if core.IsFinalProgress(progMetric) {
+				errorreport.SimError(finalError(progMetric))
 				// What is left is a poll reading the final progress, or the poll check dropping it a timeout and a
 				// tenth from now, as a page gone quiet gets after an abort.
 				reporter = nil
@@ -412,6 +422,12 @@ func (s *server) drainAsync(simProgress *asyncProgress, reporter chan *proto.Pro
 			}
 		}
 	}
+}
+
+// The error a run's final progress holds, nil when it has none.
+func finalError(progress *proto.ProgressMetrics) *proto.ErrorOutcome {
+	return cmp.Or(progress.FinalRaidResult.GetError(), progress.FinalWeightResult.GetError(), progress.FinalBulkSimResult.GetError(),
+		progress.FinalReforgeResult.GetError(), progress.FinalSweepResult.GetError())
 }
 
 func (s *server) writeAsyncAPIResult(w http.ResponseWriter, progressId string) {
@@ -566,6 +582,7 @@ func handleUpdate(w http.ResponseWriter, r *http.Request) {
 		time.Sleep(500 * time.Millisecond)
 		// Frees the port and drops the page's open connections, so its /version polling reaches the new process.
 		httpServer.Close()
+		errorreport.Flush()
 		if err := updater.Restart(restartArgs(os.Args[1:])); err != nil {
 			log.Printf("Could not restart: %s. Start the simulator again to run %s.", err, rel.Tag)
 			os.Exit(1)
@@ -607,8 +624,8 @@ func servedHost(host string) bool {
 	return host == listenHost
 }
 
-// The server /update closes before the restart.
-var httpServer = &http.Server{}
+// The server /update closes before the restart. net/http still logs a handler's panic after Sentry has it.
+var httpServer = &http.Server{Handler: sentryhttp.New(sentryhttp.Options{Repanic: true}).Handle(http.DefaultServeMux)}
 
 // Listens on host. A process restarted after an update retries for a few seconds, in case the port is not free yet.
 func listen(host string) (net.Listener, error) {
@@ -644,6 +661,7 @@ func (s *server) runServer(useFS bool, host string, launchBrowser bool, simName 
 		msg := versionSeen
 		versionMu.Unlock()
 		msg.Version = Version
+		msg.SentryDSN = errorreport.DSN(Version)
 		writeJSON(resp, http.StatusOK, msg)
 	})
 	http.HandleFunc("/update", handleUpdate)
@@ -692,7 +710,7 @@ func (s *server) runServer(useFS bool, host string, launchBrowser bool, simName 
 		// Serve returns ErrServerClosed only when /update closes the server for the restart.
 		if err := httpServer.Serve(listener); !errors.Is(err, http.ErrServerClosed) {
 			log.Printf("Failed to shutdown server: %s", err)
-			os.Exit(1)
+			exit(1)
 		}
 	}()
 
@@ -703,7 +721,7 @@ func (s *server) runServer(useFS bool, host string, launchBrowser bool, simName 
 	go func() {
 		<-c
 		log.Printf("Shutting down")
-		os.Exit(0)
+		exit(0)
 	}()
 	fmt.Printf("Enter Command... '?' for list\n")
 	for {
@@ -712,7 +730,7 @@ func (s *server) runServer(useFS bool, host string, launchBrowser bool, simName 
 		if err != nil {
 			// block forever
 			<-c
-			os.Exit(-1)
+			exit(-1)
 		}
 		if len(text) == 0 {
 			continue
@@ -759,7 +777,7 @@ func (s *server) runServer(useFS bool, host string, launchBrowser bool, simName 
 			}
 			s.progMut.RUnlock()
 		case "quit":
-			os.Exit(1)
+			exit(1)
 		case "?":
 			fmt.Printf("Commands:\n\tsims - Lists all active async sims running currently.\n\tprofile - start a CPU profile for debugging performance\n\theap_profile - capture a memory snapshot for debugging performance\n\tquit - exits\n\n")
 		case "":
@@ -768,6 +786,11 @@ func (s *server) runServer(useFS bool, host string, launchBrowser bool, simName 
 			fmt.Printf("Unknown command: '%s'", command)
 		}
 	}
+}
+
+func exit(code int) {
+	errorreport.Flush()
+	os.Exit(code)
 }
 
 // The generic handler for any api function using protos.
@@ -799,6 +822,9 @@ func handleAPI(w http.ResponseWriter, r *http.Request) {
 	}
 
 	result := handler.handle(msg)
+	if failed, ok := result.(interface{ GetError() *proto.ErrorOutcome }); ok {
+		errorreport.SimError(failed.GetError())
+	}
 
 	outbytes, err := googleProto.Marshal(result)
 	if err != nil {

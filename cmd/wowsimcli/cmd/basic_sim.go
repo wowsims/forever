@@ -8,6 +8,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/errorreport"
 	"google.golang.org/protobuf/encoding/protojson"
 )
 
@@ -52,6 +53,12 @@ func simMain(cmd *cobra.Command, args []string) {
 		if verbose {
 			fmt.Printf("Sim Progress: %d / %d\n", v.CompletedIterations, v.TotalIterations)
 		}
+	}
+
+	if finalResult.GetError() != nil {
+		errorreport.SimError(finalResult.Error)
+		// log.Fatalf below ends the process.
+		errorreport.Flush()
 	}
 
 	output, err = protojson.MarshalOptions{EmitUnpopulated: true}.Marshal(finalResult)

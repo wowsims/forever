@@ -4,6 +4,7 @@ import { ActionId } from '@sim/proto/action_id';
 import { SimError } from '@sim/sim';
 import { toastManager } from '@ui-kit/Toast';
 
+import { reportSimError } from '../tracking/sentry';
 import type { CrashReportOpener } from './crash_report_opener';
 
 const URLMAXLEN = 2048;
@@ -49,6 +50,8 @@ export async function reportSimCrash(error: any, ctx: CrashReportContext): Promi
 		alert(alertStr);
 		return;
 	}
+
+	reportSimError(error, errorStr, ctx.getLastUsedRngSeed());
 
 	if (!ISSUES_REPO) {
 		alert(errorStr);
