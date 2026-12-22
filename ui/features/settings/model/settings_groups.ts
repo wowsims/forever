@@ -83,7 +83,7 @@ export const groupOf = (whole: SavedSettings, group: SettingsGroup): SavedSettin
 	return part;
 };
 
-/** `settings` with an empty message for each one it leaves unset, as loading it clears those. */
+/** `settings` with empty buffs, debuffs and consumables where it leaves them unset, as loading it clears those. */
 export const withCleared = (settings: SavedSettings) => ({
 	...settings,
 	raidBuffs: settings.raidBuffs ?? RaidBuffs.create(),
