@@ -2,10 +2,12 @@ import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/prot
 import { ConsumesSpec, HealingModel, ItemSwap, Profession, Race } from '@generated/proto/common';
 import { Hunter } from '@generated/proto/hunter';
 import { SavedSettings } from '@generated/proto/ui';
+import { DpsWarrior_Options } from '@generated/proto/warrior';
+import type { PresetSettings } from '@sim/presets/types';
 import { fakeHost } from '@testing/sim/fake_host';
 import { describe, expect, it } from 'vitest';
 
-import { groupOf, mergeSettings, savedGroupStorageKey } from './settings_groups';
+import { groupOf, mergeSettings, presetStatesGroup, savedGroupStorageKey } from './settings_groups';
 
 const WHOLE = SavedSettings.create({
 	race: Race.RaceOrc,
@@ -33,6 +35,30 @@ const split = (whole: SavedSettings) => ({
 	character: groupOf(whole, 'character'),
 	consumables: groupOf(whole, 'consumables'),
 	buffs: groupOf(whole, 'buffs'),
+});
+
+describe('presetStatesGroup', () => {
+	const states = (preset: PresetSettings) => ({
+		character: presetStatesGroup(preset, 'character'),
+		consumables: presetStatesGroup(preset, 'consumables'),
+		buffs: presetStatesGroup(preset, 'buffs'),
+	});
+
+	it('places a preset in each group whose inputs it states', () => {
+		expect(states({ name: 'Race', race: Race.RaceOrc })).toEqual({ character: true, consumables: false, buffs: false });
+		expect(states({ name: 'Spec', specOptions: DpsWarrior_Options.create() })).toEqual({ character: true, consumables: false, buffs: false });
+		expect(states({ name: 'Player', playerOptions: { distanceFromTarget: 5 } })).toEqual({ character: true, consumables: false, buffs: false });
+		expect(states({ name: 'Food', consumables: ConsumesSpec.create({ foodId: 1 }) })).toEqual({ character: false, consumables: true, buffs: false });
+		for (const buffs of [{ raidBuffs: RaidBuffs.create() }, { partyBuffs: {} }, { buffs: {} }, { debuffs: Debuffs.create() }]) {
+			expect(states({ name: 'Buffs', ...buffs } as PresetSettings)).toEqual({ character: false, consumables: false, buffs: true });
+		}
+		expect(states({ name: 'Swap oil', consumables: ConsumesSpec.create({ swapOhWeaponImbueId: 1 }) })).toEqual({
+			character: true,
+			consumables: true,
+			buffs: false,
+		});
+		expect(states({ name: 'Empty' })).toEqual({ character: false, consumables: false, buffs: false });
+	});
 });
 
 describe('settings groups', () => {

@@ -72,10 +72,7 @@ export const settingsContentKey = keyedOnce((settings: SavedSettings) => {
 // The current settings run unnamed. Every view calls them "Current settings".
 export const settingsLabel = ({ isCurrent, name }: BulkPart): string => (isCurrent ? i18n.t('bulk_tab.results.current_settings') : name);
 
-// Three Current parts read as the current settings and three of one name as that name. Any other mix lists each part.
-export const settingsPartsLabel = (labels: Record<SettingsGroup, BulkPart>): string => {
-	const [first, ...rest] = SETTINGS_GROUPS.map(group => labels[group]);
-	return rest.every(part => part.isCurrent === first.isCurrent && part.name === first.name)
-		? settingsLabel(first)
-		: SETTINGS_GROUPS.map(group => settingsLabel(labels[group])).join(' / ');
+export const settingsPartsLabel = (labels: Record<SettingsGroup, string>): string => {
+	const parts = SETTINGS_GROUPS.map(group => labels[group]);
+	return new Set(parts).size === 1 ? parts[0] : parts.join(' / ');
 };

@@ -48,9 +48,6 @@ import { useStore } from 'zustand';
 import { trackPageView } from '../../tracking/utils';
 import { PresetConfigurationPicker } from '../PresetConfigurationPicker';
 
-const BUFF_OPTIONS = [...BuffDebuffInputs.BUFFS_CONFIG, ...BuffDebuffInputs.PARTY_BUFFS_CONFIG];
-const DEBUFF_OPTIONS = [...BuffDebuffInputs.DEBUFFS_CONFIG, ...BuffDebuffInputs.DEBUFFS_MISC_CONFIG];
-
 const anyOffered = (list: ReadonlyArray<RenderableStatOptions>, player: Player<any>) =>
 	list.some(option => !option.config.keptBy || inputPicked(option.config, player));
 
@@ -176,8 +173,8 @@ const BuffSections = () => {
 	const config = useSpecConfig();
 	const player = usePlayer();
 
-	const buffScope = useMemo(() => statOptionScope(BUFF_OPTIONS, config), [config]);
-	const debuffScope = useMemo(() => statOptionScope(DEBUFF_OPTIONS, config), [config]);
+	const buffScope = useMemo(() => statOptionScope(BuffDebuffInputs.BUFF_OPTIONS, config), [config]);
+	const debuffScope = useMemo(() => statOptionScope(BuffDebuffInputs.DEBUFF_OPTIONS, config), [config]);
 	const buffFilter = useStatFilter('buffs', buffScope);
 	const debuffFilter = useStatFilter('debuffs', debuffScope);
 

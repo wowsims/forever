@@ -1,5 +1,5 @@
 import type { SpecPresets } from '@features/hooks/useSavedPanel';
-import { type Encounter as EncounterProto, HealingModel } from '@generated/proto/common';
+import { HealingModel } from '@generated/proto/common';
 import { SavedEncounter } from '@generated/proto/ui';
 import type { Encounter } from '@sim/raid/encounter';
 import type { IndividualSimHost } from '@sim/sim_host';
@@ -14,12 +14,10 @@ export const encounterData = (encounter: Encounter, { player }: IndividualSimHos
 export const serializeEncounter = (data: SavedEncounter): string => JSON.stringify(SavedEncounter.toJson(data));
 
 // Whether the entry is loaded as it stands. A tank's live healing model counts too, unless the entry holds none.
-export const isActiveEncounter = (
-	{ encounter, healingModel }: SavedEncounter,
-	liveEncounter: EncounterProto,
-	liveHealing: HealingModel | undefined,
-	isTankSpec: boolean,
-): boolean => !!encounter && isLoadedEncounter(encounter, liveEncounter) && (!isTankSpec || !healingModel || HealingModel.equals(healingModel, liveHealing));
+export const isActiveEncounter = ({ encounter, healingModel }: SavedEncounter, live: SavedEncounter): boolean =>
+	!!encounter &&
+	isLoadedEncounter(encounter, live.encounter!) &&
+	(!live.healingModel || !healingModel || HealingModel.equals(healingModel, live.healingModel));
 
 export const encounterPresets = (presets: SpecPresets): Array<SavedDataPanelEntry<SavedEncounter>> =>
 	presetEncounters(presets.encounters).map(({ name, encounter, tooltip, healingModel }) => {

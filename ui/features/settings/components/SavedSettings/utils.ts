@@ -1,16 +1,18 @@
 import type { SpecPresets } from '@features/hooks/useSavedPanel';
 import { applySavedSettings, readSavedSettings } from '@features/settings/model/saved_settings';
-import { groupOf, holdsSwapImbue, mergeSettings, type SettingsGroup } from '@features/settings/model/settings_groups';
+import { groupOf, groupRecord, mergeSettings, presetStatesGroup, type SettingsGroup } from '@features/settings/model/settings_groups';
 import { Player } from '@generated/proto/api';
+import { ItemSlot, ItemSpec, ItemSwap } from '@generated/proto/common';
 import { SavedSettings } from '@generated/proto/ui';
-import type { PresetSettings } from '@sim/presets/types';
 import { withLiveSpecOptions, withSpec } from '@sim/proto/spec_functions';
+import { Stats } from '@sim/proto/stats';
 import type { IndividualSimHost } from '@sim/sim_host';
+import { getEnumValues } from '@sim/utils/collections';
 import type { SavedDataPanelEntry } from '@ui-kit/SavedDataPanel';
 
 export const serializeSettings = (data: SavedSettings): string => JSON.stringify(SavedSettings.toJson(data));
 
-const settingsPresets = (presets: SpecPresets, host: IndividualSimHost<any>): Array<SavedDataPanelEntry<SavedSettings>> => {
+const settingsPresets = (presets: SpecPresets, host: IndividualSimHost<any>): Array<Omit<SavedDataPanelEntry<SavedSettings>, 'json'>> => {
 	const settingsEntries = (presets.settings ?? []).map(settings => {
 		const data = SavedSettings.create({
 			race: settings.race,
@@ -35,7 +37,7 @@ const settingsPresets = (presets: SpecPresets, host: IndividualSimHost<any>): Ar
 				? withSpec(host.player.getSpec(), Player.create(), { ...host.player.specTypeFunctions.optionsCreate(), ...settings.specOptions }).spec
 				: undefined,
 		});
-		return { name: settings.name, data, json: serializeSettings(data), tooltip: settings.tooltip, isPreset: true };
+		return { name: settings.name, data, tooltip: settings.tooltip, isPreset: true };
 	});
 	const itemSwapEntries = (presets.itemSwaps ?? []).map(presetItemSwap => {
 		// Without spec options, so loading one keeps the live ones.
@@ -45,20 +47,9 @@ const settingsPresets = (presets: SpecPresets, host: IndividualSimHost<any>): Ar
 			itemSwap: presetItemSwap.itemSwap,
 			spec: { oneofKind: undefined },
 		});
-		return { name: presetItemSwap.name, data, json: serializeSettings(data), tooltip: presetItemSwap.tooltip, isPreset: true };
+		return { name: presetItemSwap.name, data, tooltip: presetItemSwap.tooltip, isPreset: true };
 	});
 	return [...settingsEntries, ...itemSwapEntries];
-};
-
-export const presetStatesGroup = (preset: PresetSettings, group: SettingsGroup): boolean => {
-	switch (group) {
-		case 'character':
-			return preset.race !== undefined || preset.specOptions !== undefined || preset.playerOptions !== undefined || holdsSwapImbue(preset.consumables);
-		case 'consumables':
-			return preset.consumables !== undefined;
-		case 'buffs':
-			return preset.raidBuffs !== undefined || preset.partyBuffs !== undefined || preset.buffs !== undefined || preset.debuffs !== undefined;
-	}
 };
 
 type GroupPresets = (presets: SpecPresets, host: IndividualSimHost<any>) => Array<SavedDataPanelEntry<SavedSettings>>;
@@ -78,13 +69,18 @@ const buildGroupPresets =
 			return { ...entry, data, json: serializeSettings(data) };
 		});
 
-const GROUP_PRESETS: Record<SettingsGroup, GroupPresets> = {
-	character: buildGroupPresets('character'),
-	consumables: buildGroupPresets('consumables'),
-	buffs: buildGroupPresets('buffs'),
-};
+const GROUP_PRESETS = groupRecord(buildGroupPresets);
 
 export const groupPresets = (group: SettingsGroup): GroupPresets => GROUP_PRESETS[group];
+
+// The live item swap lists every slot and its bonus stats, which a preset may leave out.
+const withWholeItemSwap = (settings: SavedSettings): SavedSettings => ({
+	...settings,
+	itemSwap: ItemSwap.create({
+		items: getEnumValues<ItemSlot>(ItemSlot).map(slot => settings.itemSwap?.items[slot] ?? ItemSpec.create()),
+		prepullBonusStats: Stats.fromProto(settings.itemSwap?.prepullBonusStats).toProto(),
+	}),
+});
 
 /**
  * Whether an entry equals the group's current part. A Character entry without spec options for the live spec matches on
@@ -93,20 +89,10 @@ export const groupPresets = (group: SettingsGroup): GroupPresets => GROUP_PRESET
 export const isActiveSettings = (group: SettingsGroup, current: SavedSettings | null) => {
 	const currentJson = current && serializeSettings(current);
 	return ({ data, json }: Pick<SavedDataPanelEntry<SavedSettings>, 'data' | 'json'>): boolean =>
-		(group === 'character' ? serializeSettings(withLiveSpecOptions(data, current)) : json) === currentJson;
+		(group === 'character' ? serializeSettings(withLiveSpecOptions(withWholeItemSwap(data), current)) : json) === currentJson;
 };
 
-type LoadGroup = (entry: SavedDataPanelEntry<SavedSettings>, host: IndividualSimHost<any>) => void;
-
-const buildLoadGroup =
-	(group: SettingsGroup): LoadGroup =>
-	({ data }, host) =>
+export const loadGroup =
+	(group: SettingsGroup) =>
+	({ data }: SavedDataPanelEntry<SavedSettings>, host: IndividualSimHost<any>): void =>
 		applySavedSettings(host, mergeSettings(readSavedSettings(host), { [group]: data }));
-
-const LOAD_GROUP: Record<SettingsGroup, LoadGroup> = {
-	character: buildLoadGroup('character'),
-	consumables: buildLoadGroup('consumables'),
-	buffs: buildLoadGroup('buffs'),
-};
-
-export const loadGroup = (group: SettingsGroup): LoadGroup => LOAD_GROUP[group];

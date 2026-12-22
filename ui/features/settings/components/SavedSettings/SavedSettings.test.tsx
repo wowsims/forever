@@ -1,11 +1,12 @@
-import { groupOf, savedGroupStorageKey, type SettingsGroup } from '@features/settings/model/settings_groups';
+import { groupOf, savedGroupStorageKey, SETTINGS_GROUPS, type SettingsGroup } from '@features/settings/model/settings_groups';
 import { Debuffs, RaidBuffs } from '@generated/proto/buffs';
-import { ConsumesSpec, ItemSpec, ItemSwap, Race, Spec, type UnitStats } from '@generated/proto/common';
+import { ConsumesSpec, ItemSlot, ItemSpec, ItemSwap, Race, Spec, type UnitStats } from '@generated/proto/common';
 import { SavedSettings as SavedSettingsProto } from '@generated/proto/ui';
 import { DpsWarrior, DpsWarrior_Options } from '@generated/proto/warrior';
 import { specTypeFunctions } from '@sim/proto/spec_functions';
 import { Stats } from '@sim/proto/stats';
 import { createSimStore } from '@sim/state/sim_store';
+import { getEnumValues } from '@sim/utils/collections';
 import { chipNamed, chips, nameInput, olderUnitStats, readStored, renderReady, saveButton, source } from '@testing/saved_panel';
 import { act, fireEvent } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -48,7 +49,10 @@ vi.mock('../../../../tracking/utils', () => ({ trackEvent }));
 
 const STORAGE_PREFIX = 'mop-warrior-';
 
-const settingsWith = (race: Race) => SavedSettingsProto.create({ race });
+// As the live settings hold it with no swap weapon: every slot and the bonus stats.
+const WHOLE_SWAP = ItemSwap.create({ items: getEnumValues(ItemSlot).map(() => ItemSpec.create()), prepullBonusStats: new Stats().toProto() });
+
+const settingsWith = (race: Race) => SavedSettingsProto.create({ race, itemSwap: WHOLE_SWAP });
 const storedJson = (race: Race) => SavedSettingsProto.toJson(settingsWith(race));
 const rageSpec = (startingRage: number): SavedSettingsProto['spec'] => ({
 	oneofKind: 'dpsWarrior',
@@ -59,6 +63,7 @@ const rageSpec = (startingRage: number): SavedSettingsProto['spec'] => ({
 const LIVE = SavedSettingsProto.create({
 	race: Race.RaceTroll,
 	spec: rageSpec(50),
+	itemSwap: WHOLE_SWAP,
 	consumables: ConsumesSpec.create({ flaskId: 1 }),
 	raidBuffs: RaidBuffs.create({ arcaneIntellect: true }),
 });
@@ -111,7 +116,15 @@ const seed = (group: SettingsGroup, entries: Record<string, SavedSettingsProto>)
 const setLive = (settings: SavedSettingsProto) => savedSettingsModel.readSavedSettings.mockImplementation(() => settings);
 const loadChip = (name: string) => fireEvent.click(chipNamed(name).querySelector('[data-testid="saved-data-set-name"]')!);
 const lastApplied = (): SavedSettingsProto => savedSettingsModel.applySavedSettings.mock.lastCall![1];
-const presetNames = () => chips('presets').map(chip => chip.textContent);
+const presetNamesByGroup = async () => {
+	const listed: Record<string, Array<string | null>> = {};
+	for (const group of SETTINGS_GROUPS) {
+		const { unmount } = await renderPanel(group);
+		listed[group] = chips('presets').map(chip => chip.textContent);
+		unmount();
+	}
+	return listed;
+};
 
 beforeEach(setup);
 
@@ -204,7 +217,7 @@ describe('SavedSettings', () => {
 		// change drops it from active, a spec option toggle does not.
 		it("bakes the item-swap preset's settings at build time without spec options, which loading it leaves alone", async () => {
 			const swapSettings = (race: Race, startingRage: number) =>
-				SavedSettingsProto.create({ race, enableItemSwap: true, itemSwap: ItemSwap.create(), spec: rageSpec(startingRage) });
+				SavedSettingsProto.create({ race, enableItemSwap: true, itemSwap: WHOLE_SWAP, spec: rageSpec(startingRage) });
 			let live = swapSettings(Race.RaceHuman, 0);
 			savedSettingsModel.readSavedSettings.mockImplementation(() => live);
 			savedSettingsModel.applySavedSettings.mockImplementation((_h: unknown, next: SavedSettingsProto) => {
@@ -257,14 +270,8 @@ describe('SavedSettings', () => {
 				{ name: 'Marks', debuffs: OTHER.debuffs },
 				{ name: 'Distance', playerOptions: { distanceFromTarget: 5 } },
 			];
-			const listed: Record<string, Array<string | null>> = {};
-			for (const group of ['character', 'consumables', 'buffs'] as const) {
-				const { unmount } = await renderPanel(group);
-				listed[group] = presetNames();
-				unmount();
-			}
 
-			expect(listed).toEqual({
+			expect(await presetNamesByGroup()).toEqual({
 				character: ['Defaults', 'Distance'],
 				consumables: ['Defaults', 'Food'],
 				buffs: ['Defaults', 'Marks'],
@@ -286,24 +293,15 @@ describe('SavedSettings', () => {
 
 		it('lists an item swap preset under Character alone', async () => {
 			itemSwapPresets = [{ name: 'Council Swap', itemSwap: ItemSwap.create() }];
-			const listed: Record<string, Array<string | null>> = {};
-			for (const group of ['character', 'consumables', 'buffs'] as const) {
-				const { unmount } = await renderPanel(group);
-				listed[group] = presetNames();
-				unmount();
-			}
 
-			expect(listed).toEqual({ character: ['Council Swap'], consumables: [], buffs: [] });
+			expect(await presetNamesByGroup()).toEqual({ character: ['Council Swap'], consumables: [], buffs: [] });
 		});
 	});
 
 	describe('active entry', () => {
-		const storedWithRage = (startingRage: number) =>
-			SavedSettingsProto.toJson(SavedSettingsProto.create({ race: Race.RaceHuman, spec: rageSpec(startingRage) }));
+		const storedWithRage = (startingRage: number) => SavedSettingsProto.toJson({ ...settingsWith(Race.RaceHuman), spec: rageSpec(startingRage) });
 
-		beforeEach(() => {
-			savedSettingsModel.readSavedSettings.mockImplementation(() => SavedSettingsProto.create({ race: Race.RaceHuman, spec: rageSpec(50) }));
-		});
+		beforeEach(() => setLive({ ...settingsWith(Race.RaceHuman), spec: rageSpec(50) }));
 
 		it('shows an entry saved without spec options as active when the rest matches, and fills the name input with it', async () => {
 			window.localStorage.setItem(groupKey('character'), JSON.stringify({ Old: storedJson(Race.RaceHuman), 'No Rage': storedWithRage(0) }));
@@ -325,7 +323,7 @@ describe('SavedSettings', () => {
 
 		it("shows an entry saved under an older proto version as active, and stores the swap's bonus stats in the current form", async () => {
 			const withSwapStats = (prepullBonusStats: UnitStats) =>
-				SavedSettingsProto.create({ race: Race.RaceHuman, spec: rageSpec(50), itemSwap: ItemSwap.create({ prepullBonusStats }) });
+				SavedSettingsProto.create({ race: Race.RaceHuman, spec: rageSpec(50), itemSwap: { ...WHOLE_SWAP, prepullBonusStats } });
 			const bonusStats = new Stats().toProto();
 			savedSettingsModel.readSavedSettings.mockImplementation(() => withSwapStats(bonusStats));
 			window.localStorage.setItem(groupKey('character'), JSON.stringify({ Old: SavedSettingsProto.toJson(withSwapStats(olderUnitStats(bonusStats))) }));

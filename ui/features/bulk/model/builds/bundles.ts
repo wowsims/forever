@@ -1,5 +1,5 @@
 import { moveItem } from '@features/inputs/list_ids';
-import { mergeSettings, SETTINGS_GROUPS, type SettingsGroup } from '@features/settings/model/settings_groups';
+import { groupRecord, mergeSettings, SETTINGS_GROUPS, type SettingsGroup } from '@features/settings/model/settings_groups';
 import type { APLRotation } from '@generated/proto/apl';
 import {
 	type BulkBuildBundle,
@@ -44,12 +44,6 @@ export interface BulkBundleParts {
 	consumables: readonly BulkSettingsEntry[];
 	buffs: readonly BulkSettingsEntry[];
 }
-
-const groupRecord = <T>(value: (group: SettingsGroup) => T): Record<SettingsGroup, T> => ({
-	character: value('character'),
-	consumables: value('consumables'),
-	buffs: value('buffs'),
-});
 
 export const pickableBulkBundleParts = (host: IndividualSimHost<any>): BulkBundleParts => ({
 	gearSets: pickableBulkGearSets(host),
@@ -171,16 +165,16 @@ const resolveBundle = (
 	if (talents === undefined) missing.push({ part: 'talents', ref: bundle.talents!, kind: 'missing' });
 	if (rotation === undefined) missing.push({ part: 'rotation', ref: bundle.rotation!, kind: 'missing' });
 	for (const group of SETTINGS_GROUPS) if (settings[group] === undefined) missing.push({ part: group, ref: bundle[group]!, kind: 'missing' });
-	const settingsParts = groupRecord(group => {
+	const settingsLabels = groupRecord(group => {
 		const entry = settings[group];
-		return entry === undefined ? { isCurrent: false, name: refName(bundle[group]!) } : part(entry);
+		return entry === undefined ? refName(bundle[group]!) : settingsLabel(part(entry));
 	});
 	const labels: BulkBundlePartLabels = {
 		gear: gearSet === undefined ? refName(bundle.gearSet!) : gearPartLabel(gearSet),
 		talents: talents === undefined ? refName(bundle.talents!) : talentsLabel(part(talents)),
 		rotation: rotation === undefined ? refName(bundle.rotation!) : rotationLabel(part(rotation)),
-		settings: settingsPartsLabel(settingsParts),
-		...groupRecord(group => settingsLabel(settingsParts[group])),
+		settings: settingsPartsLabel(settingsLabels),
+		...settingsLabels,
 	};
 	if (gearSet === undefined || talents === undefined || rotation === undefined || !settingsResolve(settings)) return { resolved: undefined, missing, labels };
 	return { resolved: { gearSet, talents, rotation, ...settings }, missing, labels };
@@ -301,7 +295,7 @@ const bundleRun = (current: CurrentBundle, index: number, name: string, { gearSe
 	settings: settingsAreCurrent(settings)
 		? { name: '', isCurrent: true, settings: null }
 		: {
-				name: settingsPartsLabel(groupRecord(group => part(settings[group]))),
+				name: settingsPartsLabel(groupRecord(group => settingsLabel(part(settings[group])))),
 				isCurrent: false,
 				settings: current.settings && pickedSettings(current.settings, settings),
 			},

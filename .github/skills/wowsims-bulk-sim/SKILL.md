@@ -124,8 +124,8 @@ Both paths decide by the same rule, so a change to the ranking is a change to `r
 browser reads (the estimate's, the results' z) goes through `make go-to-ts` and is never copied by hand.
 
 Both paths build each candidate's request, the baseline's included, from the base request: the candidate's
-equipment, imbues adjusted to its weapons, `saveAllValues` on. A Settings entry's main-hand and off-hand stones
-therefore go out as saved. `applyBulkSettings` fits only the swap stones, to the entry's swap weapons.
+equipment, imbues adjusted to its weapons, `saveAllValues` on. A Consumables entry's main-hand and off-hand stones
+therefore go out as saved. `applyBulkSettings` fits only the swap stones, to the swap weapons of the Character pick.
 
 ## The request database
 

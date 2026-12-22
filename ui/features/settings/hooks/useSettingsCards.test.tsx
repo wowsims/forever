@@ -2,22 +2,25 @@ import { readSavedSettings } from '@features/settings/model/saved_settings';
 import { groupOf, savedGroupStorageKey, type SettingsGroup } from '@features/settings/model/settings_groups';
 import { APLRotation } from '@generated/proto/apl';
 import { Debuffs, RaidBuffs } from '@generated/proto/buffs';
-import { ConsumesSpec, Encounter, HealingModel, Race, Spec } from '@generated/proto/common';
+import { ConsumesSpec, Encounter, HealingModel, ItemSlot, Race, Spec, Stat } from '@generated/proto/common';
 import { SavedEncounter, SavedSettings } from '@generated/proto/ui';
 import { DpsWarrior, DpsWarrior_Options } from '@generated/proto/warrior';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import type { PresetEncounter, PresetSettings } from '@sim/presets/types';
+import { Stats } from '@sim/proto/stats';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
+import { swapSet, SWORD, weaponsDatabase } from '@testing/sim/weapons';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { groupPresets, loadGroup } from '../components/SavedSettings/utils';
 import type { SettingsCardId } from '../model/card_summaries';
 import { useSettingsCards } from './useSettingsCards';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
-beforeAll(() => serveDatabase());
+beforeAll(() => serveDatabase(weaponsDatabase()));
 
 const ENCOUNTER_KEY = 'saved-encounters';
 const INTELLECT = RaidBuffs.create({ arcaneIntellect: true });
@@ -121,6 +124,48 @@ describe('useSettingsCards', () => {
 			storeGroup(sim, 'character', { Plain: saved({ ...live, spec: { oneofKind: undefined } }), 'No Rage': saved({ ...live, spec }) });
 
 			expect((await renderCards(sim))('character')?.tag).toBe('Plain');
+		});
+
+		it('names the first of the presets that are equal', async () => {
+			const parts = { raidBuffs: INTELLECT, partyBuffs: {}, buffs: {}, debuffs: Debuffs.create() } as Omit<PresetSettings, 'name'>;
+			const sim = await setup({
+				settings: [
+					{ name: 'First', ...parts },
+					{ name: 'Second', ...parts },
+				],
+			});
+			sim.sim.raid.setBuffs(INTELLECT);
+
+			expect((await renderCards(sim))('buffs')?.tag).toBe('First');
+			expect((await renderCards(sim, { buffs: 'Second' }))('buffs')?.tag).toBe('Second');
+		});
+
+		it.each([
+			['no item swap', undefined],
+			['a swap weapon without bonus stats', { enableItemSwap: true, itemSwap: swapSet({ mainHand: SWORD }) }],
+		])('names a loaded Character preset that states %s', async (_, playerOptions) => {
+			const sim = await setup({ settings: [{ name: 'Preset', race: Race.RaceTroll, playerOptions }] });
+			loadGroup('character')(groupPresets('character')(sim.host.individualConfig.presets, sim.host)[0], sim.host);
+			const card = await renderCards(sim);
+			expect(card('character')?.tag).toBe('Preset');
+
+			await act(async () => sim.player.itemSwapSettings.setBonusStats(new Stats().withStat(Stat.StatStamina, 1)));
+			expect(card('character')?.tag).toBeUndefined();
+		});
+
+		it('names a saved Character entry that holds a swap weapon, and goes with it', async () => {
+			const sim = await setup();
+			sim.player.itemSwapSettings.setItemSwapSettings(
+				true,
+				sim.sim.db.lookupItemSwap(swapSet({ mainHand: SWORD })),
+				new Stats().withStat(Stat.StatStamina, 5),
+			);
+			storeGroup(sim, 'character', { Mine: saved(groupOf(readSavedSettings(sim.host), 'character')) });
+			const card = await renderCards(sim);
+			expect(card('character')?.tag).toBe('Mine');
+
+			await act(async () => sim.player.itemSwapSettings.equipItem(ItemSlot.ItemSlotMainHand, null));
+			expect(card('character')?.tag).toBeUndefined();
 		});
 	});
 

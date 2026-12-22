@@ -1,3 +1,4 @@
+import { groupRecord } from '@features/settings/model/settings_groups';
 import { BulkBuildBundle } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
@@ -9,7 +10,6 @@ import { Input } from '@ui-kit/FormControl';
 import { useId, useState } from 'react';
 
 import {
-	type BulkPart,
 	bundleLabel,
 	bundleNameTaken,
 	type bundleOptions,
@@ -143,11 +143,6 @@ const startPick = (ref: SavedRef | undefined): SavedRef => ref ?? CURRENT_REF;
 const optionLabel = (options: ReadonlyArray<{ ref: SavedRef; label: string }>, ref: SavedRef): string =>
 	options.find(option => sameRef(option.ref, ref))?.label ?? refName(ref);
 
-const settingsPart = (options: ReadonlyArray<{ ref: SavedRef; label: string }>, ref: SavedRef): BulkPart => ({
-	isCurrent: sameRef(ref, CURRENT_REF),
-	name: optionLabel(options, ref),
-});
-
 const bundleOf = (picks: Picks, name: string): BulkBuildBundle => BulkBuildBundle.create({ ...bundleRefs(picks), checked: true, name: name.trim() });
 
 // Save stays off while every pick is Current, since that bundle is the Current bundle's row. It also stays off while the
@@ -191,11 +186,7 @@ export const BulkBundleDialog = ({ open, bundle, options, takenLabels, missing, 
 					gear: optionLabel(options.gearSets, picks.gearSet),
 					talents: optionLabel(options.talents, picks.talents),
 					rotation: optionLabel(options.rotations, picks.rotation),
-					settings: settingsPartsLabel({
-						character: settingsPart(options.character, picks.character),
-						consumables: settingsPart(options.consumables, picks.consumables),
-						buffs: settingsPart(options.buffs, picks.buffs),
-					}),
+					settings: settingsPartsLabel(groupRecord(group => optionLabel(options[group], picks[group]))),
 				}),
 				taken: nameTaken,
 				onChange: setName,

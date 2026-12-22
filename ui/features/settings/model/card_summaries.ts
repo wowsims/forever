@@ -12,7 +12,7 @@ import { targetMobType } from '@sim/proto/target';
 import type { IndividualSimHost } from '@sim/sim_host';
 import type { ResolvedIcon } from '@ui-kit/Field/types';
 
-import { BUFFS_CONFIG, DEBUFFS_CONFIG, DEBUFFS_MISC_CONFIG, PARTY_BUFFS_CONFIG } from './buffs_debuffs';
+import { BUFF_OPTIONS, DEBUFF_OPTIONS } from './buffs_debuffs';
 import { relevantStatOptions, type RenderableStatOptions } from './stat_options';
 
 export type SettingsCardId = 'character' | 'encounter' | 'consumables' | 'buffs';
@@ -116,8 +116,6 @@ export const consumablesSummary = ({ player, sim, simDisabled }: Host): CardSumm
 	};
 };
 
-const BUFF_OPTIONS = [...BUFFS_CONFIG, ...PARTY_BUFFS_CONFIG];
-const DEBUFF_OPTIONS = [...DEBUFFS_CONFIG, ...DEBUFFS_MISC_CONFIG];
 // With no stat shown, the filter keeps every picked option the spec does not exclude.
 const NO_STATS: ReadonlySet<Stat> = new Set();
 
@@ -142,13 +140,15 @@ export const buffsSummary = ({ player, individualConfig, simDisabled }: Host): C
 	};
 };
 
-/** The entry last used in the card while it still matches, else the last entry of the user that does, else the last such preset. */
+/** The entry last used in the card while it still matches, else the last entry of the user that does, else the first such preset. */
 export const cardTag = <T extends { name: string }>(
 	lastUsed: string | undefined,
 	userEntries: ReadonlyArray<T>,
 	presets: ReadonlyArray<T>,
 	matches: (entry: T) => boolean,
 ): string | undefined => {
-	const names = [...presets, ...userEntries].filter(matches).map(({ name }) => name);
-	return lastUsed !== undefined && names.includes(lastUsed) ? lastUsed : names.at(-1);
+	const users = userEntries.filter(matches);
+	const equalPresets = presets.filter(matches);
+	if ([...users, ...equalPresets].some(({ name }) => name === lastUsed)) return lastUsed;
+	return (users.at(-1) ?? equalPresets[0])?.name;
 };

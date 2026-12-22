@@ -1,11 +1,18 @@
 import { ConsumesSpec } from '@generated/proto/common';
 import { SavedSettings } from '@generated/proto/ui';
+import type { PresetSettings } from '@sim/presets/types';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { SAVED_BUFFS_STORAGE_KEY, SAVED_CHARACTER_STORAGE_KEY, SAVED_CONSUMABLES_STORAGE_KEY } from '@sim/state/storage_keys';
 
 export type SettingsGroup = 'character' | 'consumables' | 'buffs';
 
 export const SETTINGS_GROUPS: readonly SettingsGroup[] = ['character', 'consumables', 'buffs'];
+
+export const groupRecord = <T>(value: (group: SettingsGroup) => T): Record<SettingsGroup, T> => ({
+	character: value('character'),
+	consumables: value('consumables'),
+	buffs: value('buffs'),
+});
 
 // Every saved-settings field but the healing model belongs to exactly one group. Only the swap imbues inside `consumables`
 // go to another one (`SWAP_IMBUES`).
@@ -38,7 +45,18 @@ void everyFieldHasAGroup;
 // The swap set's imbues are picked with the item swap, so Character holds them, though the proto keeps them on the consumables.
 const SWAP_IMBUES = ['swapMhImbueId', 'swapOhImbueId', 'swapMhWeaponImbueId', 'swapOhWeaponImbueId'] as const satisfies ReadonlyArray<keyof ConsumesSpec>;
 
-export const holdsSwapImbue = (consumables: ConsumesSpec | undefined): boolean => !!consumables && SWAP_IMBUES.some(field => consumables[field]);
+const holdsSwapImbue = (consumables: ConsumesSpec | undefined): boolean => !!consumables && SWAP_IMBUES.some(field => consumables[field]);
+
+export const presetStatesGroup = (preset: PresetSettings, group: SettingsGroup): boolean => {
+	switch (group) {
+		case 'character':
+			return preset.race !== undefined || preset.specOptions !== undefined || preset.playerOptions !== undefined || holdsSwapImbue(preset.consumables);
+		case 'consumables':
+			return preset.consumables !== undefined;
+		case 'buffs':
+			return preset.raidBuffs !== undefined || preset.partyBuffs !== undefined || preset.buffs !== undefined || preset.debuffs !== undefined;
+	}
+};
 
 // The consumables with the swap imbues of `from`. Without either they stay unset, so an entry that holds none stores none.
 const withSwapImbues = (consumables: ConsumesSpec | undefined, from: ConsumesSpec | undefined): ConsumesSpec | undefined => {

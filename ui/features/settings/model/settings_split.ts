@@ -1,4 +1,3 @@
-import { presetStatesGroup } from '@features/settings/components/SavedSettings/utils';
 import type { BulkSettingsRef } from '@generated/proto/ui';
 import { isJsonObject } from '@protobuf-ts/runtime';
 import { convertStoredBulkBundles } from '@sim/settings/bulk_settings';
@@ -8,7 +7,7 @@ import { SAVED_SETTINGS_SPLIT_STORAGE_KEY } from '@sim/state/storage_keys';
 import { savedDataEntries } from '@ui-kit/hooks/useSavedData';
 
 import { savedSettingsCodec } from './saved_settings_codec';
-import { groupOf, savedGroupStorageKey, SETTINGS_GROUPS, type SettingsGroup } from './settings_groups';
+import { groupOf, presetStatesGroup, savedGroupStorageKey, SETTINGS_GROUPS, type SettingsGroup } from './settings_groups';
 
 const readRecord = (storage: Env['storage'], key: string) => {
 	try {

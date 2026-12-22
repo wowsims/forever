@@ -6,6 +6,7 @@ import type { EncounterListViewProps } from '@features/bulk/components/Encounter
 import { bundleLabel, bundlePartLabel } from '@features/bulk/model/builds/bundles';
 import type { SavedRef } from '@features/bulk/model/builds/saved_refs';
 import { settingsPartsLabel } from '@features/bulk/model/builds/settings_entries';
+import { groupRecord } from '@features/settings/model/settings_groups';
 import i18n from '@i18n/config';
 import { fn } from 'storybook/test';
 
@@ -207,10 +208,6 @@ export const bundleDialogProps = ({
 		const picker = pickers.find(item => item.id === id)!;
 		return picker.options.find(option => option.value === picker.value)?.label ?? picker.value.name;
 	};
-	const settingsPart = (id: 'character' | 'consumables' | 'buffs') => ({
-		isCurrent: pickers.find(item => item.id === id)!.value === CURRENT,
-		name: labelOf(id),
-	});
 	return {
 		open: true,
 		onOpenChange: fn(),
@@ -221,7 +218,7 @@ export const bundleDialogProps = ({
 				gear: labelOf('gearSet'),
 				talents: labelOf('talents'),
 				rotation: labelOf('rotation'),
-				settings: settingsPartsLabel({ character: settingsPart('character'), consumables: settingsPart('consumables'), buffs: settingsPart('buffs') }),
+				settings: settingsPartsLabel(groupRecord(labelOf)),
 			}),
 			taken,
 			onChange: fn(),

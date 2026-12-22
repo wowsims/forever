@@ -1,5 +1,6 @@
 // The bulk tab's store slice and its persisted settings blob, so the UI neither writes the
 // store directly nor owns a localStorage key.
+import type { SettingsGroup } from '@features/settings/model/settings_groups';
 import { BulkSettings as BulkSettingsProto, PrecisionMetric } from '@generated/proto/api';
 import { Faction, ItemSlot } from '@generated/proto/common';
 import {
@@ -164,7 +165,7 @@ export const loadStoredBulkBundles = (player: Player<any>): BulkBuildBundles | n
 
 export const storeBulkBundles = (player: Player<any>, value: BulkBuildBundles) => storeProto(player, BULK_BUILD_BUNDLES_STORAGE_KEY, BulkBuildBundles, value);
 
-type HoldsSettingsRef = (group: 'character' | 'consumables' | 'buffs', ref: BulkSettingsRef) => boolean;
+type HoldsSettingsRef = (group: SettingsGroup, ref: BulkSettingsRef) => boolean;
 
 // A pick no group holds goes to Character, so the bundle shows one missing part and does not run on other settings.
 const splitBundleSettings = ({ settings: ref, ...bundle }: BulkBuildBundle, holds: HoldsSettingsRef): BulkBuildBundle => {

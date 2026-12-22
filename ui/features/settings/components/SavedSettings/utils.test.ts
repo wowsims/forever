@@ -8,41 +8,13 @@ import { DpsWarrior_Options } from '@generated/proto/warrior';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { groupPresets, loadGroup, presetStatesGroup } from './utils';
+import { groupPresets, loadGroup } from './utils';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
 beforeAll(() => serveDatabase());
 
 const rage = (startingRage: number) => DpsWarrior_Options.create({ classOptions: { startingRage } });
-
-describe('presetStatesGroup', () => {
-	const states = (preset: Parameters<typeof presetStatesGroup>[0]) => ({
-		character: presetStatesGroup(preset, 'character'),
-		consumables: presetStatesGroup(preset, 'consumables'),
-		buffs: presetStatesGroup(preset, 'buffs'),
-	});
-
-	it('places a preset in each group whose inputs it states', () => {
-		expect(states({ name: 'Race', race: Race.RaceOrc })).toEqual({ character: true, consumables: false, buffs: false });
-		expect(states({ name: 'Spec', specOptions: rage(50) })).toEqual({ character: true, consumables: false, buffs: false });
-		expect(states({ name: 'Player', playerOptions: { distanceFromTarget: 5 } })).toEqual({ character: true, consumables: false, buffs: false });
-		expect(states({ name: 'Food', consumables: ConsumesSpec.create({ foodId: 1 }) })).toEqual({ character: false, consumables: true, buffs: false });
-		for (const buffs of [{ raidBuffs: RaidBuffs.create() }, { partyBuffs: {} }, { buffs: {} }, { debuffs: Debuffs.create() }]) {
-			expect(states({ name: 'Buffs', ...buffs } as Parameters<typeof presetStatesGroup>[0])).toEqual({
-				character: false,
-				consumables: false,
-				buffs: true,
-			});
-		}
-		expect(states({ name: 'Swap oil', consumables: ConsumesSpec.create({ swapOhWeaponImbueId: 1 }) })).toEqual({
-			character: true,
-			consumables: true,
-			buffs: false,
-		});
-		expect(states({ name: 'Empty' })).toEqual({ character: false, consumables: false, buffs: false });
-	});
-});
 
 describe('groupPresets', () => {
 	it('keeps the spec options toggled after the item swap presets are built when one of them loads', async () => {

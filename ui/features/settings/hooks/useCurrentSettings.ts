@@ -1,11 +1,13 @@
 import { readSavedSettings } from '@features/settings/model/saved_settings';
 import { groupOf, type SettingsGroup } from '@features/settings/model/settings_groups';
-import { SavedSettings } from '@generated/proto/ui';
+import type { SavedSettings } from '@generated/proto/ui';
 import { useSimHost } from '@sim/context/SimHostContext';
 import { useReadyStoreSubscribe } from '@sim/hooks/useReadyStoreSubscribe';
 import { useSimReady } from '@sim/hooks/useSimReady';
 import { subscribeAll, subscribePartyBuffs, subscribePlayerField, subscribeRaidField } from '@sim/state/subscriptions';
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
+
+import { serializeSettings } from '../components/SavedSettings/utils';
 
 // The live settings as a whole saved settings entry, or null until the sim is ready.
 export const useCurrentSettings = () => {
@@ -43,12 +45,11 @@ export const useCurrentSettings = () => {
 export const useCurrentGroup = (group: SettingsGroup): SavedSettings | null => {
 	const settings = useCurrentSettings();
 	const last = useRef<{ json: string; part: SavedSettings } | null>(null);
-	if (settings === null) {
-		last.current = null;
-		return null;
-	}
-	const part = groupOf(settings, group);
-	const json = JSON.stringify(SavedSettings.toJson(part));
-	if (last.current?.json !== json) last.current = { json, part };
-	return last.current.part;
+	return useMemo(() => {
+		if (settings === null) return null;
+		const part = groupOf(settings, group);
+		const json = serializeSettings(part);
+		if (last.current?.json !== json) last.current = { json, part };
+		return last.current.part;
+	}, [settings, group]);
 };

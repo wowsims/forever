@@ -1,12 +1,11 @@
+import type { SettingsGroup } from '@features/settings/model/settings_groups';
 import i18n from '@i18n/config';
 import { Icon, type IconName } from '@ui-kit/Icon';
 
 type BuildKind = 'gear' | 'talents' | 'rotation' | 'settings';
 
-/** The three settings parts, which only a bundle's own list names one by one. */
-type SettingsPartKind = 'character' | 'consumables' | 'buffs';
-
-export type BulkSetupKind = BuildKind | SettingsPartKind;
+/** Only a bundle's own list names the three settings parts one by one. */
+export type BulkSetupKind = BuildKind | SettingsGroup;
 
 const ICONS: Record<BulkSetupKind, IconName> = {
 	gear: 'shirt',
@@ -24,7 +23,7 @@ const BULK_SETUP_KINDS: readonly BulkSetupKind[] = ['gear', 'talents', 'rotation
  * A build's four parts by kind, each its name or "Current ..." for the running one, and the three settings parts when
  * given. Null or left out leaves the part out.
  */
-export type BulkSetupLabels = Readonly<Record<BuildKind, string | null> & Partial<Record<SettingsPartKind, string | null>>>;
+export type BulkSetupLabels = Readonly<Record<BuildKind, string | null> & Partial<Record<SettingsGroup, string | null>>>;
 
 export interface BulkSetupLabelProps {
 	kind: BulkSetupKind;
