@@ -15,6 +15,7 @@ import {
 } from '@features/settings/model/buffs_debuffs';
 import { RetributionAuraSpellPower, ThornsSpellPower } from '@features/settings/model/other_inputs';
 import { applyOwnerClassLabels, isMultiIconOption, relevantStatOptions } from '@features/settings/model/stat_options';
+import { SpellTooltipHost } from '@features/tooltips';
 import { APLRotation } from '@generated/proto/apl';
 import { Debuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
 import { Spec, Stat } from '@generated/proto/common';
@@ -22,6 +23,7 @@ import { UnitStat } from '@sim/proto/stats';
 import { renderWithHost } from '@testing/react';
 import { fillNames } from '@testing/sim/hooks';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
+import { hoverUntil } from '@testing/tooltip';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -78,6 +80,27 @@ describe('StatOptionRows', () => {
 		const { sunderArmor, exposeArmor } = player.getRaid()!.getDebuffs();
 		expect([sunderArmor, exposeArmor]).toEqual([true, false]);
 		expect(screen.getByRole('combobox').textContent).toBe(first);
+	});
+
+	it("says under a group's options that only the strongest applies, where the group carries the note", async () => {
+		const { host } = await makeIndividualSim({ config: SPEC });
+		fillNames();
+		const groups = [...BUFFS_CONFIG, ...DEBUFFS_CONFIG].filter(
+			option => isMultiIconOption(option) && (option.config.inputs.includes(BattleShout) || option.config.inputs.includes(SunderArmor)),
+		);
+		renderWithHost(<StatOptionRows options={groups} />, host as unknown as Record<string, unknown>);
+		const note = 'settings_tab.raid_buffs.stronger_applies';
+		expect(screen.queryByText(note)).toBeNull();
+
+		await userEvent.click(await screen.findByRole('combobox', { name: 'settings_tab.raid_buffs.attack_power_shout' }));
+		expect(await screen.findByText(note)).toBeDefined();
+		expect(await optionNames()).not.toContain(note);
+		await userEvent.keyboard('{Escape}');
+		await waitFor(() => expect(screen.queryByRole('option')).toBeNull());
+
+		await userEvent.click(screen.getByRole('combobox', { name: 'settings_tab.debuffs.major_armor_reduction' }));
+		await screen.findAllByRole('option');
+		expect(within(screen.getByRole('listbox').parentElement!).queryByText(note)).toBeNull();
 	});
 
 	it('follows a loaded build that swaps one of several debuffs that are on', async () => {
@@ -288,6 +311,37 @@ describe('StatOptionRows', () => {
 
 		await userEvent.click(await screen.findByTestId('icon-swatch-kept'));
 		expect(player.getParty()!.getBuffs().manaTideTotems).toBe(1);
+	});
+
+	it("shows only the note of an icon's badge over the badge, and the spell's tooltip over the rest of the icon", async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		player.getParty()!.setBuffs(PartyBuffs.create({ manaTideTotems: 1 }));
+		fillNames();
+		const spells = { [ManaTideTotem.actionId!.spellId]: { n: 'Mana Tide Totem', d: ['Restores mana.'] } };
+		vi.stubGlobal('fetch', async (url: string) => ({
+			ok: true,
+			json: async () => (url.endsWith('/tooltips.json') ? { spells, items: {}, sets: {} } : {}),
+		}));
+		const noted = { ...ManaTideTotem, keptBy: () => true, overwritten: () => ({ tooltip: 'Mana overwritten.', partly: false }) };
+		renderWithHost(
+			<>
+				<ToggleRow player={player} config={noted} />
+				<SpellTooltipHost />
+			</>,
+			host as unknown as Record<string, unknown>,
+		);
+		const icon = await screen.findByLabelText(/^Spell /);
+
+		for (const [badge, note] of [
+			['icon-swatch-overwritten', 'Mana overwritten.'],
+			['icon-swatch-kept', 'stat_filters.kept_tooltip'],
+		]) {
+			await hoverUntil(icon, () => screen.getByTestId('spell-tooltip'));
+			await hoverUntil(screen.getByTestId(badge), () => {
+				screen.getByText(note);
+				expect(screen.queryByTestId('spell-tooltip')).toBeNull();
+			});
+		}
 	});
 
 	it("shows a tank the caster's spell power beside Thorns and Retribution Aura while each is on", async () => {

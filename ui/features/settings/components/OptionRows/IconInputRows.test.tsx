@@ -14,6 +14,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { ChoiceRow } from './ChoiceRow';
 import { IconInputRows } from './IconInputRows';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
@@ -74,6 +75,7 @@ describe('IconInputRows', () => {
 		act(() => raid.setBuffs({ ...raid.getBuffs(), arcaneIntellect: true }));
 		await act(async () => new Promise(resolve => setTimeout(resolve, 50)));
 		expect(raid.getBuffs().graceOfAirTotem).toBe(3);
+		expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Choices' }));
 		await userEvent.click(screen.getByRole('combobox', { name: 'Choices' }));
 		expect(screen.getAllByRole('option')).toHaveLength(3);
 		expect(screen.getByRole('option', { selected: true }).textContent).toMatch(/14325|Third/);
@@ -153,6 +155,25 @@ describe('IconInputRows', () => {
 		expect(document.activeElement).toBe(mark);
 		await waitFor(() => expect(screen.queryByTestId('spell-tooltip')).toBeNull());
 		expect(screen.getByText('Marks the target.')).toBeDefined();
+	});
+
+	it('reads None while nothing is picked in a field with its name above it, and its name in one without', async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		player.getRaid()!.setDebuffs(Debuffs.create());
+		const input = { ...markInput, values: [...(markInput.values as Array<object>), { value: 2, actionId: ActionId.fromSpellId(14324) }] } as Extract<
+			typeof markInput,
+			{ type: 'iconEnum' }
+		>;
+		renderWithHost(
+			<>
+				<IconInputRows player={player} inputs={[input]} />
+				<ChoiceRow player={player} config={{ ...input, label: 'Unlabelled' }} />
+			</>,
+			host as unknown as Record<string, unknown>,
+		);
+
+		expect(screen.getByRole('combobox', { name: 'Mark' }).textContent).toBe('settings_tab.rows.none');
+		expect(screen.getByRole('combobox', { name: 'Unlabelled' }).textContent).toBe('Unlabelled');
 	});
 
 	it('gives the choice back when the row shows again', async () => {

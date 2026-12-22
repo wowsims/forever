@@ -15,7 +15,7 @@ export interface ChoiceRowProps<T> {
 	config: IconEnumPickerConfig<Player<any>, T>;
 	/** The slot's name; without one the picker's own tooltip names it. */
 	label?: string;
-	/** Shows the slot's name on a line above it as well, for a slot whose picks do not say what it is for. */
+	/** Shows the slot's name on a line above it, and "None" in the empty box, for a slot whose picks do not say what it is for. */
 	labelled?: boolean;
 	/** What a choice gives, after its name in the list, such as a consumable's stats. */
 	detail?: (value: T) => ReactNode;
@@ -34,6 +34,7 @@ export const ChoiceRow = <T,>({ player, config, label, labelled = false, detail 
 
 	const pickedIndex = offered.findIndex(valueConfig => config.equals(valueConfig.value, value));
 	const name = label ?? config.label ?? config.tooltip ?? '';
+	const none = i18n.t('settings_tab.rows.none');
 	const picked = pickedIndex >= 0;
 	const names = offered.map((valueConfig, index) => icons[index]?.name || valueConfig.text || String(valueConfig.value));
 	const buff = offered[pickedIndex]?.buffActionId;
@@ -48,16 +49,14 @@ export const ChoiceRow = <T,>({ player, config, label, labelled = false, detail 
 			kept={picked ? keptTooltipOf(config, player, value) : undefined}
 			active={picked}>
 			<ChoiceField<string>
-				// The select writes the pick it mounted with back when its options change, so new options get a new select.
-				key={values.map(valueConfig => Number(shows(valueConfig))).join('')}
 				className="w-full"
 				ariaLabel={name}
 				value={picked ? String(pickedIndex) : NONE}
 				disabled={disabled}
 				// The closed list names the pick alone; the open one adds what each choice gives.
-				renderValue={slotValue(name, option => names[Number(option.value)])}
+				renderValue={slotValue(labelled ? none : name, option => names[Number(option.value)])}
 				options={[
-					{ value: NONE, label: i18n.t('settings_tab.rows.none') },
+					{ value: NONE, label: none },
 					...offered.map((valueConfig, index) => ({
 						value: String(index),
 						label: withDetail(names[index], detail?.(valueConfig.value)),

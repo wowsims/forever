@@ -16,7 +16,8 @@
 		@apply relative size-10 shrink-0;
 	}
 
-	.ui-icon-swatch-box:is([data-kept], [data-overwritten]) > :not(.ui-icon-swatch-badge) {
+	/* The badges stay at full strength: their wrapper is `display: contents`, which opacity does not act on. */
+	.ui-icon-swatch-box:is([data-kept], [data-overwritten]) > * {
 		@apply opacity-50;
 	}
 

@@ -221,13 +221,11 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 		}),
 		swapMhImbue: input(ConsumableSlot.Imbue, {
 			consumesFieldName: 'swapMhImbueId',
-			tooltip: i18n.t('settings_tab.consumables.imbue.swapMhImbue'),
 			includeIf: fitsSwapWeaponIn(ItemSlot.ItemSlotMainHand),
 			showWhen: swapOn,
 		}),
 		swapOhImbue: input(ConsumableSlot.Imbue, {
 			consumesFieldName: 'swapOhImbueId',
-			tooltip: i18n.t('settings_tab.consumables.imbue.swapOhImbue'),
 			includeIf: fitsSwapWeaponIn(ItemSlot.ItemSlotOffHand),
 			showWhen: swapOn,
 		}),
@@ -243,13 +241,11 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 		}),
 		swapMhWeaponImbue: input(ConsumableSlot.WeaponImbue, {
 			consumesFieldName: 'swapMhWeaponImbueId',
-			tooltip: i18n.t('settings_tab.consumables.weaponImbue.swapMhWeaponImbue'),
 			includeIf: fitsSwapWeaponIn(ItemSlot.ItemSlotMainHand),
 			showWhen: swapOn,
 		}),
 		swapOhWeaponImbue: input(ConsumableSlot.WeaponImbue, {
 			consumesFieldName: 'swapOhWeaponImbueId',
-			tooltip: i18n.t('settings_tab.consumables.weaponImbue.swapOhWeaponImbue'),
 			includeIf: fitsSwapWeaponIn(ItemSlot.ItemSlotOffHand),
 			showWhen: swapOn,
 		}),

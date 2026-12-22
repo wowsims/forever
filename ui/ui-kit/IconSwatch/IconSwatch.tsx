@@ -25,6 +25,11 @@ export interface IconSwatchProps extends Omit<GameAnchorProps, 'children'> {
 	overwrittenTooltip?: string;
 	/** With `overwrittenTooltip`: the selection still adds something, so the badge shows and the swatch stays lit. */
 	overwrittenPartly?: boolean;
+	/**
+	 * The id of the tooltip that an element around the swatch opens. Over a corner badge it finds the badge's wrapper, which
+	 * gives it no content, so only the badge's own tooltip shows.
+	 */
+	outerTooltipId?: string;
 }
 
 /** An icon as a link: the site's spell and item tooltip finds it through the `href`. `className` lands on the box when there are badges or a corner badge. */
@@ -37,6 +42,7 @@ export const IconSwatch = ({
 	keptTooltip,
 	overwrittenTooltip,
 	overwrittenPartly,
+	outerTooltipId,
 	className,
 	style,
 	...rest
@@ -65,23 +71,27 @@ export const IconSwatch = ({
 			data-overwritten={overwrittenTooltip && !overwrittenPartly ? '' : undefined}>
 			{anchor}
 			{badges}
-			{overwrittenTooltip && (
-				<Icon
-					name="circle-exclamation"
-					className="ui-icon-swatch-badge ui-icon-swatch-badge-overwritten"
-					title={overwrittenTooltip}
-					testId="icon-swatch-overwritten"
-					{...tooltipAnchorProps(tooltipId, overwrittenTooltip)}
-				/>
-			)}
-			{keptTooltip && (
-				<Icon
-					name="eye-slash"
-					className="ui-icon-swatch-badge ui-icon-swatch-badge-kept"
-					title={keptTooltip}
-					testId="icon-swatch-kept"
-					{...tooltipAnchorProps(tooltipId, keptTooltip)}
-				/>
+			{noticed && (
+				<span className="contents" {...tooltipAnchorProps(outerTooltipId)}>
+					{overwrittenTooltip && (
+						<Icon
+							name="circle-exclamation"
+							className="ui-icon-swatch-badge ui-icon-swatch-badge-overwritten"
+							title={overwrittenTooltip}
+							testId="icon-swatch-overwritten"
+							{...tooltipAnchorProps(tooltipId, overwrittenTooltip)}
+						/>
+					)}
+					{keptTooltip && (
+						<Icon
+							name="eye-slash"
+							className="ui-icon-swatch-badge ui-icon-swatch-badge-kept"
+							title={keptTooltip}
+							testId="icon-swatch-kept"
+							{...tooltipAnchorProps(tooltipId, keptTooltip)}
+						/>
+					)}
+				</span>
 			)}
 		</div>
 	);

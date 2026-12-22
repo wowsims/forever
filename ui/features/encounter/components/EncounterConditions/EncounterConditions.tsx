@@ -109,13 +109,7 @@ export const EncounterConditions = () => {
 					<ConnectedChoiceField modObject={encounter} config={mobType} placeholder={mixed} />
 				</CountedField>
 				<CountedField bonuses={bonuses.filter(({ kind }) => kind === 'family')}>
-					{/* The key remounts the field: a select whose options change while mounted writes its first value back. */}
-					<ConnectedChoiceField
-						key={creatureFamily.values!.map(({ value }) => value).join()}
-						modObject={encounter}
-						config={creatureFamily}
-						placeholder={mixed}
-					/>
+					<ConnectedChoiceField modObject={encounter} config={creatureFamily} placeholder={mixed} />
 				</CountedField>
 				<CountedField bonuses={inAreas(areaType => TIMES_OF_DAY.includes(areaType))}>
 					<ConnectedChoiceField modObject={encounter} config={timeOfDay} />

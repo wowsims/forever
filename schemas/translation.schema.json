@@ -4095,13 +4095,10 @@
 								},
 								"swapMhImbue": {
 									"type": "string"
-								},
-								"swapOhImbue": {
-									"type": "string"
 								}
 							},
 							"additionalProperties": false,
-							"required": ["title", "mhImbue", "ohImbue", "swapMhImbue", "swapOhImbue"]
+							"required": ["title", "mhImbue", "ohImbue", "swapMhImbue"]
 						},
 						"weaponImbue": {
 							"type": "object",
@@ -4114,16 +4111,10 @@
 								},
 								"ohWeaponImbue": {
 									"type": "string"
-								},
-								"swapMhWeaponImbue": {
-									"type": "string"
-								},
-								"swapOhWeaponImbue": {
-									"type": "string"
 								}
 							},
 							"additionalProperties": false,
-							"required": ["title", "mhWeaponImbue", "ohWeaponImbue", "swapMhWeaponImbue", "swapOhWeaponImbue"]
+							"required": ["title", "mhWeaponImbue", "ohWeaponImbue"]
 						},
 						"miscellaneous": {
 							"type": "object",

@@ -10,10 +10,11 @@ import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import type { Player } from '@sim/player/player';
 import { batch } from '@sim/state/batch';
 import { ChoiceField, type ChoiceOption, UnitIcon } from '@ui-kit/ChoiceField';
+import { HelpText } from '@ui-kit/FormControl';
 import type { ReactNode } from 'react';
 
 import { CountControls } from './CountControls';
-import { NONE, OptionSlot, slotValue } from './OptionRow';
+import { NONE, OptionSlot, slotPicks, slotValue } from './OptionRow';
 
 type ToggleConfig = IconPickerConfig<Player<any>, any>;
 
@@ -26,8 +27,6 @@ const pickedIn = (player: Player<any>, inputs: ReadonlyArray<ToggleConfig>) => i
 const ranksOf = (input: ToggleConfig) => (hasLevels(input) ? Array.from({ length: input.states - 1 }, (_, rank) => rank + 1) : [1]);
 
 const valueOf = (index: number, rank: number) => `${index}:${rank}`;
-// The list's value while several inputs are on, which no option has.
-const SEVERAL = 'several';
 
 // An input's hide-and-restore rule with no control of its own, as the group's list picks for it.
 const InputKeeper = ({ player, config }: { player: Player<any>; config: ToggleConfig }) => {
@@ -40,6 +39,8 @@ export interface GroupRowProps {
 	label: string;
 	/** Inputs of which only the strongest applies, so the row picks one. */
 	inputs: ReadonlyArray<ToggleConfig>;
+	/** A line under the open list's options. */
+	note?: string;
 }
 
 /**
@@ -47,7 +48,7 @@ export interface GroupRowProps {
  * talent ranks as options of their own, and a pick turns the others off. Each input keeps the icon picker's
  * hide-and-restore rule. One input with levels makes a group of its own, which shows its icon, greyed, with none picked.
  */
-export const GroupRow = ({ player, label, inputs }: GroupRowProps) => {
+export const GroupRow = ({ player, label, inputs, note }: GroupRowProps) => {
 	const fields = [...new Set(inputs.flatMap(input => input.storeField ?? []))];
 	// Redraws on every notification, as `showWhen` and `enableWhen` are read below and can change while no pick does.
 	useStoreSubscribe(useStoreField(fields)!, () => ({}));
@@ -105,7 +106,6 @@ export const GroupRow = ({ player, label, inputs }: GroupRowProps) => {
 	const pickedInput = picked >= 0 ? inputs[picked] : undefined;
 	// A preset or a saved setup can hold several of the group. The closed list then names each, and any pick leaves one.
 	const pickedNames = offered.flatMap((index, position) => (isPicked(player, inputs[index]) ? [inputs[index].label ?? icons[position * 3]?.name ?? ''] : []));
-	const several = pickedNames.length > 1;
 	const pickedValue = pickedInput?.getValue(player);
 	const current = pickedInput ? valueOf(picked, hasLevels(pickedInput) ? level : 1) : NONE;
 	const shownPick = options.find(option => option.value === current);
@@ -132,15 +132,13 @@ export const GroupRow = ({ player, label, inputs }: GroupRowProps) => {
 				active={!!shownPick}>
 				<div className="flex w-full min-w-0 items-center gap-2">
 					<ChoiceField<string>
-						// The select writes the pick it mounted with back when its options change, so new options get a new select.
-						key={offered.join()}
 						className="min-w-0 flex-1"
 						ariaLabel={label}
-						value={several ? SEVERAL : shownPick ? current : NONE}
-						placeholder={several ? <span className="truncate">{pickedNames.join(', ')}</span> : undefined}
+						{...slotPicks(shownPick ? current : NONE, pickedNames)}
 						disabled={disabled}
 						renderValue={slotValue(label, option => closed.get(option.value))}
 						options={[{ value: NONE, label: i18n.t('settings_tab.rows.none') }, ...options]}
+						footer={note && <HelpText className="border-t border-border-muted px-2 py-1">{note}</HelpText>}
 						onChange={pick}
 					/>
 					{shownPick && pickedInput && isCount(pickedInput) && (

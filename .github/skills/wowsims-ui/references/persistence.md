@@ -136,6 +136,9 @@ never matches. A codec's `migrate` brings the stored JSON up to the current form
 `useSavedData` writes the result back where it changed. A migration rewrites only the part the older form gets
 wrong and leaves the rest as stored, the fields the codec skips included. An entry the codec rejects stays as stored.
 
+A settings list compares an entry as loading it would leave the group (`isActiveSettings`): a message the entry leaves
+unset counts as empty, because loading it clears that message.
+
 The gear, EP weights and settings codecs migrate the `UnitStats` they hold through `currentUnitStatsJson`
 (`ui/sim/proto/stats.ts`): the current proto version and every stat and pseudo stat. A pseudo stat appended at the end
 raises no version, so the migration checks the stats' form and ignores the version. Restamping the version is safe while

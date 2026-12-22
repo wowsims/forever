@@ -1,5 +1,6 @@
 import type { overwrittenOf } from '@features/inputs/input';
 import type { StatPart } from '@features/settings/model/consumable_stats';
+import { SPELL_TOOLTIP_ID } from '@sim/proto/tooltips';
 import { ChoiceField, type ChoiceOption } from '@ui-kit/ChoiceField';
 import { Field, type ResolvedIcon } from '@ui-kit/Field';
 import type { FieldFrameProps } from '@ui-kit/Field/types';
@@ -38,6 +39,7 @@ export const OptionIcon = ({ icon, active, overwritten, kept, linked = true, cla
 		keptTooltip={kept}
 		overwrittenTooltip={overwritten?.overwrittenTooltip}
 		overwrittenPartly={overwritten?.overwrittenPartly}
+		outerTooltipId={SPELL_TOOLTIP_ID}
 	/>
 );
 
@@ -85,20 +87,27 @@ export const statDetail = (parts: ReadonlyArray<StatPart> | undefined): ReactNod
 /** The value of a slot list's "None" option. */
 export const NONE = 'none';
 
+// The list's value while several of its options are on, which no option has.
+const SEVERAL = 'several';
+
+/** A slot list's value. While several of its options are on, the closed list names each of them. */
+export const slotPicks = (value: string, pickedNames: ReadonlyArray<string>) =>
+	pickedNames.length > 1 ? { value: SEVERAL, placeholder: <span className="truncate">{pickedNames.join(', ')}</span> } : { value };
+
 /**
  * A slot list's trigger: the picked option's name alone, as its icon stands beside the list. With nothing picked it
- * shows the slot's name in place of "None", so the slot needs no label line above it.
+ * shows `empty`: the slot's name, so the slot needs no label line above it, or "None" where it has one.
  */
 export const slotValue =
-	(label: string, name: (option: ChoiceOption<string>) => ReactNode = option => option.label) =>
+	(empty: string, name: (option: ChoiceOption<string>) => ReactNode = option => option.label) =>
 	(option: ChoiceOption<string>) => (
-		<span className={clsx('truncate', option.value === NONE && 'text-muted')}>{option.value === NONE ? label : name(option)}</span>
+		<span className={clsx('truncate', option.value === NONE && 'text-muted')}>{option.value === NONE ? empty : name(option)}</span>
 	);
 
 export interface OptionSlotProps extends Omit<OptionIconProps, 'active'> {
 	/** Something is picked in the slot. */
 	active: boolean;
-	/** The slot's list, which names the slot while nothing is picked in it. */
+	/** The slot's list. While nothing is picked it names the slot, or reads "None" under a label. */
 	children: ReactNode;
 	/** A label line above the slot, for a slot whose picks do not say what it is for, such as a sacrificed demon. */
 	label?: string;

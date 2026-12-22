@@ -52,18 +52,18 @@ type OptionConfig = IconEnumPickerConfig<Player<any>, any> | IconPickerConfig<Pl
 const SEPARATOR = ' · ';
 const NAMED_OPTIONS = 4;
 
-// The option's pick, or none while it is off or its group does not show it. A hidden option can still hold a value, which
-// its group offers no row to clear.
-const pickOf = (config: OptionConfig, player: Player<any>): CardPick | undefined => {
-	if (!inputPicked(config, player) || (config.showWhen && !config.showWhen(player))) return undefined;
-	if ('inputs' in config) return picksOf(config.inputs, player)[0];
-	if (!('values' in config)) return { actionId: config.actionId, name: config.label };
+// The option's picks: every one that is on in a group of several, and none while it is off or its group does not show it. A
+// hidden option can still hold a value, which its group offers no row to clear.
+const optionPicks = (config: OptionConfig, player: Player<any>): CardPick[] => {
+	if (!inputPicked(config, player) || (config.showWhen && !config.showWhen(player))) return [];
+	if ('inputs' in config) return picksOf(config.inputs, player);
+	if (!('values' in config)) return [{ actionId: config.actionId, name: config.label }];
 	const value = config.getValue(player);
 	const picked = iconEnumValues(config, player).find(option => config.equals(option.value, value) && (!option.showWhen || option.showWhen(player)));
-	return picked && { actionId: picked.actionId };
+	return picked ? [{ actionId: picked.actionId }] : [];
 };
 
-const picksOf = (configs: ReadonlyArray<OptionConfig>, player: Player<any>): CardPick[] => configs.flatMap(config => pickOf(config, player) ?? []);
+const picksOf = (configs: ReadonlyArray<OptionConfig>, player: Player<any>): CardPick[] => configs.flatMap(config => optionPicks(config, player));
 
 export const cardTitle = (id: SettingsCardId, gearPlanner: boolean): string => {
 	switch (id) {

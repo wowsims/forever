@@ -122,8 +122,7 @@ export const TargetPicker = ({ encounter, targetIndex }: TargetPickerProps) => {
 					<ConnectedChoiceField modObject={null} config={npc} />
 					<ConnectedChoiceField modObject={null} config={ai} />
 					<ConnectedChoiceField modObject={null} config={mobType} />
-					{/* The key remounts the field: a select whose options change while mounted writes its first value back. */}
-					<ConnectedChoiceField key={creatureFamily.values!.map(({ value }) => value).join()} modObject={null} config={creatureFamily} />
+					<ConnectedChoiceField modObject={null} config={creatureFamily} />
 					<ConnectedChoiceField modObject={null} config={level} />
 					<ConnectedChoiceField modObject={null} config={unitClass} />
 					{showThreatMetrics && <ConnectedChoiceField modObject={null} config={tankIndex} />}

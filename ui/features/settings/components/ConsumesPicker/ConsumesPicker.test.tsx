@@ -87,6 +87,17 @@ describe('ConsumesPicker', () => {
 		expect(player.getConsumes().extraIds).toEqual([SCROLL_OF_STRENGTH_IV]);
 	});
 
+	// A preset or a saved setup can hold both.
+	it('names the elixir and the scroll of one stat that are both on, and picking the elixir leaves it alone', async () => {
+		const { player, rowWith } = await renderPicker(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_GREATER_AGILITY], extraIds: [SCROLL_OF_AGILITY_III] }));
+		const list = screen.getByRole('combobox', { name: 'Agility' });
+		await waitFor(() => expect(list.textContent).toBe(`${ELIXIR_OF_GREATER_AGILITY}, ${SCROLL_OF_AGILITY_III}`));
+
+		await pick(await rowWith(ELIXIR_OF_GREATER_AGILITY), String(ELIXIR_OF_GREATER_AGILITY));
+		expect(player.getConsumes()).toMatchObject({ elixirIds: [ELIXIR_OF_GREATER_AGILITY], extraIds: [] });
+		expect(screen.getByRole('combobox', { name: 'Agility' }).textContent).toBe(String(ELIXIR_OF_GREATER_AGILITY));
+	});
+
 	it('adds a stat from the add list as its own field with its list open, which a pick fills and None takes back to the list', async () => {
 		const { player, container } = await renderPicker(ConsumesSpec.create());
 		// Each slot's list, by the slot's name.
@@ -212,6 +223,20 @@ describe('ConsumesPicker', () => {
 
 		act(() => player.setConsumes(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_GREATER_AGILITY] })));
 		expect((await screen.findByRole('combobox', { name: 'Agility' })).getAttribute('aria-expanded')).toBe('false');
+	});
+
+	it('takes an added stat back to the add list when a loaded setup leaves it without the pick made in it', async () => {
+		const { player } = await renderPicker(ConsumesSpec.create());
+		await userEvent.click(screen.getByRole('combobox', { name: 'Add an elixir or scroll' }));
+		await userEvent.click(screen.getByRole('option', { name: 'Agility' }));
+		await userEvent.click(await screen.findByRole('option', { name: new RegExp(`^${ELIXIR_OF_GREATER_AGILITY}\\b`) }));
+		await waitFor(() => expect(player.getConsumes().elixirIds).toContain(ELIXIR_OF_GREATER_AGILITY));
+
+		act(() => player.setConsumes(ConsumesSpec.create({ explosiveId: CRYSTAL_CHARGE })));
+		await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Agility' })).toBeNull());
+		await userEvent.click(screen.getByRole('combobox', { name: 'Add an elixir or scroll' }));
+		await userEvent.click(screen.getByRole('option', { name: 'Agility' }));
+		expect((await screen.findByRole('combobox', { name: 'Agility' })).getAttribute('aria-expanded')).toBe('true');
 	});
 
 	it('keeps a pick made in an added field as another pick takes other options of its list away', async () => {

@@ -70,7 +70,7 @@ export const statOptionScope = (options: ReadonlyArray<PickerStatOptions>, confi
 export interface StatOptionGroup {
 	groupLabel: string;
 	configs: ReadonlyArray<IconPickerStatOption['config']>;
-	// Shown on the group's label, for a group whose inputs the label alone does not explain.
+	// Shown at the foot of the group's open list, for a group whose inputs the label alone does not explain.
 	tooltip?: string;
 }
 

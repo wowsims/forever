@@ -9,7 +9,7 @@ import { besidePlacement } from './beside_placement';
 import { useFocusByScript } from './useFocusByScript';
 import { ACTS_ATTRIBUTE, useHoldToOpen } from './useHoldToOpen';
 
-export type TooltipPlace = 'top' | 'right' | 'bottom' | 'left';
+export type TooltipPlace = 'top' | 'right' | 'bottom' | 'bottom-end' | 'left';
 
 const DEFAULT_MAX_WIDTH = 'max-w-tooltip max-xl:max-w-tooltip-lg max-md:max-w-tooltip-sm';
 

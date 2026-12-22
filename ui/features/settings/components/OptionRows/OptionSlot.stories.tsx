@@ -9,7 +9,7 @@ const ELIXIR = storyIcon('inv_potion_93', 'Elixir of the Mongoose', 'item', 1345
 const SCROLL = storyIcon('inv_scroll_02', 'Scroll of Strength IV', 'item', 10310);
 const STONE = storyIcon('inv_stone_sharpeningstone_05', 'Dense Sharpening Stone', 'item', 12404);
 
-const StoryChoice = ({ label, icon, picked = true }: { label: string; icon: typeof ELIXIR; picked?: boolean }) => {
+const StoryChoice = ({ label, icon, picked = true, empty = label }: { label: string; icon: typeof ELIXIR; picked?: boolean; empty?: string }) => {
 	const [value, setValue] = useState(picked ? 'picked' : NONE);
 	return (
 		<ChoiceField<string>
@@ -17,7 +17,7 @@ const StoryChoice = ({ label, icon, picked = true }: { label: string; icon: type
 			ariaLabel={label}
 			value={value}
 			onChange={setValue}
-			renderValue={slotValue(label)}
+			renderValue={slotValue(empty)}
 			options={[
 				{ value: NONE, label: 'None' },
 				{ value: 'picked', label: icon.name, icon },
@@ -65,7 +65,7 @@ export const Labelled: Story = {
 					<StoryChoice label="Main hand: Stones & Oils" icon={STONE} />
 				</OptionSlot>
 				<OptionSlot label="Off hand: Stones & Oils" icon={undefined} active={false}>
-					<StoryChoice label="Off hand: Stones & Oils" icon={STONE} picked={false} />
+					<StoryChoice label="Off hand: Stones & Oils" icon={STONE} picked={false} empty="None" />
 				</OptionSlot>
 			</OptionGrid>
 		</div>

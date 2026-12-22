@@ -56,6 +56,8 @@ export interface ChoiceFieldProps<V> extends FieldFrameProps, ControlledProps<V>
 	renderOptionTooltip?(option: ChoiceOption<V>): ReactNode;
 	/** The trigger's content for the selected option, in place of its icon and label. */
 	renderValue?(selected: ChoiceOption<V>): ReactNode;
+	/** Shown under the options while the list is open, outside the options themselves. */
+	footer?: ReactNode;
 	/** Opens the list as the field mounts, such as a field the user just asked for. */
 	defaultOpen?: boolean;
 	/** Names a trigger that has no `label`. */

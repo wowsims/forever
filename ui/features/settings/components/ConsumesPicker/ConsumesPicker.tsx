@@ -89,7 +89,7 @@ interface SectionProps {
  */
 const Section = ({ title, rows, after }: SectionProps) => {
 	const player = usePlayer();
-	// The stats the add list put up, each shown as its own field, empty or not, until None is picked in it.
+	// The stats the add list put up, each shown as its own empty field until something, or None, is picked in it.
 	const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
 	const setShown = (label: string, shown: boolean) =>
 		setAdded(current => {
@@ -116,7 +116,7 @@ const Section = ({ title, rows, after }: SectionProps) => {
 						configs={row.configs}
 						label={row.label}
 						added={added.has(row.label)}
-						onCleared={() => setShown(row.label, false)}
+						onSettled={() => setShown(row.label, false)}
 					/>
 				);
 			case 'add':

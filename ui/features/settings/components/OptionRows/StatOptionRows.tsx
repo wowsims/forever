@@ -23,7 +23,7 @@ export const StatOptionRows = ({ options }: StatOptionRowsProps) => {
 	const choices: Array<ReactNode> = [];
 	options.forEach((option, index) => {
 		if (isMultiIconOption(option)) {
-			choices.push(<GroupRow key={index} player={player} label={option.config.label ?? ''} inputs={option.config.inputs} />);
+			choices.push(<GroupRow key={index} player={player} label={option.config.label ?? ''} inputs={option.config.inputs} note={option.config.tooltip} />);
 		} else if (isIconEnumOption(option)) {
 			choices.push(<ChoiceRow key={index} player={player} config={option.config} />);
 		} else {

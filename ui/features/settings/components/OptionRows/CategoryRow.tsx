@@ -14,7 +14,7 @@ import { batch } from '@sim/state/batch';
 import { ChoiceField } from '@ui-kit/ChoiceField';
 import { useEffect, useRef } from 'react';
 
-import { AddSlot, NONE, OptionSlot, slotValue, statDetail, withDetail } from './OptionRow';
+import { AddSlot, NONE, OptionSlot, slotPicks, slotValue, statDetail, withDetail } from './OptionRow';
 
 type EnumConfig = IconEnumPickerConfig<Player<any>, any>;
 
@@ -63,8 +63,8 @@ export interface CategoryRowProps extends Category {
 	player: Player<any>;
 	/** The add list put the field up: it shows with nothing picked, and its list opens as it shows. */
 	added: boolean;
-	/** Called when None is picked, so a field the add list put up goes back into it. */
-	onCleared: () => void;
+	/** Called once an added field has a pick, or None is picked in it: from then on it shows only while the stat has a pick. */
+	onSettled: () => void;
 }
 
 /**
@@ -73,17 +73,24 @@ export interface CategoryRowProps extends Category {
  * the add list did not put it up. Picking one clears the other slots, as a second source of the same stat adds nothing
  * (R-0054).
  */
-export const CategoryRow = ({ player, configs, label, added, onCleared }: CategoryRowProps) => {
+export const CategoryRow = ({ player, configs, label, added, onSettled }: CategoryRowProps) => {
 	useStoreSubscribe(useStoreField(OVERWRITTEN_PICKER_FIELDS)!, () => ({}));
 	const options = categoryOptions(player, configs);
 	const icons = useActionIds(options.map(option => option.actionId));
-	const pickedIndex = options.findIndex(option => configs[option.slot].equals(configs[option.slot].getValue(player), option.value));
+	// A preset or a saved setup can hold an elixir and a scroll of the stat. The first gives the row its icon.
+	const pickedIndexes = options.flatMap((option, index) => (configs[option.slot].equals(configs[option.slot].getValue(player), option.value) ? [index] : []));
+	const pickedIndex = pickedIndexes[0] ?? -1;
 
 	// The list opens as the add list puts the field up, and not again when raid buffs take the options away and back.
 	const opened = useRef(false);
 	useEffect(() => {
 		opened.current = added;
 	}, [added]);
+	// The add list keeps a stat's field up only until the stat has a pick, so a loaded setup that takes the pick away takes
+	// the field too.
+	useEffect(() => {
+		if (added && pickedIndex >= 0) onSettled();
+	});
 
 	const keepers = configs.map((config, slot) => <SlotKeeper key={slot} player={player} config={config} />);
 	// The same two children as below, or the keepers would mount anew as the row hides and lose the pick they hold.
@@ -98,7 +105,7 @@ export const CategoryRow = ({ player, configs, label, added, onCleared }: Catego
 	const picked = pickedIndex >= 0 ? options[pickedIndex] : undefined;
 	const pick = (next: string) => {
 		pickIn(player, configs, next === NONE ? null : options[Number(next)]);
-		if (next === NONE) onCleared();
+		if (next === NONE) onSettled();
 	};
 	const names = options.map((option, index) => icons[index]?.name || option.text || String(option.value));
 	const where = consumableOrderOf(player);
@@ -112,11 +119,12 @@ export const CategoryRow = ({ player, configs, label, added, onCleared }: Catego
 				kept={picked ? keptTooltipOf(configs[picked.slot], player, picked.value) : undefined}
 				active={!!picked}>
 				<ChoiceField<string>
-					// The select writes the pick it mounted with back when its list gets shorter, so a new count gets a new select.
-					key={options.length}
 					className="w-full"
 					ariaLabel={label}
-					value={picked ? String(pickedIndex) : NONE}
+					{...slotPicks(
+						picked ? String(pickedIndex) : NONE,
+						pickedIndexes.map(index => names[index]),
+					)}
 					defaultOpen={added && !opened.current}
 					// The closed list names the pick alone; the open one adds what each elixir or scroll gives.
 					renderValue={slotValue(label, option => names[Number(option.value)])}

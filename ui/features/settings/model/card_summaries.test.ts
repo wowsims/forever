@@ -113,18 +113,18 @@ describe('consumablesSummary', () => {
 describe('buffsSummary', () => {
 	const pickBuffs = async (planner: boolean) => {
 		const result = await setup({ planner });
-		// Sunder Armor and Expose Armor are one pick, so they count once.
+		// Sunder Armor and Expose Armor share a group, and each counts.
 		result.sim.raid.setBuffs(RaidBuffs.create({ arcaneIntellect: true, trueshotAura: true }));
 		result.player.getParty()!.setBuffs(PartyBuffs.create({ bloodPact: true }));
 		result.sim.raid.setDebuffs(Debuffs.create({ huntersMark: true, sunderArmor: true, exposeArmor: true }));
 		return result.host;
 	};
 
-	it('counts buffs and debuffs apart', async () => {
+	it('counts buffs and debuffs apart, each one of a group that is on', async () => {
 		const summary = buffsSummary(await pickBuffs(false));
 
-		expect(summary).toMatchObject({ lines: ['3 buffs · 2 debuffs'], empty: false });
-		expect(summary.picks).toHaveLength(5);
+		expect(summary).toMatchObject({ lines: ['3 buffs · 3 debuffs'], empty: false });
+		expect(summary.picks).toHaveLength(6);
 	});
 
 	it('leaves the debuffs out on a gear planner', async () => {

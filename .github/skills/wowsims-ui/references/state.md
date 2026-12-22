@@ -160,10 +160,8 @@ this (`ui/specs/paladin/retribution/inputs.ts`).
 every time the menu opens. The consumables follow their EP order (`orderedByEp`, `consumableOrderOf`) this way: the
 component that draws their fields subscribes to `CONSUMABLE_ORDER_FIELDS`, and each field reads the order as it renders.
 
-**Choice options that change.** A Base UI select writes the value it mounted with back through `setValue` when its
-options change and the shown value moves in the list. Give a `ConnectedChoiceField` whose `values` depend on the model a
-`key` that changes with them, so the field remounts. The creature family fields in `EncounterConditions` and
-`TargetPicker` (`ui/features/encounter/components/`) do this.
+**Choice options that change.** A Base UI select writes the option it mounted with back when its list gets shorter
+than the picked position. `ChoiceField` drops that write, so a field whose options depend on the model needs no `key`.
 
 **Kept selections.** The icon and icon-enum configs and the groups of `ui/features/settings/model/stat_options.ts`
 implement `KeptInput.keptBy(obj, value)` (`ui/features/inputs/input.ts`). It is true when a filter hides a selection

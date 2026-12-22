@@ -89,7 +89,8 @@ const OnOffRow = <V,>({ player, config, hideWhenOff = false, detail }: ToggleRow
 						<TooltipButton
 							tooltip={config.labelTooltip}
 							label={i18n.t('settings_tab.rows.help', { name })}
-							place="bottom"
+							// Centred under a mark near the screen's edge, it would open beside the mark, over the next input.
+							place="bottom-end"
 							// Takes presses up to the box's edges.
 							className="relative text-muted after:absolute after:-inset-2 hover:text-foreground"
 						/>
