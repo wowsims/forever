@@ -100,7 +100,7 @@ describe('ActionPicker', () => {
 
 		const [outer, inner] = roots();
 		expect(inner).toBeDefined();
-		expect(outer.children[0].getAttribute('data-testid')).toBe('apl-action-condition');
+		expect(outer.lastElementChild?.getAttribute('data-testid')).toBe('apl-action-condition');
 		expect(inner.querySelector('[data-testid="apl-action-condition"]')).toBeNull();
 		expect(document.querySelectorAll('[data-testid="apl-action-condition"]')).toHaveLength(1);
 	});
@@ -116,6 +116,6 @@ describe('ActionPicker', () => {
 
 		expect(roots()).toHaveLength(2);
 		expect(document.querySelectorAll('[data-testid="apl-action-condition"]')).toHaveLength(1);
-		expect(roots()[0].children[0].getAttribute('data-testid')).toBe('apl-action-condition');
+		expect(roots()[0].lastElementChild?.getAttribute('data-testid')).toBe('apl-action-condition');
 	});
 });

@@ -7,6 +7,7 @@ import { useApl } from '@features/apl/context/AplContext';
 import { useOwnListSortable } from '@features/apl/hooks/useOwnListSortable';
 import { useVariableExtraction } from '@features/apl/hooks/useVariableExtraction';
 import { freshUuids } from '@features/apl/model/fresh_uuids';
+import { type Joiner, JOINERS, joinerWord } from '@features/apl/model/joiners';
 import { type ListItemsConfig, useListItems } from '@features/inputs/hooks/useListItems';
 import type { InputConfig } from '@features/inputs/input';
 import { keyFor } from '@features/inputs/list_ids';
@@ -15,6 +16,9 @@ import i18n from '@i18n/config';
 import { translateItemLabel } from '@i18n/localization';
 import type { Player } from '@sim/player/player';
 import { randomUUID } from '@sim/utils/misc';
+import { Button } from '@ui-kit/Button';
+import { ChoiceField } from '@ui-kit/ChoiceField';
+import { Icon } from '@ui-kit/Icon';
 import { Tree } from '@ui-kit/Tree';
 import clsx from 'clsx';
 
@@ -24,6 +28,8 @@ export interface ValueFieldListProps {
 }
 
 const newValue = () => APLValue.create({ uuid: { value: randomUUID() } });
+
+const joinerOptions = JOINERS.map(joiner => ({ value: joiner, label: joinerWord(joiner) }));
 
 /**
  * The operand list of `and`, `or`, `min` and `max`.
@@ -54,12 +60,29 @@ export const ValueFieldList = ({ player, config }: ValueFieldListProps) => {
 		newItem: newValue,
 		copyItem: (oldValue: APLValue | undefined) => (oldValue ? freshUuids(APLValue.clone(oldValue)) : oldValue),
 	};
-	const group = useApl().listGroup ?? 'apl-values';
+	const { listGroup, listJoiner, onListJoiner, onListWrap } = useApl();
+	const group = listGroup ?? 'apl-values';
 	const { items, itemConfig, create, remove, copy, move, hidden, disabled } = useListItems(player, listConfig);
 	const sortable = useOwnListSortable(move, group);
 	if (hidden) return null;
 
 	const itemLabel = translateItemLabel('Value');
+	// An `and` or `or` list says what its add button adds, and offers the other word beside it. They follow the last
+	// operand on its line, so the list ends where its operands do.
+	const joinButtons = listJoiner && (
+		<div className="ui-apl-quiet flex flex-row items-baseline gap-2">
+			<Button variant="link" size="sm" className="text-muted" disabled={disabled} onClick={create} data-testid="tree-add">
+				<Icon name="plus" />
+				{joinerWord(listJoiner)}
+			</Button>
+			{onListWrap && (
+				<Button variant="link" size="sm" className="text-muted" disabled={disabled} onClick={onListWrap} data-testid="apl-value-list-wrap">
+					<Icon name="plus" />
+					{joinerWord(listJoiner === 'and' ? 'or' : 'and')}
+				</Button>
+			)}
+		</div>
+	);
 	return (
 		<>
 			<Tree.Root
@@ -92,14 +115,37 @@ export const ValueFieldList = ({ player, config }: ValueFieldListProps) => {
 										/>
 									</Tree.Item.Actions>
 								</Tree.Item.Header>
-								<Tree.Item.Body>
-									<ValuePicker player={player} config={valueConfig} />
+								<Tree.Item.Body className={clsx(listJoiner && 'flex flex-row items-baseline gap-2')}>
+									{/* `a` / `and b` / `and c`: each word switches the whole list to the other, and the first operand keeps the word's room so the operands line up. */}
+									{listJoiner &&
+										(index === 0 ? (
+											<span className="invisible shrink-0 pr-[0.855em] text-sm">{joinerWord(listJoiner)}</span>
+										) : (
+											<ChoiceField<Joiner>
+												variant="link"
+												className="shrink-0 text-muted"
+												options={joinerOptions}
+												value={listJoiner}
+												onChange={next => onListJoiner?.(next)}
+												disabled={disabled}
+												testId="apl-value-list-joiner"
+											/>
+										))}
+									{/* The operand keeps the rest of the line, which a list inside it lays its own rows out by. */}
+									<div className="min-w-0 grow">
+										<ValuePicker player={player} config={valueConfig} after={index === items.length - 1 ? joinButtons : undefined} />
+									</div>
 								</Tree.Item.Body>
 							</Tree.Item>
 						);
 					})}
 				</Tree.Items>
-				<Tree.AddButton label={i18n.t('common.list_picker.new_item', { itemLabel })} icon="plus" tone="success" onClick={create} />
+				{/* An empty `and` or `or` list has no operand to put them after. */}
+				{listJoiner ? (
+					!items.length && joinButtons
+				) : (
+					<Tree.AddButton label={i18n.t('common.list_picker.new_item', { itemLabel })} icon="plus" tone="success" onClick={create} />
+				)}
 			</Tree.Root>
 			<AplNameDialog {...extraction.dialog} />
 		</>
