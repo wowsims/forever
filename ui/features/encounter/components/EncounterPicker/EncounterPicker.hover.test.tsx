@@ -108,6 +108,12 @@ it('offers the encounter presets to a healing sim, which shows no damage metrics
 	expect(encounter.applyPreset).toHaveBeenCalledWith(PRESETS[0]);
 });
 
+it('reports a picked preset by its path', async () => {
+	renderWithHost(<EncounterPicker />, parts());
+	await userEvent.click((await openPresetField('encounter-preset-encouter'))[1]);
+	expect(trackEvent).toHaveBeenCalledWith({ action: 'settings', category: 'encounter', label: 'preset', value: 'Raid/Council' });
+});
+
 it('asks how long the target is in each execute phase, whatever the spec', () => {
 	renderWithHost(<EncounterPicker />, parts());
 	expect(document.querySelector<HTMLInputElement>('#encounter-execute-proportion')!.value).toBe('20');

@@ -1,5 +1,5 @@
 import { groupOf, savedGroupStorageKey, SETTINGS_GROUPS, type SettingsGroup } from '@features/settings/model/settings_groups';
-import { Debuffs, RaidBuffs } from '@generated/proto/buffs';
+import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
 import { ConsumesSpec, ItemSlot, ItemSpec, ItemSwap, Race, Spec, type UnitStats } from '@generated/proto/common';
 import { SavedSettings as SavedSettingsProto } from '@generated/proto/ui';
 import { DpsWarrior, DpsWarrior_Options } from '@generated/proto/warrior';
@@ -59,13 +59,16 @@ const rageSpec = (startingRage: number): SavedSettingsProto['spec'] => ({
 	dpsWarrior: DpsWarrior.create({ options: { classOptions: { startingRage } } }),
 });
 
-// Live settings with something set in every group.
+// Live settings with something set in every group, and every buffs message as the live settings hold them.
 const LIVE = SavedSettingsProto.create({
 	race: Race.RaceTroll,
 	spec: rageSpec(50),
 	itemSwap: WHOLE_SWAP,
 	consumables: ConsumesSpec.create({ flaskId: 1 }),
 	raidBuffs: RaidBuffs.create({ arcaneIntellect: true }),
+	partyBuffs: PartyBuffs.create(),
+	playerBuffs: IndividualBuffs.create(),
+	debuffs: Debuffs.create(),
 });
 const OTHER = SavedSettingsProto.create({
 	race: Race.RaceOrc,

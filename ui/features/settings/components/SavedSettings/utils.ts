@@ -1,6 +1,6 @@
 import type { SpecPresets } from '@features/hooks/useSavedPanel';
 import { applySavedSettings, readSavedSettings } from '@features/settings/model/saved_settings';
-import { groupOf, groupRecord, mergeSettings, presetStatesGroup, type SettingsGroup } from '@features/settings/model/settings_groups';
+import { groupOf, groupRecord, mergeSettings, presetStatesGroup, type SettingsGroup, withCleared } from '@features/settings/model/settings_groups';
 import { Player } from '@generated/proto/api';
 import { ItemSlot, ItemSpec, ItemSwap } from '@generated/proto/common';
 import { SavedSettings } from '@generated/proto/ui';
@@ -82,14 +82,19 @@ const withWholeItemSwap = (settings: SavedSettings): SavedSettings => ({
 	}),
 });
 
+// A Character entry without spec options for the live spec keeps the live ones.
+const asLoaded = (group: SettingsGroup, settings: SavedSettings, live: SavedSettings | null): SavedSettings => {
+	const part = groupOf(withCleared(settings), group);
+	return group === 'character' ? withLiveSpecOptions(withWholeItemSwap(part), live) : part;
+};
+
 /**
- * Whether an entry equals the group's current part. A Character entry without spec options for the live spec matches on
- * everything else, as loading it keeps the live ones.
+ * Whether an entry, as loading it would leave the group, equals the group's current part. An imbue the equipped weapon
+ * cannot take still counts, though loading drops it.
  */
 export const isActiveSettings = (group: SettingsGroup, current: SavedSettings | null) => {
 	const currentJson = current && serializeSettings(current);
-	return ({ data, json }: Pick<SavedDataPanelEntry<SavedSettings>, 'data' | 'json'>): boolean =>
-		(group === 'character' ? serializeSettings(withLiveSpecOptions(withWholeItemSwap(data), current)) : json) === currentJson;
+	return ({ data }: Pick<SavedDataPanelEntry<SavedSettings>, 'data'>): boolean => serializeSettings(asLoaded(group, data, current)) === currentJson;
 };
 
 export const loadGroup =

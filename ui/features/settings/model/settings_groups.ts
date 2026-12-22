@@ -1,3 +1,4 @@
+import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
 import { ConsumesSpec } from '@generated/proto/common';
 import { SavedSettings } from '@generated/proto/ui';
 import type { PresetSettings } from '@sim/presets/types';
@@ -81,6 +82,16 @@ export const groupOf = (whole: SavedSettings, group: SettingsGroup): SavedSettin
 	copyFields(part, whole, group);
 	return part;
 };
+
+/** `settings` with an empty message for each one it leaves unset, as loading it clears those. */
+export const withCleared = (settings: SavedSettings) => ({
+	...settings,
+	raidBuffs: settings.raidBuffs ?? RaidBuffs.create(),
+	partyBuffs: settings.partyBuffs ?? PartyBuffs.create(),
+	playerBuffs: settings.playerBuffs ?? IndividualBuffs.create(),
+	debuffs: settings.debuffs ?? Debuffs.create(),
+	consumables: settings.consumables ?? ConsumesSpec.create(),
+});
 
 /** `live` with each given part's group laid over it; the groups not given, and the healing model, keep the live values. */
 export const mergeSettings = (live: SavedSettings, parts: Partial<Record<SettingsGroup, SavedSettings>>): SavedSettings => {
