@@ -1,14 +1,30 @@
 import i18n from '@i18n/config';
 import { Icon, type IconName } from '@ui-kit/Icon';
 
-export type BulkSetupKind = 'gear' | 'talents' | 'rotation' | 'settings';
+type BuildKind = 'gear' | 'talents' | 'rotation' | 'settings';
 
-const ICONS: Record<BulkSetupKind, IconName> = { gear: 'shirt', talents: 'book', rotation: 'list-check', settings: 'gear' };
+/** The three settings parts, which only a bundle's own list names one by one. */
+type SettingsPartKind = 'character' | 'consumables' | 'buffs';
 
-const BULK_SETUP_KINDS: readonly BulkSetupKind[] = ['gear', 'talents', 'rotation', 'settings'];
+export type BulkSetupKind = BuildKind | SettingsPartKind;
 
-/** A build's four parts by kind, each its name or "Current ..." for the running one. Null leaves the part out. */
-export type BulkSetupLabels = Readonly<Record<BulkSetupKind, string | null>>;
+const ICONS: Record<BulkSetupKind, IconName> = {
+	gear: 'shirt',
+	talents: 'book',
+	rotation: 'list-check',
+	settings: 'gear',
+	character: 'gear',
+	consumables: 'gear',
+	buffs: 'gear',
+};
+
+const BULK_SETUP_KINDS: readonly BulkSetupKind[] = ['gear', 'talents', 'rotation', 'settings', 'character', 'consumables', 'buffs'];
+
+/**
+ * A build's four parts by kind, each its name or "Current ..." for the running one, and the three settings parts when
+ * given. Null or left out leaves the part out.
+ */
+export type BulkSetupLabels = Readonly<Record<BuildKind, string | null> & Partial<Record<SettingsPartKind, string | null>>>;
 
 export interface BulkSetupLabelProps {
 	kind: BulkSetupKind;
@@ -28,7 +44,7 @@ export const BulkSetupLabel = ({ kind, label }: BulkSetupLabelProps) => (
 // One line per part, for a named build's tooltip and under a Compare set's number.
 export const BulkSetupLines = ({ labels }: { labels: BulkSetupLabels }) =>
 	BULK_SETUP_KINDS.map(kind => {
-		const label = labels[kind];
+		const label = labels[kind] ?? null;
 		return (
 			label !== null && (
 				<span key={kind} className="flex items-center gap-1">
@@ -40,4 +56,7 @@ export const BulkSetupLines = ({ labels }: { labels: BulkSetupLabels }) =>
 
 /** The parts as one line of text, which describes a named build for screen readers. */
 export const bulkSetupText = (labels: BulkSetupLabels): string =>
-	BULK_SETUP_KINDS.flatMap(kind => (labels[kind] === null ? [] : [`${i18n.t(`bulk_tab.results.${kind}`)} ${labels[kind]}`])).join(', ');
+	BULK_SETUP_KINDS.flatMap(kind => {
+		const label = labels[kind] ?? null;
+		return label === null ? [] : [`${i18n.t(`bulk_tab.results.${kind}`)} ${label}`];
+	}).join(', ');

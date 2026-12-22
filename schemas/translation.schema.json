@@ -5888,10 +5888,19 @@
 								},
 								"settings": {
 									"type": "string"
+								},
+								"character": {
+									"type": "string"
+								},
+								"consumables": {
+									"type": "string"
+								},
+								"buffs": {
+									"type": "string"
 								}
 							},
 							"additionalProperties": false,
-							"required": ["encounter", "gear_set", "talents", "rotation", "settings"]
+							"required": ["encounter", "gear_set", "talents", "rotation", "settings", "character", "consumables", "buffs"]
 						}
 					},
 					"additionalProperties": false,
@@ -6518,6 +6527,15 @@
 						"settings": {
 							"type": "string"
 						},
+						"character": {
+							"type": "string"
+						},
+						"consumables": {
+							"type": "string"
+						},
+						"buffs": {
+							"type": "string"
+						},
 						"export_csv": {
 							"type": "string"
 						},
@@ -6548,6 +6566,9 @@
 						"talents",
 						"rotation",
 						"settings",
+						"character",
+						"consumables",
+						"buffs",
 						"export_csv",
 						"export_file_name"
 					]

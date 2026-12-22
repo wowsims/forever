@@ -1656,7 +1656,10 @@
 				"gear_set": "Gear set",
 				"talents": "Talents",
 				"rotation": "Rotation",
-				"settings": "Settings"
+				"settings": "Settings",
+				"character": "Character",
+				"consumables": "Consumables",
+				"buffs": "Buffs & Debuffs"
 			}
 		},
 		"actions": {
@@ -1835,6 +1838,9 @@
 			"talents": "Talents:",
 			"rotation": "Rotation:",
 			"settings": "Settings:",
+			"character": "Character:",
+			"consumables": "Consumables:",
+			"buffs": "Buffs & Debuffs:",
 			"export_csv": "Export CSV",
 			"export_file_name": "File name"
 		},

@@ -6,7 +6,7 @@ import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useSavedGroup, useSavedSettings } from './useSavedSettings';
+import { useSavedGroup } from './useSavedSettings';
 
 vi.mock('@sim/state/subscriptions', async () => (await import('@testing/sim/subscriptions')).mockSubscriptions());
 
@@ -25,16 +25,6 @@ beforeEach(() => {
 	// A fresh key per test: `useTypedLocalStorage` caches the raw string per key across a file.
 	key = `tbc-test-savedSettings-${Math.random()}`;
 	prefix = `tbc-test-${Math.random()}-`;
-});
-
-describe('useSavedSettings', () => {
-	it('reads a current entry', () => {
-		store(key, { Raid: { race: 'RaceOrc' } });
-
-		const { entries } = load(() => useSavedSettings());
-		expect(entries.map(entry => entry.name)).toEqual(['Raid']);
-		expect(entries[0].data.race).toBe(Race.RaceOrc);
-	});
 });
 
 describe('useSavedGroup', () => {

@@ -925,23 +925,31 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
   tab disabled, with the hint to run a simulation as the tooltip. Compare encounters stays tied to power tools and two
   or more finished encounters.
 - The Batch tab waits for the sim (`useSimReady`) before it reads the database, and Simulate stays disabled until then.
-- **Builds column** (`BuildBundles`): a bundle is one gear set, one talents, one rotation and one saved settings entry.
-  It is the unit that runs.
+- **Builds column** (`BuildBundles`): a bundle is one gear set, one talents and one rotation. It also holds one
+  Character, one Consumables and one Buffs & Debuffs entry. It is the unit that runs.
     - The Current bundle (the live gear, talents, rotation and settings) heads the list, ticked by default. Unticked, it
       is stored as `current_unchecked`.
     - The user's bundles follow in stored order, which a drag of a row changes (`moveBulkBundle`, through the kit
       `Tree`'s sortable, so by mouse only). Each is labelled by the name the user gave it (`BulkBuildBundle.name`).
       Without a name, the label comes from its parts (`bulkBundleList`: "<gear set> · <talents> · <rotation> ·
       <settings>", a Current part as "Current gear", "Current talents" and so on).
-    - A named row's label tooltip lists the four parts, after the "Same as …" reason on a disabled row. It opens on the
-      label's hover, and on the box's focus only when the row is disabled. The reason and the parts describe the box and
-      the row's buttons for keyboard and screen reader users either way.
+    - The settings part is one label for the three settings picks (`settingsPartsLabel`). With all three Current it
+      reads "Current settings". If the three picks share a name, it is that name. Otherwise it lists the three, joined
+      with " / ", a Current one as "Current settings". Result rows, the CSV, Compare and the progress table show it as
+      the bundle's settings.
+    - A named row's label tooltip lists its parts, one per line, after the "Same as …" reason on a disabled row. These
+      are the gear set, talents, rotation, Character, Consumables and Buffs & Debuffs, in place of the one settings
+      label (`BulkSetupLines` with the three settings kinds). It opens on the label's hover, and on the box's focus only
+      when the row is disabled. The reason and the parts describe the box and the row's buttons for keyboard and screen
+      reader users either way.
     - Each row has a pencil that reopens the dialog on its picks and name. Saving replaces the row and keeps its checked
       state. Each row also has an × behind a confirm. The Current bundle has neither and cannot be named.
-    - New bundle opens `BulkBundleDialog` with an optional Name, whose placeholder is the label the picks give. Four
-      pickers sit under it: Gear set, Talents, Rotation and Settings. Each offers Current, then the spec's presets, then
-      the user's saved entries (`bundleOptions`). The name is saved trimmed.
-    - Save is off while all four picks are Current. It is also off while the name matches another bundle's label, the
+    - New bundle opens `BulkBundleDialog` with an optional Name, whose placeholder is the label the picks give. Six
+      pickers sit under it: Gear set, Talents, Rotation, Character, Consumables and Buffs & Debuffs. Each offers
+      Current, then the spec's presets, then the user's saved entries (`bundleOptions`). A settings picker lists the
+      presets and saved entries of its own Settings card, and its Current option reads "Current settings". The name is
+      saved trimmed.
+    - Save is off while all six picks are Current. It is also off while the name matches another bundle's label, the
       Current bundle's included, whatever its case (`takenBundleLabels`, `bundleNameTaken`). A stored ref no option
       holds starts its picker at Current.
     - A part may sit in any number of bundles.
@@ -958,9 +966,11 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - talents string,
     - the rotation as picked (`rotationKey` in `rotations.ts`, so the current rotation and a saved one holding the same
       list stay apart),
-    - the settings as `applyBulkSettings` sends them (`settingsContentKey`). An item swap that is off reads as none. An
-      entry without spec options reads with the live ones through `withLiveSpecOptions`.
-      The current settings are read by `useCurrentSettings` (`readSavedSettings` at run start).
+    - the settings as `applyBulkSettings` sends them (`settingsContentKey`). These are the live settings with each
+      picked group laid over them (`mergeSettings`). An item swap that is off reads as none. A Character entry without
+      spec options reads with the live ones through `withLiveSpecOptions`. The current settings are read by
+      `useCurrentSettings` (`readSavedSettings` at run start). Until they are known, each picked part is compared by its
+      own content, so a Current part matches only another Current one.
 - A bundle with the content of the Current bundle (while that is ticked) or of an earlier checked one is disabled. It
   is shown unchecked, "Same as <bundle>". It keeps its stored `checked`, and it does not run or count. With the
   Current bundle unticked, a copy of it runs.
@@ -971,7 +981,7 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       settings by `settingsContentKey`. It also needs, per gear setup, the same gear identity, bonus stats and resolved
       rotation. The current settings count as the live ones from `BulkBuildReference.settings`, and an entry without
       spec options counts with the live ones. Such twins come from an Auto and a Simple pick that generate the same
-      list, or from a settings entry that holds the live settings.
+      list, or from settings picks that hold the live settings.
     - A ticked Current bundle is always the earlier one. An unticked one is not in the plans, so a twin of it runs.
     - A merged bundle adds no setup to its group. An earlier bundle of the group already sends every one of its setups
       (`sentGearSetupKey` in `gear_setups.ts`). An example is gear that differs only by ring enchants under settings
@@ -1004,7 +1014,7 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - A later entry with the content of an earlier checked one is disabled the same way, "Same as <encounter>".
     - For a tank a preset's healing model is part of what it sims. Two entries are the same only when their healing
       models are too, both absent or both equal. A preset with a model is never "Same as Current encounter": the
-      current encounter and a saved one run with the live model or a Settings entry's, which can differ from it.
+      current encounter and a saved one run with the live model, which can differ from it.
     - `bulkEncounterEntries` keeps a preset's healing model on its entry for a tank alone, as loading the preset gives
       it to a tank alone. `pickableBulkEncounters` and `useBulkEncounters` read through it, so for any other spec the
       rows compare and run by the encounter alone.
@@ -1013,8 +1023,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - `bulkBundleRuns` gives the Current bundle first while it is ticked, then every checked bundle the list shows that
       duplicates none, in list order. An unticked Current bundle does not run, and nothing sims the live setup.
     - `bulkBundlePlans(bundles, setupsOf)` gives each bundle its gear set's setups.
-    - `bulkBuildPlan` leaves the twins out. It groups the bundles with the same talents, rotation and Settings picks by
-      ref (`buildKey`), in the order of each group's first bundle.
+    - `bulkBuildPlan` leaves the twins out. It groups the bundles with the same talents, rotation and three settings
+      picks by ref (`buildKey`), in the order of each group's first bundle.
     - A group runs under that bundle's talents, rotation and settings. So a gear setup only ever sims with its own
       bundle's, and setups never collapse across groups.
     - Within a group, setups equal by gear identity and bonus stats run as the first. The group splits into one request
@@ -1022,7 +1032,7 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       stats).
     - Resolved rotations compare by what the sim reads (`simmedRotationKey`), so an Auto and a Simple pick that generate
       the same list are one request.
-    - Ring enchants are stripped per group by its settings' professions (Enchanting in the settings entry, the live
+    - Ring enchants are stripped per group by its settings' professions (Enchanting in the bundle's settings, the live
       professions for the current settings). Each setup keeps the gear it holds as `ownGear` (`gearSetupsSentWith`).
     - The order is encounter outer, group inner, and each encounter's group is one step. The requests do not depend on
       the encounter.
@@ -1044,11 +1054,12 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
 - `BulkSimOverrides.healingModel` is a tank's preset encounter's healing model, which Builds sends beside its
   encounter (`bulkEncounterRuns`). `prepareBulkSimRequest` writes it on the request's player after
   `applyBulkSettings`, filled for the encounter's first target as an entry's is (`getHealingModelFor`). So the preset's
-  model wins over the Settings entry's and over the live one. A saved encounter and the current encounter send none
+  model wins over the live one, which a bundle's settings keep. A saved encounter and the current encounter send none
   and keep those, as Gear and Drops do: their picker has already put a preset's model on the player.
 - `BulkSimOverrides.build` sets the talents, rotation and bonus stats. A Simple rotation also sends its own
   `hpPercentForDefensives` (as `player.cooldowns`), and an Auto or APL one keeps the live threshold.
-- `BulkSimOverrides.settings` is the saved settings entry a request runs under. The current settings send none.
+- `BulkSimOverrides.settings` is the settings a request runs under: the live ones with the bundle's picked groups laid
+  over them. The current settings send none.
     - `applyBulkSettings` writes the fields `applySavedSettings` loads, with its defaults. The fields are raid, party
       and player buffs, debuffs, consumables, race, professions, item swap, reaction time, channel clip delay, facing,
       distance and healing model.

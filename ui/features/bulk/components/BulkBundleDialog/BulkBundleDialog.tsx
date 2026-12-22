@@ -9,6 +9,7 @@ import { Input } from '@ui-kit/FormControl';
 import { useId, useState } from 'react';
 
 import {
+	type BulkPart,
 	bundleLabel,
 	bundleNameTaken,
 	type bundleOptions,
@@ -20,6 +21,7 @@ import {
 	type MissingPart,
 } from '../../model/builds/bundles';
 import { holdsRef, refName, sameRef, type SavedRef } from '../../model/builds/saved_refs';
+import { settingsPartsLabel } from '../../model/builds/settings_entries';
 
 export interface BulkBundleDialogViewProps {
 	open: boolean;
@@ -127,7 +129,9 @@ const PICKERS: ReadonlyArray<{ id: BundlePart; options: keyof BulkBundleDialogPr
 	{ id: 'gearSet', options: 'gearSets' },
 	{ id: 'talents', options: 'talents' },
 	{ id: 'rotation', options: 'rotations' },
-	{ id: 'settings', options: 'settings' },
+	{ id: 'character', options: 'character' },
+	{ id: 'consumables', options: 'consumables' },
+	{ id: 'buffs', options: 'buffs' },
 ];
 
 type Picks = Record<BundlePart, SavedRef>;
@@ -138,6 +142,11 @@ const startPick = (ref: SavedRef | undefined): SavedRef => ref ?? CURRENT_REF;
 // A ref no option holds reads as its own name.
 const optionLabel = (options: ReadonlyArray<{ ref: SavedRef; label: string }>, ref: SavedRef): string =>
 	options.find(option => sameRef(option.ref, ref))?.label ?? refName(ref);
+
+const settingsPart = (options: ReadonlyArray<{ ref: SavedRef; label: string }>, ref: SavedRef): BulkPart => ({
+	isCurrent: sameRef(ref, CURRENT_REF),
+	name: optionLabel(options, ref),
+});
 
 const bundleOf = (picks: Picks, name: string): BulkBuildBundle => BulkBuildBundle.create({ ...bundleRefs(picks), checked: true, name: name.trim() });
 
@@ -150,7 +159,9 @@ export const BulkBundleDialog = ({ open, bundle, options, takenLabels, missing, 
 		gearSet: startPick(bundle?.gearSet),
 		talents: startPick(bundle?.talents),
 		rotation: startPick(bundle?.rotation),
-		settings: startPick(bundle?.settings),
+		character: startPick(bundle?.character),
+		consumables: startPick(bundle?.consumables),
+		buffs: startPick(bundle?.buffs),
 	}));
 	const [declined, setDeclined] = useState<readonly BundlePart[]>([]);
 	const nameTaken = bundleNameTaken(name, takenLabels);
@@ -180,7 +191,11 @@ export const BulkBundleDialog = ({ open, bundle, options, takenLabels, missing, 
 					gear: optionLabel(options.gearSets, picks.gearSet),
 					talents: optionLabel(options.talents, picks.talents),
 					rotation: optionLabel(options.rotations, picks.rotation),
-					settings: optionLabel(options.settings, picks.settings),
+					settings: settingsPartsLabel({
+						character: settingsPart(options.character, picks.character),
+						consumables: settingsPart(options.consumables, picks.consumables),
+						buffs: settingsPart(options.buffs, picks.buffs),
+					}),
 				}),
 				taken: nameTaken,
 				onChange: setName,
