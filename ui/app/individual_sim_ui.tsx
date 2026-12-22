@@ -14,6 +14,7 @@ import type { ResultsPanelHandle } from '@features/results/model/results_panel_h
 import { WarningsRegistry } from '@features/results/model/warnings';
 import { applyEmptyAplRotation, applyIndividualDefaults, defaultRefStats } from '@features/settings/model/apply_defaults';
 import * as OtherInputs from '@features/settings/model/other_inputs';
+import { splitSavedSettingsOnce } from '@features/settings/model/settings_split';
 import { StatSweepAction } from '@features/stat-sweep/components/StatSweepAction';
 import { type ErrorOutcome, ErrorOutcomeType } from '@generated/proto/api';
 import { Spec } from '@generated/proto/common';
@@ -159,6 +160,7 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 			watchTargetDummies(this.player, this.sim);
 		});
 
+		splitSavedSettingsOnce(this);
 		initBulk(this);
 
 		// Declarative behaviour slots. These run last, after every model the React tree

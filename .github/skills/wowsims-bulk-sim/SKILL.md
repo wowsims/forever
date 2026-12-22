@@ -1150,7 +1150,7 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       `dps` or `dtps`. `diff` and `diff_pct` are against the reference row, and `current_gear` marks a row that wears
       the gear worn when the batch ran.
 - Stored per spec:
-    - `bulk-build-bundles.v1` (`BulkBuildBundles`: the bundles in list order with their checked state and name, and
+    - `bulk-build-bundles.v2` (`BulkBuildBundles`: the bundles in list order with their checked state and name, and
       `current_unchecked`),
     - `bulk-encounters.v1` (`BulkEncounterSelection`: the checked encounter refs in list order),
     - `bulk-build-enchant-presets.v1` (the enchant presets checked in Builds, apart from Gear mode's pick in
