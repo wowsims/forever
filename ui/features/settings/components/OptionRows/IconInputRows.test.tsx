@@ -41,6 +41,40 @@ const markInput: IconInputConfig<Player<any>, number> = {
 beforeAll(() => serveDatabase());
 
 describe('IconInputRows', () => {
+	it('keeps a pick made in a choice list as an earlier choice of it hides', async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		const raid = player.getRaid()!;
+		raid.setBuffs(RaidBuffs.create());
+		// It stores into the raid's Grace of Air Totem rank, and Arcane Intellect stands in for the first choice's condition.
+		const input: IconInputConfig<Player<any>, number> = {
+			type: 'iconEnum',
+			id: 'test-choices',
+			label: 'Choices',
+			storeField: 'raid:buffs',
+			zeroValue: 0,
+			equals: (a: number, b: number) => a === b,
+			values: [
+				{ value: 0 },
+				{ value: 1, text: 'First', actionId: ActionId.fromSpellId(14323), showWhen: () => !raid.getBuffs().arcaneIntellect },
+				{ value: 2, text: 'Second', actionId: ActionId.fromSpellId(14324) },
+				{ value: 3, text: 'Third', actionId: ActionId.fromSpellId(14325) },
+			],
+			getValue: () => raid.getBuffs().graceOfAirTotem,
+			setValue: (_player: Player<any>, value: number) => raid.setBuffs({ ...raid.getBuffs(), graceOfAirTotem: value }),
+		};
+		renderWithHost(<IconInputRows player={player} inputs={[input]} />, host as unknown as Record<string, unknown>);
+
+		await userEvent.click(await screen.findByRole('combobox', { name: 'Choices' }));
+		await userEvent.click(await screen.findByRole('option', { name: /14325|Third/ }));
+		await waitFor(() => expect(raid.getBuffs().graceOfAirTotem).toBe(3));
+		act(() => raid.setBuffs({ ...raid.getBuffs(), arcaneIntellect: true }));
+		await act(async () => new Promise(resolve => setTimeout(resolve, 50)));
+		expect(raid.getBuffs().graceOfAirTotem).toBe(3);
+		await userEvent.click(screen.getByRole('combobox', { name: 'Choices' }));
+		expect(screen.getAllByRole('option')).toHaveLength(3);
+		expect(screen.getByRole('option', { selected: true }).textContent).toMatch(/14325|Third/);
+	});
+
 	it('offers a choice list with one choice besides none as a row that turns it on and off', async () => {
 		const { player, host } = await makeIndividualSim({ config: SPEC });
 		player.getRaid()!.setDebuffs(Debuffs.create());

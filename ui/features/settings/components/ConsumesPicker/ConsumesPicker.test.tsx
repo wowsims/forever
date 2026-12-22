@@ -26,6 +26,7 @@ const SCROLL_OF_STRENGTH_IV = 10310;
 const ELIXIR_OF_THE_MONGOOSE = 13452;
 const ELIXIR_OF_GREATER_AGILITY = 9187;
 const ELIXIR_OF_CUNNING = 250328;
+const SCROLL_OF_AGILITY_III = 4425;
 const CALL_OF_THE_RAPTOR = 4546;
 const STRENGTH_AND_AGILITY = {
 	autoRotation: () => APLRotation.create(),
@@ -211,6 +212,23 @@ describe('ConsumesPicker', () => {
 
 		act(() => player.setConsumes(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_GREATER_AGILITY] })));
 		expect((await screen.findByRole('combobox', { name: 'Agility' })).getAttribute('aria-expanded')).toBe('false');
+	});
+
+	it('keeps a pick made in an added field as another pick takes other options of its list away', async () => {
+		const { player } = await renderPicker(ConsumesSpec.create());
+		await userEvent.click(screen.getByRole('combobox', { name: 'Add an elixir or scroll' }));
+		await userEvent.click(screen.getByRole('option', { name: 'Agility' }));
+		await screen.findByRole('option', { name: 'None' });
+		const before = screen.getAllByRole('option').length;
+		await userEvent.click(screen.getByRole('option', { name: new RegExp(`^${SCROLL_OF_AGILITY_III}\\b`) }));
+		await waitFor(() => expect(player.getConsumes().extraIds).toContain(SCROLL_OF_AGILITY_III));
+
+		act(() => player.setConsumes({ ...player.getConsumes(), elixirIds: [ELIXIR_OF_THE_MONGOOSE] }));
+		await act(async () => new Promise(resolve => setTimeout(resolve, 50)));
+		expect(player.getConsumes().extraIds).toContain(SCROLL_OF_AGILITY_III);
+		await userEvent.click(screen.getByRole('combobox', { name: 'Agility' }));
+		expect(screen.getAllByRole('option').length).toBeLessThan(before);
+		expect(screen.getByRole('option', { selected: true }).textContent).toMatch(new RegExp(`^${SCROLL_OF_AGILITY_III}`));
 	});
 
 	it('leaves an added stat closed when a raid buff that covered it goes off', async () => {

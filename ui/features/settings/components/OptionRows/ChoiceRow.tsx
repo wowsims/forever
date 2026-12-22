@@ -48,6 +48,8 @@ export const ChoiceRow = <T,>({ player, config, label, labelled = false, detail 
 			kept={picked ? keptTooltipOf(config, player, value) : undefined}
 			active={picked}>
 			<ChoiceField<string>
+				// The select writes the pick it mounted with back when its options change, so new options get a new select.
+				key={values.map(valueConfig => Number(shows(valueConfig))).join('')}
 				className="w-full"
 				ariaLabel={name}
 				value={picked ? String(pickedIndex) : NONE}
