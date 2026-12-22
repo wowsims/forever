@@ -57,64 +57,64 @@ character_stats_results: {
 dps_results: {
  key: "TestRetribution-AllItems-AbysswalkerGreathammer-280206"
  value: {
-  dps: 931.12004
-  tps: 760.80082
-  dtps: 5.61318
-  hps: 41.59017
+  dps: 933.0284
+  tps: 762.97989
+  dtps: 6.15182
+  hps: 41.63446
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Admiral'sHat-10030"
  value: {
-  dps: 861.28394
-  tps: 704.95455
-  dtps: 5.97334
-  hps: 39.02627
+  dps: 866.49036
+  tps: 709.46575
+  dtps: 6.15268
+  hps: 39.40733
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Angerforge'sBattleAxe-11816"
  value: {
-  dps: 827.9795
-  tps: 681.46277
-  dtps: 6.82259
-  hps: 46.63686
+  dps: 827.74655
+  tps: 681.54448
+  dtps: 6.84829
+  hps: 46.81269
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-AnkhofLife-1713"
  value: {
-  dps: 899.15425
-  tps: 734.82168
-  dtps: 5.21884
-  hps: 39.56748
+  dps: 905.13958
+  tps: 739.94343
+  dtps: 5.45857
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-ArcaniteChampion-12790"
  value: {
-  dps: 878.43193
-  tps: 719.1269
-  dtps: 5.55284
-  hps: 41.66425
+  dps: 878.82611
+  tps: 719.4102
+  dtps: 5.64771
+  hps: 41.70271
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-ArcaniteDragonling-16022"
  value: {
-  dps: 921.76604
-  tps: 741.874
-  dtps: 6.41023
-  hps: 41.22366
+  dps: 925.2232
+  tps: 744.55023
+  dtps: 6.00659
+  hps: 40.81552
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-ArenaGrandMaster-19024"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
@@ -129,55 +129,55 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-AxeofInevitableRuin-274484"
  value: {
-  dps: 815.55311
-  tps: 669.86553
-  dtps: 6.59015
-  hps: 43.28346
+  dps: 816.00609
+  tps: 670.26297
+  dtps: 6.06587
+  hps: 42.96765
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-BadgeoftheSwarmguard-21670"
  value: {
-  dps: 904.8341
-  tps: 739.60305
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 910.79022
+  tps: 744.47742
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-BarbaricBelt-4264"
  value: {
-  dps: 883.84715
-  tps: 722.51867
-  dtps: 5.21965
-  hps: 39.26793
+  dps: 890.09085
+  tps: 727.64557
+  dtps: 5.17576
+  hps: 39.4208
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-BarkoftheScale-278476"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-BarovianFamilySword-14541"
  value: {
-  dps: 822.15442
-  tps: 679.29615
-  dtps: 6.47836
-  hps: 69.47841
+  dps: 822.25039
+  tps: 679.39835
+  dtps: 6.62189
+  hps: 69.01614
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-BattlegearofUndeadSlaying"
  value: {
-  dps: 890.5998
-  tps: 728.85399
-  dtps: 6.05276
-  hps: 40.57921
+  dps: 892.56157
+  tps: 730.40726
+  dtps: 6.04201
+  hps: 40.62197
  }
 }
 dps_results: {
@@ -201,100 +201,100 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-BehemothBones-280065"
  value: {
-  dps: 905.53837
-  tps: 740.16646
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 911.57032
+  tps: 745.1015
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-BiggerRockonBiggerStick-279480"
  value: {
-  dps: 831.05506
-  tps: 681.89999
-  dtps: 6.13343
-  hps: 41.90569
+  dps: 831.12936
+  tps: 681.78014
+  dtps: 5.94757
+  hps: 42.47329
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-BlackDragonMail"
  value: {
-  dps: 880.81108
-  tps: 720.87303
-  dtps: 6.30147
-  hps: 39.53425
+  dps: 883.81981
+  tps: 723.25552
+  dtps: 5.8228
+  hps: 39.86309
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-BlackGraspoftheDestroyer-22194"
  value: {
-  dps: 896.4463
-  tps: 733.11423
-  dtps: 3.56509
-  hps: 40.07534
+  dps: 898.98075
+  tps: 735.33421
+  dtps: 3.58393
+  hps: 40.11405
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-BlackbladeofShahram-12592"
  value: {
-  dps: 893.94765
-  tps: 733.12543
-  dtps: 6.38976
-  hps: 42.21467
+  dps: 893.08992
+  tps: 732.89039
+  dtps: 6.71634
+  hps: 42.21185
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Blackhand'sBreadth-13965"
  value: {
-  dps: 908.95833
-  tps: 742.90283
-  dtps: 5.43609
-  hps: 39.58375
+  dps: 914.91068
+  tps: 747.77419
+  dtps: 5.48723
+  hps: 39.93651
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-BlackhandDoomsaw-12583"
  value: {
-  dps: 890.53111
-  tps: 727.77338
-  dtps: 4.91346
-  hps: 41.16779
+  dps: 893.63653
+  tps: 730.59767
+  dtps: 5.25948
+  hps: 41.40619
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-BlackthorneBoots-278501"
  value: {
-  dps: 911.20105
-  tps: 745.50164
-  dtps: 6.19034
-  hps: 40.37849
+  dps: 911.86287
+  tps: 746.28184
+  dtps: 6.55543
+  hps: 40.41928
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-BladeofHanna-2801"
  value: {
-  dps: 835.38678
-  tps: 692.37938
-  dtps: 6.76978
-  hps: 51.53239
+  dps: 835.81075
+  tps: 692.80229
+  dtps: 6.80939
+  hps: 51.11151
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-BlazefuryMedallion-17111"
  value: {
-  dps: 910.17862
-  tps: 744.61519
-  dtps: 6.5129
-  hps: 41.47764
+  dps: 912.60802
+  tps: 746.81794
+  dtps: 6.32615
+  hps: 41.62222
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-BlazingEmblem-2802"
  value: {
-  dps: 899.15395
-  tps: 735.02306
-  dtps: 5.31893
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.93058
+  dtps: 5.37007
+  hps: 39.92024
  }
 }
 dps_results: {
@@ -309,109 +309,109 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-Blight-7959"
  value: {
-  dps: 852.53501
-  tps: 697.91359
-  dtps: 5.74871
-  hps: 40.07187
+  dps: 851.66425
+  tps: 697.09568
+  dtps: 5.96626
+  hps: 39.91701
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-BloodTigerHarness"
  value: {
-  dps: 873.4601
-  tps: 714.18006
-  dtps: 5.37771
-  hps: 39.46951
+  dps: 879.47013
+  tps: 719.34978
+  dtps: 5.38171
+  hps: 39.64701
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-BloodmailRegalia"
  value: {
-  dps: 865.87198
-  tps: 709.37925
-  dtps: 6.30418
-  hps: 39.67731
+  dps: 868.36208
+  tps: 711.37281
+  dtps: 6.17893
+  hps: 40.11199
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-BloodsoulEmbrace"
  value: {
-  dps: 860.78644
-  tps: 703.14985
-  dtps: 4.70612
-  hps: 39.49696
+  dps: 867.16433
+  tps: 708.89917
+  dtps: 5.03087
+  hps: 39.67293
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-BloodvineGarb"
  value: {
-  dps: 889.062
-  tps: 727.86957
-  dtps: 6.47807
-  hps: 39.87016
+  dps: 889.91165
+  tps: 728.12992
+  dtps: 5.88551
+  hps: 40.36144
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-BlueDragonMail"
  value: {
-  dps: 855.94517
-  tps: 700.73482
-  dtps: 5.77387
-  hps: 38.45289
+  dps: 859.05796
+  tps: 703.37045
+  dtps: 5.62107
+  hps: 38.96404
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Bolt'sChargedEyeball-280032"
  value: {
-  dps: 905.70429
-  tps: 740.37527
-  dtps: 5.62298
-  hps: 40.56204
+  dps: 911.36465
+  tps: 744.9469
+  dtps: 5.31473
+  hps: 40.71792
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-BrainHacker-1263"
  value: {
-  dps: 890.32484
-  tps: 728.19699
-  dtps: 5.39907
-  hps: 42.15554
+  dps: 890.03066
+  tps: 728.39834
+  dtps: 5.83915
+  hps: 41.79204
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-BristleconeCloak-275833"
  value: {
-  dps: 887.14498
-  tps: 725.16315
-  dtps: 5.22348
-  hps: 39.95212
+  dps: 893.21047
+  tps: 730.15131
+  dtps: 5.17959
+  hps: 40.10978
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-CadaverousGarb"
  value: {
-  dps: 858.42002
-  tps: 704.02974
-  dtps: 6.59204
-  hps: 40.49177
+  dps: 859.40932
+  tps: 704.3364
+  dtps: 6.20573
+  hps: 41.11948
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-CannonballRunner-13382"
  value: {
-  dps: 910.21212
-  tps: 740.56386
-  dtps: 5.38532
-  hps: 40.15356
+  dps: 913.7381
+  tps: 743.49722
+  dtps: 5.57129
+  hps: 40.45869
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 907.08922
-  tps: 741.40714
-  dtps: 5.24232
-  hps: 39.56748
+  dps: 913.08678
+  tps: 746.30687
+  dtps: 5.29346
+  hps: 39.92024
  }
 }
 dps_results: {
@@ -435,127 +435,127 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-Chillhowl'sDominion-279493"
  value: {
-  dps: 896.24813
-  tps: 747.74182
-  dtps: 6.05209
-  hps: 40.45754
+  dps: 898.23128
+  tps: 749.34429
+  dtps: 6.04134
+  hps: 40.49947
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-ClaymoreofTwoMoons-280080"
  value: {
-  dps: 846.36721
-  tps: 694.3188
-  dtps: 5.61068
-  hps: 44.44709
+  dps: 850.52015
+  tps: 698.25286
+  dtps: 6.20579
+  hps: 45.15241
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-CleverHat-18308"
  value: {
-  dps: 864.86529
-  tps: 680.06251
-  dtps: 6.01476
-  hps: 39.23481
+  dps: 870.09194
+  tps: 684.19301
+  dtps: 5.95457
+  hps: 39.62024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-CloakofFire-14134"
  value: {
-  dps: 887.90831
-  tps: 725.76126
-  dtps: 5.0029
-  hps: 39.62593
+  dps: 893.97196
+  tps: 730.73833
+  dtps: 4.95901
+  hps: 39.78131
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-CloakofFlames-3475"
  value: {
-  dps: 905.67171
-  tps: 740.88902
-  dtps: 5.99915
-  hps: 40.40789
+  dps: 908.18566
+  tps: 742.88254
+  dtps: 5.9884
+  hps: 40.44889
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-CloudkeeperLegplates-14554"
  value: {
-  dps: 900.75902
-  tps: 736.79936
-  dtps: 6.44487
-  hps: 40.08768
+  dps: 905.7247
+  tps: 740.92133
+  dtps: 6.14846
+  hps: 40.53111
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-ColdBasiliskEye-5079"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-DarkmoonCard:BlueDragon-19288"
  value: {
-  dps: 899.14612
-  tps: 734.82669
-  dtps: 5.20082
-  hps: 39.56748
+  dps: 905.14368
+  tps: 739.95506
+  dtps: 5.50723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-DarkmoonCard:Heroism-19287"
  value: {
-  dps: 899.15395
-  tps: 735.25731
-  dtps: 5.43609
-  hps: 62.69469
+  dps: 905.1515
+  tps: 740.13879
+  dtps: 5.48723
+  hps: 63.18035
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-DarkmoonCard:Maelstrom-19289"
  value: {
-  dps: 912.80578
-  tps: 746.04072
-  dtps: 5.63657
-  hps: 40.26266
+  dps: 918.75562
+  tps: 750.72167
+  dtps: 5.61968
+  hps: 40.7108
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Darkspear-12802"
  value: {
-  dps: 839.05139
-  tps: 688.08712
-  dtps: 5.84004
-  hps: 42.83828
+  dps: 839.55416
+  tps: 688.25264
+  dtps: 5.45193
+  hps: 42.6624
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Deathblow-10628"
  value: {
-  dps: 814.29949
-  tps: 670.02738
-  dtps: 6.92912
-  hps: 44.4233
+  dps: 816.93491
+  tps: 671.94039
+  dtps: 6.60829
+  hps: 44.93142
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-DeathboneGuardian"
  value: {
-  dps: 821.26836
-  tps: 674.18358
-  dtps: 6.53257
-  hps: 40.58184
+  dps: 823.81339
+  tps: 675.85589
+  dtps: 6.24068
+  hps: 41.31458
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Defender'sGripStabilizer-272440"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
@@ -570,109 +570,109 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-Defiler'sTalisman-20072"
  value: {
-  dps: 899.45945
-  tps: 735.30744
-  dtps: 5.43826
-  hps: 39.95207
+  dps: 905.4635
+  tps: 740.22233
+  dtps: 5.4894
+  hps: 40.31295
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Defiler'sTalisman-21115"
  value: {
-  dps: 899.41245
-  tps: 735.2692
-  dtps: 5.43793
-  hps: 39.8929
+  dps: 905.4155
+  tps: 740.18296
+  dtps: 5.48907
+  hps: 40.25253
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Defiler'sTalisman-21116"
  value: {
-  dps: 899.36545
-  tps: 735.23097
-  dtps: 5.43759
-  hps: 39.83373
+  dps: 905.3675
+  tps: 740.1436
+  dtps: 5.48873
+  hps: 40.19212
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-DemonForgedBreastplate-12628"
  value: {
-  dps: 878.35713
-  tps: 719.199
-  dtps: 6.22126
-  hps: 40.08848
+  dps: 880.49224
+  tps: 721.17529
+  dtps: 6.55393
+  hps: 40.1279
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Demonshear-13348"
  value: {
-  dps: 896.80175
-  tps: 733.61776
-  dtps: 5.85417
-  hps: 38.96379
+  dps: 901.13104
+  tps: 737.79107
+  dtps: 6.64561
+  hps: 39.43345
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-DevilsaurArmor"
  value: {
-  dps: 903.15652
-  tps: 738.75405
-  dtps: 6.16573
-  hps: 41.04091
+  dps: 904.08767
+  tps: 739.13544
+  dtps: 5.61046
+  hps: 41.46747
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-DiabolicSkiver-9475"
  value: {
-  dps: 829.55461
-  tps: 681.65904
-  dtps: 6.33261
-  hps: 43.83061
+  dps: 829.56713
+  tps: 681.41748
+  dtps: 6.06911
+  hps: 44.14136
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Doombringer-13053"
  value: {
-  dps: 825.357
-  tps: 678.42781
-  dtps: 6.46901
-  hps: 43.98194
+  dps: 827.98356
+  tps: 680.83843
+  dtps: 6.3929
+  hps: 44.39416
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-DormantHeartoftheMountain-249473"
  value: {
-  dps: 899.15395
-  tps: 735.03787
-  dtps: 5.26418
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.93892
+  dtps: 5.34515
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-DraconicInfusedEmblem-22268"
  value: {
-  dps: 900.15802
-  tps: 735.82632
-  dtps: 5.31893
-  hps: 39.56748
+  dps: 906.25202
+  tps: 740.81099
+  dtps: 5.37007
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-DragonscaleBreastplate-8367"
  value: {
-  dps: 878.3088
-  tps: 719.12444
-  dtps: 6.00276
-  hps: 40.02764
+  dps: 880.44357
+  tps: 721.10462
+  dtps: 6.33948
+  hps: 40.06665
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-DrakefangButcher-12463"
  value: {
-  dps: 814.20432
-  tps: 669.81613
-  dtps: 6.59551
-  hps: 45.70799
+  dps: 819.90959
+  tps: 674.73694
+  dtps: 6.67629
+  hps: 45.96536
  }
 }
 dps_results: {
@@ -687,307 +687,307 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-EarthenSigil-20525"
  value: {
-  dps: 899.16009
-  tps: 735.73041
-  dtps: 5.44898
-  hps: 39.56748
+  dps: 905.1515
+  tps: 740.68253
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Earthstrike-21180"
  value: {
-  dps: 910.87046
-  tps: 744.43213
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 916.74703
+  tps: 749.24287
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EidolonTalisman-18340"
  value: {
-  dps: 900.38675
-  tps: 736.67537
-  dtps: 5.94348
-  hps: 40.39671
+  dps: 902.31265
+  tps: 738.20194
+  dtps: 5.92829
+  hps: 40.43822
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Enchant2HWeapon-GrandArcanist-7941"
  value: {
-  dps: 897.40149
-  tps: 734.5679
-  dtps: 5.29984
-  hps: 40.41094
+  dps: 899.61387
+  tps: 736.85224
+  dtps: 5.44157
+  hps: 40.45093
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Enchant:FieryBlaze-36"
  value: {
-  dps: 892.37387
-  tps: 729.99391
-  dtps: 5.9849
-  hps: 40.50786
+  dps: 895.19601
+  tps: 732.53362
+  dtps: 6.10712
+  hps: 40.75285
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EnchantBoots-MinorSpeed-911"
  value: {
-  dps: 914.01979
-  tps: 747.6024
-  dtps: 5.82557
-  hps: 40.44128
+  dps: 915.90017
+  tps: 749.15166
+  dtps: 5.72473
+  hps: 40.46025
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EnchantBoots-Speed-8737"
  value: {
-  dps: 917.06673
-  tps: 749.74567
-  dtps: 5.7934
-  hps: 40.01007
+  dps: 912.41508
+  tps: 745.6812
+  dtps: 5.49734
+  hps: 40.15205
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EnchantChest-Absorption-8220"
  value: {
-  dps: 910.29911
-  tps: 744.75448
-  dtps: 6.22226
-  hps: 40.28928
+  dps: 912.74579
+  tps: 746.98103
+  dtps: 6.55493
+  hps: 40.32842
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EnchantChest-LesserAbsorption-63"
  value: {
-  dps: 910.29911
-  tps: 744.75448
-  dtps: 6.22226
-  hps: 40.28928
+  dps: 912.74579
+  tps: 746.98103
+  dtps: 6.55493
+  hps: 40.32842
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EnchantChest-MinorAbsorption-44"
  value: {
-  dps: 910.29911
-  tps: 744.75448
-  dtps: 6.22226
-  hps: 40.28928
+  dps: 912.74579
+  tps: 746.98103
+  dtps: 6.55493
+  hps: 40.32842
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EnchantChest-Retricutioner-7223"
  value: {
-  dps: 910.29911
-  tps: 744.75448
-  dtps: 6.22226
-  hps: 40.28928
+  dps: 912.74579
+  tps: 746.98103
+  dtps: 6.55493
+  hps: 40.32842
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EnchantCloak-Subtlety-2621"
  value: {
-  dps: 912.56874
-  tps: 731.79647
-  dtps: 6.05176
-  hps: 40.40891
+  dps: 915.08721
+  tps: 733.75195
+  dtps: 6.04101
+  hps: 40.44991
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EnchantGloves-Threat-2613"
  value: {
-  dps: 907.82035
-  tps: 757.18423
-  dtps: 6.05176
-  hps: 40.41094
+  dps: 910.33457
+  tps: 759.21954
+  dtps: 6.04101
+  hps: 40.45093
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EnchantWeapon-Demonslaying-912"
  value: {
-  dps: 890.11211
-  tps: 728.4175
-  dtps: 6.10732
-  hps: 40.41094
+  dps: 892.22675
+  tps: 730.27932
+  dtps: 6.21843
+  hps: 40.45093
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EnchantWeapon-Dismantle-7210"
  value: {
-  dps: 890.11211
-  tps: 728.4175
-  dtps: 6.10732
-  hps: 40.41094
+  dps: 892.22675
+  tps: 730.27932
+  dtps: 6.21843
+  hps: 40.45093
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EnchantWeapon-FieryWeapon-803"
  value: {
-  dps: 904.81699
-  tps: 740.05415
-  dtps: 6.14973
-  hps: 40.54649
+  dps: 906.89238
+  tps: 742.32082
+  dtps: 6.65362
+  hps: 40.87976
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EnchantWeapon-GrandSorcerer-7942"
  value: {
-  dps: 893.21958
-  tps: 731.21127
-  dtps: 5.36218
-  hps: 40.41094
+  dps: 895.32027
+  tps: 732.78293
+  dtps: 5.29659
+  hps: 40.45093
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EnchantWeapon-IcyChill-1894"
  value: {
-  dps: 890.11211
-  tps: 728.4175
-  dtps: 6.10732
-  hps: 40.41094
+  dps: 892.22675
+  tps: 730.27932
+  dtps: 6.21843
+  hps: 40.45093
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EnchantWeapon-Insight-8216"
  value: {
-  dps: 890.09586
-  tps: 727.75858
-  dtps: 5.41034
-  hps: 40.41094
+  dps: 892.20809
+  tps: 730.07127
+  dtps: 5.91348
+  hps: 40.45093
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EnchantWeapon-LesserBeastslayer-853"
  value: {
-  dps: 890.11211
-  tps: 728.4175
-  dtps: 6.10732
-  hps: 40.41094
+  dps: 892.22675
+  tps: 730.27932
+  dtps: 6.21843
+  hps: 40.45093
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EnchantWeapon-LesserElementalSlayer-854"
  value: {
-  dps: 890.11211
-  tps: 728.4175
-  dtps: 6.10732
-  hps: 40.41094
+  dps: 892.22675
+  tps: 730.27932
+  dtps: 6.21843
+  hps: 40.45093
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EnchantWeapon-Lifestealing-1898"
  value: {
-  dps: 898.79872
-  tps: 735.20015
-  dtps: 5.96587
-  hps: 48.89959
+  dps: 900.68742
+  tps: 737.20865
+  dtps: 6.18612
+  hps: 48.39559
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EnchantWeapon-MinorBeastslayer-249"
  value: {
-  dps: 890.11211
-  tps: 728.4175
-  dtps: 6.10732
-  hps: 40.41094
+  dps: 892.22675
+  tps: 730.27932
+  dtps: 6.21843
+  hps: 40.45093
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EnchantWeapon-Recovery-8721"
  value: {
-  dps: 890.11211
-  tps: 728.49938
-  dtps: 6.10732
-  hps: 52.71984
+  dps: 892.22675
+  tps: 730.46398
+  dtps: 6.21843
+  hps: 53.32292
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EnchantWeapon-Revelation-8217"
  value: {
-  dps: 900.43025
-  tps: 736.67202
-  dtps: 6.10732
-  hps: 40.41094
+  dps: 901.97814
+  tps: 738.08043
+  dtps: 6.21843
+  hps: 40.45093
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EssenceofthePureFlame-18815"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EverlookDeliveryBot-274760"
  value: {
-  dps: 901.89017
-  tps: 737.23693
-  dtps: 5.30179
-  hps: 39.364
+  dps: 908.90469
+  tps: 743.07043
+  dtps: 5.45459
+  hps: 40.98985
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EverlookPathcarver-274759"
  value: {
-  dps: 902.80158
-  tps: 738.03425
-  dtps: 5.57446
-  hps: 39.19355
+  dps: 909.92684
+  tps: 743.89401
+  dtps: 5.54659
+  hps: 40.825
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EyeofDiminution-23001"
  value: {
-  dps: 913.44684
-  tps: 746.49323
-  dtps: 5.43609
-  hps: 39.57765
+  dps: 919.3637
+  tps: 751.3362
+  dtps: 5.48723
+  hps: 39.93041
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EyeofMoam-21473"
  value: {
-  dps: 902.89804
-  tps: 738.26637
-  dtps: 6.12635
-  hps: 40.03755
+  dps: 908.90551
+  tps: 743.18182
+  dtps: 6.13882
+  hps: 40.4001
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EyeoftheBeast-13968"
  value: {
-  dps: 900.78547
-  tps: 736.38897
-  dtps: 5.49818
-  hps: 39.66948
+  dps: 906.86314
+  tps: 741.36059
+  dtps: 5.54932
+  hps: 40.02529
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-EyeoftheDead-23047"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-FetishofChitinousSpikes-21488"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-FetishoftheSandReaver-21647"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
@@ -1011,325 +1011,325 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-FieryPlateGauntlets-12631"
  value: {
-  dps: 890.96223
-  tps: 729.23572
-  dtps: 6.5084
-  hps: 40.62674
+  dps: 892.78861
+  tps: 730.94931
+  dtps: 6.32165
+  hps: 40.76007
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-FieryWarAxe-870"
  value: {
-  dps: 852.28226
-  tps: 697.90558
-  dtps: 5.79404
-  hps: 40.61291
+  dps: 854.99032
+  tps: 700.58771
+  dtps: 5.82229
+  hps: 41.04461
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-FlameSearedSignet-282080"
  value: {
-  dps: 891.36292
-  tps: 728.53704
-  dtps: 5.22315
-  hps: 39.89355
+  dps: 897.6795
+  tps: 733.72574
+  dtps: 5.17926
+  hps: 40.0508
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-FlameWalkers-18047"
  value: {
-  dps: 892.75261
-  tps: 730.77082
-  dtps: 6.05371
-  hps: 40.31664
+  dps: 895.20551
+  tps: 733.05545
+  dtps: 6.4664
+  hps: 40.35702
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-FlameWrath-11809"
  value: {
-  dps: 843.53312
-  tps: 690.84976
-  dtps: 5.48826
-  hps: 42.50964
+  dps: 843.33603
+  tps: 690.875
+  dtps: 5.92818
+  hps: 42.41972
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-FlamebreakTalisman-280071"
  value: {
-  dps: 901.25134
-  tps: 736.69636
-  dtps: 5.3074
-  hps: 39.57308
+  dps: 907.06792
+  tps: 741.45911
+  dtps: 5.35854
+  hps: 39.92583
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-ForceImbuedGauntlets-18383"
  value: {
-  dps: 889.68504
-  tps: 728.25122
-  dtps: 6.60478
-  hps: 41.13007
+  dps: 891.5192
+  tps: 729.97503
+  dtps: 6.41803
+  hps: 41.27007
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-ForceofMagma-11803"
  value: {
-  dps: 850.29893
-  tps: 696.9213
-  dtps: 5.67229
-  hps: 42.54398
+  dps: 850.62358
+  tps: 697.21932
+  dtps: 5.77904
+  hps: 42.27017
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-ForceofWill-11810"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Freethinker'sArmor"
  value: {
-  dps: 867.74893
-  tps: 708.78514
-  dtps: 4.46632
-  hps: 39.86083
+  dps: 870.00961
+  tps: 710.81705
+  dtps: 4.78765
+  hps: 40.59235
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-FreezingBand-942"
  value: {
-  dps: 889.31915
-  tps: 726.89993
-  dtps: 5.22165
-  hps: 39.62543
+  dps: 895.61702
+  tps: 732.07216
+  dtps: 5.17776
+  hps: 39.7808
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-FrightskullShaft-14531"
  value: {
-  dps: 848.7608
-  tps: 695.52208
-  dtps: 5.57996
-  hps: 42.06411
+  dps: 849.26473
+  tps: 695.86437
+  dtps: 5.57396
+  hps: 41.51702
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-FrozenHeartoftheMountain-249469"
  value: {
-  dps: 910.60167
-  tps: 744.44252
-  dtps: 5.5294
-  hps: 40.33453
+  dps: 915.13884
+  tps: 748.40916
+  dtps: 5.68612
+  hps: 40.66831
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-GarboftheUndeadSlayer"
  value: {
-  dps: 890.5998
-  tps: 728.85399
-  dtps: 6.05276
-  hps: 40.57921
+  dps: 892.56157
+  tps: 730.40726
+  dtps: 6.04201
+  hps: 40.62197
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-GatorbiteAxe-17730"
  value: {
-  dps: 834.53868
-  tps: 684.28219
-  dtps: 5.81951
-  hps: 42.75696
+  dps: 827.6315
+  tps: 678.87588
+  dtps: 5.93434
+  hps: 41.58023
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-GauntletsoftheSea-8346"
  value: {
-  dps: 892.42874
-  tps: 730.31221
-  dtps: 6.04993
-  hps: 40.06213
+  dps: 894.70683
+  tps: 732.11429
+  dtps: 6.03918
+  hps: 40.10134
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-GirdleofExtractedAnswers-276742"
  value: {
-  dps: 884.62563
-  tps: 723.14628
-  dtps: 5.22248
-  hps: 39.77438
+  dps: 890.87421
+  tps: 728.27991
+  dtps: 5.17859
+  hps: 39.9308
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-GirdleofReprisal-11861"
  value: {
-  dps: 884.2233
-  tps: 722.8196
-  dtps: 5.21965
-  hps: 39.26793
+  dps: 890.46904
+  tps: 727.94813
+  dtps: 5.17576
+  hps: 39.4208
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-GlimmeringMithrilInsignia-10418"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-GlovesofHolyMight-867"
  value: {
-  dps: 911.08519
-  tps: 744.6928
-  dtps: 5.62788
-  hps: 40.11964
+  dps: 904.29742
+  tps: 739.3674
+  dtps: 5.79672
+  hps: 40.69348
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-GlyphofDeflection-23040"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-GnomishBattleChicken-10725"
  value: {
-  dps: 943.29723
-  tps: 758.62932
-  dtps: 5.47198
-  hps: 42.18628
+  dps: 935.86633
+  tps: 753.13044
+  dtps: 5.97151
+  hps: 42.08379
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-GnomishHarmPreventionBelt-10721"
  value: {
-  dps: 878.74668
-  tps: 718.44052
-  dtps: 5.22082
-  hps: 39.47647
+  dps: 884.96301
+  tps: 723.54669
+  dtps: 5.17693
+  hps: 39.6308
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-GoblinConstructionHelmet-10543"
  value: {
-  dps: 861.28394
-  tps: 704.91868
-  dtps: 5.85618
-  hps: 39.02627
+  dps: 866.49036
+  tps: 709.42989
+  dtps: 6.03551
+  hps: 39.40733
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-GoldenBanana-270226"
  value: {
-  dps: 900.74645
-  tps: 736.73913
-  dtps: 5.43909
-  hps: 39.62901
+  dps: 906.7427
+  tps: 741.65651
+  dtps: 5.49023
+  hps: 39.98177
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-GravestoneWarAxe-13983"
  value: {
-  dps: 858.48296
-  tps: 703.24924
-  dtps: 5.57646
-  hps: 41.77286
+  dps: 859.63157
+  tps: 704.07683
+  dtps: 5.64457
+  hps: 41.81335
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-GreenDragonMail"
  value: {
-  dps: 839.83773
-  tps: 685.57526
-  dtps: 3.93315
-  hps: 39.23593
+  dps: 844.55358
+  tps: 689.72588
+  dtps: 4.01021
+  hps: 39.66187
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Gri'lek'sCharmofValor-19952"
  value: {
-  dps: 899.78009
-  tps: 735.64121
-  dtps: 5.63954
-  hps: 39.5746
+  dps: 905.79147
+  tps: 740.5598
+  dtps: 5.69068
+  hps: 39.92736
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-GrimReaper-13054"
  value: {
-  dps: 801.61195
-  tps: 658.8215
-  dtps: 6.19254
-  hps: 43.17261
+  dps: 802.95132
+  tps: 659.47178
+  dtps: 5.52868
+  hps: 43.34798
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-HandofJustice-11815"
  value: {
-  dps: 912.23938
-  tps: 745.77807
-  dtps: 5.37287
-  hps: 40.38483
+  dps: 914.34484
+  tps: 747.42425
+  dtps: 5.6219
+  hps: 40.67813
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-HeartoftheScale-13164"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-HelmofFire-8348"
  value: {
-  dps: 870.41808
-  tps: 712.07415
-  dtps: 5.87276
-  hps: 40.29664
+  dps: 876.34752
+  tps: 717.15155
+  dtps: 6.20323
+  hps: 40.58435
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Hexcalibur-278661"
  value: {
-  dps: 916.59094
-  tps: 749.65746
-  dtps: 5.55651
-  hps: 42.37924
+  dps: 917.34499
+  tps: 750.23049
+  dtps: 5.65137
+  hps: 42.41771
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-HibernationCrystal-20636"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-HighborneResearchTablet-260205"
  value: {
-  dps: 911.3345
-  tps: 744.79042
-  dtps: 5.48382
-  hps: 40.95732
+  dps: 917.03371
+  tps: 749.53855
+  dtps: 5.36709
+  hps: 40.62456
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-HowlingHide-284262"
  value: {
-  dps: 892.51625
-  tps: 729.4576
-  dtps: 5.22165
-  hps: 39.62441
+  dps: 898.61048
+  tps: 734.46692
+  dtps: 5.17776
+  hps: 39.77978
  }
 }
 dps_results: {
@@ -1344,37 +1344,37 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-InfernalLasso-219345"
  value: {
-  dps: 905.19402
-  tps: 739.92716
-  dtps: 5.49254
-  hps: 39.17729
+  dps: 912.43439
+  tps: 745.879
+  dtps: 5.46468
+  hps: 40.81229
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-IronShieldSpike-43"
  value: {
-  dps: 890.11211
-  tps: 728.4175
-  dtps: 6.10732
-  hps: 40.41094
+  dps: 892.22675
+  tps: 730.27932
+  dtps: 6.21843
+  hps: 40.45093
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-IronfeatherArmor"
  value: {
-  dps: 877.41731
-  tps: 716.93771
-  dtps: 5.18762
-  hps: 38.49326
+  dps: 883.40495
+  tps: 722.18875
+  dtps: 5.21998
+  hps: 38.66388
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-JomGabbar-23570"
  value: {
-  dps: 914.32684
-  tps: 747.19723
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 920.00828
+  tps: 751.85187
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
@@ -1407,37 +1407,37 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-KangtheDecapitator-2291"
  value: {
-  dps: 873.48677
-  tps: 714.12905
-  dtps: 4.82682
-  hps: 40.36587
+  dps: 876.67688
+  tps: 717.2998
+  dtps: 5.49454
+  hps: 40.32691
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-KissoftheSpider-22954"
  value: {
-  dps: 946.76321
-  tps: 773.13802
-  dtps: 5.36162
-  hps: 41.2676
+  dps: 951.66345
+  tps: 777.10004
+  dtps: 5.19218
+  hps: 41.02769
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Knight-Lieutenant'sLamellarGauntlets-16410"
  value: {
-  dps: 897.80941
-  tps: 734.62191
-  dtps: 6.05293
-  hps: 40.60963
+  dps: 899.7722
+  tps: 736.17624
+  dtps: 6.04218
+  hps: 40.65259
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Knight-Lieutenant'sLamellarGauntlets-23274"
  value: {
-  dps: 902.87255
-  tps: 738.67172
-  dtps: 6.05243
-  hps: 40.53159
+  dps: 905.41423
+  tps: 740.68842
+  dtps: 6.04168
+  hps: 40.57343
  }
 }
 dps_results: {
@@ -1452,73 +1452,73 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-LegwrapsofGatheringFlame-278970"
  value: {
-  dps: 901.35146
-  tps: 737.27475
-  dtps: 6.44587
-  hps: 40.27284
+  dps: 906.4372
+  tps: 741.49327
+  dtps: 6.14946
+  hps: 40.72003
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-LibramofEconomy-272436"
  value: {
-  dps: 904.60038
-  tps: 740.05301
-  dtps: 6.05176
-  hps: 40.41094
+  dps: 907.11722
+  tps: 742.04883
+  dtps: 6.04101
+  hps: 40.45093
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-LibramofHolyAlacrity-228175"
  value: {
-  dps: 904.60038
-  tps: 740.05301
-  dtps: 6.05176
-  hps: 40.41094
+  dps: 907.11722
+  tps: 742.04883
+  dtps: 6.04101
+  hps: 40.45093
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-LibramofInfusion-279248"
  value: {
-  dps: 904.60038
-  tps: 740.05301
-  dtps: 6.05176
-  hps: 40.41094
+  dps: 907.11722
+  tps: 742.04883
+  dtps: 6.04101
+  hps: 40.45093
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-LibramofInvocation-249442"
  value: {
-  dps: 904.59504
-  tps: 739.98408
-  dtps: 6.06723
-  hps: 40.41094
+  dps: 907.11722
+  tps: 741.8799
+  dtps: 5.71726
+  hps: 40.45093
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-LibramofLaw-272435"
  value: {
-  dps: 908.7935
-  tps: 743.4075
-  dtps: 6.05176
-  hps: 40.41094
+  dps: 911.33163
+  tps: 745.42036
+  dtps: 6.04101
+  hps: 40.45093
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-LibramofLight-23006"
  value: {
-  dps: 904.60038
-  tps: 740.05301
-  dtps: 6.05176
-  hps: 40.41094
+  dps: 907.11722
+  tps: 742.04883
+  dtps: 6.04101
+  hps: 40.45093
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-LibramoftheWildSky-278278"
  value: {
-  dps: 904.60038
-  tps: 740.05301
-  dtps: 6.05176
-  hps: 40.41094
+  dps: 907.11722
+  tps: 742.04883
+  dtps: 6.04101
+  hps: 40.45093
  }
 }
 dps_results: {
@@ -1551,10 +1551,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-Lifestone-833"
  value: {
-  dps: 899.15395
-  tps: 734.99941
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.90693
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
@@ -1569,37 +1569,37 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-Linken'sBoomerang-11905"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Loatheb'sReflection-23042"
  value: {
-  dps: 899.15395
-  tps: 735.03039
-  dtps: 5.21629
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.93144
+  dtps: 5.29123
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-LuckyShovelnoseTuft-280060"
  value: {
-  dps: 904.41201
-  tps: 739.0311
-  dtps: 5.21884
-  hps: 39.56748
+  dps: 910.42567
+  tps: 744.17564
+  dtps: 5.45857
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-MagicallySealedBracers-18351"
  value: {
-  dps: 892.45873
-  tps: 730.32371
-  dtps: 5.99646
-  hps: 40.07534
+  dps: 894.97283
+  tps: 732.31569
+  dtps: 5.98571
+  hps: 40.11405
  }
 }
 dps_results: {
@@ -1614,298 +1614,298 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-MajorRecombobulator-18637"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Malown'sSlam-13393"
  value: {
-  dps: 897.91304
-  tps: 734.13627
-  dtps: 5.44231
-  hps: 39.93038
+  dps: 902.27345
+  tps: 738.29777
+  dtps: 6.34006
+  hps: 39.42074
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-MarkofResolution-17759"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-MarkofTyranny-13966"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-MarkoftheChosen-17774"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-MarkoftheDragonLord-13143"
  value: {
-  dps: 889.31915
-  tps: 726.89993
-  dtps: 5.22165
-  hps: 39.62543
+  dps: 895.61702
+  tps: 732.07216
+  dtps: 5.17776
+  hps: 39.7808
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-MarkoftheRedFlight-282778"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Marshal'sLamellarGloves-16471"
  value: {
-  dps: 909.37838
-  tps: 743.87732
-  dtps: 6.05309
-  hps: 40.65428
+  dps: 911.92468
+  tps: 745.89872
+  dtps: 6.04234
+  hps: 40.69593
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-MindtapTalisman-18371"
  value: {
-  dps: 897.77611
-  tps: 732.3532
+  dps: 903.92114
+  tps: 737.28858
   dtps: 2.79893
-  hps: 39.56748
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-MithrilShieldSpike-463"
  value: {
-  dps: 890.11211
-  tps: 728.4175
-  dtps: 6.10732
-  hps: 40.41094
+  dps: 892.22675
+  tps: 730.27932
+  dtps: 6.21843
+  hps: 40.45093
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-MoltenHeartoftheMountain-249470"
  value: {
-  dps: 900.83804
-  tps: 736.38515
-  dtps: 5.26418
-  hps: 39.56748
+  dps: 906.83812
+  tps: 741.28822
+  dtps: 5.34515
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-MoonmistMask-278929"
  value: {
-  dps: 871.08184
-  tps: 698.20074
-  dtps: 5.43487
-  hps: 39.50294
+  dps: 876.33125
+  tps: 702.54803
+  dtps: 5.60293
+  hps: 39.89399
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Mutilator-12469"
  value: {
-  dps: 786.84864
-  tps: 649.04502
-  dtps: 6.68826
-  hps: 46.29889
+  dps: 788.62375
+  tps: 650.11826
+  dtps: 6.70915
+  hps: 46.59319
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Naglering-11669"
  value: {
-  dps: 889.57949
-  tps: 727.11076
-  dtps: 5.22348
-  hps: 39.95313
+  dps: 895.87919
+  tps: 732.28629
+  dtps: 5.17959
+  hps: 40.1108
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-NecropileRaiment"
  value: {
-  dps: 832.38059
-  tps: 682.08724
-  dtps: 6.30501
-  hps: 41.17084
+  dps: 837.46351
+  tps: 686.36705
+  dtps: 6.07626
+  hps: 41.46186
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Nightblade-1982"
  value: {
-  dps: 848.14674
-  tps: 694.12707
-  dtps: 5.60822
-  hps: 41.2708
+  dps: 850.6295
+  tps: 696.80404
+  dtps: 5.93158
+  hps: 41.31436
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Nightfall-19169"
  value: {
-  dps: 921.04208
-  tps: 752.18959
-  dtps: 5.14868
-  hps: 40.94041
+  dps: 923.48295
+  tps: 754.98884
+  dtps: 5.96115
+  hps: 41.19813
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-ObsidianMailTunic-22191"
  value: {
-  dps: 899.8296
-  tps: 736.34691
-  dtps: 6.10937
-  hps: 39.70526
+  dps: 902.33299
+  tps: 738.61772
+  dtps: 6.43926
+  hps: 39.74147
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Omokk'sGirthRestrainer-13959"
  value: {
-  dps: 893.15222
-  tps: 722.80663
-  dtps: 5.22132
-  hps: 39.57703
+  dps: 899.22136
+  tps: 727.74657
+  dtps: 5.17743
+  hps: 39.73096
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-OrbofFire-12805"
  value: {
-  dps: 900.08772
-  tps: 735.52611
-  dtps: 5.36537
-  hps: 39.66796
+  dps: 906.01946
+  tps: 740.45788
+  dtps: 5.40409
+  hps: 39.82485
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-PendulumofDoom-9425"
  value: {
-  dps: 880.74327
-  tps: 720.63157
-  dtps: 6.01989
-  hps: 40.83325
+  dps: 878.18197
+  tps: 717.99484
+  dtps: 5.76714
+  hps: 40.89069
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-PetrifiedScarab-21685"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-PremierChampion'sLamellarGloves-274250"
  value: {
-  dps: 890.39085
-  tps: 728.69034
-  dtps: 6.05526
-  hps: 41.03546
+  dps: 892.33003
+  tps: 730.22928
+  dtps: 6.04451
+  hps: 41.08134
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-PremierLamellarGauntlets-274256"
  value: {
-  dps: 888.95952
-  tps: 727.54293
-  dtps: 6.05359
-  hps: 40.73129
+  dps: 890.89774
+  tps: 729.07861
+  dtps: 6.04284
+  hps: 40.77509
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-PremierLieutenantCommander'sLuminousGloves-273329"
  value: {
-  dps: 890.39085
-  tps: 728.69034
-  dtps: 6.05526
-  hps: 41.03546
+  dps: 892.33003
+  tps: 730.22928
+  dtps: 6.04451
+  hps: 41.08134
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-PremierLuminousGauntlets-273363"
  value: {
-  dps: 888.95952
-  tps: 727.54293
-  dtps: 6.05359
-  hps: 40.73129
+  dps: 890.89774
+  tps: 729.07861
+  dtps: 6.04284
+  hps: 40.77509
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-PrincessTheradras'Scepter-17766"
  value: {
-  dps: 853.86967
-  tps: 699.77206
-  dtps: 5.92409
-  hps: 41.23084
+  dps: 856.60592
+  tps: 702.10759
+  dtps: 5.79662
+  hps: 41.46517
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Prismcharm-15867"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-PrismofDuality-278304"
  value: {
-  dps: 913.24626
-  tps: 746.73812
-  dtps: 5.88587
-  hps: 40.76624
+  dps: 917.80704
+  tps: 750.69151
+  dtps: 6.02334
+  hps: 40.78674
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Ragehammer-10626"
  value: {
-  dps: 880.45255
-  tps: 720.47006
-  dtps: 5.53962
-  hps: 41.30421
+  dps: 884.11719
+  tps: 723.41008
+  dtps: 5.55046
+  hps: 40.87404
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Ravager-7717"
  value: {
-  dps: 705.05048
-  tps: 574.68185
+  dps: 707.69418
+  tps: 576.90739
   dtps: 3.41281
-  hps: 34.51729
+  hps: 34.61167
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-RazorGauntlets-18326"
  value: {
-  dps: 888.65697
-  tps: 727.2948
-  dtps: 6.04993
-  hps: 40.06213
+  dps: 890.61003
+  tps: 728.83684
+  dtps: 6.03918
+  hps: 40.10134
  }
 }
 dps_results: {
@@ -1920,145 +1920,145 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-RegaliaofUndeadCleansing"
  value: {
-  dps: 892.56029
-  tps: 730.42093
-  dtps: 6.05176
-  hps: 40.39671
+  dps: 894.49433
+  tps: 731.95052
+  dtps: 6.04101
+  hps: 40.43822
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-RiderofthePlaguelands"
  value: {
-  dps: 725.00601
-  tps: 743.42558
-  dtps: 6.35651
-  hps: 45.31046
+  dps: 726.92942
+  tps: 745.80111
+  dtps: 6.68701
+  hps: 45.86357
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-RingofRootandStar-278506"
  value: {
-  dps: 911.13144
-  tps: 745.26819
-  dtps: 6.11204
-  hps: 40.61427
+  dps: 914.66368
+  tps: 748.26728
+  dtps: 6.19237
+  hps: 41.01611
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-RingofSaviors-1447"
  value: {
-  dps: 889.72149
-  tps: 727.17681
-  dtps: 5.22448
-  hps: 40.13188
+  dps: 896.02219
+  tps: 732.35479
+  dtps: 5.18059
+  hps: 40.2908
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-RobeofVeiledStars-278299"
  value: {
-  dps: 885.30557
-  tps: 696.36872
-  dtps: 6.22293
-  hps: 40.39264
+  dps: 887.4359
+  tps: 698.27305
+  dtps: 6.55559
+  hps: 40.43415
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Rot-CoveredHarpoon-274963"
  value: {
-  dps: 769.55226
-  tps: 635.12026
-  dtps: 6.70934
-  hps: 45.61338
+  dps: 768.48517
+  tps: 634.02363
+  dtps: 6.61943
+  hps: 46.71059
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-SanctifiedOrb-20512"
  value: {
-  dps: 903.87318
-  tps: 739.28827
-  dtps: 5.30196
-  hps: 39.56748
+  dps: 909.88677
+  tps: 744.20698
+  dtps: 5.30621
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-ScaleoftheGods"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-ScentedRunewoodBrooch-269741"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-ScrollsofBlindingLight-19343"
  value: {
-  dps: 920.50855
-  tps: 752.5235
-  dtps: 5.75246
-  hps: 40.96667
+  dps: 916.50407
+  tps: 749.56989
+  dtps: 5.86046
+  hps: 40.82162
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-SecondWind-11819"
  value: {
-  dps: 900.74477
-  tps: 736.21717
-  dtps: 3.70651
-  hps: 39.56748
+  dps: 906.75329
+  tps: 741.23858
+  dtps: 4.28396
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-SeedofEternity-278208"
  value: {
-  dps: 899.41245
-  tps: 735.2692
-  dtps: 5.43793
-  hps: 39.8929
+  dps: 905.4155
+  tps: 740.18296
+  dtps: 5.48907
+  hps: 40.25253
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-SeepingWillow-12969"
  value: {
-  dps: 882.34416
-  tps: 722.08014
-  dtps: 5.88407
-  hps: 40.90111
+  dps: 884.30642
+  tps: 724.10243
+  dtps: 6.52821
+  hps: 41.33027
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Sentinel'sLibram-272434"
  value: {
-  dps: 904.60038
-  tps: 740.05301
-  dtps: 6.05176
-  hps: 40.41094
+  dps: 907.11722
+  tps: 742.04883
+  dtps: 6.04101
+  hps: 40.45093
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-SerenityField-272439"
  value: {
-  dps: 901.3148
-  tps: 736.75502
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 907.32726
+  tps: 741.67891
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-SerpentbaneCrown-274609"
  value: {
-  dps: 853.50333
-  tps: 698.31341
-  dtps: 5.50471
-  hps: 39.66797
+  dps: 852.25717
+  tps: 697.41839
+  dtps: 5.89446
+  hps: 39.42006
  }
 }
 dps_results: {
@@ -2073,73 +2073,73 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-ShardoftheFallenStar-21891"
  value: {
-  dps: 902.23926
-  tps: 737.43955
-  dtps: 5.45784
-  hps: 39.19355
+  dps: 909.34239
+  tps: 743.24802
+  dtps: 5.56248
+  hps: 40.825
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-ShardoftheScale-17064"
  value: {
-  dps: 899.20225
-  tps: 733.97465
-  dtps: 4.72246
-  hps: 39.56748
+  dps: 905.14668
+  tps: 739.16692
+  dtps: 4.90946
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-ShimmeringPlatinumWarhammer-15418"
  value: {
-  dps: 871.82397
-  tps: 714.80711
-  dtps: 5.83229
-  hps: 43.40083
+  dps: 875.2074
+  tps: 718.08124
+  dtps: 6.19887
+  hps: 43.39881
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-SkywardenPendant-278298"
  value: {
-  dps: 924.93698
-  tps: 755.95092
-  dtps: 5.46332
-  hps: 41.19142
+  dps: 931.35364
+  tps: 761.21255
+  dtps: 5.53318
+  hps: 41.66794
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Slayer'sCrest-23041"
  value: {
-  dps: 922.05131
-  tps: 753.37681
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 928.00126
+  tps: 758.24625
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Smokey'sLighter-13171"
  value: {
-  dps: 902.70276
-  tps: 738.01347
-  dtps: 5.79323
-  hps: 40.07493
+  dps: 908.97987
+  tps: 743.28603
+  dtps: 5.68546
+  hps: 40.825
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-SmokingHeartoftheMountain-11811"
  value: {
-  dps: 899.15395
-  tps: 735.03787
-  dtps: 5.26418
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.93892
+  dtps: 5.34515
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-SmolderingClaw-12243"
  value: {
-  dps: 826.30748
-  tps: 679.15729
-  dtps: 6.08026
-  hps: 43.67014
+  dps: 833.06346
+  tps: 684.73614
+  dtps: 6.42479
+  hps: 43.84552
  }
 }
 dps_results: {
@@ -2154,37 +2154,37 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-SteadfastLibram-279247"
  value: {
-  dps: 904.60038
-  tps: 740.05301
-  dtps: 6.05176
-  hps: 40.41094
+  dps: 907.11722
+  tps: 742.04883
+  dtps: 6.04101
+  hps: 40.45093
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-StoneformShoulders-13955"
  value: {
-  dps: 881.62922
-  tps: 721.00762
-  dtps: 5.54101
-  hps: 39.19096
+  dps: 887.92995
+  tps: 726.20219
+  dtps: 5.48548
+  hps: 39.36586
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Stoneslayer-9418"
  value: {
-  dps: 886.22069
-  tps: 724.3157
-  dtps: 5.47672
-  hps: 40.77685
+  dps: 884.20197
+  tps: 723.23509
+  dtps: 5.91372
+  hps: 41.24702
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-StormGauntlets-12632"
  value: {
-  dps: 909.95205
-  tps: 744.01089
-  dtps: 5.78644
-  hps: 42.12452
+  dps: 915.40574
+  tps: 748.9445
+  dtps: 6.26705
+  hps: 41.91105
  }
 }
 dps_results: {
@@ -2199,199 +2199,199 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-StormshroudArmor"
  value: {
-  dps: 857.17674
-  tps: 701.90318
-  dtps: 6.13726
-  hps: 39.52301
+  dps: 860.02055
+  tps: 704.14637
+  dtps: 5.95643
+  hps: 40.02364
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Sul'thrazetheLasher-9372"
  value: {
-  dps: 839.74774
-  tps: 690.9457
-  dtps: 6.96951
-  hps: 46.2612
+  dps: 841.05472
+  tps: 691.84202
+  dtps: 6.65576
+  hps: 46.29917
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Sulfuras,HandofRagnaros-17182"
  value: {
-  dps: 965.94883
-  tps: 788.64195
-  dtps: 5.35901
-  hps: 39.86328
+  dps: 965.01197
+  tps: 788.40726
+  dtps: 6.12437
+  hps: 39.80161
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-SulfuronHammer-17193"
  value: {
-  dps: 904.39604
-  tps: 739.45534
-  dtps: 6.10162
-  hps: 40.07085
+  dps: 903.58726
+  tps: 738.9818
+  dtps: 6.26468
+  hps: 40.20979
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-SwineFists-10760"
  value: {
-  dps: 891.19881
-  tps: 729.32827
-  dtps: 6.04993
-  hps: 40.06213
+  dps: 893.50016
+  tps: 731.14895
+  dtps: 6.03918
+  hps: 40.10134
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-SwordofDismemberment-287005"
  value: {
-  dps: 850.62803
-  tps: 696.67041
-  dtps: 6.11391
-  hps: 39.98936
+  dps: 852.33928
+  tps: 697.43202
+  dtps: 5.42833
+  hps: 39.97141
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TalismanofArathor-20071"
  value: {
-  dps: 899.45945
-  tps: 735.30744
-  dtps: 5.43826
-  hps: 39.95207
+  dps: 905.4635
+  tps: 740.22233
+  dtps: 5.4894
+  hps: 40.31295
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TalismanofArathor-21117"
  value: {
-  dps: 899.41245
-  tps: 735.2692
-  dtps: 5.43793
-  hps: 39.8929
+  dps: 905.4155
+  tps: 740.18296
+  dtps: 5.48907
+  hps: 40.25253
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TalismanofArathor-21118"
  value: {
-  dps: 899.36545
-  tps: 735.23097
-  dtps: 5.43759
-  hps: 39.83373
+  dps: 905.3675
+  tps: 740.1436
+  dtps: 5.48873
+  hps: 40.19212
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TalismanofAscendance-22678"
  value: {
-  dps: 913.36453
-  tps: 746.42738
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 919.23337
+  tps: 751.23194
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TalismanofEphemeralPower-18820"
  value: {
-  dps: 908.20087
-  tps: 742.29646
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 914.27814
+  tps: 747.26775
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TaranIcebreaker-2915"
  value: {
-  dps: 896.51573
-  tps: 733.23719
-  dtps: 5.6755
-  hps: 40.33658
+  dps: 901.34061
+  tps: 737.72933
+  dtps: 6.35383
+  hps: 40.29378
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TeachingsoftheFurbolgs"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TheBlackrockSlicer-13285"
  value: {
-  dps: 904.99375
-  tps: 739.66642
-  dtps: 5.50994
-  hps: 40.24126
+  dps: 905.09753
+  tps: 740.21854
+  dtps: 5.89553
+  hps: 40.53304
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TheBurrower'sShell-23558"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TheDarksoul"
  value: {
-  dps: 847.21775
-  tps: 694.11453
-  dtps: 6.51204
-  hps: 41.88718
+  dps: 850.13923
+  tps: 696.40945
+  dtps: 6.03337
+  hps: 42.34874
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TheDefiler'sDetermination"
  value: {
-  dps: 891.16308
-  tps: 728.61773
-  dtps: 5.38443
-  hps: 39.78299
+  dps: 893.17695
+  tps: 730.51212
+  dtps: 5.67587
+  hps: 40.43772
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TheDefiler'sFortitude"
  value: {
-  dps: 888.76564
-  tps: 726.39261
-  dtps: 4.95837
-  hps: 39.77943
+  dps: 891.09502
+  tps: 728.40149
+  dtps: 5.10896
+  hps: 40.43416
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TheDefiler'sIntent"
  value: {
-  dps: 878.45076
-  tps: 718.13977
-  dtps: 4.95771
-  hps: 39.65379
+  dps: 880.44855
+  tps: 719.88238
+  dtps: 5.10829
+  hps: 40.29932
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TheDefiler'sPurpose"
  value: {
-  dps: 891.91382
-  tps: 729.21716
-  dtps: 5.38359
-  hps: 39.63611
+  dps: 894.27118
+  tps: 731.38509
+  dtps: 5.67504
+  hps: 40.28251
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TheDefiler'sResolution"
  value: {
-  dps: 898.04547
-  tps: 734.12254
-  dtps: 5.38393
-  hps: 39.69232
+  dps: 900.58972
+  tps: 736.44048
+  dtps: 5.67537
+  hps: 40.34205
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TheDefiler'sWill"
  value: {
-  dps: 883.0433
-  tps: 722.12034
-  dtps: 5.38359
-  hps: 39.62849
+  dps: 884.92494
+  tps: 723.90769
+  dtps: 5.67504
+  hps: 40.27234
  }
 }
 dps_results: {
@@ -2415,82 +2415,82 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-TheHighlander'sDetermination"
  value: {
-  dps: 891.16308
-  tps: 728.61773
-  dtps: 5.38443
-  hps: 39.78299
+  dps: 893.17695
+  tps: 730.51212
+  dtps: 5.67587
+  hps: 40.43772
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TheHighlander'sFortitude"
  value: {
-  dps: 881.95419
-  tps: 720.94345
-  dtps: 4.95837
-  hps: 39.77536
+  dps: 884.08223
+  tps: 722.79126
+  dtps: 5.10896
+  hps: 40.42755
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TheHighlander'sIntent"
  value: {
-  dps: 878.45076
-  tps: 718.13977
-  dtps: 4.95771
-  hps: 39.65379
+  dps: 880.44855
+  tps: 719.88238
+  dtps: 5.10829
+  hps: 40.29932
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TheHighlander'sPurpose"
  value: {
-  dps: 891.91382
-  tps: 729.21716
-  dtps: 5.38359
-  hps: 39.63611
+  dps: 894.27118
+  tps: 731.38509
+  dtps: 5.67504
+  hps: 40.28251
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TheHighlander'sResolution"
  value: {
-  dps: 898.04547
-  tps: 734.12254
-  dtps: 5.38393
-  hps: 39.69232
+  dps: 900.58972
+  tps: 736.44048
+  dtps: 5.67537
+  hps: 40.34205
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TheHighlander'sResolve"
  value: {
-  dps: 903.71127
-  tps: 738.65191
-  dtps: 5.38159
-  hps: 39.28107
+  dps: 906.24248
+  tps: 740.95592
+  dtps: 5.67304
+  hps: 39.90747
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TheHighlander'sWill"
  value: {
-  dps: 883.0433
-  tps: 722.12034
-  dtps: 5.38359
-  hps: 39.62849
+  dps: 884.92494
+  tps: 723.90769
+  dtps: 5.67504
+  hps: 40.27234
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TheLionHornofStormwind-14557"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TheNeedler-13060"
  value: {
-  dps: 812.94893
-  tps: 671.45758
-  dtps: 6.8724
-  hps: 50.72527
+  dps: 816.3365
+  tps: 674.12063
+  dtps: 6.62771
+  hps: 49.58957
  }
 }
 dps_results: {
@@ -2505,109 +2505,109 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-TheRestrainedEssenceofSapphiron-23046"
  value: {
-  dps: 919.35962
-  tps: 751.22346
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 925.49218
+  tps: 756.23899
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-ThickObsidianBreastplate-22196"
  value: {
-  dps: 895.96452
-  tps: 733.31428
-  dtps: 6.15782
-  hps: 40.24056
+  dps: 898.20764
+  tps: 735.34952
+  dtps: 6.60118
+  hps: 40.28103
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-ThoriumShieldSpike-1704"
  value: {
-  dps: 890.11211
-  tps: 728.4175
-  dtps: 6.10732
-  hps: 40.41094
+  dps: 892.22675
+  tps: 730.27932
+  dtps: 6.21843
+  hps: 40.45093
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-ThornrotTreads-278238"
  value: {
-  dps: 898.85591
-  tps: 735.4602
-  dtps: 6.01821
-  hps: 40.25683
+  dps: 901.35706
+  tps: 737.57924
+  dtps: 6.27243
+  hps: 40.29678
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Thunderbrew'sBootFlask-744"
  value: {
-  dps: 904.20383
-  tps: 738.79444
-  dtps: 5.23012
-  hps: 40.03393
+  dps: 910.04909
+  tps: 744.01186
+  dtps: 5.34118
+  hps: 40.58153
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Thunderstrike-17223"
  value: {
-  dps: 872.33407
-  tps: 714.96813
-  dtps: 5.85915
-  hps: 44.07414
+  dps: 876.31639
+  tps: 719.09484
+  dtps: 6.26076
+  hps: 43.97521
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-ToySoldier-274386"
  value: {
-  dps: 899.15395
-  tps: 734.99599
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.90352
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Treant'sBane-18538"
  value: {
-  dps: 873.35647
-  tps: 717.39371
-  dtps: 6.44432
-  hps: 45.68876
+  dps: 872.63056
+  tps: 716.69476
+  dtps: 6.49321
+  hps: 46.12478
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-TruesilverBreastplate-7939"
  value: {
-  dps: 878.35713
-  tps: 719.199
-  dtps: 6.22126
-  hps: 40.08848
+  dps: 880.49224
+  tps: 721.17529
+  dtps: 6.55393
+  hps: 40.1279
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-UndeadSlayer'sArmor"
  value: {
-  dps: 890.5998
-  tps: 728.85399
-  dtps: 6.05276
-  hps: 40.57921
+  dps: 892.56157
+  tps: 730.40726
+  dtps: 6.04201
+  hps: 40.62197
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Uther'sStrength-11302"
  value: {
-  dps: 901.00611
-  tps: 736.54065
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 907.01644
+  tps: 741.45839
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Vaelorian'sClutches-278264"
  value: {
-  dps: 895.3949
-  tps: 732.66037
-  dtps: 5.97071
-  hps: 40.43272
+  dps: 897.93503
+  tps: 734.67508
+  dtps: 5.95996
+  hps: 40.47393
  }
 }
 dps_results: {
@@ -2622,28 +2622,28 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-VigilanceCharm-18370"
  value: {
-  dps: 903.6606
-  tps: 738.66424
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 909.68243
+  tps: 743.59119
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-VolcanicArmor"
  value: {
-  dps: 827.16031
-  tps: 677.5175
-  dtps: 5.97298
-  hps: 40.57066
+  dps: 829.69156
+  tps: 679.65271
+  dtps: 5.71223
+  hps: 40.14625
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-WarbladeofCaerDarrow-13982"
  value: {
-  dps: 867.81278
-  tps: 710.22401
-  dtps: 5.49884
-  hps: 41.85148
+  dps: 868.68846
+  tps: 711.2987
+  dtps: 5.89543
+  hps: 41.26489
  }
 }
 dps_results: {
@@ -2667,37 +2667,37 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-WarmthofForgiveness-23027"
  value: {
-  dps: 899.20363
-  tps: 734.25912
-  dtps: 3.7004
-  hps: 39.56748
+  dps: 905.19733
+  tps: 739.41292
+  dtps: 4.18248
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Waveslicer-18324"
  value: {
-  dps: 854.09985
-  tps: 700.43136
-  dtps: 5.57251
-  hps: 43.90776
+  dps: 858.91186
+  tps: 704.91347
+  dtps: 6.1239
+  hps: 44.10263
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-WeaknessAnalyzer-272438"
  value: {
-  dps: 905.82003
-  tps: 740.41789
-  dtps: 5.50134
-  hps: 39.57663
+  dps: 911.85556
+  tps: 745.35579
+  dtps: 5.55248
+  hps: 39.92939
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-WeedWhacker-274270"
  value: {
-  dps: 830.50581
-  tps: 681.94903
-  dtps: 5.99437
-  hps: 43.68496
+  dps: 834.31403
+  tps: 685.45165
+  dtps: 6.27859
+  hps: 43.78189
  }
 }
 dps_results: {
@@ -2712,89 +2712,89 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-Witchfury-13051"
  value: {
-  dps: 792.22233
-  tps: 652.00001
-  dtps: 6.82301
-  hps: 44.17373
+  dps: 794.62318
+  tps: 654.01151
+  dtps: 6.3429
+  hps: 44.48802
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-WrathofCenarius-21190"
  value: {
-  dps: 894.13533
-  tps: 730.75287
-  dtps: 5.22165
-  hps: 39.62543
+  dps: 900.87179
+  tps: 736.27597
+  dtps: 5.17776
+  hps: 39.7808
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Wyr'raendor,theRotcleaver-278217"
  value: {
-  dps: 936.45549
-  tps: 765.04221
-  dtps: 5.67737
-  hps: 41.32825
+  dps: 935.9727
+  tps: 764.58637
+  dtps: 5.52879
+  hps: 41.47078
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-X'caliboar-10758"
  value: {
-  dps: 807.78546
-  tps: 662.18653
-  dtps: 5.47671
-  hps: 42.54443
+  dps: 807.18239
+  tps: 661.91493
+  dtps: 5.75823
+  hps: 42.44459
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-ZandalarianHeroBadge-19948"
  value: {
-  dps: 899.15395
-  tps: 735.05892
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 905.1515
+  tps: 739.96645
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-ZandalarianHeroCharm-19950"
  value: {
-  dps: 910.28548
-  tps: 743.96415
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 916.40251
+  tps: 748.96725
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-ZandalarianHeroMedallion-19949"
  value: {
-  dps: 901.65421
-  tps: 737.05913
-  dtps: 5.43609
-  hps: 39.56748
+  dps: 907.56028
+  tps: 741.89347
+  dtps: 5.48723
+  hps: 39.92024
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-ZealotPlate-274651"
  value: {
-  dps: 884.1565
-  tps: 723.83439
-  dtps: 6.21909
-  hps: 39.69306
+  dps: 886.31218
+  tps: 725.82496
+  dtps: 6.55176
+  hps: 39.72978
  }
 }
 dps_results: {
  key: "TestRetribution-Average-Default"
  value: {
-  dps: 922.331
-  tps: 753.68847
-  dtps: 5.60676
-  hps: 41.76093
+  dps: 923.6324
+  tps: 754.78085
+  dtps: 5.64125
+  hps: 41.74687
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Human-default-Default-default-FullBuffs-25.0yards-LongMultiTarget"
  value: {
-  dps: 1547.31894
-  tps: 1264.8237
+  dps: 1550.19259
+  tps: 1267.1983
   dtps: 2.85982
   hps: 26.18222
  }
@@ -2802,88 +2802,88 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-Settings-Human-default-Default-default-FullBuffs-25.0yards-LongSingleTarget"
  value: {
-  dps: 909.4553
-  tps: 743.57194
-  dtps: 5.89217
-  hps: 26.06632
+  dps: 912.87202
+  tps: 745.95396
+  dtps: 5.59586
+  hps: 26.06683
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Human-default-Default-default-FullBuffs-25.0yards-ShortSingleTarget"
  value: {
-  dps: 890.60039
-  tps: 726.46597
+  dps: 889.45261
+  tps: 725.50477
   dtps: 8.16175
-  hps: 26.34641
+  hps: 26.23102
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Human-default-Default-default-NoBuffs-25.0yards-LongMultiTarget"
  value: {
-  dps: 514.75252
-  tps: 411.80202
+  dps: 512.83802
+  tps: 410.27042
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Human-default-Default-default-NoBuffs-25.0yards-LongSingleTarget"
  value: {
-  dps: 354.2998
-  tps: 283.43984
+  dps: 351.43485
+  tps: 281.14788
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Human-default-Default-default-NoBuffs-25.0yards-ShortSingleTarget"
  value: {
-  dps: 412.4478
-  tps: 329.95824
+  dps: 415.56409
+  tps: 332.45127
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Human-default-Default-uw_sor_sof-FullBuffs-25.0yards-LongMultiTarget"
  value: {
-  dps: 1425.13262
-  tps: 1166.43837
+  dps: 1425.67828
+  tps: 1166.94205
   dtps: 2.89399
-  hps: 15.16223
+  hps: 15.14274
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Human-default-Default-uw_sor_sof-FullBuffs-25.0yards-LongSingleTarget"
  value: {
-  dps: 804.79973
-  tps: 658.26471
-  dtps: 6.74881
-  hps: 15.10123
+  dps: 806.12576
+  tps: 659.4011
+  dtps: 6.68403
+  hps: 15.08174
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Human-default-Default-uw_sor_sof-FullBuffs-25.0yards-ShortSingleTarget"
  value: {
-  dps: 780.67188
-  tps: 635.95846
+  dps: 780.42761
+  tps: 635.67663
   dtps: 8.12842
-  hps: 15.08072
+  hps: 15.02227
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Human-default-Default-uw_sor_sof-NoBuffs-25.0yards-LongMultiTarget"
  value: {
-  dps: 483.51356
-  tps: 386.81084
+  dps: 485.17365
+  tps: 388.13892
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Human-default-Default-uw_sor_sof-NoBuffs-25.0yards-LongSingleTarget"
  value: {
-  dps: 308.98301
-  tps: 247.18641
+  dps: 308.7236
+  tps: 246.97888
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Human-default-Default-uw_sor_sof-NoBuffs-25.0yards-ShortSingleTarget"
  value: {
-  dps: 382.65142
-  tps: 306.12114
+  dps: 384.57115
+  tps: 307.65692
  }
 }
 dps_results: {
@@ -2937,103 +2937,103 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-Settings-Undead-default-Default-default-FullBuffs-25.0yards-LongMultiTarget"
  value: {
-  dps: 1547.0711
-  tps: 1264.78866
+  dps: 1549.52161
+  tps: 1266.88593
   dtps: 2.93816
-  hps: 41.22253
+  hps: 41.16407
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Undead-default-Default-default-FullBuffs-25.0yards-LongSingleTarget"
  value: {
-  dps: 914.01444
-  tps: 747.58425
-  dtps: 6.05176
-  hps: 40.41094
+  dps: 916.52318
+  tps: 749.5736
+  dtps: 6.04101
+  hps: 40.45093
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Undead-default-Default-default-FullBuffs-25.0yards-ShortSingleTarget"
  value: {
-  dps: 892.96051
-  tps: 728.55909
+  dps: 893.11383
+  tps: 728.61883
   dtps: 8.39678
-  hps: 39.23817
+  hps: 38.82898
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Undead-default-Default-default-NoBuffs-25.0yards-LongMultiTarget"
  value: {
-  dps: 509.83052
-  tps: 407.86441
-  hps: 7.2695
+  dps: 511.9227
+  tps: 409.53816
+  hps: 7.378
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Undead-default-Default-default-NoBuffs-25.0yards-LongSingleTarget"
  value: {
-  dps: 348.90582
-  tps: 279.12466
-  hps: 7.4865
+  dps: 349.91786
+  tps: 279.93429
+  hps: 7.595
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Undead-default-Default-default-NoBuffs-25.0yards-ShortSingleTarget"
  value: {
-  dps: 413.75567
-  tps: 331.00453
-  hps: 7.32375
+  dps: 416.96115
+  tps: 333.56892
+  hps: 7.64925
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Undead-default-Default-uw_sor_sof-FullBuffs-25.0yards-LongMultiTarget"
  value: {
-  dps: 1420.39054
-  tps: 1162.82902
+  dps: 1424.7165
+  tps: 1166.38238
   dtps: 2.97233
-  hps: 28.5777
+  hps: 27.97063
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Undead-default-Default-uw_sor_sof-FullBuffs-25.0yards-LongSingleTarget"
  value: {
-  dps: 806.63755
-  tps: 660.4016
-  dtps: 6.80204
-  hps: 28.5106
+  dps: 809.50875
+  tps: 662.68552
+  dtps: 6.89707
+  hps: 28.78643
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Undead-default-Default-uw_sor_sof-FullBuffs-25.0yards-ShortSingleTarget"
  value: {
-  dps: 783.56531
-  tps: 638.84895
+  dps: 783.20437
+  tps: 638.46462
   dtps: 8.36345
-  hps: 29.16138
+  hps: 29.10749
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Undead-default-Default-uw_sor_sof-NoBuffs-25.0yards-LongMultiTarget"
  value: {
-  dps: 473.05128
-  tps: 378.44102
-  hps: 6.8355
+  dps: 472.56661
+  tps: 378.05328
+  hps: 6.944
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Undead-default-Default-uw_sor_sof-NoBuffs-25.0yards-LongSingleTarget"
  value: {
-  dps: 309.29296
-  tps: 247.43437
-  hps: 6.78125
+  dps: 309.09926
+  tps: 247.27941
+  hps: 6.8355
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Undead-default-Default-uw_sor_sof-NoBuffs-25.0yards-ShortSingleTarget"
  value: {
-  dps: 384.3605
-  tps: 307.4884
-  hps: 7.32375
+  dps: 386.16454
+  tps: 308.93163
+  hps: 7.161
  }
 }
 dps_results: {
@@ -3090,9 +3090,9 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-SwitchInFrontOfTarget-Default"
  value: {
-  dps: 795.70298
-  tps: 650.87167
-  dtps: 5.41712
-  hps: 36.16289
+  dps: 790.71446
+  tps: 647.13475
+  dtps: 5.57234
+  hps: 35.83113
  }
 }

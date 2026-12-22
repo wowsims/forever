@@ -118,7 +118,7 @@ func TestEnchantSpeedFollowsTheEnchantedItem(t *testing.T) {
 }
 
 func TestEquipSpeedAppliesPerItem(t *testing.T) {
-	const hastedAxeID, plainAxeID, helmID, legsID, rapidityID int32 = 990611, 990612, 990613, 990614, 990615
+	const hastedAxeID, plainAxeID, helmID, legsID, attackSpeedID int32 = 990611, 990612, 990613, 990614, 990615
 
 	haste := func(melee, ranged, spell float64) []float64 {
 		pseudoStats := make([]float64, stats.PseudoStatsLen)
@@ -146,7 +146,7 @@ func TestEquipSpeedAppliesPerItem(t *testing.T) {
 			{Id: helmID, Name: "Test Speed Helm", Type: proto.ItemType_ItemTypeHead, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}}},
 			{Id: legsID, Name: "Test Speed Legs", Type: proto.ItemType_ItemTypeLegs, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}}},
 		},
-		Enchants: []*proto.SimEnchant{{EffectId: rapidityID, Name: "Test 2543 Arcanum of Rapidity", UnitStats: &proto.UnitStats{PseudoStats: haste(1, 1, 0)}}},
+		Enchants: []*proto.SimEnchant{{EffectId: attackSpeedID, Name: "Test Attack Speed", UnitStats: &proto.UnitStats{PseudoStats: haste(1, 1, 0)}}},
 	})
 
 	items := func(head, legs, mainHand *proto.ItemSpec) []*proto.ItemSpec {
@@ -213,14 +213,14 @@ func TestEquipSpeedAppliesPerItem(t *testing.T) {
 	})
 
 	t.Run("the same enchant on two items applies twice", func(t *testing.T) {
-		rapidHelm := &proto.ItemSpec{Id: helmID, Enchant: rapidityID}
-		rapidLegs := &proto.ItemSpec{Id: legsID, Enchant: rapidityID}
-		sim, character := newSim(items(rapidHelm, rapidLegs, plainAxe), items(&proto.ItemSpec{}, legs, &proto.ItemSpec{}))
-		check("arcanum on head and legs", &character.Unit, 1.01*1.01, 1.01*1.01)
+		hastedHelm := &proto.ItemSpec{Id: helmID, Enchant: attackSpeedID}
+		hastedLegs := &proto.ItemSpec{Id: legsID, Enchant: attackSpeedID}
+		sim, character := newSim(items(hastedHelm, hastedLegs, plainAxe), items(&proto.ItemSpec{}, legs, &proto.ItemSpec{}))
+		check("enchant on head and legs", &character.Unit, 1.01*1.01, 1.01*1.01)
 		sim.CurrentTime = -time.Second // Armor slots swap before the pull only.
 		character.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Swap1, false)
-		check("legs arcanum swapped off", &character.Unit, 1.01, 1.01)
+		check("legs enchant swapped off", &character.Unit, 1.01, 1.01)
 		character.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Main, false)
-		check("legs arcanum swapped back on", &character.Unit, 1.01*1.01, 1.01*1.01)
+		check("legs enchant swapped back on", &character.Unit, 1.01*1.01, 1.01*1.01)
 	})
 }
