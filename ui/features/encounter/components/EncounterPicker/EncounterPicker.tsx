@@ -29,7 +29,7 @@ export interface EncounterPickerViewProps {
 export const EncounterPickerView = ({ duration, execute, preset, allies, minBaseDamage, conditions, targetInputs }: EncounterPickerViewProps) => (
 	// Wide enough, the timing and the targets sit beside the conditions.
 	<div className="@container" data-testid="encounter-picker-root">
-		<div className="grid gap-x-8 gap-y-4 @xl:grid-cols-2">
+		<div className="grid gap-x-section gap-y-4 @xl:grid-cols-2">
 			<div className="flex min-w-0 flex-col gap-4">
 				<FieldSection title={i18n.t('settings_tab.encounter.groups.timing')} testId="encounter-timing">
 					<FieldGrid columns={2}>

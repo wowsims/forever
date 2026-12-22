@@ -116,27 +116,27 @@ const CharacterBlocks = () => {
 	);
 };
 
-// The fight, and beside it the tank inputs over its targets, each one's level, mob type and defenses.
-// The tank inputs come first, so a long list of targets does not push them down the page.
+// The fight across the row, and under it the tank inputs beside the targets, which take the whole row without them.
+// The tank inputs come first, so a long list of targets does not push them down the page where the two stack.
 const EncounterBlocks = () => {
 	const host = useSimHost();
 	const config = useSpecConfig();
 	const { encounter } = splitOtherInputs(config.otherInputs.inputs);
 
 	return (
-		<>
+		<TabPanelColumns.Col>
 			<ContentBlock rootDataAttributes={{ 'data-block': 'encounter-settings' }} config={{ header: { title: i18n.t('settings_tab.encounter.title') } }}>
 				<EncounterPicker />
 			</ContentBlock>
-			<TabPanelColumns.Col>
+			<div className="grid grid-cols-auto-fit-220 gap-section max-lg:flex max-lg:flex-col">
 				{encounter.length > 0 && <TankSettings inputs={encounter} />}
 				<ContentBlock
 					rootDataAttributes={{ 'data-block': 'targets-settings' }}
 					config={{ header: { title: i18n.t('settings_tab.encounter.groups.targets') } }}>
 					<TargetsPicker encounter={host.sim.encounter} />
 				</ContentBlock>
-			</TabPanelColumns.Col>
-		</>
+			</div>
+		</TabPanelColumns.Col>
 	);
 };
 

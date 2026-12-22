@@ -45,7 +45,10 @@ const CardContent = ({ card, open }: { card: SettingsCardView; open: boolean }) 
 	</>
 );
 
-/** A summary card per settings group, as the tabs of a `Tabs.Root` whose value is the open card. */
+/**
+ * A summary card per settings group, as the tabs of a `Tabs.Root` whose value is the open card. From `xxl` up the last
+ * card is as wide as the presets column under it, which `TabPanelColumns` gives 1.25 parts to the left column's 4.
+ */
 export const SettingsCards = ({ cards, open }: SettingsCardsProps) => (
 	<Tabs.List className="ui-settings-cards" aria-label={i18n.t('settings_tab.cards.label')} activateOnFocus>
 		{cards.map(card => (

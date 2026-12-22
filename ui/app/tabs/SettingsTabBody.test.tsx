@@ -240,7 +240,7 @@ describe('SettingsTabBody tank inputs', () => {
 		expect(rowsOf('other-settings', [OtherInputs.InputDelay, OtherInputs.InFrontOfTarget])).toHaveLength(2);
 	});
 
-	it('puts the Tank block over the targets, in their column', async () => {
+	it('puts the Tank block before the targets, in one row with them', async () => {
 		const { sim } = await setup(PROTECTION_WARRIOR, false, Spec.SpecProtectionWarrior);
 		await openCard('Encounter');
 		act(() => sim.applyDefaults(true, false));
