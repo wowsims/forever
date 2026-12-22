@@ -90,6 +90,15 @@ make simdb
 # This is what you will use most of the time for generation
 make db
 
+# Checks every outside source and takes what is new, without a WoW install: the game build on Blizzard's CDN, the newest
+# hotfixes, QuestieDB and AllTheThings. Then regenerates everything built from them. If an item source fails, the rest
+# still updates and the command ends in an error. The Update DB workflow does the same and opens a pull request.
+make update
+# The items and the base stats, with the spell data as committed
+make update CLASSES=none SHARED=0
+# QuestieDB and AllTheThings alone. Needs tools/database/wowsims.db, and make db then gives the sources to the items
+make sources
+
 # Same as make db but from the PTR install, and WOW_DIR applies the same way
 # Uses tools/database/ptr-generator-settings.json for settings
 make ptrdb

@@ -26,13 +26,14 @@ import (
 
 // To do a full re-scrape, delete the previous output file first.
 // go run ./tools/database/gen_db -outDir=assets -gen=atlasloot
-// go run ./tools/database/gen_db -outDir=assets -gen=questie
+// go run ./tools/database/gen_db -outDir=assets -gen=sources -latest
 // go run ./tools/database/gen_db -outDir=assets -gen=db
 // go run ./tools/database/gen_db -outDir=assets -gen=tooltips
 
 var outDir = flag.String("outDir", "assets", "Path to output directory for writing generated .go files.")
-var genAsset = flag.String("gen", "", "Asset to generate. Valid values are 'db', 'tooltips', 'atlasloot', 'questie' and 'go-to-ts'")
+var genAsset = flag.String("gen", "", "Asset to generate. Valid values are 'db', 'tooltips', 'atlasloot', 'sources' and 'go-to-ts'")
 var dbPath = flag.String("dbPath", "./tools/database/wowsims.db", "Location of the wowsims.db file produced by tools/db2tool")
+var latest = flag.Bool("latest", false, "With -gen=sources, take the newest QuestieDB release and AllTheThings commit in place of the pinned ones")
 var classes = flag.String("classes", "", "Write the talent files of these classes only (comma-separated package names, all or none, as gen_spelldata -classes); the item database is always written")
 
 func main() {
@@ -75,7 +76,7 @@ func main() {
 		db := database.ReadAtlasLootData(helper)
 		db.WriteJson(fmt.Sprintf("%s/atlasloot_db.json", inputsDir))
 		return
-	} else if *genAsset == "questie" {
+	} else if *genAsset == "sources" {
 		helper, err := database.NewDBHelper()
 		if err != nil {
 			log.Fatalf("failed to initialize database: %v", err)
@@ -86,9 +87,9 @@ func main() {
 		if err != nil {
 			log.Fatalf("failed to load the NPC placement: %v", err)
 		}
-		questieDB, questieQuests := database.ReadQuestieData(placement)
-		questieDB.WriteJson(fmt.Sprintf("%s/questie_db.json", inputsDir))
-		database.WriteQuestieQuests(fmt.Sprintf("%s/questie_quests.json", inputsDir), questieQuests)
+		if err := database.UpdateSources(inputsDir, placement, *latest); err != nil {
+			log.Fatalf("item sources: %v", err)
+		}
 		return
 	} else if *genAsset == "tooltips" {
 		// The tooltips alone, which -gen=db writes too: the parser reads the spells, their effects and the enchants
@@ -155,6 +156,7 @@ func main() {
 		factionNames    map[int32]string
 		atlaslootDB     *database.WowDatabase
 		questieDB       *database.WowDatabase
+		allTheThingsDB  *database.WowDatabase
 		questieQuests   map[int32]*database.QuestieQuest
 		raidZoneMaps    map[int32]int32
 		spellReagents   map[int32][]int32
@@ -183,8 +185,12 @@ func main() {
 		return nil
 	})
 	g.Go(func() error {
-		questieDB = database.ReadDatabaseFromJson(tools.ReadFile(fmt.Sprintf("%s/questie_db.json", inputsDir)))
-		questieQuests = database.ReadQuestieQuests(fmt.Sprintf("%s/questie_quests.json", inputsDir))
+		questieDB = database.ReadDatabaseFromJson(tools.ReadFile(fmt.Sprintf("%s/%s", inputsDir, database.QuestieFile)))
+		questieQuests = database.ReadQuestieQuests(fmt.Sprintf("%s/%s", inputsDir, database.QuestieQuestsFile))
+		return nil
+	})
+	g.Go(func() error {
+		allTheThingsDB = database.ReadDatabaseFromJson(tools.ReadFile(fmt.Sprintf("%s/%s", inputsDir, database.AllTheThingsFile)))
 		return nil
 	})
 	g.Go(func() (err error) { raidZoneMaps, err = database.LoadRaidZoneMaps(helper); return })
@@ -209,8 +215,10 @@ func main() {
 		log.Fatal(err)
 	}
 	pruneAtlasLootDrops(atlaslootDB, raidZones, areaNames)
-	database.PruneQuestieSources(questieDB, raidZones, dungeonZones, areaNames)
-	database.ApplyQuestZones(questieDB, questieQuests, areaNames)
+	for _, sources := range []*database.WowDatabase{questieDB, allTheThingsDB} {
+		database.PruneZonelessSources(sources, raidZones, dungeonZones, areaNames)
+		database.ApplyQuestZones(sources, questieQuests, areaNames)
+	}
 
 	// The presets carry the tables this binary was built with, so they take the rows just read.
 	expectedStatMods, err := database.LoadExpectedStatMods(helper)
@@ -268,6 +276,10 @@ func main() {
 		}
 	}
 	database.AppendQuestieSources(db, questieDB)
+	database.FillAllTheThingsSources(db, allTheThingsDB)
+	if err := database.CheckLinksAllTheThingsHolds(db, allTheThingsDB); err != nil {
+		log.Fatal(err)
+	}
 
 	consumableRoutes := map[int]*database.ConsumableRouting{}
 	for _, consumable := range consumables {
@@ -301,11 +313,12 @@ func main() {
 		database.InferPvpSource(item)
 	}
 	sourceInputs := database.ItemSourceInputs{
-		Crafted: craftingSources,
-		Rep:     repSources,
-		Atlas:   atlaslootDB,
-		Questie: questieDB,
-		Learned: learnedSpells,
+		Crafted:      craftingSources,
+		Rep:          repSources,
+		Atlas:        atlaslootDB,
+		Questie:      questieDB,
+		AllTheThings: allTheThingsDB,
+		Learned:      learnedSpells,
 	}
 	database.AddEnchantSources(db.Enchants, sourceInputs)
 	if err := database.CheckEnchantTrainers(db.Enchants, sourceInputs); err != nil {
@@ -422,8 +435,8 @@ func main() {
 	db.MergeZones(atlasDBProto.Zones)
 	db.MergeNpcs(atlasDBProto.Npcs)
 	// The UI looks up every zone and NPC in db.json, the leftovers' as well.
-	database.AddSourceZonesAndNpcs(db, db, areaNames, questieDB)
-	database.AddSourceZonesAndNpcs(db, leftovers, areaNames, questieDB)
+	database.AddSourceZonesAndNpcs(db, db, areaNames, questieDB, allTheThingsDB)
+	database.AddSourceZonesAndNpcs(db, leftovers, areaNames, questieDB, allTheThingsDB)
 	if err := database.LoadZoneAreas(db, helper); err != nil {
 		log.Fatal(err)
 	}
