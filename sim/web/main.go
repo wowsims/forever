@@ -110,6 +110,7 @@ func updateOnStartup() {
 }
 
 func main() {
+	defer errorreport.OnExit()
 	if Version == "" {
 		Version = "development"
 	}
@@ -328,7 +329,7 @@ func (s *server) handleAsyncAPI(w http.ResponseWriter, r *http.Request) {
 
 	msg := handler.msg()
 	if err := googleProto.Unmarshal(body, msg); err != nil {
-		message := fmt.Sprintf("Failed to parse %s request: %s (%s)", endpoint, err.Error(), protoParsePreview(body))
+		message := fmt.Sprintf("Failed to parse %s request: %s\n(%s)", endpoint, err.Error(), protoParsePreview(body))
 		log.Print(message)
 		outcome := &proto.ErrorOutcome{Message: message}
 		errorreport.SimError(outcome)

@@ -80,11 +80,10 @@ depends on the checkout's `HEAD` and `index`, so a commit or checkout rebuilds i
 
 ## Error reports
 
-`ui/tracking/sentry_init.ts` starts Sentry, and only in a bundle built with `VITE_SENTRY_ENVIRONMENT`, which CI sets. A
-local build sends nothing. To send reports from one, set `VITE_SENTRY_DSN` for the page and `SENTRY_DSN` for the Go
-server. The page inside the released binary asks the server's `/version` for its DSN first, so `DO_NOT_TRACK=1` turns
-both off. CI's secret `SENTRY_AUTH_TOKEN` makes `vite.config.mts` upload source maps. A reusable workflow gets it only
-when its caller passes it.
+`ui/tracking/sentry_init.ts` starts Sentry in a site CI built, which sets `VITE_SENTRY_ENVIRONMENT`. A local site build
+and `go run` send nothing. To send reports from them, set `VITE_SENTRY_DSN` for the page and `SENTRY_DSN` for the Go
+server. A `make release` binary reports as the newest tag. The page inside a released binary asks the server's
+`/version` for its DSN first, so `DO_NOT_TRACK=1` turns both off.
 
 ## Running real sims
 

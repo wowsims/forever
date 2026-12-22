@@ -57,7 +57,7 @@ func simMain(cmd *cobra.Command, args []string) {
 
 	if finalResult.GetError() != nil {
 		errorreport.SimError(finalResult.Error)
-		// log.Fatalf below ends the process.
+		// A log.Fatalf below would skip the flush in main.
 		errorreport.Flush()
 	}
 

@@ -20,11 +20,11 @@ Links for latest Sim build:
 
 The sim updates itself to the newest release when it starts. Start it with `-nvc` to turn that off.
 
-The site, the downloaded sim and `wowsimcli` send crash reports, logged errors and a sample of page and request timings to [Sentry](https://sentry.io), without your sim links or your IP address. To turn it off for the downloaded sim and `wowsimcli`, set the environment variable `DO_NOT_TRACK=1` before you start them. Development builds (`npm run dev`, `go run`) send nothing.
-
 Then unzip the downloaded file, then open the unzipped file to open the sim in your browser!
 
 Alternatively, you can choose from a specific relase on the [Releases](https://github.com/wowsims/forever/releases) page and click the suitable link under "Assets"
+
+The site, the downloaded sim and `wowsimcli` send crash reports, logged warnings and errors, and a sample of timings to [Sentry](https://sentry.io). They leave out your sim links and your IP address. To turn this off for the downloaded sim and `wowsimcli`, set the environment variable `DO_NOT_TRACK=1` before you start them.
 
 ## Documentation
 

@@ -189,7 +189,7 @@ export default defineConfig(({ command, mode }) => {
 				// Type-checking during build is redundant: the makefile runs `tsc --noEmit` right before `vite build`.
 				enableBuild: false,
 			}),
-			// Last, so it sees the finished chunks. The maps go to Sentry and never into the output.
+			// The maps go to Sentry and never into the output.
 			!!sentryAuthToken &&
 				import('@sentry/vite-plugin').then(({ sentryVitePlugin }) =>
 					sentryVitePlugin({

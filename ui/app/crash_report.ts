@@ -51,7 +51,7 @@ export async function reportSimCrash(error: any, ctx: CrashReportContext): Promi
 		return;
 	}
 
-	reportSimError(error, errorStr, ctx.getLastUsedRngSeed());
+	reportSimError(error, ctx.getLastUsedRngSeed());
 
 	if (!ISSUES_REPO) {
 		alert(errorStr);

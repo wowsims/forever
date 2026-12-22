@@ -47,13 +47,22 @@ func Init(component, version string) error {
 	if isRelease(version) {
 		environment, sampleRate = "native", 0.1
 	}
+	off := &sentry.KeyValueCollectionBehavior{Mode: sentry.CollectionOff}
 	return sentry.Init(sentry.ClientOptions{
 		Dsn:         dsn,
 		Release:     version,
 		Environment: environment,
 		Tags:        map[string]string{"component": component, "runtime": "native"},
 		// Unset, the SDK sends the machine's host name.
-		ServerName:    component,
+		ServerName: component,
+		// A kind left out here is collected.
+		DataCollection: &sentry.DataCollection{
+			UserInfo:    sentry.Set(false),
+			Cookies:     off,
+			HTTPHeaders: &sentry.HeaderCollectionConfig{Request: off, Response: off},
+			HTTPBodies:  []sentry.BodyType{},
+			QueryParams: off,
+		},
 		EnableTracing: true,
 		// Only the API calls: the page's files are plain reads, and a running sim is polled every 50 ms.
 		TracesSampler: func(ctx sentry.SamplingContext) float64 {
@@ -72,12 +81,9 @@ func Flush() {
 
 // Deferred first in main: reports the panic that ends it and lets it go on, and sends what is queued.
 func OnExit() {
-	r := recover()
-	if r != nil {
+	defer Flush()
+	if r := recover(); r != nil {
 		sentry.CurrentHub().Recover(r)
-	}
-	Flush()
-	if r != nil {
 		panic(r)
 	}
 }
