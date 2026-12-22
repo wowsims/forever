@@ -278,6 +278,8 @@ export interface SpecConfigData<SpecType extends Spec> extends PlayerConfig<Spec
 	requiredTalentRows?: number[];
 	epStats: Array<Stat>;
 	epPseudoStats?: Array<PseudoStat>;
+	// Seconds between the main-hand swings of the spec's druid form, the speed flat weapon damage counts at.
+	formSwingSpeed?: number;
 	consumableStats?: Array<Stat>;
 	consumablesAtAnyLevel?: ReadonlyArray<number>;
 	// Per-spec override for the default EP ratios. It must be exactly numEpRatios long.
@@ -1256,9 +1258,10 @@ export class Player<SpecType extends Spec> {
 		return ep + enchantWeaponDamageEP(enchant, epPerWeaponDamage);
 	}
 
-	// What a point of damage on each hit of the slot's weapon is worth.
+	// What a point of damage on each hit of the slot's weapon is worth. A form's paw swings at the form's speed.
 	computeWeaponDamageEP(slot: ItemSlot, weaponSpeed: number): number {
-		return this.computeStatsEP(weaponDamageStatsBySlot(1, weaponSpeed, slot));
+		const formSpeed = slot === ItemSlot.ItemSlotMainHand ? this.getSpecConfig().formSwingSpeed : undefined;
+		return this.computeStatsEP(weaponDamageStatsBySlot(1, formSpeed ?? weaponSpeed, slot));
 	}
 
 	isEnchantRelevant(enchant: Enchant): boolean {

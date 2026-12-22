@@ -18,6 +18,7 @@ const computeEnchantEP = (enchant: Enchant, slot?: ItemSlot, weapon?: Item | nul
 	const player = {
 		enchantEPCache: new Map<number, number>(),
 		computeStatsEP: (stats: Stats) => stats.computeEP(epWeights, epChannels),
+		getSpecConfig: () => ({}),
 	} as unknown as Player<any>;
 	const epPerWeaponDamage = slot === undefined ? 0 : Player.prototype.computeWeaponDamageEP.call(player, slot, weapon?.weaponSpeed ?? 0);
 	return Player.prototype.computeEnchantEP.call(player, enchant, epPerWeaponDamage);

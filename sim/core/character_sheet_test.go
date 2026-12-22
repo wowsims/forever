@@ -684,3 +684,27 @@ func TestAreaStatsJoinTheStatsAtTheReset(t *testing.T) {
 	swapOnly.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Swap1, false)
 	wantStats("swapped on from the swap set", swapOnly, withBonus)
 }
+
+// The stat sweep reads each hand's speed off the sheet and drops the steps that take it below 0.
+func TestSheetShowsEachHandsWeaponSpeed(t *testing.T) {
+	for _, hands := range []struct{ mainHand, offHand, ranged int32 }{
+		{WeaponTestSwordID, WeaponTestDaggerID, WeaponTestBowID},
+		{WeaponTestSwordID, 0, 0},
+	} {
+		_, character := NewWeaponTestSim(t, proto.Race_RaceUndead, WeaponTestSlots(hands.mainHand, hands.offHand, hands.ranged), nil, nil)
+		want := map[proto.PseudoStat]float64{proto.PseudoStat_PseudoStatMainHandWeaponSpeed: GetItemByID(hands.mainHand).SwingSpeed}
+		if hands.offHand != 0 {
+			want[proto.PseudoStat_PseudoStatOffHandWeaponSpeed] = GetItemByID(hands.offHand).SwingSpeed
+		}
+		if hands.ranged != 0 {
+			want[proto.PseudoStat_PseudoStatRangedAttacksPerSecond] = 1 / GetItemByID(hands.ranged).SwingSpeed
+		}
+		pseudoStats := character.GetPseudoStatsProto()
+		for _, hand := range weaponHands {
+			pseudoStat := proto.PseudoStat(hand.speed.PseudoStatIdx())
+			if !WithinToleranceFloat64(want[pseudoStat], pseudoStats[pseudoStat], 1e-9) {
+				t.Errorf("%+v: %s %v, want %v", hands, pseudoStat, pseudoStats[pseudoStat], want[pseudoStat])
+			}
+		}
+	}
+}
