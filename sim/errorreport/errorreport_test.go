@@ -1,8 +1,16 @@
 package errorreport
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"os"
+	"path/filepath"
+	"strings"
 	"testing"
+
+	"github.com/getsentry/sentry-go"
+	"github.com/wowsims/forever/sim/selfupdate"
 )
 
 func TestDSN(t *testing.T) {
@@ -32,5 +40,38 @@ func TestDSN(t *testing.T) {
 				t.Errorf("DSN(%q) = %q, want %q", test.version, got, test.want)
 			}
 		})
+	}
+}
+
+func TestUpdateError(t *testing.T) {
+	transport := &sentry.MockTransport{}
+	if err := sentry.Init(sentry.ClientOptions{Dsn: "https://key@example.com/1", Transport: transport}); err != nil {
+		t.Fatal(err)
+	}
+	home := filepath.Join(t.TempDir(), "PlayerName")
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	executable, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	UpdateError("apply", fmt.Errorf("%w: read-only", selfupdate.ErrNotWritable))
+	UpdateError("apply", fmt.Errorf("downloading: %w", context.Canceled))
+	if n := len(transport.Events()); n != 0 {
+		t.Fatalf("%d reports for a read-only folder and a closed page, want none", n)
+	}
+
+	UpdateError("apply", errors.New("rename "+executable+" "+filepath.Join(home, "sim")+": file busy"))
+	events := transport.Events()
+	if len(events) != 1 {
+		t.Fatalf("%d reports for a failed update, want 1", len(events))
+	}
+	message := events[0].Exception[0].Value
+	if strings.Contains(message, "PlayerName") || strings.Contains(message, filepath.Dir(executable)) {
+		t.Errorf("the report holds a local folder: %s", message)
+	}
+	if !strings.Contains(message, "file busy") {
+		t.Errorf("the report lost its cause: %s", message)
 	}
 }

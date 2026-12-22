@@ -3,13 +3,17 @@
 package errorreport
 
 import (
+	"context"
+	"errors"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
 
 	"github.com/getsentry/sentry-go"
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/selfupdate"
 )
 
 // Public by design: it only lets a holder send events. ui/tracking/sentry_init.ts holds the same one.
@@ -110,4 +114,28 @@ func SimError(outcome *proto.ErrorOutcome) {
 	event.Fingerprint = fingerprint
 	event.Exception = []sentry.Exception{{Type: "SimError", Value: message}}
 	sentry.CaptureEvent(event)
+}
+
+// Reports a self-update that failed at step, "apply" or "restart". A folder the user cannot write to and a page closed
+// during the update are not failures of ours.
+func UpdateError(step string, err error) {
+	if errors.Is(err, selfupdate.ErrNotWritable) || errors.Is(err, context.Canceled) {
+		return
+	}
+	event := sentry.NewEvent()
+	event.Level = sentry.LevelError
+	event.Fingerprint = []string{"update", step}
+	event.Exception = []sentry.Exception{{Type: "UpdateError", Value: step + ": " + withoutLocalPaths(err.Error())}}
+	sentry.CaptureEvent(event)
+}
+
+// The executable's folder and the home folder can hold the user's name.
+func withoutLocalPaths(message string) string {
+	if executable, err := os.Executable(); err == nil {
+		message = strings.ReplaceAll(message, filepath.Dir(executable), "<folder>")
+	}
+	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		message = strings.ReplaceAll(message, home, "<home>")
+	}
+	return message
 }

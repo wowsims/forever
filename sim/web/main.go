@@ -99,12 +99,14 @@ func updateOnStartup() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 	if err := updater.Apply(ctx, rel); err != nil {
+		errorreport.UpdateError("apply", err)
 		fmt.Printf("Could not update: %s\n", err)
 		fmt.Print(notice)
 		return
 	}
 	fmt.Printf("Updated to %s, restarting.\n", rel.Tag)
 	if err := updater.Restart(os.Args[1:]); err != nil {
+		errorreport.UpdateError("restart", err)
 		fmt.Printf("Could not restart: %s\n\tStart the simulator again to run %s.\n", err, rel.Tag)
 	}
 }
@@ -126,6 +128,8 @@ func main() {
 	fmt.Printf("Version: %s\n", Version)
 	if err := errorreport.Init("server", Version); err != nil {
 		log.Printf("Error reporting is unavailable: %s", err)
+	} else if errorreport.DSN(Version) != "" {
+		fmt.Println("Error reports are on. Set DO_NOT_TRACK=1 to turn them off.")
 	}
 	if u, err := selfupdate.ForExecutable("wowsimforever", Version); err != nil {
 		log.Printf("Self-update is unavailable: %s", err)
@@ -566,7 +570,9 @@ func handleUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err == nil {
-		err = updater.Apply(ctx, rel)
+		if err = updater.Apply(ctx, rel); err != nil {
+			errorreport.UpdateError("apply", err)
+		}
 	}
 	if err != nil {
 		updating.Unlock()
@@ -585,6 +591,8 @@ func handleUpdate(w http.ResponseWriter, r *http.Request) {
 		httpServer.Close()
 		errorreport.Flush()
 		if err := updater.Restart(restartArgs(os.Args[1:])); err != nil {
+			errorreport.UpdateError("restart", err)
+			errorreport.Flush()
 			log.Printf("Could not restart: %s. Start the simulator again to run %s.", err, rel.Tag)
 			os.Exit(1)
 		}

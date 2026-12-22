@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
+	"github.com/wowsims/forever/sim/errorreport"
 	"github.com/wowsims/forever/sim/selfupdate"
 )
 
@@ -38,6 +39,7 @@ func newUpdateCommand(version string) *cobra.Command {
 			}
 			fmt.Printf("Updating wowsimcli %s -> %s...\n", version, rel.Tag)
 			if err := updater.Apply(ctx, rel); err != nil {
+				errorreport.UpdateError("apply", err)
 				if errors.Is(err, selfupdate.ErrNotWritable) {
 					return fmt.Errorf("%w; download %s from %s instead", err, rel.Tag, rel.URL)
 				}

@@ -4,6 +4,7 @@ package reforgeoptimizer
 
 import (
 	"math"
+	"strings"
 	"testing"
 
 	"github.com/wowsims/forever/sim/core"
@@ -26,6 +27,7 @@ const (
 	armorScalingNeckID
 	hitRatingWristID
 	holyHitWristID
+	agilityAndStrengthWristID
 )
 
 const (
@@ -44,6 +46,8 @@ func addFixtureEnchants() {
 	crit[proto.PseudoStat_PseudoStatRangedCritPercent] = 1
 	holyHit := make([]float64, len(proto.PseudoStat_name))
 	holyHit[proto.PseudoStat_PseudoStatSchoolHitPercentHoly] = 1
+	agilityAndStrength := stat(proto.Stat_StatAgility, 7)
+	agilityAndStrength[proto.Stat_StatStrength] = 7
 	core.AddToDatabase(&proto.SimDatabase{Enchants: []*proto.SimEnchant{
 		{EffectId: agilityWristID, Type: proto.ItemType_ItemTypeWrist, UnitStats: &proto.UnitStats{Stats: stat(proto.Stat_StatAgility, 7)}},
 		{EffectId: strengthWristID, Type: proto.ItemType_ItemTypeWrist, UnitStats: &proto.UnitStats{Stats: stat(proto.Stat_StatStrength, 7)}},
@@ -54,6 +58,7 @@ func addFixtureEnchants() {
 		{EffectId: critShoulderID, Type: proto.ItemType_ItemTypeShoulder, UnitStats: &proto.UnitStats{Stats: stat(proto.Stat_StatAttackPower, critShoulderAP), PseudoStats: crit}},
 		{EffectId: hitRatingWristID, Type: proto.ItemType_ItemTypeWrist, UnitStats: &proto.UnitStats{Stats: stat(proto.Stat_StatHitRating, core.HitRatingPerHitPercent)}},
 		{EffectId: holyHitWristID, Type: proto.ItemType_ItemTypeWrist, UnitStats: &proto.UnitStats{PseudoStats: holyHit}},
+		{EffectId: agilityAndStrengthWristID, Type: proto.ItemType_ItemTypeWrist, UnitStats: &proto.UnitStats{Stats: agilityAndStrength}},
 	}})
 }
 
@@ -148,6 +153,23 @@ func TestOptimizeLeavesASlotEmptyWhenEveryCandidateBreaksACap(t *testing.T) {
 	capAgilityAtTheSheet(t, request)
 	if got := slotEnchant(optimize(t, request), proto.ItemSlot_ItemSlotWrist); got != 0 {
 		t.Errorf("wrist enchant %d, want none", got)
+	}
+}
+
+// Only the one enchant reaches the Agility target, and it breaks the Strength ceiling.
+func TestOptimizeAsksForOtherCapsWhenNoneFit(t *testing.T) {
+	addFixtureEnchants()
+	request := enchantRequest(protectionWarriorRaid("preraid"), agilityOverStrength, wrist(agilityAndStrengthWristID))
+	sheet := sheetStats(t, request.Raid).Stats
+	request.Settings.StatCaps = &proto.UnitStats{Stats: make([]float64, len(proto.Stat_name))}
+	request.Settings.StatCaps.Stats[proto.Stat_StatAgility] = sheet[stats.Agility] + 5
+	request.Settings.StatCaps.Stats[proto.Stat_StatStrength] = sheet[stats.Strength]
+	request.UndershootCaps = &proto.UnitStats{Stats: make([]float64, len(proto.Stat_name))}
+	request.UndershootCaps.Stats[proto.Stat_StatStrength] = 1
+
+	message := OptimizeAsync(request, simsignals.CreateSignals()).GetError().GetMessage()
+	if !strings.HasPrefix(message, "[USER_ERROR] ") {
+		t.Errorf("error %q, want a [USER_ERROR]", message)
 	}
 }
 
