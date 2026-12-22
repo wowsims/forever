@@ -391,7 +391,7 @@ func allTheThingsDatabase(items map[int32]*attItem, questie *questieReader) (*Wo
 			sources = append(sources, &proto.UIItemSource{Source: &proto.UIItemSource_Drop{Drop: drop}})
 		}
 		if item.side != proto.Faction_Unknown {
-			sources = append(sources, &proto.UIItemSource{Source: &proto.UIItemSource_Pvp{Pvp: &proto.PvpSource{RankGear: true, Faction: item.side}}})
+			sources = append(sources, &proto.UIItemSource{Source: &proto.UIItemSource_Pvp{Pvp: &proto.PvpSource{Faction: item.side}}})
 		}
 		if len(sources) > 0 {
 			db.Items[id] = &proto.UIItem{Id: id, Sources: sources}

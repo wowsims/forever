@@ -121,12 +121,12 @@ export interface DropsSourceNode {
 export interface DropsZoneGroup {
 	/** The key prefix: drop, quest, soldBy, crafted, rep or pvp. */
 	sourceType: string;
-	/** English: the zone, the profession or the faction. */
+	/** English: the zone, the profession, the faction or 'Rank gear'. */
 	name: string;
 	keys: string[];
 }
 
-/** The keys grouped by zone (drop, quest and vendor keys), profession (crafted) or faction (rep), in key order. A zoneless key reads as World or Other. */
+/** The keys grouped by zone (drop, quest and vendor keys), profession (crafted) or faction (rep), rank gear alone, in key order. A drop, quest or vendor key with no zone reads as World or Other. */
 export const dropsZoneGroups = (keys: readonly string[], names: DropsNames): DropsZoneGroup[] => {
 	const groups = new Map<string, DropsZoneGroup>();
 	for (const key of keys) {

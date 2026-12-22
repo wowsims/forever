@@ -1,5 +1,5 @@
 import { Faction, ItemQuality, ItemSlot, Profession, Race } from '@generated/proto/common';
-import { DatabaseFilters, DungeonDifficulty, RepLevel, SourceFilterOption, UIItem as Item, UIItem_FactionRestriction } from '@generated/proto/ui';
+import { DatabaseFilters, DungeonDifficulty, PvpSource, RepLevel, SourceFilterOption, UIItem as Item, UIItem_FactionRestriction } from '@generated/proto/ui';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import { ActionId } from '@sim/proto/action_id';
 import { professionNames, REP_LEVEL_NAMES } from '@sim/proto/names';
@@ -51,7 +51,7 @@ const vendor = (npcId: number, npcName: string) => ({ source: { oneofKind: 'sold
 
 describe('ItemSource', () => {
 	it('links to the item page for an item with a pvp source', () => {
-		const item = Item.create({ id: 200, sources: [{ source: { oneofKind: 'pvp', pvp: { rankGear: false, faction: Faction.Unknown } } }] });
+		const item = Item.create({ id: 200, sources: [{ source: { oneofKind: 'pvp', pvp: PvpSource.create() } }] });
 		const { container, getByRole } = mount(item);
 
 		expect(getByRole('link').getAttribute('href')).toBe(ActionId.makeItemUrl(200));
@@ -64,13 +64,13 @@ describe('ItemSource', () => {
 		expect(sourceFromAnchor(sourced.getByRole('link'))).toEqual({ source: sold, itemId: 19083 });
 		sourced.unmount();
 
-		const pvp = mount(Item.create({ id: 200, sources: [{ source: { oneofKind: 'pvp', pvp: { rankGear: false, faction: Faction.Unknown } } }] }));
+		const pvp = mount(Item.create({ id: 200, sources: [{ source: { oneofKind: 'pvp', pvp: PvpSource.create() } }] }));
 		expect(sourceFromAnchor(pvp.getByRole('link'))).toBeUndefined();
 	});
 
 	it('shows no pvp source beside any other, and does not count it', () => {
 		const rep = { source: { oneofKind: 'rep', rep: { repFactionId: 730, repLevel: RepLevel.RepLevelRevered, factionId: 0 } } } as const;
-		const pvp = { source: { oneofKind: 'pvp', pvp: { rankGear: false, faction: Faction.Unknown } } } as const;
+		const pvp = { source: { oneofKind: 'pvp', pvp: PvpSource.create() } } as const;
 
 		const withRep = mount(Item.create({ id: 210, sources: [pvp, rep] }), { factions: { 730: { id: 730, name: 'Stormpike Guard' } } });
 		expect(withRep.container.textContent).toContain('Stormpike Guard');

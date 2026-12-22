@@ -41,7 +41,7 @@ func TestPvpSourceComesAfterTheItemsOtherSources(t *testing.T) {
 func TestRankGearTakesItsSideFromAllTheThings(t *testing.T) {
 	allTheThings := NewWowDatabase()
 	allTheThings.Items[1] = &proto.UIItem{Id: 1, Sources: []*proto.UIItemSource{
-		{Source: &proto.UIItemSource_Pvp{Pvp: &proto.PvpSource{RankGear: true, Faction: proto.Faction_Horde}}},
+		{Source: &proto.UIItemSource_Pvp{Pvp: &proto.PvpSource{Faction: proto.Faction_Horde}}},
 	}}
 	for _, tc := range []struct {
 		item     *proto.UIItem
