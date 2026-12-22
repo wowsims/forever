@@ -759,7 +759,6 @@
 		"title": "Settings",
 		"cards": {
 			"label": "Settings sections",
-			"back": "Settings",
 			"character": {
 				"title": "Character"
 			},
@@ -3734,7 +3733,7 @@
 				},
 				"settings_tab": {
 					"title": "Settings",
-					"body": "Everything about your character besides gear and talents, the fight, your consumables and your buffs. Each card opens one of them."
+					"body": "Everything about your character besides gear and talents, the fight, your consumables and your buffs. Each has its own section."
 				},
 				"player": {
 					"title": "Player",
@@ -3746,7 +3745,7 @@
 				},
 				"settings_presets": {
 					"title": "Save your settings",
-					"body": "Load preset settings and encounters, or save your own and load them again later. Each card has its own list."
+					"body": "Load preset settings and encounters, or save your own and load them again later. Each section has its own list."
 				},
 				"consumables": {
 					"title": "Consumables",

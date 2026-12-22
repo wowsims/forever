@@ -14,6 +14,7 @@ import {
 	SavedSettings,
 	type SettingsCardId,
 	SettingsCards,
+	SettingsTabs,
 	useSettingsCards,
 } from '@features/settings';
 import * as BuffDebuffInputs from '@features/settings/model/buffs_debuffs';
@@ -32,16 +33,10 @@ import type { Player } from '@sim/player/player';
 import { statSetsOf } from '@sim/proto/stats';
 import type { InputConfig } from '@sim/spec_config';
 import { memoLast } from '@sim/utils/misc';
-import { Button } from '@ui-kit/Button';
 import { ContentBlock } from '@ui-kit/ContentBlock';
 import { useMediumLayout } from '@ui-kit/hooks/useMediumLayout';
-import { useStickyToolbar } from '@ui-kit/hooks/useStickyToolbar';
-import { Icon } from '@ui-kit/Icon';
 import { TabPanelColumns } from '@ui-kit/TabPanelColumns';
-import { findScrollParent } from '@ui-kit/utils/dom';
-import clsx from 'clsx';
-import { type ReactNode, type RefObject, useMemo, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
+import { type ReactNode, useMemo, useState } from 'react';
 import { useStore } from 'zustand';
 
 import { trackPageView } from '../../tracking/utils';
@@ -222,87 +217,41 @@ const GROUPS: Record<SettingsCardId, { blocks: ReactNode; testId?: string }> = {
 	buffs: { blocks: <BuffSections />, testId: 'buff-settings' },
 };
 
-// Over the one group a phone shows: the way back to the cards, and what the group's card sums up.
-const BackBar = ({ summary, onBack, button }: { summary: string; onBack: () => void; button: RefObject<HTMLButtonElement | null> }) => {
-	const { ref, stuck, className } = useStickyToolbar<HTMLDivElement>();
+// The cards follow every setting, so they stand apart from the groups, which would re-render with them otherwise.
+const CardRow = ({ shown, lastUsed }: { shown: SettingsCardId; lastUsed: Partial<Record<SettingsCardId, string>> }) => {
+	const cards = useSettingsCards(lastUsed);
+	const wide = useMediumLayout();
+	if (!wide) return <SettingsTabs cards={cards} open={shown} />;
 	return (
-		<div ref={ref} className={clsx('items-center justify-between gap-4 py-2', className)} data-testid="settings-back" data-stuck={stuck ? '' : undefined}>
-			<Button ref={button} variant="outline-primary" size="sm" className="shrink-0" onClick={onBack}>
-				<Icon name="chevron-left" />
-				{i18n.t('settings_tab.cards.back')}
-			</Button>
-			<span className="truncate text-xs text-muted">{summary}</span>
+		<div className="w-full lg:max-xxl:mb-2">
+			<SettingsCards cards={cards} open={shown} />
 		</div>
 	);
 };
 
-interface CardRowProps {
-	shown: SettingsCardId | null;
-	lastUsed: Partial<Record<SettingsCardId, string>>;
-	wide: boolean;
-	onOpen: (id: SettingsCardId) => void;
-	onBack: () => void;
-}
-
-// The cards follow every setting, so they stand apart from the groups, which would re-render with them otherwise.
-const CardRow = ({ shown, lastUsed, wide, onOpen, onBack }: CardRowProps) => {
-	const cards = useSettingsCards(lastUsed);
-	const group = wide ? undefined : cards.find(card => card.id === shown);
-	const row = useRef<HTMLDivElement>(null);
-	const backButton = useRef<HTMLButtonElement>(null);
-	// A phone would keep its scroll position through the swap, and open a group past its top.
-	const scrollToTop = () => {
-		const scroller = findScrollParent(row.current!);
-		if (scroller) scroller.scrollTop = 0;
-	};
-	// On a phone the pressed control goes away with the swap, so the focus moves to the way back, or to the card just left.
-	const openStacked = (id: SettingsCardId) => {
-		flushSync(() => onOpen(id));
-		scrollToTop();
-		backButton.current?.focus({ preventScroll: true });
-	};
-	const back = () => {
-		flushSync(onBack);
-		scrollToTop();
-		row.current?.querySelector<HTMLElement>(`[data-card="${shown}"]`)?.focus({ preventScroll: true });
-	};
-	return (
-		<>
-			{group && <BackBar summary={group.lines[0]} onBack={back} button={backButton} />}
-			{/* Hidden beside a phone's group, not unmounted: the tour goes from one group to the next by its card. */}
-			<div ref={row} className="w-full lg:max-xxl:mb-2" hidden={!!group}>
-				<SettingsCards cards={cards} open={shown} onOpen={openStacked} stacked={!wide} />
-			</div>
-		</>
-	);
-};
-
 /**
- * Everything about the character besides gear and talents, by group: a card for each sums it up and opens it. From `md`
- * up one group always shows, under the cards. A phone lands on the cards alone, and a group takes their place.
+ * Everything about the character besides gear and talents, by group: a card for each sums it up and opens it, and one
+ * group always shows. Below `md` a bar of plain tabs takes the cards' place.
  */
 export const SettingsTabBody = () => {
 	const gearPlanner = useSimHost().simDisabled;
 	const ready = useSimReady();
-	const wide = useMediumLayout();
-	const [open, setOpen] = useState<SettingsCardId | null>(null);
+	const [open, setOpen] = useState<SettingsCardId>('character');
 	// The entry last loaded or saved in each card, which its tag prefers.
 	const [lastUsed, setLastUsed] = useState<Partial<Record<SettingsCardId, string>>>({});
 
 	const groups = settingsCardIds(gearPlanner);
-	const shown = open && groups.includes(open) ? open : wide ? 'character' : null;
+	const shown = groups.includes(open) ? open : 'character';
 	const openGroup = (id: SettingsCardId) => {
-		if (id === shown) return;
 		setOpen(id);
 		trackPageView(cardTitle(id, gearPlanner), `settings-tab/${id}`);
 	};
-	const onUse = (name: string) => shown && setLastUsed(used => ({ ...used, [shown]: name }));
+	const onUse = (name: string) => setLastUsed(used => ({ ...used, [shown]: name }));
 
 	return (
 		<Tabs.Root className="contents" value={shown} onValueChange={openGroup}>
-			<CardRow shown={shown} lastUsed={lastUsed} wide={wide} onOpen={openGroup} onBack={() => setOpen(null)} />
-			{/* Beside a phone's cards the column is empty, and would still take a gap. */}
-			<TabPanelColumns.Left variant="stacked" className={shown ? undefined : 'hidden'}>
+			<CardRow shown={shown} lastUsed={lastUsed} />
+			<TabPanelColumns.Left variant="stacked">
 				{groups.map(id => {
 					const { blocks, testId } = GROUPS[id];
 					return (
@@ -313,21 +262,15 @@ export const SettingsTabBody = () => {
 							keepMounted
 							hidden={id !== shown}
 							className="grid grid-cols-auto-fit-220 gap-section max-lg:flex max-lg:flex-col"
-							data-testid={testId}
-							// A phone's cards are no tabs, so its group is no tab panel.
-							{...(!wide && { role: 'region', 'aria-label': cardTitle(id, gearPlanner) })}>
+							data-testid={testId}>
 							{ready && blocks}
 						</Tabs.Panel>
 					);
 				})}
 			</TabPanelColumns.Left>
 			<TabPanelColumns.Right testId="settings-presets">
-				{/* Hidden beside a phone's group, not unmounted, so a loaded build's chip keeps its mark as it does on a wide screen. */}
-				<div className="contents" hidden={!wide && !!shown}>
-					<PresetConfigurationPicker categories={shown === 'encounter' ? SETTINGS_AND_ENCOUNTER_PRESETS : SETTINGS_PRESETS} />
-				</div>
-				{shown === 'encounter' && <SavedEncounter onUse={onUse} />}
-				{shown && shown !== 'encounter' && <SavedSettings key={shown} group={shown} onUse={onUse} />}
+				<PresetConfigurationPicker categories={shown === 'encounter' ? SETTINGS_AND_ENCOUNTER_PRESETS : SETTINGS_PRESETS} />
+				{shown === 'encounter' ? <SavedEncounter onUse={onUse} /> : <SavedSettings key={shown} group={shown} onUse={onUse} />}
 			</TabPanelColumns.Right>
 		</Tabs.Root>
 	);

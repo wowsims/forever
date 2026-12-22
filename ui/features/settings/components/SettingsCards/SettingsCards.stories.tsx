@@ -3,20 +3,15 @@ import type { SettingsCardId } from '@features/settings/model/card_summaries';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { settingsCardViews } from '@testing/storybook/fixtures/settings-cards';
 import { useState } from 'react';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 
 import { SettingsCards, type SettingsCardsProps } from './SettingsCards';
 
-const Tabbed = ({ open: initial, onOpen, ...props }: SettingsCardsProps) => {
-	const [open, setOpen] = useState(initial);
+const Tabbed = ({ open: initial, cards }: SettingsCardsProps) => {
+	const [open, setOpen] = useState<SettingsCardId>(initial);
 	return (
-		<Tabs.Root
-			value={open}
-			onValueChange={(next: SettingsCardId) => {
-				setOpen(next);
-				onOpen(next);
-			}}>
-			<SettingsCards {...props} open={open} onOpen={onOpen} />
+		<Tabs.Root value={open} onValueChange={setOpen}>
+			<SettingsCards cards={cards} open={open} />
 		</Tabs.Root>
 	);
 };
@@ -25,24 +20,25 @@ const meta = {
 	title: 'Features/Settings/SettingsCards',
 	component: SettingsCards,
 	tags: ['autodocs'],
-	args: { cards: settingsCardViews(), open: null, onOpen: fn(), stacked: false },
+	args: { cards: settingsCardViews(), open: 'character' },
 	argTypes: { cards: { control: false } },
-	render: args => (args.stacked ? <SettingsCards {...args} /> : <Tabbed {...args} />),
+	render: args => <Tabbed {...args} />,
 } satisfies Meta<typeof SettingsCards>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Closed: Story = {};
+export const Default: Story = {};
 
-export const Open: Story = {
+export const WithTags: Story = {
 	args: {
 		cards: settingsCardViews({ character: { tag: 'Raid night' }, encounter: { tag: 'Hyjal, 3 min' }, consumables: { tag: 'Solo farm' } }),
 		open: 'consumables',
 	},
-	play: async ({ args, canvasElement }) => {
-		await userEvent.click(within(canvasElement).getByRole('tab', { name: /Encounter/ }));
-		await expect(args.onOpen).toHaveBeenCalledWith('encounter');
+	play: async ({ canvasElement }) => {
+		const encounter = within(canvasElement).getByRole('tab', { name: /Encounter/ });
+		await userEvent.click(encounter);
+		await expect(encounter.getAttribute('aria-selected')).toBe('true');
 	},
 };
 
@@ -81,14 +77,3 @@ export const LongText: Story = {
 };
 
 export const NoIcons: Story = { args: { cards: settingsCardViews().map(card => ({ ...card, icons: [] })) } };
-
-export const Stacked: Story = {
-	args: { stacked: true },
-	decorators: [
-		Story => (
-			<div className="w-96 max-w-full">
-				<Story />
-			</div>
-		),
-	],
-};

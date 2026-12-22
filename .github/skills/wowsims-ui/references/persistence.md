@@ -53,10 +53,10 @@ The caller builds the key and hands it in. The state layer never derives one. `S
 spec's key. The suffixes live in `ui/sim/state/storage_keys.ts` (the saved-data slots and
 `STAT_WEIGHT_SETTINGS_STORAGE_KEY`) and in `persistence.ts` (`SETTINGS_STORAGE_SUFFIX` for the settings envelope).
 
-The Settings tab opens on summary cards (`ui/features/settings/components/SettingsCards/`, their views from
-`useSettingsCards`), each opening one group. The Character, Consumables and Buffs & Debuffs groups save into three
-lists, one key each. `savedGroupStorageKey` (`ui/features/settings/model/settings_groups.ts`) picks the key for a
-group:
+The Settings tab shows one group at a time, under a summary card for each (`ui/features/settings/components/SettingsCards/`,
+their views from `useSettingsCards`), or below `md` under a bar of plain tabs (`SettingsTabs/` beside it). The
+Character, Consumables and Buffs & Debuffs groups save into three lists, one key each. `savedGroupStorageKey`
+(`ui/features/settings/model/settings_groups.ts`) picks the key for a group:
 
 - `SAVED_CHARACTER_STORAGE_KEY`: the Character list.
 - `SAVED_CONSUMABLES_STORAGE_KEY`: the Consumables list.

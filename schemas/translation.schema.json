@@ -2751,9 +2751,6 @@
 						"label": {
 							"type": "string"
 						},
-						"back": {
-							"type": "string"
-						},
 						"character": {
 							"type": "object",
 							"properties": {
@@ -2826,7 +2823,7 @@
 						}
 					},
 					"additionalProperties": false,
-					"required": ["label", "back", "character", "encounter", "consumables", "buffs", "more"]
+					"required": ["label", "character", "encounter", "consumables", "buffs", "more"]
 				},
 				"rows": {
 					"type": "object",

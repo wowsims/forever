@@ -1,7 +1,6 @@
 import { Tabs } from '@base-ui/react/tabs';
 import type { SettingsCardId, SettingsCardView } from '@features/settings/model/card_summaries';
 import i18n from '@i18n/config';
-import { Button } from '@ui-kit/Button';
 import type { ResolvedIcon } from '@ui-kit/Field/types';
 import { Icon } from '@ui-kit/Icon';
 import { resolvedIconStyle } from '@ui-kit/utils/icons';
@@ -12,11 +11,7 @@ import { useFittingCount } from './hooks/useFittingCount';
 export interface SettingsCardsProps {
 	cards: SettingsCardView[];
 	/** The card whose group shows. */
-	open: SettingsCardId | null;
-	/** Called for a pressed card while `stacked`. As tabs the cards report through the `onValueChange` of the caller's `Tabs.Root`. */
-	onOpen: (id: SettingsCardId) => void;
-	/** One column of plain buttons, for a phone. Otherwise a tab list, which needs a `Tabs.Root` whose value is the open card. */
-	stacked: boolean;
+	open: SettingsCardId;
 }
 
 /** One row of icons. Those that do not fit are counted in the last place. */
@@ -50,36 +45,19 @@ const CardContent = ({ card, open }: { card: SettingsCardView; open: boolean }) 
 	</>
 );
 
-/** A summary card per settings group, which opens the group. */
-export const SettingsCards = ({ cards, open, onOpen, stacked }: SettingsCardsProps) => {
-	const label = i18n.t('settings_tab.cards.label');
-	const cardProps = ({ id, empty }: SettingsCardView) => ({
-		className: 'ui-settings-card',
-		'data-card': id,
-		'data-testid': 'settings-card',
-		'data-active': open === id ? '' : undefined,
-		'data-empty': empty ? '' : undefined,
-	});
-
-	if (stacked) {
-		return (
-			<div className="ui-settings-cards" role="group" aria-label={label} data-stacked="">
-				{cards.map(card => (
-					<Button key={card.id} variant="unstyled" {...cardProps(card)} onClick={() => onOpen(card.id)}>
-						<CardContent card={card} open={open === card.id} />
-					</Button>
-				))}
-			</div>
-		);
-	}
-
-	return (
-		<Tabs.List className="ui-settings-cards" aria-label={label} activateOnFocus>
-			{cards.map(card => (
-				<Tabs.Tab key={card.id} value={card.id} {...cardProps(card)}>
-					<CardContent card={card} open={open === card.id} />
-				</Tabs.Tab>
-			))}
-		</Tabs.List>
-	);
-};
+/** A summary card per settings group, as the tabs of a `Tabs.Root` whose value is the open card. */
+export const SettingsCards = ({ cards, open }: SettingsCardsProps) => (
+	<Tabs.List className="ui-settings-cards" aria-label={i18n.t('settings_tab.cards.label')} activateOnFocus>
+		{cards.map(card => (
+			<Tabs.Tab
+				key={card.id}
+				value={card.id}
+				className="ui-settings-card"
+				data-card={card.id}
+				data-testid="settings-card"
+				data-empty={card.empty ? '' : undefined}>
+				<CardContent card={card} open={open === card.id} />
+			</Tabs.Tab>
+		))}
+	</Tabs.List>
+);

@@ -16,13 +16,11 @@ afterAll(() => void i18n.removeResourceBundle('en', 'translation'));
 const TabbedCards = ({
 	cards = settingsCardViews(),
 	onValueChange,
-	onOpen = () => {},
 }: {
 	cards?: ReturnType<typeof settingsCardViews>;
 	onValueChange?: (id: SettingsCardId) => void;
-	onOpen?: (id: SettingsCardId) => void;
 }) => {
-	const [open, setOpen] = useState<SettingsCardId | null>('character');
+	const [open, setOpen] = useState<SettingsCardId>('character');
 	return (
 		<Tabs.Root
 			value={open}
@@ -30,7 +28,7 @@ const TabbedCards = ({
 				setOpen(next);
 				onValueChange?.(next);
 			}}>
-			<SettingsCards cards={cards} open={open} onOpen={onOpen} stacked={false} />
+			<SettingsCards cards={cards} open={open} />
 		</Tabs.Root>
 	);
 };
@@ -41,8 +39,7 @@ const selected = () => screen.getByRole('tab', { selected: true }).dataset.card;
 describe('SettingsCards', () => {
 	it('is a tab list whose selected tab is the open card, moved by a click and the arrow keys', async () => {
 		const onValueChange = vi.fn();
-		const onOpen = vi.fn();
-		render(<TabbedCards onValueChange={onValueChange} onOpen={onOpen} />);
+		render(<TabbedCards onValueChange={onValueChange} />);
 		expect(screen.getByRole('tablist', { name: 'Settings sections' })).toBeDefined();
 		expect(selected()).toBe('character');
 
@@ -53,16 +50,6 @@ describe('SettingsCards', () => {
 		await userEvent.keyboard('{ArrowRight}');
 		expect(selected()).toBe('buffs');
 		expect(onValueChange).toHaveBeenLastCalledWith('buffs');
-		expect(onOpen).not.toHaveBeenCalled();
-	});
-
-	it('is a group of plain buttons when stacked, and a click opens the card', async () => {
-		const onOpen = vi.fn();
-		render(<SettingsCards cards={settingsCardViews()} open={null} onOpen={onOpen} stacked />);
-		expect(screen.queryByRole('tab')).toBeNull();
-
-		await userEvent.click(within(screen.getByRole('group', { name: 'Settings sections' })).getByRole('button', { name: /Encounter/ }));
-		expect(onOpen).toHaveBeenCalledExactlyOnceWith('encounter');
 	});
 
 	it('shows the save a card matches', () => {

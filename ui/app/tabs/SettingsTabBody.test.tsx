@@ -7,11 +7,13 @@ import { PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
 import { ConsumesSpec, Profession, Spec, Stat } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { UnitStat } from '@sim/proto/stats';
+import { FakeIntersectionObserver } from '@testing/apl/dom';
 import { stubMatchMedia } from '@testing/media';
 import { renderWithHost } from '@testing/react';
 import { chipNamed, nameInput, saveButton } from '@testing/saved_panel';
 import { makeIndividualSim, serveRealDatabase } from '@testing/sim/individual_sim';
 import { act, fireEvent, screen, within } from '@testing-library/react';
+import { StickyHeaderContext } from '@ui-kit/hooks/useStickyToolbar';
 import type { ReactNode } from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -81,10 +83,15 @@ beforeEach(() => {
 	window.localStorage.clear();
 	trackPageView.mockClear();
 	layout = stubMatchMedia(true, '(min-width: 768px)');
+	vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
 });
 afterEach(() => {
 	layout.set(true);
+	vi.unstubAllGlobals();
+	vi.restoreAllMocks();
 });
+
+const simHeader = document.createElement('div');
 
 const setup = async (
 	overrides: Partial<typeof SPEC> & { sections?: Array<{ id: string; title: string }> } = {},
@@ -96,14 +103,19 @@ const setup = async (
 	rendered = [];
 	// A key of its own per test: the storage hook caches a key's text across a file.
 	const prefix = `test-${Math.random()}`;
-	const { container } = renderWithHost(<SettingsTabBody />, {
+	const page = (
+		<StickyHeaderContext value={simHeader}>
+			<SettingsTabBody />
+		</StickyHeaderContext>
+	);
+	renderWithHost(page, {
 		...host,
 		simDisabled,
 		getStorageKey: (keyPart: string) => prefix + keyPart,
 		getSavedEncounterStorageKey: () => `${prefix}-encounters`,
 	});
 	await act(async () => {});
-	return { sim, player, container };
+	return { sim, player };
 };
 
 const card = (name: string) => screen.getByRole('tab', { name: new RegExp(`^${name}`) });
@@ -327,49 +339,65 @@ describe('SettingsTabBody cards', () => {
 describe('SettingsTabBody on a phone', () => {
 	beforeEach(() => layout.set(false));
 
-	const cardButton = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
-	const back = () => within(screen.getByTestId('settings-back')).getByRole('button', { name: 'Settings' });
+	const summary = () => screen.getByTestId('settings-summary').textContent;
 
-	it('lands on the cards alone and returns to them from a group', async () => {
+	it('opens on Character under a tab per group, each named by its title alone', async () => {
 		await setup();
-		expect(screen.queryByRole('tab')).toBeNull();
-		expect(screen.queryByTestId('settings-back')).toBeNull();
-		expect(shownTitles()).toEqual(['Presets: settings']);
 
-		fireEvent.click(cardButton('Consumables'));
-		expect(screen.queryByRole('group', { name: 'Settings sections' })).toBeNull();
-		expect(screen.getByTestId('settings-back').textContent).toContain('None selected');
-		expect(shownTitles()).toEqual(['Consumables', 'Saved Consumables']);
-		expect(trackPageView).toHaveBeenCalledExactlyOnceWith('Consumables', 'settings-tab/consumables');
-		expect(document.activeElement).toBe(back());
-
-		fireEvent.click(back());
-		expect(document.activeElement).toBe(cardButton('Consumables'));
-		expect(shownTitles()).toEqual(['Presets: settings']);
+		const tabs = within(screen.getByRole('tablist', { name: 'Settings sections' })).getAllByRole('tab');
+		expect(tabs.map(tab => tab.textContent)).toEqual(['Character', 'Encounter', 'Consumables', 'Buffs & Debuffs']);
+		expect(screen.getByRole('tabpanel', { name: 'Character' })).toBeDefined();
+		expect(shownTitles()).toEqual(['Player', 'Presets: settings', 'Saved Character']);
 	});
 
-	it('scrolls back to the top as a group opens and as its cards come back', async () => {
-		const { container } = await setup();
-		container.style.overflowY = 'auto';
-
-		container.scrollTop = 121;
-		fireEvent.click(cardButton('Consumables'));
-		expect(container.scrollTop).toBe(0);
-
-		container.scrollTop = 700;
-		fireEvent.click(back());
-		expect(container.scrollTop).toBe(0);
-	});
-
-	it('opens Character when the landing grows wide, and keeps Consumables open when a wide window shrinks', async () => {
+	it('opens a group from its tab, with its summary and its presets', async () => {
 		await setup();
-		act(() => layout.set(true));
-		expect(selectedCard()).toBe('character');
-
 		await openCard('Consumables');
+		expect(screen.getByRole('tabpanel', { name: 'Consumables' })).toBeDefined();
+		expect(shownTitles()).toEqual(['Consumables', 'Presets: settings', 'Saved Consumables']);
+		expect(summary()).toBe('None selected');
+		expect(trackPageView).toHaveBeenCalledExactlyOnceWith('Consumables', 'settings-tab/consumables');
+
+		await openCard('Encounter');
+		expect(shownTitles()).toEqual(['Encounter', 'Targets', 'Presets: settings, encounter', 'Saved Encounters']);
+	});
+
+	it('names the save the open group matches', async () => {
+		const { player } = await setup();
+		await openCard('Consumables');
+		fireEvent.change(nameInput(), { target: { value: 'Raid night' } });
+		fireEvent.click(saveButton());
+		expect(summary()).toBe('None selectedRaid night');
+
+		act(() => player.setConsumes(ConsumesSpec.create({ explosiveId: CRYSTAL_CHARGE })));
+		expect(summary()).toBe('1 selected');
+	});
+
+	it('goes to the top of a group opened from far down another, and leaves the page still before its tabs stick', async () => {
+		const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');
+		await setup();
+		await openCard('Consumables');
+		expect(scrolled).not.toHaveBeenCalled();
+
+		const bar = screen.getByTestId('settings-tabs');
+		Object.defineProperty(bar, 'clientHeight', { value: 42 });
+		act(() => FakeIntersectionObserver.instances.at(-1)!.fire({ intersectionRatio: 0.5 }));
+		expect(scrolled).not.toHaveBeenCalled();
+
+		await openCard('Encounter');
+		expect(scrolled.mock.contexts).toEqual([screen.getByTestId('settings-summary')]);
+	});
+
+	it('keeps the open group as the window changes its width', async () => {
+		await setup();
+		await openCard('Consumables');
+		act(() => layout.set(true));
+		expect(selectedCard()).toBe('consumables');
+
+		await openCard('Encounter');
 		act(() => layout.set(false));
-		expect(back()).toBeDefined();
-		expect(shownTitles()).toEqual(['Consumables', 'Saved Consumables']);
+		expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Encounter');
+		expect(shownTitles()).toEqual(['Encounter', 'Targets', 'Presets: settings, encounter', 'Saved Encounters']);
 	});
 });
 

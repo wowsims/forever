@@ -13,7 +13,8 @@ export interface SimTourContext {
 
 const tabButton = (id: string) => `[data-testid="sim-tabs"] [data-testid="${id}"]`;
 const testId = (id: string) => `[data-testid="${id}"]`;
-const settingsCard = (id: SettingsCardId) => `[data-card="${id}"]`;
+// A phone shows the cards as plain tabs.
+const settingsCard = (id: SettingsCardId) => `[data-card="${id}"], [data-testid="settings-tabs"] [data-testid="${id}"]`;
 const canSimulate = (context: SimTourContext) => context.canSimulate;
 
 // One card per tab of the detailed results, opening it. A tab the last run has nothing for is not shown, and is passed

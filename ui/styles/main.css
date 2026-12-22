@@ -73,6 +73,7 @@
 @import '../features/talents/components/TalentsPicker/TalentPicker.css';
 @import '../features/onboarding/components/OnboardingTour/OnboardingTour.css';
 @import '../features/settings/components/SettingsCards/SettingsCards.css';
+@import '../features/settings/components/SettingsTabs/SettingsTabs.css';
 
 @import '../app/header/SimTitleDropdown/SimTitleDropdown.css';
 @import '../app/landing/Landing.css';

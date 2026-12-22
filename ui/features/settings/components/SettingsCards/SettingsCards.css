@@ -1,10 +1,6 @@
 @layer components {
 	.ui-settings-cards {
 		@apply grid w-full auto-cols-fr grid-flow-col gap-4;
-
-		&[data-stacked] {
-			@apply flex flex-col gap-2;
-		}
 	}
 
 	.ui-settings-card {

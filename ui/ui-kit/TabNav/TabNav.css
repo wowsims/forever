@@ -37,6 +37,10 @@
 			& .ui-tab {
 				@apply flex-[1_0_auto] justify-center px-2 py-0 text-xs tracking-normal;
 
+				&:focus-visible {
+					@apply focus-ring-inset;
+				}
+
 				&[data-active]::after {
 					@apply h-1 bg-primary;
 				}
