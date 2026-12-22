@@ -530,8 +530,8 @@ export class Sim {
 			this.applyBulkSettings(baseRequest, overrides.settings);
 		}
 		const player = baseRequest.raid!.parties[0].players[0];
-		// A tank on a preset encounter sims with the preset's healing model, as loading the preset gives it, over the
-		// settings' one.
+		// A tank sims with the healing model its preset or saved encounter holds, as loading that encounter gives it, over
+		// the settings' one.
 		if (overrides.healingModel) {
 			player.healingModel = this.raid.getActivePlayers()[0].getHealingModelFor(overrides.healingModel, baseRequest.encounter!.targets[0]);
 		}

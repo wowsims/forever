@@ -292,6 +292,7 @@ const batchHost = ({
 		getTalentsString: () => LIVE,
 		aplRotation: LIVE_ROTATION,
 		getBonusStats: () => new Stats(),
+		getHealingModel: () => HealingModel.create({ hps: 550, cadenceSeconds: 1 }),
 		hasProfession: (profession: Profession) => enchanter && profession === Profession.Enchanting,
 		getEnchants: SLOT_ENCHANTS,
 		getResolvedAplRotationForBuild: vi.fn(({ talentsString }: { talentsString: string }) => resolvedFor(talentsString)),
@@ -615,6 +616,25 @@ describe('runBulkBatch', () => {
 			[90, Race.RaceTroll, undefined],
 		]);
 		expect((await run(false)).map(([, , healingModel]) => healingModel)).toEqual(Array(6).fill(undefined));
+	});
+
+	it('runs a tank’s preset once when it equals the current encounter in its targets and its healing model', async () => {
+		const run = async (liveHealing: HealingModel) => {
+			vi.mocked(runCoreBulkSim).mockClear();
+			const host = withOnyxia(batchHost({ encounters: [CURRENT_ENCOUNTER_REF, ONYXIA_REF] }), true);
+			host.sim.encounter.toProto = () => Encounter.clone(ONYXIA);
+			host.player.getHealingModel = () => HealingModel.clone(liveHealing);
+			await runBulkBatch(host);
+			return calls().map(call => call[3].healingModel);
+		};
+		vi.mocked(runCoreBulkSim).mockImplementation(echoCandidates as never);
+
+		const twice = await run(HealingModel.create({ hps: 550, cadenceSeconds: 1 }));
+		const once = await run(ONYXIA_HEALING);
+
+		expect(once.length).toBeGreaterThan(0);
+		expect(once).toEqual(once.map(() => undefined));
+		expect(twice).toEqual([...once, ...once.map(() => ONYXIA_HEALING)]);
 	});
 
 	it.each(['gear', 'drops'] as const)('sends a tank’s %s request on the loaded encounter with no healing model of its own', async mode => {

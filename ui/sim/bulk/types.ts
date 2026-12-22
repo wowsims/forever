@@ -88,7 +88,7 @@ export interface BulkEncounterSetup {
 	name: string;
 	isCurrent: boolean;
 	encounter: Encounter;
-	/** A tank's preset encounter's healing model. It is absent on any other encounter and for a spec that is not a tank. */
+	/** The healing model a tank's preset or saved encounter holds. It is absent on the current encounter and for a spec that is not a tank. */
 	healingModel?: HealingModel;
 }
 

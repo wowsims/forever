@@ -521,8 +521,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - `bulkRunMode` is the mode a batch runs in. With power tools off a stored Builds runs as Gear, and a stored Drops
       stays Drops.
 - Gear and Drops hold the single sim's encounter picker (`SimEncounterPicker`) in the run card. A pick loads the
-  encounter into the sim (`loadEncounter`), so the Settings tab and the Single card show it too, and a tank takes a
-  preset's healing model. The batch stores no encounter of its own.
+  encounter into the sim (`loadEncounter`), so the Settings tab and the Single card show it too, and a tank takes the
+  healing model the preset or saved encounter holds. The batch stores no encounter of its own.
     - The run sends the loaded encounter as `BulkSimOverrides.encounter` with no healing model. Its results and its
       step row name it as the picker does (`loadedEncounterSetup` in `run.ts`): the first preset or saved encounter it
       equals, else Custom.
@@ -1012,11 +1012,12 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       The entry keeps its stored state, and it does not run or count. With the current encounter unticked it runs under
       its own name.
     - A later entry with the content of an earlier checked one is disabled the same way, "Same as <encounter>".
-    - For a tank a preset's healing model is part of what it sims. Two entries are the same only when their healing
-      models are too, both absent or both equal. A preset with a model is never "Same as Current encounter": the
-      current encounter and a saved one run with the live model, which can differ from it.
-    - `bulkEncounterEntries` keeps a preset's healing model on its entry for a tank alone, as loading the preset gives
-      it to a tank alone. `pickableBulkEncounters` and `useBulkEncounters` read through it, so for any other spec the
+    - For a tank the healing model of a preset or saved encounter is part of what it sims. Two entries are the same
+      only when they sim with the same model. The current encounter and an entry without a model sim with the live one.
+      An entry whose model equals the live one (`liveHealing`) counts as an entry without one. So a tank's saved copy of
+      the live encounter is "Same as Current encounter" until either model changes.
+    - `bulkEncounterEntries` keeps an encounter's healing model on its entry for a tank alone, as loading the encounter
+      gives it to a tank alone. `pickableBulkEncounters` and `useBulkEncounters` read through it, so for any other spec the
       rows compare and run by the encounter alone.
     - A tick rebuilds the stored refs from every pickable ref (`checkedRefsAfter`), so their order follows the list.
 - The plan (`builds.ts`):
@@ -1051,11 +1052,11 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
   read the talents and the main hand's hand type. A generator that reads an enchant needs the enchants in
   `generatorGearKey`. Encounters do not enter the resolve, and a custom APL goes out as it is.
 - `BulkSimOverrides.encounter` replaces the whole encounter on the request copy only.
-- `BulkSimOverrides.healingModel` is a tank's preset encounter's healing model, which Builds sends beside its
-  encounter (`bulkEncounterRuns`). `prepareBulkSimRequest` writes it on the request's player after
-  `applyBulkSettings`, filled for the encounter's first target as an entry's is (`getHealingModelFor`). So the preset's
-  model wins over the live one, which a bundle's settings keep. A saved encounter and the current encounter send none
-  and keep those, as Gear and Drops do: their picker has already put a preset's model on the player.
+- `BulkSimOverrides.healingModel` is the healing model of a tank's preset or saved encounter, which Builds sends beside
+  that encounter (`bulkEncounterRuns`). `prepareBulkSimRequest` writes it on the request's player after
+  `applyBulkSettings`, filled for the encounter's first target as an entry's is (`getHealingModelFor`). So the entry's
+  model wins over the live one, which a bundle's settings keep. The current encounter and an entry without a model send
+  none and keep those, as Gear and Drops do: their picker has already put the encounter's model on the player.
 - `BulkSimOverrides.build` sets the talents, rotation and bonus stats. A Simple rotation also sends its own
   `hpPercentForDefensives` (as `player.cooldowns`), and an Auto or APL one keeps the live threshold.
 - `BulkSimOverrides.settings` is the settings a request runs under: the live ones with the bundle's picked groups laid
