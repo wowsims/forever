@@ -2888,19 +2888,6 @@
 						"tooltip": {
 							"type": "string"
 						},
-						"misc": {
-							"type": "object",
-							"properties": {
-								"label": {
-									"type": "string"
-								},
-								"tooltip": {
-									"type": "string"
-								}
-							},
-							"additionalProperties": false,
-							"required": ["label", "tooltip"]
-						},
 						"stats": {
 							"type": "string"
 						},
@@ -2957,16 +2944,12 @@
 						},
 						"nature_resistance": {
 							"type": "string"
-						},
-						"rank_select_tooltip": {
-							"type": "string"
 						}
 					},
 					"additionalProperties": false,
 					"required": [
 						"title",
 						"tooltip",
-						"misc",
 						"stats",
 						"attack_power",
 						"attack_power_shout",
@@ -2985,8 +2968,7 @@
 						"fire_resistance",
 						"frost_resistance",
 						"shadow_resistance",
-						"nature_resistance",
-						"rank_select_tooltip"
+						"nature_resistance"
 					]
 				},
 				"party_buffs": {
@@ -4068,16 +4050,6 @@
 							"additionalProperties": false,
 							"required": ["title", "prepop", "offensive", "defensive", "resource"]
 						},
-						"elixirs": {
-							"type": "object",
-							"properties": {
-								"title": {
-									"type": "string"
-								}
-							},
-							"additionalProperties": false,
-							"required": ["title"]
-						},
 						"food": {
 							"type": "object",
 							"properties": {
@@ -4155,7 +4127,7 @@
 							"additionalProperties": false,
 							"required": ["title", "mhWeaponImbue", "ohWeaponImbue", "swapMhWeaponImbue", "swapOhWeaponImbue"]
 						},
-						"scrolls": {
+						"miscellaneous": {
 							"type": "object",
 							"properties": {
 								"title": {
@@ -4164,22 +4136,6 @@
 							},
 							"additionalProperties": false,
 							"required": ["title"]
-						},
-						"miscellaneous": {
-							"type": "object",
-							"properties": {
-								"title": {
-									"type": "string"
-								},
-								"offensive": {
-									"type": "string"
-								},
-								"defensive": {
-									"type": "string"
-								}
-							},
-							"additionalProperties": false,
-							"required": ["title", "offensive", "defensive"]
 						},
 						"overwritten_tooltip": {
 							"type": "string"
@@ -4193,17 +4149,17 @@
 						"title",
 						"filters",
 						"potions",
-						"elixirs",
 						"food",
 						"holiday",
 						"engineering",
 						"imbue",
 						"weaponImbue",
-						"scrolls",
 						"miscellaneous",
 						"overwritten_tooltip",
 						"stun_immune_tooltip",
 						"elixirs_and_scrolls",
+						"add_elixir",
+						"add_consumable",
 						"slots"
 					]
 				},

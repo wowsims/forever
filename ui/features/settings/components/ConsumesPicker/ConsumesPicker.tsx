@@ -1,5 +1,6 @@
 import { iconEnumPickerShown, valuePicked } from '@features/inputs/components/ConnectedIconEnumPicker/utils';
-import { OVERWRITTEN_PICKER_FIELDS } from '@features/settings/model/consumables';
+import { consumableStats } from '@features/settings/model/consumable_stats';
+import { coveredByBuffs, OVERWRITTEN_PICKER_FIELDS } from '@features/settings/model/consumables';
 import i18n from '@i18n/config';
 import { usePlayer, useSim } from '@sim/context/SimHostContext';
 import { useActionIds } from '@sim/hooks/useActionIds';
@@ -10,17 +11,13 @@ import type { Player } from '@sim/player/player';
 import { Database } from '@sim/proto/database';
 import { subscribeTooltips, tooltipsVersion } from '@sim/proto/tooltips';
 import { CONSUMABLE_ORDER_FIELDS, consumableOrderOf, orderedByEp } from '@sim/settings/consumables';
-import { ChoiceField } from '@ui-kit/ChoiceField';
 import { FieldSection } from '@ui-kit/FieldSection';
 import { Switch } from '@ui-kit/Switch';
-import clsx from 'clsx';
 import { type ReactNode, useMemo, useState, useSyncExternalStore } from 'react';
 
-import { AddCategoryField, type Category, categoryOptions, CategoryRow, emptyCategories } from '../OptionRows/CategoryRow';
+import { AddCategoryField, type Category, categoryOptions, CategoryRow } from '../OptionRows/CategoryRow';
 import { ChoiceRow } from '../OptionRows/ChoiceRow';
-import { consumableStats } from '../OptionRows/consumable_stats';
-import { coveredByBuffs } from '../OptionRows/covered';
-import { NONE, OptionGrid, OptionSlot, SingleColumnContext, statDetail, withDetail } from '../OptionRows/OptionRow';
+import { AddSlot, OptionGrid, statDetail, withDetail } from '../OptionRows/OptionRow';
 import { ToggleRow } from '../OptionRows/ToggleRow';
 import { type ConsumeConfig, consumeConfigs, type ConsumeToggle } from './utils';
 
@@ -28,8 +25,6 @@ export interface ConsumesPickerProps {
 	// Potions, explosives and the combat-only miscellany matter inside an encounter. A gear planner
 	// never runs one and passes false.
 	encounterConsumes?: boolean;
-	/** Two columns, each option on a line of its own: the potions and the flask, elixirs and scrolls, then the rest. */
-	split?: boolean;
 }
 
 type Row =
@@ -40,59 +35,45 @@ type Row =
 	| { kind: 'category'; configs: ReadonlyArray<ConsumeConfig>; label: string }
 	| { kind: 'add'; categories: ReadonlyArray<Category> };
 
-// A row reads as hidden while it offers nothing: no slot shown, or every option covered by the raid buffs that are on.
-// `added` holds the stats the add list put up, which show with nothing picked.
-const rowState = (row: Row, player: Player<any>, added: ReadonlySet<string> = new Set()): 'hidden' | 'empty' | 'picked' => {
+const isOn = (config: ConsumeToggle, player: Player<any>) => valuePicked(config, config.getValue(player));
+
+// Whether an on/off consumable is offered: shown, and either on or adding something to the buffs and the picks that
+// `covered` reads.
+const toggleOffered = (config: ConsumeToggle, player: Player<any>, covered: ReturnType<typeof coveredByBuffs>) =>
+	config.actionId != null && (!config.showWhen || config.showWhen(player)) && (isOn(config, player) || !covered(config.consumable.id));
+
+// Whether a row offers anything. An add row lists only what the section's other rows offer, so those answer for it.
+const offers = (row: Row, player: Player<any>, covered: ReturnType<typeof coveredByBuffs>): boolean => {
 	switch (row.kind) {
-		// A stat's field shows only while something is picked in it or the add list put it up; the add list offers the rest.
-		case 'category': {
-			if (!categoryOptions(player, row.configs).length) return 'hidden';
-			if (row.configs.some(config => valuePicked(config, config.getValue(player)))) return 'picked';
-			return added.has(row.label) ? 'empty' : 'hidden';
-		}
+		case 'choice':
+			return iconEnumPickerShown(row.config, player);
+		case 'category':
+			return categoryOptions(player, row.configs).length > 0;
+		case 'toggle':
+			return toggleOffered(row.config, player, covered);
 		case 'add':
-			return emptyCategories(player, row.categories).some(category => !added.has(category.label)) ? 'empty' : 'hidden';
 		case 'add-toggle':
-			return addable(row.toggles, player).length ? 'empty' : 'hidden';
-		case 'choice': {
-			if (!iconEnumPickerShown(row.config, player) || !categoryOptions(player, [row.config]).length) return 'hidden';
-			return valuePicked(row.config, row.config.getValue(player)) ? 'picked' : 'empty';
-		}
-		case 'toggle': {
-			const shown = row.config.actionId != null && (!row.config.showWhen || row.config.showWhen(player));
-			const picked = valuePicked(row.config, row.config.getValue(player));
-			if (!shown || (!picked && coveredByBuffs(player, row.config.consumable.id))) return 'hidden';
-			return picked ? 'picked' : 'empty';
-		}
+			return false;
 	}
 };
 
-// The section's on/off consumables its add list offers: shown, off, and not covered by the raid buffs that are on.
-const addable = (toggles: ReadonlyArray<ConsumeToggle>, player: Player<any>) =>
-	toggles.filter(config => rowState({ kind: 'toggle', config }, player) === 'empty');
-
 /** One list of a section's on/off consumables that are off. A pick turns it on, and its own row then shows it. */
 const AddToggleField = ({ player, toggles }: { player: Player<any>; toggles: ReadonlyArray<ConsumeToggle> }) => {
-	const offered = addable(toggles, player);
+	useStoreSubscribe(useStoreField(OVERWRITTEN_PICKER_FIELDS)!, () => ({}));
+	const covered = coveredByBuffs(player);
+	const offered = toggles.filter(config => !isOn(config, player) && toggleOffered(config, player, covered));
 	const where = consumableOrderOf(player);
 	const icons = useActionIds(offered.map(config => config.actionId ?? undefined));
 	if (!offered.length) return null;
-	const label = i18n.t('settings_tab.consumables.add_consumable');
 	return (
-		<OptionSlot icon={undefined} active={false}>
-			<ChoiceField<string>
-				className="w-full"
-				ariaLabel={label}
-				value={NONE}
-				placeholder={<span className="text-muted">{label}</span>}
-				options={offered.map((config, index) => ({
-					value: String(index),
-					label: withDetail(config.label ?? icons[index]?.name ?? '', statDetail(consumableStats(config.consumable.id, where))),
-					icon: icons[index],
-				}))}
-				onChange={next => offered[Number(next)].setValue(player, true)}
-			/>
-		</OptionSlot>
+		<AddSlot
+			label={i18n.t('settings_tab.consumables.add_consumable')}
+			options={offered.map((config, index) => ({
+				label: withDetail(config.label ?? icons[index]?.name ?? '', statDetail(consumableStats(config.consumable.id, where))),
+				icon: icons[index],
+			}))}
+			onAdd={index => offered[index].setValue(player, true)}
+		/>
 	);
 };
 
@@ -108,10 +89,8 @@ interface SectionProps {
  */
 const Section = ({ title, rows, after }: SectionProps) => {
 	const player = usePlayer();
-	// The stats the add list put up, each shown as its own empty field until a pick or None.
+	// The stats the add list put up, each shown as its own field, empty or not, until None is picked in it.
 	const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
-	// The stat added last, whose list opens as its field shows.
-	const [opening, setOpening] = useState<string>();
 	const setShown = (label: string, shown: boolean) =>
 		setAdded(current => {
 			const next = new Set(current);
@@ -119,7 +98,10 @@ const Section = ({ title, rows, after }: SectionProps) => {
 			else next.delete(label);
 			return next;
 		});
-	const states = useStoreSubscribe(useStoreField(OVERWRITTEN_PICKER_FIELDS)!, () => rows.map(row => rowState(row, player, added)).join(',')).split(',');
+	// Read in the render body, as the EP order moves the rows without a notification of these fields.
+	useStoreSubscribe(useStoreField(OVERWRITTEN_PICKER_FIELDS)!, () => ({}));
+	const covered = coveredByBuffs(player);
+	const offered = rows.map(row => offers(row, player, covered));
 	// The spell tooltips name what a healthstone or a mana gem restores, and they load after the database.
 	useSyncExternalStore(subscribeTooltips, tooltipsVersion);
 	// The encounter's target and zone, which decide the stats a consumable gives only there.
@@ -133,9 +115,8 @@ const Section = ({ title, rows, after }: SectionProps) => {
 						player={player}
 						configs={row.configs}
 						label={row.label}
-						onlyPicked={!added.has(row.label)}
+						added={added.has(row.label)}
 						onCleared={() => setShown(row.label, false)}
-						openOnShow={opening === row.label}
 					/>
 				);
 			case 'add':
@@ -144,32 +125,23 @@ const Section = ({ title, rows, after }: SectionProps) => {
 						key={index}
 						player={player}
 						categories={row.categories.filter(category => !added.has(category.label))}
-						onAdd={category => {
-							setOpening(category.label);
-							setShown(category.label, true);
-						}}
+						onAdd={category => setShown(category.label, true)}
 					/>
 				);
 			case 'choice':
 				return (
-					<ChoiceRow
-						key={index}
-						player={player}
-						config={row.config}
-						label={row.label}
-						hideCovered
-						detail={value => statDetail(consumableStats(value, where))}
-					/>
+					<ChoiceRow key={index} player={player} config={row.config} label={row.label} detail={value => statDetail(consumableStats(value, where))} />
 				);
 			case 'add-toggle':
 				return <AddToggleField key={index} player={player} toggles={row.toggles} />;
 			case 'toggle':
 				return (
 					<ToggleRow
-						key={index}
+						// The EP order moves the rows, and a row keeps its consumable's value and stored pick.
+						key={row.config.consumable.id}
 						player={player}
 						config={row.config}
-						hideWhenOff={row.listed || states[index] === 'hidden'}
+						hideWhenOff={row.listed || !offered[index]}
 						detail={statDetail(consumableStats(row.config.consumable.id, where))}
 					/>
 				);
@@ -178,7 +150,7 @@ const Section = ({ title, rows, after }: SectionProps) => {
 	const slots = rows.flatMap((row, index) => (row.kind === 'toggle' ? [] : [render(row, index)]));
 	const toggles = rows.flatMap((row, index) => (row.kind === 'toggle' ? [render(row, index)] : []));
 	return (
-		<div hidden={!states.some(state => state !== 'hidden')} data-testid="consumes-section">
+		<div hidden={!offered.includes(true)} data-testid="consumes-section">
 			<FieldSection title={title}>
 				{slots.length > 0 && <OptionGrid>{slots}</OptionGrid>}
 				{toggles.length > 0 && <OptionGrid rows>{toggles}</OptionGrid>}
@@ -193,23 +165,15 @@ const Section = ({ title, rows, after }: SectionProps) => {
  * pick, then one list that adds a pick to any other.
  */
 const byStat = (configs: ReadonlyArray<ConsumeConfig>): Array<Row> => {
-	const labels: Array<string> = [];
 	const groups = new Map<string, Array<ConsumeConfig>>();
 	for (const config of configs) {
 		const label = config.tooltip || i18n.t('settings_tab.consumables.slots.elixir');
-		if (!groups.has(label)) {
-			groups.set(label, []);
-			labels.push(label);
-		}
-		groups.get(label)!.push(config);
+		const group = groups.get(label);
+		if (group) group.push(config);
+		else groups.set(label, [config]);
 	}
-	const categories = labels.map(label => ({ label, configs: groups.get(label)! }));
+	const categories = [...groups].map(([label, configs]) => ({ label, configs }));
 	return [...categories.map((category): Row => ({ kind: 'category', ...category })), { kind: 'add', categories }];
-};
-
-const useOrdered = (player: Player<any>, toggles: ReadonlyArray<ConsumeToggle>) => {
-	const order = useStoreSubscribe(useStoreField(CONSUMABLE_ORDER_FIELDS)!, () => consumableOrderOf(player));
-	return useMemo(() => orderedByEp(toggles, toggle => toggle.consumable, order), [toggles, order]);
 };
 
 const choice = (config: ConsumeConfig, label?: string): Row => ({ kind: 'choice', config, label: label ?? config.tooltip });
@@ -223,23 +187,29 @@ const slot = (key: string) => i18n.t(`settings_tab.consumables.slots.${key}`);
 const title = (key: string) => i18n.t(`settings_tab.consumables.${key}.title`);
 
 /**
- * Every consumable slot by section. A slot is a field whose list names each option, an on/off consumable a tile, and
+ * Every consumable slot by section. A slot is a field whose list names each option, an on/off consumable a row, and
  * one stat's elixirs and scrolls share a field (`CategoryRow`).
  */
-export const ConsumesPicker = ({ encounterConsumes = true, split = false }: ConsumesPickerProps) => {
+export const ConsumesPicker = ({ encounterConsumes = true }: ConsumesPickerProps) => {
 	const player = usePlayer() as Player<any>;
 	const sim = useSim();
 	const configs = useMemo(() => consumeConfigs(player, Database.getSync()), [player]);
 	const showAllFood = useSimStore('filters').showAllFood;
-	const explosiveExtras = useOrdered(player, configs.explosiveExtras);
-	const holiday = useOrdered(player, configs.holiday);
-	const miscOffensive = useOrdered(player, configs.miscOffensive);
-	const miscDefensive = useOrdered(player, configs.miscDefensive);
+	const order = useStoreSubscribe(useStoreField(CONSUMABLE_ORDER_FIELDS)!, () => consumableOrderOf(player));
+	const { explosiveExtras, holiday, miscellaneous } = useMemo(() => {
+		const ordered = (toggles: ReadonlyArray<ConsumeToggle>) => orderedByEp(toggles, toggle => toggle.consumable, order);
+		return {
+			explosiveExtras: ordered(configs.explosiveExtras),
+			holiday: ordered(configs.holiday),
+			miscellaneous: [...ordered(configs.miscOffensive), ...ordered(configs.miscDefensive)],
+		};
+	}, [configs, order]);
 
 	return (
-		// Split, the potions and the flask, elixirs and scrolls make one column and the rest a second.
-		<SingleColumnContext value={split}>
-			<div className={clsx('grid gap-x-8 gap-y-4', split && 'grid-cols-2')} data-testid="consumes-picker">
+		// Wide enough, the potions and the flask, elixirs and scrolls make one column and the rest a second. The width is in
+		// px, as a rem is smaller below `fhd`, and `OptionGrid` reads the same one.
+		<div className="@container/consumes" data-testid="consumes-picker">
+			<div className="grid gap-x-8 gap-y-4 @min-[512px]/consumes:grid-cols-2">
 				<div className="flex min-w-0 flex-col gap-4">
 					{encounterConsumes && (
 						<Section
@@ -287,10 +257,10 @@ export const ConsumesPicker = ({ encounterConsumes = true, split = false }: Cons
 					<Section title={title('holiday')} rows={[...configs.holidayGroups.map(config => choice(config)), ...holiday.map(toggle)]} />
 					<Section
 						title={title('miscellaneous')}
-						rows={[...configs.miscGroups.map(config => choice(config)), ...(encounterConsumes ? listed([...miscOffensive, ...miscDefensive]) : [])]}
+						rows={[...configs.miscGroups.map(config => choice(config)), ...(encounterConsumes ? listed(miscellaneous) : [])]}
 					/>
 				</div>
 			</div>
-		</SingleColumnContext>
+		</div>
 	);
 };

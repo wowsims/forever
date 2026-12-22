@@ -1,7 +1,7 @@
 import i18n from '@i18n/config';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import english from '../../../../../assets/locales/en/translation.json';
+import english from '../../../../assets/locales/en/translation.json';
 import { restoresIn, restoreText } from './consumable_restores';
 
 beforeAll(() => {

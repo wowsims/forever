@@ -262,15 +262,14 @@ sections: [{
     tooltip: '…',                                    // optional — header tooltip button
     description: '…',                                // optional — body text under the title
     className: 'my-custom-section',                   // optional — the block's css class, in place of id
-    iconGroupClassName: 'totem-dropdowns-container', // layout hook for the icon row
     iconInputs: [ … ],                               // same configs as `playerIconInputs`
     inputs: [ … ],                                   // same configs as `otherInputs.inputs`
     when: player => …,                               // optional — hides the section, like `showWhen`
 }],
 ```
 
-`iconInputs` render in an `IconRow` above `inputs`, with `iconGroupClassName` on the row, and each
-config in `inputs` renders as a `ConnectedInput` with `layout: 'inline'`. `when` is re-evaluated on
+`iconInputs` render above `inputs`: the ones with several choices as labelled fields, the on/off ones as
+rows. The `inputs` render as `ConnectedInput`s, two to a line. `when` is re-evaluated on
 `subscribePlayerChange`. `sections` is the only shape: a spec declares a section as data, never as
 a function that builds a `ContentBlock`.
 

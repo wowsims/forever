@@ -12,23 +12,23 @@ type Row = { kind: 'choice'; config: IconEnumPickerConfig<Player<any>, any> } | 
 // An input whose one choice besides none is fixed, such as a pet training trained or not, is on or off: its row writes
 // the choice when on and none when off.
 const asToggle = (config: IconEnumPickerConfig<Player<any>, any>): IconPickerConfig<Player<any>, boolean> | undefined => {
-	if (typeof config.values === 'function') return undefined;
+	if (typeof config.values === 'function' || config.keepWhenHidden) return undefined;
 	const choices = config.values.filter(valueConfig => !config.equals(valueConfig.value, config.zeroValue));
 	if (choices.length !== 1 || !choices[0].actionId) return undefined;
 	const [choice] = choices;
 	return {
-		...config,
+		type: 'icon',
+		id: config.id,
+		label: config.label,
+		labelTooltip: config.labelTooltip,
+		storeField: config.storeField,
+		storeSubscribe: config.storeSubscribe,
 		actionId: choice.actionId!,
 		states: 2,
 		showWhen: player => (!config.showWhen || config.showWhen(player)) && (!choice.showWhen || choice.showWhen(player)),
+		enableWhen: config.enableWhen,
 		getValue: player => !config.equals(config.getValue(player), config.zeroValue),
 		setValue: (player, on) => config.setValue(player, on ? choice.value : config.zeroValue),
-		// The row reads and writes the on/off value itself, so none of the choice list's conversions or notes apply.
-		sourceToValue: undefined,
-		valueToSource: undefined,
-		defaultValue: undefined,
-		keptBy: undefined,
-		overwritten: undefined,
 	} as IconPickerConfig<Player<any>, boolean>;
 };
 
@@ -53,7 +53,9 @@ export const IconInputRows = ({ player, inputs }: IconInputRowsProps) => {
 		[inputs],
 	);
 	const choices = rows.flatMap((row, index) => (row.kind === 'choice' ? [<ChoiceRow key={index} player={player} config={row.config} labelled />] : []));
-	const toggles = rows.flatMap((row, index) => (row.kind === 'toggle' ? [<ToggleRow key={index} player={player} config={row.config} />] : []));
+	const toggles = rows.flatMap((row, index) =>
+		row.kind === 'toggle' ? [<ToggleRow key={index} player={player} config={row.config} detail={row.config.labelTooltip} />] : [],
+	);
 	return (
 		<>
 			{choices.length > 0 && <OptionGrid testId="icon-input-slots">{choices}</OptionGrid>}

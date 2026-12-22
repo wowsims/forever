@@ -66,10 +66,6 @@ export default defineSpec<Spec.SpecRestorationDruid>({
 		inputs: [],
 	},
 	sections: [HealingSettingsSection],
-	encounterPicker: {
-		// Whether to include 'Execute Duration (%)' in the 'Encounter' section of the settings tab.
-		showExecuteProportion: false,
-	},
 
 	presets: {
 		epWeights: [],

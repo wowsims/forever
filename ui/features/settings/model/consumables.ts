@@ -10,7 +10,7 @@ import { BOSS_LEVEL } from '@sim/constants/mechanics';
 import type { StoreField } from '@sim/hooks/useStoreField';
 import { Player } from '@sim/player/player';
 import { ActionId } from '@sim/proto/action_id';
-import type { Database } from '@sim/proto/database';
+import { Database } from '@sim/proto/database';
 import { channelRatingOf, pseudoStatArrayOf, statArrayOf, UnitStat, unitStatsOf } from '@sim/proto/stats';
 import { consumableAllowed, consumableOrderOf, consumablePseudoStatsOf, consumableStatsOf, consumableUniverse, orderedByEp } from '@sim/settings/consumables';
 import { formatList } from '@sim/utils/format';
@@ -405,22 +405,25 @@ const turnedOnBySim = (player: Player<any>, config: (typeof OVERWRITING_BUFFS)[n
 const buffsOn = (player: Player<any>) =>
 	OVERWRITING_BUFFS.filter(buff => buff.config.getValue(player) || turnedOnBySim(player, buff.config)).map(buff => buff.grants);
 
-/** Whether the raid buffs that are on give as much of everything the consumable gives, whatever else is picked. */
-export const coveredByRaidBuffs = (player: Player<any>, consumable: Consumable): boolean => matchedBy(grantsOf(consumable).amounts, buffsOn(player));
-
 /**
- * Whether the raid buffs that are on and the other elixirs and scrolls picked give as much of everything the consumable
- * gives (R-0054), so beside Elixir of the Mongoose an Agility elixir adds nothing. `replaced` names the picks the
- * consumable would take the place of, which do not count.
+ * A test for a consumable by its id: whether the raid buffs that are on and the other elixirs and scrolls picked give as
+ * much of everything it gives (R-0054), so beside Elixir of the Mongoose an Agility elixir adds nothing. Food, flasks and
+ * the other consumables stack, so nothing covers them. `replaced` names the picks the consumable would take the place of,
+ * which do not count. The buffs and the picks are read once, for a whole list of options.
  */
-export const coveredByOtherPicks = (player: Player<any>, consumable: Consumable, db: Database, replaced: ReadonlyArray<unknown>): boolean => {
-	if (!countsWithTheElixirs(consumable)) return coveredByRaidBuffs(player, consumable);
+export const coveredByBuffs = (player: Player<any>, replaced: ReadonlyArray<unknown> = []): ((id: unknown) => boolean) => {
+	const db = Database.getSync();
+	const buffs = buffsOn(player);
 	const { elixirIds, extraIds } = player.getConsumes();
-	const others = [...elixirIds, ...extraIds].flatMap(id => {
-		const other = id !== consumable.id && !replaced.includes(id) ? db.getConsumable(id) : undefined;
-		return other && countsWithTheElixirs(other) ? [grantsOf(other)] : [];
+	const picks = [...elixirIds, ...extraIds].flatMap(id => {
+		const pick = replaced.includes(id) ? undefined : db.getConsumable(id);
+		return pick && countsWithTheElixirs(pick) ? [grantsOf(pick)] : [];
 	});
-	return matchedBy(grantsOf(consumable).amounts, [...others, ...buffsOn(player)]);
+	return id => {
+		const consumable = typeof id === 'number' && id ? db.getConsumable(id) : undefined;
+		if (!consumable || !countsWithTheElixirs(consumable)) return false;
+		return matchedBy(grantsOf(consumable).amounts, [...picks.filter(pick => pick.consumable.id !== id), ...buffs]);
+	};
 };
 
 interface Overwritten {

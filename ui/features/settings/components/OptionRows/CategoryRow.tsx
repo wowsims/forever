@@ -1,9 +1,9 @@
 import { iconEnumPickerShown, iconEnumValues, valuePicked } from '@features/inputs/components/ConnectedIconEnumPicker/utils';
 import type { IconEnumPickerConfig } from '@features/inputs/configs';
-import { useConnectedField } from '@features/inputs/hooks/useConnectedField';
-import { useHideZeroRestore } from '@features/inputs/hooks/useHideZeroRestore';
+import { useIconEnumField } from '@features/inputs/hooks/useIconEnumField';
 import { keptTooltipOf, overwrittenOf } from '@features/inputs/input';
-import { OVERWRITTEN_PICKER_FIELDS } from '@features/settings/model/consumables';
+import { consumableStats } from '@features/settings/model/consumable_stats';
+import { coveredByBuffs, OVERWRITTEN_PICKER_FIELDS } from '@features/settings/model/consumables';
 import i18n from '@i18n/config';
 import { useActionIds } from '@sim/hooks/useActionIds';
 import { useStoreField } from '@sim/hooks/useStoreField';
@@ -12,18 +12,15 @@ import type { Player } from '@sim/player/player';
 import { consumableOrderOf } from '@sim/settings/consumables';
 import { batch } from '@sim/state/batch';
 import { ChoiceField } from '@ui-kit/ChoiceField';
+import { useEffect, useRef } from 'react';
 
-import { consumableStats } from './consumable_stats';
-import { coveredByBuffs } from './covered';
-import { NONE, OptionSlot, slotValue, statDetail, withDetail } from './OptionRow';
+import { AddSlot, NONE, OptionSlot, slotValue, statDetail, withDetail } from './OptionRow';
 
 type EnumConfig = IconEnumPickerConfig<Player<any>, any>;
 
 /** A slot's hide-and-restore rule with no control of its own, for a slot another row picks for. */
 const SlotKeeper = ({ player, config }: { player: Player<any>; config: EnumConfig }) => {
-	const { value, setValue, revision } = useConnectedField(player, config);
-	const hidden = !iconEnumPickerShown(config, player);
-	useHideZeroRestore({ value, setValue, hidden: hidden && !config.keepWhenHidden, revision }, config.zeroValue, current => !valuePicked(config, current));
+	useIconEnumField(player, config);
 	return null;
 };
 
@@ -33,11 +30,12 @@ const SlotKeeper = ({ player, config }: { player: Player<any>; config: EnumConfi
  */
 export const categoryOptions = (player: Player<any>, configs: ReadonlyArray<EnumConfig>) => {
 	const picks = configs.map(config => config.getValue(player));
+	const covered = coveredByBuffs(player, picks);
 	return configs.flatMap((config, slot) => {
 		if (!iconEnumPickerShown(config, player)) return [];
 		return iconEnumValues(config, player)
 			.filter(valueConfig => (!valueConfig.showWhen || valueConfig.showWhen(player)) && !config.equals(valueConfig.value, config.zeroValue))
-			.filter(valueConfig => config.equals(valueConfig.value, picks[slot]) || !coveredByBuffs(player, valueConfig.value, picks))
+			.filter(valueConfig => config.equals(valueConfig.value, picks[slot]) || !covered(valueConfig.value))
 			.map(valueConfig => ({ slot, value: valueConfig.value, actionId: valueConfig.actionId, text: valueConfig.text }));
 	});
 };
@@ -63,32 +61,44 @@ export interface Category {
 
 export interface CategoryRowProps extends Category {
 	player: Player<any>;
-	/** Shows the field only while something is picked in it; `AddCategoryField` offers it otherwise. */
-	onlyPicked?: boolean;
+	/** The add list put the field up: it shows with nothing picked, and its list opens as it shows. */
+	added: boolean;
 	/** Called when None is picked, so a field the add list put up goes back into it. */
-	onCleared?: () => void;
-	/** Opens the list as the field shows, for a field the add list just put up. */
-	openOnShow?: boolean;
+	onCleared: () => void;
 }
 
 /**
  * One stat's elixirs and scrolls as a single pick. The choices list every slot's options but those the raid buffs that
- * are on and the picks of other stats already cover, and the row hides when none is left. Picking one clears the other slots, as a second source of
- * the same stat adds nothing (R-0054).
+ * are on and the picks of other stats already cover, and the row hides when none is left, or while nothing is picked and
+ * the add list did not put it up. Picking one clears the other slots, as a second source of the same stat adds nothing
+ * (R-0054).
  */
-export const CategoryRow = ({ player, configs, label, onlyPicked = false, onCleared, openOnShow = false }: CategoryRowProps) => {
+export const CategoryRow = ({ player, configs, label, added, onCleared }: CategoryRowProps) => {
 	useStoreSubscribe(useStoreField(OVERWRITTEN_PICKER_FIELDS)!, () => ({}));
 	const options = categoryOptions(player, configs);
 	const icons = useActionIds(options.map(option => option.actionId));
 	const pickedIndex = options.findIndex(option => configs[option.slot].equals(configs[option.slot].getValue(player), option.value));
 
+	// The list opens as the add list puts the field up, and not again when raid buffs take the options away and back.
+	const opened = useRef(false);
+	useEffect(() => {
+		opened.current = added;
+	}, [added]);
+
 	const keepers = configs.map((config, slot) => <SlotKeeper key={slot} player={player} config={config} />);
-	if (!options.length || (onlyPicked && pickedIndex < 0)) return <>{keepers}</>;
+	// The same two children as below, or the keepers would mount anew as the row hides and lose the pick they hold.
+	if (!options.length || (!added && pickedIndex < 0))
+		return (
+			<>
+				{keepers}
+				{null}
+			</>
+		);
 
 	const picked = pickedIndex >= 0 ? options[pickedIndex] : undefined;
 	const pick = (next: string) => {
 		pickIn(player, configs, next === NONE ? null : options[Number(next)]);
-		if (next === NONE) onCleared?.();
+		if (next === NONE) onCleared();
 	};
 	const names = options.map((option, index) => icons[index]?.name || option.text || String(option.value));
 	const where = consumableOrderOf(player);
@@ -105,7 +115,7 @@ export const CategoryRow = ({ player, configs, label, onlyPicked = false, onClea
 					className="w-full"
 					ariaLabel={label}
 					value={picked ? String(pickedIndex) : NONE}
-					defaultOpen={openOnShow}
+					defaultOpen={added && !opened.current}
 					// The closed list names the pick alone; the open one adds what each elixir or scroll gives.
 					renderValue={slotValue(label, option => names[Number(option.value)])}
 					options={[
@@ -124,7 +134,7 @@ export const CategoryRow = ({ player, configs, label, onlyPicked = false, onClea
 };
 
 /** The categories with nothing picked that still offer something. */
-export const emptyCategories = (player: Player<any>, categories: ReadonlyArray<Category>) =>
+const emptyCategories = (player: Player<any>, categories: ReadonlyArray<Category>) =>
 	categories.filter(category => !categoryPicked(player, category.configs) && categoryOptions(player, category.configs).length > 0);
 
 export interface AddCategoryFieldProps {
@@ -135,22 +145,16 @@ export interface AddCategoryFieldProps {
 	onAdd: (category: Category) => void;
 }
 
-/** One list of the stats that `CategoryRow` with `onlyPicked` leaves out. A pick puts up that stat's own field. */
+/** One list of the stats whose `CategoryRow` is not on the page. A pick puts up that stat's own field. */
 export const AddCategoryField = ({ player, categories, onAdd }: AddCategoryFieldProps) => {
 	useStoreSubscribe(useStoreField(OVERWRITTEN_PICKER_FIELDS)!, () => ({}));
 	const empty = emptyCategories(player, categories);
 	if (!empty.length) return null;
-	const label = i18n.t('settings_tab.consumables.add_elixir');
 	return (
-		<OptionSlot icon={undefined} active={false}>
-			<ChoiceField<string>
-				className="w-full"
-				ariaLabel={label}
-				value={NONE}
-				placeholder={<span className="text-muted">{label}</span>}
-				options={empty.map((category, index) => ({ value: String(index), label: category.label }))}
-				onChange={next => onAdd(empty[Number(next)])}
-			/>
-		</OptionSlot>
+		<AddSlot
+			label={i18n.t('settings_tab.consumables.add_elixir')}
+			options={empty.map(category => ({ label: category.label }))}
+			onAdd={index => onAdd(empty[index])}
+		/>
 	);
 };

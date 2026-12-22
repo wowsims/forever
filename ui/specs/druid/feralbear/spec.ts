@@ -136,10 +136,6 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 	},
 	itemSwapSlots: [ItemSlot.ItemSlotTrinket1, ItemSlot.ItemSlotTrinket2, ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotRanged],
 
-	encounterPicker: {
-		showExecuteProportion: false,
-	},
-
 	presets: {
 		builds: [Presets.DefaultBuild],
 		epWeights: [Presets.DefaultEpWeights, Presets.HybridEpWeights],

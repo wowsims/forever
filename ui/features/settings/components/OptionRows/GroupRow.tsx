@@ -1,29 +1,32 @@
 import { valuePicked } from '@features/inputs/components/ConnectedIconEnumPicker/utils';
 import type { IconPickerConfig } from '@features/inputs/configs';
 import { keptTooltipOf, overwrittenOf } from '@features/inputs/input';
+import { isCount, rankSuffix } from '@features/settings/model/ranks';
 import i18n from '@i18n/config';
 import { useActionIds } from '@sim/hooks/useActionIds';
-import { type StoreField, useStoreField } from '@sim/hooks/useStoreField';
+import { useStoreField } from '@sim/hooks/useStoreField';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import type { Player } from '@sim/player/player';
 import { batch } from '@sim/state/batch';
 import { ChoiceField, type ChoiceOption, UnitIcon } from '@ui-kit/ChoiceField';
-import { type ReactNode, useMemo } from 'react';
+import type { ReactNode } from 'react';
 
 import { NONE, OptionSlot, slotValue } from './OptionRow';
-import { isCount, rankSuffix } from './ranks';
 import { RankControls, ToggleKeeper } from './ToggleRow';
 
 type ToggleConfig = IconPickerConfig<Player<any>, any>;
 
 const shown = (player: Player<any>, input: ToggleConfig) => input.actionId != null && (!input.showWhen || input.showWhen(player));
-const pickedIn = (player: Player<any>, inputs: ReadonlyArray<ToggleConfig>) => inputs.findIndex(input => valuePicked(input, input.getValue(player)));
+const isPicked = (player: Player<any>, input: ToggleConfig) => valuePicked(input, input.getValue(player));
+const pickedIn = (player: Player<any>, inputs: ReadonlyArray<ToggleConfig>) => inputs.findIndex(input => isPicked(player, input));
 
 // The levels a pick in the list sets: a buff with spell ranks or talent ranks offers each level, the talents' 2 with
 // the improving talent and 3 with the second one as well. A count (Innervates) starts at one and changes beside the list.
 const ranksOf = (input: ToggleConfig) => (input.states > 2 && !isCount(input) ? Array.from({ length: input.states - 1 }, (_, rank) => rank + 1) : [1]);
 
 const valueOf = (index: number, rank: number) => `${index}:${rank}`;
+// The list's value while several inputs are on, which no option has.
+const SEVERAL = 'several';
 
 export interface GroupRowProps {
 	player: Player<any>;
@@ -34,17 +37,15 @@ export interface GroupRowProps {
 
 /**
  * A group of buffs or debuffs that do not stack, as one field: its list names each, with a buff's spell ranks or
- * talent ranks as options of their own, and a pick turns the others off. Each input keeps the icon picker's hide-and-restore rule.
+ * talent ranks as options of their own, and a pick turns the others off. Each input keeps the icon picker's
+ * hide-and-restore rule.
  */
 export const GroupRow = ({ player, label, inputs }: GroupRowProps) => {
-	const fields = useMemo(
-		() => [...new Set(inputs.flatMap(input => (input.storeField == null ? [] : ([] as Array<StoreField>).concat(input.storeField))))],
-		[inputs],
-	);
-	// The picked input and its level, so a rank change redraws the row too.
+	const fields = [...new Set(inputs.flatMap(input => input.storeField ?? []))];
+	// The first picked input, its level and every picked one, so a rank change or a swapped pick redraws the row too.
 	const [picked, level] = useStoreSubscribe(useStoreField(fields)!, () => {
 		const index = pickedIn(player, inputs);
-		return `${index}:${index >= 0 ? Number(inputs[index].getValue(player)) : 0}`;
+		return `${index}:${index >= 0 ? Number(inputs[index].getValue(player)) : 0}:${inputs.flatMap((input, at) => (isPicked(player, input) ? [at] : [])).join()}`;
 	})
 		.split(':')
 		.map(Number);
@@ -54,7 +55,14 @@ export const GroupRow = ({ player, label, inputs }: GroupRowProps) => {
 	const disabled = inputs.some(input => input.enableWhen && !input.enableWhen(player));
 
 	const keepers = inputs.map((input, index) => <ToggleKeeper key={index} player={player} config={input} />);
-	if (!offered.length) return <>{keepers}</>;
+	// The same two children as below, or the keepers would mount anew as the row hides and lose the pick they hold.
+	if (!offered.length)
+		return (
+			<>
+				{keepers}
+				{null}
+			</>
+		);
 
 	// Each option's list entry, and what the closed list shows for it: a spell rank as text after the name in both, and
 	// the talents or items a level adds by name in the list but as their icons on the closed list, where room is short.
@@ -91,6 +99,9 @@ export const GroupRow = ({ player, label, inputs }: GroupRowProps) => {
 	});
 
 	const pickedInput = picked >= 0 ? inputs[picked] : undefined;
+	// A preset or a saved setup can hold several of the group. The closed list then names each, and any pick leaves one.
+	const pickedNames = offered.flatMap((index, position) => (isPicked(player, inputs[index]) ? [inputs[index].label ?? icons[position * 3]?.name ?? ''] : []));
+	const several = pickedNames.length > 1;
 	const pickedValue = pickedInput?.getValue(player);
 	const current = pickedInput ? valueOf(picked, pickedInput.states > 2 && !isCount(pickedInput) ? level : 1) : NONE;
 	const shownPick = options.find(option => option.value === current);
@@ -119,7 +130,8 @@ export const GroupRow = ({ player, label, inputs }: GroupRowProps) => {
 					<ChoiceField<string>
 						className="min-w-0 flex-1"
 						ariaLabel={label}
-						value={shownPick ? current : NONE}
+						value={several ? SEVERAL : shownPick ? current : NONE}
+						placeholder={several ? <span className="truncate">{pickedNames.join(', ')}</span> : undefined}
 						disabled={disabled}
 						renderValue={slotValue(label, option => closed.get(option.value))}
 						options={[{ value: NONE, label: i18n.t('settings_tab.rows.none') }, ...options]}

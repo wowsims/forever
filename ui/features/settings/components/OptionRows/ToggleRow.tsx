@@ -1,12 +1,11 @@
-import { valuePicked } from '@features/inputs/components/ConnectedIconEnumPicker/utils';
 import type { IconPickerConfig } from '@features/inputs/configs';
-import { useConnectedField } from '@features/inputs/hooks/useConnectedField';
-import { useHideZeroRestore } from '@features/inputs/hooks/useHideZeroRestore';
+import { useIconField } from '@features/inputs/hooks/useIconField';
 import { keptTooltipOf, overwrittenOf } from '@features/inputs/input';
+import { countCap, isCount, rankSuffix } from '@features/settings/model/ranks';
 import i18n from '@i18n/config';
+import { useActionIdTooltip } from '@sim/hooks/useActionIdTooltip';
 import { useResolvedIcon } from '@sim/hooks/useResolvedIcon';
 import type { Player } from '@sim/player/player';
-import { itemTooltipAnchor, spellTooltipAnchor, tooltipFromLink } from '@sim/proto/tooltips';
 import { Button } from '@ui-kit/Button';
 import { Icon } from '@ui-kit/Icon';
 import { IconSwatch } from '@ui-kit/IconSwatch';
@@ -16,26 +15,12 @@ import clsx from 'clsx';
 import type { ReactNode } from 'react';
 
 import { OptionIcon } from './OptionRow';
-import { countCap, isCount, rankSuffix } from './ranks';
 
 type ToggleConfig<V> = IconPickerConfig<Player<any>, V>;
 
-/** An on/off input's level, with the icon picker's hide-and-restore rule: a hidden input zeroes and gets its level back when it shows again. */
-export const useToggle = <V,>(player: Player<any>, config: ToggleConfig<V>) => {
-	const { value, setValue, hidden: shownHidden, disabled, revision } = useConnectedField(player, config);
-	const hidden = config.actionId == null || shownHidden;
-	const toSource = (n: number) => (config.states === 2 ? Boolean(n) : n) as V;
-	useHideZeroRestore(
-		{ value, setValue: (next: V) => setValue(toSource(Number(next))), hidden, revision },
-		toSource(0),
-		current => !valuePicked(config, current),
-	);
-	return { value, level: Number(value), set: (n: number) => setValue(toSource(n)), hidden, disabled };
-};
-
 /** An on/off input's hide-and-restore rule with no control of its own, for an input another row picks for. */
 export const ToggleKeeper = <V,>({ player, config }: { player: Player<any>; config: ToggleConfig<V> }) => {
-	useToggle(player, config);
+	useIconField(player, config);
 	return null;
 };
 
@@ -122,12 +107,6 @@ export const RankControls = ({ config, level, set, disabled }: RankControlsProps
 	);
 };
 
-// The props that open the spell's or the item's tooltip from the whole row, read off the icon's link.
-const rowTooltip = (href: string | undefined) => {
-	const { spellId, itemId, randomSuffix } = tooltipFromLink(href ?? '');
-	return spellId ? spellTooltipAnchor(spellId) : itemId ? itemTooltipAnchor(itemId, { randomSuffix }) : {};
-};
-
 export interface ToggleRowProps<V> {
 	player: Player<any>;
 	config: ToggleConfig<V>;
@@ -145,8 +124,9 @@ export interface ToggleRowProps<V> {
  * talent under its name, and one that stacks (Innervates) shows its count there.
  */
 export const ToggleRow = <V,>({ player, config, hideWhenOff = false, detail }: ToggleRowProps<V>) => {
-	const { value, level, set, hidden, disabled } = useToggle(player, config);
+	const { value, level, set, hidden, disabled } = useIconField(player, config);
 	const icon = useResolvedIcon(config.actionId ?? undefined);
+	const tooltip = useActionIdTooltip(config.actionId);
 
 	if (hidden || (hideWhenOff && level === 0)) return null;
 
@@ -159,12 +139,13 @@ export const ToggleRow = <V,>({ player, config, hideWhenOff = false, detail }: T
 		<div
 			className={clsx('group flex w-fit max-w-full min-w-0 items-center gap-2', disabled ? 'opacity-50' : 'cursor-pointer')}
 			data-testid="option-tile"
-			{...rowTooltip(icon?.href)}
+			{...tooltip}
 			{...{ [ACTS_ATTRIBUTE]: '' }}
 			data-active={on ? '' : undefined}
 			onClick={event => {
-				// The talent swatches and the count's buttons keep their presses.
-				if (disabled || (event.target as Element).closest('[data-row-control]')) return;
+				// The talent swatches, the count's buttons and the icon's corner badges keep their presses.
+				const inner = (event.target as Element).closest('[data-row-control], [data-tooltip-id]');
+				if (disabled || (inner !== event.currentTarget && event.currentTarget.contains(inner))) return;
 				set(on ? 0 : 1);
 			}}>
 			<OptionIcon

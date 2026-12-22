@@ -1,6 +1,5 @@
 import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
 import { Faction, Spec } from '@generated/proto/common';
-import i18n from '@i18n/config';
 import { Player } from '@sim/player/player';
 import { ActionId } from '@sim/proto/action_id';
 import { Party } from '@sim/raid/party';
@@ -267,7 +266,6 @@ const rankedInput = <SpecType extends Spec, Message>(
 ): InputHelpers.TypedIconPickerConfig<Player<SpecType>, number> => ({
 	...make({ actionId: ranks[0].actionId, impId: ranks[1].actionId, fieldName, label }),
 	rankLabels: ranks.map(rank => rank.label),
-	labelTooltip: i18n.t('settings_tab.raid_buffs.rank_select_tooltip', { ranks: ranks.map(rank => rank.label).join(', ') }),
 });
 
 export const makeRankedRaidBuffInput = <SpecType extends Spec>(config: RankedInputConfig<RaidBuffs>) =>

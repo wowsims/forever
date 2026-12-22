@@ -1,10 +1,8 @@
 import { usePendingIcon, useResolvedIcon } from '@sim/hooks/useResolvedIcon';
 import { IconPicker } from '@ui-kit/IconPicker';
 
-import { useConnectedField } from '../../hooks/useConnectedField';
-import { useHideZeroRestore } from '../../hooks/useHideZeroRestore';
+import { useIconField } from '../../hooks/useIconField';
 import { keptTooltipOf, overwrittenOf } from '../../input';
-import { valuePicked } from '../ConnectedIconEnumPicker/utils';
 import type { IconPickerConfig } from './types';
 
 export interface ConnectedIconPickerProps<ModObject, ValueType> {
@@ -14,13 +12,7 @@ export interface ConnectedIconPickerProps<ModObject, ValueType> {
 }
 
 export const ConnectedIconPicker = <ModObject, ValueType>({ modObject, config, testId }: ConnectedIconPickerProps<ModObject, ValueType>) => {
-	const { value, setValue, hidden: showWhenHidden, disabled, revision, frameProps } = useConnectedField(modObject, config);
-	const hidden = config.actionId == null || showWhenHidden;
-
-	// A two-state source stores a boolean. The hide/restore writes go through `write` as well, so a restored number is stored as a boolean too.
-	const toSource = (n: number) => (config.states === 2 ? Boolean(n) : n) as ValueType;
-	const write = (next: ValueType) => setValue(toSource(Number(next)));
-	useHideZeroRestore({ value, setValue: write, hidden, revision }, toSource(0), current => !valuePicked(config, current));
+	const { value, level, set, hidden, disabled, frameProps } = useIconField(modObject, config);
 
 	const icon = useResolvedIcon(config.actionId ?? undefined);
 	// Pending, not resolved: a missing improved icon makes the picker write its counter, which would flash while it loads.
@@ -39,8 +31,8 @@ export const ConnectedIconPicker = <ModObject, ValueType>({ modObject, config, t
 			improvedIcon2={improvedIcon2}
 			keptTooltip={keptTooltipOf(config, modObject, value)}
 			{...overwrittenOf(config, modObject, value)}
-			value={Number(value)}
-			onChange={n => setValue(toSource(n))}
+			value={level}
+			onChange={set}
 			disabled={disabled}
 		/>
 	);

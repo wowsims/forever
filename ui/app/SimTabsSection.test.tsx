@@ -214,7 +214,6 @@ describe('SimTabsSection settings cards', () => {
 			displayStats: [],
 			playerIconInputs: [],
 			otherInputs: { inputs: [] },
-			encounterPicker: { showExecuteProportion: false },
 			presets: { epWeights: [], gear: [], encounters: [], talents: [], rotations: [] },
 		};
 		const { host, player } = await makeIndividualSim({ config });

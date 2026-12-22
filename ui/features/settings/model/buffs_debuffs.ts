@@ -38,7 +38,7 @@ const strongerApplies = i18n.t('settings_tab.raid_buffs.stronger_applies');
 const strongestOf = (label: string, configs: StatOptionGroup['configs']): StatOptionGroup => statOptionGroup(label, configs, strongerApplies);
 
 // Debuffs
-// The raid's Puncture Armor field holds the weapon that procs it. Each weapon is an icon of its own that writes its
+// The raid's Puncture Armor field holds the weapon that procs it. Each weapon is an option of its own that writes its
 // state, so picking one clears the other two.
 const punctureArmorWeapon = (value: number, itemId: number, weapon: string) =>
 	makeBooleanDebuffInput({

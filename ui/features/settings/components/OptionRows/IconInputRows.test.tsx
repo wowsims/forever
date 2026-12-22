@@ -1,14 +1,15 @@
 import type { IconInputConfig } from '@features/inputs/icon_inputs';
 import { APLRotation } from '@generated/proto/apl';
-import { Debuffs } from '@generated/proto/buffs';
+import { Debuffs, RaidBuffs } from '@generated/proto/buffs';
 import { Stat } from '@generated/proto/common';
 import type { Player } from '@sim/player/player';
 import { ActionId } from '@sim/proto/action_id';
 import { UnitStat } from '@sim/proto/stats';
 import { renderWithHost } from '@testing/react';
-import { filled } from '@testing/sim/hooks';
+import { fillNames } from '@testing/sim/hooks';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
-import { screen } from '@testing-library/react';
+import { hoverUntil } from '@testing/tooltip';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -43,16 +44,49 @@ describe('IconInputRows', () => {
 	it('offers a choice list with one choice besides none as a row that turns it on and off', async () => {
 		const { player, host } = await makeIndividualSim({ config: SPEC });
 		player.getRaid()!.setDebuffs(Debuffs.create());
-		vi.spyOn(ActionId.prototype, 'fill').mockImplementation(function (this: ActionId) {
-			return Promise.resolve(filled(this, `Spell ${this.spellId}`, 'icon.jpg'));
-		});
-		renderWithHost(<IconInputRows player={player} inputs={[markInput]} />, host as unknown as Record<string, unknown>);
+		fillNames();
+		renderWithHost(
+			<IconInputRows player={player} inputs={[{ ...markInput, labelTooltip: 'Marks the target.' }]} />,
+			host as unknown as Record<string, unknown>,
+		);
 
 		expect(screen.queryByRole('combobox')).toBeNull();
+		expect(screen.getByText('Marks the target.')).toBeDefined();
 		await userEvent.click(screen.getByRole('switch', { name: 'Mark' }));
 		expect(player.getRaid()!.getDebuffs().huntersMark).toBe(true);
 
 		await userEvent.click(screen.getByRole('switch', { name: 'Mark' }));
 		expect(player.getRaid()!.getDebuffs().huntersMark).toBe(false);
+	});
+
+	it('gives the choice back when the row shows again', async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		const raid = player.getRaid()!;
+		raid.setBuffs(RaidBuffs.create());
+		raid.setDebuffs(Debuffs.create({ huntersMark: true }));
+		const input = { ...markInput, storeField: ['raid:debuffs', 'raid:buffs'], showWhen: () => !raid.getBuffs().arcaneIntellect } as typeof markInput;
+		renderWithHost(<IconInputRows player={player} inputs={[input]} />, host as unknown as Record<string, unknown>);
+
+		act(() => raid.setBuffs(RaidBuffs.create({ arcaneIntellect: true })));
+		expect(raid.getDebuffs().huntersMark).toBe(false);
+		act(() => raid.setBuffs(RaidBuffs.create()));
+		expect(raid.getDebuffs().huntersMark).toBe(true);
+	});
+
+	// A sacrificed demon shows under its summon's icon with what the sacrifice gives.
+	it("opens a pick's buff from its icon, and says what the field is for on its label", async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		player.getRaid()!.setDebuffs(Debuffs.create({ huntersMark: true }));
+		fillNames();
+		const demon = { ...markInput, labelTooltip: 'Which demon was sacrificed.' } as Extract<typeof markInput, { type: 'iconEnum' }>;
+		demon.values = [
+			{ value: 0 },
+			{ value: 1, actionId: ActionId.fromSpellId(688), buffActionId: ActionId.fromSpellId(18789) },
+			{ value: 2, actionId: ActionId.fromSpellId(697), buffActionId: ActionId.fromSpellId(18792) },
+		];
+		const { container } = renderWithHost(<IconInputRows player={player} inputs={[demon]} />, host as unknown as Record<string, unknown>);
+
+		await waitFor(() => expect(container.querySelector('a')?.getAttribute('href')).toBe(ActionId.makeSpellUrl(18789)));
+		await hoverUntil(screen.getByText('Mark'), () => screen.getByText('Which demon was sacrificed.'));
 	});
 });

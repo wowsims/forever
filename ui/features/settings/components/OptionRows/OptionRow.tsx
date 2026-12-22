@@ -1,11 +1,11 @@
 import type { overwrittenOf } from '@features/inputs/input';
-import type { ChoiceOption } from '@ui-kit/ChoiceField';
+import type { StatPart } from '@features/settings/model/consumable_stats';
+import { ChoiceField, type ChoiceOption } from '@ui-kit/ChoiceField';
 import { Field, type ResolvedIcon } from '@ui-kit/Field';
+import type { FieldFrameProps } from '@ui-kit/Field/types';
 import { IconSwatch } from '@ui-kit/IconSwatch';
 import clsx from 'clsx';
-import { createContext, Fragment, type ReactNode, use } from 'react';
-
-import type { StatPart } from './consumable_stats';
+import { Fragment, type ReactNode } from 'react';
 
 export interface OptionIconProps {
 	icon: ResolvedIcon | undefined;
@@ -24,8 +24,8 @@ export interface OptionIconProps {
 const ICON_SIZE = clsx('size-(--control-sm-height) min-w-(--control-sm-height) *:first:size-full *:first:min-w-0');
 
 /**
- * An option's icon, as the classic pickers draw it. Hovering it opens the spell's or the item's tooltip, a press on it
- * goes nowhere, and its corner badges say what overwrites the pick or why it is kept.
+ * An option's icon. Hovering it opens the spell's or the item's tooltip, a press on it goes nowhere, and its corner badges
+ * say what overwrites the pick or why it is kept.
  */
 export const OptionIcon = ({ icon, active, overwritten, kept, linked = true, className }: OptionIconProps) => (
 	<IconSwatch
@@ -43,18 +43,16 @@ export const OptionIcon = ({ icon, active, overwritten, kept, linked = true, cla
 
 /**
  * Options laid out two to a line. Slots go one to a line on a phone, where a list two to a line leaves too little of its
- * name; on/off rows (`rows`) stay two to a line. A hidden option renders nothing and takes no cell.
+ * name; on/off rows (`rows`) stay two to a line. Inside a consumables picker wide enough for two columns every option
+ * takes a line of its own. A hidden option renders nothing and takes no cell, and a grid of hidden options no gap.
  */
 export const OptionGrid = ({ children, rows = false, testId }: { children: ReactNode; rows?: boolean; testId?: string }) => (
 	<div
-		className={clsx('grid gap-x-4 gap-y-2', use(SingleColumnContext) ? 'grid-cols-1' : ['grid-cols-2', !rows && 'max-md:grid-cols-1'])}
+		className={clsx('grid grid-cols-2 gap-x-4 gap-y-2 empty:hidden @min-[512px]/consumes:grid-cols-1', !rows && 'max-md:grid-cols-1')}
 		data-testid={testId}>
 		{children}
 	</div>
 );
-
-/** Puts each option of the grids inside on a line of its own, for a column too narrow for two. */
-export const SingleColumnContext = createContext(false);
 
 /**
  * An option's name in a list, with what it gives after it in a muted tone, such as a food's "+30 Stamina". Where the
@@ -99,10 +97,12 @@ export interface OptionSlotProps extends Omit<OptionIconProps, 'active'> {
 	children: ReactNode;
 	/** A label line above the slot, for a slot whose picks do not say what it is for, such as a sacrificed demon. */
 	label?: string;
+	/** What the label's tooltip says. */
+	labelTooltip?: FieldFrameProps['labelTooltip'];
 }
 
 /** One slot: the picked option's icon beside the list. */
-export const OptionSlot = ({ children, label, ...icon }: OptionSlotProps) => {
+export const OptionSlot = ({ children, label, labelTooltip, ...icon }: OptionSlotProps) => {
 	const row = (
 		<div className="flex w-full min-w-0 items-center gap-2" data-testid={label ? undefined : 'option-slot'} data-active={icon.active ? '' : undefined}>
 			<OptionIcon {...icon} />
@@ -112,7 +112,30 @@ export const OptionSlot = ({ children, label, ...icon }: OptionSlotProps) => {
 	if (!label) return row;
 	return (
 		<div className="min-w-0" data-testid="option-slot" data-active={icon.active ? '' : undefined}>
-			<Field label={label}>{row}</Field>
+			<Field label={label} labelTooltip={labelTooltip}>
+				{row}
+			</Field>
 		</div>
 	);
 };
+
+export interface AddSlotProps {
+	label: string;
+	options: ReadonlyArray<Omit<ChoiceOption<string>, 'value'>>;
+	/** Called with the picked option's index. */
+	onAdd: (index: number) => void;
+}
+
+/** A slot that never holds a pick: its list adds the option picked in it. */
+export const AddSlot = ({ label, options, onAdd }: AddSlotProps) => (
+	<OptionSlot icon={undefined} active={false}>
+		<ChoiceField<string>
+			className="w-full"
+			ariaLabel={label}
+			value={NONE}
+			placeholder={<span className="text-muted">{label}</span>}
+			options={options.map((option, index) => ({ ...option, value: String(index) }))}
+			onChange={next => onAdd(Number(next))}
+		/>
+	</OptionSlot>
+);

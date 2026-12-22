@@ -1,17 +1,11 @@
 import type { Player } from '@sim/player/player';
-import type { ActionId } from '@sim/proto/action_id';
-import type { MultiIconPickerProps } from '@ui-kit/MultiIconPicker';
 
 import type { KeptInput } from '../../input';
 import type { IconPickerConfig } from '../ConnectedIconPicker/types';
 
-export type MultiIconPickerItemConfig<ModObject> = IconPickerConfig<ModObject, any>;
-
-export interface MultiIconPickerConfig<ModObject> extends KeptInput<ModObject, boolean>, Pick<MultiIconPickerProps, 'direction' | 'tooltip'> {
-	inputs: Array<MultiIconPickerItemConfig<ModObject>>;
+export interface MultiIconPickerConfig<ModObject> extends KeptInput<ModObject, boolean> {
+	inputs: Array<IconPickerConfig<ModObject, any>>;
 	label?: string;
-	categoryId?: ActionId;
+	tooltip?: string;
 	showWhen?: (obj: Player<any>) => boolean;
-	// The menu's columns when it opens below, from the inputs the player is offered.
-	numColumns?: (obj: ModObject) => number;
 }

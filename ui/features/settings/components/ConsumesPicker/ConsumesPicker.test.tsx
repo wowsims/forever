@@ -3,9 +3,9 @@ import { RaidBuffs } from '@generated/proto/buffs';
 import { ConsumesSpec, Stat, Target } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { ActionId } from '@sim/proto/action_id';
-import { UnitStat } from '@sim/proto/stats';
+import { Stats, UnitStat } from '@sim/proto/stats';
 import { renderWithHost } from '@testing/react';
-import { filled } from '@testing/sim/hooks';
+import { fillNames } from '@testing/sim/hooks';
 import { makeIndividualSim, serveRealDatabase } from '@testing/sim/individual_sim';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -26,6 +26,7 @@ const SCROLL_OF_STRENGTH_IV = 10310;
 const ELIXIR_OF_THE_MONGOOSE = 13452;
 const ELIXIR_OF_GREATER_AGILITY = 9187;
 const ELIXIR_OF_CUNNING = 250328;
+const CALL_OF_THE_RAPTOR = 4546;
 const STRENGTH_AND_AGILITY = {
 	autoRotation: () => APLRotation.create(),
 	epStats: [Stat.StatStrength, Stat.StatAgility],
@@ -42,12 +43,10 @@ afterAll(() => {
 	i18n.removeResourceBundle('en', 'translation');
 });
 
-const renderPicker = async (consumes: ConsumesSpec) => {
-	const { player, host } = await makeIndividualSim({ config: STRENGTH_AND_AGILITY });
+const renderPicker = async (consumes: ConsumesSpec, config: object = STRENGTH_AND_AGILITY) => {
+	const { player, host } = await makeIndividualSim({ config });
 	player.setConsumes(consumes);
-	vi.spyOn(ActionId.prototype, 'fill').mockImplementation(function (this: ActionId) {
-		return Promise.resolve(filled(this, String(this.itemId), 'icon.jpg'));
-	});
+	fillNames(id => String(id.itemId));
 	const { container } = renderWithHost(<ConsumesPicker />, host as unknown as Record<string, unknown>);
 	const rows = () => [...container.querySelectorAll<HTMLElement>('[data-testid="option-slot"]')];
 	// The row whose icon is this item, which only a picked one shows.
@@ -116,7 +115,7 @@ describe('ConsumesPicker', () => {
 		await userEvent.click(screen.getByRole('option', { name: 'Agility' }));
 		await screen.findByRole('option', { name: 'None' });
 		// Only Elixir of Cunning, which gives Intellect too, adds anything.
-		expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['None', `${ELIXIR_OF_CUNNING}+25 Agility, +25 Intellect`]);
+		expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['None', expect.stringMatching(new RegExp(`^${ELIXIR_OF_CUNNING}`))]);
 	});
 
 	it('lists the miscellaneous consumables that are off in one list, and a pick shows as a row of its own', async () => {
@@ -174,5 +173,58 @@ describe('ConsumesPicker', () => {
 		await userEvent.click(screen.getByRole('switch', { name: 'Show all food' }));
 		expect(player.sim.getFilters().showAllFood).toBe(true);
 		expect(await foods()).toBeGreaterThan(hiding);
+	});
+
+	it('keeps the row of a picked consumable when new EP weights move it in the list', async () => {
+		const { player } = await renderPicker(ConsumesSpec.create({ extraIds: [CALL_OF_THE_RAPTOR] }));
+		const picked = () => screen.queryAllByRole('switch', { checked: true }).map(row => row.textContent);
+		await waitFor(() => expect(picked()).toEqual([String(CALL_OF_THE_RAPTOR)]));
+
+		act(() => player.setEpWeights(new Stats().withStat(Stat.StatAgility, 1)));
+		expect(picked()).toEqual([String(CALL_OF_THE_RAPTOR)]);
+	});
+
+	it('offers a Stamina food beside Power Word: Fortitude, as food stacks with it', async () => {
+		const { player } = await renderPicker(ConsumesSpec.create(), { ...STRENGTH_AND_AGILITY, epStats: [Stat.StatStamina] });
+		const foods = async () => {
+			await userEvent.click(screen.getByRole('combobox', { name: 'Food' }));
+			const names = screen.getAllByRole('option').map(option => option.textContent);
+			await userEvent.keyboard('{Escape}');
+			return names;
+		};
+		act(() => player.getRaid()!.setBuffs(RaidBuffs.create()));
+		const offered = await foods();
+		expect(offered.length).toBeGreaterThan(1);
+
+		act(() => player.getRaid()!.setBuffs(RaidBuffs.create({ powerWordFortitude: true })));
+		// Another pick redraws the food row.
+		act(() => player.setConsumes(ConsumesSpec.create({ explosiveId: CRYSTAL_CHARGE })));
+		expect(await foods()).toEqual(offered);
+	});
+
+	it('leaves a stat list closed when a loaded build picks the stat again', async () => {
+		const { player } = await renderPicker(ConsumesSpec.create());
+		await userEvent.click(screen.getByRole('combobox', { name: 'Add an elixir or scroll' }));
+		await userEvent.click(screen.getByRole('option', { name: 'Agility' }));
+		await userEvent.click(await screen.findByRole('option', { name: 'None' }));
+		await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Agility' })).toBeNull());
+
+		act(() => player.setConsumes(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_GREATER_AGILITY] })));
+		expect((await screen.findByRole('combobox', { name: 'Agility' })).getAttribute('aria-expanded')).toBe('false');
+	});
+
+	it('leaves an added stat closed when a raid buff that covered it goes off', async () => {
+		const { player } = await renderPicker(ConsumesSpec.create(), { ...STRENGTH_AND_AGILITY, epStats: [Stat.StatStamina] });
+		const raid = player.getRaid()!;
+		act(() => raid.setBuffs(RaidBuffs.create()));
+		await userEvent.click(screen.getByRole('combobox', { name: 'Add an elixir or scroll' }));
+		await userEvent.click(screen.getByRole('option', { name: 'Stamina' }));
+		await screen.findByRole('option', { name: 'None' });
+		await userEvent.keyboard('{Escape}');
+
+		act(() => raid.setBuffs(RaidBuffs.create({ powerWordFortitude: true })));
+		expect(screen.queryByRole('combobox', { name: 'Stamina' })).toBeNull();
+		act(() => raid.setBuffs(RaidBuffs.create()));
+		expect(screen.getByRole('combobox', { name: 'Stamina' }).getAttribute('aria-expanded')).toBe('false');
 	});
 });

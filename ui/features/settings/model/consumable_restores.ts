@@ -55,7 +55,7 @@ const restoresInSentence = (text: string): Array<Restore> =>
 const INSTANT = /^(?:instantly )?restores |^increases (?:rage|energy) by /i;
 const OVER_TIME = /\b(?:over|every)\b/i;
 
-/** What the text states each resource restored or spent at once, in its order. */
+/** What the text states each resource restored or used at once, in its order. */
 export const restoresIn = (text: string): Array<Restore> =>
 	text
 		.split(/(?<=\.)\s+/)

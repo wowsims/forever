@@ -18,8 +18,8 @@ import { durationConfigs, executeConfigs, minBaseDamageConfig, numAlliesConfig, 
 
 export interface EncounterPickerViewProps {
 	duration: ReactNode;
-	execute?: ReactNode;
-	preset?: ReactNode;
+	execute: ReactNode;
+	preset: ReactNode;
 	allies?: ReactNode;
 	minBaseDamage?: ReactNode;
 	conditions: ReactNode;
@@ -37,17 +37,15 @@ export const EncounterPickerView = ({ duration, execute, preset, allies, minBase
 						{execute}
 					</FieldGrid>
 				</FieldSection>
-				{(preset || allies || minBaseDamage) && (
-					<FieldSection title={i18n.t('settings_tab.encounter.groups.targets')} testId="encounter-targets">
-						{preset}
-						{(allies || minBaseDamage) && (
-							<FieldGrid columns={2}>
-								{allies}
-								{minBaseDamage}
-							</FieldGrid>
-						)}
-					</FieldSection>
-				)}
+				<FieldSection title={i18n.t('settings_tab.encounter.groups.targets')} testId="encounter-targets">
+					{preset}
+					{(allies || minBaseDamage) && (
+						<FieldGrid columns={2}>
+							{allies}
+							{minBaseDamage}
+						</FieldGrid>
+					)}
+				</FieldSection>
 				{targetInputs}
 			</div>
 			<div className="flex min-w-0 flex-col gap-4">{conditions}</div>
@@ -55,18 +53,14 @@ export const EncounterPickerView = ({ duration, execute, preset, allies, minBase
 	</div>
 );
 
-export interface EncounterPickerProps {
-	showExecuteProportion: boolean;
-}
-
-export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps) => {
+export const EncounterPicker = () => {
 	const host = useSimHost();
 	const encounter = host.sim.encounter;
 	const player = host.player;
 	const { damage: showDamage } = useDisplayMetrics(host.sim);
 
 	const duration = useMemo(() => durationConfigs(), []);
-	const execute = useMemo(() => (showExecuteProportion ? executeConfigs() : []), [showExecuteProportion]);
+	const execute = useMemo(() => executeConfigs(), []);
 	const preset = useMemo(() => presetEncounterConfig(encounter), [encounter]);
 	const allies = useMemo(() => numAlliesConfig(), []);
 	const showAllies = useStoreSubscribe(useStoreField('itemSwap')!, () => player.shouldEnableTargetDummies());
@@ -78,14 +72,14 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 			duration={duration.map(config => (
 				<ConnectedNumberField key={config.id} modObject={encounter} config={config} />
 			))}
-			execute={showExecuteProportion && execute.map(config => <ConnectedNumberField key={config.id} modObject={encounter} config={config} />)}
+			execute={execute.map(config => (
+				<ConnectedNumberField key={config.id} modObject={encounter} config={config} />
+			))}
 			preset={
-				showDamage && (
-					<div className="flex w-full flex-col gap-1">
-						<ConnectedChoiceField modObject={encounter} config={preset} renderOptionTooltip={presetCard} />
-						<TargetsSummary encounter={encounter} />
-					</div>
-				)
+				<div className="flex w-full flex-col gap-1">
+					<ConnectedChoiceField modObject={encounter} config={preset} renderOptionTooltip={presetCard} />
+					{showDamage && <TargetsSummary encounter={encounter} />}
+				</div>
 			}
 			allies={
 				player.canEnableTargetDummies() &&

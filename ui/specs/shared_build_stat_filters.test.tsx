@@ -14,7 +14,7 @@ import { ActionId } from '@sim/proto/action_id';
 import { LinkImportPrompt } from '@sim/state/link_import_prompt';
 import { getEnumValues } from '@sim/utils/collections';
 import { renderWithHost } from '@testing/react';
-import { filled } from '@testing/sim/hooks';
+import { fillNames } from '@testing/sim/hooks';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { memoryEnv } from '@testing/sim/memory_env';
 import { acceptAll, loadSettings, selectionOf, STORAGE_KEY } from '@testing/sim/stat_filters';
@@ -64,9 +64,7 @@ describe('a shared build', () => {
 		const shown = new Set(buffStats.map(stat => stat.getStat()));
 		expect(shown.has(Stat.StatIntellect)).toBe(false);
 
-		vi.spyOn(ActionId.prototype, 'fill').mockImplementation(function (this: ActionId) {
-			return Promise.resolve(filled(this, String(this.spellId || this.itemId), 'icon.jpg'));
-		});
+		fillNames();
 		const { container } = renderWithHost(
 			<>
 				<RaidBuffs options={relevantStatOptions(BUFFS_CONFIG, warrior, shown)} miscOptions={[]} />

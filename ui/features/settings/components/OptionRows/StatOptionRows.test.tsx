@@ -2,23 +2,24 @@ import {
 	BattleShout,
 	BUFFS_CONFIG,
 	DEBUFFS_CONFIG,
+	FaerieFire,
 	GreaterBlessingOfWisdom,
 	ManaTideTotem,
 	PARTY_BUFFS_CONFIG,
 	RetributionAura,
+	SunderArmor,
 	Thorns,
 } from '@features/settings/model/buffs_debuffs';
 import { RetributionAuraSpellPower, ThornsSpellPower } from '@features/settings/model/other_inputs';
-import { isMultiIconOption } from '@features/settings/model/stat_options';
+import { isMultiIconOption, relevantStatOptions } from '@features/settings/model/stat_options';
 import { APLRotation } from '@generated/proto/apl';
-import { Debuffs, RaidBuffs } from '@generated/proto/buffs';
+import { Debuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
 import { Spec, Stat } from '@generated/proto/common';
-import { ActionId } from '@sim/proto/action_id';
 import { UnitStat } from '@sim/proto/stats';
 import { renderWithHost } from '@testing/react';
-import { filled } from '@testing/sim/hooks';
+import { fillNames } from '@testing/sim/hooks';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
-import { screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -26,11 +27,6 @@ import { StatOptionRows } from './StatOptionRows';
 import { ToggleRow } from './ToggleRow';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
-
-const fillNames = () =>
-	vi.spyOn(ActionId.prototype, 'fill').mockImplementation(function (this: ActionId) {
-		return Promise.resolve(filled(this, this.itemId ? `Item ${this.itemId}` : `Spell ${this.spellId}`, 'icon.jpg'));
-	});
 
 const SPEC = {
 	autoRotation: () => APLRotation.create(),
@@ -58,6 +54,65 @@ describe('StatOptionRows', () => {
 
 		const debuffs = player.getRaid()!.getDebuffs();
 		expect([debuffs.faerieFire, debuffs.curseOfRecklessness, debuffs.punctureArmor]).toEqual([false, false, 2]);
+	});
+
+	// Several spec defaults have both on, where the sim takes Expose Armor (EV-0256).
+	it('names every debuff of a group that is on, and picking the first leaves it alone', async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		player.getRaid()!.setDebuffs(Debuffs.create({ sunderArmor: true, exposeArmor: true }));
+		fillNames();
+		const majorArmor = DEBUFFS_CONFIG.filter(option => isMultiIconOption(option) && option.config.inputs.includes(SunderArmor));
+		renderWithHost(<StatOptionRows options={majorArmor} />, host as unknown as Record<string, unknown>);
+
+		const list = await screen.findByRole('combobox');
+		await waitFor(() => expect(list.textContent).toMatch(/^(.+), (.+)$/));
+		const [first] = list.textContent!.split(', ');
+		await userEvent.click(list);
+		await userEvent.click(await screen.findByRole('option', { name: first }));
+		const { sunderArmor, exposeArmor } = player.getRaid()!.getDebuffs();
+		expect([sunderArmor, exposeArmor]).toEqual([true, false]);
+		expect(screen.getByRole('combobox').textContent).toBe(first);
+	});
+
+	it('follows a loaded build that swaps one of several debuffs that are on', async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		const raid = player.getRaid()!;
+		raid.setDebuffs(Debuffs.create({ faerieFire: true, curseOfRecklessness: true }));
+		fillNames();
+		const minorArmor = DEBUFFS_CONFIG.filter(option => isMultiIconOption(option) && option.config.inputs.includes(FaerieFire));
+		renderWithHost(<StatOptionRows options={minorArmor} />, host as unknown as Record<string, unknown>);
+		await waitFor(() => expect(screen.getByRole('combobox').textContent).toBe('Faerie Fire, Curse of Recklessness'));
+
+		act(() => raid.setDebuffs(Debuffs.create({ faerieFire: true, punctureArmor: 2 })));
+		expect(screen.getByRole('combobox').textContent).toBe('Faerie Fire, Puncture Armor (Rivenspike)');
+	});
+
+	it('shows a group the stat filters hide once a loaded build picks one of its debuffs', async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		player.getRaid()!.setDebuffs(Debuffs.create());
+		fillNames();
+		const majorArmor = DEBUFFS_CONFIG.filter(option => isMultiIconOption(option) && option.config.inputs.includes(SunderArmor));
+		const hidden = relevantStatOptions(majorArmor, { includeBuffDebuffInputs: [], excludeBuffDebuffInputs: [] }, new Set());
+		renderWithHost(<StatOptionRows options={hidden} />, host as unknown as Record<string, unknown>);
+		expect(screen.queryByRole('combobox')).toBeNull();
+
+		act(() => player.getRaid()!.setDebuffs(Debuffs.create({ sunderArmor: true })));
+		await waitFor(() => expect(screen.getByRole('combobox').textContent).toBe('Sunder Armor'));
+	});
+
+	it('gives a group its pick back when its inputs show again', async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		const raid = player.getRaid()!;
+		raid.setBuffs(RaidBuffs.create());
+		raid.setDebuffs(Debuffs.create({ sunderArmor: true }));
+		// Arcane Intellect stands in for a condition that hides the group's only input.
+		const input = { ...SunderArmor, storeField: ['raid:debuffs', 'raid:buffs'] as const, showWhen: () => !raid.getBuffs().arcaneIntellect };
+		renderWithHost(<StatOptionRows options={[{ stats: [], config: { label: 'Armor', inputs: [input] } }]} />, host as unknown as Record<string, unknown>);
+
+		act(() => raid.setBuffs(RaidBuffs.create({ arcaneIntellect: true })));
+		expect(raid.getDebuffs().sunderArmor).toBe(false);
+		act(() => raid.setBuffs(RaidBuffs.create()));
+		expect(raid.getDebuffs().sunderArmor).toBe(true);
 	});
 
 	// Battle Shout's ranks add the Manual of Battle Shout VII (item 21298) and then Enhanced Battle Shout (spell 23563).
@@ -103,6 +158,16 @@ describe('StatOptionRows', () => {
 		for (let count = 1; count < 4; count++) await userEvent.click(more);
 		expect(player.getParty()!.getBuffs().manaTideTotems).toBe(4);
 		expect((more as HTMLButtonElement).disabled).toBe(true);
+	});
+
+	it("leaves a row on when its icon's badge is pressed, which says why the buff is kept", async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		player.getParty()!.setBuffs(PartyBuffs.create({ manaTideTotems: 1 }));
+		fillNames();
+		renderWithHost(<ToggleRow player={player} config={{ ...ManaTideTotem, keptBy: () => true }} />, host as unknown as Record<string, unknown>);
+
+		await userEvent.click(await screen.findByTestId('icon-swatch-kept'));
+		expect(player.getParty()!.getBuffs().manaTideTotems).toBe(1);
 	});
 
 	it("shows a tank the caster's spell power beside Thorns and Retribution Aura while each is on", async () => {

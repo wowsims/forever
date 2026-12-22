@@ -144,8 +144,9 @@ including ones that leave the value unchanged, so it is not a change counter. It
 (`ui/features/inputs/hooks/useHideZeroRestore.ts`). The hook uses it to tell a real notification from construction and
 a StrictMode replay. It does so before it zeroes a hidden input or restores a shown one. The stored value comes back
 only onto a source that still reads as zeroed, so a value set while hidden (a loaded build) is kept.
-`ConnectedIconPicker` and `ConnectedIconEnumPicker` call it. The enum adapter also passes `onSettled` to reset a value
-whose option its `showWhen` hides. A user pick calls `clearStored()` first.
+`useIconField` and `useIconEnumField` (same folder) call it, for the connected icon pickers and the rows of
+`ui/features/settings/components/OptionRows/`. The enum hook also passes `onSettled` to reset a value whose option its
+`showWhen` hides. A user pick calls `clearStored()` first.
 
 The restore reads the source through `getValue`. So it cannot bring back a pick on a picker whose `getValue` turns a
 stored zero into a default. The zeroed source reads as that default, and the pick put aside is dropped. Give such an
@@ -164,8 +165,9 @@ options change and the shown value moves in the list. Give a `ConnectedChoiceFie
 `key` that changes with them, so the field remounts. The creature family fields in `EncounterConditions` and
 `TargetPicker` (`ui/features/encounter/components/`) do this.
 
-**Kept selections.** The icon, icon-enum and multi-icon configs implement `KeptInput.keptBy(obj, value)`
-(`ui/features/inputs/input.ts`). It is true when a filter hides a selection that stays offered because it is selected.
+**Kept selections.** The icon and icon-enum configs and the groups of `ui/features/settings/model/stat_options.ts`
+implement `KeptInput.keptBy(obj, value)` (`ui/features/inputs/input.ts`). It is true when a filter hides a selection
+that stays offered because it is selected.
 The filter is the stat filter, a consumable's minimum level, or the food picker hiding a food when it offers an upgrade
 to it. The adapter turns that into the kit's single `keptTooltip` prop through `keptTooltipOf`. Present means kept.
 `IconSwatch` (`ui/ui-kit/IconSwatch/IconSwatch.tsx`) owns the dimmed swatch, the corner badge with the tooltip, and
@@ -181,7 +183,7 @@ The adapters spread `overwrittenOf` into the kit's `overwrittenTooltip` and `ove
 
 - The icon-enum adapter does this for the value it shows. Once its menu has opened, it also does it for each option on
   `IconEnumOption`, as if that option were selected.
-- The multi-icon adapter does it for the input its trigger shows.
+- A row of `ui/features/settings/components/OptionRows/` does it for its pick.
 
 `IconSwatch` shows a corner badge of its own with the tooltip. Unless the selection is overwritten only partly, it also
 dims the swatch the way it dims a kept one. The swatch box then carries a `data-overwritten` attribute. The selection

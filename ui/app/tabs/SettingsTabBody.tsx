@@ -42,7 +42,6 @@ import { findScrollParent } from '@ui-kit/utils/dom';
 import clsx from 'clsx';
 import { type ReactNode, type RefObject, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { useMeasure } from 'react-use';
 import { useStore } from 'zustand';
 
 import { trackPageView } from '../../tracking/utils';
@@ -131,7 +130,7 @@ const EncounterBlocks = () => {
 	return (
 		<>
 			<ContentBlock rootDataAttributes={{ 'data-block': 'encounter-settings' }} config={{ header: { title: i18n.t('settings_tab.encounter.title') } }}>
-				<EncounterPicker showExecuteProportion={config.encounterPicker.showExecuteProportion} />
+				<EncounterPicker />
 			</ContentBlock>
 			<TabPanelColumns.Col>
 				<ContentBlock
@@ -145,24 +144,15 @@ const EncounterBlocks = () => {
 	);
 };
 
-// From this width the consumables split into two columns, each option on a line of its own.
-const SPLIT_WIDTH = 512;
-
 const ConsumablesBlock = () => {
 	const gearPlanner = useSimHost().simDisabled;
-	const [consumesRef, { width }] = useMeasure<HTMLDivElement>();
-	// A hidden group measures 0, so the last width it was laid out at stands until it shows again.
-	const [laidOut, setLaidOut] = useState(0);
-	if (width && width !== laidOut) setLaidOut(width);
 
 	return (
 		<ContentBlock
 			rootDataAttributes={{ 'data-block': 'consumes-settings' }}
 			config={{ header: { title: i18n.t('settings_tab.consumables.title') } }}
 			headerChildren={<ConsumesFilters />}>
-			<div ref={consumesRef}>
-				<ConsumesPicker encounterConsumes={!gearPlanner} split={laidOut >= SPLIT_WIDTH} />
-			</div>
+			<ConsumesPicker encounterConsumes={!gearPlanner} />
 		</ContentBlock>
 	);
 };

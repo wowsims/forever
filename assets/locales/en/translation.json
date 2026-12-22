@@ -809,10 +809,6 @@
 		"raid_buffs": {
 			"title": "Raid Buffs",
 			"tooltip": "Buffs provided by <strong>other</strong> party/raid members.",
-			"misc": {
-				"label": "Misc",
-				"tooltip": "Miscellaneous raid buffs"
-			},
 			"stats": "Stats",
 			"attack_power": "Attack Power",
 			"attack_power_shout": "Attack Power (Shout)",
@@ -831,8 +827,7 @@
 			"fire_resistance": "Fire Resistance",
 			"frost_resistance": "Frost Resistance",
 			"shadow_resistance": "Shadow Resistance",
-			"nature_resistance": "Nature Resistance",
-			"rank_select_tooltip": "Click to cycle {{ranks}}. The first needs no class book; the second does."
+			"nature_resistance": "Nature Resistance"
 		},
 		"party_buffs": {
 			"title": "Party Buffs",
@@ -1131,9 +1126,6 @@
 				"defensive": "Defensive Potion",
 				"resource": "Resource Potion"
 			},
-			"elixirs": {
-				"title": "Flask & Elixirs"
-			},
 			"food": {
 				"title": "Food"
 			},
@@ -1158,13 +1150,8 @@
 				"swapMhWeaponImbue": "Swap Main Hand",
 				"swapOhWeaponImbue": "Swap Off Hand"
 			},
-			"scrolls": {
-				"title": "Scrolls"
-			},
 			"miscellaneous": {
-				"title": "Miscellaneous",
-				"offensive": "Offensive",
-				"defensive": "Defensive"
+				"title": "Miscellaneous"
 			},
 			"overwritten_tooltip": "{{stats}} overwritten by {{name}}",
 			"elixirs_and_scrolls": "Flask, Elixirs, & Scrolls",

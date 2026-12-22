@@ -11,6 +11,7 @@ import { ShamanSpecs } from '@sim/proto/spec_types';
 export const ShamanImbueMH = <SpecType extends ShamanSpecs>() =>
 	InputHelpers.makeClassOptionsEnumIconInput<SpecType, ShamanImbue>({
 		fieldName: 'imbueMh',
+		label: i18n.t('settings_tab.consumables.imbue.mhImbue'),
 		values: [
 			{ value: ShamanImbue.NoImbue, tooltip: 'No Main Hand Enchant' },
 			{ actionId: ActionId.fromSpellId(16362), value: ShamanImbue.WindfuryWeapon },
@@ -23,6 +24,7 @@ export const ShamanImbueMH = <SpecType extends ShamanSpecs>() =>
 export const ShamanImbueMHSwap = <SpecType extends ShamanSpecs>() =>
 	InputHelpers.makeClassOptionsEnumIconInput<SpecType, ShamanImbue>({
 		fieldName: 'imbueMhSwap',
+		label: i18n.t('settings_tab.consumables.imbue.swapMhImbue'),
 		values: [
 			{ value: ShamanImbue.NoImbue, tooltip: 'No Main Hand Swap Enchant' },
 			{ actionId: ActionId.fromSpellId(16362), value: ShamanImbue.WindfuryWeapon },

@@ -1,15 +1,13 @@
-import { iconEnumPickerShown, iconEnumValues, valuePicked } from '@features/inputs/components/ConnectedIconEnumPicker/utils';
-import type { IconEnumPickerConfig, IconEnumValueConfig } from '@features/inputs/configs';
-import { useConnectedField } from '@features/inputs/hooks/useConnectedField';
-import { useHideZeroRestore } from '@features/inputs/hooks/useHideZeroRestore';
+import type { IconEnumPickerConfig } from '@features/inputs/configs';
+import { useIconEnumField } from '@features/inputs/hooks/useIconEnumField';
 import { keptTooltipOf, overwrittenOf } from '@features/inputs/input';
 import i18n from '@i18n/config';
+import { actionIdHref } from '@sim/hooks/useActionId';
 import { useActionIds } from '@sim/hooks/useActionIds';
 import type { Player } from '@sim/player/player';
 import { ChoiceField } from '@ui-kit/ChoiceField';
 import type { ReactNode } from 'react';
 
-import { coveredByBuffs } from './covered';
 import { NONE, OptionSlot, slotValue, withDetail } from './OptionRow';
 
 export interface ChoiceRowProps<T> {
@@ -17,8 +15,6 @@ export interface ChoiceRowProps<T> {
 	config: IconEnumPickerConfig<Player<any>, T>;
 	/** The slot's name; without one the picker's own tooltip names it. */
 	label?: string;
-	/** Leaves out the consumables the raid buffs that are on already cover, but the pick, and hides the row when none is left. */
-	hideCovered?: boolean;
 	/** Shows the slot's name on a line above it as well, for a slot whose picks do not say what it is for. */
 	labelled?: boolean;
 	/** What a choice gives, after its name in the list, such as a consumable's stats. */
@@ -26,41 +22,28 @@ export interface ChoiceRowProps<T> {
 }
 
 /**
- * One consumable slot or one buff with several choices, as a field whose list opens on a press and names every choice. It writes the same field as the icon picker, with the same hide-and-restore rule.
+ * One consumable slot or one buff with several choices, as a field whose list opens on a press and names every choice. It
+ * writes the same field as the icon picker, with the same hide-and-restore rule.
  */
-export const ChoiceRow = <T,>({ player, config, label, hideCovered = false, labelled = false, detail }: ChoiceRowProps<T>) => {
-	const { value, setValue, disabled, revision } = useConnectedField(player, config);
-	const shows = (valueConfig: IconEnumValueConfig<Player<any>, T>) => !valueConfig.showWhen || valueConfig.showWhen(player);
-	const values = iconEnumValues(config, player);
-	const hidden = !iconEnumPickerShown(config, player);
-	const { clearStored } = useHideZeroRestore(
-		{ value, setValue, hidden: hidden && !config.keepWhenHidden, revision },
-		config.zeroValue,
-		current => !valuePicked(config, current),
-		current => {
-			if (values.some(valueConfig => valueConfig.value === current && !shows(valueConfig))) setValue(config.zeroValue);
-		},
-	);
-	// The pick stays offered while the raid buffs cover it, so the row shows it with what overwrites it.
-	const offered = values.filter(
-		valueConfig =>
-			shows(valueConfig) &&
-			!config.equals(valueConfig.value, config.zeroValue) &&
-			!(hideCovered && !config.equals(valueConfig.value, value) && coveredByBuffs(player, valueConfig.value, [value])),
-	);
+export const ChoiceRow = <T,>({ player, config, label, labelled = false, detail }: ChoiceRowProps<T>) => {
+	const { value, values, shows, pick, hidden, disabled } = useIconEnumField(player, config);
+	const offered = values.filter(valueConfig => shows(valueConfig) && !config.equals(valueConfig.value, config.zeroValue));
 	const icons = useActionIds(offered.map(valueConfig => valueConfig.actionId));
 
-	if (hidden || (hideCovered && !offered.length)) return null;
+	if (hidden) return null;
 
 	const pickedIndex = offered.findIndex(valueConfig => config.equals(valueConfig.value, value));
 	const name = label ?? config.label ?? config.tooltip ?? '';
 	const picked = pickedIndex >= 0;
 	const names = offered.map((valueConfig, index) => icons[index]?.name || valueConfig.text || String(valueConfig.value));
+	const buff = offered[pickedIndex]?.buffActionId;
+	const icon = icons[pickedIndex];
 
 	return (
 		<OptionSlot
 			label={labelled ? name : undefined}
-			icon={picked ? icons[pickedIndex] : undefined}
+			labelTooltip={labelled ? config.labelTooltip : undefined}
+			icon={icon && buff ? { ...icon, href: actionIdHref(buff) || undefined } : icon}
 			overwritten={picked ? overwrittenOf(config, player, value) : undefined}
 			kept={picked ? keptTooltipOf(config, player, value) : undefined}
 			active={picked}>
@@ -79,10 +62,7 @@ export const ChoiceRow = <T,>({ player, config, label, hideCovered = false, labe
 						icon: icons[index],
 					})),
 				]}
-				onChange={next => {
-					clearStored();
-					setValue(next === NONE ? config.zeroValue : offered[Number(next)].value);
-				}}
+				onChange={next => pick(next === NONE ? config.zeroValue : offered[Number(next)].value)}
 			/>
 		</OptionSlot>
 	);

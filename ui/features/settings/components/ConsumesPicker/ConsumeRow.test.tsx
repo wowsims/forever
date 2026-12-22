@@ -34,7 +34,7 @@ class Options {
 	}
 }
 
-// The shape of the engineering explosives: one real option behind a profession check.
+// One real option behind a check on the player.
 const configFor = (shown: (options: Options) => boolean): IconEnumPickerConfig<Options, number> =>
 	({
 		values: [{ value: 0 }, { actionId: {} as never, value: 1, showWhen: shown }],
@@ -48,7 +48,7 @@ const configFor = (shown: (options: Options) => boolean): IconEnumPickerConfig<O
 const row = (options: Options, configs: Array<IconEnumPickerConfig<Options, number>>) => {
 	render(
 		<SimHostProvider host={{ player: options, sim: options.sim } as never}>
-			<ConsumeRow name="engineering" configs={configs as never}>
+			<ConsumeRow name="imbue" configs={configs as never}>
 				<div className="consumes-engi" />
 			</ConsumeRow>
 		</SimHostProvider>,

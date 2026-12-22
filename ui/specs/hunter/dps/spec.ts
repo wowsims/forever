@@ -149,10 +149,6 @@ export default defineSpec<Spec.SpecHunter>({
 			other_inputs.TankAssignment,
 		],
 	},
-	encounterPicker: {
-		// Whether to include 'Execute Duration (%)' in the 'Encounter' section of the settings tab.
-		showExecuteProportion: false,
-	},
 
 	presets: {
 		epWeights: [Presets.WeaveEpWeights, Presets.TurretEpWeights, Presets.MeleeEpWeights],

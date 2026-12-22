@@ -8,6 +8,7 @@ import { MageSpecs } from '@sim/proto/spec_types';
 export const MageArmorInputs = <SpecType extends MageSpecs>() =>
 	InputHelpers.makeClassOptionsEnumIconInput<SpecType, MageArmor>({
 		fieldName: 'defaultMageArmor',
+		label: 'Armor',
 		values: [
 			{ value: MageArmor.MageArmorNone, tooltip: 'No Armor' },
 			{ actionId: ActionId.fromSpellId(7302), value: MageArmor.MageArmorFrostArmor },

@@ -67,7 +67,6 @@ const SPEC = {
 	includeBuffDebuffInputs: [] as unknown[],
 	excludeBuffDebuffInputs: [] as unknown[],
 	otherInputs: { inputs: [] as unknown[] },
-	encounterPicker: { showExecuteProportion: false },
 };
 
 // The test setup loads no locale, and the cards are named by theirs.
