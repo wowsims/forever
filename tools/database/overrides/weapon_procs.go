@@ -1063,7 +1063,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  274265,
 		SpellID: 1293518,
-		PPM:     2,
+		PPM:     2.1,
 		Reason:  "Brush Cutter: no proc row; shares the trigger with Deadhead Blade",
 		Source:  "EV-0136",
 	},
@@ -1177,7 +1177,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  13057,
 		SpellID: 18202,
-		PPM:     0.9,
+		PPM:     1,
 		Reason:  "Bloodpike: column reads 101; a log fit not yet validated (EV-0183)",
 		Source:  "observed",
 	},
@@ -1287,7 +1287,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  284386,
 		SpellID: 1316039,
-		PPM:     0.85,
+		PPM:     1,
 		Reason:  "Whipfang's Skinsearer: no proc row; a log fit not yet validated (EV-0186)",
 		Source:  "observed",
 	},
