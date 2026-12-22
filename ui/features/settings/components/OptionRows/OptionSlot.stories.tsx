@@ -7,6 +7,7 @@ import { NONE, OptionGrid, OptionSlot, slotValue } from './OptionRow';
 
 const ELIXIR = storyIcon('inv_potion_93', 'Elixir of the Mongoose', 'item', 13452);
 const SCROLL = storyIcon('inv_scroll_02', 'Scroll of Strength IV', 'item', 10310);
+const STONE = storyIcon('inv_stone_sharpeningstone_05', 'Dense Sharpening Stone', 'item', 12404);
 
 const StoryChoice = ({ label, icon, picked = true }: { label: string; icon: typeof ELIXIR; picked?: boolean }) => {
 	const [value, setValue] = useState(picked ? 'picked' : NONE);
@@ -54,3 +55,19 @@ export const Kept: Story = { args: { kept: 'Kept: the stat filters hide it, but 
 
 // Nothing picked: the list names the slot.
 export const Empty: Story = { args: { icon: undefined, active: false, children: <StoryChoice label="Critical Strike" icon={ELIXIR} picked={false} /> } };
+
+/** The two hands of an item swap, whose picks do not say which hand they are for. */
+export const Labelled: Story = {
+	render: () => (
+		<div className="w-lg max-w-full">
+			<OptionGrid>
+				<OptionSlot label="Main hand: Stones & Oils" icon={STONE} active>
+					<StoryChoice label="Main hand: Stones & Oils" icon={STONE} />
+				</OptionSlot>
+				<OptionSlot label="Off hand: Stones & Oils" icon={undefined} active={false}>
+					<StoryChoice label="Off hand: Stones & Oils" icon={STONE} picked={false} />
+				</OptionSlot>
+			</OptionGrid>
+		</div>
+	),
+};

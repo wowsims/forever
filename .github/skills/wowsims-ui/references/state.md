@@ -157,8 +157,8 @@ this (`ui/specs/paladin/retribution/inputs.ts`).
 
 **Values that change with the model.** An icon-enum config's `values` may be an array or `(obj) => Array`.
 `iconEnumValues` (`ui/features/inputs/components/ConnectedIconEnumPicker/utils.ts`) resolves it on every render and
-every time the menu opens. That is how the consumables follow their EP order (`orderedByEp`, `consumableOrderOf`)
-without the picker subscribing to the EP fields.
+every time the menu opens. The consumables follow their EP order (`orderedByEp`, `consumableOrderOf`) this way: the
+component that draws their fields subscribes to `CONSUMABLE_ORDER_FIELDS`, and each field reads the order as it renders.
 
 **Choice options that change.** A Base UI select writes the value it mounted with back through `setValue` when its
 options change and the shown value moves in the list. Give a `ConnectedChoiceField` whose `values` depend on the model a

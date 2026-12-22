@@ -116,7 +116,7 @@ const STORE_FIELDS: Array<StoreField> = ['consumables', 'gear', 'profession1', '
 
 // Every field a consumable picker reads: `itemSwap` because the swap imbues' includeIf reads the swap
 // weapons and their showWhen whether item swap is on.
-export const CONSUMABLE_PICKER_FIELDS: ReadonlyArray<StoreField> = [...STORE_FIELDS, 'itemSwap'];
+const CONSUMABLE_PICKER_FIELDS: ReadonlyArray<StoreField> = [...STORE_FIELDS, 'itemSwap'];
 
 // The fields the inputs with an overwritten badge read. The badges follow the raid buffs' inputs, since a raid buff
 // turned on overwrites the scrolls and elixirs of its stat.
@@ -124,9 +124,6 @@ export const OVERWRITTEN_PICKER_FIELDS: ReadonlyArray<StoreField> = [...CONSUMAB
 
 // The fields the explosive inputs read. A stun explosive's badge follows the encounter's targets.
 export const EXPLOSIVE_PICKER_FIELDS: ReadonlyArray<StoreField> = [...CONSUMABLE_PICKER_FIELDS, 'encounter:targets'];
-
-// The columns a consumable menu lays its offers out in, by how many there are.
-export const consumableColumns = (offered: number): number => (offered > 10 ? 3 : offered > 5 ? 2 : 1);
 
 export const makeConsumableInput = (consumables: ReadonlyArray<Consumable>, relevance: ConsumableRelevance, options: ConsumableInputOptions) =>
 	consumablePicker(
@@ -201,7 +198,6 @@ function consumablePicker(
 	return {
 		type: 'iconEnum',
 		tooltip: options.tooltip,
-		numColumns: (p: Player<any>) => consumableColumns(values.filter(value => value.showWhen!(p)).length),
 		values: (player: Player<any>) => {
 			const order = consumableOrderOf(player);
 			return ordered([order.weights, order.epChannels, order.mobType, order.zoneId], () => [

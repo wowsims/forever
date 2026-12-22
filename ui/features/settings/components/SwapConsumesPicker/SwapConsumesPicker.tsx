@@ -1,34 +1,41 @@
-import { ConnectedIconEnumPicker } from '@features/inputs/components/ConnectedIconEnumPicker';
+import { consumableStats } from '@features/settings/model/consumable_stats';
+import i18n from '@i18n/config';
 import { usePlayer } from '@sim/context/SimHostContext';
+import { useStoreField } from '@sim/hooks/useStoreField';
+import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import type { Player } from '@sim/player/player';
 import { Database } from '@sim/proto/database';
-import { IconRow } from '@ui-kit/IconRow';
+import { CONSUMABLE_ORDER_FIELDS, consumableOrderOf } from '@sim/settings/consumables';
 import { useMemo } from 'react';
 
-import { ConsumeRow } from '../ConsumesPicker/ConsumeRow';
 import { type ConsumeConfig, consumeConfigs } from '../ConsumesPicker/utils';
+import { ChoiceRow } from '../OptionRows/ChoiceRow';
+import { OptionGrid, statDetail } from '../OptionRows/OptionRow';
 
-const Pickers = ({ player, configs }: { player: Player<any>; configs: ReadonlyArray<ConsumeConfig> }) =>
-	configs.map((config, i) => <ConnectedIconEnumPicker key={i} modObject={player} config={config} />);
-
+/**
+ * The swap weapons' stones, oils and weapon imbues, each a field labelled with its hand and its kind, as both hands can
+ * offer the same picks.
+ */
 export const SwapConsumesPicker = () => {
 	const player = usePlayer() as Player<any>;
 	const configs = useMemo(() => consumeConfigs(player, Database.getSync()), [player]);
-	const imbues = [configs.swapMhImbue, configs.swapOhImbue];
-	const weaponImbues = [configs.swapMhWeaponImbue, configs.swapOhWeaponImbue];
+	const where = useStoreSubscribe(useStoreField(CONSUMABLE_ORDER_FIELDS)!, () => consumableOrderOf(player));
+	const row = (config: ConsumeConfig, hand: 'main_hand' | 'off_hand', kind: 'imbue' | 'weaponImbue') => (
+		<ChoiceRow
+			player={player}
+			config={config}
+			label={`${i18n.t(`settings_tab.consumables.slots.${hand}`)}: ${i18n.t(`settings_tab.consumables.${kind}.title`)}`}
+			labelled
+			detail={value => statDetail(consumableStats(value, where))}
+		/>
+	);
 
 	return (
-		<>
-			<ConsumeRow name="imbue" configs={imbues}>
-				<IconRow className="justify-end" data-testid="consumes-swap-imbue">
-					<Pickers player={player} configs={imbues} />
-				</IconRow>
-			</ConsumeRow>
-			<ConsumeRow name="weaponImbue" configs={weaponImbues}>
-				<IconRow className="justify-end" data-testid="consumes-swap-weapon-imbue">
-					<Pickers player={player} configs={weaponImbues} />
-				</IconRow>
-			</ConsumeRow>
-		</>
+		<OptionGrid>
+			{row(configs.swapMhImbue, 'main_hand', 'imbue')}
+			{row(configs.swapOhImbue, 'off_hand', 'imbue')}
+			{row(configs.swapMhWeaponImbue, 'main_hand', 'weaponImbue')}
+			{row(configs.swapOhWeaponImbue, 'off_hand', 'weaponImbue')}
+		</OptionGrid>
 	);
 };

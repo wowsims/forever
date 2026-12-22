@@ -247,7 +247,7 @@ describe('ConnectedIconEnumPicker', () => {
 	});
 });
 
-// A `.consumes-row` hides when every picker in it is hidden, and it has only the configs to ask.
+// A consumables section hides when every row in it is hidden, and it has only the configs to ask.
 describe('iconEnumPickerShown', () => {
 	const options = new Options();
 

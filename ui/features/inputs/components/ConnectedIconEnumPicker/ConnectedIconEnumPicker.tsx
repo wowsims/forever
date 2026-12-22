@@ -60,7 +60,7 @@ export const ConnectedIconEnumPicker = <ModObject, T>({ modObject, config, testI
 			keptTooltip={keptTooltipOf(config, modObject, value)}
 			{...overwrittenOf(config, modObject, value)}
 			direction={config.direction}
-			numColumns={typeof config.numColumns === 'function' ? config.numColumns(modObject) : config.numColumns}
+			numColumns={config.numColumns}
 			footer={config.footer}
 			onOpenChange={open => {
 				if (open) setOpenings(count => count + 1);
