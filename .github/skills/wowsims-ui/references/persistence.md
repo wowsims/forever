@@ -53,14 +53,18 @@ The caller builds the key and hands it in. The state layer never derives one. `S
 spec's key. The suffixes live in `ui/sim/state/storage_keys.ts` (the saved-data slots and
 `STAT_WEIGHT_SETTINGS_STORAGE_KEY`) and in `persistence.ts` (`SETTINGS_STORAGE_SUFFIX` for the settings envelope).
 
-The Settings tab saves into three lists, one key each. `savedGroupStorageKey`
-(`ui/features/settings/model/settings_groups.ts`) picks the key for a group:
+The Settings tab opens on summary cards (`ui/features/settings/components/SettingsCards/`, their views from
+`useSettingsCards`), each opening one group. The Character, Consumables and Buffs & Debuffs groups save into three
+lists, one key each. `savedGroupStorageKey` (`ui/features/settings/model/settings_groups.ts`) picks the key for a
+group:
 
 - `SAVED_CHARACTER_STORAGE_KEY`: the Character list.
 - `SAVED_CONSUMABLES_STORAGE_KEY`: the Consumables list.
 - `SAVED_BUFFS_STORAGE_KEY`: the Buffs & Debuffs list.
 
-An entry in any of them is a `SavedSettings` that holds only its group's fields.
+An entry in any of them is a `SavedSettings` that holds only its group's fields. `splitSettings` and `mergeSettings`
+in `settings_groups.ts` cut a whole `SavedSettings` into the groups and put them back. The healing model belongs to no
+group: a tank's travels with the saved encounter (`SavedEncounter.healing_model`).
 
 A few keys skip the spec prefix, so every sim shares them: `SHARED_SAVED_ENCOUNTER_STORAGE_KEY` (saved encounters),
 and in `ui/sim/sim.ts` the app-wide preferences `WASM_CONCURRENCY_STORAGE_KEY` and `SHOW_POWER_TOOLS_STORAGE_KEY`.
@@ -137,13 +141,14 @@ then rewrite each other on every storage event. The talents, rotation and encoun
 ## Moving saved entries between browsers
 
 `ui/features/saved-data-transfer/` exports and imports a saved panel's own entries, behind a cog in the panel's header
-that shows with power tools on. The gear, talents, rotation, settings and encounter panels have it. EP weights, enchant
-presets and Builds bundles do not.
+that shows with power tools on. The gear, talents, rotation, encounter and the three settings group panels have it. EP
+weights, enchant presets and Builds bundles do not.
 
 The text is `wowsims-saved:v1:` followed by the base64 of zlib-wrapped deflate (`CompressionStream('deflate')`) of the
 JSON `{ type, spec, entries }`:
 
-- `type` is `gear`, `talents`, `rotation`, `settings` or `encounter`.
+- `type` is `gear`, `talents`, `rotation`, `character`, `consumables`, `buffs` or `encounter`. A group panel also
+  accepts a text of the older `settings` type and keeps only its own group's fields from each entry.
 - `spec` is the `Spec` enum name.
 - `entries` is `Record<name, toJson(data)>`, the record `useSavedData` stores.
 

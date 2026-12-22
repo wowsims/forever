@@ -128,7 +128,7 @@ sim and every class test. Core's own tests reach it through the generated-buff t
 
 `BuffSpec` in `tools/database/buffmanifest/manifest.go` holds what the game files cannot state about a
 field. `buffs.go` holds the rows in four slices, `Raid`, `Party`, `Individual` and `Debuffs`, one per
-proto message and in the order the Buffs & Consumes tab lists them. A row's scope is the slice it sits in, and
+proto message and in the order the Settings tab's Buffs & Debuffs group lists them. A row's scope is the slice it sits in, and
 its proto number is its position there. Each message's numbers are therefore dense from 1, and a row
 placed anywhere but the end renumbers the rows after it. `buffmanifest.All()` pairs every row with both as a
 `Row`.
@@ -171,7 +171,7 @@ The last five are exceptions. Most rows state none of them. The rest of a row is
 - **Owner.** The providing class. It is the one whose `core.ClassSpellFamilies` entry is the spell's
   family. For a spell no class family files (the Atiesh rows, pet abilities, talent-granted debuffs),
   it is the row's own `Owner`. It narrows the rank lookup, and marks the row "(External)" on that
-  class's Buffs & Consumes tab.
+  class's Buffs & Debuffs group.
 - **SkipAuras.** Every effect the parse attaches at 0, as above: the six paladin auras skip
   `A_MOD_HEALING_PCT`.
 - **Damage shield.** A plain row whose spell applies `A_DAMAGE_SHIELD` is `KindDamageShield`.
