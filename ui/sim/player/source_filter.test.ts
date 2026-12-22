@@ -3,6 +3,7 @@ import {
 	DatabaseFilters,
 	DropSource,
 	DungeonDifficulty,
+	PvpSource,
 	RaidFilterOption,
 	SimSettings,
 	SourceFilterOption,
@@ -20,7 +21,7 @@ const quest = UIItemSource.create({ source: { oneofKind: 'quest', quest: { id: 1
 const soldBy = UIItemSource.create({ source: { oneofKind: 'soldBy', soldBy: { npcId: 2, npcName: 'A Vendor', zoneId: 0, faction: 0 } } });
 const raidDrop = UIItemSource.create({ source: { oneofKind: 'drop', drop: DropSource.create({ difficulty: DungeonDifficulty.DifficultyRaid }) } });
 const dungeonDrop = UIItemSource.create({ source: { oneofKind: 'drop', drop: DropSource.create({ difficulty: DungeonDifficulty.DifficultyDungeon }) } });
-const pvp = UIItemSource.create({ source: { oneofKind: 'pvp', pvp: {} } });
+const pvp = UIItemSource.create({ source: { oneofKind: 'pvp', pvp: PvpSource.create() } });
 
 const NO_SOURCE = Item.create({ id: 1 });
 const QUEST = Item.create({ id: 2, sources: [quest] });

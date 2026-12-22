@@ -168,7 +168,7 @@ export const dropsTreeFixture = (): DropsSourceNode[] => dropsSourceTree(usableI
 
 const otherSource = (source: UIItemSource['source']) => UIItemSource.create({ source });
 
-/** The Sources tree with a source of every other kind too: a quest reward, two crafted items, a reputation reward and a vendor's item. */
+/** The Sources tree with a source of every other kind too: a quest reward, two crafted items, a reputation reward, a vendor's item and rank gear. */
 export const dropsAllSourcesTreeFixture = (): DropsSourceNode[] =>
 	dropsSourceTree(
 		[
@@ -186,6 +186,7 @@ export const dropsAllSourcesTreeFixture = (): DropsSourceNode[] =>
 			gear(2104, 'Merchant Belt', ItemType.ItemTypeWaist, [
 				otherSource({ oneofKind: 'soldBy', soldBy: { npcId: 1, npcName: 'v', zoneId: 0, faction: Faction.Unknown } }),
 			]),
+			gear(2105, 'Premier Cloak', ItemType.ItemTypeBack, [otherSource({ oneofKind: 'pvp', pvp: { rankGear: true, faction: Faction.Unknown } })]),
 		],
 		dropsNamesFixture(),
 	);
