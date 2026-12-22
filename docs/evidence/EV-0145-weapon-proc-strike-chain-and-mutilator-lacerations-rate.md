@@ -1,7 +1,7 @@
 # EV-0145: A weapon proc's strike and what it rolls, and Mutilator's Lacerations rate and hit roll
 
-- Claim: Mutilator 12469 rolls Lacerations 10370 on 19.9% of landed main-hand white swings, 4.8 procs per minute on its
-  2.5 s speed; Lacerations rolls the melee hit table itself, and 12.2% of them fail; a weapon proc's strike that a
+- Claim: Mutilator 12469 rolls Lacerations 10370 at 4.8 procs per minute, 20% of the landed main-hand white swings at
+  its 2.5 s speed; Lacerations rolls the melee hit table itself, and 12.2% of them fail; a weapon proc's strike that a
   main-hand white swing of the weapon cast rolls the weapon once more at the same chance and never a third time, on 23
   weapons of the table, Mutilator among them; one cast by an ability, a seal's strike, a Windfury hit, an off-hand swing
   or a druid's swing in Cat, Bear or Dire Bear Form rolls nothing; Toofbreak 1320269, whose row states a 100 ms
@@ -23,6 +23,7 @@
   1.60.1.70959, split by build in their section.
 - Date: 2026-11-06 to 2026-11-18
 - Pull request: #1088
+- Later count: Mutilator's rate, §Second count of the 2026-11-05 to 2026-12-21 reports
 
 ## Method
 
@@ -51,7 +52,39 @@ Count a white swing only with one more condition: no other debuff of the wearer 
 never stands alone per millisecond. Take the landed hits of one ability at one millisecond, with no other ability's hit
 or debuff there. One warrior's snapshots never show the axe. Count that report toward the attempts only.
 
+## Mutilator (12469)
+
+- Count: §Second count of the 2026-11-05 to 2026-12-21 reports
+- Proc: weapon proc 10370
+- Rate: 4.8 PPM
+
+1,671 procs on 8,108 rolling hits, 10 wearers, 12 runs, in the main hand: all hits 4.946 [4.670, 5.078].
+
+- Rate: the sim keeps 4.8 PPM (owner ruling, 2026-12-22), which the all-hits, one-hand white and specials intervals
+  hold.
+- One-hand white swings: 4.885 [4.675, 5.160], 587 procs on 2,884 lone units, 10 wearers. That is 20.4% [18.9%, 21.9%]
+  of them.
+- Specials: 4.955 [4.162, 5.855], 217 procs on 1,051 lone units, 8 wearers.
+- Two-roll abilities, priced as one roll and left out of the rate: 8.563, 71 procs on 199 lone units (Execute 66 on 183
+  and Mongoose Bite 5 on 16).
+- Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 884 isolated hits.
+- Paladins: left out of the rate. Their one-hand white swings read 4.839 [4.460, 5.105], 726 procs on 3,601 lone units,
+  12 wearers.
+- Swapped stretches: none.
+- Game build: 1.60.1.70938 in 1 report, 70959 in 3, 71139 in 3, 71309 in 4 and 71346 in 1.
+
+| Class   | Wearers | Procs |  Hits |  PPM |
+| ------- | ------: | ----: | ----: | ---: |
+| Warrior |       5 | 1,551 | 7,437 | 5.01 |
+| Hunter  |       5 |   120 |   671 | 4.29 |
+
+12 reports from 2026-11-14 to 2026-12-11, with their fights: 6Y2mMtCzb7ZvQKWD 1-13; xCFcTg6Xh18qQtpA 1-7;
+NhdVYTXK2cA9rDvk 16-24; nPLWN2VDTZMz7Qk6 1-3; pKkT4FLfM3c8Jy6D 1-13; CyH6XVnp8Gg9Axtv 1-14; QzL2hGgwrn3M7TFH 1-5;
+Mjfak3CyBpbmGtAT 1-8; xmADgRC6q9tVY3fW 1-3; vrWTMnPmpBAQ7fj9 1-4; gjDxfW9TJBQydAh6 1-5; yFk9BpMYAfWnjrTK 1.
+
 ## Chance per roll
+
+The chain below is read against these chances, from the seven wearers of §Method. The rate is in §Mutilator (12469).
 
 | Roll                                 | With an attempt | Rolls | Chance |
 | ------------------------------------ | --------------: | ----: | -----: |
@@ -296,3 +329,13 @@ the proc.
 
 Only 14 units are a white swing alone, so the 30% rests on the split of the mixed units. An oil's proc and Fiery Weapon
 in the off hand were not counted.
+
+## Second count of the 2026-11-05 to 2026-12-21 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 and 3001), the 12 reports §Mutilator (12469) lists
+- Game build: 1.60.1.70938 to 1.60.1.71346 by report start; the section gives its reports' builds. The hotfix each
+  player ran is not recorded
+- Date: 2026-11-14 to 2026-12-11 for Mutilator's reports
+- Pull request: #1765
+
+The count is EV-0136 §Second count of the 2026-11-05 to 2026-12-21 reports, run on Mutilator.
