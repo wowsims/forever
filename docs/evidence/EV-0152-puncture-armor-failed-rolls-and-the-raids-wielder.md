@@ -97,7 +97,7 @@ Group the debuff's events of one wearer on one enemy by millisecond. Take the gr
 - Game build: 1.60.1.70862 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
   dates them. The hotfix each player ran is not recorded
 - Date: 2026-11-11 to 2026-12-20
-- Pull request: #PRNUM
+- Pull request: #1765
 
 The scripts and results are in `requests/forever-armor-block-1221` in the log parser's folder: `stack_refresh.py` writes
 `stack_refresh.md`.

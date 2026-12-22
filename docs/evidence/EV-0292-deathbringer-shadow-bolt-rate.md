@@ -9,7 +9,7 @@
   2026-11-05 to 2026-12-19 reports dates them. The reports are other players', so the hotfix each player ran is not
   recorded. The window spans the 16 December class tuning (push 115073), and §Findings splits the read there
 - Date: 2026-12-09 to 2026-12-21
-- Pull request: #PRNUM
+- Pull request: #1765
 
 ## Method
 

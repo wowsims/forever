@@ -337,6 +337,6 @@ in the off hand were not counted.
 - Game build: 1.60.1.70938 to 1.60.1.71346 by report start; the section gives its reports' builds. The hotfix each
   player ran is not recorded
 - Date: 2026-11-14 to 2026-12-11 for Mutilator's reports
-- Pull request: #PRNUM
+- Pull request: #1765
 
 The count is EV-0136 §Second count of the 2026-11-05 to 2026-12-21 reports, run on Mutilator.

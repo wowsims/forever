@@ -4588,7 +4588,7 @@ The scripts and results are in `requests/forever-sweep-auto` in the log parser's
   them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is not
   recorded
 - Date: 2026-11-05 to 2026-12-21, with the wearer streams fetched up to 2026-12-22
-- Pull request: #PRNUM
+- Pull request: #1765
 
 Run §Count of the 2026-11-05 to 2026-12-21 reports again with `analyze.py` version 30. Call each rate measured or
 observed by that count's rules. Since version 27 the analyzer changed in these ways:

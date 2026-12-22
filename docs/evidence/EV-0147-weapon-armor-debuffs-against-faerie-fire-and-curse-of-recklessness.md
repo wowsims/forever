@@ -184,7 +184,7 @@ speed. So the raid's copy rolls on its swings and 48 more hits a minute. The own
 - Game build: 1.60.1.70862 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
   dates them. The hotfix each player ran is not recorded
 - Date: 2026-11-11 to 2026-12-20
-- Pull request: #PRNUM
+- Pull request: #1765
 
 Take every debuff event of the blockers, Armor Shatter and Puncture Armor from every player. Sort each of the wearer's
 rolling hits by the blockers up on its enemy at that moment. Take the rolling hits as EV-0136 §Count of the 2026-11-05
@@ -202,6 +202,6 @@ hits, and `report.py` writes `report.md`.
 - Game build: 1.60.1.70938 to 1.60.1.71542 by report start; the section gives its reports' builds. The hotfix each
   player ran is not recorded
 - Date: 2026-11-16 to 2026-12-19 for Annihilator's reports
-- Pull request: #PRNUM
+- Pull request: #1765
 
 The count is EV-0136 §Second count of the 2026-11-05 to 2026-12-21 reports, run on Annihilator.
