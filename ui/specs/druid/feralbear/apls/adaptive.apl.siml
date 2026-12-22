@@ -76,9 +76,15 @@ priority:
       if number_targets >= 2
       and spell(lacerate).is_known
       and not target_is_bleed_immune
-      and (target.aura(lacerate).num_stacks < 5 or target.aura(lacerate).remaining_time < 4s)
-  /// Use Swipe as the filler on two or more targets
-  cast swipe if number_targets >= 2
+      and (target.aura(lacerate).num_stacks < 5 or target.aura(lacerate).remaining_time < 7s)
+  /// On two targets, keep five Lacerates on the second target too
+  cast lacerate on next_target
+      if number_targets == 2
+      and spell(lacerate).is_known
+      and not next_target.target_is_bleed_immune
+      and (next_target.aura(lacerate).num_stacks < 5 or next_target.aura(lacerate).remaining_time < 7s)
+  /// Use Swipe as the filler on three or more targets
+  cast swipe if number_targets >= 3
   /// Build or refresh Lacerate when no higher-priority attack needs the global and bleeds can land
   cast lacerate if spell(lacerate).is_known and not target_is_bleed_immune
   /// Use Swipe when Lacerate is unavailable, or against bleed-immune targets with enough rage

@@ -567,13 +567,16 @@ func bearAPLWarnings(t *testing.T, req *proto.RaidSimRequest) map[int][]string {
 	return warnings
 }
 
-// One target takes no Swipe; more than one takes Swipe while the main target keeps its Lacerates.
-func TestAdaptiveBearSwipesOnlyWithMoreThanOneTarget(t *testing.T) {
+// One target takes neither Swipe nor a second Lacerate. Two targets both take Lacerate. Three take Swipe once the main
+// target has five Lacerates.
+func TestAdaptiveBearFollowsTheNumberOfTargets(t *testing.T) {
 	for _, check := range []struct {
-		targets int
-		swipes  bool
-	}{{1, false}, {2, true}, {3, true}} {
-		req := bearRequest(selectedAdaptiveBearAPL(), 20)
+		targets         int
+		lacerateOnOther bool
+		swipes          bool
+	}{{1, false, false}, {2, true, false}, {3, false, true}} {
+		req := bearRequest(selectedAdaptiveBearAPL(), 1)
+		req.SimOptions.Debug = true
 		req.Encounter.Targets = make([]*proto.Target, check.targets)
 		for i := range req.Encounter.Targets {
 			req.Encounter.Targets[i] = core.NewDefaultTarget()
@@ -582,12 +585,26 @@ func TestAdaptiveBearSwipesOnlyWithMoreThanOneTarget(t *testing.T) {
 		if result.Error != nil {
 			t.Fatal(result.Error.Message)
 		}
-		actions := result.RaidMetrics.Parties[0].Players[0].Actions
-		if got := bearCastsOf(actions, spellSwipe) > 0; got != check.swipes {
-			t.Errorf("%d targets: Swipe cast = %t, want %t", check.targets, got, check.swipes)
+		mainStacks := fmt.Sprintf("[Target 1] {SpellID: %d} stacks: ", spellLacerate)
+		otherStacks := fmt.Sprintf("[Target 2] {SpellID: %d} stacks: ", spellLacerate)
+		swipeCast := fmt.Sprintf("Casting {SpellID: %d}", spellSwipe)
+		stacks, swipes := "0", 0
+		for _, line := range strings.Split(result.Logs, "\n") {
+			if _, change, ok := strings.Cut(line, mainStacks); ok {
+				_, stacks, _ = strings.Cut(change, " --> ")
+			}
+			if strings.Contains(line, swipeCast) {
+				swipes++
+				if stacks != "5" {
+					t.Fatalf("%d targets: Swipe with %s Lacerates on the main target: %s", check.targets, stacks, line)
+				}
+			}
 		}
-		if bearCastsOf(actions, spellLacerate) == 0 {
-			t.Errorf("%d targets: Lacerate was never cast, so nothing bleeds", check.targets)
+		if got := strings.Contains(result.Logs, otherStacks); got != check.lacerateOnOther {
+			t.Errorf("%d targets: Lacerate on the second target = %t, want %t", check.targets, got, check.lacerateOnOther)
+		}
+		if got := swipes > 0; got != check.swipes {
+			t.Errorf("%d targets: Swipe cast = %t, want %t", check.targets, got, check.swipes)
 		}
 	}
 }

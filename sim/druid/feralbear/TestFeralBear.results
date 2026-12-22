@@ -2633,10 +2633,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-NightElf-bear-DefaultTalents-BleedAssumed-adaptive-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 995.68596
-  tps: 3194.06476
+  dps: 995.58916
+  tps: 3184.66131
   dtps: 4971.56651
-  hps: 176.82542
+  hps: 175.81937
  }
 }
 dps_results: {
@@ -2660,8 +2660,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-NightElf-bear-DefaultTalents-BleedAssumed-adaptive-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 329.30855
-  tps: 1286.93803
+  dps: 338.22791
+  tps: 1319.01734
   dtps: 8251.14119
   hps: 65.34944
  }
@@ -2687,10 +2687,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-NightElf-bear-DefaultTalents-Standard-adaptive-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 976.28359
-  tps: 3122.11173
+  dps: 977.06802
+  tps: 3116.00676
   dtps: 4971.56651
-  hps: 176.82542
+  hps: 175.81937
  }
 }
 dps_results: {
@@ -2714,8 +2714,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-NightElf-bear-DefaultTalents-Standard-adaptive-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 319.95297
-  tps: 1252.81414
+  dps: 328.59566
+  tps: 1283.72301
   dtps: 8251.14119
   hps: 65.34944
  }
@@ -2741,10 +2741,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-NightElf-bear-Hybrid-BleedAssumed-adaptive-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1099.43703
-  tps: 3469.62747
+  dps: 1100.07704
+  tps: 3465.86448
   dtps: 5671.76996
-  hps: 180.85074
+  hps: 179.9613
  }
 }
 dps_results: {
@@ -2768,10 +2768,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-NightElf-bear-Hybrid-BleedAssumed-adaptive-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 358.63544
-  tps: 1372.16504
+  dps: 364.53363
+  tps: 1396.93074
   dtps: 9276.60638
-  hps: 66.03552
+  hps: 66.37856
  }
 }
 dps_results: {
@@ -2795,10 +2795,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-NightElf-bear-Hybrid-Standard-adaptive-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1078.07648
-  tps: 3390.39622
+  dps: 1079.72504
+  tps: 3390.38392
   dtps: 5671.76996
-  hps: 180.85074
+  hps: 179.9613
  }
 }
 dps_results: {
@@ -2822,10 +2822,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-NightElf-bear-Hybrid-Standard-adaptive-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 348.50882
-  tps: 1335.12418
+  dps: 354.2612
+  tps: 1359.22265
   dtps: 9276.60638
-  hps: 66.03552
+  hps: 66.37856
  }
 }
 dps_results: {
@@ -2849,10 +2849,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-Tauren-bear-DefaultTalents-BleedAssumed-adaptive-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 994.39936
-  tps: 3194.38358
+  dps: 994.60605
+  tps: 3185.79585
   dtps: 5094.03508
-  hps: 182.22342
+  hps: 181.18497
  }
 }
 dps_results: {
@@ -2876,8 +2876,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-Tauren-bear-DefaultTalents-BleedAssumed-adaptive-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 326.80663
-  tps: 1281.66264
+  dps: 335.4128
+  tps: 1313.0066
   dtps: 8391.22699
   hps: 69.0565
  }
@@ -2903,10 +2903,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-Tauren-bear-DefaultTalents-Standard-adaptive-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 975.11983
-  tps: 3122.74613
+  dps: 976.22732
+  tps: 3117.53039
   dtps: 5094.03508
-  hps: 182.22342
+  hps: 181.18497
  }
 }
 dps_results: {
@@ -2930,8 +2930,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-Tauren-bear-DefaultTalents-Standard-adaptive-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 317.63019
-  tps: 1248.09639
+  dps: 325.94961
+  tps: 1278.23091
   dtps: 8391.22699
   hps: 69.0565
  }
@@ -2957,10 +2957,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-Tauren-bear-Hybrid-BleedAssumed-adaptive-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1099.15802
-  tps: 3475.4239
+  dps: 1100.10423
+  tps: 3467.35293
   dtps: 5787.96028
-  hps: 185.97343
+  hps: 185.06704
  }
 }
 dps_results: {
@@ -2984,10 +2984,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-Tauren-bear-Hybrid-BleedAssumed-adaptive-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 356.05358
-  tps: 1368.91018
+  dps: 361.9352
+  tps: 1393.62556
   dtps: 9460.10842
-  hps: 69.78214
+  hps: 70.14496
  }
 }
 dps_results: {
@@ -3011,10 +3011,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-Tauren-bear-Hybrid-Standard-adaptive-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1077.92001
-  tps: 3396.45877
+  dps: 1079.9755
+  tps: 3392.51862
   dtps: 5787.96028
-  hps: 185.97343
+  hps: 185.06704
  }
 }
 dps_results: {
@@ -3038,10 +3038,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-Settings-Tauren-bear-Hybrid-Standard-adaptive-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 346.04753
-  tps: 1332.23482
+  dps: 351.81738
+  tps: 1356.41013
   dtps: 9460.10842
-  hps: 69.78214
+  hps: 70.14496
  }
 }
 dps_results: {
