@@ -6,7 +6,7 @@ import { professionNames } from '@sim/proto/names';
 import { pushTo } from '@sim/utils/collections';
 
 /** The three drop categories share the `drop:` leaf keys. A drop's difficulty picks its category, so a stored selection keeps its key. */
-export type DropsCategory = 'drop_dungeon' | 'drop_raid' | 'drop_world' | 'quest' | 'crafted' | 'rep' | 'soldBy';
+export type DropsCategory = 'drop_dungeon' | 'drop_raid' | 'drop_world' | 'quest' | 'crafted' | 'rep' | 'soldBy' | 'pvp';
 
 export interface DropsNames {
 	zone: (id: number) => string | null;
@@ -20,7 +20,7 @@ export const dropsNamesOf = (db: Database): DropsNames => ({
 	faction: id => db.getRepFaction(id)?.name ?? null,
 });
 
-const CATEGORIES: readonly DropsCategory[] = ['drop_raid', 'drop_dungeon', 'drop_world', 'quest', 'crafted', 'rep', 'soldBy'];
+const CATEGORIES: readonly DropsCategory[] = ['drop_raid', 'drop_dungeon', 'drop_world', 'quest', 'crafted', 'rep', 'soldBy', 'pvp'];
 const DROP_CATEGORIES: ReadonlyMap<DungeonDifficulty, DropsCategory> = new Map([
 	[DungeonDifficulty.DifficultyDungeon, 'drop_dungeon'],
 	[DungeonDifficulty.DifficultyRaid, 'drop_raid'],
@@ -28,10 +28,11 @@ const DROP_CATEGORIES: ReadonlyMap<DungeonDifficulty, DropsCategory> = new Map([
 const WORLD_DROP_KEY = 'drop:0:other:World Drop';
 const OTHER_QUEST_KEY = 'quest:other';
 const OTHER_VENDOR_KEY = 'soldBy:0';
+const RANK_GEAR_KEY = 'pvp:rank';
 
 const t = (key: string) => i18n.t(`bulk_tab.drops.sources.${key}`);
 
-/** The leaf key a source counts under, or null for PvP and for a source with nothing to key on. */
+/** The leaf key a source counts under, or null for PvP that is not rank gear and for a source with nothing to key on. */
 const dropsSourceKey = (source: UIItemSource, names: DropsNames): string | null => {
 	switch (source.source.oneofKind) {
 		case 'drop': {
@@ -51,6 +52,8 @@ const dropsSourceKey = (source: UIItemSource, names: DropsNames): string | null 
 			const { zoneId } = source.source.soldBy;
 			return zoneId > 0 && names.zone(zoneId) !== null ? `soldBy:${zoneId}` : OTHER_VENDOR_KEY;
 		}
+		case 'pvp':
+			return source.source.pvp.rankGear ? RANK_GEAR_KEY : null;
 		default:
 			return null;
 	}
@@ -97,6 +100,8 @@ export const dropsSourceLabel = (key: string, names: DropsNames): DropsSourceLab
 			return { label: professionNames.get(id as Profession) ?? String(id), detail: categoryLabel() };
 		case 'rep':
 			return { label: names.faction(id) ?? String(id), detail: categoryLabel() };
+		case 'pvp':
+			return { label: t('rank_gear'), detail: categoryLabel() };
 		default:
 			return { label: key === OTHER_VENDOR_KEY ? t('other_vendors') : (names.zone(id) ?? String(id)), detail: categoryLabel() };
 	}
@@ -114,7 +119,7 @@ export interface DropsSourceNode {
 }
 
 export interface DropsZoneGroup {
-	/** The key prefix: drop, quest, soldBy, crafted or rep. */
+	/** The key prefix: drop, quest, soldBy, crafted, rep or pvp. */
 	sourceType: string;
 	/** English: the zone, the profession or the faction. */
 	name: string;
@@ -130,6 +135,7 @@ export const dropsZoneGroups = (keys: readonly string[], names: DropsNames): Dro
 		let name: string;
 		if (sourceType === 'crafted') name = Profession[id] ?? String(id);
 		else if (sourceType === 'rep') name = names.faction(id) ?? String(id);
+		else if (key === RANK_GEAR_KEY) name = 'Rank gear';
 		else if (!(id > 0)) name = sourceType === 'drop' ? 'World' : 'Other';
 		else name = names.zone(id) ?? String(id);
 		const groupKey = `${sourceType}:${first}`;

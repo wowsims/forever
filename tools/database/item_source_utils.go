@@ -7,9 +7,12 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 )
 
-// Honor rank and battleground item name prefixes. "Premier " items are Forever's reissued PvP items and all count.
+// Forever's reissued honor rank items. Its quartermasters sell no other rank gear.
+const rankGearPrefix = "Premier "
+
+// Honor rank and battleground item name prefixes.
 var pvpNamePrefixes = []string{
-	"Premier ",
+	rankGearPrefix,
 	"Private's ",
 	"Corporal's ",
 	"Sergeant's ",
@@ -74,9 +77,14 @@ func isPvpItemName(name string) bool {
 }
 
 // Appends a PvpSource after the item's other sources when its name is a PvP name. Items of the same name can share
-// one Sources slice, so the append copies it.
-func InferPvpSource(item *proto.UIItem) {
-	if isPvpItemName(item.Name) {
-		item.Sources = append(slices.Clip(item.Sources), &proto.UIItemSource{Source: &proto.UIItemSource_Pvp{Pvp: &proto.PvpSource{}}})
+// one Sources slice, so the append copies it. Only AllTheThings lists the side rank gear is sold to.
+func InferPvpSource(item *proto.UIItem, allTheThings *WowDatabase) {
+	if !isPvpItemName(item.Name) {
+		return
 	}
+	pvp := &proto.PvpSource{RankGear: strings.HasPrefix(item.Name, rankGearPrefix)}
+	for _, source := range allTheThings.Items[item.Id].GetSources() {
+		pvp.Faction = max(pvp.Faction, source.GetPvp().GetFaction())
+	}
+	item.Sources = append(slices.Clip(item.Sources), &proto.UIItemSource{Source: &proto.UIItemSource_Pvp{Pvp: pvp}})
 }

@@ -136,7 +136,8 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
   `sources` list would read a new `SourceFilterOption` as off. `questie_db.json` holds every item QuestieDB lists, most
   of them never shipped, and `-gen=db` picks the ones it has.
 - **AllTheThings fills only the items no other source reaches.** `allTheThingsSourcesBeside` leaves an item or an
-  enchant's formula with any source as it is, and `FillAllTheThingsSources` an item with a PvP name.
+  enchant's formula with any source as it is, and `FillAllTheThingsSources` an item with a PvP name. Of those,
+  `InferPvpSource` takes only the side of the rank gear ("Premier" items) from AllTheThings.
   `parseAllTheThings` (`tools/database/allthethings.go`) reads an item's source from the entries around it. An item
   under an NPC is a drop, or a sale if the header is `VENDORS` or the item has a `cost`. An item in another item is
   skipped unless a quest gives the outer one. `attUnobtainable` reads an entry's timeline, and one that no player can

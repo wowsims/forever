@@ -97,6 +97,10 @@ root(ROOTS.PVP, {
 	n(5, bubbleDown(SHARED, { i(124) })),
 	n(5, bubbleDown({ classes = { DRUID } }, { i(125) })),
 });`,
+	"pvp/premier gear.lua": `root(ROOTS.PVP, { n(PREMIER_PVP_GEAR, { groups = {
+	n(FACTION_HEADER_ALLIANCE, { groups = { n(WEAPONS, { i(130, { cost = { { "c", 1792, 10500 } } }) }) } }),
+	n(FACTION_HEADER_HORDE, { groups = { cl(MAGE, bubbleDownSelf({ classes = { MAGE } }, { i(131) })) } }),
+} }) });`,
 	"zones/eastern kingdoms/western plaguelands.lua": `maproot(MAP.EASTERN_KINGDOMS, MAP.WESTERN_PLAGUELANDS, { n(ZONE_DROPS, { i(117) }) });`,
 	"world drops/world drops.lua": `root(ROOTS.WorldDrops, {
 	filter(CLOTH, { i(118), i(18316), i(119, { i(120) }) }),
@@ -129,6 +133,9 @@ func TestAllTheThingsSources(t *testing.T) {
 	other := func(name string, zone int32) *proto.UIItemSource {
 		return &proto.UIItemSource{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{OtherName: name, ZoneId: zone}}}
 	}
+	rankGear := func(side proto.Faction) *proto.UIItemSource {
+		return &proto.UIItemSource{Source: &proto.UIItemSource_Pvp{Pvp: &proto.PvpSource{RankGear: true, Faction: side}}}
+	}
 	quest := &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{Id: 9004, Name: "Saving the Best for Last", Faction: proto.Faction_Alliance}}}
 	want := map[int32][]*proto.UIItemSource{
 		100:   {quest},
@@ -148,6 +155,8 @@ func TestAllTheThingsSources(t *testing.T) {
 		121:   {other(worldDropName, 0)},
 		122:   {other("A Crate", 1637)},
 		125:   {npc(5, 1519)},
+		130:   {rankGear(proto.Faction_Alliance)},
+		131:   {rankGear(proto.Faction_Horde)},
 		128:   {npc(14354, 2557)}, // Forever brings it back.
 		18316: {npc(14354, 2557), other(worldDropName, 0)},
 	}

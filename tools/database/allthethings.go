@@ -94,6 +94,11 @@ var attNotDroppers = map[int32]bool{
 // Items below these headers drop from the zone's mobs.
 var attZoneDropHeaders = map[string]bool{"ZONE_DROPS": true, "COMMON_BOSS_DROPS": true}
 
+// The side the rank gear below these headers is sold to.
+var attSides = map[string]proto.Faction{
+	"FACTION_HEADER_ALLIANCE": proto.Faction_Alliance, "FACTION_HEADER_HORDE": proto.Faction_Horde,
+}
+
 type attEntry struct {
 	kind string // The function that made it: "n" an NPC, "e" an encounter, "o" an object, "q" a quest.
 	id   int32
@@ -106,7 +111,9 @@ type attContext struct {
 	role       attRole
 	zoneDrops  bool
 	worldDrops bool
-	inItem     bool // Inside a container, or what another item turns into.
+	rankGear   bool
+	side       proto.Faction // Set below rankGear alone.
+	inItem     bool          // Inside a container, or what another item turns into.
 }
 
 // What the files list for one item.
@@ -115,6 +122,7 @@ type attItem struct {
 	vendors map[int32]bool
 	quests  map[int32]string // Names by id.
 	other   []*proto.DropSource
+	side    proto.Faction // Rank gear's.
 }
 
 type attReader struct {
@@ -260,6 +268,10 @@ func (r *attReader) walk(value luaValue, ctx attContext) {
 		if role, ok := attHeaderRoles[head.text]; ok {
 			ctx.role = role
 		}
+		ctx.rankGear = ctx.rankGear || head.text == "PREMIER_PVP_GEAR"
+		if side, ok := attSides[head.text]; ok && ctx.rankGear {
+			ctx.side = side
+		}
 	case "i", "ig":
 		if id == 0 {
 			break
@@ -294,6 +306,8 @@ func (r *attReader) addItem(id int32, table luaValue, ctx attContext) {
 	creatures := r.creatures(table)
 	_, bought := table.fields["cost"]
 	switch {
+	case ctx.side != proto.Faction_Unknown:
+		item.side = ctx.side
 	case entry.kind == "q":
 		item.quests[entry.id] = entry.name
 	case ctx.inItem || ctx.role == attNone:
@@ -375,6 +389,9 @@ func allTheThingsDatabase(items map[int32]*attItem, questie *questieReader) (*Wo
 		slices.SortStableFunc(item.other, func(a, b *proto.DropSource) int { return cmp.Compare(b.ZoneId, a.ZoneId) })
 		for _, drop := range item.other {
 			sources = append(sources, &proto.UIItemSource{Source: &proto.UIItemSource_Drop{Drop: drop}})
+		}
+		if item.side != proto.Faction_Unknown {
+			sources = append(sources, &proto.UIItemSource{Source: &proto.UIItemSource_Pvp{Pvp: &proto.PvpSource{RankGear: true, Faction: item.side}}})
 		}
 		if len(sources) > 0 {
 			db.Items[id] = &proto.UIItem{Id: id, Sources: sources}
