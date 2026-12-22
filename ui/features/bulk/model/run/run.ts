@@ -11,6 +11,7 @@ import type { Player } from '@sim/player/player';
 import type { Gear } from '@sim/proto/gear';
 import { gearIdentityKey } from '@sim/proto/items';
 import { bulkState, patchBulkState } from '@sim/settings/bulk_settings';
+import { SimError } from '@sim/sim';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { RequestTypes } from '@sim/sim_signal_manager';
 import type { BulkSlice } from '@sim/state/sim_store';
@@ -19,6 +20,7 @@ import { estimateBulkSimIterations, estimateRankToBaselineIterations } from '@si
 import { messageOf } from '@sim/wasm/round_runner';
 import { toastManager } from '@ui-kit/Toast';
 
+import { reportSimError } from '../../../../tracking/sentry';
 import { trackEvent, trackSimOutcome } from '../../../../tracking/utils';
 import { bulkBuildPlan, type BulkBuildStep, bulkBuildStep, bulkBundlePlans, bulkGearSetSetups, bulkPlanRuns } from '../builds/builds';
 import { bulkBundleRuns, pickableBulkBundleParts } from '../builds/bundles';
@@ -647,6 +649,7 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 	} catch (error) {
 		runError = error;
 		console.error(error);
+		if (error instanceof SimError) reportSimError(error, sim.getLastUsedRngSeed());
 		const errorMessage = error instanceof Error ? error.message : typeof error === 'string' ? error : undefined;
 		if (!run.isCancelling && errorMessage) {
 			toastManager.add({

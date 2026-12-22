@@ -101,6 +101,8 @@ export interface IndividualSimUIConfig<SpecType extends Spec> extends PlayerConf
 	consumablesAtAnyLevel?: ReadonlyArray<number>;
 	epStats: Array<Stat>;
 	epPseudoStats?: Array<PseudoStat>;
+	// Seconds between the main-hand swings of the spec's druid form, the speed flat weapon damage counts at.
+	formSwingSpeed?: number;
 	epReferenceStat: Stat;
 	// Reference stat for tank specs' EP. Without one, StatArmor.
 	tankRefStat?: Stat;

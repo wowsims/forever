@@ -330,6 +330,11 @@ func (d DBCTooltipDataProvider) GetEffectPeriod(spellId int64, effectIdx int64) 
 		return 0
 	}
 
+	// Health and mana regeneration auras state an amount per 5 seconds and leave their period at 0.
+	if effect.EffectAura == dbcenums.A_MOD_REGEN || effect.EffectAura == dbcenums.A_MOD_POWER_REGEN {
+		return 5 * time.Second
+	}
+
 	return time.Duration(effect.EffectAuraPeriod) * time.Millisecond
 }
 
