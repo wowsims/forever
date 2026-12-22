@@ -345,7 +345,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  9485,
 		SpellID: 1293005,
-		PPM:     0.95,
+		PPM:     1,
 		Reason:  "Vibroblade: no proc row",
 		Source:  "EV-0136",
 	},
@@ -1500,7 +1500,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  17068,
 		SpellID: 1305398,
-		PPM:     1.95,
+		PPM:     2,
 		Reason:  "Deathbringer: no proc row; a log fit not yet validated (EV-0292)",
 		Source:  "observed",
 	},
