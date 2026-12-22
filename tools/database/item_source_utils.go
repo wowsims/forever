@@ -100,7 +100,7 @@ func InferPvpSource(item *proto.UIItem, allTheThings *WowDatabase) {
 	item.Sources = append(slices.Clip(item.Sources), &proto.UIItemSource{Source: &proto.UIItemSource_Pvp{Pvp: pvp}})
 }
 
-// Removes the rank quartermasters from the original rank gear, which they do not sell in Forever.
+// Removes the rank quartermasters from the original rank gear, which they do not sell in Forever and nobody wears (EV-0332).
 func RemoveOriginalRankGearVendors(db *WowDatabase) {
 	for _, item := range db.Items {
 		if !isPvpItemName(item.Name) || strings.HasPrefix(item.Name, rankGearPrefix) {
