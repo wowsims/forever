@@ -70,7 +70,8 @@ or debuff there. One warrior's snapshots never show the axe. Count that report t
 - Two-roll abilities, priced as one roll and left out of the rate: 8.563, 71 procs on 199 lone units (Execute 66 on 183
   and Mongoose Bite 5 on 16).
 - Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 884 isolated hits.
-- Paladins: left out of the rate. 12 paladins read 4.839 [4.460, 5.105], 726 procs on 3,601 hits.
+- Paladins: left out of the rate. Their one-hand white swings read 4.839 [4.460, 5.105], 726 procs on 3,601 lone units,
+  12 wearers.
 - Swapped stretches: none.
 - Game build: 1.60.1.70938 in 1 report, 70959 in 3, 71139 in 3, 71309 in 4 and 71346 in 1.
 
