@@ -11,4 +11,8 @@ export type { PlayerSettingsProps } from './components/PlayerSettings';
 export { RaidBuffs } from './components/RaidBuffs';
 export type { RaidBuffsProps } from './components/RaidBuffs';
 export { SavedSettings } from './components/SavedSettings';
+export { SettingsCards } from './components/SettingsCards';
+export type { SettingsCardsProps } from './components/SettingsCards';
 export { useAvailableCooldowns } from './hooks/useAvailableCooldowns';
+export { useSettingsCards } from './hooks/useSettingsCards';
+export type { SettingsCardId, SettingsCardView } from './model/card_summaries';

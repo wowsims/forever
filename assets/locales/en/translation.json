@@ -760,6 +760,32 @@
 	},
 	"settings_tab": {
 		"title": "Settings",
+		"cards": {
+			"label": "Settings sections",
+			"back": "Settings",
+			"character": {
+				"title": "Character"
+			},
+			"encounter": {
+				"title": "Encounter",
+				"level": "level {{level}}"
+			},
+			"consumables": {
+				"title": "Consumables",
+				"count_one": "{{count}} selected",
+				"count_other": "{{count}} selected",
+				"none": "None selected"
+			},
+			"buffs": {
+				"title": "Buffs & Debuffs",
+				"title_planner": "Buffs",
+				"buffs_one": "{{count}} buff",
+				"buffs_other": "{{count}} buffs",
+				"debuffs_one": "{{count}} debuff",
+				"debuffs_other": "{{count}} debuffs"
+			},
+			"more": "+{{count}}"
+		},
 		"rows": {
 			"none": "None",
 			"improved": "Improved",

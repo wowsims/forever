@@ -257,3 +257,26 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 		miscDefensive: miscellaneous.filter(defensiveOnly).map(miscToggle),
 	};
 };
+
+/** What `ConsumesPicker` lists, in its order. A gear planner lists none of the consumables that only matter in a fight. */
+export const consumableOptions = (configs: ConsumeConfigs, gearPlanner: boolean): Array<ConsumeConfig | ConsumeToggle> => {
+	const inFight = (options: Array<ConsumeConfig | ConsumeToggle>) => (gearPlanner ? [] : options);
+	return [
+		...inFight([configs.offensivePotion, configs.defensivePotion, configs.resourcePotion, configs.conjured]),
+		configs.flask,
+		...configs.elixirs,
+		...configs.scrolls,
+		configs.food,
+		...(configs.dragonbreathChili ? [configs.dragonbreathChili] : []),
+		...configs.foodGroups,
+		...inFight([configs.explosive, ...configs.explosiveExtras]),
+		configs.mhImbue,
+		configs.ohImbue,
+		configs.mhWeaponImbue,
+		configs.ohWeaponImbue,
+		...configs.holidayGroups,
+		...configs.holiday,
+		...configs.miscGroups,
+		...inFight([...configs.miscOffensive, ...configs.miscDefensive]),
+	];
+};

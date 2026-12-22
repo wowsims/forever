@@ -4,7 +4,7 @@ import { groupOf, mergeSettings, type SettingsGroup } from '@features/settings/m
 import { Player } from '@generated/proto/api';
 import { SavedSettings } from '@generated/proto/ui';
 import type { PresetSettings } from '@sim/presets/types';
-import { withSpec } from '@sim/proto/spec_functions';
+import { withLiveSpecOptions, withSpec } from '@sim/proto/spec_functions';
 import type { IndividualSimHost } from '@sim/sim_host';
 import type { SavedDataPanelEntry } from '@ui-kit/SavedDataPanel';
 
@@ -85,6 +85,16 @@ const GROUP_PRESETS: Record<SettingsGroup, GroupPresets> = {
 };
 
 export const groupPresets = (group: SettingsGroup): GroupPresets => GROUP_PRESETS[group];
+
+/**
+ * Whether an entry equals the group's current part. A Character entry without spec options for the live spec matches on
+ * everything else, as loading it keeps the live ones.
+ */
+export const isActiveSettings = (group: SettingsGroup, current: SavedSettings | null) => {
+	const currentJson = current && serializeSettings(current);
+	return ({ data, json }: Pick<SavedDataPanelEntry<SavedSettings>, 'data' | 'json'>): boolean =>
+		(group === 'character' ? serializeSettings(withLiveSpecOptions(data, current)) : json) === currentJson;
+};
 
 type LoadGroup = (entry: SavedDataPanelEntry<SavedSettings>, host: IndividualSimHost<any>) => void;
 
