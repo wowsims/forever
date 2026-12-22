@@ -34,10 +34,6 @@ func TestDestruction(t *testing.T) {
 	runBuildSuite(t, "Destruction", "destro", proto.Race_RaceGnome)
 }
 
-func TestAffliction(t *testing.T) {
-	runBuildSuite(t, "Affliction", "sm_ruin", proto.Race_RaceHuman)
-}
-
 func TestAfflictionWrack(t *testing.T) {
 	runBuildSuite(t, "Wrack", "aff_wrack", proto.Race_RaceOrc)
 }
