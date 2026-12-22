@@ -5,8 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/getsentry/sentry-go"
@@ -44,34 +42,29 @@ func TestDSN(t *testing.T) {
 }
 
 func TestUpdateError(t *testing.T) {
-	transport := &sentry.MockTransport{}
-	if err := sentry.Init(sentry.ClientOptions{Dsn: "https://key@example.com/1", Transport: transport}); err != nil {
-		t.Fatal(err)
-	}
-	home := filepath.Join(t.TempDir(), "PlayerName")
-	t.Setenv("HOME", home)
-	t.Setenv("USERPROFILE", home)
-	executable, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	UpdateError("apply", fmt.Errorf("%w: read-only", selfupdate.ErrNotWritable))
-	UpdateError("apply", fmt.Errorf("downloading: %w", context.Canceled))
-	if n := len(transport.Events()); n != 0 {
-		t.Fatalf("%d reports for a read-only folder and a closed page, want none", n)
-	}
-
-	UpdateError("apply", errors.New("rename "+executable+" "+filepath.Join(home, "sim")+": file busy"))
-	events := transport.Events()
-	if len(events) != 1 {
-		t.Fatalf("%d reports for a failed update, want 1", len(events))
-	}
-	message := events[0].Exception[0].Value
-	if strings.Contains(message, "PlayerName") || strings.Contains(message, filepath.Dir(executable)) {
-		t.Errorf("the report holds a local folder: %s", message)
-	}
-	if !strings.Contains(message, "file busy") {
-		t.Errorf("the report lost its cause: %s", message)
+	for name, test := range map[string]struct {
+		err  error
+		want string // "" for no report.
+	}{
+		"a read-only folder": {fmt.Errorf("%w: read-only", selfupdate.ErrNotWritable), ""},
+		"a closed page":      {fmt.Errorf("%w a.zip: %w", selfupdate.ErrDownload, context.Canceled), ""},
+		"a local path":       {errors.New(`rename C:\Users\PlayerName\sim.exe D:\PlayerName\.sim.old: file busy`), "apply: file busy"},
+		"an IP address":      {fmt.Errorf("%w a.zip: %w", selfupdate.ErrDownload, errors.New("403: rate limit exceeded for 203.0.113.77")), "download: failed"},
+		"a slow download":    {fmt.Errorf("%w a.zip: %w", selfupdate.ErrDownload, context.DeadlineExceeded), "download: timed out"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			transport := &sentry.MockTransport{}
+			if err := sentry.Init(sentry.ClientOptions{Dsn: "https://key@example.com/1", Transport: transport}); err != nil {
+				t.Fatal(err)
+			}
+			UpdateError("apply", test.err)
+			var got string
+			for _, event := range transport.Events() {
+				got += event.Exception[0].Value
+			}
+			if got != test.want {
+				t.Errorf("reported %q, want %q", got, test.want)
+			}
+		})
 	}
 }

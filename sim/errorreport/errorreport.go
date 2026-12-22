@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -122,20 +121,21 @@ func UpdateError(step string, err error) {
 	if errors.Is(err, selfupdate.ErrNotWritable) || errors.Is(err, context.Canceled) {
 		return
 	}
+	// Paths can hold the user's name and stand before the cause: "rename <old> <new>: file busy".
+	cause := err.Error()
+	if i := strings.LastIndex(cause, ": "); i >= 0 {
+		cause = cause[i+2:]
+	}
+	// The error of a failed download can name the user's IP address.
+	if errors.Is(err, selfupdate.ErrDownload) {
+		step, cause = "download", "failed"
+		if errors.Is(err, context.DeadlineExceeded) {
+			cause = "timed out"
+		}
+	}
 	event := sentry.NewEvent()
 	event.Level = sentry.LevelError
 	event.Fingerprint = []string{"update", step}
-	event.Exception = []sentry.Exception{{Type: "UpdateError", Value: step + ": " + withoutLocalPaths(err.Error())}}
+	event.Exception = []sentry.Exception{{Type: "UpdateError", Value: step + ": " + cause}}
 	sentry.CaptureEvent(event)
-}
-
-// The executable's folder and the home folder can hold the user's name.
-func withoutLocalPaths(message string) string {
-	if executable, err := os.Executable(); err == nil {
-		message = strings.ReplaceAll(message, filepath.Dir(executable), "<folder>")
-	}
-	if home, err := os.UserHomeDir(); err == nil && home != "" {
-		message = strings.ReplaceAll(message, home, "<home>")
-	}
-	return message
 }
