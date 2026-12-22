@@ -11,41 +11,49 @@ import {
 	WarlockOptions_Summon,
 	WarlockRotation,
 } from '@generated/proto/warlock';
+import { Phase } from '@sim/constants/other';
 
 import AffWrackBuildJson from './builds/aff_wrack.build.json';
 import DemoFireBrandBuildJson from './builds/demo_fire_brand.build.json';
 import DemoShadowBrandBuildJson from './builds/demo_shadow_brand.build.json';
 import DestroBuildJson from './builds/destro.build.json';
-import SmRuinBuildJson from './builds/sm_ruin.build.json';
 import AffWrackGearJson from './gear_sets/aff_wrack.gear.json';
+import AffWrackPreRaidGearJson from './gear_sets/aff_wrack_preraid.gear.json';
 import DemoFireBrandGearJson from './gear_sets/demo_fire_brand.gear.json';
+import DemoFireBrandPreRaidGearJson from './gear_sets/demo_fire_brand_preraid.gear.json';
 import DemoShadowBrandGearJson from './gear_sets/demo_shadow_brand.gear.json';
+import DemoShadowBrandPreRaidGearJson from './gear_sets/demo_shadow_brand_preraid.gear.json';
 import DestroGearJson from './gear_sets/destro.gear.json';
-import SmRuinGearJson from './gear_sets/sm_ruin.gear.json';
+import DestroPreRaidGearJson from './gear_sets/destro_preraid.gear.json';
 
 // Preset options for this spec.
 
-// One gear set per build. Each build file holds a copy of its set, which applying the build equips. A test in
-// spec.test.ts checks the copies match.
-export const DemoFireBrandGear = PresetUtils.makePresetGear('Demo (Fire Brand)', DemoFireBrandGearJson);
-export const DemoShadowBrandGear = PresetUtils.makePresetGear('Demo (Shadow Brand)', DemoShadowBrandGearJson);
-export const DestroGear = PresetUtils.makePresetGear('Destro', DestroGearJson);
-export const SmRuinGear = PresetUtils.makePresetGear('SM/Ruin', SmRuinGearJson);
-export const AffWrackGear = PresetUtils.makePresetGear('Aff (Wrack)', AffWrackGearJson);
+// A Pre-raid and a P1 gear set per build, grouped under the build's name. Each build file holds a copy of its P1
+// set, which applying the build equips. A test in spec.test.ts checks the copies match.
+const gear = (name: string, group: string, json: unknown) => PresetUtils.makePresetGear(name, json, { group, phase: Phase.Phase1 });
+
+export const DemoFireBrandPreRaidGear = gear('Pre-raid', 'Demo (Fire Brand)', DemoFireBrandPreRaidGearJson);
+export const DemoFireBrandGear = gear('P1', 'Demo (Fire Brand)', DemoFireBrandGearJson);
+export const DemoShadowBrandPreRaidGear = gear('Pre-raid', 'Demo (Shadow Brand)', DemoShadowBrandPreRaidGearJson);
+export const DemoShadowBrandGear = gear('P1', 'Demo (Shadow Brand)', DemoShadowBrandGearJson);
+export const DestroPreRaidGear = gear('Pre-raid', 'Destro', DestroPreRaidGearJson);
+export const DestroGear = gear('P1', 'Destro', DestroGearJson);
+export const AffWrackPreRaidGear = gear('Pre-raid', 'Aff (Wrack)', AffWrackPreRaidGearJson);
+export const AffWrackGear = gear('P1', 'Aff (Wrack)', AffWrackGearJson);
 
 export const DEMO_FIRE_BRAND_APL = PresetUtils.makePresetAPLRotation('Demo (Fire Brand)', DemoFireBrandBuildJson.player.rotation);
 export const DEMO_SHADOW_BRAND_APL = PresetUtils.makePresetAPLRotation('Demo (Shadow Brand)', DemoShadowBrandBuildJson.player.rotation);
 export const DESTRO_APL = PresetUtils.makePresetAPLRotation('Destro', DestroBuildJson.player.rotation);
-export const SM_RUIN_APL = PresetUtils.makePresetAPLRotation('SM/Ruin', SmRuinBuildJson.player.rotation);
 export const AFF_WRACK_APL = PresetUtils.makePresetAPLRotation('Aff (Wrack)', AffWrackBuildJson.player.rotation);
 
-// The build rotation each simple rotation choice runs.
+// The build rotation each simple rotation choice runs. SM/Ruin is no longer a build: settings saved with it run
+// Aff (Wrack).
 export const SimpleRotationApls: Record<WarlockRotation, PresetUtils.PresetRotation> = {
 	[WarlockRotation.WarlockRotationNone]: DEMO_FIRE_BRAND_APL,
 	[WarlockRotation.WarlockRotationDemoFireBrand]: DEMO_FIRE_BRAND_APL,
 	[WarlockRotation.WarlockRotationDemoShadowBrand]: DEMO_SHADOW_BRAND_APL,
 	[WarlockRotation.WarlockRotationDestro]: DESTRO_APL,
-	[WarlockRotation.WarlockRotationSmRuin]: SM_RUIN_APL,
+	[WarlockRotation.WarlockRotationSmRuin]: AFF_WRACK_APL,
 	[WarlockRotation.WarlockRotationAffWrack]: AFF_WRACK_APL,
 };
 
@@ -57,7 +65,6 @@ const talentsOf = (name: string, json: { player: { talentsString: string } }) =>
 export const DemoFireBrandTalents = talentsOf('Demo (Fire Brand)', DemoFireBrandBuildJson);
 export const DemoShadowBrandTalents = talentsOf('Demo (Shadow Brand)', DemoShadowBrandBuildJson);
 export const DestroTalents = talentsOf('Destro', DestroBuildJson);
-export const SmRuinTalents = talentsOf('SM/Ruin', SmRuinBuildJson);
 export const AffWrackTalents = talentsOf('Aff (Wrack)', AffWrackBuildJson);
 
 // Defaults
@@ -119,6 +126,5 @@ export const Builds = [
 	build('Demo (Fire Brand)', DemoFireBrandBuildJson),
 	build('Demo (Shadow Brand)', DemoShadowBrandBuildJson),
 	build('Destro', DestroBuildJson),
-	build('SM/Ruin', SmRuinBuildJson),
 	build('Aff (Wrack)', AffWrackBuildJson),
 ];

@@ -86,8 +86,10 @@ change.
   channels (`RatingChannels.ChannelHasEPFallback`). The UI sends those channels as `ReforgeOptimizeRequest.ep_channels`
   (`epChannelsOf`, `Player.getEpChannels`), so melee and ranged haste are worth nothing to a spec that shows spell haste
   alone. Flat weapon damage counts as the hand's DPS at the weapon's speed, and as the same damage on the hand's average
-  hit. The cap coefficients push the raw stat delta through the baseline's stat dependency manager (`resolveStatDelta`),
-  so Agility counts toward Crit% and Dodge%.
+  hit. A Feral druid's main hand counts it at the form's speed, 1 in Cat Form and 2.5 in Bear Form. The paw swings at
+  that speed whatever the weapon. Go reads it from the baseline's `PseudoStatMainHandWeaponSpeed`, the UI from the spec's
+  `formSwingSpeed`. The cap coefficients push the raw stat delta through the baseline's stat dependency manager
+  (`resolveStatDelta`), so Agility counts toward Crit% and Dodge%.
 - A rating stat's EP is stored per rating point, and the model, presets and `Stats.computeEP` read it in that unit. The
   UI shows and takes it per 1%, through `UnitStat.storedEpToShown` and `shownEpToStored` (`ui/sim/proto/stats.ts`).
   Defense rating buys skill and has no percent, so its EP stays per point. A percent pseudo-stat's EP is stored and
@@ -110,6 +112,10 @@ change.
 - The DPS gained from a change in speed is curved, so a step near the weapon's own speed misjudges weapons far from it.
   The speed row runs the weapon at the far end of its kind's speeds (`weaponSpeedRange`) at the same DPS. Its two sides
   add bonus DPS below and above. `solveWeaponSpeedWeights` turns that row and the DPS row into the three weights.
+- The speed row's runs share no rolls with the baseline, so its ± narrows slowly. In Target ± mode the target applies
+  per 0.1 seconds for a melee hand and per 0.01 attacks per second for the ranged hand (`statWeightPointsPerUnit`),
+  the steps weapon speeds come in. Held per whole second or attack per second, a hunter's ranged row needs about 260
+  million iterations.
 - `enchantTieBreak` keeps the input enchant on an EP tie and fills a slot whose candidates are all worth 0. It counts
   twice for the slot's input enchant, and not at all where the input enchant stays in the baseline. The solve passes
   an explicit `mipRelGap` far below HiGHS's default, which would otherwise swamp the tie-break.

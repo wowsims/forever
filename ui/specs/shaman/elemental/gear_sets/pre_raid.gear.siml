@@ -1,6 +1,6 @@
 siml 1
 
-head       coif_of_the_five_thunders_ilvl60 + arcanum_of_focus
+head       coif_of_the_five_thunders_ilvl60 + arcanum_of_rapidity
 neck       nacreous_shell_necklace + necklace_spell_power
 shoulder   pauldrons_of_the_five_thunders_ilvl65
 back       arcanoweave_cloak
@@ -8,7 +8,7 @@ chest      robes_of_dark_summons + mystic_rugged_armor_kit
 wrist      bindings_of_the_five_thunders_ilvl65 + bracer_greater_spellpower
 hands      gauntlets_of_the_five_thunders_ilvl55 + gloves_natural_power
 waist      cord_of_the_five_thunders_ilvl65
-legs       ironfeather_leggings + arcanum_of_focus
+legs       ironfeather_leggings + arcanum_of_rapidity
 feet       slippers_of_the_five_thunders + mystic_rugged_armor_kit
 finger1    channelers_ring
 finger2    rune_band_of_wizardry

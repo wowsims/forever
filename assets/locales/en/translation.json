@@ -1431,10 +1431,12 @@
 					"quest": "Quest rewards",
 					"crafted": "Crafted",
 					"rep": "Reputation",
-					"soldBy": "Vendors"
+					"soldBy": "Vendors",
+					"pvp": "PvP"
 				},
 				"other_quests": "Other quests",
 				"other_vendors": "Other vendors",
+				"rank_gear": "Rank gear",
 				"world_drop": "Anywhere"
 			},
 			"setup": {
@@ -2911,7 +2913,6 @@
 					"demo_fire_brand": "Demo (Fire Brand)",
 					"demo_shadow_brand": "Demo (Shadow Brand)",
 					"destro": "Destro",
-					"sm_ruin": "SM/Ruin",
 					"aff_wrack": "Aff (Wrack)"
 				}
 			},
@@ -3919,7 +3920,7 @@
 				"precision": {
 					"iterations_tooltip": "Iterations per simulation. Empty uses the sim's iteration setting.",
 					"target": "Target ±",
-					"target_tooltip": "Keeps simulating each stat until the 90% ± behind its EP is at most this value per point. A stat shown per 1% stops at this value times the points in 1%: 10 times for hit, haste and expertise, 14 times for crit.",
+					"target_tooltip": "Keeps simulating each stat until the 90% ± behind its EP is at most this value per point. A stat shown per 1% stops at this value times the points in 1%: 10 times for hit, haste and expertise, 14 times for crit. Weapon speed stops at this value per 0.1 seconds, or per 0.01 attacks per second for a ranged weapon.",
 					"max_multiplier_tooltip": "The most iterations a stat may run, both sides together, in thousands. Empty sets no cap."
 				}
 			},

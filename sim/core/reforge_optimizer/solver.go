@@ -108,7 +108,7 @@ func (o *reforgeOptimizer) solveModel(
 	if math.IsNaN(solution.result) || math.IsInf(solution.result, 1) {
 		switch solution.status {
 		case "infeasible":
-			return nil, 0, 0, errors.New("The specified stat caps are impossible to achieve. Consider changing any upper bound stat caps to lower bounds instead.")
+			return nil, 0, 0, errors.New(userError + "The specified stat caps are impossible to achieve. Consider changing any upper bound stat caps to lower bounds instead.")
 		case "timedout":
 			return nil, 0, 0, errors.New("Solver timed out before finding a feasible solution.")
 		default:

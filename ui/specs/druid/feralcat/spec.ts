@@ -40,6 +40,8 @@ export default defineSpec<Spec.SpecFeralCatDruid>({
 		Stat.StatArmorPenetration,
 	],
 	epPseudoStats: [PseudoStat.PseudoStatMainHandDps, PseudoStat.PseudoStatFeralCombatSkill],
+	// GetCatWeapon in sim/druid/forms.go.
+	formSwingSpeed: 1,
 	epReferenceStat: Stat.StatStrength,
 	// Which stats to display in the Character Stats section, at the bottom of the left-hand sidebar.
 	displayStats: UnitStat.createDisplayStatArray(

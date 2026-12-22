@@ -585,17 +585,29 @@ func statWeightTargetValues(result *StatWeightsResult, epReferenceStat, hpsRefer
 	}
 }
 
-// The stdev of a stat's EP in a targeted metric, per rating point, or 0 when the stat's or the reference's weight in it
-// is 0. Every stat meets the target per rating point, a percent pseudo stat included, so the ± the dialog shows per 1%
-// is the target times the stat's rating per percent.
+// The points in one unit of a stat, which the target's ± is per: a percent pseudo stat's rating points, and for a
+// hand's speed the steps weapon speeds come in, 0.1 seconds or 0.01 attacks per second. Weapons of a kind differ by
+// less than a whole second or attack per second, and a ± held per one of those takes millions of iterations.
+func statWeightPointsPerUnit(stat stats.UnitStat) float64 {
+	for _, hand := range weaponHands {
+		if stat == hand.speed {
+			return TernaryFloat64(hand.perAttack, 100, 10)
+		}
+	}
+	_, ratingPerUnit, _ := ratingBehindStat(stat)
+	return ratingPerUnit
+}
+
+// The stdev of a stat's EP in a targeted metric, per point, or 0 when the stat's or the reference's weight in it is 0.
+// Every stat meets the target per point, so the ± the dialog shows per 1%, second or attack per second is the target
+// times the stat's points in one (statWeightPointsPerUnit).
 func statWeightEpStdev(result *StatWeightsResult, epReferenceStat, hpsReferenceStat proto.Stat, metric proto.StatWeightsTargetMetric, stat stats.UnitStat) float64 {
 	values, refStat := statWeightTargetValues(result, epReferenceStat, hpsReferenceStat, metric)
 	refWeight := values.Weights.Stats[refStat]
 	if values.Weights.Get(stat) == 0 || refWeight == 0 {
 		return 0
 	}
-	_, ratingPerUnit, _ := ratingBehindStat(stat)
-	return values.WeightsStdev.Get(stat) / math.Abs(refWeight) / ratingPerUnit
+	return values.WeightsStdev.Get(stat) / math.Abs(refWeight) / statWeightPointsPerUnit(stat)
 }
 
 // Runs the baseline and every stat's runs as lanes of one run and computes the weights. With a target each stat runs

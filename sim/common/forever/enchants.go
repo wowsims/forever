@@ -369,7 +369,8 @@ func init() {
 		}
 
 		// Channel crit ticks in EV-0149.
-		firstTickHit, _ := core.OncePerCast()
+		firstTickHit, resetFirstTickHit := core.OncePerCast()
+		character.RegisterResetEffect(func(_ *core.Simulation) { resetFirstTickHit() })
 		buff.AttachProcTriggerCallback(&character.Unit, core.ProcTrigger{
 			Name:               "Revelation Charge - Channel Tick",
 			Callback:           core.CallbackOnSpellHitDealt | core.CallbackOnHealDealt,
@@ -438,6 +439,7 @@ func init() {
 		shares := map[*core.Spell]float64{}
 		var lastSpell *core.Spell
 		var lastAt time.Duration
+		character.RegisterResetEffect(func(_ *core.Simulation) { lastSpell = nil })
 		trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
 			if isAttack(spell) {
 				return false

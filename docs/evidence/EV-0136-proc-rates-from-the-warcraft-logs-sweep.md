@@ -21,12 +21,11 @@
 - Later count: Bloodrazor, Cookie's Tenderizer, Pyromancer's Baton, Scorpion Sting, Serpent Slicer, Sliverblade,
   Sul'thraze the Lasher, Sword of Corruption and Twilight Forgehammer, §Count of the 2026-11-06 to 2026-11-21 reports
 - Later count: Burning War Axe and Shortsword of Vengeance, §Count of the 2026-11-09 to 2026-11-22 reports
-- Later count: Barbaric Crossbow, Bashguuder, Blade of the Wretched, Bloodspiller, Bonechill Hammer, Brush Cutter,
-  Darrowspike, Dazzling Longsword, Dwarven Hand Cannon, Eater of the Dead, Firebelcher, Firebreather, Fist of the
-  Damned, Galgann's Fireblaster, Gryphon Rider's Stormhammer, Gut Ripper, Iceblade Hacker, Iron Knuckles, Killmaim, Mana
-  Channeling Wand, Naga Heartpiercer, Phantom Blade, Rivenspike, Spellsever Crossbow, Stalvan's Reaper, Strike of the
-  Hydra, Sword of Decay, Tainted Pierce, The Blackrock Slicer, The Ziggler, Thornspike, Venomstrike and X'caliboar,
-  §Count of the 2026-11-06 to 2026-11-22 reports
+- Later count: Barbaric Crossbow, Blade of the Wretched, Bloodspiller, Bonechill Hammer, Dazzling Longsword, Dwarven
+  Hand Cannon, Eater of the Dead, Firebelcher, Firebreather, Fist of the Damned, Galgann's Fireblaster, Gryphon Rider's
+  Stormhammer, Gut Ripper, Iceblade Hacker, Iron Knuckles, Killmaim, Mana Channeling Wand, Naga Heartpiercer, Phantom
+  Blade, Spellsever Crossbow, Stalvan's Reaper, Strike of the Hydra, Sword of Decay, Tainted Pierce, The Blackrock
+  Slicer, The Ziggler, Thornspike, Venomstrike and X'caliboar, §Count of the 2026-11-06 to 2026-11-22 reports
 - Later count: Shadowblade and The Cruel Hand of Timmy, §Count of the 2026-11-13 to 2026-11-26 reports
 - Later count: Kang the Decapitator and Linken's Sword of Mastery, §Count of the 2026-11-12 to 2026-11-29 reports
 - Later count: Felstriker, §Count of the 2026-11-15 to 2026-12-01 reports
@@ -40,9 +39,11 @@
   2026-12-14 reports
 - Later count: Deadhead Blade, Hammer of Expertise and Night Reaver, §Count of the 2026-11-08 to 2026-12-18 reports
 - Later count: Black Malice, Claw of Celebras, Cobalt Crusher, Fang of the Crystal Spider, Frightalon, Hameya's Slayer,
-  Hanzo Sword, Jom-jom's Gabbar, Skeletal Club, Strike of the Hydra, Thornspike and Vibroblade, §Count of the 2026-11-05
-  to 2026-12-19 reports
+  Hanzo Sword, Jom-jom's Gabbar, Skeletal Club, Strike of the Hydra and Thornspike, §Count of the 2026-11-05 to
+  2026-12-19 reports
 - Later count: Quillshooter, §Count of the 2026-11-05 to 2026-12-20 reports
+- Later count: Brush Cutter and Darrowspike, §Count of the 2026-11-05 to 2026-12-21 reports
+- Later count: Bashguuder, Rivenspike and Vibroblade, §Second count of the 2026-11-05 to 2026-12-21 reports
 
 ## Method
 
@@ -269,37 +270,44 @@ zcL8MvJnPXxYhNyC 1.
 
 ## Bashguuder (13204)
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Second count of the 2026-11-05 to 2026-12-21 reports
 - Proc: weapon proc 17315
 - Rate: 3 PPM, observed
 
-6,293 procs on 69,413 rolling hits, 39 wearers, 53 runs, in the main hand or the off hand: all hits 3.02 [2.85, 3.20].
-Puncture Armor stacks on the target, and a refresh at full stacks can log nothing, so no lone-unit rate checks the
-all-hits rate. Observed: no lone-unit rate checks it. One-hand white: 2.66 [2.43, 2.92], 794 procs on 9,941 lone units,
-12 wearers. Dual-wield white, which sets no rate: 2.28 [1.99, 2.60], 1,067 procs on 15,575 lone units, 27 wearers.
-Specials: 2.86 [2.62, 3.07], 879 procs on 10,227 lone units, 15 wearers. Cleave gives 550 procs on 6,323 of them.
-Two-roll abilities, priced as one roll: 4.07, 15 procs on 123 lone units (Execute 15 on 123), left out of the rate.
-Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 2,125 isolated hits. Dropping the swapped stretches (83
-active minutes, 3% of hits, in 6 runs) moved the read from 2.94 to 3.02. Report xXWkB3fqAjt9NJGH logs the same run as
-dnDg7j9kRw6WtbML and counts once. Reports from 2026-11-11 to 2026-11-22.
+12,709 procs on 135,118 rolling hits, 141 wearers, 152 runs, in the main hand or the off hand: all hits 3.135 [3.057,
+3.232].
 
-| Class   | Wearers | Procs |   Hits |  PPM |
-| ------- | ------: | ----: | -----: | ---: |
-| Warrior |      29 | 5,659 | 62,407 | 3.02 |
-| Rogue   |      10 |   634 |  7,006 | 3.02 |
+- Rate: the sim keeps 3 PPM (owner ruling, 2026-12-22). All hits read above the one-hand white rate because some
+  off-hand swings are labelled main hand. With the hands split by damage, all hits read 3.045 [2.967, 3.142].
+- Status: observed. Puncture Armor stacks on the target, and a refresh at full stacks can log nothing, so no lone-unit
+  rate checks the all-hits rate.
+- One-hand white swings: 3.009 [2.909, 3.104], 1,497 procs on 16,581 lone units, 34 wearers.
+- Specials: 3.158 [2.958, 3.355], 1,074 procs on 11,335 lone units, 42 wearers. Cleave gives 513 of the procs, Revenge
+  301 and Heroic Strike 171.
+- Dual-wield white swings, which set no rate: 2.838 [2.726, 2.945], 3,570 procs on 41,935 lone units, 103 wearers.
+- Two-roll abilities, priced as one roll and left out of the rate: 3 procs on 33 lone units.
+- Hands: 42 runs in the main hand, 108 in the off hand and 2 in both. One run holds no rolling hit.
+- Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 4,829 isolated hits.
+- Blocked hits: leave out every hit under Faerie Fire, Curse of Recklessness or Dust Cloud, with the procs there
+  (EV-0147).
+- Paladins: left out of the rate.
+- Swapped stretches: dropping them (22 active minutes, 0.4% of hits, in 3 runs) moved the read from 3.122 to 3.135. One
+  of the runs is dropped whole.
+- Other runs left out: one a second report logs too, and one with no debuff data.
+- Game build: 1.60.1.70862 or 70888 in 1 report (between the US and the EU dates), 70938 in 3, 70959 in 3, 71037 in 3,
+  71037 or 71091 in 1 (between the US and the EU dates), 71139 in 28, 71309 in 8, 71346 in 51, 71427 in 33 and 71542 in 17.
 
-Reports and fights: 28xgKPbf6GXjzHZ3 4-7; 6mD4XcqZR2YnraGB 1; 6xnwM2qCN43Tv8Af 1-9; 7Kz3LtgfDmbBRGXP 1, 3-5;
-7YZCHRjDh9wQMFy6 1-4; 92qYgyHrGKjfx74n 1; 9C2qkgtRP8AWTJav 1-4; 9hT126dqjwyx3g7r 1-5; 9pT4hkMKYaxcQCz6 2-5;
-9x6B1wRDnVrZ3Kh7 1-4; 9zy7hfdYrKkPxvXV 10-52; A7wDCjF89JmfNkZa 1; BHvgJVTdZ9pfNPa6 1-3; C2M3X9bK7WYp4cgj 1;
-CN68qfBaY3MLXkGP 1-2; FHqYCNcKntvDAjxg 34-36; Gkb3rKHF6V9gz4pR 1-5; H2dZ3f1rTC4JyntF 1; HkynYAjBCvN19rmh 3-4;
-HwyJMCLKfbY1PkmG 5-8, 10-38; JRQqNL6DkvWKYdPB 1-7, 9; N4CjrdPD6FhKtaY2 1-9; QFCv6ZA4LjkNJdaq 1, 3; QN7nvZAP6Da8kGBF 1-2;
-QZ3hRyAMbDrj9cHz 14; RBpWJ7zM9N3TDGQc 1; RJXQC67jbzATWdx1 1-2, 5-9, 11-16; RdaAqHPcWnNZ2Vhm 1-7, 9-10, 12-21;
-TB6KHhwxyPnDQctg 5-13; Tmbn84VwC13A7kDr 8-14, 16-38; VK83G7MdBhLRFAfa 1-42; VKfYJ82cMTktxQzL 1-39; VYBjgJx8aZtRhmpy
-38-46; VmTj1LcnghRpxrMy 1, 3; WfKv2TphtRrzNA3d 5-10; XWbYtZ6mTHND2G3P 1-3; Yt9VaKGvf6Ry3BMW 1-5; cBGdRD4xLq3fW9FZ 1;
-dnDg7j9kRw6WtbML 1-21, 23-40, 42, 44-52, 54-61, 63-69; f6HGnWcxNgk7MZJa 1; g79pDyr6TLWzVmhX 1-2; jTmX9Dg4FCNWyd7q 1-6;
-jgcf8Q94JHB1wkWn 1-2; kG98jRqpFfBryv3c 2-4; kNwn6HXKVhCByZr3 1-2; m4dCL16tqnN2D3hW 4; m76CKntQZWLYhTMg 1-6;
-qw4YQ9kTJ3DxAgNt 42; v8Zp2QF7An4d9xMj 1-10; vjN9b4n8dCRz2YTp 1; xXWkB3fqAjt9NJGH 1-5; zFRnjkryLtYWVKqJ 1;
-zfdVHZ26jRm473cn 1-2.
+| Class   | Wearers |  Procs |    Hits |  PPM |
+| ------- | ------: | -----: | ------: | ---: |
+| Warrior |     112 | 10,548 | 113,477 | 3.10 |
+| Rogue   |      29 |  2,161 |  21,640 | 3.33 |
+
+148 reports with a rolling hit, from 2026-11-11 to 2026-12-21. The 10 with the most procs, with their fights:
+gJzjqpYMGFA4kmC2 140-158, 160-220, 222, 224-256, 258-265, 268-303, 305-306, 308-320, 322-335, 337-342, 344-352, 354-378,
+380-401, 403-404, 406-408; MVZzfr3aGF4Ay2tJ 3-58, 60-66 for one wearer and 32-58, 60-66 for another; TAYHQP6VZyaM8zbc
+6-69; B1WXm7QGV4hdHLbK 4-18, 20-28; RkWXYTB1h6ymPqgQ 2-9; v9zJHgM6Ac7KX4rP 2-10; 8RqGZ72jp3hJ4vP1 3-4, 6-8, 11-13;
+8mpd1Cab9zWK2cMg 1-17, 19-51, 53-56; CWA2NBkfHJvdMb8j 3-4; VYBjgJx8aZtRhmpy 38-46, 48-120 for one wearer and 44-46,
+48-120 for another.
 
 ## Battlegear of Valor (set 189)
 
@@ -597,25 +605,34 @@ tk86znZXxMCdwBKb 2-18.
 
 ## Brush Cutter (274265)
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Count of the 2026-11-05 to 2026-12-21 reports
 - Proc: weapon proc 1293518
-- Rate: 2 PPM, measured
+- Rate: 2.1 PPM, measured
 
-723 procs on 7,823 rolling hits, 7 wearers, 7 runs, in the main hand or the off hand: all hits 1.98 [1.86, 2.10]. The
-rate is all hits, which the one-hand white and specials rates agree with. One-hand white: 2.33 [1.88, 2.86], 93 procs on
-855 lone units, 1 wearer (a Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 1.56 [1.27, 1.91],
-79 procs on 1,085 lone units, 5 wearers. Specials: 2.04 [1.67, 2.45], 110 procs on 1,158 lone units, 3 wearers (a
-Poisson interval: under 5 wearers). Cleave gives 35 procs on 332 of them. Direct: window [-11, 100] ms, median 0 ms,
-98th percentile 0 ms, 214 isolated hits. Dropping the swapped stretches (30 active minutes, 8% of hits, in 1 run) moved
-the read from 1.82 to 1.98. Reports from 2026-11-14 to 2026-11-22.
+1,532 procs on 15,546 rolling hits, 13 wearers, 14 runs, in the main hand or the off hand: all hits 2.112 [2.042,
+2.204].
+
+- Rate: all hits, which the specials rate agrees with. The one-hand white rate stays under 50 procs.
+- One-hand white: 2.634 [1.914, 3.536], 44 procs on 358 lone units, 1 wearer (a Poisson interval: under 5 wearers).
+- Dual-wield white, which sets no rate: 1.500 [1.312, 1.685], 333 procs on 4,756 lone units, 12 wearers.
+- Specials: 2.022 [1.685, 3.061], 160 procs on 1,696 lone units, 5 wearers. Sinister Strike gives 105 of the procs.
+- Two-roll abilities, priced as one roll: 1.398, 3 procs on 46 lone units (Mongoose Bite 3 on 46), left out of the
+  rate.
+- Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 466 isolated hits.
+- Swapped stretches: none in the count.
+- Paladins: left out of the rate.
+- Game build: 1.60.1.71139 in 4 reports, 71309 in 7, 71346 in 2 and 71427 in 1.
 
 | Class   | Wearers | Procs |  Hits |  PPM |
 | ------- | ------: | ----: | ----: | ---: |
-| Warrior |       4 |   475 | 5,254 | 1.94 |
-| Rogue   |       3 |   248 | 2,569 | 2.07 |
+| Warrior |       6 |   764 | 7,512 | 2.18 |
+| Rogue   |       5 |   719 | 7,580 | 2.03 |
+| Hunter  |       2 |    49 |   454 | 2.31 |
 
-Reports and fights: FLtpV1h8GTz6rgAc 2; LK46AC1ytPNQm9cD 1; cr6qMtj1vCTPHVfw 1-7; hF7dxZ8nJDpk4wNG 1, 3-5;
-pjRYqGgB2rdvawNn 1-10; qcdyZAr2ganDtxNW 13-42; r7K3c94VNbyDAxLg 2.
+14 reports from 2026-12-01 to 2026-12-15, with their fights: 1RNxK9PBhJpnc36G 1-3; 2awH63PDrpFV4kfZ 1-2;
+B9Zkxc3bDCf16wFp 4; BYM73vymhLzKJAZj 1; C98NBnkg2hprxZMd 1, 3-55; D98LvPxXdJTMyQ1V 99; JpthwWzRxQv1Pbcy 1-4;
+LFhCmnRMBcPyxJVq 11-12; WqxDK3nM6FHQdvgA 1; XfaC1DPm6g8rGAFZ 6; awvhbHLJ8BRfdmK6 99-122; gH3bZk8jLFvtMQmY 1-32;
+j1A24cWxhQ7FmB3J 1-2; qLPJwBm6YZ7r89Vb 1-21.
 
 ## Burning War Axe (2299)
 
@@ -942,29 +959,36 @@ zq6DmwtPJkNZy9KL 1-9.
 
 ## Darrowspike (13984)
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Count of the 2026-11-05 to 2026-12-21 reports
 - Proc: weapon proc 18276
 - Rate: 2 PPM, observed
 
-1,394 procs on 27,908 rolling hits, 11 wearers, 18 runs, in the main hand or the off hand: all hits 2.00 [1.88, 2.07].
-The rate is all hits. The one-hand white rate agrees with it, and the specials rate reads below its interval. Observed:
-the specials rate disagrees. One-hand white: 1.99 [1.57, 2.49], 76 procs on 1,526 lone units, 2 wearers (a Poisson
-interval: under 5 wearers). Dual-wield white, which sets no rate: 1.82 [1.50, 2.13], 163 procs on 3,577 lone units, 10
-wearers. Specials: 1.69 [0.81, 1.85], 60 procs on 1,416 lone units, 7 wearers. Cleave gives 39 procs on 984 of them.
-Travel time: the proc lands a median 163 ms after its hit, 98th percentile 286 ms, window [-20, 296] ms (152 isolated
-hits). Dropping the swapped stretches (43 active minutes, 4% of hits, in 5 runs) moved the read from 1.93 to 2.00.
-Report qNVWc2yZJT6k8mvh logs the same run as JnVckZDLTwAgGKaQ and counts once. Reports from 2026-11-15 to 2026-11-22.
+13,340 procs on 255,345 rolling hits, 132 wearers, 145 runs, in the main hand or the off hand: all hits 2.090 [2.023,
+2.183].
 
-| Class   | Wearers | Procs |   Hits |  PPM |
-| ------- | ------: | ----: | -----: | ---: |
-| Rogue   |       9 | 1,004 | 19,962 | 2.01 |
-| Warrior |       2 |   390 |  7,946 | 1.96 |
+- Rate: open. Its lone-unit rates hold under 50 procs each on a travel window past 400 ms, so none checks the all-hits
+  rate. The sim keeps 2.
+- One-hand white: 1.566 [0.782, 2.802], 11 procs on 281 lone units, 2 wearers (a Poisson interval: under 5 wearers).
+- Dual-wield white, which sets no rate: 1.932 [1.345, 2.534], 30 procs on 621 lone units, 100 wearers.
+- Specials: 2.500 [0.000, 3.158], 6 procs on 96 lone units, 11 wearers.
+- Travel time: the proc lands a median 183 ms after its hit, 98th percentile 1,037 ms, window [-20, 1047] ms (35
+  isolated hits).
+- Swapped stretches: none in the count.
+- Duplicates: 3 runs are logged in two reports and count once.
+- Paladins: left out of the rate.
+- Game build: 1.60.1.70938 in 1 report, 70959 in 1, 71037 in 2, 71091 in 1, 71139 in 26, 71309 in 11, 71346 in 56,
+  71427 in 32 and 71542 in 11.
 
-Reports and fights: 7fy93LdcwQhvF2gP 1-7; Ajg8VwL7CQFm6DWY 1, 3-12; C18pcNtwj4aRDbQk 3-15; HwyJMCLKfbY1PkmG 7-8, 10-38;
-JChQqKVgLWykANRr 9-46; JZDFdhkvn3NP6xLm 1-7; JnVckZDLTwAgGKaQ 3-35; Qr9PmCnptRWMjN7k 29; RFGVCxDvb8mf2dPT 1-9;
-RJXQC67jbzATWdx1 8-9, 11-16; XGBaYAqPbcgZCVk8 7-15; Yh8waABRynm9HfFk 1, 3-4; adzWfghGTA3pLnJX 1-2; mCn63gBZfLFHaWr9 6,
-8-34, 36-39, 41-43, 46-53, 55-89; qNVWc2yZJT6k8mvh 1-2; r3dNjhavPz8LFVWY 1; t3RKbzMD8HY6pcfX 2-3; xCX8YjaRrvKq6tfg 4-21,
-23-24; xK2PWFfnM9GwaC4A 6.
+| Class   | Wearers |  Procs |    Hits |  PPM |
+| ------- | ------: | -----: | ------: | ---: |
+| Rogue   |     117 | 12,864 | 246,172 | 2.09 |
+| Hunter  |      10 |    176 |   2,987 | 2.36 |
+| Warrior |       5 |    300 |   6,186 | 1.94 |
+
+141 reports from 2026-11-16 to 2026-12-19. The 10 with the most procs, with their fights: RJzQWtFX8yCr6vTG 1-20, 22-32,
+34-95, 97-107; 8hn9dFcTDWBG7LM1 8-62, 64-129; Tr1VFtXmY3ycZQWL 18-43, 45-137, 139-142, 144-155; c24NVCdQpMKFnZDa
+90-156, 158-179, 181-197; kPRVnhwvyWaHbm3j 1-12; kKWLcyCb8Q1pqt92 2-4; kNpK7Y1tXAF4aPQg 2, 4-29; n8jFwWGNafb9LgJH 5-18;
+9ZfJ2v7z4FkPNqhp 1-4, 6-81; DV6hqvn1yWZ8m4aH 9-22, 24-55, 57-70, 72-77, 79-89.
 
 ## Dazzling Longsword (869)
 
@@ -2811,45 +2835,43 @@ vkTZdynzNGfFRPrx 1-4; q167YKJGNhjpZcCz 1-2, 4-7; ByRxHQmnzfhbvtcV 8-24; tQBgTykj
 
 ## Rivenspike (13286)
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Second count of the 2026-11-05 to 2026-12-21 reports
 - Proc: weapon proc 17315
 - Rate: 1.95 PPM, observed
 
-11,224 procs on 119,175 rolling hits, 73 wearers, 87 runs, in the main hand or the off hand: all hits 1.95 [1.82, 2.07].
-Puncture Armor stacks on the target, and a refresh at full stacks can log nothing, so no lone-unit rate checks the
-all-hits rate. Observed: no lone-unit rate checks it. One-hand white: 1.62 [1.31, 1.98], 94 procs on 1,204 lone units, 4
-wearers (a Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 1.24 [1.11, 1.37], 1,215 procs on
-20,319 lone units, 68 wearers. Specials: 1.61 [1.50, 1.71], 1,497 procs on 19,290 lone units, 66 wearers. Sinister
-Strike gives 825 procs on 10,993 of them. Two-roll abilities, priced as one roll: 1.96, 73 procs on 771 lone units
-(Execute 73 on 747 and Mongoose Bite 0 on 24). They are left out of the rate. Direct: window [-10, 100] ms, median 0 ms,
-98th percentile 1 ms, 2,130 isolated hits. Dropping the swapped stretches (142 active minutes, 3% of hits, in 10 runs)
-moved the read from 1.88 to 1.95. Report vwYF4Z2C38cfKTDB logs the same run as CfHvwytKJ6P4q7ag and counts once. 2 runs
-are dropped whole as swapped. Reports from 2026-11-13 to 2026-11-22.
+14,516 procs on 145,410 rolling hits, 165 wearers, 173 runs, in the main hand or the off hand: all hits 2.065 [2.014,
+2.116].
+
+- Rate: the sim keeps 1.95 PPM (owner ruling, 2026-12-22). All hits read above the one-hand white rate, whose interval
+  holds both. No cause was found for the gap. Splitting the hands by damage leaves it, at 2.073 [2.018, 2.124].
+- Status: observed. Puncture Armor stacks on the target, and a refresh at full stacks can log nothing, so no lone-unit
+  rate checks the all-hits rate.
+- One-hand white swings: 1.986 [1.795, 2.129], 216 procs on 2,250 lone units, 9 wearers.
+- Specials: 2.074 [1.985, 2.157], 2,913 procs on 29,061 lone units, 137 wearers. Sinister Strike gives 1,740 of the
+  procs, Cleave 493 and Eviscerate 320.
+- Dual-wield white swings, which set no rate: 1.631 [1.548, 1.703], 2,596 procs on 32,940 lone units, 153 wearers.
+- Two-roll abilities, priced as one roll and left out of the rate: 2.090, 149 procs on 1,475 lone units (Execute 114 on
+  1,142 and Mongoose Bite 35 on 333).
+- Hands: 148 runs in the main hand, 24 in the off hand and 1 in both. 3 of the runs hold no rolling hit.
+- Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 4,066 isolated hits.
+- Blocked hits: leave out every hit under Faerie Fire, Curse of Recklessness or Dust Cloud, with the procs there
+  (EV-0147).
+- Paladins: left out of the rate.
+- Swapped stretches: dropping them (28 active minutes, 0.7% of hits, in 3 runs) moved the read from 2.051 to 2.065.
+- Other runs left out: 4 a second report logs too, and 3 with no debuff data.
+- Game build: 1.60.1.70938 in 1 report, 70959 in 4, 71037 in 1, 71139 in 51, 71309 in 7, 71346 in 57, 71427 in 28 and
+  71542 in 17.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
-| Rogue   |      42 | 7,071 | 71,171 | 2.06 |
-| Warrior |      28 | 3,997 | 46,342 | 1.78 |
-| Hunter  |       3 |   155 |  1,662 | 1.93 |
+| Rogue   |      78 | 8,542 | 84,248 | 2.10 |
+| Warrior |      67 | 5,084 | 52,071 | 2.02 |
+| Hunter  |      20 |   890 |  9,090 | 2.03 |
 
-Reports and fights: 1DZt4gPHfpTCk9W6 1-4; 2LHApJKVNWybCqv6 1-2; 3MhvkdyQAt7bVpWJ 10-12; 3RB9X8HVxgCJ4My2 1-4;
-4azX71FvCjQgmJkc 1-2; 6hDJQWTXwBr419AM 1-4; 6vaAyCJMWf4wHdN3 1-2; 87GwCAY4MtTg6aLB 1-2; 92qYgyHrGKjfx74n 1;
-9jRHk463VwPQv7gr 1-2; 9nX7rz3h2bvPJBaH 1-2; AdfMXDLW29k6pGy1 1-3; AyTmpNtxB9jbnJ2H 10-45; B8JHDYfAhtCRbFLc 1-2;
-BHvgJVTdZ9pfNPa6 1-3; C18pcNtwj4aRDbQk 1-15; CfHvwytKJ6P4q7ag 1-24; CqM4Vnh831tFgcYw 1-2; D2nQcj6wFbmBgVyJ 1-37, 39;
-DWfMg7hzPF4d1mQ6 1-11, 13-52; FjfYbn9X3LgqydCk 1; Ft1rJVHX3kz7yLBZ 1-3; FtcXATwrHDd9vQ83 3-4; GWMx4hcJFCYHR6dk 1;
-GnjD4gZfcd1F8RVh 1-47; Gzb3PZXB2FD1agYC 1; JRbYcyjAQ8Pvtdqp 1; JdYhqnzHRvL7t8ky 1; JtL37yw9AYNGWHQf 5-7;
-KxrXLAQ2bfkc8dBF 8-14, 16-55; LV3Ny1CfK78Hw2aW 1-3; Lg8a3v6179fZAYRC 1-12; N3nHF2GBgdT6qx1V 4; N9PGBMt7faY6W2J8 10-12,
-14-45; NXMZV9xjvWpB7GtP 20-107, 109-116, 118-122; NpVkX1JHYydCcjDT 1-2; PpTcnbZ4zqtkmgNf 6-37, 39-51; PwKXDAqJ4T7t8R9v
-1-3; PwMavYLXV8GztqFd 3; Pxn7LYfMX4Qd6vNr 3-13; PzGdkxLV1rMXynpF 1-3; QHXdBJRj2GPpC3n1 4-6; QmbxcT8KPajn7ZFp 1-5;
-R3j6zmXnDByHWJVr 1-2; RHgxPaQbVWjDTc4K 1-7; RP9bjvBAqThyndCc 2-3; T6VDdFhPxQ43pHM2 1-2; TB6KHhwxyPnDQctg 8-13;
-TRn3gPfqD6Bj2FXz 1-2; Ttp9X82Vz1QBxGAD 2; V19NAGr7g26JymZ4 1; VzpjcgvbnLCaTZG2 1; WqfyDhVHxT93Q7Pt 9-30;
-XyJPKWtCdNkVL4gB 1-3; YaF9bGvxM8NyDqkj 1; ZRhnvMANGJDy1kBj 1; ZmCAR8bDny9kpKJ6 1; aRLP2JdQntKzTx3f 1-2; b9B4aC82PXYypWLq
-2-5, 7; dK9TAcBfjVmD2n1J 10-18; fM4nQ2tKmpyWBLXj 18-24; hQY9xzt7Mr4nG6Ap 1-2; hgv7XY4tJKbTWPzH 1-7, 9-16;
-kNwn6HXKVhCByZr3 1-2; kaH1G4ztmYpgMTJ6 1-2; m6htAf2g7FvD3WVj 7-18; m76CKntQZWLYhTMg 1-6; mAW1KFR9YP8r3bNx 1-2;
-mfA6MCQkPbFdRrz4 55-58; q6379W8YDwVcZ4Rp 1-2; q98JvNkWnKzyrwgM 1-6; qWhzDXTB1nKxk9JH 41-46; v8XzFwL9pbHhBCDg 1-7;
-vGXa8D1FPyqTH7ZM 1; vHVNaQRrMdJmPpBC 1-3; vYjL3q712CyTGkQh 4-10, 12-15; vny4RK9TkMzwtAQV 1-5; vpq9gA6dfFB1CJjr 1-3;
-vwYF4Z2C38cfKTDB 1-9; w4fzHNVk2dAhLKnv 1, 3; wRWZtcVCk3QJKDa6 1, 3; wtR76PQ8nxpANYkH 1-2; xt7BwRzWVvbKJTXp 42-44;
-z9wcdxZaRLhWk1Qf 1-3; zFRnjkryLtYWVKqJ 1.
+166 reports with a rolling hit, from 2026-11-13 to 2026-12-21. The 10 with the most procs, with their fights:
+hJXqCKxaTcLv2yGm 1-63, 65-68, 70-72, 74, 76-78; jn3r9pf2dbtmgNyX 12-55, 57-99, 101-103; xGfy4Z2BpcXh7rPF 1-12;
+WbQZVLAPxr1fqcCj 2-5, 7-17; n7WpHxrFzaMXAkh9 1-21; 1anHdkmqNyZ69DKv 1-5, 8-12; vmyLhM9Pp6gQRrWK 49-63 for one wearer and
+57-63 for another; d7cjMLwWFpzvQHyB 6, 8-24; 7YbTpkz4X8Vahvw9 1; mB2L7k1GnzxKWd3R 2-26, 28-45, 47-51, 53-70.
 
 ## Sang'thraze the Deflector (9379)
 
@@ -3974,33 +3996,35 @@ zbV7pwYGARa4Tqgk 1-2.
 
 ## Vibroblade (9485)
 
-- Count: §Count of the 2026-11-05 to 2026-12-19 reports
+- Count: §Second count of the 2026-11-05 to 2026-12-21 reports
 - Proc: weapon proc 1293005
-- Rate: 0.95 PPM, measured
+- Rate: 1 PPM, measured
 
-718 procs on 27,788 rolling hits, 41 wearers, 41 runs, in the main hand or the off hand: all hits 0.947 [0.876, 1.003].
+750 procs on 27,186 rolling hits, 43 wearers, 46 runs, in the main hand or the off hand: all hits 1.011 [0.953, 1.065].
 
 - Rate: all hits, which the one-hand white and specials rates agree with.
-- One-hand white swings: 0.961 [0.832, 1.065], 115 procs on 4,387 lone units, 7 wearers.
-- Specials: 1.198 [0.901, 1.435], 71 procs on 2,174 lone units, 13 wearers.
-- Dual-wield white swings, which set no rate: 0.850 [0.746, 0.957], 270 procs on 11,652 lone units, 33 wearers.
-- Hands: 10 runs in the main hand, 28 in the off hand and 3 in both.
-- Direct: window [-11, 100] ms, median 0 ms, 98th percentile 0 ms, 390 isolated hits.
+- One-hand white swings: 0.979 [0.865, 1.073], 114 procs on 4,271 lone units, 7 wearers.
+- Specials: 1.207 [0.914, 1.440], 71 procs on 2,156 lone units, 11 wearers.
+- Dual-wield white swings, which set no rate: 0.956 [0.862, 1.053], 294 procs on 11,273 lone units, 35 wearers.
+- Hands: 10 runs in the main hand, 33 in the off hand and 3 in both. 2 of the runs hold no rolling hit.
+- Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 408 isolated hits.
+- Blocked hits: leave out every hit under Faerie Fire, Curse of Recklessness or Dust Cloud, with the procs there
+  (EV-0147).
 - Paladins: left out of the rate.
-- Swapped stretches: dropping them (113 active minutes, 10% of hits, in 7 runs) moved the read from 0.870 to 0.947. Two
-  of the 7 runs are dropped whole.
-- Game build: 1.60.1.70938 in 8 reports, 70959 in 3, 71037 in 7, 71037 or 71091 in 1 (between the US and the EU dates),
-  71139 in 15, 71309 in 4, 71346 in 1 and 71427 in 2.
+- Swapped stretches: dropping them (31 active minutes, 3% of hits, in 4 runs) moved the read from 1.003 to 1.011.
+- Game build: 1.60.1.70938 in 9 reports, 70959 in 3, 71037 in 7, 71037 or 71091 in 1 (between the US and the EU dates),
+  71091 in 1, 71139 in 15, 71309 in 5, 71346 in 1 and 71542 in 2.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
-| Warrior |      19 |   397 | 15,370 | 0.95 |
-| Rogue   |      18 |   306 | 11,914 | 0.94 |
+| Warrior |      20 |   395 | 14,462 | 1.00 |
+| Rogue   |      19 |   340 | 12,219 | 1.02 |
 | Hunter  |       4 |    15 |    505 | 1.09 |
 
-41 reports from 2026-11-14 to 2026-12-17. The 10 with the most procs, with their fights: zAWFaGCHhyfNd7B9 6-7, 9-14;
-FkPXqjzmVgR64fd9 1-13; 7LGwJjz8vc1ytQRZ 1-16; HpCXWPnytdkvzqg2 1-8; GXB4ha6LQmxq3dpY 1-4, 6-9; xg7G3pFkR6dzwvJc 2-19;
-fLRW43HDJY2TP7Nb 1-2, 4-6; pTVCBcLMh2fZrxaN 1-2; 4zC92VDj7dYATRqv 1-7; JVM9p1d3cBRzDYh7 1-18.
+44 reports with a rolling hit, from 2026-11-14 to 2026-12-20. The 10 with the most procs, with their fights:
+zAWFaGCHhyfNd7B9 6-7, 9-14; FkPXqjzmVgR64fd9 1-13; 7LGwJjz8vc1ytQRZ 1-16; HpCXWPnytdkvzqg2 1-8; GXB4ha6LQmxq3dpY 1-4,
+6-9; xg7G3pFkR6dzwvJc 2-19; fLRW43HDJY2TP7Nb 1-2, 4-6; pTVCBcLMh2fZrxaN 1-2; 4zC92VDj7dYATRqv 1-7; JVM9p1d3cBRzDYh7
+1-18.
 
 ## Waveslicer (18324)
 
@@ -4519,3 +4543,63 @@ The scripts and results are in `requests/forever-stream-gap-1220` in the log par
   `runs_detail` lists each run's report, actor and fights.
 - `triage.py` and `compare.py` apply the rules and set each read against the older count.
 - `split.py` reads the class and date splits, and `builds.py` the builds and reports.
+
+## Count of the 2026-11-05 to 2026-12-21 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3006), every report on disk whose gear snapshots show
+  a wearer of the count's items; each section gives its report count and its reports, the 10 with the most procs where
+  it has over 30; 12,105 reports for the count's 300 item effects, 209 of them for the weapons it rewrites. The count
+  rewrites Brush Cutter and Darrowspike here, Bloodpike in EV-0183 and Whipfang's Skinsearer in EV-0186
+- Game build: 1.60.1.70790 to 1.60.1.71542 by report start, as §Count of the 2026-11-05 to 2026-12-19 reports dates
+  them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is
+  not recorded
+- Date: 2026-11-05 to 2026-12-21, with the wearer streams fetched up to 2026-12-21
+- Pull request: #1753
+
+Run §Count of the 2026-11-05 to 2026-12-20 reports again with `analyze.py` version 27. Version 27 reads each gear
+snapshot in the stream, those inside a long fight too. Each snapshot sets whether the item is worn in the run's hand. A
+snapshot that shows the item gone or moved drops the stretch since the snapshot before it. Call each rate measured or
+observed by that count's rules. Take the wearers this way:
+
+- Take every wearer stream on disk whose gear snapshot shows the item, from any report date.
+- On 2026-12-21, fetch more streams. Take 25 wearers for an item with no stream and for an open #964 row with under
+  150 procs or one wearer. Take up to 10 wearers from the new reports for every other item.
+- Fetch no paladin, and leave paladins out of every rate.
+- Keep an item's older count where it holds more procs or more wearers than this one. The older counts include #964's
+  rechecks and the sweep before this one. The store holds fewer wearer streams than some older counts used.
+
+Move a rate only where the one-hand white or the specials rate, with 50 or more procs, agrees with all hits. Where none
+does, the rate stays open and the sim keeps its rate.
+
+The scripts and results are in `requests/forever-sweep-auto` in the log parser's folder:
+
+- `run.sh` runs the stages, and `README.md` gives their order.
+- `runs/2026-12-21-1316/results.json` holds each item's count, matched on item and `effect_spell`. Its `runs_detail`
+  lists each run's report, actor and fights.
+- `findings.py` sets each read against the sweep before it and writes `compare.json` and `report.md` in the run's
+  folder.
+
+## Second count of the 2026-11-05 to 2026-12-21 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3006), every report on disk whose gear snapshots show
+  a wearer of the count's items; each section gives its report count and its reports, the 10 with the most procs where
+  it has over 30; 11,375 reports for the count's 300 item effects, 352 of them for the weapons it rewrites here. The
+  count also rewrites Mutilator in EV-0145 and Deathbringer in EV-0292, and writes Annihilator into EV-0147
+- Game build: 1.60.1.70790 to 1.60.1.71542 by report start, as §Count of the 2026-11-05 to 2026-12-19 reports dates
+  them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is not
+  recorded
+- Date: 2026-11-05 to 2026-12-21, with the wearer streams fetched up to 2026-12-22
+- Pull request: #1765
+
+Run §Count of the 2026-11-05 to 2026-12-21 reports again with `analyze.py` version 30. Call each rate measured or
+observed by that count's rules. Since version 27 the analyzer changed in these ways:
+
+- A chain of one proc's events counts once.
+- A proc that logs before its hit is credited to that hit. Every rank of a ranked ability reads as that ability.
+- A missile's miss logs apart from a landed bolt. Move it by the median gap between the two before crediting it.
+- A hit on an enemy with Faerie Fire, Curse of Recklessness or Dust Cloud is no roll for Armor Shatter or Puncture
+  Armor. It leaves with every proc there (EV-0147). Leave out a run whose report has no debuff data.
+- A stack gain and the refresh in its millisecond are one proc (EV-0152).
+
+The scripts are in `requests/forever-sweep-auto` in the log parser's folder. `runs/2026-12-22-0725/results.json` holds
+each item's count, matched on item and `effect_spell`. `CHANGELOG.md` gives each version's changes.

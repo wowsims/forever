@@ -408,10 +408,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-BrushCutter-274265"
  value: {
-  dps: 365.21747
-  tps: 1167.09613
-  dtps: 336.03443
-  hps: 33.08358
+  dps: 364.75451
+  tps: 1164.36627
+  dtps: 335.81203
+  hps: 32.75583
  }
 }
 dps_results: {
@@ -588,10 +588,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Deathbringer-17068"
  value: {
-  dps: 387.42937
-  tps: 1213.91661
-  dtps: 338.26674
-  hps: 30.53739
+  dps: 387.61158
+  tps: 1213.76456
+  dtps: 338.17052
+  hps: 30.64539
  }
 }
 dps_results: {
