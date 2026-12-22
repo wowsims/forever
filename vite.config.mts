@@ -131,6 +131,8 @@ export const getBaseConfig = ({ command, mode }: ConfigEnv) =>
 export default defineConfig(({ command, mode }) => {
 	const baseConfig = getBaseConfig({ command, mode });
 	const buildInfo = readBuildInfo(__dirname);
+	// CI's secret, which a fork's pull request does not have. Without it the build makes no source maps.
+	const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN;
 	const watchedBackendFiles = [
 		path.resolve(__dirname, 'sim/core/character_constants.go'),
 		path.resolve(__dirname, 'sim/core/base_stats.go'),
@@ -187,6 +189,19 @@ export default defineConfig(({ command, mode }) => {
 				// Type-checking during build is redundant: the makefile runs `tsc --noEmit` right before `vite build`.
 				enableBuild: false,
 			}),
+			// The maps go to Sentry and never into the output.
+			!!sentryAuthToken &&
+				import('@sentry/vite-plugin').then(({ sentryVitePlugin }) =>
+					sentryVitePlugin({
+						org: 'wowsims',
+						project: 'wowsims',
+						authToken: sentryAuthToken,
+						// ui/tracking/sentry_init.ts names the release itself.
+						release: { name: buildInfo.commit, inject: false },
+						sourcemaps: { delete: true },
+						telemetry: false,
+					}),
+				),
 		],
 		// GitHub Actions sets GITHUB_REPOSITORY in every job, so the issue links point at whichever
 		// repository built this page. A fork's build files its issues on the fork. VITE_BUILD_INFO is the
@@ -205,6 +220,7 @@ export default defineConfig(({ command, mode }) => {
 		},
 		build: {
 			...baseConfig.build,
+			...(sentryAuthToken && { sourcemap: 'hidden' as const }),
 			rollupOptions: {
 				// The per-spec pages are added by the specPages plugin.
 				input: {

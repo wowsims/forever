@@ -1,4 +1,5 @@
 // Generic page entry for every spec site. A spec page is `/forever/<class>/<spec>/`, which mirrors the folder tree (vite's root is `ui/`), so the module to load is derivable from the URL — no per-spec `index.ts`.
+import '../tracking/sentry_init';
 import '../shared/page_boot';
 
 import { browserEnv } from '@app/browser_env';
@@ -13,6 +14,7 @@ import { StrictMode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 
+import { REACT_ROOT_OPTIONS } from '../tracking/sentry';
 import { watchForNewBuild } from './new_build';
 import { SimApp } from './SimApp';
 
@@ -61,7 +63,7 @@ void (async () => {
 	const rootElem = document.getElementById('root');
 	if (!rootElem) throw new Error('No #root element on the page; ui/index_template.html should provide it.');
 
-	createRoot(rootElem).render(
+	createRoot(rootElem, REACT_ROOT_OPTIONS).render(
 		<StrictMode>
 			<SimApp player={player} def={def} />
 		</StrictMode>,
