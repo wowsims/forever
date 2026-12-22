@@ -305,6 +305,7 @@ func (character *Character) addUniversalStatDependencies(healthPerStamina float6
 	character.Unit.addUniversalStatDependencies()
 	character.AddStatDependency(stats.Stamina, stats.Health, healthPerStamina)
 	character.AddStatDependency(stats.Agility, stats.Armor, 2)
+	character.AddStatDependency(stats.BonusArmor, stats.Armor, 1)
 }
 
 // Returns a partially-filled PlayerStats proto for use in the CharacterStats api call.
