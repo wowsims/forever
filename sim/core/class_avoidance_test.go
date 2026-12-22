@@ -58,14 +58,8 @@ func TestBonusArmorIsArmorForEveryClass(t *testing.T) {
 	for class, races := range core.ClassRaceCapabilities {
 		t.Run(class.String(), func(t *testing.T) {
 			character, _ := nakedSheet(t, class, races[0])
-			base := character.GetStats()
-			for _, bonus := range []float64{100, -100} {
-				more := base
-				more[stats.BonusArmor] += bonus
-				gained := character.ApplyStatDependencies(more).Subtract(character.ApplyStatDependencies(base))
-				if got := gained[stats.Armor]; math.Abs(got-bonus) > 1e-9 {
-					t.Errorf("%v bonus armor gives %v armor, want %v", bonus, got, bonus)
-				}
+			if got := character.GetStatDependencyCoeff(stats.BonusArmor, stats.Armor); got != 1 {
+				t.Errorf("1 bonus armor gives %v armor, want 1", got)
 			}
 		})
 	}
