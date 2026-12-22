@@ -71,6 +71,14 @@ priority:
   cast demoralizing_roar if not $attack_power_reduction_is_covered
   /// Use Primal Bite before spending rage on filler
   cast primal_bite if spell(primal_bite).is_known
+  /// On two or more targets, keep five Lacerates on the main target before Swipe
+  cast lacerate
+      if number_targets >= 2
+      and spell(lacerate).is_known
+      and not target_is_bleed_immune
+      and (target.aura(lacerate).num_stacks < 5 or target.aura(lacerate).remaining_time < 4s)
+  /// Use Swipe as the filler on two or more targets
+  cast swipe if number_targets >= 2
   /// Build or refresh Lacerate when no higher-priority attack needs the global and bleeds can land
   cast lacerate if spell(lacerate).is_known and not target_is_bleed_immune
   /// Use Swipe when Lacerate is unavailable, or against bleed-immune targets with enough rage

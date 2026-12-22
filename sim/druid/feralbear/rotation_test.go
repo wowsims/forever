@@ -567,12 +567,12 @@ func bearAPLWarnings(t *testing.T, req *proto.RaidSimRequest) map[int][]string {
 	return warnings
 }
 
-// The single-target priority keeps Lacerate and does not select Swipe on a larger encounter.
-func TestAdaptiveBearKeepsSingleTargetPriority(t *testing.T) {
+// One target takes no Swipe; more than one takes Swipe while the main target keeps its Lacerates.
+func TestAdaptiveBearSwipesOnlyWithMoreThanOneTarget(t *testing.T) {
 	for _, check := range []struct {
 		targets int
 		swipes  bool
-	}{{1, false}, {2, false}} {
+	}{{1, false}, {2, true}, {3, true}} {
 		req := bearRequest(selectedAdaptiveBearAPL(), 20)
 		req.Encounter.Targets = make([]*proto.Target, check.targets)
 		for i := range req.Encounter.Targets {
