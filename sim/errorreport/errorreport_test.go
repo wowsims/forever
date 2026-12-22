@@ -1,0 +1,70 @@
+package errorreport
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"testing"
+
+	"github.com/getsentry/sentry-go"
+	"github.com/wowsims/forever/sim/selfupdate"
+)
+
+func TestDSN(t *testing.T) {
+	const other = "https://key@example.com/1"
+	unset := "unset"
+	for name, test := range map[string]struct {
+		version, doNotTrack, sentryDSN, want string
+	}{
+		"a release reports":                        {"v1.2.3", unset, unset, releaseDSN},
+		"a development build does not":             {"development", unset, unset, ""},
+		"a build without a version does not":       {"", unset, unset, ""},
+		"an empty SENTRY_DSN turns a release off":  {"v1.2.3", unset, "", ""},
+		"SENTRY_DSN replaces the target":           {"development", unset, other, other},
+		"DO_NOT_TRACK=1 turns a release off":       {"v1.2.3", "1", unset, ""},
+		"DO_NOT_TRACK=1 wins over SENTRY_DSN":      {"v1.2.3", "1", other, ""},
+		"DO_NOT_TRACK=0 leaves a release as it is": {"v1.2.3", "0", unset, releaseDSN},
+	} {
+		t.Run(name, func(t *testing.T) {
+			for key, value := range map[string]string{"DO_NOT_TRACK": test.doNotTrack, "SENTRY_DSN": test.sentryDSN} {
+				// Setenv first, so the test puts the old value back.
+				t.Setenv(key, value)
+				if value == unset {
+					os.Unsetenv(key)
+				}
+			}
+			if got := DSN(test.version); got != test.want {
+				t.Errorf("DSN(%q) = %q, want %q", test.version, got, test.want)
+			}
+		})
+	}
+}
+
+func TestUpdateError(t *testing.T) {
+	for name, test := range map[string]struct {
+		err  error
+		want string // "" for no report.
+	}{
+		"a read-only folder": {fmt.Errorf("%w: read-only", selfupdate.ErrNotWritable), ""},
+		"a closed page":      {fmt.Errorf("%w a.zip: %w", selfupdate.ErrDownload, context.Canceled), ""},
+		"a local path":       {errors.New(`rename C:\Users\PlayerName\sim.exe D:\PlayerName\.sim.old: file busy`), "apply: file busy"},
+		"an IP address":      {fmt.Errorf("%w a.zip: %w", selfupdate.ErrDownload, errors.New("403: rate limit exceeded for 203.0.113.77")), "download: failed"},
+		"a slow download":    {fmt.Errorf("%w a.zip: %w", selfupdate.ErrDownload, context.DeadlineExceeded), "download: timed out"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			transport := &sentry.MockTransport{}
+			if err := sentry.Init(sentry.ClientOptions{Dsn: "https://key@example.com/1", Transport: transport}); err != nil {
+				t.Fatal(err)
+			}
+			UpdateError("apply", test.err)
+			var got string
+			for _, event := range transport.Events() {
+				got += event.Exception[0].Value
+			}
+			if got != test.want {
+				t.Errorf("reported %q, want %q", got, test.want)
+			}
+		})
+	}
+}
