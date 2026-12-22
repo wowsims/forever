@@ -1492,10 +1492,12 @@
 					"quest": "Quest rewards",
 					"crafted": "Crafted",
 					"rep": "Reputation",
-					"soldBy": "Vendors"
+					"soldBy": "Vendors",
+					"pvp": "PvP"
 				},
 				"other_quests": "Other quests",
 				"other_vendors": "Other vendors",
+				"rank_gear": "Rank gear",
 				"world_drop": "Anywhere"
 			},
 			"setup": {

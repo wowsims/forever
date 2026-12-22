@@ -5265,10 +5265,13 @@
 										},
 										"soldBy": {
 											"type": "string"
+										},
+										"pvp": {
+											"type": "string"
 										}
 									},
 									"additionalProperties": false,
-									"required": ["drop_dungeon", "drop_raid", "drop_world", "quest", "crafted", "rep", "soldBy"]
+									"required": ["drop_dungeon", "drop_raid", "drop_world", "quest", "crafted", "rep", "soldBy", "pvp"]
 								},
 								"other_quests": {
 									"type": "string"
@@ -5276,12 +5279,15 @@
 								"other_vendors": {
 									"type": "string"
 								},
+								"rank_gear": {
+									"type": "string"
+								},
 								"world_drop": {
 									"type": "string"
 								}
 							},
 							"additionalProperties": false,
-							"required": ["categories", "other_quests", "other_vendors", "world_drop"]
+							"required": ["categories", "other_quests", "other_vendors", "rank_gear", "world_drop"]
 						},
 						"items": {
 							"type": "object",
