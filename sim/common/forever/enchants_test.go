@@ -675,6 +675,50 @@ func TestRevelationMageSpendsTheChargeAtTheCast(t *testing.T) {
 	}
 }
 
+// A hit at the time of one in an earlier iteration still uses the charge and still rolls.
+func TestRevelationForgetsTheLastIterationsHits(t *testing.T) {
+	const iterations = 200
+	sim, character := revelationWearer(t, proto.Class_ClassMage, &proto.Player_Mage{Mage: &proto.Mage{}})
+	mage := sim.Raid.Parties[0].Players[0].(*testMage)
+	target := character.CurrentTarget
+	buff := character.GetAuraByID(core.ActionID{SpellID: 1248808})
+
+	nextIteration := func() {
+		sim.Cleanup()
+		sim.Reset()
+		withoutSpellCrit(sim, character)
+	}
+
+	kept := 0
+	for range iterations {
+		nextIteration()
+		clear(mage.crits)
+		chargeRevelation(sim, buff)
+		mage.missiles.Cast(sim, target)
+		stepWhile(t, sim, func() bool { return len(mage.crits[mage.missile]) == 0 })
+		stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+		if buff.IsActive() {
+			kept++
+		}
+	}
+	if kept != 0 {
+		t.Errorf("the first missile left the charge up in %d of %d iterations, want none", kept, iterations)
+	}
+
+	procs := 0
+	for range iterations {
+		nextIteration()
+		mage.fireBlast.Cast(sim, target)
+		stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+		if buff.IsActive() {
+			procs++
+		}
+	}
+	if procs < 2 {
+		t.Errorf("Fire Blast at one time in each of %d iterations procced Revelation %d times, want it to roll in each", iterations, procs)
+	}
+}
+
 // A hit event rolls Revelation once however many enemies it strikes (EV-0149).
 func TestRevelationRollsOncePerHitEvent(t *testing.T) {
 	const casts, enemies = 600, 5

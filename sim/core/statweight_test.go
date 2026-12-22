@@ -1284,3 +1284,17 @@ func TestStatWeightsSolveARangedWeaponsSpeedTerms(t *testing.T) {
 		}
 	}
 }
+
+// A caller of the API can leave out the stats at the end of the bonus stats.
+func TestStatWeightsTakeBonusStatsThatEndEarly(t *testing.T) {
+	requests := buildStatWeightRequests(&proto.StatWeightsRequest{
+		Player:          &proto.Player{BonusStats: &proto.UnitStats{Stats: []float64{1}}},
+		Encounter:       &proto.Encounter{},
+		SimOptions:      &proto.SimOptions{Iterations: 10, RandomSeed: 1},
+		StatsToWeigh:    []proto.Stat{proto.Stat_StatAttackPower},
+		EpReferenceStat: proto.Stat_StatAttackPower,
+	})
+	if requests.Error != nil || len(requests.StatSimRequests) == 0 {
+		t.Errorf("error %v and %d requests, want a request for Attack Power", requests.Error, len(requests.StatSimRequests))
+	}
+}
