@@ -85,6 +85,10 @@ every run writes `<Suite>.results.tmp`, which git ignores. Its presence means no
   run loses its file, and the next run fails every one of its tests as unexpected. Run the tests, `cmp` each
   `.results.tmp` against its `.results`, and copy only the ones that moved on purpose. Afterwards
   `git status --porcelain -- '*.results'` is empty unless a number was meant to move.
+- **If a merge conflicts in a `.results` file, take either side and let the suite write it again.** Never resolve
+  its hunks by hand. Take master's side with `git checkout --theirs`, run the suite, and copy each `.results.tmp` that
+  moved. Then run the suite once without the branch's change. It writes master's file unchanged when the change is the
+  only cause.
 - **One isolated cause per move**, found by reverting one change at a time. Rows that move on their own are in
   `references/traps.md`.
 - **`.results` carry no OOM metric**: `TestDPS` records DPS, TPS, DTPS, HPS and TMI (`proto/test.proto`). Compare an OOM

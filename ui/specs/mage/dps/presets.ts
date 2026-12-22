@@ -41,7 +41,7 @@ export const ArcaneTalents = PresetUtils.makePresetTalents('Arcane', SavedTalent
 export const ArcaneFireTalents = PresetUtils.makePresetTalents('Arcane Fire', SavedTalents.create({ talentsString: '050205203100311531-525000012001-003' }));
 export const FFBTalents = PresetUtils.makePresetTalents('FFB', SavedTalents.create({ talentsString: '-5550000123011303-2035010311013002' }));
 export const FireTalents = PresetUtils.makePresetTalents('Fire', SavedTalents.create({ talentsString: '0502052001001-55500001230133031-003' }));
-export const FrostIncinTalents = PresetUtils.makePresetTalents('Frost Incin', SavedTalents.create({ talentsString: '203205-5-053500011121331251' }));
+export const FrostIncinTalents = PresetUtils.makePresetTalents('Frost Incin', SavedTalents.create({ talentsString: '203205-3-053500031121331251' }));
 export const FrostMedTalents = PresetUtils.makePresetTalents('Frost Med', SavedTalents.create({ talentsString: '2032250100003--053500001121331251' }));
 
 export const SkyborneFireLT180Talents = PresetUtils.makePresetTalents(
@@ -82,8 +82,10 @@ export const DefaultConsumables = ConsumesSpec.create({
 	elixirIds: [Consumables.GreaterArcaneElixir.id, Consumables.ElixirOfTheWhale.id, Consumables.GreaterMagebloodElixir.id, Consumables.ElixirOfThePhalanx.id],
 	foodId: Consumables.LobsterStew.id,
 	mhImbueId: Consumables.WizardOil.id,
+	explosiveId: Consumables.ScrollOfGreaterCryoblast.id,
 	mhWeaponImbueId: Consumables.ScrollOfImbuePrecision.id,
 	resourcePotId: Consumables.MajorManaPotion.id,
+	extraIds: [Consumables.ScrollOfCatFamiliar.id],
 });
 
 export const DefaultRaidBuffs = RaidBuffs.create({

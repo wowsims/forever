@@ -129,9 +129,9 @@ dps_results: {
 dps_results: {
  key: "TestElemental-AllItems-ArcaniteDragonling-16022"
  value: {
-  dps: 1054.54751
-  tps: 910.36037
-  dtps: 2.69419
+  dps: 1059.4505
+  tps: 916.74134
+  dtps: 2.80278
  }
 }
 dps_results: {
@@ -1267,9 +1267,9 @@ dps_results: {
 dps_results: {
  key: "TestElemental-AllItems-GnomishBattleChicken-10725"
  value: {
-  dps: 1052.88195
-  tps: 907.98668
-  dtps: 3.28447
+  dps: 1043.51456
+  tps: 899.10419
+  dtps: 3.56486
  }
 }
 dps_results: {

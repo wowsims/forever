@@ -93,10 +93,10 @@ dps_results: {
 dps_results: {
  key: "TestAfflictionWrack-AllItems-ArcaniteDragonling-16022"
  value: {
-  dps: 1149.18407
-  tps: 926.87697
-  dtps: 9.18665
-  hps: 88.97499
+  dps: 1147.68908
+  tps: 925.64002
+  dtps: 9.20735
+  hps: 89.14546
  }
 }
 dps_results: {
@@ -1011,10 +1011,10 @@ dps_results: {
 dps_results: {
  key: "TestAfflictionWrack-AllItems-GnomishBattleChicken-10725"
  value: {
-  dps: 1143.69027
-  tps: 921.22102
-  dtps: 8.93061
-  hps: 90.05628
+  dps: 1140.93525
+  tps: 918.85068
+  dtps: 8.84973
+  hps: 89.6004
  }
 }
 dps_results: {

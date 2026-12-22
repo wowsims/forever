@@ -117,6 +117,9 @@ message Consumable {
 	// The stats, and as pseudo stats the hit and crit percents an on-use grants to one channel alone, and an
 	// all-channel crit on each channel. Ranged totals include the melee share.
 	UnitStats unit_stats = 28;
+	// A scroll whose stats count outside the elixirs' and the raid buffs that overwrite those: Scroll of Cat
+	// Familiar (EV-0329).
+	bool stacks_with_elixirs = 29;
 }
 
 message ItemEffectRandPropPoints {
