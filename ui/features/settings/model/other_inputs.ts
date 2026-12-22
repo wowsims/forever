@@ -252,7 +252,7 @@ export const ThornsSpellPower = {
 };
 
 /** The inputs that say what the fight does to a tank, which show with the encounter. */
-export const ENCOUNTER_INPUTS: ReadonlySet<unknown> = new Set([
+const ENCOUNTER_INPUTS: ReadonlySet<unknown> = new Set([
 	TankAssignment,
 	InspirationUptime,
 	IncomingHps,

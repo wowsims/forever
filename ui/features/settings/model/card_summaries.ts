@@ -3,7 +3,7 @@ import { formatEncounterSummary } from '@features/encounter/model/encounter_list
 import { iconEnumValues, inputPicked } from '@features/inputs/components/ConnectedIconEnumPicker/utils';
 import type { IconEnumPickerConfig, IconPickerConfig, MultiIconPickerConfig } from '@features/inputs/configs';
 import { consumableOptions, consumeConfigs } from '@features/settings/components/ConsumesPicker/utils';
-import { MobType, Profession } from '@generated/proto/common';
+import { MobType, Profession, type Stat } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { translateMobType, translateProfession, translateRace } from '@i18n/localization';
 import type { Player } from '@sim/player/player';
@@ -13,6 +13,7 @@ import type { IndividualSimHost } from '@sim/sim_host';
 import type { ResolvedIcon } from '@ui-kit/Field/types';
 
 import { BUFFS_CONFIG, DEBUFFS_CONFIG, DEBUFFS_MISC_CONFIG, PARTY_BUFFS_CONFIG } from './buffs_debuffs';
+import { relevantStatOptions, type RenderableStatOptions } from './stat_options';
 
 export type SettingsCardId = 'character' | 'encounter' | 'consumables' | 'buffs';
 
@@ -51,19 +52,18 @@ type OptionConfig = IconEnumPickerConfig<Player<any>, any> | IconPickerConfig<Pl
 const SEPARATOR = ' · ';
 const NAMED_OPTIONS = 4;
 
-const pickOf = (config: OptionConfig, player: Player<any>): CardPick => {
-	if ('inputs' in config)
-		return pickOf(
-			config.inputs.find(input => inputPicked(input, player))!,
-			player,
-		);
+// The option's pick, or none while it is off or its group does not show it. A hidden option can still hold a value, which
+// its group offers no row to clear.
+const pickOf = (config: OptionConfig, player: Player<any>): CardPick | undefined => {
+	if (!inputPicked(config, player) || (config.showWhen && !config.showWhen(player))) return undefined;
+	if ('inputs' in config) return picksOf(config.inputs, player)[0];
 	if (!('values' in config)) return { actionId: config.actionId, name: config.label };
 	const value = config.getValue(player);
-	return { actionId: iconEnumValues(config, player).find(option => config.equals(option.value, value))?.actionId };
+	const picked = iconEnumValues(config, player).find(option => config.equals(option.value, value) && (!option.showWhen || option.showWhen(player)));
+	return picked && { actionId: picked.actionId };
 };
 
-const picksOf = (configs: ReadonlyArray<OptionConfig>, player: Player<any>): CardPick[] =>
-	configs.filter(config => inputPicked(config, player)).map(config => pickOf(config, player));
+const picksOf = (configs: ReadonlyArray<OptionConfig>, player: Player<any>): CardPick[] => configs.flatMap(config => pickOf(config, player) ?? []);
 
 export const cardTitle = (id: SettingsCardId, gearPlanner: boolean): string => {
 	switch (id) {
@@ -80,11 +80,9 @@ export const cardTitle = (id: SettingsCardId, gearPlanner: boolean): string => {
 
 export const characterSummary = ({ player, individualConfig }: Host): CardSummary => {
 	const professions = [player.getProfession1(), player.getProfession2()].filter(profession => profession !== Profession.ProfessionUnknown);
-	// A hidden option can still hold a value, which its group offers no row to clear.
-	const offered = individualConfig.playerIconInputs.filter(input => !input.showWhen || input.showWhen(player));
 	return {
 		lines: [[translateRace(player.getRace()), professions.map(translateProfession).join(', ')].filter(Boolean).join(SEPARATOR)],
-		picks: picksOf(offered, player),
+		picks: picksOf(individualConfig.playerIconInputs, player),
 	};
 };
 
@@ -118,12 +116,19 @@ export const consumablesSummary = ({ player, sim, simDisabled }: Host): CardSumm
 	};
 };
 
-const BUFF_CONFIGS = [...BUFFS_CONFIG, ...PARTY_BUFFS_CONFIG].map(option => option.config);
-const DEBUFF_CONFIGS = [...DEBUFFS_CONFIG, ...DEBUFFS_MISC_CONFIG].map(option => option.config);
+const BUFF_OPTIONS = [...BUFFS_CONFIG, ...PARTY_BUFFS_CONFIG];
+const DEBUFF_OPTIONS = [...DEBUFFS_CONFIG, ...DEBUFFS_MISC_CONFIG];
+// With no stat shown, the filter keeps every picked option the spec does not exclude.
+const NO_STATS: ReadonlySet<Stat> = new Set();
 
-export const buffsSummary = ({ player, simDisabled }: Host): CardSummary => {
-	const buffs = picksOf(BUFF_CONFIGS, player);
-	const debuffs = simDisabled ? [] : picksOf(DEBUFF_CONFIGS, player);
+export const buffsSummary = ({ player, individualConfig, simDisabled }: Host): CardSummary => {
+	const picksIn = (options: ReadonlyArray<RenderableStatOptions>) =>
+		picksOf(
+			relevantStatOptions([...options], individualConfig, NO_STATS).map(option => option.config),
+			player,
+		);
+	const buffs = picksIn(BUFF_OPTIONS);
+	const debuffs = simDisabled ? [] : picksIn(DEBUFF_OPTIONS);
 	const picks = [...buffs, ...debuffs];
 	return {
 		lines: [

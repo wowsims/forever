@@ -38,6 +38,7 @@ import { useMediumLayout } from '@ui-kit/hooks/useMediumLayout';
 import { useStickyToolbar } from '@ui-kit/hooks/useStickyToolbar';
 import { Icon } from '@ui-kit/Icon';
 import { TabPanelColumns } from '@ui-kit/TabPanelColumns';
+import { findScrollParent } from '@ui-kit/utils/dom';
 import clsx from 'clsx';
 import { type ReactNode, type RefObject, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -261,20 +262,27 @@ const CardRow = ({ shown, lastUsed, wide, onOpen, onBack }: CardRowProps) => {
 	const group = wide ? undefined : cards.find(card => card.id === shown);
 	const row = useRef<HTMLDivElement>(null);
 	const backButton = useRef<HTMLButtonElement>(null);
+	// A phone would keep its scroll position through the swap, and open a group past its top.
+	const scrollToTop = () => {
+		const scroller = findScrollParent(row.current!);
+		if (scroller) scroller.scrollTop = 0;
+	};
 	// On a phone the pressed control goes away with the swap, so the focus moves to the way back, or to the card just left.
 	const openStacked = (id: SettingsCardId) => {
 		flushSync(() => onOpen(id));
+		scrollToTop();
 		backButton.current?.focus({ preventScroll: true });
 	};
 	const back = () => {
 		flushSync(onBack);
+		scrollToTop();
 		row.current?.querySelector<HTMLElement>(`[data-card="${shown}"]`)?.focus({ preventScroll: true });
 	};
 	return (
 		<>
 			{group && <BackBar summary={group.lines[0]} onBack={back} button={backButton} />}
 			{/* Hidden beside a phone's group, not unmounted: the tour goes from one group to the next by its card. */}
-			<div ref={row} className="basis-full lg:max-xxl:mb-2" hidden={!!group}>
+			<div ref={row} className="w-full lg:max-xxl:mb-2" hidden={!!group}>
 				<SettingsCards cards={cards} open={shown} onOpen={openStacked} stacked={!wide} />
 			</div>
 		</>
@@ -326,7 +334,10 @@ export const SettingsTabBody = () => {
 				})}
 			</TabPanelColumns.Left>
 			<TabPanelColumns.Right testId="settings-presets">
-				{(wide || !shown) && <PresetConfigurationPicker categories={shown === 'encounter' ? SETTINGS_AND_ENCOUNTER_PRESETS : SETTINGS_PRESETS} />}
+				{/* Hidden beside a phone's group, not unmounted, so a loaded build's chip keeps its mark as it does on a wide screen. */}
+				<div className="contents" hidden={!wide && !!shown}>
+					<PresetConfigurationPicker categories={shown === 'encounter' ? SETTINGS_AND_ENCOUNTER_PRESETS : SETTINGS_PRESETS} />
+				</div>
 				{shown === 'encounter' && <SavedEncounter onUse={onUse} />}
 				{shown && shown !== 'encounter' && <SavedSettings key={shown} group={shown} onUse={onUse} />}
 			</TabPanelColumns.Right>

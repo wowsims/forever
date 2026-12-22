@@ -62,9 +62,14 @@ group:
 - `SAVED_CONSUMABLES_STORAGE_KEY`: the Consumables list.
 - `SAVED_BUFFS_STORAGE_KEY`: the Buffs & Debuffs list.
 
-An entry in any of them is a `SavedSettings` that holds only its group's fields. `splitSettings` and `mergeSettings`
-in `settings_groups.ts` cut a whole `SavedSettings` into the groups and put them back. The healing model belongs to no
-group: a tank's travels with the saved encounter (`SavedEncounter.healing_model`).
+An entry in any of them is a `SavedSettings` that holds only its group's fields. In `settings_groups.ts`, `groupOf`
+cuts a group's part out of a whole `SavedSettings` and `mergeSettings` lays parts over the live one. Two fields break the
+one-group rule:
+
+- The swap set's four imbues are fields of `ConsumesSpec`, but the item swap picks them. A Character entry holds them in a
+  `consumables` of their own, which is unset while all four are 0. A Consumables entry holds them as 0, and loading one
+  keeps the live four.
+- The healing model belongs to no group: a tank's travels with the saved encounter (`SavedEncounter.healing_model`).
 
 A few keys skip the spec prefix, so every sim shares them: `SHARED_SAVED_ENCOUNTER_STORAGE_KEY` (saved encounters),
 and in `ui/sim/sim.ts` the app-wide preferences `WASM_CONCURRENCY_STORAGE_KEY` and `SHOW_POWER_TOOLS_STORAGE_KEY`.

@@ -1,4 +1,4 @@
-import { groupOf, savedGroupStorageKey, type SettingsGroup, splitSettings } from '@features/settings/model/settings_groups';
+import { groupOf, savedGroupStorageKey, type SettingsGroup } from '@features/settings/model/settings_groups';
 import { Debuffs, RaidBuffs } from '@generated/proto/buffs';
 import { ConsumesSpec, ItemSpec, ItemSwap, Race, Spec, type UnitStats } from '@generated/proto/common';
 import { SavedSettings as SavedSettingsProto } from '@generated/proto/ui';
@@ -158,7 +158,7 @@ describe('SavedSettings', () => {
 
 		it('loads its group and leaves the other groups as they are', async () => {
 			setLive(LIVE);
-			seed('buffs', { Full: splitSettings(OTHER).buffs });
+			seed('buffs', { Full: groupOf(OTHER, 'buffs') });
 			await renderPanel('buffs');
 
 			loadChip('Full');

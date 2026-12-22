@@ -5,7 +5,7 @@ import { SavedSettings } from '@generated/proto/ui';
 import { fakeHost } from '@testing/sim/fake_host';
 import { describe, expect, it } from 'vitest';
 
-import { mergeSettings, savedGroupStorageKey, splitSettings } from './settings_groups';
+import { groupOf, mergeSettings, savedGroupStorageKey } from './settings_groups';
 
 const WHOLE = SavedSettings.create({
 	race: Race.RaceOrc,
@@ -29,9 +29,15 @@ const WHOLE = SavedSettings.create({
 	healingModel: HealingModel.create({ hps: 800 }),
 });
 
+const split = (whole: SavedSettings) => ({
+	character: groupOf(whole, 'character'),
+	consumables: groupOf(whole, 'consumables'),
+	buffs: groupOf(whole, 'buffs'),
+});
+
 describe('settings groups', () => {
 	it('gives every field but the healing model to exactly one group', () => {
-		const parts = splitSettings(WHOLE);
+		const parts = split(WHOLE);
 		const merged = mergeSettings(SavedSettings.create(), parts);
 
 		expect(SavedSettings.toJson(merged)).toEqual(SavedSettings.toJson({ ...WHOLE, healingModel: undefined }));
@@ -47,12 +53,57 @@ describe('settings groups', () => {
 			healingModel: HealingModel.create({ hps: 300 }),
 			consumables: ConsumesSpec.create({ foodId: 1 }),
 		});
-		const merged = mergeSettings(live, { consumables: splitSettings(WHOLE).consumables });
+		const merged = mergeSettings(live, { consumables: groupOf(WHOLE, 'consumables') });
 
 		expect(merged.race).toBe(Race.RaceTroll);
 		expect(merged.healingModel?.hps).toBe(300);
 		expect(merged.consumables?.flaskId).toBe(13510);
 		expect(merged.consumables?.foodId).toBe(0);
+	});
+
+	describe('swap imbues', () => {
+		const SWAP = { swapMhImbueId: 1, swapOhImbueId: 2, swapMhWeaponImbueId: 3, swapOhWeaponImbueId: 4 };
+		const whole = SavedSettings.create({ race: Race.RaceOrc, consumables: ConsumesSpec.create({ flaskId: 13510, mhImbueId: 5, ...SWAP }) });
+		const live = SavedSettings.create({
+			consumables: ConsumesSpec.create({ foodId: 7, swapMhImbueId: 11, swapOhImbueId: 12, swapMhWeaponImbueId: 13, swapOhWeaponImbueId: 14 }),
+		});
+
+		it('go to the Character part, and the rest of the consumables to the Consumables part', () => {
+			const parts = split(whole);
+
+			expect(SavedSettings.toJson(parts.character)).toEqual({ race: 'RaceOrc', consumables: SWAP });
+			expect(SavedSettings.toJson(parts.consumables)).toEqual({ consumables: { flaskId: 13510, mhImbueId: 5 } });
+			expect(SavedSettings.toJson(parts.buffs)).toEqual({});
+			expect(SavedSettings.toJson(mergeSettings(SavedSettings.create(), parts))).toEqual(SavedSettings.toJson(whole));
+		});
+
+		it('leave a part without them as it is', () => {
+			expect(SavedSettings.toJson(groupOf(WHOLE, 'character'))).not.toHaveProperty('consumables');
+			expect(SavedSettings.toJson(groupOf(SavedSettings.create({ race: Race.RaceOrc }), 'consumables'))).toEqual({});
+		});
+
+		it('come from a Character part, which keeps the live consumables', () => {
+			const merged = mergeSettings(live, { character: groupOf(whole, 'character') });
+
+			expect(ConsumesSpec.toJson(merged.consumables!)).toEqual({ foodId: 7, ...SWAP });
+		});
+
+		it('are cleared by a Character part that holds none', () => {
+			const merged = mergeSettings(live, { character: groupOf(WHOLE, 'character') });
+
+			expect(ConsumesSpec.toJson(merged.consumables!)).toEqual({ foodId: 7 });
+		});
+
+		it('stay live under a Consumables part', () => {
+			const merged = mergeSettings(live, { consumables: groupOf(whole, 'consumables') });
+
+			expect(ConsumesSpec.toJson(merged.consumables!)).toEqual({
+				...(ConsumesSpec.toJson(live.consumables!) as object),
+				foodId: undefined,
+				flaskId: 13510,
+				mhImbueId: 5,
+			});
+		});
 	});
 
 	it('names a key per group under the spec', () => {

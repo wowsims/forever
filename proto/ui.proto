@@ -642,7 +642,7 @@ message BulkRotationRef {
 	bool preset = 2;
 }
 
-// A spec preset Settings entry or a user-saved one, by name. An empty name is the current settings.
+// A spec preset or a saved entry of one settings list, by name. An empty name is the current part.
 message BulkSettingsRef {
 	string name = 1;
 	bool preset = 2;

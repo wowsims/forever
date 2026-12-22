@@ -13,12 +13,15 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import character from '../../../../assets/locales/en/character.json';
 import english from '../../../../assets/locales/en/translation.json';
+import { ArcaneIntellect, HuntersMark, TrueshotAura } from './buffs_debuffs';
 import { buffsSummary, cardTitle, characterSummary, consumablesSummary, encounterSummary, optionNames } from './card_summaries';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
 const FLASK = 13510;
 const EXPLOSIVE = 18588;
+// An engineer's alone.
+const SAPPER_CHARGE = 10646;
 const HYJAL = 16597;
 const BATTLE_SHOUT = ActionId.fromSpellId(11551);
 const BERSERKER = ActionId.fromSpellId(2458);
@@ -28,6 +31,8 @@ const SPEC = {
 	epStats: [],
 	displayStats: [],
 	presets: { epWeights: [] },
+	includeBuffDebuffInputs: [],
+	excludeBuffDebuffInputs: [] as unknown[],
 	playerIconInputs: [
 		makeClassOptionsBooleanIconInput<Spec.SpecDpsWarrior>({ fieldName: 'useBattleShout', label: 'Battle Shout', id: BATTLE_SHOUT }),
 		makeClassOptionsEnumIconInput<Spec.SpecDpsWarrior, WarriorStance>({
@@ -48,6 +53,11 @@ beforeAll(() => {
 			consumables: [
 				Consumable.create({ id: FLASK, type: ConsumableType.ConsumableTypeFlask, unitStats: UnitStats.create({ stats: [10] }) }),
 				Consumable.create({ id: EXPLOSIVE, type: ConsumableType.ConsumableTypeExplosive, categoryId: 24 }),
+				Consumable.create({
+					id: SAPPER_CHARGE,
+					type: ConsumableType.ConsumableTypeExplosive,
+					requiredProfession: Profession.Engineering,
+				}),
 			],
 		}),
 	);
@@ -58,8 +68,8 @@ afterAll(() => {
 	i18n.removeResourceBundle('en', 'character');
 });
 
-const setup = async ({ planner = false } = {}) => {
-	const { sim, player, host } = await makeIndividualSim({ config: SPEC });
+const setup = async ({ planner = false, exclude = [] as unknown[] } = {}) => {
+	const { sim, player, host } = await makeIndividualSim({ config: { ...SPEC, excludeBuffDebuffInputs: exclude } });
 	return { sim, player, host: { ...host, simDisabled: planner } };
 };
 
@@ -76,6 +86,16 @@ describe('consumablesSummary', () => {
 		const { host } = await setup();
 
 		expect(consumablesSummary(host)).toEqual({ lines: ['None selected'], empty: true, picks: [] });
+	});
+
+	it('leaves out a consumable the character cannot use', async () => {
+		const { player, host } = await setup();
+		player.setProfession1(Profession.Engineering);
+		player.setConsumes(ConsumesSpec.create({ flaskId: FLASK, explosiveId: SAPPER_CHARGE }));
+		expect(consumablesSummary(host).lines).toEqual(['2 selected']);
+
+		player.setProfession1(Profession.Alchemy);
+		expect(consumablesSummary(host).lines).toEqual(['1 selected']);
 	});
 
 	it('leaves out what a gear planner does not list', async () => {
@@ -121,6 +141,21 @@ describe('buffsSummary', () => {
 		sim.raid.setDebuffs(Debuffs.create({ huntersMark: true }));
 
 		expect(buffsSummary(host).lines).toEqual(['1 buff · 1 debuff']);
+	});
+
+	it('leaves out what the spec excludes, alone or as one of several that share a pick', async () => {
+		const { sim, host } = await setup({ exclude: [ArcaneIntellect, TrueshotAura, HuntersMark] });
+		sim.raid.setBuffs(RaidBuffs.create({ arcaneIntellect: true, trueshotAura: true, prayerOfSpirit: true }));
+		sim.raid.setDebuffs(Debuffs.create({ huntersMark: true, sunderArmor: true }));
+
+		expect(buffsSummary(host).lines).toEqual(['1 buff · 1 debuff']);
+	});
+
+	it('leaves out a buff the character is not offered', async () => {
+		const { player, host } = await setup();
+		player.getParty()!.setBuffs(PartyBuffs.create({ bloodPact: true, retributionAura: true }));
+
+		expect(buffsSummary(host).lines).toEqual(['1 buff · 0 debuffs']);
 	});
 
 	it('is empty with neither a buff nor a debuff', async () => {

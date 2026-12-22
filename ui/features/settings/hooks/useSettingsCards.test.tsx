@@ -1,8 +1,8 @@
 import { readSavedSettings } from '@features/settings/model/saved_settings';
-import { groupOf, savedGroupStorageKey } from '@features/settings/model/settings_groups';
+import { groupOf, savedGroupStorageKey, type SettingsGroup } from '@features/settings/model/settings_groups';
 import { APLRotation } from '@generated/proto/apl';
 import { Debuffs, RaidBuffs } from '@generated/proto/buffs';
-import { Encounter, HealingModel, Race, Spec } from '@generated/proto/common';
+import { ConsumesSpec, Encounter, HealingModel, Race, Spec } from '@generated/proto/common';
 import { SavedEncounter, SavedSettings } from '@generated/proto/ui';
 import { DpsWarrior, DpsWarrior_Options } from '@generated/proto/warrior';
 import { SimHostProvider } from '@sim/context/SimHostContext';
@@ -36,6 +36,8 @@ const setup = async ({
 		autoRotation: () => APLRotation.create(),
 		epStats: [],
 		displayStats: [],
+		includeBuffDebuffInputs: [],
+		excludeBuffDebuffInputs: [],
 		playerIconInputs: [],
 		presets: { epWeights: [], settings, encounters },
 	};
@@ -61,7 +63,7 @@ const renderCards = async ({ host }: Setup, lastUsed: Partial<Record<SettingsCar
 	return (id: SettingsCardId) => result.current.find(card => card.id === id);
 };
 
-const storeGroup = ({ host }: Setup, group: 'character' | 'buffs', entries: Record<string, unknown>) =>
+const storeGroup = ({ host }: Setup, group: SettingsGroup, entries: Record<string, unknown>) =>
 	window.localStorage.setItem(savedGroupStorageKey(host, group), JSON.stringify(entries));
 const storeEncounters = ({ host }: Setup, entries: Record<string, SavedEncounter>) =>
 	window.localStorage.setItem(
@@ -120,6 +122,18 @@ describe('useSettingsCards', () => {
 
 			expect((await renderCards(sim))('character')?.tag).toBe('Plain');
 		});
+	});
+
+	it('drops the Character tag and keeps the Consumables one when a swap imbue changes', async () => {
+		const sim = await setup();
+		sim.player.setConsumes(ConsumesSpec.create({ flaskId: 1, swapMhImbueId: 2 }));
+		const live = readSavedSettings(sim.host);
+		for (const group of ['character', 'consumables'] as const) storeGroup(sim, group, { Mine: saved(groupOf(live, group)) });
+		const card = await renderCards(sim);
+		expect([card('character')?.tag, card('consumables')?.tag]).toEqual(['Mine', 'Mine']);
+
+		await act(async () => sim.player.setConsumes(ConsumesSpec.create({ flaskId: 1, swapMhImbueId: 3 })));
+		expect([card('character')?.tag, card('consumables')?.tag]).toEqual([undefined, 'Mine']);
 	});
 
 	describe('the Encounter tag', () => {

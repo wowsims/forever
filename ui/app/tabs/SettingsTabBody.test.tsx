@@ -97,14 +97,14 @@ const setup = async (
 	rendered = [];
 	// A key of its own per test: the storage hook caches a key's text across a file.
 	const prefix = `test-${Math.random()}`;
-	renderWithHost(<SettingsTabBody />, {
+	const { container } = renderWithHost(<SettingsTabBody />, {
 		...host,
 		simDisabled,
 		getStorageKey: (keyPart: string) => prefix + keyPart,
 		getSavedEncounterStorageKey: () => `${prefix}-encounters`,
 	});
 	await act(async () => {});
-	return { sim, player };
+	return { sim, player, container };
 };
 
 const card = (name: string) => screen.getByRole('tab', { name: new RegExp(`^${name}`) });
@@ -339,6 +339,19 @@ describe('SettingsTabBody on a phone', () => {
 		fireEvent.click(back());
 		expect(document.activeElement).toBe(cardButton('Consumables'));
 		expect(shownTitles()).toEqual(['Presets: settings']);
+	});
+
+	it('scrolls back to the top as a group opens and as its cards come back', async () => {
+		const { container } = await setup();
+		container.style.overflowY = 'auto';
+
+		container.scrollTop = 121;
+		fireEvent.click(cardButton('Consumables'));
+		expect(container.scrollTop).toBe(0);
+
+		container.scrollTop = 700;
+		fireEvent.click(back());
+		expect(container.scrollTop).toBe(0);
 	});
 
 	it('opens Character when the landing grows wide, and keeps Consumables open when a wide window shrinks', async () => {

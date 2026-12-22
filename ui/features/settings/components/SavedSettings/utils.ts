@@ -1,6 +1,6 @@
 import type { SpecPresets } from '@features/hooks/useSavedPanel';
 import { applySavedSettings, readSavedSettings } from '@features/settings/model/saved_settings';
-import { groupOf, mergeSettings, type SettingsGroup } from '@features/settings/model/settings_groups';
+import { groupOf, holdsSwapImbue, mergeSettings, type SettingsGroup } from '@features/settings/model/settings_groups';
 import { Player } from '@generated/proto/api';
 import { SavedSettings } from '@generated/proto/ui';
 import type { PresetSettings } from '@sim/presets/types';
@@ -10,7 +10,7 @@ import type { SavedDataPanelEntry } from '@ui-kit/SavedDataPanel';
 
 export const serializeSettings = (data: SavedSettings): string => JSON.stringify(SavedSettings.toJson(data));
 
-export const settingsPresets = (presets: SpecPresets, host: IndividualSimHost<any>): Array<SavedDataPanelEntry<SavedSettings>> => {
+const settingsPresets = (presets: SpecPresets, host: IndividualSimHost<any>): Array<SavedDataPanelEntry<SavedSettings>> => {
 	const settingsEntries = (presets.settings ?? []).map(settings => {
 		const data = SavedSettings.create({
 			race: settings.race,
@@ -53,7 +53,7 @@ export const settingsPresets = (presets: SpecPresets, host: IndividualSimHost<an
 export const presetStatesGroup = (preset: PresetSettings, group: SettingsGroup): boolean => {
 	switch (group) {
 		case 'character':
-			return preset.race !== undefined || preset.specOptions !== undefined || preset.playerOptions !== undefined;
+			return preset.race !== undefined || preset.specOptions !== undefined || preset.playerOptions !== undefined || holdsSwapImbue(preset.consumables);
 		case 'consumables':
 			return preset.consumables !== undefined;
 		case 'buffs':

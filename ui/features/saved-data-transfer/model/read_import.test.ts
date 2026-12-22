@@ -19,7 +19,7 @@ afterAll(() => {
 
 const WHOLE = SavedSettings.create({
 	race: Race.RaceHuman,
-	consumables: ConsumesSpec.create({ flaskId: 111, foodId: 222 }),
+	consumables: ConsumesSpec.create({ flaskId: 111, foodId: 222, swapMhImbueId: 333 }),
 	raidBuffs: { arcaneIntellect: true },
 });
 
@@ -42,7 +42,7 @@ describe('readSavedDataImport', () => {
 	it("takes a group panel's part of an old settings text", async () => {
 		const plan = await read(await exportOf('settings'), 'consumables');
 
-		expect(SavedSettings.toJson(plan.rows[0].data as SavedSettings)).toEqual({ consumables: ConsumesSpec.toJson(WHOLE.consumables!) });
+		expect(SavedSettings.toJson(plan.rows[0].data as SavedSettings)).toEqual({ consumables: { flaskId: 111, foodId: 222 } });
 	});
 
 	it('takes each group its own part of an old settings text', async () => {
@@ -50,7 +50,7 @@ describe('readSavedDataImport', () => {
 		const [character, buffs] = await Promise.all([read(text, 'character'), read(text, 'buffs')]);
 
 		expect((character.rows[0].data as SavedSettings).race).toBe(Race.RaceHuman);
-		expect((character.rows[0].data as SavedSettings).consumables).toBeUndefined();
+		expect((character.rows[0].data as SavedSettings).consumables).toEqual(ConsumesSpec.create({ swapMhImbueId: 333 }));
 		expect((buffs.rows[0].data as SavedSettings).raidBuffs?.arcaneIntellect).toBe(true);
 		expect((buffs.rows[0].data as SavedSettings).race).toBe(Race.RaceUnknown);
 	});
@@ -58,7 +58,7 @@ describe('readSavedDataImport', () => {
 	it("keeps only the group's fields of a group text that holds more", async () => {
 		const plan = await read(await exportOf('consumables'), 'consumables');
 
-		expect(SavedSettings.toJson(plan.rows[0].data as SavedSettings)).toEqual({ consumables: ConsumesSpec.toJson(WHOLE.consumables!) });
+		expect(SavedSettings.toJson(plan.rows[0].data as SavedSettings)).toEqual({ consumables: { flaskId: 111, foodId: 222 } });
 	});
 
 	it('refuses a settings text in the gear panel', async () => {

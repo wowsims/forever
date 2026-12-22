@@ -27,6 +27,7 @@ const PRESETS: SpecPresets = {
 	settings: [
 		{ name: 'Raid food', consumables: ConsumesSpec.create({ foodId: 1 }), raidBuffs: RaidBuffs.create() },
 		{ name: 'Orc', race: Race.RaceOrc },
+		{ name: 'Swap oil', consumables: ConsumesSpec.create({ foodId: 1, swapMhImbueId: 2 }) },
 	],
 	itemSwaps: [{ name: 'Swap', itemSwap: ItemSwap.create() }],
 };
@@ -83,6 +84,16 @@ describe('the saved settings lists', () => {
 		expect(stored('character')['Solo farm']).toEqual({ race: 'RaceTroll' });
 		expect(stored('consumables')['Raid night']).toEqual({ consumables: { flaskId: 13510 } });
 		expect(stored('buffs')['Raid night']).toEqual({ raidBuffs: {}, playerBuffs: {} });
+	});
+
+	it("puts an old entry's swap imbues in the Character list and its other consumables in the Consumables list", () => {
+		const entry = SavedSettings.create({ race: Race.RaceOrc, consumables: ConsumesSpec.create({ flaskId: 13510, swapMhImbueId: 12404 }) });
+		env.storage.setItem(OLD_KEY, JSON.stringify({ 'Swap night': SavedSettings.toJson(entry) }));
+
+		run();
+
+		expect(stored('character')['Swap night']).toEqual({ race: 'RaceOrc', consumables: { swapMhImbueId: 12404 } });
+		expect(stored('consumables')['Swap night']).toEqual({ consumables: { flaskId: 13510 } });
 	});
 
 	it('leaves the old list as stored', () => {
@@ -198,13 +209,14 @@ describe('the stored Builds bundles', () => {
 	});
 
 	it('gives a settings preset ref to the groups the preset states', () => {
-		seedBundles([bundleOn('Raid food', true), bundleOn('Orc', true)]);
+		seedBundles([bundleOn('Raid food', true), bundleOn('Orc', true), bundleOn('Swap oil', true)]);
 
 		run();
 
 		expect(picks()).toEqual([
 			{ settings: undefined, character: undefined, consumables: 'Raid food', buffs: 'Raid food' },
 			{ settings: undefined, character: 'Orc', consumables: undefined, buffs: undefined },
+			{ settings: undefined, character: 'Swap oil', consumables: 'Swap oil', buffs: undefined },
 		]);
 	});
 
