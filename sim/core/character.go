@@ -163,19 +163,17 @@ func NewCharacter(party *Party, partyIndex int, player *proto.Player) Character 
 	}
 
 	if player.BonusStats != nil {
-		if player.BonusStats.Stats != nil {
-			character.bonusStats = stats.FromUnitStatsProto(player.BonusStats)
-		}
+		character.bonusStats = stats.FromUnitStatsProto(player.BonusStats)
 		if player.BonusStats.PseudoStats != nil {
 			ps := player.BonusStats.PseudoStats
-			character.bonusMHDps = ps[proto.PseudoStat_PseudoStatMainHandDps]
-			character.bonusOHDps = ps[proto.PseudoStat_PseudoStatOffHandDps]
-			character.bonusRangedDps = ps[proto.PseudoStat_PseudoStatRangedDps]
-			character.PseudoStats.BaseReducedCritTakenPercent = ps[proto.PseudoStat_PseudoStatReducedCritTakenPercent] / 100
+			character.bonusMHDps = stats.PseudoStatValue(ps, proto.PseudoStat_PseudoStatMainHandDps)
+			character.bonusOHDps = stats.PseudoStatValue(ps, proto.PseudoStat_PseudoStatOffHandDps)
+			character.bonusRangedDps = stats.PseudoStatValue(ps, proto.PseudoStat_PseudoStatRangedDps)
+			character.PseudoStats.BaseReducedCritTakenPercent = stats.PseudoStatValue(ps, proto.PseudoStat_PseudoStatReducedCritTakenPercent) / 100
 			character.PseudoStats.MHWeaponSkill = stats.PseudoStatValue(ps, proto.PseudoStat_PseudoStatMainHandWeaponSkill)
 			character.PseudoStats.OHWeaponSkill = stats.PseudoStatValue(ps, proto.PseudoStat_PseudoStatOffHandWeaponSkill)
 			for school := stats.SchoolIndexArcane; school < stats.SchoolLen; school++ {
-				character.PseudoStats.SchoolBonusHitChance[school] = ps[SchoolHitPseudoStats[school]]
+				character.PseudoStats.SchoolBonusHitChance[school] = stats.PseudoStatValue(ps, SchoolHitPseudoStats[school])
 			}
 			character.PseudoStats.BonusMHDps += character.bonusMHDps
 			character.PseudoStats.BonusOHDps += character.bonusOHDps

@@ -8,6 +8,7 @@ import (
 	"os"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/getsentry/sentry-go"
@@ -94,7 +95,13 @@ func OnExit() {
 // The function a recovered panic came from, in the stack trace core.RecoveredError appends.
 var panickedIn = regexp.MustCompile(`(?s)\npanic\(.*?\n(github\.com/wowsims/forever/[^\n]+)\(`)
 
-// Reports a sim's error, unless it is nil, an abort or a [USER_ERROR], which asks the user to change the setup.
+// Each unknown item is the same crash.
+var unknownItem = regexp.MustCompile(`^(No item with id): \d+`)
+
+// The crashes this process has reported. A sim runs many times, and each run of a broken setup crashes alike.
+var reportedCrashes sync.Map
+
+// Reports each kind of sim error once, unless it is nil, an abort or a [USER_ERROR], which asks the user to change the setup.
 func SimError(outcome *proto.ErrorOutcome) {
 	message := outcome.GetMessage()
 	if outcome == nil || outcome.Type == proto.ErrorOutcomeType_ErrorOutcomeAborted || strings.HasPrefix(message, "[USER_ERROR]") {
@@ -103,9 +110,12 @@ func SimError(outcome *proto.ErrorOutcome) {
 	// Groups the same crash into one issue, as reportSimError in ui/tracking/sentry.ts does: the full message holds
 	// addresses that differ on every run.
 	firstLine, _, _ := strings.Cut(message, "\n")
-	fingerprint := []string{"sim", firstLine}
+	fingerprint := []string{"sim", unknownItem.ReplaceAllString(firstLine, "$1")}
 	if match := panickedIn.FindStringSubmatch(message); match != nil {
 		fingerprint = append(fingerprint, match[1])
+	}
+	if _, reported := reportedCrashes.LoadOrStore(strings.Join(fingerprint, "\n"), true); reported {
+		return
 	}
 	event := sentry.NewEvent()
 	event.Level = sentry.LevelError
