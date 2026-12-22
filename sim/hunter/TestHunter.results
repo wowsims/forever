@@ -777,8 +777,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Deathbringer-17068"
  value: {
-  dps: 753.56661
-  tps: 775.97049
+  dps: 754.05939
+  tps: 776.46328
   dtps: 8.23429
   hps: 15.02972
  }
