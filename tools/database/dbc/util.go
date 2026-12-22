@@ -33,7 +33,7 @@ func GetRepLevel(minReputation int) proto.RepLevel {
 }
 func NullFloat(arr []float64) []float64 {
 	for _, v := range arr {
-		if v > 0 {
+		if v != 0 {
 			return arr
 		}
 	}
