@@ -30,10 +30,20 @@ var RaidBossDrops = []BossLoot{
 		Name: "Umbrinoth",
 		Zone: barrowDeeps,
 		Items: []int32{
+			278608, // Demonhide Harness
+			278613, // Pit Lord Pauldrons
+			278685, // Armplates of Dominion
+			278913, // Umbrinoth's Heart
+			278915, // Pauldrons of Shattered Summits
+			278922, // Legion Commander Mantle
+			278923, // Grips of Tortured Worlds
+			278924, // Mooncrusher Handguards
+			278925, // Skullforged Pauldrons
 			278926, // Fallen World Girdle
 			278951, // Darklash Girdle
 			278970, // Legwraps of Gathering Flame
 			278973, // Warhide Vest
+			278985, // Felbrand
 			278986, // Defiance Waistcord
 			278988, // Legionmaster's Handgrips
 		},
