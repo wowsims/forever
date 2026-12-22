@@ -1668,8 +1668,8 @@ var WeaponProcs = []WeaponProc{
 		ItemID:  12798,
 		SpellID: 16928,
 		PPM:     1,
-		Reason:  "Annihilator: column reads 101; TBC 1 PPM, unverified on Forever",
-		Source:  "tbc-carryover",
+		Reason:  "Annihilator: column reads 101; a log fit not yet validated (EV-0147)",
+		Source:  "observed",
 	},
 	{
 		ItemID:  880,
