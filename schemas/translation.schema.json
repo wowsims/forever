@@ -10362,15 +10362,12 @@
 										"destro": {
 											"type": "string"
 										},
-										"sm_ruin": {
-											"type": "string"
-										},
 										"aff_wrack": {
 											"type": "string"
 										}
 									},
 									"additionalProperties": false,
-									"required": ["label", "demo_fire_brand", "demo_shadow_brand", "destro", "sm_ruin", "aff_wrack"]
+									"required": ["label", "demo_fire_brand", "demo_shadow_brand", "destro", "aff_wrack"]
 								}
 							},
 							"additionalProperties": false,
