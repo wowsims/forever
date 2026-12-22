@@ -32,7 +32,7 @@ const meta = {
 	component: StoryRow,
 	tags: ['autodocs'],
 	args: { config: storyIconInput(WINDFURY, 1) },
-	argTypes: { config: { control: false }, detail: { control: 'text' }, help: { control: 'text' } },
+	argTypes: { config: { control: false }, detail: { control: 'text' } },
 	decorators: [
 		Story => (
 			<div className="w-lg max-w-full">
@@ -54,11 +54,13 @@ export const Off: Story = { args: { config: storyIconInput(FLAMETONGUE) } };
 
 export const WithDetail: Story = { args: { config: storyIconInput(SCORPOK, 1), detail: '+25 Agility' } };
 
-/** A spec's own input: what it is for wraps under the box. */
+/** A spec's own input: the help mark at the end of the box says what it is for. */
 export const WithHelp: Story = {
 	args: {
-		config: storyIconInput(COBRA_REFLEXES, 1),
-		help: 'Beast Training: the pet attacks 30% faster but each attack does less damage.',
+		config: {
+			...storyIconInput(COBRA_REFLEXES, 1),
+			labelTooltip: 'Beast Training: the pet attacks 30% faster but each attack does less damage.',
+		},
 	},
 };
 

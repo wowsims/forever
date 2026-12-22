@@ -787,6 +787,7 @@
 			"none": "None",
 			"less": "One fewer",
 			"more": "One more",
+			"help": "Help for {{name}}",
 			"stat": "{{amount}} {{stat}}",
 			"resistances": {
 				"all": "All Res",

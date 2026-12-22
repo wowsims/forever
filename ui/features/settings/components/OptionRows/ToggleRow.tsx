@@ -2,12 +2,15 @@ import type { IconPickerConfig } from '@features/inputs/configs';
 import { useIconField } from '@features/inputs/hooks/useIconField';
 import { keptTooltipOf, overwrittenOf } from '@features/inputs/input';
 import { hasLevels, isCount } from '@features/settings/model/ranks';
+import i18n from '@i18n/config';
 import { useActionIdTooltip } from '@sim/hooks/useActionIdTooltip';
 import { useResolvedIcon } from '@sim/hooks/useResolvedIcon';
 import type { Player } from '@sim/player/player';
+import { SPELL_TOOLTIP_ID } from '@sim/proto/tooltips';
 import { Button } from '@ui-kit/Button';
 import { ControlBox } from '@ui-kit/FormControl';
 import { ACTS_ATTRIBUTE } from '@ui-kit/Tooltip';
+import { TooltipButton } from '@ui-kit/TooltipButton';
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
 
@@ -24,17 +27,15 @@ export interface ToggleRowProps<V> {
 	hideWhenOff?: boolean;
 	/** What an on/off input gives, muted at the end of its box, such as a consumable's stats. */
 	detail?: ReactNode;
-	/** What an on/off input is for, muted under its box, such as a spec's own setting. */
-	help?: ReactNode;
 }
 
 /**
  * An input that is on or off, or that counts, as its icon beside a box with its name: both light while it is on. The
  * icon and the box are one target: a press anywhere on it turns the input on or off, hovering it opens the spell's or
  * the item's tooltip, and without hover a held press does. While one that counts (Innervates) is on, its box ends in the
- * count.
+ * count. A spec's own input says what it is for (`labelTooltip`) on a help mark at the end of its box.
  */
-const OnOffRow = <V,>({ player, config, hideWhenOff = false, detail, help }: ToggleRowProps<V>) => {
+const OnOffRow = <V,>({ player, config, hideWhenOff = false, detail }: ToggleRowProps<V>) => {
 	const { value, level, set, hidden, disabled } = useIconField(player, config);
 	const icon = useResolvedIcon(config.actionId ?? undefined);
 	const tooltip = useActionIdTooltip(config.actionId);
@@ -46,13 +47,13 @@ const OnOffRow = <V,>({ player, config, hideWhenOff = false, detail, help }: Tog
 
 	return (
 		<div
-			className={clsx('group flex w-full min-w-0 items-start gap-2', disabled ? 'opacity-50' : 'cursor-pointer')}
+			className={clsx('group flex w-full min-w-0 items-center gap-2', disabled ? 'opacity-50' : 'cursor-pointer')}
 			data-testid="option-tile"
 			{...tooltip}
 			{...{ [ACTS_ATTRIBUTE]: '' }}
 			data-active={on ? '' : undefined}
 			onClick={event => {
-				// The count's buttons and the icon's corner badges keep their presses.
+				// The count's buttons, the help mark and the icon's corner badges keep their presses.
 				const inner = (event.target as Element).closest('[data-row-control], [data-tooltip-id]');
 				if (disabled || (inner !== event.currentTarget && event.currentTarget.contains(inner))) return;
 				set(on ? 0 : 1);
@@ -66,26 +67,35 @@ const OnOffRow = <V,>({ player, config, hideWhenOff = false, detail, help }: Tog
 				overwritten={on ? overwrittenOf(config, player, value) : undefined}
 				kept={on ? keptTooltipOf(config, player, value) : undefined}
 			/>
-			<div className="flex min-w-0 flex-1 flex-col gap-1">
-				<ControlBox>
-					<Button
-						variant="unstyled"
-						role="switch"
-						aria-checked={on}
-						disabled={disabled}
-						className={clsx(
-							'grow cursor-[inherit] truncate transition-colors duration-150 ease-in-out',
-							// Beside a detail the name keeps its width, up to the whole box, so the detail gives way first.
-							detail && 'max-w-full shrink-0',
-							on ? 'text-foreground' : 'text-muted group-hover:text-foreground',
-						)}>
-						{name}
-					</Button>
-					{detail && <span className="truncate text-muted">{detail}</span>}
-					{on && isCount(config) && <CountControls config={config} level={level} set={set} disabled={disabled} />}
-				</ControlBox>
-				{help && <span className="text-xs text-muted">{help}</span>}
-			</div>
+			<ControlBox>
+				<Button
+					variant="unstyled"
+					role="switch"
+					aria-checked={on}
+					disabled={disabled}
+					className={clsx(
+						'grow cursor-[inherit] truncate transition-colors duration-150 ease-in-out',
+						// Beside a detail the name keeps its width, up to the whole box, so the detail gives way first.
+						detail && 'max-w-full shrink-0',
+						on ? 'text-foreground' : 'text-muted group-hover:text-foreground',
+					)}>
+					{name}
+				</Button>
+				{detail && <span className="truncate text-muted">{detail}</span>}
+				{on && isCount(config) && <CountControls config={config} level={level} set={set} disabled={disabled} />}
+				{config.labelTooltip && (
+					// Names no spell or item, so over the mark the row's own tooltip has nothing to show and stays shut.
+					<span className="flex shrink-0" data-tooltip-id={SPELL_TOOLTIP_ID}>
+						<TooltipButton
+							tooltip={config.labelTooltip}
+							label={i18n.t('settings_tab.rows.help', { name })}
+							place="bottom"
+							// Takes presses up to the box's edges.
+							className="relative text-muted after:absolute after:-inset-2 hover:text-foreground"
+						/>
+					</span>
+				)}
+			</ControlBox>
 		</div>
 	);
 };

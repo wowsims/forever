@@ -53,9 +53,7 @@ export const IconInputRows = ({ player, inputs }: IconInputRowsProps) => {
 		[inputs],
 	);
 	const choices = rows.flatMap((row, index) => (row.kind === 'choice' ? [<ChoiceRow key={index} player={player} config={row.config} labelled />] : []));
-	const toggles = rows.flatMap((row, index) =>
-		row.kind === 'toggle' ? [<ToggleRow key={index} player={player} config={row.config} help={row.config.labelTooltip} />] : [],
-	);
+	const toggles = rows.flatMap((row, index) => (row.kind === 'toggle' ? [<ToggleRow key={index} player={player} config={row.config} />] : []));
 	return (
 		<>
 			{choices.length > 0 && <OptionGrid testId="icon-input-slots">{choices}</OptionGrid>}

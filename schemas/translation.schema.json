@@ -2840,6 +2840,7 @@
 						"more": {
 							"type": "string"
 						},
+						"help": { "type": "string" },
 						"stat": {
 							"type": "string"
 						},
@@ -2871,7 +2872,7 @@
 						}
 					},
 					"additionalProperties": false,
-					"required": ["none", "less", "more", "stat", "resistances", "restore", "restore_cost", "resources"]
+					"required": ["none", "less", "more", "help", "stat", "resistances", "restore", "restore_cost", "resources"]
 				},
 				"title": {
 					"type": "string"

@@ -1,4 +1,5 @@
 import type { IconInputConfig } from '@features/inputs/icon_inputs';
+import { SpellTooltipHost } from '@features/tooltips';
 import { APLRotation } from '@generated/proto/apl';
 import { Debuffs, RaidBuffs } from '@generated/proto/buffs';
 import { Stat } from '@generated/proto/common';
@@ -37,6 +38,9 @@ const markInput: IconInputConfig<Player<any>, number> = {
 	getValue: (player: Player<any>) => (player.getRaid()!.getDebuffs().huntersMark ? 1 : 0),
 	setValue: (player: Player<any>, value: number) => player.getRaid()!.setDebuffs({ ...player.getRaid()!.getDebuffs(), huntersMark: value > 0 }),
 };
+
+const helpedInput = { ...markInput, labelTooltip: 'Marks the target.' } as typeof markInput;
+const HELP = 'settings_tab.rows.help';
 
 beforeAll(() => serveDatabase());
 
@@ -79,13 +83,10 @@ describe('IconInputRows', () => {
 		const { player, host } = await makeIndividualSim({ config: SPEC });
 		player.getRaid()!.setDebuffs(Debuffs.create());
 		fillNames();
-		renderWithHost(
-			<IconInputRows player={player} inputs={[{ ...markInput, labelTooltip: 'Marks the target.' }]} />,
-			host as unknown as Record<string, unknown>,
-		);
+		renderWithHost(<IconInputRows player={player} inputs={[markInput]} />, host as unknown as Record<string, unknown>);
 
 		expect(screen.queryByRole('combobox')).toBeNull();
-		expect(screen.getByText('Marks the target.')).toBeDefined();
+		expect(screen.queryByRole('button', { name: HELP })).toBeNull();
 		await userEvent.click(screen.getByRole('switch', { name: 'Mark' }));
 		expect(player.getRaid()!.getDebuffs().huntersMark).toBe(true);
 
@@ -93,20 +94,65 @@ describe('IconInputRows', () => {
 		expect(player.getRaid()!.getDebuffs().huntersMark).toBe(false);
 	});
 
-	it('turns on from a press on the icon and off from one on the text under the box', async () => {
+	it('turns on from a press on the icon and off from one on the name, and stays as it is from one on the help mark', async () => {
 		const { player, host } = await makeIndividualSim({ config: SPEC });
 		player.getRaid()!.setDebuffs(Debuffs.create());
 		fillNames();
-		renderWithHost(
-			<IconInputRows player={player} inputs={[{ ...markInput, labelTooltip: 'Marks the target.' }]} />,
-			host as unknown as Record<string, unknown>,
-		);
+		renderWithHost(<IconInputRows player={player} inputs={[helpedInput]} />, host as unknown as Record<string, unknown>);
 		const row = screen.getByRole('switch', { name: 'Mark' });
 
 		await userEvent.click(await screen.findByLabelText('Spell 14325'));
 		expect([player.getRaid()!.getDebuffs().huntersMark, row.getAttribute('aria-checked')]).toEqual([true, 'true']);
-		await userEvent.click(screen.getByText('Marks the target.'));
+		await userEvent.click(screen.getByRole('button', { name: HELP }));
+		expect(player.getRaid()!.getDebuffs().huntersMark).toBe(true);
+		await userEvent.click(screen.getByText('Mark'));
 		expect([player.getRaid()!.getDebuffs().huntersMark, row.getAttribute('aria-checked')]).toEqual([false, 'false']);
+	});
+
+	it('says what a disabled input is for on its help mark', async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		player.getRaid()!.setDebuffs(Debuffs.create());
+		fillNames();
+		const disabled = { ...helpedInput, enableWhen: () => false } as typeof helpedInput;
+		renderWithHost(<IconInputRows player={player} inputs={[disabled]} />, host as unknown as Record<string, unknown>);
+
+		expect((screen.getByRole('switch', { name: 'Mark' }) as HTMLButtonElement).disabled).toBe(true);
+		await hoverUntil(screen.getByRole('button', { name: HELP }), () => screen.getByText('Marks the target.'));
+	});
+
+	it("shows the help in place of the spell's tooltip while the pointer or the focus is on the help mark", async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		player.getRaid()!.setDebuffs(Debuffs.create());
+		fillNames();
+		const spells = { 14325: { n: "Hunter's Mark", d: ['Marks the target for all attackers.'] } };
+		vi.stubGlobal('fetch', async (url: string) => ({
+			ok: true,
+			json: async () => (url.endsWith('/tooltips.json') ? { spells, items: {}, sets: {} } : {}),
+		}));
+		renderWithHost(
+			<>
+				<IconInputRows player={player} inputs={[helpedInput]} />
+				<SpellTooltipHost />
+			</>,
+			host as unknown as Record<string, unknown>,
+		);
+		const name = screen.getByRole('switch', { name: 'Mark' });
+		const mark = screen.getByRole('button', { name: HELP });
+
+		await hoverUntil(name, () => screen.getByTestId('spell-tooltip'));
+		await hoverUntil(mark, () => {
+			screen.getByText('Marks the target.');
+			expect(screen.queryByTestId('spell-tooltip')).toBeNull();
+		});
+
+		await hoverUntil(name, () => screen.getByTestId('spell-tooltip'));
+		act(() => name.focus());
+		// react-tooltip drops an event within 50 ms of the one it last heard.
+		await act(async () => new Promise(resolve => setTimeout(resolve, 60)));
+		await userEvent.tab();
+		expect(document.activeElement).toBe(mark);
+		await waitFor(() => expect(screen.queryByTestId('spell-tooltip')).toBeNull());
+		expect(screen.getByText('Marks the target.')).toBeDefined();
 	});
 
 	it('gives the choice back when the row shows again', async () => {
