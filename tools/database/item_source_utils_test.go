@@ -1,6 +1,7 @@
 package database
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/wowsims/forever/sim/core/proto"
@@ -55,6 +56,27 @@ func TestRankGearTakesItsSideFromAllTheThings(t *testing.T) {
 		InferPvpSource(tc.item, allTheThings)
 		if pvp := tc.item.Sources[0].GetPvp(); pvp.RankGear != tc.rankGear || pvp.Faction != tc.faction {
 			t.Errorf("item %d: rank gear %v for %v, want %v for %v", tc.item.Id, pvp.RankGear, pvp.Faction, tc.rankGear, tc.faction)
+		}
+	}
+}
+
+func TestOriginalRankGearLosesItsQuartermasters(t *testing.T) {
+	const quartermaster, otherVendor = 12785, 5
+	db := NewWowDatabase()
+	for id, name := range map[int32]string{1: "Marshal's Plate Boots", 2: "Premier Plate Boots", 3: "Greater Insignia of the Alliance"} {
+		db.Items[id] = &proto.UIItem{Id: id, Name: name, Sources: []*proto.UIItemSource{
+			{Source: &proto.UIItemSource_SoldBy{SoldBy: &proto.SoldBySource{NpcId: quartermaster}}},
+			{Source: &proto.UIItemSource_SoldBy{SoldBy: &proto.SoldBySource{NpcId: otherVendor}}},
+		}}
+	}
+	RemoveOriginalRankGearVendors(db)
+	for id, want := range map[int32][]int32{1: {otherVendor}, 2: {quartermaster, otherVendor}, 3: {quartermaster, otherVendor}} {
+		var got []int32
+		for _, source := range db.Items[id].Sources {
+			got = append(got, source.GetSoldBy().NpcId)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%s: vendors %v, want %v", db.Items[id].Name, got, want)
 		}
 	}
 }

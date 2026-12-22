@@ -178,6 +178,9 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
   row. `-gen=sources` stops on an entry whose item or NPC QuestieDB has no row for, and on a vendor QuestieDB already
   lists. `CheckLinksAllTheThingsHolds` stops `-gen=db` on one AllTheThings gives an item with no other source. After
   adding an entry, run `-gen=sources` before `-gen=db`.
+- **The original rank gear has no vendor.** QuestieDB lists the Grand Marshal's, High Warlord's and other original
+  honor items under the PvP quartermasters. In Forever they sell the "Premier" versions and none of the originals.
+  `RemoveOriginalRankGearVendors` (`tools/database/item_source_utils.go`) takes those vendors off.
 - **Raid loot neither the game files nor AtlasLoot lists is a hand-kept table.** The game files hold no loot tables
   (`JournalEncounterItem` is empty), and QuestieDB has no Forever raid drops. `RaidBossDrops`
   (`tools/database/overrides/raid_boss_drops.go`) lists each boss's NPC, name, zone and items, one line per item with
