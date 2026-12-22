@@ -222,6 +222,9 @@ describe('ConsumesPicker', () => {
 		const before = screen.getAllByRole('option').length;
 		await userEvent.click(screen.getByRole('option', { name: new RegExp(`^${SCROLL_OF_AGILITY_III}\\b`) }));
 		await waitFor(() => expect(player.getConsumes().extraIds).toContain(SCROLL_OF_AGILITY_III));
+		// The options stay mounted once the field had focus, which is when the select can write a pick back.
+		act(() => screen.getByRole('combobox', { name: 'Agility' }).focus());
+		await act(async () => new Promise(resolve => setTimeout(resolve, 50)));
 
 		act(() => player.setConsumes({ ...player.getConsumes(), elixirIds: [ELIXIR_OF_THE_MONGOOSE] }));
 		await act(async () => new Promise(resolve => setTimeout(resolve, 50)));
@@ -229,6 +232,16 @@ describe('ConsumesPicker', () => {
 		await userEvent.click(screen.getByRole('combobox', { name: 'Agility' }));
 		expect(screen.getAllByRole('option').length).toBeLessThan(before);
 		expect(screen.getByRole('option', { selected: true }).textContent).toMatch(new RegExp(`^${SCROLL_OF_AGILITY_III}`));
+	});
+
+	it('keeps a pick made in place of another one as an elixir of another stat takes options of its list away', async () => {
+		const { player } = await renderPicker(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_CUNNING] }));
+		await pick(screen.getByRole('combobox', { name: 'Agility' }).closest<HTMLElement>('[data-testid="option-slot"]')!, String(SCROLL_OF_AGILITY_III));
+		expect(player.getConsumes()).toMatchObject({ elixirIds: [], extraIds: [SCROLL_OF_AGILITY_III] });
+
+		act(() => player.setConsumes({ ...player.getConsumes(), elixirIds: [ELIXIR_OF_THE_MONGOOSE] }));
+		await act(async () => new Promise(resolve => setTimeout(resolve, 50)));
+		expect(player.getConsumes()).toMatchObject({ elixirIds: [ELIXIR_OF_THE_MONGOOSE], extraIds: [SCROLL_OF_AGILITY_III] });
 	});
 
 	it('leaves an added stat closed when a raid buff that covered it goes off', async () => {

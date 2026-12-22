@@ -112,6 +112,8 @@ export const CategoryRow = ({ player, configs, label, added, onCleared }: Catego
 				kept={picked ? keptTooltipOf(configs[picked.slot], player, picked.value) : undefined}
 				active={!!picked}>
 				<ChoiceField<string>
+					// The select writes the pick it mounted with back when its list gets shorter, so a new count gets a new select.
+					key={options.length}
 					className="w-full"
 					ariaLabel={label}
 					value={picked ? String(pickedIndex) : NONE}
