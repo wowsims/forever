@@ -228,7 +228,11 @@ message RepSource {
 	Faction faction_id = 3;
 }
 
-message PvpSource {} // gen_db sets it on an item whose name is an honor rank or battleground name.
+// gen_db sets it on an item whose name is an honor rank or battleground name.
+message PvpSource {
+	bool rank_gear = 1;  // A "Premier" item, the rank gear Forever's quartermasters sell.
+	Faction faction = 2; // The side they sell it to; Unknown is both.
+}
 
 // An NPC overrides.EnchantTrainers lists for an enchant's spell, with its QuestieDB name, zone and side.
 message TrainerSource {
