@@ -274,7 +274,7 @@ zcL8MvJnPXxYhNyC 1.
 - Proc: weapon proc 17315
 - Rate: 3 PPM, observed
 
-12,709 procs on 135,118 rolling hits, 141 wearers, 150 runs, in the main hand or the off hand: all hits 3.135 [3.057,
+12,709 procs on 135,118 rolling hits, 141 wearers, 152 runs, in the main hand or the off hand: all hits 3.135 [3.057,
 3.232].
 
 - Rate: the sim keeps 3 PPM (owner ruling, 2026-12-22). All hits read above the one-hand white rate because some
@@ -286,7 +286,7 @@ zcL8MvJnPXxYhNyC 1.
   301 and Heroic Strike 171.
 - Dual-wield white swings, which set no rate: 2.838 [2.726, 2.945], 3,570 procs on 41,935 lone units, 103 wearers.
 - Two-roll abilities, priced as one roll and left out of the rate: 3 procs on 33 lone units.
-- Hands: 44 runs in the main hand and 106 in the off hand.
+- Hands: 42 runs in the main hand, 108 in the off hand and 2 in both. One run holds no rolling hit.
 - Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 4,829 isolated hits.
 - Blocked hits: leave out every hit under Faerie Fire, Curse of Recklessness or Dust Cloud, with the procs there
   (EV-0147).
@@ -302,10 +302,10 @@ zcL8MvJnPXxYhNyC 1.
 | Warrior |     112 | 10,548 | 113,477 | 3.10 |
 | Rogue   |      29 |  2,161 |  21,640 | 3.33 |
 
-148 reports from 2026-11-11 to 2026-12-21. The 10 with the most procs, with their fights: gJzjqpYMGFA4kmC2 140-158,
-160-220, 222, 224-256, 258-265, 268-303, 305-306, 308-320, 322-335, 337-342, 344-352, 354-378, 380-401, 403-404,
-406-408; MVZzfr3aGF4Ay2tJ 3-58, 60-66 for one wearer and 32-58, 60-66 for another; TAYHQP6VZyaM8zbc 6-69;
-B1WXm7QGV4hdHLbK 4-18, 20-28; RkWXYTB1h6ymPqgQ 2-9; v9zJHgM6Ac7KX4rP 2-10; 8RqGZ72jp3hJ4vP1 3-4, 6-8, 11-13;
+148 reports with a rolling hit, from 2026-11-11 to 2026-12-21. The 10 with the most procs, with their fights:
+gJzjqpYMGFA4kmC2 140-158, 160-220, 222, 224-256, 258-265, 268-303, 305-306, 308-320, 322-335, 337-342, 344-352, 354-378,
+380-401, 403-404, 406-408; MVZzfr3aGF4Ay2tJ 3-58, 60-66 for one wearer and 32-58, 60-66 for another; TAYHQP6VZyaM8zbc
+6-69; B1WXm7QGV4hdHLbK 4-18, 20-28; RkWXYTB1h6ymPqgQ 2-9; v9zJHgM6Ac7KX4rP 2-10; 8RqGZ72jp3hJ4vP1 3-4, 6-8, 11-13;
 8mpd1Cab9zWK2cMg 1-17, 19-51, 53-56; CWA2NBkfHJvdMb8j 3-4; VYBjgJx8aZtRhmpy 38-46, 48-120 for one wearer and 44-46,
 48-120 for another.
 
@@ -2839,7 +2839,7 @@ vkTZdynzNGfFRPrx 1-4; q167YKJGNhjpZcCz 1-2, 4-7; ByRxHQmnzfhbvtcV 8-24; tQBgTykj
 - Proc: weapon proc 17315
 - Rate: 1.95 PPM, observed
 
-14,516 procs on 145,410 rolling hits, 165 wearers, 170 runs, in the main hand or the off hand: all hits 2.065 [2.014,
+14,516 procs on 145,410 rolling hits, 165 wearers, 173 runs, in the main hand or the off hand: all hits 2.065 [2.014,
 2.116].
 
 - Rate: the sim keeps 1.95 PPM (owner ruling, 2026-12-22). All hits read above the one-hand white rate, whose interval
@@ -2852,7 +2852,7 @@ vkTZdynzNGfFRPrx 1-4; q167YKJGNhjpZcCz 1-2, 4-7; ByRxHQmnzfhbvtcV 8-24; tQBgTykj
 - Dual-wield white swings, which set no rate: 1.631 [1.548, 1.703], 2,596 procs on 32,940 lone units, 153 wearers.
 - Two-roll abilities, priced as one roll and left out of the rate: 2.090, 149 procs on 1,475 lone units (Execute 114 on
   1,142 and Mongoose Bite 35 on 333).
-- Hands: 147 runs in the main hand and 23 in the off hand.
+- Hands: 148 runs in the main hand, 24 in the off hand and 1 in both. 3 of the runs hold no rolling hit.
 - Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 4,066 isolated hits.
 - Blocked hits: leave out every hit under Faerie Fire, Curse of Recklessness or Dust Cloud, with the procs there
   (EV-0147).
@@ -2868,10 +2868,10 @@ vkTZdynzNGfFRPrx 1-4; q167YKJGNhjpZcCz 1-2, 4-7; ByRxHQmnzfhbvtcV 8-24; tQBgTykj
 | Warrior |      67 | 5,084 | 52,071 | 2.02 |
 | Hunter  |      20 |   890 |  9,090 | 2.03 |
 
-166 reports from 2026-11-13 to 2026-12-21. The 10 with the most procs, with their fights: hJXqCKxaTcLv2yGm 1-63, 65-68,
-70-72, 74, 76-78; jn3r9pf2dbtmgNyX 12-55, 57-99, 101-103; xGfy4Z2BpcXh7rPF 1-12; WbQZVLAPxr1fqcCj 2-5, 7-17;
-n7WpHxrFzaMXAkh9 1-21; 1anHdkmqNyZ69DKv 1-5, 8-12; vmyLhM9Pp6gQRrWK 49-63 for one wearer and 57-63 for another;
-d7cjMLwWFpzvQHyB 6, 8-24; 7YbTpkz4X8Vahvw9 1; mB2L7k1GnzxKWd3R 2-26, 28-45, 47-51, 53-70.
+166 reports with a rolling hit, from 2026-11-13 to 2026-12-21. The 10 with the most procs, with their fights:
+hJXqCKxaTcLv2yGm 1-63, 65-68, 70-72, 74, 76-78; jn3r9pf2dbtmgNyX 12-55, 57-99, 101-103; xGfy4Z2BpcXh7rPF 1-12;
+WbQZVLAPxr1fqcCj 2-5, 7-17; n7WpHxrFzaMXAkh9 1-21; 1anHdkmqNyZ69DKv 1-5, 8-12; vmyLhM9Pp6gQRrWK 49-63 for one wearer and
+57-63 for another; d7cjMLwWFpzvQHyB 6, 8-24; 7YbTpkz4X8Vahvw9 1; mB2L7k1GnzxKWd3R 2-26, 28-45, 47-51, 53-70.
 
 ## Sang'thraze the Deflector (9379)
 
@@ -4000,13 +4000,13 @@ zbV7pwYGARa4Tqgk 1-2.
 - Proc: weapon proc 1293005
 - Rate: 1 PPM, measured
 
-750 procs on 27,186 rolling hits, 43 wearers, 44 runs, in the main hand or the off hand: all hits 1.011 [0.953, 1.065].
+750 procs on 27,186 rolling hits, 43 wearers, 46 runs, in the main hand or the off hand: all hits 1.011 [0.953, 1.065].
 
 - Rate: all hits, which the one-hand white and specials rates agree with.
 - One-hand white swings: 0.979 [0.865, 1.073], 114 procs on 4,271 lone units, 7 wearers.
 - Specials: 1.207 [0.914, 1.440], 71 procs on 2,156 lone units, 11 wearers.
 - Dual-wield white swings, which set no rate: 0.956 [0.862, 1.053], 294 procs on 11,273 lone units, 35 wearers.
-- Hands: 11 runs in the main hand and 33 in the off hand.
+- Hands: 10 runs in the main hand, 33 in the off hand and 3 in both. 2 of the runs hold no rolling hit.
 - Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 408 isolated hits.
 - Blocked hits: leave out every hit under Faerie Fire, Curse of Recklessness or Dust Cloud, with the procs there
   (EV-0147).
@@ -4021,9 +4021,10 @@ zbV7pwYGARa4Tqgk 1-2.
 | Rogue   |      19 |   340 | 12,219 | 1.02 |
 | Hunter  |       4 |    15 |    505 | 1.09 |
 
-44 reports from 2026-11-14 to 2026-12-20. The 10 with the most procs, with their fights: zAWFaGCHhyfNd7B9 6-7, 9-14;
-FkPXqjzmVgR64fd9 1-13; 7LGwJjz8vc1ytQRZ 1-16; HpCXWPnytdkvzqg2 1-8; GXB4ha6LQmxq3dpY 1-4, 6-9; xg7G3pFkR6dzwvJc 2-19;
-fLRW43HDJY2TP7Nb 1-2, 4-6; pTVCBcLMh2fZrxaN 1-2; 4zC92VDj7dYATRqv 1-7; JVM9p1d3cBRzDYh7 1-18.
+44 reports with a rolling hit, from 2026-11-14 to 2026-12-20. The 10 with the most procs, with their fights:
+zAWFaGCHhyfNd7B9 6-7, 9-14; FkPXqjzmVgR64fd9 1-13; 7LGwJjz8vc1ytQRZ 1-16; HpCXWPnytdkvzqg2 1-8; GXB4ha6LQmxq3dpY 1-4,
+6-9; xg7G3pFkR6dzwvJc 2-19; fLRW43HDJY2TP7Nb 1-2, 4-6; pTVCBcLMh2fZrxaN 1-2; 4zC92VDj7dYATRqv 1-7; JVM9p1d3cBRzDYh7
+1-18.
 
 ## Waveslicer (18324)
 

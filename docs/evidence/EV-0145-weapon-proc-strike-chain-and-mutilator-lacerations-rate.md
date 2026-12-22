@@ -1,7 +1,7 @@
 # EV-0145: A weapon proc's strike and what it rolls, and Mutilator's Lacerations rate and hit roll
 
-- Claim: Mutilator 12469 rolls Lacerations 10370 at 4.8 procs per minute on its 2.5 s speed, 20.4% of its lone main-hand
-  white swings; Lacerations rolls the melee hit table itself, and 12.2% of them fail; a weapon proc's strike that a
+- Claim: Mutilator 12469 rolls Lacerations 10370 at 4.8 procs per minute, 20% of the landed main-hand white swings at
+  its 2.5 s speed; Lacerations rolls the melee hit table itself, and 12.2% of them fail; a weapon proc's strike that a
   main-hand white swing of the weapon cast rolls the weapon once more at the same chance and never a third time, on 23
   weapons of the table, Mutilator among them; one cast by an ability, a seal's strike, a Windfury hit, an off-hand swing
   or a druid's swing in Cat, Bear or Dire Bear Form rolls nothing; Toofbreak 1320269, whose row states a 100 ms
@@ -56,7 +56,7 @@ or debuff there. One warrior's snapshots never show the axe. Count that report t
 
 - Count: §Second count of the 2026-11-05 to 2026-12-21 reports
 - Proc: weapon proc 10370
-- Rate: 4.8 PPM, measured
+- Rate: 4.8 PPM
 
 1,671 procs on 8,108 rolling hits, 10 wearers, 12 runs, in the main hand: all hits 4.946 [4.670, 5.078].
 
@@ -64,8 +64,6 @@ or debuff there. One warrior's snapshots never show the axe. Count that report t
   hold.
 - One-hand white swings: 4.885 [4.675, 5.160], 587 procs on 2,884 lone units, 10 wearers. That is 20.4% [18.9%, 21.9%]
   of them.
-- Status: the sim keeps the rate as measured. Lacerations stacks, and the count's rule calls a stacking debuff's rate
-  observed.
 - Specials: 4.955 [4.162, 5.855], 217 procs on 1,051 lone units, 8 wearers.
 - Two-roll abilities, priced as one roll and left out of the rate: 8.563, 71 procs on 199 lone units (Execute 66 on 183
   and Mongoose Bite 5 on 16).
@@ -86,7 +84,7 @@ Mjfak3CyBpbmGtAT 1-8; xmADgRC6q9tVY3fW 1-3; vrWTMnPmpBAQ7fj9 1-4; gjDxfW9TJBQydA
 
 ## Chance per roll
 
-These chances are the base the chain below is read against. The rate is in §Mutilator (12469).
+The chain below is read against these chances, from the seven wearers of §Method. The rate is in §Mutilator (12469).
 
 | Roll                                 | With an attempt | Rolls | Chance |
 | ------------------------------------ | --------------: | ----: | -----: |

@@ -91,9 +91,8 @@ Group the debuff's events of one wearer on one enemy by millisecond. Take the gr
 
 ## Count of the 2026-11-11 to 2026-12-20 reports
 
-- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3005), the reports with a wearer of Bashguuder,
-  Rivenspike, Vibroblade, Annihilator or Digmaster 5000: 394 fetched, and the reports with a wearer of Mutilator or Mind
-  Carver
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3005), 425 reports: 142 with a wearer of Bashguuder,
+  165 of Rivenspike, 44 of Annihilator, 12 of Mutilator and 77 of Mind Carver, some with more than one
 - Game build: 1.60.1.70862 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
   dates them. The hotfix each player ran is not recorded
 - Date: 2026-11-11 to 2026-12-20

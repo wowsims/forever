@@ -40,6 +40,11 @@ before crediting it.
   specials and one-hand white rates overlap it on that window. The interval lies within 2% of the read.
 - Credit window: Shadow Bolt is a missile. It lands a median 213 ms after a lone hit, 98th percentile 1,112 ms (251
   isolated hits). The window is [-20, 1122] at 1,600 ms isolation.
+- Procs: the counted runs hold 35,471 Shadow Bolt proc events. The count keeps 33,555 and drops 1,916 beside hits it
+  leaves out.
+- Bolt outcomes: the counted runs' whole streams, fights the count leaves out included, hold 37,816 Shadow Bolt lines.
+  1,438 of them miss, 78 are partly resisted and 15 meet an immune target. Run `deathbringer_outcomes.py` from EV-0293's
+  folder on this count's `results.json`.
 - Specials: Cleave gives 261 of the 303 procs.
 - Dual-wield white: it reads low by its hand labels, so it is no check.
 - Hands split by damage: all hits read 2.017.

@@ -79,7 +79,7 @@ The rates with no blocker on the enemy, in PPM. A failed strike the log shows co
 - Proc: weapon proc 16928
 - Rate: 1 PPM, observed
 
-1,383 procs on 33,466 rolling hits, 35 wearers, 45 runs, in the main hand or the off hand: all hits 1.011 [0.967,
+1,383 procs on 33,466 rolling hits, 35 wearers, 47 runs, in the main hand or the off hand: all hits 1.011 [0.967,
 1.061].
 
 - Rate: all hits, which round to the sim's 1 PPM.
@@ -87,7 +87,7 @@ The rates with no blocker on the enemy, in PPM. A failed strike the log shows co
 - One-hand white swings: 1.111 [1.007, 1.445], 116 procs on 2,554 lone units, 7 wearers.
 - Specials: 0.890 [0.755, 1.018], 98 procs on 2,695 lone units, 14 wearers.
 - Dual-wield white swings, which set no rate: 0.914 [0.809, 0.991], 268 procs on 7,175 lone units, 26 wearers.
-- Hands: 18 runs in the main hand and 27 in the off hand.
+- Hands: 20 runs in the main hand and 27 in the off hand. 2 of the runs hold no rolling hit.
 - Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 416 isolated hits.
 - Blocked hits: leave out every hit under a blocker, with the procs there (§Under a blocker).
 - Paladins: left out of the rate.
@@ -100,11 +100,11 @@ The rates with no blocker on the enemy, in PPM. A failed strike the log shows co
 | Hunter  |       2 |    78 |  1,875 | 1.02 |
 | Rogue   |       4 |    68 |  1,972 | 0.84 |
 
-43 reports from 2026-11-16 to 2026-12-19. The 10 with the most procs, with their fights: 1Tf47h2MvyczZbVK 4, 6, 8,
-11-12, 14-21, 23-30, 32-39, 41-55 for one wearer and 46-55 for another; xRK37aCvtVfj26kL 119-148, 151-156, 158-160,
-162-167; vqkaCRPNygz6GcF7 44-48; hqCTNGf3RH9LwVtd 1, 3-46, 48-53; hn1NJTXqRFG9x2pb 1-20; Kr8aC74jwZz3MNGQ 1-59, 61;
-nTVarzZ8XK71vQ4C 1-59, 61; BFyVAMnpfR3LdTvJ 6-66; 6HGpyLvAVtBzY14Q 7-12, 14-33, 35-46; jx9c6BYMRb3p18Cy 7-12, 14-33,
-35-46.
+43 reports with a rolling hit, from 2026-11-16 to 2026-12-19. The 10 with the most procs, with their fights:
+1Tf47h2MvyczZbVK 4, 6, 8, 11-12, 14-21, 23-30, 32-39, 41-55 for one wearer and 46-55 for another; xRK37aCvtVfj26kL
+119-148, 151-156, 158-160, 162-167; vqkaCRPNygz6GcF7 44-48; hqCTNGf3RH9LwVtd 1, 3-46, 48-53; hn1NJTXqRFG9x2pb 1-20;
+Kr8aC74jwZz3MNGQ 1-59, 61; nTVarzZ8XK71vQ4C 1-59, 61; BFyVAMnpfR3LdTvJ 6-66; 6HGpyLvAVtBzY14Q 7-12, 14-33, 35-46;
+jx9c6BYMRb3p18Cy 7-12, 14-33, 35-46.
 
 ## Annihilator (Armor Shatter)
 
