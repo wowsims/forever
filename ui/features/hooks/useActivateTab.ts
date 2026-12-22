@@ -3,12 +3,9 @@ import { createContext, useContext } from 'react';
 export const BULK_TAB_ID = 'bulk-tab';
 export const GEAR_TAB_ID = 'gear-tab';
 export const SETTINGS_TAB_ID = 'settings-tab';
-export const BUFFS_TAB_ID = 'buffs-tab';
 export const TALENTS_TAB_ID = 'talents-tab';
 export const RESULTS_TAB_ID = 'detailed-results-tab-tab';
 export const ROTATION_TAB_ID = 'rotation-tab';
-/** The settings tabs, which the Upgrades side's strip also opens after its modes. */
-export const SETTINGS_TAB_IDS: ReadonlyArray<string> = [SETTINGS_TAB_ID, BUFFS_TAB_ID];
 
 // Which tab is open is `SimTabs`' own state. This is how a pane's contents open a sibling tab.
 export const TabActivationContext = createContext<(id: string) => void>(() => {

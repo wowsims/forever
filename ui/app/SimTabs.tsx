@@ -1,6 +1,6 @@
 import { Tabs } from '@base-ui/react/tabs';
 import { BulkModeTabs } from '@features/bulk/components/BulkModeTabs';
-import { BULK_TAB_ID, SETTINGS_TAB_IDS, TabActivationContext } from '@features/hooks/useActivateTab';
+import { BULK_TAB_ID, SETTINGS_TAB_ID, TabActivationContext } from '@features/hooks/useActivateTab';
 import { childProps } from '@ui-kit/child_props';
 import { TabNav, type TabNavProps } from '@ui-kit/TabNav';
 import clsx from 'clsx';
@@ -19,9 +19,7 @@ interface SimTabsListContextValue {
 	tabs: ReadonlyArray<SimTabDefProps>;
 	/** Every tab but the batch tab, which the side switch opens. */
 	singleTabs: ReadonlyArray<SimTabDefProps>;
-	/** The settings tabs, which the Upgrades strip shows after its modes. */
-	settingsTabs: ReadonlyArray<SimTabDefProps>;
-	openUpgradesSettings: (id: string) => void;
+	openUpgradesSettings: () => void;
 }
 
 const SimTabsListContext = createContext<SimTabsListContextValue | null>(null);
@@ -52,22 +50,14 @@ export const SimTabs = ({ defs, children }: SimTabsProps) => {
 		},
 		[onActivate, track],
 	);
-	const openUpgradesSettings = useCallback(
-		(id: string) => {
-			setActiveId(id);
-			onOpenUpgradesSettings();
-			track(id);
-		},
-		[onOpenUpgradesSettings, track],
-	);
+	const openUpgradesSettings = useCallback(() => {
+		setActiveId(SETTINGS_TAB_ID);
+		onOpenUpgradesSettings();
+		track(SETTINGS_TAB_ID);
+	}, [onOpenUpgradesSettings, track]);
 
 	const listContextValue = useMemo(
-		() => ({
-			tabs,
-			singleTabs: tabs.filter(tab => tab.id !== BULK_TAB_ID),
-			settingsTabs: tabs.filter(tab => SETTINGS_TAB_IDS.includes(tab.id)),
-			openUpgradesSettings,
-		}),
+		() => ({ tabs, singleTabs: tabs.filter(tab => tab.id !== BULK_TAB_ID), openUpgradesSettings }),
 		[tabs, openUpgradesSettings],
 	);
 	const { singleTabs } = listContextValue;
@@ -104,8 +94,7 @@ export const SimTabsStrip = ({ placement, className }: SimTabsStripProps) => {
 			{dock && <SimSideSwitch dock />}
 			{side === 'upgrades' && (
 				<BulkModeTabs
-					settings={list.settingsTabs.map(tab => ({ id: tab.id, label: tab.title }))}
-					openSettingsId={list.settingsTabs.find(tab => tab.id === activeId)?.id ?? null}
+					settingsOpen={activeId === SETTINGS_TAB_ID}
 					onOpenSettings={list.openUpgradesSettings}
 					placement={placement}
 					className={dock ? 'min-w-0 flex-1' : undefined}

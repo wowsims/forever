@@ -39,7 +39,6 @@ const meta = {
 		tabs: [
 			{ id: 'gear-tab', title: 'Gear' },
 			{ id: 'settings-tab', title: 'Settings' },
-			{ id: 'buffs-tab', title: 'Buffs & Consumes' },
 			{ id: 'talents-tab', title: 'Talents' },
 			{ id: 'rotation-tab', title: 'Rotation', badge: 'Beta' },
 		],

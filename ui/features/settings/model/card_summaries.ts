@@ -16,6 +16,11 @@ import { BUFFS_CONFIG, DEBUFFS_CONFIG, DEBUFFS_MISC_CONFIG, PARTY_BUFFS_CONFIG }
 
 export type SettingsCardId = 'character' | 'encounter' | 'consumables' | 'buffs';
 
+const CARDS: ReadonlyArray<SettingsCardId> = ['character', 'encounter', 'consumables', 'buffs'];
+
+/** The page's cards: four, or three on a gear planner, which runs no encounter. */
+export const settingsCardIds = (gearPlanner: boolean): ReadonlyArray<SettingsCardId> => (gearPlanner ? CARDS.filter(id => id !== 'encounter') : CARDS);
+
 /** A card as it is drawn. */
 export interface SettingsCardView {
 	id: SettingsCardId;

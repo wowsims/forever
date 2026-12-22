@@ -41,9 +41,11 @@ const PANEL_TEXT: Record<SettingsGroup, (gearPlanner: boolean) => PanelText> = {
 
 export interface SavedSettingsProps {
 	group: SettingsGroup;
+	/** Called with the name of the entry just loaded or saved. */
+	onUse?: (name: string) => void;
 }
 
-export const SavedSettings = ({ group }: SavedSettingsProps) => {
+export const SavedSettings = ({ group, onUse }: SavedSettingsProps) => {
 	const settings = useCurrentGroup(group);
 	const storage = useSavedGroup(group);
 	const { label, title, nameLabel, saveButtonText } = PANEL_TEXT[group](useSimHost().simDisabled);
@@ -55,6 +57,7 @@ export const SavedSettings = ({ group }: SavedSettingsProps) => {
 		serialize: serializeSettings,
 		load: loadGroup(group),
 		presets: groupPresets(group),
+		onUse,
 	});
 
 	const isActive = useMemo(() => isActiveSettings(group, settings), [group, settings]);

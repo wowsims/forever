@@ -7,6 +7,7 @@ import {
 	encounterSummary,
 	optionNames,
 	type SettingsCardId,
+	settingsCardIds,
 	type SettingsCardView,
 } from '@features/settings/model/card_summaries';
 import { useSimHost } from '@sim/context/SimHostContext';
@@ -19,7 +20,6 @@ import type { ResolvedIcon } from '@ui-kit/Field/types';
 import { useEncounterTag } from './useEncounterTag';
 import { useGroupTag } from './useGroupTag';
 
-const CARDS: ReadonlyArray<SettingsCardId> = ['character', 'encounter', 'consumables', 'buffs'];
 const CARD_FIELDS: ReadonlyArray<StoreField> = ['player:*', 'encounter:*', 'raid:buffs', 'raid:debuffs', 'raid:partyBuffs'];
 const NOTHING: CardSummary = { lines: [], picks: [] };
 // Keeps an icon's place while its id resolves, so the row neither jumps nor miscounts.
@@ -28,8 +28,8 @@ const PENDING: ResolvedIcon = { iconUrl: '', name: '' };
 const usePickIcons = ({ picks }: CardSummary) => useActionIds(picks.map(pick => pick.actionId));
 
 /**
- * The page's cards: four, or three on a gear planner, which runs no encounter. `lastUsed` names the entry last loaded or
- * saved in each card, which its tag prefers. Until the sim is ready a card holds its title alone.
+ * The page's cards as they are drawn. `lastUsed` names the entry last loaded or saved in each card, which its tag
+ * prefers. Until the sim is ready a card holds its title alone.
  */
 export const useSettingsCards = (lastUsed: Partial<Record<SettingsCardId, string>>): SettingsCardView[] => {
 	const host = useSimHost();
@@ -58,7 +58,7 @@ export const useSettingsCards = (lastUsed: Partial<Record<SettingsCardId, string
 	};
 	const options = optionNames(summaries.character.picks, icons.character);
 
-	return CARDS.filter(id => id !== 'encounter' || !host.simDisabled).map(id => {
+	return settingsCardIds(host.simDisabled).map(id => {
 		const { lines, empty, picks } = summaries[id];
 		return {
 			id,

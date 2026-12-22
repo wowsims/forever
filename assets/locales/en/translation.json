@@ -755,9 +755,6 @@
 			"click_clear": "Click to clear {{name}}"
 		}
 	},
-	"buffs_tab": {
-		"title": "Buffs & Consumes"
-	},
 	"settings_tab": {
 		"title": "Settings",
 		"cards": {
@@ -3752,7 +3749,7 @@
 				},
 				"settings_tab": {
 					"title": "Settings",
-					"body": "Everything about your character besides gear and talents, and the fight you sim against."
+					"body": "Everything about your character besides gear and talents, the fight, your consumables and your buffs. Each card opens one of them."
 				},
 				"player": {
 					"title": "Player",
@@ -3764,11 +3761,7 @@
 				},
 				"settings_presets": {
 					"title": "Save your settings",
-					"body": "Load preset settings and encounters, or save your own and load them again later. The Buffs & Consumes tab lists the same settings."
-				},
-				"buffs_tab": {
-					"title": "Buffs & Consumes",
-					"body": "What you bring to the fight and what your raid gives you."
+					"body": "Load preset settings and encounters, or save your own and load them again later. Each card has its own list."
 				},
 				"consumables": {
 					"title": "Consumables",

@@ -2742,16 +2742,6 @@
 			"additionalProperties": false,
 			"required": ["title", "reforge_success", "gear_sets", "gear_picker", "preset_configurations", "upgrade_summary", "item_notices", "versus"]
 		},
-		"buffs_tab": {
-			"type": "object",
-			"properties": {
-				"title": {
-					"type": "string"
-				}
-			},
-			"additionalProperties": false,
-			"required": ["title"]
-		},
 		"settings_tab": {
 			"type": "object",
 			"properties": {
@@ -14828,7 +14818,6 @@
 		"common",
 		"sim",
 		"gear_tab",
-		"buffs_tab",
 		"settings_tab",
 		"talents_tab",
 		"sim_sides",

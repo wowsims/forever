@@ -25,14 +25,6 @@ describe('SimPresetsDialog', () => {
 		expect(screen.getByRole('tabpanel').textContent).toBe('talent presets');
 	});
 
-	it('opens on the settings presets from the Buffs & Consumes tab, which shares them with the Settings tab', () => {
-		open.tab = 'buffs-tab';
-		render(<SimPresetsDialog open onOpenChange={() => {}} />);
-
-		expect(selected()).toBe(i18n.t('settings_tab.title'));
-		expect(screen.getByRole('tabpanel').textContent).toBe('settings presets');
-	});
-
 	it('opens on the builds from a tab with no presets column', () => {
 		open.tab = 'detailed-results-tab-tab';
 		render(<SimPresetsDialog open onOpenChange={() => {}} />);

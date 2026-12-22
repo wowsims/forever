@@ -15,7 +15,12 @@ import { encounterData, encounterPresets, isActiveEncounter, loadEntry, serializ
 const renderEntryTooltip = ({ name, isPreset, data }: SavedDataPanelEntry<SavedEncounterProto>) =>
 	data.encounter && <ConnectedEncounterCard name={name} preset={!!isPreset} encounter={data.encounter} />;
 
-export const SavedEncounter = () => {
+export interface SavedEncounterProps {
+	/** Called with the name of the entry just loaded or saved. */
+	onUse?: (name: string) => void;
+}
+
+export const SavedEncounter = ({ onUse }: SavedEncounterProps) => {
 	const host = useSimHost();
 	const { player } = host;
 	const { encounter } = host.sim;
@@ -30,6 +35,7 @@ export const SavedEncounter = () => {
 		serialize: serializeEncounter,
 		load: loadEntry,
 		presets: encounterPresets,
+		onUse,
 	});
 
 	const isActive = useCallback(

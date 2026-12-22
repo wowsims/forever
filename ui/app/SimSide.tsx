@@ -1,18 +1,18 @@
-import { BULK_TAB_ID, SETTINGS_TAB_IDS, TabActivationContext } from '@features/hooks/useActivateTab';
+import { BULK_TAB_ID, SETTINGS_TAB_ID, TabActivationContext } from '@features/hooks/useActivateTab';
 import i18n from '@i18n/config';
 import { Icon } from '@ui-kit/Icon';
 import { ToggleGroup } from '@ui-kit/ToggleGroup';
 import clsx from 'clsx';
 import { createContext, type ReactNode, use, useCallback, useState } from 'react';
 
-/** Single sim or Upgrades: the Upgrades side is the batch tab and the settings tabs its strip opens, every other tab is the single sim's. */
+/** Single sim or Upgrades: the Upgrades side is the batch tab and the Settings tab its strip opens, every other tab is the single sim's. */
 export type SimSide = 'single' | 'upgrades';
 
 const SimSideContext = createContext<SimSide>('single');
 // The single sim tab the switch returns to, or null with no Upgrades side to switch to.
 const SimSingleTabContext = createContext<string | null>(null);
 
-/** What the side keeps beside the open tab: the single sim tab open before the Upgrades side, and whether the Upgrades strip opened a settings tab. */
+/** What the side keeps beside the open tab: the single sim tab open before the Upgrades side, and whether the Upgrades strip opened Settings. */
 export const useSimSideState = () => {
 	const [lastSingleId, setLastSingleId] = useState<string | null>(null);
 	const [upgradesSettings, setUpgradesSettings] = useState(false);
@@ -20,10 +20,9 @@ export const useSimSideState = () => {
 		setUpgradesSettings(false);
 		if (id !== BULK_TAB_ID) setLastSingleId(id);
 	}, []);
-	// A settings tab from the Upgrades strip: the side stays Upgrades, and Single sim does not return to it.
+	// Settings from the Upgrades strip: the side stays Upgrades, and Single sim does not return to it.
 	const onOpenUpgradesSettings = useCallback(() => setUpgradesSettings(true), []);
-	const sideOf = (tabId: string | null): SimSide =>
-		tabId === BULK_TAB_ID || (upgradesSettings && tabId !== null && SETTINGS_TAB_IDS.includes(tabId)) ? 'upgrades' : 'single';
+	const sideOf = (tabId: string | null): SimSide => (tabId === BULK_TAB_ID || (upgradesSettings && tabId === SETTINGS_TAB_ID) ? 'upgrades' : 'single');
 	return { lastSingleId, sideOf, onActivate, onOpenUpgradesSettings };
 };
 
