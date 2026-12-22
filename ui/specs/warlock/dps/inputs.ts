@@ -131,7 +131,6 @@ export const RotationInputs = {
 				{ name: i18n.t('rotation_tab.options.warlock.rotation.demo_fire_brand'), value: WarlockRotation.WarlockRotationDemoFireBrand },
 				{ name: i18n.t('rotation_tab.options.warlock.rotation.demo_shadow_brand'), value: WarlockRotation.WarlockRotationDemoShadowBrand },
 				{ name: i18n.t('rotation_tab.options.warlock.rotation.destro'), value: WarlockRotation.WarlockRotationDestro },
-				{ name: i18n.t('rotation_tab.options.warlock.rotation.sm_ruin'), value: WarlockRotation.WarlockRotationSmRuin },
 				{ name: i18n.t('rotation_tab.options.warlock.rotation.aff_wrack'), value: WarlockRotation.WarlockRotationAffWrack },
 			],
 		}),

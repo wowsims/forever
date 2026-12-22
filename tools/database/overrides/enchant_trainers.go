@@ -4,7 +4,7 @@ import "slices"
 
 // The NPCs that teach each enchanting spell, by the id of the spell that puts the enchant on, whether or not a recipe
 // teaches it too. A spell a character knows on learning Enchanting takes the trainers of the profession's first rank,
-// listed by that rank's id. The game files hold no trainers. gen_db -gen=questie reads each NPC's name, zone and side
+// listed by that rank's id. The game files hold no trainers. gen_db -gen=sources reads each NPC's name, zone and side
 // from its QuestieDB row and stops on an NPC with none. -gen=db stops on a spell that neither puts on an enchant nor
 // teaches one that does, and on trainers questie_db.json does not hold yet.
 var EnchantTrainers = map[int32][]int32{

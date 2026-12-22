@@ -21,12 +21,12 @@
 - Later count: Bloodrazor, Cookie's Tenderizer, Pyromancer's Baton, Scorpion Sting, Serpent Slicer, Sliverblade,
   Sul'thraze the Lasher, Sword of Corruption and Twilight Forgehammer, §Count of the 2026-11-06 to 2026-11-21 reports
 - Later count: Burning War Axe and Shortsword of Vengeance, §Count of the 2026-11-09 to 2026-11-22 reports
-- Later count: Barbaric Crossbow, Bashguuder, Blade of the Wretched, Bloodspiller, Bonechill Hammer, Brush Cutter,
-  Darrowspike, Dazzling Longsword, Dwarven Hand Cannon, Eater of the Dead, Firebelcher, Firebreather, Fist of the
-  Damned, Galgann's Fireblaster, Gryphon Rider's Stormhammer, Gut Ripper, Iceblade Hacker, Iron Knuckles, Killmaim, Mana
-  Channeling Wand, Naga Heartpiercer, Phantom Blade, Rivenspike, Spellsever Crossbow, Stalvan's Reaper, Strike of the
-  Hydra, Sword of Decay, Tainted Pierce, The Blackrock Slicer, The Ziggler, Thornspike, Venomstrike and X'caliboar,
-  §Count of the 2026-11-06 to 2026-11-22 reports
+- Later count: Barbaric Crossbow, Bashguuder, Blade of the Wretched, Bloodspiller, Bonechill Hammer, Dazzling
+  Longsword, Dwarven Hand Cannon, Eater of the Dead, Firebelcher, Firebreather, Fist of the Damned, Galgann's
+  Fireblaster, Gryphon Rider's Stormhammer, Gut Ripper, Iceblade Hacker, Iron Knuckles, Killmaim, Mana Channeling Wand,
+  Naga Heartpiercer, Phantom Blade, Rivenspike, Spellsever Crossbow, Stalvan's Reaper, Strike of the Hydra, Sword of
+  Decay, Tainted Pierce, The Blackrock Slicer, The Ziggler, Thornspike, Venomstrike and X'caliboar, §Count of the
+  2026-11-06 to 2026-11-22 reports
 - Later count: Shadowblade and The Cruel Hand of Timmy, §Count of the 2026-11-13 to 2026-11-26 reports
 - Later count: Kang the Decapitator and Linken's Sword of Mastery, §Count of the 2026-11-12 to 2026-11-29 reports
 - Later count: Felstriker, §Count of the 2026-11-15 to 2026-12-01 reports
@@ -43,6 +43,7 @@
   Hanzo Sword, Jom-jom's Gabbar, Skeletal Club, Strike of the Hydra, Thornspike and Vibroblade, §Count of the 2026-11-05
   to 2026-12-19 reports
 - Later count: Quillshooter, §Count of the 2026-11-05 to 2026-12-20 reports
+- Later count: Brush Cutter and Darrowspike, §Count of the 2026-11-05 to 2026-12-21 reports
 
 ## Method
 
@@ -597,25 +598,34 @@ tk86znZXxMCdwBKb 2-18.
 
 ## Brush Cutter (274265)
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Count of the 2026-11-05 to 2026-12-21 reports
 - Proc: weapon proc 1293518
-- Rate: 2 PPM, measured
+- Rate: 2.1 PPM, measured
 
-723 procs on 7,823 rolling hits, 7 wearers, 7 runs, in the main hand or the off hand: all hits 1.98 [1.86, 2.10]. The
-rate is all hits, which the one-hand white and specials rates agree with. One-hand white: 2.33 [1.88, 2.86], 93 procs on
-855 lone units, 1 wearer (a Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 1.56 [1.27, 1.91],
-79 procs on 1,085 lone units, 5 wearers. Specials: 2.04 [1.67, 2.45], 110 procs on 1,158 lone units, 3 wearers (a
-Poisson interval: under 5 wearers). Cleave gives 35 procs on 332 of them. Direct: window [-11, 100] ms, median 0 ms,
-98th percentile 0 ms, 214 isolated hits. Dropping the swapped stretches (30 active minutes, 8% of hits, in 1 run) moved
-the read from 1.82 to 1.98. Reports from 2026-11-14 to 2026-11-22.
+1,532 procs on 15,546 rolling hits, 13 wearers, 14 runs, in the main hand or the off hand: all hits 2.112 [2.042,
+2.204].
+
+- Rate: all hits, which the specials rate agrees with. The one-hand white rate stays under 50 procs.
+- One-hand white: 2.634 [1.914, 3.536], 44 procs on 358 lone units, 1 wearer (a Poisson interval: under 5 wearers).
+- Dual-wield white, which sets no rate: 1.500 [1.312, 1.685], 333 procs on 4,756 lone units, 12 wearers.
+- Specials: 2.022 [1.685, 3.061], 160 procs on 1,696 lone units, 5 wearers. Sinister Strike gives 105 of the procs.
+- Two-roll abilities, priced as one roll: 1.398, 3 procs on 46 lone units (Mongoose Bite 3 on 46), left out of the
+  rate.
+- Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 466 isolated hits.
+- Swapped stretches: none in the count.
+- Paladins: left out of the rate.
+- Game build: 1.60.1.71139 in 4 reports, 71309 in 7, 71346 in 2 and 71427 in 1.
 
 | Class   | Wearers | Procs |  Hits |  PPM |
 | ------- | ------: | ----: | ----: | ---: |
-| Warrior |       4 |   475 | 5,254 | 1.94 |
-| Rogue   |       3 |   248 | 2,569 | 2.07 |
+| Warrior |       6 |   764 | 7,512 | 2.18 |
+| Rogue   |       5 |   719 | 7,580 | 2.03 |
+| Hunter  |       2 |    49 |   454 | 2.31 |
 
-Reports and fights: FLtpV1h8GTz6rgAc 2; LK46AC1ytPNQm9cD 1; cr6qMtj1vCTPHVfw 1-7; hF7dxZ8nJDpk4wNG 1, 3-5;
-pjRYqGgB2rdvawNn 1-10; qcdyZAr2ganDtxNW 13-42; r7K3c94VNbyDAxLg 2.
+14 reports from 2026-12-01 to 2026-12-15, with their fights: 1RNxK9PBhJpnc36G 1-3; 2awH63PDrpFV4kfZ 1-2;
+B9Zkxc3bDCf16wFp 4; BYM73vymhLzKJAZj 1; C98NBnkg2hprxZMd 1, 3-55; D98LvPxXdJTMyQ1V 99; JpthwWzRxQv1Pbcy 1-4;
+LFhCmnRMBcPyxJVq 11-12; WqxDK3nM6FHQdvgA 1; XfaC1DPm6g8rGAFZ 6; awvhbHLJ8BRfdmK6 99-122; gH3bZk8jLFvtMQmY 1-32;
+j1A24cWxhQ7FmB3J 1-2; qLPJwBm6YZ7r89Vb 1-21.
 
 ## Burning War Axe (2299)
 
@@ -942,29 +952,36 @@ zq6DmwtPJkNZy9KL 1-9.
 
 ## Darrowspike (13984)
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Count of the 2026-11-05 to 2026-12-21 reports
 - Proc: weapon proc 18276
 - Rate: 2 PPM, observed
 
-1,394 procs on 27,908 rolling hits, 11 wearers, 18 runs, in the main hand or the off hand: all hits 2.00 [1.88, 2.07].
-The rate is all hits. The one-hand white rate agrees with it, and the specials rate reads below its interval. Observed:
-the specials rate disagrees. One-hand white: 1.99 [1.57, 2.49], 76 procs on 1,526 lone units, 2 wearers (a Poisson
-interval: under 5 wearers). Dual-wield white, which sets no rate: 1.82 [1.50, 2.13], 163 procs on 3,577 lone units, 10
-wearers. Specials: 1.69 [0.81, 1.85], 60 procs on 1,416 lone units, 7 wearers. Cleave gives 39 procs on 984 of them.
-Travel time: the proc lands a median 163 ms after its hit, 98th percentile 286 ms, window [-20, 296] ms (152 isolated
-hits). Dropping the swapped stretches (43 active minutes, 4% of hits, in 5 runs) moved the read from 1.93 to 2.00.
-Report qNVWc2yZJT6k8mvh logs the same run as JnVckZDLTwAgGKaQ and counts once. Reports from 2026-11-15 to 2026-11-22.
+13,340 procs on 255,345 rolling hits, 132 wearers, 145 runs, in the main hand or the off hand: all hits 2.090 [2.023,
+2.183].
 
-| Class   | Wearers | Procs |   Hits |  PPM |
-| ------- | ------: | ----: | -----: | ---: |
-| Rogue   |       9 | 1,004 | 19,962 | 2.01 |
-| Warrior |       2 |   390 |  7,946 | 1.96 |
+- Rate: open. Its lone-unit rates hold under 50 procs each on a travel window past 400 ms, so none checks the all-hits
+  rate. The sim keeps 2.
+- One-hand white: 1.566 [0.782, 2.802], 11 procs on 281 lone units, 2 wearers (a Poisson interval: under 5 wearers).
+- Dual-wield white, which sets no rate: 1.932 [1.345, 2.534], 30 procs on 621 lone units, 100 wearers.
+- Specials: 2.500 [0.000, 3.158], 6 procs on 96 lone units, 11 wearers.
+- Travel time: the proc lands a median 183 ms after its hit, 98th percentile 1,037 ms, window [-20, 1047] ms (35
+  isolated hits).
+- Swapped stretches: none in the count.
+- Duplicates: 3 runs are logged in two reports and count once.
+- Paladins: left out of the rate.
+- Game build: 1.60.1.70938 in 1 report, 70959 in 1, 71037 in 2, 71091 in 1, 71139 in 26, 71309 in 11, 71346 in 56,
+  71427 in 32 and 71542 in 11.
 
-Reports and fights: 7fy93LdcwQhvF2gP 1-7; Ajg8VwL7CQFm6DWY 1, 3-12; C18pcNtwj4aRDbQk 3-15; HwyJMCLKfbY1PkmG 7-8, 10-38;
-JChQqKVgLWykANRr 9-46; JZDFdhkvn3NP6xLm 1-7; JnVckZDLTwAgGKaQ 3-35; Qr9PmCnptRWMjN7k 29; RFGVCxDvb8mf2dPT 1-9;
-RJXQC67jbzATWdx1 8-9, 11-16; XGBaYAqPbcgZCVk8 7-15; Yh8waABRynm9HfFk 1, 3-4; adzWfghGTA3pLnJX 1-2; mCn63gBZfLFHaWr9 6,
-8-34, 36-39, 41-43, 46-53, 55-89; qNVWc2yZJT6k8mvh 1-2; r3dNjhavPz8LFVWY 1; t3RKbzMD8HY6pcfX 2-3; xCX8YjaRrvKq6tfg 4-21,
-23-24; xK2PWFfnM9GwaC4A 6.
+| Class   | Wearers |  Procs |    Hits |  PPM |
+| ------- | ------: | -----: | ------: | ---: |
+| Rogue   |     117 | 12,864 | 246,172 | 2.09 |
+| Hunter  |      10 |    176 |   2,987 | 2.36 |
+| Warrior |       5 |    300 |   6,186 | 1.94 |
+
+141 reports from 2026-11-16 to 2026-12-19. The 10 with the most procs, with their fights: RJzQWtFX8yCr6vTG 1-20, 22-32,
+34-95, 97-107; 8hn9dFcTDWBG7LM1 8-62, 64-129; Tr1VFtXmY3ycZQWL 18-43, 45-137, 139-142, 144-155; c24NVCdQpMKFnZDa
+90-156, 158-179, 181-197; kPRVnhwvyWaHbm3j 1-12; kKWLcyCb8Q1pqt92 2-4; kNpK7Y1tXAF4aPQg 2, 4-29; n8jFwWGNafb9LgJH 5-18;
+9ZfJ2v7z4FkPNqhp 1-4, 6-81; DV6hqvn1yWZ8m4aH 9-22, 24-55, 57-70, 72-77, 79-89.
 
 ## Dazzling Longsword (869)
 
@@ -4519,3 +4536,38 @@ The scripts and results are in `requests/forever-stream-gap-1220` in the log par
   `runs_detail` lists each run's report, actor and fights.
 - `triage.py` and `compare.py` apply the rules and set each read against the older count.
 - `split.py` reads the class and date splits, and `builds.py` the builds and reports.
+
+## Count of the 2026-11-05 to 2026-12-21 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3006), every report on disk whose gear snapshots show
+  a wearer of the count's items; each section gives its report count and its reports, the 10 with the most procs where
+  it has over 30; 12,105 reports for the count's 300 item effects, 209 of them for the weapons it rewrites. The count
+  rewrites Brush Cutter and Darrowspike here, Bloodpike in EV-0183 and Whipfang's Skinsearer in EV-0186
+- Game build: 1.60.1.70790 to 1.60.1.71542 by report start, as §Count of the 2026-11-05 to 2026-12-19 reports dates
+  them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is
+  not recorded
+- Date: 2026-11-05 to 2026-12-21, with the wearer streams fetched up to 2026-12-21
+- Pull request: #1753
+
+Run §Count of the 2026-11-05 to 2026-12-20 reports again with `analyze.py` version 27. Version 27 reads each gear
+snapshot in the stream, those inside a long fight too. Each snapshot sets whether the item is worn in the run's hand. A
+snapshot that shows the item gone or moved drops the stretch since the snapshot before it. Call each rate measured or
+observed by that count's rules. Take the wearers this way:
+
+- Take every wearer stream on disk whose gear snapshot shows the item, from any report date.
+- On 2026-12-21, fetch more streams. Take 25 wearers for an item with no stream and for an open #964 row with under
+  150 procs or one wearer. Take up to 10 wearers from the new reports for every other item.
+- Fetch no paladin, and leave paladins out of every rate.
+- Keep an item's older count where it holds more procs or more wearers than this one. The older counts include #964's
+  rechecks and the sweep before this one. The store holds fewer wearer streams than some older counts used.
+
+Move a rate only where the one-hand white or the specials rate, with 50 or more procs, agrees with all hits. Where none
+does, the rate stays open and the sim keeps its rate.
+
+The scripts and results are in `requests/forever-sweep-auto` in the log parser's folder:
+
+- `run.sh` runs the stages, and `README.md` gives their order.
+- `runs/2026-12-21-1316/results.json` holds each item's count, matched on item and `effect_spell`. Its `runs_detail`
+  lists each run's report, actor and fights.
+- `findings.py` sets each read against the sweep before it and writes `compare.json` and `report.md` in the run's
+  folder.

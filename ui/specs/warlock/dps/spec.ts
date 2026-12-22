@@ -54,7 +54,7 @@ export default defineSpec<Spec.SpecWarlock>({
 	displayWeaponSkillGroups: [WeaponSkillGroup.Wands],
 
 	defaults: {
-		// Default equipped gear, that of the default simple rotation's build.
+		// Default equipped gear, the P1 set of the default simple rotation's build.
 		gear: Presets.DemoFireBrandGear.gear,
 
 		// Default EP weights for sorting gear in the gear picker.
@@ -118,12 +118,21 @@ export default defineSpec<Spec.SpecWarlock>({
 	presets: {
 		epWeights: [],
 		// Preset talents that the user can quickly select.
-		talents: [Presets.DemoFireBrandTalents, Presets.DemoShadowBrandTalents, Presets.DestroTalents, Presets.SmRuinTalents, Presets.AffWrackTalents],
+		talents: [Presets.DemoFireBrandTalents, Presets.DemoShadowBrandTalents, Presets.DestroTalents, Presets.AffWrackTalents],
 		// Preset rotations that the user can quickly select.
-		rotations: [Presets.DEMO_FIRE_BRAND_APL, Presets.DEMO_SHADOW_BRAND_APL, Presets.DESTRO_APL, Presets.SM_RUIN_APL, Presets.AFF_WRACK_APL],
+		rotations: [Presets.DEMO_FIRE_BRAND_APL, Presets.DEMO_SHADOW_BRAND_APL, Presets.DESTRO_APL, Presets.AFF_WRACK_APL],
 
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.DemoFireBrandGear, Presets.DemoShadowBrandGear, Presets.DestroGear, Presets.SmRuinGear, Presets.AffWrackGear],
+		gear: [
+			Presets.DemoFireBrandPreRaidGear,
+			Presets.DemoFireBrandGear,
+			Presets.DemoShadowBrandPreRaidGear,
+			Presets.DemoShadowBrandGear,
+			Presets.DestroPreRaidGear,
+			Presets.DestroGear,
+			Presets.AffWrackPreRaidGear,
+			Presets.AffWrackGear,
+		],
 		// Talents, demons and rotation together, one per build.
 		builds: Presets.Builds,
 	},

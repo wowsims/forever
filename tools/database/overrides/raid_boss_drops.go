@@ -21,8 +21,9 @@ const (
 // goes once AtlasLoot holds it. A TierTokens token gives its drop to the set pieces it buys and keeps none.
 //
 // An encounter preset can use the boss's zone before the loot is recorded here.
-// Loot coverage is incomplete for Del'lynar Songwood, Sonya Darkhallow, Umbrinoth, Torment of the Sayaad and The Wild
-// King. Sonya Darkhallow's loot is the Cache of the Warden her death leaves.
+// Loot coverage is incomplete for Sonya Darkhallow, Umbrinoth, Torment of the Sayaad and The Wild King. Sonya
+// Darkhallow's loot is the Cache of the Warden her death leaves, and Del'lynar Songwood's is his circlet and
+// Del'lynar's Effects.
 var RaidBossDrops = []BossLoot{
 	{
 		Npc:  259913,
@@ -137,6 +138,29 @@ var RaidBossDrops = []BossLoot{
 			278968, // Mantle of Desire
 			278969, // Idol of Primal Attraction
 			279498, // Locket of Forbidden Love
+		},
+	},
+	{
+		Npc:  259911,
+		Name: "Del'lynar Songwood",
+		Zone: barrowDeeps,
+		Items: []int32{
+			278940, // Circlet of Preserved Moments
+		},
+	},
+	{
+		Name: "Del'lynar's Effects",
+		Zone: barrowDeeps,
+		Items: []int32{
+			278665, // Riftbite
+			278671, // Parallax
+			278937, // Flickerstep Treads
+			278941, // Songwood Grasps
+			278943, // Bracers of Elsewhere
+			278945, // The Uncertain Circle
+			278971, // Gloves of Distant Self
+			278975, // Inverted Stopwatch
+			279499, // Paradox Band
 		},
 	},
 	{
@@ -317,6 +341,7 @@ var RaidBossDrops = []BossLoot{
 		Name: "Ancient of Decay",
 		Zone: hyjalSummit,
 		Items: []int32{
+			272403, // Valiant's Waistguard
 			278216, // Bulwark of Lost Seasons
 			278217, // Wyr'raendor, the Rotcleaver
 			278236, // Robe of Withered Boughs
@@ -386,11 +411,15 @@ var RaidBossDrops = []BossLoot{
 		Zone: hyjalSummit,
 		Items: []int32{
 			278394, // Drake Root Pauldrons
+			278395, // Band of the Bound Wyrm
 			278405, // Despair's End
+			278408, // Chaps of Faded Reverie
 			278429, // Dreambound Husk
+			278452, // Warplate of Burden
 			278464, // Gloves of Bitter Service
 			278473, // Sky-Shorn Bracers
 			278475, // Gorget of Remorse
+			278476, // Bark of the Scale
 		},
 	},
 	{
@@ -516,6 +545,15 @@ var RaidBossDrops = []BossLoot{
 		Name: "Onyxia",
 		Zone: onyxiasLair,
 		Items: []int32{
+			228162, // Deceit
+			228165, // Dragonslayer's Javelin
+			228166, // Key to the Kingdom
+			278548, // Sash of the Broodmother
+			278549, // Bracers of Royal Authority
+			278550, // Regent's Veil
+			278551, // Matron's Call
+			278552, // Grips of Influence
+			278553, // Prestor's Stride
 			279031, // Corrupted Helm of the Warden
 			279032, // Corrupted Helm of the Sentinel
 			279033, // Corrupted Helm of the Harbinger
