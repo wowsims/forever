@@ -28,7 +28,7 @@
 	{"action":{"castSpell":{"spellId":{"spellId":11585}},"condition":{"auraIsActive":{"auraId":{"spellId":2457}}}}},
 	{"action":{"condition":{"and":{"vals":[{"variableRef":{"name":"Whirlwind Weave: Ready"}},{"or":{"vals":[{"cmp":{"op":"OpGe","lhs":{"numberTargets":{}},"rhs":{"const":{"val":"4"}}}},{"and":{"vals":[{"cmp":{"op":"OpGe","lhs":{"currentRage":{}},"rhs":{"const":{"val":"25"}}}},{"cmp":{"op":"OpLe","lhs":{"currentRage":{}},"rhs":{"const":{"val":"40"}}}}]}}]}},{"gcdIsReady":{}},{"auraIsInactive":{"auraId":{"spellId":2458}}}]}},"castSpell":{"spellId":{"spellId":2458}}}},
 	{"action":{"condition":{"variableRef":{"name":"Whirlwind Weave"}},"castSpell":{"spellId":{"spellId":1680,"tag":14}}}},
-	{"action":{"castSpell":{"spellId":{"spellId":11605}},"condition":{"and":{"vals":[{"not":{"val":{"isExecutePhase":{"threshold":"E20"}}}},{"talentIsKnown":{"talentId":{"spellId":12862,"rank":1}}}]}}}},
+	{"action":{"castSpell":{"spellId":{"spellId":11605}},"condition":{"talentIsKnown":{"talentId":{"spellId":12862,"rank":1}}}}},
 	{"action":{"castSpell":{"spellId":{"spellId":21553}}}},
 	{"action":{"castSpell":{"spellId":{"spellId":20662}},"condition":{"isExecutePhase":{"threshold":"E20"}}}},
 	{"action":{"strictSequence":{"actions":[{"castSpell":{"spellId":{"spellId":2457}}},{"castSpell":{"spellId":{"spellId":11574}}}]},"condition":{"and":{"vals":[{"variableRef":{"name":"Battle Stance: Swap Ready"}},{"cmp":{"op":"OpLe","lhs":{"dotRemainingTime":{"spellId":{"spellId":11574}}},"rhs":{"spellGcdHastedDuration":{"spellId":{"spellId":11574}}}}},{"cmp":{"op":"OpGe","lhs":{"currentRage":{}},"rhs":{"const":{"val":"10"}}}}]}}}},
