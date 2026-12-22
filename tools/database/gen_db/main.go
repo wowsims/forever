@@ -310,7 +310,7 @@ func main() {
 	database.AddConsumableIcons(db, consumables, instance, iconsMap)
 	// The PvP source follows from the item's name, so the names must be final here.
 	for _, item := range db.Items {
-		database.InferPvpSource(item)
+		database.InferPvpSource(item, allTheThingsDB)
 	}
 	sourceInputs := database.ItemSourceInputs{
 		Crafted:      craftingSources,

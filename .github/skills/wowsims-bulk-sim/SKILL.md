@@ -565,9 +565,10 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - `drop:<zoneId>:<npcId>` and `drop:<zoneId>:other:<name>`. The world drop is `drop:0:other:World Drop`.
     - `quest:<zoneId>`, `crafted:<Profession>` (the numeric enum), `rep:<repFactionId>` and `soldBy:<zoneId>`.
     - A quest or vendor zone with no `zones` row folds into `quest:other` or `soldBy:0`.
-    - PvP and a source with nothing to key on have no key.
+    - Rank gear, a PvP source with `PvpSource.rank_gear`, is `pvp:rank`. Its `faction` is the side that can buy it.
+    - Any other PvP source and a source with nothing to key on have no key.
 - The Sources tree (`dropsSourceTree`):
-    - Its categories are Raids, Dungeons and World drops, then Quest rewards, Crafted, Reputation and Vendors
+    - Its categories are Raids, Dungeons and World drops, then Quest rewards, Crafted, Reputation, Vendors and PvP
       (`CATEGORIES` in `sources.ts`). The drop categories are `drop_raid`, `drop_dungeon` and `drop_world`, by the
       drop's `DropSource.difficulty`: 2, 1, and 0 or unset.
     - The three drop categories share the `drop:` leaf keys, so the difficulty is not in a key. The tree reads it from
