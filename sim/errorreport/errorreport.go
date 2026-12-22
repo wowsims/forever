@@ -1,0 +1,141 @@
+// Package errorreport sends the errors of the released wowsimforever and wowsimcli binaries to the project's Sentry.
+// sim/wasm must not import it: the page reports for the wasm sim (ui/tracking/sentry.ts).
+package errorreport
+
+import (
+	"context"
+	"errors"
+	"os"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/getsentry/sentry-go"
+	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/selfupdate"
+)
+
+// Public by design: it only lets a holder send events. ui/tracking/sentry_init.ts holds the same one.
+const releaseDSN = "https://dfb57ea910a417b1c3a283552dab376a@o4512644922540032.ingest.de.sentry.io/4512644938203216"
+
+// Where a build of version reports to, "" when it reports nothing. DO_NOT_TRACK turns reporting off, a set SENTRY_DSN
+// replaces the target, and an empty one turns reporting off too. Without either, only a release reports.
+func DSN(version string) string {
+	switch strings.ToLower(os.Getenv("DO_NOT_TRACK")) {
+	case "", "0", "false":
+	default:
+		return ""
+	}
+	if dsn, ok := os.LookupEnv("SENTRY_DSN"); ok {
+		return dsn
+	}
+	if isRelease(version) {
+		return releaseDSN
+	}
+	return ""
+}
+
+// The release build sets the version to its tag. Any other build has none, which the web server calls "development".
+func isRelease(version string) bool {
+	return version != "" && version != "development"
+}
+
+// Starts reporting for the binary of component, "server" or "cli". Without a DSN every other call here does nothing.
+func Init(component, version string) error {
+	dsn := DSN(version)
+	if dsn == "" {
+		return nil
+	}
+	environment, sampleRate := "development", 1.0
+	if isRelease(version) {
+		environment, sampleRate = "native", 0.1
+	}
+	off := &sentry.KeyValueCollectionBehavior{Mode: sentry.CollectionOff}
+	return sentry.Init(sentry.ClientOptions{
+		Dsn:         dsn,
+		Release:     version,
+		Environment: environment,
+		Tags:        map[string]string{"component": component, "runtime": "native"},
+		// Unset, the SDK sends the machine's host name.
+		ServerName: component,
+		// A kind left out here is collected.
+		DataCollection: &sentry.DataCollection{
+			UserInfo:    sentry.Set(false),
+			Cookies:     off,
+			HTTPHeaders: &sentry.HeaderCollectionConfig{Request: off, Response: off},
+			HTTPBodies:  []sentry.BodyType{},
+			QueryParams: off,
+		},
+		EnableTracing: true,
+		// Only the API calls: the page's files are plain reads, and a running sim is polled every 50 ms.
+		TracesSampler: func(ctx sentry.SamplingContext) float64 {
+			if !strings.HasPrefix(ctx.Span.Name, "POST ") || ctx.Span.Name == "POST /asyncProgress" {
+				return 0
+			}
+			return sampleRate
+		},
+	})
+}
+
+// Sends what is still queued. os.Exit runs no deferred call, so it goes before each exit.
+func Flush() {
+	sentry.Flush(2 * time.Second)
+}
+
+// Deferred first in main: reports the panic that ends it and lets it go on, and sends what is queued.
+func OnExit() {
+	defer Flush()
+	if r := recover(); r != nil {
+		sentry.CurrentHub().Recover(r)
+		panic(r)
+	}
+}
+
+// The function a recovered panic came from, in the stack trace core.RecoveredError appends.
+var panickedIn = regexp.MustCompile(`(?s)\npanic\(.*?\n(github\.com/wowsims/forever/[^\n]+)\(`)
+
+// Reports a sim's error, unless it is nil, an abort or a [USER_ERROR], which asks the user to change the setup.
+func SimError(outcome *proto.ErrorOutcome) {
+	message := outcome.GetMessage()
+	if outcome == nil || outcome.Type == proto.ErrorOutcomeType_ErrorOutcomeAborted || strings.HasPrefix(message, "[USER_ERROR]") {
+		return
+	}
+	// Groups the same crash into one issue, as reportSimError in ui/tracking/sentry.ts does: the full message holds
+	// addresses that differ on every run.
+	firstLine, _, _ := strings.Cut(message, "\n")
+	fingerprint := []string{"sim", firstLine}
+	if match := panickedIn.FindStringSubmatch(message); match != nil {
+		fingerprint = append(fingerprint, match[1])
+	}
+	event := sentry.NewEvent()
+	event.Level = sentry.LevelError
+	event.Tags["component"] = "sim"
+	event.Fingerprint = fingerprint
+	event.Exception = []sentry.Exception{{Type: "SimError", Value: message}}
+	sentry.CaptureEvent(event)
+}
+
+// Reports a self-update that failed at step, "apply" or "restart". A folder the user cannot write to and a page closed
+// during the update are not failures of ours.
+func UpdateError(step string, err error) {
+	if errors.Is(err, selfupdate.ErrNotWritable) || errors.Is(err, context.Canceled) {
+		return
+	}
+	// Paths can hold the user's name and stand before the cause: "rename <old> <new>: file busy".
+	cause := err.Error()
+	if i := strings.LastIndex(cause, ": "); i >= 0 {
+		cause = cause[i+2:]
+	}
+	// The error of a failed download can name the user's IP address.
+	if errors.Is(err, selfupdate.ErrDownload) {
+		step, cause = "download", "failed"
+		if errors.Is(err, context.DeadlineExceeded) {
+			cause = "timed out"
+		}
+	}
+	event := sentry.NewEvent()
+	event.Level = sentry.LevelError
+	event.Fingerprint = []string{"update", step}
+	event.Exception = []sentry.Exception{{Type: "UpdateError", Value: step + ": " + cause}}
+	sentry.CaptureEvent(event)
+}

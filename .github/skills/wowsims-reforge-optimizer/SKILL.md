@@ -112,6 +112,10 @@ change.
 - The DPS gained from a change in speed is curved, so a step near the weapon's own speed misjudges weapons far from it.
   The speed row runs the weapon at the far end of its kind's speeds (`weaponSpeedRange`) at the same DPS. Its two sides
   add bonus DPS below and above. `solveWeaponSpeedWeights` turns that row and the DPS row into the three weights.
+- The speed row's runs share no rolls with the baseline, so its ± narrows slowly. In Target ± mode the target applies
+  per 0.1 seconds for a melee hand and per 0.01 attacks per second for the ranged hand (`statWeightPointsPerUnit`),
+  the steps weapon speeds come in. Held per whole second or attack per second, a hunter's ranged row needs about 260
+  million iterations.
 - `enchantTieBreak` keeps the input enchant on an EP tie and fills a slot whose candidates are all worth 0. It counts
   twice for the slot's input enchant, and not at all where the input enchant stays in the baseline. The solve passes
   an explicit `mipRelGap` far below HiGHS's default, which would otherwise swamp the tie-break.

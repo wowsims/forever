@@ -63,14 +63,14 @@ const crafted = (profession: Profession) => UIItemSource.create({ source: { oneo
 const rep = (repFactionId: number) => UIItemSource.create({ source: { oneofKind: 'rep', rep: { repFactionId, repLevel: 0, factionId: Faction.Unknown } } });
 const soldBy = (fields: { zoneId: number }) =>
 	UIItemSource.create({ source: { oneofKind: 'soldBy', soldBy: { npcId: 1, npcName: 'v', faction: Faction.Unknown, ...fields } } });
-const pvp = () => UIItemSource.create({ source: { oneofKind: 'pvp', pvp: {} } });
+const pvp = (rankGear = false) => UIItemSource.create({ source: { oneofKind: 'pvp', pvp: { rankGear, faction: Faction.Unknown } } });
 
 const item = (id: number, ...sources: UIItemSource[]) => UIItem.create({ id, sources });
 const treeNode = (key: string, items: UIItem[] = [item(1, quest({ zoneId: 139 }), crafted(Profession.Alchemy))]): DropsSourceNode =>
 	dropsSourceTree(items, NAMES).find(node => node.key === key)!;
 
 describe('drops source tree', () => {
-	it('keys each source kind as the shared contract names them, and PvP not at all', () => {
+	it('keys each source kind as the shared contract names them, and PvP only for rank gear', () => {
 		const keys = (source: UIItemSource) => dropsItemSourceKeys(UIItem.create({ id: 1, sources: [source] }), NAMES);
 		expect(keys(drop({ zoneId: 1583, npcId: 10363 }))).toEqual(['drop:1583:10363']);
 		expect(keys(drop({ zoneId: 491, otherName: 'Trash' }))).toEqual(['drop:491:other:Trash']);
@@ -84,6 +84,7 @@ describe('drops source tree', () => {
 		expect(keys(soldBy({ zoneId: 99999 }))).toEqual(['soldBy:0']);
 		expect(keys(soldBy({ zoneId: 491 }))).toEqual(['soldBy:491']);
 		expect(keys(pvp())).toEqual([]);
+		expect(keys(pvp(true))).toEqual(['pvp:rank']);
 	});
 
 	it('lists each key of an item once, in item order', () => {
@@ -144,10 +145,11 @@ describe('drops source tree', () => {
 				item(1, soldBy({ zoneId: 0 }), soldBy({ zoneId: 491 })),
 				item(2, rep(529), crafted(Profession.Alchemy)),
 				item(3, quest({ zoneId: 99999 }), quest({ zoneId: 139 }), drop({ zoneId: 491, otherName: 'Trash' })),
+				item(4, pvp(true)),
 			],
 			NAMES,
 		);
-		expect(tree.map(node => node.key)).toEqual(['drop_dungeon', 'quest', 'crafted', 'rep', 'soldBy']);
+		expect(tree.map(node => node.key)).toEqual(['drop_dungeon', 'quest', 'crafted', 'rep', 'soldBy', 'pvp']);
 		expect(tree[1].children.map(node => node.key)).toEqual(['quest:139', 'quest:other']);
 		expect(tree[4].children.map(node => node.key)).toEqual(['soldBy:491', 'soldBy:0']);
 		expect(tree[4].leafKeys).toEqual(['soldBy:491', 'soldBy:0']);
@@ -385,6 +387,10 @@ describe('drops source labels', () => {
 			label: 'bulk_tab.drops.sources.other_vendors',
 			detail: 'bulk_tab.drops.sources.categories.soldBy',
 		});
+		expect(dropsSourceLabel('pvp:rank', NAMES)).toEqual({
+			label: 'bulk_tab.drops.sources.rank_gear',
+			detail: 'bulk_tab.drops.sources.categories.pvp',
+		});
 	});
 });
 
@@ -402,10 +408,11 @@ describe('drops zone groups', () => {
 		]);
 	});
 
-	it('names a crafted key by its profession and a rep key by its faction', () => {
-		expect(dropsZoneGroups([`crafted:${Profession.Alchemy}`, 'rep:529'], NAMES)).toEqual([
+	it('names a crafted key by its profession, a rep key by its faction and the rank gear key as itself', () => {
+		expect(dropsZoneGroups([`crafted:${Profession.Alchemy}`, 'rep:529', 'pvp:rank'], NAMES)).toEqual([
 			{ sourceType: 'crafted', name: 'Alchemy', keys: [`crafted:${Profession.Alchemy}`] },
 			{ sourceType: 'rep', name: 'Argent Dawn', keys: ['rep:529'] },
+			{ sourceType: 'pvp', name: 'Rank gear', keys: ['pvp:rank'] },
 		]);
 	});
 });

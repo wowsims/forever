@@ -337,8 +337,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-BrushCutter-274265"
  value: {
-  dps: 1077.57599
-  tps: 765.07895
+  dps: 1078.11918
+  tps: 765.46462
   hps: 41.31056
  }
 }
@@ -521,8 +521,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Deathbringer-17068"
  value: {
-  dps: 1144.73855
-  tps: 812.76437
+  dps: 1145.25961
+  tps: 813.13432
   hps: 40.58194
  }
 }

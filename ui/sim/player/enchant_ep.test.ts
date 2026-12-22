@@ -248,15 +248,15 @@ describe('Player.computeEnchantEP on haste pseudo stats', () => {
 		expect(enchantEP(1, { [PseudoStat.PseudoStatRangedHastePercent]: 2 }, hasteWeights)).toBeCloseTo(2 * Mechanics.HASTE_RATING_PER_HASTE_PERCENT * 2);
 	});
 
-	it("gives 2543 Arcanum of Rapidity's melee and ranged haste nothing for a spec showing the spell channels alone", () => {
-		expect(
-			enchantEP(2543, { [PseudoStat.PseudoStatMeleeHastePercent]: 1, [PseudoStat.PseudoStatRangedHastePercent]: 1 }, hasteWeights, SPELL_CHANNELS),
-		).toBe(0);
+	it('gives melee and ranged haste with no cast speed nothing for a spec showing the spell channels alone', () => {
+		expect(enchantEP(1, { [PseudoStat.PseudoStatMeleeHastePercent]: 1, [PseudoStat.PseudoStatRangedHastePercent]: 1 }, hasteWeights, SPELL_CHANNELS)).toBe(
+			0,
+		);
 	});
 
-	it("values 2543 Arcanum of Rapidity's melee haste at the haste rating weight for a spec showing the melee and spell channels", () => {
+	it('values melee and ranged haste with no cast speed at the haste rating weight for a spec showing the melee and spell channels', () => {
 		expect(
-			enchantEP(2543, { [PseudoStat.PseudoStatMeleeHastePercent]: 1, [PseudoStat.PseudoStatRangedHastePercent]: 1 }, hasteWeights, [
+			enchantEP(1, { [PseudoStat.PseudoStatMeleeHastePercent]: 1, [PseudoStat.PseudoStatRangedHastePercent]: 1 }, hasteWeights, [
 				...MELEE_CHANNELS,
 				...SPELL_CHANNELS,
 			]),
@@ -302,7 +302,7 @@ describe('Player.computeEnchantEP on haste pseudo stats for a spec weighing rang
 		).toBeCloseTo(1 * Mechanics.HASTE_RATING_PER_HASTE_PERCENT * 2);
 	});
 
-	it('values melee and ranged haste with no cast speed, as Arcanum of Rapidity states them, at the haste rating weight: ranged haste at its own and melee haste at the rest', () => {
+	it('values melee and ranged haste with no cast speed at the haste rating weight: ranged haste at its own and melee haste at the rest', () => {
 		expect(enchantEP(1, { [PseudoStat.PseudoStatMeleeHastePercent]: 1, [PseudoStat.PseudoStatRangedHastePercent]: 1 }, rangedHasteWeights)).toBeCloseTo(
 			Mechanics.HASTE_RATING_PER_HASTE_PERCENT * 2 - 7 + 7,
 		);

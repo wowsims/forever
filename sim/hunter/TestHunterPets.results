@@ -113,8 +113,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-ArcaneInfusedGem-19336"
  value: {
-  dps: 684.4784
-  tps: 450.94299
+  dps: 684.32024
+  tps: 450.78482
   dtps: 4.1671
  }
 }
@@ -1168,9 +1168,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-FeatherstormLongbow-278219"
  value: {
-  dps: 706.32102
-  tps: 473.87232
-  dtps: 4.27185
+  dps: 705.022
+  tps: 472.5733
+  dtps: 4.5498
  }
 }
 dps_results: {
