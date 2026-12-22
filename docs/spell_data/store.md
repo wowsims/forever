@@ -212,10 +212,8 @@ as one spell whose per-rank numbers live in a curve. Each rank is that spell wit
 the effects the curve covers. An effect the curve has no row for keeps the spell's own base value. Both
 `MustFind` every id, so a family that loses a spell fails at startup rather than registering nothing.
 
-The curve's value keeps the sign the game files state, also where the spell's base points and the tooltip
-state the opposite. Iron Will 12962's first mechanic duration mod (effect 0: base points -15, curve 3/6/9/12/15)
-lengthens that mechanic's duration by 15% at 5/5. The tooltip says the talent reduces Stun and
-Fear. Its second effect has no curve row and keeps its -15.
+The curve's value keeps the sign the game files state, also where the spell's base points have the opposite
+sign. Iron Creed 1311034's second effect has base points 15 and the curve -2/-4/-6, so rank 3 reads -6.
 
 |                                          |                                                                                         |
 | ---------------------------------------- | --------------------------------------------------------------------------------------- |
