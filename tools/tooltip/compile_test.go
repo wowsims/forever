@@ -176,6 +176,22 @@ func TestCompileRollEndsAndLevelGain(t *testing.T) {
 	compileCase(t, growth, 408120, "Heals $w1 damage every $t1 second.", nil, player{}, "Heals 48 damage every 1 second.")
 }
 
+// Food and drink state health and mana per 5 seconds with no period, which $o totals over the duration and $t names.
+func TestRegenerationAurasCountEveryFiveSeconds(t *testing.T) {
+	provider := fixtureProvider(fixtureRow{
+		spell: dbc.Spell{ID: 2639, Duration: 20000},
+		effects: []dbc.SpellEffect{
+			{EffectIndex: 0, EffectType: dbcenums.E_APPLY_AURA, EffectAura: dbcenums.A_MOD_REGEN, EffectBasePoints: 100},
+			{EffectIndex: 1, EffectType: dbcenums.E_APPLY_AURA, EffectAura: dbcenums.A_MOD_POWER_REGEN, EffectBasePoints: 70},
+		},
+	})
+	totals, rate := "Restores $o1 health and $o2 mana over $d.", "Restores $s2 mana per $t2 sec."
+	compileCase(t, provider, 2639, totals, nil, player{}, "Restores 400 health and 280 mana over 20 sec.")
+	compileCase(t, provider, 2639, rate, nil, player{}, "Restores 70 mana per 5 sec.")
+	renderTooltipTest(t, provider, 2639, totals, "Restores 400 health and 280 mana over 20s.")
+	renderTooltipTest(t, provider, 2639, rate, "Restores 70 mana per 5.0 sec.")
+}
+
 func TestCompilePerComboPointList(t *testing.T) {
 	// Expose Armor rank 5: $b is the armor the effect takes per combo point.
 	provider := fixtureProvider(fixtureRow{
