@@ -2,11 +2,16 @@ import { EncounterPicker, SavedEncounter, TargetsPicker } from '@features/encoun
 import { SelectorModal } from '@features/gear/components/SelectorModal';
 import { OpenSelectorModalContext, useSelectorModalState } from '@features/gear/hooks/useSelectorModal';
 import { CustomSection, OtherSettings, PlayerSettings, SavedSettings } from '@features/settings';
+import { splitOtherInputs } from '@features/settings/model/other_inputs';
 import { SETTINGS_GROUPS } from '@features/settings/model/settings_groups';
 import i18n from '@i18n/config';
 import { PresetConfigurationCategory } from '@sim/constants/preset_categories';
-import { useSimHost, useSpecConfig } from '@sim/context/SimHostContext';
+import { usePlayer, useSimHost, useSpecConfig } from '@sim/context/SimHostContext';
 import { useSimReady } from '@sim/hooks/useSimReady';
+import { useStoreField } from '@sim/hooks/useStoreField';
+import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
+import type { Player } from '@sim/player/player';
+import type { InputConfig } from '@sim/spec_config';
 import { ContentBlock } from '@ui-kit/ContentBlock';
 import { TabPanelColumns } from '@ui-kit/TabPanelColumns';
 
@@ -35,10 +40,23 @@ export const EncounterPresets = () => (
 	</>
 );
 
+// The tank inputs a spec lists, at least one of them, as a block that shows while one of its rows does.
+const TankSettings = ({ inputs }: { inputs: ReadonlyArray<InputConfig<Player<any>>> }) => {
+	const player = usePlayer();
+	const fields = inputs.flatMap(input => input.storeField ?? []);
+	const shown = useStoreSubscribe(useStoreField(fields)!, () => inputs.some(input => !input.showWhen || input.showWhen(player)));
+	if (!shown) return null;
+	return (
+		<ContentBlock rootDataAttributes={{ 'data-block': 'tank-settings' }} config={{ header: { title: i18n.t('settings_tab.tank.title') } }}>
+			<OtherSettings inputs={inputs} itemSlots={[]} />
+		</ContentBlock>
+	);
+};
+
 /**
  * The character besides its gear and talents, and the fight: the player, the spec's own sections and its other settings
  * in one column, and the encounter across the other two with its targets, each one's level, mob type and defenses,
- * under it. A gear planner runs no encounter, so it shows the character alone.
+ * and the tank inputs under it. A gear planner runs no encounter, so it shows the character alone.
  */
 export const SettingsTabBody = () => {
 	const host = useSimHost();
@@ -46,7 +64,8 @@ export const SettingsTabBody = () => {
 	const ready = useSimReady();
 
 	const itemSwapSlots = config.itemSwapSlots || [];
-	const hasOtherSettings = config.otherInputs.inputs.length > 0 || itemSwapSlots.length > 0;
+	const { other, encounter } = splitOtherInputs(config.otherInputs.inputs);
+	const hasOtherSettings = other.length > 0 || itemSwapSlots.length > 0;
 	const selector = useSelectorModalState();
 	// With simulation disabled, only sections that change the character's stats are shown.
 	const gearPlanner = host.simDisabled;
@@ -70,7 +89,7 @@ export const SettingsTabBody = () => {
 								<ContentBlock
 									rootDataAttributes={{ 'data-block': 'other-settings' }}
 									config={{ header: { title: i18n.t('settings_tab.other.title') } }}>
-									<OtherSettings inputs={config.otherInputs.inputs} itemSlots={itemSwapSlots} />
+									<OtherSettings inputs={other} itemSlots={itemSwapSlots} />
 								</ContentBlock>
 							)}
 						</>
@@ -91,6 +110,7 @@ export const SettingsTabBody = () => {
 									config={{ header: { title: i18n.t('settings_tab.encounter.groups.targets') } }}>
 									<TargetsPicker encounter={host.sim.encounter} />
 								</ContentBlock>
+								{encounter.length > 0 && <TankSettings inputs={encounter} />}
 							</>
 						)}
 					</TabPanelColumns.Col>

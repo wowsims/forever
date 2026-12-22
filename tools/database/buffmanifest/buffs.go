@@ -387,7 +387,7 @@ var Party = []BuffSpec{
 		Field:  "retribution_aura_spell_power",
 		Kind:   KindFlag,
 		Proto:  ProtoDouble,
-		Reason: "the Holy spell power of the paladin providing Retribution Aura, which driveRetributionAura scales the damage with; a sim input with no spell source, rendered under Other Inputs.",
+		Reason: "the Holy spell power of the paladin providing Retribution Aura, which driveRetributionAura scales the damage with; a sim input with no spell source, rendered under its own buff.",
 	},
 	{
 		Field:          "concentration_aura",
@@ -584,7 +584,7 @@ var Individual = []BuffSpec{
 		Field:  "thorns_spell_power",
 		Kind:   KindFlag,
 		Proto:  ProtoDouble,
-		Reason: "the Nature spell power of the druid providing Thorns, which driveThorns scales the damage with; a sim input with no spell source, rendered under Other Inputs.",
+		Reason: "the Nature spell power of the druid providing Thorns, which driveThorns scales the damage with; a sim input with no spell source, rendered under its own buff.",
 	},
 }
 

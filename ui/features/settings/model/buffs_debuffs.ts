@@ -6,6 +6,7 @@ import { DEBUFF_ITEM_IDS } from '@sim/proto/buff_items';
 import { Party } from '@sim/raid/party';
 
 import * as Generated from './buffs_debuffs_auto_gen';
+import { RetributionAuraSpellPower, ThornsSpellPower } from './other_inputs';
 import { IconPickerStatOption, inDisplayOrder, StatOptionGroup, statOptionGroup } from './stat_options';
 
 // Every buff the game files resolve to a spell has its input generated from the manifest;
@@ -60,7 +61,7 @@ export const RetributionAura = makeBooleanPartyBuffInput({
 	fieldName: 'retributionAura',
 	label: 'Retribution Aura',
 	// A damage shield only matters on the unit being hit, so only tanks get to pick it. The spell
-	// power it scales with is the RetributionAuraSpellPower other-input, shown under the same rule.
+	// power it scales with is the RetributionAuraSpellPower input under its row, shown under the same rule.
 	showWhen: (party: Party) => !!party.getPlayer(0)?.getPlayerSpec().isTankSpec,
 });
 
@@ -81,6 +82,7 @@ export const PARTY_BUFFS_CONFIG = inDisplayOrder(Generated.GENERATED_PARTY_BUFFS
 		config: RetributionAura,
 		stats: [Stat.StatDefenseRating],
 		ownerClass: Class.ClassPaladin,
+		input: RetributionAuraSpellPower,
 	},
 	Generated.ConcentrationAura,
 	Generated.DarkInspiration,
@@ -94,8 +96,12 @@ export const PARTY_BUFFS_CONFIG = inDisplayOrder(Generated.GENERATED_PARTY_BUFFS
 	Generated.StoneskinTotem,
 ]);
 
+const IndividualBuffOptions = Generated.GENERATED_INDIVIDUAL_BUFFS_CONFIG.map(option =>
+	option.config === Generated.Thorns ? { ...option, input: ThornsSpellPower } : option,
+);
+
 export const BUFFS_CONFIG = inDisplayOrder(
-	[...Generated.GENERATED_RAID_BUFFS_CONFIG, BattleShoutOption, ...Generated.GENERATED_INDIVIDUAL_BUFFS_CONFIG],
+	[...Generated.GENERATED_RAID_BUFFS_CONFIG, BattleShoutOption, ...IndividualBuffOptions],
 	[
 		strongestOf(i18n.t('settings_tab.raid_buffs.intellect'), [Generated.ArcaneIntellect, Generated.CampIncenseCandle]),
 		strongestOf(i18n.t('settings_tab.raid_buffs.stats_percent'), [Generated.GreaterBlessingOfKings, Generated.CampFishBowl]),

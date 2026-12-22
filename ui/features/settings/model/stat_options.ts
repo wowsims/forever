@@ -5,7 +5,7 @@ import { Class, Stat } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { Player } from '@sim/player/player';
 import { UnitStat } from '@sim/proto/stats';
-import type { IndividualSimUIConfig } from '@sim/spec_config';
+import type { IndividualSimUIConfig, InputConfig } from '@sim/spec_config';
 
 export interface StatOption {
 	stats: Array<Stat>;
@@ -17,7 +17,10 @@ export interface PickerStatOption<ConfigType> extends StatOption {
 	config: ConfigType;
 }
 
-export interface IconPickerStatOption extends PickerStatOption<IconPickerConfig<Player<any>, any>> {}
+export interface IconPickerStatOption extends PickerStatOption<IconPickerConfig<Player<any>, any>> {
+	// A setting of the buff's own, such as its caster's spell power, shown under its row. A group's member does not show it.
+	input?: InputConfig<Player<any>>;
+}
 
 export interface MultiIconPickerStatOption extends PickerStatOption<MultiIconPickerConfig<Player<any>>> {
 	// For a group of buffs that do not stack, the rows its inputs come from, in the same order: each keeps its own stat

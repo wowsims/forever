@@ -1,8 +1,18 @@
-import { BattleShout, BUFFS_CONFIG, DEBUFFS_CONFIG, GreaterBlessingOfWisdom, ManaTideTotem } from '@features/settings/model/buffs_debuffs';
+import {
+	BattleShout,
+	BUFFS_CONFIG,
+	DEBUFFS_CONFIG,
+	GreaterBlessingOfWisdom,
+	ManaTideTotem,
+	PARTY_BUFFS_CONFIG,
+	RetributionAura,
+	Thorns,
+} from '@features/settings/model/buffs_debuffs';
+import { RetributionAuraSpellPower, ThornsSpellPower } from '@features/settings/model/other_inputs';
 import { isMultiIconOption } from '@features/settings/model/stat_options';
 import { APLRotation } from '@generated/proto/apl';
 import { Debuffs, RaidBuffs } from '@generated/proto/buffs';
-import { Stat } from '@generated/proto/common';
+import { Spec, Stat } from '@generated/proto/common';
 import { ActionId } from '@sim/proto/action_id';
 import { UnitStat } from '@sim/proto/stats';
 import { renderWithHost } from '@testing/react';
@@ -93,5 +103,23 @@ describe('StatOptionRows', () => {
 		for (let count = 1; count < 4; count++) await userEvent.click(more);
 		expect(player.getParty()!.getBuffs().manaTideTotems).toBe(4);
 		expect((more as HTMLButtonElement).disabled).toBe(true);
+	});
+
+	it("shows a tank the caster's spell power beside Thorns and Retribution Aura while each is on", async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC, spec: Spec.SpecProtectionWarrior });
+		fillNames();
+		const damageShields = [...BUFFS_CONFIG, ...PARTY_BUFFS_CONFIG].filter(option => option.config === Thorns || option.config === RetributionAura);
+		renderWithHost(<StatOptionRows options={damageShields} />, host as unknown as Record<string, unknown>);
+		const thorns = await screen.findByRole('switch', { name: 'Thorns' });
+		expect(screen.queryByRole('textbox')).toBeNull();
+
+		await userEvent.click(thorns);
+		expect(screen.queryByLabelText(RetributionAuraSpellPower.label)).toBeNull();
+		await userEvent.type(screen.getByLabelText(ThornsSpellPower.label), '100');
+		await userEvent.click(screen.getByRole('switch', { name: 'Retribution Aura' }));
+		await userEvent.type(screen.getByLabelText(RetributionAuraSpellPower.label), '200');
+		await userEvent.tab();
+
+		expect([player.getBuffs().thornsSpellPower, player.getParty()!.getBuffs().retributionAuraSpellPower]).toEqual([100, 200]);
 	});
 });

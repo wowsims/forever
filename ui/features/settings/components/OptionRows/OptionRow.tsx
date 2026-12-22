@@ -20,6 +20,9 @@ export interface OptionIconProps {
 	className?: string;
 }
 
+// As high as the list beside it. With a corner badge the swatch sits in a box that takes these classes, and fills it.
+const ICON_SIZE = clsx('size-(--control-sm-height) min-w-(--control-sm-height) *:first:size-full *:first:min-w-0');
+
 /**
  * An option's icon, as the classic pickers draw it. Hovering it opens the spell's or the item's tooltip, a press on it
  * goes nowhere, and its corner badges say what overwrites the pick or why it is kept.
@@ -31,7 +34,7 @@ export const OptionIcon = ({ icon, active, overwritten, kept, linked = true, cla
 		navigate={false}
 		aria-label={icon?.name || undefined}
 		active={active}
-		className={clsx(!active && 'grayscale', className)}
+		className={clsx(ICON_SIZE, !active && 'grayscale', className)}
 		keptTooltip={kept}
 		overwrittenTooltip={overwritten?.overwrittenTooltip}
 		overwrittenPartly={overwritten?.overwrittenPartly}

@@ -267,17 +267,14 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 	}
 
 	applyDefaultConfigOptions(config: IndividualSimUIConfig<SpecType>): IndividualSimUIConfig<SpecType> {
-		config.otherInputs.inputs = [
-			...(this.player.getPlayerSpec().isTankSpec ? [OtherInputs.RetributionAuraSpellPower, OtherInputs.ThornsSpellPower] : []),
-			// Every page with an Input Delay or a Channel Clip Delay also takes its slowest one, which makes it a range.
-			...config.otherInputs.inputs.flatMap(input =>
-				input === OtherInputs.InputDelay
-					? [input, OtherInputs.InputDelayMax]
-					: input === OtherInputs.ChannelClipDelay
-						? [input, OtherInputs.ChannelClipDelayMax]
-						: [input],
-			),
-		];
+		// Every page with an Input Delay or a Channel Clip Delay also takes its slowest one, which makes it a range.
+		config.otherInputs.inputs = config.otherInputs.inputs.flatMap(input =>
+			input === OtherInputs.InputDelay
+				? [input, OtherInputs.InputDelayMax]
+				: input === OtherInputs.ChannelClipDelay
+					? [input, OtherInputs.ChannelClipDelayMax]
+					: [input],
+		);
 
 		return config;
 	}

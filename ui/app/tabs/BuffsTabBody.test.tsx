@@ -1,24 +1,25 @@
+import * as OtherInputs from '@features/settings/model/other_inputs';
 import type { RenderableStatOptions } from '@features/settings/model/stat_options';
 import { withSelection } from '@features/stat-filters/model/stat_filters';
 import { APLRotation } from '@generated/proto/apl';
 import { PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
-import { Stat } from '@generated/proto/common';
+import { Spec, Stat } from '@generated/proto/common';
 import { UnitStat } from '@sim/proto/stats';
 import { renderWithHost } from '@testing/react';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
-// Everything the tabs mount besides the buff and debuff sections and the Settings tab's custom sections. None of it is
-// under test here.
+// Everything the tabs mount besides the buff and debuff sections, the Settings tab's custom sections and its other inputs.
+// None of it is under test here.
 vi.mock('@features/gear/components/SelectorModal', () => ({ SelectorModal: () => null }));
 vi.mock('../PresetConfigurationPicker', () => ({ PresetConfigurationPicker: () => null }));
 vi.mock('@sim/hooks/useSimReady', () => ({ useSimReady: () => true }));
 vi.mock('@features/encounter', () => ({ EncounterPicker: () => null, SavedEncounter: () => null, TargetsPicker: () => null }));
-vi.mock('@features/settings', () => ({
+vi.mock('@features/settings', async () => ({
 	BuffSection: ({ section, empty, filter, children }: { section: string; empty: boolean; filter?: ReactNode; children: ReactNode }) => (
 		<section data-section={section} data-empty={empty}>
 			{filter}
@@ -32,7 +33,7 @@ vi.mock('@features/settings', () => ({
 	ConsumesFilters: () => null,
 	ConsumesPicker: () => null,
 	CustomSection: ({ section }: { section: { id: string } }) => <section data-custom-section={section.id} />,
-	OtherSettings: () => null,
+	OtherSettings: (await import('@features/settings/components/OtherSettings')).OtherSettings,
 	PlayerSettings: () => null,
 	SavedSettings: () => null,
 }));
@@ -49,7 +50,7 @@ const SPEC = {
 	epStats: [Stat.StatAttackPower, Stat.StatStamina],
 	includeBuffDebuffInputs: [] as unknown[],
 	excludeBuffDebuffInputs: [] as unknown[],
-	otherInputs: { inputs: [] },
+	otherInputs: { inputs: [] as unknown[] },
 	encounterPicker: { showExecuteProportion: false },
 };
 
@@ -59,9 +60,10 @@ const setup = async (
 	overrides: Partial<typeof SPEC> & { sections?: Array<{ id: string; title: string }> } = {},
 	simDisabled = false,
 	body = <BuffsTabBody />,
+	spec = Spec.SpecDpsWarrior,
 ) => {
 	const config = { ...SPEC, ...overrides };
-	const { sim, player } = await makeIndividualSim({ config });
+	const { sim, player } = await makeIndividualSim({ config, spec });
 	rendered = [];
 	renderWithHost(body, { sim, player, individualConfig: config, simDisabled, getStorageKey: (keyPart: string) => `test${keyPart}` });
 	return { sim, player };
@@ -148,6 +150,48 @@ describe('SettingsTabBody custom sections', () => {
 		await setup({ sections }, true, <SettingsTabBody />);
 
 		expect(customSections()).toEqual([]);
+	});
+});
+
+describe('SettingsTabBody tank inputs', () => {
+	const TANK_INPUTS = [
+		OtherInputs.TankAssignment,
+		OtherInputs.InspirationUptime,
+		OtherInputs.IncomingHps,
+		OtherInputs.HealingCadence,
+		OtherInputs.HealingCadenceVariation,
+		OtherInputs.AbsorbFrac,
+		OtherInputs.BurstWindow,
+		OtherInputs.HpPercentForDefensives,
+	];
+	const PROTECTION_WARRIOR = { otherInputs: { inputs: [OtherInputs.InputDelay, ...TANK_INPUTS, OtherInputs.InFrontOfTarget] } };
+	const HUNTER = { otherInputs: { inputs: [OtherInputs.InputDelay, OtherInputs.TankAssignment] } };
+
+	const block = (name: string) => document.querySelector<HTMLElement>(`[data-block="${name}"]`);
+	const rowsOf = (name: string, inputs: ReadonlyArray<{ label: string }>) =>
+		inputs.filter(input => within(block(name)!).queryAllByLabelText(input.label).length > 0).map(input => input.label);
+
+	it('shows a protection warrior eight tank rows under Encounter and none under Other', async () => {
+		const { sim } = await setup(PROTECTION_WARRIOR, false, <SettingsTabBody />, Spec.SpecProtectionWarrior);
+		act(() => sim.applyDefaults(true, false));
+
+		expect(rowsOf('tank-settings', TANK_INPUTS)).toEqual(TANK_INPUTS.map(input => input.label));
+		expect(rowsOf('other-settings', TANK_INPUTS)).toEqual([]);
+		expect(rowsOf('other-settings', [OtherInputs.InputDelay, OtherInputs.InFrontOfTarget])).toHaveLength(2);
+	});
+
+	it('shows a hunter no Tank block while threat metrics are off', async () => {
+		await setup(HUNTER, false, <SettingsTabBody />, Spec.SpecHunter);
+
+		expect(block('other-settings')).not.toBeNull();
+		expect(block('tank-settings')).toBeNull();
+	});
+
+	it('shows a hunter the Tank Assignment row once threat metrics are on', async () => {
+		const { sim } = await setup(HUNTER, false, <SettingsTabBody />, Spec.SpecHunter);
+		act(() => sim.setShowThreatMetrics(true));
+
+		expect(rowsOf('tank-settings', TANK_INPUTS)).toEqual([OtherInputs.TankAssignment.label]);
 	});
 });
 

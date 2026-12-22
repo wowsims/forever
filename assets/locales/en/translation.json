@@ -1394,6 +1394,9 @@
 			"profession_1": "Profession 1",
 			"profession_2": "Profession 2"
 		},
+		"tank": {
+			"title": "Tank"
+		},
 		"saved_encounters": {
 			"title": "Saved Encounters",
 			"encounter": "Encounter",
