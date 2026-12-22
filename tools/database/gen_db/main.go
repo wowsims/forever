@@ -339,6 +339,7 @@ func main() {
 		AddedEnchants: addedEnchants,
 	})
 	database.RemoveDropsNotInForever(db)
+	database.RemoveOriginalRankGearVendors(db)
 	leftovers := db.Clone()
 	ApplyNonSimmableFilters(leftovers)
 	applyRepSources(leftovers, factionNames)
