@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/getsentry/sentry-go"
+	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/selfupdate"
 )
 
@@ -66,5 +67,23 @@ func TestUpdateError(t *testing.T) {
 				t.Errorf("reported %q, want %q", got, test.want)
 			}
 		})
+	}
+}
+
+func TestSimErrorReportsEachCrashOnce(t *testing.T) {
+	t.Cleanup(reportedCrashes.Clear)
+	transport := &sentry.MockTransport{}
+	if err := sentry.Init(sentry.ClientOptions{Dsn: "https://key@example.com/1", Transport: transport}); err != nil {
+		t.Fatal(err)
+	}
+	for _, message := range []string{
+		"No item with id: 1\nStack Trace:\n0x1", "No item with id: 2\nStack Trace:\n0x2",
+		"a crash\nStack Trace:\n0x1", "a crash\nStack Trace:\n0x2",
+		"another crash",
+	} {
+		SimError(&proto.ErrorOutcome{Message: message})
+	}
+	if got := len(transport.Events()); got != 3 {
+		t.Errorf("%d reports, want 3: the unknown items, a crash and another crash", got)
 	}
 }

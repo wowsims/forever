@@ -16,12 +16,15 @@ export const REACT_ROOT_OPTIONS: RootOptions = {
 // The function a recovered panic came from, in the stack trace the sim appends to its message.
 const PANICKED_IN = /\npanic\([\s\S]*?\n(github\.com\/wowsims\/forever\/[^\n]+)\(/;
 
+// Each unknown item is the same crash.
+const UNKNOWN_ITEM = /^(No item with id): \d+/;
+
 /** Reports a sim's crash. In the binary its server reports it instead. */
 export const reportSimError = (error: Error, rngSeed: number) => {
 	if (IS_NATIVE) return;
 	// Every sim crash is thrown from the same few lines here, so the message groups them, as SimError in
 	// sim/errorreport/errorreport.go does.
-	const fingerprint = ['sim', error.message.split('\n')[0]];
+	const fingerprint = ['sim', error.message.split('\n')[0].replace(UNKNOWN_ITEM, '$1')];
 	const panickedIn = PANICKED_IN.exec(error.message)?.[1];
 	if (panickedIn) fingerprint.push(panickedIn);
 	captureException(error, { tags: { component: 'sim' }, contexts: { sim: { rngSeed } }, fingerprint });
