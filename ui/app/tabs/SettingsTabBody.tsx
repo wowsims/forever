@@ -121,7 +121,8 @@ const CharacterBlocks = () => {
 	);
 };
 
-// The fight, and beside it its targets, each one's level, mob type and defenses, with the tank inputs under them.
+// The fight, and beside it the tank inputs over its targets, each one's level, mob type and defenses.
+// The tank inputs come first, so a long list of targets does not push them down the page.
 const EncounterBlocks = () => {
 	const host = useSimHost();
 	const config = useSpecConfig();
@@ -133,12 +134,12 @@ const EncounterBlocks = () => {
 				<EncounterPicker />
 			</ContentBlock>
 			<TabPanelColumns.Col>
+				{encounter.length > 0 && <TankSettings inputs={encounter} />}
 				<ContentBlock
 					rootDataAttributes={{ 'data-block': 'targets-settings' }}
 					config={{ header: { title: i18n.t('settings_tab.encounter.groups.targets') } }}>
 					<TargetsPicker encounter={host.sim.encounter} />
 				</ContentBlock>
-				{encounter.length > 0 && <TankSettings inputs={encounter} />}
 			</TabPanelColumns.Col>
 		</>
 	);

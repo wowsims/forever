@@ -22,10 +22,6 @@
 			@apply border-primary bg-surface;
 			box-shadow: inset 0 calc(--spacing(1) * -1) 0 var(--color-primary);
 
-			& .ui-settings-card-title {
-				@apply text-primary;
-			}
-
 			& .ui-settings-card-tag {
 				@apply border-primary text-foreground;
 			}

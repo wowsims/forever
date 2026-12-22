@@ -228,6 +228,14 @@ describe('SettingsTabBody tank inputs', () => {
 		expect(rowsOf('other-settings', [OtherInputs.InputDelay, OtherInputs.InFrontOfTarget])).toHaveLength(2);
 	});
 
+	it('puts the Tank block over the targets, in their column', async () => {
+		const { sim } = await setup(PROTECTION_WARRIOR, false, Spec.SpecProtectionWarrior);
+		await openCard('Encounter');
+		act(() => sim.applyDefaults(true, false));
+
+		expect(block('tank-settings')!.nextElementSibling).toBe(block('targets-settings'));
+	});
+
 	it('shows a hunter no Tank block while threat metrics are off', async () => {
 		await setup(HUNTER, false, Spec.SpecHunter);
 		await openCard('Encounter');
