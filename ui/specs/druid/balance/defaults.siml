@@ -12,7 +12,7 @@ settings:
   innervate_target none
 
 gear:
-  head       starsong_circlet + arcanum_of_focus
+  head       starsong_circlet + arcanum_of_rapidity
   neck       kings_covenant + necklace_spell_power
   shoulder   deepburn_mantle
   back       decayers_drape
@@ -20,7 +20,7 @@ gear:
   wrist      bracers_of_the_unmade_king + bracer_greater_spellpower
   hands      songwood_grasps + gloves_arcane_power
   waist      belt_of_the_archmage
-  legs       miststalker_leggings + arcanum_of_focus
+  legs       miststalker_leggings + arcanum_of_rapidity
   feet       summitrider_footpads + mystic_rugged_armor_kit
   finger1    brilliant_watchers_signet_ilvl65
   finger2    signet_of_darkhallow
