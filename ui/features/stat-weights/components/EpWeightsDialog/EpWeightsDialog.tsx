@@ -15,6 +15,7 @@ import { useUiStore } from '@sim/hooks/useUiStore';
 import { EVERY_SPEC_STATS, Stats, UnitStat } from '@sim/proto/stats';
 import { precisionRunnable } from '@sim/settings/precision';
 import { STAT_WEIGHTS_PRECISION_DEFAULTS, type StatWeightActionSettings } from '@sim/settings/stat_weight_settings';
+import { SimError } from '@sim/sim';
 import { subscribeAll, subscribePlayerField, subscribeStatWeightsChange } from '@sim/state/subscriptions';
 import { distinct } from '@sim/utils/collections';
 import { timeRemainingAtRate } from '@sim/utils/math';
@@ -34,6 +35,7 @@ import { toastManager } from '@ui-kit/Toast';
 import { Tooltip } from '@ui-kit/Tooltip';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
+import { reportSimError } from '../../../../tracking/sentry';
 import { trackEvent, trackSimOutcome } from '../../../../tracking/utils';
 import {
 	calculateEp,
@@ -284,6 +286,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 			}
 		} catch (error: any) {
 			console.error(error);
+			if (error instanceof SimError) reportSimError(error, sim.getLastUsedRngSeed());
 			outcome = 'error';
 			failure = String(error?.message ?? error);
 			toastManager.add({

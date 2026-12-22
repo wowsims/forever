@@ -86,8 +86,10 @@ change.
   channels (`RatingChannels.ChannelHasEPFallback`). The UI sends those channels as `ReforgeOptimizeRequest.ep_channels`
   (`epChannelsOf`, `Player.getEpChannels`), so melee and ranged haste are worth nothing to a spec that shows spell haste
   alone. Flat weapon damage counts as the hand's DPS at the weapon's speed, and as the same damage on the hand's average
-  hit. The cap coefficients push the raw stat delta through the baseline's stat dependency manager (`resolveStatDelta`),
-  so Agility counts toward Crit% and Dodge%.
+  hit. A Feral druid's main hand counts it at the form's speed, 1 in Cat Form and 2.5 in Bear Form. The paw swings at
+  that speed whatever the weapon. Go reads it from the baseline's `PseudoStatMainHandWeaponSpeed`, the UI from the spec's
+  `formSwingSpeed`. The cap coefficients push the raw stat delta through the baseline's stat dependency manager
+  (`resolveStatDelta`), so Agility counts toward Crit% and Dodge%.
 - A rating stat's EP is stored per rating point, and the model, presets and `Stats.computeEP` read it in that unit. The
   UI shows and takes it per 1%, through `UnitStat.storedEpToShown` and `shownEpToStored` (`ui/sim/proto/stats.ts`).
   Defense rating buys skill and has no percent, so its EP stays per point. A percent pseudo-stat's EP is stored and

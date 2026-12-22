@@ -24,6 +24,8 @@ Then unzip the downloaded file, then open the unzipped file to open the sim in y
 
 Alternatively, you can choose from a specific relase on the [Releases](https://github.com/wowsims/forever/releases) page and click the suitable link under "Assets"
 
+The site, the downloaded sim and `wowsimcli` send crash reports, failed updates, logged warnings and errors, and a sample of timings to [Sentry](https://sentry.io). They leave out your sim links and your IP address. To turn this off for the downloaded sim and `wowsimcli`, set the environment variable `DO_NOT_TRACK=1` before you start them.
+
 ## Documentation
 
 - [Installation Guide](docs/installation.md): Node 26 (`.nvmrc`), Go 1.27 (`go.mod`), then `npm install` and `make setup`

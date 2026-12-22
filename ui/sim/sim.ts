@@ -799,6 +799,8 @@ export class Sim {
 			});
 			const result = await this.workerPool.reforgeOptimizeAsync(request, signals);
 			if (result.error) {
+				// A SimError is a crash, which an abort is not.
+				if (result.error.type == ErrorOutcomeType.ErrorOutcomeAborted) throw new Error(result.error.message);
 				throw new SimError(result.error.message);
 			}
 			return result;

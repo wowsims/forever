@@ -12,6 +12,7 @@ import { generateRequestId } from '@sim/workers/worker_pool';
 import { toastManager } from '@ui-kit/Toast';
 import { SimRequest } from '@worker/types';
 
+import { reportSimError } from '../../../tracking/sentry';
 import { trackEvent, trackSimOutcome } from '../../../tracking/utils';
 import { SERIES_SLOT_COUNT } from './colors';
 import {
@@ -182,6 +183,7 @@ export function runStatSweep({ sim, specId }: StatSweepDeps, args: StatSweepArgs
 			}
 		} catch (error: any) {
 			console.error(error);
+			if (error instanceof SimError) reportSimError(error, sim.getLastUsedRngSeed());
 			failure = String(error?.message ?? error);
 			toastManager.add({ variant: 'error', body: error?.message || 'Something went wrong running the stat sweep.' });
 		}

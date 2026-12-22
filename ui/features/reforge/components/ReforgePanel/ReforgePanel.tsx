@@ -5,6 +5,7 @@ import i18n from '@i18n/config';
 import { useSimHost } from '@sim/context/SimHostContext';
 import { useSimRun } from '@sim/hooks/useSimRun';
 import type { EquippedItem } from '@sim/proto/equipped_item';
+import { SimError } from '@sim/sim';
 import { SimRunKind } from '@sim/state/sim_store';
 import { isDevMode } from '@sim/utils/env';
 import { Button } from '@ui-kit/Button';
@@ -15,6 +16,7 @@ import { toastManager, type ToastOptions } from '@ui-kit/Toast';
 import { Tooltip, tooltipAnchorProps, type TooltipRefProps } from '@ui-kit/Tooltip';
 import { type ReactNode, useCallback, useId, useRef, useState } from 'react';
 
+import { reportSimError } from '../../../../tracking/sentry';
 import { trackEvent, trackPageView } from '../../../../tracking/utils';
 import { useReforgeField } from '../../hooks/useReforgeField';
 import { ReforgeDoneToast } from './ReforgeDoneToast';
@@ -92,23 +94,25 @@ export const ReforgePanel = ({ model, options }: ReforgePanelProps) => {
 	const onReforgeError = useCallback(
 		(error: unknown) => {
 			if (isDevMode()) console.log(error);
+			if (error instanceof SimError) reportSimError(error, sim.getLastUsedRngSeed());
+			const reason = String(error).replace('[USER_ERROR] ', '');
 			// The gear is left as the optimizer set it. Only the derived stats are recomputed from the
 			// gear the run started with.
 			if (model.previousGear) void model.updateGear(model.previousGear);
-			trackEvent({ action: 'settings', category: 'reforging', label: 'suggest_error', value: String(error) });
+			trackEvent({ action: 'settings', category: 'reforging', label: 'suggest_error', value: reason });
 
 			showToast(
 				<>
 					{i18n.t('sidebar.buttons.suggest_reforges.reforge_optimization_failed')}
 					<p />
 					<p>
-						<b>{i18n.t('sidebar.buttons.suggest_reforges.failure_reason')}</b> <i>{String(error)}</i>
+						<b>{i18n.t('sidebar.buttons.suggest_reforges.failure_reason')}</b> <i>{reason}</i>
 					</p>
 				</>,
 				{ variant: 'error', delay: 10000 },
 			);
 		},
-		[model, showToast],
+		[model, sim, showToast],
 	);
 
 	const onReforgeFinally = useCallback(() => {
