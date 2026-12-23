@@ -23,6 +23,9 @@ const USER_ERROR = '[USER_ERROR]';
 // A crypto wallet extension rejects with a plain object, which names no script. We reject with an Error.
 const WALLET_ERROR = 'Object captured as promise rejection with keys: code, message';
 
+// An ad blocker blocks the analytics script's requests, and each then fails.
+const BLOCKED_ANALYTICS = 'google-analytics.com';
+
 // The scripts of extensions and injected page scripts throw on the page too. Ours are the files under the base URL, and
 // the sim is wasm.
 const OWN_FILES = location.origin + import.meta.env.BASE_URL;
@@ -45,7 +48,7 @@ const start = (dsn: string) =>
 		environment: ENVIRONMENT,
 		release: BUILD_INFO.commit || undefined,
 		// Errors carry the tags. Spans and logs carry only the attributes.
-		initialScope: { tags: LABELS, attributes: LABELS },
+		initialScope: { tags: LABELS, attributes: LABELS, contexts: { device: { processor_count: navigator.hardwareConcurrency } } },
 		// A sim link holds the whole setup in the URL's hash. `urlQueryParams: false` drops the query and the hash from
 		// every URL the SDK collects, for events, breadcrumbs, spans and logs.
 		dataCollection: { userInfo: false, cookies: false, httpBodies: [], urlQueryParams: false },
@@ -57,7 +60,7 @@ const start = (dsn: string) =>
 			return isForeign(event) ? null : event;
 		},
 		// A native page loses its server when the user closes the sim, and each request then fails.
-		ignoreErrors: [USER_ERROR, WALLET_ERROR, ...(IS_NATIVE ? [/^(Failed to fetch|NetworkError when attempting|Load failed)/] : [])],
+		ignoreErrors: [USER_ERROR, WALLET_ERROR, BLOCKED_ANALYTICS, ...(IS_NATIVE ? [/^(Failed to fetch|NetworkError when attempting|Load failed)/] : [])],
 		// `ignoreErrors` reads events only.
 		beforeSendLog: log => (String(log.message).includes(USER_ERROR) ? null : log),
 		beforeBreadcrumb: crumb => (isArmoryUrl(crumb.data?.url) || crumb.message?.includes(USER_ERROR) ? null : crumb),
