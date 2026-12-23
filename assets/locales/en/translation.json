@@ -4386,7 +4386,7 @@
 				"main": "MH",
 				"off": "OH"
 			},
-			"melee_crit_cap": "Melee Crit Cap",
+			"melee_crit_cap": "White hit crit cap",
 			"spell_piercing_too_low": "Spell Piercing first cancels the target's resistance. You need at least {{min}} beyond that before it adds bonus damage.",
 			"weapon_skill": "Weapon Skill",
 			"versus": {
@@ -4435,14 +4435,18 @@
 				"eWS": "eWS:"
 			},
 			"attack_table": {
-				"glancing": "Glancing:",
-				"suppression": "Suppression:",
-				"to_hit_cap": "To Hit Cap:",
-				"to_exp_cap": "To Exp Cap:",
-				"block": "Block:",
-				"spec_offsets": "Spec Offsets:",
-				"final_crit_cap": "Final Crit Cap:",
-				"can_raise_by": "Can Raise By:"
+				"description": "Crit above this cap does nothing for main hand white hits. Abilities are not affected.",
+				"over_cap": "{{amount}} of your crit does nothing for main hand white hits. Abilities are unaffected and still gain from your crit.",
+				"white_hits": "Main hand white hits",
+				"glancing": "Glancing",
+				"miss": "Miss",
+				"dodge_parry": "Dodge and parry",
+				"block": "Block",
+				"proc_crit": "Crit from procs",
+				"suppression": "Suppression",
+				"cap": "Cap",
+				"your_crit": "Your crit",
+				"can_raise_by": "Hit and expertise raise this cap, by up to {{amount}}."
 			},
 			"crit_cap": {
 				"exact": "Exact",

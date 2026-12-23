@@ -83,7 +83,9 @@ their developers move them. `core.GetAplRotation` and `core.GetGearSet` read an 
 is there and the JSON otherwise. To move a spec, print each JSON file with
 `go run --tags=with_db ./cmd/wowsimcli siml print -kind apl|gear|siml -spec <field>`. Check it with `siml verify`.
 Write the spec's `defaults.siml` as the hunter's is written. If a build turns item swap on, pass its swap set as the
-`itemSwap` option of `PresetUtils.makePresetBuildFromSiml` (`ui/specs/paladin/retribution/presets.ts`).
+`itemSwap` option of `PresetUtils.makePresetBuildFromSiml`. If it loads a swap set with item swap off, add the set and
+`enableItemSwap: false` to the built preset's `settings.playerOptions`, since the helper drops `enableItemSwap`
+(`HolyShockSettings` in `ui/specs/paladin/retribution/presets.ts`).
 `enable_item_swap` is a `gear:` entry. A build that uses its gear set's file cannot write `gear:` again.
 
 - `apls/<name>.apl.siml` holds a rotation. It opens with `siml 1` and `spec <field>`, the spec's field in the `spec`
