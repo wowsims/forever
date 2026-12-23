@@ -1,6 +1,7 @@
 import {
 	Class,
 	ConsumableType,
+	ConsumesSpec,
 	CreatureFamily,
 	HandType,
 	ItemSlot,
@@ -34,6 +35,7 @@ import {
 	orderedByEp,
 	relevanceFor,
 	relevantConsumableIds,
+	withoutUnfitImbues,
 } from './consumables';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
@@ -210,6 +212,26 @@ describe('handTakesImbue', () => {
 
 	it('takes nothing on an empty hand', () => {
 		expect(handTakesImbue(oil, undefined)).toBe(false);
+	});
+
+	it('decides for each hand on its own which imbues withoutUnfitImbues leaves out', () => {
+		const imbues = new Map([
+			[1, sharpeningStone],
+			[2, coating],
+		]);
+		const held = new Map([
+			[ItemSlot.ItemSlotMainHand, item(WeaponType.WeaponTypeSword)],
+			[ItemSlot.ItemSlotOffHand, item(WeaponType.WeaponTypeShield, HandType.HandTypeOffHand)],
+		]);
+		const gear = { getEquippedItem: (slot: ItemSlot) => ({ item: held.get(slot) }) } as never;
+		const db = { getConsumable: (id: number) => imbues.get(id) } as never;
+		const imbuesOf = (mh: number, oh: number) => {
+			const consumes = ConsumesSpec.create({ foodId: 9, mhImbueId: mh, ohImbueId: oh, mhWeaponImbueId: mh, ohWeaponImbueId: oh });
+			const { foodId, mhImbueId, ohImbueId, mhWeaponImbueId, ohWeaponImbueId } = withoutUnfitImbues(consumes, gear, db);
+			return [foodId, mhImbueId, ohImbueId, mhWeaponImbueId, ohWeaponImbueId];
+		};
+		expect(imbuesOf(1, 2)).toEqual([9, 1, 2, 1, 2]);
+		expect(imbuesOf(2, 1)).toEqual([9, 0, 0, 0, 0]);
 	});
 });
 

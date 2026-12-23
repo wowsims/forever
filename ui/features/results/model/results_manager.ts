@@ -31,7 +31,7 @@ export class SimResultsManager {
 	constructor(sim: Sim) {
 		this.sim = sim;
 		// Built with the manager, before any run, so the first run's start is seen.
-		this.freshness = resultFreshnessTracker(sim.store);
+		this.freshness = resultFreshnessTracker(sim);
 	}
 
 	readonly subscribe = (listener: () => void): (() => void) => {
