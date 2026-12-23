@@ -1,13 +1,14 @@
 // How many target dummies a page starts with: what its defaults.siml says, or the count of a spec that keeps its
-// defaults in TypeScript. And the EP reference stats it starts with.
+// defaults in TypeScript. And the EP reference stats and the item swap it starts with.
 import { APLRotation } from '@generated/proto/apl';
 import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
-import { ConsumesSpec, EquipmentSpec, Spec, Stat } from '@generated/proto/common';
+import { ConsumesSpec, EquipmentSpec, ItemSlot, Spec, Stat } from '@generated/proto/common';
 import { HealingSimSettings, HealingSimSettings_Assignment as HealingAssignment, IndividualSimSettings, SavedTalents } from '@generated/proto/ui';
 import type { Player } from '@sim/player/player';
 import { Stats } from '@sim/proto/stats';
 import type { IndividualSimUIConfig } from '@sim/spec_config';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
+import { swapSet, SWORD, weaponsDatabase } from '@testing/sim/weapons';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { applyIndividualDefaults, defaultRefStats, type DefaultsHost } from './apply_defaults';
@@ -45,7 +46,7 @@ const pageAfterDefaults = async (
 const dummiesAfterDefaults = async (spec: Spec, settings?: IndividualSimSettings, healingSettings?: HealingSimSettings) =>
 	(await pageAfterDefaults(spec, settings, healingSettings)).sim.raid.getTargetDummies();
 
-beforeAll(() => serveDatabase());
+beforeAll(() => serveDatabase(weaponsDatabase()));
 
 describe('defaults from a defaults.siml', () => {
 	it('bring the dummies its raid_buffs: section writes, with no encounter: section', async () => {
@@ -65,6 +66,18 @@ describe('defaults in TypeScript', () => {
 
 	it('bring one tank heal target to a healing spec', async () => {
 		expect(await dummiesAfterDefaults(Spec.SpecHolyPaladin)).toBe(1);
+	});
+});
+
+describe('item swap', () => {
+	it('is off with an empty swap set where the spec has none', async () => {
+		const { player } = await pageAfterDefaults(Spec.SpecDpsWarrior, undefined, undefined, page => {
+			page.itemSwapSettings.setItemSwapSettings(true, page.sim.db.lookupItemSwap(swapSet({ mainHand: SWORD })));
+			expect(page.itemSwapSettings.getItem(ItemSlot.ItemSlotMainHand)?.item.id).toBe(SWORD);
+		});
+
+		expect(player.itemSwapSettings.getEnableItemSwap()).toBe(false);
+		expect(player.itemSwapSettings.getItem(ItemSlot.ItemSlotMainHand)).toBeNull();
 	});
 });
 

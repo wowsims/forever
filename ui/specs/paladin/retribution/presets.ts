@@ -110,8 +110,8 @@ export const UnsealedWrathEpWeights = PresetUtils.makePresetEpWeights(
 const build = (name: string, json: any, options: PresetUtils.PresetBuildOptions): PresetUtils.PresetBuild =>
 	PresetUtils.makePresetBuildFromSiml(name, Spec.SpecRetributionPaladin, json, { rotationType: APLRotationType.TypeSimple, ...options });
 
-export const DefaultBuild = build('Unsealed Wrath', UnsealedWrathBuildJson, { gear: P1UnsealedWrathGearPreset });
-const holyShockBuild = build('Holy Shock', HolyShockBuildJson, { gear: P1HolyShockGearPreset });
+export const DefaultBuild = build('Unsealed Wrath', UnsealedWrathBuildJson, { gear: P1UnsealedWrathGearPreset, epWeights: UnsealedWrathEpWeights });
+const holyShockBuild = build('Holy Shock', HolyShockBuildJson, { gear: P1HolyShockGearPreset, epWeights: HolyShockEpWeights });
 
 export const UnsealedWrathTalents = DefaultBuild.talents!;
 export const HolyShockTalents = holyShockBuild.talents!;

@@ -5,7 +5,7 @@ import { ItemSlot, Spec } from '@generated/proto/common';
 import { makeIndividualSim, serveRealDatabase } from '@testing/sim/individual_sim';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { DefaultBuild, HolyShockBuild, HolyShockItemSwap } from './presets';
+import { DefaultBuild, HolyShockBuild, HolyShockEpWeights, HolyShockItemSwap, UnsealedWrathEpWeights } from './presets';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
@@ -33,12 +33,23 @@ describe('a Retribution build', () => {
 		expect(isBuildActive(build, host)).toBe(true);
 	});
 
-	it('is no longer active once item swap is turned on after Holy Shock loads', async () => {
+	it.each([DefaultBuild, HolyShockBuild])('is no longer active once item swap is turned on after $name loads', async build => {
 		const { player, host } = await makeIndividualSim({ spec: Spec.SpecRetributionPaladin });
 
-		applyBuild(HolyShockBuild, host);
+		applyBuild(build, host);
 		player.itemSwapSettings.setEnableItemSwap(true);
 
-		expect(isBuildActive(HolyShockBuild, host)).toBe(false);
+		expect(isBuildActive(build, host)).toBe(false);
+	});
+
+	it.each([
+		[DefaultBuild, UnsealedWrathEpWeights],
+		[HolyShockBuild, HolyShockEpWeights],
+	])('loads its own EP weights with $name', async (build, preset) => {
+		const { player, host } = await makeIndividualSim({ spec: Spec.SpecRetributionPaladin });
+
+		applyBuild(build, host);
+
+		expect(player.getEpWeights().equals(preset.epWeights)).toBe(true);
 	});
 });
