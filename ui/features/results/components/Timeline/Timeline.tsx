@@ -3,6 +3,7 @@ import { APLRotation } from '@generated/proto/apl';
 import i18n from '@i18n/config';
 import { usePlayer } from '@sim/context/SimHostContext';
 import type { UnitMetrics } from '@sim/proto/sim_result';
+import { omitDeep } from '@sim/utils/collections';
 import { memoLast } from '@sim/utils/misc';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
 import { Icon } from '@ui-kit/Icon';
@@ -42,7 +43,9 @@ export const Timeline = ({ active }: TimelineProps) => {
 		// The editor changes the rotation in place, so its counter in the store is the only sign of an edit.
 		const version = () => simPlayer.sim.store.getState().players[simPlayer.storeKey]?.v.rotation;
 		const compared = memoLast<boolean>();
-		return { rotation, changedSinceRun: () => compared([version()], () => !APLRotation.equals(rotation, simPlayer.getResolvedAplRotation(true))) };
+		// Without the values' uuids: the editor gives new ones to a rotation loaded again.
+		const changed = () => !APLRotation.equals(omitDeep(rotation, ['uuid']), simPlayer.getResolvedAplRotation());
+		return { rotation, changedSinceRun: () => compared([version()], changed) };
 	}, [shown, player, simPlayer]);
 
 	// The unit walk is inside the guard, not beside it: a result the model cannot be built from
