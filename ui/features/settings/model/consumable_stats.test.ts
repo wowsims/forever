@@ -113,7 +113,7 @@ describe('consumableStats', () => {
 	});
 
 	it("names what Gift of Arthas' debuff adds to the damage attackers take", () => {
-		expect(text(GIFT_OF_ARTHAS)).toBe('+10 Shadow Res, attackers take 8 more physical damage per hit');
+		expect(text(GIFT_OF_ARTHAS)).toBe('+8 physical damage taken by attackers, +10 Shadow Res');
 	});
 
 	it('names nothing for an id that is no consumable', () => {

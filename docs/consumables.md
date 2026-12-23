@@ -524,16 +524,16 @@ the panel's Armor. A warrior sees Strength, Agility, Attack Power and the Critic
 sits. The other groups follow the order of their `group_key`:
 
 - A group holding a scroll shares one field with the elixir group of the same name (`CategoryRow`), and a pick there
-  clears the other. A loaded setup can still hold both, and the field names both. A scroll group with no such elixir
-  group, Stamina or Familiar, has a field of its own.
+  clears the other. A loaded setup can still hold both, and the field names both. The Stamina scrolls, with no such
+  elixir group, have a field of their own.
 - A group holding a holiday consumable sits in the Holiday section (Hit food).
 - A group holding a food sits after the food and the chili (Rum).
 - The rest sit at the head of the Miscellaneous section (Zanza).
 
 A field or a section that offers the player nothing hides. In "Flask, Elixirs, & Scrolls" a stat has a field only
-while it holds a pick. The list "Add an elixir or scroll" offers the others, and picking a stat there puts up its
-field. If the database has only one consumable under a `group_name`, the list names that consumable, and picking it
-turns it on (`AddCategoryField`). The level, class and stat filters do not change that count.
+while it holds a pick, and the list "Add an elixir or scroll" puts up the others. If the database has only one
+consumable under a `group_name`, it is an on/off row above that list in place of a field (`byStat`). The level, class
+and stat filters do not change that count.
 
 A pick another overwrites carries a corner badge (`overwrittenTooltips` in
 `ui/features/settings/model/consumables.ts`). Its tooltip has one line per pick or raid buff that outbids it. Each

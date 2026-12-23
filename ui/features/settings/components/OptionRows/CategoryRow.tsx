@@ -1,6 +1,6 @@
 import type { IconEnumPickerConfig } from '@features/inputs/configs';
 import { useIconEnumField } from '@features/inputs/hooks/useIconEnumField';
-import { iconEnumValues, inputPicked, offeredIconEnumValues } from '@features/inputs/icon_input_values';
+import { inputPicked, offeredIconEnumValues } from '@features/inputs/icon_input_values';
 import { keptTooltipOf, overwrittenOf } from '@features/inputs/input';
 import { coveredByBuffs, OVERWRITTEN_PICKER_FIELDS } from '@features/settings/model/consumables';
 import i18n from '@i18n/config';
@@ -139,16 +139,9 @@ export const CategoryRow = (props: CategoryRowProps) => (
 	</>
 );
 
-// The categories with nothing picked that still offer something. `sole` is the option of a category the database has only
-// one for, counted before the filters, so they never change what the list calls it.
+/** The categories with nothing picked that still offer something. */
 const emptyCategories = (player: Player<any>, categories: ReadonlyArray<Category>) =>
-	categories.flatMap(category => {
-		const { configs } = category;
-		const [first] = categoryPicked(player, configs) ? [] : categoryOptions(player, configs);
-		if (!first) return [];
-		const all = configs.flatMap(config => iconEnumValues(config, player).filter(({ value }) => !config.equals(value, config.zeroValue)));
-		return [{ category, sole: all.length === 1 ? first : undefined }];
-	});
+	categories.filter(category => !categoryPicked(player, category.configs) && categoryOptions(player, category.configs).length > 0);
 
 export interface AddCategoryFieldProps {
 	player: Player<any>;
@@ -158,34 +151,16 @@ export interface AddCategoryFieldProps {
 	onAdd: (category: Category) => void;
 }
 
-/**
- * One list of the stats whose `CategoryRow` is not on the page. A pick puts up that stat's own field. A category the
- * database has only one option for goes by that option's name, and picking it turns it on: "Gift of Arthas" says more than
- * "Shadow Resistance".
- */
+/** One list of the stats whose `CategoryRow` is not on the page. A pick puts up that stat's own field. */
 export const AddCategoryField = ({ player, categories, onAdd }: AddCategoryFieldProps) => {
 	useRedrawOn(OVERWRITTEN_PICKER_FIELDS);
 	const empty = emptyCategories(player, categories);
-	const icons = useActionIds(empty.map(({ sole }) => sole?.actionId));
 	if (!empty.length) return null;
-	const where = consumableOrderOf(player);
 	return (
 		<AddSlot
 			label={i18n.t('settings_tab.consumables.add_elixir')}
-			options={empty.map(({ category, sole }, index) =>
-				sole
-					? {
-							label: <OptionName name={icons[index]?.name || category.label} detail={() => statDetail(sole.value, where)} />,
-							icon: icons[index],
-							tooltipAnchor: actionIdTooltipProps(sole.actionId),
-						}
-					: { label: category.label },
-			)}
-			onAdd={index => {
-				const { category, sole } = empty[index];
-				if (sole) pickIn(player, category.configs, sole);
-				else onAdd(category);
-			}}
+			options={empty.map(category => ({ label: category.label }))}
+			onAdd={index => onAdd(empty[index])}
 		/>
 	);
 };

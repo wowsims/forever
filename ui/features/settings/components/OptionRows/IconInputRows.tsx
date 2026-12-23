@@ -1,34 +1,11 @@
-import type { IconEnumPickerConfig, IconPickerConfig } from '@features/inputs/configs';
 import type { IconInputConfig } from '@features/inputs/icon_inputs';
 import type { Player } from '@sim/player/player';
 import { useMemo } from 'react';
 
+import { asToggle } from './as_toggle';
 import { ChoiceRow } from './ChoiceRow';
 import { OptionGrid } from './OptionRow';
 import { ToggleRow } from './ToggleRow';
-
-// An input whose one choice besides none is fixed, such as a pet training trained or not, is on or off: its row writes
-// the choice when on and none when off.
-const asToggle = (config: IconEnumPickerConfig<Player<any>, any>): IconPickerConfig<Player<any>, boolean> | undefined => {
-	if (typeof config.values === 'function' || config.keepWhenHidden) return undefined;
-	const choices = config.values.filter(valueConfig => !config.equals(valueConfig.value, config.zeroValue));
-	if (choices.length !== 1 || !choices[0].actionId) return undefined;
-	const [choice] = choices;
-	return {
-		type: 'icon',
-		id: config.id,
-		label: config.label,
-		labelTooltip: config.labelTooltip,
-		storeField: config.storeField,
-		storeSubscribe: config.storeSubscribe,
-		actionId: choice.actionId!,
-		states: 2,
-		showWhen: player => (!config.showWhen || config.showWhen(player)) && (!choice.showWhen || choice.showWhen(player)),
-		enableWhen: config.enableWhen,
-		getValue: player => !config.equals(config.getValue(player), config.zeroValue),
-		setValue: (player, on) => config.setValue(player, on ? choice.value : config.zeroValue),
-	} as IconPickerConfig<Player<any>, boolean>;
-};
 
 export interface IconInputRowsProps {
 	player: Player<any>;
@@ -41,7 +18,11 @@ export interface IconInputRowsProps {
  * the on/off ones as rows in another.
  */
 export const IconInputRows = ({ player, inputs }: IconInputRowsProps) => {
-	const configs = useMemo(() => inputs.map(config => (config.type === 'icon' ? config : (asToggle(config) ?? config))), [inputs]);
+	// A list read from a function can gain a choice, so it stays one.
+	const configs = useMemo(
+		() => inputs.map(config => (config.type === 'icon' || typeof config.values === 'function' ? config : (asToggle(config, config.values) ?? config))),
+		[inputs],
+	);
 	const choices = configs.flatMap((config, index) => ('values' in config ? [<ChoiceRow key={index} player={player} config={config} labelled />] : []));
 	const toggles = configs.flatMap((config, index) => ('values' in config ? [] : [<ToggleRow key={index} player={player} config={config} />]));
 	return (

@@ -34,13 +34,15 @@ const ELIXIR_OF_GREATER_AGILITY = Consumable.create({
 	groupKey: '29/1',
 	groupName: 'Agility',
 });
+// With a second elixir in its group, Agility is a list, as in the shipped database.
+const ELIXIR_OF_AGILITY = Consumable.create({ ...ELIXIR_OF_GREATER_AGILITY, id: 8949, name: 'Elixir of Agility', lvl: 27 });
 
 // Strength only, so the Intellect raid buff and the Agility elixir are both hidden.
 const viewerStatFilters = StatFilters.create({ buffs: selectionOf(Stat.StatStrength), consumables: selectionOf(Stat.StatStrength) });
 
 const warriorSim = (env = memoryEnv()) => makeIndividualSim({ spec: warrior.spec, config: warrior, env });
 
-beforeAll(() => serveDatabase(UIDatabase.create({ consumables: [ELIXIR_OF_GREATER_AGILITY] })));
+beforeAll(() => serveDatabase(UIDatabase.create({ consumables: [ELIXIR_OF_AGILITY, ELIXIR_OF_GREATER_AGILITY] })));
 
 describe('a shared build', () => {
 	it("arrives picked where the viewer's stat filters hide it, offered as kept, and runs", async () => {

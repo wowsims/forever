@@ -1,4 +1,4 @@
-import { iconEnumPickerShown, iconPickerShown, inputPicked } from '@features/inputs/icon_input_values';
+import { iconEnumPickerShown, iconEnumValues, iconPickerShown, inputPicked } from '@features/inputs/icon_input_values';
 import { coveredByBuffs, OVERWRITTEN_PICKER_FIELDS } from '@features/settings/model/consumables';
 import i18n from '@i18n/config';
 import { usePlayer, useSim } from '@sim/context/SimHostContext';
@@ -17,6 +17,7 @@ import { FieldSection } from '@ui-kit/FieldSection';
 import { Switch } from '@ui-kit/Switch';
 import { type ReactNode, useMemo, useState, useSyncExternalStore } from 'react';
 
+import { asToggle } from '../OptionRows/as_toggle';
 import { AddCategoryField, type Category, categoryOptions, CategoryRow } from '../OptionRows/CategoryRow';
 import { ChoiceRow } from '../OptionRows/ChoiceRow';
 import { AddSlot, OptionGrid, OptionName, statDetail } from '../OptionRows/OptionRow';
@@ -32,9 +33,10 @@ export interface ConsumesPickerProps {
 type Row =
 	| { kind: 'choice'; config: ConsumeConfig; label?: string }
 	// `listed`: offered from the section's add list while it is off, so the row shows only while it is on.
-	| { kind: 'toggle'; config: ConsumeToggle; listed?: boolean }
+	// `slot`: laid out among the section's slots, above their add list.
+	| { kind: 'toggle'; config: ConsumeToggle; listed?: boolean; slot?: boolean }
 	| { kind: 'add-toggle'; toggles: ReadonlyArray<ConsumeToggle> }
-	| { kind: 'category'; configs: ReadonlyArray<ConsumeConfig>; label: string }
+	| ({ kind: 'category' } & Category)
 	| { kind: 'add'; categories: ReadonlyArray<Category> };
 
 // Whether an on/off consumable is offered: shown, and either on or adding something to the buffs and the picks that
@@ -85,8 +87,9 @@ interface SectionProps {
 }
 
 /**
- * A heading over the section's slots and then its on/off consumables, each kind in a grid. The section hides while none
- * of its rows offers anything; the rows stay mounted, as they zero a hidden pick.
+ * A heading over the section's slots, with the on/off consumables laid out among them (`slot`), and then its other on/off
+ * consumables, each in a grid. The section hides while none of its rows offers anything; the rows stay mounted, as they
+ * zero a hidden pick.
  */
 const Section = ({ title, rows, after }: SectionProps) => {
 	const player = usePlayer();
@@ -145,8 +148,9 @@ const Section = ({ title, rows, after }: SectionProps) => {
 				);
 		}
 	};
-	const slots = rows.flatMap((row, index) => (row.kind === 'toggle' ? [] : [render(row, index)]));
-	const toggles = rows.flatMap((row, index) => (row.kind === 'toggle' ? [render(row, index)] : []));
+	const inToggles = (row: Row) => row.kind === 'toggle' && !row.slot;
+	const slots = rows.flatMap((row, index) => (inToggles(row) ? [] : [render(row, index)]));
+	const toggles = rows.flatMap((row, index) => (inToggles(row) ? [render(row, index)] : []));
 	return (
 		<div hidden={!rows.some(row => offers(row, player, covered))}>
 			<FieldSection title={title}>
@@ -158,15 +162,30 @@ const Section = ({ title, rows, after }: SectionProps) => {
 	);
 };
 
+// The elixir or scroll of a slot that has only one, as an on/off consumable. Counted before the filters, so changing one
+// never turns the row into a list.
+const soleToggle = (player: Player<any>, config: ConsumeConfig): ConsumeToggle | undefined => {
+	const toggle = asToggle(config, iconEnumValues(config, player));
+	const consumable = toggle && Database.getSync().getConsumable(toggle.actionId.itemId);
+	return consumable && { ...toggle, consumable };
+};
+
 /**
  * The elixir and scroll slots by the stat they give, in the order the elixirs list them: a field for each stat with a
- * pick, then one list that adds a pick to any other.
+ * pick, then an on/off row for each stat the database has one elixir or scroll of, then one list that adds a pick to any
+ * other.
  */
-const byStat = (configs: ReadonlyArray<ConsumeConfig>): Array<Row> => {
+const byStat = (player: Player<any>, configs: ReadonlyArray<ConsumeConfig>): Array<Row> => {
 	const groups = new Map<string, Array<ConsumeConfig>>();
 	for (const config of configs) pushTo(groups, config.tooltip || i18n.t('settings_tab.consumables.slots.elixir'), config);
-	const categories = [...groups].map(([label, configs]) => ({ label, configs }));
-	return [...categories.map((category): Row => ({ kind: 'category', ...category })), { kind: 'add', categories }];
+	const categories: Array<Category> = [];
+	const toggles: Array<Row> = [];
+	for (const [label, configs] of groups) {
+		const sole = configs.length === 1 ? soleToggle(player, configs[0]) : undefined;
+		if (sole) toggles.push({ kind: 'toggle', config: sole, slot: true });
+		else categories.push({ label, configs });
+	}
+	return [...categories.map((category): Row => ({ kind: 'category', ...category })), ...toggles, { kind: 'add', categories }];
 };
 
 const choice = (config: ConsumeConfig, label?: string): Row => ({ kind: 'choice', config, label });
@@ -181,12 +200,13 @@ const title = (key: string) => i18n.t(`settings_tab.consumables.${key}.title`);
 
 /**
  * Every consumable slot by section. A slot is a field whose list names each option, an on/off consumable a row, and
- * one stat's elixirs and scrolls share a field (`CategoryRow`).
+ * one stat's elixirs and scrolls share a field (`CategoryRow`), or are a row where the stat has only one.
  */
 export const ConsumesPicker = ({ encounterConsumes = true }: ConsumesPickerProps) => {
 	const player = usePlayer() as Player<any>;
 	const sim = useSim();
 	const configs = useMemo(() => consumeConfigs(player, Database.getSync()), [player]);
+	const elixirs = useMemo(() => byStat(player, [...configs.elixirs, ...configs.scrolls]), [player, configs]);
 	const showAllFood = useSimStore('filters').showAllFood;
 	const order = useStoreSubscribe(useStoreField(CONSUMABLE_ORDER_FIELDS)!, () => consumableOrderOf(player));
 	const { explosiveExtras, holiday, miscellaneous } = useMemo(() => {
@@ -215,10 +235,7 @@ export const ConsumesPicker = ({ encounterConsumes = true }: ConsumesPickerProps
 							]}
 						/>
 					)}
-					<Section
-						title={i18n.t('settings_tab.consumables.elixirs_and_scrolls')}
-						rows={[choice(configs.flask, slot('flask')), ...byStat([...configs.elixirs, ...configs.scrolls])]}
-					/>
+					<Section title={i18n.t('settings_tab.consumables.elixirs_and_scrolls')} rows={[choice(configs.flask, slot('flask')), ...elixirs]} />
 				</div>
 				<div className="flex min-w-0 flex-col gap-4">
 					<Section
