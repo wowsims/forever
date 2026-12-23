@@ -11,8 +11,15 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/stats"
+	"github.com/wowsims/forever/sim/druid/feralbear"
+	"github.com/wowsims/forever/sim/druid/feralcat"
 	protopkg "google.golang.org/protobuf/proto"
 )
+
+func init() {
+	feralcat.RegisterFeralCatDruid()
+	feralbear.RegisterFeralBearDruid()
+}
 
 const (
 	agilityWristID int32 = 910221 + iota
@@ -425,5 +432,49 @@ func TestOptimizeReturnsTheGearUnchanged(t *testing.T) {
 	}
 	if result.GetScore() != 0 || result.GetPassesDone() != 0 {
 		t.Errorf("score %v after %d passes, want 0 after 0", result.GetScore(), result.GetPassesDone())
+	}
+}
+
+func feralRaid(player *proto.Player, gearSetDir, gearSet string) *proto.Raid {
+	player.Class = proto.Class_ClassDruid
+	player.Race = proto.Race_RaceTauren
+	player.Equipment = core.GetGearSet(gearSetDir, gearSet).GearSet
+	return core.SinglePlayerRaidProto(player, nil, nil, nil)
+}
+
+// A druid's paw swings at the form's speed whatever the weapon's, so 1896 Superior Impact adds its damage at that speed.
+func TestOptimizeValuesWeaponDamageAtTheSwingSpeed(t *testing.T) {
+	const superiorImpactID, superiorStrikingID int32 = 1896, 1897
+	cat := feralRaid(&proto.Player{Spec: &proto.Player_FeralCatDruid{FeralCatDruid: &proto.FeralCatDruid{Options: &proto.FeralCatDruid_Options{}}}},
+		"../../../ui/specs/druid/feralcat/gear_sets", "cat")
+	bear := feralRaid(&proto.Player{Spec: &proto.Player_FeralBearDruid{FeralBearDruid: &proto.FeralBearDruid{Options: &proto.FeralBearDruid_Options{}}}},
+		"../../../ui/specs/druid/feralbear/gear_sets", "bear")
+	warrior := protectionWarriorRaid("preraid")
+	weaponOf := func(raid *proto.Raid) *core.Item {
+		return core.GetItemByID(raid.Parties[0].Players[0].Equipment.Items[proto.ItemSlot_ItemSlotMainHand].Id)
+	}
+
+	for _, test := range []struct {
+		name       string
+		raid       *proto.Raid
+		enchant    int32
+		swingSpeed float64
+	}{
+		{"Cat Form", cat, superiorImpactID, 1},
+		{"Bear Form", bear, superiorImpactID, 2.5},
+		{"a warrior's weapon", warrior, superiorStrikingID, weaponOf(warrior).SwingSpeed},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			row, ok := core.FittingEnchantRow(test.enchant, *weaponOf(test.raid))
+			if !ok {
+				t.Fatalf("enchant %d does not fit the main hand", test.enchant)
+			}
+			request := enchantRequest(test.raid, nil, &proto.BulkEnchantSlotOptions{Slot: proto.ItemSlot_ItemSlotMainHand, EffectIds: []int32{test.enchant}})
+			request.PreCapEpWeights.PseudoStats[proto.PseudoStat_PseudoStatMainHandDps] = 2
+			result := optimize(t, request)
+			if want := 2 * row.WeaponDamage / test.swingSpeed; math.Abs(result.GetScore()-want) > 1e-6 {
+				t.Errorf("score %v, want %v: %v damage at speed %v", result.GetScore(), want, row.WeaponDamage, test.swingSpeed)
+			}
+		})
 	}
 }

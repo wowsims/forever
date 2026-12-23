@@ -101,6 +101,11 @@ describe('a page that sims', () => {
 	});
 });
 
+it('names the player of any load Player, as an error of the sim prints the name', () => {
+	hostFor(false).fromProto(IndividualSimSettings.create({ player: { name: 'Thrall' } }));
+	expect(apply.mock.calls[0][1].player.name).toBe('Player');
+});
+
 describe('the runs', () => {
 	it('runs the individual sim at the precision setting, and a single iteration and a gear run at a fixed count', async () => {
 		const runSim = vi.fn((_options: object) => Promise.resolve(ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeError })));
