@@ -2,7 +2,7 @@ import { useOnboardingRestart } from '@features/onboarding';
 import i18n from '@i18n/config';
 import { setLang, supportedLanguages } from '@i18n/locale_service';
 import { useSim } from '@sim/context/SimHostContext';
-import { useSimStatus } from '@sim/hooks/useSimStatus';
+import { useSimReady } from '@sim/hooks/useSimReady';
 import { useSimStore } from '@sim/hooks/useSimStore';
 import { useUiStore } from '@sim/hooks/useUiStore';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
@@ -249,7 +249,7 @@ export const SettingsDialog = ({ open, onOpenChange, host }: SettingsDialogProps
 	const wasmConcurrency = useUiStore('wasmConcurrency');
 	const isHealingSpec = host.player.getPlayerSpec().isHealingSpec;
 	const restartTour = useOnboardingRestart();
-	const simReady = useSimStatus(sim).status === 'ready';
+	const simReady = useSimReady();
 
 	// Local sim has native threading, so the row is only meaningful on wasm. It starts shown because
 	// the answer is a promise.

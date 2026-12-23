@@ -128,7 +128,7 @@ describe('SettingsDialog', () => {
 		let finishLoading = () => {};
 		sim.init = new Promise(resolve => (finishLoading = resolve));
 		const { applyDefaults } = mount(sim);
-		const restore = screen.getByRole<HTMLButtonElement>('button', { name: 'info.options.restore_defaults.button' });
+		const restore = screen.getByRole('button', { name: 'info.options.restore_defaults.button' });
 
 		fireEvent.click(restore);
 		expect(applyDefaults).not.toHaveBeenCalled();

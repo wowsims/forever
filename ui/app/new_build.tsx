@@ -13,7 +13,7 @@ import { mayReloadOnce } from './reload_once';
 // name after the load (lib.wasm.gz and the workers) still come from the server, so such a page runs its old code
 // against the new sim until it is reloaded. A `no-store` fetch asks the server on those loads too.
 const VERSION_URL = `/${REPO_NAME}/version.json`;
-// The build this tab last reloaded for, kept across the reload.
+// The builds this tab reloaded for, kept across the reload.
 const RELOADED_FOR_KEY = 'forever_reloaded_for_build';
 
 const liveCommit = async (): Promise<string | undefined> => {

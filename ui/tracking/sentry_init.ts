@@ -40,7 +40,7 @@ const isOtherHost = (message = '') => {
 };
 
 // The innermost script threw the error: the SDK's wrapper of `setTimeout` puts a file of ours further out on any stack.
-// An error without a stack stays, as a page file that fails to load has none.
+// An error without a stack stays, as nothing says whose it is.
 const isForeign = ({ exception }: ErrorEvent) => {
 	const uncaught = exception?.values?.filter(({ mechanism }) => mechanism?.handled === false) ?? [];
 	if (uncaught.some(({ value }) => isOtherHost(value))) return true;

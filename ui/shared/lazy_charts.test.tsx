@@ -10,6 +10,7 @@ vi.mock('./charts', () => {
 });
 
 it('shows a message in the place of a chart whose file failed to load, and keeps the page', async () => {
+	vi.spyOn(console, 'error').mockImplementation(() => {});
 	render(
 		<>
 			<p>Results</p>

@@ -183,18 +183,23 @@ describe('Database.get', () => {
 describe('Database.getSpellIconData', () => {
 	afterEach(() => vi.unstubAllGlobals());
 
-	it('takes a spell Wowhead does not have as one with no name, and logs no error', async () => {
+	it('asks Wowhead once for a spell it does not have, and logs no error', async () => {
 		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+		let requests = 0;
 		vi.stubGlobal(
 			'fetch',
-			withFirstSeen(async url =>
-				url.includes('nether.wowhead.com') ? Response.json({ error: 'Entity not found' }, { status: 404 }) : Response.json({}),
-			),
+			withFirstSeen(async url => {
+				if (!url.includes('nether.wowhead.com')) return Response.json({});
+				requests++;
+				return Response.json({ error: 'Entity not found' }, { status: 404 });
+			}),
 		);
 
 		const Database = await freshDatabase();
 		vi.useRealTimers();
 		expect((await Database.getSpellIconData(22482)).name).toBe('');
+		await Database.getSpellIconData(22482);
+		expect(requests).toBe(1);
 		expect(logged).not.toHaveBeenCalled();
 		logged.mockRestore();
 	});

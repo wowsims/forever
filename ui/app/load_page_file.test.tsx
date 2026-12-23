@@ -23,9 +23,7 @@ beforeEach(() => {
 afterEach(() => {
 	restoreRelease();
 	sessionStorage.clear();
-	document.body.innerHTML = '';
 	vi.clearAllMocks();
-	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
 });
 
@@ -50,12 +48,41 @@ it('reloads the page once for a missing file, then shows a message and reports i
 	expect(extra.reason).toContain(FAILURE.message);
 });
 
+it('leaves a page the user is already leaving alone', async () => {
+	const leaving = loadPageFile(async () => {
+		window.dispatchEvent(new Event('beforeunload'));
+		throw FAILURE;
+	});
+	expect(await leaving).toBeUndefined();
+	expect(reload).not.toHaveBeenCalled();
+	expect(screen.queryByTestId('missing-page-file')).toBeNull();
+});
+
+it('stops reloading when the server answers with two builds in turn', async () => {
+	await act(async () => {
+		for (const commit of ['a', 'b', 'a', 'b']) {
+			restoreRelease();
+			restoreRelease = withRelease({ date: '2026-11-01', commit: commit.repeat(40), gameVersion: '', specs: {} });
+			document.body.innerHTML = '<div id="root"></div>';
+			await loadPageFile(missing);
+		}
+	});
+	expect(reload).toHaveBeenCalledTimes(2);
+});
+
+it('reports the error of a file that loaded and then threw', async () => {
+	const thrown = new TypeError("Cannot read properties of undefined (reading 'gear')");
+	const throwing = () => Promise.reject(thrown);
+	await loadPageFile(throwing);
+	await act(async () => {
+		await loadPageFile(throwing);
+	});
+	expect(captureException.mock.calls).toEqual([[thrown]]);
+});
+
 it('does not reload a tab that cannot remember it did', async () => {
-	vi.stubGlobal('sessionStorage', {
-		getItem: () => {
-			throw new Error('storage is off');
-		},
-		clear: () => {},
+	vi.spyOn(sessionStorage, 'getItem').mockImplementation(() => {
+		throw new Error('storage is off');
 	});
 	await act(async () => {
 		await loadPageFile(missing);

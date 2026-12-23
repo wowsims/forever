@@ -167,7 +167,7 @@ func (rogue *Rogue) registerBladeFlurry() {
 	}
 
 	// The copy is the hit with the first target's armor taken out and the second target's put in (EV-0233).
-	// Its row (1230700) deals school damage at a bonus coefficient of 0, so the flat physical damage bonus
+	// The spell deals school damage at a bonus coefficient of 0, so the flat physical damage bonus
 	// the hit holds is not added again (EV-0196).
 	// TODO: Ingame test needed: the logged copies land below that, a loss the sim does not model (EV-0233).
 	var curDmg float64
