@@ -23,7 +23,7 @@ const (
 // An encounter preset can use the boss's zone before the loot is recorded here.
 // Loot coverage is incomplete for Sonya Darkhallow, Umbrinoth, Torment of the Sayaad and The Wild King. Sonya
 // Darkhallow's loot is the Cache of the Warden her death leaves, and Del'lynar Songwood's is his circlet and
-// Del'lynar's Effects.
+// Del'lynar's Effects. Nythus the Dreambound's is the Dreambound Cache his death leaves, listed under his NPC.
 var RaidBossDrops = []BossLoot{
 	{
 		Npc:  259913,
