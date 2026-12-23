@@ -468,6 +468,11 @@ func (wa *WeaponAttack) swing(sim *Simulation) time.Duration {
 		// Need to check APL here to allow last-moment HS queue casts.
 		wa.unit.ReactToEvent(sim, false, false)
 
+		// That check may have restarted the swing.
+		if wa.swingAt > sim.CurrentTime {
+			return wa.swingAt
+		}
+
 		// Need to check this again in case the DoNextAction call swapped items.
 		if wa.replaceSwing != nil {
 			// Allow MH swing to be overridden for abilities like Heroic Strike.

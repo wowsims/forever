@@ -89,7 +89,9 @@ swing. Count those that swing within 1.6 swings.
 
 ## Findings
 
-- Explosives: none of them states 0x8, which is why a throw keeps the timer (EV-0088).
+- Explosives: the bombs, grenades, dynamite and sapper charges do not state 0x8, which is why a throw keeps the timer
+  (EV-0088). Magic Candle 1399, Brimstone 1402, Scroll of Cryoblast 217495 and Scroll of Greater Cryoblast 277499 cast
+  spells that do. Flash Bundle 1127 states 0x8 beside Do Not Reset Combat Timers.
 - Hunters: 17 uses of the Oil between two Auto Shots fit neither reading, so what it does to Auto Shot is open.
 - Throw 2764: its row states no cast time, but the logs show it begin and end. It restarted the timer in 16 casts, kept
   it running in none and fit neither in 21. The table leaves it out.

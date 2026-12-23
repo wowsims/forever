@@ -301,6 +301,40 @@ func TestInstantCastRestartsTheFlaggedSwing(t *testing.T) {
 	}
 }
 
+// A swing with a queued attack to choose lets the rotation act first. An instant that restarts the swing
+// there delays it, so a rotation that casts one whenever the main hand is due never lands a main-hand swing.
+func TestInstantCastAsTheSwingComesDueDelaysIt(t *testing.T) {
+	mainHandDue := &proto.APLValue{Value: &proto.APLValue_Cmp{Cmp: &proto.APLValueCompare{
+		Op: proto.APLValueCompare_OpLe,
+		Lhs: &proto.APLValue{Value: &proto.APLValue_AutoTimeToNext{AutoTimeToNext: &proto.APLValueAutoTimeToNext{
+			AutoType: proto.APLValueAutoAttackType_MainHandAuto,
+		}}},
+		Rhs: constValue("0s"),
+	}}}
+	restart := aplCast(7)
+	restart.Condition = mainHandDue
+	request := fakeSwingCasterRequest()
+	request.Raid.Parties[0].Players[0].Rotation.PriorityList = aplItems(restart)
+
+	sim := NewSim(request, simsignals.CreateSignals())
+	sim.Reset()
+	fc := sim.Raid.Parties[0].Players[0].(*FakeSwingCaster)
+	landed := 0
+	fc.AutoAttacks.SetReplaceMHSwing(func(_ *Simulation, swing *Spell) *Spell {
+		landed++
+		return swing
+	})
+	sim.PrePull()
+	stepSwingSim(t, sim, 10*time.Second)
+
+	if landed != 0 {
+		t.Errorf("the main hand landed %d swings, want none", landed)
+	}
+	if fc.AutoAttacks.OffhandPreviousSwing() <= 0 {
+		t.Error("the off hand landed no swing")
+	}
+}
+
 // An event at a cast's last instant that wakes the rotation, such as a rage tick, runs before the
 // cast's own completion. The rotation finds the cast complete.
 func TestRotationWokenAtCastEndFindsTheCastComplete(t *testing.T) {

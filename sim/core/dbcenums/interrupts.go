@@ -6,7 +6,7 @@ const (
 	// grenades and dynamite have no row at all.
 	SPELL_INTERRUPT_FLAG_PUSHBACK uint32 = 0x2
 
-	// The cast resets the auto attack timers. The explosives state it on no row.
+	// The cast resets the auto attack timers.
 	SPELL_INTERRUPT_FLAG_AUTO_ATTACK uint32 = 0x8
 )
 

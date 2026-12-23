@@ -20,7 +20,7 @@ type Hardcast struct {
 	CanMove     bool
 	IsChanneled bool
 	Pushback    bool
-	ResetsSwing bool // The melee swing waits out the cast, then starts a full swing when it completes.
+	ResetsSwing bool // The melee swing waits out the cast and restarts when it completes.
 	CastTime    time.Duration
 	start       time.Duration // When the cast began; a hit before then does not push it back.
 	spell       *Spell        // The spell being cast, whose cooldowns start when it lands.

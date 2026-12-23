@@ -19,8 +19,8 @@
 ## The swing timer and the queue
 
 Check each throw against two models. In one the timer runs on (next swing = last swing + weapon speed). In the
-other the cast restarts it (cast end + weapon speed). The explosive rows lack the interrupt flag of the casts that
-restart it (EV-0334).
+other the cast restarts it (cast end + weapon speed). The spells of the explosives below lack the interrupt flag
+of the casts that restart it (EV-0334).
 
 | Log                                       | Explosive         | Throws | Error if the timer runs on                            | Error if the cast resets it |
 | ----------------------------------------- | ----------------- | ------ | ----------------------------------------------------- | --------------------------- |
