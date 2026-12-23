@@ -1286,12 +1286,10 @@ export class Player<SpecType extends Spec> {
 		if (item == null) return 0;
 
 		const epWeights = this.getEpWeights();
-		const weaponSkills = item.scalingOptions[0]?.weaponSkills ?? [];
+		const { weaponSkills = [], areaStats = [], mobTypeStats = [] } = item.scalingOptions[0] ?? {};
 		const handSkills = weaponSkills.length ? this.handWeaponSkills(item, slot) : [];
-		const { areaStats = [], mobTypeStats = [] } = item.scalingOptions[0] ?? {};
-		const { encounter } = areaStats.length || mobTypeStats.length ? this.sim.store.getState() : {};
-		const areaTypes = encounter && areaStats.length ? encounterAreaTypes(encounter) : [];
-		const mobTypes = encounter && mobTypeStats.length ? encounterMobTypes(encounter) : [];
+		const areaTypes = areaStats.length ? encounterAreaTypes(this.sim.store.getState().encounter) : [];
+		const mobTypes = mobTypeStats.length ? encounterMobTypes(this.sim.store.getState().encounter) : [];
 		const cacheKey = `${item.id}-${handSkills.join(',')}-${areaTypes.join(',')}-${mobTypes.join(',')}-${JSON.stringify(epWeights)}`;
 
 		const cached = this.itemEPCache[slot].get(cacheKey);
@@ -1302,11 +1300,11 @@ export class Player<SpecType extends Spec> {
 			.filter(entry => areaTypes.includes(entry.areaType))
 			.reduce((stats, entry) => stats.add(Stats.fromProto(entry.unitStats)), equippedItem.calcStats(slot));
 
-		// Stats against a mob type count in full when any target is of it. With targets of several, the best one prices the item.
-		const statsByMobType = mobTypes.map(mobType =>
-			mobTypeStats.filter(entry => entry.mobTypes.includes(mobType)).reduce((stats, entry) => stats.add(Stats.fromProto(entry.unitStats)), itemStats),
-		);
-		const statsEP = Math.max(...[itemStats, ...statsByMobType].map(stats => stats.computeEP(epWeights, this.getEpChannels())));
+		// If any target is of a mob type, the stats against it count in full. With targets of several, the best one prices the item.
+		const versusStats = mobTypeStats
+			.filter(entry => entry.mobTypes.some(mobType => mobTypes.includes(mobType)))
+			.map(entry => itemStats.add(Stats.fromProto(entry.unitStats)));
+		const statsEP = Math.max(...(versusStats.length ? versusStats : [itemStats]).map(stats => stats.computeEP(epWeights, this.getEpChannels())));
 
 		// A random suffix item ranks at its best suffix, the one it equips with.
 		const bestSuffix = item.randomSuffixOptions.length ? this.getBestRandomSuffix(item) : null;

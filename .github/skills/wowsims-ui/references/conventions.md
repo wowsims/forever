@@ -130,14 +130,14 @@ as the family's, from the generated `CREATURE_FAMILY_MOB_TYPES`. `ui/features/ge
 whether an item's mob types, families or areas match the encounter, and holds the chip tones and a factor's wording.
 Read the encounter's areas from `encounterAreaTypes` (`ui/sim/raid/encounter.ts`), never `encounter.areaTypes`, which
 holds the terrain alone. A component reads them with `useEncounterAreaTypes`, and the targets' mob types with
-`useEncounterMobTypes` (`ui/sim/hooks/useEncounterStore.ts`). The time of day, the season and the water are encounter fields of their own.
+`useEncounterMobTypes` (`ui/sim/hooks/useEncounterStore.ts`). The time of day, the season and the water are encounter
+fields of their own.
 The gear chips (`VersusChips`) and the sidebar's Versus bonuses group (`VersusBonuses.tsx`) share it. The sidebar lists
 the player's `versusEffects` as the sim registered them, and adds no source of its own. A damage line's versus tag in
 the results is `VersusTag`, named by `versusTargetName` (`ui/features/results/model/versus.ts`).
 
-`Player.computeItemEP` counts an item's area stats while the encounter is in the area, and its mob type stats in full
-while any target is of the mob type. With targets of several mob types, the item takes the one that gives it the most
-EP. An item's proc, damage factor and creature family effects carry no EP.
+`Player.computeItemEP` counts the area and mob type stats the encounter activates. An item's proc, damage factor and
+creature family effects carry no EP.
 
 ## Code that looks dead but is not
 

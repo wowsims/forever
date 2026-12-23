@@ -200,8 +200,8 @@ export const ItemList = ({ tab, slot, itemSlots, equippedItem }: ItemListProps) 
 		// `player.filterEnchantData` reach `sim.getFilters()` internally, so a filter change has to
 		// rebuild this. Deleting it leaves correctness resting on `isFavourited` happening to close
 		// over `filters` too. `race` is named for the same reason:
-		// the faction filter follows the race unless the user picked a faction. `mobTypes` and `areaTypes` are named because
-		// `computeEP` counts the stats an item adds against those mob types and in those areas.
+		// the faction filter follows the race unless the user picked a faction. So are `mobTypes` and
+		// `areaTypes`, which `computeEP` reads off the encounter.
 		// oxlint-disable-next-line react-hooks/exhaustive-deps
 	}, [
 		itemData,

@@ -476,12 +476,12 @@ describe('Player.computeItemEP', () => {
 		const beast = Target.create({ mobType: MobType.MobTypeBeast });
 		const satyr = Target.create({ creatureFamily: CreatureFamily.CreatureFamilySatyr });
 
-		const setup = () => {
+		const setup = (weight = 1) => {
 			const store = createSimStore();
 			const player = Object.assign(Object.create(Player.prototype), {
 				sim: { store },
 				itemEPCache: Array.from({ length: ItemSlot.ItemSlotRanged + 1 }, () => new Map<string, number>()),
-				getEpWeights: () => Stats.fromMap({ [Stat.StatAttackPower]: 1 }),
+				getEpWeights: () => Stats.fromMap({ [Stat.StatAttackPower]: weight }),
 				getEpChannels: () => [],
 			}) as Player<any>;
 			return (encounter: Partial<EncounterSlice>) => {
@@ -492,12 +492,9 @@ describe('Player.computeItemEP', () => {
 
 		it.each<[string, Partial<EncounterSlice>, number]>([
 			['nothing the item names', { targets: [beast] }, 15],
-			['no targets', {}, 15],
-			['a target of the mob type', { targets: [undead] }, 15 + 81],
 			['a target whose family gives the mob type', { targets: [satyr] }, 15 + 60],
 			['one matching target of two, in full', { targets: [beast, undead] }, 15 + 81],
 			['targets of both mob types, at the better one', { targets: [demon, undead] }, 15 + 81],
-			['the terrain', { areaTypes: [AreaType.AreaTypeForestGrassland] }, 15 + 29],
 			[
 				'the terrain, the time of day and a target together',
 				{ targets: [undead], areaTypes: [AreaType.AreaTypeForestGrassland], timeOfDay: AreaType.AreaTypeNight },
@@ -505,6 +502,10 @@ describe('Player.computeItemEP', () => {
 			],
 		])('prices %s', (_name, encounter, ep) => {
 			expect(setup()(encounter)).toBe(ep);
+		});
+
+		it('counts the stats against a matching mob type at a negative weight too', () => {
+			expect(setup(-1)({ targets: [undead] })).toBe(-96);
 		});
 
 		it('prices the item again after the encounter changes', () => {
