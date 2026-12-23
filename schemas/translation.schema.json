@@ -3898,9 +3898,6 @@
 						"elixirs_and_scrolls": {
 							"type": "string"
 						},
-						"add_elixir": {
-							"type": "string"
-						},
 						"add_consumable": {
 							"type": "string"
 						},
@@ -4130,7 +4127,6 @@
 						"overwritten_tooltip",
 						"stun_immune_tooltip",
 						"elixirs_and_scrolls",
-						"add_elixir",
 						"add_consumable",
 						"slots"
 					]

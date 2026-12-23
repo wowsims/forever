@@ -31,7 +31,6 @@ export const ChoiceField = <V,>({
 	renderValue,
 	renderOptionTooltip,
 	footer,
-	defaultOpen = false,
 	ariaLabel,
 	'aria-describedby': describedBy,
 	side,
@@ -40,7 +39,7 @@ export const ChoiceField = <V,>({
 	testId,
 	...frameProps
 }: ChoiceFieldProps<V>) => {
-	const [open, setOpen] = useState(defaultOpen);
+	const [open, setOpen] = useState(false);
 	// A select opens on the press and focuses the picked option, and a tooltip opens on focus. That tooltip would show
 	// until the release closes it, so the options' tooltip mounts once the press that opened the list is over.
 	const [pressed, setPressed] = useState(false);

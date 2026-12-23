@@ -530,17 +530,18 @@ sits. The other groups follow the order of their `group_key`:
 - A group holding a food sits after the food and the chili (Rum).
 - The rest sit at the head of the Miscellaneous section (Zanza).
 
-A field or a section that offers the player nothing hides. In "Flask, Elixirs, & Scrolls" a stat has a field only
-while it holds a pick, and the list "Add an elixir or scroll" puts up the others. If the database has only one
-consumable under a `group_name`, it is an on/off row above that list in place of a field (`byStat`). The level, class
-and stat filters do not change that count.
+A field or a section that offers the player nothing hides. In "Flask, Elixirs, & Scrolls" every stat the filters leave
+an option for has a field, which reads the stat's name while nothing is picked. If the database has only one consumable
+under a `group_name`, it is an on/off row below those fields in place of one (`byStat`). The level, class and stat
+filters do not change that count.
 
 A pick another overwrites carries a corner badge (`overwrittenTooltips` in
 `ui/features/settings/model/consumables.ts`). Its tooltip has one line per pick or raid buff that outbids it. Each
 line names the stats the pick loses there by the character stats panel's labels, with the three crit percents as
 one Crit (`lostTo`). A pick that adds nothing is dimmed as well. One that keeps some of what it grants shows the
 badge on a lit swatch. The player can clear either. The list of a stat leaves out what the raid buffs and the
-picks of other stats already cover (`coveredByBuffs`).
+picks of other stats already cover (`coveredByBuffs`). Where that would leave the list empty, it shows every option
+with what overwrites it (`categoryOptions`).
 
 An elixir or scroll pick reads as the sim counts it (R-0054):
 

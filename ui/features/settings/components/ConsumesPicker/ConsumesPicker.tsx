@@ -15,10 +15,10 @@ import { CONSUMABLE_ORDER_FIELDS, consumableOrderOf, orderedByEp } from '@sim/se
 import { pushTo } from '@sim/utils/collections';
 import { FieldSection } from '@ui-kit/FieldSection';
 import { Switch } from '@ui-kit/Switch';
-import { type ReactNode, useMemo, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useMemo, useSyncExternalStore } from 'react';
 
 import { asToggle } from '../OptionRows/as_toggle';
-import { AddCategoryField, type Category, categoryOptions, CategoryRow } from '../OptionRows/CategoryRow';
+import { type Category, CategoryRow } from '../OptionRows/CategoryRow';
 import { ChoiceRow } from '../OptionRows/ChoiceRow';
 import { AddSlot, OptionGrid, OptionName, statDetail } from '../OptionRows/OptionRow';
 import { ToggleRow } from '../OptionRows/ToggleRow';
@@ -33,11 +33,10 @@ export interface ConsumesPickerProps {
 type Row =
 	| { kind: 'choice'; config: ConsumeConfig; label?: string }
 	// `listed`: offered from the section's add list while it is off, so the row shows only while it is on.
-	// `slot`: laid out among the section's slots, above their add list.
+	// `slot`: laid out among the section's slots.
 	| { kind: 'toggle'; config: ConsumeToggle; listed?: boolean; slot?: boolean }
 	| { kind: 'add-toggle'; toggles: ReadonlyArray<ConsumeToggle> }
-	| ({ kind: 'category' } & Category)
-	| { kind: 'add'; categories: ReadonlyArray<Category> };
+	| ({ kind: 'category' } & Category);
 
 // Whether an on/off consumable is offered: shown, and either on or adding something to the buffs and the picks that
 // `covered` reads.
@@ -50,10 +49,9 @@ const offers = (row: Row, player: Player<any>, covered: ReturnType<typeof covere
 		case 'choice':
 			return iconEnumPickerShown(row.config, player);
 		case 'category':
-			return categoryOptions(player, row.configs).length > 0;
+			return row.configs.some(config => iconEnumPickerShown(config, player));
 		case 'toggle':
 			return toggleOffered(row.config, player, covered);
-		case 'add':
 		case 'add-toggle':
 			return false;
 	}
@@ -93,15 +91,6 @@ interface SectionProps {
  */
 const Section = ({ title, rows, after }: SectionProps) => {
 	const player = usePlayer();
-	// The stats the add list put up, each shown as its own empty field until something, or None, is picked in it.
-	const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
-	const setShown = (label: string, shown: boolean) =>
-		setAdded(current => {
-			const next = new Set(current);
-			if (shown) next.add(label);
-			else next.delete(label);
-			return next;
-		});
 	// Read in the render body, as the EP order moves the rows without a notification of these fields.
 	useRedrawOn(OVERWRITTEN_PICKER_FIELDS);
 	const covered = coveredByBuffs(player);
@@ -112,25 +101,7 @@ const Section = ({ title, rows, after }: SectionProps) => {
 	const render = (row: Row, index: number) => {
 		switch (row.kind) {
 			case 'category':
-				return (
-					<CategoryRow
-						key={index}
-						player={player}
-						configs={row.configs}
-						label={row.label}
-						added={added.has(row.label)}
-						onSettled={() => setShown(row.label, false)}
-					/>
-				);
-			case 'add':
-				return (
-					<AddCategoryField
-						key={index}
-						player={player}
-						categories={row.categories.filter(category => !added.has(category.label))}
-						onAdd={category => setShown(category.label, true)}
-					/>
-				);
+				return <CategoryRow key={index} player={player} configs={row.configs} label={row.label} />;
 			case 'choice':
 				return <ChoiceRow key={index} player={player} config={row.config} label={row.label} detail={value => statDetail(value, where)} />;
 			case 'add-toggle':
@@ -171,21 +142,20 @@ const soleToggle = (player: Player<any>, config: ConsumeConfig): ConsumeToggle |
 };
 
 /**
- * The elixir and scroll slots by the stat they give, in the order the elixirs list them: a field for each stat with a
- * pick, then an on/off row for each stat the database has one elixir or scroll of, then one list that adds a pick to any
- * other.
+ * The elixir and scroll slots by the stat they give, in the order the elixirs list them: a field for each stat, then an
+ * on/off row for each stat the database has one elixir or scroll of.
  */
 const byStat = (player: Player<any>, configs: ReadonlyArray<ConsumeConfig>): Array<Row> => {
 	const groups = new Map<string, Array<ConsumeConfig>>();
 	for (const config of configs) pushTo(groups, config.tooltip || i18n.t('settings_tab.consumables.slots.elixir'), config);
-	const categories: Array<Category> = [];
+	const categories: Array<Row> = [];
 	const toggles: Array<Row> = [];
 	for (const [label, configs] of groups) {
 		const sole = configs.length === 1 ? soleToggle(player, configs[0]) : undefined;
 		if (sole) toggles.push({ kind: 'toggle', config: sole, slot: true });
-		else categories.push({ label, configs });
+		else categories.push({ kind: 'category', label, configs });
 	}
-	return [...categories.map((category): Row => ({ kind: 'category', ...category })), ...toggles, { kind: 'add', categories }];
+	return [...categories, ...toggles];
 };
 
 const choice = (config: ConsumeConfig, label?: string): Row => ({ kind: 'choice', config, label });

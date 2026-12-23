@@ -101,36 +101,26 @@ describe('ConsumesPicker', () => {
 		expect(screen.getByRole('combobox', { name: 'Agility' }).textContent).toBe(String(ELIXIR_OF_GREATER_AGILITY));
 	});
 
-	it('adds a stat from the add list as its own field with its list open, which a pick fills and None takes back to the list', async () => {
-		const { player, container } = await renderPicker(ConsumesSpec.create());
-		// Each slot's list, by the slot's name.
-		const slotLabels = () => [...container.querySelectorAll('[data-testid="option-slot"] [aria-haspopup]')].map(list => list.getAttribute('aria-label'));
-		const addList = () => screen.getByRole('combobox', { name: 'Add an elixir or scroll' });
-		expect(slotLabels()).not.toContain('Agility');
+	it('names the field of a stat with no pick by the stat, which a pick fills and None empties again', async () => {
+		const { player } = await renderPicker(ConsumesSpec.create());
+		const agility = () => screen.getByRole('combobox', { name: 'Agility' });
+		expect(agility().textContent).toBe('Agility');
 
-		await userEvent.click(addList());
-		await userEvent.click(screen.getByRole('option', { name: 'Agility' }));
-		await waitFor(() => expect(slotLabels()).toContain('Agility'));
-		await userEvent.click(await screen.findByRole('option', { name: new RegExp(`^${ELIXIR_OF_GREATER_AGILITY}\\b`) }));
-		await waitFor(() => expect(player.getConsumes().elixirIds).toContain(ELIXIR_OF_GREATER_AGILITY));
-		await userEvent.click(addList());
-		expect(screen.queryByRole('option', { name: 'Agility' })).toBeNull();
-		await userEvent.keyboard('{Escape}');
+		await userEvent.click(agility());
+		await userEvent.click(screen.getByRole('option', { name: new RegExp(`^${ELIXIR_OF_GREATER_AGILITY}\\b`) }));
+		expect(player.getConsumes().elixirIds).toEqual([ELIXIR_OF_GREATER_AGILITY]);
+		await waitFor(() => expect(agility().textContent).toBe(String(ELIXIR_OF_GREATER_AGILITY)));
 
-		await userEvent.click(screen.getByRole('combobox', { name: 'Agility' }));
+		await userEvent.click(agility());
 		await userEvent.click(screen.getByRole('option', { name: 'None' }));
-		await waitFor(() => expect(slotLabels()).not.toContain('Agility'));
-		await userEvent.click(addList());
-		expect(screen.getByRole('option', { name: 'Agility' })).toBeDefined();
+		expect(player.getConsumes().elixirIds).toEqual([]);
+		expect(agility().textContent).toBe('Agility');
 	});
 
-	it("offers a stat's only elixir as an on/off row under its own name, and leaves the stat out of the add list", async () => {
+	it("offers a stat's only elixir as an on/off row under its own name, in place of a field of the stat", async () => {
 		const { player } = await renderPicker(ConsumesSpec.create(), { ...STRENGTH_AND_AGILITY, epStats: [Stat.StatStamina] });
 		const giftOfArthas = await screen.findByRole('switch', { name: String(GIFT_OF_ARTHAS) });
-		await userEvent.click(screen.getByRole('combobox', { name: 'Add an elixir or scroll' }));
-		expect(screen.getByRole('option', { name: 'Stamina' })).toBeDefined();
-		expect(screen.queryByRole('option', { name: 'Shadow Resistance' })).toBeNull();
-		await userEvent.keyboard('{Escape}');
+		expect(screen.queryByRole('combobox', { name: 'Shadow Resistance' })).toBeNull();
 
 		await userEvent.click(giftOfArthas);
 		expect(player.getConsumes().elixirIds).toEqual([GIFT_OF_ARTHAS]);
@@ -152,10 +142,15 @@ describe('ConsumesPicker', () => {
 
 	it('leaves out the Agility elixirs and scrolls beside Elixir of the Mongoose, whose Agility covers them', async () => {
 		await renderPicker(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_THE_MONGOOSE] }));
-		await userEvent.click(screen.getByRole('combobox', { name: 'Add an elixir or scroll' }));
-		await userEvent.click(screen.getByRole('option', { name: 'Agility' }));
-		await screen.findByRole('option', { name: 'None' });
+		await userEvent.click(screen.getByRole('combobox', { name: 'Agility' }));
 		// Only Elixir of Cunning, which gives Intellect too, adds anything.
+		expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['None', expect.stringMatching(new RegExp(`^${ELIXIR_OF_CUNNING}`))]);
+	});
+
+	it('lists only the pick of a stat once an elixir of another stat covers the rest', async () => {
+		const { player } = await renderPicker(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_CUNNING, ELIXIR_OF_THE_MONGOOSE] }));
+		act(() => player.getRaid()!.setBuffs(RaidBuffs.create()));
+		await userEvent.click(screen.getByRole('combobox', { name: 'Agility' }));
 		expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['None', expect.stringMatching(new RegExp(`^${ELIXIR_OF_CUNNING}`))]);
 	});
 
@@ -256,36 +251,9 @@ describe('ConsumesPicker', () => {
 		expect(await foods()).toEqual(offered);
 	});
 
-	it('leaves a stat list closed when a loaded build picks the stat again', async () => {
+	it('keeps a pick made in an empty field as another pick takes other options of its list away', async () => {
 		const { player } = await renderPicker(ConsumesSpec.create());
-		await userEvent.click(screen.getByRole('combobox', { name: 'Add an elixir or scroll' }));
-		await userEvent.click(screen.getByRole('option', { name: 'Agility' }));
-		await userEvent.click(await screen.findByRole('option', { name: 'None' }));
-		await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Agility' })).toBeNull());
-
-		act(() => player.setConsumes(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_GREATER_AGILITY] })));
-		expect((await screen.findByRole('combobox', { name: 'Agility' })).getAttribute('aria-expanded')).toBe('false');
-	});
-
-	it('takes an added stat back to the add list when a loaded setup leaves it without the pick made in it', async () => {
-		const { player } = await renderPicker(ConsumesSpec.create());
-		await userEvent.click(screen.getByRole('combobox', { name: 'Add an elixir or scroll' }));
-		await userEvent.click(screen.getByRole('option', { name: 'Agility' }));
-		await userEvent.click(await screen.findByRole('option', { name: new RegExp(`^${ELIXIR_OF_GREATER_AGILITY}\\b`) }));
-		await waitFor(() => expect(player.getConsumes().elixirIds).toContain(ELIXIR_OF_GREATER_AGILITY));
-
-		act(() => player.setConsumes(ConsumesSpec.create({ explosiveId: CRYSTAL_CHARGE })));
-		await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Agility' })).toBeNull());
-		await userEvent.click(screen.getByRole('combobox', { name: 'Add an elixir or scroll' }));
-		await userEvent.click(screen.getByRole('option', { name: 'Agility' }));
-		expect((await screen.findByRole('combobox', { name: 'Agility' })).getAttribute('aria-expanded')).toBe('true');
-	});
-
-	it('keeps a pick made in an added field as another pick takes other options of its list away', async () => {
-		const { player } = await renderPicker(ConsumesSpec.create());
-		await userEvent.click(screen.getByRole('combobox', { name: 'Add an elixir or scroll' }));
-		await userEvent.click(screen.getByRole('option', { name: 'Agility' }));
-		await screen.findByRole('option', { name: 'None' });
+		await userEvent.click(screen.getByRole('combobox', { name: 'Agility' }));
 		const before = screen.getAllByRole('option').length;
 		await userEvent.click(screen.getByRole('option', { name: new RegExp(`^${SCROLL_OF_AGILITY_III}\\b`) }));
 		await waitFor(() => expect(player.getConsumes().extraIds).toContain(SCROLL_OF_AGILITY_III));
@@ -311,18 +279,20 @@ describe('ConsumesPicker', () => {
 		expect(player.getConsumes()).toMatchObject({ elixirIds: [ELIXIR_OF_THE_MONGOOSE], extraIds: [SCROLL_OF_AGILITY_III] });
 	});
 
-	it('leaves an added stat closed when a raid buff that covered it goes off', async () => {
+	it('keeps the field of a stat a raid buff covers, and each option says what overwrites it', async () => {
 		const { player } = await renderPicker(ConsumesSpec.create(), { ...STRENGTH_AND_AGILITY, epStats: [Stat.StatStamina] });
-		const raid = player.getRaid()!;
-		act(() => raid.setBuffs(RaidBuffs.create()));
-		await userEvent.click(screen.getByRole('combobox', { name: 'Add an elixir or scroll' }));
-		await userEvent.click(screen.getByRole('option', { name: 'Stamina' }));
-		await screen.findByRole('option', { name: 'None' });
-		await userEvent.keyboard('{Escape}');
+		const gives = async () => {
+			await userEvent.click(screen.getByRole('combobox', { name: 'Stamina' }));
+			const texts = screen.getAllByRole('option').map(option => option.textContent);
+			await userEvent.keyboard('{Escape}');
+			return texts.slice(1);
+		};
+		act(() => player.getRaid()!.setBuffs(RaidBuffs.create({ powerWordFortitude: true })));
+		const covered = await gives();
+		expect(covered.length).toBeGreaterThan(0);
+		for (const text of covered) expect(text).toContain('overwritten by Power Word: Fortitude');
 
-		act(() => raid.setBuffs(RaidBuffs.create({ powerWordFortitude: true })));
-		expect(screen.queryByRole('combobox', { name: 'Stamina' })).toBeNull();
-		act(() => raid.setBuffs(RaidBuffs.create()));
-		expect(screen.getByRole('combobox', { name: 'Stamina' }).getAttribute('aria-expanded')).toBe('false');
+		act(() => player.getRaid()!.setBuffs(RaidBuffs.create()));
+		for (const text of await gives()) expect(text).not.toContain('overwritten');
 	});
 });
