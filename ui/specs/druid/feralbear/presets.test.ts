@@ -1,4 +1,5 @@
 import { isBuildActive } from '@app/preset_build_state';
+import { isLoadedEncounter, pickableEncounters } from '@features/encounter/model/encounter_list';
 import { applyIndividualDefaults } from '@features/settings/model/apply_defaults';
 import { Spec } from '@generated/proto/common';
 import { StatSweepSettings } from '@sim/settings/stat_sweep_settings';
@@ -33,6 +34,9 @@ it('loads the Umbrinoth build on a fresh session and restores it after edits', a
 	expect(player.getHealingModel()).toEqual(preset.healingModel);
 	expect(sim.raid.getBuffs().fireResistanceAura).toBe(true);
 	expect(isBuildActive(DefaultBuild, host)).toBe(true);
+
+	const loaded = pickableEncounters(config.presets.encounters, [], [], sim).filter(({ encounter }) => isLoadedEncounter(encounter, sim.encounter.toProto()));
+	expect(loaded).toMatchObject([{ name: 'Umbrinoth', healingModel: preset.healingModel }]);
 
 	sim.encounter.applyDefaults();
 	player.setHealingModel({ ...player.getHealingModel()!, hps: 42 });

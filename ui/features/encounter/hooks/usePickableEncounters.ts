@@ -1,5 +1,6 @@
 import { Encounter } from '@generated/proto/common';
 import { useSimHost, useSpecPresets } from '@sim/context/SimHostContext';
+import { useSimReady } from '@sim/hooks/useSimReady';
 import { useMemo } from 'react';
 import { useStore } from 'zustand';
 
@@ -13,9 +14,11 @@ export const usePickableEncounters = (): { current: Encounter; encounters: Picka
 	const presets = useSpecPresets();
 	const { entries: mine } = useMyEncounters();
 	const { entries: saved } = useSavedEncounter();
+	// The presets join the list once the database has loaded, as some take their targets from it.
+	const ready = useSimReady();
 	const live = useStore(sim.store, state => state.encounter);
 
 	const current = useMemo(() => Encounter.create(live), [live]);
-	const encounters = useMemo(() => pickableEncounters(presets.encounters, mine, saved), [presets, mine, saved]);
+	const encounters = useMemo(() => pickableEncounters(ready ? presets.encounters : undefined, mine, saved, sim), [presets, mine, saved, sim, ready]);
 	return { current, encounters };
 };

@@ -1,10 +1,20 @@
-import { AreaType, Encounter as EncounterProto, EncounterPlan, PresetEncounter, PresetTarget, Stat, Target as TargetProto } from '@generated/proto/common';
+import {
+	AreaType,
+	Encounter as EncounterProto,
+	EncounterPlan,
+	MobType,
+	PresetEncounter,
+	PresetTarget,
+	Stat,
+	Target as TargetProto,
+} from '@generated/proto/common';
 
 import { ENCOUNTER_DEFAULTS } from '../constants/encounter';
 import { CURRENT_API_VERSION } from '../constants/other';
 import { UnitMetadataList } from '../player/player';
 import type { Database } from '../proto/database';
 import { raidTargetProto } from '../proto/sim_tables_auto_gen';
+import { targetMobType } from '../proto/target';
 import { Sim } from '../sim';
 import { batch } from '../state/batch';
 import { EncounterSlice, SimStore } from '../state/sim_store';
@@ -62,9 +72,12 @@ export const encounterAreaTypes = ({
 }: Pick<EncounterSlice, 'areaTypes' | 'timeOfDay' | 'season' | 'inWater'>): Array<AreaType> =>
 	areaTypeSet([...areaTypes, timeOfDay, season, ...(inWater ? [AreaType.AreaTypeWater] : [])]);
 
-// What a build naming a database preset takes from it. A preset's target and plan protos are owned by `sim.db` and
-// shared by every encounter naming that preset, so they are clones. The zone is the first target's NPC zone when that
-// zone has area types.
+/** Each mob type among the targets once, in enum order. */
+export const encounterMobTypes = ({ targets }: Pick<EncounterSlice, 'targets'>): Array<MobType> =>
+	[...new Set(targets.map(targetMobType))].filter(mobType => mobType !== MobType.MobTypeUnknown).sort((a, b) => a - b);
+
+// What applying a preset sets. A preset's target and plan protos are owned by `sim.db` and shared by every encounter
+// naming that preset, so they are clones. The zone is the first target's NPC zone when that zone has area types.
 export const presetChanges = (
 	db: Database | undefined,
 	preset: PresetEncounter,

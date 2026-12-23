@@ -1,7 +1,9 @@
 import { Encounter, EncounterPlan, type HealingModel } from '@generated/proto/common';
 import type { SavedEncounter } from '@generated/proto/ui';
 import i18n from '@i18n/config';
+import { resolvePresetEncounter } from '@sim/presets/resolve_encounter';
 import type { PresetEncounter } from '@sim/presets/types';
+import type { Sim } from '@sim/sim';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { keyedOnce } from '@sim/utils/collections';
 import type { ChoiceEntry, ChoiceOption } from '@ui-kit/ChoiceField';
@@ -29,8 +31,15 @@ export const formatEncounterDuration = ({ duration, durationVariation }: { durat
 export const formatEncounterSummary = (encounter: EncounterSummaryFields): string =>
 	`${formatEncounterDuration(encounter)} · ${i18n.t('settings_tab.encounter.summary_targets', { count: Math.max(1, encounter.targets.length) })}`;
 
-export const presetEncounters = (presets: readonly PresetEncounter[] | undefined): PickableEncounter[] =>
-	(presets ?? []).flatMap(({ name, encounter, tooltip, healingModel }) => (encounter ? [{ name, preset: true, encounter, tooltip, healingModel }] : []));
+// A preset that names a database encounter takes its targets and healing model from there, and is left out while the
+// database does not hold it.
+export const presetEncounters = (presets: readonly PresetEncounter[] | undefined, sim: Sim): PickableEncounter[] =>
+	(presets ?? []).flatMap(preset => {
+		const resolved = resolvePresetEncounter(preset, sim);
+		if (!resolved?.encounter) return [];
+		const { name, encounter, tooltip, healingModel } = resolved;
+		return [{ name, preset: true, encounter, tooltip, healingModel }];
+	});
 
 // Presets first, then My encounters as the planner lists them, then the user's saved encounters, in the order the Saved
 // Encounters panel lists them. One with no encounter is left out, and so is one with no target, which the sim runs
@@ -39,9 +48,10 @@ export const pickableEncounters = (
 	presets: readonly PresetEncounter[] | undefined,
 	mine: ReadonlyArray<{ name: string; data: Encounter }>,
 	saved: ReadonlyArray<{ name: string; data: SavedEncounter }>,
+	sim: Sim,
 ): PickableEncounter[] =>
 	[
-		...presetEncounters(presets),
+		...presetEncounters(presets, sim),
 		...mine.map(({ name, data }) => ({ name, preset: false, myEncounter: true, encounter: data })),
 		...saved.flatMap(({ name, data }) => (data.encounter ? [{ name, preset: false, encounter: data.encounter }] : [])),
 	].filter(({ encounter }) => encounter.targets.length > 0);

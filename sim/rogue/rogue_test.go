@@ -1330,7 +1330,7 @@ func TestBladeFlurryCopyPaysTheSecondTargetsArmor(t *testing.T) {
 	sim.Reset()
 	rogue := sim.Raid.Parties[0].Players[0].(RogueAgent).GetRogue()
 	first, second := sim.Encounter.AllTargetUnits[0], sim.Encounter.AllTargetUnits[1]
-	copied := rogue.GetSpell(core.ActionID{SpellID: 22482})
+	copied := rogue.GetSpell(core.ActionID{SpellID: 1230700})
 	if rogue.BladeFlurryAura == nil || copied == nil || rogue.SinisterStrike == nil {
 		t.Fatal("the rogue lacks Blade Flurry, its copy or Sinister Strike")
 	}

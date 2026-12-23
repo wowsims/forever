@@ -12,7 +12,7 @@ export const encounterData = (encounter: Encounter): SavedEncounter => SavedEnco
 export const serializeEncounter = (data: SavedEncounter): string => JSON.stringify(SavedEncounter.toJson(data));
 
 export const encounterPresets = (presets: SpecPresets, host: IndividualSimHost<any>): Array<SavedDataPanelEntry<SavedEncounter>> =>
-	presetEncounters(presets.encounters).map(({ name, encounter, tooltip, healingModel }) => {
+	presetEncounters(presets.encounters, host.sim).map(({ name, encounter, tooltip, healingModel }) => {
 		const data = SavedEncounter.create({ encounter });
 		return {
 			name,

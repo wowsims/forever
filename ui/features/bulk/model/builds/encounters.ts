@@ -30,6 +30,7 @@ export const pickableBulkEncounters = (host: IndividualSimHost<any>): PickableEn
 			host.individualConfig.presets.encounters,
 			storedSavedData(host, host.getStorageKey(MY_ENCOUNTERS_STORAGE_KEY), Encounter),
 			storedSavedData(host, host.getSavedEncounterStorageKey(), SavedEncounter),
+			host.sim,
 		),
 	);
 

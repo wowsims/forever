@@ -1869,6 +1869,9 @@
 					"additionalProperties": false,
 					"required": ["title", "message", "reload_button"]
 				},
+				"missing_page_file": {
+					"type": "string"
+				},
 				"crash_modal": {
 					"type": "object",
 					"properties": {
@@ -1992,6 +1995,7 @@
 				"basic_bis_disclaimer",
 				"notice_native_download",
 				"new_build",
+				"missing_page_file",
 				"crash_modal",
 				"unlaunched",
 				"notifications",
