@@ -7,6 +7,9 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
+// The multiplier Blood Fury (20572) puts on attack power, spell power and healing power.
+const BloodFuryMultiplier = 1.1
+
 func applyRaceEffects(agent Agent) {
 	character := agent.GetCharacter()
 
@@ -83,16 +86,16 @@ func applyRaceEffects(agent Agent) {
 			ActionID: bloodFuryID,
 			Duration: time.Second * 15,
 		}, []StatMultiplier{
-			{Stat: stats.AttackPower, Multiplier: 1.1},
-			{Stat: stats.RangedAttackPower, Multiplier: 1.1},
-			{Stat: stats.SpellDamage, Multiplier: 1.1},
-			{Stat: stats.ArcaneDamage, Multiplier: 1.1},
-			{Stat: stats.FireDamage, Multiplier: 1.1},
-			{Stat: stats.FrostDamage, Multiplier: 1.1},
-			{Stat: stats.HolyDamage, Multiplier: 1.1},
-			{Stat: stats.NatureDamage, Multiplier: 1.1},
-			{Stat: stats.ShadowDamage, Multiplier: 1.1},
-			{Stat: stats.HealingPower, Multiplier: 1.1},
+			{Stat: stats.AttackPower, Multiplier: BloodFuryMultiplier},
+			{Stat: stats.RangedAttackPower, Multiplier: BloodFuryMultiplier},
+			{Stat: stats.SpellDamage, Multiplier: BloodFuryMultiplier},
+			{Stat: stats.ArcaneDamage, Multiplier: BloodFuryMultiplier},
+			{Stat: stats.FireDamage, Multiplier: BloodFuryMultiplier},
+			{Stat: stats.FrostDamage, Multiplier: BloodFuryMultiplier},
+			{Stat: stats.HolyDamage, Multiplier: BloodFuryMultiplier},
+			{Stat: stats.NatureDamage, Multiplier: BloodFuryMultiplier},
+			{Stat: stats.ShadowDamage, Multiplier: BloodFuryMultiplier},
+			{Stat: stats.HealingPower, Multiplier: BloodFuryMultiplier},
 		})
 
 		bloodFuryCD := Cooldown{

@@ -308,7 +308,8 @@ func TestDecimationGrantedOnLandedCast(t *testing.T) {
 
 // Bane of Agony's base ramps in thirds while each tick reads the spell power of the moment, with its share
 // unramped, and Amplify Curse (talent 9) raises the whole tick for the whole of the Bane it landed with, used or
-// not. The last tick clears the dot's snapshot base as the dot ends, so the test reads the first 11.
+// not. Blood Fury raises the share of a Bane that lands under it, and its coming or going later moves no tick. The
+// last tick clears the dot's snapshot base as the dot ends, so the test reads the first 11.
 func TestBaneOfAgonyTicksFollowSpellPower(t *testing.T) {
 	encounter := core.MakeSingleTargetEncounter(0)
 	encounter.Duration = 600
@@ -316,10 +317,11 @@ func TestBaneOfAgonyTicksFollowSpellPower(t *testing.T) {
 	target := sim.Encounter.AllTargetUnits[0]
 	agony := warlock.BaneOfAgony
 	dot := agony.Dot(target)
+	bloodFury := warlock.GetAuraByID(core.ActionID{SpellID: 20572})
 	warlock.AddStatsDynamic(sim, stats.Stats{stats.SpellDamage: 300, stats.SpellHitPercent: 100})
 
-	// The snapshot base of the first 11 ticks of one cast, with spellPower more spell power from the third on.
-	castTicks := func(amplified bool, spellPower float64) []float64 {
+	// The snapshot base of the first 11 ticks of one cast, with midDot run after the second.
+	castTicks := func(amplified bool, midDot func()) []float64 {
 		if amplified {
 			warlock.AmplifyCurseAura.Activate(sim)
 		}
@@ -335,13 +337,13 @@ func TestBaneOfAgonyTicksFollowSpellPower(t *testing.T) {
 			}
 			ticks = append(ticks, dot.SnapshotBaseDamage)
 			if len(ticks) == 2 {
-				warlock.AddStatsDynamic(sim, stats.Stats{stats.SpellDamage: spellPower})
+				midDot()
 			}
 		}
 		return ticks
 	}
 
-	plain := castTicks(false, 500)
+	plain := castTicks(false, func() { warlock.AddStatsDynamic(sim, stats.Stats{stats.SpellDamage: 500}) })
 	coefficient := dot.BonusCoefficient
 	if got, want := plain[2]-plain[1], 500*coefficient; math.Abs(got-want) > 1e-6 {
 		t.Fatalf("500 spell power gained mid-dot moved the next tick by %.3f, want %.3f", got, want)
@@ -352,12 +354,35 @@ func TestBaneOfAgonyTicksFollowSpellPower(t *testing.T) {
 	}
 	share := plain[3] - base/2
 
-	amplified := castTicks(true, 0)
+	amplified := castTicks(true, func() {})
 	for i, ramp := range []float64{0.5, 1, 1.5} {
 		want := (base*ramp + share) * warlock.AmplifyCurseMultiplier
 		if got := amplified[4*i]; math.Abs(got-want) > 1e-6 {
 			t.Errorf("amplified third %d tick %.3f, want %.3f: the base %.3f plus the share of now %.3f, amplified",
 				i+1, got, want, base*ramp, share)
+		}
+	}
+
+	for _, landedUnder := range []bool{false, true} {
+		if landedUnder {
+			bloodFury.Activate(sim)
+		}
+		ticks := castTicks(false, func() {
+			if landedUnder {
+				bloodFury.Deactivate(sim)
+			} else {
+				bloodFury.Activate(sim)
+			}
+		})
+		bloodFury.Deactivate(sim)
+		want := base/2 + share
+		if landedUnder {
+			want = base/2 + share*core.BloodFuryMultiplier
+		}
+		for i, got := range ticks[:4] {
+			if math.Abs(got-want) > 1e-6 {
+				t.Errorf("Bane landed with Blood Fury %v, toggled after tick 2: tick %d %.3f, want %.3f", landedUnder, i+1, got, want)
+			}
 		}
 	}
 }

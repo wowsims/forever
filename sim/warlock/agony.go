@@ -5,6 +5,7 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/spelldata"
+	"github.com/wowsims/forever/sim/core/stats"
 )
 
 // Every trainer rank, for downranking, with rank 6 last.
@@ -16,15 +17,16 @@ func (warlock *Warlock) registerBaneOfAgony() {
 
 // Bane of Agony's base ramps in thirds of its duration by the time since it landed, also under Wrack's added
 // ticks. The spell power share and the damage multipliers are read as each tick lands, and the share does not
-// ramp. Amplify Curse, which a landed cast uses, raises the whole tick, base and share, for the whole of
-// the Bane it landed with. The share read at each tick comes from the Nov 3 patch notes. The game files do
-// not state it.
-// TODO: Ingame test needed: confirm on live that each tick reads the spell power of the moment.
+// ramp. Blood Fury is the exception: its part of the share is the one the Bane landed with, whether Blood Fury
+// comes or goes while it runs (EV-0333). Amplify Curse, which a landed cast uses, raises the whole tick, base
+// and share, for the whole of the Bane it landed with.
 func (warlock *Warlock) registerBaneOfAgonyRank(rankedSpell *spelldata.Spell) *core.Spell {
 	agonyTick := rankedSpell.PeriodicEffect()
 
-	// The Amplify Curse bonus each target's Bane of this rank landed with.
+	// The Amplify Curse bonus and the Blood Fury multiplier each target's Bane of this rank landed with.
 	ampByTarget := map[int32]float64{}
+	bloodFuryByTarget := map[int32]float64{}
+	bloodFuryAura := warlock.GetAuraByID(core.ActionID{SpellID: 20572})
 
 	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.ClassSpellMask = WarlockSpellBaneOfAgony
@@ -38,17 +40,27 @@ func (warlock *Warlock) registerBaneOfAgonyRank(rankedSpell *spelldata.Spell) *c
 		}
 		return 1
 	}
+	bloodFuryNow := func() float64 {
+		if bloodFuryAura.IsActive() {
+			return core.BloodFuryMultiplier
+		}
+		return 1
+	}
 
 	// Dot.Apply snapshots on every application, whatever applied the Bane, and runs inside the cast's
 	// effects, before the landed cast uses Amplify Curse.
 	config.Dot.OnSnapshot = func(_ *core.Simulation, target *core.Unit, _ *core.Dot) {
 		ampByTarget[target.UnitIndex] = ampNow()
+		bloodFuryByTarget[target.UnitIndex] = bloodFuryNow()
 	}
 
-	// Sets the dot's snapshot to a tick at the ramp, with the spell power and damage multipliers of now.
-	setTick := func(target *core.Unit, dot *core.Dot, ampMult float64, ramp float64) {
+	// Sets the dot's snapshot to a tick at the ramp, with the spell power and damage multipliers of now, and the
+	// spell power stats under the Blood Fury multiplier the Bane landed with.
+	setTick := func(target *core.Unit, dot *core.Dot, ampMult float64, bloodFuryMult float64, ramp float64) {
 		attackTable := warlock.AttackTables[target.UnitIndex]
-		spellPowerShare := dot.BonusCoefficient * dot.Spell.BonusDamage(attackTable)
+		statSpellPower := warlock.GetStat(stats.SpellDamage) + dot.Spell.SpellSchoolBonusDamage()
+		spellPower := dot.Spell.BonusDamage(attackTable) + statSpellPower*(bloodFuryMult/bloodFuryNow()-1)
+		spellPowerShare := dot.BonusCoefficient * spellPower
 		dot.SnapshotBaseDamage = (agonyTick.Average()*ramp + spellPowerShare) * ampMult
 		dot.SnapshotAttackerMultiplier = dot.Spell.AttackerDamageMultiplier(attackTable, true) * dot.PeriodicDamageMultiplier
 	}
@@ -57,10 +69,11 @@ func (warlock *Warlock) registerBaneOfAgonyRank(rankedSpell *spelldata.Spell) *c
 	// with: the expiry reads 0 by the time a tick dealt as the Bane ends (a recast at an instant its tick is due).
 	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
 		ampMult, ok := ampByTarget[target.UnitIndex]
+		bloodFuryMult := bloodFuryByTarget[target.UnitIndex]
 		if !ok {
-			ampMult = ampNow()
+			ampMult, bloodFuryMult = ampNow(), bloodFuryNow()
 		}
-		setTick(target, dot, ampMult, baneOfAgonyRamp(sim.CurrentTime-dot.StartedAt(), dot.Duration))
+		setTick(target, dot, ampMult, bloodFuryMult, baneOfAgonyRamp(sim.CurrentTime-dot.StartedAt(), dot.Duration))
 		dot.CalcAndDealPeriodicSnapshotDamage(sim, target, rankedSpell.TickOutcome(dot))
 	}
 
@@ -80,10 +93,11 @@ func (warlock *Warlock) registerBaneOfAgonyRank(rankedSpell *spelldata.Spell) *c
 	config.ExpectedTickDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, useSnapshot bool) *core.SpellResult {
 		dot := spell.Dot(target)
 		ampMult, ok := ampByTarget[target.UnitIndex]
+		bloodFuryMult := bloodFuryByTarget[target.UnitIndex]
 		if !useSnapshot || !ok {
-			ampMult = ampNow()
+			ampMult, bloodFuryMult = ampNow(), bloodFuryNow()
 		}
-		setTick(target, dot, ampMult, 1)
+		setTick(target, dot, ampMult, bloodFuryMult, 1)
 		return dot.CalcSnapshotDamage(sim, target, rankedSpell.ExpectedMagicTickOutcome(spell))
 	}
 
