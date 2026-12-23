@@ -30,7 +30,7 @@ export interface TooltipProps {
 	 * There a tap on a link anchor opens the tooltip instead of following the link, and the link in it can be tapped. An
 	 * anchor with an action of its own (`GameAnchor` with `onActivate`) runs it on a tap and opens the tooltip on a held
 	 * press instead. With hover the pointer passes through the tooltip, which closes once the pointer leaves the anchor.
-	 * Focus opens it only when Tab or another navigation key moved it.
+	 * Focus opens it only when Tab or another navigation key moved it, or when it lands on what the pointer is over.
 	 */
 	carriesLink?: boolean;
 	/** A popover: opens on click instead of hover, and closes on a click outside itself or Escape. */

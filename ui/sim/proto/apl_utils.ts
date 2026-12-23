@@ -89,9 +89,9 @@ const isEmpty = (node: any): boolean => {
 	return typeof kind === 'object' && 'oneofKind' in kind && !kind.oneofKind;
 };
 
-// The rotation editor writes an empty value or id into a field the rotation leaves unset as it draws, so the comparison
+// The rotation editor writes an empty value or id into a field the rotation leaves unset as it draws, so a comparison
 // reads the two as the same.
-const withoutEmpty = <T>(node: T): T => {
+export const withoutEmpty = <T>(node: T): T => {
 	if (Array.isArray(node)) return node.map(withoutEmpty) as T;
 	if (!node || typeof node !== 'object') return node;
 	const kept = {} as T & object;

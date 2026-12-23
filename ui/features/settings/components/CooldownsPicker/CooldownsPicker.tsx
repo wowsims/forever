@@ -24,17 +24,15 @@ export const CooldownsPicker = () => {
 			{cooldowns.map(({ id }, index) => (
 				<CooldownRow key={index} index={index} id={id} available={available} deleteTooltipId={deleteTooltipId} />
 			))}
-			{available.length > 0 && (
-				<AddSlot
-					label={i18n.t('rotation_tab.cooldowns.add')}
-					options={available.map((actionId, index) => ({
-						label: icons[index]?.name ?? '',
-						icon: icons[index],
-						tooltipAnchor: actionIdTooltipProps(actionId),
-					}))}
-					onAdd={index => setCooldown(player, cooldowns.length, available[index].toProto())}
-				/>
-			)}
+			<AddSlot
+				label={i18n.t('rotation_tab.cooldowns.add')}
+				options={available.map((actionId, index) => ({
+					label: icons[index]?.name ?? '',
+					icon: icons[index],
+					tooltipAnchor: actionIdTooltipProps(actionId),
+				}))}
+				onAdd={index => setCooldown(player, cooldowns.length, available[index].toProto())}
+			/>
 			<Tooltip id={deleteTooltipId} content={i18n.t('rotation_tab.cooldowns.delete_tooltip')} />
 		</div>
 	);

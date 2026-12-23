@@ -1,6 +1,6 @@
 import type { AplRun } from '@features/apl/model/apl_entry';
 import { RaidSimRequest } from '@generated/proto/api';
-import { APLRotation, APLRotation_Type } from '@generated/proto/apl';
+import { APLActionChannelSpell, APLRotation, APLRotation_Type, APLValue } from '@generated/proto/apl';
 import { omitDeep } from '@sim/utils/collections';
 import type { AplTestPlayer } from '@testing/apl/player';
 import { renderWithHost } from '@testing/react';
@@ -185,6 +185,24 @@ describe('Timeline', () => {
 		expect(state.aplRuns).toHaveLength(drawn);
 		expect(lastAplRun()?.changedSinceRun()).toBe(true);
 		expect(lastAplRun()?.rotation.priorityList).toHaveLength(1);
+	});
+
+	it('leaves the run unchanged by the empty value the editor writes into an unset field', () => {
+		const rotation = APLRotation.create({
+			type: APLRotation_Type.TypeAPL,
+			priorityList: [{ action: { action: { oneofKind: 'channelSpell', channelSpell: APLActionChannelSpell.create() } } }],
+		});
+		const player = livePlayer(APLRotation.clone(rotation));
+		const view = mount(true, player);
+		emit(runOf('a', rotation), view.again);
+
+		act(() =>
+			player.modifyAplRotation(live => {
+				const channel = live.priorityList[0].action!.action;
+				if (channel.oneofKind === 'channelSpell') channel.channelSpell.interruptIf = APLValue.create();
+			}),
+		);
+		expect(lastAplRun()?.changedSinceRun()).toBe(false);
 	});
 
 	it('leaves the run unchanged once the same rotation is loaded again, whose values the editor gives new ids', () => {

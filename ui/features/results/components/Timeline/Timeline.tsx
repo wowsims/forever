@@ -2,6 +2,7 @@ import { type AplRun, runRotation } from '@features/apl/model/apl_entry';
 import { APLRotation } from '@generated/proto/apl';
 import i18n from '@i18n/config';
 import { usePlayer } from '@sim/context/SimHostContext';
+import { withoutEmpty } from '@sim/proto/apl_utils';
 import type { UnitMetrics } from '@sim/proto/sim_result';
 import { omitDeep } from '@sim/utils/collections';
 import { memoLast } from '@sim/utils/misc';
@@ -43,8 +44,8 @@ export const Timeline = ({ active }: TimelineProps) => {
 		// The editor changes the rotation in place, so its counter in the store is the only sign of an edit.
 		const version = () => simPlayer.sim.store.getState().players[simPlayer.storeKey]?.v.rotation;
 		const compared = memoLast<boolean>();
-		// Without the values' uuids: the editor gives new ones to a rotation loaded again.
-		const changed = () => !APLRotation.equals(omitDeep(rotation, ['uuid']), simPlayer.getResolvedAplRotation());
+		// Without what the editor writes as it draws: the values' uuids, and an empty value or id in an unset field.
+		const changed = () => !APLRotation.equals(withoutEmpty(omitDeep(rotation, ['uuid'])), withoutEmpty(simPlayer.getResolvedAplRotation()));
 		return { rotation, changedSinceRun: () => compared([version()], changed) };
 	}, [shown, player, simPlayer]);
 

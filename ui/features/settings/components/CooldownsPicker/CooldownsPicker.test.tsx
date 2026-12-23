@@ -107,6 +107,18 @@ describe('CooldownsPicker', () => {
 		expect(picks()).toEqual(['Recklessness', 'Skull Banner']);
 	});
 
+	it('keeps the timings of a row when its own cooldown is picked again', async () => {
+		resolveFill = true;
+		setup([cooldownFor(1, [10])]);
+		mount();
+		await act(async () => {});
+
+		await userEvent.click(within(rows()[0] as HTMLElement).getByRole('combobox'));
+		await userEvent.click(await screen.findByRole('option', { name: 'Recklessness' }));
+
+		expect(stored.cooldowns).toEqual([cooldownFor(1, [10])]);
+	});
+
 	it('deletes the row that was clicked rather than the last one', () => {
 		setup([cooldownFor(1), cooldownFor(2), cooldownFor(3)]);
 		mount();

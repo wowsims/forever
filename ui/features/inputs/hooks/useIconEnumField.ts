@@ -1,14 +1,14 @@
 import type { IconEnumPickerConfig, IconEnumValueConfig } from '../configs';
 import { iconEnumPickerShown, iconEnumValues, valuePicked } from '../icon_input_values';
-import { useConnectedField } from './useConnectedField';
 import { useHideZeroRestore } from './useHideZeroRestore';
+import { useInput } from './useInput';
 
 /**
  * An icon enum input with its hide-and-restore rule: hidden, it zeroes and gets its value back when it shows again, and
  * a value whose own option hides is cleared.
  */
 export const useIconEnumField = <ModObject, T>(modObject: ModObject, config: IconEnumPickerConfig<ModObject, T>) => {
-	const { value, setValue, disabled, revision, frameProps } = useConnectedField(modObject, config);
+	const { value, setValue, disabled, revision } = useInput(modObject, config);
 	const shows = (valueConfig: IconEnumValueConfig<ModObject, T>) => !valueConfig.showWhen || valueConfig.showWhen(modObject);
 	const values = iconEnumValues(config, modObject);
 
@@ -28,5 +28,5 @@ export const useIconEnumField = <ModObject, T>(modObject: ModObject, config: Ico
 		setValue(next);
 	};
 
-	return { value, values, shows, pick, hidden, disabled, frameProps };
+	return { value, values, shows, pick, hidden, disabled };
 };

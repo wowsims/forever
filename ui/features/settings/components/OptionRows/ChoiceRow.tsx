@@ -51,6 +51,7 @@ export const ChoiceRow = <T,>({ player, config, label, labelled = false, detail 
 			label={labelled ? name : undefined}
 			labelTooltip={labelled ? config.labelTooltip : undefined}
 			icon={icon && buff ? { ...icon, href: actionIdHref(buff) || undefined } : icon}
+			tooltip={buff ? actionIdTooltipProps(buff, { useBuffAura: true }) : undefined}
 			overwritten={picked ? overwrittenOf(config, player, value) : undefined}
 			kept={picked ? keptTooltipOf(config, player, value) : undefined}
 			active={picked}>
@@ -75,7 +76,7 @@ export const ChoiceRow = <T,>({ player, config, label, labelled = false, detail 
 							names[index]
 						),
 						icon: icons[index],
-						tooltipAnchor: actionIdTooltipProps(valueConfig.buffActionId ?? valueConfig.actionId),
+						tooltipAnchor: actionIdTooltipProps(valueConfig.buffActionId ?? valueConfig.actionId, { useBuffAura: !!valueConfig.buffActionId }),
 					})),
 				]}
 				onChange={next => pick(next === NONE ? config.zeroValue : offered[Number(next)].value)}

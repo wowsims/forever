@@ -17,6 +17,8 @@ export interface OptionIconProps {
 	kept?: string;
 	/** Opens the spell's or the item's tooltip on its own. A row that opens the tooltip for its whole width passes false. */
 	linked?: boolean;
+	/** The site tooltip's attributes, for a tooltip the link alone does not give, such as the buff of a spell. */
+	tooltip?: Record<string, string>;
 	className?: string;
 }
 
@@ -27,7 +29,7 @@ const ICON_SIZE = clsx('size-(--control-sm-height) min-w-(--control-sm-height) *
  * An option's icon. Hovering it opens the spell's or the item's tooltip, a press on it goes nowhere, and its corner badges
  * say what overwrites the pick or why it is kept.
  */
-export const OptionIcon = ({ icon, active, overwritten, kept, linked = true, className }: OptionIconProps) => (
+export const OptionIcon = ({ icon, active, overwritten, kept, linked = true, tooltip, className }: OptionIconProps) => (
 	<IconSwatch
 		icon={icon}
 		href={linked ? icon?.href : undefined}
@@ -38,6 +40,7 @@ export const OptionIcon = ({ icon, active, overwritten, kept, linked = true, cla
 		keptTooltip={kept}
 		overwrittenTooltip={overwritten?.overwrittenTooltip}
 		overwrittenPartly={overwritten?.overwrittenPartly}
+		{...tooltip}
 	/>
 );
 

@@ -155,7 +155,8 @@ The restore reads the source through `getValue`. So it cannot bring back a pick 
 stored zero into a default. The zeroed source reads as that default, and the pick put aside is dropped. Give such an
 icon-enum config `keepWhenHidden: true` (`ui/features/inputs/icon_enum_picker_config.ts`). The picker then leaves its
 value alone while hidden. The exception is the `onSettled` reset of a value whose option is hidden. So whatever reads
-the field has to ignore it then. The Retribution paladin's `seal` and `uwTwist` pickers do this (`ui/specs/paladin/retribution/inputs.ts`).
+the field has to ignore it then. The Retribution paladin's `seal` and `uwTwist` pickers do this
+(`ui/specs/paladin/retribution/inputs.ts`).
 
 **Values that change with the model.** An icon-enum config's `values` may be an array or `(obj) => Array`.
 `iconEnumValues` (`ui/features/inputs/icon_input_values.ts`) resolves it on every render. The consumables follow their
@@ -169,22 +170,20 @@ than the picked position. `ChoiceField` drops that write, so a field whose optio
 implement `KeptInput.keptBy(obj, value)` (`ui/features/inputs/input.ts`). It is true when a filter hides a selection
 that stays offered because it is selected.
 The filter is the stat filter, a consumable's minimum level, or the food picker hiding a food when it offers an upgrade
-to it. The adapter turns that into the kit's single `keptTooltip` prop through `keptTooltipOf`. Present means kept.
+to it. The row turns that into the kit's single `keptTooltip` prop through `keptTooltipOf`. Present means kept.
 `IconSwatch` (`ui/ui-kit/IconSwatch/IconSwatch.tsx`) owns the dimmed swatch, the corner badge with the tooltip, and
-the `data-kept` attribute on the swatch box. `valuePicked` and `inputPicked` (`ui/features/inputs/icon_input_values.ts`) answer whether a value or
-an input holds a pick. The adapters derive the kept tooltip, the active input and `showWhen` in the render body, not
-inside a `useStoreSubscribe` read. The stat filter hands in a new config when its stats change. A read cached in the
-snapshot would answer from the old config.
+the `data-kept` attribute on the swatch box. `valuePicked` and `inputPicked` (`ui/features/inputs/icon_input_values.ts`)
+answer whether a value or an input holds a pick. The rows derive the kept tooltip, the active input and `showWhen` in
+the render body, not inside a `useStoreSubscribe` read. The stat filter hands in a new config when its stats change. A
+read cached in the snapshot would answer from the old config.
 
 **Overwritten selections.** The icon and icon-enum configs may implement `OverwrittenInput.overwritten(obj, value)`
 (`ui/features/inputs/input.ts`). It returns `{ tooltip, partly }` while another selection overwrites this one or the
 encounter takes none of it. `partly` is true while the selection still adds something. It returns undefined otherwise.
-The adapters spread `overwrittenOf` into the kit's `overwrittenTooltip` and `overwrittenPartly` props.
+The rows pass `overwrittenOf` into the kit's `overwrittenTooltip` and `overwrittenPartly` props.
 
-- The icon-enum adapter does this for the value it shows. Once its menu has opened, it also does it for each option on
-  `IconEnumOption`, as if that option were selected.
-- A row of `ui/features/settings/components/OptionRows/` does it for its pick. The open list of a `ChoiceRow` with
-  `detail` also shows the tooltip as text after each option that has no detail of its own, such as a stun explosive.
+A row does it for its pick. The open list of a `ChoiceRow` with `detail` also shows the tooltip as text after each option
+that has no detail of its own, such as a stun explosive.
 
 `IconSwatch` shows a corner badge of its own with the tooltip. Unless the selection is overwritten only partly, it also
 dims the swatch the way it dims a kept one. The swatch box then carries a `data-overwritten` attribute. The selection
@@ -196,7 +195,7 @@ stays a pick the player can clear. The consumables picker sets it on:
 - the explosive inputs for a stun explosive against a stun-immune target (`stunImmuneOf`, which reads the encounter's
   targets)
 
-The adapters read it in the render body, like the kept tooltip, so they follow every notification of the fields the
+The rows read it in the render body, like the kept tooltip, so they follow every notification of the fields the
 input subscribes to.
 
 **Text fields.** `TextField` (`ui/ui-kit/TextField/TextField.tsx`) and its presets hold an uncommitted edit in
