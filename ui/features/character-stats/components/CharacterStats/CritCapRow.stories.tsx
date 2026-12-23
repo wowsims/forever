@@ -8,7 +8,7 @@ const meta = {
 	title: 'Features/CharacterStats/Components/CritCapRow',
 	component: CritCapRow,
 	tags: ['autodocs'],
-	args: { info: CRIT_CAP_INFO, text: 'Under by 8.40%' },
+	args: { info: CRIT_CAP_INFO },
 	argTypes: { info: { control: false } },
 	decorators: [
 		Story => (
@@ -24,8 +24,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = { args: { pending: false } };
+export const Default: Story = {};
 
-export const OverCap: Story = { args: { info: { ...CRIT_CAP_INFO, delta: 0.8 }, text: 'Over by 0.80%' } };
+export const OverCap: Story = { args: { info: { ...CRIT_CAP_INFO, delta: 0.8 } } };
 
-export const BlockAndProcCrit: Story = { args: { info: { ...CRIT_CAP_INFO, block: 5, specOffset: 1.5, critCap: 54.6, delta: -1.9 }, text: 'Under by 1.90%' } };
+export const BlockAndProcCrit: Story = { args: { info: { ...CRIT_CAP_INFO, block: 5, specOffset: 1.5, critCap: 54.6, delta: -1.9 } } };

@@ -1,5 +1,6 @@
 import type { MeleeCritCapInfo } from '@generated/proto/api';
 import i18n from '@i18n/config';
+import { formatToPercent } from '@sim/utils/format';
 import { NoticeIcon } from '@ui-kit/Notice';
 import { Skeleton } from '@ui-kit/Skeleton';
 import { TableCell, TableRow } from '@ui-kit/Table';
@@ -8,34 +9,28 @@ import { TooltipAnchor } from '@ui-kit/TooltipAnchor';
 import { useId } from 'react';
 
 import { TooltipRow } from './TooltipRow';
-import { critCapClass, critCapState } from './utils/stat_display';
+import { critCapClass, critCapState, meleeCritCapDisplayString } from './utils/stat_display';
 
 export interface CritCapRowProps {
 	info: MeleeCritCapInfo;
-	text: string;
 	pending?: boolean;
 }
 
 const percent = (value: number): string => `${value.toFixed(2)}%`;
 
 /** A share the sum adds or takes away. One that rounds to zero has no sign. */
-const signedPercent = (value: number): string => {
-	const amount = percent(Math.abs(value));
-	if (amount === '0.00%') return amount;
-	return `${value > 0 ? '+' : '−'}${amount}`;
-};
+const signedShare = (value: number): string => formatToPercent(value, { minimumFractionDigits: 2, signDisplay: 'exceptZero' });
 
-export const CritCapRow = ({ info, text, pending }: CritCapRowProps) => {
+export const CritCapRow = ({ info, pending }: CritCapRowProps) => {
 	const id = useId();
 	const state = critCapState(info.delta);
-	const over = state === 'over_by';
 	const distance = percent(Math.abs(info.delta));
-	const canRaiseBy = info.remainingExpertise + info.remainingHit;
+	const canRaiseBy = percent(info.remainingExpertise + info.remainingHit);
 	return (
 		<TableRow testId="character-stats-table-row" className="ui-character-stats-row">
 			<TableCell className="ui-character-stats-label">
 				{i18n.t('sidebar.character_stats.melee_crit_cap')}
-				{over && !pending && (
+				{state === 'over_by' && !pending && (
 					<NoticeIcon level="warning" size="1x" label={i18n.t('common.list_picker.warnings')} className="ml-1">
 						{i18n.t('sidebar.character_stats.attack_table.over_cap', { amount: distance })}
 					</NoticeIcon>
@@ -46,9 +41,9 @@ export const CritCapRow = ({ info, text, pending }: CritCapRowProps) => {
 					<Skeleton />
 				) : (
 					<>
-						<div className="ui-stat-value-link-container" data-tone={over ? 'negative' : 'neutral'}>
+						<div className="ui-stat-value-link-container">
 							<TooltipAnchor tooltipId={id} testId="stat-value-link" className={critCapClass(info.delta)}>
-								{`${text} `}
+								{`${meleeCritCapDisplayString(info.delta)} `}
 							</TooltipAnchor>
 						</div>
 						<Tooltip
@@ -56,20 +51,20 @@ export const CritCapRow = ({ info, text, pending }: CritCapRowProps) => {
 							content={
 								<>
 									<p>{i18n.t('sidebar.character_stats.attack_table.description')}</p>
-									<TooltipRow label={i18n.t('sidebar.character_stats.attack_table.all_white_hits')} value={percent(100)} />
-									<TooltipRow label={i18n.t('sidebar.character_stats.attack_table.glancing')} value={signedPercent(-info.glancing)} />
-									<TooltipRow label={i18n.t('sidebar.character_stats.attack_table.miss')} value={signedPercent(-info.remainingHit)} />
+									<TooltipRow label={i18n.t('sidebar.character_stats.attack_table.white_hits')} value={percent(100)} />
+									<TooltipRow label={i18n.t('sidebar.character_stats.attack_table.glancing')} value={signedShare(-info.glancing)} />
+									<TooltipRow label={i18n.t('sidebar.character_stats.attack_table.miss')} value={signedShare(-info.remainingHit)} />
 									<TooltipRow
 										label={i18n.t('sidebar.character_stats.attack_table.dodge_parry')}
-										value={signedPercent(-info.remainingExpertise)}
+										value={signedShare(-info.remainingExpertise)}
 									/>
 									{info.block > 0 && (
-										<TooltipRow label={i18n.t('sidebar.character_stats.attack_table.block')} value={signedPercent(-info.block)} />
+										<TooltipRow label={i18n.t('sidebar.character_stats.attack_table.block')} value={signedShare(-info.block)} />
 									)}
 									{info.specOffset !== 0 && (
-										<TooltipRow label={i18n.t('sidebar.character_stats.attack_table.proc_crit')} value={signedPercent(-info.specOffset)} />
+										<TooltipRow label={i18n.t('sidebar.character_stats.attack_table.proc_crit')} value={signedShare(-info.specOffset)} />
 									)}
-									<TooltipRow label={i18n.t('sidebar.character_stats.attack_table.suppression')} value={signedPercent(info.suppression)} />
+									<TooltipRow label={i18n.t('sidebar.character_stats.attack_table.suppression')} value={signedShare(info.suppression)} />
 									<hr className="my-2" />
 									<TooltipRow
 										label={i18n.t('sidebar.character_stats.attack_table.cap')}
@@ -82,10 +77,8 @@ export const CritCapRow = ({ info, text, pending }: CritCapRowProps) => {
 										value={distance}
 										className={critCapClass(info.delta)}
 									/>
-									{canRaiseBy > 0 && (
-										<p className="mt-2 mb-0">
-											{i18n.t('sidebar.character_stats.attack_table.can_raise_by', { amount: percent(canRaiseBy) })}
-										</p>
+									{canRaiseBy !== '0.00%' && (
+										<p className="mt-2 mb-0">{i18n.t('sidebar.character_stats.attack_table.can_raise_by', { amount: canRaiseBy })}</p>
 									)}
 								</>
 							}

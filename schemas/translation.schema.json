@@ -14272,7 +14272,7 @@
 								"over_cap": {
 									"type": "string"
 								},
-								"all_white_hits": {
+								"white_hits": {
 									"type": "string"
 								},
 								"glancing": {
@@ -14307,7 +14307,7 @@
 							"required": [
 								"description",
 								"over_cap",
-								"all_white_hits",
+								"white_hits",
 								"glancing",
 								"miss",
 								"dodge_parry",
