@@ -261,7 +261,7 @@ describe('IconInputRows', () => {
 		await userEvent.click(imp);
 		expect(player.getRaid()!.getDebuffs().huntersMark).toBe(true);
 		await waitFor(() => expect(screen.queryByTestId('spell-tooltip')).toBeNull());
-		await hoverUntil(document.querySelector('.ui-icon-picker-swatch')!, () =>
+		await hoverUntil(screen.getByLabelText('Spell 688'), () =>
 			expect(screen.getByTestId('spell-tooltip').textContent).toContain('Marked for all attackers.'),
 		);
 	});

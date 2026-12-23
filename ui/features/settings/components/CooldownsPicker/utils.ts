@@ -15,6 +15,8 @@ export const availableCooldowns = (player: Player<any>): Array<ActionId> =>
 /** Puts a cooldown at `index`, without timings, or after the last one where `index` is the number of cooldowns. */
 export const setCooldown = (player: Player<any>, index: number, id: ActionIdProto) => {
 	const newCooldowns = player.getSimpleCooldowns();
+	// A list also reports a pick of the cooldown the row already holds, which keeps its timings.
+	if (ActionIdProto.equals(id, newCooldowns.cooldowns[index]?.id)) return;
 	newCooldowns.cooldowns[index] = Cooldown.create({ id });
 	player.setSimpleCooldowns(newCooldowns);
 };
@@ -33,10 +35,7 @@ export const actionPickerConfig = (
 		zeroValue: ActionIdProto.create(),
 		storeField: 'rotation',
 		getValue: (player: Player<any>) => player.getSimpleCooldowns().cooldowns[index]?.id || ActionIdProto.create(),
-		setValue: (player: Player<any>, newValue: ActionIdProto) => {
-			// A list also reports a pick of the cooldown the row already holds, which keeps its timings.
-			if (!ActionIdProto.equals(newValue, player.getSimpleCooldowns().cooldowns[index]?.id)) setCooldown(player, index, newValue);
-		},
+		setValue: (player: Player<any>, newValue: ActionIdProto) => setCooldown(player, index, newValue),
 	};
 };
 

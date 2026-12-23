@@ -180,10 +180,10 @@ read cached in the snapshot would answer from the old config.
 **Overwritten selections.** The icon and icon-enum configs may implement `OverwrittenInput.overwritten(obj, value)`
 (`ui/features/inputs/input.ts`). It returns `{ tooltip, partly }` while another selection overwrites this one or the
 encounter takes none of it. `partly` is true while the selection still adds something. It returns undefined otherwise.
-The rows pass `overwrittenOf` into the kit's `overwrittenTooltip` and `overwrittenPartly` props.
+The rows pass their pick's `overwrittenOf` into the kit's `overwrittenTooltip` and `overwrittenPartly` props.
 
-A row does it for its pick. The open list of a `ChoiceRow` with `detail` also shows the tooltip as text after each option
-that has no detail of its own, such as a stun explosive.
+The open list of a `ChoiceRow` with `detail` also shows the tooltip as text. It follows each option that has no detail of
+its own, such as a stun explosive.
 
 `IconSwatch` shows a corner badge of its own with the tooltip. Unless the selection is overwritten only partly, it also
 dims the swatch the way it dims a kept one. The swatch box then carries a `data-overwritten` attribute. The selection

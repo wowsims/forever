@@ -51,7 +51,7 @@ export const ChoiceRow = <T,>({ player, config, label, labelled = false, detail 
 			label={labelled ? name : undefined}
 			labelTooltip={labelled ? config.labelTooltip : undefined}
 			icon={icon && buff ? { ...icon, href: actionIdHref(buff) || undefined } : icon}
-			tooltip={buff ? actionIdTooltipProps(buff, { useBuffAura: true }) : undefined}
+			tooltip={actionIdTooltipProps(buff, { useBuffAura: true })}
 			overwritten={picked ? overwrittenOf(config, player, value) : undefined}
 			kept={picked ? keptTooltipOf(config, player, value) : undefined}
 			active={picked}>

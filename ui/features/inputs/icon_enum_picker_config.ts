@@ -6,7 +6,7 @@ import type { InputConfig, KeptInput, OverwrittenInput, StoreBinding } from './i
 export interface IconEnumValueConfig<ModObject, T> extends Pick<IconEnumOption<T>, 'value' | 'text' | 'tooltip'> {
 	// Shows the icon for this id.
 	actionId?: ActionId;
-	// Shows the tooltip of the buff this id applies when hovering the option, under `actionId`'s icon.
+	// Shows what the buff this id applies does, in place of `actionId`'s tooltip, on the option and on the picked icon.
 	buffActionId?: ActionId;
 	showWhen?: (obj: ModObject) => boolean;
 }
