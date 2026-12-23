@@ -57,4 +57,15 @@ describe('WorkerInterface', () => {
 		};
 		expect(await answerTo(thrown, () => false)).toMatchObject([{ id: 'computeStats-1', error: 'bad request', stopped: false }]);
 	});
+
+	it('rethrows a trap for the page instead of answering', async () => {
+		const reportError = vi.fn();
+		vi.stubGlobal('reportError', reportError);
+		const crash = new WebAssembly.RuntimeError('null function');
+		const thrown = () => {
+			throw crash;
+		};
+		expect(await answerTo(thrown)).toEqual([]);
+		expect(reportError).toHaveBeenCalledExactlyOnceWith(crash);
+	});
 });
