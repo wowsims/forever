@@ -15314,6 +15314,15 @@
 								"over_cap": {
 									"type": "string"
 								},
+								"main_hand": {
+									"type": "string"
+								},
+								"off_hand": {
+									"type": "string"
+								},
+								"both_hands": {
+									"type": "string"
+								},
 								"white_hits": {
 									"type": "string"
 								},
@@ -15349,6 +15358,9 @@
 							"required": [
 								"description",
 								"over_cap",
+								"main_hand",
+								"off_hand",
+								"both_hands",
 								"white_hits",
 								"glancing",
 								"miss",
