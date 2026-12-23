@@ -5,6 +5,7 @@ import '../shared/page_boot';
 import { browserEnv } from '@app/browser_env';
 import { Player } from '@sim/player/player';
 import { PlayerSpecs } from '@sim/player/specs';
+import { Database } from '@sim/proto/database';
 import { loadLocalIcons } from '@sim/proto/wowhead';
 import { Sim } from '@sim/sim';
 import type { SpecDefinition } from '@sim/spec_config';
@@ -14,6 +15,7 @@ import { StrictMode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 
+import { reportDatabaseReady } from '../tracking/metrics';
 import { REACT_ROOT_OPTIONS } from '../tracking/sentry';
 import { loadPageFile } from './load_page_file';
 import { watchForNewBuild } from './new_build';
@@ -53,6 +55,8 @@ void (async () => {
 	registerSpecConfig(def.spec, def);
 
 	const sim = new Sim({ env: browserEnv });
+	// A failed load is the sim's to report.
+	Database.get().then(reportDatabaseReady, () => {});
 	sim.runs.setFlush(flushSync);
 	const playerSpec = PlayerSpecs.fromProto(def.spec);
 	const player = new Player(playerSpec, sim);

@@ -1,4 +1,5 @@
-// Package errorreport sends the errors of the released wowsimforever and wowsimcli binaries to the project's Sentry.
+// Package errorreport sends the errors of the released wowsimforever and wowsimcli binaries, and how long the server's
+// runs took, to the project's Sentry.
 // sim/wasm must not import it: the page reports for the wasm sim (ui/tracking/sentry.ts).
 package errorreport
 
@@ -6,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math/rand/v2"
 	"os"
 	"regexp"
 	"strings"
@@ -53,9 +55,9 @@ func Init(component, version string) error {
 	if dsn == "" {
 		return nil
 	}
-	environment, sampleRate := "development", 1.0
+	environment, sampleRate, metricsRate := "development", 1.0, 1.0
 	if isRelease(version) {
-		environment, sampleRate = "native", 0.1
+		environment, sampleRate, metricsRate = "native", 0.1, 0.05
 	}
 	off := &sentry.KeyValueCollectionBehavior{Mode: sentry.CollectionOff}
 	return sentry.Init(sentry.ClientOptions{
@@ -80,6 +82,12 @@ func Init(component, version string) error {
 				return 0
 			}
 			return sampleRate
+		},
+		BeforeSendMetric: func(metric *sentry.Metric) *sentry.Metric {
+			if rand.Float64() >= metricsRate {
+				return nil
+			}
+			return metric
 		},
 	})
 }
