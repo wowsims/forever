@@ -1,6 +1,6 @@
 import type { SpecPresets } from '@features/hooks/useSavedPanel';
 import { applySavedSettings, readSavedSettings } from '@features/settings/model/saved_settings';
-import { groupOf, groupRecord, mergeSettings, presetStatesGroup, type SettingsGroup, withCleared } from '@features/settings/model/settings_groups';
+import { groupOf, groupRecord, mergeSettings, presetsOfGroup, type SettingsGroup, withCleared } from '@features/settings/model/settings_groups';
 import { Player } from '@generated/proto/api';
 import { ItemSlot, ItemSpec, ItemSwap } from '@generated/proto/common';
 import { SavedSettings } from '@generated/proto/ui';
@@ -12,8 +12,8 @@ import type { SavedDataPanelEntry } from '@ui-kit/SavedDataPanel';
 
 export const serializeSettings = (data: SavedSettings): string => JSON.stringify(SavedSettings.toJson(data));
 
-const settingsPresets = (presets: SpecPresets, host: IndividualSimHost<any>): Array<Omit<SavedDataPanelEntry<SavedSettings>, 'json'>> => {
-	const settingsEntries = (presets.settings ?? []).map(settings => {
+const settingsPresets = (presets: ReturnType<typeof presetsOfGroup>, host: IndividualSimHost<any>): Array<Omit<SavedDataPanelEntry<SavedSettings>, 'json'>> => {
+	const settingsEntries = presets.settings.map(settings => {
 		const data = SavedSettings.create({
 			race: settings.race,
 			raidBuffs: settings.raidBuffs,
@@ -39,7 +39,7 @@ const settingsPresets = (presets: SpecPresets, host: IndividualSimHost<any>): Ar
 		});
 		return { name: settings.name, data, tooltip: settings.tooltip, isPreset: true };
 	});
-	const itemSwapEntries = (presets.itemSwaps ?? []).map(presetItemSwap => {
+	const itemSwapEntries = presets.itemSwaps.map(presetItemSwap => {
 		// Without spec options, so loading one keeps the live ones.
 		const data = SavedSettings.create({
 			...readSavedSettings(host),
@@ -57,14 +57,7 @@ type GroupPresets = (presets: SpecPresets, host: IndividualSimHost<any>) => Arra
 const buildGroupPresets =
 	(group: SettingsGroup): GroupPresets =>
 	(presets, host) =>
-		settingsPresets(
-			{
-				...presets,
-				settings: presets.settings?.filter(preset => presetStatesGroup(preset, group)),
-				itemSwaps: group === 'character' ? presets.itemSwaps : undefined,
-			},
-			host,
-		).map(entry => {
+		settingsPresets(presetsOfGroup(presets, group), host).map(entry => {
 			const data = groupOf(entry.data, group);
 			return { ...entry, data, json: serializeSettings(data) };
 		});

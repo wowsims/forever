@@ -42,12 +42,8 @@ export const StatOptionRows = ({ options }: StatOptionRowsProps) => {
 	});
 	return (
 		<>
-			{toggles.length > 0 && (
-				<OptionGrid rows testId="option-tiles">
-					{toggles}
-				</OptionGrid>
-			)}
-			{choices.length > 0 && <OptionGrid testId="option-slots">{choices}</OptionGrid>}
+			{toggles.length > 0 && <OptionGrid rows>{toggles}</OptionGrid>}
+			{choices.length > 0 && <OptionGrid>{choices}</OptionGrid>}
 		</>
 	);
 };

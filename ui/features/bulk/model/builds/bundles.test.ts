@@ -263,7 +263,6 @@ describe('bundle pickers and labels', () => {
 			gear: 'Pre-BiS (Fury)',
 			talents: 'Fury',
 			rotation: 'Fury APL',
-			settings: FURY_SETTINGS,
 			character: 'Pre-BiS - Fury',
 			consumables: 'Current settings',
 			buffs: 'Current settings',

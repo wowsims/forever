@@ -209,6 +209,8 @@ const WOWHEAD_LINK = `a[href*="wowhead.com/${WOWHEAD_DOMAIN}/"]`;
  */
 export const SPELL_TOOLTIP_SELECTOR = [
 	`[data-tooltip-id="${SPELL_TOOLTIP_ID}"]`,
+	// Another tooltip's anchor inside one of the host's, such as a badge: it names no spell or item, so the host stays shut over it.
+	`[data-tooltip-id="${SPELL_TOOLTIP_ID}"] [data-tooltip-id]`,
 	`${WOWHEAD_LINK}[href*="spell="]:not([data-tooltip-id])`,
 	`${WOWHEAD_LINK}[href*="item="]:not([data-tooltip-id])`,
 ].join(', ');

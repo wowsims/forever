@@ -35,10 +35,7 @@ const renderRow = async (config: IconEnumPickerConfig<Player<any>, number>) => {
 	const { player, host } = await makeIndividualSim();
 	player.setConsumes(ConsumesSpec.create({ flaskId: SECOND }));
 	player.getRaid()!.setBuffs(RaidBuffs.create());
-	renderWithHost(
-		<CategoryRow player={player} configs={[config]} label="Agility" added={false} onSettled={() => {}} />,
-		host as unknown as Record<string, unknown>,
-	);
+	renderWithHost(<CategoryRow player={player} configs={[config]} label="Agility" added={false} onSettled={() => {}} />, host);
 	return {
 		flask: () => player.getConsumes().flaskId,
 		allow: (on: boolean) => act(() => player.getRaid()!.setBuffs(RaidBuffs.create({ arcaneIntellect: !on }))),

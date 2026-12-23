@@ -1,6 +1,6 @@
 import { createLink } from '@features/import-export/exporters/link';
 import { ConsumesPicker } from '@features/settings/components/ConsumesPicker';
-import { RaidBuffs } from '@features/settings/components/RaidBuffs';
+import { StatOptionRows } from '@features/settings/components/OptionRows/StatOptionRows';
 import { BUFFS_CONFIG, PARTY_BUFFS_CONFIG } from '@features/settings/model/buffs_debuffs';
 import { ArcaneIntellect } from '@features/settings/model/buffs_debuffs_auto_gen';
 import { relevantStatOptions, statOptionScope } from '@features/settings/model/stat_options';
@@ -67,10 +67,10 @@ describe('a shared build', () => {
 		fillNames();
 		const { container } = renderWithHost(
 			<>
-				<RaidBuffs options={relevantStatOptions(BUFFS_CONFIG, warrior, shown)} miscOptions={[]} />
+				<StatOptionRows options={relevantStatOptions(BUFFS_CONFIG, warrior, shown)} />
 				<ConsumesPicker />
 			</>,
-			viewer.host as unknown as Record<string, unknown>,
+			viewer.host,
 		);
 		// The options whose swatch carries the kept badge, each found by its icon's link.
 		const kept = (selector: string, href: string) =>

@@ -2,25 +2,21 @@ import { Tabs } from '@base-ui/react/tabs';
 import type { SettingsCardId } from '@features/settings/model/card_summaries';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { settingsCardViews } from '@testing/storybook/fixtures/settings-cards';
-import { useState } from 'react';
 import { expect, userEvent, within } from 'storybook/test';
 
 import { SettingsCards, type SettingsCardsProps } from './SettingsCards';
 
-const Tabbed = ({ open: initial, cards }: SettingsCardsProps) => {
-	const [open, setOpen] = useState<SettingsCardId>(initial);
-	return (
-		<Tabs.Root value={open} onValueChange={setOpen}>
-			<SettingsCards cards={cards} open={open} />
-		</Tabs.Root>
-	);
-};
+const Tabbed = ({ cards, initial = 'character' }: SettingsCardsProps & { initial?: SettingsCardId }) => (
+	<Tabs.Root defaultValue={initial}>
+		<SettingsCards cards={cards} />
+	</Tabs.Root>
+);
 
 const meta = {
 	title: 'Features/Settings/SettingsCards',
 	component: SettingsCards,
 	tags: ['autodocs'],
-	args: { cards: settingsCardViews(), open: 'character' },
+	args: { cards: settingsCardViews() },
 	argTypes: { cards: { control: false } },
 	render: args => <Tabbed {...args} />,
 } satisfies Meta<typeof SettingsCards>;
@@ -33,8 +29,8 @@ export const Default: Story = {};
 export const WithTags: Story = {
 	args: {
 		cards: settingsCardViews({ character: { tag: 'Raid night' }, encounter: { tag: 'Hyjal, 3 min' }, consumables: { tag: 'Solo farm' } }),
-		open: 'consumables',
 	},
+	render: args => <Tabbed {...args} initial="consumables" />,
 	play: async ({ canvasElement }) => {
 		const encounter = within(canvasElement).getByRole('tab', { name: /Encounter/ });
 		await userEvent.click(encounter);

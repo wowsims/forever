@@ -98,9 +98,11 @@ a notification. There is one player per page, read from `usePlayer()`.
 (`sim:` `ui:` `encounter:` `raid:` `reforge:` `bulk:` `statWeights:`). `useStoreField(field | [fields])` resolves it
 against the host from context and folds an array into one `subscribeAll`, memoised on the names. Pass the result to
 `useStoreSubscribe(useStoreField([...]), read)` when a component reads a facade method. `ConsumesPicker` does this
-with `CONSUMABLE_ORDER_FIELDS`. Prefer it to a hand-built `subscribeAll([...])` in a render body: that builds a new
-source each render, and `useStoreSubscribe` re-subscribes whenever the source identity changes. A named field is also
-greppable and cannot capture the wrong object.
+with `CONSUMABLE_ORDER_FIELDS`. A component that reads several of them in its render body, such as a picker's `showWhen`,
+calls `useRedrawOn([...])` (`ui/sim/hooks/useRedrawOn.ts`), which renders it again on every notification of those fields.
+Prefer a named field to a hand-built `subscribeAll([...])` in a render body: that builds a new source each render, and
+`useStoreSubscribe` re-subscribes whenever the source identity changes. A named field is also greppable and cannot
+capture the wrong object.
 
 `StoreField` has two aggregates, `'player:*'` and `'encounter:*'`, which re-render a component on every write to the
 slice. Use one only when nothing narrower works, and keep their number from growing:

@@ -6,10 +6,8 @@ import i18n from '@i18n/config';
 import { useActionIdTooltip } from '@sim/hooks/useActionIdTooltip';
 import { useResolvedIcon } from '@sim/hooks/useResolvedIcon';
 import type { Player } from '@sim/player/player';
-import { SPELL_TOOLTIP_ID } from '@sim/proto/tooltips';
 import { Button } from '@ui-kit/Button';
 import { ControlBox } from '@ui-kit/FormControl';
-import { ACTS_ATTRIBUTE } from '@ui-kit/Tooltip';
 import { TooltipButton } from '@ui-kit/TooltipButton';
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
@@ -48,9 +46,8 @@ const OnOffRow = <V,>({ player, config, hideWhenOff = false, detail }: ToggleRow
 	return (
 		<div
 			className={clsx('group flex w-full min-w-0 items-center gap-2', disabled ? 'opacity-50' : 'cursor-pointer')}
-			data-testid="option-tile"
 			{...tooltip}
-			{...{ [ACTS_ATTRIBUTE]: '' }}
+			data-acts=""
 			data-active={on ? '' : undefined}
 			onClick={event => {
 				// The count's buttons, the help mark and the icon's corner badges keep their presses.
@@ -84,17 +81,14 @@ const OnOffRow = <V,>({ player, config, hideWhenOff = false, detail }: ToggleRow
 				{detail && <span className="truncate text-muted">{detail}</span>}
 				{on && isCount(config) && <CountControls config={config} level={level} set={set} disabled={disabled} />}
 				{config.labelTooltip && (
-					// Names no spell or item, so over the mark the row's own tooltip has nothing to show and stays shut.
-					<span className="flex shrink-0" data-tooltip-id={SPELL_TOOLTIP_ID}>
-						<TooltipButton
-							tooltip={config.labelTooltip}
-							label={i18n.t('settings_tab.rows.help', { name })}
-							// Centred under a mark near the screen's edge, it would open beside the mark, over the next input.
-							place="bottom-end"
-							// Takes presses up to the box's edges.
-							className="relative text-muted after:absolute after:-inset-2 hover:text-foreground"
-						/>
-					</span>
+					<TooltipButton
+						tooltip={config.labelTooltip}
+						label={i18n.t('settings_tab.rows.help', { name })}
+						// Centred under a mark near the screen's edge, it would open beside the mark, over the next input.
+						place="bottom-end"
+						// Takes presses up to the box's edges.
+						className="relative shrink-0 text-muted after:absolute after:-inset-2 hover:text-foreground"
+					/>
 				)}
 			</ControlBox>
 		</div>

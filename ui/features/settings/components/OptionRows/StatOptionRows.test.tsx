@@ -54,7 +54,7 @@ describe('StatOptionRows', () => {
 		const minorArmor = DEBUFFS_CONFIG.filter(
 			option => isMultiIconOption(option) && option.config.inputs.some(input => input.label?.startsWith('Puncture Armor')),
 		);
-		renderWithHost(<StatOptionRows options={minorArmor} />, host as unknown as Record<string, unknown>);
+		renderWithHost(<StatOptionRows options={minorArmor} />, host);
 
 		expect(screen.queryByRole('switch')).toBeNull();
 		await userEvent.click(await screen.findByRole('combobox'));
@@ -70,7 +70,7 @@ describe('StatOptionRows', () => {
 		player.getRaid()!.setDebuffs(Debuffs.create({ sunderArmor: true, exposeArmor: true }));
 		fillNames();
 		const majorArmor = DEBUFFS_CONFIG.filter(option => isMultiIconOption(option) && option.config.inputs.includes(SunderArmor));
-		renderWithHost(<StatOptionRows options={majorArmor} />, host as unknown as Record<string, unknown>);
+		renderWithHost(<StatOptionRows options={majorArmor} />, host);
 
 		const list = await screen.findByRole('combobox');
 		await waitFor(() => expect(list.textContent).toMatch(/^(.+), (.+)$/));
@@ -88,7 +88,7 @@ describe('StatOptionRows', () => {
 		const groups = [...BUFFS_CONFIG, ...DEBUFFS_CONFIG].filter(
 			option => isMultiIconOption(option) && (option.config.inputs.includes(BattleShout) || option.config.inputs.includes(SunderArmor)),
 		);
-		renderWithHost(<StatOptionRows options={groups} />, host as unknown as Record<string, unknown>);
+		renderWithHost(<StatOptionRows options={groups} />, host);
 		const note = 'settings_tab.raid_buffs.stronger_applies';
 		expect(screen.queryByText(note)).toBeNull();
 
@@ -109,7 +109,7 @@ describe('StatOptionRows', () => {
 		raid.setDebuffs(Debuffs.create({ faerieFire: true, curseOfRecklessness: true }));
 		fillNames();
 		const minorArmor = DEBUFFS_CONFIG.filter(option => isMultiIconOption(option) && option.config.inputs.includes(FaerieFire));
-		renderWithHost(<StatOptionRows options={minorArmor} />, host as unknown as Record<string, unknown>);
+		renderWithHost(<StatOptionRows options={minorArmor} />, host);
 		await waitFor(() => expect(screen.getByRole('combobox').textContent).toBe('Faerie Fire, Curse of Recklessness'));
 
 		act(() => raid.setDebuffs(Debuffs.create({ faerieFire: true, punctureArmor: 2 })));
@@ -122,7 +122,7 @@ describe('StatOptionRows', () => {
 		fillNames();
 		const majorArmor = DEBUFFS_CONFIG.filter(option => isMultiIconOption(option) && option.config.inputs.includes(SunderArmor));
 		const hidden = relevantStatOptions(majorArmor, { includeBuffDebuffInputs: [], excludeBuffDebuffInputs: [] }, new Set());
-		renderWithHost(<StatOptionRows options={hidden} />, host as unknown as Record<string, unknown>);
+		renderWithHost(<StatOptionRows options={hidden} />, host);
 		expect(screen.queryByRole('combobox')).toBeNull();
 
 		act(() => player.getRaid()!.setDebuffs(Debuffs.create({ sunderArmor: true })));
@@ -136,7 +136,7 @@ describe('StatOptionRows', () => {
 		raid.setDebuffs(Debuffs.create({ sunderArmor: true }));
 		// Arcane Intellect stands in for a condition that hides the group's only input.
 		const input = { ...SunderArmor, storeField: ['raid:debuffs', 'raid:buffs'] as const, showWhen: () => !raid.getBuffs().arcaneIntellect };
-		renderWithHost(<StatOptionRows options={[{ stats: [], config: { label: 'Armor', inputs: [input] } }]} />, host as unknown as Record<string, unknown>);
+		renderWithHost(<StatOptionRows options={[{ stats: [], config: { label: 'Armor', inputs: [input] } }]} />, host);
 
 		act(() => raid.setBuffs(RaidBuffs.create({ arcaneIntellect: true })));
 		expect(raid.getDebuffs().sunderArmor).toBe(false);
@@ -150,7 +150,7 @@ describe('StatOptionRows', () => {
 		player.getRaid()!.setBuffs(RaidBuffs.create({ furiousHowl: true }));
 		fillNames();
 		const shouts = BUFFS_CONFIG.filter(option => isMultiIconOption(option) && option.config.inputs.includes(BattleShout));
-		renderWithHost(<StatOptionRows options={shouts} />, host as unknown as Record<string, unknown>);
+		renderWithHost(<StatOptionRows options={shouts} />, host);
 
 		await userEvent.click(await screen.findByRole('combobox'));
 		await userEvent.click(await screen.findByRole('option', { name: /Item 21298.*Spell 23563/ }));
@@ -166,7 +166,7 @@ describe('StatOptionRows', () => {
 		const { player, host } = await makeIndividualSim({ config: SPEC });
 		fillNames();
 		const wisdom = BUFFS_CONFIG.filter(option => isMultiIconOption(option) && option.config.inputs.includes(GreaterBlessingOfWisdom));
-		renderWithHost(<StatOptionRows options={wisdom} />, host as unknown as Record<string, unknown>);
+		renderWithHost(<StatOptionRows options={wisdom} />, host);
 
 		await userEvent.click(await screen.findByRole('combobox'));
 		await userEvent.click(await screen.findByRole('option', { name: 'Greater Blessing of Wisdom Rank 2' }));
@@ -179,7 +179,7 @@ describe('StatOptionRows', () => {
 	it('shows a capped count as one, which counts up to its cap', async () => {
 		const { player, host } = await makeIndividualSim({ config: SPEC });
 		fillNames();
-		renderWithHost(<ToggleRow player={player} config={ManaTideTotem} />, host as unknown as Record<string, unknown>);
+		renderWithHost(<ToggleRow player={player} config={ManaTideTotem} />, host);
 
 		expect(screen.queryByRole('combobox')).toBeNull();
 		await userEvent.click(await screen.findByRole('switch'));
@@ -200,7 +200,7 @@ describe('StatOptionRows', () => {
 		const raid = player.getRaid()!;
 		raid.setBuffs(RaidBuffs.create());
 		fillNames();
-		renderWithHost(<StatOptionRows options={optionOf(GraceOfAirTotem)} />, host as unknown as Record<string, unknown>);
+		renderWithHost(<StatOptionRows options={optionOf(GraceOfAirTotem)} />, host);
 
 		const list = await screen.findByRole('combobox', { name: 'Grace of Air Totem' });
 		expect(await screen.findByLabelText('Spell 10627')).toBeDefined();
@@ -221,7 +221,7 @@ describe('StatOptionRows', () => {
 		const { player, host } = await makeIndividualSim({ config: SPEC, spec: Spec.SpecEnhancementShaman });
 		player.getRaid()!.setBuffs(RaidBuffs.create({ graceOfAirTotem: 1 }));
 		fillNames();
-		renderWithHost(<StatOptionRows options={applyOwnerClassLabels(optionOf(GraceOfAirTotem), player)} />, host as unknown as Record<string, unknown>);
+		renderWithHost(<StatOptionRows options={applyOwnerClassLabels(optionOf(GraceOfAirTotem), player)} />, host);
 
 		const list = await screen.findByRole('combobox', { name: 'settings_tab.external_label' });
 		await waitFor(() => expect(list.textContent).toBe('settings_tab.external_labelRank 2'));
@@ -233,7 +233,7 @@ describe('StatOptionRows', () => {
 		const raid = player.getRaid()!;
 		raid.setDebuffs(Debuffs.create());
 		fillNames();
-		renderWithHost(<StatOptionRows options={optionOf(JudgementOfTheCrusader)} />, host as unknown as Record<string, unknown>);
+		renderWithHost(<StatOptionRows options={optionOf(JudgementOfTheCrusader)} />, host);
 
 		const list = await screen.findByRole('combobox', { name: 'Judgement of the Crusader' });
 		await userEvent.click(list);
@@ -255,7 +255,7 @@ describe('StatOptionRows', () => {
 		raid.setBuffs(RaidBuffs.create({ graceOfAirTotem: 2 }));
 		// Hunter's Mark stands in for a condition that hides the input.
 		const input = { ...GraceOfAirTotem, storeField: ['raid:buffs', 'raid:debuffs'] as const, showWhen: () => !raid.getDebuffs().huntersMark };
-		renderWithHost(<StatOptionRows options={[{ stats: [], config: input }]} />, host as unknown as Record<string, unknown>);
+		renderWithHost(<StatOptionRows options={[{ stats: [], config: input }]} />, host);
 
 		act(() => raid.setDebuffs(Debuffs.create({ huntersMark: true })));
 		expect(raid.getBuffs().graceOfAirTotem).toBe(0);
@@ -277,7 +277,7 @@ describe('StatOptionRows', () => {
 			{ stats: [], config: { ...input, label: 'Hidden', showWhen: allowed } },
 			{ stats: [], config: { ...input, label: 'Disabled', enableWhen: allowed } },
 		];
-		renderWithHost(<StatOptionRows options={options} />, host as unknown as Record<string, unknown>);
+		renderWithHost(<StatOptionRows options={options} />, host);
 		await screen.findByRole('combobox', { name: 'Hidden' });
 
 		act(() => raid.setDebuffs(Debuffs.create({ huntersMark: true })));
@@ -296,7 +296,7 @@ describe('StatOptionRows', () => {
 			{ includeBuffDebuffInputs: [], excludeBuffDebuffInputs: others },
 			new Set(group.flatMap(option => option.stats)),
 		);
-		renderWithHost(<StatOptionRows options={left} />, host as unknown as Record<string, unknown>);
+		renderWithHost(<StatOptionRows options={left} />, host);
 
 		await screen.findByRole('combobox', { name: 'settings_tab.debuffs.attack_power_reduction' });
 		await act(async () => new Promise(resolve => setTimeout(resolve, 50)));
@@ -307,7 +307,7 @@ describe('StatOptionRows', () => {
 		const { player, host } = await makeIndividualSim({ config: SPEC });
 		player.getParty()!.setBuffs(PartyBuffs.create({ manaTideTotems: 1 }));
 		fillNames();
-		renderWithHost(<ToggleRow player={player} config={{ ...ManaTideTotem, keptBy: () => true }} />, host as unknown as Record<string, unknown>);
+		renderWithHost(<ToggleRow player={player} config={{ ...ManaTideTotem, keptBy: () => true }} />, host);
 
 		await userEvent.click(await screen.findByTestId('icon-swatch-kept'));
 		expect(player.getParty()!.getBuffs().manaTideTotems).toBe(1);
@@ -328,7 +328,7 @@ describe('StatOptionRows', () => {
 				<ToggleRow player={player} config={noted} />
 				<SpellTooltipHost />
 			</>,
-			host as unknown as Record<string, unknown>,
+			host,
 		);
 		const icon = await screen.findByLabelText(/^Spell /);
 
@@ -348,7 +348,7 @@ describe('StatOptionRows', () => {
 		const { player, host } = await makeIndividualSim({ config: SPEC, spec: Spec.SpecProtectionWarrior });
 		fillNames();
 		const damageShields = [...BUFFS_CONFIG, ...PARTY_BUFFS_CONFIG].filter(option => option.config === Thorns || option.config === RetributionAura);
-		renderWithHost(<StatOptionRows options={damageShields} />, host as unknown as Record<string, unknown>);
+		renderWithHost(<StatOptionRows options={damageShields} />, host);
 		const thorns = await screen.findByRole('switch', { name: 'Thorns' });
 		expect(screen.queryByRole('textbox')).toBeNull();
 
@@ -368,7 +368,7 @@ describe('StatOptionRows', () => {
 		raid.setDebuffs(Debuffs.create());
 		const group = DEBUFFS_CONFIG.filter(option => isMultiIconOption(option) && option.config.inputs.includes(Vindication));
 		const lists = { includeBuffDebuffInputs: [], excludeBuffDebuffInputs: [] };
-		const { rerender } = renderWithHost(<StatOptionRows options={group} />, host as unknown as Record<string, unknown>);
+		const { rerender } = renderWithHost(<StatOptionRows options={group} />, host);
 
 		await userEvent.click(screen.getByRole('combobox'));
 		await userEvent.click(await screen.findByRole('option', { name: 'Vindication' }));
@@ -389,7 +389,7 @@ describe('StatOptionRows', () => {
 			{ ...FaerieFire, storeField, showWhen: () => !raid.getBuffs().arcaneIntellect },
 			{ ...Vindication, storeField },
 		];
-		renderWithHost(<StatOptionRows options={[{ stats: [], config: { label: 'Group', inputs } }]} />, host as unknown as Record<string, unknown>);
+		renderWithHost(<StatOptionRows options={[{ stats: [], config: { label: 'Group', inputs } }]} />, host);
 
 		await userEvent.click(screen.getByRole('combobox'));
 		await userEvent.click(await screen.findByRole('option', { name: 'Vindication' }));

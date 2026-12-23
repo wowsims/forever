@@ -1,4 +1,4 @@
-import { groupRecord } from '@features/settings/model/settings_groups';
+import { groupRecord, SETTINGS_GROUPS } from '@features/settings/model/settings_groups';
 import { BulkBuildBundle } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
@@ -21,7 +21,6 @@ import {
 	type MissingPart,
 } from '../../model/builds/bundles';
 import { holdsRef, refName, sameRef, type SavedRef } from '../../model/builds/saved_refs';
-import { settingsPartsLabel } from '../../model/builds/settings_entries';
 
 export interface BulkBundleDialogViewProps {
 	open: boolean;
@@ -129,9 +128,7 @@ const PICKERS: ReadonlyArray<{ id: BundlePart; options: keyof BulkBundleDialogPr
 	{ id: 'gearSet', options: 'gearSets' },
 	{ id: 'talents', options: 'talents' },
 	{ id: 'rotation', options: 'rotations' },
-	{ id: 'character', options: 'character' },
-	{ id: 'consumables', options: 'consumables' },
-	{ id: 'buffs', options: 'buffs' },
+	...SETTINGS_GROUPS.map(group => ({ id: group, options: group })),
 ];
 
 type Picks = Record<BundlePart, SavedRef>;
@@ -154,9 +151,7 @@ export const BulkBundleDialog = ({ open, bundle, options, takenLabels, missing, 
 		gearSet: startPick(bundle?.gearSet),
 		talents: startPick(bundle?.talents),
 		rotation: startPick(bundle?.rotation),
-		character: startPick(bundle?.character),
-		consumables: startPick(bundle?.consumables),
-		buffs: startPick(bundle?.buffs),
+		...groupRecord(group => startPick(bundle?.[group])),
 	}));
 	const [declined, setDeclined] = useState<readonly BundlePart[]>([]);
 	const nameTaken = bundleNameTaken(name, takenLabels);
@@ -186,7 +181,7 @@ export const BulkBundleDialog = ({ open, bundle, options, takenLabels, missing, 
 					gear: optionLabel(options.gearSets, picks.gearSet),
 					talents: optionLabel(options.talents, picks.talents),
 					rotation: optionLabel(options.rotations, picks.rotation),
-					settings: settingsPartsLabel(groupRecord(group => optionLabel(options[group], picks[group]))),
+					...groupRecord(group => optionLabel(options[group], picks[group])),
 				}),
 				taken: nameTaken,
 				onChange: setName,

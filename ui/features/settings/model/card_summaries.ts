@@ -1,6 +1,6 @@
 import { zoneNameOf } from '@features/encounter/model/encounter_card';
 import { formatEncounterSummary } from '@features/encounter/model/encounter_list';
-import { iconEnumValues, inputPicked } from '@features/inputs/components/ConnectedIconEnumPicker/utils';
+import { iconPickerShown, inputPicked, offeredIconEnumValues } from '@features/inputs/components/ConnectedIconEnumPicker/utils';
 import type { IconEnumPickerConfig, IconPickerConfig, MultiIconPickerConfig } from '@features/inputs/configs';
 import { consumableOptions, consumeConfigs } from '@features/settings/components/ConsumesPicker/utils';
 import { MobType, Profession, type Stat } from '@generated/proto/common';
@@ -12,12 +12,12 @@ import { targetMobType } from '@sim/proto/target';
 import type { IndividualSimHost } from '@sim/sim_host';
 import type { ResolvedIcon } from '@ui-kit/Field/types';
 
-import { BUFF_OPTIONS, DEBUFF_OPTIONS } from './buffs_debuffs';
+import { BUFF_OPTIONS, DEBUFFS_CONFIG } from './buffs_debuffs';
 import { relevantStatOptions, type RenderableStatOptions } from './stat_options';
 
-export type SettingsCardId = 'character' | 'encounter' | 'consumables' | 'buffs';
+const CARDS = ['character', 'encounter', 'consumables', 'buffs'] as const;
 
-const CARDS: ReadonlyArray<SettingsCardId> = ['character', 'encounter', 'consumables', 'buffs'];
+export type SettingsCardId = (typeof CARDS)[number];
 
 /** The page's cards: four, or three on a gear planner, which runs no encounter. */
 export const settingsCardIds = (gearPlanner: boolean): ReadonlyArray<SettingsCardId> => (gearPlanner ? CARDS.filter(id => id !== 'encounter') : CARDS);
@@ -55,28 +55,17 @@ const NAMED_OPTIONS = 4;
 // The option's picks: every one that is on in a group of several, and none while it is off or its group does not show it. A
 // hidden option can still hold a value, which its group offers no row to clear.
 const optionPicks = (config: OptionConfig, player: Player<any>): CardPick[] => {
-	if (!inputPicked(config, player) || (config.showWhen && !config.showWhen(player))) return [];
-	if ('inputs' in config) return picksOf(config.inputs, player);
-	if (!('values' in config)) return [{ actionId: config.actionId, name: config.label }];
+	if ('inputs' in config) return !config.showWhen || config.showWhen(player) ? picksOf(config.inputs, player) : [];
+	if (!('values' in config)) return inputPicked(config, player) && iconPickerShown(config, player) ? [{ actionId: config.actionId, name: config.label }] : [];
 	const value = config.getValue(player);
-	const picked = iconEnumValues(config, player).find(option => config.equals(option.value, value) && (!option.showWhen || option.showWhen(player)));
+	const picked = offeredIconEnumValues(config, player).find(option => config.equals(option.value, value));
 	return picked ? [{ actionId: picked.actionId }] : [];
 };
 
 const picksOf = (configs: ReadonlyArray<OptionConfig>, player: Player<any>): CardPick[] => configs.flatMap(config => optionPicks(config, player));
 
-export const cardTitle = (id: SettingsCardId, gearPlanner: boolean): string => {
-	switch (id) {
-		case 'character':
-			return i18n.t('settings_tab.cards.character.title');
-		case 'encounter':
-			return i18n.t('settings_tab.cards.encounter.title');
-		case 'consumables':
-			return i18n.t('settings_tab.cards.consumables.title');
-		case 'buffs':
-			return gearPlanner ? i18n.t('settings_tab.cards.buffs.title_planner') : i18n.t('settings_tab.cards.buffs.title');
-	}
-};
+export const cardTitle = (id: SettingsCardId, gearPlanner: boolean): string =>
+	i18n.t(`settings_tab.cards.${id}.${gearPlanner && id === 'buffs' ? 'title_planner' : 'title'}`);
 
 export const characterSummary = ({ player, individualConfig }: Host): CardSummary => {
 	const professions = [player.getProfession1(), player.getProfession2()].filter(profession => profession !== Profession.ProfessionUnknown);
@@ -126,7 +115,7 @@ export const buffsSummary = ({ player, individualConfig, simDisabled }: Host): C
 			player,
 		);
 	const buffs = picksIn(BUFF_OPTIONS);
-	const debuffs = simDisabled ? [] : picksIn(DEBUFF_OPTIONS);
+	const debuffs = simDisabled ? [] : picksIn(DEBUFFS_CONFIG);
 	const picks = [...buffs, ...debuffs];
 	return {
 		lines: [

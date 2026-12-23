@@ -13,7 +13,7 @@ export const ShamanImbueMH = <SpecType extends ShamanSpecs>() =>
 		fieldName: 'imbueMh',
 		label: i18n.t('settings_tab.consumables.imbue.mhImbue'),
 		values: [
-			{ value: ShamanImbue.NoImbue, tooltip: 'No Main Hand Enchant' },
+			{ value: ShamanImbue.NoImbue },
 			{ actionId: ActionId.fromSpellId(16362), value: ShamanImbue.WindfuryWeapon },
 			{ actionId: ActionId.fromSpellId(16342), value: ShamanImbue.FlametongueWeapon },
 			{ actionId: ActionId.fromSpellId(16356), value: ShamanImbue.FrostbrandWeapon },
@@ -26,7 +26,7 @@ export const ShamanImbueMHSwap = <SpecType extends ShamanSpecs>() =>
 		fieldName: 'imbueMhSwap',
 		label: i18n.t('settings_tab.consumables.imbue.swapMhImbue'),
 		values: [
-			{ value: ShamanImbue.NoImbue, tooltip: 'No Main Hand Swap Enchant' },
+			{ value: ShamanImbue.NoImbue },
 			{ actionId: ActionId.fromSpellId(16362), value: ShamanImbue.WindfuryWeapon },
 			{ actionId: ActionId.fromSpellId(16342), value: ShamanImbue.FlametongueWeapon },
 			{ actionId: ActionId.fromSpellId(16356), value: ShamanImbue.FrostbrandWeapon },

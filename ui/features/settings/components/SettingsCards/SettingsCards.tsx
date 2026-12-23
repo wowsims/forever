@@ -1,5 +1,5 @@
 import { Tabs } from '@base-ui/react/tabs';
-import type { SettingsCardId, SettingsCardView } from '@features/settings/model/card_summaries';
+import type { SettingsCardView } from '@features/settings/model/card_summaries';
 import i18n from '@i18n/config';
 import type { ResolvedIcon } from '@ui-kit/Field/types';
 import { Icon } from '@ui-kit/Icon';
@@ -10,8 +10,6 @@ import { useFittingCount } from './hooks/useFittingCount';
 
 export interface SettingsCardsProps {
 	cards: SettingsCardView[];
-	/** The card whose group shows. */
-	open: SettingsCardId;
 }
 
 /** One row of icons. Those that do not fit are counted in the last place. */
@@ -29,12 +27,12 @@ const CardIcons = ({ icons }: { icons: ReadonlyArray<ResolvedIcon> }) => {
 	);
 };
 
-const CardContent = ({ card, open }: { card: SettingsCardView; open: boolean }) => (
+const CardContent = ({ card }: { card: SettingsCardView }) => (
 	<>
 		<span className="ui-settings-card-header">
 			<span className="ui-settings-card-title">{card.title}</span>
 			{card.tag && <span className="ui-settings-card-tag">{card.tag}</span>}
-			{!open && <Icon name="chevron-right" className="ui-settings-card-chevron" />}
+			<Icon name="chevron-right" className="ui-settings-card-chevron" />
 		</span>
 		{card.lines.map((line, index) => (
 			<span key={index} className="ui-settings-card-line">
@@ -49,17 +47,11 @@ const CardContent = ({ card, open }: { card: SettingsCardView; open: boolean }) 
  * A summary card per settings group, as the tabs of a `Tabs.Root` whose value is the open card. From `xxl` up the last
  * card is as wide as the presets column under it, which `TabPanelColumns` gives 1.25 parts to the left column's 4.
  */
-export const SettingsCards = ({ cards, open }: SettingsCardsProps) => (
+export const SettingsCards = ({ cards }: SettingsCardsProps) => (
 	<Tabs.List className="ui-settings-cards" aria-label={i18n.t('settings_tab.cards.label')} activateOnFocus>
 		{cards.map(card => (
-			<Tabs.Tab
-				key={card.id}
-				value={card.id}
-				className="ui-settings-card"
-				data-card={card.id}
-				data-testid="settings-card"
-				data-empty={card.empty ? '' : undefined}>
-				<CardContent card={card} open={open === card.id} />
+			<Tabs.Tab key={card.id} value={card.id} className="ui-settings-card" data-card={card.id} data-empty={card.empty ? '' : undefined}>
+				<CardContent card={card} />
 			</Tabs.Tab>
 		))}
 	</Tabs.List>

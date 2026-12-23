@@ -1,4 +1,5 @@
-import { savedSettingsCodec } from '@features/settings/model/saved_settings_codec';
+import { savedGroupCodec, savedSettingsCodec } from '@features/settings/model/saved_settings_codec';
+import { groupRecord } from '@features/settings/model/settings_groups';
 import { ConsumesSpec, Race, Spec } from '@generated/proto/common';
 import { SavedSettings } from '@generated/proto/ui';
 import i18n from '@i18n/config';
@@ -24,11 +25,12 @@ const WHOLE = SavedSettings.create({
 });
 
 const host = { player: { getSpec: () => Spec.SpecHunter } } as unknown as IndividualSimHost<any>;
-const sources = { codec: savedSettingsCodec, saved: [], storedNames: [], presetNames: [] };
+const groupCodecs: Partial<Record<SavedDataType, typeof savedSettingsCodec>> = groupRecord(savedGroupCodec);
+const sourcesOf = (type: SavedDataType) => ({ codec: groupCodecs[type] ?? savedSettingsCodec, saved: [], storedNames: [], presetNames: [] });
 const signal = new AbortController().signal;
 
 const exportOf = (type: SavedDataType, spec = 'SpecHunter') => encodeSavedData({ type, spec, entries: { Raid: SavedSettings.toJson(WHOLE) } });
-const read = async (text: string, type: SavedDataType) => readSavedDataImport(text, host, type, sources, signal);
+const read = async (text: string, type: SavedDataType) => readSavedDataImport(text, host, type, sourcesOf(type), signal);
 const refusal = async (text: string, type: SavedDataType) => {
 	const error = await read(text, type).then(
 		() => undefined,

@@ -1,8 +1,12 @@
+import { Consumable } from '@generated/proto/db';
 import i18n from '@i18n/config';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import english from '../../../../assets/locales/en/translation.json';
-import { restoresIn, restoreText } from './consumable_restores';
+import { consumableRestores, restoreText } from './consumable_restores';
+
+const spell = vi.hoisted(() => ({ text: '' }));
+vi.mock('@sim/proto/tooltips', () => ({ loadedSpellTooltip: () => ({ d: [spell.text] }) }));
 
 beforeAll(() => {
 	i18n.addResourceBundle('en', 'translation', english, true, true);
@@ -12,9 +16,12 @@ afterAll(() => {
 });
 
 // The texts below are the on-use spells' descriptions in the game files, at their base points.
-const read = (text: string) => restoresIn(text).map(restoreText);
+const read = (text: string) => {
+	spell.text = text;
+	return consumableRestores(Consumable.create({ itemEffects: [{ buffId: 1 }] })).map(restoreText);
+};
 
-describe('restoresIn', () => {
+describe('consumableRestores', () => {
 	it('reads a healthstone\'s "life" as health', () => {
 		expect(read('Instantly restores 1800 life.')).toEqual(['+1800 Health']);
 	});

@@ -158,7 +158,4 @@ export const DEBUFFS_CONFIG = inDisplayOrder(
 	],
 );
 
-export const DEBUFFS_MISC_CONFIG = [] as IconPickerStatOption[];
-
 export const BUFF_OPTIONS = [...BUFFS_CONFIG, ...PARTY_BUFFS_CONFIG];
-export const DEBUFF_OPTIONS = [...DEBUFFS_CONFIG, ...DEBUFFS_MISC_CONFIG];

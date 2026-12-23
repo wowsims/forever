@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 /**
  * Marks an anchor whose tap runs an action of its own, such as a gear slot's icon opening the gear picker or a buff's
- * row turning it on. `GameAnchor` sets it.
+ * row turning it on.
  */
 export const ACTS_ATTRIBUTE = 'data-acts';
 
@@ -20,13 +20,11 @@ export const useHoldToOpen = (enabled: boolean, selector: string, open: (anchor:
 		if (!enabled) return;
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		let start = { x: 0, y: 0 };
-		let pressing = false;
 		// Set once a press opened the tooltip, until the next press: the click that ends it, if one comes, is the press's own.
 		let swallow: Element | null = null;
 		const cancel = () => {
 			clearTimeout(timer);
 			timer = undefined;
-			pressing = false;
 		};
 		const onPointerDown = (event: PointerEvent) => {
 			cancel();
@@ -36,7 +34,6 @@ export const useHoldToOpen = (enabled: boolean, selector: string, open: (anchor:
 			const anchor = event.target.closest(selector);
 			if (!anchor?.hasAttribute(ACTS_ATTRIBUTE)) return;
 			start = { x: event.clientX, y: event.clientY };
-			pressing = true;
 			timer = setTimeout(() => {
 				timer = undefined;
 				swallow = anchor;
@@ -53,7 +50,7 @@ export const useHoldToOpen = (enabled: boolean, selector: string, open: (anchor:
 			event.stopPropagation();
 		};
 		const onContextMenu = (event: Event) => {
-			if (pressing || swallow) event.preventDefault();
+			if (timer || swallow) event.preventDefault();
 		};
 		// On the window, so the swallowed click reaches no handler on the document, React's and react-tooltip's included.
 		window.addEventListener('pointerdown', onPointerDown, true);

@@ -25,7 +25,7 @@ export const OtherSettings = ({ inputs, itemSlots }: OtherSettingsProps) => {
 	return (
 		<>
 			{fields.length > 0 && (
-				<FieldGrid columns={2} testId="other-settings-fields">
+				<FieldGrid columns={2}>
 					{fields.map(config => (
 						<ConnectedInput key={config.id} config={config} />
 					))}

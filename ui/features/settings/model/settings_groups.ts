@@ -1,3 +1,4 @@
+import type { SpecPresets } from '@features/hooks/useSavedPanel';
 import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
 import { ConsumesSpec } from '@generated/proto/common';
 import { SavedSettings } from '@generated/proto/ui';
@@ -5,9 +6,9 @@ import type { PresetSettings } from '@sim/presets/types';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { SAVED_BUFFS_STORAGE_KEY, SAVED_CHARACTER_STORAGE_KEY, SAVED_CONSUMABLES_STORAGE_KEY } from '@sim/state/storage_keys';
 
-export type SettingsGroup = 'character' | 'consumables' | 'buffs';
+export const SETTINGS_GROUPS = ['character', 'consumables', 'buffs'] as const;
 
-export const SETTINGS_GROUPS: readonly SettingsGroup[] = ['character', 'consumables', 'buffs'];
+export type SettingsGroup = (typeof SETTINGS_GROUPS)[number];
 
 export const groupRecord = <T>(value: (group: SettingsGroup) => T): Record<SettingsGroup, T> => ({
 	character: value('character'),
@@ -15,40 +16,34 @@ export const groupRecord = <T>(value: (group: SettingsGroup) => T): Record<Setti
 	buffs: value('buffs'),
 });
 
-// Every saved-settings field but the healing model belongs to exactly one group. Only the swap imbues inside `consumables`
-// go to another one (`SWAP_IMBUES`).
-const GROUP_FIELDS = {
-	character: [
-		'race',
-		'professions',
-		'spec',
-		'enableItemSwap',
-		'itemSwap',
-		'reactionTimeMs',
-		'reactionTimeMaxMs',
-		'channelClipDelayMs',
-		'channelClipDelayMaxMs',
-		'inFrontOfTarget',
-		'distanceFromTarget',
-		'darkIntentUptime',
-		'challengeMode',
-	],
-	consumables: ['consumables'],
-	buffs: ['raidBuffs', 'partyBuffs', 'playerBuffs', 'debuffs'],
-} as const satisfies Record<SettingsGroup, ReadonlyArray<keyof SavedSettings>>;
-
-// A field added to the proto fails the type-check until it has a group.
-type UngroupedFields = Exclude<keyof SavedSettings, (typeof GROUP_FIELDS)[SettingsGroup][number] | 'healingModel'>;
-type AssertEveryFieldHasAGroup = UngroupedFields extends never ? true : UngroupedFields;
-const everyFieldHasAGroup: AssertEveryFieldHasAGroup = true;
-void everyFieldHasAGroup;
+// The healing model belongs to no group, and the swap imbues inside `consumables` go to Character (`SWAP_IMBUES`).
+const FIELD_GROUPS: Record<Exclude<keyof SavedSettings, 'healingModel'>, SettingsGroup> = {
+	race: 'character',
+	professions: 'character',
+	spec: 'character',
+	enableItemSwap: 'character',
+	itemSwap: 'character',
+	reactionTimeMs: 'character',
+	reactionTimeMaxMs: 'character',
+	channelClipDelayMs: 'character',
+	channelClipDelayMaxMs: 'character',
+	inFrontOfTarget: 'character',
+	distanceFromTarget: 'character',
+	darkIntentUptime: 'character',
+	challengeMode: 'character',
+	consumables: 'consumables',
+	raidBuffs: 'buffs',
+	partyBuffs: 'buffs',
+	playerBuffs: 'buffs',
+	debuffs: 'buffs',
+};
 
 // The swap set's imbues are picked with the item swap, so Character holds them, though the proto keeps them on the consumables.
 const SWAP_IMBUES = ['swapMhImbueId', 'swapOhImbueId', 'swapMhWeaponImbueId', 'swapOhWeaponImbueId'] as const satisfies ReadonlyArray<keyof ConsumesSpec>;
 
 const holdsSwapImbue = (consumables: ConsumesSpec | undefined): boolean => !!consumables && SWAP_IMBUES.some(field => consumables[field]);
 
-export const presetStatesGroup = (preset: PresetSettings, group: SettingsGroup): boolean => {
+const presetStatesGroup = (preset: PresetSettings, group: SettingsGroup): boolean => {
 	switch (group) {
 		case 'character':
 			return preset.race !== undefined || preset.specOptions !== undefined || preset.playerOptions !== undefined || holdsSwapImbue(preset.consumables);
@@ -58,6 +53,12 @@ export const presetStatesGroup = (preset: PresetSettings, group: SettingsGroup):
 			return preset.raidBuffs !== undefined || preset.partyBuffs !== undefined || preset.buffs !== undefined || preset.debuffs !== undefined;
 	}
 };
+
+/** The spec's presets that `group`'s panel lists. An item swap preset states the swap set, which Character holds. */
+export const presetsOfGroup = ({ settings = [], itemSwaps = [] }: Pick<SpecPresets, 'settings' | 'itemSwaps'>, group: SettingsGroup) => ({
+	settings: settings.filter(preset => presetStatesGroup(preset, group)),
+	itemSwaps: group === 'character' ? itemSwaps : [],
+});
 
 // The consumables with the swap imbues of `from`. Without either they stay unset, so an entry that holds none stores none.
 const withSwapImbues = (consumables: ConsumesSpec | undefined, from: ConsumesSpec | undefined): ConsumesSpec | undefined => {
@@ -71,7 +72,7 @@ const copyFields = (target: SavedSettings, source: SavedSettings, group: Setting
 	const { consumables } = target;
 	const from = SavedSettings.clone(source) as unknown as Record<string, unknown>;
 	const to = target as unknown as Record<string, unknown>;
-	for (const field of GROUP_FIELDS[group]) to[field] = from[field];
+	for (const [field, owner] of Object.entries(FIELD_GROUPS)) if (owner === group) to[field] = from[field];
 	if (group === 'character') target.consumables = withSwapImbues(consumables, source.consumables);
 	if (group === 'consumables') target.consumables = withSwapImbues(target.consumables, consumables);
 };

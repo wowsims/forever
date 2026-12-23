@@ -67,7 +67,7 @@ describe('IconInputRows', () => {
 			getValue: () => raid.getBuffs().graceOfAirTotem,
 			setValue: (_player: Player<any>, value: number) => raid.setBuffs({ ...raid.getBuffs(), graceOfAirTotem: value }),
 		};
-		renderWithHost(<IconInputRows player={player} inputs={[input]} />, host as unknown as Record<string, unknown>);
+		renderWithHost(<IconInputRows player={player} inputs={[input]} />, host);
 
 		await userEvent.click(await screen.findByRole('combobox', { name: 'Choices' }));
 		await userEvent.click(await screen.findByRole('option', { name: /14325|Third/ }));
@@ -85,7 +85,7 @@ describe('IconInputRows', () => {
 		const { player, host } = await makeIndividualSim({ config: SPEC });
 		player.getRaid()!.setDebuffs(Debuffs.create());
 		fillNames();
-		renderWithHost(<IconInputRows player={player} inputs={[markInput]} />, host as unknown as Record<string, unknown>);
+		renderWithHost(<IconInputRows player={player} inputs={[markInput]} />, host);
 
 		expect(screen.queryByRole('combobox')).toBeNull();
 		expect(screen.queryByRole('button', { name: HELP })).toBeNull();
@@ -100,7 +100,7 @@ describe('IconInputRows', () => {
 		const { player, host } = await makeIndividualSim({ config: SPEC });
 		player.getRaid()!.setDebuffs(Debuffs.create());
 		fillNames();
-		renderWithHost(<IconInputRows player={player} inputs={[helpedInput]} />, host as unknown as Record<string, unknown>);
+		renderWithHost(<IconInputRows player={player} inputs={[helpedInput]} />, host);
 		const row = screen.getByRole('switch', { name: 'Mark' });
 
 		await userEvent.click(await screen.findByLabelText('Spell 14325'));
@@ -116,7 +116,7 @@ describe('IconInputRows', () => {
 		player.getRaid()!.setDebuffs(Debuffs.create());
 		fillNames();
 		const disabled = { ...helpedInput, enableWhen: () => false } as typeof helpedInput;
-		renderWithHost(<IconInputRows player={player} inputs={[disabled]} />, host as unknown as Record<string, unknown>);
+		renderWithHost(<IconInputRows player={player} inputs={[disabled]} />, host);
 
 		expect((screen.getByRole('switch', { name: 'Mark' }) as HTMLButtonElement).disabled).toBe(true);
 		await hoverUntil(screen.getByRole('button', { name: HELP }), () => screen.getByText('Marks the target.'));
@@ -136,7 +136,7 @@ describe('IconInputRows', () => {
 				<IconInputRows player={player} inputs={[helpedInput]} />
 				<SpellTooltipHost />
 			</>,
-			host as unknown as Record<string, unknown>,
+			host,
 		);
 		const name = screen.getByRole('switch', { name: 'Mark' });
 		const mark = screen.getByRole('button', { name: HELP });
@@ -169,7 +169,7 @@ describe('IconInputRows', () => {
 				<IconInputRows player={player} inputs={[input]} />
 				<ChoiceRow player={player} config={{ ...input, label: 'Unlabelled' }} />
 			</>,
-			host as unknown as Record<string, unknown>,
+			host,
 		);
 
 		expect(screen.getByRole('combobox', { name: 'Mark' }).textContent).toBe('settings_tab.rows.none');
@@ -182,7 +182,7 @@ describe('IconInputRows', () => {
 		raid.setBuffs(RaidBuffs.create());
 		raid.setDebuffs(Debuffs.create({ huntersMark: true }));
 		const input = { ...markInput, storeField: ['raid:debuffs', 'raid:buffs'], showWhen: () => !raid.getBuffs().arcaneIntellect } as typeof markInput;
-		renderWithHost(<IconInputRows player={player} inputs={[input]} />, host as unknown as Record<string, unknown>);
+		renderWithHost(<IconInputRows player={player} inputs={[input]} />, host);
 
 		act(() => raid.setBuffs(RaidBuffs.create({ arcaneIntellect: true })));
 		expect(raid.getDebuffs().huntersMark).toBe(false);
@@ -201,7 +201,7 @@ describe('IconInputRows', () => {
 			{ value: 1, actionId: ActionId.fromSpellId(688), buffActionId: ActionId.fromSpellId(18789) },
 			{ value: 2, actionId: ActionId.fromSpellId(697), buffActionId: ActionId.fromSpellId(18792) },
 		];
-		const { container } = renderWithHost(<IconInputRows player={player} inputs={[demon]} />, host as unknown as Record<string, unknown>);
+		const { container } = renderWithHost(<IconInputRows player={player} inputs={[demon]} />, host);
 
 		await waitFor(() => expect(container.querySelector('a')?.getAttribute('href')).toBe(ActionId.makeSpellUrl(18789)));
 		await hoverUntil(screen.getByText('Mark'), () => screen.getByText('Which demon was sacrificed.'));

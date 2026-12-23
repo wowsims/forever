@@ -75,7 +75,7 @@ export const Kept: Story = {
 	play: async ({ canvasElement }) => {
 		const swatch = within(canvasElement).getByTestId('story-swatch');
 		const badge = within(canvasElement).getByTestId('icon-swatch-kept');
-		await expect(badge.parentElement?.parentElement).toBe(swatch.parentElement);
+		await expect(badge.parentElement).toBe(swatch.parentElement);
 		await expect(swatch.hasAttribute('data-tooltip-id')).toBe(false);
 		await expect(badge.getAttribute('data-tooltip-content')).toBe(KEPT_TOOLTIP);
 	},
@@ -88,7 +88,7 @@ export const Overwritten: Story = {
 	play: async ({ canvasElement }) => {
 		const swatch = within(canvasElement).getByTestId('story-swatch');
 		const badge = within(canvasElement).getByTestId('icon-swatch-overwritten');
-		await expect(badge.parentElement?.parentElement).toBe(swatch.parentElement);
+		await expect(badge.parentElement).toBe(swatch.parentElement);
 		await expect(swatch.parentElement?.hasAttribute('data-overwritten')).toBe(true);
 		await expect(badge.getAttribute('data-tooltip-content')).toBe(OVERWRITTEN_TOOLTIP);
 	},

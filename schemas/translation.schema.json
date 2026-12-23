@@ -3351,9 +3351,6 @@
 								"tooltip": {
 									"type": "string"
 								},
-								"no_pet": {
-									"type": "string"
-								},
 								"bat": {
 									"type": "string"
 								},
@@ -3416,7 +3413,6 @@
 							"required": [
 								"label",
 								"tooltip",
-								"no_pet",
 								"bat",
 								"bear",
 								"bird_of_prey",
@@ -3446,13 +3442,10 @@
 								},
 								"tooltip": {
 									"type": "string"
-								},
-								"no_ammo": {
-									"type": "string"
 								}
 							},
 							"additionalProperties": false,
-							"required": ["label", "tooltip", "no_ammo"]
+							"required": ["label", "tooltip"]
 						},
 						"quiver": {
 							"type": "object",
@@ -3462,13 +3455,10 @@
 								},
 								"tooltip": {
 									"type": "string"
-								},
-								"no_quiver": {
-									"type": "string"
 								}
 							},
 							"additionalProperties": false,
-							"required": ["label", "tooltip", "no_quiver"]
+							"required": ["label", "tooltip"]
 						},
 						"detonate_seed": {
 							"type": "object",
@@ -3802,9 +3792,6 @@
 								"tooltip": {
 									"type": "string"
 								},
-								"none": {
-									"type": "string"
-								},
 								"faster_attack": {
 									"type": "string"
 								},
@@ -3813,7 +3800,7 @@
 								}
 							},
 							"additionalProperties": false,
-							"required": ["label", "tooltip", "none", "faster_attack", "slower_attack"]
+							"required": ["label", "tooltip", "faster_attack", "slower_attack"]
 						},
 						"pet_training": {
 							"type": "object",
@@ -3826,16 +3813,10 @@
 										},
 										"tooltip": {
 											"type": "string"
-										},
-										"untrained": {
-											"type": "string"
-										},
-										"trained": {
-											"type": "string"
 										}
 									},
 									"additionalProperties": false,
-									"required": ["label", "tooltip", "untrained", "trained"]
+									"required": ["label", "tooltip"]
 								}
 							},
 							"additionalProperties": false,

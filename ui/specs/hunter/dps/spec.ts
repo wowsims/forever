@@ -139,7 +139,7 @@ export default defineSpec<Spec.SpecHunter>({
 		BuffDebuffInputs.Thunderfury,
 	],
 	rotationInputs: HunterInputs.RotationInputs,
-	// Inputs to include in the 'Other' section on the settings tab.
+	// Shown in the Character card's Other block, but for the tank inputs, which the Encounter card shows.
 	otherInputs: {
 		inputs: [
 			other_inputs.InputDelay,

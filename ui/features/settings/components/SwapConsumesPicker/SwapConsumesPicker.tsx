@@ -1,4 +1,3 @@
-import { consumableStats } from '@features/settings/model/consumable_stats';
 import i18n from '@i18n/config';
 import { usePlayer } from '@sim/context/SimHostContext';
 import { useStoreField } from '@sim/hooks/useStoreField';
@@ -26,7 +25,7 @@ export const SwapConsumesPicker = () => {
 			config={config}
 			label={`${i18n.t(`settings_tab.consumables.slots.${hand}`)}: ${i18n.t(`settings_tab.consumables.${kind}.title`)}`}
 			labelled
-			detail={value => statDetail(consumableStats(value, where))}
+			detail={value => statDetail(value, where)}
 		/>
 	);
 

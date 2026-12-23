@@ -37,4 +37,12 @@ describe('useSavedGroup', () => {
 		expect(entries.map(entry => entry.name)).toEqual(['Orc']);
 		expect(entries[0].data.race).toBe(Race.RaceOrc);
 	});
+
+	it("leaves out another group's fields that an entry holds", () => {
+		store(savedGroupStorageKey(host(), 'buffs'), { Raid: { race: 'RaceOrc', raidBuffs: { arcaneIntellect: true } } });
+
+		const [{ data }] = load(() => useSavedGroup('buffs')).entries;
+		expect(data.raidBuffs?.arcaneIntellect).toBe(true);
+		expect(data.race).toBe(Race.RaceUnknown);
+	});
 });

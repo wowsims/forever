@@ -116,7 +116,7 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 	],
 	rotationInputs: Inputs.RotationInputs,
 	rotationIconInputs: Inputs.RotationIconInputs,
-	// Inputs to include in the 'Other' section on the settings tab.
+	// Shown in the Character card's Other block, but for the tank inputs, which the Encounter card shows.
 	otherInputs: {
 		inputs: [OtherInputs.InputDelay, OtherInputs.TankAssignment, OtherInputs.InFrontOfTarget],
 	},

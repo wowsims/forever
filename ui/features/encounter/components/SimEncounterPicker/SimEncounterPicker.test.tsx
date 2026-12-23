@@ -40,7 +40,7 @@ const renderPicker = async (ui: ReactElement = <SimEncounterPicker />, spec = Sp
 		presets: { epWeights: [], encounters: [{ name: 'Patchwerk', encounter: encounter(300), healingModel: HealingModel.create({ hps: 1337 }) }] },
 	};
 	const { sim, host } = await makeIndividualSim({ spec, config });
-	renderWithHost(ui, { ...host, getSavedEncounterStorageKey: () => STORAGE_KEY } as unknown as Record<string, unknown>);
+	renderWithHost(ui, { ...host, getSavedEncounterStorageKey: () => STORAGE_KEY });
 	return sim;
 };
 

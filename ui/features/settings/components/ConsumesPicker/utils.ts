@@ -166,6 +166,7 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 		(potionClass: PotionClass, field: 'offensivePotId' | 'defensivePotId' | 'resourcePotId') => (consumable: Consumable, p: Player<any>) =>
 			consumable.potionClasses.includes(potionClass) || p.getConsumes()[field] === consumable.id;
 
+	// In the picker's order, which the Consumables card takes for its icons (`consumableOptions`).
 	return {
 		offensivePotion: input(ConsumableSlot.Potion, {
 			consumesFieldName: 'offensivePotId',
@@ -186,16 +187,13 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 		flask: input(ConsumableSlot.Flask, { consumesFieldName: 'flaskId' }),
 		elixirs: elixirPicks.map(badged),
 		scrolls: groupsIn('scrolls').map(badged),
-		foodGroups: groupInputs('food'),
-		miscGroups: groupInputs('miscellaneous'),
 		food: input(ConsumableSlot.Food, {
 			consumesFieldName: 'foodId',
 			hideOutclassedWhen: p => !p.sim.store.getState().sim.filters.showAllFood,
 		}),
 		// Its worth is damage, which no stat the filter shows speaks to.
 		dragonbreathChili: chili && makeIdListInput(chili, { relevant: () => true }, hitsInMelee),
-		holidayGroups: groupInputs('holiday'),
-		holiday: holiday.map(consumable => makeIdListInput(consumable, relevance)),
+		foodGroups: groupInputs('food'),
 		explosive: {
 			...input(
 				ConsumableSlot.Explosive,
@@ -249,30 +247,30 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 			includeIf: fitsSwapWeaponIn(ItemSlot.ItemSlotOffHand),
 			showWhen: swapOn,
 		}),
+		holidayGroups: groupInputs('holiday'),
+		holiday: holiday.map(consumable => makeIdListInput(consumable, relevance)),
+		miscGroups: groupInputs('miscellaneous'),
 		miscOffensive: miscellaneous.filter(consumable => !defensiveOnly(consumable)).map(miscToggle),
 		miscDefensive: miscellaneous.filter(defensiveOnly).map(miscToggle),
 	};
 };
 
-/** What `ConsumesPicker` lists, in its order. A gear planner lists none of the consumables that only matter in a fight. */
-export const consumableOptions = (configs: ConsumeConfigs, gearPlanner: boolean): Array<ConsumeConfig | ConsumeToggle> => {
-	const inFight = (options: Array<ConsumeConfig | ConsumeToggle>) => (gearPlanner ? [] : options);
-	return [
-		...inFight([configs.offensivePotion, configs.defensivePotion, configs.resourcePotion, configs.conjured]),
-		configs.flask,
-		...configs.elixirs,
-		...configs.scrolls,
-		configs.food,
-		...(configs.dragonbreathChili ? [configs.dragonbreathChili] : []),
-		...configs.foodGroups,
-		...inFight([configs.explosive, ...configs.explosiveExtras]),
-		configs.mhImbue,
-		configs.ohImbue,
-		configs.mhWeaponImbue,
-		configs.ohWeaponImbue,
-		...configs.holidayGroups,
-		...configs.holiday,
-		...configs.miscGroups,
-		...inFight([...configs.miscOffensive, ...configs.miscDefensive]),
-	];
-};
+// Picked under item swap, on the Character card.
+const SWAP_PICKS: ReadonlyArray<keyof ConsumeConfigs> = ['swapMhImbue', 'swapOhImbue', 'swapMhWeaponImbue', 'swapOhWeaponImbue'];
+// Those that only matter in a fight, which a gear planner lists none of.
+const FIGHT_PICKS: ReadonlyArray<keyof ConsumeConfigs> = [
+	'offensivePotion',
+	'defensivePotion',
+	'resourcePotion',
+	'conjured',
+	'explosive',
+	'explosiveExtras',
+	'miscOffensive',
+	'miscDefensive',
+];
+
+/** What `ConsumesPicker` lists, in its order. */
+export const consumableOptions = (configs: ConsumeConfigs, gearPlanner: boolean): Array<ConsumeConfig | ConsumeToggle> =>
+	(Object.keys(configs) as Array<keyof ConsumeConfigs>)
+		.filter(key => !SWAP_PICKS.includes(key) && !(gearPlanner && FIGHT_PICKS.includes(key)))
+		.flatMap((key): ConsumeConfig | ConsumeToggle | Array<ConsumeConfig | ConsumeToggle> => configs[key] ?? []);

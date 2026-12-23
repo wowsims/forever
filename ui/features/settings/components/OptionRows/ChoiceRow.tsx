@@ -8,7 +8,7 @@ import type { Player } from '@sim/player/player';
 import { ChoiceField } from '@ui-kit/ChoiceField';
 import type { ReactNode } from 'react';
 
-import { NONE, OptionSlot, slotValue, withDetail } from './OptionRow';
+import { NONE, OptionName, OptionSlot, slotValue } from './OptionRow';
 
 export interface ChoiceRowProps<T> {
 	player: Player<any>;
@@ -27,6 +27,7 @@ export interface ChoiceRowProps<T> {
  */
 export const ChoiceRow = <T,>({ player, config, label, labelled = false, detail }: ChoiceRowProps<T>) => {
 	const { value, values, shows, pick, hidden, disabled } = useIconEnumField(player, config);
+	// Not `offeredIconEnumValues`: it is empty while the slot hides, and the icons would load again as it returns.
 	const offered = values.filter(valueConfig => shows(valueConfig) && !config.equals(valueConfig.value, config.zeroValue));
 	const icons = useActionIds(offered.map(valueConfig => valueConfig.actionId));
 
@@ -36,7 +37,8 @@ export const ChoiceRow = <T,>({ player, config, label, labelled = false, detail 
 	const name = label ?? config.label ?? config.tooltip ?? '';
 	const none = i18n.t('settings_tab.rows.none');
 	const picked = pickedIndex >= 0;
-	const names = offered.map((valueConfig, index) => icons[index]?.name || valueConfig.text || String(valueConfig.value));
+	// A spec's own text comes first: a pet family's ActionId has only its lookup key, an attack speed's name no percent.
+	const names = offered.map((valueConfig, index) => valueConfig.tooltip || icons[index]?.name || valueConfig.text || String(valueConfig.value));
 	const buff = offered[pickedIndex]?.buffActionId;
 	const icon = icons[pickedIndex];
 
@@ -59,7 +61,7 @@ export const ChoiceRow = <T,>({ player, config, label, labelled = false, detail 
 					{ value: NONE, label: none },
 					...offered.map((valueConfig, index) => ({
 						value: String(index),
-						label: withDetail(names[index], detail?.(valueConfig.value)),
+						label: detail ? <OptionName name={names[index]} detail={() => detail(valueConfig.value)} /> : names[index],
 						icon: icons[index],
 					})),
 				]}

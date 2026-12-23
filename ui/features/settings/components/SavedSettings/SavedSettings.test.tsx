@@ -36,7 +36,6 @@ const STRINGS = vi.hoisted(
 			'settings_tab.saved_consumables.save_settings': 'Save Consumes',
 			'settings_tab.saved_buffs.settings': 'Buffs & Debuffs',
 			'settings_tab.saved_buffs.title': 'Saved Buffs & Debuffs',
-			'settings_tab.saved_buffs.title_planner': 'Saved Buffs',
 			'settings_tab.saved_buffs.settings_name': 'Buffs Name',
 			'settings_tab.saved_buffs.save_settings': 'Save Buffs',
 			'common.name': 'Name',
@@ -170,21 +169,6 @@ describe('SavedSettings', () => {
 			expect(savedSettingsModel.applySavedSettings).toHaveBeenCalledTimes(1);
 			expect(savedSettingsModel.applySavedSettings.mock.calls[0]![1].race).toBe(Race.RaceOrc);
 			expect(trackEvent).toHaveBeenCalledWith({ action: 'settings', category: 'load', label: 'Character' });
-		});
-
-		it('loads its group and leaves the other groups as they are', async () => {
-			setLive(LIVE);
-			seed('buffs', { Full: groupOf(OTHER, 'buffs') });
-			await renderPanel('buffs');
-
-			loadChip('Full');
-
-			const loaded = lastApplied();
-			expect(loaded.race).toBe(Race.RaceTroll);
-			expect(loaded.spec).toEqual(LIVE.spec);
-			expect(ConsumesSpec.equals(loaded.consumables!, LIVE.consumables!)).toBe(true);
-			expect(RaidBuffs.equals(loaded.raidBuffs!, OTHER.raidBuffs!)).toBe(true);
-			expect(Debuffs.equals(loaded.debuffs!, OTHER.debuffs!)).toBe(true);
 		});
 
 		it("loads a settings preset's item swap set with it", async () => {
@@ -358,19 +342,9 @@ describe('SavedSettings', () => {
 		});
 	});
 
-	describe('title', () => {
-		it('titles the Buffs panel with the debuffs outside a gear planner', async () => {
-			await renderPanel('buffs');
+	it('titles the Buffs panel with the debuffs outside a gear planner', async () => {
+		await renderPanel('buffs');
 
-			expect(document.body.textContent).toContain('Saved Buffs & Debuffs');
-		});
-
-		it('titles the Buffs panel for a gear planner', async () => {
-			host.simDisabled = true;
-			await renderPanel('buffs');
-
-			expect(document.body.textContent).toContain('Saved Buffs');
-			expect(document.body.textContent).not.toContain('Saved Buffs & Debuffs');
-		});
+		expect(document.body.textContent).toContain('Saved Buffs & Debuffs');
 	});
 });

@@ -63,7 +63,7 @@ export default defineSpec<Spec.SpecHolyPaladin>({
 		BuffDebuffInputs.AtieshPriest,
 		BuffDebuffInputs.AtieshWarlock,
 	],
-	// Inputs to include in the 'Other' section on the settings tab.
+	// Shown in the Character card's Other block, but for the tank inputs, which the Encounter card shows.
 	otherInputs: {
 		inputs: [],
 	},

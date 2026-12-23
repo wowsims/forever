@@ -10,35 +10,6 @@ import { useCurrentGroup } from '../../hooks/useCurrentSettings';
 import { useSavedGroup } from '../../hooks/useSavedSettings';
 import { groupPresets, isActiveSettings, loadGroup, serializeSettings } from './utils';
 
-interface PanelText {
-	label: string;
-	title: string;
-	nameLabel: string;
-	saveButtonText: string;
-}
-
-const PANEL_TEXT: Record<SettingsGroup, (gearPlanner: boolean) => PanelText> = {
-	character: () => ({
-		label: i18n.t('settings_tab.saved_character.settings'),
-		title: i18n.t('settings_tab.saved_character.title'),
-		nameLabel: i18n.t('settings_tab.saved_character.settings_name'),
-		saveButtonText: i18n.t('settings_tab.saved_character.save_settings'),
-	}),
-	consumables: () => ({
-		label: i18n.t('settings_tab.saved_consumables.settings'),
-		title: i18n.t('settings_tab.saved_consumables.title'),
-		nameLabel: i18n.t('settings_tab.saved_consumables.settings_name'),
-		saveButtonText: i18n.t('settings_tab.saved_consumables.save_settings'),
-	}),
-	// A gear planner shows no debuffs.
-	buffs: gearPlanner => ({
-		label: i18n.t('settings_tab.saved_buffs.settings'),
-		title: gearPlanner ? i18n.t('settings_tab.saved_buffs.title_planner') : i18n.t('settings_tab.saved_buffs.title'),
-		nameLabel: i18n.t('settings_tab.saved_buffs.settings_name'),
-		saveButtonText: i18n.t('settings_tab.saved_buffs.save_settings'),
-	}),
-};
-
 export interface SavedSettingsProps {
 	group: SettingsGroup;
 	/** Called with the name of the entry just loaded or saved. */
@@ -48,10 +19,11 @@ export interface SavedSettingsProps {
 export const SavedSettings = ({ group, onUse }: SavedSettingsProps) => {
 	const settings = useCurrentGroup(group);
 	const storage = useSavedGroup(group);
-	const { label, title, nameLabel, saveButtonText } = PANEL_TEXT[group](useSimHost().simDisabled);
+	const gearPlanner = useSimHost().simDisabled;
+	const text = (key: string) => i18n.t(`settings_tab.saved_${group}.${key}`);
 
 	const panel = useSavedPanel({
-		label,
+		label: text('settings'),
 		storage,
 		current: settings,
 		serialize: serializeSettings,
@@ -64,9 +36,10 @@ export const SavedSettings = ({ group, onUse }: SavedSettingsProps) => {
 
 	return (
 		<SavedDataPanel
-			title={title}
-			nameLabel={nameLabel}
-			saveButtonText={saveButtonText}
+			// A gear planner shows no debuffs.
+			title={text(gearPlanner && group === 'buffs' ? 'title_planner' : 'title')}
+			nameLabel={text('settings_name')}
+			saveButtonText={text('save_settings')}
 			isActive={isActive}
 			headerChildren={<SavedDataTransfer type={group} label={panel.label} storage={storage} presets={panel.presets} />}
 			{...panel}

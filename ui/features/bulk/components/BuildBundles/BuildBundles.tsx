@@ -128,7 +128,7 @@ export const BuildBundles = () => {
 					checked: row.checked,
 					disabledReason: sameAsLabel === undefined ? undefined : i18n.t('bulk_tab.builds.bundles.duplicate', { bundle: sameAsLabel }),
 					problem: bundleProblem(row),
-					parts: row.bundle.name ? { ...row.parts, settings: null } : undefined,
+					parts: row.bundle.name ? row.parts : undefined,
 				};
 			});
 	}, [list, sameAs, ready]);

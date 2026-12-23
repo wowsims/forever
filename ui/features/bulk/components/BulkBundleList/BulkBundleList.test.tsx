@@ -70,7 +70,6 @@ describe('BulkBundleList', () => {
 							gear: 'Pre-BiS',
 							talents: 'Arms',
 							rotation: 'Arms APL',
-							settings: null,
 							character: 'Raid night',
 							consumables: 'Current settings',
 							buffs: 'Full raid',

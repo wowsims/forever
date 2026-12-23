@@ -1,8 +1,7 @@
 import type { SpecPresets } from '@features/hooks/useSavedPanel';
 import { groupPresets } from '@features/settings/components/SavedSettings/utils';
-import { savedGroupStorageKey, SETTINGS_GROUPS, type SettingsGroup } from '@features/settings/model/settings_groups';
-import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
-import { ConsumesSpec, HealingModel, ItemSpec, Profession } from '@generated/proto/common';
+import { savedGroupStorageKey, SETTINGS_GROUPS, type SettingsGroup, withCleared } from '@features/settings/model/settings_groups';
+import { HealingModel, ItemSpec, Profession } from '@generated/proto/common';
 import { BulkSettingsRef, SavedSettings } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { Stats } from '@sim/proto/stats';
@@ -52,12 +51,7 @@ export const settingsContentKey = keyedOnce((settings: SavedSettings) => {
 	const itemSwap = settings.enableItemSwap ? settings.itemSwap : undefined;
 	return JSON.stringify([
 		SavedSettings.toJson({
-			...settings,
-			raidBuffs: settings.raidBuffs ?? RaidBuffs.create(),
-			partyBuffs: settings.partyBuffs ?? PartyBuffs.create(),
-			playerBuffs: settings.playerBuffs ?? IndividualBuffs.create(),
-			debuffs: settings.debuffs ?? Debuffs.create(),
-			consumables: settings.consumables ?? ConsumesSpec.create(),
+			...withCleared(settings),
 			professions: [settings.professions[0] || Profession.ProfessionUnknown, settings.professions[1] || Profession.ProfessionUnknown],
 			itemSwap: undefined,
 			healingModel: settings.healingModel ?? HealingModel.create(),

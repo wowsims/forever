@@ -58,7 +58,7 @@ export default defineSpec<Spec.SpecRestorationShaman>({
 	includeBuffDebuffInputs: [BuffDebuffInputs.PowerWordFortitude],
 	// Exclude buffs outside the raw-healing model.
 	excludeBuffDebuffInputs: [BuffDebuffInputs.Thorns, BuffDebuffInputs.Innervate, BuffDebuffInputs.PowerInfusion, BuffDebuffInputs.ManaTideTotem],
-	// Inputs to include in the 'Other' section on the settings tab.
+	// Shown in the Character card's Other block, but for the tank inputs, which the Encounter card shows.
 	otherInputs: {
 		inputs: [],
 	},

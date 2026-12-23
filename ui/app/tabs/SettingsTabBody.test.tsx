@@ -45,8 +45,8 @@ vi.mock('@features/settings', async importOriginal => ({
 			{children}
 		</section>
 	),
-	RaidBuffs: ({ options, miscOptions }: { options: RenderableStatOptions[]; miscOptions: RenderableStatOptions[] }) => {
-		rendered.push([...options, ...miscOptions]);
+	StatOptionRows: ({ options }: { options: RenderableStatOptions[] }) => {
+		rendered.push(options);
 		return null;
 	},
 	CustomSection: ({ section }: { section: { id: string } }) => <section data-custom-section={section.id} />,
@@ -269,7 +269,8 @@ describe('SettingsTabBody cards', () => {
 	it('opens on Character with the four cards', async () => {
 		await setup();
 
-		expect(screen.getAllByRole('tab').map(tab => tab.dataset.card)).toEqual(['character', 'encounter', 'consumables', 'buffs']);
+		const cards = within(screen.getByRole('tablist', { name: 'Settings sections' })).getAllByRole('tab');
+		expect(cards.map(tab => tab.dataset.card)).toEqual(['character', 'encounter', 'consumables', 'buffs']);
 		expect(selectedCard()).toBe('character');
 		expect(shownTitles()).toEqual(['Player', 'Presets: settings', 'Saved Character']);
 		expect(screen.getByRole('tabpanel', { name: /^Character/ })).toBeDefined();

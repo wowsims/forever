@@ -1,3 +1,4 @@
+import type { Player } from '@sim/player/player';
 import type { ActionId } from '@sim/proto/action_id';
 import type { IconPickerProps } from '@ui-kit/IconPicker';
 
@@ -18,3 +19,10 @@ interface IconPickerBase<ModObject, ValueType>
 
 // Required here: an icon picker has no parent that refreshes it.
 export type IconPickerConfig<ModObject, ValueType> = IconPickerBase<ModObject, ValueType> & StoreBinding<ModObject>;
+
+export interface MultiIconPickerConfig<ModObject> extends KeptInput<ModObject, boolean> {
+	inputs: Array<IconPickerConfig<ModObject, any>>;
+	label?: string;
+	tooltip?: string;
+	showWhen?: (obj: Player<any>) => boolean;
+}

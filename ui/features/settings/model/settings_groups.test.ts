@@ -7,7 +7,7 @@ import type { PresetSettings } from '@sim/presets/types';
 import { fakeHost } from '@testing/sim/fake_host';
 import { describe, expect, it } from 'vitest';
 
-import { groupOf, mergeSettings, presetStatesGroup, savedGroupStorageKey } from './settings_groups';
+import { groupOf, groupRecord, mergeSettings, presetsOfGroup, savedGroupStorageKey } from './settings_groups';
 
 const WHOLE = SavedSettings.create({
 	race: Race.RaceOrc,
@@ -37,12 +37,8 @@ const split = (whole: SavedSettings) => ({
 	buffs: groupOf(whole, 'buffs'),
 });
 
-describe('presetStatesGroup', () => {
-	const states = (preset: PresetSettings) => ({
-		character: presetStatesGroup(preset, 'character'),
-		consumables: presetStatesGroup(preset, 'consumables'),
-		buffs: presetStatesGroup(preset, 'buffs'),
-	});
+describe('presetsOfGroup', () => {
+	const states = (preset: PresetSettings) => groupRecord(group => presetsOfGroup({ settings: [preset] }, group).settings.length > 0);
 
 	it('places a preset in each group whose inputs it states', () => {
 		expect(states({ name: 'Race', race: Race.RaceOrc })).toEqual({ character: true, consumables: false, buffs: false });

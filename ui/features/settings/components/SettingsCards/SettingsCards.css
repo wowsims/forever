@@ -27,6 +27,10 @@
 			& .ui-settings-card-tag {
 				@apply border-primary text-foreground;
 			}
+
+			& .ui-settings-card-chevron {
+				@apply hidden;
+			}
 		}
 
 		&[data-empty] .ui-settings-card-line {

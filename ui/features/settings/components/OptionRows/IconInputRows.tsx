@@ -7,8 +7,6 @@ import { ChoiceRow } from './ChoiceRow';
 import { OptionGrid } from './OptionRow';
 import { ToggleRow } from './ToggleRow';
 
-type Row = { kind: 'choice'; config: IconEnumPickerConfig<Player<any>, any> } | { kind: 'toggle'; config: IconPickerConfig<Player<any>, any> };
-
 // An input whose one choice besides none is fixed, such as a pet training trained or not, is on or off: its row writes
 // the choice when on and none when off.
 const asToggle = (config: IconEnumPickerConfig<Player<any>, any>): IconPickerConfig<Player<any>, boolean> | undefined => {
@@ -43,25 +41,13 @@ export interface IconInputRowsProps {
  * the on/off ones as rows in another.
  */
 export const IconInputRows = ({ player, inputs }: IconInputRowsProps) => {
-	const rows = useMemo(
-		() =>
-			inputs.map((config): Row => {
-				if (config.type === 'icon') return { kind: 'toggle', config };
-				const toggle = asToggle(config);
-				return toggle ? { kind: 'toggle', config: toggle } : { kind: 'choice', config };
-			}),
-		[inputs],
-	);
-	const choices = rows.flatMap((row, index) => (row.kind === 'choice' ? [<ChoiceRow key={index} player={player} config={row.config} labelled />] : []));
-	const toggles = rows.flatMap((row, index) => (row.kind === 'toggle' ? [<ToggleRow key={index} player={player} config={row.config} />] : []));
+	const configs = useMemo(() => inputs.map(config => (config.type === 'icon' ? config : (asToggle(config) ?? config))), [inputs]);
+	const choices = configs.flatMap((config, index) => ('values' in config ? [<ChoiceRow key={index} player={player} config={config} labelled />] : []));
+	const toggles = configs.flatMap((config, index) => ('values' in config ? [] : [<ToggleRow key={index} player={player} config={config} />]));
 	return (
 		<>
-			{choices.length > 0 && <OptionGrid testId="icon-input-slots">{choices}</OptionGrid>}
-			{toggles.length > 0 && (
-				<OptionGrid rows testId="icon-input-rows">
-					{toggles}
-				</OptionGrid>
-			)}
+			{choices.length > 0 && <OptionGrid>{choices}</OptionGrid>}
+			{toggles.length > 0 && <OptionGrid rows>{toggles}</OptionGrid>}
 		</>
 	);
 };

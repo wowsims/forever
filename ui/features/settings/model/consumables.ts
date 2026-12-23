@@ -193,7 +193,7 @@ function consumablePicker(
 		actionId: ActionId.fromItemId(consumable.id),
 		showWhen: player => offered.get(consumable)!(player) && (pickedOf(consumable)(player) || !outclassed(consumable, player)),
 	}));
-	const none: IconEnumValueConfig<Player<any>, number> = { value: 0, iconUrl: '', tooltip: i18n.t('common.none') };
+	const none: IconEnumValueConfig<Player<any>, number> = { value: 0 };
 	const ordered = memoLast<Array<IconEnumValueConfig<Player<any>, number>>>();
 	return {
 		type: 'iconEnum',

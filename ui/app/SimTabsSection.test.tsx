@@ -62,7 +62,6 @@ const STORAGE_KEYS = {
 	getStorageKey: (key: string) => `test-${key}`,
 	getSavedGearStorageKey: () => 'test-saved-gear',
 	getSavedEncounterStorageKey: () => 'test-saved-encounters',
-	getSavedSettingsStorageKey: () => 'test-saved-settings',
 	getSavedTalentsStorageKey: () => 'test-saved-talents',
 	getSavedRotationStorageKey: () => 'test-saved-rotations',
 };

@@ -1,9 +1,9 @@
-import { iconEnumPickerShown, valuePicked } from '@features/inputs/components/ConnectedIconEnumPicker/utils';
-import { consumableStats } from '@features/settings/model/consumable_stats';
+import { iconEnumPickerShown, iconPickerShown, inputPicked } from '@features/inputs/components/ConnectedIconEnumPicker/utils';
 import { coveredByBuffs, OVERWRITTEN_PICKER_FIELDS } from '@features/settings/model/consumables';
 import i18n from '@i18n/config';
 import { usePlayer, useSim } from '@sim/context/SimHostContext';
 import { useActionIds } from '@sim/hooks/useActionIds';
+import { useRedrawOn } from '@sim/hooks/useRedrawOn';
 import { useSimStore } from '@sim/hooks/useSimStore';
 import { useStoreField } from '@sim/hooks/useStoreField';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
@@ -11,13 +11,14 @@ import type { Player } from '@sim/player/player';
 import { Database } from '@sim/proto/database';
 import { subscribeTooltips, tooltipsVersion } from '@sim/proto/tooltips';
 import { CONSUMABLE_ORDER_FIELDS, consumableOrderOf, orderedByEp } from '@sim/settings/consumables';
+import { pushTo } from '@sim/utils/collections';
 import { FieldSection } from '@ui-kit/FieldSection';
 import { Switch } from '@ui-kit/Switch';
 import { type ReactNode, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { AddCategoryField, type Category, categoryOptions, CategoryRow } from '../OptionRows/CategoryRow';
 import { ChoiceRow } from '../OptionRows/ChoiceRow';
-import { AddSlot, OptionGrid, statDetail, withDetail } from '../OptionRows/OptionRow';
+import { AddSlot, OptionGrid, OptionName, statDetail } from '../OptionRows/OptionRow';
 import { ToggleRow } from '../OptionRows/ToggleRow';
 import { type ConsumeConfig, consumeConfigs, type ConsumeToggle } from './utils';
 
@@ -35,12 +36,10 @@ type Row =
 	| { kind: 'category'; configs: ReadonlyArray<ConsumeConfig>; label: string }
 	| { kind: 'add'; categories: ReadonlyArray<Category> };
 
-const isOn = (config: ConsumeToggle, player: Player<any>) => valuePicked(config, config.getValue(player));
-
 // Whether an on/off consumable is offered: shown, and either on or adding something to the buffs and the picks that
 // `covered` reads.
 const toggleOffered = (config: ConsumeToggle, player: Player<any>, covered: ReturnType<typeof coveredByBuffs>) =>
-	config.actionId != null && (!config.showWhen || config.showWhen(player)) && (isOn(config, player) || !covered(config.consumable.id));
+	iconPickerShown(config, player) && (inputPicked(config, player) || !covered(config.consumable.id));
 
 // Whether a row offers anything. An add row lists only what the section's other rows offer, so those answer for it.
 const offers = (row: Row, player: Player<any>, covered: ReturnType<typeof coveredByBuffs>): boolean => {
@@ -59,9 +58,9 @@ const offers = (row: Row, player: Player<any>, covered: ReturnType<typeof covere
 
 /** One list of a section's on/off consumables that are off. A pick turns it on, and its own row then shows it. */
 const AddToggleField = ({ player, toggles }: { player: Player<any>; toggles: ReadonlyArray<ConsumeToggle> }) => {
-	useStoreSubscribe(useStoreField(OVERWRITTEN_PICKER_FIELDS)!, () => ({}));
+	useRedrawOn(OVERWRITTEN_PICKER_FIELDS);
 	const covered = coveredByBuffs(player);
-	const offered = toggles.filter(config => !isOn(config, player) && toggleOffered(config, player, covered));
+	const offered = toggles.filter(config => !inputPicked(config, player) && toggleOffered(config, player, covered));
 	const where = consumableOrderOf(player);
 	const icons = useActionIds(offered.map(config => config.actionId ?? undefined));
 	if (!offered.length) return null;
@@ -69,7 +68,7 @@ const AddToggleField = ({ player, toggles }: { player: Player<any>; toggles: Rea
 		<AddSlot
 			label={i18n.t('settings_tab.consumables.add_consumable')}
 			options={offered.map((config, index) => ({
-				label: withDetail(config.label ?? icons[index]?.name ?? '', statDetail(consumableStats(config.consumable.id, where))),
+				label: <OptionName name={config.label ?? icons[index]?.name ?? ''} detail={() => statDetail(config.consumable.id, where)} />,
 				icon: icons[index],
 			}))}
 			onAdd={index => offered[index].setValue(player, true)}
@@ -99,9 +98,8 @@ const Section = ({ title, rows, after }: SectionProps) => {
 			return next;
 		});
 	// Read in the render body, as the EP order moves the rows without a notification of these fields.
-	useStoreSubscribe(useStoreField(OVERWRITTEN_PICKER_FIELDS)!, () => ({}));
+	useRedrawOn(OVERWRITTEN_PICKER_FIELDS);
 	const covered = coveredByBuffs(player);
-	const offered = rows.map(row => offers(row, player, covered));
 	// The spell tooltips name what a healthstone or a mana gem restores, and they load after the database.
 	useSyncExternalStore(subscribeTooltips, tooltipsVersion);
 	// The encounter's target and zone, which decide the stats a consumable gives only there.
@@ -129,9 +127,7 @@ const Section = ({ title, rows, after }: SectionProps) => {
 					/>
 				);
 			case 'choice':
-				return (
-					<ChoiceRow key={index} player={player} config={row.config} label={row.label} detail={value => statDetail(consumableStats(value, where))} />
-				);
+				return <ChoiceRow key={index} player={player} config={row.config} label={row.label} detail={value => statDetail(value, where)} />;
 			case 'add-toggle':
 				return <AddToggleField key={index} player={player} toggles={row.toggles} />;
 			case 'toggle':
@@ -141,8 +137,8 @@ const Section = ({ title, rows, after }: SectionProps) => {
 						key={row.config.consumable.id}
 						player={player}
 						config={row.config}
-						hideWhenOff={row.listed || !offered[index]}
-						detail={statDetail(consumableStats(row.config.consumable.id, where))}
+						hideWhenOff={row.listed || !offers(row, player, covered)}
+						detail={statDetail(row.config.consumable.id, where)}
 					/>
 				);
 		}
@@ -150,7 +146,7 @@ const Section = ({ title, rows, after }: SectionProps) => {
 	const slots = rows.flatMap((row, index) => (row.kind === 'toggle' ? [] : [render(row, index)]));
 	const toggles = rows.flatMap((row, index) => (row.kind === 'toggle' ? [render(row, index)] : []));
 	return (
-		<div hidden={!offered.includes(true)} data-testid="consumes-section">
+		<div hidden={!rows.some(row => offers(row, player, covered))}>
 			<FieldSection title={title}>
 				{slots.length > 0 && <OptionGrid>{slots}</OptionGrid>}
 				{toggles.length > 0 && <OptionGrid rows>{toggles}</OptionGrid>}
@@ -166,17 +162,12 @@ const Section = ({ title, rows, after }: SectionProps) => {
  */
 const byStat = (configs: ReadonlyArray<ConsumeConfig>): Array<Row> => {
 	const groups = new Map<string, Array<ConsumeConfig>>();
-	for (const config of configs) {
-		const label = config.tooltip || i18n.t('settings_tab.consumables.slots.elixir');
-		const group = groups.get(label);
-		if (group) group.push(config);
-		else groups.set(label, [config]);
-	}
+	for (const config of configs) pushTo(groups, config.tooltip || i18n.t('settings_tab.consumables.slots.elixir'), config);
 	const categories = [...groups].map(([label, configs]) => ({ label, configs }));
 	return [...categories.map((category): Row => ({ kind: 'category', ...category })), { kind: 'add', categories }];
 };
 
-const choice = (config: ConsumeConfig, label?: string): Row => ({ kind: 'choice', config, label: label ?? config.tooltip });
+const choice = (config: ConsumeConfig, label?: string): Row => ({ kind: 'choice', config, label });
 const toggle = (config: ConsumeToggle): Row => ({ kind: 'toggle', config });
 // A long run of rarely picked consumables: a row for each one that is on, and one list that adds the rest.
 const listed = (toggles: ReadonlyArray<ConsumeToggle>): Array<Row> => [
@@ -208,7 +199,7 @@ export const ConsumesPicker = ({ encounterConsumes = true }: ConsumesPickerProps
 	return (
 		// Wide enough, the potions and the flask, elixirs and scrolls make one column and the rest a second. The width is in
 		// px, as a rem is smaller below `fhd`, and `OptionGrid` reads the same one.
-		<div className="@container/consumes" data-testid="consumes-picker">
+		<div className="@container/consumes">
 			<div className="grid gap-x-8 gap-y-4 @min-[512px]/consumes:grid-cols-2">
 				<div className="flex min-w-0 flex-col gap-4">
 					{encounterConsumes && (

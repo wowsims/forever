@@ -39,7 +39,7 @@ const folded = (amounts: Array<StatAmount>): Array<StatAmount> => {
 };
 
 /** One stat a consumable gives, such as "+2% Crit", and whether it applies against the encounter's target and in its zone. */
-export interface StatPart {
+interface StatPart {
 	text: string;
 	active: boolean;
 }

@@ -603,7 +603,6 @@ export interface PlayerEnumIconInputConfig<SpecType extends Spec, Message, T>
 	extends BasePlayerConfig<SpecType, T>, Pick<InputFrame<Player<SpecType>>, 'label' | 'labelTooltip'> {
 	fieldName: keyof Message;
 	values: Array<IconEnumValueConfig<Player<SpecType>, T>>;
-	numColumns?: number;
 	keepWhenHidden?: boolean;
 }
 export const makeClassOptionsEnumIconInput = <SpecType extends Spec, T>(
@@ -613,7 +612,6 @@ export const makeClassOptionsEnumIconInput = <SpecType extends Spec, T>(
 		id: `${String(config.fieldName) || randomUUID()}`,
 		label: config.label,
 		labelTooltip: config.labelTooltip,
-		numColumns: config.numColumns || 1,
 		values: config.values,
 		equals: (a: T, b: T) => a == b,
 		showWhen: config.showWhen,
@@ -639,7 +637,6 @@ export const makeSpecOptionsEnumIconInput = <SpecType extends Spec, T>(
 		id: `${String(config.fieldName) || randomUUID()}`,
 		label: config.label,
 		labelTooltip: config.labelTooltip,
-		numColumns: config.numColumns || 1,
 		values: config.values,
 		equals: (a: T, b: T) => a == b,
 		showWhen: config.showWhen,
@@ -659,7 +656,7 @@ export const makeSpecOptionsEnumIconInput = <SpecType extends Spec, T>(
 	});
 };
 export const makeRotationEnumIconInput = <SpecType extends Spec, T>(
-	config: PlayerEnumIconInputConfig<SpecType, SpecRotation<SpecType>, T>,
+	config: PlayerEnumIconInputConfig<SpecType, SpecRotation<SpecType>, T> & { numColumns?: number },
 ): TypedIconEnumPickerConfig<Player<SpecType>, T> => {
 	return makeWrappedEnumIconInput<SpecType, Player<SpecType>, T>({
 		id: `${String(config.fieldName) || randomUUID()}`,

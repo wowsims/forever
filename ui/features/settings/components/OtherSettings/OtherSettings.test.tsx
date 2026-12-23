@@ -53,7 +53,7 @@ const renderSettings = async (weapons: Parameters<typeof swapSet>[0], consumes: 
 		<OpenSelectorModalContext value={vi.fn()}>
 			<OtherSettings inputs={[]} itemSlots={HANDS} />
 		</OpenSelectorModalContext>,
-		host as unknown as Record<string, unknown>,
+		host,
 	);
 	// The gear icons' names settle in a promise.
 	await act(async () => {});

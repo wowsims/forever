@@ -37,7 +37,7 @@ export const EncounterPickerView = ({ duration, execute, preset, allies, minBase
 						{execute}
 					</FieldGrid>
 				</FieldSection>
-				<FieldSection title={i18n.t('settings_tab.encounter.groups.targets')} testId="encounter-targets">
+				<FieldSection title={i18n.t('settings_tab.encounter.groups.targets')}>
 					{preset}
 					{(allies || minBaseDamage) && (
 						<FieldGrid columns={2}>

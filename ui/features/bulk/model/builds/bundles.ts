@@ -76,30 +76,11 @@ export interface BulkBundleRun {
 	buildKey: string;
 }
 
-/** A bundle's parts as the list names them. `settings` is the one label of the three settings parts. */
-interface BulkBundlePartLabels {
-	gear: string;
-	talents: string;
-	rotation: string;
-	settings: string;
-	character: string;
-	consumables: string;
-	buffs: string;
-}
+type BulkBundlePartLabels = Record<'gear' | 'talents' | 'rotation' | SettingsGroup, string>;
 
 export type BundlePart = 'gearSet' | 'talents' | 'rotation' | SettingsGroup;
 
-/** The `bulk_tab.builds.parts` key naming each part. */
-const BUNDLE_PART_KEYS: Record<BundlePart, string> = {
-	gearSet: 'gear_set',
-	talents: 'talents',
-	rotation: 'rotation',
-	character: 'character',
-	consumables: 'consumables',
-	buffs: 'buffs',
-};
-
-export const bundlePartLabel = (part: BundlePart): string => i18n.t(`bulk_tab.builds.parts.${BUNDLE_PART_KEYS[part]}`);
+export const bundlePartLabel = (part: BundlePart): string => i18n.t(`bulk_tab.builds.parts.${part === 'gearSet' ? 'gear_set' : part}`);
 
 export interface MissingPart {
 	part: BundlePart;
@@ -165,16 +146,14 @@ const resolveBundle = (
 	if (talents === undefined) missing.push({ part: 'talents', ref: bundle.talents!, kind: 'missing' });
 	if (rotation === undefined) missing.push({ part: 'rotation', ref: bundle.rotation!, kind: 'missing' });
 	for (const group of SETTINGS_GROUPS) if (settings[group] === undefined) missing.push({ part: group, ref: bundle[group]!, kind: 'missing' });
-	const settingsLabels = groupRecord(group => {
-		const entry = settings[group];
-		return entry === undefined ? refName(bundle[group]!) : settingsLabel(part(entry));
-	});
 	const labels: BulkBundlePartLabels = {
 		gear: gearSet === undefined ? refName(bundle.gearSet!) : gearPartLabel(gearSet),
 		talents: talents === undefined ? refName(bundle.talents!) : talentsLabel(part(talents)),
 		rotation: rotation === undefined ? refName(bundle.rotation!) : rotationLabel(part(rotation)),
-		settings: settingsPartsLabel(settingsLabels),
-		...settingsLabels,
+		...groupRecord(group => {
+			const entry = settings[group];
+			return entry === undefined ? refName(bundle[group]!) : settingsLabel(part(entry));
+		}),
 	};
 	if (gearSet === undefined || talents === undefined || rotation === undefined || !settingsResolve(settings)) return { resolved: undefined, missing, labels };
 	return { resolved: { gearSet, talents, rotation, ...settings }, missing, labels };
@@ -183,8 +162,8 @@ const resolveBundle = (
 const gearSetLabel = ({ isCurrent, name }: BulkPart): string => (isCurrent ? i18n.t('bulk_tab.results.current_gear') : name);
 
 /** The label of a bundle with no name. */
-export const bundleLabel = ({ gear, talents, rotation, settings }: Pick<BulkBundlePartLabels, 'gear' | 'talents' | 'rotation' | 'settings'>): string =>
-	[gear, talents, rotation, settings].join(' · ');
+export const bundleLabel = ({ gear, talents, rotation, ...settings }: BulkBundlePartLabels): string =>
+	[gear, talents, rotation, settingsPartsLabel(settings)].join(' · ');
 
 const part = (entry: { name: string } | null): BulkPart => (entry === null ? CURRENT_PART : { isCurrent: false, name: entry.name });
 

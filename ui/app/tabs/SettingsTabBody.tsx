@@ -10,11 +10,11 @@ import {
 	CustomSection,
 	OtherSettings,
 	PlayerSettings,
-	RaidBuffs,
 	SavedSettings,
 	type SettingsCardId,
 	SettingsCards,
 	SettingsTabs,
+	StatOptionRows,
 	useSettingsCards,
 } from '@features/settings';
 import * as BuffDebuffInputs from '@features/settings/model/buffs_debuffs';
@@ -160,7 +160,7 @@ const BuffSections = () => {
 	const player = usePlayer();
 
 	const buffScope = useMemo(() => statOptionScope(BuffDebuffInputs.BUFF_OPTIONS, config), [config]);
-	const debuffScope = useMemo(() => statOptionScope(BuffDebuffInputs.DEBUFF_OPTIONS, config), [config]);
+	const debuffScope = useMemo(() => statOptionScope(BuffDebuffInputs.DEBUFFS_CONFIG, config), [config]);
 	const buffFilter = useStatFilter('buffs', buffScope);
 	const debuffFilter = useStatFilter('debuffs', debuffScope);
 
@@ -171,7 +171,6 @@ const BuffSections = () => {
 			buffs: applyOwnerClassLabels(relevantStatOptions(BuffDebuffInputs.BUFFS_CONFIG, config, buffStats), player),
 			partyBuffs: applyOwnerClassLabels(relevantStatOptions(BuffDebuffInputs.PARTY_BUFFS_CONFIG, config, buffStats), player),
 			debuffs: applyOwnerClassLabels(relevantStatOptions(BuffDebuffInputs.DEBUFFS_CONFIG, config, debuffStats), player),
-			debuffsMisc: applyOwnerClassLabels(relevantStatOptions(BuffDebuffInputs.DEBUFFS_MISC_CONFIG, config, debuffStats), player),
 		};
 	}, [config, player, buffFilter.shown, debuffFilter.shown]);
 
@@ -186,13 +185,13 @@ const BuffSections = () => {
 				section="raid_buffs"
 				empty={!offersBuffs}
 				filter={<StatFilterPopover {...buffFilter} ariaLabel={i18n.t('stat_filters.triggers.buffs')} testId="buffs-filter" />}>
-				<RaidBuffs options={options.buffs} miscOptions={[]} />
+				<StatOptionRows options={options.buffs} />
 			</BuffSection>
 			{(offersPartyBuffs || !gearPlanner) && (
 				<TabPanelColumns.Col>
 					{offersPartyBuffs && (
 						<BuffSection section="party_buffs" empty={false}>
-							<RaidBuffs options={options.partyBuffs} miscOptions={[]} />
+							<StatOptionRows options={options.partyBuffs} />
 						</BuffSection>
 					)}
 					{!gearPlanner && (
@@ -200,7 +199,7 @@ const BuffSections = () => {
 							section="debuffs"
 							empty={!offersDebuffs}
 							filter={<StatFilterPopover {...debuffFilter} ariaLabel={i18n.t('stat_filters.triggers.debuffs')} testId="debuffs-filter" />}>
-							<RaidBuffs options={options.debuffs} miscOptions={options.debuffsMisc} />
+							<StatOptionRows options={options.debuffs} />
 						</BuffSection>
 					)}
 				</TabPanelColumns.Col>
@@ -224,7 +223,7 @@ const CardRow = ({ shown, lastUsed }: { shown: SettingsCardId; lastUsed: Partial
 	if (!wide) return <SettingsTabs cards={cards} open={shown} />;
 	return (
 		<div className="w-full lg:max-xxl:mb-2">
-			<SettingsCards cards={cards} open={shown} />
+			<SettingsCards cards={cards} />
 		</div>
 	);
 };

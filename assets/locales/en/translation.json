@@ -944,7 +944,6 @@
 			"pet_type": {
 				"label": "Family",
 				"tooltip": "The family of the tamed creature: its own damage, armor and health, and the abilities it learns.",
-				"no_pet": "No Pet",
 				"bat": "Bat",
 				"bear": "Bear",
 				"bird_of_prey": "Bird of Prey",
@@ -968,19 +967,16 @@
 			"pet_attack_speed": {
 				"label": "Attack Speed",
 				"tooltip": "The Faster Attack or Slower Attack passive the tamed creature carries on top of the 2 s swing every pet has.",
-				"none": "No Faster or Slower Attack (2.0 s swing)",
 				"faster_attack": "Faster Attack {{rank}}: {{percent}} attack speed",
 				"slower_attack": "Slower Attack {{rank}}: {{percent}} attack speed"
 			},
 			"ammo": {
 				"label": "Ammo",
-				"tooltip": "Ammo type",
-				"no_ammo": "No Ammo"
+				"tooltip": "Ammo type"
 			},
 			"quiver": {
 				"label": "Quiver",
-				"tooltip": "Quiver type",
-				"no_quiver": "No Quiver"
+				"tooltip": "Quiver type"
 			},
 			"detonate_seed": {
 				"label": "Detonate Seed on Cast",
@@ -1087,9 +1083,7 @@
 			"pet_training": {
 				"cobra_reflexes": {
 					"label": "Cobra Reflexes",
-					"tooltip": "Beast Training: the pet attacks 30% faster but each attack does less damage.",
-					"untrained": "Cobra Reflexes untrained",
-					"trained": "Cobra Reflexes trained"
+					"tooltip": "Beast Training: the pet attacks 30% faster but each attack does less damage."
 				}
 			},
 			"pet_section": {

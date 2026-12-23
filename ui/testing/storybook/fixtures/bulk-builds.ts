@@ -5,7 +5,6 @@ import type { BulkCheckRow } from '@features/bulk/components/BulkCheckList';
 import type { EncounterListViewProps } from '@features/bulk/components/EncounterList';
 import { bundleLabel, bundlePartLabel } from '@features/bulk/model/builds/bundles';
 import type { SavedRef } from '@features/bulk/model/builds/saved_refs';
-import { settingsPartsLabel } from '@features/bulk/model/builds/settings_entries';
 import { groupRecord } from '@features/settings/model/settings_groups';
 import i18n from '@i18n/config';
 import { fn } from 'storybook/test';
@@ -59,7 +58,6 @@ const FURY_PARTS = {
 	gear: 'Pre-BiS (Fury)',
 	talents: 'Fury',
 	rotation: 'Fury APL',
-	settings: null,
 	character: 'Pre-BiS - Fury',
 	consumables: 'Pre-BiS - Fury',
 	buffs: 'Pre-BiS - Fury',
@@ -98,7 +96,6 @@ export const bundleListProps = (overrides: Partial<BulkBundleListProps> = {}): B
 				gear: 'Pre-BiS (Arms)',
 				talents: 'Arms',
 				rotation: 'Arms APL',
-				settings: null,
 				character: 'Pre-BiS - Arms',
 				consumables: i18n.t('bulk_tab.results.current_settings'),
 				buffs: i18n.t('bulk_tab.results.current_settings'),
@@ -218,7 +215,7 @@ export const bundleDialogProps = ({
 				gear: labelOf('gearSet'),
 				talents: labelOf('talents'),
 				rotation: labelOf('rotation'),
-				settings: settingsPartsLabel(groupRecord(labelOf)),
+				...groupRecord(labelOf),
 			}),
 			taken,
 			onChange: fn(),

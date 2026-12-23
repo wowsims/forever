@@ -48,7 +48,7 @@ const renderPicker = async (consumes: ConsumesSpec, config: object = STRENGTH_AN
 	const { player, host } = await makeIndividualSim({ config });
 	player.setConsumes(consumes);
 	fillNames(id => String(id.itemId));
-	const { container } = renderWithHost(<ConsumesPicker />, host as unknown as Record<string, unknown>);
+	const { container } = renderWithHost(<ConsumesPicker />, host);
 	const rows = () => [...container.querySelectorAll<HTMLElement>('[data-testid="option-slot"]')];
 	// The row whose icon is this item, which only a picked one shows.
 	const rowWith = (itemId: number) =>

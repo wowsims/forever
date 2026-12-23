@@ -1,6 +1,5 @@
 import type { overwrittenOf } from '@features/inputs/input';
-import type { StatPart } from '@features/settings/model/consumable_stats';
-import { SPELL_TOOLTIP_ID } from '@sim/proto/tooltips';
+import { consumableStats } from '@features/settings/model/consumable_stats';
 import { ChoiceField, type ChoiceOption } from '@ui-kit/ChoiceField';
 import { Field, type ResolvedIcon } from '@ui-kit/Field';
 import type { FieldFrameProps } from '@ui-kit/Field/types';
@@ -39,7 +38,6 @@ export const OptionIcon = ({ icon, active, overwritten, kept, linked = true, cla
 		keptTooltip={kept}
 		overwrittenTooltip={overwritten?.overwrittenTooltip}
 		overwrittenPartly={overwritten?.overwrittenPartly}
-		outerTooltipId={SPELL_TOOLTIP_ID}
 	/>
 );
 
@@ -49,14 +47,13 @@ export const OptionIcon = ({ icon, active, overwritten, kept, linked = true, cla
  * Inside a consumables picker wide enough for two columns every option takes a line of its own. A hidden option renders
  * nothing and takes no cell, and a grid of hidden options no gap.
  */
-export const OptionGrid = ({ children, rows = false, testId }: { children: ReactNode; rows?: boolean; testId?: string }) => (
+export const OptionGrid = ({ children, rows = false }: { children: ReactNode; rows?: boolean }) => (
 	<div
 		className={clsx(
 			// Two to a line at most, and one where a cell would be narrower than an icon and the least width of its box.
 			'grid grid-cols-[repeat(auto-fill,minmax(max(50%-0.5rem,10rem),1fr))] gap-x-4 gap-y-2 empty:hidden @min-[512px]/consumes:grid-cols-1',
 			!rows && 'max-md:grid-cols-1',
-		)}
-		data-testid={testId}>
+		)}>
 		{children}
 	</div>
 );
@@ -64,20 +61,22 @@ export const OptionGrid = ({ children, rows = false, testId }: { children: React
 /**
  * An option's name in a list, with what it gives after it in a muted tone, such as a food's "+30 Stamina". Where the
  * row runs out of room, what it gives moves under the name and wraps, as its end can be what sets two options apart.
+ * `detail` runs only as the option renders, so a closed list works none of it out.
  */
-export const withDetail = (name: string, detail: ReactNode): ReactNode =>
-	detail ? (
+export const OptionName = ({ name, detail }: { name: string; detail: () => ReactNode }) => {
+	const gives = detail();
+	if (!gives) return name;
+	return (
 		<span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
 			<span className="max-w-full truncate">{name}</span>
-			<span className="min-w-0 text-sm whitespace-normal text-muted">{detail}</span>
+			<span className="min-w-0 text-sm whitespace-normal text-muted">{gives}</span>
 		</span>
-	) : (
-		name
 	);
+};
 
 /** A consumable's stats, those that do not apply to the encounter faded. */
-export const statDetail = (parts: ReadonlyArray<StatPart> | undefined): ReactNode =>
-	parts?.map((part, index) => (
+export const statDetail = (...consumable: Parameters<typeof consumableStats>): ReactNode =>
+	consumableStats(...consumable)?.map((part, index) => (
 		<Fragment key={index}>
 			{index > 0 && ', '}
 			<span className={clsx(!part.active && 'opacity-50')}>{part.text}</span>

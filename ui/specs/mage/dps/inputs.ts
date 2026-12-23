@@ -10,7 +10,7 @@ export const MageArmorInputs = <SpecType extends MageSpecs>() =>
 		fieldName: 'defaultMageArmor',
 		label: 'Armor',
 		values: [
-			{ value: MageArmor.MageArmorNone, tooltip: 'No Armor' },
+			{ value: MageArmor.MageArmorNone },
 			{ actionId: ActionId.fromSpellId(7302), value: MageArmor.MageArmorFrostArmor },
 			{ actionId: ActionId.fromSpellId(6117), value: MageArmor.MageArmorMageArmor },
 		],
