@@ -531,7 +531,9 @@ sits. The other groups follow the order of their `group_key`:
 - The rest sit at the head of the Miscellaneous section (Zanza).
 
 A field or a section that offers the player nothing hides. In "Flask, Elixirs, & Scrolls" a stat has a field only
-while it holds a pick, and an add list puts up the others.
+while it holds a pick. The list "Add an elixir or scroll" offers the others, and picking a stat there puts up its
+field. If the database has only one consumable under a `group_name`, the list names that consumable, and picking it
+turns it on (`AddCategoryField`). The level, class and stat filters do not change that count.
 
 A pick another overwrites carries a corner badge (`overwrittenTooltips` in
 `ui/features/settings/model/consumables.ts`). Its tooltip has one line per pick or raid buff that outbids it. Each

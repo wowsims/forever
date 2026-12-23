@@ -5,10 +5,19 @@ import i18n from '@i18n/config';
 import { Database } from '@sim/proto/database';
 import { Stats } from '@sim/proto/stats';
 import { serveDatabase } from '@testing/sim/individual_sim';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import english from '../../../../assets/locales/en/translation.json';
 import { consumableStats } from './consumable_stats';
+
+// The on-use spell's description in the game files, at its base points.
+const GIFT_OF_ARTHAS_SPELL = 11371;
+const GIFT_OF_ARTHAS_TEXT =
+	'Increases resistance to shadow by 10. If an enemy strikes the imbiber, the attacker has a 30% chance of being inflicted with disease that increases their damage taken by 8 for 3 min. Lasts for 1 hour.';
+vi.mock('@sim/proto/tooltips', async original => ({
+	...(await original<object>()),
+	loadedSpellTooltip: (id: number) => (id === GIFT_OF_ARTHAS_SPELL ? { d: [GIFT_OF_ARTHAS_TEXT] } : undefined),
+}));
 
 const AGILITY = 1;
 const ATTACK_POWER = 2;
@@ -17,6 +26,7 @@ const ALL_RESISTANCES = 4;
 const ZONE_CRIT = 5;
 const AGAINST_DEMONS = 6;
 const UNSCALED_ARMOR = 7;
+const GIFT_OF_ARTHAS = 8;
 const MOUNT_HYJAL = 616;
 const ELDERWILD = 16848;
 const NOWHERE = { mobType: undefined, zoneId: 0 };
@@ -47,6 +57,11 @@ const CONSUMABLES = [
 	Consumable.create({
 		id: AGAINST_DEMONS,
 		mobTypeStats: [onDemons({ [Stat.StatAttackPower]: 180 }), onDemons({ [Stat.StatRangedAttackPower]: 180 })],
+	}),
+	Consumable.create({
+		id: GIFT_OF_ARTHAS,
+		unitStats: stats({ [Stat.StatShadowResistance]: 10 }),
+		itemEffects: [{ buffId: GIFT_OF_ARTHAS_SPELL }],
 	}),
 ];
 
@@ -95,6 +110,10 @@ describe('consumableStats', () => {
 	it('fades what it gives only against some mob types while the target is of another, its entries for the same ones together', () => {
 		expect(text(AGAINST_DEMONS, { mobType: MobType.MobTypeUndead, zoneId: 0 })).toBe('[+180 Attack Power]');
 		expect(text(AGAINST_DEMONS, { mobType: MobType.MobTypeDemon, zoneId: 0 })).toBe('+180 Attack Power');
+	});
+
+	it("names what Gift of Arthas' debuff adds to the damage attackers take", () => {
+		expect(text(GIFT_OF_ARTHAS)).toBe('+10 Shadow Res, attackers take 8 more physical damage per hit');
 	});
 
 	it('names nothing for an id that is no consumable', () => {

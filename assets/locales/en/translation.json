@@ -799,6 +799,7 @@
 			},
 			"restore": "+{{amount}} {{resource}}",
 			"restore_cost": "−{{amount}} {{resource}}",
+			"attackers_take": "attackers take {{amount}} more physical damage per hit",
 			"resources": {
 				"health": "Health",
 				"mana": "Mana",

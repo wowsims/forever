@@ -29,6 +29,7 @@ const ELIXIR_OF_GREATER_AGILITY = 9187;
 const ELIXIR_OF_CUNNING = 250328;
 const SCROLL_OF_AGILITY_III = 4425;
 const CALL_OF_THE_RAPTOR = 4546;
+const GIFT_OF_ARTHAS = 9088;
 const STRENGTH_AND_AGILITY = {
 	autoRotation: () => APLRotation.create(),
 	epStats: [Stat.StatStrength, Stat.StatAgility],
@@ -120,6 +121,23 @@ describe('ConsumesPicker', () => {
 		await waitFor(() => expect(slotLabels()).not.toContain('Agility'));
 		await userEvent.click(addList());
 		expect(screen.getByRole('option', { name: 'Agility' })).toBeDefined();
+	});
+
+	it("lists a stat's only elixir by its own name, and a pick there turns it on", async () => {
+		const { player } = await renderPicker(ConsumesSpec.create(), { ...STRENGTH_AND_AGILITY, epStats: [Stat.StatStamina] });
+		const addList = () => screen.getByRole('combobox', { name: 'Add an elixir or scroll' });
+		const giftOfArthas = { name: new RegExp(`^${GIFT_OF_ARTHAS}\\b`) };
+		await userEvent.click(addList());
+		expect(screen.queryByRole('option', { name: 'Shadow Resistance' })).toBeNull();
+		await userEvent.click(await screen.findByRole('option', giftOfArthas));
+		expect(player.getConsumes().elixirIds).toEqual([GIFT_OF_ARTHAS]);
+		expect(screen.getByRole('combobox', { name: 'Shadow Resistance' }).textContent).toBe(String(GIFT_OF_ARTHAS));
+
+		await userEvent.click(screen.getByRole('combobox', { name: 'Shadow Resistance' }));
+		await userEvent.click(screen.getByRole('option', { name: 'None' }));
+		expect(player.getConsumes().elixirIds).toEqual([]);
+		await userEvent.click(addList());
+		expect(screen.getByRole('option', giftOfArthas)).toBeDefined();
 	});
 
 	it('leaves out the Agility elixirs and scrolls beside Elixir of the Mongoose, whose Agility covers them', async () => {

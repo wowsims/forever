@@ -62,15 +62,15 @@ const restoresIn = (text: string): Array<Restore> =>
 		.filter(sentence => INSTANT.test(sentence) && !OVER_TIME.test(sentence))
 		.flatMap(sentence => restoresInSentence(sentence));
 
+/** The texts of the consumable's on-use spells, once the spell tooltips have loaded. */
+export const onUseTexts = (consumable: Consumable): Array<string> =>
+	consumable.itemEffects.flatMap(effect => (effect.buffId ? plainText(loadedSpellTooltip(effect.buffId)?.d) : undefined) ?? []);
+
 /**
  * What the consumable's on-use spells restore, such as a healthstone's health or a mana gem's mana, read off the spell
  * tooltips once they have loaded: the database carries the kind of each effect and not its amount.
  */
-export const consumableRestores = (consumable: Consumable): Array<Restore> =>
-	consumable.itemEffects.flatMap(effect => {
-		const text = effect.buffId ? plainText(loadedSpellTooltip(effect.buffId)?.d) : undefined;
-		return text ? restoresIn(text) : [];
-	});
+export const consumableRestores = (consumable: Consumable): Array<Restore> => onUseTexts(consumable).flatMap(restoresIn);
 
 /** A restore as a list reads it: "+1800 Health", "+1350–2250 Mana", "+30% Health", or a cost as "−600–1000 Health". */
 export const restoreText = ({ resource, min, max, percent, cost }: Restore): string =>
