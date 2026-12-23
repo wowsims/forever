@@ -1,7 +1,9 @@
+import { resolveBuildEncounter } from '@features/settings/model/apply_build';
 import { Encounter, type HealingModel } from '@generated/proto/common';
 import type { SavedEncounter } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import type { PresetEncounter } from '@sim/presets/types';
+import type { Sim } from '@sim/sim';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { keyedOnce } from '@sim/utils/collections';
 
@@ -26,18 +28,25 @@ export const formatEncounterDuration = ({ duration, durationVariation }: { durat
 export const formatEncounterSummary = (encounter: EncounterSummaryFields): string =>
 	`${formatEncounterDuration(encounter)} · ${i18n.t('settings_tab.encounter.summary_targets', { count: Math.max(1, encounter.targets.length) })}`;
 
-export const presetEncounters = (presets: readonly PresetEncounter[] | undefined): PickableEncounter[] =>
-	(presets ?? []).flatMap(({ name, encounter, tooltip, healingModel }) => (encounter ? [{ name, preset: true, encounter, tooltip, healingModel }] : []));
+// A preset that names a database encounter takes its targets and healing model from there, so it is left out until the
+// database has loaded.
+export const presetEncounters = (presets: readonly PresetEncounter[] | undefined, sim: Sim): PickableEncounter[] =>
+	(presets ?? []).flatMap(preset => {
+		const { name, encounter, tooltip, healingModel } = resolveBuildEncounter(preset, sim) ?? preset;
+		return encounter ? [{ name, preset: true, encounter, tooltip, healingModel }] : [];
+	});
 
 // Presets first, then the user's saved encounters, in the order the Saved Encounters panel lists them. One with no
 // encounter is left out, and so is one with no target, which the sim runs against a blank stand-in target.
 export const pickableEncounters = (
 	presets: readonly PresetEncounter[] | undefined,
 	saved: ReadonlyArray<{ name: string; data: SavedEncounter }>,
+	sim: Sim,
 ): PickableEncounter[] =>
-	[...presetEncounters(presets), ...saved.flatMap(({ name, data }) => (data.encounter ? [{ name, preset: false, encounter: data.encounter }] : []))].filter(
-		({ encounter }) => encounter.targets.length > 0,
-	);
+	[
+		...presetEncounters(presets, sim),
+		...saved.flatMap(({ name, data }) => (data.encounter ? [{ name, preset: false, encounter: data.encounter }] : [])),
+	].filter(({ encounter }) => encounter.targets.length > 0);
 
 // Two encounters with the same key sim the same: the proto version and the target names change nothing the sim reads.
 export const encounterContentKey = keyedOnce((encounter: Encounter) =>
