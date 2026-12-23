@@ -1,4 +1,4 @@
-import { MeleeCritCapInfo } from '@generated/proto/api';
+import type { MeleeCritCapInfo } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import { NoticeIcon } from '@ui-kit/Notice';
 import { Skeleton } from '@ui-kit/Skeleton';
@@ -17,11 +17,15 @@ export interface CritCapRowProps {
 	pending?: boolean;
 }
 
+/** Equal but for rounding: each hand adds up its own mods, so equal sums can end a rounding step apart. */
+const sameTable = (a: MeleeCritCapInfo, b: MeleeCritCapInfo): boolean =>
+	(Object.keys(a) as (keyof MeleeCritCapInfo)[]).every(key => Math.abs(a[key] - b[key]) < 1e-6);
+
 export const CritCapRow = ({ info, offHandInfo, pending }: CritCapRowProps) => {
 	const mainHandId = useId();
 	const offHandId = useId();
 	const hands: { info: MeleeCritCapInfo; id: string; hand: string; prefix?: string }[] =
-		offHandInfo && !MeleeCritCapInfo.equals(info, offHandInfo)
+		offHandInfo && !sameTable(info, offHandInfo)
 			? [
 					{
 						info,

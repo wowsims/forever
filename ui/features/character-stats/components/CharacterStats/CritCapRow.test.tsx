@@ -99,7 +99,7 @@ describe('CritCapRow', () => {
 		});
 
 		it('keeps one line, for both hands, while they read the same', async () => {
-			const { container } = renderRow(over, { ...over });
+			const { container } = renderRow(over, { ...over, critCap: over.critCap + 1e-12 });
 			expect(values(container)).toEqual([`${CAP}.over_by 0.80%`]);
 
 			fireEvent.mouseEnter(container.querySelector('[data-testid="stat-value-link"]')!);
