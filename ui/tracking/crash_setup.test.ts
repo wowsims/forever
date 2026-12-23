@@ -1,5 +1,6 @@
 import { Player } from '@generated/proto/api';
-import { APLListItem, APLRotation } from '@generated/proto/apl';
+import { APLAction, APLListItem, APLRotation, APLValue } from '@generated/proto/apl';
+import { AddWave, Encounter, EncounterPlan, PlanBossAbility, Target } from '@generated/proto/common';
 import { IndividualSimSettings } from '@generated/proto/ui';
 import { captureEvent, captureException, type Event, type EventHint, flush, init } from '@sentry/react';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -51,6 +52,36 @@ describe('the setup of a crashed sim', () => {
 		const { player } = IndividualSimSettings.fromJsonString(setup.data as string);
 		expect(player?.talentsString).toBe('30303213002');
 		expect(player?.rotation?.priorityList).toEqual([APLListItem.create({ hide: true })]);
+	});
+
+	it('hides the names in the encounter and keeps a condition on its boss ability', async () => {
+		const abilityIsActive = (abilityName: string) =>
+			APLListItem.create({
+				action: APLAction.create({
+					condition: APLValue.create({ value: { oneofKind: 'bossAbilityIsActive', bossAbilityIsActive: { abilityName } } }),
+				}),
+			});
+		readSetup = () =>
+			IndividualSimSettings.create({
+				player: Player.create({ rotation: APLRotation.create({ priorityList: [abilityIsActive('Secret breath')] }) }),
+				encounter: Encounter.create({
+					name: 'Secret fight',
+					targets: [Target.create({ id: 31147, name: 'Secret boss' })],
+					plan: EncounterPlan.create({
+						addWaves: [AddWave.create({ name: 'Secret wave', adds: [Target.create({ name: 'Secret add' })] })],
+						bossAbilities: [PlanBossAbility.create({ name: 'Secret stomp' }), PlanBossAbility.create({ name: 'Secret breath' })],
+					}),
+				}),
+			});
+		reportSimError(new Error('boom in the plan'), 1);
+		await flush();
+		const data = reports[0].attachments![0].data as string;
+		expect(data).not.toContain('Secret');
+		const { player, encounter } = IndividualSimSettings.fromJsonString(data);
+		expect(encounter?.targets[0].id).toBe(31147);
+		const [stomp, breath] = encounter!.plan!.bossAbilities;
+		expect(stomp.name).not.toBe(breath.name);
+		expect(player?.rotation?.priorityList).toEqual([abilityIsActive(breath.name)]);
 	});
 
 	it('stays off any other error', async () => {

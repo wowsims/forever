@@ -5,6 +5,7 @@ package errorreport
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"regexp"
 	"strings"
@@ -143,8 +144,9 @@ func SimError(outcome *proto.ErrorOutcome, request googleProto.Message) {
 const playerName = "Player"
 
 // The request as JSON and the names of its players, both nil for a request that holds no setup. A bulk request's is its
-// base request. The JSON leaves out the players' names and the notes in a rotation, which are the user's own text, and
-// the item data.
+// base request. The JSON leaves out the players' names, the notes in a rotation and the names in the encounter, which are
+// the user's own text, and the item data. A number replaces each name in the encounter, so a condition still finds its
+// boss ability.
 func setup(request googleProto.Message) (data []byte, names []string) {
 	switch r := request.(type) {
 	case *proto.BulkSimRequest:
@@ -156,8 +158,21 @@ func setup(request googleProto.Message) (data []byte, names []string) {
 		return nil, nil
 	}
 	request = googleProto.Clone(request)
+	aliases := map[string]string{}
+	alias := func(m protoreflect.Message, field protoreflect.Name) {
+		fd := m.Descriptor().Fields().ByName(field)
+		if fd == nil || !m.Has(fd) {
+			return
+		}
+		name := m.Get(fd).String()
+		if aliases[name] == "" {
+			aliases[name] = fmt.Sprintf("Name %d", len(aliases)+1)
+		}
+		m.Set(fd, protoreflect.ValueOfString(aliases[name]))
+	}
 	protorange.Range(request.ProtoReflect(), func(path protopath.Values) error {
 		if message, ok := path.Index(-1).Value.Interface().(protoreflect.Message); ok {
+			alias(message, "ability_name")
 			switch m := message.Interface().(type) {
 			case *proto.Player:
 				if m.Name != "" {
@@ -166,6 +181,13 @@ func setup(request googleProto.Message) (data []byte, names []string) {
 				m.Name, m.Database = playerName, nil
 			case *proto.APLListItem:
 				m.Notes = ""
+			case *proto.Encounter:
+				protorange.Range(message, func(path protopath.Values) error {
+					if message, ok := path.Index(-1).Value.Interface().(protoreflect.Message); ok {
+						alias(message, "name")
+					}
+					return nil
+				})
 			}
 		}
 		return nil
