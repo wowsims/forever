@@ -1,5 +1,5 @@
-import { iconEnumPickerShown, iconEnumValues, valuePicked } from '../components/ConnectedIconEnumPicker/utils';
 import type { IconEnumPickerConfig, IconEnumValueConfig } from '../configs';
+import { iconEnumPickerShown, iconEnumValues, valuePicked } from '../icon_input_values';
 import { useConnectedField } from './useConnectedField';
 import { useHideZeroRestore } from './useHideZeroRestore';
 

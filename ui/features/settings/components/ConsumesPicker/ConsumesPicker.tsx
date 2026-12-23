@@ -1,4 +1,4 @@
-import { iconEnumPickerShown, iconPickerShown, inputPicked } from '@features/inputs/components/ConnectedIconEnumPicker/utils';
+import { iconEnumPickerShown, iconPickerShown, inputPicked } from '@features/inputs/icon_input_values';
 import { coveredByBuffs, OVERWRITTEN_PICKER_FIELDS } from '@features/settings/model/consumables';
 import i18n from '@i18n/config';
 import { usePlayer, useSim } from '@sim/context/SimHostContext';

@@ -2,7 +2,7 @@ import { Tabs } from '@base-ui/react/tabs';
 import { EncounterPicker, SavedEncounter, TargetsPicker } from '@features/encounter';
 import { SelectorModal } from '@features/gear/components/SelectorModal';
 import { OpenSelectorModalContext, useSelectorModalState } from '@features/gear/hooks/useSelectorModal';
-import { inputPicked } from '@features/inputs/components/ConnectedIconEnumPicker';
+import { inputPicked } from '@features/inputs/icon_input_values';
 import {
 	BuffSection,
 	ConsumesFilters,

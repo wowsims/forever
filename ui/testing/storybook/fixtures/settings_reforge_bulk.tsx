@@ -1,7 +1,6 @@
 import { BooleanPicker, type BooleanPickerProps } from '@ui-kit/BooleanPicker';
 import { ChoiceField, type ChoiceFieldProps } from '@ui-kit/ChoiceField';
 import type { ResolvedIcon } from '@ui-kit/Field/types';
-import { type IconEnumOption, IconEnumPicker } from '@ui-kit/IconEnumPicker';
 import type { EnumValueConfig } from '@ui-kit/MultiComboBox';
 import { NumberField, type NumberFieldProps } from '@ui-kit/TextField';
 import { useState } from 'react';
@@ -13,16 +12,6 @@ export const storyIcon = (file: string, name: string, kind: 'spell' | 'item', id
 	name,
 	href: `https://www.wowhead.com/classic/${kind}=${id}`,
 });
-
-export interface StoryIconEnumProps {
-	options: Array<IconEnumOption<number>>;
-	initial?: number;
-}
-
-export const StoryIconEnum = ({ options, initial = 0 }: StoryIconEnumProps) => {
-	const [value, setValue] = useState(initial);
-	return <IconEnumPicker options={options} equals={(a, b) => a === b} zeroValue={0} value={value} onChange={setValue} />;
-};
 
 export type StoryEnumProps = Omit<ChoiceFieldProps<number>, 'value' | 'onChange' | 'options'> & { values: Array<EnumValueConfig>; initial?: number };
 

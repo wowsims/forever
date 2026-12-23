@@ -1,5 +1,5 @@
-import { inputPicked, valuePicked } from '@features/inputs/components/ConnectedIconEnumPicker/utils';
 import type { IconEnumPickerConfig, IconPickerConfig, MultiIconPickerConfig } from '@features/inputs/configs';
+import { inputPicked, valuePicked } from '@features/inputs/icon_input_values';
 import type { StatFilterScope } from '@features/stat-filters/model/stat_filters';
 import { Class, Stat } from '@generated/proto/common';
 import i18n from '@i18n/config';

@@ -10296,6 +10296,9 @@
 						"tooltip": {
 							"type": "string"
 						},
+						"add": {
+							"type": "string"
+						},
 						"delete_tooltip": {
 							"type": "string"
 						},
@@ -10304,7 +10307,7 @@
 						}
 					},
 					"additionalProperties": false,
-					"required": ["title", "tooltip", "delete_tooltip", "timings_placeholder"]
+					"required": ["title", "tooltip", "add", "delete_tooltip", "timings_placeholder"]
 				},
 				"saved_rotations": {
 					"type": "object",

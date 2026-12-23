@@ -147,21 +147,20 @@ including ones that leave the value unchanged, so it is not a change counter. It
 (`ui/features/inputs/hooks/useHideZeroRestore.ts`). The hook uses it to tell a real notification from construction and
 a StrictMode replay. It does so before it zeroes a hidden input or restores a shown one. The stored value comes back
 only onto a source that still reads as zeroed, so a value set while hidden (a loaded build) is kept.
-`useIconField` and `useIconEnumField` (same folder) call it, for the connected icon-enum picker and the rows of
+`useIconField` and `useIconEnumField` (same folder) call it, for the rows of
 `ui/features/settings/components/OptionRows/`. The enum hook also passes `onSettled` to reset a value whose option its
 `showWhen` hides. A user pick calls `clearStored()` first.
 
 The restore reads the source through `getValue`. So it cannot bring back a pick on a picker whose `getValue` turns a
 stored zero into a default. The zeroed source reads as that default, and the pick put aside is dropped. Give such an
-icon-enum config `keepWhenHidden: true` (`ui/features/inputs/components/ConnectedIconEnumPicker/types.ts`). The
-picker then leaves its value alone while hidden. The exception is the `onSettled` reset of a value whose option is
-hidden. So whatever reads the field has to ignore it then. The Retribution paladin's `seal` and `uwTwist` pickers do
-this (`ui/specs/paladin/retribution/inputs.ts`).
+icon-enum config `keepWhenHidden: true` (`ui/features/inputs/icon_enum_picker_config.ts`). The picker then leaves its
+value alone while hidden. The exception is the `onSettled` reset of a value whose option is hidden. So whatever reads
+the field has to ignore it then. The Retribution paladin's `seal` and `uwTwist` pickers do this (`ui/specs/paladin/retribution/inputs.ts`).
 
 **Values that change with the model.** An icon-enum config's `values` may be an array or `(obj) => Array`.
-`iconEnumValues` (`ui/features/inputs/components/ConnectedIconEnumPicker/utils.ts`) resolves it on every render and
-every time the menu opens. The consumables follow their EP order (`orderedByEp`, `consumableOrderOf`) this way: the
-component that draws their fields subscribes to `CONSUMABLE_ORDER_FIELDS`, and each field reads the order as it renders.
+`iconEnumValues` (`ui/features/inputs/icon_input_values.ts`) resolves it on every render. The consumables follow their
+EP order (`orderedByEp`, `consumableOrderOf`) this way: the component that draws their fields subscribes to
+`CONSUMABLE_ORDER_FIELDS`, and each field reads the order as it renders.
 
 **Choice options that change.** A Base UI select writes the option it mounted with back when its list gets shorter
 than the picked position. `ChoiceField` drops that write, so a field whose options depend on the model needs no `key`.
@@ -172,7 +171,7 @@ that stays offered because it is selected.
 The filter is the stat filter, a consumable's minimum level, or the food picker hiding a food when it offers an upgrade
 to it. The adapter turns that into the kit's single `keptTooltip` prop through `keptTooltipOf`. Present means kept.
 `IconSwatch` (`ui/ui-kit/IconSwatch/IconSwatch.tsx`) owns the dimmed swatch, the corner badge with the tooltip, and
-the `data-kept` attribute on the swatch box. `valuePicked` and `inputPicked` (same `utils.ts`) answer whether a value or
+the `data-kept` attribute on the swatch box. `valuePicked` and `inputPicked` (`ui/features/inputs/icon_input_values.ts`) answer whether a value or
 an input holds a pick. The adapters derive the kept tooltip, the active input and `showWhen` in the render body, not
 inside a `useStoreSubscribe` read. The stat filter hands in a new config when its stats change. A read cached in the
 snapshot would answer from the old config.

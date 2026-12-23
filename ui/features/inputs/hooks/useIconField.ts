@@ -1,5 +1,5 @@
-import { valuePicked } from '../components/ConnectedIconEnumPicker/utils';
 import type { IconPickerConfig } from '../configs';
+import { valuePicked } from '../icon_input_values';
 import { useHideZeroRestore } from './useHideZeroRestore';
 import { useInput } from './useInput';
 

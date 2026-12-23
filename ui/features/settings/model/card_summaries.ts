@@ -1,7 +1,7 @@
 import { zoneNameOf } from '@features/encounter/model/encounter_card';
 import { formatEncounterSummary } from '@features/encounter/model/encounter_list';
-import { iconPickerShown, inputPicked, offeredIconEnumValues } from '@features/inputs/components/ConnectedIconEnumPicker/utils';
 import type { IconEnumPickerConfig, IconPickerConfig, MultiIconPickerConfig } from '@features/inputs/configs';
+import { iconPickerShown, inputPicked, offeredIconEnumValues } from '@features/inputs/icon_input_values';
 import { consumableOptions, consumeConfigs } from '@features/settings/components/ConsumesPicker/utils';
 import { MobType, Profession, type Stat } from '@generated/proto/common';
 import i18n from '@i18n/config';

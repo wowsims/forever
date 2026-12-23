@@ -1,6 +1,6 @@
-import { inputPicked, offeredIconEnumValues } from '@features/inputs/components/ConnectedIconEnumPicker/utils';
 import type { IconEnumPickerConfig } from '@features/inputs/configs';
 import { useIconEnumField } from '@features/inputs/hooks/useIconEnumField';
+import { inputPicked, offeredIconEnumValues } from '@features/inputs/icon_input_values';
 import { keptTooltipOf, overwrittenOf } from '@features/inputs/input';
 import { coveredByBuffs, OVERWRITTEN_PICKER_FIELDS } from '@features/settings/model/consumables';
 import i18n from '@i18n/config';

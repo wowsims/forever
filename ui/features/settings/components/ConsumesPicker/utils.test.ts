@@ -1,4 +1,4 @@
-import { iconEnumPickerShown, iconEnumValues } from '@features/inputs/components/ConnectedIconEnumPicker/utils';
+import { iconEnumPickerShown, iconEnumValues } from '@features/inputs/icon_input_values';
 import { shownStats, withSelection } from '@features/stat-filters/model/stat_filters';
 import { RaidBuffs } from '@generated/proto/buffs';
 import {
