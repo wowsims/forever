@@ -56,7 +56,6 @@ export default defineSpec<Spec.SpecProtectionWarrior>({
 			Stat.StatHP5,
 			Stat.StatArmor,
 			Stat.StatBonusArmor,
-			Stat.StatArmorNoMods,
 			Stat.StatStamina,
 			Stat.StatStrength,
 			Stat.StatAgility,

@@ -5,7 +5,7 @@ import { STAT_GROUPS } from '@features/stat-filters/model/stat_groups';
 import { Class, ConsumableType, ConsumesSpec, PseudoStat, Stat } from '@generated/proto/common';
 import { Consumable } from '@generated/proto/db';
 import i18n from '@i18n/config';
-import { translatePseudoStat, translateStat } from '@i18n/localization';
+import { translateGivenStat, translatePseudoStat, translateStat } from '@i18n/localization';
 import { BOSS_LEVEL } from '@sim/constants/mechanics';
 import type { StoreField } from '@sim/hooks/useStoreField';
 import { Player } from '@sim/player/player';
@@ -335,7 +335,7 @@ interface Lost {
 const statNamesOf = (keys: ReadonlyArray<string>): Array<string> => {
 	const names = keys.map(key => {
 		const [kind, id] = key.split(' ');
-		if (kind === 'stat') return translateStat(Number(id));
+		if (kind === 'stat') return translateGivenStat(Number(id));
 		const rating = channelRatingOf(Number(id));
 		return rating === undefined ? translatePseudoStat(Number(id)) : translateStat(rating);
 	});

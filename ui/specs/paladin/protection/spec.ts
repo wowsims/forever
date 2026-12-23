@@ -54,7 +54,6 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 			Stat.StatMana,
 			Stat.StatArmor,
 			Stat.StatBonusArmor,
-			Stat.StatArmorNoMods,
 			Stat.StatStamina,
 			Stat.StatStrength,
 			Stat.StatSpellDamage,

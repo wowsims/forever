@@ -234,7 +234,7 @@ describe('IconInputRows', () => {
 		await hoverUntil(screen.getByText('Mark'), () => screen.getByText('Which demon was sacrificed.'));
 	});
 
-	it("shows the tooltip of the choice hovered in the open list, by its buff where it has one, and a click picks it", async () => {
+	it('shows the tooltip of the choice hovered in the open list, by its buff where it has one, and a click picks it', async () => {
 		const { player, host } = await makeIndividualSim({ config: SPEC });
 		player.getRaid()!.setDebuffs(Debuffs.create());
 		fillNames();

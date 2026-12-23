@@ -259,7 +259,7 @@
 			"spell_power": "Spell Power",
 			"armor": "Armor",
 			"bonus_armor": "Bonus Armor",
-			"armor_no_mods": "Armor (No Mods)",
+			"armor_no_mods": "Unscaled Armor",
 			"health": "Health",
 			"hp5": "HP5",
 			"mana": "Mana",

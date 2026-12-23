@@ -59,7 +59,6 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 			Stat.StatAttackPower,
 			Stat.StatArmor,
 			Stat.StatBonusArmor,
-			Stat.StatArmorNoMods,
 			Stat.StatDodgeRating,
 			Stat.StatDefenseRating,
 			Stat.StatNatureResistance,

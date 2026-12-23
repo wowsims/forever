@@ -16,6 +16,7 @@ const TWO_RESISTANCES = 3;
 const ALL_RESISTANCES = 4;
 const ZONE_CRIT = 5;
 const AGAINST_DEMONS = 6;
+const UNSCALED_ARMOR = 7;
 const MOUNT_HYJAL = 616;
 const ELDERWILD = 16848;
 const NOWHERE = { mobType: undefined, zoneId: 0 };
@@ -25,6 +26,7 @@ const onDemons = (amounts: Partial<Record<Stat, number>>) => MobTypeStats.create
 
 const CONSUMABLES = [
 	Consumable.create({ id: AGILITY, unitStats: stats({ [Stat.StatAgility]: 20 }) }),
+	Consumable.create({ id: UNSCALED_ARMOR, unitStats: stats({ [Stat.StatArmorNoMods]: 450 }) }),
 	Consumable.create({ id: ATTACK_POWER, unitStats: stats({ [Stat.StatAttackPower]: 40, [Stat.StatRangedAttackPower]: 40 }) }),
 	Consumable.create({ id: TWO_RESISTANCES, unitStats: stats({ [Stat.StatFrostResistance]: 10, [Stat.StatShadowResistance]: 10 }) }),
 	Consumable.create({
@@ -66,6 +68,10 @@ afterAll(() => {
 describe('consumableStats', () => {
 	it('names what a consumable gives', () => {
 		expect(text(AGILITY)).toBe('+20 Agility');
+	});
+
+	it('names armor no talent or form scales as Armor, as its tooltip does', () => {
+		expect(text(UNSCALED_ARMOR)).toBe('+450 Armor');
 	});
 
 	it('reads ranged attack power equal to the attack power as the attack power alone', () => {
