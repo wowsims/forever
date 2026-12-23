@@ -175,7 +175,9 @@ var handlers = map[string]apiHandler{
 	"/statWeightCompute": {msg: func() googleProto.Message { return &proto.StatWeightsCalcRequest{} }, handle: func(msg googleProto.Message) googleProto.Message {
 		return core.StatWeightCompute(msg.(*proto.StatWeightsCalcRequest))
 	}},
-	"/computeStats": {msg: func() googleProto.Message { return &proto.ComputeStatsRequest{} }, handle: func(msg googleProto.Message) googleProto.Message {
+	"/computeStats": {msg: func() googleProto.Message { return &proto.ComputeStatsRequest{} }, handle: func(msg googleProto.Message) (result googleProto.Message) {
+		// As sim/wasm answers a panic.
+		defer core.RecoverUnlessTest(false, func(err *proto.ErrorOutcome) { result = &proto.ComputeStatsResult{ErrorResult: err.Message} })
 		return core.ComputeStats(msg.(*proto.ComputeStatsRequest))
 	}},
 	"/bulkCombinationCount": {msg: func() googleProto.Message { return &proto.BulkCombinationCountRequest{} }, handle: func(msg googleProto.Message) googleProto.Message {
@@ -347,13 +349,16 @@ func (s *server) handleAsyncAPI(w http.ResponseWriter, r *http.Request) {
 
 	reporter := make(chan *proto.ProgressMetrics, 100)
 	requestId := r.URL.Query().Get("requestId")
-	// A crash report reads the request while parts of the run may still use msg.
-	sent := googleProto.Clone(msg)
 	handler.handle(msg, reporter, requestId)
 
 	// Generate a new async simulation
 	simProgress := s.addNewSim()
-	simProgress.request = sent
+	simProgress.request = func() googleProto.Message {
+		// Parts of the run may still use msg.
+		sent := handler.msg()
+		googleProto.Unmarshal(body, sent)
+		return sent
+	}
 	go s.drainAsync(simProgress, reporter, requestId, asyncProgressPollTimeout)
 
 	s.writeAsyncAPIResult(w, simProgress.id)
@@ -420,7 +425,9 @@ func (s *server) drainAsync(simProgress *asyncProgress, reporter chan *proto.Pro
 			silence.Reset(asyncProgressSilenceTimeout)
 			simProgress.latestProgress.Store(progMetric)
 			if core.IsFinalProgress(progMetric) {
-				errorreport.SimError(finalError(progMetric), simProgress.request)
+				if outcome := finalError(progMetric); outcome != nil {
+					errorreport.SimError(outcome, simProgress.request())
+				}
 				// What is left is a poll reading the final progress, or the poll check dropping it a timeout and a
 				// tenth from now, as a page gone quiet gets after an abort.
 				reporter = nil
@@ -836,6 +843,8 @@ func handleAPI(w http.ResponseWriter, r *http.Request) {
 	result := handler.handle(msg)
 	if failed, ok := result.(interface{ GetError() *proto.ErrorOutcome }); ok {
 		errorreport.SimError(failed.GetError(), msg)
+	} else if stats, ok := result.(*proto.ComputeStatsResult); ok && stats.ErrorResult != "" {
+		errorreport.SimError(&proto.ErrorOutcome{Message: stats.ErrorResult}, msg)
 	}
 
 	outbytes, err := googleProto.Marshal(result)

@@ -110,6 +110,8 @@ func TestSimErrorAttachesTheSetup(t *testing.T) {
 		"stat weights":    {&proto.StatWeightsRequest{Player: player}, true},
 		"a stat sweep":    {&proto.StatSweepRequest{BaseRequest: sim}, true},
 		"the optimizer":   {&proto.ReforgeOptimizeRequest{Raid: raid}, true},
+		"the stats":       {&proto.ComputeStatsRequest{Raid: raid}, true},
+		"the candidates":  {&proto.BulkCandidatesRequest{BaseRequest: sim}, true},
 		"a bulk sim":      {&proto.BulkSimRequest{BaseRequest: sim, Candidates: []*proto.BulkGearCandidate{{}}}, true},
 		"combined blocks": {&proto.RaidSimResultCombinationAddRequest{Session: "Thrall"}, false},
 		"no request":      {nil, false},
@@ -120,8 +122,9 @@ func TestSimErrorAttachesTheSetup(t *testing.T) {
 			if err := sentry.Init(sentry.ClientOptions{Dsn: "https://key@example.com/1", Transport: transport}); err != nil {
 				t.Fatal(err)
 			}
-			SimError(&proto.ErrorOutcome{Message: "a crash"}, test.request)
-			attachments := transport.Events()[0].Attachments
+			SimError(&proto.ErrorOutcome{Message: "Thrall (#1): cannot wait negative time"}, test.request)
+			event := transport.Events()[0]
+			attachments := event.Attachments
 			if !test.attached {
 				if len(attachments) != 0 {
 					t.Fatalf("attached %s", attachments[0].Payload)
@@ -130,6 +133,9 @@ func TestSimErrorAttachesTheSetup(t *testing.T) {
 			}
 			if len(attachments) != 1 {
 				t.Fatalf("%d attachments, want 1", len(attachments))
+			}
+			if want := "Player (#1): cannot wait negative time"; event.Exception[0].Value != want || event.Fingerprint[1] != want {
+				t.Errorf("reported %q in the group %q, want %q", event.Exception[0].Value, event.Fingerprint, want)
 			}
 			text := string(attachments[0].Payload)
 			if !strings.Contains(text, player.TalentsString) {

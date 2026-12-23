@@ -34,7 +34,6 @@ import { IndividualSimUIConfig, itemSwapEnabledSpecs } from '@sim/spec_config';
 import { LinkImportPrompt } from '@sim/state/link_import_prompt';
 import { loadIndividualSettings, SETTINGS_STORAGE_SUFFIX, SHARED_SAVED_ENCOUNTER_STORAGE_KEY } from '@sim/state/persistence';
 import { applyIndividualSimSettings, IndividualSimSerializationContext, individualSimSettingsToProto } from '@sim/state/serialization';
-import { LINK_DEFAULT_CATEGORIES } from '@sim/state/sim_links';
 import { SimRunKind } from '@sim/state/sim_store';
 import {
 	SAVED_EP_WEIGHTS_STORAGE_KEY,
@@ -163,8 +162,7 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 
 		initBulk(this);
 
-		// The settings a sim link carries.
-		attachSetupToCrashes(() => this.toProto(LINK_DEFAULT_CATEGORIES));
+		attachSetupToCrashes(() => this.toProto());
 
 		// Declarative behaviour slots. These run last, after every model the React tree
 		// reads exists, but still synchronously, so `loadSettings()` (queued
@@ -328,6 +326,8 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 		// A gear planner's import of the encounter alone loads nothing, where the empty list it leaves would read as every
 		// category.
 		if (!categories.length) return;
+		// The sim prints the player's name into its errors, which are reported. An import can hold the character's.
+		if (settings.player) settings.player.name = 'Player';
 		applyIndividualSimSettings(this.serializationContext(), settings, categories);
 		// A saved or imported encounter can hold target inputs its preset target no longer has.
 		if (categories.includes(SimSettingCategories.Encounter)) repairTargetInputs(this.sim.encounter);

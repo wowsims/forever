@@ -12,9 +12,9 @@ import (
 type asyncProgress struct {
 	id             string
 	latestProgress atomic.Value
-	lastPoll       atomic.Pointer[time.Time] // The run's start or its last /asyncProgress read.
-	finalRead      chan struct{}             // Closed when a poll reads the final progress and drops the entry.
-	request        googleProto.Message       // As the page sent it, for a crash report. Nil for one that did not parse.
+	lastPoll       atomic.Pointer[time.Time]  // The run's start or its last /asyncProgress read.
+	finalRead      chan struct{}              // Closed when a poll reads the final progress and drops the entry.
+	request        func() googleProto.Message // The request as the page sent it, for a crash report. Nil without a run.
 }
 
 func (s *server) addNewSim() *asyncProgress {

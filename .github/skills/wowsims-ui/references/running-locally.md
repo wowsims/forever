@@ -86,8 +86,8 @@ server. A `make release` binary reports as the newest tag. The page inside a rel
 `/version` for its DSN first, so `DO_NOT_TRACK=1` turns both off.
 
 The report of a crashed sim has the setup attached. A page attaches `setup.json`, the setup on the page when the report
-was made, which **Import > JSON** loads. A binary attaches `request.json`, the request that crashed, which
-`wowsimcli sim --infile` runs when it is a `RaidSimRequest`.
+was made. **Import > JSON** loads it. A binary attaches `request.json`, the request that crashed. For a Batch run it is
+the base request, without the candidates. If the file is a `RaidSimRequest`, `wowsimcli sim --infile` runs it.
 
 ## Running real sims
 

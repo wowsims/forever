@@ -27,9 +27,8 @@ beforeEach(() => {
 	readSetup = () =>
 		IndividualSimSettings.create({
 			player: Player.create({
-				name: 'Thrall',
 				talentsString: '30303213002',
-				rotation: APLRotation.create({ priorityList: [APLListItem.create({ notes: 'Written by Thrall', hide: true })] }),
+				rotation: APLRotation.create({ priorityList: [APLListItem.create({ notes: 'My own words', hide: true })] }),
 			}),
 		});
 });
@@ -41,13 +40,14 @@ describe('the setup of a crashed sim', () => {
 	it.each([
 		['an error the sim answered with', () => reportSimError(new Error('boom'), 1)],
 		['a trap in the wasm', () => trapIn('wasm://wasm/081be5ca')],
+		['a request to a runtime that exited', () => captureException(new Error('Go program has already exited'))],
 		['a crash in the script of the worker', () => trapIn('https://www.wowsims.com/forever/sim_worker.js')],
-	])('goes with %s, without the name and the notes', async (_name, crash) => {
+	])('goes with %s, without the notes', async (_name, crash) => {
 		crash();
 		await flush();
 		const [setup] = reports[0].attachments!;
 		expect(setup.filename).toBe('setup.json');
-		expect(setup.data).not.toContain('Thrall');
+		expect(setup.data).not.toContain('My own words');
 		const { player } = IndividualSimSettings.fromJsonString(setup.data as string);
 		expect(player?.talentsString).toBe('30303213002');
 		expect(player?.rotation?.priorityList).toEqual([APLListItem.create({ hide: true })]);
