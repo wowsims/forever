@@ -5,6 +5,7 @@ import { IndividualSimSettings, SimSettings } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import type { IMessageType, JsonObject } from '@protobuf-ts/runtime';
 import { SIM_CATEGORY_OF_KEY, SimSettingCategories } from '@sim/constants/sim_settings';
+import { PlayerSpecs } from '@sim/player/specs';
 import { Database } from '@sim/proto/database';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { batch } from '@sim/state/batch';
@@ -16,6 +17,7 @@ import { SIML_ROTATION_FILE, SIML_SETUP_FILE } from '../exporters/siml';
 import { IMPORT_EXPORT_ICONS } from '../icons';
 import { located, parseSiml, specField } from '../siml_client';
 import { loadBatchLeftovers, loadImportedSettings } from './load_imported_settings';
+import { requireClass } from './require_class';
 import { type ImporterDefinition, ImportProblems } from './types';
 
 // The messages whose every field is a setting of its own. Any other message is one setting.
@@ -47,6 +49,8 @@ const importSiml = async (host: IndividualSimHost<any>, text: string, path: stri
 	if (signal?.aborted) return;
 	const errors = parsed.diagnostics.filter(d => !d.warning);
 	if (errors.length) throw new ImportProblems(i18n.t('import.siml.error_problems'), errors.map(located));
+
+	if (parsed.spec !== Spec.SpecUnknown) requireClass(host, PlayerSpecs.fromProto(parsed.spec).classID);
 
 	const settings = parsed.settings ?? IndividualSimSettings.create();
 	const player = settings.player ?? PlayerProto.create();
