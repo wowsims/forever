@@ -4161,9 +4161,9 @@
 				"eWS": "eWS:"
 			},
 			"attack_table": {
-				"description": "Crit above this cap does nothing for main-hand white hits. Abilities are not affected.",
-				"over_cap": "{{amount}} of your crit does nothing for main-hand white hits. Abilities still gain from it.",
-				"white_hits": "Main-hand white hits",
+				"description": "Crit above this cap does nothing for main hand white hits. Abilities are not affected.",
+				"over_cap": "{{amount}} of your crit does nothing for main hand white hits. Abilities are unaffected and still gain from your crit.",
+				"white_hits": "Main hand white hits",
 				"glancing": "Glancing",
 				"miss": "Miss",
 				"dodge_parry": "Dodge and parry",
