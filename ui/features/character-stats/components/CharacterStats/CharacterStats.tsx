@@ -99,6 +99,7 @@ export const CharacterStats = ({ className }: CharacterStatsProps) => {
 			attribution,
 			rangedWeapon: player.getEquippedItem(ItemSlot.ItemSlotRanged),
 			critCap: shouldShowMeleeCritCap(player) ? player.getMeleeCritCapInfo() : null,
+			offHandCritCap: shouldShowMeleeCritCap(player) ? player.getOffHandMeleeCritCapInfo() : undefined,
 			miss: isTank ? player.getMissChanceInfo() : null,
 			avoidance: isTank ? player.getAvoidanceInfo() : null,
 			critImmunity: isTank ? { info: player.getCritImmunityInfo(), text: critImmunityCapDisplayString(player) } : null,
@@ -106,7 +107,7 @@ export const CharacterStats = ({ className }: CharacterStatsProps) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- every store value below reaches the body through the player/sim facades rather than by name; they are the invalidation keys, and dropping one stales the snapshot.
 	}, [player, currentStats, bonusStats, gear, race, consumables, debuffs, modifyDisplayStats, overwriteDisplayStats]);
 
-	const { pending, attribution, rangedWeapon, critCap, miss, avoidance, critImmunity } = snapshot;
+	const { pending, attribution, rangedWeapon, critCap, offHandCritCap, miss, avoidance, critImmunity } = snapshot;
 	const show = (deltaStats: Stats, unitStat: UnitStat, includeBase?: boolean) => statDisplayString(player, deltaStats, unitStat, includeBase);
 
 	const hasParry = shownStats.some(stat => stat.equalsPseudoStat(PseudoStat.PseudoStatParryPercent));
@@ -145,7 +146,7 @@ export const CharacterStats = ({ className }: CharacterStatsProps) => {
 			case 'crit-immunity':
 				return critImmunity && <CritImmunityRow key={row.id} info={critImmunity.info} text={critImmunity.text} pending={pending} />;
 			case 'melee-crit-cap':
-				return critCap && <CritCapRow key={row.id} info={critCap} pending={pending} />;
+				return critCap && <CritCapRow key={row.id} info={critCap} offHandInfo={offHandCritCap} pending={pending} />;
 		}
 	};
 
