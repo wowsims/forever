@@ -33,7 +33,8 @@ async function initHiGHS(): Promise<void> {
 		});
 	})().catch(err => {
 		highsInitPromise = null;
-		throw err;
+		// It rejects with a WebAssembly.RuntimeError, which WorkerInterface takes for a crash of the sim.
+		throw new Error(`HiGHS failed to load: ${err instanceof Error ? err.message : String(err)}`);
 	});
 	return highsInitPromise;
 }
