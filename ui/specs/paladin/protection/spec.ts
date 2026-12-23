@@ -133,7 +133,7 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 		// Preset gear configurations that the user can quickly select.
 		gear: [Presets.GEAR_BALANCED_BIS, Presets.GEAR_OFFENSIVE_BIS, Presets.GEAR_DEFAULT],
 		builds: [Presets.BalancedBisBuild, Presets.OffensiveBisBuild],
-		encounters: [Presets.OnyxiaEncounter],
+		encounters: [Presets.UmbrinothEncounter, Presets.OnyxiaEncounter],
 	},
 
 	autoRotation: (_player: Player<Spec.SpecProtectionPaladin>): APLRotation => {

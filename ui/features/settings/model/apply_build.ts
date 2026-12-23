@@ -1,24 +1,8 @@
-import { Encounter } from '@generated/proto/common';
-import { ENCOUNTER_DEFAULTS } from '@sim/constants/encounter';
-import type { PresetBuild, PresetEncounter } from '@sim/presets/types';
+import { resolvePresetEncounter } from '@sim/presets/resolve_encounter';
+import type { PresetBuild } from '@sim/presets/types';
 import { Stats } from '@sim/proto/stats';
-import { presetChanges } from '@sim/raid/encounter';
-import type { Sim } from '@sim/sim';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { batch } from '@sim/state/batch';
-
-export function resolveBuildEncounter(encounter: PresetEncounter | undefined, sim: Sim): PresetEncounter | undefined {
-	if (!encounter?.presetPath) return encounter;
-	const { db } = sim;
-	const preset = db?.getPresetEncounter(encounter.presetPath);
-	if (!preset) return undefined;
-
-	return {
-		...encounter,
-		encounter: Encounter.create({ ...ENCOUNTER_DEFAULTS, ...encounter.encounter, ...presetChanges(db, preset) }),
-		healingModel: encounter.healingModel ?? preset.healingModel,
-	};
-}
 
 export const applyBuild = (
 	{ gear, itemSwap, rotation, rotationType, talents, epWeights, encounter: encounterPreset, settings, reforgeSettings }: PresetBuild,
@@ -92,7 +76,7 @@ export const applyBuild = (
 			if (settings.buffs) simUI.player.setBuffs(settings.buffs);
 			if (settings.debuffs) simUI.sim.raid.setDebuffs(settings.debuffs);
 		}
-		const encounter = resolveBuildEncounter(encounterPreset, simUI.sim);
+		const encounter = resolvePresetEncounter(encounterPreset, simUI.sim);
 		if (encounter) {
 			if (encounter.encounter) simUI.sim.encounter.fromProto(encounter.encounter);
 			if (encounter.healingModel) simUI.player.setHealingModel(encounter.healingModel);

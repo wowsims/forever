@@ -21,6 +21,7 @@ export const BearTalents = PresetUtils.makePresetTalents('Bear', SavedTalents.cr
 export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', SavedTalents.create({ talentsString: '050012-50230302123110125011-055' }));
 
 export const DefaultEncounter = PresetUtils.makePresetEncounter('Default', Encounter.defaultEncounterProto());
+export const UmbrinothEncounter = umbrinothPresetEncounter();
 export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - P1', onyxiaEncounterProto(), ONYXIA_HEALING_MODEL);
 
 export const DefaultEp = BearEp;
@@ -84,6 +85,6 @@ export const DefaultBuild = PresetUtils.makePresetBuild('Umbrinoth', {
 	gear: BearGear,
 	talents: BearTalents,
 	rotation: ROTATION_ADAPTIVE,
-	encounter: umbrinothPresetEncounter(),
+	encounter: UmbrinothEncounter,
 	settings: { name: 'Umbrinoth', raidBuffs: DefaultRaidBuffs },
 });
