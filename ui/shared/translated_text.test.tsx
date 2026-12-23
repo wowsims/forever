@@ -126,9 +126,9 @@ describe.each([
 describe('a node that is not where it is expected', () => {
 	afterEach(() => document.body.replaceChildren());
 
-	it('is no error when Safari joined the texts next to each other', () => {
+	it('is no error when Safari put a new text in its place', () => {
 		const { container, rerender } = render(<Dps dps={1500} label />);
-		container.querySelector('p')!.replaceChildren('[Damage: 1500 DPS]');
+		for (const text of textsIn(container)) text.replaceWith(`[${text.data}]`);
 
 		expect(() => rerender(<Dps dps={1500} />)).not.toThrow();
 		expect(() => rerender(<Dps dps={1500} label />)).not.toThrow();

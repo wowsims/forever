@@ -28,9 +28,9 @@ new MutationObserver(records => {
 	}
 }).observe(document, { childList: true, subtree: true });
 
-// Another translator takes nodes out in a way the observer above does not know: Safari joins the texts next to each other
-// and leaves no element of its own. Only a translator or an extension takes a text out. An element can be lost through a
-// mistake of ours, so that throws as it should, unless a translation is on the page.
+// Another translator takes nodes out in a way the observer above does not know: Safari puts a plain new text in the place
+// of each one. Only a translator or an extension takes a text out. An element can be lost through a mistake of ours, so
+// that throws as it should, unless a translation is on the page.
 const isLost = (node: Node, parent: Node) => node.parentNode !== parent && (node.nodeType === Node.TEXT_NODE || !!document.querySelector(TRANSLATIONS.join()));
 
 const { appendChild, insertBefore, removeChild } = Node.prototype;
