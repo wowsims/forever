@@ -51,6 +51,7 @@ import { WorkerProgressCallback } from '@sim/workers/worker_pool';
 import { toastManager } from '@ui-kit/Toast';
 import { createElement } from 'react';
 
+import { attachSetupToCrashes } from '../tracking/crash_setup';
 import { reportSimCrash } from './crash_report';
 import { CrashReportOpener } from './crash_report_opener';
 import { PRESET_FILTER_STORAGE_KEY } from './storage_keys';
@@ -159,6 +160,8 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 		});
 
 		initBulk(this);
+
+		attachSetupToCrashes(() => this.toProto());
 
 		// Declarative behaviour slots. These run last, after every model the React tree
 		// reads exists, but still synchronously, so `loadSettings()` (queued
@@ -321,6 +324,8 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 		// A gear planner's import of the encounter alone loads nothing, where the empty list it leaves would read as every
 		// category.
 		if (!categories.length) return;
+		// The sim prints the player's name into its errors, which are reported. An import can hold the character's.
+		if (settings.player) settings.player.name = 'Player';
 		applyIndividualSimSettings(this.serializationContext(), settings, categories);
 		// The External settings carry the dummy count, which can come from a spec that may use dummies.
 		if (categories.includes(SimSettingCategories.External)) applyTargetDummies(this.player, this.sim);
