@@ -32,6 +32,7 @@ var RaidBossDrops = []BossLoot{
 		Items: []int32{
 			278608, // Demonhide Harness
 			278613, // Pit Lord Pauldrons
+			278678, // Drazhuul, Harvester of Empires
 			278685, // Armplates of Dominion
 			278913, // Umbrinoth's Heart
 			278915, // Pauldrons of Shattered Summits
@@ -41,6 +42,8 @@ var RaidBossDrops = []BossLoot{
 			278924, // Mooncrusher Handguards
 			278925, // Skullforged Pauldrons
 			278926, // Fallen World Girdle
+			278946, // Deepburn Mantle
+			278948, // Destructive Bindings
 			278951, // Darklash Girdle
 			278970, // Legwraps of Gathering Flame
 			278973, // Warhide Vest
