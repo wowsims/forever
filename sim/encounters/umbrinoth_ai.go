@@ -246,7 +246,7 @@ func (ai *umbrinothAI) registerSlash() {
 	id := core.ActionID{SpellID: 1295687}
 	vulnerability := ai.boss.NewAllyAuraArray(func(unit *core.Unit) *core.Aura {
 		return unit.RegisterAura(core.Aura{
-			Label:     "Infernal Slash",
+			Label:     "Infernal Slash" + ai.boss.Label,
 			ActionID:  id,
 			Duration:  20 * time.Second,
 			MaxStacks: 10,
@@ -358,10 +358,10 @@ func (ai *umbrinothAI) registerMarks() {
 	doomID := core.ActionID{SpellID: 1295704}
 	chaosID := core.ActionID{SpellID: 1295767}
 	doomAura := ai.boss.NewAllyAuraArray(func(unit *core.Unit) *core.Aura {
-		return unit.RegisterAura(core.Aura{Label: "Mark of Doom", ActionID: doomID, Duration: 10 * time.Second})
+		return unit.RegisterAura(core.Aura{Label: "Mark of Doom" + ai.boss.Label, ActionID: doomID, Duration: 10 * time.Second})
 	})
 	chaosAura := ai.boss.NewAllyAuraArray(func(unit *core.Unit) *core.Aura {
-		return unit.RegisterAura(core.Aura{Label: "Mark of Chaos", ActionID: chaosID, Duration: 10 * time.Second})
+		return unit.RegisterAura(core.Aura{Label: "Mark of Chaos" + ai.boss.Label, ActionID: chaosID, Duration: 10 * time.Second})
 	})
 	doom := ai.registerTrigger(doomID.SpellID, func(sim *core.Simulation, player *core.Unit, _ *core.Spell) {
 		aura := doomAura.Get(player)
@@ -423,7 +423,7 @@ func (ai *umbrinothAI) registerPhases() {
 
 	caveID := core.ActionID{SpellID: 1295983}
 	stuns := ai.boss.NewAllyAuraArray(func(unit *core.Unit) *core.Aura {
-		return unit.RegisterStunAura("Cave In", caveID, 2*time.Second)
+		return unit.RegisterStunAura("Cave In"+ai.boss.Label, caveID, 2*time.Second)
 	})
 	ai.caveIn = ai.registerCast(caveID.SpellID, 4*time.Second, 0, func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
 		for _, player := range sim.Raid.AllPlayerUnits {

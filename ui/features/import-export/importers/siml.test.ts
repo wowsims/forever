@@ -2,9 +2,10 @@
 // The sim's reading itself is tested in Go (sim/siml/api_test.go).
 import { Player } from '@generated/proto/api';
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
-import { ConsumesSpec, Cooldowns, Encounter, EquipmentSpec, ItemSpec, Spec } from '@generated/proto/common';
+import { Class, ConsumesSpec, Cooldowns, Encounter, EquipmentSpec, ItemSpec, Spec } from '@generated/proto/common';
 import { BulkSelection, IndividualSimSettings, SimlDiagnostic, SimlParseResult } from '@generated/proto/ui';
 import { SimSettingCategories } from '@sim/constants/sim_settings';
+import { PlayerSpecs } from '@sim/player/specs';
 import { fakeHost } from '@testing/sim/fake_host';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -40,7 +41,10 @@ const fromProto = vi.fn<(settings: IndividualSimSettings, categories: Array<SimS
 // A page with nothing of its own, so what the importer loads is what the text holds.
 const toProto = () => IndividualSimSettings.create({ player: Player.create() });
 const cooldowns = { getSimpleCooldowns: () => Cooldowns.create(), setSimpleCooldowns: vi.fn() };
-const hostFor = (spec: Spec) => fakeHost({ player: { getSpec: () => spec, ...cooldowns }, toProto, fromProto });
+const hostFor = (spec: Spec) => {
+	const getClass = () => PlayerSpecs.fromProto(spec).classID;
+	return fakeHost({ player: { getSpec: () => spec, getClass, ...cooldowns }, toProto, fromProto });
+};
 const hunter = hostFor(Spec.SpecHunter);
 
 const loaded = () => {
@@ -144,7 +148,7 @@ describe('a rotation', () => {
 describe('pasted text', () => {
 	it('loads an encounter the page holds as no entry of My encounters, when the text leaves it as it is', async () => {
 		const own = fakeHost({
-			player: { getSpec: () => Spec.SpecHunter, ...cooldowns },
+			player: { getSpec: () => Spec.SpecHunter, getClass: () => Class.ClassHunter, ...cooldowns },
 			toProto: () => IndividualSimSettings.create({ player: Player.create(), encounter: Encounter.create({ name: 'Mine', myEncounter: true }) }),
 			fromProto,
 		});
@@ -268,10 +272,22 @@ describe('what the importer refuses or warns of', () => {
 		expect(fromProto).not.toHaveBeenCalled();
 	});
 
-	it("warns that the text is for another spec than the page's, and imports it", async () => {
+	it("refuses text for another class than the page's", async () => {
 		readsRotation();
+		await expect(SIML_IMPORTER.onImport(hostFor(Spec.SpecDpsWarrior), 'the text')).rejects.toThrow('import.errors.wrong_class');
+		expect(fromProto).not.toHaveBeenCalled();
+	});
+
+	it('loads the encounter of another class', async () => {
+		reads({}, ['e'], Spec.SpecHunter);
 		await SIML_IMPORTER.onImport(hostFor(Spec.SpecDpsWarrior), 'the text');
-		expect(toasts).toEqual([{ variant: 'warning', body: 'import.siml.warning_spec {"file":"hunter","page":"dps_warrior"}', delay: 8000 }]);
+		expect(loaded().categories).toEqual([SimSettingCategories.Encounter]);
+	});
+
+	it("warns that the text is for another spec of the page's class, and imports it", async () => {
+		reads({ rotation }, ['r'], Spec.SpecProtectionWarrior);
+		await SIML_IMPORTER.onImport(hostFor(Spec.SpecDpsWarrior), 'the text');
+		expect(toasts).toEqual([{ variant: 'warning', body: 'import.siml.warning_spec {"file":"protection_warrior","page":"dps_warrior"}', delay: 8000 }]);
 		expect(loaded().categories).toEqual([SimSettingCategories.Rotation]);
 	});
 
