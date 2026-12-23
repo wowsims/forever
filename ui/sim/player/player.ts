@@ -77,6 +77,18 @@ export const MAX_WEAPON_SKILL = Mechanics.CHARACTER_LEVEL * 5;
 export const weaponSkillValue = (weaponSkills: ReadonlyArray<WeaponSkillValue>, skill: WeaponSkill): number =>
 	weaponSkills.find(entry => entry.skill == skill)?.value ?? MAX_WEAPON_SKILL;
 
+/**
+ * The two slots a list of professions loads into. A list leaves an empty slot out, so one that equals the live
+ * professions keeps the live slots, whose ranks then stay.
+ */
+export const professionSlots = (professions: Array<Profession>, live: [Profession, Profession]): [Profession, Profession] =>
+	arrayEquals(
+		professions,
+		live.filter(p => p != Profession.ProfessionUnknown),
+	)
+		? live
+		: [professions[0] || Profession.ProfessionUnknown, professions[1] || Profession.ProfessionUnknown];
+
 export interface AuraStats {
 	data: AuraStatsProto;
 	id: ActionId;
@@ -748,9 +760,10 @@ export class Player<SpecType extends Spec> {
 		return [this.getProfession1(), this.getProfession2()].filter(p => p != Profession.ProfessionUnknown);
 	}
 	setProfessions(newProfessions: Array<Profession>) {
+		const [profession1, profession2] = professionSlots(newProfessions, [this.getProfession1(), this.getProfession2()]);
 		batch(() => {
-			this.setProfession1(newProfessions[0] || Profession.ProfessionUnknown);
-			this.setProfession2(newProfessions[1] || Profession.ProfessionUnknown);
+			this.setProfession1(profession1);
+			this.setProfession2(profession2);
 		});
 	}
 	// Skill ranks in profession1 and profession2, where 0 is the maximum.

@@ -2,7 +2,7 @@ import { FlaskOfNaturalAggression, SmokedDesertDumplings } from '@features/setti
 import { readSavedSettings } from '@features/settings/model/saved_settings';
 import { groupOf } from '@features/settings/model/settings_groups';
 import { Debuffs, RaidBuffs } from '@generated/proto/buffs';
-import { ConsumesSpec, HealingModel, ItemSwap, Race } from '@generated/proto/common';
+import { ConsumesSpec, HealingModel, ItemSwap, Profession, Race } from '@generated/proto/common';
 import { SavedSettings } from '@generated/proto/ui';
 import { DpsWarrior_Options } from '@generated/proto/warrior';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
@@ -83,6 +83,18 @@ describe('loadGroup', () => {
 		expect(player.getConsumes().foodId).toBe(SmokedDesertDumplings.id);
 		expect(after.consumables).not.toEqual(before.consumables);
 		expect({ ...after, consumables: undefined }).toEqual({ ...before, consumables: undefined });
+	});
+
+	it.each(['buffs', 'consumables'] as const)('keeps a profession in slot 2 and its rank when it loads %s', async group => {
+		const { player, host } = await liveSim();
+		player.setProfession1(Profession.ProfessionUnknown);
+		player.setProfession2(Profession.Engineering);
+		player.setProfessionRanks(0, 225);
+
+		loadGroup(group)(entry(groupOf(OTHER, group)), host);
+
+		const { profession1, profession2, prof1Rank, prof2Rank } = player.toProto();
+		expect([profession1, profession2, prof1Rank, prof2Rank]).toEqual([Profession.ProfessionUnknown, Profession.Engineering, 0, 225]);
 	});
 
 	it("loads a preset's swap imbue with Character and the rest of its consumables with Consumables", async () => {

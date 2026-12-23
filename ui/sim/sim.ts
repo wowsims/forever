@@ -72,7 +72,7 @@ import { makeBulkGearDatabase, makeBulkItemDatabaseFromSpecs } from './bulk/gear
 import type { BulkSimOverrides } from './bulk/types';
 import { dedupeGearSets, throwIfAborted } from './bulk/utils';
 import { CURRENT_PHASE, LOCAL_STORAGE_PREFIX } from './constants/other';
-import { Player, UnitMetadata } from './player/player';
+import { Player, professionSlots, UnitMetadata } from './player/player';
 import { addDebuffItems, addPartyBuffItems } from './proto/buff_items';
 import { Database } from './proto/database';
 import { Gear } from './proto/gear';
@@ -467,8 +467,7 @@ export class Sim {
 		const raid = request.raid!;
 		const party = raid.parties[0];
 		const player = party.players[0];
-		const profession1 = entry.professions[0] || Profession.ProfessionUnknown;
-		const profession2 = entry.professions[1] || Profession.ProfessionUnknown;
+		const [profession1, profession2] = professionSlots(entry.professions, [player.profession1, player.profession2]);
 		const itemSwapGear = this.db.lookupItemSwap(entry.itemSwap ?? ItemSwap.create());
 		const livePlayer = this.raid.getActivePlayers()[0];
 
