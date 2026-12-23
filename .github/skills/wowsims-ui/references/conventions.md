@@ -134,6 +134,10 @@ The gear chips (`VersusChips`) and the sidebar's Versus bonuses group (`VersusBo
 the player's `versusEffects` as the sim registered them, and adds no source of its own. A damage line's versus tag in
 the results is `VersusTag`, named by `versusTargetName` (`ui/features/results/model/versus.ts`).
 
+`Player.computeItemEP` counts an item's area stats while the encounter is in the area, and its mob type stats in full
+while any target is of the mob type. With targets of several mob types, the item takes the one that gives it the most
+EP. An item's proc, damage factor and creature family effects carry no EP.
+
 ## Code that looks dead but is not
 
 - There is no raid sim UI. The individual sim models a one-party raid, which is why `Raid` and `Party` exist in

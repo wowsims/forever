@@ -5,12 +5,15 @@ import {
 	ActionID as ActionIdProto,
 	AreaType,
 	ConsumesSpec,
+	CreatureFamily,
 	HandType,
 	ItemRandomSuffix,
 	ItemSlot,
+	MobType,
 	PseudoStat,
 	ScalingItemProperties,
 	Stat,
+	Target,
 	TristateEffect,
 	UnitStats,
 	WeaponSkill,
@@ -27,6 +30,7 @@ import { EquippedItem } from '../proto/equipped_item';
 import { Gear } from '../proto/gear';
 import { Stats } from '../proto/stats';
 import { adjustImbues, adjustSwapImbues, getTalentTreePoints } from '../proto/utils';
+import { createSimStore, type EncounterSlice, patchSlice } from '../state/sim_store';
 import { subscribePlayerField } from '../state/subscriptions';
 import { playerTalentStringToProto } from '../talents/factory';
 import { Player, UnitMetadata } from './player';
@@ -449,28 +453,66 @@ describe('UnitMetadata ranks', () => {
 });
 
 describe('Player.computeItemEP', () => {
-	it("prices an item at the stats it adds everywhere, those it adds in the encounter's area left out", () => {
-		const rune = Item.create({
+	describe('versus stats', () => {
+		const attackPower = (amount: number) => Stats.fromMap({ [Stat.StatAttackPower]: amount }).toProto();
+		const ring = Item.create({
 			id: 90010,
 			scalingOptions: {
 				0: {
-					ilvl: 60,
-					randPropPoints: 0,
-					weaponDamageMin: 0,
-					weaponDamageMax: 0,
 					stats: { [Stat.StatAttackPower]: 15 },
-					areaStats: [{ areaType: AreaType.AreaTypeForestGrassland, unitStats: Stats.fromMap({ [Stat.StatAttackPower]: 29 }).toProto() }],
+					areaStats: [
+						{ areaType: AreaType.AreaTypeForestGrassland, unitStats: attackPower(29) },
+						{ areaType: AreaType.AreaTypeNight, unitStats: attackPower(7) },
+					],
+					mobTypeStats: [
+						{ mobTypes: [MobType.MobTypeUndead], unitStats: attackPower(81) },
+						{ mobTypes: [MobType.MobTypeDemon], unitStats: attackPower(60) },
+					],
 				},
 			},
 		});
-		const player = {
-			sim: { encounter: { getAreaTypes: () => [AreaType.AreaTypeForestGrassland] } },
-			itemEPCache: Array.from({ length: ItemSlot.ItemSlotRanged + 1 }, () => new Map<string, number>()),
-			getEpWeights: () => Stats.fromMap({ [Stat.StatAttackPower]: 1 }),
-			getEpChannels: () => [],
+		const undead = Target.create({ mobType: MobType.MobTypeUndead });
+		const demon = Target.create({ mobType: MobType.MobTypeDemon });
+		const beast = Target.create({ mobType: MobType.MobTypeBeast });
+		const satyr = Target.create({ creatureFamily: CreatureFamily.CreatureFamilySatyr });
+
+		const setup = () => {
+			const store = createSimStore();
+			const player = Object.assign(Object.create(Player.prototype), {
+				sim: { store },
+				itemEPCache: Array.from({ length: ItemSlot.ItemSlotRanged + 1 }, () => new Map<string, number>()),
+				getEpWeights: () => Stats.fromMap({ [Stat.StatAttackPower]: 1 }),
+				getEpChannels: () => [],
+			}) as Player<any>;
+			return (encounter: Partial<EncounterSlice>) => {
+				patchSlice(store, 'encounter', { targets: [], areaTypes: [], timeOfDay: AreaType.AreaTypeDay, ...encounter });
+				return player.computeItemEP(ring, ItemSlot.ItemSlotFinger1);
+			};
 		};
 
-		expect(Player.prototype.computeItemEP.call(player as unknown as Player<any>, rune, ItemSlot.ItemSlotFinger1)).toBe(15);
+		it.each<[string, Partial<EncounterSlice>, number]>([
+			['nothing the item names', { targets: [beast] }, 15],
+			['no targets', {}, 15],
+			['a target of the mob type', { targets: [undead] }, 15 + 81],
+			['a target whose family gives the mob type', { targets: [satyr] }, 15 + 60],
+			['one matching target of two, in full', { targets: [beast, undead] }, 15 + 81],
+			['targets of both mob types, at the better one', { targets: [demon, undead] }, 15 + 81],
+			['the terrain', { areaTypes: [AreaType.AreaTypeForestGrassland] }, 15 + 29],
+			[
+				'the terrain, the time of day and a target together',
+				{ targets: [undead], areaTypes: [AreaType.AreaTypeForestGrassland], timeOfDay: AreaType.AreaTypeNight },
+				15 + 29 + 7 + 81,
+			],
+		])('prices %s', (_name, encounter, ep) => {
+			expect(setup()(encounter)).toBe(ep);
+		});
+
+		it('prices the item again after the encounter changes', () => {
+			const epIn = setup();
+			expect(epIn({ targets: [undead] })).toBe(96);
+			expect(epIn({ targets: [beast] })).toBe(15);
+			expect(epIn({ areaTypes: [AreaType.AreaTypeForestGrassland] })).toBe(44);
+		});
 	});
 
 	it('prices a random suffix item with its best suffix, the one it equips with', () => {

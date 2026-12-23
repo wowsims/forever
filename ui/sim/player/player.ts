@@ -56,6 +56,7 @@ import { simpleSpecRotationFromJson, specTypeFunctions, withSpec } from '../prot
 import type { ClassOptions, ClassSpecs, SpecClasses, SpecOptions, SpecRotation, SpecTalents, SpecTypeFunctions } from '../proto/spec_types';
 import { epChannelsOf, pseudoStatArrayOf, statArrayOf, Stats, UnitStat } from '../proto/stats';
 import { emptyUnitReference, getTalentTreePoints, newUnitReference, raceToFaction } from '../proto/utils';
+import { encounterAreaTypes, encounterMobTypes } from '../raid/encounter';
 import { MAX_PARTY_SIZE, Party } from '../raid/party';
 import { Raid } from '../raid/raid';
 import { ConsumableSlot, isEnchantRelevantFor, relevantConsumableIds } from '../settings/consumables';
@@ -1287,19 +1288,31 @@ export class Player<SpecType extends Spec> {
 		const epWeights = this.getEpWeights();
 		const weaponSkills = item.scalingOptions[0]?.weaponSkills ?? [];
 		const handSkills = weaponSkills.length ? this.handWeaponSkills(item, slot) : [];
-		const cacheKey = `${item.id}-${handSkills.join(',')}-${JSON.stringify(epWeights)}`;
+		const { areaStats = [], mobTypeStats = [] } = item.scalingOptions[0] ?? {};
+		const { encounter } = areaStats.length || mobTypeStats.length ? this.sim.store.getState() : {};
+		const areaTypes = encounter && areaStats.length ? encounterAreaTypes(encounter) : [];
+		const mobTypes = encounter && mobTypeStats.length ? encounterMobTypes(encounter) : [];
+		const cacheKey = `${item.id}-${handSkills.join(',')}-${areaTypes.join(',')}-${mobTypes.join(',')}-${JSON.stringify(epWeights)}`;
 
 		const cached = this.itemEPCache[slot].get(cacheKey);
 		if (cached !== undefined) return cached;
 
 		const equippedItem = new EquippedItem({ item }).withDynamicStats();
-		const itemStats = equippedItem.calcStats(slot);
+		const itemStats = areaStats
+			.filter(entry => areaTypes.includes(entry.areaType))
+			.reduce((stats, entry) => stats.add(Stats.fromProto(entry.unitStats)), equippedItem.calcStats(slot));
+
+		// Stats against a mob type count in full when any target is of it. With targets of several, the best one prices the item.
+		const statsByMobType = mobTypes.map(mobType =>
+			mobTypeStats.filter(entry => entry.mobTypes.includes(mobType)).reduce((stats, entry) => stats.add(Stats.fromProto(entry.unitStats)), itemStats),
+		);
+		const statsEP = Math.max(...[itemStats, ...statsByMobType].map(stats => stats.computeEP(epWeights, this.getEpChannels())));
 
 		// A random suffix item ranks at its best suffix, the one it equips with.
 		const bestSuffix = item.randomSuffixOptions.length ? this.getBestRandomSuffix(item) : null;
 		const suffixEP = bestSuffix ? this.computeRandomSuffixEP(bestSuffix, equippedItem.item.randPropPoints) : 0;
 
-		let ep = itemStats.computeEP(epWeights, this.getEpChannels()) + suffixEP;
+		let ep = statsEP + suffixEP;
 
 		// Weapon skill counts for each melee hand whose weapon uses it, at that hand's weight.
 		for (const { skill, value } of weaponSkills) {

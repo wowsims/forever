@@ -175,7 +175,7 @@ export class EquippedItem {
 		});
 	}
 
-	// The stats the item adds everywhere. Those it adds only in an area stay out, as they stay out of the sheet's totals.
+	// The stats the item adds everywhere. Those it adds only in an area or against a mob type stay out, as they stay out of the sheet's totals.
 	withDynamicStats() {
 		const item = this.item;
 		const scalingOptions = item.scalingOptions[0];

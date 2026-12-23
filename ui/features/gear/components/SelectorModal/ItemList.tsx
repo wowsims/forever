@@ -9,6 +9,7 @@ import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import { useUiStore } from '@sim/hooks/useUiStore';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import { getEligibleItemSlots } from '@sim/proto/items';
+import { encounterAreaTypes, encounterMobTypes } from '@sim/raid/encounter';
 import { subscribeSimField } from '@sim/state/subscriptions';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
 import { Button } from '@ui-kit/Button';
@@ -19,6 +20,8 @@ import { VirtualList } from '@ui-kit/VirtualList';
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
+import { useStore } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
 
 import { useFiltersMenuPlayerProps } from '../../hooks/useFiltersMenuPlayerProps';
 import { activeFilterCount, filtersMenuRows } from '../../model/active_filters';
@@ -156,6 +159,14 @@ export const ItemList = ({ tab, slot, itemSlots, equippedItem }: ItemListProps) 
 	const race = usePlayerStore('race');
 	const faction = player.getFaction();
 	const showEPValues = useUiStore('showEPValues');
+	const mobTypes = useStore(
+		sim.store,
+		useShallow(state => encounterMobTypes(state.encounter)),
+	);
+	const areaTypes = useStore(
+		sim.store,
+		useShallow(state => encounterAreaTypes(state.encounter)),
+	);
 
 	const isFavourited = useCallback((row: ItemDataFields<ItemListType>) => isItemFavourited(filters, label, row), [filters, label]);
 
@@ -197,9 +208,28 @@ export const ItemList = ({ tab, slot, itemSlots, equippedItem }: ItemListProps) 
 		// `player.filterEnchantData` reach `sim.getFilters()` internally, so a filter change has to
 		// rebuild this. Deleting it leaves correctness resting on `isFavourited` happening to close
 		// over `filters` too. `race` is named for the same reason:
-		// the faction filter follows the race unless the user picked a faction.
+		// the faction filter follows the race unless the user picked a faction. `mobTypes` and `areaTypes` are named because
+		// `computeEP` counts the stats an item adds against those mob types and in those areas.
 		// oxlint-disable-next-line react-hooks/exhaustive-deps
-	}, [itemData, player, sim, slot, itemSlots, equippedItem, label, phase, search, sortBy, sortDirection, computeEP, isFavourited, filters, race]);
+	}, [
+		itemData,
+		player,
+		sim,
+		slot,
+		itemSlots,
+		equippedItem,
+		label,
+		phase,
+		search,
+		sortBy,
+		sortDirection,
+		computeEP,
+		isFavourited,
+		filters,
+		race,
+		mobTypes,
+		areaTypes,
+	]);
 
 	const showEPOptions = slotSortsByEP(slot);
 	const equipped = equippedToItem(equippedItem);
