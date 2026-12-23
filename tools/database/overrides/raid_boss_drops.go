@@ -23,7 +23,7 @@ const (
 // An encounter preset can use the boss's zone before the loot is recorded here.
 // Loot coverage is incomplete for Sonya Darkhallow, Umbrinoth, Torment of the Sayaad and The Wild King. Sonya
 // Darkhallow's loot is the Cache of the Warden her death leaves, and Del'lynar Songwood's is his circlet and
-// Del'lynar's Effects.
+// Del'lynar's Effects. Nythus the Dreambound's is the Dreambound Cache his death leaves, listed under his NPC.
 var RaidBossDrops = []BossLoot{
 	{
 		Npc:  259913,
@@ -35,6 +35,7 @@ var RaidBossDrops = []BossLoot{
 			278685, // Armplates of Dominion
 			278913, // Umbrinoth's Heart
 			278915, // Pauldrons of Shattered Summits
+			278917, // Drape of the Black March
 			278922, // Legion Commander Mantle
 			278923, // Grips of Tortured Worlds
 			278924, // Mooncrusher Handguards
@@ -46,6 +47,8 @@ var RaidBossDrops = []BossLoot{
 			278985, // Felbrand
 			278986, // Defiance Waistcord
 			278988, // Legionmaster's Handgrips
+			278990, // Left Tusk of Umbrinoth
+			280573, // Right Tusk of Umbrinoth
 		},
 	},
 	{
@@ -188,15 +191,18 @@ var RaidBossDrops = []BossLoot{
 		Zone: barrowDeeps,
 		Items: []int32{
 			269027, // Sonya's Darkened Glaive
+			278944, // Waistguard of the Inexorable
 			278957, // Buriza-Do Kyanon
 			278976, // Footpads of Final Judgment
 			278977, // Nightwarden Bindings
+			278978, // Bracers of Unending Watch
 			278979, // Warden's Resolve
 			278980, // Hunter's Trophy
 			278981, // Signet of Darkhallow
 			279037, // Corrupted Leggings of the Warden
 			279038, // Corrupted Leggings of the Sentinel
 			279039, // Corrupted Leggings of the Harbinger
+			279503, // Talons of the Iron Raven
 		},
 	},
 	{
@@ -420,16 +426,22 @@ var RaidBossDrops = []BossLoot{
 		Name: "Nythus the Dreambound",
 		Zone: hyjalSummit,
 		Items: []int32{
+			266151, // Twisted Bough of the World Tree
 			278394, // Drake Root Pauldrons
 			278395, // Band of the Bound Wyrm
 			278405, // Despair's End
 			278408, // Chaps of Faded Reverie
 			278429, // Dreambound Husk
+			278441, // Dreamless Sky Epaulets
+			278444, // Boots of Emerald Lightning
+			278448, // Lucid Slumber Leggings
 			278452, // Warplate of Burden
+			278461, // Secare'alas, Edge of Shattering Skies
 			278464, // Gloves of Bitter Service
 			278473, // Sky-Shorn Bracers
 			278475, // Gorget of Remorse
 			278476, // Bark of the Scale
+			278507, // Dream Prison Shackles
 		},
 	},
 	{
