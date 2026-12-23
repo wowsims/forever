@@ -17,8 +17,8 @@ consumables:
   flask flask_of_supreme_power
   food lobster_stew
   conjured demonic_rune
-  mh_imbue shadow_oil
-  swap_mh_imbue frost_oil
+  mh_imbue elemental_sharpening_stone
+  swap_mh_imbue elemental_sharpening_stone
   explosive holy_hand_grenade_of_alterac
   extra r_o_i_d_s,
       goblin_sapper_charge,
