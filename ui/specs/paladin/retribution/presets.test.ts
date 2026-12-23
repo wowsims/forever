@@ -13,32 +13,31 @@ vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/work
 beforeAll(serveRealDatabase);
 
 describe('a Retribution build', () => {
-	it('turns item swap on with its swap set for Holy Shock and off for Unsealed Wrath', async () => {
+	it('fills the swap set for Holy Shock', async () => {
 		const { player, host } = await makeIndividualSim({ spec: Spec.SpecRetributionPaladin });
 
 		applyBuild(HolyShockBuild, host);
-		expect(player.itemSwapSettings.getEnableItemSwap()).toBe(true);
-		expect(player.itemSwapSettings.getItem(ItemSlot.ItemSlotMainHand)?.item.id).toBe(HolyShockItemSwap.itemSwap.items[ItemSlot.ItemSlotMainHand].id);
 
-		applyBuild(DefaultBuild, host);
-		expect(player.itemSwapSettings.getEnableItemSwap()).toBe(false);
+		expect(player.itemSwapSettings.getItem(ItemSlot.ItemSlotMainHand)?.item.id).toBe(HolyShockItemSwap.itemSwap.items[ItemSlot.ItemSlotMainHand].id);
 	});
 
-	it.each([DefaultBuild, HolyShockBuild])('leaves "in front of target" on and is active once $name loads', async build => {
+	it.each([DefaultBuild, HolyShockBuild])('turns item swap off, leaves "in front of target" on and is active once $name loads', async build => {
 		const { player, host } = await makeIndividualSim({ spec: Spec.SpecRetributionPaladin });
+		player.itemSwapSettings.setEnableItemSwap(true);
 		player.setInFrontOfTarget(true);
 
 		applyBuild(build, host);
 
+		expect(player.itemSwapSettings.getEnableItemSwap()).toBe(false);
 		expect(player.getInFrontOfTarget()).toBe(true);
 		expect(isBuildActive(build, host)).toBe(true);
 	});
 
-	it('is no longer active once item swap is turned off after Holy Shock loads', async () => {
+	it('is no longer active once item swap is turned on after Holy Shock loads', async () => {
 		const { player, host } = await makeIndividualSim({ spec: Spec.SpecRetributionPaladin });
 
 		applyBuild(HolyShockBuild, host);
-		player.itemSwapSettings.setEnableItemSwap(false);
+		player.itemSwapSettings.setEnableItemSwap(true);
 
 		expect(isBuildActive(HolyShockBuild, host)).toBe(false);
 	});
