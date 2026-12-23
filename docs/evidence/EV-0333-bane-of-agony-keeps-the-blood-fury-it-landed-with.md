@@ -14,7 +14,7 @@
   71346 from 2026-12-09 00:58 UTC, 71427 from 2026-12-14 18:41 UTC, 71542 from 2026-12-18 00:58 UTC). The logs are
   other players', so the hotfix each player ran is not recorded.
 - Date: 2026-11-30 to 2026-12-23
-- Pull request: #TBD
+- Pull request: #1798
 
 ## Method
 
