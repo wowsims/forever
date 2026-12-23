@@ -3,6 +3,7 @@ import { browserTracingIntegration, consoleLoggingIntegration, type ErrorEvent, 
 import { BUILD_INFO } from '@sim/constants/build_info';
 import { ARMORY_API_URL } from '@sim/constants/other';
 
+import { watchDatabaseDownloads } from './metrics';
 import { ENVIRONMENT, IS_NATIVE } from './sentry';
 
 // Public by design: it only lets a holder send events. sim/errorreport/errorreport.go holds the same one.
@@ -13,6 +14,13 @@ const DEPLOY_DSN = 'https://dfb57ea910a417b1c3a283552dab376a@o4512644922540032.i
 const dsn: string = import.meta.env.VITE_SENTRY_DSN ?? (ENVIRONMENT !== 'development' ? DEPLOY_DSN : '');
 
 const LABELS = { component: 'ui', runtime: IS_NATIVE ? 'native' : 'web' };
+
+// '/forever/warrior/dps/' -> 'warrior/dps', and '' on the landing page.
+const PAGE = location.pathname.slice(import.meta.env.BASE_URL.length).replace(/(^|\/)(index\.html)?$/, '');
+
+// The plan's metrics quota is too small for every page load. Crashes are rare, so each is counted.
+const SENDS_METRICS = ENVIRONMENT === 'development' || Math.random() < 0.05;
+const ALWAYS_SENT = ['sim.crash', 'sim.rerun'];
 
 // An Armory lookup names the character in its path, which `urlQueryParams: false` leaves in.
 const isArmoryUrl = (url: unknown) => !!ARMORY_API_URL && String(url).startsWith(ARMORY_API_URL);
@@ -48,13 +56,13 @@ const isForeign = ({ exception }: ErrorEvent) => {
 	return files.length > 0 && !isOurs(files.filter(file => !NO_FILE.includes(file ?? '')).pop());
 };
 
-const start = (dsn: string) =>
+const start = (dsn: string) => {
 	init({
 		dsn,
 		environment: ENVIRONMENT,
 		release: BUILD_INFO.commit || undefined,
-		// Errors carry the tags. Spans and logs carry only the attributes.
-		initialScope: { tags: LABELS, attributes: LABELS, contexts: { device: { processor_count: navigator.hardwareConcurrency } } },
+		// Errors carry the tags. Spans, logs and metrics carry only the attributes.
+		initialScope: { tags: LABELS, attributes: { ...LABELS, page: PAGE }, contexts: { device: { processor_count: navigator.hardwareConcurrency } } },
 		// A sim link holds the whole setup in the URL's hash. `urlQueryParams: false` drops the query and the hash from
 		// every URL the SDK collects, for events, breadcrumbs, spans and logs.
 		dataCollection: { userInfo: false, cookies: false, httpBodies: [], urlQueryParams: false },
@@ -69,6 +77,7 @@ const start = (dsn: string) =>
 		ignoreErrors: [USER_ERROR, WALLET_ERROR, ...(IS_NATIVE ? [/^(Failed to fetch|NetworkError when attempting|Load failed)/] : [])],
 		// `ignoreErrors` reads events only.
 		beforeSendLog: log => (String(log.message).includes(USER_ERROR) ? null : log),
+		beforeSendMetric: metric => (SENDS_METRICS || ALWAYS_SENT.includes(metric.name) ? metric : null),
 		beforeBreadcrumb: crumb => (isArmoryUrl(crumb.data?.url) || crumb.message?.includes(USER_ERROR) ? null : crumb),
 		// The default rewrites the message of a failed fetch, which the page shows.
 		enhanceFetchErrorMessages: 'report-only',
@@ -82,6 +91,8 @@ const start = (dsn: string) =>
 		// Unset, every same-origin request gets trace headers.
 		tracePropagationTargets: [],
 	});
+	watchDatabaseDownloads();
+};
 
 // The user turns the binary's reporting off with DO_NOT_TRACK or SENTRY_DSN, which only its server can read, so the
 // page asks before it sends anything.

@@ -349,15 +349,19 @@ func (s *server) handleAsyncAPI(w http.ResponseWriter, r *http.Request) {
 
 	reporter := make(chan *proto.ProgressMetrics, 100)
 	requestId := r.URL.Query().Get("requestId")
+	ended := errorreport.StartRun(endpoint, msg)
 	handler.handle(msg, reporter, requestId)
 
 	// Generate a new async simulation
 	simProgress := s.addNewSim()
-	simProgress.request = func() googleProto.Message {
-		// Parts of the run may still use msg.
-		sent := handler.msg()
-		googleProto.Unmarshal(body, sent)
-		return sent
+	simProgress.ended = func(outcome *proto.ErrorOutcome, iterations int32) {
+		ended(outcome, iterations)
+		if outcome != nil {
+			// Parts of the run may still use msg.
+			sent := handler.msg()
+			googleProto.Unmarshal(body, sent)
+			errorreport.SimError(outcome, sent)
+		}
 	}
 	go s.drainAsync(simProgress, reporter, requestId, asyncProgressPollTimeout)
 
@@ -425,9 +429,7 @@ func (s *server) drainAsync(simProgress *asyncProgress, reporter chan *proto.Pro
 			silence.Reset(asyncProgressSilenceTimeout)
 			simProgress.latestProgress.Store(progMetric)
 			if core.IsFinalProgress(progMetric) {
-				if outcome := finalError(progMetric); outcome != nil {
-					errorreport.SimError(outcome, simProgress.request())
-				}
+				simProgress.ended(finalError(progMetric), progMetric.FinalRaidResult.GetIterationsDone())
 				// What is left is a poll reading the final progress, or the poll check dropping it a timeout and a
 				// tenth from now, as a page gone quiet gets after an abort.
 				reporter = nil
@@ -840,7 +842,17 @@ func handleAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	ended := errorreport.StartRun(endpoint, msg)
 	result := handler.handle(msg)
+	switch run := result.(type) {
+	case *proto.RaidSimResult:
+		ended(run.Error, run.IterationsDone)
+	case *proto.StatWeightsResult:
+		// /statWeightCompute answers with one too, but runs no sim.
+		if endpoint == "/statWeights" {
+			ended(run.Error, 0)
+		}
+	}
 	if failed, ok := result.(interface{ GetError() *proto.ErrorOutcome }); ok {
 		errorreport.SimError(failed.GetError(), msg)
 	} else if stats, ok := result.(*proto.ComputeStatsResult); ok && stats.ErrorResult != "" {
