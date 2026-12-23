@@ -5,16 +5,15 @@ import { ConnectedMultiComboBox } from '@features/inputs/components/ConnectedMul
 import { AreaType } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { useSim } from '@sim/context/SimHostContext';
+import { useEncounterAreaTypes, useEncounterStore } from '@sim/hooks/useEncounterStore';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
-import { encounterAreaTypes, isTerrain, SEASONS, TIMES_OF_DAY } from '@sim/raid/encounter';
+import { isTerrain, SEASONS, TIMES_OF_DAY } from '@sim/raid/encounter';
 import { FieldGrid } from '@ui-kit/FieldGrid';
 import { FieldSection } from '@ui-kit/FieldSection';
 import { Pill } from '@ui-kit/Pill';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import clsx from 'clsx';
 import { type ReactNode, useId, useMemo } from 'react';
-import { useStore } from 'zustand';
-import { useShallow } from 'zustand/react/shallow';
 
 import { type ConditionBonus, conditionBonuses, zoneConsumables } from '../../model/condition_bonuses';
 import { AreaTypesPicker } from './AreaTypesPicker';
@@ -60,12 +59,9 @@ const CountedField = ({ bonuses, inline = false, children }: CountedFieldProps) 
 export const EncounterConditions = () => {
 	const sim = useSim();
 	const encounter = sim.encounter;
-	const targets = useStore(sim.store, state => state.encounter.targets);
-	const areaTypes = useStore(
-		sim.store,
-		useShallow(state => encounterAreaTypes(state.encounter)),
-	);
-	const zoneId = useStore(sim.store, state => state.encounter.zoneId);
+	const targets = useEncounterStore('targets');
+	const areaTypes = useEncounterAreaTypes();
+	const zoneId = useEncounterStore('zoneId');
 	const currentStats = usePlayerStore('currentStats');
 	const gear = usePlayerStore('gear');
 	const consumes = usePlayerStore('consumables');

@@ -3,13 +3,13 @@ import type { UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { SortDirection } from '@sim/constants/other';
 import { useSimHost } from '@sim/context/SimHostContext';
+import { useEncounterAreaTypes, useEncounterMobTypes } from '@sim/hooks/useEncounterStore';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { useSimStore } from '@sim/hooks/useSimStore';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import { useUiStore } from '@sim/hooks/useUiStore';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import { getEligibleItemSlots } from '@sim/proto/items';
-import { encounterAreaTypes, encounterMobTypes } from '@sim/raid/encounter';
 import { subscribeSimField } from '@sim/state/subscriptions';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
 import { Button } from '@ui-kit/Button';
@@ -20,8 +20,6 @@ import { VirtualList } from '@ui-kit/VirtualList';
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
-import { useStore } from 'zustand';
-import { useShallow } from 'zustand/react/shallow';
 
 import { useFiltersMenuPlayerProps } from '../../hooks/useFiltersMenuPlayerProps';
 import { activeFilterCount, filtersMenuRows } from '../../model/active_filters';
@@ -159,14 +157,8 @@ export const ItemList = ({ tab, slot, itemSlots, equippedItem }: ItemListProps) 
 	const race = usePlayerStore('race');
 	const faction = player.getFaction();
 	const showEPValues = useUiStore('showEPValues');
-	const mobTypes = useStore(
-		sim.store,
-		useShallow(state => encounterMobTypes(state.encounter)),
-	);
-	const areaTypes = useStore(
-		sim.store,
-		useShallow(state => encounterAreaTypes(state.encounter)),
-	);
+	const mobTypes = useEncounterMobTypes();
+	const areaTypes = useEncounterAreaTypes();
 
 	const isFavourited = useCallback((row: ItemDataFields<ItemListType>) => isItemFavourited(filters, label, row), [filters, label]);
 
