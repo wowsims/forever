@@ -97,8 +97,6 @@ func cloudDamageSpell(character *core.Character, itemID int32, row, cloud, damag
 
 // An explosive used from the bar: the damage its on-use spell deals, on the item's cooldown and the
 // category cooldown every explosive shares.
-//
-// Throwing one leaves the melee swing timer running (EV-0088).
 func NewSpellDataExplosive(itemID int32) {
 	core.NewSpellDataConsumableEffect(itemID, func(agent core.Agent) {
 		character := agent.GetCharacter()
@@ -111,7 +109,7 @@ func NewSpellDataExplosive(itemID int32) {
 			row := spelldata.MustFind(itemEffect.BuffId)
 			config := consumableDamageSpell(character, itemID, row)
 			config.ActionID = core.ActionID{ItemID: itemID}
-			config.Flags |= core.SpellFlagExplosive | core.SpellFlagKeepsSwingTimer
+			config.Flags |= core.SpellFlagExplosive
 			config.Cast = ConsumableCast(character, itemEffect, row)
 			if config.Cast.DefaultCast.CastTime > 0 {
 				config.Flags |= core.SpellFlagDropsQueuedSwing

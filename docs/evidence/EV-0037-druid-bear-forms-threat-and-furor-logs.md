@@ -1,6 +1,6 @@
 # EV-0037: Bear form health and armor, Faerie Fire and Lacerate threat, bear rage, Furor and the swing timer, druid logs of levels 25 to 60
 
-- Claim: the bear forms' health is flat and follows the level, Bear Form's 180% and Dire Bear Form's 360% armor apply once to the items' armor and leave the armor from Agility and buffs whole, Faerie Fire's threat rule holds at the level 60 rank, a Lacerate hit or tick takes the threat multiplier of the form the druid is in when it lands, a bear's white hit takes the two-hander rage factor, Furor 5/5 and 0/5 restore Cat Form energy on every entry, and an instant cast leaves the swing timer running.
+- Claim: the bear forms' health is flat and follows the level, Bear Form's 180% and Dire Bear Form's 360% armor apply once to the items' armor and leave the armor from Agility and buffs whole, Faerie Fire's threat rule holds at the level 60 rank, a Lacerate hit or tick takes the threat multiplier of the form the druid is in when it lands, a bear's white hit takes the two-hander rage factor, Furor 5/5 and 0/5 restore Cat Form energy on every entry, and Faerie Fire leaves the swing timer running.
 - Sources: two sets of logs (combat logs, StatLedger and ThreatLog). Source A is a druid at level 36 in two sessions, with a two-handed mace and then a dagger, and Furor at 0/5, 1/5 and 5/5. Source B is a Tauren feral druid levelled from 25 to 60 without Furor, with StatLedger and ThreatLog all the way and combat logs at levels 52 to 56 including a Sunken Temple run.
 - Game build: 1.60.1; no build number recorded
 - Date: source A 2026-11-12 and 2026-11-13; source B 2026-11-06 to 2026-11-13
@@ -17,7 +17,7 @@ In source A, 15 of 17 clean hits with a two-handed mace (Defender of Dalaran) ga
 included. The crits of those hits gave 22.5. With a dagger (Poniard), 12 clean hits gave 11.2 to 11.3 and 3 crits
 22.4 to 22.5.
 
-## An instant cast leaves the swing timer running (Faerie Fire)
+## Faerie Fire leaves the swing timer running
 
 In source A, under a 15% haste buff, 7 of 7 casts between Bear Form swings left gaps of 2.09 to 2.22 s. The gap
 without a cast is 2.18 s.

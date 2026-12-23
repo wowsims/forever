@@ -822,3 +822,36 @@ func TestOilOfImmolationBurnsEveryEnemyAroundItsUser(t *testing.T) {
 		t.Errorf("the oil ticked %d times on a target the user stepped %v yd away from, want none", hits-int32(ticks), user.DistanceFromTarget)
 	}
 }
+
+// Using the Oil (11350) or a healing potion (17534) restarts the swing timer, and Greater Stoneshield (17540) leaves it running.
+func TestConsumablesRestartTheSwingTimerAsTheirSpellsState(t *testing.T) {
+	for _, c := range []struct {
+		id, spellID int32
+		resets      bool
+	}{{993040, 11350, true}, {993041, 17534, true}, {993042, 17540, false}} {
+		core.AddToDatabase(&proto.SimDatabase{Consumables: []*proto.Consumable{{Id: c.id, Name: "Test Consumable",
+			Type: other, ItemEffects: []*proto.ItemEffect{testOnUse(c.spellID, 0, 4, 10000)}}}})
+		NewSpellDataOnUseConsumable(c.id)
+		player := shaman("Drinker", nil)
+		player.Consumables = &proto.ConsumesSpec{ExtraIds: []int32{c.id}}
+		sim := newAuraSim(player)
+		user := auraTesterAt(sim, 0)
+
+		user.AutoAttacks.EnableAutoSwing(sim)
+		stepPast(t, sim, sim.CurrentTime+time.Second)
+		want := user.AutoAttacks.MainhandSwingAt()
+		if want <= sim.CurrentTime {
+			t.Fatalf("no swing is underway at %v", sim.CurrentTime)
+		}
+		if c.resets {
+			want = sim.CurrentTime + user.AutoAttacks.MainhandSwingSpeed()
+		}
+		spell := user.GetSpell(core.ActionID{ItemID: c.id})
+		if spell == nil || !spell.Cast(sim, sim.Encounter.ActiveTargetUnits[0]) {
+			t.Fatalf("the consumable casting %d could not be used", c.spellID)
+		}
+		if got := user.AutoAttacks.MainhandSwingAt(); got != want {
+			t.Errorf("after %d the next swing is due at %v, want %v", c.spellID, got, want)
+		}
+	}
+}
