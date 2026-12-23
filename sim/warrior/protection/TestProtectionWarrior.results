@@ -912,10 +912,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EidolonTalisman-18340"
  value: {
-  dps: 571.77805
-  tps: 1919.88809
-  dtps: 350.92076
-  hps: 46.34764
+  dps: 568.90687
+  tps: 1911.16367
+  dtps: 352.60485
+  hps: 46.04236
  }
 }
 dps_results: {
@@ -1740,10 +1740,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-InfernalLasso-219345"
  value: {
-  dps: 576.97491
-  tps: 1934.50907
-  dtps: 355.13072
-  hps: 46.88625
+  dps: 567.65781
+  tps: 1904.93214
+  dtps: 358.26858
+  hps: 46.59792
  }
 }
 dps_results: {
@@ -2433,10 +2433,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-SerpentbaneCrown-274609"
  value: {
-  dps: 546.35694
-  tps: 1833.73176
-  dtps: 357.57538
-  hps: 45.78681
+  dps: 545.34811
+  tps: 1828.58413
+  dtps: 358.10493
+  hps: 45.77597
  }
 }
 dps_results: {

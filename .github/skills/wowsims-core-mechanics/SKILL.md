@@ -45,6 +45,10 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
 - **`CallbackOnCastComplete` carries no result**, so `Outcome` and `RequireDamageDealt` are never read and no manager
   rolls (`aura_helpers.go`). A proc off the cast's hit roll uses `CallbackOnCastResult` (`spell_result.go`). Prove an
   order at runtime: `wowsims-testing` `## Proving a claim at runtime`.
+- **A cast restarts the melee swing timer only where its spell says so** (EV-0334): `KeepsCombatTimers` and
+  `InstantResetsCombatTimers` in `sim/core/spelldata/attributes.go` set the two flags `cast.go` reads. The main hand
+  waits a full swing, the off hand half of one. A hand-built `SpellConfig` restarts it on a hardcast and never on an
+  instant, unless it sets the flags itself.
 
 ## What a cast uses
 

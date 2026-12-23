@@ -1265,9 +1265,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-InfernalLasso-219345"
  value: {
-  dps: 863.87955
-  tps: 637.16652
-  hps: 44.97056
+  dps: 869.59773
+  tps: 641.21798
+  hps: 44.91972
  }
 }
 dps_results: {
