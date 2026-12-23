@@ -43,7 +43,7 @@ export const P1UnsealedWrathGearPreset = PresetUtils.makePresetGear('P1 BiS', P1
 // The Manual Crowd Pummeler, which the Holy Shock APL equips before the pull and swaps back in when its cooldown is nearly up.
 export const HolyShockItemSwap = PresetUtils.makePresetItemSwapGear('Holy Shock', HolyShockItemSwapGear);
 
-// Simmed on each build's gear set, talents and consumables, which reach the 8% melee hit cap or pass it. More hit adds
+// Simmed on the build's gear set, talents and consumables, which reach the 8% melee hit cap or pass it. More hit adds
 // only spell hit there, so the hit weights come from a run 2% under the cap and the other weights from the set itself.
 export const HolyShockEpWeights = PresetUtils.makePresetEpWeights(
 	'Holy Shock',
@@ -71,28 +71,30 @@ export const HolyShockEpWeights = PresetUtils.makePresetEpWeights(
 	),
 );
 
+// Simmed on the P1 BiS gear set with the build's talents and consumables.
 export const UnsealedWrathEpWeights = PresetUtils.makePresetEpWeights(
 	'Unsealed Wrath',
 	Stats.fromMap(
 		{
 			[Stat.StatStrength]: 2.4,
-			[Stat.StatAgility]: 1.91,
-			[Stat.StatIntellect]: 1.48,
-			[Stat.StatSpellDamage]: 1.95,
-			[Stat.StatHolyDamage]: 1.59,
-			[Stat.StatSpellPiercing]: 0.66,
+			[Stat.StatAgility]: 1.79,
+			[Stat.StatIntellect]: 1.11,
+			[Stat.StatSpellDamage]: 1.46,
+			[Stat.StatHolyDamage]: 1.46,
+			[Stat.StatSpellPiercing]: 0.17,
 			[Stat.StatAttackPower]: 1,
-			[Stat.StatHitRating]: 7.76,
-			[Stat.StatCritRating]: 2.74,
-			[Stat.StatHasteRating]: 3.53,
-			[Stat.StatArmorPenetration]: 0.23,
-			[Stat.StatExpertiseRating]: 5.45,
-			[Stat.StatMP5]: 0.01,
+			[Stat.StatHitRating]: 6.726,
+			[Stat.StatCritRating]: 2.458,
+			[Stat.StatHasteRating]: 2.067,
+			[Stat.StatArmorPenetration]: 0.25,
+			[Stat.StatExpertiseRating]: 5.341,
+			[Stat.StatMP5]: 0.03,
 		},
 		{
-			[PseudoStat.PseudoStatMainHandDps]: 14.14,
-			[PseudoStat.PseudoStatSchoolHitPercentHoly]: 0.51 * Mechanics.HIT_RATING_PER_HIT_PERCENT,
-			[PseudoStat.PseudoStatRangedHitPercent]: 0.25 * Mechanics.HIT_RATING_PER_HIT_PERCENT,
+			[PseudoStat.PseudoStatMainHandDps]: 14.25,
+			[PseudoStat.PseudoStatMainHandWeaponSkill]: 31.7,
+			[PseudoStat.PseudoStatSchoolHitPercentHoly]: 0.393 * Mechanics.HIT_RATING_PER_HIT_PERCENT,
+			[PseudoStat.PseudoStatRangedHitPercent]: 0.189 * Mechanics.HIT_RATING_PER_HIT_PERCENT,
 		},
 	),
 );
