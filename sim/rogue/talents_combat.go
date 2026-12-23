@@ -172,7 +172,7 @@ func (rogue *Rogue) registerBladeFlurry() {
 	// TODO: Ingame test needed: the logged copies land below that, a loss the sim does not model (EV-0233).
 	var curDmg float64
 	bfHit := rogue.GetOrRegisterSpell(core.SpellConfig{
-		ActionID:    core.ActionID{SpellID: 22482},
+		ActionID:    core.ActionID{SpellID: 1230700},
 		SpellSchool: core.SpellSchoolPhysical,
 		ProcMask:    core.ProcMaskEmpty, // No proc mask, so it won't proc itself.
 		Flags:       core.SpellFlagIgnoreModifiers | core.SpellFlagPhysicalSchoolDamage | core.SpellFlagMeleeMetrics | core.SpellFlagPassiveSpell | core.SpellFlagNoOnCastComplete,
