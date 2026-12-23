@@ -80,7 +80,7 @@
     "wowsims-spec-implementation": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "77b583f666e2203e535a396d6e8560583bf2c2450b3c616fc1e83279228918b3"
+      "computedHash": "9e8e1d84fa3e749ed80a7847d22579a60800d165f77207e8725f849b3d94cbff"
     },
     "wowsims-spell-store": {
       "source": "./.github/skills",

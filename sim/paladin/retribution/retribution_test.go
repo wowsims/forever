@@ -27,18 +27,19 @@ func BenchmarkRetribution(b *testing.B) {
 }
 
 func shockadinSuite() core.CharacterSuiteConfig {
+	build := buildPlayer("holy_shock")
 	return core.CharacterSuiteConfig{
 		Class:            proto.Class_ClassPaladin,
 		Race:             proto.Race_RaceUndead,
 		OtherRaces:       []proto.Race{proto.Race_RaceHuman},
 		SpecOptions:      core.SpecOptionsCombo{Label: "HolyShock", SpecOptions: DefaultSpecOptions},
 		StartingDistance: 25,
-		Consumables:      buildConsumables("holy_shock"),
+		Consumables:      build.GetConsumables(),
 		Profession1:      proto.Profession_Engineering,
 		Profession2:      proto.Profession_Blacksmithing,
 		GearSet:          core.GetGearSet("../../../ui/specs/paladin/retribution/gear_sets", "holy_shock"),
 		ItemSwapSet:      core.GetItemSwapGearSet("../../../ui/specs/paladin/retribution/gear_sets", "holy_shock_item_swap"),
-		Talents:          HolyShockTalents,
+		Talents:          build.GetTalentsString(),
 		Rotation:         core.GetAplRotation("../../../ui/specs/paladin/retribution/apls", "holy_shock"),
 		ItemFilter: core.ItemFilter{
 			WeaponTypes: []proto.WeaponType{
@@ -69,7 +70,7 @@ func retributionSuite() core.CharacterSuiteConfig {
 		OtherRaces:       []proto.Race{proto.Race_RaceHuman},
 		SpecOptions:      core.SpecOptionsCombo{Label: "Default", SpecOptions: DefaultSpecOptions},
 		StartingDistance: 25,
-		Consumables:      buildConsumables("unsealed_wrath"),
+		Consumables:      buildPlayer("unsealed_wrath").GetConsumables(),
 		Profession1:      proto.Profession_Engineering,
 		Profession2:      proto.Profession_Blacksmithing,
 		GearSet:          core.GetGearSet("../../../ui/specs/paladin/retribution/gear_sets", "default"),
@@ -102,14 +103,13 @@ var DefaultSpecOptions = &proto.Player_RetributionPaladin{
 	},
 }
 
-var HolyShockTalents = "05025210221001--0523330110130035"
 var UnsealedWrathTalents = "050250002-501-05233011201301351"
 
-// The consumables a preset build states.
-func buildConsumables(build string) *proto.ConsumesSpec {
+// The player a preset build states.
+func buildPlayer(build string) *proto.Player {
 	f, err := siml.ReadFile("../../../ui/specs/paladin/retribution/builds/" + build + ".siml")
 	if err != nil {
 		panic(err)
 	}
-	return f.Settings.GetPlayer().GetConsumables()
+	return f.Settings.GetPlayer()
 }
