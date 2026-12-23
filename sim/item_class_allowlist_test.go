@@ -95,6 +95,7 @@ func TestClassRestrictedOnUseRegistersOnlyForItsClass(t *testing.T) {
 
 // Most relics state no class allowlist, and their effects read the class they are made for.
 func TestRelicOfAnotherClassHasNoEffect(t *testing.T) {
+	bare := wearing(warrior(), proto.ItemSlot_ItemSlotRanged, 0)
 	relics := 0
 	for _, item := range database.Load().Items {
 		switch item.RangedWeaponType {
@@ -109,7 +110,10 @@ func TestRelicOfAnotherClassHasNoEffect(t *testing.T) {
 					t.Errorf("a warrior wearing item %d: %v", item.Id, err)
 				}
 			}()
-			wearing(warrior(), proto.ItemSlot_ItemSlotRanged, item.Id)
+			worn := wearing(warrior(), proto.ItemSlot_ItemSlotRanged, item.Id)
+			if len(worn.GetAuras()) != len(bare.GetAuras()) || len(worn.Spellbook) != len(bare.Spellbook) {
+				t.Errorf("a warrior wearing item %d has its effect", item.Id)
+			}
 		})
 	}
 	if relics == 0 {

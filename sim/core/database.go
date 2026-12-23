@@ -249,15 +249,20 @@ func ItemFromProto(pData *proto.SimItem) Item {
 	}
 }
 
-// Most relics state no class allowlist, and the effect of another class's relic fails to build, so a relic's type is
-// checked too.
-func (item *Item) UsableBy(class proto.Class) bool {
+func (item *Item) isRelic() bool {
 	switch item.RangedWeaponType {
 	case proto.RangedWeaponType_RangedWeaponTypeIdol, proto.RangedWeaponType_RangedWeaponTypeLibram,
 		proto.RangedWeaponType_RangedWeaponTypeTotem, proto.RangedWeaponType_RangedWeaponTypeSigil:
-		if !slices.Contains(ClassRangedWeaponTypeCapabilities[class], item.RangedWeaponType) {
-			return false
-		}
+		return true
+	}
+	return false
+}
+
+// Whether the class can use the item. Most relics state no class allowlist, and the effects of some panic on another
+// class.
+func (item *Item) UsableBy(class proto.Class) bool {
+	if item.isRelic() && !slices.Contains(ClassRangedWeaponTypeCapabilities[class], item.RangedWeaponType) {
+		return false
 	}
 	return len(item.ClassAllowlist) == 0 || slices.Contains(item.ClassAllowlist, class)
 }
