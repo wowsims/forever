@@ -1,7 +1,8 @@
-// A browser's page translation puts a <font> with the translated text in front of a text node and takes the node out.
-// React keeps the node: moving or removing it throws, which unmounts the page, and a new value never shows. So the node
-// goes back in its <font>'s place before React moves or removes it and once React changes its text, and the browser
-// translates it again.
+// A browser's page translation puts an element with the translated text in the place of a text node: Chrome a <font>,
+// Yandex a <ya-tr-span>. React keeps the node: moving or removing it throws, which unmounts the page, and a new value
+// never shows. So the node goes back in that element's place before React moves or removes it and once React changes its
+// text, and the browser translates it again.
+const TRANSLATIONS = ['FONT', 'YA-TR-SPAN'];
 const translations = new WeakMap<Node, ChildNode>();
 
 const restore = (node: Node | null) => {
@@ -16,9 +17,9 @@ const textChanges = new MutationObserver(records => records.forEach(({ target })
 new MutationObserver(records => {
 	for (const { addedNodes, removedNodes, previousSibling } of records) {
 		const translation = addedNodes[0] ?? previousSibling;
-		if (translation?.nodeName !== 'FONT') continue;
+		if (!TRANSLATIONS.includes(translation?.nodeName ?? '')) continue;
 		for (const node of removedNodes) {
-			// A text React moves away from behind a <font> is also removed, and that <font> is its neighbour's.
+			// A text React moves away from behind a translation is also removed, and that translation is its neighbour's.
 			const moved = node.parentNode && !translation.contains(node);
 			if (node.nodeType !== Node.TEXT_NODE || moved) continue;
 			translations.set(node, translation as ChildNode);
@@ -27,9 +28,10 @@ new MutationObserver(records => {
 	}
 }).observe(document, { childList: true, subtree: true });
 
-// Another translator can take a node out in a way the observer above does not know. Nothing here renders a <font>, so
-// one on the page means a translator is at work. Elsewhere the call throws as it should.
-const isLost = (node: Node, parent: Node) => node.parentNode !== parent && !!document.querySelector('font');
+// Another translator takes nodes out in a way the observer above does not know: Safari joins the texts next to each other
+// and leaves no element of its own. Only a translator or an extension takes a text out. An element can be lost through a
+// mistake of ours, so that throws as it should, unless a translation is on the page.
+const isLost = (node: Node, parent: Node) => node.parentNode !== parent && (node.nodeType === Node.TEXT_NODE || !!document.querySelector(TRANSLATIONS.join()));
 
 const { appendChild, insertBefore, removeChild } = Node.prototype;
 
@@ -39,7 +41,7 @@ Node.prototype.appendChild = function <T extends Node>(this: Node, node: T): T {
 };
 
 Node.prototype.insertBefore = function <T extends Node>(this: Node, node: T, before: Node | null): T {
-	// A translator that undoes its work puts the text in front of its <font>.
+	// A translator that undoes its work puts the text in front of its translation.
 	if (translations.get(node) !== before) restore(node);
 	restore(before);
 	return insertBefore.call(this, node, before && isLost(before, this) ? null : before) as T;

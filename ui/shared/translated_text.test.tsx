@@ -4,17 +4,34 @@ import { render } from '@testing-library/react';
 import { Fragment } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-// What Google Translate does to each text node: the translation goes in front of it, in a later step it goes out.
-const translate = async (root: Element) => {
+const textsIn = (root: Element) => {
 	const texts: Text[] = [];
 	const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
 	while (walker.nextNode()) texts.push(walker.currentNode as Text);
+	return texts;
+};
+
+// What Google Translate does to each text node: the translation goes in front of it, in a later step it goes out.
+const google = async (root: Element) => {
+	const texts = textsIn(root);
 	for (const text of texts) {
 		const font = document.createElement('font');
 		font.textContent = `[${text.data}]`;
 		text.before(font);
 	}
 	for (const text of texts) text.remove();
+	await settle();
+};
+
+// Yandex writes the translation into each text node, then puts its element in the node's place.
+const yandex = async (root: Element) => {
+	const texts = textsIn(root).filter(text => text.parentNode?.nodeName !== 'YA-TR-SPAN');
+	for (const text of texts) text.data = `[${text.data}]`;
+	for (const text of texts) {
+		const span = document.createElement('ya-tr-span');
+		span.textContent = text.data;
+		text.replaceWith(span);
+	}
 	await settle();
 };
 
@@ -27,7 +44,10 @@ const Dps = ({ dps, label }: { dps: number; label?: boolean }) => (
 	</p>
 );
 
-describe('a page the browser translates', () => {
+describe.each([
+	['Google', google],
+	['Yandex', yandex],
+])('a page %s translates', (_, translate) => {
 	it('shows a value that changes after the translation', async () => {
 		const { container, rerender } = render(<Dps dps={1500} />);
 		await translate(container);
@@ -98,27 +118,36 @@ describe('a page the browser translates', () => {
 		await translate(container);
 
 		rerender(<Dps dps={1500} label />);
-		expect(container.textContent).toBe('Damage: 1500[ DPS]');
+		// Yandex has written its translation into the text that comes back.
+		expect(container.textContent).toMatch(/^Damage: \[?1500\]?\[ DPS\]$/);
 	});
 });
 
 describe('a node that is not where it is expected', () => {
 	afterEach(() => document.body.replaceChildren());
 
+	it('is no error when Safari joined the texts next to each other', () => {
+		const { container, rerender } = render(<Dps dps={1500} label />);
+		container.querySelector('p')!.replaceChildren('[Damage: 1500 DPS]');
+
+		expect(() => rerender(<Dps dps={1500} />)).not.toThrow();
+		expect(() => rerender(<Dps dps={1500} label />)).not.toThrow();
+	});
+
 	it('is no error on a page some other translator changed', () => {
 		const parent = document.createElement('p');
 		document.body.append(parent, document.createElement('font'));
 		const added = document.createElement('b');
 
-		expect(() => parent.removeChild(document.createTextNode('gone'))).not.toThrow();
-		parent.insertBefore(added, document.createTextNode('gone'));
+		expect(() => parent.removeChild(document.createElement('i'))).not.toThrow();
+		parent.insertBefore(added, document.createElement('i'));
 		expect(parent.lastChild).toBe(added);
 	});
 
-	it('is an error on any other page', () => {
+	it('is an error when it is an element of a page nothing translates', () => {
 		const parent = document.createElement('p');
 
-		expect(() => parent.removeChild(document.createTextNode('gone'))).toThrow();
-		expect(() => parent.insertBefore(document.createElement('b'), document.createTextNode('gone'))).toThrow();
+		expect(() => parent.removeChild(document.createElement('i'))).toThrow();
+		expect(() => parent.insertBefore(document.createElement('b'), document.createElement('i'))).toThrow();
 	});
 });
