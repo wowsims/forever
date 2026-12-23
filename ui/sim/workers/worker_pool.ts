@@ -40,6 +40,7 @@ import { SimlParseRequest, SimlParseResult, SimlPrintRequest, SimlPrintResult } 
 import i18n from '@i18n/config';
 import { AsyncSimRequest, SimRequest, WorkerReceiveMessage, WorkerSendMessage } from '@worker/types';
 
+import { countSimCrash, countSimRerun } from '../../tracking/metrics';
 import { REPO_NAME } from '../constants/other';
 import { isPrecisionRun, simMaxIterations } from '../settings/precision';
 import { SimSignals } from '../sim_signal_manager';
@@ -112,6 +113,7 @@ const retryAfterCrash = async <T>(name: SimRequest, run: () => Promise<T>, signa
 		if (!(error instanceof SimCrash) || signals?.abort.isTriggered()) throw error;
 		const result = await run();
 		console.warn(`${name} ran again after a sim crash.`);
+		countSimRerun(name);
 		return result;
 	}
 };
@@ -545,6 +547,7 @@ class SimWorker {
 		this.taskIdsToPromiseFuncs = {};
 		for (const id of Object.keys(this.simTasksRunning)) delete this.simTasksRunning[id];
 		this.terminateWorker();
+		countSimCrash();
 		this.log(`Restarted: ${reason}`);
 		if (!this.shouldDestroy) this.setupWorker();
 		for (const [id, [, reject]] of waiting) {

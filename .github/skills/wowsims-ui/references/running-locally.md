@@ -89,6 +89,26 @@ The report of a crashed sim has the setup attached. A page attaches `setup.json`
 was made. **Import > JSON** loads it. A binary attaches `request.json`, the request that crashed. For a Batch run it is
 the base request, without the candidates. If the file is a `RaidSimRequest`, `wowsimcli sim --infile` runs it.
 
+## Metrics
+
+Sentry charts these under **Explore > Metrics**:
+
+| Metric                | Attributes         | What it is                                                                  |
+| --------------------- | ------------------ | --------------------------------------------------------------------------- |
+| `database.download`   | `file`, `cached`   | how long a file under `assets/database/` took; `cached`: the browser had it |
+| `database.ready`      |                    | page load start to a database the sim can use                               |
+| `sim.duration`        | `kind`, `outcome`  | a finished run of the page: Simulate, Batch, stat weights or stat sweep     |
+| `sim.speed`           |                    | iterations per second of a Simulate run                                     |
+| `sim.crash`           |                    | a sim worker that crashed                                                   |
+| `sim.rerun`           | `request`          | a request a second worker answered after a crash                            |
+| `server.sim.duration` | `endpoint`, `spec` | a run of the downloaded sim's server, for its page or for a script          |
+| `server.sim.speed`    | `endpoint`, `spec` | iterations per second of such a run                                         |
+
+The page's metrics, and its spans and logs, carry `page` (`warrior/dps`) and `runtime` (`web` or `native`).
+`server.sim.duration` has an `outcome` too. One page load in twenty and one server metric in twenty is sent, so a
+count shows a twentieth of the runs. `sim.crash` and `sim.rerun` are always sent. `ui/tracking/metrics.ts` and
+`sim/errorreport/run.go` send them.
+
 ## Running real sims
 
 The Go host serves `dist/forever` from disk and answers the worker's sim requests natively, so stats, Simulate,

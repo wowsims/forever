@@ -349,10 +349,12 @@ func (s *server) handleAsyncAPI(w http.ResponseWriter, r *http.Request) {
 
 	reporter := make(chan *proto.ProgressMetrics, 100)
 	requestId := r.URL.Query().Get("requestId")
+	ended := errorreport.StartRun(endpoint, msg)
 	handler.handle(msg, reporter, requestId)
 
 	// Generate a new async simulation
 	simProgress := s.addNewSim()
+	simProgress.ended = ended
 	simProgress.request = func() googleProto.Message {
 		// Parts of the run may still use msg.
 		sent := handler.msg()
@@ -425,7 +427,9 @@ func (s *server) drainAsync(simProgress *asyncProgress, reporter chan *proto.Pro
 			silence.Reset(asyncProgressSilenceTimeout)
 			simProgress.latestProgress.Store(progMetric)
 			if core.IsFinalProgress(progMetric) {
-				if outcome := finalError(progMetric); outcome != nil {
+				outcome := finalError(progMetric)
+				simProgress.ended(outcome, progMetric.FinalRaidResult.GetIterationsDone())
+				if outcome != nil {
 					errorreport.SimError(outcome, simProgress.request())
 				}
 				// What is left is a poll reading the final progress, or the poll check dropping it a timeout and a
@@ -840,7 +844,14 @@ func handleAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	ended := errorreport.StartRun(endpoint, msg)
 	result := handler.handle(msg)
+	switch run := result.(type) {
+	case *proto.RaidSimResult:
+		ended(run.Error, run.IterationsDone)
+	case *proto.StatWeightsResult:
+		ended(run.Error, 0)
+	}
 	if failed, ok := result.(interface{ GetError() *proto.ErrorOutcome }); ok {
 		errorreport.SimError(failed.GetError(), msg)
 	} else if stats, ok := result.(*proto.ComputeStatsResult); ok && stats.ErrorResult != "" {
