@@ -75,6 +75,21 @@ describe('Tooltip carriesLink', () => {
 		expect(await screen.findByText(/Tooltip of first/)).toBeTruthy();
 	});
 
+	it('stays open on a list row whose focus follows the pointer', async () => {
+		render(<Linked />);
+		const [first, second] = [screen.getByText('first'), screen.getByText('second')];
+		// happy-dom matches no `:hover`.
+		vi.spyOn(second, 'matches').mockImplementation(selector => selector === ':hover' || Element.prototype.matches.call(second, selector));
+		act(() => first.focus());
+		await pause(10);
+		fireEvent.mouseOver(second);
+		act(() => second.focus());
+		await pause(100);
+
+		expect(screen.getByRole('tooltip').textContent).toContain('Tooltip of second');
+		expect(screen.getByRole('tooltip').classList.contains('react-tooltip__show')).toBe(true);
+	});
+
 	it('switches to the next anchor the pointer moves onto', async () => {
 		render(<Linked />);
 		fireEvent.mouseOver(screen.getByText('first'));

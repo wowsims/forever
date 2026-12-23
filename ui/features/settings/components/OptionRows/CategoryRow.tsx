@@ -7,6 +7,7 @@ import i18n from '@i18n/config';
 import { useActionIds } from '@sim/hooks/useActionIds';
 import { useRedrawOn } from '@sim/hooks/useRedrawOn';
 import type { Player } from '@sim/player/player';
+import { actionIdTooltipProps } from '@sim/proto/action_id/tooltip_data';
 import { consumableOrderOf } from '@sim/settings/consumables';
 import { batch } from '@sim/state/batch';
 import { ChoiceField } from '@ui-kit/ChoiceField';
@@ -114,6 +115,7 @@ const CategoryField = ({ player, configs, label, added, onSettled }: CategoryRow
 						value: String(index),
 						label: <OptionName name={names[index]} detail={() => statDetail(option.value, where)} />,
 						icon: icons[index],
+						tooltipAnchor: actionIdTooltipProps(option.actionId),
 					})),
 				]}
 				onChange={pick}

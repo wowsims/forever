@@ -5,6 +5,7 @@ import i18n from '@i18n/config';
 import { actionIdHref } from '@sim/hooks/useActionId';
 import { useActionIds } from '@sim/hooks/useActionIds';
 import type { Player } from '@sim/player/player';
+import { actionIdTooltipProps } from '@sim/proto/action_id/tooltip_data';
 import { ChoiceField } from '@ui-kit/ChoiceField';
 import type { ReactNode } from 'react';
 
@@ -74,6 +75,7 @@ export const ChoiceRow = <T,>({ player, config, label, labelled = false, detail 
 							names[index]
 						),
 						icon: icons[index],
+						tooltipAnchor: actionIdTooltipProps(valueConfig.buffActionId ?? valueConfig.actionId),
 					})),
 				]}
 				onChange={next => pick(next === NONE ? config.zeroValue : offered[Number(next)].value)}

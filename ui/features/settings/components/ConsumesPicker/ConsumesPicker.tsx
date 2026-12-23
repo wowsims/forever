@@ -8,6 +8,7 @@ import { useSimStore } from '@sim/hooks/useSimStore';
 import { useStoreField } from '@sim/hooks/useStoreField';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import type { Player } from '@sim/player/player';
+import { actionIdTooltipProps } from '@sim/proto/action_id/tooltip_data';
 import { Database } from '@sim/proto/database';
 import { subscribeTooltips, tooltipsVersion } from '@sim/proto/tooltips';
 import { CONSUMABLE_ORDER_FIELDS, consumableOrderOf, orderedByEp } from '@sim/settings/consumables';
@@ -70,6 +71,7 @@ const AddToggleField = ({ player, toggles }: { player: Player<any>; toggles: Rea
 			options={offered.map((config, index) => ({
 				label: <OptionName name={config.label ?? icons[index]?.name ?? ''} detail={() => statDetail(config.consumable.id, where)} />,
 				icon: icons[index],
+				tooltipAnchor: actionIdTooltipProps(config.actionId),
 			}))}
 			onAdd={index => offered[index].setValue(player, true)}
 		/>

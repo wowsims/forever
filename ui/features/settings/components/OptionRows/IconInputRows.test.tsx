@@ -233,4 +233,31 @@ describe('IconInputRows', () => {
 		await waitFor(() => expect(container.querySelector('a')?.getAttribute('href')).toBe(ActionId.makeSpellUrl(18789)));
 		await hoverUntil(screen.getByText('Mark'), () => screen.getByText('Which demon was sacrificed.'));
 	});
+
+	it("shows the tooltip of the choice hovered in the open list, by its buff where it has one, and a click picks it", async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		player.getRaid()!.setDebuffs(Debuffs.create());
+		fillNames();
+		const spells = { 14325: { n: "Hunter's Mark", d: ['Marks the target.'] } };
+		vi.stubGlobal('fetch', async (url: string) => ({
+			ok: true,
+			json: async () => (url.endsWith('/tooltips.json') ? { spells, items: {}, sets: {} } : {}),
+		}));
+		const input = { ...markInput } as Extract<typeof markInput, { type: 'iconEnum' }>;
+		input.values = [{ value: 0 }, { value: 1, text: 'Imp', actionId: ActionId.fromSpellId(688), buffActionId: ActionId.fromSpellId(14325) }];
+		renderWithHost(
+			<>
+				<ChoiceRow player={player} config={input} />
+				<SpellTooltipHost />
+			</>,
+			host,
+		);
+		await userEvent.click(await screen.findByRole('combobox'));
+		const imp = (await screen.findAllByRole('option'))[1];
+
+		await hoverUntil(imp, () => expect(screen.getByTestId('spell-tooltip').textContent).toContain("Hunter's Mark"));
+
+		await userEvent.click(imp);
+		expect(player.getRaid()!.getDebuffs().huntersMark).toBe(true);
+	});
 });

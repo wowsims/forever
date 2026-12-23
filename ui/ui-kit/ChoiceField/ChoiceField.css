@@ -52,11 +52,15 @@
 
 	.ui-unit-icon {
 		@apply mr-1 flex size-4 items-center justify-center;
+
+		.ui-menu-item-row > & {
+			@apply mr-2;
+		}
 	}
 
 	/* In a list whose options carry icons, an option without one (such as "None") starts where the others' names do. */
 	.ui-menu:has(.ui-unit-icon) .ui-menu-item-row:not(:has(.ui-unit-icon)) {
 		/* The item's own padding, then the icon's width and its margin. */
-		padding-left: calc(--spacing(2) + --spacing(4) + --spacing(1));
+		padding-left: calc(--spacing(2) + --spacing(4) + --spacing(2));
 	}
 }

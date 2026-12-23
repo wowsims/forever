@@ -7,6 +7,7 @@ import i18n from '@i18n/config';
 import { useActionIds } from '@sim/hooks/useActionIds';
 import { useRedrawOn } from '@sim/hooks/useRedrawOn';
 import type { Player } from '@sim/player/player';
+import { actionIdTooltipProps } from '@sim/proto/action_id/tooltip_data';
 import { batch } from '@sim/state/batch';
 import { ChoiceField, type ChoiceOption, UnitIcon } from '@ui-kit/ChoiceField';
 import { HelpText } from '@ui-kit/FormControl';
@@ -80,6 +81,7 @@ const GroupField = ({ player, label, inputs, note }: GroupRowProps) => {
 					)),
 				),
 				icon,
+				tooltipAnchor: actionIdTooltipProps(input.actionId),
 			} satisfies ChoiceOption<string>;
 		});
 	});
