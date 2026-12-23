@@ -26,8 +26,10 @@ that no ramp step or recast falls between them. Sort each pair by the caster's b
 - in the streams, exactly one change of another buff, with no Bane recast and no Wrack change between the ticks
 
 Count whether the second tick is higher, the same or lower. A buff whose spell power a running dot reads moves the
-second tick in its direction. The event tables carry no debuff events, so their pairs do not leave out recasts, and
-their controls move more for dots whose target debuffs come and go.
+second tick in its direction. The event tables carry no debuff events, so their pairs do not leave out
+recasts or other buff changes. The controls of Corruption, Immolate and Siphon Life move about a third of the time
+because their ticks alternate between two adjacent integers: 3,141 of 5,745 windows of four Corruption ticks within one
+point of each other hold both.
 
 For the share Blood Fury leaves at landing, take the streams' Banes that ran without Wrack. Group each owner's middle
 third ticks (the 5th to the 8th) by the owner's buffs at the tick, Blood Fury left out, and by 3-minute window. Where a
@@ -61,6 +63,7 @@ Other buffs between two Agony ticks, streams:
 | Draconic Infused Emblem (1318930) gained  | 709     | 97.2% | 2.8%  | 0.0%  |
 | Draconic Infused Emblem lost              | 1,494   | 2.9%  | 3.3%  | 93.8% |
 | Major Spellblasting Potion (1251932) lost | 400     | 10.0% | 1.0%  | 89.0% |
+| Blood Fury gained                         | 192     | 3.1%  | 96.4% | 0.5%  |
 | Blood Fury lost                           | 661     | 0.3%  | 99.5% | 0.2%  |
 
 Banes landed inside Blood Fury against Banes landed outside it, under the same other buffs: 72 groups, 46 higher, 6
