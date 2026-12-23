@@ -23,10 +23,7 @@ const result = (dps: number) =>
 		getRaidIndexedPlayers: () => [player],
 		getRaidIndexedActionMetrics: () => [],
 		getTargets: () => [],
-		request: {
-			raid: RaidProto.create(),
-			encounter: EncounterProto.create(),
-		},
+		request: {},
 		result: { avgIterationDuration: 300, errorPct: 0, iterationsDone: 1000 },
 		encounterMetrics: { durationSeconds: 300 },
 		toProto: () => ({}),

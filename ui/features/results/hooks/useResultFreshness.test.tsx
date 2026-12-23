@@ -110,7 +110,7 @@ describe('useResultFreshness', () => {
 		expect(container.textContent).toBe('fresh');
 	});
 
-	it('stays fresh when the potion and conjured lists of a restored request are dropped', async () => {
+	it('stays fresh when the potion and conjured lists saved in the settings are dropped', async () => {
 		consume({ mhImbueId: OIL.id, potions: [2], conjuredItems: [3] });
 		const { container } = mount();
 		await simulate();

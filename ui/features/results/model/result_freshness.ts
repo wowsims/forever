@@ -5,7 +5,7 @@ import { withoutUnfitImbues } from '@sim/settings/consumables';
 import type { Sim } from '@sim/sim';
 import { subscribeGated } from '@sim/state/batch';
 import { Emitter } from '@sim/state/events';
-import { PLAYER_FIELDS, type PlayerField, SimRunKind, type SimState, type SimStore } from '@sim/state/sim_store';
+import { PLAYER_FIELDS, type PlayerField, type SimState, type SimStore } from '@sim/state/sim_store';
 import { shallowArrayEquals } from '@sim/state/subscriptions';
 
 export type ResultFreshness = 'fresh' | 'stale' | null;
@@ -22,7 +22,7 @@ const PLAYER_INPUT_FIELDS = PLAYER_FIELDS.filter(field => !NON_INPUT_FIELDS.incl
 export function resultInputsKey(s: SimState, db: Database): Array<unknown> {
 	const key: Array<unknown> = [s.encounter, s.raid];
 	for (const [storeKey, player] of Object.entries(s.players)) {
-		// Each request works the potion and conjured lists out again, and a swap leaves its request's lists in the settings.
+		// Each request works the potion and conjured lists out again, whatever lists the settings hold.
 		const consumables = { ...withoutUnfitImbues(player.consumables, player.gear, db), potions: [], conjuredItems: [] };
 		key.push(storeKey, gearIdentityKey(player.gear), ConsumesSpec.toJsonString(consumables), ...PLAYER_INPUT_FIELDS.map(field => player.v[field]));
 	}
@@ -39,16 +39,10 @@ export class ResultFreshnessTracker {
 	private keyedState: SimState | null = null;
 	private liveKey: Array<unknown> = [];
 
-	constructor(private readonly sim: Pick<Sim, 'store' | 'db'>) {
-		// Raw and per write rather than gated or compared by value: a start writes the running flag
-		// twice, the second time after the previous request is cleared and right before the request
-		// is built, and that later write is the one whose state the run simulates.
-		sim.store.subscribe(
-			s => s.runs[SimRunKind.IndividualSim],
-			run => {
-				if (run.isRunning && !run.isAborting) this.runStart = sim.store.getState();
-			},
-		);
+	constructor(private readonly sim: Pick<Sim, 'store' | 'db'>) {}
+
+	runStarted() {
+		this.runStart = this.sim.store.getState();
 	}
 
 	// The current result came from the latest individual run, so it is judged against that run's start.
