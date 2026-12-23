@@ -252,6 +252,18 @@ describe('Sim.runBulkSim with a saved settings entry', () => {
 		expect(sentHealingModel!.hps).toBe(500);
 	});
 
+	it('fills the zero healing model of a player who tanks from the pair’s boss', async () => {
+		const { sim, player } = await setup();
+		sim.raid.setTanks([player.makeUnitReference()]);
+		const boss = Target.create({ swingSpeed: 2, minBaseDamage: 4000 });
+		const entry = SavedSettings.create({ healingModel: HealingModel.create() });
+
+		const sentHealingModel = (await run(sim, { encounter: EncounterProto.create({ targets: [boss] }), settings: entry })).parties[0].players[0]
+			.healingModel;
+
+		expect(sentHealingModel).toMatchObject({ hps: 500, cadenceSeconds: 0.4 });
+	});
+
 	it('sends the live settings when no entry is given', async () => {
 		const { sim, player } = await setup();
 		player.setProfessions([Profession.Tailoring]);

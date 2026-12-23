@@ -155,16 +155,18 @@ describe('Encounter', () => {
 		expect(dbTarget.targetInputs[0].numberValue).toBe(3);
 	});
 
-	it("gives a preset's healing model to the tanks and leaves the other players' alone", () => {
-		const player = (isTankSpec: boolean) => ({ playerSpec: { isTankSpec }, setHealingModel: vi.fn() });
-		const tank = player(true);
-		const dps = player(false);
-		const encounter = new Encounter({ store: createSimStore(), db, raid: { getActivePlayers: () => [tank, dps] } } as unknown as Sim);
+	it("gives a preset's healing model to the tank specs and the players who tank, and leaves the other players' alone", () => {
+		const player = (isTankSpec: boolean, isTank: boolean) => ({ playerSpec: { isTankSpec }, isTank: () => isTank, setHealingModel: vi.fn() });
+		const tank = player(true, false);
+		const dpsTank = player(false, true);
+		const dps = player(false, false);
+		const encounter = new Encounter({ store: createSimStore(), db, raid: { getActivePlayers: () => [tank, dpsTank, dps] } } as unknown as Sim);
 		const healingModel = HealingModel.create({ hps: 1337, cadenceSeconds: 0.39 });
 
 		encounter.applyPreset(PresetEncounter.create({ ...presetEncounter(), healingModel }));
 
 		expect(tank.setHealingModel).toHaveBeenCalledWith(healingModel);
+		expect(dpsTank.setHealingModel).toHaveBeenCalledWith(healingModel);
 		expect(dps.setHealingModel).not.toHaveBeenCalled();
 	});
 });

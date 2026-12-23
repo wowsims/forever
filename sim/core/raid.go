@@ -354,6 +354,9 @@ func (raid *Raid) applyCharacterEffects(raidConfig *proto.Raid) *proto.RaidStats
 
 			char.enablePlayerHealthBar()
 			char.trackChanceOfDeath(playerConfig.HealingModel)
+			if uptime := playerConfig.GetHealingModel().GetInspirationUptime(); uptime > 0 {
+				registeredBuffs().ApplyInspiration(char, uptime)
+			}
 			partyStats.Players[char.PartyIndex] = char.applyAllEffects(player, raidBuffs, partyBuffs, individualBuffs)
 
 			for _, pet := range char.Pets {

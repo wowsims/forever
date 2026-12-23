@@ -4,7 +4,7 @@ import { fakeHost } from '@testing/sim/fake_host';
 import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DistanceFromTarget, RetributionAuraSpellPower, ThornsSpellPower } from './other_inputs';
+import { DistanceFromTarget, IncomingHps, RetributionAuraSpellPower, ThornsSpellPower } from './other_inputs';
 
 const source = vi.hoisted(() => {
 	const listeners = new Set<() => void>();
@@ -64,25 +64,46 @@ describe('DistanceFromTarget', () => {
 	});
 });
 
-// The number only means something on a tank that has the aura ticked.
+// The number only means something on a tank that has the aura ticked: a tank spec, or any spec while the Sim
+// settings show threat and tank options.
 describe('RetributionAuraSpellPower', () => {
-	const fakePlayer = (isTankSpec: boolean, retributionAura: boolean) =>
-		({ getPlayerSpec: () => ({ isTankSpec }), getParty: () => ({ getBuffs: () => ({ retributionAura }) }) }) as any;
+	const fakePlayer = (isTankSpec: boolean, retributionAura: boolean, showThreatMetrics = false) =>
+		({
+			getPlayerSpec: () => ({ isTankSpec }),
+			sim: { getShowThreatMetrics: () => showThreatMetrics },
+			getParty: () => ({ getBuffs: () => ({ retributionAura }) }),
+		}) as any;
 
 	it('shows only for a tank with the aura selected', () => {
 		expect(RetributionAuraSpellPower.showWhen(fakePlayer(true, true))).toBe(true);
 		expect(RetributionAuraSpellPower.showWhen(fakePlayer(true, false))).toBe(false);
 		expect(RetributionAuraSpellPower.showWhen(fakePlayer(false, true))).toBe(false);
+		expect(RetributionAuraSpellPower.showWhen(fakePlayer(false, true, true))).toBe(true);
+		expect(RetributionAuraSpellPower.showWhen(fakePlayer(false, false, true))).toBe(false);
 	});
 });
 
 // The same rule for Thorns, whose number lives on the player's own buffs next to the Thorns toggle.
 describe('ThornsSpellPower', () => {
-	const fakePlayer = (isTankSpec: boolean, thorns: boolean) => ({ getPlayerSpec: () => ({ isTankSpec }), getBuffs: () => ({ thorns }) }) as any;
+	const fakePlayer = (isTankSpec: boolean, thorns: boolean, showThreatMetrics = false) =>
+		({ getPlayerSpec: () => ({ isTankSpec }), sim: { getShowThreatMetrics: () => showThreatMetrics }, getBuffs: () => ({ thorns }) }) as any;
 
 	it('shows only for a tank with Thorns selected', () => {
 		expect(ThornsSpellPower.showWhen(fakePlayer(true, true))).toBe(true);
 		expect(ThornsSpellPower.showWhen(fakePlayer(true, false))).toBe(false);
 		expect(ThornsSpellPower.showWhen(fakePlayer(false, true))).toBe(false);
+		expect(ThornsSpellPower.showWhen(fakePlayer(false, true, true))).toBe(true);
+	});
+});
+
+// A tank spec always shows its healing model. Any other spec shows it with the threat and tank options.
+describe('IncomingHps', () => {
+	const fakePlayer = (isTankSpec: boolean, showThreatMetrics: boolean) =>
+		({ getPlayerSpec: () => ({ isTankSpec }), sim: { getShowThreatMetrics: () => showThreatMetrics } }) as any;
+
+	it('shows on a tank spec, and on any other spec while the threat and tank options are shown', () => {
+		expect(IncomingHps.showWhen(fakePlayer(true, false))).toBe(true);
+		expect(IncomingHps.showWhen(fakePlayer(false, true))).toBe(true);
+		expect(IncomingHps.showWhen(fakePlayer(false, false))).toBe(false);
 	});
 });

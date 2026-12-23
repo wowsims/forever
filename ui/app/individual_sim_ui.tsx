@@ -268,8 +268,13 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 	}
 
 	applyDefaultConfigOptions(config: IndividualSimUIConfig<SpecType>): IndividualSimUIConfig<SpecType> {
+		const own: ReadonlyArray<unknown> = config.otherInputs.inputs;
+		// Every page but a healing spec's takes the tank and healing model inputs its spec does not list. They show where
+		// the Sim settings ask.
+		const missing = <T,>(inputs: ReadonlyArray<T>): Array<T> =>
+			this.player.getPlayerSpec().isHealingSpec ? [] : inputs.filter(input => !own.includes(input));
 		config.otherInputs.inputs = [
-			...(this.player.getPlayerSpec().isTankSpec ? [OtherInputs.RetributionAuraSpellPower, OtherInputs.ThornsSpellPower] : []),
+			...missing(OtherInputs.TANK_AURA_INPUTS),
 			// Every page with an Input Delay or a Channel Clip Delay also takes its slowest one, which makes it a range.
 			...config.otherInputs.inputs.flatMap(input =>
 				input === OtherInputs.InputDelay
@@ -278,6 +283,7 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 						? [input, OtherInputs.ChannelClipDelayMax]
 						: [input],
 			),
+			...missing(OtherInputs.TANK_INPUTS),
 		];
 
 		return config;

@@ -74,6 +74,9 @@ import { isHandWeapon, MELEE_HANDS, meleeWeaponSkillOf } from './weapon_skill_gr
 
 export const MAX_WEAPON_SKILL = Mechanics.CHARACTER_LEVEL * 5;
 
+// The burst window, in seconds, a tank's healing model starts with.
+export const TANK_BURST_WINDOW = 6;
+
 export const weaponSkillValue = (weaponSkills: ReadonlyArray<WeaponSkillValue>, skill: WeaponSkill): number =>
 	weaponSkills.find(entry => entry.skill == skill)?.value ?? MAX_WEAPON_SKILL;
 
@@ -1220,6 +1223,11 @@ export class Player<SpecType extends Spec> {
 		}
 	}
 
+	// Whether the raid's tank list holds the player.
+	isTank(): boolean {
+		return (this.getRaid()?.getTanks() || []).some(tank => UnitReference.equals(tank, this.makeUnitReference()));
+	}
+
 	getHealingModel(): HealingModel {
 		// Make a defensive copy
 		return HealingModel.clone(this.slice().healingModel);
@@ -1230,7 +1238,8 @@ export class Player<SpecType extends Spec> {
 		// Make a defensive copy
 		const filled = HealingModel.clone(healingModel);
 		// If we have enabled healing model and try to set 0s cadence or 0 incoming HPS, then set intelligent defaults instead based on boss parameters.
-		if (this.healingEnabled) {
+		// The same holds for any spec while the player tanks.
+		if (this.healingEnabled || this.isTank()) {
 			this.setDefaultHealingParams(filled, boss);
 		}
 		return filled;
@@ -1622,7 +1631,7 @@ export class Player<SpecType extends Spec> {
 			this.setInFrontOfTarget(this.playerSpec.isTankSpec);
 			this.setHealingModel(
 				HealingModel.create({
-					burstWindow: this.playerSpec.isTankSpec ? 6 : 0,
+					burstWindow: this.playerSpec.isTankSpec ? TANK_BURST_WINDOW : 0,
 				}),
 			);
 			this.setSimpleCooldowns(

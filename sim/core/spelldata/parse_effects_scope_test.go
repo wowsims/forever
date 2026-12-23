@@ -14,8 +14,9 @@ import (
 func init() {
 	// The raid buffs register from a package that imports this one, so the tester has none.
 	core.RegisterBuffHooks(core.BuffHooks{
-		ApplyBuffs:   func(*core.Character, *proto.RaidBuffs, *proto.PartyBuffs, *proto.IndividualBuffs) {},
-		ApplyDebuffs: func(*core.Unit, *proto.Debuffs, *proto.Raid) {},
+		ApplyBuffs:       func(*core.Character, *proto.RaidBuffs, *proto.PartyBuffs, *proto.IndividualBuffs) {},
+		ApplyDebuffs:     func(*core.Unit, *proto.Debuffs, *proto.Raid) {},
+		ApplyInspiration: func(*core.Character, float64) {},
 	})
 }
 

@@ -189,7 +189,7 @@ export class Encounter {
 		const healingModel = preset.healingModel;
 		if (healingModel) {
 			for (const player of this.sim.raid.getActivePlayers()) {
-				if (player.playerSpec.isTankSpec) player.setHealingModel(healingModel);
+				if (player.playerSpec.isTankSpec || player.isTank()) player.setHealingModel(healingModel);
 			}
 		}
 	}
