@@ -70,7 +70,7 @@ export const SimShell = ({ domRef, host, sim, className, spec, noticeText, known
 					data-testid="sim-ui"
 					{...simUiAttributes({ spec })}>
 					<div className="flex h-full min-h-sim-dock-inset-h flex-col" data-testid="sim-root">
-						<ForeverNotice host={host} />
+						<ForeverNotice host={simReady ? host : null} />
 						{noticeText ? (
 							<div className="relative mb-0 w-full border border-transparent bg-overlay p-4 text-center" data-testid="notices-banner">
 								{noticeText}

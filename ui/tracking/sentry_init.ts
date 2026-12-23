@@ -23,9 +23,6 @@ const USER_ERROR = '[USER_ERROR]';
 // A crypto wallet extension rejects with a plain object, which names no script. We reject with an Error.
 const WALLET_ERROR = 'Object captured as promise rejection with keys: code, message';
 
-// An ad blocker blocks the analytics script's requests, and each then fails.
-const BLOCKED_ANALYTICS = 'google-analytics.com';
-
 // The scripts of extensions and injected page scripts throw on the page too. Ours are the files under the base URL, and
 // the sim is wasm.
 const OWN_FILES = location.origin + import.meta.env.BASE_URL;
@@ -34,10 +31,19 @@ const isOurs = (file = '') => (file.startsWith(OWN_FILES) && file.endsWith('.js'
 // The browser's own functions, and code with no file. Safari has a name of its own for the first.
 const NO_FILE = ['<anonymous>', '[native code]'];
 
+// The host the SDK adds to the message of a failed request. We catch each request we send to another host, so an uncaught
+// one is another script's, such as the analytics script behind an ad blocker. Its stack ends in the SDK's wrapper of `fetch`.
+const REQUESTED_HOST = /^(?:Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.) \((.+)\)$/;
+const isOtherHost = (message = '') => {
+	const host = REQUESTED_HOST.exec(message)?.[1];
+	return !!host && host !== location.host;
+};
+
 // The innermost script threw the error: the SDK's wrapper of `setTimeout` puts a file of ours further out on any stack.
 // An error without a stack stays, as a page file that fails to load has none.
 const isForeign = ({ exception }: ErrorEvent) => {
 	const uncaught = exception?.values?.filter(({ mechanism }) => mechanism?.handled === false) ?? [];
+	if (uncaught.some(({ value }) => isOtherHost(value))) return true;
 	const files = uncaught.flatMap(({ stacktrace }) => stacktrace?.frames ?? []).map(({ filename }) => filename);
 	return files.length > 0 && !isOurs(files.filter(file => !NO_FILE.includes(file ?? '')).pop());
 };
@@ -60,7 +66,7 @@ const start = (dsn: string) =>
 			return isForeign(event) ? null : event;
 		},
 		// A native page loses its server when the user closes the sim, and each request then fails.
-		ignoreErrors: [USER_ERROR, WALLET_ERROR, BLOCKED_ANALYTICS, ...(IS_NATIVE ? [/^(Failed to fetch|NetworkError when attempting|Load failed)/] : [])],
+		ignoreErrors: [USER_ERROR, WALLET_ERROR, ...(IS_NATIVE ? [/^(Failed to fetch|NetworkError when attempting|Load failed)/] : [])],
 		// `ignoreErrors` reads events only.
 		beforeSendLog: log => (String(log.message).includes(USER_ERROR) ? null : log),
 		beforeBreadcrumb: crumb => (isArmoryUrl(crumb.data?.url) || crumb.message?.includes(USER_ERROR) ? null : crumb),

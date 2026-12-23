@@ -1,10 +1,23 @@
-import { lazy } from 'react';
+import { type ComponentType, lazy } from 'react';
 
-// chart.js and its setup load with the first chart drawn, not with the page. Each one renders inside a Suspense.
-const charts = () => import('./charts');
+import { reportMissingPageFile } from '../tracking/sentry';
+import { MissingPageFile } from './MissingPageFile';
 
-export const Bar = lazy(() => charts().then(module => ({ default: module.Bar })));
+type Charts = typeof import('./charts');
 
-export const Chart = lazy(() => charts().then(module => ({ default: module.Chart })));
+// chart.js and its setup load with the first chart drawn, not with the page. Each one renders inside a Suspense. React
+// takes the whole page down when a lazy component fails to load, so a message takes the chart's place.
+const chart = <K extends 'Bar' | 'Chart' | 'Line'>(name: K) =>
+	lazy<Charts[K]>(() =>
+		import('./charts').then(
+			module => ({ default: module[name] }),
+			(error: unknown) => {
+				reportMissingPageFile(error);
+				return { default: MissingPageFile as ComponentType as Charts[K] };
+			},
+		),
+	);
 
-export const Line = lazy(() => charts().then(module => ({ default: module.Line })));
+export const Bar = chart('Bar');
+export const Chart = chart('Chart');
+export const Line = chart('Line');

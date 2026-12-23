@@ -6,6 +6,8 @@ import { isDevMode } from '@sim/utils/env';
 import { Button } from '@ui-kit/Button';
 import { toastManager } from '@ui-kit/Toast';
 
+import { mayReloadOnce } from './reload_once';
+
 // Back, Forward and a tab the browser restores at start show the page from the browser's cache without asking the
 // server: the host's `max-age=0, must-revalidate` does not hold on those loads. The files the sim fetches by a fixed
 // name after the load (lib.wasm.gz and the workers) still come from the server, so such a page runs its old code
@@ -56,13 +58,7 @@ export const watchForNewBuild = () => {
 	// Nothing has been done yet on a page that has just opened, so it reloads. It does so once per build, so a server
 	// that still answers with the old page cannot loop it.
 	void newerBuild().then(commit => {
-		if (!commit) return;
-		try {
-			if (sessionStorage.getItem(RELOADED_FOR_KEY) === commit) return;
-			sessionStorage.setItem(RELOADED_FOR_KEY, commit);
-		} catch {
-			return;
-		}
+		if (!commit || !mayReloadOnce(RELOADED_FOR_KEY, commit)) return;
 		history.replaceState(history.state, '', openedAt);
 		location.reload();
 	});

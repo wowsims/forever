@@ -13,6 +13,15 @@ export const REACT_ROOT_OPTIONS: RootOptions = {
 	onRecoverableError: reactErrorHandler(error => reportError(error)),
 };
 
+/**
+ * Reports a file that failed to load and left its part of the page out. Sentry's inbound filter drops an event with the
+ * browser's own message for that, so the message goes beside the error.
+ */
+export const reportMissingPageFile = (error: unknown) => {
+	if (IS_NATIVE) return;
+	captureException(new Error('A page file is missing'), { extra: { reason: String(error) } });
+};
+
 // The function a recovered panic came from, in the stack trace the sim appends to its message.
 const PANICKED_IN = /\npanic\([\s\S]*?\n(github\.com\/wowsims\/forever\/[^\n]+)\(/;
 

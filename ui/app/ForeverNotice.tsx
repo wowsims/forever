@@ -6,7 +6,7 @@ import type { SimHostObject } from './individual_sim_ui';
 import { restoreDefaults } from './restore_defaults';
 
 export interface ForeverNoticeViewProps {
-	/** Undefined disables the button, until the host exists. */
+	/** Undefined disables the button, until the sim has loaded. */
 	onRestoreDefaults?: () => void;
 }
 

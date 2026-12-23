@@ -424,6 +424,8 @@ export class Database {
 		const url = `https://nether.wowhead.com/${WOWHEAD_DOMAIN}/tooltip/${tooltipPostfix}/${id}?${params}`;
 		try {
 			const response = await fetch(url);
+			// Wowhead has no such spell or item.
+			if (response.status === 404) return IconData.create();
 			const json = await response.json();
 			let reportedRank = 0;
 			if (tooltipPostfix === 'spell') {
