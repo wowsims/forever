@@ -16,15 +16,15 @@ gear:
   head       crown_of_the_hollow_queen + arcanum_of_focus
   neck       shockseed_amulet + necklace_spell_power
   shoulder   deepburn_mantle
-  back       decayers_drape
-  chest      robe_of_withered_boughs + mystic_rugged_armor_kit
+  back       decayers_drape + cloak_lesser_shadow_resistance
+  chest      vest_of_unshackled_beasts + mystic_rugged_armor_kit
   wrist      bracers_of_the_unmade_king + bracer_greater_spellpower
   hands      gloves_of_distant_self + mystic_rugged_armor_kit
   waist      belt_of_the_archmage
   legs       leggings_of_overwhelming_power + arcanum_of_focus
   feet       shriekstep_slippers + mystic_rugged_armor_kit
-  finger1    brilliant_watchers_signet_ilvl65
-  finger2    signet_of_darkhallow
+  finger1    signet_of_darkhallow
+  finger2    brilliant_watchers_signet_ilvl65
   trinket1   weakness_analyzer
   trinket2   prism_of_duality
   main_hand  soulrip_staff + enchant_2h_weapon_spellblasting
@@ -74,33 +74,41 @@ encounter:
   zone_id 16597 // Hyjal Summit
 
 apl:
-  var ${Dark Sac} = current_mana <= 2000
-  var ${Inner Focus Rules} = not spell(mind_blast).is_ready and current_time >= 4.5s
-  var ${SWP Refresh} = not dot(shadow_word_pain).is_active
-  var $Troll = spell(shadowguard).is_known
-  var ${Night Elf} =
-      spell(elunes_light).is_known
-      and (gcd_is_ready and dot(shadow_word_pain).remaining_time >= 10s and (dot(devouring_plague).remaining_time >= 10s or spell(devouring_plague).time_to_ready >= 8s))
+  var ${Elemental Potion} =
+      target_is_mob_type(elemental)
+      and aura(potion_of_elemental_purging).is_inactive(include_reaction_time=true)
+      and remaining_time >= 15s
   var $Gnome =
       spell(eureka).is_known
       and (gcd_is_ready and dot(shadow_word_pain).remaining_time >= 8s and (dot(devouring_plague).remaining_time >= 8s or spell(devouring_plague).time_to_ready >= 8s))
-  var $MF3 = spell(mind_flay).channeled_ticks == 3
+  var ${Inner Focus Rules} = not spell(mind_blast).is_ready and current_time >= 4.5s
+  var ${Mana Potion} =
+      current_mana_percent <= 25% and number_targets == 1
+      or number_targets >= 2 and current_mana_percent <= 50%
   var $MF2 = spell(mind_flay).channeled_ticks == 2
+  var $MF3 = spell(mind_flay).channeled_ticks == 3
+  var ${Night Elf} =
+      spell(elunes_light).is_known
+      and (gcd_is_ready and dot(shadow_word_pain).remaining_time >= 10s and (dot(devouring_plague).remaining_time >= 10s or spell(devouring_plague).time_to_ready >= 8s))
+  var ${Spellblasting Potion} =
+      not target_is_mob_type(elemental)
+      or aura(potion_of_elemental_purging).remaining_time >= 60s and remaining_time >= 30s
+  var ${SWP Refresh} = not dot(shadow_word_pain).is_active
+  var $Troll = spell(shadowguard).is_known
+  var $Undead = current_mana <= 2000
 
 prepull:
+  -120s cast item.potion_of_elemental_purging if target_is_mob_type(elemental)
+  -60s cast shadowform
   -3s cast item.headmasters_charge
   -3s cast shadowguard if $Troll
   -1.5s cast mind_blast
 
 priority:
-  cast shadowform if not aura(shadowform).is_active
-  cast dark_sacrifice if $dark_sac
-  cast elunes_light if $night_elf
-  cast eureka if $Gnome
   group "Cooldowns"
-  autocast_other_cooldowns
   cast shadow_word_pain if $swp_refresh
   cast devouring_plague if not dot(devouring_plague).is_active
+  multidot(shadow_word_pain, max_dots=5, max_overlap=0ms)
   cast mind_blast
   cast shadow_word_death
   # cast vampiric_embrace
@@ -112,5 +120,12 @@ priority:
   channel mind_flay until or($MF3)
 
 group "Cooldowns":
+  cast eureka if $Gnome
+  cast elunes_light if $night_elf
+  cast dark_sacrifice if $Undead
   cast item.weakness_analyzer
   cast item.eye_of_the_beast
+  cast item.major_mana_potion if $mana_potion
+  cast item.potion_of_elemental_purging if $elemental_potion
+  cast item.major_spellblasting_potion if $spellblasting_potion
+  autocast_other_cooldowns
