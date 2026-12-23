@@ -3,27 +3,37 @@
 // never shows. So the node goes back in that element's place before React moves or removes it and once React changes its
 // text, and the browser translates it again.
 const TRANSLATIONS = ['FONT', 'YA-TR-SPAN'];
-const translations = new WeakMap<Node, ChildNode>();
+const translations = new WeakMap<Node, ChildNode[]>();
 
 const restore = (node: Node | null) => {
-	const translation = node && translations.get(node);
-	if (!translation) return;
+	const parts = node && translations.get(node);
+	if (!parts) return;
 	translations.delete(node);
-	translation.replaceWith(node);
+	parts[0].replaceWith(node);
+	for (const part of parts.slice(1)) part.remove();
 };
 
 const textChanges = new MutationObserver(records => records.forEach(({ target }) => restore(target)));
 
 new MutationObserver(records => {
+	// Yandex first puts one or more plain new texts in the place of a text, then its element in the place of each of those.
+	const cuts = new Map<Node, { text: Node; parts: ChildNode[] }>();
 	for (const { addedNodes, removedNodes, previousSibling } of records) {
-		const translation = addedNodes[0] ?? previousSibling;
-		if (!TRANSLATIONS.includes(translation?.nodeName ?? '')) continue;
+		const parts = [...addedNodes] as ChildNode[];
+		const translation = parts[0] ?? previousSibling;
+		const isTranslation = TRANSLATIONS.includes(translation?.nodeName ?? '');
 		for (const node of removedNodes) {
+			if (node.nodeType !== Node.TEXT_NODE) continue;
+			if (!isTranslation) {
+				for (const part of parts) cuts.set(part, { text: node, parts });
+				continue;
+			}
 			// A text React moves away from behind a translation is also removed, and that translation is its neighbour's.
-			const moved = node.parentNode && !translation.contains(node);
-			if (node.nodeType !== Node.TEXT_NODE || moved) continue;
-			translations.set(node, translation as ChildNode);
-			textChanges.observe(node, { characterData: true });
+			if (node.parentNode && !translation.contains(node)) continue;
+			const { text, parts: shown } = cuts.get(node) ?? { text: node, parts: [node as ChildNode] };
+			shown[shown.indexOf(node as ChildNode)] = translation;
+			translations.set(text, shown);
+			textChanges.observe(text, { characterData: true });
 		}
 	}
 }).observe(document, { childList: true, subtree: true });
@@ -42,7 +52,7 @@ Node.prototype.appendChild = function <T extends Node>(this: Node, node: T): T {
 
 Node.prototype.insertBefore = function <T extends Node>(this: Node, node: T, before: Node | null): T {
 	// A translator that undoes its work puts the text in front of its translation.
-	if (translations.get(node) !== before) restore(node);
+	if (translations.get(node)?.[0] !== before) restore(node);
 	restore(before);
 	return insertBefore.call(this, node, before && isLost(before, this) ? null : before) as T;
 };

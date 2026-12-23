@@ -2,7 +2,40 @@ import './translated_text';
 
 import { render } from '@testing-library/react';
 import { Fragment } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+// A browser reports a node and what replaces it in one record. happy-dom reports each added node, then the removed one.
+vi.hoisted(() => {
+	const Observer = globalThis.MutationObserver;
+	globalThis.MutationObserver = class extends Observer {
+		constructor(callback: MutationCallback) {
+			super((records, observer) => {
+				const merged: MutationRecord[] = [];
+				let added: MutationRecord[] = [];
+				for (const record of records) {
+					if (record.addedNodes.length) {
+						added.push(record);
+						continue;
+					}
+					const last = added.at(-1);
+					const replaces = record.removedNodes.length && last?.target === record.target && last.addedNodes[0] === record.previousSibling;
+					if (replaces) {
+						const from = added.findIndex((_, i) => added.slice(i).every(({ target }) => target === record.target));
+						const addedNodes = added.splice(from).map(({ addedNodes }) => addedNodes[0]);
+						merged.push({
+							target: record.target,
+							addedNodes,
+							removedNodes: record.removedNodes,
+							previousSibling: null,
+						} as unknown as MutationRecord);
+					} else merged.push(...added, record);
+					added = replaces ? added : [];
+				}
+				callback([...merged, ...added], observer);
+			});
+		}
+	};
+});
 
 const textsIn = (root: Element) => {
 	const texts: Text[] = [];
@@ -23,14 +56,20 @@ const google = async (root: Element) => {
 	await settle();
 };
 
-// Yandex writes the translation into each text node, then puts its element in the node's place.
+// Yandex writes the translation into each text node, puts new texts in the node's place, one for each part it cuts it
+// into, then its element in the place of each of those.
 const yandex = async (root: Element) => {
 	const texts = textsIn(root).filter(text => text.parentNode?.nodeName !== 'YA-TR-SPAN');
 	for (const text of texts) text.data = `[${text.data}]`;
-	for (const text of texts) {
+	const parts = texts.flatMap(text => {
+		const cut = [text.data.slice(0, 2), text.data.slice(2)].map(part => document.createTextNode(part));
+		text.replaceWith(...cut);
+		return cut;
+	});
+	for (const part of parts) {
 		const span = document.createElement('ya-tr-span');
-		span.textContent = text.data;
-		text.replaceWith(span);
+		span.textContent = part.data;
+		part.replaceWith(span);
 	}
 	await settle();
 };
