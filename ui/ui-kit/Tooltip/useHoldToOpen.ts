@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 /**
  * Marks an anchor whose tap runs an action of its own, such as a gear slot's icon opening the gear picker or a buff's
- * row turning it on.
+ * icon turning it on.
  */
 export const ACTS_ATTRIBUTE = 'data-acts';
 

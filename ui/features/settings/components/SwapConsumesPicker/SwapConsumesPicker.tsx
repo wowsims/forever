@@ -4,8 +4,9 @@ import { useStoreField } from '@sim/hooks/useStoreField';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import type { Player } from '@sim/player/player';
 import { Database } from '@sim/proto/database';
+import { subscribeTooltips, tooltipsVersion } from '@sim/proto/tooltips';
 import { CONSUMABLE_ORDER_FIELDS, consumableOrderOf } from '@sim/settings/consumables';
-import { useMemo } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 
 import { type ConsumeConfig, consumeConfigs } from '../ConsumesPicker/utils';
 import { ChoiceRow } from '../OptionRows/ChoiceRow';
@@ -18,6 +19,8 @@ import { OptionGrid, statDetail } from '../OptionRows/OptionRow';
 export const SwapConsumesPicker = () => {
 	const player = usePlayer() as Player<any>;
 	const configs = useMemo(() => consumeConfigs(player, Database.getSync()), [player]);
+	// The spell tooltips name what some stones and oils give, and they load after the database.
+	useSyncExternalStore(subscribeTooltips, tooltipsVersion);
 	const where = useStoreSubscribe(useStoreField(CONSUMABLE_ORDER_FIELDS)!, () => consumableOrderOf(player));
 	const row = (config: ConsumeConfig, hand: 'main_hand' | 'off_hand', kind: 'imbue' | 'weaponImbue') => (
 		<ChoiceRow

@@ -131,37 +131,6 @@ describe('IconInputRows', () => {
 		await hoverUntil(screen.getByRole('button', { name: HELP }), () => screen.getByText('Marks the target.'));
 	});
 
-	it("shows the help in place of the spell's tooltip while the pointer or the focus is on the help mark", async () => {
-		const { player, host } = await makeIndividualSim({ config: SPEC });
-		player.getRaid()!.setDebuffs(Debuffs.create());
-		fillNames();
-		serveTooltips();
-		renderWithHost(
-			<>
-				<IconInputRows player={player} inputs={[helpedInput]} />
-				<SpellTooltipHost />
-			</>,
-			host,
-		);
-		const name = screen.getByRole('switch', { name: 'Mark' });
-		const mark = screen.getByRole('button', { name: HELP });
-
-		await hoverUntil(name, () => screen.getByTestId('spell-tooltip'));
-		await hoverUntil(mark, () => {
-			screen.getByText('Marks the target.');
-			expect(screen.queryByTestId('spell-tooltip')).toBeNull();
-		});
-
-		await hoverUntil(name, () => screen.getByTestId('spell-tooltip'));
-		act(() => name.focus());
-		// react-tooltip drops an event within 50 ms of the one it last heard.
-		await act(async () => new Promise(resolve => setTimeout(resolve, 60)));
-		await userEvent.tab();
-		expect(document.activeElement).toBe(mark);
-		await waitFor(() => expect(screen.queryByTestId('spell-tooltip')).toBeNull());
-		expect(screen.getByText('Marks the target.')).toBeDefined();
-	});
-
 	it('reads None while nothing is picked in a field with its name above it, and its name in one without', async () => {
 		const { player, host } = await makeIndividualSim({ config: SPEC });
 		player.getRaid()!.setDebuffs(Debuffs.create());

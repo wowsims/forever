@@ -18,7 +18,7 @@ export interface ChoiceRowProps<T> {
 	label?: string;
 	/** Shows the slot's name on a line above it, and "None" in the empty box, for a slot whose picks do not say what it is for. */
 	labelled?: boolean;
-	/** What a choice gives, after its name in the list, such as a consumable's stats. One that gives nothing reads what overwrites it. */
+	/** What a choice gives, after its name, such as a consumable's stats. In the list, one that gives nothing reads what overwrites it. */
 	detail?: (value: T) => ReactNode;
 }
 
@@ -60,8 +60,11 @@ export const ChoiceRow = <T,>({ player, config, label, labelled = false, detail 
 				ariaLabel={name}
 				value={picked ? String(pickedIndex) : NONE}
 				disabled={disabled}
-				// The closed list names the pick alone; the open one adds what each choice gives.
-				renderValue={slotValue(empty, option => names[Number(option.value)])}
+				renderValue={slotValue(
+					empty,
+					option => names[Number(option.value)],
+					option => detail?.(offered[Number(option.value)].value),
+				)}
 				placeholder={<span className="truncate text-muted">{empty}</span>}
 				options={[
 					...(zero ? [{ value: NONE, label: none }] : []),

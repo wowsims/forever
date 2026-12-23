@@ -334,4 +334,5 @@ pixel-identical desktop: a small desktop change is fine when it removes a branch
 - **Touch has no hover.** `hasHover()` (`ui/shared/pointer.ts`) is false on a touch screen. There the kit
   `Tooltip` opens on a tap, because react-tooltip opens a hover tooltip on any `touchstart`, a swipe's
   included. A game tooltip's anchor that acts on a tap (`GameAnchor` with `onActivate`, such as a gear slot's
-  icon) keeps the tap for its action and opens the tooltip on a press held still instead (`useHoldToOpen`).
+  icon, or one marked `data-acts`, such as an on/off row's icon) keeps the tap for its action and opens the
+  tooltip on a press held still instead (`useHoldToOpen`).

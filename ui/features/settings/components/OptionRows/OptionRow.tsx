@@ -15,10 +15,10 @@ export interface OptionIconProps {
 	overwritten?: ReturnType<typeof overwrittenOf>;
 	/** Why a pick the stat filters hide is still offered, shown on a corner badge. */
 	kept?: string;
-	/** Opens the spell's or the item's tooltip on its own. A row that opens the tooltip for its whole width passes false. */
-	linked?: boolean;
 	/** The site tooltip's attributes, for a tooltip the link alone does not give, such as the buff of a spell. */
 	tooltip?: Record<string, string>;
+	/** A tap on the icon acts on its row, so without hover only a held press opens the tooltip. */
+	acts?: boolean;
 	className?: string;
 }
 
@@ -26,13 +26,13 @@ export interface OptionIconProps {
 const ICON_SIZE = clsx('size-(--control-sm-height) min-w-(--control-sm-height) *:first:size-full *:first:min-w-0');
 
 /**
- * An option's icon. Hovering it opens the spell's or the item's tooltip, a press on it goes nowhere, and its corner badges
- * say what overwrites the pick or why it is kept.
+ * An option's icon. Hovering it opens the spell's or the item's tooltip, a press on it leaves the page alone, and its corner
+ * badges say what overwrites the pick or why it is kept.
  */
-export const OptionIcon = ({ icon, active, overwritten, kept, linked = true, tooltip, className }: OptionIconProps) => (
+export const OptionIcon = ({ icon, active, overwritten, kept, tooltip, acts = false, className }: OptionIconProps) => (
 	<IconSwatch
 		icon={icon}
-		href={linked ? icon?.href : undefined}
+		href={icon?.href}
 		navigate={false}
 		aria-label={icon?.name || undefined}
 		active={active}
@@ -40,6 +40,7 @@ export const OptionIcon = ({ icon, active, overwritten, kept, linked = true, too
 		keptTooltip={kept}
 		overwrittenTooltip={overwritten?.overwrittenTooltip}
 		overwrittenPartly={overwritten?.overwrittenPartly}
+		data-acts={acts ? '' : undefined}
 		{...tooltip}
 	/>
 );
@@ -64,7 +65,7 @@ export const OptionGrid = ({ children, rows = false }: { children: ReactNode; ro
 /**
  * An option's name in a list, with what it gives after it in a muted tone, such as a food's "+30 Stamina". Where the
  * row runs out of room, what it gives moves under the name and wraps, as its end can be what sets two options apart.
- * `detail` runs only as the option renders, so a closed list works none of it out.
+ * `detail` runs only as the option renders, so a closed list works none of its options' out.
  */
 export const OptionName = ({ name, detail }: { name: string; detail: () => ReactNode }) => {
 	const gives = detail();
@@ -86,6 +87,12 @@ export const statDetail = (...consumable: Parameters<typeof consumableStats>): R
 		</Fragment>
 	));
 
+/** What an option gives, muted at the end of its box. The name beside it takes `boxNameClass`. */
+export const BoxDetail = ({ children }: { children: ReactNode }) => children && <span className="truncate text-muted">{children}</span>;
+
+/** The classes of a name in a box. Beside a detail it keeps its width, up to the whole box, so the detail is cut off first. */
+export const boxNameClass = (detail: ReactNode) => clsx('grow truncate', detail && 'max-w-full shrink-0');
+
 /** The value of a slot list's "None" option. */
 export const NONE = 'none';
 
@@ -97,14 +104,21 @@ export const slotPicks = (value: string, pickedNames: ReadonlyArray<string>) =>
 	pickedNames.length > 1 ? { value: SEVERAL, placeholder: <span className="truncate">{pickedNames.join(', ')}</span> } : { value };
 
 /**
- * A slot list's trigger: the picked option's name alone, as its icon stands beside the list. With nothing picked it
- * shows `empty`: the slot's name, so the slot needs no label line above it, or "None" where it has one.
+ * A slot list's trigger: the picked option's name and what it gives, without its icon, which stands beside the list. With
+ * nothing picked it shows `empty`: the slot's name, so the slot needs no label line above it, or "None" where it has one.
  */
 export const slotValue =
-	(empty: string, name: (option: ChoiceOption<string>) => ReactNode = option => option.label) =>
-	(option: ChoiceOption<string>) => (
-		<span className={clsx('truncate', option.value === NONE && 'text-muted')}>{option.value === NONE ? empty : name(option)}</span>
-	);
+	(empty: string, name: (option: ChoiceOption<string>) => ReactNode = option => option.label, detail?: (option: ChoiceOption<string>) => ReactNode) =>
+	(option: ChoiceOption<string>) => {
+		if (option.value === NONE) return <span className="truncate text-muted">{empty}</span>;
+		const gives = detail?.(option);
+		return (
+			<span className="flex min-w-0 grow items-center gap-2 pr-1">
+				<span className={boxNameClass(gives)}>{name(option)}</span>
+				<BoxDetail>{gives}</BoxDetail>
+			</span>
+		);
+	};
 
 export interface OptionSlotProps extends Omit<OptionIconProps, 'active'> {
 	/** Something is picked in the slot. */

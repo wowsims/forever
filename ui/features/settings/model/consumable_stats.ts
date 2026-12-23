@@ -1,6 +1,7 @@
-import { Stat, type UnitStats } from '@generated/proto/common';
+import { PseudoStat, Stat, type UnitStats } from '@generated/proto/common';
 import type { Consumable } from '@generated/proto/db';
 import i18n from '@i18n/config';
+import { translatePseudoStat } from '@i18n/localization';
 import { Database } from '@sim/proto/database';
 import { type StatAmount, unitStatAmounts } from '@sim/proto/stats';
 import type { ConsumableOrder } from '@sim/settings/consumables';
@@ -61,28 +62,47 @@ const byCondition = <E extends { unitStats?: UnitStats }>(entries: ReadonlyArray
 	return [...groups.values()];
 };
 
-// Gift of Arthas: "the attacker has a 30% chance of being inflicted with disease that increases their damage taken by 8",
-// which the debuff's own text limits to physical damage.
-const ATTACKERS_TAKE = /\battacker has a .*\bdamage taken by (\d+)/i;
-const attackersTake = (consumable: Consumable): Array<string> =>
-	onUseTexts(consumable).flatMap(text => {
-		const amount = text.match(ATTACKERS_TAKE)?.[1];
-		return amount ? [i18n.t('settings_tab.rows.attackers_take', { amount })] : [];
-	});
+// What the database carries no amount for, read off the on-use spell's text.
+const TEXT_PARTS: ReadonlyArray<[RegExp, (...amounts: Array<string>) => string]> = [
+	// Gift of Arthas: "the attacker has a 30% chance of being inflicted with disease that increases their damage taken by 8",
+	// which the debuff's own text limits to physical damage.
+	[/\battacker has a .*\bdamage taken by (\d+)/i, amount => i18n.t('settings_tab.rows.attackers_take', { amount })],
+	// Elemental Sharpening Stone.
+	[
+		/\bcritical chance on a melee weapon by (\d+)%/i,
+		amount => i18n.t('settings_tab.rows.stat', { amount: `+${amount}%`, stat: translatePseudoStat(PseudoStat.PseudoStatMeleeCritPercent) }),
+	],
+	// Shadow Oil and Frost Oil: "it gives a 10% chance of casting Frostbolt at the opponent when it hits".
+	[/\bgives a (\d+)% chance of casting (.+?) at the opponent/i, (chance, spell) => i18n.t('settings_tab.rows.casts', { chance, spell })],
+];
+const textParts = (consumable: Consumable): Array<StatPart> =>
+	onUseTexts(consumable).flatMap(text =>
+		TEXT_PARTS.flatMap(([pattern, part]) => {
+			const match = text.match(pattern);
+			return match ? [{ text: part(...match.slice(1)), active: true }] : [];
+		}),
+	);
+
+// What a stone, an oil or an imbue gives through the enchant it puts on the weapon.
+const enchantParts = ({ temporaryEnchant }: Consumable): Array<StatPart> => [
+	...partsOf(unitStatAmounts(temporaryEnchant?.unitStats), true),
+	...(temporaryEnchant?.weaponDamage ? [{ text: i18n.t('settings_tab.rows.weapon_damage', { amount: temporaryEnchant.weaponDamage }), active: true }] : []),
+];
 
 /**
- * What the consumable with this id gives, for its name in a list: the damage it makes attackers take, which is what Gift
- * of Arthas is drunk for, then its stats, then those it gives only against some mob types or in some zones, such as a
- * Hyjal flask's rating, each inactive unless the encounter's first target is of those mob types or the encounter is in
- * those zones, as the pickers rank them, then what it restores, such as a healthstone's health. Undefined for an id that
- * is no consumable or one that gives nothing a list can name, such as a weapon oil's damage.
+ * What the consumable with this id gives, after its name: what only its text states (`TEXT_PARTS`), first as that is what
+ * Gift of Arthas is drunk for, then its stats and its weapon enchant's, then those it gives only against some mob types or
+ * in some zones, such as a Hyjal flask's rating, each inactive unless the encounter's first target is of those mob types or
+ * the encounter is in those zones, as the pickers rank them, then what it restores, such as a healthstone's health.
+ * Undefined for an id that is no consumable or one that gives nothing this can name, such as a poison's damage.
  */
 export const consumableStats = (value: unknown, { mobType, zoneId }: Pick<ConsumableOrder, 'mobType' | 'zoneId'>): Array<StatPart> | undefined => {
 	const consumable = typeof value === 'number' && value ? Database.getSync().getConsumable(value) : undefined;
 	if (!consumable) return undefined;
 	const parts = [
-		...attackersTake(consumable).map(text => ({ text, active: true })),
+		...textParts(consumable),
 		...partsOf(unitStatAmounts(consumable.unitStats), true),
+		...enchantParts(consumable),
 		...byCondition(consumable.mobTypeStats, entry => entry.mobTypes).flatMap(({ entry, amounts }) =>
 			partsOf(amounts, mobType !== undefined && entry.mobTypes.includes(mobType)),
 		),

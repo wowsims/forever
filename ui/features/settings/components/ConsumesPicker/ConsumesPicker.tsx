@@ -94,7 +94,7 @@ const Section = ({ title, rows, after }: SectionProps) => {
 	// Read in the render body, as the EP order moves the rows without a notification of these fields.
 	useRedrawOn(OVERWRITTEN_PICKER_FIELDS);
 	const covered = coveredByBuffs(player);
-	// The spell tooltips name what a healthstone restores or Gift of Arthas' debuff adds, and they load after the database.
+	// The spell tooltips name what a healthstone restores or an oil casts, and they load after the database.
 	useSyncExternalStore(subscribeTooltips, tooltipsVersion);
 	// The encounter's target and zone, which decide the stats a consumable gives only there.
 	const where = useStoreSubscribe(useStoreField(CONSUMABLE_ORDER_FIELDS)!, () => consumableOrderOf(player));

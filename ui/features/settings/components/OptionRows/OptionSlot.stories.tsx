@@ -9,7 +9,15 @@ const ELIXIR = storyIcon('inv_potion_93', 'Elixir of the Mongoose', 'item', 1345
 const SCROLL = storyIcon('inv_scroll_02', 'Scroll of Strength IV', 'item', 10310);
 const STONE = storyIcon('inv_stone_sharpeningstone_05', 'Dense Sharpening Stone', 'item', 12404);
 
-const StoryChoice = ({ label, icon, picked = true, empty = label }: { label: string; icon: typeof ELIXIR; picked?: boolean; empty?: string }) => {
+interface StoryChoiceProps {
+	label: string;
+	icon: typeof ELIXIR;
+	picked?: boolean;
+	empty?: string;
+	detail?: string;
+}
+
+const StoryChoice = ({ label, icon, picked = true, empty = label, detail }: StoryChoiceProps) => {
 	const [value, setValue] = useState(picked ? 'picked' : NONE);
 	return (
 		<ChoiceField<string>
@@ -17,7 +25,7 @@ const StoryChoice = ({ label, icon, picked = true, empty = label }: { label: str
 			ariaLabel={label}
 			value={value}
 			onChange={setValue}
-			renderValue={slotValue(empty)}
+			renderValue={slotValue(empty, undefined, () => detail)}
 			options={[
 				{ value: NONE, label: 'None' },
 				{ value: 'picked', label: icon.name, icon },
@@ -48,6 +56,16 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Picked: Story = {};
+
+// What the pick gives stands at the end of the box, and is cut off before the name.
+export const WithDetail: Story = {
+	args: { children: <StoryChoice label="Critical Strike" icon={ELIXIR} detail="+25 Agility, +2% Crit" /> },
+	render: args => (
+		<div className="w-lg max-w-full">
+			<OptionSlot {...args} />
+		</div>
+	),
+};
 
 export const Overwritten: Story = { args: { overwritten: { overwrittenTooltip: 'Agility overwritten by Juju Power' } } };
 

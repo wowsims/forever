@@ -89,8 +89,11 @@ const CategoryField = ({ player, configs, label }: CategoryRowProps) => {
 					picked ? String(pickedIndex) : NONE,
 					pickedIndexes.map(index => names[index]),
 				)}
-				// The closed list names the pick alone; the open one adds what each elixir or scroll gives, or what overwrites it.
-				renderValue={slotValue(label, option => names[Number(option.value)])}
+				renderValue={slotValue(
+					label,
+					option => names[Number(option.value)],
+					option => statDetail(options[Number(option.value)].value, where),
+				)}
 				options={[
 					{ value: NONE, label: i18n.t('settings_tab.rows.none') },
 					...options.map((option, index) => ({

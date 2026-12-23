@@ -2861,6 +2861,8 @@
 						"restore": { "type": "string" },
 						"restore_cost": { "type": "string" },
 						"attackers_take": { "type": "string" },
+						"weapon_damage": { "type": "string" },
+						"casts": { "type": "string" },
 						"resources": {
 							"type": "object",
 							"properties": {
@@ -2874,7 +2876,20 @@
 						}
 					},
 					"additionalProperties": false,
-					"required": ["none", "less", "more", "help", "stat", "resistances", "restore", "restore_cost", "attackers_take", "resources"]
+					"required": [
+						"none",
+						"less",
+						"more",
+						"help",
+						"stat",
+						"resistances",
+						"restore",
+						"restore_cost",
+						"attackers_take",
+						"weapon_damage",
+						"casts",
+						"resources"
+					]
 				},
 				"title": {
 					"type": "string"

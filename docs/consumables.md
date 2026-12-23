@@ -535,6 +535,13 @@ an option for has a field, which reads the stat's name while nothing is picked. 
 under a `group_name`, it is an on/off row below those fields in place of one (`byStat`). The level, class and stat
 filters do not change that count.
 
+A consumable's name is followed by what it gives (`consumableStats`): "Elixir of the Mongoose +25 Agility, +2% Crit".
+An open list, a closed field and an on/off row all show it. A stone, an oil or an imbue reads its weapon enchant's
+stats, such as "+8 Weapon Damage". Where the database has no amount, the on-use spell's text gives it (`TEXT_PARTS`):
+Elemental Sharpening Stone reads "+2% Melee Crit" and Frost Oil "10% chance of Frostbolt". A poison reads its name
+alone, as do the Scrolls of Imbue Baleflame, Balefrost, Spark and Manablade. If a box is too narrow for both, the
+stats are cut off first. A field that names both an elixir and a scroll shows neither's stats.
+
 A pick another overwrites carries a corner badge (`overwrittenTooltips` in
 `ui/features/settings/model/consumables.ts`). Its tooltip has one line per pick or raid buff that outbids it. Each
 line names the stats the pick loses there by the character stats panel's labels, with the three crit percents as

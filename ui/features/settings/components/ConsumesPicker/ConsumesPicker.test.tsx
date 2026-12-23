@@ -98,7 +98,7 @@ describe('ConsumesPicker', () => {
 
 		await pick(await rowWith(ELIXIR_OF_GREATER_AGILITY), String(ELIXIR_OF_GREATER_AGILITY));
 		expect(player.getConsumes()).toMatchObject({ elixirIds: [ELIXIR_OF_GREATER_AGILITY], extraIds: [] });
-		expect(screen.getByRole('combobox', { name: 'Agility' }).textContent).toBe(String(ELIXIR_OF_GREATER_AGILITY));
+		expect(screen.getByRole('combobox', { name: 'Agility' }).textContent).toMatch(new RegExp(`^${ELIXIR_OF_GREATER_AGILITY}\\+`));
 	});
 
 	it('names the field of a stat with no pick by the stat, which a pick fills and None empties again', async () => {
@@ -109,12 +109,25 @@ describe('ConsumesPicker', () => {
 		await userEvent.click(agility());
 		await userEvent.click(screen.getByRole('option', { name: new RegExp(`^${ELIXIR_OF_GREATER_AGILITY}\\b`) }));
 		expect(player.getConsumes().elixirIds).toEqual([ELIXIR_OF_GREATER_AGILITY]);
-		await waitFor(() => expect(agility().textContent).toBe(String(ELIXIR_OF_GREATER_AGILITY)));
+		await waitFor(() => expect(agility().textContent).toMatch(new RegExp(`^${ELIXIR_OF_GREATER_AGILITY}\\+`)));
 
 		await userEvent.click(agility());
 		await userEvent.click(screen.getByRole('option', { name: 'None' }));
 		expect(player.getConsumes().elixirIds).toEqual([]);
 		expect(agility().textContent).toBe('Agility');
+	});
+
+	it('reads what the pick of a closed field gives, as its option in the list does', async () => {
+		await renderPicker(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_THE_MONGOOSE], explosiveId: CRYSTAL_CHARGE }));
+		const field = (name: string) => screen.getByRole('combobox', { name });
+		await waitFor(() => expect(field('Critical Strike').textContent).toMatch(new RegExp(`^${ELIXIR_OF_THE_MONGOOSE}.*Agility.*Crit`)));
+		const closed = field('Critical Strike').textContent;
+		await userEvent.click(field('Critical Strike'));
+		expect(screen.getByRole('option', { selected: true }).textContent).toBe(closed);
+		await userEvent.keyboard('{Escape}');
+
+		// What overwrites a pick, which the list says after it, is on the icon's badge.
+		expect(field('Explosive').textContent).toBe(String(CRYSTAL_CHARGE));
 	});
 
 	it("offers a stat's only elixir as an on/off row under its own name, in place of a field of the stat", async () => {
@@ -133,7 +146,7 @@ describe('ConsumesPicker', () => {
 		const { player } = await renderPicker(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_FIRE_POWER] }));
 		const name = String(ELIXIR_OF_FIRE_POWER);
 		const row = await screen.findByRole('switch', { name });
-		expect(row.closest<HTMLElement>('[data-acts]')!.querySelector('[data-testid="icon-swatch-kept"]')).not.toBeNull();
+		screen.getByTestId('icon-swatch-kept');
 
 		await userEvent.click(row);
 		expect(player.getConsumes().elixirIds).toEqual([]);

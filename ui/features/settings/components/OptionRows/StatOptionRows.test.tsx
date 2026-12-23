@@ -24,14 +24,20 @@ import { renderWithHost } from '@testing/react';
 import { fillNames } from '@testing/sim/hooks';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { hoverUntil } from '@testing/tooltip';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { StatOptionRows } from './StatOptionRows';
 import { ToggleRow } from './ToggleRow';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
+
+const pointer = vi.hoisted(() => ({ hover: true }));
+vi.mock('../../../../shared/pointer', async original => ({ ...(await original<object>()), hasHover: () => pointer.hover }));
+afterEach(() => {
+	pointer.hover = true;
+});
 
 const SPEC = {
 	autoRotation: () => APLRotation.create(),
@@ -39,6 +45,27 @@ const SPEC = {
 	displayStats: [UnitStat.fromStat(Stat.StatAttackPower)],
 	presets: { epWeights: [] },
 };
+
+// A Mana Tide Totem row that is on, with the site's spell tooltip.
+const renderManaTideTotem = async (config = ManaTideTotem) => {
+	const { player, host } = await makeIndividualSim({ config: SPEC });
+	player.getParty()!.setBuffs(PartyBuffs.create({ manaTideTotems: 1 }));
+	fillNames();
+	const spells = { [ManaTideTotem.actionId!.spellId]: { n: 'Mana Tide Totem', d: ['Restores mana.'] } };
+	vi.stubGlobal('fetch', async (url: string) => ({
+		ok: true,
+		json: async () => (url.endsWith('/tooltips.json') ? { spells, items: {}, sets: {} } : {}),
+	}));
+	renderWithHost(
+		<>
+			<ToggleRow player={player} config={config} />
+			<SpellTooltipHost />
+		</>,
+		host,
+	);
+	return { icon: await screen.findByLabelText(/^Spell /), totems: () => player.getParty()!.getBuffs().manaTideTotems };
+};
+const pause = (ms: number) => act(async () => new Promise(resolve => setTimeout(resolve, ms)));
 
 const optionOf = (config: object) => [...BUFFS_CONFIG, ...DEBUFFS_CONFIG].filter(option => option.config === config);
 const optionNames = async () => (await screen.findAllByRole('option')).map(option => option.textContent);
@@ -313,35 +340,51 @@ describe('StatOptionRows', () => {
 		expect(player.getParty()!.getBuffs().manaTideTotems).toBe(1);
 	});
 
-	it("shows only the note of an icon's badge over the badge, and the spell's tooltip over the rest of the icon", async () => {
-		const { player, host } = await makeIndividualSim({ config: SPEC });
-		player.getParty()!.setBuffs(PartyBuffs.create({ manaTideTotems: 1 }));
-		fillNames();
-		const spells = { [ManaTideTotem.actionId!.spellId]: { n: 'Mana Tide Totem', d: ['Restores mana.'] } };
-		vi.stubGlobal('fetch', async (url: string) => ({
-			ok: true,
-			json: async () => (url.endsWith('/tooltips.json') ? { spells, items: {}, sets: {} } : {}),
-		}));
-		const noted = { ...ManaTideTotem, keptBy: () => true, overwritten: () => ({ tooltip: 'Mana overwritten.', partly: false }) };
-		renderWithHost(
-			<>
-				<ToggleRow player={player} config={noted} />
-				<SpellTooltipHost />
-			</>,
-			host,
-		);
-		const icon = await screen.findByLabelText(/^Spell /);
+	it("shows the spell's tooltip over the icon alone and only the badge's note over its badge, and a press on the icon toggles the row", async () => {
+		const { icon, totems } = await renderManaTideTotem({
+			...ManaTideTotem,
+			keptBy: () => true,
+			overwritten: () => ({ tooltip: 'Mana overwritten.', partly: false }),
+		});
 
 		for (const [badge, note] of [
 			['icon-swatch-overwritten', 'Mana overwritten.'],
 			['icon-swatch-kept', 'stat_filters.kept_tooltip'],
 		]) {
 			await hoverUntil(icon, () => screen.getByTestId('spell-tooltip'));
+			fireEvent.mouseLeave(icon);
 			await hoverUntil(screen.getByTestId(badge), () => {
 				screen.getByText(note);
 				expect(screen.queryByTestId('spell-tooltip')).toBeNull();
 			});
 		}
+
+		// A hover right after the last one goes unheard (`hoverUntil`).
+		await pause(100);
+		await userEvent.hover(screen.getByRole('switch'));
+		await pause(100);
+		expect(screen.queryByTestId('spell-tooltip')).toBeNull();
+
+		await userEvent.click(icon);
+		expect(totems()).toBe(0);
+	});
+
+	it("toggles a row on a tap on its icon where there is no hover, and opens the spell's tooltip on a held press in its place", async () => {
+		pointer.hover = false;
+		const { icon, totems } = await renderManaTideTotem();
+		const press = async (ms: number) => {
+			fireEvent.pointerDown(icon, { pointerType: 'touch' });
+			await pause(ms);
+			fireEvent.pointerUp(icon, { pointerType: 'touch' });
+			fireEvent.click(icon);
+			await pause(100);
+		};
+		await press(0);
+		expect([totems(), screen.queryByTestId('spell-tooltip')]).toEqual([0, null]);
+
+		await press(500);
+		expect(totems()).toBe(0);
+		screen.getByTestId('spell-tooltip');
 	});
 
 	it("shows a tank the caster's spell power beside Thorns and Retribution Aura while each is on", async () => {

@@ -800,6 +800,8 @@
 			"restore": "+{{amount}} {{resource}}",
 			"restore_cost": "−{{amount}} {{resource}}",
 			"attackers_take": "+{{amount}} physical damage taken by attackers",
+			"weapon_damage": "+{{amount}} Weapon Damage",
+			"casts": "{{chance}}% chance of {{spell}}",
 			"resources": {
 				"health": "Health",
 				"mana": "Mana",
