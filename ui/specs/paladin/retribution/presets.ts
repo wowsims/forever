@@ -13,6 +13,7 @@ import DefaultsJson from './defaults.siml';
 import DefaultGear from './gear_sets/default.gear.siml';
 import HolyShockGear from './gear_sets/holy_shock.gear.siml';
 import HolyShockItemSwapGear from './gear_sets/holy_shock_item_swap.gear.siml';
+import P1HolyShockGear from './gear_sets/p1_holy_shock.gear.siml';
 import P1UnsealedWrathGear from './gear_sets/p1_unsealed_wrath.gear.siml';
 
 // The spec's defaults, from defaults.siml.
@@ -35,6 +36,11 @@ export const DefaultGearPreset = PresetUtils.makePresetGear('Pre-BiS', DefaultGe
 	tooltip: 'Pre-raid gear for Unsealed Wrath.',
 });
 
+export const P1HolyShockGearPreset = PresetUtils.makePresetGear('P1 BiS', P1HolyShockGear, {
+	group: 'Holy Shock',
+	tooltip: 'Phase 1 raid gear for a Human Holy Shock Paladin.',
+	devOnly: true,
+});
 export const P1UnsealedWrathGearPreset = PresetUtils.makePresetGear('P1 BiS', P1UnsealedWrathGear, {
 	group: 'Unsealed Wrath',
 	tooltip: 'Phase 1 raid gear for a Human Retribution Paladin.',
@@ -43,31 +49,31 @@ export const P1UnsealedWrathGearPreset = PresetUtils.makePresetGear('P1 BiS', P1
 // The Manual Crowd Pummeler, which the Holy Shock APL equips before the pull and swaps back in when its cooldown is nearly up.
 export const HolyShockItemSwap = PresetUtils.makePresetItemSwapGear('Holy Shock', HolyShockItemSwapGear);
 
-// Simmed on the build's gear set and talents with Shadow Oil on the main hand and Frost Oil on the swap. The set reaches
-// the 8% melee hit cap, where more hit adds only spell hit, so the hit weights come from a run 2% under the cap and the
-// other weights from the set itself.
+// Simmed with the build's talents, consumables and item swap on the P1 BiS gear set, with melee hit and expertise lowered
+// to 1% under their 8% and 6.5% caps. The set itself passes the hit cap and is just under the expertise cap.
 export const HolyShockEpWeights = PresetUtils.makePresetEpWeights(
 	'Holy Shock',
 	Stats.fromMap(
 		{
 			[Stat.StatStrength]: 2.4,
-			[Stat.StatAgility]: 1.91,
-			[Stat.StatIntellect]: 1.77,
-			[Stat.StatSpellDamage]: 2.47,
-			[Stat.StatHolyDamage]: 2.06,
-			[Stat.StatSpellPiercing]: 0.84,
+			[Stat.StatAgility]: 1.74,
+			[Stat.StatIntellect]: 1.54,
+			[Stat.StatSpellDamage]: 1.86,
+			[Stat.StatHolyDamage]: 1.86,
+			[Stat.StatSpellPiercing]: 0.18,
 			[Stat.StatAttackPower]: 1,
-			[Stat.StatHitRating]: 7.23,
-			[Stat.StatCritRating]: 3,
-			[Stat.StatHasteRating]: 2.73,
-			[Stat.StatArmorPenetration]: 0.22,
-			[Stat.StatExpertiseRating]: 4.81,
-			[Stat.StatMP5]: 0.01,
+			[Stat.StatHitRating]: 6.083,
+			[Stat.StatCritRating]: 2.55,
+			[Stat.StatHasteRating]: 2.393,
+			[Stat.StatArmorPenetration]: 0.27,
+			[Stat.StatExpertiseRating]: 4.755,
+			[Stat.StatMP5]: 0.43,
 		},
 		{
-			[PseudoStat.PseudoStatMainHandDps]: 14.02,
-			[PseudoStat.PseudoStatSchoolHitPercentHoly]: 1.35 * Mechanics.HIT_RATING_PER_HIT_PERCENT,
-			[PseudoStat.PseudoStatRangedHitPercent]: 0.34 * Mechanics.HIT_RATING_PER_HIT_PERCENT,
+			[PseudoStat.PseudoStatMainHandDps]: 14.15,
+			[PseudoStat.PseudoStatMainHandWeaponSkill]: 30.2,
+			[PseudoStat.PseudoStatSchoolHitPercentHoly]: 0.962 * Mechanics.HIT_RATING_PER_HIT_PERCENT,
+			[PseudoStat.PseudoStatRangedHitPercent]: 0.284 * Mechanics.HIT_RATING_PER_HIT_PERCENT,
 		},
 	),
 );
