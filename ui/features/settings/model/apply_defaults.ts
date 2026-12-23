@@ -1,6 +1,6 @@
 import { healingTargetDummies } from '@features/encounter/model/target_dummies';
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
-import { Cooldowns, Profession, Spec } from '@generated/proto/common';
+import { Cooldowns, ItemSwap, Profession, Spec } from '@generated/proto/common';
 import type { Player } from '@sim/player/player';
 import { Stats } from '@sim/proto/stats';
 import type { StatSweepSettings } from '@sim/settings/stat_sweep_settings';
@@ -83,9 +83,8 @@ export function applyIndividualDefaults<SpecType extends Spec>(host: DefaultsHos
 		player.applySharedDefaults();
 		player.setRace(config.defaults.other?.race || player.getPlayerClass().races[0]);
 		player.setGear(sim.db.lookupEquipmentSpec(config.defaults.gear));
-		if (config.defaults.itemSwap) {
-			player.itemSwapSettings.setItemSwapSettings(true, sim.db.lookupItemSwap(config.defaults.itemSwap));
-		}
+		const { itemSwap } = config.defaults;
+		player.itemSwapSettings.setItemSwapSettings(!!itemSwap, sim.db.lookupItemSwap(itemSwap ?? ItemSwap.create()));
 		player.setConsumes(config.defaults.consumables);
 		applyDefaultRotation(player, config);
 		player.setTalentsString(config.defaults.talents.talentsString);

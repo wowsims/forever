@@ -1,7 +1,7 @@
 siml 1
 spec retribution_paladin
 talents "050050002-503-05233011201301351"
-use "../gear_sets/default.gear.siml"
+use "../gear_sets/p1_unsealed_wrath.gear.siml"
 use "../buffs.siml"
 
 settings:

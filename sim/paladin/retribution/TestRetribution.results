@@ -2889,49 +2889,49 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-Settings-Human-holy_shock-HolyShock-holy_shock-FullBuffs-25.0yards-LongMultiTarget"
  value: {
-  dps: 1759.06796
-  tps: 1440.45476
-  dtps: 2.62901
-  hps: 26.34658
+  dps: 1800.00743
+  tps: 1472.55105
+  dtps: 2.64699
+  hps: 26.01531
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Human-holy_shock-HolyShock-holy_shock-FullBuffs-25.0yards-LongSingleTarget"
  value: {
-  dps: 925.73833
-  tps: 761.34924
-  dtps: 7.12035
-  hps: 26.27084
+  dps: 951.25009
+  tps: 781.28619
+  dtps: 7.07444
+  hps: 25.95906
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Human-holy_shock-HolyShock-holy_shock-FullBuffs-25.0yards-ShortSingleTarget"
  value: {
-  dps: 926.68009
-  tps: 760.33217
-  dtps: 8.79987
-  hps: 29.23984
+  dps: 941.61766
+  tps: 771.77651
+  dtps: 8.94858
+  hps: 29.06447
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Human-holy_shock-HolyShock-holy_shock-NoBuffs-25.0yards-LongMultiTarget"
  value: {
-  dps: 447.8048
-  tps: 358.24384
+  dps: 452.48538
+  tps: 361.9883
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Human-holy_shock-HolyShock-holy_shock-NoBuffs-25.0yards-LongSingleTarget"
  value: {
-  dps: 300.90614
-  tps: 240.72491
+  dps: 300.87777
+  tps: 240.70222
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Human-holy_shock-HolyShock-holy_shock-NoBuffs-25.0yards-ShortSingleTarget"
  value: {
-  dps: 431.39071
-  tps: 345.11257
+  dps: 439.58456
+  tps: 351.66765
  }
 }
 dps_results: {
@@ -3039,52 +3039,52 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-Settings-Undead-holy_shock-HolyShock-holy_shock-FullBuffs-25.0yards-LongMultiTarget"
  value: {
-  dps: 1758.51014
-  tps: 1440.15941
-  dtps: 2.76447
-  hps: 42.43196
+  dps: 1799.97911
+  tps: 1472.65013
+  dtps: 2.78244
+  hps: 41.6222
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Undead-holy_shock-HolyShock-holy_shock-FullBuffs-25.0yards-LongSingleTarget"
  value: {
-  dps: 931.66142
-  tps: 766.20542
-  dtps: 7.30119
-  hps: 42.75359
+  dps: 954.27136
+  tps: 784.02134
+  dtps: 7.22006
+  hps: 42.06291
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Undead-holy_shock-HolyShock-holy_shock-FullBuffs-25.0yards-ShortSingleTarget"
  value: {
-  dps: 929.97588
-  tps: 763.10224
-  dtps: 9.20623
-  hps: 47.07465
+  dps: 939.40447
+  tps: 770.16392
+  dtps: 9.35494
+  hps: 45.70411
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Undead-holy_shock-HolyShock-holy_shock-NoBuffs-25.0yards-LongMultiTarget"
  value: {
-  dps: 446.20617
-  tps: 356.96494
-  hps: 7.91058
+  dps: 450.26038
+  tps: 360.2083
+  hps: 8.022
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Undead-holy_shock-HolyShock-holy_shock-NoBuffs-25.0yards-LongSingleTarget"
  value: {
-  dps: 299.39843
-  tps: 239.51875
-  hps: 7.63204
+  dps: 299.33003
+  tps: 239.46402
+  hps: 7.79917
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Undead-holy_shock-HolyShock-holy_shock-NoBuffs-25.0yards-ShortSingleTarget"
  value: {
-  dps: 423.43779
-  tps: 338.75023
-  hps: 8.85763
+  dps: 441.95623
+  tps: 353.56499
+  hps: 8.52338
  }
 }
 dps_results: {
