@@ -1,7 +1,7 @@
-import { resolveBuildEncounter } from '@features/settings/model/apply_build';
 import { Encounter, type HealingModel } from '@generated/proto/common';
 import type { SavedEncounter } from '@generated/proto/ui';
 import i18n from '@i18n/config';
+import { resolvePresetEncounter } from '@sim/presets/resolve_encounter';
 import type { PresetEncounter } from '@sim/presets/types';
 import type { Sim } from '@sim/sim';
 import type { IndividualSimHost } from '@sim/sim_host';
@@ -28,12 +28,14 @@ export const formatEncounterDuration = ({ duration, durationVariation }: { durat
 export const formatEncounterSummary = (encounter: EncounterSummaryFields): string =>
 	`${formatEncounterDuration(encounter)} · ${i18n.t('settings_tab.encounter.summary_targets', { count: Math.max(1, encounter.targets.length) })}`;
 
-// A preset that names a database encounter takes its targets and healing model from there, so it is left out until the
-// database has loaded.
+// A preset that names a database encounter takes its targets and healing model from there, and is left out while the
+// database does not hold it.
 export const presetEncounters = (presets: readonly PresetEncounter[] | undefined, sim: Sim): PickableEncounter[] =>
 	(presets ?? []).flatMap(preset => {
-		const { name, encounter, tooltip, healingModel } = resolveBuildEncounter(preset, sim) ?? preset;
-		return encounter ? [{ name, preset: true, encounter, tooltip, healingModel }] : [];
+		const resolved = resolvePresetEncounter(preset, sim);
+		if (!resolved?.encounter) return [];
+		const { name, encounter, tooltip, healingModel } = resolved;
+		return [{ name, preset: true, encounter, tooltip, healingModel }];
 	});
 
 // Presets first, then the user's saved encounters, in the order the Saved Encounters panel lists them. One with no

@@ -33,7 +33,7 @@ it('loads Umbrinoth and its healing model on a fresh session and on Restore Defa
 	expect(isBuildActive(UmbrinothDefaultBuild, host)).toBe(true);
 
 	const loaded = pickableEncounters(config.presets.encounters, [], sim).filter(({ encounter }) => isLoadedEncounter(encounter, sim.encounter.toProto()));
-	expect(loaded.map(({ name, healingModel }) => [name, healingModel])).toEqual([['Umbrinoth - P1', preset.healingModel]]);
+	expect(loaded).toMatchObject([{ name: 'Umbrinoth', healingModel: preset.healingModel }]);
 
 	sim.encounter.applyDefaults();
 	player.setHealingModel({ ...player.getHealingModel()!, hps: 42 });
