@@ -1344,10 +1344,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-InfernalLasso-219345"
  value: {
-  dps: 923.34037
-  tps: 754.32349
-  dtps: 5.84041
-  hps: 40.50629
+  dps: 925.23672
+  tps: 756.43503
+  dtps: 6.60705
+  hps: 39.9719
  }
 }
 dps_results: {
@@ -2055,10 +2055,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-SerpentbaneCrown-274609"
  value: {
-  dps: 867.41058
-  tps: 709.0634
-  dtps: 5.35836
-  hps: 39.27143
+  dps: 873.82813
+  tps: 714.03174
+  dtps: 5.25153
+  hps: 40.24748
  }
 }
 dps_results: {

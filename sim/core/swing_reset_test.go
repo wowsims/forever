@@ -30,6 +30,9 @@ type FakeSwingCaster struct {
 
 	Resetting *Spell // A hardcast that restarts the melee swing.
 	Keeping   *Spell // The same hardcast, flagged to leave the swing timer running.
+
+	InstantResetting *Spell // An instant on the GCD that restarts the melee swing.
+	OffGCDResetting  *Spell // The same off the GCD, which core casts through a path of its own.
 }
 
 const lapsingCastUntil = -4 * time.Second
@@ -59,6 +62,8 @@ func (fc *FakeSwingCaster) Initialize() {
 	register(3, 0, hardcast).ExtraCastCondition = func(sim *Simulation, _ *Unit) bool { return sim.CurrentTime < lapsingCastUntil }
 	register(4, 0, Cast{GCD: GCDDefault})
 	register(5, 0, Cast{}).ApplyEffects = func(*Simulation, *Unit, *Spell) { panic("the fake spell panics") }
+	fc.InstantResetting = register(6, SpellFlagInstantResetsSwing, Cast{GCD: GCDDefault})
+	fc.OffGCDResetting = register(7, SpellFlagInstantResetsSwing, Cast{})
 }
 
 func NewFakeSwingCaster(char *Character, _ *proto.Player, _ *proto.Raid) Agent {
@@ -130,10 +135,10 @@ func stepSwingSim(t *testing.T, sim *Simulation, until time.Duration) {
 	}
 }
 
-// Completing a cast starts a full swing on each hand, at the attack speed the cast completes with.
+// Completing a cast starts a full main-hand swing and half an off-hand one, at the attack speed the cast completes with.
 // No swing lands while the cast is underway.
 func TestCompletedCastResetsSwingTimer(t *testing.T) {
-	t.Run("the next swings land one full swing after the cast", func(t *testing.T) {
+	t.Run("the main hand waits a full swing after the cast and the off hand half of one", func(t *testing.T) {
 		sim, fc := setupSwingResetSim(t)
 		aa := &fc.AutoAttacks
 		mhPrevious, ohPrevious := aa.MainhandPreviousSwing(), aa.OffhandPreviousSwing()
@@ -148,7 +153,7 @@ func TestCompletedCastResetsSwingTimer(t *testing.T) {
 		if expected := castEnd + aa.MainhandSwingSpeed(); aa.MainhandSwingAt() != expected {
 			t.Fatalf("MH swing: expected %v, got %v", expected, aa.MainhandSwingAt())
 		}
-		if expected := castEnd + aa.OffhandSwingSpeed(); aa.OffhandSwingAt() != expected {
+		if expected := castEnd + aa.OffhandSwingSpeed()/2; aa.OffhandSwingAt() != expected {
 			t.Fatalf("OH swing: expected %v, got %v", expected, aa.OffhandSwingAt())
 		}
 	})
@@ -250,6 +255,50 @@ func TestCompletedCastResetsSwingTimer(t *testing.T) {
 			t.Fatalf("expected a pending weave wakeup at the reset MH swing (%v), got %+v", aa.MainhandSwingAt(), wakeup)
 		}
 	})
+}
+
+// An instant cast restarts the swing timer only with the flag, on the GCD and off it. Before the pull it
+// moves the main hand's opening swing and leaves the off hand's.
+func TestInstantCastRestartsTheFlaggedSwing(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		spell  func(fc *FakeSwingCaster) *Spell
+		resets bool
+	}{
+		{"on the GCD", func(fc *FakeSwingCaster) *Spell { return fc.InstantResetting }, true},
+		{"off the GCD", func(fc *FakeSwingCaster) *Spell { return fc.OffGCDResetting }, true},
+		{"without the flag", func(fc *FakeSwingCaster) *Spell { return fc.GetSpell(ActionID{SpellID: 4}) }, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			sim, fc := setupSwingResetSim(t)
+			aa := &fc.AutoAttacks
+			mh, oh := aa.MainhandSwingAt(), aa.OffhandSwingAt()
+			if c.resets {
+				mh, oh = sim.CurrentTime+aa.MainhandSwingSpeed(), sim.CurrentTime+aa.OffhandSwingSpeed()/2
+			}
+			if !c.spell(fc).Cast(sim, fc.CurrentTarget) {
+				t.Fatal("the instant could not be cast")
+			}
+			if aa.MainhandSwingAt() != mh || aa.OffhandSwingAt() != oh {
+				t.Errorf("swings due at MH %v and OH %v, want %v and %v", aa.MainhandSwingAt(), aa.OffhandSwingAt(), mh, oh)
+			}
+		})
+	}
+
+	for _, before := range []time.Duration{time.Second, time.Minute} {
+		t.Run("before the pull by "+before.String(), func(t *testing.T) {
+			sim := NewSim(fakeSwingCasterRequest(), simsignals.CreateSignals())
+			sim.Reset()
+			fc := sim.Raid.Parties[0].Players[0].(*FakeSwingCaster)
+			aa := &fc.AutoAttacks
+			sim.CurrentTime = -before
+			oh := aa.OffhandSwingAt()
+			fc.OffGCDResetting.Cast(sim, fc.CurrentTarget)
+			if mh := max(0, aa.MainhandSwingSpeed()-before); aa.MainhandSwingAt() != mh || aa.OffhandSwingAt() != oh {
+				t.Errorf("opening swings due at MH %v and OH %v, want %v and %v", aa.MainhandSwingAt(), aa.OffhandSwingAt(), mh, oh)
+			}
+		})
+	}
 }
 
 // An event at a cast's last instant that wakes the rotation, such as a rage tick, runs before the

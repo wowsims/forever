@@ -1119,10 +1119,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-InfernalLasso-219345"
  value: {
-  dps: 1140.9082
-  tps: 926.0345
-  dtps: 7.91864
-  hps: 23.70528
+  dps: 1120.14805
+  tps: 909.77711
+  dtps: 8.42497
+  hps: 23.29861
  }
 }
 dps_results: {
@@ -1587,10 +1587,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-SerpentbaneCrown-274609"
  value: {
-  dps: 1086.43226
-  tps: 883.45041
-  dtps: 9.33437
-  hps: 22.38361
+  dps: 1099.08381
+  tps: 892.39473
+  dtps: 8.65585
+  hps: 22.7225
  }
 }
 dps_results: {

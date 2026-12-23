@@ -42,10 +42,22 @@ func (s *Spell) ChannelPushedBack() bool {
 		!s.HasAttr(dbcenums.ATTR_INDEX_EX_6, dbcenums.ATTR_EX_6_NO_PUSHBACK)
 }
 
-// Whether completing a cast of the spell leaves the melee swing timer running instead of starting
-// a fresh swing.
+// Whether completing a hardcast of the spell leaves the melee swing timer running instead of starting
+// a fresh swing (EV-0334).
 func (s *Spell) KeepsCombatTimers() bool {
-	return s.HasAttr(dbcenums.ATTR_INDEX_EX_2, dbcenums.ATTR_EX_2_DO_NOT_RESET_COMBAT_TIMERS)
+	return s.HasAttr(dbcenums.ATTR_INDEX_EX_2, dbcenums.ATTR_EX_2_DO_NOT_RESET_COMBAT_TIMERS) ||
+		s.CastTimeMs > 0 && !s.interruptsAutoAttack()
+}
+
+// Whether a cast of the spell that takes no time starts a fresh melee swing too. Lightning Bolt and
+// Hammer of Wrath do so only when their cast runs (EV-0334).
+func (s *Spell) InstantResetsCombatTimers() bool {
+	return s.interruptsAutoAttack() && !s.KeepsCombatTimers() && !s.IsChanneled() &&
+		!s.HasAttr(dbcenums.ATTR_INDEX_EX_6, dbcenums.ATTR_EX_6_NO_SWING_RESET_IF_INSTANT)
+}
+
+func (s *Spell) interruptsAutoAttack() bool {
+	return s.InterruptFlags&dbcenums.SPELL_INTERRUPT_FLAG_AUTO_ATTACK != 0
 }
 
 func (s *Spell) IsBleed() bool {

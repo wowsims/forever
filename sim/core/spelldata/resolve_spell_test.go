@@ -174,8 +174,35 @@ func TestSpellConfigFromARow(t *testing.T) {
 		t.Errorf("mana cost = %d flat, %v%%, want 425 and 19", config.ManaCost.FlatCost,
 			config.ManaCost.BaseCostPercent)
 	}
-	if config.Flags != 0 {
-		t.Errorf("flags = %v, want none", config.Flags)
+	if config.Flags != core.SpellFlagKeepsSwingTimer {
+		t.Errorf("flags = %v, want %v, for a row without interrupt flags", config.Flags, core.SpellFlagKeepsSwingTimer)
+	}
+}
+
+// Whether a cast restarts the swing timer, on a hardcast and on an instant, from the interrupt flag and
+// the two attributes that hold it back. A proc's spell never does.
+func TestSwingResetFlags(t *testing.T) {
+	const both = core.SpellFlagKeepsSwingTimer | core.SpellFlagInstantResetsSwing
+	reset := dbcenums.SPELL_INTERRUPT_FLAG_AUTO_ATTACK
+	for _, c := range []struct {
+		name string
+		row  Spell
+		opts []SpellOpt
+		want core.SpellFlag
+	}{
+		{"no interrupt flag", Spell{CastTimeMs: 1500, InterruptFlags: dbcenums.SPELL_INTERRUPT_FLAG_PUSHBACK}, nil, core.SpellFlagKeepsSwingTimer},
+		{"no interrupt flag and no cast time", Spell{InterruptFlags: dbcenums.SPELL_INTERRUPT_FLAG_PUSHBACK}, nil, 0},
+		{"the interrupt flag", Spell{InterruptFlags: reset}, nil, core.SpellFlagInstantResetsSwing},
+		{"Do Not Reset Combat Timers", Spell{InterruptFlags: reset, Attr: [17]uint32{dbcenums.ATTR_INDEX_EX_2: dbcenums.ATTR_EX_2_DO_NOT_RESET_COMBAT_TIMERS}}, nil, core.SpellFlagKeepsSwingTimer},
+		{"no reset if instant", Spell{InterruptFlags: reset, Attr: [17]uint32{dbcenums.ATTR_INDEX_EX_6: dbcenums.ATTR_EX_6_NO_SWING_RESET_IF_INSTANT}}, nil, 0},
+		{"a channel", Spell{InterruptFlags: reset, Attr: [17]uint32{dbcenums.ATTR_INDEX_EX_1: dbcenums.ATTR_EX_1_IS_CHANNELLED}}, nil, 0},
+		{"a proc", Spell{InterruptFlags: reset}, []SpellOpt{Proc()}, 0},
+	} {
+		c.row.ID, c.row.Name = 1, c.name
+		withRows(t, []Spell{c.row})
+		if got := SpellConfig(testUnit(), Find(1), c.opts...).Flags & both; got != c.want {
+			t.Errorf("%s: flags = %v, want %v", c.name, got, c.want)
+		}
 	}
 }
 
