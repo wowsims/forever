@@ -1,4 +1,4 @@
-import type { IconPickerConfig, MultiIconPickerConfig } from '../ConnectedIconPicker/types';
+import type { IconPickerConfig, MultiIconPickerConfig } from '../../icon_picker_config';
 import type { IconEnumPickerConfig, IconEnumValueConfig } from './types';
 
 type PickerConfig<ModObject> = IconEnumPickerConfig<ModObject, any> | IconPickerConfig<ModObject, any> | MultiIconPickerConfig<ModObject>;

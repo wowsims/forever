@@ -17,13 +17,13 @@ export interface ChoiceRowProps<T> {
 	label?: string;
 	/** Shows the slot's name on a line above it, and "None" in the empty box, for a slot whose picks do not say what it is for. */
 	labelled?: boolean;
-	/** What a choice gives, after its name in the list, such as a consumable's stats. */
+	/** What a choice gives, after its name in the list, such as a consumable's stats. One that gives nothing reads what overwrites it. */
 	detail?: (value: T) => ReactNode;
 }
 
 /**
- * One consumable slot or one buff with several choices, as a field whose list opens on a press and names every choice. It
- * writes the same field as the icon picker, with the same hide-and-restore rule.
+ * One consumable slot, or one buff or rotation input with several choices, as a field whose list opens on a press and
+ * names every choice. It keeps the hide-and-restore rule of `useIconEnumField`.
  */
 export const ChoiceRow = <T,>({ player, config, label, labelled = false, detail }: ChoiceRowProps<T>) => {
 	const { value, values, shows, pick, hidden, disabled } = useIconEnumField(player, config);
@@ -35,7 +35,10 @@ export const ChoiceRow = <T,>({ player, config, label, labelled = false, detail 
 
 	const pickedIndex = offered.findIndex(valueConfig => config.equals(valueConfig.value, value));
 	const name = label ?? config.label ?? config.tooltip ?? '';
-	const none = i18n.t('settings_tab.rows.none');
+	// An input without a choice for its zero value, such as a warrior's stance, cannot be cleared.
+	const zero = values.find(valueConfig => shows(valueConfig) && config.equals(valueConfig.value, config.zeroValue));
+	const none = zero?.tooltip || i18n.t('settings_tab.rows.none');
+	const empty = labelled ? none : name;
 	const picked = pickedIndex >= 0;
 	// A spec's own text comes first: a pet family's ActionId has only its lookup key, an attack speed's name no percent.
 	const names = offered.map((valueConfig, index) => valueConfig.tooltip || icons[index]?.name || valueConfig.text || String(valueConfig.value));
@@ -56,12 +59,20 @@ export const ChoiceRow = <T,>({ player, config, label, labelled = false, detail 
 				value={picked ? String(pickedIndex) : NONE}
 				disabled={disabled}
 				// The closed list names the pick alone; the open one adds what each choice gives.
-				renderValue={slotValue(labelled ? none : name, option => names[Number(option.value)])}
+				renderValue={slotValue(empty, option => names[Number(option.value)])}
+				placeholder={<span className="truncate text-muted">{empty}</span>}
 				options={[
-					{ value: NONE, label: none },
+					...(zero ? [{ value: NONE, label: none }] : []),
 					...offered.map((valueConfig, index) => ({
 						value: String(index),
-						label: detail ? <OptionName name={names[index]} detail={() => detail(valueConfig.value)} /> : names[index],
+						label: detail ? (
+							<OptionName
+								name={names[index]}
+								detail={() => detail(valueConfig.value) ?? overwrittenOf(config, player, valueConfig.value).overwrittenTooltip}
+							/>
+						) : (
+							names[index]
+						),
 						icon: icons[index],
 					})),
 				]}

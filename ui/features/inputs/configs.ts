@@ -2,5 +2,5 @@ export type { NumberFieldConfig, NumberListFieldConfig, StringFieldConfig } from
 export type { BooleanPickerConfig } from './components/ConnectedBooleanPicker/types';
 export type { ChoiceFieldConfig, ConnectedChoiceFieldProps } from './components/ConnectedChoiceField/types';
 export type { MultiComboBoxConfig } from './components/ConnectedMultiComboBox/types';
-export type { IconPickerConfig, MultiIconPickerConfig } from './components/ConnectedIconPicker/types';
+export type { IconPickerConfig, MultiIconPickerConfig } from './icon_picker_config';
 export type { IconEnumPickerConfig, IconEnumValueConfig } from './components/ConnectedIconEnumPicker/types';

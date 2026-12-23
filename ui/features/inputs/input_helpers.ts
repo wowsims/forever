@@ -580,7 +580,6 @@ const makeWrappedEnumIconInput = <SpecType extends Spec, ModObject, T>(
 		id: config.id,
 		label: config.label,
 		labelTooltip: config.labelTooltip,
-		numColumns: config.numColumns,
 		values: config.values.map(value => {
 			if (value.showWhen) {
 				const showWhen = value.showWhen;
@@ -656,13 +655,12 @@ export const makeSpecOptionsEnumIconInput = <SpecType extends Spec, T>(
 	});
 };
 export const makeRotationEnumIconInput = <SpecType extends Spec, T>(
-	config: PlayerEnumIconInputConfig<SpecType, SpecRotation<SpecType>, T> & { numColumns?: number },
+	config: PlayerEnumIconInputConfig<SpecType, SpecRotation<SpecType>, T>,
 ): TypedIconEnumPickerConfig<Player<SpecType>, T> => {
 	return makeWrappedEnumIconInput<SpecType, Player<SpecType>, T>({
 		id: `${String(config.fieldName) || randomUUID()}`,
 		label: config.label,
 		labelTooltip: config.labelTooltip,
-		numColumns: config.numColumns || 1,
 		values: config.values,
 		equals: (a: T, b: T) => a == b,
 		showWhen: config.showWhen,

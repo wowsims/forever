@@ -2,7 +2,7 @@ import type { Player } from '@sim/player/player';
 import type { ActionId } from '@sim/proto/action_id';
 import type { IconPickerProps } from '@ui-kit/IconPicker';
 
-import type { InputConfig, KeptInput, OverwrittenInput, StoreBinding } from '../../input';
+import type { InputConfig, KeptInput, OverwrittenInput, StoreBinding } from './input';
 
 // One icon input. ModObject is the object being modified (Sim, Player or Target). ValueType is a
 // number or a boolean.

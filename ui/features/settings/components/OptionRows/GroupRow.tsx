@@ -130,9 +130,9 @@ const GroupField = ({ player, label, inputs, note }: GroupRowProps) => {
 
 /**
  * A group of buffs or debuffs that do not stack, as one field: its list names each, with a buff's spell ranks or
- * talent ranks as options of their own, and a pick turns the others off. Each input keeps the icon picker's
- * hide-and-restore rule, whose keeper outlasts the field while that hides. One input with levels makes a group of its
- * own, which shows its icon, greyed, with none picked.
+ * talent ranks as options of their own, and a pick turns the others off. Each input keeps its own hide-and-restore
+ * rule, whose keeper outlasts the field while that hides. One input with levels makes a group of its own, which shows
+ * its icon, greyed, with none picked.
  */
 export const GroupRow = (props: GroupRowProps) => (
 	<>

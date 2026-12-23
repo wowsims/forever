@@ -146,7 +146,7 @@ including ones that leave the value unchanged, so it is not a change counter. It
 (`ui/features/inputs/hooks/useHideZeroRestore.ts`). The hook uses it to tell a real notification from construction and
 a StrictMode replay. It does so before it zeroes a hidden input or restores a shown one. The stored value comes back
 only onto a source that still reads as zeroed, so a value set while hidden (a loaded build) is kept.
-`useIconField` and `useIconEnumField` (same folder) call it, for the connected icon pickers and the rows of
+`useIconField` and `useIconEnumField` (same folder) call it, for the connected icon-enum picker and the rows of
 `ui/features/settings/components/OptionRows/`. The enum hook also passes `onSettled` to reset a value whose option its
 `showWhen` hides. A user pick calls `clearStored()` first.
 
@@ -183,7 +183,8 @@ The adapters spread `overwrittenOf` into the kit's `overwrittenTooltip` and `ove
 
 - The icon-enum adapter does this for the value it shows. Once its menu has opened, it also does it for each option on
   `IconEnumOption`, as if that option were selected.
-- A row of `ui/features/settings/components/OptionRows/` does it for its pick.
+- A row of `ui/features/settings/components/OptionRows/` does it for its pick. The open list of a `ChoiceRow` with
+  `detail` also shows the tooltip as text after each option that has no detail of its own, such as a stun explosive.
 
 `IconSwatch` shows a corner badge of its own with the tooltip. Unless the selection is overwritten only partly, it also
 dims the swatch the way it dims a kept one. The swatch box then carries a `data-overwritten` attribute. The selection

@@ -22,6 +22,7 @@ const BOGLING_ROOT = 5206;
 const ELIXIR_OF_MINOR_FORCE = 247755;
 const SCROLL_OF_INTELLECT_IV = 10308;
 const CRYSTAL_CHARGE = 11566;
+const EZ_THRO_GRENADE = 260803;
 const SCROLL_OF_STRENGTH_IV = 10310;
 const ELIXIR_OF_THE_MONGOOSE = 13452;
 const ELIXIR_OF_GREATER_AGILITY = 9187;
@@ -170,6 +171,19 @@ describe('ConsumesPicker', () => {
 		const encounter = player.sim.encounter;
 		act(() => encounter.setTargets([Target.create({ name: 'Son of Flame', level: 60 })]));
 		await waitFor(async () => expect(await note(CRYSTAL_CHARGE)).toBeUndefined());
+	});
+
+	it('says after a stun explosive in the open list which target takes none of its damage', async () => {
+		const { player } = await renderPicker(ConsumesSpec.create());
+		const option = (itemId: number) => screen.getByRole('option', { name: new RegExp(`^${itemId}\\b`) });
+		await userEvent.click(screen.getByRole('combobox', { name: 'Explosive' }));
+		expect(option(CRYSTAL_CHARGE).textContent).toBe(
+			`${CRYSTAL_CHARGE}Immune: Raid Target (level 63) ignores stuns, which includes this explosive's damage`,
+		);
+		expect(option(EZ_THRO_GRENADE).textContent).toBe(String(EZ_THRO_GRENADE));
+
+		act(() => player.sim.encounter.setTargets([Target.create({ name: 'Son of Flame', level: 60 })]));
+		await waitFor(() => expect(option(CRYSTAL_CHARGE).textContent).toBe(String(CRYSTAL_CHARGE)));
 	});
 
 	it('offers the outclassed foods from the switch under the food rows, which saves to the filters', async () => {

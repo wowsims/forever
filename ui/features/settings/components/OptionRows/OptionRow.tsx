@@ -69,7 +69,7 @@ export const OptionName = ({ name, detail }: { name: string; detail: () => React
 	return (
 		<span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
 			<span className="max-w-full truncate">{name}</span>
-			<span className="min-w-0 text-sm whitespace-normal text-muted">{gives}</span>
+			<span className="min-w-0 text-sm whitespace-pre-line text-muted">{gives}</span>
 		</span>
 	);
 };

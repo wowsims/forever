@@ -566,8 +566,8 @@ of its damage (EV-0088). A target is stun-immune at level 63 or above, a level o
 sets `StunImmune` (`sim/core/target.go`). The generator sets `stun` on an explosive when the spell of one of
 its on-use rows has the stun mechanic (`ShippedConsumable`), as `NewSpellDataExplosive` flags it.
 The tooltip names each immune target once (`stunImmuneOf`). The swatch is dimmed when every target is
-immune and stays lit when only some are. The explosive inputs follow the encounter's targets
-(`EXPLOSIVE_PICKER_FIELDS`).
+immune and stays lit when only some are. The open list says the same after the name of each stun explosive. The
+explosive inputs follow the encounter's targets (`EXPLOSIVE_PICKER_FIELDS`).
 
 A potion has three pickers, Offensive, Defensive and Resource, and each offers the
 potions whose `potion_classes` hold its class. `AddPotionClasses` (`tools/database/consumable_potion_classes.go`) fills

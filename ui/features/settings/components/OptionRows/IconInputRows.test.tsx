@@ -176,6 +176,33 @@ describe('IconInputRows', () => {
 		expect(screen.getByRole('combobox', { name: 'Unlabelled' }).textContent).toBe('Unlabelled');
 	});
 
+	it("offers no None where the input has no choice for it, and reads the input's own name for it where it has one", async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		player.getRaid()!.setDebuffs(Debuffs.create());
+		fillNames();
+		const [none, first] = markInput.values as Array<{ value: number }>;
+		const second = { value: 2, actionId: ActionId.fromSpellId(14324) };
+		const withValues = (label: string, values: Array<object>) => ({ ...markInput, label, values }) as typeof markInput;
+		renderWithHost(
+			<IconInputRows
+				player={player}
+				inputs={[withValues('Stance', [first, second]), withValues('Judgement', [{ ...none, tooltip: 'No judgement' }, first, second])]}
+			/>,
+			host,
+		);
+		const options = async (name: string) => {
+			await userEvent.click(screen.getByRole('combobox', { name }));
+			const texts = screen.getAllByRole('option').map(option => option.textContent);
+			await userEvent.keyboard('{Escape}');
+			return texts;
+		};
+
+		expect(screen.getByRole('combobox', { name: 'Stance' }).textContent).toBe('settings_tab.rows.none');
+		expect(await options('Stance')).toEqual(['Spell 14325', 'Spell 14324']);
+		expect(screen.getByRole('combobox', { name: 'Judgement' }).textContent).toBe('No judgement');
+		expect(await options('Judgement')).toEqual(['No judgement', 'Spell 14325', 'Spell 14324']);
+	});
+
 	it('gives the choice back when the row shows again', async () => {
 		const { player, host } = await makeIndividualSim({ config: SPEC });
 		const raid = player.getRaid()!;

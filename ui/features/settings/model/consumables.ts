@@ -430,8 +430,8 @@ interface Overwritten {
 
 // The overwritten badges of the elixir and scroll picks, read off the picks among `counted` in the spec's elixir and
 // extra ids and the raid buffs that are on. A badge answers for a consumable as if it were picked in place of its
-// group's pick, so an option in a group's menu reads what it would add. Of each exclusive group only the first pick
-// counts, as the sim selects them (`selectedConsumableIDs` in sim/core/consumes.go).
+// group's pick. Of each exclusive group only the first pick counts, as the sim selects them
+// (`selectedConsumableIDs` in sim/core/consumes.go).
 export function overwrittenTooltips(counted: ReadonlyArray<Consumable>) {
 	const grants = new Map(counted.map(consumable => [consumable.id, grantsOf(consumable)]));
 	const groupOf = new Map(counted.map(consumable => [consumable.id, consumable.groupKey]));

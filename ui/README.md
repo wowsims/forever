@@ -37,9 +37,9 @@ ui/
   features/inputs/   the binding layer between the store and ui-kit's controlled pickers:
                      input.ts (InputConfig, StoreBinding, InputFrame), hooks/ (useInput,
                      useConnectedField, useHideZeroRestore, useListItems), components/Connected*/
-                     (one adapter per kit picker, plus ConnectedInput and ConnectedIconInput),
-                     configs.ts (the Connected* config types in one barrel), input_helpers.ts,
-                     icon_inputs.ts, list_ids.ts
+                     (the adapters of the kit's pickers, plus ConnectedInput),
+                     configs.ts (the picker config types in one barrel), icon_picker_config.ts,
+                     input_helpers.ts, icon_inputs.ts, list_ids.ts
   app/               shells and layout that compose features, and the only place allowed to
                      import react-dom/client (spec_entry.tsx, landing_entry.tsx).
                      SimApp/SimShell/SimTabs,
@@ -150,7 +150,7 @@ and `STYLING.md` cover placement and co-located CSS.
   ruler sit in `results/components/Timeline/{chart,rotation}/`. The two folders may share a name:
   `results/model/timeline/` and `results/components/Timeline/`.
 - **Containers and views.** A feature component that reads the store or calls a facade is a container: it keeps the hooks and facade calls and renders a `<Name>View`. Both live in `<Name>.tsx` and are exported separately, the view above the container, with `<Name>.stories.tsx` and `<Name>.test.tsx` beside them. There are no separate `*View.tsx` files. Any other presentational piece lives in the file of the component that renders it, above that component, and is exported for its story and test (`ItemListToolbarView` in `ItemList.tsx`, `CharacterStatsPanelView` in `CharacterStats.tsx`). The view takes props only and reads neither the sim host nor the store. When a view needs a picker connected to the store, the picker is passed in as a `ReactNode` slot. The six saved-data panels (`Saved{Gear,Talents,Rotation,EpWeights,Encounter,Settings}`) build their `SavedDataPanel` props through `useSavedPanel` (`features/hooks/`), as does the app's `GearPresets/`.
-- `features/inputs/`: the store binding for the kit's pickers. It holds `InputConfig` and `useInput`, one `Connected<Picker>` adapter per kit picker, and the config factories in `input_helpers.ts` / `icon_inputs.ts`. A feature or spec that needs a picker connected to the store renders a `Connected*` component, and the kit picker underneath never learns what it is connected to.
+- `features/inputs/`: the store binding for the kit's pickers. It holds `InputConfig` and `useInput`, the `Connected<Picker>` adapters of the kit's pickers, and the config factories in `input_helpers.ts` / `icon_inputs.ts`. A feature or spec that needs a picker connected to the store renders a `Connected*` component, and the kit picker underneath never learns what it is connected to. The icon inputs of the Settings tab and of a simple rotation draw as the rows of `features/settings/components/OptionRows/`.
 - `app/`: composes features; the only place that knows the tab layout.
 - `specs/<class>/<spec>/`: data. The only code allowed is the `features` escape hatch and the `derivedSettings` rules a spec declares (see "How to author a spec").
 
