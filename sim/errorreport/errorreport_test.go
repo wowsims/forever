@@ -5,11 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/getsentry/sentry-go"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/selfupdate"
+	googleProto "google.golang.org/protobuf/proto"
 )
 
 func TestDSN(t *testing.T) {
@@ -81,9 +83,66 @@ func TestSimErrorReportsEachCrashOnce(t *testing.T) {
 		"a crash\nStack Trace:\n0x1", "a crash\nStack Trace:\n0x2",
 		"another crash",
 	} {
-		SimError(&proto.ErrorOutcome{Message: message})
+		SimError(&proto.ErrorOutcome{Message: message}, nil)
 	}
 	if got := len(transport.Events()); got != 3 {
 		t.Errorf("%d reports, want 3: the unknown items, a crash and another crash", got)
+	}
+}
+
+func TestSimErrorAttachesTheSetup(t *testing.T) {
+	player := &proto.Player{
+		Name:          "Thrall",
+		TalentsString: "30303213002",
+		Database:      &proto.SimDatabase{Enchants: []*proto.SimEnchant{{EffectId: 8737}}},
+		Rotation: &proto.APLRotation{
+			PriorityList: []*proto.APLListItem{{Notes: "Written by Thrall", Hide: true}},
+			Groups:       []*proto.APLGroup{{Name: "opener", Actions: []*proto.APLListItem{{Notes: "Thrall again"}}}},
+		},
+	}
+	raid := &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}}}}
+	sim := &proto.RaidSimRequest{RequestId: "sim", Raid: raid}
+	for name, test := range map[string]struct {
+		request  googleProto.Message
+		attached bool
+	}{
+		"a sim":           {sim, true},
+		"stat weights":    {&proto.StatWeightsRequest{Player: player}, true},
+		"a stat sweep":    {&proto.StatSweepRequest{BaseRequest: sim}, true},
+		"the optimizer":   {&proto.ReforgeOptimizeRequest{Raid: raid}, true},
+		"a bulk sim":      {&proto.BulkSimRequest{BaseRequest: sim, Candidates: []*proto.BulkGearCandidate{{}}}, true},
+		"combined blocks": {&proto.RaidSimResultCombinationAddRequest{Session: "Thrall"}, false},
+		"no request":      {nil, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Cleanup(reportedCrashes.Clear)
+			transport := &sentry.MockTransport{}
+			if err := sentry.Init(sentry.ClientOptions{Dsn: "https://key@example.com/1", Transport: transport}); err != nil {
+				t.Fatal(err)
+			}
+			SimError(&proto.ErrorOutcome{Message: "a crash"}, test.request)
+			attachments := transport.Events()[0].Attachments
+			if !test.attached {
+				if len(attachments) != 0 {
+					t.Fatalf("attached %s", attachments[0].Payload)
+				}
+				return
+			}
+			if len(attachments) != 1 {
+				t.Fatalf("%d attachments, want 1", len(attachments))
+			}
+			text := string(attachments[0].Payload)
+			if !strings.Contains(text, player.TalentsString) {
+				t.Errorf("the setup lost the talents: %s", text)
+			}
+			for _, left := range []string{"Thrall", "8737", "candidates"} {
+				if strings.Contains(text, left) {
+					t.Errorf("the setup holds %q: %s", left, text)
+				}
+			}
+		})
+	}
+	if player.Name != "Thrall" || player.Database == nil {
+		t.Error("the report changed the request")
 	}
 }

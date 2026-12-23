@@ -6,6 +6,7 @@ import (
 
 	uuid "github.com/google/uuid"
 	proto "github.com/wowsims/forever/sim/core/proto"
+	googleProto "google.golang.org/protobuf/proto"
 )
 
 type asyncProgress struct {
@@ -13,6 +14,7 @@ type asyncProgress struct {
 	latestProgress atomic.Value
 	lastPoll       atomic.Pointer[time.Time] // The run's start or its last /asyncProgress read.
 	finalRead      chan struct{}             // Closed when a poll reads the final progress and drops the entry.
+	request        googleProto.Message       // As the page sent it, for a crash report. Nil for one that did not parse.
 }
 
 func (s *server) addNewSim() *asyncProgress {

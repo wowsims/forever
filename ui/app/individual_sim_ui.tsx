@@ -34,6 +34,7 @@ import { IndividualSimUIConfig, itemSwapEnabledSpecs } from '@sim/spec_config';
 import { LinkImportPrompt } from '@sim/state/link_import_prompt';
 import { loadIndividualSettings, SETTINGS_STORAGE_SUFFIX, SHARED_SAVED_ENCOUNTER_STORAGE_KEY } from '@sim/state/persistence';
 import { applyIndividualSimSettings, IndividualSimSerializationContext, individualSimSettingsToProto } from '@sim/state/serialization';
+import { LINK_DEFAULT_CATEGORIES } from '@sim/state/sim_links';
 import { SimRunKind } from '@sim/state/sim_store';
 import {
 	SAVED_EP_WEIGHTS_STORAGE_KEY,
@@ -52,6 +53,7 @@ import { WorkerProgressCallback } from '@sim/workers/worker_pool';
 import { toastManager } from '@ui-kit/Toast';
 import { createElement } from 'react';
 
+import { attachSetupToCrashes } from '../tracking/crash_setup';
 import { reportSimCrash } from './crash_report';
 import { CrashReportOpener } from './crash_report_opener';
 import { PRESET_FILTER_STORAGE_KEY } from './storage_keys';
@@ -160,6 +162,9 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 		});
 
 		initBulk(this);
+
+		// The settings a sim link carries.
+		attachSetupToCrashes(() => this.toProto(LINK_DEFAULT_CATEGORIES));
 
 		// Declarative behaviour slots. These run last, after every model the React tree
 		// reads exists, but still synchronously, so `loadSettings()` (queued

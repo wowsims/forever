@@ -336,7 +336,7 @@ func (s *server) handleAsyncAPI(w http.ResponseWriter, r *http.Request) {
 		message := fmt.Sprintf("Failed to parse %s request: %s\n(%s)", endpoint, err.Error(), protoParsePreview(body))
 		log.Print(message)
 		outcome := &proto.ErrorOutcome{Message: message}
-		errorreport.SimError(outcome)
+		errorreport.SimError(outcome, nil)
 		simProgress := s.addNewSim()
 		simProgress.latestProgress.Store(handler.errorProgress(outcome))
 		// With no run behind it, a poll reads the error, or the poll check drops it unread.
@@ -347,10 +347,13 @@ func (s *server) handleAsyncAPI(w http.ResponseWriter, r *http.Request) {
 
 	reporter := make(chan *proto.ProgressMetrics, 100)
 	requestId := r.URL.Query().Get("requestId")
+	// A crash report reads the request while parts of the run may still use msg.
+	sent := googleProto.Clone(msg)
 	handler.handle(msg, reporter, requestId)
 
 	// Generate a new async simulation
 	simProgress := s.addNewSim()
+	simProgress.request = sent
 	go s.drainAsync(simProgress, reporter, requestId, asyncProgressPollTimeout)
 
 	s.writeAsyncAPIResult(w, simProgress.id)
@@ -417,7 +420,7 @@ func (s *server) drainAsync(simProgress *asyncProgress, reporter chan *proto.Pro
 			silence.Reset(asyncProgressSilenceTimeout)
 			simProgress.latestProgress.Store(progMetric)
 			if core.IsFinalProgress(progMetric) {
-				errorreport.SimError(finalError(progMetric))
+				errorreport.SimError(finalError(progMetric), simProgress.request)
 				// What is left is a poll reading the final progress, or the poll check dropping it a timeout and a
 				// tenth from now, as a page gone quiet gets after an abort.
 				reporter = nil
@@ -832,7 +835,7 @@ func handleAPI(w http.ResponseWriter, r *http.Request) {
 
 	result := handler.handle(msg)
 	if failed, ok := result.(interface{ GetError() *proto.ErrorOutcome }); ok {
-		errorreport.SimError(failed.GetError())
+		errorreport.SimError(failed.GetError(), msg)
 	}
 
 	outbytes, err := googleProto.Marshal(result)

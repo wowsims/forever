@@ -85,6 +85,10 @@ and `go run` send nothing. To send reports from them, set `VITE_SENTRY_DSN` for 
 server. A `make release` binary reports as the newest tag. The page inside a released binary asks the server's
 `/version` for its DSN first, so `DO_NOT_TRACK=1` turns both off.
 
+The report of a crashed sim has the setup attached. A page attaches `setup.json`, the setup on the page when the report
+was made, which **Import > JSON** loads. A binary attaches `request.json`, the request that crashed, which
+`wowsimcli sim --infile` runs when it is a `RaidSimRequest`.
+
 ## Running real sims
 
 The Go host serves `dist/forever` from disk and answers the worker's sim requests natively, so stats, Simulate,

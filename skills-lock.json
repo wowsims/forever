@@ -5,7 +5,7 @@
       "source": "blader/humanizer",
       "sourceType": "github",
       "skillPath": "SKILL.md",
-      "computedHash": "3fc3cc6a9eee957717fea575741eb1a289f5d837126b1ab256137df6f911a9c9"
+      "computedHash": "d9935cb2a7f7611a6ba3e3b43b530a03aeceb0b35db35794013c02f3586e0b14"
     },
     "wowsims-abilities-auras": {
       "source": "./.github/skills",
@@ -100,7 +100,7 @@
     "wowsims-ui": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "3ca0e8535dff8932eac98853e1454dc449ebfe814d7b64c0dffc64dca6858546"
+      "computedHash": "61634776d31c1aaaa61cd7fe76389128e24f7284dcaa694bf21ee9650d171c1c"
     }
   }
 }

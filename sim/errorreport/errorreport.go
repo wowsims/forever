@@ -14,6 +14,11 @@ import (
 	"github.com/getsentry/sentry-go"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/selfupdate"
+	"google.golang.org/protobuf/encoding/protojson"
+	googleProto "google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protopath"
+	"google.golang.org/protobuf/reflect/protorange"
+	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 // Public by design: it only lets a holder send events. ui/tracking/sentry_init.ts holds the same one.
@@ -101,8 +106,9 @@ var unknownItem = regexp.MustCompile(`^(No item with id): \d+`)
 // The crashes this process has reported. A sim runs many times, and each run of a broken setup crashes alike.
 var reportedCrashes sync.Map
 
-// Reports each kind of sim error once, unless it is nil, an abort or a [USER_ERROR], which asks the user to change the setup.
-func SimError(outcome *proto.ErrorOutcome) {
+// Reports each kind of sim error once, unless it is nil, an abort or a [USER_ERROR], which asks the user to change the
+// setup. The report carries the setup in request, which may be nil.
+func SimError(outcome *proto.ErrorOutcome, request googleProto.Message) {
 	message := outcome.GetMessage()
 	if outcome == nil || outcome.Type == proto.ErrorOutcomeType_ErrorOutcomeAborted || strings.HasPrefix(message, "[USER_ERROR]") {
 		return
@@ -122,7 +128,39 @@ func SimError(outcome *proto.ErrorOutcome) {
 	event.Tags["component"] = "sim"
 	event.Fingerprint = fingerprint
 	event.Exception = []sentry.Exception{{Type: "SimError", Value: message}}
+	if data := setup(request); data != nil {
+		event.Attachments = []*sentry.Attachment{{Filename: "request.json", ContentType: "application/json", Payload: data}}
+	}
 	sentry.CaptureEvent(event)
+}
+
+// The request as JSON, nil for one that holds no setup. A bulk sim's is its base request. The players' names and the
+// notes in a rotation are the user's own text, and the item data is ours.
+func setup(request googleProto.Message) []byte {
+	switch r := request.(type) {
+	case *proto.BulkSimRequest:
+		request = r.BaseRequest
+	case *proto.RaidSimRequest, *proto.StatWeightsRequest, *proto.StatSweepRequest, *proto.ReforgeOptimizeRequest:
+	default:
+		return nil
+	}
+	request = googleProto.Clone(request)
+	protorange.Range(request.ProtoReflect(), func(path protopath.Values) error {
+		if message, ok := path.Index(-1).Value.Interface().(protoreflect.Message); ok {
+			switch m := message.Interface().(type) {
+			case *proto.Player:
+				m.Name, m.Database = "", nil
+			case *proto.APLListItem:
+				m.Notes = ""
+			}
+		}
+		return nil
+	})
+	data, err := protojson.Marshal(request)
+	if err != nil {
+		return nil
+	}
+	return data
 }
 
 // Reports a self-update that failed at step, "apply" or "restart". A folder the user cannot write to and a page closed
