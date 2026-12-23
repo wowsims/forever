@@ -10,9 +10,8 @@ import (
 	googleProto "google.golang.org/protobuf/proto"
 )
 
-// Starts the clock of a run the server does for endpoint. The returned function ends it: it reports the duration, and
-// the speed in iterations per second of a run that states its iterations. The page's own metrics of its runs
-// (ui/tracking/metrics.ts) have other names, since a page on this server reports the same run.
+// Starts the clock of a run the server does for endpoint. The returned function ends it and reports its duration, and
+// its speed if it states its iterations. A page on this server reports the same run under other names.
 func StartRun(endpoint string, request googleProto.Message) func(outcome *proto.ErrorOutcome, iterations int32) {
 	started := time.Now()
 	attributes := sentry.WithAttributes(attribute.String("endpoint", endpoint), attribute.String("spec", spec(request)))

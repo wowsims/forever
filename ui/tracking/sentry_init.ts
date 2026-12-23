@@ -16,7 +16,7 @@ const dsn: string = import.meta.env.VITE_SENTRY_DSN ?? (ENVIRONMENT !== 'develop
 const LABELS = { component: 'ui', runtime: IS_NATIVE ? 'native' : 'web' };
 
 // '/forever/warrior/dps/' -> 'warrior/dps', and '' on the landing page.
-const PAGE = location.pathname.slice(import.meta.env.BASE_URL.length).replace(/\/(index\.html)?$/, '');
+const PAGE = location.pathname.slice(import.meta.env.BASE_URL.length).replace(/(^|\/)(index\.html)?$/, '');
 
 // The plan's metrics quota is too small for every page load. Crashes are rare, so each is counted.
 const SENDS_METRICS = ENVIRONMENT === 'development' || Math.random() < 0.05;
@@ -61,7 +61,7 @@ const start = (dsn: string) => {
 		dsn,
 		environment: ENVIRONMENT,
 		release: BUILD_INFO.commit || undefined,
-		// Errors carry the tags. Spans and logs carry only the attributes.
+		// Errors carry the tags. Spans, logs and metrics carry only the attributes.
 		initialScope: { tags: LABELS, attributes: { ...LABELS, page: PAGE }, contexts: { device: { processor_count: navigator.hardwareConcurrency } } },
 		// A sim link holds the whole setup in the URL's hash. `urlQueryParams: false` drops the query and the hash from
 		// every URL the SDK collects, for events, breadcrumbs, spans and logs.
