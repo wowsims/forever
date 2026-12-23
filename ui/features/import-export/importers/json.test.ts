@@ -119,6 +119,16 @@ describe('JSON_IMPORTER', () => {
 		expect(fromProto).not.toHaveBeenCalled();
 	});
 
+	it('loads the encounter of another class', async () => {
+		const paladin = await makeIndividualSim({ spec: Spec.SpecRetributionPaladin });
+		paladin.sim.encounter.setDuration(321);
+		const { sim, host } = await makeIndividualSim({ spec: Spec.SpecDpsWarrior });
+
+		await JSON_IMPORTER.onImport(host, createSettingsJson(paladin.host, [SimSettingCategories.Encounter]));
+
+		expect(sim.encounter.getDuration()).toBe(321);
+	});
+
 	it('loads a file from another spec of the class', async () => {
 		const protection = await makeIndividualSim({ spec: Spec.SpecProtectionWarrior });
 		protection.player.setTalentsString('05');

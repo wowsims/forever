@@ -21,12 +21,13 @@ export const JSON_IMPORTER: ImporterDefinition = {
 		} catch {
 			throw new Error(i18n.t('import.json.error_invalid_json'));
 		}
+		const categories = individualSimSettingsCategories(proto);
 		// A file from a page names its class. One written by hand may not.
-		if (proto.player?.class) requireClass(host, proto.player.class);
+		if (proto.player?.class) requireClass(host, proto.player.class, categories);
 		if (proto.player?.equipment) {
 			await Database.loadLeftoversIfNecessary(proto.player.equipment);
 		}
 		await loadBatchLeftovers(proto);
-		loadImportedSettings(host, withViewerStatFilters(proto, host.sim), individualSimSettingsCategories(proto));
+		loadImportedSettings(host, withViewerStatFilters(proto, host.sim), categories);
 	},
 };

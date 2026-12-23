@@ -50,15 +50,14 @@ const importSiml = async (host: IndividualSimHost<any>, text: string, path: stri
 	const errors = parsed.diagnostics.filter(d => !d.warning);
 	if (errors.length) throw new ImportProblems(i18n.t('import.siml.error_problems'), errors.map(located));
 
-	if (parsed.spec !== Spec.SpecUnknown) requireClass(host, PlayerSpecs.fromProto(parsed.spec).classID);
+	const written = parsed.categories.map(key => SIM_CATEGORY_OF_KEY.get(key)!);
+	if (parsed.spec !== Spec.SpecUnknown) requireClass(host, PlayerSpecs.fromProto(parsed.spec).classID, written);
 
 	const settings = parsed.settings ?? IndividualSimSettings.create();
 	const player = settings.player ?? PlayerProto.create();
 	// `cooldowns:` is the one rotation section that leaves the rotation alone (sim/siml/SPEC.md §6.2): a file with no
 	// other loads no rotation, which the player would load as Auto.
-	const categories = parsed.categories
-		.map(key => SIM_CATEGORY_OF_KEY.get(key)!)
-		.filter(category => category !== SimSettingCategories.Rotation || player.rotation);
+	const categories = written.filter(category => category !== SimSettingCategories.Rotation || player.rotation);
 	if (!categories.length && !player.cooldowns) throw new Error(i18n.t('import.siml.error_empty'));
 	// A gear planner loads no encounter and has no batch tab, so a file holding only those has nothing for the page.
 	if (

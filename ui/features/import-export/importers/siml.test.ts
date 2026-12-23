@@ -267,6 +267,12 @@ describe('what the importer refuses or warns of', () => {
 		expect(fromProto).not.toHaveBeenCalled();
 	});
 
+	it('loads the encounter of another class', async () => {
+		reads({}, ['e'], Spec.SpecHunter);
+		await SIML_IMPORTER.onImport(hostFor(Spec.SpecDpsWarrior), 'the text');
+		expect(loaded().categories).toEqual([SimSettingCategories.Encounter]);
+	});
+
 	it("warns that the text is for another spec of the page's class, and imports it", async () => {
 		reads({ rotation }, ['r'], Spec.SpecProtectionWarrior);
 		await SIML_IMPORTER.onImport(hostFor(Spec.SpecDpsWarrior), 'the text');
