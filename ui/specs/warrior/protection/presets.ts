@@ -42,10 +42,11 @@ export const OffensiveTalents = PresetUtils.makePresetTalents('Offensive', Saved
 
 export const BalancedTalents = PresetUtils.makePresetTalents('Balanced', SavedTalents.create({ talentsString: '04-05050005-050530120301021351' }));
 
+export const UmbrinothEncounter = umbrinothPresetEncounter();
 export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - P1', onyxiaEncounterProto(), ONYXIA_HEALING_MODEL);
 
 // Restore Defaults and a fresh session load the Umbrinoth encounter and its healing model.
-export const UmbrinothDefaultBuild = PresetUtils.makePresetBuild('Umbrinoth', { encounter: umbrinothPresetEncounter() });
+export const UmbrinothDefaultBuild = PresetUtils.makePresetBuild('Umbrinoth', { encounter: UmbrinothEncounter });
 
 // Measured on each Pre-BiS gear set with its talents and the preset rotation, against the sim tests' default target with
 // no creature type, on the healing model TestPresetEp sets: 0.6 x the threat weights (Strength = 1) plus 1.15 x the TMI

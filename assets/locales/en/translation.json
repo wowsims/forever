@@ -508,6 +508,7 @@
 			"message": "A new version of the sim is out. Reload the page to use it.",
 			"reload_button": "Reload"
 		},
+		"missing_page_file": "A part of the sim failed to load. Reload the page to try again.",
 		"crash_modal": {
 			"title": "Extra Crash Information",
 			"header": "Please append the following complete link to the issue you just created. This will simplify debugging the issue."

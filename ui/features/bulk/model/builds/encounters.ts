@@ -25,7 +25,7 @@ export const bulkEncounterEntries = (player: Player<any>, entries: PickableEncou
 export const pickableBulkEncounters = (host: IndividualSimHost<any>): PickableEncounter[] =>
 	bulkEncounterEntries(
 		host.player,
-		pickableEncounters(host.individualConfig.presets.encounters, storedSavedData(host, host.getSavedEncounterStorageKey(), SavedEncounter)),
+		pickableEncounters(host.individualConfig.presets.encounters, storedSavedData(host, host.getSavedEncounterStorageKey(), SavedEncounter), host.sim),
 	);
 
 // The current encounter's ref: checked when listed, like every other encounter's.

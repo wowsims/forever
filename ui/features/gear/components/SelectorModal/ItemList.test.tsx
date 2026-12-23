@@ -1,4 +1,19 @@
-import { Class, EnchantType, Faction, HandType, ItemQuality, ItemSlot, ItemType, Race, ScalingItemProperties, Stat, UnitStats } from '@generated/proto/common';
+import {
+	AreaType,
+	Class,
+	EnchantType,
+	Faction,
+	HandType,
+	ItemQuality,
+	ItemSlot,
+	ItemType,
+	MobType,
+	Race,
+	ScalingItemProperties,
+	Stat,
+	Target,
+	UnitStats,
+} from '@generated/proto/common';
 import { ItemEffect } from '@generated/proto/spell';
 import { DatabaseFilters, UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 import { SimHostProvider } from '@sim/context/SimHostContext';
@@ -319,6 +334,20 @@ describe('ItemList', () => {
 
 		fireEvent.input(container.querySelector('[data-testid="selector-modal-search"]')!, { target: { value: 'bet' } });
 		expect(names(container)).toEqual(['Beta']);
+	});
+
+	it("sorts again when the targets' mob types or the encounter's areas change", () => {
+		const eps: Record<string, number> = { Alpha: 1, Beta: 2, Gamma: 3 };
+		const { container } = setup({ over: { computeEP: (candidate: any) => eps[candidate.name] } });
+		expect(names(container)).toEqual(['Gamma', 'Beta', 'Alpha']);
+
+		eps.Alpha = 9;
+		act(() => patchSlice(realStore, 'encounter', { targets: [Target.create({ mobType: MobType.MobTypeUndead })] }));
+		expect(names(container)).toEqual(['Alpha', 'Gamma', 'Beta']);
+
+		eps.Beta = 10;
+		act(() => patchSlice(realStore, 'encounter', { timeOfDay: AreaType.AreaTypeNight }));
+		expect(names(container)).toEqual(['Beta', 'Alpha', 'Gamma']);
 	});
 
 	it('drops a row from a later phase than the one the sim is on', () => {

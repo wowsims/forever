@@ -87,8 +87,9 @@ looks like a perf bug.
 
 Picking the wrong read is the most common defect here (see "The dominant defect" below). In order of preference:
 
-**A plain selector.** `usePlayerStore('gear')`, `useSimStore('phase')`, `useUiStore('showEPValues')` in
-`ui/sim/hooks/`. `PlayerSlice` holds the real values as stable references and `patchKeyed` replaces one only on a real
+**A plain selector.** `usePlayerStore('gear')`, `useSimStore('phase')`, `useUiStore('showEPValues')`,
+`useEncounterStore('targets')` in `ui/sim/hooks/`. `PlayerSlice` holds the real values as stable references and
+`patchKeyed` replaces one only on a real
 change, so Zustand's identity check is the whole subscription. `usePlayerStore` is typed on `keyof PlayerSlice`, not
 on `PlayerField`. `PlayerField` is the version-counter list (`PLAYER_FIELDS`). It carries `rotation`, `itemSwap` and
 `epRefStat` (no value in the slice) and omits the values those stand for. Use the slice for a value and the counter for

@@ -20,4 +20,4 @@ export const Default: Story = {
 	},
 };
 
-export const BeforeTheHost: Story = { args: { onRestoreDefaults: undefined } };
+export const BeforeTheSimLoads: Story = { args: { onRestoreDefaults: undefined } };

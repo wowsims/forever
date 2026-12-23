@@ -1,10 +1,10 @@
-import { resolveBuildEncounter } from '@features/settings/model/apply_build';
 import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
 import { ConsumesSpec, Encounter, EquipmentSpec, HealingModel, ItemSwap, Spec } from '@generated/proto/common';
 import { SavedTalents } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { translatePresetConfigurationCategory } from '@i18n/localization';
 import { PresetConfigurationCategory } from '@sim/constants/preset_categories';
+import { resolvePresetEncounter } from '@sim/presets/resolve_encounter';
 import { isEqualAPLRotation } from '@sim/proto/apl_utils';
 import { Stats } from '@sim/proto/stats';
 import type { IndividualSimHost } from '@sim/sim_host';
@@ -66,7 +66,7 @@ export function isBuildActive(
 
 	const hasEpWeights = epWeights ? simUI.player.getEpWeights().equals(epWeights.epWeights) : true;
 
-	const encounter = resolveBuildEncounter(encounterPreset, simUI.sim);
+	const encounter = resolvePresetEncounter(encounterPreset, simUI.sim);
 	const hasEncounter = encounter?.encounter
 		? Encounter.equals({ ...encounter.encounter, apiVersion: 0 }, { ...simUI.sim.encounter.toProto(), apiVersion: 0 })
 		: !encounterPreset?.presetPath;

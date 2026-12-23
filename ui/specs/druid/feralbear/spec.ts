@@ -143,7 +143,7 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 		talents: [Presets.HybridTalents, Presets.BearTalents],
 		rotations: [Presets.ROTATION_ADAPTIVE],
 		gear: [Presets.BearGear, Presets.HybridGear],
-		encounters: [Presets.DefaultEncounter, Presets.OnyxiaEncounter],
+		encounters: [Presets.DefaultEncounter, Presets.UmbrinothEncounter, Presets.OnyxiaEncounter],
 	},
 
 	// Auto uses the adaptive rotation.
