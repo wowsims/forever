@@ -1,9 +1,9 @@
 # R-0006: DoTs do not snapshot and every tick uses the stats of the moment it lands
 
 - Skill: wowsims-abilities-auras
-- Code: `sim/core/spelldata/resolve_aura.go`, `DotConfig`
+- Code: `sim/core/spelldata/resolve_aura.go`, `DotConfig`; `sim/warlock/agony.go` for the Blood Fury exception
 - Pull request: none
-- Evidence: pending
+- Evidence: EV-0333
 
 DoTs do not snapshot. Every tick deals damage on the stats and modifiers of the moment it lands
 (`CalcAndDealPeriodicDamage` in `OnTick`, no `OnSnapshot`). Deep Wounds' rollover pool is the one amount fixed at the

@@ -2,7 +2,7 @@
 
 - Claim: Bane of Agony (rank 6, 11713) reads spell power as each tick lands, gear, trinkets and potions included, but
   its share from Blood Fury (20572) is the one the Bane landed with: Blood Fury gained while the Bane runs adds
-  nothing, and Blood Fury that fades while it runs takes nothing away. Corruption, Immolate and Siphon Life take Blood
+  nothing, and Blood Fury that fades while it runs takes nothing away; Corruption, Immolate and Siphon Life take Blood
   Fury at each tick.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every caster event table on disk with a Blood Fury
   event (4,387 reports), and every warlock stream on disk with a Bane of Agony tick (416 reports); a combat log with

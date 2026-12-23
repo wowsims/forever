@@ -7,7 +7,7 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// The multiplier Blood Fury (20572) puts on attack power, spell power and healing power.
+// What Blood Fury (20572) multiplies attack, spell and healing power by, ranged and single-school power included.
 const BloodFuryMultiplier = 1.1
 
 func applyRaceEffects(agent Agent) {

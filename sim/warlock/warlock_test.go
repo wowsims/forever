@@ -318,7 +318,7 @@ func TestBaneOfAgonyTicksFollowSpellPower(t *testing.T) {
 	agony := warlock.BaneOfAgony
 	dot := agony.Dot(target)
 	bloodFury := warlock.GetAuraByID(core.ActionID{SpellID: 20572})
-	warlock.AddStatsDynamic(sim, stats.Stats{stats.SpellDamage: 300, stats.SpellHitPercent: 100})
+	warlock.AddStatsDynamic(sim, stats.Stats{stats.SpellDamage: 300, stats.ShadowDamage: 100, stats.SpellHitPercent: 100})
 
 	// The snapshot base of the first 11 ticks of one cast, with midDot run after the second.
 	castTicks := func(amplified bool, midDot func()) []float64 {
