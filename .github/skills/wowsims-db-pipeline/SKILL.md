@@ -142,7 +142,7 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
   under an NPC is a drop, or a sale if the header is `VENDORS` or the item has a `cost`. An item in another item is
   skipped unless a quest gives the outer one. `attUnobtainable` reads an entry's timeline, and one that no player can
   get in Forever gives its items no source. A `CREATED_` mark there often stays on an item the game already has. So it
-  takes away AllTheThings' source alone, and a source another input lists stays, a hand-kept table's included. Six
+  takes away AllTheThings' source alone, and a source another input lists stays, a hand-kept table's included. Some
   Hyjal Summit drops in `RaidBossDrops` have the mark. A quest NPC with the item to find below it goes in
   `attNotDroppers`. NPC names, zones and sides come from the QuestieDB rows,
   and what a row lacks from AllTheThings. Season of Discovery quests go in `QuestsNotInForever`

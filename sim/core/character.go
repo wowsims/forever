@@ -576,7 +576,10 @@ func (character *Character) FillPlayerStats(playerStats *proto.PlayerStats) {
 		ApiVersion:  GetCurrentProtoVersion(),
 	}
 	playerStats.WeaponSkills = character.weaponSkillsProto()
-	playerStats.MeleeCritCap = character.meleeCritCapProto(playerStats.FinalStats.PseudoStats[proto.PseudoStat_PseudoStatMeleeCritPercent])
+	playerStats.MeleeCritCap = character.meleeCritCapProto(character.AutoAttacks.MHAuto())
+	if character.AutoAttacks.IsDualWielding {
+		playerStats.OffHandMeleeCritCap = character.meleeCritCapProto(character.AutoAttacks.OHAuto())
+	}
 	playerStats.MobTypeBonuses = character.mobTypeBonusesProto()
 	playerStats.AreaStats = character.Equipment.areaStatsProto()
 	playerStats.VersusEffects = character.versusEffectsProto()

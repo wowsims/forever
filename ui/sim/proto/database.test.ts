@@ -180,6 +180,31 @@ describe('Database.get', () => {
 	}, 30000);
 });
 
+describe('Database.getSpellIconData', () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	it('asks Wowhead once for a spell it does not have, and logs no error', async () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+		let requests = 0;
+		vi.stubGlobal(
+			'fetch',
+			withFirstSeen(async url => {
+				if (!url.includes('nether.wowhead.com')) return Response.json({});
+				requests++;
+				return Response.json({ error: 'Entity not found' }, { status: 404 });
+			}),
+		);
+
+		const Database = await freshDatabase();
+		vi.useRealTimers();
+		expect((await Database.getSpellIconData(22482)).name).toBe('');
+		await Database.getSpellIconData(22482);
+		expect(requests).toBe(1);
+		expect(logged).not.toHaveBeenCalled();
+		logged.mockRestore();
+	});
+});
+
 describe('Database.mergeSimDatabases', () => {
 	it('keeps the enchant rows of one effect id that differ in type', () => {
 		const twoHand = SimEnchant.create({ effectId: 1897, type: ItemType.ItemTypeWeapon, enchantType: EnchantType.EnchantTypeTwoHand });

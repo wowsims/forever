@@ -258,8 +258,8 @@ func (item *Item) isRelic() bool {
 	return false
 }
 
-// Whether the class can wear the item, by its class allowlist and, for a relic, the class's relic type: most relics
-// carry no allowlist.
+// Whether the class can use the item. Most relics state no class allowlist, and the effects of some panic on another
+// class.
 func (item *Item) UsableBy(class proto.Class) bool {
 	if item.isRelic() && !slices.Contains(ClassRangedWeaponTypeCapabilities[class], item.RangedWeaponType) {
 		return false
