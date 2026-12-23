@@ -247,6 +247,28 @@ func TestUmbrinothInfernalSlashStacksByPreviousSoakSize(t *testing.T) {
 	}
 }
 
+// The target picker lets a player copy the boss, and each copy debuffs the same players.
+func TestUmbrinothTwoOfThem(t *testing.T) {
+	warrior := &proto.Player{
+		Name: "Warrior", Class: proto.Class_ClassWarrior, Race: proto.Race_RaceOrc,
+		Equipment: &proto.EquipmentSpec{},
+		Spec: &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{Options: &proto.DpsWarrior_Options{
+			ClassOptions: &proto.WarriorOptions{},
+		}}},
+	}
+	raid := core.SinglePlayerRaidProto(warrior, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{})
+	raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: 0}}
+	preset := core.GetPresetTargetWithID(umbrinothID)
+	result := core.RunRaidSim(&proto.RaidSimRequest{
+		Raid:       raid,
+		Encounter:  &proto.Encounter{Duration: 180, ExecuteProportion_20: 0.20, Targets: []*proto.Target{preset.TunedConfig(), preset.TunedConfig()}},
+		SimOptions: &proto.SimOptions{RandomSeed: 1, Iterations: 5},
+	})
+	if result.Error != nil {
+		t.Fatalf("a fight against two copies of the boss fails: %s", result.Error.Message)
+	}
+}
+
 func TestUmbrinothCastOrderAndTimers(t *testing.T) {
 	boss := core.GetPresetTargetWithID(umbrinothID).TunedConfig()
 	sim := newWarriorSim(&proto.Debuffs{}, &proto.Encounter{

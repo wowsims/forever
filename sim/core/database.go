@@ -249,7 +249,16 @@ func ItemFromProto(pData *proto.SimItem) Item {
 	}
 }
 
+// Whether the class can wear the item, by its class allowlist and, for a relic, the class's relic type: most relics
+// carry no allowlist.
 func (item *Item) UsableBy(class proto.Class) bool {
+	switch item.RangedWeaponType {
+	case proto.RangedWeaponType_RangedWeaponTypeIdol, proto.RangedWeaponType_RangedWeaponTypeLibram,
+		proto.RangedWeaponType_RangedWeaponTypeTotem, proto.RangedWeaponType_RangedWeaponTypeSigil:
+		if !slices.Contains(ClassRangedWeaponTypeCapabilities[class], item.RangedWeaponType) {
+			return false
+		}
+	}
 	return len(item.ClassAllowlist) == 0 || slices.Contains(item.ClassAllowlist, class)
 }
 

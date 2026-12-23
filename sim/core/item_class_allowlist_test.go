@@ -76,6 +76,24 @@ func TestItemEffectAppliesOnlyToAllowedClasses(t *testing.T) {
 	}
 }
 
+// A relic fits only the class of its relic type, with or without an allowlist.
+func TestRelicIsUsableOnlyByTheClassOfItsType(t *testing.T) {
+	relics := map[proto.RangedWeaponType]proto.Class{
+		proto.RangedWeaponType_RangedWeaponTypeIdol:   proto.Class_ClassDruid,
+		proto.RangedWeaponType_RangedWeaponTypeLibram: proto.Class_ClassPaladin,
+		proto.RangedWeaponType_RangedWeaponTypeTotem:  proto.Class_ClassShaman,
+	}
+	for relicType, owner := range relics {
+		relic := Item{Type: proto.ItemType_ItemTypeRanged, RangedWeaponType: relicType}
+		for value := range proto.Class_name {
+			class := proto.Class(value)
+			if got := relic.UsableBy(class); got != (class == owner) {
+				t.Errorf("%v usable by %v = %v", relicType, class, got)
+			}
+		}
+	}
+}
+
 // The test generator's item filter drops an item its class may not use.
 func TestItemFilterDropsItemsTheClassMayNotUse(t *testing.T) {
 	paladinOnly := Item{ID: 990811, Type: proto.ItemType_ItemTypeTrinket, ClassAllowlist: []proto.Class{proto.Class_ClassPaladin}}
