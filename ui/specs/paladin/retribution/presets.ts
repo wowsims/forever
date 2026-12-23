@@ -43,8 +43,9 @@ export const P1UnsealedWrathGearPreset = PresetUtils.makePresetGear('P1 BiS', P1
 // The Manual Crowd Pummeler, which the Holy Shock APL equips before the pull and swaps back in when its cooldown is nearly up.
 export const HolyShockItemSwap = PresetUtils.makePresetItemSwapGear('Holy Shock', HolyShockItemSwapGear);
 
-// Simmed on the build's gear set, talents and consumables, which reach the 8% melee hit cap or pass it. More hit adds
-// only spell hit there, so the hit weights come from a run 2% under the cap and the other weights from the set itself.
+// Simmed on the build's gear set and talents with Shadow Oil on the main hand and Frost Oil on the swap. The set reaches
+// the 8% melee hit cap, where more hit adds only spell hit, so the hit weights come from a run 2% under the cap and the
+// other weights from the set itself.
 export const HolyShockEpWeights = PresetUtils.makePresetEpWeights(
 	'Holy Shock',
 	Stats.fromMap(
@@ -71,7 +72,8 @@ export const HolyShockEpWeights = PresetUtils.makePresetEpWeights(
 	),
 );
 
-// Simmed on the P1 BiS gear set with the build's talents and consumables.
+// Simmed with the build's talents and consumables on the P1 BiS gear set, which passes the 8% melee hit and 6.5%
+// expertise caps. The hit, expertise and weapon skill weights are their values below the caps.
 export const UnsealedWrathEpWeights = PresetUtils.makePresetEpWeights(
 	'Unsealed Wrath',
 	Stats.fromMap(
