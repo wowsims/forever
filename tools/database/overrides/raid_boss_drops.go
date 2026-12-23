@@ -35,6 +35,7 @@ var RaidBossDrops = []BossLoot{
 			278685, // Armplates of Dominion
 			278913, // Umbrinoth's Heart
 			278915, // Pauldrons of Shattered Summits
+			278917, // Drape of the Black March
 			278922, // Legion Commander Mantle
 			278923, // Grips of Tortured Worlds
 			278924, // Mooncrusher Handguards
@@ -46,6 +47,8 @@ var RaidBossDrops = []BossLoot{
 			278985, // Felbrand
 			278986, // Defiance Waistcord
 			278988, // Legionmaster's Handgrips
+			278990, // Left Tusk of Umbrinoth
+			280573, // Right Tusk of Umbrinoth
 		},
 	},
 	{
