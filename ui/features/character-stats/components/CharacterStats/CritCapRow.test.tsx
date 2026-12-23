@@ -5,39 +5,73 @@ import { describe, expect, it } from 'vitest';
 
 import { CritCapRow } from './CritCapRow';
 
-const renderRow = (info = CRIT_CAP_INFO) =>
+const TABLE = 'sidebar.character_stats.attack_table';
+const CAP = 'sidebar.character_stats.crit_cap';
+
+const renderRow = (info = CRIT_CAP_INFO, pending = false) =>
 	render(
 		<Table>
 			<tbody>
-				<CritCapRow info={info} text="8.40% under" />
+				<CritCapRow info={info} text="Under by 8.40%" pending={pending} />
 			</tbody>
 		</Table>,
 	);
 
 const openRows = async (container: HTMLElement) => {
 	fireEvent.mouseEnter(container.querySelector('[data-testid="stat-value-link"]')!);
-	await screen.findByText('sidebar.character_stats.attack_table.can_raise_by');
+	await screen.findByText(`${TABLE}.description`);
 	return screen.getAllByTestId('character-stats-tooltip-row').map(row => [...row.children].map(cell => cell.textContent));
 };
 
-describe('CritCapRow', () => {
-	it('shows the text, and a breakdown ending in how far hit and expertise can raise the cap', async () => {
-		const { container } = renderRow();
-		const link = container.querySelector('[data-testid="stat-value-link"]')!;
-		expect(link.textContent).toBe('8.40% under ');
+const warning = () => screen.queryByRole('button', { name: 'common.list_picker.warnings' });
 
-		const rows = await openRows(container);
-		const labels = rows.map(([label]) => label);
-		expect(labels).not.toContain('sidebar.character_stats.attack_table.spec_offsets');
-		expect(labels).not.toContain('sidebar.character_stats.attack_table.block');
-		expect(rows).toContainEqual(['sidebar.character_stats.attack_table.final_crit_cap', '61.10%']);
-		expect(rows.at(-1)).toEqual(['sidebar.character_stats.attack_table.can_raise_by', '3.70%']);
+describe('CritCapRow', () => {
+	it('takes the white hit table from 100% down to the cap, then sets the crit against it', async () => {
+		const { container } = renderRow();
+		expect(container.querySelector('[data-testid="stat-value-link"]')!.textContent).toBe('Under by 8.40% ');
+
+		expect(await openRows(container)).toEqual([
+			[`${TABLE}.all_white_hits`, '100.00%'],
+			[`${TABLE}.glancing`, '−40.00%'],
+			[`${TABLE}.miss`, '−1.20%'],
+			[`${TABLE}.dodge_parry`, '−2.50%'],
+			[`${TABLE}.suppression`, '+4.80%'],
+			[`${TABLE}.cap`, '61.10%'],
+			[`${TABLE}.your_crit`, '52.70%'],
+			[`${CAP}.under_by`, '8.40%'],
+		]);
+		expect(screen.queryByText(`${TABLE}.can_raise_by`)).not.toBeNull();
 	});
 
-	it('adds the block row when the target blocks, which hit and expertise cannot raise', async () => {
-		const { container } = renderRow({ ...CRIT_CAP_INFO, block: 5 });
+	it('adds the block and proc crit rows when they take a share', async () => {
+		const { container } = renderRow({ ...CRIT_CAP_INFO, block: 5, specOffset: 1.5, critCap: 54.6 });
 		const rows = await openRows(container);
-		expect(rows).toContainEqual(['sidebar.character_stats.attack_table.block', '5.00%']);
-		expect(rows.at(-1)).toEqual(['sidebar.character_stats.attack_table.can_raise_by', '3.70%']);
+		expect(rows).toContainEqual([`${TABLE}.block`, '−5.00%']);
+		expect(rows).toContainEqual([`${TABLE}.proc_crit`, '−1.50%']);
+	});
+
+	it('gives a share of zero no sign, and leaves out raising the cap once hit and expertise are capped', async () => {
+		const { container } = renderRow({ ...CRIT_CAP_INFO, remainingHit: 0, remainingExpertise: 0, critCap: 64.8 });
+		const rows = await openRows(container);
+		expect(rows).toContainEqual([`${TABLE}.miss`, '0.00%']);
+		expect(screen.queryByText(`${TABLE}.can_raise_by`)).toBeNull();
+	});
+
+	it('takes suppression away once a debuff on the target adds more crit than its level removes', async () => {
+		const { container } = renderRow({ ...CRIT_CAP_INFO, suppression: -0.2, critCap: 56.1 });
+		expect(await openRows(container)).toContainEqual([`${TABLE}.suppression`, '−0.20%']);
+	});
+
+	it('warns only over the cap, and not while the stats load', async () => {
+		const over = { ...CRIT_CAP_INFO, delta: 0.8 };
+		const { container, unmount } = renderRow(over);
+		expect(warning()).not.toBeNull();
+		expect((await openRows(container)).at(-1)).toEqual([`${CAP}.over_by`, '0.80%']);
+		unmount();
+
+		renderRow(over, true);
+		expect(warning()).toBeNull();
+		renderRow();
+		expect(warning()).toBeNull();
 	});
 });
