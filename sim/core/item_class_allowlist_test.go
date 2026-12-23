@@ -76,7 +76,7 @@ func TestItemEffectAppliesOnlyToAllowedClasses(t *testing.T) {
 	}
 }
 
-// A relic fits only the class of its relic type, with or without an allowlist.
+// A relic with no allowlist fits only the class of its relic type.
 func TestRelicIsUsableOnlyByTheClassOfItsType(t *testing.T) {
 	relics := map[proto.RangedWeaponType]proto.Class{
 		proto.RangedWeaponType_RangedWeaponTypeIdol:   proto.Class_ClassDruid,

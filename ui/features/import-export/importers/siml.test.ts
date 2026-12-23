@@ -42,9 +42,8 @@ const fromProto = vi.fn<(settings: IndividualSimSettings, categories: Array<SimS
 const toProto = () => IndividualSimSettings.create({ player: Player.create() });
 const cooldowns = { getSimpleCooldowns: () => Cooldowns.create(), setSimpleCooldowns: vi.fn() };
 const hostFor = (spec: Spec) => {
-	const playerSpec = PlayerSpecs.fromProto(spec);
-	const pageClass = { getClass: () => playerSpec.classID, getPlayerClass: () => PlayerSpecs.getPlayerClass(playerSpec) };
-	return fakeHost({ player: { getSpec: () => spec, ...pageClass, ...cooldowns }, toProto, fromProto });
+	const getClass = () => PlayerSpecs.fromProto(spec).classID;
+	return fakeHost({ player: { getSpec: () => spec, getClass, ...cooldowns }, toProto, fromProto });
 };
 const hunter = hostFor(Spec.SpecHunter);
 
