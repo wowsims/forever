@@ -385,7 +385,7 @@ const buildsModePlan = (host: IndividualSimHost<any>, current: CurrentBuild, top
 	);
 	const enchantPicks = bulkEnchantPickRuns(bulkEnchantPickEntries(slice.enchantPresets), slice.buildEnchantPresets);
 	const plans = bulkBundlePlans(bundles, bulkGearSetSetups(player, enchantPicks));
-	const encounters = bulkEncounterRuns(sim.encounter.toProto(), pickableBulkEncounters(host), slice.encounters);
+	const encounters = bulkEncounterRuns(sim.encounter.toProto(), pickableBulkEncounters(host), slice.encounters, player.getHealingModel());
 	const runs = bulkPlanRuns(
 		bulkBuildPlan(plans, reference, build => player.getResolvedAplRotationForBuild(build)),
 		encounters,

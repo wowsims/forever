@@ -8,9 +8,11 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { REACT_ROOT_OPTIONS } from '../tracking/sentry';
+import { startHoliday } from './holiday/holiday';
 import { LandingPage } from './landing/LandingPage';
 
 updateLandingPageMetadata();
+startHoliday();
 
 const rootElem = document.getElementById('root');
 if (!rootElem) throw new Error('No #root element on the page; ui/index.html should provide it.');

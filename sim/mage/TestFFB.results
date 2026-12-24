@@ -1234,6 +1234,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFFB-AllItems-RightTuskofUmbrinoth-280573"
+ value: {
+  dps: 907.11681
+  tps: 936.63275
+ }
+}
+dps_results: {
  key: "TestFFB-AllItems-RingofRootandStar-278506"
  value: {
   dps: 892.94072

@@ -503,7 +503,7 @@ picker by its type (`consumableSlot` in `ui/sim/settings/consumables.ts`):
 - `ConsumableTypeImbue` goes to the imbues.
 - `ConsumableTypeWeaponImbue` goes to the weapon imbue, beside each hand's imbue.
 
-An ungrouped consumable with a `holiday` goes into the Holiday row. A consumable with an
+An ungrouped consumable with a `holiday` goes into the Holiday section. A consumable with an
 [exclusive group](#exclusive-groups) goes into its group's picker instead (`makeConsumableGroupInput`). That
 picker writes at most one of the group's ids, into `elixir_ids` for an elixir and into `extra_ids` for anything
 else. It reads its pick from either list. A toggle (`makeIdListInput`) picks into `extra_ids` and reads the elixir
@@ -515,29 +515,41 @@ A consumable whose `counts_with_elixirs` is set is offered in the first elixir p
 Bogling Root 5206 in the Physical Damage picker of Elixir of Minor Force 247755. So each is one pick with that
 group's elixirs in the settings. One whose stat no elixir group shares stays a toggle. The sim keeps no such group,
 so a saved setting with both still sims both, each stat at the strongest amount. Juju Flurry, ungrouped, is a toggle
-in the Miscellaneous row's Offensive menu.
+in the Miscellaneous section's add list.
 
-A group holding an elixir goes into the Flask & Elixirs row after the flask. The groups follow the order the
-spec's character stats panel shows the stat every consumable of the group grants. That order is `inDisplayOrder`,
-which reads `STAT_GROUPS` and the spec's `displayStats`. The panel's headed groups come first, then its Health,
-and last the groups whose stat the spec does not show, in key order. Either kind of armor counts as the panel's
-Armor. A warrior sees Strength, Agility, Attack Power and the Critical Strike group where melee crit sits. The
-other rows order their groups by `group_key`:
+A group holding an elixir goes into the "Flask, Elixirs, & Scrolls" section after the flask. The groups follow
+the order the spec's character stats panel shows the stat every consumable of the group grants. That order is
+`inDisplayOrder`, which reads `STAT_GROUPS` and the spec's `displayStats`. The panel's headed groups come first,
+then its Health, and last the groups whose stat the spec does not show, in key order. Either kind of armor counts as
+the panel's Armor. A warrior sees Strength, Agility, Attack Power and the Critical Strike group where melee crit
+sits. The other groups follow the order of their `group_key`:
 
-- A group holding a scroll sits as a column of the Scrolls row.
-- A group holding a holiday consumable sits in the Holiday row (Hit food).
+- A group holding a scroll shares one field with the elixir group of the same name (`CategoryRow`), and a pick there
+  clears the other. A loaded setup can still hold both, and the field names both. The Stamina scrolls, with no such
+  elixir group, have a field of their own.
+- A group holding a holiday consumable sits in the Holiday section (Hit food).
 - A group holding a food sits after the food and the chili (Rum).
-- The rest sit at the head of the Miscellaneous row (Zanza).
+- The rest sit at the head of the Miscellaneous section (Zanza).
 
-A group, a column or a row that offers the player nothing hides. The Flask & Elixirs row keeps its label on one
-line.
+A field or a section that offers the player nothing hides. In "Flask, Elixirs, & Scrolls" every stat the filters leave
+an option for has a field, which reads the stat's name while nothing is picked. If the database has only one consumable
+under a `group_name`, it is an on/off row below those fields in place of one (`byStat`). The level, class and stat
+filters do not change that count.
+
+A consumable's name is followed by what it gives (`consumableStats`): "Elixir of the Mongoose +25 Agility, +2% Crit".
+An open list, a closed field and an on/off row all show it. A stone, an oil or an imbue reads its weapon enchant's
+stats, such as "+8 Weapon Damage". Where the database has no amount, the on-use spell's text gives it (`TEXT_PARTS`):
+Elemental Sharpening Stone reads "+2% Melee Crit" and Frost Oil "10% chance of Frostbolt". A poison reads its name
+alone, as do the Scrolls of Imbue Baleflame, Balefrost, Spark and Manablade. If a box is too narrow for both, the
+stats are cut off first. A field that names both an elixir and a scroll shows neither's stats.
 
 A pick another overwrites carries a corner badge (`overwrittenTooltips` in
 `ui/features/settings/model/consumables.ts`). Its tooltip has one line per pick or raid buff that outbids it. Each
 line names the stats the pick loses there by the character stats panel's labels, with the three crit percents as
 one Crit (`lostTo`). A pick that adds nothing is dimmed as well. One that keeps some of what it grants shows the
-badge on a lit swatch. The player can clear either. An open menu badges its options the same way, each as if
-picked in place of the group's pick.
+badge on a lit swatch. The player can clear either. The list of a stat leaves out what the raid buffs and the
+picks of other stats already cover (`coveredByBuffs`). Where that would leave the list empty, it shows every option
+with what overwrites it (`categoryOptions`).
 
 An elixir or scroll pick reads as the sim counts it (R-0054):
 
@@ -565,8 +577,8 @@ of its damage (EV-0088). A target is stun-immune at level 63 or above, a level o
 sets `StunImmune` (`sim/core/target.go`). The generator sets `stun` on an explosive when the spell of one of
 its on-use rows has the stun mechanic (`ShippedConsumable`), as `NewSpellDataExplosive` flags it.
 The tooltip names each immune target once (`stunImmuneOf`). The swatch is dimmed when every target is
-immune and stays lit when only some are. The explosive inputs follow the encounter's targets
-(`EXPLOSIVE_PICKER_FIELDS`).
+immune and stays lit when only some are. The open list says the same after the name of each stun explosive. The
+explosive inputs follow the encounter's targets (`EXPLOSIVE_PICKER_FIELDS`).
 
 A potion has three pickers, Offensive, Defensive and Resource, and each offers the
 potions whose `potion_classes` hold its class. `AddPotionClasses` (`tools/database/consumable_potion_classes.go`) fills
@@ -583,11 +595,11 @@ them after `AddUnparsedStats`, with these classes:
 A potion of several classes, such as Major Rejuvenation Potion or Mighty Rage Potion, is offered in each, and one of no
 class fails `gen_db`. A picker keeps offering the potion already picked, so a pick outside its class can be seen and
 cleared. Everything else is picked any number at a time into the spec's `extra_ids`. Most such consumables sit in
-the miscellaneous row. An explosive with a cooldown of its own beside the shared one (Goblin Sapper Charge 10646)
+the Miscellaneous section. An explosive with a cooldown of its own beside the shared one (Goblin Sapper Charge 10646)
 sits beside the explosive picker instead.
 
-The miscellaneous row holds two icons, Offensive and Defensive, each opening below on a menu of its
-consumables. `AddPotionClasses` classes the miscellaneous types (`ConsumableTypeOther`, `Device`,
+The Miscellaneous section offers its ungrouped consumables in one add list, the offensive ones first, and shows a row
+for each one that is on. `AddPotionClasses` classes the miscellaneous types (`ConsumableTypeOther`, `Device`,
 `Herb`, `Bandage` and `Unknown`) as it classes a potion, with three differences:
 
 - Stamina counts as the health it brings.
@@ -595,7 +607,7 @@ consumables. `AddPotionClasses` classes the miscellaneous types (`ConsumableType
   22192, Elderberry Pie 23435).
 - A consumable the rest leave with no class is offensive (Swiftfeather Token 1400's melee haste).
 
-A consumable whose classes are Defensive alone sits under Defensive, any other under Offensive.
+A consumable whose classes are Defensive alone counts as defensive, any other as offensive.
 
 The generator writes the type (`Consumable.ToProto` in `tools/database/dbc/consumable.go`) from the
 category the first on-use row shares. That category is also the consumable's `category_id`. It is the item row's

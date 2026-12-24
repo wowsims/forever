@@ -1911,6 +1911,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-RightTuskofUmbrinoth-280573"
+ value: {
+  dps: 714.17266
+  tps: 2356.6232
+  dtps: 288.95914
+  hps: 112.24405
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-RingofSaviors-1447"
  value: {
   dps: 690.06324

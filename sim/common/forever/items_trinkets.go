@@ -14,6 +14,7 @@ import (
 )
 
 var furbolgs = core.VersusTargets{Families: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyFurbolg}}
+var demons = core.VersusTargets{MobTypes: []proto.MobType{proto.MobType_MobTypeDemon}}
 
 func init() {
 	// Glimmering Mithril Insignia
@@ -369,6 +370,22 @@ func init() {
 		})
 	shared.DamageProcExtras[269741] = func(character *core.Character, config *core.SpellConfig) {
 		config.VersusProc = character.RegisterVersusProc(core.ActionID{ItemID: 269741}, furbolgs)
+	}
+
+	// Right Tusk of Umbrinoth
+	// https://www.wowhead.com/forever/item=280573/right-tusk-of-umbrinoth
+	//
+	// Melee and ranged attacks against Demons have a chance to deal 368 to 416 Shadowflame damage.
+	//
+	// The registration is generated. The game files' trigger hears a hit on any target, so the creature type is the
+	// tooltip's. The tooltip reads its amount from Left Tusk of Umbrinoth's 1309321. The damage dealt is 1309323's own.
+	// Observed PPM and zero-damage landings in EV-0337.
+	shared.ProcTriggerExtras[280573] = func(character *core.Character, trigger *core.ProcTrigger) {
+		spelldata.ZeroDamageLandings()(character, trigger)
+		shared.OnlyAgainst(demons)(character, trigger)
+	}
+	shared.DamageProcExtras[280573] = func(character *core.Character, config *core.SpellConfig) {
+		config.VersusProc = character.RegisterVersusProc(core.ActionID{ItemID: 280573}, demons)
 	}
 
 	// Blackhand's Breadth

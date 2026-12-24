@@ -46,20 +46,22 @@ func targetMobType(options *proto.Target) proto.MobType {
 	return creatureFamilyMobTypes[options.CreatureFamily]
 }
 
-// The targets a versus effect names: any of the mob types or creature families.
+// The targets a versus effect names: any of the mob types or creature families, or a mounted target.
 type VersusTargets struct {
 	MobTypes []proto.MobType
 	Families []proto.CreatureFamily
+	Mounted  bool // The stats sheet does not list it: VersusEffect has no field for it.
 }
 
-// Whether the unit is of one of the mob types or families.
+// Whether the unit is of one of the mob types or families, or mounted where the targets name that.
 func (targets VersusTargets) Matches(unit *Unit) bool {
-	return slices.Contains(targets.MobTypes, unit.MobType) || slices.Contains(targets.Families, unit.CreatureFamily)
+	return slices.Contains(targets.MobTypes, unit.MobType) || slices.Contains(targets.Families, unit.CreatureFamily) ||
+		targets.Mounted && unit.Mounted
 }
 
-// Whether the targets name no mob type and no family.
+// Whether the targets name nothing.
 func (targets VersusTargets) IsEmpty() bool {
-	return len(targets.MobTypes) == 0 && len(targets.Families) == 0
+	return len(targets.MobTypes) == 0 && len(targets.Families) == 0 && !targets.Mounted
 }
 
 // Whether any of the units is one of the targets.
@@ -67,15 +69,14 @@ func (targets VersusTargets) AnyIn(units []*Unit) bool {
 	return slices.ContainsFunc(units, targets.Matches)
 }
 
-// A factor a spell deals or restores against a target of any of the mob types or creature families,
-// once however many of them the target is. The spell states the factor, and only its tooltip names the
-// targets.
+// A factor a spell deals or restores against any of the targets, once however many of them the target
+// is. The spell states the factor, and only its tooltip names the targets.
 type VersusBonus struct {
 	VersusTargets
 	Multiplier float64
 }
 
-// The factor against the target, 1 where it is none of the mob types and families or there is no bonus.
+// The factor against the target, 1 where it is none of its targets or there is no bonus.
 func (bonus *VersusBonus) Against(target *Unit) float64 {
 	if bonus != nil && bonus.Matches(target) {
 		return bonus.Multiplier

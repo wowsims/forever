@@ -1853,6 +1853,19 @@
 					"additionalProperties": false,
 					"required": ["title", "message", "reload_button"]
 				},
+				"worker_crashes": {
+					"type": "object",
+					"properties": {
+						"title": {
+							"type": "string"
+						},
+						"message": {
+							"type": "string"
+						}
+					},
+					"additionalProperties": false,
+					"required": ["title", "message"]
+				},
 				"missing_page_file": {
 					"type": "string"
 				},
@@ -1979,6 +1992,7 @@
 				"basic_bis_disclaimer",
 				"notice_native_download",
 				"new_build",
+				"worker_crashes",
 				"missing_page_file",
 				"crash_modal",
 				"unlaunched",
@@ -2749,6 +2763,148 @@
 		"settings_tab": {
 			"type": "object",
 			"properties": {
+				"cards": {
+					"type": "object",
+					"properties": {
+						"label": {
+							"type": "string"
+						},
+						"character": {
+							"type": "object",
+							"properties": {
+								"title": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["title"]
+						},
+						"encounter": {
+							"type": "object",
+							"properties": {
+								"title": {
+									"type": "string"
+								},
+								"level": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["title", "level"]
+						},
+						"consumables": {
+							"type": "object",
+							"properties": {
+								"title": {
+									"type": "string"
+								},
+								"count_one": {
+									"type": "string"
+								},
+								"count_other": {
+									"type": "string"
+								},
+								"none": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["title", "count_one", "count_other", "none"]
+						},
+						"buffs": {
+							"type": "object",
+							"properties": {
+								"title": {
+									"type": "string"
+								},
+								"title_planner": {
+									"type": "string"
+								},
+								"buffs_one": {
+									"type": "string"
+								},
+								"buffs_other": {
+									"type": "string"
+								},
+								"debuffs_one": {
+									"type": "string"
+								},
+								"debuffs_other": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["title", "title_planner", "buffs_one", "buffs_other", "debuffs_one", "debuffs_other"]
+						},
+						"more": {
+							"type": "string"
+						}
+					},
+					"additionalProperties": false,
+					"required": ["label", "character", "encounter", "consumables", "buffs", "more"]
+				},
+				"rows": {
+					"type": "object",
+					"properties": {
+						"none": {
+							"type": "string"
+						},
+						"less": {
+							"type": "string"
+						},
+						"more": {
+							"type": "string"
+						},
+						"help": { "type": "string" },
+						"stat": {
+							"type": "string"
+						},
+						"resistances": {
+							"type": "object",
+							"properties": {
+								"all": { "type": "string" },
+								"arcane": { "type": "string" },
+								"fire": { "type": "string" },
+								"frost": { "type": "string" },
+								"nature": { "type": "string" },
+								"shadow": { "type": "string" }
+							},
+							"additionalProperties": false,
+							"required": ["all", "arcane", "fire", "frost", "nature", "shadow"]
+						},
+						"restore": { "type": "string" },
+						"restore_cost": { "type": "string" },
+						"attackers_take": { "type": "string" },
+						"weapon_damage": { "type": "string" },
+						"casts": { "type": "string" },
+						"resources": {
+							"type": "object",
+							"properties": {
+								"health": { "type": "string" },
+								"mana": { "type": "string" },
+								"rage": { "type": "string" },
+								"energy": { "type": "string" }
+							},
+							"additionalProperties": false,
+							"required": ["health", "mana", "rage", "energy"]
+						}
+					},
+					"additionalProperties": false,
+					"required": [
+						"none",
+						"less",
+						"more",
+						"help",
+						"stat",
+						"resistances",
+						"restore",
+						"restore_cost",
+						"attackers_take",
+						"weapon_damage",
+						"casts",
+						"resources"
+					]
+				},
 				"title": {
 					"type": "string"
 				},
@@ -2760,22 +2916,6 @@
 						},
 						"tooltip": {
 							"type": "string"
-						},
-						"description": {
-							"type": "string"
-						},
-						"misc": {
-							"type": "object",
-							"properties": {
-								"label": {
-									"type": "string"
-								},
-								"tooltip": {
-									"type": "string"
-								}
-							},
-							"additionalProperties": false,
-							"required": ["label", "tooltip"]
 						},
 						"stats": {
 							"type": "string"
@@ -2833,17 +2973,12 @@
 						},
 						"nature_resistance": {
 							"type": "string"
-						},
-						"rank_select_tooltip": {
-							"type": "string"
 						}
 					},
 					"additionalProperties": false,
 					"required": [
 						"title",
 						"tooltip",
-						"description",
-						"misc",
 						"stats",
 						"attack_power",
 						"attack_power_shout",
@@ -2862,8 +2997,7 @@
 						"fire_resistance",
 						"frost_resistance",
 						"shadow_resistance",
-						"nature_resistance",
-						"rank_select_tooltip"
+						"nature_resistance"
 					]
 				},
 				"party_buffs": {
@@ -2874,13 +3008,10 @@
 						},
 						"tooltip": {
 							"type": "string"
-						},
-						"description": {
-							"type": "string"
 						}
 					},
 					"additionalProperties": false,
-					"required": ["title", "tooltip", "description"]
+					"required": ["title", "tooltip"]
 				},
 				"external_damage_cooldowns": {
 					"type": "object",
@@ -3254,9 +3385,6 @@
 								"tooltip": {
 									"type": "string"
 								},
-								"no_pet": {
-									"type": "string"
-								},
 								"bat": {
 									"type": "string"
 								},
@@ -3319,7 +3447,6 @@
 							"required": [
 								"label",
 								"tooltip",
-								"no_pet",
 								"bat",
 								"bear",
 								"bird_of_prey",
@@ -3349,13 +3476,10 @@
 								},
 								"tooltip": {
 									"type": "string"
-								},
-								"no_ammo": {
-									"type": "string"
 								}
 							},
 							"additionalProperties": false,
-							"required": ["label", "tooltip", "no_ammo"]
+							"required": ["label", "tooltip"]
 						},
 						"quiver": {
 							"type": "object",
@@ -3365,13 +3489,10 @@
 								},
 								"tooltip": {
 									"type": "string"
-								},
-								"no_quiver": {
-									"type": "string"
 								}
 							},
 							"additionalProperties": false,
-							"required": ["label", "tooltip", "no_quiver"]
+							"required": ["label", "tooltip"]
 						},
 						"detonate_seed": {
 							"type": "object",
@@ -3705,9 +3826,6 @@
 								"tooltip": {
 									"type": "string"
 								},
-								"none": {
-									"type": "string"
-								},
 								"faster_attack": {
 									"type": "string"
 								},
@@ -3716,7 +3834,7 @@
 								}
 							},
 							"additionalProperties": false,
-							"required": ["label", "tooltip", "none", "faster_attack", "slower_attack"]
+							"required": ["label", "tooltip", "faster_attack", "slower_attack"]
 						},
 						"pet_training": {
 							"type": "object",
@@ -3729,16 +3847,10 @@
 										},
 										"tooltip": {
 											"type": "string"
-										},
-										"untrained": {
-											"type": "string"
-										},
-										"trained": {
-											"type": "string"
 										}
 									},
 									"additionalProperties": false,
-									"required": ["label", "tooltip", "untrained", "trained"]
+									"required": ["label", "tooltip"]
 								}
 							},
 							"additionalProperties": false,
@@ -3812,6 +3924,40 @@
 				"consumables": {
 					"type": "object",
 					"properties": {
+						"elixirs_and_scrolls": {
+							"type": "string"
+						},
+						"add_consumable": {
+							"type": "string"
+						},
+						"slots": {
+							"type": "object",
+							"properties": {
+								"flask": {
+									"type": "string"
+								},
+								"elixir": {
+									"type": "string"
+								},
+								"food": {
+									"type": "string"
+								},
+								"explosive": {
+									"type": "string"
+								},
+								"main_hand": {
+									"type": "string"
+								},
+								"off_hand": {
+									"type": "string"
+								},
+								"conjured": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["flask", "elixir", "food", "explosive", "main_hand", "off_hand", "conjured"]
+						},
 						"title": {
 							"type": "string"
 						},
@@ -3911,16 +4057,6 @@
 							"additionalProperties": false,
 							"required": ["title", "prepop", "offensive", "defensive", "resource"]
 						},
-						"elixirs": {
-							"type": "object",
-							"properties": {
-								"title": {
-									"type": "string"
-								}
-							},
-							"additionalProperties": false,
-							"required": ["title"]
-						},
 						"food": {
 							"type": "object",
 							"properties": {
@@ -3968,13 +4104,10 @@
 								},
 								"swapMhImbue": {
 									"type": "string"
-								},
-								"swapOhImbue": {
-									"type": "string"
 								}
 							},
 							"additionalProperties": false,
-							"required": ["title", "mhImbue", "ohImbue", "swapMhImbue", "swapOhImbue"]
+							"required": ["title", "mhImbue", "ohImbue", "swapMhImbue"]
 						},
 						"weaponImbue": {
 							"type": "object",
@@ -3987,18 +4120,12 @@
 								},
 								"ohWeaponImbue": {
 									"type": "string"
-								},
-								"swapMhWeaponImbue": {
-									"type": "string"
-								},
-								"swapOhWeaponImbue": {
-									"type": "string"
 								}
 							},
 							"additionalProperties": false,
-							"required": ["title", "mhWeaponImbue", "ohWeaponImbue", "swapMhWeaponImbue", "swapOhWeaponImbue"]
+							"required": ["title", "mhWeaponImbue", "ohWeaponImbue"]
 						},
-						"scrolls": {
+						"miscellaneous": {
 							"type": "object",
 							"properties": {
 								"title": {
@@ -4007,22 +4134,6 @@
 							},
 							"additionalProperties": false,
 							"required": ["title"]
-						},
-						"miscellaneous": {
-							"type": "object",
-							"properties": {
-								"title": {
-									"type": "string"
-								},
-								"offensive": {
-									"type": "string"
-								},
-								"defensive": {
-									"type": "string"
-								}
-							},
-							"additionalProperties": false,
-							"required": ["title", "offensive", "defensive"]
 						},
 						"overwritten_tooltip": {
 							"type": "string"
@@ -4036,16 +4147,17 @@
 						"title",
 						"filters",
 						"potions",
-						"elixirs",
 						"food",
 						"holiday",
 						"engineering",
 						"imbue",
 						"weaponImbue",
-						"scrolls",
 						"miscellaneous",
 						"overwritten_tooltip",
-						"stun_immune_tooltip"
+						"stun_immune_tooltip",
+						"elixirs_and_scrolls",
+						"add_consumable",
+						"slots"
 					]
 				},
 				"healing_settings": {
@@ -4475,9 +4587,6 @@
 							"additionalProperties": false,
 							"required": ["label"]
 						},
-						"advanced": {
-							"type": "string"
-						},
 						"groups": {
 							"type": "object",
 							"properties": {
@@ -4687,6 +4796,19 @@
 							"additionalProperties": false,
 							"required": ["label", "tooltip"]
 						},
+						"mounted": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
+						},
 						"can_crush": {
 							"type": "object",
 							"properties": {
@@ -4771,6 +4893,9 @@
 										"bleed_immune": {
 											"type": "string"
 										},
+										"mounted": {
+											"type": "string"
+										},
 										"dual_wield": {
 											"type": "string"
 										},
@@ -4779,7 +4904,7 @@
 										}
 									},
 									"additionalProperties": false,
-									"required": ["parry_haste", "can_crush", "bleed_immune", "dual_wield", "suppress_dodge"]
+									"required": ["parry_haste", "can_crush", "bleed_immune", "mounted", "dual_wield", "suppress_dodge"]
 								}
 							},
 							"additionalProperties": false,
@@ -4804,7 +4929,6 @@
 						"time_of_day",
 						"season",
 						"in_water",
-						"advanced",
 						"groups",
 						"target",
 						"summary_targets_one",
@@ -4823,6 +4947,7 @@
 						"dual_wield_penalty",
 						"parry_haste",
 						"bleed_immune",
+						"mounted",
 						"can_crush",
 						"spell_school",
 						"damage_spread",
@@ -4851,6 +4976,16 @@
 					"additionalProperties": false,
 					"required": ["title", "race", "profession_1", "profession_2"]
 				},
+				"tank": {
+					"type": "object",
+					"properties": {
+						"title": {
+							"type": "string"
+						}
+					},
+					"additionalProperties": false,
+					"required": ["title"]
+				},
 				"saved_encounters": {
 					"type": "object",
 					"properties": {
@@ -4870,7 +5005,7 @@
 					"additionalProperties": false,
 					"required": ["title", "encounter", "encounter_name", "save_encounter"]
 				},
-				"saved_settings": {
+				"saved_character": {
 					"type": "object",
 					"properties": {
 						"title": {
@@ -4889,6 +5024,47 @@
 					"additionalProperties": false,
 					"required": ["title", "settings", "settings_name", "save_settings"]
 				},
+				"saved_consumables": {
+					"type": "object",
+					"properties": {
+						"title": {
+							"type": "string"
+						},
+						"settings": {
+							"type": "string"
+						},
+						"settings_name": {
+							"type": "string"
+						},
+						"save_settings": {
+							"type": "string"
+						}
+					},
+					"additionalProperties": false,
+					"required": ["title", "settings", "settings_name", "save_settings"]
+				},
+				"saved_buffs": {
+					"type": "object",
+					"properties": {
+						"title": {
+							"type": "string"
+						},
+						"title_planner": {
+							"type": "string"
+						},
+						"settings": {
+							"type": "string"
+						},
+						"settings_name": {
+							"type": "string"
+						},
+						"save_settings": {
+							"type": "string"
+						}
+					},
+					"additionalProperties": false,
+					"required": ["title", "title_planner", "settings", "settings_name", "save_settings"]
+				},
 				"external_label": {
 					"type": "string"
 				}
@@ -4896,6 +5072,7 @@
 			"additionalProperties": false,
 			"required": [
 				"title",
+				"cards",
 				"raid_buffs",
 				"party_buffs",
 				"external_damage_cooldowns",
@@ -4907,9 +5084,13 @@
 				"healing_inputs",
 				"encounter",
 				"player",
+				"tank",
 				"saved_encounters",
-				"saved_settings",
-				"external_label"
+				"saved_character",
+				"saved_consumables",
+				"saved_buffs",
+				"external_label",
+				"rows"
 			]
 		},
 		"talents_tab": {
@@ -5768,10 +5949,19 @@
 								},
 								"settings": {
 									"type": "string"
+								},
+								"character": {
+									"type": "string"
+								},
+								"consumables": {
+									"type": "string"
+								},
+								"buffs": {
+									"type": "string"
 								}
 							},
 							"additionalProperties": false,
-							"required": ["encounter", "gear_set", "talents", "rotation", "settings"]
+							"required": ["encounter", "gear_set", "talents", "rotation", "settings", "character", "consumables", "buffs"]
 						}
 					},
 					"additionalProperties": false,
@@ -6398,6 +6588,15 @@
 						"settings": {
 							"type": "string"
 						},
+						"character": {
+							"type": "string"
+						},
+						"consumables": {
+							"type": "string"
+						},
+						"buffs": {
+							"type": "string"
+						},
 						"export_csv": {
 							"type": "string"
 						},
@@ -6428,6 +6627,9 @@
 						"talents",
 						"rotation",
 						"settings",
+						"character",
+						"consumables",
+						"buffs",
 						"export_csv",
 						"export_file_name"
 					]
@@ -10137,6 +10339,9 @@
 						"tooltip": {
 							"type": "string"
 						},
+						"add": {
+							"type": "string"
+						},
 						"delete_tooltip": {
 							"type": "string"
 						},
@@ -10145,7 +10350,7 @@
 						}
 					},
 					"additionalProperties": false,
-					"required": ["title", "tooltip", "delete_tooltip", "timings_placeholder"]
+					"required": ["title", "tooltip", "add", "delete_tooltip", "timings_placeholder"]
 				},
 				"saved_rotations": {
 					"type": "object",
@@ -11104,6 +11309,12 @@
 										"tag_family": {
 											"type": "string"
 										},
+										"tag_mounted": {
+											"type": "string"
+										},
+										"tag_mounted_only": {
+											"type": "string"
+										},
 										"damage": {
 											"type": "string"
 										},
@@ -11127,7 +11338,19 @@
 										}
 									},
 									"additionalProperties": false,
-									"required": ["header", "tag_family", "damage", "crit", "base", "crit_chance", "proc_chance", "proc_only", "stat"]
+									"required": [
+										"header",
+										"tag_family",
+										"tag_mounted",
+										"tag_mounted_only",
+										"damage",
+										"crit",
+										"base",
+										"crit_chance",
+										"proc_chance",
+										"proc_only",
+										"stat"
+									]
 								}
 							},
 							"additionalProperties": false,
@@ -14491,12 +14714,21 @@
 						"settings": {
 							"type": "string"
 						},
+						"character": {
+							"type": "string"
+						},
+						"consumables": {
+							"type": "string"
+						},
+						"buffs": {
+							"type": "string"
+						},
 						"encounter": {
 							"type": "string"
 						}
 					},
 					"additionalProperties": false,
-					"required": ["gear", "talents", "rotation", "settings", "encounter"]
+					"required": ["gear", "talents", "rotation", "settings", "character", "consumables", "buffs", "encounter"]
 				},
 				"refused": {
 					"type": "object",

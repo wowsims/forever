@@ -1674,3 +1674,19 @@ func TestHellfireBurnTakesFireModifiersAndCrits(t *testing.T) {
 		t.Errorf("a crit burn is %.4f times the plain burn with Ruin and %.4f without, want more with Ruin", ruinCrit, plainCrit)
 	}
 }
+
+// A demon takes the same shares of the warlock's spell damage against a mob type as of its plain spell damage, as
+// attack power and as spell damage.
+func TestDemonTakesItsShareOfTheWarlocksVersusSpellDamage(t *testing.T) {
+	sim, warlock := newWarlockSim("", &proto.WarlockOptions{Summon: proto.WarlockOptions_Succubus}, core.MakeSingleTargetEncounter(0))
+	target := sim.Encounter.ActiveTargetUnits[0]
+	bonus := stats.Stats{stats.SpellDamage: 100}
+	warlock.AddMobTypeBonusStats(core.ActionID{ItemID: 1}, bonus, target.MobType)
+
+	versus, plain := warlock.Succubus.AttackTables[target.UnitIndex].VersusStats, warlock.petStatInheritance(0)(bonus)
+	for _, stat := range []stats.Stat{stats.AttackPower, stats.SpellDamage} {
+		if versus[stat] <= 0 || versus[stat] != plain[stat] {
+			t.Errorf("the Sayaad takes %v %s against the mob type, want the %v it takes of plain spell damage", versus[stat], stat.StatName(), plain[stat])
+		}
+	}
+}

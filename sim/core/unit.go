@@ -61,6 +61,7 @@ type Unit struct {
 
 	MobType        proto.MobType
 	BleedImmune    bool // A bleed misses this unit, and its Dot does not land (SpellFlagBleed).
+	Mounted        bool // An enemy on a mount, which some versus bonuses name. It never loses the mount.
 	StunImmune     bool // A stun misses this unit whole (SpellFlagStun), and stun auras do not land: a raid boss.
 	CreatureFamily proto.CreatureFamily
 	CreatureMana   bool // An enemy with mana to drain, a Paladin-class creature (EV-0303). Its pool never runs dry.

@@ -2,14 +2,15 @@
 
 **Source of truth:** `ui/sim/state/persistence.ts` (load order and autosave), `ui/sim/state/serialization.ts` (the
 `IndividualSimSettings` envelope), `ui/sim/state/sim_links.ts` (URL-hash import), `ui/sim/state/stat_filter_sharing.ts`
-(stat filters stay with the viewer). The load order is written as a comment at the top of `persistence.ts`. When this
-file and the code disagree, the code is right:
+(stat filters stay with the viewer), `ui/features/settings/model/settings_split.ts` (the first-load split of saved
+settings). The load order is written as a comment at the top of `persistence.ts`. When this file and the code disagree,
+the code is right:
 
 ```
 sed -n '1,10p' ui/sim/state/persistence.ts
 ```
 
-All four are browser-free: storage and `location` arrive through the injected `Env` (`sim.env`), never through globals.
+All five are browser-free: storage and `location` arrive through the injected `Env` (`sim.env`), never through globals.
 
 ## The load order is a contract
 
@@ -52,6 +53,24 @@ The caller builds the key and hands it in. The state layer never derives one. `S
 spec's key. The suffixes live in `ui/sim/state/storage_keys.ts` (the saved-data slots and
 `STAT_WEIGHT_SETTINGS_STORAGE_KEY`) and in `persistence.ts` (`SETTINGS_STORAGE_SUFFIX` for the settings envelope).
 
+The Settings tab shows one group at a time, under a summary card for each (`ui/features/settings/components/SettingsCards/`,
+their views from `useSettingsCards`), or below `md` under a bar of plain tabs (`SettingsTabs/` beside it). The
+Character, Consumables and Buffs & Debuffs groups save into three lists, one key each. `savedGroupStorageKey`
+(`ui/features/settings/model/settings_groups.ts`) picks the key for a group:
+
+- `SAVED_CHARACTER_STORAGE_KEY`: the Character list.
+- `SAVED_CONSUMABLES_STORAGE_KEY`: the Consumables list.
+- `SAVED_BUFFS_STORAGE_KEY`: the Buffs & Debuffs list.
+
+An entry in any of them is a `SavedSettings` that holds only its group's fields. In `settings_groups.ts`, `groupOf`
+cuts a group's part out of a whole `SavedSettings` and `mergeSettings` lays parts over the live one. Two fields break the
+one-group rule:
+
+- The swap set's four imbues are fields of `ConsumesSpec`, but the item swap picks them. A Character entry holds them in a
+  `consumables` of their own, which is unset while all four are 0. A Consumables entry holds them as 0, and loading one
+  keeps the live four.
+- The healing model belongs to no group: a tank's travels with the saved encounter (`SavedEncounter.healing_model`).
+
 A few keys skip the spec prefix, so every sim shares them: `SHARED_SAVED_ENCOUNTER_STORAGE_KEY` (saved encounters),
 and in `ui/sim/sim.ts` the app-wide preferences `WASM_CONCURRENCY_STORAGE_KEY` and `SHOW_POWER_TOOLS_STORAGE_KEY`.
 `Sim` reads those two in its constructor and writes them in their setters. They stay out of the settings envelope, so
@@ -63,7 +82,7 @@ shared key says so in a comment, since the shared form is easy to copy by accide
 `individualSimSettingsToProto(ctx, exportCategories?)` and `applyIndividualSimSettings(...)` in `serialization.ts`
 build and apply `IndividualSimSettings`. `SimHostObject.toProto` / `fromProto` wrap them. The envelope covers more than
 the store: `IndividualSimSerializationContext` also carries the gear-optimizer settings and the EP reference-stat
-selections. There are no load-time migrations of older envelopes.
+selections.
 
 A load of the UISettings category sets all three EP reference stats from the envelope. Each has a `has_*_ref_stat`
 flag, because Strength is the enum's zero. A stat whose flag is set loads as written. Without the flag a zero reads
@@ -85,12 +104,40 @@ defaults it loads keep the viewer's. The autosaved envelope keeps them. There ar
 character stats, buffs, debuffs, consumables). An unset one means the spec default. A pick a filter hides stays
 offered, dimmed with a kept badge. Restore defaults keeps the filters.
 
+## The first-load split of saved settings
+
+`splitSavedSettingsOnce` (`ui/features/settings/model/settings_split.ts`) fills the three settings lists and the Builds
+bundles from the data stored before them. It runs once per spec. `SimHostObject` calls it on the line before `initBulk`,
+so the bundles load converted in the same page load.
+
+- **Marker:** `SAVED_SETTINGS_SPLIT_STORAGE_KEY`. While it is stored, the step does nothing, so a deleted entry stays
+  deleted. The step writes it last.
+- **Saved settings:** the step reads the whole-settings list under `SAVED_SETTINGS_STORAGE_KEY` and writes each entry's
+  parts under its name into the three lists. A name a list already holds keeps its entry. The healing model belongs to
+  no group and is left out.
+- **Bundles:** `convertStoredBulkBundles` (`ui/sim/settings/bulk_settings.ts`) reads the `v1` bundles key and writes the
+  `v2` one. A bundle's whole-settings pick goes to each group that holds the name. If none does, it goes to Character, so
+  the bundle shows a missing part.
+- **Old keys:** both stay as stored, and nothing else reads them. A tab still open on an older build keeps working.
+- **Refused write:** if storage refuses a write, the step ends without the marker and the next load runs it again. That
+  run adds back an entry deleted from a new list in between, and writes the `v2` bundles from the `v1` ones again, over
+  any changes made in between.
+
+List every place that names the keys:
+
+```
+/usr/bin/grep -rnE "SAVED_SETTINGS_(SPLIT_)?STORAGE_KEY|getSavedSettingsStorageKey|BULK_BUILD_BUNDLES_STORAGE_KEY" ui --include=*.ts --include=*.tsx | /usr/bin/grep -v "\.test\."
+```
+
 ## Older saved entries
 
 A saved panel marks an entry active when its codec's JSON equals the live value's, so an entry stored in an older form
 never matches. A codec's `migrate` brings the stored JSON up to the current form before `fromJson` reads it, and
 `useSavedData` writes the result back where it changed. A migration rewrites only the part the older form gets
 wrong and leaves the rest as stored, the fields the codec skips included. An entry the codec rejects stays as stored.
+
+A settings list compares an entry as loading it would leave the group (`isActiveSettings`): a message the entry leaves
+unset counts as empty, because loading it clears that message.
 
 The gear, EP weights and settings codecs migrate the `UnitStats` they hold through `currentUnitStatsJson`
 (`ui/sim/proto/stats.ts`): the current proto version and every stat and pseudo stat. A pseudo stat appended at the end
@@ -102,13 +149,14 @@ then rewrite each other on every storage event. The talents, rotation and encoun
 ## Moving saved entries between browsers
 
 `ui/features/saved-data-transfer/` exports and imports a saved panel's own entries, behind a cog in the panel's header
-that shows with power tools on. The gear, talents, rotation, settings and encounter panels have it. EP weights, enchant
-presets and Builds bundles do not.
+that shows with power tools on. The gear, talents, rotation, encounter and the three settings group panels have it. EP
+weights, enchant presets and Builds bundles do not.
 
 The text is `wowsims-saved:v1:` followed by the base64 of zlib-wrapped deflate (`CompressionStream('deflate')`) of the
 JSON `{ type, spec, entries }`:
 
-- `type` is `gear`, `talents`, `rotation`, `settings` or `encounter`.
+- `type` is `gear`, `talents`, `rotation`, `character`, `consumables`, `buffs` or `encounter`. A group panel also
+  accepts a text of the older `settings` type and keeps only its own group's fields from each entry.
 - `spec` is the `Spec` enum name.
 - `entries` is `Record<name, toJson(data)>`, the record `useSavedData` stores.
 
