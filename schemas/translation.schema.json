@@ -11121,6 +11121,12 @@
 										"tag_family": {
 											"type": "string"
 										},
+										"tag_mounted": {
+											"type": "string"
+										},
+										"tag_mounted_only": {
+											"type": "string"
+										},
 										"damage": {
 											"type": "string"
 										},
@@ -11144,7 +11150,19 @@
 										}
 									},
 									"additionalProperties": false,
-									"required": ["header", "tag_family", "damage", "crit", "base", "crit_chance", "proc_chance", "proc_only", "stat"]
+									"required": [
+										"header",
+										"tag_family",
+										"tag_mounted",
+										"tag_mounted_only",
+										"damage",
+										"crit",
+										"base",
+										"crit_chance",
+										"proc_chance",
+										"proc_only",
+										"stat"
+									]
 								}
 							},
 							"additionalProperties": false,

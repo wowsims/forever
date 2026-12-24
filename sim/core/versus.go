@@ -50,7 +50,7 @@ func targetMobType(options *proto.Target) proto.MobType {
 type VersusTargets struct {
 	MobTypes []proto.MobType
 	Families []proto.CreatureFamily
-	Mounted  bool
+	Mounted  bool // The stats sheet does not list it: VersusEffect has no field for it.
 }
 
 // Whether the unit is of one of the mob types or families, or mounted where the targets name that.
@@ -86,6 +86,10 @@ func (bonus *VersusBonus) Against(target *Unit) float64 {
 
 func (bonus *VersusBonus) namesFamilyOf(target *Unit) bool {
 	return bonus != nil && slices.Contains(bonus.Families, target.CreatureFamily)
+}
+
+func (bonus *VersusBonus) namesMountOf(target *Unit) bool {
+	return bonus != nil && bonus.Mounted && target.Mounted
 }
 
 // The proc that casts a spell, where it fires only against the targets the bonus names or more often

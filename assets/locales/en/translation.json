@@ -3135,6 +3135,8 @@
 				"versus": {
 					"header": "Versus {{target}}",
 					"tag_family": "{{target}} ({{family}})",
+					"tag_mounted": "{{target}}, mounted",
+					"tag_mounted_only": "Mounted",
 					"damage": "×{{multiplier}} damage",
 					"crit": "×{{multiplier}} crit damage",
 					"base": "×{{multiplier}} base damage",
