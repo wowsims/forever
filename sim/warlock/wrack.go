@@ -48,6 +48,10 @@ func (warlock *Warlock) registerWrackSpell() {
 			if channel.IsActive() && dot.IsActive() {
 				queueHalfPoint(sim, channel, dot, points-1)
 			}
+			// The rotation may cut the channel on a half point it has collected. It looks once every half point
+			// due at this instant has ticked, as a cut ends the channel and drops the half points left.
+			sim.AddPendingAction(&core.PendingAction{NextActionAt: sim.CurrentTime, Priority: core.ActionPriorityLow - 1,
+				OnAction: warlock.CheckChannelInterrupt})
 		}
 		pending[dot] = pa
 		sim.AddPendingAction(pa)
