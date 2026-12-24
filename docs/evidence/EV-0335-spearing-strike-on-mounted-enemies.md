@@ -7,7 +7,7 @@
 - Game build: 1.60.1.71427 to 1.60.1.71619, by report date. The reports are other players', so the hotfix each player ran
   is not recorded
 - Date: 2026-12-17 to 2026-12-23
-- Pull request: #PRNUM
+- Pull request: #1804
 
 ## Method
 
