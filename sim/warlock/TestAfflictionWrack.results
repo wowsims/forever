@@ -1540,6 +1540,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAfflictionWrack-AllItems-RightTuskofUmbrinoth-280573"
+ value: {
+  dps: 1125.27432
+  tps: 918.54701
+  dtps: 8.75297
+  hps: 89.29033
+ }
+}
+dps_results: {
  key: "TestAfflictionWrack-AllItems-RingofRootandStar-278506"
  value: {
   dps: 1126.84514

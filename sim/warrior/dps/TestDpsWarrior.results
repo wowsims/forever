@@ -2053,6 +2053,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDpsWarrior-AllItems-RightTuskofUmbrinoth-280573"
+ value: {
+  dps: 584.32751
+  tps: 514.71846
+  dtps: 2.94371
+  hps: 45.80083
+ }
+}
+dps_results: {
  key: "TestDpsWarrior-AllItems-RingofRootandStar-278506"
  value: {
   dps: 588.40638

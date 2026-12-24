@@ -2070,6 +2070,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-RightTuskofUmbrinoth-280573"
+ value: {
+  dps: 685.30099
+  tps: 449.9543
+  dtps: 4.22935
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-RingofRootandStar-278506"
  value: {
   dps: 681.78659

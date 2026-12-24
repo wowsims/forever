@@ -1057,6 +1057,67 @@ func TestScentedRunewoodBroochProcsOnACastersSpellsOnTheirCastTime(t *testing.T)
 	}
 }
 
+// Right Tusk of Umbrinoth 280573 rolls 1309322's rate on the main hand's speed for a swing, and casts 1309323
+// only on a Demon, at a landing that deals no damage too.
+func TestRightTuskOfUmbrinothProcsOnlyAgainstDemons(t *testing.T) {
+	sim, character := trinketWarriorWielding(t, 280573, 810, 0)
+	proc := character.GetAura("Right Tusk of Umbrinoth")
+	damage := character.GetSpell(core.ActionID{SpellID: 1309323})
+	if proc == nil || proc.Dpm == nil || damage == nil {
+		t.Fatal("280573 registers no damage spell or no proc on a procs per minute rate")
+	}
+	ppm := float64(spelldata.MustFind(1309322).RPPM)
+	want := ppm * character.AutoAttacks.MH().SwingSpeed / 60
+	if want <= 0 || want >= 1 {
+		t.Fatalf("1309322's %v procs per minute on the main hand's speed give %v, want a chance between none and certain", ppm, want)
+	}
+	if chance := proc.Dpm.Chance(core.ProcMaskMeleeMHAuto, sim); math.Abs(chance-want) > 1e-9 {
+		t.Errorf("the chance on a main hand swing is %v, want 1309322's procs per minute on the main hand's speed, %v", chance, want)
+	}
+
+	// Every hit now rolls a proc.
+	*proc.Dpm = *character.NewTargetScaledChanceManager(1, core.ProcMaskMeleeOrRanged|core.ProcMaskSpellDamage, func(*core.Unit) float64 { return 1 })
+	enemy := character.CurrentTarget
+	casts := func() int32 { return damage.SpellMetrics[enemy.UnitIndex].Casts }
+	icd := spelldata.MustFind(1309322).ICD()
+	hit := func(spell *core.Spell, amount float64) {
+		character.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: enemy, Outcome: core.OutcomeHit, Damage: amount})
+		stepTo(t, sim, sim.CurrentTime+icd+core.SpellBatchWindow)
+	}
+	hit(meleeSwing(&character.Unit), 100)
+	if got := casts(); got != 0 {
+		t.Errorf("a swing on a target of no mob type cast it %d times, want none", got)
+	}
+
+	enemy.MobType = proto.MobType_MobTypeDemon
+	lines := damageLines(sim, func() {
+		hit(meleeSwing(&character.Unit), 100)
+		stepTo(t, sim, sim.CurrentTime+damage.TravelTime())
+	})
+	if got := casts(); got != 1 {
+		t.Errorf("a swing on a Demon cast it %d times, want once", got)
+	}
+	if want := ") [Versus Demon: {ItemID: 280573} proc only]"; len(lines) != 1 || !strings.HasSuffix(lines[0], want) {
+		t.Errorf("the swing on a Demon logs %q, want one damage line ending with %q", lines, want)
+	}
+	for _, landing := range []struct {
+		name   string
+		spell  *core.Spell
+		amount float64
+		want   int32
+	}{
+		{"a ranged shot", rangedShot(&character.Unit), 100, 1},
+		{"a special that deals no damage", &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, SpellSchool: core.SpellSchoolPhysical, Unit: &character.Unit}, 0, 1},
+		{"a spell hit", fireSpell(&character.Unit), 100, 0},
+	} {
+		before := casts()
+		hit(landing.spell, landing.amount)
+		if got := casts() - before; got != landing.want {
+			t.Errorf("%s on a Demon cast it %d times, want %d", landing.name, got, landing.want)
+		}
+	}
+}
+
 // Dormant Heart of the Mountain 249473's 1249118 answers a heal of any rank of Greater Heal, Healing
 // Touch, Healing Wave or Holy Light with 1249119. Another heal, such as Flash of Light, does not.
 func TestDormantHeartOfTheMountainAnswersTheFourHeals(t *testing.T) {
