@@ -147,6 +147,8 @@ export interface VersusLog {
 	readonly mobType: MobType;
 	// Only when an entry matched the target by its creature family.
 	readonly creatureFamily?: CreatureFamily;
+	// Whether an entry names mounted targets and the target is one.
+	readonly mounted?: boolean;
 	readonly sources: ReadonlyArray<VersusLogSource>;
 }
 

@@ -11,9 +11,9 @@ import { formatSeconds } from '../EncounterPlanner/utils/tips';
 import { type PlannerSection, PlannerSections, type PlannerSectionState } from '../PlannerSections';
 import {
 	ALL_TARGET_STATS,
-	bleedImmuneConfig,
 	booleanConfigs,
 	creatureFamilyConfig,
+	identityFlagConfigs,
 	levelConfig,
 	mobTypeConfig,
 	numberConfigs,
@@ -104,7 +104,7 @@ export const PlannerAddStats = ({ target, onModify, idPrefix, identity = [], thr
 					{choice(levelConfig(context))}
 					{choice(unitClassConfig(context))}
 					{statFields('basics')}
-					{toggle(bleedImmuneConfig(context))}
+					{identityFlagConfigs(context).map(toggle)}
 				</FieldGrid>
 			),
 		},

@@ -244,6 +244,7 @@ func NewTarget(options *proto.Target, targetIndex int32) *Target {
 			CreatureFamily: options.CreatureFamily,
 			CreatureMana:   options.UnitClass == proto.Class_ClassPaladin,
 			BleedImmune:    options.BleedImmune,
+			Mounted:        options.Mounted,
 			auraTracker:    newAuraTracker(),
 			stats:          unitStats,
 			PseudoStats:    stats.NewPseudoStats(),

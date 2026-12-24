@@ -334,8 +334,8 @@ const booleanConfig = ({ idPrefix, getTarget, modifyTarget }: TargetFieldContext
 
 export const booleanConfigs = (context: TargetFieldContext): Array<BooleanPickerConfig<null>> => BOOLEAN_FIELDS.map(field => booleanConfig(context, field));
 
-export const bleedImmuneConfig = (context: TargetFieldContext): BooleanPickerConfig<null> =>
-	booleanConfig(context, {
+const IDENTITY_FLAG_FIELDS: Array<BooleanField> = [
+	{
 		name: 'bleed-immune',
 		key: 'bleed_immune',
 		label: 'bleed_immune',
@@ -343,7 +343,20 @@ export const bleedImmuneConfig = (context: TargetFieldContext): BooleanPickerCon
 		set: (target, value) => {
 			target.bleedImmune = value;
 		},
-	});
+	},
+	{
+		name: 'mounted',
+		key: 'mounted',
+		label: 'mounted',
+		get: target => target.mounted,
+		set: (target, value) => {
+			target.mounted = value;
+		},
+	},
+];
+
+export const identityFlagConfigs = (context: TargetFieldContext): Array<BooleanPickerConfig<null>> =>
+	IDENTITY_FLAG_FIELDS.map(field => booleanConfig(context, field));
 
 export const spellSchoolConfig = ({ idPrefix, getTarget, modifyTarget }: TargetFieldContext): ChoiceFieldConfig<null> => ({
 	id: targetId(idPrefix, 'spell-school'),

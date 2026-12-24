@@ -4,10 +4,10 @@ import type { Encounter } from '@sim/raid/encounter';
 import { describe, expect, it } from 'vitest';
 
 import {
-	bleedImmuneConfig,
 	booleanConfigs,
 	creatureFamilyConfig,
 	type EncounterTargetFieldContext,
+	identityFlagConfigs,
 	levelConfig,
 	mobTypeConfig,
 	presetTargetConfig,
@@ -21,10 +21,10 @@ const contextOf = (target: TargetProto): TargetFieldContext => ({
 	modifyTarget: edit => edit(target),
 });
 
-describe('bleedImmuneConfig', () => {
+describe('identityFlagConfigs', () => {
 	it('shows Immune to Bleeds off by default', () => {
 		const target = TargetProto.create();
-		const bleedImmune = bleedImmuneConfig(contextOf(target));
+		const bleedImmune = identityFlagConfigs(contextOf(target)).find(config => config.id.endsWith('bleed-immune'))!;
 
 		expect(bleedImmune.getValue?.(null)).toBe(false);
 		bleedImmune.setValue?.(null, true);

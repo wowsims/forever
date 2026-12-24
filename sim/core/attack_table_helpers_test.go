@@ -318,6 +318,20 @@ func TestDamageLogNamesTheSpellsOwnVersusBonusAndTheFamily(t *testing.T) {
 	}
 }
 
+func TestDamageLogNamesTheMountASpellsOwnBonusMatched(t *testing.T) {
+	vt := newVersusLogTest()
+	strike := versusTestHit(vt.unit, 101, SpellSchoolPhysical, flatDamage)
+	strike.VersusBonus = &VersusBonus{Multiplier: 2, Mounted: true}
+
+	if line := vt.damageLine(t, strike, OutcomeHit); versusTag(line) != "" {
+		t.Errorf("on foot: line %q, want no tag", line)
+	}
+	vt.target.Mounted = true
+	if line, want := vt.damageLine(t, strike, OutcomeHit), "Humanoid, mounted: {SpellID: 101} x2 base]"; versusTag(line) != want {
+		t.Errorf("line %q, want the tag %q", line, want)
+	}
+}
+
 // The tag body of a damage line, the text after " [Versus ", or "" when the line carries none.
 func versusTag(line string) string {
 	_, tag, _ := strings.Cut(line, " [Versus ")
