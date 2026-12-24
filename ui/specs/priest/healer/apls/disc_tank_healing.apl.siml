@@ -1,0 +1,20 @@
+siml 1
+spec healer_priest
+use "pacing.apl.siml"
+
+// The Tank healing assignment heals one target dummy, the tank. Power Word: Shield stays on it whenever Weakened Soul
+// allows, and Renew most of the fight, so Greater Heal fills the casts between them and Penance. The target dummy
+// takes no damage and every heal counts whole, so the shield shows less healing per point of mana than Greater Heal.
+// On a tank the shield never overheals, so the rotation keeps it.
+priority:
+  cast item.major_mana_potion if current_mana <= max_mana - 2250
+  cast item.demonic_rune if current_mana <= max_mana - 1500
+  cast penance_rank4_tag1 on random_friendly_target if paced(penance_rank4_tag1)
+  cast renew_rank7 on random_friendly_target
+      if paced(renew_rank7)
+      and random_friendly_target.aura(renew_10927).is_inactive(include_reaction_time=true)
+  cast power_word_shield on random_friendly_target
+      if paced(power_word_shield)
+      and random_friendly_target.aura(weakened_soul).is_inactive(include_reaction_time=true)
+  cast greater_heal on random_friendly_target if paced(greater_heal)
+  wait 500ms

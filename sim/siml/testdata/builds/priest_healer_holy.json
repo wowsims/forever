@@ -1,0 +1,422 @@
+{
+	"settings": {
+		"iterations": 1000
+	},
+	"raidBuffs": {
+		"arcaneIntellect": true,
+		"prayerOfSpirit": true,
+		"markOfTheWild": true,
+		"powerWordFortitude": true
+	},
+	"debuffs": {},
+	"partyBuffs": {
+		"manaSpringTotem": "TristateEffectRegular"
+	},
+	"player": {
+		"race": "RaceUndead",
+		"class": "ClassPriest",
+		"equipment": {
+			"items": [
+				{
+					"id": 14140
+				},
+				{
+					"id": 22149
+				},
+				{
+					"id": 14139
+				},
+				{
+					"id": 19527
+				},
+				{
+					"id": 10020
+				},
+				{
+					"id": 254061
+				},
+				{
+					"id": 254095
+				},
+				{
+					"id": 19047
+				},
+				{
+					"id": 14137
+				},
+				{
+					"id": 275609
+				},
+				{
+					"id": 275740
+				},
+				{
+					"id": 275738
+				},
+				{
+					"id": 10659
+				},
+				{
+					"id": 272439
+				},
+				{
+					"id": 249454
+				},
+				{},
+				{
+					"id": 249385
+				}
+			]
+		},
+		"consumables": {
+			"foodId": 249869,
+			"conjuredId": 12662,
+			"mhImbueId": 20747,
+			"elixirIds": [250351, 250328, 250337, 250338, 250341, 250333],
+			"resourcePotId": 13444
+		},
+		"buffs": {
+			"greaterBlessingOfKings": true,
+			"greaterBlessingOfWisdom": 1,
+			"greaterBlessingOfLight": true
+		},
+		"healerPriest": {
+			"options": {
+				"classOptions": {
+					"armor": "InnerFire"
+				},
+				"prayerOfMendingJumps": 5,
+				"prayerOfMendingDelay": 2.5,
+				"holyNovaHealTargets": 5
+			}
+		},
+		"talentsString": "00500502103-33505003030121531",
+		"profession1": "Tailoring",
+		"profession2": "Enchanting",
+		"rotation": {
+			"type": "TypeAPL",
+			"priorityList": [
+				{
+					"action": {
+						"condition": {
+							"cmp": {
+								"op": "OpLe",
+								"lhs": {
+									"currentMana": {}
+								},
+								"rhs": {
+									"math": {
+										"op": "OpSub",
+										"lhs": {
+											"maxMana": {}
+										},
+										"rhs": {
+											"const": {
+												"val": "2250"
+											}
+										}
+									}
+								}
+							}
+						},
+						"castSpell": {
+							"spellId": {
+								"itemId": 13444
+							}
+						}
+					}
+				},
+				{
+					"action": {
+						"condition": {
+							"cmp": {
+								"op": "OpLe",
+								"lhs": {
+									"currentMana": {}
+								},
+								"rhs": {
+									"math": {
+										"op": "OpSub",
+										"lhs": {
+											"maxMana": {}
+										},
+										"rhs": {
+											"const": {
+												"val": "1500"
+											}
+										}
+									}
+								}
+							}
+						},
+						"castSpell": {
+							"spellId": {
+								"itemId": 12662
+							}
+						}
+					}
+				},
+				{
+					"action": {
+						"condition": {
+							"and": {
+								"vals": [
+									{
+										"cmp": {
+											"op": "OpGe",
+											"lhs": {
+												"math": {
+													"op": "OpSub",
+													"lhs": {
+														"currentMana": {}
+													},
+													"rhs": {
+														"spellCurrentCost": {
+															"spellId": {
+																"spellId": 10928,
+																"rank": 8
+															}
+														}
+													}
+												}
+											},
+											"rhs": {
+												"math": {
+													"op": "OpMul",
+													"lhs": {
+														"maxMana": {}
+													},
+													"rhs": {
+														"math": {
+															"op": "OpSub",
+															"lhs": {
+																"remainingTimePercent": {}
+															},
+															"rhs": {
+																"variableRef": {
+																	"name": "pace slack"
+																}
+															}
+														}
+													}
+												}
+											}
+										}
+									},
+									{
+										"auraIsInactive": {
+											"sourceUnit": {
+												"type": "RandomFriendlyTarget"
+											},
+											"auraId": {
+												"spellId": 10928
+											},
+											"includeReactionTime": true
+										}
+									}
+								]
+							}
+						},
+						"castSpell": {
+							"spellId": {
+								"spellId": 10928,
+								"rank": 8
+							},
+							"target": {
+								"type": "RandomFriendlyTarget"
+							}
+						}
+					}
+				},
+				{
+					"action": {
+						"condition": {
+							"cmp": {
+								"op": "OpGe",
+								"lhs": {
+									"math": {
+										"op": "OpSub",
+										"lhs": {
+											"currentMana": {}
+										},
+										"rhs": {
+											"spellCurrentCost": {
+												"spellId": {
+													"spellId": 1240827,
+													"rank": 3
+												}
+											}
+										}
+									}
+								},
+								"rhs": {
+									"math": {
+										"op": "OpMul",
+										"lhs": {
+											"maxMana": {}
+										},
+										"rhs": {
+											"math": {
+												"op": "OpSub",
+												"lhs": {
+													"remainingTimePercent": {}
+												},
+												"rhs": {
+													"variableRef": {
+														"name": "pace slack"
+													}
+												}
+											}
+										}
+									}
+								}
+							}
+						},
+						"castSpell": {
+							"spellId": {
+								"spellId": 1240827,
+								"rank": 3
+							},
+							"target": {
+								"type": "RandomFriendlyTarget"
+							}
+						}
+					}
+				},
+				{
+					"action": {
+						"condition": {
+							"cmp": {
+								"op": "OpGe",
+								"lhs": {
+									"math": {
+										"op": "OpSub",
+										"lhs": {
+											"currentMana": {}
+										},
+										"rhs": {
+											"spellCurrentCost": {
+												"spellId": {
+													"spellId": 6064,
+													"rank": 4
+												}
+											}
+										}
+									}
+								},
+								"rhs": {
+									"math": {
+										"op": "OpMul",
+										"lhs": {
+											"maxMana": {}
+										},
+										"rhs": {
+											"math": {
+												"op": "OpSub",
+												"lhs": {
+													"remainingTimePercent": {}
+												},
+												"rhs": {
+													"variableRef": {
+														"name": "pace slack"
+													}
+												}
+											}
+										}
+									}
+								}
+							}
+						},
+						"sequence": {
+							"name": "Litany",
+							"actions": [
+								{
+									"castSpell": {
+										"spellId": {
+											"spellId": 10915,
+											"rank": 5
+										},
+										"target": {
+											"type": "RandomFriendlyTarget"
+										}
+									}
+								},
+								{
+									"castSpell": {
+										"spellId": {
+											"spellId": 6064,
+											"rank": 4
+										},
+										"target": {
+											"type": "RandomFriendlyTarget"
+										}
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"action": {
+						"condition": {
+							"sequenceIsComplete": {
+								"sequenceName": "Litany"
+							}
+						},
+						"resetSequence": {
+							"sequenceName": "Litany"
+						}
+					}
+				},
+				{
+					"action": {
+						"wait": {
+							"duration": {
+								"const": {
+									"val": "500ms"
+								}
+							}
+						}
+					}
+				}
+			],
+			"valueVariables": [
+				{
+					"name": "pace slack",
+					"value": {
+						"const": {
+							"val": "10%"
+						}
+					}
+				}
+			]
+		},
+		"reactionTimeMs": 100,
+		"distanceFromTarget": 20
+	},
+	"encounter": {
+		"duration": 180,
+		"durationVariation": 5,
+		"executeProportion20": 0.2,
+		"executeProportion35": 0.35,
+		"targets": [
+			{
+				"id": 31146,
+				"name": "Raid Target",
+				"level": 63,
+				"mobType": "MobTypeMechanical",
+				"stats": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 320, 0, 0, 0, 0, 0, 0, 0, 0, 0, 54, 0, 0, 3731, 0, 1299000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+				"minBaseDamage": 2601,
+				"damageSpread": 0.5,
+				"swingSpeed": 2,
+				"parryHaste": true,
+				"canCrush": true
+			}
+		]
+	},
+	"targetDummies": 9,
+	"healingSettings": {
+		"assignment": "RaidHealing",
+		"groupSize": 10
+	}
+}

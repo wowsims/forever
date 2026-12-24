@@ -1,0 +1,4 @@
+siml 1
+spec healer_priest
+talents "00500502103-33505003030121531"
+use "../apls/holy_raid_healing.apl.siml"
