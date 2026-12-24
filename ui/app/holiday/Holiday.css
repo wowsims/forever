@@ -1,0 +1,80 @@
+@layer components {
+	[data-holiday='christmas'] {
+		& .ui-landing-brand,
+		& .ui-landing-main,
+		& .ui-sim-title,
+		& .ui-sim-title-trigger,
+		& .ui-simulate-action {
+			position: relative;
+		}
+
+		& .ui-landing-brand::before,
+		& .ui-landing-header::after,
+		& .ui-landing-main::before,
+		& .ui-landing-class-card:nth-child(4n + 1) .ui-landing-class-card-body::before,
+		& .ui-sim-title::after,
+		& .ui-sim-title-trigger::before,
+		& .ui-simulate-action::after {
+			content: '';
+			position: absolute;
+			z-index: 3;
+			background: no-repeat 0 0 / 100% 100%;
+			pointer-events: none;
+		}
+
+		& .ui-landing-brand::before {
+			top: -12px;
+			left: -6px;
+			width: 30px;
+			height: 25px;
+			transform: rotate(-16deg);
+			background-image: url('./art/hat.svg');
+		}
+
+		& .ui-landing-header::after {
+			inset: 100% 0 auto;
+			height: 46px;
+			background: url('./art/lights.svg') repeat-x 0 0 / 288px 46px;
+		}
+
+		& .ui-landing-main::before {
+			inset: 0 0 auto 72%;
+			z-index: -1;
+			height: 340px;
+			background: url('./art/flakes.svg') repeat 0 0 / 360px 480px;
+		}
+
+		& .ui-landing-class-card:nth-child(4n + 1) .ui-landing-class-card-body::before {
+			top: -3px;
+			left: 10px;
+			width: 168px;
+			height: 14px;
+			background-image: url('./art/snow.svg');
+		}
+
+		& .ui-sim-title::after {
+			right: 4px;
+			bottom: -5px;
+			width: 34px;
+			height: 18px;
+			background-image: url('./art/holly.svg');
+		}
+
+		& .ui-sim-title-trigger::before {
+			top: 2px;
+			left: 5px;
+			width: 27px;
+			height: 22px;
+			transform: rotate(-16deg);
+			background-image: url('./art/hat.svg');
+		}
+
+		& .ui-simulate-action::after {
+			top: -6px;
+			left: 2px;
+			width: min(100px, 100% - 4px);
+			height: 11px;
+			background-image: url('./art/snow-short.svg');
+		}
+	}
+}
