@@ -130,10 +130,6 @@ export default defineSpec<Spec.SpecHealerPriest>({
 		},
 	],
 	otherInputs: { inputs: [] },
-	encounterPicker: {
-		// Whether to include 'Execute Duration (%)' in the 'Encounter' section of the settings tab.
-		showExecuteProportion: false,
-	},
 
 	presets: {
 		epWeights: [Presets.DiscRaidHealingEpWeights, Presets.DiscSingleTargetEpWeights, Presets.HolySingleTargetEpWeights, Presets.HolyRaidHealingEpWeights],

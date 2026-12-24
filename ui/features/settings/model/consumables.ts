@@ -5,12 +5,12 @@ import { STAT_GROUPS } from '@features/stat-filters/model/stat_groups';
 import { Class, ConsumableType, ConsumesSpec, PseudoStat, Stat } from '@generated/proto/common';
 import { Consumable } from '@generated/proto/db';
 import i18n from '@i18n/config';
-import { translatePseudoStat, translateStat } from '@i18n/localization';
+import { translateGivenStat, translatePseudoStat, translateStat } from '@i18n/localization';
 import { BOSS_LEVEL } from '@sim/constants/mechanics';
 import type { StoreField } from '@sim/hooks/useStoreField';
 import { Player } from '@sim/player/player';
 import { ActionId } from '@sim/proto/action_id';
-import type { Database } from '@sim/proto/database';
+import { Database } from '@sim/proto/database';
 import { channelRatingOf, pseudoStatArrayOf, statArrayOf, UnitStat, unitStatsOf } from '@sim/proto/stats';
 import { consumableAllowed, consumableOrderOf, consumablePseudoStatsOf, consumableStatsOf, consumableUniverse, orderedByEp } from '@sim/settings/consumables';
 import { formatList } from '@sim/utils/format';
@@ -116,7 +116,7 @@ const STORE_FIELDS: Array<StoreField> = ['consumables', 'gear', 'profession1', '
 
 // Every field a consumable picker reads: `itemSwap` because the swap imbues' includeIf reads the swap
 // weapons and their showWhen whether item swap is on.
-export const CONSUMABLE_PICKER_FIELDS: ReadonlyArray<StoreField> = [...STORE_FIELDS, 'itemSwap'];
+const CONSUMABLE_PICKER_FIELDS: ReadonlyArray<StoreField> = [...STORE_FIELDS, 'itemSwap'];
 
 // The fields the inputs with an overwritten badge read. The badges follow the raid buffs' inputs, since a raid buff
 // turned on overwrites the scrolls and elixirs of its stat.
@@ -124,9 +124,6 @@ export const OVERWRITTEN_PICKER_FIELDS: ReadonlyArray<StoreField> = [...CONSUMAB
 
 // The fields the explosive inputs read. A stun explosive's badge follows the encounter's targets.
 export const EXPLOSIVE_PICKER_FIELDS: ReadonlyArray<StoreField> = [...CONSUMABLE_PICKER_FIELDS, 'encounter:targets'];
-
-// The columns a consumable menu lays its offers out in, by how many there are.
-export const consumableColumns = (offered: number): number => (offered > 10 ? 3 : offered > 5 ? 2 : 1);
 
 export const makeConsumableInput = (consumables: ReadonlyArray<Consumable>, relevance: ConsumableRelevance, options: ConsumableInputOptions) =>
 	consumablePicker(
@@ -196,12 +193,11 @@ function consumablePicker(
 		actionId: ActionId.fromItemId(consumable.id),
 		showWhen: player => offered.get(consumable)!(player) && (pickedOf(consumable)(player) || !outclassed(consumable, player)),
 	}));
-	const none: IconEnumValueConfig<Player<any>, number> = { value: 0, iconUrl: '', tooltip: i18n.t('common.none') };
+	const none: IconEnumValueConfig<Player<any>, number> = { value: 0 };
 	const ordered = memoLast<Array<IconEnumValueConfig<Player<any>, number>>>();
 	return {
 		type: 'iconEnum',
 		tooltip: options.tooltip,
-		numColumns: (p: Player<any>) => consumableColumns(values.filter(value => value.showWhen!(p)).length),
 		values: (player: Player<any>) => {
 			const order = consumableOrderOf(player);
 			return ordered([order.weights, order.epChannels, order.mobType, order.zoneId], () => [
@@ -339,7 +335,7 @@ interface Lost {
 const statNamesOf = (keys: ReadonlyArray<string>): Array<string> => {
 	const names = keys.map(key => {
 		const [kind, id] = key.split(' ');
-		if (kind === 'stat') return translateStat(Number(id));
+		if (kind === 'stat') return translateGivenStat(Number(id));
 		const rating = channelRatingOf(Number(id));
 		return rating === undefined ? translatePseudoStat(Number(id)) : translateStat(rating);
 	});
@@ -405,6 +401,27 @@ const turnedOnBySim = (player: Player<any>, config: (typeof OVERWRITING_BUFFS)[n
 const buffsOn = (player: Player<any>) =>
 	OVERWRITING_BUFFS.filter(buff => buff.config.getValue(player) || turnedOnBySim(player, buff.config)).map(buff => buff.grants);
 
+/**
+ * A test for a consumable by its id: whether the raid buffs that are on and the other elixirs and scrolls picked give as
+ * much of everything it gives (R-0054), so beside Elixir of the Mongoose an Agility elixir adds nothing. Food, flasks and
+ * the other consumables stack, so nothing covers them. `replaced` names the picks the consumable would take the place of,
+ * which do not count. The buffs and the picks are read once, for a whole list of options.
+ */
+export const coveredByBuffs = (player: Player<any>, replaced: ReadonlyArray<unknown> = []): ((id: unknown) => boolean) => {
+	const db = Database.getSync();
+	const buffs = buffsOn(player);
+	const { elixirIds, extraIds } = player.getConsumes();
+	const picks = [...elixirIds, ...extraIds].flatMap(id => {
+		const pick = replaced.includes(id) ? undefined : db.getConsumable(id);
+		return pick && countsWithTheElixirs(pick) ? [grantsOf(pick)] : [];
+	});
+	return id => {
+		const consumable = typeof id === 'number' && id ? db.getConsumable(id) : undefined;
+		if (!consumable || !countsWithTheElixirs(consumable)) return false;
+		return matchedBy(grantsOf(consumable).amounts, [...picks.filter(pick => pick.consumable.id !== id), ...buffs]);
+	};
+};
+
 interface Overwritten {
 	tooltip: string;
 	// Whether the pick keeps some of what it grants while it loses the rest.
@@ -413,8 +430,8 @@ interface Overwritten {
 
 // The overwritten badges of the elixir and scroll picks, read off the picks among `counted` in the spec's elixir and
 // extra ids and the raid buffs that are on. A badge answers for a consumable as if it were picked in place of its
-// group's pick, so an option in a group's menu reads what it would add. Of each exclusive group only the first pick
-// counts, as the sim selects them (`selectedConsumableIDs` in sim/core/consumes.go).
+// group's pick. Of each exclusive group only the first pick counts, as the sim selects them
+// (`selectedConsumableIDs` in sim/core/consumes.go).
 export function overwrittenTooltips(counted: ReadonlyArray<Consumable>) {
 	const grants = new Map(counted.map(consumable => [consumable.id, grantsOf(consumable)]));
 	const groupOf = new Map(counted.map(consumable => [consumable.id, consumable.groupKey]));

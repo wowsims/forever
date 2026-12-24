@@ -65,7 +65,7 @@ Reach for a **named utility** first, including its variants and `!`-free forms. 
   (`ui/features/gear/components/SelectorModal/ItemList.tsx`) must keep its call. Reach for `clsx`
   when an argument is conditional or a variable, never to wrap or line-break a fixed list.
 
-**Form controls share one size scale.** `Input`, `TextArea`, the text fields,
+**Form controls share one size scale.** `Input`, `TextArea`, `ControlBox`, the text fields,
 `MultiComboBox`, `SearchComboBox`, `ChoiceField`'s select, `BooleanPicker`, `Button`, `ButtonGroup` and `ToggleGroup`
 take `size`: `xs`, `sm` or `md`, 24.75px, 31.75px and 34.38px tall at the 14px root. A size sets
 the height and the checkbox box only. The font belongs to the control's type, at every size:
@@ -333,4 +333,6 @@ pixel-identical desktop: a small desktop change is fine when it removes a branch
   `overscroll-behavior: none` there, so a swipe never moves the whole page.
 - **Touch has no hover.** `hasHover()` (`ui/shared/pointer.ts`) is false on a touch screen. There the kit
   `Tooltip` opens on a tap, because react-tooltip opens a hover tooltip on any `touchstart`, a swipe's
-  included.
+  included. A game tooltip's anchor that acts on a tap (`GameAnchor` with `onActivate`, such as a gear slot's
+  icon, or one marked `data-acts`, such as an on/off row's icon) keeps the tap for its action and opens the
+  tooltip on a press held still instead (`useHoldToOpen`).

@@ -56,7 +56,6 @@ export default defineSpec<Spec.SpecProtectionWarrior>({
 			Stat.StatHP5,
 			Stat.StatArmor,
 			Stat.StatBonusArmor,
-			Stat.StatArmorNoMods,
 			Stat.StatStamina,
 			Stat.StatStrength,
 			Stat.StatAgility,
@@ -127,7 +126,7 @@ export default defineSpec<Spec.SpecProtectionWarrior>({
 	// Buff and Debuff inputs to include/exclude, overriding the EP-based defaults.
 	includeBuffDebuffInputs: [],
 	excludeBuffDebuffInputs: [BuffDebuffInputs.AtieshMage],
-	// Inputs to include in the 'Other' section on the settings tab.
+	// Shown in the Character card's Other block, but for the tank inputs, which the Encounter card shows.
 	otherInputs: {
 		inputs: [
 			WarriorInputs.StartingRage(),
@@ -146,11 +145,6 @@ export default defineSpec<Spec.SpecProtectionWarrior>({
 		],
 	},
 	itemSwapSlots: [ItemSlot.ItemSlotTrinket1, ItemSlot.ItemSlotTrinket2, ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand],
-
-	encounterPicker: {
-		// Whether to include 'Execute DuratFion (%)' in the 'Encounter' section of the settings tab.
-		showExecuteProportion: false,
-	},
 
 	presets: {
 		epWeights: [Presets.PreBiSOffensiveEpWeights, Presets.PreBiSBalancedEpWeights, Presets.BiSOffensiveEpWeights, Presets.BiSBalancedEpWeights],

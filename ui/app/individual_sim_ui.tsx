@@ -14,6 +14,7 @@ import type { ResultsPanelHandle } from '@features/results/model/results_panel_h
 import { WarningsRegistry } from '@features/results/model/warnings';
 import { applyEmptyAplRotation, applyIndividualDefaults, defaultRefStats } from '@features/settings/model/apply_defaults';
 import * as OtherInputs from '@features/settings/model/other_inputs';
+import { splitSavedSettingsOnce } from '@features/settings/model/settings_split';
 import { StatSweepAction } from '@features/stat-sweep/components/StatSweepAction';
 import { type ErrorOutcome, ErrorOutcomeType } from '@generated/proto/api';
 import { Spec } from '@generated/proto/common';
@@ -161,6 +162,7 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 			watchTargetDummies(this.player, this.sim);
 		});
 
+		splitSavedSettingsOnce(this);
 		initBulk(this);
 
 		attachSetupToCrashes(() => this.toProto());
@@ -269,17 +271,14 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 	}
 
 	applyDefaultConfigOptions(config: IndividualSimUIConfig<SpecType>): IndividualSimUIConfig<SpecType> {
-		config.otherInputs.inputs = [
-			...(this.player.getPlayerSpec().isTankSpec ? [OtherInputs.RetributionAuraSpellPower, OtherInputs.ThornsSpellPower] : []),
-			// Every page with an Input Delay or a Channel Clip Delay also takes its slowest one, which makes it a range.
-			...config.otherInputs.inputs.flatMap(input =>
-				input === OtherInputs.InputDelay
-					? [input, OtherInputs.InputDelayMax]
-					: input === OtherInputs.ChannelClipDelay
-						? [input, OtherInputs.ChannelClipDelayMax]
-						: [input],
-			),
-		];
+		// Every page with an Input Delay or a Channel Clip Delay also takes its slowest one, which makes it a range.
+		config.otherInputs.inputs = config.otherInputs.inputs.flatMap(input =>
+			input === OtherInputs.InputDelay
+				? [input, OtherInputs.InputDelayMax]
+				: input === OtherInputs.ChannelClipDelay
+					? [input, OtherInputs.ChannelClipDelayMax]
+					: [input],
+		);
 
 		return config;
 	}

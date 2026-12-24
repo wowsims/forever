@@ -18,7 +18,7 @@ export const encounterLabel = ({ isCurrent, name }: Pick<BulkEncounterResults, '
 // A pickable encounter serves as its own ref, and is stored as the bare ref without its encounter.
 export const bulkEncounterRef = ({ name, preset }: SavedRef): BulkEncounterRef => BulkEncounterRef.create({ name, preset });
 
-// A preset's healing model stays on its entry for a tank alone, as loading the preset gives it to a tank alone.
+// An encounter's healing model stays on its entry for a tank alone, as loading the encounter gives it to a tank alone.
 export const bulkEncounterEntries = (player: Player<any>, entries: PickableEncounter[]): PickableEncounter[] =>
 	player.getPlayerSpec().isTankSpec ? entries : entries.map(({ healingModel: _healingModel, ...entry }) => entry);
 
@@ -39,12 +39,18 @@ interface BulkEncounterRow extends PickableEncounter {
 }
 
 // Every entry in list order. One that sims the same as the current encounter while that is checked, or as an earlier
-// checked row, names it, cannot run, and keeps its stored checked state, so it is back once the other row changes. A
-// preset's healing model is part of what it sims, so a preset with one is never the current encounter's duplicate.
-export const bulkEncounterList = (current: Encounter, entries: readonly PickableEncounter[], checked: readonly BulkEncounterRef[]): BulkEncounterRow[] => {
+// checked row, names it, cannot run, and keeps its stored checked state, so it is back once the other row changes. An
+// entry's healing model is part of what it sims. One that equals `liveHealing`, or none, sims with the live model.
+export const bulkEncounterList = (
+	current: Encounter,
+	entries: readonly PickableEncounter[],
+	checked: readonly BulkEncounterRef[],
+	liveHealing: HealingModel,
+): BulkEncounterRow[] => {
 	const picked = new Map<string, string>(currentEncounterChecked(checked) ? [[encounterContentKey(current), t('current')]] : []);
 	return entries.map(entry => {
-		const sims = encounterContentKey(entry.encounter) + (entry.healingModel ? `\n${HealingModel.toJsonString(entry.healingModel)}` : '');
+		const ownHealing = entry.healingModel && !HealingModel.equals(entry.healingModel, liveHealing) ? entry.healingModel : null;
+		const sims = encounterContentKey(entry.encounter) + (ownHealing ? `\n${HealingModel.toJsonString(ownHealing)}` : '');
 		const isChecked = checked.some(ref => sameRef(ref, entry));
 		const duplicateOf = picked.get(sims) ?? null;
 		if (duplicateOf === null && isChecked) picked.set(sims, entry.name);
@@ -54,9 +60,14 @@ export const bulkEncounterList = (current: Encounter, entries: readonly Pickable
 
 // The current encounter runs first while it is checked, unnamed, then every checked row the list shows that duplicates
 // none, in list order.
-export const bulkEncounterRuns = (current: Encounter, entries: readonly PickableEncounter[], checked: readonly BulkEncounterRef[]): BulkEncounterSetup[] => [
+export const bulkEncounterRuns = (
+	current: Encounter,
+	entries: readonly PickableEncounter[],
+	checked: readonly BulkEncounterRef[],
+	liveHealing: HealingModel,
+): BulkEncounterSetup[] => [
 	...(currentEncounterChecked(checked) ? [{ name: '', isCurrent: true, encounter: current }] : []),
-	...bulkEncounterList(current, entries, checked)
+	...bulkEncounterList(current, entries, checked, liveHealing)
 		.filter(row => row.checked && row.duplicateOf === null)
 		.map(({ name, encounter, healingModel }) => ({ name, isCurrent: false, encounter, healingModel })),
 ];
