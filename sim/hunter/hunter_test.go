@@ -937,3 +937,33 @@ func TestMultiShotTakesEachTargetsOwnVersusRangedAttackPower(t *testing.T) {
 		}
 	}
 }
+
+// The tamed pet and the hawks take the same share of the hunter's attack power against a mob type as of its plain
+// attack power (EV-0336).
+func TestPetsTakeTheirShareOfTheHuntersVersusAttackPower(t *testing.T) {
+	sim, pet, target := newPetSim(proto.HunterOptions_Cat, nil)
+	hunter := pet.hunterOwner
+	if len(hunter.Hawks) == 0 {
+		t.Fatal("the hunter has no hawk")
+	}
+	hawk := hunter.Hawks[0]
+	hawk.Enable(sim, hawk)
+	bonus := stats.Stats{stats.AttackPower: 100, stats.RangedAttackPower: 100}
+	plain := func(inherit core.PetStatInheritance) float64 {
+		return inherit(bonus)[stats.AttackPower] - inherit(stats.Stats{})[stats.AttackPower]
+	}
+	hawkBefore := hawk.GetInheritedStats()[stats.AttackPower]
+	hunter.AddMobTypeBonusStats(core.ActionID{ItemID: 1}, bonus, target.MobType)
+	pet.RefreshInheritedStats(sim)
+	petVersus := pet.AttackTables[target.UnitIndex].VersusStats[stats.AttackPower]
+	hawkVersus := hawk.AttackTables[target.UnitIndex].VersusStats[stats.AttackPower]
+
+	if want := plain(hunter.makeStatInheritance()); petVersus != want {
+		t.Errorf("the pet takes %v attack power against the mob type, want the %v it takes of plain attack power", petVersus, want)
+	}
+	hunter.AddStatsDynamic(sim, bonus)
+	hawk.RefreshInheritedStats(sim)
+	if want := hawk.GetInheritedStats()[stats.AttackPower] - hawkBefore; math.Abs(hawkVersus-want) > 1e-9 {
+		t.Errorf("the hawk takes %v attack power against the mob type, want the %v it takes of plain attack power", hawkVersus, want)
+	}
+}

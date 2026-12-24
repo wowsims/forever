@@ -113,3 +113,35 @@ func TestDynamicPetInheritsFromTheOwnersTotals(t *testing.T) {
 		t.Errorf("with the strength gone the pet has %v attack power, want the %v it started with", got, start)
 	}
 }
+
+// A pet with a versus inheritance holds its share of the owner's stats against a mob type: from before the summon,
+// gained and lost while it is up, and once after a resummon. A pet without one holds none.
+func TestPetInheritsTheOwnersStatsAgainstAMobType(t *testing.T) {
+	sim, owner := setupPetOwnerSim(&proto.RaidBuffs{}, &proto.PartyBuffs{})
+	pet := owner.dynamic
+	target := sim.Encounter.AllTargetUnits[0].UnitIndex
+	source, mobType := core.ActionID{SpellID: 1}, sim.Encounter.AllTargetUnits[0].MobType
+	check := func(when string, want float64) {
+		t.Helper()
+		if got := pet.AttackTables[target].VersusStats[stats.AttackPower]; got != want {
+			t.Errorf("%s: the pet has %v attack power against the target, want %v", when, got, want)
+		}
+	}
+
+	owner.AddMobTypeBonusStats(source, stats.Stats{stats.AttackPower: 100}, mobType)
+	pet.Enable(sim, pet)
+	check("bonus before the summon", 50)
+	owner.AddMobTypeBonusStats(source, stats.Stats{stats.AttackPower: 60}, mobType)
+	check("more while the pet is up", 80)
+	pet.Disable(sim)
+	owner.AddMobTypeBonusStats(source, stats.Stats{stats.AttackPower: -100}, mobType)
+	pet.Enable(sim, pet)
+	check("less after a resummon", 30)
+	owner.AddMobTypeBonusStats(source, stats.Stats{stats.AttackPower: -60}, mobType)
+	check("bonus gone", 0)
+
+	owner.AddMobTypeBonusStats(source, stats.Stats{stats.AttackPower: 100}, mobType)
+	if got := owner.pet.AttackTables[target].VersusStats; got != (stats.Stats{}) {
+		t.Errorf("the pet without a versus inheritance has %v against the target, want nothing", got)
+	}
+}

@@ -1780,6 +1780,9 @@ func init() {
 				StatInheritance: func(ownerStats stats.Stats) stats.Stats {
 					return stats.Stats{stats.AttackPower: max(ownerStats[stats.Strength], ownerStats[stats.Agility])}
 				},
+				VersusInheritance: func(versus stats.Stats) stats.Stats {
+					return stats.Stats{stats.AttackPower: versus[stats.AttackPower] / 2}
+				},
 				IsDynamic: true,
 			})}
 			owner.AddPet(owner.dynamic)

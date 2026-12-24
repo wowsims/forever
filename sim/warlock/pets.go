@@ -134,6 +134,8 @@ func meleeDemonStats(baseHealth float64) stats.Stats {
 	}
 }
 
+var warlockPetScaling = spelldata.MustFind(416189)
+
 // What a demon takes from the warlock. Warlock Pet Scaling (416189) names the stats it inherits but states
 // no amounts for them, so the shares are hand-kept. Its one amount is the auto attack damage the demon's swing
 // takes (EV-0280). The pet model sheet gives Stamina and Intellect a share of 0, yet its totals
@@ -144,8 +146,7 @@ func meleeDemonStats(baseHealth float64) stats.Stats {
 // mana; resistances and haste.
 func (warlock *Warlock) petStatInheritance(mp5PerOwnerIntellect float64) core.PetStatInheritance {
 	return func(ownerStats stats.Stats) stats.Stats {
-		// The warlock's spell damage, as its own tooltips read it: the better of its two schools
-		spellDamage := ownerStats[stats.SpellDamage] + max(ownerStats[stats.ShadowDamage], ownerStats[stats.FireDamage])
+		power := inheritedPower(ownerStats)
 
 		return stats.Stats{
 			stats.Health: ownerStats[stats.Stamina] * 2,
@@ -154,10 +155,8 @@ func (warlock *Warlock) petStatInheritance(mp5PerOwnerIntellect float64) core.Pe
 			// TODO: In game a demon's armor is fixed at the summon (EV-0078), while its attack power and
 			// spell damage follow the warlock's.
 			stats.Armor:       ownerStats[stats.Armor] * 0.35,
-			stats.AttackPower: spellDamage * 0.17,
-			// Spell damage share in EV-0079.
-			// TODO: Measured on the Sayaad only (EV-0079).
-			stats.SpellDamage: spellDamage * 0.10,
+			stats.AttackPower: power[stats.AttackPower],
+			stats.SpellDamage: power[stats.SpellDamage],
 
 			// The warlock's spell hit whole, and 8/17 of it as melee hit:
 			// https://github.com/ClassicWoWCommunity/forever-bugs/issues/394#issuecomment-6302980919
@@ -172,6 +171,20 @@ func (warlock *Warlock) petStatInheritance(mp5PerOwnerIntellect float64) core.Pe
 			stats.PhysicalCritPercent: ownerStats[stats.SpellCritPercent],
 			stats.SpellCritPercent:    ownerStats[stats.SpellCritPercent],
 		}
+	}
+}
+
+// The attack power and spell damage a demon takes from the warlock's spell damage, and from its spell damage
+// against a mob type (EV-0336).
+// TODO: The attack power share against a mob type agrees with too few swings to rule out none (EV-0336).
+func inheritedPower(ownerStats stats.Stats) stats.Stats {
+	// The warlock's spell damage, as its own tooltips read it: the better of its two schools
+	spellDamage := ownerStats[stats.SpellDamage] + max(ownerStats[stats.ShadowDamage], ownerStats[stats.FireDamage])
+	return stats.Stats{
+		stats.AttackPower: spellDamage * 0.17,
+		// Spell damage share in EV-0079.
+		// TODO: Measured on the Sayaad only (EV-0079).
+		stats.SpellDamage: spellDamage * 0.10,
 	}
 }
 
@@ -208,12 +221,13 @@ func (warlock *Warlock) registerPet(summon proto.WarlockOptions_Summon, name str
 		summon: summon,
 		reach:  core.MaxMeleeRange,
 		Pet: core.NewPet(core.PetConfig{
-			Name:            name,
-			Owner:           &warlock.Character,
-			BaseStats:       model.baseStats,
-			StatInheritance: warlock.petStatInheritance(model.mp5PerOwnerIntellect),
-			IsDynamic:       true,
-			EnabledOnStart:  enabledOnStart,
+			Name:              name,
+			Owner:             &warlock.Character,
+			BaseStats:         model.baseStats,
+			StatInheritance:   warlock.petStatInheritance(model.mp5PerOwnerIntellect),
+			VersusInheritance: inheritedPower,
+			IsDynamic:         true,
+			EnabledOnStart:    enabledOnStart,
 			// A demon takes the warlock's attack and cast speed (EV-0302).
 			HasDynamicMeleeSpeedInheritance: true,
 			HasDynamicCastSpeedInheritance:  true,
@@ -242,7 +256,7 @@ func (warlock *Warlock) registerPet(summon proto.WarlockOptions_Summon, name str
 			},
 			AutoSwingMelee: true,
 		})
-		pet.AutoAttacks.MHConfig().DamageMultiplier *= 1 + spellData.WarlockPetScaling.Highest().Effect(dbcenums.A_MOD_AUTOATTACK_DAMAGE, 0).Percent()
+		pet.AutoAttacks.MHConfig().DamageMultiplier *= 1 + warlockPetScaling.Effect(dbcenums.A_MOD_AUTOATTACK_DAMAGE, 0).Percent()
 	}
 
 	// The warlock's effects that last while a demon is out, and those that last while this one is
