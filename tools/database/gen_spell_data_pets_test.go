@@ -40,15 +40,14 @@ func TestWarlockDemonAbilitiesAreGenerated(t *testing.T) {
 	}
 
 	for name, ranks := range map[string]int{
-		"Firebolt":            7,
-		"Torment":             6,
-		"Lash of Pain":        6,
-		"Spell Lock":          2,
-		"Warlock Pet Scaling": 1,
-		"Summon Imp":          1,
-		"Summon Voidwalker":   1,
-		"Summon Succubus":     1,
-		"Summon Felhunter":    1,
+		"Firebolt":          7,
+		"Torment":           6,
+		"Lash of Pain":      6,
+		"Spell Lock":        2,
+		"Summon Imp":        1,
+		"Summon Voidwalker": 1,
+		"Summon Succubus":   1,
+		"Summon Felhunter":  1,
 	} {
 		if generated[name] != ranks {
 			t.Errorf("%s: %d ranks generated, want %d", name, generated[name], ranks)

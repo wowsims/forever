@@ -38,8 +38,9 @@ var hawkBaseStats = stats.Stats{
 	stats.Health: 0.05 * core.CreatureHealthMaxLevel,
 }
 
-// The attack power a hawk takes its 80% of is the owner's ranged attack power and what the main-hand
+// The attack power a hawk takes its share of is the owner's ranged attack power and what the main-hand
 // weapon adds to it (EV-0073).
+const hawkAPShare = 0.8 // Of the owner's attack power against a mob type too (EV-0336).
 const hawkOwnerAPPerMainHandDPS = 14.0
 const hawkOwnerUnarmedWeaponAP = 7.0
 
@@ -77,11 +78,14 @@ func (hunter *Hunter) newHawks() []*HawkPet {
 			StatInheritance: func(ownerStats stats.Stats) stats.Stats {
 				return stats.Stats{
 					stats.Armor:               ownerStats[stats.Armor] * 0.3,
-					stats.AttackPower:         (ownerStats[stats.RangedAttackPower] + hunter.hawkWeaponAP()) * 0.8,
+					stats.AttackPower:         (ownerStats[stats.RangedAttackPower] + hunter.hawkWeaponAP()) * hawkAPShare,
 					stats.PhysicalCritPercent: hunter.inheritedCrit(ownerStats),
 					stats.PhysicalHitPercent:  inheritedHit(ownerStats),
 					stats.ExpertisePercent:    ownerStats[stats.ExpertisePercent],
 				}
+			},
+			VersusInheritance: func(versus stats.Stats) stats.Stats {
+				return stats.Stats{stats.AttackPower: versus[stats.RangedAttackPower] * hawkAPShare}
 			},
 			IsGuardian:                       true,
 			IsDynamic:                        true,
