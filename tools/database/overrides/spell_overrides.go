@@ -928,6 +928,13 @@ var Spells = []Override{
 		Source:  "observed",
 	},
 	{
+		SpellID: 1309322,
+		Field:   PPM,
+		Value:   1.75, // TODO: Count more wearers, on weapons of other speeds.
+		Reason:  "Right Tusk of Umbrinoth: 1.75 procs per minute on landed melee and ranged hits against Demons, a log fit not yet validated (EV-0337); the game files state none",
+		Source:  "observed",
+	},
+	{
 		SpellID: 1309550,
 		Field:   PPM,
 		Value:   1.95,

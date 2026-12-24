@@ -1759,6 +1759,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-RightTuskofUmbrinoth-280573"
+ value: {
+  dps: 1102.85862
+  tps: 783.02962
+  hps: 50.05389
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-RingofRootandStar-278506"
  value: {
   dps: 1097.77086

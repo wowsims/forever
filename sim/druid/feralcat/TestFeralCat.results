@@ -1647,6 +1647,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralCat-AllItems-RightTuskofUmbrinoth-280573"
+ value: {
+  dps: 868.99818
+  tps: 641.20544
+  hps: 45.66528
+ }
+}
+dps_results: {
  key: "TestFeralCat-AllItems-RingofRootandStar-278506"
  value: {
   dps: 858.76223

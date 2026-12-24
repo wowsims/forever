@@ -1540,6 +1540,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyFireBrand-AllItems-RightTuskofUmbrinoth-280573"
+ value: {
+  dps: 1132.89101
+  tps: 899.02146
+  dtps: 7.60601
+  hps: 2.21322
+ }
+}
+dps_results: {
  key: "TestDemonologyFireBrand-AllItems-RingofRootandStar-278506"
  value: {
   dps: 1119.56376
