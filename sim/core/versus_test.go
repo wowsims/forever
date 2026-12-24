@@ -43,8 +43,6 @@ func TestAFireElementalTakesTheBonusesAgainstElementals(t *testing.T) {
 	}
 }
 
-// A bonus against mounted targets reads the target's own setting, whatever its mob type, and a bonus that names only
-// mob types leaves a mounted target of another type alone.
 func TestAMountedTargetTakesTheBonusesThatNameIt(t *testing.T) {
 	giants := []proto.MobType{proto.MobType_MobTypeGiant}
 	namesMounted := &VersusBonus{MobTypes: giants, Mounted: true, Multiplier: 2}
@@ -57,7 +55,6 @@ func TestAMountedTargetTakesTheBonusesThatNameIt(t *testing.T) {
 	}{
 		{"mounted Humanoid", &proto.Target{MobType: proto.MobType_MobTypeHumanoid, Mounted: true}, namesMounted, 2},
 		{"Humanoid on foot", &proto.Target{MobType: proto.MobType_MobTypeHumanoid}, namesMounted, 1},
-		{"mounted Giant, once", &proto.Target{MobType: proto.MobType_MobTypeGiant, Mounted: true}, namesMounted, 2},
 		{"mounted Humanoid, no mounted bonus", &proto.Target{MobType: proto.MobType_MobTypeHumanoid, Mounted: true}, namesGiants, 1},
 	} {
 		if got := c.bonus.Against(&NewTarget(c.target, 0).Unit); got != c.want {

@@ -18,12 +18,11 @@ import { useShownTargetInputs } from '../../hooks/useShownTargetInputs';
 import { TargetInputsPicker } from './TargetInputsPicker';
 import {
 	aiConfig,
-	bleedImmuneConfig,
 	booleanConfigs,
 	creatureFamilyConfig,
+	identityFlagConfigs,
 	levelConfig,
 	mobTypeConfig,
-	mountedConfig,
 	npcConfig,
 	numberConfigs,
 	spellSchoolConfig,
@@ -109,8 +108,7 @@ export const TargetPicker = ({ encounter, targetIndex }: TargetPickerProps) => {
 	const attackPower = useMemo(() => statConfig(context, Stat.StatAttackPower), [context]);
 	const numbers = useMemo(() => numberConfigs(context), [context]);
 	const booleans = useMemo(() => booleanConfigs(context), [context]);
-	const bleedImmune = useMemo(() => bleedImmuneConfig(context), [context]);
-	const mounted = useMemo(() => mountedConfig(context), [context]);
+	const identityFlags = useMemo(() => identityFlagConfigs(context), [context]);
 	const spellSchool = useMemo(() => spellSchoolConfig(context), [context]);
 	const inputs = useShownTargetInputs(encounter, targetIndex);
 
@@ -137,8 +135,9 @@ export const TargetPicker = ({ encounter, targetIndex }: TargetPickerProps) => {
 			}
 			identityFlags={
 				<>
-					<ConnectedBooleanPicker modObject={null} config={bleedImmune} />
-					<ConnectedBooleanPicker modObject={null} config={mounted} />
+					{identityFlags.map(config => (
+						<ConnectedBooleanPicker key={config.id} modObject={null} config={config} />
+					))}
 					<TargetInputsPicker encounter={encounter} targetIndex={targetIndex} inputs={inputs.flags} />
 				</>
 			}

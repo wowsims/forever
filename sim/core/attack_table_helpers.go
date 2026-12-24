@@ -267,8 +267,8 @@ func (unit *Unit) mobTypeBonusesProto() []*proto.MobTypeBonus {
 //	[Versus Undead: {ItemID: 12345} x1.05; {SpellID: 17670} x2 base; {ItemID: 12345} +81 AttackPower]
 //
 // The tag opens with a space and "[Versus ", then the target's mob type, then " (<creature family>)"
-// when an entry matched the target by its family, then ", mounted" when an entry names mounted targets
-// and the target is one, then ": ". The entries follow, separated by "; ",
+// when an entry matched the target by its family, then ", mounted" when the spell's own
+// VersusBonus names mounted targets and the target is one, then ": ". The entries follow, separated by "; ",
 // each an ActionID in the log's {SpellID: n} or {ItemID: n} form, a space, and one effect:
 //   - "x<m>": a damage multiplier against the mob type, unless the spell ignores attacker modifiers
 //     or damage versus creature types;
@@ -317,7 +317,7 @@ func (spell *Spell) versusLogTag(result *SpellResult) string {
 	if mult := spell.VersusBonus.Against(target); mult != 1 {
 		entries = append(entries, spell.ActionID.String()+" x"+versusNumber(mult)+" base")
 		byFamily = byFamily || spell.VersusBonus.namesFamilyOf(target)
-		byMount = spell.VersusBonus.namesMountOf(target)
+		byMount = spell.VersusBonus.Mounted && target.Mounted
 	}
 	if proc := spell.VersusProc; proc != nil {
 		if mult := proc.Against(target); mult == 0 {
@@ -326,7 +326,6 @@ func (spell *Spell) versusLogTag(result *SpellResult) string {
 			entries = append(entries, proc.Source.String()+" x"+versusNumber(mult)+" proc chance")
 		}
 		byFamily = byFamily || proc.namesFamilyOf(target)
-		byMount = byMount || proc.namesMountOf(target)
 	}
 	for _, share := range spell.Unit.versusSources {
 		if share.mobType != target.MobType {
