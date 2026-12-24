@@ -401,32 +401,52 @@ const turnedOnBySim = (player: Player<any>, config: (typeof OVERWRITING_BUFFS)[n
 const buffsOn = (player: Player<any>) =>
 	OVERWRITING_BUFFS.filter(buff => buff.config.getValue(player) || turnedOnBySim(player, buff.config)).map(buff => buff.grants);
 
-/**
- * A test for a consumable by its id: whether the raid buffs that are on and the other elixirs and scrolls picked give as
- * much of everything it gives (R-0054), so beside Elixir of the Mongoose an Agility elixir adds nothing. Food, flasks and
- * the other consumables stack, so nothing covers them. `replaced` names the picks the consumable would take the place of,
- * which do not count. The buffs and the picks are read once, for a whole list of options.
- */
-export const coveredByBuffs = (player: Player<any>, replaced: ReadonlyArray<unknown> = []): ((id: unknown) => boolean) => {
-	const db = Database.getSync();
-	const buffs = buffsOn(player);
-	const { elixirIds, extraIds } = player.getConsumes();
-	const picks = [...elixirIds, ...extraIds].flatMap(id => {
-		const pick = replaced.includes(id) ? undefined : db.getConsumable(id);
-		return pick && countsWithTheElixirs(pick) ? [grantsOf(pick)] : [];
-	});
-	return id => {
-		const consumable = typeof id === 'number' && id ? db.getConsumable(id) : undefined;
-		if (!consumable || !countsWithTheElixirs(consumable)) return false;
-		return matchedBy(grantsOf(consumable).amounts, [...picks.filter(pick => pick.consumable.id !== id), ...buffs]);
-	};
-};
-
-interface Overwritten {
+/** What a pick or an option loses, and to what. */
+export interface Overwritten {
 	tooltip: string;
 	// Whether the pick keeps some of what it grants while it loses the rest.
 	partly: boolean;
 }
+
+/**
+ * What a field's elixirs and scrolls lose to the raid buffs that are on and to the picks (R-0054), before one is picked.
+ * Food, flasks and the other consumables stack, so nothing overwrites them. `field` holds the ids of all its options,
+ * filtered or not: a pick in the field clears the others, so picks among them do not count. The buffs and the picks are
+ * read once, for the whole list.
+ */
+export const besideOtherPicks = (player: Player<any>, field: ReadonlyArray<unknown>) => {
+	const db = Database.getSync();
+	const counted = (id: unknown): PickGrants | undefined => {
+		const consumable = typeof id === 'number' ? db.getConsumable(id) : undefined;
+		return consumable && countsWithTheElixirs(consumable) ? grantsOf(consumable) : undefined;
+	};
+	const { elixirIds, extraIds } = player.getConsumes();
+	const listed = [...elixirIds, ...extraIds].flatMap(id => counted(id) ?? []);
+	// Of each exclusive group only the first pick counts, as the sim selects them.
+	const picks = listed.filter(
+		({ consumable: { id, groupKey } }, index) =>
+			!field.includes(id) && (!groupKey || listed.findIndex(other => other.consumable.groupKey === groupKey) === index),
+	);
+	const rivals: Array<Grants> = [...picks, ...buffsOn(player)];
+	return {
+		overwritten: (id: unknown): Overwritten | undefined => {
+			const amounts = counted(id)?.amounts ?? new Map<string, number>();
+			const lost = lostTo(amounts, tying(rivals));
+			return lost.length ? { tooltip: overwrittenTooltipOf(lost), partly: !matchedBy(amounts, rivals) } : undefined;
+		},
+		/**
+		 * The name of the pick or the raid buff that gives as much of the stat the field's options share as any of those
+		 * offered: Elixir of the Mongoose for the Agility field. Undefined where one of them would add to it.
+		 */
+		coverOf: (offered: ReadonlyArray<unknown>): string | undefined => {
+			const [first, ...rest] = field.flatMap(id => counted(id)?.amounts ?? []);
+			const shared = [...(first?.keys() ?? [])].filter(key => rest.every(amounts => amounts.has(key)));
+			// One that stacks with the picks adds to it whatever they give.
+			const most = new Map(shared.map(key => [key, Math.max(...offered.map(id => counted(id)?.amounts.get(key) ?? Infinity))]));
+			return matchedBy(most, rivals) ? lostTo(most, tying(rivals))[0].by.name : undefined;
+		},
+	};
+};
 
 // The overwritten badges of the elixir and scroll picks, read off the picks among `counted` in the spec's elixir and
 // extra ids and the raid buffs that are on. A badge answers for a consumable as if it were picked in place of its

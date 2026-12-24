@@ -352,11 +352,13 @@ describe('StatOptionRows', () => {
 			['icon-swatch-kept', 'stat_filters.kept_tooltip'],
 		]) {
 			await hoverUntil(icon, () => screen.getByTestId('spell-tooltip'));
-			fireEvent.mouseLeave(icon);
-			await hoverUntil(screen.getByTestId(badge), () => {
-				screen.getByText(note);
+			// A leave right after the hover goes unheard too.
+			await waitFor(() => {
+				fireEvent.mouseLeave(icon);
 				expect(screen.queryByTestId('spell-tooltip')).toBeNull();
 			});
+			await hoverUntil(screen.getByTestId(badge), () => screen.getByText(note));
+			expect(screen.queryByTestId('spell-tooltip')).toBeNull();
 		}
 
 		// A hover right after the last one goes unheard (`hoverUntil`).

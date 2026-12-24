@@ -1,5 +1,6 @@
 import type { overwrittenOf } from '@features/inputs/input';
 import { consumableStats } from '@features/settings/model/consumable_stats';
+import type { Overwritten } from '@features/settings/model/consumables';
 import { ChoiceField, type ChoiceOption } from '@ui-kit/ChoiceField';
 import { Field, type ResolvedIcon } from '@ui-kit/Field';
 import type { FieldFrameProps } from '@ui-kit/Field/types';
@@ -62,18 +63,29 @@ export const OptionGrid = ({ children, rows = false }: { children: ReactNode; ro
 	</div>
 );
 
+export interface OptionNameProps {
+	name: string;
+	/** What the option gives. */
+	detail: () => ReactNode;
+	/** What overwrites the option, on a line of its own. One that would add nothing is dimmed, and can still be picked. */
+	overwritten?: Overwritten;
+}
+
 /**
  * An option's name in a list, with what it gives after it in a muted tone, such as a food's "+30 Stamina". Where the
  * row runs out of room, what it gives moves under the name and wraps, as its end can be what sets two options apart.
  * `detail` runs only as the option renders, so a closed list works none of its options' out.
  */
-export const OptionName = ({ name, detail }: { name: string; detail: () => ReactNode }) => {
+export const OptionName = ({ name, detail, overwritten }: OptionNameProps) => {
 	const gives = detail();
-	if (!gives) return name;
+	if (!gives && !overwritten) return name;
 	return (
-		<span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-			<span className="max-w-full truncate">{name}</span>
-			<span className="min-w-0 text-sm whitespace-pre-line text-muted">{gives}</span>
+		<span className="min-w-0">
+			<span className={clsx('flex flex-wrap items-baseline gap-x-2', overwritten && !overwritten.partly && 'opacity-50')}>
+				<span className="max-w-full truncate">{name}</span>
+				{gives && <span className="min-w-0 text-sm whitespace-pre-line text-muted">{gives}</span>}
+			</span>
+			{overwritten && <span className="block text-sm whitespace-pre-line text-warning">{overwritten.tooltip}</span>}
 		</span>
 	);
 };
@@ -106,15 +118,16 @@ export const slotPicks = (value: string, pickedNames: ReadonlyArray<string>) =>
 /**
  * A slot list's trigger: the picked option's name and what it gives, without its icon, which stands beside the list. With
  * nothing picked it shows `empty`: the slot's name, so the slot needs no label line above it, or "None" where it has one.
+ * `detail` is asked for "None" too.
  */
 export const slotValue =
 	(empty: string, name: (option: ChoiceOption<string>) => ReactNode = option => option.label, detail?: (option: ChoiceOption<string>) => ReactNode) =>
 	(option: ChoiceOption<string>) => {
-		if (option.value === NONE) return <span className="truncate text-muted">{empty}</span>;
+		const none = option.value === NONE;
 		const gives = detail?.(option);
 		return (
 			<span className="flex min-w-0 grow items-center gap-2 pr-1">
-				<span className={boxNameClass(gives)}>{name(option)}</span>
+				<span className={clsx(boxNameClass(gives), none && 'text-muted')}>{none ? empty : name(option)}</span>
 				<BoxDetail>{gives}</BoxDetail>
 			</span>
 		);

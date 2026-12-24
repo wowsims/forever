@@ -183,7 +183,9 @@ encounter takes none of it. `partly` is true while the selection still adds some
 The rows pass their pick's `overwrittenOf` into the kit's `overwrittenTooltip` and `overwrittenPartly` props.
 
 The open list of a `ChoiceRow` with `detail` also shows the tooltip as text. It follows each option that has no detail of
-its own, such as a stun explosive.
+its own, such as a stun explosive. The list of a `CategoryRow`, a stat's elixirs and scrolls, has a line under each
+option that names what it would lose. That line comes from `besideOtherPicks`, not from the option's `overwrittenOf`: a
+pick in the field clears the field's other picks, so those do not count.
 
 `IconSwatch` shows a corner badge of its own with the tooltip. Unless the selection is overwritten only partly, it also
 dims the swatch the way it dims a kept one. The swatch box then carries a `data-overwritten` attribute. The selection
