@@ -17,11 +17,13 @@ import { createRoot } from 'react-dom/client';
 
 import { reportDatabaseReady } from '../tracking/metrics';
 import { REACT_ROOT_OPTIONS } from '../tracking/sentry';
+import { startHoliday } from './holiday/holiday';
 import { loadPageFile } from './load_page_file';
 import { watchForNewBuild } from './new_build';
 import { SimApp } from './SimApp';
 
 watchForNewBuild();
+startHoliday();
 
 const modules = import.meta.glob<{ default: SpecDefinition<any> }>('../specs/*/*/spec.{ts,tsx}');
 
