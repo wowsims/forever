@@ -2,6 +2,7 @@
 	[data-holiday='christmas'] {
 		& .ui-landing-brand,
 		& .ui-landing-main,
+		& .ui-sim-container,
 		& .ui-sim-title,
 		& .ui-sim-title-trigger {
 			position: relative;
@@ -11,6 +12,7 @@
 		& .ui-landing-header::after,
 		& .ui-landing-main::before,
 		& .ui-landing-class-card:nth-child(4n + 1) .ui-landing-class-card-body::before,
+		& .ui-sim-container::before,
 		& .ui-sim-title::after,
 		& .ui-sim-title-trigger::before,
 		& .ui-simulate-action::after {
@@ -30,10 +32,14 @@
 			background-image: url('./art/hat.svg');
 		}
 
-		& .ui-landing-header::after {
-			inset: 100% 0 auto;
+		& .ui-landing-header::after,
+		& .ui-sim-container::before {
 			height: 46px;
 			background: url('./art/lights.svg') repeat-x 0 0 / 288px 46px;
+		}
+
+		& .ui-landing-header::after {
+			inset: 100% 0 auto;
 		}
 
 		& .ui-landing-main::before {
@@ -49,6 +55,15 @@
 			width: 168px;
 			height: 14px;
 			background-image: url('./art/snow.svg');
+		}
+
+		& .ui-sim-container::before {
+			inset: 0 0 auto;
+			z-index: 0;
+
+			@media (width < 1024px) {
+				display: none;
+			}
 		}
 
 		& .ui-sim-title::after {
