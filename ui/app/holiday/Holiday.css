@@ -3,8 +3,7 @@
 		& .ui-landing-brand,
 		& .ui-landing-main,
 		& .ui-sim-title,
-		& .ui-sim-title-trigger,
-		& .ui-simulate-action {
+		& .ui-sim-title-trigger {
 			position: relative;
 		}
 

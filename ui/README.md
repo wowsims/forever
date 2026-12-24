@@ -44,6 +44,7 @@ ui/
                      import react-dom/client (spec_entry.tsx, landing_entry.tsx).
                      SimApp/SimShell/SimTabs,
                      tabs/ (a React <X>TabBody per tab), header/, landing/, SettingsDialog/,
+                     holiday/ (the decorations both page entries start, drawn for a few days a year),
                      GearPresets/, PresetConfigurationPicker/, PresetGroupPicker/,
                      PresetBuildChip.tsx, PresetBuildTooltip.tsx, the sidebar and import/export pieces,
                      shell_classes, browser_env, known_issues, preset_utils,

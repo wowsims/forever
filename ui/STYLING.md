@@ -139,6 +139,8 @@ Rules:
   `::after`), and element/descendant parts are allowed _inside_ a `ui-*` rule, but the file may never
   target a semantic hook class, a `data-testid`, or a raw element selector at the top level. The two
   exceptions are `ui/styles/theme/specs.css` (the spec theme selectors) and `vendor.css` (see below).
+  `ui/app/holiday/Holiday.css` nests its `ui-*` rules under `[data-holiday]` on `<html>`, and `holiday.ts` imports it
+  only during a holiday, so `main.css` does not.
 - Built with `@apply`, inside `@layer components`, matching the layer order declared in
   `main.css:1`; every co-located `.css` file `main.css` imports is written this way.
 - No comments — including lint-disable directives — in any `ui/` `.css` file, same rule as `.ts`/`.tsx`.
