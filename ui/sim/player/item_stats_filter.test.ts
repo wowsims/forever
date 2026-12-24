@@ -32,7 +32,7 @@ const ITEMS = [
 			0: { mobTypeStats: [{ mobTypes: [MobType.MobTypeUndead], unitStats: UnitStats.create({ stats: suffixStats({ [Stat.StatAttackPower]: 20 }) }) }] },
 		},
 	}),
-	// Armor (No Mods) from an effect.
+	// Unscaled armor from an effect.
 	Item.create({ id: 8, effectStats: [Stat.StatArmorNoMods] }),
 	// Armor of its own.
 	Item.create({ id: 9, scalingOptions: { 0: { stats: { [Stat.StatArmor]: 50 } } } }),
@@ -68,7 +68,7 @@ describe('Player.filterItemData item stats filter', () => {
 		expect(listed([Stat.StatBonusArmor])).toEqual([10]);
 	});
 
-	it('matches Armor (No Mods) as Armor, a saved pick of Armor (No Mods) included', async () => {
+	it('matches unscaled armor as Armor, a saved pick of it included', async () => {
 		const { listed } = await setup();
 		expect(listed([Stat.StatArmor])).toEqual([8, 9]);
 		expect(listed([Stat.StatArmorNoMods])).toEqual([8, 9]);

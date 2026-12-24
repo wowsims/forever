@@ -169,6 +169,18 @@ describe('Sim.runBulkSim with a saved settings entry', () => {
 		expect([sentPlayer.profession2, sentPlayer.prof2Rank]).toEqual([Profession.Engineering, 0]);
 	});
 
+	it('keeps the live slots and ranks when the entry holds the same professions', async () => {
+		const { sim, player } = await setup();
+		player.setProfession1(Profession.ProfessionUnknown);
+		player.setProfession2(Profession.Engineering);
+		player.setProfessionRanks(0, 225);
+
+		const sentPlayer = (await run(sim, { settings: SavedSettings.create({ professions: [Profession.Engineering] }) })).parties[0].players[0];
+
+		expect([sentPlayer.profession1, sentPlayer.prof1Rank]).toEqual([Profession.ProfessionUnknown, 0]);
+		expect([sentPlayer.profession2, sentPlayer.prof2Rank]).toEqual([Profession.Engineering, 225]);
+	});
+
 	it('leaves the live raid, party and player as they are', async () => {
 		const { sim, player } = await setup();
 		const playerBefore = player.toProto();

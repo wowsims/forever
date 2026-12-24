@@ -232,7 +232,7 @@ export class Encounter {
 			this.setTimeOfDay(proto.timeOfDay);
 			this.setSeason(proto.season);
 			this.setInWater(proto.inWater);
-			// Clone so edits in the Advanced Encounter picker cannot mutate the
+			// Clone so edits on the Encounter card cannot mutate the
 			// saved entry's (or the config default's) own target protos.
 			this.setTargets(proto.targets.map(t => TargetProto.clone(t)));
 		});

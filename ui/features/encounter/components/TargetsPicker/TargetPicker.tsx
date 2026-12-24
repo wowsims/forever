@@ -50,22 +50,25 @@ export interface TargetPickerViewProps {
 const SECTION_TEST_ID = 'target-picker-section';
 
 export const TargetPickerView = ({ identity, inputs, identityFlags, defenses, resistances, attacks, attackFlags }: TargetPickerViewProps) => (
-	<Field testId="target-picker-root" className={clsx('grid grid-cols-1 gap-4', attacks ? 'xl:grid-cols-3' : 'xl:grid-cols-2')}>
-		<FieldSection title={i18n.t('settings_tab.encounter.target')} flags={identityFlags} testId={SECTION_TEST_ID}>
-			<FieldGrid>{identity}</FieldGrid>
-			{inputs}
-		</FieldSection>
-		<FieldSection title={i18n.t('settings_tab.encounter.groups.defenses')} testId={SECTION_TEST_ID}>
-			<FieldGrid>{defenses}</FieldGrid>
-			<span className="text-2xs text-muted">{i18n.t('settings_tab.encounter.groups.resistances')}</span>
-			<FieldGrid columns={5}>{resistances}</FieldGrid>
-		</FieldSection>
-		{attacks && (
-			<FieldSection title={i18n.t('settings_tab.encounter.groups.attacks')} flags={attackFlags} testId={SECTION_TEST_ID}>
-				<FieldGrid>{attacks}</FieldGrid>
+	// Wide enough, the groups sit side by side; on a narrow screen, one under the other.
+	<div className="@container">
+		<Field testId="target-picker-root" className={clsx('grid grid-cols-1 gap-4', attacks ? '@4xl:grid-cols-3' : '@xl:grid-cols-2')}>
+			<FieldSection title={i18n.t('settings_tab.encounter.target')} flags={identityFlags} testId={SECTION_TEST_ID}>
+				<FieldGrid>{identity}</FieldGrid>
+				{inputs}
 			</FieldSection>
-		)}
-	</Field>
+			<FieldSection title={i18n.t('settings_tab.encounter.groups.defenses')} testId={SECTION_TEST_ID}>
+				<FieldGrid>{defenses}</FieldGrid>
+				<span className="text-2xs text-muted">{i18n.t('settings_tab.encounter.groups.resistances')}</span>
+				<FieldGrid columns={5}>{resistances}</FieldGrid>
+			</FieldSection>
+			{attacks && (
+				<FieldSection title={i18n.t('settings_tab.encounter.groups.attacks')} flags={attackFlags} testId={SECTION_TEST_ID}>
+					<FieldGrid>{attacks}</FieldGrid>
+				</FieldSection>
+			)}
+		</Field>
+	</div>
 );
 
 const RESISTANCE_SCHOOLS = [
@@ -119,8 +122,7 @@ export const TargetPicker = ({ encounter, targetIndex }: TargetPickerProps) => {
 					<ConnectedChoiceField modObject={null} config={npc} />
 					<ConnectedChoiceField modObject={null} config={ai} />
 					<ConnectedChoiceField modObject={null} config={mobType} />
-					{/* The key remounts the field: a select whose options change while mounted writes its first value back. */}
-					<ConnectedChoiceField key={creatureFamily.values!.map(({ value }) => value).join()} modObject={null} config={creatureFamily} />
+					<ConnectedChoiceField modObject={null} config={creatureFamily} />
 					<ConnectedChoiceField modObject={null} config={level} />
 					<ConnectedChoiceField modObject={null} config={unitClass} />
 					{showThreatMetrics && <ConnectedChoiceField modObject={null} config={tankIndex} />}

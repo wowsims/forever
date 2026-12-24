@@ -3,7 +3,7 @@ import { Encounter, HealingModel, PresetEncounter, Spec, Target } from '@generat
 import { SavedEncounter, UIDatabase } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { renderWithHost } from '@testing/react';
-import { chipNamed } from '@testing/saved_panel';
+import { chipNamed, nameInput, saveButton } from '@testing/saved_panel';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -46,7 +46,7 @@ const renderPicker = async (ui: ReactElement = <SimEncounterPicker />, spec = Sp
 		presets: { epWeights: [], encounters: [{ name: 'Patchwerk', encounter: encounter(300), healingModel: HealingModel.create({ hps: 1337 }) }] },
 	};
 	const { sim, host } = await makeIndividualSim({ spec, config });
-	renderWithHost(ui, { ...host, getSavedEncounterStorageKey: () => STORAGE_KEY } as unknown as Record<string, unknown>);
+	renderWithHost(ui, { ...host, getSavedEncounterStorageKey: () => STORAGE_KEY });
 	return sim;
 };
 
@@ -109,6 +109,22 @@ describe('SimEncounterPicker', () => {
 
 		act(() => sim.encounter.setDuration(240));
 		expect([trigger().textContent, marked()]).toEqual(['Custom', []]);
+	});
+
+	it("unmarks a tank's saved encounter in the panel once the healing model is edited", async () => {
+		const sim = await renderPicker(<SavedEncounterPanel />, Spec.SpecProtectionWarrior);
+		await act(async () => {});
+		const player = sim.raid.getPlayer(0)!;
+		act(() => sim.encounter.fromProto(COUNCIL));
+		await userEvent.clear(nameInput());
+		await userEvent.type(nameInput(), 'Healed');
+		await userEvent.click(saveButton());
+		const marked = () => ['Council', 'Healed'].filter(name => chipNamed(name).hasAttribute('data-active'));
+		expect(marked()).toEqual(['Council', 'Healed']);
+
+		act(() => player.setHealingModel({ ...player.getHealingModel(), hps: 900 }));
+
+		expect(marked()).toEqual(['Council']);
 	});
 
 	it("gives a picked preset's healing model to a tank", async () => {

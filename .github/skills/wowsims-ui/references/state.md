@@ -99,9 +99,11 @@ a notification. There is one player per page, read from `usePlayer()`.
 (`sim:` `ui:` `encounter:` `raid:` `reforge:` `bulk:` `statWeights:`). `useStoreField(field | [fields])` resolves it
 against the host from context and folds an array into one `subscribeAll`, memoised on the names. Pass the result to
 `useStoreSubscribe(useStoreField([...]), read)` when a component reads a facade method. `ConsumesPicker` does this
-with `CONSUMABLE_ORDER_FIELDS`. Prefer it to a hand-built `subscribeAll([...])` in a render body: that builds a new
-source each render, and `useStoreSubscribe` re-subscribes whenever the source identity changes. A named field is also
-greppable and cannot capture the wrong object.
+with `CONSUMABLE_ORDER_FIELDS`. A component that reads several of them in its render body, such as a picker's `showWhen`,
+calls `useRedrawOn([...])` (`ui/sim/hooks/useRedrawOn.ts`), which renders it again on every notification of those fields.
+Prefer a named field to a hand-built `subscribeAll([...])` in a render body: that builds a new source each render, and
+`useStoreSubscribe` re-subscribes whenever the source identity changes. A named field is also greppable and cannot
+capture the wrong object.
 
 `StoreField` has two aggregates, `'player:*'` and `'encounter:*'`, which re-render a component on every write to the
 slice. Use one only when nothing narrower works, and keep their number from growing:
@@ -145,44 +147,43 @@ including ones that leave the value unchanged, so it is not a change counter. It
 (`ui/features/inputs/hooks/useHideZeroRestore.ts`). The hook uses it to tell a real notification from construction and
 a StrictMode replay. It does so before it zeroes a hidden input or restores a shown one. The stored value comes back
 only onto a source that still reads as zeroed, so a value set while hidden (a loaded build) is kept.
-`ConnectedIconPicker` and `ConnectedIconEnumPicker` call it. The enum adapter also passes `onSettled` to reset a value
-whose option its `showWhen` hides. A user pick calls `clearStored()` first.
+`useIconField` and `useIconEnumField` (same folder) call it, for the rows of
+`ui/features/settings/components/OptionRows/`. The enum hook also passes `onSettled` to reset a value whose option its
+`showWhen` hides. A user pick calls `clearStored()` first.
 
 The restore reads the source through `getValue`. So it cannot bring back a pick on a picker whose `getValue` turns a
 stored zero into a default. The zeroed source reads as that default, and the pick put aside is dropped. Give such an
-icon-enum config `keepWhenHidden: true` (`ui/features/inputs/components/ConnectedIconEnumPicker/types.ts`). The
-picker then leaves its value alone while hidden. The exception is the `onSettled` reset of a value whose option is
-hidden. So whatever reads the field has to ignore it then. The Retribution paladin's `seal` and `uwTwist` pickers do
-this (`ui/specs/paladin/retribution/inputs.ts`).
+icon-enum config `keepWhenHidden: true` (`ui/features/inputs/icon_enum_picker_config.ts`). The picker then leaves its
+value alone while hidden. The exception is the `onSettled` reset of a value whose option is hidden. So whatever reads
+the field has to ignore it then. The Retribution paladin's `seal` and `uwTwist` pickers do this
+(`ui/specs/paladin/retribution/inputs.ts`).
 
 **Values that change with the model.** An icon-enum config's `values` may be an array or `(obj) => Array`.
-`iconEnumValues` (`ui/features/inputs/components/ConnectedIconEnumPicker/utils.ts`) resolves it on every render and
-every time the menu opens. That is how the consumables follow their EP order (`orderedByEp`, `consumableOrderOf`)
-without the picker subscribing to the EP fields.
+`iconEnumValues` (`ui/features/inputs/icon_input_values.ts`) resolves it on every render. The consumables follow their
+EP order (`orderedByEp`, `consumableOrderOf`) this way: the component that draws their fields subscribes to
+`CONSUMABLE_ORDER_FIELDS`, and each field reads the order as it renders.
 
-**Choice options that change.** A Base UI select writes the value it mounted with back through `setValue` when its
-options change and the shown value moves in the list. Give a `ConnectedChoiceField` whose `values` depend on the model a
-`key` that changes with them, so the field remounts. The creature family fields in `EncounterConditions` and
-`TargetPicker` (`ui/features/encounter/components/`) do this.
+**Choice options that change.** A Base UI select writes the option it mounted with back when its list gets shorter
+than the picked position. `ChoiceField` drops that write, so a field whose options depend on the model needs no `key`.
 
-**Kept selections.** The icon, icon-enum and multi-icon configs implement `KeptInput.keptBy(obj, value)`
-(`ui/features/inputs/input.ts`). It is true when a filter hides a selection that stays offered because it is selected.
+**Kept selections.** The icon and icon-enum configs and the groups of `ui/features/settings/model/stat_options.ts`
+implement `KeptInput.keptBy(obj, value)` (`ui/features/inputs/input.ts`). It is true when a filter hides a selection
+that stays offered because it is selected.
 The filter is the stat filter, a consumable's minimum level, or the food picker hiding a food when it offers an upgrade
-to it. The adapter turns that into the kit's single `keptTooltip` prop through `keptTooltipOf`. Present means kept.
+to it. The row turns that into the kit's single `keptTooltip` prop through `keptTooltipOf`. Present means kept.
 `IconSwatch` (`ui/ui-kit/IconSwatch/IconSwatch.tsx`) owns the dimmed swatch, the corner badge with the tooltip, and
-the `data-kept` attribute on the swatch box. `valuePicked` and `inputPicked` (same `utils.ts`) answer whether a value or
-an input holds a pick. The adapters derive the kept tooltip, the active input and `showWhen` in the render body, not
-inside a `useStoreSubscribe` read. The stat filter hands in a new config when its stats change. A read cached in the
-snapshot would answer from the old config.
+the `data-kept` attribute on the swatch box. `valuePicked` and `inputPicked` (`ui/features/inputs/icon_input_values.ts`)
+answer whether a value or an input holds a pick. The rows derive the kept tooltip, the active input and `showWhen` in
+the render body, not inside a `useStoreSubscribe` read. The stat filter hands in a new config when its stats change. A
+read cached in the snapshot would answer from the old config.
 
 **Overwritten selections.** The icon and icon-enum configs may implement `OverwrittenInput.overwritten(obj, value)`
 (`ui/features/inputs/input.ts`). It returns `{ tooltip, partly }` while another selection overwrites this one or the
 encounter takes none of it. `partly` is true while the selection still adds something. It returns undefined otherwise.
-The adapters spread `overwrittenOf` into the kit's `overwrittenTooltip` and `overwrittenPartly` props.
+The rows pass their pick's `overwrittenOf` into the kit's `overwrittenTooltip` and `overwrittenPartly` props.
 
-- The icon-enum adapter does this for the value it shows. Once its menu has opened, it also does it for each option on
-  `IconEnumOption`, as if that option were selected.
-- The multi-icon adapter does it for the input its trigger shows.
+The open list of a `ChoiceRow` with `detail` also shows the tooltip as text. It follows each option that has no detail of
+its own, such as a stun explosive.
 
 `IconSwatch` shows a corner badge of its own with the tooltip. Unless the selection is overwritten only partly, it also
 dims the swatch the way it dims a kept one. The swatch box then carries a `data-overwritten` attribute. The selection
@@ -194,7 +195,7 @@ stays a pick the player can clear. The consumables picker sets it on:
 - the explosive inputs for a stun explosive against a stun-immune target (`stunImmuneOf`, which reads the encounter's
   targets)
 
-The adapters read it in the render body, like the kept tooltip, so they follow every notification of the fields the
+The rows read it in the render body, like the kept tooltip, so they follow every notification of the fields the
 input subscribes to.
 
 **Text fields.** `TextField` (`ui/ui-kit/TextField/TextField.tsx`) and its presets hold an uncommitted edit in
