@@ -375,11 +375,11 @@ func init() {
 	// Right Tusk of Umbrinoth
 	// https://www.wowhead.com/forever/item=280573/right-tusk-of-umbrinoth
 	//
-	// Melee and ranged attacks against Demons have a chance to deal 343 to 441 Shadowflame damage.
+	// Melee and ranged attacks against Demons have a chance to deal 368 to 416 Shadowflame damage.
 	//
 	// The registration is generated. The game files' trigger hears a hit on any target, so the creature type is the
-	// tooltip's. Observed PPM and zero-damage landings in EV-0337.
-	// The tooltip prints 1309321's 368 to 416. The proc casts 1309323, whose own range the logs show (EV-0337).
+	// tooltip's. The tooltip reads its amount from Left Tusk of Umbrinoth's 1309321. The damage dealt is 1309323's own.
+	// Observed PPM and zero-damage landings in EV-0337.
 	shared.ProcTriggerExtras[280573] = func(character *core.Character, trigger *core.ProcTrigger) {
 		spelldata.ZeroDamageLandings()(character, trigger)
 		shared.OnlyAgainst(demons)(character, trigger)

@@ -1057,8 +1057,8 @@ func TestScentedRunewoodBroochProcsOnACastersSpellsOnTheirCastTime(t *testing.T)
 	}
 }
 
-// Right Tusk of Umbrinoth 280573 rolls 1309322's rate on the main hand's speed for a swing, and casts 1309323
-// only on a Demon, at a landing that deals no damage too.
+// Right Tusk of Umbrinoth 280573 rolls 1309322's rate on the main hand's speed for a swing. It casts 1309323 on Demons
+// alone, and a landed special that deals no damage rolls it too.
 func TestRightTuskOfUmbrinothProcsOnlyAgainstDemons(t *testing.T) {
 	sim, character := trinketWarriorWielding(t, 280573, 810, 0)
 	proc := character.GetAura("Right Tusk of Umbrinoth")

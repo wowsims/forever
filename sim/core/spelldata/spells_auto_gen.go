@@ -38486,7 +38486,7 @@ var generatedSpells = []Spell{
 	{ID: 1309322, Name: "Right Tusk of Umbrinoth", School: 1, Attr: [17]uint32{0: 0xc0, 1: 0x10000000, 15: 0x2000}, SpellLevel: 60, DefenseType: 1, ProcChance: 100, ProcFlags: [2]uint32{0: 0x154}, ICDMs: 100, RPPM: 2, RefIDs: []int32{1309321}, ProcChanceSource: ProcChancePPM,
 		Effects: []Effect{
 			{ID: 1338281, SpellID: 1309322, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PROC_TRIGGER_SPELL, PvpMult: 1, TriggerID: 1309323, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
-		}}, // override: PPM 2 -- Right Tusk of Umbrinoth: 2 procs per minute on landed melee and ranged hits against Demons, a log fit on one wearer (EV-0337); the game files state none
+		}}, // override: PPM 2 -- Right Tusk of Umbrinoth: 2 procs per minute on landed melee and ranged hits against Demons, a log fit not yet validated (EV-0337); the game files state none
 	{ID: 1309323, Name: "Right Tusk of Umbrinoth", School: 36, Speed: 35, Attr: [17]uint32{15: 0x2000}, SpellLevel: 60, MaxRange: 100, DefenseType: 1,
 		Effects: []Effect{
 			{ID: 1338282, SpellID: 1309323, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 392, Variance: 0.25, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
