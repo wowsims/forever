@@ -177,8 +177,9 @@ describe('WorkerPool on a worker that crashes', () => {
 		expect(count.mock.calls.map(([name]) => name)).toEqual(['sim.crash', 'sim.rerun']);
 	});
 
-	it('fails the sim when its second worker crashes too', async () => {
-		const pool = new WorkerPool(1);
+	it('fails the sim when its second worker crashes too, and tells its owner of both', async () => {
+		const onWorkerCrash = vi.fn();
+		const pool = new WorkerPool(1, onWorkerCrash);
 		const raidSim = pool.raidSimAsync(request('crashed twice'), noop, signals);
 		await posted(0, 'raidSimAsync');
 		FakeWorker.instances[0].crash();
@@ -187,6 +188,7 @@ describe('WorkerPool on a worker that crashes', () => {
 
 		await expect(raidSim).rejects.toThrow('null function');
 		expect(raidSimsPosted()).toEqual([1, 1, 0]);
+		expect(onWorkerCrash).toHaveBeenCalledTimes(2);
 	});
 
 	it('fails a sim the user has stopped', async () => {

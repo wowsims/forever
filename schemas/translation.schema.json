@@ -1853,6 +1853,19 @@
 					"additionalProperties": false,
 					"required": ["title", "message", "reload_button"]
 				},
+				"worker_crashes": {
+					"type": "object",
+					"properties": {
+						"title": {
+							"type": "string"
+						},
+						"message": {
+							"type": "string"
+						}
+					},
+					"additionalProperties": false,
+					"required": ["title", "message"]
+				},
 				"missing_page_file": {
 					"type": "string"
 				},
@@ -1979,6 +1992,7 @@
 				"basic_bis_disclaimer",
 				"notice_native_download",
 				"new_build",
+				"worker_crashes",
 				"missing_page_file",
 				"crash_modal",
 				"unlaunched",

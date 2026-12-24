@@ -82,7 +82,8 @@ depends on the checkout's `HEAD` and `index`, so a commit or checkout rebuilds i
 
 `ui/tracking/sentry_init.ts` starts Sentry in a site CI built, which sets `VITE_SENTRY_ENVIRONMENT`. A local site build
 and `go run` send nothing. To send reports from them, set `VITE_SENTRY_DSN` for the page and `SENTRY_DSN` for the Go
-server. A `make release` binary reports as the newest tag. The page inside a released binary asks the server's
+server. A copy of the built site on another host than ours sends nothing either, and a page load sends at most 100 log
+lines. A `make release` binary reports as the newest tag. The page inside a released binary asks the server's
 `/version` for its DSN first, so `DO_NOT_TRACK=1` turns both off.
 
 The report of a crashed sim has the setup attached. A page attaches `setup.json`, the setup on the page when the report
