@@ -61,8 +61,8 @@ export class Database {
 		for (let attempt = 1; ; attempt++) {
 			try {
 				if (READ_JSON) {
-					// The browser can answer with an older build's file, which this page may not read. A retry skips its cache.
-					const resp = await fetch(dbUrlJson, attempt > 1 ? { cache: 'reload' } : undefined);
+					// The browser's cache can hold an older build's file, which this page may not read.
+					const resp = await fetch(dbUrlJson, { cache: attempt > 1 ? 'reload' : 'default' });
 					return UIDatabase.fromJson(await resp.json());
 				}
 				const buf = await fetch(dbUrlBin).then(r => r.arrayBuffer());
