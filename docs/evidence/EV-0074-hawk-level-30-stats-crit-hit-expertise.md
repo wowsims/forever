@@ -150,7 +150,7 @@ zWFnYbDkx8dM3yLw, zXNTDmVdxPwLyKQY, zZ3nJWaCgydYb21N, zaNyk8w97ZvWtQcj, zkQvK71X
 - Game build: 1.60.1.71346 to 1.60.1.71619, after the 2026-12-08 hotfix; the raid reports from 2026-12-23 01:15 UTC
   after hotfix push 115243; whether each player relogged is not recorded
 - Date: 2026-12-08 to 2026-12-24
-- Pull request: not yet opened
+- Pull request: #1809
 
 Count every white swing of a hawk or the tamed pet of a level 60 hunter: landed, missed, dodged or parried. Take the
 hunter's level as its talent points plus 9. Take its hit as the hit rating of the gear its combatantinfo lists, 10
