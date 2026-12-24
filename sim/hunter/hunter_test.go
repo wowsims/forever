@@ -943,27 +943,23 @@ func TestMultiShotTakesEachTargetsOwnVersusRangedAttackPower(t *testing.T) {
 func TestPetsTakeTheirShareOfTheHuntersVersusAttackPower(t *testing.T) {
 	sim, pet, target := newPetSim(proto.HunterOptions_Cat, nil)
 	hunter := pet.hunterOwner
-	if len(hunter.Hawks) == 0 {
-		t.Fatal("the hunter has no hawk")
-	}
 	hawk := hunter.Hawks[0]
 	hawk.Enable(sim, hawk)
-	bonus := stats.Stats{stats.AttackPower: 100, stats.RangedAttackPower: 100}
-	plain := func(inherit core.PetStatInheritance) float64 {
-		return inherit(bonus)[stats.AttackPower] - inherit(stats.Stats{})[stats.AttackPower]
-	}
 	hawkBefore := hawk.GetInheritedStats()[stats.AttackPower]
-	hunter.AddMobTypeBonusStats(core.ActionID{ItemID: 1}, bonus, target.MobType)
-	pet.RefreshInheritedStats(sim)
-	petVersus := pet.AttackTables[target.UnitIndex].VersusStats[stats.AttackPower]
-	hawkVersus := hawk.AttackTables[target.UnitIndex].VersusStats[stats.AttackPower]
 
-	if want := plain(hunter.makeStatInheritance()); petVersus != want {
-		t.Errorf("the pet takes %v attack power against the mob type, want the %v it takes of plain attack power", petVersus, want)
-	}
+	bonus := stats.Stats{stats.RangedAttackPower: 100}
+	hunter.AddMobTypeBonusStats(core.ActionID{ItemID: 1}, bonus, target.MobType)
 	hunter.AddStatsDynamic(sim, bonus)
+	pet.RefreshInheritedStats(sim)
 	hawk.RefreshInheritedStats(sim)
-	if want := hawk.GetInheritedStats()[stats.AttackPower] - hawkBefore; math.Abs(hawkVersus-want) > 1e-9 {
-		t.Errorf("the hawk takes %v attack power against the mob type, want the %v it takes of plain attack power", hawkVersus, want)
+
+	check := func(name string, pet *core.Pet, plain float64) {
+		t.Helper()
+		if got := pet.AttackTables[target.UnitIndex].VersusStats[stats.AttackPower]; math.Abs(got-plain) > 1e-9 {
+			t.Errorf("the %s takes %v attack power against the mob type, want the %v it takes of plain attack power", name, got, plain)
+		}
 	}
+	// A tamed pet keeps the attack power of its summon, so its plain share is read off the inheritance itself.
+	check("tamed pet", &pet.Pet, hunter.makeStatInheritance()(bonus)[stats.AttackPower])
+	check("hawk", &hawk.Pet, hawk.GetInheritedStats()[stats.AttackPower]-hawkBefore)
 }

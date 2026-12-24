@@ -146,17 +146,13 @@ var warlockPetScaling = spelldata.MustFind(416189)
 // mana; resistances and haste.
 func (warlock *Warlock) petStatInheritance(mp5PerOwnerIntellect float64) core.PetStatInheritance {
 	return func(ownerStats stats.Stats) stats.Stats {
-		power := inheritedPower(ownerStats)
-
-		return stats.Stats{
+		return inheritedPower(ownerStats).Add(stats.Stats{
 			stats.Health: ownerStats[stats.Stamina] * 2,
 			stats.MP5:    ownerStats[stats.Intellect] * mp5PerOwnerIntellect,
 			// Armor share in EV-0078.
 			// TODO: In game a demon's armor is fixed at the summon (EV-0078), while its attack power and
 			// spell damage follow the warlock's.
-			stats.Armor:       ownerStats[stats.Armor] * 0.35,
-			stats.AttackPower: power[stats.AttackPower],
-			stats.SpellDamage: power[stats.SpellDamage],
+			stats.Armor: ownerStats[stats.Armor] * 0.35,
 
 			// The warlock's spell hit whole, and 8/17 of it as melee hit:
 			// https://github.com/ClassicWoWCommunity/forever-bugs/issues/394#issuecomment-6302980919
@@ -170,13 +166,13 @@ func (warlock *Warlock) petStatInheritance(mp5PerOwnerIntellect float64) core.Pe
 			// change ships.
 			stats.PhysicalCritPercent: ownerStats[stats.SpellCritPercent],
 			stats.SpellCritPercent:    ownerStats[stats.SpellCritPercent],
-		}
+		})
 	}
 }
 
 // The attack power and spell damage a demon takes from the warlock's spell damage, and from its spell damage
 // against a mob type (EV-0336).
-// TODO: The attack power share against a mob type agrees with too few swings to rule out none (EV-0336).
+// TODO: Too few swings were counted to confirm the attack power share against a mob type (EV-0336).
 func inheritedPower(ownerStats stats.Stats) stats.Stats {
 	// The warlock's spell damage, as its own tooltips read it: the better of its two schools
 	spellDamage := ownerStats[stats.SpellDamage] + max(ownerStats[stats.ShadowDamage], ownerStats[stats.FireDamage])

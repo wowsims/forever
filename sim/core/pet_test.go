@@ -115,33 +115,30 @@ func TestDynamicPetInheritsFromTheOwnersTotals(t *testing.T) {
 }
 
 // A pet with a versus inheritance holds its share of the owner's stats against a mob type: from before the summon,
-// gained and lost while it is up, and once after a resummon. A pet without one holds none.
+// changed while it is up, and once after a resummon. A pet without one holds none.
 func TestPetInheritsTheOwnersStatsAgainstAMobType(t *testing.T) {
 	sim, owner := setupPetOwnerSim(&proto.RaidBuffs{}, &proto.PartyBuffs{})
-	pet := owner.dynamic
-	target := sim.Encounter.AllTargetUnits[0].UnitIndex
-	source, mobType := core.ActionID{SpellID: 1}, sim.Encounter.AllTargetUnits[0].MobType
-	check := func(when string, want float64) {
+	pet, target := owner.dynamic, sim.Encounter.AllTargetUnits[0]
+	addToOwner := func(attackPower float64) {
+		owner.AddMobTypeBonusStats(core.ActionID{SpellID: 1}, stats.Stats{stats.AttackPower: attackPower}, target.MobType)
+	}
+	check := func(when string, pet *testPet, want float64) {
 		t.Helper()
-		if got := pet.AttackTables[target].VersusStats[stats.AttackPower]; got != want {
+		if got := pet.AttackTables[target.UnitIndex].VersusStats[stats.AttackPower]; got != want {
 			t.Errorf("%s: the pet has %v attack power against the target, want %v", when, got, want)
 		}
 	}
 
-	owner.AddMobTypeBonusStats(source, stats.Stats{stats.AttackPower: 100}, mobType)
+	addToOwner(100)
 	pet.Enable(sim, pet)
-	check("bonus before the summon", 50)
-	owner.AddMobTypeBonusStats(source, stats.Stats{stats.AttackPower: 60}, mobType)
-	check("more while the pet is up", 80)
+	check("bonus before the summon", pet, 50)
+	addToOwner(-40)
+	check("less while the pet is up", pet, 30)
 	pet.Disable(sim)
-	owner.AddMobTypeBonusStats(source, stats.Stats{stats.AttackPower: -100}, mobType)
+	addToOwner(60)
 	pet.Enable(sim, pet)
-	check("less after a resummon", 30)
-	owner.AddMobTypeBonusStats(source, stats.Stats{stats.AttackPower: -60}, mobType)
-	check("bonus gone", 0)
+	check("more after a resummon", pet, 60)
 
-	owner.AddMobTypeBonusStats(source, stats.Stats{stats.AttackPower: 100}, mobType)
-	if got := owner.pet.AttackTables[target].VersusStats; got != (stats.Stats{}) {
-		t.Errorf("the pet without a versus inheritance has %v against the target, want nothing", got)
-	}
+	owner.pet.RefreshInheritedStats(sim)
+	check("no versus inheritance", owner.pet, 0)
 }

@@ -85,6 +85,8 @@ func (hunter *Hunter) NewHunterPet() *HunterPet {
 		StatInheritance: func(ownerStats stats.Stats) stats.Stats {
 			return hp.keepSummonStats(inherit(ownerStats))
 		},
+		// TODO: This follows the owner while the pet is out, where its plain attack power is kept from the summon
+		// (EV-0072). No count tells which of the two the game does.
 		VersusInheritance: func(versus stats.Stats) stats.Stats {
 			return stats.Stats{stats.AttackPower: inheritedAttackPower(versus)}
 		},
@@ -154,6 +156,7 @@ func (hunter *Hunter) makeStatInheritance() core.PetStatInheritance {
 }
 
 // A tenth of the owner's higher attack power, and of its attack power against a mob type (EV-0336).
+// TODO: The count leans to a little under a tenth against a mob type.
 func inheritedAttackPower(ownerStats stats.Stats) float64 {
 	return max(ownerStats[stats.AttackPower], ownerStats[stats.RangedAttackPower]) * 0.1
 }
