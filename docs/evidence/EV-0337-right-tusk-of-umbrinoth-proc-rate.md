@@ -1,8 +1,8 @@
 # EV-0337: Proc rate of Right Tusk of Umbrinoth
 
-- Claim: Right Tusk of Umbrinoth (item 280573) procs 1309323 at about 2 per minute against a Demon, read as procs per
-  minute on the weapon base speed of each landed melee hit, though the logs do not yet tell it from a flat chance per
-  hit. A landing that deals no damage rolls it too.
+- Claim: Right Tusk of Umbrinoth (item 280573) procs 1309323 at about 1.75 per minute against a Demon, read as procs
+  per minute on the weapon base speed of each landed melee hit, though the logs do not yet tell it from a flat chance
+  per hit. A landing that deals no damage rolls it too.
 - Sources: Warcraft Logs (forever.warcraftlogs.com), W6ALyvFPqn8MhTmG fights 93 and 95, one rogue
 - Game build: 1.60.1.71619, by the report's region and start time. The report is another player's, so the hotfix it ran
   on is not recorded

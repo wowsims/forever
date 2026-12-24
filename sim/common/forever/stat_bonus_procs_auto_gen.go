@@ -4556,7 +4556,7 @@ func RegisterAllProcs() {
 
 	// Melee and ranged attacks against Demons have a chance to deal 392 Shadowflame damage.
 	// https://www.wowhead.com/forever/spell=1309323
-	// trigger 1309322 (2 ppm, core.CallbackOnSpellHitDealt, core.ProcMaskMeleeMHAuto | core.ProcMaskMeleeOHAuto | core.ProcMaskMeleeMHSpecial | core.ProcMaskMeleeOHSpecial | core.ProcMaskRangedAuto | core.ProcMaskRangedSpecial) -> buff 1309323
+	// trigger 1309322 (1.75 ppm, core.CallbackOnSpellHitDealt, core.ProcMaskMeleeMHAuto | core.ProcMaskMeleeOHAuto | core.ProcMaskMeleeMHSpecial | core.ProcMaskMeleeOHSpecial | core.ProcMaskRangedAuto | core.ProcMaskRangedSpecial) -> buff 1309323
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309322, BuffSpellID: 1309323},
 		[]shared.ItemVariant{
 			{ItemID: 280573, ItemName: "Right Tusk of Umbrinoth"},
