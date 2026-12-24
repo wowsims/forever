@@ -25,6 +25,7 @@
 - Date: 2026-11-14 to 2026-12-12
 - Pull request: #1423
 - Later count: energizes, absorbs and shield spike damage, §Count of the 2026-10-14 to 2026-12-05 reports
+- Later count: Healing Touch's and Regrowth's base in raids, §Count of the 2026-12-10 to 2026-12-13 raid reports
 
 ## Method
 
@@ -299,6 +300,45 @@ from 2,000 resamples of the pairs.
 - Cone of Cold and Frost Nova: Cone of Cold's β of 0.91 leaves B and C alike. Frost Nova's side of 1 point is smaller
   than its rounding.
 
+## Count of the 2026-12-10 to 2026-12-13 raid reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com), the 25 newest public reports of Hyjal Summit (zone 3002) and of
+  Barrow Deeps (zone 3003) on 2026-12-13, every fight: 16n2ZYkvGxmRQPX3 1NFQAKLDfxBv3Jk6 1PwCqRdj94hc6Ygm
+  2d8DKT6NfRByg3kr 3VzQNfknWax12G7p 8XxADQfphBTzLc2j AXaRkNT3VYgZPKWJ Cr2M9Tn4yHVDQjYB G9FcWAhq2R4ydBYV Nn1VJHRDYhpv6cBQ
+  V6kLT4Gw8h2MpBQt VZ2yBpbMR4TxFYgJ X47qzxAKBJnM3mpT Y28aM4RGBVpwbXjW a2NFCzDnLZbm9hdy c1gmwB6MDV4AZ2RJ fCa8XQPKBzjHvAtk
+  njhwz4NZKFgBRfk6 qMTA6NYyH2CfrXRQ rchFgKbnGdZ4PLB1 txLw29GvKfdRaT3N wphfacZCX9TJgz47 yGjc8tWqfp97HTCX ywktKjxFgqb39LC4
+  (Hyjal), 4XYBFWw3mz1TG2vR 4an1xyJQRB2Xr8ph 4bNfgA8TXxK1GwrB BXZ1hkQjT9FgKwCR ChqV86G42RLtpDfT HrTRm2baWYnQ3LZd
+  KwzXVLTfgjdAq4b8 Lq7tgz2jZQdrDWvN NVcGhDPzRTnfjbWx NpanzvbJRKGgxyV9 Nw4amB9zAfr2ndVb VrZcQMTGkwK8bRNA ZhJcwvxB8yPXga7f
+  ad9bVNcfnLq8wht6 fkgq1RnXhCxa2G6P g6zmJYxMDPGndNvj gRrQ2vmdfM8LtC9G kNPdJg6yYVFh2CGQ nmtTqMPLDBYgdfp6 qNkPTdfKW6yhQJRB
+  rLGZCwfQWzXycNxA t2PRJZa7g4jdXBkT tawjLzv8rAxF6bgd vPtW1B8fHyN9JmMj zWmty4M1d8ArJ7cC (Barrow Deeps)
+- Game build: 1.60.1.71346 by report date (2026-12-10 18:47 to 2026-12-13 23:45 UTC); the hotfix push each player ran
+  is not recorded
+- Date: 2026-12-10 to 2026-12-13
+- Pull request: #1462
+
+This count asks whether a druid's direct heal rolls its base at all, which §Heals does not test: with the base fixed
+at its middle and only the healing power part rolled (D), a heal's spread is (1 − β) of C's or less.
+
+Take the non-crit direct heals of Healing Touch ranks 8 and 10 (9758, 9889) and Regrowth rank 9 (9858) cast by a
+druid, on their full amount (healed, overhealed and absorbed). Count a heal logged twice, once in each of two
+overlapping fights 1 to 10 ms apart, once. Pair consecutive heals of one druid on one target 1 to 15 s apart. For each
+pair, take the healing power part from the pair's mean at the Restoration direct multiplier of EV-0274, × 1.10, and
+draw 200 pairs under C and under D from the spell's range and bonus variance. A pair whose mean is below the base's middle
+at that multiplier draws none, as D and C then need a negative healing power; it stays in the log column.
+
+| Heal               | Pairs | Druids | β (median) | Median gap, logs |     C |     D | Over 5%, logs |     C |    D | Past D's widest |
+| ------------------ | ----: | -----: | ---------: | ---------------: | ----: | ----: | ------------: | ----: | ---: | --------------: |
+| Healing Touch 10   |    43 |     17 |       0.81 |            5.04% | 4.06% | 0.71% |         53.5% | 40.8% | 0.0% |        24 of 43 |
+| Healing Touch 8    |    27 |      3 |       0.69 |            3.95% | 3.81% | 1.33% |         33.3% | 36.9% | 0.7% |         9 of 27 |
+| Regrowth 9, direct |    79 |     27 |       0.88 |            3.17% | 2.84% | 0.32% |         31.6% | 23.8% | 0.0% |        56 of 79 |
+
+- Healing Touch and Regrowth: the base rolls. D's widest gap over every draw, 4.63% (Healing Touch 10), 5.71% (rank 8)
+  and 1.91% (Regrowth), is passed by 89 of the 149 pairs. At a multiplier of 1.00 instead, which gives the healing
+  power part a larger share, 72 of them still pass it.
+- Healing Touch and Regrowth: C fits the median and the share over 5% on every row. Healing Touch 10 and Regrowth read
+  a little wider than C on pairs this far apart, as §By the time between hits finds for other heals; the casts' 2 to 3
+  s leave no pairs under 2.5 s.
+
 ## Open
 
 - Judgement of Command, Hammer of Wrath, Exorcism and Holy Shock's damage read wider than A across targets (sd/A
@@ -315,5 +355,7 @@ from 2,000 resamples of the pairs.
   width from the drift.
 - What drifts between a character's hits further apart is not found.
 - C's spread sits about 12% below Fire Blast's in the mage's log.
+- Healing Touch and Regrowth in one druid's own logs (EV-0274's sources): the non-crits put 3 heals just past the base's
+  range plus the healing power part, against 9.8 under C. §Heals and the raid count read C.
 - Instant Poison's attack power share is about 14 of its 120 points, too little for a pair test to tell its roll; the
   sim keeps one roll of the whole hit.

@@ -50,6 +50,7 @@ func (resto *RestorationDruid) GetDruid() *druid.Druid {
 func (resto *RestorationDruid) Initialize() {
 	resto.Druid.Initialize()
 	resto.Druid.RegisterCasterSpells()
+	resto.Druid.RegisterHealingSpells()
 }
 
 func (resto *RestorationDruid) ApplyTalents() {
