@@ -49,6 +49,24 @@ describe('Database.get', () => {
 		expect(fetchMock).toHaveBeenCalledTimes(3);
 	}, 30000);
 
+	it("skips the browser cache on a retry, so an older build's file does not fail every attempt", async () => {
+		const staleFile = { json: () => Promise.resolve({ fieldOfAnOlderBuild: 1 }) };
+		const fetchMock = vi.fn((_url: string, init?: RequestInit) => Promise.resolve(init?.cache === 'reload' ? okResponse() : staleFile));
+		vi.stubGlobal(
+			'fetch',
+			vi.fn((url: string, init?: RequestInit) =>
+				url === FIRST_SEEN_URL || url === ICON_MANIFEST_URL ? Promise.resolve(Response.json([])) : fetchMock(url, init),
+			),
+		);
+
+		const Database = await freshDatabase();
+		const loaded = expect(Database.get()).resolves.toBeDefined();
+		await drainRetries(fetchMock, 2);
+		await loaded;
+
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+	}, 30000);
+
 	// A memo that held the rejected promise for the page lifetime would make every later caller
 	// await the same failure, and the app could not recover.
 	it('does not memoize a failure — a later call tries again and can succeed', async () => {
