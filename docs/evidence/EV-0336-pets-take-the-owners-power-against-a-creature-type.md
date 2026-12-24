@@ -8,7 +8,7 @@
 - Game build: 1.60.1.71542 and 1.60.1.71619 by report date; the four scaling spells state the effects from hotfix push
   115243, first seen on 2026-12-23 at 01:15 UTC. Whether each player relogged is not recorded
 - Date: 2026-12-19 to 2026-12-24 07:26 UTC
-- Pull request: #PRNUM
+- Pull request: #1806
 
 ## Method
 
