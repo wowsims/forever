@@ -576,7 +576,10 @@ func (character *Character) FillPlayerStats(playerStats *proto.PlayerStats) {
 		ApiVersion:  GetCurrentProtoVersion(),
 	}
 	playerStats.WeaponSkills = character.weaponSkillsProto()
-	playerStats.MeleeCritCap = character.meleeCritCapProto(playerStats.FinalStats.PseudoStats[proto.PseudoStat_PseudoStatMeleeCritPercent])
+	playerStats.MeleeCritCap = character.meleeCritCapProto(character.AutoAttacks.MHAuto())
+	if character.AutoAttacks.IsDualWielding {
+		playerStats.OffHandMeleeCritCap = character.meleeCritCapProto(character.AutoAttacks.OHAuto())
+	}
 	playerStats.MobTypeBonuses = character.mobTypeBonusesProto()
 	playerStats.AreaStats = character.Equipment.areaStatsProto()
 	playerStats.VersusEffects = character.versusEffectsProto()
@@ -720,11 +723,7 @@ func (character *Character) HasOH() bool {
 // Returns the ranged weapon if one is equipped, and null otherwise.
 func (character *Character) GetRangedWeapon() *Item {
 	weapon := character.Ranged()
-	if weapon.ID == 0 ||
-		weapon.RangedWeaponType == proto.RangedWeaponType_RangedWeaponTypeIdol ||
-		weapon.RangedWeaponType == proto.RangedWeaponType_RangedWeaponTypeLibram ||
-		weapon.RangedWeaponType == proto.RangedWeaponType_RangedWeaponTypeTotem ||
-		weapon.RangedWeaponType == proto.RangedWeaponType_RangedWeaponTypeSigil {
+	if weapon.ID == 0 || weapon.isRelic() {
 		return nil
 	} else {
 		return weapon

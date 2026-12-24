@@ -266,7 +266,7 @@ func TestSheetCritSuppressionIsTheAutosAgainstTheTarget(t *testing.T) {
 			crit        proto.PseudoStat
 			auto        *Spell
 		}{
-			{"melee", character.meleeCritCapProto(pseudoStats[proto.PseudoStat_PseudoStatMeleeCritPercent]).Suppression, proto.PseudoStat_PseudoStatMeleeCritPercent, character.AutoAttacks.MHAuto()},
+			{"melee", character.meleeCritCapProto(character.AutoAttacks.MHAuto()).Suppression, proto.PseudoStat_PseudoStatMeleeCritPercent, character.AutoAttacks.MHAuto()},
 			{"ranged", pseudoStats[proto.PseudoStat_PseudoStatRangedCritSuppressionPercent], proto.PseudoStat_PseudoStatRangedCritPercent, character.AutoAttacks.RangedAuto()},
 		} {
 			if !WithinToleranceFloat64(tc.want, row.suppression, 1e-9) {
@@ -308,9 +308,16 @@ func TestSheetShowsSchoolHitFromTheTalentsStage(t *testing.T) {
 	}
 }
 
-// The melee crit cap is what the main-hand auto's white-hit roll leaves for crit, plus the suppression
-// the sheet's crit keeps in.
+// The melee crit cap of each hand is what its auto's white-hit roll leaves for crit, plus the suppression
+// the sheet's crit keeps in. Without dual wielding the off hand has none.
 func TestSheetMeleeCritCapIsWhatTheWhiteHitTableLeaves(t *testing.T) {
+	// Hit and crit on the off-hand auto alone, so that neither hand's cap or crit can stand in for the other's.
+	weaponTestTalents = func(character *Character) {
+		character.AddStaticMod(SpellModConfig{Kind: SpellMod_BonusHit_Percent, FloatValue: 10, ProcMask: ProcMaskMeleeOHAuto})
+		character.AddStaticMod(SpellModConfig{Kind: SpellMod_BonusCrit_Percent, FloatValue: 5, ProcMask: ProcMaskMeleeOHAuto})
+	}
+	defer func() { weaponTestTalents = nil }()
+
 	for _, tc := range []struct {
 		name          string
 		offHand       int32
@@ -329,44 +336,63 @@ func TestSheetMeleeCritCapIsWhatTheWhiteHitTableLeaves(t *testing.T) {
 			encounter := weaponTestEncounter()
 			encounter.Targets[0].Stats = stats.Stats{stats.DefenseRating: tc.targetDefense}.ToProtoArray()
 			playerStats := ComputeStats(&proto.ComputeStatsRequest{Raid: raid, Encounter: encounter}).RaidStats.Parties[0].Players[0]
-			info := playerStats.MeleeCritCap
-			if info == nil {
-				t.Fatal("the sheet has no melee crit cap")
-			}
-
 			sim := NewSim(&proto.RaidSimRequest{SimOptions: &proto.SimOptions{RandomSeed: 1}, Raid: raid, Encounter: encounter}, simsignals.CreateSignals())
 			character := sim.Raid.Parties[0].Players[0].GetCharacter()
 			if character.AutoAttacks.IsDualWielding != (tc.offHand != 0) {
 				t.Fatalf("dual wielding %t, want %t", character.AutoAttacks.IsDualWielding, tc.offHand != 0)
 			}
-			auto := character.AutoAttacks.MHAuto()
 			table := character.AttackTables[character.CurrentTarget.UnitIndex]
-			miss := auto.GetPhysicalMissChance(table)
-			dodge := table.Defender.GetTotalDodgeChanceAsDefender(auto, table)
-			var parry, block float64
-			if tc.inFront {
-				parry = table.Defender.GetTotalParryChanceAsDefender(auto, table)
-				block = table.Defender.GetTotalBlockChanceAsDefender(auto, table)
-				if parry <= 0 || block <= 0 {
-					t.Fatalf("the target has %v parry and %v block from the front, want both above 0", parry, block)
-				}
-			}
 			reducedCritTaken := table.Defender.PseudoStats.ReducedCritTakenPercent * 100
 			if (tc.targetDefense > 0) != (reducedCritTaken > 0) {
 				t.Fatalf("a target with %v defense rating takes %v%% less crit", tc.targetDefense, reducedCritTaken)
 			}
-			levelSuppression := auto.physicalCritSuppression(table, table.Hand(auto), playerStats.FinalStats.PseudoStats[proto.PseudoStat_PseudoStatMeleeCritPercent]) * 100
-			suppression := levelSuppression + reducedCritTaken
-			if levelSuppression <= 0 {
-				t.Fatalf("the level takes %v suppression, want above 0", levelSuppression)
-			}
 
-			want := 100*(1-miss-dodge-parry-table.MH.BaseGlanceChance-block) + suppression
-			if !WithinToleranceFloat64(want, info.CritCap, 1e-9) {
-				t.Errorf("crit cap %v, want %v", info.CritCap, want)
+			type handCap struct {
+				name string
+				info *proto.MeleeCritCapInfo
+				auto *Spell
+				crit proto.PseudoStat
 			}
-			if !WithinToleranceFloat64(info.Suppression, suppression, 1e-9) {
-				t.Errorf("the cap counts %v suppression, want the level's plus the target's reduced crit taken, %v", info.Suppression, suppression)
+			hands := []handCap{{"main hand", playerStats.MeleeCritCap, character.AutoAttacks.MHAuto(), proto.PseudoStat_PseudoStatMeleeCritPercent}}
+			if tc.offHand != 0 {
+				hands = append(hands, handCap{"off hand", playerStats.OffHandMeleeCritCap, character.AutoAttacks.OHAuto(), proto.PseudoStat_PseudoStatOffHandCritPercent})
+			} else if playerStats.OffHandMeleeCritCap != nil {
+				t.Errorf("the off hand has the crit cap %v without a weapon in it", playerStats.OffHandMeleeCritCap)
+			}
+			for _, hand := range hands {
+				if hand.info == nil {
+					t.Fatalf("the sheet has no crit cap for the %s", hand.name)
+				}
+				miss := hand.auto.GetPhysicalMissChance(table)
+				dodge := table.Defender.GetTotalDodgeChanceAsDefender(hand.auto, table)
+				var parry, block float64
+				if tc.inFront {
+					parry = table.Defender.GetTotalParryChanceAsDefender(hand.auto, table)
+					block = table.Defender.GetTotalBlockChanceAsDefender(hand.auto, table)
+					if parry <= 0 || block <= 0 {
+						t.Fatalf("the target has %v parry and %v block from the front, want both above 0", parry, block)
+					}
+				}
+				sheetCrit := playerStats.FinalStats.PseudoStats[hand.crit]
+				levelSuppression := hand.auto.physicalCritSuppression(table, table.Hand(hand.auto), sheetCrit) * 100
+				if levelSuppression <= 0 {
+					t.Fatalf("the level takes %v suppression, want above 0", levelSuppression)
+				}
+				suppression := levelSuppression + reducedCritTaken
+
+				want := 100*(1-miss-dodge-parry-table.Hand(hand.auto).BaseGlanceChance-block) + suppression
+				if !WithinToleranceFloat64(want, hand.info.CritCap, 1e-9) {
+					t.Errorf("%s: crit cap %v, want %v", hand.name, hand.info.CritCap, want)
+				}
+				if !WithinToleranceFloat64(sheetCrit-want, hand.info.Delta, 1e-9) {
+					t.Errorf("%s: delta %v, want the sheet's crit less the cap, %v", hand.name, hand.info.Delta, sheetCrit-want)
+				}
+				if !WithinToleranceFloat64(hand.info.Suppression, suppression, 1e-9) {
+					t.Errorf("%s: the cap counts %v suppression, want the level's plus the target's reduced crit taken, %v", hand.name, hand.info.Suppression, suppression)
+				}
+			}
+			if tc.offHand != 0 && WithinToleranceFloat64(playerStats.MeleeCritCap.CritCap, playerStats.OffHandMeleeCritCap.CritCap, 1e-9) {
+				t.Errorf("both hands have the crit cap %v, want the off hand's hit in its own alone", playerStats.MeleeCritCap.CritCap)
 			}
 		})
 	}
@@ -377,11 +403,11 @@ func TestSheetHasNoMeleeCritCapWithoutMainHandAuto(t *testing.T) {
 	raid := weaponTestRaid(proto.Race_RaceUndead, WeaponTestSlots(WeaponTestSwordID, 0, 0), nil)
 	sim := NewSim(&proto.RaidSimRequest{SimOptions: &proto.SimOptions{RandomSeed: 1}, Raid: raid, Encounter: weaponTestEncounter()}, simsignals.CreateSignals())
 	character := sim.Raid.Parties[0].Players[0].GetCharacter()
-	if character.meleeCritCapProto(0) == nil {
+	if character.meleeCritCapProto(character.AutoAttacks.MHAuto()) == nil {
 		t.Fatal("the character with a main-hand auto has no melee crit cap")
 	}
 	character.AutoAttacks.SetMHSpell(nil)
-	if info := character.meleeCritCapProto(0); info != nil {
+	if info := character.meleeCritCapProto(character.AutoAttacks.MHAuto()); info != nil {
 		t.Errorf("melee crit cap %v, want none without a main-hand auto", info)
 	}
 }

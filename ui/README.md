@@ -84,8 +84,8 @@ ui/
                      chart-js-mock.ts helpers. A module under testing/sim/ imports neither
                      @features nor @ui-kit. alias @testing, for tests and stories only
   types/             ambient .d.ts (i18n-loader.d.ts, siml.d.ts)
-  index_template.html   the one spec page; tracking/ the analytics shim and the
-                        error reporting (Sentry)
+  index_template.html   the one spec page; tracking/ the analytics shim, and
+                        the error reporting and metrics (Sentry)
   canonical_classes.test.ts, no_class_hooks.test.ts, no_raw_controls.test.ts,
   no_testid_wrappers.test.ts, class_hook_allowlist.json,
   retired_class_names.json   the tree-wide gates and their data (STYLING.md §7)

@@ -52,26 +52,35 @@ func TestClassRestrictedItemsCarryTheirAllowlist(t *testing.T) {
 	}
 }
 
+// The player in a sim, wearing one item.
+func wearing(player *proto.Player, slot proto.ItemSlot, itemID int32) *core.Character {
+	items := make([]*proto.ItemSpec, slot+1)
+	for i := range items {
+		items[i] = &proto.ItemSpec{}
+	}
+	items[slot] = &proto.ItemSpec{Id: itemID}
+	player.Name = "Tester"
+	player.Race = proto.Race_RaceHuman
+	player.Equipment = &proto.EquipmentSpec{Items: items}
+
+	sim := core.NewSim(&proto.RaidSimRequest{
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}},
+		Encounter:  STEncounter,
+	}, simsignals.CreateSignals())
+	return sim.Raid.Parties[0].Players[0].GetCharacter()
+}
+
+func warrior() *proto.Player {
+	return &proto.Player{Class: proto.Class_ClassWarrior, Spec: &proto.Player_DpsWarrior{
+		DpsWarrior: &proto.DpsWarrior{Options: &proto.DpsWarrior_Options{ClassOptions: &proto.WarriorOptions{}}}}}
+}
+
 // Gri'lek's Charm of Valor 19952 may only be used by a paladin.
 func TestClassRestrictedOnUseRegistersOnlyForItsClass(t *testing.T) {
 	const charmID int32 = 19952
-
 	onUseFor := func(player *proto.Player) *core.Spell {
-		items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotTrinket1+1)
-		for i := range items {
-			items[i] = &proto.ItemSpec{}
-		}
-		items[proto.ItemSlot_ItemSlotTrinket1] = &proto.ItemSpec{Id: charmID}
-		player.Name = "Charm Tester"
-		player.Race = proto.Race_RaceHuman
-		player.Equipment = &proto.EquipmentSpec{Items: items}
-
-		sim := core.NewSim(&proto.RaidSimRequest{
-			SimOptions: &proto.SimOptions{RandomSeed: 1},
-			Raid:       &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}},
-			Encounter:  STEncounter,
-		}, simsignals.CreateSignals())
-		return sim.Raid.Parties[0].Players[0].GetCharacter().GetSpell(core.ActionID{ItemID: charmID})
+		return wearing(player, proto.ItemSlot_ItemSlotTrinket1, charmID).GetSpell(core.ActionID{ItemID: charmID})
 	}
 
 	paladin := &proto.Player{Class: proto.Class_ClassPaladin, Spec: &proto.Player_RetributionPaladin{
@@ -79,11 +88,36 @@ func TestClassRestrictedOnUseRegistersOnlyForItsClass(t *testing.T) {
 	if onUseFor(paladin) == nil {
 		t.Errorf("a paladin wearing item %d has no on-use", charmID)
 	}
-
-	warrior := &proto.Player{Class: proto.Class_ClassWarrior, Spec: &proto.Player_DpsWarrior{
-		DpsWarrior: &proto.DpsWarrior{Options: &proto.DpsWarrior_Options{ClassOptions: &proto.WarriorOptions{}}}}}
-	if onUseFor(warrior) != nil {
+	if onUseFor(warrior()) != nil {
 		t.Errorf("a warrior wearing item %d has its on-use", charmID)
+	}
+}
+
+// Most relics state no class allowlist, and their effects read the class they are made for.
+func TestRelicOfAnotherClassHasNoEffect(t *testing.T) {
+	bare := wearing(warrior(), proto.ItemSlot_ItemSlotRanged, 0)
+	relics := 0
+	for _, item := range database.Load().Items {
+		switch item.RangedWeaponType {
+		case proto.RangedWeaponType_RangedWeaponTypeIdol, proto.RangedWeaponType_RangedWeaponTypeLibram, proto.RangedWeaponType_RangedWeaponTypeTotem:
+		default:
+			continue
+		}
+		relics++
+		t.Run(item.Name, func(t *testing.T) {
+			defer func() {
+				if err := recover(); err != nil {
+					t.Errorf("a warrior wearing item %d: %v", item.Id, err)
+				}
+			}()
+			worn := wearing(warrior(), proto.ItemSlot_ItemSlotRanged, item.Id)
+			if len(worn.GetAuras()) != len(bare.GetAuras()) || len(worn.Spellbook) != len(bare.Spellbook) {
+				t.Errorf("a warrior wearing item %d has its effect", item.Id)
+			}
+		})
+	}
+	if relics == 0 {
+		t.Error("the database holds no relic")
 	}
 }
 
@@ -127,7 +161,7 @@ func TestGearSetsHoldOnlyTheirClassItems(t *testing.T) {
 				continue
 			}
 			if !item.UsableBy(class) {
-				t.Errorf("%s: item %d %s may only be used by %v, not %v", file, item.ID, item.Name, item.ClassAllowlist, class)
+				t.Errorf("%s: %v cannot use item %d %s", file, class, item.ID, item.Name)
 			}
 		}
 	}

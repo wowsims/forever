@@ -215,7 +215,7 @@ func threatMultiplier(s *Spell) float64 {
 func Proc() SpellOpt {
 	return func(config *core.SpellConfig, _ *Spell) {
 		config.Flags |= core.SpellFlagPassiveSpell | core.SpellFlagNoOnCastComplete
-		config.Flags &^= core.SpellFlagAPL
+		config.Flags &^= core.SpellFlagAPL | core.SpellFlagInstantResetsSwing
 		config.Cast = core.CastConfig{}
 		config.CastRequirement = core.CastRequirement{}
 		config.ManaCost = core.ManaCostOptions{}
@@ -375,6 +375,9 @@ func rowFlags(s *Spell) core.SpellFlag {
 	}
 	if s.KeepsCombatTimers() {
 		flags |= core.SpellFlagKeepsSwingTimer
+	}
+	if s.InstantResetsCombatTimers() {
+		flags |= core.SpellFlagInstantResetsSwing
 	}
 	if s.NoActiveDefense() {
 		flags |= core.SpellFlagNoActiveDefense

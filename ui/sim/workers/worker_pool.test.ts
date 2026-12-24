@@ -8,6 +8,7 @@ import {
 	RaidSimResultCombinationCloseRequest,
 	SimOptions,
 } from '@generated/proto/api';
+import { metrics } from '@sentry/react';
 import type { WorkerReceiveMessage, WorkerSendMessage } from '@worker/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -162,6 +163,7 @@ describe('WorkerPool on a worker that crashes', () => {
 			message.msg === 'raidSimAsync' && !FakeWorker.answerRaidSims
 				? ({ msg: 'raidSimAsync', id: message.id, outputData: new Uint8Array() } as WorkerSendMessage)
 				: undefined;
+		const count = vi.spyOn(metrics, 'count');
 		const pool = new WorkerPool(1);
 		const raidSim = pool.raidSimAsync(request('crashed'), noop, signals);
 		await posted(0, 'raidSimAsync');
@@ -172,6 +174,7 @@ describe('WorkerPool on a worker that crashes', () => {
 		expect((await raidSim).iterationsDone).toBe(1);
 		expect(FakeWorker.instances[0].terminated).toBe(true);
 		expect(raidSimsPosted()).toEqual([1, 1]);
+		expect(count.mock.calls.map(([name]) => name)).toEqual(['sim.crash', 'sim.rerun']);
 	});
 
 	it('fails the sim when its second worker crashes too', async () => {

@@ -1359,6 +1359,10 @@
 				"label": "Immune to Bleeds",
 				"tooltip": "Whether this enemy is immune to bleeds, as many elementals and mechanical units are. The sim does not set this from the enemy's type."
 			},
+			"mounted": {
+				"label": "Mounted",
+				"tooltip": "Whether this enemy rides a mount. Spearing Strike deals double damage to a mounted enemy."
+			},
 			"can_crush": {
 				"label": "Can Crush",
 				"tooltip": "Whether this enemy can land Crushing Blows (150% damage) against players below its level. Enabled by default for level 73 targets."
@@ -1386,6 +1390,7 @@
 					"parry_haste": "Parry haste",
 					"can_crush": "Crushes",
 					"bleed_immune": "Bleed immune",
+					"mounted": "Mounted",
 					"dual_wield": "Dual wield",
 					"suppress_dodge": "Suppress dodge"
 				}
@@ -3190,6 +3195,8 @@
 				"versus": {
 					"header": "Versus {{target}}",
 					"tag_family": "{{target}} ({{family}})",
+					"tag_mounted": "{{target}}, mounted",
+					"tag_mounted_only": "Mounted",
 					"damage": "×{{multiplier}} damage",
 					"crit": "×{{multiplier}} crit damage",
 					"base": "×{{multiplier}} base damage",
@@ -4172,7 +4179,7 @@
 				"main": "MH",
 				"off": "OH"
 			},
-			"melee_crit_cap": "Melee Crit Cap",
+			"melee_crit_cap": "White hit crit cap",
 			"spell_piercing_too_low": "Spell Piercing first cancels the target's resistance. You need at least {{min}} beyond that before it adds bonus damage.",
 			"weapon_skill": "Weapon Skill",
 			"versus": {
@@ -4221,14 +4228,21 @@
 				"eWS": "eWS:"
 			},
 			"attack_table": {
-				"glancing": "Glancing:",
-				"suppression": "Suppression:",
-				"to_hit_cap": "To Hit Cap:",
-				"to_exp_cap": "To Exp Cap:",
-				"block": "Block:",
-				"spec_offsets": "Spec Offsets:",
-				"final_crit_cap": "Final Crit Cap:",
-				"can_raise_by": "Can Raise By:"
+				"description": "Crit above this cap does nothing for {{hand}} white hits. Abilities are not affected.",
+				"over_cap": "{{amount}} of your crit does nothing for {{hand}} white hits. Abilities are unaffected and still gain from your crit.",
+				"main_hand": "main hand",
+				"off_hand": "off hand",
+				"both_hands": "main and off hand",
+				"white_hits": "White hits",
+				"glancing": "Glancing",
+				"miss": "Miss",
+				"dodge_parry": "Dodge and parry",
+				"block": "Block",
+				"proc_crit": "Crit from procs",
+				"suppression": "Suppression",
+				"cap": "Cap",
+				"your_crit": "Your crit",
+				"can_raise_by": "Hit and expertise raise this cap, by up to {{amount}}."
 			},
 			"crit_cap": {
 				"exact": "Exact",

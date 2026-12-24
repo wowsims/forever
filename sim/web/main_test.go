@@ -212,7 +212,7 @@ func TestUnpolledAsyncRunIsAborted(t *testing.T) {
 			SimOptions: &proto.SimOptions{Iterations: 100000000, IsTest: true, RandomSeed: 1},
 		}, reporter, requestId)
 		simProgress := testServer.addNewSim()
-		simProgress.request = func() googleProto.Message { return nil }
+		simProgress.ended = func(*proto.ErrorOutcome, int32) {}
 		done := make(chan struct{})
 		go func() {
 			testServer.drainAsync(simProgress, reporter, requestId, pollTimeout)

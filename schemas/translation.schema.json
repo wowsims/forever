@@ -4782,6 +4782,19 @@
 							"additionalProperties": false,
 							"required": ["label", "tooltip"]
 						},
+						"mounted": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
+						},
 						"can_crush": {
 							"type": "object",
 							"properties": {
@@ -4866,6 +4879,9 @@
 										"bleed_immune": {
 											"type": "string"
 										},
+										"mounted": {
+											"type": "string"
+										},
 										"dual_wield": {
 											"type": "string"
 										},
@@ -4874,7 +4890,7 @@
 										}
 									},
 									"additionalProperties": false,
-									"required": ["parry_haste", "can_crush", "bleed_immune", "dual_wield", "suppress_dodge"]
+									"required": ["parry_haste", "can_crush", "bleed_immune", "mounted", "dual_wield", "suppress_dodge"]
 								}
 							},
 							"additionalProperties": false,
@@ -4917,6 +4933,7 @@
 						"dual_wield_penalty",
 						"parry_haste",
 						"bleed_immune",
+						"mounted",
 						"can_crush",
 						"spell_school",
 						"damage_spread",
@@ -11278,6 +11295,12 @@
 										"tag_family": {
 											"type": "string"
 										},
+										"tag_mounted": {
+											"type": "string"
+										},
+										"tag_mounted_only": {
+											"type": "string"
+										},
 										"damage": {
 											"type": "string"
 										},
@@ -11301,7 +11324,19 @@
 										}
 									},
 									"additionalProperties": false,
-									"required": ["header", "tag_family", "damage", "crit", "base", "crit_chance", "proc_chance", "proc_only", "stat"]
+									"required": [
+										"header",
+										"tag_family",
+										"tag_mounted",
+										"tag_mounted_only",
+										"damage",
+										"crit",
+										"base",
+										"crit_chance",
+										"proc_chance",
+										"proc_only",
+										"stat"
+									]
 								}
 							},
 							"additionalProperties": false,
@@ -14440,25 +14475,46 @@
 						"attack_table": {
 							"type": "object",
 							"properties": {
+								"description": {
+									"type": "string"
+								},
+								"over_cap": {
+									"type": "string"
+								},
+								"main_hand": {
+									"type": "string"
+								},
+								"off_hand": {
+									"type": "string"
+								},
+								"both_hands": {
+									"type": "string"
+								},
+								"white_hits": {
+									"type": "string"
+								},
 								"glancing": {
 									"type": "string"
 								},
-								"suppression": {
+								"miss": {
 									"type": "string"
 								},
-								"to_hit_cap": {
-									"type": "string"
-								},
-								"to_exp_cap": {
+								"dodge_parry": {
 									"type": "string"
 								},
 								"block": {
 									"type": "string"
 								},
-								"spec_offsets": {
+								"proc_crit": {
 									"type": "string"
 								},
-								"final_crit_cap": {
+								"suppression": {
+									"type": "string"
+								},
+								"cap": {
+									"type": "string"
+								},
+								"your_crit": {
 									"type": "string"
 								},
 								"can_raise_by": {
@@ -14466,7 +14522,23 @@
 								}
 							},
 							"additionalProperties": false,
-							"required": ["glancing", "suppression", "to_hit_cap", "to_exp_cap", "block", "spec_offsets", "final_crit_cap", "can_raise_by"]
+							"required": [
+								"description",
+								"over_cap",
+								"main_hand",
+								"off_hand",
+								"both_hands",
+								"white_hits",
+								"glancing",
+								"miss",
+								"dodge_parry",
+								"block",
+								"proc_crit",
+								"suppression",
+								"cap",
+								"your_crit",
+								"can_raise_by"
+							]
 						},
 						"crit_cap": {
 							"type": "object",

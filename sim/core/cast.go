@@ -20,7 +20,7 @@ type Hardcast struct {
 	CanMove     bool
 	IsChanneled bool
 	Pushback    bool
-	ResetsSwing bool // The melee swing waits out the cast, then starts a full swing when it completes.
+	ResetsSwing bool // The melee swing waits out the cast and restarts when it completes.
 	CastTime    time.Duration
 	start       time.Duration // When the cast began; a hit before then does not push it back.
 	spell       *Spell        // The spell being cast, whose cooldowns start when it lands.
@@ -129,7 +129,7 @@ func (spell *Spell) makeCastFunc(config CastConfig) CastSuccessFunc {
 		}
 
 		if spell.Unit.Hardcast.ResetsSwing {
-			spell.Unit.AutoAttacks.StopMeleeUntil(sim, sim.CurrentTime)
+			spell.Unit.AutoAttacks.restartMeleeSwings(sim)
 		}
 
 		if spell.Cost != nil {
@@ -291,7 +291,10 @@ func (spell *Spell) makeCastFunc(config CastConfig) CastSuccessFunc {
 			return true
 		}
 
-		// An instant cast leaves the swing timer running (EV-0037).
+		if spell.Flags.Matches(SpellFlagInstantResetsSwing) {
+			spell.Unit.AutoAttacks.restartMeleeSwings(sim)
+		}
+
 		if sim.Log != nil && !spell.Flags.Matches(SpellFlagNoLogs) {
 			spell.Unit.Log(sim, "Casting %s (Cost = %0.03f, Cast Time = %s, GCD = %s, Effective Time = %s)%s",
 				spell.ActionID, max(0, spell.CurCast.Cost), spell.CurCast.CastTime, max(0, spell.CurCast.GCDTime()), spell.CurCast.EffectiveTime(), spell.aplEntrySuffix())
@@ -386,6 +389,10 @@ func (spell *Spell) makeCastFuncSimple() CastSuccessFunc {
 
 		if unshift {
 			spell.Unit.AutoUnshift(sim)
+		}
+
+		if spell.Flags.Matches(SpellFlagInstantResetsSwing) {
+			spell.Unit.AutoAttacks.restartMeleeSwings(sim)
 		}
 
 		if sim.Log != nil && !spell.Flags.Matches(SpellFlagNoLogs) {

@@ -217,29 +217,30 @@ func wantCastTimeRate(t *testing.T, name string, rowID int32, castTime time.Dura
 func TestSwingAndCastSetProcsPriceASwingOnItsWeaponAndACastOnItsTime(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
+		class  proto.Class
 		row    int32
 		pieces map[proto.ItemSlot]int32
 	}{
-		{"Lightforge Armor 5P", 450625, map[proto.ItemSlot]int32{
+		{"Lightforge Armor 5P", proto.Class_ClassPaladin, 450625, map[proto.ItemSlot]int32{
 			proto.ItemSlot_ItemSlotHead: 16727, proto.ItemSlot_ItemSlotShoulder: 16729, proto.ItemSlot_ItemSlotChest: 16726,
 			proto.ItemSlot_ItemSlotWrist: 16722, proto.ItemSlot_ItemSlotHands: 16724, proto.ItemSlot_ItemSlotMainHand: northernShortsword,
 		}},
-		{"Soulforge Armor 4P", 450625, map[proto.ItemSlot]int32{
+		{"Soulforge Armor 4P", proto.Class_ClassPaladin, 450625, map[proto.ItemSlot]int32{
 			proto.ItemSlot_ItemSlotShoulder: 226969, proto.ItemSlot_ItemSlotWrist: 226970, proto.ItemSlot_ItemSlotWaist: 226971,
 			proto.ItemSlot_ItemSlotLegs: 226972, proto.ItemSlot_ItemSlotMainHand: northernShortsword,
 		}},
-		{"The Elements 5P", 450626, map[proto.ItemSlot]int32{
+		{"The Elements 5P", proto.Class_ClassShaman, 450626, map[proto.ItemSlot]int32{
 			proto.ItemSlot_ItemSlotHead: 16667, proto.ItemSlot_ItemSlotShoulder: 16669, proto.ItemSlot_ItemSlotChest: 16666,
 			proto.ItemSlot_ItemSlotWrist: 16671, proto.ItemSlot_ItemSlotHands: 16672, proto.ItemSlot_ItemSlotMainHand: northernShortsword,
 		}},
-		{"The Five Thunders 4P", 450626, map[proto.ItemSlot]int32{
+		{"The Five Thunders 4P", proto.Class_ClassShaman, 450626, map[proto.ItemSlot]int32{
 			proto.ItemSlot_ItemSlotShoulder: 227003, proto.ItemSlot_ItemSlotWrist: 227001, proto.ItemSlot_ItemSlotWaist: 227008,
 			proto.ItemSlot_ItemSlotLegs: 227005, proto.ItemSlot_ItemSlotMainHand: northernShortsword,
 		}},
 	} {
 		row := spelldata.MustFind(tc.row)
 		// The warrior stand-in swings its main hand, which a healer's stand-in does not.
-		sim, wearer := itemWearerWithEquipment(t, proto.Class_ClassWarrior, setPieces(tc.pieces))
+		sim, wearer := wearing(t, tc.class, &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{}}, tc.pieces)
 		proc := wearer.GetAura(tc.name)
 		buff := wearer.GetAuraByID(core.ActionID{SpellID: row.FiredSpell().ID})
 		if proc == nil || proc.Dpm == nil || buff == nil || row.RPPM <= 0 {
