@@ -10,7 +10,7 @@
 - Date: not recorded
 - Pull request: #592, whose body is empty; the readings are in its commits 81651da664 and b89878e6f9
 - Later count: the crit, §Count of the 2026-11-25 to 2026-11-26 reports
-- Later count: the hit and the expertise, §Count of the 2026-12-08 to 2026-12-24 reports: hawk and tamed pet swings
+- Later count: the hit and the expertise, §Count of the 2026-12-08 to 2026-12-24 reports
 
 ## Level 30
 
@@ -24,18 +24,11 @@ before armor was 3.3 to 6.7 plus 0.0179 a point of the owner's ranged attack pow
 
 ## Hit
 
-1% hit took a hawk from 1 miss in 32 swings to none in 515 against a target 8 levels below it.
-
-The owner's hit takes a hawk's misses down as it takes the tamed pet's, one point a point of hit. It leaves a hawk's
-dodges and parries, as it leaves the tamed pet's.
-
-- Count: §Count of the 2026-12-08 to 2026-12-24 reports: hawk and tamed pet swings
+- Count: §Count of the 2026-12-08 to 2026-12-24 reports
 
 ## Expertise
 
-The owner's expertise takes dodges off a hawk's swings as it takes them off the tamed pet's.
-
-- Count: §Count of the 2026-12-08 to 2026-12-24 reports: hawk and tamed pet swings
+- Count: §Count of the 2026-12-08 to 2026-12-24 reports
 
 ## Count of the 2026-11-25 to 2026-11-26 reports
 
@@ -142,13 +135,12 @@ yZaNF3DG9bQRXph2, yaw819pZgLBxrGTz, ygtVvKPNGAQhBxq3, yhXdzvAYGjfwtgNa, yqCabnrP
 yravfwPhCTXWFGJg, z7gjr82BtZCmLQvX, zATdNgKZC1kGDqtJ, zNMDVR1d3kfGCpw7, zQPHjYRkd9BDCZq6, zRTpHGjQXB6kKwb1,
 zWFnYbDkx8dM3yLw, zXNTDmVdxPwLyKQY, zZ3nJWaCgydYb21N, zaNyk8w97ZvWtQcj, zkQvK71XcYpjtmV8
 
-## Count of the 2026-12-08 to 2026-12-24 reports: hawk and tamed pet swings
+## Count of the 2026-12-08 to 2026-12-24 reports
 
 - Sources: public reports on forever.warcraftlogs.com, the 1,430 that start between 2026-12-08 21:17 and 2026-12-24
-  00:42 UTC and hold a level 60 hunter with a hawk, listed under §Reports since 2026-12-08: dungeon reports (zone 3000)
-  up to 2026-12-11 and raid reports (zones 3001 to 3006) from 2026-12-17 05:00 UTC
-- Game build: 1.60.1.71346 to 1.60.1.71619, after the 2026-12-08 hotfix; the raid reports from 2026-12-23 01:15 UTC
-  after hotfix push 115243; whether each player relogged is not recorded
+  00:42 UTC and hold a level 60 hunter with a hawk, listed under §Reports since 2026-12-08: 126 dungeon reports (zone 3000) up to 2026-12-10 10:26 UTC and 1,304 raid reports (zones 3001 to 3003, 3005 and 3006) from 2026-12-17 08:06 UTC
+- Game build: 1.60.1.71309 to 1.60.1.71619 by report date, after the hotfix of 2026-12-08 at about 21:00 UTC; the raid
+  reports from 2026-12-23 01:15 UTC after hotfix push 115243; whether each player relogged is not recorded
 - Date: 2026-12-08 to 2026-12-24
 - Pull request: #1809
 
@@ -156,8 +148,8 @@ Count every white swing of a hawk or the tamed pet of a level 60 hunter: landed,
 hunter's level as its talent points plus 9. Take its hit as the hit rating of the gear its combatantinfo lists, 10
 rating to the point, plus a point a rank of Surefooted. Take its expertise the same way from the expertise rating.
 Enchants and scopes do not show, so both are estimates. Read a target's level from raw logs, or fit it from hawk and
-pet glancing. Count a report uploaded twice once, and a hunter in two reports that overlap in time once. Leave out the
-reports that start from 18:00 to 21:00 UTC on 2026-12-08, while the hotfix reached the realms.
+pet glancing. Count a report uploaded twice once, and a hunter in two reports that overlap in time once. Start the count at
+21:00 UTC on 2026-12-08, once the hotfix had reached the realms.
 
 The first table holds hunters without expertise by their hit, floored to a whole point:
 
@@ -182,11 +174,12 @@ The first table holds hunters without expertise by their hit, floored to a whole
 | 3 above      | 4         |        213 |     157,496 | 1.32%       | 4.89%       | 1.40%        |          240,071 | 1.40%            | 5.08%            | 0.98%             |
 | 3 above      | 5 or more |       1386 |   1,380,810 | 0.22%       | 5.00%       | 1.53%        |        2,010,461 | 0.33%            | 5.03%            | 1.05%             |
 
-- Misses: the owner's hit takes them off both alike. A fit of miss = B - k × hit, by binomial likelihood over owners
-  with 3.5 hit or less, reads k = 1.05 for the tamed pet and 1.25 for a hawk against raid targets 3 levels above (142,256
-  and 97,646 swings). k = 2 loses by 70 and 33 in log likelihood. The other target bands and the dungeon reports read k
-  = 0.6 to 1.2.
-- Dodges: they do not move with hit, about 3%, 5% and 5% against the three bands for both.
+- Misses: the owner's hit takes them off both alike. Fit miss = B - k × hit by binomial likelihood, where B is the miss
+  at no hit and k the points a point of hit takes off. Over owners with 3.5 hit or less, raid targets 3 levels above read
+  k = 1.05 for the tamed pet (142,256 swings) and 1.25 for a hawk (97,646 swings). There k = 2 loses by 70 and 33 in log
+  likelihood. The other target bands and the dungeon reports read k from 0.6 to 1.2.
+- Dodges: against targets above the hunter they do not move with hit, about 5% for both. Against targets at or below it
+  both read 3.5 to 4.4% at 0 to 2 hit and 2.9 to 3.3% at 3 or more. The count does not explain that fall.
 - Parries: they do not move with hit. Against targets 3 levels above, a hawk is parried in about 1.5% of its swings and
   the tamed pet in about 1.05%. The count does not explain that difference.
 
@@ -196,14 +189,16 @@ The second table holds raid swings of hunters with 4 or more hit, by their exper
 | ------------ | --------------- | ---------: | ----------: | ----------- | ------------ | ---------------: | ---------------- | ----------------- |
 | 1 to 2 above | 0               |       1341 |     569,602 | 4.94%       | 0.82%        |        1,196,481 | 4.94%            | 0.62%             |
 | 1 to 2 above | 0.5 to 1        |        141 |      62,647 | 4.18%       | 0.73%        |           98,331 | 4.24%            | 0.53%             |
-| 1 to 2 above | 1.5 to 2        |         48 |      24,043 | 3.85%       | 0.64%        |           40,886 | 3.79%            | 0.43%             |
+| 1 to 2 above | over 1 to 2     |         48 |      24,043 | 3.85%       | 0.64%        |           40,886 | 3.79%            | 0.43%             |
 | 1 to 2 above | over 2          |          3 |       2,691 | 1.78%       | 0.26%        |            4,559 | 1.32%            | 0.29%             |
 | 3 above      | 0               |       1553 |   1,518,374 | 4.99%       | 1.52%        |        2,214,616 | 5.03%            | 1.05%             |
 | 3 above      | 0.5 to 1        |        147 |     148,539 | 4.26%       | 1.45%        |          175,442 | 4.25%            | 0.85%             |
-| 3 above      | 1.5 to 2        |         57 |      62,754 | 4.00%       | 1.41%        |           85,047 | 3.92%            | 0.88%             |
+| 3 above      | over 1 to 2     |         57 |      62,754 | 4.00%       | 1.41%        |           85,047 | 3.92%            | 0.88%             |
 | 3 above      | over 2          |          3 |       6,055 | 2.53%       | 1.35%        |            7,611 | 2.26%            | 0.87%             |
 
-- Expertise: it takes dodges off a hawk and the tamed pet alike, 0.7 to 1.1 points at 0.5 to 2 expertise.
+- Expertise: it takes dodges off a hawk and the tamed pet alike, roughly a point a point. The rows from 0.5 to 1 read 0.7
+  to 0.8 points less, those over 1 to 2 (1.1 expertise in most of their swings) 1.0 to 1.2 less, and those over 2 (3
+  characters at 2.5 and 2.6) 2.5 to 3.6 less.
 
 ### Reports since 2026-12-08
 
