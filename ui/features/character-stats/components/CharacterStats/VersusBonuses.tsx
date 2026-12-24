@@ -22,10 +22,11 @@ import type { Consumable } from '@generated/proto/db';
 import i18n from '@i18n/config';
 import { useSim } from '@sim/context/SimHostContext';
 import { useActionId } from '@sim/hooks/useActionId';
+import { useEncounterAreaTypes, useEncounterStore } from '@sim/hooks/useEncounterStore';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { ActionId } from '@sim/proto/action_id';
 import { unitStatAmounts } from '@sim/proto/stats';
-import { encounterAreaTypes, isTerrain } from '@sim/raid/encounter';
+import { isTerrain } from '@sim/raid/encounter';
 import { AccordionItem } from '@ui-kit/Accordion';
 import { Button } from '@ui-kit/Button';
 import { GameIcon } from '@ui-kit/GameIcon';
@@ -34,8 +35,6 @@ import { PillButton } from '@ui-kit/Pill';
 import { Table, TableCell, TableHeaderCell, TableRow } from '@ui-kit/Table';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import { useId, useMemo, useState } from 'react';
-import { useStore } from 'zustand';
-import { useShallow } from 'zustand/react/shallow';
 
 export type VersusBonusSet = Pick<PlayerStats, 'mobTypeBonuses' | 'areaStats' | 'versusEffects'>;
 
@@ -278,12 +277,9 @@ export const VersusBonusesView = (props: VersusBonusesViewProps) => {
 
 export const VersusBonuses = () => {
 	const sim = useSim();
-	const targets = useStore(sim.store, state => state.encounter.targets);
-	const areaTypes = useStore(
-		sim.store,
-		useShallow(state => encounterAreaTypes(state.encounter)),
-	);
-	const zoneId = useStore(sim.store, state => state.encounter.zoneId);
+	const targets = useEncounterStore('targets');
+	const areaTypes = useEncounterAreaTypes();
+	const zoneId = useEncounterStore('zoneId');
 	const bonuses = usePlayerStore('currentStats');
 	const consumes = usePlayerStore('consumables');
 	const consumables = useMemo(() => zoneConsumables(consumes, sim.db), [consumes, sim.db]);

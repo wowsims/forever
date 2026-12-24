@@ -310,17 +310,18 @@ func TestRaimentsOfConvictionAddSpellDamageAgainstUndead(t *testing.T) {
 func TestCasterTierOneFourPieceAddsOnlySpellDamageAgainstElementals(t *testing.T) {
 	for _, set := range []struct {
 		name  string
+		class proto.Class
 		bonus int32
 		worn  map[proto.ItemSlot]int32
 	}{
-		{"Manaflare Regalia", 1301079, map[proto.ItemSlot]int32{
+		{"Manaflare Regalia", proto.Class_ClassMage, 1301079, map[proto.ItemSlot]int32{
 			proto.ItemSlot_ItemSlotShoulder: 273906, proto.ItemSlot_ItemSlotHands: 273905,
 			proto.ItemSlot_ItemSlotLegs: 273904, proto.ItemSlot_ItemSlotFeet: 273907}},
-		{"The Spiritcaller's Storm", 1301092, map[proto.ItemSlot]int32{
+		{"The Spiritcaller's Storm", proto.Class_ClassShaman, 1301092, map[proto.ItemSlot]int32{
 			proto.ItemSlot_ItemSlotShoulder: 276540, proto.ItemSlot_ItemSlotHands: 276539,
 			proto.ItemSlot_ItemSlotLegs: 276538, proto.ItemSlot_ItemSlotFeet: 276541}},
 	} {
-		sim, wearer := itemWearerAgainst(t, proto.Class_ClassShaman, setPieces(set.worn),
+		sim, wearer := itemWearerAgainst(t, set.class, setPieces(set.worn),
 			&proto.Target{Name: "elemental", Level: 60, MobType: proto.MobType_MobTypeElemental})
 		versus := wearer.AttackTables[sim.Encounter.ActiveTargetUnits[0].UnitIndex].VersusStats
 		want := spelldata.MustFind(set.bonus).EffectN(1).BaseValue()

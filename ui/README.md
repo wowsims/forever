@@ -66,8 +66,10 @@ ui/
                      STYLING.md. No SCSS and no Bootstrap anywhere in ui/
   index.html          the landing page, a React tree mounted by app/landing_entry.tsx on #root.
                      Its components are in app/landing/
-  shared/            two browser helpers: page_boot.ts, pointer.ts (DOM helpers a component
-                     reaches for are ui-kit/utils/dom.ts)
+  shared/            browser helpers: page_boot.ts, translated_text.ts (keeps React working on a
+                     page the browser translates), MissingPageFile.tsx (stands in for a page file that failed
+                     to load), pointer.ts (DOM helpers a component reaches for
+                     are ui-kit/utils/dom.ts)
   design-system/     the twelve Storybook docs pages (*.mdx: colours, spacing, typography, spec
                      themes, state hooks, …), tokens/ (parsers that read the theme CSS) and
                      components/ (the tables and swatches the pages render)
@@ -82,8 +84,8 @@ ui/
                      chart-js-mock.ts helpers. A module under testing/sim/ imports neither
                      @features nor @ui-kit. alias @testing, for tests and stories only
   types/             ambient .d.ts (i18n-loader.d.ts, siml.d.ts)
-  index_template.html   the one spec page; tracking/ the analytics shim and the
-                        error reporting (Sentry)
+  index_template.html   the one spec page; tracking/ the analytics shim, and
+                        the error reporting and metrics (Sentry)
   canonical_classes.test.ts, no_class_hooks.test.ts, no_raw_controls.test.ts,
   no_testid_wrappers.test.ts, class_hook_allowlist.json,
   retired_class_names.json   the tree-wide gates and their data (STYLING.md §7)

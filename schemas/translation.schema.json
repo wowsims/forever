@@ -1853,6 +1853,9 @@
 					"additionalProperties": false,
 					"required": ["title", "message", "reload_button"]
 				},
+				"missing_page_file": {
+					"type": "string"
+				},
 				"crash_modal": {
 					"type": "object",
 					"properties": {
@@ -1976,6 +1979,7 @@
 				"basic_bis_disclaimer",
 				"notice_native_download",
 				"new_build",
+				"missing_page_file",
 				"crash_modal",
 				"unlaunched",
 				"notifications",
@@ -14262,25 +14266,46 @@
 						"attack_table": {
 							"type": "object",
 							"properties": {
+								"description": {
+									"type": "string"
+								},
+								"over_cap": {
+									"type": "string"
+								},
+								"main_hand": {
+									"type": "string"
+								},
+								"off_hand": {
+									"type": "string"
+								},
+								"both_hands": {
+									"type": "string"
+								},
+								"white_hits": {
+									"type": "string"
+								},
 								"glancing": {
 									"type": "string"
 								},
-								"suppression": {
+								"miss": {
 									"type": "string"
 								},
-								"to_hit_cap": {
-									"type": "string"
-								},
-								"to_exp_cap": {
+								"dodge_parry": {
 									"type": "string"
 								},
 								"block": {
 									"type": "string"
 								},
-								"spec_offsets": {
+								"proc_crit": {
 									"type": "string"
 								},
-								"final_crit_cap": {
+								"suppression": {
+									"type": "string"
+								},
+								"cap": {
+									"type": "string"
+								},
+								"your_crit": {
 									"type": "string"
 								},
 								"can_raise_by": {
@@ -14288,7 +14313,23 @@
 								}
 							},
 							"additionalProperties": false,
-							"required": ["glancing", "suppression", "to_hit_cap", "to_exp_cap", "block", "spec_offsets", "final_crit_cap", "can_raise_by"]
+							"required": [
+								"description",
+								"over_cap",
+								"main_hand",
+								"off_hand",
+								"both_hands",
+								"white_hits",
+								"glancing",
+								"miss",
+								"dodge_parry",
+								"block",
+								"proc_crit",
+								"suppression",
+								"cap",
+								"your_crit",
+								"can_raise_by"
+							]
 						},
 						"crit_cap": {
 							"type": "object",

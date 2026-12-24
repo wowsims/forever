@@ -85,6 +85,29 @@ and `go run` send nothing. To send reports from them, set `VITE_SENTRY_DSN` for 
 server. A `make release` binary reports as the newest tag. The page inside a released binary asks the server's
 `/version` for its DSN first, so `DO_NOT_TRACK=1` turns both off.
 
+The report of a crashed sim has the setup attached. A page attaches `setup.json`, the setup on the page when the report
+was made. **Import > JSON** loads it. A binary attaches `request.json`, the request that crashed. For a Batch run it is
+the base request, without the candidates. If the file is a `RaidSimRequest`, `wowsimcli sim --infile` runs it.
+
+## Metrics
+
+Sentry charts these under **Explore > Metrics**:
+
+| Metric                | Attributes                    | What it is                                                                  |
+| --------------------- | ----------------------------- | --------------------------------------------------------------------------- |
+| `database.download`   | `file`, `cached`              | how long a file under `assets/database/` took; `cached`: the browser had it |
+| `database.ready`      |                               | page load start to a database the sim can use                               |
+| `sim.duration`        | `kind`, `outcome`             | a finished run of the page: Simulate, Batch, stat weights or stat sweep     |
+| `sim.speed`           |                               | iterations per second of a Simulate run                                     |
+| `sim.crash`           |                               | a sim worker that crashed                                                   |
+| `sim.rerun`           | `request`                     | a request a second worker answered after a crash                            |
+| `server.sim.duration` | `endpoint`, `spec`, `outcome` | a finished run of the downloaded sim's server, for its page or for a script |
+| `server.sim.speed`    | `endpoint`, `spec`            | iterations per second of a complete `/raidSim` or `/raidSimAsync`           |
+
+The page's metrics, and its spans and logs, carry `page` (`warrior/dps`) and `runtime` (`web` or `native`).
+One page load in twenty and one server metric in twenty is sent, so a count shows a twentieth of the runs. `sim.crash`
+and `sim.rerun` are always sent. `ui/tracking/metrics.ts` and `sim/errorreport/run.go` send them.
+
 ## Running real sims
 
 The Go host serves `dist/forever` from disk and answers the worker's sim requests natively, so stats, Simulate,

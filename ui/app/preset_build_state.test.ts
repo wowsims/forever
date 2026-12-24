@@ -64,6 +64,10 @@ describe('isBuildActive', () => {
 		expect(isBuildActive(swapBuild(swapWith(9449)), hostWithSwap(live))).toBe(false);
 	});
 
+	it('does not match a build without a swap set while item swap is on', () => {
+		expect(isBuildActive(build({ settings: { name: 'P1' } }), hostWithSwap(swapWith(15257)))).toBe(false);
+	});
+
 	it('does not match a build when its gear matches but its talents do not', () => {
 		const gear = EquipmentSpec.create({ items: [ItemSpec.create({ id: 1 })] });
 		const talents = SavedTalents.create({ talentsString: '1-2-3' });
@@ -72,6 +76,7 @@ describe('isBuildActive', () => {
 			player: {
 				getGear: () => ({ asSpec: () => gear }),
 				getTalentsString: () => '3-2-1',
+				itemSwapSettings: { getEnableItemSwap: () => false },
 			},
 		} as any;
 
@@ -88,6 +93,7 @@ describe('isBuildActive', () => {
 					adjustImbues: (consumes: ConsumesSpec) => ConsumesSpec.create({ ...consumes, mhImbueId: 2 }),
 				}),
 				itemSwapSettings: {
+					getEnableItemSwap: () => false,
 					getGear: () => ({
 						adjustSwapImbues: (consumes: ConsumesSpec) => ConsumesSpec.create({ ...consumes, ohImbueId: 2 }),
 					}),

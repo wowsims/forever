@@ -169,8 +169,8 @@ func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightReq
 	if swr.Player.BonusStats == nil {
 		swr.Player.BonusStats = &proto.UnitStats{}
 	}
-	if swr.Player.BonusStats.Stats == nil {
-		swr.Player.BonusStats.Stats = make([]float64, stats.ProtoStatsLen)
+	if len(swr.Player.BonusStats.Stats) < stats.ProtoStatsLen {
+		swr.Player.BonusStats.Stats = append(swr.Player.BonusStats.Stats, make([]float64, stats.ProtoStatsLen-len(swr.Player.BonusStats.Stats))...)
 	}
 	if len(swr.Player.BonusStats.PseudoStats) < stats.PseudoStatsLen {
 		swr.Player.BonusStats.PseudoStats = append(swr.Player.BonusStats.PseudoStats, make([]float64, stats.PseudoStatsLen-len(swr.Player.BonusStats.PseudoStats))...)

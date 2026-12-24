@@ -468,6 +468,11 @@ func (wa *WeaponAttack) swing(sim *Simulation) time.Duration {
 		// Need to check APL here to allow last-moment HS queue casts.
 		wa.unit.ReactToEvent(sim, false, false)
 
+		// That check may have restarted the swing.
+		if wa.swingAt > sim.CurrentTime {
+			return wa.swingAt
+		}
+
 		// Need to check this again in case the DoNextAction call swapped items.
 		if wa.replaceSwing != nil {
 			// Allow MH swing to be overridden for abilities like Heroic Strike.
@@ -1140,6 +1145,27 @@ func (aa *AutoAttacks) StopMeleeUntil(sim *Simulation, readyAt time.Duration) {
 	// A weaver out of melee range wakes when the reset swing comes ready.
 	if aa.meleeWeaveWakeup != nil {
 		aa.scheduleMeleeWeaveWakeup(sim)
+	}
+}
+
+// A cast that resets the swing timer starts a full main-hand swing and half an off-hand one, before
+// the pull too (EV-0334). No swing is due before the pull, where the off hand opens half a swing in.
+func (aa *AutoAttacks) restartMeleeSwings(sim *Simulation) {
+	if !aa.AutoSwingMelee {
+		return
+	}
+
+	ohSwingAt := sim.CurrentTime + aa.oh.curSwingDuration/2
+	if sim.CurrentTime < 0 && !aa.oh.enabled {
+		ohSwingAt = aa.oh.swingAt
+	}
+	aa.StopMeleeUntil(sim, sim.CurrentTime)
+	if sim.CurrentTime < 0 && !aa.mh.enabled {
+		aa.mh.swingAt = max(aa.mh.swingAt, 0)
+	}
+	if aa.IsDualWielding {
+		aa.oh.swingAt = ohSwingAt
+		sim.rescheduleWeaponAttack(aa.oh.swingAt)
 	}
 }
 

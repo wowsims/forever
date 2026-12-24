@@ -1377,9 +1377,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-InfernalLasso-219345"
  value: {
-  dps: 1103.50669
-  tps: 783.48975
-  hps: 49.66417
+  dps: 1105.05662
+  tps: 784.5902
+  hps: 49.47778
  }
 }
 dps_results: {

@@ -30,10 +30,11 @@ export const GEAR_OFFENSIVE_BIS = PresetUtils.makePresetGear('BiS', OffensiveBis
 	tooltip: 'Built for damage and threat at the cost of more damage taken.',
 });
 
+export const UmbrinothEncounter = umbrinothPresetEncounter();
 export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - P1', onyxiaEncounterProto(), ONYXIA_HEALING_MODEL);
 
 // Restore Defaults and a fresh session load the Umbrinoth encounter and its healing model.
-export const UmbrinothDefaultBuild = PresetUtils.makePresetBuild('Umbrinoth', { encounter: umbrinothPresetEncounter() });
+export const UmbrinothDefaultBuild = PresetUtils.makePresetBuild('Umbrinoth', { encounter: UmbrinothEncounter });
 
 export const DefaultTalents = PresetUtils.makePresetTalents('Default', Defaults.talents);
 
