@@ -20,3 +20,7 @@ export const MobTypeOnly: Story = {};
 export const WithFamily: Story = {
 	args: { versus: { ...UNDEAD_VERSUS, mobType: MobType.MobTypeHumanoid, creatureFamily: CreatureFamily.CreatureFamilyOrc } },
 };
+
+export const Mounted: Story = {
+	args: { versus: { ...UNDEAD_VERSUS, mobType: MobType.MobTypeHumanoid, mounted: true } },
+};

@@ -214,8 +214,9 @@ func (warrior *Warrior) registerMortalStrike() {
 
 var spearingStrikeRank = spellData.SpearingStrike.Highest()
 
-// The tooltip reads "deals $s2% weapon damage" and "an additional ${$s2*$s3}%" against Giants and
-// Dragonkin, and the effects share an aura and misc value, so both are taken by effect index.
+// The tooltip reads "deals $s2% weapon damage" and "an additional ${$s2*$s3}%" against Giants,
+// Dragonkin and mounted targets, and the effects share an aura and misc value, so both are taken by effect index.
+// The sim leaves out the tooltip's last case, a target with an active Physical absorb effect.
 var spearingStrikeWeaponShare = spearingStrikeRank.EffectN(2).Percent()
 var spearingStrikeGiantMultiplier = 1 + spearingStrikeRank.EffectN(3).Average()
 
@@ -229,7 +230,9 @@ func (warrior *Warrior) registerSpearingStrike() {
 	rageMetrics := warrior.NewRageMetrics(core.ActionID{SpellID: spearingStrikeRank.ID})
 
 	config := spelldata.SpellConfig(&warrior.Unit, spearingStrikeRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
-	config.VersusBonus = &core.VersusBonus{Multiplier: spearingStrikeGiantMultiplier, MobTypes: []proto.MobType{proto.MobType_MobTypeGiant, proto.MobType_MobTypeDragonkin}}
+	// An enemy that starts mounted takes the bonus from every strike: none ends it (EV-0335).
+	config.VersusBonus = &core.VersusBonus{Multiplier: spearingStrikeGiantMultiplier, Mounted: true,
+		MobTypes: []proto.MobType{proto.MobType_MobTypeGiant, proto.MobType_MobTypeDragonkin}}
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		warrior.AddRage(sim, rageGained, rageMetrics)
