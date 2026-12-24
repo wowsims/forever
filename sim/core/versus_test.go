@@ -42,3 +42,26 @@ func TestAFireElementalTakesTheBonusesAgainstElementals(t *testing.T) {
 		t.Errorf("Elemental Insight deals x%0.4f to a Fire Elemental with no mob type, want x1.05", got)
 	}
 }
+
+// A bonus against mounted targets reads the target's own setting, whatever its mob type, and a bonus that names only
+// mob types leaves a mounted target of another type alone.
+func TestAMountedTargetTakesTheBonusesThatNameIt(t *testing.T) {
+	giants := []proto.MobType{proto.MobType_MobTypeGiant}
+	namesMounted := &VersusBonus{MobTypes: giants, Mounted: true, Multiplier: 2}
+	namesGiants := &VersusBonus{MobTypes: giants, Multiplier: 2}
+	for _, c := range []struct {
+		name   string
+		target *proto.Target
+		bonus  *VersusBonus
+		want   float64
+	}{
+		{"mounted Humanoid", &proto.Target{MobType: proto.MobType_MobTypeHumanoid, Mounted: true}, namesMounted, 2},
+		{"Humanoid on foot", &proto.Target{MobType: proto.MobType_MobTypeHumanoid}, namesMounted, 1},
+		{"mounted Giant, once", &proto.Target{MobType: proto.MobType_MobTypeGiant, Mounted: true}, namesMounted, 2},
+		{"mounted Humanoid, no mounted bonus", &proto.Target{MobType: proto.MobType_MobTypeHumanoid, Mounted: true}, namesGiants, 1},
+	} {
+		if got := c.bonus.Against(&NewTarget(c.target, 0).Unit); got != c.want {
+			t.Errorf("%s: x%v, want x%v", c.name, got, c.want)
+		}
+	}
+}

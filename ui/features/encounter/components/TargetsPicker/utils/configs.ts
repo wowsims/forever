@@ -343,6 +343,16 @@ export const bleedImmuneConfig = (context: TargetFieldContext): BooleanPickerCon
 		},
 	});
 
+export const mountedConfig = (context: TargetFieldContext): BooleanPickerConfig<null> =>
+	booleanConfig(context, {
+		...targetFlag('mounted'),
+		name: 'mounted',
+		label: 'mounted',
+		set: (target, value) => {
+			target.mounted = value;
+		},
+	});
+
 export const spellSchoolConfig = ({ encounter, targetIndex, getTarget }: TargetFieldContext): ChoiceFieldConfig<null> => ({
 	id: targetId(targetIndex, 'spell-school'),
 	label: i18n.t('settings_tab.encounter.spell_school.label'),

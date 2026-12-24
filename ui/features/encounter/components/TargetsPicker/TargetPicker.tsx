@@ -23,6 +23,7 @@ import {
 	creatureFamilyConfig,
 	levelConfig,
 	mobTypeConfig,
+	mountedConfig,
 	npcConfig,
 	numberConfigs,
 	spellSchoolConfig,
@@ -37,7 +38,7 @@ export interface TargetPickerViewProps {
 	identity: ReactNode;
 	/** The target's own input fields, under the identity fields. */
 	inputs?: ReactNode;
-	/** Immune to Bleeds and the target's own Bool inputs. */
+	/** Immune to Bleeds, Mounted and the target's own Bool inputs. */
 	identityFlags: ReactNode;
 	/** Health, armor and, in a threat sim, block value. */
 	defenses: ReactNode;
@@ -109,6 +110,7 @@ export const TargetPicker = ({ encounter, targetIndex }: TargetPickerProps) => {
 	const numbers = useMemo(() => numberConfigs(context), [context]);
 	const booleans = useMemo(() => booleanConfigs(context), [context]);
 	const bleedImmune = useMemo(() => bleedImmuneConfig(context), [context]);
+	const mounted = useMemo(() => mountedConfig(context), [context]);
 	const spellSchool = useMemo(() => spellSchoolConfig(context), [context]);
 	const inputs = useShownTargetInputs(encounter, targetIndex);
 
@@ -136,6 +138,7 @@ export const TargetPicker = ({ encounter, targetIndex }: TargetPickerProps) => {
 			identityFlags={
 				<>
 					<ConnectedBooleanPicker modObject={null} config={bleedImmune} />
+					<ConnectedBooleanPicker modObject={null} config={mounted} />
 					<TargetInputsPicker encounter={encounter} targetIndex={targetIndex} inputs={inputs.flags} />
 				</>
 			}
