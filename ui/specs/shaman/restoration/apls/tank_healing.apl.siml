@@ -1,0 +1,10 @@
+siml 1
+spec restoration_shaman
+use "healing_common.apl.siml"
+
+// The Tank healing assignment heals one target dummy, the tank. Chain Heal finds no other target to jump to, so
+// Healing Wave fills the casts between Riptides.
+priority:
+  group "Upkeep"
+  cast healing_wave_rank10 on random_friendly_target if paced(healing_wave_rank10)
+  wait 500ms

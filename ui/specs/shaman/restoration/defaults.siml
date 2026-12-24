@@ -1,0 +1,56 @@
+siml 1
+spec restoration_shaman
+talents "--5533523315513151"
+use "gear_sets/preraid.gear.siml"
+use "apls/raid_healing.apl.siml"
+
+settings:
+  race tauren
+  profession1 leatherworking
+  profession2 enchanting
+  reaction_time 100ms
+  distance_from_target 20
+  healing_settings(assignment=raid_healing, group_size=10)
+
+consumables:
+  food sunny_tea
+  conjured demonic_rune
+  mh_imbue lesser_mana_oil
+  elixir elixir_of_the_grizzly,
+      elixir_of_cunning,
+      elixir_of_the_owl,
+      elixir_of_sages,
+      greater_mageblood_elixir,
+      greater_clerics_elixir
+  resource_pot major_mana_potion
+
+buffs:
+  greater_blessing_of_kings
+  greater_blessing_of_wisdom 1
+  greater_blessing_of_light
+
+party_buffs: mana_spring_totem
+
+raid_buffs:
+  arcane_intellect, prayer_of_spirit, mark_of_the_wild, power_word_fortitude
+  target_dummies 9
+
+debuffs:
+
+sim: iterations 1000
+
+encounter:
+  duration 180
+  duration_variation 5
+  execute_proportion_20 0.2
+  execute_proportion_35 0.35
+  targets(id=31146,
+      name="Raid Target",
+      level=63,
+      mob_type=mechanical,
+      stats(attack_power=320, block_value=54, armor=3731, health=1299000),
+      min_base_damage=2601,
+      damage_spread=0.5,
+      swing_speed=2,
+      parry_haste,
+      can_crush)
