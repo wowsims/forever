@@ -267,8 +267,8 @@ func browserBlock(lane int32, result *proto.RaidSimResult) *proto.RoundBlock {
 		return &proto.DistributionMetrics{AllValues: metric.AllValues}
 	}
 	return &proto.RoundBlock{Lane: lane, Player: &proto.UnitMetrics{
-		Dps: values(player.Dps), Hps: values(player.Hps), Threat: values(player.Threat), Dtps: values(player.Dtps), Tmi: values(player.Tmi),
-		ChanceOfDeath: player.ChanceOfDeath,
+		Dps: values(player.Dps), EffectiveHps: values(player.EffectiveHps), Threat: values(player.Threat),
+		Dtps: values(player.Dtps), Tmi: values(player.Tmi), ChanceOfDeath: player.ChanceOfDeath,
 	}}
 }
 
@@ -627,7 +627,10 @@ func TestRoundDecideReplaysTheNativeRun(t *testing.T) {
 	decideRule := &proto.RoundRule{MaxIterations: request.SimOptions.Iterations, Sim: request.SimOptions.Precision}
 	var state *proto.RoundState
 	for round, player := range rule.players {
-		sent := &proto.UnitMetrics{Dps: player.Dps, Hps: player.Hps, Threat: player.Threat, Dtps: player.Dtps, Tmi: player.Tmi, ChanceOfDeath: player.ChanceOfDeath}
+		sent := &proto.UnitMetrics{
+			Dps: player.Dps, Hps: player.Hps, EffectiveHps: player.EffectiveHps, Threat: player.Threat, Dtps: player.Dtps, Tmi: player.Tmi,
+			ChanceOfDeath: player.ChanceOfDeath,
+		}
 		got := core.RoundDecide(&proto.RoundDecideRequest{
 			Rule:   decideRule,
 			State:  state,
@@ -966,8 +969,8 @@ func TestStatWeightsTankPresimsEachLane(t *testing.T) {
 	}
 
 	runValues := func(run *proto.RaidSimResult) []*proto.DistributionMetrics {
-		player := run.RaidMetrics.Parties[0].Players[0]
-		return []*proto.DistributionMetrics{player.Dps, player.Hps, player.Threat, player.Dtps, player.Tmi}
+		metrics := rounds.Metrics(run.RaidMetrics.Parties[0].Players[0])
+		return metrics[:]
 	}
 	baseline := core.RunRaidSim(requests.BaseRequest)
 	pair := func(simRequest *proto.RaidSimRequest) *proto.StatWeightsSidePairs {

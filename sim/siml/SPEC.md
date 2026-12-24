@@ -582,6 +582,7 @@ override precedence.
 | `previous_target`, `next_target` | `{"type": "PreviousTarget"}`, `{"type": "NextTarget"}`                                   |
 | `all_targets`, `all_players`     | `{"type": "AllTargets"}`, `{"type": "AllPlayers"}`                                       |
 | `random_friendly_target`         | `{"type": "RandomFriendlyTarget"}`, a target dummy rolled once for each action pick      |
+| `most_injured_friendly_target`   | `{"type": "MostInjuredFriendlyTarget"}`, the dummy missing the most health, else random  |
 | `unknown_unit`                   | `{"type": "Unknown"}`, the default, which reads as `{}`; the printer writes `none`       |
 | `targetN`, `playerN` (N ≥ 1)     | `{"type": "Target", "index": N-1}`, with `index` left out when N is 1; `Player` likewise |
 | `petN`                           | `{"type": "Pet", "index": N-1, "owner": {"type": "Self"}}`                               |
@@ -850,7 +851,7 @@ meaning among the shared entries.
 | Position                                                                                                                                                                               | Namespace                     | JSON                                                     |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | -------------------------------------------------------- |
 | the subject of `cast` and `channel`, the `spell` and `dot` heads, `multidot`, `Cooldown.id`, and every other `ActionID` field this table does not name                                 | `spell`                       | `{"spellId": id}`, with the entry's `tag` and `rank`     |
-| an `ActionID` field named `aura_id` (the `aura` head, `cancel_aura`, …) whose kind's unit (§6.7) is none, `self`, `playerN`, `all_players`, `random_friendly_target` or `unknown_unit` | `aura`                        | as above                                                 |
+| an `ActionID` field named `aura_id` (the `aura` head, `cancel_aura`, …) whose kind's unit (§6.7) is none, `self`, `playerN`, `all_players`, `random_friendly_target`, `most_injured_friendly_target` or `unknown_unit` | `aura`                        | as above                                                 |
 | … whose unit is `target`, `targetN`, `previous_target`, `next_target` or `all_targets`                                                                                                 | `target_aura`                 | as above                                                 |
 | … whose unit is `petN`                                                                                                                                                                 | `pet_aura`                    | as above                                                 |
 | the `ActionID` field of a kind named `boss_spell_<prop>` (the `boss_spell` head)                                                                                                       | `target_spell`                | as above                                                 |

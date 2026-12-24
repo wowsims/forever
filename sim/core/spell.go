@@ -710,10 +710,21 @@ func (spell *Spell) recordHit(target *Unit, kind proto.HitKind, value float64) {
 	}
 }
 
-// Credits an absorbed or applied amount to the spell's shielding total and its shield range.
+// Credits an absorbed or applied amount to the spell's shielding total and its shield range. On a target with no
+// health the amount is effective healing too, as a heal there counts whole.
 func (spell *Spell) RecordShielding(target *Unit, amount float64) {
 	spell.SpellMetrics[target.UnitIndex].TotalShielding += amount
 	spell.recordHit(target, proto.HitKind_HitKindShield, amount)
+	if !target.HasHealthBar() {
+		spell.SpellMetrics[target.UnitIndex].TotalEffectiveHealing += amount
+	}
+}
+
+// Credits damage the spell's shield absorbed on a target with health as effective healing.
+func (spell *Spell) RecordAbsorbed(target *Unit, amount float64) {
+	if target.HasHealthBar() {
+		spell.SpellMetrics[target.UnitIndex].TotalEffectiveHealing += amount
+	}
 }
 
 // Feeds the named range in this spell's details, for values the hit kinds do not cover.

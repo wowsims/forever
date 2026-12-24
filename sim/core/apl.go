@@ -10,13 +10,14 @@ import (
 )
 
 type APLRotation struct {
-	unit                 *Unit
-	randomFriendlyTarget *randomFriendlyTarget // Shared by conditions and casts during one action pick.
-	prepullActions       []*APLAction
-	priorityList         []*APLAction
-	groups               []*APLGroup
-	valueVariables       []*APLValueVariable
-	resetActions         []*APLAction
+	unit                  *Unit
+	randomFriendlyTarget  *randomFriendlyTarget // Shared by conditions and casts during one action pick.
+	injuredFriendlyTarget *randomFriendlyTarget // The same for the most injured friendly target.
+	prepullActions        []*APLAction
+	priorityList          []*APLAction
+	groups                []*APLGroup
+	valueVariables        []*APLValueVariable
+	resetActions          []*APLAction
 
 	canMoveCloserKnown bool // canMoveCloser's answer is set once, as it depends only on the rotation.
 	canMoveCloserValue bool
@@ -657,6 +658,9 @@ func (apl *APLRotation) looksThroughGCD(sim *Simulation) bool {
 
 func (apl *APLRotation) getNextAction(sim *Simulation) *APLAction {
 	apl.evalGeneration++
+	if apl.injuredFriendlyTarget != nil {
+		apl.injuredFriendlyTarget.roll(sim)
+	}
 	if apl.randomFriendlyTarget != nil {
 		apl.randomFriendlyTarget.roll(sim)
 	}

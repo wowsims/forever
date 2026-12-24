@@ -46,6 +46,7 @@
 			"all_targets": { "type": "AllTargets" },
 			"all_players": { "type": "AllPlayers" },
 			"random_friendly_target": { "type": "RandomFriendlyTarget" },
+			"most_injured_friendly_target": { "type": "MostInjuredFriendlyTarget" },
 			"unknown_unit": { "type": "Unknown" }
 		},
 		"indexed": { "target": "Target", "player": "Player", "pet": "Pet" }

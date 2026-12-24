@@ -27,7 +27,7 @@ func statWeightMetrics(dps float64) *proto.UnitMetrics {
 	distribution := func(v float64) *proto.DistributionMetrics {
 		return statWeightDistribution([]float64{v, v})
 	}
-	return &proto.UnitMetrics{Dps: distribution(dps), Hps: distribution(0), Threat: distribution(0), Dtps: distribution(0), Tmi: distribution(0)}
+	return &proto.UnitMetrics{Dps: distribution(dps), EffectiveHps: distribution(0), Threat: distribution(0), Dtps: distribution(0), Tmi: distribution(0)}
 }
 
 func statWeightResult(dps float64) *proto.RaidSimResult {
@@ -561,11 +561,11 @@ func statWeightRun(dps []float64) *proto.RaidSimResult {
 func statWeightRunWithHps(dps, hps []float64) *proto.RaidSimResult {
 	zeros := make([]float64, len(dps))
 	return onePlayerResult(&proto.UnitMetrics{
-		Dps:    statWeightDistribution(dps),
-		Hps:    statWeightDistribution(hps),
-		Threat: statWeightDistribution(zeros),
-		Dtps:   statWeightDistribution(zeros),
-		Tmi:    statWeightDistribution(zeros),
+		Dps:          statWeightDistribution(dps),
+		EffectiveHps: statWeightDistribution(hps),
+		Threat:       statWeightDistribution(zeros),
+		Dtps:         statWeightDistribution(zeros),
+		Tmi:          statWeightDistribution(zeros),
 	})
 }
 

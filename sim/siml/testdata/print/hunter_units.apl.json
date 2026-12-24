@@ -17,6 +17,12 @@
 		},
 		{
 			"action": {
+				"condition": { "auraIsActive": { "sourceUnit": { "type": "MostInjuredFriendlyTarget" }, "auraId": { "spellId": 3045 } } },
+				"castSpell": { "spellId": { "spellId": 900001 }, "target": { "type": "MostInjuredFriendlyTarget" } }
+			}
+		},
+		{
+			"action": {
 				"condition": { "isExecutePhase": { "threshold": "E20", "targetUnit": { "type": "Target", "index": 1 } } },
 				"castSpell": { "spellId": { "spellId": 900001 } }
 			}

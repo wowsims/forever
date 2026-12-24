@@ -2,9 +2,10 @@ package rounds
 
 import "github.com/wowsims/forever/sim/core/proto"
 
-// A player's DPS, HPS, TPS, DTPS and TMI, the order every five-metric array of the rules keeps.
+// A player's DPS, HPS, TPS, DTPS and TMI, the order every five-metric array of the rules keeps. HPS is the effective
+// HPS, the health heals restore and the damage shields absorb, which counts whole on target dummies with no health.
 func Metrics(player *proto.UnitMetrics) [5]*proto.DistributionMetrics {
-	return [5]*proto.DistributionMetrics{player.Dps, player.Hps, player.Threat, player.Dtps, player.Tmi}
+	return [5]*proto.DistributionMetrics{player.Dps, player.EffectiveHps, player.Threat, player.Dtps, player.Tmi}
 }
 
 // The metric's index in Metrics, or DPS for a metric it does not name.
