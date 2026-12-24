@@ -1,16 +1,16 @@
-# EV-0074: A hawk's level 30 stats, its crit and hit from the tamed pet's, and no expertise from the owner
+# EV-0074: A hawk's level 30 stats, and its crit, hit and expertise from the tamed pet's
 
 - Claim: at level 30 a hawk has 5% of the creature health and no armor or attack power of its own, and takes 80% of the
-  owner's ranged attack power and 30% of the owner's armor; its crit is the tamed pet's, Ferocity included; its melee
-  hit is the tamed pet's and takes misses, dodges and parries off its swings by the same share; the owner's expertise,
-  which takes dodges off the tamed pet's swings, takes none off a hawk's.
+  owner's ranged attack power and 30% of the owner's armor; its crit is the tamed pet's, Ferocity included; the owner's
+  hit takes misses off a hawk's swings and the tamed pet's alike, one point a point, and leaves their dodges and
+  parries; the owner's expertise takes dodges off both alike.
 - Sources: four level 30 combat logs (2862 hawk swings, owner ranged attack power 407 to 1023); report codes not
   recorded
 - Game build: not recorded
 - Date: not recorded
 - Pull request: #592, whose body is empty; the readings are in its commits 81651da664 and b89878e6f9
 - Later count: the crit, §Count of the 2026-11-25 to 2026-11-26 reports
-- Later count: the hit and the expertise, §Count of the 2026-11-24 to 2026-11-26 reports: dodged hawk swings
+- Later count: the hit and the expertise, §Count of the 2026-12-08 to 2026-12-24 reports: hawk and tamed pet swings
 
 ## Level 30
 
@@ -26,16 +26,16 @@ before armor was 3.3 to 6.7 plus 0.0179 a point of the owner's ranged attack pow
 
 1% hit took a hawk from 1 miss in 32 swings to none in 515 against a target 8 levels below it.
 
-The owner's hit takes a hawk's misses, dodges and parries down by the same share. It takes as many points off a
-hawk's swings in all as it takes misses off the tamed pet's swings. This holds while the tamed pet still misses.
+The owner's hit takes a hawk's misses down as it takes the tamed pet's, one point a point of hit. It leaves a hawk's
+dodges and parries, as it leaves the tamed pet's.
 
-- Count: §Count of the 2026-11-24 to 2026-11-26 reports: dodged hawk swings
+- Count: §Count of the 2026-12-08 to 2026-12-24 reports: hawk and tamed pet swings
 
 ## Expertise
 
-The owner's expertise takes no dodges off a hawk's swings, where it takes its full amount off the tamed pet's.
+The owner's expertise takes dodges off a hawk's swings as it takes them off the tamed pet's.
 
-- Count: §Count of the 2026-11-24 to 2026-11-26 reports: dodged hawk swings
+- Count: §Count of the 2026-12-08 to 2026-12-24 reports: hawk and tamed pet swings
 
 ## Count of the 2026-11-25 to 2026-11-26 reports
 
@@ -142,279 +142,307 @@ yZaNF3DG9bQRXph2, yaw819pZgLBxrGTz, ygtVvKPNGAQhBxq3, yhXdzvAYGjfwtgNa, yqCabnrP
 yravfwPhCTXWFGJg, z7gjr82BtZCmLQvX, zATdNgKZC1kGDqtJ, zNMDVR1d3kfGCpw7, zQPHjYRkd9BDCZq6, zRTpHGjQXB6kKwb1,
 zWFnYbDkx8dM3yLw, zXNTDmVdxPwLyKQY, zZ3nJWaCgydYb21N, zaNyk8w97ZvWtQcj, zkQvK71XcYpjtmV8
 
-## Count of the 2026-11-24 to 2026-11-26 reports: dodged hawk swings
+## Count of the 2026-12-08 to 2026-12-24 reports: hawk and tamed pet swings
 
-- Sources: public reports on forever.warcraftlogs.com, zone 3000, the 1,616 that start between 2026-11-24 04:01 and
-  2026-11-26 09:40 UTC, outside 18:00 to 20:00 UTC on 2026-11-25, and hold a hunter whose hawks swing 50 or more
-  times: the 407 under §Count of the 2026-11-25 to 2026-11-26 reports and the 1,209 under §Other reports. The 29 of
-  them whose hunter has expertise and whose swings the second table counts are listed again under §Reports with
-  expertise.
-- Game build: 1.60.1.71091 or 1.60.1.71139 for the reports from 2026-11-25 20:03 UTC, not recorded for the earlier
-  ones; the hotfix each player ran is not recorded
-- Date: 2026-11-24 to 2026-11-26
-- Pull request: #1287
+- Sources: public reports on forever.warcraftlogs.com, the 1,430 that start between 2026-12-08 21:17 and 2026-12-24
+  00:42 UTC and hold a level 60 hunter with a hawk, listed under §Reports since 2026-12-08: dungeon reports (zone 3000)
+  up to 2026-12-11 and raid reports (zones 3001 to 3006) from 2026-12-17 05:00 UTC
+- Game build: 1.60.1.71346 to 1.60.1.71619, after the 2026-12-08 hotfix; the raid reports from 2026-12-23 01:15 UTC
+  after hotfix push 115243; whether each player relogged is not recorded
+- Date: 2026-12-08 to 2026-12-24
+- Pull request: not yet opened
 
-Take a hunter's expertise as the expertise rating of the gear its combatantinfo lists, 10 rating to the point. Tuskblade
-Halberd gives 2 points. Defias Enforcer's Mask, Spaulders of Containment and Relentless Scythe give 1 point each.
-Distracting Dagger gives 0.5. No hunter talent or racial in the game files gives expertise. No aura in these reports'
-combatantinfo does, and the Flask of Natural Precision shows on none. Enchants do not show. Take a hunter's hit as the
-hit rating of the same gear, 10 rating to the point. Add a point a rank of Surefooted. With enchants unseen, the hit is
-an estimate. Count every white swing of a hawk or the tamed pet: landed, missed, dodged or parried. Count it against its
-target's game id and the target's level less the hunter's level. Read a target's level from raw logs, or fit it from
-hawk and pet glancing. Take a hunter's level as its talent points plus 9. Set each swing against a baseline. Take as the
-baseline what hawks or tamed pets of hunters without expertise see. Match it on the same target game id at the same
-level difference. Use it only where those hold 50 or more swings. Count a hunter in two reports that overlap in time
-once. Intervals are 95%, from a bootstrap over characters.
+Count every white swing of a hawk or the tamed pet of a level 60 hunter: landed, missed, dodged or parried. Take the
+hunter's level as its talent points plus 9. Take its hit as the hit rating of the gear its combatantinfo lists, 10
+rating to the point, plus a point a rank of Surefooted. Take its expertise the same way from the expertise rating.
+Enchants and scopes do not show, so both are estimates. Read a target's level from raw logs, or fit it from hawk and
+pet glancing. Count a report uploaded twice once, and a hunter in two reports that overlap in time once. Leave out the
+reports that start from 18:00 to 21:00 UTC on 2026-12-08, while the hotfix reached the realms.
 
-The first table holds hunters without expertise by their hit. The parentheses after a count give its share and, after
-the semicolon, the share that hunters with no hit see on the same targets. The owner's hit takes a hawk's misses,
-dodges and parries down by the same share. It takes as many points off them in all as it takes misses off the tamed
-pet's swings. This holds while the tamed pet still misses. The tamed pet's dodges do not move with hit. With no hit,
-hawks are dodged in 8,444 of 264,820 swings (3.19%). The tamed pet's share on the same targets is 3.85%. The count does
-not explain that difference.
+The first table holds hunters without expertise by their hit, floored to a whole point:
 
-| Owner hit | Characters | Hawk swings | Hawk missed           | Hawk dodged          | Hawk parried         | Taken off the hawk, points | Tamed pet swings | Tamed pet missed      | Taken off the tamed pet, points | Tamed pet dodged      |
-| --------- | ---------: | ----------: | --------------------- | -------------------- | -------------------- | -------------------------: | ---------------: | --------------------- | ------------------------------: | --------------------- |
-| 0         |        679 |     267,917 | 10,332 (3.86%; 3.86%) | 8,538 (3.19%; 3.19%) | 1,715 (0.64%; 0.64%) |                       0.00 |          471,992 | 21,145 (4.48%; 4.48%) |                            0.00 | 17,838 (3.78%; 3.78%) |
-| 1         |        255 |     100,301 | 3,012 (3.00%; 3.98%)  | 2,640 (2.63%; 3.33%) | 478 (0.48%; 0.63%)   |                       1.83 |          211,555 | 5,817 (2.75%; 4.62%)  |                            1.87 | 8,268 (3.91%; 3.77%)  |
-| 2         |        123 |      27,345 | 554 (2.03%; 3.93%)    | 449 (1.64%; 3.17%)   | 89 (0.33%; 0.66%)    |                       3.77 |           85,348 | 951 (1.11%; 5.04%)    |                            3.92 | 3,392 (3.97%; 4.02%)  |
-| 3         |         79 |      17,055 | 230 (1.35%; 3.74%)    | 173 (1.01%; 3.35%)   | 24 (0.14%; 0.48%)    |                       5.06 |           52,479 | 188 (0.36%; 4.74%)    |                            4.38 | 2,005 (3.82%; 4.16%)  |
-| 4         |         69 |      14,486 | 91 (0.63%; 3.46%)     | 66 (0.46%; 3.23%)    | 12 (0.08%; 0.52%)    |                       6.04 |           46,615 | 74 (0.16%; 4.77%)     |                            4.62 | 1,781 (3.82%; 4.17%)  |
-| 5         |         55 |      11,997 | 15 (0.13%; 3.56%)     | 9 (0.08%; 3.28%)     | 4 (0.03%; 0.45%)     |                       7.05 |           40,218 | 174 (0.43%; 5.33%)    |                            4.90 | 1,527 (3.80%; 4.22%)  |
-| 6 or more |         74 |      16,351 | 4 (0.02%; 3.37%)      | 1 (0.01%; 3.21%)     | 6 (0.04%; 0.47%)     |                       6.98 |           51,591 | 113 (0.22%; 4.93%)    |                            4.71 | 1,805 (3.50%; 4.04%)  |
+| Target       | Owner hit | Characters | Hawk swings | Hawk missed | Hawk dodged | Hawk parried | Tamed pet swings | Tamed pet missed | Tamed pet dodged | Tamed pet parried |
+| ------------ | --------- | ---------: | ----------: | ----------- | ----------- | ------------ | ---------------: | ---------------- | ---------------- | ----------------- |
+| at or below  | 0         |         12 |       2,540 | 1.73%       | 3.54%       | 0.83%        |            5,715 | 2.33%            | 4.04%            | 0.61%             |
+| at or below  | 1         |         28 |       5,019 | 2.09%       | 4.36%       | 0.88%        |           11,320 | 2.69%            | 4.05%            | 0.75%             |
+| at or below  | 2         |         54 |       4,695 | 0.94%       | 3.62%       | 0.66%        |           14,921 | 1.43%            | 3.58%            | 0.72%             |
+| at or below  | 3         |         97 |      10,262 | 0.44%       | 3.26%       | 0.58%        |           21,523 | 0.52%            | 3.24%            | 0.55%             |
+| at or below  | 4         |        184 |      14,915 | 0.15%       | 3.14%       | 0.58%        |           38,109 | 0.09%            | 2.94%            | 0.72%             |
+| at or below  | 5 or more |       1149 |      74,920 | 0.01%       | 3.04%       | 0.71%        |          190,388 | 0.13%            | 3.20%            | 0.78%             |
+| 1 to 2 above | 0         |         12 |       2,852 | 3.65%       | 4.35%       | 0.67%        |            4,645 | 4.28%            | 5.27%            | 0.47%             |
+| 1 to 2 above | 1         |         26 |       7,453 | 3.74%       | 5.22%       | 0.79%        |           14,315 | 4.14%            | 5.37%            | 0.87%             |
+| 1 to 2 above | 2         |         54 |      19,406 | 2.10%       | 5.14%       | 0.77%        |           37,513 | 2.56%            | 4.92%            | 0.66%             |
+| 1 to 2 above | 3         |         88 |      24,409 | 0.71%       | 4.90%       | 0.93%        |           54,222 | 1.33%            | 5.03%            | 0.70%             |
+| 1 to 2 above | 4         |        189 |      62,128 | 0.33%       | 4.82%       | 0.76%        |          134,910 | 0.61%            | 4.90%            | 0.64%             |
+| 1 to 2 above | 5 or more |       1239 |     523,490 | 0.08%       | 4.95%       | 0.84%        |        1,093,574 | 0.39%            | 4.94%            | 0.63%             |
+| 3 above      | 0         |          8 |       5,894 | 5.36%       | 5.65%       | 1.63%        |            7,138 | 5.86%            | 5.03%            | 1.11%             |
+| 3 above      | 1         |         20 |      14,548 | 6.15%       | 4.96%       | 1.31%        |           20,012 | 5.74%            | 4.91%            | 0.94%             |
+| 3 above      | 2         |         55 |      44,797 | 4.53%       | 5.02%       | 1.39%        |           62,630 | 4.68%            | 5.16%            | 1.09%             |
+| 3 above      | 3         |         96 |      64,356 | 2.70%       | 5.06%       | 1.46%        |          102,656 | 2.92%            | 5.06%            | 1.14%             |
+| 3 above      | 4         |        213 |     157,496 | 1.32%       | 4.89%       | 1.40%        |          240,071 | 1.40%            | 5.08%            | 0.98%             |
+| 3 above      | 5 or more |       1386 |   1,380,810 | 0.22%       | 5.00%       | 1.53%        |        2,010,461 | 0.33%            | 5.03%            | 1.05%             |
 
-Take what hawks of owners without expertise see on a hawk's targets as its expected dodges. Multiply that by the hawk's
-own misses over theirs. The tamed pet's take no such factor. Leave out a hawk report whose targets lead the baseline to
-expect under 1 miss. Such a report has nothing to gauge its hit by, and 4 reports are left out of the hawk rows. Without
-expertise (E0) is that expectation. Full expertise (E1) takes the owner's expertise off it on each target, down to 0.
+- Misses: the owner's hit takes them off both alike. A fit of miss = B - k × hit, by binomial likelihood over owners
+  with 3.5 hit or less, reads k = 1.05 for the tamed pet and 1.25 for a hawk against raid targets 3 levels above (142,256
+  and 97,646 swings). k = 2 loses by 70 and 33 in log likelihood. The other target bands and the dungeon reports read k
+  = 0.6 to 1.2.
+- Dodges: they do not move with hit, about 3%, 5% and 5% against the three bands for both.
+- Parries: they do not move with hit. Against targets 3 levels above, a hawk is parried in about 1.5% of its swings and
+  the tamed pet in about 1.05%. The count does not explain that difference.
 
-| Owner expertise | Unit      | Hunter reports | Characters | Dodged                | Without expertise (E0) | Full expertise (E1) | Dodged less E0, points | Dodged less E1, points | Parried (E0) |
-| --------------- | --------- | -------------: | ---------: | --------------------- | ---------------------- | ------------------- | ---------------------- | ---------------------- | ------------ |
-| 0.5%            | hawk      |              9 |          8 | 3 of 3,191 (0.09%)    | 1.8 (0.06%)            | 0.1 (0.00%)         | +0.04 [+0.00, +0.11]   | +0.09 [+0.00, +0.28]   | 0 (0.3)      |
-| 0.5%            | tamed pet |              9 |          8 | 184 of 5,236 (3.51%)  | 203.6 (3.89%)          | 177.5 (3.39%)       | -0.38 [-0.89, +0.17]   | +0.12 [-0.39, +0.67]   | 28 (34.8)    |
-| 1%              | hawk      |              4 |          4 | 35 of 2,269 (1.54%)   | 23.4 (1.03%)           | 13.3 (0.59%)        | +0.51 [+0.01, +1.21]   | +0.96 [+0.18, +1.90]   | 7 (6.7)      |
-| 1%              | tamed pet |              5 |          4 | 101 of 5,002 (2.02%)  | 151.3 (3.02%)          | 108.9 (2.18%)       | -1.01 [-1.85, -0.79]   | -0.16 [-0.85, +0.11]   | 17 (25.8)    |
-| 2%              | hawk      |             12 |          9 | 77 of 5,352 (1.44%)   | 83.8 (1.57%)           | 29.6 (0.55%)        | -0.13 [-0.43, +0.39]   | +0.89 [+0.43, +1.88]   | 26 (20.7)    |
-| 2%              | tamed pet |             15 |         11 | 353 of 13,394 (2.64%) | 585.9 (4.37%)          | 328.4 (2.45%)       | -1.74 [-2.22, -1.36]   | +0.18 [-0.27, +0.54]   | 69 (93.2)    |
-| 1% or 2%        | hawk      |             16 |         13 | 112 of 7,621 (1.47%)  | 107.3 (1.41%)          | 42.9 (0.56%)        | +0.06 [-0.23, +0.56]   | +0.91 [+0.47, +1.66]   | 33 (27.4)    |
-| 1% or 2%        | tamed pet |             20 |         15 | 454 of 18,396 (2.47%) | 737.2 (4.01%)          | 437.3 (2.38%)       | -1.54 [-1.99, -1.19]   | +0.09 [-0.27, +0.39]   | 86 (118.9)   |
+The second table holds raid swings of hunters with 4 or more hit, by their expertise:
 
-The hawks of the 13 characters with 1% or 2% are dodged as often as those of owners without expertise. Full expertise
-lies outside the interval. The tamed pets of the 15 characters with 1% or 2% are dodged as full expertise has it.
-Parries read the same way, though they are few: 33 hawk parries against 27.4, 86 tamed pet parries against 118.9. The
-owners with 0.5% have 5 to 8 points of hit, where no hawk is dodged, so they cannot tell. All 13 have reports that start
-before 18:00 UTC on 2026-11-25. The 1 that also has reports after it reads 2 of 507 against 3.4 without expertise and
-0.0 with expertise there. That is too few to tell alone.
+| Target       | Owner expertise | Characters | Hawk swings | Hawk dodged | Hawk parried | Tamed pet swings | Tamed pet dodged | Tamed pet parried |
+| ------------ | --------------- | ---------: | ----------: | ----------- | ------------ | ---------------: | ---------------- | ----------------- |
+| 1 to 2 above | 0               |       1341 |     569,602 | 4.94%       | 0.82%        |        1,196,481 | 4.94%            | 0.62%             |
+| 1 to 2 above | 0.5 to 1        |        141 |      62,647 | 4.18%       | 0.73%        |           98,331 | 4.24%            | 0.53%             |
+| 1 to 2 above | 1.5 to 2        |         48 |      24,043 | 3.85%       | 0.64%        |           40,886 | 3.79%            | 0.43%             |
+| 1 to 2 above | over 2          |          3 |       2,691 | 1.78%       | 0.26%        |            4,559 | 1.32%            | 0.29%             |
+| 3 above      | 0               |       1553 |   1,518,374 | 4.99%       | 1.52%        |        2,214,616 | 5.03%            | 1.05%             |
+| 3 above      | 0.5 to 1        |        147 |     148,539 | 4.26%       | 1.45%        |          175,442 | 4.25%            | 0.85%             |
+| 3 above      | 1.5 to 2        |         57 |      62,754 | 4.00%       | 1.41%        |           85,047 | 3.92%            | 0.88%             |
+| 3 above      | over 2          |          3 |       6,055 | 2.53%       | 1.35%        |            7,611 | 2.26%            | 0.87%             |
 
-### Reports with expertise
+- Expertise: it takes dodges off a hawk and the tamed pet alike, 0.7 to 1.1 points at 0.5 to 2 expertise.
 
-2FN4M7GHLWDmdkRJ, 4JP8jzWgyApchHmb, 6JaXLVncDKtxfrMb, 7yj8cPapMtZ3X69q, 9AKatWHpNxnkhBQC, AnTqJHWLhpYa4G9v,
-CNajvMXWwY6T9tcP, DRf6gP9bac1nrMzH, Gzjq76nWaMBfx9vh, L2h4GAwaZPJFMrgk, LcqKfmCFNJjGRnPZ, M2Hj9kfNC86rLAWD,
-MTzwyCkcBmGF1qW4, NjnA7zPdmZhgCvyL, QPzCWtgJBr3q17Td, VqwAHdP4XYm7cxBk, WtVcH2RBqGz3bgfd, XFCRKNTkDnAdz9MP,
-XkM2vyJPhwQndtbp, bFBk93mWvrMYTzP1, bR36KWrN1AqhyvpV, c8R4bAnHpmFTzaG6, jPzTF2LmCQDwHcXp, mRjcDJ4fgCba2H18,
-twN4W6cRgDyMA2vT, vbpkW6YzanfxgNd4, wz46qKkG19hmBY8T, xhBFVY8LZA9DpgHt, zkQvK71XcYpjtmV8
+### Reports since 2026-12-08
 
-### Other reports
-
-13zHb8c9LtRhkMYr, 143brQNJW9vz6ncj, 16kB9HrdYTtXcm8M, 16kchwqKn3rpyGMz, 17PDTrYNd6hvcMWg, 17gGPtDhKfzL89C4,
-19WPpQBJb3nfTRh2, 1DdnC73rJYKXVzvc, 1GVFdqKt6NazhyZn, 1J6HX9z7BLhWTPMA, 1QtX8PLYyC4cdB3b, 1ZNDfQp87cxmMVq2,
-1aADhF39HKtjvLwx, 1ajt23JZXRdcgVyQ, 1g63rzYm8JTt4LqQ, 1h6tv4PBXQgqb8Dw, 1mT69dzWca4xykXF, 1rzF8qV3jYwLAXZk,
-1tgxMjW7yhPGXDrJ, 1vwRkT9ync86YZ4j, 1yxBqh9pwYv6Z7kH, 1z6tpWLjCBg8MTFa, 1zTMKHqktJ6bGQvx, 23nNBWJgmZKpA4Ck,
-24LTrgF73KMJ9NVv, 26CcvraHL8NKxkqF, 26dz1ZtycBv7rn9g, 27LWXV3PAQabzw6C, 28cLVtZ6D7Wp4jmF, 29PYjXLhFrMkwBvD,
-29tpHdVyKTgQAqCM, 2FN4M7GHLWDmdkRJ, 2JgkLqHbRDh1wtXm, 2NMx7HcKnXvtbDkd, 2NXchLjKqyQCanG8, 2NZxVQF3zjpkPLB8,
-2NvXRk1Lm47F6DbC, 2QRMXhCaPJ4dApj7, 2RKPTqZ4WJVh3QAt, 2YQW6GkZNpw7g1Ba, 2YpGW13f9PVqRCFz, 2YtR97gGZPmqaBHv,
-2ZhaprQgqczPAkHy, 2dj8w6TqphXNyZCt, 2k9AjTZHf1y6mJNv, 2mDYpZCHgvhk9XdB, 2mPXqzw6N7RAgTpG, 2pL8gMGfWzVd3cHZ,
-2y3hwnxqzaW76cTt, 3JCMywHgWqaP87z1, 3JrnWCBMx1m8pgXh, 3KHXJL1CpwgqZWQB, 3LXKpR8kYbWactCm, 3PfGrC6NA8ptYZjL,
-3R7TphvLFDMNzxrH, 3RK2hBcZy8k6LMWx, 3aPHmVhwnCMY2Ngf, 3b1f6jZpqQtmrT2C, 3fAV1BprGMx4kXJT, 3fRvYLmPjwFCaDky,
-3n7hAckbzMDfvaWX, 3pfN2bLka4RyW6Dc, 3r24CX6L1yxpA78c, 3rwJ4aXb9m2Fnygd, 3w8VHcxzPmFQGv7C, 3yWzFn1CQ4PDtxLv,
-43TnVJpmQZxHYdXt, 43ZxRjAHBzgpdrtF, 46awKGMCZbqxVmJL, 4Byjcaxb1g7ZMWFK, 4CktwWZQzG6AqhTx, 4Fq8nRp7fXCazhyY,
-4GwBaXhPxVdqLtjN, 4HZTp3WYcdxD1bQV, 4JP8jzWgyApchHmb, 4MmPTkfjFHbYZKny, 4NZaJtr9GVhvpdxH, 4TZhpH7CM63GPDrJ,
-4WXVMFKwdqBrL8p7, 4YGZN3Czv2T8JcbR, 4ZRYJtvPDkdVGWMx, 4cAnPtXrbLxavk93, 4fawTQ6MnpkK9B3G, 4m1jzNdphRqDZWMX,
-4nNpQ8LTWJVmK9zC, 4v2Wx6ta8nMQFzpB, 4wVWJHQqMRaCYdPB, 4yVxncqDZfdGXM8W, 4zHq8dKPygvBxaCL, 61QxWrdDtkf2VJZm,
-61dNrhntcbwVWqyY, 68Z9Ht1pbFLaGdgD, 69ZmyAbkw41x2Kgh, 69hDWN2Lw1xPBXF7, 6CPqABKWaGk49bjn, 6FA2NmXpbfYWkajq,
-6G9qNRc7KL4bDYjQ, 6H1ydbrf2nCY8QWN, 6HdzpbjncYVx7Ffq, 6JaXLVncDKtxfrMb, 6KxL1Njb7P4AJyQZ, 6PN8t7yDdwrVncJb,
-6PRwvxXMc4bnGz9Q, 6Vgt2mLdNh7vTQRG, 6WnAcHKD71rm8FNg, 6YGCTMrthm1djgVz, 6a84RyTFG2Q7npN3, 6dwcWm1rYyhgnTxf,
-6fApkYK3PMQJdTHa, 6fdjQbzna8YLywgF, 6fw3xTRjMprabdhN, 6nr7GYJ1cHWfTRxy, 6rYg3mdkcabw2KBy, 6rmd1Bnjg4KkF8XR,
-6wQamnYM7Bc8KR4H, 6ztrYKTA7BkvXCgx, 76kKwFvBtYT823Qp, 78TBqRZkfGwQxrPJ, 78xgjDvVTkBYz2fH, 79J1BfwazK8jY43Q,
-7BjNP46kyZJd2hG3, 7FbKJtcDHWPpxQG8, 7LGDbNyk6R8MrZWh, 7NX9havmDktrcVGT, 7Pr68MAhqLnBNk3g, 7RxbGfy9ZrcdD3tk,
-7c2y8kjZxzabAwdR, 7h86LGqYKzdj9QPD, 7jkM2FC4mwn8zRrB, 7jn42QKCY3bLDydW, 7tnrqBbYMTVcW1RG, 7xD3CJ4kyjBwdngz,
-7yj8cPapMtZ3X69q, 81nxJWvgActT46Km, 82NRdGTAgfb14xmY, 83c4gF7nYJvdwByk, 87q4AYrhjnBw3ZtX, 8A2prcym7ajntZFb,
-8ALbrqD9MNJwF1P4, 8CaBWVMKhNFXfbmv, 8Dya6pJdwj9qMtcV, 8GhFACrmbZv6fyzd, 8HDamCnBf2Kc3MxZ, 8MVahrkHcPmLBR74,
-8PF2ZT9GRWVYAywM, 8QMBWLjvZ3xAnC7f, 8QkFGYPqcJyTdwzf, 8TW2HpKbMGYJdDxX, 8Tak1RDcrVLyHKnP, 8VAa4qdwZyjMN2kr,
-8XZkMnWbvcQpDjPT, 8XtTB1zQfNWvgRmG, 8Z4qgMfGN2FzLCYb, 8d2L4QFgpYXMrKj7, 8dmh1jxGQyHMcwN2, 8gQFqm6wfdRV4XtY,
-8gtaD6d2Gm47kTc3, 8kRDLfJCFnaNdV2B, 8vHpRDBJhAxrn6VY, 8z7PBgGwR9WvX2tj, 8z9GwAN7axkqdTrC, 91NQzDJrYFGXy2Rm,
-93nfhdpPFB2X8cr7, 94YmdXPZgfqhK13R, 97xXdncrfZ3t8hGK, 9AKatWHpNxnkhBQC, 9CcVTJkxFrANnPdf, 9DLtnBWfJpaYjVKh,
-9JZ6qkradbMAByjN, 9K8tJGrwBM3ZyVAC, 9LQCPY3tn61ajXJF, 9PwAGJbTdZr1Xz4D, 9QNk6TtypD2HPxZj, 9V7tp4qPLGWx8D1Q,
-9d7BnNG38XYDqQCH, 9knWaYbv8QKT7jCq, 9mNyBYrkHApX2dRh, 9qQCR4xvmZytzDcN, 9vqtrApDJBj6ZTyP, 9xHhJVMvWzD4PYjt,
-9yBtr2Y3AH8mbpdN, A4LDzfC89hbdNtr3, A6PC8rHwgN4jphDZ, A6pmrCYMfGjWK12z, AFZWTajkhBg62px7, AG8BtLMJDganhZqC,
-AJBtbckDTwmMFdPX, AJzaxycBqKnvM2D9, AMR4zCvWQYpH2LFB, ANKpVkt8LQ43vz2F, ARbzxJvc4H1Y2TVj, AWDGXgM6cd34awb2,
-AXjhYkfN13L6HCPv, AaRxtTMNJbVvyh31, AbhPvRrKZ82jFdcg, Ac7ndhK4HvYVTmXP, AcHqVj39zMG2tBvh, AfHD71RWv2Mbd9Zz,
-AmzMx6tBPCRdyqpJ, AnTqJHWLhpYa4G9v, Avq7yTjNtmd8Yrnc, AwLpv269JFtdQhcf, Ay2R4jh6TDkC9p3M, AzDCQ8MpafrXWVR6,
-B2j8HxWgy6NAm3Qn, B3rap42x8GWjgFZ9, B3v1cmKX9hxtrJLM, B9CZLRkJYP3Qw2mA, B9d7QRm42pnLNXTc, B9nXhmbLFVT6NCjK,
-BAKLPM8GT2qztd7J, BCDr9ZV7kgdNxM38, BCardL9kAFtG3NwM, BDTza6mpvVgjKQLY, BDZmdb8TMVcQP12g, BG69VjWYA382NdTx,
-BHT9zJALK4CqP7rv, BJj17KVyYpDw4dPN, BLMpQg83m92XaTvG, BPac4bJzHxwMvgD8, BPjH4AkCapq7VmZG, BPpaYJbLQwZq2hfr,
-BPyrpNdvM4GDXAH2, BQfahkDvqRTGn2XN, BT3k4A1Rb9zryJvV, BWcP4pDq3xAkKF2r, BbV4qDF9RHnjaWYG, BcMb4CmNAGpnfgdr,
-BcVCbXqD8HvWLxga, BfwCm8HJgA2kXvxr, BpK2gjbGrtxnkNdc, BrMn7X4LPwc2DgN6, BrWXvzy3nCFqthmA, BrhtDfcX3PgzHRxv,
-BvAxnyHJbKj1874p, ByKpfCMF79xd2b6N, C1f6FrjMT2KHBkm4, C1gLQGwKhynD7vkj, C1pWrXFgBHPqd6f4, C43jYkc8LGAPqhrZ,
-C63APp1bwTy8g2Lc, CG1dAgLxyqWVjKta, CK2TFNJZ8G3HygLw, CLwqX7f21jnTpYZy, CNajvMXWwY6T9tcP, CNyhVF39LKpzcbrf,
-CTRf8tF4YbwgGkzx, CXW3DMnhb2Ad9FgQ, CXb3tygxTQaZMm7k, CZ1RadYTjgxW4wnJ, CjtYGNnKQpyZbzxa, CmHpf4W3N8wbakhz,
-CtHVDFWTrRMjxZ69, CvAxPGwXVypL6QMb, CwPmfHnpGatLbrgF, CwqtQH2nPGfFNAcb, Cxfdk96mJQZTWjz1, D3TRK6rmpbqxXvGH,
-D4fxcgARXZV9tNKW, D9Fkx617XvGNA4Yf, D9LK4Q8cgNjmXhCG, D9jxnFCmqgvZAfVz, DAmrHcGwxNtT9qnY, DBtbX3zxp4NGTwm2,
-DJ7HvBZrFLXKnCjN, DKQtH6xRYPbJ1wmB, DLAGvQh8bd9MTmCj, DLF4frKdajQYCVc8, DMrbtFNGxX1LR6mn, DP4FCgVKYh7RHQ32,
-DRf6gP9bac1nrMzH, DTd7XJrKnjqV6HmZ, DTfwaCBrRmcdxMh4, DVQXcBJP9vWH7FR2, DaJ61LFNw8P3bmR7, DaJMXvyBxp3qCf8W,
-Dc4CGH1mJxNRd72p, Ddfw7KWQFJvHkaV6, DfKPt6rhYvCQFAy7, DjvYBNt4HwdZQfAm, Dk9nht8jaqMC7JBV, DmcLJ7NQ8zGbRVFH,
-DnyTaZ4N92WmCGLc, DqW7Ar1zxXJbHZcM, DrnkVPwCpy8vFNbJ, DtHTGRxgLnJ8fYkz, DtjaPfmny8L7GRvp, F4qmDf1GrkAgxMRN,
-F7BQakdCNvPgWpRt, F7p2MZCnTdYJ36Q1, F89ZYMnXG1cPbB6t, F8KBc4gCLY9Qw3J7, F8T63nxGPqBWt1cw, FDRCpv9WTk7VAJjL,
-FDmH7AXdT3aqnbhf, FGnaHrCbkqfLypdw, FH6jLBmJTbNWwzrt, FVZK82xvm7q3XGfd, FYDWqNZ7GK96xHLT, FbyW6LKVB1wNY32H,
-FjvWfpJDcm7ba3k2, FkHnDCK2NJrAjb3B, FkdD2nRKq69QfrbV, FmNHv1xgw6WKMVPG, FnJqWC7tP3HMdjz9, Fr2YcVMyWAgQv3XH,
-FwDTMNvjC6gyhaqm, Fy47gNjCAGLdM86k, FzbJgLpdvxnXBGq6, G2KwjPhtgaJ7rQmM, G83C1HDXbq7R2KWA, G91hAB8gPKqFRwvy,
-GAtck3yKP9xFHnLW, GBxPQhTArwWnpFYK, GCAqRN7XHZm29wxP, GJrNTjkzH7dcq4fQ, GJz2q1wFjC8ZTR9h, GLrQ4hatzpbYc2CW,
-GMn3tFaTyJ6V2bZP, GPVFAqQCgcpTvdxD, GRPFkVj2bKhD4Npz, GVR9BLY8THFMv24d, GWXxnvcrPLwaKVyD, GXfwmjQPRbcV9v7p,
-GXw2BAjbtRHv9Fr6, GgyA7z9tVMNqX43h, GhyWYt93w4L2b6Hk, GkbhZnVD7T4r1tBM, Gn1RNzBPYqcdFVbH, GwmQLT2PVpMcqgvR,
-GwpmvQFBTynAxhDq, Gx8r3LpBXaFy7VD4, Gyq7vrzaNp86Df2J, Gzdg12cj6antLRHZ, Gzjq76nWaMBfx9vh, GzrJ1nqYX84WyRCM,
-GztJ7b8NT9cZPWLC, H2JG1adpVmzgq6yR, H4KCbJNF9wT8dq21, HAC3kyNMaTKPm4wX, HFdPMCzAGqphb7jV, HJ2n9hwpKtmC7N4M,
-HRBG1hLCXwApr9Zf, HVMdqQZGrnW4pxmb, HZXFfMrR9ctJ3Bgn, HZbkCW9Pw17yMzT8, Hb1f3NM4TFKrqkDG, HbCqgVf3Dkpm1ry2,
-HbTcYLd4QqgAPh36, Hdm9vZVz1Np8PwAr, HgBCnFKprVhL3J2Y, HjYzK8qwZxbRBpd6, HkFTxfmrY8tzP2qw, Hw9rZARNh2Gqf8xC,
-Hxjza9ABGhZKf4My, HyJgqWbdYctjM73L, J1wFgCmT4HpVLx3c, J1zXHRfCw384bAyG, J27rzKkLAndj4m6g, J2Vywad1BNWb4KgA,
-J2XzcaVmTNPFGd9y, J2dADLbHkG7Ppa9z, J2jyApKTQ7Xk3N4P, J3frQz8PyHbLxw6B, J48FPgjRwGNqLy3k, J4qHyZdQwm8tCKBb,
-J7v2ZfpQr3HqK1zN, JD6jhznFq28bBPRv, JFzM8qt3pDGvxmwa, JG89gCcma1Lbxrfn, JMwzaqFgBxPrC2tn, JPXn8H2QhG6L9Trj,
-JPjRwmcXGfZvnK9r, JQz8Cw4Ma3vZpXtT, JXG249VN8YRkhHzn, JXtPHx4p12WyQqjm, JZ197wBCjHWchmAf, JZCvQkHmA9r7yVhL,
-JZT2zp76A9HanMFm, JhC7mH1zGM32rB6R, JhaxcCP6QXnNVBGf, Jj3KHZW7wdFTyLgt, JjLdrQDkCxqF8gvH, JnzaRTgVGfH3qWCt,
-Jv37CwLRtqm6zjZr, JxCtX3QvY2ALnNf4, JxPbXQzRB9Gv3Cjq, Jy9C2mKMZnLB6tk1, JyxTCZaVf2KznHw1, Jz3cCfWrmgLdRnxN,
-KGrXTJq98zmcdhBW, KHVYpb7yDZLRJC2M, KJnv23ZtWfXraV81, KNQ9MZFtYp6hRVng, KPYX2t4Mz3HAx6pk, Kdw6P2fQYBnNcFaq,
-Kf4Y9jW2xhCFryk1, KfPpNJYtbCQMrFkx, KfWjrqC8cMaFH6bn, KhXvpHayQCcRW71Y, KjNvCw6fPxJgDt4B, KktaH16Yrd9f7hWD,
-Kp3qyhXcHwYWgm6z, KpDM8fWA2yNwgQrP, KpLxHzFV614XYDGq, KrjAT2DLwdBGk9V6, Kw7JNamdqC8xMAb1, KyJ3vAqY41pdCrFz,
-L1BrnhFzCdZWYH3y, L2h4GAwaZPJFMrgk, L6qnrh7wFf289NGv, L8JK2cFz4mRN16Mx, LAH7KPWxNp34nd6a, LAf4bvXY6BmDJqkt,
-LBZWap49jNFyD3VP, LBcP63bfFnmJzC9Y, LCJr8hR23BxjZ6PF, LJB18PkdZNTA3azr, LKVmPZX4R3jbDHFx, LQGDyagcxNkrqpVC,
-LTGbja6krzZYxcg1, LYAyQpRDbCgXF9xj, LcqKfmCFNJjGRnPZ, LhKg3VCGYt92zaqy, LmrZtpCxaqTAfKc8, LqvHkmNapPJXWRQc,
-LrbtHDgBCXRnFKdP, LtxQy6MJ4KXNRrzZ, M2Hj9kfNC86rLAWD, M2xpqBZDbLt1VKvr, M3gKB9xnqJmLvDtC, M8tKfdAqFXpcvDCm,
-MCbR1kLH4mYJNcGw, MGtZfBRzaHhvJDC9, MHQFABkWN8Rzxrtq, MKJkp7CXc3hjRGmx, MNmd1RzDVcFb6xkv, MNzvXkJnwjxtY3PB,
-MQ8PrYfmaD7J9t6F, MRVh1x63BK4zPwFZ, MTzwyCkcBmGF1qW4, MVwNc7b6HyTFm1rZ, MX7PnfKTzRwBHGa8, MXGNmqpctgACkZD8,
-MYNnaPpDFAZVvzGr, MZK2BQvVXAwfyN9d, MaQTghpf31bX9Y4G, MbwfjqT1ZcgQ492m, McY9W3Zz1HpwvL86, McgvtXrBQL6jNAWF,
-Mfdh8DmRBwxa2KFT, MmPtc9xH3D7gXChz, MpnjwDqF4hJ31P2a, MqBT8P6wL3mcDGxg, MyZGhvYbCJVtdj7H, N92qzDWBQJYARXP4,
-NACdtFBw1QH39Dfj, NAK8CyqwtV2RbB97, NCfWgvjhqMk8R7td, NDcY1w6aQqKyWvg8, NFTnwYGgJbM8ZRka, NFm1Tf2WHdnhrwYG,
-NFq9Zy82RbzfLtTw, NGDTVLr7vzQjnCYt, NGXkT3LAYm4DxJPq, NGzfyVaXFZc3xtwH, NHZDRvWa4Ktp8fdA, NHhZcBYyCgPwbRta,
-NHzjDpZvLRyPt9hr, NKQ4CBnDjbAJy63c, NMJ9AGDhznxadwfg, NTL1cVBChqAHx4vr, NZDynjqWvFgz9f3c, NfG7B43hHLdVTkPx,
-NhWyH4KLJcbVzgPR, NjA7nRMvt2y3BqdQ, NkY7HZAGX6Qvq8xd, NnMA6GgHfRwLJ98Q, NqvBaWc27tHKdjfr, NrDAmHaVgjZdY7T6,
-NwqCWrRgmDB4aFbY, NxJpXWV7yqkHd1G9, NzH1DCfF8YXJALvW, P6H9XVGNQWtMdcr4, P6KL8RzqfCvTxX3G, P9RfgFWLJ3bjQHhZ,
-PBJW1T8KhpnaZFRw, PC8Z43j1YQmhaVJw, PDj7Jt3AhaRw4W6q, PGwTjq6JxBWfD98Q, PH6KRGkfYDm91r82, PJy7LwBRathDVXfz,
-PMmjwf2Br9AJkZKD, PR1XaHMzYL6m47Gq, PYCgfvK4dpqD9Mk1, PbhY8aBcKv6RXr4g, PcGVDq46J1FbL8vk, Pm4XbR8ydDBvCY73,
-Pn4RWkHDq8MXKraA, PwMxN98vaLFjWHby, Pz4rb2d1mFx69v7q, Q3T7wfZAhr26Mnqm, Q3nymp2FX4rfL7vb, Q4qpAfNLdWx3KT6h,
-Q6h4T1fRryqF8Cn3, Q6vckwxn4mXCPGAg, Q8tqzB9DK163ZTNV, QDMK4w2PvWbxVjJC, QFfw4GAP8qtHgRjc, QGPjwBHfbFL6nyZ8,
-QGcM1FPRvCHdkYVL, QGxtkKrjYfvA1TBq, QHnW4rYxMkzcCq9y, QJ3jAKX79DGTbhgq, QJkv3RGLCyNBzYxD, QKLDrhb2Vwj4MkC8,
-QL9W7CMvbzwYVGTR, QLk9CJjcFvV8a36A, QMTnWpj6Kzax3Cm4, QP9r8F3ndyhmCwJZ, QPzCWtgJBr3q17Td, QRNM9VLGZTqp6c8a,
-QTHwmKtfPbqhcYVj, QWdNMpL2Xwzgh1GP, Qd8xgNMT2cZtrBq7, QdyR734wDxJaBW8m, QpKzamH9J7BjNdPL, Qq76RaHPVAMk4phG,
-QqMxNpc82LzG3WXT, Qr2hVGLaFDydjxNC, QvdjHT6X2NMnKmyV, QwJFzfMABRYX9vkL, QwN1h9rZDfcqTWJY, R398jTNq12M6wvDg,
-R3V6pyDLtAvd2qHm, R3XLkBfHzGDPhrmx, R3YVxqJp2NkaX7Bz, R6DjACTxt3vqJXm8, R8hPAGjkcVYfwgQv, R92pdBxqLDrnMV8C,
-RAhnJ6t74HXVygML, RK4bDBcJ28Gnp6Tj, RLAqb9fQ3w2vXCr7, RNmDBpGcM1jfhZdQ, RYQGH6mT8xPc9FBf, RZbWkacFC13gHtd6,
-RbQ72Ym4aq83X9MJ, RbxVCh8wZrtJFKga, Rd2bPqjXxkL6TapM, RdvQKfZM9nt41CaA, Rf3wzmWBt9TAvbX8, Rfkdb89YQNxyL62M,
-RgX8kbhG1CdWmYKv, RjVpx4YM28XhWBm9, RpxGKXwN1gtP48hM, Rqp1DXhgybLrxtGZ, RtBZd9LqcJgn3vwh, RwFGQy976KtCmx4V,
-RyL867vrzGqgThXA, RzvnaCVdghQk7Y2B, T2JvGfMAC1zk68nP, T2nvPcZ6xq47dMHk, T4hB9mwKvcnpQGVk, T6m8GbNxDZHp1jBz,
-T7GQAWh1yx2CKj8H, T8Wc9zCrgkRvby3K, T8rtaWbkn2N4Cx6d, TA4nrPHMX8xp7dFc, TAQdzbkMDhKGyvrm, TB3XRpkHLaMhFrAW,
-TD1MJxbVWcXrFnKL, TFnGD1jKZVmbQCrJ, THfCZKb2mxNPJnzw, TJcwZN8d2rqknGCg, TKDJLt2ABVFw8n9h, TRDZwrtHcN6AgX4x,
-TVbQXzgCpt6RDqka, TWZ9D82QyNqMhgFr, TXKGYwW9kRMB8CqV, TY8hRktpNaCnDXM2, TZg9hjGzyfJcMxNR, TZn4aPMGzbKcmDFd,
-TaCQNVZFp4MX67Yw, TbDa9VH7pZ8NXKA3, TbdGtk4H3aMgcDwn, TdZh3tDzaQ9Kx2VW, TgA7YqJrFZkWMmvy, Tn7YDLcxwgpHqP84,
-TpLZk31bmaNFRDt7, TxQ4pqNmLGRDgKXj, V16TNpMCdKaHqZ2m, V1Q9zhrtcRvBm2wK, V2MNcYkm6Byv1d7Z, V2XH69NQtdJAw78K,
-V2dyqMtxJYN38aRg, V4vAnTpmG3jLMQkq, V6W4btLwZp8NadnX, VAZjF39JMBGDPnYr, VBHKZ8xbdW6NAYvR, VC2bKmJvL4RNQza1,
-VD7wThvAgdrxWpQj, VFrfX8vPQn7B321y, VFzG7jCZwHaRvybD, VL6aBjpbPy9F8KYf, VM1GdNQXJm2afZPw, VNtCQfkY3vTnG8K1,
-VRG7J16mYn3vMCcZ, VTYj2PhHr9xvcACq, VYA6waQymrFjtP3q, VZnHBXAP1az2bkWp, Vb3mcTdfLQ6MN9HX, Vb8XG9nvw27DhHcY,
-VgQNtqTJHmhwx21a, VmCQGMrF2kB7vHxP, VmJtC9wGWbDy8AFr, VmZALY9PKwHJ7fxq, VqwAHdP4XYm7cxBk, VtjgHC1n9f3ZmW2F,
-VwF9LbCxQmMpZaNJ, VxmZhtaJFPwQTfRg, W6AkTfMNjYXxqra9, W6NMxX7BkTYQdr1v, WAB4dhGJgCNz321L, WCxJ8VLZXqRkYbrc,
-WDranNfqPzJwmkVH, WFRDqfXQZtVACYcK, WGCcnkAavBjmw2Dh, WN8J2FCYbKq9jmL3, WP7gJFABkrhpbRGj, WPAkQtqd6KH8L2NB,
-WQ9g2kCYMJhFqjVp, WRzkh9y4HtfGYTwF, WYJgaxLvyCRBXTA2, WYr63pKF4APD8nkv, WZfqKATdXMvFcbx8, WaG6AhfCxdzTLRpZ,
-WcT1YD4NHKZmkPry, WdR6JhPmXq2tk3GA, WjHQmCKh8ap9rB2V, WkgQHdtn4x3ABFVZ, WmQbjcphYg6qZvDF, WnT8J3wjvpg2h196,
-WpJQgY6cLnKNx2qX, WpL8cvaMrbgFRYyn, WtVcH2RBqGz3bgfd, WvkHYMPLg917jKwV, Ww7g2kXh3ZMYHLcd, Wz4YvgcTZt8yjCNV,
-X24pmRvw7GnA8Qzb, X4BGM7zynhrA3Hwv, X6VrbmcFnw9P8qpt, X9GdFDqgJxazr31m, XAd6Z3GhHKN4vYqW, XCR9xc7JmtHy81p6,
-XDLqNbxrgKCvYwfk, XF3aTZxCrpBjPhR9, XFCRKNTkDnAdz9MP, XHvDThQxgP1c829J, XJjmzZA7dqc9rvBQ, XLwky8ZdG1Bz2Tvb,
-XRYvWL9fC3qTnpKz, XV3yWT9zcvdJja8A, XWJ1C2GYmtaVqyrD, XWhDF3CatTBJYcxj, XWhwbY3NjpJz8tAK, XZhLM2QdnH9V3Czy,
-XbJKk1n8crD3aAtz, XcwB8ZDdGLHJYyW9, XhM43A9xnzmrjPbt, XkM2vyJPhwQndtbp, XpZnc87T2kJL3Cag, XtnBdpN6LVPbqJZC,
-XwPJHVmAjQh3YTF2, XwWTF6ZLcQnYNxH3, Xzkh27LgRAdNvc13, Y2nqwpmRTPL8x37z, Y32CqK8rgWbHDpd1, Y3zmfgkp6wGCcQqJ,
-YC7Qkfd2hJPx86VM, YCkgRyb6cAvDhM81, YFjHdNh9Z3ywxfTP, YG2nCvHpAJBxNcb9, YMjVRadCrfmPXJzW, YPrApqQVhn6kfczH,
-YQCKJVP3d9GagMAf, YRqWr7z28TLghnmx, YTRKdawm7hrDjXJQ, YaVLn14PTZQX7bFz, Yc1aVk98XB2QzbpR, YdDVQRfKq6kCTc2Z,
-YfW8dGc74x63Mrjv, YgHPabtNwdmVAc6M, YnaMQc3zqw8bPNxy, Yq67b1KDRtWngmQ9, YqCXBnpcfRFmhwJy, YzrgGknq3xd79yPM,
-Z1AWhFKDjPGmNnYM, Z6K7m9FDbJCrBhpd, Z6MYXCnaGV9QKFDH, Z6X3pntfWrhq2Vma, Z7vQFh1nKNg8a3Lr, Z7z4qGpkng9KMyrm,
-ZBnLK3ADYyFf9Ckj, ZCpVdXW13hYbjngD, ZFnQkRvXqGCf6DAB, ZGPfc7Y6rDzvQXmM, ZH1xr8R46jNpGXb7, ZHhbDAfgNPGw7jKn,
-ZKFfkr1J4XaGP38Q, ZL1bPdN6TygG2zKp, ZPW7wr86jdk2pKJy, ZPWz7L8drBYkQXCw, ZQMAmzc6FfCbjrpJ, ZV9NHvY6Mf4tkGhD,
-ZWGp4DAdXr16PBjn, ZXaAqtD1p9jPWMVB, ZdvNnqha3XM7zBPw, ZfDgNtF7YnaTjCdJ, ZhbcV8a73jWz96PL, ZnkAdLhXKGMNPDwR,
-ZqL4rQbz1VkWYX2j, Zr83CpF2XTaRtJ7K, Zvc3bqLd7jXAW4Rt, ZxG8YFkayg6A9NVB, ZxGp3QN1qj4PX62c, a3LZYmrVyANc4DTj,
-a3vtxczrn8ghHDVd, a4cHhqv8BFM3mKdb, a6DXxB1YgA328ftG, a9Z32rABdTN6Vmqf, aBJQKkgj127X9Z3y, aBV2FkWpH4XnR61N,
-aCf6j3nHTZxYmLcG, aFftVY82H6PqNArD, aHCZcbXpN8Rdm9Kt, aP9JThc8pAY4B7fV, aQGfzxbvgPKTB3MJ, aXg1m3DqtvYybKGF,
-aY4bHNyGD2Z3Xg8j, aYf4hdAQgHjxtnC2, ab9tnkPM3D2HvpVh, adKbP1CTxNfqAc2v, ahNJZDpnk2AjcHq4, anFYDgCwtr7LZWGX,
-aqWfH4TmyhAGX37c, atdCmHQKjJqPvB8M, atk24BMr1PfjVJRc, b1R2hDP7ZTkJzMwN, b1kBgPqM73QcRF6C, b6GmRJQ1rAnpHh8F,
-b7rdtnG4wJDc693M, b8pHRtyVLXmAwrWd, bChMzXKrvHVBnZPJ, bFBk93mWvrMYTzP1, bHVaWjXGP2kCJxpQ, bL24F8nQWhwJPc9D,
-bMFdVnRhXyvHKW47, bQNMKCm83tPgjXYV, bR36KWrN1AqhyvpV, bRfPGLA3Qp4Dn6xa, bcMgXDyQR7m19fj2, bdKYyatF2DGZhfk6,
-bdq9MakTpZ3K76fA, bfmh3jwygC4V9A68, bftwP8JyRvdXT19n, bg1kPamt46AzyWdC, bkgc1HqwAxaXmtnQ, bnzmB8K3GrZPQthL,
-bpAFaRQj4BJ2CwZ3, bqP8cM3gk6XNxR2m, bt74WwCDTVPkj1g9, c793VDkw4BCGrf2N, c8R4bAnHpmFTzaG6, c8adJBf73bYKzGky,
-c9NXwA7mMbCL1ZJD, cCARyJa9bgpBkZXK, cCDmAFGP1x7jkNKL, cFfNqR2wJjm7tHvB, cMLjfF9XTNbqWkmQ, cRg6KJwTLa3yV1xX,
-cXL1Zp2FjNDnPdTH, cXaYBmqAPbgk4rH2, cabMkYdrz41GCT8V, caf26KzCBxGvAdgD, ckGLQWY7NRHzhbjT, cp3nKdhb8XqGT7VY,
-cqwaR6bk2MPfNAWK, d2N14aZAX9mWCt7j, d2cyKAgjVBDraNvp, d69tmxLbpG7Wq3kh, d7A3wVGgLqa1CDN8, d9Ka62BVGpvRCAhF,
-dGwhT9vRYBVLCJH4, dKnYzPTqv8JCM21t, dNGxDQ9jaqp1gnbc, dXRxaK8ZT2Mm9rDC, dXc9Gn6NVgphaYQW, dYCrJWv7cgAjLKbq,
-dZ9XapFTVWH14MJ8, da2hzbTn6X9fHYKD, da73yLDGhgBAVX6Z, daNgYy48ZrRnJCX2, dcB4g8pFrv1H2DLz, djQRFhNTXcH8GK9v,
-dkBPyvFAbQYzRqc1, dmaVyGQfhz6bnCNx, dqwP9NbFcL2CZXJv, dvkVnfJ7DgGKmqrp, dwChg23RHJFm7bV1, dzLtDay96pxgZCMq,
-f1ZCycbAthJg7qBX, f23vQ89aRmVtNx4A, f3hvJkNWbpHPngQz, fA2BqFcawjW6KkNx, fD7VCt2WRJrhzybn, fKQNtXByhGbACmFL,
-fM8JgtDNW3xdYayK, fWLgzMYPtQRdF3Nj, fZVgPA2XKcxYF64t, fZXLFGKakABCtqrg, fdDpH4wF1RrL8VGC, fjBLM6NzGkYvxKdA,
-fjGpY94ZAMybKtdF, fkatGFW27xCwJDrT, fmwtzVdCMp2yZY67, fpgRbDCBT7vW1r4w, fr4dzjT3Dx2WkRZB, frBP81qtDQFc46TY,
-fzLvGAVxP4my83tJ, g4xCKbBzFNA8GDrT, gAX7rnxD6qvdwKTY, gAfM4Hjb3968pmFc, gCH7z2k6DnpjF4df, gFp9AyntNQVqJMmc,
-gHcdFvDMnTjAp468, gLTZdRbvCFAaNQVh, gM8fC2jDpFbZNPcY, gTxCDJHRPB87G3tK, gVjcH8wDMq16n4zv, gW3Lq6KYRfTaCAX7,
-gZM2vjAfpdt3YwKk, gaQPAhN7zfcFd2XB, gfb16dDczW38TM2j, ghZWPwF4Vbx1HrGd, gjR8KW4cDGQvpPJa, gk4XQKb8hvM2FVrR,
-gm1dVZJCztNTwq8Q, gpqyFGB3MXWcdjQK, grTNcG2M4jmZwy8P, graALD4PMWXdbZC3, gt3w2nyX1R6NaCd4, gvnAQwDWXt1b7Nqm,
-gwQXbAF4pB3DVhHm, gwQnyGNH2tMAzP8a, gwvyFrZmfqcX92LM, gxYAHdKTR73Nqh1W, gxy3B74pZD9GYHbX, h1zBK8TXnVgw3PCm,
-h3gnzVkjRWw78f41, h3nCT1KLgZwG6PcY, h4rz92nqtFLMJp1m, h8V4g9JqYZFHcjMX, h9txYKraHwfn26MB, hCcpAt8d964yVafP,
-hDWa97P3NxGM6pzB, hFd38mrtGvzTXMWV, hJ4DjayTg9K3XcRd, hMApVk2nrZmH3N4t, hQzFcMv7ptPgTjJx, hRCgBNb9QaZ2D8Af,
-hTXgqGVtp1abjC92, hYg1Jv7QpkVBD2wT, haNxTdBntGHXD2j3, haQj1VYvfZX47GHq, hcZpHXarFTGAf9WM, hfc6HbNWJ4FxV9zd,
-hjfbJgMBPCTGmyrt, hknaKZb92zLWM673, hmACT7MGjPKNrbnF, hpd6BPmjGbQv8TyV, j2H9xm3QhyrRLCKt, j7x2dX9DCc16kw4H,
-jAC8tVapJmvbLPrw, jCNKP1WwR2FY6AGL, jCz8xtHAa4L3MyvD, jFcBZDahNHV27p4g, jFgrJvkhQDVdc2Bn, jHy49qkFmcprXvAR,
-jJhnP26mbF9vGZxk, jKzM438agGtbyHcX, jNR2Jyh6VdgYp1FD, jNbPpkr6v37hVXF1, jPzTF2LmCQDwHcXp, jRV4tPAG2Bp71Cd9,
-jRk2FV36QcJvmx7H, jTb78k3JWMARC1V9, jWyFbGKxHfTX9P18, jZ4hyp1dNY9LK62x, jbVT9FcHn1kaJKwA, jbZzq27MhpwrWfdN,
-jgLwDvQmCXb7fTHy, jnbzXMcZTFQPdVJN, jtPFL82np6Y41QAf, jvanrBGypzW63D8T, jxdcJwXWzqr7Va49, jydPD9gqtZNQKWXT,
-jzMf7JGracYWmvDK, k1VPQZ6d9aW7MGXt, k1WNfhAnJrHMGwBY, k21c6dPT3zHr79qN, k4ZbWY7chrAMqfTx, k6qa2JPBHGvYdWnT,
-k8jfHmG1dVYNvxwh, k9LDJdjqBHv4zb6y, kDJ4fpxHjYCbTvnK, kL1g29NH7MhXvBRQ, kLMPAKXnJvC7Q1zj, kLbc6g8YfXwxHtTC,
-kNFDnMJXZcyrpLBd, kQH24ATyP9Cp8dtJ, kQRhVY3xvnbj2aNm, kQcq9hWxPMrRaF3y, kT1PNbfgAKvY84rz, kVhZJPtRaDwr3Y9G,
-kXCv8JGrBKRj6QNg, kXtwmgzJ8hT4rK7d, kYGBvxfCXP8J1ANg, kbT4p9qygX6xJGAh, kcH9Mxhn6Kbmt2zD, kcdatQzxjNJRTPXM,
-kpGFAabzQhXyd7vn, kpn9X4VGrdcvQyRj, ktXHy6ZJL4pMwBqA, kwpRYQATH43tvWfP, m1pLxnNYQ7zVP8Hh, m3GbaCBXw1dj6rQL,
-m3X8pqB7AxkcKfVw, m4fkcgFvj9zaAWBp, m6HYbtBL3c8PF1ad, m6LZPyz7BV2cfa9F, m7Jpja86QvzX2DVG, mB3PXJdpxfrAVjZq,
-mC4grGRVQt7bWzaq, mCw93pr2HaTYdVfA, mD46wk93VgWpPxrB, mDap4t6xdGZfPFhX, mDtg7CTxPqhKzGvQ, mJw73rM2Y84zcGCQ,
-mKqy3j2hkYRabZCQ, mMRcHfA8gFZjnP1Y, mNDwAgTbxnX8MGLF, mNQpyJGVzdhrRgCX, mPCGV3ZRNy861cDf, mQxY8pRvq6GZykDj,
-mRPDn6wkAvrhxa7V, mRjcDJ4fgCba2H18, mTCK7ZB2chLJzWvj, mTM1kZ7vJPDhH9Wq, mWJ3phR9B7f4xYZq, mbxGqzRJXVZtyMpd,
-mdLfBQh968nV1CHv, mdqwXZT98yF24fhG, mgdXYh2kLfzaQvTj, mjFLvfkGr4yzN8tA, mkP4ZBTpfjAhHqVR, mtVK1Xp37RPwvzH8,
-mv8PXLADQphy2YbM, mvLFADcnXq6PyB8R, myGVwL7f8jd6krZ3, mz62yw7Y4L1cRtX3, mzAyCcgKFrnvqGhL, n1bQY79hCWDKpLk8,
-n1hNyVzBgqT3xQaC, n3FgrYxVCWZfpRdQ, n3cygZxBFVYPCtdK, nA1c4kyhBPDV3Tr8, nAZxV6PHfGpraBtv, nAcjYHva41tdq36F,
-nCJWGX2zBj7qaypN, nM8ZvpbrDqNzFACd, nNxzBYpg2vmbtajP, nWJDzGbYyvFCr9fN, nWZzvyNgMLAmHFRb, nXkPaRgHQ8LGtAyC,
-nagpM3v4PfNH2Krq, ncHLBQvGf1VK7WJP, ndH6bMf2zmGgxrZQ, ngpaHJAVwGTPLWNd, nhjRJ2zcZ9mYy8gt, nqY4PrcJ8CRD2bwG,
-ntR1qMAWHwmJdNXb, nvA38fzJbMk7BqGP, nxGq1jY7T2pKF6WX, nz3qta71kXvKAFgm, nzYCARkVHK7wM4P1, p1MFJDHhPNt4cgZ6,
-p294mh3PCQLqvT6a, p3PYnwN8RBtdbr97, p41chWQk73BbaPJF, p8DcvtT1YC6fwbmX, p8m2wKQLHhcRXTPa, p9vmyLhPgCf4tN6D,
-pGCFgcnQ6DLYtAyN, pGcWbJ3mADyT6wYd, pGj3B7dnzKbDq6Qy, pGrxZ1mjHgFkRDbh, pJa6D7cbg3yZ8NMB, pLtR1ncCYDyKzJ3B,
-pMdnV9GJwPBcKQTX, pQtqkMxmTwX4F1z7, pTFt2yWhkJrDGRmK, pVNna7r8qH64dcRb, pVcFkdBwh3LW47r1, pW2X1rdwRLPAtnq6,
-pXcQRNCYTDb79q3m, pY6MFz8Zck2Bqnv1, pgQfMcDWZhKGrq76, pjzanALHMm4cRyKG, pkPK1vjc2t7rTgZH, pqKWtfN2n4J1TGwg,
-pqZbQ7J2aHWjz3tx, ptMCf3y6Wk1jg9Rx, ptXRqwAZCMh6kNKB, pwVcnYPzD7XjAm4t, pyhwdHcqRamYDXzK, pzy9Bhkf3rdVaTLF,
-q23KFCkvcj9wBWga, q69HajBV3gTZhcCM, q71W6NGyBK93cp2m, q9cwaZbQXAWkPCH8, qAmXf9tZnvzCTQkK, qDfjAC6HkvTZWPLc,
-qG68VWwXrPKvfFxh, qKAf1PwxbX8vjdYV, qKy8L1Fz7PjwpvXT, qLMkzwp97H8rAJWQ, qPGTcLFKjVR1C6Q8, qQAVXnmHLNb8TvGJ,
-qV6WhG3QwgnrYT92, qWD12NRamtvZ6LKY, qX2RLKvnyhWVt48b, qZHchLpJYMRQrG1A, qgrct1z63XQCF7vp, qhKVdD93LH1PTQxm,
-qhNVgACxp1TPXfbQ, qjHF6tQ9PdBfJTn4, qmhtZnK3jYACTWgD, qp6P4GLHwa8mdVjM, qt3n6j7H2pfdvNTF, qtVHcwza1QDN4nG2,
-qtfJaPZzGRw4hTg8, r1TZ4pzxjc6PCWyN, r9Wd4xmqNzP2jaAy, rCFm1pdgknvtPyqw, rDCpd9J4jPFtqbWM, rFC1KxH2MD8hfn7B,
-rJ8mHR4by7cPxnBN, rKmGwcgaJfpq39B8, rLyBQNKtDWg62mHc, rMydHq3vx9wPjmR1, rNmcdj9HkhAfv1tD, rTFJPA84KRG3gMBk,
-rTVJphLgkAaxNqBt, rTcFgPqB2RktaQbL, rTzFjbtDqY4xVC6f, rVhy4TwgCX9jMQ7k, rW82MzFnp6VRLa34, rXAdyCnkhqHN1ZDt,
-rYj7BxLKmAN8t2fv, rdtjnfKcwkvN4Zhb, rgjPnt9fdb2LV43C, rgzWPBMCLYhcyNwK, rjxKNT7wBFPM4J1v, rpGhF49YCmTnXB7v,
-rpa4CbLcPAzwhxkj, rpavFzHCZwqD6mbc, rqGyz4xg9AYdnTVa, rqyGxHBg813vdZT7, ryHCwcz92KkPhvn3, ryh6MmLgBZNFqPkp,
-t1yGxzP7L3Aa6CQr, t2hXRgcLaf3pwdDJ, t9PLr4H8gdkXncRZ, tA29NyM6arRXTJzL, tCRTq1FWGLXnJVma, tGpwdHTaDmVhgvP9,
-tKA18rMLC4Njn7aG, tLa8PHcGpWX9qxMV, tMAQXCTvW6YcfZy2, tMpK7wQXD6WfFcyN, tNW8cRjTXDhC3Fwq, tVj4Lr3kgxQRNaAw,
-tXPbzk3Ym8vFHBVQ, taRFk3KJ17AdmWBh, tdx2Hv4ngz1BKXhy, thTwHnVYF4J2WN7P, tkKvpNWbL6x81MdT, tr3H4xMAqLf9DXQa,
-tr4wnmvhKCJ2786R, trWNfC2GZQJcjdYX, tv7qQjA1yY4WX82G, tvpNxRAmVKLQh6k7, twN4W6cRgDyMA2vT, txRbXZwMJm4BW7q6,
-txVrY43FmBdCXHw9, v2pqdhYHyKCftJ9F, v3JRZVCbL46xNfMP, v3zFR4Kkfq7McbwC, v6H1ZcbA3MxWtCRX, v92H7xhkjnKGLrBq,
-vAHRKrZ18kgJF6xG, vANqtacy7Kw1PfYQ, vAZkQ4KqBPTHYdm7, vBZgnfrHYACw9Mzt, vCBPWqhJXdLkcA19, vGxLrFDkg823p9qK,
-vJYyTnPtLDfpr2za, vKCTVfaLp2hy3bxN, vKtBJDkxHb8y6ArM, vMfY2dGH8CxN6L9q, vNPnZjryCdJqGQpt, vNTdcYygrDPFWXk1,
-vQmaD63RcLHk2WN9, vRJ4wdAfTCX6tbYN, vRYfZ3h24XJQpyGt, vXmtBzAgJGkyDCrT, vbpkW6YzanfxgNd4, vcdKnPtkXVF4RQxW,
-vhHkwZ1cQJYnfLDt, vkMcXtA8pWJGxKyq, vmWGpkna3cQgBxbV, vw8BhyC3TM9XJZzf, vxJPNwr1FGnCHpTA, w6vQNqMhYFcWDBAk,
-wC2pGtAnLyBcNDj7, wC9xrvghAYWG1KbM, wFQXdZknKhAvfyaz, wKZgQHdqz8Wp9FMa, wRBLd8bjVnvMqKZ7, waT1V3RrycKLP6CY,
-wdTxDVZjHkLChfnR, wfTXdvbpt41N2AnD, whGTPXkxbFfMCLda, wkDVn8bA9QgrFZCt, wkbf47F1WQjRrvNt, wpYZMtGbKm2nBTQq,
-wrzBmbfCdAPa8QKD, wvNWGAzc6Yxp2D4T, wvatCknQRA7x3YhZ, wvtyBRzc7mXfbZV6, wy19QPBmNYdWbjkg, wyMQ3GHq9vahCYbr,
-x3LngQkX6Gfc1V4N, x4G6DvR9HQhW2nYZ, x4zdRLtq7mZ6wD38, x9PbAKQ4zBRW8yYD, xAHXJLYPCFcb7a4d, xAaNpWfYjDRhrmMC,
-xDwFaXG9nCqjmKHQ, xFY1LmP4twqnyGTR, xJKy8gwqzmvFd3h2, xQy7YfRrB2mF3ndw, xRgtMJH93XbGzBPn, xWGB2XrgJmFc9QDh,
-xc1ZpdyRQzNFtbq3, xhBFVY8LZA9DpgHt, xhzFqGmY3P4Nr2QR, xjPJacbzvnXrYKpM, xkYm63jJQhgqyf1p, xqCYf4nQh1tcNrwz,
-xqa8TPVbRkC62MW7, xrNLvPbAZBVkCY46, xtFrvz1nGNcH2CX9, y6xbWnBDtGdTMC83, y72Cf4pTxQ1WFbaV, y7BHgm1pwa3Q2KGD,
-yDhWKJPcp3AFnY9w, yGhwxvjFtHPb3pCQ, yWc8Kk3B6jfqFDmp, yYFjDNk7vbH8Tzmn, ycJXQm8x2tTjZgkG, yfGLgvpWV1rJRcdM,
-yfdCN1t8FmzPxYMD, yfwhbHv8JBVXdGCF, yhjnabTfN9RMz8Pk, yjCrB2wz7QVxLdvA, ykGzhvaqbADp3TXx, ytkHZ2MNrvpx1YTK,
-yvbCrQW82PZBTNt9, yxYV13QvKbFD9azr, yzfRac4wTXKQ1CG8, z1XMnKDH3NfAGkc7, z6MmCZ3HRdp9YWrK, z9dA7TJc1m2Dwk8x,
-zANpjD2vRn7q8YH9, zAj2RWMtnmdX6D47, zJgM3rTtmLkKxyd4, zQHBfLVNPWqYdrv3, zRybPNv3hAcwtf7J, zVGbtByLrCv9kX4h,
-zVK9BrM1Ht3wDbWC, zYPAwt4gc1GRDWVk, zYjf8K7Xvw2QhNAg, zawngyXWJ3NdjT1r, zd4rcDQ7f2j1bJ3K, zgAGCB4mV91KhrcR,
-zhyBJnT3D4Gfc7am, zmJxXw9jBVDnZ3AK, zmxwLqN7raAvFgtG
+12M9h7RnAYFHzP6J, 13YatB2J7q4dTvF8, 1Am78zGVH4LwZYxv, 1Bvjd6kbPntmT3M7, 1DB3qQLcpv47MNwm, 1DRNXMjxZgdJPycz,
+1KwTkgXAYC7vbqVD, 1M3qmjR4PrXC29kz, 1Nxa7W24yTvVQ9fX, 1PFanf48WrmLZRhN, 1PzNWqKVCnJhHxGw, 1QgnkZJ4zhtc2AVa,
+1Ra6vAtG2MhHNQw3, 1RvZhpWfrdVnbzLG, 1TxPWyA3Jg8RqCrB, 1VzwCy2g6JLTHbrQ, 1WNazmjRbG6Bp8HF, 1ZMPXQvLmDW8NYy4,
+1ad4prW9zPXNFgmj, 1bDazChxjMpgRFcn, 1d9HjKzDyZQgqXtT, 1dM2Q8H4XLzYDPT7, 1mJz3HZRCYhdwjFW, 1mvBPGpJywW7xjTq,
+1nFtr8hGpJ3Vg4Pq, 1nvQJzTP43bmr6MW, 1vcKM2DWLmfztT6d, 1xz8PTRanpAbKJVB, 24QtMFPhyfY1Ck8V, 28aYLkqv6GXCP9rt,
+29KtMTj1vdhWBn7R, 29NQgwyWGV3DcZKj, 2D3wcVBWFC8HKyZY, 2J3mvacRdthKYPyw, 2NCP34qvmGTMzctp, 2T9C7Zm3dAYy1rXn,
+2TVXJcyb7Npnj4gx, 2VyxbWNrnLKcCmPw, 2Yw7qhRXJ8jbP63n, 2ZBzJpKANmPMXDfr, 2atDPfVhvTMqbnXm, 2bHKxtXdpvyAZfQm,
+2bkZ4tGL3CMNTRap, 2c8M39nJCpWNrjhB, 2fnMkwCcLpNjbFT8, 2fta9v38F6bMBKmq, 2jA9tZNhkf1wJ8bz, 2jHdhkzVbWGgc61r,
+2mTCwAVvFYbhnX7G, 2qXwfgt8PxC9A7cB, 2rZhn61dJNVjaMqC, 2rxZAdfVqRMyPDFB, 2tYzTLnbjFZN94rq, 2vtKhCp1w4RHyrfW,
+2vxdpMahKcyTF73R, 2xkK7JhrtMvmYgDq, 2yTp1zNhAfYjFL7b, 2zGY89LDJ1gXphyA, 2zadLQTZvGFJRyM8, 34HBy26j8PDAVhRt,
+382Wx4Ytvgpd1nMD, 38rGpnTtRc2ybhd6, 39FZXH2TdtfBa1AQ, 39JhdxyZ8GWzmwL2, 3BWrGz1ALXbm2RHp, 3C9DPyAz7NxwckjH,
+3NAPd1yk26qfGCxb, 3NK7DYqdWZhRVxc6, 3PKHv6R8tnjTfckJ, 3Z2vJjKTpCa6z9xM, 3ZYHjT7MpLd6yk8C, 3cb6gKvLfARMpPHt,
+3cbxJtdPGaf4hFg1, 3gjQvLXZt98mFRV4, 3kR6JQLbCHFGx8n1, 3n19jPTNYJRdZ4z2, 3p8CMPwV9xcDY4jy, 3qQ4bfBLRxHYT1Xt,
+3rHaCb9DN78VLW2A, 49mHARtxTYdFrGz7, 4CPfw8qdQhZXtcpN, 4DtR9kXTzWG7bFNc, 4LJ918c32Mb6XxNj, 4N17BFx69AapRKwG,
+4NTxRvM1BwcZkaKW, 4PChmwAXQ6BKzV7T, 4PtM18dcznAJYTR2, 4TKvYCbnqB3rfacd, 4V3f1YZyBHxgRkWh, 4VRadNjyGCBmMrf7,
+4XhmB29ZGJkWwRYC, 4ZG3HdLDzbjpNP7a, 4ZxKNqpDFGtQzmw8, 4aNDKvCjXtGmFf8y, 4bp1YcPVQ8qm9gnA, 4hWMdFgkQn16TXKz,
+4kKnxzdqjVyQPMhY, 4nXkagRry2NA3qT7, 4rkdzqhP9ZNR2D7Q, 4vctrAF27fq3YRTp, 4ycMVBKtPjFAWzHX, 61yCAjk49bafZcX2,
+62MbhRFjCY83cxAQ, 68JRFHYxt9WDL2Cz, 68VXJrw7pGqcnTWK, 68bpg2yfFR1zv9CZ, 69ZY82qcC3vkFgHA, 69djcX38xykLDMbz,
+6A1mzGLkFdYXwNhB, 6Akb4Lj1qX7HZP2F, 6FP2btqnpGmTvdrR, 6FztyXBWKwaC2qGv, 6HVpZYkCNRMrta8K, 6JcYBvRadWCKVpQw,
+6PQgJ8YFc2h4rxfy, 6PqVJRGh1XMYNKxL, 6QZMT8GrVtf1WFga, 6Qwv9bn4XHM7B2af, 6WzHNQca4bhBt2mT, 6Y1rgtfWdHpnX9yx,
+6Z3H8hfLcW7Xytz4, 6aJ7zZhNpb3TMVkt, 6bPMFagYv3DNkQtG, 6cjFhgpRHNG1tQ2K, 6gZjXzADLkbfB1td, 6hyMG29jvXJpc1N4,
+6jBnYkarQpdTtA1J, 6k2cYwN4vLFCgZHA, 6mY1r9CGfDMvHctb, 6n2rBT3c4hPfxRWa, 6qYbXM3vpgjyZH8m, 6wK3GP9yrvRgqDck,
+6yWtfJqR2zHNm4Vg, 73LX4VtfnjMPwG19, 74xwDPH2QgWypfBk, 7Bx9vbtCyX3NQRmV, 7DaGhFnpz6f81xKr, 7DqnfjzTtPkmcXgv,
+7GcHn2TWmvBQA4rt, 7H4PqJgpkyvXYxw9, 7HNGyKjX2MmfxTnQ, 7JThq4L6ZFaCQ9AB, 7MBd4kQ9vGJjA3Ly, 7NfVFPYThGj3cZHz,
+7PJDkhAyaHF93KGb, 7PQ4hpFXWaVDbT6G, 7R12FWd84mypQBVM, 7WJTNpdmcCgnLDf2, 7XgbdPx4pJ1zQAw3, 7YA3tMBc1XPQLvyb,
+7a9FD36QjJMxXvcr, 7cCQVjy2zTbtJxKf, 7cVhHyLdW2KQMAYT, 7cafBX1wjvqL39Mx, 7dR6xnPzMryBt8vD, 7hwJZnfzqkPmKcVF,
+7p2j1yFTcxbgX4aP, 7t96y2Xm8aMYWhLx, 7tDFYJvn64R3HGxL, 7tT6dgKYG4H8cxRW, 7xh36CXcvjTPDQbq, 7y9Rkvn3fTVXjxGN,
+7yJcfMKtHgVxC9PR, 7yf2FrKCpL3PGWn4, 81dx9Dw3FZNRYQfW, 83NfmkBaQY4FHbAZ, 83zWwbdRPQc6CnBx, 84dF31hPLtr7Rgyc,
+8AvHJ3rbxNhCw21j, 8BP9btgLKyC2ZFVM, 8BrxTqVFHNR76tba, 8CnKqvLMGwt2A3V9, 8DMCzvYH93cTx7nA, 8DRqtjQxwFKnNcyg,
+8DXtv12PZNL3rzc6, 8DawAV3dBpyXzHTK, 8F79jHnyQLrz1xVW, 8FzJbPGHYNXkMQ21, 8KA7hWqXNrTZmVdf, 8L7QkyYGtArpfzWM,
+8LdAJKNZ71CtcQkf, 8M1myfwWbXgqVCKP, 8MLPKqxhkvVt7jQn, 8Qq4pRB62thzJC3k, 8QrjTDm3w1LcJvbZ, 8RA2hy6rTxF3ZNjK,
+8T6fngHxhGKQ4V1X, 8YBAadFXQJKy7TRj, 8a9gBVHjhR3Tqdtv, 8bGfqmYNh16FdtQr, 8bH6kWLaxTVm3ynp, 8dYpjzVHy4hJq1a3,
+8dfDjqXKNmY6GMrW, 8dkLXV1Jvw9hGjC6, 8fhxgdGvTapX3YL2, 8gf1pCKbVPcZnaYy, 8kZb3LvKVzpXyJ6c, 8qQTcHdhDFpfnjG3,
+8vF49Pwc1d6fkVZz, 94Vx1RFtnk76r3zc, 973gAyKwC2mNtWvk, 9AwtP7XWYfqCJRzN, 9C7VrLMWQxAKbY3k, 9DWFfwG6Ay3nRMdq,
+9LZ8gavRbyjwQJCB, 9Lb3Ba1jWFphkG6f, 9Q3VHaAZjwDqGMB4, 9RVjHKbnwYaB4mdD, 9RY6gWxVNjb4dqMy, 9XT6t7KLHqabZCrz,
+9Ygfjk3VKxwcpv7R, 9ZRMwBqHk3aW1XnA, 9cAqnZV8rDgtjFvN, 9krfHTPa86dcZJLj, 9kxfRHmqp16W2yFZ, 9m2VZxXJrALMRaBG,
+9m3FgqYdh8QvaHJB, 9mMp4jRfhKbgXqxV, 9mTC1vwjF3kxr8fp, 9qGmfb1arnDHhVQ4, 9qgynAHCrMFhZaQx, 9v2qK8Xp7rGt4YFc,
+9vTPjbMJCALXtVYm, 9wc27pBxhRZWnJfQ, 9xg4VmqQ6HYXGhBK, A2ztNg1w8jcRLXZa, A3Nxw19nRkQmD8MC, A4fN8YKF7rqjRbQp,
+A7tcdHJPbkTj9VYq, ABGRqvLt7Xn1FW4V, AFGTVPbXQyg8hkp9, AJBmwXqjdtCfH4KM, AK8wmRNn3vhcVdyx, AKX76xwDyZWq23Rk,
+AKrmy2ag9D4THpJC, ALp8RTwnDNZktQCm, APW9tgfwQVhyznBv, APrLzVMqZmYdXhnH, AY9B63MRPXKdvcn4, AZCPNRawDVgWdbtF,
+AZMRYr63wyTP7aJd, Ac8HTNCqwX1yGK3Q, Afq6nDYN27Qgr8a4, AkJjZ6HRYtQB1bpM, AmV7x6ZBH8GJ1dDQ, ApGY9VX4qwKtx18W,
+ApPyNXc4qVLrhFYw, ArYZ3vpmadqx7hbP, ArwKmzcQLDBRhpV9, AvHKLFRt8qkb3zrM, AvdcR9fWqmHJ1GTC, AvzhCWy1fdFXQgt9,
+B1A4jwRdg2KztykF, B3vbrRApZ87VWhFw, B6NhMKw7yTCjkRvG, B6YF28N97P3LA1ar, B6YNCtf2xTWbPmQq, B7qfLVTaA3GHcDt2,
+BCbNHPcg2Jftan8h, BFbcxWHfmw1g7K4Y, BHLDYjQTWc2hw3MC, BJ8MdQPatfZrhWF6, BJMCxhFvNGfm92DX, BLFgVxpa4kMPjN1K,
+BN3FnqHJphwA2Yy1, BNrkdt78zyHJnqMW, BPAcD6NpZnbdtRkq, BPvTrj6YJzc7nfg9, BQZH46N1vb9JjWwz, BQvxXC6Kt8nWz3wf,
+BTgFxW7ZLqC3JkRN, Bh3PCMbQvYA1t8Wx, BhF2Vc41qDCYvXg3, Bjd6WPXFLMcmfRVH, BrZaXGgw1YDvC6QT, BtkcKYpJgX16HbrD,
+BwFLHY1MZ3vDN68T, BycmQdPY3hjv2Jpn, BzxkYLrmJ9cwQVZ7, C4ajHtz1JPAphnwf, C8PctnykzDqmYQfr, C9Y2V3cnfmBDjvaK,
+C9ka3m1fM2RLTwv7, CB6XywW3Vp8zADNR, CFBtbGmTw4N3HnrV, CG3KWATvPwqtm9bx, CGQRXYAVr8vaZxH3, CMNY34HrgAj7QzFL,
+CMtPa1b2mBWqnJXD, CRJYArzgHFjW7QZK, CRK64GhwyaZvV29c, CRhyaxBAGV1ng6YD, CW1z9XDkpJtv6VYd, CYhAPgTLmr78Xk4V,
+CbwB8LDfGFMhxn1a, CdXnJDx1hzYZ8aRH, ChJmgLRAtn9VD2W6, CjRa3LPkphDMBtby, Cm8PTkGBfVR1qWpQ, CmQcrbBGfyWT7kdh,
+Cp1d6rvqgmyADTGk, CqfwhdmN3PVDyR7M, CryH1tkJAwRW4MZT, Cz938vhbFWp2LyQJ, D16tbJMWRTy2mQ7x, D4qnKw1AB8b9dGLf,
+D9Kk7FLdXJ8g4vPa, DAKpTyjcXQ8dhVZM, DFjrZVbTYXaHdvtW, DHkFxXyQtaNBVTgR, DMrQz6byRYfA3dwV, DNVPzv81xLnKCQRb,
+DPRgJndBCyGXHV3M, DPxGR4ZmcWbN7Tr6, DRb98qCcKMN3G1Px, DThn8NLHQdAcy2mq, DWYM6TXF1RqB7Hw9, DWvX8QGBd4jxYLmh,
+DYbk9cVqpj1KJm6X, DYmfXPkKxNqLdc71, Da2H9bxPctymYndr, DaC4zhgrMQKJcP3X, Dc2gBkMNdKtQ37CJ, Df9Azx1Gk3Tt2c7Q,
+DgLX9Bq6Pa17tGc4, Dhz2dWYxCnJrNTMK, DyXB6Tb9QdcZqf7a, F62TZGaBLYwPjD39, F6ct7yxpqHTGWrf2, F6xHzAPW4yfZMhpm,
+F7DrbcLHYnQNR1Tm, FKcxpV6AgtThH39C, FMH71wnXavPK6pmY, FMh41wKgtycW273Y, FPgjfJxqA8kVzmHc, FQLZJjn91AdWpDhG,
+FVdLGKhTD8fPbJX4, FVxym7z1rKMkbgjA, FZK7YaPG4t92z18w, FZwB8bmyGqHphArD, FaNyjz1LHncdmg8k, FazrM4XdVqQ2mpxZ,
+Fc9yhYXNGBpV1qH8, FfQB9KPCRGdZrDvX, FkQTDH3fXMCabPV2, FktpnDBrwW1jXqPv, FmLxA4fRT9q1NhnZ, FmRyGqhPYJ7gNZpj,
+FnCwaRfX6hxBYc2A, Fq38DGMWaAcbfHJw, FrV9YagHLnmXW6t8, FrtGzqL4WnDb8MhN, FxaJMcRDqdj7kLCf, Fzb8nYdpK4cDX6BQ,
+G2DjW8gP6kJ9LrZC, G72YwLHnK4cWmbtd, GBVZdqyMRcHXnp8Q, GCaWJzdyRqFN9Mcv, GJAdRbygQa7ZMKjt, GN9JvLf1HVMKPy6q,
+GPxd9z1R436aVZtJ, GRFjCbghPx6q8zyB, GRfVyFM48rB2NaZx, GT1PM2Kfm7g4H8Fd, GTXzKBpakgYQcJRf, GYhD8VqCLx6ANJKP,
+GZkvDf8C3mR2wXa9, GbqYQDTfg7ckhjpn, GchzZt7HQpmfX9kN, GhLXRjdfy1wbr96Q, Gjp8kaZVvAJBCPKf, GpYb2fcNtRarL9Zz,
+Gz6T38cKLjNFMxp2, H2T8Pw6xnfDXKNQh, H3BZdkMD4cvNGafT, H3wTLRg9YQkyh17z, H4TBnF2kV7QmZ6hp, H7BQaM43qNzLKvFf,
+H7WZdFxkLNAznPTQ, H7bqkA1wL9c2VzXY, HAqJRkv3XF8Zd4TY, HBhmRC7Pp9rbGNXJ, HCKN4tDwGRvFJL6n, HGkALgQBMK8WPyRv,
+HJG6cKkFPYhnWf4V, HRTz2fQVvcr1NB3P, HThFRkzNV3dvqMGr, HV3cxdnvWjh7aFXt, HW4tC1hLVa9qTjMr, HWfjtRMghNFJAPz1,
+HbACVvrQywZnFDP6, Hdntybkc7aBNzmJj, HgJQY28m1BzTMwkd, Hgxz3JrdYhjbVc4m, HktRwAQxjTPYBfqJ, Hr4nMK2wa6ZWpykf,
+Ht2DhQWqFv83Raxc, Ht7XxzPjbNhfW9VY, HtXW3Y7hMv412kjB, HvkYx84zJQfg1FRT, Hwb8mrJhCzavB6Aj, HyTBvLhZ4QJ36wrn,
+J1mf9nrW32ARbHat, J2A1QDt63PCzvj8p, J3M2FkHfnpwVcvA4, J4jNZ8tyzMmchqp3, J6bpkT3MWat21LjH, J6txN7dXa4KpTvF2,
+J81yNhAjwnBqxaKY, J9d4VHNGBbzDmYhF, JB8bZRADhrFV6WQ4, JBpMAqaDnPKbZNvR, JCdQgx8LHBWDvpcA, JQ86kxqy2tdHWLwz,
+JRWn3kZ8mytTXxAj, JT1h8GVx9X6LBbNF, JTM6zXaqjx4LcBGd, JWTQvj64YKM8pbCH, Jb2yQWX9Znq4t7DG, JbXD1K2cQqYTfrnP,
+JbfVdZ4NMv9gpXHz, JcYrMgHD62ARtbQL, JcvjCzdp6Xh4wNqr, JfA7dGrT1LQpx6jn, JhY1Z6vLyQM4aj7F, JjA6QyNBtmx7zkvV,
+JjGTYZDy7HBaL64R, Jp46RgydamcAzKjk, JpVAN9zfZ3CMYjkd, Jw8HVZdy6tqb3czQ, JyKmtwcXrFQHMGbD, JzGYrPpt7TyF9knw,
+JzVntvL61yQ2Afw7, K238Jj7PLcxNDyFH, K3fXbGF84yZWCkwJ, K3j6gTMRBYCxLkGP, K42m1vxkGrZHL69T, K4cHWkf8xFZgNjpz,
+K8GQnRbZNaqMdv6k, K94A8CTyqfQmDMbH, K9amr2JG4W7kdNYw, KABb7H1p4L8VvgtC, KAbfBJwQamt4rxVX, KF9Xz6pDmqAkbJTV,
+KH7kNq3vLxnWgTaV, KJ7FmzwR6jDnkvPG, KLDG472fBNwMmVaP, KLTQ4pHv6mBNd7kV, KMzV1nvFwDdBP43r, KNPrJxpd8c7gXT3k,
+KPz3Ct7xMQa9VdJj, KQ4bxLMc1GBhm6Rj, KQ7H4jRDZXn9gwGm, KQbARy6h9PWfHxDt, KRm8vtj12MVZghJ9, KV2FQCJcLMx84ZzY,
+KXH2MqyxmtLQjW6B, Kb3YxDcGrpkHvywq, Kd8tw7gbzmDXHcpJ, KdcYzVNGpXQT2J71, Kjtf2a9xpFwDW7Gb, Kkdt94DRyAjM7faP,
+Kp6YCzb4AhWyLVtF, KqGcft2jA6p8J3bB, Kr71Gh4nNCd3mJtk, KtM3LYTCw241Wfjh, Kwk74HWygbZdJhLB, Kx7vDbfkdTnmy31F,
+KxFGwradf2m681ZH, KyZaN8pMqkJ2BzwT, KyznY673Nhmq8Mfw, L1aHGNBcdRkTXmDt, L2T9nRD34kb6BMNr, L7aqktbj9KhFndZA,
+LAQt3Wz4Nxym1kHP, LFJD9H47zmravybq, LGxYpm6T8PMHbq2w, LHXcDf6mBVrPqARb, LHaTjwYrcb6P1VQN, LKwb2CPN6a93Fdf8,
+LQDjP2yq7mWkCrbz, LRJgXK4dhADbMC7j, LRd6ncVjy8p74kzQ, LX6Bwnp9xPVy8bYc, LYFbKpNXMxg1qmkP, LadNht1RZxk6JKC4,
+LavDzHcbC3YZMX7y, LcCYA8qPDd1WhG6k, LdbHcpTWRkZzNa1D, LgNdKW2XrDkPa6vn, LgfvFRXQKmMcDadq, LhkbYQFzfVq2gTj6,
+LpDAhgnfFk2G48dv, LpYcbFR9HJa21grZ, Lwmk3Ny9zC6RKBcf, LxYrcBTv2djt61Q4, Ly8tYWg13Xk7rAd2, M2Hatfg6rPFkBWw4,
+M4z2byVF9jKmRG7L, M8YGyCfRTd69xBA3, M9DNZharmK4cCwpf, M9vArWPYKbJ36jyZ, MCHaxZrgRqpF2AWX, MCKJVDGZTBYrbdwy,
+MCdJKFRTVx4rb3WH, MFyg6KaJ1nBWHYNm, MGAcgXLJhtDPxK93, MHABhgD7RJrw4GxT, MHhjLQbvqXgB82tn, MPH1KNBxwAczkQbq,
+MQtvrmLjhTBRp3xq, MVgA6GbFq1tB9HhQ, MY394gdc6hwVpXnN, Ma248nwLjXbfgGNh, Mc3avY9qh8GbVwRg, MckYPWmf3R4yTpzx,
+Mcq9W8yTjKBQJtvk, MmxqCDz6WcPwn9vV, MnmXtcH7a49C2W1P, MqpRKALbTQ6yGNP1, Mtgp63mh1GP79ALc, MxA4GbZa8TFXwDhP,
+MzFJTQnbBrdDLGtZ, MzZL3hnD4YHpr9JW, N16wpg49GTqKdFAY, N8VWZXmhb4DwQga9, N93gHjm6AyanDFVd, N9caDPzTQ7f4xv2F,
+N9kjcF8vxDftM7RQ, NArvnq9bpkFG7xyW, NC8MpL2YcKdhQD1T, NDPHdp7qAZtR1Ka6, NFQrTxhPn4CckWLb, NGfDjABt8KZg7qCh,
+NKCQL2V6Ywz7fXHP, NLA3KaB96FRnCcdy, NMkhV8mfzq9yZxgj, NMqRZr49XHC8vayz, NMrjGfF23mxC4wdt, NQt4bFrK2LfWhMxV,
+NRcbxDk3WaCgrhAQ, NVZQmrdz7jwK3RkT, NYcFfQtx2aqyV7Xd, NZWkG2rKA1dzBm9L, NbRwgm9cY3T4JZxH, Nc7Hta3gTYBDFbVK,
+NfADdgrJWXbLnyKG, NgrJv64CYk3AG8m7, Nh3xp71jBHM98z6R, NhBgXtv6WP9ypaFx, NhgJL8W1zcAH3bQq, NjrF7AMGq3cXB9RL,
+NknmQZW6PDJxM431, NktQYzA7jGmbFaWf, NmL1pw8CdM3Xnkqh, NmR6d1rzvcQbA3f9, Nn2cPGWYthavdHVZ, Nq1MaFXHd9Ay63Cv,
+NrbAgwKPR4GyfJQ3, NtBHWDMFPkg6r17V, NvRxaJMyCZfWT4j6, NvWZtzbCQ3849wAp, NyMKBdjcP9TZFXr3, P3KrRd9twjh1pgCH,
+P8AZ9whyYpLqHR1a, PB7vgb86pmRMQVx9, PBaHcdJxCr6VGytK, PBh1CznVMXYF43am, PFJ8QZjfKGg2X3Nk, PGYt4xabvzLHhXKQ,
+PM6Cm9zRTFhVr4Lt, PNw2HWCF1pafq7Ty, PQMFjmRyd8rJ9hq1, PTXN97ZtKFJvjdxM, PTfdYCWVxg6NGar9, PWCJtzvaAGkVgwRf,
+PWFbB2C8jQMAxYgm, PXFnZ7KYhxGDjcyH, PZN8bxrvt6chq4aA, PaR6TNWxt8KJFbmf, Pdq1pw2QTfBjW8MX, Pdt1Tp4ZxXmAVBzK,
+Ph2TgyqdZGKtYNRL, PhCbYBjwt4zg9n8F, Pk9HLcYQCNZRtBbv, PkYAryahmJZgfDGW, Pn8V4B9rYcdD7zv2, PnNpJhQg3RqAvMC2,
+Pq8K2c7ACdHrN9wh, Pr9vGTAHFf7QX8Yd, PtrGTAKyJ6Y1c27a, PxbYLzQA72tK1ypa, PxwjMKG9BfkC3crd, PzjTrBmqWHLYvtZD,
+Q1X2qzLjbWA3tynN, Q2Hz4LkVaXGRN6Mx, Q2K9tx73fVXMTWJm, Q3DvxBhra2TAntgP, Q3K2rBJgMfhLbvjV, Q3da2KxHLbZvry8P,
+Q3yhMNfdRZWj8VrK, Q7TV9zP8k2RfXaHN, Q8gCcDYhHymw7Np3, QCNHchLZ1j82GgdR, QDR6x7d28cL1bhMr, QDgKh817XA6T4LYf,
+QF6YdyANtRT1WMbc, QHjnd1M3GCT7V4FL, QKkvMycb4gGY9Jtj, QLTa9VrM2xmk1NjJ, QMA63FmrXxTVRwht, QNfWbmh96JYZwC41,
+QRv4rktLVZJGb1DC, QWq6C7AV8aZdBYKv, QY4jCxHm76DzKqB9, QcyqdCajW1Jt4Zbr, Qd6rPypCxNhajWck, QfNvb42YTJC7jFyW,
+QjdzhAn38KHqBPZF, Qk62qYhfVBNJF9Gg, QkW7z1p4nVhvMBZ2, Qn84NBDfLmgHzaJ9, QnVPwAy3cFYHWx1G, Qq1CNrxPkZ3Vtm7B,
+QqDprzntgJ7xfZyK, Qr3K4jdLynMfwk8c, QrNXPC7BF3n6MW9p, QtZH7jNfYKXvAq34, QvK7zP3aRypBLtMq, QwJZTjkNCRtdLmKA,
+QwbkyY9J6fr7DVjz, R13v6V2mDYPQJakn, R7Y6x9ay4Vpgmkrt, R8TcdhVZ3NYH9mvM, RA89QHY6a2dKTDBg, RAM693mrLdPvpqa4,
+RHWXDYpvxZPbw3hA, RJT2hP9mjF4bk6AN, RJfAqdTkvjBG6wZF, RKW7pJ3NhjbZyafB, RQXMpkL2r7KvWc4V, RTJKAWDLYZ7mNka2,
+RTJbrwZgXFkY6MBN, RXAPtfCyDzwFbcrx, RXgj8kTBJZVH1N9z, RY1CytnTdwP8BxWr, Raw4tcY7G8LjTg3Z, Rc8aNh3TXCwp2WHJ,
+Rcx7DFtdgBzhVm4L, RgZ6mPc4XLWbjdv2, RgtzNpGWb2Y3TC8x, Rhx61wbfmBCNgPK3, RnapJg1jqNPxd9QW, RpQtANV8Dh13adzT,
+Rqad36hVQcH9G1A7, RtV1yJz2HprDqbmK, RvZwDnANQPdYWkXm, RwkxKBH41rzXA9DC, RxmQwDAykqWaLYVp, RzYp8macbkVBFZQN,
+RztC87KqHTWnDjk1, T3JCbXgz2wPV9cxy, T6F8Gmvzy3BrtXHq, T6bCDmqAJHXLv3pt, T7ybnNMjY1xBLFtd, T8V6hPWfMGcnd1pF,
+T8nLjApGZmX9aDQ7, T9xdPGZ2a76LHnCW, TARzQ2PW1Mq69HwK, TAzrdR7xKB384Pmy, TDxrdgjHn8BqA6bL, TFchzxN8GZfRWMpb,
+TFqkJBWD9HVmY2Lt, TJLyngFrKPZ1xbQA, TLapxyfrRchzWD69, TLbRxgFwNafJ6mDn, TNzG4RDdxV36pvPH, TR4PwHfVF1ghApzd,
+TRzFNmt2KDAvyxWr, TV9dFrQyjkchnawq, TVXvQ2fh1LH7R4ZJ, TVbp1Pv2LK9cqGwr, TVzRZ37KB2Qdg14W, TaJZd2CfpyWj9KgL,
+TbLtf4NnxCay61Bd, TdKYFA7QrNa1HqWL, TgN8cWbfRhMDnmzJ, TgfRJkpHh78abPVd, ThmbqDgjd2HK1vrB, TmAVy4vK1khMLNb3,
+Tr2Jdx3CtnAqZMpF, TrgcMZW6w4YnL8xG, TtMZaJrhNqDQk3YK, TxFYPRKzbHfgwJXq, TxnzJY3FMZKtw9v7, TyX93LHcG1MhqbjK,
+V2XJ1PGcF87YdCRn, V3Y1KaqxAQtRvWMh, V6XYbvcaQz9nw73x, V8dykT4KQ1Y6XqNv, V983LKhWjCatw6MH, VAWgJF9M7a1qbYxk,
+VB3pkMghnmjXZbfR, VCht9J76mHcjrdkG, VCzWt8JNHDjxbqnP, VHLyGZR7akjv9mzW, VJdwX9YDL86Px24r, VP1z3gMdqY2frwQ8,
+VQBk8TAbg2aRqDrW, VQGAHqhYrcpkTm1n, VTYy41zpkLvPt78D, VTdx8CHBtmXbM6pv, VWLN2C18ncaZBFdz, VbPrqJXx89Q3zWAp,
+VcHGmT3Q2FdMRz14, Vd1A68yRWnYKG9DM, VdQXvD1Rwaqx7L26, VhkFZ1a2cHjDdA7K, VjnwZ1AHYyWXQgPF, Vk69PAfYrhpmQFJb,
+VngYTv87dZWz1rB9, VpX6g8crGtJRbzCN, VqK71gdCzAkRnYMj, VqTNhQtcaYkpvAwy, VwXf8rq1Gpt6bYyk, VxDz8MAgQhdGynkB,
+VxjfMWRgXLqcHDnF, VzCND263AaK7cMW9, W1PbNhYLmRq4ayXJ, W48HM1qcKLr9G3Yk, W4Yymn6GCNtFKXbx, WDZNcnFdhJCvYH43,
+WDbHRdVQr9ftwmqh, WFfwTycM9ACb1XrK, WMTtpqdZLY2fRQHN, WMm6gBA91hwzqYcd, WNMz3xJ7XTwkFLfA, WTkrG87yxCHw1Yfn,
+WVgmyf7rQRa26PM4, WYXmhrHR7TvQnqa3, Watfz8VATyxLH29R, WaytFzAHwLfPdKgn, WcX9AjwDgCKLMdGQ, WhTXKdYnHyvJk1aB,
+WhdmQA7Cnaw84PJq, WnpBjfAq78aCXy2k, Wqm7gGQzwAhnfVCc, WtCQbwdmM9XaykjV, WtrNYg6bdmVCKc7n, WvkhTA1H7mcXVpb4,
+WwC6gHkGtnrc8paT, WwXK6hBxCN8g2jAp, WxTqpznaZ8mfMt4h, WyGxr6CTwm39f48A, WyNvGRFMDP24QBZf, WypDfGcRw9H1JqmP,
+X39YdH182ZLtgCyT, X3PbMWCjD7hg1Kkc, X7Y81C9xztparFJg, X7fZ89pQqFBLkHRt, XBDaQ1V4jK7zrdL6, XBLxt6MAcfJ4T8nb,
+XBYjWgJ4LGT3AZqx, XCGwfkK3HcNBpq9F, XDJvmrgLjFpHf19Y, XG2D46hdbYjKAxNg, XKjFwRAHQGJ94p8Z, XLMpJ8aDHArZdzvB,
+XNgAdGxpqH78RPKD, XPkFxV4Bp6R7L9cy, XV76TDj3bpkWd1cf, XVj8pzALyf7ZGtRM, XWPbt4HwfQZxz8n1, XZCfrJMdGaFNtvm1,
+XZkyzjgWFvq7VYMJ, XaxPVkmYbpwFWfB9, XfdPHLqmKWgGcvap, XfvBLdpCHTKqRJPY, Xhc3zYd9NmLZa4qB, XjYVm1QgphdZcFJP,
+Xn6mFfGcz7atZd41, XtchHCxqV4kaKDwy, XvDwfZcapYkd13VJ, XwNkafV8FzjGdK63, XzKx79Ft6ZR2BbkW, XzjvDVyTR9AJ2cQH,
+Y7T6KJx8jkyCtZnV, Y9yJgzKbVaG238Nm, YBJq3VpNPvDK617A, YBwmtHQLWxzaCqnT, YFdtWNDckB3py4vw, YHMvdBjnPqcGfCRp,
+YJQhfkK48CjNMwvR, YLMKhTFc3WkQj2pH, YMTByfnrR2jcNDL6, YMnbVGHF3xyKvcjD, YQ7rHkztvZqfM3j4, YQHwy63dLZ47TqcV,
+YRFTDxmZA1zaqCN8, YTwP12mX36atWFfy, YXmZg3Gzq7MDBNdt, YXrjWw6tkKqHZVNv, YaxFH7PC9vbfRBhM, Yb9TPvQKnm7yRCdF,
+YgHy4rn8km2Dx67t, YkxPvmHrKMN6CQaf, YnNLP9yQhdT84tp2, YpQLTPzJfd6h3RNW, Yy9XtRc8jAWq3Vwf, YzjbJALXKntdgNC9,
+Z39wVmTNJKFdQnhM, Z94qCc8tz6pfG3y7, ZAPW21b6K9YRvDzj, ZCVBmc8FRbaH7NKW, ZCk46wNKr7AhYJDP, ZCmVLjky3hg4zT8R,
+ZG4cYbJKvhXtCMqR, ZHc3f14MnWxaj8LX, ZHwrvB3WkthcmCp7, ZJhqyGx8NmzMkF2R, ZPmJAB6XRwYbDWC3, ZRKj826bz9HPdXNh,
+ZRQqtFgAJfGnkCHD, ZYhNjR4cMmKz3p7C, Zb7mMCc1WKf9rxyg, ZfdVwHApkYJThLKb, ZfvW8QNbHKcwaMmp, ZgMGt6kCLmvxaznT,
+ZmT6zMbXhv9xPVkL, Zmp8QXPLcB4VK91T, ZtfT1hxnpzmwc8RN, ZwrvgR7T6QCMPy13, ZzK4NdwVBGrtyAn8, ZzPp9rHRLdB6jmKT,
+a6fMyvYKLAH9dDVm, a9wbztyC87jQMdhp, aAmqZX4N31g2LQ8z, aCg3vp2RrkJ9LKPh, aGCPQ2KX4HcFRgym, aGDr4L2g6mztc93f,
+aMNdPbcBk2W8qtnG, aPBFfxQv6k4Zt2zK, aPHY49KCQ8bgMDqm, aQ39hYZjcTJpXD2B, aQkf6dThGJqvLKYZ, aRYgXQNBtTKDhGJk,
+aTkn1cybLP7wG2W3, aVTPpgdZc1qrhmjY, aXLGgRZMHNBkYwmy, aYb89ZfzQqrdJNTw, acBVmKZkMH68gtYN, acYgtfNy2jkW1rzb,
+ahfrGDqkK2X86NV9, ajkrvAqtChRD3PWG, apnkQmR2vDHyKxqT, aqC7TJwfnHymdb1X, aqFrNRKzt8gcw9G4, atyhGPDpZzdTR9f1,
+awTHpnrcW8FDGNdQ, ax6qHLMn234cQzkX, axJKgQF91X2nqTcY, axV6FYw2tQTdCAmk, axf1JGtvnAd6Tq2B, b2pVrFWL3ZNvGdRC,
+b2vhQZKnm8YWzTCx, b432nZwtfQ69jHP1, b4xwk76RrZAvH2my, b6CDJNqG19m4LykT, b71mJta4dygW2xnV, b7BPXhn9Ctxm2car,
+b9QJNnctF6p2Dh4K, b9cAjBzW6GQdm7Vw, b9yvwn4BDVq2aKfR, bAvkXJTKj8Y6nQh4, bCh97cFmRA1ark4d, bDkBKgJwNdLrtpWT,
+bGY4dtN3g2HLBWwf, bGgwj4ChPL7M8FVn, bH2VYCm3nLd1N4PZ, bPGLmMnDJXjg1tf8, bTBc6qYjtp4FDQrW, bX2DzHW78nKYQgTa,
+baBdpYytZP96Q2Cv, bc7Bmv3ATG9PH6pN, bgda9TfpmrLc872K, bjt8DdLGaxrwK1zC, bkJAtvBhwRKFGg7D, bmXYpDh4WQC8txcB,
+bratMwcHB9zDGmVh, byfqRQ2kHK9jw7xh, byz4XAmLd7pHwtBM, bzCQA2JpGTDqLwkg, c1Wr8afFNC7y3jd2, c1aNqTD2hJxBtQrR,
+c6dtxKPh2k48fNFB, c7p9xKMg4HkhmQJC, c8AymNh1vpKz49Wn, c8rAhwxvRJgTBVz6, cA3CJwXNHQVaPB1z, cFdfmA918hRZ6rVk,
+cJGfH6VnXWPgmdbK, cLv8NCTWrVtZAQBJ, cMRCfXaZY23KpTFN, cR2p8nGrg3aJV1dL, cRAGzbVaZtF8hXQL, cRJfKYxZGjLVDXN6,
+cRy3VxJYpPvDqHQ2, cWNkZTRLAyfjBt2v, cYCqFtXd6wAzZTmQ, cYnZzbqxphgj2Wfw, cYzprhBD9NvkdGCJ, cf36YdVNZXgtMjKw,
+cjNgrMp2DHFbKL6P, cnYCzDtVFp73TxPH, cp1PyA8DGqnVLQYj, crA26WmxJQLa4yjC, cw2yQdHWF4hJ8qCG, cwa9JznqNvAXx14H,
+cyFmgZ7YChNKrRt4, cyWHhVd37R81xQfG, cz2jX3kM9ZTNVfyA, d4cANMK8PWV9LhGa, d83zaPCXHLjTqRvW, d9NTJnBxMv7Q2cKG,
+dAnBhJT6P982Q3vr, dAzGKPgMJfQ79FNW, dBNvQ694ZVqTKrFa, dDV764Rz3nBXTC9b, dDtWZXyvaGTw7nA6, dHLfknF2Mm8tZ7bP,
+dHWLF9YxZ34w8qbr, dHhcN83GJn2PX7DM, dJ3qwt8j9Rk1pY6Z, dKR8N4FcWZfmkYBL, dNMk8Hf3yDLx2Jwz, dPBWLmy71nvkDA4N,
+dTXm6P23pJqyGh1Q, dVL29QD76kHWtxqh, dZ2N7mWJbrgpny4B, dZ7xfBQjGVCP1qbN, daDjN3LQfJxy6An7, dbq4ZPJYHnx3AhLp,
+df4MLT18YJrcHm3X, dmBvTJ2y8HjhKpz9, drKYBZh462NMvqXc, drpR69zk4yhLgcbB, dt13DYQRhbFTgCZf, dt4TjJMfVF39cqQB,
+dwVvJp8qRPDCMnra, dyvg2RCz96bh8H7G, dzDj1nLxYhp96vk3, f1YntjX3RATMqhgy, f6L8KTD1rtgMGw3p, f8D7qhjGWmP6YaXZ,
+f9xJy78zPrQ6LXV1, fAn1CTQgJhZjX9Nk, fCTq7ctdb6yHpYXF, fCjwRXy7V4rJAvWG, fD4hBy1pJVgt7b2a, fFg1P7WqpzvrAHx9,
+fGH1FN2qBXvrKPmb, fGH7P8Wr69QwKgkF, fGhpvZWa9gXmcANR, fJ7KZCgPmBabhWHD, fJm1YzXvDpx6bVL7, fLBJXDvbArwRcQj9,
+fMXPzxYCdhRvcH96, fP3nmQZgcG29X78H, fPGZjHXqVQA1xN4z, fR8VgDdjxtFHPJ4N, fW6Lnmj8yPDathbv, fWFtmrQaAXDNHqB4,
+fWkyYFN3tV47RwGA, fX2FH9d7GZ3JAThY, fZxDBW8a3RV9Jykb, fcBtQLPpVj4TgHCh, fd4y9gDJRCaTqw2b, fgZ84ncjTGdPVQJt,
+fhdHnwcKq7QP1j8A, fj6DGzqnJwm2VMQ4, fj84TWbDmVzG2X9a, fjGAgdcLyZXTFwqb, fk1MYNzjqR3PbW7d, fmWDA6r24jz8at9Q,
+fwkFB91GpmhCW6da, fwqCWRa7xPFh2rzd, g2AHYTfPtR7QyJDx, g7vtQFHyYd9wT3rR, gDKqnQf8Ljb6rPYy, gGRtc1xB2DQzkCHp,
+gHC1bFVJG38aYyBv, gKm623QrLvJjZYzX, gPY78GjvhDFczTJa, gPjFpGhwfHTRM3JD, gPz7jBtHXxmrkbMC, gQprhyNj6JdcPCFX,
+gT9K7LjtqBZPYRQ2, gTDyfGVP6Ap4Na3H, gWCmKRqdzYBLArba, gWG4aKhcNm8jrPZb, gYw9J3fX846hrvVK, gbALnhQXTZCMvGK9,
+gcF8t9HfbZvBP6JX, gcKvrw6kZPDBNXbC, gfdnwPjGWyvMAKpL, gfk62XthacQVPLZw, gjfXLRyqDYz4dmQx, gm9Az28jKt7anWJq,
+grQN8MZpTH3wJLh4, h2KGMaJBv3qwznmr, h2f98t61zPGdRZXN, h7xLDfbRnVzPwA6r, h8BGVZjDb3HkYfvt, h8D6aC2PHWV1GwyL,
+h8PfFvBgqRyQ9Gk1, hBmwfd47gcGZbyxj, hDg2KbfcvMpLJRXx, hG3942AqQLY6cgWd, hGVCFKDJT3qxRvjW, hJMDWzj3aC12wFTd,
+hKLQFjv1869ZpDq2, hLVZbTm9qC78FKrv, hLj7AYdk19FyZJKX, hM1HZKvCa8dy3BRJ, hP4gHpjfKGkZ2cRN, hP8dYAwt1BnHQW9v,
+hPfvrntk3FNV1BHM, hW8pVLfyTPJja1t3, hcKnY7pJfqZjtW3m, hfHmKadJYGRMgA3p, hjnvVDR7mLJHtN3q, hpPj8VLZnHRd4Jfz,
+hpYZz6wxaQrV1bX8, hrXGQJNKDxpAHj7k, hrgxkptzvPJ2F19D, htZFpQcXb3j1aC6J, htqQjnRPb6WNa4fd, htzcTqga6nCwPBGN,
+hw9cv63pX2x78yKV, hxGDc6aV7HFJN8Q4, j1BktGwKrNxhnCPp, j1CPTghJVztYaKkr, j2JLyQ9ZcFkGnBrC, j3BpYgKkMDQNLfCz,
+j4VrazNk6Gy2fFCw, j6DrfdGRVLcMZ4AF, j7248zDcxPBX9KJF, j8QabRm7Z2VCJLGD, jBDda7hPk6V3pYFL, jBbDQgfw94ndPTYq,
+jC8wy1zW7DrhcBM4, jDp2RNKWZda14hMJ, jGVrPdxRzZKYC2tF, jGtVa1YQzFcKWAJD, jHC1dRPaxrTfYAy7, jHrw9WRc2KV6kDgf,
+jJTnRGYpZ2x8rDKX, jJhg7d4ALxTt3YpD, jPWfBqzVbxFZhamJ, jQxMJ7fZXHFzRCvP, jTdbfhLnYcQgztwZ, jWmgf8rb1Xy3JBtT,
+jXBMg2QnhJt3wqP7, jYw8qMVRytnhd3NH, jZaRbqJwLBmthCkf, jc7xtrD4f1TBCKAk, jdVHzQ9LcPvJ2DR4, jdnJCNcLkq4GDtWw,
+jqhAdM1GY9ZJcbLX, jvbJ1tYCakVHxTGq, jxd9TDnZR3Vg2wq6, jyKt6Jw7PVaQh2GM, jz9pwDYgAVC8fBZb, k61LBnhqHcWgVtGT,
+k68TFvJbWBdxwn7m, k6h2Jw3QFgVTGqPB, k6tGN4vFqZnw9DWd, k6zTnYNvZyRKfw37, k7th29ADpgmzb8Q6, kCFfy3vtA8XJ1H4B,
+kF8GxDyrQYX9tLcp, kFba9TJgwrnmBKXt, kGRTczJV9jdZP8fx, kGnR2wTqHycNLF7M, kPGYMmX8AxLdZFT6, kQ9F4fP8vphDAHLZ,
+kR2aP9qG7frzWDhx, kRq9NJfXWYvQcp7T, kWB8wPK9HTfzrdav, kYA8K4ZnGvQrtwxW, kby9CATcqV1a7r4n, kdCr21jDzWXAg6Qh,
+kdgL4VRZqC3n7JGQ, kf76tqjpHGRBT1DM, kfc7jwgthMv8nqAp, kmnBTL8z4hRPGHQD, kqncd7TrQNm9RtvY, krLW2cyp3XVMGFJm,
+kvP6jahYKxn9rMtB, kvfb8gVGYcPaAhHy, kxqXyJV1nw78cKm6, kxyYMja2wgWTD3Lb, kyFP7b8pAGvmjMCn, kyQgCvzZFwNhrWaq,
+m1Wg2MTnHcVJDR7j, m3q9jryA2BCvGaxH, m4azjgd8HW9Rk13C, mBy68JWGnDxF4NpR, mBypNGR3xwQdfDnJ, mDf9q7p3YyVxNBQc,
+mDkbWdHQpa4fwZcA, mG6NBKpZ2QtRWn9q, mG82AnBaJCZXc4Ht, mHnZc8QLCWG7Y9vN, mMr7XBzjRgYJqyDN, mRhQdjntYaD26Zzf,
+mTRbfwKJhnpVCMYj, mTc6dvQ4Rq1xYJtn, mVHfPD4nM9qaWZBz, mYjJthfHpbLGQFnr, mZwXF7pxyV2qdAYC, maMy6fWkFzpCK9w8,
+mawfWrtGKx61YhAp, mfHNhtvc4xnZB9jg, mgrGPpCv3Vjn8dZ4, mjd7xkrD9agC8HZN, mn6txBpM97jXzGaR, mr1cfdH3wA2nhaFL,
+mrbwZvK49dDaTF2p, mv7k6p9YfM3HdBzD, mvwAfGg8V2rd4DCN, n4z1Jdrv6VqhDy3B, n7WpHxrFzaMXAkh9, nAVdh6QLH4G2Kytz,
+nDNm1B7tzKHLX9yG, nFT8QRgwhDj1x46X, nLkBaW1MXg7Zpzf4, nMNJkRpvL7zb43Fh, nMrLag79FyK1HkjD, nP94qcAXZGjvKbTV,
+nPy7Kzgq2a3ZhXDr, nQWZ2YG3X67wrgJR, nTHztf1rMVKBG4dY, nTpcCvYjt8BwMR7Q, nVwWkmcTAdQ7ZgrJ, nXvQKM8hkLWATdwR,
+nYBZgPGHtWmqvXQc, nZx8jQamXJ4Ytrfw, naFz6YBgc2fWVDqX, nbQ64B9PJdctqDVw, nbh6QJWxAgYpLvPa, ncpdGBqhQmFj63LD,
+ndyVpHtLkbBNJXh8, ng2rZN7RWXcVHBQK, njpLMfRXW7ZaTQHP, nk7cZYGPz9VqbmRK, nmXJDdQ21vgxWr3h, nr8BMF7CgdGD36kc,
+ntMjvLFB8DfAV3J2, nwQKJPWDAdfjN3kG, ny9VXMv74q8mZwPL, nyhM6YHqVQcwbB37, nztGdmQRWNAyYfHv, p3BkAgWPKQxmdRz7,
+p3RN1LjTqBAkXnDG, p6wbxzC1vhLJqfWY, pAKRQJTvaDNw4kq1, pBDRbPHGqmdTgnQ8, pCKtyBzPwNrWL1ZJ, pDLCdtHGzqZV8jhw,
+pFaDtZRyJWMNxh2H, pJKkNgGWrV8fZqFz, pJxKg1rN8jvaw3nF, pK87aCFZWgAxtfkX, pLWvMwxAH9dQ4zV2, pRh7Ntakm4yQjWDK,
+pTaJWmFYZA4MzKB8, pVAWaDnxct8JPZQF, pYQXbF3RCTKvkzna, pZLjHXVRMytJ42ck, pdfrXDyLg2tQPCn1, pfJPvW4ZtHBV1zLM,
+pfy6KWRakQY2MjgZ, pg9LZfBjvkVHR8Kd, pgRfYMnyBj37zWF1, pj6zqrDb3H8ZKJxF, pnMJRTk4dFDPLWhQ, pnNA8mx9RwMqyHYZ,
+pq3aJnFGxBW8TbAQ, pqR2w6xAjm8NTZfB, pxHFmPgtza2Md4rb, pxZ4Jkw9AD8rnycd, pxcZdHM4DnKPGrXR, pzCY28hQX6VWgkcB,
+q3YMTw91RGZDfKvH, q4AQvHnTRDxPbGJm, q4GwBH69t7jh8PVX, q6rxXWnMf3Y2ZHcD, q8tdvZghMnwkbP7W, qAfN7Xp2bFQ6rTnd,
+qCh73zNdrXymPkFL, qGHW29vK7htdnLbc, qGtYDVw1M8my9R2z, qJgA1Yr692hnvPCp, qLG1YVKZxam6bypR, qMfz3tLJAKPTrjp6,
+qPmQrG361jYftA8C, qPtBjKJpF6Tk9yfH, qR7C1Ly3nV8B9Hxd, qRpXKQ6cnh2M1fBa, qVTpY78GkDMCh6gv, qcbHWrnvZLVKNRp1,
+qdcmWxjp8HBVNnZT, qgnvHFzr1Wk2jpDM, qkPFywJYB8T6Mt1V, qnxyMJNhfZa4d6vp, qrQ4yYTBJDhvaxwZ, qtCYxHmz74ckwaBF,
+qvCBg6bMfwc9t7Zk, qwL7k9AJWKayTcj2, qwyzJADZ49WxQVGf, r3vPzmcqQd26tKb4, r49dXbGZqnKtcWzP, r8KvWjbJ16QXazYA,
+r9VPJQLtCFXx4Ych, r9pJYGRLVdy1anMQ, rC6LXmJDqaGWw2Zz, rCyxZH6Lca7Dv2jp, rFVzykmJYgQ9aXpv, rG6CjVgabX2nBz8F,
+rHTZN93f8AqvXB2J, rK6jpFmPADhBa9VX, rKAqhZXPT6Q17pbd, rMWqR4hVZHgQavt1, rQ2wfapmKGV9tnXz, rQV29G84AbWLTcPf,
+rR3TCyLGZcNwHaqF, rV8KMTJqvyDAtw7z, rVF7APptk2G6aRyJ, rZjGxBDtfHQK2Xmp, raLJkpTG8fygBNdF, rbVkQGnWDg7hFBpN,
+rdtRbX14qzg3FkHc, rgfYCBaTMxKGXHtp, rhWKvyqMp4zHVnRZ, rkQLpTAyd1h67qgj, rkQqXFRpKD9AmvPL, rmwH6cJhP3ZtyGAM,
+rpCvxqz3AWTa8cZN, rqJxZy728VhKPF4g, rwtLAT69NPnDfZgv, ryjF1PLk4A3bgqdZ, rzv2cRP6LWbxM1mg, t3c89bMfNqFvm7jn,
+t3mZFaK8yA7xjThn, t6Bg9FNfpqPmhw1L, t89QYN7njardBCbP, t8JTQhzdPBKLjfb6, t97Gfr4gmYvBqhbH, tAzpkBGnDxXhRK19,
+tCmK6Qg3NVwnz7Ph, tHnhMDjYaApFJRk9, tKF6PZ8rmYVkg2Qa, tLrHZNCAqm4TGc3a, tMCkLYrcV6JXnhg3, tMdCKh94zBQR6G7f,
+tN3TDjBgQ8KPMJ4c, tNdHKL7cDpYzhrFy, tNnPcZkabrBDy9hd, tQqGd8N2vTz6kFAa, tRCrXwbjh9ncND8A, tVYaJTXqAnCfFQ2z,
+ta7FynZLxv3jhJXz, tcLQ21NG7rfkwXbJ, tfK7LPyhHCkTdm6D, tfm8cj1Jp674dkDa, tg86WKMLnJdDxBCY, thAmaW7qQvR2ncGC,
+tm12aWxQZBKXVj6C, tpAGxLJ76WYwfmZj, twjhP37DyHVW6axq, tyQB4MWAXLGw1gqY, tyWRmnv4Lb3a2qPz, tyjxwAXCMNFBJ1Rk,
+tz4ZkQdw7qDcFn3a, tzTbhq2cHZPKL3By, tzgKnRZ3hFc2vfLr, v1aFG7BKxVCXL2ZY, v37gHXRqJPcNCQmx, v7mAx1k8qCRjYfLW,
+v9F8dj4PYMTfXR3A, v9prdfcNwYBjTZgt, vBJWFZmjHCwKNR2p, vBkrQYPab9XmFhMg, vChaN7YFxnGqJ6KH, vK387MmrCyPjtpTX,
+vQVd2HD9GB3pxT6k, vQn7z9YTgP6bMBa8, vRdFgBQHYrLtT6Kb, vT76KDnQJgcXCPaj, vTygaL8V2zbxrMR1, vWAt4b8R1KhDVnxd,
+vY2QWgkrPx3tMDh6, vZpRAKNbHh6t71VC, va3AfFk8drBzQMw6, vaHKxbP1YpcXJmrQ, vaKwBMzGgfxj9mPy, vb2WcQZXFDNd7mPB,
+vbTXhqDy8Np7VzBa, vbkBAVpWCnzJL7mH, vcHCAJrtjzkqW68G, vcJyPBKYQFz9LRfN, vdRh2rgn7pJC38HV, vdgqDHx79QFRbcZC,
+vftkVyFTXnjJWx29, vmGqZPzw7A9T6pkC, vn9H6yGWtmBJqfbY, vnNkCaqGc4pr836f, vtNWCwVGKbxDX9rd, vxARL8TF3dG1qrf2,
+w4v6dcm2KaLCYJQB, w9pPZkhTzaQ8nV4r, wDPBVFL8Adgx2XGT, wFqACyBmgVzQxHfZ, wHQ4vgVrZBdatPq2, wL8hqazj6xMmPHGZ,
+wLqr7F6Dn8hZAYXQ, wTth3CznLFMR4r8P, wWXjAT1rzJCRHf8n, wX1n4brhZGJNkHfv, wZfCm21APrV9jnQX, waAFj6LhbXdx7WPn,
+waZm2Vf3HhGWk7dF, wakxK8Z74nbzmrph, whBAn8Z7K2yb6vVc, whd9Y8qmW1rQNPv3, wjvycPkmnBARJprT, wntDLYf2vrP73Rz4,
+wpjL36MPXm8qaFch, wq1W8bYZFaxPXf2R, wtMF398qNJvLQGPR, wv84cFV6N3ZhWJL1, wxDNgYKqf1JH2Mhp, wy6N3AacXT9gGv1P,
+x4P8ryLNXMgWQCT7, x73mvzVnbcFWRqG2, x8ZX4z79QANmcVgh, x9YfQ1BJmjMzrTFG, xB4wC8vnGXHWfKj1, xBJCNz943VmdgHqQ,
+xGJP7z2WFXy6HNTL, xGYbFM6zd8HW9Xky, xK1w9HrPq6BXptyb, xKJhGj7VFZdRDTNM, xPYAfXDN1kqHnpV7, xQVyP7GCJXR1vBL3,
+xWMjtYXdB2RGb9wn, xY1tTkC6RgrNVDBL, xYf9GwBXnMyHcgF8, xYtBACK1yQdNkpcX, xZjRpzLHwvhQBr7f, xa62JLKkZzXynRHF,
+xacNVMJp2tWw9mHY, xcRX9tP3VYQq8wTd, xcjrnvPRAY42VWHJ, xfYvADL4j61XTc2q, xhCrbyMXzP9F1fBN, xmCA1cDkrZBVtdLy,
+xnYLbaJRdC3Vq8zT, xrVcnGbH3AzykgPK, xwA2k9tdvFc6R4py, xzRZB4CqaGFPyfQg, y12GMYXjWmwH6LCT, y1aZh68LbW3qXVfw,
+y2AcadqJfHZDrKLT, y7WYkw9zDBdLgVCH, y8wzk9fGHVdFqLAc, y9FA1ZNDmnKzYCgJ, yCJ7amWdAtncD2vR, yCR62DHY1htWF8Zr,
+yCaV8d6Zvm2frLBn, yD279dFzgQvVGjwL, yFWp7QK4rP2znLTk, yFc7vZq2fYGnRb6w, yGmd8tWC371kJYLb, yGvc2R6FWjfHwB7M,
+yHcRqBWbfnAMPvrX, yJ39kqKBAWHVDnCr, yQ6n19jHdh7Ma48W, yZpF7tNRnj3kwc9d, ybKfD3WaHjpVXCBz, ydMXgfzG84tFL2A9,
+ydMhkb6KRHNZT94P, yj3PYA7bTC9wxW6c, ynD7zr1LKWMAfBYa, ynjmAgDzY4RMth7d, yqTYb6CVJw9axKFj, yr7pYVjZbWkdxtaw,
+yw12rX3QCpRKVcmv, yzF3kajHfB21GAL8, z1jfN9cAJbxayYqH, z2QxWmM68dKfvVbp, z4X3RF289ygbrxZD, z781RpB6AYPyJF3W,
+z8aqnd4HMYcRCTmK, z8tRGqHpKyQfxJbn, z9DwcGCQrT8Ngx13, zHQpqLYN6bkcCrBM, zJMaQbYvPTXZfyhc, zJynHYx7C86BcNrg,
+zLmWMtfB3xDynG4c, zMfkmgPFB18aCc9L, zPJHqgMmh1ACVfW8, zWcfG9dq1QxDmLJj, zY24HkvTMnN391bK, zZHDLW4Yy1CJmafB,
+zaGbMnCcAgKjhYLX, zawJ1kP2Q6TCpt84, zcF2CT8MVApQKHqN, zcHR8K43TmWFhrdJ, zjaC9pv2fh61P7t3, zmP31GXL2HY7yxhF,
+znW2gbyrtXcPHx1Y, zntX1T2pwcG3YrZP, zrv9Rah3J8MwfGyn, ztJZYRpwm6fyMLA3, ztV38YLTKBJvAxah, zvnPBF1t7TC3bpRd,
+zwYWnAmpN3j7VMaF, zx9Dy3taAV6dQWGn
