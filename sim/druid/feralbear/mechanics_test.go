@@ -27,9 +27,15 @@ func newBearWithTalents(t *testing.T, talents string) (*core.Simulation, *Guardi
 
 func newBearAgainst(t *testing.T, talents string, numTargets int) (*core.Simulation, *GuardianDruid) {
 	t.Helper()
-	targets := make([]*proto.Target, numTargets)
-	for i := range targets {
-		targets[i] = &proto.Target{Name: "target", Level: 60}
+	return newBearAgainstTargetsAt(t, talents, make([]float64, numTargets)...)
+}
+
+// A bear against one target for each distance, 0 at the bear's own.
+func newBearAgainstTargetsAt(t *testing.T, talents string, standsAt ...float64) (*core.Simulation, *GuardianDruid) {
+	t.Helper()
+	targets := make([]*proto.Target, len(standsAt))
+	for i, yards := range standsAt {
+		targets[i] = &proto.Target{Name: "target", Level: 60, StandsAt: yards}
 	}
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
 	for i := range items {
@@ -550,6 +556,20 @@ func TestSwipeGainsThreePercentOfAttackPower(t *testing.T) {
 	armor, _ := bear.Swipe.ResistanceMultiplier(sim, false, bear.AttackTables[bear.CurrentTarget.UnitIndex])
 	if got, want := high-low, 30*armor; math.Abs(got-want) > 1e-6 {
 		t.Errorf("1000 attack power adds %g to a Swipe, want %g", got, want)
+	}
+}
+
+// Swipe on an add 3 yd away skips the boss 20 yd away, at the bear's own distance.
+func TestSwipeSkipsABossOutOfMeleeReach(t *testing.T) {
+	sim, bear := newBearAgainstTargetsAt(t, "", 0, 3)
+	bear.DistanceFromTarget = 20
+	targets := sim.Encounter.AllTargetUnits
+	for range 20 {
+		bear.Swipe.SkipCastAndApplyEffects(sim, targets[1])
+	}
+	boss, add := bear.Swipe.SpellMetrics[targets[0].UnitIndex].TotalDamage, bear.Swipe.SpellMetrics[targets[1].UnitIndex].TotalDamage
+	if boss != 0 || add == 0 {
+		t.Errorf("20 Swipes dealt %v to the boss and %v to the add, want none and some", boss, add)
 	}
 }
 

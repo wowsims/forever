@@ -513,10 +513,13 @@ func (spell *Spell) InRange(target *Unit) bool {
 	return (spell.MinRange == 0 || distance >= spell.MinRange) && (spell.MaxRange == 0 || distance <= spell.EffectiveMaxRange())
 }
 
-// Whether the range check lets the spell be cast on the target. A spell that hits around its caster needs any enemy inside
-// its area.
+// Whether the range check lets the spell be cast on the target. Once an enemy has a distance of its own, a player's spell
+// whose range is the radius around its caster needs an enemy inside, the target or another.
 func (spell *Spell) castReaches(sim *Simulation, target *Unit) bool {
-	return spell.InRange(target) && spell.reachesInMelee(sim, target) || spell.enemyInOwnArea(sim)
+	if spell.rangeIsRadius && spell.Unit.Type == PlayerUnit && sim.Encounter.distancesStated {
+		return spell.enemyInOwnArea(sim)
+	}
+	return spell.InRange(target) && spell.reachesInMelee(sim, target)
 }
 
 // Whether the target is in reach of a spell whose range is melee range, as a plan's add walking in is not. A spell

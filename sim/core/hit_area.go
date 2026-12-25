@@ -51,17 +51,18 @@ func (spell *Spell) Reaches(sim *Simulation, enemy *Unit) bool {
 	return spell.reaches(sim, spell.areaTarget, enemy)
 }
 
-// A melee hit reaches the enemies in melee reach. Any other reaches those within its area's radius, once an enemy has a
-// distance of its own: until then all of them stand in one spot. An enemy has yards from the player and no direction, so
-// the yards between two enemies are estimated as the difference between their distances.
+// An area reaches the enemies within its radius, once an enemy has a distance of its own: until then all of them stand in
+// one spot. An enemy has yards from the player and no direction, so the yards between two enemies are estimated as the
+// difference between their distances. A melee hit skips an add walking in, and one with no radius around its caster, as
+// Cleave's, reaches as far as a strike.
 func (spell *Spell) reaches(sim *Simulation, centre *Unit, enemy *Unit) bool {
 	caster := spell.Unit
 	if spell.rolledDefenseType() == DefenseTypeMelee {
-		if !enemy.InMeleeReach(sim, caster) {
-			return false
+		if spell.Area.Radius == 0 || spell.Area.Centre == HitAroundTarget && caster.Type != PetUnit {
+			return caster.strikeReaches(sim, enemy)
 		}
-		if caster.Type != PetUnit {
-			return !sim.Encounter.distancesStated || caster.DistanceTo(enemy) <= max(spell.areaRadius(), MaxMeleeRange)
+		if enemy.meleeReachAt(sim) > 0 {
+			return false
 		}
 	}
 	if spell.Area.Radius == 0 || !sim.Encounter.distancesStated {
@@ -73,6 +74,13 @@ func (spell *Spell) reaches(sim *Simulation, centre *Unit, enemy *Unit) bool {
 		yards = math.Abs(yards - spell.yardsTo(centre))
 	}
 	return yards <= spell.areaRadius()+hitAreaTolerance
+}
+
+// Whether a melee hit of the unit's beside its target reaches the enemy: one in melee reach and, once an enemy has a
+// distance of its own, within melee range. A pet runs to its target.
+func (unit *Unit) strikeReaches(sim *Simulation, enemy *Unit) bool {
+	return enemy.InMeleeReach(sim, unit) &&
+		(unit.Type == PetUnit || !sim.Encounter.distancesStated || unit.DistanceTo(enemy) <= MaxMeleeRange)
 }
 
 // The yards to the unit from the caster, or from where the caster stood when it laid the area. A pet runs to its target,
@@ -93,16 +101,12 @@ func (spell *Spell) areaRadius() float64 {
 	return spell.Area.Radius * spell.RadiusMultiplier
 }
 
-// Whether a player's cast at the current target reaches some enemy when the target is out of range: its range is the
-// radius of the area around the caster, and an active enemy is inside.
 func (spell *Spell) enemyInOwnArea(sim *Simulation) bool {
-	return spell.rangeIsRadius && spell.Unit.Type == PlayerUnit && sim.Encounter.distancesStated &&
-		slices.ContainsFunc(sim.Encounter.ActiveTargetUnits, func(enemy *Unit) bool { return spell.reaches(sim, nil, enemy) })
+	return slices.ContainsFunc(sim.Encounter.ActiveTargetUnits, func(enemy *Unit) bool { return spell.reaches(sim, nil, enemy) })
 }
 
-// Leaves the spell's area where it is now, for the rest of the iteration or until it is laid again. A totem, a trap
-// and a ground effect stay there when the caster walks off. An enemy with a distance of its own
-// keeps it from there too.
+// Leaves the spell's area where it is now, for the rest of the iteration or until it is laid again. A totem, a trap and a
+// ground effect stay there when the caster walks off. An enemy with a distance of its own keeps it from there too.
 func (spell *Spell) LayArea() {
 	spell.areaLaid, spell.areaLaidAt = true, spell.Unit.DistanceFromTarget
 }

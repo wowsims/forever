@@ -668,15 +668,16 @@ func (unit *Unit) meleeReachAt(sim *Simulation) time.Duration {
 
 // Whether the unit is in the attacker's melee reach now: an add of a plan's wave is not while it walks in after its
 // spawn, nor is an enemy with a distance of its own past melee range, unless a pet attacks, which runs to any target.
+// It leaves out the attacker's own distance, which strikeReaches reads.
 func (unit *Unit) InMeleeReach(sim *Simulation, attacker *Unit) bool {
 	return !attacker.keptFrom(unit) && unit.meleeReachAt(sim) == 0
 }
 
-// The first enabled target after target in index order that is in the attacker's melee reach, or nil when no other is.
+// The first enabled target after target in index order that a melee hit of the attacker's reaches, or nil when no other is.
 func (env *Environment) NextActiveTargetUnitInMeleeReach(sim *Simulation, attacker *Unit, target *Unit) *Unit {
 	count := env.TotalTargetCount()
 	for step := int32(1); step < count; step++ {
-		if next := env.GetTargetByIndex((target.Index + step) % count); next.IsEnabled() && next.InMeleeReach(sim, attacker) {
+		if next := env.GetTargetByIndex((target.Index + step) % count); next.IsEnabled() && attacker.strikeReaches(sim, &next.Unit) {
 			return &next.Unit
 		}
 	}

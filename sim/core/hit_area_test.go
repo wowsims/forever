@@ -194,7 +194,8 @@ func TestCastAroundTheCasterNeedsAnyEnemyInItsArea(t *testing.T) {
 		{"no distances", []float64{0, 0}, 20, own, DefenseTypeMagic, false, nil, true},
 		{"an area around the target", []float64{30, 6}, 20, HitArea{Centre: HitAroundTarget, Radius: 8}, DefenseTypeMagic, false, nil, false},
 		{"a melee hit, an enemy in reach", []float64{0, 3}, 20, own, DefenseTypeMelee, true, []int{1}, false},
-		{"a melee hit, no enemy in reach", []float64{0, 7}, 20, own, DefenseTypeMelee, false, nil, false},
+		{"a melee hit, an enemy out of melee reach in the area", []float64{0, 7}, 20, own, DefenseTypeMelee, true, []int{1}, false},
+		{"a melee hit, no enemy in the area", []float64{0, 9}, 20, own, DefenseTypeMelee, false, nil, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var spell *Spell
@@ -234,22 +235,60 @@ func TestCastAroundTheCasterNeedsAnyEnemyInItsArea(t *testing.T) {
 	}
 }
 
-// A melee area hit follows melee reach, so its radius does not matter.
-func TestMeleeAreaHitsFollowMeleeReach(t *testing.T) {
-	var spell *Spell
-	sim, _, targets := hitAreaSim([]float64{0, 4, 7}, func(char *Character) {
-		spell = char.RegisterSpell(SpellConfig{
-			ActionID: ActionID{SpellID: 910301}, SpellSchool: SpellSchoolPhysical, DefenseType: DefenseTypeMelee, ProcMask: ProcMaskMeleeMHSpecial,
-			Area: HitArea{Centre: HitAroundCaster, Radius: 8}, DamageMultiplier: 1,
-			ApplyEffects: func(sim *Simulation, _ *Unit, spell *Spell) {
-				spell.CalcAndDealAoeDamage(sim, 100, spell.OutcomeAlwaysHit)
-			},
+// A melee hit around its caster reaches the enemies within its radius, whether an enemy has a distance of its own or not.
+// One with no area, or with one around its target, reaches those in melee reach.
+func TestMeleeAreaHitsFollowTheirRadiusAroundTheCaster(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		player float64
+		area   HitArea
+		hit    []int
+	}{
+		{"around the caster", 7, HitArea{Centre: HitAroundCaster, Radius: 8}, []int{0, 1, 2}},
+		{"around the caster, the player's own distance outside", 9, HitArea{Centre: HitAroundCaster, Radius: 8}, []int{1, 2}},
+		{"around the target", 7, HitArea{Centre: HitAroundTarget, Radius: 5}, []int{1}},
+		{"no area", 7, HitArea{}, []int{1}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var spell *Spell
+			sim, fw, targets := hitAreaSim([]float64{0, 4, 7, 9}, func(char *Character) { spell = registerMeleeAreaHit(char, tc.area) })
+			spell.finalize()
+			fw.DistanceFromTarget = tc.player
+			spell.SkipCastAndApplyEffects(sim, targets[1])
+			if hit := damagedBy(spell, targets); !slices.Equal(hit, tc.hit) {
+				t.Errorf("the player at %v yd and targets at 0, 4, 7 and 9: hits on %v, want %v", tc.player, hit, tc.hit)
+			}
 		})
+	}
+}
+
+// With the add walking in as the target and the boss 20 yd away, a melee hit around its caster is cast once the add is in.
+func TestMeleeCastAroundTheCasterWaitsForAnAddWalkingIn(t *testing.T) {
+	var spell *Spell
+	sim, fw := setupPlanSim(standsAtRequest(7), func(char *Character) {
+		spell = registerMeleeAreaHit(char, HitArea{Centre: HitAroundCaster, Radius: 8})
 	})
 	spell.finalize()
-	runLifecycleUntil(sim, time.Second)
-	spell.SkipCastAndApplyEffects(sim, targets[0])
-	if hit := damagedBy(spell, targets); !slices.Equal(hit, []int{0, 1}) {
-		t.Errorf("targets at 0, 4 and 7 yd: expected hits on the two in melee reach, got %v", hit)
+	add := &sim.Encounter.AllTargets[1].Unit
+	for _, tc := range []struct {
+		after    time.Duration // Since the add's spawn, which walks in for 2 s.
+		castable bool
+	}{{time.Second, false}, {3 * time.Second, true}} {
+		runLifecycleUntil(sim, planAt(0.1)+tc.after)
+		fw.CurrentTarget, fw.DistanceFromTarget = add, 20
+		if got := spell.CanCast(sim, add); got != tc.castable {
+			t.Errorf("%s after the add's spawn: castable %t, want %t", tc.after, got, tc.castable)
+		}
 	}
+}
+
+// A melee area hit of 100 damage that every hit lands, cast from as far as its radius.
+func registerMeleeAreaHit(char *Character, area HitArea) *Spell {
+	return char.RegisterSpell(SpellConfig{
+		ActionID: ActionID{SpellID: 910301}, SpellSchool: SpellSchoolPhysical, DefenseType: DefenseTypeMelee, ProcMask: ProcMaskMeleeMHSpecial,
+		MaxRange: area.Radius, Area: area, DamageMultiplier: 1,
+		ApplyEffects: func(sim *Simulation, _ *Unit, spell *Spell) {
+			spell.CalcAndDealAoeDamage(sim, 100, spell.OutcomeAlwaysHit)
+		},
+	})
 }
