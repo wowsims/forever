@@ -12,8 +12,7 @@
   from 1.60.1.70862 to 1.60.1.70959
 - Date: 2026-11-13 to 2026-11-18
 - Pull request: #1137
-- Later count: the outcome share, §Count of the 2026-12-01 to 2026-12-18 reports
-- Later count: the rate, §Count of the 2026-11-05 to 2026-12-24 reports
+- Later count: the rate and the outcome share, §Count of the 2026-11-05 to 2026-12-24 reports
 
 ## Method
 
@@ -27,13 +26,10 @@ Count each Waxing Moon damage line and each Waning Moon apply or refresh as one 
 
 ## The two outcomes
 
-Over the 1,539 procs of §Count of the 2026-12-01 to 2026-12-18 reports, Waxing Moon is 790 and Waning Moon 749, a
-Waxing Moon share of 0.513 [0.488, 0.538]. In this file's first count, the pairs in log order read Waxing then Waxing
-58, Waxing then Waning 62, Waning then Waxing 62 and Waning then Waning 41.
-
 The runs of §Count of the 2026-11-05 to 2026-12-24 reports log 1,862 Waxing Moon damage events, and 1,420 applies and
 566 refreshes of Waning Moon. That is a Waxing Moon share of 0.484 [0.468, 0.500], low by about what the killing blows
-below take from it.
+below take from it. In this file's first count, the pairs in log order read Waxing then Waxing 58, Waxing then Waning
+62, Waning then Waxing 62 and Waning then Waning 41.
 
 Each proc picks on its own, with no alternation. No hit brings both. A killing blow logs no Waxing Moon (0 on 86 killing
 hits, 2 Waning Moons). That reads Waxing Moon about 1 to 3% low against Waning Moon.
@@ -43,24 +39,6 @@ hits, 2 Waning Moons). That reads Waxing Moon about 1 to 3% low against Waning M
 - Waxing Moon lands 50 to 250 ms after its hit, the flight of a missile. Its damage is 189 before mitigation on nearly
   every hit, with no spell power. It crits for 1.5 times (29 of 122), is partly resisted on 18 and missed none. The crit
   chance it rolls is not settled at this count.
-
-## Count of the 2026-12-01 to 2026-12-18 reports
-
-- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3003), every report on disk whose gear snapshots show
-  a wearer: 16 wearers in 16 reports, 7CrAZ1GtMcRKypHh, 8tnqgNCRTpakb1Mh, 96m2FaAfwJtQPdHg, CkvnVjWY94xmM36L,
-  DPmTCQLF86ZzwxvA, DrLxPngF8hT6qywN, LRgjrKTNwyqhZBpd, MF1LnbGjCPt67dzH, Tca8GFP6h2B3npQz, VCj3KYDGHdqapmWM,
-  X9M2Nx4ybQwAnJ13, bVjkd67xa3zZytFD, qPv1ZgmrHXLxM9QV, r8TYBnh6D7PfJcj9, w2RN4fgKdQLbaAJn and wZxmB4qdQa3AzJY1, each
-  wearer's fights whose gear lists the item
-- Game build: 1.60.1.71139 in 6 reports, 71346 in 3, 71427 in 6 and 71542 in 1, by report start as EV-0136 §Count of the
-  2026-11-05 to 2026-12-19 reports dates them. The reports are other players', so the hotfix each player ran is not
-  recorded
-- Date: 2026-12-01 to 2026-12-18
-- Pull request: #1720
-
-Run §Method again on every wearer: 9 warriors, 3 hunters and 4 paladins. This count gives the outcome share alone.
-
-The script is `claymore.py` in `requests/forever-nonfinal-1219/analysis/chance` in the log parser's folder, and its
-output `out_280080.txt`.
 
 ## Count of the 2026-11-05 to 2026-12-24 reports
 
