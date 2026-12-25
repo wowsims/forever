@@ -244,21 +244,20 @@ var ItemSetArcanistRegalia = core.NewItemSet(core.ItemSet{
 })
 
 var (
+	netherwindArea      = spelldata.MustFind(23549) // 5pc: Arcane Explosion, Flamestrike and Blizzard radius 25% larger
 	netherwindFocusProc = spelldata.MustFind(22007) // 8pc: Netherwind Focus, the proc
 	netherwindFocusBuff = spelldata.MustFind(22008) // 8pc: Netherwind Focus, the instant cast
 )
 
 // TODO: items 16818 and 16912-16918 have no ItemSparse rows in the game files, so the set cannot be
 // worn yet.
-//
-// (5) Set: a larger radius on Arcane Explosion, Flamestrike and Blizzard, which a single target does
-// not test.
 var ItemSetNetherwindRegalia = core.NewItemSet(core.ItemSet{
 	Name: "Netherwind Regalia",
 	ID:   210,
 	Bonuses: map[int32]core.ApplySetBonus{
 		// TODO: (3) Set: spell 21879 states its threat cut on Scorch, Arcane Missiles, Fireball and
 		// Frostbolt as flat SPELLMOD_THREAT amounts (-10000, -2000), which have no sim kind.
+		5: shared.ParsedSetBonus(netherwindArea),
 		8: func(agent core.Agent, setBonusAura *core.Aura) {
 			mage := agent.(MageAgent).GetMage()
 

@@ -682,6 +682,18 @@ func longEncounter(targets int) *proto.Encounter {
 	return encounter
 }
 
+// An hour against one default target for each distance, 0 at the mage's own.
+func encounterAt(standsAt ...float64) *proto.Encounter {
+	encounter := longEncounter(1)
+	encounter.Targets = nil
+	for _, yards := range standsAt {
+		target := core.FreshDefaultTargetConfig()
+		target.StandsAt = yards
+		encounter.Targets = append(encounter.Targets, target)
+	}
+	return encounter
+}
+
 // The burn Flamestrike's cast leaves on the ground, the first spell registered under the cast's id with
 // tag 1.
 func flamestrikeBurn(t *testing.T, mage *Mage) *core.Spell {
@@ -718,6 +730,51 @@ func newRevelationMage(t *testing.T, talents string, targets int) (*core.Simulat
 		t.Fatal("the mage has no Revelation buff")
 	}
 	return sim, mage, buff
+}
+
+// Flamestrike's burn stays under the boss 30 yd away, beside the target there, after the mage has walked to the add at 10 yd.
+func TestFlamestrikeBurnStaysWhereItLanded(t *testing.T) {
+	sim, mage := newMageSimAgainst(FrostTalents, encounterAt(0, 30, 10))
+	targets := sim.Encounter.AllTargetUnits
+	tick := flamestrikeTick(t, mage)
+
+	mage.DistanceFromTarget = 30
+	mage.GetSpell(core.ActionID{SpellID: spellData.Flamestrike.Highest().ID}).SkipCastAndApplyEffects(sim, targets[0])
+	mage.DistanceFromTarget = 10
+	stepFor(sim, 9*time.Second)
+	for i, want := range []bool{true, true, false} {
+		if hit := tick.SpellMetrics[targets[i].UnitIndex].TotalDamage > 0; hit != want {
+			t.Errorf("the burn's ticks hit target %d: %t, want %t", i, hit, want)
+		}
+	}
+}
+
+// Arctic Reach (16757) widens Frost Nova's 10 yd to 12, for its hit and for the range it is cast at.
+func TestArcticReachWidensFrostNova(t *testing.T) {
+	frostNova := core.ActionID{SpellID: spellData.FrostNova.Highest().ID}
+	for _, tc := range []struct {
+		talents  string
+		standsAt float64
+		castable bool
+	}{
+		{"", 10, true},
+		{"", 12, false},
+		{FrostTalents, 12, true},
+		{FrostTalents, 12.5, false},
+	} {
+		sim, mage := newMageSimAgainst(tc.talents, encounterAt(tc.standsAt))
+		nova := mage.GetSpell(frostNova)
+		for range 20 {
+			nova.CD.Reset()
+			mage.GCD.Reset()
+			if cast := nova.Cast(sim, mage.CurrentTarget); cast != tc.castable {
+				t.Fatalf("talents %q, the target at %v yd: Frost Nova cast %t, want %t", tc.talents, tc.standsAt, cast, tc.castable)
+			}
+		}
+		if hit := nova.SpellMetrics[mage.CurrentTarget.UnitIndex].TotalDamage > 0; hit != tc.castable {
+			t.Errorf("talents %q, the target at %v yd: Frost Nova hit %t, want %t", tc.talents, tc.standsAt, hit, tc.castable)
+		}
+	}
 }
 
 // How many of the given Flamestrike ground ticks proc Revelation, the buff taken down after every tick.
