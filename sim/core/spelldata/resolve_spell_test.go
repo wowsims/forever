@@ -651,6 +651,40 @@ func TestSpellConfigAreaAroundACasterOrPointReachesItsRadiusOrAnywhere(t *testin
 	}
 }
 
+// Where each kind of area is centred: the damage effect's own area first, else the first effect that has one.
+func TestSpellConfigAreaOfTheGameFilesSpells(t *testing.T) {
+	withGeneratedStore(t)
+
+	for _, tc := range []struct {
+		id, effect int32 // The effect whose radius the area takes, 0 for a chain, whose jumps no effect states.
+		centre     core.HitCentre
+		jump       float64
+	}{
+		{10202, 1, core.HitAroundCaster, 0},                     // Arcane Explosion, [22,15]
+		{10161, 2, core.HitAroundCaster, 0},                     // Cone of Cold, a cone
+		{20924, 1, core.HitAroundCaster, 0},                     // Consecration, a dummy at [18,16]
+		{24579, 2, core.HitAroundCaster, 0},                     // Demoralizing Screech, a hit on one enemy and a debuff around the pet
+		{10216, 1, core.HitAroundTarget, 0},                     // Flamestrike, 16 alone
+		{1279949, 1, core.HitAroundTarget, 0},                   // Blizzard's tick, [87,16]
+		{23722, 1, core.HitAroundTarget, 0},                     // Arcane Detonation, [53,16]
+		{10605, 0, core.HitAroundTarget, chainJumpYards},        // Chain Lightning
+		{2643, 0, core.HitAroundTarget, rangedChainJumpYards},   // Multi-Shot
+		{1264502, 0, core.HitAroundTarget, meleeChainJumpYards}, // The pet's Swipe
+	} {
+		row := MustFind(tc.id)
+		want := core.HitArea{Centre: tc.centre, Radius: tc.jump}
+		if tc.effect > 0 {
+			want.Radius = float64(row.EffectN(int(tc.effect)).RadiusMax)
+		}
+		if got := SpellConfig(testUnit(), row).Area; got != want || got.Radius == 0 {
+			t.Errorf("%d %s hits an area %+v, want %+v", tc.id, row.Name, got, want)
+		}
+	}
+	if got := SpellConfig(testUnit(), MustFind(25306)).Area; got != (core.HitArea{}) {
+		t.Errorf("Fireball hits an area %+v, want none", got)
+	}
+}
+
 // The spells' own areas: a cast centred on the caster reaches its radius even where the spell states a
 // range, and a cone from it reaches its radius where the spell states none. A proc of one has no range.
 func TestSpellConfigReachOfTheGameFilesAreas(t *testing.T) {

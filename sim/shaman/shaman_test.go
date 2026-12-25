@@ -853,6 +853,43 @@ func TestMagmaTotemPulsesAsItEnds(t *testing.T) {
 	}
 }
 
+// Chain Lightning (10605) off the boss passes over the add 30 yd away, which takes no jump, and Magma Totem (10587) pulses
+// around the spot it was dropped on, which the shaman has left.
+func TestAreaSpellsLeaveAFarAddOut(t *testing.T) {
+	encounter := core.MakeSingleTargetEncounter(0)
+	for _, yards := range []float64{30, 0} {
+		target := core.FreshDefaultTargetConfig()
+		target.StandsAt = yards
+		encounter.Targets = append(encounter.Targets, target)
+	}
+	sim, sham := enhancementShaman(t, enhancementTalents, encounter)
+	targets := sim.Encounter.AllTargetUnits
+	damage := func(spell *core.Spell) (dealt [3]float64) {
+		for i, target := range targets {
+			dealt[i] = spell.SpellMetrics[target.UnitIndex].TotalDamage
+		}
+		return dealt
+	}
+
+	bolt := sham.GetSpell(core.ActionID{SpellID: 10605})
+	for range 200 {
+		bolt.Proc(sim, targets[0])
+	}
+	if dealt := damage(bolt); dealt[1] != 0 || dealt[2] == 0 || dealt[2] < 0.6*dealt[0] {
+		t.Errorf("200 Chain Lightnings dealt %v, want none on the far add and one jump's share on the third target", dealt)
+	}
+
+	totem, pulse := sham.GetSpell(core.ActionID{SpellID: 10587}), sham.GetSpell(core.ActionID{SpellID: 10587, Tag: 1})
+	totem.SkipCastAndApplyEffects(sim, targets[0])
+	sham.DistanceFromTarget = 25
+	for range 20 {
+		pulse.Cast(sim, targets[0])
+	}
+	if dealt := damage(pulse); dealt[0] == 0 || dealt[1] != 0 || dealt[2] == 0 {
+		t.Errorf("Magma Totem, the shaman 25 yd off, dealt %v, want damage on all but the far add", dealt)
+	}
+}
+
 // Proc spell hits in R-0051, EV-0149.
 func TestLightningShieldOrbRollsRevelation(t *testing.T) {
 	const hits = 300

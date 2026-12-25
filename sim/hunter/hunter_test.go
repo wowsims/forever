@@ -1079,3 +1079,86 @@ func TestPetsTakeTheirShareOfTheHuntersVersusAttackPower(t *testing.T) {
 	check("tamed pet", &pet.Pet, hunter.makeStatInheritance()(bonus)[stats.AttackPower])
 	check("hawk", &hawk.Pet, hawk.GetInheritedStats()[stats.AttackPower]-hawkBefore)
 }
+
+// A hunter with a Bear in melee of the boss, with the rest of the targets at their yards from the hunter.
+func hunterAgainst(standsAt ...float64) (*core.Simulation, *Hunter, []*core.Unit) {
+	encounter := core.MakeSingleTargetEncounter(0)
+	for _, yards := range standsAt {
+		target := core.FreshDefaultTargetConfig()
+		target.StandsAt = yards
+		encounter.Targets = append(encounter.Targets, target)
+	}
+	player := &proto.Player{
+		Name:          "Areas",
+		Race:          proto.Race_RaceOrc,
+		Class:         proto.Class_ClassHunter,
+		Equipment:     &proto.EquipmentSpec{},
+		TalentsString: DefaultSVTalents,
+		Spec: &proto.Player_Hunter{Hunter: &proto.Hunter{Options: &proto.Hunter_Options{
+			ClassOptions: &proto.HunterOptions{PetType: proto.HunterOptions_Bear, PetUptime: 1},
+		}}},
+		Rotation: &proto.APLRotation{},
+	}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  encounter,
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	return sim, sim.Raid.Parties[0].Players[0].(*Hunter), sim.Encounter.AllTargetUnits
+}
+
+// Explosive Trap (14317) hits and burns where it was placed: the boss and the add 9 yd off, after the hunter has walked
+// out, and not the add 30 yd off.
+func TestExplosiveTrapStaysWhereItWasPlaced(t *testing.T) {
+	sim, hunter, targets := hunterAgainst(9, 30)
+	sim.PrePull()
+	stepTo := func(end time.Duration) {
+		sim.AddPendingAction(&core.PendingAction{NextActionAt: end, OnAction: func(*core.Simulation) {}})
+		for sim.CurrentTime < end {
+			sim.Step()
+		}
+	}
+	stepTo(time.Second)
+	if !hunter.GetSpell(core.ActionID{SpellID: explosiveTrapRank.ID}).Cast(sim, targets[0]) {
+		t.Fatal("Explosive Trap could not be placed")
+	}
+	hunter.MoveTo(25, sim)
+	burn := hunter.GetSpell(core.ActionID{SpellID: explosiveTrapRank.ID, Tag: 1})
+	stepTo(10 * time.Second)
+	for i, want := range []bool{true, true, false} {
+		metrics := burn.SpellMetrics[targets[i].UnitIndex]
+		if hit := metrics.TotalDamage > metrics.TotalTickDamage; hit != want {
+			t.Errorf("target %d takes the trap's hit: %t, want %t", i, hit, want)
+		}
+		if ticks := metrics.TotalTickDamage > 0; ticks != want {
+			t.Errorf("target %d takes the trap's ticks: %t, want %t", i, ticks, want)
+		}
+	}
+}
+
+// The Bear's Swipe hits the enemies beside the pet's own target, and autocast picks it only while there is one more.
+func TestPetSwipeCountsTheEnemiesBesideItsTarget(t *testing.T) {
+	for _, tc := range []struct {
+		standsAt []float64
+		castable bool
+	}{
+		{[]float64{30}, false},
+		{[]float64{0, 30}, true},
+	} {
+		sim, hunter, targets := hunterAgainst(tc.standsAt...)
+		pet := hunter.Pet
+		pet.DistanceFromTarget = core.MaxMeleeRange - 1
+		swipe := pet.GetSpell(core.ActionID{SpellID: spellData.SwipeTriggered.Highest().ID})
+		if got := swipe.CanCast(sim, targets[0]); got != tc.castable {
+			t.Errorf("Swipe with the other enemies at %v yd: castable %t, want %t", tc.standsAt, got, tc.castable)
+		}
+		for range 20 {
+			swipe.SkipCastAndApplyEffects(sim, targets[0])
+		}
+		far := targets[len(targets)-1]
+		if near, far := swipe.SpellMetrics[targets[0].UnitIndex].TotalDamage, swipe.SpellMetrics[far.UnitIndex].TotalDamage; near == 0 || far != 0 {
+			t.Errorf("Swipe on the target beside the pet dealt %v to it and %v to the enemy 30 yd away, want some and none", near, far)
+		}
+	}
+}
