@@ -7,7 +7,7 @@
 - Game build: 1.60.1.71619, by the reports' region and start time. The reports are another player's, so the hotfix they
   ran on is not recorded
 - Date: 2026-12-23 to 2026-12-24
-- Pull request: #PRNUM
+- Pull request: #1812
 
 The game files state no rate. Fights 123 to 168 of KxfcwMb2LVjGTH3D are the same pulls as fights 1 to 46 of
 cv8XBa3bjd17yKJn, so the count takes them once.
