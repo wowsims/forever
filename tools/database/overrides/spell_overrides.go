@@ -991,6 +991,20 @@ var Spells = []Override{
 		Source:  "EV-0169",
 	},
 	{
+		SpellID: 1291807,
+		Field:   PPM,
+		Value:   0.95,
+		Reason:  "Embrace of the Viper 5-piece: 0.95 procs per minute on landed white swings, priced on the weapon or the form's paw; the game files state none",
+		Source:  "EV-0340",
+	},
+	{
+		SpellID: 1321587,
+		Field:   PPM,
+		Value:   1.6,
+		Reason:  "Rotmender's Raiment 5-piece: 1.6 procs per minute on each healing cast, priced on the spell's cast time in the game files with instants at 1.5 s; the game files state none",
+		Source:  "EV-0341",
+	},
+	{
 		SpellID: 1324684,
 		Field:   PPM,
 		Value:   1,

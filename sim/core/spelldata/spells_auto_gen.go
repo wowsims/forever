@@ -35749,10 +35749,10 @@ var generatedSpells = []Spell{
 		Effects: []Effect{
 			{ID: 1311416, SpellID: 1291806, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_STUN, BasePoints: 1, PvpMult: 1, Amplitude: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
 		}},
-	{ID: 1291807, Name: "Dream Venom", School: 1, Attr: [17]uint32{0: 0x1c0, 15: 0x2000}, ProcChance: 100, ProcFlags: [2]uint32{0: 0x4}, RefIDs: []int32{1291806}, ProcChanceSource: ProcChancePPM,
+	{ID: 1291807, Name: "Dream Venom", School: 1, Attr: [17]uint32{0: 0x1c0, 15: 0x2000}, ProcChance: 100, ProcFlags: [2]uint32{0: 0x4}, RPPM: 0.95, RefIDs: []int32{1291806}, ProcChanceSource: ProcChancePPM,
 		Effects: []Effect{
 			{ID: 1311417, SpellID: 1291807, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PROC_TRIGGER_SPELL, PvpMult: 1, TriggerID: 1291806, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
-		}},
+		}}, // override: PPM 0.95 -- Embrace of the Viper 5-piece: 0.95 procs per minute on landed white swings, priced on the weapon or the form's paw; the game files state none
 	{ID: 1291896, Name: "Slicing", School: 1, Attr: [17]uint32{0: 0x10, 1: 0x400, 3: 0x10010000, 4: 0x8000, 15: 0x2000}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, CastTimeMs: 5000, MaxRange: 5, InterruptFlags: 31,
 		Effects: []Effect{
 			{ID: 1311605, SpellID: 1291896, Type: dbcenums.E_OPEN_LOCK, PPL: 5, BaseLevel: 60, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{23, 0}},
@@ -39773,10 +39773,10 @@ var generatedSpells = []Spell{
 		Effects: []Effect{
 			{ID: 1356918, SpellID: 1321586, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PERIODIC_HEAL, BasePoints: 40, PvpMult: 1, Amplitude: 1, PeriodMs: 3000, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{21, 0}},
 		}},
-	{ID: 1321587, Name: "Rotmending", School: 1, Attr: [17]uint32{0: 0x101c0, 15: 0x2000}, SpellLevel: 20, ProcChance: 100, ProcFlags: [2]uint32{0: 0x204400}, ICDMs: 2000, RefIDs: []int32{1321586}, ProcChanceSource: ProcChancePPM, ProcHint: core.ProcHintHeals | core.ProcHintPureHeal,
+	{ID: 1321587, Name: "Rotmending", School: 1, Attr: [17]uint32{0: 0x101c0, 15: 0x2000}, SpellLevel: 20, ProcChance: 100, ProcFlags: [2]uint32{0: 0x204400}, ICDMs: 2000, RPPM: 1.6, RefIDs: []int32{1321586}, ProcChanceSource: ProcChancePPM, ProcHint: core.ProcHintHeals | core.ProcHintPureHeal,
 		Effects: []Effect{
 			{ID: 1356919, SpellID: 1321587, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PROC_TRIGGER_SPELL, BasePoints: 100, PvpMult: 1, TriggerID: 1321586, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
-		}},
+		}}, // override: PPM 1.6 -- Rotmender's Raiment 5-piece: 1.6 procs per minute on each healing cast, priced on the spell's cast time in the game files with instants at 1.5 s; the game files state none
 	{ID: 1322218, Name: "Holy Forgefire", School: 6, Attr: [17]uint32{15: 0x2000}, SpellLevel: 55, MaxRange: 30, DefenseType: 1, DispelType: 1,
 		Effects: []Effect{
 			{ID: 1357910, SpellID: 1322218, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 49, Variance: 0.41999998688697815, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},

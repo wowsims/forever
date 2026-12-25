@@ -13692,6 +13692,7 @@
 {"setId":1778,"pieces":4,"rate":{"kind":1,"rate":1,"status":1,"spells":[450587]}},
 {"setId":2071,"pieces":2,"rate":{"kind":2,"rate":10,"status":2,"spells":[1294087]}},
 {"setId":2130,"pieces":3,"rate":{"kind":2,"rate":15,"status":2,"icdMs":45000,"spells":[1330858]}},
+{"setId":2133,"pieces":5,"rate":{"kind":1,"rate":1.6,"status":1,"icdMs":2000,"spells":[1321587]}},
 {"setId":2134,"pieces":4,"rate":{"kind":1,"rate":1,"status":1,"spells":[1324318]}},
 {"setId":2134,"pieces":5,"rate":{"kind":1,"rate":0.95,"status":1,"icdMs":15000,"spells":[1324323]}},
 {"setId":2136,"pieces":5,"rate":{"kind":1,"rate":1,"status":1,"icdMs":10000,"spells":[1324684]}}
