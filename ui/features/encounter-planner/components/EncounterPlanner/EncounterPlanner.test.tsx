@@ -687,6 +687,9 @@ describe('EncounterPlanner', () => {
 		await userEvent.click(screen.getByLabelText('Encounter'));
 		await userEvent.click(screen.getByRole('option', { name: 'Ragnaros' }));
 		expect(encounter.getTargets().map(target => target.name)).toEqual(['Son of Flame']);
+
+		await clickButton('New encounter');
+		expect(screen.getByTestId('encounter-planner')).toBeTruthy();
 	});
 
 	describe('target rows', () => {

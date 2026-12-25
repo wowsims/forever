@@ -27,8 +27,8 @@ export interface EncounterPickerViewProps {
 	minBaseDamage?: ReactNode;
 	conditions: ReactNode;
 	onPlannerClick: () => void;
-	/** Shows the + beside the title, which starts a new encounter of the player's own. */
-	onNewClick?: () => void;
+	/** The + beside the title, which starts a new encounter of the player's own. */
+	onNewClick: () => void;
 }
 
 export const EncounterPickerView = ({ duration, execute, preset, allies, minBaseDamage, conditions, onPlannerClick, onNewClick }: EncounterPickerViewProps) => (
@@ -36,11 +36,9 @@ export const EncounterPickerView = ({ duration, execute, preset, allies, minBase
 		rootDataAttributes={{ 'data-block': 'encounter-settings' }}
 		config={{ header: { title: i18n.t('settings_tab.encounter.title') } }}
 		headerChildren={
-			onNewClick && (
-				<Button iconOnly className="ml-auto" aria-label={i18n.t('settings_tab.encounter.new_encounter')} onClick={onNewClick}>
-					<Icon name="plus" />
-				</Button>
-			)
+			<Button iconOnly className="ml-auto" aria-label={i18n.t('settings_tab.encounter.new_encounter')} onClick={onNewClick}>
+				<Icon name="plus" />
+			</Button>
 		}>
 		{/* Wide enough, the timing and the targets sit beside the conditions. */}
 		<div className="@container" data-testid="encounter-picker-root">
@@ -114,7 +112,7 @@ export const EncounterPicker = () => {
 				minBaseDamage={player.getPlayerSpec().isTankSpec && <ConnectedNumberField modObject={encounter} config={minBaseDamage} />}
 				conditions={<EncounterConditions />}
 				onPlannerClick={() => setPlannerOpen(true)}
-				onNewClick={showDamage ? startNew : undefined}
+				onNewClick={startNew}
 			/>
 			<EncounterPlanner open={plannerOpen} onOpenChange={onPlannerOpenChange} replaced={replaced} />
 		</>

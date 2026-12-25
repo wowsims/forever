@@ -83,5 +83,3 @@ export const Default: Story = {};
 export const WithPlan: Story = { args: { execute: undefined } };
 
 export const Tank: Story = { args: { minBaseDamage: number('story-min-base-damage', 'Min Base Damage', 4192) } };
-
-export const WithoutDamageMetrics: Story = { args: { onNewClick: undefined } };
