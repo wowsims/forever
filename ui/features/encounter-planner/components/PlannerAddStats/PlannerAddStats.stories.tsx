@@ -1,4 +1,4 @@
-import { Target } from '@generated/proto/common';
+import { InputType, Target, TargetInput } from '@generated/proto/common';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { planPresetTargets } from '@testing/storybook/fixtures/encounter_plan';
 import { useState } from 'react';
@@ -40,6 +40,20 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+/** A target whose preset declares inputs of its own, one field each. */
+export const WithInputs: Story = {
+	args: {
+		target: Target.create({
+			...Target.clone(planPresetTargets[0].target!),
+			targetInputs: [
+				TargetInput.create({ label: 'Soakers', tooltip: 'Players sharing each hit.', inputType: InputType.Number, numberValue: 3 }),
+				TargetInput.create({ label: 'Strategy', inputType: InputType.Enum, enumOptions: ['Raid soaks', 'Two-player soaks'] }),
+				TargetInput.create({ label: 'Starts enraged', inputType: InputType.Bool, boolValue: true }),
+			],
+		}),
+	},
+};
 
 export const EditsAStat: Story = {
 	play: async ({ args, canvasElement }) => {

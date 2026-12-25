@@ -1,7 +1,7 @@
 import { creatureFamilyValues, mobTypeEnumValues, setMobType } from '@features/encounter/model/conditions';
 import type { BooleanPickerConfig, ChoiceFieldConfig, NumberFieldConfig } from '@features/inputs/configs';
 import type { ListItemsConfig } from '@features/inputs/hooks/useListItems';
-import { Class, SpellSchool, Stat, Target as TargetProto } from '@generated/proto/common';
+import { Class, InputType, SpellSchool, Stat, Target as TargetProto, TargetInput } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { getClassI18nKey } from '@i18n/entity_mapping';
 import { tankIndexOptions, translateClass, translateSpellSchool, translateStat } from '@i18n/localization';
@@ -83,9 +83,12 @@ export const npcConfig = ({ encounter, targetIndex, idPrefix, getTarget }: Encou
 		label: i18n.t('settings_tab.encounter.npc.label'),
 		labelTooltip: i18n.t('settings_tab.encounter.npc.tooltip'),
 		values: [{ name: i18n.t('common.custom'), value: -1 }].concat(presetTargets.map((preset, index) => ({ name: preset.path, value: index }))),
-		// A target keeps its NPC under a name of its own, as the planner's "Raid Target (2)", and at a distance of its own.
+		// A target keeps its NPC under a name of its own, as the planner's "Raid Target (2)", at a distance of its own and with its inputs edited.
 		getValue: () =>
-			presetTargets.findIndex(({ target }) => !!target && TargetProto.equals({ ...getTarget(), name: target.name, standsAt: target.standsAt }, target)),
+			presetTargets.findIndex(
+				({ target }) =>
+					!!target && TargetProto.equals({ ...getTarget(), name: target.name, standsAt: target.standsAt, targetInputs: target.targetInputs }, target),
+			),
 		setValue: (_: null, newValue: number) => {
 			if (newValue === -1) return;
 			const preset = presetTargets[newValue];
@@ -107,6 +110,9 @@ export const presetTargetConfig = ({ encounter, idPrefix, getTarget, modifyTarge
 		setValue: (_: null, newValue: number) => {
 			modifyTarget(target => {
 				target.id = newValue;
+				// The sim picks the target's AI by id, and the AI reads its inputs by index.
+				const inputs = byNpcId.find(preset => preset.target?.id === newValue)?.target?.targetInputs ?? [];
+				target.targetInputs = inputs.map(input => TargetInput.clone(input));
 				trackEvent({ action: 'settings', category: 'targets', label: 'preset_target', value: target.name });
 			});
 		},
@@ -389,3 +395,59 @@ export const spellSchoolConfig = ({ idPrefix, getTarget, modifyTarget }: TargetF
 		});
 	},
 });
+
+export type TargetInputField =
+	| { kind: 'number'; config: NumberFieldConfig<null> }
+	| { kind: 'boolean'; config: BooleanPickerConfig<null> }
+	| { kind: 'choice'; config: ChoiceFieldConfig<null> };
+
+/** The fields of the inputs the target's preset declares, without those whose `shownBy` input is off. */
+export const targetInputFields = ({ idPrefix, getTarget, modifyTarget }: TargetFieldContext): Array<TargetInputField> => {
+	const inputs = getTarget().targetInputs;
+	const isShown = ({ shownBy }: TargetInput) => !shownBy || inputs.some(other => other.label === shownBy && other.boolValue);
+	return inputs.flatMap((input, index): Array<TargetInputField> => {
+		if (!isShown(input)) return [];
+		const frame = { id: targetId(idPrefix, `input-${index}`), label: input.label, labelTooltip: input.tooltip };
+		const write = (value: number | boolean, edit: (input: TargetInput) => void) => {
+			trackEvent({ action: 'settings', category: 'targets', label: input.label, value });
+			modifyTarget(target => edit(target.targetInputs[index]));
+		};
+		switch (input.inputType) {
+			case InputType.Number:
+				return [
+					{
+						kind: 'number',
+						config: {
+							...frame,
+							float: true,
+							getValue: () => input.numberValue,
+							setValue: (_: null, value: number) => write(value, input => (input.numberValue = value)),
+						},
+					},
+				];
+			case InputType.Bool:
+				return [
+					{
+						kind: 'boolean',
+						config: {
+							...frame,
+							getValue: () => input.boolValue,
+							setValue: (_: null, value: boolean) => write(value, input => (input.boolValue = value)),
+						},
+					},
+				];
+			case InputType.Enum:
+				return [
+					{
+						kind: 'choice',
+						config: {
+							...frame,
+							values: input.enumOptions.map((name, value) => ({ name, value })),
+							getValue: () => input.enumValue,
+							setValue: (_: null, value: number) => write(value, input => (input.enumValue = value)),
+						},
+					},
+				];
+		}
+	});
+};

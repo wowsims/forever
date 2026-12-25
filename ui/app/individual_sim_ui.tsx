@@ -1,6 +1,7 @@
 import { SidebarRegistry } from '@app/sidebar_registry';
 import { initBulk } from '@features/bulk/model/init';
 import { applyTargetDummies, watchTargetDummies } from '@features/encounter/model/target_dummies';
+import { repairTargetInputs } from '@features/encounter/model/target_inputs';
 import { registerAreaStatsNotices, registerProcRateNotices, registerSetBonusNotices } from '@features/gear/item_notices';
 import { createLink } from '@features/import-export';
 import { ReforgeSidebarGroup } from '@features/reforge/components/ReforgePanel';
@@ -304,6 +305,7 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 
 	applyDefaults() {
 		applyIndividualDefaults(this);
+		repairTargetInputs(this.sim.encounter);
 	}
 
 	toProto(exportCategories?: Array<SimSettingCategories>): IndividualSimSettings {
@@ -327,6 +329,8 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 		// The sim prints the player's name into its errors, which are reported. An import can hold the character's.
 		if (settings.player) settings.player.name = 'Player';
 		applyIndividualSimSettings(this.serializationContext(), settings, categories);
+		// A saved or imported encounter can hold target inputs its preset target no longer has.
+		if (categories.includes(SimSettingCategories.Encounter)) repairTargetInputs(this.sim.encounter);
 		// The External settings carry the dummy count, which can come from a spec that may use dummies.
 		if (categories.includes(SimSettingCategories.External)) applyTargetDummies(this.player, this.sim);
 	}

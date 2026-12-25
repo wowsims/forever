@@ -7,6 +7,7 @@ import {
 	Encounter as EncounterProto,
 	EncounterPlan,
 	HealthKeyframe,
+	InputType,
 	MobType,
 	PlanBossAbility,
 	PlanBossAbility_Kind,
@@ -17,6 +18,7 @@ import {
 	PresetTarget,
 	Stat,
 	Target,
+	TargetInput,
 } from '@generated/proto/common';
 import { IndividualSimSettings, SavedEncounter, UIDatabase } from '@generated/proto/ui';
 import i18n from '@i18n/config';
@@ -47,6 +49,21 @@ const ADD = PresetTarget.create({
 	target: Target.create({ id: 12143, name: 'Son of Flame', level: 62, mobType: MobType.MobTypeElemental }),
 });
 
+// A target whose AI reads settings of its own.
+const SOAK_BOSS = PresetTarget.create({
+	path: 'Test Raid/Soak Boss',
+	target: Target.create({
+		id: 99002,
+		name: 'Soak Boss',
+		targetInputs: [
+			TargetInput.create({ label: 'Soakers', inputType: InputType.Number }),
+			TargetInput.create({ label: 'Strategy', inputType: InputType.Enum, enumOptions: ['Raid soaks', 'Solo soaks'] }),
+			TargetInput.create({ label: 'Enrages', inputType: InputType.Bool }),
+			TargetInput.create({ label: 'Enrage at', inputType: InputType.Number, shownBy: 'Enrages' }),
+		],
+	}),
+});
+
 // The spec's preset encounters, which the encounter choices list. The database's above give the planner its add templates.
 const SPEC_PRESETS = [
 	{ name: 'Ragnaros', encounter: EncounterProto.create({ ...Encounter.defaultEncounterProto(), targets: [ADD.target!] }) },
@@ -67,6 +84,7 @@ beforeAll(() => {
 		UIDatabase.create({
 			encounters: [
 				PresetEncounter.create({ path: 'Molten Core/Ragnaros', targets: [ADD] }),
+				PresetEncounter.create({ path: 'Test Raid/Soak Boss', targets: [SOAK_BOSS] }),
 				PresetEncounter.create({
 					path: 'Default/Dynamic Adds',
 					targets: [PresetTarget.create({ path: 'Default/Dynamic Boss', target: Target.create({ id: 99000, name: 'Dynamic Boss' }) })],
@@ -709,6 +727,9 @@ describe('EncounterPlanner', () => {
 		await userEvent.click(screen.getByLabelText('Encounter'));
 		await userEvent.click(screen.getByRole('option', { name: 'Ragnaros' }));
 		expect(encounter.getTargets().map(target => target.name)).toEqual(['Son of Flame']);
+
+		await clickButton('New encounter');
+		expect(screen.getByTestId('encounter-planner')).toBeTruthy();
 	});
 
 	describe('target rows', () => {
@@ -988,6 +1009,53 @@ describe('EncounterPlanner', () => {
 
 			expect(encounter.getTargets()[1]).toEqual(encounter.sim.db.getPresetTarget('Default/Dynamic Boss')!.target);
 			expect(within(targetPanel('Dynamic Boss')).getByLabelText('NPC').textContent).toContain('Default/Dynamic Boss');
+		});
+	});
+
+	describe('target inputs', () => {
+		const inputs = (panel: HTMLElement) => ['Soakers', 'Strategy', 'Enrages', 'Enrage at'].filter(label => within(panel).queryAllByLabelText(label).length);
+
+		it("edits the inputs of a target that declares them, keeps its NPC, and shows the input another one's checkbox opens", async () => {
+			const { encounter } = await setup({ targets: 2 });
+			act(() => encounter.applyPresetTarget(SOAK_BOSS, 0));
+			await openPlanner();
+			await selectTarget('Soak Boss');
+			const panel = targetPanel('Soak Boss');
+			expect(inputs(panel)).toEqual(['Soakers', 'Strategy', 'Enrages']);
+
+			await commit(within(panel).getByLabelText('Soakers'), '4');
+			await userEvent.click(within(panel).getByLabelText('Strategy'));
+			await userEvent.click(screen.getByRole('option', { name: 'Solo soaks' }));
+			await userEvent.click(within(panel).getByRole('checkbox', { name: 'Enrages' }));
+			await commit(within(panel).getByLabelText('Enrage at'), '90');
+
+			const [soakers, strategy, enrages, enrageAt] = encounter.getTargets()[0].targetInputs;
+			expect([soakers.numberValue, strategy.enumValue, enrages.boolValue, enrageAt.numberValue]).toEqual([4, 1, true, 90]);
+			expect(within(panel).getByLabelText('Strategy').textContent).toContain('Solo soaks');
+			expect(within(panel).getByLabelText('NPC').textContent).toContain('Test Raid/Soak Boss');
+
+			await selectTarget('Target 2');
+			expect(inputs(targetPanel('Target 2'))).toEqual([]);
+		});
+
+		it('takes the inputs of the target picked in the Preset field, and drops them on None', async () => {
+			const { encounter } = await setup();
+			await openPlanner();
+			await selectTarget('Target 1');
+			const panel = targetPanel('Target 1');
+			const pickPreset = async (name: string) => {
+				await userEvent.click(within(panel).getByLabelText('Preset'));
+				await userEvent.click(screen.getByRole('option', { name }));
+			};
+
+			await pickPreset('Test Raid/Soak Boss');
+			expect(inputs(panel)).toEqual(['Soakers', 'Strategy', 'Enrages']);
+			await commit(within(panel).getByLabelText('Soakers'), '4');
+			expect(encounter.sim.db.getPresetTarget('Test Raid/Soak Boss')!.target!.targetInputs[0].numberValue).toBe(0);
+
+			await pickPreset('None');
+			expect(inputs(panel)).toEqual([]);
+			expect(encounter.getTargets()[0].targetInputs).toEqual([]);
 		});
 	});
 

@@ -1,9 +1,20 @@
-import { Encounter, HealingModel, Target } from '@generated/proto/common';
+import { Encounter, HealingModel, InputType, PresetTarget, Target, TargetInput } from '@generated/proto/common';
 import { SavedEncounter } from '@generated/proto/ui';
+import { Encounter as SimEncounter } from '@sim/raid/encounter';
 import type { Sim } from '@sim/sim';
+import type { IndividualSimHost } from '@sim/sim_host';
+import { createSimStore } from '@sim/state/sim_store';
 import { describe, expect, it, vi } from 'vitest';
 
-import { CUSTOM_ENCOUNTER, encounterPick, formatEncounterDuration, formatEncounterSummary, type PickableEncounter, pickableEncounters } from './encounter_list';
+import {
+	CUSTOM_ENCOUNTER,
+	encounterPick,
+	formatEncounterDuration,
+	formatEncounterSummary,
+	loadEncounter,
+	type PickableEncounter,
+	pickableEncounters,
+} from './encounter_list';
 
 vi.mock('@i18n/config', () => ({
 	default: {
@@ -27,6 +38,45 @@ describe('pickableEncounters', () => {
 			['Healed', healingModel],
 			['Council', undefined],
 		]);
+	});
+});
+
+describe('loadEncounter', () => {
+	it("gives a saved target its preset's inputs", () => {
+		const soakers = TargetInput.create({ label: 'Soakers', inputType: InputType.Number });
+		const preset = PresetTarget.create({ target: Target.create({ id: 1, targetInputs: [soakers] }) });
+		const sim = { store: createSimStore(), db: { getAllPresetTargets: () => [preset] } } as unknown as Sim;
+		const live = new SimEncounter(sim);
+		const host = { sim: { encounter: live }, player: { playerSpec: { isTankSpec: false } } } as unknown as IndividualSimHost<any>;
+		const stale = TargetInput.create({ label: 'Add(s) lifetime', inputType: InputType.Number, numberValue: 20 });
+
+		loadEncounter(host, { encounter: Encounter.create({ targets: [Target.create({ id: 1, targetInputs: [stale] })] }) });
+
+		expect(live.primaryTarget.targetInputs).toEqual([soakers]);
+	});
+});
+
+describe('an untouched entry with old target inputs', () => {
+	const soakers = TargetInput.create({ label: 'Soakers', inputType: InputType.Number });
+	const preset = PresetTarget.create({ target: Target.create({ id: 1, targetInputs: [soakers] }) });
+	const stale = TargetInput.create({ label: 'Add(s) lifetime', inputType: InputType.Number, numberValue: 20 });
+	const old = (name: string) =>
+		Encounter.create({
+			name,
+			targets: [Target.create({ id: 1, targetInputs: [stale] }), Target.create({ id: 99999, targetInputs: [stale] })],
+		});
+
+	it.each([
+		['one of My encounters', true, [{ name: 'Old', data: old('Old') }], []],
+		['a saved encounter', false, [], [{ name: 'Old', data: SavedEncounter.create({ encounter: old('Old') }) }]],
+	])('is picked unedited once loaded, as %s', (_name, myEncounter, mine, saved) => {
+		const sim = { store: createSimStore(), db: { getAllPresetTargets: () => [preset] } } as unknown as Sim;
+		const live = new SimEncounter(sim);
+		const host = { sim: { encounter: live }, player: { playerSpec: { isTankSpec: false } } } as unknown as IndividualSimHost<any>;
+
+		loadEncounter(host, { encounter: old('Old'), myEncounter });
+
+		expect(encounterPick(live.toProto(), pickableEncounters([], mine, saved, sim))).toEqual({ value: 0, shown: undefined });
 	});
 });
 

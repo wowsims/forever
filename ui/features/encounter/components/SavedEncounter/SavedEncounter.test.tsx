@@ -1,4 +1,4 @@
-import { Encounter as EncounterProto, HealingModel } from '@generated/proto/common';
+import { Encounter as EncounterProto, EncounterPlan, HealingModel, InputType, Target, TargetInput } from '@generated/proto/common';
 import { SavedEncounter as SavedEncounterProto } from '@generated/proto/ui';
 import { createSimStore } from '@sim/state/sim_store';
 import { chipNamed, chips, nameInput, readStored, renderReady, saveButton, source } from '@testing/saved_panel';
@@ -36,9 +36,21 @@ const storedJson = (duration: number, healingModel?: HealingModel) =>
 
 class FakeEncounter {
 	proto = encounterWith(180);
+	sim: unknown;
 	toProto() {
 		return this.proto;
 	}
+	getTargets() {
+		return this.proto.targets;
+	}
+	setTargets(targets: Target[]) {
+		this.proto = { ...this.proto, targets };
+		source.notify();
+	}
+	getPlan() {
+		return this.proto.plan ?? EncounterPlan.create();
+	}
+	setPlan() {}
 	fromProto = vi.fn((proto: EncounterProto) => {
 		this.proto = proto;
 		source.notify();
@@ -75,7 +87,7 @@ const setup = () => {
 			store: createSimStore(),
 			waitForInit: () => Promise.resolve(),
 			encounter,
-			db: { getZone: () => undefined },
+			db: { getZone: () => undefined, getAllPresetTargets: () => [] },
 			...displayMetricsSim(),
 		},
 		get individualConfig() {
@@ -83,6 +95,7 @@ const setup = () => {
 		},
 		getSavedEncounterStorageKey: () => STORAGE_KEY,
 	};
+	encounter.sim = host.sim;
 };
 
 const renderPanel = () => renderReady(<SavedEncounter />, host);
@@ -214,6 +227,18 @@ describe('SavedEncounter', () => {
 
 			expect(encounter.proto.duration).toBe(400);
 			expect(player.healingModel).toEqual(live);
+			expect(isMarked('Council')).toBe(true);
+		});
+
+		it('marks an entry with old target inputs active once loaded', async () => {
+			const stale = TargetInput.create({ label: 'Add(s) lifetime', inputType: InputType.Number, numberValue: 20 });
+			const old = EncounterProto.create({ duration: 400, targets: [Target.create({ id: 99999, targetInputs: [stale] })] });
+			store({ Council: SavedEncounterProto.toJson(SavedEncounterProto.create({ encounter: old })) });
+			await renderPanel();
+
+			load('Council');
+
+			expect(encounter.proto.targets[0].targetInputs).toEqual([]);
 			expect(isMarked('Council')).toBe(true);
 		});
 

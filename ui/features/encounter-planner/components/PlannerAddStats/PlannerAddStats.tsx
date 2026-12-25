@@ -22,6 +22,8 @@ import {
 	statConfig,
 	tankIndexConfig,
 	type TargetFieldContext,
+	type TargetInputField,
+	targetInputFields,
 	type TargetSection,
 	unitClassConfig,
 } from './utils/configs';
@@ -42,9 +44,9 @@ export interface PlannerAddStatsProps {
 }
 
 /**
- * The fields of a target: who it is, its defences and how it attacks, for a wave's add and for an encounter target
- * alike. An add shows the threat fields with threat metrics off too: the tank stays, since the sim reads the
- * template's tank index to tell who an add attacks.
+ * The fields of a target: who it is, the inputs its preset declares, its defences and how it attacks, for a wave's add
+ * and for an encounter target alike. An add shows the threat fields with threat metrics off too: the tank stays, since
+ * the sim reads the template's tank index to tell who an add attacks.
  */
 export const PlannerAddStats = ({ target, onModify, idPrefix, identity = [], threatMetrics = true, sections }: PlannerAddStatsProps) => {
 	const context: TargetFieldContext = { idPrefix, getTarget: () => target, modifyTarget: onModify };
@@ -62,10 +64,11 @@ export const PlannerAddStats = ({ target, onModify, idPrefix, identity = [], thr
 		/>
 	);
 
-	const number = (config: NumberFieldConfig<null>) => (
+	const number = (config: NumberFieldConfig<null>, className?: string) => (
 		<NumberField
 			key={config.id}
 			id={config.id}
+			className={className}
 			label={config.label}
 			labelTooltip={config.labelTooltip}
 			float={config.float}
@@ -90,6 +93,18 @@ export const PlannerAddStats = ({ target, onModify, idPrefix, identity = [], thr
 		/>
 	);
 
+	const input = (field: TargetInputField) => {
+		switch (field.kind) {
+			case 'number':
+				return number(field.config, 'col-span-full');
+			case 'boolean':
+				return toggle(field.config);
+			case 'choice':
+				return choice(field.config, 'col-span-full');
+		}
+	};
+
+	const inputs = targetInputFields(context);
 	const stats = (section: TargetSection) => ALL_TARGET_STATS.filter(entry => entry.section === section);
 	const statFields = (section: TargetSection) => stats(section).map(entry => number(statConfig(context, entry.stat, entry.tooltip)));
 	const summary = (key: string, options?: Record<string, string | number>) => plannerText(`panel.summary.${key}`, options);
@@ -130,7 +145,7 @@ export const PlannerAddStats = ({ target, onModify, idPrefix, identity = [], thr
 			children: (
 				<FieldGrid>
 					{statFields('melee')}
-					{numberConfigs(context).map(number)}
+					{numberConfigs(context).map(config => number(config))}
 					{booleanConfigs(context).map(toggle)}
 					{choice(tankIndexConfig(context))}
 					{choice(spellSchoolConfig(context))}
@@ -141,6 +156,7 @@ export const PlannerAddStats = ({ target, onModify, idPrefix, identity = [], thr
 	return (
 		<>
 			{identity.length > 0 && <FieldGrid>{identity.map(config => choice(config, 'col-span-full'))}</FieldGrid>}
+			{inputs.length > 0 && <FieldGrid>{inputs.map(input)}</FieldGrid>}
 			<PlannerSections sections={list} state={sections} testId={`${idPrefix}-sections`} />
 		</>
 	);
