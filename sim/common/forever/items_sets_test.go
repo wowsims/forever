@@ -1010,18 +1010,10 @@ func TestRotmendersRaimentRestoresManaWhenLow(t *testing.T) {
 // A healer priest in the five Rotmender's Raiment pieces and an ally in the party.
 func rotmenderPriest(t *testing.T) (*core.Simulation, *priest.Priest, *core.Unit) {
 	t.Helper()
-	spec := &proto.Player_HealerPriest{HealerPriest: &proto.HealerPriest{
-		Options: &proto.HealerPriest_Options{ClassOptions: &proto.PriestOptions{}}}}
-	ally := &proto.Player{
-		Name: "Ally", Class: proto.Class_ClassPriest, Race: proto.Race_RaceTroll, Equipment: &proto.EquipmentSpec{},
-		Consumables: &proto.ConsumesSpec{}, Buffs: &proto.IndividualBuffs{}, Rotation: &proto.APLRotation{},
-	}
-	core.WithSpec(ally, spec)
-	sim, wearer := priestInParty(t, setPieces(map[proto.ItemSlot]int32{
+	return penancePriest(t, setPieces(map[proto.ItemSlot]int32{
 		proto.ItemSlot_ItemSlotChest: 286978, proto.ItemSlot_ItemSlotHands: 286979, proto.ItemSlot_ItemSlotWaist: 286980,
 		proto.ItemSlot_ItemSlotLegs: 271207, proto.ItemSlot_ItemSlotFeet: 271214,
-	}), spec, ally)
-	return sim, wearer, &sim.Raid.Parties[0].Players[1].GetCharacter().Unit
+	}))
 }
 
 // Rotmender's Raiment's 5-piece 1321587 puts 1321586 on the target a healing spell heals, never off a shield, a tick or
@@ -1124,6 +1116,20 @@ func TestRotmendersRaimentPricesEachHealOnItsBaseCastTime(t *testing.T) {
 			t.Errorf("%d casts of %s procced it %v times, want about %.0f", rolls, tc.name, got, mean)
 		}
 	}
+}
+
+// 1321587 rolls each heal bolt of Penance as it lands, and nothing as the channel starts. The test's copy of it procs
+// on every roll and has no cooldown.
+func TestRotmendersRaimentRollsEachPenanceHealBolt(t *testing.T) {
+	editSpellRow(t, 1321587, func(s *spelldata.Spell) { s.RPPM, s.ICDMs = 3600, 0 })
+	sim, wearer, ally := rotmenderPriest(t)
+	rotmending := wearer.GetSpell(core.ActionID{SpellID: 1321586})
+	if rotmending == nil {
+		t.Fatal("the wearer has no 1321586")
+	}
+	checkPenanceRolls(t, sim, wearer, ally, 0, func() int32 {
+		return rotmending.SpellMetrics[wearer.UnitIndex].Casts + rotmending.SpellMetrics[ally.UnitIndex].Casts
+	})
 }
 
 // Spider's Kiss' 2-piece 17332 puts 17333 on the target off a landed melee hit, lowering its armor by the
