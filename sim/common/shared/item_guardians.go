@@ -247,7 +247,7 @@ func (guardian *Guardian) reach() float64 {
 
 func (guardian *Guardian) dueCast(sim *core.Simulation) *guardianCast {
 	for _, cast := range guardian.casts {
-		if sim.CurrentTime >= cast.nextAt && cast.spell.InRange() {
+		if sim.CurrentTime >= cast.nextAt && cast.spell.InRange(guardian.CurrentTarget) {
 			return cast
 		}
 	}
@@ -336,7 +336,7 @@ func SummonGuardians(sim *core.Simulation, guardians []*Guardian, target *core.U
 		guardian.CurrentTarget = target
 		if !guardian.IsEnabled() && summonsBesideCaster(guardian.summon) {
 			guardian.Owner.UpdatePosition(sim, false)
-			guardian.DistanceFromTarget = guardian.Owner.DistanceFromTarget
+			guardian.DistanceFromTarget = guardian.Owner.DistanceTo(target)
 		}
 		guardian.EnableWithTimeout(sim, guardian, guardian.summon.Duration())
 	}

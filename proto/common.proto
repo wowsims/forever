@@ -812,6 +812,7 @@ message AddWave {
 	double debuff_delay = 11; // Seconds after each spawn before an add gets the raid's debuffs.
 	double debuff_jitter = 12; // Seconds, plus or minus, rolled for each add at each spawn. The debuffs never land before the spawn.
 	double walk_in = 13; // Seconds after each spawn during which the adds are out of melee reach, as a tank brings them in from afar.
+	double stands_at = 14; // Yards from the player at which the adds stand from their spawn on, whatever the player's own distance. 0 stands them at the player's own distance.
 }
 
 message PlanMove {

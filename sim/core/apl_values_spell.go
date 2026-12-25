@@ -56,7 +56,8 @@ func (value *APLValueSpellInRange) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeBool
 }
 func (value *APLValueSpellInRange) GetBool(sim *Simulation) bool {
-	return value.spell.InRange() && value.spell.reachesInMelee(sim, value.spell.Unit.CurrentTarget)
+	target := value.spell.Unit.CurrentTarget
+	return value.spell.InRange(target) && value.spell.reachesInMelee(sim, target)
 }
 func (value *APLValueSpellInRange) String() string {
 	return fmt.Sprintf("In Range(%s)", value.spell.ActionID)
@@ -511,7 +512,7 @@ func (value *APLValueSpellExpectedDpet) GetFloat(sim *Simulation) float64 {
 	}
 
 	remaining := sim.GetRemainingDuration()
-	landsAt := cast.CastTime + spell.TravelTime()
+	landsAt := cast.CastTime + spell.TravelTimeTo(target)
 	if landsAt > remaining {
 		return 0
 	}

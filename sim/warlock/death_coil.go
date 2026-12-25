@@ -18,7 +18,7 @@ func (warlock *Warlock) registerDeathCoil() {
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		result := spell.CalcDamage(sim, target, deathCoilHit.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		spell.DealCastResult(sim, result)
-		spell.WaitTravelTime(sim, func(sim *core.Simulation) {
+		spell.WaitTravelTime(sim, target, func(sim *core.Simulation) {
 			spell.DealDamage(sim, result)
 			heal(sim, result.Damage*warlock.PseudoStats.SelfHealingMultiplier)
 		})

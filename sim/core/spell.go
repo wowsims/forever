@@ -435,7 +435,7 @@ func (unit *Unit) RegisterSpell(config SpellConfig) *Spell {
 		spell.MaxRange = config.MaxRange
 		oldExtraCastCondition := spell.ExtraCastCondition
 		spell.ExtraCastCondition = func(sim *Simulation, target *Unit) bool {
-			if !spell.InRange() || !spell.reachesInMelee(sim, target) {
+			if !spell.InRange(target) || !spell.reachesInMelee(sim, target) {
 				/*if sim.Log != nil {
 					sim.Log("Cannot cast spell %s, out of range!", spell.ActionID)
 				}*/
@@ -490,17 +490,17 @@ func (spell *Spell) Dot(target *Unit) *Dot {
 	return spell.dots.Get(target)
 }
 
-// Whether the unit stands within the spell's range: no closer than MinRange and no farther than MaxRange
-// after the range mods. A range left at 0 does not limit.
-func (spell *Spell) InRange() bool {
-	distance := spell.Unit.DistanceFromTarget
+// Whether the unit stands within the spell's range of the target: no closer than MinRange and no farther than
+// MaxRange after the range mods. A range left at 0 does not limit.
+func (spell *Spell) InRange(target *Unit) bool {
+	distance := spell.Unit.DistanceTo(target)
 	return (spell.MinRange == 0 || distance >= spell.MinRange) && (spell.MaxRange == 0 || distance <= spell.EffectiveMaxRange())
 }
 
 // Whether the target is in reach of a spell whose range is melee range, as a plan's add walking in is not. A spell
-// with a longer range or none always reaches.
+// with a longer range or none always reaches. The yards are InRange's to check.
 func (spell *Spell) reachesInMelee(sim *Simulation, target *Unit) bool {
-	return spell.MaxRange == 0 || spell.EffectiveMaxRange() > MaxMeleeRange || target.InMeleeReach(sim)
+	return spell.MaxRange == 0 || spell.EffectiveMaxRange() > MaxMeleeRange || target.meleeReachAt(sim) == 0
 }
 
 // The distance the range check allows: MaxRange after the range mods.
@@ -1064,11 +1064,16 @@ func (spell *Spell) CastTime() time.Duration {
 	return spell.castTimeFn(spell)
 }
 
+// The missile's flight to the unit's current target.
 func (spell *Spell) TravelTime() time.Duration {
+	return spell.TravelTimeTo(spell.Unit.CurrentTarget)
+}
+
+func (spell *Spell) TravelTimeTo(target *Unit) time.Duration {
 	if spell.MissileSpeed == 0 {
 		return spell.MissileMinDuration
 	}
-	return max(spell.MissileMinDuration, time.Duration(float64(time.Second)*spell.Unit.DistanceFromTarget/spell.MissileSpeed))
+	return max(spell.MissileMinDuration, time.Duration(float64(time.Second)*spell.Unit.DistanceTo(target)/spell.MissileSpeed))
 }
 
 // Returns true if the given mask matches the spell mask

@@ -46,7 +46,7 @@ func (hunter *Hunter) trapConfig(rank *spelldata.Spell, trigger *core.Spell) cor
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
 		// A trap placed mid-walk lies where the hunter is now, not where the walk started.
 		hunter.UpdatePosition(sim, false)
-		if hunter.DistanceFromTarget > trapTriggerRadius+1e-6 {
+		if hunter.DistanceTo(target) > trapTriggerRadius+1e-6 {
 			return
 		}
 		delay := trapArmingDelay + time.Duration(sim.RandomFloat("Trap Check")*float64(trapCheckInterval))

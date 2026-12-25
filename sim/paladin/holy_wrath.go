@@ -19,7 +19,7 @@ func (paladin *Paladin) registerHolyWrath(_ int32, rank *spelldata.Spell) {
 	config := spelldata.SpellConfig(&paladin.Unit, rank, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.ClassSpellMask = SpellMaskHolyWrath
 
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		reached := 0
 		for _, aoeTarget := range sim.Encounter.ActiveTargetUnits {
 			if targets.Matches(aoeTarget) {
@@ -39,7 +39,7 @@ func (paladin *Paladin) registerHolyWrath(_ int32, rank *spelldata.Spell) {
 			spell.DealCastResult(sim, result)
 		}
 
-		spell.WaitTravelTime(sim, func(sim *core.Simulation) {
+		spell.WaitTravelTime(sim, target, func(sim *core.Simulation) {
 			for _, result := range results {
 				spell.DealDamage(sim, result)
 			}

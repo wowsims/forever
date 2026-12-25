@@ -41,7 +41,7 @@ func (hunter *Hunter) registerSerpentStingRank(rank *spelldata.Spell) {
 		result := spell.CalcOutcome(sim, target, spell.OutcomeRangedHit)
 		spell.DealCastResult(sim, result)
 
-		spell.WaitTravelTime(sim, func(sim *core.Simulation) {
+		spell.WaitTravelTime(sim, target, func(sim *core.Simulation) {
 			if result.Landed() {
 				dot := spell.Dot(target)
 				dropOtherSting(sim, dot.Aura)

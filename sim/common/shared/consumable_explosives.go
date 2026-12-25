@@ -89,8 +89,8 @@ func cloudDamageSpell(character *core.Character, itemID int32, row, cloud, damag
 
 	config := spelldata.SpellConfig(&character.Unit, row, castBy(false))
 	config.ProcMask = core.ProcMaskEmpty
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.WaitTravelTime(sim, tickSpell.ApplyAllDots)
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		spell.WaitTravelTime(sim, target, tickSpell.ApplyAllDots)
 	}
 	return config
 }

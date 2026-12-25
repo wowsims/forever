@@ -963,3 +963,179 @@ func TestPlanNextTargetInMeleeReachIsNilWithOnlyAnAddWalkingIn(t *testing.T) {
 		t.Errorf("next target in melee reach after the boss while the only add walks in: expected nil, got %s", unitLabel(got))
 	}
 }
+
+// The boss with two waves of one add each, spawning beside it at 0.1 and up to 0.6: a far one that walks in for 2 s and
+// stands at farYards, and a close one at the player's own distance.
+func standsAtRequest(farYards float64) *proto.RaidSimRequest {
+	far, close := testAddWave(1, 0.1, 0.5, nil), testAddWave(1, 0.1, 0.5, nil)
+	far.Name, far.StandsAt, far.WalkIn = "far", farYards, 2
+	close.Name = "close"
+	return planTestRequest(1, &proto.EncounterPlan{AddWaves: []*proto.AddWave{far, close}})
+}
+
+func TestPlanFarAddKeepsItsDistanceWhileThePlayerMoves(t *testing.T) {
+	var strike, shot, missile *Spell
+	var hits []*Unit
+	var cleave *Spell
+	sim, fw := setupPlanSim(standsAtRequest(30), func(char *Character) {
+		ranged := func(id int32, minRange, maxRange float64) *Spell {
+			return char.RegisterSpell(SpellConfig{
+				ActionID: ActionID{SpellID: id}, DefenseType: DefenseTypeMelee, ProcMask: ProcMaskMeleeMHSpecial,
+				MinRange: minRange, MaxRange: maxRange, MissileSpeed: 20, ApplyEffects: func(*Simulation, *Unit, *Spell) {},
+			})
+		}
+		strike, shot, missile = ranged(910206, 0, MaxMeleeRange), ranged(910207, 8, 35), ranged(910208, 0, 29)
+		cleave = registerWalkInCleave(char, 910209, DefenseTypeMelee, ProcMaskMeleeMHSpecial, true, &hits)
+	})
+	for _, spell := range []*Spell{strike, shot, missile, cleave} {
+		spell.finalize()
+	}
+	boss, far, close := &sim.Encounter.AllTargets[0].Unit, &sim.Encounter.AllTargets[1].Unit, &sim.Encounter.AllTargets[2].Unit
+	check := func(when string, spell *Spell, target *Unit, expected bool) {
+		t.Helper()
+		if got := spell.CanCast(sim, target); got != expected {
+			t.Errorf("%s: %s with range %v to %v on %s: expected castable %t, got %t", when, spell.ActionID, spell.MinRange, spell.MaxRange, target.Label, expected, got)
+		}
+	}
+
+	runLifecycleUntil(sim, planAt(0.1)+3*time.Second)
+	for _, tc := range []struct {
+		when    string
+		yards   float64
+		inMelee bool
+	}{
+		{"in melee", 0, true},
+		{"after the walk out", 20, false},
+	} {
+		if tc.yards != fw.DistanceFromTarget {
+			fw.MoveTo(tc.yards, sim)
+			runLifecycleUntil(sim, sim.CurrentTime+4*time.Second)
+		}
+		for _, target := range []*Unit{boss, close} {
+			check(tc.when, strike, target, tc.inMelee)
+			check(tc.when, shot, target, !tc.inMelee)
+			if got, expected := missile.TravelTimeTo(target), DurationFromSeconds(tc.yards/20); got != expected {
+				t.Errorf("%s: flight to %s: expected %s, got %s", tc.when, target.Label, expected, got)
+			}
+		}
+		check(tc.when, strike, far, false)
+		check(tc.when, shot, far, true)
+		check(tc.when, missile, far, false)
+		if got := missile.TravelTimeTo(far); got != 1500*time.Millisecond {
+			t.Errorf("%s: flight to the far add: expected 1.5s, got %s", tc.when, got)
+		}
+	}
+
+	cleave.SkipCastAndApplyEffects(sim, boss)
+	if slices.Contains(hits, far) || !slices.Contains(hits, close) {
+		t.Error("a melee area hit: expected it on the close add and not on the far one")
+	}
+}
+
+func TestPlanMeleeSwingsFollowTheSwitchToAndFromAFarAdd(t *testing.T) {
+	sim, fw := setupPlanSim(standsAtRequest(30), nil)
+	far, close := sim.Encounter.AllTargets[1], sim.Encounter.AllTargets[2]
+
+	runLifecycleUntil(sim, planAt(0.1)+3*time.Second)
+	fw.SetCurrentTarget(sim, &far.Unit)
+	runLifecycleUntil(sim, planAt(0.1)+10*time.Second)
+	if got := mhSwingsOn(fw, far); got != 0 {
+		t.Errorf("MH swings at the far add: expected none, got %d", got)
+	}
+
+	// The swing has been ready since the switch away, so it lands at once.
+	fw.SetCurrentTarget(sim, &close.Unit)
+	runLifecycleUntil(sim, sim.CurrentTime+time.Millisecond)
+	if got := mhSwingsOn(fw, close); got != 1 {
+		t.Errorf("MH swings at the close add right after the switch to it: expected 1, got %d", got)
+	}
+
+	// The close add dies with the far one, which leaves the boss, in reach.
+	runLifecycleUntil(sim, planAt(0.7))
+	if got := mhSwingsOn(fw, sim.Encounter.AllTargets[0]); fw.CurrentTarget != &sim.Encounter.AllTargets[0].Unit || got == 0 {
+		t.Errorf("once the adds die: expected the player to swing at the boss, got %d swings on %s", got, unitLabel(fw.CurrentTarget))
+	}
+}
+
+// Both hands are ready when the player comes back from the far add. The main-hand swing goes first and switches to the
+// far add again, which stops the off-hand swing due at the same instant.
+func TestPlanSwitchToAFarAddInsideASwingStopsTheOffHand(t *testing.T) {
+	var far *Target
+	sim, fw := setupPlanSim(standsAtRequest(30), func(char *Character) {
+		char.RegisterAura(Aura{
+			Label:    "Switch",
+			Duration: NeverExpires,
+			OnReset:  func(aura *Aura, sim *Simulation) { aura.Activate(sim) },
+			OnSpellHitDealt: func(_ *Aura, sim *Simulation, spell *Spell, _ *SpellResult) {
+				if far != nil && spell == char.AutoAttacks.MHAuto() {
+					char.SetCurrentTarget(sim, &far.Unit)
+				}
+			},
+		})
+	})
+	boss := sim.Encounter.AllTargets[0]
+	oh := fw.AutoAttacks.OHAuto()
+
+	runLifecycleUntil(sim, planAt(0.1)+3*time.Second)
+	far = sim.Encounter.AllTargets[1]
+	fw.SetCurrentTarget(sim, &far.Unit)
+	runLifecycleUntil(sim, sim.CurrentTime+10*time.Second)
+	mhBefore, ohBefore := mhSwingsOn(fw, boss), oh.SpellMetrics[boss.UnitIndex].Casts
+	fw.SetCurrentTarget(sim, &boss.Unit)
+	runLifecycleUntil(sim, sim.CurrentTime+10*time.Second)
+	if got := mhSwingsOn(fw, boss) - mhBefore; got != 1 {
+		t.Errorf("MH swings at the boss after the switch back: expected 1, got %d", got)
+	}
+	if onBoss, onFar := oh.SpellMetrics[boss.UnitIndex].Casts-ohBefore, oh.SpellMetrics[far.UnitIndex].Casts; onBoss != 0 || onFar != 0 {
+		t.Errorf("OH swings after the MH swing switched to the far add: expected none, got %d at the boss and %d at the far add", onBoss, onFar)
+	}
+}
+
+// An add that stands within melee range is in reach of a player who stands off from the boss.
+func TestPlanAddInMeleeRangeReachesAPlayerAwayFromTheBoss(t *testing.T) {
+	request := standsAtRequest(3)
+	request.Raid.Parties[0].Players[0].DistanceFromTarget = 25
+	sim, fw := setupPlanSim(request, nil)
+	boss, add := sim.Encounter.AllTargets[0], sim.Encounter.AllTargets[1]
+
+	runLifecycleUntil(sim, planAt(0.1)+3*time.Second)
+	fw.SetCurrentTarget(sim, &add.Unit)
+	runLifecycleUntil(sim, planAt(0.1)+8*time.Second)
+	if mhSwingsOn(fw, add) == 0 || mhSwingsOn(fw, boss) != 0 {
+		t.Errorf("MH swings from 25 yd: expected some at the add 3 yd away and none at the boss, got %d and %d", mhSwingsOn(fw, add), mhSwingsOn(fw, boss))
+	}
+}
+
+// A far add does not swing at its tank, the player or a target dummy, while a close one does.
+func TestPlanFarAddDoesNotSwingAtItsTank(t *testing.T) {
+	for _, tc := range []struct {
+		yards  float64
+		tank   int32 // The raid index: 0 for the player, 1 for the target dummy.
+		swings bool
+	}{
+		{0, 0, true},
+		{30, 0, false},
+		{0, 1, true},
+		{30, 1, false},
+	} {
+		t.Run(fmt.Sprintf("%v yd, tank %d", tc.yards, tc.tank), func(t *testing.T) {
+			wave := testAddWave(1, 0.1, 0.5, nil)
+			wave.StandsAt = tc.yards
+			wave.Adds[0].SwingSpeed, wave.Adds[0].MinBaseDamage = 2, 100
+			request := planTestRequest(1, &proto.EncounterPlan{AddWaves: []*proto.AddWave{wave}})
+			request.Raid.TargetDummies = 1
+			request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: tc.tank}}
+			request.Encounter.Targets[0].TankIndex = -1
+			sim, _ := setupPlanSim(request, nil)
+			add, tank := sim.Encounter.AllTargets[1], sim.Raid.AllPlayerUnits[tc.tank]
+
+			runLifecycleUntil(sim, planAt(0.1)+10*time.Second)
+			if add.CurrentTarget != tank {
+				t.Fatalf("the add's target: expected %s, got %s", tank.Label, unitLabel(add.CurrentTarget))
+			}
+			if got := add.AutoAttacks.MHAuto().SpellMetrics[tank.UnitIndex].Casts; (got > 0) != tc.swings {
+				t.Errorf("the add's swings at %s: expected some %t, got %d", tank.Label, tc.swings, got)
+			}
+		})
+	}
+}

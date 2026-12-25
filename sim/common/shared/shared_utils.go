@@ -957,7 +957,7 @@ func NoDefenseTypeTickOutcome(row *spelldata.Spell) func(*core.Dot) core.Outcome
 // Deals the results the cast calculated, then runs after, once the spell has landed. The flight
 // carries a copy of the results, since the spell's next cast calculates into the same ones.
 func dealOnArrival(sim *core.Simulation, spell *core.Spell, target *core.Unit, results core.SpellResultSlice, after afterDealt) {
-	if spell.TravelTime() == 0 {
+	if spell.TravelTimeTo(target) == 0 {
 		dealResults(sim, spell, target, results, after)
 		return
 	}
@@ -966,7 +966,7 @@ func dealOnArrival(sim *core.Simulation, spell *core.Spell, target *core.Unit, r
 		spell.DealCastResult(sim, result)
 	}
 	suppress := spell.Flags & core.SpellFlagSuppressWeaponProcs
-	spell.WaitTravelTime(sim, func(sim *core.Simulation) {
+	spell.WaitTravelTime(sim, target, func(sim *core.Simulation) {
 		withFlags(spell, suppress, func() { dealResults(sim, spell, target, results, after) })
 	})
 }
@@ -975,13 +975,13 @@ func dealOnArrival(sim *core.Simulation, spell *core.Spell, target *core.Unit, r
 // into again: the flight carries the result itself, and the cast's Suppress Weapon Procs with it.
 func dealOneOnArrival(sim *core.Simulation, spell *core.Spell, target *core.Unit, single core.SpellResultSlice, after afterDealt) {
 	result := single[0]
-	if spell.TravelTime() == 0 {
+	if spell.TravelTimeTo(target) == 0 {
 		dealOne(sim, spell, target, single, result, after)
 		return
 	}
 	spell.DealCastResult(sim, result)
 	suppress := spell.Flags & core.SpellFlagSuppressWeaponProcs
-	spell.WaitTravelTime(sim, func(sim *core.Simulation) {
+	spell.WaitTravelTime(sim, target, func(sim *core.Simulation) {
 		withFlags(spell, suppress, func() { dealOne(sim, spell, target, single, result, after) })
 	})
 }
@@ -1459,7 +1459,7 @@ func periodicDamageSpell(character *core.Character, itemID int32, row *spelldata
 	config.Dot.SelfOnly = true
 	// A tick finds no enemy once the user stands past the reach the use has.
 	config.Dot.OnTick = func(sim *core.Simulation, _ *core.Unit, dot *core.Dot) {
-		if dot.Spell.InRange() {
+		if dot.Spell.InRange(character.CurrentTarget) {
 			damage.Cast(sim, character.CurrentTarget)
 		}
 	}

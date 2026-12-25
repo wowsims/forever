@@ -45,7 +45,7 @@ func (warlock *Warlock) summonDemon(sim *core.Simulation, pet *WarlockPet) {
 	}
 	warlock.ActivePet = pet
 	// The demon appears beside the warlock, however close it stood when dismissed
-	pet.DistanceFromTarget = warlock.DistanceFromTarget
+	pet.DistanceFromTarget = warlock.DistanceTo(pet.CurrentTarget)
 	pet.Enable(sim, pet)
 	for _, aura := range pet.partyAuras {
 		aura.Activate(sim)

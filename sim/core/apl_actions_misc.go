@@ -47,8 +47,7 @@ func (action *APLActionChangeTarget) Execute(sim *Simulation) {
 	if sim.Log != nil {
 		action.unit.Log(sim, "Changing target to %s", newTarget.Label)
 	}
-	action.unit.CurrentTarget = newTarget
-	action.unit.AutoAttacks.releaseMeleeHeldForReach(sim)
+	action.unit.SetCurrentTarget(sim, newTarget)
 }
 func (action *APLActionChangeTarget) String() string {
 	return fmt.Sprintf("Change Target(%s)", action.newTarget.Get().Label)

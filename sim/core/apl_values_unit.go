@@ -42,7 +42,7 @@ func (value *APLValueUnitDistance) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeFloat
 }
 func (value *APLValueUnitDistance) GetFloat(sim *Simulation) float64 {
-	return value.unit.DistanceFromTarget
+	return value.unit.DistanceTo(value.unit.CurrentTarget)
 }
 func (value *APLValueUnitDistance) String() string {
 	return "Unit Distance From Target"

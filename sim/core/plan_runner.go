@@ -249,6 +249,9 @@ func (plan *encounterPlan) newPlanWave(encounter *Encounter, index int, config *
 	for _, template := range templates {
 		wave.pool = append(wave.pool, encounter.allocatePoolTargets(template, wave.perAdd)...)
 	}
+	for _, target := range wave.pool {
+		target.standsAt = max(config.StandsAt, 0)
+	}
 	wave.free = make([]*Target, 0, len(templates))
 	return wave
 }
@@ -597,9 +600,14 @@ func (wave *planWave) spawn(sim *Simulation) {
 		target.SetHealthCurve(sim, sim.CurrentTime, lifetime, wave.knots[:]...)
 		sim.Encounter.ScheduleAddRaidDebuffs(sim, target, !wave.config.HoldDebuffs, delay, jitter)
 		target.Enable(sim)
-		// The results page's movement view starts each add's life at this line and its walk-in from the seconds.
+		// The results page's movement view starts each add's life at this line, its walk-in from the seconds and its
+		// distance from the yards.
 		if sim.Log != nil {
-			target.Log(sim, "Encounter plan: spawns from wave %s, walking in for %.3fs.", wave.name(), walkIn.Seconds())
+			standing := ""
+			if target.standsAt > 0 {
+				standing = fmt.Sprintf(", standing at %.2f yards", target.standsAt)
+			}
+			target.Log(sim, "Encounter plan: spawns from wave %s, walking in for %.3fs%s.", wave.name(), walkIn.Seconds(), standing)
 		}
 	}
 	if sim.Log != nil {
@@ -630,9 +638,13 @@ func (wave *planWave) despawn(sim *Simulation, target *Target) {
 // look again, since their melee spells reach it now.
 func (wave *planWave) arrive(sim *Simulation, target *Target) {
 	wave.plan.targets[target.Index].arriveQueued = false
-	// The results page's movement view reads this line, so keep its words.
+	// The results page's movement view reads these lines, so keep their words.
 	if sim.Log != nil {
-		target.Log(sim, "Encounter plan: in melee reach after walking in.")
+		if target.standsAt > MaxMeleeRange {
+			target.Log(sim, "Encounter plan: in place after walking in.")
+		} else {
+			target.Log(sim, "Encounter plan: in melee reach after walking in.")
+		}
 	}
 	for _, unit := range sim.Raid.AllUnits {
 		if unit.CurrentTarget == &target.Unit {
@@ -641,8 +653,8 @@ func (wave *planWave) arrive(sim *Simulation, target *Target) {
 	}
 }
 
-// The end of the walk-in of a plan's add still walking in, before which it is out of melee reach, or 0 for a unit in
-// melee reach now.
+// The end of the walk-in of a plan's add still walking in, before which it is out of melee reach, or 0 for a unit that
+// is not walking in.
 func (unit *Unit) meleeReachAt(sim *Simulation) time.Duration {
 	if plan := sim.Encounter.plan; plan != nil && unit != nil && unit.Type == EnemyUnit {
 		if at := plan.targets[unit.Index].meleeReachAt; at > sim.CurrentTime {
@@ -652,9 +664,10 @@ func (unit *Unit) meleeReachAt(sim *Simulation) time.Duration {
 	return 0
 }
 
-// Whether the unit is in melee reach now: an add of a plan's wave is not while it walks in after its spawn.
+// Whether the unit is in melee reach now: an add of a plan's wave is not while it walks in after its spawn, nor ever
+// when it stands past melee range.
 func (unit *Unit) InMeleeReach(sim *Simulation) bool {
-	return unit.meleeReachAt(sim) == 0
+	return unit.standsAt <= MaxMeleeRange && unit.meleeReachAt(sim) == 0
 }
 
 // The first enabled target after target in index order that is in melee reach, or nil when no other is.

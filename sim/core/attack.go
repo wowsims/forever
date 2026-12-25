@@ -479,8 +479,8 @@ func (wa *WeaponAttack) swing(sim *Simulation) time.Duration {
 		// Need to check APL here to allow last-moment HS queue casts.
 		wa.unit.ReactToEvent(sim, false, false)
 
-		// That check may have restarted the swing.
-		if wa.swingAt > sim.CurrentTime {
+		// That check may have restarted the swing, or stopped it by switching to a target out of reach.
+		if !wa.enabled || wa.swingAt > sim.CurrentTime {
 			return wa.swingAt
 		}
 
@@ -853,7 +853,11 @@ func (wa *WeaponAttack) IsInRange() bool {
 	if wa.spell != nil && wa.spell.MaxRange != 0 {
 		maxRange = wa.spell.EffectiveMaxRange()
 	}
-	return (wa.MinRange == 0. || wa.MinRange <= wa.unit.DistanceFromTarget) && (maxRange == 0. || maxRange >= wa.unit.DistanceFromTarget)
+	if wa.MinRange == 0 && maxRange == 0 {
+		return true // also a unit without auto attacks, whose attacks have no unit
+	}
+	distance := wa.unit.DistanceTo(wa.unit.CurrentTarget)
+	return (wa.MinRange == 0. || wa.MinRange <= distance) && (maxRange == 0. || maxRange >= distance)
 }
 
 // Toggles the melee attack on. For a unit that also shoots, the off hand's next swing comes no sooner
@@ -869,6 +873,21 @@ func (aa *AutoAttacks) StartMeleeAttack(sim *Simulation) {
 		aa.oh.swingAt = max(aa.oh.swingAt, sim.CurrentTime+aa.oh.curSwingDuration/2)
 		aa.oh.naturalReadyAt = max(aa.oh.naturalReadyAt, aa.oh.swingAt) // the game's rule, no delay on the timeline
 	}
+}
+
+// Starts or stops the melee and ranged auto attacks as the unit or its target has come into or gone out of range.
+func (aa *AutoAttacks) updateRange(sim *Simulation) {
+	if inRange := aa.mh.IsInRange(); aa.mh.enabled != inRange {
+		if inRange {
+			aa.cancelMeleeWeaveWakeup(sim)
+			aa.EnableMeleeSwing(sim)
+		} else {
+			aa.CancelMeleeSwing(sim)
+			aa.scheduleMeleeWeaveWakeup(sim)
+		}
+	}
+
+	aa.UpdateRangedRange(sim)
 }
 
 // If the target has come into or gone out of the ranged auto attack's range, the attack starts or stops.
@@ -1319,7 +1338,7 @@ func (aa *AutoAttacks) NextAnyAttackAt() time.Duration {
 // Used to prevent artificial Haste breakpoints arising from APL evaluations after autos occurring at
 // locally optimal timings.
 func (aa *AutoAttacks) RandomizeMeleeTiming(sim *Simulation) {
-	if !aa.AutoSwingMelee || (aa.character != nil && aa.character.DistanceFromTarget > MaxMeleeRange) {
+	if !aa.AutoSwingMelee || (aa.character != nil && aa.character.DistanceTo(aa.character.CurrentTarget) > MaxMeleeRange) {
 		return
 	}
 

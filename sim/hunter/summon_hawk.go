@@ -139,7 +139,7 @@ func (hunter *Hunter) registerSummonHawk() {
 		baseDamage := summonHawkBaseDamage + summonHawkAPShare*spell.RangedAttackPower(target)
 		result := spell.CalcDamage(sim, target, baseDamage, spell.OutcomeRangedCritOnly)
 		spell.DealCastResult(sim, result)
-		spell.WaitTravelTime(sim, func(sim *core.Simulation) {
+		spell.WaitTravelTime(sim, target, func(sim *core.Simulation) {
 			spell.DealDamage(sim, result)
 
 			hawk := hunter.Hawks[hunter.nextHawk]

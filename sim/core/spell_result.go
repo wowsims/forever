@@ -704,7 +704,7 @@ func (spell *Spell) DealCastResult(sim *Simulation, result *SpellResult) {
 // Deals the cast result now and the result itself once the spell's travel time has passed.
 func (spell *Spell) DealDamageAfterTravel(sim *Simulation, result *SpellResult) {
 	spell.DealCastResult(sim, result)
-	spell.WaitTravelTime(sim, func(sim *Simulation) {
+	spell.WaitTravelTime(sim, result.Target, func(sim *Simulation) {
 		spell.DealDamage(sim, result)
 	})
 }
@@ -1035,9 +1035,10 @@ func (dot *Dot) CalcAndDealPeriodicSnapshotHealing(sim *Simulation, target *Unit
 	return result
 }
 
-// WaitTravelTime calls RegisterTravelTimeCallback
-func (spell *Spell) WaitTravelTime(sim *Simulation, callback func(*Simulation)) {
-	spell.RegisterTravelTimeCallback(sim, spell.TravelTime(), callback)
+// Runs the callback once the missile has flown to the target. A spell that hits several flies once, to the one it was
+// cast on.
+func (spell *Spell) WaitTravelTime(sim *Simulation, target *Unit, callback func(*Simulation)) {
+	spell.RegisterTravelTimeCallback(sim, spell.TravelTimeTo(target), callback)
 }
 
 // When NextActionAt needs custom timing, register the callback here. Otherwise use WaitTravelTime.

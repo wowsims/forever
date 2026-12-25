@@ -311,8 +311,7 @@ func (target *Target) Reset(sim *Simulation) {
 
 func (target *Target) Enable(sim *Simulation) {
 	if target.defaultTarget != nil {
-		target.defaultTarget.CurrentTarget = &target.Unit
-		target.defaultTarget.AutoAttacks.releaseMeleeHeldForReach(sim)
+		target.defaultTarget.SetCurrentTarget(sim, &target.Unit)
 		target.CurrentTarget = target.defaultTarget
 	}
 
@@ -373,6 +372,17 @@ func (target *Target) retargetOwnTarget() {
 	target.CurrentTarget = nil
 }
 
+// Switches the unit's target mid-fight. A target that stands at another distance brings the auto attacks into or out
+// of range, as a walk does.
+func (unit *Unit) SetCurrentTarget(sim *Simulation, target *Unit) {
+	from := unit.DistanceTo(unit.CurrentTarget)
+	unit.CurrentTarget = target
+	unit.AutoAttacks.releaseMeleeHeldForReach(sim)
+	if unit.DistanceTo(target) != from {
+		unit.AutoAttacks.updateRange(sim)
+	}
+}
+
 // A swing a raid unit had running when its last target went away.
 type strandedSwing struct {
 	unit   *Unit
@@ -389,8 +399,7 @@ func (encounter *Encounter) moveRaidOffTarget(sim *Simulation, target *Target) {
 			continue
 		}
 		if next := encounter.nextTargetFor(sim, unit); next != nil {
-			unit.CurrentTarget = &next.Unit
-			unit.AutoAttacks.releaseMeleeHeldForReach(sim)
+			unit.SetCurrentTarget(sim, &next.Unit)
 			wakeRotation(sim, unit)
 			continue
 		}
@@ -426,8 +435,7 @@ func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
 		if unit.CurrentTarget == nil || unit.CurrentTarget.Type != EnemyUnit || unit.CurrentTarget.IsEnabled() {
 			continue
 		}
-		unit.CurrentTarget = &encounter.nextTargetFor(sim, unit).Unit
-		unit.AutoAttacks.releaseMeleeHeldForReach(sim)
+		unit.SetCurrentTarget(sim, &encounter.nextTargetFor(sim, unit).Unit)
 		if !slices.ContainsFunc(swings, func(swing strandedSwing) bool { return swing.unit == unit }) {
 			wakeRotation(sim, unit)
 		}

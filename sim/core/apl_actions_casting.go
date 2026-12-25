@@ -88,11 +88,13 @@ func castSpellOf(impl APLActionImpl) *Spell {
 
 // The range check refuses a cast from farther than the spell's MaxRange, so a spell that does not
 // reach the distance the character starts at is never cast unless the rotation moves it closer. A
-// range mod that is not active yet may still lengthen the reach, so the spell gets the benefit of it.
+// range mod that is not active yet may still lengthen the reach, so the spell gets the benefit of it. A plan's add
+// can stand closer than the character starts.
 func (rot *APLRotation) warnIfNeverInRange(spell *Spell) {
 	reach := spell.EffectiveMaxRange()
 	start := rot.unit.StartDistanceFromTarget
-	if reach == 0 || start <= reach || rot.canMoveCloser() || hasInactiveRangeMod(spell) {
+	if reach == 0 || start <= reach || rot.canMoveCloser() || hasInactiveRangeMod(spell) ||
+		slices.ContainsFunc(rot.unit.Env.Encounter.AllTargetUnits, func(target *Unit) bool { return target.standsAt > 0 && target.standsAt <= reach }) {
 		return
 	}
 	rot.ValidationMessage(proto.LogLevel_Warning, "%s reaches %.0f yd and the character starts %.0f yd from the target; nothing in the rotation moves it closer, so it is never cast.", spell.ActionID, reach, start)

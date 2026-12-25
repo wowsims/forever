@@ -292,6 +292,15 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
     - A melee hit of `cleaveIteration` or `unitsIteration` skips it. If code picks the targets of a melee hit by hand,
       it skips it too: through `NextActiveTargetUnitInMeleeReach` for a second target, as Sweeping Strikes and Blade
       Flurry do, or through `InMeleeReach`.
+- **A wave's add with a Stands at distance keeps those yards from every player from its spawn on**, wherever the player
+  walks (`standsAt` on the unit). At 0 it stands at the player's own distance, as the encounter's own targets do.
+    - Read the yards to a target through `unit.DistanceTo(target)`. `DistanceFromTarget` is the unit's own distance,
+      which walks change, so only movement and pet code reads it. A pet keeps its own distance to any target.
+    - Past `MaxMeleeRange` the add is never in melee reach (`InMeleeReach`), and it swings at no tank, a target dummy
+      included.
+    - Switch a unit's target through `SetCurrentTarget`. If the new target stands at another distance, it starts or stops
+      the auto attacks. An assignment to `CurrentTarget` leaves them running out of range.
+    - Area and chain hits that are not melee reach the add from any distance, since targets have no position.
 - **A plan's area damage comes from the environment or from a boss** (`registerArea`, `targetless` in
   `plan_boss_abilities.go`). An Environment Pulse's ticks and Area Hit are target 0's spells, for its level and its
   metrics, applied with `SkipCastAndApplyEffects`, so they land with every target down or dead and nothing interrupts

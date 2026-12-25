@@ -22,6 +22,18 @@ func (action *MovementAction) GetCurrentPosition(sim *Simulation) float64 {
 	return action.srcPosition + float64(sim.CurrentTime-action.startTime)*action.speed/float64(time.Second)
 }
 
+// The yards between the unit and the target it acts on: a plan's add with a distance of its own stands that far from
+// every player, wherever the player walks. A pet runs to its target, so it keeps its own distance to any.
+func (unit *Unit) DistanceTo(target *Unit) float64 {
+	if unit.standsAt > 0 {
+		return unit.standsAt
+	}
+	if target != nil && target.standsAt > 0 && unit.Type != PetUnit {
+		return target.standsAt
+	}
+	return unit.DistanceFromTarget
+}
+
 func (unit *Unit) initMovement() {
 	unit.moveAura = unit.GetOrRegisterAura(Aura{
 		Label:     "Movement",
@@ -120,18 +132,7 @@ func (unit *Unit) UpdatePosition(sim *Simulation, isFinal bool) {
 
 	unit.OnMovement(sim, unit.DistanceFromTarget, MovementUpdate)
 
-	// update auto attack state
-	if unit.AutoAttacks.mh.enabled != unit.AutoAttacks.mh.IsInRange() {
-		if unit.AutoAttacks.mh.IsInRange() {
-			unit.AutoAttacks.cancelMeleeWeaveWakeup(sim)
-			unit.AutoAttacks.EnableMeleeSwing(sim)
-		} else {
-			unit.AutoAttacks.CancelMeleeSwing(sim)
-			unit.AutoAttacks.scheduleMeleeWeaveWakeup(sim)
-		}
-	}
-
-	unit.AutoAttacks.UpdateRangedRange(sim)
+	unit.AutoAttacks.updateRange(sim)
 
 	yards := max(int32(unit.DistanceFromTarget), 1) // never set to 0 yards as we deactivate the aura
 	if yards != unit.moveAura.GetStacks() {
