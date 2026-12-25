@@ -642,6 +642,16 @@ const (
 	// Uses: FloatValue
 	SpellMod_Range_Pct
 
+	// Add/subtract to the radius of the spell's area in yards, and to the range of a spell whose range is that radius.
+	// Inert on a spell with no radius.
+	// Uses: FloatValue
+	SpellMod_Radius_Flat
+
+	// Will add / subtract % amount from the radius multiplier, and from the range multiplier of a spell whose range is
+	// its radius. +10% = 0.1
+	// Uses: FloatValue
+	SpellMod_Radius_Pct
+
 	// Will add the value to spell.DirectDamageMultiplierAdditive, which only direct hits and direct heals read.
 	// For a direct damage change the sim states by hand that adds to others of its kind. A game files
 	// SPELLMOD_DAMAGE row takes SpellMod_DirectDamageDone_Pct.
@@ -855,6 +865,16 @@ var spellModMap = map[SpellModType]*SpellModFunctions{
 	SpellMod_Range_Pct: {
 		Apply:  applyRangePercent,
 		Remove: removeRangePercent,
+	},
+
+	SpellMod_Radius_Flat: {
+		Apply:  applyRadiusFlat,
+		Remove: removeRadiusFlat,
+	},
+
+	SpellMod_Radius_Pct: {
+		Apply:  applyRadiusPercent,
+		Remove: removeRadiusPercent,
 	},
 
 	SpellMod_DirectDamageDone_Flat: {
@@ -1422,6 +1442,41 @@ func applyRangePercent(mod *SpellMod, spell *Spell) {
 
 func removeRangePercent(mod *SpellMod, spell *Spell) {
 	spell.RangeMultiplier -= mod.floatValue
+}
+
+// A radius of 0 reaches every enemy, so there is nothing for the mod to widen.
+func applyRadiusFlat(mod *SpellMod, spell *Spell) {
+	if spell.Area.Radius == 0 {
+		return
+	}
+	spell.Area.Radius += mod.floatValue
+	if spell.rangeIsRadius {
+		applyRangeFlat(mod, spell)
+	}
+}
+
+func removeRadiusFlat(mod *SpellMod, spell *Spell) {
+	if spell.Area.Radius == 0 {
+		return
+	}
+	spell.Area.Radius -= mod.floatValue
+	if spell.rangeIsRadius {
+		removeRangeFlat(mod, spell)
+	}
+}
+
+func applyRadiusPercent(mod *SpellMod, spell *Spell) {
+	spell.RadiusMultiplier += mod.floatValue
+	if spell.rangeIsRadius {
+		applyRangePercent(mod, spell)
+	}
+}
+
+func removeRadiusPercent(mod *SpellMod, spell *Spell) {
+	spell.RadiusMultiplier -= mod.floatValue
+	if spell.rangeIsRadius {
+		removeRangePercent(mod, spell)
+	}
 }
 
 func applyDirectDamageDoneAdd(mod *SpellMod, spell *Spell) {

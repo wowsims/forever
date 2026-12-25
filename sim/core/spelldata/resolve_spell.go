@@ -185,8 +185,13 @@ func SpellConfig(unit *core.Unit, s *Spell, opts ...SpellOpt) core.SpellConfig {
 	// reaches the radius, and a proc or tick has no range. Damage centred on the caster does so even
 	// where the spell states a range, and so does damage its periodic trigger on the caster fires. A
 	// cone, or an area on another effect, does so only where it states none.
-	if radius, ok := casterAreaRadius(s); ok && (config.MaxRange == 0 || damage.HitsAroundTheCaster() || s.DamageTickAura().Trigger().DamageEffect().HitsAroundTheCaster()) {
+	radius, ok := casterAreaRadius(s)
+	if ok && (config.MaxRange == 0 || damage.HitsAroundTheCaster() || s.DamageTickAura().Trigger().DamageEffect().HitsAroundTheCaster()) {
 		config.MaxRange = core.TernaryFloat64(config.Flags.Matches(core.SpellFlagPassiveSpell), 0, float64(radius))
+	}
+	// A spell whose area is that of the spell it triggers around the caster, as Hellfire's channel, reaches the same enemies.
+	if ok && config.Area.Radius == 0 {
+		config.Area = core.HitArea{Centre: core.HitAroundCaster, Radius: float64(radius)}
 	}
 	return config
 }

@@ -56,8 +56,7 @@ func (value *APLValueSpellInRange) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeBool
 }
 func (value *APLValueSpellInRange) GetBool(sim *Simulation) bool {
-	target := value.spell.Unit.CurrentTarget
-	return value.spell.InRange(target) && value.spell.reachesInMelee(sim, target)
+	return value.spell.castReaches(sim, value.spell.Unit.CurrentTarget)
 }
 func (value *APLValueSpellInRange) String() string {
 	return fmt.Sprintf("In Range(%s)", value.spell.ActionID)

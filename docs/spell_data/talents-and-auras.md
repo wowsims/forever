@@ -120,6 +120,8 @@ The table writes the sim's own units, which differ from stat to stat:
 | the maximum mana (misc 0 of either)                                                                            | Mana, flat points                                     | the value                                                              |
 | a percentage GCD modifier (`SPELLMOD_GLOBAL_COOLDOWN`)                                                         | `spell.GCDMultiplier`, summed from 1                  | the value over 100                                                     |
 | a percentage range modifier (`SPELLMOD_RANGE`)                                                                 | `spell.RangeMultiplier`, summed from 1                | the value over 100                                                     |
+| a flat radius modifier (`SPELLMOD_RADIUS`)                                                                     | `spell.Area.Radius` in yards, on a spell with one     | the value                                                              |
+| a percentage radius modifier                                                                                   | `spell.RadiusMultiplier`, summed from 1               | the value over 100                                                     |
 
 Block, dodge and parry are percentage points like hit and crit. Core divides them by 100 where it rolls
 them (`GetBlockFromRating`), so the game files' 5 is stored as 5. `TestParseStaticStatConventions` pins

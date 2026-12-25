@@ -5,6 +5,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/wowsims/forever/sim/core/proto"
 )
 
 // A sim of the fake Protection Warrior against one target per entry, each standing at its yards, 0 at the player's own.
@@ -137,6 +139,99 @@ func TestGroundAreasStayWhereTheyWerePut(t *testing.T) {
 	laid.SkipCastAndApplyEffects(sim, targets[0])
 	if hit := damagedBy(laid, targets); !slices.Equal(hit, []int{0}) {
 		t.Errorf("an area laid beside the near target, its caster now 20 yd away: expected a hit on it alone, got hits on %v", hit)
+	}
+}
+
+// An area laid beside the boss is off the ground in the next iteration, so the hit is around its caster there.
+func TestLaidAreaIsGoneInTheNextIteration(t *testing.T) {
+	var laid *Spell
+	sim, fw, targets := hitAreaSim([]float64{0, 30}, func(char *Character) {
+		laid = registerAreaHit(char, 910301, HitArea{Centre: HitAroundCaster, Radius: 8}, 0)
+	})
+	laid.finalize()
+	laid.LayArea()
+	sim.Cleanup()
+	sim.Reset()
+	fw.DistanceFromTarget = 30
+	laid.SkipCastAndApplyEffects(sim, targets[0])
+	if hit := damagedBy(laid, targets); !slices.Equal(hit, nil) {
+		t.Errorf("a caster 30 yd from both targets hits %v with an area laid last iteration, want none", hit)
+	}
+}
+
+// An area placed on the boss 30 yd away stays with the target that has those yards, not with the caster's own.
+func TestAreaLaidOnATargetStaysWhenTheCasterWalks(t *testing.T) {
+	var burn *Spell
+	sim, fw, targets := hitAreaSim([]float64{0, 30, 10}, func(char *Character) {
+		burn = registerAreaHit(char, 910301, HitArea{Centre: HitAroundTarget, Radius: 5}, 0)
+	})
+	burn.finalize()
+	fw.DistanceFromTarget = 30
+	burn.LayArea()
+	fw.DistanceFromTarget = 10
+	burn.SkipCastAndApplyEffects(sim, targets[0])
+	if hit := damagedBy(burn, targets); !slices.Equal(hit, []int{0, 1}) {
+		t.Errorf("an area laid on the target at 30 yd, its caster now at 10 yd, hits %v, want the two targets at 30 yd", hit)
+	}
+}
+
+// A cast that hits around its caster needs an enemy in its area and not its target, which may stand out of range. A cast
+// at its target, and any cast while no target has a distance of its own, needs the target in range.
+func TestCastAroundTheCasterNeedsAnyEnemyInItsArea(t *testing.T) {
+	const spellID = 910301
+	own := HitArea{Centre: HitAroundCaster, Radius: 8}
+	for _, tc := range []struct {
+		name     string
+		standsAt []float64
+		player   float64
+		area     HitArea
+		defense  DefenseType
+		castable bool
+		hit      []int
+		warned   bool // Whether the rotation is told the spell is never cast.
+	}{
+		{"an enemy in the area", []float64{30, 6}, 20, own, DefenseTypeMagic, true, []int{1}, false},
+		{"no enemy in the area", []float64{30, 9}, 20, own, DefenseTypeMagic, false, nil, true},
+		{"no distances", []float64{0, 0}, 20, own, DefenseTypeMagic, false, nil, true},
+		{"an area around the target", []float64{30, 6}, 20, HitArea{Centre: HitAroundTarget, Radius: 8}, DefenseTypeMagic, false, nil, false},
+		{"a melee hit, an enemy in reach", []float64{0, 3}, 20, own, DefenseTypeMelee, true, []int{1}, false},
+		{"a melee hit, no enemy in reach", []float64{0, 7}, 20, own, DefenseTypeMelee, false, nil, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var spell *Spell
+			sim, fw, targets := hitAreaSim(tc.standsAt, func(char *Character) {
+				spell = char.RegisterSpell(SpellConfig{
+					ActionID: ActionID{SpellID: spellID}, SpellSchool: SpellSchoolArcane, DefenseType: tc.defense, ProcMask: ProcMaskSpellDamage,
+					Flags: SpellFlagAPL | SpellFlagNoPartialResist, MaxRange: 8, Area: tc.area, DamageMultiplier: 1,
+					ApplyEffects: func(sim *Simulation, _ *Unit, spell *Spell) {
+						spell.CalcAndDealAoeDamage(sim, 100, spell.OutcomeAlwaysHit)
+					},
+				})
+			})
+			spell.finalize()
+			fw.CurrentTarget = targets[0]
+			fw.DistanceFromTarget, fw.StartDistanceFromTarget = tc.player, tc.player
+
+			id := ActionID{SpellID: spellID}.ToProto()
+			rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: []*proto.APLListItem{{Action: &proto.APLAction{
+				Action: &proto.APLAction_CastSpell{CastSpell: &proto.APLActionCastSpell{SpellId: id}},
+			}}}})
+			if warned := len(rot.getStats().PriorityList[0].Validations) > 0; warned != tc.warned {
+				t.Errorf("the rotation is told the spell is never cast: %t, want %t", warned, tc.warned)
+			}
+			inRange := rot.newAPLValue(&proto.APLValue{Value: &proto.APLValue_SpellInRange{SpellInRange: &proto.APLValueSpellInRange{SpellId: id}}})
+			if got := inRange.GetBool(sim); got != tc.castable {
+				t.Errorf("Spell In Range is %t, want %t", got, tc.castable)
+			}
+			if got := spell.CanCast(sim, targets[0]); got != tc.castable {
+				t.Fatalf("castable %t, want %t", got, tc.castable)
+			} else if got {
+				spell.Cast(sim, targets[0])
+			}
+			if hit := damagedBy(spell, targets); !slices.Equal(hit, tc.hit) {
+				t.Errorf("hits on %v, want %v", hit, tc.hit)
+			}
+		})
 	}
 }
 

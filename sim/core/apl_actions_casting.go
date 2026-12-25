@@ -124,9 +124,12 @@ func anyMovesCloser(actions []*APLAction) bool {
 	return false
 }
 
+// The mods that move a spell's range, a radius mod that of a spell whose range is its radius.
+var rangeModKinds = []SpellModType{SpellMod_Range_Flat, SpellMod_Range_Pct, SpellMod_Radius_Flat, SpellMod_Radius_Pct}
+
 func hasInactiveRangeMod(spell *Spell) bool {
 	for _, mod := range spell.Unit.spellMods {
-		if !mod.IsActive && (mod.Kind == SpellMod_Range_Flat || mod.Kind == SpellMod_Range_Pct) && slices.Contains(mod.AffectedSpells, spell) {
+		if !mod.IsActive && slices.Contains(rangeModKinds, mod.Kind) && slices.Contains(mod.AffectedSpells, spell) {
 			return true
 		}
 	}

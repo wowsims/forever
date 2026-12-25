@@ -187,6 +187,7 @@ type Spell struct {
 	GCDMultiplier            float64       // Scales DefaultCast.GCD, after the flat GCD mods and before haste and the GCD minimum; 1 = unmodified. Fed by SpellMod_GlobalCooldown_Pct.
 	unscaledGCD              time.Duration // DefaultCast.GCD is rewritten from this on every GCD mod, so a direct write there is lost.
 	RangeMultiplier          float64       // Scales MaxRange, after the flat range mods; 1 = unmodified. Fed by SpellMod_Range_Pct.
+	RadiusMultiplier         float64       // Scales Area.Radius, after the flat radius mods; 1 = unmodified. Fed by SpellMod_Radius_Pct.
 	PushbackProtection       float64       // The chance a hit does not push back this spell's hardcast or cut its channel short, taken off the unit's PushbackChance. Fed by SpellMod_PushbackProtection_Pct.
 	DamageMultiplier         float64
 	DamageMultiplierAdditive float64
@@ -209,7 +210,8 @@ type Spell struct {
 
 	areaTarget     *Unit   // The target of the last cast, or of the ground effect whose tick cast it, for a hit centred on it.
 	areaLaid       bool    // Whether LayArea has left the area on a spot of the ground.
-	areaLaidAt     float64 // The caster's own distance on that spot.
+	areaLaidAt     float64 // The caster's own distance as it was laid.
+	rangeIsRadius  bool    // Whether MaxRange is the radius of the area around the caster, so a radius mod moves both.
 	reachedTargets []*Unit // ReachedTargets' answer while it leaves an enemy out.
 
 	areaDamageShare float64 // The share of its damage each hit keeps under the AoE cap while an area's hits are calculated; 0 outside them (CapAreaDamage).
@@ -349,6 +351,7 @@ func (unit *Unit) RegisterSpell(config SpellConfig) *Spell {
 		CdMultiplier:             1,
 		GCDMultiplier:            1,
 		RangeMultiplier:          1,
+		RadiusMultiplier:         1,
 		unscaledGCD:              config.Cast.DefaultCast.GCD,
 		DamageMultiplier:         config.DamageMultiplier,
 		DamageMultiplierAdditive: config.DamageMultiplierAdditive,
@@ -441,9 +444,10 @@ func (unit *Unit) RegisterSpell(config SpellConfig) *Spell {
 	if (config.MinRange != 0) || (config.MaxRange != 0) {
 		spell.MinRange = config.MinRange
 		spell.MaxRange = config.MaxRange
+		spell.rangeIsRadius = config.Area.Centre == HitAroundCaster && config.Area.Radius > 0 && config.MaxRange == config.Area.Radius
 		oldExtraCastCondition := spell.ExtraCastCondition
 		spell.ExtraCastCondition = func(sim *Simulation, target *Unit) bool {
-			if !spell.InRange(target) || !spell.reachesInMelee(sim, target) {
+			if !spell.castReaches(sim, target) {
 				/*if sim.Log != nil {
 					sim.Log("Cannot cast spell %s, out of range!", spell.ActionID)
 				}*/
@@ -507,6 +511,12 @@ func (spell *Spell) InRange(target *Unit) bool {
 	}
 	distance := spell.Unit.DistanceTo(target)
 	return (spell.MinRange == 0 || distance >= spell.MinRange) && (spell.MaxRange == 0 || distance <= spell.EffectiveMaxRange())
+}
+
+// Whether the range check lets the spell be cast on the target. A spell that hits around its caster needs any enemy inside
+// its area.
+func (spell *Spell) castReaches(sim *Simulation, target *Unit) bool {
+	return spell.InRange(target) && spell.reachesInMelee(sim, target) || spell.enemyInOwnArea(sim)
 }
 
 // Whether the target is in reach of a spell whose range is melee range, as a plan's add walking in is not. A spell
@@ -646,6 +656,7 @@ func (spell *Spell) reset(sim *Simulation) {
 	spell.resultCache.reset()
 	spell.casts = 0
 	spell.creditedEntryPath = ""
+	spell.areaLaid = false
 	if spell.rechargeTimer != nil {
 		spell.rechargeTimer.Cancel(sim)
 		spell.rechargeTimer = nil

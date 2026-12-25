@@ -1,6 +1,9 @@
 package core
 
-import "math"
+import (
+	"math"
+	"slices"
+)
 
 // Where the area of a spell's hit is centred.
 type HitCentre uint8
@@ -58,29 +61,48 @@ func (spell *Spell) reaches(sim *Simulation, centre *Unit, enemy *Unit) bool {
 			return false
 		}
 		if caster.Type != PetUnit {
-			return true
+			return !sim.Encounter.distancesStated || caster.DistanceTo(enemy) <= max(spell.areaRadius(), MaxMeleeRange)
 		}
 	}
 	if spell.Area.Radius == 0 || !sim.Encounter.distancesStated {
 		return true
 	}
 
-	// A pet runs to its target, so the owner's yards tell where the enemies stand.
+	yards := spell.yardsTo(enemy)
+	if spell.Area.Centre == HitAroundTarget || caster.Type == PetUnit {
+		yards = math.Abs(yards - spell.yardsTo(centre))
+	}
+	return yards <= spell.areaRadius()+hitAreaTolerance
+}
+
+// The yards to the unit from the caster, or from where the caster stood when it laid the area. A pet runs to its target,
+// so its owner's yards tell where the enemies stand.
+func (spell *Spell) yardsTo(unit *Unit) float64 {
+	if spell.areaLaid && (unit == nil || unit.standsAt == 0) {
+		return spell.areaLaidAt
+	}
+	caster := spell.Unit
 	if caster.petOwner != nil {
 		caster = caster.petOwner
 	}
-	yards := caster.DistanceTo(enemy)
-	switch {
-	case spell.Area.Centre == HitAroundTarget || spell.Unit.Type == PetUnit:
-		yards = math.Abs(yards - caster.DistanceTo(centre))
-	case spell.areaLaid && enemy.standsAt == 0:
-		yards = spell.areaLaidAt
-	}
-	return yards <= spell.Area.Radius+hitAreaTolerance
+	return caster.DistanceTo(unit)
 }
 
-// Leaves the area of a spell centred on its caster where the caster stands now, as a totem, a trap or Consecration's
-// ground stays when the caster walks off. An enemy with a distance of its own keeps it from there too.
+// The area's radius after the radius mods.
+func (spell *Spell) areaRadius() float64 {
+	return spell.Area.Radius * spell.RadiusMultiplier
+}
+
+// Whether a player's cast at the current target reaches some enemy when the target is out of range: its range is the
+// radius of the area around the caster, and an active enemy is inside.
+func (spell *Spell) enemyInOwnArea(sim *Simulation) bool {
+	return spell.rangeIsRadius && spell.Unit.Type == PlayerUnit && sim.Encounter.distancesStated &&
+		slices.ContainsFunc(sim.Encounter.ActiveTargetUnits, func(enemy *Unit) bool { return spell.reaches(sim, nil, enemy) })
+}
+
+// Leaves the spell's area where it is now, for the rest of the iteration or until it is laid again. A totem, a trap,
+// Consecration's ground and Flamestrike's burn stay there when the caster walks off. An enemy with a distance of its own
+// keeps it from there too.
 func (spell *Spell) LayArea() {
 	spell.areaLaid, spell.areaLaidAt = true, spell.Unit.DistanceFromTarget
 }

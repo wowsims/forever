@@ -1000,6 +1000,11 @@ func TestPlanFarAddKeepsItsDistanceWhileThePlayerMoves(t *testing.T) {
 	}
 
 	runLifecycleUntil(sim, planAt(0.1)+3*time.Second)
+	cleave.SkipCastAndApplyEffects(sim, boss)
+	if slices.Contains(hits, far) || !slices.Contains(hits, close) {
+		t.Error("a melee area hit: expected it on the close add and not on the far one")
+	}
+
 	for _, tc := range []struct {
 		when    string
 		yards   float64
@@ -1027,11 +1032,6 @@ func TestPlanFarAddKeepsItsDistanceWhileThePlayerMoves(t *testing.T) {
 		if got := missile.TravelTimeTo(far); got != 1500*time.Millisecond {
 			t.Errorf("%s: flight to the far add: expected 1.5s, got %s", tc.when, got)
 		}
-	}
-
-	cleave.SkipCastAndApplyEffects(sim, boss)
-	if slices.Contains(hits, far) || !slices.Contains(hits, close) {
-		t.Error("a melee area hit: expected it on the close add and not on the far one")
 	}
 
 	if !far.InMeleeReach(sim, &Unit{Type: PetUnit}) {
