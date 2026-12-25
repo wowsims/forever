@@ -330,6 +330,7 @@ const batchHost = ({
 			},
 			db: {
 				getAllItems: () => DROP_ITEMS,
+				getAllPresetTargets: () => [],
 				getZone: () => undefined,
 				getNpc: () => undefined,
 				getRepFaction: () => undefined,
@@ -1589,7 +1590,10 @@ describe('the Drops cache', () => {
 		setDropsSources(host.player, [DRAKKISATH]);
 		const known = [CURRENT_GEAR, CHEST_GEAR, RING_GEAR];
 		Object.assign(host.sim, {
-			db: { lookupEquipmentSpec: (spec: EquipmentSpec) => known.find(gear => getGearIdentityKey(gear.asSpec()) === getGearIdentityKey(spec)) },
+			db: {
+				getAllPresetTargets: () => [],
+				lookupEquipmentSpec: (spec: EquipmentSpec) => known.find(gear => getGearIdentityKey(gear.asSpec()) === getGearIdentityKey(spec)),
+			},
 			makeBulkSimRequest: (bulkSettings: BulkSettings, overrides: BulkSimOverrides) =>
 				BulkSimRequest.create({
 					requestId: `${Math.random()}`,

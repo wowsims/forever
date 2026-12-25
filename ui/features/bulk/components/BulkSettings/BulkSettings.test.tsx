@@ -218,7 +218,7 @@ const mount = ({
 		profession2: 0,
 		v: zeroVersions(PLAYER_FIELDS),
 	} as never);
-	const db = { getEnchants: BACK_ENCHANTS, lookupEquipmentSpec };
+	const db = { getEnchants: BACK_ENCHANTS, lookupEquipmentSpec, getAllPresetTargets: () => [] };
 	const player = {
 		sim: {
 			store,

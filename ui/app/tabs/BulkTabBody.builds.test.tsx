@@ -223,7 +223,7 @@ const mount = ({
 			store,
 			isNative: false,
 			env: memoryEnv(),
-			db: { lookupEquipmentSpec: gearOfSpec, getEnchants: () => [], getZone: () => undefined },
+			db: { lookupEquipmentSpec: gearOfSpec, getEnchants: () => [], getZone: () => undefined, getAllPresetTargets: () => [] },
 			getShowDamageMetrics: () => true,
 			getShowHealingMetrics: () => false,
 			getShowThreatMetrics: () => false,
