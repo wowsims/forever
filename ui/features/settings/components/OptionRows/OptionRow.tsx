@@ -85,7 +85,7 @@ export const OptionName = ({ name, detail, overwritten }: OptionNameProps) => {
 				<span className="max-w-full truncate">{name}</span>
 				{gives && <span className="min-w-0 text-sm whitespace-pre-line text-muted">{gives}</span>}
 			</span>
-			{overwritten && <span className="block text-sm whitespace-pre-line text-warning">{overwritten.tooltip}</span>}
+			{overwritten && <span className="block text-xs whitespace-pre-line text-warning">{overwritten.tooltip}</span>}
 		</span>
 	);
 };
