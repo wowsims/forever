@@ -108,8 +108,8 @@ func OnExit() {
 // The function a recovered panic came from, in the stack trace core.RecoveredError appends.
 var panickedIn = regexp.MustCompile(`(?s)\npanic\(.*?\n(github\.com/wowsims/forever/[^\n]+)\(`)
 
-// Each unknown item is the same crash.
-var unknownItem = regexp.MustCompile(`^(No item with id): \d+`)
+// Each unknown item is the same crash, and so is each aura past the limit.
+var sameCrash = regexp.MustCompile(`^(No item with id|Over \d+ registered auras)\b.*`)
 
 // The crashes this process has reported. A sim runs many times, and each run of a broken setup crashes alike.
 var reportedCrashes sync.Map
@@ -129,7 +129,7 @@ func SimError(outcome *proto.ErrorOutcome, request googleProto.Message) {
 	// Groups the same crash into one issue, as reportSimError in ui/tracking/sentry.ts does: the full message holds
 	// addresses that differ on every run.
 	firstLine, _, _ := strings.Cut(message, "\n")
-	fingerprint := []string{"sim", unknownItem.ReplaceAllString(firstLine, "$1")}
+	fingerprint := []string{"sim", sameCrash.ReplaceAllString(firstLine, "$1")}
 	if match := panickedIn.FindStringSubmatch(message); match != nil {
 		fingerprint = append(fingerprint, match[1])
 	}

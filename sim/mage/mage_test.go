@@ -1068,3 +1068,22 @@ func TestCombustionCountsEachFlamestrikeTickHit(t *testing.T) {
 		t.Errorf("a tick that crit %d enemies left %d of Combustion's charges, want %d", crits, charges.GetStacks(), 3-crits)
 	}
 }
+
+// A Goblin Sapper Charge deals Fire damage to its caster, which can crit. Only the crit on an enemy ignites.
+func TestIgniteLeavesTheMagesOwnHitAlone(t *testing.T) {
+	sim, mage := newMageSimAgainst(FireTalents, longEncounter(1))
+	mage.AddStatsDynamic(sim, stats.Stats{stats.SpellCritPercent: 100})
+	fireBlast := mage.GetSpell(core.ActionID{SpellID: spellData.FireBlast.Highest().ID})
+	burn := mage.Ignite.Dot(mage.CurrentTarget)
+
+	if result := fireBlast.CalcAndDealDamage(sim, &mage.Unit, 100, fireBlast.OutcomeMagicCrit); !result.DidCrit() {
+		t.Fatal("the hit on the mage did not crit")
+	}
+	if burn.IsActive() {
+		t.Error("a crit on the mage ignited the enemy")
+	}
+	fireBlast.CalcAndDealDamage(sim, mage.CurrentTarget, 100, fireBlast.OutcomeMagicCrit)
+	if !burn.IsActive() {
+		t.Error("a crit on the enemy did not ignite it")
+	}
+}
