@@ -8,8 +8,8 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// A ground channel: each tick of the cast spell's A_PERIODIC_DUMMY casts the wave spell at every enemy,
-// the first a tick after the cast. Cast speed shortens the ticks and ranged haste does not. A wave
+// A ground channel: each tick of the cast spell's A_PERIODIC_DUMMY casts the wave spell at every enemy
+// in the area, the first a tick after the cast. Cast speed shortens the ticks and ranged haste does not. A wave
 // takes the ranged attack power share the cast spell's first effect states as a spell power
 // coefficient. In game the missile's flight delays the channel's aura but not the waves (EV-0068),
 // so the channel starts at the cast. Every rank, for downranking.

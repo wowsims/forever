@@ -351,15 +351,22 @@ func (hp *HunterPet) registerAbility(rank *spelldata.Spell) {
 	if rank.MaxTargets > 1 {
 		castable := spell.ExtraCastCondition
 		spell.ExtraCastCondition = func(sim *core.Simulation, target *core.Unit) bool {
-			return len(spell.ReachedTargetsAround(sim, target)) > 1 && castable(sim, target)
+			return castable(sim, target) && len(spell.ReachedTargetsAround(sim, target)) > 1
 		}
 	}
 	hp.abilities = append(hp.abilities, spell)
 }
 
+// How near the pet's target the other enemies stand for an ability that reaches several and states no area, such as Pinch.
+// TODO: In-game testing required. No radius in game files, so it is a melee chain's jump.
+const petAreaYards = 5
+
 func (hp *HunterPet) spellConfig(rank *spelldata.Spell, opts ...spelldata.SpellOpt) core.SpellConfig {
 	config := spelldata.SpellConfig(&hp.Unit, rank, opts...)
 	config.Flags &^= core.SpellFlagAPL
+	if rank.MaxTargets > 1 && config.Area.Radius == 0 {
+		config.Area = core.HitArea{Centre: core.HitAroundTarget, Radius: petAreaYards}
+	}
 	config.ExtraCastCondition = func(*core.Simulation, *core.Unit) bool { return hp.IsEnabled() }
 	return config
 }

@@ -1080,8 +1080,8 @@ func TestPetsTakeTheirShareOfTheHuntersVersusAttackPower(t *testing.T) {
 	check("hawk", &hawk.Pet, hawk.GetInheritedStats()[stats.AttackPower]-hawkBefore)
 }
 
-// A hunter with a Bear in melee of the boss, with the rest of the targets at their yards from the hunter.
-func hunterAgainst(standsAt ...float64) (*core.Simulation, *Hunter, []*core.Unit) {
+// A hunter with a pet in melee of the boss, with the rest of the targets at their yards from the hunter.
+func hunterAgainst(petType proto.HunterOptions_PetType, standsAt ...float64) (*core.Simulation, *Hunter, []*core.Unit) {
 	encounter := core.MakeSingleTargetEncounter(0)
 	for _, yards := range standsAt {
 		target := core.FreshDefaultTargetConfig()
@@ -1095,7 +1095,7 @@ func hunterAgainst(standsAt ...float64) (*core.Simulation, *Hunter, []*core.Unit
 		Equipment:     &proto.EquipmentSpec{},
 		TalentsString: DefaultSVTalents,
 		Spec: &proto.Player_Hunter{Hunter: &proto.Hunter{Options: &proto.Hunter_Options{
-			ClassOptions: &proto.HunterOptions{PetType: proto.HunterOptions_Bear, PetUptime: 1},
+			ClassOptions: &proto.HunterOptions{PetType: petType, PetUptime: 1},
 		}}},
 		Rotation: &proto.APLRotation{},
 	}
@@ -1111,7 +1111,7 @@ func hunterAgainst(standsAt ...float64) (*core.Simulation, *Hunter, []*core.Unit
 // Explosive Trap (14317) hits and burns where it was placed: the boss and the add 9 yd off, after the hunter has walked
 // out, and not the add 30 yd off.
 func TestExplosiveTrapStaysWhereItWasPlaced(t *testing.T) {
-	sim, hunter, targets := hunterAgainst(9, 30)
+	sim, hunter, targets := hunterAgainst(proto.HunterOptions_Bear, 9, 30)
 	sim.PrePull()
 	stepTo := func(end time.Duration) {
 		sim.AddPendingAction(&core.PendingAction{NextActionAt: end, OnAction: func(*core.Simulation) {}})
@@ -1137,6 +1137,25 @@ func TestExplosiveTrapStaysWhereItWasPlaced(t *testing.T) {
 	}
 }
 
+// Autocast picks the Crab's Pinch, which states up to 4 targets and no area, only while another enemy is beside its target.
+func TestPetPinchNeedsAnEnemyBesideItsTarget(t *testing.T) {
+	for _, tc := range []struct {
+		standsAt []float64
+		castable bool
+	}{
+		{[]float64{30, 30}, false},
+		{[]float64{0, 30}, true},
+	} {
+		sim, hunter, targets := hunterAgainst(proto.HunterOptions_Crab, tc.standsAt...)
+		pet := hunter.Pet
+		pet.DistanceFromTarget = core.MaxMeleeRange - 1
+		pinch := pet.GetSpell(core.ActionID{SpellID: spellData.PinchTriggered.Highest().ID})
+		if got := pinch.CanCast(sim, targets[0]); got != tc.castable {
+			t.Errorf("Pinch with the other enemies at %v yd: castable %t, want %t", tc.standsAt, got, tc.castable)
+		}
+	}
+}
+
 // The Bear's Swipe hits the enemies beside the pet's own target, and autocast picks it only while there is one more.
 func TestPetSwipeCountsTheEnemiesBesideItsTarget(t *testing.T) {
 	for _, tc := range []struct {
@@ -1146,7 +1165,7 @@ func TestPetSwipeCountsTheEnemiesBesideItsTarget(t *testing.T) {
 		{[]float64{30}, false},
 		{[]float64{0, 30}, true},
 	} {
-		sim, hunter, targets := hunterAgainst(tc.standsAt...)
+		sim, hunter, targets := hunterAgainst(proto.HunterOptions_Bear, tc.standsAt...)
 		pet := hunter.Pet
 		pet.DistanceFromTarget = core.MaxMeleeRange - 1
 		swipe := pet.GetSpell(core.ActionID{SpellID: spellData.SwipeTriggered.Highest().ID})
