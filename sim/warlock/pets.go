@@ -143,7 +143,7 @@ var warlockPetScaling = spelldata.MustFind(416189)
 // Health is 2 a point of the warlock's Stamina, from the Nov 3 patch notes. Regen shares in EV-0080.
 // TODO: Ingame test needed: confirm on live that demons gain 2 health a point of the warlock's Stamina.
 // TODO: The regen shares are read at one level only (EV-0080), and the Felhunter's not at all. The warlock's share of
-// mana; resistances and haste.
+// mana and resistances.
 func (warlock *Warlock) petStatInheritance(mp5PerOwnerIntellect float64) core.PetStatInheritance {
 	return func(ownerStats stats.Stats) stats.Stats {
 		return inheritedPower(ownerStats).Add(stats.Stats{
@@ -166,6 +166,9 @@ func (warlock *Warlock) petStatInheritance(mp5PerOwnerIntellect float64) core.Pe
 			// change ships.
 			stats.PhysicalCritPercent: ownerStats[stats.SpellCritPercent],
 			stats.SpellCritPercent:    ownerStats[stats.SpellCritPercent],
+
+			// The warlock's haste rating whole, in the swing and the cast (EV-0302).
+			stats.HasteRating: ownerStats[stats.HasteRating],
 		})
 	}
 }

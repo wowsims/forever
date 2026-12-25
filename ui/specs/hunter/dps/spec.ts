@@ -151,7 +151,7 @@ export default defineSpec<Spec.SpecHunter>({
 	},
 
 	presets: {
-		epWeights: [Presets.WeaveEpWeights, Presets.TurretEpWeights, Presets.MeleeEpWeights],
+		epWeights: [Presets.WeaveEpWeights, Presets.TurretEpWeights, Presets.TurretNoPetEpWeights, Presets.MeleeEpWeights],
 		// Preset talents that the user can quickly select.
 		talents: Presets.BuildTalents,
 		// Preset rotations that the user can quickly select.

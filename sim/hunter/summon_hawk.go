@@ -59,9 +59,9 @@ var hawkSwing = core.Weapon{
 }
 
 // A hawk's swing follows its owner's ranged speed while it is up, a quiver's and Quick Shots'
-// included. Berserking's attack speed does not reach it in game (EV-0302). Its crit is the tamed pet's, the
-// higher of the owner's melee and ranged crit (inheritedCrit) with none from Agility. Its melee hit and
-// expertise are the tamed pet's (EV-0074).
+// included. Berserking's attack speed and the owner's haste rating do not reach it in game (EV-0302). Its crit is
+// the tamed pet's, the higher of the owner's melee and ranged crit (inheritedCrit) with none from Agility. Its
+// melee hit and expertise are the tamed pet's (EV-0074).
 func (hunter *Hunter) newHawks() []*HawkPet {
 	if !hunter.Talents.SummonHawk {
 		return nil

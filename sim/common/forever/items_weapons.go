@@ -1020,17 +1020,7 @@ func init() {
 		}
 		matronsCall := character.RegisterSpell(config)
 
-		// When each spell last took effect. A heal that lands later, as a Prayer of Mending bounce does, rolls nothing.
-		tookEffect := map[*core.Spell]time.Duration{}
-		core.MakePermanent(character.RegisterAura(core.Aura{
-			Label: "Matron's Call Casts",
-			OnReset: func(_ *core.Aura, _ *core.Simulation) {
-				clear(tookEffect)
-			},
-			OnApplyEffects: func(_ *core.Aura, sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-				tookEffect[spell] = sim.CurrentTime
-			},
-		}))
+		landsWithItsCast := healsLandingWithTheirCast(character, "Matron's Call Casts")
 		// castTimePPM listens to spell hits, and the tooltip yields no heal hint, so the mask decodes to no heal listener.
 		ownHeals := func(_ *core.Character, trigger *core.ProcTrigger) {
 			trigger.Callback = core.CallbackOnHealDealt | core.CallbackOnCastComplete
@@ -1045,8 +1035,7 @@ func init() {
 				if result == nil {
 					return (spell.Hot(&character.Unit) != nil || spell.SelfHot() != nil) && roll(sim, spell, result)
 				}
-				at, applied := tookEffect[spell]
-				return applied && at == sim.CurrentTime && roll(sim, spell, result)
+				return landsWithItsCast(sim, spell) && roll(sim, spell, result)
 			}
 		}
 		row := spelldata.MustFind(1305732)
@@ -1394,6 +1383,25 @@ func castTimePPM(row *spelldata.Spell) spelldata.ProcOpt {
 			return shared.RollCastTimePPM(sim, character, row, flags, castTime)
 		}
 		spelldata.Chance(1)(character, trigger)
+	}
+}
+
+// Whether a heal lands as its spell takes effect. One that lands later, as a Prayer of Mending bounce does, rolls
+// no heal proc (EV-0307, EV-0341).
+func healsLandingWithTheirCast(character *core.Character, label string) func(sim *core.Simulation, spell *core.Spell) bool {
+	tookEffect := map[*core.Spell]time.Duration{}
+	core.MakePermanent(character.RegisterAura(core.Aura{
+		Label: label,
+		OnReset: func(_ *core.Aura, _ *core.Simulation) {
+			clear(tookEffect)
+		},
+		OnApplyEffects: func(_ *core.Aura, sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
+			tookEffect[spell] = sim.CurrentTime
+		},
+	}))
+	return func(sim *core.Simulation, spell *core.Spell) bool {
+		at, applied := tookEffect[spell]
+		return applied && at == sim.CurrentTime
 	}
 }
 
