@@ -226,12 +226,10 @@ func TestDemonTakesTheWarlocksHasteRating(t *testing.T) {
 		check("with 2% haste rating", 1.02)
 		warlock.AddStatDynamic(sim, stats.HasteRating, 3*core.HasteRatingPerHastePercent)
 		check("with 5% haste rating", 1.05)
-		demon.Disable(sim)
-		demon.Enable(sim, demon)
+		warlock.summonDemon(sim, demon)
 		check("resummoned with 5% haste rating", 1.05)
 		warlock.AddStatDynamic(sim, stats.HasteRating, -5*core.HasteRatingPerHastePercent)
-		demon.Disable(sim)
-		demon.Enable(sim, demon)
+		warlock.summonDemon(sim, demon)
 		check("resummoned as the haste rating goes", 1)
 	}
 }

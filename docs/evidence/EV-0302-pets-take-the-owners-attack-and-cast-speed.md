@@ -1,10 +1,9 @@
 # EV-0302: Pets take the owner's attack and cast speed
 
-- Claim: a tamed hunter pet and a warlock demon swing at the owner's melee attack speed, and an Imp casts at the
-  owner's cast speed, from the owner's own auras (Berserking, Rapid Fire, the world buffs); a demon also takes the
-  haste rating on the owner's items, in its swing and in its cast; a tamed pet's swing does not
-  take ranged-only speed (Quick Shots); a hawk's swing takes Quick Shots and Rapid Fire but not Berserking or the world
-  buffs.
+- Claim: a tamed hunter pet and a warlock demon swing at the owner's melee attack speed, and an Imp casts at the owner's
+  cast speed, from the owner's own auras (Berserking, Rapid Fire, the world buffs) and from the haste rating on the
+  owner's items; a tamed pet's swing does not take ranged-only speed (Quick Shots); a hawk's swing takes Quick Shots and
+  Rapid Fire but not Berserking, the world buffs or haste rating.
 - Sources: Warcraft Logs (forever.warcraftlogs.com), the 361 dungeon and raid reports from 2026-11-30 23:02 UTC to
   2026-12-12 01:16 UTC whose hunter or warlock streams were on disk; the reports behind each small group are listed
   below
@@ -14,7 +13,8 @@
 - Pull request: #1598
 - Later count: the Imp's Firebolt and the demons' swings under the warlock's Berserking, §Count of the 2026-12-14 to
   2026-12-15 reports
-- Later count: a demon under the warlock's haste rating, §Count of the 2026-12-10 to 2026-12-25 reports
+- Later count: demons, tamed pets and hawks under the owner's haste rating, §Count of the 2026-12-10 to 2026-12-25
+  reports
 
 ## Method
 
@@ -136,9 +136,9 @@ Reports:
 ## Count of the 2026-12-10 to 2026-12-25 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com), one kill each of 39 Demonology warlocks in Barrow Deeps, Hyjal
-  Summit and Onyxia's Lair, listed below as report and fight
+  Summit and Onyxia's Lair, listed below as report and fight, and one raid report each of 42 hunters, listed below
 - Game build: 1.60.1.71346 to 1.60.1.71619 by report date; the hotfix each player ran is not recorded
-- Date: 2026-12-10 00:58 UTC to 2026-12-25 02:55 UTC
+- Date: 2026-12-10 00:58 UTC to 2026-12-25 15:37 UTC
 - Pull request: #1820
 
 Take the Demonology rankings of every encounter in the three raids. Pick 20 warlocks whose gear carries haste rating.
@@ -166,8 +166,26 @@ enchant.
 - Not explained: one Succubus at 1.106 s, three Imps 2% faster than expected (two without haste rating, one with), and
   one Imp at 1.989 s with neither. A Flask of Natural Swiftness (1293743, 2% haste in two of these raids) is not the
   cause: every Imp's warlock starts the fight under Flask of Supreme Power (17628).
-- Tamed pets: not read. None of the 1,419 hunters read in the same raids' rankings wore an item with haste rating.
-- Hawks: not read.
+
+Hunters: take the reports in which a hunter wears an item with haste rating in some fights and none in others, one
+report a hunter. 40 wear Inverted Stopwatch (278975, 15 haste rating, 1.5%) and 2 Songwood Grasps (278941, 10, 1%).
+Leave out the fights pulled under a world buff or Flask of Natural Swiftness. Read each pet's gaps between white swings
+within a fight, a hawk's within one summon. A tamed pet's gaps peak near 2.0 s, and near 1.54 s, where Frenzy's 30% puts
+them. A hawk's peak outside Quick Shots and Rapid Fire is near 2.2 s with a quiver and 2.5 s without. Take the median of
+the gaps within 0.03 s of a peak. Divide the one without haste rating by the one with it. Leave out a peak with under 25
+gaps on either side.
+
+| Pet       | Haste rating | Peak         | Hunters | Gaps without | Gaps with | Median ratio | Range          |
+| --------- | -----------: | ------------ | ------: | -----------: | --------: | -----------: | -------------- |
+| Tamed pet |           15 | 2.0 s        |       5 |          938 |       612 |        1.016 | 1.015 to 1.016 |
+| Tamed pet |           15 | 1.54 s       |       7 |        3,468 |     1,676 |        1.015 | 1.014 to 1.016 |
+| Tamed pet |           10 | 2.0 s        |       1 |          157 |        55 |        1.012 |                |
+| Tamed pet |           10 | 1.54 s       |       1 |          206 |        87 |        1.010 |                |
+| Hawk      |           15 | 2.2 to 2.5 s |      39 |       20,573 |    13,441 |        1.000 | 0.999 to 1.001 |
+| Hawk      |           10 | 2.2 s        |       2 |        1,149 |       498 |        1.000 | 1.000 to 1.001 |
+
+- Tamed pet: takes the hunter's haste rating.
+- Hawk: takes none of it.
 
 Reports and fights:
 
@@ -182,3 +200,15 @@ Reports and fights:
   hQc9Gz3jrkD8g6qB 32, Vk62TLBjdP8yQMCa 42, cYwPfWDmtMH8gpT9 33; with the enchant KZRAc89NhMd7GJnQ 71,
   c4H2VQpKhw3XRnNa 3, D4xdKgkrJbXMNA3y 50, 9Y78PtvakZTLFJrH 62, Ltbp2VKnJdGWm3CM 36, Tv2JLzNg8DrR1kZB 66,
   FP6XmW98fYHgLRqK 5
+
+Hunters' reports:
+
+- Tamed pet: A4jWYadDPRnvrCcy, CVX94DGKbBQ6MmRP, DGBhaJ4Tr7tCNwA2, K1kJfxwFHQMcXm9P, Rf3HtVJXnYNhvFG8,
+  ZTJx9HwVXfLpFyAd, bHQJZAGL6hmvTgYq, zjJVyFYvKaW7Apf4
+- Hawk: 27nbYfKZVkJLDwdF, 87KdyV641xP3GWwB, 8WNgkaX1KPnTyDmw, 9BWymPZhX6Gz7gfj, 9jwdmHfzhBkpaGyn, A4jWYadDPRnvrCcy,
+  BzKq36yrDfpmN1vL, CVX94DGKbBQ6MmRP, DGBhaJ4Tr7tCNwA2, Fan8MzAwBycRqWCp, N2kcXrFGd7qB6nxJ, NTkFrQnV2ApPM1wd,
+  PgNz2DnCrhpRM48t, QvbXqakm3yj6wMNC, Rf3HtVJXnYNhvFG8, T14raJw3jpXAMDk2, T8f9jqhG7N46A1HW, TCxkFNPzgWjhAZvY,
+  TQAHC4cFhY3rwndD, V8mDApkBM7GzKFRx, VCc2nazMKjmLq68r, VpfJHYQWxRZ3cXNv, WQnZN9PtfpJGwmgb, Wjwxr6kbHPyMQzCn,
+  XC2kbWBqKyctLgn4, ZFnYL4WaRj97rBTX, ZTJx9HwVXfLpFyAd, bHQJZAGL6hmvTgYq, dhbNaf8XCpPmjVBM, hn9N7DbwA3aMVyqr,
+  j8QabRm7Z2VCJLGD, jXTPt1GyzQCZYW9g, naYdBxjgGHZWtMmD, pTMfDW6Hbacg93qR, qAfh67Za1xN8cMjr, qN3r2xRwJnDCb6TB,
+  vBnjKR4A8dawzkhZ, w8FX6cVpCAmdhgyz, wFpcVdYLNgCzXWjf, zjJVyFYvKaW7Apf4, zmP31GXL2HY7yxhF

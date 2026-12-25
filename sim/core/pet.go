@@ -33,9 +33,9 @@ type PetConfig struct {
 	EnabledOnStart                   bool
 	IsGuardian                       bool
 	IsDynamic                        bool // The pet's stats follow its owner's; the speed inheritances hold whether or not they do.
-	HasDynamicMeleeSpeedInheritance  bool // The owner's melee and attack speed, haste rating included, each change at the next pet heartbeat.
-	HasDynamicRangedSpeedInheritance bool // The owner's ranged speed without its haste rating, as the pet's melee speed.
-	HasDynamicCastSpeedInheritance   bool // The owner's cast speed, haste rating included, each change at the next pet heartbeat.
+	HasDynamicMeleeSpeedInheritance  bool // The owner's melee and attack speed, each change at the next pet heartbeat.
+	HasDynamicRangedSpeedInheritance bool // The owner's ranged speed, as the pet's melee speed.
+	HasDynamicCastSpeedInheritance   bool
 	HasResourceRegenInheritance      bool
 	StartsInMeleeRange               bool // For a pet summoned at the enemy, which never walks in.
 }
@@ -419,7 +419,6 @@ func (pet *Pet) enableDynamicMeleeSpeed(sim *Simulation) {
 
 	pet.dynamicMeleeSpeedInheritance(sim, pet.Owner.PseudoStats.MeleeSpeedMultiplier/pet.Owner.PseudoStats.WeaponSpeedMultiplier)
 	pet.dynamicMeleeSpeedInheritance(sim, pet.Owner.PseudoStats.AttackSpeedMultiplier)
-	pet.dynamicMeleeSpeedInheritance(sim, pet.Owner.hasteRatingMultiplier())
 	pet.Owner.DynamicMeleeSpeedPets = append(pet.Owner.DynamicMeleeSpeedPets, pet)
 }
 
@@ -486,7 +485,6 @@ func (pet *Pet) enableDynamicCastSpeed(sim *Simulation) {
 	}
 
 	pet.dynamicCastSpeedInheritance(sim, pet.Owner.PseudoStats.CastSpeedMultiplier)
-	pet.dynamicCastSpeedInheritance(sim, pet.Owner.hasteRatingMultiplier())
 	pet.Owner.DynamicCastSpeedPets = append(pet.Owner.DynamicCastSpeedPets, pet)
 }
 
@@ -577,22 +575,6 @@ func (pet *Pet) AddRaidBuffs(_ *proto.RaidBuffs)   {}
 func (pet *Pet) AddPartyBuffs(_ *proto.PartyBuffs) {}
 func (pet *Pet) ApplyTalents()                     {}
 func (pet *Pet) OnGCDReady(_ *Simulation)          {}
-
-// A change of the owner's haste rating reaches its pets' melee and cast speed at the next pet heartbeat. A demon takes
-// the rating in game (EV-0302).
-// TODO: Ingame test needed: a tamed pet under its hunter's haste rating, which it takes here as a demon does.
-func (unit *Unit) passHasteRatingToPets(sim *Simulation, change float64) {
-	if len(unit.DynamicMeleeSpeedPets) == 0 && len(unit.DynamicCastSpeedPets) == 0 {
-		return
-	}
-	ratio := unit.hasteRatingMultiplier() / hasteMultiplierOfRating(unit.stats[stats.HasteRating]-change)
-	unit.Env.TriggerDelayedPetInheritance(sim, unit.DynamicMeleeSpeedPets, func(sim *Simulation, pet *Pet) {
-		pet.dynamicMeleeSpeedInheritance(sim, ratio)
-	})
-	unit.Env.TriggerDelayedPetInheritance(sim, unit.DynamicCastSpeedPets, func(sim *Simulation, pet *Pet) {
-		pet.dynamicCastSpeedInheritance(sim, ratio)
-	})
-}
 
 func (env *Environment) TriggerDelayedPetInheritance(sim *Simulation, dynamicPets []*Pet, inheritanceFunc func(*Simulation, *Pet)) {
 	for _, pet := range dynamicPets {

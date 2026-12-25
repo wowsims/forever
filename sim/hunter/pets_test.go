@@ -4,6 +4,7 @@ import (
 	"math"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
@@ -253,6 +254,13 @@ func TestTrappingsOfTheUnseenPathRaiseThePetsDamage(t *testing.T) {
 	}
 }
 
+func stepFor(sim *core.Simulation, d time.Duration) {
+	end := sim.CurrentTime + d
+	sim.AddPendingAction(&core.PendingAction{NextActionAt: end, OnAction: func(*core.Simulation) {}})
+	for sim.CurrentTime < end && !sim.Step() {
+	}
+}
+
 // The hunter's haste rating reaches the tamed pet's swing, on top of the hunter's melee haste.
 func TestPetTakesTheHuntersHasteRating(t *testing.T) {
 	sim, hunter := newTalentSim("", proto.HunterOptions_Cat)
@@ -260,11 +268,7 @@ func TestPetTakesTheHuntersHasteRating(t *testing.T) {
 	bare := pet.TotalMeleeHasteMultiplier()
 	hunter.AddStatDynamic(sim, stats.HasteRating, 1.5*core.HasteRatingPerHastePercent)
 	hunter.MultiplyMeleeSpeed(sim, 1.1)
-	end := sim.CurrentTime + core.PetUpdateInterval
-	sim.AddPendingAction(&core.PendingAction{NextActionAt: end, OnAction: func(*core.Simulation) {}})
-	for sim.CurrentTime < end {
-		sim.Step()
-	}
+	stepFor(sim, core.PetUpdateInterval)
 	if got, want := pet.TotalMeleeHasteMultiplier()/bare, 1.015*1.1; !core.WithinToleranceFloat64(want, got, 1e-9) {
 		t.Errorf("under 1.5%% haste rating and 10%% melee haste the pet swings at x%v its speed, want x%v", got, want)
 	}
@@ -277,11 +281,7 @@ func TestPetTakesNoneOfTheHuntersWeaponSpeed(t *testing.T) {
 	bare := pet.TotalMeleeHasteMultiplier()
 	check := func(when string, want float64) {
 		t.Helper()
-		end := sim.CurrentTime + core.PetUpdateInterval
-		sim.AddPendingAction(&core.PendingAction{NextActionAt: end, OnAction: func(*core.Simulation) {}})
-		for sim.CurrentTime < end {
-			sim.Step()
-		}
+		stepFor(sim, core.PetUpdateInterval)
 		if got := pet.TotalMeleeHasteMultiplier() / bare; !core.WithinToleranceFloat64(want, got, 1e-9) {
 			t.Errorf("%s the pet swings at x%v its speed, want x%v", when, got, want)
 		}

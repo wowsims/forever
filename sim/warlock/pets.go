@@ -166,6 +166,9 @@ func (warlock *Warlock) petStatInheritance(mp5PerOwnerIntellect float64) core.Pe
 			// change ships.
 			stats.PhysicalCritPercent: ownerStats[stats.SpellCritPercent],
 			stats.SpellCritPercent:    ownerStats[stats.SpellCritPercent],
+
+			// The warlock's haste rating whole, in the swing and the cast (EV-0302).
+			stats.HasteRating: ownerStats[stats.HasteRating],
 		})
 	}
 }

@@ -486,7 +486,6 @@ func (unit *Unit) processDynamicBonus(sim *Simulation, bonus *stats.Stats) {
 		unit.updateMeleeAndRangedHaste()
 		unit.AutoAttacks.UpdateSwingTimers(sim)
 		unit.updateCastSpeed()
-		unit.passHasteRatingToPets(sim, bonus[stats.HasteRating])
 	}
 	if bonus[stats.ReducedCritTakenPercent] != 0 {
 		unit.updateReducedCritTakenPercent()
@@ -602,11 +601,7 @@ func (unit *Unit) SpellGCD() time.Duration {
 }
 
 func (unit *Unit) hasteRatingMultiplier() float64 {
-	return hasteMultiplierOfRating(unit.stats[stats.HasteRating])
-}
-
-func hasteMultiplierOfRating(rating float64) float64 {
-	return 1 + rating/(HasteRatingPerHastePercent*100)
+	return 1 + unit.stats[stats.HasteRating]/(HasteRatingPerHastePercent*100)
 }
 
 func (unit *Unit) TotalSpellHasteMultiplier() float64 {
