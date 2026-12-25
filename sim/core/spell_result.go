@@ -778,7 +778,7 @@ func (spell *Spell) unitsIteration(sim *Simulation, units []*Unit, outcomeApplie
 	melee := spell.rolledDefenseType() == DefenseTypeMelee
 
 	for _, aoeTarget := range units {
-		if melee && !aoeTarget.InMeleeReach(sim) {
+		if melee && !aoeTarget.InMeleeReach(sim, spell.Unit) {
 			continue
 		}
 		spell.versusRead = versusRead
@@ -814,7 +814,7 @@ func (spell *Spell) cleaveIteration(sim *Simulation, firstTarget *Unit, maxTarge
 		if len(spell.resultSlice) == numTargets {
 			break
 		}
-		if !melee || curTarget.InMeleeReach(sim) {
+		if !melee || curTarget.InMeleeReach(sim, spell.Unit) {
 			spell.versusRead = versusRead
 			baseDamage := baseDamageCalculator(sim, spell)
 			spell.resultSlice = append(spell.resultSlice, singleResultCalculator(sim, curTarget, baseDamage, outcomeApplier))

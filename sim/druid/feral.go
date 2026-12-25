@@ -131,7 +131,7 @@ func cleave(sim *core.Simulation, target *core.Unit, spell *core.Spell, count in
 		if int32(len(*results)) == count {
 			break
 		}
-		if target.InMeleeReach(sim) {
+		if target.InMeleeReach(sim, spell.Unit) {
 			*results = append(*results, hit(target))
 		}
 		target = sim.Environment.NextActiveTargetUnit(target)

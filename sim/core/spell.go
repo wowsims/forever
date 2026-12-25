@@ -40,7 +40,7 @@ type SpellConfig struct {
 	CastRequirement    CastRequirement
 	MenuGroup          string // A manual APL menu group, rotation_tab.apl.submenus keys joined by dots (spell.cat.stealth).
 
-	// Optional range constraints. If supplied, these are used to modify the ExtraCastCondition above to additionally check for DistanceFromTarget.
+	// Optional range constraints. If supplied, these are used to modify the ExtraCastCondition above to additionally check the distance to the spell's target.
 	MinRange     float64
 	MaxRange     float64
 	Charges      int // The maximum amount of charges this spell can have
@@ -141,7 +141,7 @@ type Spell struct {
 	excludeCasterAuras []*Aura
 	equipment          *Equipment
 
-	// Optional range constraints. If supplied, these are used to modify the ExtraCastCondition above to additionally check for DistanceFromTarget.
+	// Optional range constraints. If supplied, these are used to modify the ExtraCastCondition above to additionally check the distance to the spell's target.
 	MinRange     float64
 	MaxRange     float64
 	MaxCharges   int // Maximum amount of charges the spell can have
@@ -491,8 +491,12 @@ func (spell *Spell) Dot(target *Unit) *Dot {
 }
 
 // Whether the unit stands within the spell's range of the target: no closer than MinRange and no farther than
-// MaxRange after the range mods. A range left at 0 does not limit.
+// MaxRange after the range mods. A range left at 0 does not limit. A spell that carries the unit to its target never
+// reaches an add the unit is kept from, since the add would stay as far away.
 func (spell *Spell) InRange(target *Unit) bool {
+	if spell.Flags.Matches(SpellFlagMovesToTarget) && spell.MaxRange != 0 && spell.Unit.keptFrom(target) {
+		return false
+	}
 	distance := spell.Unit.DistanceTo(target)
 	return (spell.MinRange == 0 || distance >= spell.MinRange) && (spell.MaxRange == 0 || distance <= spell.EffectiveMaxRange())
 }

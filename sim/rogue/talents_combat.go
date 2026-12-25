@@ -194,7 +194,7 @@ func (rogue *Rogue) registerBladeFlurry() {
 		if result.Damage == 0 || !spell.ProcMask.Matches(core.ProcMaskMelee) || spell.Flags.Matches(core.SpellFlagSuppressCasterProcs) {
 			return
 		}
-		next := rogue.Env.NextActiveTargetUnitInMeleeReach(sim, result.Target)
+		next := rogue.Env.NextActiveTargetUnitInMeleeReach(sim, &rogue.Unit, result.Target)
 		if next == nil {
 			return
 		}

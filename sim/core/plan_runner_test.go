@@ -938,11 +938,11 @@ func TestPlanNextTargetInMeleeReachPassesOverAnAddWalkingIn(t *testing.T) {
 	// The first add walks in for 5 s and the second stands in reach, both spawning beside the boss at 0.1.
 	request := walkInWavesRequest([]float64{0.1, 0.1}, []float64{0.5, 0.5}, []float64{5, 0})
 	request.Encounter.Targets[0].DisabledAtStart = false
-	sim, _ := setupPlanSim(request, nil)
+	sim, fw := setupPlanSim(request, nil)
 	boss, walking, reachable := &sim.Encounter.AllTargets[0].Unit, &sim.Encounter.AllTargets[1].Unit, &sim.Encounter.AllTargets[2].Unit
 	check := func(from, expected *Unit, when string) {
 		t.Helper()
-		if got := sim.Environment.NextActiveTargetUnitInMeleeReach(sim, from); got != expected {
+		if got := sim.Environment.NextActiveTargetUnitInMeleeReach(sim, &fw.Unit, from); got != expected {
 			t.Errorf("next target in melee reach after %s %s: expected %s, got %s", from.Label, when, unitLabel(expected), unitLabel(got))
 		}
 	}
@@ -955,11 +955,11 @@ func TestPlanNextTargetInMeleeReachPassesOverAnAddWalkingIn(t *testing.T) {
 }
 
 func TestPlanNextTargetInMeleeReachIsNilWithOnlyAnAddWalkingIn(t *testing.T) {
-	sim, _ := setupPlanSim(walkInRequest(5), nil)
+	sim, fw := setupPlanSim(walkInRequest(5), nil)
 	boss := &sim.Encounter.AllTargets[0].Unit
 
 	runLifecycleUntil(sim, planAt(0.1)+time.Second)
-	if got := sim.Environment.NextActiveTargetUnitInMeleeReach(sim, boss); got != nil {
+	if got := sim.Environment.NextActiveTargetUnitInMeleeReach(sim, &fw.Unit, boss); got != nil {
 		t.Errorf("next target in melee reach after the boss while the only add walks in: expected nil, got %s", unitLabel(got))
 	}
 }
@@ -974,20 +974,21 @@ func standsAtRequest(farYards float64) *proto.RaidSimRequest {
 }
 
 func TestPlanFarAddKeepsItsDistanceWhileThePlayerMoves(t *testing.T) {
-	var strike, shot, missile *Spell
+	var strike, shot, missile, charge *Spell
 	var hits []*Unit
 	var cleave *Spell
 	sim, fw := setupPlanSim(standsAtRequest(30), func(char *Character) {
-		ranged := func(id int32, minRange, maxRange float64) *Spell {
+		ranged := func(id int32, minRange, maxRange float64, flags SpellFlag) *Spell {
 			return char.RegisterSpell(SpellConfig{
-				ActionID: ActionID{SpellID: id}, DefenseType: DefenseTypeMelee, ProcMask: ProcMaskMeleeMHSpecial,
+				ActionID: ActionID{SpellID: id}, Flags: flags, DefenseType: DefenseTypeMelee, ProcMask: ProcMaskMeleeMHSpecial,
 				MinRange: minRange, MaxRange: maxRange, MissileSpeed: 20, ApplyEffects: func(*Simulation, *Unit, *Spell) {},
 			})
 		}
-		strike, shot, missile = ranged(910206, 0, MaxMeleeRange), ranged(910207, 8, 35), ranged(910208, 0, 29)
+		strike, shot, missile = ranged(910206, 0, MaxMeleeRange, 0), ranged(910207, 8, 35, 0), ranged(910208, 0, 29, 0)
+		charge = ranged(910210, 8, 35, SpellFlagMovesToTarget)
 		cleave = registerWalkInCleave(char, 910209, DefenseTypeMelee, ProcMaskMeleeMHSpecial, true, &hits)
 	})
-	for _, spell := range []*Spell{strike, shot, missile, cleave} {
+	for _, spell := range []*Spell{strike, shot, missile, charge, cleave} {
 		spell.finalize()
 	}
 	boss, far, close := &sim.Encounter.AllTargets[0].Unit, &sim.Encounter.AllTargets[1].Unit, &sim.Encounter.AllTargets[2].Unit
@@ -1014,12 +1015,14 @@ func TestPlanFarAddKeepsItsDistanceWhileThePlayerMoves(t *testing.T) {
 		for _, target := range []*Unit{boss, close} {
 			check(tc.when, strike, target, tc.inMelee)
 			check(tc.when, shot, target, !tc.inMelee)
+			check(tc.when, charge, target, !tc.inMelee)
 			if got, expected := missile.TravelTimeTo(target), DurationFromSeconds(tc.yards/20); got != expected {
 				t.Errorf("%s: flight to %s: expected %s, got %s", tc.when, target.Label, expected, got)
 			}
 		}
 		check(tc.when, strike, far, false)
 		check(tc.when, shot, far, true)
+		check(tc.when, charge, far, false)
 		check(tc.when, missile, far, false)
 		if got := missile.TravelTimeTo(far); got != 1500*time.Millisecond {
 			t.Errorf("%s: flight to the far add: expected 1.5s, got %s", tc.when, got)
@@ -1029,6 +1032,10 @@ func TestPlanFarAddKeepsItsDistanceWhileThePlayerMoves(t *testing.T) {
 	cleave.SkipCastAndApplyEffects(sim, boss)
 	if slices.Contains(hits, far) || !slices.Contains(hits, close) {
 		t.Error("a melee area hit: expected it on the close add and not on the far one")
+	}
+
+	if !far.InMeleeReach(sim, &Unit{Type: PetUnit}) {
+		t.Error("the far add: expected it in melee reach of a pet, which runs to it")
 	}
 }
 
@@ -1137,5 +1144,84 @@ func TestPlanFarAddDoesNotSwingAtItsTank(t *testing.T) {
 				t.Errorf("the add's swings at %s: expected some %t, got %d", tank.Label, tc.swings, got)
 			}
 		})
+	}
+}
+
+// The boss comes back from its downtime while the far wave is up. A close add still walking in is as good as the boss,
+// since the player waits it out instead of standing on the far add.
+func TestPlanMeleePlayerLeavesTheFarAddOnceAnotherTargetIsUp(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		farSpawn float64 // Before or during the boss's downtime from 0.2 to 0.5.
+		waves    []*proto.AddWave
+		leavesAt float64
+		expect   int
+	}{
+		{"the boss is back, far wave up before the downtime", 0.1, nil, 0.5, 0},
+		{"the boss is back, far wave up during the downtime", 0.3, nil, 0.5, 0},
+		{"a close add walks in", 0.1, []*proto.AddWave{{Name: "close", Adds: []*proto.Target{planTestTarget()}, Spawn: &proto.PlanTime{At: 0.3}, Lifetime: 0.6, WalkIn: 5}}, 0.3, 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			far := testAddWave(1, tc.farSpawn, 0.9-tc.farSpawn, nil)
+			far.StandsAt = 30
+			sim, fw := setupPlanSim(planTestRequest(1, &proto.EncounterPlan{
+				Downtimes: []*proto.PlanDowntime{downtime(0, 0.2, 0.5, false)},
+				AddWaves:  append([]*proto.AddWave{far}, tc.waves...),
+			}), nil)
+			expected := sim.Encounter.AllTargets[tc.expect]
+
+			runLifecycleUntil(sim, planAt(tc.leavesAt)-time.Millisecond)
+			if add := &sim.Encounter.AllTargets[1].Unit; fw.CurrentTarget != add {
+				t.Fatalf("player's target with only the far add up: expected %s, got %s", add.Label, unitLabel(fw.CurrentTarget))
+			}
+			before := mhSwingsOn(fw, expected)
+			runLifecycleUntil(sim, planAt(tc.leavesAt)+10*time.Second)
+			if got := mhSwingsOn(fw, expected) - before; fw.CurrentTarget != &expected.Unit || got == 0 {
+				t.Errorf("10 s after %s comes up: expected swings at it, got %d swings on %s", expected.Label, got, unitLabel(fw.CurrentTarget))
+			}
+		})
+	}
+}
+
+func TestPlanMeleeTankStaysOnTheBossWhenItsFarAddSpawns(t *testing.T) {
+	for _, tc := range []struct {
+		yards  float64
+		expect int
+	}{
+		{0, 1},
+		{30, 0},
+	} {
+		t.Run(fmt.Sprintf("%v yd", tc.yards), func(t *testing.T) {
+			wave := testAddWave(1, 0.1, 0.5, nil)
+			wave.StandsAt = tc.yards
+			request := planTestRequest(1, &proto.EncounterPlan{AddWaves: []*proto.AddWave{wave}})
+			request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player}}
+			sim, fw := setupPlanSim(request, nil)
+			add, expected := sim.Encounter.AllTargets[1], sim.Encounter.AllTargets[tc.expect]
+
+			runLifecycleUntil(sim, planAt(0.1)-time.Millisecond)
+			before := mhSwingsOn(fw, expected)
+			runLifecycleUntil(sim, planAt(0.1)+10*time.Second)
+			if got := mhSwingsOn(fw, expected) - before; fw.CurrentTarget != &expected.Unit || got == 0 {
+				t.Errorf("10 s after the add spawns: expected the tank to swing at %s, got %d swings on %s", expected.Label, got, unitLabel(fw.CurrentTarget))
+			}
+			if add.CurrentTarget != &fw.Unit {
+				t.Errorf("the add's target: expected %s, got %s", fw.Label, unitLabel(add.CurrentTarget))
+			}
+		})
+	}
+}
+
+// Vanish stops the auto attacks this way.
+func TestPlanSwitchWithinReachLeavesStoppedAutoAttacksStopped(t *testing.T) {
+	sim, fw := setupPlanSim(standsAtRequest(3), nil)
+	add := sim.Encounter.AllTargets[1]
+
+	runLifecycleUntil(sim, planAt(0.1)+3*time.Second)
+	fw.AutoAttacks.CancelAutoSwing(sim)
+	fw.SetCurrentTarget(sim, &add.Unit)
+	runLifecycleUntil(sim, planAt(0.1)+8*time.Second)
+	if got := mhSwingsOn(fw, add); got != 0 {
+		t.Errorf("MH swings at an add in reach with the auto attacks stopped: expected none, got %d", got)
 	}
 }

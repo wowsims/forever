@@ -128,11 +128,16 @@ func (encounter *Encounter) preferredActiveTarget() *Target {
 
 // The enabled target a raid unit moves to when its target goes: for a unit that attacks in melee and not at range,
 // the enabled target with the lowest index in melee reach, so it does not wait out an add walking in while another
-// stands in reach. Otherwise, and with none in reach, the preferred one.
+// stands in reach, and with none in reach the lowest it is not kept from. Otherwise, and with neither, the preferred one.
 func (encounter *Encounter) nextTargetFor(sim *Simulation, unit *Unit) *Target {
-	if unit.AutoAttacks.AutoSwingMelee && !unit.AutoAttacks.AutoSwingRanged {
+	if unit.meleeOnly() {
 		for _, target := range encounter.AllTargets {
-			if target.IsEnabled() && target.InMeleeReach(sim) {
+			if target.IsEnabled() && target.InMeleeReach(sim, unit) {
+				return target
+			}
+		}
+		for _, target := range encounter.AllTargets {
+			if target.IsEnabled() && !unit.keptFrom(&target.Unit) {
 				return target
 			}
 		}
@@ -311,7 +316,10 @@ func (target *Target) Reset(sim *Simulation) {
 
 func (target *Target) Enable(sim *Simulation) {
 	if target.defaultTarget != nil {
-		target.defaultTarget.SetCurrentTarget(sim, &target.Unit)
+		// A melee tank stays on what it can hit.
+		if tank := target.defaultTarget; !tank.meleeOnly() || !tank.keptFrom(&target.Unit) {
+			tank.SetCurrentTarget(sim, &target.Unit)
+		}
 		target.CurrentTarget = target.defaultTarget
 	}
 
@@ -372,14 +380,15 @@ func (target *Target) retargetOwnTarget() {
 	target.CurrentTarget = nil
 }
 
-// Switches the unit's target mid-fight. A target that stands at another distance brings the auto attacks into or out
-// of range, as a walk does.
+// Switches the unit's target mid-fight. A target at another distance can bring the auto attacks into or out of range, as
+// a walk does. A switch that does neither leaves them as they are, stopped ones included.
 func (unit *Unit) SetCurrentTarget(sim *Simulation, target *Unit) {
-	from := unit.DistanceTo(unit.CurrentTarget)
+	aa := &unit.AutoAttacks
+	melee, ranged := aa.mh.IsInRange(), aa.ranged.IsInRange()
 	unit.CurrentTarget = target
-	unit.AutoAttacks.releaseMeleeHeldForReach(sim)
-	if unit.DistanceTo(target) != from {
-		unit.AutoAttacks.updateRange(sim)
+	aa.releaseMeleeHeldForReach(sim)
+	if aa.mh.IsInRange() != melee || aa.ranged.IsInRange() != ranged {
+		aa.updateRange(sim)
 	}
 }
 
@@ -424,7 +433,8 @@ func (encounter *Encounter) moveRaidOffDisabledTargets(sim *Simulation) {
 
 // Brings back the raid units a disabled target stranded once a target is active again: a unit on a
 // disabled enemy moves to its next active target (nextTargetFor), the auto attacks moveRaidOffTarget stopped start
-// again, and each of these units looks at its rotation again.
+// again, and each of these units looks at its rotation again. A melee unit on an add it is kept from moves too, once
+// another target is up that it is not kept from.
 func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
 	// A rotation woken here may record fresh swings or run this again, so the swings move into the scratch
 	// slice, which this call holds until it is done, and a nested call works on its own copy.
@@ -432,10 +442,19 @@ func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
 	encounter.strandedScratch = nil
 	encounter.strandedSwings = encounter.strandedSwings[:0]
 	for _, unit := range sim.Raid.AllUnits {
-		if unit.CurrentTarget == nil || unit.CurrentTarget.Type != EnemyUnit || unit.CurrentTarget.IsEnabled() {
+		current := unit.CurrentTarget
+		if current == nil || current.Type != EnemyUnit {
 			continue
 		}
-		unit.SetCurrentTarget(sim, &encounter.nextTargetFor(sim, unit).Unit)
+		parked := current.IsEnabled() && unit.meleeOnly() && unit.keptFrom(current)
+		if current.IsEnabled() && !parked {
+			continue
+		}
+		next := &encounter.nextTargetFor(sim, unit).Unit
+		if parked && unit.keptFrom(next) {
+			continue
+		}
+		unit.SetCurrentTarget(sim, next)
 		if !slices.ContainsFunc(swings, func(swing strandedSwing) bool { return swing.unit == unit }) {
 			wakeRotation(sim, unit)
 		}

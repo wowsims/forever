@@ -34,6 +34,16 @@ func (unit *Unit) DistanceTo(target *Unit) float64 {
 	return unit.DistanceFromTarget
 }
 
+// Whether the target is a plan's add past melee range, which the unit gets no closer to wherever it walks.
+func (unit *Unit) keptFrom(target *Unit) bool {
+	return target != nil && target.standsAt > MaxMeleeRange && unit.Type != PetUnit
+}
+
+// Whether the unit attacks in melee and not at range.
+func (unit *Unit) meleeOnly() bool {
+	return unit.AutoAttacks.AutoSwingMelee && !unit.AutoAttacks.AutoSwingRanged
+}
+
 func (unit *Unit) initMovement() {
 	unit.moveAura = unit.GetOrRegisterAura(Aura{
 		Label:     "Movement",

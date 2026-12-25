@@ -99,8 +99,7 @@ func (sim *Simulation) addWeaponAttack(weaponAttack *WeaponAttack) {
 func (sim *Simulation) removeWeaponAttack(weaponAttack *WeaponAttack) {
 	if idx := slices.Index(sim.weaponAttacks, weaponAttack); idx != -1 {
 		sim.weaponAttacks = removeBySwappingToBack(sim.weaponAttacks, idx)
-		// A swing whose rotation look switches targets removes and adds attacks while advanceWeaponAttacks walks them,
-		// so the walk can miss the one moved here.
+		// advanceWeaponAttacks can be walking the attacks, and its walk can miss the one moved here.
 		if idx < len(sim.weaponAttacks) {
 			sim.rescheduleWeaponAttack(sim.weaponAttacks[idx].swingAt)
 		}
@@ -785,7 +784,8 @@ func (sim *Simulation) advanceWeaponAttacks() {
 	for _, wa := range sim.weaponAttacks {
 		// A swing earlier in the walk can have stopped this one.
 		if wa.enabled {
-			sim.minWeaponAttackTime = min(sim.minWeaponAttackTime, wa.trySwing(sim))
+			next := wa.trySwing(sim) // can lower minWeaponAttackTime itself, so it runs before the min reads it
+			sim.minWeaponAttackTime = min(sim.minWeaponAttackTime, next)
 		}
 	}
 }

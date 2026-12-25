@@ -295,11 +295,13 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
 - **A wave's add with a Stands at distance keeps those yards from every player from its spawn on**, wherever the player
   walks (`standsAt` on the unit). At 0 it stands at the player's own distance, as the encounter's own targets do.
     - Read the yards to a target through `unit.DistanceTo(target)`. `DistanceFromTarget` is the unit's own distance,
-      which walks change, so only movement and pet code reads it. A pet keeps its own distance to any target.
-    - Past `MaxMeleeRange` the add is never in melee reach (`InMeleeReach`), and it swings at no tank, a target dummy
-      included.
-    - Switch a unit's target through `SetCurrentTarget`. If the new target stands at another distance, it starts or stops
-      the auto attacks. An assignment to `CurrentTarget` leaves them running out of range.
+      which walks change: read it only to walk the unit or to place a pet. A pet keeps its own distance to any target.
+    - Past `MaxMeleeRange` the add is in melee reach (`InMeleeReach`) of pets alone, and it swings at no tank, a target
+      dummy included. A ranged spell with `SpellFlagMovesToTarget`, such as Charge, is out of range on it.
+    - A melee unit stands on such an add only while nothing else is up, or when its rotation switches to it. The add's
+      spawn leaves its melee tank on the boss, and the next target up that melee can reach takes the raid's melee units back.
+    - Switch a unit's target through `SetCurrentTarget`. It starts or stops the auto attacks when the switch brings them
+      into or out of range. An assignment to `CurrentTarget` leaves them running out of range.
     - Area and chain hits that are not melee reach the add from any distance, since targets have no position.
 - **A plan's area damage comes from the environment or from a boss** (`registerArea`, `targetless` in
   `plan_boss_abilities.go`). An Environment Pulse's ticks and Area Hit are target 0's spells, for its level and its
