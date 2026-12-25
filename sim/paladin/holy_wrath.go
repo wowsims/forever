@@ -20,8 +20,9 @@ func (paladin *Paladin) registerHolyWrath(_ int32, rank *spelldata.Spell) {
 	config.ClassSpellMask = SpellMaskHolyWrath
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		inArea := spell.ReachedTargets(sim)
 		reached := 0
-		for _, aoeTarget := range sim.Encounter.ActiveTargetUnits {
+		for _, aoeTarget := range inArea {
 			if targets.Matches(aoeTarget) {
 				reached++
 			}
@@ -29,7 +30,7 @@ func (paladin *Paladin) registerHolyWrath(_ int32, rank *spelldata.Spell) {
 		// The AoE cap counts the Undead and Demons alone (R-0058).
 		spell.CapAreaDamage(core.AOECapMultiplierOf(reached))
 		results := []*core.SpellResult{}
-		for _, aoeTarget := range sim.Encounter.ActiveTargetUnits {
+		for _, aoeTarget := range inArea {
 			if targets.Matches(aoeTarget) {
 				results = append(results, spell.CalcDamage(sim, aoeTarget, damage.Roll(sim), spell.OutcomeMagicHitAndCrit))
 			}

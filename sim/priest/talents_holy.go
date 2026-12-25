@@ -131,7 +131,7 @@ func (priest *Priest) applyInspiration() {
 }
 
 // Increases the range of your Smite and Holy Fire spells and the radius of your Prayer of Healing and Holy Nova spells by X%.
-// The radius (effect 2) has no spell mod in the sim. Holy Nova already hits every enemy.
+// The radius (effect 2) has no spell mod in the sim, so Holy Nova keeps the radius it states.
 func (priest *Priest) applyHolyReach() {
 	if priest.Talents.HolyReach == 0 {
 		return

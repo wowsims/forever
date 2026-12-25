@@ -39,8 +39,8 @@ func (mage *Mage) registerBlizzardRank(rank int32, castRank *spelldata.Spell) {
 		tickSpell.Cast(sim, target)
 	}
 
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		land(sim)
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		land(sim, target)
 		spell.AOEDot().Apply(sim)
 	}
 

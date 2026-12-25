@@ -40,13 +40,13 @@ func (warlock *Warlock) registerRainOfFireRank(rankedSpell *spelldata.Spell) *co
 
 	config.Dot = spelldata.DotConfig(rankedSpell, channelTick)
 	config.Dot.IsAOE = true
-	config.Dot.OnTick = func(sim *core.Simulation, _ *core.Unit, _ *core.Dot) {
-		wave.Cast(sim, warlock.CurrentTarget)
+	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, _ *core.Dot) {
+		wave.Cast(sim, target)
 	}
 
 	// Channel over the area
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		land(sim)
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		land(sim, target)
 		spell.AOEDot().Apply(sim)
 	}
 

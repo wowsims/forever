@@ -933,11 +933,15 @@ func init() {
 	//
 	// Chain order and hit table in EV-0314.
 	shared.ProcDamageOutcomes[1309005] = shared.OutcomeSpellHitRangedCrit
-	shared.ChainOrders[1309005] = func(sim *core.Simulation, first *core.Unit, strikes int) []*core.Unit {
+	shared.ChainOrders[1309005] = func(sim *core.Simulation, spell *core.Spell, first *core.Unit, strikes int) []*core.Unit {
 		order := append(make([]*core.Unit, 0, strikes), first)
 		for len(order) < strikes {
-			next := sim.Environment.NextActiveTargetUnit(order[len(order)-1])
-			if next == order[len(order)-1] {
+			last := order[len(order)-1]
+			next := sim.Environment.NextActiveTargetUnit(last)
+			for next != last && !spell.Reaches(sim, next) {
+				next = sim.Environment.NextActiveTargetUnit(next)
+			}
+			if next == last {
 				break
 			}
 			order = append(order, next)

@@ -75,7 +75,7 @@ func consumableDamageSpell(character *core.Character, itemID int32, row *spellda
 	return procDamageSpell(character, row, false, true)
 }
 
-// A cloud's damage, on every enemy for as long as the cloud lasts. The damage states Always Hit
+// A cloud's damage, on every enemy around the target for as long as the cloud lasts. The damage states Always Hit
 // (DamageConsumableUnsupported), so it goes on each enemy unrolled. The ticks count under the item,
 // tagged 2 apart from the damage to the user's tag 1 (registerCasterDamageSpell).
 func cloudDamageSpell(character *core.Character, itemID int32, row, cloud, damage *spelldata.Spell) core.SpellConfig {
@@ -89,8 +89,15 @@ func cloudDamageSpell(character *core.Character, itemID int32, row, cloud, damag
 
 	config := spelldata.SpellConfig(&character.Unit, row, castBy(false))
 	config.ProcMask = core.ProcMaskEmpty
+	// The missile states the cloud's radius, on an effect that names a point and no enemies.
+	missile := row.FindEffect(dbcenums.E_TRIGGER_MISSILE, dbcenums.A_NONE, 0)
+	config.Area = core.HitArea{Centre: core.HitAroundTarget, Radius: float64(missile.RadiusMax)}
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.WaitTravelTime(sim, target, tickSpell.ApplyAllDots)
+		spell.WaitTravelTime(sim, target, func(sim *core.Simulation) {
+			for _, enemy := range spell.ReachedTargets(sim) {
+				tickSpell.Dot(enemy).Apply(sim)
+			}
+		})
 	}
 	return config
 }

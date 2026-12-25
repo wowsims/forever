@@ -48,6 +48,7 @@ func (hunter *Hunter) trapConfig(rank *spelldata.Spell, trigger *core.Spell) cor
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
 		// A trap placed mid-walk lies where the hunter is now, not where the walk started.
 		hunter.UpdatePosition(sim, false)
+		trigger.LayArea()
 		inRadius := func(enemy *core.Unit) bool { return hunter.DistanceTo(enemy) <= trapTriggerRadius+1e-6 }
 		if !inRadius(target) {
 			index := slices.IndexFunc(sim.Encounter.AllTargetUnits, func(enemy *core.Unit) bool { return enemy.IsEnabled() && inRadius(enemy) })
@@ -118,6 +119,9 @@ func (hunter *Hunter) registerExplosiveTrap(trapRank *spelldata.Spell, effectRan
 	config.DamageMultiplier = 1
 	config.ThreatMultiplier = 1
 
+	// The hit names its targets by an entry list the game files do not carry, so the area is set here.
+	config.Area = core.HitArea{Centre: core.HitAroundCaster, Radius: float64(hit.RadiusMax)}
+
 	config.Dot = spelldata.DotConfig(areaRank, area, spelldata.RankLabel(areaRank, &hunter.Unit))
 	config.Dot.Aura.ActionID = config.ActionID
 	config.Dot.IsAOE = true
@@ -126,8 +130,9 @@ func (hunter *Hunter) registerExplosiveTrap(trapRank *spelldata.Spell, effectRan
 	}
 
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.CapAreaDamage(sim.Encounter.AOECapMultiplier())
-		for _, target := range sim.Encounter.ActiveTargetUnits {
+		targets := spell.ReachedTargets(sim)
+		spell.CapAreaDamage(core.AOECapMultiplierOf(len(targets)))
+		for _, target := range targets {
 			// The hit rolls its base once and the attack power share not at all (EV-0134).
 			spell.CalcAndDealDamage(sim, target, hit.Roll(sim)+trapTotalAPShare*spell.RangedAttackPower(target), spell.OutcomeMagicHitAndCrit)
 		}

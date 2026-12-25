@@ -64,6 +64,7 @@ func init() {
 			DefenseType: core.DefenseTypeMagic,
 			ProcMask:    core.ProcMaskEmpty,
 			Flags:       singleTargetConfig.Flags & core.SpellFlagBinary,
+			Area:        singleTargetConfig.Area,
 
 			ThreatMultiplier: 1,
 			FlatThreatBonus:  63,

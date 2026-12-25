@@ -745,10 +745,11 @@ func (spell *Spell) ownVersusShare(readTarget *Unit, read StatRead) SpellResultI
 }
 
 // Every target's hit takes the versus stats read before the iteration, which the base damage they
-// share read once, and the encounter's AoE cap (R-0061).
+// share read once, and the AoE cap for the targets the area reaches (R-0061).
 func (spell *Spell) aoeIteration(sim *Simulation, outcomeApplier OutcomeApplier, baseDamageCalculator BaseDamageCalculator, singleResultCalculator SpellResultIteration) SpellResultSlice {
-	spell.CapAreaDamage(sim.Encounter.AOECapMultiplier())
-	results := spell.unitsIteration(sim, sim.Encounter.ActiveTargetUnits, outcomeApplier, baseDamageCalculator, singleResultCalculator)
+	targets := spell.ReachedTargets(sim)
+	spell.CapAreaDamage(AOECapMultiplierOf(len(targets)))
+	results := spell.unitsIteration(sim, targets, outcomeApplier, baseDamageCalculator, singleResultCalculator)
 	spell.UncapAreaDamage()
 	return results
 }
@@ -771,16 +772,11 @@ func (spell *Spell) CalcDamageOnEach(sim *Simulation, units []*Unit, outcomeAppl
 	return spell.unitsIteration(sim, units, outcomeApplier, baseDamageCalculator, spell.CalcDamage)
 }
 
-// A melee hit skips the units out of melee reach, as in cleaveIteration.
 func (spell *Spell) unitsIteration(sim *Simulation, units []*Unit, outcomeApplier OutcomeApplier, baseDamageCalculator BaseDamageCalculator, singleResultCalculator SpellResultIteration) SpellResultSlice {
 	spell.resultSlice = spell.resultSlice[:0]
 	versusRead := spell.versusRead
-	melee := spell.rolledDefenseType() == DefenseTypeMelee
 
 	for _, aoeTarget := range units {
-		if melee && !aoeTarget.InMeleeReach(sim, spell.Unit) {
-			continue
-		}
 		spell.versusRead = versusRead
 		baseDamage := baseDamageCalculator(sim, spell)
 		spell.resultSlice = append(spell.resultSlice, singleResultCalculator(sim, aoeTarget, baseDamage, outcomeApplier))
@@ -801,20 +797,18 @@ func (spell *Spell) CalcAndDealPeriodicAoeDamage(sim *Simulation, baseDamage flo
 	return spell.aoeIteration(sim, outcomeApplier, fixedBaseDamageFactory(baseDamage), spell.CalcAndDealPeriodicDamage)
 }
 
-// Every target's hit takes the versus stats read before the iteration, as in aoeIteration. A melee hit skips a target
-// out of melee reach, as a plan's add walking in is, and goes on to the next one.
+// Every target's hit takes the versus stats read before the iteration, as in aoeIteration. The hit skips a target it does
+// not reach, as a melee one does a plan's add walking in, and goes on to the next one.
 func (spell *Spell) cleaveIteration(sim *Simulation, firstTarget *Unit, maxTargets int32, outcomeApplier OutcomeApplier, baseDamageCalculator BaseDamageCalculator, singleResultCalculator SpellResultIteration) SpellResultSlice {
 	spell.resultSlice = spell.resultSlice[:0]
-	numTargets := int(min(maxTargets, sim.Environment.ActiveTargetCount()))
 	curTarget := firstTarget
 	versusRead := spell.versusRead
-	melee := spell.rolledDefenseType() == DefenseTypeMelee
 
 	for range sim.Environment.ActiveTargetCount() {
-		if len(spell.resultSlice) == numTargets {
+		if len(spell.resultSlice) >= int(maxTargets) {
 			break
 		}
-		if !melee || curTarget.InMeleeReach(sim, spell.Unit) {
+		if spell.reaches(sim, firstTarget, curTarget) {
 			spell.versusRead = versusRead
 			baseDamage := baseDamageCalculator(sim, spell)
 			spell.resultSlice = append(spell.resultSlice, singleResultCalculator(sim, curTarget, baseDamage, outcomeApplier))

@@ -31,9 +31,6 @@ type Encounter struct {
 
 	// The zone the fight is in, by AreaTable id. 0 is no zone.
 	ZoneID int32
-
-	// Value to multiply by, for damage spells which are subject to the aoe cap.
-	aoeCapMultiplier float64
 }
 
 func areaTypeSet(areaTypes []proto.AreaType) []proto.AreaType {
@@ -98,7 +95,6 @@ func NewEncounter(options *proto.Encounter) Encounter {
 
 	encounter.plan = newEncounterPlan(&encounter, options.Plan)
 	encounter.distancesStated = slices.ContainsFunc(encounter.AllTargets, func(target *Target) bool { return target.standsAt > 0 })
-	encounter.updateAOECapMultiplier()
 
 	return encounter
 }
@@ -157,15 +153,6 @@ func (encounter *Encounter) resetActiveTargetOrder() {
 			encounter.ActiveTargetUnits = append(encounter.ActiveTargetUnits, &target.Unit)
 		}
 	}
-	encounter.updateAOECapMultiplier()
-}
-
-func (encounter *Encounter) AOECapMultiplier() float64 {
-	return encounter.aoeCapMultiplier
-}
-
-func (encounter *Encounter) updateAOECapMultiplier() {
-	encounter.aoeCapMultiplier = AOECapMultiplierOf(len(encounter.ActiveTargets))
 }
 
 // The share of its damage an area with no MaxTargets deals each of the targets it reaches: all of it
@@ -188,7 +175,6 @@ func (encounter *Encounter) addActiveTarget(target *Target) {
 
 	encounter.ActiveTargets = append(encounter.ActiveTargets, target)
 	encounter.ActiveTargetUnits = append(encounter.ActiveTargetUnits, &target.Unit)
-	encounter.updateAOECapMultiplier()
 }
 
 func (encounter *Encounter) removeInactiveTarget(target *Target) {
@@ -198,8 +184,6 @@ func (encounter *Encounter) removeInactiveTarget(target *Target) {
 	} else {
 		panic("Target is not present in active target list!")
 	}
-
-	encounter.updateAOECapMultiplier()
 }
 
 func (encounter *Encounter) doneIteration(sim *Simulation) {

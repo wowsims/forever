@@ -43,8 +43,8 @@ func (druid *Druid) registerHurricaneRank(rank, tickRank *spelldata.Spell) *Drui
 	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, _ *core.Dot) {
 		tickSpell.Cast(sim, target)
 	}
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		land(sim)
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		land(sim, target)
 		spell.AOEDot().Apply(sim)
 	}
 

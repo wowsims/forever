@@ -77,6 +77,47 @@ func (e *Effect) HitsAroundTheCaster() bool {
 	return e.HitsAnArea() && slices.Contains(casterCentres, e.Target[0])
 }
 
+// How far a chain jumps from its first target, by defense type. No jump distance in game files.
+// TODO: In-game testing required.
+const (
+	chainJumpYards       = 10
+	rangedChainJumpYards = 7.5
+	meleeChainJumpYards  = 5
+)
+
+// The area or chain the spell's hit takes enemies in: the damage effect's, or the first effect's that has one. An area
+// around TARGET_DEST_DEST, the point the triggering spell chose, counts as around the target: a spell that chose its
+// caster's spot sets Centre itself.
+func (s *Spell) HitArea() core.HitArea {
+	if area := s.DamageEffect().hitArea(s); area.Radius > 0 {
+		return area
+	}
+	for i := range s.Effects {
+		if area := s.Effects[i].hitArea(s); area.Radius > 0 {
+			return area
+		}
+	}
+	return core.HitArea{}
+}
+
+func (e *Effect) hitArea(s *Spell) core.HitArea {
+	switch {
+	case e.HitsACone() || e.HitsAroundTheCaster():
+		return core.HitArea{Centre: core.HitAroundCaster, Radius: float64(e.RadiusMax)}
+	case e.HitsAnArea():
+		return core.HitArea{Centre: core.HitAroundTarget, Radius: float64(e.RadiusMax)}
+	case e.ChainTargets > 1 && e.HitsAnEnemy():
+		switch s.DefenseTypeCore() {
+		case core.DefenseTypeMelee:
+			return core.HitArea{Centre: core.HitAroundTarget, Radius: meleeChainJumpYards}
+		case core.DefenseTypeRanged:
+			return core.HitArea{Centre: core.HitAroundTarget, Radius: rangedChainJumpYards}
+		}
+		return core.HitArea{Centre: core.HitAroundTarget, Radius: chainJumpYards}
+	}
+	return core.HitArea{}
+}
+
 // What the game files state about a spell, as the fields core registers it through.
 //
 // The unit is needed for the cooldown timers. MaxTargets has no SpellConfig field; a caller that
@@ -91,6 +132,7 @@ func SpellConfig(unit *core.Unit, s *Spell, opts ...SpellOpt) core.SpellConfig {
 		Flags:       rowFlags(s),
 		MinRange:    float64(s.MinRange),
 		MaxRange:    float64(s.MaxRange),
+		Area:        s.HitArea(),
 		Cast:        castConfig(unit, s),
 
 		MissileSpeed:       float64(s.Speed),
@@ -480,14 +522,15 @@ func applyCost(config *core.SpellConfig, s *Spell) {
 	}
 }
 
-// The landing an area channel's cast makes on every enemy as the channel starts. Channel landings in
+// The landing an area channel's cast makes on every enemy in the area as the channel starts. Channel landings in
 // EV-0116, EV-0219.
-func RegisterAreaCastLanding(unit *core.Unit, cast *Spell) func(sim *core.Simulation) {
-	landing := unit.RegisterSpell(SpellConfig(unit, cast, Magic(core.ProcMaskSpellDamage), Proc(), Tag(1),
-		Flags(core.SpellFlagNoMetrics|core.SpellFlagNoLogs|core.SpellFlagAreaCastLanding)))
-	return func(sim *core.Simulation) {
-		for _, target := range sim.Encounter.ActiveTargetUnits {
-			landing.CalcAndDealOutcome(sim, target, landing.OutcomeAlwaysHit)
+func RegisterAreaCastLanding(unit *core.Unit, cast *Spell) func(sim *core.Simulation, target *core.Unit) {
+	config := SpellConfig(unit, cast, Magic(core.ProcMaskSpellDamage), Proc(), Tag(1),
+		Flags(core.SpellFlagNoMetrics|core.SpellFlagNoLogs|core.SpellFlagAreaCastLanding))
+	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, landing *core.Spell) {
+		for _, enemy := range landing.ReachedTargets(sim) {
+			landing.CalcAndDealOutcome(sim, enemy, landing.OutcomeAlwaysHit)
 		}
 	}
+	return unit.RegisterSpell(config).SkipCastAndApplyEffects
 }

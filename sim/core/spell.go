@@ -43,6 +43,7 @@ type SpellConfig struct {
 	// Optional range constraints. If supplied, these are used to modify the ExtraCastCondition above to additionally check the distance to the spell's target.
 	MinRange     float64
 	MaxRange     float64
+	Area         HitArea
 	Charges      int // The maximum amount of charges this spell can have
 	RechargeTime time.Duration
 
@@ -144,6 +145,7 @@ type Spell struct {
 	// Optional range constraints. If supplied, these are used to modify the ExtraCastCondition above to additionally check the distance to the spell's target.
 	MinRange     float64
 	MaxRange     float64
+	Area         HitArea
 	MaxCharges   int // Maximum amount of charges the spell can have
 	charges      int // Current amount of charges the spell has
 	RechargeTime time.Duration
@@ -204,6 +206,11 @@ type Spell struct {
 	VersusBonus *VersusBonus // Multiplies the base damage, before power and flat bonuses are added, against the targets it names.
 	VersusProc  *VersusProc  // The proc that casts the spell, where it fires only or more often against some targets; the combat log alone reads it.
 	versusRead  uint64       // A bit per stat, 1 << stat, read against the target's mob type since the spell's last hit took them (VersusStat).
+
+	areaTarget     *Unit   // The target of the last cast, or of the ground effect whose tick cast it, for a hit centred on it.
+	areaLaid       bool    // Whether LayArea has left the area on a spot of the ground.
+	areaLaidAt     float64 // The caster's own distance on that spot.
+	reachedTargets []*Unit // ReachedTargets' answer while it leaves an enemy out.
 
 	areaDamageShare float64 // The share of its damage each hit keeps under the AoE cap while an area's hits are calculated; 0 outside them (CapAreaDamage).
 
@@ -316,6 +323,7 @@ func (unit *Unit) RegisterSpell(config SpellConfig) *Spell {
 
 		MissileSpeed:       config.MissileSpeed,
 		MissileMinDuration: config.MissileMinDuration,
+		Area:               config.Area,
 
 		DefaultCast:        config.Cast.DefaultCast,
 		CD:                 config.Cast.CD,
@@ -561,7 +569,7 @@ func (spell *Spell) SelfShield() *Shield {
 
 // TODO: Each enemy's dot ticks on its own, so an area applied this way takes no AoE cap on its ticks (R-0061).
 func (spell *Spell) ApplyAllDots(sim *Simulation) {
-	for _, target := range sim.Encounter.ActiveTargetUnits {
+	for _, target := range spell.ReachedTargets(sim) {
 		spell.Dot(target).Apply(sim)
 	}
 }
@@ -951,6 +959,12 @@ func (spell *Spell) applyEffects(sim *Simulation, target *Unit) {
 	// together.
 	if !spell.Flags.Matches(SpellFlagNoOnCastComplete) {
 		spell.Unit.OnApplyEffects(sim, target, spell)
+	}
+
+	spell.areaTarget = target
+	// A ground effect lives on its caster and casts its ticks there.
+	if around := spell.Unit.tickingAround; around != nil && target == spell.Unit {
+		spell.areaTarget = around
 	}
 
 	// The versus stats a hit names are the ones these effects read, whatever the spell read before.
