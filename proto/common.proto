@@ -627,7 +627,8 @@ enum InputType {
 	Enum = 2;
 }
 
-// Read by nothing, and kept so saved settings keep their field numbers.
+// A setting a target preset declares for its AI, which reads the preset's inputs by index. The encounter planner shows a
+// field for each.
 message TargetInput {
 	InputType input_type = 1;
 	string label = 2;
@@ -639,6 +640,7 @@ message TargetInput {
 	int32 enum_value = 6;
 	repeated string enum_options = 7;
 
+	// The label of the target's Bool input that shows this one while it is on. Empty shows it always.
 	string shown_by = 8;
 }
 
@@ -679,7 +681,7 @@ message Target {
         // The target starts the pull disabled. A plan's downtime never turns it on.
         bool disabled_at_start = 101;
 
-        // Nothing reads it. See TargetInput.
+        // The settings the target's AI reads. See TargetInput.
         repeated TargetInput target_inputs = 18;
 
         // The content's creature melee damage mod (ExpectedStatMod.CreatureAutoAttackDPSMod) that min_base_damage and
