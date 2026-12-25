@@ -33,7 +33,8 @@ back the character-stat recomputation until the load ends and then runs it once:
    In the browser, an empty hash leaves no bare `#` in the address and keeps the query string.
    `SimHostObject` runs `repairTargetInputs` after `applyDefaults` and after every `fromProto` that loads the encounter,
    and `loadEncounter` (`ui/features/encounter/model/encounter_list.ts`) after each picked or saved encounter. It gives
-   every target and plan add with a preset target that preset's inputs.
+   every target and plan add its preset target's inputs, and none with no preset target. The encounter pickers and the
+   Saved Encounters panel compare each entry repaired the same way (`repairedEncounter`).
    `SimHostObject` runs `applyTargetDummies` (`ui/features/encounter/model/target_dummies.ts`) after every `fromProto` that loads the
    External settings. The link trial and an External import then keep only a dummy count the spec may use.
 6. `opts.autosaveSubscribe(schedulePersist)`, last, so initialization does not re-store what it just loaded

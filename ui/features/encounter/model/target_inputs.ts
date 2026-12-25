@@ -1,4 +1,5 @@
-import { EncounterPlan, Target as TargetProto, TargetInput } from '@generated/proto/common';
+import { Encounter as EncounterProto, Target as TargetProto, TargetInput } from '@generated/proto/common';
+import type { Database } from '@sim/proto/database';
 import type { Encounter } from '@sim/raid/encounter';
 import { batch } from '@sim/state/batch';
 
@@ -15,25 +16,45 @@ const presetInputs = (inputs: ReadonlyArray<TargetInput>, preset: ReadonlyArray<
 		return input;
 	});
 
-/** Gives every target and plan add with a preset target that preset's inputs, as a saved or imported encounter can hold old ones. */
-export const repairTargetInputs = (encounter: Encounter): void => {
-	const presets = encounter.sim.db.getAllPresetTargets();
+// The list itself when no entry changes.
+const mapChanged = <T>(list: T[], change: (entry: T) => T): T[] => {
+	const next = list.map(change);
+	return next.some((entry, index) => entry !== list[index]) ? next : list;
+};
+
+/**
+ * The encounter with every target and plan add holding its preset target's inputs, none with no preset, as the sim
+ * reads inputs through the preset alone. Unchanged until the database has loaded.
+ */
+export const repairedEncounter = (encounter: EncounterProto, db: Database | undefined): EncounterProto => {
+	if (!db) return encounter;
+	const presets = db.getAllPresetTargets();
 	const repair = (target: TargetProto): TargetProto => {
 		const preset = presets.find(entry => entry.target?.id === target.id)?.target;
-		if (!preset) return target;
-		const targetInputs = presetInputs(target.targetInputs, preset.targetInputs);
+		const targetInputs = presetInputs(target.targetInputs, preset?.targetInputs ?? []);
 		const unchanged =
 			targetInputs.length === target.targetInputs.length && targetInputs.every((input, index) => TargetInput.equals(input, target.targetInputs[index]));
-		return unchanged ? target : { ...TargetProto.clone(target), targetInputs };
+		return unchanged ? target : { ...target, targetInputs };
 	};
 
-	batch(() => {
-		const targets = encounter.getTargets();
-		const repaired = targets.map(repair);
-		if (repaired.some((target, index) => target !== targets[index])) encounter.setTargets(repaired);
+	const { plan } = encounter;
+	const targets = mapChanged(encounter.targets, repair);
+	const addWaves =
+		plan &&
+		mapChanged(plan.addWaves, wave => {
+			const adds = mapChanged(wave.adds, repair);
+			return adds === wave.adds ? wave : { ...wave, adds };
+		});
+	if (targets === encounter.targets && addWaves === plan?.addWaves) return encounter;
+	return { ...encounter, targets, plan: plan && { ...plan, addWaves: addWaves! } };
+};
 
-		const plan = EncounterPlan.clone(encounter.getPlan());
-		plan.addWaves.forEach(wave => (wave.adds = wave.adds.map(repair)));
-		encounter.setPlan(plan);
+/** Repairs the live encounter, as a saved or imported one can hold old target inputs. */
+export const repairTargetInputs = (encounter: Encounter): void => {
+	const targets = encounter.getTargets();
+	const repaired = repairedEncounter({ ...EncounterProto.create(), targets, plan: encounter.getPlan() }, encounter.sim.db);
+	batch(() => {
+		if (repaired.targets !== targets) encounter.setTargets(repaired.targets);
+		encounter.setPlan(repaired.plan!);
 	});
 };

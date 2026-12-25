@@ -55,13 +55,15 @@ describe('repairTargetInputs', () => {
 		expect(encounter.getPlan().addWaves[0].adds).toEqual([boss(soakers(0), strategy(0), enrages)]);
 	});
 
-	it('leaves a target with no preset as it is', () => {
+	it('clears the inputs of a target and of a plan add with no preset', () => {
 		const unknown = TargetProto.create({ id: 99999, targetInputs: [stale] });
-		const { encounter } = load({ targets: [unknown] });
+		const plan = EncounterPlan.create({ addWaves: [AddWave.create({ adds: [unknown] })] });
+		const { encounter } = load({ targets: [unknown], plan });
 
 		repairTargetInputs(encounter);
 
-		expect(encounter.primaryTarget).toEqual(unknown);
+		expect(encounter.primaryTarget.targetInputs).toEqual([]);
+		expect(encounter.getPlan().addWaves[0].adds[0].targetInputs).toEqual([]);
 	});
 
 	it('writes nothing when the inputs already fit', () => {

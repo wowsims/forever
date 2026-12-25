@@ -10,7 +10,7 @@ import { keyedOnce } from '@sim/utils/collections';
 import type { ChoiceEntry, ChoiceOption } from '@ui-kit/ChoiceField';
 
 import { fightClock } from './encounter_card';
-import { repairTargetInputs } from './target_inputs';
+import { repairedEncounter, repairTargetInputs } from './target_inputs';
 
 export interface PickableEncounter {
 	name: string;
@@ -56,7 +56,10 @@ export const pickableEncounters = (
 		...presetEncounters(presets, sim),
 		...mine.map(({ name, data }) => ({ name, preset: false, myEncounter: true, encounter: data })),
 		...saved.flatMap(({ name, data }) => (data.encounter ? [{ name, preset: false, encounter: data.encounter, healingModel: data.healingModel }] : [])),
-	].filter(({ encounter }) => encounter.targets.length > 0);
+	]
+		.filter(({ encounter }) => encounter.targets.length > 0)
+		// As a load leaves them, so an entry with old target inputs still matches the live encounter.
+		.map(entry => ({ ...entry, encounter: repairedEncounter(entry.encounter, sim.db) }));
 
 // Without the proto version, the My encounters mark or an empty encounter plan, which the live encounter holds where a
 // saved one has none.
