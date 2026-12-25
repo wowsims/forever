@@ -53,7 +53,7 @@ vite in place. `vitest` and the site build read the files each run.
 ## Two things a plain vite dev server cannot do
 
 **Run sims on its own.** Under `vite serve`, `/forever/sim_worker.js` is mapped to `ui/worker/local_worker.ts`, which
-sends every sim request to a Go host at `http://localhost:3333`. Without one, sims fail.
+sends every sim request to a Go host at `http://localhost:3333`, or the port in `SIM_PORT`. Without one, sims fail.
 
 **Render spec pages without the worker bundles.** `ui/sim/workers/worker_pool.ts` loads the worker from
 `/forever/sim_worker.js`, which the dev server serves out of `dist/forever/`. With no bundle there, `waitForInit()`

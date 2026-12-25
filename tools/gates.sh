@@ -6,19 +6,12 @@
 #          a sample of the suites' three-block reruns (comparesResults in sim/core/test_suite.go)
 #   vitest the test files that import a changed file, and those that read the tree from disk
 #
-# FULL=1 runs everything, BASE=<ref> compares with another ref, JOBS=<n> is how many cores the Go gates take.
-#
-# CI alone runs the checks of the SIML extension (tools/vscode-apl) and of the tree-sitter grammar, and builds the site
-# with its wasm.
+# FULL=1 runs everything.
 set -uo pipefail
-if [ "${BASH_VERSINFO[0]}" -lt 4 ]; then
-	echo "make gates needs bash 4 or newer; this one is $BASH_VERSION"
-	exit 1
-fi
+[ "${BASH_VERSINFO[0]}" -ge 4 ] || { echo "make gates needs bash 4 or newer; this one is $BASH_VERSION"; exit 1; }
 cd "$(dirname "$0")/.." || exit 1
 
-jobs=${JOBS:-4}
-export GOMAXPROCS=$jobs
+export GOMAXPROCS=4
 # Without it a build is cached under the checkout's path, so every worktree compiles the sim again.
 export GOFLAGS="${GOFLAGS:-} -trimpath"
 module=github.com/wowsims/forever
@@ -26,9 +19,9 @@ logs=$(mktemp -d)
 
 # One run at a time on this machine, whatever the checkout: two together starve each other until tests time out.
 if command -v flock > /dev/null; then
-	exec 9> "/tmp/wowsims-gates-$(id -u).lock"
-	flock -n 9 || { echo "Waiting for the gates of another checkout"; flock -w 1800 9; } ||
-		{ echo "They still run after 30 minutes: fuser /tmp/wowsims-gates-$(id -u).lock names the process"; exit 1; }
+	lock=/tmp/wowsims-gates-$(id -u).lock
+	exec 9> "$lock"
+	flock -n 9 || { echo "Waiting up to 30 minutes for the gates of another checkout: fuser $lock names the process"; flock -w 1800 9; } || exit 1
 fi
 
 failed=()
@@ -45,13 +38,15 @@ run() { # run NAME COMMAND...
 }
 
 # What changed: committed, staged, unstaged and untracked, a rename as both its names.
-base=$(git merge-base HEAD "${BASE:-origin/master}") || exit 1
+base=$(git merge-base HEAD origin/master) || exit 1
 mapfile -t changed < <({ git diff --name-only --no-renames "$base"; git ls-files --others --exclude-standard; } | sort -u)
 full=${FULL:-}
 packages=() # Go packages that changed: the tests of every package that depends on one run.
 readers=()  # Go packages whose own tests alone read a changed file.
 ci_only=()  # Files only a check of CI reads.
-ui= all_ui= spelldata=
+ui=         # "all" runs every vitest file, "related" those that import a changed one.
+spelldata=
+[ -n "$full" ] || [ ${#changed[@]} -gt 0 ] || echo "Nothing changed against origin/master"
 
 go_package() { # The Go package a file belongs to: its folder, or the nearest one above that holds Go files.
 	local dir=$1
@@ -64,31 +59,40 @@ go_package() { # The Go package a file belongs to: its folder, or the nearest on
 		return
 	done
 }
+go_tests_with() { # The packages of the Go test files that hold a match, from git grep's arguments.
+	readers+=($(git grep -l "$@" -- '*_test.go' | xargs -r -n1 dirname | sort -u))
+}
 
-# The Go files the TypeScript constants are generated from, and the ones a UI test reads.
-ui_go=" $(sed -n 's/^AUTO_GEN_FILES_TS_DEPS := //p' makefile) sim/core/stats/stats.go sim/encounters/dynamic_adds_ai.go "
+# A test that reads a file of another folder names it, but for those that list a folder, which the rules below place.
+[ ${#changed[@]} -gt 0 ] && go_tests_with -F -f <(printf '%s\n' "${changed[@]##*/}")
+
+# The Go files the TypeScript constants are generated from, those a UI test reads, and what answers vite's .siml imports.
+ui_go=" $(sed -n 's/^AUTO_GEN_FILES_TS_DEPS := //p' makefile) sim/core/stats/stats.go sim/encounters/dynamic_adds_ai.go cmd/wowsimcli/cmd/siml_serve.go "
 
 for file in "${changed[@]}"; do
-	[[ $ui_go == *" $file "* ]] && ui=1 all_ui=1
+	[[ $ui_go == *" $file "* ]] && ui=all
 	case $file in *_auto_gen.*) readers+=(tools/database) spelldata=1 ;; esac
 	case $file in
+		docs/evidence/* | docs/rulings/*) readers+=(tools/spelldata/printer) ;;
 		*.md | docs/* | .github/* | .claude/* | skills-lock.json) ;;
 		ui/specs/*/*.siml | ui/specs/*/*.json)
 			class=${file#ui/specs/}
-			readers+=($(git grep -lE "ui/specs(/${class%%/*}/|[^/])" -- '*_test.go' | xargs -r -n1 dirname | sort -u))
-			ui=1
+			go_tests_with -E "ui/specs(/${class%%/*}/|/\*|[^/])"
+			ui=${ui:-related}
 			# A .siml file also reads the files its use lines name, which vite does not list as imports.
-			[[ $file == *.siml ]] && all_ui=1
+			[[ $file == *.siml ]] && ui=all
 			;;
-		ui/sim/talents/*) readers+=(sim/siml/gen tools/database) ui=1 ;;
+		ui/sim/talents/*) readers+=(sim/siml/gen tools/database) ui=${ui:-related} ;;
 		ui/*.go | ui/worker/highs.wasm) go_package "$file" ;;
-		ui/styles/*) ui=1 all_ui=1 ;; # Tests read these as text, past the import graph.
-		ui/*) ui=1 ;;
-		proto/*) packages+=(sim/core/proto) readers+=(tools/database/buffmanifest) ui=1 all_ui=1 ;;
-		assets/database/*) packages+=(assets/database) readers+=(tools/database) ui=1 all_ui=1 ;;
+		ui/styles/*) ui=all ;; # Tests read these as text, past the import graph.
+		ui/*) ui=${ui:-related} ;;
+		proto/*) packages+=(sim/core/proto) ui=all ;;
+		assets/database/*) packages+=(assets/database) readers+=(tools/database) ui=all ;;
 		assets/db_inputs/*) readers+=(tools/database) spelldata=1 ;;
-		assets/* | schemas/* | .storybook/* | .oxlintrc.json | workers/* | tools/vite/*) ui=1 all_ui=1 ;;
-		sim/siml/*) go_package "$file"; ui=1 all_ui=1 ;;
+		assets/* | schemas/* | .storybook/* | .oxlintrc.json | workers/* | tools/vite/*) ui=all ;;
+		sim/siml/testdata/*) readers+=(sim/siml cmd/wowsimcli/cmd) ui=all ;;
+		sim/siml/*) go_package "$file"; ui=all ;;
+		sim/wasm/* | *_js.go) go_package "$file"; ci_only+=("$file") ;;
 		tools/database/*) go_package "$file"; spelldata=1 ;;
 		tools/vscode-* | tools/tree-sitter-siml/* | tools/zed-siml/* | .vscode/*) ci_only+=("$file") ;;
 		sim/* | cmd/* | tools/*/*) go_package "$file" ;;
@@ -125,37 +129,43 @@ go_tests() { # go_tests NAME TAGS PATTERN...
 		echo "FAIL  $name: go list cannot read the packages"
 		failed+=("$name")
 	elif [ -n "$tests" ]; then
-		run "$name ($(wc -l <<< "$tests"))" env GOARCH=amd64 go test -p "$jobs" $short -vet=off -ldflags='-s -w' -tags="$tags" $tests
+		run "$name ($(wc -l <<< "$tests"))" env GOARCH=amd64 go test $short -vet=off -ldflags='-s -w' -tags="$tags" $tests
 	fi
 }
 
-if [ -n "$full" ] || [ $((${#packages[@]} + ${#readers[@]})) -gt 0 ]; then
+if [ -n "$full${packages[*]}${readers[*]}" ]; then
 	run 'go sources' make sim/core/proto/api.pb.go binary_dist/dist.go
 	run 'go vet' go vet -tags=with_db ./sim/... ./cmd/... ./tools/...
 	go_tests 'go test' with_db ./sim/... ./cmd/... ./tools/spelldata/...
-	go_tests 'go test, no database' '' ./sim/siml/... ./tools/database/... ./tools/gen_buffs_proto/... ./tools/tooltip/...
+	go_tests 'go test, no database' '' ./sim/siml/... ./tools/database/... ./tools/gen_buffs_proto/... ./tools/tooltip/... ./tools/db2tool/... ./tools/lsplaunch/...
 	# It compares the protos with origin/master through buf, which the test cache does not see.
 	if [ -n "$full" ] || [[ " ${packages[*]} " == *" sim/core/proto "* ]]; then
 		run 'proto versioning' go test -count=1 -tags=with_db -run '^TestProtoVersioning$' ./sim/core/
 	fi
+	# A name that means something else than on origin/master, which the tests of the table do not see.
+	if [ -n "$full" ] || [[ " ${changed[*]} " == *" sim/siml/names.json "* ]]; then
+		run 'siml names' go run ./sim/siml/cmd/simlnames -base "$base"
+	fi
 	[ -n "$full$spelldata" ] && [ -s tools/database/wowsims.db ] && run 'spelldata-check' make spelldata-check
 fi
 
-# Everything the UI gates can read: the tree without the Go sim, but for the files of it named above, and what is generated.
+# A hash of everything the UI gates can read: the tree without the Go sim, but for the files of it named above, and what
+# is generated.
 ui_inputs() {
-	node -v
-	{
-		git ls-files --cached --others --exclude-standard -- . ':!sim' ':!cmd' ':!docs' ':!.github' ':!*.md'
-		git ls-files --cached --others --exclude-standard -- sim/siml $ui_go
-		find ui/generated -type f
-	} | sort -u | tr '\n' '\0' | xargs -0 sha1sum 2>&1
+	local files
+	files=$({
+		git ls-files -z --cached --others --exclude-standard -- . ':!sim' ':!cmd' ':!docs' ':!.github' ':!*.md'
+		git ls-files -z --cached --others --exclude-standard -- sim/siml $ui_go
+		find ui/generated -type f -print0
+	} | xargs -0 ls -d 2> /dev/null | sort -u)
+	{ node -v; echo "$files"; git hash-object --stdin-paths <<< "$files"; } | git hash-object --stdin
 }
-green=node_modules/.cache/gates-ui.green # The hash of ui_inputs at the last green run here, as go test caches a pass.
+green=node_modules/.cache/gates-ui.green # What ui_inputs gave at the last green run here, as go test caches a pass.
 
 if [ -n "$full$ui" ]; then
 	run 'ui sources' make ui/generated/proto/api.ts go-to-ts bin/wowsimcli
-	inputs="$(ui_inputs | sha1sum) $([ -n "$full$all_ui" ] && echo all)"
-	if [ -z "$full" ] && [ "$inputs" = "$(cat "$green" 2> /dev/null)" ]; then
+	inputs=$(ui_inputs)
+	if [ -z "$full" ] && [ -n "$inputs" ] && [ "$inputs" = "$(cat "$green" 2> /dev/null)" ]; then
 		echo "ok    ui gates                      (cached)"
 	else
 		reds=${#failed[@]}
@@ -163,12 +173,12 @@ if [ -n "$full$ui" ]; then
 		run 'type-check' env GOGC=25 npm run type-check -- --checkers 2
 		run 'lint' npm run lint
 		run 'locales' npm run test:locales
-		if [ -n "$full$all_ui" ]; then
+		if [ -n "$full" ] || [ "$ui" = all ]; then
 			run 'vitest' npm run test:unit
 		else
 			mapfile -t files < <(
-				printf '%s\n' "${changed[@]}" | grep -E '^ui/.*\.(ts|tsx|css|json)$' | while read -r file; do [ -e "$file" ] && echo "$file"; done
-				git grep -lE "node:fs|/testing/tailwind/" -- 'ui/*.test.ts' 'ui/*.test.tsx'
+				ls -d -- "${changed[@]}" 2> /dev/null | grep -E '^ui/.*\.(ts|tsx|css|json)$' # Without the deleted ones.
+				git grep -lE "node:fs|testing/tailwind/" -- 'ui/*.test.ts' 'ui/*.test.tsx'
 			)
 			run 'vitest, affected' npx vitest related --run "${files[@]}"
 		fi
@@ -180,10 +190,10 @@ fi
 run 'format' npm run fmt
 run 'skills' make skills-check
 
+[ ${#ci_only[@]} -gt 0 ] && echo "Checked by CI alone: ${ci_only[*]}"
 if [ ${#failed[@]} -gt 0 ]; then
 	echo "RED: ${failed[*]}"
 	exit 1
 fi
 rm -rf "$logs"
-[ ${#ci_only[@]} -gt 0 ] && echo "Checked by CI alone: ${ci_only[*]}"
 echo "GREEN${full:+, every gate in full}"

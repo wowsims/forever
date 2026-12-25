@@ -418,12 +418,10 @@ update-highs: node_modules
 test: $(OUT_DIR)/lib.wasm.gz binary_dist/dist.go
 	GOARCH=amd64 go test --tags=with_db ./sim/...
 
-# The gates to run before a commit, cut to what the branch changes against origin/master. FULL=1 runs every one with no
-# cut, BASE=<ref> compares with another ref, and JOBS=<n> (4) is how many cores the Go ones take.
-# tools/gates.sh has the rules.
+# The gates to run before a commit, cut to what the branch changes against origin/master; FULL=1 cuts nothing.
 .PHONY: gates
 gates:
-	@FULL=$(FULL) BASE=$(BASE) JOBS=$(JOBS) bash tools/gates.sh
+	@bash tools/gates.sh
 
 .PHONY: update-tests
 update-tests:
@@ -470,17 +468,14 @@ else
 	npx http-server $(OUT_DIR)/..
 endif
 
-# The type checker vite starts is tsc --watch, a Go program: GOGC makes it collect sooner, and a check with a
-# .tsbuildinfo to start from holds a third of the memory of a first one, so a checkout without it makes one before.
-# TYPECHECK=0 starts no checker. Every spec page open, vite itself holds 350 MB under the heap cap and 700 MB without.
-# SIM_PORT is the Go host's port, which the page sims on. Each checkout that runs one at the same time takes its own.
+# GOGC makes the type checker vite starts, a Go program, collect sooner. A first check holds three times the memory of
+# one with a .tsbuildinfo, so a checkout without it makes one before. The heap cap halves what vite holds.
+# SIM_PORT is the port of the Go host the page sims on.
 SIM_PORT ?= 3333
-devmode: export SIM_PORT := $(SIM_PORT)
 devmode: air devserver $(AUTO_GEN_FILES_TS)
 ifeq ($(WATCH), 1)
-	node vite.build-workers.mts & \
-	{ [ "$(TYPECHECK)" = 0 ] || [ -f node_modules/.cache/tsconfig.tsbuildinfo ] || GOGC=25 node_modules/typescript/bin/tsc --noEmit --checkers 2 > /dev/null; \
-		GOGC=25 NODE_OPTIONS="--max-old-space-size=512 $(NODE_OPTIONS)" npx vite serve --host; } &
+	@[ "$(TYPECHECK)" = 0 ] || [ -f node_modules/.cache/tsconfig.tsbuildinfo ] || GOGC=25 node_modules/typescript/bin/tsc --noEmit --checkers 2 > /dev/null || true
+	node vite.build-workers.mts & GOGC=25 NODE_OPTIONS="--max-old-space-size=512 $(NODE_OPTIONS)" npx vite serve --host &
 	air -tmp_dir "/tmp" -build.include_ext "go,proto" -build.args_bin "--usefs=true --launch=false --wasm=false --host=localhost:$(SIM_PORT)" -build.bin "./wowsimforever$(BIN_EXT)" -build.cmd "make devserver" -build.exclude_dir "assets,dist,node_modules,ui,tools"
 else
 	./wowsimforever$(BIN_EXT) --usefs=true --launch=false --host=":$(SIM_PORT)"

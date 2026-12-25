@@ -11,8 +11,8 @@ RTK_DISABLED=1 /usr/bin/grep -n "name:\|run:" .github/workflows/run_tests.yml
 ## Before you call a UI change done
 
 Run `make gates` from the repo root after `npm ci` and before every commit. It runs the ones below that the change can
-reach, vitest on the test files that import a changed file, and the Go gates when they apply (`wowsims-testing`
-`## The gates`). The owner relies on the local gates, so a PR check is not a substitute. On their own they are:
+reach (`wowsims-testing` `## The gates`). The owner relies on the local gates, so a PR check is not a substitute. On
+their own they are:
 
 ```
 npm run type-check       # tsc --noEmit over the whole repo, tools/ and .storybook/ included
@@ -86,9 +86,8 @@ properties copied onto it. Three failures come from that difference:
   `module.registerHooks`, as `@tailwindcss/node` does. Add the file to `TAILWIND_NODE_TESTS` in `vitest.config.mts`.
 
 The `vm` workers share one process. Each keeps the world of every file it ran until it reaches `vmMemoryLimit`, and
-Vitest then starts a new worker. `vitest.config.mts` sets the limit and, as `maxWorkers`, their count: two outside CI,
-which hold under 2 GB together. Six at Vitest's default limit held 8 GB, and beside another checkout's run they took
-single tests past the 5 s timeout. `--maxWorkers` on the command line overrides the count.
+Vitest then starts a new worker. `vitest.config.mts` sets the limit and the worker count, lower outside CI.
+`--maxWorkers` on the command line overrides the count.
 
 ## What CI runs
 

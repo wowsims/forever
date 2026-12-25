@@ -52,10 +52,9 @@ at a time, waits for the run of another checkout on the machine, and holds under
   anything else that lives through an iteration, run the class's suite once without `-short`.
 - `make gates FULL=1` runs every gate with no cut and no sample. CI alone checks the SIML extension
   (`tools/vscode-apl`) and the tree-sitter grammar, and builds the site with its wasm.
-- It ends in `GREEN` or in `RED:` with the names, and prints the end of each failed gate's log.
 
-Print CI's steps instead of quoting them from memory. The print gives the shard
-counts. The list after the print says what each Go step of CI catches.
+Print CI's steps instead of quoting them from memory. The print gives the shard counts. The list after it says what
+each Go step of CI catches.
 
 ```
 grep -n 'name:\|run:\|shard:' .github/workflows/run_tests.yml
@@ -73,7 +72,7 @@ grep -n -A3 '^test:\|^update-tests' makefile
 - **`make skills-check`** in `build-ui`: every path, route and skill name the skills under `.github/skills/` mention.
   The format gate on markdown is `wowsims-conventions` `## Before committing`.
 
-`make gates` adds `go vet`, the tests of `cmd/` and `tools/spelldata/`, and, when a change touches spell data and
+`make gates` adds `go vet`, the tests of `cmd/`, `tools/spelldata/`, `tools/db2tool/` and `tools/lsplaunch/`, and, when a change touches spell data and
 `wowsims.db` is there, `make spelldata-check`. A generator change regenerates and
 diffs (`wowsims-db-pipeline`). To run one test, for a throwaway print or a single suite, add `-v`. In package-list
 mode `go test` drops a passing package's output, `SPELLDATA_REPORT` lines included:
