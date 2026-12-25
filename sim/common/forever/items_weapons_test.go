@@ -1008,9 +1008,15 @@ func boedPriest(t *testing.T) (*core.Simulation, *priest.Priest, *core.Spell) {
 // who never swings.
 func priestWielding(t *testing.T, itemID int32, spec any) (*core.Simulation, *priest.Priest) {
 	t.Helper()
+	return priestInParty(t, equipping(proto.ItemSlot_ItemSlotMainHand, &proto.ItemSpec{Id: itemID}), spec)
+}
+
+// The same priest in the given equipment, with the allies in the party.
+func priestInParty(t *testing.T, equipment *proto.EquipmentSpec, spec any, allies ...*proto.Player) (*core.Simulation, *priest.Priest) {
+	t.Helper()
 	player := &proto.Player{
 		Name: "Priest", Class: proto.Class_ClassPriest, Race: proto.Race_RaceTroll,
-		Equipment:   equipping(proto.ItemSlot_ItemSlotMainHand, &proto.ItemSpec{Id: itemID}),
+		Equipment:   equipment,
 		Consumables: &proto.ConsumesSpec{},
 		Buffs:       &proto.IndividualBuffs{},
 		Rotation:    &proto.APLRotation{},
@@ -1018,7 +1024,7 @@ func priestWielding(t *testing.T, itemID int32, spec any) (*core.Simulation, *pr
 	core.WithSpec(player, spec)
 	sim := core.NewSim(&proto.RaidSimRequest{
 		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}},
+		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: append([]*proto.Player{player}, allies...), Buffs: &proto.PartyBuffs{}}}},
 		Encounter:  &proto.Encounter{Duration: 7200, Targets: []*proto.Target{{Name: "target", Level: 60}}},
 	}, simsignals.CreateSignals())
 	sim.Reset()

@@ -2744,15 +2744,4 @@ export const MISSING_SET_BONUSES = new Map<number, Map<number, string[]>>([
 			],
 		]),
 	],
-	[
-		2133, // Rotmender's Raiment
-		new Map([
-			[
-				5,
-				[
-					"Grants your healing spells a chance to heal for an additional 40 Health every 3.0 sec for 15s.", // 1321587 - https://www.wowhead.com/forever/spell=1321587
-				],
-			],
-		]),
-	],
 ])
