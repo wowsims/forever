@@ -1,7 +1,8 @@
 # EV-0302: Pets take the owner's attack and cast speed
 
 - Claim: a tamed hunter pet and a warlock demon swing at the owner's melee attack speed, and an Imp casts at the
-  owner's cast speed, from the owner's own auras (Berserking, Rapid Fire, the world buffs); a tamed pet's swing does not
+  owner's cast speed, from the owner's own auras (Berserking, Rapid Fire, the world buffs); a demon also takes the
+  haste rating on the owner's items, in its swing and in its cast; a tamed pet's swing does not
   take ranged-only speed (Quick Shots); a hawk's swing takes Quick Shots and Rapid Fire but not Berserking or the world
   buffs.
 - Sources: Warcraft Logs (forever.warcraftlogs.com), the 361 dungeon and raid reports from 2026-11-30 23:02 UTC to
@@ -13,6 +14,7 @@
 - Pull request: #1598
 - Later count: the Imp's Firebolt and the demons' swings under the warlock's Berserking, §Count of the 2026-12-14 to
   2026-12-15 reports
+- Later count: a demon under the warlock's haste rating, §Count of the 2026-12-10 to 2026-12-25 reports
 
 ## Method
 
@@ -130,3 +132,50 @@ Reports:
   f7kPdgBRazhFqrZG, gLPc8FYVQBGaxARw, gYbZ3TdmKq6DJtan, kAb6wW9zcpD28jdP, mHNDFrgLpX98aqbG, mxJvAjbpcPqg8BCa,
   pVm8fTBz9dCyRJKt, ra9Vj8A1vWZRYyFf, wM2Z67BbAKG3zfay, yZFk4nTdDCLwmMQf
 - Demon swing, Berserking: 2w8tKagmpvWzVLXR, QJg7CmfaX1vhA8wj, dzkKhYP7XLb9qcmF
+
+## Count of the 2026-12-10 to 2026-12-25 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com), one kill each of 39 Demonology warlocks in Barrow Deeps, Hyjal
+  Summit and Onyxia's Lair, listed below as report and fight
+- Game build: not recorded
+- Date: 2026-12-10 00:58 UTC to 2026-12-25 02:55 UTC
+- Pull request: #PRNUM
+
+Take the Demonology rankings of every encounter in the three raids. Pick 20 warlocks whose gear carries haste rating.
+Each wears Parallax (278671) and nothing else with the stat: 20 haste rating, 2%, in the fight's combatant info. Pick
+20 more with no haste rating. Take one kill of each. Read a Succubus's white swings (the damage events of ability 1) as
+the gaps between them from 0.3 s to 4 s, and an Imp's Firebolt (11763) from its `begincast` to its `cast`. Take the
+median of each demon. Split the warlocks by a "Haste +1%" enchant (931 or 2543), which the demon takes too. One
+warlock's demon did neither.
+
+"Expected" is 2.005 s, the median with neither, over 1.02 for the haste rating and over 1.01 for the enchant.
+
+| Demon          | Haste rating | Haste +1% enchant | Warlocks | Swings or casts | Expected | Median of each demon, s                                              |
+| -------------- | -----------: | ----------------- | -------: | --------------: | -------: | -------------------------------------------------------------------- |
+| Succubus swing |            0 | no                |        5 |             548 |    2.005 | 1.106, 2.001, 2.003, 2.005, 2.006                                    |
+| Succubus swing |            0 | yes               |        2 |             213 |    1.985 | 1.985, 1.986                                                         |
+| Succubus swing |           20 | no                |        3 |             271 |    1.966 | 1.965, 1.966, 1.966                                                  |
+| Succubus swing |           20 | yes               |        3 |             314 |    1.946 | 1.946, 1.947, 1.947                                                  |
+| Imp Firebolt   |            0 | no                |       10 |             904 |    2.005 | 1.964, 1.966, 1.989, 1.999, 1.999, 2.002, 2.002, 2.004, 2.005, 2.007 |
+| Imp Firebolt   |            0 | yes               |        2 |             143 |    1.985 | 1.983, 1.985                                                         |
+| Imp Firebolt   |           20 | no                |        7 |             644 |    1.966 | 1.963, 1.964, 1.964, 1.964, 1.965, 1.965, 1.967                      |
+| Imp Firebolt   |           20 | yes               |        7 |             544 |    1.946 | 1.907, 1.942, 1.943, 1.944, 1.945, 1.945, 1.948                      |
+
+- Haste rating: all 6 Succubi and all 14 Imps of the wearers are faster by its 2%, on top of the enchant.
+- Not explained: one Succubus at 1.106 s, and three Imps 2% faster than expected (two without haste rating, one with).
+- Tamed pets: not read. None of the 1,419 hunters read in the same raids' rankings wore an item with haste rating.
+- Hawks: not read.
+
+Reports and fights:
+
+- Succubus, no haste rating: BDVKgh4b3rMRwc7f 5, JwQBnqWNT48XarMD 69, MV3zaCZPtgA2LvhH 67, mr6QCH3p7xRf2nTN 46,
+  CAMQnm7T1NBd8vHP 59; with the enchant rfKGngMydpjTCqA3 71, 4yxmzKwLXTak2h8Q 12
+- Succubus, 20 haste rating: Qwa1LqF784pdHhYZ 57, 3LATJpqrv1NfkCGW 42, g2qa49L8nGZ7MKzB 26; with the enchant
+  BcVFYKk3vXjhAZzP 50, LZpgJ7fYtDNATxqM 44, mTWvFfjMnHPzGpcx 64
+- Imp, no haste rating: XFQVCGT2cDJ98ZnM 17, FnRzPKypL9V6WMxb 67, fv7DrZ8yMCRQ6HWB 6, xGkMLBYjJ26K1NDt 54,
+  gNRr7ZTBPWQdhJXY 52, pMjtZQAY83WxrmbX 61, dnvgRwC9B3qAZ6mc 35, yahmBVWpP864QkqD 60, RxV9L8hQTHWF1kYP 29,
+  2xcMkN8WX7L3zBnV 13; with the enchant D6GkMP89tvr4JgH3 52, wLhVYd7yDmzAPRWj 60
+- Imp, 20 haste rating: Cqvwg3dV2mFh4WaK 1, AtmjRn34B9KxZPDG 47, YJ9WzmVZrATnLyca 41, jR4GnbTJwWcD7rfy 45,
+  hQc9Gz3jrkD8g6qB 32, Vk62TLBjdP8yQMCa 42, cYwPfWDmtMH8gpT9 33; with the enchant KZRAc89NhMd7GJnQ 71,
+  c4H2VQpKhw3XRnNa 3, D4xdKgkrJbXMNA3y 50, 9Y78PtvakZTLFJrH 62, Ltbp2VKnJdGWm3CM 36, Tv2JLzNg8DrR1kZB 66,
+  FP6XmW98fYHgLRqK 5
