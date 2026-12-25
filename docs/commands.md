@@ -10,6 +10,11 @@ make setup
 # Run all the tests. Currently only the backend sim has tests.
 make test
 
+# Run the gates before a commit: the tests, type checks, linters and builds that the branch's changes can break, one at a time
+make gates
+# Every gate, whatever changed
+make gates FULL=1
+
 # Update the expected test results. This will need to be run after adding/removing any tests, and also if test results change due to code changes.
 make update-tests
 
@@ -24,6 +29,8 @@ make host
 npm start
 # Or
 WATCH=1 make host
+# Without the type checker, for less than half the memory
+TYPECHECK=0 npm start
 
 # Serve the component catalogue (every story and the design-system pages) at http://localhost:6006
 npm run storybook:dev

@@ -95,12 +95,12 @@
     "wowsims-testing": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "47775f7d4eb1ce5729a0d10277b67098dc4cee54de8ca0517bf1914d0b7bdae0"
+      "computedHash": "cde5396fa84cba512ef4b893e31c0e799e13775dece30383ff5c10501ae2a072"
     },
     "wowsims-ui": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "8509058edfb0a9ab617ced8dbcdc06b80fa9f6d6b8c246dc32436c048fd08449"
+      "computedHash": "d567fe9ddefe8c50adad7e7f145c82fda7dcea1dc3556585c5b854c64a1c2394"
     }
   }
 }

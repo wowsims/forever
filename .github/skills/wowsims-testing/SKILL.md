@@ -14,7 +14,8 @@ for a reason you did not intend. Text here follows `wowsims-conventions`.
 | Path                                                    | What it is                                                                               |
 | ------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `.github/workflows/run_tests.yml`                       | the CI gates: `build-ui`, `test-ui` (vitest, sharded) and `test` (Go, sharded)           |
-| `makefile`                                              | `test`, `update-tests`, `spelldata-check`, `skills-check`                                |
+| `tools/gates.sh`                                        | `make gates`: the gates before a commit, cut to what the branch changes                  |
+| `makefile`                                              | `gates`, `test`, `update-tests`, `spelldata-check`, `skills-check`                       |
 | `sim/core/database_load.go`                             | the `with_db` file: loads `db.bin` into the sim's item, enchant and consumable tables    |
 | `sim/core/test_suite.go`                                | runs a class suite, compares it against `<Suite>.results`, writes `<Suite>.results.tmp`  |
 | `sim/core/test_generators.go`, `sim/core/test_utils.go` | the suite's test matrix (`AllItems` among it) and the helpers a throwaway test builds on |
@@ -35,7 +36,24 @@ for a reason you did not intend. Text here follows `wowsims-conventions`.
 ## The gates
 
 When the gates run and where their results go is `AGENTS.md` (Pull requests). Judging the diff
-before a commit is `wowsims-review`. Print the gates instead of quoting them from memory. The print gives the shard
+before a commit is `wowsims-review`.
+
+**`make gates` runs them before a commit** (`tools/gates.sh`), Go and UI. Run nothing beside it: it takes the gates one
+at a time, waits for the run of another checkout on the machine, and holds under 2 GB.
+
+- It runs what the branch changes against `origin/master`: the Go test packages that depend on a changed package or
+  read a changed file, the vitest files that import one, and nothing of a side the change cannot reach. A file its rules
+  do not place runs everything, so a new kind of input gets its line in the `case` of `tools/gates.sh`.
+- A pass is cached. `go test` reruns a package only when its code or a file it opened changed, and the UI gates run again
+  only when a file they read changed.
+- The suites run with `-short`. Every row is still compared with `.results`. The rerun of each row as three blocks, which
+  proves that no state is left between iterations, covers the Average test and one Settings row in eleven
+  (`comparesResults` in `sim/core/test_suite.go`). CI reruns every row. After a change to a `Reset`, an `OnReset` or
+  anything else that lives through an iteration, run the class's suite once without `-short`.
+- `make gates FULL=1` runs every gate with no cut and no sample.
+- It ends in `GREEN` or in `RED:` with the names, and prints the end of each failed gate's log.
+
+Print CI's steps instead of quoting them from memory. The print gives the shard
 counts. The list after the print says what each Go step of CI catches.
 
 ```
@@ -54,8 +72,8 @@ grep -n -A3 '^test:\|^update-tests' makefile
 - **`make skills-check`** in `build-ui`: every path, route and skill name the skills under `.github/skills/` mention.
   The format gate on markdown is `wowsims-conventions` `## Before committing`.
 
-Locally, also run `go vet -tags=with_db ./sim/... ./tools/...` and `go test --tags=with_db ./tools/spelldata/`. When a
-change touches spell data, also run `make spelldata-check` (it needs `wowsims.db`). A generator change regenerates and
+`make gates` adds `go vet`, the tests of `cmd/` and `tools/spelldata/`, and, when a change touches spell data and
+`wowsims.db` is there, `make spelldata-check`. A generator change regenerates and
 diffs (`wowsims-db-pipeline`). To run one test, for a throwaway print or a single suite, add `-v`. In package-list
 mode `go test` drops a passing package's output, `SPELLDATA_REPORT` lines included:
 
