@@ -151,6 +151,8 @@ func (hunter *Hunter) makeStatInheritance() core.PetStatInheritance {
 			// 415429 effect 17 (A_MOD_COMBAT_RESULT_CHANCE2, misc 4) states expertise without an amount;
 			// the pet takes the owner's in full (EV-0074).
 			stats.ExpertisePercent: ownerStats[stats.ExpertisePercent],
+			// The swing takes the haste rating whole (EV-0302).
+			stats.HasteRating: ownerStats[stats.HasteRating],
 		}
 	}
 }

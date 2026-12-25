@@ -205,6 +205,35 @@ func TestDemonTakesTheWarlocksBerserking(t *testing.T) {
 	}
 }
 
+// The warlock's haste rating reaches the demon's swing and cast at the summon and at the next pet update after a change.
+func TestDemonTakesTheWarlocksHasteRating(t *testing.T) {
+	for _, summon := range []proto.WarlockOptions_Summon{proto.WarlockOptions_Succubus, proto.WarlockOptions_Imp} {
+		sim, warlock := newWarlockSim("", &proto.WarlockOptions{Summon: summon}, core.MakeSingleTargetEncounter(0))
+		demon := warlock.ActivePet
+		swing, cast := demon.TotalMeleeHasteMultiplier(), demon.TotalSpellHasteMultiplier()
+		check := func(when string, want float64) {
+			t.Helper()
+			stepFor(sim, core.PetUpdateInterval)
+			if got := demon.TotalMeleeHasteMultiplier() / swing; math.Abs(got-want) > 1e-9 {
+				t.Errorf("%v %s: demon attack speed x%.4f, want x%.4f", summon, when, got, want)
+			}
+			if got := demon.TotalSpellHasteMultiplier() / cast; math.Abs(got-want) > 1e-9 {
+				t.Errorf("%v %s: demon cast speed x%.4f, want x%.4f", summon, when, got, want)
+			}
+		}
+
+		warlock.AddStatDynamic(sim, stats.HasteRating, 2*core.HasteRatingPerHastePercent)
+		check("with 2% haste rating", 1.02)
+		warlock.AddStatDynamic(sim, stats.HasteRating, 3*core.HasteRatingPerHastePercent)
+		check("with 5% haste rating", 1.05)
+		warlock.summonDemon(sim, demon)
+		check("resummoned with 5% haste rating", 1.05)
+		warlock.AddStatDynamic(sim, stats.HasteRating, -5*core.HasteRatingPerHastePercent)
+		warlock.summonDemon(sim, demon)
+		check("resummoned as the haste rating goes", 1)
+	}
+}
+
 // A demon takes the warlock's spell hit whole as spell hit, and 8/17 of it as melee hit.
 func TestDemonHitIsTheWarlocksSpellHit(t *testing.T) {
 	_, warlock := newWarlockSim("", &proto.WarlockOptions{}, core.MakeSingleTargetEncounter(0))
