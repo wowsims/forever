@@ -137,7 +137,7 @@ Reports:
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com), one kill each of 39 Demonology warlocks in Barrow Deeps, Hyjal
   Summit and Onyxia's Lair, listed below as report and fight
-- Game build: not recorded
+- Game build: 1.60.1.71346 to 1.60.1.71619 by report date; the hotfix each player ran is not recorded
 - Date: 2026-12-10 00:58 UTC to 2026-12-25 02:55 UTC
 - Pull request: #1820
 
@@ -148,21 +148,24 @@ the gaps between them from 0.3 s to 4 s, and an Imp's Firebolt (11763) from its 
 median of each demon. Split the warlocks by a "Haste +1%" enchant (931 or 2543), which the demon takes too. One
 warlock's demon did neither.
 
-"Expected" is 2.005 s, the median with neither, over 1.02 for the haste rating and over 1.01 for the enchant.
+"Expected" is 2.002 s, the median of the 15 demons with neither, over 1.02 for the haste rating and over 1.01 for the
+enchant.
 
 | Demon          | Haste rating | Haste +1% enchant | Warlocks | Swings or casts | Expected | Median of each demon, s                                              |
 | -------------- | -----------: | ----------------- | -------: | --------------: | -------: | -------------------------------------------------------------------- |
-| Succubus swing |            0 | no                |        5 |             548 |    2.005 | 1.106, 2.001, 2.003, 2.005, 2.006                                    |
-| Succubus swing |            0 | yes               |        2 |             213 |    1.985 | 1.985, 1.986                                                         |
-| Succubus swing |           20 | no                |        3 |             271 |    1.966 | 1.965, 1.966, 1.966                                                  |
-| Succubus swing |           20 | yes               |        3 |             314 |    1.946 | 1.946, 1.947, 1.947                                                  |
-| Imp Firebolt   |            0 | no                |       10 |             904 |    2.005 | 1.964, 1.966, 1.989, 1.999, 1.999, 2.002, 2.002, 2.004, 2.005, 2.007 |
-| Imp Firebolt   |            0 | yes               |        2 |             143 |    1.985 | 1.983, 1.985                                                         |
-| Imp Firebolt   |           20 | no                |        7 |             644 |    1.966 | 1.963, 1.964, 1.964, 1.964, 1.965, 1.965, 1.967                      |
-| Imp Firebolt   |           20 | yes               |        7 |             544 |    1.946 | 1.907, 1.942, 1.943, 1.944, 1.945, 1.945, 1.948                      |
+| Succubus swing |            0 | no                |        5 |             548 |    2.002 | 1.106, 2.001, 2.003, 2.005, 2.006                                    |
+| Succubus swing |            0 | yes               |        2 |             213 |    1.982 | 1.985, 1.986                                                         |
+| Succubus swing |           20 | no                |        3 |             271 |    1.963 | 1.965, 1.966, 1.966                                                  |
+| Succubus swing |           20 | yes               |        3 |             314 |    1.943 | 1.946, 1.947, 1.947                                                  |
+| Imp Firebolt   |            0 | no                |       10 |             904 |    2.002 | 1.964, 1.966, 1.989, 1.999, 1.999, 2.002, 2.002, 2.004, 2.005, 2.007 |
+| Imp Firebolt   |            0 | yes               |        2 |             143 |    1.982 | 1.983, 1.985                                                         |
+| Imp Firebolt   |           20 | no                |        7 |             644 |    1.963 | 1.963, 1.964, 1.964, 1.964, 1.965, 1.965, 1.967                      |
+| Imp Firebolt   |           20 | yes               |        7 |             544 |    1.943 | 1.907, 1.942, 1.943, 1.944, 1.945, 1.945, 1.948                      |
 
 - Haste rating: all 6 Succubi and all 14 Imps of the wearers are faster by its 2%, on top of the enchant.
-- Not explained: one Succubus at 1.106 s, and three Imps 2% faster than expected (two without haste rating, one with).
+- Not explained: one Succubus at 1.106 s, three Imps 2% faster than expected (two without haste rating, one with), and
+  one Imp at 1.989 s with neither. A Flask of Natural Swiftness (1293743, 2% haste in two of these raids) is not the
+  cause: every Imp's warlock starts the fight under Flask of Supreme Power (17628).
 - Tamed pets: not read. None of the 1,419 hunters read in the same raids' rankings wore an item with haste rating.
 - Hawks: not read.
 

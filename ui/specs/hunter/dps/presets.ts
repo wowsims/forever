@@ -90,7 +90,7 @@ export const TurretEpWeights = PresetUtils.makePresetEpWeights(
 			[Stat.StatArmorPenetration]: 0.12,
 			[Stat.StatHitRating]: 1.32,
 			[Stat.StatCritRating]: 0.87,
-			[Stat.StatHasteRating]: 0.71,
+			[Stat.StatHasteRating]: 0.84,
 			[Stat.StatMP5]: 0.66,
 		},
 		{
@@ -112,7 +112,7 @@ export const MeleeEpWeights = PresetUtils.makePresetEpWeights(
 			[Stat.StatArmorPenetration]: 0.15,
 			[Stat.StatHitRating]: 2.32,
 			[Stat.StatCritRating]: 1.13,
-			[Stat.StatHasteRating]: 0.83,
+			[Stat.StatHasteRating]: 1.14,
 			[Stat.StatExpertiseRating]: 1.84,
 			[Stat.StatMP5]: 0.22,
 		},

@@ -34,8 +34,8 @@ type PetConfig struct {
 	IsGuardian                       bool
 	IsDynamic                        bool // The pet's stats follow its owner's; the speed inheritances hold whether or not they do.
 	HasDynamicMeleeSpeedInheritance  bool // The owner's melee and attack speed, haste rating included, each change at the next pet heartbeat.
-	HasDynamicRangedSpeedInheritance bool // The owner's ranged speed, as the pet's melee speed.
-	HasDynamicCastSpeedInheritance   bool
+	HasDynamicRangedSpeedInheritance bool // The owner's ranged speed without its haste rating, as the pet's melee speed.
+	HasDynamicCastSpeedInheritance   bool // The owner's cast speed, haste rating included, each change at the next pet heartbeat.
 	HasResourceRegenInheritance      bool
 	StartsInMeleeRange               bool // For a pet summoned at the enemy, which never walks in.
 }
@@ -578,8 +578,9 @@ func (pet *Pet) AddPartyBuffs(_ *proto.PartyBuffs) {}
 func (pet *Pet) ApplyTalents()                     {}
 func (pet *Pet) OnGCDReady(_ *Simulation)          {}
 
-// A change of the owner's haste rating reaches its pets' melee and cast speed at the next pet heartbeat (EV-0302).
-// TODO: A pet that takes the owner's ranged speed, a hawk, gets none of it: no count reads one under haste rating.
+// A change of the owner's haste rating reaches its pets' melee and cast speed at the next pet heartbeat. A demon takes
+// the rating in game (EV-0302).
+// TODO: Ingame test needed: a tamed pet under its hunter's haste rating, which it takes here as a demon does.
 func (unit *Unit) passHasteRatingToPets(sim *Simulation, change float64) {
 	if len(unit.DynamicMeleeSpeedPets) == 0 && len(unit.DynamicCastSpeedPets) == 0 {
 		return

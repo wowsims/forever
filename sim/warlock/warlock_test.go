@@ -205,8 +205,7 @@ func TestDemonTakesTheWarlocksBerserking(t *testing.T) {
 	}
 }
 
-// The warlock's haste rating reaches the demon's swing and cast: what the warlock wears at the summon, and each
-// change at the next pet update, a resummon before it included.
+// The warlock's haste rating reaches the demon's swing and cast at the summon and at the next pet update after a change.
 func TestDemonTakesTheWarlocksHasteRating(t *testing.T) {
 	for _, summon := range []proto.WarlockOptions_Summon{proto.WarlockOptions_Succubus, proto.WarlockOptions_Imp} {
 		sim, warlock := newWarlockSim("", &proto.WarlockOptions{Summon: summon}, core.MakeSingleTargetEncounter(0))
