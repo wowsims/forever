@@ -24,8 +24,8 @@
 - Later count: Barbaric Crossbow, Blade of the Wretched, Bloodspiller, Bonechill Hammer, Dazzling Longsword, Dwarven
   Hand Cannon, Eater of the Dead, Firebelcher, Firebreather, Fist of the Damned, Galgann's Fireblaster, Gryphon Rider's
   Stormhammer, Gut Ripper, Iceblade Hacker, Iron Knuckles, Killmaim, Mana Channeling Wand, Naga Heartpiercer, Phantom
-  Blade, Spellsever Crossbow, Stalvan's Reaper, Strike of the Hydra, Sword of Decay, Tainted Pierce, The Blackrock
-  Slicer, The Ziggler, Thornspike, Venomstrike and X'caliboar, §Count of the 2026-11-06 to 2026-11-22 reports
+  Blade, Spellsever Crossbow, Strike of the Hydra, Sword of Decay, Tainted Pierce, The Blackrock Slicer, The Ziggler,
+  Thornspike, Venomstrike and X'caliboar, §Count of the 2026-11-06 to 2026-11-22 reports
 - Later count: Shadowblade and The Cruel Hand of Timmy, §Count of the 2026-11-13 to 2026-11-26 reports
 - Later count: Kang the Decapitator and Linken's Sword of Mastery, §Count of the 2026-11-12 to 2026-11-29 reports
 - Later count: Felstriker, §Count of the 2026-11-15 to 2026-12-01 reports
@@ -44,6 +44,7 @@
 - Later count: Quillshooter, §Count of the 2026-11-05 to 2026-12-20 reports
 - Later count: Brush Cutter and Darrowspike, §Count of the 2026-11-05 to 2026-12-21 reports
 - Later count: Bashguuder, Rivenspike and Vibroblade, §Second count of the 2026-11-05 to 2026-12-21 reports
+- Later count: Stalvan's Reaper, §Count of the 2026-11-05 to 2026-12-24 reports
 
 ## Method
 
@@ -3290,50 +3291,46 @@ zxAPy9BLRTc4hvFf 1-11.
 
 ## Stalvan's Reaper (934)
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Count of the 2026-11-05 to 2026-12-24 reports
 - Proc: weapon proc 13524
-- Rate: 1.25 PPM, measured
+- Rate: 1.95 PPM, measured
 
-5,827 procs on 96,337 rolling hits, 93 wearers, 116 runs, in the main hand or the off hand: all hits 1.25 [1.14, 1.37].
-The rate is all hits, which the one-hand white and specials rates agree with. One-hand white: 1.28 [1.04, 1.55], 439
-procs on 7,080 lone units, 16 wearers. Dual-wield white, which sets no rate: 1.11 [0.96, 1.27], 689 procs on 12,899 lone
-units, 75 wearers. Specials: 1.22 [1.08, 1.36], 1,080 procs on 18,374 lone units, 70 wearers. Sinister Strike gives 401
-procs on 6,197 of them. Two-roll abilities, priced as one roll, are left out of the rate. They read 1.08, 34 procs on
-654 lone units (Execute 32 on 556, Mocking Blow 0 on 1 and Mongoose Bite 2 on 97). Direct: window [-10, 100] ms, median
-0 ms, 98th percentile 1 ms, 1,943 isolated hits. Dropping the swapped stretches (312 active minutes, 7% of hits, in 24
-runs) moved the read from 1.16 to 1.25. Reports from 2026-11-13 to 2026-11-22.
+1,470 procs on 15,708 rolling hits, 26 wearers, 27 runs, in the main hand or the off hand: all hits 1.936 [1.813, 2.042].
 
-| Class   | Wearers | Procs |   Hits |  PPM |
-| ------- | ------: | ----: | -----: | ---: |
-| Rogue   |      48 | 3,002 | 47,804 | 1.30 |
-| Warrior |      36 | 2,721 | 46,318 | 1.22 |
-| Hunter  |       8 |    97 |  2,021 | 0.99 |
-| Shaman  |       1 |     7 |    194 | 0.75 |
+- Rate: the sim takes the all-hits read, 1.95 (owner ruling, 2026-12-25). The specials rate agrees with it.
+- Specials: 1.994 [1.824, 2.237], 265 procs on 2,749 lone units, 21 wearers. Cleave gives 96 of the procs, Sinister
+  Strike 72 and Raptor Strike 42.
+- One-hand white swings: 1.279, 11 procs on 178 lone units, one wearer, too few to check the rate.
+- Dual-wield white swings, which set no rate: 1.668 [1.474, 1.856], 217 procs on 2,692 lone units, 19 wearers.
+- Hands: 23 runs in the main hand and 4 in the off hand. With the hands split by damage, all hits read 1.942 [1.811,
+  2.063]. The lone white swings of all wearers stay low on either split: 1.644 [1.437, 1.809] by timing and 1.659 [1.445,
+  1.826] by damage. No cause was looked for.
+- Two-roll abilities, priced as one roll and left out of the rate: 2.228 [1.633, 3.420], 21 procs on 195 lone units
+  (Execute 15 on 111, Mongoose Bite 6 on 84).
+- Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 472 isolated hits.
+- Blocked hits: leave out every hit on an enemy that holds a stronger class attack power debuff, with the procs there
+  (EV-0339). With them in, all hits read 1.501 [1.256, 1.724], and the read follows the wearer's group.
+- Size: a run counts only if its report has debuff data, which tells the blocked hits apart. A count over more reports
+  without that data reads the weapon low by an unknown amount.
+- Paladins: left out of the rate.
+- Swapped stretches: dropping them (28 active minutes, 4.0% of hits, in 2 runs) moved the read from 1.860 to 1.936.
+- Other runs left out: 4 with no debuff data, which hold 1 proc.
+- Game build: 1.60.1.70959 in 1 report, 71037 or 71091 in 1 (between the US and the EU dates), 71139 in 15, 71309 in 4,
+  71346 in 1, 71427 in 1, 71542 in 2 and 71619 in 1.
 
-Reports and fights: 1cGJrPCNvy7Fk3wX 1; 2TF1KbwpqLPRmNCn 1; 2THWnvG8AXCYqfNg 1-2; 2TNQqFYdjRLB4Zga 10; 2npcVzdGrXR6PZv9
-4-5; 3XaH1Jdp4Amv2Bbx 1-3; 4ZKFNBk6czpynG3W 1-2, 5-10; 4dVyt9cvbPrgpY2K 1-2; 61VcxvhfQF2DRAGd 1-2; 6xNyB1ZawDC8gjK2 1-2,
-4-7; 7QGzZNgTftwMWnrK 1-4; 7a61xpP8kGLzJAw2 1-9; 7an1DRwVTBzmtKLM 1-8; 82dvKxybP4Zfprh9 1-2; 8KH6htf4MATvC9ad 1;
-9qtkJVNF7fwagTCG 1-4; 9v6VdC7ymQfb4cWh 1; A9bpD6tXZvmyMrn3 1-5, 7-11; AGXj4FCx83v2qLwy 1-2; AgTJ4ktjhrXQNKZW 17-18;
-B9KaC3VWfxkbz7Lj 1-16; BjPdctn9FDTG6rfk 1-4; BtcMA1CqVrnapQ2m 1-8; C6XcAgmWVdbxkfKD 1; C71ArgnKwBqWf2Tk 1-13, 15-22;
-C8Hk1q3rpN27YWam 3; CQfJXhtLZrTmFYj6 1; CaTWbfV38DjM4t2P 1-6; DTQLfhZR9WGzBKjY 1; F3qkWBzGXRcYP8rd 1-5; FTXVdBrHJZD9aw7P
-1-7, 9-23; GZzaJH1QVjMKd8qA 21-34; GrcTMNyY8p2f6xV9 1-7, 9; GrqfZ4268BDWgyx3 1-14; HMfnLPQA8ra1xZtb 1-16;
-HnC7N2YVAdg3wtrk 1-4; HrJFDLXd1NVmbGv3 1-5; J2HpXkgcB7WbfwNK 1-3; JHrkTPq23LpAcGxY 14-18; JZx3p6Nqdj9tCrMc 3, 5;
-K1zQgCcqbnt3kHXT 1-5; KMfvLjt3ZDgYnV2m 1; MFtAJbv8W1L2jDV9 1-7; Ma37bzLRWnJpHvPC 1; MjxzVLAta8FgXR7y 1-2;
-PpvQ9WzNTKgnVckA 1-6; PxfYmBXLqFg3GMvT 1-26; QYvzMfCm3pkRXPr1 1-10, 12-13; QrXYv7cC1NRDyWkg 1; RdmgVNQ4XJMfnC1F 4, 6-10;
-RnfbW8KTc4JHypP6 1-4, 6; TfvPGqpL1VFhDNbn 1-21; VhkGaxQzZfMApr78 1-2; VmzWfc9FaKwdjGLr 7-11, 13-15; W1AbqkptzDRQTwJa 1,
-3-5; WTjHX7kzFZt2cACx 1-3; WYpMaZPqdFX1K43B 1; WnHKVJgjY1pLX7mv 1; Zc94HvVzphwKJPgy 1-4; aBjNQDx4M8y3YX6L 1-2;
-bHkgvJcQaRpXYB3y 4-11; bjBRJQvM1kCTVhdn 1-2; cTgakFj2W7xwHmJ8 1-2; cfmbxDLPZArF71wt 1-3; cxypmPhDvXwtVb67 1;
-fLBZ8dpkzXPVmqh6 1; fdKHYz6Xjya9CGRQ 1, 3-5; ftTngaZr73hXKHLq 5-11; gKwj1ZPTzXFmrH3Q 1-2; gVtWYZm7Gp1wChxd 1-4, 6-11;
-gk2jJvTHhW4zNDKB 8-11, 13-18; gxwj8BfpT6A2FMZy 1; h9XqNAJk6aPntHpv 4-12; hJ4Lvn9aN1fWzcHY 10; hYPvpAktGL6TZRFc 8-9;
-jJ7xtfLqMQ9XKpY4 1; jQfz47GbWx9HZcPR 1-11; jgGH3A1KqvWZTcaF 4; k4QrLh1VCMzTN9Aj 1; kChTQHFwM2DY1fNV 1-10;
-kHw4dmRbxpA9tW8N 1-3; kQd6CrMNGcHtDFjZ 1-6; kQhZqY4DwGBKLdag 1-4; kRPfh761abZ4MxGz 1-12, 14-15; mtBc1WZf3ydHVPFv 1-6;
-nAPqCW1g46kadrTV 1-4; nPXGLarxKjRfpb2w 1-2; pLh28qFZjAYvrMT6 1-6; pNxkRa8jzG1yDbh7 1-2; pjP3BMVD9ftWzHcy 1-4, 6-10;
-qPv2mdpY9T6H4RXA 1-2; qTFZ6Cn2w19ga4VW 7-9; qW3KvYDpw6ARxZbc 7; qWR71CkpDfrdHwGg 1-2, 5-22; rmnN9TZ1L7zRKBGh 1-2;
-rwGYLaZMtQCmp9DN 1-2; rxKDLmg7wkZA6WPM 1, 3-9; tBf8NcDpAFLvZn3W 1-28; tZHf7DRXP2AW8v4G 6; tmwXD93aHW7VCZyA 1;
-txn8Q1X2CLpcbwyA 1-2; vHjpcxGzbyMhAqJ6 1-8, 10; vdNjgtCXJVM4PT9Y 1-3; vjq9hRMPZG6Nw4HY 1-6; vtHaBZF2VAqJ19xY 1-16;
-w31pKWNxGd9bPfMZ 1-4, 6; wrCK6pfGP49Bmy7j 1-9; xR7TzM9Zp1Pg6G2A 1-6; xnrg9m6jDMR1kaLN 28-29; yNvbPCQn4T1ZzrAd 1-2;
-yX2GQL1zDK3xC6jn 1-5; ynxjYKNVbRBdGWfg 1-7; zBRj1JvVfYGL4ygP 5-8, 10-15; zK19ZY7WfDt4JC6k 1-3; zbYMFrgC1VD9kXRW 1-4;
-zyTLWmK6gvX3x4NP 1.
+| Class   | Wearers | Procs |  Hits |  PPM |
+| ------- | ------: | ----: | ----: | ---: |
+| Warrior |       8 |   555 | 5,687 | 2.02 |
+| Rogue   |      13 |   712 | 7,807 | 1.89 |
+| Hunter  |       5 |   203 | 2,214 | 1.90 |
+
+26 reports from 2026-11-20 to 2026-12-23, with their fights: jG7wv3kHy19RPdXc 1-9, 11-12, 14-20; VbGjCd8ZgLN2xnYA 1-3;
+39kCZhBfzLrg84My 11-20; 7a61xpP8kGLzJAw2 1-11; 6TWaykFA7QLZgJGD 1-11, 13-15, 17; KFxnGjDRhMy8rpcP 36-54, 56-65;
+hjycW4dXTrGqMJ13 1-5; DqxwPF6KnJvpjh48 1, 3-8, 10-15; fJ7CbYqwj9xnvPk1 1-13, 15-21; Qymn3aDXYVN4MT8z 116-122;
+Fw91xK2qg3LpGy4M 3-10; BPpaYJbLQwZq2hfr 6-8; pv2gWANdZ9Kka6bJ 3, 5-35; t4LPB8KmGYV6ZQwR 1-7; TnpFM8bDycNYfgd6 1-5;
+H6NPVpwhb3T1dRk4 1-6; JFTQvDB1gaH8qWXL 1; t2941DmF3HVvJZrN 1-5, 7-9, 11; TQAHC4cFhY3rwndD 71-73, 75-77; 4KPWwAYx2dLhjDtc
+1-3; FhGpz87XDd6xgRvm 1; xYKRcpJ2Vv7jkAGM 10-12; A1CkjWtRhyH2DYL3 1-4, 6; H1p6ZJVXdj3ACh92 1-20; TkpYnVbwCgaLXzN3 1 for
+two wearers; NQCMGzADPLbKtyYh 11-22, 24-30.
 
 ## Strike of the Hydra (6909)
 
@@ -4603,3 +4600,26 @@ observed by that count's rules. Since version 27 the analyzer changed in these w
 
 The scripts are in `requests/forever-sweep-auto` in the log parser's folder. `runs/2026-12-22-0725/results.json` holds
 each item's count, matched on item and `effect_spell`. `CHANGELOG.md` gives each version's changes.
+
+## Count of the 2026-11-05 to 2026-12-24 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3003), every report on disk whose gear snapshots show
+  a wearer of Stalvan's Reaper: 30 reports, 26 of them with debuff data
+- Game build: 1.60.1.70959 to 1.60.1.71619 by report start, as §Count of the 2026-11-05 to 2026-12-19 reports dates
+  them, and 71619 from 2026-12-22 22:02 UTC. The reports are other players', so the hotfix each player ran is not
+  recorded
+- Date: 2026-11-20 to 2026-12-23 for the weapon here, with the wearer streams fetched up to 2026-12-25
+- Pull request: #1819
+
+Run §Second count of the 2026-11-05 to 2026-12-21 reports again with `analyze.py` version 32. Call the rate measured or
+observed by that count's rules. Version 32 adds one rule: a hit on an enemy with Demoralizing Shout, Demoralizing Roar,
+Demoralizing Screech, Hex of Weakness or Touch of Weakness is no roll for Curse of Stalvan (EV-0339). A rank counts if it
+lowers attack power by more than the curse's 40. The debuffs of every player come from each report's own debuff events.
+The analyzer reads them as the `apslot` variant.
+
+To read all hits with the hands split by damage, call the analyzer's `measure` with `mode='damage'` and take its
+`all_hits`. The `ppm_damage_split` it writes is the lone white swings' read for this weapon.
+
+The scripts are in `requests/forever-sweep-auto` in the log parser's folder. `runs/2026-12-25-v31-check/stal.json` holds
+the count, and its `runs_detail` lists each run's report, actor and fights. The read with the blocked hits in is in
+`runs/2026-12-25-1055/results.json`.

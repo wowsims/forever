@@ -832,7 +832,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  934,
 		SpellID: 13524,
-		PPM:     1.25,
+		PPM:     1.95,
 		Reason:  "Stalvan's Reaper: no proc row",
 		Source:  "EV-0136",
 	},
