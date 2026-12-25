@@ -169,9 +169,33 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
 - **An area with no `MaxTargets` takes the AoE cap** (R-0061, EV-0236). Past 20 enemies each takes 20 / enemies of
   the damage, spell power included, before its own crit and Spell Piercing rolls. `CalcAoeDamage` and the other
   `aoeIteration` helpers in `sim/core/spell_result.go` set it. If a spell loops over the targets itself, call
-  `spell.CapAreaDamage(sim.Encounter.AOECapMultiplier())` before its hits and `spell.UncapAreaDamage()` after them.
+  `spell.CapAreaDamage(core.AOECapMultiplierOf(len(targets)))` before its hits and `spell.UncapAreaDamage()` after them.
   A caller of `spell.CalcDamageOnEach` does the same. A multiplier on the base damage argument would leave the power
   the coefficient adds uncapped.
+- **An area hit reaches the enemies within its radius** (`sim/core/hit_area.go`). `spelldata.SpellConfig` fills
+  `SpellConfig.Area` with a centre and a radius from the implicit targets of the damage effect, or of the first effect
+  that has an area.
+    - `HitAroundCaster` covers an area on the caster and a cone from it. An enemy is in it at `DistanceTo` up to the
+      radius.
+    - `HitAroundTarget` covers an area on the cast's target and a chain. An enemy is in it if its yards and the target's
+      differ by the radius at most. That is an estimate, since a target has yards from the player and no direction.
+    - The game files state no jump distance, so a chain takes 10 yd, a ranged one 7.5 and a melee one 5
+      (`resolve_spell.go`), all of them from its first target.
+    - A pet stands at its target, so each of its areas is around the target, melee ones included.
+    - A melee area hit of any other unit follows melee reach and ignores the radius.
+    - While no target of the encounter has a distance of its own, all of them stand in one spot and every area reaches
+      every one, from any distance.
+    - The radius stays the one the spell states. No talent or set that widens one is modelled (`SPELLMOD_RADIUS`).
+- **Loop over `spell.ReachedTargets(sim)`, never `sim.Encounter.ActiveTargetUnits`, in an area hit.** For a chain or a
+  capped area that walks from its target, test `spell.Reaches(sim, enemy)`. Both read the target of the spell's last
+  cast. The AoE cap, an even split, `MaxTargets` and a chain's jumps count the enemies reached alone.
+    - An `IsAOE` dot casts its tick spell on the caster, and the tick's area is around the target the dot's own spell was
+      cast on. So pass the tick's target on to `Cast`.
+    - If an area on the ground stays where its caster stood, call `spell.LayArea()` when it goes down, as Consecration,
+      the traps and the fire totems do.
+    - Set `config.Area` by hand where the spell cannot tell. An area on `TARGET_DEST_DEST` reads as around the target, so
+      Consecration's tick and Fire Nova's hit set the caster. Explosive Trap's hit names an entry list, and the clouds of
+      Caustic Smog Potion and Chained Essence of Eranikus state no area.
 
 ## What the row forbids
 
@@ -292,17 +316,19 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
     - A melee hit of `cleaveIteration` or `unitsIteration` skips it. If code picks the targets of a melee hit by hand,
       it skips it too: through `NextActiveTargetUnitInMeleeReach` for a second target, as Sweeping Strikes and Blade
       Flurry do, or through `InMeleeReach`.
-- **A wave's add with a Stands at distance keeps those yards from every player from its spawn on**, wherever the player
-  walks (`standsAt` on the unit). At 0 it stands at the player's own distance, as the encounter's own targets do.
+- **An enemy with a distance of its own keeps those yards from every player**, wherever the player walks (`standsAt` on
+  the unit). `Target.stands_at` gives one to an encounter target or an add. An add at 0 takes its wave's `stands_at`. A
+  target at 0 stands at the player's own distance.
     - Read the yards to a target through `unit.DistanceTo(target)`. `DistanceFromTarget` is the unit's own distance,
       which walks change: read it only to walk the unit or to place a pet. A pet keeps its own distance to any target.
-    - Past `MaxMeleeRange` the add is in melee reach (`InMeleeReach`) of pets alone, and it swings at no tank, a target
+    - Past `MaxMeleeRange` the enemy is in melee reach (`InMeleeReach`) of pets alone, and it swings at no tank, a target
       dummy included. A ranged spell with `SpellFlagMovesToTarget`, such as Charge, is out of range on it.
-    - A melee unit stands on such an add only while nothing else is up, or when its rotation switches to it. The add's
-      spawn leaves its melee tank on the boss, and the next target up that melee can reach takes the raid's melee units back.
+    - A melee unit stands on such an enemy only while nothing else is up, or when its rotation switches to it. At the pull
+      it leaves one for a target it can reach. An add's spawn leaves its melee tank on the boss, and the next target up
+      that melee can reach takes the raid's melee units back.
     - Switch a unit's target through `SetCurrentTarget`. It starts or stops the auto attacks when the switch brings them
       into or out of range. An assignment to `CurrentTarget` leaves them running out of range.
-    - Area and chain hits that are not melee reach the add from any distance, since targets have no position.
+    - Which enemies an area or chain hit reaches is in §How many targets.
 - **A plan's area damage comes from the environment or from a boss** (`registerArea`, `targetless` in
   `plan_boss_abilities.go`). An Environment Pulse's ticks and Area Hit are target 0's spells, for its level and its
   metrics, applied with `SkipCastAndApplyEffects`, so they land with every target down or dead and nothing interrupts

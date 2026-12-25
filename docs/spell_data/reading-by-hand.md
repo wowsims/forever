@@ -169,9 +169,10 @@ numberOfTicks := int32(rank.Duration() / tickLength)
 // The marked enemies take the bonus in the same hit, and with it the bonus's coefficient: the
 // tick's coefficient is raised by it for their hit alone.
 OnTick: func(sim *core.Simulation, _ *core.Unit, dot *core.Dot) {
-	markTargets(sim, dot.RemainingDuration(sim))
+	targets := dot.Spell.ReachedTargets(sim)
+	markTargets(sim, targets, dot.RemainingDuration(sim))
 	coefficient := dot.BonusCoefficient
-	for _, target := range sim.Encounter.ActiveTargetUnits {
+	for _, target := range targets {
 		damage := tick.Average()
 		if paladin.consecrationMarks.Get(target).IsActive() {
 			damage += bonus.Average()

@@ -15,13 +15,12 @@ periodic ticks take the cap as its direct hits do. A spell with MaxTargets, a ch
 among its targets take no cap. An area limited to creature types counts the enemies of those types alone (R-0058).
 
 The sim does not yet cap an area whose ticks run as a dot of its own on each enemy. Such areas are a consumable's cloud,
-Chained Essence of Eranikus's cloud and the area dot of an item effect. Their dots are applied through
-`Spell.ApplyAllDots` or `applyDotIfLanded`.
+Chained Essence of Eranikus's cloud and the area dot of an item effect. Their dots are applied one enemy at a time:
+through `Spell.ApplyAllDots`, `applyDotIfLanded` or the cloud's own loop.
 
-`CalcAoeDamage` and the other helpers built on `aoeIteration` set the cap for the encounter's active targets. If a spell
-loops over the targets itself, or passes its own units to `CalcDamageOnEach`, call `CapAreaDamage` before its hits. Give
-it `Encounter.AOECapMultiplier()`, or `AOECapMultiplierOf` with the number of units it reaches. Call `UncapAreaDamage`
-after its hits.
+`CalcAoeDamage` and the other helpers built on `aoeIteration` set the cap for the targets the area reaches. If a spell
+loops over `ReachedTargets` itself, or passes its own units to `CalcDamageOnEach`, call `CapAreaDamage` before its hits.
+Give it `AOECapMultiplierOf` with the number of units it hits. Call `UncapAreaDamage` after its hits.
 
 EV-0236 shows the cap on Blizzard's triggered hits and on two Frost Nova casts, with the crit and Spell Piercing scaling
 the capped amount. Partial resists, periodic ticks, melee areas and the exemption of chains and splits are not measured.
