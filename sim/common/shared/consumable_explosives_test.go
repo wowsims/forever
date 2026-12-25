@@ -61,6 +61,11 @@ func newExplosiveSimAt(t *testing.T, consumes *proto.ConsumesSpec, profession pr
 	for i := range targets {
 		targets[i] = &proto.Target{Name: "target", Level: level, MobType: proto.MobType_MobTypeDemon}
 	}
+	return newExplosiveSimAgainst(t, consumes, profession, targets)
+}
+
+func newExplosiveSimAgainst(t *testing.T, consumes *proto.ConsumesSpec, profession proto.Profession, targets []*proto.Target) (*core.Simulation, *testCaster) {
+	t.Helper()
 
 	sim := core.NewSim(&proto.RaidSimRequest{
 		SimOptions: &proto.SimOptions{RandomSeed: 1},
@@ -186,6 +191,36 @@ func TestAnAreaExplosivesCapCountsOnlyTheCreatureTypesItsRowNames(t *testing.T) 
 	for _, other := range sim.Encounter.ActiveTargetUnits {
 		if got := water.SpellMetrics[other.UnitIndex].TotalDamage; other != hit && got != 0 {
 			t.Errorf("target %d of mob type %v took %v, want none", other.UnitIndex, other.MobType, got)
+		}
+	}
+}
+
+// A bomb thrown at a pack 30 yd away (Ez-Thro Dynamite 23000, 5 yd) hits the pack and not the target beside the thrower,
+// and a sapper (13241, 10 yd) the reverse.
+func TestExplosivesReachTheEnemiesAroundTheirCentre(t *testing.T) {
+	target := func(yards float64) *proto.Target {
+		return &proto.Target{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon, StandsAt: yards}
+	}
+	sim, caster := newExplosiveSimAgainst(t, &proto.ConsumesSpec{ExtraIds: []int32{goblinSapperID, testDynamiteID}}, proto.Profession_Engineering,
+		[]*proto.Target{target(0), target(30), target(33)})
+	targets := sim.Encounter.ActiveTargetUnits
+	for _, tc := range []struct {
+		item   int32
+		castOn int
+		hit    [3]bool
+	}{
+		{testDynamiteID, 1, [3]bool{false, true, true}},
+		{goblinSapperID, 0, [3]bool{true, false, false}},
+	} {
+		bomb := onUseSpell(t, caster, tc.item)
+		bomb.SkipCastAndApplyEffects(sim, targets[tc.castOn])
+		for sim.CurrentTime < 5*time.Second && bomb.SpellMetrics[targets[tc.castOn].UnitIndex].TotalDamage == 0 {
+			sim.Step()
+		}
+		for i, want := range tc.hit {
+			if got := bomb.SpellMetrics[targets[i].UnitIndex].TotalDamage > 0; got != want {
+				t.Errorf("item %d on target %d: hits target %d %t, want %t", tc.item, tc.castOn, i, got, want)
+			}
 		}
 	}
 }

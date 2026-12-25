@@ -1247,3 +1247,15 @@ func TestTargetGivenADistanceKeepsItWhileThePlayerMoves(t *testing.T) {
 		t.Errorf("expected MH swings at the second target alone, got %d at the boss and %d at the second target", mhSwingsOn(fw, boss), mhSwingsOn(fw, second))
 	}
 }
+
+func TestPlanAddWithItsOwnDistanceLeavesItsWaves(t *testing.T) {
+	wave := testAddWave(2, 0.1, 0.5, nil)
+	wave.StandsAt = 30
+	wave.Adds[0].StandsAt = 12
+	sim, fw := setupPlanSim(planTestRequest(1, &proto.EncounterPlan{AddWaves: []*proto.AddWave{wave}}), nil)
+	for i, expected := range []float64{0, 12, 30} {
+		if got := fw.DistanceTo(sim.Encounter.AllTargetUnits[i]); got != expected {
+			t.Errorf("target %d: expected %v yd, got %v", i, expected, got)
+		}
+	}
+}

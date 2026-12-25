@@ -249,9 +249,9 @@ func (plan *encounterPlan) newPlanWave(encounter *Encounter, index int, config *
 	for _, template := range templates {
 		wave.pool = append(wave.pool, encounter.allocatePoolTargets(template, wave.perAdd)...)
 	}
-	if config.StandsAt > 0 {
-		for _, target := range wave.pool {
-			target.standsAt = config.StandsAt
+	for _, target := range wave.pool {
+		if target.standsAt == 0 {
+			target.standsAt = max(config.StandsAt, 0)
 		}
 	}
 	wave.free = make([]*Target, 0, len(templates))
