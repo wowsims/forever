@@ -39,7 +39,7 @@ export interface MovementRun {
 	readonly end: number;
 	/** The player's track first, then each pet that walked. */
 	readonly tracks: ReadonlyArray<MovementTrack>;
-	/** The distance a view has to fit: the farthest any unit stands, and at least the ranged breakpoint. */
+	/** The distance a view has to fit: the farthest any unit or add stands, and at least the ranged breakpoint. */
 	readonly reach: number;
 	/** The player's ranged weapon fires only from MIN_RANGED_RANGE out, so the yards between the breakpoints are a dead zone. */
 	readonly deadZone: boolean;
@@ -71,6 +71,8 @@ export interface TargetLane {
 	/** The target's index, one less than the N of the log's Target N. */
 	readonly index: number;
 	readonly name: string;
+	/** The yards an add stands from the player wherever the player walks, or 0 for a target at the player's own distance. */
+	readonly standsAt: number;
 	/** In time order. The gaps between them are where the target is not in the fight: not yet spawned, dead or despawned. */
 	readonly spans: ReadonlyArray<LaneSpan>;
 }
@@ -138,9 +140,9 @@ function walksOf(legs: ReadonlyArray<Leg>): Array<TimeSpan> {
 
 // The lines a target logs as the plan, an encounter's own adds and its death move it in and out of the fight
 // (sim/core/plan_runner.go, sim/core/target_death.go, sim/encounters/umbrinoth_adds.go).
-const SPAWN_REGEX = /\] Encounter plan: spawns from wave .*, walking in for (\d+\.?\d*)s\./;
+const SPAWN_REGEX = /\] Encounter plan: spawns from wave .*, walking in for (\d+\.?\d*)s(?:, standing at (\d+\.?\d*) yards)?\./;
 const ENCOUNTER_SPAWN_TEXT = '] Spawned ';
-const ARRIVE_TEXT = '] Encounter plan: in melee reach after walking in.';
+const ARRIVE_TEXTS = ['] Encounter plan: in melee reach after walking in.', '] Encounter plan: in place after walking in.'];
 const DOWNTIME_START_TEXT = '] Downtime starts (';
 const DOWNTIME_BACK_TEXT = '] Downtime ends (target back: true)';
 const GONE_TEXTS = ['] Died (kill credited: ', '] Encounter plan: despawns from wave '];
@@ -151,6 +153,7 @@ function laneOf(target: MovementTarget, start: number, end: number): TargetLane 
 	let state = (target.upAtStart ? 'up' : null) as LaneState | null;
 	let since = start;
 	let walkIn = 0;
+	let standsAt = 0;
 	const enter = (time: number, next: LaneState | null, nextWalkIn = 0) => {
 		if (state && time > since) spans.push({ start: since, end: time, state, walkIn });
 		state = next;
@@ -161,10 +164,11 @@ function laneOf(target: MovementTarget, start: number, end: number): TargetLane 
 		const spawn = SPAWN_REGEX.exec(log.raw);
 		if (spawn) {
 			const seconds = parseFloat(spawn[1]);
+			standsAt = parseFloat(spawn[2] ?? '0');
 			enter(log.timestamp, seconds > 0 ? 'walking_in' : 'up', seconds);
 		} else if (log.raw.includes(ENCOUNTER_SPAWN_TEXT)) {
 			enter(log.timestamp, 'up');
-		} else if (log.raw.includes(ARRIVE_TEXT)) {
+		} else if (ARRIVE_TEXTS.some(text => log.raw.includes(text))) {
 			if (state === 'walking_in') enter(log.timestamp, 'up');
 		} else if (log.raw.includes(DOWNTIME_START_TEXT)) {
 			// A downtime of a target out of the fight leaves it out. Downtimes can run at once, and only the end
@@ -177,7 +181,7 @@ function laneOf(target: MovementTarget, start: number, end: number): TargetLane 
 		}
 	}
 	enter(end, null);
-	return { index: target.index, name: target.name, spans };
+	return { index: target.index, name: target.name, standsAt, spans };
 }
 
 /** The lane's span at `time`, or undefined while the target is out of the fight. */
@@ -246,6 +250,7 @@ export function buildMovementRun({ player, playerStartYards, logs, duration, dea
 		reach = Math.max(reach, track.startYards);
 		for (const leg of track.legs) reach = Math.max(reach, leg.from, leg.to);
 	}
+	for (const lane of lanes) reach = Math.max(reach, lane.standsAt);
 
 	const casts = player.castLogs.flatMap((log): Array<MovementCast> => {
 		if (!log.actionId || log.actionId.otherId === OtherAction.OtherActionMove) return [];
@@ -326,7 +331,7 @@ export const walkingAt = (run: MovementRun, time: number): boolean => run.walks.
 export const playerTargetAt = (run: MovementRun, time: number): number | null =>
 	run.playerTargets.find(stretch => stretch.start <= time && time < stretch.end)?.index ?? null;
 
-// The share of its walk-in a span walking in has done at `time`, from 0 at the spawn to 1 in melee reach.
+// The share of its walk-in a span walking in has done at `time`, from 0 at the spawn to 1 at its spot.
 const walkInDone = (span: LaneSpan, time: number): number => (span.walkIn > 0 ? Math.min(1, Math.max(0, (time - span.start) / span.walkIn)) : 1);
 
 /** The target drawn in the middle at `time`: the player's, else the first one up, else the first in the fight, else the first of all. */
@@ -340,8 +345,16 @@ export function centerLaneAt(run: MovementRun, time: number): TargetLane | undef
 	);
 }
 
-// Where an add in melee reach is drawn from the target in the middle: on the melee ring.
-const ADD_YARDS = MAX_MELEE_RANGE;
+/** Each track's yards from the target in the middle at `time`. The player is as far from an add with a distance of its own as that add stands. */
+export const yardsAt = (run: MovementRun, time: number, center: TargetLane | undefined): Array<number> =>
+	run.tracks.map(track => (!track.isPet && center?.standsAt) || positionAt(track, time));
+
+// Where a target is drawn from the one in the middle: on the melee ring when both stand equally far from the player,
+// else as far out as the farther of the two stands.
+const spotYards = (lane: TargetLane, center: TargetLane | undefined): number => {
+	const centerStandsAt = center?.standsAt ?? 0;
+	return lane.standsAt === centerStandsAt ? MAX_MELEE_RANGE : Math.max(MAX_MELEE_RANGE, lane.standsAt, centerStandsAt);
+};
 
 export interface FieldTarget {
 	/** The target's place in the run's lanes, which keeps it on one bearing. */
@@ -352,13 +365,15 @@ export interface FieldTarget {
 
 /**
  * The targets in the fight at `time` but the one in the middle, each at a drawn distance from it: the sim gives
- * an add a walk-in time but no position, so one walking in comes in from `run.reach` at an even pace.
+ * an add a walk-in time and a distance from the player but no position, so one walking in comes in from `run.reach` at
+ * an even pace.
  */
 export function fieldTargetsAt(run: MovementRun, time: number, center: TargetLane | undefined): Array<FieldTarget> {
 	return run.lanes.flatMap((lane, index): Array<FieldTarget> => {
 		const span = lane === center ? undefined : laneSpanAt(lane, time);
 		if (!span) return [];
-		const yards = span.state === 'walking_in' ? run.reach - (run.reach - ADD_YARDS) * walkInDone(span, time) : ADD_YARDS;
+		const spot = spotYards(lane, center);
+		const yards = span.state === 'walking_in' ? run.reach - (run.reach - spot) * walkInDone(span, time) : spot;
 		return [{ lane: index, state: span.state, yards }];
 	});
 }

@@ -36,6 +36,7 @@ export const PLAN_ISSUE_KEYS = {
 	tankSwapOverlap: key('tank_swap_overlap'),
 	tankSwapRepeatOverlap: key('tank_swap_repeat_overlap'),
 	negativeWalkIn: key('negative_walk_in'),
+	negativeStandsAt: key('negative_stands_at'),
 	hitChanceOutOfRange: key('hit_chance_out_of_range'),
 	negativeFear: key('negative_fear'),
 } as const;
@@ -166,6 +167,7 @@ export const validatePlan = (plan: EncounterPlan, targetCount: number): PlanIssu
 		else if (wave.adds.length * concurrentCopies(wave) > MAX_WAVE_ADDS) add(ref, 'warning', PLAN_ISSUE_KEYS.waveOverPool);
 		if (wave.executeProportion20 > wave.executeProportion35) add(ref, 'warning', PLAN_ISSUE_KEYS.executeOrder);
 		if (wave.walkIn < 0) add(ref, 'warning', PLAN_ISSUE_KEYS.negativeWalkIn);
+		if (wave.standsAt < 0) add(ref, 'warning', PLAN_ISSUE_KEYS.negativeStandsAt);
 	});
 
 	// Moves have no length in fractions, so two at the same instant are the clash.

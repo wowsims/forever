@@ -276,6 +276,17 @@ describe('EncounterPlanner', () => {
 		expect([wave.holdDebuffs, wave.debuffDelay, wave.debuffJitter]).toEqual([true, 3, 0]);
 	});
 
+	it("saves the yards a wave's adds stand from the player, 0 on a new wave", async () => {
+		const { encounter } = await setup();
+		const dialog = await openPlanner();
+		await add('Add waves', 'Wave');
+		const yards = within(dialog).getByLabelText<HTMLInputElement>('Stands at (yd)');
+		expect(Number(yards.value)).toBe(0);
+		await commit(yards, '30');
+		await clickButton('Save');
+		expect(encounter.getPlan().addWaves[0].standsAt).toBe(30);
+	});
+
 	describe('event bars', () => {
 		// happy-dom has no pointer capture, which a drag needs to start.
 		beforeEach(() => {

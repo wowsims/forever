@@ -136,6 +136,13 @@ describe('validatePlan', () => {
 		expect(keys(plan)).toEqual([`wave0:warning:${PLAN_ISSUE_KEYS.negativeWalkIn}`]);
 	});
 
+	it('warns about a wave that stands at less than 0 yards', () => {
+		const plan = EncounterPlan.create();
+		addEvent(plan, 'wave');
+		plan.addWaves[0].standsAt = -1;
+		expect(keys(plan)).toEqual([`wave0:warning:${PLAN_ISSUE_KEYS.negativeStandsAt}`]);
+	});
+
 	it('reads no end on a spell hit, a strike or an area hit, while a window must end after its start', () => {
 		const plan = EncounterPlan.create();
 		addEvent(plan, 'ability');

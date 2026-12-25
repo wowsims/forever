@@ -17,6 +17,7 @@ import {
 	positionAt,
 	rangeZone,
 	walkingAt,
+	yardsAt,
 } from './movement';
 
 // Lines as sim/core/movement.go prints them, for the player `p` and its pets, and as the plan prints them for each
@@ -283,6 +284,31 @@ describe('the target lanes', () => {
 		expect(fieldTargetsAt(run, 15.5, run.lanes[0]).map(target => target.lane)).toEqual([1]);
 		// The second life's walk-in outlasts the fight, so it is still on its way at the end.
 		expect(fieldTargetsAt(run, 26, run.lanes[0]).map(target => target.yards)).toEqual([(run.reach + MAX_MELEE_RANGE) / 2]);
+	});
+
+	it('keeps a far add its distance from the player, and the player that far from it once it is in the middle', async () => {
+		const run = (await runOf(
+			`
+				[5.00] [Target 2] Encounter plan: spawns from wave Archers, walking in for 4.000s, standing at 30.00 yards.
+				[5.00] [Target 3] Encounter plan: spawns from wave Archers, walking in for 0.000s, standing at 30.00 yards.
+				[9.00] [Target 2] Encounter plan: in place after walking in.
+				[10.00] [p (#1)] Walking from 20.00 to 4.00 yards over 2.000s
+			`,
+			20,
+			30,
+			['Boss', '+Archer 1', '+Archer 2'],
+		))!;
+		const [boss, archer] = run.lanes;
+		expect(run.reach).toBe(30);
+		expect(spansOf(run, '+Archer 1')).toEqual([
+			[5, 9, 'walking_in'],
+			[9, 30, 'up'],
+		]);
+		expect(fieldTargetsAt(run, 15, boss).map(target => target.yards)).toEqual([30, 30]);
+		expect(yardsAt(run, 15, boss)).toEqual([4]);
+		// The boss stands apart from the archer in the middle, and the other archer beside it.
+		expect(fieldTargetsAt(run, 15, archer).map(target => target.yards)).toEqual([30, MAX_MELEE_RANGE]);
+		expect(yardsAt(run, 15, archer)).toEqual([30]);
 	});
 
 	it("brings an encounter's own add in on its spawn and out on its death, each time", async () => {

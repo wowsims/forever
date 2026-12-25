@@ -1324,6 +1324,7 @@
 					"tank_swap_overlap": "Overlaps another tank swap of its target, which stays on its other tank until the last of them ends.",
 					"tank_swap_repeat_overlap": "Repeats before its window ends, so its windows run into each other.",
 					"negative_walk_in": "Walks in for less than 0 seconds, so the sim reads it as 0.",
+					"negative_stands_at": "Stands at less than 0 yards, so the sim reads it as 0.",
 					"hit_chance_out_of_range": "Hits the player outside 0 to 100 %, so the sim reads it as the nearer end.",
 					"negative_fear": "Fears for less than 0 seconds, so the sim reads it as 0."
 				},
@@ -1386,6 +1387,7 @@
 					"spawns_jitter": "Spawns {{at}} ± {{jitter}}",
 					"lives": "Lives {{time}}",
 					"walks_in": "Out of melee reach for {{time}} after each spawn",
+					"stands_at": "Stands {{yards}} yd from you",
 					"kill_share": "Kill share {{percent}} %",
 					"move": "Move",
 					"move_yards": "{{yards}} yd ({{time}})",
@@ -1463,6 +1465,7 @@
 					"debuff_delay": "Debuff delay (s)",
 					"debuff_jitter": "Debuff jitter (s)",
 					"walk_in": "Walks in (s)",
+					"stands_at": "Stands at (yd)",
 					"yards": "Yards",
 					"seconds": "Seconds",
 					"repeat_interval": "Repeat every (s)",
@@ -1502,6 +1505,7 @@
 					"debuff_delay": "Time after each spawn before the adds get the debuffs from the Debuffs panel.",
 					"debuff_jitter": "Random change to the debuff delay, up to this much earlier or later, for each add at each spawn. The debuffs never land before the spawn.",
 					"walk_in": "Time after each spawn during which the adds are out of melee reach, as a tank brings them in from afar. Until then melee swings and melee abilities do not reach them and melee area damage skips them. Ranged attacks and spells reach them.",
+					"stands_at": "How far the adds stand from you, from their spawn on. They stay that far away when you move. Past 5 yards, melee swings and melee abilities do not reach them, melee area damage skips them, and they do not swing at you. 0 puts them at your own distance.",
 					"seconds": "How long the move takes when Yards is 0.",
 					"repeat_interval": "Time between occurrences. 0 runs the event once.",
 					"repeat_count": "Occurrences after the first. 0 repeats until the fight ends.",
@@ -3417,7 +3421,7 @@
 				}
 			},
 			"movement": {
-				"note": "Shows the same single iteration as the timeline. Distances are to the player's target, and each unit has a bearing of its own so the circles stay apart. Targets have no position in the sim, so the others are drawn near the player's target, and an add walking in comes in from the edge.",
+				"note": "Shows the same single iteration as the timeline. Distances are to the player's target, and each unit has a bearing of its own so the circles stay apart. Targets have no position in the sim, so the others are drawn near the player's target, and an add walking in comes in from the edge. An add whose wave sets how far it stands is drawn that many yards out.",
 				"no_walks": "No unit walked in this run, and its one target stayed up.",
 				"field_label": "The player, its pets and the targets around the player's target",
 				"play": "Play",

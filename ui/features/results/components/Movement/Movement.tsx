@@ -20,9 +20,9 @@ import {
 	laneSpanAt,
 	type MovementRun,
 	playerTargetAt,
-	positionAt,
 	rangeZone,
 	walkingAt,
+	yardsAt,
 } from '../../model/movement/movement';
 import type { SimResultData } from '../../model/result_data';
 import { LANE_HEIGHT_EM, paintField, paintStrip, type Palette, readPalette } from './paint';
@@ -79,11 +79,11 @@ const MovementPlayback = ({ run, targetName, active }: MovementPlaybackProps) =>
 		setPlaying(true);
 	};
 
-	const yards = useMemo(() => run.tracks.map(track => positionAt(track, time)), [run, time]);
 	const player = run.tracks[0];
-	const zone = rangeZone(yards[0], run.deadZone);
 	const moving = walkingAt(run, time);
 	const center = centerLaneAt(run, time);
+	const yards = useMemo(() => yardsAt(run, time, center), [run, time, center]);
+	const zone = rangeZone(yards[0], run.deadZone);
 	const centerFaded = center !== undefined && laneSpanAt(center, time)?.state !== 'up';
 	const fieldTargets = useMemo(() => fieldTargetsAt(run, time, center), [run, time, center]);
 	const playerTarget = playerTargetAt(run, time);

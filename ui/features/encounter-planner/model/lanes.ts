@@ -116,6 +116,7 @@ export const defaultEvent = <K extends PlanEventKind>(kind: K): PlanEvent<K> => 
 			debuffDelay: 0,
 			debuffJitter: 0,
 			walkIn: 0,
+			standsAt: 0,
 		},
 		move: { name: '', at: time(start), yards: 5, seconds: 0, repeat: noRepeat() },
 		amp: {

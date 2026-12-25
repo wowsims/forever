@@ -22,7 +22,7 @@ const weave: MovementRun = {
 		{ name: 'Cat', isPet: true, startYards: 12, legs: [walk(0, 12, 4)] },
 	],
 	walks: weaveLegs.map(leg => ({ start: leg.start, end: leg.end })),
-	lanes: [{ index: 0, name: 'Target 1', spans: [{ start: -19, end: 60, state: 'up', walkIn: 0 }] }],
+	lanes: [{ index: 0, name: 'Target 1', standsAt: 0, spans: [{ start: -19, end: 60, state: 'up', walkIn: 0 }] }],
 	playerTargets: [{ start: 0, end: 60, index: 0 }],
 };
 
@@ -33,6 +33,7 @@ const span = (start: number, end: number, state: LaneSpan['state'], walkIn = 0):
 const whelp = (number: number, diesAt: number): TargetLane => ({
 	index: number,
 	name: `Whelps · Onyxian Whelp ${number}`,
+	standsAt: 0,
 	spans: [span(22, 29, 'walking_in', 7), span(29, diesAt, 'up')],
 });
 const airPhase: MovementRun = {
@@ -44,7 +45,7 @@ const airPhase: MovementRun = {
 	tracks: [{ name: 'Player', isPet: false, startYards: 4, legs: [{ start: 35, end: 38, from: 4, to: 4 }] }],
 	walks: [{ start: 35, end: 38 }],
 	lanes: [
-		{ index: 0, name: 'Onyxia', spans: [span(0, 20, 'up'), span(20, 50, 'down'), span(50, 60, 'up')] },
+		{ index: 0, name: 'Onyxia', standsAt: 0, spans: [span(0, 20, 'up'), span(20, 50, 'down'), span(50, 60, 'up')] },
 		whelp(1, 36),
 		whelp(2, 42),
 		whelp(3, 47),

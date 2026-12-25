@@ -4687,6 +4687,9 @@
 										"negative_walk_in": {
 											"type": "string"
 										},
+										"negative_stands_at": {
+											"type": "string"
+										},
 										"hit_chance_out_of_range": {
 											"type": "string"
 										},
@@ -4720,6 +4723,7 @@
 										"tank_swap_overlap",
 										"tank_swap_repeat_overlap",
 										"negative_walk_in",
+										"negative_stands_at",
 										"hit_chance_out_of_range",
 										"negative_fear"
 									]
@@ -4896,6 +4900,9 @@
 										"walks_in": {
 											"type": "string"
 										},
+										"stands_at": {
+											"type": "string"
+										},
 										"kill_share": {
 											"type": "string"
 										},
@@ -4965,6 +4972,7 @@
 										"spawns_jitter",
 										"lives",
 										"walks_in",
+										"stands_at",
 										"kill_share",
 										"move",
 										"move_yards",
@@ -5155,6 +5163,9 @@
 										"walk_in": {
 											"type": "string"
 										},
+										"stands_at": {
+											"type": "string"
+										},
 										"yards": {
 											"type": "string"
 										},
@@ -5257,6 +5268,7 @@
 										"debuff_delay",
 										"debuff_jitter",
 										"walk_in",
+										"stands_at",
 										"yards",
 										"seconds",
 										"repeat_interval",
@@ -5321,6 +5333,9 @@
 										"walk_in": {
 											"type": "string"
 										},
+										"stands_at": {
+											"type": "string"
+										},
 										"seconds": {
 											"type": "string"
 										},
@@ -5377,6 +5392,7 @@
 										"debuff_delay",
 										"debuff_jitter",
 										"walk_in",
+										"stands_at",
 										"seconds",
 										"repeat_interval",
 										"repeat_count",

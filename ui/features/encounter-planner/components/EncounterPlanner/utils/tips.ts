@@ -222,6 +222,7 @@ export const eventTooltip = (
 				spawn,
 				tip('lives', { time: sec(shown.end - shown.start) }),
 				wave.walkIn > 0 ? tip('walks_in', { time: formatSeconds(wave.walkIn) }) : undefined,
+				wave.standsAt > 0 ? tip('stands_at', { yards: wave.standsAt }) : undefined,
 				...every,
 				tip('kill_share', { percent: Number((wave.killShare * 100).toFixed(1)) }),
 			]);
