@@ -139,7 +139,7 @@ Reports:
   Summit and Onyxia's Lair, listed below as report and fight
 - Game build: not recorded
 - Date: 2026-12-10 00:58 UTC to 2026-12-25 02:55 UTC
-- Pull request: #PRNUM
+- Pull request: #1820
 
 Take the Demonology rankings of every encounter in the three raids. Pick 20 warlocks whose gear carries haste rating.
 Each wears Parallax (278671) and nothing else with the stat: 20 haste rating, 2%, in the fight's combatant info. Pick
