@@ -5,10 +5,12 @@ import { resolvePresetEncounter } from '@sim/presets/resolve_encounter';
 import type { PresetEncounter } from '@sim/presets/types';
 import type { Sim } from '@sim/sim';
 import type { IndividualSimHost } from '@sim/sim_host';
+import { batch } from '@sim/state/batch';
 import { keyedOnce } from '@sim/utils/collections';
 import type { ChoiceEntry, ChoiceOption } from '@ui-kit/ChoiceField';
 
 import { fightClock } from './encounter_card';
+import { repairTargetInputs } from './target_inputs';
 
 export interface PickableEncounter {
 	name: string;
@@ -147,6 +149,9 @@ export const loadEncounter = (
 	host: IndividualSimHost<any>,
 	{ encounter, healingModel, myEncounter }: Pick<PickableEncounter, 'encounter' | 'healingModel' | 'myEncounter'>,
 ) => {
-	host.sim.encounter.fromProto({ ...encounter, myEncounter: !!myEncounter });
+	batch(() => {
+		host.sim.encounter.fromProto({ ...encounter, myEncounter: !!myEncounter });
+		repairTargetInputs(host.sim.encounter);
+	});
 	giveTankHealing(host, healingModel);
 };

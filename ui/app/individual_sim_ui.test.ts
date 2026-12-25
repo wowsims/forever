@@ -14,6 +14,12 @@ vi.mock('@sim/state/serialization', async importOriginal => ({
 	...(await importOriginal<typeof import('@sim/state/serialization')>()),
 	applyIndividualSimSettings: apply,
 }));
+const repair = vi.hoisted(() => vi.fn());
+vi.mock('@features/encounter/model/target_inputs', async importOriginal => ({
+	...(await importOriginal<typeof import('@features/encounter/model/target_inputs')>()),
+	repairTargetInputs: repair,
+}));
+
 const dummies = vi.hoisted(() => vi.fn());
 vi.mock('@features/encounter/model/target_dummies', async importOriginal => ({
 	...(await importOriginal<typeof import('@features/encounter/model/target_dummies')>()),
@@ -21,6 +27,7 @@ vi.mock('@features/encounter/model/target_dummies', async importOriginal => ({
 }));
 
 const context = { player: {}, sim: {} };
+const encounter = {};
 const player = {};
 // The host as its constructor leaves it, for the fields `fromProto` reads.
 const hostFor = (simDisabled: boolean) =>
@@ -28,7 +35,7 @@ const hostFor = (simDisabled: boolean) =>
 		simDisabled,
 		serializationContext: () => context,
 		player,
-		sim: {},
+		sim: { encounter },
 	}) as SimHostObject<any>;
 const settings = IndividualSimSettings.create();
 const ALL = getEnumValues<SimSettingCategories>(SimSettingCategories);
@@ -36,6 +43,7 @@ const ALL_BUT_ENCOUNTER = ALL.filter(category => category !== SimSettingCategori
 
 beforeEach(() => {
 	apply.mockClear();
+	repair.mockClear();
 	dummies.mockClear();
 });
 
@@ -65,6 +73,7 @@ describe('a gear planner', () => {
 	it('loads the rest of an import that also holds the encounter', () => {
 		planner.fromProto(settings, [SimSettingCategories.Encounter, SimSettingCategories.Gear]);
 		expect(apply).toHaveBeenCalledWith(context, settings, [SimSettingCategories.Gear]);
+		expect(repair).not.toHaveBeenCalled();
 	});
 
 	it.each([undefined, []])('loads every category but the encounter when given %j', categories => {
@@ -83,6 +92,12 @@ describe('a page that sims', () => {
 	])('loads, from the categories %j, %j', (categories, loaded) => {
 		page.fromProto(settings, categories);
 		expect(apply).toHaveBeenCalledWith(context, settings, loaded);
+		expect(repair).toHaveBeenCalledExactlyOnceWith(encounter);
+	});
+
+	it('repairs the target inputs only after a load that holds the encounter', () => {
+		page.fromProto(settings, [SimSettingCategories.Gear]);
+		expect(repair).not.toHaveBeenCalled();
 	});
 });
 
