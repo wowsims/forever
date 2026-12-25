@@ -642,6 +642,48 @@ func TestRagehammerEnrageRaisesAttackPowerAndMeleeSpeed(t *testing.T) {
 	}
 }
 
+// Quel'Shalla, the Perfect Darkness 276786 procs 1309318 on its own hand's hits, the off hand included. The buff's
+// attack power against Demons comes on top of its attack power against any target.
+func TestQuelShallaRaisesAttackPowerFurtherAgainstDemons(t *testing.T) {
+	row := spelldata.MustFind(1309318)
+	attackPower := row.FirstAura(dbcenums.A_MOD_ATTACK_POWER).Average()
+	againstDemons := row.FirstAura(dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS).Average()
+	if attackPower <= 0 || againstDemons <= 0 {
+		t.Fatal("1309318 states no attack power, or none against a creature type")
+	}
+	for _, tc := range []struct {
+		mobType proto.MobType
+		want    stats.Stats
+	}{
+		{proto.MobType_MobTypeDemon, stats.Stats{stats.AttackPower: againstDemons}},
+		{proto.MobType_MobTypeUndead, stats.Stats{}},
+	} {
+		inOffHand := func(player *proto.Player) { player.Equipment.Items = weaponSlots(810, 276786) }
+		sim, character := procWeaponWearer(t, 276786, "Quel'Shalla, the Perfect Darkness", &proto.Target{Name: "target", Level: 60, MobType: tc.mobType}, 0, 0, inOffHand)
+		proc := character.GetAura("Quel'Shalla, the Perfect Darkness")
+		buff := character.GetAuraByID(core.ActionID{SpellID: 1309318})
+		if proc == nil || proc.Dpm == nil || buff == nil {
+			t.Fatal("276786 registers no buff or no proc on a procs per minute rate")
+		}
+		*proc.Dpm = *character.NewFixedProcChanceManager(1, core.ProcMaskMeleeOH)
+		before := character.GetStats()
+		dealHit(t, sim, character, meleeSwing(&character.Unit))
+		if buff.IsActive() {
+			t.Error("a main-hand swing procs the off hand's weapon")
+		}
+		dealHit(t, sim, character, &core.Spell{ProcMask: core.ProcMaskMeleeOHAuto, SpellSchool: core.SpellSchoolPhysical, Unit: &character.Unit})
+		if !buff.IsActive() || buff.Duration != row.Duration() {
+			t.Fatalf("an off-hand swing left the buff up %v for %v, want it up for the row's %v", buff.IsActive(), buff.Duration, row.Duration())
+		}
+		if got := gained(character, before, stats.AttackPower); !statNear(got, attackPower) {
+			t.Errorf("the buff adds %v attack power, want the row's %v", got, attackPower)
+		}
+		if got := bonusAgainstTarget(character); got != tc.want {
+			t.Errorf("against %v the buff adds %v more, want %v", tc.mobType, got, tc.want)
+		}
+	}
+}
+
 // Hand of Edward the Odd 2243 procs Focus 18803. Focus makes the next spell with a cast time instant,
 // on its whole global cooldown. An instant leaves it up.
 func TestHandOfEdwardTheOddMakesTheNextCastInstant(t *testing.T) {

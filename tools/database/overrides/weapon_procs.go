@@ -1661,6 +1661,13 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "High Elf's Recurve: no proc row; a log fit not yet validated (EV-0325)",
 		Source:  "observed",
 	},
+	{
+		ItemID:  276786,
+		SpellID: 1309318,
+		PPM:     2, // TODO: Count more wearers.
+		Reason:  "Quel'Shalla, the Perfect Darkness: no proc row; a log fit not yet validated (EV-0338)",
+		Source:  "observed",
+	},
 	// TODO: The rates below are vanilla and TBC carry-overs, simulator assumptions or old community tests, and
 	// none has been measured on this server. Replace each with a measured rate, its Source the id of a
 	// docs/evidence file, when logs exist.

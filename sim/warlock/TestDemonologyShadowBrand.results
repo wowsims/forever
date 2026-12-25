@@ -1355,6 +1355,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-Quel'Shalla,thePerfectDarkness-276786"
+ value: {
+  dps: 1044.46563
+  tps: 869.40442
+  dtps: 10.22979
+ }
+}
+dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
   dps: 1177.86101

@@ -1213,6 +1213,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFrost-AllItems-Quel'Shalla,thePerfectDarkness-276786"
+ value: {
+  dps: 819.17053
+  tps: 757.83459
+ }
+}
+dps_results: {
  key: "TestFrost-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
   dps: 883.56889

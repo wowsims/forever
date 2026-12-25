@@ -2107,6 +2107,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtection-AllItems-Quel'Shalla,thePerfectDarkness-276786"
+ value: {
+  dps: 383.80384
+  tps: 1216.9179
+  dtps: 337.04979
+  hps: 32.94433
+ }
+}
+dps_results: {
  key: "TestProtection-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
   dps: 371.30407
