@@ -1152,6 +1152,7 @@
 				"title": "Miscellaneous"
 			},
 			"overwritten_tooltip": "{{stats}} overwritten by {{name}}",
+			"covered_by": "covered by {{name}}",
 			"elixirs_and_scrolls": "Flask, Elixirs, & Scrolls",
 			"add_consumable": "Add a consumable",
 			"slots": {

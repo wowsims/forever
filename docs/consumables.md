@@ -547,9 +547,14 @@ A pick another overwrites carries a corner badge (`overwrittenTooltips` in
 `ui/features/settings/model/consumables.ts`). Its tooltip has one line per pick or raid buff that outbids it. Each
 line names the stats the pick loses there by the character stats panel's labels, with the three crit percents as
 one Crit (`lostTo`). A pick that adds nothing is dimmed as well. One that keeps some of what it grants shows the
-badge on a lit swatch. The player can clear either. The list of a stat leaves out what the raid buffs and the
-picks of other stats already cover (`coveredByBuffs`). Where that would leave the list empty, it shows every option
-with what overwrites it (`categoryOptions`).
+badge on a lit swatch. The player can clear either.
+
+A player sees what does not stack before picking it. The list of a stat names under each option what the raid buffs
+and the picks of other stats overwrite of it (`besideOtherPicks`): "Agility overwritten by Elixir of the Mongoose". The
+options that would add nothing are dimmed and go last (`categoryOptions`), and each can still be picked. The pick an
+option would replace is not named. Of two that give the same amount the one already picked is named, though once the
+other is picked too the badge can go to either. An empty field whose stat is given already says so: "Agility covered by Elixir of the
+Mongoose".
 
 An elixir or scroll pick reads as the sim counts it (R-0054):
 
