@@ -1,8 +1,6 @@
 package druid
 
 import (
-	"time"
-
 	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
@@ -116,15 +114,13 @@ func init() {
 	// Beasts, this duration is extended by an additional 2 sec.
 	//
 	// The hit debuff is part of Insect Swarm and lasts as much longer as the dot.
-	// TODO: Ingame test needed -- whether the extension has a cap. The tooltip states none.
+	// The dot has at most its full duration left after a crit, with what Nature's Splendor adds (EV-0306).
+	// TODO: Ingame test needed -- whether the 4 sec of Grovekeeper Eclipse's 5 piece count toward that too; the sim
+	// lets them.
 	core.NewItemEffect(278460, func(agent core.Agent) {
 		druid := agent.(DruidAgent).GetDruid()
 		row := spelldata.MustFind(1307400)
-		base, extra := row.EffectN(1).TimeValue(), row.EffectN(2).TimeValue()
-		beasts := druid.RegisterVersus(core.ActionID{ItemID: 278460}, proto.VersusEffectKind_VersusEffectKindEffect, core.VersusBonus{
-			VersusTargets: core.VersusTargets{MobTypes: []proto.MobType{proto.MobType_MobTypeBeast}},
-			Multiplier:    float64(base+extra) / float64(base),
-		})
+		extension := shared.ExtensionVersus(&druid.Character, 278460, row, proto.MobType_MobTypeBeast)
 
 		var swarms []*core.Spell
 		druid.OnSpellRegistered(func(spell *core.Spell) {
@@ -133,17 +129,17 @@ func init() {
 			}
 		})
 
-		trigger := spelldata.ProcTrigger(&druid.Character, row, func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			extension := time.Duration(float64(base) * beasts.Against(result.Target))
+		trigger := spelldata.ProcTrigger(&druid.Character, row, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
+			longer := extension(result.Target)
 			for _, swarm := range swarms {
 				dot := swarm.Dot(result.Target)
 				if !dot.IsActive() {
 					continue
 				}
-				dot.ExtendExpiry(extension)
+				dot.ExtendExpiry(sim, longer, dot.Duration)
 				for _, debuffs := range swarm.RelatedAuraArrays {
 					if debuff := debuffs.Get(result.Target); debuff.IsActive() {
-						debuff.UpdateExpires(debuff.ExpiresAt() + extension)
+						debuff.UpdateExpires(max(debuff.ExpiresAt(), dot.ExpiresAt()))
 					}
 				}
 			}
@@ -152,5 +148,27 @@ func init() {
 			return spellData.Wrath.Contains(spell)
 		}
 		druid.ItemSwap.RegisterProc(278460, druid.MakeProcTriggerAura(trigger))
+	})
+
+	// Idol of Primal Attraction
+	// https://www.wowhead.com/forever/item=278969/idol-of-primal-attraction
+	//
+	// Shred damage extends the duration of your Rake on the target by 1 sec. Against Demons, this duration is
+	// extended by an additional 2 sec.
+	//
+	// Every Shred with damage extends the Rake (EV-0331), which has at most its full duration left after one.
+	core.NewItemEffect(278969, func(agent core.Agent) {
+		druid := agent.(DruidAgent).GetDruid()
+		row := spelldata.MustFind(1309062)
+		extension := shared.ExtensionVersus(&druid.Character, 278969, row, proto.MobType_MobTypeDemon)
+
+		trigger := spelldata.ProcTrigger(&druid.Character, row, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
+			rake := druid.Rake.Dot(result.Target)
+			rake.ExtendExpiry(sim, extension(result.Target), rake.Duration)
+		})
+		trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+			return spellData.Shred.Contains(spell)
+		}
+		druid.ItemSwap.RegisterProc(278969, druid.MakeProcTriggerAura(trigger))
 	})
 }

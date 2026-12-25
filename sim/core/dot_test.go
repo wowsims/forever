@@ -206,13 +206,18 @@ func TestChanneledTicksKeepTheTicksTheChannelStartedWith(t *testing.T) {
 	}
 }
 
-func TestDotTickCountKeepsTheTicksDoneOnExtend(t *testing.T) {
+// A started test whose spell is a five-tick dot, and that dot on the target.
+func newFakeDotTest() (*channelTest, *Dot) {
 	ct := newChannelTest(func(_ *channelTest, char *Character) *Spell {
 		return char.RegisterSpell(fakeWarlockDot(910301, "Dot", ClassFlags{}, 0))
 	})
 	ct.start()
+	return ct, ct.spell.Dot(ct.fw.CurrentTarget)
+}
+
+func TestDotTickCountKeepsTheTicksDoneOnExtend(t *testing.T) {
+	ct, dot := newFakeDotTest()
 	ct.spell.Cast(ct.sim, ct.fw.CurrentTarget)
-	dot := ct.spell.Dot(ct.fw.CurrentTarget)
 
 	ct.runUntil(3 * time.Second)
 	dot.DurationExtend(ct.sim, 2*time.Second)
@@ -225,10 +230,17 @@ func TestDotTickCountKeepsTheTicksDoneOnExtend(t *testing.T) {
 	}
 }
 
-// Extensions shorter than a tick leave the ticks where they were and add up to the ticks they make room for.
+// Extensions shorter than a tick leave the tick timer alone, and an end between two ticks deals a whole tick.
 func TestDotExtendExpiryKeepsTheTickTimer(t *testing.T) {
+	var damage []float64
 	ct := newChannelTest(func(_ *channelTest, char *Character) *Spell {
-		return char.RegisterSpell(fakeWarlockDot(910301, "Dot", ClassFlags{}, 0))
+		config := fakeWarlockDot(910301, "Dot", ClassFlags{}, 0)
+		tick := config.Dot.OnTick
+		config.Dot.OnTick = func(sim *Simulation, target *Unit, dot *Dot) {
+			damage = append(damage, dot.SnapshotBaseDamage)
+			tick(sim, target, dot)
+		}
+		return char.RegisterSpell(config)
 	})
 	ct.start()
 	ct.spell.Cast(ct.sim, ct.fw.CurrentTarget)
@@ -237,28 +249,84 @@ func TestDotExtendExpiryKeepsTheTickTimer(t *testing.T) {
 
 	ct.runUntil(period + period/2)
 	next := dot.NextTickAt()
-	dot.ExtendExpiry(period * 3 / 4)
-	if dot.NextTickAt() != next || dot.ExpiresAt() != end+period*3/4 || dot.RemainingTicks() != ticks-1 {
-		t.Fatalf("after three quarters of a tick more: next tick %v, end %v, %d ticks left, want %v, %v, %d",
-			dot.NextTickAt(), dot.ExpiresAt(), dot.RemainingTicks(), next, end+period*3/4, ticks-1)
-	}
-	dot.ExtendExpiry(period * 3 / 4)
-	if dot.RemainingTicks() != ticks {
-		t.Fatalf("after one and a half ticks more %d ticks are left, want %d", dot.RemainingTicks(), ticks)
+	// Three quarters of a tick more leave room for a short tick, three quarters again for a whole and a short one.
+	for i, left := range []int32{ticks, ticks + 1} {
+		end += period * 3 / 4
+		dot.ExtendExpiry(ct.sim, period*3/4, time.Hour)
+		if dot.NextTickAt() != next || dot.ExpiresAt() != end || dot.RemainingTicks() != left {
+			t.Fatalf("after extension %d: next tick %v, end %v, %d ticks left, want %v, %v, %d",
+				i+1, dot.NextTickAt(), dot.ExpiresAt(), dot.RemainingTicks(), next, end, left)
+		}
 	}
 
-	ct.runUntil(end + period*3/2 - time.Millisecond)
-	if !dot.IsActive() || dot.TickCount() != ticks+1 || dot.RemainingTicks() != 0 {
-		t.Errorf("just before the moved end the dot is up %v after %d ticks with %d left, want up after %d with none",
+	ct.runUntil(end - time.Millisecond)
+	if got := dot.NextTickAt(); got != end {
+		t.Errorf("the short tick is due at %v, want the moved end %v", got, end)
+	}
+	if !dot.IsActive() || dot.TickCount() != ticks+1 || dot.RemainingTicks() != 1 {
+		t.Errorf("just before the moved end the dot is up %v after %d ticks with %d left, want up after %d with one",
 			dot.IsActive(), dot.TickCount(), dot.RemainingTicks(), ticks+1)
 	}
-	ct.runUntil(end + period*3/2 + SpellBatchWindow)
-	if dot.IsActive() {
-		t.Error("the dot is up past its moved end")
+	ct.runUntil(end + SpellBatchWindow)
+	if dot.IsActive() || dot.TickCount() != ticks+2 || damage[len(damage)-1] != damage[0] {
+		t.Errorf("past the moved end the dot is up %v after %d ticks, the last for %v, want down after %d, each for %v",
+			dot.IsActive(), dot.TickCount(), damage[len(damage)-1], ticks+2, damage[0])
 	}
-	dot.ExtendExpiry(period)
+	dot.ExtendExpiry(ct.sim, period, time.Hour)
 	if dot.IsActive() {
 		t.Error("an extension put an ended dot back up")
+	}
+}
+
+// A dot dropped as the fight starts has dealt nothing.
+func TestDotDroppedAtZeroDealsNoTick(t *testing.T) {
+	ct, dot := newFakeDotTest()
+	dot.Apply(ct.sim)
+	dot.Deactivate(ct.sim)
+	if ct.sim.CurrentTime != 0 || dot.TickCount() != 0 {
+		t.Errorf("a dot dropped at %v dealt %d ticks, want none at 0", ct.sim.CurrentTime, dot.TickCount())
+	}
+}
+
+// An extension leaves at most the longest duration it is given, which also cuts a dot with more than that left.
+func TestDotExtendExpiryLeavesAtMostTheLongest(t *testing.T) {
+	ct, dot := newFakeDotTest()
+	ct.spell.Cast(ct.sim, ct.fw.CurrentTarget)
+	period, full := dot.TickPeriod(), dot.Duration
+
+	at := period / 4
+	ct.runUntil(at)
+	dot.ExtendExpiry(ct.sim, period, full)
+	if got := dot.ExpiresAt(); got != at+full {
+		t.Fatalf("an extension past the full duration ends the dot at %v, want %v", got, at+full)
+	}
+	longest := period + period/2
+	dot.ExtendExpiry(ct.sim, period, longest)
+	if got := dot.ExpiresAt(); got != at+longest {
+		t.Fatalf("an extension with %v as the longest ends the dot at %v, want %v", longest, got, at+longest)
+	}
+	ct.runUntil(at + longest + SpellBatchWindow)
+	if dot.IsActive() || dot.TickCount() != 2 {
+		t.Errorf("past the cut end the dot is up %v after %d ticks, want down after 2", dot.IsActive(), dot.TickCount())
+	}
+}
+
+// A dot refreshed or dropped before its moved end deals no short tick, and the next one ends on a tick.
+func TestDotEndedBeforeItsMovedEndDealsNoShortTick(t *testing.T) {
+	ct, dot := newFakeDotTest()
+	ct.spell.Cast(ct.sim, ct.fw.CurrentTarget)
+	ticks, period := dot.RemainingTicks(), dot.TickPeriod()
+
+	ct.runUntil(period + period/2)
+	dot.ExtendExpiry(ct.sim, period/4, time.Hour)
+	dot.Deactivate(ct.sim)
+	if got := dot.TickCount(); got != 1 {
+		t.Fatalf("a dot dropped before its moved end dealt %d ticks, want 1", got)
+	}
+	dot.Apply(ct.sim)
+	ct.runUntil(dot.ExpiresAt() + SpellBatchWindow)
+	if got := dot.TickCount(); got != ticks {
+		t.Errorf("the next application dealt %d ticks, want %d", got, ticks)
 	}
 }
 

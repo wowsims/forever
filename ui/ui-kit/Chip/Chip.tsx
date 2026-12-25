@@ -23,7 +23,8 @@ export interface ChipProps {
 	as?: ElementType;
 	nameAs?: ElementType;
 	rootProps?: Record<string, unknown>;
-	nameProps?: Record<string, unknown>;
+	/** Props for the name element, whose `className` joins the name's own. */
+	nameProps?: Record<string, unknown> & { className?: string };
 	confirmDelete?: boolean;
 }
 
@@ -59,12 +60,12 @@ export const Chip = ({
 			data-disabled={disabled ? '' : undefined}
 			{...rootProps}>
 			<Name
-				className="ui-chip-name"
 				data-testid={nameTestId}
 				onClick={onSelect}
 				{...(Name === 'button' ? { type: 'button' } : {})}
 				{...tooltipAnchorProps(tooltip ? chipTooltipId : undefined, tooltip)}
-				{...nameProps}>
+				{...nameProps}
+				className={clsx('ui-chip-name', nameProps?.className)}>
 				{label}
 			</Name>
 			{onDelete && !confirmDelete && (

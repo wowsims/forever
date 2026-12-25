@@ -64,6 +64,7 @@ export interface PresetItemSwap extends PresetBase {
 
 export interface PresetEncounter extends PresetBase {
 	encounter?: EncounterProto;
+	presetPath?: string;
 	healingModel?: HealingModel;
 	tanks?: UnitReference[];
 	targetDummies?: number;

@@ -4,6 +4,7 @@
 import {
 	Class,
 	ConsumableType,
+	ConsumesSpec,
 	HandType,
 	ItemSlot,
 	MobType,
@@ -21,8 +22,10 @@ import { UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 
 import type { StoreField } from '../hooks/useStoreField';
 import type { Player, SpecConfigData } from '../player/player';
+import type { Database } from '../proto/database';
 import type { EquippedItem } from '../proto/equipped_item';
-import { Stats, type StatSets, type UnitStat, unitStatsOf } from '../proto/stats';
+import type { Gear } from '../proto/gear';
+import { EVERY_SPEC_STATS, pseudoStatArrayOf, statArrayOf, Stats, type StatSets, type UnitStat, unitStatsOf } from '../proto/stats';
 import { targetMobType } from '../proto/target';
 import { memoLast } from '../utils/misc';
 
@@ -132,6 +135,21 @@ export function handTakesImbue(consumable: Consumable, item: Item | undefined): 
 	return maskAllows(consumable.weaponSubclassMask, clientWeaponSubclass(item)) && maskAllows(consumable.weaponInventoryTypeMask, clientInventoryType(item));
 }
 
+/** The consumables without the main set's imbues that the weapon in their hand does not take, which the sim ignores. */
+export function withoutUnfitImbues(consumes: ConsumesSpec, gear: Gear, db: Database): ConsumesSpec {
+	const fitting = (imbueId: number, hand: ItemSlot) => {
+		const imbue = db.getConsumable(imbueId);
+		return imbue && handTakesImbue(imbue, gear.getEquippedItem(hand)?.item) ? imbueId : 0;
+	};
+	return {
+		...consumes,
+		mhImbueId: fitting(consumes.mhImbueId, ItemSlot.ItemSlotMainHand),
+		ohImbueId: fitting(consumes.ohImbueId, ItemSlot.ItemSlotOffHand),
+		mhWeaponImbueId: fitting(consumes.mhWeaponImbueId, ItemSlot.ItemSlotMainHand),
+		ohWeaponImbueId: fitting(consumes.ohWeaponImbueId, ItemSlot.ItemSlotOffHand),
+	};
+}
+
 // The stats a spec weighs consumables by.
 export function consumableStatsOf(specConfig: Pick<SpecConfigData<any>, 'epStats' | 'consumableStats'>): Set<Stat> {
 	const stats = new Set([...(specConfig.consumableStats ?? []), ...specConfig.epStats]);
@@ -164,16 +182,16 @@ type EnchantRelevanceSpec = Pick<SpecConfigData<any>, 'epStats' | 'epPseudoStats
 const enchantRelevanceCache = new WeakMap<EnchantRelevanceSpec, StatSets>();
 
 // Whether an enchant counts under the consumables' rule on the stats the spec weighs. Enchants are weighed by the
-// spec's EP stats alone, not by its consumableStats.
+// spec's EP stats and EVERY_SPEC_STATS, not by its consumableStats.
 export function isEnchantRelevantFor(enchant: Enchant, specConfig: EnchantRelevanceSpec): boolean {
-	const grantedStats: Stat[] = enchant.stats.flatMap((value, stat) => (value ? [stat] : []));
+	const grantedStats: Stat[] = statArrayOf(enchant.unitStats).flatMap((value, stat) => (value ? [stat] : []));
 	if (enchant.weaponDamage) grantedStats.push(Stat.StatPhysicalDamage);
-	const grantedPseudoStats: PseudoStat[] = enchant.pseudoStats.flatMap((value, pseudoStat) => (value ? [pseudoStat] : []));
+	const grantedPseudoStats: PseudoStat[] = pseudoStatArrayOf(enchant.unitStats).flatMap((value, pseudoStat) => (value ? [pseudoStat] : []));
 	if (!grantedStats.length && !grantedPseudoStats.length) return true;
 
 	let relevant = enchantRelevanceCache.get(specConfig);
 	if (!relevant) {
-		relevant = { stats: consumableStatsOf({ epStats: specConfig.epStats }), pseudoStats: consumablePseudoStatsOf(specConfig) };
+		relevant = { stats: consumableStatsOf({ epStats: [...specConfig.epStats, ...EVERY_SPEC_STATS] }), pseudoStats: consumablePseudoStatsOf(specConfig) };
 		enchantRelevanceCache.set(specConfig, relevant);
 	}
 	const { stats, pseudoStats } = relevant;
@@ -188,7 +206,7 @@ interface ConsumableFacts {
 }
 
 const statsWith = (consumable: Consumable, conditional: ReadonlyArray<MobTypeStats | ZoneStats>): Stats =>
-	conditional.reduce((sum, { stats }) => sum.add(Stats.fromMap(stats)), new Stats(consumable.stats, consumable.pseudoStats));
+	conditional.reduce((sum, { unitStats }) => sum.add(Stats.fromProto(unitStats)), Stats.fromProto(consumable.unitStats));
 
 // What relevance reads off a consumable and its spell effects, worked out once per consumable. A stat
 // the consumable grants only against some mob types or in some zones counts as granted.
@@ -196,12 +214,11 @@ const factsCache = new WeakMap<Consumable, ConsumableFacts>();
 const factsOf = (consumable: Consumable, db: SpellEffectSource): ConsumableFacts => {
 	const cached = factsCache.get(consumable);
 	if (cached?.db === db) return cached;
+	const granted = statsWith(consumable, [...consumable.mobTypeStats, ...consumable.zoneStats]).toProto();
 	const facts = {
 		db,
-		grantedStats: statsWith(consumable, [...consumable.mobTypeStats, ...consumable.zoneStats])
-			.asProtoArray()
-			.flatMap((value, stat) => (value > 0 ? [stat as Stat] : [])),
-		grantedPseudoStats: consumable.pseudoStats.flatMap((value, pseudoStat) => (value > 0 ? [pseudoStat as PseudoStat] : [])),
+		grantedStats: granted.stats.flatMap((value, stat) => (value > 0 ? [stat as Stat] : [])),
+		grantedPseudoStats: granted.pseudoStats.flatMap((value, pseudoStat) => (value > 0 ? [pseudoStat as PseudoStat] : [])),
 		restores: consumable.effectIds.flatMap(effectId => {
 			const miscValue = db.getSpellEffect(effectId)?.miscValue0;
 			return miscValue?.oneofKind === 'resourceType' ? [miscValue.resourceType] : [];
@@ -241,12 +258,13 @@ export function consumableAllowed(consumable: Consumable, user: ConsumableUser):
 	return !consumable.raceAllowlist.length || consumable.raceAllowlist.includes(user.getRace());
 }
 
-// Whether the consumable does something for these stats: a stat among them, a percent among them, a
-// resource they use, or, for a consumable that grants none of these, an effect of another kind.
+// Whether the consumable does something for these stats: damage to enemies, a stat among them, a percent
+// among them, a resource they use, or, for a consumable that grants none of these, an effect of another kind.
 function isConsumableRelevant(consumable: Consumable, db: SpellEffectSource, stats: Set<Stat>, pseudoStats: Set<PseudoStat>): boolean {
 	const { grantedStats, grantedPseudoStats, restores } = factsOf(consumable, db);
 	if (
 		consumable.buffsMainStat ||
+		consumable.damages ||
 		grantedStats.some(stat => stats.has(stat)) ||
 		grantedPseudoStats.some(pseudoStat => pseudoStats.has(pseudoStat)) ||
 		restores.some(resource => restoresForSpec(resource, stats))
@@ -350,7 +368,7 @@ export function orderedByEp<T>(
 				...consumable.zoneStats.filter(({ zoneIds }) => zoneIds.includes(zoneId)),
 			];
 			const stats = statsWith(consumable, conditional);
-			const grants = stats.asProtoArray().some(value => value > 0) || consumable.pseudoStats.some(value => value > 0);
+			const grants = stats.asProtoArray().some(value => value > 0) || stats.toProto().pseudoStats.some(value => value > 0);
 			return { item, consumable, grants, ep: grants ? stats.computeEP(weights, epChannels) : 0 };
 		})
 		.sort(

@@ -1,6 +1,7 @@
 import { Class, Spec } from '@generated/proto/common';
 
 import { CURRENT_PHASE, getSpecSitePath, LaunchStatus } from '../../constants/other';
+import { wowheadIconUrl } from '../../proto/wowhead';
 import { isSpecDualWieldCapable } from '../classes/capabilities';
 import { IconSize } from '../player_class';
 import { PlayerSpec, SimStatus } from '../player_spec';
@@ -39,7 +40,7 @@ export class ElementalShaman extends PlayerSpec<Spec.SpecElementalShaman> {
 	readonly launch = ElementalShaman.launch;
 
 	static getIcon = (size: IconSize): string => {
-		return `https://wow.zamimg.com/images/wow/icons/${size}/spell_nature_lightning.jpg`;
+		return wowheadIconUrl('spell_nature_lightning', size);
 	};
 
 	getIcon = (size: IconSize): string => {
@@ -81,7 +82,7 @@ export class EnhancementShaman extends PlayerSpec<Spec.SpecEnhancementShaman> {
 	readonly launch = EnhancementShaman.launch;
 
 	static getIcon = (size: IconSize): string => {
-		return `https://wow.zamimg.com/images/wow/icons/${size}/spell_nature_lightningshield.jpg`;
+		return wowheadIconUrl('spell_nature_lightningshield', size);
 	};
 
 	getIcon = (size: IconSize): string => {
@@ -124,7 +125,7 @@ export class RestorationShaman extends PlayerSpec<Spec.SpecRestorationShaman> {
 	readonly launch = RestorationShaman.launch;
 
 	static getIcon = (size: IconSize): string => {
-		return `https://wow.zamimg.com/images/wow/icons/${size}/spell_nature_magicimmunity.jpg`;
+		return wowheadIconUrl('spell_nature_magicimmunity', size);
 	};
 
 	getIcon = (size: IconSize): string => {

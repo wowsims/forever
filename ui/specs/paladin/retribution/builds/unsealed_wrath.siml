@@ -1,7 +1,7 @@
 siml 1
 spec retribution_paladin
 talents "050050002-503-05233011201301351"
-use "../gear_sets/default.gear.siml"
+use "../gear_sets/p1_unsealed_wrath.gear.siml"
 use "../buffs.siml"
 
 settings:
@@ -17,7 +17,7 @@ consumables:
   flask flask_of_supreme_power
   food lobster_stew
   conjured demonic_rune
-  mh_imbue shadow_oil
+  mh_imbue elemental_sharpening_stone
   explosive holy_hand_grenade_of_alterac
   extra r_o_i_d_s,
       goblin_sapper_charge,

@@ -17,6 +17,7 @@ import (
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/tools/database/dbc"
+	"github.com/wowsims/forever/tools/database/overrides"
 	"github.com/wowsims/forever/tools/tooltip"
 )
 
@@ -65,6 +66,7 @@ func ScanRawItemData(rows *sql.Rows) (dbc.Item, error) {
 		&raw.ItemSubClass,
 		&raw.NameDescription,
 		&raw.LimitCategory,
+		&raw.LimitQuantity,
 		&raw.Bonding,
 		&maxCount,
 		&raw.Flavor,
@@ -142,6 +144,7 @@ func LoadAndWriteRawItems(dbHelper *DBHelper, filter string, inputsDir string) (
 			 i.SubClassID,
 			 COALESCE(ind.Description_lang, ''),
 			s.LimitCategory,
+			COALESCE(lc.Quantity, 0) as LimitQuantity,
 			s.Bonding,
 			COALESCE(s.MaxCount, 0) as MaxCount,
 			COALESCE(s.Description_lang, '') as Flavor
@@ -154,6 +157,7 @@ func LoadAndWriteRawItems(dbHelper *DBHelper, filter string, inputsDir string) (
 		LEFT JOIN ItemSet itemset ON s.ItemSet = itemset.ID
 		LEFT JOIN ItemArmorQuality iaq ON s.ItemLevel = iaq.ID
 		LEFT JOIN ItemNameDescription as ind ON s.ItemNameDescriptionID = ind.ID
+		LEFT JOIN ItemLimitCategory lc ON s.LimitCategory = lc.ID
 		JOIN ItemArmorTotal at ON s.ItemLevel = at.ItemLevel
 		`
 
@@ -179,12 +183,36 @@ func LoadAndWriteRawItems(dbHelper *DBHelper, filter string, inputsDir string) (
 	if err := applyCreatorClassMasks(dbHelper, items, func(item *dbc.Item) (int, *int) { return item.Id, &item.ClassMask }); err != nil {
 		return nil, err
 	}
+	if err := applyLimitQuantityOverrides(items); err != nil {
+		return nil, err
+	}
 	json, _ := json.Marshal(items)
 	if err := dbc.WriteGzipFile(fmt.Sprintf("%s/dbc/items.json", inputsDir), json); err != nil {
 		panic(fmt.Sprintf("Error loading DBC data %v", err))
 	}
 
 	return items, nil
+}
+
+// Raises each item's limit quantity to its category's override, and refuses an override the game files already meet or
+// no item carries.
+func applyLimitQuantityOverrides(items []dbc.Item) error {
+	unseen := maps.Clone(overrides.LimitCategoryQuantities)
+	for i := range items {
+		quantity, ok := overrides.LimitCategoryQuantities[items[i].LimitCategory]
+		if !ok {
+			continue
+		}
+		delete(unseen, items[i].LimitCategory)
+		if items[i].LimitQuantity >= quantity {
+			return fmt.Errorf("limit category %d: the game files allow %d, so the override of %d is stale", items[i].LimitCategory, items[i].LimitQuantity, quantity)
+		}
+		items[i].LimitQuantity = quantity
+	}
+	for category := range unseen {
+		return fmt.Errorf("limit category %d: no item carries it, so its override is stale", category)
+	}
+	return nil
 }
 
 // The class mask of each soulbound item the game files leave open to every class while only class
@@ -431,7 +459,7 @@ func ScanEnchantsTable(rows *sql.Rows) (dbc.Enchant, error) {
 			if err != nil {
 				return raw, fmt.Errorf("parsing recipe items for enchant %d (%s): %w", raw.EffectId, recipeItemIds, err)
 			}
-			raw.RecipeItemIds = append(raw.RecipeItemIds, id)
+			raw.RecipeItemIds = append(raw.RecipeItemIds, int32(id))
 		}
 		slices.Sort(raw.RecipeItemIds)
 	}
@@ -516,13 +544,32 @@ func scrollCarries(spell string) string {
 		)`
 }
 
-// The SQL condition that the item in itemXEffect, with its ItemSparse row in sparse, may name the enchant whose apply
-// spell is spell: any item but a scroll. A Season of Discovery item does not count either when a scroll carries the
-// spell, so that enchant names no item. KeepEnchant drops an enchant a Season of Discovery item names, and keeps
-// this one.
-func enchantNamingItem(itemXEffect, sparse, spell string) string {
+// The SQL query of column over the recipes the game files ship that teach spell, with each recipe's ItemXItemEffect row
+// in rcixie and its ItemSparse row in rcisp.
+func shippedRecipesOf(spell, column string) string {
+	return `SELECT ` + column + ` FROM ItemEffect rcie
+				JOIN ItemXItemEffect rcixie ON rcixie.ItemEffectID = rcie.ID
+				JOIN ItemSparse rcisp ON rcisp.ID = rcixie.ItemID
+			WHERE rcie.SpellID = ` + spell + ` AND ` + shippedRecipeItem("rcie", "rcixie", "rcisp")
+}
+
+// The SQL condition that a recipe the game files ship teaches spell.
+func recipeTeaches(spell string) string {
+	return "EXISTS (" + shippedRecipesOf(spell, "1") + ")"
+}
+
+// The SQL condition that the item in itemXEffect, with its ItemEffect row in effect and its ItemSparse row in sparse,
+// may name the enchant whose apply spell is spell: an item that puts the enchant on, such as an armor kit or an
+// Arcanum. A scroll names nothing, nor does a recipe outside the Season of Discovery range. No item names an enchant a
+// shipped recipe teaches either, so a scroll the game files do not ship cannot stand in for the recipe. A Season of
+// Discovery item does not count when a scroll carries the spell. KeepEnchant drops an enchant a Season of Discovery
+// item names.
+func enchantNamingItem(effect, itemXEffect, sparse, spell string) string {
+	sod := sodItemID(itemXEffect + ".ItemID")
 	return itemXEffect + ".ItemID IS NOT NULL AND NOT " + enchantScroll(sparse) +
-		" AND NOT (" + sodItemID(itemXEffect+".ItemID") + " AND " + scrollCarries(spell) + ")"
+		" AND NOT (" + effect + ".TriggerType = 6 AND NOT " + sod + ")" +
+		" AND NOT " + recipeTeaches(spell) +
+		" AND NOT (" + sod + " AND " + scrollCarries(spell) + ")"
 }
 
 // The SQL condition that the item id in column is in the Season of Discovery range.
@@ -531,7 +578,7 @@ func sodItemID(column string) string {
 }
 
 func LoadAndWriteRawEnchants(dbHelper *DBHelper, inputsDir string) ([]dbc.Enchant, error) {
-	naming := enchantNamingItem("ixie", "isp", "se.SpellID")
+	naming := enchantNamingItem("ie", "ixie", "isp", "se.SpellID")
 	query := `
 		SELECT DISTINCT
 			sie.ID as effectId,
@@ -580,16 +627,18 @@ func LoadAndWriteRawEnchants(dbHelper *DBHelper, inputsDir string) ([]dbc.Enchan
 					JOIN ItemSparse lisp ON lisp.ID = lixie.ItemID
 				WHERE lie.SpellID = se.SpellID AND NOT ` + sodItemID("lixie.ItemID") + `
 			), '') ELSE '' END AS ItemClassMasks,
-			-- The named item's icon and quality. An enchant a scroll carries that names no item takes its apply
-			-- spell's icon.
+			-- The named item's icon and quality. An enchant that names no item takes its apply spell's icon, and the
+			-- quality of the lowest recipe that teaches the spell.
 			COALESCE(
 				CASE WHEN ` + naming + ` THEN it.IconFileDataID END,
-				CASE WHEN ` + scrollCarries("se.SpellID") + ` THEN (
-					SELECT sm.SpellIconFileDataID FROM SpellMisc sm WHERE sm.SpellID = se.SpellID ORDER BY sm.DifficultyID LIMIT 1
-				) END,
+				(SELECT sm.SpellIconFileDataID FROM SpellMisc sm WHERE sm.SpellID = se.SpellID ORDER BY sm.DifficultyID LIMIT 1),
 				0
 			),
-			COALESCE(CASE WHEN ` + naming + ` THEN isp.OverallQualityID END, 1),
+			COALESCE(
+				CASE WHEN ` + naming + ` THEN isp.OverallQualityID END,
+				(` + shippedRecipesOf("se.SpellID", "rcisp.OverallQualityID") + ` ORDER BY rcixie.ItemID LIMIT 1),
+				1
+			),
 			COALESCE(sla.SkillLine, 0) as RequiredProfession,
 			COALESCE(sie.Name_lang, ""),
 			COALESCE(sie.Flags, 0) AS SpellItemEnchantmentFlags,
@@ -1949,6 +1998,7 @@ func ScanSpells(rows *sql.Rows) (dbc.Spell, error) {
 	var stringChannelInterruptFlags string // 2
 	var stringShapeShift string            //2
 	var iconId int                         //
+	var enchantPoints string
 	err := rows.Scan(
 		&spell.NameLang,
 		&spell.ID,
@@ -1998,9 +2048,14 @@ func ScanSpells(rows *sql.Rows) (dbc.Spell, error) {
 		&spell.MaxTargetLevel,
 		&spell.RequiredAreasID,
 		&iconId,
+		&enchantPoints,
+		&spell.EnchantItemLevelMin,
 	)
 	if err != nil {
 		return spell, fmt.Errorf("scanning spell data: %w", err)
+	}
+	if spell.EnchantPoints, err = parseIntArrayField(enchantPoints, 3); err != nil {
+		return spell, fmt.Errorf("parsing the enchant points of spell %d (%s): %w", spell.ID, enchantPoints, err)
 	}
 
 	spell.Attributes, err = parseIntArrayField(stringAttr, 17)
@@ -2031,6 +2086,9 @@ func ScanSpells(rows *sql.Rows) (dbc.Spell, error) {
 	spell.IconPath = iconsMap[iconId]
 	return spell, nil
 }
+
+// The effects that put an enchant on an item, permanent and temporary.
+var enchantItemEffects = fmt.Sprintf("%d, %d", dbcenums.E_ENCHANT_ITEM, dbcenums.E_ENCHANT_ITEM_TEMPORARY)
 
 func LoadAndWriteSpells(dbHelper *DBHelper, inputsDir string) ([]dbc.Spell, error) {
 	query := `
@@ -2082,7 +2140,9 @@ func LoadAndWriteSpells(dbHelper *DBHelper, inputsDir string) ([]dbc.Spell, erro
 	COALESCE(str.MaxTargets, 0),
 	COALESCE(str.MaxTargetLevel, 0),
 	COALESCE(scr.RequiredAreasID, 0),
-	COALESCE(sm.SpellIconFileDataID, 0)
+	COALESCE(sm.SpellIconFileDataID, 0),
+	COALESCE(sie.EffectPointsMin, ''),
+	COALESCE(sie.ItemLevelMin, 0)
 FROM
     Spell as s
 	LEFT JOIN SpellName sn ON s.ID = sn.ID
@@ -2162,6 +2222,12 @@ FROM
 			SpellID
 	) scr ON s.ID = scr.SpellID
 	LEFT JOIN SpellRange sr ON sr.ID = sm.RangeIndex
+	-- The enchant the spell's first Enchant Item effect puts on, permanent or temporary.
+	LEFT JOIN SpellItemEnchantment sie ON sie.ID = (
+		SELECT ese.EffectMiscValue_0 FROM SpellEffect ese
+		WHERE ese.SpellID = s.ID AND ese.Effect IN (` + enchantItemEffects + `)
+		ORDER BY ese.EffectIndex, ese.DifficultyID LIMIT 1
+	)
 	GROUP BY s.ID
 	ORDER BY s.ID asc
 `
@@ -2302,6 +2368,17 @@ func ScanCraftedItems(rows *sql.Rows) (itemID int, ds *proto.CraftedSource, err 
 		return 0, nil, fmt.Errorf("scanning drop row: %w", err)
 	}
 	return itemID, &crafted, nil
+}
+
+// By spell id, the spell of the first rank of the skill whose learning teaches it. SkillLineAbility marks such a spell
+// with AcquireMethod 1, and a rank's skill effect names its skill and rank. Where several spells give a skill's first
+// rank, the lowest id stands.
+func LoadLearnedSpells(dbHelper *DBHelper) (map[int32]int32, error) {
+	return loadIDMap(dbHelper, fmt.Sprintf(`
+		SELECT sla.Spell, MIN(se.SpellID) FROM SkillLineAbility sla
+		JOIN SpellEffect se ON se.Effect = %d AND se.EffectMiscValue_0 = sla.SkillLine AND se.EffectBasePointsF = 1
+		WHERE sla.AcquireMethod = 1
+		GROUP BY sla.Spell`, dbcenums.E_SKILL), "the learned spells")
 }
 
 func LoadCraftedItems(dbHelper *DBHelper) (

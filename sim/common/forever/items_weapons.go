@@ -14,6 +14,26 @@ import (
 )
 
 func init() {
+	// Eluvi'tor
+	// https://www.wowhead.com/forever/item=284042/eluvitor
+	//
+	// Use: Invoke the will of the Shen'dorei, increasing Spirit by 25 and allowing 100% of total Health
+	// regeneration to work during combat for 20 sec.
+	//
+	// The game files give 1321504's regen effect no target, so the shared item aura, which parses only
+	// what lands on the wearer, would drop it.
+	core.NewItemEffect(284042, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		row := spelldata.MustFind(1321504)
+		buff := character.RegisterAura(spelldata.AuraConfig(row))
+		parsed := spelldata.ParseEffects(character, buff, row)
+
+		statBuff := &core.StatBuffAura{Aura: buff, BuffedStatTypes: parsed.Stats()}
+		registerItemOnUse(character, 284042, statBuff.InferCDType(), statBuff, func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
+			buff.Activate(sim)
+		})
+	})
+
 	// Ravager
 	// https://www.wowhead.com/forever/item=7717/ravager
 	//
@@ -146,7 +166,7 @@ func init() {
 	// inflicting 490 Physical damage to your current target and increasing all your stats by 20 for
 	// 20 sec.
 	//
-	// No cooldown in game files.
+	// No cooldown in game files. Every main-hand white swing adds a stack, an avoided one too (EV-0322).
 	core.NewItemEffect(2801, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		stackRow := spelldata.MustFind(1325509)
@@ -176,6 +196,8 @@ func init() {
 		})
 		trigger.Name = "Blade of Hanna"
 		trigger.ActionID = core.ActionID{ItemID: 2801}
+		trigger.Outcome = core.OutcomeEmpty
+		trigger.RequireDamageDealt = false
 		trigger.TriggerImmediately = true
 		character.ItemSwap.RegisterProc(2801, character.MakeProcTriggerAura(trigger))
 	})
@@ -257,20 +279,13 @@ func init() {
 	newEntryRateItemEffect(13361, 17484, func(character *core.Character, ppm float64) {
 		row := spelldata.MustFind(17484)
 		heal := row.FirstAura(dbcenums.A_PERIODIC_HEAL)
-		healCrits := row.PeriodicCanCrit() && !row.CannotCrit()
 
 		healConfig := procSpellConfig(character, row)
 		healConfig.ProcMask = core.ProcMaskSpellHealing
 		healConfig.ActionID.Tag = 1
 		healConfig.Hot = spelldata.DotConfig(row, heal)
 		healConfig.Hot.SelfOnly = true
-		healConfig.Hot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
-			outcome := dot.OutcomeTick
-			if healCrits {
-				outcome = dot.Spell.OutcomeTickHealingCrit
-			}
-			dot.Spell.CalcAndDealPeriodicHealing(sim, target, heal.Roll(sim), outcome)
-		}
+		healConfig.Hot.OnTick = spelldata.PeriodicHealingTick(row, heal)
 		transfer := character.RegisterSpell(healConfig)
 
 		config := procSpellConfig(character, row)
@@ -302,7 +317,8 @@ func init() {
 	//
 	// Chance on hit: Transfers 10 health every 1.0 seconds from the target to the caster for 5s.
 	//
-	// Observed PPM in EV-0228.
+	// PPM measurement in EV-0228.
+	// One rate for every class, though rogues and warriors read apart (owner ruling, 2026-12-20).
 	// A proc refreshes the drain.
 	newEntryRateItemEffect(12621, 16603, func(character *core.Character, ppm float64) {
 		row := spelldata.MustFind(16603)
@@ -353,12 +369,8 @@ func init() {
 	//
 	// PPM measurement in EV-0025.
 	// 21978 lacks Can Proc From Procs, so a spell fired as a proc never rolls it (EV-0025).
-	row := spelldata.MustFind(21978)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 21978, BuffSpellID: 27860,
-		Rate: func(character *core.Character, trigger *core.ProcTrigger) {
-			castTimePPM(row)(character, trigger)
-			harmfulSpells(character, trigger)
-		}},
+		Rate: harmfulCastTimePPM(spelldata.MustFind(21978))},
 		[]shared.ItemVariant{
 			{ItemID: 17780, ItemName: "Blade of Eternal Darkness"},
 		})
@@ -434,19 +446,28 @@ func init() {
 	// Chance on harmful spell cast to deal 82 to 114 Shadow damage to the target and drain 98 Mana. Deals
 	// 3 times as much damage to Undead.
 	//
-	// Observed PPM in EV-0297, where Rain of Fire and Blizzard roll it for each enemy as they are cast.
-	// The drain moves mana from a target that has some to the wearer (EV-0297). The sim's targets carry none,
-	// so it is not simulated.
+	// PPM measurement in EV-0297, where Rain of Fire and Blizzard roll it for each enemy as they are cast.
+	// The drain moves mana from a target that has some to the wearer as the bolt lands (EV-0297).
 	core.NewItemEffect(278229, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(1307315)
 		soulrip := spelldata.MustFind(1307288)
 
 		damage := soulrip.DamageEffect()
+		drain := soulrip.FindEffect(dbcenums.E_POWER_DRAIN, 0, 0).Average()
+		manaMetrics := character.NewManaMetrics(core.ActionID{SpellID: soulrip.ID})
 		config := procSpellConfig(character, soulrip)
 		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 278229}, proto.VersusEffectKind_VersusEffectKindDamage, soulrip)
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit))
+			result := spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
+			spell.DealCastResult(sim, result)
+			spell.WaitTravelTime(sim, func(sim *core.Simulation) {
+				landed := result.Landed()
+				spell.DealDamage(sim, result)
+				if landed && character.HasManaBar() && target.CreatureMana {
+					character.AddMana(sim, drain, manaMetrics)
+				}
+			})
 		}
 		bolt := character.RegisterSpell(config)
 
@@ -465,12 +486,8 @@ func init() {
 	// Smite your target with the power of the holy spring, inflicting 56 Holy damage.
 	//
 	// Cast-time pricing in EV-0136.
-	sakrasis := spelldata.MustFind(1326019)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1326019, BuffSpellID: 1312330,
-		Rate: func(character *core.Character, trigger *core.ProcTrigger) {
-			castTimePPM(sakrasis)(character, trigger)
-			harmfulSpells(character, trigger)
-		}},
+		Rate: harmfulCastTimePPM(spelldata.MustFind(1326019))},
 		[]shared.ItemVariant{
 			{ItemID: 5028, ItemName: "Lord Sakrasis' Scepter"},
 		})
@@ -480,7 +497,7 @@ func init() {
 	//
 	// Chance on landing a damaging spell to restore 48 mana to you.
 	//
-	// Observed PPM and the spells that roll it, Judgement of Fury among them, in EV-0239.
+	// PPM measurement and the spells that roll it, Judgement of Fury among them, in EV-0239.
 	energeticRod := spelldata.MustFind(1302190)
 	judgementOfFury := map[int32]bool{}
 	for _, rank := range spelldata.ByName("Judgement of Fury") {
@@ -502,6 +519,123 @@ func init() {
 		[]shared.ItemVariant{
 			{ItemID: 18321, ItemName: "Energetic Rod"},
 		})
+
+	// Galgann's Firehammer
+	// https://www.wowhead.com/forever/item=9419/galganns-firehammer
+	//
+	// Chance on harmful spell cast to blast a target for 77 Fire damage.
+	//
+	// PPM measurement in EV-0321.
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1293980, BuffSpellID: 18083,
+		Rate: harmfulCastTimePPM(spelldata.MustFind(1293980))},
+		[]shared.ItemVariant{
+			{ItemID: 9419, ItemName: "Galgann's Firehammer"},
+		})
+
+	// Depleted Eye of Influence
+	// https://www.wowhead.com/forever/item=275630/depleted-eye-of-influence
+	//
+	// Chance on harmful spell cast to reduce target's attack power by 60 for 30s.
+	//
+	// Observed PPM in EV-0321.
+	shared.NewSpellDataDebuffProc(shared.SpellDataProc{TriggerSpellID: 1297085, BuffSpellID: 1297082,
+		Rate: harmfulCastTimePPM(spelldata.MustFind(1297085))},
+		[]shared.ItemVariant{
+			{ItemID: 275630, ItemName: "Depleted Eye of Influence"},
+		})
+
+	// Spire of Hakkar
+	// https://www.wowhead.com/forever/item=10844/spire-of-hakkar
+	//
+	// Harmful spell casts have a chance to steal 112 life from the target enemy over 8s.
+	//
+	// PPM measurement in EV-0321.
+	registerHarmfulSpellLeech(10844, "Spire of Hakkar", 1299948)
+
+	// Farraki Kris
+	// https://www.wowhead.com/forever/item=274647/farraki-kris
+	//
+	// Chance on harmful spell cast to afflict the target with a draining ritual, leeching 19 health every 2.0
+	// sec for 6s.
+	//
+	// PPM measurement in EV-0321.
+	registerHarmfulSpellLeech(274647, "Farraki Kris", 1294644)
+
+	// Strike of the Hydra
+	// https://www.wowhead.com/forever/item=6909/strike-of-the-hydra
+	//
+	// Chance on hit: Inflict 42 Fire and 14 Frost damage, slow the target by 50% for 5 sec, reduce armor by 50,
+	// and inflict 7 Nature damage every 3 sec for 12 sec.
+	//
+	// Each proc casts the two Hydra Strikes the poison's tooltip names beside the poison (EV-0136).
+	shared.DamageProcExtras[6909] = func(character *core.Character, config *core.SpellConfig) {
+		var strikes []*core.Spell
+		for _, id := range spelldata.MustFind(config.ActionID.SpellID).RefIDs {
+			row := spelldata.MustFind(id)
+			damage := row.DamageEffect()
+			strikeConfig := procSpellConfigAs(character, row, spelldata.Magic(core.ProcMaskSpellDamage))
+			strikeConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+				spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
+			}
+			strikes = append(strikes, character.RegisterSpell(strikeConfig))
+		}
+		poison := config.ApplyEffects
+		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			poison(sim, target, spell)
+			for _, strike := range strikes {
+				strike.Cast(sim, target)
+			}
+		}
+	}
+
+	// Torturing Poker
+	// https://www.wowhead.com/forever/item=7682/torturing-poker
+	//
+	// Melee attacks with this weapon torture the target, dealing 1 Fire damage and increasing your damage
+	// dealt to that target with this effect by 1, stacking up to 10 times.
+	//
+	// Hand rule and stack order in EV-0322. A Shank strikes with the off hand yet rolls only a main-hand
+	// Poker (EV-0322), never an off-hand one (EV-0155).
+	core.NewItemEffect(7682, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		torture := spelldata.MustFind(1293429)
+		tortured := spelldata.MustFind(1293451)
+		damage := torture.DamageEffect()
+		perStack := torture.EffectN(1).BaseValue()
+
+		debuffs := character.NewEnemyAuraArray(func(target *core.Unit) *core.Aura {
+			return target.RegisterAura(spelldata.AuraConfig(tortured))
+		})
+		config := procSpellConfig(character, torture)
+		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			debuff := debuffs.Get(target)
+			baseDamage := damage.Roll(sim) + perStack*float64(debuff.GetStacks())
+			if spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMagicHit).Landed() {
+				debuff.Activate(sim)
+				debuff.AddStack(sim)
+			}
+		}
+		tortureSpell := character.RegisterSpell(config)
+
+		hands := character.GetDynamicProcMaskForWeaponEffect(7682)
+		shank := map[int32]bool{}
+		for _, rank := range spelldata.ByName("Shank") {
+			shank[rank.ID] = true
+		}
+		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1293433), func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
+			tortureSpell.Cast(sim, result.Target)
+		})
+		trigger.Name = "Torturing Poker"
+		trigger.ActionID = core.ActionID{ItemID: 7682}
+		trigger.TriggerImmediately = true
+		trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+			if shank[spell.ActionID.SpellID] {
+				return hands.Matches(core.ProcMaskMeleeMH)
+			}
+			return spell.ProcMask.Matches(*hands)
+		}
+		character.ItemSwap.RegisterProc(7682, character.MakeProcTriggerAura(trigger))
+	})
 
 	// Spinal Reaper
 	// https://www.wowhead.com/forever/item=288901/spinal-reaper
@@ -664,16 +798,11 @@ func init() {
 	//
 	// Each tick heals the wearer for the amount the drain states, whatever the tick dealt.
 	// Tick heals in EV-0179.
-	// TODO: the heal crits several times as often as the tick in the logs (EV-0179), and the sim rolls both
-	// on the wearer's spell crit. Measure which chance each rolls.
+	// TODO: the heal crits several times as often as the tick in the logs (EV-0179), and the sim rolls it on
+	// the wearer's spell crit. Measure the heal's chance.
 	shared.DamageProcExtras[14541] = func(character *core.Character, config *core.SpellConfig) {
 		row := spelldata.MustFind(config.ActionID.SpellID)
 		drain := row.PeriodicDamageEffect()
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			result := spell.CalcOutcome(sim, target, spell.OutcomeAlwaysHit)
-			spell.Dot(target).Apply(sim)
-			spell.DealOutcome(sim, result)
-		}
 
 		linked := row.Triggered()
 		if len(linked) != 1 || linked[0].HealEffect() == spelldata.NilEffect {
@@ -740,15 +869,12 @@ func init() {
 		default:
 			panic(fmt.Sprintf("Fatal Wound: %d's third effect states %d%% health, which starts no execute phase", row.ID, health))
 		}
-		deal := config.ApplyEffects
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			multiplier := spell.DamageMultiplier
+		scaleProcDamage(config, func(_ *core.Simulation, target *core.Unit) float64 {
 			if target.IsBelowExecuteHealth(health) {
-				spell.DamageMultiplier *= bonus
+				return bonus
 			}
-			deal(sim, target, spell)
-			spell.DamageMultiplier = multiplier
-		}
+			return 1
+		})
 	}
 	shared.DamageProcExtras[9425] = fatalWound
 	shared.DamageProcExtras[9475] = fatalWound
@@ -782,6 +908,43 @@ func init() {
 		}
 	}
 
+	// Riftbite
+	// https://www.wowhead.com/forever/item=278665/riftbite
+	//
+	// Chance on hit: Deal 70 Arcane damage to the target. Deals 3 times as much damage if the target is
+	// casting.
+	//
+	// Casting target in EV-0316.
+	shared.DamageProcExtras[278665] = func(_ *core.Character, config *core.SpellConfig) {
+		factor := spelldata.MustFind(1309191).EffectAtIndex(1).BaseValue()
+		scaleProcDamage(config, func(sim *core.Simulation, target *core.Unit) float64 {
+			if target.Hardcast.Expires > sim.CurrentTime {
+				return factor
+			}
+			return 1
+		})
+	}
+
+	// Buriza-Do Kyanon
+	// https://www.wowhead.com/forever/item=278957/buriza-do-kyanon
+	//
+	// Chance on hit: Deal 54 Frost damage and slow movement speed by 40% for 5s. Strikes up to 2 additional
+	// nearby enemies, may strike the original target multiple times.
+	//
+	// Chain order and hit table in EV-0314.
+	shared.ProcDamageOutcomes[1309005] = shared.OutcomeSpellHitRangedCrit
+	shared.ChainOrders[1309005] = func(sim *core.Simulation, first *core.Unit, strikes int) []*core.Unit {
+		order := append(make([]*core.Unit, 0, strikes), first)
+		for len(order) < strikes {
+			next := sim.Environment.NextActiveTargetUnit(order[len(order)-1])
+			if next == order[len(order)-1] {
+				break
+			}
+			order = append(order, next)
+		}
+		return order
+	}
+
 	// Eskhandar's Right Claw
 	// https://www.wowhead.com/forever/item=18203/eskhandars-right-claw
 	//
@@ -796,8 +959,8 @@ func init() {
 	//
 	// Misses with Rumination have a 50% chance to strike again.
 	//
-	// TODO: Ingame test needed -- whether a missed ability strikes again, and whether the strike rolls weapon
-	// procs. The sim lets both happen.
+	// Only a white swing that misses with Rumination's own hand strikes again, never a missed ability, a dodge
+	// or a parry. The strike rolls weapon and equip procs like any landed melee hit (EV-0307).
 	core.NewItemEffect(278218, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		registerStrike := func(spellID int32, mask core.ProcMask, weaponDamage func(sim *core.Simulation, attackPower float64) float64) *core.Spell {
@@ -822,12 +985,71 @@ func init() {
 		})
 		trigger.Name = "Rumination"
 		trigger.ActionID = core.ActionID{ItemID: 278218}
+		trigger.ProcMask = core.ProcMaskMeleeWhiteHit
 		trigger.Outcome = core.OutcomeMiss
 		trigger.RequireDamageDealt = false
 		trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 			return spell.ProcMask.Matches(*hands)
 		}
 		character.ItemSwap.RegisterProc(278218, character.MakeProcTriggerAura(trigger))
+	})
+
+	// Matron's Call
+	// https://www.wowhead.com/forever/item=278551/matrons-call
+	//
+	// Equip: Healing spells have a chance to call forth an Onyxia Whelpling to protect you in battle for
+	// 15 sec.
+	//
+	// Observed PPM in EV-0307.
+	matronsCallSummon := spelldata.MustFind(1305718)
+	shared.RegisterItemGuardian(278551, matronsCallSummon, onyxiaWhelpling)
+	core.NewItemEffect(278551, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		whelplings := shared.Guardians(character, matronsCallSummon)
+		config := spelldata.SpellConfig(&character.Unit, matronsCallSummon, spelldata.Flags(core.SpellFlagNoOnCastComplete))
+		config.ProcMask = core.ProcMaskEmpty
+		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
+			shared.SummonGuardians(sim, whelplings, target)
+		}
+		matronsCall := character.RegisterSpell(config)
+
+		// When each spell last took effect. A heal that lands later, as a Prayer of Mending bounce does, rolls nothing.
+		tookEffect := map[*core.Spell]time.Duration{}
+		core.MakePermanent(character.RegisterAura(core.Aura{
+			Label: "Matron's Call Casts",
+			OnReset: func(_ *core.Aura, _ *core.Simulation) {
+				clear(tookEffect)
+			},
+			OnApplyEffects: func(_ *core.Aura, sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
+				tookEffect[spell] = sim.CurrentTime
+			},
+		}))
+		// castTimePPM listens to spell hits, and the tooltip yields no heal hint, so the mask decodes to no heal listener.
+		ownHeals := func(_ *core.Character, trigger *core.ProcTrigger) {
+			trigger.Callback = core.CallbackOnHealDealt | core.CallbackOnCastComplete
+			trigger.ProcMask = core.ProcMaskSpellHealing
+			roll := trigger.ExtraCondition
+			trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+				// A heal before the pull rolls nothing: the summon's description limits it to combat.
+				if sim.CurrentTime < 0 {
+					return false
+				}
+				// A HoT's application reaches only the cast listener, which carries no result.
+				if result == nil {
+					return (spell.Hot(&character.Unit) != nil || spell.SelfHot() != nil) && roll(sim, spell, result)
+				}
+				at, applied := tookEffect[spell]
+				return applied && at == sim.CurrentTime && roll(sim, spell, result)
+			}
+		}
+		row := spelldata.MustFind(1305732)
+		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
+			matronsCall.Cast(sim, character.CurrentTarget)
+		}, castTimePPM(row), ownHeals)
+		trigger.Name = "Matron's Call"
+		trigger.ActionID = core.ActionID{ItemID: 278551}
+		trigger.TriggerImmediately = true
+		character.ItemSwap.RegisterProc(278551, character.MakeProcTriggerAura(trigger))
 	})
 
 	// Barman Shanker
@@ -874,7 +1096,6 @@ func init() {
 	//
 	// The generated spell does not cast 16559's second effect.
 	// Shield refresh in EV-0136.
-	// A druid's form attacks roll it (R-0056).
 	shared.DamageProcExtras[11809] = func(character *core.Character, config *core.SpellConfig) {
 		row := spelldata.MustFind(config.ActionID.SpellID).EffectN(2).Trigger()
 		shield := character.RegisterAura(spelldata.AuraConfig(row, spelldata.Label("Flame Wrath Fire Shield")))
@@ -903,14 +1124,13 @@ func init() {
 		row := spelldata.MustFind(1294477)
 		perStack := row.EffectN(1).Average() / 100
 		static := character.RegisterAura(spelldata.AuraConfig(row))
+		scaleProcDamage(config, func(*core.Simulation, *core.Unit) float64 {
+			return 1 + perStack*float64(static.GetStacks())
+		})
 		deal := config.ApplyEffects
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			stacks := static.GetStacks()
-			multiplier := spell.DamageMultiplier
-			spell.DamageMultiplier *= 1 + perStack*float64(stacks)
 			deal(sim, target, spell)
-			spell.DamageMultiplier = multiplier
-			if stacks > 1 {
+			if static.GetStacks() > 1 {
 				static.SetStacks(sim, 1)
 			}
 		}
@@ -1041,6 +1261,17 @@ func newEntryRateItemEffect(itemID int32, spellID int32, apply func(character *c
 	})
 }
 
+// Each cast of the proc deals its damage times the factor the target gives at that moment.
+func scaleProcDamage(config *core.SpellConfig, factor func(sim *core.Simulation, target *core.Unit) float64) {
+	deal := config.ApplyEffects
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		multiplier := spell.DamageMultiplier
+		spell.DamageMultiplier *= factor(sim, target)
+		deal(sim, target, spell)
+		spell.DamageMultiplier = multiplier
+	}
+}
+
 // The procs per minute the item's chance-on-hit entry for the spell carries, or 0 where it states none.
 func weaponProcPPM(itemID int32, spellID int32) float64 {
 	for _, effect := range core.GetItemByID(itemID).ItemEffects {
@@ -1076,6 +1307,23 @@ func registerExtraAttackVersus(character *core.Character, itemID int32, name str
 		}
 	})
 	character.ItemSwap.RegisterProc(itemID, aura)
+}
+
+// The trigger's leech on each enemy a harmful spell of the wearer lands on, rolled on the spell's cast time.
+func registerHarmfulSpellLeech(itemID int32, name string, triggerID int32) {
+	core.NewItemEffect(itemID, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		row := spelldata.MustFind(triggerID)
+		drain := registerLeechDrain(character, row.FiredSpell(), name)
+
+		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
+			drain.Cast(sim, result.Target)
+		}, harmfulCastTimePPM(row))
+		trigger.Name = name
+		trigger.ActionID = core.ActionID{ItemID: itemID}
+		trigger.TriggerImmediately = true
+		character.ItemSwap.RegisterProc(itemID, character.MakeProcTriggerAura(trigger))
+	})
 }
 
 // Narrows the trigger to the wearer's harmful spells landing on an enemy (EV-0025, EV-0219).
@@ -1123,6 +1371,8 @@ func castTimePPM(row *spelldata.Spell) spelldata.ProcOpt {
 		trigger.Callback = core.CallbackOnSpellHitDealt
 		trigger.Outcome = core.OutcomeLanded
 		trigger.RequireDamageDealt = false
+		// A debuff's landing rolls too, where the tooltip names damaging spells (EV-0025, EV-0239).
+		trigger.RequireDamageComponent = false
 		flags := trigger.ProcSpellClassFlags
 		trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
 			castTime, ok := castTimes[result]
@@ -1137,5 +1387,13 @@ func castTimePPM(row *spelldata.Spell) spelldata.ProcOpt {
 			return shared.RollCastTimePPM(sim, character, row, flags, castTime)
 		}
 		spelldata.Chance(1)(character, trigger)
+	}
+}
+
+// Cast-time pricing on the wearer's harmful spells that land on an enemy.
+func harmfulCastTimePPM(row *spelldata.Spell) spelldata.ProcOpt {
+	return func(character *core.Character, trigger *core.ProcTrigger) {
+		castTimePPM(row)(character, trigger)
+		harmfulSpells(character, trigger)
 	}
 }

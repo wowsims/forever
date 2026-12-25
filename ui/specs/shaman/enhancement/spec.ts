@@ -77,7 +77,7 @@ export default defineSpec<Spec.SpecEnhancementShaman>({
 	defaults: {
 		...Presets.Defaults,
 		// Default EP weights for sorting gear in the gear picker.
-		epWeights: Presets.PreBiSEpWeights.epWeights,
+		epWeights: Presets.PreRaidEpWeights.epWeights,
 		statCaps: (() => {
 			const expCap = new Stats().withPseudoStat(PseudoStat.PseudoStatExpertisePercent, 6.5);
 			return expCap;
@@ -98,24 +98,20 @@ export default defineSpec<Spec.SpecEnhancementShaman>({
 	// Buff and Debuff inputs to include/exclude, overriding the EP-based defaults.
 	includeBuffDebuffInputs: [Stat.StatMP5, Stat.StatFireDamage],
 	excludeBuffDebuffInputs: [],
-	// Inputs to include in the 'Other' section on the settings tab.
+	// Shown in the Character card's Other block, but for the tank inputs, which the Encounter card shows.
 	otherInputs: {
 		inputs: [ShamanInputs.ShamanShieldProcrate(), OtherInputs.InputDelay, OtherInputs.TankAssignment, OtherInputs.InFrontOfTarget],
 	},
 	itemSwapSlots: [ItemSlot.ItemSlotTrinket1, ItemSlot.ItemSlotTrinket2, ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand],
-	encounterPicker: {
-		// Whether to include 'Execute Duration (%)' in the 'Encounter' section of the settings tab.
-		showExecuteProportion: false,
-	},
 
 	presets: {
-		epWeights: [Presets.PreBiSEpWeights],
+		epWeights: [Presets.PreRaidEpWeights],
 		// Preset talents that the user can quickly select.
 		talents: [Presets.StandardTalents],
 		// Preset rotations that the user can quickly select.
 		rotations: [Presets.ROTATION_PRESET_DEFAULT],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.DefaultGear],
+		gear: [Presets.Phase1BisGear, Presets.PreRaidGear],
 		// Preset builds that the user can quickly select.
 		builds: [Presets.DefaultBuild],
 	},

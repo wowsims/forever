@@ -38,9 +38,8 @@ export const PetInput = <SpecType extends WarlockSpecs>() =>
 		fieldName: 'summon',
 		label: i18n.t('settings_tab.other.warlock_pet.label'),
 		labelTooltip: i18n.t('settings_tab.other.warlock_pet.tooltip'),
-		numColumns: 5,
 		values: [
-			{ value: Summon.NoSummon, tooltip: 'No Pet' },
+			{ value: Summon.NoSummon },
 			{ actionId: ActionId.fromSpellId(688), value: Summon.Imp },
 			{ actionId: ActionId.fromSpellId(697), value: Summon.Voidwalker },
 			{ actionId: ActionId.fromSpellId(712), value: Summon.Succubus },
@@ -67,9 +66,8 @@ export const DemonicSacrificeInput = <SpecType extends WarlockSpecs>() =>
 		fieldName: 'sacrificedDemon',
 		label: i18n.t('settings_tab.other.warlock_demonic_sacrifice.label'),
 		labelTooltip: i18n.t('settings_tab.other.warlock_demonic_sacrifice.tooltip'),
-		numColumns: 5,
 		values: [
-			{ value: Summon.NoSummon, tooltip: 'No Sacrifice' },
+			{ value: Summon.NoSummon },
 			// The demon's summon icon, with the tooltip of the effect sacrificing it gives.
 			{ actionId: ActionId.fromSpellId(688), buffActionId: ActionId.fromSpellId(18789), value: Summon.Imp },
 			{ actionId: ActionId.fromSpellId(697), buffActionId: ActionId.fromSpellId(18792), value: Summon.Voidwalker },
@@ -131,7 +129,6 @@ export const RotationInputs = {
 				{ name: i18n.t('rotation_tab.options.warlock.rotation.demo_fire_brand'), value: WarlockRotation.WarlockRotationDemoFireBrand },
 				{ name: i18n.t('rotation_tab.options.warlock.rotation.demo_shadow_brand'), value: WarlockRotation.WarlockRotationDemoShadowBrand },
 				{ name: i18n.t('rotation_tab.options.warlock.rotation.destro'), value: WarlockRotation.WarlockRotationDestro },
-				{ name: i18n.t('rotation_tab.options.warlock.rotation.sm_ruin'), value: WarlockRotation.WarlockRotationSmRuin },
 				{ name: i18n.t('rotation_tab.options.warlock.rotation.aff_wrack'), value: WarlockRotation.WarlockRotationAffWrack },
 			],
 		}),

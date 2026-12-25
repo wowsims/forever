@@ -147,21 +147,25 @@ export interface VersusLog {
 	readonly mobType: MobType;
 	// Only when an entry matched the target by its creature family.
 	readonly creatureFamily?: CreatureFamily;
+	// Whether an entry names mounted targets and the target is one.
+	readonly mounted?: boolean;
 	readonly sources: ReadonlyArray<VersusLogSource>;
 }
 
 export interface DamageLog extends BaseLog {
 	readonly kind: 'damage';
 	readonly outcome: Outcome;
-	// null when the line carries no "for N <effect>" clause at all, which is what a miss, dodge or
-	// parry looks like. isDamage() is false for it, so absence has to stay distinguishable from
-	// damage.
+	// null when the line carries no "for N <effect>" clause at all, which is what a miss, dodge,
+	// parry or channel start looks like. isDamage() is true for these lines too. The log search's
+	// type:damage, type:heal and type:shield filters read this field, so they list none of them.
 	readonly effect: DamageEffect | null;
 	readonly amount: number;
 	readonly resist: PartialResist;
 	// Periodic damage. Orthogonal to `outcome` — a tick can crit, and the display only says
 	// "Tick" when the outcome is a plain hit.
 	readonly tick: boolean;
+	// A channel's start that landed for no damage. The channel's ticks deal its damage.
+	readonly channelStart: boolean;
 	// Absent when the hit took no versus bonus.
 	readonly versus?: VersusLog;
 }

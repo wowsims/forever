@@ -40,6 +40,8 @@ export default defineSpec<Spec.SpecFeralCatDruid>({
 		Stat.StatArmorPenetration,
 	],
 	epPseudoStats: [PseudoStat.PseudoStatMainHandDps, PseudoStat.PseudoStatFeralCombatSkill],
+	// GetCatWeapon in sim/druid/forms.go.
+	formSwingSpeed: 1,
 	epReferenceStat: Stat.StatStrength,
 	// Which stats to display in the Character Stats section, at the bottom of the left-hand sidebar.
 	displayStats: UnitStat.createDisplayStatArray(
@@ -114,7 +116,7 @@ export default defineSpec<Spec.SpecFeralCatDruid>({
 	// Buff and Debuff inputs to include/exclude, overriding the EP-based defaults.
 	includeBuffDebuffInputs: [Stat.StatMP5, Stat.StatIntellect, Stat.StatStamina],
 	excludeBuffDebuffInputs: [BuffDebuffInputs.AtieshMage],
-	// Inputs to include in the 'Other' section on the settings tab.
+	// Shown in the Character card's Other block, but for the tank inputs, which the Encounter card shows.
 	otherInputs: {
 		inputs: [
 			OtherInputs.InputDelay,
@@ -127,10 +129,6 @@ export default defineSpec<Spec.SpecFeralCatDruid>({
 		],
 	},
 	itemSwapSlots: [ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand, ItemSlot.ItemSlotTrinket1, ItemSlot.ItemSlotTrinket2],
-	encounterPicker: {
-		// Whether to include 'Execute Duration (%)' in the 'Encounter' section of the settings tab.
-		showExecuteProportion: true,
-	},
 
 	presets: {
 		epWeights: [Presets.DefaultEpWeights, Presets.HybridEpWeights],

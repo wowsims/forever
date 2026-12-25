@@ -3,7 +3,7 @@ import { ItemSlot, PseudoStat, Spec } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { useSimHost, useSpecConfig } from '@sim/context/SimHostContext';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
-import { computeStatAttribution, type Stats, type UnitStat } from '@sim/proto/stats';
+import { computeStatAttribution, EVERY_SPEC_STATS, type Stats, UnitStat } from '@sim/proto/stats';
 import { Accordion, AccordionItem } from '@ui-kit/Accordion';
 import { parseStringArray, useLocalStorageState } from '@ui-kit/hooks/useLocalStorageState';
 import { Table } from '@ui-kit/Table';
@@ -18,13 +18,7 @@ import { CritImmunityRow } from './CritImmunityRow';
 import { MissRow } from './MissRow';
 import { StatRow } from './StatRow';
 import { buildRows, defaultOpenStatGroups, type Row } from './utils/rows';
-import {
-	critImmunityCapDisplayString,
-	meleeCritCapDisplayString,
-	shouldShowCritImmunity,
-	shouldShowMeleeCritCap,
-	statDisplayString,
-} from './utils/stat_display';
+import { critImmunityCapDisplayString, shouldShowCritImmunity, shouldShowMeleeCritCap, statDisplayString } from './utils/stat_display';
 import { VersusBonuses } from './VersusBonuses';
 import { WeaponSkills } from './WeaponSkills';
 
@@ -65,7 +59,17 @@ export const CharacterStats = ({ className }: CharacterStatsProps) => {
 	const host = useSimHost();
 	const player = host.player;
 	const { displayStats, modifyDisplayStats, overwriteDisplayStats } = useSpecConfig();
-	const scope = useMemo(() => ({ defaults: displayStats, universe: STAT_FILTER_UNIVERSE }), [displayStats]);
+	// The sheet shows EVERY_SPEC_STATS beside the spec's own stats, each with its bonus stat input.
+	const scope = useMemo(
+		() => ({
+			defaults: [
+				...displayStats,
+				...EVERY_SPEC_STATS.map(stat => UnitStat.fromStat(stat)).filter(extra => !displayStats.some(shown => shown.equals(extra))),
+			],
+			universe: STAT_FILTER_UNIVERSE,
+		}),
+		[displayStats],
+	);
 	const statFilter = useStatFilter('characterStats', scope);
 	const [openGroups, setOpenGroups] = useLocalStorageState<string[]>(host.getStorageKey(GROUPS_STORAGE_SUFFIX), parseStringArray, () =>
 		defaultOpenStatGroups(player.getPlayerSpec().isTankSpec, displayStats),
@@ -90,12 +94,12 @@ export const CharacterStats = ({ className }: CharacterStatsProps) => {
 			overwriteDisplayStats ? overwriteDisplayStats(player) : undefined,
 		);
 		const isTank = shouldShowCritImmunity(player);
-		const critCapInfo = shouldShowMeleeCritCap(player) ? player.getMeleeCritCapInfo() : undefined;
 		return {
 			pending: !currentStats.finalStats,
 			attribution,
 			rangedWeapon: player.getEquippedItem(ItemSlot.ItemSlotRanged),
-			critCap: critCapInfo ? { info: critCapInfo, text: meleeCritCapDisplayString(critCapInfo.delta) } : null,
+			critCap: shouldShowMeleeCritCap(player) ? player.getMeleeCritCapInfo() : null,
+			offHandCritCap: shouldShowMeleeCritCap(player) ? player.getOffHandMeleeCritCapInfo() : undefined,
 			miss: isTank ? player.getMissChanceInfo() : null,
 			avoidance: isTank ? player.getAvoidanceInfo() : null,
 			critImmunity: isTank ? { info: player.getCritImmunityInfo(), text: critImmunityCapDisplayString(player) } : null,
@@ -103,7 +107,7 @@ export const CharacterStats = ({ className }: CharacterStatsProps) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- every store value below reaches the body through the player/sim facades rather than by name; they are the invalidation keys, and dropping one stales the snapshot.
 	}, [player, currentStats, bonusStats, gear, race, consumables, debuffs, modifyDisplayStats, overwriteDisplayStats]);
 
-	const { pending, attribution, rangedWeapon, critCap, miss, avoidance, critImmunity } = snapshot;
+	const { pending, attribution, rangedWeapon, critCap, offHandCritCap, miss, avoidance, critImmunity } = snapshot;
 	const show = (deltaStats: Stats, unitStat: UnitStat, includeBase?: boolean) => statDisplayString(player, deltaStats, unitStat, includeBase);
 
 	const hasParry = shownStats.some(stat => stat.equalsPseudoStat(PseudoStat.PseudoStatParryPercent));
@@ -142,7 +146,7 @@ export const CharacterStats = ({ className }: CharacterStatsProps) => {
 			case 'crit-immunity':
 				return critImmunity && <CritImmunityRow key={row.id} info={critImmunity.info} text={critImmunity.text} pending={pending} />;
 			case 'melee-crit-cap':
-				return critCap && <CritCapRow key={row.id} info={critCap.info} text={critCap.text} pending={pending} />;
+				return critCap && <CritCapRow key={row.id} info={critCap} offHandInfo={offHandCritCap} pending={pending} />;
 		}
 	};
 

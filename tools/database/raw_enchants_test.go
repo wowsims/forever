@@ -39,6 +39,7 @@ CREATE TABLE SpellMisc (ID INTEGER PRIMARY KEY, SpellID INTEGER, DifficultyID IN
 // Scourge shoulder enchant 2717 (grant 29467, a profession ability) and its re-issue 7884 (grant
 // 1219512, on an item without an ItemSparse row) share a name. Enchant 8203 is granted by a bracer
 // and a boots recipe under two names. Each is taught by two items, and the boots' lower item has no
+// ItemSparse row. The bracer spell is also on a level 1 scroll and on 273700, an item with no Item or
 // ItemSparse row. Enchant 1523 (grant 15427) is used only by a placeholder ([PH]) item. Grand
 // Crusader 7940 is taught by a Season of Discovery formula of item level 80 and applied by a level 1
 // scroll. Minor Agility 247 has only a level 1 scroll, and Superior Intellect 7659 a level 1 scroll and
@@ -89,7 +90,10 @@ INSERT INTO Item (ID, IconFileDataID) VALUES (19787, 136153);
 INSERT INTO ItemSparse (ID, Display_lang, OverallQualityID, ItemLevel, AllowableClass) VALUES (19787, 'Presence of Sight', 3, 60, 128);
 UPDATE ItemEffect SET TriggerType = 6 WHERE ID IN (3, 4, 5, 7, 11);
 UPDATE ItemSparse SET Flags_0 = 268435520 WHERE ID IN (273601, 273607, 273470, 273598);
-INSERT INTO SpellMisc (SpellID, DifficultyID, SpellIconFileDataID) VALUES (7779, 1, 1), (7779, 0, 135753), (1231128, 0, 135913);
+INSERT INTO SpellMisc (SpellID, DifficultyID, SpellIconFileDataID) VALUES (7779, 1, 1), (7779, 0, 135753), (1231128, 0, 135913),
+	(1248001, 0, 135925), (1248002, 0, 135926), (1219577, 0, 135932);
+INSERT INTO ItemEffect (ID, SpellID) VALUES (13, 1248001);
+INSERT INTO ItemXItemEffect (ItemID, ItemEffectID) VALUES (273700, 13);
 `
 
 func loadRawEnchantFixture(t *testing.T) []dbc.Enchant {
@@ -149,20 +153,22 @@ func TestRawEnchantsKeepOneRowPerEnchantAndName(t *testing.T) {
 	}
 }
 
-// A grant taught by several items names the lowest item id the game files ship, or the lowest item id
-// where it ships none, a Season of Discovery item last, and the icon and quality are that item's. A
-// scroll names nothing, nor does a Season of Discovery item beside a scroll. Then the grant names no
-// item and takes its spell's icon.
-func TestRawEnchantNamesItsLowestItem(t *testing.T) {
+// A grant put on by an item names the lowest such item id the game files ship, or the lowest item id
+// where they ship none, and the icon and quality are that item's. A recipe names nothing, and nor does
+// any item when a shipped recipe teaches the grant, a scroll or a Season of Discovery item beside a
+// scroll. Then the grant names no item and takes its spell's icon and its lowest shipped recipe's
+// quality, else quality 1.
+func TestRawEnchantNamesTheItemThatPutsItOn(t *testing.T) {
 	byKey := rawEnchantsByKey(loadRawEnchantFixture(t))
 
 	for key, want := range map[rawEnchantKey]struct{ item, icon, quality int }{
-		{8203, "Enchant Bracer - Lesser Spirit"}:        {249500, 134327, 2},
-		{8203, "Enchant Boots - Lesser Spirit"}:         {249501, 134327, 2},
+		{8203, "Enchant Bracer - Lesser Spirit"}:        {0, 135925, 2},
+		{8203, "Enchant Boots - Lesser Spirit"}:         {0, 135926, 2},
 		{7884, "Might of the Scourge"}:                  {236326, 10, 1},
 		{7940, "Enchant Weapon - Grand Crusader"}:       {0, 135913, 1},
 		{247, "Enchant Bracer - Minor Agility"}:         {0, 135753, 1},
-		{7659, "Enchant Off-Hand - Superior Intellect"}: {274391, 134327, 1},
+		{7659, "Enchant Off-Hand - Superior Intellect"}: {0, 135932, 1},
+		{2588, "Presence of Sight"}:                     {19787, 136153, 3},
 	} {
 		got := byKey[key]
 		if got.ItemId != want.item || got.FDID != want.icon || int(got.Quality) != want.quality {
@@ -214,11 +220,11 @@ func TestRawEnchantRecipeItems(t *testing.T) {
 
 	for key, want := range map[rawEnchantKey]struct {
 		ownItem int
-		recipes []int
+		recipes []int32
 	}{
-		{8203, "Enchant Bracer - Lesser Spirit"}:        {249500, []int{249500}},
-		{8203, "Enchant Boots - Lesser Spirit"}:         {249501, []int{249501}},
-		{7659, "Enchant Off-Hand - Superior Intellect"}: {274391, []int{274391}},
+		{8203, "Enchant Bracer - Lesser Spirit"}:        {0, []int32{249500}},
+		{8203, "Enchant Boots - Lesser Spirit"}:         {0, []int32{249501}},
+		{7659, "Enchant Off-Hand - Superior Intellect"}: {0, []int32{274391}},
 		{7940, "Enchant Weapon - Grand Crusader"}:       {0, nil},
 		{247, "Enchant Bracer - Minor Agility"}:         {0, nil},
 	} {

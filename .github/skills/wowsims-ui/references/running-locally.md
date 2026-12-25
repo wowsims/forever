@@ -14,6 +14,15 @@ a target before copying a command from here:
 `npm start` is `cross-env WATCH=1 make devmode`. It builds the Go dev server, runs `vite serve --host` and the worker
 build beside it, and reloads the Go binary through `air`. Use it unless you need one of the setups below.
 
+It holds about 1.4 GB, and up to 3.4 GB after edits to files that most others import. Most of that is the type checker,
+which shows its errors over the page. `TYPECHECK=0 npm start` starts none and holds about 0.75 GB. Use it when several dev
+servers run at once. `make gates` finds the same errors. The first start in a checkout holds 0.5 GB more, while vite
+bundles the dependencies.
+
+Each checkout that runs a dev server at the same time needs its own port for the Go host: `SIM_PORT=3334 npm start`. The
+default is 3333. A second host on a taken port cannot listen, and its page then sims on the first one's Go code with no
+error on the page (`ui/worker/local_worker.ts`).
+
 ## `.siml` imports need Go
 
 `tools/vite/siml.mts` reads every `.siml` import (the presets under `ui/specs`) with the Go reader. The first one
@@ -44,7 +53,7 @@ vite in place. `vitest` and the site build read the files each run.
 ## Two things a plain vite dev server cannot do
 
 **Run sims on its own.** Under `vite serve`, `/forever/sim_worker.js` is mapped to `ui/worker/local_worker.ts`, which
-sends every sim request to a Go host at `http://localhost:3333`. Without one, sims fail.
+sends every sim request to a Go host at `http://localhost:3333`, or the port in `SIM_PORT`. Without one, sims fail.
 
 **Render spec pages without the worker bundles.** `ui/sim/workers/worker_pool.ts` loads the worker from
 `/forever/sim_worker.js`, which the dev server serves out of `dist/forever/`. With no bundle there, `waitForInit()`
@@ -77,6 +86,37 @@ date and the commit beside its title. A spec page shows the game build and the d
 button opens the sim build with the commit and the spec's presets and engine changes. The makefile's bundle target
 depends on the checkout's `HEAD` and `index`, so a commit or checkout rebuilds it. vitest and Storybook define no
 `VITE_BUILD_INFO`. The stories and tests fill `BUILD_INFO` from `ui/testing/build_info.ts`.
+
+## Error reports
+
+`ui/tracking/sentry_init.ts` starts Sentry in a site CI built, which sets `VITE_SENTRY_ENVIRONMENT`. A local site build
+and `go run` send nothing. To send reports from them, set `VITE_SENTRY_DSN` for the page and `SENTRY_DSN` for the Go
+server. A copy of the built site on another host than ours sends nothing either, and a page load sends at most 100 log
+lines. A `make release` binary reports as the newest tag. The page inside a released binary asks the server's
+`/version` for its DSN first, so `DO_NOT_TRACK=1` turns both off.
+
+The report of a crashed sim has the setup attached. A page attaches `setup.json`, the setup on the page when the report
+was made. **Import > JSON** loads it. A binary attaches `request.json`, the request that crashed. For a Batch run it is
+the base request, without the candidates. If the file is a `RaidSimRequest`, `wowsimcli sim --infile` runs it.
+
+## Metrics
+
+Sentry charts these under **Explore > Metrics**:
+
+| Metric                | Attributes                    | What it is                                                                  |
+| --------------------- | ----------------------------- | --------------------------------------------------------------------------- |
+| `database.download`   | `file`, `cached`              | how long a file under `assets/database/` took; `cached`: the browser had it |
+| `database.ready`      |                               | page load start to a database the sim can use                               |
+| `sim.duration`        | `kind`, `outcome`             | a finished run of the page: Simulate, Batch, stat weights or stat sweep     |
+| `sim.speed`           |                               | iterations per second of a Simulate run                                     |
+| `sim.crash`           |                               | a sim worker that crashed                                                   |
+| `sim.rerun`           | `request`                     | a request a second worker answered after a crash                            |
+| `server.sim.duration` | `endpoint`, `spec`, `outcome` | a finished run of the downloaded sim's server, for its page or for a script |
+| `server.sim.speed`    | `endpoint`, `spec`            | iterations per second of a complete `/raidSim` or `/raidSimAsync`           |
+
+The page's metrics, and its spans and logs, carry `page` (`warrior/dps`) and `runtime` (`web` or `native`).
+One page load in twenty and one server metric in twenty is sent, so a count shows a twentieth of the runs. `sim.crash`
+and `sim.rerun` are always sent. `ui/tracking/metrics.ts` and `sim/errorreport/run.go` send them.
 
 ## Running real sims
 
@@ -134,7 +174,9 @@ with headless `playwright-core`. It is not a dependency of this repo, so use a l
   whole run by touch, `locator.tap()` included. A mouse `click()` leaves a virtual cursor. The browser moves hover back
   to it after every layout change, which sends `mouseout`s a phone never would.
 - To load a realistic build, edit the page's `…__currentSettings__` localStorage key, or paste an
-  `IndividualSimSettings` JSON into Import → JSON, and reload.
+  `IndividualSimSettings` JSON into Import → JSON, and reload. `wowsimcli siml parse -json` prints a spec's
+  `defaults.siml` as that message, with its gear even when the gear set is `devOnly`. The message holds no display
+  settings, so a page seeded from it shows only TPS and APM in the sidebar.
 - A spec's preset builds are chips under `[data-testid=saved-data-presets]`. Every tab renders its own copy and only
   the open tab's is visible, so pick with `filter({ visible: true })`.
 - Healer specs are gear planning only and run no sim. To show a healing metric, use Shadow Priest with Discipline

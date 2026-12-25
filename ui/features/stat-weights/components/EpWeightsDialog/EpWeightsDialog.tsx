@@ -12,10 +12,12 @@ import { useSimStore } from '@sim/hooks/useSimStore';
 import { useStatWeights } from '@sim/hooks/useStatWeights';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import { useUiStore } from '@sim/hooks/useUiStore';
-import { Stats, UnitStat } from '@sim/proto/stats';
+import { EVERY_SPEC_STATS, Stats, UnitStat } from '@sim/proto/stats';
 import { precisionRunnable } from '@sim/settings/precision';
 import { STAT_WEIGHTS_PRECISION_DEFAULTS, type StatWeightActionSettings } from '@sim/settings/stat_weight_settings';
+import { SimError } from '@sim/sim';
 import { subscribeAll, subscribePlayerField, subscribeStatWeightsChange } from '@sim/state/subscriptions';
+import { distinct } from '@sim/utils/collections';
 import { timeRemainingAtRate } from '@sim/utils/math';
 import { Button } from '@ui-kit/Button';
 import { ContentBlock } from '@ui-kit/ContentBlock';
@@ -33,7 +35,8 @@ import { toastManager } from '@ui-kit/Toast';
 import { Tooltip } from '@ui-kit/Tooltip';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
-import { trackEvent } from '../../../../tracking/utils';
+import { reportSimError } from '../../../../tracking/sentry';
+import { trackEvent, trackSimOutcome } from '../../../../tracking/utils';
 import {
 	calculateEp,
 	combineScaledEpValues,
@@ -154,10 +157,13 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 	const isExcluded = useCallback((stat: UnitStat) => !isReferenceStat(stat) && settings.isUnitStatExcludedFromCalc(stat), [isReferenceStat, settings]);
 	// The spec's DPS reference stat outside its list, such as a healer's Spell Damage, gets a row, is weighed and can be
 	// picked.
-	const epStats = useMemo(() => {
+	const dpsEpStats = useMemo(() => {
 		const { epStats: specEpStats, dpsRefStat } = individualConfig;
 		return usesDpsReference && dpsRefStat !== undefined && !specEpStats.includes(dpsRefStat) ? [...specEpStats, dpsRefStat] : specEpStats;
 	}, [usesDpsReference, individualConfig]);
+	// Every spec gets a row for each of EVERY_SPEC_STATS, which `StatWeightActionSettings` leaves unchecked where the
+	// spec does not weigh it. The reference stat pickers do not offer them.
+	const epStats = useMemo(() => distinct([...dpsEpStats, ...EVERY_SPEC_STATS]), [dpsEpStats]);
 	const epStatSet = useMemo(() => ({ epStats, epPseudoStats }), [epStats, epPseudoStats]);
 	const scope = useMemo(() => epFilterScope(epStatSet), [epStatSet]);
 	const statFilter = useStatFilter('ep', scope);
@@ -181,10 +187,13 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 			player.setEpWeights(
 				epWeightsWithoutExcluded(newWeights, player.getEpWeights(), {
 					excludedStats: settings.excludedStats.filter(stat => isExcluded(UnitStat.fromStat(stat))),
-					excludedPseudoStats: settings.excludedPseudoStats,
+					excludedPseudoStats: [
+						...settings.excludedPseudoStats,
+						...epPseudoStats.filter(pseudoStat => settings.isPseudoStatExcludedFromCalc(pseudoStat)),
+					],
 				}),
 			),
-		[player, settings, isExcluded],
+		[player, settings, isExcluded, epPseudoStats],
 	);
 	const applyResultWeights = useCallback(
 		(newWeights: Stats) => lastRun && applyWeights(withWeighedStats(newWeights, player.getEpWeights(), lastRun.weighed)),
@@ -250,6 +259,8 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 
 		let result: StatWeightsResult | null = null;
 		let runIterations = 0;
+		let outcome: 'complete' | 'cancel' | 'error' = 'complete';
+		let failure: string | undefined;
 		const weighed = {
 			epStats: epStats.filter(stat => !isExcluded(UnitStat.fromStat(stat))),
 			epPseudoStats: epPseudoStats.filter(pseudoStat => !settings.isPseudoStatExcludedFromCalc(pseudoStat)),
@@ -264,12 +275,20 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 				options: { ...precisionRunOptions(precision, displayMetrics), hpsReferenceStat },
 			});
 			if (result.error) {
-				if (result.error.type === ErrorOutcomeType.ErrorOutcomeAborted)
+				if (result.error.type === ErrorOutcomeType.ErrorOutcomeAborted) {
+					outcome = 'cancel';
 					toastManager.add({ variant: 'info', body: i18n.t('sidebar.buttons.stat_weights.modal.notifications.cancelled') });
+				} else {
+					outcome = 'error';
+					failure = result.error.message;
+				}
 				result = null;
 			}
 		} catch (error: any) {
 			console.error(error);
+			if (error instanceof SimError) reportSimError(error, sim.getLastUsedRngSeed());
+			outcome = 'error';
+			failure = String(error?.message ?? error);
 			toastManager.add({
 				variant: 'error',
 				body: error?.message || i18n.t('sidebar.buttons.stat_weights.modal.notifications.failed'),
@@ -277,6 +296,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 			result = null;
 		}
 
+		trackSimOutcome('stat_weights', outcome, runCounts.current.startedAt, failure);
 		if (!result) return;
 		setIterations(runIterations);
 		setLastRun({ result, weighed });
@@ -363,7 +383,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 							{!editOnly && (
 								<>
 									<EpReferenceOptions
-										dpsEpStats={epStats}
+										dpsEpStats={dpsEpStats}
 										epReferenceStat={epReferenceStat}
 										dpsReferenceStat={dpsReferenceStat}
 										displayMetrics={displayMetrics}

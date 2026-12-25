@@ -269,19 +269,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Blasts a target for 140 Fire damage.
-	// https://www.wowhead.com/forever/spell=1300753
-	// unsupported: states no rate
-	// trigger 1300753 (0%, core.CallbackEmpty, core.ProcMaskUnknown)
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1300753, BuffSpellID: 1300753, IsWeaponProc: true},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 1728, ItemName: "Teebu's Blazing Longsword"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// Wounds the target for 102 damage.
 	// https://www.wowhead.com/forever/spell=18090
 	// unsupported: states no rate
@@ -302,19 +289,6 @@ func RegisterAllProcs() {
 	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 13439, BuffSpellID: 13439, IsWeaponProc: true},
 	//	[]shared.ItemVariant{
 	//	{ItemID: 3854, ItemName: "Frost Tiger Blade"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
-	// Wounds the target causing them to bleed for 77 damage over 7s.
-	// https://www.wowhead.com/forever/spell=1294426
-	// unsupported: states no rate
-	// trigger 1294426 (every time, core.CallbackEmpty, core.ProcMaskUnknown)
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1294426, BuffSpellID: 1294426, IsWeaponProc: true},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 5616, ItemName: "Gutwrencher"},
 	// })
 
 	// TODO: Manual implementation required
@@ -358,19 +332,6 @@ func RegisterAllProcs() {
 	// shared.NewSpellDataAbsorbProc(shared.SpellDataProc{TriggerSpellID: 9800, BuffSpellID: 9800, IsWeaponProc: true},
 	//	[]shared.ItemVariant{
 	//	{ItemID: 7960, ItemName: "Truesilver Champion"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
-	// Chance on harmful spell cast to blast a target for 77 Fire damage.
-	// https://www.wowhead.com/forever/spell=18083
-	// unsupported: states no rate
-	// trigger 1293980 (no stated rate, core.CallbackOnCastComplete, core.ProcMaskSpellDamage) -> buff 18083
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1293980, BuffSpellID: 18083},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 9419, ItemName: "Galgann's Firehammer"},
 	// })
 
 	// TODO: Manual implementation required
@@ -506,21 +467,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Harmful spell casts have a chance to steal 112 life from the target enemy over 8s.
-	// https://www.wowhead.com/forever/spell=1299943
-	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
-	//	Callback:           core.CallbackEmpty,
-	//	ProcMask:           core.ProcMaskUnknown,
-	//	Outcome:            core.OutcomeEmpty,
-	//	RequireDamageDealt: false
-	// }, []shared.ItemVariant{
-	//	{ItemID: 10844, ItemName: "Spire of Hakkar"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// Wounds the target for 225 damage.
 	// https://www.wowhead.com/forever/spell=1320808
 	// unsupported: states no rate
@@ -569,19 +515,6 @@ func RegisterAllProcs() {
 	// shared.NewSpellDataHealProc(shared.SpellDataProc{TriggerSpellID: 1300890, BuffSpellID: 1300891},
 	//	[]shared.ItemVariant{
 	//	{ItemID: 11923, ItemName: "The Hammer of Grace"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
-	// Hurls a fiery ball that causes 171 Fire damage and an additional 18 damage over 6s.
-	// https://www.wowhead.com/forever/spell=15662
-	// unsupported: states no rate
-	// trigger 15662 (every time, core.CallbackEmpty, core.ProcMaskUnknown)
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 15662, BuffSpellID: 15662, IsWeaponProc: true},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 12243, ItemName: "Smoldering Claw"},
 	// })
 
 	// TODO: Manual implementation required
@@ -838,19 +771,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Fires a Shadow Shot at the target for 26 Shadow damage.
-	// https://www.wowhead.com/forever/spell=29641
-	// unsupported: states no rate
-	// trigger 29641 (0%, core.CallbackEmpty, core.ProcMaskUnknown)
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 29641, BuffSpellID: 29641, IsWeaponProc: true},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 16004, ItemName: "Dark Iron Rifle"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// https://www.wowhead.com/forever/spell=1318325
 	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
 	//	Callback:           core.CallbackEmpty,
@@ -979,19 +899,6 @@ func RegisterAllProcs() {
 	//	RequireDamageDealt: false
 	// }, []shared.ItemVariant{
 	//	{ItemID: 16573, ItemName: "General's Mail Boots"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
-	// Poisons target for 8 Nature damage every 2.0 sec for 20s.
-	// https://www.wowhead.com/forever/spell=17511
-	// unsupported: states no rate
-	// trigger 17511 (every time, core.CallbackEmpty, core.ProcMaskUnknown)
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 17511, BuffSpellID: 17511, IsWeaponProc: true},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 17002, ItemName: "Ichor Spitter"},
 	// })
 
 	// TODO: Manual implementation required
@@ -1223,22 +1130,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Increases Spirit by 16 in Cavernous or Underground areas.
-	// https://www.wowhead.com/forever/spell=1318480
-	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
-	//	Callback:           core.CallbackEmpty,
-	//	ProcMask:           core.ProcMaskUnknown,
-	//	Outcome:            core.OutcomeEmpty,
-	//	RequireDamageDealt: false
-	// }, []shared.ItemVariant{
-	//	{ItemID: 18469, ItemName: "Royal Seal of Eldre'Thalas"},
-	//	{ItemID: 18470, ItemName: "Royal Seal of Eldre'Thalas"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// Blasts a target for 90 Fire damage.
 	// https://www.wowhead.com/forever/spell=13442
 	// unsupported: states no rate
@@ -1246,19 +1137,6 @@ func RegisterAllProcs() {
 	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 13442, BuffSpellID: 13442, IsWeaponProc: true},
 	//	[]shared.ItemVariant{
 	//	{ItemID: 18671, ItemName: "Baron Charr's Sceptre"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
-	// Deal 42 Fire damage over 3s.
-	// https://www.wowhead.com/forever/spell=1302343
-	// unsupported: states no rate
-	// trigger 1302343 (0%, core.CallbackEmpty, core.ProcMaskUnknown)
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1302343, BuffSpellID: 1302343, IsWeaponProc: true},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 18755, ItemName: "Xorothian Firestick"},
 	// })
 
 	// TODO: Manual implementation required
@@ -1770,21 +1648,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Reduces the Mana cost of Riptide by 5%.
-	// https://www.wowhead.com/forever/spell=27797
-	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
-	//	Callback:           core.CallbackEmpty,
-	//	ProcMask:           core.ProcMaskUnknown,
-	//	Outcome:            core.OutcomeEmpty,
-	//	RequireDamageDealt: false
-	// }, []shared.ItemVariant{
-	//	{ItemID: 22345, ItemName: "Totem of Tides"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// Increases healing done by Lesser Healing Wave by up to 80.
 	// https://www.wowhead.com/forever/spell=27855
 	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
@@ -1938,7 +1801,7 @@ func RegisterAllProcs() {
 	// Causes Judgement to heal all nearby party members for 25.
 	// https://www.wowhead.com/forever/spell=1302540
 	// unsupported: the heal lands on implicit target 20, not the wearer
-	// trigger 28853 (every time, core.CallbackOnCastComplete, core.ProcMaskSpellDamage) -> buff 1302540
+	// trigger 28853 (every time, core.CallbackOnSpellHitDealt, core.ProcMaskSpellDamage) -> buff 1302540
 	// shared.NewSpellDataHealProc(shared.SpellDataProc{TriggerSpellID: 28853, BuffSpellID: 1302540},
 	//	[]shared.ItemVariant{
 	//	{ItemID: 23201, ItemName: "Libram of Divinity"},
@@ -2050,21 +1913,6 @@ func RegisterAllProcs() {
 	//	RequireDamageDealt: false
 	// }, []shared.ItemVariant{
 	//	{ItemID: 219326, ItemName: "Seed of Renewal"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
-	// Reduces the cooldown of Grounding Totem by 1 sec.
-	// https://www.wowhead.com/forever/spell=1249011
-	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
-	//	Callback:           core.CallbackEmpty,
-	//	ProcMask:           core.ProcMaskUnknown,
-	//	Outcome:            core.OutcomeEmpty,
-	//	RequireDamageDealt: false
-	// }, []shared.ItemVariant{
-	//	{ItemID: 249443, ItemName: "Totem of Ancestral Protection"},
 	// })
 
 	// TODO: Manual implementation required
@@ -2714,22 +2562,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Chance on harmful spell cast to afflict the target with a draining ritual, leeching 19 health every 2.0
-	// sec for 6s.
-	// https://www.wowhead.com/forever/spell=1294645
-	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
-	//	Callback:           core.CallbackEmpty,
-	//	ProcMask:           core.ProcMaskUnknown,
-	//	Outcome:            core.OutcomeEmpty,
-	//	RequireDamageDealt: false
-	// }, []shared.ItemVariant{
-	//	{ItemID: 274647, ItemName: "Farraki Kris"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// https://www.wowhead.com/forever/spell=1318317
 	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
 	//	Callback:           core.CallbackEmpty,
@@ -2738,20 +2570,6 @@ func RegisterAllProcs() {
 	//	RequireDamageDealt: false
 	// }, []shared.ItemVariant{
 	//	{ItemID: 274761, ItemName: "Parachute-Priest Pager"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
-	// Chance on harmful spell cast to reduce target's attack power by 60 for 30s.
-	//
-	// https://www.wowhead.com/forever/spell=1297082
-	// unsupported: states no rate
-	// trigger 1297085 (no stated rate, core.CallbackOnCastComplete, core.ProcMaskSpellDamage) -> buff 1297082
-	// shared.NewSpellDataDebuffProc(shared.SpellDataProc{TriggerSpellID: 1297085, BuffSpellID: 1297082},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 275630, ItemName: "Depleted Eye of Influence"},
 	// })
 
 	// TODO: Manual implementation required
@@ -2997,6 +2815,19 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
+	// Harmful spell casts against Demons have a chance to deal 392 Shadowflame damage.
+	// https://www.wowhead.com/forever/spell=1309321
+	// unsupported: states no rate
+	// trigger 1309320 (no stated rate, core.CallbackOnSpellHitDealt, core.ProcMaskSpellDamage) -> buff 1309321
+	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309320, BuffSpellID: 1309321},
+	//	[]shared.ItemVariant{
+	//	{ItemID: 278990, ItemName: "Left Tusk of Umbrinoth"},
+	// })
+
+	// TODO: Manual implementation required
+	//       This can be ignored if the effect has already been implemented.
+	//       With next db run the item will be removed if implemented.
+	//
 	// Movement speed increased by 2% in Forest and Grassland areas.
 	// https://www.wowhead.com/forever/spell=1308520
 	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
@@ -3077,32 +2908,6 @@ func RegisterAllProcs() {
 	//	RequireDamageDealt: false
 	// }, []shared.ItemVariant{
 	//	{ItemID: 284040, ItemName: "Cliff Jumpers"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
-	// Strike your target with a Poisonous Sting, inflicting 27 damage every 3 sec for 9s.
-	// https://www.wowhead.com/forever/spell=1314888
-	// unsupported: states no rate
-	// trigger 1314888 (0%, core.CallbackEmpty, core.ProcMaskUnknown)
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1314888, BuffSpellID: 1314888, IsWeaponProc: true},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 284050, ItemName: "High Elf's Recurve"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
-	// Reduces the target enemy's attack power by 60 for 30s.
-	// https://www.wowhead.com/forever/spell=1330916
-	// unsupported: the debuff states no duration
-	// trigger 1330916 (10%, core.CallbackOnSpellHitDealt, core.ProcMaskMeleeMHAuto | core.ProcMaskMeleeOHAuto | core.ProcMaskMeleeMHSpecial | core.ProcMaskMeleeOHSpecial | core.ProcMaskRangedAuto | core.ProcMaskRangedSpecial | core.ProcMaskSpellDamage)
-	// shared.NewSpellDataDebuffProc(shared.SpellDataProc{TriggerSpellID: 1330916},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 284262, ItemName: "Howling Hide"},
 	// })
 
 	// TODO: Manual implementation required
@@ -3246,7 +3051,7 @@ func RegisterAllProcs() {
 
 	// Poisons target for 3 Nature damage every 3.0 sec for 15s.
 	// https://www.wowhead.com/forever/spell=18077
-	// trigger 18077 (1.1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 18077 (1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 18077, BuffSpellID: 18077, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 899, ItemName: "Venom Web Fang"},
@@ -3278,6 +3083,22 @@ func RegisterAllProcs() {
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 17148, BuffSpellID: 17148, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 1263, ItemName: "Brain Hacker"},
+		})
+
+	// Sends a shadowy bolt at the enemy causing 42 Shadow damage.
+	// https://www.wowhead.com/forever/spell=1292158
+	// trigger 1292158 (1.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1292158, BuffSpellID: 1292158, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 1482, ItemName: "Shadowfang"},
+		})
+
+	// Blasts a target for 140 Fire damage.
+	// https://www.wowhead.com/forever/spell=1300753
+	// trigger 1300753 (1.9 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1300753, BuffSpellID: 1300753, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 1728, ItemName: "Teebu's Blazing Longsword"},
 		})
 
 	// When struck in combat has a 3% chance to encase the caster in bone, increasing armor by 150 for 20s.
@@ -3352,6 +3173,14 @@ func RegisterAllProcs() {
 			{ItemID: 2915, ItemName: "Taran Icebreaker"},
 		})
 
+	// Sends a shadowy bolt at the enemy causing 70 Shadow damage.
+	// https://www.wowhead.com/forever/spell=1292155
+	// trigger 1292155 (1.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1292155, BuffSpellID: 1292155, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 3194, ItemName: "Black Malice"},
+		})
+
 	// Wounds the target causing them to bleed for 30 damage over 30s.
 	// https://www.wowhead.com/forever/spell=18078
 	// trigger 18078 (0.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
@@ -3362,7 +3191,7 @@ func RegisterAllProcs() {
 
 	// Sends a shadowy bolt at the enemy causing 35 Shadow damage.
 	// https://www.wowhead.com/forever/spell=16409
-	// trigger 16409 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 16409 (1.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 16409, BuffSpellID: 16409, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 3822, ItemName: "Runic Darkblade"},
@@ -3376,12 +3205,28 @@ func RegisterAllProcs() {
 			{ItemID: 4449, ItemName: "Naraxis' Fang"},
 		})
 
+	// Wounds the target causing them to bleed for 77 damage over 7s.
+	// https://www.wowhead.com/forever/spell=1294426
+	// trigger 1294426 (2.05 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1294426, BuffSpellID: 1294426, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 5616, ItemName: "Gutwrencher"},
+		})
+
 	// Poisons target for 6 Nature damage every 3.0 sec for 15s.
 	// https://www.wowhead.com/forever/spell=16400
-	// trigger 16400 (2.1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 16400 (2.05 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 16400, BuffSpellID: 16400, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 5752, ItemName: "Wyvern Tailspike"},
+		})
+
+	// Venom Shot the target for 28 Nature damage.
+	// https://www.wowhead.com/forever/spell=29653
+	// trigger 29653 (1.85 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 29653, BuffSpellID: 29653, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 6469, ItemName: "Venomstrike"},
 		})
 
 	// A burst of energy fills the caster, increasing his damage by 10 and armor by 150 for 15s.
@@ -3400,12 +3245,30 @@ func RegisterAllProcs() {
 			{ItemID: 6660, ItemName: "Julie's Dagger"},
 		})
 
+	// Hurl spikes at the target, dealing 45 Physical damage and jumping to 1 additional nearby enemy. Each jump
+	// reduces the damage by 50%.
+	// https://www.wowhead.com/forever/spell=1293183
+	// trigger 1293183 (2.05 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1293183, BuffSpellID: 1293183, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 6681, ItemName: "Thornspike"},
+		})
+
 	// Sends a shadowy bolt at the enemy causing 77 Shadow damage.
 	// https://www.wowhead.com/forever/spell=1293407
 	// trigger 1293407 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1293407, BuffSpellID: 1293407, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 6831, ItemName: "Black Menace"},
+		})
+
+	// Inflict 42 Fire and 14 Frost damage, slow the target by 50% for 5s, reduce armor by 50, and inflict 7
+	// Nature damage every 3.0 sec for 12s.
+	// https://www.wowhead.com/forever/spell=1292657
+	// trigger 1292657 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1292657, BuffSpellID: 1292657, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 6909, ItemName: "Strike of the Hydra"},
 		})
 
 	// 5% chance of dealing 40 Fire damage on a successful melee attack.
@@ -3458,7 +3321,7 @@ func RegisterAllProcs() {
 
 	// Wounds the target for 75 damage.
 	// https://www.wowhead.com/forever/spell=16405
-	// trigger 16405 (1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 16405 (0.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 16405, BuffSpellID: 16405, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 8190, ItemName: "Hanzo Sword"},
@@ -3467,7 +3330,7 @@ func RegisterAllProcs() {
 	// Deal 112 Fire damage. Deals 3 times as much damage to Earth Elementals, Fire Elementals, and Mountain
 	// Giants.
 	// https://www.wowhead.com/forever/spell=1317432
-	// trigger 1317432 (1.85 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1317432 (1.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1317432, BuffSpellID: 1317432, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 8708, ItemName: "Hammer of Expertise"},
@@ -3672,7 +3535,7 @@ func RegisterAllProcs() {
 
 	// Corrosive acid that deals 13 Nature damage every 2.0 sec and lowers target's armor by 50 for 14s.
 	// https://www.wowhead.com/forever/spell=13526
-	// trigger 13526 (1.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 13526 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 13526, BuffSpellID: 13526, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 11635, ItemName: "Hookfang Shanker"},
@@ -3751,6 +3614,14 @@ func RegisterAllProcs() {
 			{ItemID: 11920, ItemName: "Wraith Scythe"},
 		})
 
+	// Hurls a fiery ball that causes 171 Fire damage and an additional 18 damage over 6s.
+	// https://www.wowhead.com/forever/spell=15662
+	// trigger 15662 (1.8 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 15662, BuffSpellID: 15662, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 12243, ItemName: "Smoldering Claw"},
+		})
+
 	// Wounds the target causing them to bleed for 161 damage over 7s. Deals 2 times as much damage to Dragonkin.
 	// https://www.wowhead.com/forever/spell=14118
 	// trigger 14118 (1.5 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
@@ -3769,7 +3640,7 @@ func RegisterAllProcs() {
 
 	// Blasts a target for 56 Fire damage and increases Fire damage done to target by 10 for 30s.
 	// https://www.wowhead.com/forever/spell=16454
-	// trigger 16454 (2.8 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 16454 (2.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 16454, BuffSpellID: 16454, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 12531, ItemName: "Searing Needle"},
@@ -3826,7 +3697,7 @@ func RegisterAllProcs() {
 
 	// Heal yourself for 360 and increase your Strength by 120 for 30s.
 	// https://www.wowhead.com/forever/spell=16916
-	// trigger 16916 (1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 16916 (0.5 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataProc(shared.SpellDataProc{TriggerSpellID: 16916, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 12790, ItemName: "Arcanite Champion"},
@@ -3915,7 +3786,7 @@ func RegisterAllProcs() {
 
 	// Sends a shadowy bolt at the enemy causing 231 Shadow damage.
 	// https://www.wowhead.com/forever/spell=18211
-	// trigger 18211 (0.75 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 18211 (0.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 18211, BuffSpellID: 18211, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 13053, ItemName: "Doombringer"},
@@ -3939,7 +3810,7 @@ func RegisterAllProcs() {
 
 	// Strike the target with a Flaming Shell for 39 Fire damage.
 	// https://www.wowhead.com/forever/spell=29647
-	// trigger 29647 (3.75 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 29647 (3.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 29647, BuffSpellID: 29647, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 13146, ItemName: "Shell Launcher Shotgun"},
@@ -3963,7 +3834,7 @@ func RegisterAllProcs() {
 
 	// Slows target enemy's casting speed and increases the time between melee and ranged attacks by 9% for 10s.
 	// https://www.wowhead.com/forever/spell=17331
-	// trigger 17331 (1.05 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 17331 (1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDebuffProc(shared.SpellDataProc{TriggerSpellID: 17331, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 13218, ItemName: "Fang of the Crystal Spider"},
@@ -4011,7 +3882,7 @@ func RegisterAllProcs() {
 
 	// Wounds the target, causing them to bleed for 140 damage over 14s.
 	// https://www.wowhead.com/forever/spell=1320824
-	// trigger 1320824 (2.05 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1320824 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1320824, BuffSpellID: 1320824, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 13399, ItemName: "Gargoyle Shredder Talons"},
@@ -4027,7 +3898,7 @@ func RegisterAllProcs() {
 
 	// Target enemy loses 10 health and mana every 1.0 sec for 10s.
 	// https://www.wowhead.com/forever/spell=17506
-	// trigger 17506 (1.85 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 17506 (1.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 17506, BuffSpellID: 17506, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 13408, ItemName: "Soul Breaker"},
@@ -4107,7 +3978,7 @@ func RegisterAllProcs() {
 
 	// Wounds the target causing them to bleed for 80 damage over 30s.
 	// https://www.wowhead.com/forever/spell=16406
-	// trigger 16406 (1.05 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 16406 (1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 16406, BuffSpellID: 16406, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 15814, ItemName: "Hameya's Slayer"},
@@ -4119,6 +3990,22 @@ func RegisterAllProcs() {
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 20586, BuffSpellID: 20586, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 15853, ItemName: "Windreaper"},
+		})
+
+	// Fires a Shadow Shot at the target for 26 Shadow damage.
+	// https://www.wowhead.com/forever/spell=29641
+	// trigger 29641 (4.9 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 29641, BuffSpellID: 29641, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 16004, ItemName: "Dark Iron Rifle"},
+		})
+
+	// Poisons target for 8 Nature damage every 2.0 sec for 20s.
+	// https://www.wowhead.com/forever/spell=17511
+	// trigger 17511 (1.05 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 17511, BuffSpellID: 17511, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 17002, ItemName: "Ichor Spitter"},
 		})
 
 	// Sends a shadowy bolt at the enemy, causing 140 Shadow damage.
@@ -4187,7 +4074,7 @@ func RegisterAllProcs() {
 
 	// Poisons target for 13 Nature damage every 1.0 sec for 7s.
 	// https://www.wowhead.com/forever/spell=21952
-	// trigger 21952 (2.05 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 21952 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 21952, BuffSpellID: 21952, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 17738, ItemName: "Claw of Celebras"},
@@ -4229,7 +4116,7 @@ func RegisterAllProcs() {
 
 	// Slows enemy's movement by 60% and causes them to bleed for 105 damage over 5s.
 	// https://www.wowhead.com/forever/spell=22639
-	// trigger 22639 (2.1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 22639 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 22639, BuffSpellID: 22639, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 18202, ItemName: "Eskhandar's Left Claw"},
@@ -4286,6 +4173,14 @@ func RegisterAllProcs() {
 			{ItemID: 18538, ItemName: "Treant's Bane"},
 		})
 
+	// Deal 42 Fire damage over 3s.
+	// https://www.wowhead.com/forever/spell=1302343
+	// trigger 1302343 (1.9 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1302343, BuffSpellID: 1302343, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 18755, ItemName: "Xorothian Firestick"},
+		})
+
 	// When struck in combat has a 5% chance of inflicting 50 Nature damage to the attacker.
 	// https://www.wowhead.com/forever/spell=16782
 	// trigger 13959 (5%, core.CallbackOnSpellHitTaken, core.ProcMaskMeleeMHAuto | core.ProcMaskMeleeOHAuto | core.ProcMaskMeleeMHSpecial | core.ProcMaskMeleeOHSpecial | core.ProcMaskRangedAuto | core.ProcMaskRangedSpecial) -> buff 16782
@@ -4312,7 +4207,7 @@ func RegisterAllProcs() {
 
 	// Blasts a target for 45 Nature damage.
 	// https://www.wowhead.com/forever/spell=23592
-	// trigger 23592 (1.35 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 23592 (1.3 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 23592, BuffSpellID: 23592, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 19100, ItemName: "Electrified Dagger"},
@@ -4362,7 +4257,7 @@ func RegisterAllProcs() {
 	// Gives a chance when your harmful spells land to increase the damage of your spells and effects by 132
 	// for 10s.
 	// https://www.wowhead.com/forever/spell=25907
-	// trigger 25906 (5%, core.CallbackOnCastComplete, core.ProcMaskSpellDamage) -> buff 25907
+	// trigger 25906 (5%, core.CallbackOnSpellHitDealt, core.ProcMaskSpellDamage) -> buff 25907
 	shared.NewSpellDataProc(shared.SpellDataProc{TriggerSpellID: 25906, BuffSpellID: 25907},
 		[]shared.ItemVariant{
 			{ItemID: 21190, ItemName: "Wrath of Cenarius"},
@@ -4408,9 +4303,42 @@ func RegisterAllProcs() {
 			{ItemID: 272838, ItemName: "Premier Grand Marshal's Aegis"},
 		})
 
+	// Deals 6 Physical damage every time you block.
+	// https://www.wowhead.com/forever/spell=1292039
+	// trigger 1292039 (every time, core.CallbackOnSpellHitTaken, core.ProcMaskMeleeMHAuto | core.ProcMaskMeleeOHAuto | core.ProcMaskMeleeMHSpecial | core.ProcMaskMeleeOHSpecial | core.ProcMaskRangedAuto | core.ProcMaskRangedSpecial)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1292039, BuffSpellID: 1292039},
+		[]shared.ItemVariant{
+			{ItemID: 273293, ItemName: "Bandsaw Wristbands"},
+		})
+
+	// Spells and attacks deal 2 Shadow damage. Deals 4 times as much damage to Murlocs.
+	// https://www.wowhead.com/forever/spell=1292675
+	// trigger 1292674 (every time, core.CallbackOnSpellHitDealt, core.ProcMaskMeleeMHAuto | core.ProcMaskMeleeOHAuto | core.ProcMaskMeleeMHSpecial | core.ProcMaskMeleeOHSpecial | core.ProcMaskRangedAuto | core.ProcMaskRangedSpecial | core.ProcMaskSpellDamage) -> buff 1292675
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1292674, BuffSpellID: 1292675},
+		[]shared.ItemVariant{
+			{ItemID: 273840, ItemName: "Cursed Murloc Eye"},
+		})
+
+	// Blasts a target for 70 Nature damage.
+	// https://www.wowhead.com/forever/spell=1292679
+	// trigger 1292679 (1.9 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1292679, BuffSpellID: 1292679, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 273841, ItemName: "Twilight Maul"},
+		})
+
+	// Your melee weapon attacks deal 2 Nature damage to both you and your target.
+	//
+	// https://www.wowhead.com/forever/spell=1293333
+	// trigger 1293331 (every time, core.CallbackOnSpellHitDealt, core.ProcMaskMeleeMHAuto | core.ProcMaskMeleeOHAuto | core.ProcMaskMeleeMHSpecial | core.ProcMaskMeleeOHSpecial) -> buff 1293333
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1293331, BuffSpellID: 1293333},
+		[]shared.ItemVariant{
+			{ItemID: 274159, ItemName: "Thorncursed Grips"},
+		})
+
 	// Assault the target with a dangerous toxin, dealing 63 Nature damage. Deals 3 times as much damage to Plants.
 	// https://www.wowhead.com/forever/spell=1293518
-	// trigger 1293518 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1293518 (2.1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1293518, BuffSpellID: 1293518, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 274265, ItemName: "Brush Cutter"},
@@ -4427,7 +4355,7 @@ func RegisterAllProcs() {
 
 	// Assault the target with a dangerous toxin, dealing 63 Nature damage. Deals 3 times as much damage to Plants.
 	// https://www.wowhead.com/forever/spell=1293518
-	// trigger 1293518 (1.9 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1293518 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1293518, BuffSpellID: 1293518, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 274271, ItemName: "Deadhead Blade"},
@@ -4459,7 +4387,7 @@ func RegisterAllProcs() {
 
 	// Launch a boulder, dealing 98 Physical damage.
 	// https://www.wowhead.com/forever/spell=1295736
-	// trigger 1295736 (1.85 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1295736 (1.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1295736, BuffSpellID: 1295736, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 274952, ItemName: "Jom-jom's Gabbar"},
@@ -4505,6 +4433,14 @@ func RegisterAllProcs() {
 			{ItemID: 276742, ItemName: "Girdle of Extracted Answers"},
 		})
 
+	// Increases Attack Power by 60 for 10s. This effect is doubled against Demons.
+	// https://www.wowhead.com/forever/spell=1309318
+	// trigger 1309318 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataProc(shared.SpellDataProc{TriggerSpellID: 1309318, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 276786, ItemName: "Quel'Shalla, the Perfect Darkness"},
+		})
+
 	// Deal 126 Nature damage to the target and their nearest ally. Deals 3 times as much damage to Plants and
 	// Undead.
 	// https://www.wowhead.com/forever/spell=1306622
@@ -4524,7 +4460,7 @@ func RegisterAllProcs() {
 
 	// Blasts a target for 84 Frost damage. In Snowy areas, also deals an additional 84 Fire damage.
 	// https://www.wowhead.com/forever/spell=1306933
-	// trigger 1306933 (2.05 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1306933 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1306933, BuffSpellID: 1306933, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 278224, ItemName: "Yjn'raathma, Sword of the Still Wind"},
@@ -4532,7 +4468,7 @@ func RegisterAllProcs() {
 
 	// Deal 61 Nature damage to the target. Deals 3 times as much damage to Dragonkin and Winged enemies.
 	// https://www.wowhead.com/forever/spell=1307696
-	// trigger 1307696 (3.1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1307696 (2.9 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1307696, BuffSpellID: 1307696, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 278461, ItemName: "Secare'alas, Edge of Shattering Skies"},
@@ -4549,10 +4485,27 @@ func RegisterAllProcs() {
 
 	// Increases damage and healing done by magical spells and effects by up to 50 for 10s.
 	// https://www.wowhead.com/forever/spell=1308843
-	// trigger 1308843 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1308843 (2.1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataProc(shared.SpellDataProc{TriggerSpellID: 1308843, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 278661, ItemName: "Hexcalibur"},
+		})
+
+	// Deal 70 Arcane damage to the target. Deals 3 times as much damage if the target is casting.
+	// https://www.wowhead.com/forever/spell=1309191
+	// trigger 1309191 (4.2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309191, BuffSpellID: 1309191, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 278665, ItemName: "Riftbite"},
+		})
+
+	// Deal 54 Frost damage and slow movement speed by 40% for 5s. Strikes up to 2 additional nearby enemies,
+	// may strike the original target multiple times.
+	// https://www.wowhead.com/forever/spell=1309005
+	// trigger 1309005 (3 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309005, BuffSpellID: 1309005, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 278957, ItemName: "Buriza-Do Kyanon"},
 		})
 
 	// Bash the target in the face, causing 14 Physical damage every 2.0 sec for 20 sec.
@@ -4571,6 +4524,14 @@ func RegisterAllProcs() {
 			{ItemID: 279852, ItemName: "Rock on Stick"},
 		})
 
+	// Blasts a target for 42 Fire damage.
+	// https://www.wowhead.com/forever/spell=1322295
+	// trigger 1322295 (2.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1322295, BuffSpellID: 1322295, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 279895, ItemName: "Ironforge Greathammer"},
+		})
+
 	// Deal 168 Holy damage to the target. Deals 3 times as much damage to Undead and Demons.
 	// https://www.wowhead.com/forever/spell=1307940
 	// trigger 1307940 (1.5 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
@@ -4582,10 +4543,18 @@ func RegisterAllProcs() {
 	// Split the target in two, inflicting 70 Shadow damage over 5s. Deals 3 times as much damage if applied
 	// while in front of the target.
 	// https://www.wowhead.com/forever/spell=1308463
-	// trigger 1308463 (2.1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1308463 (2.25 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1308463, BuffSpellID: 1308463, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 280207, ItemName: "Amalgamation Splitter"},
+		})
+
+	// Melee and ranged attacks against Demons have a chance to deal 392 Shadowflame damage.
+	// https://www.wowhead.com/forever/spell=1309323
+	// trigger 1309322 (1.75 ppm, core.CallbackOnSpellHitDealt, core.ProcMaskMeleeMHAuto | core.ProcMaskMeleeOHAuto | core.ProcMaskMeleeMHSpecial | core.ProcMaskMeleeOHSpecial | core.ProcMaskRangedAuto | core.ProcMaskRangedSpecial) -> buff 1309323
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309322, BuffSpellID: 1309323},
+		[]shared.ItemVariant{
+			{ItemID: 280573, ItemName: "Right Tusk of Umbrinoth"},
 		})
 
 	// Blast the target with the fires of a forge, inflicting 51 Fire damage.
@@ -4612,9 +4581,25 @@ func RegisterAllProcs() {
 			{ItemID: 282703, ItemName: "Needletooth's Needletooth"},
 		})
 
+	// Strike your target with a Poisonous Sting, inflicting 27 damage every 3 sec for 9s.
+	// https://www.wowhead.com/forever/spell=1314888
+	// trigger 1314888 (1.1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1314888, BuffSpellID: 1314888, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 284050, ItemName: "High Elf's Recurve"},
+		})
+
+	// Reduces the target enemy's attack power by 60 for 30s.
+	// https://www.wowhead.com/forever/spell=1330916
+	// trigger 1330916 (10%, core.CallbackOnSpellHitDealt, core.ProcMaskMeleeMHAuto | core.ProcMaskMeleeOHAuto | core.ProcMaskMeleeMHSpecial | core.ProcMaskMeleeOHSpecial | core.ProcMaskRangedAuto | core.ProcMaskRangedSpecial | core.ProcMaskSpellDamage) -> buff 1315767
+	shared.NewSpellDataDebuffProc(shared.SpellDataProc{TriggerSpellID: 1330916, BuffSpellID: 1315767},
+		[]shared.ItemVariant{
+			{ItemID: 284262, ItemName: "Howling Hide"},
+		})
+
 	// Your attacks have a high chance to poison the target for 8 Nature damage every 3.0 sec for 9s.
 	// https://www.wowhead.com/forever/spell=1317583
-	// trigger 1317583 (3.65 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1317583 (4.05 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1317583, BuffSpellID: 1317583, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 285102, ItemName: "Darkmist Dirk"},
@@ -4650,6 +4635,14 @@ func RegisterAllProcs() {
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1320925, BuffSpellID: 1320925, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 286650, ItemName: "Pyromancer's Baton"},
+		})
+
+	// Deals 22 Nature damage every time you block. Damage is doubled in swamps.
+	// https://www.wowhead.com/forever/spell=1324685
+	// trigger 1324686 (every time, core.CallbackOnSpellHitTaken, core.ProcMaskMeleeMHAuto | core.ProcMaskMeleeOHAuto | core.ProcMaskMeleeMHSpecial | core.ProcMaskMeleeOHSpecial | core.ProcMaskRangedAuto | core.ProcMaskRangedSpecial) -> buff 1324685
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1324686, BuffSpellID: 1324685},
+		[]shared.ItemVariant{
+			{ItemID: 286982, ItemName: "Unearthed Barrier"},
 		})
 
 	// Dismember the target, inflicting 670 Physical damage.
@@ -4798,8 +4791,10 @@ func RegisterAllProcs() {
 	// https://www.wowhead.com/forever/spell=1293069
 	// Not simulated: Gharalis' Nightmare: "Resist Charm 10" (1300925) - ignored aura type 117
 	// https://www.wowhead.com/forever/spell=1300925
-	// Not simulated: Matron's Call: "Matron's Call" (1305718) - ignored effect type 28
-	// https://www.wowhead.com/forever/spell=1305718
+	// Not simulated: Waistguard of the Inexorable: "Resist Snare/Root 10" (1309230) - ignored aura type 117
+	// https://www.wowhead.com/forever/spell=1309230
+	// Not simulated: Lover's Guile: "Resist Charm 05" (1294786) - ignored aura type 117
+	// https://www.wowhead.com/forever/spell=1294786
 	// Not simulated: Nightsaber Leggings: "Nightsaber Leggings" (1308020) - ignored aura type 154
 	// https://www.wowhead.com/forever/spell=1308020
 	// Not simulated: Sad-Sack Sandals: "Resist Fear 08" (1301126) - ignored aura type 117

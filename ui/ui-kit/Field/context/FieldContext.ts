@@ -9,7 +9,6 @@ export interface FieldContextValue {
 	/** The root's own size, else the size of the root it is nested in. */
 	size: ControlSize | undefined;
 	disabled: boolean;
-	grow: boolean;
 	/** The ids of the root's descriptions, space-separated, or `undefined` without one. */
 	describedBy: string | undefined;
 	registerDescription: (id: string) => () => void;

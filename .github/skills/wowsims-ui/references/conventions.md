@@ -129,10 +129,15 @@ The sim owns every versus rule, and the UI shows what it sends. Read a target's 
 as the family's, from the generated `CREATURE_FAMILY_MOB_TYPES`. `ui/features/gear/model/versus_state.ts` decides
 whether an item's mob types, families or areas match the encounter, and holds the chip tones and a factor's wording.
 Read the encounter's areas from `encounterAreaTypes` (`ui/sim/raid/encounter.ts`), never `encounter.areaTypes`, which
-holds the terrain alone. The time of day, the season and the water are encounter fields of their own.
+holds the terrain alone. A component reads them with `useEncounterAreaTypes`, and the targets' mob types with
+`useEncounterMobTypes` (`ui/sim/hooks/useEncounterStore.ts`). The time of day, the season and the water are encounter
+fields of their own.
 The gear chips (`VersusChips`) and the sidebar's Versus bonuses group (`VersusBonuses.tsx`) share it. The sidebar lists
 the player's `versusEffects` as the sim registered them, and adds no source of its own. A damage line's versus tag in
 the results is `VersusTag`, named by `versusTargetName` (`ui/features/results/model/versus.ts`).
+
+`Player.computeItemEP` counts the area and mob type stats the encounter activates. An item's proc, damage factor and
+creature family effects carry no EP.
 
 ## Code that looks dead but is not
 
@@ -144,8 +149,8 @@ the results is `VersusTag`, named by `versusTargetName` (`ui/features/results/mo
 - A container's exported view is a settled exception to the rule that tests and stories add no production code
   (PR #187). So are the exports the design-system pages use and Popover `container`.
 - A hover Popover inside a Dialog needs its own Escape handling. The Dialog closes on Escape before the popover hears
-  it. If a consumer wants Escape to close only the list, listen in the capture phase (`MoreSources` in
-  `ui/features/gear/components/SelectorModal/ItemSource.tsx`).
+  it. If a consumer wants Escape to close only the list, listen in the capture phase (`MoreSourcesPopover` in
+  `ui/features/gear/components/MoreSourcesPopover/MoreSourcesPopover.tsx`).
 
 ## Decisions already made
 

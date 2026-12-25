@@ -39,20 +39,27 @@ export function wowheadEntityUrl(entity: WowheadEntity, id: number, rank = 0, de
 }
 
 // The icons deploy decodes from the game files (tools/icons), 56 px like zamimg's large ones, served beside the
-// site. A name the manifest does not list comes from zamimg, and so does every name while the manifest loads,
-// when it fails to load, and on a build that has no icons folder.
+// site. They cover every icon the database names and every single-quoted string in the UI code that names an icon
+// file, so the UI writes an icon's name as one whole literal (`wowheadIconUrl('classicon_druid')`). A name the
+// manifest does not list comes from zamimg, and so does every name while the manifest loads, when it fails to
+// load, and on a build that has no icons folder. Both page entries await the manifest before their first render.
 const LOCAL_ICON_BASE_URL = '/forever/assets/icons';
 let localIcons: ReadonlySet<string> = new Set();
+let localIconsLoad: Promise<void> | null = null;
 
-// A missing manifest fails to parse on Cloudflare Pages, which answers a missing file with the site's HTML.
-export async function loadLocalIcons(): Promise<void> {
-	try {
-		const response = await fetch(`${LOCAL_ICON_BASE_URL}/manifest.json`);
-		if (!response.ok) throw new Error(`HTTP ${response.status}`);
-		localIcons = new Set(await response.json());
-	} catch (error) {
-		console.warn(`No local icons, so every icon comes from zamimg: ${error}`);
-	}
+// One fetch for the page, given up after a few seconds so a stalled request cannot hold back the first render. A
+// missing manifest fails to parse on Cloudflare Pages, which answers a missing file with the site's HTML.
+export function loadLocalIcons(): Promise<void> {
+	localIconsLoad ??= (async () => {
+		try {
+			const response = await fetch(`${LOCAL_ICON_BASE_URL}/manifest.json`, { signal: AbortSignal.timeout(5000) });
+			if (!response.ok) throw new Error(`HTTP ${response.status}`);
+			localIcons = new Set(await response.json());
+		} catch (error) {
+			console.warn(`No local icons, so every icon comes from zamimg: ${error}`);
+		}
+	})();
+	return localIconsLoad;
 }
 
 export function wowheadIconUrl(iconLabel: string, size: 'large' | 'medium' | 'small' = 'large'): string {

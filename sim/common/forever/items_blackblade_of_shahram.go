@@ -18,12 +18,12 @@ var shahramPicks = []struct {
 	weight   float64
 	register func(*core.Character) *core.Spell
 }{
-	{16596, 7, registerFlamesOfShahram},
-	{16598, 5, registerWillOfShahram},
-	{16597, 2, registerCurseOfShahram},
-	{16599, 2, registerBlessingOfShahram},
-	{16600, 2, registerMightOfShahram},
-	{16601, 2, registerFistOfShahram},
+	{16596, 34, registerFlamesOfShahram},
+	{16598, 25, registerWillOfShahram},
+	{16597, 10, registerCurseOfShahram},
+	{16599, 10, registerBlessingOfShahram},
+	{16600, 11, registerMightOfShahram},
+	{16601, 10, registerFistOfShahram},
 }
 
 // Hardcast start in EV-0125.

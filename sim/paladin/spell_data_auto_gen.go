@@ -11,7 +11,7 @@ import (
 //   Judgement of the Crusader: missing rank 1 of 6
 
 // Generated with an effect held at its base points, the talent tree stating no rank value for it:
-//   Illumination: effect 2, 3 of spell 20210 has no rank curve and is held at its base points
+//   Illumination: effect 3 of spell 20210 has no rank curve and is held at its base points
 //   Sacred Arbiter: effect 0 of spell 1311087 has no rank curve and is held at its base points
 //   Shieldsworn: effect 0 of spell 1328544 has no rank curve and is held at its base points
 //   Turn Evil: effect 2, 3, 4 of spell 1328370 has no rank curve and is held at its base points

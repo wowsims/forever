@@ -1,6 +1,7 @@
 import { Class } from '@generated/proto/common';
 
 import type { MageSpecs } from '../../proto/spec_types';
+import { wowheadIconUrl } from '../../proto/wowhead';
 import { IconSize, PlayerClass } from '../player_class';
 import { PlayerSpec } from '../player_spec';
 import { Mage as MageSpec } from '../specs/mage';
@@ -28,7 +29,7 @@ export class Mage extends PlayerClass<Class.ClassMage> {
 	readonly rangedWeaponTypes = Mage.rangedWeaponTypes;
 
 	static getIcon = (size: IconSize): string => {
-		return `https://wow.zamimg.com/images/wow/icons/${size}/class_mage.jpg`;
+		return wowheadIconUrl('classicon_mage', size);
 	};
 
 	getIcon = (size: IconSize): string => {

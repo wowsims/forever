@@ -34,11 +34,10 @@ var ItemSetStormcallersGarb = core.NewItemSet(core.ItemSet{
 		// Your Lightning Bolt, Chain Lightning, and Shock spells have a 20% chance to grant up to 50
 		// Nature damage to spells for 8s.
 		// The proc effect names class family 11 and none of its spells, so the listener keeps to the
-		// spells the tooltip names. The copies Lightning Overload casts are not among them. The spell
-		// hears harmful spells, which the decode reads as the cast, so a Chain Lightning rolls once
-		// however many targets it hits.
+		// spells the tooltip names. The copies Lightning Overload casts are not among them. The listener
+		// hears the cast, so a Chain Lightning rolls once however many targets it hits.
 		// TODO: Ingame test needed -- whether only Lightning Bolt, Chain Lightning and the shocks roll it,
-		// once per cast.
+		// once per cast, or on each landing as its harmful-spell mask decodes.
 		3: func(agent core.Agent, setBonusAura *core.Aura) {
 			shaman := agent.(ShamanAgent).GetShaman()
 
@@ -50,6 +49,8 @@ var ItemSetStormcallersGarb = core.NewItemSet(core.ItemSet{
 					wrath.Activate(sim)
 				})
 			trigger.Name = "Stormcaller's Garb - 3PC"
+			trigger.Callback = core.CallbackOnCastComplete
+			trigger.Outcome = core.OutcomeEmpty
 			trigger.ClassSpellMask = SpellMaskLightningBolt | SpellMaskChainLightning | SpellMaskShock
 
 			setBonusAura.AttachProcTrigger(trigger).ExposeToAPL(stormcallerProc.ID)
@@ -118,7 +119,7 @@ var ItemSetTheSpiritcallersRage = core.NewItemSet(core.ItemSet{
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: shared.ParsedSetBonus(spelldata.MustFind(1300957)),                              // +1% attack and casting speed
 		3: shared.InertSetBonus(spelldata.MustFind(1301051)),                               // Air and Earth totem radius +10 yds
-		4: shared.ParsedSetBonus(spelldata.MustFind(1301090), spelldata.MustFind(1335843)), // +36 melee attack power against Elementals, +24 attack power
+		4: shared.ParsedSetBonus(spelldata.MustFind(1301090), spelldata.MustFind(1335843)), // +36 melee and ranged attack power against Elementals, +24 melee and ranged attack power
 		5: shared.ParsedSetBonus(spelldata.MustFind(1301709)),                              // Stormstrike cooldown -0.5 sec
 	},
 })

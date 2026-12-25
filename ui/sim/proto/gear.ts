@@ -87,7 +87,7 @@ abstract class BaseGear {
 		const newInternalGear = this.asMap();
 
 		if (newItem) {
-			this.removeUniqueItems(newInternalGear, newItem);
+			this.removeUniqueItems(newInternalGear, newSlot, newItem);
 		}
 
 		// Actually assign the new item.
@@ -98,19 +98,21 @@ abstract class BaseGear {
 		return newInternalGear;
 	}
 
-	private removeUniqueItems(gear: Partial<InternalGear>, newItem: EquippedItem) {
-		if (newItem.item.unique || newItem.item.limitCategory) {
-			this.getItemSlots()
-				.map(slot => Number(slot) as ItemSlot)
-				.forEach(slot => {
-					if (
-						(newItem.item.limitCategory && gear[slot]?.item.limitCategory == newItem.item.limitCategory) ||
-						(newItem.item.unique && gear[slot]?.item.id == newItem.item.id)
-					) {
-						gear[slot] = null;
-					}
-				});
-		}
+	// Unequips what the new item's uniqueness or limit category no longer allows. Other items of the category stay in slot
+	// order until they and the new item fill its quantity. The slot the new item goes into does not count.
+	private removeUniqueItems(gear: Partial<InternalGear>, newSlot: ItemSlot, newItem: EquippedItem) {
+		const { unique, limitCategory, limitQuantity, id } = newItem.item;
+		if (!unique && !limitCategory) return;
+		let worn = 0;
+		this.getItemSlots()
+			.map(slot => Number(slot) as ItemSlot)
+			.forEach(slot => {
+				if (unique && gear[slot]?.item.id == id) {
+					gear[slot] = null;
+				} else if (limitCategory && slot != newSlot && gear[slot]?.item.limitCategory == limitCategory) {
+					if (++worn >= limitQuantity) gear[slot] = null;
+				}
+			});
 	}
 
 	private static validateWeaponCombo(gear: Partial<InternalGear>, newSlot: ItemSlot) {

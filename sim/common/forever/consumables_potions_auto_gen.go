@@ -113,6 +113,7 @@ func RegisterPotionsAndConjured() {
 		4376, // Flame Deflector
 		4386, // Ice Deflector
 		4945, // Faintly Glowing Skull
+		8956, // Oil of Immolation
 	} {
 		shared.NewSpellDataOnUseConsumable(itemID)
 	}

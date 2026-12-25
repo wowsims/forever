@@ -32,17 +32,19 @@ ui/
                      useActivateTab), one per file, beside the capability folders
   features/components/   components several features share and none owns, one folder each
                      (PrecisionOptions: the single sim's, stat weights' and the stat sweep's
-                     precision fields)
+                     precision fields. PrecisionCog: the cog after the single sim's and
+                     Drops' run buttons that opens their precision fields)
   features/inputs/   the binding layer between the store and ui-kit's controlled pickers:
                      input.ts (InputConfig, StoreBinding, InputFrame), hooks/ (useInput,
                      useConnectedField, useHideZeroRestore, useListItems), components/Connected*/
-                     (one adapter per kit picker, plus ConnectedInput and ConnectedIconInput),
-                     configs.ts (the Connected* config types in one barrel), input_helpers.ts,
-                     icon_inputs.ts, list_ids.ts
+                     (the adapters of the kit's pickers, plus ConnectedInput),
+                     configs.ts (the picker config types in one barrel), icon_picker_config.ts,
+                     input_helpers.ts, icon_inputs.ts, list_ids.ts
   app/               shells and layout that compose features, and the only place allowed to
                      import react-dom/client (spec_entry.tsx, landing_entry.tsx).
                      SimApp/SimShell/SimTabs,
                      tabs/ (a React <X>TabBody per tab), header/, landing/, SettingsDialog/,
+                     holiday/ (the decorations both page entries start, drawn for a few days a year),
                      GearPresets/, PresetConfigurationPicker/, PresetGroupPicker/,
                      PresetBuildChip.tsx, PresetBuildTooltip.tsx, the sidebar and import/export pieces,
                      shell_classes, browser_env, known_issues, preset_utils,
@@ -65,8 +67,10 @@ ui/
                      STYLING.md. No SCSS and no Bootstrap anywhere in ui/
   index.html          the landing page, a React tree mounted by app/landing_entry.tsx on #root.
                      Its components are in app/landing/
-  shared/            two browser helpers: page_boot.ts, pointer.ts (DOM helpers a component
-                     reaches for are ui-kit/utils/dom.ts)
+  shared/            browser helpers: page_boot.ts, translated_text.ts (keeps React working on a
+                     page the browser translates), MissingPageFile.tsx (stands in for a page file that failed
+                     to load), pointer.ts (DOM helpers a component reaches for
+                     are ui-kit/utils/dom.ts)
   design-system/     the twelve Storybook docs pages (*.mdx: colours, spacing, typography, spec
                      themes, state hooks, …), tokens/ (parsers that read the theme CSS) and
                      components/ (the tables and swatches the pages render)
@@ -81,7 +85,8 @@ ui/
                      chart-js-mock.ts helpers. A module under testing/sim/ imports neither
                      @features nor @ui-kit. alias @testing, for tests and stories only
   types/             ambient .d.ts (i18n-loader.d.ts, siml.d.ts)
-  index_template.html   the one spec page; tracking/ the analytics shim
+  index_template.html   the one spec page; tracking/ the analytics shim, and
+                        the error reporting and metrics (Sentry)
   canonical_classes.test.ts, no_class_hooks.test.ts, no_raw_controls.test.ts,
   no_testid_wrappers.test.ts, class_hook_allowlist.json,
   retired_class_names.json   the tree-wide gates and their data (STYLING.md §7)
@@ -142,12 +147,12 @@ and `STYLING.md` cover placement and co-located CSS.
     - **Icons arrive resolved.** An icon prop is a `ResolvedIcon` (`iconUrl`, `name`, optional `href`). The caller resolves it (`useResolvedIcon`, `useActionIds` in `ui/sim/hooks/`) and the kit paints it with `resolvedIconStyle` (`ui/ui-kit/utils/icons.ts`).
     - **`testId` everywhere**, forwarded to the element that carries the identity (`STYLING.md` §5).
     - **A story and a test per folder.** `Box` has a story and no test.
-    - **Shared building blocks live here** rather than in a feature: `Table`, `Notice`, `Menu`'s `MenuLinkItem`, `Button`'s `loading` state, `Popover`'s `title` (a heading that names the popup and stays in view above a body that carries `ui-popover-body` and scrolls on its own), and `Accordion`'s `density="compact"` (smaller, lighter item titles for an accordion under a heading of its own).
+    - **Shared building blocks live here** rather than in a feature: `Table`, `Notice`, `Menu`'s `MenuLinkItem`, `Button`'s `loading` state, `Popover`'s `title` (a heading that names the popup and stays in view above a body that carries `ui-popover-body` and scrolls on its own), `Accordion`'s `density="compact"` (smaller, lighter item titles for an accordion under a heading of its own), `BooleanPicker`'s `density="compact"` (a 1rem box for a dense list row) and `CheckTile` (a row or tile that a press anywhere on it ticks, its box the one control).
 - `features/<x>/model/`: the DOM-free logic of one capability. It is also framework-free, with no React, not even as a type. `features/<x>/components/`: its React components, with the imperative helpers that touch the DOM without being components beside them. The timeline's chart builders, zoom controllers and
   ruler sit in `results/components/Timeline/{chart,rotation}/`. The two folders may share a name:
   `results/model/timeline/` and `results/components/Timeline/`.
 - **Containers and views.** A feature component that reads the store or calls a facade is a container: it keeps the hooks and facade calls and renders a `<Name>View`. Both live in `<Name>.tsx` and are exported separately, the view above the container, with `<Name>.stories.tsx` and `<Name>.test.tsx` beside them. There are no separate `*View.tsx` files. Any other presentational piece lives in the file of the component that renders it, above that component, and is exported for its story and test (`ItemListToolbarView` in `ItemList.tsx`, `CharacterStatsPanelView` in `CharacterStats.tsx`). The view takes props only and reads neither the sim host nor the store. When a view needs a picker connected to the store, the picker is passed in as a `ReactNode` slot. The six saved-data panels (`Saved{Gear,Talents,Rotation,EpWeights,Encounter,Settings}`) build their `SavedDataPanel` props through `useSavedPanel` (`features/hooks/`), as does the app's `GearPresets/`.
-- `features/inputs/`: the store binding for the kit's pickers. It holds `InputConfig` and `useInput`, one `Connected<Picker>` adapter per kit picker, and the config factories in `input_helpers.ts` / `icon_inputs.ts`. A feature or spec that needs a picker connected to the store renders a `Connected*` component, and the kit picker underneath never learns what it is connected to.
+- `features/inputs/`: the store binding for the kit's pickers. It holds `InputConfig` and `useInput`, the `Connected<Picker>` adapters of the kit's pickers, and the config factories in `input_helpers.ts` / `icon_inputs.ts`. A feature or spec that needs a picker connected to the store renders a `Connected*` component, and the kit picker underneath never learns what it is connected to. The icon inputs of the Settings tab and of a simple rotation draw as the rows of `features/settings/components/OptionRows/`.
 - `app/`: composes features; the only place that knows the tab layout.
 - `specs/<class>/<spec>/`: data. The only code allowed is the `features` escape hatch and the `derivedSettings` rules a spec declares (see "How to author a spec").
 
@@ -250,7 +255,7 @@ the spec as an explicit type argument so `Player<Spec.SpecX>` callbacks keep the
 
 ### Custom settings sections
 
-A spec that needs an extra block on the settings tab declares it as a `CustomSection` in
+A spec that needs an extra block in the Settings tab's Character group declares it as a `CustomSection` in
 `sections`. `app/tabs/SettingsTabBody.tsx` renders each one through `<CustomSection>`
 (`@features/settings`) in a `ContentBlock`, with the same connected pickers the standard sections use:
 
@@ -261,15 +266,14 @@ sections: [{
     tooltip: '…',                                    // optional — header tooltip button
     description: '…',                                // optional — body text under the title
     className: 'my-custom-section',                   // optional — the block's css class, in place of id
-    iconGroupClassName: 'totem-dropdowns-container', // layout hook for the icon row
     iconInputs: [ … ],                               // same configs as `playerIconInputs`
     inputs: [ … ],                                   // same configs as `otherInputs.inputs`
     when: player => …,                               // optional — hides the section, like `showWhen`
 }],
 ```
 
-`iconInputs` render in an `IconRow` above `inputs`, with `iconGroupClassName` on the row, and each
-config in `inputs` renders as a `ConnectedInput` with `layout: 'inline'`. `when` is re-evaluated on
+`iconInputs` render above `inputs`: the ones with several choices as labelled fields, the on/off ones as
+rows. The `inputs` render as `ConnectedInput`s, two to a line. `when` is re-evaluated on
 `subscribePlayerChange`. `sections` is the only shape: a spec declares a section as data, never as
 a function that builds a `ContentBlock`.
 

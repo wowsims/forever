@@ -56,8 +56,8 @@ func buildStackingAura(rootSpellID, statsSpellID, itemLevel int) *stackingAura {
 		return nil
 	}
 
-	// The aura the edge leads to is not always the one holding the stats: Zandalarian Hero Badge
-	// names the real aura only in the container's description text.
+	// The aura the edge leads to is not always the one holding the stats: a container can
+	// name the real aura only in its description text.
 	statAuraID := statsSpellID
 	if len(collectStats(statAuraID, itemLevel).ToProtoMap()) == 0 {
 		if referenced := referencedStatAura(containerID, itemLevel); referenced != 0 {
@@ -106,9 +106,9 @@ func buildStackingAura(rootSpellID, statsSpellID, itemLevel int) *stackingAura {
 	}
 }
 
-// A $<spellID><token> reference inside a spell description, e.g. the "$24575m1" in Zandalarian
-// Hero Badge's "Increases your armor by ${$24575m1*10}". Four digits is the shortest real spell
-// ID, which keeps the plain $s1 / $t1 / $d tokens out.
+// A $<spellID><token> reference inside a spell description, e.g. the "$17499s1" in Malown's Slam's "increases
+// Strength by $17499s1 for $17499d". Four digits is the shortest real spell ID, which keeps the plain $s1 / $t1 / $d
+// tokens out.
 var descriptionSpellRef = regexp.MustCompile(`\$(\d{4,7})[a-zA-Z]`)
 
 // Trinkets that start full and lose a stack per event say so in prose and nowhere else: the
@@ -121,7 +121,7 @@ func referencedStatAura(containerSpellID int, itemLevel int) int {
 	// Mining the English description is the only link there is, so an ambiguous one has to be
 	// visible rather than silently resolved by ordering.
 	chosen := 0
-	// Counted per distinct spell: one aura referenced as both $24575m1 and $24575m2 is one candidate.
+	// Counted per distinct spell: one aura referenced as both $17499s1 and $17499d is one candidate.
 	resolved := map[int]bool{}
 
 	for _, match := range descriptionSpellRef.FindAllStringSubmatch(dbcInstance.Spells[containerSpellID].Description, -1) {

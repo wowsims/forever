@@ -5,6 +5,8 @@ export const isTargetInputShown = (inputs: ReadonlyArray<TargetInput>, input: Ta
 	!input.shownBy || inputs.some(other => other.label === input.shownBy && other.inputType === InputType.Bool && other.boolValue);
 
 export const repairTargetInputs = (encounter: Encounter): void => {
+	// An imported encounter can carry no targets.
+	if (!encounter.primaryTarget) return;
 	const presets = encounter.sim.db.getAllPresetTargets();
 	const preset = presets.find(entry => encounter.primaryTarget.id === entry.target?.id);
 	const targetInputs = preset?.target?.targetInputs || [];

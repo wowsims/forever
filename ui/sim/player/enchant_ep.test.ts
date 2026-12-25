@@ -1,4 +1,4 @@
-import { ItemSlot, PseudoStat, Stat } from '@generated/proto/common';
+import { ItemSlot, PseudoStat, Stat, UnitStats } from '@generated/proto/common';
 import { UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -18,14 +18,15 @@ const computeEnchantEP = (enchant: Enchant, slot?: ItemSlot, weapon?: Item | nul
 	const player = {
 		enchantEPCache: new Map<number, number>(),
 		computeStatsEP: (stats: Stats) => stats.computeEP(epWeights, epChannels),
+		getSpecConfig: () => ({}),
 	} as unknown as Player<any>;
-	const epPerWeaponDps = slot === undefined ? 0 : Player.prototype.computeWeaponDpsEP.call(player, slot);
-	return Player.prototype.computeEnchantEP.call(player, enchant, weapon?.weaponSpeed ?? 0, epPerWeaponDps);
+	const epPerWeaponDamage = slot === undefined ? 0 : Player.prototype.computeWeaponDamageEP.call(player, slot, weapon?.weaponSpeed ?? 0);
+	return Player.prototype.computeEnchantEP.call(player, enchant, epPerWeaponDamage);
 };
 
 const enchantEP = (effectId: number, pseudoStats: Partial<Record<PseudoStat, number>>, epWeights: Stats, epChannels?: ReadonlyArray<PseudoStat>) =>
 	computeEnchantEP(
-		Enchant.create({ effectId, pseudoStats: Stats.fromMap({}, pseudoStats).toProto().pseudoStats }),
+		Enchant.create({ effectId, unitStats: UnitStats.create({ pseudoStats: Stats.fromMap({}, pseudoStats).toProto().pseudoStats }) }),
 		undefined,
 		undefined,
 		epWeights,
@@ -41,8 +42,17 @@ describe('Player.computeEnchantEP', () => {
 		expect(computeEnchantEP(striking, ItemSlot.ItemSlotOffHand, sword)).toBeCloseTo((5 / 2.5) * 4);
 	});
 
+	it('adds the damage of each hit at the hand average hit weight', () => {
+		const hitWeights = weights.withPseudoStat(PseudoStat.PseudoStatMainHandAverageHit, 3);
+		expect(computeEnchantEP(striking, ItemSlot.ItemSlotMainHand, sword, hitWeights)).toBeCloseTo((5 / 2.5) * 10 + 5 * 3);
+	});
+
 	it('adds the weapon damage on top of the stats', () => {
-		const enchant = Enchant.create({ effectId: 2, weaponDamage: 5, stats: new Stats().withStat(Stat.StatStrength, 3).asProtoArray() });
+		const enchant = Enchant.create({
+			effectId: 2,
+			weaponDamage: 5,
+			unitStats: UnitStats.create({ stats: new Stats().withStat(Stat.StatStrength, 3).asProtoArray() }),
+		});
 		expect(computeEnchantEP(enchant, ItemSlot.ItemSlotMainHand, sword)).toBeCloseTo(3 * 2 + (5 / 2.5) * 10);
 	});
 
@@ -53,7 +63,8 @@ describe('Player.computeEnchantEP', () => {
 
 	it('values ArmorNoMods at its own weight, with no scale', () => {
 		const armorWeights = Stats.fromMap({ [Stat.StatArmor]: 0.5, [Stat.StatArmorNoMods]: 0.125 });
-		const armor = (stat: Stat) => Enchant.create({ effectId: 1504, stats: new Stats().withStat(stat, 125).asProtoArray() });
+		const armor = (stat: Stat) =>
+			Enchant.create({ effectId: 1504, unitStats: UnitStats.create({ stats: new Stats().withStat(stat, 125).asProtoArray() }) });
 		expect(computeEnchantEP(armor(Stat.StatArmorNoMods), undefined, undefined, armorWeights)).toBeCloseTo(125 * 0.125);
 		expect(computeEnchantEP(armor(Stat.StatArmor), undefined, undefined, armorWeights)).toBeCloseTo(125 * 0.5);
 	});
@@ -237,15 +248,15 @@ describe('Player.computeEnchantEP on haste pseudo stats', () => {
 		expect(enchantEP(1, { [PseudoStat.PseudoStatRangedHastePercent]: 2 }, hasteWeights)).toBeCloseTo(2 * Mechanics.HASTE_RATING_PER_HASTE_PERCENT * 2);
 	});
 
-	it("gives 2543 Arcanum of Rapidity's melee and ranged haste nothing for a spec showing the spell channels alone", () => {
-		expect(
-			enchantEP(2543, { [PseudoStat.PseudoStatMeleeHastePercent]: 1, [PseudoStat.PseudoStatRangedHastePercent]: 1 }, hasteWeights, SPELL_CHANNELS),
-		).toBe(0);
+	it('gives melee and ranged haste with no cast speed nothing for a spec showing the spell channels alone', () => {
+		expect(enchantEP(1, { [PseudoStat.PseudoStatMeleeHastePercent]: 1, [PseudoStat.PseudoStatRangedHastePercent]: 1 }, hasteWeights, SPELL_CHANNELS)).toBe(
+			0,
+		);
 	});
 
-	it("values 2543 Arcanum of Rapidity's melee haste at the haste rating weight for a spec showing the melee and spell channels", () => {
+	it('values melee and ranged haste with no cast speed at the haste rating weight for a spec showing the melee and spell channels', () => {
 		expect(
-			enchantEP(2543, { [PseudoStat.PseudoStatMeleeHastePercent]: 1, [PseudoStat.PseudoStatRangedHastePercent]: 1 }, hasteWeights, [
+			enchantEP(1, { [PseudoStat.PseudoStatMeleeHastePercent]: 1, [PseudoStat.PseudoStatRangedHastePercent]: 1 }, hasteWeights, [
 				...MELEE_CHANNELS,
 				...SPELL_CHANNELS,
 			]),
@@ -291,7 +302,7 @@ describe('Player.computeEnchantEP on haste pseudo stats for a spec weighing rang
 		).toBeCloseTo(1 * Mechanics.HASTE_RATING_PER_HASTE_PERCENT * 2);
 	});
 
-	it('values melee and ranged haste with no cast speed, as Arcanum of Rapidity states them, at the haste rating weight: ranged haste at its own and melee haste at the rest', () => {
+	it('values melee and ranged haste with no cast speed at the haste rating weight: ranged haste at its own and melee haste at the rest', () => {
 		expect(enchantEP(1, { [PseudoStat.PseudoStatMeleeHastePercent]: 1, [PseudoStat.PseudoStatRangedHastePercent]: 1 }, rangedHasteWeights)).toBeCloseTo(
 			Mechanics.HASTE_RATING_PER_HASTE_PERCENT * 2 - 7 + 7,
 		);

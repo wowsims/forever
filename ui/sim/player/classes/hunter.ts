@@ -1,6 +1,7 @@
 import { Class } from '@generated/proto/common';
 
 import type { HunterSpecs } from '../../proto/spec_types';
+import { wowheadIconUrl } from '../../proto/wowhead';
 import { IconSize, PlayerClass } from '../player_class';
 import { PlayerSpec } from '../player_spec';
 import { Hunter as HunterSpec } from '../specs/hunter';
@@ -29,7 +30,7 @@ export class Hunter extends PlayerClass<Class.ClassHunter> {
 	readonly rangedWeaponTypes = Hunter.rangedWeaponTypes;
 
 	static getIcon = (size: IconSize): string => {
-		return `https://wow.zamimg.com/images/wow/icons/${size}/class_hunter.jpg`;
+		return wowheadIconUrl('classicon_hunter', size);
 	};
 
 	getIcon = (size: IconSize): string => {

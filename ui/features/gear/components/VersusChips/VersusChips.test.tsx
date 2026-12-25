@@ -1,8 +1,20 @@
 import { PlayerStats, VersusEffect, VersusEffectKind } from '@generated/proto/api';
-import { AreaStats, AreaType, CreatureFamily, MobType, MobTypeStats, ScalingItemProperties, SpellSchool, Stat, Target } from '@generated/proto/common';
+import {
+	AreaStats,
+	AreaType,
+	CreatureFamily,
+	MobType,
+	MobTypeStats,
+	PseudoStat,
+	ScalingItemProperties,
+	SpellSchool,
+	Stat,
+	Target,
+} from '@generated/proto/common';
 import { UIItem } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { SimHostProvider } from '@sim/context/SimHostContext';
+import { Stats } from '@sim/proto/stats';
 import { createSimStore, patchSlice, PLAYER_FIELDS, type PlayerSlice, seedKeyed, zeroVersions } from '@sim/state/sim_store';
 import { renderWithHost } from '@testing/react';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
@@ -27,8 +39,17 @@ const ITEM = UIItem.create({
 	areaTypes: [AreaType.AreaTypeSnowy],
 	scalingOptions: {
 		0: ScalingItemProperties.create({
-			mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeUndead], stats: { [Stat.StatAttackPower]: 81 } })],
-			areaStats: [AreaStats.create({ areaType: AreaType.AreaTypeSnowy, stats: { [Stat.StatAttackPower]: 28 } })],
+			mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeUndead], unitStats: Stats.fromMap({ [Stat.StatAttackPower]: 81 }).toProto() })],
+			// Attack power, and crit as Legguards of Bitter Cold states it, on all three channels.
+			areaStats: [
+				AreaStats.create({
+					areaType: AreaType.AreaTypeSnowy,
+					unitStats: Stats.fromMap(
+						{ [Stat.StatAttackPower]: 28 },
+						{ [PseudoStat.PseudoStatMeleeCritPercent]: 1, [PseudoStat.PseudoStatRangedCritPercent]: 1, [PseudoStat.PseudoStatSpellCritPercent]: 1 },
+					).toProto(),
+				}),
+			],
 		}),
 	},
 });
@@ -70,7 +91,7 @@ describe('VersusChips', () => {
 		expect(chips()).toEqual([
 			{ text: 'Undead 1/2', state: 'partial', description: '+81 Attack Power. Active on 1 of 2 targets' },
 			{ text: 'Wolf', state: 'off', description: 'Inactive: targets are Undead (Target 1), Mechanical (Target 2)' },
-			{ text: 'Snowy', state: 'off', description: '+28 Attack Power. Inactive: the encounter is not in a Snowy area' },
+			{ text: 'Snowy', state: 'off', description: '+28 Attack Power. +1% Crit. Inactive: the encounter is not in a Snowy area' },
 		]);
 	});
 
@@ -79,14 +100,14 @@ describe('VersusChips', () => {
 		expect(chips().map(({ state, description }) => [state, description])).toEqual([
 			['off', '+81 Attack Power. Inactive: target is Beast'],
 			['off', 'Inactive: target is Beast'],
-			['off', '+28 Attack Power. Inactive: the encounter is not in a Snowy area'],
+			['off', '+28 Attack Power. +1% Crit. Inactive: the encounter is not in a Snowy area'],
 		]);
 
 		setEncounter([target(MobType.MobTypeUndead), target(MobType.MobTypeUndead)], [AreaType.AreaTypeSnowy]);
 		expect(chips().map(({ state, description }) => [state, description])).toEqual([
 			['on', '+81 Attack Power. Active on all targets (2)'],
 			['off', 'Inactive: targets are Undead (Target 1), Undead (Target 2)'],
-			['on', '+28 Attack Power. Active: the encounter is in a Snowy area'],
+			['on', '+28 Attack Power. +1% Crit. Active: the encounter is in a Snowy area'],
 		]);
 
 		setEncounter([], []);
@@ -117,7 +138,7 @@ describe('VersusChips', () => {
 
 		fireEvent.mouseEnter(screen.getAllByTestId('gear-versus-chip')[2]);
 		expect((await screen.findByRole('tooltip')).textContent).toBe(
-			'In Snowy+28 Attack PowerProcs after half the hitsActive: the encounter is in a Snowy areaClick to clear Snowy',
+			'In Snowy+28 Attack Power+1% CritProcs after half the hitsActive: the encounter is in a Snowy areaClick to clear Snowy',
 		);
 	});
 

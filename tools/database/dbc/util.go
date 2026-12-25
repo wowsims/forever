@@ -33,7 +33,7 @@ func GetRepLevel(minReputation int) proto.RepLevel {
 }
 func NullFloat(arr []float64) []float64 {
 	for _, v := range arr {
-		if v > 0 {
+		if v != 0 {
 			return arr
 		}
 	}
@@ -193,9 +193,10 @@ func processEnchantmentEffects(
 	}
 }
 
-// Adds the stat one effect of an equip spell gives to out, value points of it: a main stat aura's
-// stat, or all five main stats for a misc value of -1, and otherwise the stat addEquipAuraStat adds.
-func addEquipEffectStat(out *stats.Stats, effect SpellEffect, value float64) {
+// Adds the stat one effect of an equip spell gives to out, value points of it, and reports whether it
+// named one: a main stat aura's stat, or all five main stats for a misc value of -1, and otherwise the
+// stat addEquipAuraStat adds.
+func addEquipEffectStat(out *stats.Stats, effect SpellEffect, value float64) bool {
 	if effect.EffectType == dbcenums.E_APPLY_AURA && effect.EffectAura == dbcenums.A_MOD_STAT {
 		if effect.EffectMiscValues[0] == -1 {
 			out[proto.Stat_StatAgility] += value
@@ -203,12 +204,15 @@ func addEquipEffectStat(out *stats.Stats, effect SpellEffect, value float64) {
 			out[proto.Stat_StatSpirit] += value
 			out[proto.Stat_StatStamina] += value
 			out[proto.Stat_StatStrength] += value
-		} else if stat, ok := MapMainStatToStat(effect.EffectMiscValues[0]); ok {
-			out[stat] += value
+			return true
 		}
-		return
+		if stat, ok := MapMainStatToStat(effect.EffectMiscValues[0]); ok {
+			out[stat] += value
+			return true
+		}
+		return false
 	}
-	addEquipAuraStat(out, effect, value)
+	return addEquipAuraStat(out, effect, value)
 }
 
 const (

@@ -168,7 +168,7 @@ func parsedEquipSpells(enchant dbc.TemporaryEnchant) []int32 {
 		alone.Effects[0], alone.Points[0], alone.Args[0] = effect, enchant.Points[slot], enchant.Args[slot]
 		fields := alone.ToProto()
 		row := spelldata.Find(spellID)
-		if slices.ContainsFunc(fields.Stats, isNonZero) || slices.ContainsFunc(fields.PseudoStats, isNonZero) ||
+		if slices.ContainsFunc(fields.GetUnitStats().GetStats(), isNonZero) || slices.ContainsFunc(fields.GetUnitStats().GetPseudoStats(), isNonZero) ||
 			fields.WeaponDamage != 0 || len(fields.EnchantEffects) > 0 || row == spelldata.Nil {
 			continue
 		}

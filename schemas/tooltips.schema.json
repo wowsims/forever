@@ -68,6 +68,9 @@
 				"vendor": {
 					"type": "string"
 				},
+				"trainer": {
+					"type": "string"
+				},
 				"reputation": {
 					"type": "string"
 				},
@@ -82,7 +85,7 @@
 				}
 			},
 			"additionalProperties": false,
-			"required": ["drops", "sells", "rewards", "more", "quest", "vendor", "reputation", "alliance", "horde", "any_zone"]
+			"required": ["drops", "sells", "rewards", "more", "quest", "vendor", "trainer", "reputation", "alliance", "horde", "any_zone"]
 		},
 		"slots": {
 			"type": "object",
@@ -318,6 +321,125 @@
 			"additionalProperties": false,
 			"required": ["beast", "demon", "dragonkin", "elemental", "giant", "humanoid", "mechanical", "undead"]
 		},
+		"creature_families": {
+			"type": "object",
+			"properties": {
+				"naga": {
+					"type": "string"
+				},
+				"satyr": {
+					"type": "string"
+				},
+				"aquatic": {
+					"type": "string"
+				},
+				"earth_elemental": {
+					"type": "string"
+				},
+				"fire_elemental": {
+					"type": "string"
+				},
+				"mountain_giant": {
+					"type": "string"
+				},
+				"swine": {
+					"type": "string"
+				},
+				"plant": {
+					"type": "string"
+				},
+				"troll": {
+					"type": "string"
+				},
+				"orc": {
+					"type": "string"
+				},
+				"ogre": {
+					"type": "string"
+				},
+				"wolf": {
+					"type": "string"
+				},
+				"worgen": {
+					"type": "string"
+				},
+				"murloc": {
+					"type": "string"
+				},
+				"furbolg": {
+					"type": "string"
+				},
+				"dwarf": {
+					"type": "string"
+				},
+				"dinosaur": {
+					"type": "string"
+				},
+				"serpentine": {
+					"type": "string"
+				},
+				"elf": {
+					"type": "string"
+				},
+				"winged": {
+					"type": "string"
+				}
+			},
+			"additionalProperties": false,
+			"required": [
+				"naga",
+				"satyr",
+				"aquatic",
+				"earth_elemental",
+				"fire_elemental",
+				"mountain_giant",
+				"swine",
+				"plant",
+				"troll",
+				"orc",
+				"ogre",
+				"wolf",
+				"worgen",
+				"murloc",
+				"furbolg",
+				"dwarf",
+				"dinosaur",
+				"serpentine",
+				"elf",
+				"winged"
+			]
+		},
+		"proc_rate": {
+			"type": "object",
+			"properties": {
+				"chance": {
+					"type": "string"
+				},
+				"ppm": {
+					"type": "string"
+				},
+				"chance_against": {
+					"type": "string"
+				},
+				"ppm_against": {
+					"type": "string"
+				},
+				"chance_in": {
+					"type": "string"
+				},
+				"ppm_in": {
+					"type": "string"
+				},
+				"icd_ms": {
+					"type": "string"
+				},
+				"icd_sec": {
+					"type": "string"
+				}
+			},
+			"additionalProperties": false,
+			"required": ["chance", "ppm", "chance_against", "ppm_against", "chance_in", "ppm_in", "icd_ms", "icd_sec"]
+		},
 		"equip_stats": {
 			"type": "object",
 			"properties": {
@@ -366,6 +488,9 @@
 				"parry": {
 					"type": "string"
 				},
+				"parry_loss": {
+					"type": "string"
+				},
 				"block": {
 					"type": "string"
 				},
@@ -408,6 +533,7 @@
 				"defense",
 				"dodge",
 				"parry",
+				"parry_loss",
 				"block",
 				"block_value",
 				"spell_piercing",
@@ -464,6 +590,8 @@
 		"versus_equip",
 		"versus_equip_area",
 		"mob_types",
+		"creature_families",
+		"proc_rate",
 		"equip_stats"
 	]
 }

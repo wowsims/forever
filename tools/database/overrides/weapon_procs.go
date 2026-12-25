@@ -266,6 +266,13 @@ var WeaponProcs = []WeaponProc{
 		Source:  "EV-0136",
 	},
 	{
+		ItemID:  1318,
+		SpellID: 13480,
+		PPM:     1.95,
+		Reason:  "Night Reaver: no proc row",
+		Source:  "EV-0136",
+	},
+	{
 		ItemID:  6660,
 		SpellID: 8348,
 		PPM:     1,
@@ -287,6 +294,13 @@ var WeaponProcs = []WeaponProc{
 		Source:  "EV-0136",
 	},
 	{
+		ItemID:  8708,
+		SpellID: 1317432,
+		PPM:     1.95,
+		Reason:  "Hammer of Expertise: no proc row",
+		Source:  "EV-0136",
+	},
+	{
 		ItemID:  9477,
 		SpellID: 1294339,
 		PPM:     1,
@@ -305,6 +319,76 @@ var WeaponProcs = []WeaponProc{
 		SpellID: 1302166,
 		PPM:     1.95,
 		Reason:  "Waveslicer: no proc row",
+		Source:  "EV-0136",
+	},
+	{
+		ItemID:  274271,
+		SpellID: 1293518,
+		PPM:     2,
+		Reason:  "Deadhead Blade: no proc row; shares the trigger with Brush Cutter",
+		Source:  "EV-0136",
+	},
+	{
+		ItemID:  7730,
+		SpellID: 18204,
+		PPM:     2,
+		Reason:  "Cobalt Crusher: no proc row",
+		Source:  "EV-0136",
+	},
+	{
+		ItemID:  2256,
+		SpellID: 13440,
+		PPM:     0.95,
+		Reason:  "Skeletal Club: no proc row",
+		Source:  "EV-0136",
+	},
+	{
+		ItemID:  9485,
+		SpellID: 1293005,
+		PPM:     1,
+		Reason:  "Vibroblade: no proc row",
+		Source:  "EV-0136",
+	},
+	{
+		ItemID:  15814,
+		SpellID: 16406,
+		PPM:     1,
+		Reason:  "Hameya's Slayer: column reads 101",
+		Source:  "EV-0136",
+	},
+	{
+		ItemID:  3194,
+		SpellID: 1292155,
+		PPM:     1.95,
+		Reason:  "Black Malice: no proc row; shares the trigger with Satyr's Lash",
+		Source:  "EV-0136",
+	},
+	{
+		ItemID:  6909,
+		SpellID: 1292657,
+		PPM:     2,
+		Reason:  "Strike of the Hydra: column reads 101; its two Hydra Strikes count with the poison as one proc",
+		Source:  "EV-0136",
+	},
+	{
+		ItemID:  14024,
+		SpellID: 19755,
+		PPM:     2.05,
+		Reason:  "Frightalon: column reads 101",
+		Source:  "EV-0136",
+	},
+	{
+		ItemID:  17738,
+		SpellID: 21952,
+		PPM:     2,
+		Reason:  "Claw of Celebras: column reads 101",
+		Source:  "EV-0136",
+	},
+	{
+		ItemID:  8190,
+		SpellID: 16405,
+		PPM:     0.95,
+		Reason:  "Hanzo Sword: column reads 101; shares the trigger with The Needler",
 		Source:  "EV-0136",
 	},
 	// PPM measurement in EV-0136, EV-0153.
@@ -400,40 +484,40 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Toofbreaker: no proc row",
 		Source:  "EV-0136",
 	},
-	// Observed PPM in EV-0136, EV-0153.
 	{
-		ItemID:  2000,
-		SpellID: 18091,
-		PPM:     0.95,
-		Reason:  "Archeus: column reads 101; a log fit not yet validated (EV-0153)",
-		Source:  "observed",
+		ItemID:  5752,
+		SpellID: 16400,
+		PPM:     2.05,
+		Reason:  "Wyvern Tailspike: column reads 101; shares the trigger with Naraxis' Fang",
+		Source:  "EV-0153",
 	},
 	{
-		ItemID:  6738,
-		SpellID: 16403,
-		PPM:     1,
-		Reason:  "Bleeding Crescent: column reads 101; shares the trigger with Silithid Ripper; a log fit not yet validated (EV-0153)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  8190,
-		SpellID: 16405,
-		PPM:     1,
-		Reason:  "Hanzo Sword: column reads 101; shares the trigger with The Needler; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  8708,
-		SpellID: 1317432,
-		PPM:     1.85,
-		Reason:  "Hammer of Expertise: no proc row; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
+		ItemID:  8223,
+		SpellID: 10351,
+		PPM:     1.1,
+		Reason:  "Blade of the Basilisk: no proc row",
+		Source:  "EV-0153",
 	},
 	{
 		ItemID:  13953,
 		SpellID: 1293654,
 		PPM:     1.45,
-		Reason:  "Silent Fang: no proc row; shares the trigger with Fight Club; a log fit not yet validated (EV-0153)",
+		Reason:  "Silent Fang: no proc row; shares the trigger with Fight Club",
+		Source:  "EV-0153",
+	},
+	{
+		ItemID:  2000,
+		SpellID: 18091,
+		PPM:     1,
+		Reason:  "Archeus: column reads 101",
+		Source:  "EV-0153",
+	},
+	// Observed PPM in EV-0136, EV-0153.
+	{
+		ItemID:  6738,
+		SpellID: 16403,
+		PPM:     1,
+		Reason:  "Bleeding Crescent: column reads 101; shares the trigger with Silithid Ripper; a log fit not yet validated (EV-0153)",
 		Source:  "observed",
 	},
 	{
@@ -588,6 +672,13 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Alcor's Sunrazor: no proc row",
 		Source:  "EV-0221",
 	},
+	{
+		ItemID:  12528,
+		SpellID: 56,
+		PPM:     1.05,
+		Reason:  "The Judge's Gavel: no proc row",
+		Source:  "EV-0221",
+	},
 	// PPM measurement in EV-0136, EV-0153, EV-0175, EV-0234.
 	{
 		ItemID:  2291,
@@ -645,6 +736,13 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Blight: no proc row",
 		Source:  "EV-0234",
 	},
+	{
+		ItemID:  13408,
+		SpellID: 17506,
+		PPM:     1.95,
+		Reason:  "Soul Breaker: no proc row",
+		Source:  "EV-0234",
+	},
 	// PPM measurement in EV-0136, EV-0183.
 	{
 		ItemID:  2915,
@@ -665,6 +763,55 @@ var WeaponProcs = []WeaponProc{
 		SpellID: 1302344,
 		PPM:     2.05,
 		Reason:  "Hedgecutter: no proc row",
+		Source:  "EV-0183",
+	},
+	{
+		ItemID:  899,
+		SpellID: 18077,
+		PPM:     1,
+		Reason:  "Venom Web Fang: column reads 101",
+		Source:  "EV-0183",
+	},
+	{
+		ItemID:  12531,
+		SpellID: 16454,
+		PPM:     2.95,
+		Reason:  "Searing Needle: column reads 101",
+		Source:  "EV-0183",
+	},
+	{
+		ItemID:  19323,
+		SpellID: 23454,
+		PPM:     1,
+		Reason:  "The Unstoppable Force: column reads 101",
+		Source:  "EV-0183",
+	},
+	{
+		ItemID:  3336,
+		SpellID: 18078,
+		PPM:     0.95,
+		Reason:  "Flesh Piercer: column reads 101",
+		Source:  "EV-0183",
+	},
+	{
+		ItemID:  14531,
+		SpellID: 18633,
+		PPM:     3,
+		Reason:  "Frightskull Shaft: column reads 101",
+		Source:  "EV-0183",
+	},
+	{
+		ItemID:  19100,
+		SpellID: 23592,
+		PPM:     1.3,
+		Reason:  "Electrified Dagger: no proc row",
+		Source:  "EV-0183",
+	},
+	{
+		ItemID:  13399,
+		SpellID: 1320824,
+		PPM:     2,
+		Reason:  "Gargoyle Shredder Talons: column reads 101",
 		Source:  "EV-0183",
 	},
 	// PPM measurement in EV-0121, EV-0136, EV-0146, EV-0150, EV-0153, EV-0177, EV-0178, EV-0183.
@@ -860,7 +1007,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  13361,
 		SpellID: 17484,
-		PPM:     1.9,
+		PPM:     2,
 		Reason:  "Skullforge Reaver: column reads 100",
 		Source:  "EV-0121",
 	},
@@ -916,7 +1063,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  274265,
 		SpellID: 1293518,
-		PPM:     2,
+		PPM:     2.1,
 		Reason:  "Brush Cutter: no proc row; shares the trigger with Deadhead Blade",
 		Source:  "EV-0136",
 	},
@@ -927,6 +1074,20 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Axe of Inevitable Ruin: no proc row",
 		Source:  "EV-0136",
 	},
+	{
+		ItemID:  12791,
+		SpellID: 1300787,
+		PPM:     1.95,
+		Reason:  "Barman Shanker: column reads 101",
+		Source:  "EV-0146",
+	},
+	{
+		ItemID:  3822,
+		SpellID: 16409,
+		PPM:     1.95,
+		Reason:  "Runic Darkblade: no proc row; shares the trigger with Claw of the Shadowmancer",
+		Source:  "EV-0183",
+	},
 	// PPM measurement in EV-0136.
 	{
 		ItemID:  274293,
@@ -935,7 +1096,7 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Spellsever Crossbow: no proc row",
 		Source:  "EV-0136",
 	},
-	// Observed PPM in EV-0120, EV-0136, EV-0146, EV-0153, EV-0157, EV-0177, EV-0183, EV-0209.
+	// Observed PPM in EV-0120, EV-0136, EV-0157, EV-0177, EV-0183, EV-0209.
 	{
 		ItemID:  810,
 		SpellID: 13439,
@@ -951,20 +1112,6 @@ var WeaponProcs = []WeaponProc{
 		Source:  "observed",
 	},
 	{
-		ItemID:  899,
-		SpellID: 18077,
-		PPM:     1.1,
-		Reason:  "Venom Web Fang: column reads 101; a log fit not yet validated (EV-0183)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  1318,
-		SpellID: 13480,
-		PPM:     1.7,
-		Reason:  "Night Reaver: no proc row; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
 		ItemID:  2099,
 		SpellID: 29639,
 		PPM:     4,
@@ -972,38 +1119,10 @@ var WeaponProcs = []WeaponProc{
 		Source:  "observed",
 	},
 	{
-		ItemID:  2256,
-		SpellID: 13440,
-		PPM:     0.95,
-		Reason:  "Skeletal Club: no proc row; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
 		ItemID:  3078,
 		SpellID: 1292647,
 		PPM:     2.1,
 		Reason:  "Naga Heartpiercer: no proc row; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  3194,
-		SpellID: 1292155,
-		PPM:     1.95,
-		Reason:  "Black Malice: no proc row; shares the trigger with Satyr's Lash; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  3336,
-		SpellID: 18078,
-		PPM:     0.95,
-		Reason:  "Flesh Piercer: column reads 101; a log fit not yet validated (EV-0183)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  3822,
-		SpellID: 16409,
-		PPM:     2,
-		Reason:  "Runic Darkblade: no proc row; shares the trigger with Claw of the Shadowmancer; a log fit not yet validated (EV-0183)",
 		Source:  "observed",
 	},
 	{
@@ -1021,13 +1140,6 @@ var WeaponProcs = []WeaponProc{
 		Source:  "observed",
 	},
 	{
-		ItemID:  5752,
-		SpellID: 16400,
-		PPM:     2.1,
-		Reason:  "Wyvern Tailspike: column reads 101; shares the trigger with Naraxis' Fang; a log fit not yet validated (EV-0153)",
-		Source:  "observed",
-	},
-	{
 		ItemID:  6469,
 		SpellID: 29653,
 		PPM:     1.85,
@@ -1037,29 +1149,8 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  6681,
 		SpellID: 1293183,
-		PPM:     3.1,
-		Reason:  "Thornspike: no proc row; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  6909,
-		SpellID: 1292657,
-		PPM:     2,
-		Reason:  "Strike of the Hydra: column reads 101; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  7730,
-		SpellID: 18204,
-		PPM:     2.1,
-		Reason:  "Cobalt Crusher: no proc row; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  8223,
-		SpellID: 10351,
-		PPM:     1.05,
-		Reason:  "Blade of the Basilisk: no proc row; a log fit not yet validated (EV-0153)",
+		PPM:     2.05,
+		Reason:  "Thornspike: no proc row; the rate is per proc, its chain striking 2 enemies as one proc; a log fit not yet validated (EV-0136)",
 		Source:  "observed",
 	},
 	{
@@ -1070,51 +1161,30 @@ var WeaponProcs = []WeaponProc{
 		Source:  "observed",
 	},
 	{
-		ItemID:  9485,
-		SpellID: 1293005,
-		PPM:     0.95,
-		Reason:  "Vibroblade: no proc row; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
 		ItemID:  10567,
 		SpellID: 29646,
-		PPM:     2.85,
+		PPM:     2.95,
 		Reason:  "Quillshooter: no proc row; a log fit not yet validated (EV-0136)",
 		Source:  "observed",
 	},
 	{
 		ItemID:  11635,
 		SpellID: 13526,
-		PPM:     1.95,
+		PPM:     2,
 		Reason:  "Hookfang Shanker: column reads 101; a log fit not yet validated (EV-0177)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  12531,
-		SpellID: 16454,
-		PPM:     2.8,
-		Reason:  "Searing Needle: column reads 101; a log fit not yet validated (EV-0183)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  12791,
-		SpellID: 1300787,
-		PPM:     1.95,
-		Reason:  "Barman Shanker: column reads 101; a log fit not yet validated (EV-0146)",
 		Source:  "observed",
 	},
 	{
 		ItemID:  13057,
 		SpellID: 18202,
-		PPM:     0.9,
+		PPM:     1,
 		Reason:  "Bloodpike: column reads 101; a log fit not yet validated (EV-0183)",
 		Source:  "observed",
 	},
 	{
 		ItemID:  13146,
 		SpellID: 29647,
-		PPM:     3.75,
+		PPM:     3.95,
 		Reason:  "Shell Launcher Shotgun: no proc row; a log fit not yet validated (EV-0209)",
 		Source:  "observed",
 	},
@@ -1136,7 +1206,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  13218,
 		SpellID: 17331,
-		PPM:     1.05,
+		PPM:     1,
 		Reason:  "Fang of the Crystal Spider: no proc row; a log fit not yet validated (EV-0136)",
 		Source:  "observed",
 	},
@@ -1148,13 +1218,6 @@ var WeaponProcs = []WeaponProc{
 		Source:  "observed",
 	},
 	{
-		ItemID:  13399,
-		SpellID: 1320824,
-		PPM:     2.05,
-		Reason:  "Gargoyle Shredder Talons: column reads 101; a log fit not yet validated (EV-0183)",
-		Source:  "observed",
-	},
-	{
 		ItemID:  13984,
 		SpellID: 18276,
 		PPM:     2,
@@ -1162,51 +1225,9 @@ var WeaponProcs = []WeaponProc{
 		Source:  "observed",
 	},
 	{
-		ItemID:  14024,
-		SpellID: 19755,
-		PPM:     2,
-		Reason:  "Frightalon: column reads 101; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  14531,
-		SpellID: 18633,
-		PPM:     3,
-		Reason:  "Frightskull Shaft: column reads 101; a log fit not yet validated (EV-0183)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  15814,
-		SpellID: 16406,
-		PPM:     1.05,
-		Reason:  "Hameya's Slayer: column reads 101; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  17738,
-		SpellID: 21952,
-		PPM:     2.05,
-		Reason:  "Claw of Celebras: column reads 101; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  19323,
-		SpellID: 23454,
-		PPM:     1.05,
-		Reason:  "The Unstoppable Force: column reads 101; a log fit not yet validated (EV-0183)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  274271,
-		SpellID: 1293518,
-		PPM:     1.9,
-		Reason:  "Deadhead Blade: no proc row; shares the trigger with Brush Cutter; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
 		ItemID:  274952,
 		SpellID: 1295736,
-		PPM:     1.85,
+		PPM:     1.95,
 		Reason:  "Jom-jom's Gabbar: no proc row; a log fit not yet validated (EV-0136)",
 		Source:  "observed",
 	},
@@ -1234,7 +1255,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  285102,
 		SpellID: 1317583,
-		PPM:     3.65,
+		PPM:     4.05,
 		Reason:  "Darkmist Dirk: column reads 101; a log fit not yet validated (EV-0183)",
 		Source:  "observed",
 	},
@@ -1246,14 +1267,7 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Masterwork Stormhammer: column reads 101; a log fit not yet validated (EV-0184)",
 		Source:  "observed",
 	},
-	// Each fitted over one paladin wearer's hits in one combat log, so each stays observed (EV-0003, EV-0228).
-	{
-		ItemID:  12621,
-		SpellID: 16603,
-		PPM:     3.25,
-		Reason:  "Demonfork: no proc row; a log fit not yet validated (EV-0228)",
-		Source:  "observed",
-	},
+	// Fitted over one paladin wearer's hits in one combat log, so it stays observed (EV-0003).
 	{
 		ItemID:  12969,
 		SpellID: 17196,
@@ -1261,15 +1275,23 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Seeping Willow: column reads 101; a log fit not yet validated (EV-0003)",
 		Source:  "observed",
 	},
+	// PPM measurement in EV-0228.
+	{
+		ItemID:  12621,
+		SpellID: 16603,
+		PPM:     3.85,
+		Reason:  "Demonfork: no proc row",
+		Source:  "EV-0228",
+	},
 	// Observed PPM in EV-0186.
 	{
 		ItemID:  284386,
 		SpellID: 1316039,
-		PPM:     0.85,
+		PPM:     1,
 		Reason:  "Whipfang's Skinsearer: no proc row; a log fit not yet validated (EV-0186)",
 		Source:  "observed",
 	},
-	// Observed PPM in EV-0136, EV-0177, EV-0183, EV-0221.
+	// Observed PPM in EV-0136, EV-0177.
 	{
 		ItemID:  2163,
 		SpellID: 18138,
@@ -1278,24 +1300,10 @@ var WeaponProcs = []WeaponProc{
 		Source:  "observed",
 	},
 	{
-		ItemID:  12528,
-		SpellID: 56,
-		PPM:     1.05,
-		Reason:  "The Judge's Gavel: no proc row; a log fit not yet validated (EV-0221)",
-		Source:  "observed",
-	},
-	{
 		ItemID:  15418,
 		SpellID: 19874,
 		PPM:     2,
 		Reason:  "Shimmering Platinum Warhammer: no proc row; a log fit not yet validated (EV-0177)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  19100,
-		SpellID: 23592,
-		PPM:     1.35,
-		Reason:  "Electrified Dagger: no proc row; a log fit not yet validated (EV-0183)",
 		Source:  "observed",
 	},
 	// Observed PPM in EV-0136, EV-0234, EV-0247.
@@ -1318,13 +1326,6 @@ var WeaponProcs = []WeaponProc{
 		SpellID: 18089,
 		PPM:     1.95,
 		Reason:  "Linken's Sword of Mastery: no proc row; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  13408,
-		SpellID: 17506,
-		PPM:     1.85,
-		Reason:  "Soul Breaker: no proc row; a log fit not yet validated (EV-0234)",
 		Source:  "observed",
 	},
 	// Observed PPM in EV-0136.
@@ -1409,19 +1410,18 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  278661,
 		SpellID: 1308843,
-		PPM:     2,
+		PPM:     2.1,
 		Reason:  "Hexcalibur: no proc row",
 		Source:  "EV-0293",
 	},
-	// Observed PPM in EV-0293.
+	// PPM measurement in EV-0293.
 	{
 		ItemID:  18202,
 		SpellID: 22639,
-		PPM:     2.1,
-		Reason:  "Eskhandar's Left Claw: column reads 101; a log fit not yet validated (EV-0293)",
-		Source:  "observed",
+		PPM:     2,
+		Reason:  "Eskhandar's Left Claw: column reads 101",
+		Source:  "EV-0293",
 	},
-	// PPM measurement in EV-0293.
 	{
 		ItemID:  18203,
 		SpellID: 22640,
@@ -1433,17 +1433,17 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  278224,
 		SpellID: 1306933,
-		PPM:     2.05,
+		PPM:     2,
 		Reason:  "Yjn'raathma, Sword of the Still Wind: no proc row; a log fit not yet validated (EV-0293)",
 		Source:  "observed",
 	},
-	// Observed PPM in EV-0293.
+	// PPM measurement in EV-0293.
 	{
 		ItemID:  278461,
 		SpellID: 1307696,
-		PPM:     3.1,
-		Reason:  "Secare'alas, Edge of Shattering Skies: no proc row; a log fit not yet validated (EV-0293)",
-		Source:  "observed",
+		PPM:     2.9,
+		Reason:  "Secare'alas, Edge of Shattering Skies: no proc row",
+		Source:  "EV-0293",
 	},
 	// PPM measurement in EV-0136.
 	{
@@ -1512,20 +1512,161 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Quel'Serrar: no proc row",
 		Source:  "EV-0298",
 	},
-	// Observed PPM in EV-0299.
+	// PPM measurement in EV-0299.
 	{
 		ItemID:  280207,
 		SpellID: 1308463,
-		PPM:     2.1,
-		Reason:  "Amalgamation Splitter: column reads 101; a log fit not yet validated (EV-0299)",
-		Source:  "observed",
+		PPM:     2.25,
+		Reason:  "Amalgamation Splitter: column reads 101",
+		Source:  "EV-0299",
 	},
-	// Observed PPM in EV-0300.
+	// PPM measurement in EV-0300.
 	{
 		ItemID:  15853,
 		SpellID: 20586,
 		PPM:     2,
-		Reason:  "Windreaper: column reads 101; a log fit not yet validated (EV-0300)",
+		Reason:  "Windreaper: column reads 101",
+		Source:  "EV-0300",
+	},
+	// Observed PPM in EV-0314.
+	{
+		ItemID:  278957,
+		SpellID: 1309005,
+		PPM:     3,
+		Reason:  "Buriza-Do Kyanon: no proc row; a log fit not yet validated (EV-0314)",
+		Source:  "observed",
+	},
+	// PPM measurement in EV-0316.
+	{
+		ItemID:  278665,
+		SpellID: 1309191,
+		PPM:     4.2,
+		Reason:  "Riftbite: no proc row",
+		Source:  "EV-0316",
+	},
+	// PPM measurement in EV-0318.
+	{
+		ItemID:  9386,
+		SpellID: 13438,
+		PPM:     2,
+		Reason:  "Excavator's Brand: column reads 101",
+		Source:  "EV-0318",
+	},
+	// Observed PPM in EV-0318.
+	{
+		ItemID:  13053,
+		SpellID: 18211,
+		PPM:     0.95,
+		Reason:  "Doombringer: no proc row; shares the trigger with Ebon Hand and Nightblade; a log fit not yet validated (EV-0318)",
+		Source:  "observed",
+	},
+	// PPM measurement in EV-0319.
+	{
+		ItemID:  12777,
+		SpellID: 16898,
+		PPM:     1,
+		Reason:  "Blazing Rapier: no proc row",
+		Source:  "EV-0319",
+	},
+	// Observed PPM in EV-0320.
+	{
+		ItemID:  1728,
+		SpellID: 1300753,
+		PPM:     1.9,
+		Reason:  "Teebu's Blazing Longsword: no proc row; a log fit not yet validated (EV-0320)",
+		Source:  "observed",
+	},
+	{
+		ItemID:  5616,
+		SpellID: 1294426,
+		PPM:     2.05,
+		Reason:  "Gutwrencher: column reads 101; a log fit not yet validated (EV-0320)",
+		Source:  "observed",
+	},
+	{
+		ItemID:  7736,
+		SpellID: 1293654,
+		PPM:     0.45,
+		Reason:  "Fight Club: no proc row; shares the trigger with Silent Fang; a log fit not yet validated (EV-0320)",
+		Source:  "observed",
+	},
+	{
+		ItemID:  11608,
+		SpellID: 15283,
+		PPM:     0.2,
+		Reason:  "Dark Iron Pulverizer: column reads 101; a log fit not yet validated (EV-0320)",
+		Source:  "observed",
+	},
+	{
+		ItemID:  12243,
+		SpellID: 15662,
+		PPM:     1.8,
+		Reason:  "Smoldering Claw: column reads 101; a log fit not yet validated (EV-0320)",
+		Source:  "observed",
+	},
+	{
+		ItemID:  12790,
+		SpellID: 16916,
+		PPM:     0.5,
+		Reason:  "Arcanite Champion: no proc row; a log fit not yet validated (EV-0320)",
+		Source:  "observed",
+	},
+	{
+		ItemID:  16004,
+		SpellID: 29641,
+		PPM:     4.9,
+		Reason:  "Dark Iron Rifle: no proc row; a log fit not yet validated (EV-0320)",
+		Source:  "observed",
+	},
+	{
+		ItemID:  17002,
+		SpellID: 17511,
+		PPM:     1.05,
+		Reason:  "Ichor Spitter: column reads 101; shares the trigger with Serpent Slicer; a log fit not yet validated (EV-0320)",
+		Source:  "observed",
+	},
+	{
+		ItemID:  18755,
+		SpellID: 1302343,
+		PPM:     1.9,
+		Reason:  "Xorothian Firestick: no proc row; a log fit not yet validated (EV-0320)",
+		Source:  "observed",
+	},
+	// Observed PPM in EV-0325.
+	{
+		ItemID:  2205,
+		SpellID: 18217,
+		PPM:     1.9,
+		Reason:  "Duskbringer: no proc row; a log fit not yet validated (EV-0325)",
+		Source:  "observed",
+	},
+	{
+		ItemID:  6331,
+		SpellID: 13490,
+		PPM:     1.05,
+		Reason:  "Howling Blade: no proc row; a log fit not yet validated (EV-0325)",
+		Source:  "observed",
+	},
+	{
+		ItemID:  7954,
+		SpellID: 13534,
+		PPM:     0.7,
+		Reason:  "The Shatterer: column reads 101; shares the trigger with Escape Plan; a log fit not yet validated (EV-0325)",
+		Source:  "observed",
+	},
+	{
+		ItemID:  284050,
+		SpellID: 1314888,
+		PPM:     1.1,
+		Reason:  "High Elf's Recurve: no proc row; a log fit not yet validated (EV-0325)",
+		Source:  "observed",
+	},
+	// Observed PPM in EV-0338.
+	{
+		ItemID:  276786,
+		SpellID: 1309318,
+		PPM:     2, // TODO: Count more wearers.
+		Reason:  "Quel'Shalla, the Perfect Darkness: no proc row; a log fit not yet validated (EV-0338)",
 		Source:  "observed",
 	},
 	// TODO: The rates below are vanilla and TBC carry-overs, simulator assumptions or old community tests, and
@@ -1535,8 +1676,8 @@ var WeaponProcs = []WeaponProc{
 		ItemID:  12798,
 		SpellID: 16928,
 		PPM:     1,
-		Reason:  "Annihilator: column reads 101; TBC 1 PPM, unverified on Forever",
-		Source:  "tbc-carryover",
+		Reason:  "Annihilator: column reads 101; a log fit not yet validated (EV-0147)",
+		Source:  "observed",
 	},
 	{
 		ItemID:  880,
@@ -1550,13 +1691,6 @@ var WeaponProcs = []WeaponProc{
 		SpellID: 18092,
 		PPM:     0.5, // TODO: Vanilla value - verify in-game
 		Reason:  "Shiver Blade: no proc row",
-		Source:  "vanilla-carryover",
-	},
-	{
-		ItemID:  13053,
-		SpellID: 18211,
-		PPM:     0.75, // TODO: Vanilla value - verify in-game
-		Reason:  "Doombringer: no proc row; shares the trigger with Ebon Hand",
 		Source:  "vanilla-carryover",
 	},
 	{
@@ -1623,20 +1757,6 @@ var WeaponProcs = []WeaponProc{
 		Source:  "vanilla-carryover",
 	},
 	{
-		ItemID:  12777,
-		SpellID: 16898,
-		PPM:     1, // TODO: Vanilla value - verify in-game
-		Reason:  "Blazing Rapier: no proc row",
-		Source:  "vanilla-carryover",
-	},
-	{
-		ItemID:  12790,
-		SpellID: 16916,
-		PPM:     1, // TODO: Vanilla value - verify in-game
-		Reason:  "Arcanite Champion: no proc row",
-		Source:  "vanilla-carryover",
-	},
-	{
 		ItemID:  12795,
 		SpellID: 13318,
 		PPM:     1, // TODO: Vanilla value - verify in-game
@@ -1664,13 +1784,12 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Thunderstrike: column reads 101; vanilla figures differ, 1.5 against 1.0",
 		Source:  "vanilla-carryover",
 	},
-	// The owner keeps the entry's 2, doubled in Strongholds and Cities, against the logs' rate (EV-0291).
 	{
 		ItemID:  19287,
 		SpellID: 23689,
 		PPM:     2,
 		Reason:  "Darkmoon Card: Heroism: column reads 100",
-		Source:  "vanilla-carryover",
+		Source:  "EV-0291",
 	},
 	// TODO: waiting for PPM data. The rows below stay commented out until a rate is known.
 	// {
@@ -1713,20 +1832,6 @@ var WeaponProcs = []WeaponProc{
 	// 	SpellID: 18112,
 	// 	PPM:     0, // TODO: waiting for PPM data
 	// 	Reason:  "Ashbringer: column reads 101",
-	// 	Source:  "vanilla-carryover",
-	// },
-	// {
-	// 	ItemID:  16004,
-	// 	SpellID: 29641,
-	// 	PPM:     0, // TODO: waiting for PPM data
-	// 	Reason:  "Dark Iron Rifle: no proc row",
-	// 	Source:  "vanilla-carryover",
-	// },
-	// {
-	// 	ItemID:  17002,
-	// 	SpellID: 17511,
-	// 	PPM:     0, // TODO: waiting for PPM data
-	// 	Reason:  "Ichor Spitter: column reads 101; shares the trigger with Serpent Slicer",
 	// 	Source:  "vanilla-carryover",
 	// },
 	// {

@@ -13,6 +13,7 @@ import {
 	ItemType,
 	Profession,
 	Race,
+	Spec,
 	Stat,
 	Target,
 } from '@generated/proto/common';
@@ -21,6 +22,7 @@ import { Mage } from '@generated/proto/mage';
 import { SavedSettings, UIDatabase, UIEnchant, UIItem } from '@generated/proto/ui';
 import { DpsWarrior, DpsWarrior_Options } from '@generated/proto/warrior';
 import type { BulkSimOverrides } from '@sim/bulk/types';
+import { dropsCacheKey } from '@sim/cache/drops_cache';
 import { DENSE_SHARPENING_STONE_ID, DENSE_WEIGHTSTONE_ID } from '@sim/proto/sim_tables_auto_gen';
 import { Stats } from '@sim/proto/stats';
 import type { Sim } from '@sim/sim';
@@ -167,6 +169,18 @@ describe('Sim.runBulkSim with a saved settings entry', () => {
 		expect([sentPlayer.profession2, sentPlayer.prof2Rank]).toEqual([Profession.Engineering, 0]);
 	});
 
+	it('keeps the live slots and ranks when the entry holds the same professions', async () => {
+		const { sim, player } = await setup();
+		player.setProfession1(Profession.ProfessionUnknown);
+		player.setProfession2(Profession.Engineering);
+		player.setProfessionRanks(0, 225);
+
+		const sentPlayer = (await run(sim, { settings: SavedSettings.create({ professions: [Profession.Engineering] }) })).parties[0].players[0];
+
+		expect([sentPlayer.profession1, sentPlayer.prof1Rank]).toEqual([Profession.ProfessionUnknown, 0]);
+		expect([sentPlayer.profession2, sentPlayer.prof2Rank]).toEqual([Profession.Engineering, 225]);
+	});
+
 	it('leaves the live raid, party and player as they are', async () => {
 		const { sim, player } = await setup();
 		const playerBefore = player.toProto();
@@ -272,5 +286,53 @@ describe('Sim.runBulkSim with a saved settings entry', () => {
 		await run(sim, { settings: ENTRY });
 
 		expect(sim.getLastUsedRngSeed()).toBe(plain);
+	});
+});
+
+describe('Sim.runBulkSim with a preset encounter’s healing model', () => {
+	const BOSS = Target.create({ swingSpeed: 2, minBaseDamage: 6000 });
+	const PRESET = EncounterProto.create({ targets: [BOSS] });
+	const PRESET_HEALING = HealingModel.create({ hps: 900, cadenceSeconds: 1, cadenceVariation: 0.5 });
+	const tank = async () => {
+		const built = await makeIndividualSim({ spec: Spec.SpecProtectionWarrior });
+		built.player.enableHealing();
+		return built;
+	};
+	const sentHealingModel = async (sim: Sim, overrides: BulkSimOverrides) => (await run(sim, overrides)).parties[0].players[0].healingModel;
+
+	it('sends the preset’s model over a settings entry’s, and over the live one with no entry', async () => {
+		const { sim } = await tank();
+
+		expect(await sentHealingModel(sim, { encounter: PRESET, settings: ENTRY, healingModel: PRESET_HEALING })).toEqual(PRESET_HEALING);
+		expect(await sentHealingModel(sim, { encounter: PRESET, healingModel: PRESET_HEALING })).toEqual(PRESET_HEALING);
+	});
+
+	it('fills the preset’s zero model from the preset’s boss, as setHealingModel does', async () => {
+		const { sim, player } = await tank();
+		const zero = HealingModel.create();
+
+		const sent = await sentHealingModel(sim, { encounter: PRESET, settings: ENTRY, healingModel: zero });
+
+		expect(sent).toEqual(player.getHealingModelFor(zero, BOSS));
+		expect(sent!.hps).not.toBe(ENTRY.healingModel!.hps);
+	});
+
+	it('keeps the settings entry’s model, or the live one with no entry, on an encounter with no model', async () => {
+		const { sim, player } = await tank();
+
+		expect((await sentHealingModel(sim, { encounter: PRESET, settings: ENTRY }))!.hps).toBe(ENTRY.healingModel!.hps);
+		expect(await sentHealingModel(sim, { encounter: PRESET })).toEqual(player.getHealingModel());
+	});
+
+	it('draws the same content seed with and without the model, and keys the Drops cache apart by it', async () => {
+		const { sim } = await tank();
+		const cacheKey = (healingModel?: HealingModel) => dropsCacheKey(sim.makeBulkSimRequest(BulkSettings.create(), { encounter: PRESET, healingModel }));
+
+		await run(sim, { encounter: PRESET });
+		const plain = sim.getLastUsedRngSeed();
+		await run(sim, { encounter: PRESET, healingModel: PRESET_HEALING });
+
+		expect(sim.getLastUsedRngSeed()).toBe(plain);
+		expect(new Set([cacheKey(), cacheKey(PRESET_HEALING), cacheKey(HealingModel.create({ ...PRESET_HEALING, hps: 1200 }))]).size).toBe(3);
 	});
 });

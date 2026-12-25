@@ -1,5 +1,5 @@
 name: Game files icons
-description: Decodes the icons the database names from the game files into assets/icons (tools/icons), or restores them from the Actions cache when an earlier run decoded the same build, database and decoder.
+description: Decodes the icons the database and the UI code name from the game files into assets/icons (tools/icons), or restores them from the Actions cache when an earlier run decoded the same build, database, UI icon names and decoder.
 runs:
     using: composite
     steps:
@@ -12,12 +12,23 @@ runs:
               test -n "$config"
               echo "config=$config" >> "$GITHUB_OUTPUT"
 
+        # tools/icons also decodes the icon names the UI code holds as string literals. The key hashes the UI's
+        # snake_case literals, which hold those names and some others, so it moves only when one of them changes. A
+        # name with no underscore ('temp') does not move it. The paths it skips are the ones uiIconNames in tools/icons
+        # skips.
+        - name: Hash the UI icon names
+          id: ui
+          shell: bash
+          run: |
+              hash=$(git grep -ohE "'[a-z0-9]+_[a-z0-9_-]+'" -- 'ui/*.ts' 'ui/*.tsx' ':!*.test.*' ':!*.stories.*' ':!ui/testing' ':!ui/generated' | sort -u | sha256sum | cut -c1-16)
+              echo "hash=$hash" >> "$GITHUB_OUTPUT"
+
         - name: Restore the icons
           id: restore
           uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
           with:
               path: assets/icons
-              key: icons-wowf-${{ steps.build.outputs.config }}-${{ hashFiles('assets/database/db.bin', 'assets/database/leftover_db.bin', 'assets/database/tooltips.json', 'assets/database/tooltips_extra.json', 'tools/icons/**', 'tools/db2tool/tact/**') }}
+              key: icons-wowf-${{ steps.build.outputs.config }}-${{ steps.ui.outputs.hash }}-${{ hashFiles('assets/database/db.bin', 'assets/database/leftover_db.bin', 'assets/database/tooltips.json', 'assets/database/tooltips_extra.json', 'tools/icons/**', 'tools/db2tool/tact/**') }}
 
         - name: Decode the icons
           if: steps.restore.outputs.cache-hit != 'true'

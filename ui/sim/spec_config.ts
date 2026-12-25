@@ -33,10 +33,6 @@ import type { StoreSubscribe } from './state/subscriptions';
 /** Per-stat tooltip content a spec contributes to the reforge panel. */
 export type StatTooltipContent = { [key in Stat]?: () => ReactNode };
 
-export interface EncounterPickerConfig {
-	showExecuteProportion: boolean;
-}
-
 export type InputConfig<ModObject> =
 	| InputHelpers.TypedBooleanPickerConfig<ModObject>
 	| InputHelpers.TypedNumberFieldConfig<ModObject>
@@ -47,8 +43,7 @@ export interface InputSection {
 	inputs: Array<InputConfig<Player<any>>>;
 }
 
-// An extra settings-tab section, declared as data. Core renders it (see
-// `SettingsTab.buildCustomSettingsSections`). A spec never builds DOM.
+// An extra Settings tab section, declared as data. `SettingsTabBody` renders it. A spec never builds DOM.
 export interface CustomSection<SpecType extends Spec> {
 	// Stable identifier. Without a `className`, it doubles as the ContentBlock css
 	// class.
@@ -62,10 +57,8 @@ export interface CustomSection<SpecType extends Spec> {
 	className?: string;
 	// Hides the whole section when this evaluates to false.
 	when?: (player: Player<SpecType>) => boolean;
-	// Icon pickers, rendered into a group container above `inputs`.
+	// Icon inputs, rendered as rows above `inputs`: the ones with several choices as fields, the on/off ones as rows.
 	iconInputs?: Array<IconInputs.IconInputConfig<Player<SpecType>, any>>;
-	// Extra css class for that group container, the layout hook for the icon row.
-	iconGroupClassName?: string;
 	// Non-icon pickers, same shape as `otherInputs.inputs`.
 	inputs?: Array<InputConfig<Player<any>>>;
 }
@@ -101,6 +94,8 @@ export interface IndividualSimUIConfig<SpecType extends Spec> extends PlayerConf
 	consumablesAtAnyLevel?: ReadonlyArray<number>;
 	epStats: Array<Stat>;
 	epPseudoStats?: Array<PseudoStat>;
+	// Seconds between the main-hand swings of the spec's druid form, the speed flat weapon damage counts at.
+	formSwingSpeed?: number;
 	epReferenceStat: Stat;
 	// Reference stat for tank specs' EP. Without one, StatArmor.
 	tankRefStat?: Stat;
@@ -178,10 +173,8 @@ export interface IndividualSimUIConfig<SpecType extends Spec> extends PlayerConf
 	// So enable it only where it is supported.
 	itemSwapSlots?: Array<ItemSlot>;
 
-	// Extra settings-tab sections, as data (e.g. Shaman totems).
+	// Extra Settings tab sections, as data (e.g. the hunter's pet).
 	sections?: Array<CustomSection<SpecType>>;
-
-	encounterPicker: EncounterPickerConfig;
 
 	presets: {
 		epWeights: Array<PresetEpWeights>;

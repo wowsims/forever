@@ -47,6 +47,9 @@ export const CurrentGear: Story = { args: { avg: 1370.27, isBase: true, children
 
 export const DamageHidden: Story = { args: { showDamage: false } };
 
+/** The row's gear is worn now, as after Equip on a Drops row. */
+export const Equipped: Story = { args: { equipped: true } };
+
 /** A Builds row: its gear setup with the enchants it changes, then its talents, rotation and settings above the gear. */
 export const Build: Story = {
 	args: {

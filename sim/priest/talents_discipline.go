@@ -330,11 +330,15 @@ func (priest *Priest) applyPowerInfusion() {
 		return
 	}
 
-	piAura := buffs.NewSpellDataPowerInfusionsAura(&priest.Unit, true, 0)
+	piAuras := priest.NewAllyAuraArray(func(unit *core.Unit) *core.Aura {
+		return buffs.NewSpellDataPowerInfusionsAura(unit, true, 0)
+	})
 
 	config := spelldata.SpellConfig(&priest.Unit, spellData.PowerInfusion.Highest(), spelldata.Flags(core.SpellFlagAPL))
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		piAura.Activate(sim)
+	// The spell's last two effects put the buff on the priest as well as on the target.
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
+		piAuras.Get(&priest.Unit).Activate(sim)
+		piAuras.Get(priest.healTarget(target)).Activate(sim)
 	}
 	piSpell := priest.RegisterSpell(config)
 

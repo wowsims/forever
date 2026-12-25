@@ -51,6 +51,18 @@ describe('sourceTooltip', () => {
 		expect(names(parts)).toEqual(['Item 1', 'Item 4']);
 	});
 
+	it('names a trainer under its zone and side, with no list', () => {
+		const trainer: ItemSource = {
+			source: { oneofKind: 'trainer', trainer: { npcId: 7406, npcName: 'Oglethorpe Obnoticus', zoneId: 1584, faction: Faction.Horde, spellId: 13939 } },
+		};
+		const parts = sourceTooltip({ source: trainer, itemId: 0, recipeSkill: () => undefined, db: db([]) })!;
+
+		expect(parts.name).toBe('Oglethorpe Obnoticus');
+		expect(parts.subline).toBe('trainer · Blackrock Depths');
+		expect(parts.tags).toEqual(['horde']);
+		expect(parts.lines).toEqual([]);
+	});
+
 	it('names a world drop with no list', () => {
 		const world = drop(0, 0, 'World Drop', DungeonDifficulty.DifficultyUnknown);
 		const parts = sourceTooltip({ source: world, itemId: 1, recipeSkill: () => undefined, db: db([item(1, [world])]) })!;

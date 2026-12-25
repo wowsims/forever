@@ -6,6 +6,8 @@ import { individualSimSettingsCategories } from '@sim/state/serialization';
 import { withViewerStatFilters } from '@sim/state/stat_filter_sharing';
 
 import { IMPORT_EXPORT_ICONS } from '../icons';
+import { loadBatchLeftovers, loadImportedSettings } from './load_imported_settings';
+import { requireClass } from './require_class';
 import type { ImporterDefinition } from './types';
 
 export const JSON_IMPORTER: ImporterDefinition = {
@@ -19,9 +21,13 @@ export const JSON_IMPORTER: ImporterDefinition = {
 		} catch {
 			throw new Error(i18n.t('import.json.error_invalid_json'));
 		}
+		const categories = individualSimSettingsCategories(proto);
+		// A file from a page names its class. One written by hand may not.
+		if (proto.player?.class) requireClass(host, proto.player.class, categories);
 		if (proto.player?.equipment) {
 			await Database.loadLeftoversIfNecessary(proto.player.equipment);
 		}
-		host.fromProto(withViewerStatFilters(proto, host.sim), individualSimSettingsCategories(proto));
+		await loadBatchLeftovers(proto);
+		loadImportedSettings(host, withViewerStatFilters(proto, host.sim), categories);
 	},
 };

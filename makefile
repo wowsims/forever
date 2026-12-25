@@ -301,6 +301,13 @@ RACIALS ?=
 SHARED ?=
 SPELLDATA_FLAGS := $(if $(CLASSES),-classes=$(CLASSES)) $(if $(filter 1 true yes,$(RACIALS)),-racials) $(if $(filter 0 false no,$(SHARED)),-shared=false)
 GEN_DB_FLAGS := $(if $(CLASSES),-classes=$(CLASSES))
+# `make db SOURCES=1` also takes the newest QuestieDB release and AllTheThings commit for the item sources. A source that
+# fails keeps its committed file and does not stop the run. `make check-sources` then ends in an error.
+SOURCES ?=
+SOURCES_LOG := tools/database/sources.log
+SOURCES_FAILED := tools/database/sources.failed
+HOTFIX_CACHE_URL ?= https://storage.googleapis.com/raidbots-static/wow/forever/enUS/DBCache.bin
+HOTFIX_CACHE := tools/db2tool/caches/DBCache-latest.bin
 
 # The spell store is regenerated before the item database, and the order is load-bearing: gen_db
 # classifies every item and enchant proc from the store compiled into it, so running it against a
@@ -310,10 +317,51 @@ GEN_DB_FLAGS := $(if $(CLASSES),-classes=$(CLASSES))
 db:
 	@echo "Extracting game files data"
 	go run ./tools/db2tool -s $(CLIENTDATA_SETTINGS) --output $(CLIENTDATA_OUTPUT) $(DB2TOOL_FLAGS)
+ifneq ($(filter 1 true yes,$(SOURCES)),)
+	-@$(MAKE) sources
+endif
 	@echo "Regenerating the spell store"
 	go run ./tools/database/gen_spelldata $(SPELLDATA_FLAGS)
 	@echo "Running DBC generation tool"
 	go run tools/database/gen_db/*.go -outDir=./assets -gen=db $(GEN_DB_FLAGS)
+
+# Takes the newest QuestieDB release and AllTheThings commit for the item sources, and ends in an error when one fails.
+# It reads tools/database/wowsims.db, and `gen_db -gen=db` gives the sources to the items.
+.PHONY: sources
+sources:
+	@echo "Updating the item sources"
+	@rm -f $(SOURCES_FAILED)
+	@go run ./tools/database/gen_db -outDir=./assets -gen=sources -latest > $(SOURCES_LOG) 2>&1 || touch $(SOURCES_FAILED); cat $(SOURCES_LOG)
+	@$(MAKE) --no-print-directory check-sources
+
+# Whether the last `make sources` took every source.
+.PHONY: check-sources
+check-sources:
+	@test ! -e $(SOURCES_FAILED) || { echo "An item source failed and keeps its committed file: see $(SOURCES_LOG)"; exit 1; }
+
+# What is generated from the extracted game files after `make db`. The base stats and spell tables read wowsims.db, the
+# protos pick up the talent enums gen_db rewrites, and the TypeScript constants come from the regenerated Go. It calls
+# gen_db for them, since `make go-to-ts` counts its outputs as up to date on a fresh checkout.
+.PHONY: derived
+derived:
+	$(MAKE) basestats
+	$(MAKE) spelldata
+	$(MAKE) proto
+	go run ./tools/database/gen_db -gen=go-to-ts
+
+# Checks every outside source and takes what is new: the game build on Blizzard's CDN, raidbots' newest hotfixes,
+# QuestieDB and AllTheThings. Then regenerates all that is generated from them, as the Update DB workflow does. It needs
+# no WoW install. CLASSES, RACIALS and SHARED narrow it as they do `make db`. It ends in an error when an item source
+# failed, with everything else updated.
+.PHONY: update
+update: sim/core/proto/api.pb.go binary_dist/dist.go
+	mkdir -p $(dir $(HOTFIX_CACHE))
+	curl -fsSL -o $(HOTFIX_CACHE) "$(HOTFIX_CACHE_URL)"
+	$(MAKE) db SOURCES=1 DB2TOOL_FLAGS="--cdn --dbcache $(HOTFIX_CACHE) --carry-hotfixes"
+	$(MAKE) derived
+	$(MAKE) siml-names
+	@cat $(SOURCES_LOG)
+	@$(MAKE) --no-print-directory check-sources
 
 # Decodes the icon of every item, enchant, consumable and spell the database names from the game files into the
 # gitignored assets/icons, which the build copies beside the site. Reads the current build off Blizzard's CDN.
@@ -370,6 +418,11 @@ update-highs: node_modules
 test: $(OUT_DIR)/lib.wasm.gz binary_dist/dist.go
 	GOARCH=amd64 go test --tags=with_db ./sim/...
 
+# The gates to run before a commit, cut to what the branch changes against origin/master; FULL=1 cuts nothing.
+.PHONY: gates
+gates:
+	@bash tools/gates.sh
+
 .PHONY: update-tests
 update-tests:
 	find . -name "*.results" -type f -delete
@@ -415,12 +468,17 @@ else
 	npx http-server $(OUT_DIR)/..
 endif
 
+# GOGC makes the type checker vite starts, a Go program, collect sooner. A first check holds three times the memory of
+# one with a .tsbuildinfo, so a checkout without it makes one before. The heap cap halves what vite holds.
+# SIM_PORT is the port of the Go host the page sims on.
+SIM_PORT ?= 3333
 devmode: air devserver $(AUTO_GEN_FILES_TS)
 ifeq ($(WATCH), 1)
-	node vite.build-workers.mts & npx vite serve --host &
-	air -tmp_dir "/tmp" -build.include_ext "go,proto" -build.args_bin "--usefs=true --launch=false --wasm=false" -build.bin "./wowsimforever$(BIN_EXT)" -build.cmd "make devserver" -build.exclude_dir "assets,dist,node_modules,ui,tools"
+	@[ "$(TYPECHECK)" = 0 ] || [ -f node_modules/.cache/tsconfig.tsbuildinfo ] || GOGC=25 node_modules/typescript/bin/tsc --noEmit --checkers 2 > /dev/null || true
+	node vite.build-workers.mts & GOGC=25 NODE_OPTIONS="--max-old-space-size=512 $(NODE_OPTIONS)" npx vite serve --host &
+	air -tmp_dir "/tmp" -build.include_ext "go,proto" -build.args_bin "--usefs=true --launch=false --wasm=false --host=localhost:$(SIM_PORT)" -build.bin "./wowsimforever$(BIN_EXT)" -build.cmd "make devserver" -build.exclude_dir "assets,dist,node_modules,ui,tools"
 else
-	./wowsimforever$(BIN_EXT) --usefs=true --launch=false --host=":3333"
+	./wowsimforever$(BIN_EXT) --usefs=true --launch=false --host=":$(SIM_PORT)"
 endif
 
 # `--watch` goes only when WATCH is set: util.parseArgs rejects `--watch=false` on a boolean option.

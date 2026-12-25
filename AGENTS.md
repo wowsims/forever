@@ -16,7 +16,8 @@ A proto change that `TestProtoVersioning` calls breaking raises `current_version
 adds a UI migration, so settings and sim links saved under the older number still load. The old field stays so an old
 payload still decodes, and `applyIndividualSimSettings` (`ui/sim/state/serialization.ts`) copies it into its
 replacement when the payload's `apiVersion` is below the new number. `wowsims-core-mechanics` §Protos has the field
-rules that keep most changes from needing one.
+rules that keep most changes from needing one. A field that only travels within a run, the database's rows included,
+is removed with its number and name reserved instead, with the raise and no migration (R-0050).
 
 **Rule: tests and stories never add code to the sim or the UI.** No export, prop, parameter, branch, flag or
 hook goes into `sim/` or `ui/` only so a unit test or a Storybook story can reach or cover something. A test
@@ -57,8 +58,8 @@ Pull requests:
 
 - **Review and simplify when asked.** Once a PR is open, ask the user before running the review pass
   (`wowsims-review`) and the simplify pass; fix their findings before the PR leaves draft.
-- **Gates before every commit.** The CI gate set (`wowsims-testing` `## The gates`) runs locally before every commit,
-  and the PR body states its results.
+- **Gates before every commit.** `make gates` (`wowsims-testing` `## The gates`) runs locally before every commit, and
+  the PR body states its results.
 - **One worktree, one draft PR.** A big change runs in its own worktree and branch, with one draft PR opened at the
   first commit and its body kept current as each slice lands.
 

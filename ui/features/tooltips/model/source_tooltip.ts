@@ -103,7 +103,15 @@ const itemLines = (heading: string, items: ReadonlyArray<Item>, itemId: number, 
 	];
 };
 
-/** What a link to an item's source shows: the boss, zone, quest, vendor, faction or craft, and the other items it gives. */
+// A vendor or a trainer: its name, what it does and where, and its side.
+const npcParts = (
+	role: 'vendor' | 'trainer',
+	{ npcName, zoneId, faction }: { npcName: string; zoneId: number; faction: Faction },
+	db: SourceDatabase,
+	lines: Array<GameTooltipLine>,
+): SourceTooltipParts => ({ name: npcName, subline: joined([t(role), zoneId ? db.getZone(zoneId)?.name : undefined]), tags: factionTags(faction), lines });
+
+/** What a link to an item's source shows: the boss, zone, quest, vendor, faction, craft or trainer, and the other items it gives. */
 export const sourceTooltip = ({ source: entry, itemId, db, recipeSkill }: SourceTooltipInput): SourceTooltipParts | undefined => {
 	const key = sourceKey(entry);
 	const listed = (key && itemsBySource(db).get(key)) || [];
@@ -128,16 +136,10 @@ export const sourceTooltip = ({ source: entry, itemId, db, recipeSkill }: Source
 				lines: itemLines('rewards', listed, itemId, itemSlotName),
 			};
 		}
-		case 'soldBy': {
-			const { npcName, zoneId, faction } = source.soldBy;
-			const place = zoneId ? db.getZone(zoneId)?.name : undefined;
-			return {
-				name: npcName,
-				subline: joined([t('vendor'), place]),
-				tags: factionTags(faction),
-				lines: itemLines('sells', listed, itemId, itemSlotName),
-			};
-		}
+		case 'soldBy':
+			return npcParts('vendor', source.soldBy, db, itemLines('sells', listed, itemId, itemSlotName));
+		case 'trainer':
+			return npcParts('trainer', source.trainer, db, []);
 		case 'rep': {
 			const { repFactionId, factionId } = source.rep;
 			return {

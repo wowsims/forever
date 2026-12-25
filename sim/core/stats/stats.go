@@ -3,6 +3,7 @@ package stats
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
@@ -249,7 +250,29 @@ func FromProtoArray(values []float64) Stats {
 // PseudoStats that we want to model as proper Stats in the back-end. If you add any back-end Stat entries
 // that are modeled as PseudoStats in the front-end, update this function.
 func FromUnitStatsProto(unitStatsMessage *proto.UnitStats) Stats {
-	return FromProtoArray(unitStatsMessage.Stats).Add(FromPseudoStatsProto(unitStatsMessage.PseudoStats))
+	return FromProtoArray(unitStatsMessage.GetStats()).Add(FromPseudoStatsProto(unitStatsMessage.GetPseudoStats()))
+}
+
+// The exact inverse of FromUnitStatsProto: each ranged percent gets its melee share back, and dodge, parry and block
+// stay the chance added, not the total GetPseudoStatsProto writes. A back-end Stat outside the proto Stats and
+// PercentPseudoStats is left out. Each array ends at its last nonzero value.
+func (stats Stats) ToUnitStatsProto() *proto.UnitStats {
+	pseudoStats := make([]float64, PseudoStatsLen)
+	for _, pair := range PercentPseudoStats {
+		pseudoStats[pair.PseudoStat] = stats[pair.Stat]
+		if pair.MeleeShare != nil {
+			pseudoStats[pair.PseudoStat] += stats[pair.MeleeShare.Stat]
+		}
+	}
+	return &proto.UnitStats{Stats: trimTrailingZeros(stats.ToProtoArray()), PseudoStats: trimTrailingZeros(pseudoStats)}
+}
+
+func trimTrailingZeros(values []float64) []float64 {
+	end := len(values)
+	for end > 0 && values[end-1] == 0 {
+		end--
+	}
+	return slices.Clone(values[:end])
 }
 
 // The percent PseudoStats an item or enchant states, as the back-end Stats that model them. Ranged hit and
@@ -536,7 +559,10 @@ type PseudoStats struct {
 	SpiritRegenRateCasting    float64       // percentage of spirit regen allowed during casting
 
 	SpiritRegenMultiplier float64 // Multiplier on spirit portion of mana regen.
-	EnergizeMP5           float64 // The share of MP5 that periodic energize auras tick, which Innervate leaves unscaled.
+
+	HealthRegenInCombatShare float64 // The share of the out-of-combat Spirit health regen that goes on in combat, capped at 1.
+	HealthRegenMultiplier    float64 // Multiplier on that in-combat Spirit health regen.
+	EnergizeMP5              float64 // The share of MP5 that periodic energize auras tick, which Innervate leaves unscaled.
 
 	// If true, allows block/parry.
 	InFrontOfTarget bool
@@ -554,7 +580,7 @@ type PseudoStats struct {
 	MHWeaponSkill      float64                                         // Bonus skill for whatever weapon the main hand holds, on top of its WeaponSkills entry.
 	OHWeaponSkill      float64                                         // Bonus skill for whatever weapon the off hand holds, on top of its WeaponSkills entry.
 	FeralCombatSkill   float64
-	FeralCombatEnabled bool // While set the unit swings its form's paw: FeralCombatSkill replaces the weapon's skill. A weapon proc's strike off that swing rolls no weapon proc (R-0040).
+	FeralCombatEnabled bool // While set the unit swings its form's paw: FeralCombatSkill replaces the weapon's skill. Only the paw's white swing casts weapon procs (R-0064), and a weapon proc's strike off it rolls none (R-0040).
 
 	ThreatMultiplier       float64            // Modulates the threat generated. Affected by things like salv.
 	SchoolThreatMultiplier [SchoolLen]float64 // The threat of one spell school, on top of ThreatMultiplier.
@@ -653,6 +679,7 @@ func NewPseudoStats() PseudoStats {
 		AttackSpeedMultiplier: 1,
 		WeaponSpeedMultiplier: 1,
 		SpiritRegenMultiplier: 1,
+		HealthRegenMultiplier: 1,
 
 		ThreatMultiplier:       1,
 		SchoolThreatMultiplier: NewSchoolFloatArray(),

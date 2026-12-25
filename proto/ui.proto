@@ -104,8 +104,8 @@ message UIItem {
 	ItemQuality quality = 17;
 	double quality_modifier = 33; // Negative for caster weapons; used by Seal of Righteousness proc among others.
 	bool unique = 18;
-	// How many of that item can be equipped at once.
-	int32 limit_category = 32;
+	int32 limit_category = 32; // Items sharing a category count toward one equip limit.
+	int32 limit_quantity = 41; // How many items of limit_category may be worn at once, or 0 when the item has no category.
 	string name_description = 19;
 
 	// Classes that are allowed to use the item. Empty indicates no special class restrictions.
@@ -136,6 +136,19 @@ message UIItem {
 	repeated MobType mob_types = 38;
 	repeated CreatureFamily creature_families = 39;
 	ProcRate proc_rate = 40;
+	BindType bind_type = 42; // ItemSparse.Bonding; unset means the item does not bind.
+	// The stats the item's effects grant: static, proc or on-use, a conditional one included. An equip spell folded into
+	// the item's own stats adds none here. The gear picker's stat filter counts both.
+	repeated Stat effect_stats = 43;
+}
+
+// ItemSparse.Bonding, in the game files' numbering.
+enum BindType {
+	BindTypeNone = 0;
+	BindTypeOnPickup = 1;
+	BindTypeOnEquip = 2;
+	BindTypeOnUse = 3;
+	BindTypeQuest = 4;
 }
 
 enum Expansion {
@@ -183,6 +196,7 @@ message UIItemSource {
 		SoldBySource sold_by = 4;
 		RepSource rep = 5;
 		PvpSource pvp = 6;
+		TrainerSource trainer = 7;
 	}
 }
 message CraftedSource {
@@ -214,15 +228,27 @@ message RepSource {
 	Faction faction_id = 3;
 }
 
-message PvpSource {} // gen_db sets it on an item whose name is an honor rank or battleground name.
+// gen_db sets it on an item whose name is an honor rank or battleground name.
+message PvpSource {
+	bool rank_gear = 1;  // A "Premier" item, the rank gear Forever's quartermasters sell.
+	Faction faction = 2; // The side they sell it to; Unknown is both.
+}
+
+// An NPC overrides.EnchantTrainers lists for an enchant's spell, with its QuestieDB name, zone and side.
+message TrainerSource {
+	int32 npc_id = 1;
+	string npc_name = 2;
+	int32 zone_id = 3;
+	Faction faction = 4; // The side the trainer teaches. Unknown is both.
+	int32 spell_id = 5; // The spell the trainer teaches: the enchant's, or the first rank of the profession that teaches it.
+}
 
 message UIEnchant {
-	// All enchants have an effect ID. Some also have an item ID, others have a spell ID,
-	// and yet others have both item and spell IDs. No single ID alone is enough to
-	// uniquely identify an enchant. Uniqueness requires either effect ID + slot, or
-	// effect ID + item/spell ID.
+	// All enchants have an effect ID, but one effect ID can carry several rows: 2564 is both Gloves - Superior Agility
+	// and Weapon - Agility, with the same spell and no item. The sim tells rows apart by type, enchant_type and
+	// extra_types, the slot rules.
 	int32 effect_id = 1; // ID of the effect.
-	int32 item_id = 2;   // ID of the enchant "item". Might be 0 if not available.
+	int32 item_id = 2;   // The item that puts the enchant on, such as an armor kit or an Arcanum. 0 for an enchant a spell puts on: its recipes are recipe_item_ids.
 	int32 spell_id = 3;  // ID of the enchant "spell". Might be 0 if not available.
 
 	string name = 4;
@@ -232,8 +258,8 @@ message UIEnchant {
 	repeated ItemType extra_types = 13; // Extra types for enchants that can go in multiple slots (like armor kits).
 	EnchantType enchant_type = 7;
 
-	repeated double stats = 8;
-	repeated double pseudo_stats = 15; // Indexed by PseudoStat.
+	reserved 8, 15;
+	reserved "stats", "pseudo_stats";
 	double weapon_damage = 16; // Flat damage on the enchanted weapon's minimum and maximum.
 
 	ItemQuality quality = 9;
@@ -245,9 +271,11 @@ message UIEnchant {
 	Profession required_profession = 12;
 	repeated ItemEffect enchant_effects = 14;
 	EnchantProcKind proc_kind = 18;
-	repeated UIItemSource sources = 19; // Of the enchant's own item and the items that teach it.
+	repeated UIItemSource sources = 19; // Of the enchant's own item and the items that teach it, then the NPCs that teach it.
 	ProcRate proc_rate = 20;
 	repeated int32 apply_spell_ids = 21; // The spells that put the enchant on an item, which can differ from spell_id: Arcanum of Focus is put on by 22844 and grants 22843.
+	UnitStats unit_stats = 22; // The stats and the pseudo stats, indexed by Stat and PseudoStat.
+	repeated int32 recipe_item_ids = 23; // The items that teach the spell that puts the enchant on.
 }
 
 enum ProcRateKind {
@@ -271,6 +299,14 @@ message ProcRate {
 	ProcRateKind kind = 1;
 	double rate = 2; // Procs per minute, or a percent from 0 to 100 for a chance; 0 where the gear has no single rate.
 	ProcRateStatus status = 3;
+	int32 icd_ms = 4; // The ICD between two procs; 0 for none.
+	// The proc spells the rate rolls on. An item's and a set bonus's name the tooltip lines that show it, and there are
+	// none where those lines are not sure.
+	repeated int32 spells = 5;
+	double factor = 6; // How many times the rate against factor_mob_types or factor_families, or in factor_areas; 0 for none.
+	repeated MobType factor_mob_types = 7;
+	repeated CreatureFamily factor_families = 8;
+	repeated AreaType factor_areas = 9;
 }
 
 message SetBonusProcRate {
@@ -373,8 +409,9 @@ message DatabaseFilters {
 	repeated CreatureFamily creature_families = 31;
 	// Shows only the items the sim's database first held within the last week, the ones the item list marks.
 	bool newly_discovered_only = 32;
-	// With any set, the item list shows only the items that carry every one of these stats, from their own stats or
-	// from one of their random suffixes. Empty hides none.
+	// With any set, the item list shows only the items that carry every one of these stats, from their own stats (against
+	// a mob type too), their effects (UIItem.effect_stats) or one of their random suffixes. Empty hides none. Armor (No
+	// Mods) counts as Armor, a saved pick of it included.
 	repeated Stat item_stats = 33;
 	// With any set, the item list shows only the items of one of these qualities. Empty hides none.
 	repeated ItemQuality item_qualities = 35;
@@ -435,6 +472,12 @@ message IndividualSimSettings {
 	UnitStats breakpoint_limits = 17 [deprecated=true];
 	ReforgeSettings reforge_settings = 18;
 	HealingSimSettings healing_settings = 19;
+	// Set when the ref stat holds a choice. Strength is the Stat enum's zero, so without these a chosen Strength
+	// reads as no ref stat.
+	bool has_dps_ref_stat = 20;
+	bool has_heal_ref_stat = 21;
+	bool has_tank_ref_stat = 22;
+	BulkSelection batch = 23; // Only a JSON or SIML export writes it. Links and the saved settings never carry it.
 }
 
 message HealingSimSettings {
@@ -468,6 +511,7 @@ message SavedStatWeightSettings {
 	int32 iterations = 5; // The iterations mode's count; 0 runs the global sim iteration count.
 	double target_ci = 6; // The 90% ± of each EP to reach.
 	int32 max_iteration_multiplier = 7; // Caps a stat's iterations, both sides together, at this many thousand; 0 means no cap.
+	int32 default_exclusions_version = 8; // The default exclusions these settings hold. Settings saved under an older version gain the new ones on load.
 }
 
 enum StatSweepMetric {
@@ -602,22 +646,26 @@ message BulkRotationRef {
 	bool preset = 2;
 }
 
-// A spec preset Settings entry or a user-saved one, by name. An empty name is the current settings.
+// A spec preset or a saved entry of one settings list, by name. An empty name is the current part.
 message BulkSettingsRef {
 	string name = 1;
 	bool preset = 2;
 }
 
-// A gear set the bulk sim runs in Builds mode with the talents, rotation and Settings entry it is bundled with. An absent
-// ref, or one with an empty name, is the current part.
+// A gear set the bulk sim runs in Builds mode with the talents, rotation, character settings, consumables and buffs it is
+// bundled with. An absent ref, or one with an empty name, is the current part.
 message BulkBuildBundle {
 	BulkGearSetRef gear_set = 1;
 	BulkTalentRef talents = 2;
 	BulkRotationRef rotation = 3;
+	// The whole-settings pick of a bundle stored before the per-card saves. Read by the first-load conversion alone.
 	BulkSettingsRef settings = 4;
 	bool checked = 5;
-	// The name the user gave the bundle, trimmed; empty labels it by its four parts.
+	// The name the user gave the bundle, trimmed; empty labels it by its six parts.
 	string name = 6;
+	BulkSettingsRef character = 7;
+	BulkSettingsRef consumables = 8;
+	BulkSettingsRef buffs = 9;
 }
 
 // Local storage data for the bundles the bulk sim runs in Builds mode, in list order. The Current bundle is not stored
@@ -639,9 +687,50 @@ message BulkTopResults {
 	int32 builds = 2;
 }
 
+// Local storage data for the metric Gear and Builds each rank on (BulkSimRequest.ranking_metric). Drops keeps its own in
+// BulkDropsSettings.
+message BulkRankingMetrics {
+	PrecisionMetric gear = 1;
+	PrecisionMetric builds = 2;
+}
+
+// Local storage data for Drops mode. The view and both orders hold a value of `BULK_DROPS_VIEWS`, `BULK_DROPS_ORDERS`
+// and `BULK_DROPS_ITEM_ORDERS` (`ui/sim/state/sim_store.ts`); an empty or unknown one loads as its default.
+message BulkDropsSettings {
+	repeated string sources = 1; // The selected leaf keys, sorted.
+	repeated int32 excluded = 2; // The item ids deselected under them, sorted.
+	string view = 3;
+	string order = 4;
+	string item_order = 5;
+	DatabaseFilters filters = 6; // Unset, the items dialog shows the class defaults.
+	bool combined_gain = 7;
+	double target = 8; // The Target ± in percent; 0 or below loads as ROUND_DEFAULT_TARGET_ERROR_PCT.
+	PrecisionMetric metric = 9; // The metric the run ranks on (BulkSimRequest.ranking_metric).
+}
+
+// The Drops selection a JSON or SIML export carries.
+message BulkDropsSelection {
+	repeated string sources = 1; // The selected leaf keys.
+	repeated int32 excluded_item_ids = 2; // The item ids deselected under them.
+}
+
+// The items Combinations (Gear mode) sims, as a JSON or SIML export carries them.
+message BulkCombinationsSelection {
+	repeated ItemSpec items = 1;
+}
+
+// The batch tab's selection in a JSON or SIML export. An import applies each part the file holds and leaves an absent one as it is.
+message BulkSelection {
+	BulkDropsSelection drops = 1;
+	BulkCombinationsSelection combinations = 2;
+	BulkEnchantPresets enchant_presets = 3;
+}
+
 // Local storage data for a saved encounter.
 message SavedEncounter {
 	Encounter encounter = 1;
+	// The healing a tank spec had when it saved the encounter. Loading gives it to a tank alone.
+	HealingModel healing_model = 2;
 }
 
 // Local storage data for raid sim settings.

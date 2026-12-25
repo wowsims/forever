@@ -45,6 +45,10 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
 - **`CallbackOnCastComplete` carries no result**, so `Outcome` and `RequireDamageDealt` are never read and no manager
   rolls (`aura_helpers.go`). A proc off the cast's hit roll uses `CallbackOnCastResult` (`spell_result.go`). Prove an
   order at runtime: `wowsims-testing` `## Proving a claim at runtime`.
+- **A cast restarts the melee swing timer only where its spell says so** (EV-0334): `KeepsCombatTimers` and
+  `InstantResetsCombatTimers` in `sim/core/spelldata/attributes.go` set the two flags `cast.go` reads. The main hand
+  waits a full swing, the off hand half of one. A hand-built `SpellConfig` restarts it on a hardcast and never on an
+  instant, unless it sets the flags itself.
 
 ## What a cast uses
 
@@ -68,7 +72,9 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   registers a rank with the coefficient its spell states. Only the priest heals scale theirs down by the rank's
   MaxLevel (`downrankMultiplier` in `sim/priest/priest.go`, EV-0243).
 - **Crit damage** is `(base × CritMultiplierPct × CritDamageMultiplier × table − 1) × (CritMultiplierAdditive + 1) + 1`
-  (`spell.go`).
+  (`spell.go`). The base is 1.5 for the magic DefenseType and 2.0 for melee and ranged. A spell with none panics on a
+  crit, except on `OutcomeBaseSpellCrit`, which crits on a base of 2.0 (EV-0324), and on
+  `OutcomeTickBaseSpellCrit`, a tick's outcome, which crits on 1.5 (EV-0326).
 - **The versus tag on a damage line names the stats the hit's damage read against the mob type** (`versusLogTag` in
   `sim/core/attack_table_helpers.go`).
     - `MeleeAttackPower`, `RangedAttackPower` and `BonusDamage` mark each versus stat they read on the spell. Each
@@ -201,7 +207,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
 - **`MakePermanent` sets `NeverExpires` and re-activates the aura in its `OnReset`** (`aura_helpers.go`). An aura with
   duration 0 panics on activation (`aura.go`).
 - **A dot tick rolls its amount, not its hit** (`docs/spell_data/auras-and-dots.md`). If a spell's ticks roll hit,
-  pass `Spell.OutcomeTickMagicHitAndCrit` or `Dot.OutcomeTickMagicHit`. Always Hit on a triggered spell:
+  pass `Spell.OutcomeTickMagicHitAndCrit` or `Dot.OutcomeTickMagicHit`. A proc's damage over time with no defense
+  type and no direct hit rolls no hit, on its landing or its ticks (EV-0326). Always Hit on a triggered spell:
   `.github/skills/wowsims-abilities-auras/references/rulings.md`.
 - **`Dot.Apply` on an active dot deactivates and reactivates it, so its tick timer restarts** (`dot.go`). To keep the
   tick grid on a stack, call `Dot.Refresh` and then set the stacks: `SetStacks` in Lacerate, `AddStack` in Deadly
@@ -446,8 +453,9 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   is a plain field whose zero value means none or the default, or a message-typed field.
 - **A new field takes the next free number at the end of its message**, and no field is dropped, moved or reused. The
   sim is live in alpha and saved settings carry the numbers. A field, enum value or message that only travels within a
-  run may be removed with its number and name reserved. Progress, results and a session's calls are such fields. It may
-  also be renamed under its number with its old name reserved. Either needs the same change to raise
+  run may be removed with its number and name reserved. Progress, results, a session's calls and the database's rows
+  are such fields, since saves and sim links leave `Player.database` out. It may also be renamed under its number with
+  its old name reserved. Either needs the same change to raise
   `current_version_number`. The full ruling is in `references/rulings.md`.
 - **`TestProtoVersioning` (`sim/core/proto_test.go`) runs `buf breaking` against master** (a deploy run: the master
   tip before its push, a release: the released commit).

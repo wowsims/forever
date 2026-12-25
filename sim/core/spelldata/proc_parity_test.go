@@ -85,22 +85,16 @@ func liveProcs() []liveProc {
 			outcome: core.OutcomeEmpty, rollsColumn: true,
 		},
 		{
+			// The harmful-spell mask listens to the landing (EV-0094).
 			itemID: 21190, name: "Wrath of Cenarius", triggerSpellID: 25906,
-			callback: core.CallbackOnCastComplete, procMask: core.ProcMaskSpellDamage,
-			outcome: core.OutcomeEmpty, canProcFromProcs: true, rollsColumn: true,
+			callback: core.CallbackOnSpellHitDealt, procMask: core.ProcMaskSpellDamage,
+			outcome: core.OutcomeLanded, canProcFromProcs: true, rollsColumn: true,
 		},
 		{
 			itemID: 249473, name: "Dormant Heart of the Mountain", triggerSpellID: 1249118,
 			callback: core.CallbackOnHealDealt, procMask: core.ProcMaskSpellHealing,
 			outcome: core.OutcomeLanded, canProcFromProcs: true, chance: 1,
 			unsupported: "named ability",
-		},
-		{
-			// "Chance on harmful spell cast" beside a column of 100 states no rate.
-			itemID: 275630, name: "Depleted Eye of Influence", triggerSpellID: 1297085,
-			callback: core.CallbackOnCastComplete, procMask: core.ProcMaskSpellDamage,
-			outcome: core.OutcomeEmpty, chance: 1,
-			unsupported: "states no rate",
 		},
 	}
 }

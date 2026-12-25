@@ -48,20 +48,22 @@ import type { PresetEpWeights } from '../presets/types';
 import { ActionId } from '../proto/action_id';
 import { addDebuffItems, addPartyBuffItems } from '../proto/buff_items';
 import { Database } from '../proto/database';
-import { enchantWeaponDamageEP, EquippedItem, getWeaponDpsStatsBySlot } from '../proto/equipped_item';
+import { enchantWeaponDamageEP, EquippedItem, weaponDamageStatsBySlot } from '../proto/equipped_item';
 import { Gear, ItemSwapGear } from '../proto/gear';
 import { isNewlyDiscovered } from '../proto/item_first_seen';
-import { canEquipEnchant, canEquipItem, enchantAppliesToItem, itemCarriesStats } from '../proto/items';
+import { baseIlvl, canEquipEnchant, canEquipItem, enchantAppliesToItem, itemCarriesStats } from '../proto/items';
 import { simpleSpecRotationFromJson, specTypeFunctions, withSpec } from '../proto/spec_functions';
 import type { ClassOptions, ClassSpecs, SpecClasses, SpecOptions, SpecRotation, SpecTalents, SpecTypeFunctions } from '../proto/spec_types';
-import { epChannelsOf, Stats, UnitStat } from '../proto/stats';
+import { epChannelsOf, pseudoStatArrayOf, statArrayOf, Stats, UnitStat } from '../proto/stats';
 import { emptyUnitReference, getTalentTreePoints, newUnitReference, raceToFaction } from '../proto/utils';
+import { encounterAreaTypes, encounterMobTypes } from '../raid/encounter';
 import { MAX_PARTY_SIZE, Party } from '../raid/party';
 import { Raid } from '../raid/raid';
 import { ConsumableSlot, isEnchantRelevantFor, relevantConsumableIds } from '../settings/consumables';
 import { ItemSwapSettings } from '../settings/item_swap_settings';
 import { Sim, type StatWeightsOptions } from '../sim';
 import { batch } from '../state/batch';
+import type { RefStatKind } from '../state/serialization';
 import { deleteKeyed, patchKeyed, PLAYER_FIELDS, PlayerField, PlayerSlice, seedKeyed, zeroVersions } from '../state/sim_store';
 import { playerBrokenTalentNames, playerNormalizedTalentsString, playerTalentStringToProto } from '../talents/factory';
 import { arrayEquals, omitDeep, stringComparator } from '../utils/collections';
@@ -75,6 +77,18 @@ export const MAX_WEAPON_SKILL = Mechanics.CHARACTER_LEVEL * 5;
 
 export const weaponSkillValue = (weaponSkills: ReadonlyArray<WeaponSkillValue>, skill: WeaponSkill): number =>
 	weaponSkills.find(entry => entry.skill == skill)?.value ?? MAX_WEAPON_SKILL;
+
+/**
+ * The two slots a list of professions loads into. A list leaves an empty slot out, so one that equals the live
+ * professions keeps the live slots, whose ranks then stay.
+ */
+export const professionSlots = (professions: Array<Profession>, live: [Profession, Profession]): [Profession, Profession] =>
+	arrayEquals(
+		professions,
+		live.filter(p => p != Profession.ProfessionUnknown),
+	)
+		? live
+		: [professions[0] || Profession.ProfessionUnknown, professions[1] || Profession.ProfessionUnknown];
 
 export interface AuraStats {
 	data: AuraStatsProto;
@@ -277,6 +291,8 @@ export interface SpecConfigData<SpecType extends Spec> extends PlayerConfig<Spec
 	requiredTalentRows?: number[];
 	epStats: Array<Stat>;
 	epPseudoStats?: Array<PseudoStat>;
+	// Seconds between the main-hand swings of the spec's druid form, the speed flat weapon damage counts at.
+	formSwingSpeed?: number;
 	consumableStats?: Array<Stat>;
 	consumablesAtAnyLevel?: ReadonlyArray<number>;
 	// Per-spec override for the default EP ratios. It must be exactly numEpRatios long.
@@ -468,11 +484,11 @@ export class Player<SpecType extends Spec> {
 
 	// Stat-weight reference stats, persisted with the settings and sharing one
 	// 'epRefStat' version counter.
-	getRefStat(kind: 'dpsRefStat' | 'healRefStat' | 'tankRefStat'): Stat | undefined {
+	getRefStat(kind: RefStatKind): Stat | undefined {
 		return this.slice()[kind] as Stat | undefined;
 	}
 
-	setRefStat(kind: 'dpsRefStat' | 'healRefStat' | 'tankRefStat', stat: Stat | undefined) {
+	setRefStat(kind: RefStatKind, stat: Stat | undefined) {
 		if (this.slice()[kind] === stat) return;
 		this.write({ [kind]: stat }, ['epRefStat']);
 	}
@@ -615,13 +631,13 @@ export class Player<SpecType extends Spec> {
 	}
 
 	setEpWeights(newEpWeights: Stats) {
-		this.patch('epWeights', newEpWeights);
-
 		this.enchantEPCache = new Map();
 		this.randomSuffixEPCache = new Map();
 		for (let i = 0; i < ItemSlot.ItemSlotRanged + 1; ++i) {
 			this.itemEPCache[i] = new Map();
 		}
+
+		this.patch('epWeights', newEpWeights);
 	}
 
 	getDefaultEpRatios(isTankSpec: boolean, isHealingSpec: boolean): Array<number> {
@@ -745,9 +761,10 @@ export class Player<SpecType extends Spec> {
 		return [this.getProfession1(), this.getProfession2()].filter(p => p != Profession.ProfessionUnknown);
 	}
 	setProfessions(newProfessions: Array<Profession>) {
+		const [profession1, profession2] = professionSlots(newProfessions, [this.getProfession1(), this.getProfession2()]);
 		batch(() => {
-			this.setProfession1(newProfessions[0] || Profession.ProfessionUnknown);
-			this.setProfession2(newProfessions[1] || Profession.ProfessionUnknown);
+			this.setProfession1(profession1);
+			this.setProfession2(profession2);
 		});
 	}
 	// Skill ranks in profession1 and profession2, where 0 is the maximum.
@@ -949,6 +966,10 @@ export class Player<SpecType extends Spec> {
 
 	getMeleeCritCapInfo(): MeleeCritCapInfo | undefined {
 		return this.slice().currentStats.meleeCritCap;
+	}
+
+	getOffHandMeleeCritCapInfo(): MeleeCritCapInfo | undefined {
+		return this.slice().currentStats.offHandMeleeCritCap;
 	}
 
 	// In-place rotation mutation with a single change event — the write path for
@@ -1246,17 +1267,19 @@ export class Player<SpecType extends Spec> {
 		return stats.computeEP(this.getEpWeights(), this.getEpChannels());
 	}
 
-	computeEnchantEP(enchant: Enchant, weaponSpeed = 0, epPerWeaponDps = 0): number {
+	computeEnchantEP(enchant: Enchant, epPerWeaponDamage = 0): number {
 		let ep = this.enchantEPCache.get(enchant.effectId);
 		if (ep === undefined) {
-			ep = this.computeStatsEP(new Stats(enchant.stats, enchant.pseudoStats));
+			ep = this.computeStatsEP(Stats.fromProto(enchant.unitStats));
 			this.enchantEPCache.set(enchant.effectId, ep);
 		}
-		return ep + enchantWeaponDamageEP(enchant, weaponSpeed, epPerWeaponDps);
+		return ep + enchantWeaponDamageEP(enchant, epPerWeaponDamage);
 	}
 
-	computeWeaponDpsEP(slot: ItemSlot): number {
-		return this.computeStatsEP(getWeaponDpsStatsBySlot(1, slot));
+	// What a point of damage on each hit of the slot's weapon is worth. A form's paw swings at the form's speed.
+	computeWeaponDamageEP(slot: ItemSlot, weaponSpeed: number): number {
+		const formSpeed = slot === ItemSlot.ItemSlotMainHand ? this.getSpecConfig().formSwingSpeed : undefined;
+		return this.computeStatsEP(weaponDamageStatsBySlot(1, formSpeed ?? weaponSpeed, slot));
 	}
 
 	isEnchantRelevant(enchant: Enchant): boolean {
@@ -1269,8 +1292,8 @@ export class Player<SpecType extends Spec> {
 		const key = `${randomSuffix.id}:${randPropPoints}`;
 		let ep = this.randomSuffixEPCache.get(key);
 		if (ep === undefined) {
-			const stats = randomSuffix.stats.map(allocation => Math.round((allocation * randPropPoints) / 10000));
-			ep = this.computeStatsEP(new Stats(stats, randomSuffix.pseudoStats));
+			const stats = statArrayOf(randomSuffix.unitStats).map(allocation => Math.round((allocation * randPropPoints) / 10000));
+			ep = this.computeStatsEP(new Stats(stats, pseudoStatArrayOf(randomSuffix.unitStats)));
 			this.randomSuffixEPCache.set(key, ep);
 		}
 		return ep;
@@ -1280,21 +1303,31 @@ export class Player<SpecType extends Spec> {
 		if (item == null) return 0;
 
 		const epWeights = this.getEpWeights();
-		const weaponSkills = item.scalingOptions[0]?.weaponSkills ?? [];
+		const { weaponSkills = [], areaStats = [], mobTypeStats = [] } = item.scalingOptions[0] ?? {};
 		const handSkills = weaponSkills.length ? this.handWeaponSkills(item, slot) : [];
-		const cacheKey = `${item.id}-${handSkills.join(',')}-${JSON.stringify(epWeights)}`;
+		const areaTypes = areaStats.length ? encounterAreaTypes(this.sim.store.getState().encounter) : [];
+		const mobTypes = mobTypeStats.length ? encounterMobTypes(this.sim.store.getState().encounter) : [];
+		const cacheKey = `${item.id}-${handSkills.join(',')}-${areaTypes.join(',')}-${mobTypes.join(',')}-${JSON.stringify(epWeights)}`;
 
 		const cached = this.itemEPCache[slot].get(cacheKey);
 		if (cached !== undefined) return cached;
 
 		const equippedItem = new EquippedItem({ item }).withDynamicStats();
-		const itemStats = equippedItem.calcStats(slot);
+		const itemStats = areaStats
+			.filter(entry => areaTypes.includes(entry.areaType))
+			.reduce((stats, entry) => stats.add(Stats.fromProto(entry.unitStats)), equippedItem.calcStats(slot));
+
+		// If any target is of a mob type, the stats against it count in full. With targets of several, the best one prices the item.
+		const versusStats = mobTypeStats
+			.filter(entry => entry.mobTypes.some(mobType => mobTypes.includes(mobType)))
+			.map(entry => itemStats.add(Stats.fromProto(entry.unitStats)));
+		const statsEP = Math.max(...(versusStats.length ? versusStats : [itemStats]).map(stats => stats.computeEP(epWeights, this.getEpChannels())));
 
 		// A random suffix item ranks at its best suffix, the one it equips with.
 		const bestSuffix = item.randomSuffixOptions.length ? this.getBestRandomSuffix(item) : null;
 		const suffixEP = bestSuffix ? this.computeRandomSuffixEP(bestSuffix, equippedItem.item.randPropPoints) : 0;
 
-		let ep = itemStats.computeEP(epWeights, this.getEpChannels()) + suffixEP;
+		let ep = statsEP + suffixEP;
 
 		// Weapon skill counts for each melee hand whose weapon uses it, at that hand's weight.
 		for (const { skill, value } of weaponSkills) {
@@ -1349,8 +1382,63 @@ export class Player<SpecType extends Spec> {
 	// by its item level, which tracks the level that equips it: 60 from item level 60, 5 below it otherwise.
 	static requiredLevelOf(item: Item): number {
 		if (item.reqLvl != 0) return item.reqLvl;
-		const ilvl = item.scalingOptions?.[0].ilvl || item.ilvl;
+		const ilvl = baseIlvl(item);
 		return ilvl >= Mechanics.CHARACTER_LEVEL ? Mechanics.CHARACTER_LEVEL : Math.max(1, ilvl - 5);
+	}
+
+	/** The Filters menu's Min ilvl, Max ilvl and Required level. A 0 leaves a bound unset. */
+	static passesLevelFilters(item: Item, { minIlvl, maxIlvl, maxRequiredLevel }: Pick<DatabaseFilters, 'minIlvl' | 'maxIlvl' | 'maxRequiredLevel'>): boolean {
+		const ilvl = () => baseIlvl(item);
+		return (
+			(maxRequiredLevel == 0 || Player.requiredLevelOf(item) <= maxRequiredLevel) &&
+			(minIlvl == 0 || ilvl() >= minIlvl) &&
+			(maxIlvl == 0 || ilvl() <= maxIlvl)
+		);
+	}
+
+	/**
+	 * The Filters menu's level, bonus, stat, armor, weapon and ranged checks for an item listed under `slot`. `suffixesOf`
+	 * gives the random suffixes the item can roll, read only while a stat is picked.
+	 */
+	static passesItemFilters(item: Item, filters: DatabaseFilters, slot: ItemSlot, suffixesOf: (item: Item) => ReadonlyArray<ItemRandomSuffix>): boolean {
+		if (!Player.passesLevelFilters(item, filters)) return false;
+
+		// A picked area, mob type or creature group narrows the list to the items with a bonus in or against a picked one.
+		if (
+			(filters.areaTypes.length || filters.mobTypes.length || filters.creatureFamilies.length) &&
+			!item.areaTypes.some(areaType => filters.areaTypes.includes(areaType)) &&
+			!item.mobTypes.some(mobType => filters.mobTypes.includes(mobType)) &&
+			!item.creatureFamilies.some(family => filters.creatureFamilies.includes(family))
+		) {
+			return false;
+		}
+
+		if (filters.itemQualities.length && !filters.itemQualities.includes(item.quality)) return false;
+
+		if (filters.itemStats.length && !itemCarriesStats(item, suffixesOf(item), filters.itemStats)) return false;
+
+		if (Player.ARMOR_SLOTS.includes(slot)) return filters.armorTypes.includes(item.armorType);
+
+		if (Player.WEAPON_SLOTS.includes(slot)) {
+			const minSpeed = slot == ItemSlot.ItemSlotMainHand ? filters.minMhWeaponSpeed : filters.minOhWeaponSpeed;
+			const maxSpeed = slot == ItemSlot.ItemSlotMainHand ? filters.maxMhWeaponSpeed : filters.maxOhWeaponSpeed;
+			return (
+				filters.weaponTypes.includes(item.weaponType) &&
+				!(minSpeed > 0 && item.weaponSpeed < minSpeed) &&
+				!(maxSpeed > 0 && item.weaponSpeed > maxSpeed)
+			);
+		}
+
+		if (slot == ItemSlot.ItemSlotRanged) {
+			const { minRangedWeaponSpeed: minSpeed, maxRangedWeaponSpeed: maxSpeed } = filters;
+			return (
+				filters.rangedWeaponTypes.includes(item.rangedWeaponType) &&
+				!(minSpeed > 0 && item.weaponSpeed < minSpeed) &&
+				!(maxSpeed > 0 && item.weaponSpeed > maxSpeed)
+			);
+		}
+
+		return true;
 	}
 
 	filterItemData<T>(itemData: Array<T>, getItemFunc: (val: T) => Item, slot: ItemSlot): Array<T> {
@@ -1360,33 +1448,10 @@ export class Player<SpecType extends Spec> {
 			return itemData.filter(itemElem => filterFunc(getItemFunc(itemElem)));
 		};
 
-		if (filters.maxRequiredLevel != 0) {
-			itemData = filterItems(itemData, item => Player.requiredLevelOf(item) <= filters.maxRequiredLevel);
-		}
-		if (filters.minIlvl != 0) {
-			itemData = filterItems(itemData, item => (item.scalingOptions?.[0].ilvl || item.ilvl) >= filters.minIlvl);
-		}
-		if (filters.maxIlvl != 0) {
-			itemData = filterItems(itemData, item => (item.scalingOptions?.[0].ilvl || item.ilvl) <= filters.maxIlvl);
-		}
+		itemData = filterItems(itemData, item => Player.passesItemFilters(item, filters, slot, suffixed => this.getRandomSuffixes(suffixed)));
 
-		// A picked area, mob type or creature group narrows the list to the items with a bonus in or against a picked one.
-		if (filters.areaTypes.length || filters.mobTypes.length || filters.creatureFamilies.length) {
-			itemData = filterItems(
-				itemData,
-				item =>
-					item.areaTypes.some(areaType => filters.areaTypes.includes(areaType)) ||
-					item.mobTypes.some(mobType => filters.mobTypes.includes(mobType)) ||
-					item.creatureFamilies.some(family => filters.creatureFamilies.includes(family)),
-			);
-		}
-
-		if (filters.itemQualities.length) {
-			itemData = filterItems(itemData, item => filters.itemQualities.includes(item.quality));
-		}
-
-		if (filters.itemStats.length) {
-			itemData = filterItems(itemData, item => itemCarriesStats(item, this.getRandomSuffixes(item), filters.itemStats));
+		if (Player.WEAPON_SLOTS.includes(slot)) {
+			itemData = filterItems(itemData, item => (item.handType == HandType.HandTypeTwoHand ? filters.twoHandedWeapons : filters.oneHandedWeapons));
 		}
 
 		if (filters.newlyDiscoveredOnly) {
@@ -1412,56 +1477,6 @@ export class Player<SpecType extends Spec> {
 			if (!pvpTicked && item.sources.some(itemSrc => itemSrc.source.oneofKind == 'pvp')) return false;
 			return item.sources.some(itemSrc => sourceTicked(itemSrc, filters, untickedRaidZones));
 		});
-
-		if (Player.ARMOR_SLOTS.includes(slot)) {
-			itemData = filterItems(itemData, item => {
-				if (!filters.armorTypes.includes(item.armorType)) {
-					return false;
-				}
-
-				return true;
-			});
-		} else if (Player.WEAPON_SLOTS.includes(slot)) {
-			itemData = filterItems(itemData, item => {
-				if (!filters.weaponTypes.includes(item.weaponType)) {
-					return false;
-				}
-				if (!filters.oneHandedWeapons && item.handType != HandType.HandTypeTwoHand) {
-					return false;
-				}
-				if (!filters.twoHandedWeapons && item.handType == HandType.HandTypeTwoHand) {
-					return false;
-				}
-
-				const minSpeed = slot == ItemSlot.ItemSlotMainHand ? filters.minMhWeaponSpeed : filters.minOhWeaponSpeed;
-				const maxSpeed = slot == ItemSlot.ItemSlotMainHand ? filters.maxMhWeaponSpeed : filters.maxOhWeaponSpeed;
-				if (minSpeed > 0 && item.weaponSpeed < minSpeed) {
-					return false;
-				}
-				if (maxSpeed > 0 && item.weaponSpeed > maxSpeed) {
-					return false;
-				}
-
-				return true;
-			});
-		} else if (slot == ItemSlot.ItemSlotRanged) {
-			itemData = filterItems(itemData, item => {
-				if (!filters.rangedWeaponTypes.includes(item.rangedWeaponType)) {
-					return false;
-				}
-
-				const minSpeed = filters.minRangedWeaponSpeed;
-				const maxSpeed = filters.maxRangedWeaponSpeed;
-				if (minSpeed > 0 && item.weaponSpeed < minSpeed) {
-					return false;
-				}
-				if (maxSpeed > 0 && item.weaponSpeed > maxSpeed) {
-					return false;
-				}
-
-				return true;
-			});
-		}
 
 		return itemData;
 	}
@@ -1590,6 +1605,11 @@ export class Player<SpecType extends Spec> {
 					proto.rotation.type = APLRotationType.TypeAuto;
 				}
 				this.setAplRotation(proto.rotation || APLRotation.create());
+				// A payload such as a SIML setup can hold the threshold outside the rotation. The timings stay the rotation's,
+				// and a zero there, as in `cooldowns: {}`, leaves the rotation's threshold.
+				if (proto.cooldowns?.hpPercentForDefensives) {
+					this.setSimpleCooldowns({ ...this.getSimpleCooldowns(), hpPercentForDefensives: proto.cooldowns.hpPercentForDefensives });
+				}
 			}
 			if (loadCategory(SimSettingCategories.Consumes)) {
 				this.setConsumes(proto.consumables || ConsumesSpec.create());

@@ -10,8 +10,9 @@ RTK_DISABLED=1 /usr/bin/grep -n "name:\|run:" .github/workflows/run_tests.yml
 
 ## Before you call a UI change done
 
-Run these from the repo root after `npm ci` and before every commit. The owner relies on the local gates, so a PR check
-is not a substitute.
+Run `make gates` from the repo root after `npm ci` and before every commit. It runs the ones below that the change can
+reach (`wowsims-testing` `## The gates`). The owner relies on the local gates, so a PR check is not a substitute. On
+their own they are:
 
 ```
 npm run type-check       # tsc --noEmit over the whole repo, tools/ and .storybook/ included
@@ -65,6 +66,28 @@ test id onto the element that carries the identity. List them with `ls ui/*.test
 `ui/testing/storybook/stories.test.tsx` mounts every `*.stories.tsx` under happy-dom with `.storybook/preview.tsx`
 applied. A story opts out with `parameters: { smoke: false, smokeReason: '…' }`, and an opt-out without a reason fails.
 List the opt-outs with `/usr/bin/grep -rn "smoke: false" ui --include=*.stories.tsx`.
+
+## The two test pools
+
+`vitest.config.mts` runs the test files as two projects. `vm` runs them in the `vmThreads` pool, which imports
+happy-dom once per worker. `tailwind-node` runs the two class gates in the `forks` pool, which imports it once per
+file. A file in either gets its own window, globals and modules. `npx vitest list --filesOnly --project tailwind-node`
+prints the files of one project.
+
+In the `vm` project a file's global scope is happy-dom's window. In the forks pool it is Node's, with happy-dom's
+properties copied onto it. Three failures come from that difference:
+
+- **`X is not defined` for a Node global.** The window has only what happy-dom implements. `vitest.setup.ts` adds
+  `CompressionStream` and `DecompressionStream` from `node:stream/web`. Add another missing global there.
+- **A stub that happy-dom calls.** `vi.stubGlobal` on a window method replaces the method happy-dom itself calls. A
+  click on an `<a href>` reaches a stubbed `open` as `(href, '_self', '')`. Leave happy-dom's own calls out of what
+  the test asserts, as `SpellTooltipHost.test.tsx` does.
+- **`"registerHooks" is not available when running in Vitest`.** The file imports a package that calls
+  `module.registerHooks`, as `@tailwindcss/node` does. Add the file to `TAILWIND_NODE_TESTS` in `vitest.config.mts`.
+
+The `vm` workers share one process. Each keeps the world of every file it ran until it reaches `vmMemoryLimit`, and
+Vitest then starts a new worker. `vitest.config.mts` sets the limit and the worker count, lower outside CI.
+`--maxWorkers` on the command line overrides the count.
 
 ## What CI runs
 

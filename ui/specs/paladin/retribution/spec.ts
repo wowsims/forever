@@ -116,15 +116,11 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 	],
 	rotationInputs: Inputs.RotationInputs,
 	rotationIconInputs: Inputs.RotationIconInputs,
-	// Inputs to include in the 'Other' section on the settings tab.
+	// Shown in the Character card's Other block, but for the tank inputs, which the Encounter card shows.
 	otherInputs: {
 		inputs: [OtherInputs.InputDelay, OtherInputs.TankAssignment, OtherInputs.InFrontOfTarget],
 	},
 	itemSwapSlots: [ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand],
-	encounterPicker: {
-		// Whether to include 'Execute Duration (%)' in the 'Encounter' section of the settings tab.
-		showExecuteProportion: false,
-	},
 
 	presets: {
 		epWeights: [Presets.UnsealedWrathEpWeights, Presets.HolyShockEpWeights],
@@ -132,7 +128,7 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 		// Preset talents that the user can quickly select.
 		talents: [Presets.UnsealedWrathTalents, Presets.HolyShockTalents],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.DefaultGearPreset, Presets.HolyShockGearPreset],
+		gear: [Presets.UnsealedWrathGearPreset, Presets.P1UnsealedWrathGearPreset, Presets.HolyShockGearPreset, Presets.P1HolyShockGearPreset],
 		settings: [Presets.DefaultSettings, Presets.HolyShockSettings],
 		builds: [Presets.DefaultBuild, Presets.HolyShockBuild],
 	},

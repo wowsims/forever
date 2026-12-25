@@ -64,8 +64,14 @@ export default defineSpec<Spec.SpecHunter>({
 		PseudoStat.PseudoStatMainHandDps,
 		PseudoStat.PseudoStatOffHandDps,
 		PseudoStat.PseudoStatRangedDps,
+		PseudoStat.PseudoStatMainHandAverageHit,
+		PseudoStat.PseudoStatOffHandAverageHit,
+		PseudoStat.PseudoStatRangedAverageHit,
+		PseudoStat.PseudoStatMainHandWeaponSpeed,
+		PseudoStat.PseudoStatOffHandWeaponSpeed,
+		PseudoStat.PseudoStatRangedAttacksPerSecond,
 	],
-	// Shadow Oil, Frost Oil and other weapon procs scale with spell power, so the spell power consumables show too.
+	// Serpent Sting scales with spell power, so the spell power consumables show too.
 	consumableStats: [Stat.StatStamina, Stat.StatHealth, Stat.StatMana, Stat.StatSpellDamage, Stat.StatShadowDamage, Stat.StatFrostDamage, Stat.StatFireDamage],
 	// Reference stat against which to calculate EP.
 	epReferenceStat: Stat.StatAgility,
@@ -133,7 +139,7 @@ export default defineSpec<Spec.SpecHunter>({
 		BuffDebuffInputs.Thunderfury,
 	],
 	rotationInputs: HunterInputs.RotationInputs,
-	// Inputs to include in the 'Other' section on the settings tab.
+	// Shown in the Character card's Other block, but for the tank inputs, which the Encounter card shows.
 	otherInputs: {
 		inputs: [
 			other_inputs.InputDelay,
@@ -142,10 +148,6 @@ export default defineSpec<Spec.SpecHunter>({
 			HunterInputs.WeavesMade(),
 			other_inputs.TankAssignment,
 		],
-	},
-	encounterPicker: {
-		// Whether to include 'Execute Duration (%)' in the 'Encounter' section of the settings tab.
-		showExecuteProportion: false,
 	},
 
 	presets: {

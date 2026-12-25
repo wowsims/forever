@@ -1,5 +1,5 @@
 import type { DoneMultipliers } from '@generated/proto/api';
-import { type Class, ItemSlot, type ItemType, SpellSchool, Stat } from '@generated/proto/common';
+import { type Class, type EnchantType, ItemSlot, type ItemType, SpellSchool, Stat } from '@generated/proto/common';
 import { UIItemSource } from '@generated/proto/ui';
 
 import { CHARACTER_LEVEL } from '../constants/mechanics';
@@ -231,15 +231,22 @@ export const spellTooltipAnchor = (spellId: number, options: { buff?: boolean; t
 });
 
 /**
- * Props for an anchor whose tooltip is an enchant's: the enchant by its effect id, and the spell, item and slot type that
- * tell rows sharing an effect id apart.
+ * Props for an anchor whose tooltip is an enchant's: the enchant by its effect id, and the spell, item, slot type and
+ * enchant type that tell rows sharing an effect id apart.
  */
-export const enchantTooltipAnchor = (enchant: { effectId: number; spellId: number; itemId: number; type: ItemType }): Record<string, string> => ({
+export const enchantTooltipAnchor = (enchant: {
+	effectId: number;
+	spellId: number;
+	itemId: number;
+	type: ItemType;
+	enchantType: EnchantType;
+}): Record<string, string> => ({
 	'data-tooltip-id': SPELL_TOOLTIP_ID,
 	'data-enchant-tooltip': String(enchant.effectId),
 	...(enchant.spellId ? { 'data-enchant-spell': String(enchant.spellId) } : {}),
 	...(enchant.itemId ? { 'data-enchant-item': String(enchant.itemId) } : {}),
 	...(enchant.type ? { 'data-enchant-type': String(enchant.type) } : {}),
+	...(enchant.enchantType ? { 'data-enchant-enchant-type': String(enchant.enchantType) } : {}),
 });
 
 /** A spell's or an item's name, icon and rank from the tooltips, the fields the Wowhead tooltip lookup answers. */

@@ -91,7 +91,7 @@ func (c *Collection) addClasses(specs []*specBuild) []*specBuild {
 			}
 		}
 	}
-	run(base)
+	run(base, c.addClass)
 	var built []*specBuild
 	var states []*build
 	for _, s := range specs {
@@ -100,19 +100,11 @@ func (c *Collection) addClasses(specs []*specBuild) []*specBuild {
 			states = append(states, &build{spec: s, player: s.source, buffState: 2, source: "at state 2"})
 		}
 	}
-	run(states)
+	run(states, c.addClass)
 	for _, s := range specs {
 		if !slices.ContainsFunc(base, func(b *build) bool { return b.spec == s && b.attempt >= 0 }) {
 			i := slices.IndexFunc(base, func(b *build) bool { return b.spec == s })
 			c.Skipped = append(c.Skipped, fmt.Sprintf("%s: %s", s.info.Field.Name(), base[i].errors[0]))
-		}
-	}
-	for _, b := range slices.Concat(base, states) {
-		c.add(b)
-		for ns, ids := range b.found {
-			for id := range ids {
-				set(c.Classes, b.spec.info.Class, ns)[id] = true
-			}
 		}
 	}
 	c.Skipped = append(c.Skipped, fallbacks(base)...)
@@ -120,12 +112,21 @@ func (c *Collection) addClasses(specs []*specBuild) []*specBuild {
 	return built
 }
 
+// Records what a build with no gear registers as its class's.
+func (c *Collection) addClass(b *build) {
+	c.add(b)
+	for ns, ids := range b.found {
+		for id := range ids {
+			set(c.Classes, b.spec.info.Class, ns)[id] = true
+		}
+	}
+}
+
 // Builds the specs with each source of gear, consumables and preset encounters, and records what a source adds
 // beyond what its spec's class registers as shared.
 func (c *Collection) addShared(db *proto.UIDatabase, specs []*specBuild) {
 	builds := sourceBuilds(db, specs)
-	run(builds)
-	for _, b := range builds {
+	run(builds, func(b *build) {
 		c.add(b)
 		for ns, ids := range b.found {
 			for id := range ids {
@@ -137,7 +138,7 @@ func (c *Collection) addShared(db *proto.UIDatabase, specs []*specBuild) {
 				}
 			}
 		}
-	}
+	})
 	c.Skipped = append(c.Skipped, failures(builds)...)
 	c.Skipped = append(c.Skipped, unusable(db, specs)...)
 }
@@ -393,7 +394,7 @@ type build struct {
 	variant   int              // Which option variant a build with no gear has; 0 for the defaults.
 	buffState int32            // The state every rank select holds with every buff; 0 reads as 1.
 
-	found   map[siml.Namespace]map[Identity]Registration // What the build registered.
+	found   map[siml.Namespace]map[Identity]Registration // What the build registered, until it is merged.
 	icd     []int32                                      // The items whose effect the build lists only as an ICD trigger.
 	attempt int                                          // Which attempt succeeded: 0 with every buff, 1 without buffs, 2 without talents either; -1 when none did.
 	errors  []string                                     // Why each failed attempt failed.
@@ -423,14 +424,20 @@ func (s *specBuild) pickSource(base []*build) bool {
 	return true
 }
 
-// Runs the builds on every core.
-func run(builds []*build) {
+// Runs the builds on every core and hands each to merge, one at a time in the order they finish. What a build registered
+// goes once it is merged: the builds of every spec together hold gigabytes of it.
+func run(builds []*build, merge func(*build)) {
 	work := make(chan *build)
 	var wg sync.WaitGroup
+	var merging sync.Mutex
 	for range runtime.GOMAXPROCS(0) {
 		wg.Go(func() {
 			for b := range work {
 				b.run()
+				merging.Lock()
+				merge(b)
+				merging.Unlock()
+				b.found, b.icd = nil, nil
 			}
 		})
 	}
@@ -616,24 +623,11 @@ func unusable(db *proto.UIDatabase, specs []*specBuild) []string {
 	var lines []string
 	for _, id := range slices.Sorted(maps.Keys(names)) {
 		item := core.GetItemByID(id)
-		if !slices.ContainsFunc(specs, func(s *specBuild) bool { return wearable(item, s.info.Class) }) {
+		if !slices.ContainsFunc(specs, func(s *specBuild) bool { return item.UsableBy(s.info.Class) }) {
 			lines = append(lines, fmt.Sprintf("item %d (%s): no spec the sim builds can use it", id, names[id]))
 		}
 	}
 	return lines
-}
-
-// Whether a class can wear the item: its class allowlist, and for a relic, the class's relic type. A relic of another
-// class's type fails to build.
-func wearable(item *core.Item, class proto.Class) bool {
-	switch item.RangedWeaponType {
-	case proto.RangedWeaponType_RangedWeaponTypeIdol, proto.RangedWeaponType_RangedWeaponTypeLibram,
-		proto.RangedWeaponType_RangedWeaponTypeTotem, proto.RangedWeaponType_RangedWeaponTypeSigil:
-		if !slices.Contains(core.ClassRangedWeaponTypeCapabilities[class], item.RangedWeaponType) {
-			return false
-		}
-	}
-	return item.UsableBy(class)
 }
 
 // What the source builds draw on: the database's items, one per id and by id, the professions they need, the
@@ -692,7 +686,7 @@ func sourceBuilds(db *proto.UIDatabase, specs []*specBuild) []*build {
 // The item the spec's class can wear in some slot.
 func (s *specBuild) usable(id int32) (*core.Item, bool) {
 	item := core.GetItemByID(id)
-	return item, item != nil && wearable(item, s.info.Class) && len(core.EligibleSlotsForItem(item)) > 0
+	return item, item != nil && item.UsableBy(s.info.Class) && len(core.EligibleSlotsForItem(item)) > 0
 }
 
 // The source configuration with the items on, each in its first free slot, with the profession it needs, or nil when

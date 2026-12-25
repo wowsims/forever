@@ -2,6 +2,7 @@ import { PlayerStats } from '@generated/proto/api';
 import { AreaStats, AreaType, Stat } from '@generated/proto/common';
 import { translateAreaType } from '@i18n/localization';
 import { SimHostProvider } from '@sim/context/SimHostContext';
+import { Stats } from '@sim/proto/stats';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -18,7 +19,11 @@ it('toggles the condition of a group from its state pill, which stays in view an
 	const { sim, player, host } = await makeIndividualSim();
 	sim.encounter.setTimeOfDay(AreaType.AreaTypeNight);
 	act(() =>
-		player.setCurrentStats(PlayerStats.create({ areaStats: [AreaStats.create({ areaType: AreaType.AreaTypeNight, stats: { [Stat.StatStamina]: 7 } })] })),
+		player.setCurrentStats(
+			PlayerStats.create({
+				areaStats: [AreaStats.create({ areaType: AreaType.AreaTypeNight, unitStats: Stats.fromMap({ [Stat.StatStamina]: 7 }).toProto() })],
+			}),
+		),
 	);
 	render(
 		<SimHostProvider host={host}>
@@ -45,7 +50,11 @@ it('moves a clicked group between the halves once the pointer leaves the table',
 	const { sim, player, host } = await makeIndividualSim();
 	sim.encounter.setTimeOfDay(AreaType.AreaTypeNight);
 	act(() =>
-		player.setCurrentStats(PlayerStats.create({ areaStats: [AreaStats.create({ areaType: AreaType.AreaTypeNight, stats: { [Stat.StatStamina]: 7 } })] })),
+		player.setCurrentStats(
+			PlayerStats.create({
+				areaStats: [AreaStats.create({ areaType: AreaType.AreaTypeNight, unitStats: Stats.fromMap({ [Stat.StatStamina]: 7 }).toProto() })],
+			}),
+		),
 	);
 	render(
 		<SimHostProvider host={host}>

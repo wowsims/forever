@@ -118,6 +118,7 @@ func getDatabase(itemIds *int32, numItems int32, enchantIds *int32, numEnchants 
 			WeaponSpeed:      item.SwingSpeed,
 			Unique:           item.Unique,
 			LimitCategory:    item.LimitCategory,
+			LimitQuantity:    item.LimitQuantity,
 			SetName:          item.SetName,
 			SetId:            item.SetID,
 			ClassAllowlist:   item.ClassAllowlist,
@@ -133,8 +134,7 @@ func getDatabase(itemIds *int32, numItems int32, enchantIds *int32, numEnchants 
 		for _, enchant := range rows {
 			simDB.Enchants = append(simDB.Enchants, &proto.SimEnchant{
 				EffectId:       enchant.EffectID,
-				Stats:          enchant.Stats[:],
-				PseudoStats:    enchant.PseudoStats,
+				UnitStats:      &proto.UnitStats{Stats: enchant.Stats.ToProtoArray(), PseudoStats: enchant.PseudoStats},
 				WeaponDamage:   enchant.WeaponDamage,
 				EnchantEffects: enchant.EnchantEffects,
 				Name:           enchant.Name,

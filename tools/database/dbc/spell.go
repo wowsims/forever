@@ -51,6 +51,10 @@ type Spell struct {
 	MaxTargetLevel        int32 // SpellTargetRestrictions.MaxTargetLevel: the highest level of target the spell affects.
 	RequiredAreasID       int32
 	IconPath              string
+	// The enchant the spell's first Enchant Item effect puts on, permanent or temporary. A text's $ec1 to $ec3 read its
+	// effects' points, and $ecim the lowest item level it goes on.
+	EnchantPoints       []int
+	EnchantItemLevelMin int32
 }
 
 func (s *Spell) HasAttributeAt(index int, flag uint32) bool {

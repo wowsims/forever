@@ -731,14 +731,14 @@ describe('bulkBuildStep', () => {
 		const arms = bundleOf(0, { talents: ARMS_TALENTS, rotation: CUSTOM_ROTATION, settings: TANK_SETTINGS });
 		expect(bulkBuildStep({ encounter: RAID_ENCOUNTER, bundle: arms })).toEqual({
 			encounter: 'Raid boss',
-			encounterSummary: '5:00 ±5s · bulk_tab.settings.encounters.targets:1',
+			encounterSummary: '5:00 ±5s · settings_tab.encounter.summary_targets:1',
 			settings: 'Tank',
 			talents: 'Arms',
 			rotation: 'Custom',
 		});
 		expect(bulkBuildStep({ encounter: CURRENT_ENCOUNTER, bundle: bundleOf(-1) })).toEqual({
 			encounter: 'bulk_tab.settings.encounters.current',
-			encounterSummary: '3:00 ±5s · bulk_tab.settings.encounters.targets:1',
+			encounterSummary: '3:00 ±5s · settings_tab.encounter.summary_targets:1',
 			settings: 'bulk_tab.results.current_settings',
 			talents: 'bulk_tab.results.current_talents',
 			rotation: 'bulk_tab.results.current_rotation',

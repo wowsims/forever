@@ -2,6 +2,11 @@
 // assets/icons as <name>.jpg, decoded from the game files' BLP on Blizzard's CDN, and lists the names it
 // wrote in assets/icons/manifest.json. The folder is gitignored: deploy builds it.
 //
+// It also writes the icons the UI code names (class, spec, pet, resource and other action icons). These are
+// the single-quoted string literals in ui/**/*.ts and *.tsx that name an icon in the listfile. Tests,
+// stories, ui/testing and ui/generated are skipped. A name the UI builds from parts, writes in a template
+// string, writes with capitals, or misspells is not found, and stays on zamimg with no line in the output.
+//
 // Run from the repository root: go run ./tools/icons
 package main
 
@@ -15,6 +20,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -67,6 +73,15 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	uiNames, err := uiIconNames(fdids)
+	if err != nil {
+		return err
+	}
+	before := len(names)
+	names = append(names, uiNames...)
+	slices.Sort(names)
+	names = slices.Compact(names)
+	fmt.Printf("The UI code names %d icons the database does not\n", len(names)-before)
 	var missing, found []string
 	for _, name := range names {
 		if _, ok := fdids[name]; ok {
@@ -103,7 +118,7 @@ func run() error {
 	}
 	// With nothing decoded the site would quietly fall back to zamimg for every icon, so the run fails instead.
 	if len(written) == 0 {
-		return fmt.Errorf("decoded none of the %d icons the database names", len(names))
+		return fmt.Errorf("decoded none of the %d icons the database and the UI code name", len(names))
 	}
 	manifest, err := json.Marshal(written)
 	if err != nil {
@@ -183,6 +198,41 @@ func iconNames() ([]string, error) {
 	names = slices.Compact(names)
 	return slices.DeleteFunc(names, func(name string) bool { return name == "" }), nil
 }
+
+// The single-quoted string literals in the UI code that name an icon in the listfile. The Game files icons action
+// (.github/actions/game-files-icons) hashes the same literals for its cache key, so a change to this scan changes
+// that hash too.
+func uiIconNames(fdids map[string]uint32) ([]string, error) {
+	var names []string
+	err := filepath.WalkDir("ui", func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() {
+			if path == filepath.Join("ui", "testing") || path == filepath.Join("ui", "generated") {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		base := entry.Name()
+		if ext := filepath.Ext(base); ext != ".ts" && ext != ".tsx" || strings.Contains(base, ".test.") || strings.Contains(base, ".stories.") {
+			return nil
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		for _, match := range singleQuoted.FindAllSubmatch(data, -1) {
+			if _, ok := fdids[string(match[1])]; ok {
+				names = append(names, string(match[1]))
+			}
+		}
+		return nil
+	})
+	return names, err
+}
+
+var singleQuoted = regexp.MustCompile(`'([a-z0-9_-]+)'`)
 
 func writeIcon(build *tact.Build, fdid uint32, path string) error {
 	data, err := build.OpenFileByFDID(fdid)

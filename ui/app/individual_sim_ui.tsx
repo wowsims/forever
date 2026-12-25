@@ -1,6 +1,6 @@
 import { SidebarRegistry } from '@app/sidebar_registry';
 import { initBulk } from '@features/bulk/model/init';
-import { watchTargetDummies } from '@features/encounter/model/target_dummies';
+import { applyTargetDummies, watchTargetDummies } from '@features/encounter/model/target_dummies';
 import { repairTargetInputs } from '@features/encounter/model/target_inputs';
 import { registerAreaStatsNotices, registerProcRateNotices, registerSetBonusNotices } from '@features/gear/item_notices';
 import { createLink } from '@features/import-export';
@@ -12,8 +12,9 @@ import { ResultChannel } from '@features/results/model/result_channel';
 import { SimResultsManager } from '@features/results/model/results_manager';
 import type { ResultsPanelHandle } from '@features/results/model/results_panel_handle';
 import { WarningsRegistry } from '@features/results/model/warnings';
-import { applyEmptyAplRotation, applyIndividualDefaults } from '@features/settings/model/apply_defaults';
+import { applyEmptyAplRotation, applyIndividualDefaults, defaultRefStats } from '@features/settings/model/apply_defaults';
 import * as OtherInputs from '@features/settings/model/other_inputs';
+import { splitSavedSettingsOnce } from '@features/settings/model/settings_split';
 import { StatSweepAction } from '@features/stat-sweep/components/StatSweepAction';
 import { type ErrorOutcome, ErrorOutcomeType } from '@generated/proto/api';
 import { Spec } from '@generated/proto/common';
@@ -31,6 +32,7 @@ import type { IndividualSimHost, SimWarning } from '@sim/sim_host';
 import { RequestTypes } from '@sim/sim_signal_manager';
 import type { SpecDefinition } from '@sim/spec_config';
 import { IndividualSimUIConfig, itemSwapEnabledSpecs } from '@sim/spec_config';
+import { LinkImportPrompt } from '@sim/state/link_import_prompt';
 import { loadIndividualSettings, SETTINGS_STORAGE_SUFFIX, SHARED_SAVED_ENCOUNTER_STORAGE_KEY } from '@sim/state/persistence';
 import { applyIndividualSimSettings, IndividualSimSerializationContext, individualSimSettingsToProto } from '@sim/state/serialization';
 import { SimRunKind } from '@sim/state/sim_store';
@@ -51,7 +53,8 @@ import { WorkerProgressCallback } from '@sim/workers/worker_pool';
 import { toastManager } from '@ui-kit/Toast';
 import { createElement } from 'react';
 
-import { reportSimCrash } from './crash_report';
+import { attachSetupToCrashes } from '../tracking/crash_setup';
+import { noticeRepeatedCrashes, reportSimCrash } from './crash_report';
 import { CrashReportOpener } from './crash_report_opener';
 import { PRESET_FILTER_STORAGE_KEY } from './storage_keys';
 import type { ShellDom } from './types/shell_dom';
@@ -92,6 +95,7 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 
 	readonly raidSimResultsManager: SimResultsManager;
 	readonly crashReport = new CrashReportOpener();
+	readonly linkImport = new LinkImportPrompt();
 	readonly resultChannel = new ResultChannel();
 
 	private serializationContext(): IndividualSimSerializationContext {
@@ -100,6 +104,7 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 			sim: this.sim,
 			reforgeSettings: this.reforger?.settings,
 			defaultEpWeights: this.individualConfig.defaults.epWeights,
+			defaultRefStats: defaultRefStats(this.individualConfig),
 		};
 	}
 
@@ -115,11 +120,16 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 		this.simDisabled = this.disabled || (!isPreviewOrDevMode(this.sim.env.location.hostname) && launchStatus === LaunchStatus.GearPlanner);
 
 		this.sim.crashEmitter.on((error: SimError) => this.handleCrash(error));
+		this.sim.workerCrashEmitter.on(noticeRepeatedCrashes());
 
 		this.player = player;
 		this.individualConfig = this.applyDefaultConfigOptions(config);
 		this.raidSimResultsManager = new SimResultsManager(this.sim);
-		this.statWeightActionSettings = new StatWeightActionSettings(this.player, this.getStorageKey(STAT_WEIGHT_SETTINGS_STORAGE_KEY));
+		this.statWeightActionSettings = new StatWeightActionSettings(
+			this.player,
+			this.getStorageKey(STAT_WEIGHT_SETTINGS_STORAGE_KEY),
+			this.individualConfig.epStats,
+		);
 		this.statSweepSettings = new StatSweepSettings(this.player, this.getStorageKey(STAT_SWEEP_SETTINGS_STORAGE_KEY));
 
 		if ((config.itemSwapSlots || []).length > 0 && !itemSwapEnabledSpecs.includes(player.getSpec())) {
@@ -149,11 +159,13 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 		});
 
 		this.sim.waitForInit().then(() => {
-			repairTargetInputs(this.sim.encounter);
 			watchTargetDummies(this.player, this.sim);
 		});
 
+		splitSavedSettingsOnce(this);
 		initBulk(this);
+
+		attachSetupToCrashes(() => this.toProto());
 
 		// Declarative behaviour slots. These run last, after every model the React tree
 		// reads exists, but still synchronously, so `loadSettings()` (queued
@@ -259,17 +271,14 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 	}
 
 	applyDefaultConfigOptions(config: IndividualSimUIConfig<SpecType>): IndividualSimUIConfig<SpecType> {
-		config.otherInputs.inputs = [
-			...(this.player.getPlayerSpec().isTankSpec ? [OtherInputs.RetributionAuraSpellPower, OtherInputs.ThornsSpellPower] : []),
-			// Every page with an Input Delay or a Channel Clip Delay also takes its slowest one, which makes it a range.
-			...config.otherInputs.inputs.flatMap(input =>
-				input === OtherInputs.InputDelay
-					? [input, OtherInputs.InputDelayMax]
-					: input === OtherInputs.ChannelClipDelay
-						? [input, OtherInputs.ChannelClipDelayMax]
-						: [input],
-			),
-		];
+		// Every page with an Input Delay or a Channel Clip Delay also takes its slowest one, which makes it a range.
+		config.otherInputs.inputs = config.otherInputs.inputs.flatMap(input =>
+			input === OtherInputs.InputDelay
+				? [input, OtherInputs.InputDelayMax]
+				: input === OtherInputs.ChannelClipDelay
+					? [input, OtherInputs.ChannelClipDelayMax]
+					: [input],
+		);
 
 		return config;
 	}
@@ -286,6 +295,7 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 			autosaveSubscribe,
 			statWeightSettings: this.statWeightActionSettings,
 			statSweepSettings: this.statSweepSettings,
+			linkImport: this.linkImport,
 		});
 	}
 
@@ -295,6 +305,7 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 
 	applyDefaults() {
 		applyIndividualDefaults(this);
+		repairTargetInputs(this.sim.encounter);
 	}
 
 	toProto(exportCategories?: Array<SimSettingCategories>): IndividualSimSettings {
@@ -309,15 +320,19 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 		// A gear planner hides the encounter settings, so the default target applied by `applyDefaults`
 		// stays whatever the saved settings or the link carried: stats and the gear optimizer always
 		// have a full environment to build.
-		if (!this.simDisabled) {
-			applyIndividualSimSettings(this.serializationContext(), settings, includeCategories);
-			return;
-		}
 		const categories = (includeCategories?.length ? includeCategories : ALL_SETTING_CATEGORIES).filter(
-			category => category !== SimSettingCategories.Encounter,
+			category => !this.simDisabled || category !== SimSettingCategories.Encounter,
 		);
-		// An import of the encounter alone loads nothing, where the empty list it leaves would read as every category.
-		if (categories.length) applyIndividualSimSettings(this.serializationContext(), settings, categories);
+		// A gear planner's import of the encounter alone loads nothing, where the empty list it leaves would read as every
+		// category.
+		if (!categories.length) return;
+		// The sim prints the player's name into its errors, which are reported. An import can hold the character's.
+		if (settings.player) settings.player.name = 'Player';
+		applyIndividualSimSettings(this.serializationContext(), settings, categories);
+		// A saved or imported encounter can hold target inputs its preset target no longer has.
+		if (categories.includes(SimSettingCategories.Encounter)) repairTargetInputs(this.sim.encounter);
+		// The External settings carry the dummy count, which can come from a spec that may use dummies.
+		if (categories.includes(SimSettingCategories.External)) applyTargetDummies(this.player, this.sim);
 	}
 
 	getSavedGearStorageKey(): string {

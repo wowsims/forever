@@ -35,7 +35,7 @@ var ItemSetJusticeBattlegear = core.NewItemSet(core.ItemSet{
 				ExposeToAPL(1300951)
 		},
 		3: shared.ParsedSetBonus(spelldata.MustFind(1301036)),                              // Reduces the cooldown of your Hammer of Justice spell by 5 sec.
-		4: shared.ParsedSetBonus(spelldata.MustFind(1301084), spelldata.MustFind(1335843)), // +36 melee attack power against Undead, +24 attack power
+		4: shared.ParsedSetBonus(spelldata.MustFind(1301084), spelldata.MustFind(1335843)), // +36 melee and ranged attack power against Undead, +24 melee and ranged attack power
 		5: func(_ core.Agent, setBonusAura *core.Aura) {
 			// Reduces the cooldown on your Judgement spell by 0.5 sec.
 			setBonusAura.

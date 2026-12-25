@@ -64,7 +64,7 @@ func TestNutritiousFoodListsTheAmountItHandsWellFed(t *testing.T) {
 				t.Fatalf("%s: Well Fed %d states the handed amount %v itself, so the test cannot tell the two apart", tc.name, wellFed.ID, own)
 			}
 		}
-		if got := stats.FromProtoArray(consumable.Stats)[tc.stat]; got != want {
+		if got := stats.FromProtoArray(consumable.GetUnitStats().GetStats())[tc.stat]; got != want {
 			t.Errorf("%s: %v %v, want %v", tc.name, got, tc.stat, want)
 		}
 	}
@@ -100,7 +100,7 @@ func TestATriggeredBuffListsItsOwnStats(t *testing.T) {
 		if want == 0 {
 			t.Fatalf("%s: %d states no stat", tc.name, buff.ID)
 		}
-		if got := stats.FromProtoArray(consumable.Stats)[tc.stat]; got != want {
+		if got := stats.FromProtoArray(consumable.GetUnitStats().GetStats())[tc.stat]; got != want {
 			t.Errorf("%s: %v %v, want %v", tc.name, got, tc.stat, want)
 		}
 	}
@@ -118,7 +118,7 @@ func TestATriggeredBuffListsItsOwnStats(t *testing.T) {
 		if !tc.drink.WhileSeated() || tc.drink.FirstAura(dbcenums.A_MOD_POWER_REGEN).BaseValue() == 0 {
 			t.Fatalf("%s: %d is no seated mana restore, so the test cannot tell it is left out", tc.name, tc.drink.ID)
 		}
-		if mp5 := stats.FromProtoArray(tc.consumable.Stats)[stats.MP5]; mp5 != 0 {
+		if mp5 := stats.FromProtoArray(tc.consumable.GetUnitStats().GetStats())[stats.MP5]; mp5 != 0 {
 			t.Errorf("%s: %v MP5 from the seated Drink %d, want none", tc.name, mp5, tc.drink.ID)
 		}
 	}

@@ -29,7 +29,7 @@ func init() {
 var furyTalents = "30303003-050530355022100031"
 var recklessSwingsTalents = "30303003-050530355122100031"
 var armsTalents = "30303213032215201-05050034"
-var protectionTalents = "05--255533121331021351"
+var protectionTalents = "05--253533121331021351"
 
 var dpsOptions = &proto.Player_DpsWarrior{
 	DpsWarrior: &proto.DpsWarrior{
@@ -965,6 +965,56 @@ func TestOverpowerAndRevengeWindowsOpenOnAvoidedMeleeHits(t *testing.T) {
 	}
 }
 
+// A normal hit's Enrage leaves a crit Enrage with 3 s or more left alone and replaces one with less, for its full duration.
+func TestNormalEnrageWaitsForACritEnragesLastThreeSeconds(t *testing.T) {
+	sim, war, target := newWindowSim(t)
+	if war.EnrageAura == nil {
+		t.Fatal("the warrior has no Enrage")
+	}
+
+	const hitsThatSurelyProc = 200
+	physical := &war.PseudoStats.SchoolDamageDealtMultiplier[stats.SchoolIndexPhysical]
+	plain := *physical
+	swing := &core.Spell{ProcMask: core.ProcMaskMeleeMHAuto, SpellSchool: core.SpellSchoolPhysical, Unit: target}
+	takeHits := func(outcome core.HitOutcome, hits int) float64 {
+		for range hits {
+			war.OnSpellHitTaken(sim, swing, &core.SpellResult{Target: &war.Unit, Outcome: outcome, Damage: 100})
+		}
+		stepPastBatch(t, sim)
+		return *physical / plain
+	}
+
+	crit := takeHits(core.OutcomeCrit, 1)
+	if !war.EnrageAura.IsActive() || crit <= 1 {
+		t.Fatalf("a crit taken gives Enrage: %v, at x%0.3f physical damage; want Enrage with a bonus", war.EnrageAura.IsActive(), crit)
+	}
+	firstEnd := war.EnrageAura.ExpiresAt()
+	if takeHits(core.OutcomeCrit, 1); war.EnrageAura.ExpiresAt() <= firstEnd {
+		t.Fatalf("a crit on a crit Enrage leaves its end at %v, want a full duration past %v", war.EnrageAura.ExpiresAt(), firstEnd)
+	}
+	expires := war.EnrageAura.ExpiresAt()
+
+	// The hits' Enrage arrives one batch window after them, with exactly 3 s of the crit Enrage left.
+	threeLeft := expires - 3*time.Second - core.SpellBatchWindow
+	sim.AddPendingAction(&core.PendingAction{NextActionAt: threeLeft, OnAction: func(*core.Simulation) {}})
+	for sim.CurrentTime < threeLeft {
+		sim.Step()
+	}
+	if got := takeHits(core.OutcomeHit, hitsThatSurelyProc); math.Abs(got-crit) > 1e-9 {
+		t.Errorf("normal hits on a crit Enrage with 3 s left leave x%0.3f physical damage, want the crit Enrage's x%0.3f", got, crit)
+	}
+	if got := war.EnrageAura.ExpiresAt(); got != expires {
+		t.Errorf("normal hits on a crit Enrage with 3 s left move its end to %v, want %v as before", got, expires)
+	}
+
+	if got := takeHits(core.OutcomeHit, hitsThatSurelyProc); got <= 1 || got >= crit-1e-9 {
+		t.Errorf("normal hits on a crit Enrage with under 3 s left leave x%0.3f physical damage, want the normal Enrage's, between x1 and x%0.3f", got, crit)
+	}
+	if got := war.EnrageAura.ExpiresAt(); got <= expires {
+		t.Errorf("the normal Enrage that replaced the crit Enrage ends at %v, want a full duration past %v", got, expires)
+	}
+}
+
 // Furious Precision 3/3 gives the off-hand axe's attacks 10% hit and the main hand's none.
 // Cruelty 5/5 gives each axe 5% crit, and a two-handed axe also takes Weaponmaster's 5%.
 func TestTalentsReachTheirWeapons(t *testing.T) {
@@ -1235,6 +1285,55 @@ func TestHeroicStrikeCountsItsQueuingPressAsAManualCast(t *testing.T) {
 		return
 	}
 	t.Fatal("the result has no Heroic Strike action")
+}
+
+// Howling Hide 284262's 1330916, which hears landings that deal no damage, rolls on Execute's damage and never
+// on its cast attack: a dodged Execute puts up no Howler's Cry, and a landed one puts it up.
+func TestExecuteRollsAZeroDamageLandingProcOnItsDamageAlone(t *testing.T) {
+	row := spelldata.MustFind(1330916)
+	original := *row
+	row.ProcChance, row.ICDMs = 100, 0
+	t.Cleanup(func() { *row = original })
+
+	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
+	for i := range items {
+		items[i] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotBack].Id = 284262
+	player := &proto.Player{
+		Name:          "Execute",
+		Race:          proto.Race_RaceOrc,
+		Class:         proto.Class_ClassWarrior,
+		Equipment:     &proto.EquipmentSpec{Items: items},
+		TalentsString: furyTalents,
+		Spec:          dpsOptions,
+		Rotation:      &proto.APLRotation{},
+	}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	war := sim.Raid.Parties[0].Players[0].GetCharacter()
+	target := sim.Encounter.AllTargetUnits[0]
+	war.AutoAttacks.CancelAutoSwing(sim)
+	execute := war.GetSpell(core.ActionID{SpellID: 20662})
+	howl := target.GetAuraByID(core.ActionID{SpellID: 1315767})
+	if execute == nil || howl == nil {
+		t.Fatal("the warrior has no Execute, or 284262 registers no debuff")
+	}
+	landEveryCast(sim, war, target, execute)
+
+	for _, dodged := range []bool{true, false} {
+		war.AttackTables[target.UnitIndex].Hand(execute).BaseDodgeChance = core.TernaryFloat64(dodged, 1, 0)
+		howl.Deactivate(sim)
+		execute.SkipCastAndApplyEffects(sim, target)
+		stepPastBatch(t, sim)
+		if howl.IsActive() == dodged {
+			t.Errorf("an Execute dodged %t left Howler's Cry up %t, want %t", dodged, howl.IsActive(), !dodged)
+		}
+	}
 }
 
 // Runs the sim strictly past one spell batch, so every deferred proc due in it has fired whatever the

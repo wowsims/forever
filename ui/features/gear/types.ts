@@ -35,6 +35,8 @@ export interface GearData {
 	addOnly?: boolean;
 	// The slots whose items the list merges, each item once at its first listing slot's EP. The opened slot alone when absent.
 	itemSlots?: readonly ItemSlot[];
+	// The list leaves out an item this answers false for. Every item of the listed slots when absent.
+	listsItem?: (item: Item) => boolean;
 }
 
 export enum SelectorModalTabs {

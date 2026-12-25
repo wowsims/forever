@@ -18,9 +18,7 @@ priority:
       if aura(seal_of_righteousness_20293).remaining_time < auto_time_to_next(main_hand_auto)
       and aura(seal_of_righteousness_20293).is_inactive
   cast consecration
-  cast holy_shock_25903
-      if not talent_is_known(consecrated_ground)
-      or target.aura(consecration).is_active
+  cast holy_shock if not talent_is_known(consecrated_ground) or target.aura(consecration).is_active
   cast holy_shield
   cast holy_strike
   cast exorcism

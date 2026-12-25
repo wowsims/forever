@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -17,6 +18,9 @@ import (
 )
 
 var reforgeOptimizeRequestID atomic.Uint64
+
+// Starts a message that asks the user to change the setup. The page and the error reports read it, so it stays first.
+const userError = "[USER_ERROR] "
 
 func OptimizeAsync(request *proto.ReforgeOptimizeRequest, signals simsignals.Signals) *proto.ReforgeOptimizeResult {
 	requestID := reforgeOptimizeRequestID.Add(1)
@@ -51,6 +55,9 @@ func OptimizeAsync(request *proto.ReforgeOptimizeRequest, signals simsignals.Sig
 		if errors.Is(err, context.Canceled) {
 			log.Printf("[reforgeOptimize:%d] aborted solving after %s", requestID, time.Since(startedAt))
 			return optimizeAborted()
+		}
+		if strings.HasPrefix(err.Error(), userError) {
+			return optimizeError(err.Error())
 		}
 		gear := request.GetRaid().GetParties()[0].GetPlayers()[0].GetEquipment()
 		gearJSON, _ := protojson.Marshal(gear)

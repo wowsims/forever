@@ -19,7 +19,9 @@ import { UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 import { PlayerSpec } from '../player/player_spec';
 import { PlayerSpecs } from '../player/specs';
 import { intersection, swap } from '../utils/collections';
+import type { Gear } from './gear';
 import { BLUNT_WEAPON_TYPES, ITEM_TYPE_TO_SLOTS, SHARP_WEAPON_TYPES } from './sim_tables_auto_gen';
+import { pseudoStatArrayOf, statArrayOf } from './stats';
 
 export function isSharpWeaponType(weaponType: WeaponType): boolean {
 	return SHARP_WEAPON_TYPES.includes(weaponType);
@@ -72,17 +74,30 @@ export function canEquipItem<SpecType extends Spec>(item: Item, playerSpec: Play
 	return playerClass.armorTypes[0] >= item.armorType;
 }
 
-// The stats an item adds by itself, at its base item level (scaling option 0).
-export function itemOwnStats(item: Item): Set<Stat> {
-	const stats = Object.entries(item.scalingOptions[0]?.stats ?? {});
-	return new Set(stats.filter(([, value]) => value > 0).map(([stat]) => Number(stat) as Stat));
+export const baseIlvl = (item: Item): number => item.scalingOptions?.[0]?.ilvl || item.ilvl;
+
+// The stats an item adds by itself at its base item level (scaling option 0), against a mob type included, and those its effects grant, whatever triggers them, as the gear stat filter names them.
+export function itemGrantedStats(item: Item): Set<Stat> {
+	const base = item.scalingOptions[0];
+	const own = Object.entries(base?.stats ?? {})
+		.filter(([, value]) => value > 0)
+		.map(([stat]) => Number(stat) as Stat);
+	const versus = (base?.mobTypeStats ?? []).flatMap(entry => carriedStats(statArrayOf(entry.unitStats)));
+	return new Set([...own, ...versus, ...item.effectStats].map(asFilterStat));
 }
 
-// Whether the item carries every one of the stats: by itself, or together with one of the random suffixes it can roll.
+// The gear stat filter counts unscaled armor as Armor: it offers and matches it as Armor. Bonus Armor stays its own stat.
+const asFilterStat = (stat: Stat): Stat => (stat === Stat.StatArmorNoMods ? Stat.StatArmor : stat);
+
+// The stats a stat array holds above zero, as the gear stat filter names them.
+export const carriedStats = (values: ReadonlyArray<number>): Stat[] => values.flatMap((value, stat) => (value > 0 ? [asFilterStat(stat)] : []));
+
+// Whether the item carries every one of the stats: by itself or its effects, or together with one of the random suffixes it can roll.
 export function itemCarriesStats(item: Item, suffixes: ReadonlyArray<ItemRandomSuffix>, stats: ReadonlyArray<Stat>): boolean {
-	const own = itemOwnStats(item);
-	const covers = (suffixStats: ReadonlyArray<number>) => stats.every(stat => own.has(stat) || (suffixStats[stat] ?? 0) > 0);
-	return suffixes.length ? suffixes.some(suffix => covers(suffix.stats)) : covers([]);
+	const granted = itemGrantedStats(item);
+	const picked = stats.map(asFilterStat);
+	const covers = (suffixStats: ReadonlyArray<Stat>) => picked.every(stat => granted.has(stat) || suffixStats.includes(stat));
+	return suffixes.length ? suffixes.some(suffix => covers(carriedStats(statArrayOf(suffix.unitStats)))) : covers([]);
 }
 
 export function getEligibleItemSlots(item: Item): Array<ItemSlot> {
@@ -180,7 +195,9 @@ export function canEquipEnchant<SpecType extends Spec>(enchant: Enchant, playerS
 // An enchant with no proc that grants stats, pseudo-stats or weapon damage: its EP is the whole of its worth.
 export const isStaticEnchant = (enchant: Enchant): boolean =>
 	enchant.procKind === EnchantProcKind.EnchantProcKindNone &&
-	(enchant.stats.some(value => value !== 0) || enchant.pseudoStats.some(value => value !== 0) || enchant.weaponDamage !== 0);
+	(statArrayOf(enchant.unitStats).some(value => value !== 0) ||
+		pseudoStatArrayOf(enchant.unitStats).some(value => value !== 0) ||
+		enchant.weaponDamage !== 0);
 
 /**
  * Fingerprint for comparing or deduplicating gear sets: item, random suffix and enchant.
@@ -190,6 +207,8 @@ export const isStaticEnchant = (enchant: Enchant): boolean =>
 export function getGearIdentityKey(spec: EquipmentSpec): string {
 	return buildGearKey(spec);
 }
+
+export const gearIdentityKey = (gear: Gear): string => getGearIdentityKey(gear.asSpec());
 
 /**
  * Cache key for an optimizer result: the identity fingerprint plus each frozen slot's

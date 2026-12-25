@@ -14,7 +14,7 @@ import {
 	overwrittenTooltips,
 	stunImmuneOf,
 } from '@features/settings/model/consumables';
-import { DragonbreathChili, JujuMight, JujuPower } from '@features/settings/model/consumables_auto_gen';
+import { DragonbreathChili } from '@features/settings/model/consumables_auto_gen';
 import { shownStatsReader, type StatFilterScope } from '@features/stat-filters/model/stat_filters';
 import { Class, ConsumableType, ItemSlot, PotionClass } from '@generated/proto/common';
 import type { Consumable } from '@generated/proto/db';
@@ -66,9 +66,6 @@ export interface ConsumeConfigs {
 	miscOffensive: Array<ConsumeToggle>;
 	miscDefensive: Array<ConsumeToggle>;
 }
-
-// Ungrouped, offered in the elixir pick of their stat. Bogling Root counts with the elixirs too and stays a toggle.
-const AMONG_THE_ELIXIRS = [JujuPower.id, JujuMight.id];
 
 const defensiveOnly = (consumable: Consumable): boolean =>
 	consumable.potionClasses.includes(PotionClass.PotionClassDefensive) && !consumable.potionClasses.includes(PotionClass.PotionClassOffensive);
@@ -139,8 +136,9 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 	const elixirGroups = inDisplayOrder(groupsIn('elixirs'), player.getSpecConfig().displayStats ?? []);
 	const elixirPicks = elixirGroups.map(group => [...group]);
 	const miscellaneous: Array<Consumable> = [];
+	// A consumable that counts with the elixirs is offered in the elixir pick of its stat, and stays a toggle when no elixir group shares one.
 	for (const consumable of inSlot(ConsumableSlot.Extra)) {
-		const index = AMONG_THE_ELIXIRS.includes(consumable.id) ? groupGrantingTheSame(consumable, elixirGroups) : -1;
+		const index = consumable.countsWithElixirs ? groupGrantingTheSame(consumable, elixirGroups) : -1;
 		(index >= 0 ? elixirPicks[index] : miscellaneous).push(consumable);
 	}
 	const overwritten = overwrittenTooltips(all.filter(countsWithTheElixirs));
@@ -168,6 +166,7 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 		(potionClass: PotionClass, field: 'offensivePotId' | 'defensivePotId' | 'resourcePotId') => (consumable: Consumable, p: Player<any>) =>
 			consumable.potionClasses.includes(potionClass) || p.getConsumes()[field] === consumable.id;
 
+	// In the picker's order, which the Consumables card takes for its icons (`consumableOptions`).
 	return {
 		offensivePotion: input(ConsumableSlot.Potion, {
 			consumesFieldName: 'offensivePotId',
@@ -188,16 +187,13 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 		flask: input(ConsumableSlot.Flask, { consumesFieldName: 'flaskId' }),
 		elixirs: elixirPicks.map(badged),
 		scrolls: groupsIn('scrolls').map(badged),
-		foodGroups: groupInputs('food'),
-		miscGroups: groupInputs('miscellaneous'),
 		food: input(ConsumableSlot.Food, {
 			consumesFieldName: 'foodId',
 			hideOutclassedWhen: p => !p.sim.store.getState().sim.filters.showAllFood,
 		}),
 		// Its worth is damage, which no stat the filter shows speaks to.
 		dragonbreathChili: chili && makeIdListInput(chili, { relevant: () => true }, hitsInMelee),
-		holidayGroups: groupInputs('holiday'),
-		holiday: holiday.map(consumable => makeIdListInput(consumable, relevance)),
+		foodGroups: groupInputs('food'),
 		explosive: {
 			...input(
 				ConsumableSlot.Explosive,
@@ -223,13 +219,11 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 		}),
 		swapMhImbue: input(ConsumableSlot.Imbue, {
 			consumesFieldName: 'swapMhImbueId',
-			tooltip: i18n.t('settings_tab.consumables.imbue.swapMhImbue'),
 			includeIf: fitsSwapWeaponIn(ItemSlot.ItemSlotMainHand),
 			showWhen: swapOn,
 		}),
 		swapOhImbue: input(ConsumableSlot.Imbue, {
 			consumesFieldName: 'swapOhImbueId',
-			tooltip: i18n.t('settings_tab.consumables.imbue.swapOhImbue'),
 			includeIf: fitsSwapWeaponIn(ItemSlot.ItemSlotOffHand),
 			showWhen: swapOn,
 		}),
@@ -245,17 +239,38 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 		}),
 		swapMhWeaponImbue: input(ConsumableSlot.WeaponImbue, {
 			consumesFieldName: 'swapMhWeaponImbueId',
-			tooltip: i18n.t('settings_tab.consumables.weaponImbue.swapMhWeaponImbue'),
 			includeIf: fitsSwapWeaponIn(ItemSlot.ItemSlotMainHand),
 			showWhen: swapOn,
 		}),
 		swapOhWeaponImbue: input(ConsumableSlot.WeaponImbue, {
 			consumesFieldName: 'swapOhWeaponImbueId',
-			tooltip: i18n.t('settings_tab.consumables.weaponImbue.swapOhWeaponImbue'),
 			includeIf: fitsSwapWeaponIn(ItemSlot.ItemSlotOffHand),
 			showWhen: swapOn,
 		}),
+		holidayGroups: groupInputs('holiday'),
+		holiday: holiday.map(consumable => makeIdListInput(consumable, relevance)),
+		miscGroups: groupInputs('miscellaneous'),
 		miscOffensive: miscellaneous.filter(consumable => !defensiveOnly(consumable)).map(miscToggle),
 		miscDefensive: miscellaneous.filter(defensiveOnly).map(miscToggle),
 	};
 };
+
+// Picked under item swap, on the Character card.
+const SWAP_PICKS: ReadonlyArray<keyof ConsumeConfigs> = ['swapMhImbue', 'swapOhImbue', 'swapMhWeaponImbue', 'swapOhWeaponImbue'];
+// Those that only matter in a fight, which a gear planner lists none of.
+const FIGHT_PICKS: ReadonlyArray<keyof ConsumeConfigs> = [
+	'offensivePotion',
+	'defensivePotion',
+	'resourcePotion',
+	'conjured',
+	'explosive',
+	'explosiveExtras',
+	'miscOffensive',
+	'miscDefensive',
+];
+
+/** What `ConsumesPicker` lists, in its order. */
+export const consumableOptions = (configs: ConsumeConfigs, gearPlanner: boolean): Array<ConsumeConfig | ConsumeToggle> =>
+	(Object.keys(configs) as Array<keyof ConsumeConfigs>)
+		.filter(key => !SWAP_PICKS.includes(key) && !(gearPlanner && FIGHT_PICKS.includes(key)))
+		.flatMap((key): ConsumeConfig | ConsumeToggle | Array<ConsumeConfig | ConsumeToggle> => configs[key] ?? []);

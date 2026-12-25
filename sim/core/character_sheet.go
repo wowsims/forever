@@ -40,7 +40,7 @@ func (character *Character) sheetCritSuppressionPercent(probe ProcMask, scoped S
 		return 0
 	}
 	probeSpell := &Spell{Unit: &character.Unit, ProcMask: probe, BonusCritPercent: scoped.Crit}
-	return probeSpell.physicalCritSuppression(table, critPercent) * 100
+	return probeSpell.physicalCritSuppression(table, table.Hand(probeSpell), critPercent) * 100
 }
 
 // The attack table against the current target, nil before the attack tables exist.
@@ -51,19 +51,20 @@ func (character *Character) sheetAttackTable() *AttackTable {
 	return character.AttackTables[character.CurrentTarget.UnitIndex]
 }
 
-// An agent that moves the melee crit cap the character sheet shows. Suppression and the cap are worked out
-// after the hook, the cap from the info fields, so a change to any of them reaches it.
+// An agent that moves the melee crit cap the character sheet shows, called once for each hand. Suppression and
+// the cap are worked out after the hook, the cap from the info fields, so a change to any of them reaches it.
 type MeleeCritCapModifier interface {
 	ModifyMeleeCritCap(info *proto.MeleeCritCapInfo)
 }
 
-// The melee crit cap of the main-hand auto against the current target, or nil before the attack tables exist and
-// without a main-hand auto. sheetCritPercent is the melee crit the sheet shows.
-func (character *Character) meleeCritCapProto(sheetCritPercent float64) *proto.MeleeCritCapInfo {
-	table, auto := character.sheetAttackTable(), character.AutoAttacks.MHAuto()
+// The melee crit cap of a hand's auto against the current target, or nil before the attack tables exist and
+// without that auto.
+func (character *Character) meleeCritCapProto(auto *Spell) *proto.MeleeCritCapInfo {
+	table := character.sheetAttackTable()
 	if table == nil || auto == nil {
 		return nil
 	}
+	sheetCritPercent := character.sheetAttackStats(auto.ProcMask).CritPercent
 	white := auto.whiteHitTable(table.Defender, table)
 	info := &proto.MeleeCritCapInfo{
 		Glancing:           white.glance * 100,
@@ -74,7 +75,7 @@ func (character *Character) meleeCritCapProto(sheetCritPercent float64) *proto.M
 	if modifier, ok := character.Env.GetAgentFromUnit(&character.Unit).(MeleeCritCapModifier); ok {
 		modifier.ModifyMeleeCritCap(info)
 	}
-	info.Suppression = sheetCritPercent + info.SpecOffset - auto.physicalCritChanceUnclamped(table, info.SpecOffset)*100
+	info.Suppression = sheetCritPercent + info.SpecOffset - auto.physicalCritChanceUnclamped(table, table.Hand(auto), info.SpecOffset)*100
 	info.CritCap = 100 - info.Glancing - info.RemainingHit - info.RemainingExpertise - info.Block - info.SpecOffset + info.Suppression
 	info.Delta = sheetCritPercent - info.CritCap
 	return info
@@ -120,11 +121,19 @@ func (character *Character) GetPseudoStatsProto() []float64 {
 	if character.AutoAttacks.IsDualWielding {
 		offHand = character.sheetAttackStats(ProcMaskMeleeOHAuto)
 	}
+	var rangedAttacksPerSecond float64
+	if speed := character.AutoAttacks.Ranged().SwingSpeed; speed != 0 {
+		rangedAttacksPerSecond = 1 / speed
+	}
 	pseudoStats := []float64{
 		proto.PseudoStat_PseudoStatFeralCombatSkill: character.PseudoStats.FeralCombatSkill,
 		proto.PseudoStat_PseudoStatMainHandDps:      character.AutoAttacks.MH().DPS(),
 		proto.PseudoStat_PseudoStatOffHandDps:       character.AutoAttacks.OH().DPS(),
 		proto.PseudoStat_PseudoStatRangedDps:        character.AutoAttacks.Ranged().DPS(),
+		// The speeds the hands swing at before haste. A druid form sets the main hand's in place of the weapon.
+		proto.PseudoStat_PseudoStatMainHandWeaponSpeed:    character.AutoAttacks.MH().SwingSpeed,
+		proto.PseudoStat_PseudoStatOffHandWeaponSpeed:     character.AutoAttacks.OH().SwingSpeed,
+		proto.PseudoStat_PseudoStatRangedAttacksPerSecond: rangedAttacksPerSecond,
 
 		// Avoidance against an attacker of the character's own level, whose attack table adds 5% parry and 5% block.
 		proto.PseudoStat_PseudoStatDodgePercent:            (character.PseudoStats.BaseDodgeChance + character.GetDodgeFromRating()) * 100,

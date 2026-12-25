@@ -1,7 +1,7 @@
 import { VersusTags } from '@features/gear/components/VersusTags';
 import { getEmptySlotIconUrl } from '@features/gear/model/empty_slot_icons';
 import { itemVersusChips, namesVersus } from '@features/gear/model/versus_state';
-import { type AreaType, type Class, ItemQuality, ItemSpec, type ItemType, type Target } from '@generated/proto/common';
+import { type AreaType, type Class, type EnchantType, ItemQuality, ItemSpec, type ItemType, type Target } from '@generated/proto/common';
 import type { UIEnchant, UIItem, UIItemSource } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { ActionId } from '@sim/proto/action_id';
@@ -58,7 +58,7 @@ export interface TooltipSurroundings {
 export type AnchorTarget =
 	| { kind: 'source'; source: UIItemSource; itemId: number; pageUrl?: string }
 	| { kind: 'item'; itemId: number; randomSuffix: number; enchant: number }
-	| { kind: 'enchant'; effectId: number; spellId: number; itemId: number; type?: ItemType; pageUrl?: string }
+	| { kind: 'enchant'; effectId: number; spellId: number; itemId: number; type?: ItemType; enchantType?: EnchantType; pageUrl?: string }
 	| { kind: 'spell'; spellId: number; buff: boolean; talent: boolean; pageUrl: string };
 
 /** Nothing for an anchor that names nothing, so the tooltip does not open. */
@@ -77,8 +77,10 @@ export const anchorTarget = (anchor: Element | null | undefined): AnchorTarget |
 	if (itemId) return { kind: 'item', itemId, randomSuffix: attribute('data-item-suffix') || link.randomSuffix || 0, enchant: attribute('data-item-enchant') };
 	const effectId = attribute('data-enchant-tooltip');
 	if (effectId) {
-		const [spellId, itemId, type] = ['data-enchant-spell', 'data-enchant-item', 'data-enchant-type'].map(attribute);
-		return { kind: 'enchant', effectId, spellId, itemId, type, pageUrl: anchorPage };
+		const [spellId, itemId, type, enchantType] = ['data-enchant-spell', 'data-enchant-item', 'data-enchant-type', 'data-enchant-enchant-type'].map(
+			attribute,
+		);
+		return { kind: 'enchant', effectId, spellId, itemId, type, enchantType, pageUrl: anchorPage };
 	}
 	const spellId = attribute('data-spell-tooltip') || link.spellId;
 	if (!spellId) return undefined;
@@ -206,6 +208,7 @@ const EquippedItemTooltip = ({ equipped, surroundings, foot }: EquippedItemToolt
 		equipped,
 		data: loadedItemTooltip(item.id),
 		set: item.setId ? loadedSetTooltip(item.setId) : undefined,
+		setRates: item.setId ? db.getSetBonusProcRates().filter(rate => rate.setId === item.setId) : undefined,
 		worn,
 		playerClass,
 		// The text greys out what no target matches only with the player's values; the chips show it either way.
@@ -332,16 +335,22 @@ interface EnchantTooltipProps {
 	itemId: number;
 	/** The slot type of the row to show, where rows share the effect, spell and item, as a chest and a bracer enchant can. */
 	type?: ItemType;
+	/** With type, where rows share it too, as a shield and a two-handed weapon enchant can. */
+	enchantType?: EnchantType;
 	foot: TooltipFoot;
 	surroundings: TooltipSurroundings;
 }
 
 /** An enchant: its name, what it adds, and the text of the spell or item that applies it. */
-const EnchantTooltip = ({ effectId, spellId, itemId, type, foot, surroundings }: EnchantTooltipProps) => {
+const EnchantTooltip = ({ effectId, spellId, itemId, type, enchantType, foot, surroundings }: EnchantTooltipProps) => {
 	const { reader } = surroundings;
 	const rows = Database.getSync().getEnchantsByEffectId(effectId);
 	const appliedBy = (row: UIEnchant) => row.spellId === spellId && row.itemId === itemId;
-	const enchant = rows.find(row => appliedBy(row) && row.type === type) ?? rows.find(appliedBy) ?? rows[0];
+	const enchant =
+		rows.find(row => appliedBy(row) && row.type === type && row.enchantType === (enchantType ?? 0)) ??
+		rows.find(row => appliedBy(row) && row.type === type) ??
+		rows.find(appliedBy) ??
+		rows[0];
 	if (!enchant) return null;
 	const itemText = enchant.itemId ? loadedItemTooltip(enchant.itemId)?.e?.find(([trigger]) => trigger === 0) : undefined;
 	// Where the enchant's own spell has no text, the craft that puts it on has, as Fiery Weapon's does.
@@ -388,6 +397,7 @@ export const AnchorTooltip = ({ target, surroundings }: AnchorTooltipProps) => {
 					spellId={target.spellId}
 					itemId={target.itemId}
 					type={target.type}
+					enchantType={target.enchantType}
 					foot={foot}
 					surroundings={surroundings}
 				/>

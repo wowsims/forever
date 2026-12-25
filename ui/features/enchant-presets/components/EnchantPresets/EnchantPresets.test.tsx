@@ -1,4 +1,5 @@
-import { EnchantType, ItemSlot } from '@generated/proto/common';
+import { anchorTarget } from '@features/tooltips/components/AnchorTooltip/AnchorTooltip';
+import { EnchantType, ItemQuality, ItemSlot } from '@generated/proto/common';
 import { ContentPhase, DatabaseFilters, UIEnchant } from '@generated/proto/ui';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import type { Player } from '@sim/player/player';
@@ -18,7 +19,7 @@ vi.mock('@sim/proto/enchants', () => ({ getEnchantDescription: async (enchant: U
 const { EnchantPresets } = await import('./EnchantPresets');
 const { saveEnchantPreset } = await import('../../model/enchant_presets');
 
-const AGILITY = UIEnchant.create({ effectId: 849, spellId: 13882, name: 'Lesser Agility', lvl: 45 });
+const AGILITY = UIEnchant.create({ effectId: 849, spellId: 13882, name: 'Lesser Agility', lvl: 45, quality: ItemQuality.ItemQualityUncommon });
 const GREATER_RESISTANCE = UIEnchant.create({ effectId: 1888, itemId: 6, name: 'Greater Resistance', lvl: 45 });
 const LESSER_IMPACT = UIEnchant.create({ effectId: 1897, itemId: 2, name: 'Lesser Impact', lvl: 30 });
 const SUPERIOR_STRIKING = UIEnchant.create({ effectId: 1897, itemId: 3, name: 'Superior Striking', lvl: 60 });
@@ -108,6 +109,24 @@ describe('EnchantPresets', () => {
 		await userEvent.click(saveButton());
 
 		expect(bulkState(player).enchantPresets[0].slots).toEqual([{ slot: ItemSlot.ItemSlotMainHand, effectIds: [1897] }]);
+	});
+
+	it('opens the tooltip of the page a tile links, as a row of the gear picker’s Enchants tab does', async () => {
+		mount();
+
+		await openNewPreset();
+		await expandSlots();
+
+		expect(anchorTarget(screen.getByRole('checkbox', { name: /Lesser Agility/ }))).toMatchObject({ kind: 'spell', spellId: 1 });
+	});
+
+	it('colors a tile’s name by the enchant’s quality, as a row of the gear picker’s Enchants tab does', async () => {
+		mount();
+
+		await openNewPreset();
+		await expandSlots();
+
+		expect(within(screen.getByRole('checkbox', { name: /Lesser Agility/ })).getByText('Lesser Agility').className).toContain('text-quality-uncommon');
 	});
 
 	it('opens the slots with ticked enchants when editing, each with its tick count', async () => {

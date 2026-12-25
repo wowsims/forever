@@ -14,6 +14,7 @@ import * as AplUtils from '@sim/proto/apl_utils';
 import type { SpecRotation } from '@sim/proto/spec_types';
 import { StatCap, Stats, UnitStat } from '@sim/proto/stats';
 import { defineSpec } from '@sim/spec_config';
+import { subscribePlayerField } from '@sim/state/subscriptions';
 
 import * as Presets from './presets';
 
@@ -116,6 +117,10 @@ export default defineSpec<Spec.SpecRogue>({
 	rotationInputs: {
 		inputs: [
 			InputHelpers.makeRotationBooleanInput<Spec.SpecRogue>({
+				fieldName: 'useSliceAndDice',
+				label: i18n.t('rotation_tab.options.rogue.use_slice_and_dice.label'),
+			}),
+			InputHelpers.makeRotationBooleanInput<Spec.SpecRogue>({
 				fieldName: 'startInStealth',
 				label: i18n.t('rotation_tab.options.rogue.start_in_stealth.label'),
 			}),
@@ -145,15 +150,11 @@ export default defineSpec<Spec.SpecRogue>({
 	// Buff and Debuff inputs to include/exclude, overriding the EP-based defaults.
 	includeBuffDebuffInputs: [Stat.StatHitRating, Stat.StatSpellDamage, Stat.StatSpellPiercing],
 	excludeBuffDebuffInputs: [BuffDebuffInputs.AtieshMage],
-	// Inputs to include in the 'Other' section on the settings tab.
+	// Shown in the Character card's Other block, but for the tank inputs, which the Encounter card shows.
 	otherInputs: {
 		inputs: [OtherInputs.InputDelay, OtherInputs.TankAssignment, OtherInputs.InFrontOfTarget],
 	},
 	itemSwapSlots: [ItemSlot.ItemSlotTrinket1, ItemSlot.ItemSlotTrinket2, ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand],
-	encounterPicker: {
-		// Whether to include 'Execute Duration (%)' in the 'Encounter' section of the settings tab.
-		showExecuteProportion: true,
-	},
 
 	presets: {
 		epWeights: [Presets.EP_PRESET_ASSASSINATION, Presets.EP_PRESET_COMBAT_DAGS, Presets.EP_PRESET_COMBAT_SINISTER, Presets.EP_PRESET_SUBTLETY],
@@ -164,20 +165,35 @@ export default defineSpec<Spec.SpecRogue>({
 			Presets.TALENTS_COMBAT_BS,
 			Presets.TALENTS_COMBAT_VENOM,
 			Presets.TALENTS_HEMO_SF,
-			Presets.TALENTS_SUB_HEMO,
-			Presets.TALENTS_SUB_DM,
+			Presets.TALENTS_SUB_NO_SLICE,
+			Presets.TALENTS_SUB_WITH_SLICE,
 		],
 		// Preset rotations that the user can quickly select.
 		rotations: [Presets.SIMPLE_ROTATION, Presets.DEFAULT_APL],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.BACKSTAB_GEAR, Presets.MUTI_GEAR, Presets.SINISTER_GEAR, Presets.HEMO_GEAR],
+		gear: [
+			Presets.BACKSTAB_GEAR,
+			Presets.BACKSTAB_BIS_GEAR,
+			Presets.MUTI_GEAR,
+			Presets.MUTI_BIS_GEAR,
+			Presets.SINISTER_GEAR,
+			Presets.SINISTER_BIS_GEAR,
+			Presets.HEMO_GEAR,
+			Presets.HEMO_BIS_GEAR,
+		],
 		builds: [
 			Presets.PRESET_BUILD_MUTILATE_ASN,
+			Presets.PRESET_BUILD_MUTILATE_ASN_BIS,
 			Presets.PRESET_BUILD_COM_VEN,
+			Presets.PRESET_BUILD_COM_VEN_BIS,
 			Presets.PRESET_BUILD_COMBAT_SS,
+			Presets.PRESET_BUILD_COMBAT_SS_BIS,
 			Presets.PRESET_BUILD_COMBAT_BS,
+			Presets.PRESET_BUILD_COMBAT_BS_BIS,
 			Presets.PRESET_BUILD_SUB_HEMO,
+			Presets.PRESET_BUILD_SUB_HEMO_BIS,
 			Presets.PRESET_BUILD_HEMO_SF,
+			Presets.PRESET_BUILD_HEMO_SF_BIS,
 		],
 	},
 
@@ -193,6 +209,7 @@ export default defineSpec<Spec.SpecRogue>({
 		if (simple.useEviscerateRank9) bookRanks.set(11300, 31016);
 		const rotation = AplUtils.withSpellIds(Presets.DEFAULT_APL.rotation.rotation!, bookRanks);
 		const values: Record<string, string> = {
+			'Use Slice and Dice': String(simple.useSliceAndDice),
 			'Start In Stealth': String(simple.startInStealth),
 			'Use Backstab': String(simple.useBackstab),
 			'Use Expose Armor': String(simple.useExposeArmor),
@@ -204,6 +221,29 @@ export default defineSpec<Spec.SpecRogue>({
 
 		return rotation;
 	},
+
+	derivedSettings: [
+		{
+			subscribe: player => {
+				let improvedSliceAndDice = player.getTalents().improvedSliceAndDice;
+				const subscribeTalents = subscribePlayerField(player, 'talentsString');
+				return onChange =>
+					subscribeTalents(() => {
+						const nextRank = player.getTalents().improvedSliceAndDice;
+						if (nextRank === improvedSliceAndDice) return;
+						improvedSliceAndDice = nextRank;
+						onChange();
+					});
+			},
+			apply: player => {
+				const simpleRotation = player.getSimpleRotation();
+				const useSliceAndDice = player.getTalents().improvedSliceAndDice === 3;
+				if (simpleRotation.useSliceAndDice !== useSliceAndDice) {
+					player.setSimpleRotation({ ...simpleRotation, useSliceAndDice });
+				}
+			},
+		},
+	],
 
 	// reforge: {},
 });

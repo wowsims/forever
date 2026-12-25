@@ -13,7 +13,7 @@ const STRINGS: Record<string, string> = {
 };
 vi.mock('@i18n/config', () => ({ default: { t: (key: string) => STRINGS[key] ?? key } }));
 
-const { critCapClass, critImmunityCapDisplayString, critImmunityClass, statDisplayString } = await import('./stat_display');
+const { critCapClass, critImmunityCapDisplayString, critImmunityClass, meleeCritCapDisplayString, statDisplayString } = await import('./stat_display');
 
 const fakePlayer = (overrides: Record<string, unknown> = {}) =>
 	({
@@ -144,10 +144,19 @@ describe('crit immunity readout', () => {
 	});
 });
 
-describe('critCapClass', () => {
-	it('reads the other way round: over the cap is bad', () => {
+describe('melee crit cap readout', () => {
+	it('colours only crit over the cap', () => {
 		expect(critCapClass(0)).toBe('text-white');
 		expect(critCapClass(12)).toBe('text-danger');
-		expect(critCapClass(-12)).toBe('text-success');
+		expect(critCapClass(-12)).toBe('text-white');
+	});
+
+	it('reads a delta that rounds to zero at two decimals as exact, on either side of the cap', () => {
+		for (const delta of [0.001, -0.001]) {
+			expect(meleeCritCapDisplayString(delta)).toBe('Exact');
+			expect(critCapClass(delta)).toBe('text-white');
+		}
+		expect(meleeCritCapDisplayString(1.5)).toBe('Over by 1.50%');
+		expect(meleeCritCapDisplayString(-1.5)).toBe('Under by 1.50%');
 	});
 });

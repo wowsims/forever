@@ -49,8 +49,8 @@ var IgnoreSpellEffectBySpellEffectType = map[dbc.SpellEffectType][]int{
 	dbcenums.E_TELEPORT_UNITS: {},
 }
 
-// Spells that are flavour rather than mechanics, keyed by spell ID so that reporting them as
-// missing effects can be suppressed without hiding anything real.
+// Spells that are flavour, or do nothing the sim models, keyed by spell ID so that reporting them as missing item
+// effects or set bonuses can be suppressed without hiding anything real.
 //
 // Keyed per spell on purpose. The shortcut, treating an effect made only of A_DUMMY auras as noise,
 // does not hold: A_DUMMY is how a whole class of real item effects is encoded, every relic, idol,
@@ -63,6 +63,21 @@ var IgnoreMissingEffectBySpellID = map[int]string{
 	1317480: "Gnomish Battle Chicken's Battle Squawk - a dummy aura with no tooltip; whatever it does in game, the chicken's measured numbers hold it (EV-0241)",
 	1318325: "Arcanite Dragonling - a dummy aura with no tooltip; whatever it does in game, the dragonling's measured numbers hold it (EV-0270)",
 	1318846: "Eye of the Beast - no tooltip and no mechanic; the item's crit and its on-use are its other two effects",
+	1302712: "Beast Unleashed (Beaststalker 4pc, Beastmaster 5pc) - removes a root, and nothing roots the player in the sim",
+	1309283: "Inverted Stopwatch - speeds up walking backwards, which the sim never does",
+	1302698: "Shadowcraft and Darkmantle 4pc - removes a snare, and nothing snares the player in the sim",
+	1302721: "Battlegear of Valor and Heroism 4pc - removes a disarm, and nothing disarms the player in the sim",
+	1302718: "The Elements and The Five Thunders 4pc - disarms the attacker, and the sim has no disarm effect",
+	1301126: "The Gladiator 2pc - resists fear, and nothing fears the player in the sim",
+	27733:   "Ironweave Battlesuit 4pc - resists silences and interrupts, and nothing silences or interrupts the player in the sim",
+	17330:   "The Hanging Thread - negates a knockback, and nothing knocks the player back in the sim",
+	1292121: "Silverlaine's Family Seal - movement speed only in Tirisfal Glades, Silverpine Forest and Shadowfang Keep, zones the sim never fights in",
+	1292575: "Nightskulker Ring - movement speed only in Duskwood, a zone the sim never fights in",
+	1293199: "Agamaggan's Clutch - movement speed only in The Barrens, Thousand Needles and Razorfen, zones the sim never fights in",
+	1309369: "Forsaken Greataxe, Gnarled Necromancer's Staff - movement speed only in Silverpine Forest and Hillsbrad Foothills, zones the sim never fights in",
+	1311895: "Rusthowl's Worn Collar - movement speed only in Mount Hyjal, a zone the sim never fights in",
+	1318244: "Blessing of Kalimdor 2pc - movement speed only in The Barrens and Stonetalon Mountains, zones the sim never fights in",
+	1315080: "Rider of the Plaguelands 2pc - mounted speed, and the sim never mounts",
 }
 
 // Absorbs a server script restricts to spells the game files do not list, keyed by spell ID with the
@@ -73,13 +88,24 @@ var UnsupportedAbsorbBySpellID = map[int32]string{}
 // players still wear them.
 var EffectFloorExemptions = map[int32]string{
 	899:    "Venom Web Fang: melee players wear it for the Poison proc (EV-0183)",
+	1482:   "Shadowfang: melee players wear it for the Shadow Bolt proc (EV-0247)",
+	3194:   "Black Malice: melee players wear it for the Shadow Bolt proc (EV-0136)",
 	3336:   "Flesh Piercer: melee players wear it for the Rend proc (EV-0183)",
 	3822:   "Runic Darkblade: melee players wear it for the Shadow Bolt proc (EV-0183)",
 	4449:   "Naraxis' Fang: melee players wear it for the Poison proc (EV-0183)",
 	5752:   "Wyvern Tailspike: melee players wear it for the Poison proc (EV-0153)",
+	6469:   "Venomstrike: hunters wear it for the Venom Shot proc (EV-0136)",
+	6681:   "Thornspike: melee players wear it for the Thornspike proc (EV-0136)",
+	6909:   "Strike of the Hydra: melee players wear it for the Corrosive Poison proc (EV-0136)",
 	7284:   "Red Whelp Gloves: melee players wear them for the Firebolt proc (EV-0177)",
 	9449:   "Manual Crowd Pummeler: a level 60 melee swaps it in for its on-use attack speed",
+	273293: "Bandsaw Wristbands: tanks wear them for the damage on every block (EV-0322)",
+	273840: "Cursed Murloc Eye: players wear it for the Shadow damage on every hit (EV-0226)",
+	273841: "Twilight Maul: melee players wear it for the Lightning Bolt proc (EV-0136)",
+	274159: "Thorncursed Grips: melee players wear them for the Nature damage on every melee hit (EV-0322)",
+	279895: "Ironforge Greathammer: melee players wear it for the Firebolt proc (EV-0136)",
 	282703: "Needletooth's Needletooth: melee players wear it for the Puncture proc (EV-0183)",
+	286982: "Unearthed Barrier: tanks wear it for the damage on every block (EV-0322)",
 }
 
 var OtherItemIdsToFetch = []string{}
@@ -1135,10 +1161,9 @@ var ConsumableDenyList = []int32{
 	289329, // Elixir of Endless Growth
 	289330, // Scroll of Endless Speed
 	289334, // Elixir of Endless Experience
-	// Mage familiar summons, which the settings leave out
+	// The weaker mage familiars, which Scroll of Cat Familiar replaces (EV-0329)
 	275069, // Scroll of Rat Familiar
 	277483, // Scroll of Frog Familiar
-	277493, // Scroll of Cat Familiar
 	// Scourge Invasion rewards, which phase 1 does not hold
 	23122, // Consecrated Sharpening Stone
 	23123, // Blessed Wizard Oil
@@ -1190,6 +1215,15 @@ var ConsumablesCountWithElixirs = []int32{
 	12460, // Juju Might
 }
 
+// The mage familiar the settings offer, whose Intellect stacks with the elixirs' and Arcane Intellect (EV-0329).
+var familiarScrolls = []int32{
+	277493, // Scroll of Cat Familiar
+}
+
+// Scrolls whose stats count outside the elixirs' and the raid buffs that overwrite those. The generator sets
+// their stacks_with_elixirs.
+var ScrollsStackWithElixirs = familiarScrolls
+
 // Exclusive groups the server keeps that the rows do not state: the game files carry no stacking
 // table, the rows group by aura only elixirs and scrolls, and by category only the stat consumables
 // whose category cooldown lasts as long as their buffs. A consumable named here takes this group
@@ -1219,6 +1253,8 @@ var ConsumableExclusiveGroups = []ConsumableGroup{
 		22237, // Dark Desire
 		23327, // Fire-toasted Bun
 	}},
+	// A pick of its own in the scroll row, apart from Scroll of Intellect's.
+	{Group: ConsumableGroupKey{Key: "Familiar", Name: "Familiar"}, Items: familiarScrolls},
 }
 
 // The world events by the ItemSparse.RequiredHoliday ids the items state.
@@ -1430,7 +1466,7 @@ var EnchantAllowList = []int32{
 var EnchantOverrides = []*proto.UIEnchant{
 	// The head/leg resistance kits grant their stats through an equip spell the game
 	// files lack, so they have to be filled in by hand.
-	{EffectId: 2681, ItemId: 22635, SpellId: 28162, Name: "Savage Guard", Stats: stats.Stats{stats.NatureResistance: 10}.ToProtoArray()},
-	{EffectId: 2682, ItemId: 22636, SpellId: 28164, Name: "Ice Guard", Stats: stats.Stats{stats.FrostResistance: 10}.ToProtoArray()},
-	{EffectId: 2683, ItemId: 22638, SpellId: 28166, Name: "Shadow Guard", Stats: stats.Stats{stats.ShadowResistance: 10}.ToProtoArray()},
+	{EffectId: 2681, ItemId: 22635, SpellId: 28162, Name: "Savage Guard", UnitStats: &proto.UnitStats{Stats: stats.Stats{stats.NatureResistance: 10}.ToProtoArray()}},
+	{EffectId: 2682, ItemId: 22636, SpellId: 28164, Name: "Ice Guard", UnitStats: &proto.UnitStats{Stats: stats.Stats{stats.FrostResistance: 10}.ToProtoArray()}},
+	{EffectId: 2683, ItemId: 22638, SpellId: 28166, Name: "Shadow Guard", UnitStats: &proto.UnitStats{Stats: stats.Stats{stats.ShadowResistance: 10}.ToProtoArray()}},
 }

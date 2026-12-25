@@ -10,6 +10,11 @@ make setup
 # Run all the tests. Currently only the backend sim has tests.
 make test
 
+# Run the gates before a commit: the tests, type checks, linters and builds that the branch's changes can break, one at a time
+make gates
+# Every gate, whatever changed
+make gates FULL=1
+
 # Update the expected test results. This will need to be run after adding/removing any tests, and also if test results change due to code changes.
 make update-tests
 
@@ -24,6 +29,10 @@ make host
 npm start
 # Or
 WATCH=1 make host
+# Without the type checker, for less than half the memory
+TYPECHECK=0 npm start
+# In a second checkout at the same time, with a port of its own for the Go server its page sims on (3333 without it)
+SIM_PORT=3334 npm start
 
 # Serve the component catalogue (every story and the design-system pages) at http://localhost:6006
 npm run storybook:dev
@@ -89,6 +98,15 @@ make simdb
 # Also runs make simdb
 # This is what you will use most of the time for generation
 make db
+
+# Checks every outside source and takes what is new, without a WoW install: the game build on Blizzard's CDN, the newest
+# hotfixes, QuestieDB and AllTheThings. Then regenerates everything built from them. If an item source fails, the rest
+# still updates and the command ends in an error. The Update DB workflow does the same and opens a pull request.
+make update
+# The items and the base stats, with the spell data as committed
+make update CLASSES=none SHARED=0
+# QuestieDB and AllTheThings alone. Needs tools/database/wowsims.db, and make db then gives the sources to the items
+make sources
 
 # Same as make db but from the PTR install, and WOW_DIR applies the same way
 # Uses tools/database/ptr-generator-settings.json for settings

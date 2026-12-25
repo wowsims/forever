@@ -1,8 +1,9 @@
-import { ErrorOutcomeType, PrecisionMetric, type Raid as RaidProto, type StatSweepLane, StatSweepRequest, StatSweepTarget } from '@generated/proto/api';
+import { ErrorOutcomeType, type Raid as RaidProto, type StatSweepLane, StatSweepRequest, StatSweepTarget } from '@generated/proto/api';
 import type { Spec } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { saveRun, type StatSweepRecord } from '@sim/cache/stat_sweep_history';
 import { Stats, type UnitStat } from '@sim/proto/stats';
+import { PRECISION_METRICS } from '@sim/settings/display_metrics';
 import type { PrecisionSettings } from '@sim/settings/precision';
 import { type Sim, SimError } from '@sim/sim';
 import { SimRunKind, type StatSweepMetric } from '@sim/state/sim_store';
@@ -11,6 +12,8 @@ import { generateRequestId } from '@sim/workers/worker_pool';
 import { toastManager } from '@ui-kit/Toast';
 import { SimRequest } from '@worker/types';
 
+import { reportSimError } from '../../../tracking/sentry';
+import { trackEvent, trackSimOutcome } from '../../../tracking/utils';
 import { SERIES_SLOT_COUNT } from './colors';
 import {
 	advanceSweepProgress,
@@ -59,14 +62,6 @@ export interface StatSweepCallbacks {
 	onRunEnd: (run: StatSweepRecord) => void;
 }
 
-const PRECISION_METRICS: Record<StatSweepMetric, PrecisionMetric> = {
-	dps: PrecisionMetric.PrecisionMetricDps,
-	hps: PrecisionMetric.PrecisionMetricHps,
-	tps: PrecisionMetric.PrecisionMetricTps,
-	dtps: PrecisionMetric.PrecisionMetricDtps,
-	tmi: PrecisionMetric.PrecisionMetricTmi,
-};
-
 // A copy of `raid` that shares everything but the first player's bonus stats.
 const withFirstPlayerBonus = (raid: RaidProto, bonusStats: Stats): RaidProto => {
 	const [party, ...parties] = raid.parties;
@@ -85,6 +80,10 @@ export function runStatSweep({ sim, specId }: StatSweepDeps, args: StatSweepArgs
 	const aborting = () => sim.runs.isAborting(SimRunKind.StatSweep);
 
 	return sim.runs.start(SimRunKind.StatSweep, async () => {
+		trackEvent({ action: 'sim', category: 'stat_sweep', label: 'start', value: args.stats.length });
+		const runStartedAt = Date.now();
+		let cancelled = false;
+		let failure: string | undefined;
 		// Set when a run comes back aborted though the sweep itself was not cancelled, as when another run aborts every request.
 		let stoppedElsewhere = false;
 		try {
@@ -108,7 +107,10 @@ export function runStatSweep({ sim, specId }: StatSweepDeps, args: StatSweepArgs
 			};
 			onProgress(progress);
 			for (const [statIndex, { unitStat, label, baseStatValue }] of args.stats.entries()) {
-				if (aborting()) break;
+				if (aborting()) {
+					cancelled = true;
+					break;
+				}
 				const record: StatSweepRecord = {
 					id: randomUUID(),
 					createdAt: Date.now(),
@@ -142,7 +144,10 @@ export function runStatSweep({ sim, specId }: StatSweepDeps, args: StatSweepArgs
 						finished = { ...record, points, ...(cappedStep && { capped: { offset: cappedStep.offset, bonus: cappedStep.bonus } }) };
 						onRunUpdate(finished);
 					};
-					if (aborting()) break;
+					if (aborting()) {
+						cancelled = true;
+						break;
+					}
 					const result = await sim.statSweep(
 						StatSweepRequest.create({
 							baseRequest: {
@@ -165,6 +170,7 @@ export function runStatSweep({ sim, specId }: StatSweepDeps, args: StatSweepArgs
 					show(result.lanes);
 					if (result.error?.type === ErrorOutcomeType.ErrorOutcomeAborted) {
 						stopped = true;
+						cancelled = true;
 						if (!aborting()) stoppedElsewhere = true;
 					} else if (result.error) {
 						throw new SimError(result.error.message);
@@ -177,8 +183,11 @@ export function runStatSweep({ sim, specId }: StatSweepDeps, args: StatSweepArgs
 			}
 		} catch (error: any) {
 			console.error(error);
+			if (error instanceof SimError) reportSimError(error, sim.getLastUsedRngSeed());
+			failure = String(error?.message ?? error);
 			toastManager.add({ variant: 'error', body: error?.message || 'Something went wrong running the stat sweep.' });
 		}
+		trackSimOutcome('stat_sweep', failure !== undefined ? 'error' : cancelled ? 'cancel' : 'complete', runStartedAt, failure);
 		if (stoppedElsewhere) toastManager.add({ variant: 'info', body: i18n.t('sidebar.buttons.stat_sweep.stopped') });
 	});
 }

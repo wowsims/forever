@@ -45,6 +45,26 @@ export const Phone: Story = {
 	],
 };
 
+const MANY_ENCOUNTERS = [
+	'Default',
+	'Onyxia',
+	'Ragnaros',
+	'Baron Geddon',
+	'Golemagg the Incinerator',
+	'Emperor Dagran Thaurissan',
+	'General Drakkisath',
+	'Baron Rivendare',
+	'Darkmaster Gandling',
+	'Three targets',
+	'Five targets',
+	'Short fight',
+].map((name, index) => ({ ref: { name, preset: true }, name, summary: '3:00 ±5s · 1 target', checked: index % 3 === 0, duplicate: false }));
+
+// The encounters under a heading read across the columns their half holds.
+export const ManyEncounters: Story = {
+	args: { encounters: <EncounterListView {...encounterListProps({ presets: MANY_ENCOUNTERS })} /> },
+};
+
 export const EmptyLists: Story = {
 	args: {
 		builds: <BuildBundlesView {...buildBundlesProps({ list: bundleListProps({ rows: [] }), enchantPicks: [] })} />,

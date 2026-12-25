@@ -29,6 +29,7 @@ type PetConfig struct {
 	Owner                            *Character
 	BaseStats                        stats.Stats
 	StatInheritance                  PetStatInheritance
+	VersusInheritance                PetStatInheritance // What the pet takes of the owner's stats against a mob type, nil for none.
 	EnabledOnStart                   bool
 	IsGuardian                       bool
 	IsDynamic                        bool // The pet's stats follow its owner's; the speed inheritances hold whether or not they do.
@@ -59,6 +60,7 @@ type Pet struct {
 	// How the owner's stats map to the pet's, what the pet holds from them now, and for a dynamic
 	// pet the refresh queued for the next pet heartbeat.
 	statInheritance       PetStatInheritance
+	versusInheritance     PetStatInheritance
 	inheritedStats        stats.Stats
 	statInheritanceAction *PendingAction
 
@@ -128,6 +130,7 @@ func NewPet(config PetConfig) Pet {
 		},
 		Owner:                            config.Owner,
 		statInheritance:                  makeStatInheritanceFunc(config.StatInheritance),
+		versusInheritance:                config.VersusInheritance,
 		isDynamic:                        config.IsDynamic,
 		hasDynamicMeleeSpeedInheritance:  config.HasDynamicMeleeSpeedInheritance,
 		inheritedMeleeSpeedMultiplier:    1,
@@ -172,11 +175,26 @@ func makeStatInheritanceFunc(statInheritance PetStatInheritance) PetStatInherita
 func (pet *Pet) inheritOwnerStats(sim *Simulation) {
 	pet.inheritedStats = pet.statInheritance(pet.Owner.GetStats())
 	pet.AddStatsDynamic(sim, pet.inheritedStats)
+	pet.inheritVersusStats()
+}
+
+// Brings the pet's share of each source's stats against a mob type up to what its owner has now.
+func (pet *Pet) inheritVersusStats() {
+	if pet.versusInheritance == nil {
+		return
+	}
+	for _, share := range pet.Owner.versusSources {
+		held := pet.versusSource(share.source, share.mobType).stats
+		if inherited := pet.versusInheritance(share.stats); inherited != held {
+			pet.AddMobTypeBonusStats(share.source, inherited.Subtract(held), share.mobType)
+		}
+	}
 }
 
 // Snapshots the owner's stats again: a dynamic pet at the pet heartbeat after its owner's stats
 // change, any other pet on its own schedule.
 func (pet *Pet) RefreshInheritedStats(sim *Simulation) {
+	pet.inheritVersusStats()
 	inheritedStats := pet.statInheritance(pet.Owner.GetStats())
 	if inheritedStats == pet.inheritedStats {
 		return

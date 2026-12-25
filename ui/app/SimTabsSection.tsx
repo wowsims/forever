@@ -1,9 +1,8 @@
-import { BulkModeMenu } from '@features/bulk/components/BulkModeMenu';
 import { BULK_TAB_ID, GEAR_TAB_ID, RESULTS_TAB_ID, ROTATION_TAB_ID, SETTINGS_TAB_ID, TALENTS_TAB_ID } from '@features/hooks/useActivateTab';
 import { DetailedResults } from '@features/results/components/DetailedResults';
 import i18n from '@i18n/config';
 import { SimTabPane } from '@ui-kit/SimTabPane';
-import { type ReactElement, type ReactNode, useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 
 import type { SimHostObject } from './individual_sim_ui';
 import { SimTabDef } from './SimTabDef';
@@ -19,8 +18,6 @@ export interface SimTabsSectionProps {
 	children: ReactNode;
 }
 
-const renderBulkTab = (tab: ReactElement) => <BulkModeMenu tab={tab} />;
-
 // The pane list is built once per host, so `SimTabsPanels` keeps the same elements (and every
 // `keepMounted` pane's state) across a shell re-render that has nothing to do with the tabs.
 export const SimTabsSection = ({ host, children }: SimTabsSectionProps) => {
@@ -34,10 +31,7 @@ export const SimTabsSection = ({ host, children }: SimTabsSectionProps) => {
 						</SimTabPane>
 					</SimTabDef>
 					<SimTabDef id={SETTINGS_TAB_ID} title={i18n.t('settings_tab.title')}>
-						<SimTabPane
-							id={SETTINGS_TAB_ID}
-							className="[&_.ui-columns-left-settings]:max-xl:flex-wrap [&_.ui-columns-left-settings>.ui-columns-col]:max-xl:basis-full"
-							contentClassName="max-xxl:flex-col">
+						<SimTabPane id={SETTINGS_TAB_ID} contentClassName="max-xxl:flex-col">
 							<SettingsTabBody />
 						</SimTabPane>
 					</SimTabDef>
@@ -58,7 +52,7 @@ export const SimTabsSection = ({ host, children }: SimTabsSectionProps) => {
 									<DetailedResults resultsManager={host.raidSimResultsManager} />
 								</div>
 							</SimTabDef>
-							<SimTabDef id={BULK_TAB_ID} title={i18n.t('bulk_tab.title')} renderTab={renderBulkTab}>
+							<SimTabDef id={BULK_TAB_ID} title={i18n.t('bulk_tab.title')}>
 								<SimTabPane id={BULK_TAB_ID} className="p-0">
 									<BulkTabBody />
 								</SimTabPane>

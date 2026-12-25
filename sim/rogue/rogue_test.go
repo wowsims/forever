@@ -25,7 +25,7 @@ func TestBookRanksBesideTrainerRanks(t *testing.T) {
 		player := core.WithSpec(&proto.Player{
 			Class:     proto.Class_ClassRogue,
 			Race:      proto.Race_RaceHuman,
-			Equipment: core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "muti").GearSet,
+			Equipment: core.GetGearSet("../../ui/specs/rogue/dps/gear_sets/muti", "muti").GearSet,
 			Rotation:  &proto.APLRotation{},
 		}, DefaultOptions)
 		sim := core.NewSim(&proto.RaidSimRequest{
@@ -91,7 +91,7 @@ func TestRogue(t *testing.T) {
 			Class:         proto.Class_ClassRogue,
 			Race:          proto.Race_RaceHuman,
 			OtherRaces:    []proto.Race{proto.Race_RaceOrc},
-			GearSet:       core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "muti"),
+			GearSet:       core.GetGearSet("../../ui/specs/rogue/dps/gear_sets/muti", "muti"),
 			OtherGearSets: []core.GearSetCombo{
 				//core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "p1"),
 			},
@@ -269,7 +269,7 @@ func newTankSim(t *testing.T, talents string) (*core.Simulation, *Rogue, []*core
 		Name:          "Tank",
 		Race:          proto.Race_RaceHuman,
 		Class:         proto.Class_ClassRogue,
-		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "muti").GearSet,
+		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets/muti", "muti").GearSet,
 		TalentsString: talents,
 		Spec:          DefaultOptions,
 		Rotation:      &proto.APLRotation{},
@@ -617,7 +617,7 @@ func TestShankRollsTheOffHandPoison(t *testing.T) {
 		Name:        "Rogue",
 		Race:        proto.Race_RaceHuman,
 		Class:       proto.Class_ClassRogue,
-		Equipment:   core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "muti").GearSet,
+		Equipment:   core.GetGearSet("../../ui/specs/rogue/dps/gear_sets/muti", "muti").GearSet,
 		Consumables: &proto.ConsumesSpec{OhWeaponImbueId: 8985}, // Deadly Poison IV
 		Spec:        DefaultOptions,
 		Rotation:    &proto.APLRotation{},
@@ -654,7 +654,7 @@ func TestShankRollsTheOffHandPoison(t *testing.T) {
 // Mutilate, whose off-hand strike adds no roll. A landed off-hand white swing never rolls it.
 func TestShankRollsWindfuryTotem(t *testing.T) {
 	// Hand of Justice's extra attack is a main-hand swing, which rolls the totem, so it comes off.
-	equipment := core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "muti").GearSet
+	equipment := core.GetGearSet("../../ui/specs/rogue/dps/gear_sets/muti", "muti").GearSet
 	for i, item := range equipment.Items {
 		if item.Id == 11815 {
 			equipment.Items[i] = &proto.ItemSpec{}
@@ -748,7 +748,7 @@ func TestShankPutsVenomUpBeforeItsPoisonProcs(t *testing.T) {
 		Name:          "Rogue",
 		Race:          proto.Race_RaceHuman,
 		Class:         proto.Class_ClassRogue,
-		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "muti").GearSet,
+		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets/muti", "muti").GearSet,
 		TalentsString: venomFlashOfSteelTalents,
 		Consumables:   &proto.ConsumesSpec{OhWeaponImbueId: 8928}, // Instant Poison VI
 		Spec:          DefaultOptions,
@@ -924,7 +924,7 @@ func TestColdBloodCritsBothMutilateStrikes(t *testing.T) {
 		Name:          "Rogue",
 		Race:          proto.Race_RaceHuman,
 		Class:         proto.Class_ClassRogue,
-		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "muti").GearSet,
+		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets/muti", "muti").GearSet,
 		TalentsString: "00530311231251031-32030302020103-001",
 		Spec:          DefaultOptions,
 		Rotation:      &proto.APLRotation{},
@@ -1315,7 +1315,7 @@ func TestBladeFlurryCopyPaysTheSecondTargetsArmor(t *testing.T) {
 		Name:          "Rogue",
 		Race:          proto.Race_RaceHuman,
 		Class:         proto.Class_ClassRogue,
-		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "muti").GearSet,
+		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets/muti", "muti").GearSet,
 		TalentsString: "00530320201-3200132202012321551",
 		Spec:          DefaultOptions,
 		Rotation:      &proto.APLRotation{},
@@ -1330,7 +1330,7 @@ func TestBladeFlurryCopyPaysTheSecondTargetsArmor(t *testing.T) {
 	sim.Reset()
 	rogue := sim.Raid.Parties[0].Players[0].(RogueAgent).GetRogue()
 	first, second := sim.Encounter.AllTargetUnits[0], sim.Encounter.AllTargetUnits[1]
-	copied := rogue.GetSpell(core.ActionID{SpellID: 22482})
+	copied := rogue.GetSpell(core.ActionID{SpellID: 1230700})
 	if rogue.BladeFlurryAura == nil || copied == nil || rogue.SinisterStrike == nil {
 		t.Fatal("the rogue lacks Blade Flurry, its copy or Sinister Strike")
 	}
@@ -1362,7 +1362,7 @@ func TestPoisedReturnsWhenEnergyRefillsBeforeThePull(t *testing.T) {
 	player := &proto.Player{
 		Race:          proto.Race_RaceHuman,
 		Class:         proto.Class_ClassRogue,
-		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "muti").GearSet,
+		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets/muti", "muti").GearSet,
 		TalentsString: "00530320201-3200132202012321551",
 		Spec:          DefaultOptions,
 		Rotation: &proto.APLRotation{PrepullActions: []*proto.APLPrepullAction{{

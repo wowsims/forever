@@ -1,11 +1,12 @@
-import { Class } from '@generated/proto/common';
-import { UIEnchant } from '@generated/proto/ui';
+import { AreaType, Class } from '@generated/proto/common';
+import { UIEnchant, UIItem } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { ActionId } from '@sim/proto/action_id';
 import { Database } from '@sim/proto/database';
+import { EquippedItem } from '@sim/proto/equipped_item';
 import { Gear } from '@sim/proto/gear';
 import { enchantTooltipAnchor, itemTooltipAnchor, spellTooltipAnchor } from '@sim/proto/tooltips';
-import { createSimStore } from '@sim/state/sim_store';
+import { createSimStore, patchSlice } from '@sim/state/sim_store';
 import { renderWithHost } from '@testing/react';
 import { fireEvent, screen } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -47,13 +48,13 @@ const linkOf = async (anchor: HTMLElement) => {
 	return wowheadLink();
 };
 
-const renderHost = (anchors: React.ReactNode) =>
+const renderHost = (anchors: React.ReactNode, simStore = createSimStore()) =>
 	renderWithHost(
 		<>
 			{anchors}
 			<SpellTooltipHost />
 		</>,
-		{ player: { getClass: () => Class.ClassWarrior }, sim: { store: createSimStore() } },
+		{ player: { getClass: () => Class.ClassWarrior }, sim: { store: simStore } },
 	);
 
 describe('SpellTooltipHost', () => {
@@ -106,6 +107,16 @@ describe('SpellTooltipHost', () => {
 		expect(link.pathname).toContain(`/item=${ELIXIR}`);
 		expect(link.searchParams.get('bonus')).toBe('7');
 		expect(link.searchParams.get('ench')).toBe('9');
+	});
+
+	it("lights an item's time of day chip at that time", async () => {
+		const item = UIItem.create({ id: ELIXIR, areaTypes: [AreaType.AreaTypeDay, AreaType.AreaTypeNight], scalingOptions: { 0: {} } });
+		Object.assign(Database.getSync(), { lookupItemSpec: () => new EquippedItem({ item }), getItemById: () => item });
+		const simStore = createSimStore();
+		patchSlice(simStore, 'encounter', { timeOfDay: AreaType.AreaTypeNight });
+		renderHost(<span {...itemTooltipAnchor(ELIXIR)}>Elixir</span>, simStore);
+		fireEvent.click(screen.getByText('Elixir'));
+		expect((await screen.findAllByTestId('versus-tag')).map(tag => tag.dataset.state)).toEqual(['off', 'on']);
 	});
 
 	it('links an enchant to the spell that applies it', async () => {
@@ -166,7 +177,8 @@ describe('SpellTooltipHost', () => {
 				</a>,
 			);
 			expect(fireEvent.click(screen.getByText('Fireball'), { ctrlKey: true })).toBe(true);
-			expect(open).not.toHaveBeenCalled();
+			// happy-dom follows the link through `window.open`, into the same tab. The host opens nothing.
+			expect(open.mock.calls.filter(([, target]) => target !== '_self')).toEqual([]);
 			expect(ownClick).not.toHaveBeenCalled();
 		});
 

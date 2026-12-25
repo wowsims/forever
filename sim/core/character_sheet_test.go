@@ -1,7 +1,6 @@
 package core
 
 import (
-	"maps"
 	"slices"
 	"testing"
 	"time"
@@ -267,7 +266,7 @@ func TestSheetCritSuppressionIsTheAutosAgainstTheTarget(t *testing.T) {
 			crit        proto.PseudoStat
 			auto        *Spell
 		}{
-			{"melee", character.meleeCritCapProto(pseudoStats[proto.PseudoStat_PseudoStatMeleeCritPercent]).Suppression, proto.PseudoStat_PseudoStatMeleeCritPercent, character.AutoAttacks.MHAuto()},
+			{"melee", character.meleeCritCapProto(character.AutoAttacks.MHAuto()).Suppression, proto.PseudoStat_PseudoStatMeleeCritPercent, character.AutoAttacks.MHAuto()},
 			{"ranged", pseudoStats[proto.PseudoStat_PseudoStatRangedCritSuppressionPercent], proto.PseudoStat_PseudoStatRangedCritPercent, character.AutoAttacks.RangedAuto()},
 		} {
 			if !WithinToleranceFloat64(tc.want, row.suppression, 1e-9) {
@@ -309,9 +308,16 @@ func TestSheetShowsSchoolHitFromTheTalentsStage(t *testing.T) {
 	}
 }
 
-// The melee crit cap is what the main-hand auto's white-hit roll leaves for crit, plus the suppression
-// the sheet's crit keeps in.
+// The melee crit cap of each hand is what its auto's white-hit roll leaves for crit, plus the suppression
+// the sheet's crit keeps in. Without dual wielding the off hand has none.
 func TestSheetMeleeCritCapIsWhatTheWhiteHitTableLeaves(t *testing.T) {
+	// Hit and crit on the off-hand auto alone, so that neither hand's cap or crit can stand in for the other's.
+	weaponTestTalents = func(character *Character) {
+		character.AddStaticMod(SpellModConfig{Kind: SpellMod_BonusHit_Percent, FloatValue: 10, ProcMask: ProcMaskMeleeOHAuto})
+		character.AddStaticMod(SpellModConfig{Kind: SpellMod_BonusCrit_Percent, FloatValue: 5, ProcMask: ProcMaskMeleeOHAuto})
+	}
+	defer func() { weaponTestTalents = nil }()
+
 	for _, tc := range []struct {
 		name          string
 		offHand       int32
@@ -330,44 +336,63 @@ func TestSheetMeleeCritCapIsWhatTheWhiteHitTableLeaves(t *testing.T) {
 			encounter := weaponTestEncounter()
 			encounter.Targets[0].Stats = stats.Stats{stats.DefenseRating: tc.targetDefense}.ToProtoArray()
 			playerStats := ComputeStats(&proto.ComputeStatsRequest{Raid: raid, Encounter: encounter}).RaidStats.Parties[0].Players[0]
-			info := playerStats.MeleeCritCap
-			if info == nil {
-				t.Fatal("the sheet has no melee crit cap")
-			}
-
 			sim := NewSim(&proto.RaidSimRequest{SimOptions: &proto.SimOptions{RandomSeed: 1}, Raid: raid, Encounter: encounter}, simsignals.CreateSignals())
 			character := sim.Raid.Parties[0].Players[0].GetCharacter()
 			if character.AutoAttacks.IsDualWielding != (tc.offHand != 0) {
 				t.Fatalf("dual wielding %t, want %t", character.AutoAttacks.IsDualWielding, tc.offHand != 0)
 			}
-			auto := character.AutoAttacks.MHAuto()
 			table := character.AttackTables[character.CurrentTarget.UnitIndex]
-			miss := auto.GetPhysicalMissChance(table)
-			dodge := table.Defender.GetTotalDodgeChanceAsDefender(auto, table)
-			var parry, block float64
-			if tc.inFront {
-				parry = table.Defender.GetTotalParryChanceAsDefender(auto, table)
-				block = table.Defender.GetTotalBlockChanceAsDefender(auto, table)
-				if parry <= 0 || block <= 0 {
-					t.Fatalf("the target has %v parry and %v block from the front, want both above 0", parry, block)
-				}
-			}
 			reducedCritTaken := table.Defender.PseudoStats.ReducedCritTakenPercent * 100
 			if (tc.targetDefense > 0) != (reducedCritTaken > 0) {
 				t.Fatalf("a target with %v defense rating takes %v%% less crit", tc.targetDefense, reducedCritTaken)
 			}
-			levelSuppression := auto.physicalCritSuppression(table, playerStats.FinalStats.PseudoStats[proto.PseudoStat_PseudoStatMeleeCritPercent]) * 100
-			suppression := levelSuppression + reducedCritTaken
-			if levelSuppression <= 0 {
-				t.Fatalf("the level takes %v suppression, want above 0", levelSuppression)
-			}
 
-			want := 100*(1-miss-dodge-parry-table.MH.BaseGlanceChance-block) + suppression
-			if !WithinToleranceFloat64(want, info.CritCap, 1e-9) {
-				t.Errorf("crit cap %v, want %v", info.CritCap, want)
+			type handCap struct {
+				name string
+				info *proto.MeleeCritCapInfo
+				auto *Spell
+				crit proto.PseudoStat
 			}
-			if !WithinToleranceFloat64(info.Suppression, suppression, 1e-9) {
-				t.Errorf("the cap counts %v suppression, want the level's plus the target's reduced crit taken, %v", info.Suppression, suppression)
+			hands := []handCap{{"main hand", playerStats.MeleeCritCap, character.AutoAttacks.MHAuto(), proto.PseudoStat_PseudoStatMeleeCritPercent}}
+			if tc.offHand != 0 {
+				hands = append(hands, handCap{"off hand", playerStats.OffHandMeleeCritCap, character.AutoAttacks.OHAuto(), proto.PseudoStat_PseudoStatOffHandCritPercent})
+			} else if playerStats.OffHandMeleeCritCap != nil {
+				t.Errorf("the off hand has the crit cap %v without a weapon in it", playerStats.OffHandMeleeCritCap)
+			}
+			for _, hand := range hands {
+				if hand.info == nil {
+					t.Fatalf("the sheet has no crit cap for the %s", hand.name)
+				}
+				miss := hand.auto.GetPhysicalMissChance(table)
+				dodge := table.Defender.GetTotalDodgeChanceAsDefender(hand.auto, table)
+				var parry, block float64
+				if tc.inFront {
+					parry = table.Defender.GetTotalParryChanceAsDefender(hand.auto, table)
+					block = table.Defender.GetTotalBlockChanceAsDefender(hand.auto, table)
+					if parry <= 0 || block <= 0 {
+						t.Fatalf("the target has %v parry and %v block from the front, want both above 0", parry, block)
+					}
+				}
+				sheetCrit := playerStats.FinalStats.PseudoStats[hand.crit]
+				levelSuppression := hand.auto.physicalCritSuppression(table, table.Hand(hand.auto), sheetCrit) * 100
+				if levelSuppression <= 0 {
+					t.Fatalf("the level takes %v suppression, want above 0", levelSuppression)
+				}
+				suppression := levelSuppression + reducedCritTaken
+
+				want := 100*(1-miss-dodge-parry-table.Hand(hand.auto).BaseGlanceChance-block) + suppression
+				if !WithinToleranceFloat64(want, hand.info.CritCap, 1e-9) {
+					t.Errorf("%s: crit cap %v, want %v", hand.name, hand.info.CritCap, want)
+				}
+				if !WithinToleranceFloat64(sheetCrit-want, hand.info.Delta, 1e-9) {
+					t.Errorf("%s: delta %v, want the sheet's crit less the cap, %v", hand.name, hand.info.Delta, sheetCrit-want)
+				}
+				if !WithinToleranceFloat64(hand.info.Suppression, suppression, 1e-9) {
+					t.Errorf("%s: the cap counts %v suppression, want the level's plus the target's reduced crit taken, %v", hand.name, hand.info.Suppression, suppression)
+				}
+			}
+			if tc.offHand != 0 && WithinToleranceFloat64(playerStats.MeleeCritCap.CritCap, playerStats.OffHandMeleeCritCap.CritCap, 1e-9) {
+				t.Errorf("both hands have the crit cap %v, want the off hand's hit in its own alone", playerStats.MeleeCritCap.CritCap)
 			}
 		})
 	}
@@ -378,11 +403,11 @@ func TestSheetHasNoMeleeCritCapWithoutMainHandAuto(t *testing.T) {
 	raid := weaponTestRaid(proto.Race_RaceUndead, WeaponTestSlots(WeaponTestSwordID, 0, 0), nil)
 	sim := NewSim(&proto.RaidSimRequest{SimOptions: &proto.SimOptions{RandomSeed: 1}, Raid: raid, Encounter: weaponTestEncounter()}, simsignals.CreateSignals())
 	character := sim.Raid.Parties[0].Players[0].GetCharacter()
-	if character.meleeCritCapProto(0) == nil {
+	if character.meleeCritCapProto(character.AutoAttacks.MHAuto()) == nil {
 		t.Fatal("the character with a main-hand auto has no melee crit cap")
 	}
 	character.AutoAttacks.SetMHSpell(nil)
-	if info := character.meleeCritCapProto(0); info != nil {
+	if info := character.meleeCritCapProto(character.AutoAttacks.MHAuto()); info != nil {
 		t.Errorf("melee crit cap %v, want none without a main-hand auto", info)
 	}
 }
@@ -397,12 +422,12 @@ func TestSheetListsBonusesAgainstEveryMobType(t *testing.T) {
 		{Id: ringID, Name: "Test Humanoid Slaying Ring", Type: proto.ItemType_ItemTypeFinger, ScalingOptions: map[int32]*proto.ScalingItemProperties{
 			0: {
 				MobTypeStats: []*proto.MobTypeStats{{
-					MobTypes: []proto.MobType{proto.MobType_MobTypeHumanoid},
-					Stats:    map[int32]float64{int32(stats.AttackPower): ringAttackPower},
+					MobTypes:  []proto.MobType{proto.MobType_MobTypeHumanoid},
+					UnitStats: stats.Stats{stats.AttackPower: ringAttackPower}.ToUnitStatsProto(),
 				}},
 				AreaStats: []*proto.AreaStats{{
-					AreaType: proto.AreaType_AreaTypeForestGrassland,
-					Stats:    map[int32]float64{int32(stats.AttackPower): ringAreaAttackPower},
+					AreaType:  proto.AreaType_AreaTypeForestGrassland,
+					UnitStats: stats.Stats{stats.AttackPower: ringAreaAttackPower}.ToUnitStatsProto(),
 				}},
 			},
 		}},
@@ -436,12 +461,12 @@ func TestSheetListsBonusesAgainstEveryMobType(t *testing.T) {
 		t.Errorf("the sheet credits %v against Humanoids, want the ring alone", sources)
 	}
 	if len(playerStats.AreaStats) != 1 || playerStats.AreaStats[0].AreaType != proto.AreaType_AreaTypeForestGrassland ||
-		stats.FromProtoMap(playerStats.AreaStats[0].Stats) != (stats.Stats{stats.AttackPower: ringAreaAttackPower}) {
+		stats.FromUnitStatsProto(playerStats.AreaStats[0].UnitStats) != (stats.Stats{stats.AttackPower: ringAreaAttackPower}) {
 		t.Errorf("the sheet lists area stats %v, want the ring's attack power in Forest and Grassland", playerStats.AreaStats)
 	}
 
 	for mobType, bonus := range sheet {
-		if got := stats.FromProtoMap(bonus.Stats); got != wantStats[mobType] {
+		if got := stats.FromUnitStatsProto(bonus.UnitStats); got != wantStats[mobType] {
 			t.Errorf("the sheet lists %v against %s, want %v", got, mobType, wantStats[mobType])
 		}
 		encounter := weaponTestEncounter()
@@ -484,14 +509,47 @@ func TestSheetListsEachSourceOfAMobTypeBonus(t *testing.T) {
 	if len(sources) != 2 {
 		t.Fatalf("the sheet credits %v against Demons, want the item's and the spell's shares alone", sources)
 	}
-	if got := ProtoToActionID(sources[0].ActionId); got != item || stats.FromProtoMap(sources[0].Stats) != (stats.Stats{stats.AttackPower: 10}) ||
+	if got := ProtoToActionID(sources[0].ActionId); got != item || stats.FromUnitStatsProto(sources[0].UnitStats) != (stats.Stats{stats.AttackPower: 10}) ||
 		sources[0].DamageMultiplier != 1 || sources[0].CritDamageMultiplier != 1 {
 		t.Errorf("the first share is %v, want %v with 10 attack power alone", sources[0], item)
 	}
-	if got := ProtoToActionID(sources[1].ActionId); got != spell || len(sources[1].Stats) != 0 ||
+	if got := ProtoToActionID(sources[1].ActionId); got != spell || sources[1].UnitStats != nil ||
 		!WithinToleranceFloat64(sources[1].DamageMultiplier, 1.1, 1e-9) || sources[1].CritDamageMultiplier != 1 {
 		t.Errorf("the second share is %v, want %v with a 1.1 damage multiplier alone", sources[1], spell)
 	}
+}
+
+// A percent against a mob type reaches the sheet as a pseudo stat, ranged crit holding the melee share.
+func TestSheetListsPercentsAgainstAMobType(t *testing.T) {
+	sim := NewSim(&proto.RaidSimRequest{SimOptions: &proto.SimOptions{RandomSeed: 1},
+		Raid: weaponTestRaid(proto.Race_RaceHuman, WeaponTestSlots(WeaponTestSwordID, 0, 0), nil), Encounter: weaponTestEncounter()}, simsignals.CreateSignals())
+	character := sim.Raid.Parties[0].Players[0].GetCharacter()
+	bonus := stats.Stats{stats.PhysicalCritPercent: 2, stats.SpellHitPercent: 1}
+	character.AddMobTypeBonusStats(ActionID{SpellID: 990932}, bonus, proto.MobType_MobTypeDragonkin)
+
+	for _, sheet := range character.mobTypeBonusesProto() {
+		if sheet.MobType != proto.MobType_MobTypeDragonkin {
+			continue
+		}
+		pseudoStats := sheet.UnitStats.GetPseudoStats()
+		for _, want := range []struct {
+			pseudoStat proto.PseudoStat
+			value      float64
+		}{
+			{proto.PseudoStat_PseudoStatMeleeCritPercent, 2},
+			{proto.PseudoStat_PseudoStatRangedCritPercent, 2},
+			{proto.PseudoStat_PseudoStatSpellHitPercent, 1},
+		} {
+			if got := stats.PseudoStatValue(pseudoStats, want.pseudoStat); got != want.value {
+				t.Errorf("the sheet lists %s %v against Dragonkin, want %v", want.pseudoStat, got, want.value)
+			}
+		}
+		if got := stats.FromUnitStatsProto(sheet.Sources[0].UnitStats); got != bonus {
+			t.Errorf("the source's share decodes as %v, want %v", got.FlatString(), bonus.FlatString())
+		}
+		return
+	}
+	t.Error("the sheet lists nothing against Dragonkin")
 }
 
 // An area factor applies in an encounter in any of its areas, once however many, and the sheet lists it under
@@ -562,17 +620,17 @@ func TestSheetListsAnExpiringBuffsVersusStats(t *testing.T) {
 		Raid: weaponTestRaid(proto.Race_RaceHuman, WeaponTestSlots(WeaponTestSwordID, 0, 0), nil), Encounter: weaponTestEncounter()}, simsignals.CreateSignals())
 	character := sim.Raid.Parties[0].Players[0].GetCharacter()
 
-	var listed []map[int32]float64
+	var listed []stats.Stats
 	for _, effect := range character.versusEffectsProto() {
 		if effect.Kind == proto.VersusEffectKind_VersusEffectKindStats {
 			if source := ProtoToActionID(effect.Source); source != (ActionID{SpellID: 990940}) || !slices.Equal(effect.MobTypes, undead) {
 				t.Errorf("the sheet lists stats of %v against %v, want only the expiring buff's against Undead", source, effect.MobTypes)
 			}
-			listed = append(listed, effect.Stats)
+			listed = append(listed, stats.FromUnitStatsProto(effect.UnitStats))
 		}
 	}
-	want := []map[int32]float64{{int32(stats.AttackPower): 30}, {int32(stats.RangedAttackPower): 30}}
-	if !slices.EqualFunc(listed, want, maps.Equal) {
+	want := []stats.Stats{{stats.AttackPower: 30}, {stats.RangedAttackPower: 30}}
+	if !slices.Equal(listed, want) {
 		t.Errorf("the sheet lists %v, want %v", listed, want)
 	}
 }
@@ -588,7 +646,7 @@ func TestAreaStatsJoinTheStatsAtTheReset(t *testing.T) {
 			HandType: proto.HandType_HandTypeOneHand, WeaponSpeed: 2.6, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: scaling}}
 	}
 	AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{
-		sword(areaSwordID, &proto.ScalingItemProperties{AreaStats: []*proto.AreaStats{{AreaType: proto.AreaType_AreaTypeForestGrassland, Stats: bonus}}}),
+		sword(areaSwordID, &proto.ScalingItemProperties{AreaStats: []*proto.AreaStats{{AreaType: proto.AreaType_AreaTypeForestGrassland, UnitStats: stats.FromProtoMap(bonus).ToUnitStatsProto()}}}),
 		sword(plainSwordID, &proto.ScalingItemProperties{Stats: bonus}),
 	}})
 	weaponTestTalents = func(character *Character) { character.EnableManaBar() }
@@ -629,7 +687,7 @@ func TestAreaStatsJoinTheStatsAtTheReset(t *testing.T) {
 	if got, want := stats.FromUnitStatsProto(sheet.FinalStats), stats.FromUnitStatsProto(plainSheet.FinalStats); got != want {
 		t.Errorf("the sheet's totals in the area %v, want %v, the area stats left out", got.FlatString(), want.FlatString())
 	}
-	if len(sheet.AreaStats) != 1 || sheet.AreaStats[0].AreaType != proto.AreaType_AreaTypeForestGrassland || stats.FromProtoMap(sheet.AreaStats[0].Stats) != stats.FromProtoMap(bonus) {
+	if len(sheet.AreaStats) != 1 || sheet.AreaStats[0].AreaType != proto.AreaType_AreaTypeForestGrassland || stats.FromUnitStatsProto(sheet.AreaStats[0].UnitStats) != stats.FromProtoMap(bonus) {
 		t.Errorf("the sheet lists area stats %v, want the sword's in Forest and Grassland", sheet.AreaStats)
 	}
 
@@ -651,4 +709,28 @@ func TestAreaStatsJoinTheStatsAtTheReset(t *testing.T) {
 	wantReset("in the swap set", swapOnly, withoutBonus)
 	swapOnly.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Swap1, false)
 	wantStats("swapped on from the swap set", swapOnly, withBonus)
+}
+
+// The stat sweep reads each hand's speed off the sheet and drops the steps that take it below 0.
+func TestSheetShowsEachHandsWeaponSpeed(t *testing.T) {
+	for _, hands := range []struct{ mainHand, offHand, ranged int32 }{
+		{WeaponTestSwordID, WeaponTestDaggerID, WeaponTestBowID},
+		{WeaponTestSwordID, 0, 0},
+	} {
+		_, character := NewWeaponTestSim(t, proto.Race_RaceUndead, WeaponTestSlots(hands.mainHand, hands.offHand, hands.ranged), nil, nil)
+		want := map[proto.PseudoStat]float64{proto.PseudoStat_PseudoStatMainHandWeaponSpeed: GetItemByID(hands.mainHand).SwingSpeed}
+		if hands.offHand != 0 {
+			want[proto.PseudoStat_PseudoStatOffHandWeaponSpeed] = GetItemByID(hands.offHand).SwingSpeed
+		}
+		if hands.ranged != 0 {
+			want[proto.PseudoStat_PseudoStatRangedAttacksPerSecond] = 1 / GetItemByID(hands.ranged).SwingSpeed
+		}
+		pseudoStats := character.GetPseudoStatsProto()
+		for _, hand := range weaponHands {
+			pseudoStat := proto.PseudoStat(hand.speed.PseudoStatIdx())
+			if !WithinToleranceFloat64(want[pseudoStat], pseudoStats[pseudoStat], 1e-9) {
+				t.Errorf("%+v: %s %v, want %v", hands, pseudoStat, pseudoStats[pseudoStat], want[pseudoStat])
+			}
+		}
+	}
 }

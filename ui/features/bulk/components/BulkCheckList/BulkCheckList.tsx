@@ -1,4 +1,5 @@
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
+import clsx from 'clsx';
 import { type ReactNode, useId } from 'react';
 
 import type { SavedRef } from '../../model/builds/saved_refs';
@@ -26,6 +27,8 @@ export interface BulkCheckListProps {
 	presets: readonly BulkCheckRow[];
 	saved: readonly BulkCheckRow[];
 	onCheckedChange: (ref: SavedRef, checked: boolean) => void;
+	/** Each heading's rows read across, in as many columns as the list's width holds. */
+	columns?: boolean;
 	testIds: { list: string; row: string; current?: string };
 }
 
@@ -80,13 +83,17 @@ const CheckRow = ({ id, label, summary, tooltip, checked, duplicate = false, dup
 	</>
 );
 
-export const BulkCheckList = ({ strings, current, presets, saved, onCheckedChange, testIds }: BulkCheckListProps) => {
+export const BulkCheckList = ({ strings, current, presets, saved, onCheckedChange, columns = false, testIds }: BulkCheckListProps) => {
 	const idPrefix = useId();
 	// A labelled group per heading, so two rows of one name under two headings read apart.
 	const group = (key: string, heading: string, rows: readonly BulkCheckRow[]) =>
 		rows.length > 0 && (
-			<div key={key} role="group" aria-labelledby={`${idPrefix}-${key}`} className="grid gap-1">
-				<h6 id={`${idPrefix}-${key}`} className="mb-0 text-xs text-gray-400">
+			<div
+				key={key}
+				role="group"
+				aria-labelledby={`${idPrefix}-${key}`}
+				className={clsx('grid gap-1', columns && 'grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-x-4')}>
+				<h6 id={`${idPrefix}-${key}`} className="col-span-full mb-0 text-xs text-gray-400">
 					{heading}
 				</h6>
 				{rows.map((row, index) => (

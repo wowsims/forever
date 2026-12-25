@@ -6,13 +6,15 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 )
 
-// Every creature family but Aquatic and Serpentine, which give no mob type, counts as a mob type on a
+// Every creature family but Aquatic, Serpentine, Swine and Winged, which give no mob type, counts as a mob type on a
 // target with none of its own, so a family added to the enum needs its mob type.
 func TestATargetOfAFamilyCountsAsTheFamilysMobType(t *testing.T) {
 	spanning := map[proto.CreatureFamily]bool{
 		proto.CreatureFamily_CreatureFamilyUnknown:    true,
 		proto.CreatureFamily_CreatureFamilyAquatic:    true,
 		proto.CreatureFamily_CreatureFamilySerpentine: true,
+		proto.CreatureFamily_CreatureFamilySwine:      true,
+		proto.CreatureFamily_CreatureFamilyWinged:     true,
 	}
 	for value, name := range proto.CreatureFamily_name {
 		family := proto.CreatureFamily(value)
@@ -38,5 +40,25 @@ func TestAFireElementalTakesTheBonusesAgainstElementals(t *testing.T) {
 	}
 	if got := fw.AttackTables[target.UnitIndex].DamageDealtMultiplier; !WithinToleranceFloat64(1.05, got, 0.0001) {
 		t.Errorf("Elemental Insight deals x%0.4f to a Fire Elemental with no mob type, want x1.05", got)
+	}
+}
+
+func TestAMountedTargetTakesTheBonusesThatNameIt(t *testing.T) {
+	giants := []proto.MobType{proto.MobType_MobTypeGiant}
+	namesMounted := &VersusBonus{MobTypes: giants, Mounted: true, Multiplier: 2}
+	namesGiants := &VersusBonus{MobTypes: giants, Multiplier: 2}
+	for _, c := range []struct {
+		name   string
+		target *proto.Target
+		bonus  *VersusBonus
+		want   float64
+	}{
+		{"mounted Humanoid", &proto.Target{MobType: proto.MobType_MobTypeHumanoid, Mounted: true}, namesMounted, 2},
+		{"Humanoid on foot", &proto.Target{MobType: proto.MobType_MobTypeHumanoid}, namesMounted, 1},
+		{"mounted Humanoid, no mounted bonus", &proto.Target{MobType: proto.MobType_MobTypeHumanoid, Mounted: true}, namesGiants, 1},
+	} {
+		if got := c.bonus.Against(&NewTarget(c.target, 0).Unit); got != c.want {
+			t.Errorf("%s: x%v, want x%v", c.name, got, c.want)
+		}
 	}
 }

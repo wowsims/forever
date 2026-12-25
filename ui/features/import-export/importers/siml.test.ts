@@ -3,8 +3,9 @@
 import { Player } from '@generated/proto/api';
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { ConsumesSpec, Cooldowns, EquipmentSpec, ItemSpec, Spec } from '@generated/proto/common';
-import { IndividualSimSettings, SimlDiagnostic, SimlParseResult } from '@generated/proto/ui';
+import { BulkSelection, IndividualSimSettings, SimlDiagnostic, SimlParseResult } from '@generated/proto/ui';
 import { SimSettingCategories } from '@sim/constants/sim_settings';
+import { PlayerSpecs } from '@sim/player/specs';
 import { fakeHost } from '@testing/sim/fake_host';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -16,6 +17,10 @@ vi.mock('../siml_client', async importOriginal => ({ ...(await importOriginal<ty
 
 const loadLeftovers = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 vi.mock('@sim/proto/database', () => ({ Database: { loadLeftoversIfNecessary: loadLeftovers } }));
+
+// What applying a selection does to the batch tab is tested on a real player (ui/features/bulk/model/selection.test.ts).
+const applyBulkSelection = vi.hoisted(() => vi.fn());
+vi.mock('@features/bulk/model/selection', () => ({ applyBulkSelection }));
 
 // The key, and what it is filled with, so a test can tell which message was given and about what.
 vi.mock('@i18n/config', () => ({ default: { t: (key: string, values?: object) => (values ? `${key} ${JSON.stringify(values)}` : key) } }));
@@ -36,7 +41,10 @@ const fromProto = vi.fn<(settings: IndividualSimSettings, categories: Array<SimS
 // A page with nothing of its own, so what the importer loads is what the text holds.
 const toProto = () => IndividualSimSettings.create({ player: Player.create() });
 const cooldowns = { getSimpleCooldowns: () => Cooldowns.create(), setSimpleCooldowns: vi.fn() };
-const hostFor = (spec: Spec) => fakeHost({ player: { getSpec: () => spec, ...cooldowns }, toProto, fromProto });
+const hostFor = (spec: Spec) => {
+	const getClass = () => PlayerSpecs.fromProto(spec).classID;
+	return fakeHost({ player: { getSpec: () => spec, getClass, ...cooldowns }, toProto, fromProto });
+};
 const hunter = hostFor(Spec.SpecHunter);
 
 const loaded = () => {
@@ -70,7 +78,47 @@ beforeEach(() => {
 	toasts.length = 0;
 	fromProto.mockClear();
 	loadLeftovers.mockClear();
+	applyBulkSelection.mockClear();
+	cooldowns.setSimpleCooldowns.mockClear();
 	parseSiml.mockReset();
+});
+
+describe('a batch: section', () => {
+	const selection = BulkSelection.fromJson({ drops: { sources: ['drop:2017:10440'] }, combinations: { items: [{ id: 21670 }] } });
+	const readsBatch = (player: Partial<Player>, categories: string[]) =>
+		parseSiml.mockResolvedValue(
+			SimlParseResult.create({
+				settings: IndividualSimSettings.create({ player: Player.create(player), batch: selection }),
+				categories,
+				spec: Spec.SpecHunter,
+			}),
+		);
+
+	it("applies the batch of a file that holds only the batch, loads the picks' leftover items, and loads nothing else", async () => {
+		readsBatch({}, ['b']);
+		await SIML_IMPORTER.onImport(hunter, 'the text');
+		expect(loaded().categories).toEqual([SimSettingCategories.Batch]);
+		expect(applyBulkSelection).toHaveBeenCalledWith(hunter.player, selection);
+		expect(loadLeftovers).toHaveBeenCalledTimes(1);
+		expect(loadLeftovers.mock.calls[0][0].items).toEqual(selection.combinations!.items);
+	});
+
+	it('loads the other categories of a file and applies its batch', async () => {
+		readsBatch({ rotation }, ['r', 'b']);
+		await SIML_IMPORTER.onImport(hunter, 'the text');
+		const { settings, categories } = loaded();
+		expect(categories).toEqual([SimSettingCategories.Rotation, SimSettingCategories.Batch]);
+		expect(settings.batch).toEqual(selection);
+		expect(applyBulkSelection).toHaveBeenCalledWith(hunter.player, selection);
+	});
+
+	it('sets the cooldowns of a file of cooldowns and the batch, and loads nothing else', async () => {
+		readsBatch({ cooldowns: Cooldowns.create({ hpPercentForDefensives: 0.4 }) }, ['r', 'b']);
+		await SIML_IMPORTER.onImport(hunter, 'the text');
+		expect(loaded().categories).toEqual([SimSettingCategories.Batch]);
+		expect(cooldowns.setSimpleCooldowns).toHaveBeenCalledTimes(1);
+		expect(applyBulkSelection).toHaveBeenCalledWith(hunter.player, selection);
+	});
 });
 
 describe('a rotation', () => {
@@ -182,6 +230,12 @@ describe('a gear planner', () => {
 		expect(fromProto).not.toHaveBeenCalled();
 	});
 
+	it('refuses a file holding only the batch, as it has no batch tab', async () => {
+		reads({}, ['b'], Spec.SpecUnknown);
+		await expect(SIML_IMPORTER.onImport(planner, 'the text')).rejects.toThrow('import.siml.error_nothing_here');
+		expect(fromProto).not.toHaveBeenCalled();
+	});
+
 	it('imports a file holding the encounter and more', async () => {
 		readsEncounter('t');
 		await SIML_IMPORTER.onImport(planner, 'the text');
@@ -207,10 +261,22 @@ describe('what the importer refuses or warns of', () => {
 		expect(fromProto).not.toHaveBeenCalled();
 	});
 
-	it("warns that the text is for another spec than the page's, and imports it", async () => {
+	it("refuses text for another class than the page's", async () => {
 		readsRotation();
+		await expect(SIML_IMPORTER.onImport(hostFor(Spec.SpecDpsWarrior), 'the text')).rejects.toThrow('import.errors.wrong_class');
+		expect(fromProto).not.toHaveBeenCalled();
+	});
+
+	it('loads the encounter of another class', async () => {
+		reads({}, ['e'], Spec.SpecHunter);
 		await SIML_IMPORTER.onImport(hostFor(Spec.SpecDpsWarrior), 'the text');
-		expect(toasts).toEqual([{ variant: 'warning', body: 'import.siml.warning_spec {"file":"hunter","page":"dps_warrior"}', delay: 8000 }]);
+		expect(loaded().categories).toEqual([SimSettingCategories.Encounter]);
+	});
+
+	it("warns that the text is for another spec of the page's class, and imports it", async () => {
+		reads({ rotation }, ['r'], Spec.SpecProtectionWarrior);
+		await SIML_IMPORTER.onImport(hostFor(Spec.SpecDpsWarrior), 'the text');
+		expect(toasts).toEqual([{ variant: 'warning', body: 'import.siml.warning_spec {"file":"protection_warrior","page":"dps_warrior"}', delay: 8000 }]);
 		expect(loaded().categories).toEqual([SimSettingCategories.Rotation]);
 	});
 

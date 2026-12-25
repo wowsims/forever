@@ -28,7 +28,7 @@ export const LandingHeader = () => {
 	);
 
 	return (
-		<header className="sticky top-0 z-header border-b border-solid border-white/8 bg-background/90">
+		<header className="ui-landing-header sticky top-0 z-header border-b border-solid border-white/8 bg-background/90">
 			<div className="ui-landing-container flex py-4">
 				<nav className="relative flex w-full flex-wrap items-center justify-between md:justify-start">
 					<div className="order-0 flex max-md:w-full max-md:items-center max-md:justify-between">

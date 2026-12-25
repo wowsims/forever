@@ -1,6 +1,7 @@
 import { Class } from '@generated/proto/common';
 
 import type { PriestSpecs } from '../../proto/spec_types';
+import { wowheadIconUrl } from '../../proto/wowhead';
 import { IconSize, PlayerClass } from '../player_class';
 import { PlayerSpec } from '../player_spec';
 import { DpsPriest, HealerPriest } from '../specs/priest';
@@ -29,7 +30,7 @@ export class Priest extends PlayerClass<Class.ClassPriest> {
 	readonly rangedWeaponTypes = Priest.rangedWeaponTypes;
 
 	static getIcon = (size: IconSize): string => {
-		return `https://wow.zamimg.com/images/wow/icons/${size}/spell_shadow_shadowwordpain.jpg`;
+		return wowheadIconUrl('classicon_priest', size);
 	};
 
 	getIcon = (size: IconSize): string => {

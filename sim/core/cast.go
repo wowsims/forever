@@ -3,8 +3,6 @@ package core
 import (
 	"fmt"
 	"time"
-
-	"github.com/wowsims/forever/sim/core/proto"
 )
 
 // A cast corresponds to any action which activates the GCD. Note that a cast can also be instant, i.e.
@@ -22,7 +20,7 @@ type Hardcast struct {
 	CanMove     bool
 	IsChanneled bool
 	Pushback    bool
-	ResetsSwing bool // The melee swing waits out the cast, then starts a full swing when it completes.
+	ResetsSwing bool // The melee swing waits out the cast and restarts when it completes.
 	CastTime    time.Duration
 	start       time.Duration // When the cast began; a hit before then does not push it back.
 	spell       *Spell        // The spell being cast, whose cooldowns start when it lands.
@@ -108,8 +106,9 @@ type CastSuccessFunc func(*Simulation, *Unit) bool
 
 func (spell *Spell) castFailureHelper(sim *Simulation, message string, vals ...any) bool {
 	if sim.CurrentTime < 0 && spell.Unit.Rotation != nil {
-		spell.Unit.Rotation.ValidationMessage(proto.LogLevel_Warning, spell.ActionID.String()+" failed to cast: "+message, vals)
-	} else if sim.Log != nil && !spell.Flags.Matches(SpellFlagNoLogs) {
+		spell.Unit.Rotation.warnOnLastPrepullAction(spell.ActionID.String()+" failed to cast "+(-sim.CurrentTime).String()+" before the pull: "+message, vals...)
+	}
+	if sim.Log != nil && !spell.Flags.Matches(SpellFlagNoLogs) {
 		spell.Unit.Log(sim, fmt.Sprintf(spell.ActionID.String()+" failed to cast: "+message, vals...))
 	}
 
@@ -130,7 +129,7 @@ func (spell *Spell) makeCastFunc(config CastConfig) CastSuccessFunc {
 		}
 
 		if spell.Unit.Hardcast.ResetsSwing {
-			spell.Unit.AutoAttacks.StopMeleeUntil(sim, sim.CurrentTime)
+			spell.Unit.AutoAttacks.restartMeleeSwings(sim)
 		}
 
 		if spell.Cost != nil {
@@ -211,25 +210,25 @@ func (spell *Spell) makeCastFunc(config CastConfig) CastSuccessFunc {
 		if config.CD.Timer != nil {
 			// By panicking if spell is on CD, we force each sim to properly check for their own CDs.
 			if !spell.CD.IsReady(sim) {
-				return spell.castFailureHelper(sim, "still on cooldown for %s, curTime = %s", spell.CD.TimeToReady(sim), sim.CurrentTime)
+				return spell.castFailureHelper(sim, "still on cooldown for %s", spell.CD.TimeToReady(sim))
 			}
 		}
 
 		if config.SharedCD.Timer != nil {
 			// By panicking if spell is on CD, we force each sim to properly check for their own CDs.
 			if !spell.SharedCD.IsReady(sim) {
-				return spell.castFailureHelper(sim, "still on shared cooldown for %s, curTime = %s", spell.SharedCD.TimeToReady(sim), sim.CurrentTime)
+				return spell.castFailureHelper(sim, "still on shared cooldown for %s", spell.SharedCD.TimeToReady(sim))
 			}
 		}
 
 		// By panicking if spell is on CD, we force each sim to properly check for their own CDs.
 		if spell.CurCast.GCD > 0 && !spell.Unit.GCD.IsReady(sim) {
-			return spell.castFailureHelper(sim, "GCD on cooldown for %s, curTime = %s", spell.Unit.GCD.TimeToReady(sim), sim.CurrentTime)
+			return spell.castFailureHelper(sim, "GCD on cooldown for %s", spell.Unit.GCD.TimeToReady(sim))
 		}
 
 		if spell.Unit.hardcastRuns(sim) {
 			hc := &spell.Unit.Hardcast
-			return spell.castFailureHelper(sim, "casting/channeling %v for %s, curTime = %s", hc.ActionID, hc.Expires-sim.CurrentTime, sim.CurrentTime)
+			return spell.castFailureHelper(sim, "casting/channeling %v for %s", hc.ActionID, hc.Expires-sim.CurrentTime)
 		}
 
 		if (spell.Flags&SpellFlagCanCastWhileMoving == 0) && (spell.CurCast.CastTime > 0) && spell.Unit.Moving {
@@ -292,7 +291,10 @@ func (spell *Spell) makeCastFunc(config CastConfig) CastSuccessFunc {
 			return true
 		}
 
-		// An instant cast leaves the swing timer running (EV-0037).
+		if spell.Flags.Matches(SpellFlagInstantResetsSwing) {
+			spell.Unit.AutoAttacks.restartMeleeSwings(sim)
+		}
+
 		if sim.Log != nil && !spell.Flags.Matches(SpellFlagNoLogs) {
 			spell.Unit.Log(sim, "Casting %s (Cost = %0.03f, Cast Time = %s, GCD = %s, Effective Time = %s)%s",
 				spell.ActionID, max(0, spell.CurCast.Cost), spell.CurCast.CastTime, max(0, spell.CurCast.GCDTime()), spell.CurCast.EffectiveTime(), spell.aplEntrySuffix())
@@ -370,14 +372,14 @@ func (spell *Spell) makeCastFuncSimple() CastSuccessFunc {
 		if spell.CD.Timer != nil {
 			// By panicking if spell is on CD, we force each sim to properly check for their own CDs.
 			if !spell.CD.IsReady(sim) {
-				return spell.castFailureHelper(sim, "still on cooldown for %s, curTime = %s", spell.CD.TimeToReady(sim), sim.CurrentTime)
+				return spell.castFailureHelper(sim, "still on cooldown for %s", spell.CD.TimeToReady(sim))
 			}
 		}
 
 		if spell.SharedCD.Timer != nil {
 			// By panicking if spell is on CD, we force each sim to properly check for their own CDs.
 			if !spell.SharedCD.IsReady(sim) {
-				return spell.castFailureHelper(sim, "still on shared cooldown for %s, curTime = %s", spell.SharedCD.TimeToReady(sim), sim.CurrentTime)
+				return spell.castFailureHelper(sim, "still on shared cooldown for %s", spell.SharedCD.TimeToReady(sim))
 			}
 		}
 
@@ -387,6 +389,10 @@ func (spell *Spell) makeCastFuncSimple() CastSuccessFunc {
 
 		if unshift {
 			spell.Unit.AutoUnshift(sim)
+		}
+
+		if spell.Flags.Matches(SpellFlagInstantResetsSwing) {
+			spell.Unit.AutoAttacks.restartMeleeSwings(sim)
 		}
 
 		if sim.Log != nil && !spell.Flags.Matches(SpellFlagNoLogs) {

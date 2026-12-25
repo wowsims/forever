@@ -1229,3 +1229,72 @@ func TestStatWeightsMeasureTheNextFeralSkillPointsWithOlderArrays(t *testing.T) 
 	}
 	t.Fatal("Feral skill request missing")
 }
+
+func TestStatWeightsSolveARangedWeaponsSpeedTerms(t *testing.T) {
+	const bow = 900011
+	const speed0, dps0 = 3.0, 30.0
+	const a, b, k = 2.0, 0.15, 90.0
+	dpsStat := stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatRangedDps)
+	averageHitStat := stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatRangedAverageHit)
+	speedStat := stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatRangedAttacksPerSecond)
+	items := make([]*proto.ItemSpec, len(proto.ItemSlot_name))
+	for slot := range items {
+		items[slot] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotRanged].Id = bow
+	requests := buildStatWeightRequests(&proto.StatWeightsRequest{
+		Player: &proto.Player{
+			Equipment: &proto.EquipmentSpec{Items: items},
+			Database: &proto.SimDatabase{Items: []*proto.SimItem{{
+				Id: bow, Type: proto.ItemType_ItemTypeRanged, RangedWeaponType: proto.RangedWeaponType_RangedWeaponTypeBow, WeaponSpeed: speed0,
+				ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {WeaponDamageMin: 80, WeaponDamageMax: 100}},
+			}}},
+		},
+		Encounter:          &proto.Encounter{},
+		SimOptions:         &proto.SimOptions{Iterations: 10, RandomSeed: 1},
+		StatsToWeigh:       []proto.Stat{proto.Stat_StatAgility},
+		PseudoStatsToWeigh: []proto.PseudoStat{proto.PseudoStat_PseudoStatRangedDps, proto.PseudoStat_PseudoStatRangedAverageHit, proto.PseudoStat_PseudoStatRangedAttacksPerSecond},
+		EpReferenceStat:    proto.Stat_StatAgility,
+		HpsReferenceStat:   proto.Stat_StatAgility,
+	})
+
+	// The bow is worth a·DPS + b·DPS·S + k/S, and a point of Agility 1 DPS.
+	worth := func(request *proto.RaidSimRequest) *proto.RaidSimResult {
+		bonus := request.Raid.Parties[0].Players[0].BonusStats
+		speed := 1 / (1/speed0 + protoUnitStat(bonus, speedStat))
+		dps := dps0 + protoUnitStat(bonus, dpsStat)
+		return statWeightResult(syntheticBaselineDps + protoUnitStat(bonus, agilityUnitStat) + a*(dps-dps0) + b*(dps*speed-dps0*speed0) + k*(1/speed-1/speed0))
+	}
+	var runs []statWeightStatRuns
+	for _, request := range requests.StatSimRequests {
+		statRuns := statWeightStatRuns{statData: request.StatData, high: worth(request.RequestHigh)}
+		if request.RequestLow != nil {
+			statRuns.low = worth(request.RequestLow)
+		}
+		runs = append(runs, statRuns)
+	}
+	result := computeStatWeights(pairedStatWeightCalc(requests, statWeightResult(syntheticBaselineDps), runs))
+	for _, c := range []struct {
+		name string
+		stat stats.UnitStat
+		want float64
+	}{{"DPS", dpsStat, a}, {"average hit", averageHitStat, b}, {"attacks per second", speedStat, k}} {
+		if got := protoUnitStat(result.Dps.EpValues, c.stat); math.Abs(got-c.want) > 1e-6 {
+			t.Errorf("ranged %s EP = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+// A caller of the API can leave out the stats at the end of the bonus stats.
+func TestStatWeightsTakeBonusStatsThatEndEarly(t *testing.T) {
+	requests := buildStatWeightRequests(&proto.StatWeightsRequest{
+		Player:          &proto.Player{BonusStats: &proto.UnitStats{Stats: []float64{1}}},
+		Encounter:       &proto.Encounter{},
+		SimOptions:      &proto.SimOptions{Iterations: 10, RandomSeed: 1},
+		StatsToWeigh:    []proto.Stat{proto.Stat_StatAttackPower},
+		EpReferenceStat: proto.Stat_StatAttackPower,
+	})
+	if requests.Error != nil || len(requests.StatSimRequests) == 0 {
+		t.Errorf("error %v and %d requests, want a request for Attack Power", requests.Error, len(requests.StatSimRequests))
+	}
+}

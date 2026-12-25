@@ -1,5 +1,7 @@
 # R-0056: A druid's form attacks roll chance-on-hit weapon procs as any other melee hit does
 
+Replaced by: R-0064
+
 - Skill: wowsims-procs
 - Code: `sim/core/aura_helpers.go`, `canProcFrom`, which treats a druid in a form like any other unit; Flame Wrath's
   `shared.DamageProcExtras[11809]` in `sim/common/forever/items_weapons.go`

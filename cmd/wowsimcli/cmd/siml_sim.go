@@ -20,6 +20,7 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
+	"github.com/wowsims/forever/sim/errorreport"
 	"github.com/wowsims/forever/sim/siml"
 )
 
@@ -332,6 +333,7 @@ func simAPL(ctx context.Context, base *proto.RaidSimRequest, folder string, rota
 		return nil, err
 	}
 	if simRes.Error != nil {
+		errorreport.SimError(simRes.Error, makeRequest(req.Iterations))
 		return nil, fmt.Errorf("the sim cannot run %s: %s", folder, simError(simRes.Error))
 	}
 	out := &simResult{

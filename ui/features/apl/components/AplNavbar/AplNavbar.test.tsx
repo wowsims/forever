@@ -1,5 +1,6 @@
 import { Tabs } from '@base-ui/react/tabs';
 import { FakeIntersectionObserver } from '@testing/apl/dom';
+import { stubMatchMedia } from '@testing/media';
 import { render } from '@testing-library/react';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -66,21 +67,14 @@ describe('AplNavbar', () => {
 	});
 
 	it('re-measures the header and rebuilds the observer when the lg breakpoint changes', () => {
-		const listeners = new Set<() => void>();
-		const query = {
-			matches: false,
-			addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
-			removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
-		};
-		vi.stubGlobal('matchMedia', () => query);
+		const media = stubMatchMedia(false);
 		Object.defineProperty(header, 'offsetHeight', { value: 65, configurable: true });
 
 		mount();
 		expect(FakeIntersectionObserver.instances[0].options).toMatchObject({ rootMargin: '-66px 0px 0px 0px' });
 
 		Object.defineProperty(header, 'offsetHeight', { value: 63, configurable: true });
-		query.matches = true;
-		act(() => listeners.forEach(listener => listener()));
+		act(() => media.set(true));
 
 		expect(FakeIntersectionObserver.instances).toHaveLength(2);
 		expect(FakeIntersectionObserver.instances[1].options).toMatchObject({ rootMargin: '-64px 0px 0px 0px' });

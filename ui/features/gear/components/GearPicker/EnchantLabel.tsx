@@ -5,6 +5,7 @@ import { GameAnchor } from '@ui-kit/GameAnchor';
 import { useMemo } from 'react';
 
 import { useEnchantDescription } from '../../hooks/useEnchantDescription';
+import { enchantActionId } from '../../model/item_data';
 
 export interface EnchantLabelProps {
 	className: string;
@@ -17,10 +18,8 @@ export interface EnchantLabelProps {
 export const EnchantLabel = ({ className, testId, enchant, onActivate, tooltipId }: EnchantLabelProps) => {
 	const description = useEnchantDescription(enchant);
 
-	const actionId = useMemo(
-		() => (enchant ? (enchant.spellId ? ActionId.fromSpellId(enchant.spellId) : ActionId.fromItemId(enchant.itemId)) : undefined),
-		[enchant],
-	);
+	// The page the icon beside it opens, not the spell the enchant grants.
+	const actionId = useMemo(() => (enchant ? enchantActionId(enchant) : undefined), [enchant]);
 
 	const tooltip = useMemo(() => (enchant ? enchantTooltipAnchor(enchant) : {}), [enchant]);
 

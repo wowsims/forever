@@ -11,6 +11,7 @@ const meta = {
 	args: {
 		builds: [makePresetBuild('Pre-Raid'), makePresetBuild('Phase 1'), makePresetBuild('Phase 2')],
 		active: [false, true, false],
+		collapsible: { expanded: true, onToggle: fn() },
 		ready: true,
 		phases: [],
 		phase: 1,
@@ -43,3 +44,5 @@ export const Loading: Story = { args: { ready: false, active: null } };
 export const GroupedByPhase: Story = {
 	args: { builds: makePhasedPresetBuilds(), active: [true, false, false], phases: [1, 2], phase: 1 },
 };
+
+export const Collapsed: Story = { args: { collapsible: { expanded: false, onToggle: fn() } } };

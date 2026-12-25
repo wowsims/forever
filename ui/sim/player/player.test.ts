@@ -5,18 +5,23 @@ import {
 	ActionID as ActionIdProto,
 	AreaType,
 	ConsumesSpec,
+	CreatureFamily,
 	HandType,
 	ItemRandomSuffix,
 	ItemSlot,
+	MobType,
 	PseudoStat,
 	ScalingItemProperties,
 	Stat,
+	Target,
 	TristateEffect,
+	UnitStats,
 	WeaponSkill,
 	WeaponSkillValue,
 	WeaponType,
 } from '@generated/proto/common';
-import { UIItem as Item } from '@generated/proto/ui';
+import { UIDatabase, UIItem as Item } from '@generated/proto/ui';
+import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import * as Mechanics from '../constants/mechanics';
@@ -25,9 +30,13 @@ import { EquippedItem } from '../proto/equipped_item';
 import { Gear } from '../proto/gear';
 import { Stats } from '../proto/stats';
 import { adjustImbues, adjustSwapImbues, getTalentTreePoints } from '../proto/utils';
+import { createSimStore, type EncounterSlice, patchSlice } from '../state/sim_store';
+import { subscribePlayerField } from '../state/subscriptions';
 import { playerTalentStringToProto } from '../talents/factory';
 import { Player, UnitMetadata } from './player';
 import { PlayerSpecs } from './specs';
+
+vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
 // getDebuffStats reads nothing but the raid's debuffs, so the method is called against that one
 // dependency.
@@ -183,6 +192,31 @@ describe('Player.getBestRandomSuffix', () => {
 
 	it('has none for an item without suffixes', () => {
 		expect(bestOf({}).id).toBeUndefined();
+	});
+});
+
+describe('Player.setEpWeights', () => {
+	// Two suffixes, one worth Stamina and one worth Strength, on an item whose random property points are 10000.
+	const allocation = (stat: Stat) => Object.assign(new Array<number>(Stat.StatStamina + Stat.StatStrength + 40).fill(0), { [stat]: 10000 });
+	const STAMINA_SUFFIX = ItemRandomSuffix.create({ id: 1, unitStats: UnitStats.create({ stats: allocation(Stat.StatStamina) }) });
+	const STRENGTH_SUFFIX = ItemRandomSuffix.create({ id: 2, unitStats: UnitStats.create({ stats: allocation(Stat.StatStrength) }) });
+	const suffixItem = Item.create({
+		id: 5,
+		randomSuffixOptions: [STAMINA_SUFFIX.id, STRENGTH_SUFFIX.id],
+		scalingOptions: { 0: ScalingItemProperties.create({ randPropPoints: 10000 }) },
+	});
+
+	it('rates a suffix at the new weights for a subscriber told of the change', async () => {
+		serveDatabase(UIDatabase.create({ randomSuffixes: [STAMINA_SUFFIX, STRENGTH_SUFFIX] }));
+		const { player } = await makeIndividualSim();
+		player.setEpWeights(Stats.fromMap({ [Stat.StatStamina]: 1 }));
+		expect(player.getBestRandomSuffix(suffixItem)?.id).toBe(STAMINA_SUFFIX.id);
+
+		let seen: number | undefined;
+		subscribePlayerField(player, 'epWeights')(() => (seen = player.getBestRandomSuffix(suffixItem)?.id));
+		player.setEpWeights(Stats.fromMap({ [Stat.StatStrength]: 1 }));
+
+		expect(seen).toBe(STRENGTH_SUFFIX.id);
 	});
 });
 
@@ -419,28 +453,67 @@ describe('UnitMetadata ranks', () => {
 });
 
 describe('Player.computeItemEP', () => {
-	it("prices an item at the stats it adds everywhere, those it adds in the encounter's area left out", () => {
-		const rune = Item.create({
+	describe('versus stats', () => {
+		const attackPower = (amount: number) => Stats.fromMap({ [Stat.StatAttackPower]: amount }).toProto();
+		const ring = Item.create({
 			id: 90010,
 			scalingOptions: {
 				0: {
-					ilvl: 60,
-					randPropPoints: 0,
-					weaponDamageMin: 0,
-					weaponDamageMax: 0,
 					stats: { [Stat.StatAttackPower]: 15 },
-					areaStats: [{ areaType: AreaType.AreaTypeForestGrassland, stats: { [Stat.StatAttackPower]: 29 } }],
+					areaStats: [
+						{ areaType: AreaType.AreaTypeForestGrassland, unitStats: attackPower(29) },
+						{ areaType: AreaType.AreaTypeNight, unitStats: attackPower(7) },
+					],
+					mobTypeStats: [
+						{ mobTypes: [MobType.MobTypeUndead], unitStats: attackPower(81) },
+						{ mobTypes: [MobType.MobTypeDemon], unitStats: attackPower(60) },
+					],
 				},
 			},
 		});
-		const player = {
-			sim: { encounter: { getAreaTypes: () => [AreaType.AreaTypeForestGrassland] } },
-			itemEPCache: Array.from({ length: ItemSlot.ItemSlotRanged + 1 }, () => new Map<string, number>()),
-			getEpWeights: () => Stats.fromMap({ [Stat.StatAttackPower]: 1 }),
-			getEpChannels: () => [],
+		const undead = Target.create({ mobType: MobType.MobTypeUndead });
+		const demon = Target.create({ mobType: MobType.MobTypeDemon });
+		const beast = Target.create({ mobType: MobType.MobTypeBeast });
+		const satyr = Target.create({ creatureFamily: CreatureFamily.CreatureFamilySatyr });
+
+		const setup = (weight = 1) => {
+			const store = createSimStore();
+			const player = Object.assign(Object.create(Player.prototype), {
+				sim: { store },
+				itemEPCache: Array.from({ length: ItemSlot.ItemSlotRanged + 1 }, () => new Map<string, number>()),
+				getEpWeights: () => Stats.fromMap({ [Stat.StatAttackPower]: weight }),
+				getEpChannels: () => [],
+			}) as Player<any>;
+			return (encounter: Partial<EncounterSlice>) => {
+				patchSlice(store, 'encounter', { targets: [], areaTypes: [], timeOfDay: AreaType.AreaTypeDay, ...encounter });
+				return player.computeItemEP(ring, ItemSlot.ItemSlotFinger1);
+			};
 		};
 
-		expect(Player.prototype.computeItemEP.call(player as unknown as Player<any>, rune, ItemSlot.ItemSlotFinger1)).toBe(15);
+		it.each<[string, Partial<EncounterSlice>, number]>([
+			['nothing the item names', { targets: [beast] }, 15],
+			['a target whose family gives the mob type', { targets: [satyr] }, 15 + 60],
+			['one matching target of two, in full', { targets: [beast, undead] }, 15 + 81],
+			['targets of both mob types, at the better one', { targets: [demon, undead] }, 15 + 81],
+			[
+				'the terrain, the time of day and a target together',
+				{ targets: [undead], areaTypes: [AreaType.AreaTypeForestGrassland], timeOfDay: AreaType.AreaTypeNight },
+				15 + 29 + 7 + 81,
+			],
+		])('prices %s', (_name, encounter, ep) => {
+			expect(setup()(encounter)).toBe(ep);
+		});
+
+		it('counts the stats against a matching mob type at a negative weight too', () => {
+			expect(setup(-1)({ targets: [undead] })).toBe(-96);
+		});
+
+		it('prices the item again after the encounter changes', () => {
+			const epIn = setup();
+			expect(epIn({ targets: [undead] })).toBe(96);
+			expect(epIn({ targets: [beast] })).toBe(15);
+			expect(epIn({ areaTypes: [AreaType.AreaTypeForestGrassland] })).toBe(44);
+		});
 	});
 
 	it('prices a random suffix item with its best suffix, the one it equips with', () => {

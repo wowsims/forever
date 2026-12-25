@@ -2,10 +2,12 @@ package dbc
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/tools/database/overrides"
 )
 
 func TestItemEffectTypesReadEveryEffectAndItsTriggerChain(t *testing.T) {
@@ -74,6 +76,94 @@ func TestItemEffectTypesReadEveryEffectAndItsTriggerChain(t *testing.T) {
 	}
 }
 
+func TestItemEffectStatsCollectEveryFriendlyStatTheEffectsReach(t *testing.T) {
+	const (
+		forestGroup = 9161
+		caster      = int(dbcenums.TARGET_UNIT_CASTER)
+		enemy       = int(dbcenums.TARGET_UNIT_TARGET_ENEMY)
+
+		foldedEquip, procBuff, areaEquip, useSpell, stackReward, removedAura, periodicDebuff, descRef = 9000001, 9000002, 9000003, 9000004, 9000005, 9000006, 9000007, 9000008
+		itemID                                                                                        = 9100001
+	)
+
+	previous := dbcInstance
+	dbcInstance = NewDBC()
+	t.Cleanup(func() { dbcInstance = previous })
+
+	aura := func(aura dbcenums.EffectAuraType, misc int, value float64, target int) SpellEffect {
+		return SpellEffect{EffectType: dbcenums.E_APPLY_AURA, EffectAura: aura, EffectMiscValues: []int{misc, 0}, EffectBasePoints: value, ImplicitTargets: []int{target, 0}}
+	}
+	trigger := func(effect SpellEffect, triggered int) SpellEffect {
+		effect.EffectTriggerSpell = triggered
+		return effect
+	}
+	dbcInstance.Spells = map[int]Spell{
+		foldedEquip:    {ID: foldedEquip},
+		procBuff:       {ID: procBuff},
+		areaEquip:      {ID: areaEquip, RequiredAreasID: forestGroup},
+		useSpell:       {ID: useSpell, Description: "Grants $9000008s1 defense."},
+		stackReward:    {ID: stackReward},
+		removedAura:    {ID: removedAura},
+		periodicDebuff: {ID: periodicDebuff},
+		descRef:        {ID: descRef},
+	}
+	partyIntellect := aura(dbcenums.A_MOD_STAT, 3, 8, caster)
+	partyIntellect.EffectType = dbcenums.E_APPLY_AREA_AURA_PARTY
+	periodic := trigger(aura(dbcenums.A_PERIODIC_TRIGGER_SPELL, 0, 0, caster), periodicDebuff)
+	periodic.EffectAuraPeriod = 10000
+	removal := trigger(aura(dbcenums.A_NONE, 0, 0, caster), removedAura)
+	removal.EffectType = dbcenums.E_REMOVE_AURA
+	dbcInstance.SpellEffects = map[int]map[int]SpellEffect{
+		foldedEquip: {
+			0: aura(dbcenums.A_MOD_STAT, 1, 10, caster),
+			1: trigger(aura(dbcenums.A_PROC_TRIGGER_SPELL, 0, 0, caster), procBuff),
+		},
+		procBuff:  {0: aura(dbcenums.A_MOD_STAT, 0, 20, caster)},
+		areaEquip: {0: aura(dbcenums.A_MOD_STAT, 4, 5, caster)},
+		useSpell: {
+			0: partyIntellect,
+			1: aura(dbcenums.A_MOD_RANGED_ATTACK_POWER, 0, 40, enemy),
+			2: aura(dbcenums.A_MOD_ATTACK_POWER, 0, -30, caster),
+			3: trigger(aura(dbcenums.A_TRIGGER_SPELL_ON_STACK_AMOUNT, 30, 0, caster), stackReward),
+			4: removal,
+			5: periodic,
+		},
+		stackReward:    {0: aura(dbcenums.A_MOD_HEALTH_REGEN_IN_COMBAT, 0, 4, caster)},
+		removedAura:    {0: aura(dbcenums.A_MOD_STAT, 2, 10, caster)},
+		periodicDebuff: {0: aura(dbcenums.A_MOD_POWER_REGEN, 0, 5, enemy)},
+		descRef:        {0: aura(dbcenums.A_MOD_SKILL, SkillLineDefense, 3, caster)},
+	}
+	dbcInstance.indexSpellEffects()
+	dbcInstance.ItemEffectsByParentID = map[int][]ItemEffect{itemID: {
+		{SpellID: foldedEquip, TriggerType: ITEM_SPELLTRIGGER_ON_EQUIP},
+		{SpellID: areaEquip, TriggerType: ITEM_SPELLTRIGGER_ON_EQUIP},
+		{SpellID: useSpell, TriggerType: ITEM_SPELLTRIGGER_ON_USE},
+	}}
+
+	got := ItemEffectStats(&proto.UIItem{Id: itemID})
+	want := []proto.Stat{proto.Stat_StatStrength, proto.Stat_StatIntellect, proto.Stat_StatSpirit, proto.Stat_StatDefenseRating, proto.Stat_StatHP5}
+	if !slices.Equal(got, want) {
+		t.Errorf("effect stats = %v, want %v", got, want)
+	}
+
+	const handAura = 9000009
+	dbcInstance.Spells[handAura] = Spell{ID: handAura}
+	dbcInstance.SpellEffects[handAura] = map[int]SpellEffect{0: aura(dbcenums.A_MOD_STAT, 2, 6, caster)}
+	dbcInstance.indexSpellEffects()
+	t.Cleanup(func() { delete(overrides.EffectStatAuras, itemID) })
+	overrides.EffectStatAuras[itemID] = handAura
+	if got := ItemEffectStats(&proto.UIItem{Id: itemID}); !slices.Contains(got, proto.Stat_StatStamina) {
+		t.Errorf("effect stats = %v, want the stamina of the item's hand-linked aura", got)
+	}
+	overrides.EffectStatAuras[itemID] = procBuff
+	defer func() {
+		if r, _ := recover().(string); !strings.Contains(r, "is stale") {
+			t.Errorf("an entry the item's spells reach stops the run with %q, want it called stale", r)
+		}
+	}()
+	ItemEffectStats(&proto.UIItem{Id: itemID})
+}
+
 func TestTooltipTargetsReadsTheNamesAfterALead(t *testing.T) {
 	const (
 		undead    = proto.MobType_MobTypeUndead
@@ -100,6 +190,11 @@ func TestTooltipTargetsReadsTheNamesAfterALead(t *testing.T) {
 		},
 		{tooltip: "Attacks against Dwarves are 2 times as likely to activate this effect.", families: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyDwarf}},
 		{tooltip: "Deals 3 times as much damage to Elves.", families: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyElf}},
+		{
+			tooltip:  "Deals 3 times as much damage to Dragonkin and Winged enemies.",
+			mobTypes: []proto.MobType{proto.MobType_MobTypeDragonkin},
+			families: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyWinged},
+		},
 		{tooltip: "Attacks against Undead have a chance to summon a Fire Elemental.", mobTypes: []proto.MobType{undead}},
 		{tooltip: "Deals 40 Fire damage to all enemies. Transforms you into a Furbolg against your will."},
 		{tooltip: "Increases damage against Demonic foes."},

@@ -117,7 +117,8 @@
 			"dwarf": "Dwarf",
 			"dinosaur": "Dinosaur",
 			"serpentine": "Serpentine",
-			"elf": "Elf"
+			"elf": "Elf",
+			"winged": "Winged"
 		},
 		"area_types": {
 			"unknown": "None",
@@ -144,6 +145,8 @@
 			"crafting": "Crafting",
 			"quest": "Quest",
 			"sold_by": "Sold by",
+			"trainer": "Trainer",
+			"trainers": "Trainers",
 			"reputation": "Reputation",
 			"pvp": "PVP",
 			"dungeon": "Dungeon",
@@ -256,7 +259,7 @@
 			"spell_power": "Spell Power",
 			"armor": "Armor",
 			"bonus_armor": "Bonus Armor",
-			"armor_no_mods": "Armor (No Mods)",
+			"armor_no_mods": "Unscaled Armor",
 			"health": "Health",
 			"hp5": "HP5",
 			"mana": "Mana",
@@ -296,6 +299,12 @@
 			"ranged_crit_suppression": "Ranged Crit Suppression",
 			"main_hand_weapon_skill": "Main Hand Weapon Skill",
 			"off_hand_weapon_skill": "Off Hand Weapon Skill",
+			"main_hand_average_hit": "Main Hand Average Hit",
+			"off_hand_average_hit": "Off Hand Average Hit",
+			"ranged_average_hit": "Ranged Average Hit",
+			"main_hand_weapon_speed": "Main Hand Weapon Speed",
+			"off_hand_weapon_speed": "Off Hand Weapon Speed",
+			"ranged_attacks_per_second": "Ranged Attacks per Second",
 			"healing_power": "Healing Power",
 			"spell_damage": "Spell Damage",
 			"arcane_damage": "Arcane Spell Damage",
@@ -499,6 +508,11 @@
 			"message": "A new version of the sim is out. Reload the page to use it.",
 			"reload_button": "Reload"
 		},
+		"worker_crashes": {
+			"title": "The sim keeps crashing",
+			"message": "The sim engine crashed several times on this page. This may come from your computer, such as an unstable processor or too little memory. A lower number for \"{{option}}\" in the options may help."
+		},
+		"missing_page_file": "A part of the sim failed to load. Reload the page to try again.",
 		"crash_modal": {
 			"title": "Extra Crash Information",
 			"header": "Please append the following complete link to the issue you just created. This will simplify debugging the issue."
@@ -637,8 +651,8 @@
 				"compare": "Compare",
 				"add_favorite": "Add to favorites",
 				"remove_favorite": "Remove from favorites",
-				"add_to_batch": "Add to Batch Sim",
-				"remove_from_batch": "Remove from Batch Sim"
+				"add_to_batch": "Add to Combinations",
+				"remove_from_batch": "Remove from Combinations"
 			},
 			"edit_slot": "Edit {{slot}}"
 		},
@@ -671,12 +685,12 @@
 				"chance_vanilla": "In-game validation needed. Currently using a Vanilla proc chance",
 				"chance_tbc": "In-game validation needed. Currently using a TBC proc chance",
 				"chance_observed": "In-game validation needed. Currently using an observed non-final proc chance",
-				"ppm_vanilla_rate": "In-game validation needed. Currently using a Vanilla proc rate of {{rate}} PPM.",
-				"ppm_tbc_rate": "In-game validation needed. Currently using a TBC proc rate of {{rate}} PPM.",
-				"ppm_observed_rate": "In-game validation needed. Currently using an observed non-final rate of {{rate}} PPM.",
-				"chance_vanilla_rate": "In-game validation needed. Currently using a Vanilla proc chance of {{rate}}%.",
-				"chance_tbc_rate": "In-game validation needed. Currently using a TBC proc chance of {{rate}}%.",
-				"chance_observed_rate": "In-game validation needed. Currently using an observed non-final chance of {{rate}}%."
+				"ppm_vanilla_rate": "In-game validation needed. Currently using a Vanilla proc rate of {{rate}} PPM{{factor}}.",
+				"ppm_tbc_rate": "In-game validation needed. Currently using a TBC proc rate of {{rate}} PPM{{factor}}.",
+				"ppm_observed_rate": "In-game validation needed. Currently using an observed non-final rate of {{rate}} PPM{{factor}}.",
+				"chance_vanilla_rate": "In-game validation needed. Currently using a Vanilla proc chance of {{rate}}%{{factor}}.",
+				"chance_tbc_rate": "In-game validation needed. Currently using a TBC proc chance of {{rate}}%{{factor}}.",
+				"chance_observed_rate": "In-game validation needed. Currently using an observed non-final chance of {{rate}}%{{factor}}."
 			},
 			"not_yet_implemented": "Not yet implemented",
 			"not_fully_supported": "Not fully supported:",
@@ -710,13 +724,12 @@
 				"defias_enforcers_garb_5": "Implemented on both hands, not the main hand only."
 			},
 			"partial_item": {
-				"zumrahs_vexing_cane": "Proc: Pet not modelled, adds below 1 DPS",
-				"eluvitor": "Use: Health regeneration in combat not modelled"
+				"zumrahs_vexing_cane": "Proc: Pet not modelled, adds below 1 DPS"
 			},
 			"set_bonus_warnings": "This item set has the following warnings:",
 			"set_bonus_piece": "{{pieces}}-piece:",
-			"proc_rate": "Proc rate: {{rate}} PPM",
-			"proc_chance": "Proc chance: {{rate}}%",
+			"proc_rate": "Proc rate: {{rate}} PPM{{factor}}",
+			"proc_chance": "Proc chance: {{rate}}%{{factor}}",
 			"area_stats": "Only while the encounter is set to one of these:",
 			"discovered_within_hour": "Discovered less than an hour ago",
 			"discovered_ago": "Discovered {{when}}",
@@ -749,32 +762,83 @@
 	},
 	"settings_tab": {
 		"title": "Settings",
+		"cards": {
+			"label": "Settings sections",
+			"character": {
+				"title": "Character"
+			},
+			"encounter": {
+				"title": "Encounter",
+				"level": "level {{level}}"
+			},
+			"consumables": {
+				"title": "Consumables",
+				"count_one": "{{count}} selected",
+				"count_other": "{{count}} selected",
+				"none": "None selected"
+			},
+			"buffs": {
+				"title": "Buffs & Debuffs",
+				"title_planner": "Buffs",
+				"buffs_one": "{{count}} buff",
+				"buffs_other": "{{count}} buffs",
+				"debuffs_one": "{{count}} debuff",
+				"debuffs_other": "{{count}} debuffs"
+			},
+			"more": "+{{count}}"
+		},
+		"rows": {
+			"none": "None",
+			"less": "One fewer",
+			"more": "One more",
+			"help": "Help for {{name}}",
+			"stat": "{{amount}} {{stat}}",
+			"resistances": {
+				"all": "All Res",
+				"arcane": "Arcane Res",
+				"fire": "Fire Res",
+				"frost": "Frost Res",
+				"nature": "Nature Res",
+				"shadow": "Shadow Res"
+			},
+			"restore": "+{{amount}} {{resource}}",
+			"restore_cost": "−{{amount}} {{resource}}",
+			"attackers_take": "+{{amount}} physical damage taken by attackers",
+			"weapon_damage": "+{{amount}} Weapon Damage",
+			"casts": "{{chance}}% chance of {{spell}}",
+			"resources": {
+				"health": "Health",
+				"mana": "Mana",
+				"rage": "Rage",
+				"energy": "Energy"
+			}
+		},
 		"raid_buffs": {
 			"title": "Raid Buffs",
 			"tooltip": "Buffs provided by <strong>other</strong> party/raid members.",
-			"description": "All raid buffs/debuffs selected are assumed to be provided by other raid members than the simulated player.",
-			"misc": {
-				"label": "Misc",
-				"tooltip": "Miscellaneous raid buffs"
-			},
 			"stats": "Stats",
 			"attack_power": "Attack Power",
-			"attack_power_tooltip": "Battle Shout: click to cycle Rank 6 (trainer), Rank 7 (Manual of Battle Shout VII), Rank 7 with three pieces of Battlegear of Wrath. Furious Howl shares its category; the stronger applies.",
+			"attack_power_shout": "Attack Power (Shout)",
+			"stronger_applies": "Only the strongest applies.",
 			"attack_speed": "Attack Speed",
 			"spell_power": "Spell Power",
 			"spell_haste": "Spell Haste",
 			"crit_percent": "Crit %",
 			"stamina": "Stamina",
+			"strength": "Strength",
+			"intellect": "Intellect",
+			"spirit": "Spirit",
+			"stats_percent": "Stats %",
+			"mana_regen": "Mana Regen",
+			"stats_armor": "Stats & Armor",
 			"fire_resistance": "Fire Resistance",
 			"frost_resistance": "Frost Resistance",
 			"shadow_resistance": "Shadow Resistance",
-			"nature_resistance": "Nature Resistance",
-			"rank_select_tooltip": "Click to cycle {{ranks}}. The first needs no class book; the second does."
+			"nature_resistance": "Nature Resistance"
 		},
 		"party_buffs": {
 			"title": "Party Buffs",
-			"tooltip": "Buffs provided by <strong>other</strong> party members.",
-			"description": "All party buffs/debuffs selected are assumed to be provided by other raid members than the simulated player."
+			"tooltip": "Buffs provided by <strong>other</strong> party members."
 		},
 		"external_damage_cooldowns": {
 			"title": "External Damage Cooldowns",
@@ -888,7 +952,6 @@
 			"pet_type": {
 				"label": "Family",
 				"tooltip": "The family of the tamed creature: its own damage, armor and health, and the abilities it learns.",
-				"no_pet": "No Pet",
 				"bat": "Bat",
 				"bear": "Bear",
 				"bird_of_prey": "Bird of Prey",
@@ -912,19 +975,16 @@
 			"pet_attack_speed": {
 				"label": "Attack Speed",
 				"tooltip": "The Faster Attack or Slower Attack passive the tamed creature carries on top of the 2 s swing every pet has.",
-				"none": "No Faster or Slower Attack (2.0 s swing)",
 				"faster_attack": "Faster Attack {{rank}}: {{percent}} attack speed",
 				"slower_attack": "Slower Attack {{rank}}: {{percent}} attack speed"
 			},
 			"ammo": {
 				"label": "Ammo",
-				"tooltip": "Ammo type",
-				"no_ammo": "No Ammo"
+				"tooltip": "Ammo type"
 			},
 			"quiver": {
 				"label": "Quiver",
-				"tooltip": "Quiver type",
-				"no_quiver": "No Quiver"
+				"tooltip": "Quiver type"
 			},
 			"detonate_seed": {
 				"label": "Detonate Seed on Cast",
@@ -1031,9 +1091,7 @@
 			"pet_training": {
 				"cobra_reflexes": {
 					"label": "Cobra Reflexes",
-					"tooltip": "Beast Training: the pet attacks 30% faster but each attack does less damage.",
-					"untrained": "Cobra Reflexes untrained",
-					"trained": "Cobra Reflexes trained"
+					"tooltip": "Beast Training: the pet attacks 30% faster but each attack does less damage."
 				}
 			},
 			"pet_section": {
@@ -1056,7 +1114,7 @@
 					"scroll": "Scrolls",
 					"food": "Food",
 					"explosive": "Explosives",
-					"imbue": "Stones and Oils",
+					"imbue": "Stones & Oils",
 					"weaponImbue": "Weapon Imbues",
 					"device": "Devices",
 					"other": "Other"
@@ -1069,9 +1127,6 @@
 				"defensive": "Defensive Potion",
 				"resource": "Resource Potion"
 			},
-			"elixirs": {
-				"title": "Flask & Elixirs"
-			},
 			"food": {
 				"title": "Food"
 			},
@@ -1083,28 +1138,32 @@
 				"explosives": "Explosives"
 			},
 			"imbue": {
-				"title": "Stones and Oils",
+				"title": "Stones & Oils",
 				"mhImbue": "Main Hand",
 				"ohImbue": "Off Hand",
-				"swapMhImbue": "Swap Main Hand",
-				"swapOhImbue": "Swap Off Hand"
+				"swapMhImbue": "Swap Main Hand"
 			},
 			"weaponImbue": {
 				"title": "Weapon Imbues",
 				"mhWeaponImbue": "Main Hand",
-				"ohWeaponImbue": "Off Hand",
-				"swapMhWeaponImbue": "Swap Main Hand",
-				"swapOhWeaponImbue": "Swap Off Hand"
-			},
-			"scrolls": {
-				"title": "Scrolls"
+				"ohWeaponImbue": "Off Hand"
 			},
 			"miscellaneous": {
-				"title": "Miscellaneous",
-				"offensive": "Offensive",
-				"defensive": "Defensive"
+				"title": "Miscellaneous"
 			},
 			"overwritten_tooltip": "{{stats}} overwritten by {{name}}",
+			"covered_by": "covered by {{name}}",
+			"elixirs_and_scrolls": "Flask, Elixirs, & Scrolls",
+			"add_consumable": "Add a consumable",
+			"slots": {
+				"flask": "Flask",
+				"elixir": "Elixir",
+				"food": "Food",
+				"explosive": "Explosive",
+				"main_hand": "Main hand",
+				"off_hand": "Off hand",
+				"conjured": "Conjured"
+			},
 			"stun_immune_tooltip": "Immune: {{name}} (level {{level}}) ignores stuns, which includes this explosive's damage"
 		},
 		"healing_settings": {
@@ -1240,9 +1299,6 @@
 			"in_water": {
 				"label": "In or on Water"
 			},
-			"advanced": "Advanced",
-			"targets_summary_one": "{{count}} target",
-			"targets_summary_other": "{{count}} targets",
 			"groups": {
 				"defenses": "Defenses",
 				"resistances": "Resistances",
@@ -1253,6 +1309,8 @@
 				"target_options": "{{name}} options"
 			},
 			"target": "Target",
+			"summary_targets_one": "{{count}} target",
+			"summary_targets_other": "{{count}} targets",
 			"num_allies": {
 				"label": "Num Allies",
 				"tooltip": "Number of allied players in the raid."
@@ -1278,6 +1336,10 @@
 				"label": "Creature Family",
 				"tooltip": "A sub-selection of mob/creature type(s). For example Troll can be undead or humanoid."
 			},
+			"unit_class": {
+				"label": "Class",
+				"tooltip": "The creature's class. A Paladin has mana and less armor than a Warrior. Choosing one sets the armor for the level."
+			},
 			"tanked_by": {
 				"label": "Tanked By",
 				"tooltip": "Determines which player in the raid this enemy will attack. If no player is assigned to the specified tank slot, this enemy will not attack."
@@ -1301,6 +1363,10 @@
 			"bleed_immune": {
 				"label": "Immune to Bleeds",
 				"tooltip": "Whether this enemy is immune to bleeds, as many elementals and mechanical units are. The sim does not set this from the enemy's type."
+			},
+			"mounted": {
+				"label": "Mounted",
+				"tooltip": "Whether this enemy rides a mount. Spearing Strike deals double damage to a mounted enemy."
 			},
 			"can_crush": {
 				"label": "Can Crush",
@@ -1329,6 +1395,7 @@
 					"parry_haste": "Parry haste",
 					"can_crush": "Crushes",
 					"bleed_immune": "Bleed immune",
+					"mounted": "Mounted",
 					"dual_wield": "Dual wield",
 					"suppress_dodge": "Suppress dodge"
 				}
@@ -1340,17 +1407,33 @@
 			"profession_1": "Profession 1",
 			"profession_2": "Profession 2"
 		},
+		"tank": {
+			"title": "Tank"
+		},
 		"saved_encounters": {
 			"title": "Saved Encounters",
 			"encounter": "Encounter",
 			"encounter_name": "Encounter Name",
 			"save_encounter": "Save Encounter"
 		},
-		"saved_settings": {
-			"title": "Saved Settings",
-			"settings": "Settings",
-			"settings_name": "Settings Name",
-			"save_settings": "Save Settings"
+		"saved_character": {
+			"title": "Saved Character",
+			"settings": "Character",
+			"settings_name": "Character Name",
+			"save_settings": "Save Character"
+		},
+		"saved_consumables": {
+			"title": "Saved Consumables",
+			"settings": "Consumables",
+			"settings_name": "Consumables Name",
+			"save_settings": "Save Consumes"
+		},
+		"saved_buffs": {
+			"title": "Saved Buffs & Debuffs",
+			"title_planner": "Saved Buffs",
+			"settings": "Buffs & Debuffs",
+			"settings_name": "Buffs Name",
+			"save_settings": "Save Buffs"
 		},
 		"external_label": "{{label}} (External)"
 	},
@@ -1379,8 +1462,13 @@
 		},
 		"points_remaining": "Points Remaining"
 	},
+	"sim_sides": {
+		"label": "Single sim or upgrades",
+		"single": "Single",
+		"upgrades": "Upgrades"
+	},
 	"bulk_tab": {
-		"title": "Batch",
+		"title": "Upgrades",
 		"download_native": "Download the local sim for faster results.",
 		"tabs": {
 			"setup": "Setup",
@@ -1388,23 +1476,173 @@
 		},
 		"modes": {
 			"gear": {
-				"label": "Gear",
-				"description": "Best gear for your current talents and encounter"
+				"label": "Combinations"
+			},
+			"drops": {
+				"label": "Drops"
 			},
 			"builds": {
-				"label": "Builds",
-				"description": "Best gear and talents across encounters"
+				"label": "Builds"
+			}
+		},
+		"drops": {
+			"worn": "Equipped",
+			"sources": {
+				"categories": {
+					"drop_dungeon": "Dungeons",
+					"drop_raid": "Raids",
+					"drop_world": "World drops",
+					"quest": "Quest rewards",
+					"crafted": "Crafted",
+					"rep": "Reputation",
+					"soldBy": "Vendors",
+					"pvp": "PvP"
+				},
+				"other_quests": "Other quests",
+				"other_vendors": "Other vendors",
+				"rank_gear": "Rank gear",
+				"world_drop": "Anywhere"
+			},
+			"setup": {
+				"sources_title": "Sources",
+				"items_title": "Items to sim",
+				"quick_picks": {
+					"endgame_dungeons": "Endgame dungeons",
+					"all_dungeons": "All dungeons",
+					"my_professions": "My professions",
+					"reputation": "Reputation",
+					"world_drops": "World drops"
+				},
+				"quick_picks_title": "Quick picks",
+				"browse_all": "Browse all",
+				"search_sources": "Find a source",
+				"search_sources_placeholder": "Find a raid, dungeon, boss, zone, profession or faction",
+				"search_sources_empty": "No source matches.",
+				"partly_selected": "partly selected",
+				"sources_empty": "No source(s) selected. You can search for them, use a quick pick or browse all of them.",
+				"sources_none": "No source has an item in this phase.",
+				"selected_sources": "Selected sources",
+				"item_count_one": "{{count}} item",
+				"item_count_other": "{{count}} items",
+				"source_count_one": "{{count}} source",
+				"source_count_other": "{{count}} sources",
+				"items_of": "{{selected}} of {{total}} items",
+				"sources_of": "{{selected}} of {{total}} sources",
+				"sources_selected_of": "{{selected}} of {{total}} sources selected",
+				"remove": "Remove {{name}}",
+				"show_source": "Show {{name}} in the source list",
+				"sources_selected": "Selected: {{names}}",
+				"sources_not_selected": "Not selected: {{names}}",
+				"show_sources": "Sources in {{name}}",
+				"source_level": "{{name}}, level {{level}}",
+				"level_tag": "LVL {{level}}",
+				"by_slot": "By slot",
+				"by_source": "By source",
+				"empty": "Select one or more source(s) to make an item selection.",
+				"choose_items": "Choose items",
+				"clear_items": "Clear items",
+				"items_selected": "{{selected}} of {{total}} items selected",
+				"hidden_items_one": "{{count}} item hidden by filters",
+				"hidden_items_other": "{{count}} items hidden by filters",
+				"hidden_bar": "Hidden by filters ({{total}})",
+				"hidden_still_simmed": "{{selected}} selected and will still be simmed",
+				"hidden_none_selected": "None selected",
+				"hidden_all": "Your current filter selection is hiding all items.",
+				"show_hidden": "Show them",
+				"clear_hidden": "Clear selected",
+				"all": "All",
+				"all_of": "All {{name}}",
+				"select_all": "Select all",
+				"clear_selection": "Clear selection",
+				"no_match": "No item matched your search.",
+				"missing_items_title": "Items missing?",
+				"missing_items_note": "New items are discovered daily, so some items have no known source yet and are not shown here. We are doing our best to add them as quickly as possible."
+			},
+			"items": {
+				"tags": {
+					"mh": "MH",
+					"oh": "OH",
+					"2h": "2H"
+				}
+			},
+			"results": {
+				"best_drop": "Best drop",
+				"farm_first": "Farm first",
+				"farm_first_upgrades_one": "{{count}} of {{total}} drops is an upgrade",
+				"farm_first_upgrades_other": "{{count}} of {{total}} drops are upgrades",
+				"no_upgrade": "No upgrade",
+				"view_label": "View",
+				"view": {
+					"sources": "Sources",
+					"items": "Items"
+				},
+				"card_upgrades_one": "{{count}} of {{total}} is an upgrade",
+				"card_upgrades_other": "{{count}} of {{total}} are upgrades",
+				"best": "Best",
+				"filtered_by": "Source:",
+				"clear_filter": "Clear the source filter",
+				"boe": "BoE",
+				"boe_tooltip": "Binds when equipped",
+				"equip_item": "Equip {{name}}",
+				"run_simulation": "Run a Drops simulation to view results",
+				"next_upgrade_title": "Next upgrades only",
+				"next_upgrade_note": "Each item was simmed by itself against what you have equipped now. Once you equip a new item, do a rerun to see what your next upgrade is.",
+				"stale": {
+					"title": "These results are outdated",
+					"gear": "You changed your gear after this run.",
+					"setup": "Your configuration changed since this run.",
+					"setup_count": "Your configuration changed since this run ({{from}} to {{to}} items)."
+				},
+				"order_label": "Order by",
+				"order": {
+					"recommended": "Recommended",
+					"gain": "Biggest upgrade",
+					"upgrades": "Most upgrades",
+					"zone": "Zone",
+					"combined": "Combined gain"
+				},
+				"item_order": {
+					"gain": "Gain",
+					"slot": "Slot"
+				},
+				"slot_upgrades_one": "{{count}} upgrade",
+				"slot_upgrades_other": "{{count}} upgrades",
+				"run_again": "Run again",
+				"combined_gain": "Combined gain",
+				"combined_help": "About the combined gain",
+				"combined_tooltip": "The gain from wearing these marked upgrades together. These are simmed as one gear set (like the combinations sim does).",
+				"combined_items": "In the set: {{items}}",
+				"combined_left_out": "Skipped, as they cannot be worn with the set: {{items}}",
+				"combined_partial": "{{included}} of {{total}} upgrades worn together",
+				"combined_unproven": "Statistically tied with your current gear."
+			},
+			"run": {
+				"items_selected": "Items selected",
+				"candidates": "Candidates",
+				"notes": {
+					"one_change": "Each candidate is one item in your current gear.",
+					"slots": "Rings and trinkets are simmed in both slots.",
+					"hands": "A one-hander is simmed in each hand (if allowed)."
+				},
+				"two_hander_skipped": "You are wearing a two-handed weapon. One-handed weapons are skipped.",
+				"hints": {
+					"no_sources": "Select a source to pick items.",
+					"no_selection": "There's no more selected items left to sim. Select more sources or items."
+				},
+				"combined_gain": "Calculate combined gain",
+				"combined_gain_tooltip": "Runs an additional combinations simulation for the total upgrade gain of a source with several upgrades. For example a boss that drops multiple upgrades.",
+				"target_tooltip": "Each item keeps simulating until it clearly beats or loses to your current gear or until it's statistically tied."
 			}
 		},
 		"builds": {
 			"columns": {
 				"builds": {
 					"title": "Builds",
-					"hint": "Each bundle runs its gear set with its own talents, rotation and settings, and also tries each ticked enchant preset's enchants in their slots."
+					"hint": "Each bundle runs its gear set with its own talents, rotation and settings, and also tries each selected enchant preset's enchants in their slots."
 				},
 				"encounters": {
 					"title": "Encounters",
-					"hint": "Every ticked bundle runs on each encounter, and each encounter gets its own ranking."
+					"hint": "Every selected bundle runs on each encounter, and each encounter gets its own ranking."
 				}
 			},
 			"bundles": {
@@ -1436,36 +1674,41 @@
 				"gear_set": "Gear set",
 				"talents": "Talents",
 				"rotation": "Rotation",
-				"settings": "Settings"
+				"settings": "Settings",
+				"character": "Character",
+				"consumables": "Consumables",
+				"buffs": "Buffs & Debuffs"
 			}
 		},
 		"actions": {
 			"import_bags": "Import From Bags",
 			"import_favorites": "Import Favorites",
 			"clear_items": "Clear Items",
-			"simulate_batch": "Simulate Batch"
+			"simulate_batch": "Find best combination",
+			"simulate_drops": "Find next upgrade",
+			"simulate_builds": "Compare builds"
 		},
 		"search": {
-			"title": "Item Search",
-			"name_label": "Name",
-			"clear_search": "Clear search",
-			"min_ilvl": "Min ILvl",
-			"max_ilvl": "Max ILvl",
 			"no_results": "No results found.",
-			"showing_results": "Showing {{max}} of {{total}} total results.",
-			"item_added": "{{itemName}} was added to the batch.",
-			"item_removed": "{{itemName}} was removed from the batch.",
-			"item_unique": "{{itemName}} is unique and already added."
+			"item_added": "{{itemName}} was added to Combinations.",
+			"item_removed": "{{itemName}} was removed from Combinations.",
+			"item_unique": "{{itemName}} is unique and already added.",
+			"item_equipped": "{{itemName}} is already equipped."
 		},
 		"settings": {
 			"combinations": "Combinations",
+			"no_items_hint": "Add an item to any slot to compare it with your gear.",
 			"gear_setups": "Gear setups",
 			"total_iterations": "Estimated iterations",
-			"total_iterations_tooltip": "About how many iterations the batch sims. Results that are hard to tell apart run longer, up to 40,000 each.",
+			"total_iterations_tooltip": "About how many iterations the run sims. Results that are hard to tell apart run longer, up to 40,000 each.",
 			"top_results": {
 				"label": "Top results",
-				"tooltip": "How many results each encounter ranks. The batch drops a result early once it cannot reach them. With All, nothing is dropped and every result runs until its order is settled.",
+				"tooltip": "How many results each encounter ranks. The run drops a result early once it cannot reach them. With All, nothing is dropped and every result runs until its order is settled.",
 				"all": "All"
+			},
+			"ranking_metric": {
+				"label": "Rank by",
+				"tooltip": "Dictates which metric the results are sorted by. (DTPS and TMI rank the lowest first)"
 			},
 			"groups": {
 				"enchants": "Enchants",
@@ -1476,10 +1719,7 @@
 				"presets": "Presets",
 				"saved": "Saved",
 				"empty": "No preset or saved encounters yet. Save one in Encounter to run it too.",
-				"duplicate": "Same as {{encounter}}",
-				"targets": "{{count}} targets",
-				"targets_one": "{{count}} target",
-				"targets_other": "{{count}} targets"
+				"duplicate": "Same as {{encounter}}"
 			},
 			"talents": {
 				"no_points": "No talent points"
@@ -1504,10 +1744,9 @@
 				"total": "{{runs}} runs",
 				"total_one": "{{runs}} run",
 				"total_other": "{{runs}} runs",
-				"tick": "Tick at least one row under {{column}} to run.",
-				"second_build": "Tick a second build to compare."
+				"tick": "Select at least one option under {{column}} to run.",
+				"second_build": "Select a second build to compare."
 			},
-			"iterations": "Iterations",
 			"freeze_ring": {
 				"label": "Freeze ring slot",
 				"tooltip": "Freeze one equipped ring to reduce combination counts"
@@ -1523,10 +1762,10 @@
 			"freeze_weapon_types": {
 				"mainhand_label": "Freeze MH weapon type",
 				"offhand_label": "Freeze OH weapon type",
-				"tooltip": "Leave all unchecked to allow any weapon type for this slot."
+				"tooltip": "Leave all unselected to allow any weapon type for this slot."
 			},
 			"enchant_presets": {
-				"description": "Check one or more enchant presets to choose the enchants to try.",
+				"description": "Select one or more enchant presets to choose the enchants to try.",
 				"empty": "No enchant presets yet.",
 				"new": "New preset",
 				"edit": "Edit {{name}}",
@@ -1538,57 +1777,76 @@
 				"name_duplicate": "A preset with this name already exists.",
 				"name_placeholder": "e.g. Undead, Outdoor, Raid",
 				"show_all": "Show all enchants",
-				"show_all_tooltip": "Also list enchants whose stats are worth nothing to this spec's stat weights. Ticked enchants are always listed.",
+				"show_all_tooltip": "Also list enchants whose stats have no EP value. (Selected enchants are always listed)",
 				"slot_weapons": "Weapons",
 				"slot_off_hand": "Off Hand (non-weapon)",
 				"save": "Save"
 			}
 		},
+		"gear_strip": {
+			"title": "Current gear",
+			"frozen": "This slot is frozen: every candidate keeps this item.",
+			"sets": {
+				"label": "Gear set: {{name}}",
+				"custom": "Custom",
+				"presets": "Presets",
+				"saved": "Saved"
+			}
+		},
 		"progress": {
-			"total_combinations": "{{count}} total combinations.",
 			"building_candidate_gear_sets": "Building candidate gear sets",
 			"baseline_round": "Running baseline round",
 			"refining_rounds": "Running refining rounds",
 			"narrow_step": "Ranking gear sets: {{left}} → {{goal}}",
 			"iterations_complete": "{{completed}} / {{total}}<br />iterations complete",
-			"seconds_remaining": "{{seconds}} seconds remaining",
 			"sort_step": "Sorting top {{count}}",
-			"title": "Bulk Sim",
+			"drops_step_one": "Comparing {{count}} drop to your gear",
+			"drops_step_other": "Comparing {{count}} drops to your gear",
+			"titles": {
+				"gear": "Finding the best combination",
+				"drops": "Finding your next upgrade",
+				"builds": "Comparing builds"
+			},
 			"pending": "Pending",
-			"step_progress": "Run progress: {{encounter}}, {{talents}}"
+			"step_progress": "Run progress: {{encounter}}, {{talents}}",
+			"combined_gain_rounds": "Simming combined upgrades",
+			"drops_steps": {
+				"compare": "Comparing each drop with your gear",
+				"combined": "Sim combined upgrades"
+			}
 		},
 		"notifications": {
 			"bulk_sim_cancelled": "Bulk sim cancelled.",
 			"failed_to_remove_item": "Failed to remove item, please report this issue.",
 			"no_baseline_results": "Bulk sim did not return baseline results.",
 			"bulk_sim_aborted": "Bulk Sim Aborted",
-			"combinations_failed": "Failed to calculate bulk combinations"
+			"combinations_failed": "Failed to calculate combinations",
+			"items_unwearable_one": "{{count}} item was not added. You can't wear it.",
+			"items_unwearable_other": "{{count}} items were not added. You can't wear them."
 		},
 		"warning": {
-			"iterations_limit": "Simming over {{limit}} iterations in the sim will take a long time or may not run at all. For larger batch sims we recommend downloading the executable and running on your machine.",
+			"iterations_limit": "Simming over {{limit}} iterations in the sim will take a long time or may not run at all. For larger runs we recommend downloading the executable and running on your machine.",
 			"lower_top_results": "Lower Top results to sim fewer iterations."
 		},
 		"picker": {
-			"no_items": "No items selected.",
 			"add_items": "Add items",
 			"add_items_to": "Add items to {{slot}}",
-			"remove_tooltip": "Remove this item from the batch.",
-			"frozen_tooltip": "This slot is frozen: the batch keeps this item.",
-			"failed_update": "Failed to update item, please report this issue.",
-			"failed_remove": "Failed to remove item, please report this issue."
+			"remove_tooltip": "Remove this item from the selection.",
+			"failed_update": "Failed to update item, please report this issue."
 		},
 		"results": {
 			"run_simulation": "Run a simulation to view results",
 			"equip_button": "Equip",
-			"gear_equipped": "Batch gear equipped!",
-			"build_equipped": "Batch build equipped!",
+			"equipped": "Equipped",
+			"gear_equipped": "Gear equipped.",
+			"build_equipped": "Build equipped!",
 			"gear_unchanged": "No gear changes",
 			"current_gear": "Current gear",
-			"margin_of_error": "95% confidence interval of the mean DPS. Rankings closer than this can change between runs.",
+			"margin_of_error": "95% confidence interval of the mean {{metric}}. Rankings closer than this can change between runs.",
 			"tied_group": "Statistically tied — the order within this group can change between runs",
 			"encounters": "Encounters",
-			"encounters_caption": "The best set's DPS and its gain over your current gear, per encounter. Pick one to see its ranking.",
-			"encounters_caption_best": "The best set's DPS per encounter. Pick one to see its ranking.",
+			"encounters_caption": "The best set's {{metric}} and its difference from your current gear, per encounter. Pick one to see its ranking.",
+			"encounters_caption_best": "The best set's {{metric}} per encounter. Pick one to see its ranking.",
 			"current": "Current",
 			"gear": "Gear:",
 			"grouped_gear_set": "{{name}} ({{group}})",
@@ -1598,6 +1856,9 @@
 			"talents": "Talents:",
 			"rotation": "Rotation:",
 			"settings": "Settings:",
+			"character": "Character:",
+			"consumables": "Consumables:",
+			"buffs": "Buffs & Debuffs:",
 			"export_csv": "Export CSV",
 			"export_file_name": "File name"
 		},
@@ -1605,15 +1866,15 @@
 			"button": "Compare encounters",
 			"title": "Compare encounters",
 			"short_set": "S{{number}}",
-			"readout_rank": "#{{rank}} · {{dps}} DPS",
-			"readout_current": "{{dps}} DPS",
+			"readout_rank": "#{{rank}} · {{dps}} {{metric}}",
+			"readout_current": "{{dps}} {{metric}}",
 			"readout_spread": "±{{spread}} per fight",
 			"not_ranked": "Not ranked",
 			"enchants_differ": "{{count}} enchants differ",
 			"enchants_differ_one": "{{count}} enchant differs",
 			"enchants_differ_other": "{{count}} enchants differ",
-			"table_caption": "Each set's gain over your current gear in every encounter, its DPS underneath. A dashed cell is an encounter that did not rank the set; point at a cell for its rank and spread.",
-			"table_caption_best": "Each set's loss against the encounter's best set, its DPS underneath. A dashed cell is an encounter that did not rank the set; point at a cell for its rank and spread.",
+			"table_caption": "Difference from your current gear in every encounter.",
+			"table_caption_best": "Difference from the encounter's best set.",
 			"table_set": "Gear set",
 			"table_build": "Build",
 			"table_legend_loss": "Loss",
@@ -2653,6 +2914,7 @@
 		"cooldowns": {
 			"title": "Cooldowns",
 			"tooltip": "Specify cooldown timings, in seconds. Cooldowns will be used as soon as possible after their specified timings. When not specified, cooldowns will be used when ready and it is sensible to do so.<br><br>Multiple timings can be provided by separating with commas. Any cooldown usages after the last provided timing will use the default logic.",
+			"add": "Add a cooldown",
 			"delete_tooltip": "Delete Cooldown",
 			"timings_placeholder": "20, 40, ..."
 		},
@@ -2678,6 +2940,9 @@
 		},
 		"options": {
 			"rogue": {
+				"use_slice_and_dice": {
+					"label": "Use Slice and Dice"
+				},
 				"start_in_stealth": {
 					"label": "Start In Stealth"
 				},
@@ -2719,7 +2984,6 @@
 					"demo_fire_brand": "Demo (Fire Brand)",
 					"demo_shadow_brand": "Demo (Shadow Brand)",
 					"destro": "Destro",
-					"sm_ruin": "SM/Ruin",
 					"aff_wrack": "Aff (Wrack)"
 				}
 			},
@@ -2936,6 +3200,8 @@
 				"versus": {
 					"header": "Versus {{target}}",
 					"tag_family": "{{target}} ({{family}})",
+					"tag_mounted": "{{target}}, mounted",
+					"tag_mounted_only": "Mounted",
 					"damage": "×{{multiplier}} damage",
 					"crit": "×{{multiplier}} crit damage",
 					"base": "×{{multiplier}} base damage",
@@ -3021,6 +3287,7 @@
 					"aura_refreshed": "Aura refreshed: <action/>.",
 					"aura_stacks": "<action/> stacks: {{from}} → {{to}}.",
 					"major_cooldown": "Major cooldown used: <action/>.",
+					"channel_started": "Started channeling <action/> at <target/>.",
 					"cast_began": "Casting <action/> (Cast time: {{castTime}}s, Cost: {{cost}} Mana).",
 					"cast_cancelled": "Cancelled <action/> after {{time}}s.",
 					"cast_completed": "Completed cast {{spell}}.",
@@ -3124,6 +3391,7 @@
 				"resisted_critical_hit": "Resisted Critical Hit",
 				"pierced_critical_hit": "Pierced Critical Hit",
 				"tick": "Tick",
+				"channel_start": "Channel Start",
 				"resisted_tick": "Resisted Tick",
 				"pierced_tick": "Pierced Tick",
 				"critical_tick": "Critical Tick",
@@ -3265,6 +3533,12 @@
 			"removed_random_suffixes": "Sixty Upgrades currently exports the wrong Random Suffixes. We have removed the random suffix on the following item(s):",
 			"talents_not_imported": "Sixty Upgrades exports do not carry talent ranks, so talents were not imported. Set them on the Talents tab."
 		},
+		"link": {
+			"title": "Import from link",
+			"description": "This link changes the settings below. Tick what to import.",
+			"import_button": "Import",
+			"cancel_button": "Cancel"
+		},
 		"menu": {
 			"addon": "Addon",
 			"armory": "WoW Armory"
@@ -3344,6 +3618,14 @@
 			"encounter": {
 				"label": "Encounter",
 				"tooltip": "Fight-related settings."
+			},
+			"ui_settings": {
+				"label": "UI settings",
+				"tooltip": "Iterations, EP weights, filters and other sim UI settings."
+			},
+			"batch": {
+				"label": "Upgrades",
+				"tooltip": "The current Upgrades selection: the Drops sources or the Combinations items, and the enchant presets."
 			}
 		},
 		"sixty_upgrades_ep": {
@@ -3461,11 +3743,7 @@
 				},
 				"settings_tab": {
 					"title": "Settings",
-					"body": "Everything around your character for the sim: the fight, your race and professions, consumables, buffs and debuffs."
-				},
-				"encounter": {
-					"title": "Encounter",
-					"body": "The fight: how long it lasts, the target, and how much it varies."
+					"body": "Everything about your character besides gear and talents, the fight, your consumables and your buffs. Each has its own section."
 				},
 				"player": {
 					"title": "Player",
@@ -3475,6 +3753,10 @@
 					"title": "Spec settings",
 					"body": "Fight settings only this spec has."
 				},
+				"settings_presets": {
+					"title": "Save your settings",
+					"body": "Load preset settings and encounters, or save your own and load them again later. Each section has its own list."
+				},
 				"consumables": {
 					"title": "Consumables",
 					"body": "Potions, flasks, food and the rest you bring to the fight."
@@ -3483,9 +3765,9 @@
 					"title": "Raid buffs and debuffs",
 					"body": "What your raid or party gives you, and the debuffs on the target."
 				},
-				"settings_presets": {
-					"title": "Save your settings",
-					"body": "Load a preset encounter or settings, or save your own and load them again later."
+				"encounter": {
+					"title": "Encounter",
+					"body": "The fight: how long it lasts, the target, and how much it varies."
 				},
 				"talents_tab": {
 					"title": "Talents",
@@ -3564,8 +3846,8 @@
 					"body": "Every event of one fight, line by line."
 				},
 				"bulk_tab": {
-					"title": "Batch sim",
-					"body": "Sim many gear combinations at once to find the best of the items you have."
+					"title": "Upgrades",
+					"body": "Find your next upgrade from drops, or the best combination of the items you have."
 				},
 				"stat_weights": {
 					"title": "Stat weights",
@@ -3578,6 +3860,10 @@
 			}
 		},
 	"sidebar": {
+		"encounter": {
+			"label": "Encounter",
+			"tooltip": "Loads a preset or saved encounter. (Changes the Settings tab's Encounter)"
+		},
 		"precision": {
 			"settings": "Precision settings",
 			"target": "Target ± (%)",
@@ -3707,7 +3993,7 @@
 				"precision": {
 					"iterations_tooltip": "Iterations per simulation. Empty uses the sim's iteration setting.",
 					"target": "Target ±",
-					"target_tooltip": "Keeps simulating each stat until the 90% ± behind its EP is at most this value per point. A stat shown per 1% stops at this value times the points in 1%: 10 times for hit, haste and expertise, 14 times for crit.",
+					"target_tooltip": "Keeps simulating each stat until the 90% ± behind its EP is at most this value per point. A stat shown per 1% stops at this value times the points in 1%: 10 times for hit, haste and expertise, 14 times for crit. Weapon speed stops at this value per 0.1 seconds, or per 0.01 attacks per second for a ranged weapon.",
 					"max_multiplier_tooltip": "The most iterations a stat may run, both sides together, in thousands. Empty sets no cap."
 				}
 			},
@@ -3792,9 +4078,9 @@
 				"enchants": "Enchants",
 				"skipped_slots_description": "The following slots need to be simmed because they contain dynamic item effects (such as procs):",
 				"skipped_slots_unlisted": "No checked enchant preset lists these slots:",
-				"go_to_batch_sim": "Go to batch sim",
+				"go_to_batch_sim": "Go to Upgrades",
 				"use_enchant_presets": "Use enchant presets",
-				"use_enchant_presets_tooltip": "Pick enchants only from the checked enchant presets, the same presets the Batch Sim uses. A slot no checked preset lists keeps its enchant.",
+				"use_enchant_presets_tooltip": "Pick enchants only from the checked enchant presets, the same presets Upgrades uses. A slot no checked preset lists keeps its enchant.",
 				"no_enchant_preset": "Check at least one enchant preset to optimize enchants.",
 				"failure_reason": "Reason for failure:",
 				"max_column": "Max?",
@@ -3898,7 +4184,7 @@
 				"main": "MH",
 				"off": "OH"
 			},
-			"melee_crit_cap": "Melee Crit Cap",
+			"melee_crit_cap": "White hit crit cap",
 			"spell_piercing_too_low": "Spell Piercing first cancels the target's resistance. You need at least {{min}} beyond that before it adds bonus damage.",
 			"weapon_skill": "Weapon Skill",
 			"versus": {
@@ -3947,14 +4233,21 @@
 				"eWS": "eWS:"
 			},
 			"attack_table": {
-				"glancing": "Glancing:",
-				"suppression": "Suppression:",
-				"to_hit_cap": "To Hit Cap:",
-				"to_exp_cap": "To Exp Cap:",
-				"block": "Block:",
-				"spec_offsets": "Spec Offsets:",
-				"final_crit_cap": "Final Crit Cap:",
-				"can_raise_by": "Can Raise By:"
+				"description": "Crit above this cap does nothing for {{hand}} white hits. Abilities are not affected.",
+				"over_cap": "{{amount}} of your crit does nothing for {{hand}} white hits. Abilities are unaffected and still gain from your crit.",
+				"main_hand": "main hand",
+				"off_hand": "off hand",
+				"both_hands": "main and off hand",
+				"white_hits": "White hits",
+				"glancing": "Glancing",
+				"miss": "Miss",
+				"dodge_parry": "Dodge and parry",
+				"block": "Block",
+				"proc_crit": "Crit from procs",
+				"suppression": "Suppression",
+				"cap": "Cap",
+				"your_crit": "Your crit",
+				"can_raise_by": "Hit and expertise raise this cap, by up to {{amount}}."
 			},
 			"crit_cap": {
 				"exact": "Exact",
@@ -3999,6 +4292,9 @@
 			"talents": "talents",
 			"rotation": "rotations",
 			"settings": "settings",
+			"character": "character settings",
+			"consumables": "consumables",
+			"buffs": "buffs and debuffs",
 			"encounter": "encounters"
 		},
 		"refused": {

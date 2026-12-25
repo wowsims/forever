@@ -52,7 +52,7 @@ var ItemSetGrovekeeperFerocity = core.NewItemSet(core.ItemSet{
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: shared.ParsedSetBonus(spelldata.MustFind(1300934)),                              // +1% attack and casting speed
 		3: shared.InertSetBonus(spelldata.MustFind(1300999)),                               // Hibernate is castable in Cat Form, with a 1.5 sec shorter cast time and a 15 sec cooldown there.
-		4: shared.ParsedSetBonus(spelldata.MustFind(1301075), spelldata.MustFind(1335843)), // +36 melee attack power against Demons, +24 attack power
+		4: shared.ParsedSetBonus(spelldata.MustFind(1301075), spelldata.MustFind(1335843)), // +36 melee and ranged attack power against Demons, +24 melee and ranged attack power
 		5: shared.ParsedSetBonus(spelldata.MustFind(1301247)),                              // Shifting Power cooldown -1 sec
 	},
 })

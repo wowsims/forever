@@ -23,7 +23,7 @@ const (
 	talentsKey       = "talents" // The talents line, which counts as a section where files are put together.
 	talentsCategory  = "t"
 	rotationCategory = "r"
-	categoryOrder    = "gtrcmxeu" // The site's import categories, in its order (SIM_CATEGORY_KEYS).
+	categoryOrder    = "gtrcmxeub" // The site's import categories, in its order (SIM_CATEGORY_KEYS).
 )
 
 // A typed file, before its diagnostics decide whether it yields a proto.
@@ -375,6 +375,11 @@ func (f *typedFile) typeSection(s *section) {
 			f.entries[b] = f.slotRow(row, slots, taken)
 		} else if isEntry(b) {
 			f.entries[b] = f.typer.entry(b, fields, f.holder, set)
+		}
+		for _, e := range f.entries[b] {
+			if e.placed.flag != nil {
+				f.holder(e.placed).Set(e.placed.flag, protoreflect.ValueOfBool(true))
+			}
 		}
 	}
 	// A max at or under its duration sets no range, on the duration's line or on one of its own (SPEC.md §5.2).

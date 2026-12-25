@@ -70,7 +70,7 @@ describe('castable_spells', () => {
 	const spells = [
 		spell(named(10, 'Bloodthirst')),
 		spell(named(11, 'Heroic Strike')),
-		spell(named(12, 'Mighty Rage Potion'), ActionCategory.ActionCategoryConsumable, { encounterOnly: true }),
+		spell(named(12, 'Mighty Rage Potion'), ActionCategory.ActionCategoryConsumable),
 		spell(named(13, 'Recklessness'), ActionCategory.ActionCategoryCooldown),
 	];
 
@@ -83,7 +83,6 @@ describe('castable_spells', () => {
 			'Mighty Rage Potion > consumables',
 		]);
 		expect(options.at(-1)?.submenu).toEqual(['placeholders']);
-		expect(options.find(option => option.value.name === 'Mighty Rage Potion')?.listScope).toBe('priority');
 	});
 
 	it('files the lower ranks of a spell under its highest rank, so the submenu row picks the highest', async () => {

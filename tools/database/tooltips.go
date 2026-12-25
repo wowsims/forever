@@ -72,7 +72,7 @@ type itemTooltip struct {
 
 // The lines of an item's tooltip read off its ItemSparse row that the item database does not carry.
 type itemFacts struct {
-	SellPrice  int32            `json:"s,omitempty"` // In copper.
+	SellPrice  int32            `json:"s,omitempty"` // In copper, computed from the price tables (item_prices.go).
 	Unique     int32            `json:"u,omitempty"` // The most a player may carry ("Unique" at 1, "Unique (N)" above), or -1 for an item only one of which may be worn ("Unique-Equipped").
 	Skill      *itemRequirement `json:"k,omitempty"` // The profession and the skill in it the item asks for.
 	Reputation *itemRequirement `json:"g,omitempty"` // The faction and the standing the item asks for, from 0 for Hated to 7 for Exalted.
@@ -442,7 +442,7 @@ func foldedEquipMobTypeStats(instance *dbc.DBC, id int32) map[int32]map[int32]fl
 			if folded[mobType] == nil {
 				folded[mobType] = map[int32]float64{}
 			}
-			for stat, value := range entry.Stats {
+			for stat, value := range stats.FromUnitStatsProto(entry.UnitStats).ToProtoMap() {
 				folded[mobType][stat] += value
 			}
 		}
@@ -539,7 +539,8 @@ const wholeItemsQuery = `
 	SELECT i.ID, s.Display_lang, s.OverallQualityID, s.ItemLevel, s.RequiredLevel, s.Bonding, COALESCE(s.Description_lang, ''),
 		i.IconFileDataID, i.ClassID, i.SubclassID, COALESCE(isc.DisplayName_lang, ''), COALESCE(s.ContainerSlots, 0), COALESCE(a.Quality, ''),
 		s.InventoryType, s.AllowableClass, s.SellPrice, s.MaxCount, s.Flags_0,
-		s.RequiredSkillRank, COALESCE(skill.DisplayName_lang, ''), s.MinReputation, COALESCE(f.Name_lang, '')
+		s.RequiredSkillRank, COALESCE(skill.DisplayName_lang, ''), s.MinReputation, COALESCE(f.Name_lang, ''),
+		s.PriceVariance, s.PriceRandomValue, s.Flags_1, s.VendorStackCount
 	FROM Item i
 	JOIN ItemSparse s ON s.ID = i.ID
 	LEFT JOIN ItemSubClass isc ON isc.ClassID = i.ClassID AND isc.SubClassID = i.SubclassID
@@ -566,13 +567,22 @@ func wholeItemTooltips(helper *DBHelper, instance *dbc.DBC) (map[int32]itemToolt
 		skill      string
 		standing   int32
 		reputation string
+		variance   float32
+		random     float32
+		flags1     int64
+		stack      int32
+	}
+	prices, err := loadItemPriceTables(helper.db)
+	if err != nil {
+		return nil, err
 	}
 	rows, err := LoadRows(helper.db, wholeItemsQuery, func(rows *sql.Rows) (row, error) {
 		var r row
 		err := rows.Scan(&r.id, &r.item.Name, &r.item.Quality, &r.item.ItemLevel, &r.item.RequiredLevel, &r.item.Binding, &r.item.Flavor,
 			&r.iconID, &r.class, &r.subclass, &r.item.Type, &r.item.Slots, &r.ammoRows,
 			&r.item.InventoryType, &r.classMask, &r.item.SellPrice, &r.maxCount, &r.flags,
-			&r.skillRank, &r.skill, &r.standing, &r.reputation)
+			&r.skillRank, &r.skill, &r.standing, &r.reputation,
+			&r.variance, &r.random, &r.flags1, &r.stack)
 		return r, err
 	})
 	if err != nil {
@@ -580,6 +590,9 @@ func wholeItemTooltips(helper *DBHelper, instance *dbc.DBC) (map[int32]itemToolt
 	}
 	items := map[int32]itemTooltip{}
 	for _, r := range rows {
+		r.item.SellPrice = prices.sellPrice(itemPriceFields{quality: r.item.Quality, itemLevel: r.item.ItemLevel,
+			inventoryType: r.item.InventoryType, class: int32(r.class), subclass: int32(r.subclass), sellPrice: r.item.SellPrice,
+			vendorStack: r.stack, variance: r.variance, random: r.random, flags1: r.flags1})
 		r.item.Icon = GetIconName(iconsMap, r.iconID)
 		r.item.Spells = itemSpells(instance, r.id)
 		if strings.Contains(r.item.Type, "OBSOLETE") || (r.item.InventoryType == 0 && r.item.Slots == 0) || (r.class == dbc.ITEM_CLASS_ARMOR && r.subclass == 0) {

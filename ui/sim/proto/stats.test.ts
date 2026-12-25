@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@i18n/localization', async () => (await import('@testing/sim/localization')).localizationStub);
 
 import * as Mechanics from '../constants/mechanics';
-import { Stats, UnitStat } from './stats';
+import { Stats, UnitStat, unitStatAmounts } from './stats';
 
 describe('UnitStat', () => {
 	// `displayStatOrder` is built at module scope, so a throw inside getRootStat there takes every
@@ -138,5 +138,42 @@ describe('Stats.computeGapToCap', () => {
 	it('never reports an exactly-zero gap', () => {
 		const stats = new Stats().withStat(Stat.StatHitRating, 100);
 		expect(stats.computeGapToCap(UnitStat.fromStat(Stat.StatHitRating), 100)).toBeGreaterThan(0);
+	});
+});
+
+describe('unitStatAmounts', () => {
+	const amounts = (stats: Partial<Record<Stat, number>>, pseudoStats: Partial<Record<PseudoStat, number>>) =>
+		unitStatAmounts(Stats.fromMap(stats, pseudoStats).toProto()).map(({ key, amount }) => [key, amount]);
+
+	it('reads a percent equal on all three channels of a rating as the rating, haste too', () => {
+		const haste = {
+			[PseudoStat.PseudoStatMeleeHastePercent]: 2,
+			[PseudoStat.PseudoStatRangedHastePercent]: 2,
+			[PseudoStat.PseudoStatSpellHastePercent]: 2,
+		};
+		expect(amounts({}, haste)).toEqual([['percent-StatHasteRating', '+2%']]);
+	});
+
+	it('leaves out a ranged hit equal to the melee hit, which holds the melee share, and keeps ranged haste', () => {
+		const hit = { [PseudoStat.PseudoStatMeleeHitPercent]: 2, [PseudoStat.PseudoStatRangedHitPercent]: 2 };
+		const haste = { [PseudoStat.PseudoStatMeleeHastePercent]: 3, [PseudoStat.PseudoStatRangedHastePercent]: 3 };
+		expect(amounts({}, { ...hit, ...haste })).toEqual([
+			['percent-PseudoStatMeleeHitPercent', '+2%'],
+			['percent-PseudoStatMeleeHastePercent', '+3%'],
+			['percent-PseudoStatRangedHastePercent', '+3%'],
+		]);
+	});
+
+	it('writes the stats before the percents, and reads arrays cut short and an unset message', () => {
+		expect(
+			unitStatAmounts({ stats: [0, 0, 0, 0, 0], pseudoStats: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3], apiVersion: 0 }).map(
+				({ amount }) => amount,
+			),
+		).toEqual(['+3%']);
+		expect(amounts({ [Stat.StatStamina]: 10 }, { [PseudoStat.PseudoStatDodgePercent]: 1 })).toEqual([
+			[`stat-${Stat.StatStamina}`, '+10'],
+			['percent-PseudoStatDodgePercent', '+1%'],
+		]);
+		expect(unitStatAmounts(undefined)).toEqual([]);
 	});
 });

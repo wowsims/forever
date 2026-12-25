@@ -1,4 +1,19 @@
-import { Class, EnchantType, Faction, HandType, ItemQuality, ItemSlot, ItemType, Race, ScalingItemProperties, Stat } from '@generated/proto/common';
+import {
+	AreaType,
+	Class,
+	EnchantType,
+	Faction,
+	HandType,
+	ItemQuality,
+	ItemSlot,
+	ItemType,
+	MobType,
+	Race,
+	ScalingItemProperties,
+	Stat,
+	Target,
+	UnitStats,
+} from '@generated/proto/common';
 import { ItemEffect } from '@generated/proto/spell';
 import { DatabaseFilters, UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 import { SimHostProvider } from '@sim/context/SimHostContext';
@@ -46,7 +61,8 @@ vi.mock('./ItemListRow', () => ({
 }));
 
 const filtersMenu = vi.hoisted(() => ({ opens: [] as boolean[], setOpen: null as ((open: boolean) => void) | null }));
-vi.mock('../FiltersMenu', () => ({
+vi.mock('../FiltersMenu', async importOriginal => ({
+	...(await importOriginal<typeof import('../FiltersMenu')>()),
 	FiltersMenu: ({ open, onOpenChange, slot }: any) => {
 		filtersMenu.opens.push(open);
 		filtersMenu.setOpen = onOpenChange;
@@ -150,7 +166,8 @@ describe('ItemList', () => {
 					getPhase: () => 5,
 					getShowEPValues: () => true,
 				},
-				getPlayerClass: () => ({ weaponTypes: [{ weaponType: 1 }] }),
+				getPlayerClass: () => ({ armorTypes: [], weaponTypes: [{ weaponType: 1 }], rangedWeaponTypes: [] }),
+				getPlayerSpec: () => ({ canDualWield: false }),
 				getClass: () => Class.ClassWarrior,
 				filterItemData: (idxs: number[]) => idxs,
 				filterEnchantData: (idxs: number[]) => idxs,
@@ -227,7 +244,7 @@ describe('ItemList', () => {
 		expect(head.container.querySelector('[data-testid="ep-label"]')).not.toBeNull();
 	});
 
-	it('lists enchants by EP, highest first, with the EP column and toggle, and sorts by level from its header', () => {
+	it('lists enchants by EP, highest first, with the EP column and toggle, and no level column', () => {
 		const enchants = [
 			Enchant.create({ effectId: 1, name: 'Low', lvl: 60 }),
 			Enchant.create({ effectId: 2, name: 'High', lvl: 20 }),
@@ -245,9 +262,7 @@ describe('ItemList', () => {
 		expect(Array.from(container.querySelectorAll<HTMLElement>('[data-row]')).map(node => node.dataset.ep)).toEqual(['90', '30', '30', '5']);
 		expect(container.querySelector('[data-testid="selector-modal-show-ep-values"]')).not.toBeNull();
 		expect(container.querySelector('[data-testid="selector-modal-show-all-enchants"]')).not.toBeNull();
-
-		act(() => container.querySelector<HTMLElement>('[data-testid="ilvl-label"] button')!.click());
-		expect(names(container)).toEqual(['Low', 'TieFirst', 'TieSecond', 'High']);
+		expect(container.querySelector('[data-testid="ilvl-label"]')).toBeNull();
 	});
 
 	it('gives the toggles of the items and enchants panes ids of their own, each label pointing into its pane', () => {
@@ -321,6 +336,20 @@ describe('ItemList', () => {
 		expect(names(container)).toEqual(['Beta']);
 	});
 
+	it("sorts again when the targets' mob types or the encounter's areas change", () => {
+		const eps: Record<string, number> = { Alpha: 1, Beta: 2, Gamma: 3 };
+		const { container } = setup({ over: { computeEP: (candidate: any) => eps[candidate.name] } });
+		expect(names(container)).toEqual(['Gamma', 'Beta', 'Alpha']);
+
+		eps.Alpha = 9;
+		act(() => patchSlice(realStore, 'encounter', { targets: [Target.create({ mobType: MobType.MobTypeUndead })] }));
+		expect(names(container)).toEqual(['Alpha', 'Gamma', 'Beta']);
+
+		eps.Beta = 10;
+		act(() => patchSlice(realStore, 'encounter', { timeOfDay: AreaType.AreaTypeNight }));
+		expect(names(container)).toEqual(['Beta', 'Alpha', 'Gamma']);
+	});
+
 	it('drops a row from a later phase than the one the sim is on', () => {
 		(host.player.sim as any).getPhase = () => 2;
 		patchSlice(realStore, 'sim', { phase: 2 });
@@ -387,7 +416,7 @@ describe('ItemList', () => {
 
 	it('lists the enchants worth something to the spec, the procs and the equipped one, and every enchant once Show All is ticked', () => {
 		const head = (effectId: number, name: string, over: Partial<Enchant> = {}) => Enchant.create({ effectId, name, type: ItemType.ItemTypeHead, ...over });
-		const granting = (stat: Stat) => ({ stats: new Stats().withStat(stat, 3).asProtoArray() });
+		const granting = (stat: Stat) => ({ unitStats: UnitStats.create({ stats: new Stats().withStat(stat, 3).asProtoArray() }) });
 		const relevant = head(1, 'Relevant', granting(Stat.StatStrength));
 		const worthless = head(2, 'Worthless', granting(Stat.StatIntellect));
 		const proc = head(3, 'Proc', { enchantEffects: [ItemEffect.create()] });

@@ -1,7 +1,7 @@
 import * as BuffDebuffInputs from '@features/settings/model/buffs_debuffs';
 import * as OtherInputs from '@features/settings/model/other_inputs';
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
-import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
+import { Debuffs, IndividualBuffs, PartyBuffs } from '@generated/proto/buffs';
 import { ItemSlot, PseudoStat, Spec, Stat, TristateEffect } from '@generated/proto/common';
 import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
@@ -45,6 +45,8 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 		Stat.StatArmorPenetration,
 	],
 	epPseudoStats: [PseudoStat.PseudoStatMainHandDps, PseudoStat.PseudoStatFeralCombatSkill],
+	// GetBearWeapon in sim/druid/forms.go.
+	formSwingSpeed: 2.5,
 	epReferenceStat: Stat.StatStrength,
 	tankRefStat: Stat.StatArmor,
 	displayStats: UnitStat.createDisplayStatArray(
@@ -57,7 +59,6 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 			Stat.StatAttackPower,
 			Stat.StatArmor,
 			Stat.StatBonusArmor,
-			Stat.StatArmorNoMods,
 			Stat.StatDodgeRating,
 			Stat.StatDefenseRating,
 			Stat.StatNatureResistance,
@@ -94,17 +95,7 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 		aplRotation: Presets.ROTATION_ADAPTIVE.rotation.rotation!,
 		talents: Presets.BearTalents.data,
 		specOptions: Presets.DefaultOptions,
-		raidBuffs: RaidBuffs.create({
-			arcaneIntellect: true,
-			prayerOfSpirit: true,
-			markOfTheWild: true,
-			powerWordFortitude: true,
-			shadowProtection: true,
-			strengthOfEarthTotem: 1,
-			graceOfAirTotem: 1,
-			windfuryTotem: true,
-			battleShout: 1,
-		}),
+		raidBuffs: Presets.DefaultRaidBuffs,
 		partyBuffs: PartyBuffs.create({
 			devotionAura: true,
 			manaSpringTotem: TristateEffect.TristateEffectRegular,
@@ -146,16 +137,13 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 	},
 	itemSwapSlots: [ItemSlot.ItemSlotTrinket1, ItemSlot.ItemSlotTrinket2, ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotRanged],
 
-	encounterPicker: {
-		showExecuteProportion: false,
-	},
-
 	presets: {
+		builds: [Presets.DefaultBuild],
 		epWeights: [Presets.DefaultEpWeights, Presets.HybridEpWeights],
 		talents: [Presets.HybridTalents, Presets.BearTalents],
 		rotations: [Presets.ROTATION_ADAPTIVE],
 		gear: [Presets.BearGear, Presets.HybridGear],
-		encounters: [Presets.DefaultEncounter, Presets.OnyxiaEncounter],
+		encounters: [Presets.DefaultEncounter, Presets.UmbrinothEncounter, Presets.OnyxiaEncounter],
 	},
 
 	// Auto uses the adaptive rotation.

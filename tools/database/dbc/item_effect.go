@@ -14,16 +14,14 @@ import (
 )
 
 // Kept apart from the item's stats so the sim can apply them per encounter.
-func addAreaStats(opts *proto.ScalingItemProperties, areaType proto.AreaType, statMap map[int32]float64) {
+func addAreaStats(opts *proto.ScalingItemProperties, areaType proto.AreaType, bonus stats.Stats) {
 	for _, existing := range opts.AreaStats {
 		if existing.AreaType == areaType {
-			for stat, value := range statMap {
-				existing.Stats[stat] += value
-			}
+			existing.UnitStats = stats.FromUnitStatsProto(existing.UnitStats).Add(bonus).ToUnitStatsProto()
 			return
 		}
 	}
-	opts.AreaStats = append(opts.AreaStats, &proto.AreaStats{AreaType: areaType, Stats: maps.Clone(statMap)})
+	opts.AreaStats = append(opts.AreaStats, &proto.AreaStats{AreaType: areaType, UnitStats: bonus.ToUnitStatsProto()})
 }
 
 // What a folded equip spell grants in its bonus areas on top of the item's own stats. Each area's entry counts
@@ -32,15 +30,23 @@ func addAreaBonusStats(opts *proto.ScalingItemProperties, bonus core.AreaBonus, 
 	if len(bonus.Areas) != 1 {
 		panic(fmt.Sprintf("an equip spell's area bonus names %v, and the area stats hold one area", bonus.Areas))
 	}
-	addAreaStats(opts, bonus.Areas[0], equipStats.Multiply(bonus.Multiplier-1).ToProtoMap())
+	addAreaStats(opts, bonus.Areas[0], equipStats.Multiply(bonus.Multiplier-1))
+}
+
+// The equip spell's stats with the percents its pseudo stats state. A conditional entry holds the percents
+// stats.FromPseudoStatsProto reads and nothing else, so any other pseudo stat stops the run.
+func withPercentPseudoStats(itemID int32, spellID int, equipStats stats.Stats, pseudoStats []float64) stats.Stats {
+	for pseudoStat, value := range pseudoStats {
+		if value != 0 && !slices.ContainsFunc(stats.PercentPseudoStats, func(pair stats.PercentPseudoStat) bool { return int(pair.PseudoStat) == pseudoStat }) {
+			panic(fmt.Sprintf("item %d: equip spell %d states %s in an area, and area stats hold only percents", itemID, spellID, proto.PseudoStat(pseudoStat)))
+		}
+	}
+	return equipStats.Add(stats.FromPseudoStatsProto(pseudoStats))
 }
 
 func addEquipSpellMobTypeStats(opts *proto.ScalingItemProperties, spellID int) {
 	for _, entry := range FoldedEquipSpellMobTypeStats(spellID) {
-		bonus := mobTypeEntryStats(&opts.MobTypeStats, entry.MobTypes[0])
-		for stat, value := range entry.Stats {
-			bonus[stat] += value
-		}
+		addMobTypeStats(&opts.MobTypeStats, entry.MobTypes[0], stats.FromUnitStatsProto(entry.UnitStats), fmt.Sprintf("equip spell %d", spellID))
 	}
 }
 
@@ -63,10 +69,7 @@ func FoldedEquipSpellMobTypeStats(spellID int) []*proto.MobTypeStats {
 			continue
 		}
 		for _, mobType := range spelldata.MobTypes(effect.Misc) {
-			bonus := mobTypeEntryStats(&entries, mobType)
-			for _, stat := range versus.Stats {
-				bonus[int32(stat)] += effect.Average()
-			}
+			addMobTypeStats(&entries, mobType, versus.Bonus(effect.Average()), fmt.Sprintf("equip spell %d", spellID))
 		}
 	}
 	return entries
@@ -299,7 +302,7 @@ func buildBaseStatScalingProps(spellID int, itemSpellID int) *proto.ScalingItemE
 			}
 			// Items can have "static" ItemEffects that don't have a duration, parsed into stats just as
 			// ItemSparse data is.
-			if addEquipAuraStat(&total, se, float64(se.EffectBasePoints)) {
+			if addEquipEffectStat(&total, se, float64(se.EffectBasePoints)) {
 				continue
 			}
 
@@ -482,7 +485,7 @@ func MergeItemEffectsForAllStates(parsed *proto.UIItem) []*proto.ItemEffect {
 			}
 			if equipStats, equipPseudoStats, areaType, ok := FoldedEquipSpellStats(baseEff.SpellID); ok {
 				if areaType != proto.AreaType_AreaTypeUnknown {
-					addAreaStats(parsed.ScalingOptions[0], areaType, equipStats.ToProtoMap())
+					addAreaStats(parsed.ScalingOptions[0], areaType, withPercentPseudoStats(parsed.Id, baseEff.SpellID, equipStats, equipPseudoStats))
 					continue
 				}
 				for pseudoStat, value := range equipPseudoStats {
@@ -492,7 +495,7 @@ func MergeItemEffectsForAllStates(parsed *proto.UIItem) []*proto.ItemEffect {
 					parsed.ScalingOptions[0].Stats[stat] += value
 				}
 				if bonus, _ := spelldata.Find(int32(baseEff.SpellID)).AreaBonus(); len(bonus.Areas) > 0 {
-					addAreaBonusStats(parsed.ScalingOptions[0], bonus, equipStats)
+					addAreaBonusStats(parsed.ScalingOptions[0], bonus, withPercentPseudoStats(parsed.Id, baseEff.SpellID, equipStats, equipPseudoStats))
 				}
 				continue
 			}

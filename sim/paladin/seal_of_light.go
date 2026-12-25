@@ -35,7 +35,7 @@ func (paladin *Paladin) registerSealOfLight(_ int32, rank *spelldata.Spell) {
 	judgementConfig.ClassSpellMask = SpellMaskJudgementOfLight
 	judgementConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		spell.CalcAndDealOutcome(sim, target, spell.OutcomeAlwaysHit)
-		judgementAuras.Get(target).Activate(sim)
+		paladin.applyJudgement(sim, target, judgementAuras)
 	}
 	judgementConfig.RelatedAuraArrays = judgementAuras.ToMap()
 	judgement := paladin.RegisterSpell(judgementConfig)

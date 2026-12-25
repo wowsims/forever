@@ -342,6 +342,15 @@ func TestSimReadsAFullSetup(t *testing.T) {
 	}
 }
 
+// A sim setup may hold a batch: section, which the sim does not read.
+func TestSimReadsASetupWithABatch(t *testing.T) {
+	setup := "siml 1\nspec hunter\n\nsettings: race orc\n\ngear:\n\nsim: fixed_rng_seed 7\n\npriority:\n  cast arcane_shot\n\nbatch:\n  drops(sources=[\"drop:2017:10440\"])\n  combinations(items(id=badge_of_the_swarmguard))\n"
+	dir := writeFiles(t, map[string]string{"batch.siml": setup})
+	if _, _, err := readSimRequest(filepath.Join(dir, "batch.siml")); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestSimFindsTheSpecDefaultsFromAnyFolder(t *testing.T) {
 	// The test runs in cmd/wowsimcli/cmd, below the repository root, which holds the defaults.
 	build := filepath.Join(root, "ui/specs/hunter/dps/builds/sv.siml")

@@ -12,7 +12,7 @@ sim:
   ep_weights_stats(stats(agility=2.1, attack_power=1), pseudo_stats(ranged_dps=12.5))
   ep_ratios 1, 0.5
   dps_ref_stat attack_power
-  tank_ref_stat stamina
+  tank_ref_stat strength
   reforge_settings(use_soft_cap_breakpoints, frozen_item_slots=[ranged, trinket2], ep_stats=[agility, attack_power])
   stat_caps(stats(hit_rating=9))
   `{"showThreatMetrics": true, "healRefStat": "StatSpellDamage"}`

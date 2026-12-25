@@ -71,6 +71,14 @@ const makeItemData = (overrides: Partial<ItemData<ItemListType, ReactNode>> = {}
 	...overrides,
 });
 
+// A row on the enchants tab holds an enchant.
+const makeEnchantData = (overrides: Partial<ItemData<ItemListType, ReactNode>> = {}) =>
+	makeItemData({ item: Enchant.create({ effectId: 1 }) as unknown as ItemListType, ...overrides });
+
+// A row's data for the tab: an enchant on the enchants tab, an item elsewhere.
+const rowData = (label: SelectorModalTabs | undefined, overrides: Partial<ItemData<ItemListType, ReactNode>> = {}) =>
+	(label === SelectorModalTabs.Enchants ? makeEnchantData : makeItemData)(overrides);
+
 const renderRow = (
 	overrides: Partial<ItemListRowProps> = {},
 	batchOverrides: Partial<{ hasItem: ReturnType<typeof vi.fn>; addItem: ReturnType<typeof vi.fn>; removeItem: ReturnType<typeof vi.fn> }> = {},
@@ -78,7 +86,7 @@ const renderRow = (
 	Object.assign(batch, { hasItem: vi.fn(() => false), addItem: vi.fn(), removeItem: vi.fn() }, batchOverrides);
 
 	const props: ItemListRowProps = {
-		itemData: makeItemData(),
+		itemData: rowData(overrides.label),
 		label: SelectorModalTabs.Items,
 		active: false,
 		ep: { ep: 0, equippedEP: null },
@@ -101,20 +109,12 @@ const renderRow = (
 };
 
 describe('ItemListRow', () => {
-	it('omits the level cell outside the items and enchants tabs', () => {
-		const { container } = renderRow({ label: SelectorModalTabs.RandomSuffixes });
-		expect(container.querySelector('[data-testid="selector-modal-list-item-ilvl-container"]')).toBeNull();
-	});
-
 	it.each([
-		['an enchant’s lvl', 47, '47'],
-		['an empty cell for an enchant with no lvl', 0, ''],
-	])('shows %s on the enchants tab', (_name, lvl, shown) => {
-		const { container } = renderRow({
-			label: SelectorModalTabs.Enchants,
-			itemData: makeItemData({ ilvl: lvl, item: Enchant.create({ effectId: 1894, lvl }) as unknown as ItemListType }),
-		});
-		expect(container.querySelector('[data-testid="selector-modal-list-item-ilvl-container"]')?.textContent).toBe(shown);
+		['the enchants tab', SelectorModalTabs.Enchants],
+		['the random suffix tab', SelectorModalTabs.RandomSuffixes],
+	])('omits the level cell on %s', (_name, label) => {
+		const { container } = renderRow({ label });
+		expect(container.querySelector('[data-testid="selector-modal-list-item-ilvl-container"]')).toBeNull();
 	});
 
 	it.each([
@@ -145,6 +145,13 @@ describe('ItemListRow', () => {
 		expect(marker?.getAttribute('data-source-count')).toBe('1');
 	});
 
+	it('shows an enchant with no item of its own the sources under its first recipe id', () => {
+		const enchant = Enchant.create({ effectId: 927, recipeItemIds: [6347, 6348] });
+		const { container } = renderRow({ label: SelectorModalTabs.Enchants, itemData: makeItemData({ id: 927, item: enchant as unknown as ItemListType }) });
+
+		expect(container.querySelector('[data-testid="item-source-marker"]')?.getAttribute('data-item-id')).toBe('6347');
+	});
+
 	it('shows an item row the sources of the item itself', () => {
 		const item = { id: 7, ilvl: 0, sources: [{}, {}] } as unknown as Item;
 		const { container } = renderRow({ label: SelectorModalTabs.Items, itemData: makeItemData({ id: 7, item: item as unknown as ItemListType }) });
@@ -160,7 +167,7 @@ describe('ItemListRow', () => {
 		['by item id on the items tab', SelectorModalTabs.Items, 17182, '17182', null],
 		['by neither id on the random suffix tab', SelectorModalTabs.RandomSuffixes, 13057, null, null],
 	])('looks the notice up %s', (_name, label, id, itemId, enchantId) => {
-		const { container } = renderRow({ label, itemData: makeItemData({ id }) });
+		const { container } = renderRow({ label, itemData: rowData(label, { id }) });
 		const notice = container.querySelector('[data-testid="item-notice-marker"]')!;
 		expect(notice.getAttribute('data-item-id')).toBe(itemId);
 		expect(notice.getAttribute('data-enchant-id')).toBe(enchantId);

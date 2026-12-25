@@ -1,4 +1,5 @@
 import { CURRENT_ENCOUNTER_REF } from '@features/bulk/model/builds/encounters';
+import { groupOf } from '@features/settings/model/settings_groups';
 import { BulkEnchantSlotOptions } from '@generated/proto/api';
 import { APLListItem, APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { Encounter, EquipmentSpec, ItemSlot, ItemSpec, ItemType, Race, Target } from '@generated/proto/common';
@@ -25,6 +26,7 @@ import { Gear } from '@sim/proto/gear';
 import { Stats } from '@sim/proto/stats';
 import { bulkState, loadStoredBulkBundles, loadStoredBulkEncounters, patchBulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
 import { type BulkMode, createSimStore, patchSlice, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
+import { SAVED_BUFFS_STORAGE_KEY, SAVED_CHARACTER_STORAGE_KEY, SAVED_CONSUMABLES_STORAGE_KEY } from '@sim/state/storage_keys';
 import { dragEvent, place } from '@testing/apl/dom';
 import { memoryEnv } from '@testing/sim/memory_env';
 import { compareGearSet } from '@testing/storybook/fixtures/bulk-compare';
@@ -32,9 +34,11 @@ import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { makeUIEnchant } from '@testing/storybook/fixtures/protos';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import english from '../../../assets/locales/en/translation.json';
+import { UpgradesRunSlotProvider, useUpgradesRunSlotRef } from '../UpgradesRunSlot';
 import { BulkTabBody } from './BulkTabBody';
 
 // No i18n mock: the columns show the real copy, and the test setup loads no locale, so this suite loads the English one.
@@ -47,6 +51,15 @@ afterAll(() => {
 
 // Until the sim is ready no gear set is listed, and `setReady` lands it.
 const init = vi.hoisted(() => ({ ready: true, listeners: new Set<() => void>() }));
+// The shell's Upgrades run panel slot, which the Upgrades tab body portals its settings into.
+const SlotPanel = () => <div ref={useUpgradesRunSlotRef(null)} data-testid="upgrades-slot-panel" />;
+const UpgradesPanelSlot = ({ children }: { children: ReactNode }) => (
+	<UpgradesRunSlotProvider>
+		<SlotPanel />
+		{children}
+	</UpgradesRunSlotProvider>
+);
+
 vi.mock('@sim/hooks/useSimReady', async () => {
 	const { useSyncExternalStore } = await import('react');
 	const subscribe = (listener: () => void) => {
@@ -60,7 +73,6 @@ const setReady = () => {
 	init.listeners.forEach(listener => listener());
 };
 
-vi.mock('@features/bulk/components/BulkItemSearch', () => ({ BulkItemSearch: () => <div data-testid="bulk-item-search-stub" /> }));
 vi.mock('@features/bulk/components/BulkPickerGroups', () => ({ BulkPickerGroups: () => <div data-testid="bulk-picker-groups-stub" /> }));
 vi.mock('@features/bulk/components/BulkProgress', () => ({ BulkProgressDialog: () => null }));
 vi.mock('@features/bulk/components/BulkSettings', () => ({ BulkSettings: () => <div data-testid="bulk-settings-stub" /> }));
@@ -73,7 +85,16 @@ vi.mock('@features/import-export', () => ({ BulkGearImporterDialog: () => null }
 vi.mock('@features/settings/hooks/useCurrentSettings', () => ({ useCurrentSettings: () => LIVE_SETTINGS }));
 
 const STORE_KEY = 7;
-const KEYS = { gear: 'saved-gear', encounters: 'saved-encounters', settings: 'saved-settings', talents: 'saved-talents', rotations: 'saved-rotations' };
+// The host puts `test-` in front of each storage key.
+const KEYS = {
+	gear: 'saved-gear',
+	encounters: 'saved-encounters',
+	character: `test-${SAVED_CHARACTER_STORAGE_KEY}`,
+	consumables: `test-${SAVED_CONSUMABLES_STORAGE_KEY}`,
+	buffs: `test-${SAVED_BUFFS_STORAGE_KEY}`,
+	talents: 'saved-talents',
+	rotations: 'saved-rotations',
+};
 
 // The stubbed database turns a spec into the set wearing its first item's id as a helm, so the id stands for the set.
 const spec = (id: number) => EquipmentSpec.create({ items: [ItemSpec.create({ id })] });
@@ -129,7 +150,9 @@ const PRESETS = {
 const SAVED: Record<keyof typeof KEYS, Record<string, unknown>> = {
 	gear: { 'My raid set': SavedGearSet.toJson(SavedGearSet.create({ gear: spec(5) })) },
 	encounters: { Council: SavedEncounter.toJson(SavedEncounter.create({ encounter: encounter(90) })) },
-	settings: { Healer: SavedSettings.toJson(SavedSettings.create({ race: Race.RaceDwarf })) },
+	character: { Healer: SavedSettings.toJson(SavedSettings.create({ race: Race.RaceDwarf })) },
+	consumables: {},
+	buffs: {},
 	talents: { 'Deep Cruelty': SavedTalents.toJson(SavedTalents.create({ talentsString: '3030500130-05' })) },
 	rotations: {
 		'My APL': SavedRotation.toJson(SavedRotation.create({ rotation: APLRotation.create() })),
@@ -142,12 +165,16 @@ const encounterRef = (name: string, preset = false) => BulkEncounterRef.create({
 type Part = readonly [name: string, preset: boolean];
 
 // A part left out is the current one.
-const bundle = ({ gearSet, talents, rotation, settings }: Partial<Record<'gearSet' | 'talents' | 'rotation' | 'settings', Part>>, checked = true) =>
+const bundle = (
+	{ gearSet, talents, rotation, character, buffs }: Partial<Record<'gearSet' | 'talents' | 'rotation' | 'character' | 'buffs', Part>>,
+	checked = true,
+) =>
 	BulkBuildBundle.create({
 		gearSet: gearSet && BulkGearSetRef.create({ name: gearSet[0], preset: gearSet[1] }),
 		talents: talents && BulkTalentRef.create({ name: talents[0], preset: talents[1] }),
 		rotation: rotation && BulkRotationRef.create({ name: rotation[0], preset: rotation[1] }),
-		settings: settings && BulkSettingsRef.create({ name: settings[0], preset: settings[1] }),
+		character: character && BulkSettingsRef.create({ name: character[0], preset: character[1] }),
+		buffs: buffs && BulkSettingsRef.create({ name: buffs[0], preset: buffs[1] }),
 		checked,
 	});
 
@@ -215,13 +242,14 @@ const mount = ({
 		getStorageKey: (key: string) => `test-${key}`,
 		getSavedGearStorageKey: () => KEYS.gear,
 		getSavedEncounterStorageKey: () => KEYS.encounters,
-		getSavedSettingsStorageKey: () => KEYS.settings,
 		getSavedTalentsStorageKey: () => KEYS.talents,
 		getSavedRotationStorageKey: () => KEYS.rotations,
 	} as never;
 	render(
 		<SimHostProvider host={host}>
-			<BulkTabBody />
+			<UpgradesPanelSlot>
+				<BulkTabBody />
+			</UpgradesPanelSlot>
 		</SimHostProvider>,
 	);
 	return player;
@@ -256,7 +284,7 @@ beforeEach(() => {
 });
 
 describe('BulkTabBody in Builds mode', () => {
-	it('shows the Builds and Encounters columns in place of the item search and slot pickers in Builds mode', () => {
+	it('shows the Builds and Encounters columns in place of the slot pickers in Builds mode', () => {
 		mount();
 
 		expect(texts((['builds', 'encounters'] as const).map(name => within(column(name)).getByRole('heading', { level: 5 })))).toEqual([
@@ -265,11 +293,10 @@ describe('BulkTabBody in Builds mode', () => {
 		]);
 		expect(
 			within(column('builds')).getByText(
-				"Each bundle runs its gear set with its own talents, rotation and settings, and also tries each ticked enchant preset's enchants in their slots.",
+				"Each bundle runs its gear set with its own talents, rotation and settings, and also tries each selected enchant preset's enchants in their slots.",
 			),
 		).toBeTruthy();
-		expect(within(column('encounters')).getByText('Every ticked bundle runs on each encounter, and each encounter gets its own ranking.')).toBeTruthy();
-		expect(screen.queryByTestId('bulk-item-search-stub')).toBeNull();
+		expect(within(column('encounters')).getByText('Every selected bundle runs on each encounter, and each encounter gets its own ranking.')).toBeTruthy();
 		expect(screen.queryByTestId('bulk-picker-groups-stub')).toBeNull();
 		expect(screen.queryByTestId('bulk-gear-actions')).toBeNull();
 		expect(screen.getByTestId('bulk-settings-stub')).toBeTruthy();
@@ -278,10 +305,9 @@ describe('BulkTabBody in Builds mode', () => {
 	it.each<[string, MountOptions]>([
 		['in Gear mode', { mode: 'gear' }],
 		['with power tools off', { powerTools: false }],
-	])('shows the item search and slot pickers and no columns %s', (_case, options) => {
+	])('shows the slot pickers and no columns %s', (_case, options) => {
 		mount(options);
 
-		expect(screen.getByTestId('bulk-item-search-stub')).toBeTruthy();
 		expect(screen.getByTestId('bulk-picker-groups-stub')).toBeTruthy();
 		expect(screen.getByTestId('bulk-gear-actions')).toBeTruthy();
 		expect(screen.queryByTestId(/^bulk-builds-column-/)).toBeNull();
@@ -309,10 +335,10 @@ describe('BulkTabBody in Builds mode', () => {
 		await pick('Gear set', 'Pre-BiS');
 		await pick('Talents', 'Arms');
 		await pick('Rotation', 'Fury APL');
-		await pick('Settings', 'Tank healing');
+		await pick('Character', 'Tank healing');
 		await userEvent.click(saveButton());
 
-		const label = 'Pre-BiS · Arms · Fury APL · Tank healing';
+		const label = 'Pre-BiS · Arms · Fury APL · Tank healing / Current settings / Current settings';
 		expect(screen.queryByTestId('bulk-bundle-dialog')).toBeNull();
 		expect(bundleRows()).toEqual(['Current bundle', ARMS_FURY_LABEL, label]);
 		expect(state(label)).toEqual(['true', null]);
@@ -320,14 +346,16 @@ describe('BulkTabBody in Builds mode', () => {
 			gearSet: BulkGearSetRef.create({ name: 'Pre-BiS', preset: true }),
 			talents: BulkTalentRef.create({ name: 'Arms', preset: true }),
 			rotation: BulkRotationRef.create({ name: 'Fury APL', preset: true }),
-			settings: BulkSettingsRef.create({ name: 'Tank healing', preset: true }),
+			character: BulkSettingsRef.create({ name: 'Tank healing', preset: true }),
+			consumables: BulkSettingsRef.create(),
+			buffs: BulkSettingsRef.create(),
 			checked: true,
 		});
 		expect(bulkState(player).bundles).toEqual([ARMS_FURY, added]);
 		expect(storedBundles(player)).toEqual([ARMS_FURY, added]);
 	});
 
-	it('keeps Save off while all four pickers are on Current, in a new bundle and in an edited one', async () => {
+	it('keeps Save off while all six pickers are on Current, in a new bundle and in an edited one', async () => {
 		mount();
 
 		await openNewBundle();
@@ -361,32 +389,44 @@ describe('BulkTabBody in Builds mode', () => {
 		expect(saveButton().disabled).toBe(true);
 	});
 
-	it('reopens a bundle’s four picks with its pencil and replaces it on Save, keeping its place and checked state', async () => {
-		const unticked = bundle({ gearSet: ['My raid set', false], settings: ['Healer', false] }, false);
+	it('describes a named bundle by its gear set, talents, rotation and three settings picks', () => {
+		mount({ bundles: [{ ...bundle({ character: ['Healer', false] }), name: 'Healer raid' }] });
+
+		expect(descriptions('Healer raid')).toEqual([
+			'Gear: Current gear, Talents: Current talents, Rotation: Current rotation, Character: Healer, Consumables: Current settings, Buffs & Debuffs: Current settings',
+		]);
+	});
+
+	it('reopens a bundle’s six picks with its pencil and replaces it on Save, keeping its place and checked state', async () => {
+		const unticked = bundle({ gearSet: ['My raid set', false], character: ['Healer', false] }, false);
 		const player = mount({ bundles: [unticked, ARMS_FURY] });
-		const label = 'My raid set · Current talents · Current rotation · Healer';
+		const label = 'My raid set · Current talents · Current rotation · Healer / Current settings / Current settings';
 
 		await editBundle(label);
 
 		expect(within(dialog()).getByRole('heading', { name: 'Edit bundle' })).toBeTruthy();
-		expect(['Gear set', 'Talents', 'Rotation', 'Settings'].map(name => picker(name).textContent)).toEqual([
+		expect(['Gear set', 'Talents', 'Rotation', 'Character', 'Consumables', 'Buffs & Debuffs'].map(name => picker(name).textContent)).toEqual([
 			'My raid set',
 			'Current talents',
 			'Current rotation',
 			'Healer',
+			'Current settings',
+			'Current settings',
 		]);
 
 		await pick('Talents', 'Deep Cruelty');
 		await userEvent.click(saveButton());
 
-		const edited = 'My raid set · Deep Cruelty · Current rotation · Healer';
+		const edited = 'My raid set · Deep Cruelty · Current rotation · Healer / Current settings / Current settings';
 		expect(bundleRows()).toEqual(['Current bundle', edited, ARMS_FURY_LABEL]);
 		expect(state(edited)).toEqual(['false', null]);
 		const replaced = BulkBuildBundle.create({
 			gearSet: BulkGearSetRef.create({ name: 'My raid set' }),
 			talents: BulkTalentRef.create({ name: 'Deep Cruelty' }),
 			rotation: BulkRotationRef.create(),
-			settings: BulkSettingsRef.create({ name: 'Healer' }),
+			character: BulkSettingsRef.create({ name: 'Healer' }),
+			consumables: BulkSettingsRef.create(),
+			buffs: BulkSettingsRef.create(),
 			checked: false,
 		});
 		expect(storedBundles(player)).toEqual([replaced, ARMS_FURY]);
@@ -576,11 +616,11 @@ describe('BulkTabBody in Builds mode', () => {
 		expect(bulkState(player).bundles).toEqual([twin, copy]);
 	});
 
-	it('leaves a bundle on the current gear, talents and rotation with a settings entry holding the live settings enabled while the Current bundle is unticked', () => {
-		const settings = { ...SAVED.settings, 'Live settings': SavedSettings.toJson(LIVE_SETTINGS) };
-		const live = bundle({ settings: ['Live settings', false] });
-		const player = mount({ saved: { ...SAVED, settings }, bundles: [live], currentBundleChecked: false });
-		const label = 'Current gear · Current talents · Current rotation · Live settings';
+	it('leaves a bundle on the current gear, talents and rotation with a Buffs & Debuffs entry holding the live ones enabled while the Current bundle is unticked', () => {
+		const buffs = { 'Live settings': SavedSettings.toJson(groupOf(LIVE_SETTINGS, 'buffs')) };
+		const live = bundle({ buffs: ['Live settings', false] });
+		const player = mount({ saved: { ...SAVED, buffs }, bundles: [live], currentBundleChecked: false });
+		const label = 'Current gear · Current talents · Current rotation · Current settings / Current settings / Live settings';
 
 		expect(bundleRows()).toEqual(['Current bundle', label]);
 		expect([state('Current bundle'), state(label)]).toEqual([
@@ -590,14 +630,14 @@ describe('BulkTabBody in Builds mode', () => {
 		expect(bulkState(player).bundles).toEqual([live]);
 	});
 
-	it('shows a bundle on a settings entry holding the live settings disabled when it sims like the Current bundle, and one on other settings enabled', () => {
+	it('shows a bundle on a Buffs & Debuffs entry holding the live ones disabled when it sims like the Current bundle, and one on another Character entry enabled', () => {
 		const rotations = { ...SAVED.rotations, 'Live copy': SavedRotation.toJson(SavedRotation.create({ rotation: LIVE_ROTATION })) };
-		const settings = { ...SAVED.settings, 'Live settings': SavedSettings.toJson(LIVE_SETTINGS) };
-		const twin = bundle({ rotation: ['Live copy', false], settings: ['Live settings', false] });
-		const healer = bundle({ rotation: ['Live copy', false], settings: ['Healer', false] });
-		const player = mount({ saved: { ...SAVED, rotations, settings }, bundles: [twin, healer] });
-		const twinLabel = 'Current gear · Current talents · Live copy · Live settings';
-		const healerLabel = 'Current gear · Current talents · Live copy · Healer';
+		const buffs = { 'Live settings': SavedSettings.toJson(groupOf(LIVE_SETTINGS, 'buffs')) };
+		const twin = bundle({ rotation: ['Live copy', false], buffs: ['Live settings', false] });
+		const healer = bundle({ rotation: ['Live copy', false], character: ['Healer', false] });
+		const player = mount({ saved: { ...SAVED, rotations, buffs }, bundles: [twin, healer] });
+		const twinLabel = 'Current gear · Current talents · Live copy · Current settings / Current settings / Live settings';
+		const healerLabel = 'Current gear · Current talents · Live copy · Healer / Current settings / Current settings';
 
 		expect(bundleRows()).toEqual(['Current bundle', twinLabel, healerLabel]);
 		expect([state(twinLabel), state(healerLabel)]).toEqual([

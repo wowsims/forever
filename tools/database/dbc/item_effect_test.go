@@ -2,23 +2,23 @@ package dbc
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
+	"github.com/wowsims/forever/sim/core/stats"
 	googleProto "google.golang.org/protobuf/proto"
 )
 
 func TestAddAreaStatsKeepsOneEntryPerArea(t *testing.T) {
 	ap := int32(proto.Stat_StatAttackPower)
-	sp := int32(proto.Stat_StatSpellDamage)
-	source := map[int32]float64{ap: 29}
 	opts := &proto.ScalingItemProperties{Stats: map[int32]float64{ap: 15}}
 
-	addAreaStats(opts, proto.AreaType_AreaTypeForestGrassland, source)
-	addAreaStats(opts, proto.AreaType_AreaTypeForestGrassland, map[int32]float64{ap: 1, sp: 8})
-	addAreaStats(opts, proto.AreaType_AreaTypeMountainous, map[int32]float64{sp: 6})
+	addAreaStats(opts, proto.AreaType_AreaTypeForestGrassland, stats.Stats{stats.AttackPower: 29})
+	addAreaStats(opts, proto.AreaType_AreaTypeForestGrassland, stats.Stats{stats.AttackPower: 1, stats.SpellDamage: 8})
+	addAreaStats(opts, proto.AreaType_AreaTypeMountainous, stats.Stats{stats.SpellDamage: 6})
 
 	if got := opts.Stats[ap]; got != 15 {
 		t.Errorf("the unconditional stats changed: attack power = %v, want 15", got)
@@ -27,14 +27,11 @@ func TestAddAreaStatsKeepsOneEntryPerArea(t *testing.T) {
 		t.Fatalf("got %d area entries, want one per area", len(opts.AreaStats))
 	}
 	forest, mountain := opts.AreaStats[0], opts.AreaStats[1]
-	if forest.AreaType != proto.AreaType_AreaTypeForestGrassland || forest.Stats[ap] != 30 || forest.Stats[sp] != 8 {
+	if forest.AreaType != proto.AreaType_AreaTypeForestGrassland || stats.FromUnitStatsProto(forest.UnitStats) != (stats.Stats{stats.AttackPower: 30, stats.SpellDamage: 8}) {
 		t.Errorf("forest entry = %v, want attack power 30 and spell damage 8", forest)
 	}
-	if mountain.AreaType != proto.AreaType_AreaTypeMountainous || mountain.Stats[sp] != 6 {
+	if mountain.AreaType != proto.AreaType_AreaTypeMountainous || stats.FromUnitStatsProto(mountain.UnitStats) != (stats.Stats{stats.SpellDamage: 6}) {
 		t.Errorf("mountain entry = %v, want spell damage 6", mountain)
-	}
-	if source[ap] != 29 {
-		t.Errorf("the caller's map was written through: %v", source)
 	}
 }
 
@@ -188,13 +185,13 @@ func TestEquipSpellGrantingOnlyVersusStatsFoldsIntoMobTypeStats(t *testing.T) {
 		spellID int
 		want    []*proto.MobTypeStats
 	}{
-		{"Seal of the Dawn's attack power", sealOfTheDawn, []*proto.MobTypeStats{{MobTypes: undead, Stats: map[int32]float64{
-			int32(proto.Stat_StatAttackPower):       seal.EffectN(1).Average(),
-			int32(proto.Stat_StatRangedAttackPower): seal.EffectN(2).Average(),
-		}}}},
-		{"Rune of the Dawn's spell damage", runeOfTheDawn, []*proto.MobTypeStats{{MobTypes: undead, Stats: map[int32]float64{
-			int32(proto.Stat_StatSpellDamage): rune.EffectN(1).Average(),
-		}}}},
+		{"Seal of the Dawn's attack power", sealOfTheDawn, []*proto.MobTypeStats{{MobTypes: undead, UnitStats: stats.Stats{
+			stats.AttackPower:       seal.EffectN(1).Average(),
+			stats.RangedAttackPower: seal.EffectN(2).Average(),
+		}.ToUnitStatsProto()}}},
+		{"Rune of the Dawn's spell damage", runeOfTheDawn, []*proto.MobTypeStats{{MobTypes: undead, UnitStats: stats.Stats{
+			stats.SpellDamage: rune.EffectN(1).Average(),
+		}.ToUnitStatsProto()}}},
 		{"a threat reduction", lessThreat, nil},
 	} {
 		const itemID = 10
@@ -211,6 +208,97 @@ func TestEquipSpellGrantingOnlyVersusStatsFoldsIntoMobTypeStats(t *testing.T) {
 			t.Errorf("%s: the item's stats are %v, want none", tc.name, got)
 		}
 	}
+}
+
+// An equip spell raising main stats in an area group leaves the item's effects for the area stats of that
+// group: one main stat by its misc value, all five for a misc value of -1.
+func TestEquipSpellRaisingMainStatsInAnAreaFoldsIntoAreaStats(t *testing.T) {
+	once.Do(func() {})
+	previous := dbcInstance
+	dbcInstance = NewDBC()
+	t.Cleanup(func() { dbcInstance = previous })
+	const spellID, itemID, mountainous, points = 1, 10, 9165, 6
+	for _, tc := range []struct {
+		name string
+		misc int
+		want map[int32]float64
+	}{
+		{"Strength", 0, map[int32]float64{int32(proto.Stat_StatStrength): points}},
+		{"every main stat", -1, map[int32]float64{int32(proto.Stat_StatStrength): points, int32(proto.Stat_StatAgility): points,
+			int32(proto.Stat_StatStamina): points, int32(proto.Stat_StatIntellect): points, int32(proto.Stat_StatSpirit): points}},
+	} {
+		dbcInstance.SpellEffects[spellID] = map[int]SpellEffect{0: {SpellID: spellID, EffectType: dbcenums.E_APPLY_AURA,
+			EffectAura: dbcenums.A_MOD_STAT, EffectMiscValues: []int{tc.misc, 0}, EffectBasePoints: points}}
+		dbcInstance.Spells[spellID] = Spell{ID: spellID, RequiredAreasID: mountainous}
+		dbcInstance.indexSpellEffects()
+		dbcInstance.ItemEffectsByParentID[itemID] = []ItemEffect{{SpellID: spellID, TriggerType: ITEM_SPELLTRIGGER_ON_EQUIP, ParentItemID: itemID}}
+		parsed := &proto.UIItem{Id: itemID, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {Stats: map[int32]float64{}}}}
+		if effects := MergeItemEffectsForAllStates(parsed); len(effects) != 0 {
+			t.Errorf("%s: the equip spell stays among the item's effects", tc.name)
+		}
+		opts := parsed.ScalingOptions[0]
+		if len(opts.Stats) != 0 {
+			t.Errorf("%s: the item's stats are %v, want none", tc.name, opts.Stats)
+		}
+		want := []*proto.AreaStats{{AreaType: spelldata.AreaTypeOfGroup(mountainous), UnitStats: stats.FromProtoMap(tc.want).ToUnitStatsProto()}}
+		if !slices.EqualFunc(opts.AreaStats, want, func(a, b *proto.AreaStats) bool { return googleProto.Equal(a, b) }) {
+			t.Errorf("%s: the item's area stats are %v, want %v", tc.name, opts.AreaStats, want)
+		}
+	}
+}
+
+// Legguards of Bitter Cold (278611): Bitter Cold (1308511) puts 1% crit on all three channels into the Snowy entry.
+func TestEquipSpellRaisingCritInAnAreaFoldsIntoAreaStats(t *testing.T) {
+	once.Do(func() {})
+	previous := dbcInstance
+	dbcInstance = NewDBC()
+	t.Cleanup(func() { dbcInstance = previous })
+	const bitterCold, legguards = 1308511, 278611
+	row := spelldata.MustFind(bitterCold)
+	crit := row.EffectN(1)
+	dbcInstance.SpellEffects[bitterCold] = map[int]SpellEffect{0: {SpellID: bitterCold, EffectType: crit.Type, EffectAura: crit.Aura,
+		EffectMiscValues: []int{0, 0}, EffectBasePoints: crit.BasePoints}}
+	dbcInstance.Spells[bitterCold] = Spell{ID: bitterCold, RequiredAreasID: int32(row.RequiredAreas)}
+	dbcInstance.indexSpellEffects()
+	dbcInstance.ItemEffectsByParentID[legguards] = []ItemEffect{{SpellID: bitterCold, TriggerType: ITEM_SPELLTRIGGER_ON_EQUIP, ParentItemID: legguards}}
+	parsed := &proto.UIItem{Id: legguards, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {Stats: map[int32]float64{}}}}
+	if effects := MergeItemEffectsForAllStates(parsed); len(effects) != 0 {
+		t.Errorf("Bitter Cold stays among the item's effects")
+	}
+	if len(parsed.PseudoStats) != 0 {
+		t.Errorf("the item's own pseudo stats are %v, want none", parsed.PseudoStats)
+	}
+	opts := parsed.ScalingOptions[0]
+	if len(opts.AreaStats) != 1 || opts.AreaStats[0].AreaType != proto.AreaType_AreaTypeSnowy {
+		t.Fatalf("the item's area stats are %v, want one Snowy entry", opts.AreaStats)
+	}
+	got := opts.AreaStats[0].UnitStats.GetPseudoStats()
+	for _, pseudoStat := range []proto.PseudoStat{proto.PseudoStat_PseudoStatMeleeCritPercent, proto.PseudoStat_PseudoStatRangedCritPercent, proto.PseudoStat_PseudoStatSpellCritPercent} {
+		if value := stats.PseudoStatValue(got, pseudoStat); value != crit.Average() {
+			t.Errorf("the Snowy entry states %s %v, want %v", pseudoStat, value, crit.Average())
+		}
+	}
+}
+
+// An equip spell stating a pseudo stat the area stats cannot hold, here attack speed, stops the run.
+func TestEquipSpellRaisingSpeedInAnAreaStops(t *testing.T) {
+	once.Do(func() {})
+	previous := dbcInstance
+	dbcInstance = NewDBC()
+	t.Cleanup(func() { dbcInstance = previous })
+	const spellID, itemID, mountainous = 1, 10, 9165
+	dbcInstance.SpellEffects[spellID] = map[int]SpellEffect{0: {SpellID: spellID, EffectType: dbcenums.E_APPLY_AURA,
+		EffectAura: dbcenums.A_MOD_ATTACKSPEED, EffectMiscValues: []int{0, 0}, EffectBasePoints: 5}}
+	dbcInstance.Spells[spellID] = Spell{ID: spellID, RequiredAreasID: mountainous}
+	dbcInstance.indexSpellEffects()
+	dbcInstance.ItemEffectsByParentID[itemID] = []ItemEffect{{SpellID: spellID, TriggerType: ITEM_SPELLTRIGGER_ON_EQUIP, ParentItemID: itemID}}
+	parsed := &proto.UIItem{Id: itemID, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {Stats: map[int32]float64{}}}}
+	defer func() {
+		if r, _ := recover().(string); !strings.Contains(r, "item 10: equip spell 1 states PseudoStatMeleeHastePercent") {
+			t.Errorf("the run stops with %q, want the item, the spell and the pseudo stat named", r)
+		}
+	}()
+	MergeItemEffectsForAllStates(parsed)
 }
 
 func protoEqual(a, b *proto.WeaponSkillValue) bool {

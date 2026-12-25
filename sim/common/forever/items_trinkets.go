@@ -14,6 +14,7 @@ import (
 )
 
 var furbolgs = core.VersusTargets{Families: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyFurbolg}}
+var demons = core.VersusTargets{MobTypes: []proto.MobType{proto.MobType_MobTypeDemon}}
 
 func init() {
 	// Glimmering Mithril Insignia
@@ -315,7 +316,7 @@ func init() {
 	// Chance on harmful spellcast to deal 123 to 185 Nature or Arcane damage. Deals 3 times as much damage
 	// to Elves.
 	//
-	// Observed PPM and the one in two of each school in EV-0297.
+	// PPM measurement and the one in two of each school in EV-0297.
 	// 1308128 states the 3 times as its own value. 1308131 and 1308132 state only their damage.
 	// TODO: Bane of Doom rolls nothing as it lands (EV-0297), and rolls here for its tick a minute later.
 	core.NewItemEffect(278304, func(agent core.Agent) {
@@ -371,6 +372,22 @@ func init() {
 		config.VersusProc = character.RegisterVersusProc(core.ActionID{ItemID: 269741}, furbolgs)
 	}
 
+	// Right Tusk of Umbrinoth
+	// https://www.wowhead.com/forever/item=280573/right-tusk-of-umbrinoth
+	//
+	// Melee and ranged attacks against Demons have a chance to deal 368 to 416 Shadowflame damage.
+	//
+	// The registration is generated. The game files' trigger hears a hit on any target, so the creature type is the
+	// tooltip's. The tooltip reads its amount from Left Tusk of Umbrinoth's 1309321. The damage dealt is 1309323's own.
+	// Observed PPM and zero-damage landings in EV-0337.
+	shared.ProcTriggerExtras[280573] = func(character *core.Character, trigger *core.ProcTrigger) {
+		spelldata.ZeroDamageLandings()(character, trigger)
+		shared.OnlyAgainst(demons)(character, trigger)
+	}
+	shared.DamageProcExtras[280573] = func(character *core.Character, config *core.SpellConfig) {
+		config.VersusProc = character.RegisterVersusProc(core.ActionID{ItemID: 280573}, demons)
+	}
+
 	// Blackhand's Breadth
 	// https://www.wowhead.com/forever/item=13965/blackhands-breadth
 	//
@@ -411,12 +428,11 @@ func init() {
 	// Use: Creates a cloud of poison around the caster. Enemies inside the cloud suffer 140 Nature damage
 	// every 2 sec. Deals 2 times as much damage to Trolls. Lasts for 20 sec.
 	//
-	// The cloud puts 1300240 on every enemy active at the use and none that comes later. It is a ground
-	// effect, so the debuff always lands and each tick rolls its own spell hit. A tick crits at the class's base
-	// spell crit alone (EV-0191).
+	// The cloud puts 1300240 on every enemy active at the use and none that comes later. 1300240 states no
+	// defense type. Hit roll and tick crits in EV-0191. The spell keeps the magic defense type its school gives for the spell mods
+	// that filter on it.
 	core.NewItemEffect(10455, func(agent core.Agent) {
 		character := agent.GetCharacter()
-		critChance := character.GetBaseStats()[stats.SpellCritPercent] / 100
 		cloud := spelldata.MustFind(12766)
 		row := spelldata.MustFind(1300240)
 		tick := row.FirstAura(dbcenums.A_PERIODIC_DAMAGE)
@@ -429,9 +445,7 @@ func init() {
 			TickLength:       tick.Period(),
 			NumberOfTicks:    int32(cloud.Duration()/tick.Period()) - 1,
 			BonusCoefficient: tick.Coeff(),
-			OnTick: spelldata.PeriodicDamageTick(tick, func(dot *core.Dot) core.OutcomeApplier {
-				return dot.OutcomeTickMagicHitAndCritAt(critChance)
-			}),
+			OnTick:           spelldata.PeriodicDamageTick(tick, shared.NoDefenseTypeTickOutcome(row)),
 		}
 		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 			spell.ApplyAllDots(sim)
@@ -604,8 +618,8 @@ func init() {
 	// Chance on harmful spellcast to increase your spell damage and healing by up to 35 for 10 sec.
 	// This spell damage increase is doubled against Dragonkin.
 	//
-	// The spell's lone harmful-spell bit decodes to a cast, so the listener is moved to landed spell hits
-	// by hand. Misses are undetermined, so only landed spells roll.
+	// The tooltip's "harmful spellcast" keeps the lone harmful-spell bit on the cast, so the listener is moved to
+	// landed spell hits by hand. Misses are undetermined, so only landed spells roll.
 	// Proc chance measurement in EV-0115.
 	shared.NewSpellDataProc(shared.SpellDataProc{TriggerSpellID: 1318931, BuffSpellID: 1318930,
 		Rate: func(character *core.Character, trigger *core.ProcTrigger) {

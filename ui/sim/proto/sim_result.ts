@@ -445,7 +445,7 @@ export class UnitMetrics {
 		this.name = metrics.name;
 		this.spec = this.player ? getPlayerSpecFromPlayer(this.player) : null;
 		this.petActionId = petActionId;
-		this.iconUrl = this.isPlayer ? (this.spec?.getIcon('medium') ?? '') : this.isTarget ? defaultTargetIcon : '';
+		this.iconUrl = this.isPlayer ? (this.spec?.getIcon('medium') ?? '') : this.isTarget ? defaultTargetIcon() : '';
 		this.classColor = this.isTarget ? '' : (PlayerClasses.getCssScheme(PlayerSpecs.getPlayerClass(this.spec as PlayerSpec<any>)) ?? '');
 		this.dps = this.metrics.dps!;
 		this.hps = this.metrics.hps!;
@@ -469,6 +469,10 @@ export class UnitMetrics {
 		} else {
 			return `${this.name} (${this.target.name})`;
 		}
+	}
+
+	get targetName(): string | undefined {
+		return this.target?.name;
 	}
 
 	get isPlayer() {
@@ -788,7 +792,7 @@ export class ResourceMetrics {
 	}
 
 	get avgGain() {
-		return this.data.gain / this.data.events;
+		return this.data.gain / Math.max(this.data.events, 1);
 	}
 
 	get wastedGain() {

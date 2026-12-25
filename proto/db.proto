@@ -22,13 +22,14 @@ message SimEnchant {
 	int32 effect_id = 1;
 	string name = 2; // Only needed for unit tests.
 	ItemType type = 3; // Only needed for unit tests.
-	repeated double stats = 4;
+	reserved 4, 8;
+	reserved "stats", "pseudo_stats";
 	repeated ItemEffect enchant_effects = 5;
 	EnchantType enchant_type = 6;
 	repeated ItemType extra_types = 7;
-	repeated double pseudo_stats = 8; // Indexed by PseudoStat.
 	double weapon_damage = 9; // Flat damage on the enchanted weapon's minimum and maximum.
 	EnchantProcKind proc_kind = 10;
+	UnitStats unit_stats = 11; // The stats and the pseudo stats, indexed by Stat and PseudoStat.
 }
 
 // Contains only the Item info needed by the sim.
@@ -58,12 +59,14 @@ message SimItem {
 	repeated double pseudo_stats = 18; // Indexed by PseudoStat.
 	repeated Class class_allowlist = 19; // Empty means every class may use the item.
 	SpellSchool spell_school = 20; // The weapon's damage school; unset means physical.
+	int32 limit_quantity = 21; // How many items of limit_category may be worn at once, or 0 when the item has no category.
 }
 
 message Consumable {
 	int32 id = 1;
 	ConsumableType type = 2;
-	repeated double stats = 3;
+	reserved 3, 18;
+	reserved "stats", "pseudo_stats";
 	bool buffs_main_stat = 4;
 	string name = 5;
 	string icon = 6;
@@ -94,24 +97,29 @@ message Consumable {
 	string group_key = 16;
 	// The group's label in the settings.
 	string group_name = 17;
-	// The hit and crit percents an on-use grants to one channel alone, and an all-channel crit on each
-	// channel. Indexed by PseudoStat; ranged totals include the melee share.
-	repeated double pseudo_stats = 18;
 	// The world event the consumable belongs to, by name, which the settings list it under. Empty for
 	// one available all year.
 	string holiday = 21;
 	// The classes of a potion, which the settings offer it under, and of a miscellaneous consumable,
 	// which the settings split its row by. Empty on anything else.
 	repeated PotionClass potion_classes = 22;
-	// What the on-use grants only against a target of these mob types, which stats leaves out.
+	// What the on-use grants only against a target of these mob types, which unit_stats leaves out.
 	repeated MobTypeStats mob_type_stats = 23;
-	// What the on-use grants only while the encounter is in one of these zones, which stats leaves out.
+	// What the on-use grants only while the encounter is in one of these zones, which unit_stats leaves out.
 	repeated ZoneStats zone_stats = 24;
 	// A consumable the game files do not type as an elixir whose stats count with the elixirs': each stat
 	// at the strongest amount among them (R-0054).
 	bool counts_with_elixirs = 25;
 	// An explosive whose on-use is a stun: a stun-immune target, such as a raid boss, takes none of its damage (EV-0088).
 	bool stun = 26;
+	// The on-use deals damage to enemies, which the settings count as relevant to every spec whatever stats it grants.
+	bool damages = 27;
+	// The stats, and as pseudo stats the hit and crit percents an on-use grants to one channel alone, and an
+	// all-channel crit on each channel. Ranged totals include the melee share.
+	UnitStats unit_stats = 28;
+	// A scroll whose stats count outside the elixirs' and the raid buffs that overwrite those: Scroll of Cat
+	// Familiar (EV-0329).
+	bool stacks_with_elixirs = 29;
 }
 
 message ItemEffectRandPropPoints {

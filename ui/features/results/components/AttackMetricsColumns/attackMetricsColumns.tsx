@@ -60,17 +60,22 @@ export interface RateColumnConfig {
  * covers is written inline with `createMetricsColumnHelper` and dropped into the same array.
  */
 export const attackMetricsColumns = {
-	/** `shownAction` names a row after an action other than its own, e.g. a proc row after its source. */
-	name: (shownAction?: (row: MetricRow<ActionMetrics>) => ActionId | undefined) =>
-		helper.accessor(row => row.metric.name, {
+	name: ({
+		action,
+		label,
+	}: {
+		action?: (row: MetricRow<ActionMetrics>) => ActionId | undefined;
+		label?: (row: MetricRow<ActionMetrics>) => string | undefined;
+	} = {}) =>
+		helper.accessor(row => label?.(row) ?? row.metric.name, {
 			id: 'name',
 			header: i18n.t('results_tab.details.columns.name'),
 			cell: info => {
 				const { metric } = info.row.original;
-				const shown = shownAction?.(info.row.original);
+				const shown = action?.(info.row.original);
 				return (
 					<MetricsActionCell
-						name={shown?.name ?? metric.name}
+						name={shown?.name ?? info.getValue()}
 						actionId={shown ?? metric.actionId}
 						expandable={info.row.getCanExpand()}
 						expanded={info.row.getIsExpanded()}

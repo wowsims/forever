@@ -1,12 +1,6 @@
-import { SavedSettings } from '@generated/proto/ui';
+import { savedGroupCodec } from '@features/settings/model/saved_settings_codec';
+import { savedGroupStorageKey, type SettingsGroup } from '@features/settings/model/settings_groups';
 import { useSimHost } from '@sim/context/SimHostContext';
-import { fromJsonLenient } from '@sim/proto/lenient_json';
-import type { SavedDataCodec } from '@ui-kit/hooks/useSavedData';
 import { useSavedData } from '@ui-kit/hooks/useSavedData';
 
-const savedSettingsCodec: SavedDataCodec<SavedSettings> = {
-	toJson: settings => SavedSettings.toJson(settings),
-	fromJson: json => fromJsonLenient(SavedSettings, json),
-};
-
-export const useSavedSettings = () => useSavedData(useSimHost().getSavedSettingsStorageKey(), savedSettingsCodec);
+export const useSavedGroup = (group: SettingsGroup) => useSavedData(savedGroupStorageKey(useSimHost(), group), savedGroupCodec(group));

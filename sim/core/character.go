@@ -163,23 +163,24 @@ func NewCharacter(party *Party, partyIndex int, player *proto.Player) Character 
 	}
 
 	if player.BonusStats != nil {
-		if player.BonusStats.Stats != nil {
-			character.bonusStats = stats.FromUnitStatsProto(player.BonusStats)
-		}
+		character.bonusStats = stats.FromUnitStatsProto(player.BonusStats)
 		if player.BonusStats.PseudoStats != nil {
 			ps := player.BonusStats.PseudoStats
-			character.bonusMHDps = ps[proto.PseudoStat_PseudoStatMainHandDps]
-			character.bonusOHDps = ps[proto.PseudoStat_PseudoStatOffHandDps]
-			character.bonusRangedDps = ps[proto.PseudoStat_PseudoStatRangedDps]
-			character.PseudoStats.BaseReducedCritTakenPercent = ps[proto.PseudoStat_PseudoStatReducedCritTakenPercent] / 100
+			character.bonusMHDps = stats.PseudoStatValue(ps, proto.PseudoStat_PseudoStatMainHandDps)
+			character.bonusOHDps = stats.PseudoStatValue(ps, proto.PseudoStat_PseudoStatOffHandDps)
+			character.bonusRangedDps = stats.PseudoStatValue(ps, proto.PseudoStat_PseudoStatRangedDps)
+			character.PseudoStats.BaseReducedCritTakenPercent = stats.PseudoStatValue(ps, proto.PseudoStat_PseudoStatReducedCritTakenPercent) / 100
 			character.PseudoStats.MHWeaponSkill = stats.PseudoStatValue(ps, proto.PseudoStat_PseudoStatMainHandWeaponSkill)
 			character.PseudoStats.OHWeaponSkill = stats.PseudoStatValue(ps, proto.PseudoStat_PseudoStatOffHandWeaponSkill)
 			for school := stats.SchoolIndexArcane; school < stats.SchoolLen; school++ {
-				character.PseudoStats.SchoolBonusHitChance[school] = ps[SchoolHitPseudoStats[school]]
+				character.PseudoStats.SchoolBonusHitChance[school] = stats.PseudoStatValue(ps, SchoolHitPseudoStats[school])
 			}
 			character.PseudoStats.BonusMHDps += character.bonusMHDps
 			character.PseudoStats.BonusOHDps += character.bonusOHDps
 			character.PseudoStats.BonusRangedDps += character.bonusRangedDps
+			for _, hand := range weaponHands {
+				hand.changeSpeed(hand.weapon(&character), stats.PseudoStatValue(ps, proto.PseudoStat(hand.speed.PseudoStatIdx())))
+			}
 		}
 	}
 
@@ -302,6 +303,7 @@ func (character *Character) addUniversalStatDependencies(healthPerStamina float6
 	character.Unit.addUniversalStatDependencies()
 	character.AddStatDependency(stats.Stamina, stats.Health, healthPerStamina)
 	character.AddStatDependency(stats.Agility, stats.Armor, 2)
+	character.AddStatDependency(stats.BonusArmor, stats.Armor, 1)
 }
 
 // Returns a partially-filled PlayerStats proto for use in the CharacterStats api call.
@@ -556,6 +558,7 @@ func (character *Character) Finalize() {
 
 	character.Unit.finalize()
 	character.basePhysicalCritPercent = character.baseStats[stats.PhysicalCritPercent]
+	character.baseSpellCritPercent = character.baseStats[stats.SpellCritPercent]
 	character.critPerAgility = character.GetStatDependencyCoeff(stats.Agility, stats.PhysicalCritPercent)
 
 	character.majorCooldownManager.finalize()
@@ -573,7 +576,10 @@ func (character *Character) FillPlayerStats(playerStats *proto.PlayerStats) {
 		ApiVersion:  GetCurrentProtoVersion(),
 	}
 	playerStats.WeaponSkills = character.weaponSkillsProto()
-	playerStats.MeleeCritCap = character.meleeCritCapProto(playerStats.FinalStats.PseudoStats[proto.PseudoStat_PseudoStatMeleeCritPercent])
+	playerStats.MeleeCritCap = character.meleeCritCapProto(character.AutoAttacks.MHAuto())
+	if character.AutoAttacks.IsDualWielding {
+		playerStats.OffHandMeleeCritCap = character.meleeCritCapProto(character.AutoAttacks.OHAuto())
+	}
 	playerStats.MobTypeBonuses = character.mobTypeBonusesProto()
 	playerStats.AreaStats = character.Equipment.areaStatsProto()
 	playerStats.VersusEffects = character.versusEffectsProto()
@@ -636,6 +642,53 @@ func (character *Character) HasRingEquipped(itemID int32) bool {
 	return character.Finger1().ID == itemID || character.Finger2().ID == itemID
 }
 
+// A weapon hand and the pseudo stats EP weighs its weapon by: DPS, average hit and speed. The ranged hand's speed
+// counts in attacks per second, the melee hands' in seconds.
+type weaponHand struct {
+	slot       proto.ItemSlot
+	weapon     func(*Character) *Item
+	dps        stats.UnitStat
+	averageHit stats.UnitStat
+	speed      stats.UnitStat
+	perAttack  bool
+}
+
+var weaponHands = []weaponHand{
+	{proto.ItemSlot_ItemSlotMainHand, (*Character).GetMHWeapon, stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatMainHandDps), stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatMainHandAverageHit), stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatMainHandWeaponSpeed), false},
+	{proto.ItemSlot_ItemSlotOffHand, (*Character).GetOHWeapon, stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatOffHandDps), stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatOffHandAverageHit), stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatOffHandWeaponSpeed), false},
+	{proto.ItemSlot_ItemSlotRanged, (*Character).GetRangedWeapon, stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatRangedDps), stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatRangedAverageHit), stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatRangedAttacksPerSecond), true},
+}
+
+// The DPS and average hit pseudo stats of the hand a weapon slot fills.
+func WeaponDamagePseudoStats(slot proto.ItemSlot) (dps, averageHit proto.PseudoStat, ok bool) {
+	for _, hand := range weaponHands {
+		if hand.slot == slot {
+			return proto.PseudoStat(hand.dps.PseudoStatIdx()), proto.PseudoStat(hand.averageHit.PseudoStatIdx()), true
+		}
+	}
+	return 0, 0, false
+}
+
+// The hand's speed pseudo stat for a weapon of this speed, and the speed for a value of it.
+func (hand weaponHand) speedValue(speed float64) float64 {
+	if hand.perAttack {
+		return 1 / speed
+	}
+	return speed
+}
+
+// Changes the weapon's speed by the hand's speed pseudo stat at the same DPS, so each hit grows with the speed.
+func (hand weaponHand) changeSpeed(weapon *Item, bonus float64) {
+	if weapon == nil || bonus == 0 || weapon.SwingSpeed == 0 {
+		return
+	}
+	speed := hand.speedValue(hand.speedValue(weapon.SwingSpeed) + bonus)
+	scale := speed / weapon.SwingSpeed
+	weapon.SwingSpeed = speed
+	weapon.WeaponDamageMin *= scale
+	weapon.WeaponDamageMax *= scale
+}
+
 // Returns the MH weapon if one is equipped, and null otherwise.
 func (character *Character) GetMHWeapon() *Item {
 	weapon := character.MainHand()
@@ -670,11 +723,7 @@ func (character *Character) HasOH() bool {
 // Returns the ranged weapon if one is equipped, and null otherwise.
 func (character *Character) GetRangedWeapon() *Item {
 	weapon := character.Ranged()
-	if weapon.ID == 0 ||
-		weapon.RangedWeaponType == proto.RangedWeaponType_RangedWeaponTypeIdol ||
-		weapon.RangedWeaponType == proto.RangedWeaponType_RangedWeaponTypeLibram ||
-		weapon.RangedWeaponType == proto.RangedWeaponType_RangedWeaponTypeTotem ||
-		weapon.RangedWeaponType == proto.RangedWeaponType_RangedWeaponTypeSigil {
+	if weapon.ID == 0 || weapon.isRelic() {
 		return nil
 	} else {
 		return weapon

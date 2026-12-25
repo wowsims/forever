@@ -54,7 +54,6 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 			Stat.StatMana,
 			Stat.StatArmor,
 			Stat.StatBonusArmor,
-			Stat.StatArmorNoMods,
 			Stat.StatStamina,
 			Stat.StatStrength,
 			Stat.StatSpellDamage,
@@ -83,6 +82,8 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 	),
 	displayWeaponSkillGroups: [WeaponSkillGroup.Melee],
 
+	defaultBuild: Presets.UmbrinothDefaultBuild,
+
 	defaults: {
 		...Presets.Defaults,
 		softCapBreakpoints: [
@@ -101,7 +102,7 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 	// Buff and Debuff inputs to include/exclude, overriding the EP-based defaults.
 	includeBuffDebuffInputs: [Stat.StatMP5, Stat.StatIntellect],
 	excludeBuffDebuffInputs: [],
-	// Inputs to include in the 'Other' section on the settings tab.
+	// Shown in the Character card's Other block, but for the tank inputs, which the Encounter card shows.
 	otherInputs: {
 		inputs: [
 			OtherInputs.InputDelay,
@@ -117,10 +118,6 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 		],
 	},
 	itemSwapSlots: [ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand],
-	encounterPicker: {
-		// Whether to include 'Execute Duration (%)' in the 'Encounter' section of the settings tab.
-		showExecuteProportion: false,
-	},
 
 	presets: {
 		epWeights: [],
@@ -131,7 +128,7 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 		// Preset gear configurations that the user can quickly select.
 		gear: [Presets.GEAR_BALANCED_BIS, Presets.GEAR_OFFENSIVE_BIS, Presets.GEAR_DEFAULT],
 		builds: [Presets.BalancedBisBuild, Presets.OffensiveBisBuild],
-		encounters: [Presets.OnyxiaEncounter],
+		encounters: [Presets.UmbrinothEncounter, Presets.OnyxiaEncounter],
 	},
 
 	autoRotation: (_player: Player<Spec.SpecProtectionPaladin>): APLRotation => {

@@ -41,7 +41,7 @@ describe('refToValue', () => {
 		player.sim.encounter.targetsMetadata.asList = () => [{}];
 
 		const found = UnitReference.create({ type: UnitType.Target, index: 0 });
-		expect(refToValue(found, player, false)).toEqual({ value: found, iconUrl: defaultTargetIcon, text: `${label('target')} 1` });
+		expect(refToValue(found, player, false)).toEqual({ value: found, iconUrl: defaultTargetIcon(), text: `${label('target')} 1` });
 
 		const missing = UnitReference.create({ type: UnitType.Target, index: 3 });
 		expect(refToValue(missing, player, false)).toEqual({ value: missing });
