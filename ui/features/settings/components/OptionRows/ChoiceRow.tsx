@@ -63,7 +63,7 @@ export const ChoiceRow = <T,>({ player, config, label, labelled = false, detail 
 				renderValue={slotValue(
 					empty,
 					option => names[Number(option.value)],
-					option => detail?.(offered[Number(option.value)].value),
+					option => option.value !== NONE && detail?.(offered[Number(option.value)].value),
 				)}
 				placeholder={<span className="truncate text-muted">{empty}</span>}
 				options={[

@@ -20,7 +20,7 @@ type ToggleConfig<V> = IconPickerConfig<Player<any>, V>;
 export interface ToggleRowProps<V> {
 	player: Player<any>;
 	config: ToggleConfig<V>;
-	/** Hides an on/off input's row while it is off: the raid buffs that are on cover it, or an add list offers it. */
+	/** Hides an on/off input's row while it is off, as an add list offers it. */
 	hideWhenOff?: boolean;
 	/** What an on/off input gives, muted at the end of its box, such as a consumable's stats. */
 	detail?: ReactNode;

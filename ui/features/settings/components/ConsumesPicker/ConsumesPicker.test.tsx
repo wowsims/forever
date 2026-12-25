@@ -1,6 +1,6 @@
 import { APLRotation } from '@generated/proto/apl';
 import { RaidBuffs } from '@generated/proto/buffs';
-import { ConsumesSpec, Stat, Target } from '@generated/proto/common';
+import { ConsumableType, ConsumesSpec, Stat, Target } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { ActionId } from '@sim/proto/action_id';
 import { Stats, UnitStat } from '@sim/proto/stats';
@@ -26,7 +26,8 @@ const EZ_THRO_GRENADE = 260803;
 const SCROLL_OF_STRENGTH_IV = 10310;
 const ELIXIR_OF_THE_MONGOOSE = 13452;
 const ELIXIR_OF_GREATER_AGILITY = 9187;
-const ELIXIR_OF_CUNNING = 250328;
+const ELIXIR_OF_FEROCITY = 250350;
+const ELIXIR_OF_GREATER_STRENGTH = 9206;
 const SCROLL_OF_AGILITY_III = 4425;
 const CALL_OF_THE_RAPTOR = 4546;
 const GIFT_OF_ARTHAS = 9088;
@@ -153,18 +154,59 @@ describe('ConsumesPicker', () => {
 		expect(screen.queryByRole('switch', { name })).toBeNull();
 	});
 
-	it('leaves out the Agility elixirs and scrolls beside Elixir of the Mongoose, whose Agility covers them', async () => {
-		await renderPicker(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_THE_MONGOOSE] }));
-		await userEvent.click(screen.getByRole('combobox', { name: 'Agility' }));
-		// Only Elixir of Cunning, which gives Intellect too, adds anything.
-		expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['None', expect.stringMatching(new RegExp(`^${ELIXIR_OF_CUNNING}`))]);
+	it('says in the open list what overwrites each option before it is picked, those that would add nothing last', async () => {
+		await renderPicker(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_THE_GRIZZLY] }));
+		const list = screen.getByRole('combobox', { name: 'Strength' });
+		await userEvent.click(list);
+		const texts = screen.getAllByRole('option').map(option => option.textContent!);
+		const at = (id: number) => texts.findIndex(text => text.startsWith(String(id)));
+		// Juju Power's 30 Strength beats the Grizzly's 25, and Elixir of Ferocity's Agility still counts.
+		expect(texts[at(JUJU_POWER)]).not.toContain('overwritten');
+		for (const id of [ELIXIR_OF_FEROCITY, ELIXIR_OF_GREATER_STRENGTH]) expect(texts[at(id)]).toMatch(/Strength overwritten by Elixir of the Grizzly$/);
+		expect(at(ELIXIR_OF_GREATER_STRENGTH)).toBeGreaterThan(at(ELIXIR_OF_FEROCITY));
 	});
 
-	it('lists only the pick of a stat once an elixir of another stat covers the rest', async () => {
-		const { player } = await renderPicker(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_CUNNING, ELIXIR_OF_THE_MONGOOSE] }));
-		act(() => player.getRaid()!.setBuffs(RaidBuffs.create()));
-		await userEvent.click(screen.getByRole('combobox', { name: 'Agility' }));
-		expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['None', expect.stringMatching(new RegExp(`^${ELIXIR_OF_CUNNING}`))]);
+	it('names no pick the option would replace as overwriting it', async () => {
+		await renderPicker(ConsumesSpec.create({ extraIds: [JUJU_POWER], elixirIds: [ELIXIR_OF_THE_MONGOOSE] }));
+		await userEvent.click(screen.getByRole('combobox', { name: 'Strength' }));
+		const texts = screen.getAllByRole('option').map(option => option.textContent!);
+		expect(texts.some(text => text.startsWith(String(SCROLL_OF_STRENGTH_IV)))).toBe(true);
+		for (const text of texts) expect(text).not.toContain('Strength overwritten');
+		// Elixir of Ferocity's Agility goes beside the Mongoose's all the same.
+		expect(texts.find(text => text.startsWith(String(ELIXIR_OF_FEROCITY)))).toMatch(/Agility overwritten by Elixir of the Mongoose$/);
+	});
+
+	// A preset or a saved setup can hold two picks of a field or of an exclusive group.
+	it('counts neither a second pick of the field nor one the sim leaves out of its group', async () => {
+		const { player } = await renderPicker(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_GREATER_STRENGTH], extraIds: [JUJU_POWER] }));
+		const notes = async () => {
+			await userEvent.click(screen.getByRole('combobox', { name: 'Strength' }));
+			const texts = screen.getAllByRole('option').map(option => option.textContent!);
+			await userEvent.keyboard('{Escape}');
+			return texts.filter(text => text.includes('Strength overwritten'));
+		};
+		expect(await notes()).toEqual([]);
+
+		// The sim takes the first of the two crit elixirs.
+		act(() => player.setConsumes(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_THE_MONGOOSE, ELIXIR_OF_THE_GRIZZLY] })));
+		expect(await notes()).toEqual([]);
+	});
+
+	it('says on an empty field what already gives its stat, unless one of its options would add to it', async () => {
+		const { player } = await renderPicker(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_THE_MONGOOSE] }));
+		const agility = () => screen.getByRole('combobox', { name: 'Agility' }).textContent;
+		expect(agility()).toBe('Agilitycovered by Elixir of the Mongoose');
+
+		// The level filter leaves Elixir of Cunning, whose Intellect is not what the field is for.
+		const filters = player.sim.getFilters();
+		const levels = { ...filters.minConsumableLvl, [ConsumableType.ConsumableTypeElixir]: 55, [ConsumableType.ConsumableTypeScroll]: 60 };
+		act(() => player.sim.setFilters({ ...filters, minConsumableLvl: levels }));
+		expect(agility()).toBe('Agilitycovered by Elixir of the Mongoose');
+		act(() => player.sim.setFilters(filters));
+
+		// 18 Agility, less than the 25 of Elixir of Greater Agility.
+		act(() => player.setConsumes(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_FEROCITY] })));
+		expect(agility()).toBe('Agility');
 	});
 
 	it('lists the miscellaneous consumables that are off in one list, and a pick shows as a row of its own', async () => {
@@ -264,32 +306,25 @@ describe('ConsumesPicker', () => {
 		expect(await foods()).toEqual(offered);
 	});
 
-	it('keeps a pick made in an empty field as another pick takes other options of its list away', async () => {
+	it('keeps a pick as an elixir of another stat reorders its list', async () => {
 		const { player } = await renderPicker(ConsumesSpec.create());
-		await userEvent.click(screen.getByRole('combobox', { name: 'Agility' }));
-		const before = screen.getAllByRole('option').length;
-		await userEvent.click(screen.getByRole('option', { name: new RegExp(`^${SCROLL_OF_AGILITY_III}\\b`) }));
-		await waitFor(() => expect(player.getConsumes().extraIds).toContain(SCROLL_OF_AGILITY_III));
+		const strength = () => screen.getByRole('combobox', { name: 'Strength' });
+		const names = () => screen.getAllByRole('option').map(option => option.textContent!.match(/^\w+?(?=\+|$)/)?.[0]);
+		const settle = () => act(async () => new Promise(resolve => setTimeout(resolve, 50)));
+		await userEvent.click(strength());
+		const before = names();
+		await userEvent.click(screen.getByRole('option', { name: new RegExp(`^${ELIXIR_OF_GREATER_STRENGTH}\\b`) }));
+		await waitFor(() => expect(player.getConsumes().elixirIds).toEqual([ELIXIR_OF_GREATER_STRENGTH]));
 		// The options stay mounted once the field had focus, which is when the select can write a pick back.
-		act(() => screen.getByRole('combobox', { name: 'Agility' }).focus());
-		await act(async () => new Promise(resolve => setTimeout(resolve, 50)));
+		act(() => strength().focus());
+		await settle();
 
-		act(() => player.setConsumes({ ...player.getConsumes(), elixirIds: [ELIXIR_OF_THE_MONGOOSE] }));
-		await act(async () => new Promise(resolve => setTimeout(resolve, 50)));
-		expect(player.getConsumes().extraIds).toContain(SCROLL_OF_AGILITY_III);
-		await userEvent.click(screen.getByRole('combobox', { name: 'Agility' }));
-		expect(screen.getAllByRole('option').length).toBeLessThan(before);
-		expect(screen.getByRole('option', { selected: true }).textContent).toMatch(new RegExp(`^${SCROLL_OF_AGILITY_III}`));
-	});
-
-	it('keeps a pick made in place of another one as an elixir of another stat takes options of its list away', async () => {
-		const { player } = await renderPicker(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_CUNNING] }));
-		await pick(screen.getByRole('combobox', { name: 'Agility' }).closest<HTMLElement>('[data-testid="option-slot"]')!, String(SCROLL_OF_AGILITY_III));
-		expect(player.getConsumes()).toMatchObject({ elixirIds: [], extraIds: [SCROLL_OF_AGILITY_III] });
-
-		act(() => player.setConsumes({ ...player.getConsumes(), elixirIds: [ELIXIR_OF_THE_MONGOOSE] }));
-		await act(async () => new Promise(resolve => setTimeout(resolve, 50)));
-		expect(player.getConsumes()).toMatchObject({ elixirIds: [ELIXIR_OF_THE_MONGOOSE], extraIds: [SCROLL_OF_AGILITY_III] });
+		act(() => player.setConsumes(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_GREATER_STRENGTH, ELIXIR_OF_THE_GRIZZLY] })));
+		await settle();
+		expect(player.getConsumes().elixirIds).toEqual([ELIXIR_OF_GREATER_STRENGTH, ELIXIR_OF_THE_GRIZZLY]);
+		await userEvent.click(strength());
+		expect(names()).not.toEqual(before);
+		expect(screen.getByRole('option', { selected: true }).textContent).toMatch(new RegExp(`^${ELIXIR_OF_GREATER_STRENGTH}`));
 	});
 
 	it('keeps the field of a stat a raid buff covers, and each option says what overwrites it', async () => {
@@ -301,6 +336,7 @@ describe('ConsumesPicker', () => {
 			return texts.slice(1);
 		};
 		act(() => player.getRaid()!.setBuffs(RaidBuffs.create({ powerWordFortitude: true })));
+		expect(screen.getByRole('combobox', { name: 'Stamina' }).textContent).toBe('Staminacovered by Power Word: Fortitude');
 		const covered = await gives();
 		expect(covered.length).toBeGreaterThan(0);
 		for (const text of covered) expect(text).toContain('overwritten by Power Word: Fortitude');
