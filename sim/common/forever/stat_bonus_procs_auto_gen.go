@@ -3095,7 +3095,7 @@ func RegisterAllProcs() {
 
 	// Blasts a target for 140 Fire damage.
 	// https://www.wowhead.com/forever/spell=1300753
-	// trigger 1300753 (1.9 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1300753 (1.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1300753, BuffSpellID: 1300753, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 1728, ItemName: "Teebu's Blazing Longsword"},
