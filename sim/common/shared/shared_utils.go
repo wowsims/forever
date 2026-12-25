@@ -1460,7 +1460,7 @@ func periodicDamageSpell(character *core.Character, itemID int32, row *spelldata
 	config.Dot.SelfOnly = true
 	// A tick finds no enemy once all of them stand past the reach the use has.
 	config.Dot.OnTick = func(sim *core.Simulation, _ *core.Unit, dot *core.Dot) {
-		if slices.ContainsFunc(sim.Encounter.ActiveTargetUnits, dot.Spell.InRange) {
+		if dot.Spell.InRange(character.CurrentTarget) || slices.ContainsFunc(sim.Encounter.ActiveTargetUnits, dot.Spell.InRange) {
 			damage.Cast(sim, character.CurrentTarget)
 		}
 	}
