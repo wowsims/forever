@@ -100,8 +100,8 @@ func (spell *Spell) enemyInOwnArea(sim *Simulation) bool {
 		slices.ContainsFunc(sim.Encounter.ActiveTargetUnits, func(enemy *Unit) bool { return spell.reaches(sim, nil, enemy) })
 }
 
-// Leaves the spell's area where it is now, for the rest of the iteration or until it is laid again. A totem, a trap,
-// Consecration's ground and Flamestrike's burn stay there when the caster walks off. An enemy with a distance of its own
+// Leaves the spell's area where it is now, for the rest of the iteration or until it is laid again. A totem, a trap
+// and a ground effect stay there when the caster walks off. An enemy with a distance of its own
 // keeps it from there too.
 func (spell *Spell) LayArea() {
 	spell.areaLaid, spell.areaLaidAt = true, spell.Unit.DistanceFromTarget

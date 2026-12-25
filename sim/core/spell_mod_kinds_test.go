@@ -169,8 +169,7 @@ func TestRangePctMod(t *testing.T) {
 	}
 }
 
-// Radius mods move the area's radius, and the range of a spell that reaches its radius. A radius of 0 stays 0, which
-// reaches every enemy.
+// Radius mods move the range too where it is the radius, and leave a radius of 0, which reaches every enemy.
 func TestRadiusMods(t *testing.T) {
 	for _, tc := range []struct {
 		name                  string

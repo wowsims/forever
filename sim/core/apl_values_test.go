@@ -2177,8 +2177,7 @@ func TestCastSpellWithoutSpellID(t *testing.T) {
 	}
 }
 
-// The enemies at the player's own distance and those within melee range count, and all of them do while none has a
-// distance of its own.
+// Enemies at the player's own distance and in melee range count, and all do while none has a distance of its own.
 func TestNumberOfTargetsCountsTheEnemiesNearThePlayer(t *testing.T) {
 	for _, tc := range []struct {
 		standsAt []float64

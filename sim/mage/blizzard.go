@@ -42,6 +42,7 @@ func (mage *Mage) registerBlizzardRank(rank int32, castRank *spelldata.Spell) {
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		land(sim, target)
 		spell.AOEDot().Apply(sim)
+		tickSpell.LayArea()
 	}
 
 	mage.RegisterSpell(config)

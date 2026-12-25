@@ -175,8 +175,7 @@ func TestAreaLaidOnATargetStaysWhenTheCasterWalks(t *testing.T) {
 	}
 }
 
-// A cast that hits around its caster needs an enemy in its area and not its target, which may stand out of range. A cast
-// at its target, and any cast while no target has a distance of its own, needs the target in range.
+// Only a cast that hits around its caster goes off with the target out of range, and only once distances are stated.
 func TestCastAroundTheCasterNeedsAnyEnemyInItsArea(t *testing.T) {
 	const spellID = 910301
 	own := HitArea{Centre: HitAroundCaster, Radius: 8}

@@ -890,8 +890,7 @@ func TestAreaSpellsLeaveAFarAddOut(t *testing.T) {
 	}
 }
 
-// Fire Nova (408345) hits around the fire totem that stands, Flametongue's as well as an attacking one's, at the spot of
-// the last one dropped.
+// Fire Nova (408345) hits around the last fire totem dropped, Flametongue Totem included.
 func TestFireNovaHitsAroundTheLastFireTotemDropped(t *testing.T) {
 	encounter := core.MakeSingleTargetEncounter(0)
 	far := core.FreshDefaultTargetConfig()

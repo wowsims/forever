@@ -48,6 +48,7 @@ func (warlock *Warlock) registerRainOfFireRank(rankedSpell *spelldata.Spell) *co
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		land(sim, target)
 		spell.AOEDot().Apply(sim)
+		wave.LayArea()
 	}
 
 	return warlock.RegisterSpell(config)

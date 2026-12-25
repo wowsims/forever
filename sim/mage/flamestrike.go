@@ -34,7 +34,7 @@ func (mage *Mage) registerFlamestrikeSpell(rank int32, castRank *spelldata.Spell
 	}
 	dotConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 		spell.AOEDot().Apply(sim)
-		tickSpell.LayArea() // After Apply, which can deal the old burn's last tick on its own ground.
+		tickSpell.LayArea() // After Apply, which can deal the old burn's last tick on its own spot.
 	}
 	dotSpell := mage.RegisterSpell(dotConfig)
 
