@@ -2721,10 +2721,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Teebu'sBlazingLongsword-1728"
  value: {
-  dps: 570.10075
-  tps: 1893.07102
-  dtps: 342.89381
-  hps: 43.50931
+  dps: 571.90073
+  tps: 1901.64092
+  dtps: 343.19286
+  hps: 43.57653
  }
 }
 dps_results: {
