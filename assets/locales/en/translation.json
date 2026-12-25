@@ -2687,7 +2687,7 @@
 				"in_range": {
 					"label": "In Range",
 					"tooltip": "<b>True</b> if you stand within the spell's range, otherwise <b>False</b>.",
-					"full_description": "<p>Checks the distance only: no closer than the spell's minimum range and no farther than its maximum, range talents included. A bow, gun or crossbow shot's minimum range is the dead zone, so Arcane Shot being in range means your Auto Shot can fire from here.</p>"
+					"full_description": "<p>Checks the distance only: no closer than the spell's minimum range and no farther than its maximum, range talents included. A bow, gun or crossbow shot's minimum range is the dead zone, so Arcane Shot being in range means your Auto Shot can fire from here.</p><p>Once any enemy has a distance, a spell that hits around you is also in range while any enemy stands in its area.</p>"
 				},
 				"is_hit_capped": {
 					"label": "Is Hit Capped",
