@@ -299,11 +299,17 @@ describe('the target lanes', () => {
 			['Boss', '+Archer 1', '+Archer 2'],
 		))!;
 		const [boss, archer] = run.lanes;
-		expect(run.reach).toBe(30);
 		expect(spansOf(run, '+Archer 1')).toEqual([
 			[5, 9, 'walking_in'],
 			[9, 30, 'up'],
 		]);
+		// Half way in from the edge, which lies past its spot, whichever target is in the middle.
+		for (const center of [boss, run.lanes[2]]) {
+			const spot = fieldTargetsAt(run, 15, center).find(target => target.lane === 1)!.yards;
+			const halfWay = fieldTargetsAt(run, 7, center).find(target => target.lane === 1)!.yards;
+			expect(halfWay).toBe((run.reach + spot) / 2);
+			expect(halfWay).toBeGreaterThan(spot);
+		}
 		expect(fieldTargetsAt(run, 15, boss).map(target => target.yards)).toEqual([30, 30]);
 		expect(yardsAt(run, 15, boss)).toEqual([4]);
 		// The boss stands apart from the archer in the middle, and the other archer beside it.

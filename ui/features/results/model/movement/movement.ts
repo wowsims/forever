@@ -39,7 +39,7 @@ export interface MovementRun {
 	readonly end: number;
 	/** The player's track first, then each pet that walked. */
 	readonly tracks: ReadonlyArray<MovementTrack>;
-	/** The distance a view has to fit: the farthest any unit or add stands, and at least the ranged breakpoint. */
+	/** The distance a view has to fit: the farthest any unit or add stands or an add walks in from, and at least the ranged breakpoint. */
 	readonly reach: number;
 	/** The player's ranged weapon fires only from MIN_RANGED_RANGE out, so the yards between the breakpoints are a dead zone. */
 	readonly deadZone: boolean;
@@ -200,6 +200,9 @@ function namedTargets(logs: ReadonlyArray<CombatLog>): Array<{ time: number; ind
 	return moments.flatMap(({ time, indexes }) => (indexes.size === 1 ? [{ time, index: [...indexes][0] }] : []));
 }
 
+// How far past the farthest add with a distance of its own the edge lies, so that every walk-in shows.
+const WALK_IN_YARDS = 10;
+
 // Each named target holds from where it is named until the next named one, or until it goes down or leaves the fight.
 function playerTargetsOf(logs: ReadonlyArray<CombatLog>, lanes: ReadonlyArray<TargetLane>, end: number): Array<PlayerTarget> {
 	const named = namedTargets(logs);
@@ -250,7 +253,9 @@ export function buildMovementRun({ player, playerStartYards, logs, duration, dea
 		reach = Math.max(reach, track.startYards);
 		for (const leg of track.legs) reach = Math.max(reach, leg.from, leg.to);
 	}
-	for (const lane of lanes) reach = Math.max(reach, lane.standsAt);
+	const farthestAdd = Math.max(0, ...lanes.map(lane => lane.standsAt));
+	const walksIn = lanes.some(lane => lane.spans.some(span => span.state === 'walking_in'));
+	if (farthestAdd > 0) reach = Math.max(reach, farthestAdd + (walksIn ? WALK_IN_YARDS : 0));
 
 	const casts = player.castLogs.flatMap((log): Array<MovementCast> => {
 		if (!log.actionId || log.actionId.otherId === OtherAction.OtherActionMove) return [];
