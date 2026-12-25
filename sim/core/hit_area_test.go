@@ -292,3 +292,24 @@ func registerMeleeAreaHit(char *Character, area HitArea) *Spell {
 		},
 	})
 }
+
+// A radius mod that is not up yet may lengthen the range of a spell whose range is its radius, and of no other.
+func TestInactiveRadiusModSilencesTheRangeWarningOfAnAreaAroundTheCaster(t *testing.T) {
+	for _, tc := range []struct {
+		centre HitCentre
+		warned bool
+	}{{HitAroundCaster, false}, {HitAroundTarget, true}} {
+		_, fw, _ := hitAreaSim([]float64{0}, func(char *Character) {
+			spell := registerMeleeAreaHit(char, HitArea{Centre: tc.centre, Radius: 8})
+			spell.Flags |= SpellFlagAPL
+			char.AddDynamicMod(SpellModConfig{Kind: SpellMod_Radius_Pct, FloatValue: 0.2, ProcMask: ProcMaskMeleeMHSpecial})
+		})
+		fw.StartDistanceFromTarget = 20
+		rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: []*proto.APLListItem{{Action: &proto.APLAction{
+			Action: &proto.APLAction_CastSpell{CastSpell: &proto.APLActionCastSpell{SpellId: ActionID{SpellID: 910301}.ToProto()}},
+		}}}})
+		if warned := len(rot.getStats().PriorityList[0].Validations) > 0; warned != tc.warned {
+			t.Errorf("an area centred at %d: the rotation is told the spell is never cast %t, want %t", tc.centre, warned, tc.warned)
+		}
+	}
+}
