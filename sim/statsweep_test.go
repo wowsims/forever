@@ -53,7 +53,7 @@ var (
 // Strength in fixed mode with a short last block and at a target, and hit rating far above the cap in both.
 func furySweeps() map[string]*proto.StatSweepRequest {
 	strength, hit := stats.UnitStatFromStat(stats.Strength), stats.UnitStatFromStat(stats.HitRating)
-	target := &proto.StatSweepTarget{Ci: 3}
+	target := &proto.StatSweepTarget{Ci: 3.6}
 	return map[string]*proto.StatSweepRequest{
 		"Strength, fixed":      furySweepRequest(strength, 0, strengthOffsets, 1050, nil),
 		"Strength, Target ±":   furySweepRequest(strength, 0, strengthOffsets, 1050, target),

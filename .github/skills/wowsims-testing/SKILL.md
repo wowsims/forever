@@ -50,7 +50,8 @@ at a time, waits for the run of another checkout on the machine, and holds under
   proves that no state is left between iterations, covers the Average test and one Settings row in eleven
   (`comparesResults` in `sim/core/test_suite.go`). CI reruns every row. After a change to a `Reset`, an `OnReset` or
   anything else that lives through an iteration, run the class's suite once without `-short`.
-- `make gates FULL=1` runs every gate with no cut and no sample.
+- `make gates FULL=1` runs every gate with no cut and no sample. CI alone checks the SIML extension
+  (`tools/vscode-apl`) and the tree-sitter grammar, and builds the site with its wasm.
 - It ends in `GREEN` or in `RED:` with the names, and prints the end of each failed gate's log.
 
 Print CI's steps instead of quoting them from memory. The print gives the shard
@@ -101,7 +102,8 @@ every run writes `<Suite>.results.tmp`, which git ignores. Its presence means no
   Cases: `.github/skills/wowsims-review/references/defects.md` §What the row forbids.
 - **`make update-tests` deletes every `.results` before copying each `.results.tmp` over it**. So a suite that did not
   run loses its file, and the next run fails every one of its tests as unexpected. Run the tests, `cmp` each
-  `.results.tmp` against its `.results`, and copy only the ones that moved on purpose. Afterwards
+  `.results.tmp` against its `.results`, and copy only the ones that moved on purpose. A `.results.tmp` is as old as
+  its suite's last run, and `make gates` runs only the suites a change reaches. Afterwards
   `git status --porcelain -- '*.results'` is empty unless a number was meant to move.
 - **If a merge conflicts in a `.results` file, take either side and let the suite write it again.** Never resolve
   its hunks by hand. Take master's side with `git checkout --theirs`, run the suite, and copy each `.results.tmp` that

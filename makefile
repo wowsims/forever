@@ -473,14 +473,17 @@ endif
 # The type checker vite starts is tsc --watch, a Go program: GOGC makes it collect sooner, and a check with a
 # .tsbuildinfo to start from holds a third of the memory of a first one, so a checkout without it makes one before.
 # TYPECHECK=0 starts no checker. Every spec page open, vite itself holds 350 MB under the heap cap and 700 MB without.
+# SIM_PORT is the Go host's port, which the page sims on. Each checkout that runs one at the same time takes its own.
+SIM_PORT ?= 3333
+devmode: export SIM_PORT := $(SIM_PORT)
 devmode: air devserver $(AUTO_GEN_FILES_TS)
 ifeq ($(WATCH), 1)
 	node vite.build-workers.mts & \
 	{ [ "$(TYPECHECK)" = 0 ] || [ -f node_modules/.cache/tsconfig.tsbuildinfo ] || GOGC=25 node_modules/typescript/bin/tsc --noEmit --checkers 2 > /dev/null; \
 		GOGC=25 NODE_OPTIONS="--max-old-space-size=512 $(NODE_OPTIONS)" npx vite serve --host; } &
-	air -tmp_dir "/tmp" -build.include_ext "go,proto" -build.args_bin "--usefs=true --launch=false --wasm=false" -build.bin "./wowsimforever$(BIN_EXT)" -build.cmd "make devserver" -build.exclude_dir "assets,dist,node_modules,ui,tools"
+	air -tmp_dir "/tmp" -build.include_ext "go,proto" -build.args_bin "--usefs=true --launch=false --wasm=false --host=localhost:$(SIM_PORT)" -build.bin "./wowsimforever$(BIN_EXT)" -build.cmd "make devserver" -build.exclude_dir "assets,dist,node_modules,ui,tools"
 else
-	./wowsimforever$(BIN_EXT) --usefs=true --launch=false --host=":3333"
+	./wowsimforever$(BIN_EXT) --usefs=true --launch=false --host=":$(SIM_PORT)"
 endif
 
 # `--watch` goes only when WATCH is set: util.parseArgs rejects `--watch=false` on a boolean option.

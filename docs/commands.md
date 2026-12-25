@@ -31,6 +31,8 @@ npm start
 WATCH=1 make host
 # Without the type checker, for less than half the memory
 TYPECHECK=0 npm start
+# In a second checkout at the same time, with a port of its own for the Go server its page sims on (3333 without it)
+SIM_PORT=3334 npm start
 
 # Serve the component catalogue (every story and the design-system pages) at http://localhost:6006
 npm run storybook:dev

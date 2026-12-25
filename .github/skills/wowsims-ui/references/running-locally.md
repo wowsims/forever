@@ -14,12 +14,14 @@ a target before copying a command from here:
 `npm start` is `cross-env WATCH=1 make devmode`. It builds the Go dev server, runs `vite serve --host` and the worker
 build beside it, and reloads the Go binary through `air`. Use it unless you need one of the setups below.
 
-It holds about 1.7 GB, of which 0.6 to 1.1 GB is the type checker that shows its errors over the page.
-`TYPECHECK=0 npm start` starts none and holds about 0.7 GB. Use it when several dev servers run at once. `make gates`
-finds the same errors.
+It holds about 1.4 GB, and up to 3.4 GB after edits to files that most others import. Most of that is the type checker,
+which shows its errors over the page. `TYPECHECK=0 npm start` starts none and holds about 0.75 GB. Use it when several dev
+servers run at once. `make gates` finds the same errors. The first start in a checkout holds 0.5 GB more, while vite
+bundles the dependencies.
 
-The Go host's port, 3333, is fixed. A second `npm start` cannot listen there, and its page sims on the first
-one's Go code with no error on the page (`ui/worker/local_worker.ts`).
+Each checkout that runs a dev server at the same time needs its own port for the Go host: `SIM_PORT=3334 npm start`. The
+default is 3333. A second host on a taken port cannot listen, and its page then sims on the first one's Go code with no
+error on the page (`ui/worker/local_worker.ts`).
 
 ## `.siml` imports need Go
 

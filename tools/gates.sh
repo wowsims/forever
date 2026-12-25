@@ -7,7 +7,14 @@
 #   vitest the test files that import a changed file, and those that read the tree from disk
 #
 # FULL=1 runs everything, BASE=<ref> compares with another ref, JOBS=<n> is how many cores the Go gates take.
+#
+# CI alone runs the checks of the SIML extension (tools/vscode-apl) and of the tree-sitter grammar, and builds the site
+# with its wasm.
 set -uo pipefail
+if [ "${BASH_VERSINFO[0]}" -lt 4 ]; then
+	echo "make gates needs bash 4 or newer; this one is $BASH_VERSION"
+	exit 1
+fi
 cd "$(dirname "$0")/.." || exit 1
 
 jobs=${JOBS:-4}
@@ -20,7 +27,8 @@ logs=$(mktemp -d)
 # One run at a time on this machine, whatever the checkout: two together starve each other until tests time out.
 if command -v flock > /dev/null; then
 	exec 9> "/tmp/wowsims-gates-$(id -u).lock"
-	flock -n 9 || { echo "Waiting for the gates of another checkout"; flock 9; }
+	flock -n 9 || { echo "Waiting for the gates of another checkout"; flock -w 1800 9; } ||
+		{ echo "They still run after 30 minutes: fuser /tmp/wowsims-gates-$(id -u).lock names the process"; exit 1; }
 fi
 
 failed=()
@@ -42,6 +50,7 @@ mapfile -t changed < <({ git diff --name-only --no-renames "$base"; git ls-files
 full=${FULL:-}
 packages=() # Go packages that changed: the tests of every package that depends on one run.
 readers=()  # Go packages whose own tests alone read a changed file.
+ci_only=()  # Files only a check of CI reads.
 ui= all_ui= spelldata=
 
 go_package() { # The Go package a file belongs to: its folder, or the nearest one above that holds Go files.
@@ -73,6 +82,7 @@ for file in "${changed[@]}"; do
 			;;
 		ui/sim/talents/*) readers+=(sim/siml/gen tools/database) ui=1 ;;
 		ui/*.go | ui/worker/highs.wasm) go_package "$file" ;;
+		ui/styles/*) ui=1 all_ui=1 ;; # Tests read these as text, past the import graph.
 		ui/*) ui=1 ;;
 		proto/*) packages+=(sim/core/proto) readers+=(tools/database/buffmanifest) ui=1 all_ui=1 ;;
 		assets/database/*) packages+=(assets/database) readers+=(tools/database) ui=1 all_ui=1 ;;
@@ -80,7 +90,7 @@ for file in "${changed[@]}"; do
 		assets/* | schemas/* | .storybook/* | .oxlintrc.json | workers/* | tools/vite/*) ui=1 all_ui=1 ;;
 		sim/siml/*) go_package "$file"; ui=1 all_ui=1 ;;
 		tools/database/*) go_package "$file"; spelldata=1 ;;
-		tools/vscode-* | tools/tree-sitter-siml/* | tools/zed-siml/* | .vscode/*) ;;
+		tools/vscode-* | tools/tree-sitter-siml/* | tools/zed-siml/* | .vscode/*) ci_only+=("$file") ;;
 		sim/* | cmd/* | tools/*/*) go_package "$file" ;;
 		*) full=1 ;;
 	esac
@@ -115,7 +125,7 @@ go_tests() { # go_tests NAME TAGS PATTERN...
 		echo "FAIL  $name: go list cannot read the packages"
 		failed+=("$name")
 	elif [ -n "$tests" ]; then
-		run "$name ($(wc -l <<< "$tests"))" go test -p "$jobs" $short -vet=off -ldflags='-s -w' -tags="$tags" $tests
+		run "$name ($(wc -l <<< "$tests"))" env GOARCH=amd64 go test -p "$jobs" $short -vet=off -ldflags='-s -w' -tags="$tags" $tests
 	fi
 }
 
@@ -175,4 +185,5 @@ if [ ${#failed[@]} -gt 0 ]; then
 	exit 1
 fi
 rm -rf "$logs"
+[ ${#ci_only[@]} -gt 0 ] && echo "Checked by CI alone: ${ci_only[*]}"
 echo "GREEN${full:+, every gate in full}"
