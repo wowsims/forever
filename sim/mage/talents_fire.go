@@ -107,9 +107,9 @@ func (mage *Mage) registerIgnite() {
 	trigger.Name = "Ignite - Trigger"
 	trigger.TriggerImmediately = true
 	// "Your critical strikes from Fire damage spells": the school, so Frostfire Bolt counts. A Goblin Sapper Charge
-	// also crits its caster, and the burn takes an enemy only.
+	// can also crit the mage, who has no Ignite dot.
 	trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
-		return spell.SpellSchool.Matches(core.SpellSchoolFire) && result.Target != &mage.Unit
+		return spell.SpellSchool.Matches(core.SpellSchoolFire) && mage.IsOpponent(result.Target)
 	}
 
 	mage.MakeProcTriggerAura(trigger)

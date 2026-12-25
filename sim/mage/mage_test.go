@@ -1071,7 +1071,7 @@ func TestCombustionCountsEachFlamestrikeTickHit(t *testing.T) {
 
 // A Goblin Sapper Charge deals Fire damage to its caster, which can crit. Only the crit on an enemy ignites.
 func TestIgniteLeavesTheMagesOwnHitAlone(t *testing.T) {
-	sim, mage := newMageSimAgainst(FireTalents, longEncounter(1))
+	sim, mage := newMageSim(FireTalents)
 	mage.AddStatsDynamic(sim, stats.Stats{stats.SpellCritPercent: 100})
 	fireBlast := mage.GetSpell(core.ActionID{SpellID: spellData.FireBlast.Highest().ID})
 	burn := mage.Ignite.Dot(mage.CurrentTarget)
