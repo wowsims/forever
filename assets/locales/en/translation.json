@@ -1311,7 +1311,7 @@
 			},
 			"stands_at": {
 				"label": "Distance (yd)",
-				"tooltip": "How far this enemy stands from you. Blank keeps it at your own distance, which moving changes. With a distance it stays that far away when you move. Past 5 yards, melee swings and melee abilities do not reach it, and it does not swing at you. Area and chain hits then reach only the enemies in their radius. An add with a distance uses it in place of its wave's."
+				"tooltip": "How far this enemy stands from you. Blank keeps it at your own distance, which moving changes. With a distance it stays that far away when you move. Past 5 yards, melee swings and melee abilities do not reach it, and it does not swing at you. Once any enemy has a distance, area and chain hits reach only the enemies in their radius. An add with a distance uses it in place of its wave's."
 			},
 			"can_crush": {
 				"label": "Can Crush",
@@ -1552,7 +1552,7 @@
 					"debuff_delay": "Time after each spawn before the adds get the debuffs from the Debuffs panel.",
 					"debuff_jitter": "Random change to the debuff delay, up to this much earlier or later, for each add at each spawn. The debuffs never land before the spawn.",
 					"walk_in": "Time after each spawn during which the adds are out of melee reach, as a tank brings them in from afar. Until then melee swings and melee abilities do not reach them and melee area damage skips them. Ranged attacks and spells reach them.",
-					"stands_at": "How far the adds stand from you, from their spawn on. They stay that far away when you move. Past 5 yards, melee swings and melee abilities do not reach them, melee area damage skips them, and they do not swing at you. Area and chain hits then reach only the enemies in their radius. 0 puts them at your own distance.",
+					"stands_at": "How far the adds stand from you, from their spawn on. They stay that far away when you move. Past 5 yards, melee swings and melee abilities do not reach them, melee area damage skips them, and they do not swing at you. Once any enemy has a distance, area and chain hits reach only the enemies in their radius. 0 puts them at your own distance.",
 					"seconds": "How long the move takes when Yards is 0.",
 					"repeat_interval": "Time between occurrences. 0 runs the event once.",
 					"repeat_count": "Occurrences after the first. 0 repeats until the fight ends.",
@@ -2464,7 +2464,7 @@
 				},
 				"num_targets": {
 					"label": "Number of Targets",
-					"tooltip": "Number of targets in the encounter"
+					"tooltip": "The number of enemies in the fight. Once any enemy has a distance, it is the number at your own distance or within 5 yards of you. Adds still walking in count too."
 				},
 				"spell_is_casting": {
 					"label": "Spell Is Casting",
