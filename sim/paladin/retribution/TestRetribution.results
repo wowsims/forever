@@ -1936,6 +1936,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRetribution-AllItems-RightTuskofUmbrinoth-280573"
+ value: {
+  dps: 928.01656
+  tps: 758.46114
+  dtps: 5.704
+  hps: 41.10729
+ }
+}
+dps_results: {
  key: "TestRetribution-AllItems-RingofRootandStar-278506"
  value: {
   dps: 925.168

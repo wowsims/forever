@@ -19,6 +19,7 @@ import {
 
 vi.mock('@i18n/localization', () => ({
 	translateAreaType: (value: number) => `area-${value}`,
+	translateGivenStat: (value: number) => `stat-${value}`,
 	translateStat: (value: number) => `stat-${value}`,
 }));
 

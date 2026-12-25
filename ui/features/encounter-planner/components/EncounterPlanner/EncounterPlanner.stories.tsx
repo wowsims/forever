@@ -73,6 +73,12 @@ const meta = {
 				onChange={fn()}
 			/>
 		),
+		execute: (
+			<>
+				<NumberField id="story-planner-execute-20" label="Execute Duration (20%)" value={20} onChange={fn()} />
+				<NumberField id="story-planner-execute-35" label="Execute Duration (35%)" value={35} onChange={fn()} />
+			</>
+		),
 		plan: emptyPlan(),
 		baseSeconds: PLAN_BASE_SECONDS,
 		issues: [],
@@ -109,18 +115,6 @@ export const DynamicAdds: Story = { args: { plan: dynamicAddsPlan(), selected: {
 export const CustomBoss: Story = { args: { plan: customBossPlan(), selected: { kind: 'ability', index: 0 } } };
 
 export const WithIssues: Story = { args: { plan: overlappingDowntimesPlan(), selected: { kind: 'downtime', index: 1 } } };
-
-// A spec that reads the execute proportions gets them in the header.
-export const WithExecuteBands: Story = {
-	args: {
-		execute: (
-			<>
-				<NumberField id="story-planner-execute-20" label="Execute Duration (20%)" value={20} onChange={fn()} />
-				<NumberField id="story-planner-execute-35" label="Execute Duration (35%)" value={35} onChange={fn()} />
-			</>
-		),
-	},
-};
 
 // The second target picked on the targets lane, with its fields in the panel.
 export const TargetSelected: Story = {

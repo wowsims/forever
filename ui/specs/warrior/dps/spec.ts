@@ -98,7 +98,7 @@ export default defineSpec<Spec.SpecDpsWarrior>({
 	rotationInputs: DpsWarriorInputs.RotationInputs,
 	// `simpleRotation` below never reads its Cooldowns argument.
 	hideSimpleCooldowns: true,
-	// Inputs to include in the 'Other' section on the settings tab.
+	// Shown in the Character card's Other block, but for the tank inputs, which the Encounter card shows.
 	otherInputs: {
 		inputs: [
 			WarriorInputs.StartingRage(),
@@ -111,10 +111,6 @@ export default defineSpec<Spec.SpecDpsWarrior>({
 		],
 	},
 	itemSwapSlots: [ItemSlot.ItemSlotTrinket1, ItemSlot.ItemSlotTrinket2, ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand],
-	encounterPicker: {
-		// Whether to include 'Execute Duration (%)' in the 'Encounter' section of the settings tab.
-		showExecuteProportion: true,
-	},
 
 	presets: {
 		epWeights: [

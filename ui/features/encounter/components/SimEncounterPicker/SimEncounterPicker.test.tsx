@@ -58,7 +58,7 @@ const renderPicker = async (
 		...host,
 		getStorageKey: (key: string) => `test-${key}`,
 		getSavedEncounterStorageKey: () => STORAGE_KEY,
-	} as unknown as Record<string, unknown>);
+	});
 	return sim;
 };
 
@@ -212,6 +212,22 @@ describe('SimEncounterPicker', () => {
 			expect(sim.encounter.isMyEncounter()).toBe(false);
 			expect(trigger().textContent).toBe('Shared');
 		});
+	});
+
+	it("unmarks a tank's saved encounter in the panel once the healing model is edited", async () => {
+		const sim = await renderPicker(<SavedEncounterPanel />, Spec.SpecProtectionWarrior);
+		await act(async () => {});
+		const player = sim.raid.getPlayer(0)!;
+		act(() => sim.encounter.fromProto(COUNCIL));
+		await userEvent.clear(nameInput());
+		await userEvent.type(nameInput(), 'Healed');
+		await userEvent.click(saveButton());
+		const marked = () => ['Council', 'Healed'].filter(name => chipNamed(name).hasAttribute('data-active'));
+		expect(marked()).toEqual(['Council', 'Healed']);
+
+		act(() => player.setHealingModel({ ...player.getHealingModel(), hps: 900 }));
+
+		expect(marked()).toEqual(['Council']);
 	});
 
 	it("gives a picked preset's healing model to a tank", async () => {

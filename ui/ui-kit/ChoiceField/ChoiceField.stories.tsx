@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { HelpText } from '@ui-kit/FormControl';
 import { useState } from 'react';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
@@ -88,6 +89,7 @@ const meta = {
 		value: { control: false },
 		equals: { control: false },
 		renderValue: { control: false },
+		footer: { control: false },
 	},
 	render: args => <ChoiceFieldStory {...args} />,
 } satisfies Meta<typeof ChoiceField<number>>;
@@ -139,6 +141,13 @@ export const WithSections: Story = {
 		await expect(within(mine).getByText('My encounters')).toBeTruthy();
 		await userEvent.click(within(mine).getByRole('option', { name: 'Two adds' }));
 		await expect(args.onChange).toHaveBeenLastCalledWith(11);
+	},
+};
+export const WithFooter: Story = {
+	args: { footer: <HelpText className="border-t border-border-muted px-2 py-1">Sets which slaying effects apply.</HelpText> },
+	play: async ({ canvasElement }) => {
+		await userEvent.click(within(canvasElement).getByRole('combobox'));
+		await within(canvasElement.ownerDocument.body).findByText('Sets which slaying effects apply.');
 	},
 };
 export const InAStartAlignedColumn: Story = {

@@ -89,7 +89,7 @@ export const SimulateAction = () => {
 					{stopping ? i18n.t('sidebar.results.stopping') : i18n.t('sidebar.results.stop')}
 				</SidebarActionButton>
 			) : (
-				<SidebarActionButton testId="dps-action" onClick={() => void simulate()}>
+				<SidebarActionButton className="ui-simulate-action" testId="dps-action" onClick={() => void simulate()}>
 					{i18n.t('sidebar.buttons.simulate')}
 				</SidebarActionButton>
 			)}

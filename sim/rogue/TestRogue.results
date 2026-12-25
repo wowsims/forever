@@ -1719,6 +1719,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-Quel'Shalla,thePerfectDarkness-276786"
+ value: {
+  dps: 1133.87827
+  tps: 805.05357
+  hps: 42.25944
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
   dps: 1100.04853
@@ -1756,6 +1764,14 @@ dps_results: {
   dps: 1092.54847
   tps: 775.70941
   hps: 47.13944
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-RightTuskofUmbrinoth-280573"
+ value: {
+  dps: 1102.85862
+  tps: 783.02962
+  hps: 50.05389
  }
 }
 dps_results: {
@@ -2121,8 +2137,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Teebu'sBlazingLongsword-1728"
  value: {
-  dps: 1128.95935
-  tps: 801.56114
+  dps: 1129.24141
+  tps: 801.7614
   hps: 40.58194
  }
 }

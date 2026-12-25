@@ -22,7 +22,7 @@ import { durationConfigs, executeConfigs, minBaseDamageConfig, numAlliesConfig }
 export interface EncounterPickerViewProps {
 	duration: ReactNode;
 	execute?: ReactNode;
-	preset?: ReactNode;
+	preset: ReactNode;
 	allies?: ReactNode;
 	minBaseDamage?: ReactNode;
 	conditions: ReactNode;
@@ -42,35 +42,36 @@ export const EncounterPickerView = ({ duration, execute, preset, allies, minBase
 				</Button>
 			)
 		}>
-		<div className="flex flex-col gap-4" data-testid="encounter-picker-root">
-			<FieldSection title={i18n.t('settings_tab.encounter.groups.timing')} testId="encounter-timing">
-				<FieldGrid columns={2}>
-					{duration}
-					{execute}
-				</FieldGrid>
-			</FieldSection>
-			<FieldSection title={i18n.t('settings_tab.encounter.groups.targets')} testId="encounter-targets">
-				{preset}
-				<Button className="w-full" data-testid="encounter-planner-button" onClick={onPlannerClick}>
-					{i18n.t('settings_tab.encounter.planner.open')}
-				</Button>
-				{(allies || minBaseDamage) && (
-					<FieldGrid columns={2}>
-						{allies}
-						{minBaseDamage}
-					</FieldGrid>
-				)}
-			</FieldSection>
-			{conditions}
+		{/* Wide enough, the timing and the targets sit beside the conditions. */}
+		<div className="@container" data-testid="encounter-picker-root">
+			<div className="grid gap-x-section gap-y-4 @xl:grid-cols-2">
+				<div className="flex min-w-0 flex-col gap-4">
+					<FieldSection title={i18n.t('settings_tab.encounter.groups.timing')} testId="encounter-timing">
+						<FieldGrid columns={2}>
+							{duration}
+							{execute}
+						</FieldGrid>
+					</FieldSection>
+					<FieldSection title={i18n.t('settings_tab.encounter.groups.targets')}>
+						{preset}
+						<Button className="w-full" data-testid="encounter-planner-button" onClick={onPlannerClick}>
+							{i18n.t('settings_tab.encounter.planner.open')}
+						</Button>
+						{(allies || minBaseDamage) && (
+							<FieldGrid columns={2}>
+								{allies}
+								{minBaseDamage}
+							</FieldGrid>
+						)}
+					</FieldSection>
+				</div>
+				<div className="flex min-w-0 flex-col gap-4">{conditions}</div>
+			</div>
 		</div>
 	</ContentBlock>
 );
 
-export interface EncounterPickerProps {
-	showExecuteProportion: boolean;
-}
-
-export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps) => {
+export const EncounterPicker = () => {
 	const host = useSimHost();
 	const encounter = host.sim.encounter;
 	const player = host.player;
@@ -79,7 +80,7 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 	const plannerFight = useStoreSubscribe(subscribeEncounterField(encounter, 'plan'), () => encounter.hasPlan());
 
 	const duration = useMemo(() => durationConfigs(), []);
-	const execute = useMemo(() => (showExecuteProportion ? executeConfigs() : []), [showExecuteProportion]);
+	const execute = useMemo(() => executeConfigs(), []);
 	const allies = useMemo(() => numAlliesConfig(), []);
 	const showAllies = useStoreSubscribe(useStoreField('itemSwap')!, () => player.shouldEnableTargetDummies());
 	const minBaseDamage = useMemo(() => minBaseDamageConfig(), []);
@@ -103,12 +104,8 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 				duration={duration.map(config => (
 					<ConnectedNumberField key={config.id} modObject={encounter} config={config} />
 				))}
-				execute={
-					showExecuteProportion &&
-					!plannerFight &&
-					execute.map(config => <ConnectedNumberField key={config.id} modObject={encounter} config={config} />)
-				}
-				preset={showDamage && <ConnectedEncounterChoice id="encounter-preset" className="w-full" showTargets />}
+				execute={!plannerFight && execute.map(config => <ConnectedNumberField key={config.id} modObject={encounter} config={config} />)}
+				preset={<ConnectedEncounterChoice id="encounter-preset" className="w-full" showTargets={showDamage} />}
 				allies={
 					player.canEnableTargetDummies() &&
 					!player.getPlayerSpec().isHealingSpec &&
@@ -119,7 +116,7 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 				onPlannerClick={() => setPlannerOpen(true)}
 				onNewClick={showDamage ? startNew : undefined}
 			/>
-			<EncounterPlanner open={plannerOpen} onOpenChange={onPlannerOpenChange} replaced={replaced} showExecuteProportion={showExecuteProportion} />
+			<EncounterPlanner open={plannerOpen} onOpenChange={onPlannerOpenChange} replaced={replaced} />
 		</>
 	);
 };

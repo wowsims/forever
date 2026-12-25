@@ -1213,6 +1213,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFFB-AllItems-Quel'Shalla,thePerfectDarkness-276786"
+ value: {
+  dps: 855.60973
+  tps: 885.04942
+ }
+}
+dps_results: {
  key: "TestFFB-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
   dps: 907.11681
@@ -1231,6 +1238,13 @@ dps_results: {
  value: {
   dps: 807.47556
   tps: 836.53897
+ }
+}
+dps_results: {
+ key: "TestFFB-AllItems-RightTuskofUmbrinoth-280573"
+ value: {
+  dps: 907.11681
+  tps: 936.63275
  }
 }
 dps_results: {

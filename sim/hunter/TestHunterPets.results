@@ -2022,6 +2022,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-Quel'Shalla,thePerfectDarkness-276786"
+ value: {
+  dps: 677.37142
+  tps: 442.41864
+  dtps: 4.17172
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
   dps: 683.45203
@@ -2067,6 +2075,14 @@ dps_results: {
   dps: 666.9881
   tps: 436.26978
   dtps: 3.92743
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-RightTuskofUmbrinoth-280573"
+ value: {
+  dps: 685.30099
+  tps: 449.9543
+  dtps: 4.22935
  }
 }
 dps_results: {

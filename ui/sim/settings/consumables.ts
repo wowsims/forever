@@ -4,6 +4,7 @@
 import {
 	Class,
 	ConsumableType,
+	ConsumesSpec,
 	HandType,
 	ItemSlot,
 	MobType,
@@ -21,7 +22,9 @@ import { UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 
 import type { StoreField } from '../hooks/useStoreField';
 import type { Player, SpecConfigData } from '../player/player';
+import type { Database } from '../proto/database';
 import type { EquippedItem } from '../proto/equipped_item';
+import type { Gear } from '../proto/gear';
 import { EVERY_SPEC_STATS, pseudoStatArrayOf, statArrayOf, Stats, type StatSets, type UnitStat, unitStatsOf } from '../proto/stats';
 import { targetMobType } from '../proto/target';
 import { memoLast } from '../utils/misc';
@@ -130,6 +133,21 @@ const maskAllows = (mask: number, bit: number | undefined): boolean => mask === 
 export function handTakesImbue(consumable: Consumable, item: Item | undefined): boolean {
 	if (!item) return false;
 	return maskAllows(consumable.weaponSubclassMask, clientWeaponSubclass(item)) && maskAllows(consumable.weaponInventoryTypeMask, clientInventoryType(item));
+}
+
+/** The consumables without the main set's imbues that the weapon in their hand does not take, which the sim ignores. */
+export function withoutUnfitImbues(consumes: ConsumesSpec, gear: Gear, db: Database): ConsumesSpec {
+	const fitting = (imbueId: number, hand: ItemSlot) => {
+		const imbue = db.getConsumable(imbueId);
+		return imbue && handTakesImbue(imbue, gear.getEquippedItem(hand)?.item) ? imbueId : 0;
+	};
+	return {
+		...consumes,
+		mhImbueId: fitting(consumes.mhImbueId, ItemSlot.ItemSlotMainHand),
+		ohImbueId: fitting(consumes.ohImbueId, ItemSlot.ItemSlotOffHand),
+		mhWeaponImbueId: fitting(consumes.mhWeaponImbueId, ItemSlot.ItemSlotMainHand),
+		ohWeaponImbueId: fitting(consumes.ohWeaponImbueId, ItemSlot.ItemSlotOffHand),
+	};
 }
 
 // The stats a spec weighs consumables by.

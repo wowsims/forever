@@ -9,13 +9,6 @@ import { EncounterPickerView } from './EncounterPicker';
 
 const number = (id: string, label: string, value: number) => <NumberField id={id} label={label} value={value} onChange={fn()} />;
 
-const EXECUTE = (
-	<>
-		{number('story-execute-20', 'Execute Duration (20%)', 20)}
-		{number('story-execute-35', 'Execute Duration (35%)', 35)}
-	</>
-);
-
 const meta = {
 	title: 'Features/Encounter/EncounterPicker',
 	component: EncounterPickerView,
@@ -25,6 +18,12 @@ const meta = {
 			<>
 				{number('story-duration', 'Duration', 180)}
 				{number('story-duration-variation', 'Duration +/-', 5)}
+			</>
+		),
+		execute: (
+			<>
+				{number('story-execute-20', 'Execute Duration (20%)', 20)}
+				{number('story-execute-35', 'Execute Duration (35%)', 35)}
 			</>
 		),
 		conditions: (
@@ -80,12 +79,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-// A simple fight, with no events in its plan, shows the execute bands of a spec that reads them.
-export const SimpleFight: Story = { args: { execute: EXECUTE } };
-
 // A fight with a plan sets its execute bands in the planner, so the panel shows none.
 export const WithPlan: Story = { args: { execute: undefined } };
 
 export const Tank: Story = { args: { minBaseDamage: number('story-min-base-damage', 'Min Base Damage', 4192) } };
 
-export const WithoutDamageMetrics: Story = { args: { preset: undefined, onNewClick: undefined } };
+export const WithoutDamageMetrics: Story = { args: { onNewClick: undefined } };

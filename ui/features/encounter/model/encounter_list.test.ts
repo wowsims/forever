@@ -1,7 +1,9 @@
-import { Encounter, Target } from '@generated/proto/common';
+import { Encounter, HealingModel, Target } from '@generated/proto/common';
+import { SavedEncounter } from '@generated/proto/ui';
+import type { Sim } from '@sim/sim';
 import { describe, expect, it, vi } from 'vitest';
 
-import { CUSTOM_ENCOUNTER, encounterPick, formatEncounterDuration, formatEncounterSummary, type PickableEncounter } from './encounter_list';
+import { CUSTOM_ENCOUNTER, encounterPick, formatEncounterDuration, formatEncounterSummary, type PickableEncounter, pickableEncounters } from './encounter_list';
 
 vi.mock('@i18n/config', () => ({
 	default: {
@@ -12,6 +14,21 @@ vi.mock('@i18n/config', () => ({
 
 const encounter = (duration: number, durationVariation = 5, targets = 1) =>
 	Encounter.create({ duration, durationVariation, targets: Array.from({ length: targets }, () => Target.create()) });
+
+describe('pickableEncounters', () => {
+	it('lists a saved encounter with the healing model saved with it', () => {
+		const healingModel = HealingModel.create({ hps: 900 });
+		const saved = [
+			{ name: 'Healed', data: SavedEncounter.create({ encounter: encounter(90), healingModel }) },
+			{ name: 'Council', data: SavedEncounter.create({ encounter: encounter(90) }) },
+		];
+
+		expect(pickableEncounters([], [], saved, {} as Sim).map(entry => [entry.name, entry.healingModel])).toEqual([
+			['Healed', healingModel],
+			['Council', undefined],
+		]);
+	});
+});
 
 describe('formatEncounterDuration', () => {
 	it.each([

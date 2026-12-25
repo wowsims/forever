@@ -38,8 +38,9 @@ var hawkBaseStats = stats.Stats{
 	stats.Health: 0.05 * core.CreatureHealthMaxLevel,
 }
 
-// The attack power a hawk takes its 80% of is the owner's ranged attack power and what the main-hand
+// The attack power a hawk takes its share of is the owner's ranged attack power and what the main-hand
 // weapon adds to it (EV-0073).
+const hawkAPShare = 0.8 // Of the owner's attack power against a mob type too (EV-0336).
 const hawkOwnerAPPerMainHandDPS = 14.0
 const hawkOwnerUnarmedWeaponAP = 7.0
 
@@ -59,10 +60,8 @@ var hawkSwing = core.Weapon{
 
 // A hawk's swing follows its owner's ranged speed while it is up, a quiver's and Quick Shots'
 // included. Berserking's attack speed does not reach it in game (EV-0302). Its crit is the tamed pet's, the
-// higher of the owner's melee and ranged crit (inheritedCrit) with none from Agility. Its melee hit is
-// the tamed pet's (EV-0074).
-// TODO: the hawk takes the owner's expertise here, and in the logs a hawk's dodges fall with the owner's
-// hit and not with the owner's expertise (EV-0074).
+// higher of the owner's melee and ranged crit (inheritedCrit) with none from Agility. Its melee hit and
+// expertise are the tamed pet's (EV-0074).
 func (hunter *Hunter) newHawks() []*HawkPet {
 	if !hunter.Talents.SummonHawk {
 		return nil
@@ -77,11 +76,14 @@ func (hunter *Hunter) newHawks() []*HawkPet {
 			StatInheritance: func(ownerStats stats.Stats) stats.Stats {
 				return stats.Stats{
 					stats.Armor:               ownerStats[stats.Armor] * 0.3,
-					stats.AttackPower:         (ownerStats[stats.RangedAttackPower] + hunter.hawkWeaponAP()) * 0.8,
+					stats.AttackPower:         (ownerStats[stats.RangedAttackPower] + hunter.hawkWeaponAP()) * hawkAPShare,
 					stats.PhysicalCritPercent: hunter.inheritedCrit(ownerStats),
 					stats.PhysicalHitPercent:  inheritedHit(ownerStats),
 					stats.ExpertisePercent:    ownerStats[stats.ExpertisePercent],
 				}
+			},
+			VersusInheritance: func(versus stats.Stats) stats.Stats {
+				return stats.Stats{stats.AttackPower: versus[stats.RangedAttackPower] * hawkAPShare}
 			},
 			IsGuardian:                       true,
 			IsDynamic:                        true,

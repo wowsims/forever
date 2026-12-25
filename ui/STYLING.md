@@ -65,7 +65,7 @@ Reach for a **named utility** first, including its variants and `!`-free forms. 
   (`ui/features/gear/components/SelectorModal/ItemList.tsx`) must keep its call. Reach for `clsx`
   when an argument is conditional or a variable, never to wrap or line-break a fixed list.
 
-**Form controls share one size scale.** `Input`, `TextArea`, the text fields,
+**Form controls share one size scale.** `Input`, `TextArea`, `ControlBox`, the text fields,
 `MultiComboBox`, `SearchComboBox`, `ChoiceField`'s select, `BooleanPicker`, `Button`, `ButtonGroup` and `ToggleGroup`
 take `size`: `xs`, `sm` or `md`, 24.75px, 31.75px and 34.38px tall at the 14px root. A size sets
 the height and the checkbox box only. The font belongs to the control's type, at every size:
@@ -139,6 +139,8 @@ Rules:
   `::after`), and element/descendant parts are allowed _inside_ a `ui-*` rule, but the file may never
   target a semantic hook class, a `data-testid`, or a raw element selector at the top level. The two
   exceptions are `ui/styles/theme/specs.css` (the spec theme selectors) and `vendor.css` (see below).
+  `ui/app/holiday/Holiday.css` nests its `ui-*` rules under `[data-holiday]` on `<html>`, and `holiday.ts` imports it
+  only during a holiday, so `main.css` does not.
 - Built with `@apply`, inside `@layer components`, matching the layer order declared in
   `main.css:1`; every co-located `.css` file `main.css` imports is written this way.
 - No comments — including lint-disable directives — in any `ui/` `.css` file, same rule as `.ts`/`.tsx`.
@@ -333,4 +335,6 @@ pixel-identical desktop: a small desktop change is fine when it removes a branch
   `overscroll-behavior: none` there, so a swipe never moves the whole page.
 - **Touch has no hover.** `hasHover()` (`ui/shared/pointer.ts`) is false on a touch screen. There the kit
   `Tooltip` opens on a tap, because react-tooltip opens a hover tooltip on any `touchstart`, a swipe's
-  included.
+  included. A game tooltip's anchor that acts on a tap (`GameAnchor` with `onActivate`, such as a gear slot's
+  icon, or one marked `data-acts`, such as an on/off row's icon) keeps the tap for its action and opens the
+  tooltip on a press held still instead (`useHoldToOpen`).

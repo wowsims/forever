@@ -7,8 +7,10 @@ import { Gear } from '@sim/proto/gear';
 import { Stats } from '@sim/proto/stats';
 import { bulkState, loadStoredBulkMode, patchBulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
 import { createSimStore, patchSlice, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
+import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { memoryEnv } from '@testing/sim/memory_env';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SimHostObject } from './individual_sim_ui';
@@ -18,6 +20,7 @@ import { SimTabsPanels, SimTabsStrip } from './SimTabs';
 import { SimTabsSection } from './SimTabsSection';
 import { UpgradesRunSlotProvider, useUpgradesRunSlotRef } from './UpgradesRunSlot';
 
+vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 vi.mock('../tracking/utils', () => ({ trackPageView: () => {} }));
 vi.mock('@sim/bulk/utils', async () => {
 	const actual = await vi.importActual<typeof import('@sim/bulk/utils')>('@sim/bulk/utils');
@@ -25,10 +28,15 @@ vi.mock('@sim/bulk/utils', async () => {
 });
 vi.mock('@features/bulk/model/run/run', () => ({ runBulkBatch: vi.fn() }));
 // The stub host has none of the raid and player getters the live settings are read from.
-vi.mock('@features/settings/hooks/useCurrentSettings', () => ({ useCurrentSettings: () => null }));
+vi.mock('@features/settings/hooks/useCurrentSettings', () => ({ useCurrentSettings: () => null, useCurrentGroup: () => null }));
 vi.mock('@features/results/components/DetailedResults', () => ({ DetailedResults: () => null }));
 vi.mock('./tabs/GearTabBody', () => ({ GearTabBody: () => null }));
-vi.mock('./tabs/SettingsTabBody', () => ({ SettingsTabBody: () => null }));
+// The stub host has nothing for the pane to show, so only a test that mounts a real sim renders it.
+const settingsPane = vi.hoisted(() => ({ rendered: false }));
+vi.mock('./tabs/SettingsTabBody', async importOriginal => {
+	const { SettingsTabBody } = await importOriginal<typeof import('./tabs/SettingsTabBody')>();
+	return { SettingsTabBody: () => settingsPane.rendered && <SettingsTabBody /> };
+});
 vi.mock('./tabs/TalentsTabBody', () => ({ TalentsTabBody: () => null }));
 vi.mock('./tabs/RotationTabPane', () => ({ RotationTabPane: () => null }));
 // The batch pane is its run panel alone, where the mode shows, under the Builds plan the pane provides.
@@ -50,6 +58,13 @@ vi.mock('./ReleaseInfo', () => ({ SpecReleaseInfo: () => null }));
 vi.mock('@features/results/components/SimResultsPanel', () => ({ SimResultReadout: () => null }));
 
 const STORE_KEY = 3;
+const STORAGE_KEYS = {
+	getStorageKey: (key: string) => `test-${key}`,
+	getSavedGearStorageKey: () => 'test-saved-gear',
+	getSavedEncounterStorageKey: () => 'test-saved-encounters',
+	getSavedTalentsStorageKey: () => 'test-saved-talents',
+	getSavedRotationStorageKey: () => 'test-saved-rotations',
+};
 
 const SidebarRunSlot = () => <div ref={useUpgradesRunSlotRef(null)} />;
 
@@ -84,13 +99,13 @@ const mount = ({ powerTools, dock = false }: { powerTools: boolean; dock?: boole
 		reforger: null,
 		reforgeOptions: null,
 		individualConfig: { presets: { gear: [], encounters: [], talents: [], rotations: [] } },
-		getStorageKey: (key: string) => `test-${key}`,
-		getSavedGearStorageKey: () => 'test-saved-gear',
-		getSavedEncounterStorageKey: () => 'test-saved-encounters',
-		getSavedSettingsStorageKey: () => 'test-saved-settings',
-		getSavedTalentsStorageKey: () => 'test-saved-talents',
-		getSavedRotationStorageKey: () => 'test-saved-rotations',
+		...STORAGE_KEYS,
 	} as unknown as SimHostObject<any>;
+	renderSection(host, dock);
+	return player;
+};
+
+const renderSection = (host: SimHostObject<any>, dock = false) =>
 	render(
 		<SimHostProvider host={host}>
 			<UpgradesRunSlotProvider>
@@ -100,7 +115,7 @@ const mount = ({ powerTools, dock = false }: { powerTools: boolean; dock?: boole
 							<main>
 								<SimTabsPanels />
 							</main>
-							<SimDock host={host} sim={player.sim} spec={PlayerSpecs.DpsWarrior} simReady />
+							<SimDock host={host} sim={host.sim} spec={PlayerSpecs.DpsWarrior} simReady />
 						</>
 					) : (
 						<>
@@ -120,8 +135,6 @@ const mount = ({ powerTools, dock = false }: { powerTools: boolean; dock?: boole
 			</UpgradesRunSlotProvider>
 		</SimHostProvider>,
 	);
-	return player;
-};
 
 const header = () => within(document.querySelector('header')!);
 const click = (element: HTMLElement) => act(() => void fireEvent.click(element));
@@ -139,6 +152,7 @@ const groups = () =>
 
 beforeEach(() => {
 	localStorage.clear();
+	settingsPane.rendered = false;
 });
 
 describe('SimTabsSection side switch', () => {
@@ -184,6 +198,55 @@ describe('SimTabsSection side switch', () => {
 		await click(sideButton('single'));
 
 		expect(header().getByTestId('gear-tab').getAttribute('aria-selected')).toBe('true');
+	});
+});
+
+describe('SimTabsSection settings cards', () => {
+	const mountRealSim = async () => {
+		serveDatabase();
+		settingsPane.rendered = true;
+		const config = {
+			autoRotation: () => APLRotation.create(),
+			epStats: [],
+			includeBuffDebuffInputs: [],
+			excludeBuffDebuffInputs: [],
+			displayStats: [],
+			playerIconInputs: [],
+			otherInputs: { inputs: [] },
+			presets: { epWeights: [], gear: [], encounters: [], talents: [], rotations: [] },
+		};
+		const { host, player } = await makeIndividualSim({ config });
+		seedBulkSettings(player);
+		renderSection({ ...host, ...STORAGE_KEYS } as unknown as SimHostObject<any>);
+		await userEvent.click(header().getByTestId(SETTINGS_TAB_ID));
+	};
+	const cards = () => within(within(screen.getByRole('main')).getByRole('tablist'));
+	const openCard = () => cards().getByRole('tab', { selected: true }).dataset.card;
+	const openMainTab = () => header().getByRole('tab', { selected: true }).dataset.testid;
+
+	it('leaves the main tab alone when a card is pressed or the arrow keys move between cards', async () => {
+		await mountRealSim();
+		expect(openCard()).toBe('character');
+
+		await userEvent.click(cards().getAllByRole('tab')[2]);
+		expect(openCard()).toBe('consumables');
+		expect(openMainTab()).toBe(SETTINGS_TAB_ID);
+
+		await userEvent.keyboard('{ArrowRight}');
+		expect(openCard()).toBe('buffs');
+		expect(openMainTab()).toBe(SETTINGS_TAB_ID);
+		expect(openPanelId()).toBe(SETTINGS_TAB_ID);
+	});
+
+	it('keeps the open card when another main tab was shown in between', async () => {
+		await mountRealSim();
+		await userEvent.click(cards().getAllByRole('tab')[2]);
+
+		await userEvent.click(header().getByTestId('gear-tab'));
+		expect(openPanelId()).toBe('gear-tab');
+		await userEvent.click(header().getByTestId(SETTINGS_TAB_ID));
+
+		expect(openCard()).toBe('consumables');
 	});
 });
 

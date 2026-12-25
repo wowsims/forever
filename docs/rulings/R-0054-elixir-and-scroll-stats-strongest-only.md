@@ -1,12 +1,12 @@
 # R-0054: Each stat counts its strongest elixir or scroll, and three raid buffs overwrite them
 
 - Skill: wowsims-consumables-items
-- Code: `sim/common/shared/consumable_stats.go`, `consumableAura` with `spelldata.ExclusivePerStat(core.ElixirStatCategory)`, `spelldata.Exclusive(core.ElixirCritCategory, false)` and `countsWithElixirs`; `sim/core/spelldata/parse_effects.go`, `Overwrites`; `tools/database/buffmanifest/buffs.go`, `ElixirCategory`; `sim/core/consumes.go`, `selectedConsumableIDs`; `tools/database/consumable_groups.go`, `rowGroupOf` and `ElixirCritGroup`; `tools/database/overrides.go`, `ConsumablesCountWithElixirs` and `ScrollsStackWithElixirs`; `ui/features/settings/model/consumables.ts`, `overwrittenTooltips` and `countsWithTheElixirs`
+- Code: `sim/common/shared/consumable_stats.go`, `consumableAura` with `spelldata.ExclusivePerStat(core.ElixirStatCategory)`, `spelldata.Exclusive(core.ElixirCritCategory, false)` and `countsWithElixirs`; `sim/core/spelldata/parse_effects.go`, `Overwrites`; `tools/database/buffmanifest/buffs.go`, `ElixirCategory`; `sim/core/consumes.go`, `selectedConsumableIDs`; `tools/database/consumable_groups.go`, `rowGroupOf` and `ElixirCritGroup`; `tools/database/overrides.go`, `ConsumablesCountWithElixirs` and `ScrollsStackWithElixirs`; `ui/features/settings/model/consumables.ts`, `overwrittenTooltips`, `besideOtherPicks` and `countsWithTheElixirs`
 - Pull request: #1185, #1192
 - Evidence: EV-0185, EV-0329
 
-The settings offer one elixir per exclusive group and one scroll per scroll group. The sim takes the first of each group
-the spec names.
+The settings offer a stat's elixirs and scrolls in one field, and a pick there clears the other kind. A loaded setup can
+still hold one of each. The sim takes the first of each group the spec names.
 
 An elixir's group is the first aura its on-use spell applies. The five elixirs that grant the 2% crit (the Mongoose, the
 Grizzly, the Owl, Sages and the Whale) share one Critical Strike group instead. So each of those five goes beside an

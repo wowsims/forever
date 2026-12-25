@@ -142,10 +142,25 @@ func (testSuite *IndividualTestSuite) writeToFile() {
 	str = strings.ReplaceAll(str, "  ", " ")
 	data := []byte(str)
 
-	err := os.WriteFile(testSuite.Name+".results.tmp", data, 0644)
-	if err != nil {
+	// go test caches no package whose test opened a file that is seconds old, so the file is written under another name
+	// and renamed. The Stat makes a cached pass depend on it: with the file gone or edited, the suite runs again.
+	path, written := testSuite.Name+".results.tmp", testSuite.Name+".new.results.tmp"
+	if err := os.WriteFile(written, data, 0644); err != nil {
 		panic(err)
 	}
+	if err := os.Rename(written, path); err != nil {
+		panic(err)
+	}
+	if _, err := os.Stat(path); err != nil {
+		panic(err)
+	}
+}
+
+// A run in three blocks costs more than the test it repeats, so -short, which the local gates pass, repeats the Average
+// test and one Settings row in eleven. The settings matrix has fewer than 11 races, encounters and buff sets, so a step of
+// 11 takes each of them in turn. CI repeats every test.
+func comparesResults(testName string, testIdx int) bool {
+	return !testing.Short() || strings.HasPrefix(testName, "Average-") || (strings.HasPrefix(testName, "Settings-") && testIdx%11 == 0)
 }
 
 func (testSuite *IndividualTestSuite) readExpectedResults() (*proto.TestSuiteResult, error) {
@@ -205,9 +220,6 @@ func RunTestSuite(t *testing.T, suiteName string, generators []TestGenerator) {
 			}
 
 			testName, csr, swr, rsr := generator.GetTest(i)
-			if strings.Contains(testName, "Average") && testing.Short() {
-				continue
-			}
 			currentTestName = testName
 
 			t.Run(currentTestName, func(t *testing.T) {
@@ -290,8 +302,7 @@ func RunTestSuite(t *testing.T, suiteName string, generators []TestGenerator) {
 					// The run against its count as three sims at consecutive seeds, combined: this checks that results
 					// combine and that the sim resets everything between iterations, which a leak would break in the
 					// one sim alone.
-					if rsr != nil {
-
+					if comparesResults(testName, i) {
 						t.Run(testName+"/CompareResults", func(t *testing.T) {
 							CompareConcurrentSimResultsTest(t, currentTestName, simResult, runIterationsInThree(rsr), 1e-8, 1e-9)
 							if t.Failed() {

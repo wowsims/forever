@@ -1053,3 +1053,29 @@ func TestTrapSpringsOnTheBossBesideTheHunterWithAFarAddTargeted(t *testing.T) {
 		}
 	}
 }
+
+// The tamed pet and the hawks take the same share of the hunter's attack power against a mob type as of its plain
+// attack power (EV-0336).
+func TestPetsTakeTheirShareOfTheHuntersVersusAttackPower(t *testing.T) {
+	sim, pet, target := newPetSim(proto.HunterOptions_Cat, nil)
+	hunter := pet.hunterOwner
+	hawk := hunter.Hawks[0]
+	hawk.Enable(sim, hawk)
+	hawkBefore := hawk.GetInheritedStats()[stats.AttackPower]
+
+	bonus := stats.Stats{stats.RangedAttackPower: 100}
+	hunter.AddMobTypeBonusStats(core.ActionID{ItemID: 1}, bonus, target.MobType)
+	hunter.AddStatsDynamic(sim, bonus)
+	pet.RefreshInheritedStats(sim)
+	hawk.RefreshInheritedStats(sim)
+
+	check := func(name string, pet *core.Pet, plain float64) {
+		t.Helper()
+		if got := pet.AttackTables[target.UnitIndex].VersusStats[stats.AttackPower]; math.Abs(got-plain) > 1e-9 {
+			t.Errorf("the %s takes %v attack power against the mob type, want the %v it takes of plain attack power", name, got, plain)
+		}
+	}
+	// A tamed pet keeps the attack power of its summon, so its plain share is read off the inheritance itself.
+	check("tamed pet", &pet.Pet, hunter.makeStatInheritance()(bonus)[stats.AttackPower])
+	check("hawk", &hawk.Pet, hawk.GetInheritedStats()[stats.AttackPower]-hawkBefore)
+}

@@ -34,8 +34,8 @@ export interface EncounterPlannerViewProps {
 	duration: ReactNode;
 	/** The encounter choice: Custom, the spec's presets, My encounters and the saved encounters. */
 	preset?: ReactNode;
-	/** The execute proportions, for the specs that read them. */
-	execute?: ReactNode;
+	/** The execute proportions. */
+	execute: ReactNode;
 	plan: EncounterPlan;
 	baseSeconds: number;
 	selected?: PlannerSelection;
@@ -110,7 +110,7 @@ export const EncounterPlannerView = ({
 						{name}
 					</FieldGrid>
 					<FieldGrid>{duration}</FieldGrid>
-					{execute && <FieldGrid>{execute}</FieldGrid>}
+					<FieldGrid>{execute}</FieldGrid>
 				</div>
 			}
 			footer={
@@ -187,8 +187,6 @@ export interface EncounterPlannerProps {
 	onOpenChange: (open: boolean) => void;
 	/** Opened on a new encounter from the +: Save adds it to My encounters, and Cancel loads this encounter back. */
 	replaced?: EncounterProto;
-	/** Shows the execute proportions in the header, as the Encounter panel does. */
-	showExecuteProportion: boolean;
 }
 
 interface EncounterSnapshot {
@@ -209,7 +207,7 @@ interface EncounterSnapshot {
 
 const TARGET_LIST = targetsListConfig();
 
-export const EncounterPlanner = ({ open, onOpenChange, replaced, showExecuteProportion }: EncounterPlannerProps) => {
+export const EncounterPlanner = ({ open, onOpenChange, replaced }: EncounterPlannerProps) => {
 	const host = useSimHost();
 	const encounter = host.sim.encounter;
 	const myEncounters = useMyEncounters();
@@ -392,7 +390,9 @@ export const EncounterPlanner = ({ open, onOpenChange, replaced, showExecuteProp
 				<ConnectedNumberField key={config.id} modObject={encounter} config={config} />
 			))}
 			preset={<ConnectedEncounterChoice id="encounter-planner-preset" onLoad={onEncounterLoad} />}
-			execute={showExecuteProportion && execute.map(config => <ConnectedNumberField key={config.id} modObject={encounter} config={config} />)}
+			execute={execute.map(config => (
+				<ConnectedNumberField key={config.id} modObject={encounter} config={config} />
+			))}
 			newAdd={newAdd}
 			plan={draft.plan}
 			baseSeconds={baseSeconds}
