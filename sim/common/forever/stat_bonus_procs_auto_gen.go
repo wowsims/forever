@@ -2649,19 +2649,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Increases Attack Power by 60 for 10s. This effect is doubled against Demons.
-	// https://www.wowhead.com/forever/spell=1309318
-	// unsupported: states no rate
-	// trigger 1309318 (0%, core.CallbackEmpty, core.ProcMaskUnknown)
-	// shared.NewSpellDataProc(shared.SpellDataProc{TriggerSpellID: 1309318, IsWeaponProc: true},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 276786, ItemName: "Quel'Shalla, the Perfect Darkness"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// https://www.wowhead.com/forever/spell=1317283
 	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
 	//	Callback:           core.CallbackEmpty,
@@ -2865,19 +2852,6 @@ func RegisterAllProcs() {
 	//	RequireDamageDealt: false
 	// }, []shared.ItemVariant{
 	//	{ItemID: 280209, ItemName: "Gloves of Stolen Divinity"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
-	// Melee and ranged attacks against Demons have a chance to deal 392 Shadowflame damage.
-	// https://www.wowhead.com/forever/spell=1309323
-	// unsupported: states no rate
-	// trigger 1309322 (no stated rate, core.CallbackOnSpellHitDealt, core.ProcMaskMeleeMHAuto | core.ProcMaskMeleeOHAuto | core.ProcMaskMeleeMHSpecial | core.ProcMaskMeleeOHSpecial | core.ProcMaskRangedAuto | core.ProcMaskRangedSpecial) -> buff 1309323
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309322, BuffSpellID: 1309323},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 280573, ItemName: "Right Tusk of Umbrinoth"},
 	// })
 
 	// TODO: Manual implementation required
@@ -3121,7 +3095,7 @@ func RegisterAllProcs() {
 
 	// Blasts a target for 140 Fire damage.
 	// https://www.wowhead.com/forever/spell=1300753
-	// trigger 1300753 (1.9 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1300753 (1.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1300753, BuffSpellID: 1300753, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 1728, ItemName: "Teebu's Blazing Longsword"},
@@ -4459,6 +4433,14 @@ func RegisterAllProcs() {
 			{ItemID: 276742, ItemName: "Girdle of Extracted Answers"},
 		})
 
+	// Increases Attack Power by 60 for 10s. This effect is doubled against Demons.
+	// https://www.wowhead.com/forever/spell=1309318
+	// trigger 1309318 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataProc(shared.SpellDataProc{TriggerSpellID: 1309318, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 276786, ItemName: "Quel'Shalla, the Perfect Darkness"},
+		})
+
 	// Deal 126 Nature damage to the target and their nearest ally. Deals 3 times as much damage to Plants and
 	// Undead.
 	// https://www.wowhead.com/forever/spell=1306622
@@ -4565,6 +4547,14 @@ func RegisterAllProcs() {
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1308463, BuffSpellID: 1308463, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 280207, ItemName: "Amalgamation Splitter"},
+		})
+
+	// Melee and ranged attacks against Demons have a chance to deal 392 Shadowflame damage.
+	// https://www.wowhead.com/forever/spell=1309323
+	// trigger 1309322 (1.75 ppm, core.CallbackOnSpellHitDealt, core.ProcMaskMeleeMHAuto | core.ProcMaskMeleeOHAuto | core.ProcMaskMeleeMHSpecial | core.ProcMaskMeleeOHSpecial | core.ProcMaskRangedAuto | core.ProcMaskRangedSpecial) -> buff 1309323
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309322, BuffSpellID: 1309323},
+		[]shared.ItemVariant{
+			{ItemID: 280573, ItemName: "Right Tusk of Umbrinoth"},
 		})
 
 	// Blast the target with the fires of a forge, inflicting 51 Fire damage.

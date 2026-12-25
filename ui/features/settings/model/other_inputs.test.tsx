@@ -4,7 +4,23 @@ import { fakeHost } from '@testing/sim/fake_host';
 import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DistanceFromTarget, RetributionAuraSpellPower, ThornsSpellPower } from './other_inputs';
+import {
+	AbsorbFrac,
+	BurstWindow,
+	ChannelClipDelay,
+	DistanceFromTarget,
+	HealingCadence,
+	HealingCadenceVariation,
+	HpPercentForDefensives,
+	IncomingHps,
+	InFrontOfTarget,
+	InputDelay,
+	InspirationUptime,
+	RetributionAuraSpellPower,
+	splitOtherInputs,
+	TankAssignment,
+	ThornsSpellPower,
+} from './other_inputs';
 
 const source = vi.hoisted(() => {
 	const listeners = new Set<() => void>();
@@ -84,5 +100,33 @@ describe('ThornsSpellPower', () => {
 		expect(ThornsSpellPower.showWhen(fakePlayer(true, true))).toBe(true);
 		expect(ThornsSpellPower.showWhen(fakePlayer(true, false))).toBe(false);
 		expect(ThornsSpellPower.showWhen(fakePlayer(false, true))).toBe(false);
+	});
+});
+
+describe('splitOtherInputs', () => {
+	const ownInput = { ...DistanceFromTarget, id: 'own-input' };
+
+	it("gives the encounter a protection warrior's tank inputs and keeps the rest, each in the spec's order", () => {
+		const tankInputs = [
+			TankAssignment,
+			InspirationUptime,
+			IncomingHps,
+			HealingCadence,
+			HealingCadenceVariation,
+			AbsorbFrac,
+			BurstWindow,
+			HpPercentForDefensives,
+		];
+		const { other, encounter } = splitOtherInputs([ownInput, InputDelay, ...tankInputs, InFrontOfTarget]);
+
+		expect(other).toEqual([ownInput, InputDelay, InFrontOfTarget]);
+		expect(encounter).toEqual(tankInputs);
+	});
+
+	it("gives the encounter a hunter's Tank Assignment alone", () => {
+		const { other, encounter } = splitOtherInputs([InputDelay, ChannelClipDelay, DistanceFromTarget, ownInput, TankAssignment]);
+
+		expect(other).toEqual([InputDelay, ChannelClipDelay, DistanceFromTarget, ownInput]);
+		expect(encounter).toEqual([TankAssignment]);
 	});
 });

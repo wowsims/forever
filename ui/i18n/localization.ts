@@ -60,6 +60,8 @@ export const translateStat = (stat: Stat): string => {
 		defaultValue: Stat[stat],
 	});
 };
+/** The name of a stat an item, an enchant or a consumable gives. The game calls every kind of armor on them "Armor". */
+export const translateGivenStat = (stat: Stat): string => translateStat(stat === Stat.StatBonusArmor || stat === Stat.StatArmorNoMods ? Stat.StatArmor : stat);
 export const translateProtoStatName = (statName: string): string => {
 	return i18n.t(`common.stats.${protoStatNameI18nKeys[statName] || statName.toLowerCase()}`, {
 		defaultValue: statName,

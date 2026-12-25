@@ -1,3 +1,4 @@
+import { savedGroupStorageKey, type SettingsGroup } from '@features/settings/model/settings_groups';
 import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
 import { ConsumesSpec, HealingModel, ItemSpec, ItemSwap, Profession, Race, Stat } from '@generated/proto/common';
 import { Mage } from '@generated/proto/mage';
@@ -18,27 +19,33 @@ vi.mock('@features/settings/model/saved_settings', async importOriginal => {
 	return { ...(await importOriginal<object>()), readSavedSettings: () => Settings.create() };
 });
 
-const SETTINGS_KEY = 'saved-settings';
-
 const HEALER = SavedSettings.create({ race: Race.RaceDwarf, reactionTimeMs: 250 });
 const LIVE = SavedSettings.create({ race: Race.RaceOrc, professions: [Profession.Alchemy, Profession.Herbalism] });
 const SWAP = ItemSwap.create({ items: [ItemSpec.create({ id: 19019 })] });
+const FLASKS = ConsumesSpec.create({ flaskId: 13510 });
 
-// A preset settings entry "Tank", a preset item swap "Thunderfury", and the saved entries given.
-const hostWith = (savedSettings: Record<string, unknown> = { Healer: SavedSettings.toJson(HEALER) }) => {
+// A preset settings entry "Tank" stating a character, one "Flasks" stating consumables, a preset item swap "Thunderfury",
+// and each group's saved entries given.
+const hostWith = (saved: Partial<Record<SettingsGroup, Record<string, unknown>>> = { character: { Healer: SavedSettings.toJson(HEALER) } }) => {
 	const player = makeBulkPlayer();
-	player.sim.env.storage.setItem(SETTINGS_KEY, JSON.stringify(savedSettings));
-	return {
+	const host = {
 		player,
 		sim: player.sim,
 		individualConfig: {
 			presets: {
-				settings: [{ name: 'Tank', race: Race.RaceHuman, playerOptions: { inFrontOfTarget: true } }],
+				settings: [
+					{ name: 'Tank', race: Race.RaceHuman, playerOptions: { inFrontOfTarget: true } },
+					{ name: 'Flasks', consumables: FLASKS },
+				],
 				itemSwaps: [{ name: 'Thunderfury', itemSwap: SWAP }],
 			},
 		},
-		getSavedSettingsStorageKey: () => SETTINGS_KEY,
+		getStorageKey: (key: string) => `test-${key}`,
 	} as unknown as IndividualSimHost<any>;
+	for (const [group, record] of Object.entries(saved)) {
+		player.sim.env.storage.setItem(savedGroupStorageKey(host, group as SettingsGroup), JSON.stringify(record));
+	}
+	return host;
 };
 
 // HEALER as the Settings tab reads live settings: every message set and the item swap's slots all empty.
@@ -54,8 +61,8 @@ const HEALER_AS_READ = SavedSettings.create({
 });
 
 describe('settings entries', () => {
-	it('lists the spec’s settings and item swap presets, then the saved entries', () => {
-		const entries = pickableBulkSettings(hostWith());
+	it('lists the Character card’s settings and item swap presets, then its saved entries', () => {
+		const entries = pickableBulkSettings(hostWith(), 'character');
 
 		expect(entries.map(entry => [entry.name, entry.ref.name, entry.ref.preset])).toEqual([
 			['Tank', 'Tank', true],
@@ -65,6 +72,20 @@ describe('settings entries', () => {
 		expect(entries[0].settings).toEqual(expect.objectContaining({ race: Race.RaceHuman, inFrontOfTarget: true }));
 		expect(entries[1].settings).toEqual(expect.objectContaining({ enableItemSwap: true, itemSwap: SWAP }));
 		expect(entries[2].settings).toEqual(HEALER);
+	});
+
+	it('lists each group’s own presets, cut to that group, and its own saved entries', () => {
+		const cheap = SavedSettings.create({ consumables: ConsumesSpec.create({ foodId: 20452 }) });
+		const host = hostWith({ character: { Healer: SavedSettings.toJson(HEALER) }, consumables: { Cheap: SavedSettings.toJson(cheap) } });
+		const entries = pickableBulkSettings(host, 'consumables');
+
+		expect(entries.map(entry => [entry.name, entry.ref.preset])).toEqual([
+			['Flasks', true],
+			['Cheap', false],
+		]);
+		expect(entries[0].settings).toEqual(SavedSettings.create({ consumables: FLASKS }));
+		expect(entries[1].settings).toEqual(cheap);
+		expect(pickableBulkSettings(host, 'buffs')).toEqual([]);
 	});
 
 	it('compares two entries by what the sim reads, not by their names', () => {
@@ -101,7 +122,7 @@ describe('settings entries', () => {
 	});
 
 	it('reads a saved settings entry holding fields the protos do not list', () => {
-		const settings = pickableBulkSettings(hostWith({ Healer: { race: 'RaceDwarf', reactionTimeMs: 250, retiredField: 3 } }));
+		const settings = pickableBulkSettings(hostWith({ character: { Healer: { race: 'RaceDwarf', reactionTimeMs: 250, retiredField: 3 } } }), 'character');
 
 		expect(settings.find(entry => entry.name === 'Healer')?.settings).toEqual(HEALER);
 	});

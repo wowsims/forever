@@ -47,7 +47,7 @@ export const ManaTideTotems = makeMultistatePartyBuffInput({
 // row carries.
 
 // retribution_aura_spell_power: the Holy spell power of the paladin providing Retribution Aura, which driveRetributionAura scales the damage with; a sim input
-// with no spell source, rendered under Other Inputs.
+// with no spell source, rendered under its own buff.
 
 export const ConcentrationAura = makeBooleanPartyBuffInput({
 	actionId: ActionId.fromSpellId(19746),
@@ -342,7 +342,7 @@ export const Thorns = makeBooleanIndividualBuffInput({
 });
 
 // thorns_spell_power: the Nature spell power of the druid providing Thorns, which driveThorns scales the damage with; a sim input with no spell source,
-// rendered under Other Inputs.
+// rendered under its own buff.
 
 export const HuntersMark = makeBooleanDebuffInput({
 	actionId: ActionId.fromSpellId(14325),

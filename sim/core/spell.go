@@ -716,7 +716,8 @@ func (spell *Spell) recordHit(target *Unit, kind proto.HitKind, value float64) {
 	}
 }
 
-// Credits an absorbed or applied amount to the spell's shielding total and its shield range.
+// Credits a shield's whole strength to the spell's shielding total and its shield range, as a heal counts its
+// overhealing, so a shield that replaces an untouched one counts whole too.
 func (spell *Spell) RecordShielding(target *Unit, amount float64) {
 	spell.SpellMetrics[target.UnitIndex].TotalShielding += amount
 	spell.recordHit(target, proto.HitKind_HitKindShield, amount)

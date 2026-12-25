@@ -1513,6 +1513,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAfflictionWrack-AllItems-Quel'Shalla,thePerfectDarkness-276786"
+ value: {
+  dps: 991.57051
+  tps: 811.38491
+  dtps: 8.70684
+  hps: 82.46465
+ }
+}
+dps_results: {
  key: "TestAfflictionWrack-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
   dps: 1125.27432
@@ -1537,6 +1546,15 @@ dps_results: {
   tps: 773.86954
   dtps: 8.65656
   hps: 78.71773
+ }
+}
+dps_results: {
+ key: "TestAfflictionWrack-AllItems-RightTuskofUmbrinoth-280573"
+ value: {
+  dps: 1125.27432
+  tps: 918.54701
+  dtps: 8.75297
+  hps: 89.29033
  }
 }
 dps_results: {

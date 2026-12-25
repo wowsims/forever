@@ -58,12 +58,11 @@ export function isBuildActive(
 		: true;
 	const hasTalents = talents ? SavedTalents.equals(talents.data, SavedTalents.create({ talentsString: simUI.player.getTalentsString() })) : true;
 
-	let hasRotation = true;
-	if (rotationType) {
-		hasRotation = rotationType === simUI.player.getRotationType();
-	} else if (rotation?.rotation.rotation) {
-		hasRotation = isEqualAPLRotation(simUI.player, simUI.player.getResolvedAplRotation(), rotation.rotation.rotation);
-	}
+	// Compared last, as resolving the live rotation costs far more than every other part together.
+	const hasRotation = () => {
+		if (rotationType) return rotationType === simUI.player.getRotationType();
+		return !rotation?.rotation.rotation || isEqualAPLRotation(simUI.player, simUI.player.getResolvedAplRotation(), rotation.rotation.rotation);
+	};
 
 	const hasEpWeights = epWeights ? simUI.player.getEpWeights().equals(epWeights.epWeights) : true;
 
@@ -103,7 +102,6 @@ export function isBuildActive(
 	return (
 		hasGear &&
 		hasTalents &&
-		hasRotation &&
 		hasEpWeights &&
 		hasEncounter &&
 		hasHealingModel &&
@@ -119,7 +117,8 @@ export function isBuildActive(
 		hasPartyBuffs &&
 		hasRaidBuffs &&
 		hasBuffs &&
-		hasDebuffs
+		hasDebuffs &&
+		hasRotation()
 	);
 }
 

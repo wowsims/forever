@@ -1,5 +1,5 @@
 import i18n from '@i18n/config';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -55,5 +55,41 @@ describe('BulkBundleList', () => {
 		expect(onEdit).toHaveBeenCalledWith('1');
 		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Orc Arms' }));
 		expect(screen.queryByRole('button', { name: 'Fix Arms Sweeping' })).toBeNull();
+	});
+
+	it('lists a named bundle’s three settings picks on their own lines', async () => {
+		render(
+			<BulkBundleList
+				current={{ label: 'Current bundle', checked: true, onCheckedChange: vi.fn() }}
+				rows={[
+					{
+						key: '0',
+						label: 'Arms raid',
+						checked: true,
+						parts: {
+							gear: 'Pre-BiS',
+							talents: 'Arms',
+							rotation: 'Arms APL',
+							character: 'Raid night',
+							consumables: 'Current settings',
+							buffs: 'Full raid',
+						},
+					},
+				]}
+				onCheckedChange={vi.fn()}
+				onEdit={vi.fn()}
+				onDelete={vi.fn()}
+				onMove={vi.fn()}
+				testIds={{ list: 'bulk-bundles', row: 'bulk-bundle', current: 'bulk-bundle-current' }}
+			/>,
+		);
+
+		const box = screen.getByRole('checkbox', { name: 'Arms raid' });
+		expect(document.getElementById(box.getAttribute('aria-describedby')!)!.textContent).toBe(
+			'Gear: Pre-BiS, Talents: Arms, Rotation: Arms APL, Character: Raid night, Consumables: Current settings, Buffs & Debuffs: Full raid',
+		);
+		fireEvent.mouseEnter(screen.getByText('Arms raid'));
+		const tooltip = await screen.findByRole('tooltip');
+		expect(tooltip.textContent).toBe('Gear:Pre-BiSTalents:ArmsRotation:Arms APLCharacter:Raid nightConsumables:Current settingsBuffs & Debuffs:Full raid');
 	});
 });

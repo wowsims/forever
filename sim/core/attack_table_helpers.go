@@ -79,6 +79,10 @@ func (unit *Unit) AddMobTypeBonusStats(source ActionID, bonus stats.Stats, mobTy
 	unit.changeVersus(source, mobTypes,
 		func(at *AttackTable) { at.VersusStats = at.VersusStats.Add(bonus) },
 		func(versus *mobTypeBonus) { versus.stats = versus.stats.Add(bonus) })
+	// At once: a bonus that changes no plain stat queues no refresh for the next pet heartbeat.
+	for _, pet := range unit.DynamicStatsPets {
+		pet.inheritVersusStats()
+	}
 }
 
 // An item's stats against mob types, every copy worn counting. A sign of -1 takes them off.

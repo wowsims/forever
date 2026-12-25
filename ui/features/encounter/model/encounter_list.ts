@@ -17,7 +17,7 @@ export interface PickableEncounter {
 	myEncounter?: boolean;
 	encounter: Encounter;
 	tooltip?: string;
-	/** The healing a preset's tank receives, which loading the preset gives a tank. */
+	/** The healing the encounter's tank receives, which loading the encounter gives a tank. */
 	healingModel?: HealingModel;
 }
 
@@ -53,7 +53,7 @@ export const pickableEncounters = (
 	[
 		...presetEncounters(presets, sim),
 		...mine.map(({ name, data }) => ({ name, preset: false, myEncounter: true, encounter: data })),
-		...saved.flatMap(({ name, data }) => (data.encounter ? [{ name, preset: false, encounter: data.encounter }] : [])),
+		...saved.flatMap(({ name, data }) => (data.encounter ? [{ name, preset: false, encounter: data.encounter, healingModel: data.healingModel }] : [])),
 	].filter(({ encounter }) => encounter.targets.length > 0);
 
 // Without the proto version, the My encounters mark or an empty encounter plan, which the live encounter holds where a
@@ -75,7 +75,8 @@ export const encounterContentKey = keyedOnce((encounter: Encounter) =>
 	}),
 );
 
-// Whether `encounter` is the one loaded: the encounter pickers name it and the Saved Encounters panel marks it.
+// Whether `encounter` is the one loaded: the encounter pickers name it. The Saved Encounters panel also compares a tank's
+// healing model before it marks one (`isActiveEncounter`).
 export const isLoadedEncounter = (encounter: Encounter, live: Encounter): boolean => encounterContentKey(encounter) === encounterContentKey(live);
 
 // The form Save in the planner stores, names included, which the content key leaves out.
@@ -137,8 +138,8 @@ export const encounterOptions = (
 	];
 };
 
-// A preset's healing model goes to a tank with it.
-export const giveTankHealing = ({ player }: IndividualSimHost<any>, healingModel: HealingModel | undefined) => {
+// An encounter's healing model goes to a tank with it.
+const giveTankHealing = ({ player }: IndividualSimHost<any>, healingModel: HealingModel | undefined) => {
 	if (healingModel && player.playerSpec.isTankSpec) player.setHealingModel(healingModel);
 };
 

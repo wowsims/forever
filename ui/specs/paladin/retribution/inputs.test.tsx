@@ -1,7 +1,7 @@
 // The seal picker, the Unsealed Wrath twist picker and the Echo stack dropdowns it shows, on a player with the
 // Unsealed Wrath talents.
-import { ConnectedIconEnumPicker } from '@features/inputs/components/ConnectedIconEnumPicker';
 import { ConnectedInput } from '@features/inputs/components/ConnectedInput';
+import { IconInputRows } from '@features/settings/components/OptionRows/IconInputRows';
 import { Spec } from '@generated/proto/common';
 import { PaladinAura, PaladinSeal, PaladinSealTwist } from '@generated/proto/paladin';
 import type { Player } from '@sim/player/player';
@@ -50,8 +50,8 @@ const changeAura = (player: RetPlayer) => {
 	player.setSimpleRotation(rotation);
 };
 
-// The link of the spell the mounted picker shows as picked, empty when it shows none.
-const shownSpell = () => screen.getByTestId('icon-enum-picker-root').getAttribute('href') ?? '';
+// The link of the spell the mounted field shows as picked, empty when it shows none.
+const shownSpell = () => screen.getByTestId('option-slot').querySelector('a')?.getAttribute('href') ?? '';
 const spellOf = (seal: PaladinSeal) => `spell=${SEAL_SPELLS[seal]!.spellId}`;
 
 const shown = (player: RetPlayer) => ['uwSocStacks', 'uwSofStacks', 'uwSorStacks'].filter(id => input(id).showWhen!(player));
@@ -110,7 +110,7 @@ describe('the Unsealed Wrath twist picker', () => {
 	it('shows the Seal of Command twist once Seal of Command is talented', async () => {
 		const { made, player } = await unsealedWrathPlayer();
 		act(() => player.setTalentsString(withoutSealOfCommand));
-		renderWithHost(<ConnectedIconEnumPicker modObject={player} config={input('uwTwist') as never} />, made);
+		renderWithHost(<IconInputRows player={player} inputs={[input('uwTwist') as never]} />, made);
 		await act(async () => {});
 		expect(shownSpell()).not.toContain('spell=');
 
@@ -142,7 +142,7 @@ describe('the Unsealed Wrath twist picker', () => {
 	it('keeps the picked twist and its Echo stacks while Unsealed Wrath is untalented', async () => {
 		const { made, player } = await unsealedWrathPlayer();
 		expect(player.getTalents().unsealedWrath).toBe(true);
-		renderWithHost(<ConnectedIconEnumPicker modObject={player} config={input('uwTwist') as never} />, made);
+		renderWithHost(<IconInputRows player={player} inputs={[input('uwTwist') as never]} />, made);
 		act(() => input('uwTwist').setValue(player, PaladinSealTwist.SealTwistFury));
 		act(() => input('uwSofStacks').setValue(player, 2));
 
@@ -161,7 +161,7 @@ describe('the seal picker', () => {
 		const { made, player } = await unsealedWrathPlayer();
 		act(() => player.setTalentsString(withoutUnsealedWrath));
 		expect(input('seal').showWhen!(player)).toBe(true);
-		renderWithHost(<ConnectedIconEnumPicker modObject={player} config={input('seal') as never} />, made);
+		renderWithHost(<IconInputRows player={player} inputs={[input('seal') as never]} />, made);
 		act(() => input('seal').setValue(player, PaladinSeal.SealOfRighteousness));
 
 		act(() => player.setTalentsString(UnsealedWrathTalents.data.talentsString));

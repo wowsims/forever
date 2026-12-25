@@ -1990,6 +1990,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDpsWarrior-AllItems-Quel'Shalla,thePerfectDarkness-276786"
+ value: {
+  dps: 646.89332
+  tps: 562.34046
+  dtps: 2.94371
+  hps: 42.88639
+ }
+}
+dps_results: {
  key: "TestDpsWarrior-AllItems-Ragehammer-10626"
  value: {
   dps: 548.6073
@@ -2050,6 +2059,15 @@ dps_results: {
   tps: 522.81157
   dtps: 2.94371
   hps: 46.74972
+ }
+}
+dps_results: {
+ key: "TestDpsWarrior-AllItems-RightTuskofUmbrinoth-280573"
+ value: {
+  dps: 584.32751
+  tps: 514.71846
+  dtps: 2.94371
+  hps: 45.80083
  }
 }
 dps_results: {
@@ -2505,8 +2523,8 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Teebu'sBlazingLongsword-1728"
  value: {
-  dps: 620.975
-  tps: 539.01866
+  dps: 621.32425
+  tps: 539.29806
   dtps: 2.94371
   hps: 40.27694
  }
