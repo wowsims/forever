@@ -2176,3 +2176,25 @@ func TestCastSpellWithoutSpellID(t *testing.T) {
 		t.Fatalf("Expected no action for a cast without a spell, got %v", action)
 	}
 }
+
+// The enemies at the player's own distance and those within melee range count, and all of them do while none has a
+// distance of its own.
+func TestNumberOfTargetsCountsTheEnemiesNearThePlayer(t *testing.T) {
+	for _, tc := range []struct {
+		standsAt []float64
+		player   float64
+		want     int32
+	}{
+		{[]float64{0, 0, 0}, 20, 3},
+		{[]float64{0, 5, 6, 30}, 0, 2},
+		{[]float64{0, 5, 6, 30}, 30, 3},
+	} {
+		sim, fw, _ := hitAreaSim(tc.standsAt, nil)
+		fw.DistanceFromTarget = tc.player
+		rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL})
+		value := rot.newAPLValue(&proto.APLValue{Value: &proto.APLValue_NumberTargets{NumberTargets: &proto.APLValueNumberTargets{}}})
+		if got := value.GetInt(sim); got != tc.want {
+			t.Errorf("targets at %v yd and the player at %v: counted %d, want %d", tc.standsAt, tc.player, got, tc.want)
+		}
+	}
+}

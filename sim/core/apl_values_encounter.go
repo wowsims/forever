@@ -77,19 +77,32 @@ func (value *APLValueRemainingTimePercent) String() string {
 
 type APLValueNumberTargets struct {
 	DefaultAPLValueImpl
+	unit *Unit
 }
 
 func (rot *APLRotation) newValueNumberTargets(config *proto.APLValueNumberTargets, _ *proto.UUID) APLValue {
-	return &APLValueNumberTargets{}
+	return &APLValueNumberTargets{unit: rot.unit}
 }
 func (value *APLValueNumberTargets) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeInt
 }
+
+// Once an enemy has a distance of its own, only those at the unit's own distance or within melee range of it count. An
+// add walking in counts, as it does in an encounter with no distances.
 func (value *APLValueNumberTargets) GetInt(sim *Simulation) int32 {
-	return sim.ActiveTargetCount()
+	if !sim.Encounter.distancesStated {
+		return sim.ActiveTargetCount()
+	}
+	count := int32(0)
+	for _, target := range sim.Encounter.ActiveTargetUnits {
+		if yards := value.unit.DistanceTo(target); yards == value.unit.DistanceFromTarget || yards <= MaxMeleeRange {
+			count++
+		}
+	}
+	return count
 }
 func (value *APLValueNumberTargets) GetFloat(sim *Simulation) float64 {
-	return float64(sim.ActiveTargetCount())
+	return float64(value.GetInt(sim))
 }
 func (value *APLValueNumberTargets) String() string {
 	return "Num Active Targets"
