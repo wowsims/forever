@@ -2177,19 +2177,23 @@ func TestCastSpellWithoutSpellID(t *testing.T) {
 	}
 }
 
-// Enemies at the player's own distance and in melee range count, and all do while none has a distance of its own.
+// The player's target, enemies at the player's own distance and those in melee range count, and all do while none has a
+// distance of its own.
 func TestNumberOfTargetsCountsTheEnemiesNearThePlayer(t *testing.T) {
 	for _, tc := range []struct {
 		standsAt []float64
 		player   float64
+		target   int
 		want     int32
 	}{
-		{[]float64{0, 0, 0}, 20, 3},
-		{[]float64{0, 5, 6, 30}, 0, 2},
-		{[]float64{0, 5, 6, 30}, 30, 3},
+		{[]float64{0, 0, 0}, 20, 0, 3},
+		{[]float64{0, 5, 6, 30}, 0, 0, 2},
+		{[]float64{0, 5, 6, 30}, 30, 0, 3},
+		{[]float64{30, 40}, 0, 1, 1},
 	} {
-		sim, fw, _ := hitAreaSim(tc.standsAt, nil)
+		sim, fw, targets := hitAreaSim(tc.standsAt, nil)
 		fw.DistanceFromTarget = tc.player
+		fw.CurrentTarget = targets[tc.target]
 		rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL})
 		value := rot.newAPLValue(&proto.APLValue{Value: &proto.APLValue_NumberTargets{NumberTargets: &proto.APLValueNumberTargets{}}})
 		if got := value.GetInt(sim); got != tc.want {

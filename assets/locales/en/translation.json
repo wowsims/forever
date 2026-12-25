@@ -2464,7 +2464,7 @@
 				},
 				"num_targets": {
 					"label": "Number of Targets",
-					"tooltip": "The number of enemies in the fight. Once any enemy has a distance, it is the number at your own distance or within 5 yards of you. Adds still walking in count too."
+					"tooltip": "The number of enemies in the fight. Once any enemy has a distance, it counts your target and the enemies at your own distance or within 5 yards of you. Adds still walking in count too."
 				},
 				"spell_is_casting": {
 					"label": "Spell Is Casting",

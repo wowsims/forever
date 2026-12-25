@@ -334,8 +334,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
     - A melee unit stands on such an enemy only while nothing else is up, or when its rotation switches to it. At the pull
       it leaves one for a target it can reach. An add's spawn leaves its melee tank on the boss, and the next target up
       that melee can reach takes the raid's melee units back.
-    - Once any enemy has a distance, the APL's Number of Targets counts the enemies at the player's own distance and those
-      up to 5 yd from the player. An add walking in counts by its distance alone. Without distances every active enemy
+    - Once any enemy has a distance, the APL's Number of Targets counts the player's target, the enemies at the player's
+      own distance and those up to 5 yd from the player. An add walking in counts by its distance alone. Without distances every active enemy
       counts.
     - Switch a unit's target through `SetCurrentTarget`. It starts or stops the auto attacks when the switch brings them
       into or out of range. An assignment to `CurrentTarget` leaves them running out of range.
