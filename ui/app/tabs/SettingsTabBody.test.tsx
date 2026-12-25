@@ -31,11 +31,6 @@ vi.mock('../PresetConfigurationPicker', () => ({
 	PresetConfigurationPicker: ({ categories }: { categories: string[] }) => <h6>Presets: {categories.join(', ')}</h6>,
 }));
 vi.mock('@sim/hooks/useSimReady', () => ({ useSimReady: () => true }));
-vi.mock('@features/encounter', async importOriginal => ({
-	...(await importOriginal<typeof import('@features/encounter')>()),
-	EncounterPicker: () => null,
-	TargetsPicker: () => null,
-}));
 vi.mock('@features/settings', async importOriginal => ({
 	...(await importOriginal<typeof import('@features/settings')>()),
 	BuffSection: ({ section, empty, filter, children }: { section: string; empty: boolean; filter?: ReactNode; children: ReactNode }) => (
@@ -240,14 +235,6 @@ describe('SettingsTabBody tank inputs', () => {
 		expect(rowsOf('other-settings', [OtherInputs.InputDelay, OtherInputs.InFrontOfTarget])).toHaveLength(2);
 	});
 
-	it('puts the Tank block before the targets, in one row with them', async () => {
-		const { sim } = await setup(PROTECTION_WARRIOR, false, Spec.SpecProtectionWarrior);
-		await openCard('Encounter');
-		act(() => sim.applyDefaults(true, false));
-
-		expect(block('tank-settings')!.nextElementSibling).toBe(block('targets-settings'));
-	});
-
 	it('shows a hunter no Tank block while threat metrics are off', async () => {
 		await setup(HUNTER, false, Spec.SpecHunter);
 		await openCard('Encounter');
@@ -288,7 +275,7 @@ describe('SettingsTabBody cards', () => {
 		await setup();
 		await openCard('Encounter');
 
-		expect(shownTitles()).toEqual(['Encounter', 'Targets', 'Presets: settings, encounter', 'Saved Encounters']);
+		expect(shownTitles()).toEqual(['Encounter', 'Presets: settings, encounter', 'Saved Encounters']);
 	});
 
 	it('shows three cards and no debuffs on a gear planner', async () => {
@@ -360,7 +347,7 @@ describe('SettingsTabBody on a phone', () => {
 		expect(trackPageView).toHaveBeenCalledExactlyOnceWith('Consumables', 'settings-tab/consumables');
 
 		await openCard('Encounter');
-		expect(shownTitles()).toEqual(['Encounter', 'Targets', 'Presets: settings, encounter', 'Saved Encounters']);
+		expect(shownTitles()).toEqual(['Encounter', 'Presets: settings, encounter', 'Saved Encounters']);
 	});
 
 	it('names the save the open group matches', async () => {
@@ -398,7 +385,7 @@ describe('SettingsTabBody on a phone', () => {
 		await openCard('Encounter');
 		act(() => layout.set(false));
 		expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Encounter');
-		expect(shownTitles()).toEqual(['Encounter', 'Targets', 'Presets: settings, encounter', 'Saved Encounters']);
+		expect(shownTitles()).toEqual(['Encounter', 'Presets: settings, encounter', 'Saved Encounters']);
 	});
 });
 

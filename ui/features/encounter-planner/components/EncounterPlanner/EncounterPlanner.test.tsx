@@ -95,8 +95,8 @@ const storeSaved = (name: string, encounter: EncounterProto) =>
 const storeEncounters = (encounters: Array<EncounterProto>, spec?: string) =>
 	window.localStorage.setItem(myEncountersKey(spec), JSON.stringify(Object.fromEntries(encounters.map(proto => [proto.name, EncounterProto.toJson(proto)]))));
 
-const renderPicker = ({ sim, player }: Awaited<ReturnType<typeof makeIndividualSim>>, spec = 'warrior', execute = false) =>
-	renderWithHost(<EncounterPicker showExecuteProportion={execute} />, {
+const renderPicker = ({ sim, player }: Awaited<ReturnType<typeof makeIndividualSim>>, spec = 'warrior') =>
+	renderWithHost(<EncounterPicker />, {
 		sim,
 		player,
 		getStorageKey: specKey(spec),
@@ -104,12 +104,12 @@ const renderPicker = ({ sim, player }: Awaited<ReturnType<typeof makeIndividualS
 		individualConfig: { defaults: {}, presets: { encounters: SPEC_PRESETS } },
 	});
 
-const setup = async ({ targets = 1, plan = EncounterPlan.create(), spec = 'warrior', execute = false } = {}) => {
+const setup = async ({ targets = 1, plan = EncounterPlan.create(), spec = 'warrior' } = {}) => {
 	const built = await makeIndividualSim();
 	const { sim } = built;
 	sim.encounter.setTargets(Array.from({ length: targets }, (_, index) => Target.create({ id: index + 1, name: `Target ${index + 1}` })));
 	sim.encounter.setPlan(plan);
-	const view = renderPicker(built, spec, execute);
+	const view = renderPicker(built, spec);
 	return { encounter: sim.encounter, baseSeconds: sim.encounter.getDuration(), host: built.host, view };
 };
 
@@ -649,7 +649,7 @@ describe('EncounterPlanner', () => {
 		const panel = () => screen.getByTestId('encounter-picker-root');
 
 		it("shows a simple fight's execute fields on the Encounter panel until a saved plan makes it a fight with a plan", async () => {
-			const { encounter } = await setup({ execute: true });
+			const { encounter } = await setup();
 			expect(within(panel()).queryByLabelText('Execute Duration 20 (%)')).not.toBeNull();
 
 			const dialog = await openPlanner();
@@ -668,7 +668,7 @@ describe('EncounterPlanner', () => {
 		});
 
 		it('keeps the execute fields on the Encounter panel after Cancel, and puts back the proportions changed in the header', async () => {
-			const { encounter } = await setup({ execute: true });
+			const { encounter } = await setup();
 			const proportion = encounter.getExecuteProportion20();
 			const dialog = await openPlanner();
 			await commit(within(dialog).getByLabelText('Execute Duration 20 (%)'), '25');
@@ -678,12 +678,15 @@ describe('EncounterPlanner', () => {
 			expect(within(panel()).queryByLabelText('Execute Duration 20 (%)')).not.toBeNull();
 			expect(encounter.getExecuteProportion20()).toBe(proportion);
 		});
+	});
 
-		it('leaves the execute fields out for a spec that does not read them', async () => {
-			await setup();
-			const dialog = await openPlanner();
-			expect(within(dialog).queryByLabelText('Execute Duration 20 (%)')).toBeNull();
-		});
+	it('offers the encounters to a healing sim, which shows no damage metrics', async () => {
+		const { encounter, host } = await setup();
+		act(() => host.sim.setShowDamageMetrics(false));
+
+		await userEvent.click(screen.getByLabelText('Encounter'));
+		await userEvent.click(screen.getByRole('option', { name: 'Ragnaros' }));
+		expect(encounter.getTargets().map(target => target.name)).toEqual(['Son of Flame']);
 	});
 
 	describe('target rows', () => {

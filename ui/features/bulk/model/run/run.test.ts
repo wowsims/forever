@@ -373,7 +373,6 @@ const batchHost = ({
 		getSavedEncounterStorageKey: () => SAVED_KEY,
 		getSavedTalentsStorageKey: () => SAVED_TALENTS_KEY,
 		getSavedGearStorageKey: () => SAVED_GEAR_KEY,
-		getStorageKey: (key: string) => `test-${key}`,
 		getSavedRotationStorageKey: () => SAVED_ROTATIONS_KEY,
 		handleCrash: (e: unknown) => Promise.reject(e),
 	} as unknown as IndividualSimHost<any>;
