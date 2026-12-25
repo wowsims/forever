@@ -1,6 +1,7 @@
 package hunter
 
 import (
+	"slices"
 	"time"
 
 	"github.com/wowsims/forever/sim/core"
@@ -38,7 +39,8 @@ func (hunter *Hunter) registerTraps() {
 }
 
 // The placement spell. The trap lies at the hunter's distance from the target when placed, so moving
-// away afterwards does not stop it. A trap placed out of reach of the standing target never springs.
+// away afterwards does not stop it. With the target out of its reach, it springs on the first enemy within it, and
+// with none it never springs.
 func (hunter *Hunter) trapConfig(rank *spelldata.Spell, trigger *core.Spell) core.SpellConfig {
 	config := spelldata.SpellConfig(&hunter.Unit, rank, spelldata.Flags(core.SpellFlagAPL))
 	config.ProcMask = core.ProcMaskEmpty
@@ -46,8 +48,13 @@ func (hunter *Hunter) trapConfig(rank *spelldata.Spell, trigger *core.Spell) cor
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
 		// A trap placed mid-walk lies where the hunter is now, not where the walk started.
 		hunter.UpdatePosition(sim, false)
-		if hunter.DistanceTo(target) > trapTriggerRadius+1e-6 {
-			return
+		inRadius := func(enemy *core.Unit) bool { return hunter.DistanceTo(enemy) <= trapTriggerRadius+1e-6 }
+		if !inRadius(target) {
+			index := slices.IndexFunc(sim.Encounter.AllTargetUnits, func(enemy *core.Unit) bool { return enemy.IsEnabled() && inRadius(enemy) })
+			if index == -1 {
+				return
+			}
+			target = sim.Encounter.AllTargetUnits[index]
 		}
 		delay := trapArmingDelay + time.Duration(sim.RandomFloat("Trap Check")*float64(trapCheckInterval))
 		if sim.Proc(trapLateCheckChance, "Trap Check") {
