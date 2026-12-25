@@ -81,7 +81,7 @@ type Unit struct {
 	// How far this unit is from its target(s). Measured in yards.
 	StartDistanceFromTarget float64
 	DistanceFromTarget      float64
-	standsAt                float64 // On a plan's add whose wave states it: its yards from every player, 0 for a unit at each player's own distance.
+	standsAt                float64 // On an enemy with a distance of its own: its yards from every player, 0 for a unit at each player's own distance.
 	Moving                  bool
 	movementCallbacks       []MovementCallback
 	moveAura                *Aura
@@ -159,8 +159,7 @@ type Unit struct {
 
 	// The spell mods that raise the chance of the unit's proc triggers, which read them when they roll.
 	procChanceMods []*SpellMod
-	// A pet's owner, whose proc chance mods the pet's triggers count with the pet's own.
-	procChanceOwner *Unit
+	petOwner       *Unit // A pet's owner, whose proc chance mods the pet's triggers count with the pet's own. Nil on any other unit.
 
 	// Pets owned by this Unit.
 	PetAgents []PetAgent

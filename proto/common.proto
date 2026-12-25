@@ -685,6 +685,10 @@ message Target {
         // The content's creature melee damage mod (ExpectedStatMod.CreatureAutoAttackDPSMod) that min_base_damage and
         // the attack power already include. 0 means the swing takes the attack power share of a target with no stated mod.
         double creature_melee_damage_mod = 22;
+
+        // Yards from the player at which this enemy stands, whatever the player's own distance. 0 stands it at the player's
+        // own distance. A wave's stands_at above 0 replaces it on the wave's adds.
+        double stands_at = 25;
 }
 
 message Encounter {

@@ -1225,3 +1225,25 @@ func TestPlanSwitchWithinReachLeavesStoppedAutoAttacksStopped(t *testing.T) {
 		t.Errorf("MH swings at an add in reach with the auto attacks stopped: expected none, got %d", got)
 	}
 }
+
+// The boss stands at 30 yd and the second target at the player's own distance: the boss keeps its yards through a walk,
+// and the melee player opens on the target in reach.
+func TestTargetGivenADistanceKeepsItWhileThePlayerMoves(t *testing.T) {
+	request := planTestRequest(2, nil)
+	request.Encounter.Targets[0].StandsAt = 30
+	sim, fw := setupPlanSim(request, nil)
+	boss, second := sim.Encounter.AllTargets[0], sim.Encounter.AllTargets[1]
+
+	for _, yards := range []float64{0, 20} {
+		if yards != fw.DistanceFromTarget {
+			fw.MoveTo(yards, sim)
+		}
+		runLifecycleUntil(sim, sim.CurrentTime+5*time.Second)
+		if toBoss, toSecond := fw.DistanceTo(&boss.Unit), fw.DistanceTo(&second.Unit); toBoss != 30 || toSecond != yards {
+			t.Errorf("a player at %v yd: expected 30 yd to the boss and %v to the second target, got %v and %v", yards, yards, toBoss, toSecond)
+		}
+	}
+	if mhSwingsOn(fw, boss) != 0 || mhSwingsOn(fw, second) == 0 {
+		t.Errorf("expected MH swings at the second target alone, got %d at the boss and %d at the second target", mhSwingsOn(fw, boss), mhSwingsOn(fw, second))
+	}
+}

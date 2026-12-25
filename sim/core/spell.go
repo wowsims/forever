@@ -492,7 +492,7 @@ func (spell *Spell) Dot(target *Unit) *Dot {
 
 // Whether the unit stands within the spell's range of the target: no closer than MinRange and no farther than
 // MaxRange after the range mods. A range left at 0 does not limit. A spell that carries the unit to its target never
-// reaches an add the unit is kept from, since the add would stay as far away.
+// reaches a target the unit is kept from, since the target would stay as far away.
 func (spell *Spell) InRange(target *Unit) bool {
 	if spell.Flags.Matches(SpellFlagMovesToTarget) && spell.MaxRange != 0 && spell.Unit.keptFrom(target) {
 		return false

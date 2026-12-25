@@ -88,8 +88,8 @@ func castSpellOf(impl APLActionImpl) *Spell {
 
 // The range check refuses a cast from farther than the spell's MaxRange, so a spell that does not
 // reach the distance the character starts at is never cast unless the rotation moves it closer. A
-// range mod that is not active yet may still lengthen the reach, so the spell gets the benefit of it. A plan's add
-// can stand closer than the character starts.
+// range mod that is not active yet may still lengthen the reach, so the spell gets the benefit of it. An
+// enemy with a distance of its own can stand closer than the character starts.
 func (rot *APLRotation) warnIfNeverInRange(spell *Spell) {
 	reach := spell.EffectiveMaxRange()
 	start := rot.unit.StartDistanceFromTarget

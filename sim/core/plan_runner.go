@@ -249,8 +249,10 @@ func (plan *encounterPlan) newPlanWave(encounter *Encounter, index int, config *
 	for _, template := range templates {
 		wave.pool = append(wave.pool, encounter.allocatePoolTargets(template, wave.perAdd)...)
 	}
-	for _, target := range wave.pool {
-		target.standsAt = max(config.StandsAt, 0)
+	if config.StandsAt > 0 {
+		for _, target := range wave.pool {
+			target.standsAt = config.StandsAt
+		}
 	}
 	wave.free = make([]*Target, 0, len(templates))
 	return wave
@@ -665,7 +667,7 @@ func (unit *Unit) meleeReachAt(sim *Simulation) time.Duration {
 }
 
 // Whether the unit is in the attacker's melee reach now: an add of a plan's wave is not while it walks in after its
-// spawn, nor ever when it stands past melee range, unless a pet attacks, which runs to any target.
+// spawn, nor is an enemy with a distance of its own past melee range, unless a pet attacks, which runs to any target.
 func (unit *Unit) InMeleeReach(sim *Simulation, attacker *Unit) bool {
 	return !attacker.keptFrom(unit) && unit.meleeReachAt(sim) == 0
 }

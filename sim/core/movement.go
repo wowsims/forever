@@ -22,7 +22,7 @@ func (action *MovementAction) GetCurrentPosition(sim *Simulation) float64 {
 	return action.srcPosition + float64(sim.CurrentTime-action.startTime)*action.speed/float64(time.Second)
 }
 
-// The yards between the unit and the target it acts on: a plan's add with a distance of its own stands that far from
+// The yards between the unit and the target it acts on: an enemy with a distance of its own stands that far from
 // every player, wherever the player walks. A pet runs to its target, so it keeps its own distance to any.
 func (unit *Unit) DistanceTo(target *Unit) float64 {
 	if unit.standsAt > 0 {
@@ -34,7 +34,7 @@ func (unit *Unit) DistanceTo(target *Unit) float64 {
 	return unit.DistanceFromTarget
 }
 
-// Whether the target is a plan's add past melee range, which the unit gets no closer to wherever it walks.
+// Whether the target keeps a distance of its own past melee range, so the unit gets no closer to it wherever it walks.
 func (unit *Unit) keptFrom(target *Unit) bool {
 	return target != nil && target.standsAt > MaxMeleeRange && unit.Type != PetUnit
 }

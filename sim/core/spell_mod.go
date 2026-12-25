@@ -1465,7 +1465,7 @@ func (unit *Unit) ModifiedProcChance(flags ClassFlags, chance float64) float64 {
 	}
 
 	var flat, pct float64
-	for ; unit != nil; unit = unit.procChanceOwner {
+	for ; unit != nil; unit = unit.petOwner {
 		for _, mod := range unit.procChanceMods {
 			if !mod.IsActive || (!mod.ClassFlags.IsZero() && !mod.ClassFlags.Matches(flags)) {
 				continue
@@ -1489,7 +1489,7 @@ func (unit *Unit) ModifiedProcCooldown(flags ClassFlags, icd time.Duration) time
 	}
 
 	var pct float64
-	for ; unit != nil; unit = unit.procChanceOwner {
+	for ; unit != nil; unit = unit.petOwner {
 		for _, mod := range unit.procChanceMods {
 			if mod.Kind != SpellMod_ProcCooldown_Pct || !mod.IsActive || (!mod.ClassFlags.IsZero() && !mod.ClassFlags.Matches(flags)) {
 				continue

@@ -21,6 +21,7 @@ type Encounter struct {
 	strandedSwings  []strandedSwing // Raid units whose auto attacks stopped because no target was left to switch to.
 	strandedScratch []strandedSwing // The stranded swings being brought back, kept so bringing them back allocates nothing.
 	plan            *encounterPlan
+	distancesStated bool // Whether any target, a plan's adds included, has a distance of its own.
 
 	ExecuteProportion_20 float64
 	ExecuteProportion_35 float64
@@ -96,6 +97,7 @@ func NewEncounter(options *proto.Encounter) Encounter {
 	}
 
 	encounter.plan = newEncounterPlan(&encounter, options.Plan)
+	encounter.distancesStated = slices.ContainsFunc(encounter.AllTargets, func(target *Target) bool { return target.standsAt > 0 })
 	encounter.updateAOECapMultiplier()
 
 	return encounter
@@ -258,6 +260,7 @@ func NewTarget(options *proto.Target, targetIndex int32) *Target {
 			StatDependencyManager: stats.NewStatDependencyManager(),
 			ReactionTime:          BossGCD,
 			enabled:               !options.DisabledAtStart,
+			standsAt:              max(options.StandsAt, 0),
 		},
 	}
 	target.raidDebuffsLanding = PendingAction{Priority: ActionPriorityDOT, OnAction: target.landRaidDebuffs, consumed: true}
@@ -422,18 +425,22 @@ func (encounter *Encounter) moveRaidOffTarget(sim *Simulation, target *Target) {
 }
 
 // Runs at the pull, once the auto attacks have started: a raid unit on a target that starts disabled leaves
-// it as from a Disable at 0, since a target that is never enabled is never disabled either.
+// it as from a Disable at 0, since a target that is never enabled is never disabled either. A melee unit leaves a
+// target it is kept from too, while another is up that it is not kept from.
 func (encounter *Encounter) moveRaidOffDisabledTargets(sim *Simulation) {
 	for _, target := range encounter.AllTargets {
 		if !target.IsEnabled() {
 			encounter.moveRaidOffTarget(sim, target)
 		}
 	}
+	if encounter.distancesStated && encounter.preferredActiveTarget() != nil {
+		encounter.returnStrandedRaid(sim)
+	}
 }
 
 // Brings back the raid units a disabled target stranded once a target is active again: a unit on a
 // disabled enemy moves to its next active target (nextTargetFor), the auto attacks moveRaidOffTarget stopped start
-// again, and each of these units looks at its rotation again. A melee unit on an add it is kept from moves too, once
+// again, and each of these units looks at its rotation again. A melee unit on a target it is kept from moves too, once
 // another target is up that it is not kept from.
 func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
 	// A rotation woken here may record fresh swings or run this again, so the swings move into the scratch
