@@ -18,6 +18,7 @@ import {
 	mobTypeConfig,
 	numberConfigs,
 	spellSchoolConfig,
+	standsAtConfig,
 	statConfig,
 	tankIndexConfig,
 	type TargetFieldContext,
@@ -68,6 +69,8 @@ export const PlannerAddStats = ({ target, onModify, idPrefix, identity = [], thr
 			label={config.label}
 			labelTooltip={config.labelTooltip}
 			float={config.float}
+			positive={config.positive}
+			showZeroes={config.showZeroes}
 			value={config.getValue(null)}
 			onChange={value => config.setValue(null, value)}
 		/>
@@ -104,6 +107,7 @@ export const PlannerAddStats = ({ target, onModify, idPrefix, identity = [], thr
 					{choice(levelConfig(context))}
 					{choice(unitClassConfig(context))}
 					{statFields('basics')}
+					{number(standsAtConfig(context))}
 					{identityFlagConfigs(context).map(toggle)}
 				</FieldGrid>
 			),

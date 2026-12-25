@@ -22,7 +22,7 @@ import {
 
 // Lines as sim/core/movement.go prints them, for the player `p` and its pets, and as the plan prints them for each
 // target. Each name is a target, Target 1 first: one that starts with `+` is an add of the plan, and one that starts
-// with `-` an encounter target that starts disabled.
+// with `-` an encounter target that starts disabled. One that ends in `@30` stands 30 yards from the player.
 const runOf = async (text: string, playerStartYards = 20, duration = 30, targetNames: Array<string> = []): Promise<MovementRun | null> => {
 	const logs = await parseAll(RaidSimResult.create({ logs: text.trim().replace(/^\s+/gm, '') }));
 	const petNames = [...new Set(logs.filter(log => log.source?.isPet).map(log => log.source!.name))];
@@ -37,6 +37,7 @@ const runOf = async (text: string, playerStartYards = 20, duration = 30, targetN
 		index,
 		name,
 		upAtStart: !/^[+-]/.test(name),
+		standsAt: Number(/@(\d+)$/.exec(name)?.[1] ?? 0),
 		logs: logs.filter(log => log.source?.isTarget && log.source.index === index),
 	}));
 	return buildMovementRun({ player, playerStartYards, logs, duration, deadZone: true, targets });
@@ -284,6 +285,14 @@ describe('the target lanes', () => {
 		expect(fieldTargetsAt(run, 15.5, run.lanes[0]).map(target => target.lane)).toEqual([1]);
 		// The second life's walk-in outlasts the fight, so it is still on its way at the end.
 		expect(fieldTargetsAt(run, 26, run.lanes[0]).map(target => target.yards)).toEqual([(run.reach + MAX_MELEE_RANGE) / 2]);
+	});
+
+	it('draws an encounter target with a distance of its own that far from the player, wherever the player walks', async () => {
+		const run = (await runOf('[10.00] [p (#1)] Walking from 5.00 to 20.00 yards over 2.000s', 5, 30, ['Boss @30', 'Guard']))!;
+		const [boss, guard] = run.lanes;
+		expect([boss.standsAt, guard.standsAt]).toEqual([30, 0]);
+		expect(yardsAt(run, 15, boss)).toEqual([30]);
+		expect(yardsAt(run, 15, guard)).toEqual([20]);
 	});
 
 	it('keeps a far add its distance from the player, and the player that far from it once it is in the middle', async () => {

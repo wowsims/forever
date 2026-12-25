@@ -10,7 +10,9 @@ import {
 	identityFlagConfigs,
 	levelConfig,
 	mobTypeConfig,
+	npcConfig,
 	presetTargetConfig,
+	standsAtConfig,
 	type TargetFieldContext,
 	unitClassConfig,
 } from './configs';
@@ -71,6 +73,23 @@ describe('unit class', () => {
 		expect(target.unitClass).toBe(Class.ClassUnknown);
 		expect(unitClassConfig(context).getValue(null)).toBe(Class.ClassWarrior);
 		expect(target.stats[Stat.StatArmor]).toBe(CREATURE_ARMOR_BY_CLASS[Class.ClassWarrior]![60]);
+	});
+});
+
+describe('standsAtConfig', () => {
+	it('gives the target a distance, which leaves it the preset it was picked from', () => {
+		const preset = PresetTarget.create({ path: 'Molten Core/Lucifron', target: TargetProto.create({ id: 12118, name: 'Lucifron' }) });
+		const target = TargetProto.create({ id: 12118, name: 'Boss' });
+		const context: EncounterTargetFieldContext = {
+			...contextOf(target),
+			encounter: { sim: { db: { getAllPresetTargets: () => [preset] } } } as unknown as Encounter,
+			targetIndex: 0,
+		};
+		const field = standsAtConfig(context);
+		expect(field.getValue(null)).toBe(0);
+		field.setValue(null, 30);
+		expect(target.standsAt).toBe(30);
+		expect(npcConfig(context).getValue(null)).toBe(0);
 	});
 });
 

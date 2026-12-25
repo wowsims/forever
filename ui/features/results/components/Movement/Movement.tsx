@@ -254,12 +254,16 @@ const movementOf = ({ result, filter }: SimResultData): { run: MovementRun; targ
 		logs: result.logs,
 		duration: result.firstIterationDuration,
 		deadZone: rangedType !== undefined && MIN_RANGE_WEAPON_TYPES.includes(rangedType),
-		targets: targets.map(target => ({
-			index: target.index,
-			name: target.planAddName ?? target.targetName ?? target.name,
-			upAtStart: target.planAddName === null && !result.request.encounter?.targets[target.index]?.disabledAtStart,
-			logs: target.logs,
-		})),
+		targets: targets.map(target => {
+			const config = result.request.encounter?.targets[target.index];
+			return {
+				index: target.index,
+				name: target.planAddName ?? target.targetName ?? target.name,
+				upAtStart: target.planAddName === null && !config?.disabledAtStart,
+				standsAt: Math.max(0, config?.standsAt ?? 0),
+				logs: target.logs,
+			};
+		}),
 	});
 	return run && { run, targetName: targets[0]?.name ?? '' };
 };

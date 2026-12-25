@@ -104,7 +104,7 @@ export const PlannerAdds = ({ adds, presetTargets, newAdd, onEdit, idPrefix, sec
 							label={plannerText('fields.template')}
 							labelTooltip={plannerText('tooltips.template')}
 							options={templates}
-							value={presetTargets.findIndex(preset => !!preset.target && Target.equals(edited, preset.target))}
+							value={presetTargets.findIndex(({ target }) => !!target && Target.equals({ ...edited, standsAt: target.standsAt }, target))}
 							onChange={value => {
 								const preset = presetTargets[value]?.target;
 								if (preset) onEdit(list => void (list[picked] = Target.clone(preset)));

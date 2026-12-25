@@ -71,7 +71,7 @@ export interface TargetLane {
 	/** The target's index, one less than the N of the log's Target N. */
 	readonly index: number;
 	readonly name: string;
-	/** The yards an add stands from the player wherever the player walks, or 0 for a target at the player's own distance. */
+	/** The yards the target stands from the player wherever the player walks, or 0 for a target at the player's own distance. */
 	readonly standsAt: number;
 	/** In time order. The gaps between them are where the target is not in the fight: not yet spawned, dead or despawned. */
 	readonly spans: ReadonlyArray<LaneSpan>;
@@ -87,6 +87,8 @@ export interface MovementTarget {
 	readonly name: string;
 	/** In the fight from the start: an encounter target that does not start disabled. */
 	readonly upAtStart: boolean;
+	/** Its own yards from the player, 0 at the player's own distance. An add's spawn line states an add's. */
+	readonly standsAt: number;
 	readonly logs: ReadonlyArray<CombatLog>;
 }
 
@@ -153,7 +155,7 @@ function laneOf(target: MovementTarget, start: number, end: number): TargetLane 
 	let state = (target.upAtStart ? 'up' : null) as LaneState | null;
 	let since = start;
 	let walkIn = 0;
-	let standsAt = 0;
+	let { standsAt } = target;
 	const enter = (time: number, next: LaneState | null, nextWalkIn = 0) => {
 		if (state && time > since) spans.push({ start: since, end: time, state, walkIn });
 		state = next;
@@ -200,7 +202,7 @@ function namedTargets(logs: ReadonlyArray<CombatLog>): Array<{ time: number; ind
 	return moments.flatMap(({ time, indexes }) => (indexes.size === 1 ? [{ time, index: [...indexes][0] }] : []));
 }
 
-// How far past the farthest add with a distance of its own the edge lies, so that every walk-in shows.
+// How far past the farthest target with a distance of its own the edge lies, so that every walk-in shows.
 const WALK_IN_YARDS = 10;
 
 // Each named target holds from where it is named until the next named one, or until it goes down or leaves the fight.
@@ -253,9 +255,9 @@ export function buildMovementRun({ player, playerStartYards, logs, duration, dea
 		reach = Math.max(reach, track.startYards);
 		for (const leg of track.legs) reach = Math.max(reach, leg.from, leg.to);
 	}
-	const farthestAdd = Math.max(0, ...lanes.map(lane => lane.standsAt));
+	const farthestTarget = Math.max(0, ...lanes.map(lane => lane.standsAt));
 	const walksIn = lanes.some(lane => lane.spans.some(span => span.state === 'walking_in'));
-	if (farthestAdd > 0) reach = Math.max(reach, farthestAdd + (walksIn ? WALK_IN_YARDS : 0));
+	if (farthestTarget > 0) reach = Math.max(reach, farthestTarget + (walksIn ? WALK_IN_YARDS : 0));
 
 	const casts = player.castLogs.flatMap((log): Array<MovementCast> => {
 		if (!log.actionId || log.actionId.otherId === OtherAction.OtherActionMove) return [];
@@ -350,7 +352,7 @@ export function centerLaneAt(run: MovementRun, time: number): TargetLane | undef
 	);
 }
 
-/** Each track's yards from the target in the middle at `time`. The player is as far from an add with a distance of its own as that add stands. */
+/** Each track's yards from the target in the middle at `time`. The player is as far from a target with a distance of its own as that target stands. */
 export const yardsAt = (run: MovementRun, time: number, center: TargetLane | undefined): Array<number> =>
 	run.tracks.map(track => (!track.isPet && center?.standsAt) || positionAt(track, time));
 

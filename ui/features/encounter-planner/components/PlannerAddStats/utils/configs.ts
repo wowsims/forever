@@ -83,8 +83,9 @@ export const npcConfig = ({ encounter, targetIndex, idPrefix, getTarget }: Encou
 		label: i18n.t('settings_tab.encounter.npc.label'),
 		labelTooltip: i18n.t('settings_tab.encounter.npc.tooltip'),
 		values: [{ name: i18n.t('common.custom'), value: -1 }].concat(presetTargets.map((preset, index) => ({ name: preset.path, value: index }))),
-		// A target keeps its NPC under a name of its own, as the planner's "Raid Target (2)".
-		getValue: () => presetTargets.findIndex(preset => !!preset.target && TargetProto.equals({ ...getTarget(), name: preset.target.name }, preset.target)),
+		// A target keeps its NPC under a name of its own, as the planner's "Raid Target (2)", and at a distance of its own.
+		getValue: () =>
+			presetTargets.findIndex(({ target }) => !!target && TargetProto.equals({ ...getTarget(), name: target.name, standsAt: target.standsAt }, target)),
 		setValue: (_: null, newValue: number) => {
 			if (newValue === -1) return;
 			const preset = presetTargets[newValue];
@@ -214,6 +215,23 @@ export const statConfig = ({ idPrefix, getTarget, modifyTarget }: TargetFieldCon
 			});
 		},
 	}) satisfies NumberFieldConfig<null>;
+
+/** Its own yards from the player. Blank is 0, which stands the target at the player's own distance. */
+export const standsAtConfig = ({ idPrefix, getTarget, modifyTarget }: TargetFieldContext): NumberFieldConfig<null> => ({
+	id: targetId(idPrefix, 'stands-at'),
+	label: i18n.t('settings_tab.encounter.stands_at.label'),
+	labelTooltip: i18n.t('settings_tab.encounter.stands_at.tooltip'),
+	float: true,
+	positive: true,
+	showZeroes: false,
+	getValue: () => getTarget().standsAt,
+	setValue: (_: null, newValue: number) => {
+		trackEvent({ action: 'settings', category: 'targets', label: 'stands_at', value: newValue });
+		modifyTarget(target => {
+			target.standsAt = newValue;
+		});
+	},
+});
 
 interface NumberField {
 	name: string;

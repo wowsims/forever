@@ -287,6 +287,17 @@ describe('EncounterPlanner', () => {
 		expect(encounter.getPlan().addWaves[0].standsAt).toBe(30);
 	});
 
+	it('saves the distance of an encounter target, which the field leaves blank at 0', async () => {
+		const { encounter } = await setup();
+		const dialog = await openPlanner();
+		await selectTarget('Target 1');
+		const yards = within(dialog).getByLabelText<HTMLInputElement>('Distance (yd)');
+		expect(yards.value).toBe('');
+		await commit(yards, '30');
+		await clickButton('Save');
+		expect(encounter.getTargets()[0].standsAt).toBe(30);
+	});
+
 	describe('event bars', () => {
 		// happy-dom has no pointer capture, which a drag needs to start.
 		beforeEach(() => {
