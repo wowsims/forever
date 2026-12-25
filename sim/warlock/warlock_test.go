@@ -1595,6 +1595,28 @@ func TestRainOfFireCastReturnsJudgementOfWisdomManaFromEachEnemy(t *testing.T) {
 	}
 }
 
+// Rain of Fire stays on the boss 30 yd away once the warlock has walked to the add at 10 yd.
+func TestRainOfFireStaysWhereItWasCast(t *testing.T) {
+	encounter := core.MakeSingleTargetEncounter(0)
+	for _, yards := range []float64{30, 10} {
+		target := core.FreshDefaultTargetConfig()
+		target.StandsAt = yards
+		encounter.Targets = append(encounter.Targets, target)
+	}
+	sim, warlock := newWarlockSim("", &proto.WarlockOptions{}, encounter)
+	targets := sim.Encounter.AllTargetUnits
+	warlock.DistanceFromTarget = 30
+	warlock.RainOfFire.SkipCastAndApplyEffects(sim, targets[0])
+	warlock.DistanceFromTarget = 10
+	stepFor(sim, 10*time.Second)
+	wave := warlock.GetSpell(core.ActionID{SpellID: spelldata.MustFind(warlock.RainOfFire.SpellID).Refs()[0].ID})
+	for i, want := range []bool{true, true, false} {
+		if hit := wave.SpellMetrics[targets[i].UnitIndex].TotalDamage > 0; hit != want {
+			t.Errorf("the waves hit target %d: %t, want %t", i, hit, want)
+		}
+	}
+}
+
 // Rolls per enemy in EV-0115.
 func TestRainOfFireCastRollsDraconicInfusedEmblemPerEnemy(t *testing.T) {
 	const casts, enemies = 2000, 5

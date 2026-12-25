@@ -1137,6 +1137,26 @@ func TestExplosiveTrapStaysWhereItWasPlaced(t *testing.T) {
 	}
 }
 
+// Volley stays on the boss 30 yd away once the hunter has walked to the add at 10 yd.
+func TestVolleyStaysWhereItWasCast(t *testing.T) {
+	sim, hunter, targets := hunterAgainst(proto.HunterOptions_Bear, 30, 10)
+	volley := spellData.Volley.Highest()
+	hunter.DistanceFromTarget = 30
+	hunter.GetSpell(core.ActionID{SpellID: volley.ID}).SkipCastAndApplyEffects(sim, targets[0])
+	hunter.DistanceFromTarget = 10
+	end := sim.CurrentTime + 10*time.Second
+	sim.AddPendingAction(&core.PendingAction{NextActionAt: end, OnAction: func(*core.Simulation) {}})
+	for sim.CurrentTime < end {
+		sim.Step()
+	}
+	wave := hunter.GetSpell(core.ActionID{SpellID: volley.Refs()[0].ID})
+	for i, want := range []bool{true, true, false} {
+		if hit := wave.SpellMetrics[targets[i].UnitIndex].TotalDamage > 0; hit != want {
+			t.Errorf("the waves hit target %d: %t, want %t", i, hit, want)
+		}
+	}
+}
+
 // Autocast picks the Crab's Pinch, which states up to 4 targets and no area, only while another enemy is beside its target.
 func TestPetPinchNeedsAnEnemyBesideItsTarget(t *testing.T) {
 	for _, tc := range []struct {

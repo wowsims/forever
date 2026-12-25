@@ -88,7 +88,7 @@ func (value *APLValueNumberTargets) Type() proto.APLValueType {
 }
 
 // Once an enemy has a distance of its own, only the unit's target and those at the unit's own distance or within melee
-// range of it count. An add walking in counts, as it does in an encounter with no distances.
+// range of it count. An add still walking in counts by the same rule.
 func (value *APLValueNumberTargets) GetInt(sim *Simulation) int32 {
 	if !sim.Encounter.distancesStated {
 		return sim.ActiveTargetCount()
