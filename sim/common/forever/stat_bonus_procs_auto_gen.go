@@ -2649,19 +2649,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Increases Attack Power by 60 for 10s. This effect is doubled against Demons.
-	// https://www.wowhead.com/forever/spell=1309318
-	// unsupported: states no rate
-	// trigger 1309318 (0%, core.CallbackEmpty, core.ProcMaskUnknown)
-	// shared.NewSpellDataProc(shared.SpellDataProc{TriggerSpellID: 1309318, IsWeaponProc: true},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 276786, ItemName: "Quel'Shalla, the Perfect Darkness"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// https://www.wowhead.com/forever/spell=1317283
 	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
 	//	Callback:           core.CallbackEmpty,
@@ -4444,6 +4431,14 @@ func RegisterAllProcs() {
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1308777, BuffSpellID: 1308777},
 		[]shared.ItemVariant{
 			{ItemID: 276742, ItemName: "Girdle of Extracted Answers"},
+		})
+
+	// Increases Attack Power by 60 for 10s. This effect is doubled against Demons.
+	// https://www.wowhead.com/forever/spell=1309318
+	// trigger 1309318 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataProc(shared.SpellDataProc{TriggerSpellID: 1309318, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 276786, ItemName: "Quel'Shalla, the Perfect Darkness"},
 		})
 
 	// Deal 126 Nature damage to the target and their nearest ally. Deals 3 times as much damage to Plants and

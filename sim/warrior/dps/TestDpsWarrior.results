@@ -1990,6 +1990,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDpsWarrior-AllItems-Quel'Shalla,thePerfectDarkness-276786"
+ value: {
+  dps: 646.89332
+  tps: 562.34046
+  dtps: 2.94371
+  hps: 42.88639
+ }
+}
+dps_results: {
  key: "TestDpsWarrior-AllItems-Ragehammer-10626"
  value: {
   dps: 548.6073
