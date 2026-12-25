@@ -100,6 +100,8 @@ export const TurretEpWeights = PresetUtils.makePresetEpWeights(
 		},
 	),
 );
+// The SV build has no pet to take the haste rating. Its other weights are the turret's.
+export const TurretNoPetEpWeights = PresetUtils.makePresetEpWeights('Turret (No Pet)', TurretEpWeights.epWeights.withStat(Stat.StatHasteRating, 0.68));
 export const MeleeEpWeights = PresetUtils.makePresetEpWeights(
 	'Melee',
 	Stats.fromMap(
@@ -186,7 +188,7 @@ export const Builds = [
 	build('SV Weave', SvWeaveBuild, PreBisWeaveGear, WeaveEpWeights),
 	build('MM', MmBuild, PreBisTurretGear, TurretEpWeights),
 	build('BM', BmBuild, PreBisTurretGear, TurretEpWeights),
-	build('SV', SvBuild, PreBisTurretGear, TurretEpWeights),
+	build('SV', SvBuild, PreBisTurretGear, TurretNoPetEpWeights),
 	build('SV Melee', SvMeleeBuild, PreBisMeleeGear, MeleeEpWeights),
 ];
 
