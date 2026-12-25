@@ -890,6 +890,48 @@ func TestAreaSpellsLeaveAFarAddOut(t *testing.T) {
 	}
 }
 
+// Fire Nova (408345) hits around the fire totem that stands, Flametongue's as well as an attacking one's, at the spot of
+// the last one dropped.
+func TestFireNovaHitsAroundTheLastFireTotemDropped(t *testing.T) {
+	encounter := core.MakeSingleTargetEncounter(0)
+	far := core.FreshDefaultTargetConfig()
+	far.StandsAt = 25
+	encounter.Targets = append(encounter.Targets, far)
+	sim, sham := enhancementShaman(t, enhancementTalents, encounter)
+	targets := sim.Encounter.AllTargetUnits
+	nova := sham.GetSpell(core.ActionID{SpellID: sham.FireNova.ActionID.SpellID, Tag: 1})
+
+	for _, tc := range []struct {
+		totem             *core.Spell
+		droppedAt, castAt float64
+		hit               [2]bool
+	}{
+		{sham.SearingTotem, 25, 25, [2]bool{false, false}},
+		{sham.FlametongueTotem, 5, 25, [2]bool{true, false}},
+	} {
+		sham.DistanceFromTarget = tc.droppedAt
+		tc.totem.SkipCastAndApplyEffects(sim, targets[0])
+		sham.DistanceFromTarget = tc.castAt
+		var before [2]float64
+		for i, target := range targets {
+			before[i] = nova.SpellMetrics[target.UnitIndex].TotalDamage
+		}
+		for range 20 {
+			sham.FireNova.CD.Reset()
+			sham.GCD.Reset()
+			sham.AddMana(sim, sham.MaxMana(), sham.NewManaMetrics(core.ActionID{OtherID: proto.OtherAction_OtherActionManaRegen, Tag: 99}))
+			if !sham.FireNova.Cast(sim, targets[0]) {
+				t.Fatalf("Fire Nova was not cast %v yd from the boss with %s standing", tc.castAt, tc.totem.ActionID)
+			}
+		}
+		for i, target := range targets {
+			if hit := nova.SpellMetrics[target.UnitIndex].TotalDamage > before[i]; hit != tc.hit[i] {
+				t.Errorf("%s dropped at %v yd and Fire Nova cast at %v: hits on target %d %t, want %t", tc.totem.ActionID, tc.droppedAt, tc.castAt, i, hit, tc.hit[i])
+			}
+		}
+	}
+}
+
 // Proc spell hits in R-0051, EV-0149.
 func TestLightningShieldOrbRollsRevelation(t *testing.T) {
 	const hits = 300

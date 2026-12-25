@@ -42,9 +42,6 @@ func (shaman *Shaman) registerFireTotem(rank *spelldata.Spell, mask int64, perio
 	config.ClassSpellMask = mask
 	config.RelatedSelfBuff = totemAura
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		for _, area := range shaman.fireTotemAreas {
-			area.LayArea()
-		}
 		shaman.dropTotem(sim, FireTotem, spell, totemAura.Duration)
 	}
 

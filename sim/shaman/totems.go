@@ -31,11 +31,17 @@ func (shaman *Shaman) newTotemSpellConfig(rank *spelldata.Spell) core.SpellConfi
 	return config
 }
 
-// Stands a totem in its element's slot for the totem spell's duration, taking down the one there.
+// Stands a totem in its element's slot for the totem spell's duration, taking down the one there. The hits around the
+// fire totem move to a new fire totem's spot after the old one is down, since Magma Totem can pulse as it goes.
 func (shaman *Shaman) dropTotem(sim *core.Simulation, slot int, totem *core.Spell, duration time.Duration) {
 	aura := totem.RelatedSelfBuff
 	if current := shaman.TotemSpells[slot]; current != nil && current.RelatedSelfBuff != aura {
 		current.RelatedSelfBuff.Deactivate(sim)
+	}
+	if slot == FireTotem {
+		for _, area := range shaman.fireTotemAreas {
+			area.LayArea()
+		}
 	}
 	shaman.TotemSpells[slot] = totem
 	shaman.TotemExpirations[slot] = sim.CurrentTime + duration
