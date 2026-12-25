@@ -1213,6 +1213,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFFB-AllItems-Quel'Shalla,thePerfectDarkness-276786"
+ value: {
+  dps: 855.60973
+  tps: 885.04942
+ }
+}
+dps_results: {
  key: "TestFFB-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
   dps: 907.11681
