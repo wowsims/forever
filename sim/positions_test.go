@@ -136,3 +136,26 @@ func TestAHawkComesInAtTheBossThatHasWalkedOff(t *testing.T) {
 		t.Errorf("the last hawk comes in at %s, want -13.00, 5 yd from the boss", at)
 	}
 }
+
+// The boss walks 10 yd off. A Holy paladin, who swings in melee too, heals on from where he stands, and a Retribution paladin
+// follows.
+func TestAHolyPaladinStaysWhereHeStandsWhenTheBossWalksOff(t *testing.T) {
+	holy := core.WithSpec(&proto.Player{
+		Class: proto.Class_ClassPaladin, Race: proto.Race_RaceHuman, DistanceFromTarget: 4, ReactionTimeMs: 100,
+		Equipment: core.GetGearSet("../ui/specs/paladin/holy/gear_sets", "default").GearSet,
+		Rotation:  &proto.APLRotation{Type: proto.APLRotation_TypeAPL}, Buffs: &proto.IndividualBuffs{},
+	}, &proto.Player_HolyPaladin{HolyPaladin: &proto.HolyPaladin{Options: &proto.HolyPaladin_Options{ClassOptions: &proto.PaladinOptions{}}}})
+	retribution := retributionPaladin()
+	retribution.DistanceFromTarget = 4
+	for _, tc := range []struct {
+		name    string
+		player  *proto.Player
+		follows bool
+	}{{"Holy", holy, false}, {"Retribution", retribution, true}} {
+		encounter := core.MakeSingleTargetEncounter(0)
+		encounter.Plan = &proto.EncounterPlan{EnemyMoves: []*proto.PlanEnemyMove{{At: &proto.PlanTime{At: 0.3}, Yards: 14}}}
+		if got := strings.Contains(debugLogs(t, tc.player, encounter), "(#1)] Walking from"); got != tc.follows {
+			t.Errorf("%s: walks %t, want %t", tc.name, got, tc.follows)
+		}
+	}
+}

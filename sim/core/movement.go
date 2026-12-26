@@ -163,9 +163,11 @@ func (unit *Unit) StandBeside(sim *Simulation, other *Unit) {
 	unit.standOn(sim, other.at)
 }
 
-// Whether the unit attacks in melee and not at range.
+// Whether the unit fights in melee and not at range. A Holy paladin swings at what is in his reach, but heals from where he
+// stands.
 func (unit *Unit) meleeOnly() bool {
-	return unit.AutoAttacks.AutoSwingMelee && !unit.AutoAttacks.AutoSwingRanged
+	aa := &unit.AutoAttacks
+	return aa.AutoSwingMelee && !aa.AutoSwingRanged && aa.character.Spec != proto.Spec_SpecHolyPaladin
 }
 
 func (unit *Unit) initMovement() {
