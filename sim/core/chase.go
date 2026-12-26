@@ -70,6 +70,9 @@ func (unit *Unit) meet(sim *Simulation, target *Unit, yards float64) Spot {
 	// At time t the target is at way + velocity*t from here, and the unit has closed in or backed off speed*t.
 	closing := unit.GetMovementSpeed()
 	if way.length() < yards {
+		if unit.chasing {
+			return lead.dest.toward(unit.at, yards) // A chase takes no step back.
+		}
 		closing = -closing
 	}
 	a := lead.velocity.X*lead.velocity.X + lead.velocity.Y*lead.velocity.Y - closing*closing

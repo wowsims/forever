@@ -173,6 +173,23 @@ func TestMeleePlayerFollowsAnEnemyThatWalksFromThePull(t *testing.T) {
 	}
 }
 
+// A player who stands closer than he stops lets the boss walk off and then follows. He takes no step back.
+func TestAChaseTakesNoStepBack(t *testing.T) {
+	for _, start := range []float64{0.1, 2} {
+		request := placementRequest(start)
+		request.Encounter.Plan = &proto.EncounterPlan{EnemyMoves: []*proto.PlanEnemyMove{enemyMove(0, 0.1, 25, 0)}}
+		sim, fw := setupPlanSim(request, nil)
+		for at := 10 * time.Second; at < 20*time.Second; at += 10 * time.Millisecond {
+			if runLifecycleUntil(sim, at); fw.at.X > start {
+				t.Fatalf("from %v yd: at %v the player is at %v, on the far side of his start", start, at, fw.at)
+			}
+		}
+		if yards := fw.DistanceTo(fw.CurrentTarget); yards > MaxMeleeRange {
+			t.Errorf("from %v yd: the player ends %v yd from the boss", start, yards)
+		}
+	}
+}
+
 // A boss walks from 20 yd to 8 yd from a hunter who stands: Auto Shot stops where he crosses its minimum range, though
 // nothing else happens then.
 func TestAutoShotStopsWhereTheBossComesTooClose(t *testing.T) {
