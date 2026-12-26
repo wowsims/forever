@@ -188,6 +188,21 @@ describe('EncounterPlanner', () => {
 		}
 	});
 
+	it("keeps an add's template while the add's own inputs are edited", async () => {
+		await setup();
+		await openPlanner();
+		await add('Add waves', 'Wave');
+		await clickButton('Edit add');
+		const addDialog = screen.getByTestId('encounter-planner-add-dialog');
+		await userEvent.click(within(addDialog).getByLabelText('Add template'));
+		await userEvent.click(screen.getByRole('option', { name: 'Test Raid/Soak Boss' }));
+
+		await commit(within(addDialog).getByLabelText('Soakers'), '4');
+
+		expect(Number((within(addDialog).getByLabelText('Soakers') as HTMLInputElement).value)).toBe(4);
+		expect(within(addDialog).getByLabelText('Add template').textContent).toContain('Test Raid/Soak Boss');
+	});
+
 	const pickLevel = async (addDialog: HTMLElement, level: number) => {
 		await userEvent.click(within(addDialog).getByLabelText('Level'));
 		await userEvent.click(screen.getByRole('option', { name: String(level) }));
