@@ -1008,18 +1008,19 @@ func boedPriest(t *testing.T) (*core.Simulation, *priest.Priest, *core.Spell) {
 // who never swings.
 func priestWielding(t *testing.T, itemID int32, spec any) (*core.Simulation, *priest.Priest) {
 	t.Helper()
-	return priestInParty(t, equipping(proto.ItemSlot_ItemSlotMainHand, &proto.ItemSpec{Id: itemID}), spec)
+	return priestInParty(t, equipping(proto.ItemSlot_ItemSlotMainHand, &proto.ItemSpec{Id: itemID}), "", spec)
 }
 
-// The same priest in the given equipment, with the allies in the party.
-func priestInParty(t *testing.T, equipment *proto.EquipmentSpec, spec any, allies ...*proto.Player) (*core.Simulation, *priest.Priest) {
+// The same priest in the given equipment and talents, with the allies in the party.
+func priestInParty(t *testing.T, equipment *proto.EquipmentSpec, talents string, spec any, allies ...*proto.Player) (*core.Simulation, *priest.Priest) {
 	t.Helper()
 	player := &proto.Player{
 		Name: "Priest", Class: proto.Class_ClassPriest, Race: proto.Race_RaceTroll,
-		Equipment:   equipment,
-		Consumables: &proto.ConsumesSpec{},
-		Buffs:       &proto.IndividualBuffs{},
-		Rotation:    &proto.APLRotation{},
+		Equipment:     equipment,
+		Consumables:   &proto.ConsumesSpec{},
+		Buffs:         &proto.IndividualBuffs{},
+		Rotation:      &proto.APLRotation{},
+		TalentsString: talents,
 	}
 	core.WithSpec(player, spec)
 	sim := core.NewSim(&proto.RaidSimRequest{
@@ -3084,14 +3085,93 @@ func TestMatronsCallSummonsTheWhelplingOffHealsOutsideItsCooldown(t *testing.T) 
 // A healer priest wielding Matron's Call 278551.
 func matronsCallPriest(t *testing.T) (*core.Simulation, *priest.Priest) {
 	t.Helper()
-	return priestWielding(t, 278551, &proto.Player_HealerPriest{HealerPriest: &proto.HealerPriest{
-		Options: &proto.HealerPriest_Options{ClassOptions: &proto.PriestOptions{}}}})
+	return priestWielding(t, 278551, healerPriest())
+}
+
+func healerPriest() *proto.Player_HealerPriest {
+	return &proto.Player_HealerPriest{HealerPriest: &proto.HealerPriest{
+		Options: &proto.HealerPriest_Options{ClassOptions: &proto.PriestOptions{}}}}
+}
+
+// A healer priest in the equipment who knows Penance, and an ally in the party.
+func penancePriest(t *testing.T, equipment *proto.EquipmentSpec) (*core.Simulation, *priest.Priest, *core.Unit) {
+	t.Helper()
+	ally := &proto.Player{
+		Name: "Ally", Class: proto.Class_ClassPriest, Race: proto.Race_RaceTroll, Equipment: &proto.EquipmentSpec{},
+		Consumables: &proto.ConsumesSpec{}, Buffs: &proto.IndividualBuffs{}, Rotation: &proto.APLRotation{},
+	}
+	core.WithSpec(ally, healerPriest())
+	sim, wearer := priestInParty(t, equipment, "000000000000001", healerPriest(), ally)
+	return sim, wearer, &sim.Raid.Parties[0].Players[1].GetCharacter().Unit
+}
+
+// Casts Penance 1316995 at the priest, at the ally and at the enemy, and checks the procs of an effect that procs on
+// every roll: atStart of them as the heal's channel starts and one for each heal bolt as it lands, none off the damage.
+func checkPenanceRolls(t *testing.T, sim *core.Simulation, wearer *priest.Priest, ally *core.Unit, atStart int32, procs func() int32) {
+	t.Helper()
+	heal := wearer.GetSpell(core.ActionID{SpellID: 1316991, Tag: 1})
+	bolt := wearer.GetSpell(core.ActionID{SpellID: 1316991})
+	harm := wearer.GetSpell(core.ActionID{SpellID: 1316995})
+	if heal == nil || bolt == nil || harm == nil {
+		t.Fatal("the priest knows no Penance")
+	}
+	wearer.DistanceFromTarget = 20
+	flight, period, count := bolt.TravelTime(), heal.Hot(ally).BaseTickLength, 1+heal.Hot(ally).BaseTickCount
+	if flight <= core.SpellBatchWindow || flight >= period-core.SpellBatchWindow {
+		t.Fatalf("a bolt flies %v and the next leaves %v after it, want a landing between two launches", flight, period)
+	}
+	for _, tc := range []struct {
+		name       string
+		spell      *core.Spell
+		target     *core.Unit
+		flight     time.Duration
+		start, hit int32
+	}{
+		{"its heal on the priest", heal, &wearer.Unit, 0, atStart, 1},
+		{"its heal on an ally", heal, ally, flight, atStart, 1},
+		{"its damage", harm, wearer.CurrentTarget, flight, 0, 0},
+	} {
+		tc.spell.CD.Reset()
+		before, start := procs(), sim.CurrentTime
+		if !tc.spell.Cast(sim, tc.target) {
+			t.Fatalf("Penance did not cast for %s", tc.name)
+		}
+		if tc.flight > 0 {
+			stepTo(t, sim, start+core.SpellBatchWindow)
+			if got := procs() - before; got != tc.start {
+				t.Errorf("%s procced it %d times before a bolt landed, want %d", tc.name, got, tc.start)
+			}
+		}
+		for bolts := range count {
+			stepTo(t, sim, start+time.Duration(bolts)*period+tc.flight+core.SpellBatchWindow)
+			if got, want := procs()-before, tc.start+(bolts+1)*tc.hit; got != want {
+				t.Errorf("%s procced it %d times once %d bolts landed, want %d", tc.name, got, bolts+1, want)
+			}
+		}
+		stepTo(t, sim, start+time.Duration(count+2)*period)
+		if got, want := procs()-before, tc.start+count*tc.hit; got != want {
+			t.Errorf("%s procced it %d times in all, want %d", tc.name, got, want)
+		}
+	}
+}
+
+// Matron's Call 278551 rolls once as Penance's heal starts to channel and once for each heal bolt as it lands. The
+// test's copies of 1305732 and 1305718 proc on every roll and rest for no cooldown.
+func TestMatronsCallRollsPenancesChannelAndEachHealBolt(t *testing.T) {
+	editSpellRow(t, 1305732, func(s *spelldata.Spell) { s.RPPM, s.ICDMs = 3600, 0 })
+	editSpellRow(t, 1305718, func(s *spelldata.Spell) { s.CategoryCooldownMs = 0 })
+	sim, wearer, ally := penancePriest(t, equipping(proto.ItemSlot_ItemSlotMainHand, &proto.ItemSpec{Id: 278551}))
+	summon := wearer.GetSpell(core.ActionID{SpellID: 1305718})
+	if summon == nil {
+		t.Fatal("the wearer of 278551 has no 1305718")
+	}
+	checkPenanceRolls(t, sim, wearer, ally, 1, func() int32 { return procCasts(sim, summon) })
 }
 
 // Matron's Call 278551 rolls 1305732's procs per minute on a heal's cast time, at least 1.5 s: a 3 s Greater Heal
-// 2060 that lands as it takes effect and an instant Renew 139's application. A Greater Heal dealt after its spell
-// took effect, as a Prayer of Mending bounce is, rolls nothing. The test's copies of 1305732 and 1305718 rest for
-// no cooldown.
+// 2060 that lands as it takes effect and an instant Renew 139's application. A spell that heals at once and over time
+// rolls once. A Greater Heal dealt after its spell took effect, as a Prayer of Mending bounce is, rolls nothing. The
+// test's copies of 1305732 and 1305718 rest for no cooldown.
 func TestMatronsCallPricesEachHealOnItsCastTime(t *testing.T) {
 	editSpellRow(t, 1305732, func(s *spelldata.Spell) { s.ICDMs = 0 })
 	editSpellRow(t, 1305718, func(s *spelldata.Spell) { s.CategoryCooldownMs = 0 })
@@ -3102,8 +3182,8 @@ func TestMatronsCallPricesEachHealOnItsCastTime(t *testing.T) {
 	if summon == nil || greaterHeal == nil || renew == nil {
 		t.Fatal("the wearer of 278551 has no 1305718, or knows no Greater Heal or Renew")
 	}
-	heal := func() {
-		wearer.OnHealDealt(sim, greaterHeal, &core.SpellResult{Target: &wearer.Unit, Outcome: core.OutcomeHit, Damage: 100})
+	heal := func(spell *core.Spell) {
+		wearer.OnHealDealt(sim, spell, &core.SpellResult{Target: &wearer.Unit, Outcome: core.OutcomeHit, Damage: 100})
 	}
 
 	const landings = 6000
@@ -3115,13 +3195,18 @@ func TestMatronsCallPricesEachHealOnItsCastTime(t *testing.T) {
 	}{
 		{"a 3 s heal", 3 * time.Second, castTimeChance(t, 1305732, 3*time.Second), func() {
 			wearer.OnApplyEffects(sim, &wearer.Unit, greaterHeal)
-			heal()
+			heal(greaterHeal)
 		}},
 		{"an instant HoT", 0, castTimeChance(t, 1305732, 0), func() { wearer.OnCastComplete(sim, renew) }},
+		{"a HoT that also heals at once", 0, castTimeChance(t, 1305732, 0), func() {
+			wearer.OnApplyEffects(sim, &wearer.Unit, renew)
+			heal(renew)
+			wearer.OnCastComplete(sim, renew)
+		}},
 		{"a heal dealt after its spell took effect", 3 * time.Second, 0, func() {
 			wearer.OnApplyEffects(sim, &wearer.Unit, greaterHeal)
 			stepTo(t, sim, sim.CurrentTime+time.Millisecond)
-			heal()
+			heal(greaterHeal)
 		}},
 	} {
 		before := procCasts(sim, summon)

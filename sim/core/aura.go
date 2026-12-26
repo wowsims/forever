@@ -106,7 +106,7 @@ type Aura struct {
 	OnPeriodicHealDealt   OnPeriodicDamage // Invoked when a hot tick occurs and this unit is the caster.
 	OnPeriodicHealTaken   OnPeriodicDamage // Invoked when a hot tick occurs and this unit is the target.
 	OnEncounterStart      OnEncounterStart // Invoked at the start of each encounter, after the pre-pull.
-	OnCastResult          OnSpellHit       // Invoked when a direct damage result is dealt at the cast and this unit is the caster.
+	OnCastResult          OnSpellHit       // Invoked when a direct result is dealt at the cast and this unit is the caster, a heal's only where its spell calls DealCastResult.
 	OnTargetDies          OnTargetDeath    // Invoked when an enemy target dies, whoever kills it.
 	OnKill                OnTargetDeath    // Invoked when an enemy target dies and this unit's side gets the kill.
 

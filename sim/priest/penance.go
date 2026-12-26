@@ -36,6 +36,8 @@ func (priest *Priest) registerPenance(_ int32, rank *spelldata.Spell) {
 		priest.withRenewedHopeBolt(target, spell, func() {
 			result = spell.CalcHealing(sim, target, healBolt.Roll(sim), spell.OutcomeHealingCrit)
 		})
+		// Heal procs roll a bolt they saw launch.
+		spell.DealCastResult(sim, result)
 		// A bolt on the priest lands at once. The sim has no distance to an ally, so a bolt on one flies
 		// the enemy distance at the spell's speed.
 		if target == &priest.Unit {

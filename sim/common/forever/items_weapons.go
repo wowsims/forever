@@ -1007,7 +1007,7 @@ func init() {
 	// Equip: Healing spells have a chance to call forth an Onyxia Whelpling to protect you in battle for
 	// 15 sec.
 	//
-	// Observed PPM in EV-0307.
+	// PPM measurement in EV-0307.
 	matronsCallSummon := spelldata.MustFind(1305718)
 	shared.RegisterItemGuardian(278551, matronsCallSummon, onyxiaWhelpling)
 	core.NewItemEffect(278551, func(agent core.Agent) {
@@ -1031,11 +1031,13 @@ func init() {
 				if sim.CurrentTime < 0 {
 					return false
 				}
-				// A HoT's application reaches only the cast listener, which carries no result.
-				if result == nil {
-					return (spell.Hot(&character.Unit) != nil || spell.SelfHot() != nil) && roll(sim, spell, result)
+				// A spell with a heal over time rolls once, at its cast, which carries no result, and any other on each
+				// heal its cast lands. Penance's channel is such a spell, and its bolts roll too (EV-0307).
+				atCast, hasHot := result == nil, spell.Hot(&character.Unit) != nil || spell.SelfHot() != nil
+				if atCast != hasHot || !hasHot && !landsWithItsCast(sim, spell, result) {
+					return false
 				}
-				return landsWithItsCast(sim, spell) && roll(sim, spell, result)
+				return roll(sim, spell, result)
 			}
 		}
 		row := spelldata.MustFind(1305732)
@@ -1386,22 +1388,29 @@ func castTimePPM(row *spelldata.Spell) spelldata.ProcOpt {
 	}
 }
 
-// Whether a heal lands as its spell takes effect. One that lands later, as a Prayer of Mending bounce does, rolls
-// no heal proc (EV-0307, EV-0341).
-func healsLandingWithTheirCast(character *core.Character, label string) func(sim *core.Simulation, spell *core.Spell) bool {
+// Whether a heal lands as its spell takes effect, or was launched with a cast result, as a Penance bolt is. One that
+// lands later, as a Prayer of Mending bounce does, rolls no heal proc (EV-0307, EV-0341).
+func healsLandingWithTheirCast(character *core.Character, label string) func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
 	tookEffect := map[*core.Spell]time.Duration{}
+	launched := map[*core.SpellResult]bool{}
 	core.MakePermanent(character.RegisterAura(core.Aura{
 		Label: label,
 		OnReset: func(_ *core.Aura, _ *core.Simulation) {
 			clear(tookEffect)
+			clear(launched)
 		},
 		OnApplyEffects: func(_ *core.Aura, sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 			tookEffect[spell] = sim.CurrentTime
 		},
+		OnCastResult: func(_ *core.Aura, _ *core.Simulation, spell *core.Spell, result *core.SpellResult) {
+			if spell.ProcMask.Matches(core.ProcMaskSpellHealing) {
+				launched[result] = true
+			}
+		},
 	}))
-	return func(sim *core.Simulation, spell *core.Spell) bool {
+	return func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
 		at, applied := tookEffect[spell]
-		return applied && at == sim.CurrentTime
+		return launched[result] || applied && at == sim.CurrentTime
 	}
 }
 
