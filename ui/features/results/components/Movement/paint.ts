@@ -278,7 +278,7 @@ export function paintStrip(ctx: CanvasRenderingContext2D, width: number, height:
 	paintLanes(ctx, palette, run, distanceHeight, laneHeight, x);
 }
 
-// Each target's lane: solid while up, hatched while walking in, faded while down and empty out of the fight. Along
+// Each target's lane: solid while up, brighter while it walks, hatched while walking in, faded while down and empty out of the fight. Along
 // its foot a bar in the player's colour where the player attacks the target, with a tick where it switches to it.
 function paintLanes(ctx: CanvasRenderingContext2D, palette: Palette, run: MovementRun, top: number, laneHeight: number, x: (time: number) => number) {
 	const { em } = palette;
@@ -288,6 +288,9 @@ function paintLanes(ctx: CanvasRenderingContext2D, palette: Palette, run: Moveme
 	run.lanes.forEach((lane, index) => {
 		const laneTop = top + index * laneHeight + em / 12;
 		for (const span of lane.spans) paintLaneSpan(ctx, palette, span, x(span.start), laneTop, Math.max(x(span.end) - x(span.start), 1), bar);
+		// Drawn over the lane once more, so a walk stands out in full colour.
+		ctx.fillStyle = palette.target;
+		for (const walk of lane.walks) ctx.fillRect(x(walk.start), laneTop, Math.max(x(walk.end) - x(walk.start), 1), bar);
 
 		ctx.fillStyle = palette.player;
 		for (const stretch of run.playerTargets) {

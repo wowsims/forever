@@ -3521,7 +3521,7 @@
 				"time_label": "Time",
 				"time": "{{time}} s",
 				"unit": "{{name}}: {{yards}} yd",
-				"unit_moving": "{{name}}: {{yards}} yd, moving",
+				"unit_moving": "{{unit}}, moving",
 				"moving": "Moving",
 				"target": "Attacking {{name}}",
 				"no_target": "Attacking no target",

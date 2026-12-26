@@ -87,7 +87,8 @@ const MovementPlayback = ({ run, targetName, active }: MovementPlaybackProps) =>
 	const centerFaded = center !== undefined && laneSpanAt(center, time)?.state !== 'up';
 	const field = useMemo(() => fieldAt(run, time, center), [run, time, center]);
 	const playerTarget = playerTargetAt(run, time);
-	const playerTargetName = run.lanes.find(lane => lane.index === playerTarget)?.name;
+	const centerName = center?.name ?? targetName;
+	const centerLabel = center && walkingAt(center, time) ? t('unit_moving', { unit: centerName }) : centerName;
 
 	// The theme does not change while the view is up, so both canvases read it once.
 	const palette = useRef<Palette | null>(null);
@@ -130,17 +131,18 @@ const MovementPlayback = ({ run, targetName, active }: MovementPlaybackProps) =>
 			paintField(ctx, width, height, (palette.current ??= readPalette(ctx.canvas)), {
 				run,
 				field,
-				unitLabels: run.tracks.map((track, index) =>
-					t(index === 0 && moving ? 'unit_moving' : 'unit', { name: track.name, yards: yards[index].toFixed(1) }),
-				),
-				targetLabel: center?.name ?? targetName,
+				unitLabels: run.tracks.map((track, index) => {
+					const unit = t('unit', { name: track.name, yards: yards[index].toFixed(1) });
+					return index === 0 && moving ? t('unit_moving', { unit }) : unit;
+				}),
+				targetLabel: centerLabel,
 				targetFaded: centerFaded,
 				meleeLabel: t('rings.melee', { yards: formatToNumber(MAX_MELEE_RANGE, { maximumFractionDigits: 1 }) }),
 				rangedLabel: t('rings.ranged', { yards: formatToNumber(MIN_RANGED_RANGE, { maximumFractionDigits: 1 }) }),
 				casting,
 				goneOff,
 			}),
-		[run, field, yards, moving, center, centerFaded, targetName, casting, goneOff],
+		[run, field, yards, moving, centerFaded, centerLabel, casting, goneOff],
 	);
 	// The strip changes only with the run. The time is a line drawn over it.
 	const stripPaint = useCallback<CanvasPaint>(
@@ -183,7 +185,7 @@ const MovementPlayback = ({ run, targetName, active }: MovementPlaybackProps) =>
 						{t(`zones.${zone}`)}
 					</span>
 					{moving && <span>{t('moving')}</span>}
-					<span>{playerTargetName === undefined ? t('no_target') : t('target', { name: playerTargetName })}</span>
+					<span>{center && center.index === playerTarget ? t('target', { name: centerLabel }) : t('no_target')}</span>
 				</p>
 			</div>
 			<Slider.Root

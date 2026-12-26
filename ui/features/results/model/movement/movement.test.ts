@@ -379,6 +379,31 @@ describe('a fight that states its spots', () => {
 		expect(run.reach).toBeCloseTo(20);
 	});
 
+	it("marks a target's walks in its lane while it is in the fight, and not past its death or into its next life", async () => {
+		const run = (await runOf(
+			`
+				[5.00] [Target 2] Encounter plan: spawns from wave Archers, walking in for 0.000s.
+				[5.00] [Target 2] Stands at (5.00, 30.00)
+				[6.00] [Target 2] Walking from 30.00 to 14.00 yards over 2.000s, (5.00, 30.00) to (5.00, 14.00)
+				[8.00] [Target 2] Stands at (5.00, 14.00)
+				[10.00] [Target 2] Walking from 14.00 to 30.00 yards over 2.000s, (5.00, 14.00) to (5.00, 30.00)
+				[11.00] [Target 2] Died (kill credited: true)
+				[11.50] [Target 2] Encounter plan: spawns from wave Archers, walking in for 0.000s.
+				[11.50] [Target 2] Stands at (5.00, 30.00)
+			`,
+			5,
+			30,
+			['Boss', '+Archer'],
+		))!;
+		expect(run.lanes.map(lane => lane.walks)).toEqual([
+			[],
+			[
+				{ start: 6, end: 8 },
+				{ start: 10, end: 11 },
+			],
+		]);
+	});
+
 	it('leaves an enemy where a stop catches it, off the line of the player, and puts it where it stands on a new life', async () => {
 		const run = (await runOf(
 			`

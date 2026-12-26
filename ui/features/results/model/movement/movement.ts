@@ -81,6 +81,8 @@ export interface TargetLane extends Track {
 	readonly name: string;
 	/** In time order. The gaps between them are where the target is not in the fight: not yet spawned, dead or despawned. */
 	readonly spans: ReadonlyArray<LaneSpan>;
+	/** The stretches the target walks while it is up or walking in. */
+	readonly walks: ReadonlyArray<TimeSpan>;
 }
 
 export interface PlayerTarget extends TimeSpan {
@@ -212,7 +214,12 @@ function laneOf(target: MovementTarget, spots: boolean, start: number, end: numb
 		}
 	}
 	enter(end, null);
-	return { index: target.index, name: target.name, startSpot: ORIGIN, legs: legsOf(target.logs, spots), spans };
+	const legs = legsOf(target.logs, spots);
+	const walks = spans
+		.filter(span => span.state !== 'down')
+		.flatMap(span => walksOf(legs).map(walk => ({ start: Math.max(walk.start, span.start), end: Math.min(walk.end, span.end) })))
+		.filter(walk => walk.start < walk.end);
+	return { index: target.index, name: target.name, startSpot: ORIGIN, legs, spans, walks };
 }
 
 /** The lane's span at `time`, or undefined while the target is out of the fight. */
@@ -390,8 +397,9 @@ export const castsUnderWay = (run: MovementRun, time: number): Array<MovementCas
 export const castsGoneOff = (run: MovementRun, time: number, span: number): Array<MovementCast> =>
 	run.casts.filter(cast => cast.completed && cast.end <= time && time - cast.end < span).sort((a, b) => b.end - a.end);
 
-/** Whether the player is walking at `time`, a walk in place included. */
-export const walkingAt = (run: MovementRun, time: number): boolean => run.walks.some(walk => walk.start <= time && time < walk.end);
+/** Whether the run's player, a walk in place included, or a lane's target is walking at `time`. */
+export const walkingAt = ({ walks }: Pick<MovementRun | TargetLane, 'walks'>, time: number): boolean =>
+	walks.some(walk => walk.start <= time && time < walk.end);
 
 /** The index of the target the player attacks at `time`, or null when it attacks none. */
 export const playerTargetAt = (run: MovementRun, time: number): number | null =>

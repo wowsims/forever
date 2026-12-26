@@ -138,22 +138,27 @@ describe('Movement', () => {
 		expect(screen.getByText('Attacking Whelps · Onyxian Whelp')).toBeTruthy();
 	});
 
-	it('reads the distance to an enemy that walks away from a player who stands still', async () => {
+	it('reads the distance to an enemy that walks away from a player who stands still, and says that it moves', async () => {
 		state.result = await runOf(`
 			[0.00] [p (#1)] Stands at (4.00, 0.00)
 			[0.00] [Target 1] Stands at (0.00, 0.00)
+			[1.00] [p (#1)] [Target 1] {OtherID: 3, Tag: 1} Hit for 10.000 damage (SpellSchool: 1). (Threat: 10.000)
 			[5.00] [Target 1] Walking from 4.00 to 20.00 yards over 2.000s, (0.00, 0.00) to (-16.00, 0.00)
 			[7.00] [Target 1] Stands at (-16.00, 0.00)
+			[8.00] [p (#1)] [Target 1] {OtherID: 3, Tag: 1} Hit for 10.000 damage (SpellSchool: 1). (Threat: 10.000)
 		`);
 		const { container } = render(<Movement active />);
 		fireEvent.change(slider(), { target: { value: '4' } });
 		expect(screen.getByText('p: 4.00 yd')).toBeTruthy();
 		expect(zone(container)?.textContent).toBe('In melee range');
+		expect(screen.getByText('Attacking Onyxia')).toBeTruthy();
 		fireEvent.change(slider(), { target: { value: '6' } });
 		expect(screen.getByText('p: 12.00 yd')).toBeTruthy();
+		expect(screen.getByText('Attacking Onyxia, moving')).toBeTruthy();
 		fireEvent.change(slider(), { target: { value: '9' } });
 		expect(screen.getByText('p: 20.00 yd')).toBeTruthy();
 		expect(zone(container)?.textContent).toBe('At range');
+		expect(screen.getByText('Attacking Onyxia')).toBeTruthy();
 		expect(screen.queryByText('Moving')).toBeNull();
 	});
 
