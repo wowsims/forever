@@ -263,3 +263,18 @@ func TestAWalkingBossKeepsHittingATargetDummy(t *testing.T) {
 		t.Errorf("a boss with a 2 s swing hits the dummy %d times in 10 s, want 5", got)
 	}
 }
+
+// Two units walk side by side, but for the last bit of their speeds. Neither reaches the other's range on the way, and the sim
+// is not woken for it over and over.
+func TestUnitsWalkingSideBySideCrossNoRange(t *testing.T) {
+	sim, fw := setupPlanSim(placementRequest(4.5, 30), nil)
+	runLifecycleUntil(sim, time.Second)
+	boss := &sim.Encounter.AllTargets[0].Unit
+	for _, bit := range []float64{0, 1e-15, -1e-15, 1e-9} {
+		boss.movementAction = &MovementAction{PendingAction: PendingAction{NextActionAt: time.Minute}, velocity: Spot{X: -8}}
+		fw.movementAction = &MovementAction{PendingAction: PendingAction{NextActionAt: time.Minute}, velocity: Spot{X: -8 + bit}}
+		if at := fw.reaches(sim, boss, MaxMeleeRange); at != NeverExpires {
+			t.Errorf("speeds %v apart: wakes at %v, want never", bit, at)
+		}
+	}
+}

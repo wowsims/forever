@@ -208,7 +208,7 @@ func (unit *Unit) reaches(sim *Simulation, target *Unit, yards float64) time.Dur
 		velocity, ends = velocity.minus(walk.velocity), min(ends, walk.NextActionAt)
 	}
 	speed := velocity.length()
-	if speed == 0 {
+	if speed < 1e-6 { // Side by side, but for a rounding.
 		return NeverExpires
 	}
 	hair := max(1e-6, 2e-6/speed)
