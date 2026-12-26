@@ -13,7 +13,7 @@ import (
 
 // A walk whose move re-checks while moving stops where it is once the move's condition turns false, and
 // turns to the move's range when that changes. A move that does not re-check walks on to the range it set
-// out for.
+// out for. A speed change on the way does not end the re-check.
 func TestMoveRecheckWhileMoving(t *testing.T) {
 	currentTime := &proto.APLValue{Value: &proto.APLValue_CurrentTime{CurrentTime: &proto.APLValueCurrentTime{}}}
 	firstSecond := &proto.APLValue{Value: &proto.APLValue_Cmp{Cmp: &proto.APLValueCompare{
@@ -33,7 +33,7 @@ func TestMoveRecheckWhileMoving(t *testing.T) {
 		}}},
 	}}}}
 
-	run := func(t *testing.T, condition, moveRange *proto.APLValue, recheck bool, until time.Duration) *FakeRageWarrior {
+	run := func(t *testing.T, condition, moveRange *proto.APLValue, recheck bool, until time.Duration, speedChanges ...float64) *FakeRageWarrior {
 		sim := setupFakeRageSimFrom(fakeRageSimRequest())
 		fw := sim.Raid.Parties[0].Players[0].(*FakeRageWarrior)
 		fw.Rotation = fw.newAPLRotation(&proto.APLRotation{
@@ -48,6 +48,14 @@ func TestMoveRecheckWhileMoving(t *testing.T) {
 		sim.PrePull()
 		sim.Step()
 		fw.AutoAttacks.CancelAutoSwing(sim)
+
+		// One change each 150ms, the first while the shrinking range still changes.
+		for i, amount := range speedChanges {
+			sim.AddPendingAction(NewDelayedAction(DelayedActionOptions{
+				DoAt:     time.Duration(i+1) * 150 * time.Millisecond,
+				OnAction: func(sim *Simulation) { fw.MultiplyMovementSpeed(sim, amount) },
+			}))
+		}
 
 		ct := &channelTest{sim: sim, fw: fw, rot: fw.Rotation}
 		ct.runUntil(until)
@@ -81,6 +89,25 @@ func TestMoveRecheckWhileMoving(t *testing.T) {
 		without := run(t, nil, shrinking, false, 2*time.Second)
 		if d := without.DistanceFromTarget; d < 10 {
 			t.Errorf("without the re-check, at %.3f yd at 2s, want it still on the way out to 20 yd", d)
+		}
+	})
+
+	t.Run("stops once its condition turns false after speed changes", func(t *testing.T) {
+		fw := run(t, firstSecond, constValue("20"), true, 3*time.Second, 2, 0.5)
+		if fw.Moving {
+			t.Fatalf("still walking at 3s")
+		}
+		// 150ms of the first second at twice the speed.
+		speed, reaction := fw.GetMovementSpeed(), fw.ReactionTime.Seconds()
+		if d := fw.DistanceFromTarget; d < speed*1.15-1e-6 || d > speed*(1.15+reaction)+1e-6 {
+			t.Errorf("stopped at %.3f yd, want %.3f to %.3f yd", d, speed*1.15, speed*(1.15+reaction))
+		}
+	})
+
+	t.Run("turns to the range when it changes after a speed change", func(t *testing.T) {
+		fw := run(t, nil, shrinking, true, 2*time.Second, 2)
+		if d := fw.DistanceFromTarget; math.Abs(d-3) > 1e-6 {
+			t.Errorf("at %.3f yd at 2s, want 3 yd", d)
 		}
 	})
 }
