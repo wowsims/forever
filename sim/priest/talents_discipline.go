@@ -170,7 +170,7 @@ func (priest *Priest) applyInnerFocus() {
 	spelldata.ParseEffects(&priest.Character, priest.InnerFocusAura, innerFocusRank)
 	spelldata.AttachChargeSpender(&priest.Character, priest.InnerFocusAura, innerFocusRank, "Inner Focus - Spend")
 
-	config := spelldata.SpellConfig(&priest.Unit, innerFocusRank, spelldata.Flags(core.SpellFlagAPL|core.SpellFlagNoOnCastComplete))
+	config := spelldata.SpellConfig(&priest.Unit, innerFocusRank, spelldata.Flags(core.SpellFlagAPL))
 	config.Cast.DefaultCast.NonEmpty = true
 	config.RelatedSelfBuff = priest.InnerFocusAura
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
