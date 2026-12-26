@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 // A module of tools/, which TypeScript finds by its extension only.
 // oxlint-disable-next-line import/extensions
@@ -99,6 +99,14 @@ describe('the transform', () => {
 
 	it('leaves an id with a query to the plugin that owns it', async () => {
 		expect((await transform('export default "siml 1"', path.join(TESTDATA, 'rotation.apl.siml?raw'))).result).toBeNull();
+	});
+
+	it("keeps its modules, and no others, out of Vitest's disk cache", () => {
+		const defineCacheKeyGenerator = vi.fn();
+		(simlPlugin().configureVitest as (context: object) => void)({ defineCacheKeyGenerator });
+		const [cacheKey] = defineCacheKeyGenerator.mock.calls[0];
+		expect(cacheKey({ id: path.join(TESTDATA, 'build.siml') })).toBe(false);
+		expect(cacheKey({ id: path.join(TESTDATA, 'build.siml?raw') })).not.toBe(false);
 	});
 
 	const undefinedGroup = 'siml 1\nspec hunter\n\npriority:\n  group "Nowhere"\n';

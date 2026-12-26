@@ -202,8 +202,3 @@ processes at once.
 `bin/wowsimcli` goes stale without a word. The SIML plugin runs it whenever the file exists and never checks its age.
 So after a change to Go or `sim/siml/names.json`, vitest fails on `.siml` imports with wrong-type and unknown-field
 errors. These errors point at no real fault. Run `make bin/wowsimcli` before vitest (`running-locally.md`).
-
-vitest's module cache (`node_modules/.vitest-cache`) keeps a `.siml` import as the `wowsimcli` that first read it wrote
-it. When a merge changes what the CLI writes for a file that did not change, a fresh `wowsimcli` alone still fails. A
-new `Stat` that lengthens every stats list is one such change. The failure shows in
-`ui/app/apply_build_files.test.ts` with a list one entry short. Delete `node_modules/.vitest-cache` and rerun.
