@@ -39,8 +39,8 @@ func (hunter *Hunter) registerTraps() {
 }
 
 // The placement spell. The trap lies at the hunter's distance from the target when placed, so moving
-// away afterwards does not stop it. With the target out of its reach, it springs on the first enemy within it, and
-// with none it never springs.
+// away afterwards does not stop it. It springs on the target or, with that one out of its reach, still walking in or down,
+// on the first enemy within it. An add walking in springs it on arrival, and with no enemy there it never springs.
 func (hunter *Hunter) trapConfig(rank *spelldata.Spell, trigger *core.Spell) core.SpellConfig {
 	config := spelldata.SpellConfig(&hunter.Unit, rank, spelldata.Flags(core.SpellFlagAPL))
 	config.ProcMask = core.ProcMaskEmpty
@@ -49,24 +49,41 @@ func (hunter *Hunter) trapConfig(rank *spelldata.Spell, trigger *core.Spell) cor
 		// A trap placed mid-walk lies where the hunter is now, not where the walk started.
 		hunter.UpdatePosition(sim, false)
 		trigger.LayArea()
-		inRadius := func(enemy *core.Unit) bool { return hunter.DistanceTo(enemy) <= trapTriggerRadius+1e-6 }
-		if !inRadius(target) {
-			index := slices.IndexFunc(sim.Encounter.AllTargetUnits, func(enemy *core.Unit) bool { return enemy.IsEnabled() && inRadius(enemy) })
-			if index == -1 {
-				return
+		// Those the trap can spring on, the target first.
+		var near []*core.Unit
+		for _, enemy := range append([]*core.Unit{target}, sim.Encounter.ActiveTargetUnits...) {
+			if hunter.DistanceTo(enemy) <= trapTriggerRadius+1e-6 && !slices.Contains(near, enemy) {
+				near = append(near, enemy)
 			}
-			target = sim.Encounter.AllTargetUnits[index]
 		}
+		if len(near) == 0 {
+			return
+		}
+		gone := sim.CurrentTime + rank.Duration()
 		delay := trapArmingDelay + time.Duration(sim.RandomFloat("Trap Check")*float64(trapCheckInterval))
 		if sim.Proc(trapLateCheckChance, "Trap Check") {
 			delay += trapCheckInterval
 		}
-		sim.AddPendingAction(&core.PendingAction{
-			NextActionAt: sim.CurrentTime + delay,
-			OnAction: func(sim *core.Simulation) {
-				trigger.Cast(sim, target)
-			},
-		})
+		check := &core.PendingAction{NextActionAt: sim.CurrentTime + delay}
+		check.OnAction = func(sim *core.Simulation) {
+			walkingIn := false
+			for _, enemy := range near {
+				if !enemy.IsEnabled() {
+					continue
+				}
+				// The trigger radius is within melee range, so an enemy out of melee reach is one still walking in.
+				if enemy.InMeleeReach(sim, &hunter.Unit) {
+					trigger.Cast(sim, enemy)
+					return
+				}
+				walkingIn = true
+			}
+			if next := sim.CurrentTime + trapCheckInterval; walkingIn && next < gone {
+				check.NextActionAt = next
+				sim.AddPendingAction(check)
+			}
+		}
+		sim.AddPendingAction(check)
 	}
 	return config
 }

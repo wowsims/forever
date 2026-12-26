@@ -999,6 +999,34 @@ func TestHunterShootsAFarAddBetweenSwingsAtTheBoss(t *testing.T) {
 	}
 }
 
+// A hunter with no rotation at the yards from the boss, at the pull, and a step to a time.
+func trappingHunter(encounter *proto.Encounter, yards float64) (sim *core.Simulation, hunter *Hunter, stepTo func(end time.Duration)) {
+	player := &proto.Player{
+		Name:               "Traps",
+		Race:               proto.Race_RaceOrc,
+		Class:              proto.Class_ClassHunter,
+		Equipment:          &proto.EquipmentSpec{},
+		TalentsString:      DefaultSVTalents,
+		Spec:               DefaultOptions,
+		Rotation:           &proto.APLRotation{},
+		DistanceFromTarget: yards,
+	}
+	sim = core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  encounter,
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	sim.PrePull()
+	stepTo = func(end time.Duration) {
+		sim.AddPendingAction(&core.PendingAction{NextActionAt: end, OnAction: func(*core.Simulation) {}})
+		for sim.CurrentTime < end {
+			sim.Step()
+		}
+	}
+	return sim, sim.Raid.Parties[0].Players[0].(*Hunter), stepTo
+}
+
 // Immolation Trap (14305), placed with a far add targeted.
 func TestTrapSpringsOnTheBossBesideTheHunterWithAFarAddTargeted(t *testing.T) {
 	for _, tc := range []struct {
@@ -1012,31 +1040,8 @@ func TestTrapSpringsOnTheBossBesideTheHunterWithAFarAddTargeted(t *testing.T) {
 		encounter.Plan = &proto.EncounterPlan{AddWaves: []*proto.AddWave{{
 			Name: "far", Adds: []*proto.Target{{Name: "add", Level: 63}}, Spawn: &proto.PlanTime{}, Lifetime: 1, StandsAt: 30,
 		}}}
-		player := &proto.Player{
-			Name:               "Traps",
-			Race:               proto.Race_RaceOrc,
-			Class:              proto.Class_ClassHunter,
-			Equipment:          &proto.EquipmentSpec{},
-			TalentsString:      DefaultSVTalents,
-			Spec:               DefaultOptions,
-			Rotation:           &proto.APLRotation{},
-			DistanceFromTarget: tc.yards,
-		}
-		sim := core.NewSim(&proto.RaidSimRequest{
-			Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-			Encounter:  encounter,
-			SimOptions: &proto.SimOptions{RandomSeed: 1},
-		}, simsignals.CreateSignals())
-		sim.Reset()
-		sim.PrePull()
-		stepTo := func(end time.Duration) {
-			sim.AddPendingAction(&core.PendingAction{NextActionAt: end, OnAction: func(*core.Simulation) {}})
-			for sim.CurrentTime < end {
-				sim.Step()
-			}
-		}
+		sim, hunter, stepTo := trappingHunter(encounter, tc.yards)
 		stepTo(time.Second)
-		hunter := sim.Raid.Parties[0].Players[0].(*Hunter)
 		boss, add := sim.Encounter.AllTargetUnits[0], sim.Encounter.AllTargetUnits[1]
 		hunter.SetCurrentTarget(sim, add)
 		if !hunter.GetSpell(core.ActionID{SpellID: immolationTrapRank.ID}).Cast(sim, add) {
@@ -1050,6 +1055,67 @@ func TestTrapSpringsOnTheBossBesideTheHunterWithAFarAddTargeted(t *testing.T) {
 		}
 		if got := burn.SpellMetrics[add.UnitIndex].Casts; got != 0 {
 			t.Errorf("%v yd from the boss, the trap sprang %d times on the add 30 yd away, want none", tc.yards, got)
+		}
+	}
+}
+
+// Explosive Trap (14317) and Immolation Trap (14305), placed at 1 s on an add still walking in. The boss stands beside the
+// hunter, or 30 yd away.
+func TestTrapWaitsForAnAddWalkingIn(t *testing.T) {
+	const placed, checks = time.Second, trapArmingDelay + 2*trapCheckInterval
+	const boss, add = 0, 1
+	for _, tc := range []struct {
+		name             string
+		bossAt           float64
+		lifetime, walkIn float64 // Seconds, from the pull.
+		on               int     // The enemy it springs on, -1 for none.
+		from             time.Duration
+	}{
+		{"the boss beside the hunter", 0, 100, 8, boss, placed},
+		{"the add alone, in at 8 s", 30, 100, 8, add, 8 * time.Second},
+		{"the add dead at 5 s, before it is in", 30, 5, 8, -1, 0},
+		{"the add in after the trap's 60 s", 30, 100, 65, -1, 0},
+	} {
+		for _, rank := range []*spelldata.Spell{explosiveTrapRank, immolationTrapRank} {
+			encounter := core.MakeSingleTargetEncounter(0)
+			encounter.Duration = 100
+			target := core.FreshDefaultTargetConfig()
+			target.StandsAt = tc.bossAt
+			encounter.Targets = []*proto.Target{target}
+			encounter.Plan = &proto.EncounterPlan{AddWaves: []*proto.AddWave{{
+				Adds: []*proto.Target{{Name: "add", Level: 63}}, Spawn: &proto.PlanTime{}, Lifetime: tc.lifetime / 100, WalkIn: tc.walkIn,
+			}}}
+			sim, hunter, stepTo := trappingHunter(encounter, core.MaxMeleeRange)
+			stepTo(placed)
+			targets := sim.Encounter.AllTargetUnits
+			if !hunter.GetSpell(core.ActionID{SpellID: rank.ID}).Cast(sim, targets[add]) {
+				t.Fatalf("%s: %s could not be placed", tc.name, rank.Name)
+			}
+
+			trigger := hunter.GetSpell(core.ActionID{SpellID: rank.ID, Tag: 1})
+			sprung := func() (on int, times int32) {
+				on = -1
+				for i, enemy := range targets {
+					if casts := trigger.SpellMetrics[enemy.UnitIndex].Casts; casts > 0 {
+						on, times = i, times+casts
+					}
+				}
+				return on, times
+			}
+			if tc.on != -1 {
+				stepTo(tc.from)
+				if on, _ := sprung(); on != -1 {
+					t.Errorf("%s: %s sprang on enemy %d before %v", tc.name, rank.Name, on, tc.from)
+				}
+				stepTo(tc.from + checks)
+				if on, _ := sprung(); on != tc.on {
+					t.Errorf("%s: %s sprang on enemy %d by %v, want %d", tc.name, rank.Name, on, tc.from+checks, tc.on)
+				}
+			}
+			stepTo(90 * time.Second)
+			if on, times := sprung(); on != tc.on || times > 1 {
+				t.Errorf("%s: %s sprang on enemy %d, %d times, want %d and once at most", tc.name, rank.Name, on, times, tc.on)
+			}
 		}
 	}
 }
