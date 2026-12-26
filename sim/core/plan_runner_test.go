@@ -1028,33 +1028,39 @@ func TestPlanFarAddStaysOnItsSpotWhileThePlayerMoves(t *testing.T) {
 	}
 }
 
-func TestPlanMeleeSwingsFollowTheSwitchToAndFromAFarAdd(t *testing.T) {
+// The player runs the 30 yd to the far add at 7 yd a second, stops 4.5 yd from it, and runs back when it dies or his
+// rotation switches. No swing lands on the way.
+func TestPlanMeleePlayerRunsToTheTargetOutOfHisReach(t *testing.T) {
 	sim, fw := setupPlanSim(standsAtRequest(30), nil)
-	far, close := sim.Encounter.AllTargets[1], sim.Encounter.AllTargets[2]
+	boss, far := sim.Encounter.AllTargets[0], sim.Encounter.AllTargets[1]
+	fw.AutoAttacks.mh.SwingSpeed = 1
+	run := func(to *Target, yards float64) {
+		t.Helper()
+		left := sim.CurrentTime
+		start := mhSwingsOn(fw, to)
+		inReach := left + DurationFromSeconds((yards-MaxMeleeRange)/fw.GetMovementSpeed())
+		runLifecycleUntil(sim, inReach-10*time.Millisecond)
+		if got := mhSwingsOn(fw, to) - start; fw.CurrentTarget != &to.Unit || got != 0 {
+			t.Errorf("%v into the run: on %s with %d swings at it, want %s and none", sim.CurrentTime-left, unitLabel(fw.CurrentTarget), got, to.Label)
+		}
+		runLifecycleUntil(sim, inReach+3*time.Second)
+		if got := mhSwingsOn(fw, to) - start; got == 0 || fw.Moving || fw.DistanceTo(&to.Unit) != chaseYards {
+			t.Errorf("3 s after the reach: %d swings at %s, moving %t, %v yd from it, want some, standing at 4.5", got, to.Label, fw.Moving, fw.DistanceTo(&to.Unit))
+		}
+	}
 
 	runLifecycleUntil(sim, planAt(0.1)+3*time.Second)
 	fw.SetCurrentTarget(sim, &far.Unit)
-	runLifecycleUntil(sim, planAt(0.1)+10*time.Second)
-	if got := mhSwingsOn(fw, far); got != 0 {
-		t.Errorf("MH swings at the far add: expected none, got %d", got)
-	}
-
-	// The swing has been ready since the switch away, so it lands at once.
-	fw.SetCurrentTarget(sim, &close.Unit)
-	runLifecycleUntil(sim, sim.CurrentTime+time.Millisecond)
-	if got := mhSwingsOn(fw, close); got != 1 {
-		t.Errorf("MH swings at the close add right after the switch to it: expected 1, got %d", got)
-	}
-
-	// The close add dies with the far one, which leaves the boss, in reach.
-	runLifecycleUntil(sim, planAt(0.7))
-	if got := mhSwingsOn(fw, sim.Encounter.AllTargets[0]); fw.CurrentTarget != &sim.Encounter.AllTargets[0].Unit || got == 0 {
-		t.Errorf("once the adds die: expected the player to swing at the boss, got %d swings on %s", got, unitLabel(fw.CurrentTarget))
-	}
+	run(far, 30)
+	fw.SetCurrentTarget(sim, &boss.Unit)
+	run(boss, 25.5)
+	fw.SetCurrentTarget(sim, &far.Unit)
+	runLifecycleUntil(sim, planAt(0.6))
+	run(boss, 25.5)
 }
 
-// Both hands are ready when the player comes back from the far add. The main-hand swing goes first and switches to the
-// far add again, which stops the off-hand swing due at the same instant.
+// Both hands are ready when the player comes back to the boss. The main-hand swing goes first and switches to the far add,
+// which stops the off-hand swing due at the same instant.
 func TestPlanSwitchToAFarAddInsideASwingStopsTheOffHand(t *testing.T) {
 	var far *Target
 	sim, fw := setupPlanSim(standsAtRequest(30), func(char *Character) {
@@ -1075,10 +1081,11 @@ func TestPlanSwitchToAFarAddInsideASwingStopsTheOffHand(t *testing.T) {
 	runLifecycleUntil(sim, planAt(0.1)+3*time.Second)
 	far = sim.Encounter.AllTargets[1]
 	fw.SetCurrentTarget(sim, &far.Unit)
-	runLifecycleUntil(sim, sim.CurrentTime+10*time.Second)
+	runLifecycleUntil(sim, sim.CurrentTime+time.Second)
 	mhBefore, ohBefore := mhSwingsOn(fw, boss), oh.SpellMetrics[boss.UnitIndex].Casts
 	fw.SetCurrentTarget(sim, &boss.Unit)
-	runLifecycleUntil(sim, sim.CurrentTime+10*time.Second)
+	fw.AutoAttacks.mh.swingAt, fw.AutoAttacks.oh.swingAt = sim.CurrentTime, sim.CurrentTime
+	runLifecycleUntil(sim, sim.CurrentTime+3*time.Second)
 	if got := mhSwingsOn(fw, boss) - mhBefore; got != 1 {
 		t.Errorf("MH swings at the boss after the switch back: expected 1, got %d", got)
 	}
@@ -1150,9 +1157,10 @@ func TestPlanMeleePlayerFinishesTheFarAddOnceTheBossIsBack(t *testing.T) {
 		until, on int // Percent of the fight and the player's target from the check before to then.
 	}{{19, 0}, {29, 1}, {69, 1}, {80, 0}} {
 		target := sim.Encounter.AllTargets[tc.on]
+		before := mhSwingsOn(fw, target)
 		runLifecycleUntil(sim, planAt(float64(tc.until)/100))
-		if fw.CurrentTarget != &target.Unit {
-			t.Errorf("at %d%% of the fight: expected the player on %s, got %s", tc.until, target.Label, unitLabel(fw.CurrentTarget))
+		if swings := mhSwingsOn(fw, target) - before; fw.CurrentTarget != &target.Unit || swings == 0 {
+			t.Errorf("at %d%% of the fight: expected the player to swing at %s, got %d swings on %s", tc.until, target.Label, swings, unitLabel(fw.CurrentTarget))
 		}
 	}
 }

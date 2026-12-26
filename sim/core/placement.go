@@ -65,14 +65,16 @@ func (encounter *Encounter) followRunIn(sim *Simulation, walking bool) {
 
 func (encounter *Encounter) endRunIn(sim *Simulation) {
 	encounter.runIn.underWay = false
+	placed := FilterSlice(encounter.AllTargets, func(target *Target) bool { return target.awaitsRunIn && target.IsEnabled() })
 	sim.trackRanges(func() {
-		for _, target := range encounter.AllTargets {
-			if target.awaitsRunIn && target.IsEnabled() {
-				target.awaitsRunIn = false
-				target.standOn(sim, target.spotBesidePlayer(sim))
-			}
+		for _, target := range placed {
+			target.awaitsRunIn = false
+			target.standOn(sim, target.spotBesidePlayer(sim))
 		}
 	})
+	for _, target := range placed {
+		target.wakeChasers(sim)
+	}
 }
 
 // The typed yards straight to the first player's side, square to the line on which he came to the boss.

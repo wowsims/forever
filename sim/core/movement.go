@@ -99,6 +99,7 @@ type MovementAction struct {
 	dest       Spot           // where the walk ends, src for a walk in place
 	startTime  time.Duration  // the walk's start, or the last speed change on the way
 	velocity   Spot           // yards per second, none for a walk in place
+	target     *Unit          // whom the walk leads to, nil for a walk in place
 	meleeEdge  *PendingAction // wakes the unit where the walk crosses melee range
 	keepsSpeed bool           // a timed walk, which a movement speed change leaves alone
 }
@@ -207,6 +208,7 @@ func (unit *Unit) moveTo(target *Unit, yards float64, sim *Simulation, byHand bo
 	dest, speed := spot.toward(unit.at, yards), unit.GetMovementSpeed()
 	way := dest.minus(unit.at)
 	registerMovementAction(unit, sim, way.atSpeed(speed), sim.CurrentTime+walkTime(way, speed), dest, byHand)
+	unit.movementAction.target = target
 }
 
 // In whole milliseconds. The walk's end puts the unit on its destination.
@@ -245,6 +247,7 @@ func (unit *Unit) MoveToOver(target *Unit, yards float64, duration time.Duration
 	way := dest.minus(unit.at)
 	velocity := Spot{way.X / duration.Seconds(), way.Y / duration.Seconds()}
 	registerMovementAction(unit, sim, velocity, sim.CurrentTime+duration, dest, false)
+	unit.movementAction.target = target
 	unit.movementAction.keepsSpeed = true
 }
 
@@ -271,6 +274,14 @@ func (unit *Unit) UpdatePosition(sim *Simulation, isFinal bool) {
 	if yards != unit.moveAura.GetStacks() {
 		unit.moveAura.SetStacks(sim, yards)
 	}
+}
+
+// The end of the walk under way, 0 without one.
+func (unit *Unit) WalkEndsAt() time.Duration {
+	if unit.movementAction == nil {
+		return 0
+	}
+	return unit.movementAction.NextActionAt
 }
 
 // Whether the unit runs a channel that starting to walk ends.
@@ -302,6 +313,7 @@ func (unit *Unit) FinalizeMovement(sim *Simulation) {
 	unit.logStop(sim)
 
 	unit.OnMovement(sim, MovementEnd)
+	unit.chase(sim)
 }
 
 func (unit *Unit) logStop(sim *Simulation) {

@@ -1250,3 +1250,24 @@ func TestPetAreaAbilitiesHitUpToTheirMaxTargets(t *testing.T) {
 		t.Error("no pet ability's damage reaches an area, nothing to check")
 	}
 }
+
+// The boss goes down with the only other enemy 30 yd off, and the pet runs to it at once. The hunter stays where he stands.
+func TestPetRunsToItsNextTarget(t *testing.T) {
+	sim, hunter, _ := hunterAgainst(proto.HunterOptions_Cat, 30)
+	pet := hunter.Pet
+	sim.PrePull()
+	stepFor(sim, 3*time.Second-sim.CurrentTime)
+	far := sim.Encounter.AllTargets[1]
+	sim.Encounter.AllTargets[0].Disable(sim, false)
+
+	if pet.CurrentTarget != &far.Unit || !pet.Moving || pet.DistanceTo(&far.Unit) != 30 {
+		t.Errorf("as the boss goes down: the pet moving %t at %v yd, want it on its way from 30 yd", pet.Moving, pet.DistanceTo(&far.Unit))
+	}
+	stepFor(sim, 5*time.Second)
+	if swings := pet.AutoAttacks.MHAuto().SpellMetrics[far.UnitIndex].Casts; swings == 0 {
+		t.Error("the pet lands no swing on the far enemy")
+	}
+	if hunter.CurrentTarget != &far.Unit || hunter.DistanceTo(&far.Unit) != 30 {
+		t.Errorf("the hunter is %v yd from the far enemy, want 30", hunter.DistanceTo(&far.Unit))
+	}
+}

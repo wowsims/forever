@@ -417,6 +417,7 @@ func (unit *Unit) SetCurrentTarget(sim *Simulation, target *Unit) {
 	if aa.mh.IsInRange() != melee || aa.ranged.IsInRange() != ranged {
 		aa.updateRange(sim)
 	}
+	unit.startChase(sim)
 }
 
 // A swing a raid unit had running when its last target went away.
