@@ -3,6 +3,7 @@ package core
 import (
 	"math"
 	"slices"
+	"time"
 )
 
 // Where the area of a spell's hit is centred.
@@ -25,19 +26,23 @@ const hitAreaTolerance = 1e-6
 // The active enemies the spell's hit reaches around the target of its last cast, in the encounter's order. The slice
 // is good until the spell's next call.
 func (spell *Spell) ReachedTargets(sim *Simulation) []*Unit {
-	return spell.ReachedTargetsAround(sim, spell.areaTarget)
+	return spell.reachedAround(sim, spell.areaTarget, spell.areaArrives)
 }
 
 // The same around a target the spell has not been cast on yet.
 func (spell *Spell) ReachedTargetsAround(sim *Simulation, centre *Unit) []*Unit {
+	return spell.reachedAround(sim, centre, centre.meleeReachAt(sim))
+}
+
+func (spell *Spell) reachedAround(sim *Simulation, centre *Unit, centreArrives time.Duration) []*Unit {
 	active := sim.Encounter.ActiveTargetUnits
 	for i, enemy := range active {
-		if spell.reaches(sim, centre, enemy) {
+		if spell.reaches(sim, centre, centreArrives, enemy) {
 			continue
 		}
 		spell.reachedTargets = append(spell.reachedTargets[:0], active[:i]...)
 		for _, enemy := range active[i+1:] {
-			if spell.reaches(sim, centre, enemy) {
+			if spell.reaches(sim, centre, centreArrives, enemy) {
 				spell.reachedTargets = append(spell.reachedTargets, enemy)
 			}
 		}
@@ -48,7 +53,7 @@ func (spell *Spell) ReachedTargetsAround(sim *Simulation, centre *Unit) []*Unit 
 
 // Whether the spell's hit reaches the enemy around the target of its last cast.
 func (spell *Spell) Reaches(sim *Simulation, enemy *Unit) bool {
-	return spell.reaches(sim, spell.areaTarget, enemy)
+	return spell.reaches(sim, spell.areaTarget, spell.areaArrives, enemy)
 }
 
 // An area reaches the enemies within its radius, once an enemy has a distance of its own: until then all of them stand in
@@ -56,7 +61,7 @@ func (spell *Spell) Reaches(sim *Simulation, enemy *Unit) bool {
 // difference between their distances. An add walking in is outside every area but one centred on it or on an add that
 // walks in with it, and a melee hit skips it there too. An area with no radius counts as centred on the target, and a melee
 // hit with none around its caster, as Cleave's, reaches as far as a strike.
-func (spell *Spell) reaches(sim *Simulation, centre *Unit, enemy *Unit) bool {
+func (spell *Spell) reaches(sim *Simulation, centre *Unit, centreArrives time.Duration, enemy *Unit) bool {
 	caster := spell.Unit
 	if spell.rolledDefenseType() == DefenseTypeMelee {
 		if spell.Area.Radius == 0 || spell.Area.Centre == HitAroundTarget && caster.Type != PetUnit {
@@ -68,9 +73,9 @@ func (spell *Spell) reaches(sim *Simulation, centre *Unit, enemy *Unit) bool {
 	}
 	aroundTarget := spell.Area.Centre == HitAroundTarget || caster.Type == PetUnit
 	if !aroundTarget && spell.Area.Radius > 0 {
-		centre = nil
+		centre, centreArrives = nil, 0
 	}
-	if !enemy.arrivesWith(sim, centre) {
+	if !enemy.arrivesWith(sim, centre, centreArrives) {
 		return false
 	}
 	if spell.Area.Radius == 0 || !sim.Encounter.distancesStated {
@@ -84,11 +89,15 @@ func (spell *Spell) reaches(sim *Simulation, centre *Unit, enemy *Unit) bool {
 	return yards <= spell.areaRadius()+hitAreaTolerance
 }
 
-// Whether the enemy walks in with the other, as the adds of one spawn of a wave do, or both have arrived. A unit that is no
-// enemy, or none at all, counts as arrived.
-func (enemy *Unit) arrivesWith(sim *Simulation, other *Unit) bool {
+// Whether the enemy walks in with the other, as the adds of one spawn of a wave do, or both have arrived. A ground effect
+// passes the arrival its cast read, since the add under it can die and its slot spawn another. A dead add, a unit that is
+// no enemy and none at all count as arrived.
+func (enemy *Unit) arrivesWith(sim *Simulation, other *Unit, otherArrives time.Duration) bool {
+	if otherArrives <= sim.CurrentTime || !other.IsEnabled() {
+		otherArrives = 0
+	}
 	arrivesAt := enemy.meleeReachAt(sim)
-	if arrivesAt != other.meleeReachAt(sim) {
+	if arrivesAt != otherArrives {
 		return false
 	}
 	plan := sim.Encounter.plan
@@ -121,7 +130,7 @@ func (spell *Spell) areaRadius() float64 {
 }
 
 func (spell *Spell) enemyInOwnArea(sim *Simulation) bool {
-	return slices.ContainsFunc(sim.Encounter.ActiveTargetUnits, func(enemy *Unit) bool { return spell.reaches(sim, nil, enemy) })
+	return slices.ContainsFunc(sim.Encounter.ActiveTargetUnits, func(enemy *Unit) bool { return spell.reaches(sim, nil, 0, enemy) })
 }
 
 // Leaves the spell's area where it is now, for the rest of the iteration or until it is laid again. A totem, a trap and a

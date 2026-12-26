@@ -96,7 +96,7 @@ func (value *APLValueNumberTargets) GetInt(sim *Simulation) int32 {
 	}
 	count := int32(0)
 	for _, target := range sim.Encounter.ActiveTargetUnits {
-		if !target.arrivesWith(sim, value.unit.CurrentTarget) {
+		if !target.arrivesWith(sim, value.unit.CurrentTarget, value.unit.CurrentTarget.meleeReachAt(sim)) {
 			continue
 		}
 		yards := value.unit.DistanceTo(target)

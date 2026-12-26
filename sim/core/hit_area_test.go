@@ -368,32 +368,72 @@ func TestAOECapLeavesOutTheAddsWalkingIn(t *testing.T) {
 	}
 }
 
-// A ground effect on the boss ticks every second from 1 to 7 s after the add's spawn, and on the add from its arrival at 4.5 s.
-func TestGroundEffectTicksOnAnAddOnceItArrives(t *testing.T) {
-	var tick, ground *Spell
-	sim, _ := setupPlanSim(walkInRequest(4.5), func(char *Character) {
-		tick = registerAreaHit(char, 910301, HitArea{Centre: HitAroundTarget, Radius: 8}, 0)
-		ground = char.RegisterSpell(SpellConfig{
-			ActionID: ActionID{SpellID: 910303},
-			ProcMask: ProcMaskEmpty,
-			Dot: DotConfig{
-				Aura: Aura{Label: "Ground"}, IsAOE: true, NumberOfTicks: 7, TickLength: time.Second,
-				OnTick: func(sim *Simulation, target *Unit, _ *Dot) { tick.Cast(sim, target) },
-			},
-			ApplyEffects: func(sim *Simulation, _ *Unit, spell *Spell) {
-				spell.AOEDot().Apply(sim)
-				tick.LayArea()
-			},
+// A ground effect of 7 ticks, a second apart, reaches an add from its arrival. Placed on an add, it hits the boss from the
+// add's arrival or death on, and an add spawned in the dead one's slot is one walking in as any other.
+func TestGroundEffectTicksWhileAddsWalkInAndDie(t *testing.T) {
+	wave := func(lifetime, walkIn float64, repeat *proto.PlanRepeat) *proto.RaidSimRequest {
+		wave := testAddWave(1, 0.1, lifetime, repeat)
+		wave.WalkIn = walkIn
+		return planTestRequest(1, &proto.EncounterPlan{AddWaves: []*proto.AddWave{wave}})
+	}
+	for _, tc := range []struct {
+		name          string
+		request       *proto.RaidSimRequest
+		after         time.Duration // The cast, since the add's spawn.
+		castOn        int
+		onBoss, onAdd int32
+	}{
+		{"on the boss, the add in at 4.5 s", wave(0.5, 4.5, nil), 0, 0, 7, 3},
+		{"on the add, in at 4.5 s", wave(0.5, 4.5, nil), 0, 1, 3, 7},
+		{"on the add, dead at 3 s on its way in", wave(0.03, 6, nil), 500 * time.Millisecond, 1, 5, 2},
+		{"on an add in place, dead at 10 s and up again at 11 s", wave(0.1, 6, &proto.PlanRepeat{Interval: 0.11}), 8500 * time.Millisecond, 1, 7, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var tick, ground *Spell
+			sim, _ := setupPlanSim(tc.request, func(char *Character) {
+				tick = registerAreaHit(char, 910301, HitArea{Centre: HitAroundTarget, Radius: 8}, 0)
+				ground = char.RegisterSpell(SpellConfig{
+					ActionID: ActionID{SpellID: 910303},
+					ProcMask: ProcMaskEmpty,
+					Dot: DotConfig{
+						Aura: Aura{Label: "Ground"}, IsAOE: true, NumberOfTicks: 7, TickLength: time.Second,
+						OnTick: func(sim *Simulation, target *Unit, _ *Dot) { tick.Cast(sim, target) },
+					},
+					ApplyEffects: func(sim *Simulation, _ *Unit, spell *Spell) {
+						spell.AOEDot().Apply(sim)
+						tick.LayArea()
+					},
+				})
+			})
+			tick.finalize()
+			ground.finalize()
+			targets := sim.Encounter.AllTargetUnits
+			castAt := planAt(0.1) + tc.after
+			runLifecycleUntil(sim, castAt)
+			ground.SkipCastAndApplyEffects(sim, targets[tc.castOn])
+			runLifecycleUntil(sim, castAt+9*time.Second)
+			if onBoss, onAdd := tick.SpellMetrics[targets[0].UnitIndex].Hits, tick.SpellMetrics[targets[1].UnitIndex].Hits; onBoss != tc.onBoss || onAdd != tc.onAdd {
+				t.Errorf("expected %d hits on the boss and %d on the add, got %d and %d", tc.onBoss, tc.onAdd, onBoss, onAdd)
+			}
 		})
+	}
+}
+
+// A spell last cast on an add in its first life counts the adds walking in with it in its second.
+func TestReachedTargetsAroundAnAddUpAgain(t *testing.T) {
+	wave := testAddWave(2, 0.1, 0.1, &proto.PlanRepeat{Interval: 0.11})
+	wave.WalkIn = 6
+	var spell *Spell
+	sim, _ := setupPlanSim(planTestRequest(1, &proto.EncounterPlan{AddWaves: []*proto.AddWave{wave}}), func(char *Character) {
+		spell = registerAreaHit(char, 910301, HitArea{Centre: HitAroundTarget, Radius: 8}, 0)
 	})
-	tick.finalize()
-	ground.finalize()
-	boss, add := sim.Encounter.AllTargetUnits[0], sim.Encounter.AllTargetUnits[1]
-	runLifecycleUntil(sim, planAt(0.1))
-	ground.SkipCastAndApplyEffects(sim, boss)
-	runLifecycleUntil(sim, planAt(0.1)+9*time.Second)
-	if onBoss, onAdd := tick.SpellMetrics[boss.UnitIndex].Hits, tick.SpellMetrics[add.UnitIndex].Hits; onBoss != 7 || onAdd != 3 {
-		t.Errorf("a ground effect of 7 ticks: expected 7 on the boss and 3 on the add, got %d and %d", onBoss, onAdd)
+	spell.finalize()
+	adds := sim.Encounter.AllTargetUnits[1:]
+	runLifecycleUntil(sim, planAt(0.1)+8*time.Second)
+	spell.SkipCastAndApplyEffects(sim, adds[0])
+	runLifecycleUntil(sim, planAt(0.21)+time.Second)
+	if reached := spell.ReachedTargetsAround(sim, adds[0]); len(reached) != 2 || !slices.Contains(reached, adds[0]) || !slices.Contains(reached, adds[1]) {
+		t.Errorf("an area around an add walking in again reaches %d enemies, want the 2 adds of its wave", len(reached))
 	}
 }
 

@@ -337,12 +337,12 @@ func (dot *Dot) TickOnce(sim *Simulation) {
 	if dot.onTick != nil {
 		dot.Spell.versusRead = 0 // A tick names the versus stats it reads itself.
 		caster := dot.Spell.Unit
-		around := caster.tickingAround
+		around, arrives := caster.tickingAround, caster.tickingAroundArrives
 		if dot.Unit == caster {
-			caster.tickingAround = dot.Spell.areaTarget
+			caster.tickingAround, caster.tickingAroundArrives = dot.Spell.areaTarget, dot.Spell.areaArrives
 		}
 		dot.onTick(sim, dot.Unit, dot)
-		caster.tickingAround = around
+		caster.tickingAround, caster.tickingAroundArrives = around, arrives
 	}
 }
 

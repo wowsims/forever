@@ -208,11 +208,12 @@ type Spell struct {
 	VersusProc  *VersusProc  // The proc that casts the spell, where it fires only or more often against some targets; the combat log alone reads it.
 	versusRead  uint64       // A bit per stat, 1 << stat, read against the target's mob type since the spell's last hit took them (VersusStat).
 
-	areaTarget     *Unit   // The target of the last cast, or of the ground effect whose tick cast it, for a hit centred on it.
-	areaLaid       bool    // Whether LayArea has left the area on a spot of the ground.
-	areaLaidAt     float64 // The caster's own distance as it was laid.
-	rangeIsRadius  bool    // Whether MaxRange is the radius of the area around the caster, so a radius mod moves both.
-	reachedTargets []*Unit // ReachedTargets' answer while it leaves an enemy out.
+	areaTarget     *Unit         // The target of the last cast, or of the ground effect whose tick cast it, for a hit centred on it.
+	areaArrives    time.Duration // The end of that target's walk-in, as that cast read it. 0 for one in place.
+	areaLaid       bool          // Whether LayArea has left the area on a spot of the ground.
+	areaLaidAt     float64       // The caster's own distance as it was laid.
+	rangeIsRadius  bool          // Whether MaxRange is the radius of the area around the caster, so a radius mod moves both.
+	reachedTargets []*Unit       // ReachedTargets' answer while it leaves an enemy out.
 
 	areaDamageShare float64 // The share of its damage each hit keeps under the AoE cap while an area's hits are calculated; 0 outside them (CapAreaDamage).
 
@@ -984,10 +985,10 @@ func (spell *Spell) applyEffects(sim *Simulation, target *Unit) {
 		spell.Unit.OnApplyEffects(sim, target, spell)
 	}
 
-	spell.areaTarget = target
+	spell.areaTarget, spell.areaArrives = target, target.meleeReachAt(sim)
 	// A ground effect lives on its caster and casts its ticks there.
 	if around := spell.Unit.tickingAround; around != nil && target == spell.Unit {
-		spell.areaTarget = around
+		spell.areaTarget, spell.areaArrives = around, spell.Unit.tickingAroundArrives
 	}
 
 	// The versus stats a hit names are the ones these effects read, whatever the spell read before.

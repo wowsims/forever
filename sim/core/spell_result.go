@@ -808,7 +808,7 @@ func (spell *Spell) cleaveIteration(sim *Simulation, firstTarget *Unit, maxTarge
 		if len(spell.resultSlice) >= int(maxTargets) {
 			break
 		}
-		if spell.reaches(sim, firstTarget, curTarget) {
+		if spell.reaches(sim, firstTarget, firstTarget.meleeReachAt(sim), curTarget) {
 			spell.versusRead = versusRead
 			baseDamage := baseDamageCalculator(sim, spell)
 			spell.resultSlice = append(spell.resultSlice, singleResultCalculator(sim, curTarget, baseDamage, outcomeApplier))

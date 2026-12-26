@@ -81,8 +81,9 @@ type Unit struct {
 	// How far this unit is from its target(s). Measured in yards.
 	StartDistanceFromTarget float64
 	DistanceFromTarget      float64
-	tickingAround           *Unit   // While an effect the unit keeps on itself ticks: the target of the cast that put it there.
-	standsAt                float64 // On an enemy with a distance of its own: its yards from every player, 0 for a unit at each player's own distance.
+	tickingAround           *Unit         // While an effect the unit keeps on itself ticks: the target of the cast that put it there.
+	tickingAroundArrives    time.Duration // The end of that target's walk-in, as the cast read it.
+	standsAt                float64       // On an enemy with a distance of its own: its yards from every player, 0 for a unit at each player's own distance.
 	Moving                  bool
 	movementCallbacks       []MovementCallback
 	moveAura                *Aura
