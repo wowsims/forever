@@ -19,7 +19,7 @@ is centred on such an add, the cap counts the adds walking in with it and no oth
 
 The sim does not yet cap an area whose ticks run as a dot of its own on each enemy. Such areas are a consumable's cloud,
 Chained Essence of Eranikus's cloud and the area dot of an item effect. Their dots are applied one enemy at a time:
-through `Spell.ApplyAllDots`, `applyDotIfLanded` or the cloud's own loop.
+through `RegisterCloud`, `applyDotIfLanded` or `Spell.ApplyAllDots`.
 
 `CalcAoeDamage` and the other helpers built on `aoeIteration` set the cap for the targets the area reaches. If a spell
 loops over `ReachedTargets` itself, or passes its own units to `CalcDamageOnEach`, call `CapAreaDamage` before its hits.

@@ -16,9 +16,8 @@ import (
 var furbolgs = core.VersusTargets{Families: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyFurbolg}}
 var demons = core.VersusTargets{MobTypes: []proto.MobType{proto.MobType_MobTypeDemon}}
 
-// No radius in game files. TODO: In-game testing required. 8 yd is the radius of Consecration's ground and Seeping Willow's
-// poison.
-const eranikusCloudYards = 8
+// No radius in game files. Radius measurement in EV-0191.
+const eranikusCloudYards = 5
 
 func init() {
 	// Glimmering Mithril Insignia
@@ -454,27 +453,12 @@ func init() {
 			BonusCoefficient: tick.Coeff(),
 			OnTick:           spelldata.PeriodicDamageTick(tick, shared.NoDefenseTypeTickOutcome(row)),
 		}
-		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-			spell.ApplyAllDots(sim)
-		}
+		var layCloud func(sim *core.Simulation, area *core.Spell)
+		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) { layCloud(sim, spell) }
 		poison := character.RegisterSpell(config)
-
-		var cloudEnd time.Duration
-		character.RegisterResetEffect(func(*core.Simulation) { cloudEnd = 0 })
-		character.Env.Encounter.OnEnemyArrival(func(sim *core.Simulation, enemy *core.Unit) {
-			ticks, dot := ticksIn(cloudEnd-sim.CurrentTime), poison.Dot(enemy)
-			// A target back from a downtime that kept its debuffs still carries it.
-			if ticks <= 0 || dot.IsActive() || !poison.Reaches(sim, enemy) {
-				return
-			}
-			dot.BaseTickCount = ticks
-			dot.Apply(sim)
-			dot.BaseTickCount = config.Dot.NumberOfTicks
-		})
+		layCloud = shared.RegisterCloud(character, poison, cloud.Duration(), ticksIn)
 
 		registerItemOnUse(character, 10455, core.CooldownTypeDPS, nil, func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
-			poison.LayArea()
-			cloudEnd = sim.CurrentTime + cloud.Duration()
 			poison.Cast(sim, target)
 		})
 	})

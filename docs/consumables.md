@@ -129,7 +129,8 @@ energy, damage to the user and the auras the parser attaches. A spell that damag
 damage builders instead (`consumableDamageSpell`, which the explosives use too), with nothing beside it on the
 user. Such a potion is a DPS cooldown and never an explosive. A cone or an area around the user that states no
 range reaches as far as its radius. A row with Fixed Travel Time lands after its Speed in seconds at any distance
-(`docs/spell_data/building-an-ability.md`). `cloudDamageSpell` puts a cloud's damage over time on every enemy.
+(`docs/spell_data/building-an-ability.md`). `cloudDamageSpell` puts a cloud's damage over time on every enemy in the
+cloud, and on one that comes in later for the ticks left (EV-0343).
 `periodicDamageSpell` builds an aura that ticks from the user, as it does an item's. Oil of Immolation's 11350 casts
 11351, 50 Fire to every enemy within 5 yd, every 3 s for 15 s. A second use restarts the ticks (EV-0308), and a tick
 finds no enemy while the user stands past 5 yd. Using it restarts the melee swing timer, as every consumable does whose
