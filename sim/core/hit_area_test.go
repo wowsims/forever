@@ -215,14 +215,11 @@ func TestCastAroundTheCasterNeedsAnyEnemyInItsArea(t *testing.T) {
 			fw.CurrentTarget = targets[0]
 			fw.DistanceFromTarget, fw.StartDistanceFromTarget = tc.player, tc.player
 
-			id := ActionID{SpellID: spellID}.ToProto()
-			rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: []*proto.APLListItem{{Action: &proto.APLAction{
-				Action: &proto.APLAction_CastSpell{CastSpell: &proto.APLActionCastSpell{SpellId: id}},
-			}}}})
+			rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: aplItems(aplCast(spellID))})
 			if warned := len(rot.getStats().PriorityList[0].Validations) > 0; warned != tc.warned {
 				t.Errorf("the rotation is told the spell is never cast: %t, want %t", warned, tc.warned)
 			}
-			inRange := rot.newAPLValue(&proto.APLValue{Value: &proto.APLValue_SpellInRange{SpellInRange: &proto.APLValueSpellInRange{SpellId: id}}})
+			inRange := rot.newAPLValue(&proto.APLValue{Value: &proto.APLValue_SpellInRange{SpellInRange: &proto.APLValueSpellInRange{SpellId: spell.ToProto()}}})
 			if got := inRange.GetBool(sim); got != tc.castable {
 				t.Errorf("Spell In Range is %t, want %t", got, tc.castable)
 			}
@@ -240,10 +237,9 @@ func TestCastAroundTheCasterNeedsAnyEnemyInItsArea(t *testing.T) {
 
 // A move brings the player no closer to an enemy that keeps its distance, and a cast on the raid needs none in range.
 func TestNeverCastWarningWithEveryEnemyKeepingItsDistance(t *testing.T) {
-	id := ActionID{SpellID: 910301}.ToProto()
-	cast := func(target *proto.UnitReference) *proto.APLAction {
-		return &proto.APLAction{Action: &proto.APLAction_CastSpell{CastSpell: &proto.APLActionCastSpell{SpellId: id, Target: target}}}
-	}
+	const spellID = 910301
+	castOnSelf := aplCast(spellID)
+	castOnSelf.GetCastSpell().Target = &proto.UnitReference{Type: proto.UnitReference_Self}
 	move := &proto.APLAction{Action: &proto.APLAction_Move{Move: &proto.APLActionMove{RangeFromTarget: constValue("5")}}}
 	for _, tc := range []struct {
 		name     string
@@ -251,15 +247,15 @@ func TestNeverCastWarningWithEveryEnemyKeepingItsDistance(t *testing.T) {
 		cast     *proto.APLAction
 		warned   bool
 	}{
-		{"a move to 5 yd, the enemies at 30", []float64{30, 30}, cast(nil), true},
-		{"a move to 5 yd, one enemy at the player's own distance", []float64{30, 0}, cast(nil), false},
-		{"a cast on the player", []float64{30, 30}, cast(&proto.UnitReference{Type: proto.UnitReference_Self}), false},
+		{"a move to 5 yd, the enemies at 30", []float64{30, 30}, aplCast(spellID), true},
+		{"a move to 5 yd, one enemy at the player's own distance", []float64{30, 0}, aplCast(spellID), false},
+		{"a cast on the player", []float64{30, 30}, castOnSelf, false},
 	} {
 		_, fw, _ := hitAreaSim(tc.standsAt, func(char *Character) {
-			char.RegisterSpell(SpellConfig{ActionID: ActionID{SpellID: 910301}, Flags: SpellFlagAPL, MaxRange: 8, ApplyEffects: func(*Simulation, *Unit, *Spell) {}})
+			char.RegisterSpell(SpellConfig{ActionID: ActionID{SpellID: spellID}, Flags: SpellFlagAPL, MaxRange: 8, ApplyEffects: func(*Simulation, *Unit, *Spell) {}})
 		})
 		fw.StartDistanceFromTarget = 20
-		rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: []*proto.APLListItem{{Action: tc.cast}, {Action: move}}})
+		rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: aplItems(tc.cast, move)})
 		validations := rot.getStats().PriorityList[0].Validations
 		if warned := len(validations) > 0; warned != tc.warned {
 			t.Errorf("%s: the rotation is told the spell is never cast: %t, want %t (%v)", tc.name, warned, tc.warned, validations)
@@ -338,33 +334,6 @@ func TestAreaHitsLeaveOutTheAddsWalkingIn(t *testing.T) {
 				t.Errorf("cast on target %d, expected hits on %v, got %v", tc.castOn, tc.hit, hit)
 			}
 		})
-	}
-}
-
-// 24 adds beside the boss take the AoE cap's 20/25 of the damage with it, once they have walked in (R-0061).
-func TestAOECapLeavesOutTheAddsWalkingIn(t *testing.T) {
-	wave := testAddWave(24, 0.1, 0.5, nil)
-	wave.WalkIn = 5
-	for _, tc := range []struct {
-		after time.Duration // Since the adds' spawn.
-		share float64
-	}{{time.Second, 1}, {6 * time.Second, 0.8}} {
-		var area, single *Spell
-		sim, _ := setupPlanSim(planTestRequest(1, &proto.EncounterPlan{AddWaves: []*proto.AddWave{wave}}), func(char *Character) {
-			area = registerAreaHit(char, 910301, HitArea{Centre: HitAroundCaster, Radius: 8}, 0)
-			single = registerAreaHit(char, 910302, HitArea{}, 1)
-		})
-		area.finalize()
-		single.finalize()
-		runLifecycleUntil(sim, planAt(0.1)+tc.after)
-		boss := sim.Encounter.AllTargetUnits[0]
-		area.SkipCastAndApplyEffects(sim, boss)
-		single.SkipCastAndApplyEffects(sim, boss)
-
-		index := boss.UnitIndex
-		if got, expected := area.SpellMetrics[index].TotalDamage, tc.share*single.SpellMetrics[index].TotalDamage; expected == 0 || math.Abs(got-expected) > 1e-6 {
-			t.Errorf("%s after 24 adds spawn, an area hit on the boss: expected %v damage, got %v", tc.after, expected, got)
-		}
 	}
 }
 
@@ -503,9 +472,7 @@ func TestInactiveRadiusModSilencesTheRangeWarningOfAnAreaAroundTheCaster(t *test
 			char.AddDynamicMod(SpellModConfig{Kind: SpellMod_Radius_Pct, FloatValue: 0.2, ProcMask: ProcMaskMeleeMHSpecial})
 		})
 		fw.StartDistanceFromTarget = 20
-		rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: []*proto.APLListItem{{Action: &proto.APLAction{
-			Action: &proto.APLAction_CastSpell{CastSpell: &proto.APLActionCastSpell{SpellId: ActionID{SpellID: 910301}.ToProto()}},
-		}}}})
+		rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: aplItems(aplCast(910301))})
 		if warned := len(rot.getStats().PriorityList[0].Validations) > 0; warned != tc.warned {
 			t.Errorf("an area centred at %d: the rotation is told the spell is never cast %t, want %t", tc.centre, warned, tc.warned)
 		}

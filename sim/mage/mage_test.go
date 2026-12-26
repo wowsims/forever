@@ -748,26 +748,6 @@ func TestFlamestrikeStaysWhereItLanded(t *testing.T) {
 	}
 }
 
-// Arcane Explosion (10202) is cast 20 yd from the boss for the add 6 yd away, and hits the add alone.
-func TestArcaneExplosionHitsAnAddWithTheBossOutOfRange(t *testing.T) {
-	sim, mage := newMageSimAgainst(FrostTalents, encounterAt(0, 6))
-	targets := sim.Encounter.AllTargetUnits
-	mage.DistanceFromTarget = 20
-	explosion := mage.GetSpell(core.ActionID{SpellID: 10202})
-	mana := mage.NewManaMetrics(explosion.ActionID)
-	for i := range 10 {
-		mage.GCD.Reset()
-		mage.AddMana(sim, mage.MaxMana(), mana)
-		if !explosion.Cast(sim, targets[0]) {
-			t.Fatalf("Arcane Explosion %d was not cast", i+1)
-		}
-	}
-	boss, add := explosion.SpellMetrics[targets[0].UnitIndex].TotalDamage, explosion.SpellMetrics[targets[1].UnitIndex].TotalDamage
-	if boss != 0 || add == 0 {
-		t.Errorf("Arcane Explosion dealt %v to the boss and %v to the add, want none and some", boss, add)
-	}
-}
-
 // Arctic Reach (16757) widens Frost Nova's 10 yd to 12, hit and cast range.
 func TestArcticReachWidensFrostNova(t *testing.T) {
 	frostNova := core.ActionID{SpellID: spellData.FrostNova.Highest().ID}

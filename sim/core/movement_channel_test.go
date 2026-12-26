@@ -59,16 +59,13 @@ func runWalk(moves []*proto.PlanMove, extraRow *proto.APLListItem, below bool, c
 		spell.finalize()
 	}
 
-	walked := &proto.APLAction{Action: &proto.APLAction_CastSpell{CastSpell: &proto.APLActionCastSpell{SpellId: ActionID{SpellID: walkedSpellID}.ToProto()}}}
+	walked := aplCast(walkedSpellID)
 	if castTime == 0 {
 		walked = &proto.APLAction{Action: &proto.APLAction_ChannelSpell{ChannelSpell: &proto.APLActionChannelSpell{
 			SpellId: ActionID{SpellID: walkedSpellID}.ToProto(), InterruptIf: constValue("false"),
 		}}}
 	}
-	rows := []*proto.APLListItem{
-		{Action: walked},
-		{Action: &proto.APLAction{Action: &proto.APLAction_CastSpell{CastSpell: &proto.APLActionCastSpell{SpellId: ActionID{SpellID: fillerSpellID}.ToProto()}}}},
-	}
+	rows := aplItems(walked, aplCast(fillerSpellID))
 	if below {
 		rows = append(rows, extraRow)
 	} else if extraRow != nil {

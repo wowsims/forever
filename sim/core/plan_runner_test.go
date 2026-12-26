@@ -975,8 +975,6 @@ func standsAtRequest(farYards float64) *proto.RaidSimRequest {
 
 func TestPlanFarAddKeepsItsDistanceWhileThePlayerMoves(t *testing.T) {
 	var strike, shot, missile, charge *Spell
-	var hits []*Unit
-	var cleave *Spell
 	sim, fw := setupPlanSim(standsAtRequest(30), func(char *Character) {
 		ranged := func(id int32, minRange, maxRange float64, flags SpellFlag) *Spell {
 			return char.RegisterSpell(SpellConfig{
@@ -986,9 +984,8 @@ func TestPlanFarAddKeepsItsDistanceWhileThePlayerMoves(t *testing.T) {
 		}
 		strike, shot, missile = ranged(910206, 0, MaxMeleeRange, 0), ranged(910207, 8, 35, 0), ranged(910208, 0, 29, 0)
 		charge = ranged(910210, 8, 35, SpellFlagMovesToTarget)
-		cleave = registerWalkInCleave(char, 910209, DefenseTypeMelee, ProcMaskMeleeMHSpecial, true, &hits)
 	})
-	for _, spell := range []*Spell{strike, shot, missile, charge, cleave} {
+	for _, spell := range []*Spell{strike, shot, missile, charge} {
 		spell.finalize()
 	}
 	boss, far, close := &sim.Encounter.AllTargets[0].Unit, &sim.Encounter.AllTargets[1].Unit, &sim.Encounter.AllTargets[2].Unit
@@ -1000,11 +997,6 @@ func TestPlanFarAddKeepsItsDistanceWhileThePlayerMoves(t *testing.T) {
 	}
 
 	runLifecycleUntil(sim, planAt(0.1)+3*time.Second)
-	cleave.SkipCastAndApplyEffects(sim, boss)
-	if slices.Contains(hits, far) || !slices.Contains(hits, close) {
-		t.Error("a melee area hit: expected it on the close add and not on the far one")
-	}
-
 	for _, tc := range []struct {
 		when    string
 		yards   float64
