@@ -15,12 +15,12 @@
     "wowsims-apl": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "207e03554361f7089f0c0086f672ebf0f32f64e8af0ed717a457218b548e2c3c"
+      "computedHash": "9210558b3736dbd3ed8682282cd66988f5c4d7473c9ec3e2c7ab3141d39bd5ed"
     },
     "wowsims-bulk-sim": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "2ee95b7cf4d1b9ca861cc8f52cfa3d67defd7f2e3d9f2ddb5817093b4d059d3b"
+      "computedHash": "14fef629cdd0aab836e8fe365deea0cc842007241cb01b58a15259b18b26c074"
     },
     "wowsims-comments": {
       "source": "./.github/skills",
@@ -40,7 +40,7 @@
     "wowsims-core-mechanics": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "4d4201ee25a5151594b52e06b5a62bc062f0b381e7e7e2d396be48dcf834653b"
+      "computedHash": "5b9c2218f536a0d15ae1167b1d70b85777d9a9f1f4a9504769cdb29a20ced0c7"
     },
     "wowsims-db-pipeline": {
       "source": "./.github/skills",
@@ -60,7 +60,7 @@
     "wowsims-procs": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "d2692a2c97a19e0c7ea8c783fb94097d34327acd02b01ff8a858065c7842e3de"
+      "computedHash": "58f747eba0e686f63c9e80e051dfee477e2274fba6313fe323ff492d73eb270d"
     },
     "wowsims-reforge-optimizer": {
       "source": "./.github/skills",
@@ -70,12 +70,12 @@
     "wowsims-review": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "21154a85e62f01143ded5cd7327d65eae8efca41eef8749d90dba2e8a347bee7"
+      "computedHash": "fade096e00c83f9d385e0f4e445a169f610cae011946e4166fe6ccb022e8f889"
     },
     "wowsims-siml": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "ac19f12d96f269c315d0931be56deae5a5cc9ce737ccc8fe407e606627f8eacb"
+      "computedHash": "4fd64f0342b0ad6130e7a13e861366cf1626d2475917a3266b5c2d2de68c7ddc"
     },
     "wowsims-spec-implementation": {
       "source": "./.github/skills",
@@ -100,7 +100,7 @@
     "wowsims-ui": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "b28649a784a4001aff94527175ef55974ab2b86d5bcd2b6640bf33789efaa6eb"
+      "computedHash": "909db7528c90aeb817b4ee783533adafd1b928a4972c2d4caae940ac9c2a95ac"
     }
   }
 }
