@@ -1031,16 +1031,12 @@ func init() {
 				heals := spell.ProcMask.Matches(core.ProcMaskSpellHealing)
 				hasHot := spell.Hot(&character.Unit) != nil || spell.SelfHot() != nil
 				var rolls bool
-				switch {
-				case result != nil:
+				if result != nil {
 					// Each heal a cast lands, Penance's bolts among them.
 					rolls = heals && !hasHot && landsWithItsCast(sim, spell, result)
-				case heals && spelldata.Find(spell.SpellID).AbsorbEffect() == spelldata.NilEffect:
-					// A heal over time's cast, Penance's channel among them. Holy Shock's cast is a spell of its own in
-					// the game files and rolls beside its heal.
-					rolls = hasHot || spell.MatchesFlags(holyShock)
-				default:
-					rolls = isHelpfulCast(spell)
+				} else if !spelldata.Find(spell.SpellID).HasAttr(dbcenums.ATTR_INDEX_BASE, dbcenums.ATTR_ABILITY) {
+					// Holy Shock's cast is a spell of its own in the game files and rolls beside its heal.
+					rolls = heals && (hasHot || spell.MatchesFlags(holyShock)) || isHelpfulCast(spell)
 				}
 				return rolls && roll(sim, spell, result)
 			}
@@ -1393,19 +1389,16 @@ func castTimePPM(row *spelldata.Spell) spelldata.ProcOpt {
 	}
 }
 
-// Whether a spell that neither heals nor deals damage reaches a proc of helpful spells: one the wearer casts
-// that names no enemy, summons nothing and is no ability, as Power Word: Shield and a seal are, and a totem, Cat Form and
-// a damage shield's strike are not (EV-0307).
+// Whether the wearer casts a helpful spell that heals nothing: one that names no enemy and summons nothing. A damage
+// shield's strike is no cast of the wearer's (EV-0307).
 func isHelpfulCast(spell *core.Spell) bool {
 	row := spelldata.Find(spell.SpellID)
-	if len(row.Effects) == 0 || spell.Flags.Matches(core.SpellFlagPassiveSpell) ||
-		row.HasAttr(dbcenums.ATTR_INDEX_BASE, dbcenums.ATTR_ABILITY) ||
-		spell.ProcMask.Matches(core.ProcMaskMeleeOrRanged|core.ProcMaskSpellDamage) {
-		return false
-	}
-	return !slices.ContainsFunc(row.Effects, func(e spelldata.Effect) bool {
-		return e.HitsAnEnemy() || e.Type == dbcenums.E_SUMMON
-	})
+	// Power Word: Shield carries the healing mask and only absorbs.
+	heals := spell.ProcMask.Matches(core.ProcMaskSpellHealing) && row.AbsorbEffect() == spelldata.NilEffect
+	return len(row.Effects) > 0 && !heals && !spell.Flags.Matches(core.SpellFlagPassiveSpell) &&
+		!spell.ProcMask.Matches(core.ProcMaskMeleeOrRanged|core.ProcMaskSpellDamage) &&
+		row.SummonEffect() == spelldata.NilEffect &&
+		!slices.ContainsFunc(row.Effects, func(e spelldata.Effect) bool { return e.HitsAnEnemy() })
 }
 
 // Whether a heal lands as its spell takes effect, or was launched with a cast result, as a Penance bolt is. One that

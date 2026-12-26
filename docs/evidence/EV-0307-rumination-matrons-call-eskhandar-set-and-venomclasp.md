@@ -236,6 +236,11 @@ target sets off for the whole party. The expected chances take 4.65 PPM at 1.5 s
 - Consecration and Hurricane: they strike enemies on the ground they target and roll at the cast. One paladin gives all
   of Consecration's. The sim leaves both out.
 - Restore Mana and Dark Rune: mana potions and runes roll. The sim leaves out every potion and rune.
+- On-use items, Nature's Swiftness and Inner Focus: they roll, 19 procs on 160 casts and 13 on 139. The sim leaves them
+  out.
+- Emerald Weakness and Astral Weakness: two debuffs the wearer takes, 39 procs on 279 casts, count as helpful here.
+  Without them the helpful spells read 4.23 PPM [3.85, 4.70].
+- Resurrections: 7 procs on 33 casts, in no row of the table. Rebirth has 0 on 24.
 - Prayer of Mending: its cast event procs on 32 of 1,807, or 1.8%. The log writes one for each jump too and does not tell
   them apart, so no roll is taken for the cast.
 
