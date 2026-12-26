@@ -1770,3 +1770,25 @@ func TestDemonTakesItsShareOfTheWarlocksVersusSpellDamage(t *testing.T) {
 		}
 	}
 }
+
+// The boss goes down and the warlock's target becomes an enemy 5 yd to his side. Only the demon that is out swings at it.
+func TestDemonsNotOutDoNotSwingWhenTheTargetChanges(t *testing.T) {
+	encounter := core.MakeSingleTargetEncounter(0)
+	encounter.Duration = 100
+	side := core.FreshDefaultTargetConfig()
+	side.StandsAt = 5
+	encounter.Targets = append(encounter.Targets, side)
+	encounter.Plan = &proto.EncounterPlan{Downtimes: []*proto.PlanDowntime{{Start: &proto.PlanTime{At: 0.3}, End: &proto.PlanTime{At: 0.6}}}}
+	player := warlockPlayer("Warlock", "", &proto.WarlockOptions{Summon: proto.WarlockOptions_Succubus})
+	player.DistanceFromTarget = 28
+	sim := newWarlockRaidSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
+	sim.PrePull()
+	for !sim.Step() {
+	}
+	second := sim.Encounter.AllTargets[1].UnitIndex
+	for _, pet := range sim.Raid.Parties[0].Players[0].GetCharacter().Pets {
+		if auto := pet.AutoAttacks.MHAuto(); auto != nil && (auto.SpellMetrics[second].Casts > 0) != pet.IsEnabled() {
+			t.Errorf("%s, out %t, swings %d times at the second enemy", pet.Label, pet.IsEnabled(), auto.SpellMetrics[second].Casts)
+		}
+	}
+}

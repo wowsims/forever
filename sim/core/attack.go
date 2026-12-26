@@ -879,6 +879,10 @@ func (aa *AutoAttacks) StartMeleeAttack(sim *Simulation) {
 
 // Starts or stops the melee and ranged auto attacks as the unit or its target has come into or gone out of range.
 func (aa *AutoAttacks) updateRange(sim *Simulation) {
+	// Nothing for a pet that is not out or on a target that is down: the summon and the target's return start the attacks.
+	if unit := aa.mh.unit; unit != nil && (!unit.IsEnabled() || unit.CurrentTarget != nil && !unit.CurrentTarget.IsEnabled()) {
+		return
+	}
 	if inRange := aa.mh.IsInRange(); aa.mh.enabled != inRange {
 		if inRange {
 			aa.cancelMeleeWeaveWakeup(sim)

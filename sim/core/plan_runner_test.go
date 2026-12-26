@@ -1399,6 +1399,29 @@ func TestPlanAddWithItsOwnDistanceLeavesItsWaves(t *testing.T) {
 	}
 }
 
+// The boss goes down while the player walks in to him, once with nothing but the downtime in the plan. No swing lands on a boss
+// who is down, and the swings start as he comes back.
+func TestPlanWalkInToADownedBossStartsTheSwingsAsHeComesBack(t *testing.T) {
+	for _, spread := range []bool{false, true} {
+		request := placementRequest(25)
+		request.Raid.Parties[0].Players[0].Rotation = walkingRotation(aplMove("4.5"))
+		request.Encounter.Plan = &proto.EncounterPlan{Downtimes: []*proto.PlanDowntime{downtime(0, 0.01, 0.4, false)}}
+		if spread {
+			request.Encounter.Plan.EnemyMoves = []*proto.PlanEnemyMove{enemyMove(0, 0.9, 20, 0)}
+		}
+		sim, fw := setupPlanSim(request, nil)
+		boss := sim.Encounter.AllTargets[0]
+		runLifecycleUntil(sim, planAt(0.4)-time.Millisecond)
+		if got := mhSwingsOn(fw, boss); got != 0 || fw.DistanceTo(&boss.Unit) != 4.5 {
+			t.Errorf("distances %t, the boss down: %d swings on him from %v yd, want none from 4.5", spread, got, fw.DistanceTo(&boss.Unit))
+		}
+		runLifecycleUntil(sim, planAt(0.5))
+		if mhSwingsOn(fw, boss) == 0 {
+			t.Errorf("distances %t, 10 s after the boss is back: no swing on him", spread)
+		}
+	}
+}
+
 // With the boss gone, each spawn of a wave takes the slot of the add before it, which ran out of the player's reach before it
 // died. The auto attack starts again on each.
 func TestPlanAutoAttacksStartOnASlotsNextAddAfterOneThatDiedOutOfReach(t *testing.T) {

@@ -344,8 +344,11 @@ func (target *Target) Reset(sim *Simulation) {
 }
 
 func (target *Target) Enable(sim *Simulation) {
-	if !target.IsEnabled() {
+	comesIn := !target.IsEnabled()
+	if comesIn {
 		target.appear(sim)
+		target.enabled = true
+		sim.Encounter.addActiveTarget(target)
 	}
 	if target.defaultTarget != nil {
 		// A tank leaves its target only for what it can hit.
@@ -361,9 +364,7 @@ func (target *Target) Enable(sim *Simulation) {
 	target.ExtendGCDUntil(sim, sim.CurrentTime+DurationFromSeconds(sim.RandomFloat("Specials Timing")*BossGCD.Seconds()))
 	target.AutoAttacks.RandomizeMeleeTiming(sim)
 
-	if !target.IsEnabled() {
-		target.enabled = true
-		sim.Encounter.addActiveTarget(target)
+	if comesIn {
 		sim.Encounter.returnStrandedRaid(sim)
 		if sim.Encounter.spread {
 			for _, unit := range sim.Raid.AllUnits {
