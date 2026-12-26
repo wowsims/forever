@@ -222,7 +222,7 @@ export const statConfig = ({ idPrefix, getTarget, modifyTarget }: TargetFieldCon
 		},
 	}) satisfies NumberFieldConfig<null>;
 
-/** Its own yards from the player. Blank is 0, which stands the target at the player's own distance. */
+/** Its yards from the player as it appears. Blank is 0, which stands it beside the boss, or an add where its wave's distance puts it. */
 export const standsAtConfig = ({ idPrefix, getTarget, modifyTarget }: TargetFieldContext): NumberFieldConfig<null> => ({
 	id: targetId(idPrefix, 'stands-at'),
 	label: i18n.t('settings_tab.encounter.stands_at.label'),

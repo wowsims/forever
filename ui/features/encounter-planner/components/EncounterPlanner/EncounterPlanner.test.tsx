@@ -309,26 +309,28 @@ describe('EncounterPlanner', () => {
 		expect([wave.holdDebuffs, wave.debuffDelay, wave.debuffJitter]).toEqual([true, 3, 0]);
 	});
 
-	it("saves the yards a wave's adds stand from the player, 0 on a new wave", async () => {
+	it("saves a wave's distance from the player, which the field leaves blank at 0", async () => {
 		const { encounter } = await setup();
 		const dialog = await openPlanner();
 		await add('Add waves', 'Wave');
-		const yards = within(dialog).getByLabelText<HTMLInputElement>('Stands at (yd)');
-		expect(Number(yards.value)).toBe(0);
+		const yards = within(dialog).getByLabelText<HTMLInputElement>('Distance from you (yd)');
+		expect(yards.value).toBe('');
 		await commit(yards, '30');
 		await clickButton('Save');
 		expect(encounter.getPlan().addWaves[0].standsAt).toBe(30);
 	});
 
-	it('saves the distance of an encounter target, which the field leaves blank at 0', async () => {
-		const { encounter } = await setup();
+	it('asks for the distance of every encounter target but the first, and leaves it blank at 0', async () => {
+		const { encounter } = await setup({ targets: 2 });
 		const dialog = await openPlanner();
 		await selectTarget('Target 1');
-		const yards = within(dialog).getByLabelText<HTMLInputElement>('Distance (yd)');
+		expect(within(dialog).queryByLabelText('Distance from you (yd)')).toBeNull();
+		await selectTarget('Target 2');
+		const yards = within(dialog).getByLabelText<HTMLInputElement>('Distance from you (yd)');
 		expect(yards.value).toBe('');
 		await commit(yards, '30');
 		await clickButton('Save');
-		expect(encounter.getTargets()[0].standsAt).toBe(30);
+		expect(encounter.getTargets()[1].standsAt).toBe(30);
 	});
 
 	describe('event bars', () => {

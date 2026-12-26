@@ -154,7 +154,7 @@ export const EncounterTargetWithoutThreatMetrics: Story = {
 	argTypes: { targetEditor: { control: false } },
 };
 
-// The first target has no Remove and no Move up.
+// The first target has no Remove, no Move up and no distance.
 export const FirstEncounterTarget: Story = {
 	args: { selected: { kind: 'target', index: 0 }, targetEditor: { ...targetEditor, canRemove: false } },
 	argTypes: { targetEditor: { control: false } },

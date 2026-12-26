@@ -113,6 +113,7 @@ export const PlannerEventPanel = ({
 					identity={targetEditor.identity}
 					idPrefix={targetEditor.idPrefix}
 					threatMetrics={targetEditor.threatMetrics}
+					hasDistance={selected.index > 0}
 					sections={sections}
 					onModify={targetEditor.onModify}
 				/>
@@ -156,6 +157,7 @@ export const PlannerEventPanel = ({
 						{...frame}
 						float={field.float}
 						positive
+						showZeroes={!field.blankAtZero}
 						value={field.get(event, context)}
 						onChange={value => commit(e => field.set(e, value, context))}
 					/>

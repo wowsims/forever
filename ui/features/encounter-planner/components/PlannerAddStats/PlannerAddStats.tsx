@@ -39,6 +39,8 @@ export interface PlannerAddStatsProps {
 	identity?: ReadonlyArray<ChoiceFieldConfig<null>>;
 	/** Shows the fields only a threat sim reads: attack power, block value, the tank, the swing, the melee toggles and the spell school. */
 	threatMetrics?: boolean;
+	/** Off for the encounter's first target, whose distance is the player's Distance From Target setting. */
+	hasDistance?: boolean;
 	/** The sections the player opened or closed, which the planner keeps from one target to the next. */
 	sections: PlannerSectionState;
 }
@@ -48,7 +50,7 @@ export interface PlannerAddStatsProps {
  * and for an encounter target alike. An add shows the threat fields with threat metrics off too: the tank stays, since
  * the sim reads the template's tank index to tell who an add attacks.
  */
-export const PlannerAddStats = ({ target, onModify, idPrefix, identity = [], threatMetrics = true, sections }: PlannerAddStatsProps) => {
+export const PlannerAddStats = ({ target, onModify, idPrefix, identity = [], threatMetrics = true, hasDistance = true, sections }: PlannerAddStatsProps) => {
 	const context: TargetFieldContext = { idPrefix, getTarget: () => target, modifyTarget: onModify };
 
 	const choice = (config: ChoiceFieldConfig<null>, className?: string) => (
@@ -122,7 +124,7 @@ export const PlannerAddStats = ({ target, onModify, idPrefix, identity = [], thr
 					{choice(levelConfig(context))}
 					{choice(unitClassConfig(context))}
 					{statFields('basics')}
-					{number(standsAtConfig(context))}
+					{hasDistance && number(standsAtConfig(context))}
 					{identityFlagConfigs(context).map(toggle)}
 				</FieldGrid>
 			),

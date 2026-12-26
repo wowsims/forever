@@ -63,6 +63,8 @@ export type PlanFieldConfig<E> =
 	| (FieldBase<E> & {
 			type: 'number';
 			float: boolean;
+			/** Leaves the field empty at 0, for a value whose 0 is the lack of one. */
+			blankAtZero?: boolean;
 			get(event: E, context: PlanFieldContext): number;
 			set(event: E, value: number, context: PlanFieldContext): void;
 	  })
@@ -113,7 +115,7 @@ const plain = <E>(
 	name: string,
 	read: (event: E) => number,
 	write: (event: E, value: number) => void,
-	{ float = false, ...extra }: Partial<FieldBase<E>> & { float?: boolean } = {},
+	{ float = false, ...extra }: Partial<FieldBase<E>> & { float?: boolean; blankAtZero?: boolean } = {},
 ): PlanFieldConfig<E> => ({ type: 'number', float, id: name, label: label(name), ...extra, get: read, set: (event, value) => write(event, value) });
 
 // Stored as 0..1, shown as a percentage.
@@ -313,7 +315,7 @@ const waveFields = (): Array<PlanFieldConfig<AddWave>> => [
 	...timeFields<'spawn', AddWave>('spawn', { at: 'spawn', jitter: 'spawn_jitter' }, { section: 'timing' }),
 	seconds('lifetime', ...prop<AddWave>('lifetime'), { tooltip: tooltip('lifetime'), section: 'timing' }),
 	plain('walk_in', ...prop<AddWave>('walkIn'), { float: true, tooltip: tooltip('walk_in'), section: 'timing' }),
-	plain('stands_at', ...prop<AddWave>('standsAt'), { float: true, tooltip: tooltip('stands_at'), section: 'timing' }),
+	plain('stands_at', ...prop<AddWave>('standsAt'), { float: true, blankAtZero: true, tooltip: tooltip('stands_at'), section: 'timing' }),
 	...repeatFields<AddWave>({ section: 'repeat' }),
 	percent('execute_20', ...prop<AddWave>('executeProportion20'), { tooltip: tooltip('execute_20'), section: 'execute' }),
 	percent('execute_35', ...prop<AddWave>('executeProportion35'), { tooltip: tooltip('execute_35'), section: 'execute' }),
