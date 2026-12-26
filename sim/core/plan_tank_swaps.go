@@ -132,6 +132,23 @@ func (plan *encounterPlan) tankSwapVictim(target *Unit) (*Unit, bool) {
 	return state.swapTanks[0], true
 }
 
+// Whom the unit's auto attacks go to: its target, or for an enemy the tank a swap has it on, nil for one the sim does not
+// model, whom it reaches from anywhere.
+func (unit *Unit) swingsAt() *Unit {
+	if unit.Type == EnemyUnit {
+		if victim, swapped := unit.Env.Encounter.plan.tankSwapVictim(unit); swapped {
+			return victim
+		}
+	}
+	return unit.CurrentTarget
+}
+
+// Opens or closes a window on the swap's target, whose other tank may stand in its reach where the first does not.
+func (swap *planTankSwap) addWindows(sim *Simulation, windows int) {
+	sim.trackRanges(func() { sim.Encounter.plan.targets[swap.target.Index].swapWindows += windows })
+	sim.scheduleRangeEdge()
+}
+
 // Whether the target swings with no target of its own: its tank is outside the sim and a swap brings it onto a tank
 // inside it, so its swing runs from the pull and a window's first swing lands on the running timer.
 func (plan *encounterPlan) swingsUntanked(target *Unit) bool {
@@ -180,7 +197,7 @@ func (swap *planTankSwap) start(sim *Simulation) {
 		swap.endAction.NextActionAt = end
 		sim.AddPendingAction(&swap.endAction)
 	}
-	sim.Encounter.plan.targets[swap.target.Index].swapWindows++
+	swap.addWindows(sim, 1)
 	if sim.Log != nil {
 		swap.target.Log(sim, "Encounter plan: tank swap %s starts.", swap.name())
 	}
@@ -193,7 +210,7 @@ func (swap *planTankSwap) end(sim *Simulation) {
 		swap.endAction.NextActionAt = swap.ends[swap.nextEnd]
 		sim.AddPendingAction(&swap.endAction)
 	}
-	sim.Encounter.plan.targets[swap.target.Index].swapWindows--
+	swap.addWindows(sim, -1)
 	if sim.Log != nil {
 		swap.target.Log(sim, "Encounter plan: tank swap %s ends.", swap.name())
 	}

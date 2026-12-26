@@ -181,7 +181,7 @@ func (sim *Simulation) scheduleRangeEdge() {
 	sim.rangeEdge.Cancel(sim)
 	next := NeverExpires
 	for _, unit := range sim.AllUnits {
-		target := unit.CurrentTarget
+		target := unit.swingsAt()
 		if target == nil || target.Type == unit.Type || !unit.IsEnabled() || unit.movementAction == nil && target.movementAction == nil {
 			continue
 		}

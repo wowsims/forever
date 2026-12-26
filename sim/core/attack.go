@@ -858,7 +858,7 @@ func (wa *WeaponAttack) IsInRange() bool {
 	if wa.unit == nil || wa.MinRange == 0 && maxRange == 0 {
 		return true // A unit without auto attacks has none on its attacks, though a druid's hold a weapon.
 	}
-	distance := wa.unit.DistanceTo(wa.unit.CurrentTarget)
+	distance := wa.unit.DistanceTo(wa.unit.swingsAt())
 	return (wa.MinRange == 0. || wa.MinRange <= distance) && (maxRange == 0. || maxRange >= distance)
 }
 

@@ -234,6 +234,51 @@ func TestPlanTankSwapHoldsThroughADowntime(t *testing.T) {
 	})
 }
 
+// A window sends a boss who swings once a second from one tank of the sim to the other. He swings at the one whose turn it is
+// while that one is in his reach, wherever the other stands.
+func TestPlanTankSwapReadsTheReachOfTheTankWhoseTurnItIs(t *testing.T) {
+	for _, tc := range []struct {
+		first, second float64     // The tanks' yards from the boss.
+		walksIn       bool        // Whether the second tank runs in as the window opens, for 5 s until the boss reaches him.
+		want          [3][2]int32 // Swings on each in the 10 s before the window, in its 14 s and in the 10 s after it.
+	}{
+		{4.5, 4.5, false, [3][2]int32{{10, 0}, {0, 14}, {10, 0}}},
+		{4.5, 40, false, [3][2]int32{{10, 0}, {0, 0}, {10, 0}}},
+		{40, 4.5, false, [3][2]int32{{0, 0}, {0, 14}, {0, 0}}},
+		{4.5, 40, true, [3][2]int32{{10, 0}, {0, 9}, {10, 0}}},
+	} {
+		request := placementRequest(tc.first, 30)
+		boss, first := request.Encounter.Targets[0], request.Raid.Parties[0].Players[0]
+		boss.SwingSpeed, boss.MinBaseDamage, boss.SecondTankIndex = 1, 100, -1
+		request.Raid.Parties[0].Players = append(request.Raid.Parties[0].Players, &proto.Player{
+			Name: "Second", Class: first.Class, Race: first.Race, Spec: first.Spec, Buffs: &proto.IndividualBuffs{},
+			Equipment: &proto.EquipmentSpec{}, Rotation: &proto.APLRotation{Type: proto.APLRotation_TypeAPL}, DistanceFromTarget: tc.second,
+		})
+		request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player}, {Type: proto.UnitReference_Player, Index: 1}}
+		request.Encounter.Plan = &proto.EncounterPlan{TankSwaps: []*proto.PlanTankSwap{testTankSwap(0.21, 0.3505, nil)}} // Off his swings, which start anew with it.
+		sim, _ := setupPlanSim(request, nil)
+
+		tanks, swing := sim.Raid.AllPlayerUnits, sim.Encounter.AllTargets[0].AutoAttacks.MHAuto()
+		var before [2]int32
+		runLifecycleUntil(sim, planAt(0.11))
+		for span, until := range []float64{0.21, 0.3505, 0.45} {
+			for i, tank := range tanks {
+				before[i] = swing.SpellMetrics[tank.UnitIndex].Casts
+			}
+			if span == 1 && tc.walksIn {
+				tanks[1].MoveTo(&sim.Encounter.AllTargets[0].Unit, 4.5, sim)
+			}
+			runLifecycleUntil(sim, planAt(until)-time.Millisecond)
+			for i, tank := range tanks {
+				got, want := swing.SpellMetrics[tank.UnitIndex].Casts-before[i], tc.want[span][i]
+				if got < want-1 || got > want+1 || want == 0 && got != 0 {
+					t.Errorf("tanks at %v and %v yd, walking in %t, span %d: %d swings on tank %d, want %d", tc.first, tc.second, tc.walksIn, span, got, i+1, want)
+				}
+			}
+		}
+	}
+}
+
 // A window still open at the fight's end is gone by the next iteration, which plays out as the first did.
 func TestPlanTankSwapStartsEachIterationClean(t *testing.T) {
 	window := []planSpan{{planAt(0.9), planTestDuration}}
