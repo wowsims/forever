@@ -46,7 +46,6 @@ func (druid *Druid) registerHurricaneRank(rank, tickRank *spelldata.Spell) *Drui
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		land(sim, target)
 		spell.AOEDot().Apply(sim)
-		tickSpell.LayArea()
 	}
 
 	spell := druid.RegisterSpell(config)

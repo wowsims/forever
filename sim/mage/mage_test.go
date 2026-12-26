@@ -732,28 +732,18 @@ func newRevelationMage(t *testing.T, talents string, targets int) (*core.Simulat
 	return sim, mage, buff
 }
 
-// Flamestrike (10216) and Blizzard (10187) stay on the boss 30 yd away once the mage has walked to the add at 10 yd.
-func TestGroundEffectsStayWhereTheyLanded(t *testing.T) {
-	for _, tc := range []struct {
-		cast core.ActionID
-		tick func(*Mage) *core.Spell
-	}{
-		{core.ActionID{SpellID: 10216}, func(mage *Mage) *core.Spell { return flamestrikeTick(t, mage) }},
-		{core.ActionID{SpellID: 10187}, func(mage *Mage) *core.Spell {
-			return mage.GetSpell(core.ActionID{SpellID: spellData.BlizzardTriggered.Highest().ID})
-		}},
-	} {
-		sim, mage := newMageSimAgainst(FrostTalents, encounterAt(0, 30, 10))
-		targets := sim.Encounter.AllTargetUnits
-		mage.DistanceFromTarget = 30
-		mage.GetSpell(tc.cast).SkipCastAndApplyEffects(sim, targets[0])
-		mage.DistanceFromTarget = 10
-		stepFor(sim, 9*time.Second)
-		tick := tc.tick(mage)
-		for i, want := range []bool{true, true, false} {
-			if hit := tick.SpellMetrics[targets[i].UnitIndex].TotalDamage > 0; hit != want {
-				t.Errorf("%s: ticks hit target %d %t, want %t", tc.cast, i, hit, want)
-			}
+// Flamestrike (10216) stays on the boss 30 yd away once the mage has walked to the add at 10 yd.
+func TestFlamestrikeStaysWhereItLanded(t *testing.T) {
+	sim, mage := newMageSimAgainst(FrostTalents, encounterAt(0, 30, 10))
+	targets := sim.Encounter.AllTargetUnits
+	mage.DistanceFromTarget = 30
+	mage.GetSpell(core.ActionID{SpellID: 10216}).SkipCastAndApplyEffects(sim, targets[0])
+	mage.DistanceFromTarget = 10
+	stepFor(sim, 9*time.Second)
+	tick := flamestrikeTick(t, mage)
+	for i, want := range []bool{true, true, false} {
+		if hit := tick.SpellMetrics[targets[i].UnitIndex].TotalDamage > 0; hit != want {
+			t.Errorf("the burn hits target %d: %t, want %t", i, hit, want)
 		}
 	}
 }

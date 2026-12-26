@@ -243,14 +243,6 @@ func TestDreamstateSharesAGiftedInnervate(t *testing.T) {
 
 func balanceDruid(t *testing.T, talents string, gift bool, incoming int32, targets int) (*core.Simulation, *core.Character) {
 	t.Helper()
-	encounter := core.MakeSingleTargetEncounter(0)
-	for len(encounter.Targets) < targets {
-		encounter.Targets = append(encounter.Targets, core.NewDefaultTarget())
-	}
-	return balanceDruidAgainst(talents, gift, incoming, encounter)
-}
-
-func balanceDruidAgainst(talents string, gift bool, incoming int32, encounter *proto.Encounter) (*core.Simulation, *core.Character) {
 	target := &proto.UnitReference{}
 	if gift {
 		target = &proto.UnitReference{Type: proto.UnitReference_Player, Index: 1}
@@ -271,6 +263,10 @@ func balanceDruidAgainst(talents string, gift bool, incoming int32, encounter *p
 	})
 	raid := core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{})
 	raid.TargetDummies = 1
+	encounter := core.MakeSingleTargetEncounter(0)
+	for len(encounter.Targets) < targets {
+		encounter.Targets = append(encounter.Targets, core.NewDefaultTarget())
+	}
 	sim := core.NewSim(&proto.RaidSimRequest{
 		Raid:       raid,
 		Encounter:  encounter,
@@ -626,27 +622,5 @@ func TestHurricaneRankTicksItsOwnRank(t *testing.T) {
 	}
 	if got := casts(topTick); got != 0 {
 		t.Errorf("Hurricane rank 1's channel cast %d ticks of the top rank, want none", got)
-	}
-}
-
-// Hurricane stays on the boss 30 yd away once the druid has walked to the add at 10 yd.
-func TestHurricaneStaysWhereItWasCast(t *testing.T) {
-	encounter := core.MakeSingleTargetEncounter(0)
-	for _, yards := range []float64{30, 10} {
-		target := core.FreshDefaultTargetConfig()
-		target.StandsAt = yards
-		encounter.Targets = append(encounter.Targets, target)
-	}
-	sim, _ := balanceDruidAgainst(DefaultTalents, false, 0, encounter)
-	druid := sim.Raid.Parties[0].Players[0].(*BalanceDruid)
-	targets := sim.Encounter.AllTargetUnits
-	druid.DistanceFromTarget = 30
-	druid.Hurricane.SkipCastAndApplyEffects(sim, targets[0])
-	druid.DistanceFromTarget = 10
-	stepUntil(sim, sim.CurrentTime+12*time.Second)
-	for i, want := range []bool{true, true, false} {
-		if hit := druid.Hurricane.RelatedDotSpell.SpellMetrics[targets[i].UnitIndex].TotalDamage > 0; hit != want {
-			t.Errorf("the ticks hit target %d: %t, want %t", i, hit, want)
-		}
 	}
 }

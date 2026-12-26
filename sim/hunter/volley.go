@@ -55,7 +55,6 @@ func (hunter *Hunter) registerVolleyRank(volleyRank *spelldata.Spell) {
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 		channel := spell.AOEDot()
 		channel.Apply(sim)
-		wave.LayArea()
 		hunter.AutoAttacks.DelayRangedUntil(sim, sim.CurrentTime+channel.Duration)
 		mhAt, ohAt = hunter.AutoAttacks.SwingAt()
 		hunter.AutoAttacks.PauseMeleeBy(sim, channel.Duration)
