@@ -49,6 +49,12 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   `InstantResetsCombatTimers` in `sim/core/spelldata/attributes.go` set the two flags `cast.go` reads. The main hand
   waits a full swing, the off hand half of one. A hand-built `SpellConfig` restarts it on a hardcast and never on an
   instant, unless it sets the flags itself.
+- **A walking unit starts no hardcast and no channel, and only instants go off** (`needsStandingStill` in
+  `sim/core/spell.go`). The rotation goes on to its other lines and looks every reaction time, so the cast starts
+  within one of the walk's end. A plan's move waits for a running hardcast and ends a running channel with no further
+  tick (`registerMovementAction` in `sim/core/movement.go`). The rotation's Move and Move Duration wait for both. A
+  channel whose `ChannelInterrupt` leaves out moving starts and goes on during a walk (`ChannelsWhileMoving` in
+  `sim/core/spelldata/attributes.go`).
 
 ## What a cast uses
 
@@ -204,7 +210,6 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       cast on. So pass the tick's target on to `Cast`.
     - If an area on the ground stays where it was put, call `spell.LayArea()` when it goes down, as Consecration, the
       traps, the fire totems, Flamestrike and the ground channels do. It lasts until the next one or the iteration's end.
-      A ground channel needs it too, since the sim lets one start on a walk that then goes on.
     - Set `config.Area` by hand where the spell cannot tell. An area on `TARGET_DEST_DEST` reads as around the target, so
       Consecration's tick and Fire Nova's hit set the caster. Explosive Trap's hit names an entry list, and the clouds of
       Caustic Smog Potion and Chained Essence of Eranikus state no area.

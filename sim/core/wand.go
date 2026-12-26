@@ -65,13 +65,6 @@ func (unit *Unit) EnableWand(shoot *Spell, swingSpeed func() time.Duration, shot
 			unit.WaitUntil(sim, unit.GCD.ReadyAt())
 		}
 	})
-
-	// Starting to move ends wanding, with no shot.
-	unit.RegisterMovementCallback(func(sim *Simulation, _ float64, kind MovementUpdateType) {
-		if kind == MovementStart && wand.wanding() {
-			unit.ChanneledDot.Deactivate(sim)
-		}
-	})
 }
 
 // Starts wanding at target. The first shot comes after the wind-up, and one wand speed after the timer

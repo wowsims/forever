@@ -425,7 +425,7 @@ func (unit *Unit) RegisterSpell(config SpellConfig) *Spell {
 
 	if spell.DefaultCast == emptyCast {
 		if config.ExtraCastCondition == nil && config.Cast.CD.Timer == nil && config.Cast.SharedCD.Timer == nil && !spell.hasCastRequirement &&
-			!spell.Flags.Matches(SpellFlagInstantResetsSwing) {
+			!spell.Flags.Matches(SpellFlagInstantResetsSwing|SpellFlagChanneled) {
 			spell.castFn = spell.makeCastFuncAutosOrProcs()
 		} else {
 			spell.castFn = spell.makeCastFuncSimple()
@@ -862,12 +862,17 @@ func (spell *Spell) CanCast(sim *Simulation, target *Unit) bool {
 }
 
 // The checks casting and queueing share besides their timer checks. They change no state, so they may run
-// after them. While moving only instant casts are possible.
+// after them.
 func (spell *Spell) canStart(sim *Simulation, target *Unit) bool {
 	return spell != nil && spell.CanCompleteCast(sim, target, false) &&
 		!spell.Flags.Matches(SpellFlagSwapped) &&
-		(spell.Flags&SpellFlagCanCastWhileMoving != 0 || spell.DefaultCast.CastTime == 0 || !spell.Unit.Moving) &&
+		!(spell.Unit.Moving && spell.needsStandingStill(spell.DefaultCast.CastTime)) &&
 		(spell.MaxCharges == 0 || spell.charges > 0)
+}
+
+// A hardcast and a channel need the caster standing still. An instant goes off during a walk.
+func (spell *Spell) needsStandingStill(castTime time.Duration) bool {
+	return (castTime > 0 || spell.Flags.Matches(SpellFlagChanneled)) && !spell.Flags.Matches(SpellFlagCanCastWhileMoving)
 }
 
 // The cost check runs after the other checks of its caller. A mana cost failure on a spell castable now

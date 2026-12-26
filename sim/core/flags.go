@@ -216,7 +216,7 @@ const (
 	SpellFlagConjured                                       // Indicates this spell is a conjured item spell.
 	SpellFlagExplosive                                      // Indicates this spell is an engineering explosive.
 	SpellFlagNoSpellMods                                    // Indicates that no spell mods should be applied to this spell
-	SpellFlagCanCastWhileMoving                             // Allows the cast to be casted while moving
+	SpellFlagCanCastWhileMoving                             // The hardcast or channel starts during a walk, and a walk does not end the channel
 	SpellFlagPassiveSpell                                   // Indicates this spell is applied/cast as a result of another spell
 	SpellFlagSuppressWeaponProcs                            // The Suppress Weapon Procs attribute (Attributes[4] 0x800000): weapon procs, and auras marked "aura is weapon proc", ignore this spell's hits.
 	SpellFlagSuppressCasterProcs                            // The Suppress Caster Procs attribute (Attributes[3] 0x10000): no ProcTrigger on the caster hears the spell's cast completing, ticks, heals or hits (EV-0165), which still land in full. No listener the sim builds can proc from suppressed spells (Attributes[7], [12]), so those attributes are not read.

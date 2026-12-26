@@ -150,6 +150,11 @@ func (unit *Unit) UpdatePosition(sim *Simulation, isFinal bool) {
 	}
 }
 
+// Whether the unit runs a channel that starting to walk ends.
+func (unit *Unit) walkEndsChannel() bool {
+	return unit.ChanneledDot != nil && unit.ChanneledDot.Spell.needsStandingStill(0)
+}
+
 // Ends the walk under way where the unit is now.
 func (unit *Unit) StopMoving(sim *Simulation) {
 	if !unit.Moving {
@@ -216,6 +221,11 @@ func registerMovementAction(unit *Unit, sim *Simulation, speed float64, endTime 
 	// The results page's movement view draws each walk from this line and the stop that ends it.
 	if sim.Log != nil {
 		unit.Log(sim, "Walking from %.2f to %.2f yards over %.3fs", movementAction.srcPosition, movementAction.srcPosition+moveDistance, (endTime - sim.CurrentTime).Seconds())
+	}
+	if unit.walkEndsChannel() {
+		channel := unit.ChanneledDot
+		channel.stopTicking(sim)
+		channel.Deactivate(sim)
 	}
 	unit.OnMovement(sim, unit.DistanceFromTarget, MovementStart)
 	unit.movementAction = &movementAction

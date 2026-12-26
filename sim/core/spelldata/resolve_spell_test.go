@@ -206,6 +206,27 @@ func TestSwingResetFlags(t *testing.T) {
 	}
 }
 
+// A channel goes on during a walk only when its interrupt flags leave moving out.
+func TestChannelsWhileMovingFlag(t *testing.T) {
+	channeled := [17]uint32{dbcenums.ATTR_INDEX_EX_1: dbcenums.ATTR_EX_1_IS_CHANNELLED}
+	damage, moving := dbcenums.CHANNEL_INTERRUPT_FLAG_DAMAGE_CHANNEL_DURATION, dbcenums.CHANNEL_INTERRUPT_FLAG_MOVING
+	for _, c := range []struct {
+		name string
+		row  Spell
+		want bool
+	}{
+		{"a channel that moving ends", Spell{Attr: channeled, ChannelInterrupt: [2]uint32{damage | moving}}, false},
+		{"a channel that only damage shortens", Spell{Attr: channeled, ChannelInterrupt: [2]uint32{damage}}, true},
+		{"a hardcast", Spell{CastTimeMs: 1500}, false},
+	} {
+		c.row.ID, c.row.Name = 1, c.name
+		withRows(t, []Spell{c.row})
+		if got := SpellConfig(testUnit(), Find(1)).Flags.Matches(core.SpellFlagCanCastWhileMoving); got != c.want {
+			t.Errorf("%s: can be cast while moving %t, want %t", c.name, got, c.want)
+		}
+	}
+}
+
 // A rank the game files do not state answers 0, which is what the APL UI reads as "no ranks".
 func TestSpellConfigRank(t *testing.T) {
 	withRows(t, resolverRows())

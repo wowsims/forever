@@ -400,6 +400,9 @@ func rowFlags(s *Spell) core.SpellFlag {
 	if s.IsChanneled() {
 		flags |= core.SpellFlagChanneled
 	}
+	if s.ChannelsWhileMoving() {
+		flags |= core.SpellFlagCanCastWhileMoving
+	}
 	if s.actsItself() {
 		if s.SuppressesWeaponProcs() {
 			flags |= core.SpellFlagSuppressWeaponProcs

@@ -42,7 +42,8 @@ func (plan *encounterPlan) registerMoves(env *Environment) {
 }
 
 // Schedules the iteration's moves: each one a timed walk of the sim's player, yards over its run speed or the
-// move's seconds when yards is 0, that waits for a running hardcast and for a walk to another range.
+// move's seconds when yards is 0, that waits for a running hardcast and for a walk to another range, and ends a
+// running channel.
 func (plan *encounterPlan) scheduleMoves(sim *Simulation) {
 	clear(plan.walkEnds)
 	for _, move := range plan.moves {
