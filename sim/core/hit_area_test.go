@@ -349,6 +349,27 @@ func TestAreaHitsLeaveOutTheAddsWalkingIn(t *testing.T) {
 	}
 }
 
+// With a plan, an area around the caster cast before the pull reaches the boss as one around the boss does. Damage before
+// the pull counts in no metric.
+func TestAreaHitBeforeThePullWithAPlan(t *testing.T) {
+	for _, centre := range []HitCentre{HitAroundCaster, HitAroundTarget} {
+		var spell *Spell
+		var reached []*Unit
+		sim, _ := setupPlanSim(walkInRequest(2), func(char *Character) {
+			spell = registerAreaHit(char, 910301, HitArea{Centre: centre, Radius: 8}, 0)
+			char.RegisterPrepullAction(-time.Second, func(sim *Simulation) {
+				spell.SkipCastAndApplyEffects(sim, char.CurrentTarget)
+				reached = slices.Clone(spell.ReachedTargets(sim))
+			})
+		})
+		spell.finalize()
+		runLifecycleUntil(sim, 0)
+		if boss := sim.Encounter.AllTargetUnits[0]; !slices.Equal(reached, []*Unit{boss}) {
+			t.Errorf("centre %v: reached %d enemies, want the boss alone", centre, len(reached))
+		}
+	}
+}
+
 // A ground effect of 7 ticks, a second apart, reaches an add from its arrival. Placed on an add, it hits the boss from the
 // add's arrival or death on, and an add spawned in the dead one's slot is one walking in as any other.
 func TestGroundEffectTicksWhileAddsWalkInAndDie(t *testing.T) {

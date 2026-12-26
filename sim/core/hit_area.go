@@ -158,7 +158,7 @@ func (spell *Spell) yardsFrom(centre areaCentre, enemy *Unit) float64 {
 // Whether the enemy walks in with the centre, as the adds of one spawn of a wave do, or both have arrived. A dead add, a
 // unit that is no enemy and none at all count as arrived.
 func (enemy *Unit) arrivesWith(sim *Simulation, centre areaCentre) bool {
-	if centre.arrives <= sim.CurrentTime || !centre.unit.IsEnabled() {
+	if centre.unit == nil || centre.arrives <= sim.CurrentTime || !centre.unit.IsEnabled() {
 		centre.arrives = 0
 	}
 	arrivesAt := enemy.meleeReachAt(sim)
