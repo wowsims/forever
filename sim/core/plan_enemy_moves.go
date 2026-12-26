@@ -104,7 +104,6 @@ func (plan *encounterPlan) walkEnemy(sim *Simulation, move *planEnemyMove, targe
 	if !target.IsEnabled() {
 		return
 	}
-	target.awaitsRunIn = false
 	target.walkTo(sim, target.moveSpot(sim, move.config.Yards), DurationFromSeconds(max(move.config.Seconds, 0)))
 }
 

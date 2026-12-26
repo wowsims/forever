@@ -25,6 +25,7 @@ func NewTargetDummy(dummyIndex int, party *Party, partyIndex int) *TargetDummy {
 
 				StatDependencyManager: stats.NewStatDependencyManager(),
 				ReactionTime:          NeverExpires,
+				standsNowhere:         true,
 			},
 			Name:       name,
 			Party:      party,

@@ -56,69 +56,63 @@ func TestAnEnemyStandsItsYardsToThePlayersSide(t *testing.T) {
 	}
 }
 
-// The enemies there from the pull stand beside the boss until the run-in ends, then at the player's side where he stands.
-func TestEnemiesArePlacedWhereTheRunInEnds(t *testing.T) {
-	pacing := make([]*proto.APLAction, 0, 40)
-	for range 20 {
-		pacing = append(pacing, aplMove("20"), aplMove("25"))
+// The enemies there from the pull stand, before the first prepull cast on, to the side of the place the player's rotation
+// takes him to: after his prepull walks, the nearest range he walks to, if that is nearer than he stands.
+func TestEnemiesStandWhereTheRunInWillEnd(t *testing.T) {
+	weaves := func(on string) *proto.APLRotation {
+		weave := &proto.APLListItem{Action: &proto.APLAction{Condition: constValue(on), Action: &proto.APLAction_GroupReference{GroupReference: &proto.APLActionGroupReference{GroupName: "weave"}}}}
+		return &proto.APLRotation{
+			Type:         proto.APLRotation_TypeAPL,
+			PriorityList: append(aplItems(aplMove("13.19")), weave),
+			Groups:       []*proto.APLGroup{{Name: "weave", Actions: aplItems(aplMove("4.99"))}},
+		}
 	}
-	pacing = append(pacing, aplMove("5"))
+	prepull := func(rotation *proto.APLRotation, at, yards string) *proto.APLRotation {
+		rotation.PrepullActions = append(rotation.PrepullActions, &proto.APLPrepullAction{Action: aplMove(yards), DoAtValue: constValue(at)})
+		return rotation
+	}
 	for _, tc := range []struct {
 		name     string
 		start    float64
 		rotation *proto.APLRotation
-		before   time.Duration // The enemy still stands beside the boss then.
-		after    time.Duration
-		at       float64 // The player's yards from the boss as the enemy is placed.
+		at       float64 // The player's yards from the boss when the run-in is over.
 	}{
-		{"no walk in the rotation", 28, walkingRotation(), 0, time.Millisecond, 28},
-		{"in melee range from the start", 5, walkingRotation(aplWait("3s"), aplMove("25")), 0, time.Millisecond, 5},
-		{"a run into melee", 25, walkingRotation(aplMove("5")), 2800 * time.Millisecond, 3 * time.Second, 5},
-		{"stops on the way into melee", 25, walkingRotation(aplWait("1.3s"), aplMove("15"), aplWait("2.8s"), aplMove("5")), 5400 * time.Millisecond, 5800 * time.Millisecond, 5},
-		{"a spot at range", 25, walkingRotation(aplWait("1.3s"), aplMove("13.19")), 2900 * time.Millisecond, 3100 * time.Millisecond, 13.19},
-		{"a long stop on the way to a spot at range", 25, walkingRotation(aplMove("20"), aplWait("6s"), aplMove("13.19")), 6900 * time.Millisecond, 7100 * time.Millisecond, 13.19},
-		{"closer than the walk leads", 20, walkingRotation(aplWait("60s"), aplMove("28")), 1900 * time.Millisecond, 2100 * time.Millisecond, 20},
-		{"a walk that never starts", 25, walkingRotation(aplWait("60s"), aplMove("5")), 9900 * time.Millisecond, 10100 * time.Millisecond, 25},
+		{"no walk in the rotation", 28, walkingRotation(), 28},
+		{"a walk into melee", 25, walkingRotation(aplWait("3s"), aplMove("5")), 5},
+		{"the nearest of two walks", 25, walkingRotation(aplMove("13.19"), aplMove("4.99"), aplMove("13.19")), 4.99},
+		{"closer than the walk leads", 12, walkingRotation(aplMove("28")), 12},
+		{"out before the pull, in after it", 12, prepull(walkingRotation(aplMove("13.19")), "-19s", "25"), 13.19},
+		{"the last of two walks before the pull", 12, prepull(prepull(walkingRotation(), "-5s", "20"), "-19s", "25"), 20},
+		{"a walk in a group that is on", 25, weaves("true"), 4.99},
+		{"a walk in a group that is off", 25, weaves("false"), 13.19},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			request := placementRequest(tc.start, 30)
+			request := placementRequest(tc.start, 30, 0)
 			request.Raid.Parties[0].Players[0].Rotation = tc.rotation
-			sim, _ := setupPlanSim(request, nil)
-			for range 2 { // The second iteration places it anew.
-				enemy := &sim.Encounter.AllTargets[1].Unit
-				if tc.before > 0 {
-					runLifecycleUntil(sim, tc.before)
-					if enemy.at != (Spot{}) {
-						t.Errorf("at %v: the enemy stands at %v, want it beside the boss", tc.before, enemy.at)
+			var beforePull []Spot
+			sim, _ := setupPlanSim(request, func(char *Character) {
+				char.RegisterPrepullAction(-30*time.Second, func(sim *Simulation) { beforePull = append(beforePull, sim.Encounter.AllTargetUnits[1].at) })
+			})
+			for range 2 {
+				runLifecycleUntil(sim, 40*time.Second)
+				for i, want := range []Spot{{}, {X: tc.at, Y: 30}, {}} {
+					if got := sim.Encounter.AllTargetUnits[i].at; got != want {
+						t.Errorf("target %d stands at %v, want %v", i, got, want)
 					}
-				}
-				runLifecycleUntil(sim, tc.after)
-				if want := (Spot{X: tc.at, Y: 30}); enemy.at != want {
-					t.Errorf("at %v: the enemy stands at %v, want %v", tc.after, enemy.at, want)
 				}
 				sim.Cleanup()
 				sim.Reset()
 				sim.PrePull()
 			}
+			if want := (Spot{X: tc.at, Y: 30}); len(beforePull) < 2 || beforePull[0] != want || beforePull[1] != want {
+				t.Errorf("before the pull the enemy stands at %v, want %v", beforePull, want)
+			}
 		})
 	}
-
-	t.Run("a player who never arrives", func(t *testing.T) {
-		request := placementRequest(25, 30)
-		request.Raid.Parties[0].Players[0].Rotation = walkingRotation(pacing...)
-		sim, fw := setupPlanSim(request, nil)
-		enemy := &sim.Encounter.AllTargets[1].Unit
-		runLifecycleUntil(sim, 10*time.Second-time.Millisecond)
-		early := enemy.at
-		runLifecycleUntil(sim, 10*time.Second)
-		if early != (Spot{}) || enemy.at.yardsTo(fw.at) != 30 {
-			t.Errorf("the enemy stands at %v before 10 s and %v from the player at 10 s, want it beside the boss and at 30 yd", early, enemy.at.yardsTo(fw.at))
-		}
-	})
 }
 
-// A wave and a target back from its downtime count from the player's spot at that moment. An add there at the pull waits for
-// the run-in, and one with no yards comes in beside the boss.
+// A wave and a target back from its downtime count from the player's spot at that moment. An add that spawns at the pull
+// counts from where the run-in ends, and one with no yards comes in beside the boss.
 func TestEnemiesThatComeInLaterCountFromThePlayersSpotThen(t *testing.T) {
 	early, late := testAddWave(1, 0, 0.9, nil), testAddWave(1, 0.2, 0.7, nil)
 	early.StandsAt, late.StandsAt = 20, 30
@@ -138,7 +132,7 @@ func TestEnemiesThatComeInLaterCountFromThePlayersSpotThen(t *testing.T) {
 			}
 		}
 	}
-	check(0.005, Spot{}, Spot{}, Spot{})
+	check(0.005, Spot{}, Spot{5, 10}, Spot{5, 20})
 	check(0.1, Spot{}, Spot{5, 10}, Spot{5, 20})
 	check(0.6, Spot{}, Spot{15, 10}, Spot{5, 20}, Spot{15, 30}, Spot{})
 }

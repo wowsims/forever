@@ -23,7 +23,7 @@ type Encounter struct {
 	strandedScratch []strandedSwing // The stranded swings being brought back, kept so bringing them back allocates nothing.
 	plan            *encounterPlan
 	spread          bool // Whether enemies can stand apart: some enemy has yards of its own or walks. Until then all stand in one spot.
-	runIn           runIn
+	runInEnds       Spot // Where the first player stands once his rotation has walked him in.
 
 	ExecuteProportion_20 float64
 	ExecuteProportion_35 float64
@@ -134,11 +134,12 @@ func (encounter *Encounter) preferredActiveTarget() *Target {
 }
 
 // The enabled target a raid unit moves to when its target goes: the one with the lowest index in its reach, else the
-// nearest, which a melee unit runs to. An add walking in is out of a melee unit's reach.
+// nearest, which a melee unit runs to. An add walking in is out of a melee unit's reach. While the boss is up, a melee unit
+// takes no other target of the encounter's own (returnStrandedRaid).
 func (encounter *Encounter) nextTargetFor(sim *Simulation, unit *Unit) *Target {
 	var nearest *Target
 	for _, target := range encounter.AllTargets {
-		if !target.IsEnabled() {
+		if !target.IsEnabled() || encounter.spread && unit.meleeOnly() && encounter.AllTargets[0].IsEnabled() && encounter.isLasting(&target.Unit) {
 			continue
 		}
 		walksIn := unit.meleeOnly() && target.meleeReachAt(sim) > 0
@@ -150,6 +151,11 @@ func (encounter *Encounter) nextTargetFor(sim *Simulation, unit *Unit) *Target {
 		}
 	}
 	return nearest
+}
+
+// Whether the enemy is one of the encounter's own targets, which no plan kills, and not the boss.
+func (encounter *Encounter) isLasting(enemy *Unit) bool {
+	return enemy.Index != 0 && (encounter.plan == nil || encounter.plan.targets[enemy.Index].wave == nil)
 }
 
 // Whether the target is near enough for the unit's attacks: melee range for a unit that attacks in melee alone, else its
@@ -248,8 +254,7 @@ type Target struct {
 
 	health healthCurve
 
-	standsAt    float64 // The yards from the first player at which it appears, 0 beside the boss.
-	awaitsRunIn bool    // Whether it stands beside the boss until the run-in ends.
+	standsAt float64 // The yards from the first player at which it appears, 0 beside the boss.
 
 	raidDebuffsLanding PendingAction // Puts the raid's debuffs on at the time ApplyRaidDebuffsAt gave.
 	raidDebuffs        []*Aura       // The target's auras with SourceExternalDebuff, gathered at their first hold or landing.
@@ -324,7 +329,6 @@ func NewTarget(options *proto.Target, targetIndex int32) *Target {
 
 func (target *Target) Reset(sim *Simulation) {
 	target.Unit.reset(sim, nil)
-	target.awaitsRunIn = target.standsAt > 0
 	target.aurasReset = true
 	target.CurrentTarget = target.defaultTarget
 
@@ -361,6 +365,13 @@ func (target *Target) Enable(sim *Simulation) {
 		target.enabled = true
 		sim.Encounter.addActiveTarget(target)
 		sim.Encounter.returnStrandedRaid(sim)
+		if sim.Encounter.spread {
+			for _, unit := range sim.Raid.AllUnits {
+				if unit.CurrentTarget == &target.Unit { // One who stayed on it while it was away.
+					unit.startChase(sim)
+				}
+			}
+		}
 	}
 }
 
@@ -440,6 +451,7 @@ func (encounter *Encounter) moveRaidOffTarget(sim *Simulation, target *Target) {
 		}
 		if next := encounter.nextTargetFor(sim, unit); next != nil {
 			unit.SetCurrentTarget(sim, &next.Unit)
+			unit.sentOff = true
 			wakeRotation(sim, unit)
 			continue
 		}
@@ -465,7 +477,9 @@ func (encounter *Encounter) moveRaidOffDisabledTargets(sim *Simulation) {
 // Brings back the raid units a disabled target stranded once a target is active again: a unit on a
 // disabled enemy moves to its next active target (nextTargetFor), the auto attacks moveRaidOffTarget stopped start
 // again, and each of these units looks at its rotation again. A unit that also attacks at range does not run after a
-// target, so it leaves one out of its reach once another is up that is in it. A melee unit finishes a far one.
+// target, so it leaves one out of its reach once another is up that is in it. A melee unit whose last target went away goes
+// back to the boss once he is up. It finishes a wave's add first, while a target of the encounter's own can live as long as
+// the fight. A switch of its rotation's own stands.
 func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
 	// A rotation woken here may record fresh swings or run this again, so the swings move into the scratch
 	// slice, which this call holds until it is done, and a nested call works on its own copy.
@@ -478,12 +492,17 @@ func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
 			continue
 		}
 		tooFar := encounter.spread && current.IsEnabled() && !unit.meleeOnly() && !unit.inReach(current)
-		if current.IsEnabled() && !tooFar {
+		boss := encounter.AllTargets[0]
+		goesBack := encounter.spread && unit.sentOff && unit.meleeOnly() && boss.IsEnabled() && encounter.isLasting(current)
+		if current.IsEnabled() && !tooFar && !goesBack {
 			continue
 		}
 		next := &encounter.nextTargetFor(sim, unit).Unit
 		if tooFar && !unit.inReach(next) {
 			continue
+		}
+		if goesBack {
+			next = &boss.Unit
 		}
 		unit.SetCurrentTarget(sim, next)
 		if !slices.ContainsFunc(swings, func(swing strandedSwing) bool { return swing.unit == unit }) {

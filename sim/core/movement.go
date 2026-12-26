@@ -76,10 +76,10 @@ func (unit *Unit) spotOf(target *Unit) Spot {
 }
 
 // A raid unit's yards to a friend are its own to the enemy it is on, or to where the boss starts without one. An enemy
-// reaches its tank from anywhere until the encounter spreads the enemies.
+// reaches its tank from anywhere until the encounter spreads the enemies, and a target dummy even then.
 func (unit *Unit) spotOfFriend(target *Unit) Spot {
 	if unit.Type == EnemyUnit {
-		if target != nil && unit.Env.Encounter.spread {
+		if target != nil && !target.standsNowhere && unit.Env.Encounter.spread {
 			return target.at
 		}
 		return unit.at

@@ -150,7 +150,6 @@ func (env *Environment) initialize(raidProto *proto.Raid) *proto.RaidStats {
 		}
 	}
 	env.Encounter.plan.registerLanes(env)
-	env.Encounter.registerRunIn(env)
 
 	env.State = Initialized
 	return raidStats
@@ -328,9 +327,9 @@ func (env *Environment) reset(sim *Simulation) {
 		target.Reset(sim)
 	}
 	env.Encounter.plan.reset(sim)
-	env.Encounter.runIn.underWay = false
 
 	env.Raid.reset(sim)
+	env.Encounter.placeAtPull(sim)
 }
 
 // The maximum possible duration for any iteration.

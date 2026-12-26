@@ -563,7 +563,9 @@ func TestSwipeGainsThreePercentOfAttackPower(t *testing.T) {
 // 20 yd away.
 func TestSwipeReachesPastMeleeReach(t *testing.T) {
 	sim, bear := newBearAgainstTargetsAt(t, "", 0, 9, 3, 8)
-	bear.StandAt(20)
+	bear.StartDistanceFromTarget = 20
+	sim.Cleanup()
+	sim.Reset()
 	sim.PrePull()
 	for sim.CurrentTime < time.Millisecond {
 		sim.Step()

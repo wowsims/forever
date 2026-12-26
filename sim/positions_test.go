@@ -4,9 +4,10 @@ package sim
 
 import (
 	"fmt"
-	"math"
+	"maps"
 	"regexp"
-	"strconv"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/wowsims/forever/sim/core"
@@ -51,7 +52,11 @@ func hunterWith(apl string) *proto.Player {
 }
 
 func arcaneMage() *proto.Player {
-	return presetPlayer(proto.Class_ClassMage, proto.Race_RaceGnome, "mage/dps", "preraid", "arcane", "050205223101311531-5500003-003",
+	return mageWith("preraid", "arcane", "050205223101311531-5500003-003")
+}
+
+func mageWith(gear, apl, talents string) *proto.Player {
+	return presetPlayer(proto.Class_ClassMage, proto.Race_RaceGnome, "mage/dps", gear, apl, talents,
 		&proto.Player_Mage{Mage: &proto.Mage{Options: &proto.Mage_Options{ClassOptions: &proto.MageOptions{}}}}, 28)
 }
 
@@ -69,43 +74,42 @@ func debugLogs(t *testing.T, player *proto.Player, encounter *proto.Encounter) s
 }
 
 // Each preset runs, charges or steps in from its own start, the hunters with stops for Auto Shot. An enemy there from the
-// pull then stands its yards to the side of the place the player fights from.
+// pull stands its yards to the side of the place he gets to from the start, so a typed 5 is in his melee reach there. The
+// weaving hunter opens with Volley on five or more targets, which reaches none that stand 30 yd off.
 func TestPresetsPlaceTheEnemiesWhereTheirRunInEnds(t *testing.T) {
-	placed := regexp.MustCompile(`\[(-?[\d.]+)\] \[Target 2\] Stands at \((-?[\d.]+), (-?[\d.]+)\)`)
+	stands := regexp.MustCompile(`\[(-?[\d.]+)\] \[(Target 2| \(#1\))\] Stands at \((-?[\d.]+), (-?[\d.]+)\)`)
 	for name, tc := range map[string]struct {
-		player     *proto.Player
-		stands     float64 // The player's yards from the boss as the enemy is placed.
-		by         float64 // Seconds after the pull.
-		fightsFrom float64 // Another place the player fights from.
+		player *proto.Player
+		gets   float64 // The player's yards from the boss once his run-in is over.
 	}{
-		"Fury warrior":         {furyWarrior(), 4.5, 1, 4.5},
-		"cat":                  {catDruid(), 5, 3, 5},
-		"bear":                 {bearDruid(), 4, 2, 4},
-		"Retribution paladin":  {retributionPaladin(), 5, 4, 5},
-		"weaving hunter":       {hunterWith("default"), 4.99, 7, 13.19},
-		"clean weaving hunter": {hunterWith("clean_weave"), 4.99, 7, 13.19},
-		"turret hunter":        {hunterWith("turret"), 12, 7, 12},
-		"mage":                 {arcaneMage(), 28, 0, 28},
+		"Fury warrior":         {furyWarrior(), 4.5},
+		"cat":                  {catDruid(), 5},
+		"bear":                 {bearDruid(), 4},
+		"Retribution paladin":  {retributionPaladin(), 5},
+		"weaving hunter":       {hunterWith("default"), 4.99},
+		"clean weaving hunter": {hunterWith("clean_weave"), 4.99},
+		"turret hunter":        {hunterWith("turret"), 12},
+		"mage":                 {arcaneMage(), 28},
+		"mage with a Blink in": {mageWith("preraidFrost", "frost", "203205-5-053500011121331251"), 8},
 	} {
 		for _, typed := range []float64{5, 30} {
 			encounter := core.MakeSingleTargetEncounter(0)
-			side := core.FreshDefaultTargetConfig()
-			side.StandsAt = typed
-			encounter.Targets = append(encounter.Targets, side)
-			stands := placed.FindAllStringSubmatch(debugLogs(t, tc.player, encounter), -1)
-			if len(stands) == 0 {
-				t.Fatalf("%s: the enemy never stands", name)
+			for range 5 {
+				side := core.FreshDefaultTargetConfig()
+				side.StandsAt = typed
+				encounter.Targets = append(encounter.Targets, side)
 			}
-			last := stands[len(stands)-1]
-			var at, x, y float64
-			for i, value := range []*float64{&at, &x, &y} {
-				*value, _ = strconv.ParseFloat(last[i+1], 64)
+			logs := debugLogs(t, tc.player, encounter)
+			got := map[string]bool{}
+			for _, stand := range stands.FindAllStringSubmatch(logs, -1) {
+				got[fmt.Sprintf("%s (%s, %s)", strings.TrimSpace(stand[2]), stand[3], stand[4])] = true
 			}
-			if math.Abs(x-tc.stands) > 0.01 || y != typed || at > tc.by {
-				t.Errorf("%s, an enemy at %v yd: %s, want it at (%v, %v) by %v s", name, typed, last[0], tc.stands, typed, tc.by)
+			enemy, player := fmt.Sprintf("Target 2 (%.2f, %.2f)", tc.gets, typed), fmt.Sprintf("(#1) (%.2f, 0.00)", tc.gets)
+			if !got[enemy] || !got[player] || strings.Count(fmt.Sprint(slices.Collect(maps.Keys(got))), "Target 2") != 1 {
+				t.Errorf("%s, enemies at %v yd: they and the player stand at %v, want %s and %s", name, typed, slices.Sorted(maps.Keys(got)), enemy, player)
 			}
-			if from := math.Hypot(x-tc.fightsFrom, y); typed == 30 && math.Abs(from-typed) > 1.2 {
-				t.Errorf("%s: an enemy at 30 yd is %s from %v yd off the boss", name, fmt.Sprintf("%.1f yd", from), tc.fightsFrom)
+			if typed == 30 && strings.Contains(logs, "[Target 3] {SpellID: 1279715}") {
+				t.Errorf("%s: Volley hits an enemy 30 yd off", name)
 			}
 		}
 	}

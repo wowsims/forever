@@ -737,7 +737,9 @@ func newRevelationMage(t *testing.T, talents string, targets int) (*core.Simulat
 func TestFlamestrikeStaysWhereItLanded(t *testing.T) {
 	sim, mage := newMageSimAgainst(FrostTalents, encounterAt(0, 0, 10))
 	targets := sim.Encounter.AllTargetUnits
-	mage.StandAt(30)
+	mage.StartDistanceFromTarget = 30
+	sim.Cleanup()
+	sim.Reset()
 	sim.PrePull()
 	stepFor(sim, time.Millisecond-sim.CurrentTime)
 	mage.GetSpell(core.ActionID{SpellID: 10216}).SkipCastAndApplyEffects(sim, targets[0])

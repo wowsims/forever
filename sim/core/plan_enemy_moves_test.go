@@ -246,3 +246,35 @@ func TestAChaseAlwaysEnds(t *testing.T) {
 		}
 	}
 }
+
+// The boss walks 15 yd off and goes on swinging at the target dummy that tanks him.
+func TestAWalkingBossKeepsHittingATargetDummy(t *testing.T) {
+	request := placementRequest(5)
+	request.Raid.TargetDummies = 1
+	request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: 1}}
+	request.Encounter.Targets[0].SwingSpeed, request.Encounter.Targets[0].MinBaseDamage = 2, 100
+	request.Encounter.Plan = &proto.EncounterPlan{EnemyMoves: []*proto.PlanEnemyMove{enemyMove(0, 0.1, 20, 0)}}
+	sim, _ := setupPlanSim(request, nil)
+	dummy, swing := sim.Raid.AllPlayerUnits[1], sim.Encounter.AllTargets[0].AutoAttacks.MHAuto()
+	runLifecycleUntil(sim, 15*time.Second)
+	before := swing.SpellMetrics[dummy.UnitIndex].Casts
+	runLifecycleUntil(sim, 25*time.Second)
+	if got := swing.SpellMetrics[dummy.UnitIndex].Casts - before; got != 5 {
+		t.Errorf("a boss with a 2 s swing hits the dummy %d times in 10 s, want 5", got)
+	}
+}
+
+// Two units walk side by side, but for the last bit of their speeds. Neither reaches the other's range on the way, and the sim
+// is not woken for it over and over.
+func TestUnitsWalkingSideBySideCrossNoRange(t *testing.T) {
+	sim, fw := setupPlanSim(placementRequest(4.5, 30), nil)
+	runLifecycleUntil(sim, time.Second)
+	boss := &sim.Encounter.AllTargets[0].Unit
+	for _, bit := range []float64{0, 1e-15, -1e-15, 1e-9} {
+		boss.movementAction = &MovementAction{PendingAction: PendingAction{NextActionAt: time.Minute}, velocity: Spot{X: -8}}
+		fw.movementAction = &MovementAction{PendingAction: PendingAction{NextActionAt: time.Minute}, velocity: Spot{X: -8 + bit}}
+		if at := fw.reaches(sim, boss, MaxMeleeRange); at != NeverExpires {
+			t.Errorf("speeds %v apart: wakes at %v, want never", bit, at)
+		}
+	}
+}
