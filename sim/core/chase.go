@@ -9,10 +9,11 @@ import (
 const chaseYards = MaxMeleeRange - 0.5 // Where Charge stops too.
 
 // Sends the unit after its target if that ends out of its reach. Melee players and melee pets run on their own, at once. The
-// rotation decides for a unit that also attacks at range, and at the pull for everyone on the boss's spot.
+// rotation decides for a unit that also attacks at range, and at the pull for everyone whose target stands on the boss's
+// first spot.
 func (unit *Unit) startChase(sim *Simulation) {
 	target := unit.CurrentTarget
-	unit.chasing = sim.Encounter.spread && unit.meleeOnly() && target != nil && (sim.CurrentTime > 0 || target.headedFor() != Spot{})
+	unit.chasing = sim.Encounter.spread && unit.meleeOnly() && target != nil && (sim.CurrentTime > 0 || target.at != Spot{} || target.movementAction != nil)
 	unit.chase(sim)
 }
 
@@ -32,8 +33,8 @@ func (unit *Unit) chase(sim *Simulation) {
 		return
 	}
 	if unit.at.yardsTo(target.headedFor()) <= MaxMeleeRange {
-		unit.StopMoving(sim) // A run to the target before.
-		unit.chasing = false
+		unit.StopMoving(sim)                        // A run to the target before.
+		unit.chasing = target.movementAction != nil // A walk of his own can still end out of the target's reach.
 		return
 	}
 	if lead := target.movementAction; lead != nil && unit.DistanceTo(target) <= chaseYards+0.25 && lead.velocity.length() <= unit.GetMovementSpeed() {

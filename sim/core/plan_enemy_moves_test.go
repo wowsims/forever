@@ -150,6 +150,29 @@ func TestMeleePlayerFollowsAWalkingBoss(t *testing.T) {
 	}
 }
 
+// An enemy that walks from the pull on is followed as any other: the boss who comes to a player on his way out to meet him, and
+// an add on its way to the boss's place while he is down.
+func TestMeleePlayerFollowsAnEnemyThatWalksFromThePull(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		rotation  *proto.APLRotation
+		downtimes []*proto.PlanDowntime
+		move      *proto.PlanEnemyMove
+	}{
+		{"the boss, who comes near the player's start", walkingRotation(aplMove("4.5")), nil, enemyMove(0, 0, 3, 5)},
+		{"an add, to the boss's place", walkingRotation(), []*proto.PlanDowntime{downtime(0, 0, 0.9, false)}, enemyMove(1, 0, 0, 5)},
+	} {
+		request := placementRequest(25, 30)
+		request.Raid.Parties[0].Players[0].Rotation = tc.rotation
+		request.Encounter.Plan = &proto.EncounterPlan{Downtimes: tc.downtimes, EnemyMoves: []*proto.PlanEnemyMove{tc.move}}
+		sim, fw := setupPlanSim(request, nil)
+		runLifecycleUntil(sim, 10*time.Second)
+		if yards := fw.DistanceTo(fw.CurrentTarget); fw.CurrentTarget.Index != tc.move.Index || yards > MaxMeleeRange {
+			t.Errorf("%s: the player ends %v yd from %s, want him in reach of target %d", tc.name, yards, unitLabel(fw.CurrentTarget), tc.move.Index+1)
+		}
+	}
+}
+
 // A boss walks from 20 yd to 8 yd from a hunter who stands: Auto Shot stops where he crosses its minimum range, though
 // nothing else happens then.
 func TestAutoShotStopsWhereTheBossComesTooClose(t *testing.T) {
