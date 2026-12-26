@@ -937,17 +937,11 @@ func init() {
 		order := append(make([]*core.Unit, 0, strikes), first)
 		for len(order) < strikes {
 			last := order[len(order)-1]
-			next := last
-			// Counted, since a walk from a target that is down never comes back to it.
-			for range sim.Environment.ActiveTargetCount() {
-				if next = sim.Environment.NextActiveTargetUnit(next); next == last || spell.Reaches(sim, next) {
-					break
-				}
-			}
-			if next == last || !spell.Reaches(sim, next) {
+			next := spell.ReachedTargetsFrom(sim, sim.Environment.NextActiveTargetUnit(last), 1)
+			if len(next) == 0 || next[0] == last {
 				break
 			}
-			order = append(order, next)
+			order = append(order, next[0])
 		}
 		return order
 	}
