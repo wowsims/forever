@@ -7751,17 +7751,7 @@
 										"label": {
 											"type": "string"
 										},
-										"tooltip": {
-											"type": "string"
-										}
-									},
-									"additionalProperties": false,
-									"required": ["label", "tooltip"]
-								},
-								"any_of": {
-									"type": "object",
-									"properties": {
-										"label": {
+										"joiner": {
 											"type": "string"
 										},
 										"tooltip": {
@@ -7769,7 +7759,23 @@
 										}
 									},
 									"additionalProperties": false,
-									"required": ["label", "tooltip"]
+									"required": ["label", "joiner", "tooltip"]
+								},
+								"any_of": {
+									"type": "object",
+									"properties": {
+										"label": {
+											"type": "string"
+										},
+										"joiner": {
+											"type": "string"
+										},
+										"tooltip": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["label", "joiner", "tooltip"]
 								},
 								"not": {
 									"type": "object",

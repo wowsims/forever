@@ -104,4 +104,25 @@ describe('ValuePicker', () => {
 
 		expect(kindTriggers()[0].textContent).toBe('rotation_tab.apl.values.none');
 	});
+
+	it('makes the value the first operand of the list a join word adds, and takes an and list whole into an or', () => {
+		setup(constValue('5'));
+		// The operand list's row menus read the sim host.
+		render(
+			<SimHostProvider host={{ player, rootElem: document.body } as never}>
+				<ValuePicker player={player as never} config={configForRoot() as never} joinable />
+			</SimHostProvider>,
+		);
+		const click = (testId: string) => act(() => document.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)!.click());
+		const kinds = (list: Array<APLValue>) => list.map(operand => operand.value.oneofKind);
+
+		// The first join word is `and`.
+		click('apl-value-join');
+		const and = player.aplRotation.valueVariables[0].value!.value;
+		expect(and.oneofKind === 'and' && kinds(and.and.vals)).toEqual(['const', undefined]);
+
+		click('apl-value-list-wrap');
+		const or = player.aplRotation.valueVariables[0].value!.value;
+		expect(or.oneofKind === 'or' && kinds(or.or.vals)).toEqual(['and', undefined]);
+	});
 });

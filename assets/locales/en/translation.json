@@ -1996,7 +1996,7 @@
 				"title": "Priority List",
 				"tooltip": "At each decision point, the simulation will perform the first valid action from this list.",
 				"item_label": "Action",
-				"if_label": "If:",
+				"if_label": "if",
 				"new_action": "New Action"
 			},
 			"actions": {
@@ -2196,11 +2196,13 @@
 					"tooltip": "Get the minimum value from a list of values"
 				},
 				"all_of": {
-					"label": "All Of",
+					"label": "And",
+					"joiner": "and",
 					"tooltip": "True if ALL of the values are true"
 				},
 				"any_of": {
-					"label": "Any Of",
+					"label": "Or",
+					"joiner": "or",
 					"tooltip": "True if ANY of the values are true"
 				},
 				"not": {
