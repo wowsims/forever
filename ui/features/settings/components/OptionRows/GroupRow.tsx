@@ -11,6 +11,8 @@ import { actionIdTooltipProps } from '@sim/proto/action_id/tooltip_data';
 import { batch } from '@sim/state/batch';
 import { ChoiceField, type ChoiceOption, UnitIcon } from '@ui-kit/ChoiceField';
 import { HelpText } from '@ui-kit/FormControl';
+import { Icon } from '@ui-kit/Icon';
+import clsx from 'clsx';
 import type { ReactNode } from 'react';
 
 import { CountControls } from './CountControls';
@@ -53,7 +55,8 @@ const GroupField = ({ player, label, inputs, note }: GroupRowProps) => {
 	if (!offered.length) return null;
 
 	// Each option's list entry, and what the closed list shows for it: a spell rank as text after the name in both, and
-	// the talents or items a level adds by name in the list but as their icons on the closed list, where room is short.
+	// the talents or items a level adds by name in the list but as their icons on the closed list, where room is short. In
+	// a list too narrow for a line, such as a phone's, those names move under the option's, which stays whole.
 	const closed = new Map<string, ReactNode>();
 	const options = offered.flatMap((index, position) => {
 		const input = inputs[index];
@@ -62,8 +65,8 @@ const GroupField = ({ player, label, inputs, note }: GroupRowProps) => {
 			const value = valueOf(index, rank);
 			const suffix = input.rankLabels?.[rank - 1];
 			const added = suffix ? [] : talents.slice(0, rank - 1);
-			const entry = (after: ReactNode) => (
-				<span className="flex min-w-0 items-center gap-1">
+			const entry = (after: ReactNode, wraps = false) => (
+				<span className={clsx('flex min-w-0 items-center gap-x-1', wraps && 'flex-wrap')}>
 					<span className="truncate">{names[position]}</span>
 					{suffix && <span className="shrink-0 text-muted">{suffix}</span>}
 					{after}
@@ -74,11 +77,16 @@ const GroupField = ({ player, label, inputs, note }: GroupRowProps) => {
 				value,
 				label: entry(
 					added.map((talent, at) => (
-						<span key={at} className="flex shrink-0 items-center text-muted">
-							+{talent && <UnitIcon iconUrl={talent.iconUrl} />}
-							{talent?.name}
+						<span key={at} className="flex min-w-0 items-start gap-1 text-muted">
+							<span className="relative flex h-lh items-center">
+								<Icon name="plus" className="text-2xs" />
+								<span className="sr-only">+</span>
+							</span>
+							{talent && <UnitIcon iconUrl={talent.iconUrl} />}
+							<span className="whitespace-normal">{talent?.name}</span>
 						</span>
 					)),
+					true,
 				),
 				icon,
 				tooltipAnchor: actionIdTooltipProps(input.actionId),
