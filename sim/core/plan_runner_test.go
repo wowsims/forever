@@ -1213,6 +1213,53 @@ func TestPlanMeleePlayerGoesBackToTheBossFromATargetThatNeverDies(t *testing.T) 
 	}
 }
 
+// A tank goes back to the enemy that is on him, else to the boss, with and without distances. A player who tanks nothing goes to
+// the boss, and from another enemy back to him only once distances spread the enemies.
+func TestPlanMeleeTankGoesBackToTheTargetHeTanks(t *testing.T) {
+	const boss, second, third, add = 0, 1, 2, 3
+	type look struct{ percent, on int }
+	wave := testAddWave(1, 0.2, 0.1, nil)
+	for _, tc := range []struct {
+		name      string
+		tanks     int32 // The enemy on the player, -1 for none.
+		waveOn    bool  // Whether the wave's adds are on him too.
+		downtimes []*proto.PlanDowntime
+		looks     []look // Whom he is on at that percent of the fight.
+		unspread  []look // The same without distances where that differs.
+	}{
+		{"tank of the second, after a wave's add", second, true, nil, []look{{10, second}, {25, add}, {40, second}}, nil},
+		{"tank of the second, after its downtime", second, false, []*proto.PlanDowntime{downtime(second, 0.4, 0.6, false)}, []look{{39, second}, {50, boss}, {70, second}}, nil},
+		{"tank of the second, both down", second, false, []*proto.PlanDowntime{downtime(second, 0.4, 0.8, false), downtime(boss, 0.4, 0.6, false)},
+			[]look{{50, third}, {70, boss}, {90, second}}, nil},
+		{"tank of the boss", boss, true, []*proto.PlanDowntime{downtime(boss, 0.4, 0.6, false)}, []look{{25, add}, {35, boss}, {50, second}, {70, boss}}, nil},
+		{"no tank", -1, false, []*proto.PlanDowntime{downtime(boss, 0.4, 0.6, false)}, []look{{25, boss}, {50, second}, {70, boss}}, []look{{25, boss}, {50, second}, {70, second}}},
+	} {
+		for _, spread := range []bool{false, true} {
+			request := placementRequest(4.5, 0, 0)
+			if spread {
+				request = placementRequest(4.5, 3, 3)
+			}
+			request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player}}
+			for i, target := range request.Encounter.Targets {
+				target.TankIndex, target.SecondTankIndex = TernaryInt32(int32(i) == tc.tanks, 0, -1), -1
+			}
+			wave.Adds[0].TankIndex, wave.Adds[0].SecondTankIndex = TernaryInt32(tc.waveOn, 0, -1), -1
+			request.Encounter.Plan = &proto.EncounterPlan{Downtimes: tc.downtimes, AddWaves: []*proto.AddWave{wave}}
+			sim, fw := setupPlanSim(request, nil)
+			looks := tc.looks
+			if !spread && tc.unspread != nil {
+				looks = tc.unspread
+			}
+			for _, look := range looks {
+				runLifecycleUntil(sim, planAt(float64(look.percent)/100))
+				if want := &sim.Encounter.AllTargets[look.on].Unit; fw.CurrentTarget != want {
+					t.Errorf("%s, distances %t, at %d%% of the fight: on %s, want %s", tc.name, spread, look.percent, unitLabel(fw.CurrentTarget), want.Label)
+				}
+			}
+		}
+	}
+}
+
 func TestPlanMeleeTankStaysOnTheBossWhenItsFarAddSpawns(t *testing.T) {
 	for _, tc := range []struct {
 		yards  float64

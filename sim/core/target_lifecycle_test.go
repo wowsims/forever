@@ -236,6 +236,25 @@ func TestDisablingTheTankedTargetMovesTheTankLikeTheRaid(t *testing.T) {
 	}
 }
 
+// Without a plan a tank whose target goes down moves to the lowest one up, as the raid does, also with the one it tanks up.
+func TestATankWithoutAPlanMovesToTheLowestTarget(t *testing.T) {
+	targets := lifecycleTargets(3)
+	for i, target := range targets {
+		target.TankIndex, target.SecondTankIndex = TernaryInt32(i == 1, 0, -1), -1
+	}
+	sim, fw := setupLifecycleSimWithTanks(targets, []*proto.UnitReference{{Type: proto.UnitReference_Player}})
+	boss, tanked, third := sim.Encounter.AllTargets[0], sim.Encounter.AllTargets[1], sim.Encounter.AllTargets[2]
+	runLifecycleUntil(sim, time.Second)
+	if fw.CurrentTarget != &tanked.Unit {
+		t.Fatalf("the tank starts on %s, want %s", unitLabel(fw.CurrentTarget), tanked.Label)
+	}
+	fw.SetCurrentTarget(sim, &third.Unit)
+	third.Disable(sim, true)
+	if fw.CurrentTarget != &boss.Unit {
+		t.Errorf("the tank moves to %s, want %s", unitLabel(fw.CurrentTarget), boss.Label)
+	}
+}
+
 func TestActiveTargetWalksWithNoTargetEnabled(t *testing.T) {
 	sim, _ := setupLifecycleSim(lifecycleTargets(3))
 	targets := sim.Encounter.AllTargets

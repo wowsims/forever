@@ -134,12 +134,13 @@ func (encounter *Encounter) preferredActiveTarget() *Target {
 }
 
 // The enabled target a raid unit moves to when its target goes: the one with the lowest index in its reach, else the
-// nearest, which a melee unit runs to. An add walking in is out of a melee unit's reach. While the boss is up, a melee unit
-// takes no other target of the encounter's own (returnStrandedRaid).
+// nearest, which a melee unit runs to. An add walking in is out of a melee unit's reach. While the target it goes back to is up,
+// a unit takes no other target of the encounter's own (homeOf).
 func (encounter *Encounter) nextTargetFor(sim *Simulation, unit *Unit) *Target {
 	var nearest *Target
+	home := encounter.homeOf(unit)
 	for _, target := range encounter.AllTargets {
-		if !target.IsEnabled() || encounter.spread && unit.meleeOnly() && encounter.AllTargets[0].IsEnabled() && encounter.isLasting(&target.Unit) {
+		if !target.IsEnabled() || home != nil && target != home && encounter.isOwn(target) {
 			continue
 		}
 		walksIn := unit.meleeOnly() && target.meleeReachAt(sim) > 0
@@ -153,9 +154,32 @@ func (encounter *Encounter) nextTargetFor(sim *Simulation, unit *Unit) *Target {
 	return nearest
 }
 
-// Whether the enemy is one of the encounter's own targets, which no plan kills, and not the boss.
-func (encounter *Encounter) isLasting(enemy *Unit) bool {
-	return enemy.Index != 0 && (encounter.plan == nil || encounter.plan.targets[enemy.Index].wave == nil)
+// Whether the target is one of the encounter's own, which no plan kills.
+func (encounter *Encounter) isOwn(target *Target) bool {
+	return encounter.plan == nil || encounter.plan.targets[target.Index].wave == nil
+}
+
+// The encounter's own target a melee unit goes back to, nil for none: a tank's is the first one up that is on it, else the
+// boss while he is up. A unit that tanks nothing goes back to the boss only once the encounter spreads the enemies. In a fight
+// with neither a plan nor distances, nobody goes back.
+func (encounter *Encounter) homeOf(unit *Unit) *Target {
+	if !encounter.placesEnemies() || !unit.meleeOnly() {
+		return nil
+	}
+	goesToBoss := encounter.spread || encounter.plan.swapsOnto(unit)
+	for _, target := range encounter.AllTargets {
+		if target.defaultTarget != unit {
+			continue
+		}
+		if target.IsEnabled() && encounter.isOwn(target) {
+			return target
+		}
+		goesToBoss = true
+	}
+	if boss := encounter.AllTargets[0]; goesToBoss && boss.IsEnabled() {
+		return boss
+	}
+	return nil
 }
 
 // Whether the target is near enough for the unit's attacks: melee range for a unit that attacks in melee alone, else its
@@ -482,9 +506,9 @@ func (encounter *Encounter) moveRaidOffDisabledTargets(sim *Simulation) {
 // Brings back the raid units a disabled target stranded once a target is active again: a unit on a
 // disabled enemy moves to its next active target (nextTargetFor), the auto attacks moveRaidOffTarget stopped start
 // again, and each of these units looks at its rotation again. A unit that also attacks at range does not run after a
-// target, so it leaves one out of its reach once another is up that is in it. A melee unit whose last target went away goes
-// back to the boss once he is up. It finishes a wave's add first, while a target of the encounter's own can live as long as
-// the fight. A switch of its rotation's own stands.
+// target, so it leaves one out of its reach once another is up that is in it. A unit whose last target went away goes to the one
+// it goes back to (homeOf) once that is up. It finishes a wave's add first, while a target of the encounter's own can live as
+// long as the fight. A switch of its rotation's own stands.
 func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
 	// A rotation woken here may record fresh swings or run this again, so the swings move into the scratch
 	// slice, which this call holds until it is done, and a nested call works on its own copy.
@@ -497,8 +521,8 @@ func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
 			continue
 		}
 		tooFar := encounter.spread && current.IsEnabled() && !unit.meleeOnly() && !unit.inReach(current)
-		boss := encounter.AllTargets[0]
-		goesBack := encounter.spread && unit.sentOff && unit.meleeOnly() && boss.IsEnabled() && encounter.isLasting(current)
+		home := encounter.homeOf(unit)
+		goesBack := home != nil && unit.sentOff && current != &home.Unit && encounter.isOwn(encounter.AllTargets[current.Index])
 		if current.IsEnabled() && !tooFar && !goesBack {
 			continue
 		}
@@ -507,7 +531,7 @@ func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
 			continue
 		}
 		if goesBack {
-			next = &boss.Unit
+			next = &home.Unit
 		}
 		unit.SetCurrentTarget(sim, next)
 		if !slices.ContainsFunc(swings, func(swing strandedSwing) bool { return swing.unit == unit }) {
