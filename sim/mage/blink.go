@@ -25,7 +25,7 @@ func (mage *Mage) registerBlinkSpell() {
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
 		aura.Activate(sim)
-		mage.MoveToOver(target, math.Abs(mage.DistanceTo(nil)-leap), aura.Duration, sim)
+		mage.MoveToOver(target, math.Abs(mage.DistanceTo(target)-leap), aura.Duration, sim)
 	}
 
 	mage.RegisterSpell(config)

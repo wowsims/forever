@@ -422,3 +422,16 @@ func TestTargetConfigsLineUpWithTargets(t *testing.T) {
 		t.Fatalf("active targets: expected the pool to add none, got %d", len(encounter.ActiveTargets))
 	}
 }
+
+// A caster holds a weapon and swings no auto attack with it, as the Balance druid out of a feral form.
+func TestATargetGoingDownMovesAUnitWithoutAutoAttacks(t *testing.T) {
+	sim, fw := setupLifecycleSim(lifecycleTargets(2))
+	fw.AutoAttacks.CancelAutoSwing(sim)
+	fw.AutoAttacks = AutoAttacks{}
+	fw.AutoAttacks.SetMH(newWeaponFromUnarmed())
+
+	sim.Encounter.AllTargets[0].Disable(sim, false)
+	if got := unitLabel(fw.CurrentTarget); got != "Target 2" {
+		t.Errorf("the unit is on %s, want Target 2", got)
+	}
+}

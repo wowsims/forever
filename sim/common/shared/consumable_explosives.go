@@ -102,15 +102,18 @@ func cloudDamageSpell(character *core.Character, itemID int32, row, cloud, damag
 }
 
 // A cloud on the ground that keeps the poison's dot on every enemy in it. The function returned lays it where the last cast
-// of the spell with its area put it. An enemy an encounter plan brings in later takes the ticks left in the cloud's life.
+// of the spell with its area put it. An enemy an encounter plan brings in later, or walks in, takes the ticks left in the cloud's life.
 func RegisterCloud(character *core.Character, poison *core.Spell, duration time.Duration, ticksIn func(left time.Duration) int32) func(sim *core.Simulation, area *core.Spell) {
 	var cloud *core.Spell
 	var end time.Duration
 	character.RegisterResetEffect(func(*core.Simulation) { end = 0 })
 	character.Env.Encounter.OnEnemyArrival(func(sim *core.Simulation, enemy *core.Unit) {
 		ticks, dot := ticksIn(end-sim.CurrentTime), poison.Dot(enemy)
-		// A target back from a downtime that kept its debuffs still carries it.
-		if ticks <= 0 || dot.IsActive() || !cloud.Reaches(sim, enemy) {
+		// A target back from a downtime that kept its debuffs still carries it, and one that walked out of the cloud loses it.
+		if reached := ticks > 0 && cloud.Reaches(sim, enemy); !reached || dot.IsActive() {
+			if ticks > 0 && !reached {
+				dot.Deactivate(sim)
+			}
 			return
 		}
 		full := dot.BaseTickCount

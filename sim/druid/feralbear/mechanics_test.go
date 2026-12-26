@@ -30,7 +30,7 @@ func newBearAgainst(t *testing.T, talents string, numTargets int) (*core.Simulat
 	return newBearAgainstTargetsAt(t, talents, make([]float64, numTargets)...)
 }
 
-// A bear against one target for each distance, 0 at the bear's own.
+// A bear against one target for each distance to its side, 0 beside the boss.
 func newBearAgainstTargetsAt(t *testing.T, talents string, standsAt ...float64) (*core.Simulation, *GuardianDruid) {
 	t.Helper()
 	targets := make([]*proto.Target, len(standsAt))
@@ -560,10 +560,14 @@ func TestSwipeGainsThreePercentOfAttackPower(t *testing.T) {
 }
 
 // Swipe on an add 3 yd away takes the add 8 yd from the bear, past melee reach, and neither the one 9 yd away nor the boss
-// 20 yd away, at the bear's own distance.
+// 20 yd away.
 func TestSwipeReachesPastMeleeReach(t *testing.T) {
 	sim, bear := newBearAgainstTargetsAt(t, "", 0, 9, 3, 8)
 	bear.StandAt(20)
+	sim.PrePull()
+	for sim.CurrentTime < time.Millisecond {
+		sim.Step()
+	}
 	targets := sim.Encounter.AllTargetUnits
 	for range 20 {
 		bear.Swipe.SkipCastAndApplyEffects(sim, targets[2])

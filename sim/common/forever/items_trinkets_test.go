@@ -424,7 +424,7 @@ func TestChainedEssenceOfEranikusPoisonsEnemiesThatComeIntoTheCloud(t *testing.T
 	}
 	downtime := func(start float64, clearDebuffs bool) *proto.EncounterPlan {
 		return &proto.EncounterPlan{Downtimes: []*proto.PlanDowntime{{
-			TargetIndex: 1, Start: &proto.PlanTime{At: start}, End: &proto.PlanTime{At: 5.0 / 64}, ClearDebuffs: clearDebuffs,
+			TargetIndex: 2, Start: &proto.PlanTime{At: start}, End: &proto.PlanTime{At: 5.0 / 64}, ClearDebuffs: clearDebuffs,
 		}}}
 	}
 	for _, tc := range []struct {
@@ -443,7 +443,7 @@ func TestChainedEssenceOfEranikusPoisonsEnemiesThatComeIntoTheCloud(t *testing.T
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			sim, character := itemWearerInEncounter(t, proto.Class_ClassRogue, equipping(proto.ItemSlot_ItemSlotTrinket1, &proto.ItemSpec{Id: 10455}),
-				&proto.Encounter{Targets: []*proto.Target{{Name: "boss", Level: 60, StandsAt: 5}, {Name: "second", Level: 60, StandsAt: 5}}, Duration: fight.Seconds(), Plan: tc.plan})
+				&proto.Encounter{Targets: []*proto.Target{{Name: "boss", Level: 60}, {Name: "far", Level: 60, StandsAt: 40}, {Name: "second", Level: 60}}, Duration: fight.Seconds(), Plan: tc.plan})
 			poison := character.GetSpell(core.ActionID{SpellID: 1300240})
 			enemy := sim.Encounter.AllTargetUnits[len(sim.Encounter.AllTargetUnits)-1]
 

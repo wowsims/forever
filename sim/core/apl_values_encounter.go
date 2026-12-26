@@ -2,7 +2,6 @@ package core
 
 import (
 	"fmt"
-	"math"
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
@@ -88,22 +87,19 @@ func (value *APLValueNumberTargets) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeInt
 }
 
-// Once an enemy has a distance of its own, only those within 8 yd of the unit's target or of the unit count. An add
+// Once the encounter spreads the enemies, only those within 8 yd of the unit's target or of the unit count. An add
 // walking in counts from its arrival, as an area on the unit's target takes it in. With such an add as the target, the
 // ones walking in with it count.
 func (value *APLValueNumberTargets) GetInt(sim *Simulation) int32 {
-	if !sim.Encounter.distancesStated && sim.Encounter.plan == nil {
+	if !sim.Encounter.placesEnemies() {
 		return sim.ActiveTargetCount()
 	}
 	const near = 8
-	count, centre := int32(0), centredOn(sim, value.unit.CurrentTarget)
-	targetYards := value.unit.DistanceTo(value.unit.CurrentTarget)
-	for _, target := range sim.Encounter.ActiveTargetUnits {
-		if !target.arrivesWith(sim, centre) {
-			continue
-		}
-		yards := value.unit.DistanceTo(target)
-		if !sim.Encounter.distancesStated || math.Abs(yards-targetYards) <= near || yards <= near {
+	unit, target := value.unit, value.unit.CurrentTarget
+	count, centre := int32(0), areaCentre{unit: target, arrives: target.meleeReachAt(sim)}
+	for _, enemy := range sim.Encounter.ActiveTargetUnits {
+		if enemy.arrivesWith(sim, centre) &&
+			(!sim.Encounter.spread || enemy.at.yardsTo(unit.spotOf(target)) <= near || unit.DistanceTo(enemy) <= near) {
 			count++
 		}
 	}

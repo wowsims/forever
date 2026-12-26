@@ -570,6 +570,7 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 	apl.inLoop = true
 
 	apl.unit.UpdatePosition(sim, false)
+	apl.unit.chase(sim)
 	if len(apl.recheckedMoves) > 0 {
 		apl.evalGeneration++
 		for _, move := range apl.recheckedMoves {

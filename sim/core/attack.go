@@ -579,6 +579,8 @@ type AutoAttacks struct {
 	// Wakes a melee-weaver's rotation when an out-of-range MH swing comes ready.
 	meleeWeaveWakeup *PendingAction
 
+	wasInMelee, wasInShot bool // Before the move trackRanges runs: whether the target was in range of each auto attack.
+
 	meleeAttackOn bool // The melee attack is toggled on, which starting a ranged auto turns off.
 
 	cancelQueuedSwing func(sim *Simulation) // Drops the attack the unit queued for the next swing.
@@ -853,8 +855,8 @@ func (wa *WeaponAttack) IsInRange() bool {
 	if wa.spell != nil && wa.spell.MaxRange != 0 {
 		maxRange = wa.spell.EffectiveMaxRange()
 	}
-	if wa.MinRange == 0 && maxRange == 0 {
-		return true // also a unit without auto attacks, whose attacks have no unit
+	if wa.unit == nil || wa.MinRange == 0 && maxRange == 0 {
+		return true // A unit without auto attacks has none on its attacks, though a druid's hold a weapon.
 	}
 	distance := wa.unit.DistanceTo(wa.unit.CurrentTarget)
 	return (wa.MinRange == 0. || wa.MinRange <= distance) && (maxRange == 0. || maxRange >= distance)

@@ -1,0 +1,248 @@
+package core
+
+import (
+	"fmt"
+	"math"
+	"testing"
+	"time"
+
+	"github.com/wowsims/forever/sim/core/proto"
+)
+
+func enemyMove(index int32, at, yards, seconds float64) *proto.PlanEnemyMove {
+	return &proto.PlanEnemyMove{Index: index, At: &proto.PlanTime{At: at}, Yards: yards, Seconds: seconds}
+}
+
+func waveMove(index int32, at, yards, seconds float64) *proto.PlanEnemyMove {
+	move := enemyMove(index, at, yards, seconds)
+	move.Wave = true
+	return move
+}
+
+func near(a, b Spot) bool {
+	return a.minus(b).length() < 1e-6
+}
+
+// The move sets off at 10 s and its end counts from the player's spot then. Creatures run at 8 yd a second.
+func TestEnemyMovesWalkToTheirYardsFromThePlayer(t *testing.T) {
+	const setsOff = 10 * time.Second
+	for _, tc := range []struct {
+		name           string
+		player         float64
+		standsAt       []float64
+		moves          []*proto.PlanEnemyMove
+		playerMovesTo  float64 // As the enemy sets off, 0 for not at all.
+		enemy          int
+		after, arrives time.Duration // Since it set off: when it is still on its way, and when it has arrived.
+		dest           Spot
+	}{
+		{"the boss off a melee player", 5, nil, []*proto.PlanEnemyMove{enemyMove(0, 0.1, 20, 0)}, 0, 0, 1870 * time.Millisecond, 1880 * time.Millisecond, Spot{X: -15}},
+		{"an add from 30 yd to 5", 5, []float64{30}, []*proto.PlanEnemyMove{enemyMove(1, 0.1, 5, 0)}, 0, 1, 3120 * time.Millisecond, 3130 * time.Millisecond, Spot{5, 5}},
+		{"in a time of its own", 5, []float64{30}, []*proto.PlanEnemyMove{enemyMove(1, 0.1, 5, 10)}, 0, 1, 9990 * time.Millisecond, 10 * time.Second, Spot{5, 5}},
+		{"off the player's own spot", 0, nil, []*proto.PlanEnemyMove{enemyMove(0, 0.1, 20, 0)}, 0, 0, 2490 * time.Millisecond, 2500 * time.Millisecond, Spot{X: -20}},
+		{"the player walks meanwhile", 4.99, []float64{30}, []*proto.PlanEnemyMove{enemyMove(1, 0.1, 5, 0)}, 13.19, 1, 3120 * time.Millisecond, 3130 * time.Millisecond, Spot{4.99, 5}},
+		{"without yards to the boss", 28, []float64{40}, []*proto.PlanEnemyMove{enemyMove(1, 0.1, 0, 0)}, 0, 1, 6100 * time.Millisecond, 6110 * time.Millisecond, Spot{}},
+		{"without yards to where the boss is headed", 5, []float64{30}, []*proto.PlanEnemyMove{enemyMove(0, 0.1, 20, 0), enemyMove(1, 0.1, 0, 0)}, 0, 1, 4500 * time.Millisecond, 4510 * time.Millisecond, Spot{X: -15}},
+		{"the later of two takes over", 5, nil, []*proto.PlanEnemyMove{enemyMove(0, 0.1, 37, 0), enemyMove(0, 0.11, 5, 0)}, 0, 0, 1990 * time.Millisecond, 2010 * time.Millisecond, Spot{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			request := placementRequest(tc.player, tc.standsAt...)
+			request.Encounter.Plan = &proto.EncounterPlan{EnemyMoves: tc.moves}
+			sim, fw := setupPlanSim(request, nil)
+			fw.AutoAttacks.AutoSwingMelee = false // Nothing runs after an enemy by itself.
+			for range 2 {
+				runLifecycleUntil(sim, setsOff)
+				if tc.playerMovesTo > 0 {
+					fw.MoveTo(&sim.Encounter.AllTargets[0].Unit, tc.playerMovesTo, sim)
+				}
+				enemy := sim.Encounter.AllTargets[tc.enemy]
+				runLifecycleUntil(sim, setsOff+tc.after)
+				if near(enemy.at, tc.dest) || enemy.movementAction == nil {
+					t.Errorf("%v after it set off: at %v already", tc.after, enemy.at)
+				}
+				runLifecycleUntil(sim, setsOff+tc.arrives)
+				if !near(enemy.at, tc.dest) || enemy.movementAction != nil {
+					t.Errorf("%v after it set off: at %v, want it to stand at %v", tc.arrives, enemy.at, tc.dest)
+				}
+				sim.Cleanup()
+				sim.Reset()
+				sim.PrePull()
+			}
+		})
+	}
+}
+
+// The boss goes down halfway through his 15 yd, stays there and comes back there. His move while he is down is skipped.
+func TestAnEnemyThatGoesDownOnItsWayStopsThere(t *testing.T) {
+	request := placementRequest(5)
+	request.Encounter.Plan = &proto.EncounterPlan{
+		Downtimes:  []*proto.PlanDowntime{downtime(0, 0.11, 0.3, false)},
+		EnemyMoves: []*proto.PlanEnemyMove{enemyMove(0, 0.1, 20, 0), enemyMove(0, 0.2, 40, 0)},
+	}
+	sim, _ := setupPlanSim(request, nil)
+	boss := sim.Encounter.AllTargets[0]
+	for _, at := range []float64{0.11, 0.25, 0.4} {
+		runLifecycleUntil(sim, planAt(at))
+		if !near(boss.at, Spot{X: -8}) {
+			t.Errorf("at %v of the fight the boss is at %v, want him 8 yd out", at, boss.at)
+		}
+	}
+}
+
+// Each spawn of a wave moves at its own time, and an add that dies first takes its move with it.
+func TestWaveMovesCountFromEachSpawn(t *testing.T) {
+	wave := testAddWave(2, 0.1, 0.1, &proto.PlanRepeat{Interval: 0.2, Count: 1})
+	wave.StandsAt = 40
+	request := placementRequest(5)
+	request.Encounter.Plan = &proto.EncounterPlan{
+		AddWaves:   []*proto.AddWave{wave},
+		EnemyMoves: []*proto.PlanEnemyMove{waveMove(0, 0.02, 5, 7), waveMove(0, 0.15, 20, 0)},
+	}
+	sim, _ := setupPlanSim(request, nil)
+	for _, spawn := range []float64{0.1, 0.3} {
+		for _, look := range []struct {
+			after float64
+			want  Spot
+		}{{0.019, Spot{5, 40}}, {0.055, Spot{5, 22.5}}, {0.095, Spot{5, 5}}} {
+			runLifecycleUntil(sim, planAt(spawn+look.after))
+			for _, add := range sim.Encounter.AllTargets[1:3] {
+				if !add.IsEnabled() || !near(add.at, look.want) {
+					t.Errorf("%v of the fight after the spawn at %v: the add is up %t at %v, want %v", look.after, spawn, add.IsEnabled(), add.at, look.want)
+				}
+			}
+		}
+	}
+}
+
+// The boss runs 15.5 yd from a player who stands 4.5 yd off him, at 8 yd a second to the player's 7. He is out of reach from
+// 0.5 s on and in it again when the player has closed in. At 3.1 yd a second the player keeps up.
+func TestMeleePlayerFollowsAWalkingBoss(t *testing.T) {
+	for _, tc := range []struct {
+		seconds   float64
+		out, back time.Duration // Since the boss set off, 0 for never.
+	}{
+		{0, 500 * time.Millisecond, 2143 * time.Millisecond},
+		{5, 0, 0},
+	} {
+		request := placementRequest(4.5)
+		request.Encounter.Plan = &proto.EncounterPlan{EnemyMoves: []*proto.PlanEnemyMove{enemyMove(0, 0.1, 20, tc.seconds)}}
+		sim, fw := setupPlanSim(request, nil)
+		boss := &sim.Encounter.AllTargets[0].Unit
+		var out, back time.Duration
+		for at := 10 * time.Second; at < 20*time.Second; at += time.Millisecond {
+			runLifecycleUntil(sim, at)
+			switch inRange := fw.AutoAttacks.mh.enabled; {
+			case !inRange && out == 0:
+				out = at - 10*time.Second
+			case inRange && out != 0 && back == 0:
+				back = at - 10*time.Second
+			}
+			if yards := fw.DistanceTo(boss); (yards <= MaxMeleeRange) != fw.AutoAttacks.mh.enabled {
+				t.Fatalf("at %v: %v yd from the boss, swinging %t", at, yards, fw.AutoAttacks.mh.enabled)
+			}
+		}
+		if (out-tc.out).Abs() > 2*time.Millisecond || (back-tc.back).Abs() > 2*time.Millisecond {
+			t.Errorf("a move of %v s: out of reach at %v and back at %v, want %v and %v", tc.seconds, out, back, tc.out, tc.back)
+		}
+		if yards := fw.DistanceTo(boss); math.Abs(yards-chaseYards) > 0.25 || fw.Moving {
+			t.Errorf("a move of %v s: the player ends %v yd from the boss, moving %t", tc.seconds, yards, fw.Moving)
+		}
+	}
+}
+
+// A boss walks from 20 yd to 8 yd from a hunter who stands: Auto Shot stops where he crosses its minimum range, though
+// nothing else happens then.
+func TestAutoShotStopsWhereTheBossComesTooClose(t *testing.T) {
+	request := placementRequest(20)
+	request.Encounter.Plan = &proto.EncounterPlan{EnemyMoves: []*proto.PlanEnemyMove{enemyMove(0, 0.1, 8, 0)}}
+	sim, hunter := setupRangedPlanSim(request, true)
+	minRange := hunter.AutoAttacks.ranged.MinRange
+	crosses := 10*time.Second + DurationFromSeconds((20-minRange)/8)
+	runLifecycleUntil(sim, crosses-time.Millisecond)
+	if !hunter.AutoAttacks.ranged.enabled {
+		t.Errorf("Auto Shot is off with the boss %v yd away, before its minimum of %v", hunter.DistanceTo(hunter.CurrentTarget), minRange)
+	}
+	for sim.CurrentTime < crosses+time.Millisecond {
+		sim.Step()
+	}
+	if hunter.AutoAttacks.ranged.enabled || hunter.Moving {
+		t.Errorf("with the boss %v yd away: Auto Shot on %t, the hunter moving %t", hunter.DistanceTo(hunter.CurrentTarget), hunter.AutoAttacks.ranged.enabled, hunter.Moving)
+	}
+}
+
+// A Move to a range ends there and is not ready again, wherever the boss has walked to. One under way when he sets off turns
+// to where he is headed.
+func TestMoveToABossThatHasWalkedOff(t *testing.T) {
+	for _, yards := range []string{"13.19", "4.99", "0.1", "7.123456789"} {
+		for _, bossTo := range []float64{17.3, 33.33} {
+			for _, moveAt := range []time.Duration{9 * time.Second, 11 * time.Second, 20 * time.Second} {
+				request := placementRequest(28)
+				request.Encounter.Plan = &proto.EncounterPlan{EnemyMoves: []*proto.PlanEnemyMove{enemyMove(0, 0.1, bossTo, 0)}}
+				sim, fw := setupPlanSim(request, nil)
+				fw.AutoAttacks.AutoSwingMelee = false
+				rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL})
+				move := rot.newActionMove(&proto.APLActionMove{RangeFromTarget: constValue(yards)})
+				runLifecycleUntil(sim, moveAt)
+				move.Execute(sim)
+				runLifecycleUntil(sim, 40*time.Second)
+				want := constValue(yards).GetConst().Val
+				if got := fmt.Sprint(fw.DistanceTo(fw.CurrentTarget)); fw.Moving || got[:min(len(got), 7)] != want[:min(len(want), 7)] {
+					t.Errorf("a move to %s yd at %v, the boss off to %v: ends at %v, moving %t", yards, moveAt, bossTo, got, fw.Moving)
+				}
+				if move.IsReady(sim) {
+					t.Errorf("a move to %s yd at %v, the boss off to %v: ready again at %v yd", yards, moveAt, bossTo, fw.DistanceTo(fw.CurrentTarget))
+				}
+			}
+		}
+	}
+}
+
+// A move that sets off at the instant the last one ends runs its own time: the end of the old walk does not finish it.
+func TestEnemyMoveAtTheEndOfAnEnemyMove(t *testing.T) {
+	request := placementRequest(5)
+	request.Encounter.Plan = &proto.EncounterPlan{EnemyMoves: []*proto.PlanEnemyMove{enemyMove(0, 0.1, 21, 2), enemyMove(0, 0.12, 5, 2), enemyMove(0, 0.14, 21, 2)}}
+	sim, fw := setupPlanSim(request, nil)
+	fw.AutoAttacks.AutoSwingMelee = false
+	boss := sim.Encounter.AllTargets[0]
+	for _, look := range []struct {
+		at time.Duration
+		x  float64
+	}{{11 * time.Second, -8}, {12 * time.Second, -16}, {13 * time.Second, -8}, {15 * time.Second, -8}, {16 * time.Second, -16}} {
+		runLifecycleUntil(sim, look.at)
+		if !near(boss.at, Spot{X: look.x}) {
+			t.Errorf("at %v the boss is at %v, want him at %v", look.at, boss.at, look.x)
+		}
+	}
+}
+
+func TestEnemyMovesThatCannotRunAreSkipped(t *testing.T) {
+	request := placementRequest(5)
+	request.Encounter.Plan = &proto.EncounterPlan{EnemyMoves: []*proto.PlanEnemyMove{enemyMove(3, 0.1, 5, 0), waveMove(0, 0, 5, 0), enemyMove(0, 0.1, -5, 0)}}
+	sim, _ := setupPlanSim(request, nil)
+	if notes := sim.Encounter.plan.constructNotes; len(notes) != 3 || sim.Encounter.spread {
+		t.Errorf("notes %q, spread %t, want one for each move and an encounter that spreads no enemy", notes, sim.Encounter.spread)
+	}
+}
+
+// Moves of every speed and distance, two at a time and one right after the other, leave no walk that ends as it starts and
+// starts again forever. The player ends in reach.
+func TestAChaseAlwaysEnds(t *testing.T) {
+	for yards := 1.0; yards <= 40; yards += 6.5 {
+		for _, seconds := range []float64{0, 1, 2, 3, 5} {
+			request := placementRequest(4.5, 30)
+			request.Encounter.Plan = &proto.EncounterPlan{EnemyMoves: []*proto.PlanEnemyMove{
+				enemyMove(0, 0.1, yards, seconds), enemyMove(0, 0.12, 41-yards, seconds), enemyMove(1, 0.1, 5, seconds), enemyMove(0, 0.3, yards/2, seconds),
+			}}
+			sim, fw := setupPlanSim(request, nil)
+			fw.StandAt(4.5)
+			for steps := 0; !sim.Step() && sim.CurrentTime < 60*time.Second; steps++ {
+				if steps > 100000 {
+					t.Fatalf("moves of %v yd over %v s: stuck at %v", yards, seconds, sim.CurrentTime)
+				}
+			}
+			if got := fw.DistanceTo(fw.CurrentTarget); got > MaxMeleeRange || fw.Moving {
+				t.Errorf("moves of %v yd over %v s: the player ends %v yd from the boss, moving %t", yards, seconds, got, fw.Moving)
+			}
+		}
+	}
+}

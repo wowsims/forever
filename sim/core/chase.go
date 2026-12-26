@@ -1,0 +1,221 @@
+package core
+
+import (
+	"math"
+	"slices"
+	"time"
+)
+
+const chaseYards = MaxMeleeRange - 0.5 // Where Charge stops too.
+
+// Sends the unit after its target if that ends out of its reach. Melee players and melee pets run on their own, at once. The
+// rotation decides for a unit that also attacks at range, and at the pull for everyone until the target sets off.
+func (unit *Unit) startChase(sim *Simulation) {
+	unit.chasing = sim.Encounter.spread && unit.meleeOnly() && (sim.CurrentTime > 0 || unit.CurrentTarget != nil && unit.CurrentTarget.movementAction != nil)
+	unit.chase(sim)
+}
+
+// Runs at each walk's end and each look of the rotation too, so a hardcast, a channel or a walk in place holds the run up
+// until its end, and a walk that ends short of the target goes on. The unit runs to where it meets the target, then walks
+// along with one still on its way.
+func (unit *Unit) chase(sim *Simulation) {
+	if !unit.chasing || !unit.IsEnabled() {
+		return
+	}
+	target, walk := unit.CurrentTarget, unit.movementAction
+	if target == nil || !target.IsEnabled() {
+		unit.chasing = false
+		return
+	}
+	if walk != nil && (walk.target == nil || walk.target == target) || unit.Hardcast.Expires > sim.CurrentTime && !unit.Hardcast.CanMove || unit.walkEndsChannel() {
+		return
+	}
+	if unit.at.yardsTo(target.headedFor()) <= MaxMeleeRange {
+		unit.StopMoving(sim) // A run to the target before.
+		unit.chasing = false
+		return
+	}
+	if lead := target.movementAction; lead != nil && unit.DistanceTo(target) <= chaseYards+0.25 && lead.velocity.length() <= unit.GetMovementSpeed() {
+		unit.walkAlong(sim, target, lead)
+		return
+	}
+	unit.MoveTo(target, chaseYards, sim)
+}
+
+// Where the unit stands or where its walk ends.
+func (unit *Unit) headedFor() Spot {
+	if unit.movementAction == nil {
+		return unit.at
+	}
+	return unit.movementAction.dest
+}
+
+func (unit *Unit) walkAlong(sim *Simulation, target *Unit, lead *MovementAction) {
+	unit.UpdatePosition(sim, false)
+	registerMovementAction(unit, sim, lead.velocity, lead.NextActionAt, unit.at.plus(lead.dest.minus(target.at)), false)
+	unit.movementAction.target, unit.movementAction.yards = target, chaseYards
+	unit.movementAction.keepsSpeed = true
+}
+
+// Where the unit gets, running now, to that many yards from the target: straight to one that stands, to the first place it
+// meets one that walks, or to where that one is headed if it meets it no sooner.
+func (unit *Unit) meet(sim *Simulation, target *Unit, yards float64) Spot {
+	spot := unit.spotOf(target)
+	if target == nil || target.Type != EnemyUnit || target.movementAction == nil {
+		return spot.toward(unit.at, yards)
+	}
+	lead, way := target.movementAction, spot.minus(unit.at)
+	// At time t the target is at way + velocity*t from here, and the unit has closed in or backed off speed*t.
+	closing := unit.GetMovementSpeed()
+	if way.length() < yards {
+		closing = -closing
+	}
+	a := lead.velocity.X*lead.velocity.X + lead.velocity.Y*lead.velocity.Y - closing*closing
+	b := way.X*lead.velocity.X + way.Y*lead.velocity.Y - yards*closing
+	c := way.X*way.X + way.Y*way.Y - yards*yards
+	for _, t := range quadraticRoots(a, b, c) {
+		// A walk of no length would end now and start anew forever.
+		if t > 0.002 && t < (lead.NextActionAt-sim.CurrentTime).Seconds() && yards+closing*t >= 0 {
+			return spot.plus(Spot{lead.velocity.X * t, lead.velocity.Y * t}).toward(unit.at, yards)
+		}
+	}
+	return lead.dest.toward(unit.at, yards)
+}
+
+// The roots of a*t^2 + 2*b*t + c, the lower one first, none without a real one.
+func quadraticRoots(a, b, c float64) []float64 {
+	if math.Abs(a) < 1e-9 {
+		if b == 0 {
+			return nil
+		}
+		return []float64{-c / (2 * b)}
+	}
+	root := b*b - a*c
+	if root < 0 {
+		return nil
+	}
+	root = math.Sqrt(root)
+	first, last := (-b-root)/a, (-b+root)/a
+	return []float64{min(first, last), max(first, last)}
+}
+
+// Turns the walks that lead to the enemy, now that it stands or goes elsewhere, and sends its melee attackers after it.
+func (target *Target) turned(sim *Simulation) {
+	enemy := &target.Unit
+	for _, unit := range sim.Raid.AllUnits {
+		if walk := unit.movementAction; walk != nil && walk.target == enemy && !walk.IsConsumed() {
+			if walk.keepsSpeed && unit.chasing {
+				unit.StopMoving(sim) // The walk along with it.
+			} else if !walk.keepsSpeed {
+				unit.UpdatePosition(sim, false)
+				unit.redirect(sim, walk, unit.meet(sim, enemy, walk.yards))
+			}
+		}
+		if unit.CurrentTarget == enemy {
+			unit.startChase(sim)
+		}
+	}
+}
+
+// Walks the enemy straight to the spot, in duration or, for 0, at its run speed. It casts and swings on the way. The walk
+// under way gives way to it.
+func (target *Target) walkTo(sim *Simulation, dest Spot, duration time.Duration) {
+	if target.at == dest {
+		target.stopWalk(sim)
+		return
+	}
+	if target.movementAction != nil {
+		target.movementAction.cancel(sim)
+	} else {
+		sim.movingUnits = append(sim.movingUnits, &target.Unit)
+	}
+
+	way, speed := dest.minus(target.at), target.GetMovementSpeed()
+	walk := &MovementAction{src: target.at, dest: dest, startTime: sim.CurrentTime, keepsSpeed: duration > 0}
+	if walk.keepsSpeed {
+		speed = way.length() / duration.Seconds()
+	} else {
+		duration = walkTime(way, speed)
+	}
+	walk.velocity = way.atSpeed(speed)
+	walk.NextActionAt = sim.CurrentTime + duration
+	walk.OnAction = func(sim *Simulation) {
+		if target.movementAction == walk {
+			target.UpdatePosition(sim, true)
+			target.stopWalk(sim)
+			sim.Encounter.plan.enemyArrived(sim, target)
+			target.wakeRotations(sim)
+		}
+	}
+	target.movementAction = walk
+	target.logWalk(sim, walk)
+	target.scheduleWalk(sim, walk)
+	target.turned(sim)
+}
+
+// Leaves the enemy where it is now, for a walk at its end or cut short.
+func (target *Target) stopWalk(sim *Simulation) {
+	if target.movementAction == nil {
+		return
+	}
+	target.movementAction.cancel(sim)
+	target.movementAction = nil
+	if i := slices.Index(sim.movingUnits, &target.Unit); i != -1 {
+		sim.movingUnits = slices.Delete(sim.movingUnits, i, i+1)
+	}
+	target.logStop(sim)
+	sim.scheduleRangeEdge()
+}
+
+// Wakes the sim where the walks under way next bring a target into or out of range of an auto attack, an enemy's on its
+// tank included. trackRanges, which advance runs, then starts or stops it.
+func (sim *Simulation) scheduleRangeEdge() {
+	if !sim.Encounter.spread {
+		return
+	}
+	sim.rangeEdge.Cancel(sim)
+	next := NeverExpires
+	for _, unit := range sim.AllUnits {
+		target := unit.CurrentTarget
+		if target == nil || target.Type == unit.Type || !unit.IsEnabled() || unit.movementAction == nil && target.movementAction == nil {
+			continue
+		}
+		aa := &unit.AutoAttacks
+		if aa.AutoSwingMelee {
+			next = min(next, unit.reaches(sim, target, aa.mh.MaxRange))
+		}
+		if aa.AutoSwingRanged {
+			next = min(next, unit.reaches(sim, target, aa.ranged.MinRange), unit.reaches(sim, target, aa.ranged.spell.EffectiveMaxRange()))
+		}
+	}
+	if next < NeverExpires {
+		sim.rangeEdge.NextActionAt = next
+		sim.rangeEdge.OnAction = (*Simulation).scheduleRangeEdge
+		sim.AddPendingAction(&sim.rangeEdge)
+	}
+}
+
+// When the unit and its target next are that many yards apart, a hair late so that the yards read as crossed, or
+// NeverExpires if not before one of their walks ends.
+func (unit *Unit) reaches(sim *Simulation, target *Unit, yards float64) time.Duration {
+	way, ends := unit.at.minus(target.at), NeverExpires
+	var velocity Spot
+	if walk := unit.movementAction; walk != nil {
+		velocity, ends = walk.velocity, walk.NextActionAt
+	}
+	if walk := target.movementAction; walk != nil {
+		velocity, ends = velocity.minus(walk.velocity), min(ends, walk.NextActionAt)
+	}
+	speed := velocity.length()
+	if speed == 0 {
+		return NeverExpires
+	}
+	hair := max(1e-6, 2e-6/speed)
+	b, c := way.X*velocity.X+way.Y*velocity.Y, way.X*way.X+way.Y*way.Y-yards*yards
+	for _, t := range quadraticRoots(speed*speed, b, c) {
+		if at := sim.CurrentTime + DurationFromSeconds(t+hair); t > -hair/2 && at < ends {
+			return at
+		}
+	}
+	return NeverExpires
+}

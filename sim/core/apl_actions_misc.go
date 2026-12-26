@@ -352,7 +352,7 @@ func (action *APLActionMove) recheck(sim *Simulation) {
 		action.unit.StopMoving(sim)
 		return
 	}
-	if !action.inPlace(sim, action.walk.dest) {
+	if unit := action.unit; action.yards(sim) != action.walk.yards || unit.spotOf(unit.CurrentTarget) != unit.spotOf(action.walk.target) {
 		action.Execute(sim)
 	}
 }
@@ -361,14 +361,9 @@ func (action *APLActionMove) recheck(sim *Simulation) {
 func (action *APLActionMove) yards(sim *Simulation) float64 {
 	return max(action.moveRange.GetFloat(sim), 0)
 }
-
-// Whether a unit on the spot has nowhere to walk.
-func (action *APLActionMove) inPlace(sim *Simulation, spot Spot) bool {
-	return spot.isAway(action.yards(sim), spotOf(action.unit.CurrentTarget))
-}
 func (action *APLActionMove) IsReady(sim *Simulation) bool {
 	isPrepull := sim.CurrentTime < 0
-	return !action.unit.Moving && (!action.inPlace(sim, action.unit.at) || isPrepull) && action.unit.Hardcast.Expires < sim.CurrentTime && !action.unit.walkEndsChannel()
+	return !action.unit.Moving && (!action.unit.inPlace(action.unit.CurrentTarget, action.yards(sim)) || isPrepull) && action.unit.Hardcast.Expires < sim.CurrentTime && !action.unit.walkEndsChannel()
 }
 func (action *APLActionMove) Execute(sim *Simulation) {
 	yards := action.yards(sim)

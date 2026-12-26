@@ -2177,27 +2177,27 @@ func TestCastSpellWithoutSpellID(t *testing.T) {
 	}
 }
 
-// The enemies within 8 yd of the player's target or of the player count, and all do while none has a distance of its own.
+// The enemies within 8 yd of the player's target or of the player count, and all do while they stand on one spot.
 func TestNumberOfTargetsCountsTheEnemiesNearTheTargetOrThePlayer(t *testing.T) {
 	for _, tc := range []struct {
+		player   float64 // From the boss, target 0.
 		standsAt []float64
-		player   float64
 		target   int
 		want     int32
 	}{
-		{[]float64{0, 0, 0}, 20, 0, 3},
-		{[]float64{0, 18, 18, 18, 18, 18, 18, 30}, 20, 0, 7},
-		{[]float64{0, 0, 0, 30, 30, 30}, 5, 0, 3},
-		{[]float64{0, 8, 9, 30}, 0, 0, 2},
-		{[]float64{0, 5, 30, 38, 39}, 20, 2, 3},
+		{20, []float64{0, 0}, 0, 3},
+		{20, []float64{18, 18, 18, 18, 18, 18, 30}, 0, 1},
+		{20, []float64{18, 18, 18, 18, 18, 18, 30}, 1, 6},
+		{5, []float64{0, 0, 30, 30, 30}, 0, 3},
+		{0, []float64{8, 9, 30}, 0, 2},
+		{20, []float64{5, 30, 38, 39}, 2, 3},
 	} {
-		sim, fw, targets := hitAreaSim(tc.standsAt, nil)
-		fw.StandAt(tc.player)
+		sim, fw, targets := hitAreaSim(tc.player, tc.standsAt, nil)
 		fw.CurrentTarget = targets[tc.target]
 		rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL})
 		value := rot.newAPLValue(&proto.APLValue{Value: &proto.APLValue_NumberTargets{NumberTargets: &proto.APLValueNumberTargets{}}})
 		if got := value.GetInt(sim); got != tc.want {
-			t.Errorf("targets at %v yd and the player at %v: counted %d, want %d", tc.standsAt, tc.player, got, tc.want)
+			t.Errorf("the player at %v yd and targets %v yd to his side, target %d: counted %d, want %d", tc.player, tc.standsAt, tc.target, got, tc.want)
 		}
 	}
 }

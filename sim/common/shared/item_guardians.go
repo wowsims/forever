@@ -265,7 +265,7 @@ func (guardian *Guardian) ExecuteCustomRotation(sim *core.Simulation) {
 			guardian.WaitUntil(sim, guardian.nextCastAt(sim))
 		}
 	case guardian.Moving:
-		guardian.WaitUntil(sim, max(guardian.walkEnd, sim.CurrentTime))
+		guardian.WaitUntil(sim, max(guardian.walkEnd, guardian.WalkEndsAt(), sim.CurrentTime))
 	case guardian.DistanceTo(guardian.CurrentTarget) > reach:
 		walk := guardian.DistanceTo(guardian.CurrentTarget) - (reach - 1)
 		guardian.MoveTo(guardian.CurrentTarget, reach-1, sim)
@@ -336,7 +336,7 @@ func SummonGuardians(sim *core.Simulation, guardians []*Guardian, target *core.U
 		guardian.CurrentTarget = target
 		if !guardian.IsEnabled() && summonsBesideCaster(guardian.summon) {
 			guardian.Owner.UpdatePosition(sim, false)
-			guardian.StandBeside(&guardian.Owner.Unit)
+			guardian.StandBeside(sim, &guardian.Owner.Unit)
 		}
 		guardian.EnableWithTimeout(sim, guardian, guardian.summon.Duration())
 	}
