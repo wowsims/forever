@@ -645,7 +645,7 @@ func TestChargesSpentPerCast(t *testing.T) {
 				if aura == nil || spell == nil {
 					t.Fatalf("%s %v, spell %v; want both registered", c.aura, aura, spell)
 				}
-				// The rotation casts Reckless Swings as soon as it is ready, which sets the charges again.
+				// Outside the execute phase the rotation casts Reckless Swings as soon as it is ready, which sets the charges again.
 				if recklessSwings := warrior.GetSpell(core.ActionID{SpellID: 1329555}); recklessSwings != nil {
 					recklessSwings.CD.Set(time.Minute)
 				}
