@@ -113,3 +113,30 @@ func TestWalkAcrossMeleeRange(t *testing.T) {
 		}
 	})
 }
+
+// A speed aura that ends at the instant a walk does leaves the next walk alone.
+func TestSpeedChangeAtTheEndOfAWalk(t *testing.T) {
+	sim, fc := setupSwingResetSim(t) // at 0 yd, one second in
+	sim.Environment.State = Constructed
+	speed := fc.RegisterAura(Aura{
+		Label:    "Speed",
+		Duration: time.Second,
+		OnGain:   func(_ *Aura, sim *Simulation) { fc.MultiplyMovementSpeed(sim, 2) },
+		OnExpire: func(_ *Aura, sim *Simulation) { fc.MultiplyMovementSpeed(sim, 0.5) },
+	})
+	sim.Environment.State = Finalized
+
+	start := sim.CurrentTime
+	fc.WaitUntil(sim, NeverExpires)
+	speed.Activate(sim)
+	fc.MoveTo(14, sim)
+	sim.AddPendingAction(NewDelayedAction(DelayedActionOptions{
+		DoAt:     start + time.Second,
+		OnAction: func(sim *Simulation) { fc.MoveTo(0, sim) },
+	}))
+	stepSwingSim(t, sim, start+2*time.Second)
+
+	if d := fc.DistanceFromTarget; !fc.Moving || math.Abs(d-7) > 1e-6 {
+		t.Fatalf("one second into the walk back at %.2f yd and moving %v, want 7 yd and still walking", d, fc.Moving)
+	}
+}
