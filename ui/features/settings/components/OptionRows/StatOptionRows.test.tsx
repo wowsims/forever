@@ -75,6 +75,20 @@ const optionNames = async () => (await screen.findAllByRole('option')).map(optio
 beforeAll(() => serveDatabase());
 
 describe('StatOptionRows', () => {
+	// In grids of their own the two would stand further apart than their rows.
+	it('lays the single buffs and the groups out in one grid', async () => {
+		const { host } = await makeIndividualSim({ config: SPEC });
+		const options = [
+			{ stats: [], config: ManaTideTotem },
+			...DEBUFFS_CONFIG.filter(option => isMultiIconOption(option) && option.config.inputs.includes(SunderArmor)),
+		];
+		renderWithHost(<StatOptionRows options={options} />, host);
+
+		const grid = (await screen.findByRole('switch')).closest('.grid');
+		expect(grid).not.toBeNull();
+		expect(screen.getByRole('combobox').closest('.grid')).toBe(grid);
+	});
+
 	// The minor armor debuffs share one category in the sim, so only the strongest applies.
 	it('offers a group whose debuffs do not stack as one list, and a pick turns the others off', async () => {
 		const { player, host } = await makeIndividualSim({ config: SPEC });
