@@ -1,28 +1,29 @@
 import { PseudoStat, Stat } from '@generated/proto/common';
 import { Stats } from '@sim/proto/stats';
 
-// Four races, 180s ±5s. Both roles use their Hybrid gear and talents.
-// Hit uses 7–8% and expertise uses 5.5–6.5%. Rating weights are per point.
+// Rating weights are per point.
+// Cat: Night Elf, 180s, the Phase 1 gear and Cat talents, with hit weighed at 6%.
+// Hybrid Bear: four races, 180s ±5s, the Hybrid gear and talents, with hit at 7–8% and expertise at 5.5–6.5%.
 // Bear adds 0.6809523132780807 times TMI reduction and 0.021943136856483227 times physical EHP in DPS-equivalent units.
 // HP5 adds no EHP, so its Bear weight is Defense's times their TMI ratio in TestDefaultEp.
 export const CatEp = Stats.fromMap(
 	{
-		[Stat.StatStrength]: 0.59774328235395635,
-		[Stat.StatAgility]: 0.67739837324518826,
-		[Stat.StatIntellect]: 0.051207546726651565,
-		[Stat.StatSpirit]: 0.021392051970248963,
-		[Stat.StatAttackPower]: 0.24484098279105812,
-		[Stat.StatHitRating]: 0.57506783459257915,
-		[Stat.StatCritRating]: 0.53029331437688609,
-		[Stat.StatHasteRating]: 0.20705187119677856,
-		[Stat.StatArmorPenetration]: 0.082569483793804868,
-		[Stat.StatExpertiseRating]: 0.54983836580173662,
-		[Stat.StatMP5]: 0.07172401996399011,
-		[Stat.StatPhysicalDamage]: 1.8839876385731529,
+		[Stat.StatStrength]: 0.7317744631984523,
+		[Stat.StatAgility]: 0.78135156523301175,
+		[Stat.StatIntellect]: 0.019882407826706652,
+		[Stat.StatSpirit]: 0.015734820670105256,
+		[Stat.StatAttackPower]: 0.3038334838698809,
+		[Stat.StatHitRating]: 0.54218637106450329,
+		[Stat.StatCritRating]: 0.58465058231286282,
+		[Stat.StatHasteRating]: 0.39000475352142444,
+		[Stat.StatArmorPenetration]: 0.10421271802277134,
+		[Stat.StatExpertiseRating]: 0.55662756421774173,
+		[Stat.StatMP5]: 0.032335018105263499,
+		[Stat.StatPhysicalDamage]: 2.1179704840510771,
 	},
 	{
-		[PseudoStat.PseudoStatMainHandDps]: 2.1684497515228793,
-		[PseudoStat.PseudoStatFeralCombatSkill]: 4.8381787077522524,
+		[PseudoStat.PseudoStatMainHandDps]: 2.6986638567828121,
+		[PseudoStat.PseudoStatFeralCombatSkill]: 3.5595594221279643,
 	},
 );
 const HybridBearEp = Stats.fromMap(

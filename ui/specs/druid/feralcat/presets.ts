@@ -9,6 +9,8 @@ import { CatEp, HybridEp } from '../feral_ep';
 import AdaptiveApl from './apls/adaptive.apl.siml';
 import RoleGearSet from './gear_sets/cat.gear.siml';
 import HybridGearSet from './gear_sets/hybrid.gear.siml';
+import Phase1GearSet from './gear_sets/phase1.gear.siml';
+import Phase1T1GearSet from './gear_sets/phase1_t1.gear.siml';
 
 // Another raid member's bleed keeps Rend and Tear up.
 export const DefaultOptions = FeralDruidOptions.create({ assumeBleedActive: true });
@@ -59,10 +61,12 @@ export const JVMES_APL = {
 	...PresetUtils.makePresetAPLRotation('Adaptive Cat', AdaptiveApl),
 	tooltip: 'Maintains Faerie Fire and bleeds, and uses optional consumables and racials. Supports an MCP opener from the weapon swap slot.',
 };
-export const CatTalents = PresetUtils.makePresetTalents('Cat', SavedTalents.create({ talentsString: '050021-53200032123012125001-055' }));
+export const CatTalents = PresetUtils.makePresetTalents('Cat', SavedTalents.create({ talentsString: '050022-53200032023012125001-055' }));
 export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', SavedTalents.create({ talentsString: '050012-50230302123110125011-055' }));
 
 export const CatGear = PresetUtils.makePresetGear('Cat', RoleGearSet);
+export const Phase1Gear = PresetUtils.makePresetGear('Phase 1', Phase1GearSet);
+export const Phase1T1Gear = PresetUtils.makePresetGear('Phase 1 T1', Phase1T1GearSet);
 export const HybridGear = PresetUtils.makePresetGear('Hybrid', HybridGearSet, {
 	tooltip: 'Shared Hybrid gear for this role, with The Unstoppable Force with Superior Impact and Idol of Ferocity equipped before the pull.',
 });
