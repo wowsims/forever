@@ -400,7 +400,6 @@ func (target *Target) Disable(sim *Simulation, expireAuras bool) {
 		}
 	}
 
-	target.stopWalk(sim)
 	target.enabled = false
 	sim.Encounter.removeInactiveTarget(target)
 
@@ -410,6 +409,7 @@ func (target *Target) Disable(sim *Simulation, expireAuras bool) {
 
 	target.CurrentTarget = nil
 	sim.Encounter.moveRaidOffTarget(sim, target)
+	target.halt(sim)
 }
 
 // Points the unit this target attacks at the next active target, or leaves it on this one when none

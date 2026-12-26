@@ -126,7 +126,7 @@ func (target *Target) turned(sim *Simulation) {
 // under way gives way to it.
 func (target *Target) walkTo(sim *Simulation, dest Spot, duration time.Duration) {
 	if target.at == dest {
-		target.stopWalk(sim)
+		target.halt(sim)
 		return
 	}
 	if target.movementAction != nil {
@@ -156,6 +156,14 @@ func (target *Target) walkTo(sim *Simulation, dest Spot, duration time.Duration)
 	target.logWalk(sim, walk)
 	target.scheduleWalk(sim, walk)
 	target.turned(sim)
+}
+
+// Cuts the walk short. The units on their way to the enemy turn to where it stands now.
+func (target *Target) halt(sim *Simulation) {
+	if target.movementAction != nil {
+		target.stopWalk(sim)
+		target.turned(sim)
+	}
 }
 
 // Leaves the enemy where it is now, for a walk at its end or cut short.

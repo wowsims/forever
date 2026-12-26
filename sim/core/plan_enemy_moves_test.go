@@ -321,6 +321,27 @@ func TestABossSwingsAtATankWhoLandsBesideHim(t *testing.T) {
 	}
 }
 
+// The boss sets off for 25 yd and goes down on the way there, or a second move leaves him where he is. The player who runs after
+// him stops beside him, not where he was headed.
+func TestAChaseEndsWhereTheBossIsCutShort(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		plan *proto.EncounterPlan
+	}{
+		{"a downtime", &proto.EncounterPlan{EnemyMoves: []*proto.PlanEnemyMove{enemyMove(0, 0.1, 25, 1.5)}, Downtimes: []*proto.PlanDowntime{downtime(0, 0.11, 0.4, false)}}},
+		{"a move to the spot he has reached", &proto.EncounterPlan{EnemyMoves: []*proto.PlanEnemyMove{enemyMove(0, 0.1, 25, 0), enemyMove(0, 0.11, 5.5, 0)}}},
+	} {
+		request := placementRequest(4.5)
+		request.Encounter.Plan = tc.plan
+		sim, fw := setupPlanSim(request, nil)
+		boss := &sim.Encounter.AllTargets[0].Unit
+		runLifecycleUntil(sim, planAt(0.3))
+		if yards := fw.DistanceTo(boss); yards != chaseYards || fw.Moving || fw.at.X < boss.at.X {
+			t.Errorf("%s: the player ends at %v, %v yd from the boss at %v, moving %t", tc.name, fw.at, yards, boss.at, fw.Moving)
+		}
+	}
+}
+
 // Two units walk side by side, but for the last bit of their speeds. Neither reaches the other's range on the way, and the sim
 // is not woken for it over and over.
 func TestUnitsWalkingSideBySideCrossNoRange(t *testing.T) {
