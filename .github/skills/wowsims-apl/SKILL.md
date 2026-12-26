@@ -235,6 +235,9 @@ The branches were for another race's racial or an untaken talent.
       and the warrior swaps back. It casts no Reckless Swings there, which would take a GCD from Execute.
     - Fury's swaps for Overpower, Rend and Spearing Strike stop at 35 rage, the rage Heroic Strike starts at. Tactical
       Mastery keeps 25 through the swap, and rage above 35 does more in Berserker Stance.
+    - Fury never swaps to refresh a running Rend. Outside the execute phase it casts Rend again in Battle Stance at
+      5 ticks or less (`Rend: Can Cast`). `Battle Stance: Wanted` holds the stance for that cast while rage is 10 or
+      more.
     - The cap sits on the swap only (`Battle Stance: Swap Ready`), since in Battle Stance the casts lose nothing.
     - Arms' Stance Dance stays in Battle Stance like the plain Arms rotation. It swaps to Berserker Stance only for
       Whirlwind on two or more targets at 25 to 40 rage and for Recklessness, then back. On one target any Whirlwind
