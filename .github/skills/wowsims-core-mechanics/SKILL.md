@@ -185,12 +185,16 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       radius.
     - `HitAroundTarget` covers an area on the cast's target and a chain. An enemy is in it if its yards and the target's
       differ by the radius at most. That is an estimate, since a target has yards from the player and no direction.
-    - The game files state no jump distance, so a chain takes 10 yd, a ranged one 7.5 and a melee one 5
-      (`resolve_spell.go`), all of them from its first target.
+    - A spell or ranged chain jumps up to 12.5 yd from the enemy it struck last to the nearest one it has not struck
+      (EV-0342). No jump distance in game files. `HitArea.Chain` marks it, and `resolve_spell.go` sets it from the spell's
+      chain targets. A capped area lacks the mark: it takes every enemy from its one centre, in the encounter's order.
+    - Cleave and the druid's Swipe set `core.CleaveArea`: after the main target in melee reach they take the enemies
+      nearest to the caster, up to 8 yd from it (EV-0342).
+    - Any other melee chain reaches 5 yd from its first target and does not jump on, as the pet's Swipe.
     - A pet stands at its target, so each of its areas is around the target, melee ones included.
     - A melee area around any other caster follows its radius too, as Whirlwind's 8 yd, for an enemy with a distance of
-      its own and one at the player's. A melee hit with no such area (Cleave, the druid's Swipe, Sweeping Strikes,
-      Blade Flurry) reaches 5 yd.
+      its own and one at the player's. A melee hit with no such area (Sweeping Strikes, Blade Flurry) reaches 5 yd from
+      the caster.
     - While no target of the encounter has a distance of its own, all of them stand in one spot and every area reaches
       every one, from any distance.
     - A plan's add walking in is outside every area and chain, and the AoE cap, a split, `MaxTargets` and the jumps leave
@@ -213,10 +217,13 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       (Blizzard, Hurricane, Rain of Fire, Volley) needs no call, since a walk ends it.
     - A ground effect cast on an add still walking in ticks around that add until the add arrives or dies, and around the
       enemies in place from then on. A later add in the dead one's slot does not move it.
-    - If a ground area puts a dot or an aura of its own on each enemy inside, put it on the enemies a plan brings in later in
-      a handler of `Encounter.OnEnemyArrival`, as Chained Essence of Eranikus's cloud does. It runs at an add's spawn or
-      the end of its walk-in, and when a target is back from its downtimes. A downtime that keeps debuffs leaves the dot
-      running, so skip an enemy that still carries it. An `IsAOE` dot finds late enemies at its next tick.
+    - If a ground area puts a dot of its own on each enemy inside, register it with `shared.RegisterCloud`, as Caustic Smog
+      Potion and Chained Essence of Eranikus do. It lays the area and puts the dot on the enemies a plan brings in later,
+      for the ticks left.
+    - If a ground area puts an aura of its own on each enemy inside, put it on the late enemies in a handler of
+      `Encounter.OnEnemyArrival`. It runs at an add's spawn or the end of its walk-in, and when a target is back from its
+      downtimes. A downtime that keeps debuffs leaves the aura running, so skip an enemy that still carries it.
+    - An `IsAOE` dot finds late enemies at its next tick.
     - Set `config.Area` by hand where the spell cannot tell. An area on `TARGET_DEST_DEST` reads as around the target, so
       Consecration's tick and Fire Nova's hit set the caster. Explosive Trap's hit names an entry list, and the clouds of
       Caustic Smog Potion and Chained Essence of Eranikus state no area.
