@@ -1902,10 +1902,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Matron'sCall-278551"
  value: {
-  dps: 374.99606
-  tps: 1219.80574
-  dtps: 334.59959
-  hps: 34.60075
+  dps: 381.82356
+  tps: 1214.73441
+  dtps: 335.13475
+  hps: 35.24431
  }
 }
 dps_results: {

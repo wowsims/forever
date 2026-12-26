@@ -55,7 +55,10 @@ func (paladin *Paladin) registerLightsVigilRank(rank *spelldata.Spell) {
 	healConfig.Flags |= core.SpellFlagHelpful
 	healConfig.ClassSpellMask = SpellMaskLightsVigilHeal
 	healConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealHealing(sim, target, heal.Roll(sim), spell.OutcomeHealingCrit)
+		result := spell.CalcHealing(sim, target, heal.Roll(sim), spell.OutcomeHealingCrit)
+		// Heal procs roll a heal they saw cast (EV-0307).
+		spell.DealCastResult(sim, result)
+		spell.DealHealing(sim, result)
 	}
 	vigil.heal = paladin.RegisterSpell(healConfig)
 
