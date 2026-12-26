@@ -43,6 +43,7 @@ type SpellConfig struct {
 	// Optional range constraints. If supplied, these are used to modify the ExtraCastCondition above to additionally check the distance to the spell's target.
 	MinRange     float64
 	MaxRange     float64
+	LandsAt      func(yards float64) float64 // On a cast that carries the caster (SpellFlagMovesToTarget): his yards from the target after a cast from that many.
 	Area         HitArea
 	Charges      int // The maximum amount of charges this spell can have
 	RechargeTime time.Duration
@@ -145,6 +146,7 @@ type Spell struct {
 	// Optional range constraints. If supplied, these are used to modify the ExtraCastCondition above to additionally check the distance to the spell's target.
 	MinRange     float64
 	MaxRange     float64
+	LandsAt      func(yards float64) float64 // On a cast that carries the caster (SpellFlagMovesToTarget): his yards from the target after a cast from that many.
 	Area         HitArea
 	MaxCharges   int // Maximum amount of charges the spell can have
 	charges      int // Current amount of charges the spell has
@@ -325,6 +327,7 @@ func (unit *Unit) RegisterSpell(config SpellConfig) *Spell {
 
 		MissileSpeed:       config.MissileSpeed,
 		MissileMinDuration: config.MissileMinDuration,
+		LandsAt:            config.LandsAt,
 		Area:               config.Area,
 
 		DefaultCast:        config.Cast.DefaultCast,

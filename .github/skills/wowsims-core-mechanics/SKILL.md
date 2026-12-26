@@ -356,9 +356,10 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       (`appear` in `sim/core/placement.go`). An add at 0 takes its wave's, and one with neither comes in beside the boss.
       A wave's add and a target back from a downtime count from his spot at that moment. The boss comes back where he
       went down.
-    - An enemy there from the pull waits beside the boss until the first player's run-in ends (`followRunIn`): once he
-      stands in melee range or at the nearest range his rotation walks to, at once if it walks nowhere, after 2 s if he
-      stands closer than that, and 10 s in at the latest.
+    - An enemy there from the pull stands to the side of the place where the first player's run-in ends, from the reset on
+      (`runInEnds`): after the walks and charges of his prepull, the nearest range his priority list walks or charges to, if
+      that is nearer. A rotation setting that is off leaves its walks out. No other condition is read.
+    - A cast that carries its caster says where he lands in `SpellConfig.LandsAt`.
     - An enemy move walks its target along the line between it and the first player, to a spot fixed as it sets off
       (`moveSpot` in `sim/core/plan_enemy_moves.go`). At 0 yards an add walks to the boss and the boss to (0, 0). The enemy
       casts and swings on the way and is not `Moving`. One that is down stays.

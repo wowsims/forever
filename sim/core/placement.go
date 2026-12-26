@@ -1,41 +1,28 @@
 package core
 
 import (
-	"math"
-	"time"
+	"cmp"
+	"slices"
+
+	"github.com/wowsims/forever/sim/core/proto"
 )
 
-const (
-	runInStill = 2 * time.Second  // For a player who stands closer than his rotation moves to, and may stay there.
-	runInLimit = 10 * time.Second // For a player who never arrives.
-)
-
-// The first player's walk to the place he fights from, which the enemies there from the start wait out beside the boss.
-type runIn struct {
-	player   *Unit
-	goal     float64 // The nearest range his rotation walks to after the pull, NaN if it walks nowhere.
-	underWay bool
-	ends     PendingAction
-}
-
-// Follows the first player's walks, for an encounter with an enemy at a distance of its own.
-func (encounter *Encounter) registerRunIn(env *Environment) {
-	if !encounter.spread || len(env.Raid.AllPlayerUnits) == 0 {
+// Puts the enemies there from the pull in place, before the prepull.
+func (encounter *Encounter) placeAtPull(sim *Simulation) {
+	if !encounter.spread || len(sim.Raid.AllPlayerUnits) == 0 {
 		return
 	}
-	run := &encounter.runIn
-	run.player = env.Raid.AllPlayerUnits[0]
-	run.ends = PendingAction{OnAction: encounter.endRunIn}
-	run.player.RegisterMovementCallback(func(sim *Simulation, kind MovementUpdateType) {
-		if run.underWay && kind != MovementUpdate {
-			encounter.followRunIn(sim, kind == MovementStart)
+	encounter.runInEnds = Spot{X: sim.Raid.AllPlayerUnits[0].runInEnds(sim)}
+	for _, target := range encounter.AllTargets {
+		if target.standsAt > 0 {
+			target.at = target.besideSpot(encounter.runInEnds)
 		}
-	})
+	}
 }
 
-func (encounter *Encounter) startRunIn(sim *Simulation) {
-	run := &encounter.runIn
-	if run.player == nil {
+// Logs where everyone stands at the pull, and sends the melee units after a target that stands apart from the boss.
+func (encounter *Encounter) startPlaces(sim *Simulation) {
+	if !encounter.spread {
 		return
 	}
 	for _, unit := range sim.AllUnits {
@@ -43,82 +30,106 @@ func (encounter *Encounter) startRunIn(sim *Simulation) {
 			unit.logStand(sim)
 		}
 	}
-	run.underWay = true
-	run.goal = run.player.Rotation.nearestWalk(sim)
-	encounter.followRunIn(sim, run.player.Moving)
+	for _, unit := range sim.Raid.AllUnits {
+		unit.startChase(sim)
+	}
 }
 
-// The run-in ends once he stands in melee range of the boss or at the nearest range his rotation walks to, anywhere if it
-// walks nowhere, after 2 s if he stands closer than that range, and 10 s after the pull at the latest. So his stops for a
-// cast or an Auto Shot on the way in do not end it.
-func (encounter *Encounter) followRunIn(sim *Simulation, walking bool) {
-	run := &encounter.runIn
-	run.ends.Cancel(sim)
-	run.ends.NextActionAt = runInLimit
-	if yards := run.player.DistanceTo(&encounter.AllTargets[0].Unit); !walking {
-		if math.IsNaN(run.goal) || yards <= MaxMeleeRange || math.Abs(yards-run.goal) <= 1e-6 {
-			run.ends.NextActionAt = sim.CurrentTime
-		} else if yards < run.goal {
-			run.ends.NextActionAt = min(sim.CurrentTime+runInStill, runInLimit)
-		}
+// The player's yards from the boss once his rotation has walked him in, as a reset can tell: the walks and charges of his
+// prepull in turn, then the nearest range the priority list walks or charges to, if that is nearer. It leaves out what a
+// condition that is always false holds back, and takes any other for true.
+func (unit *Unit) runInEnds(sim *Simulation) float64 {
+	rot := unit.Rotation
+	if rot == nil {
+		return unit.StartDistanceFromTarget
 	}
-	sim.AddPendingAction(&run.ends)
-}
+	defer unit.standAtStart() // The ranges below are read from where the walks before have led.
 
-// The nearest range a Move of the priority list leads to now, melee range for a cast that carries the caster to its target,
-// or NaN without either. Blink, which has no range, carries him just some of the way.
-func (apl *APLRotation) nearestWalk(sim *Simulation) float64 {
-	nearest := math.NaN()
-	if apl == nil {
-		return nearest
+	order := make([]int, len(rot.prepullActions))
+	for i := range order {
+		order[i] = i
 	}
-	for _, action := range apl.allAPLActions() {
-		yards := math.NaN()
-		switch impl := action.impl.(type) {
-		case *APLActionMove:
-			yards = impl.yards(sim)
-		case *APLActionCastSpell:
-			if impl.spell.Flags.Matches(SpellFlagMovesToTarget) && impl.spell.MaxRange != 0 {
-				yards = MaxMeleeRange
+	slices.SortStableFunc(order, func(a, b int) int { return cmp.Compare(rot.prepullDoAt[a], rot.prepullDoAt[b]) })
+	for _, i := range order {
+		rot.prepullActions[i].eachWalk(sim, func(yards float64, _ bool) { unit.at.X = yards })
+	}
+
+	nearest := unit.at.X
+	for _, action := range rot.priorityList {
+		action.eachWalk(sim, func(yards float64, toTarget bool) {
+			if toTarget {
+				nearest = min(nearest, yards)
 			}
-		}
-		if math.IsNaN(nearest) || yards < nearest {
-			nearest = yards
-		}
+		})
 	}
 	return nearest
 }
 
-func (encounter *Encounter) endRunIn(sim *Simulation) {
-	encounter.runIn.underWay = false
-	placed := FilterSlice(encounter.AllTargets, func(target *Target) bool { return target.awaitsRunIn && target.IsEnabled() })
-	sim.trackRanges(func() {
-		for _, target := range placed {
-			target.awaitsRunIn = false
-			target.standOn(sim, target.spotBesidePlayer(sim))
+// Calls walk with the yards from the target at which the action, or each one in it, leaves the unit, for a Move and for a
+// cast that carries the caster and could go off where he stands. toTarget is off for Blink, which has no range and carries
+// him on wherever he stands.
+func (action *APLAction) eachWalk(sim *Simulation, walk func(yards float64, toTarget bool)) {
+	if action == nil || action.condition != nil && alwaysFalse(action.condition) {
+		return
+	}
+	var inner []*APLAction
+	switch impl := action.impl.(type) {
+	case *APLActionMove:
+		walk(impl.yards(sim), true)
+	case *APLActionCastSpell:
+		spell, boss := impl.spell, &sim.Encounter.AllTargets[0].Unit
+		if spell.LandsAt != nil && (spell.ExtraCastCondition == nil || spell.ExtraCastCondition(sim, boss)) {
+			walk(spell.LandsAt(spell.Unit.DistanceTo(boss)), spell.MaxRange != 0)
 		}
-	})
-	for _, target := range placed {
-		target.turned(sim)
+	case *APLActionGroupReference:
+		if impl.group != nil {
+			inner = impl.group.actions
+		}
+	case *APLActionSequence:
+		inner = impl.subactions
+	case *APLActionStrictSequence:
+		inner = impl.subactions
+	case *APLActionSchedule:
+		inner = []*APLAction{impl.innerAction}
+	}
+	for _, action := range inner {
+		action.eachWalk(sim, walk)
 	}
 }
 
+// Whether the condition is a constant false, a rotation setting that is off, or an And with one in it.
+func alwaysFalse(value APLValue) bool {
+	switch value := value.(type) {
+	case *APLValueConst:
+		return value.valType == proto.APLValueType_ValueTypeBool && !value.boolVal
+	case *APLValueVariableRef:
+		return alwaysFalse(value.resolved)
+	case *APLValueCoerced:
+		return alwaysFalse(value.inner)
+	case *APLValueAnd:
+		return slices.ContainsFunc(value.vals, alwaysFalse)
+	}
+	return false
+}
+
 // The typed yards straight to the first player's side, square to the line on which he came to the boss.
-func (target *Target) spotBesidePlayer(sim *Simulation) Spot {
-	return sim.Raid.AllPlayerUnits[0].at.plus(Spot{Y: target.standsAt})
+func (target *Target) besideSpot(player Spot) Spot {
+	return player.plus(Spot{Y: target.standsAt})
 }
 
 // Puts an enemy that comes in where it stands: at its typed yards from the first player, else beside the boss, whose place
-// is his last one while he is away. The boss comes back where he went down.
+// is his last one while he is away. One that comes in at the pull counts from where the player's run-in ends, and any later
+// one from his spot now. The boss comes back where he went down.
 func (target *Target) appear(sim *Simulation) {
 	encounter := &sim.Encounter
 	if !encounter.spread {
 		return
 	}
-	target.awaitsRunIn = target.standsAt > 0 && sim.CurrentTime <= 0
 	spot := encounter.AllTargets[0].at
-	if target.standsAt > 0 && !target.awaitsRunIn {
-		spot = target.spotBesidePlayer(sim)
+	if target.standsAt > 0 && sim.CurrentTime > 0 {
+		spot = target.besideSpot(sim.Raid.AllPlayerUnits[0].at)
+	} else if target.standsAt > 0 {
+		spot = target.besideSpot(encounter.runInEnds)
 	}
 	target.standOn(sim, spot)
 }

@@ -2254,9 +2254,9 @@ func warriorNearAnAdd(t *testing.T, bossYards, addYards float64) (sim *core.Simu
 		Encounter:  encounter,
 		SimOptions: &proto.SimOptions{RandomSeed: 1},
 	}, simsignals.CreateSignals())
-	sim.Reset()
 	war = sim.Raid.Parties[0].Players[0].(*dps.DpsWarrior)
-	war.StandAt(bossYards)
+	war.StartDistanceFromTarget = bossYards
+	sim.Reset()
 	sim.PrePull()
 	stepPastBatch(t, sim)
 	war.AutoAttacks.CancelAutoSwing(sim)

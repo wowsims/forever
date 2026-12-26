@@ -23,7 +23,7 @@ type Encounter struct {
 	strandedScratch []strandedSwing // The stranded swings being brought back, kept so bringing them back allocates nothing.
 	plan            *encounterPlan
 	spread          bool // Whether enemies can stand apart: some enemy has yards of its own or walks. Until then all stand in one spot.
-	runIn           runIn
+	runInEnds       Spot // Where the first player stands once his rotation has walked him in.
 
 	ExecuteProportion_20 float64
 	ExecuteProportion_35 float64
@@ -248,8 +248,7 @@ type Target struct {
 
 	health healthCurve
 
-	standsAt    float64 // The yards from the first player at which it appears, 0 beside the boss.
-	awaitsRunIn bool    // Whether it stands beside the boss until the run-in ends.
+	standsAt float64 // The yards from the first player at which it appears, 0 beside the boss.
 
 	raidDebuffsLanding PendingAction // Puts the raid's debuffs on at the time ApplyRaidDebuffsAt gave.
 	raidDebuffs        []*Aura       // The target's auras with SourceExternalDebuff, gathered at their first hold or landing.
@@ -324,7 +323,6 @@ func NewTarget(options *proto.Target, targetIndex int32) *Target {
 
 func (target *Target) Reset(sim *Simulation) {
 	target.Unit.reset(sim, nil)
-	target.awaitsRunIn = target.standsAt > 0
 	target.aurasReset = true
 	target.CurrentTarget = target.defaultTarget
 
