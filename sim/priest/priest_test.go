@@ -122,9 +122,6 @@ func TestShadowPriest(t *testing.T) {
 		RangedWeaponTypes: []proto.RangedWeaponType{
 			proto.RangedWeaponType_RangedWeaponTypeWand,
 		},
-		// Blacklist melee enchants that appear on cloth-relevant slots but
-		// are never used by casters.
-		EnchantBlacklist: []int32{2673, 3225, 3273},
 	}
 	core.RunTestSuite(t, t.Name(), core.FullCharacterTestSuiteGenerator([]core.CharacterSuiteConfig{config}))
 }

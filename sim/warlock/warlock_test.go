@@ -64,8 +64,7 @@ func runBuildSuite(t *testing.T, label string, buildFile string, otherRace proto
 				RangedWeaponTypes: []proto.RangedWeaponType{
 					proto.RangedWeaponType_RangedWeaponTypeWand,
 				},
-				EnchantBlacklist: []int32{2673, 3225, 3273},
-				IDBlacklist:      []int32{28556},
+				IDBlacklist: []int32{28556},
 			},
 		},
 	}))
