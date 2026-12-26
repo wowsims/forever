@@ -153,7 +153,8 @@ export const PreBiSFury2HGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSFury
 export const Fury2HTalents = PresetUtils.makePresetTalents('Fury 2H', SavedTalents.create({ talentsString: '30303213032-050500350122110231' }));
 
 // The best gear from Hyjal Summit, the Barrow Deeps and Onyxia on top of each Pre-BiS set, ranked by the bulk sim with
-// each spec's preset talents and rotation against the default Raid Target over a three minute fight.
+// each spec's preset talents and rotation against the default Raid Target over a three minute fight. The Fury set also
+// wears Darkmoon Card: Maelstrom.
 export const BiSFuryGear = PresetUtils.makePresetGear('BiS', BiSFuryGearJson, FURY_PRESET_OPTIONS);
 export const BiSFury2HGear = PresetUtils.makePresetGear('BiS', BiSFury2HGearJson, FURY_2H_PRESET_OPTIONS);
 export const BiSArmsGear = PresetUtils.makePresetGear('BiS', BiSArmsGearJson, ARMS_PRESET_OPTIONS);
@@ -186,17 +187,17 @@ export const BiSFuryEpWeights = PresetUtils.makePresetEpWeights(
 	Stats.fromMap(
 		{
 			[Stat.StatStrength]: 2.2,
-			[Stat.StatAgility]: 1.69,
+			[Stat.StatAgility]: 1.49,
 			[Stat.StatAttackPower]: 1,
-			[Stat.StatArmorPenetration]: 0.45,
-			[Stat.StatHitRating]: 2.14,
-			[Stat.StatHasteRating]: 2.01,
-			[Stat.StatCritRating]: 2.21,
-			[Stat.StatExpertiseRating]: 2.29,
+			[Stat.StatArmorPenetration]: 0.44,
+			[Stat.StatHitRating]: 2.41,
+			[Stat.StatHasteRating]: 2.11,
+			[Stat.StatCritRating]: 1.98,
+			[Stat.StatExpertiseRating]: 2.62,
 		},
 		{
-			[PseudoStat.PseudoStatMainHandDps]: 10.42,
-			[PseudoStat.PseudoStatOffHandDps]: 4.13,
+			[PseudoStat.PseudoStatMainHandDps]: 10.52,
+			[PseudoStat.PseudoStatOffHandDps]: 4.2,
 		},
 	),
 );

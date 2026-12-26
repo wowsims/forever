@@ -112,30 +112,17 @@ export default defineSpec<Spec.SpecDpsWarrior>({
 	},
 	itemSwapSlots: [ItemSlot.ItemSlotTrinket1, ItemSlot.ItemSlotTrinket2, ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand],
 
+	// The Fury 2H presets stay out of these lists, so no picker shows them.
 	presets: {
-		epWeights: [
-			Presets.PreBiSFuryEpWeights,
-			Presets.PreBiSFury2HEpWeights,
-			Presets.PreBiSArmsEpWeights,
-			Presets.BiSFuryEpWeights,
-			Presets.BiSFury2HEpWeights,
-			Presets.BiSArmsEpWeights,
-		],
+		epWeights: [Presets.PreBiSFuryEpWeights, Presets.PreBiSArmsEpWeights, Presets.BiSFuryEpWeights, Presets.BiSArmsEpWeights],
 		// Preset talents that the user can quickly select.
-		talents: [Presets.FuryTalents, Presets.Fury2HTalents, Presets.ArmsTalents],
+		talents: [Presets.FuryTalents, Presets.ArmsTalents],
 		// Preset rotations that the user can quickly select.
-		rotations: [Presets.SIMPLE_DEFAULT_ROTATION, Presets.FURY_DEFAULT_ROTATION, Presets.FURY_2H_ROTATION, Presets.ARMS_DEFAULT_ROTATION],
+		rotations: [Presets.SIMPLE_DEFAULT_ROTATION, Presets.FURY_DEFAULT_ROTATION, Presets.ARMS_DEFAULT_ROTATION],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.PreBiSFuryGear, Presets.PreBiSFury2HGear, Presets.PreBiSArmsGear, Presets.BiSFuryGear, Presets.BiSFury2HGear, Presets.BiSArmsGear],
+		gear: [Presets.PreBiSFuryGear, Presets.PreBiSArmsGear, Presets.BiSFuryGear, Presets.BiSArmsGear],
 		settings: [Presets.DefaultSettings],
-		builds: [
-			Presets.PreBiSFuryBuild,
-			Presets.PreBiSFury2HBuild,
-			Presets.PreBiSArmsBuild,
-			Presets.BiSFuryBuild,
-			Presets.BiSFury2HBuild,
-			Presets.BiSArmsBuild,
-		],
+		builds: [Presets.PreBiSFuryBuild, Presets.PreBiSArmsBuild, Presets.BiSFuryBuild, Presets.BiSArmsBuild],
 	},
 
 	autoRotation: (player: Player<Spec.SpecDpsWarrior>): APLRotation => {
