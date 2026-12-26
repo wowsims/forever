@@ -336,7 +336,7 @@ func SummonGuardians(sim *core.Simulation, guardians []*Guardian, target *core.U
 		guardian.CurrentTarget = target
 		if !guardian.IsEnabled() && summonsBesideCaster(guardian.summon) {
 			guardian.Owner.UpdatePosition(sim, false)
-			guardian.StandBeside(&guardian.Owner.Unit)
+			guardian.StandBeside(sim, &guardian.Owner.Unit)
 		}
 		guardian.EnableWithTimeout(sim, guardian, guardian.summon.Duration())
 	}

@@ -800,7 +800,7 @@ func (spell *Spell) CalcAndDealPeriodicAoeDamage(sim *Simulation, baseDamage flo
 // The enemies in reach from the first target on, each hit taking the versus stats read before the iteration, as in
 // aoeIteration.
 func (spell *Spell) cleaveIteration(sim *Simulation, firstTarget *Unit, maxTargets int32, outcomeApplier OutcomeApplier, baseDamageCalculator BaseDamageCalculator, singleResultCalculator SpellResultIteration) SpellResultSlice {
-	targets := spell.reachedFrom(sim, centredOn(sim, firstTarget), firstTarget, maxTargets)
+	targets := spell.reachedFrom(sim, spell.centredOn(sim, firstTarget), firstTarget, maxTargets)
 	return spell.unitsIteration(sim, targets, outcomeApplier, baseDamageCalculator, singleResultCalculator)
 }
 

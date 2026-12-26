@@ -2944,7 +2944,7 @@ func TestBurizaDoSpikeLeavesAFarEnemyOut(t *testing.T) {
 	}{
 		{[]float64{0, 30, 0}, false, []int{0, 2}},
 		{[]float64{0, 30}, true, []int{0}},
-		{[]float64{5, 25, 15}, false, []int{0, 1, 2}},
+		{[]float64{0, 20, 10}, false, []int{0, 1, 2}},
 	} {
 		targets := make([]*proto.Target, len(tc.standsAt))
 		for i, yards := range tc.standsAt {
@@ -2953,6 +2953,8 @@ func TestBurizaDoSpikeLeavesAFarEnemyOut(t *testing.T) {
 		sim, character := itemWearerAgainst(t, proto.Class_ClassRogue, equipping(proto.ItemSlot_ItemSlotRanged, &proto.ItemSpec{Id: 278957}), targets...)
 		spike := character.GetSpell(core.ActionID{SpellID: 1309005})
 		first := sim.Encounter.AllTargets[0]
+		sim.PrePull()
+		stepTo(t, sim, time.Millisecond)
 		if tc.down {
 			first.Disable(sim, true)
 		}

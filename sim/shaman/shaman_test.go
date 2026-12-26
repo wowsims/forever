@@ -863,6 +863,8 @@ func TestAreaSpellsLeaveAFarAddOut(t *testing.T) {
 		encounter.Targets = append(encounter.Targets, target)
 	}
 	sim, sham := enhancementShaman(t, enhancementTalents, encounter)
+	sim.PrePull()
+	stepFor(t, sim, time.Millisecond-sim.CurrentTime)
 	targets := sim.Encounter.AllTargetUnits
 	damage := func(spell *core.Spell) (dealt [3]float64) {
 		for i, target := range targets {
@@ -897,6 +899,8 @@ func TestFireNovaHitsAroundTheLastFireTotemDropped(t *testing.T) {
 	far.StandsAt = 25
 	encounter.Targets = append(encounter.Targets, far)
 	sim, sham := enhancementShaman(t, enhancementTalents, encounter)
+	sim.PrePull()
+	stepFor(t, sim, time.Millisecond-sim.CurrentTime)
 	targets := sim.Encounter.AllTargetUnits
 	nova := sham.GetSpell(core.ActionID{SpellID: sham.FireNova.ActionID.SpellID, Tag: 1})
 

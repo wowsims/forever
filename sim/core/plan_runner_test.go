@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"testing"
@@ -965,7 +966,7 @@ func TestPlanNextTargetInMeleeReachIsNilWithOnlyAnAddWalkingIn(t *testing.T) {
 }
 
 // The boss with two waves of one add each, spawning beside it at 0.1 and up to 0.6: a far one that walks in for 2 s and
-// stands at farYards, and a close one at the player's own distance.
+// stands farYards to the player's side, and a close one beside the boss.
 func standsAtRequest(farYards float64) *proto.RaidSimRequest {
 	far, close := testAddWave(1, 0.1, 0.5, nil), testAddWave(1, 0.1, 0.5, nil)
 	far.Name, far.StandsAt, far.WalkIn = "far", farYards, 2
@@ -973,7 +974,7 @@ func standsAtRequest(farYards float64) *proto.RaidSimRequest {
 	return planTestRequest(1, &proto.EncounterPlan{AddWaves: []*proto.AddWave{far, close}})
 }
 
-func TestPlanFarAddKeepsItsDistanceWhileThePlayerMoves(t *testing.T) {
+func TestPlanFarAddStaysOnItsSpotWhileThePlayerMoves(t *testing.T) {
 	var strike, shot, missile, charge *Spell
 	sim, fw := setupPlanSim(standsAtRequest(30), func(char *Character) {
 		ranged := func(id int32, minRange, maxRange float64, flags SpellFlag) *Spell {
@@ -1003,10 +1004,10 @@ func TestPlanFarAddKeepsItsDistanceWhileThePlayerMoves(t *testing.T) {
 		inMelee bool
 	}{
 		{"in melee", 0, true},
-		{"after the walk out", 20, false},
+		{"after the walk out", 10, false},
 	} {
-		if tc.yards != fw.DistanceTo(nil) {
-			fw.MoveTo(fw.CurrentTarget, tc.yards, sim)
+		if tc.yards != fw.DistanceTo(boss) {
+			fw.MoveTo(boss, tc.yards, sim)
 			runLifecycleUntil(sim, sim.CurrentTime+4*time.Second)
 		}
 		for _, target := range []*Unit{boss, close} {
@@ -1019,15 +1020,11 @@ func TestPlanFarAddKeepsItsDistanceWhileThePlayerMoves(t *testing.T) {
 		}
 		check(tc.when, strike, far, false)
 		check(tc.when, shot, far, true)
-		check(tc.when, charge, far, false)
+		check(tc.when, charge, far, true)
 		check(tc.when, missile, far, false)
-		if got := missile.TravelTimeTo(far); got != 1500*time.Millisecond {
-			t.Errorf("%s: flight to the far add: expected 1.5s, got %s", tc.when, got)
+		if got, expected := missile.TravelTimeTo(far), DurationFromSeconds(math.Hypot(tc.yards, 30)/20); (got - expected).Abs() > time.Microsecond {
+			t.Errorf("%s: flight to the far add: expected %s, got %s", tc.when, expected, got)
 		}
-	}
-
-	if !far.InMeleeReach(sim, &Unit{Type: PetUnit}) {
-		t.Error("the far add: expected it in melee reach of a pet, which runs to it")
 	}
 }
 
@@ -1139,39 +1136,24 @@ func TestPlanFarAddDoesNotSwingAtItsTank(t *testing.T) {
 	}
 }
 
-// The boss comes back from its downtime while the far wave is up. A close add still walking in is as good as the boss,
-// since the player waits it out instead of standing on the far add.
-func TestPlanMeleePlayerLeavesTheFarAddOnceAnotherTargetIsUp(t *testing.T) {
-	for _, tc := range []struct {
-		name     string
-		farSpawn float64 // Before or during the boss's downtime from 0.2 to 0.5.
-		waves    []*proto.AddWave
-		leavesAt float64
-		expect   int
-	}{
-		{"the boss is back, far wave up before the downtime", 0.1, nil, 0.5, 0},
-		{"the boss is back, far wave up during the downtime", 0.3, nil, 0.5, 0},
-		{"a close add walks in", 0.1, []*proto.AddWave{{Name: "close", Adds: []*proto.Target{planTestTarget()}, Spawn: &proto.PlanTime{At: 0.3}, Lifetime: 0.6, WalkIn: 5}}, 0.3, 2},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			far := testAddWave(1, tc.farSpawn, 0.9-tc.farSpawn, nil)
-			far.StandsAt = 30
-			sim, fw := setupPlanSim(planTestRequest(1, &proto.EncounterPlan{
-				Downtimes: []*proto.PlanDowntime{downtime(0, 0.2, 0.5, false)},
-				AddWaves:  append([]*proto.AddWave{far}, tc.waves...),
-			}), nil)
-			expected := sim.Encounter.AllTargets[tc.expect]
+// The boss comes back from its downtime while the far wave is up, and a close add spawns. The player goes on to the boss
+// once the far add is dead.
+func TestPlanMeleePlayerFinishesTheFarAddOnceTheBossIsBack(t *testing.T) {
+	far, close := testAddWave(1, 0.1, 0.6, nil), testAddWave(1, 0.3, 0.6, nil)
+	far.StandsAt = 30
+	sim, fw := setupPlanSim(planTestRequest(1, &proto.EncounterPlan{
+		Downtimes: []*proto.PlanDowntime{downtime(0, 0.2, 0.5, false)},
+		AddWaves:  []*proto.AddWave{far, close},
+	}), nil)
 
-			runLifecycleUntil(sim, planAt(tc.leavesAt)-time.Millisecond)
-			if add := &sim.Encounter.AllTargets[1].Unit; fw.CurrentTarget != add {
-				t.Fatalf("player's target with only the far add up: expected %s, got %s", add.Label, unitLabel(fw.CurrentTarget))
-			}
-			before := mhSwingsOn(fw, expected)
-			runLifecycleUntil(sim, planAt(tc.leavesAt)+10*time.Second)
-			if got := mhSwingsOn(fw, expected) - before; fw.CurrentTarget != &expected.Unit || got == 0 {
-				t.Errorf("10 s after %s comes up: expected swings at it, got %d swings on %s", expected.Label, got, unitLabel(fw.CurrentTarget))
-			}
-		})
+	for _, tc := range []struct {
+		until, on int // Percent of the fight and the player's target from the check before to then.
+	}{{19, 0}, {29, 1}, {69, 1}, {80, 0}} {
+		target := sim.Encounter.AllTargets[tc.on]
+		runLifecycleUntil(sim, planAt(float64(tc.until)/100))
+		if fw.CurrentTarget != &target.Unit {
+			t.Errorf("at %d%% of the fight: expected the player on %s, got %s", tc.until, target.Label, unitLabel(fw.CurrentTarget))
+		}
 	}
 }
 
@@ -1248,19 +1230,19 @@ func TestPlanRangedPlayerMovesToAnAddInReach(t *testing.T) {
 	for _, tc := range []struct {
 		name         string
 		hunter       bool
-		own          float64 // The player's own distance.
-		first, other float64 // Where the adds stand, 0 at the player's own distance.
+		own          float64 // The player's yards from the boss.
+		first, other float64 // The adds' yards to the player's side, 0 beside the boss.
 		expect       int
 	}{
 		{"caster, the first out of reach", false, 20, 45, 20, 2},
 		{"caster, one attack reaches the first", false, 20, 33, 20, 1},
 		{"caster, both out of reach", false, 20, 45, 50, 1},
-		{"caster, the first at its own distance out of reach", false, 45, 0, 20, 2},
+		{"caster, the first beside the boss out of reach", false, 45, 0, 20, 2},
 		{"hunter, the first out of reach", true, 20, 45, 20, 2},
-		{"hunter, the first too close to shoot and too far to strike", true, 20, 8, 20, 2},
+		{"hunter, the first too close to shoot and too far to strike", true, 20, 8, 20, 1},
 		{"hunter, the first in melee reach", true, 20, 3, 20, 1},
 		{"weaving hunter, the first out of reach", true, 0, 45, 0, 2},
-		{"weaving hunter on its way out, the first at its own distance", true, 8, 0, 20, 1},
+		{"weaving hunter on its way out, the first beside the boss", true, 8, 0, 20, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			first, other := testAddWave(1, 0.1, 0.8, nil), testAddWave(1, 0.1, 0.8, nil)
@@ -1334,18 +1316,6 @@ func TestPlanRangedTankStaysOnTheBossWhenItsAddSpawnsOutOfReach(t *testing.T) {
 	}
 }
 
-// With no plan, the boss at 45 yd and the second target in reach.
-func TestRangedPlayerOpensOnATargetInReach(t *testing.T) {
-	request := planTestRequest(2, nil)
-	request.Encounter.Targets[0].StandsAt = 45
-	request.Raid.Parties[0].Players[0].DistanceFromTarget = 20
-	sim, char := setupRangedPlanSim(request, false)
-	runLifecycleUntil(sim, time.Second)
-	if second := &sim.Encounter.AllTargets[1].Unit; char.CurrentTarget != second {
-		t.Errorf("at the pull: expected %s, got %s", second.Label, unitLabel(char.CurrentTarget))
-	}
-}
-
 // Vanish stops the auto attacks this way.
 func TestPlanSwitchWithinReachLeavesStoppedAutoAttacksStopped(t *testing.T) {
 	sim, fw := setupPlanSim(standsAtRequest(3), nil)
@@ -1360,33 +1330,12 @@ func TestPlanSwitchWithinReachLeavesStoppedAutoAttacksStopped(t *testing.T) {
 	}
 }
 
-// The boss stands at 30 yd and the second target at the player's own distance: the boss keeps its yards through a walk,
-// and the melee player opens on the target in reach.
-func TestTargetGivenADistanceKeepsItWhileThePlayerMoves(t *testing.T) {
-	request := planTestRequest(2, nil)
-	request.Encounter.Targets[0].StandsAt = 30
-	sim, fw := setupPlanSim(request, nil)
-	boss, second := sim.Encounter.AllTargets[0], sim.Encounter.AllTargets[1]
-
-	for _, yards := range []float64{0, 20} {
-		if yards != fw.DistanceTo(nil) {
-			fw.MoveTo(fw.CurrentTarget, yards, sim)
-		}
-		runLifecycleUntil(sim, sim.CurrentTime+5*time.Second)
-		if toBoss, toSecond := fw.DistanceTo(&boss.Unit), fw.DistanceTo(&second.Unit); toBoss != 30 || toSecond != yards {
-			t.Errorf("a player at %v yd: expected 30 yd to the boss and %v to the second target, got %v and %v", yards, yards, toBoss, toSecond)
-		}
-	}
-	if mhSwingsOn(fw, boss) != 0 || mhSwingsOn(fw, second) == 0 {
-		t.Errorf("expected MH swings at the second target alone, got %d at the boss and %d at the second target", mhSwingsOn(fw, boss), mhSwingsOn(fw, second))
-	}
-}
-
 func TestPlanAddWithItsOwnDistanceLeavesItsWaves(t *testing.T) {
 	wave := testAddWave(2, 0.1, 0.5, nil)
 	wave.StandsAt = 30
 	wave.Adds[0].StandsAt = 12
 	sim, fw := setupPlanSim(planTestRequest(1, &proto.EncounterPlan{AddWaves: []*proto.AddWave{wave}}), nil)
+	runLifecycleUntil(sim, planAt(0.1)+time.Second)
 	for i, expected := range []float64{0, 12, 30} {
 		if got := fw.DistanceTo(sim.Encounter.AllTargetUnits[i]); got != expected {
 			t.Errorf("target %d: expected %v yd, got %v", i, expected, got)

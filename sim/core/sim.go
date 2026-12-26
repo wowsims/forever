@@ -684,6 +684,7 @@ func (sim *Simulation) PrePull() {
 				}
 			}
 			sim.Encounter.moveRaidOffDisabledTargets(sim)
+			sim.Encounter.startRunIn(sim)
 		},
 	})
 }

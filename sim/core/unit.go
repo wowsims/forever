@@ -81,7 +81,6 @@ type Unit struct {
 	StartDistanceFromTarget float64    // The yards between the unit and its target at the start of each iteration.
 	at                      Spot       // Where the unit stands. Only movement.go writes it.
 	tickingAround           areaCentre // While an effect the unit keeps on itself ticks: the target of the cast that put it there.
-	standsAt                float64    // On an enemy with a distance of its own: its yards from every player, 0 for a unit at each player's own distance.
 	Moving                  bool
 	movementCallbacks       []MovementCallback
 	moveAura                *Aura

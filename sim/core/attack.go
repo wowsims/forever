@@ -579,6 +579,8 @@ type AutoAttacks struct {
 	// Wakes a melee-weaver's rotation when an out-of-range MH swing comes ready.
 	meleeWeaveWakeup *PendingAction
 
+	wasInMelee, wasInShot bool // Before the move trackRanges runs: whether the target was in range of each auto attack.
+
 	meleeAttackOn bool // The melee attack is toggled on, which starting a ranged auto turns off.
 
 	cancelQueuedSwing func(sim *Simulation) // Drops the attack the unit queued for the next swing.

@@ -9,13 +9,16 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 )
 
-// A sim of the fake Protection Warrior against one target per entry, each standing at its yards, 0 at the player's own.
-func hitAreaSim(standsAt []float64, register func(char *Character)) (*Simulation, *FakeFearWarrior, []*Unit) {
-	request := planTestRequest(len(standsAt), nil)
+// A sim of the fake Protection Warrior that many yards from the boss, just after the pull, against the boss and one more
+// target per entry, at its yards to the player's side or, for 0, beside the boss.
+func hitAreaSim(player float64, standsAt []float64, register func(char *Character)) (*Simulation, *FakeFearWarrior, []*Unit) {
+	request := planTestRequest(len(standsAt)+1, nil)
+	request.Raid.Parties[0].Players[0].DistanceFromTarget = player
 	for i, yards := range standsAt {
-		request.Encounter.Targets[i].StandsAt = yards
+		request.Encounter.Targets[i+1].StandsAt = yards
 	}
 	sim, fw := setupPlanSim(request, register)
+	runLifecycleUntil(sim, time.Millisecond)
 	return sim, fw, sim.Encounter.AllTargetUnits
 }
 
@@ -57,40 +60,40 @@ func TestAreaHitsReachTheEnemiesInTheirRadius(t *testing.T) {
 	}
 	for _, tc := range []struct {
 		name     string
+		player   float64 // The player's yards from the boss, target 0.
 		standsAt []float64
-		player   float64 // The player's own distance.
 		area     HitArea
 		jumps    int32
 		castOn   int
 		hit      []int
 	}{
-		{"around the caster", []float64{30, 5, 8, 9}, 0, around(HitAroundCaster, 8), 0, 1, []int{1, 2}},
-		{"around the caster, a target at the player's own distance", []float64{0, 5}, 25, around(HitAroundCaster, 8), 0, 1, []int{1}},
-		{"around a far target", []float64{5, 30, 34, 36}, 0, around(HitAroundTarget, 5), 0, 1, []int{1, 2}},
-		{"around the near target", []float64{0, 30}, 0, around(HitAroundTarget, 5), 0, 0, []int{0}},
-		{"a chain off the near target", []float64{0, 30, 0, 0}, 0, chain(HitAroundTarget, 10), 3, 0, []int{0, 2, 3}},
-		{"a chain walking outward", []float64{5, 15, 25}, 0, chain(HitAroundTarget, 12), 3, 0, []int{0, 1, 2}},
-		{"a chain stopped by a gap", []float64{5, 15, 28}, 0, chain(HitAroundTarget, 12), 3, 0, []int{0, 1}},
-		{"a chain to the nearest", []float64{25, 15, 5, 11}, 0, chain(HitAroundTarget, 12), 3, 2, []int{1, 2, 3}},
-		{"a chain in encounter order at one distance", []float64{5, 5, 5, 5}, 0, chain(HitAroundTarget, 12), 3, 2, []int{0, 2, 3}},
-		{"a capped area around the target", []float64{5, 15, 25}, 0, around(HitAroundTarget, 12), 3, 0, []int{0, 1}},
-		{"a capped area around the caster", []float64{5, 30, 5, 5}, 0, around(HitAroundCaster, 8), 2, 0, []int{0, 2}},
-		{"a capped area takes no nearest enemy first", []float64{5, 7, 3}, 0, around(HitAroundCaster, 8), 2, 0, []int{0, 1}},
-		{"a cleave takes the enemy nearest the caster", []float64{5, 7, 3}, 0, chain(HitAroundCaster, 8), 2, 0, []int{0, 2}},
-		{"a cleave up to its radius", []float64{5, 7.9, 8.1, 3}, 0, chain(HitAroundCaster, 8), 4, 0, []int{0, 1, 3}},
-		{"no radius stated", []float64{0, 30}, 0, HitArea{}, 0, 0, []int{0, 1}},
-		{"no target with a distance of its own", []float64{0, 0}, 25, around(HitAroundCaster, 8), 0, 0, []int{0, 1}},
+		{"around the caster", 30, []float64{5, 8, 9}, around(HitAroundCaster, 8), 0, 1, []int{1, 2}},
+		{"around the caster, the boss in it too", 5, []float64{5, 9}, around(HitAroundCaster, 8), 0, 1, []int{0, 1}},
+		{"around a far target", 0, []float64{30, 34, 36}, around(HitAroundTarget, 5), 0, 1, []int{1, 2}},
+		{"around the boss, 29.7 yd from an enemy 10 yd to the player's side", 28, []float64{10}, around(HitAroundTarget, 25), 0, 0, []int{0}},
+		{"around the boss, 5 yd from an enemy 4 yd to the player's side", 3, []float64{4}, around(HitAroundTarget, 5), 0, 0, []int{0, 1}},
+		{"a chain off the boss", 20, []float64{30, 0, 0}, chain(HitAroundTarget, 10), 3, 0, []int{0, 2, 3}},
+		{"a chain walking outward", 20, []float64{5, 15, 25}, chain(HitAroundTarget, 12), 3, 1, []int{1, 2, 3}},
+		{"a chain stopped by a gap", 20, []float64{5, 15, 28}, chain(HitAroundTarget, 12), 3, 1, []int{1, 2}},
+		{"a chain to the nearest", 20, []float64{25, 15, 5, 11}, chain(HitAroundTarget, 12), 3, 3, []int{2, 3, 4}},
+		{"a chain in encounter order on one spot", 20, []float64{0, 0, 0, 40}, chain(HitAroundTarget, 12), 3, 2, []int{0, 2, 3}},
+		{"a capped area around the target", 20, []float64{5, 15, 25}, around(HitAroundTarget, 12), 3, 1, []int{1, 2}},
+		{"a capped area around the caster", 20, []float64{5, 30, 5, 5}, around(HitAroundCaster, 8), 2, 1, []int{1, 3}},
+		{"a capped area takes no nearest enemy first", 20, []float64{5, 7, 3}, around(HitAroundCaster, 8), 2, 1, []int{1, 2}},
+		{"a cleave takes the enemy nearest the caster", 20, []float64{5, 7, 3}, chain(HitAroundCaster, 8), 2, 1, []int{1, 3}},
+		{"a cleave up to its radius", 20, []float64{5, 7.9, 8.1, 3}, chain(HitAroundCaster, 8), 4, 1, []int{1, 2, 4}},
+		{"no radius stated", 0, []float64{30}, HitArea{}, 0, 0, []int{0, 1}},
+		{"every enemy on one spot", 25, []float64{0}, around(HitAroundCaster, 8), 0, 0, []int{0, 1}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var spell *Spell
-			sim, fw, targets := hitAreaSim(tc.standsAt, func(char *Character) { spell = registerAreaHit(char, 910301, tc.area, tc.jumps) })
+			sim, _, targets := hitAreaSim(tc.player, tc.standsAt, func(char *Character) { spell = registerAreaHit(char, 910301, tc.area, tc.jumps) })
 			spell.finalize()
-			fw.StandAt(tc.player)
 			runLifecycleUntil(sim, time.Second)
 
 			spell.SkipCastAndApplyEffects(sim, targets[tc.castOn])
 			if hit := damagedBy(spell, targets); !slices.Equal(hit, tc.hit) {
-				t.Errorf("targets at %v yd, cast on target %d: expected hits on %v, got %v", tc.standsAt, tc.castOn, tc.hit, hit)
+				t.Errorf("the player at %v yd, the boss and targets %v yd to his side, cast on target %d: expected hits on %v, got %v", tc.player, tc.standsAt, tc.castOn, tc.hit, hit)
 			}
 		})
 	}
@@ -100,17 +103,17 @@ func TestAreaHitsReachTheEnemiesInTheirRadius(t *testing.T) {
 func TestAOECapCountsTheTargetsReached(t *testing.T) {
 	standsAt := slices.Concat(slices.Repeat([]float64{5}, 25), slices.Repeat([]float64{30}, 5))
 	var area, single *Spell
-	sim, _, targets := hitAreaSim(standsAt, func(char *Character) {
+	sim, _, targets := hitAreaSim(20, standsAt, func(char *Character) {
 		area = registerAreaHit(char, 910301, HitArea{Centre: HitAroundCaster, Radius: 8}, 0)
 		single = registerAreaHit(char, 910302, HitArea{}, 1)
 	})
 	area.finalize()
 	single.finalize()
 	runLifecycleUntil(sim, time.Second)
-	area.SkipCastAndApplyEffects(sim, targets[0])
-	single.SkipCastAndApplyEffects(sim, targets[0])
+	area.SkipCastAndApplyEffects(sim, targets[1])
+	single.SkipCastAndApplyEffects(sim, targets[1])
 
-	index := targets[0].UnitIndex
+	index := targets[1].UnitIndex
 	if got, expected := area.SpellMetrics[index].TotalDamage, 0.8*single.SpellMetrics[index].TotalDamage; expected == 0 || math.Abs(got-expected) > 1e-6 {
 		t.Errorf("an area hit on 25 of 30 targets: expected %v damage each, got %v", expected, got)
 	}
@@ -120,7 +123,7 @@ func TestAOECapCountsTheTargetsReached(t *testing.T) {
 // ground stays with the enemies around it once its caster walks off.
 func TestGroundAreasStayWhereTheyWerePut(t *testing.T) {
 	var tick, channel, laid *Spell
-	sim, fw, targets := hitAreaSim([]float64{0, 30}, func(char *Character) {
+	sim, fw, targets := hitAreaSim(0, []float64{30}, func(char *Character) {
 		tick = registerAreaHit(char, 910301, HitArea{Centre: HitAroundTarget, Radius: 5}, 0)
 		laid = registerAreaHit(char, 910302, HitArea{Centre: HitAroundCaster, Radius: 8}, 0)
 		channel = char.RegisterSpell(SpellConfig{
@@ -156,7 +159,7 @@ func TestGroundAreasStayWhereTheyWerePut(t *testing.T) {
 // An area laid beside the boss is off the ground in the next iteration, so the hit is around its caster there.
 func TestLaidAreaIsGoneInTheNextIteration(t *testing.T) {
 	var laid *Spell
-	sim, fw, targets := hitAreaSim([]float64{0, 30}, func(char *Character) {
+	sim, fw, targets := hitAreaSim(0, []float64{30}, func(char *Character) {
 		laid = registerAreaHit(char, 910301, HitArea{Centre: HitAroundCaster, Radius: 8}, 0)
 	})
 	laid.finalize()
@@ -170,50 +173,33 @@ func TestLaidAreaIsGoneInTheNextIteration(t *testing.T) {
 	}
 }
 
-// An area placed on the boss 30 yd away stays with the target that has those yards, not with the caster's own.
-func TestAreaLaidOnATargetStaysWhenTheCasterWalks(t *testing.T) {
-	var burn *Spell
-	sim, fw, targets := hitAreaSim([]float64{0, 30, 10}, func(char *Character) {
-		burn = registerAreaHit(char, 910301, HitArea{Centre: HitAroundTarget, Radius: 5}, 0)
-	})
-	burn.finalize()
-	fw.StandAt(30)
-	burn.LayArea()
-	fw.StandAt(10)
-	burn.SkipCastAndApplyEffects(sim, targets[0])
-	if hit := damagedBy(burn, targets); !slices.Equal(hit, []int{0, 1}) {
-		t.Errorf("an area laid on the target at 30 yd, its caster now at 10 yd, hits %v, want the two targets at 30 yd", hit)
-	}
-}
-
-// Only a cast that hits around its caster goes off with the target out of range, and only once distances are stated.
+// Only a cast that hits around its caster goes off with the target out of range, and only once the enemies stand apart.
+// Until then the rotation is told of a spell that never reaches.
 func TestCastAroundTheCasterNeedsAnyEnemyInItsArea(t *testing.T) {
 	const spellID = 910301
 	own := HitArea{Centre: HitAroundCaster, Radius: 8}
 	for _, tc := range []struct {
 		name     string
-		standsAt []float64
 		player   float64
+		standsAt []float64
 		area     HitArea
 		defense  DefenseType
 		castable bool
 		hit      []int
 		warned   bool // Whether the rotation is told the spell is never cast.
 	}{
-		{"an enemy in the area", []float64{30, 6}, 20, own, DefenseTypeMagic, true, []int{1}, false},
-		{"no enemy in the area", []float64{30, 9}, 20, own, DefenseTypeMagic, false, nil, true},
-		{"no distances", []float64{0, 0}, 20, own, DefenseTypeMagic, false, nil, true},
-		{"an area around the target", []float64{30, 6}, 20, HitArea{Centre: HitAroundTarget, Radius: 8}, DefenseTypeMagic, false, nil, false},
-		{"a melee hit, an enemy in reach", []float64{0, 3}, 20, own, DefenseTypeMelee, true, []int{1}, false},
-		{"a melee hit, an enemy out of melee reach in the area", []float64{0, 7}, 20, own, DefenseTypeMelee, true, []int{1}, false},
-		{"a melee hit, no enemy in the area", []float64{0, 9}, 20, own, DefenseTypeMelee, false, nil, true},
-		{"a melee hit, the only enemy between melee reach and the radius", []float64{7}, 20, own, DefenseTypeMelee, true, []int{0}, false},
-		{"the player inside the radius of enemies that keep their distance", []float64{30, 9}, 5, own, DefenseTypeMagic, false, nil, true},
-		{"an area around a target that keeps its distance", []float64{30, 9}, 5, HitArea{Centre: HitAroundTarget, Radius: 8}, DefenseTypeMagic, false, nil, true},
+		{"an enemy in the area", 20, []float64{6}, own, DefenseTypeMagic, true, []int{1}, false},
+		{"no enemy in the area", 20, []float64{9}, own, DefenseTypeMagic, false, nil, false},
+		{"every enemy on one spot", 20, []float64{0}, own, DefenseTypeMagic, false, nil, true},
+		{"an area around the target", 20, []float64{6}, HitArea{Centre: HitAroundTarget, Radius: 8}, DefenseTypeMagic, false, nil, false},
+		{"a melee hit, an enemy in reach", 20, []float64{3}, own, DefenseTypeMelee, true, []int{1}, false},
+		{"a melee hit, an enemy out of melee reach in the area", 20, []float64{7}, own, DefenseTypeMelee, true, []int{1}, false},
+		{"a melee hit, no enemy in the area", 20, []float64{9}, own, DefenseTypeMelee, false, nil, false},
+		{"a melee hit, the boss alone in the area", 7, []float64{30}, own, DefenseTypeMelee, true, []int{0}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var spell *Spell
-			sim, fw, targets := hitAreaSim(tc.standsAt, func(char *Character) {
+			sim, fw, targets := hitAreaSim(tc.player, tc.standsAt, func(char *Character) {
 				spell = char.RegisterSpell(SpellConfig{
 					ActionID: ActionID{SpellID: spellID}, SpellSchool: SpellSchoolArcane, DefenseType: tc.defense, ProcMask: ProcMaskSpellDamage,
 					Flags: SpellFlagAPL | SpellFlagNoPartialResist, MaxRange: 8, Area: tc.area, DamageMultiplier: 1,
@@ -223,9 +209,6 @@ func TestCastAroundTheCasterNeedsAnyEnemyInItsArea(t *testing.T) {
 				})
 			})
 			spell.finalize()
-			fw.CurrentTarget = targets[0]
-			fw.StartDistanceFromTarget = tc.player
-			fw.StandAt(tc.player)
 
 			rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: aplItems(aplCast(spellID))})
 			if warned := len(rot.getStats().PriorityList[0].Validations) > 0; warned != tc.warned {
@@ -247,35 +230,7 @@ func TestCastAroundTheCasterNeedsAnyEnemyInItsArea(t *testing.T) {
 	}
 }
 
-// A move brings the player no closer to an enemy that keeps its distance, and a cast on the raid needs none in range.
-func TestNeverCastWarningWithEveryEnemyKeepingItsDistance(t *testing.T) {
-	const spellID = 910301
-	castOnSelf := aplCast(spellID)
-	castOnSelf.GetCastSpell().Target = &proto.UnitReference{Type: proto.UnitReference_Self}
-	move := &proto.APLAction{Action: &proto.APLAction_Move{Move: &proto.APLActionMove{RangeFromTarget: constValue("5")}}}
-	for _, tc := range []struct {
-		name     string
-		standsAt []float64
-		cast     *proto.APLAction
-		warned   bool
-	}{
-		{"a move to 5 yd, the enemies at 30", []float64{30, 30}, aplCast(spellID), true},
-		{"a move to 5 yd, one enemy at the player's own distance", []float64{30, 0}, aplCast(spellID), false},
-		{"a cast on the player", []float64{30, 30}, castOnSelf, false},
-	} {
-		_, fw, _ := hitAreaSim(tc.standsAt, func(char *Character) {
-			char.RegisterSpell(SpellConfig{ActionID: ActionID{SpellID: spellID}, Flags: SpellFlagAPL, MaxRange: 8, ApplyEffects: func(*Simulation, *Unit, *Spell) {}})
-		})
-		fw.StartDistanceFromTarget = 20
-		rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: aplItems(tc.cast, move)})
-		validations := rot.getStats().PriorityList[0].Validations
-		if warned := len(validations) > 0; warned != tc.warned {
-			t.Errorf("%s: the rotation is told the spell is never cast: %t, want %t (%v)", tc.name, warned, tc.warned, validations)
-		}
-	}
-}
-
-// A melee hit around its caster reaches the enemies within its radius, whether an enemy has a distance of its own or not.
+// A melee hit around its caster reaches the enemies within its radius, past melee reach too.
 // One with no area, or with one around its target, reaches those in melee reach.
 func TestMeleeAreaHitsFollowTheirRadiusAroundTheCaster(t *testing.T) {
 	for _, tc := range []struct {
@@ -285,18 +240,17 @@ func TestMeleeAreaHitsFollowTheirRadiusAroundTheCaster(t *testing.T) {
 		hit    []int
 	}{
 		{"around the caster", 7, HitArea{Centre: HitAroundCaster, Radius: 8}, []int{0, 1, 2}},
-		{"around the caster, the player's own distance outside", 9, HitArea{Centre: HitAroundCaster, Radius: 8}, []int{1, 2}},
+		{"around the caster, the boss outside", 9, HitArea{Centre: HitAroundCaster, Radius: 8}, []int{1, 2}},
 		{"around the target", 7, HitArea{Centre: HitAroundTarget, Radius: 5}, []int{1}},
 		{"no area", 7, HitArea{}, []int{1}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var spell *Spell
-			sim, fw, targets := hitAreaSim([]float64{0, 4, 7, 9}, func(char *Character) { spell = registerMeleeAreaHit(char, tc.area) })
+			sim, _, targets := hitAreaSim(tc.player, []float64{4, 7, 9}, func(char *Character) { spell = registerMeleeAreaHit(char, tc.area) })
 			spell.finalize()
-			fw.StandAt(tc.player)
 			spell.SkipCastAndApplyEffects(sim, targets[1])
 			if hit := damagedBy(spell, targets); !slices.Equal(hit, tc.hit) {
-				t.Errorf("the player at %v yd and targets at 0, 4, 7 and 9: hits on %v, want %v", tc.player, hit, tc.hit)
+				t.Errorf("the player at %v yd from the boss, targets 4, 7 and 9 yd to his side: hits on %v, want %v", tc.player, hit, tc.hit)
 			}
 		})
 	}
@@ -455,9 +409,10 @@ func TestCastAroundTheCasterWaitsForAnAddWalkingIn(t *testing.T) {
 		{"the boss 20 yd away", standsAtRequest(7), 20, nil, []int{1}},
 		{"the boss down", bossDown, 0, nil, []int{1}},
 		{"beside the boss", walkInRequest(2), 0, []int{0}, []int{0, 1}},
-		{"no distance of its own, the player too far", walkInRequest(2), 20, nil, nil},
+		{"no yards of its own, the player too far", walkInRequest(2), 20, nil, nil},
 	} {
 		for _, defense := range []DefenseType{DefenseTypeMagic, DefenseTypeMelee} {
+			tc.request.Raid.Parties[0].Players[0].DistanceFromTarget = tc.player
 			for after, want := range map[time.Duration][]int{time.Second: tc.walking, 3 * time.Second: tc.arrived} {
 				var spell *Spell
 				sim, fw := setupPlanSim(tc.request, func(char *Character) {
@@ -468,7 +423,6 @@ func TestCastAroundTheCasterWaitsForAnAddWalkingIn(t *testing.T) {
 				targets := sim.Encounter.AllTargetUnits[:2]
 				runLifecycleUntil(sim, planAt(0.1)+after)
 				fw.CurrentTarget = targets[1]
-				fw.StandAt(tc.player)
 				castable := spell.CanCast(sim, targets[1])
 				if castable != (want != nil) {
 					t.Errorf("%s, %s after the add's spawn, defense type %v: castable %t, want %t", tc.name, after, defense, castable, want != nil)
@@ -501,7 +455,7 @@ func TestInactiveRadiusModSilencesTheRangeWarningOfAnAreaAroundTheCaster(t *test
 		centre HitCentre
 		warned bool
 	}{{HitAroundCaster, false}, {HitAroundTarget, true}} {
-		_, fw, _ := hitAreaSim([]float64{0}, func(char *Character) {
+		_, fw, _ := hitAreaSim(0, nil, func(char *Character) {
 			spell := registerMeleeAreaHit(char, HitArea{Centre: tc.centre, Radius: 8})
 			spell.Flags |= SpellFlagAPL
 			char.AddDynamicMod(SpellModConfig{Kind: SpellMod_Radius_Pct, FloatValue: 0.2, ProcMask: ProcMaskMeleeMHSpecial})

@@ -364,7 +364,7 @@ func (action *APLActionMove) yards(sim *Simulation) float64 {
 
 // Whether a unit on the spot has nowhere to walk.
 func (action *APLActionMove) inPlace(sim *Simulation, spot Spot) bool {
-	return spot.isAway(action.yards(sim), spotOf(action.unit.CurrentTarget))
+	return spot.isAway(action.yards(sim), action.unit.spotOf(action.unit.CurrentTarget))
 }
 func (action *APLActionMove) IsReady(sim *Simulation) bool {
 	isPrepull := sim.CurrentTime < 0

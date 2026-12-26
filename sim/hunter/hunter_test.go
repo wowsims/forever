@@ -1033,27 +1033,27 @@ func TestTrapSpringsOnTheBossBesideTheHunterWithAFarAddTargeted(t *testing.T) {
 }
 
 // Explosive Trap (14317) and Immolation Trap (14305), placed at 1 s on an add still walking in. The boss stands beside the
-// hunter, or 30 yd away.
+// hunter, or is not up.
 func TestTrapWaitsForAnAddWalkingIn(t *testing.T) {
 	const placed, checks = time.Second, trapArmingDelay + 2*trapCheckInterval
 	const boss, add = 0, 1
 	for _, tc := range []struct {
 		name             string
-		bossAt           float64
+		bossDown         bool
 		lifetime, walkIn float64 // Seconds, from the pull.
 		on               int     // The enemy it springs on, -1 for none.
 		from             time.Duration
 	}{
-		{"the boss beside the hunter", 0, 100, 8, boss, placed},
-		{"the add alone, in at 8 s", 30, 100, 8, add, 8 * time.Second},
-		{"the add dead at 5 s, before it is in", 30, 5, 8, -1, 0},
-		{"the add in after the trap's 60 s", 30, 100, 65, -1, 0},
+		{"the boss beside the hunter", false, 100, 8, boss, placed},
+		{"the add alone, in at 8 s", true, 100, 8, add, 8 * time.Second},
+		{"the add dead at 5 s, before it is in", true, 5, 8, -1, 0},
+		{"the add in after the trap's 60 s", true, 100, 65, -1, 0},
 	} {
 		for _, rank := range []*spelldata.Spell{explosiveTrapRank, immolationTrapRank} {
 			encounter := core.MakeSingleTargetEncounter(0)
 			encounter.Duration = 100
 			target := core.FreshDefaultTargetConfig()
-			target.StandsAt = tc.bossAt
+			target.DisabledAtStart = tc.bossDown
 			encounter.Targets = []*proto.Target{target}
 			encounter.Plan = &proto.EncounterPlan{AddWaves: []*proto.AddWave{{
 				Adds: []*proto.Target{{Name: "add", Level: 63}}, Spawn: &proto.PlanTime{}, Lifetime: tc.lifetime / 100, WalkIn: tc.walkIn,
@@ -1131,6 +1131,15 @@ func hunterAgainst(petType proto.HunterOptions_PetType, standsAt ...float64) (*c
 	return hunterInEncounter(petType, encounter, 0)
 }
 
+// Pulls, which puts the enemies in place, with the pet in melee range of the boss and idle.
+func pullAndStandStill(sim *core.Simulation, pet *HunterPet) {
+	pet.StandAt(core.MaxMeleeRange - 1)
+	pet.WaitUntil(sim, core.NeverExpires)
+	sim.PrePull()
+	stepFor(sim, time.Millisecond-sim.CurrentTime)
+	pet.AutoAttacks.CancelAutoSwing(sim)
+}
+
 // A hunter with a pet and no rotation, at the yards from the boss.
 func hunterInEncounter(petType proto.HunterOptions_PetType, encounter *proto.Encounter, yards float64) (*core.Simulation, *Hunter, []*core.Unit) {
 	player := &proto.Player{
@@ -1193,7 +1202,7 @@ func TestPetMeleeAreasCountTheEnemiesBesideTheirTarget(t *testing.T) {
 	} {
 		sim, hunter, targets := hunterAgainst(tc.pet, tc.standsAt...)
 		pet := hunter.Pet
-		pet.StandAt(core.MaxMeleeRange - 1)
+		pullAndStandStill(sim, pet)
 		ability := pet.GetSpell(core.ActionID{SpellID: tc.rank.ID})
 		if got := ability.CanCast(sim, targets[0]); got != tc.castable {
 			t.Errorf("%s with the other enemies at %v yd: castable %t, want %t", tc.rank.Name, tc.standsAt, got, tc.castable)
@@ -1223,6 +1232,7 @@ func TestPetAreaAbilitiesHitUpToTheirMaxTargets(t *testing.T) {
 			for _, beside := range []int{1, maxTargets} {
 				petType := proto.HunterOptions_PetType(proto.HunterOptions_PetType_value[name])
 				sim, hunter, targets := hunterAgainst(petType, append(make([]float64, beside), 30)...)
+				pullAndStandStill(sim, hunter.Pet)
 				ability := hunter.Pet.GetSpell(core.ActionID{SpellID: rank.ID})
 				for range 20 {
 					ability.SkipCastAndApplyEffects(sim, targets[0])

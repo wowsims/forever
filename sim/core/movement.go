@@ -11,6 +11,10 @@ import (
 // A place on the ground in yards. The boss starts at the zero Spot, a player on the X axis at his start distance.
 type Spot struct{ X, Y float64 }
 
+func (spot Spot) plus(way Spot) Spot {
+	return Spot{spot.X + way.X, spot.Y + way.Y}
+}
+
 func (spot Spot) minus(from Spot) Spot {
 	return Spot{spot.X - from.X, spot.Y - from.Y}
 }
@@ -66,10 +70,25 @@ func (spot Spot) toward(from Spot, yards float64) Spot {
 	return Spot{spot.X + way.X*share, spot.Y + way.Y*share}
 }
 
-// Where the yards to the target count from. A friend, or no target at all, counts as where the boss starts.
-func spotOf(target *Unit) Spot {
+// Where the yards to the target count from.
+func (unit *Unit) spotOf(target *Unit) Spot {
 	if target != nil && target.Type == EnemyUnit {
 		return target.at
+	}
+	return unit.spotOfFriend(target)
+}
+
+// A raid unit's yards to a friend are its own to the enemy it is on, or to where the boss starts without one. An enemy
+// reaches its tank from anywhere until the encounter spreads the enemies.
+func (unit *Unit) spotOfFriend(target *Unit) Spot {
+	if unit.Type == EnemyUnit {
+		if target != nil && unit.Env.Encounter.spread {
+			return target.at
+		}
+		return unit.at
+	}
+	if enemy := unit.CurrentTarget; enemy != nil && enemy.Type == EnemyUnit {
+		return enemy.at
 	}
 	return Spot{}
 }
@@ -92,27 +111,19 @@ func (action *MovementAction) GetCurrentPosition(sim *Simulation) Spot {
 	}
 }
 
-// The yards between the unit and the target it acts on: an enemy with a distance of its own stands that far from
-// every player, wherever the player walks. A pet runs to its target, so it keeps its own distance to any. To a friend or
-// with no target they are the unit's own yards from where the boss starts.
+// The yards between the unit and the target it acts on.
 func (unit *Unit) DistanceTo(target *Unit) float64 {
-	if unit.standsAt > 0 {
-		return unit.standsAt
-	}
-	if target != nil && target.standsAt > 0 && unit.Type != PetUnit {
-		return target.standsAt
-	}
 	// yardsTo written out, which saves every range check a call.
-	spot := spotOf(target)
+	spot := unit.spotOf(target)
 	if unit.at.Y == spot.Y {
 		return math.Abs(unit.at.X - spot.X)
 	}
 	return unit.at.yardsAcross(spot)
 }
 
-// The yards from the spot to the unit's target. They leave out the distance an enemy keeps of its own.
+// The yards from the spot to the unit's target.
 func (unit *Unit) targetYardsFrom(spot Spot) float64 {
-	return spot.yardsTo(spotOf(unit.CurrentTarget))
+	return spot.yardsTo(unit.spotOf(unit.CurrentTarget))
 }
 
 // At construction as well as at each reset: a prepull action times itself by a missile's travel time before the first one.
@@ -120,19 +131,26 @@ func (unit *Unit) standAtStart() {
 	unit.at = Spot{X: unit.StartDistanceFromTarget}
 }
 
+// Puts the unit on the spot at once.
+func (unit *Unit) standOn(sim *Simulation, spot Spot) {
+	unit.at = spot
+	unit.logStand(sim)
+}
+
+// The results page's movement view draws a unit that stands still from this line.
+func (unit *Unit) logStand(sim *Simulation) {
+	if sim.Log != nil && sim.Encounter.spread {
+		unit.Log(sim, "Stands at (%.2f, %.2f)", unit.at.X, unit.at.Y)
+	}
+}
+
 // Puts the unit that many yards from its target at once, on the side it stands on.
 func (unit *Unit) StandAt(yards float64) {
-	unit.at = spotOf(unit.CurrentTarget).toward(unit.at, yards)
+	unit.at = unit.spotOf(unit.CurrentTarget).toward(unit.at, yards)
 }
 
-// Puts the unit as far from its target as the other one stands from it.
-func (unit *Unit) StandBeside(other *Unit) {
-	unit.StandAt(other.DistanceTo(unit.CurrentTarget))
-}
-
-// Whether the target keeps a distance of its own past melee range, so the unit gets no closer to it wherever it walks.
-func (unit *Unit) keptFrom(target *Unit) bool {
-	return target != nil && target.standsAt > MaxMeleeRange && unit.Type != PetUnit
+func (unit *Unit) StandBeside(sim *Simulation, other *Unit) {
+	unit.standOn(sim, other.at)
 }
 
 // Whether the unit attacks in melee and not at range.
@@ -180,7 +198,7 @@ func (unit *Unit) MoveTo(target *Unit, yards float64, sim *Simulation) {
 }
 
 func (unit *Unit) moveTo(target *Unit, yards float64, sim *Simulation, byHand bool) {
-	spot := spotOf(target)
+	spot := unit.spotOf(target)
 	if unit.at.isAway(yards, spot) {
 		return
 	}
@@ -217,7 +235,7 @@ func (unit *Unit) moveDuration(duration time.Duration, sim *Simulation, byHand b
 
 // Walks the unit to that many yards from the target in duration, at the speed that takes instead of its run speed.
 func (unit *Unit) MoveToOver(target *Unit, yards float64, duration time.Duration, sim *Simulation) {
-	spot := spotOf(target)
+	spot := unit.spotOf(target)
 	if unit.at.isAway(yards, spot) {
 		return
 	}

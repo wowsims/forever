@@ -2233,7 +2233,7 @@ func TestSheetStatesTheDefaultStancesForm(t *testing.T) {
 	}
 }
 
-// An Arms warrior with no rotation and no auto attacks at its own yards from the boss, with an add at yards of its own.
+// An Arms warrior with no rotation and no auto attacks at its yards from the boss, with an add at yards to its side.
 func warriorNearAnAdd(t *testing.T, bossYards, addYards float64) (sim *core.Simulation, war *dps.DpsWarrior, boss, add *core.Unit) {
 	t.Helper()
 	encounter := core.MakeSingleTargetEncounter(0)
@@ -2255,10 +2255,11 @@ func warriorNearAnAdd(t *testing.T, bossYards, addYards float64) (sim *core.Simu
 		SimOptions: &proto.SimOptions{RandomSeed: 1},
 	}, simsignals.CreateSignals())
 	sim.Reset()
-	stepPastBatch(t, sim)
 	war = sim.Raid.Parties[0].Players[0].(*dps.DpsWarrior)
-	war.AutoAttacks.CancelAutoSwing(sim)
 	war.StandAt(bossYards)
+	sim.PrePull()
+	stepPastBatch(t, sim)
+	war.AutoAttacks.CancelAutoSwing(sim)
 	return sim, war, sim.Encounter.AllTargetUnits[0], sim.Encounter.AllTargetUnits[1]
 }
 
@@ -2290,7 +2291,7 @@ func TestSweepingStrikesSkipsABossOutOfMeleeReach(t *testing.T) {
 	}
 }
 
-// Whirlwind (1680) reaches 8 yd: past melee reach it hits a boss at the warrior's own distance and an add with its own.
+// Whirlwind (1680) reaches 8 yd: past melee reach it hits a boss and an add to the warrior's side.
 func TestWhirlwindHitsEveryEnemyInItsRadius(t *testing.T) {
 	sim, war, boss, add := warriorNearAnAdd(t, 7, 7)
 	whirlwind := war.GetSpell(core.ActionID{SpellID: 1680}.WithHand(proto.ItemSlot_ItemSlotMainHand))

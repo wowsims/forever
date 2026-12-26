@@ -203,6 +203,8 @@ func TestExplosivesReachTheEnemiesAroundTheirCentre(t *testing.T) {
 	}
 	sim, caster := newExplosiveSimAgainst(t, &proto.ConsumesSpec{ExtraIds: []int32{goblinSapperID, testDynamiteID}}, proto.Profession_Engineering,
 		[]*proto.Target{target(0), target(30), target(33)})
+	sim.PrePull()
+	stepPast(t, sim, time.Millisecond)
 	targets := sim.Encounter.ActiveTargetUnits
 	for _, tc := range []struct {
 		item   int32

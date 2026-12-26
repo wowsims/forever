@@ -210,7 +210,7 @@ type Spell struct {
 
 	areaCentre     areaCentre // The target of the last cast, or of the ground effect whose tick cast it, for a hit centred on it.
 	areaLaid       bool       // Whether LayArea has left the area on a spot of the ground.
-	areaLaidAt     float64    // The caster's own distance as it was laid.
+	areaLaidAt     Spot       // Where the caster stood as it was laid.
 	rangeIsRadius  bool       // Whether MaxRange is the radius of the area around the caster, so a radius mod moves both.
 	reachedTargets []*Unit    // The targets the spell last picked (reachedAround, reachedFrom), reused by the next pick.
 
@@ -503,22 +503,18 @@ func (spell *Spell) Dot(target *Unit) *Dot {
 }
 
 // Whether the unit stands within the spell's range of the target: no closer than MinRange and no farther than
-// MaxRange after the range mods. A range left at 0 does not limit. A spell that carries the unit to its target never
-// reaches a target the unit is kept from, since the target would stay as far away.
+// MaxRange after the range mods. A range left at 0 does not limit.
 func (spell *Spell) InRange(target *Unit) bool {
-	if spell.Flags.Matches(SpellFlagMovesToTarget) && spell.MaxRange != 0 && spell.Unit.keptFrom(target) {
-		return false
-	}
 	distance := spell.Unit.DistanceTo(target)
 	return (spell.MinRange == 0 || distance >= spell.MinRange) && (spell.MaxRange == 0 || distance <= spell.EffectiveMaxRange())
 }
 
-// Whether the range check lets the spell be cast on the target. Once an enemy has a distance of its own, a player's spell
+// Whether the range check lets the spell be cast on the target. Once the encounter spreads the enemies, a player's spell
 // whose range is the radius around its caster needs an enemy inside, the target or another. Until then all of them stand
 // at the target's distance, and it needs one that is not walking in.
 func (spell *Spell) castReaches(sim *Simulation, target *Unit) bool {
 	if spell.rangeIsRadius && spell.Unit.Type == PlayerUnit {
-		if sim.Encounter.distancesStated {
+		if sim.Encounter.spread {
 			return spell.enemyInOwnArea(sim)
 		}
 		return spell.InRange(target) && (target.meleeReachAt(sim) == 0 || spell.enemyInOwnArea(sim))
@@ -979,10 +975,12 @@ func (spell *Spell) applyEffects(sim *Simulation, target *Unit) {
 		spell.Unit.OnApplyEffects(sim, target, spell)
 	}
 
-	spell.areaCentre = centredOn(sim, target)
-	// A ground effect lives on its caster and casts its ticks there.
-	if around := spell.Unit.tickingAround; around.unit != nil && target == spell.Unit {
-		spell.areaCentre = around
+	if sim.Encounter.placesEnemies() {
+		spell.areaCentre = spell.centredOn(sim, target)
+		// A ground effect lives on its caster and casts its ticks there.
+		if around := spell.Unit.tickingAround; around.unit != nil && target == spell.Unit {
+			spell.areaCentre = around
+		}
 	}
 
 	// The versus stats a hit names are the ones these effects read, whatever the spell read before.

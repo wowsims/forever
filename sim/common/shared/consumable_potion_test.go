@@ -704,18 +704,18 @@ func TestCausticSmogPotionPoisonsEnemiesThatComeIntoTheCloud(t *testing.T) {
 		plan  *proto.EncounterPlan
 		ticks int32
 	}{
-		{"spawns in the cloud", wave(0, 3), left},
+		{"spawns in the cloud", wave(0, 0), left},
 		{"walks into the cloud", wave(3*period.Seconds(), 0), left - 3},
 		{"walks in after the cloud's end", wave(cloud.Duration().Seconds(), 0), 0},
 		{"stands outside the cloud", wave(0, 30), 0},
 		{"back from a downtime", &proto.EncounterPlan{Downtimes: []*proto.PlanDowntime{{
-			TargetIndex: 1, Start: &proto.PlanTime{At: 1.0 / 64}, End: &proto.PlanTime{At: 1.0 / 16},
+			TargetIndex: 2, Start: &proto.PlanTime{At: 1.0 / 64}, End: &proto.PlanTime{At: 1.0 / 16},
 		}}}, left},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			id := 993060 + int32(i)
 			sim, drinker := newConsumableSimIn(t, manaUser(), &proto.ConsumesSpec{OffensivePotId: id}, 0,
-				&proto.Encounter{Targets: []*proto.Target{{Name: "boss", Level: 60}, {Name: "second", Level: 60, StandsAt: 3}}, Duration: fight.Seconds(), Plan: tc.plan},
+				&proto.Encounter{Targets: []*proto.Target{{Name: "boss", Level: 60}, {Name: "far", Level: 60, StandsAt: 40}, {Name: "second", Level: 60}}, Duration: fight.Seconds(), Plan: tc.plan},
 				testConsumable{id, potion, testOnUse(row.ID, 0, 4, 120000)})
 			caustic, poison := consumableSpell(t, drinker, id), drinker.GetSpell(core.ActionID{ItemID: id}.WithTag(2))
 			boss, enemy := sim.Encounter.AllTargetUnits[0], sim.Encounter.AllTargetUnits[len(sim.Encounter.AllTargetUnits)-1]

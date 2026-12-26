@@ -63,19 +63,18 @@ func (hunter *Hunter) trapConfig(rank *spelldata.Spell, trigger *core.Spell) cor
 		}
 		check := &core.PendingAction{NextActionAt: sim.CurrentTime + delay}
 		check.OnAction = func(sim *core.Simulation) {
-			walkingIn := false
+			waiting := false
 			for _, enemy := range near {
 				if !enemy.IsEnabled() {
 					continue
 				}
-				// The trigger radius is within melee range, so an enemy out of melee reach is one still walking in.
-				if enemy.InMeleeReach(sim, &hunter.Unit) {
+				if trigger.NearLaidArea(sim, enemy, trapTriggerRadius) {
 					trigger.Cast(sim, enemy)
 					return
 				}
-				walkingIn = true
+				waiting = true // For one walking in, or one that has walked off.
 			}
-			if next := sim.CurrentTime + trapCheckInterval; walkingIn && next < gone {
+			if next := sim.CurrentTime + trapCheckInterval; waiting && next < gone {
 				check.NextActionAt = next
 				sim.AddPendingAction(check)
 			}
