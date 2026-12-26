@@ -132,6 +132,12 @@ export function simlPlugin(): Plugin {
 	return {
 		name: 'siml',
 
+		// Vitest stores a transformed module on disk and finds it again by the file's own text. A `.siml` module also holds
+		// what the files it uses, the name table and the Go reader give, so each run reads it again.
+		configureVitest({ defineCacheKeyGenerator }) {
+			defineCacheKeyGenerator(({ id }) => (id.endsWith('.siml') ? false : undefined));
+		},
+
 		// Only a bare `.siml` id: one with a query, such as `?raw`, is another plugin's.
 		async transform(text, id) {
 			if (!id.endsWith('.siml')) return null;
