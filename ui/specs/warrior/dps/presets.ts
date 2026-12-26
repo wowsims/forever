@@ -182,8 +182,8 @@ export const BiSArmsGear = PresetUtils.makePresetGear('BiS', BiSArmsGearJson, AR
 // 	),
 // );
 
-// Measured on each BiS set with its talents. The Fury 2H and Arms sets sit just above the 8% hit cap, where hit is worth
-// almost nothing.
+// Measured on each BiS set with its talents. The Fury 2H set sits just above the 8% hit cap, where hit is worth almost
+// nothing. The Arms set sits 3 rating below it, so its hit value averages rating on both sides of the cap.
 export const BiSFuryEpWeights = PresetUtils.makePresetEpWeights(
 	'BiS - Fury',
 	Stats.fromMap(
@@ -227,16 +227,16 @@ export const BiSArmsEpWeights = PresetUtils.makePresetEpWeights(
 	Stats.fromMap(
 		{
 			[Stat.StatStrength]: 2.2,
-			[Stat.StatAgility]: 1.85,
+			[Stat.StatAgility]: 1.92,
 			[Stat.StatAttackPower]: 1,
 			[Stat.StatArmorPenetration]: 0.5,
-			[Stat.StatHitRating]: 0.09,
-			[Stat.StatHasteRating]: 1.36,
-			[Stat.StatCritRating]: 2.38,
-			[Stat.StatExpertiseRating]: 1.64,
+			[Stat.StatHitRating]: 1.61,
+			[Stat.StatHasteRating]: 1.32,
+			[Stat.StatCritRating]: 2.54,
+			[Stat.StatExpertiseRating]: 1.78,
 		},
 		{
-			[PseudoStat.PseudoStatMainHandDps]: 17.27,
+			[PseudoStat.PseudoStatMainHandDps]: 17.24,
 			[PseudoStat.PseudoStatOffHandDps]: 0,
 		},
 	),
