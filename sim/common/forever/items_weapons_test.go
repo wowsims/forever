@@ -3130,13 +3130,13 @@ func TestMatronsCallRollsPenancesChannelAndEachHealBolt(t *testing.T) {
 	checkPenanceRolls(t, sim, wearer, ally, 1, func() int32 { return procCasts(sim, summon) })
 }
 
-// Matron's Call 278551 rolls once on a helpful spell that heals nothing, Power Word: Shield 10901 and Fade 10942, and
-// never on Prayer of Mending 401859's cast or a harmful Smite 585. The test's copies of 1305732 and 1305718 proc on
-// every roll and rest for no cooldown.
+// Matron's Call 278551 rolls once on a helpful spell that heals nothing, Power Word: Shield 10901, Fade 10942 and Inner
+// Focus 14751, and never on Prayer of Mending 401859's cast or a harmful Smite 585. The test's copies of 1305732 and
+// 1305718 proc on every roll and rest for no cooldown.
 func TestMatronsCallRollsHelpfulSpellsThatHealNothing(t *testing.T) {
 	editSpellRow(t, 1305732, func(s *spelldata.Spell) { s.RPPM, s.ICDMs = 3600, 0 })
 	editSpellRow(t, 1305718, func(s *spelldata.Spell) { s.CategoryCooldownMs = 0 })
-	sim, wearer := priestInParty(t, equipping(proto.ItemSlot_ItemSlotMainHand, &proto.ItemSpec{Id: 278551}), "-00000000000000001", healerPriest())
+	sim, wearer := priestInParty(t, equipping(proto.ItemSlot_ItemSlotMainHand, &proto.ItemSpec{Id: 278551}), "000000001-00000000000000001", healerPriest())
 	summon := wearer.GetSpell(core.ActionID{SpellID: 1305718})
 	if summon == nil {
 		t.Fatal("the wearer of 278551 has no 1305718")
@@ -3150,6 +3150,7 @@ func TestMatronsCallRollsHelpfulSpellsThatHealNothing(t *testing.T) {
 		{10942, &wearer.Unit, 1},
 		{401859, &wearer.Unit, 0},
 		{585, wearer.CurrentTarget, 0},
+		{14751, &wearer.Unit, 1},
 	} {
 		spell := wearer.GetSpell(core.ActionID{SpellID: tc.id})
 		if spell == nil {
@@ -3163,6 +3164,45 @@ func TestMatronsCallRollsHelpfulSpellsThatHealNothing(t *testing.T) {
 		stepTo(t, sim, max(sim.CurrentTime, wearer.Hardcast.Expires)+core.SpellBatchWindow)
 		if got := procCasts(sim, summon) - before; got != tc.want {
 			t.Errorf("%d summoned %d whelplings, want %d", tc.id, got, tc.want)
+		}
+	}
+}
+
+// Nature's Swiftness, the druid's 17116 and the shaman's 16188, rolls Matron's Call 278551 once and keeps its own buff.
+func TestMatronsCallRollsNaturesSwiftness(t *testing.T) {
+	editSpellRow(t, 1305732, func(s *spelldata.Spell) { s.RPPM, s.ICDMs = 3600, 0 })
+	editSpellRow(t, 1305718, func(s *spelldata.Spell) { s.CategoryCooldownMs = 0 })
+	for id, player := range map[int32]*proto.Player{
+		17116: {Class: proto.Class_ClassDruid, Race: proto.Race_RaceTauren, TalentsString: "--000000000001",
+			Spec: &proto.Player_FeralBearDruid{FeralBearDruid: &proto.FeralBearDruid{Options: &proto.FeralBearDruid_Options{}}}},
+		16188: {Class: proto.Class_ClassShaman, Race: proto.Race_RaceOrc, TalentsString: "--00000000000001",
+			Spec: &proto.Player_EnhancementShaman{EnhancementShaman: &proto.EnhancementShaman{
+				Options: &proto.EnhancementShaman_Options{ClassOptions: &proto.ShamanOptions{}}}}},
+	} {
+		player.Equipment = equipping(proto.ItemSlot_ItemSlotMainHand, &proto.ItemSpec{Id: 278551})
+		sim := core.NewSim(&proto.RaidSimRequest{
+			SimOptions: &proto.SimOptions{RandomSeed: 1},
+			Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, nil, nil),
+			Encounter:  core.MakeSingleTargetEncounter(0),
+		}, simsignals.CreateSignals())
+		sim.Reset()
+		agent := sim.Raid.Parties[0].Players[0]
+		if bear, ok := agent.(druid.DruidAgent); ok {
+			bear.GetDruid().ClearForm(sim)
+		}
+		wearer := agent.GetCharacter()
+		swiftness, summon := wearer.GetSpell(core.ActionID{SpellID: id}), wearer.GetSpell(core.ActionID{SpellID: 1305718})
+		if swiftness == nil || summon == nil {
+			t.Fatalf("the wearer of 278551 knows no %d or has no 1305718", id)
+		}
+		if !swiftness.Cast(sim, &wearer.Unit) {
+			t.Fatalf("%d did not cast", id)
+		}
+		if got := procCasts(sim, summon); got != 1 {
+			t.Errorf("%d summoned %d whelplings, want 1", id, got)
+		}
+		if !swiftness.RelatedSelfBuff.IsActive() {
+			t.Errorf("%d's own cast used up its buff", id)
 		}
 	}
 }
