@@ -196,6 +196,9 @@ func TestCastAroundTheCasterNeedsAnyEnemyInItsArea(t *testing.T) {
 		{"a melee hit, an enemy in reach", []float64{0, 3}, 20, own, DefenseTypeMelee, true, []int{1}, false},
 		{"a melee hit, an enemy out of melee reach in the area", []float64{0, 7}, 20, own, DefenseTypeMelee, true, []int{1}, false},
 		{"a melee hit, no enemy in the area", []float64{0, 9}, 20, own, DefenseTypeMelee, false, nil, true},
+		{"a melee hit, the only enemy between melee reach and the radius", []float64{7}, 20, own, DefenseTypeMelee, true, []int{0}, false},
+		{"the player inside the radius of enemies that keep their distance", []float64{30, 9}, 5, own, DefenseTypeMagic, false, nil, true},
+		{"an area around a target that keeps its distance", []float64{30, 9}, 5, HitArea{Centre: HitAroundTarget, Radius: 8}, DefenseTypeMagic, false, nil, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var spell *Spell
@@ -232,6 +235,35 @@ func TestCastAroundTheCasterNeedsAnyEnemyInItsArea(t *testing.T) {
 				t.Errorf("hits on %v, want %v", hit, tc.hit)
 			}
 		})
+	}
+}
+
+// A move brings the player no closer to an enemy that keeps its distance, and a cast on the raid needs none in range.
+func TestNeverCastWarningWithEveryEnemyKeepingItsDistance(t *testing.T) {
+	id := ActionID{SpellID: 910301}.ToProto()
+	cast := func(target *proto.UnitReference) *proto.APLAction {
+		return &proto.APLAction{Action: &proto.APLAction_CastSpell{CastSpell: &proto.APLActionCastSpell{SpellId: id, Target: target}}}
+	}
+	move := &proto.APLAction{Action: &proto.APLAction_Move{Move: &proto.APLActionMove{RangeFromTarget: constValue("5")}}}
+	for _, tc := range []struct {
+		name     string
+		standsAt []float64
+		cast     *proto.APLAction
+		warned   bool
+	}{
+		{"a move to 5 yd, the enemies at 30", []float64{30, 30}, cast(nil), true},
+		{"a move to 5 yd, one enemy at the player's own distance", []float64{30, 0}, cast(nil), false},
+		{"a cast on the player", []float64{30, 30}, cast(&proto.UnitReference{Type: proto.UnitReference_Self}), false},
+	} {
+		_, fw, _ := hitAreaSim(tc.standsAt, func(char *Character) {
+			char.RegisterSpell(SpellConfig{ActionID: ActionID{SpellID: 910301}, Flags: SpellFlagAPL, MaxRange: 8, ApplyEffects: func(*Simulation, *Unit, *Spell) {}})
+		})
+		fw.StartDistanceFromTarget = 20
+		rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: []*proto.APLListItem{{Action: tc.cast}, {Action: move}}})
+		validations := rot.getStats().PriorityList[0].Validations
+		if warned := len(validations) > 0; warned != tc.warned {
+			t.Errorf("%s: the rotation is told the spell is never cast: %t, want %t (%v)", tc.name, warned, tc.warned, validations)
+		}
 	}
 }
 
