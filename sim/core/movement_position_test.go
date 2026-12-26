@@ -93,4 +93,23 @@ func TestWalkAcrossMeleeRange(t *testing.T) {
 			t.Fatalf("expected the MH swing on the line at %v, got %v", onLine, swing)
 		}
 	})
+
+	t.Run("a speed change on the way in moves the swing to the new crossing", func(t *testing.T) {
+		sim, fc := setupSwingResetSim(t)
+		aa := &fc.AutoAttacks
+		fc.MoveTo(12, sim)
+		stepSwingSim(t, sim, time.Second*3)
+
+		start, half := sim.CurrentTime, time.Millisecond*500
+		fc.MoveTo(0, sim)
+		fc.WaitUntil(sim, NeverExpires)
+		stepSwingSim(t, sim, start+half) // at 8.5 yd
+		fc.MultiplyMovementSpeed(sim, 0.5)
+		stepSwingSim(t, sim, start+half+2*toLine(8.5))
+
+		onLine := start + half + 2*toLine(3.5)
+		if swing := aa.MainhandPreviousSwing(); swing < onLine || swing > onLine+time.Millisecond {
+			t.Fatalf("expected the MH swing on the line at %v, got %v", onLine, swing)
+		}
+	})
 }

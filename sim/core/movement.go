@@ -68,8 +68,12 @@ func (unit *Unit) moveTo(moveRange float64, sim *Simulation, byHand bool) {
 
 	unit.UpdatePosition(sim, false)
 	moveDistance := moveRange - unit.DistanceFromTarget
-	timeToMove := time.Duration(math.Abs(moveDistance)/unit.GetMovementSpeed()*1000) * time.Millisecond
-	registerMovementAction(unit, sim, unit.GetMovementSpeed()*TernaryFloat64(moveDistance < 0, -1., 1.), sim.CurrentTime+timeToMove, moveDistance, byHand)
+	registerMovementAction(unit, sim, unit.GetMovementSpeed()*TernaryFloat64(moveDistance < 0, -1., 1.), sim.CurrentTime+walkTime(moveDistance, unit.GetMovementSpeed()), moveDistance, byHand)
+}
+
+// In whole milliseconds. The walk's end puts the unit on its destination.
+func walkTime(distance, speed float64) time.Duration {
+	return time.Duration(math.Abs(distance)/speed*1000) * time.Millisecond
 }
 
 // A timed walk a spell or a pet's own logic causes.
@@ -146,10 +150,7 @@ func (unit *Unit) StopMoving(sim *Simulation) {
 	}
 
 	unit.UpdatePosition(sim, false)
-	unit.movementAction.Cancel(sim)
-	if unit.movementAction.meleeEdge != nil {
-		unit.movementAction.meleeEdge.Cancel(sim)
-	}
+	unit.movementAction.cancel(sim)
 	unit.moveAura.Deactivate(sim)
 	unit.logStop(sim)
 
@@ -176,10 +177,7 @@ func (unit *Unit) logStop(sim *Simulation) {
 
 func registerMovementAction(unit *Unit, sim *Simulation, speed float64, endTime time.Duration, moveDistance float64, byHand bool) {
 	if unit.movementAction != nil {
-		unit.movementAction.Cancel(sim)
-		if unit.movementAction.meleeEdge != nil {
-			unit.movementAction.meleeEdge.Cancel(sim)
-		}
+		unit.movementAction.cancel(sim)
 	} else {
 		// SetMetricsSplit would tag the action id the log records, and the timeline draws every walk
 		// from those casts in one Moving row.
@@ -204,23 +202,39 @@ func registerMovementAction(unit *Unit, sim *Simulation, speed float64, endTime 
 
 	// The results page's movement view draws each walk from this line and the stop that ends it.
 	if sim.Log != nil {
-		unit.Log(sim, "Walking from %.2f to %.2f yards over %.3fs", movementAction.srcPosition, movementAction.srcPosition+moveDistance, (endTime - sim.CurrentTime).Seconds())
+		unit.logWalk(sim, &movementAction)
 	}
 	unit.OnMovement(sim, unit.DistanceFromTarget, MovementStart)
 	unit.movementAction = &movementAction
-	sim.AddPendingAction(&movementAction.PendingAction)
+	unit.scheduleWalk(sim, &movementAction)
+}
+
+func (unit *Unit) logWalk(sim *Simulation, walk *MovementAction) {
+	unit.Log(sim, "Walking from %.2f to %.2f yards over %.3fs", walk.srcPosition, walk.srcPosition+walk.moveDistance, (walk.NextActionAt - sim.CurrentTime).Seconds())
+}
+
+func (unit *Unit) scheduleWalk(sim *Simulation, walk *MovementAction) {
+	sim.AddPendingAction(&walk.PendingAction)
 
 	// Every event sees the current position, but a melee swing has to start or stop where the walk
 	// crosses melee range even when nothing else happens there, so the walk wakes the unit on the line.
 	// A ranged auto needs no wake, as it never fires on the move.
-	edge, src, dest := unit.AutoAttacks.mh.MaxRange, movementAction.srcPosition, movementAction.srcPosition+moveDistance
-	if unit.AutoAttacks.AutoSwingMelee && speed != 0 && edge != dest && (edge-src)*(edge-dest) <= 0 {
-		movementAction.meleeEdge = &PendingAction{
+	walk.meleeEdge = nil
+	edge, src, dest := unit.AutoAttacks.mh.MaxRange, walk.srcPosition, walk.srcPosition+walk.moveDistance
+	if unit.AutoAttacks.AutoSwingMelee && walk.speed != 0 && edge != dest && (edge-src)*(edge-dest) <= 0 {
+		walk.meleeEdge = &PendingAction{
 			// A hair past the line, as standing on it is still in range.
-			NextActionAt: sim.CurrentTime + DurationFromSeconds((edge-src)/speed) + time.Microsecond,
+			NextActionAt: sim.CurrentTime + DurationFromSeconds((edge-src)/walk.speed) + time.Microsecond,
 			OnAction:     func(sim *Simulation) {}, // advance moves the unit there
 		}
-		sim.AddPendingAction(movementAction.meleeEdge)
+		sim.AddPendingAction(walk.meleeEdge)
+	}
+}
+
+func (action *MovementAction) cancel(sim *Simulation) {
+	action.Cancel(sim)
+	if action.meleeEdge != nil {
+		action.meleeEdge.Cancel(sim)
 	}
 }
 
@@ -252,10 +266,22 @@ func (unit *Unit) MultiplyMovementSpeed(sim *Simulation, amount float64) {
 		unit.Log(sim, "[DEBUG] Movement speed changed from %.2f (%.2f%%) to %.2f (%.2f%%)", oldSpeed, (oldMultiplier-1)*100.0, unit.GetMovementSpeed(), (unit.PseudoStats.MovementSpeedMultiplier-1)*100.0)
 	}
 
-	// A walk under way keeps its destination and covers the rest at the new speed. A timed walk keeps its own speed.
-	if unit.movementAction != nil && unit.movementAction.speed != 0 && !unit.movementAction.keepsSpeed {
-		dest := unit.movementAction.srcPosition + unit.movementAction.moveDistance
-		unit.MoveTo(dest, sim)
+	// A walk under way keeps its destination and covers the rest at the new speed. It stays the same MovementAction,
+	// since a Move that re-checks lets go of a walk that was replaced. A timed walk keeps its own speed.
+	if walk := unit.movementAction; walk != nil && walk.speed != 0 && !walk.keepsSpeed {
+		unit.UpdatePosition(sim, false)
+		walk.cancel(sim)
+
+		dest, speed := walk.srcPosition+walk.moveDistance, unit.GetMovementSpeed()
+		walk.startTime = sim.CurrentTime
+		walk.srcPosition = unit.DistanceFromTarget
+		walk.moveDistance = dest - walk.srcPosition
+		walk.speed = math.Copysign(speed, walk.speed)
+		walk.NextActionAt = sim.CurrentTime + walkTime(walk.moveDistance, speed)
+		if sim.Log != nil {
+			unit.logWalk(sim, walk)
+		}
+		unit.scheduleWalk(sim, walk)
 	}
 }
 
