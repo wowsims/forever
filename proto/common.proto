@@ -688,8 +688,9 @@ message Target {
         // the attack power already include. 0 means the swing takes the attack power share of a target with no stated mod.
         double creature_melee_damage_mod = 22;
 
-        // Yards from the player at which this enemy stands, whatever the player's own distance. 0 stands it at the player's
-        // own distance. An add at 0 takes its wave's stands_at.
+        // Yards from the player at which this enemy stands, measured when it appears, or for one there at the pull once the
+        // player's run-in has ended. It stays on that spot while the player moves. 0 stands it beside the boss. An add at 0
+        // takes its wave's stands_at.
         double stands_at = 25;
 }
 
@@ -789,6 +790,7 @@ message EncounterPlan {
 	repeated PlanDamageAmp damage_amps = 5;
 	repeated PlanBossAbility boss_abilities = 6;
 	repeated PlanTankSwap tank_swaps = 7;
+	repeated PlanEnemyMove enemy_moves = 8;
 }
 
 message PlanDowntime {
@@ -818,7 +820,7 @@ message AddWave {
 	double debuff_delay = 11; // Seconds after each spawn before an add gets the raid's debuffs.
 	double debuff_jitter = 12; // Seconds, plus or minus, rolled for each add at each spawn. The debuffs never land before the spawn.
 	double walk_in = 13; // Seconds after each spawn during which the adds are out of melee reach, as a tank brings them in from afar.
-	double stands_at = 14; // Yards from the player at which the adds stand from their spawn on, whatever the player's own distance. 0 stands them at the player's own distance.
+	double stands_at = 14; // Yards from the player at which the adds stand, measured at each spawn. They stay on that spot while the player moves. 0 stands them beside the boss.
 }
 
 message PlanMove {
@@ -827,6 +829,19 @@ message PlanMove {
 	double seconds = 3; // Used when yards is 0.
 	PlanRepeat repeat = 4;
 	string name = 5;
+}
+
+// An enemy walks to a distance from the player, along the line between them, and stays there. The player's place counts as
+// it sets off. For a wave, each add of a spawn moves, and the time counts from that spawn. No PlanTargets here: targets and
+// waves count their time from different moments, so an event names one of them.
+message PlanEnemyMove {
+	int32 index = 1; // The target, or the add wave with wave set.
+	bool wave = 2;
+	PlanTime at = 3; // Fraction of the fight, for a wave after each spawn.
+	double yards = 4; // 0 walks an add beside the first target, and the first target back to its first place.
+	double seconds = 5; // How long the walk takes. 0 is at run speed.
+	PlanRepeat repeat = 6; // A wave ignores it.
+	string name = 7;
 }
 
 message PlanDamageAmp {
