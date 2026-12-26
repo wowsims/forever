@@ -11,6 +11,34 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 )
 
+// A walk whose length rounds is still the walk to its range, so looking again does not start it anew.
+func TestMoveRecheckKeepsOneWalk(t *testing.T) {
+	sim := setupFakeRageSimFrom(fakeRageSimRequest())
+	fw := sim.Raid.Parties[0].Players[0].(*FakeRageWarrior)
+	fw.Rotation = fw.newAPLRotation(&proto.APLRotation{
+		Type: proto.APLRotation_TypeAPL,
+		PriorityList: []*proto.APLListItem{{Action: &proto.APLAction{
+			Action: &proto.APLAction_Move{Move: &proto.APLActionMove{RangeFromTarget: constValue("3.3"), RecheckWhileMoving: true}},
+		}}},
+	})
+	fw.StartDistanceFromTarget = 27.4567
+	starts := 0
+	fw.RegisterMovementCallback(func(_ *Simulation, _ float64, kind MovementUpdateType) {
+		if kind == MovementStart {
+			starts++
+		}
+	})
+	sim.Cleanup()
+	sim.Reset()
+	sim.PrePull()
+	ct := &channelTest{sim: sim, fw: fw, rot: fw.Rotation}
+	ct.runUntil(5 * time.Second)
+
+	if starts != 1 || fw.DistanceFromTarget != 3.3 {
+		t.Errorf("%d walks to %v yd, want one to 3.3", starts, fw.DistanceFromTarget)
+	}
+}
+
 // A walk whose move re-checks while moving stops where it is once the move's condition turns false, and
 // turns to the move's range when that changes. A move that does not re-check walks on to the range it set
 // out for. A speed change on the way does not end the re-check.
