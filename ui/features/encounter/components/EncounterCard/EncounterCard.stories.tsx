@@ -14,6 +14,7 @@ import { onyxiaMeleePlan, onyxiaRangedPlan } from '@sim/proto/sim_tables_auto_ge
 import { Stats } from '@sim/proto/stats';
 import { onyxiaDPSEncounterProto } from '@sim/raid/onyxia';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { enemyMovesPlan } from '@testing/storybook/fixtures/encounter_plan';
 
 import { EncounterCard } from './EncounterCard';
 
@@ -142,6 +143,14 @@ export const DowntimeInExecute: Story = {
 				bossAbilities: [PlanBossAbility.create({ name: 'Tidal Surge' })],
 			}),
 		}),
+	},
+};
+
+/** A plan of enemy moves, beside its wave. */
+export const EnemyMoves: Story = {
+	args: {
+		name: 'Enemy moves',
+		encounter: EncounterProto.create({ ...ENCOUNTER_DEFAULTS, targets: [boss(31146, 'Raid Target')], plan: enemyMovesPlan() }),
 	},
 };
 

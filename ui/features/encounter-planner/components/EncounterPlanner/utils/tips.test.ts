@@ -195,12 +195,17 @@ describe('eventTooltip', () => {
 		const plan = EncounterPlan.create({ addWaves: [wave], enemyMoves: [move] });
 		expect(tip(plan, 'enemyMove')).toEqual({
 			title: 'enemy_move',
-			lines: ['enemy_move_to(Boss,20)', 'at(seconds(18))', 'run_speed', 'every(seconds(30))'],
+			lines: ['enemy_move_label(enemy_move_to(20),Boss)', 'at(seconds(18))', 'run_speed', 'every(seconds(30))'],
 		});
 		Object.assign(plan.enemyMoves[0], { yards: 0, seconds: 5 });
-		expect(tip(plan, 'enemyMove').lines).toEqual(['enemy_move_back(Boss)', 'at(seconds(18))', 'takes(seconds(5))', 'every(seconds(30))']);
+		expect(tip(plan, 'enemyMove').lines).toEqual(['enemy_move_label(enemy_move_back,Boss)', 'at(seconds(18))', 'takes(seconds(5))', 'every(seconds(30))']);
 		plan.enemyMoves[0].wave = true;
-		expect(tip(plan, 'enemyMove').lines).toEqual(['enemy_move_to_boss(Adds)', 'at(seconds(108))', 'takes(seconds(5))', 'every(seconds(45))']);
+		expect(tip(plan, 'enemyMove').lines).toEqual([
+			'enemy_move_label(enemy_move_to_boss,Adds)',
+			'at(seconds(108))',
+			'takes(seconds(5))',
+			'every(seconds(45))',
+		]);
 	});
 
 	it('reads a given window over the stored one', () => {

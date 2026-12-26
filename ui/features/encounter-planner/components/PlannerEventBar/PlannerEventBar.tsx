@@ -9,12 +9,14 @@ import { useRef, useState } from 'react';
 import type { TimeWindow } from '../../model/time';
 import { fractionToSeconds, keyStep, secondsToFraction, snap } from '../../model/time';
 import { plannerText } from '../EncounterPlanner/utils/configs';
-import { BAR_CLASSES, barKeyAction, barVars, editWindow, LABEL_BOX_CLASSES, LABEL_TEXT_CLASSES, tickVars } from './utils';
+import { BAR_CLASSES, barKeyAction, barVars, editWindow, LABEL_ROW_CLASSES, LABEL_TEXT_CLASSES, tickVars } from './utils';
 
 export interface PlannerEventBarProps {
 	name: string;
 	/** The text on the bar when it is not the name. */
 	label?: string;
+	/** A short text that shows whole or not at all, as an enemy move's distance: before the label and kept in place of it, or after a name the player typed. */
+	detail?: { text: string; first: boolean };
 	/** Marks the bar for the lane's context menu, which finds the event it opened on. */
 	dataKey?: string;
 	/** A stretch with nothing to do, drawn fainter: a boss health segment that holds. */
@@ -128,6 +130,7 @@ const RenameInput = ({
 export const PlannerEventBar = ({
 	name,
 	label,
+	detail,
 	dataKey,
 	flat = false,
 	renaming = false,
@@ -262,6 +265,11 @@ export const PlannerEventBar = ({
 		.join(', ');
 
 	const duration = fractionToSeconds(shown.end - shown.start, baseSeconds);
+	const detailText = detail && (
+		<span className={detail.first ? 'shrink-0 pl-1' : 'shrink-0 pr-1'} onDoubleClick={onRenameStart}>
+			{detail.text}
+		</span>
+	);
 
 	return (
 		<>
@@ -295,10 +303,13 @@ export const PlannerEventBar = ({
 				<Whisker seconds={endJitter} at="end" />
 				{invalid && <Icon name="triangle-exclamation" className="ml-1 shrink-0" />}
 				{!renaming && (
-					<span className={`flex-1 ${LABEL_BOX_CLASSES}`}>
-						<span className={`px-1 ${LABEL_TEXT_CLASSES}`} onDoubleClick={onRenameStart}>
+					<span className={`flex-1 ${LABEL_ROW_CLASSES}`}>
+						{detail?.first && detailText}
+						<span className={`${detail?.first ? 'pr-1' : 'px-1'} ${LABEL_TEXT_CLASSES}`} onDoubleClick={onRenameStart}>
+							{detail?.first && ': '}
 							{label ?? name}
 						</span>
+						{!detail?.first && detailText}
 					</span>
 				)}
 				{/* At most a quarter of the bar each, so a short bar keeps a middle that moves it. */}

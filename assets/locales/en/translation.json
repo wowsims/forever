@@ -1310,7 +1310,7 @@
 				"tooltip": "Whether this enemy rides a mount. Spearing Strike deals double damage to a mounted enemy."
 			},
 			"stands_at": {
-				"label": "Distance from you (yd)",
+				"label": "Yards from you",
 				"tooltip": "Measured from where you stand when it appears, or for an enemy there at the pull from where your run-in ends. After that it stays there. Blank puts it beside the boss. An add left blank takes its wave's distance."
 			},
 			"can_crush": {
@@ -1519,7 +1519,7 @@
 					"debuff_delay": "Debuff delay (s)",
 					"debuff_jitter": "Debuff jitter (s)",
 					"walk_in": "Walks in (s)",
-					"stands_at": "Distance from you (yd)",
+					"stands_at": "Yards from you",
 					"who": "Who",
 					"after_spawn": "After each spawn (s)",
 					"takes": "Takes (s)",
@@ -1607,9 +1607,10 @@
 				"delete_confirm": "Delete {{name}} from My encounters?",
 				"health_label": "{{from}} % → {{to}} %",
 				"health_end": "→ 0 %",
-				"enemy_move_to": "{{name}} to {{yards}} yd",
-				"enemy_move_to_boss": "{{name}} to the boss",
-				"enemy_move_back": "{{name}} to its first spot",
+				"enemy_move_label": "{{place}}: {{name}}",
+				"enemy_move_to": "{{yards}} yd",
+				"enemy_move_to_boss": "To boss",
+				"enemy_move_back": "Back",
 				"adds": {
 					"add": "Add an add",
 					"duplicate": "Duplicate add",

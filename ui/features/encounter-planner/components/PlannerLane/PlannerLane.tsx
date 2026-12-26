@@ -26,7 +26,7 @@ import type { TimeWindow } from '../../model/time';
 import { fractionToSeconds, keyStep, secondsToFraction } from '../../model/time';
 import { editEvent, plannerText } from '../EncounterPlanner/utils/configs';
 import {
-	enemyMoveLabel,
+	enemyMoveParts,
 	eventName,
 	eventTooltip,
 	eventValueText,
@@ -37,7 +37,7 @@ import {
 	serializeTip,
 } from '../EncounterPlanner/utils/tips';
 import { PlannerEventBar } from '../PlannerEventBar';
-import { barVars, LABEL_BOX_CLASSES, LABEL_TEXT_CLASSES, tickVars } from '../PlannerEventBar/utils';
+import { barVars, LABEL_BOX_CLASSES, LABEL_ROW_CLASSES, LABEL_TEXT_CLASSES, tickVars } from '../PlannerEventBar/utils';
 import {
 	adjustHealth,
 	followed,
@@ -242,11 +242,14 @@ export const PlannerLane = ({
 				end: formatSeconds(fractionToSeconds(endSegment.end, baseSeconds)),
 			}
 		: undefined;
-	// What a bar reads: a boss health segment's percents, an unnamed enemy move's way, and the name of every other event.
-	const barLabel = (ref: PlanEventRef): string => {
-		if (ref.kind === 'bossHealth') return healthLabel(plan, segments, ref);
-		if (ref.kind === 'enemyMove' && !plan.enemyMoves[ref.index].name) return enemyMoveLabel(plan, plan.enemyMoves[ref.index], targetNames);
-		return eventName(plan, ref);
+	// What a bar reads: a boss health segment's percents, where an enemy move goes and who, and the name of every other
+	// event. A name the player typed comes before the distance.
+	const barLabel = (ref: PlanEventRef): { label: string; detail?: { text: string; first: boolean } } => {
+		if (ref.kind === 'bossHealth') return { label: healthLabel(plan, segments, ref) };
+		if (ref.kind !== 'enemyMove') return { label: eventName(plan, ref) };
+		const move = plan.enemyMoves[ref.index];
+		const { place, name } = enemyMoveParts(plan, move, targetNames);
+		return { label: move.name || name, detail: { text: place, first: !move.name } };
 	};
 	const tip = (ref: PlanEventRef, window?: TimeWindow) => serializeTip(eventTooltip(plan, ref, baseSeconds, targetNames, window));
 
@@ -361,7 +364,8 @@ export const PlannerLane = ({
 					<div key={row} aria-hidden="true" />
 				))}
 				{domOrder.flatMap(event => {
-					const name = barLabel(event.ref);
+					const { label: name, detail } = barLabel(event.ref);
+					const lead = detail?.first ? detail.text : undefined;
 					const color = barColor(lane, event.ref);
 					const rooms = repeatLabelSeconds(event, baseSeconds);
 					return event.repeats.map((repeat, index) => {
@@ -382,9 +386,15 @@ export const PlannerLane = ({
 									...tickVars(event.tickSeconds, event.castSeconds),
 									...(color ? cssVars({ '--bar': color }) : undefined),
 								}}>
-								<span className={`w-timeline-segment shrink-0 ${LABEL_BOX_CLASSES}`} style={cssVars({ '--dur': String(rooms[index]) })}>
-									<span className={`pl-1 ${LABEL_TEXT_CLASSES}`}>{name}</span>
-									<span className="-order-1 shrink-0 px-1">{plannerText('occurrence_number', { number: index + 2 })}</span>
+								<span className={`w-timeline-segment shrink-0 ${LABEL_ROW_CLASSES}`} style={cssVars({ '--dur': String(rooms[index]) })}>
+									{lead && <span className="shrink-0 pl-1">{lead}</span>}
+									<span className={`flex-1 ${LABEL_BOX_CLASSES}`}>
+										<span className={lead ? LABEL_TEXT_CLASSES : `pl-1 ${LABEL_TEXT_CLASSES}`}>
+											{lead && ': '}
+											{name}
+										</span>
+										<span className="-order-1 shrink-0 px-1">{plannerText('occurrence_number', { number: index + 2 })}</span>
+									</span>
 								</span>
 							</div>
 						);
@@ -417,7 +427,7 @@ export const PlannerLane = ({
 								else bars.current.delete(key);
 							}}
 							name={eventName(plan, event.ref)}
-							label={barLabel(event.ref)}
+							{...barLabel(event.ref)}
 							flat={isHold(segments, event.ref)}
 							window={followed(segments, dragging, event)}
 							row={event.row}

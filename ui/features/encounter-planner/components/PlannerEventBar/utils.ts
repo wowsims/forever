@@ -11,6 +11,8 @@ export const BAR_CLASSES =
 // does not fit wraps onto a second line, which the box clips, and the box's `before` pseudo-element holds the first line
 // at full height. The items fill the line right to left in `order`, so the lowest keeps its place when room runs short.
 export const LABEL_BOX_CLASSES = 'flex h-full min-w-0 flex-row-reverse flex-wrap items-center justify-end overflow-hidden before:order-first before:h-full';
+// The same from left to right, where the first item keeps its place.
+export const LABEL_ROW_CLASSES = 'flex h-full min-w-0 flex-wrap items-center overflow-hidden before:order-first before:h-full';
 export const LABEL_TEXT_CLASSES = 'max-w-max min-w-0 grow basis-12 truncate';
 
 // An absolutely placed grid item with an auto end line reaches the grid's edge, so the span is spelled out.

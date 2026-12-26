@@ -5669,6 +5669,9 @@
 								"health_end": {
 									"type": "string"
 								},
+								"enemy_move_label": {
+									"type": "string"
+								},
 								"enemy_move_to": {
 									"type": "string"
 								},
@@ -5752,6 +5755,7 @@
 								"delete_confirm",
 								"health_label",
 								"health_end",
+								"enemy_move_label",
 								"enemy_move_to",
 								"enemy_move_to_boss",
 								"enemy_move_back",

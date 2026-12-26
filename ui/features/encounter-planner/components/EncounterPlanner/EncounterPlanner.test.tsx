@@ -313,7 +313,7 @@ describe('EncounterPlanner', () => {
 		const { encounter } = await setup();
 		const dialog = await openPlanner();
 		await add('Add waves', 'Wave');
-		const yards = within(dialog).getByLabelText<HTMLInputElement>('Distance from you (yd)');
+		const yards = within(dialog).getByLabelText<HTMLInputElement>('Yards from you');
 		expect(yards.value).toBe('');
 		await commit(yards, '30');
 		await clickButton('Save');
@@ -324,9 +324,9 @@ describe('EncounterPlanner', () => {
 		const { encounter } = await setup({ targets: 2 });
 		const dialog = await openPlanner();
 		await selectTarget('Target 1');
-		expect(within(dialog).queryByLabelText('Distance from you (yd)')).toBeNull();
+		expect(within(dialog).queryByLabelText('Yards from you')).toBeNull();
 		await selectTarget('Target 2');
-		const yards = within(dialog).getByLabelText<HTMLInputElement>('Distance from you (yd)');
+		const yards = within(dialog).getByLabelText<HTMLInputElement>('Yards from you');
 		expect(yards.value).toBe('');
 		await commit(yards, '30');
 		await clickButton('Save');
@@ -351,14 +351,14 @@ describe('EncounterPlanner', () => {
 
 		it('starts as the first target going 20 yards from the player, reads so on its bar, and saves another target, distance and time', async () => {
 			const { encounter, panel } = await withEnemyMove();
-			expect(bar().textContent).toBe('Target 1 to 20 yd');
+			expect(bar().textContent).toBe('20 yd: Target 1');
 			expect(within(panel).getByLabelText<HTMLInputElement>('Takes (s)').value).toBe('');
 
 			await pickWho(panel, 'Target 2');
-			await commit(within(panel).getByLabelText('Distance from you (yd)'), '5');
+			await commit(within(panel).getByLabelText('Yards from you'), '5');
 			await commit(within(panel).getByLabelText('Takes (s)'), '4');
 			await commit(within(panel).getByLabelText('Repeat every (s)'), '60');
-			expect(bar().textContent).toBe('Target 2 to 5 yd');
+			expect(bar().textContent).toBe('5 yd: Target 2');
 			// A move with a length of its own stretches by its end.
 			act(() => void fireEvent.keyDown(bar(), { key: 'ArrowRight', altKey: true }));
 			await press(bar(), 'ArrowRight');
@@ -371,10 +371,13 @@ describe('EncounterPlanner', () => {
 
 		it('sends an add to the boss and the boss back to its first spot when the distance is blank', async () => {
 			const { panel } = await withEnemyMove();
-			await commit(within(panel).getByLabelText('Distance from you (yd)'), '');
-			expect(bar().textContent).toBe('Target 1 to its first spot');
+			await commit(within(panel).getByLabelText('Yards from you'), '');
+			expect(bar().textContent).toBe('Back: Target 1');
 			await pickWho(panel, 'Target 2');
-			expect(bar().textContent).toBe('Target 2 to the boss');
+			expect(bar().textContent).toBe('To boss: Target 2');
+			// A name the player types comes before it.
+			await commit(within(panel).getByLabelText('Name'), 'Run in');
+			expect(within(lane('Movement')).getByRole('slider', { name: 'Run in' }).textContent).toBe('Run inTo boss');
 		});
 
 		it("moves a wave's adds from each spawn: at the spawn until a time is given, drawn once per spawn, with no repeat to set", async () => {
@@ -386,7 +389,7 @@ describe('EncounterPlanner', () => {
 			await commit(within(panel).getByLabelText('After each spawn (s)'), '6');
 			// The wave spawns at 18, 63, 108 and 153 s.
 			expect(bar().getAttribute('aria-valuenow')).toBe('24');
-			for (const number of [2, 3, 4]) expect(lane('Movement').textContent).toContain(`Adds to 20 yd#${number}`);
+			for (const number of [2, 3, 4]) expect(lane('Movement').textContent).toContain(`20 yd: Adds#${number}`);
 			expect(lane('Movement').textContent).not.toContain('#5');
 
 			// No key takes it before the spawn.

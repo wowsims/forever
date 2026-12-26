@@ -39,15 +39,17 @@ export const eventName = (plan: EncounterPlan, ref: PlanEventRef): string => {
 	return named || plannerText('event_name', { event: i18n.t(eventLabelKey(ref.kind)), number: ref.index + 1 });
 };
 
-// "Boss to 20 yd": who an enemy move sends where. With no distance an add goes to the boss, the first target, and the boss
-// back to where it started.
-export const enemyMoveLabel = (plan: EncounterPlan, move: PlanEnemyMove, targetNames: ReadonlyArray<string>): string => {
-	const name = move.wave
+// Who an enemy move sends where. With no distance an add goes to the boss, the first target, and the boss back to where it
+// started.
+export const enemyMoveParts = (plan: EncounterPlan, move: PlanEnemyMove, targetNames: ReadonlyArray<string>): { place: string; name: string } => ({
+	place:
+		move.yards > 0
+			? plannerText('enemy_move_to', { yards: move.yards })
+			: plannerText(!move.wave && move.index === 0 ? 'enemy_move_back' : 'enemy_move_to_boss'),
+	name: move.wave
 		? eventName(plan, { kind: 'wave', index: move.index })
-		: (targetNames[move.index] ?? plannerText('target_name', { number: move.index + 1 }));
-	if (move.yards > 0) return plannerText('enemy_move_to', { name, yards: move.yards });
-	return plannerText(!move.wave && move.index === 0 ? 'enemy_move_back' : 'enemy_move_to_boss', { name });
-};
+		: (targetNames[move.index] ?? plannerText('target_name', { number: move.index + 1 })),
+});
 
 // The first occurrence keeps the bare name. The repeats after it count from 2.
 export const occurrenceName = (name: string, occurrence: number): string =>
@@ -266,7 +268,7 @@ export const eventTooltip = (
 		case 'enemyMove': {
 			const move = event as PlanEnemyMove;
 			return built(tip('enemy_move'), [
-				enemyMoveLabel(plan, move, targetNames),
+				plannerText('enemy_move_label', enemyMoveParts(plan, move, targetNames)),
 				tip('at', { at: sec(shown.start) }),
 				move.seconds > 0 ? tip('takes', { time: formatSeconds(move.seconds) }) : tip('run_speed'),
 				...every,

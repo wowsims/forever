@@ -69,7 +69,10 @@ export const movementPlan = (): EncounterPlan =>
 		],
 	});
 
-/** The boss runs 20 yards off at 40 s and back to its first spot at 90 s over 5 s, and the adds of each spawn come to the player. */
+/**
+ * The boss runs 20 yards off at 40 s, back to its first spot at 90 s over 5 s and off again in a move with a name, and
+ * the adds of each spawn come to the player over 7 s.
+ */
 export const enemyMovesPlan = (): EncounterPlan =>
 	EncounterPlan.create({
 		...dynamicAddsPlan(),
@@ -77,7 +80,8 @@ export const enemyMovesPlan = (): EncounterPlan =>
 		enemyMoves: [
 			{ at: at(40 / 180), yards: 20 },
 			{ at: at(90 / 180), seconds: 5 },
-			{ wave: true, at: at(6 / 180), yards: 5 },
+			{ wave: true, at: at(6 / 180), yards: 5, seconds: 7 },
+			{ name: 'Whirlwind', at: at(120 / 180), yards: 30, seconds: 20 },
 		],
 	});
 
