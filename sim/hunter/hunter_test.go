@@ -1201,3 +1201,36 @@ func TestPetSwipeCountsTheEnemiesBesideItsTarget(t *testing.T) {
 		}
 	}
 }
+
+// A pet ability whose damage reaches an area hits the enemies around the pet up to the spell's MaxTargets, and none out of
+// it.
+func TestPetAreaAbilitiesHitUpToTheirMaxTargets(t *testing.T) {
+	checked := 0
+	for name, family := range petFamilies {
+		for _, ladder := range family.Abilities {
+			rank := ladder.Highest()
+			maxTargets := int(rank.MaxTargets)
+			if !rank.DamageEffect().HitsAnArea() || maxTargets < 2 {
+				continue
+			}
+			checked++
+			for _, beside := range []int{1, maxTargets} {
+				petType := proto.HunterOptions_PetType(proto.HunterOptions_PetType_value[name])
+				sim, hunter, targets := hunterAgainst(petType, append(make([]float64, beside), 30)...)
+				ability := hunter.Pet.GetSpell(core.ActionID{SpellID: rank.ID})
+				for range 20 {
+					ability.SkipCastAndApplyEffects(sim, targets[0])
+				}
+				for i, target := range targets {
+					want := i < min(1+beside, maxTargets)
+					if hit := ability.SpellMetrics[target.UnitIndex].TotalDamage > 0; hit != want {
+						t.Errorf("%s's %s with %d enemies beside its target hits enemy %d: %t, want %t", name, rank.Name, beside, i, hit, want)
+					}
+				}
+			}
+		}
+	}
+	if checked == 0 {
+		t.Error("no pet ability's damage reaches an area, nothing to check")
+	}
+}

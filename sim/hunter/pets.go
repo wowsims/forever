@@ -411,7 +411,7 @@ func targetsOf(rank *spelldata.Spell, damage *spelldata.Effect) int32 {
 	if damage.ChainTargets > 0 {
 		return int32(damage.ChainTargets)
 	}
-	if damage.Target[0] == dbcenums.TARGET_UNIT_SRC_AREA_ENEMY && rank.MaxTargets > 0 {
+	if damage.HitsAnArea() && rank.MaxTargets > 0 {
 		return int32(rank.MaxTargets)
 	}
 	return 1
