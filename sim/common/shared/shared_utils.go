@@ -873,24 +873,16 @@ func procDamageSpell(character *core.Character, damage *spelldata.Spell, asProc,
 			}
 			reached := sim.Environment.ActiveTargetCount()
 			if damage.MaxTargets > 0 {
-				reached = min(reached, int32(damage.MaxTargets))
+				reached = int32(damage.MaxTargets)
 			}
-			enemy := target
-			if !enemy.IsEnabled() {
-				enemy = sim.Environment.NextActiveTargetUnit(enemy)
+			first := target
+			if !first.IsEnabled() {
+				first = sim.Environment.NextActiveTargetUnit(first)
 			}
-			taken := int32(0)
-			for range sim.Environment.ActiveTargetCount() {
-				if taken == reached {
-					break
+			for _, enemy := range spell.ReachedTargetsFrom(sim, first, reached) {
+				if effect == spelldata.NilEffect || enemy != target {
+					rolls = append(rolls, spell.CalcOutcome(sim, enemy, applicationOutcome))
 				}
-				if spell.Reaches(sim, enemy) {
-					taken++
-					if effect == spelldata.NilEffect || enemy != target {
-						rolls = append(rolls, spell.CalcOutcome(sim, enemy, applicationOutcome))
-					}
-				}
-				enemy = sim.Environment.NextActiveTargetUnit(enemy)
 			}
 			dealOnArrival(sim, spell, target, rolls, after)
 			return
@@ -1037,15 +1029,10 @@ func calcMultiTargetDamage(sim *core.Simulation, spell *core.Spell, target *core
 		if !effect.HitsAnArea() {
 			reach = int(effect.ChainTargets)
 		}
-		unit := target
-		for range sim.Environment.ActiveTargetCount() {
-			if len(units) == reach {
-				break
-			}
-			if types.Matches(unit) && spell.Reaches(sim, unit) {
+		for _, unit := range spell.ReachedTargetsFrom(sim, target, sim.Environment.ActiveTargetCount()) {
+			if len(units) < reach && types.Matches(unit) {
 				units = append(units, unit)
 			}
-			unit = sim.Environment.NextActiveTargetUnit(unit)
 		}
 	}
 	if len(units) == 0 {

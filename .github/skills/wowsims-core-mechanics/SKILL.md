@@ -204,8 +204,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       (`castReaches` in `sim/core/spell.go`). Without one, the target has to be in range, and some enemy has to be done
       walking in. The Spell In Range value reads the same rule.
 - **Loop over `spell.ReachedTargets(sim)`, never `sim.Encounter.ActiveTargetUnits`, in an area hit.** For a chain or a
-  capped area that walks from its target, test `spell.Reaches(sim, enemy)`. Both read the target of the spell's last
-  cast. The AoE cap, an even split, `MaxTargets` and a chain's jumps count the enemies reached alone.
+  capped area, loop over `spell.ReachedTargetsFrom(sim, first, count)`. `spell.Reaches(sim, enemy)` tests one enemy. All
+  three read the target of the spell's last cast. The AoE cap, an even split, `MaxTargets` and a chain's jumps count the enemies reached alone.
     - An `IsAOE` dot casts its tick spell on the caster, and the tick's area is around the target the dot's own spell was
       cast on. So pass the tick's target on to `Cast`.
     - If an area on the ground stays where it was put, call `spell.LayArea()` when it goes down, as Consecration, the
@@ -338,10 +338,10 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
     - A melee swing on it or by it waits for its arrival, which wakes the rotations of the units on it. A switch to
       another target lands the held swing at once, or holds it for that target's arrival.
     - A spell whose range is melee range is out of range on it.
-    - A melee hit of `cleaveIteration` or `unitsIteration` skips it. If code picks the targets of a melee hit by hand,
-      it skips it too: through `NextActiveTargetUnitInMeleeReach` for a second target, as Sweeping Strikes and Blade
-      Flurry do, or through `spell.Reaches`. `InMeleeReach` alone lets through an enemy at the player's own distance out
-      of melee range.
+    - A melee hit whose targets come from `aoeIteration`, `cleaveIteration`, `ReachedTargets` or `ReachedTargetsFrom`
+      skips it. If code picks the targets of a melee hit by hand, it skips it too: through
+      `NextActiveTargetUnitInMeleeReach` for a second target, as Sweeping Strikes and Blade Flurry do, or through
+      `spell.Reaches`. `InMeleeReach` alone lets through an enemy at the player's own distance out of melee range.
 - **An enemy with a distance of its own keeps those yards from every player**, wherever the player walks (`standsAt` on
   the unit). `Target.stands_at` gives one to an encounter target or an add. An add at 0 takes its wave's `stands_at`. A
   target at 0 stands at the player's own distance.

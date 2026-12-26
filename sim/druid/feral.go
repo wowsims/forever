@@ -127,14 +127,8 @@ func itemOnUseRow(itemID int32) *spelldata.Spell {
 // rolled. A miss, dodge or parry takes one of the count, as Swipe's do in game.
 func cleave(sim *core.Simulation, target *core.Unit, spell *core.Spell, count int32, results *core.SpellResultSlice, hit func(target *core.Unit) *core.SpellResult) {
 	*results = (*results)[:0]
-	for range sim.Environment.ActiveTargetCount() {
-		if int32(len(*results)) == count {
-			break
-		}
-		if spell.Reaches(sim, target) {
-			*results = append(*results, hit(target))
-		}
-		target = sim.Environment.NextActiveTargetUnit(target)
+	for _, enemy := range spell.ReachedTargetsFrom(sim, target, count) {
+		*results = append(*results, hit(enemy))
 	}
 	for _, result := range *results {
 		spell.DealDamage(sim, result)

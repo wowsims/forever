@@ -21,7 +21,7 @@ func (shaman *Shaman) newChainLightningSpellConfig(row *spelldata.Spell, overloa
 
 	// The effect states the targets the bolt reaches and what each jump keeps.
 	effect := row.DamageEffect()
-	maxHits := int(effect.ChainTargets)
+	maxHits := int32(effect.ChainTargets)
 	chainAmp := float64(effect.ChainAmp)
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
@@ -30,16 +30,9 @@ func (shaman *Shaman) newChainLightningSpellConfig(row *spelldata.Spell, overloa
 
 		// Every hit is rolled before any lands, so a proc off the first target cannot raise the
 		// damage of the next.
-		curTarget := target
-		for range shaman.Env.ActiveTargetCount() {
-			if len(results) == maxHits {
-				break
-			}
-			if spell.Reaches(sim, curTarget) {
-				results = append(results, spell.CalcDamage(sim, curTarget, damage.Roll(sim), spell.OutcomeMagicHitAndCrit))
-				spell.DamageMultiplier *= bounce
-			}
-			curTarget = sim.Environment.NextActiveTargetUnit(curTarget)
+		for _, enemy := range spell.ReachedTargetsFrom(sim, target, maxHits) {
+			results = append(results, spell.CalcDamage(sim, enemy, damage.Roll(sim), spell.OutcomeMagicHitAndCrit))
+			spell.DamageMultiplier *= bounce
 		}
 
 		// Overload rolls in EV-0137. The tooltip of 408438 states one chance for both spells. An
