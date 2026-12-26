@@ -1723,9 +1723,9 @@ dps_results: {
 dps_results: {
  key: "TestElemental-AllItems-Matron'sCall-278551"
  value: {
-  dps: 1010.53135
-  tps: 885.54158
-  dtps: 2.39583
+  dps: 1013.603
+  tps: 887.19211
+  dtps: 2.65283
  }
 }
 dps_results: {

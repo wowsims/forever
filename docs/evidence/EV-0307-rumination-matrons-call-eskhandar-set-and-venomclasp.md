@@ -1,8 +1,9 @@
 # EV-0307: Rumination, Matron's Call, Call of Eskhandar and Venomclasp Gauntlets in raid logs
 
 - Claim: Rumination 278218 strikes again only after a white swing that misses, Matron's Call 278551 summons its whelp
-  at 4.65 procs per minute on each target a healing spell lands on, priced on its cast time of at least 1.5 s, and the
-  logs measure neither Call of Eskhandar 22648 nor Venomclasp Gauntlets 278938.
+  at 4.65 procs per minute on each target a healing spell lands on and on each cast of a helpful spell that heals
+  nothing, priced on its cast time of at least 1.5 s, and the logs measure neither Call of Eskhandar 22648 nor
+  Venomclasp Gauntlets 278938.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, raid zones 3001 to 3006 and zone 3000), with the reports each
   section lists. Matron's Call's rate takes one report a player, of the wearers whose stream the log store held on
   2026-12-25. Its whelp and the other items take every wearer whose stream the store held on 2026-12-16. Call of
@@ -13,7 +14,7 @@
   player ran is not recorded. The 16 December class tuning (push 115073) falls inside the window
 - Date: 2026-12-09 to 2026-12-16. Matron's Call's rate: 2026-12-15 01:27 to 2026-12-24 04:11 UTC. Its whelp and
   Venomclasp Gauntlets: 2026-12-15 18:51 to 2026-12-16 04:52 UTC
-- Pull request: #1641, and #1822 for Matron's Call's rate
+- Pull request: #1641, #1822 for Matron's Call's rate, and #PRNUM for Holy Shock and the helpful spells
 
 The scripts are in `requests/forever-raid-ppm-rounds-1216` in the log parser's folder, and those of Matron's Call's rate
 in `requests/forever-five-procs-1225`. Each section names its own.
@@ -177,12 +178,66 @@ with no launch.
   of the later bolts roll nothing. 7 priests cast it.
 - Heals with no cast of their own: they roll nothing. With no other landing within 200 ms, Lifebloom's Bloom procs on 4
   of 4,762 landings and Prayer of Mending's heals on 18 of 5,661.
-- Holy Shock: left out of the rate by step 4. It procs on 107 of 458 heals with no other landing within 200 ms, 23.4%,
-  which is about two rolls a cast. The count does not say which event rolls the second.
+- Holy Shock and Light's Vigil: left out of the rate by step 4, and counted under Holy Shock below.
+- Helpful spells that heal nothing: their casts roll, as the table under Helpful spells shows.
 - Cooldown: no two summons log 1 s to 45 s apart, and the game files state 45 s. Two reports log 35 summons twice, up to
   125 ms apart.
 - Summons: of all 6,548, 5,309 log within 100 ms after a direct heal landing or HoT application of the wearer, 255
   within 1 s after one, 50 after a HoT tick alone and 934 with none of these.
+
+#### Holy Shock
+
+Holy Shock's cast 20930 and its heal 25903 are two spells in the game files. `holy_shock.py` and `holy_shock_fit.py` take
+each heal off cooldown with no other heal of the paladin within 200 ms but Light's Vigil's, which a Holy Shock on its
+target sets off for the whole party. The expected chances take 4.65 PPM at 1.5 s, 11.6% a roll.
+
+| Heals of one cast            | Procs | Casts | Chance | One roll | Holy Shock twice, each Vigil heal once |
+| ---------------------------- | ----: | ----: | -----: | -------: | -------------------------------------: |
+| Holy Shock alone             |   107 |   458 |  23.4% |    11.6% |                                  21.9% |
+| Holy Shock and 4 Vigil heals |    12 |    24 |  50.0% |    11.6% |                                  52.4% |
+| Holy Shock and 5 Vigil heals |    58 |    90 |  64.4% |    11.6% |                                  57.9% |
+| Holy Shock and 6 Vigil heals |    11 |    16 |  68.8% |    11.6% |                                  62.8% |
+
+- Rolls: fitted over 594 casts, Holy Shock's heal takes 2.15 rolls [1.75, 2.45] and each Vigil heal 1.25 [0.5, 1.8]. 12
+  paladins cast it, and the intervals resample them.
+- Second roll: the cast of a helpful spell rolls, as below, so the cast is taken as the second roll. The log does not show
+  it, since the summon logs with or after the heal in all 106 procs it holds both for.
+- Holy Shock's damage: 0 procs on 20 casts.
+
+#### Helpful spells
+
+`cast_ids.py` takes every cast of the wearers off cooldown with no heal, HoT application or other cast within 200 ms, and
+`cast_kinds.py` sorts the spells by their row in the game files. Penance, Holy Shock and Prayer of Mending are left out.
+
+| Spells                                             | Procs | Casts | Wearers | PPM [95%]         |
+| -------------------------------------------------- | ----: | ----: | ------: | ----------------- |
+| Helpful, heals nothing                             |   552 | 5,113 |      87 | 4.30 [3.95, 4.76] |
+| Names an enemy                                     |     0 | 2,415 |         | 0                 |
+| Consecration and Hurricane                         |    22 |   178 |       5 |                   |
+| Summons a totem or a creature                      |     0 |   253 |      12 | 0                 |
+| Suppress Caster Procs (Water Shield, Snowball)     |     0 |   269 |      12 | 0                 |
+| Ability attribute (Cat Form, Will of the Forsaken) |     0 |   116 |      23 | 0                 |
+
+| Helpful spell      | Procs | Casts |   PPM |
+| ------------------ | ----: | ----: | ----: |
+| Power Word: Shield |   190 | 1,953 |  3.89 |
+| Cleanse            |    45 |   485 |  3.71 |
+| Dispel Magic       |    22 |   245 |  3.59 |
+| Restore Mana       |    24 |   215 |  4.47 |
+| Remove Curse       |    23 |   200 |  4.60 |
+| Seal of Wisdom     |    11 |   128 |  3.44 |
+| Light's Vigil      |    24 |   102 |  9.39 |
+| Innervate          |     4 |    64 |  2.50 |
+| Dark Rune          |    24 |    68 | 14.12 |
+
+- Rate: `helpful_fit.py` reads heals that log alone at 4.66 PPM [4.45, 4.88] on 2,136 procs by the same method, and heals
+  and helpful spells together at 4.60 [4.42, 4.78]. Both hold the 4.65 the item keeps.
+- Light's Vigil's own cast and Dark Rune read above one roll, on 24 procs each. The count does not say why.
+- Consecration and Hurricane: they strike enemies on the ground they target and roll at the cast. One paladin gives all
+  of Consecration's. The sim leaves both out.
+- Restore Mana and Dark Rune: mana potions and runes roll. The sim leaves out every potion and rune.
+- Prayer of Mending: its cast event procs on 32 of 1,807, or 1.8%. The log writes one for each jump too and does not tell
+  them apart, so no roll is taken for the cast.
 
 Reports: 1LjFagy7YMcZX9TV; 1cf2aHFmCZQzWRDA; 2WBq9FNaCG6TZQDn; 2rnHpak1TtR73CZ9; 31FtadQrkfVRXJbB; 3x1B2HtPTJ4nKYcV; 4v6Pf9mkdHytVxjX;
 6DBYpjzPFHbQmKXA; 6GVrTAXaPjCKDFZ9; 6cyB9h8G7XFxTKzn; 6nvxaPBwMhzALGcy; AFLkpaPy9J8QrXcw; AKJqj4c2GW9vZNCb; ANjvBQM6dT32WzHG;
