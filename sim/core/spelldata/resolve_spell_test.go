@@ -689,11 +689,11 @@ func TestSpellConfigAreaOfTheGameFilesSpells(t *testing.T) {
 		{1279949, 1, core.HitAroundTarget, 0},                   // Blizzard's tick, [87,16]
 		{23722, 1, core.HitAroundTarget, 0},                     // Arcane Detonation, [53,16]
 		{10605, 0, core.HitAroundTarget, chainJumpYards},        // Chain Lightning
-		{2643, 0, core.HitAroundTarget, rangedChainJumpYards},   // Multi-Shot
+		{2643, 0, core.HitAroundTarget, chainJumpYards},         // Multi-Shot
 		{1264502, 0, core.HitAroundTarget, meleeChainJumpYards}, // The pet's Swipe
 	} {
 		row := MustFind(tc.id)
-		want := core.HitArea{Centre: tc.centre, Radius: tc.jump}
+		want := core.HitArea{Centre: tc.centre, Radius: tc.jump, Chain: tc.jump == chainJumpYards}
 		if tc.effect > 0 {
 			want.Radius = float64(row.EffectN(int(tc.effect)).RadiusMax)
 		}

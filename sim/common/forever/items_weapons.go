@@ -936,12 +936,14 @@ func init() {
 	shared.ChainOrders[1309005] = func(sim *core.Simulation, spell *core.Spell, first *core.Unit, strikes int) []*core.Unit {
 		order := append(make([]*core.Unit, 0, strikes), first)
 		for len(order) < strikes {
-			last := order[len(order)-1]
-			next := spell.ReachedTargetsFrom(sim, sim.Environment.NextActiveTargetUnit(last), 1)
-			if len(next) == 0 || next[0] == last {
+			next := spell.NextInChain(sim, order)
+			if next == nil {
+				next = spell.NextInChain(sim, order[len(order)-1:]) // Back to one it has struck.
+			}
+			if next == nil {
 				break
 			}
-			order = append(order, next[0])
+			order = append(order, next)
 		}
 		return order
 	}

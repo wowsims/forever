@@ -19,7 +19,7 @@ func hitAreaSim(standsAt []float64, register func(char *Character)) (*Simulation
 	return sim, fw, sim.Encounter.AllTargetUnits
 }
 
-// A magic spell of 100 damage that every hit lands, on the enemies in its area or, given jumps, as a chain of that many hits.
+// A magic spell of 100 damage that every hit lands, on the enemies in its area or, given jumps, on that many at most.
 func registerAreaHit(char *Character, spellID int32, area HitArea, jumps int32) *Spell {
 	return char.RegisterSpell(SpellConfig{
 		ActionID:         ActionID{SpellID: spellID},
@@ -52,6 +52,9 @@ func damagedBy(spell *Spell, targets []*Unit) []int {
 
 func TestAreaHitsReachTheEnemiesInTheirRadius(t *testing.T) {
 	around := func(centre HitCentre, radius float64) HitArea { return HitArea{Centre: centre, Radius: radius} }
+	chain := func(centre HitCentre, radius float64) HitArea {
+		return HitArea{Centre: centre, Radius: radius, Chain: true}
+	}
 	for _, tc := range []struct {
 		name     string
 		standsAt []float64
@@ -65,8 +68,16 @@ func TestAreaHitsReachTheEnemiesInTheirRadius(t *testing.T) {
 		{"around the caster, a target at the player's own distance", []float64{0, 5}, 25, around(HitAroundCaster, 8), 0, 1, []int{1}},
 		{"around a far target", []float64{5, 30, 34, 36}, 0, around(HitAroundTarget, 5), 0, 1, []int{1, 2}},
 		{"around the near target", []float64{0, 30}, 0, around(HitAroundTarget, 5), 0, 0, []int{0}},
-		{"a chain off the near target", []float64{0, 30, 0, 0}, 0, around(HitAroundTarget, 10), 3, 0, []int{0, 2, 3}},
+		{"a chain off the near target", []float64{0, 30, 0, 0}, 0, chain(HitAroundTarget, 10), 3, 0, []int{0, 2, 3}},
+		{"a chain walking outward", []float64{5, 15, 25}, 0, chain(HitAroundTarget, 12), 3, 0, []int{0, 1, 2}},
+		{"a chain stopped by a gap", []float64{5, 15, 28}, 0, chain(HitAroundTarget, 12), 3, 0, []int{0, 1}},
+		{"a chain to the nearest", []float64{25, 15, 5, 11}, 0, chain(HitAroundTarget, 12), 3, 2, []int{1, 2, 3}},
+		{"a chain in encounter order at one distance", []float64{5, 5, 5, 5}, 0, chain(HitAroundTarget, 12), 3, 2, []int{0, 2, 3}},
+		{"a capped area around the target", []float64{5, 15, 25}, 0, around(HitAroundTarget, 12), 3, 0, []int{0, 1}},
 		{"a capped area around the caster", []float64{5, 30, 5, 5}, 0, around(HitAroundCaster, 8), 2, 0, []int{0, 2}},
+		{"a capped area takes no nearest enemy first", []float64{5, 7, 3}, 0, around(HitAroundCaster, 8), 2, 0, []int{0, 1}},
+		{"a cleave takes the enemy nearest the caster", []float64{5, 7, 3}, 0, chain(HitAroundCaster, 8), 2, 0, []int{0, 2}},
+		{"a cleave up to its radius", []float64{5, 7.9, 8.1, 3}, 0, chain(HitAroundCaster, 8), 4, 0, []int{0, 1, 3}},
 		{"no radius stated", []float64{0, 30}, 0, HitArea{}, 0, 0, []int{0, 1}},
 		{"no target with a distance of its own", []float64{0, 0}, 25, around(HitAroundCaster, 8), 0, 0, []int{0, 1}},
 	} {
@@ -301,6 +312,7 @@ func twoWavesWalkingIn() *proto.RaidSimRequest {
 // walk in with it and no other enemy.
 func TestAreaHitsLeaveOutTheAddsWalkingIn(t *testing.T) {
 	aroundTarget, aroundCaster := HitArea{Centre: HitAroundTarget, Radius: 8}, HitArea{Centre: HitAroundCaster, Radius: 8}
+	chain := HitArea{Centre: HitAroundTarget, Radius: 8, Chain: true}
 	for _, tc := range []struct {
 		name   string
 		after  time.Duration // Since the adds' spawn.
@@ -314,8 +326,8 @@ func TestAreaHitsLeaveOutTheAddsWalkingIn(t *testing.T) {
 		{"around an add of the other wave", time.Second, aroundTarget, 0, 3, []int{3}},
 		{"around the caster", time.Second, aroundCaster, 0, 0, []int{0}},
 		{"around the caster, cast on an add walking in", time.Second, aroundCaster, 0, 1, []int{0}},
-		{"a chain off the boss", time.Second, aroundTarget, 4, 0, []int{0}},
-		{"a chain off an add walking in", time.Second, aroundTarget, 4, 1, []int{1, 2}},
+		{"a chain off the boss", time.Second, chain, 4, 0, []int{0}},
+		{"a chain off an add walking in", time.Second, chain, 4, 1, []int{1, 2}},
 		{"no radius, on the boss", time.Second, HitArea{}, 0, 0, []int{0}},
 		{"no radius, on an add walking in", time.Second, HitArea{}, 0, 1, []int{1, 2}},
 		{"the pair in place, around the boss", 6 * time.Second, aroundTarget, 0, 0, []int{0, 1, 2}},

@@ -2302,6 +2302,19 @@ func TestWhirlwindHitsEveryEnemyInItsRadius(t *testing.T) {
 	}
 }
 
+// Cleave (20569) on the boss in melee reach takes the add up to 8 yd from the warrior.
+func TestCleaveReachesASecondEnemyPastMeleeReach(t *testing.T) {
+	for addYards, hit := range map[float64]bool{3: true, 8: true, 9: false} {
+		sim, war, boss, add := warriorNearAnAdd(t, 3, addYards)
+		for range 20 {
+			war.Cleave.SkipCastAndApplyEffects(sim, boss)
+		}
+		if onBoss, onAdd := war.Cleave.SpellMetrics[boss.UnitIndex].TotalDamage, war.Cleave.SpellMetrics[add.UnitIndex].TotalDamage; onBoss == 0 || (onAdd > 0) != hit {
+			t.Errorf("20 Cleaves dealt %v to the boss and %v to the add %v yd away, want some to the boss and to the add %t", onBoss, onAdd, addYards, hit)
+		}
+	}
+}
+
 // A Fury warrior with no rotation and no auto attacks against a target of each mob type in order,
 // with the given attack power against Humanoids.
 func versusCleaveSim(t *testing.T, mobTypes []proto.MobType, humanoidAttackPower float64) (*core.Simulation, *dps.DpsWarrior) {

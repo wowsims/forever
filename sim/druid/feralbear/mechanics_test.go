@@ -559,17 +559,19 @@ func TestSwipeGainsThreePercentOfAttackPower(t *testing.T) {
 	}
 }
 
-// Swipe on an add 3 yd away skips the boss 20 yd away, at the bear's own distance.
-func TestSwipeSkipsABossOutOfMeleeReach(t *testing.T) {
-	sim, bear := newBearAgainstTargetsAt(t, "", 0, 3)
+// Swipe on an add 3 yd away takes the add 8 yd from the bear, past melee reach, and neither the one 9 yd away nor the boss
+// 20 yd away, at the bear's own distance.
+func TestSwipeReachesPastMeleeReach(t *testing.T) {
+	sim, bear := newBearAgainstTargetsAt(t, "", 0, 9, 3, 8)
 	bear.DistanceFromTarget = 20
 	targets := sim.Encounter.AllTargetUnits
 	for range 20 {
-		bear.Swipe.SkipCastAndApplyEffects(sim, targets[1])
+		bear.Swipe.SkipCastAndApplyEffects(sim, targets[2])
 	}
-	boss, add := bear.Swipe.SpellMetrics[targets[0].UnitIndex].TotalDamage, bear.Swipe.SpellMetrics[targets[1].UnitIndex].TotalDamage
-	if boss != 0 || add == 0 {
-		t.Errorf("20 Swipes dealt %v to the boss and %v to the add, want none and some", boss, add)
+	for i, want := range []bool{false, false, true, true} {
+		if got := bear.Swipe.SpellMetrics[targets[i].UnitIndex].TotalDamage; (got > 0) != want {
+			t.Errorf("20 Swipes dealt %v to enemy %d, want some %t", got, i, want)
+		}
 	}
 }
 

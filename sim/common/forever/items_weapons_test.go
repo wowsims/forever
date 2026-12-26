@@ -2933,8 +2933,8 @@ func TestBurizaDoSpikeStrikesAnEnemyOtherThanTheLast(t *testing.T) {
 	}
 }
 
-// Buriza-Do Spike 1309005 goes back and forth between the two enemies side by side and leaves out the one 30 yd away,
-// also with the first target down when it strikes.
+// Buriza-Do Spike 1309005 jumps from the enemy it struck last, goes back and forth between two enemies with no third in
+// reach of either, and leaves out the one 30 yd away, also with the first target down when it strikes.
 func TestBurizaDoSpikeLeavesAFarEnemyOut(t *testing.T) {
 	editSpellRow(t, 1309005, func(s *spelldata.Spell) { s.DamageEffect().ChainTargets = 3 })
 	for _, tc := range []struct {
@@ -2944,6 +2944,7 @@ func TestBurizaDoSpikeLeavesAFarEnemyOut(t *testing.T) {
 	}{
 		{[]float64{0, 30, 0}, false, []int{0, 2}},
 		{[]float64{0, 30}, true, []int{0}},
+		{[]float64{5, 25, 15}, false, []int{0, 1, 2}},
 	} {
 		targets := make([]*proto.Target, len(tc.standsAt))
 		for i, yards := range tc.standsAt {

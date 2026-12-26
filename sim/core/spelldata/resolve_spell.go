@@ -77,12 +77,11 @@ func (e *Effect) HitsAroundTheCaster() bool {
 	return e.HitsAnArea() && slices.Contains(casterCentres, e.Target[0])
 }
 
-// How far a chain jumps from its first target, by defense type. No jump distance in game files.
-// TODO: In-game testing required.
+// How far a spell or ranged chain jumps from the enemy it struck last (EV-0342), and how far from its first target a melee
+// one reaches, as the pet's Swipe. No jump distance in game files.
 const (
-	chainJumpYards       = 10
-	rangedChainJumpYards = 7.5
-	meleeChainJumpYards  = 5
+	chainJumpYards      = 12.5
+	meleeChainJumpYards = 5
 )
 
 // The area or chain the spell's hit takes enemies in: the damage effect's, or the first effect's that has one. An area
@@ -107,13 +106,10 @@ func (e *Effect) hitArea(s *Spell) core.HitArea {
 	case e.HitsAnArea():
 		return core.HitArea{Centre: core.HitAroundTarget, Radius: float64(e.RadiusMax)}
 	case e.ChainTargets > 1 && e.HitsAnEnemy():
-		switch s.DefenseTypeCore() {
-		case core.DefenseTypeMelee:
+		if s.DefenseTypeCore() == core.DefenseTypeMelee {
 			return core.HitArea{Centre: core.HitAroundTarget, Radius: meleeChainJumpYards}
-		case core.DefenseTypeRanged:
-			return core.HitArea{Centre: core.HitAroundTarget, Radius: rangedChainJumpYards}
 		}
-		return core.HitArea{Centre: core.HitAroundTarget, Radius: chainJumpYards}
+		return core.HitArea{Centre: core.HitAroundTarget, Radius: chainJumpYards, Chain: true}
 	}
 	return core.HitArea{}
 }
