@@ -229,13 +229,13 @@ The branches were for another race's racial or an untaken talent.
       outlasts the GCD (`Aura Remaining Time` above `GCD Time To Ready`).
     - Swapping at the GCD drops the rage gained since a mid-GCD swap would have fired, about half a percent of DPS.
     - Checking the spenders above Rend costs more DPS than the swaps it saves, and Fury keeps Overpower Weaving above
-      Execute, Bloodthirst and Whirlwind (PR #732). On one target in the execute phase `Overpower: Can Cast` asks for
-      less rage than Execute costs, so Overpower only fills in there. The check sits in the variable so that `Battle
-      Stance: Wanted` lets go of Battle Stance too.
+      Execute, Bloodthirst and Whirlwind (PR #732).
+    - On one target in the execute phase, Fury casts Overpower and Spearing Strike only while rage is below Execute's
+      cost (`Execute: Goes First`). `Overpower: Can Cast` reads the check, so `Battle Stance: Wanted` turns false too
+      and the warrior swaps back. It casts no Reckless Swings there, which would take a GCD from Execute.
     - Fury's swaps for Overpower, Rend and Spearing Strike stop at 35 rage, the rage Heroic Strike starts at. Tactical
       Mastery keeps 25 through the swap, and rage above 35 does more in Berserker Stance.
-    - The cap sits on the swap lines only, since in Battle Stance the casts lose nothing. Rend needs some loss
-      allowed, because a cap of 25 leaves it off the target for part of the fight.
+    - The cap sits on the swap only (`Battle Stance: Swap Ready`), since in Battle Stance the casts lose nothing.
     - Arms' Stance Dance stays in Battle Stance like the plain Arms rotation. It swaps to Berserker Stance only for
       Whirlwind on two or more targets at 25 to 40 rage and for Recklessness, then back. On one target any Whirlwind
       dance loses DPS, so it plays the plain rotation there.
