@@ -400,3 +400,48 @@ func TestFriendsAreInRangeOnceEnemiesWalk(t *testing.T) {
 		}
 	}
 }
+
+// A move at the instant its enemy comes in goes off: a target's as its downtime ends, and an add's at 0 s after the spawn. Of two
+// moves of one enemy at one instant the later in the plan counts, and an enemy sent to the boss as he sets off follows him.
+func TestEnemyMovesAtTheInstantOfAnotherEvent(t *testing.T) {
+	wave := func() *proto.AddWave {
+		wave := testAddWave(1, 0.2, 0.5, &proto.PlanRepeat{Interval: 0.5, Count: 1})
+		wave.StandsAt = 20
+		return wave
+	}
+	for _, tc := range []struct {
+		name   string
+		plan   *proto.EncounterPlan
+		at     float64
+		target int
+		want   Spot
+	}{
+		{"as the downtime ends", &proto.EncounterPlan{
+			Downtimes:  []*proto.PlanDowntime{downtime(0, 0.1, 0.3, false)},
+			EnemyMoves: []*proto.PlanEnemyMove{enemyMove(0, 0.3, 20, 1)},
+		}, 0.32, 0, Spot{X: -15}},
+		{"as the wave spawns", &proto.EncounterPlan{
+			AddWaves:   []*proto.AddWave{wave()},
+			EnemyMoves: []*proto.PlanEnemyMove{waveMove(0, 0, 5, 1)},
+		}, 0.22, 2, Spot{5, 5}},
+		{"as the wave spawns in the slot of an add that dies then", &proto.EncounterPlan{
+			AddWaves:   []*proto.AddWave{wave()},
+			EnemyMoves: []*proto.PlanEnemyMove{waveMove(0, 0, 5, 1)},
+		}, 0.72, 2, Spot{5, 5}},
+		{"two moves", &proto.EncounterPlan{
+			EnemyMoves: []*proto.PlanEnemyMove{enemyMove(0, 0.1, 10, 1), enemyMove(0, 0.1, 20, 1)},
+		}, 0.12, 0, Spot{X: -15}},
+		{"the boss, and another target to him", &proto.EncounterPlan{
+			EnemyMoves: []*proto.PlanEnemyMove{enemyMove(1, 0.1, 0, 2), enemyMove(0, 0.1, 20, 1)},
+		}, 0.13, 1, Spot{X: -15}},
+	} {
+		request := placementRequest(5, 30)
+		request.Encounter.Plan = tc.plan
+		sim, fw := setupPlanSim(request, nil)
+		fw.AutoAttacks.AutoSwingMelee = false // He stands.
+		runLifecycleUntil(sim, planAt(tc.at))
+		if target := sim.Encounter.AllTargets[tc.target]; !target.IsEnabled() || !near(target.at, tc.want) {
+			t.Errorf("%s: %s is up %t at %v, want it at %v", tc.name, target.Label, target.IsEnabled(), target.at, tc.want)
+		}
+	}
+}

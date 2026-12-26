@@ -6,6 +6,13 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 )
 
+// At one instant an enemy comes back from its downtime or spawns before it moves, and the boss sets off before an enemy that is
+// sent to him. All of them come before the end of a walk and the rotations.
+const (
+	planBossMovePriority  = planEndPriority - 1
+	planEnemyMovePriority = planEndPriority - 2
+)
+
 // An enemy move of the plan: a target's, at its own occurrences, or a wave's, for each add at a time after each spawn.
 type planEnemyMove struct {
 	config      *proto.PlanEnemyMove
@@ -45,14 +52,14 @@ func (plan *encounterPlan) newEnemyMoves(encounter *Encounter) {
 			move.offsets = make([]float64, 0, cap(move.wave.occurrences.times))
 			move.queued = make([]bool, len(move.wave.pool))
 			for slot, target := range move.wave.pool {
-				move.actions = append(move.actions, PendingAction{Priority: planEndPriority, OnAction: func(sim *Simulation) {
+				move.actions = append(move.actions, PendingAction{Priority: planEnemyMovePriority, OnAction: func(sim *Simulation) {
 					move.queued[slot] = false
 					plan.walkEnemy(sim, move, target)
 				}})
 			}
 		} else {
 			move.target = encounter.AllTargets[index]
-			move.occurrences = newPlanOccurrences(maxOccurrences(config.At, config.Repeat), planEndPriority, func(sim *Simulation) {
+			move.occurrences = newPlanOccurrences(maxOccurrences(config.At, config.Repeat), Ternary(index == 0, planBossMovePriority, planEnemyMovePriority), func(sim *Simulation) {
 				move.occurrences.advance(sim)
 				plan.walkEnemy(sim, move, move.target)
 			})
