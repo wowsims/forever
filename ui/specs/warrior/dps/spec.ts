@@ -115,25 +115,41 @@ export default defineSpec<Spec.SpecDpsWarrior>({
 	presets: {
 		epWeights: [
 			Presets.PreBiSFuryEpWeights,
-			Presets.PreBiSFury2HEpWeights,
+			// Presets.PreBiSFury2HEpWeights,
 			Presets.PreBiSArmsEpWeights,
 			Presets.BiSFuryEpWeights,
-			Presets.BiSFury2HEpWeights,
+			// Presets.BiSFury2HEpWeights,
 			Presets.BiSArmsEpWeights,
 		],
 		// Preset talents that the user can quickly select.
-		talents: [Presets.FuryTalents, Presets.Fury2HTalents, Presets.ArmsTalents],
+		talents: [
+			Presets.FuryTalents,
+			// Presets.Fury2HTalents,
+			Presets.ArmsTalents,
+		],
 		// Preset rotations that the user can quickly select.
-		rotations: [Presets.SIMPLE_DEFAULT_ROTATION, Presets.FURY_DEFAULT_ROTATION, Presets.FURY_2H_ROTATION, Presets.ARMS_DEFAULT_ROTATION],
+		rotations: [
+			Presets.SIMPLE_DEFAULT_ROTATION,
+			Presets.FURY_DEFAULT_ROTATION,
+			// Presets.FURY_2H_ROTATION,
+			Presets.ARMS_DEFAULT_ROTATION,
+		],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.PreBiSFuryGear, Presets.PreBiSFury2HGear, Presets.PreBiSArmsGear, Presets.BiSFuryGear, Presets.BiSFury2HGear, Presets.BiSArmsGear],
+		gear: [
+			Presets.PreBiSFuryGear,
+			// Presets.PreBiSFury2HGear,
+			Presets.PreBiSArmsGear,
+			Presets.BiSFuryGear,
+			// Presets.BiSFury2HGear,
+			Presets.BiSArmsGear,
+		],
 		settings: [Presets.DefaultSettings],
 		builds: [
 			Presets.PreBiSFuryBuild,
-			Presets.PreBiSFury2HBuild,
+			// Presets.PreBiSFury2HBuild,
 			Presets.PreBiSArmsBuild,
 			Presets.BiSFuryBuild,
-			Presets.BiSFury2HBuild,
+			// Presets.BiSFury2HBuild,
 			Presets.BiSArmsBuild,
 		],
 		encounters: [Presets.DefaultEncounter, Presets.OnyxiaEncounter],
@@ -175,8 +191,9 @@ export default defineSpec<Spec.SpecDpsWarrior>({
 		if (useBattleShoutRank7) bookRanks.set(11551, 25289);
 		let preset = Presets.ARMS_DEFAULT_ROTATION;
 		if (spec == DpsWarriorSpec.DpsWarriorSpecFury) {
-			const twoHander = player.getEquippedItem(ItemSlot.ItemSlotMainHand)?.item.handType === HandType.HandTypeTwoHand;
-			preset = twoHander ? Presets.FURY_2H_ROTATION : Presets.FURY_DEFAULT_ROTATION;
+			// const twoHander = player.getEquippedItem(ItemSlot.ItemSlotMainHand)?.item.handType === HandType.HandTypeTwoHand;
+			// preset = twoHander ? Presets.FURY_2H_ROTATION : Presets.FURY_DEFAULT_ROTATION;
+			preset = Presets.FURY_DEFAULT_ROTATION;
 		}
 		const rotation = withSpellIds(preset.rotation.rotation!, bookRanks);
 

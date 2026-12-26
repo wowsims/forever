@@ -3169,6 +3169,43 @@ func TestMatronsCallRollsPenancesChannelAndEachHealBolt(t *testing.T) {
 	checkPenanceRolls(t, sim, wearer, ally, 1, func() int32 { return procCasts(sim, summon) })
 }
 
+// Matron's Call 278551 rolls once on a helpful spell that heals nothing, Power Word: Shield 10901 and Fade 10942, and
+// never on Prayer of Mending 401859's cast or a harmful Smite 585. The test's copies of 1305732 and 1305718 proc on
+// every roll and rest for no cooldown.
+func TestMatronsCallRollsHelpfulSpellsThatHealNothing(t *testing.T) {
+	editSpellRow(t, 1305732, func(s *spelldata.Spell) { s.RPPM, s.ICDMs = 3600, 0 })
+	editSpellRow(t, 1305718, func(s *spelldata.Spell) { s.CategoryCooldownMs = 0 })
+	sim, wearer := priestInParty(t, equipping(proto.ItemSlot_ItemSlotMainHand, &proto.ItemSpec{Id: 278551}), "-00000000000000001", healerPriest())
+	summon := wearer.GetSpell(core.ActionID{SpellID: 1305718})
+	if summon == nil {
+		t.Fatal("the wearer of 278551 has no 1305718")
+	}
+	for _, tc := range []struct {
+		id     int32
+		target *core.Unit
+		want   int32
+	}{
+		{10901, &wearer.Unit, 1},
+		{10942, &wearer.Unit, 1},
+		{401859, &wearer.Unit, 0},
+		{585, wearer.CurrentTarget, 0},
+	} {
+		spell := wearer.GetSpell(core.ActionID{SpellID: tc.id})
+		if spell == nil {
+			t.Fatalf("the priest knows no %d", tc.id)
+		}
+		stepTo(t, sim, max(wearer.GCD.ReadyAt(), sim.CurrentTime+time.Millisecond))
+		before := procCasts(sim, summon)
+		if !spell.Cast(sim, tc.target) {
+			t.Fatalf("%d did not cast", tc.id)
+		}
+		stepTo(t, sim, max(sim.CurrentTime, wearer.Hardcast.Expires)+core.SpellBatchWindow)
+		if got := procCasts(sim, summon) - before; got != tc.want {
+			t.Errorf("%d summoned %d whelplings, want %d", tc.id, got, tc.want)
+		}
+	}
+}
+
 // Matron's Call 278551 rolls 1305732's procs per minute on a heal's cast time, at least 1.5 s: a 3 s Greater Heal
 // 2060 that lands as it takes effect and an instant Renew 139's application. A spell that heals at once and over time
 // rolls once. A Greater Heal dealt after its spell took effect, as a Prayer of Mending bounce is, rolls nothing. The

@@ -90,7 +90,8 @@ more after the last proc. Credit a proc as step 4 does.
 | Renew, each tick              |     7 | 23,831 |      49 |
 | Rejuvenation, each tick       |     7 | 19,050 |      35 |
 
-- Holy Shock: its heals roll.
+- Holy Shock: its heals roll. Light's Vigil's party heals, which it sets off, log for none of the 6 paladins. The sim
+  rolls them as it rolls Holy Shock's.
 - Power Word: Shield, Prayer of Mending's heals and Holy Nova's heals roll nothing. The Prayer of Mending count rests on
   one wearer.
 - A heal over time's ticks roll nothing: 14 procs lie beside 42,881 of them.
