@@ -26,7 +26,7 @@ func (encounter *Encounter) startPlaces(sim *Simulation) {
 		return
 	}
 	for _, unit := range sim.AllUnits {
-		if unit.IsEnabled() {
+		if unit.IsEnabled() && unit.movementAction == nil { // The line of a walk under way says where it is.
 			unit.logStand(sim)
 		}
 	}

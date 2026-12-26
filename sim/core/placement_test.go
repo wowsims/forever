@@ -1,6 +1,8 @@
 package core
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -135,4 +137,25 @@ func TestEnemiesThatComeInLaterCountFromThePlayersSpotThen(t *testing.T) {
 	check(0.005, Spot{}, Spot{5, 10}, Spot{5, 20})
 	check(0.1, Spot{}, Spot{5, 10}, Spot{5, 20})
 	check(0.6, Spot{}, Spot{15, 10}, Spot{5, 20}, Spot{15, 30}, Spot{})
+}
+
+// At the pull the log says where each unit stands, but for one still on a walk from before it, whose line says where it is.
+func TestThePullLogsWhereTheUnitsStandThatDoNotWalk(t *testing.T) {
+	request := placementRequest(25, 30)
+	request.Raid.Parties[0].Players[0].Rotation = walkingRotation()
+	request.Raid.Parties[0].Players[0].Rotation.PrepullActions = []*proto.APLPrepullAction{{Action: aplMove("5"), DoAtValue: constValue("-1s")}}
+	sim, _ := setupPlanSim(request, nil)
+	var stands, walks []string
+	sim.Log = func(message string, vals ...interface{}) {
+		switch line := fmt.Sprintf(message, vals...); {
+		case strings.Contains(line, "Stands at"):
+			stands = append(stands, line)
+		case strings.Contains(line, "Walking from"):
+			walks = append(walks, line)
+		}
+	}
+	runLifecycleUntil(sim, 0)
+	if len(walks) != 1 || len(stands) != 2 || strings.Contains(strings.Join(stands, ""), "Warrior") {
+		t.Errorf("walks %q, stands %q, want the player's walk and the places of the two enemies", walks, stands)
+	}
 }
