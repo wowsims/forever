@@ -565,7 +565,7 @@ func TestArcaneMissilesGiveRevelationsChargeToTheNextMissileLaunched(t *testing.
 			t.Fatalf("Arcane Missiles %v or its missile %v is not registered", cast, missile)
 		}
 		// A missile flies 1.25 s, past the next one's launch a second later.
-		mage.StandAt(25)
+		mage.StandAt(sim, 25)
 		tick := cast.Dot(target).TickPeriod()
 		if missile.TravelTime() <= tick {
 			t.Fatalf("a missile flies %v and the channel ticks every %v, want the flight longer", missile.TravelTime(), tick)
@@ -743,7 +743,7 @@ func TestFlamestrikeStaysWhereItLanded(t *testing.T) {
 	sim.PrePull()
 	stepFor(sim, time.Millisecond-sim.CurrentTime)
 	mage.GetSpell(core.ActionID{SpellID: 10216}).SkipCastAndApplyEffects(sim, targets[0])
-	mage.StandAt(10)
+	mage.StandAt(sim, 10)
 	stepFor(sim, 9*time.Second)
 	tick := flamestrikeTick(t, mage)
 	for i, want := range []bool{true, true, false} {
@@ -767,7 +767,7 @@ func TestArcticReachWidensFrostNova(t *testing.T) {
 		{FrostTalents, 12.5, false},
 	} {
 		sim, mage := newMageSimAgainst(tc.talents, longEncounter(1))
-		mage.StandAt(tc.standsAt)
+		mage.StandAt(sim, tc.standsAt)
 		nova := mage.GetSpell(frostNova)
 		for range 20 {
 			nova.CD.Reset()

@@ -883,7 +883,7 @@ func TestAreaSpellsLeaveAFarAddOut(t *testing.T) {
 
 	totem, pulse := sham.GetSpell(core.ActionID{SpellID: 10587}), sham.GetSpell(core.ActionID{SpellID: 10587, Tag: 1})
 	totem.SkipCastAndApplyEffects(sim, targets[0])
-	sham.StandAt(25)
+	sham.StandAt(sim, 25)
 	for range 20 {
 		pulse.Cast(sim, targets[0])
 	}
@@ -912,9 +912,9 @@ func TestFireNovaHitsAroundTheLastFireTotemDropped(t *testing.T) {
 		{sham.SearingTotem, 25, 25, [2]bool{false, false}},
 		{sham.FlametongueTotem, 5, 25, [2]bool{true, false}},
 	} {
-		sham.StandAt(tc.droppedAt)
+		sham.StandAt(sim, tc.droppedAt)
 		tc.totem.SkipCastAndApplyEffects(sim, targets[0])
-		sham.StandAt(tc.castAt)
+		sham.StandAt(sim, tc.castAt)
 		var before [2]float64
 		for i, target := range targets {
 			before[i] = nova.SpellMetrics[target.UnitIndex].TotalDamage

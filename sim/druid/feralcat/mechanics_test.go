@@ -1231,7 +1231,7 @@ func TestCatChargeRunIn(t *testing.T) {
 			sim.Cleanup()
 			sim.Reset()
 		}
-		cat.StandAt(25)
+		cat.StandAt(sim, 25)
 		energy := cat.CurrentEnergy()
 		cat.ClearcastingAura.Activate(sim)
 		if !cat.FeralCharge.Cast(sim, cat.CurrentTarget) {
@@ -1271,7 +1271,7 @@ func TestCatChargeRunIn(t *testing.T) {
 	}
 	sim.Cleanup()
 	sim.Reset()
-	cat.StandAt(25)
+	cat.StandAt(sim, 25)
 	cat.MoveTo(cat.CurrentTarget, 5, sim)
 	sim.AddPendingAction(&core.PendingAction{NextActionAt: 100 * time.Millisecond, OnAction: func(*core.Simulation) {}})
 	for sim.CurrentTime < 100*time.Millisecond {
@@ -1294,7 +1294,7 @@ func TestCatChargeRunIn(t *testing.T) {
 
 func TestProwlSpeedChangePreservesMovementDestination(t *testing.T) {
 	sim, cat := newCat(t, "0000000000000000-00200000000000000000-0000000000000000", nil)
-	cat.StandAt(25)
+	cat.StandAt(sim, 25)
 	sim.CurrentTime = -time.Second
 	if !cat.Prowl.Cast(sim, cat.CurrentTarget) {
 		t.Fatal("Prowl did not cast")

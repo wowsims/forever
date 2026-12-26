@@ -239,11 +239,11 @@ func TestAnExplosiveAroundTheThrowerReachesOnlyItsRadius(t *testing.T) {
 	sapper := onUseSpell(t, caster, goblinSapperID)
 	target := sim.Encounter.ActiveTargetUnits[0]
 
-	caster.StandAt(float64(effect.RadiusMax))
+	caster.StandAt(sim, float64(effect.RadiusMax))
 	if !sapper.CanCast(sim, target) {
 		t.Errorf("the sapper cannot be used from its %v yd radius", effect.RadiusMax)
 	}
-	caster.StandAt(float64(effect.RadiusMax) + 1)
+	caster.StandAt(sim, float64(effect.RadiusMax)+1)
 	if sapper.CanCast(sim, target) {
 		t.Errorf("the sapper can be used from %v yd, past its %v yd radius", caster.DistanceTo(caster.CurrentTarget), effect.RadiusMax)
 	}
@@ -281,7 +281,7 @@ func TestDynamiteLandsAfterItsCastAndFlight(t *testing.T) {
 		t.Errorf("the dynamite casts in %v, want the row's %v", got, cast)
 	}
 
-	caster.StandAt(14)
+	caster.StandAt(sim, 14)
 	start := sim.CurrentTime
 	if !dynamite.Cast(sim, target) {
 		t.Fatalf("the dynamite could not be used from 14 yards")
@@ -384,7 +384,7 @@ func TestCrystalChargeLandsAfterItsFlight(t *testing.T) {
 	charge := onUseSpell(t, caster, testCrystalID)
 	target := sim.Encounter.ActiveTargetUnits[0]
 
-	caster.StandAt(14)
+	caster.StandAt(sim, 14)
 	start := sim.CurrentTime
 	if !charge.Cast(sim, target) {
 		t.Fatalf("the charge could not be used from 14 yards")

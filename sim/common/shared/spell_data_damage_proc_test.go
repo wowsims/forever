@@ -563,7 +563,7 @@ func TestOffHandWeaponProcStrikeInFlightIsHeardByNoWeaponProc(t *testing.T) {
 	})
 	sim, caster, target := newOffHandProcSim(t, weaponID, forgingStrike, &proto.ItemSpec{Id: neckID})
 	strike := mustGetSpell(t, caster, forgingStrike)
-	caster.StandAt(20)
+	caster.StandAt(sim, 20)
 	metrics := &strike.SpellMetrics[target.UnitIndex]
 
 	landSwing(sim, caster, target, core.ProcMaskMeleeOHAuto)

@@ -274,7 +274,7 @@ func TestAChaseAlwaysEnds(t *testing.T) {
 				enemyMove(0, 0.1, yards, seconds), enemyMove(0, 0.12, 41-yards, seconds), enemyMove(1, 0.1, 5, seconds), enemyMove(0, 0.3, yards/2, seconds),
 			}}
 			sim, fw := setupPlanSim(request, nil)
-			fw.StandAt(4.5)
+			fw.StandAt(sim, 4.5)
 			for steps := 0; !sim.Step() && sim.CurrentTime < 60*time.Second; steps++ {
 				if steps > 100000 {
 					t.Fatalf("moves of %v yd over %v s: stuck at %v", yards, seconds, sim.CurrentTime)
@@ -301,6 +301,23 @@ func TestAWalkingBossKeepsHittingATargetDummy(t *testing.T) {
 	runLifecycleUntil(sim, 25*time.Second)
 	if got := swing.SpellMetrics[dummy.UnitIndex].Casts - before; got != 5 {
 		t.Errorf("a boss with a 2 s swing hits the dummy %d times in 10 s, want 5", got)
+	}
+}
+
+// The boss cannot reach a tank 20 yd off, until the tank lands on him as Cat Form's Feral Charge does.
+func TestABossSwingsAtATankWhoLandsBesideHim(t *testing.T) {
+	request := placementRequest(20)
+	request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player}}
+	request.Encounter.Targets[0].SwingSpeed, request.Encounter.Targets[0].MinBaseDamage = 2, 100
+	request.Encounter.Plan = &proto.EncounterPlan{EnemyMoves: []*proto.PlanEnemyMove{enemyMove(0, 0.9, 20, 0)}}
+	sim, fw := setupPlanSim(request, nil)
+	swing := sim.Encounter.AllTargets[0].AutoAttacks.MHAuto()
+	runLifecycleUntil(sim, 10*time.Second)
+	before := swing.SpellMetrics[fw.UnitIndex].Casts
+	fw.StandAt(sim, 0)
+	runLifecycleUntil(sim, 20*time.Second)
+	if got := swing.SpellMetrics[fw.UnitIndex].Casts; before != 0 || got < 4 {
+		t.Errorf("%d swings at the tank before he lands and %d in the 10 s after, want none and one each 2 s", before, got)
 	}
 }
 

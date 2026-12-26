@@ -329,14 +329,14 @@ func TestMaulReplacesTheNextSwing(t *testing.T) {
 
 func TestFeralChargeCastsOutsideMelee(t *testing.T) {
 	sim, bear := newBearWithTalents(t, "0000000000000000-00000000100000000000-0000000000000000")
-	bear.StandAt(10)
+	bear.StandAt(sim, 10)
 	if !bear.FeralCharge.Cast(sim, bear.CurrentTarget) {
 		t.Fatal("feral charge did not cast at 10 yards")
 	}
 	if bear.FeralCharge.CD.Timer != nil {
 		bear.FeralCharge.CD.Reset()
 	}
-	bear.StandAt(0)
+	bear.StandAt(sim, 0)
 	if bear.FeralCharge.CanCast(sim, bear.CurrentTarget) {
 		t.Error("feral charge could be cast in melee")
 	}

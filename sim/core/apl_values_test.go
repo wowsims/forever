@@ -1057,7 +1057,7 @@ func TestValueSpellCastState(t *testing.T) {
 		t.Errorf("Travel Time without a missile = %s, want 0s", travel.GetDuration(sim))
 	}
 	rend.MissileSpeed = 20
-	fw.StandAt(40)
+	fw.StandAt(sim, 40)
 	if travel.GetDuration(sim) != 2*time.Second {
 		t.Errorf("Travel Time at 20 speed over 40 yards = %s, want 2s", travel.GetDuration(sim))
 	}

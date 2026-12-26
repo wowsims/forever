@@ -41,7 +41,7 @@ func (druid *Druid) registerFeralChargeSpell() {
 				// TODO: Verify the modeled travel speed and landing delay in game.
 				travel := core.DurationFromSeconds(druid.DistanceTo(target) / 80)
 				druid.ExtendGCDUntil(sim, max(druid.NextGCDAt(), sim.CurrentTime+travel))
-				druid.StandAt(landsAt)
+				druid.StandAt(sim, landsAt)
 				druid.MoveDuration(travel, sim)
 				landingDelay := core.DurationFromSeconds(0.150 + sim.RandomFloat("Cat Charge")*0.6)
 				druid.AutoAttacks.CancelMeleeSwing(sim)

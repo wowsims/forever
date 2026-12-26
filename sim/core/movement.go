@@ -138,7 +138,12 @@ func (unit *Unit) standAtStart() {
 
 // Puts the unit on the spot at once.
 func (unit *Unit) standOn(sim *Simulation, spot Spot) {
-	unit.at = spot
+	if !sim.Encounter.spread {
+		unit.at = spot
+		return
+	}
+	sim.trackRanges(func() { unit.at = spot })
+	sim.scheduleRangeEdge()
 	unit.logStand(sim)
 }
 
@@ -150,8 +155,8 @@ func (unit *Unit) logStand(sim *Simulation) {
 }
 
 // Puts the unit that many yards from its target at once, on the side it stands on.
-func (unit *Unit) StandAt(yards float64) {
-	unit.at = unit.spotOf(unit.CurrentTarget).toward(unit.at, yards)
+func (unit *Unit) StandAt(sim *Simulation, yards float64) {
+	unit.standOn(sim, unit.spotOf(unit.CurrentTarget).toward(unit.at, yards))
 }
 
 func (unit *Unit) StandBeside(sim *Simulation, other *Unit) {

@@ -220,7 +220,7 @@ func TestSpellInRange(t *testing.T) {
 		{35, 1, false},
 		{35, 1.2, true},
 	} {
-		fw.StandAt(tc.distance)
+		fw.StandAt(sim, tc.distance)
 		shot.RangeMultiplier = tc.rangeMultiplier
 		if got := inRange.GetBool(sim); got != tc.want {
 			t.Errorf("at %v yd with range x%v: in range %v, want %v", tc.distance, tc.rangeMultiplier, got, tc.want)

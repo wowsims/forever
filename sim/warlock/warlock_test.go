@@ -297,7 +297,7 @@ func TestDecimationGrantedOnLandedCast(t *testing.T) {
 	encounter.ExecuteProportion_35 = 1
 	sim, warlock := newWarlockSim("-000000000002", &proto.WarlockOptions{}, encounter)
 	stepToExecute35(sim)
-	warlock.StandAt(30)
+	warlock.StandAt(sim, 30)
 	target := sim.Encounter.AllTargetUnits[0]
 	decimation := warlock.GetAuraByID(core.ActionID{SpellID: 440873})
 	if warlock.ShadowBolt.TravelTime() <= 2*core.SpellBatchWindow {

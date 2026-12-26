@@ -1133,7 +1133,7 @@ func hunterAgainst(petType proto.HunterOptions_PetType, standsAt ...float64) (*c
 
 // Pulls, which puts the enemies in place, with the pet in melee range of the boss and idle.
 func pullAndStandStill(sim *core.Simulation, pet *HunterPet) {
-	pet.StandAt(core.MaxMeleeRange - 1)
+	pet.StandAt(sim, core.MaxMeleeRange-1)
 	pet.WaitUntil(sim, core.NeverExpires)
 	sim.PrePull()
 	stepFor(sim, time.Millisecond-sim.CurrentTime)

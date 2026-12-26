@@ -633,7 +633,7 @@ func TestCausticSmogPotionPoisonsEveryEnemyInTheCloud(t *testing.T) {
 		}
 		targets := sim.Encounter.ActiveTargetUnits
 
-		drinker.StandAt(distance)
+		drinker.StandAt(sim, distance)
 		start := sim.CurrentTime
 		if !caustic.Cast(sim, targets[0]) {
 			t.Fatalf("at %v yd: the potion could not be used", distance)
@@ -799,11 +799,11 @@ func TestDragonfirePotionBurnsEveryEnemyInItsCone(t *testing.T) {
 		dragonfire := consumableSpell(t, drinker, dragonfireID)
 		targets := sim.Encounter.ActiveTargetUnits
 
-		drinker.StandAt(float64(direct.RadiusMax) + 1)
+		drinker.StandAt(sim, float64(direct.RadiusMax)+1)
 		if dragonfire.CanCast(sim, targets[0]) {
 			t.Errorf("the potion can be used from %v yd, past its cone's %v", drinker.DistanceTo(drinker.CurrentTarget), direct.RadiusMax)
 		}
-		drinker.StandAt(distance)
+		drinker.StandAt(sim, distance)
 		if !dragonfire.CanCast(sim, targets[0]) {
 			t.Fatalf("the potion cannot be used from %v yd, within its cone's %v", distance, direct.RadiusMax)
 		}
@@ -873,12 +873,12 @@ func TestOilOfImmolationBurnsEveryEnemyAroundItsUser(t *testing.T) {
 	}
 
 	radius := float64(spelldata.MustFind(periodic.TriggerID).DamageEffect().RadiusMax)
-	user.StandAt(radius + 1)
+	user.StandAt(sim, radius+1)
 	if oil.CanCast(sim, targets[0]) {
 		t.Errorf("the oil can be used from %v yd, past the %v yd its ticks reach, although %d states %v yd",
 			user.DistanceTo(user.CurrentTarget), radius, row.ID, row.MaxRange)
 	}
-	user.StandAt(radius)
+	user.StandAt(sim, radius)
 	if !oil.CanCast(sim, targets[0]) {
 		t.Fatalf("the oil cannot be used from %v yd, within the %v yd its ticks reach", radius, radius)
 	}
@@ -917,7 +917,7 @@ func TestOilOfImmolationBurnsEveryEnemyAroundItsUser(t *testing.T) {
 	if !oil.Cast(sim, targets[0]) {
 		t.Fatalf("the oil could not be used again")
 	}
-	user.StandAt(radius + 1)
+	user.StandAt(sim, radius+1)
 	stepPast(t, sim, again+row.Duration()+time.Millisecond)
 	if hits := damage.SpellMetrics[targets[0].UnitIndex].Hits; hits != int32(ticks) {
 		t.Errorf("the oil ticked %d times on a target the user stepped %v yd away from, want none", hits-int32(ticks), user.DistanceTo(user.CurrentTarget))

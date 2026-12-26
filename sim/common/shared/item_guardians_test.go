@@ -165,7 +165,7 @@ func TestNewGuardianOnUseRegistersNothingForAnUnmeasuredCreature(t *testing.T) {
 func TestNewGuardianOnUsePutsTheGuardiansUpBesideTheOwnerAndWalksThemIn(t *testing.T) {
 	sim, wearer := newServantSim(t, 993104, map[int32]GuardianCreature{servantCreature: servant})
 	wearer.AutoAttacks.CancelAutoSwing(sim)
-	wearer.StandAt(30)
+	wearer.StandAt(sim, 30)
 	guardian := Guardians(&wearer.Character, spelldata.MustFind(servantSummon))[0]
 	target := wearer.CurrentTarget
 
@@ -198,7 +198,7 @@ func TestNewGuardianOnUsePutsAGuardianSummonedAtTheTargetInMeleeRange(t *testing
 	})
 	sim, wearer := newServantSim(t, 993105, map[int32]GuardianCreature{servantCreature: servant})
 	wearer.AutoAttacks.CancelAutoSwing(sim)
-	wearer.StandAt(30)
+	wearer.StandAt(sim, 30)
 	guardian := Guardians(&wearer.Character, spelldata.MustFind(servantSummon))[0]
 
 	onUseSpell(t, wearer, 993105).Cast(sim, wearer.CurrentTarget)

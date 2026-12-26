@@ -166,7 +166,7 @@ func TestLaidAreaIsGoneInTheNextIteration(t *testing.T) {
 	laid.LayArea()
 	sim.Cleanup()
 	sim.Reset()
-	fw.StandAt(30)
+	fw.StandAt(sim, 30)
 	laid.SkipCastAndApplyEffects(sim, targets[0])
 	if hit := damagedBy(laid, targets); !slices.Equal(hit, nil) {
 		t.Errorf("a caster 30 yd from both targets hits %v with an area laid last iteration, want none", hit)
