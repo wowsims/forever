@@ -1109,8 +1109,8 @@ func TestPlanAddInMeleeRangeReachesAPlayerAwayFromTheBoss(t *testing.T) {
 	}
 }
 
-// A far add does not swing at its tank, the player or a target dummy, while a close one does.
-func TestPlanFarAddDoesNotSwingAtItsTank(t *testing.T) {
+// A far add does not swing at the player who tanks it. A target dummy stands nowhere, so its enemy reaches it.
+func TestPlanFarAddDoesNotSwingAtThePlayer(t *testing.T) {
 	for _, tc := range []struct {
 		yards  float64
 		tank   int32 // The raid index: 0 for the player, 1 for the target dummy.
@@ -1119,7 +1119,7 @@ func TestPlanFarAddDoesNotSwingAtItsTank(t *testing.T) {
 		{0, 0, true},
 		{30, 0, false},
 		{0, 1, true},
-		{30, 1, false},
+		{30, 1, true},
 	} {
 		t.Run(fmt.Sprintf("%v yd, tank %d", tc.yards, tc.tank), func(t *testing.T) {
 			wave := testAddWave(1, 0.1, 0.5, nil)

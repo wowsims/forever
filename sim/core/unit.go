@@ -80,6 +80,7 @@ type Unit struct {
 
 	StartDistanceFromTarget float64    // The yards between the unit and its target at the start of each iteration.
 	at                      Spot       // Where the unit stands. Only movement.go writes it.
+	standsNowhere           bool       // A target dummy, which its enemy reaches from anywhere.
 	tickingAround           areaCentre // While an effect the unit keeps on itself ticks: the target of the cast that put it there.
 	Moving                  bool
 	chasing                 bool // Whether the unit runs after its target until it is in melee range.

@@ -372,7 +372,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
     - A unit whose target goes takes the lowest target in its reach, else the nearest (`nextTargetFor`). An add's spawn
       takes its tank off the boss only if it is in his reach. When the boss comes back, a melee player finishes a wave's add
       first and leaves another target of the encounter's own at once, unless his rotation switched to it (`sentOff`).
-      One who also attacks at range leaves a target out of his reach once another is up in it.
+      One who also attacks at range leaves a target out of his reach once another is up in it. A target dummy that tanks is in
+      reach from anywhere.
     - Melee reach is 5 yd. A hunter reaches Auto Shot's range, and a caster the longest range among the damaging spells its
       rotation casts (`rangedReach`).
     - The APL's Number of Targets counts the enemies up to 8 yd from the player's target or from the player. Without
