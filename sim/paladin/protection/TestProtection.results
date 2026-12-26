@@ -2107,6 +2107,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtection-AllItems-Quel'Shalla,thePerfectDarkness-276786"
+ value: {
+  dps: 383.80384
+  tps: 1216.9179
+  dtps: 337.04979
+  hps: 32.94433
+ }
+}
+dps_results: {
  key: "TestProtection-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
   dps: 371.30407
@@ -2568,10 +2577,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Teebu'sBlazingLongsword-1728"
  value: {
-  dps: 381.89917
-  tps: 1200.47114
-  dtps: 338.47298
-  hps: 31.07739
+  dps: 382.29941
+  tps: 1201.38849
+  dtps: 338.23775
+  hps: 31.29339
  }
 }
 dps_results: {

@@ -2224,6 +2224,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtectionWarrior-AllItems-Quel'Shalla,thePerfectDarkness-276786"
+ value: {
+  dps: 582.70423
+  tps: 1938.30281
+  dtps: 344.84795
+  hps: 44.71708
+ }
+}
+dps_results: {
  key: "TestProtectionWarrior-AllItems-RageofMugamba-19577"
  value: {
   dps: 577.00098
@@ -2712,10 +2721,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Teebu'sBlazingLongsword-1728"
  value: {
-  dps: 570.10075
-  tps: 1893.07102
-  dtps: 342.89381
-  hps: 43.50931
+  dps: 571.90073
+  tps: 1901.64092
+  dtps: 343.19286
+  hps: 43.57653
  }
 }
 dps_results: {

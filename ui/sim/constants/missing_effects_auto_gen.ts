@@ -1992,12 +1992,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		276786, // Quel'Shalla, the Perfect Darkness
-		[
-			"Increases Attack Power by 60 for 10s. This effect is doubled against Demons.", // 1309318 - https://www.wowhead.com/forever/spell=1309318
-		]
-	],
-	[
 		277559, // Shen'dralar Relic
 		[
 			"Dispel 1 beneficial magic effect from the target enemy and 1 additional magic effect every 4.0 sec for 8s.", // 1302359 - https://www.wowhead.com/forever/spell=1302359
@@ -2746,17 +2740,6 @@ export const MISSING_SET_BONUSES = new Map<number, Map<number, string[]>>([
 				4,
 				[
 					"Increases your movement speed by 15% while in Bear, Cat, or Travel Form. Only active outdoors.", // 23218 - https://www.wowhead.com/forever/spell=23218
-				],
-			],
-		]),
-	],
-	[
-		2133, // Rotmender's Raiment
-		new Map([
-			[
-				5,
-				[
-					"Grants your healing spells a chance to heal for an additional 40 Health every 3.0 sec for 15s.", // 1321587 - https://www.wowhead.com/forever/spell=1321587
 				],
 			],
 		]),

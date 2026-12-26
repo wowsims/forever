@@ -1742,9 +1742,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-Matron'sCall-278551"
  value: {
-  dps: 572.62723
-  tps: 1926.88106
-  dtps: 306.52525
+  dps: 572.91174
+  tps: 1926.87078
+  dtps: 306.249
   hps: 111.1111
  }
 }

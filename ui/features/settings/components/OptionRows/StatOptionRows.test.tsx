@@ -65,6 +65,8 @@ const renderManaTideTotem = async (config = ManaTideTotem) => {
 	);
 	return { icon: await screen.findByLabelText(/^Spell /), totems: () => player.getParty()!.getBuffs().manaTideTotems };
 };
+// The tooltip mounts first and is marked as shown 10 ms later. One left in between can stay mounted, though never shown.
+const spellTooltipShown = () => !!screen.queryByTestId('spell-tooltip')?.closest('.react-tooltip__show');
 const pause = (ms: number) => act(async () => new Promise(resolve => setTimeout(resolve, ms)));
 
 const optionOf = (config: object) => [...BUFFS_CONFIG, ...DEBUFFS_CONFIG].filter(option => option.config === config);
@@ -351,11 +353,11 @@ describe('StatOptionRows', () => {
 			['icon-swatch-overwritten', 'Mana overwritten.'],
 			['icon-swatch-kept', 'stat_filters.kept_tooltip'],
 		]) {
-			await hoverUntil(icon, () => screen.getByTestId('spell-tooltip'));
+			await hoverUntil(icon, () => expect(spellTooltipShown()).toBe(true));
 			fireEvent.mouseLeave(icon);
 			await hoverUntil(screen.getByTestId(badge), () => {
 				screen.getByText(note);
-				expect(screen.queryByTestId('spell-tooltip')).toBeNull();
+				expect(spellTooltipShown()).toBe(false);
 			});
 		}
 
@@ -363,7 +365,7 @@ describe('StatOptionRows', () => {
 		await pause(100);
 		await userEvent.hover(screen.getByRole('switch'));
 		await pause(100);
-		expect(screen.queryByTestId('spell-tooltip')).toBeNull();
+		expect(spellTooltipShown()).toBe(false);
 
 		await userEvent.click(icon);
 		expect(totems()).toBe(0);

@@ -58,8 +58,8 @@ Pull requests:
 
 - **Review and simplify when asked.** Once a PR is open, ask the user before running the review pass
   (`wowsims-review`) and the simplify pass; fix their findings before the PR leaves draft.
-- **Gates before every commit.** The CI gate set (`wowsims-testing` `## The gates`) runs locally before every commit,
-  and the PR body states its results.
+- **Gates before every commit.** `make gates` (`wowsims-testing` `## The gates`) runs locally before every commit, and
+  the PR body states its results.
 - **One worktree, one draft PR.** A big change runs in its own worktree and branch, with one draft PR opened at the
   first commit and its body kept current as each slice lands.
 

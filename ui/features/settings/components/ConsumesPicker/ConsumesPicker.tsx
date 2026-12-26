@@ -1,5 +1,5 @@
 import { iconEnumPickerShown, iconEnumValues, iconPickerShown, inputPicked } from '@features/inputs/icon_input_values';
-import { coveredByBuffs, OVERWRITTEN_PICKER_FIELDS } from '@features/settings/model/consumables';
+import { OVERWRITTEN_PICKER_FIELDS } from '@features/settings/model/consumables';
 import i18n from '@i18n/config';
 import { usePlayer, useSim } from '@sim/context/SimHostContext';
 import { useActionIds } from '@sim/hooks/useActionIds';
@@ -38,20 +38,15 @@ type Row =
 	| { kind: 'add-toggle'; toggles: ReadonlyArray<ConsumeToggle> }
 	| ({ kind: 'category' } & Category);
 
-// Whether an on/off consumable is offered: shown, and either on or adding something to the buffs and the picks that
-// `covered` reads.
-const toggleOffered = (config: ConsumeToggle, player: Player<any>, covered: ReturnType<typeof coveredByBuffs>) =>
-	iconPickerShown(config, player) && (inputPicked(config, player) || !covered(config.consumable.id));
-
 // Whether a row offers anything. An add row lists only what the section's other rows offer, so those answer for it.
-const offers = (row: Row, player: Player<any>, covered: ReturnType<typeof coveredByBuffs>): boolean => {
+const offers = (row: Row, player: Player<any>): boolean => {
 	switch (row.kind) {
 		case 'choice':
 			return iconEnumPickerShown(row.config, player);
 		case 'category':
 			return row.configs.some(config => iconEnumPickerShown(config, player));
 		case 'toggle':
-			return toggleOffered(row.config, player, covered);
+			return iconPickerShown(row.config, player);
 		case 'add-toggle':
 			return false;
 	}
@@ -60,8 +55,7 @@ const offers = (row: Row, player: Player<any>, covered: ReturnType<typeof covere
 /** One list of a section's on/off consumables that are off. A pick turns it on, and its own row then shows it. */
 const AddToggleField = ({ player, toggles }: { player: Player<any>; toggles: ReadonlyArray<ConsumeToggle> }) => {
 	useRedrawOn(OVERWRITTEN_PICKER_FIELDS);
-	const covered = coveredByBuffs(player);
-	const offered = toggles.filter(config => !inputPicked(config, player) && toggleOffered(config, player, covered));
+	const offered = toggles.filter(config => !inputPicked(config, player) && iconPickerShown(config, player));
 	const where = consumableOrderOf(player);
 	const icons = useActionIds(offered.map(config => config.actionId ?? undefined));
 	if (!offered.length) return null;
@@ -93,7 +87,6 @@ const Section = ({ title, rows, after }: SectionProps) => {
 	const player = usePlayer();
 	// Read in the render body, as the EP order moves the rows without a notification of these fields.
 	useRedrawOn(OVERWRITTEN_PICKER_FIELDS);
-	const covered = coveredByBuffs(player);
 	// The spell tooltips name what a healthstone restores or an oil casts, and they load after the database.
 	useSyncExternalStore(subscribeTooltips, tooltipsVersion);
 	// The encounter's target and zone, which decide the stats a consumable gives only there.
@@ -113,7 +106,7 @@ const Section = ({ title, rows, after }: SectionProps) => {
 						key={row.config.consumable.id}
 						player={player}
 						config={row.config}
-						hideWhenOff={row.listed || !offers(row, player, covered)}
+						hideWhenOff={row.listed}
 						detail={statDetail(row.config.consumable.id, where)}
 					/>
 				);
@@ -123,7 +116,7 @@ const Section = ({ title, rows, after }: SectionProps) => {
 	const slots = rows.flatMap((row, index) => (inToggles(row) ? [] : [render(row, index)]));
 	const toggles = rows.flatMap((row, index) => (inToggles(row) ? [render(row, index)] : []));
 	return (
-		<div hidden={!rows.some(row => offers(row, player, covered))}>
+		<div hidden={!rows.some(row => offers(row, player))}>
 			<FieldSection title={title}>
 				{slots.length > 0 && <OptionGrid>{slots}</OptionGrid>}
 				{toggles.length > 0 && <OptionGrid rows>{toggles}</OptionGrid>}

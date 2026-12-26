@@ -867,15 +867,20 @@ var ItemSetDeathboneGuardian = core.NewItemSet(core.ItemSet{
 var (
 	siphonTheGraveProc = spelldata.MustFind(1321560) // 4pc: the proc
 	siphonTheGrave     = spelldata.MustFind(1321558) // 4pc: Siphon the Grave, the mana it restores over time
+	rotmendingProc     = spelldata.MustFind(1321587) // 5pc: the proc
+	rotmending         = spelldata.MustFind(1321586) // 5pc: Rotmending, the heal over time on the healed target
 )
 
 // https://www.wowhead.com/forever/item-set=2133/rotmenders-raiment
 //
 // (4) Set: When your Mana falls below 15%, restore 200 Mana over 10s. Restores twice as much Mana in
 // Haunted and Wasteland areas. May only occur once every 5 min.
+// (5) Set: Grants your healing spells a chance to heal for an additional 40 Health every 3.0 sec for 15s.
 //
 // The amount takes 1321558's area bonus, which an override supplies: the game files state no doubling
 // for the Haunted and Wasteland areas the tooltip names.
+//
+// PPM measurement in EV-0341.
 var ItemSetRotmendersRaiment = core.NewItemSet(core.ItemSet{
 	ID:   2133,
 	Name: "Rotmender's Raiment",
@@ -886,7 +891,7 @@ var ItemSetRotmendersRaiment = core.NewItemSet(core.ItemSet{
 		3: shared.ParsedSetBonus(spelldata.MustFind(9106)),  // +10 Intellect
 		// TODO: Ingame test needed -- whether any cast that leaves mana below 15% triggers it.
 		4: siphonTheGraveMana,
-		// TODO: 5pc (1321587) heals over time off a heal, at a rate the game files do not state.
+		5: rotmendingHeal,
 	},
 })
 
@@ -921,6 +926,42 @@ func siphonTheGraveMana(agent core.Agent, setBonusAura *core.Aura) {
 		return character.CurrentManaPercent() < threshold
 	}
 	setBonusAura.AttachProcTrigger(trigger).ExposeToAPL(siphonTheGraveProc.ID)
+}
+
+func rotmendingHeal(agent core.Agent, setBonusAura *core.Aura) {
+	character := agent.GetCharacter()
+	tick := rotmending.ProcHealEffect()
+	config := procSpellConfigAs(character, rotmending, spelldata.Magic(core.ProcMaskSpellHealing))
+	config.Hot = spelldata.DotConfig(rotmending, tick)
+	config.Hot.OnTick = spelldata.PeriodicHealingTick(rotmending, tick)
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		spell.Hot(target).Apply(sim)
+	}
+	hot := character.RegisterSpell(config)
+
+	landsWithItsCast := healsLandingWithTheirCast(character, "Rotmender's Raiment Casts")
+	trigger := spelldata.ProcTrigger(character, rotmendingProc, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
+		target := result.Target
+		// A heal cast at an enemy lands on its caster.
+		if target.Type == core.EnemyUnit {
+			target = &character.Unit
+		}
+		hot.Cast(sim, target)
+	}, spelldata.Chance(1))
+	trigger.Name = "Rotmender's Raiment - 5PC"
+	trigger.Callback = core.CallbackOnApplyEffects | core.CallbackOnHealDealt
+	flags := trigger.ProcSpellClassFlags
+	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+		// A spell with a heal over time rolls once, as it takes effect, and any other on each heal its cast lands.
+		// Penance's channel rolls nothing, and each of its bolts does (EV-0341).
+		tookEffect, hasHot := result.Outcome == core.OutcomeEmpty, spell.Hot(&character.Unit) != nil
+		if tookEffect != hasHot || spell.Flags.Matches(core.SpellFlagChanneled) || !hasHot && !landsWithItsCast(sim, spell, result) {
+			return false
+		}
+		// The game files' cast time, which neither haste nor a talent shortens (EV-0341).
+		return shared.RollCastTimePPM(sim, character, rotmendingProc, flags, spelldata.Find(spell.SpellID).CastTime())
+	}
+	setBonusAura.AttachProcTrigger(trigger).ExposeToAPL(rotmendingProc.ID)
 }
 
 var (

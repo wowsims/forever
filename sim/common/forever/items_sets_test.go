@@ -18,6 +18,7 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 	"github.com/wowsims/forever/sim/druid"
+	"github.com/wowsims/forever/sim/priest"
 )
 
 func init() {
@@ -1004,6 +1005,131 @@ func TestRotmendersRaimentRestoresManaWhenLow(t *testing.T) {
 	if again := spellGain(paladin, row.ID); again.Events != ticks {
 		t.Errorf("a second cast below the share inside the cooldown left %d ticks in all, want %d", again.Events, ticks)
 	}
+}
+
+// A healer priest in the five Rotmender's Raiment pieces and an ally in the party.
+func rotmenderPriest(t *testing.T) (*core.Simulation, *priest.Priest, *core.Unit) {
+	t.Helper()
+	return penancePriest(t, setPieces(map[proto.ItemSlot]int32{
+		proto.ItemSlot_ItemSlotChest: 286978, proto.ItemSlot_ItemSlotHands: 286979, proto.ItemSlot_ItemSlotWaist: 286980,
+		proto.ItemSlot_ItemSlotLegs: 271207, proto.ItemSlot_ItemSlotFeet: 271214,
+	}))
+}
+
+// Rotmender's Raiment's 5-piece 1321587 puts 1321586 on the target a healing spell heals, never off a shield, a tick or
+// a cast inside its cooldown. The test's copy of 1321587 procs on every roll.
+func TestRotmendersRaimentHealsTheTargetOverTime(t *testing.T) {
+	cooldown := editSpellRow(t, 1321587, func(s *spelldata.Spell) { s.RPPM = 3600 }).ICD()
+	row := spelldata.MustFind(1321586)
+	tick := row.ProcHealEffect()
+	if cooldown <= 0 || cooldown >= tick.Period() || tick.Average() <= 0 {
+		t.Fatalf("1321587 rests %v and 1321586 heals %v every %v, want a cooldown shorter than the period and an amount", cooldown, tick.Average(), tick.Period())
+	}
+	sim, wearer, ally := rotmenderPriest(t)
+	rotmending := wearer.GetSpell(core.ActionID{SpellID: row.ID})
+	flashHeal := wearer.GetSpell(core.ActionID{SpellID: 2061})
+	renew := wearer.GetSpell(core.ActionID{SpellID: 139})
+	shield := wearer.GetSpell(core.ActionID{SpellID: 17})
+	if rotmending == nil || flashHeal == nil || renew == nil || shield == nil {
+		t.Fatal("the wearer has no 1321586, or knows no Flash Heal, Renew or Power Word: Shield")
+	}
+	wearer.AddStatsDynamic(sim, stats.Stats{stats.HealingPower: 1000, stats.SpellCritPercent: -100})
+	casts := func(target *core.Unit) int32 { return rotmending.SpellMetrics[target.UnitIndex].Casts }
+
+	shield.Cast(sim, ally)
+	stepTo(t, sim, sim.CurrentTime+core.GCDDefault)
+	if got := casts(ally); got != 0 {
+		t.Fatalf("a shield procced it %d times, want none", got)
+	}
+
+	renew.Cast(sim, ally)
+	applied := sim.CurrentTime + core.SpellBatchWindow
+	stepTo(t, sim, applied)
+	if got := casts(ally); got != 1 || !rotmending.Hot(ally).IsActive() {
+		t.Fatalf("Renew on the ally procced it %d times on them, up: %v; want once", got, rotmending.Hot(ally).IsActive())
+	}
+	wearer.OnApplyEffects(sim, ally, renew)
+	stepTo(t, sim, applied+row.Duration()+time.Millisecond)
+	if got := casts(ally); got != 1 {
+		t.Errorf("a second Renew inside the cooldown and Renew's ticks procced it %d more times, want none", got-1)
+	}
+	ticks := float64(row.Duration() / tick.Period())
+	if got := rotmending.SpellMetrics[ally.UnitIndex].TotalHealing; math.Abs(got-ticks*tick.Average()) > 1e-6 {
+		t.Errorf("it healed %v over its duration, want %v ticks of the spell's %v", got, ticks, tick.Average())
+	}
+
+	// A heal cast at the enemy lands on the priest.
+	flashHeal.Cast(sim, wearer.CurrentTarget)
+	stepTo(t, sim, sim.CurrentTime+flashHeal.DefaultCast.CastTime+core.SpellBatchWindow)
+	if got := casts(&wearer.Unit); got != 1 {
+		t.Errorf("a landed Flash Heal on the wearer procced it %d times on them, want once", got)
+	}
+}
+
+// 1321587 prices a healing spell on its base cast time, however long the cast took, and a spell that heals at once and
+// over time rolls once. The test's copy of 1321587 has no cooldown.
+func TestRotmendersRaimentPricesEachHealOnItsBaseCastTime(t *testing.T) {
+	editSpellRow(t, 1321587, func(s *spelldata.Spell) { s.ICDMs = 0 })
+	sim, wearer, ally := rotmenderPriest(t)
+	rotmending := wearer.GetSpell(core.ActionID{SpellID: 1321586})
+	greaterHeal := wearer.GetSpell(core.ActionID{SpellID: 2060})
+	renew := wearer.GetSpell(core.ActionID{SpellID: 139})
+	if rotmending == nil || greaterHeal == nil || renew == nil {
+		t.Fatal("the wearer has no 1321586, or knows no Greater Heal or Renew")
+	}
+	castTime := spelldata.MustFind(2060).CastTime()
+	if castTime <= castTimeFloor {
+		t.Fatalf("2060 casts in %v, want more than the %v an instant is priced on", castTime, castTimeFloor)
+	}
+	heal := func(spell *core.Spell) {
+		wearer.OnHealDealt(sim, spell, &core.SpellResult{Target: ally, Outcome: core.OutcomeHit, Damage: 100})
+	}
+
+	const rolls = 6000
+	for _, tc := range []struct {
+		name string
+		want float64
+		land func()
+	}{
+		{"a direct heal", castTimeChance(t, 1321587, castTime), func() {
+			wearer.OnApplyEffects(sim, ally, greaterHeal)
+			heal(greaterHeal)
+		}},
+		{"a heal over time that also heals at once", castTimeChance(t, 1321587, 0), func() {
+			wearer.OnApplyEffects(sim, ally, renew)
+			heal(renew)
+		}},
+		{"a heal that lands after its cast", 0, func() {
+			wearer.OnApplyEffects(sim, ally, greaterHeal)
+			stepTo(t, sim, sim.CurrentTime+time.Millisecond)
+			heal(greaterHeal)
+		}},
+	} {
+		before := rotmending.SpellMetrics[ally.UnitIndex].Casts
+		greaterHeal.CurCast.CastTime = castTime / 2
+		for range rolls {
+			tc.land()
+		}
+		stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+		mean, deviation := tc.want*rolls, math.Sqrt(tc.want*(1-tc.want)*rolls)
+		if got := float64(rotmending.SpellMetrics[ally.UnitIndex].Casts - before); math.Abs(got-mean) > 4*deviation {
+			t.Errorf("%d casts of %s procced it %v times, want about %.0f", rolls, tc.name, got, mean)
+		}
+	}
+}
+
+// 1321587 rolls each heal bolt of Penance as it lands, and nothing as the channel starts. The test's copy of it procs
+// on every roll and has no cooldown.
+func TestRotmendersRaimentRollsEachPenanceHealBolt(t *testing.T) {
+	editSpellRow(t, 1321587, func(s *spelldata.Spell) { s.RPPM, s.ICDMs = 3600, 0 })
+	sim, wearer, ally := rotmenderPriest(t)
+	rotmending := wearer.GetSpell(core.ActionID{SpellID: 1321586})
+	if rotmending == nil {
+		t.Fatal("the wearer has no 1321586")
+	}
+	checkPenanceRolls(t, sim, wearer, ally, 0, func() int32 {
+		return rotmending.SpellMetrics[wearer.UnitIndex].Casts + rotmending.SpellMetrics[ally.UnitIndex].Casts
+	})
 }
 
 // Spider's Kiss' 2-piece 17332 puts 17333 on the target off a landed melee hit, lowering its armor by the

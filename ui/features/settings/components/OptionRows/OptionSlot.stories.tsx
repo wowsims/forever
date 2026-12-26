@@ -74,6 +74,16 @@ export const Kept: Story = { args: { kept: 'Kept: the stat filters hide it, but 
 // Nothing picked: the list names the slot.
 export const Empty: Story = { args: { icon: undefined, active: false, children: <StoryChoice label="Critical Strike" icon={ELIXIR} picked={false} /> } };
 
+// Nothing picked, and another pick already gives the stat.
+export const Covered: Story = {
+	args: { icon: undefined, active: false, children: <StoryChoice label="Agility" icon={ELIXIR} picked={false} detail="covered by Elixir of the Mongoose" /> },
+	render: args => (
+		<div className="w-lg max-w-full">
+			<OptionSlot {...args} />
+		</div>
+	),
+};
+
 /** The two hands of an item swap, whose picks do not say which hand they are for. */
 export const Labelled: Story = {
 	render: () => (

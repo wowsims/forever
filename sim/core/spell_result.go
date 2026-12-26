@@ -690,7 +690,7 @@ func (spell *Spell) DealPeriodicDamage(sim *Simulation, result *SpellResult) {
 }
 
 // Fires the caster's OnCastResult for a direct result, once per result. A missile deals it at its cast.
-// Any other direct result deals it as it is dealt. A tick or a heal never deals it.
+// Any other direct result deals it as it is dealt. A tick never deals it, and a heal only where its spell calls this.
 func (spell *Spell) DealCastResult(sim *Simulation, result *SpellResult) {
 	if result.castResultDealt {
 		return

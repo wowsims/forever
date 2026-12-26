@@ -832,7 +832,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  934,
 		SpellID: 13524,
-		PPM:     1.25,
+		PPM:     1.95,
 		Reason:  "Stalvan's Reaper: no proc row",
 		Source:  "EV-0136",
 	},
@@ -1572,7 +1572,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  1728,
 		SpellID: 1300753,
-		PPM:     1.9,
+		PPM:     1.95,
 		Reason:  "Teebu's Blazing Longsword: no proc row; a log fit not yet validated (EV-0320)",
 		Source:  "observed",
 	},
@@ -1659,6 +1659,14 @@ var WeaponProcs = []WeaponProc{
 		SpellID: 1314888,
 		PPM:     1.1,
 		Reason:  "High Elf's Recurve: no proc row; a log fit not yet validated (EV-0325)",
+		Source:  "observed",
+	},
+	// Observed PPM in EV-0338.
+	{
+		ItemID:  276786,
+		SpellID: 1309318,
+		PPM:     2, // TODO: Count more wearers.
+		Reason:  "Quel'Shalla, the Perfect Darkness: no proc row; a log fit not yet validated (EV-0338)",
 		Source:  "observed",
 	},
 	// TODO: The rates below are vanilla and TBC carry-overs, simulator assumptions or old community tests, and

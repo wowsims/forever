@@ -14,6 +14,15 @@ a target before copying a command from here:
 `npm start` is `cross-env WATCH=1 make devmode`. It builds the Go dev server, runs `vite serve --host` and the worker
 build beside it, and reloads the Go binary through `air`. Use it unless you need one of the setups below.
 
+It holds about 1.4 GB, and up to 3.4 GB after edits to files that most others import. Most of that is the type checker,
+which shows its errors over the page. `TYPECHECK=0 npm start` starts none and holds about 0.75 GB. Use it when several dev
+servers run at once. `make gates` finds the same errors. The first start in a checkout holds 0.5 GB more, while vite
+bundles the dependencies.
+
+Each checkout that runs a dev server at the same time needs its own port for the Go host: `SIM_PORT=3334 npm start`. The
+default is 3333. A second host on a taken port cannot listen, and its page then sims on the first one's Go code with no
+error on the page (`ui/worker/local_worker.ts`).
+
 ## `.siml` imports need Go
 
 `tools/vite/siml.mts` reads every `.siml` import (the presets under `ui/specs`) with the Go reader. The first one
@@ -44,7 +53,7 @@ vite in place. `vitest` and the site build read the files each run.
 ## Two things a plain vite dev server cannot do
 
 **Run sims on its own.** Under `vite serve`, `/forever/sim_worker.js` is mapped to `ui/worker/local_worker.ts`, which
-sends every sim request to a Go host at `http://localhost:3333`. Without one, sims fail.
+sends every sim request to a Go host at `http://localhost:3333`, or the port in `SIM_PORT`. Without one, sims fail.
 
 **Render spec pages without the worker bundles.** `ui/sim/workers/worker_pool.ts` loads the worker from
 `/forever/sim_worker.js`, which the dev server serves out of `dist/forever/`. With no bundle there, `waitForInit()`

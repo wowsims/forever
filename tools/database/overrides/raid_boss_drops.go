@@ -50,6 +50,7 @@ var RaidBossDrops = []BossLoot{
 			278985, // Felbrand
 			278986, // Defiance Waistcord
 			278988, // Legionmaster's Handgrips
+			278989, // Worldbreaker Belt
 			278990, // Left Tusk of Umbrinoth
 			280573, // Right Tusk of Umbrinoth
 		},

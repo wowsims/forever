@@ -4138,6 +4138,9 @@
 						"overwritten_tooltip": {
 							"type": "string"
 						},
+						"covered_by": {
+							"type": "string"
+						},
 						"stun_immune_tooltip": {
 							"type": "string"
 						}
@@ -4154,6 +4157,7 @@
 						"weaponImbue",
 						"miscellaneous",
 						"overwritten_tooltip",
+						"covered_by",
 						"stun_immune_tooltip",
 						"elixirs_and_scrolls",
 						"add_consumable",
