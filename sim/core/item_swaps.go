@@ -223,17 +223,25 @@ func (swap *ItemSwap) RegisterEnchantBuffWithSlots(buffAura *Aura, enchantID int
 
 // Helper for handling Item On Use effects to set a 30s cd on the related spell.
 func (swap *ItemSwap) RegisterActive(itemID int32) {
+	swap.registerActive(itemID, func() *Spell { return swap.character.GetSpell(ActionID{ItemID: itemID}) })
+}
+
+// RegisterActiveSpell is RegisterActive for a use whose ActionID is its own spell, not the item.
+func (swap *ItemSwap) RegisterActiveSpell(itemID int32, spell *Spell) {
+	swap.registerActive(itemID, func() *Spell { return spell })
+}
+
+func (swap *ItemSwap) registerActive(itemID int32, use func() *Spell) {
 	slots := swap.EligibleSlotsForItem(itemID)
-	itemActionID := ActionID{ItemID: itemID}
 	character := swap.character
 
 	character.RegisterItemSwapCallback(slots, func(sim *Simulation, _ proto.ItemSlot) {
-		spell := character.GetSpell(itemActionID)
+		spell := use()
 		if spell == nil {
 			return
 		}
 
-		// The spell's ActionID is the item. The aura it applies is keyed by its spell, so the item
+		// Where the spell's ActionID is the item, the aura it applies is keyed by its spell, so the item
 		// id lookup misses it (Manual Crowd Pummeler's haste, spell 13494).
 		aura := character.GetAuraByID(spell.ActionID)
 		if aura == nil {
