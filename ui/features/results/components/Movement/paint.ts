@@ -79,6 +79,9 @@ const bearing = (index: number): number => -Math.PI / 2 + (index % 2 === 1 ? 1 :
 // it that the player points into.
 const targetBearing = (lane: number, lanes: number): number => Math.PI / 2 + (lanes > 1 ? lane / (lanes - 1) - 0.5 : 0) * ((5 * Math.PI) / 3);
 
+// From the player to a target drawn at its yards from it: to the right, spread in lane order over a twelfth of a turn down.
+const sideBearing = (lane: number, lanes: number): number => (lane / Math.max(1, lanes - 1)) * (Math.PI / 6);
+
 /** The target in the middle, the melee breakpoint and any ranged one as rings around it, and each unit at its distance on its own bearing. */
 export function paintField(ctx: CanvasRenderingContext2D, width: number, height: number, palette: Palette, scene: FieldScene) {
 	const { em } = palette;
@@ -127,10 +130,11 @@ export function paintField(ctx: CanvasRenderingContext2D, width: number, height:
 	ctx.save();
 	ctx.fillStyle = palette.target;
 	for (const target of scene.targets) {
-		const angle = targetBearing(target.lane, scene.run.lanes.length);
+		const angle = (target.fromPlayer ? sideBearing : targetBearing)(target.lane, scene.run.lanes.length);
+		const originY = target.fromPlayer ? cy - scene.yards[0] * scale : cy;
 		ctx.globalAlpha = target.state === 'up' ? 1 : palette.fadedAlpha;
 		ctx.beginPath();
-		ctx.arc(cx + Math.cos(angle) * target.yards * scale, cy + Math.sin(angle) * target.yards * scale, 0.35 * em, 0, 2 * Math.PI);
+		ctx.arc(cx + Math.cos(angle) * target.yards * scale, originY + Math.sin(angle) * target.yards * scale, 0.35 * em, 0, 2 * Math.PI);
 		ctx.fill();
 	}
 	ctx.globalAlpha = scene.targetFaded ? palette.fadedAlpha : 1;

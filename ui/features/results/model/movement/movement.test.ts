@@ -321,8 +321,11 @@ describe('the target lanes', () => {
 		}
 		expect(fieldTargetsAt(run, 15, boss).map(target => target.yards)).toEqual([30, 30]);
 		expect(yardsAt(run, 15, boss)).toEqual([4]);
-		// The boss stands apart from the archer in the middle, and the other archer beside it.
-		expect(fieldTargetsAt(run, 15, archer).map(target => target.yards)).toEqual([30, MAX_MELEE_RANGE]);
+		// With an archer in the middle the boss stays at the player, and the other archer stands beside the first.
+		expect(fieldTargetsAt(run, 15, archer).map(({ yards, fromPlayer }) => [yards, fromPlayer])).toEqual([
+			[4, true],
+			[MAX_MELEE_RANGE, false],
+		]);
 		expect(yardsAt(run, 15, archer)).toEqual([30]);
 	});
 

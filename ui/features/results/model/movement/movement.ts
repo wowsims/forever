@@ -356,31 +356,27 @@ export function centerLaneAt(run: MovementRun, time: number): TargetLane | undef
 export const yardsAt = (run: MovementRun, time: number, center: TargetLane | undefined): Array<number> =>
 	run.tracks.map(track => (!track.isPet && center?.standsAt) || positionAt(track, time));
 
-// Where a target is drawn from the one in the middle: on the melee ring when both stand equally far from the player,
-// else as far out as the farther of the two stands.
-const spotYards = (lane: TargetLane, center: TargetLane | undefined): number => {
-	const centerStandsAt = center?.standsAt ?? 0;
-	return lane.standsAt === centerStandsAt ? MAX_MELEE_RANGE : Math.max(MAX_MELEE_RANGE, lane.standsAt, centerStandsAt);
-};
-
 export interface FieldTarget {
 	/** The target's place in the run's lanes, which keeps it on one bearing. */
 	readonly lane: number;
 	readonly state: LaneState;
 	readonly yards: number;
+	/** The yards are from the player, for a target nearer or farther than the one in the middle. Otherwise they are from that one. */
+	readonly fromPlayer: boolean;
 }
 
 /**
- * The targets in the fight at `time` but the one in the middle, each at a drawn distance from it: the sim gives
- * an add a walk-in time and a distance from the player but no position, so one walking in comes in from `run.reach` at
- * an even pace.
+ * The targets in the fight at `time` but the one in the middle, each at a drawn distance: at its own from the player, or on
+ * the melee ring of the one in the middle when both stand equally far from the player. The sim gives an add a walk-in
+ * time and no position on the way, so one walking in comes in from `run.reach` at an even pace.
  */
 export function fieldTargetsAt(run: MovementRun, time: number, center: TargetLane | undefined): Array<FieldTarget> {
 	return run.lanes.flatMap((lane, index): Array<FieldTarget> => {
 		const span = lane === center ? undefined : laneSpanAt(lane, time);
 		if (!span) return [];
-		const spot = spotYards(lane, center);
+		const fromPlayer = lane.standsAt !== (center?.standsAt ?? 0);
+		const spot = fromPlayer ? lane.standsAt || positionAt(run.tracks[0], time) : MAX_MELEE_RANGE;
 		const yards = span.state === 'walking_in' ? run.reach - (run.reach - spot) * walkInDone(span, time) : spot;
-		return [{ lane: index, state: span.state, yards }];
+		return [{ lane: index, state: span.state, yards, fromPlayer }];
 	});
 }

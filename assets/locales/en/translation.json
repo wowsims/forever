@@ -2464,7 +2464,7 @@
 				},
 				"num_targets": {
 					"label": "Number of Targets",
-					"tooltip": "The number of enemies in the fight. Once any enemy has a distance, it counts your target and the enemies at your own distance or within 5 yards of you. An add still walking in counts once it arrives, or while your target is walking in with it."
+					"tooltip": "The number of enemies in the fight. Once any enemy has a distance, it counts those within 8 yards of your target or of you, your target included. An add still walking in counts once it arrives, or while your target is walking in with it."
 				},
 				"spell_is_casting": {
 					"label": "Spell Is Casting",
@@ -3491,7 +3491,7 @@
 				}
 			},
 			"movement": {
-				"note": "Shows the same single iteration as the timeline. Distances are to the player's target, and each unit has a bearing of its own so the circles stay apart. Targets have no position in the sim, so the others are drawn near the player's target, and an add walking in comes in from the edge. A target with a distance of its own is drawn that many yards out.",
+				"note": "Shows the same single iteration as the timeline. Distances are to the player's target, and each unit has a bearing of its own so the circles stay apart. A target as far from the player as the player's target is drawn beside it, and any other to the player's side at its yards from the player. An add walking in comes in from the edge.",
 				"no_walks": "No unit walked in this run, and its one target stayed up.",
 				"field_label": "The player, its pets and the targets around the player's target",
 				"play": "Play",
