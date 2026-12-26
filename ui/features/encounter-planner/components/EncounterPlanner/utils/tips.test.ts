@@ -189,6 +189,20 @@ describe('eventTooltip', () => {
 		});
 	});
 
+	it('describes an enemy move by who goes where, when and how fast, and a move of a wave by how often the wave spawns', () => {
+		const move = { ...eventAt('enemyMove', 0.1), repeat: { interval: 30 / 180, jitter: 0, count: 0 } };
+		const wave = { ...eventAt('wave', 0.5), name: 'Adds', repeat: { interval: 45 / 180, jitter: 0, count: 0 } };
+		const plan = EncounterPlan.create({ addWaves: [wave], enemyMoves: [move] });
+		expect(tip(plan, 'enemyMove')).toEqual({
+			title: 'enemy_move',
+			lines: ['enemy_move_to(Boss,20)', 'at(seconds(18))', 'run_speed', 'every(seconds(30))'],
+		});
+		Object.assign(plan.enemyMoves[0], { yards: 0, seconds: 5 });
+		expect(tip(plan, 'enemyMove').lines).toEqual(['enemy_move_back(Boss)', 'at(seconds(18))', 'takes(seconds(5))', 'every(seconds(30))']);
+		plan.enemyMoves[0].wave = true;
+		expect(tip(plan, 'enemyMove').lines).toEqual(['enemy_move_to_boss(Adds)', 'at(seconds(108))', 'takes(seconds(5))', 'every(seconds(45))']);
+	});
+
 	it('reads a given window over the stored one', () => {
 		const downtime = EncounterPlan.create({ downtimes: [eventAt('downtime', 0.5)] });
 		expect(eventTooltip(downtime, { kind: 'downtime', index: 0 }, 180, ['Boss'], { start: 0.1, end: 0.2 }).lines).toContain(

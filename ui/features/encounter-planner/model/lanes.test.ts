@@ -26,7 +26,7 @@ import {
 	withAbilityKind,
 } from './lanes';
 
-const KINDS: PlanEventKind[] = ['downtime', 'tankSwap', 'bossHealth', 'ability', 'wave', 'move', 'amp'];
+const KINDS: PlanEventKind[] = ['downtime', 'tankSwap', 'bossHealth', 'ability', 'wave', 'move', 'enemyMove', 'amp'];
 
 describe('lanes', () => {
 	it('builds label keys under the planner namespace', () => {
@@ -103,6 +103,23 @@ describe('lanes', () => {
 		expect(plan.damageAmps[0].targets!.waveIndices).toEqual([0, -1, 1]);
 	});
 
+	it('keeps the wave an enemy move names through a removal, and leaves a move of a target alone', () => {
+		const plan = EncounterPlan.create();
+		for (let wave = 0; wave < 3; wave++) addEvent(plan, 'wave');
+		for (const move of [
+			{ wave: true, index: 0 },
+			{ wave: true, index: 1 },
+			{ wave: true, index: 2 },
+			{ wave: false, index: 2 },
+		]) {
+			addEvent(plan, 'enemyMove');
+			Object.assign(plan.enemyMoves.at(-1)!, move);
+		}
+
+		removeEvent(plan, { kind: 'wave', index: 1 });
+		expect(plan.enemyMoves.map(move => move.index)).toEqual([0, -1, 1, 2]);
+	});
+
 	it('draws moves and keyframes as points and waves as spawn to spawn plus lifetime', () => {
 		const plan = EncounterPlan.create();
 		addEventAt(plan, 'move', 0.3);
@@ -153,6 +170,19 @@ describe('lanes', () => {
 			]);
 		});
 
+		it("moves a wave's adds once per spawn, that long after it, whatever the move's own repeat says", () => {
+			const plan = EncounterPlan.create();
+			addEventAt(plan, 'wave', 0.2);
+			plan.addWaves[0].repeat = { interval: 0.3, jitter: 0, count: 2 };
+			const ref = addEventAt(plan, 'enemyMove', 0.05);
+			Object.assign(plan.enemyMoves[0], { wave: true, repeat: { interval: 0.01, jitter: 0, count: 0 } });
+			expect(occurrences(plan, ref, 10).map(o => o.start)).toEqual([0.25, 0.55, 0.85].map(at => expect.closeTo(at)));
+
+			plan.enemyMoves[0].wave = false;
+			plan.enemyMoves[0].repeat = { interval: 0.5, jitter: 0, count: 1 };
+			expect(occurrences(plan, ref, 10).map(o => o.start)).toEqual([0.05, 0.55].map(at => expect.closeTo(at)));
+		});
+
 		it('runs to the end of the fight with count 0 and caps at maxCount', () => {
 			const plan = EncounterPlan.create();
 			const ref = addEventAt(plan, 'move', 0.1);
@@ -198,7 +228,7 @@ describe('lanes', () => {
 	});
 
 	describe('duplicateEvent', () => {
-		const KINDS_WITH_NAME: PlanEventKind[] = ['downtime', 'tankSwap', 'bossHealth', 'ability', 'wave', 'move', 'amp'];
+		const KINDS_WITH_NAME: PlanEventKind[] = ['downtime', 'tankSwap', 'bossHealth', 'ability', 'wave', 'move', 'enemyMove', 'amp'];
 
 		it("appends a copy shifted by the delta to the kind's list and returns its ref", () => {
 			for (const kind of KINDS_WITH_NAME) {
@@ -220,6 +250,15 @@ describe('lanes', () => {
 			const copy = duplicateEvent(plan, ref, 0.5);
 			expect(plan.downtimes[copy.index].end!.at).toBeCloseTo(1);
 			expect(plan.downtimes[copy.index].start!.at).toBeCloseTo(0.9);
+		});
+
+		it("keeps the copy of a wave's enemy move from starting before the spawn", () => {
+			const plan = EncounterPlan.create();
+			addEventAt(plan, 'wave', 0.5);
+			const ref = addEventAt(plan, 'enemyMove', 0.1);
+			plan.enemyMoves[0].wave = true;
+			expect(plan.enemyMoves[duplicateEvent(plan, ref, -0.3).index].at!.at).toBeCloseTo(0);
+			expect(plan.enemyMoves[duplicateEvent(plan, ref, 0.2).index].at!.at).toBeCloseTo(0.3);
 		});
 
 		it('names the copy of a named event, and leaves an unnamed one unnamed', () => {

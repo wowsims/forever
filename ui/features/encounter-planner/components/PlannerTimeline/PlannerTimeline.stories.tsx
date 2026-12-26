@@ -5,6 +5,7 @@ import {
 	customBossPlan,
 	dynamicAddsPlan,
 	emptyPlan,
+	enemyMovesPlan,
 	movementPlan,
 	overlappingDowntimesPlan,
 	PLAN_BASE_SECONDS,
@@ -75,6 +76,8 @@ export const Empty: Story = {};
 export const DynamicAdds: Story = { args: { plan: dynamicAddsPlan() } };
 
 export const Movement: Story = { args: { plan: movementPlan() } };
+
+export const EnemyMoves: Story = { args: { plan: enemyMovesPlan() } };
 
 export const CustomBoss: Story = { args: { plan: customBossPlan(), selected: { kind: 'ability', index: 2 } } };
 

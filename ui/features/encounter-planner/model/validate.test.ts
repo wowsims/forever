@@ -1,4 +1,13 @@
-import { AddWave, DamageAmpType, EncounterPlan, HealthKeyframe, PlanBossAbility_Kind, PlanBossAbility_Source, Target } from '@generated/proto/common';
+import {
+	AddWave,
+	DamageAmpType,
+	EncounterPlan,
+	HealthKeyframe,
+	PlanBossAbility_Kind,
+	PlanBossAbility_Source,
+	type PlanEnemyMove,
+	Target,
+} from '@generated/proto/common';
 import { addEventAt } from '@testing/encounter_plan';
 import { describe, expect, it } from 'vitest';
 
@@ -20,7 +29,7 @@ describe('validatePlan', () => {
 	it('accepts an empty plan and the defaults', () => {
 		const plan = EncounterPlan.create();
 		expect(validatePlan(plan, 1)).toEqual([]);
-		for (const kind of ['bossHealth', 'ability', 'wave', 'move', 'amp', 'tankSwap'] as const) addEvent(plan, kind);
+		for (const kind of ['bossHealth', 'ability', 'wave', 'move', 'enemyMove', 'amp', 'tankSwap'] as const) addEvent(plan, kind);
 		expect(validatePlan(plan, 1)).toEqual([]);
 	});
 
@@ -164,6 +173,60 @@ describe('validatePlan', () => {
 		addEventAt(plan, 'move', 0.3);
 		addEventAt(plan, 'move', 0.3);
 		expect(keys(plan)).toEqual([`move1:error:${PLAN_ISSUE_KEYS.overlap}`]);
+	});
+
+	describe('enemy moves', () => {
+		const enemyMove = (plan: EncounterPlan, at: number, move: Partial<PlanEnemyMove> = {}) => {
+			addEventAt(plan, 'enemyMove', at);
+			Object.assign(plan.enemyMoves.at(-1)!, move);
+			return plan;
+		};
+		const withWave = () => {
+			const plan = EncounterPlan.create();
+			addEventAt(plan, 'wave', 0.5);
+			return plan;
+		};
+
+		it('flags a target or a wave that is not there, and a distance below 0', () => {
+			expect(keys(enemyMove(EncounterPlan.create(), 0.4, { index: 1 }))).toEqual([`enemyMove0:error:${PLAN_ISSUE_KEYS.targetOutOfRange}`]);
+			expect(keys(enemyMove(EncounterPlan.create(), 0.4, { index: 0, wave: true }))).toEqual([`enemyMove0:error:${PLAN_ISSUE_KEYS.waveOutOfRange}`]);
+			expect(keys(enemyMove(EncounterPlan.create(), 0.4, { yards: -5 }))).toEqual([`enemyMove0:error:${PLAN_ISSUE_KEYS.negativeDistance}`]);
+			expect(keys(enemyMove(EncounterPlan.create(), 0.4, { yards: 0 }))).toEqual([]);
+		});
+
+		it('warns when it leaves the fight, which a move of a wave does by its spawn and its time after it', () => {
+			const outside = `enemyMove0:warning:${PLAN_ISSUE_KEYS.outsideFight}`;
+			expect(keys(enemyMove(EncounterPlan.create(), 1.1))).toEqual([outside]);
+			const plan = withWave();
+			plan.addWaves[0].lifetime = 0.9;
+			expect(keys(enemyMove(plan, 0.6, { wave: true }))).toEqual([outside]);
+			plan.enemyMoves[0].at!.at = 0.4;
+			expect(keys(plan)).toEqual([]);
+		});
+
+		it('warns when the adds are gone by the time their wave would move', () => {
+			const plan = withWave();
+			plan.addWaves[0].lifetime = 0.1;
+			expect(keys(enemyMove(plan, 0.1, { wave: true }))).toEqual([`enemyMove0:warning:${PLAN_ISSUE_KEYS.enemyMoveAfterLifetime}`]);
+			plan.enemyMoves[0].at!.at = 0.09;
+			expect(keys(plan)).toEqual([]);
+			plan.enemyMoves[0].at!.jitter = 0.02;
+			expect(keys(plan)).toEqual([`enemyMove0:warning:${PLAN_ISSUE_KEYS.enemyMoveAfterLifetime}`]);
+		});
+
+		it('warns when its own target is down as it or one of its repeats starts, and not once the target is back', () => {
+			const down = [`enemyMove0:warning:${PLAN_ISSUE_KEYS.enemyMoveWhileDown}`];
+			const plan = EncounterPlan.create();
+			downtime(plan, 0.3, 0.5);
+			expect(keys(enemyMove(plan, 0.4), 2)).toEqual(down);
+			plan.enemyMoves[0].at!.at = 0.5;
+			expect(keys(plan, 2)).toEqual([]);
+			plan.enemyMoves[0].at!.at = 0.1;
+			plan.enemyMoves[0].repeat = { interval: 0.25, jitter: 0, count: 0 };
+			expect(keys(plan, 2)).toEqual(down);
+			plan.enemyMoves[0].index = 1;
+			expect(keys(plan, 2)).toEqual([]);
+		});
 	});
 
 	it('flags boss health that rises over time, in time order not list order', () => {

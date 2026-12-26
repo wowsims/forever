@@ -98,6 +98,21 @@ describe('laneEvents', () => {
 		]);
 	});
 
+	it('draws an enemy move as long as it takes, one at run speed 10 s wide with no edge to drag, and a move of a wave from each spawn', () => {
+		const timed = { ...eventAt('enemyMove', 0.1), seconds: 18 };
+		const running = eventAt('enemyMove', 0.5);
+		const wave = { ...eventAt('wave', 0.2), repeat: { interval: 0.4, jitter: 0, count: 1 } };
+		const adds = { ...eventAt('enemyMove', 0.05), wave: true, seconds: 9 };
+		const plan = EncounterPlan.create({ addWaves: [wave], enemyMoves: [timed, running, adds] });
+		expect(
+			laneEvents(plan, 'moves', BASE).map(event => [event.ref.index, event.window.start, event.window.end, event.fixedWidth, event.repeats.length]),
+		).toEqual([
+			[0, 0.1, expect.closeTo(0.2), false, 0],
+			[2, 0.25, expect.closeTo(0.3), false, 1],
+			[1, 0.5, expect.closeTo(0.5 + 10 / BASE), true, 0],
+		]);
+	});
+
 	it('keeps the repeats after the first occurrence at the width of the first and packs around their full reach', () => {
 		const repeating = { ...eventAt('move', 0.1), yards: 0, seconds: 18, repeat: { interval: 0.3, jitter: 0, count: 2 } };
 		const plan = EncounterPlan.create({ moves: [repeating, eventAt('move', 0.5)] });
@@ -237,6 +252,20 @@ describe('withWindow', () => {
 		expect([timed.yards, timed.seconds]).toEqual([0, expect.closeTo(6)]);
 		const moved = withWindow(plan, { kind: 'move', index: 0 }, { start: 0.3, end: 0.3 + 5 / 7 / BASE }, BASE).moves[0];
 		expect([moved.at?.at, moved.yards]).toEqual([0.3, 5]);
+	});
+
+	it("stores an enemy move's start and the seconds it takes, and a wave's move as time after the spawn", () => {
+		const plan = EncounterPlan.create({
+			addWaves: [eventAt('wave', 0.2)],
+			enemyMoves: [
+				{ ...eventAt('enemyMove', 0.1), seconds: 4 },
+				{ ...eventAt('enemyMove', 0.1), wave: true },
+			],
+		});
+		const timed = withWindow(plan, { kind: 'enemyMove', index: 0 }, { start: 0.3, end: 0.3 + 6 / BASE }, BASE).enemyMoves[0];
+		expect([timed.at?.at, timed.seconds]).toEqual([0.3, expect.closeTo(6)]);
+		const adds = withWindow(plan, { kind: 'enemyMove', index: 1 }, { start: 0.35, end: 0.35 + 10 / BASE }, BASE).enemyMoves[1];
+		expect([adds.at?.at, adds.seconds]).toEqual([expect.closeTo(0.15), 0]);
 	});
 
 	describe('boss health segments', () => {

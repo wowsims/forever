@@ -12,16 +12,16 @@ export const snap = (seconds: number, step: number): number => (step > 0 ? Math.
 // What a key or a menu item moves by: the step, or 1 s when dragging is free of one.
 export const keyStep = (step: number): number => (step > 0 ? step : 1);
 
-// Keeps the width and stops at the fight edges. An open end may run past the fight's end, so only the start stops there.
-export const moveWindow = (start: number, end: number, deltaFraction: number, openEnd = false): TimeWindow => {
+// Keeps the width and stops at the fight edges, or at `earliest`. An open end may run past the fight's end, so only the start stops there.
+export const moveWindow = (start: number, end: number, deltaFraction: number, openEnd = false, earliest = 0): TimeWindow => {
 	const width = end - start;
-	const nextStart = Math.min(openEnd ? 1 : 1 - width, Math.max(0, start + deltaFraction));
+	const nextStart = Math.min(openEnd ? 1 : 1 - width, Math.max(earliest, start + deltaFraction));
 	return { start: nextStart, end: nextStart + width };
 };
 
 // The start follows the pointer inside the fight but never crosses the end minus the minimum width.
-export const resizeStart = (start: number, end: number, deltaFraction: number, minWidth: number): TimeWindow => ({
-	start: Math.max(0, Math.min(start + deltaFraction, end - minWidth, 1)),
+export const resizeStart = (start: number, end: number, deltaFraction: number, minWidth: number, earliest = 0): TimeWindow => ({
+	start: Math.max(earliest, Math.min(start + deltaFraction, end - minWidth, 1)),
 	end,
 });
 

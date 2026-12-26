@@ -333,6 +333,91 @@ describe('EncounterPlanner', () => {
 		expect(encounter.getTargets()[1].standsAt).toBe(30);
 	});
 
+	describe('enemy moves', () => {
+		// A fight of 180 s, where a new event starts at 72 s.
+		const withEnemyMove = async (plan = EncounterPlan.create()) => {
+			const { encounter } = await setup({ targets: 2, plan });
+			encounter.setDuration(180);
+			await openPlanner();
+			await add('Movement', 'Enemy move');
+			return { encounter, panel: screen.getByRole('region', { name: 'Enemy move 1' }) };
+		};
+		const bar = () => within(lane('Movement')).getByRole('slider', { name: 'Enemy move 1' });
+		const pickWho = async (panel: HTMLElement, name: string) => {
+			await userEvent.click(within(panel).getByLabelText('Who'));
+			await userEvent.click(screen.getByRole('option', { name }));
+		};
+		const wave = () => AddWave.create({ name: 'Adds', adds: [DYNAMIC_ADD], spawn: { at: 0.1 }, lifetime: 0.2, repeat: { interval: 0.25, count: 0 } });
+
+		it('starts as the first target going 20 yards from the player, reads so on its bar, and saves another target, distance and time', async () => {
+			const { encounter, panel } = await withEnemyMove();
+			expect(bar().textContent).toBe('Target 1 to 20 yd');
+			expect(within(panel).getByLabelText<HTMLInputElement>('Takes (s)').value).toBe('');
+
+			await pickWho(panel, 'Target 2');
+			await commit(within(panel).getByLabelText('Distance from you (yd)'), '5');
+			await commit(within(panel).getByLabelText('Takes (s)'), '4');
+			await commit(within(panel).getByLabelText('Repeat every (s)'), '60');
+			expect(bar().textContent).toBe('Target 2 to 5 yd');
+			// A move with a length of its own stretches by its end.
+			act(() => void fireEvent.keyDown(bar(), { key: 'ArrowRight', altKey: true }));
+			await press(bar(), 'ArrowRight');
+
+			await clickButton('Save');
+			const [move] = encounter.getPlan().enemyMoves;
+			expect([move.index, move.wave, move.yards, move.seconds]).toEqual([1, false, 5, expect.closeTo(5)]);
+			expect([move.at!.at * 180, move.repeat!.interval * 180]).toEqual([expect.closeTo(73), expect.closeTo(60)]);
+		});
+
+		it('sends an add to the boss and the boss back to its first spot when the distance is blank', async () => {
+			const { panel } = await withEnemyMove();
+			await commit(within(panel).getByLabelText('Distance from you (yd)'), '');
+			expect(bar().textContent).toBe('Target 1 to its first spot');
+			await pickWho(panel, 'Target 2');
+			expect(bar().textContent).toBe('Target 2 to the boss');
+		});
+
+		it("moves a wave's adds from each spawn: at the spawn until a time is given, drawn once per spawn, with no repeat to set", async () => {
+			const { encounter, panel } = await withEnemyMove(EncounterPlan.create({ addWaves: [wave()] }));
+			await pickWho(panel, 'Adds');
+			expect(bar().getAttribute('aria-valuenow')).toBe('18');
+			expect(within(panel).queryByLabelText('At (s)')).toBeNull();
+			expect(within(panel).queryByLabelText('Repeat every (s)')).toBeNull();
+			await commit(within(panel).getByLabelText('After each spawn (s)'), '6');
+			// The wave spawns at 18, 63, 108 and 153 s.
+			expect(bar().getAttribute('aria-valuenow')).toBe('24');
+			for (const number of [2, 3, 4]) expect(lane('Movement').textContent).toContain(`Adds to 20 yd#${number}`);
+			expect(lane('Movement').textContent).not.toContain('#5');
+
+			// No key takes it before the spawn.
+			await press(bar(), 'ArrowLeft', true);
+			await press(bar(), 'ArrowLeft', true);
+			expect(bar().getAttribute('aria-valuenow')).toBe('18');
+			await press(bar(), 'ArrowRight');
+			await clickButton('Save');
+			const [move] = encounter.getPlan().enemyMoves;
+			expect([move.wave, move.index, move.at!.at * 180]).toEqual([true, 0, expect.closeTo(1)]);
+		});
+
+		it('follows its target through a removal: gone, it is flagged and names no other', async () => {
+			const { panel } = await withEnemyMove();
+			await pickWho(panel, 'Target 2');
+			await removeSecondTarget();
+			expect(bar().hasAttribute('data-invalid')).toBe(true);
+			expect(within(screen.getByTestId('encounter-planner')).getByRole('region', { name: 'Issues' }).textContent).toContain(
+				english.settings_tab.encounter.planner.validation.target_out_of_range,
+			);
+		});
+
+		it('makes the default fight one with a plan on its own, which Save stores as New encounter', async () => {
+			const { encounter } = await withEnemyMove();
+			await clickButton('Save');
+			const entry = EncounterProto.fromJson(stored()['New encounter'] as never);
+			expect(entry.plan!.enemyMoves).toEqual(encounter.getPlan().enemyMoves);
+			expect(entry.plan!.enemyMoves).toHaveLength(1);
+		});
+	});
+
 	describe('event bars', () => {
 		// happy-dom has no pointer capture, which a drag needs to start.
 		beforeEach(() => {

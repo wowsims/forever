@@ -63,12 +63,12 @@ export const barKeyAction = (event: BarKey): BarKeyAction | undefined => {
 	}
 };
 
-export const editWindow = (window: TimeWindow, mode: AxisDragMode, deltaFraction: number, minWidth: number, openEnd = false): TimeWindow => {
+export const editWindow = (window: TimeWindow, mode: AxisDragMode, deltaFraction: number, minWidth: number, openEnd = false, earliest = 0): TimeWindow => {
 	switch (mode) {
 		case 'move':
-			return moveWindow(window.start, window.end, deltaFraction, openEnd);
+			return moveWindow(window.start, window.end, deltaFraction, openEnd, earliest);
 		case 'start':
-			return resizeStart(window.start, window.end, deltaFraction, minWidth);
+			return resizeStart(window.start, window.end, deltaFraction, minWidth, earliest);
 		case 'end':
 			return resizeEnd(window.start, window.end, deltaFraction, minWidth, openEnd);
 	}

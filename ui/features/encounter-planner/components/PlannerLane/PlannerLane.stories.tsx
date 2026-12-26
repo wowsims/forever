@@ -4,6 +4,7 @@ import {
 	areaDamagePlan,
 	customBossPlan,
 	dynamicAddsPlan,
+	enemyMovesPlan,
 	movementPlan,
 	overlappingDowntimesPlan,
 	PLAN_BASE_SECONDS,
@@ -81,5 +82,8 @@ export const RepeatingWave: Story = { args: { lane: 'waves', plan: dynamicAddsPl
 export const Amps: Story = { args: { lane: 'amps', plan: dynamicAddsPlan() } };
 
 export const Moves: Story = { args: { lane: 'moves', plan: movementPlan() } };
+
+// An enemy move at run speed, one that takes 5 s, and a wave's, drawn once per spawn.
+export const EnemyMoves: Story = { args: { lane: 'moves', plan: enemyMovesPlan() } };
 
 export const EmptyLane: Story = { args: { lane: 'moves' } };

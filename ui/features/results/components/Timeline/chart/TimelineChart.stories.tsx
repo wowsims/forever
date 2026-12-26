@@ -1,4 +1,4 @@
-import { AddWave, EncounterPlan, PlanBossAbility, PlanBossAbility_Kind, PlanDamageAmp, Target } from '@generated/proto/common';
+import { AddWave, EncounterPlan, PlanBossAbility, PlanBossAbility_Kind, PlanDamageAmp, PlanEnemyMove, Target } from '@generated/proto/common';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { damageLog, dpsLog, HEROIC_STRIKE } from '@testing/storybook/fixtures/results-views';
 
@@ -47,6 +47,7 @@ const dpsSpec = (withPlan = false): TimelineChartSpec => {
 							],
 							damageAmps: [{ ...PlanDamageAmp.create(), percent: 20, start: { at: 0.6, jitter: 0 }, end: { at: 0.8, jitter: 0 } }],
 							moves: [{ name: '', at: { at: 0.5, jitter: 0 }, yards: 8, seconds: 0, repeat: { interval: 0, count: 0, jitter: 0 } }],
+							enemyMoves: [PlanEnemyMove.create({ at: { at: 0.7, jitter: 0 }, yards: 20 })],
 							bossAbilities: [
 								{
 									...PlanBossAbility.create(),

@@ -1,4 +1,14 @@
-import type { AddWave, EncounterPlan, PlanBossAbility, PlanDamageAmp, PlanDowntime, PlanMove, PlanTankSwap, PlanTime } from '@generated/proto/common';
+import type {
+	AddWave,
+	EncounterPlan,
+	PlanBossAbility,
+	PlanDamageAmp,
+	PlanDowntime,
+	PlanEnemyMove,
+	PlanMove,
+	PlanTankSwap,
+	PlanTime,
+} from '@generated/proto/common';
 import { DamageAmpType, PlanBossAbility_Kind } from '@generated/proto/common';
 
 import type { PlanEventRef } from './lanes';
@@ -37,6 +47,9 @@ export const PLAN_ISSUE_KEYS = {
 	tankSwapRepeatOverlap: key('tank_swap_repeat_overlap'),
 	negativeWalkIn: key('negative_walk_in'),
 	negativeStandsAt: key('negative_stands_at'),
+	negativeDistance: key('negative_distance'),
+	enemyMoveAfterLifetime: key('enemy_move_after_lifetime'),
+	enemyMoveWhileDown: key('enemy_move_while_down'),
 	hitChanceOutOfRange: key('hit_chance_out_of_range'),
 	negativeFear: key('negative_fear'),
 } as const;
@@ -177,6 +190,25 @@ export const validatePlan = (plan: EncounterPlan, targetCount: number): PlanIssu
 		if (outside(at, at, move.at?.jitter ?? 0)) add(ref, 'warning', PLAN_ISSUE_KEYS.outsideFight);
 		if (plan.moves.some((other, otherIndex) => otherIndex < index && (other.at?.at ?? 0) === at)) add(ref, 'error', PLAN_ISSUE_KEYS.overlap);
 		if (move.yards <= 0 && move.seconds <= 0) add(ref, 'error', PLAN_ISSUE_KEYS.moveGoesNowhere);
+	});
+
+	// A move of a wave counts from each spawn, so its first spawn and that time tell whether it leaves the fight.
+	plan.enemyMoves.forEach((move: PlanEnemyMove, index) => {
+		const ref: PlanEventRef = { kind: 'enemyMove', index };
+		const jitter = move.at?.jitter ?? 0;
+		const { start } = occurrences(plan, ref, 1)[0];
+		if (outside(start, start, jitter)) add(ref, 'warning', PLAN_ISSUE_KEYS.outsideFight);
+		if (move.yards < 0) add(ref, 'error', PLAN_ISSUE_KEYS.negativeDistance);
+		if (move.wave) {
+			const wave = plan.addWaves[move.index];
+			if (!wave) add(ref, 'error', PLAN_ISSUE_KEYS.waveOutOfRange);
+			else if ((move.at?.at ?? 0) + jitter >= wave.lifetime) add(ref, 'warning', PLAN_ISSUE_KEYS.enemyMoveAfterLifetime);
+			return;
+		}
+		if (badTarget(move.index)) add(ref, 'error', PLAN_ISSUE_KEYS.targetOutOfRange);
+		const down = plan.downtimes.filter(downtime => downtime.targetIndex === move.index).map(span);
+		if (occurrences(plan, ref, MAX_OCCURRENCES).some(({ start }) => down.some(window => window.start <= start && start < window.end)))
+			add(ref, 'warning', PLAN_ISSUE_KEYS.enemyMoveWhileDown);
 	});
 
 	plan.bossHealth.forEach((frame, index) => {

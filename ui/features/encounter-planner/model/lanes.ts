@@ -8,6 +8,7 @@ import {
 	PlanBossAbility_Source,
 	PlanDamageAmp,
 	PlanDowntime,
+	PlanEnemyMove,
 	PlanMove,
 	PlanRepeat,
 	PlanTankSwap,
@@ -21,7 +22,7 @@ import { Encounter } from '@sim/raid/encounter';
 import { clamp } from './time';
 
 export type PlanLaneKind = 'boss' | 'abilities' | 'waves' | 'moves' | 'amps';
-export type PlanEventKind = 'downtime' | 'tankSwap' | 'bossHealth' | 'ability' | 'wave' | 'move' | 'amp';
+export type PlanEventKind = 'downtime' | 'tankSwap' | 'bossHealth' | 'ability' | 'wave' | 'move' | 'enemyMove' | 'amp';
 
 // Events have no ids. A list and an index identify one.
 export type PlanEventRef = { kind: PlanEventKind; index: number };
@@ -39,6 +40,7 @@ type PlanEventMap = {
 	ability: PlanBossAbility;
 	wave: AddWave;
 	move: PlanMove;
+	enemyMove: PlanEnemyMove;
 	amp: PlanDamageAmp;
 };
 export type PlanEvent<K extends PlanEventKind = PlanEventKind> = PlanEventMap[K];
@@ -54,7 +56,7 @@ export const LANE_EVENT_KINDS: Record<PlanLaneKind, ReadonlyArray<PlanEventKind>
 	boss: ['downtime', 'tankSwap', 'bossHealth', 'ability'],
 	abilities: ['ability'],
 	waves: ['wave'],
-	moves: ['move'],
+	moves: ['move', 'enemyMove'],
 	amps: ['amp'],
 };
 
@@ -119,6 +121,7 @@ export const defaultEvent = <K extends PlanEventKind>(kind: K): PlanEvent<K> => 
 			standsAt: 0,
 		},
 		move: { name: '', at: time(start), yards: 5, seconds: 0, repeat: noRepeat() },
+		enemyMove: { name: '', index: 0, wave: false, at: time(start), yards: 20, seconds: 0, repeat: noRepeat() },
 		amp: {
 			name: '',
 			type: DamageAmpType.DamageAmpTypeCasterBuff,
@@ -140,6 +143,7 @@ export const eventsOf = <K extends PlanEventKind>(plan: EncounterPlan, kind: K):
 		ability: plan.bossAbilities,
 		wave: plan.addWaves,
 		move: plan.moves,
+		enemyMove: plan.enemyMoves,
 		amp: plan.damageAmps,
 	};
 	return lists[kind] as PlanEvent<K>[];
@@ -167,9 +171,13 @@ export const removeEvent = (plan: EncounterPlan, ref: PlanEventRef): void => {
 	if (ref.index < 0 || ref.index >= list.length) return;
 	list.splice(ref.index, 1);
 	if (ref.kind !== 'wave') return;
-	// Amps name waves by index: a later wave moves down one, and a removed one becomes -1 so validation flags it.
+	// Amps and enemy moves name waves by index: a later wave moves down one, and a removed one becomes -1 so validation flags it.
+	const remap = (wave: number) => (wave === ref.index ? -1 : wave > ref.index ? wave - 1 : wave);
 	for (const amp of plan.damageAmps) {
-		if (amp.targets) amp.targets.waveIndices = amp.targets.waveIndices.map(wave => (wave === ref.index ? -1 : wave > ref.index ? wave - 1 : wave));
+		if (amp.targets) amp.targets.waveIndices = amp.targets.waveIndices.map(remap);
+	}
+	for (const move of plan.enemyMoves) {
+		if (move.wave) move.index = remap(move.index);
 	}
 };
 
@@ -230,6 +238,16 @@ export const PLAYER_RUN_SPEED = 7;
 // A move's yards take precedence over its seconds, as the sim reads them.
 export const moveSeconds = (move: PlanMove): number => (move.yards > 0 ? move.yards / PLAYER_RUN_SPEED : move.seconds);
 
+// The spawn a wave's enemy move counts its time from, and the pull for a target's.
+export const enemyMoveOrigin = (plan: EncounterPlan, move: PlanEnemyMove): number => (move.wave && plan.addWaves[move.index]?.spawn?.at) || 0;
+
+// The repeat that spaces an event's occurrences. A wave's enemy move comes back with each spawn, so the wave's own.
+export const repeatOf = (plan: EncounterPlan, ref: PlanEventRef): PlanRepeat | undefined => {
+	const event = getEvent(plan, ref);
+	if (ref.kind === 'enemyMove' && (event as PlanEnemyMove | undefined)?.wave) return plan.addWaves[(event as PlanEnemyMove).index]?.repeat;
+	return event && 'repeat' in event ? event.repeat : undefined;
+};
+
 export const eventWindow = (plan: EncounterPlan, ref: PlanEventRef): PlanEventWindow | undefined => {
 	const event = getEvent(plan, ref);
 	if (!event) return undefined;
@@ -239,6 +257,8 @@ export const eventWindow = (plan: EncounterPlan, ref: PlanEventRef): PlanEventWi
 			return { at: (event as HealthKeyframe).at };
 		case 'move':
 			return { at: (event as PlanMove).at?.at ?? 0 };
+		case 'enemyMove':
+			return { at: enemyMoveOrigin(plan, event as PlanEnemyMove) + ((event as PlanEnemyMove).at?.at ?? 0) };
 		case 'wave': {
 			const wave = event as AddWave;
 			const start = wave.spawn?.at ?? 0;
@@ -255,12 +275,11 @@ export const eventWindow = (plan: EncounterPlan, ref: PlanEventRef): PlanEventWi
 // Every occurrence a repeat produces, the first included, spaced by the interval with jitter ignored. The count is the
 // number of repeats after the first and 0 runs to the end of the fight.
 export const occurrences = (plan: EncounterPlan, ref: PlanEventRef, maxCount: number): { start: number; end: number }[] => {
-	const event = getEvent(plan, ref);
 	const window = eventWindow(plan, ref);
-	if (!event || !window || maxCount <= 0) return [];
+	if (!window || maxCount <= 0) return [];
 	const start = 'at' in window ? window.at : window.start;
 	const width = 'at' in window ? 0 : window.end - window.start;
-	const repeat = 'repeat' in event ? event.repeat : undefined;
+	const repeat = repeatOf(plan, ref);
 	const interval = repeat?.interval ?? 0;
 	const total = interval > 0 ? (repeat!.count > 0 ? repeat!.count + 1 : Infinity) : 1;
 	const result: { start: number; end: number }[] = [];
@@ -314,20 +333,22 @@ const shiftTime = (time: PlanTime | undefined, delta: number) => {
 	if (time) time.at += delta;
 };
 
-// Appends a copy of the event to its list, shifted by deltaFraction but kept inside the fight, and returns the copy's
+// Appends a copy of the event to its list, shifted by deltaFraction but kept inside the fight, and a wave's enemy move after the spawn, and returns the copy's
 // ref. A named event's copy is named "<name> (copy)". Mutates the plan.
 export const duplicateEvent = (plan: EncounterPlan, ref: PlanEventRef, deltaFraction: number): PlanEventRef => {
 	const copy = getEvent(EncounterPlan.clone(plan), ref);
 	if (!copy) return ref;
 	const window = eventWindow(plan, ref)!;
 	const [from, to] = 'at' in window ? [window.at, window.at] : [window.start, ref.kind === 'wave' ? window.start : window.end];
-	const delta = clamp(deltaFraction, -from, 1 - to);
+	const earliest = ref.kind === 'enemyMove' ? enemyMoveOrigin(plan, copy as PlanEnemyMove) : 0;
+	const delta = clamp(deltaFraction, earliest - from, 1 - to);
 	switch (ref.kind) {
 		case 'bossHealth':
 			(copy as HealthKeyframe).at += delta;
 			break;
 		case 'move':
-			shiftTime((copy as PlanMove).at, delta);
+		case 'enemyMove':
+			shiftTime((copy as PlanMove | PlanEnemyMove).at, delta);
 			break;
 		case 'wave':
 			shiftTime((copy as AddWave).spawn, delta);

@@ -1,10 +1,30 @@
-import type { AddWave, EncounterPlan, PlanBossAbility, PlanDamageAmp, PlanDowntime, PlanMove, PlanTankSwap, Target } from '@generated/proto/common';
+import type {
+	AddWave,
+	EncounterPlan,
+	PlanBossAbility,
+	PlanDamageAmp,
+	PlanDowntime,
+	PlanEnemyMove,
+	PlanMove,
+	PlanTankSwap,
+	Target,
+} from '@generated/proto/common';
 import { PlanBossAbility_Kind } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { translateMobType, translateSpellSchool } from '@i18n/localization';
 
 import type { PlanEventRef } from '../../../model/lanes';
-import { eventLabelKey, eventWindow, firesAtInstants, getEvent, healthSegments, isAreaAbility, isBossCastArea, moveSeconds } from '../../../model/lanes';
+import {
+	eventLabelKey,
+	eventWindow,
+	firesAtInstants,
+	getEvent,
+	healthSegments,
+	isAreaAbility,
+	isBossCastArea,
+	moveSeconds,
+	repeatOf,
+} from '../../../model/lanes';
 import type { TimeWindow } from '../../../model/time';
 import { fractionToSeconds } from '../../../model/time';
 import { ABILITY_KINDS, AMP_TYPES, plannerText, type PlanSection } from './configs';
@@ -17,6 +37,16 @@ export const formatSeconds = (seconds: number): string => plannerText('seconds',
 export const eventName = (plan: EncounterPlan, ref: PlanEventRef): string => {
 	const named = getEvent(plan, ref)?.name;
 	return named || plannerText('event_name', { event: i18n.t(eventLabelKey(ref.kind)), number: ref.index + 1 });
+};
+
+// "Boss to 20 yd": who an enemy move sends where. With no distance an add goes to the boss, the first target, and the boss
+// back to where it started.
+export const enemyMoveLabel = (plan: EncounterPlan, move: PlanEnemyMove, targetNames: ReadonlyArray<string>): string => {
+	const name = move.wave
+		? eventName(plan, { kind: 'wave', index: move.index })
+		: (targetNames[move.index] ?? plannerText('target_name', { number: move.index + 1 }));
+	if (move.yards > 0) return plannerText('enemy_move_to', { name, yards: move.yards });
+	return plannerText(!move.wave && move.index === 0 ? 'enemy_move_back' : 'enemy_move_to_boss', { name });
 };
 
 // The first occurrence keeps the bare name. The repeats after it count from 2.
@@ -42,7 +72,8 @@ export const eventValueText = (plan: EncounterPlan, ref: PlanEventRef, baseSecon
 	}
 	const shown = window ?? ('at' in stored ? { start: stored.at, end: stored.at } : stored);
 	const at = formatSeconds(fractionToSeconds(shown.start, baseSeconds));
-	if (!('at' in stored) || (ref.kind === 'move' && window))
+	const walks = ref.kind === 'move' || (ref.kind === 'enemyMove' && plan.enemyMoves[ref.index].seconds > 0);
+	if (!('at' in stored) || (walks && window))
 		return plannerText('span_value', { name, start: at, end: formatSeconds(fractionToSeconds(shown.end, baseSeconds)) });
 	return plannerText('point_value', { name, at });
 };
@@ -138,8 +169,8 @@ export const eventTooltip = (
 	const stored = !found ? { start: 0, end: 0 } : 'at' in found ? { start: found.at, end: found.at } : found;
 	const shown = window ?? stored;
 	const range = tip('range', { start: sec(shown.start), end: sec(shown.end) });
-	const repeat = 'repeat' in event && event.repeat && event.repeat.interval > 0 ? sec(event.repeat.interval) : undefined;
-	const every = repeat ? [tip('every', { interval: repeat })] : [];
+	const interval = repeatOf(plan, ref)?.interval ?? 0;
+	const every = interval > 0 ? [tip('every', { interval: sec(interval) })] : [];
 	const built = (title: string, lines: ReadonlyArray<string | undefined>): EventTip => ({ title, lines: lines.filter((line): line is string => !!line) });
 	switch (ref.kind) {
 		case 'bossHealth': {
@@ -231,6 +262,15 @@ export const eventTooltip = (
 			const move = event as PlanMove;
 			const time = formatSeconds(Number(moveSeconds(move).toFixed(2)));
 			return built(tip('move'), [tip('at', { at: sec(shown.start) }), move.yards > 0 ? tip('move_yards', { yards: move.yards, time }) : time, ...every]);
+		}
+		case 'enemyMove': {
+			const move = event as PlanEnemyMove;
+			return built(tip('enemy_move'), [
+				enemyMoveLabel(plan, move, targetNames),
+				tip('at', { at: sec(shown.start) }),
+				move.seconds > 0 ? tip('takes', { time: formatSeconds(move.seconds) }) : tip('run_speed'),
+				...every,
+			]);
 		}
 		default: {
 			const amp = event as PlanDamageAmp;

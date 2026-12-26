@@ -1344,6 +1344,7 @@
 					"environment_ability": "Environment ability",
 					"wave": "Wave",
 					"move": "Move",
+					"enemy_move": "Enemy move",
 					"amp": "Damage amp"
 				},
 				"validation": {
@@ -1372,6 +1373,9 @@
 					"tank_swap_repeat_overlap": "Repeats before its window ends, so its windows run into each other.",
 					"negative_walk_in": "Walks in for less than 0 seconds, so the sim reads it as 0.",
 					"negative_stands_at": "Stands at less than 0 yards, so the sim reads it as 0.",
+					"negative_distance": "Its distance from you is below 0 yards.",
+					"enemy_move_after_lifetime": "Starts after the adds are gone, or its jitter can push it there.",
+					"enemy_move_while_down": "Its target is down when it starts, so it does not move then.",
 					"hit_chance_out_of_range": "Hits the player outside 0 to 100 %, so the sim reads it as the nearer end.",
 					"negative_fear": "Fears for less than 0 seconds, so the sim reads it as 0."
 				},
@@ -1438,6 +1442,9 @@
 					"kill_share": "Kill share {{percent}} %",
 					"move": "Move",
 					"move_yards": "{{yards}} yd ({{time}})",
+					"enemy_move": "Enemy move",
+					"takes": "Takes {{time}}",
+					"run_speed": "At run speed",
 					"amp": "Damage amp",
 					"amp_value": "{{type}} +{{percent}} %",
 					"health_hold": "Holds at {{percent}} %",
@@ -1513,6 +1520,9 @@
 					"debuff_jitter": "Debuff jitter (s)",
 					"walk_in": "Walks in (s)",
 					"stands_at": "Distance from you (yd)",
+					"who": "Who",
+					"after_spawn": "After each spawn (s)",
+					"takes": "Takes (s)",
 					"yards": "Yards",
 					"seconds": "Seconds",
 					"repeat_interval": "Repeat every (s)",
@@ -1553,6 +1563,9 @@
 					"debuff_jitter": "Random change to the debuff delay, up to this much earlier or later, for each add at each spawn. The debuffs never land before the spawn.",
 					"walk_in": "Time after each spawn during which the adds are out of melee reach, as a tank brings them in from afar. Until then melee swings and melee abilities do not reach them, and area and chain hits skip them. Ranged attacks and spells cast on one of them reach it, and their area or chain hits the adds that walk in with it and no other enemy.",
 					"stands_at": "Measured from where you stand when the adds spawn, or for a wave there at the pull from where your run-in ends. After that they stay there. Blank puts them beside the boss.",
+					"who": "A target of the encounter, or an add wave, whose adds all move after each spawn.",
+					"enemy_move_yards": "Measured from where you stand when it sets off. It walks straight towards you or away from you to that distance, then stays there. Blank sends it to the boss, and the boss back to where it started.",
+					"takes": "How long the walk lasts. Blank walks at a creature's run speed, 8 yards a second.",
 					"seconds": "How long the move takes when Yards is 0.",
 					"repeat_interval": "Time between occurrences. 0 runs the event once.",
 					"repeat_count": "Occurrences after the first. 0 repeats until the fight ends.",
@@ -1594,6 +1607,9 @@
 				"delete_confirm": "Delete {{name}} from My encounters?",
 				"health_label": "{{from}} % → {{to}} %",
 				"health_end": "→ 0 %",
+				"enemy_move_to": "{{name}} to {{yards}} yd",
+				"enemy_move_to_boss": "{{name}} to the boss",
+				"enemy_move_back": "{{name}} to its first spot",
 				"adds": {
 					"add": "Add an add",
 					"duplicate": "Duplicate add",
@@ -1623,7 +1639,9 @@
 					"downtime": "Downtime",
 					"abilities": "Abilities",
 					"moves_one": "{{count}} move",
-					"moves_other": "{{count}} moves"
+					"moves_other": "{{count}} moves",
+					"enemy_moves_one": "{{count}} enemy move",
+					"enemy_moves_other": "{{count}} enemy moves"
 				},
 				"flags": {
 					"parry_haste": "Parry haste",
@@ -3417,6 +3435,7 @@
 					"wave": "Add wave",
 					"amp": "Damage amp",
 					"move": "Move",
+					"enemyMove": "Enemy move",
 					"pulse": "Pulse"
 				},
 				"show_versus": "Show versus bonuses",

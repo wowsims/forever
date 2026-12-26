@@ -110,7 +110,7 @@ capture the wrong object.
 `setTargets` runs `remapPlanTargets`, which follows each old target object to its new position and sends a removed
 target's events to -1, where `validatePlan` flags them (an Environment Pulse or Area hit, `isEnvironmentArea` in
 `lanes.ts`, ignores its target index, so its -1 goes unflagged, while every other ability is flagged). `removeEvent`
-does the same for the waves an amp names. The planner dialog is `ui/features/encounter-planner/components/EncounterPlanner/` over the model in
+does the same for the waves an amp or an enemy move names. The planner dialog is `ui/features/encounter-planner/components/EncounterPlanner/` over the model in
 `ui/features/encounter-planner/model/` (`lanes.ts`, `time.ts`, `validate.ts`), which has no DOM and no React. Where an
 ability's bar sits sets its source, so the panel has no Source picker: an Environment Pulse or Area hit sits in the
 Events section's Abilities lane, which offers only those two kinds, and every other ability, a Boss Pulse or Area hit

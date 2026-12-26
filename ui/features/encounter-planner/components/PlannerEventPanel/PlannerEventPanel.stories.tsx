@@ -6,6 +6,7 @@ import {
 	customBossPlan,
 	dynamicAddsPlan,
 	emptyPlan,
+	enemyMovesPlan,
 	movementPlan,
 	overlappingDowntimesPlan,
 	PLAN_BASE_SECONDS,
@@ -101,6 +102,11 @@ export const BossHealth: Story = { args: { plan: customBossPlan(), selected: { k
 export const Wave: Story = { args: { plan: dynamicAddsPlan(), selected: { kind: 'wave', index: 0 } } };
 
 export const Move: Story = { args: { plan: movementPlan(), selected: { kind: 'move', index: 0 } } };
+
+export const EnemyMove: Story = { args: { plan: enemyMovesPlan(), selected: { kind: 'enemyMove', index: 0 } } };
+
+// The time counts from each spawn, and the wave's own repeat brings the move back.
+export const EnemyMoveOfAWave: Story = { args: { plan: enemyMovesPlan(), selected: { kind: 'enemyMove', index: 2 } } };
 
 export const TargetDebuffAmp: Story = { args: { plan: dynamicAddsPlan(), selected: { kind: 'amp', index: 0 } } };
 

@@ -28,7 +28,7 @@ export interface CooldownIcon {
 	url: string;
 }
 
-export type ScheduledKind = 'downtime' | 'tankSwap' | 'wave' | 'amp' | 'move' | 'pulse';
+export type ScheduledKind = 'downtime' | 'tankSwap' | 'wave' | 'amp' | 'move' | 'enemyMove' | 'pulse';
 
 /** A window of the encounter plan at the logged iteration's duration. A move has `end === start`. */
 export interface ScheduledMarker {

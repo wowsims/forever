@@ -36,6 +36,7 @@ export const remapPlanTargets = (plan: EncounterPlan, oldTargets: ReadonlyArray<
 	const touched =
 		plan.downtimes.some(d => moved(d.targetIndex)) ||
 		plan.tankSwaps.some(s => moved(s.targetIndex)) ||
+		plan.enemyMoves.some(m => !m.wave && moved(m.index)) ||
 		plan.bossAbilities.some(a => moved(a.targetIndex)) ||
 		plan.damageAmps.some(a => a.targets?.targetIndices.some(moved));
 	// An empty PlanTargets means target 0, a position rather than an identity, so it stays as is.
@@ -44,6 +45,7 @@ export const remapPlanTargets = (plan: EncounterPlan, oldTargets: ReadonlyArray<
 	const next = EncounterPlan.clone(plan);
 	next.downtimes.forEach(d => (d.targetIndex = remap(d.targetIndex)));
 	next.tankSwaps.forEach(s => (s.targetIndex = remap(s.targetIndex)));
+	next.enemyMoves.filter(m => !m.wave).forEach(m => (m.index = remap(m.index)));
 	next.bossAbilities.forEach(a => (a.targetIndex = remap(a.targetIndex)));
 	next.damageAmps.forEach(a => {
 		if (a.targets) a.targets.targetIndices = a.targets.targetIndices.map(remap);
@@ -149,7 +151,14 @@ export class Encounter {
 	hasPlan(): boolean {
 		const d = this.enc.plan;
 		return (
-			d.downtimes.length + d.bossHealth.length + d.addWaves.length + d.moves.length + d.damageAmps.length + d.bossAbilities.length + d.tankSwaps.length >
+			d.downtimes.length +
+				d.bossHealth.length +
+				d.addWaves.length +
+				d.moves.length +
+				d.enemyMoves.length +
+				d.damageAmps.length +
+				d.bossAbilities.length +
+				d.tankSwaps.length >
 			0
 		);
 	}

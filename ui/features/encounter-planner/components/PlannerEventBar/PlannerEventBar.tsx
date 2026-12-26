@@ -29,6 +29,8 @@ export interface PlannerEventBarProps {
 	startFixed?: boolean;
 	/** The end may be dragged past the fight's end, and a move stops only the start there. */
 	openEnd?: boolean;
+	/** The earliest start an edit gives, as the spawn is for the move of a wave's adds. 0 is the pull. */
+	earliest?: number;
 	/** The width is only drawn: the bar has no edge handles, and a drag or a key moves it whole. */
 	fixedWidth?: boolean;
 	/** A pulse's tick interval in seconds, drawn as faded lines across the bar under its text. */
@@ -133,6 +135,7 @@ export const PlannerEventBar = ({
 	row,
 	startFixed = false,
 	openEnd = false,
+	earliest = 0,
 	fixedWidth = false,
 	tickSeconds = 0,
 	castSeconds = 0,
@@ -172,7 +175,7 @@ export const PlannerEventBar = ({
 	const edit = (from: TimeWindow, mode: AxisDragMode, deltaFraction: number): TimeWindow => {
 		if ((startFixed && mode === 'start') || (fixedWidth && mode !== 'move')) return from;
 		// A bar with `adjust` stores only an edge, so its body drags that edge and no fight edge stops the whole bar short.
-		const next = editWindow(from, adjust && mode === 'move' ? 'end' : mode, deltaFraction, minWidth, openEnd);
+		const next = editWindow(from, adjust && mode === 'move' ? 'end' : mode, deltaFraction, minWidth, openEnd, earliest);
 		return adjust ? adjust(next, mode, from) : next;
 	};
 	const showPreview = (next: TimeWindow | null) => {
@@ -192,7 +195,7 @@ export const PlannerEventBar = ({
 			if (cancelled.current) return;
 			const delta = secondsToFraction(snap(seconds, snapSeconds), baseSeconds);
 			// A copy moves whole, whatever the stored event does when its body moves.
-			const next = duplicating.current ? editWindow(origin.current, 'move', delta, minWidth, openEnd) : edit(origin.current, mode, delta);
+			const next = duplicating.current ? editWindow(origin.current, 'move', delta, minWidth, openEnd, earliest) : edit(origin.current, mode, delta);
 			latest.current = next;
 			showPreview(next);
 		},

@@ -6,6 +6,7 @@ import {
 	HealthKeyframe,
 	PlanBossAbility,
 	PlanDowntime,
+	PlanEnemyMove,
 	PlanMove,
 	PlanRepeat,
 	Stat,
@@ -110,6 +111,12 @@ describe('EncounterCard', () => {
 			expect(card.textContent).toContain('Fireball, Deep Breath');
 			expect(card.textContent).not.toContain('Fireball, Fireball');
 			expect(card.textContent).toContain('2 moves');
+			expect(card.textContent).not.toContain('enemy move');
+		});
+
+		it('counts the enemy moves of a plan with nothing else', () => {
+			const plan = EncounterPlan.create({ enemyMoves: [PlanEnemyMove.create({ yards: 20 }), PlanEnemyMove.create()] });
+			expect(cardText({ duration: 180, plan })).toContain('2 enemy moves');
 		});
 	});
 });

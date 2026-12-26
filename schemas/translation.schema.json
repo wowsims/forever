@@ -4734,12 +4734,15 @@
 										"move": {
 											"type": "string"
 										},
+										"enemy_move": {
+											"type": "string"
+										},
 										"amp": {
 											"type": "string"
 										}
 									},
 									"additionalProperties": false,
-									"required": ["downtime", "tank_swap", "boss_health", "ability", "environment_ability", "wave", "move", "amp"]
+									"required": ["downtime", "tank_swap", "boss_health", "ability", "environment_ability", "wave", "move", "enemy_move", "amp"]
 								},
 								"validation": {
 									"type": "object",
@@ -4819,6 +4822,15 @@
 										"negative_stands_at": {
 											"type": "string"
 										},
+										"negative_distance": {
+											"type": "string"
+										},
+										"enemy_move_after_lifetime": {
+											"type": "string"
+										},
+										"enemy_move_while_down": {
+											"type": "string"
+										},
 										"hit_chance_out_of_range": {
 											"type": "string"
 										},
@@ -4853,6 +4865,9 @@
 										"tank_swap_repeat_overlap",
 										"negative_walk_in",
 										"negative_stands_at",
+										"negative_distance",
+										"enemy_move_after_lifetime",
+										"enemy_move_while_down",
 										"hit_chance_out_of_range",
 										"negative_fear"
 									]
@@ -5041,6 +5056,15 @@
 										"move_yards": {
 											"type": "string"
 										},
+										"enemy_move": {
+											"type": "string"
+										},
+										"takes": {
+											"type": "string"
+										},
+										"run_speed": {
+											"type": "string"
+										},
 										"amp": {
 											"type": "string"
 										},
@@ -5105,6 +5129,9 @@
 										"kill_share",
 										"move",
 										"move_yards",
+										"enemy_move",
+										"takes",
+										"run_speed",
 										"amp",
 										"amp_value",
 										"health_hold",
@@ -5295,6 +5322,15 @@
 										"stands_at": {
 											"type": "string"
 										},
+										"who": {
+											"type": "string"
+										},
+										"after_spawn": {
+											"type": "string"
+										},
+										"takes": {
+											"type": "string"
+										},
 										"yards": {
 											"type": "string"
 										},
@@ -5398,6 +5434,9 @@
 										"debuff_jitter",
 										"walk_in",
 										"stands_at",
+										"who",
+										"after_spawn",
+										"takes",
 										"yards",
 										"seconds",
 										"repeat_interval",
@@ -5465,6 +5504,15 @@
 										"stands_at": {
 											"type": "string"
 										},
+										"who": {
+											"type": "string"
+										},
+										"enemy_move_yards": {
+											"type": "string"
+										},
+										"takes": {
+											"type": "string"
+										},
 										"seconds": {
 											"type": "string"
 										},
@@ -5522,6 +5570,9 @@
 										"debuff_jitter",
 										"walk_in",
 										"stands_at",
+										"who",
+										"enemy_move_yards",
+										"takes",
 										"seconds",
 										"repeat_interval",
 										"repeat_count",
@@ -5618,6 +5669,15 @@
 								"health_end": {
 									"type": "string"
 								},
+								"enemy_move_to": {
+									"type": "string"
+								},
+								"enemy_move_to_boss": {
+									"type": "string"
+								},
+								"enemy_move_back": {
+									"type": "string"
+								},
 								"adds": {
 									"type": "object",
 									"properties": {
@@ -5692,6 +5752,9 @@
 								"delete_confirm",
 								"health_label",
 								"health_end",
+								"enemy_move_to",
+								"enemy_move_to_boss",
+								"enemy_move_back",
 								"adds",
 								"health_hold"
 							]
@@ -5749,10 +5812,27 @@
 										},
 										"moves_other": {
 											"type": "string"
+										},
+										"enemy_moves_one": {
+											"type": "string"
+										},
+										"enemy_moves_other": {
+											"type": "string"
 										}
 									},
 									"additionalProperties": false,
-									"required": ["wave", "adds", "adds_repeat", "adds_every", "downtime", "abilities", "moves_one", "moves_other"]
+									"required": [
+										"wave",
+										"adds",
+										"adds_repeat",
+										"adds_every",
+										"downtime",
+										"abilities",
+										"moves_one",
+										"moves_other",
+										"enemy_moves_one",
+										"enemy_moves_other"
+									]
 								},
 								"flags": {
 									"type": "object",
@@ -12137,12 +12217,15 @@
 										"move": {
 											"type": "string"
 										},
+										"enemyMove": {
+											"type": "string"
+										},
 										"pulse": {
 											"type": "string"
 										}
 									},
 									"additionalProperties": false,
-									"required": ["title", "downtime", "tankSwap", "wave", "amp", "move", "pulse"]
+									"required": ["title", "downtime", "tankSwap", "wave", "amp", "move", "enemyMove", "pulse"]
 								},
 								"show_versus": {
 									"type": "string"

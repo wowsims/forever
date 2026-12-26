@@ -1,9 +1,20 @@
-import type { AddWave, EncounterPlan, HealthKeyframe, PlanBossAbility, PlanDamageAmp, PlanDowntime, PlanMove, PlanTankSwap } from '@generated/proto/common';
+import type {
+	AddWave,
+	EncounterPlan,
+	HealthKeyframe,
+	PlanBossAbility,
+	PlanDamageAmp,
+	PlanDowntime,
+	PlanEnemyMove,
+	PlanMove,
+	PlanTankSwap,
+} from '@generated/proto/common';
 import { PlanBossAbility_Kind, PlanTime } from '@generated/proto/common';
 import type { AxisDragMode } from '@ui-kit/hooks/usePointerAxisDrag';
 
 import type { HealthSegment, PlanEventKind, PlanEventRef, PlanLaneKind } from '../../model/lanes';
 import {
+	enemyMoveOrigin,
 	eventsOf,
 	eventWindow,
 	firesAtInstants,
@@ -44,9 +55,11 @@ export interface LaneEvent {
 	/** A boss pulse's cast time in seconds, after which its first tick lands. It is 0 for every other event. */
 	castSeconds: number;
 	row: number;
-	/** The window may run past the fight's end, as a wave's lifetime, a move's walk and an instant's bar do. */
+	/** The window may run past the fight's end, as a wave's lifetime, a move's or an enemy's walk and an instant's bar do. */
 	openEnd: boolean;
-	/** A spell hit, a strike or an area hit, whose width is only drawn: a drag moves its start alone. */
+	/** The earliest start a drag gives: the first spawn for the move of a wave's adds, else the pull. */
+	earliest: number;
+	/** A spell hit, a strike, an area hit or an enemy move at run speed, whose width is only drawn: a drag moves its start alone. */
 	fixedWidth: boolean;
 	/** The start edge is the implied 0 s point of the boss health curve, which no drag moves. */
 	startFixed: boolean;
@@ -59,6 +72,12 @@ const jitterOf = (plan: EncounterPlan, ref: PlanEventRef): { start: number; end:
 			return { start: 0, end: 0 };
 		case 'move': {
 			const jitter = (event as PlanMove).at?.jitter ?? 0;
+			return { start: jitter, end: jitter };
+		}
+		case 'enemyMove': {
+			// The adds move that long after a spawn that has a jitter of its own.
+			const move = event as PlanEnemyMove;
+			const jitter = (move.at?.jitter ?? 0) + ((move.wave && plan.addWaves[move.index]?.spawn?.jitter) || 0);
 			return { start: jitter, end: jitter };
 		}
 		case 'ability': {
@@ -94,11 +113,13 @@ const packRows = (extents: ReadonlyArray<TimeWindow>): Array<number> => {
 };
 
 // The seconds a spell hit's, a strike's or an area hit's bar and each of its ghosts are drawn wide, enough for a short
-// name at the fit-to-width zoom of a three-minute fight.
+// name at the fit-to-width zoom of a three-minute fight. An enemy move at run speed takes them too, since how long it
+// lasts depends on where the player stands.
 const INSTANT_SECONDS = 10;
 
 // The window an event covers on the axis. A boss health keyframe covers the segment that ends at it. A move covers
-// its walk, which takes the seconds the sim gives it. A spell hit, a strike or an area hit covers INSTANT_SECONDS.
+// its walk, which takes the seconds the sim gives it. An enemy move covers the seconds it is given.
+// A spell hit, a strike, an area hit or an enemy move with none covers INSTANT_SECONDS.
 const windowOf = (plan: EncounterPlan, ref: PlanEventRef, baseSeconds: number): TimeWindow => {
 	if (ref.kind === 'bossHealth') {
 		const segment = healthSegments(plan).find(found => found.index === ref.index);
@@ -108,7 +129,10 @@ const windowOf = (plan: EncounterPlan, ref: PlanEventRef, baseSeconds: number): 
 	if (!found) return { start: 0, end: 0 };
 	if (!('at' in found)) return found;
 	if (ref.kind === 'move') return { start: found.at, end: found.at + secondsToFraction(moveSeconds(getEvent(plan, ref) as PlanMove), baseSeconds) };
-	if (ref.kind === 'ability') return { start: found.at, end: found.at + secondsToFraction(INSTANT_SECONDS, baseSeconds) };
+	if (ref.kind === 'ability' || ref.kind === 'enemyMove') {
+		const seconds = ref.kind === 'enemyMove' ? (getEvent(plan, ref) as PlanEnemyMove).seconds : 0;
+		return { start: found.at, end: found.at + secondsToFraction(seconds > 0 ? seconds : INSTANT_SECONDS, baseSeconds) };
+	}
 	return { start: found.at, end: found.at };
 };
 
@@ -141,6 +165,7 @@ export const laneEvents = (plan: EncounterPlan, lane: PlanLaneKind, baseSeconds:
 			const window = windowOf(plan, ref, baseSeconds);
 			const all = occurrences(plan, ref, MAX_OCCURRENCES);
 			const ability = kind === 'ability' ? (getEvent(plan, ref) as PlanBossAbility) : undefined;
+			const enemyMove = kind === 'enemyMove' ? (getEvent(plan, ref) as PlanEnemyMove) : undefined;
 			const instants = !!ability && firesAtInstants(ability);
 			const pulse = ability?.kind === PlanBossAbility_Kind.Pulse;
 			// A boss pulse ticks from its cast's end, and not at all when the cast outlasts the window.
@@ -155,8 +180,9 @@ export const laneEvents = (plan: EncounterPlan, lane: PlanLaneKind, baseSeconds:
 					tickSeconds: ticks ? ability.tickInterval : 0,
 					castSeconds: ticks ? castSeconds : 0,
 					row: 0,
-					openEnd: kind === 'wave' || kind === 'move' || instants,
-					fixedWidth: instants,
+					openEnd: kind === 'wave' || kind === 'move' || kind === 'enemyMove' || instants,
+					earliest: enemyMove ? enemyMoveOrigin(plan, enemyMove) : 0,
+					fixedWidth: instants || (!!enemyMove && enemyMove.seconds <= 0),
 					startFixed: kind === 'bossHealth' && segments.find(segment => segment.index === index)?.previous === undefined,
 				},
 			];
@@ -257,6 +283,13 @@ export const withWindow = (plan: EncounterPlan, ref: PlanEventRef, window: TimeW
 					if (move.yards > 0) move.yards = Math.max(1, Math.round(seconds * PLAYER_RUN_SPEED));
 					else move.seconds = seconds;
 				}
+				return;
+			}
+			case 'enemyMove': {
+				const move = event as PlanEnemyMove;
+				(move.at ??= PlanTime.create()).at = window.start - enemyMoveOrigin(plan, move);
+				const seconds = (window.end - window.start) * baseSeconds;
+				if (move.seconds > 0 && Math.abs(seconds - move.seconds) > EPSILON) move.seconds = seconds;
 				return;
 			}
 			case 'wave': {

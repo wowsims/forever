@@ -87,7 +87,7 @@ const downtimeSegments = (plan: EncounterPlan, duration: number): Array<SegmentB
 		return [{ ...span, tone: 'neutral' as const, label }];
 	});
 
-// The plan's add waves as a table, then its boss abilities by name and its number of moves.
+// The plan's add waves as a table, then its boss abilities by name and how many moves the player and the enemies make.
 const PlanSections = ({ plan, duration }: { plan: EncounterPlan; duration: number }) => {
 	const abilities = [...new Set(plan.bossAbilities.map((_, index) => eventName(plan, { kind: 'ability', index })))];
 	return (
@@ -119,7 +119,7 @@ const PlanSections = ({ plan, duration }: { plan: EncounterPlan; duration: numbe
 					</Table>
 				</InfoCard.Section>
 			)}
-			{abilities.length + plan.moves.length > 0 && (
+			{abilities.length + plan.moves.length + plan.enemyMoves.length > 0 && (
 				<InfoCard.Section className="flex flex-wrap gap-2">
 					{abilities.length > 0 && (
 						<Pill size="xs" rounded="xs" className={LABELLED}>
@@ -130,6 +130,11 @@ const PlanSections = ({ plan, duration }: { plan: EncounterPlan; duration: numbe
 					{plan.moves.length > 0 && (
 						<Pill size="xs" rounded="xs">
 							{card('plan.moves', { count: plan.moves.length })}
+						</Pill>
+					)}
+					{plan.enemyMoves.length > 0 && (
+						<Pill size="xs" rounded="xs">
+							{card('plan.enemy_moves', { count: plan.enemyMoves.length })}
 						</Pill>
 					)}
 				</InfoCard.Section>

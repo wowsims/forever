@@ -20,6 +20,7 @@ export const SCHEDULED_ROWS: ReadonlyArray<{ kind: ScheduledKind; token: string 
 	{ kind: 'wave', token: '--planner-lane-waves-bar' },
 	{ kind: 'amp', token: '--planner-lane-amps-bar' },
 	{ kind: 'move', token: '--planner-lane-moves-bar' },
+	{ kind: 'enemyMove', token: '--planner-lane-moves-bar' },
 	{ kind: 'pulse', token: '--planner-lane-abilities-bar' },
 ];
 
@@ -78,7 +79,7 @@ function drawScheduled(chart: Chart, spec: AnnotationSpec, isVisible: (kind: Sch
 		for (const marker of spec.scheduled) {
 			if (marker.kind !== kind) continue;
 			const left = scale.getPixelForValue(marker.start);
-			if (kind === 'move') {
+			if (kind === 'move' || kind === 'enemyMove') {
 				const mid = top + SCHEDULED_STRIP_HEIGHT / 2;
 				ctx.beginPath();
 				ctx.moveTo(left, mid - SCHEDULED_STRIP_HEIGHT / 2);

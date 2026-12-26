@@ -26,6 +26,7 @@ import type { TimeWindow } from '../../model/time';
 import { fractionToSeconds, keyStep, secondsToFraction } from '../../model/time';
 import { editEvent, plannerText } from '../EncounterPlanner/utils/configs';
 import {
+	enemyMoveLabel,
 	eventName,
 	eventTooltip,
 	eventValueText,
@@ -241,6 +242,12 @@ export const PlannerLane = ({
 				end: formatSeconds(fractionToSeconds(endSegment.end, baseSeconds)),
 			}
 		: undefined;
+	// What a bar reads: a boss health segment's percents, an unnamed enemy move's way, and the name of every other event.
+	const barLabel = (ref: PlanEventRef): string => {
+		if (ref.kind === 'bossHealth') return healthLabel(plan, segments, ref);
+		if (ref.kind === 'enemyMove' && !plan.enemyMoves[ref.index].name) return enemyMoveLabel(plan, plan.enemyMoves[ref.index], targetNames);
+		return eventName(plan, ref);
+	};
 	const tip = (ref: PlanEventRef, window?: TimeWindow) => serializeTip(eventTooltip(plan, ref, baseSeconds, targetNames, window));
 
 	return (
@@ -354,7 +361,7 @@ export const PlannerLane = ({
 					<div key={row} aria-hidden="true" />
 				))}
 				{domOrder.flatMap(event => {
-					const name = eventName(plan, event.ref);
+					const name = barLabel(event.ref);
 					const color = barColor(lane, event.ref);
 					const rooms = repeatLabelSeconds(event, baseSeconds);
 					return event.repeats.map((repeat, index) => {
@@ -410,12 +417,13 @@ export const PlannerLane = ({
 								else bars.current.delete(key);
 							}}
 							name={eventName(plan, event.ref)}
-							label={event.ref.kind === 'bossHealth' ? healthLabel(plan, segments, event.ref) : undefined}
+							label={barLabel(event.ref)}
 							flat={isHold(segments, event.ref)}
 							window={followed(segments, dragging, event)}
 							row={event.row}
 							startFixed={event.startFixed}
 							openEnd={event.openEnd}
+							earliest={event.earliest}
 							fixedWidth={event.fixedWidth}
 							tickSeconds={event.tickSeconds}
 							castSeconds={event.castSeconds}

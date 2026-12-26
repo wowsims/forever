@@ -69,6 +69,18 @@ export const movementPlan = (): EncounterPlan =>
 		],
 	});
 
+/** The boss runs 20 yards off at 40 s and back to its first spot at 90 s over 5 s, and the adds of each spawn come to the player. */
+export const enemyMovesPlan = (): EncounterPlan =>
+	EncounterPlan.create({
+		...dynamicAddsPlan(),
+		damageAmps: [],
+		enemyMoves: [
+			{ at: at(40 / 180), yards: 20 },
+			{ at: at(90 / 180), seconds: 5 },
+			{ wave: true, at: at(6 / 180), yards: 5 },
+		],
+	});
+
 /**
  * Area damage: fire on the floor for 12 s every 50 s, a tick a second, the player stepping out of it with a move, and a
  * raid-wide blast every 40 s.

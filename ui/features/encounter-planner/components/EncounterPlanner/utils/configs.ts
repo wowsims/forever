@@ -5,6 +5,7 @@ import type {
 	PlanBossAbility,
 	PlanDamageAmp,
 	PlanDowntime,
+	PlanEnemyMove,
 	PlanMove,
 	PlanTankSwap,
 	PresetEncounter,
@@ -18,7 +19,7 @@ import type { ChoiceOption } from '@ui-kit/ChoiceField';
 import type { EnumValueConfig } from '@ui-kit/MultiComboBox';
 
 import type { PlanEvent, PlanEventKind, PlanEventRef } from '../../../model/lanes';
-import { ENVIRONMENT_KINDS, firesAtInstants, getEvent, isBossCastArea, isEnvironmentArea, withAbilityKind } from '../../../model/lanes';
+import { defaultEvent, ENVIRONMENT_KINDS, firesAtInstants, getEvent, isBossCastArea, isEnvironmentArea, withAbilityKind } from '../../../model/lanes';
 import { fractionToSeconds, secondsToFraction } from '../../../model/time';
 import { PLAN_ISSUE_KEYS } from '../../../model/validate';
 
@@ -164,7 +165,7 @@ const spanFields = <E extends Timed<'start' | 'end'>>(extra: Partial<FieldBase<E
 
 const repeatFields = <E extends { repeat?: PlanRepeat }>(extra: Partial<FieldBase<E>> = {}): Array<PlanFieldConfig<E>> => {
 	const repeat = (event: E): PlanRepeat => (event.repeat ??= PlanRepeat.create());
-	const repeats = (event: E) => (event.repeat?.interval ?? 0) > 0;
+	const repeats = (event: E) => (extra.show?.(event) ?? true) && (event.repeat?.interval ?? 0) > 0;
 	return [
 		seconds<E>(
 			'repeat_interval',
@@ -343,6 +344,37 @@ const moveFields = (): Array<PlanFieldConfig<PlanMove>> => [
 	...repeatFields<PlanMove>(),
 ];
 
+const movesWave = (event: PlanEnemyMove) => event.wave;
+const movesTarget = (event: PlanEnemyMove) => !event.wave;
+
+const enemyMoveFields = (): Array<PlanFieldConfig<PlanEnemyMove>> => [
+	nameField(),
+	{
+		type: 'choice',
+		id: 'who',
+		label: label('who'),
+		tooltip: tooltip('who'),
+		// The targets are the even values and the waves the odd ones, so a target and a wave that are gone, both at -1, match no option.
+		options: context => [
+			...context.targetNames.map((name, index) => ({ value: index * 2, label: name })),
+			...context.waveNames.map((name, index) => ({ value: index * 2 + 1, label: name })),
+		],
+		get: event => event.index * 2 + (event.wave ? 1 : 0),
+		set: (event, value) => {
+			const wave = value % 2 === 1;
+			// The time counts from another moment then, so it starts over: at the spawn, or where a new event starts.
+			if (wave !== event.wave) (event.at ??= PlanTime.create()).at = wave ? 0 : defaultEvent('enemyMove').at!.at;
+			event.wave = wave;
+			event.index = Math.floor(value / 2);
+		},
+	},
+	...timeFields<'at', PlanEnemyMove>('at', { at: 'at', jitter: 'at_jitter' }, { show: movesTarget }),
+	...timeFields<'at', PlanEnemyMove>('at', { at: 'after_spawn', jitter: 'at_jitter' }, { show: movesWave }),
+	plain('stands_at', ...prop<PlanEnemyMove>('yards'), { float: true, blankAtZero: true, tooltip: tooltip('enemy_move_yards') }),
+	plain('takes', ...prop<PlanEnemyMove>('seconds'), { float: true, blankAtZero: true, tooltip: tooltip('takes') }),
+	...repeatFields<PlanEnemyMove>({ show: movesTarget }),
+];
+
 const isTargetDebuff = (event: PlanDamageAmp) => event.type === DamageAmpType.DamageAmpTypeTargetDebuff;
 
 const ampFields = (): Array<PlanFieldConfig<PlanDamageAmp>> => [
@@ -506,6 +538,9 @@ const ISSUE_SECTIONS: Record<keyof typeof PLAN_ISSUE_KEYS, PlanSection | undefin
 	tankSwapRepeatOverlap: 'repeat',
 	negativeWalkIn: 'timing',
 	negativeStandsAt: 'timing',
+	negativeDistance: undefined,
+	enemyMoveAfterLifetime: undefined,
+	enemyMoveWhileDown: undefined,
 	hitChanceOutOfRange: 'damage',
 	negativeFear: 'effect',
 };
@@ -524,6 +559,7 @@ const FIELDS: { [K in PlanEventKind]: () => Array<PlanFieldConfig<PlanEvent<K>>>
 	bossHealth: bossHealthFields,
 	wave: waveFields,
 	move: moveFields,
+	enemyMove: enemyMoveFields,
 	amp: ampFields,
 	ability: abilityFields,
 };
