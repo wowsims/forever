@@ -37,7 +37,7 @@ func (unit *Unit) ExtraAttackProc(trigger *ProcTrigger, tagSpellID int32, count 
 			for range count {
 				spell := unit.AutoAttacks.MaybeReplaceMHSwing(sim, extraAttack)
 				// Make sure to check range, since Judgement can proc WF
-				if spell.InRange(target) && spell.reachesInMelee(sim, target) {
+				if spell.castReaches(sim, target) {
 					spell.Cast(sim, target)
 				}
 			}

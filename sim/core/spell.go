@@ -524,13 +524,8 @@ func (spell *Spell) castReaches(sim *Simulation, target *Unit) bool {
 		}
 		return spell.InRange(target) && (target.meleeReachAt(sim) == 0 || spell.enemyInOwnArea(sim))
 	}
-	return spell.InRange(target) && spell.reachesInMelee(sim, target)
-}
-
-// Whether the target is in reach of a spell whose range is melee range, as a plan's add walking in is not. A spell
-// with a longer range or none always reaches. The yards are InRange's to check.
-func (spell *Spell) reachesInMelee(sim *Simulation, target *Unit) bool {
-	return spell.MaxRange == 0 || spell.EffectiveMaxRange() > MaxMeleeRange || target.meleeReachAt(sim) == 0
+	// A spell whose range is melee range does not reach a plan's add walking in.
+	return spell.InRange(target) && (spell.MaxRange == 0 || spell.EffectiveMaxRange() > MaxMeleeRange || target.meleeReachAt(sim) == 0)
 }
 
 // The distance the range check allows: MaxRange after the range mods.
