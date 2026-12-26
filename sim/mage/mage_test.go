@@ -896,7 +896,6 @@ func mageSuite(talents string, apl string) core.CharacterSuiteConfig {
 			RangedWeaponTypes: []proto.RangedWeaponType{
 				proto.RangedWeaponType_RangedWeaponTypeWand,
 			},
-			EnchantBlacklist: []int32{2673, 3225, 3273},
 		},
 	}
 }
