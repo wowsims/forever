@@ -46,7 +46,7 @@ func runWalk(moves []*proto.PlanMove, extraRow *proto.APLListItem, below bool, c
 		filler := recordedSpellConfig(fillerSpellID, &run.fillerAt)
 		filler.Cast = CastConfig{DefaultCast: Cast{GCD: GCDDefault}, CD: Cooldown{Timer: char.NewTimer(), Duration: time.Minute}}
 		spells = append(spells, char.RegisterSpell(config), char.RegisterSpell(filler))
-		char.RegisterMovementCallback(func(sim *Simulation, _ float64, kind MovementUpdateType) {
+		char.RegisterMovementCallback(func(sim *Simulation, kind MovementUpdateType) {
 			switch kind {
 			case MovementStart:
 				run.walkFrom = sim.CurrentTime

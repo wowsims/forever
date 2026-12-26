@@ -347,26 +347,36 @@ func (action *APLActionMove) recheck(sim *Simulation) {
 	if action.entry != nil && action.entry.condition != nil && !action.entry.condition.GetBool(sim) {
 		action.walk = nil
 		if sim.Log != nil {
-			action.unit.Log(sim, "[DEBUG] Stopping at %.1f yards", action.unit.DistanceFromTarget)
+			action.unit.Log(sim, "[DEBUG] Stopping at %.1f yards", action.unit.targetYardsFrom(action.unit.at))
 		}
 		action.unit.StopMoving(sim)
 		return
 	}
-	if action.moveRange.GetFloat(sim) != action.walk.dest {
+	if !action.inPlace(sim, action.walk.dest) {
 		action.Execute(sim)
 	}
 }
+
+// A range below 0 is as close as the target itself.
+func (action *APLActionMove) yards(sim *Simulation) float64 {
+	return max(action.moveRange.GetFloat(sim), 0)
+}
+
+// Whether a unit on the spot has nowhere to walk.
+func (action *APLActionMove) inPlace(sim *Simulation, spot Spot) bool {
+	return spot.isAway(action.yards(sim), spotOf(action.unit.CurrentTarget))
+}
 func (action *APLActionMove) IsReady(sim *Simulation) bool {
 	isPrepull := sim.CurrentTime < 0
-	return !action.unit.Moving && (action.moveRange.GetFloat(sim) != action.unit.DistanceFromTarget || isPrepull) && action.unit.Hardcast.Expires < sim.CurrentTime && !action.unit.walkEndsChannel()
+	return !action.unit.Moving && (!action.inPlace(sim, action.unit.at) || isPrepull) && action.unit.Hardcast.Expires < sim.CurrentTime && !action.unit.walkEndsChannel()
 }
 func (action *APLActionMove) Execute(sim *Simulation) {
-	moveRange := action.moveRange.GetFloat(sim)
+	yards := action.yards(sim)
 	if sim.Log != nil {
-		action.unit.Log(sim, "[DEBUG] Moving to %.1f yards", moveRange)
+		action.unit.Log(sim, "[DEBUG] Moving to %.1f yards", yards)
 	}
 
-	action.unit.moveTo(moveRange, sim, true)
+	action.unit.moveTo(action.unit.CurrentTarget, yards, sim, true)
 	if action.recheckWhileMoving && action.unit.Moving {
 		action.walk = action.unit.movementAction
 	}

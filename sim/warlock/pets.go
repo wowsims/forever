@@ -335,9 +335,9 @@ func (pet *WarlockPet) OnEncounterStart(_ *core.Simulation) {
 // the mana for the cheapest one, or until the GCD and the cooldown of an ability it has the mana for end.
 func (pet *WarlockPet) ExecuteCustomRotation(sim *core.Simulation) {
 	// The demon appears beside the warlock and walks in to its reach before it acts.
-	if pet.DistanceFromTarget > pet.reach {
+	if pet.DistanceTo(pet.CurrentTarget) > pet.reach {
 		if !pet.Moving {
-			pet.MoveTo(pet.reach-1, sim)
+			pet.MoveTo(pet.CurrentTarget, pet.reach-1, sim)
 		}
 		return
 	}

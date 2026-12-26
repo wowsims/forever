@@ -272,7 +272,7 @@ func TestManualCastsCountTheMovesTheRotationStarts(t *testing.T) {
 	}
 
 	ct.fw.StopMoving(ct.sim)
-	ct.fw.MoveTo(5, ct.sim)
+	ct.fw.MoveTo(ct.fw.CurrentTarget, 5, ct.sim)
 	if got := metrics(); got.ManualCasts != 1 || got.Casts != 2 {
 		t.Errorf("a walk a spell starts: ManualCasts = %d, Casts = %d, want 1 and 2", got.ManualCasts, got.Casts)
 	}

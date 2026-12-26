@@ -201,5 +201,5 @@ func (spell *Spell) enemyInOwnArea(sim *Simulation) bool {
 // Leaves the spell's area where it is now, for the rest of the iteration or until it is laid again. An enemy with a
 // distance of its own keeps it from there too.
 func (spell *Spell) LayArea() {
-	spell.areaLaid, spell.areaLaidAt = true, spell.Unit.DistanceFromTarget
+	spell.areaLaid, spell.areaLaidAt = true, spell.Unit.DistanceTo(nil)
 }

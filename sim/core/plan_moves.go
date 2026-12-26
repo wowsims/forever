@@ -74,7 +74,7 @@ func (plan *encounterPlan) walkOrWait(sim *Simulation, move *planMove, playerInd
 	switch {
 	case player.Hardcast.Expires > sim.CurrentTime && !player.Hardcast.CanMove:
 		waitUntil, priority = player.Hardcast.Expires, ActionPriorityPrePull+1
-	case player.movementAction != nil && player.movementAction.speed != 0:
+	case player.movementAction != nil && player.movementAction.velocity != (Spot{}):
 		// Below the walk's own end at the same time, so the walk arrives and ends first.
 		waitUntil, priority = player.movementAction.NextActionAt, ActionPriorityLow
 	default:

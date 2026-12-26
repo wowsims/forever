@@ -85,7 +85,7 @@ func TestAreaHitsReachTheEnemiesInTheirRadius(t *testing.T) {
 			var spell *Spell
 			sim, fw, targets := hitAreaSim(tc.standsAt, func(char *Character) { spell = registerAreaHit(char, 910301, tc.area, tc.jumps) })
 			spell.finalize()
-			fw.DistanceFromTarget = tc.player
+			fw.StandAt(tc.player)
 			runLifecycleUntil(sim, time.Second)
 
 			spell.SkipCastAndApplyEffects(sim, targets[tc.castOn])
@@ -145,7 +145,7 @@ func TestGroundAreasStayWhereTheyWerePut(t *testing.T) {
 	}
 
 	laid.LayArea()
-	fw.MoveTo(20, sim)
+	fw.MoveTo(fw.CurrentTarget, 20, sim)
 	runLifecycleUntil(sim, 9*time.Second)
 	laid.SkipCastAndApplyEffects(sim, targets[0])
 	if hit := damagedBy(laid, targets); !slices.Equal(hit, []int{0}) {
@@ -163,7 +163,7 @@ func TestLaidAreaIsGoneInTheNextIteration(t *testing.T) {
 	laid.LayArea()
 	sim.Cleanup()
 	sim.Reset()
-	fw.DistanceFromTarget = 30
+	fw.StandAt(30)
 	laid.SkipCastAndApplyEffects(sim, targets[0])
 	if hit := damagedBy(laid, targets); !slices.Equal(hit, nil) {
 		t.Errorf("a caster 30 yd from both targets hits %v with an area laid last iteration, want none", hit)
@@ -177,9 +177,9 @@ func TestAreaLaidOnATargetStaysWhenTheCasterWalks(t *testing.T) {
 		burn = registerAreaHit(char, 910301, HitArea{Centre: HitAroundTarget, Radius: 5}, 0)
 	})
 	burn.finalize()
-	fw.DistanceFromTarget = 30
+	fw.StandAt(30)
 	burn.LayArea()
-	fw.DistanceFromTarget = 10
+	fw.StandAt(10)
 	burn.SkipCastAndApplyEffects(sim, targets[0])
 	if hit := damagedBy(burn, targets); !slices.Equal(hit, []int{0, 1}) {
 		t.Errorf("an area laid on the target at 30 yd, its caster now at 10 yd, hits %v, want the two targets at 30 yd", hit)
@@ -224,7 +224,8 @@ func TestCastAroundTheCasterNeedsAnyEnemyInItsArea(t *testing.T) {
 			})
 			spell.finalize()
 			fw.CurrentTarget = targets[0]
-			fw.DistanceFromTarget, fw.StartDistanceFromTarget = tc.player, tc.player
+			fw.StartDistanceFromTarget = tc.player
+			fw.StandAt(tc.player)
 
 			rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: aplItems(aplCast(spellID))})
 			if warned := len(rot.getStats().PriorityList[0].Validations) > 0; warned != tc.warned {
@@ -292,7 +293,7 @@ func TestMeleeAreaHitsFollowTheirRadiusAroundTheCaster(t *testing.T) {
 			var spell *Spell
 			sim, fw, targets := hitAreaSim([]float64{0, 4, 7, 9}, func(char *Character) { spell = registerMeleeAreaHit(char, tc.area) })
 			spell.finalize()
-			fw.DistanceFromTarget = tc.player
+			fw.StandAt(tc.player)
 			spell.SkipCastAndApplyEffects(sim, targets[1])
 			if hit := damagedBy(spell, targets); !slices.Equal(hit, tc.hit) {
 				t.Errorf("the player at %v yd and targets at 0, 4, 7 and 9: hits on %v, want %v", tc.player, hit, tc.hit)
@@ -466,7 +467,8 @@ func TestCastAroundTheCasterWaitsForAnAddWalkingIn(t *testing.T) {
 				spell.finalize()
 				targets := sim.Encounter.AllTargetUnits[:2]
 				runLifecycleUntil(sim, planAt(0.1)+after)
-				fw.CurrentTarget, fw.DistanceFromTarget = targets[1], tc.player
+				fw.CurrentTarget = targets[1]
+				fw.StandAt(tc.player)
 				castable := spell.CanCast(sim, targets[1])
 				if castable != (want != nil) {
 					t.Errorf("%s, %s after the add's spawn, defense type %v: castable %t, want %t", tc.name, after, defense, castable, want != nil)

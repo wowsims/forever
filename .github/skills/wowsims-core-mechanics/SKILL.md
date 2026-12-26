@@ -352,8 +352,10 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
 - **An enemy with a distance of its own keeps those yards from every player**, wherever the player walks (`standsAt` on
   the unit). `Target.stands_at` gives one to an encounter target or an add. An add at 0 takes its wave's `stands_at`. A
   target at 0 stands at the player's own distance.
-    - Read the yards to a target through `unit.DistanceTo(target)`. `DistanceFromTarget` is the unit's own distance,
-      which walks change: read it only to walk the unit or to place a pet. A pet keeps its own distance to any target.
+    - Read the yards to a target through `unit.DistanceTo(target)`. A pet keeps its own distance to any target.
+      `DistanceTo(nil)` is the unit's own distance, whatever distance its target keeps.
+    - Every unit stands on a `Spot`, which only `sim/core/movement.go` writes. Walk a unit with `MoveTo` or `MoveToOver`.
+      Put it somewhere at once with `StandAt` or `StandBeside`.
     - Past `MaxMeleeRange` the enemy is in melee reach (`InMeleeReach`) of pets alone, and it swings at no tank, a target
       dummy included. An area around the player still hits it within the radius, as Whirlwind does. A ranged spell with
       `SpellFlagMovesToTarget`, such as Charge, is out of range on it.

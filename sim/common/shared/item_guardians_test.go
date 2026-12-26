@@ -165,14 +165,14 @@ func TestNewGuardianOnUseRegistersNothingForAnUnmeasuredCreature(t *testing.T) {
 func TestNewGuardianOnUsePutsTheGuardiansUpBesideTheOwnerAndWalksThemIn(t *testing.T) {
 	sim, wearer := newServantSim(t, 993104, map[int32]GuardianCreature{servantCreature: servant})
 	wearer.AutoAttacks.CancelAutoSwing(sim)
-	wearer.DistanceFromTarget = 30
+	wearer.StandAt(30)
 	guardian := Guardians(&wearer.Character, spelldata.MustFind(servantSummon))[0]
 	target := wearer.CurrentTarget
 
 	start := sim.CurrentTime
 	onUseSpell(t, wearer, 993104).Cast(sim, target)
-	if guardian.DistanceFromTarget != 30 {
-		t.Fatalf("%s comes up %.1f yd from the target, want the owner's 30", guardian.Name, guardian.DistanceFromTarget)
+	if guardian.DistanceTo(guardian.CurrentTarget) != 30 {
+		t.Fatalf("%s comes up %.1f yd from the target, want the owner's 30", guardian.Name, guardian.DistanceTo(guardian.CurrentTarget))
 	}
 	if speed := guardian.GetMovementSpeed(); speed != 7 {
 		t.Errorf("%s walks at %.2f yd/s, want 7", guardian.Name, speed)
@@ -183,8 +183,8 @@ func TestNewGuardianOnUsePutsTheGuardiansUpBesideTheOwnerAndWalksThemIn(t *testi
 		t.Errorf("%s swung %d times before it reached melee range", guardian.Name, swings)
 	}
 	stepPast(t, sim, arrival+time.Second)
-	if guardian.DistanceFromTarget > core.MaxMeleeRange {
-		t.Errorf("%s stands %.1f yd from the target a second after it should have arrived", guardian.Name, guardian.DistanceFromTarget)
+	if guardian.DistanceTo(guardian.CurrentTarget) > core.MaxMeleeRange {
+		t.Errorf("%s stands %.1f yd from the target a second after it should have arrived", guardian.Name, guardian.DistanceTo(guardian.CurrentTarget))
 	}
 	if swings := guardian.AutoAttacks.MHAuto().SpellMetrics[target.UnitIndex].Casts; swings == 0 {
 		t.Errorf("%s has not swung a second after it reached melee range", guardian.Name)
@@ -198,12 +198,12 @@ func TestNewGuardianOnUsePutsAGuardianSummonedAtTheTargetInMeleeRange(t *testing
 	})
 	sim, wearer := newServantSim(t, 993105, map[int32]GuardianCreature{servantCreature: servant})
 	wearer.AutoAttacks.CancelAutoSwing(sim)
-	wearer.DistanceFromTarget = 30
+	wearer.StandAt(30)
 	guardian := Guardians(&wearer.Character, spelldata.MustFind(servantSummon))[0]
 
 	onUseSpell(t, wearer, 993105).Cast(sim, wearer.CurrentTarget)
-	if guardian.DistanceFromTarget > core.MaxMeleeRange {
-		t.Errorf("%s comes up %.1f yd from the target, want melee range", guardian.Name, guardian.DistanceFromTarget)
+	if guardian.DistanceTo(guardian.CurrentTarget) > core.MaxMeleeRange {
+		t.Errorf("%s comes up %.1f yd from the target, want melee range", guardian.Name, guardian.DistanceTo(guardian.CurrentTarget))
 	}
 }
 

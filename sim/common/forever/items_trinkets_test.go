@@ -449,7 +449,7 @@ func TestChainedEssenceOfEranikusPoisonsEnemiesThatComeIntoTheCloud(t *testing.T
 
 			stepTo(t, sim, use)
 			useTrinketAsEntryStates(t, sim, character, 10455, core.CooldownTypeDPS)
-			character.MoveTo(20, sim)
+			character.MoveTo(character.CurrentTarget, 20, sim)
 			stepTo(t, sim, tc.arrival-time.Millisecond)
 			if got, want := poison.Dot(enemy).IsActive(), tc.poisoned > 0 && tc.poisoned < tc.arrival; got != want {
 				t.Errorf("before it is in the cloud the enemy carries 1300240: %t, want %t", got, want)

@@ -36,9 +36,9 @@ func (druid *Druid) registerFeralChargeSpell() {
 				// Timed movement must not restore the position of an earlier walk.
 				druid.StopMoving(sim)
 				// TODO: Verify the modeled travel speed and landing delay in game.
-				travel := core.DurationFromSeconds(druid.DistanceFromTarget / 80)
+				travel := core.DurationFromSeconds(druid.DistanceTo(target) / 80)
 				druid.ExtendGCDUntil(sim, max(druid.NextGCDAt(), sim.CurrentTime+travel))
-				druid.DistanceFromTarget = 0
+				druid.StandAt(0)
 				druid.MoveDuration(travel, sim)
 				landingDelay := core.DurationFromSeconds(0.150 + sim.RandomFloat("Cat Charge")*0.6)
 				druid.AutoAttacks.CancelMeleeSwing(sim)
@@ -55,7 +55,7 @@ func (druid *Druid) registerFeralChargeSpell() {
 				return
 			}
 			chargeMovement.Activate(sim)
-			druid.MoveTo(core.MaxMeleeRange-1, sim) // Overshoot the discrete range updates to reach melee.
+			druid.MoveTo(target, core.MaxMeleeRange-1, sim) // Overshoot the discrete range updates to reach melee.
 			roots.Get(target).Activate(sim)
 		}
 		charge := druid.RegisterSpell(config)

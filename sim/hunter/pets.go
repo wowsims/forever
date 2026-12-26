@@ -268,12 +268,12 @@ func (hp *HunterPet) ExecuteCustomRotation(sim *core.Simulation) {
 	target := hp.CurrentTarget
 	// The pet starts beside the hunter and walks in to melee range, casting on the way what reaches
 	// from where it stands.
-	if hp.DistanceFromTarget > core.MaxMeleeRange {
+	if hp.DistanceTo(target) > core.MaxMeleeRange {
 		if !hp.castFirstReady(sim, target, hp.closers) {
 			hp.castFirstReady(sim, target, hp.abilities)
 		}
-		if !hp.Moving && hp.DistanceFromTarget > core.MaxMeleeRange {
-			hp.MoveTo(core.MaxMeleeRange-1, sim)
+		if !hp.Moving && hp.DistanceTo(target) > core.MaxMeleeRange {
+			hp.MoveTo(target, core.MaxMeleeRange-1, sim)
 		}
 		return
 	}
@@ -567,10 +567,10 @@ func (hp *HunterPet) registerCharge(rank *spelldata.Spell) *core.Spell {
 
 	config := hp.spellConfig(rank, spelldata.Flags(core.SpellFlagMovesToTarget))
 	run := core.MakeDashAura(&hp.Unit, "Charge - Run", config.ActionID, config.Cast.CD.Duration, nil)
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
 		buff.Activate(sim)
 		run.Activate(sim)
-		hp.MoveTo(core.MaxMeleeRange-1, sim)
+		hp.MoveTo(target, core.MaxMeleeRange-1, sim)
 	}
 	return hp.RegisterSpell(config)
 }

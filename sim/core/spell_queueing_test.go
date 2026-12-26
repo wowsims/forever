@@ -917,6 +917,6 @@ func TestMoveConditionTurningTrueDuringTheGcdStartsTheWalk(t *testing.T) {
 		t.Fatalf("the instant's GCD should still run at 0.95 s, the instant went off at %v", cb.nukeAt)
 	}
 	if !cb.fw.Moving {
-		t.Fatalf("at 0.95 s the walk whose condition turned true at 0.9 s should have started, under the GCD, at %.1f yd", cb.fw.DistanceFromTarget)
+		t.Fatalf("at 0.95 s the walk whose condition turned true at 0.9 s should have started, under the GCD, at %.1f yd", cb.fw.DistanceTo(cb.fw.CurrentTarget))
 	}
 }

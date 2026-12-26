@@ -121,7 +121,6 @@ func NewPet(config PetConfig) Pet {
 				petOwner:            &config.Owner.Unit,
 
 				StartDistanceFromTarget: distanceFromTarget,
-				DistanceFromTarget:      distanceFromTarget,
 			},
 			Name:       config.Name,
 			Party:      config.Owner.Party,
@@ -143,6 +142,7 @@ func NewPet(config PetConfig) Pet {
 		isGuardian:                       config.IsGuardian,
 	}
 
+	pet.standAtStart()
 	pet.GCD = pet.NewTimer()
 	pet.RotationTimer = pet.NewTimer()
 

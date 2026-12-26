@@ -27,7 +27,7 @@ func (warrior *Warrior) registerCharge() {
 		aura.Duration = spell.CD.Duration
 		aura.Activate(sim)
 		warrior.AddRage(sim, chargeRage, metrics)
-		warrior.MoveTo(spell.MinRange-3.5, sim) // movement aura is discretized in 1 yard intervals, so need to overshoot to guarantee melee range
+		warrior.MoveTo(target, spell.MinRange-3.5, sim) // movement aura is discretized in 1 yard intervals, so need to overshoot to guarantee melee range
 	}
 
 	warrior.RegisterSpell(config)

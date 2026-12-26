@@ -23,7 +23,7 @@ func TestMoveRecheckKeepsOneWalk(t *testing.T) {
 	})
 	fw.StartDistanceFromTarget = 27.4567
 	starts := 0
-	fw.RegisterMovementCallback(func(_ *Simulation, _ float64, kind MovementUpdateType) {
+	fw.RegisterMovementCallback(func(_ *Simulation, kind MovementUpdateType) {
 		if kind == MovementStart {
 			starts++
 		}
@@ -34,8 +34,8 @@ func TestMoveRecheckKeepsOneWalk(t *testing.T) {
 	ct := &channelTest{sim: sim, fw: fw, rot: fw.Rotation}
 	ct.runUntil(5 * time.Second)
 
-	if starts != 1 || fw.DistanceFromTarget != 3.3 {
-		t.Errorf("%d walks to %v yd, want one to 3.3", starts, fw.DistanceFromTarget)
+	if starts != 1 || fw.DistanceTo(fw.CurrentTarget) != 3.3 {
+		t.Errorf("%d walks to %v yd, want one to 3.3", starts, fw.DistanceTo(fw.CurrentTarget))
 	}
 }
 
@@ -97,25 +97,25 @@ func TestMoveRecheckWhileMoving(t *testing.T) {
 		if fw.Moving {
 			t.Fatalf("still walking at 3s")
 		}
-		if d := fw.DistanceFromTarget; d < speed*1 || d > speed*(1+reaction)+1e-6 {
+		if d := fw.DistanceTo(fw.CurrentTarget); d < speed*1 || d > speed*(1+reaction)+1e-6 {
 			t.Errorf("stopped at %.3f yd, want %.3f to %.3f yd", d, speed, speed*(1+reaction))
 		}
 	})
 
 	t.Run("walks on without the re-check", func(t *testing.T) {
 		fw := run(t, firstSecond, constValue("20"), false, 3*time.Second)
-		if d := fw.DistanceFromTarget; math.Abs(d-20) > 1e-6 {
+		if d := fw.DistanceTo(fw.CurrentTarget); math.Abs(d-20) > 1e-6 {
 			t.Errorf("ended at %.3f yd, want 20 yd", d)
 		}
 	})
 
 	t.Run("turns to the range when it changes", func(t *testing.T) {
 		fw := run(t, nil, shrinking, true, 2*time.Second)
-		if d := fw.DistanceFromTarget; math.Abs(d-3) > 1e-6 {
+		if d := fw.DistanceTo(fw.CurrentTarget); math.Abs(d-3) > 1e-6 {
 			t.Errorf("at %.3f yd at 2s, want 3 yd", d)
 		}
 		without := run(t, nil, shrinking, false, 2*time.Second)
-		if d := without.DistanceFromTarget; d < 10 {
+		if d := without.DistanceTo(without.CurrentTarget); d < 10 {
 			t.Errorf("without the re-check, at %.3f yd at 2s, want it still on the way out to 20 yd", d)
 		}
 	})
@@ -127,14 +127,14 @@ func TestMoveRecheckWhileMoving(t *testing.T) {
 		}
 		// 150ms of the first second at twice the speed.
 		speed, reaction := fw.GetMovementSpeed(), fw.ReactionTime.Seconds()
-		if d := fw.DistanceFromTarget; d < speed*1.15-1e-6 || d > speed*(1.15+reaction)+1e-6 {
+		if d := fw.DistanceTo(fw.CurrentTarget); d < speed*1.15-1e-6 || d > speed*(1.15+reaction)+1e-6 {
 			t.Errorf("stopped at %.3f yd, want %.3f to %.3f yd", d, speed*1.15, speed*(1.15+reaction))
 		}
 	})
 
 	t.Run("turns to the range when it changes after a speed change", func(t *testing.T) {
 		fw := run(t, nil, shrinking, true, 2*time.Second, 2)
-		if d := fw.DistanceFromTarget; math.Abs(d-3) > 1e-6 {
+		if d := fw.DistanceTo(fw.CurrentTarget); math.Abs(d-3) > 1e-6 {
 			t.Errorf("at %.3f yd at 2s, want 3 yd", d)
 		}
 	})
@@ -177,13 +177,13 @@ func TestWalksLogWhereTheUnitIs(t *testing.T) {
 		}
 	}
 
-	start, speed := fw.DistanceFromTarget, fw.GetMovementSpeed()
-	fw.MoveTo(start+20, sim)
+	start, speed := fw.DistanceTo(fw.CurrentTarget), fw.GetMovementSpeed()
+	fw.MoveTo(fw.CurrentTarget, start+20, sim)
 	walked(start, start+20, DurationFromSeconds(20/speed))
 	ct.runUntil(sim.CurrentTime + 4*time.Second)
 	stopped(start + 20)
 
-	fw.MoveTo(start, sim)
+	fw.MoveTo(fw.CurrentTarget, start, sim)
 	ct.runUntil(sim.CurrentTime + time.Second)
 	fw.MultiplyMovementSpeed(sim, 2)
 	walked(start+20-speed, start, DurationFromSeconds((20-speed)/(2*speed)))
@@ -220,7 +220,7 @@ func TestSpellInRange(t *testing.T) {
 		{35, 1, false},
 		{35, 1.2, true},
 	} {
-		fw.DistanceFromTarget = tc.distance
+		fw.StandAt(tc.distance)
 		shot.RangeMultiplier = tc.rangeMultiplier
 		if got := inRange.GetBool(sim); got != tc.want {
 			t.Errorf("at %v yd with range x%v: in range %v, want %v", tc.distance, tc.rangeMultiplier, got, tc.want)

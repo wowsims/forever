@@ -24,7 +24,7 @@ func TestMissileDamageLandsAfterItsTravelTime(t *testing.T) {
 
 	boomerang := onUseSpell(t, caster, itemID)
 	metrics := &boomerang.SpellMetrics[target.UnitIndex]
-	caster.DistanceFromTarget = 20
+	caster.StandAt(20)
 	start := sim.CurrentTime
 	if !boomerang.Cast(sim, target) {
 		t.Fatalf("the boomerang could not be used from 20 yards")
@@ -53,7 +53,7 @@ func TestDamageWithoutAMissileSpeedLandsAtCast(t *testing.T) {
 	sim, caster := newOnUseSim(t, NewSpellDataDamageOnUse, map[int32]*proto.ItemEffect{itemID: testOnUse(7712, 60000, 0, 0)})
 	target := sim.Encounter.ActiveTargetUnits[0]
 
-	caster.DistanceFromTarget = 20
+	caster.StandAt(20)
 	fireStrike := onUseSpell(t, caster, itemID)
 	if !fireStrike.Cast(sim, target) {
 		t.Fatalf("Fire Strike could not be used from 20 yards")
@@ -74,7 +74,7 @@ func TestAreaMissileDamageLandsOnEveryTargetAfterItsTravelTime(t *testing.T) {
 	targets := sim.Encounter.ActiveTargetUnits
 
 	blaze := onUseSpell(t, caster, itemID)
-	caster.DistanceFromTarget = 20
+	caster.StandAt(20)
 	start := sim.CurrentTime
 	if !blaze.Cast(sim, targets[0]) {
 		t.Fatalf("Fiery Blaze could not be used from 20 yards")
@@ -114,7 +114,7 @@ func TestMissileDotAppliesOnArrival(t *testing.T) {
 	target := sim.Encounter.ActiveTargetUnits[0]
 
 	lasso := onUseSpell(t, caster, itemID)
-	caster.DistanceFromTarget = 20
+	caster.StandAt(20)
 	start := sim.CurrentTime
 	if !lasso.Cast(sim, target) {
 		t.Fatalf("the lasso could not be used from 20 yards")

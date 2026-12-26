@@ -131,12 +131,12 @@ func TestPlanMoveWaitsForAWalkToAnotherRange(t *testing.T) {
 	request := planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{}, Seconds: 1})
 	request.Raid.Parties[0].Players[0].DistanceFromTarget = 25
 	sim, fw := setupPlanSim(request, nil)
-	fw.MoveTo(0, sim)
+	fw.MoveTo(fw.CurrentTarget, 0, sim)
 	arrival := DurationFromSeconds(25 / fw.GetMovementSpeed())
 
 	runLifecycleUntil(sim, arrival+900*time.Millisecond)
-	if fw.DistanceFromTarget != 0 {
-		t.Errorf("after the walk in: expected the player at 0 yards, got %.2f", fw.DistanceFromTarget)
+	if fw.DistanceTo(fw.CurrentTarget) != 0 {
+		t.Errorf("after the walk in: expected the player at 0 yards, got %.2f", fw.DistanceTo(fw.CurrentTarget))
 	}
 	if !fw.Moving {
 		t.Error("just before the move's 1s from the arrival: expected the player still walking")

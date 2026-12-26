@@ -1005,8 +1005,8 @@ func TestPlanFarAddKeepsItsDistanceWhileThePlayerMoves(t *testing.T) {
 		{"in melee", 0, true},
 		{"after the walk out", 20, false},
 	} {
-		if tc.yards != fw.DistanceFromTarget {
-			fw.MoveTo(tc.yards, sim)
+		if tc.yards != fw.DistanceTo(nil) {
+			fw.MoveTo(fw.CurrentTarget, tc.yards, sim)
 			runLifecycleUntil(sim, sim.CurrentTime+4*time.Second)
 		}
 		for _, target := range []*Unit{boss, close} {
@@ -1369,8 +1369,8 @@ func TestTargetGivenADistanceKeepsItWhileThePlayerMoves(t *testing.T) {
 	boss, second := sim.Encounter.AllTargets[0], sim.Encounter.AllTargets[1]
 
 	for _, yards := range []float64{0, 20} {
-		if yards != fw.DistanceFromTarget {
-			fw.MoveTo(yards, sim)
+		if yards != fw.DistanceTo(nil) {
+			fw.MoveTo(fw.CurrentTarget, yards, sim)
 		}
 		runLifecycleUntil(sim, sim.CurrentTime+5*time.Second)
 		if toBoss, toSecond := fw.DistanceTo(&boss.Unit), fw.DistanceTo(&second.Unit); toBoss != 30 || toSecond != yards {

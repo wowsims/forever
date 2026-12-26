@@ -380,7 +380,7 @@ func init() {
 				stopGathering(sim)
 			},
 		}))
-		character.RegisterMovementCallback(func(sim *core.Simulation, _ float64, kind core.MovementUpdateType) {
+		character.RegisterMovementCallback(func(sim *core.Simulation, kind core.MovementUpdateType) {
 			switch kind {
 			case core.MovementStart:
 				stopGathering(sim)

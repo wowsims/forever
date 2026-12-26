@@ -58,7 +58,7 @@ func TestReviewProwlAndFeralSwiftnessSpeed(t *testing.T) {
 func TestReviewCatChargeBreaksProwlWithoutDebuff(t *testing.T) {
 	sim, cat := newCat(t, "0000000000000000-00000000100000000000-0000000000000000", nil)
 	reviewProwl(t, sim, cat)
-	cat.DistanceFromTarget = 10
+	cat.StandAt(10)
 	if !cat.FeralCharge.Cast(sim, cat.CurrentTarget) {
 		t.Fatal("Cat Charge failed")
 	}

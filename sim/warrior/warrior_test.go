@@ -2258,7 +2258,7 @@ func warriorNearAnAdd(t *testing.T, bossYards, addYards float64) (sim *core.Simu
 	stepPastBatch(t, sim)
 	war = sim.Raid.Parties[0].Players[0].(*dps.DpsWarrior)
 	war.AutoAttacks.CancelAutoSwing(sim)
-	war.DistanceFromTarget = bossYards
+	war.StandAt(bossYards)
 	return sim, war, sim.Encounter.AllTargetUnits[0], sim.Encounter.AllTargetUnits[1]
 }
 

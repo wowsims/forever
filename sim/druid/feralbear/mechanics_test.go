@@ -329,14 +329,14 @@ func TestMaulReplacesTheNextSwing(t *testing.T) {
 
 func TestFeralChargeCastsOutsideMelee(t *testing.T) {
 	sim, bear := newBearWithTalents(t, "0000000000000000-00000000100000000000-0000000000000000")
-	bear.DistanceFromTarget = 10
+	bear.StandAt(10)
 	if !bear.FeralCharge.Cast(sim, bear.CurrentTarget) {
 		t.Fatal("feral charge did not cast at 10 yards")
 	}
 	if bear.FeralCharge.CD.Timer != nil {
 		bear.FeralCharge.CD.Reset()
 	}
-	bear.DistanceFromTarget = 0
+	bear.StandAt(0)
 	if bear.FeralCharge.CanCast(sim, bear.CurrentTarget) {
 		t.Error("feral charge could be cast in melee")
 	}
@@ -563,7 +563,7 @@ func TestSwipeGainsThreePercentOfAttackPower(t *testing.T) {
 // 20 yd away, at the bear's own distance.
 func TestSwipeReachesPastMeleeReach(t *testing.T) {
 	sim, bear := newBearAgainstTargetsAt(t, "", 0, 9, 3, 8)
-	bear.DistanceFromTarget = 20
+	bear.StandAt(20)
 	targets := sim.Encounter.AllTargetUnits
 	for range 20 {
 		bear.Swipe.SkipCastAndApplyEffects(sim, targets[2])
@@ -789,7 +789,7 @@ func TestBearChargeMovement(t *testing.T) {
 				if bear.NextGCDAt() != gcd {
 					t.Fatal("Bear Charge triggered the global cooldown")
 				}
-				if !bear.Moving || bear.DistanceFromTarget != distance || bear.GetMovementSpeed() != speed*3 {
+				if !bear.Moving || bear.DistanceTo(bear.CurrentTarget) != distance || bear.GetMovementSpeed() != speed*3 {
 					t.Fatal("Charge did not begin accelerated movement from the starting distance")
 				}
 				if bear.AutoAttacks.MHAuto().SpellMetrics[bear.CurrentTarget.UnitIndex].Casts != 0 {
@@ -800,7 +800,7 @@ func TestBearChargeMovement(t *testing.T) {
 						t.Fatal("simulation ended during Charge")
 					}
 				}
-				if bear.DistanceFromTarget != core.MaxMeleeRange-1 || math.Abs(bear.GetMovementSpeed()-speed) > 1e-9 {
+				if bear.DistanceTo(bear.CurrentTarget) != core.MaxMeleeRange-1 || math.Abs(bear.GetMovementSpeed()-speed) > 1e-9 {
 					t.Fatal("Charge did not finish in melee and restore movement speed")
 				}
 				if sim.CurrentTime <= 0 || sim.CurrentTime > time.Second+time.Millisecond {
@@ -848,7 +848,7 @@ func TestBearChargeRequiresRangeRageAndTalent(t *testing.T) {
 			if bear.FeralCharge.Cast(sim, bear.CurrentTarget) {
 				t.Fatal("Charge cast without meeting its requirements")
 			}
-			if bear.Moving || bear.DistanceFromTarget != tc.distance || bear.GetMovementSpeed() != speed || bear.CurrentRage() != tc.rage {
+			if bear.Moving || bear.DistanceTo(bear.CurrentTarget) != tc.distance || bear.GetMovementSpeed() != speed || bear.CurrentRage() != tc.rage {
 				t.Fatal("Failed Charge changed movement or rage")
 			}
 		})

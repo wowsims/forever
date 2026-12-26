@@ -71,7 +71,7 @@ func newCastResultTest(t *testing.T, register func(crt *castResultTest, char *Ch
 	crt.silent.finalize()
 	crt.heal.finalize()
 	crt.start()
-	crt.fw.DistanceFromTarget = 20
+	crt.fw.StandAt(20)
 	if crt.missile.TravelTime() != time.Second {
 		t.Fatalf("missile travel time %v, want %v", crt.missile.TravelTime(), time.Second)
 	}

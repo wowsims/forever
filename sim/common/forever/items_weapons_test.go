@@ -2281,7 +2281,7 @@ func TestClaymoreOfTwoMoonsWaxesOrWanesOnEachProc(t *testing.T) {
 
 	// Away from the target, a cast deals nothing until its flight ends. The first step lands the
 	// casts still in flight from the hits above.
-	character.DistanceFromTarget = 20
+	character.StandAt(20)
 	stepTo(t, sim, sim.CurrentTime+wax.TravelTime())
 	landed := wax.SpellMetrics[enemy.UnitIndex].TotalDamage
 	for range 20 {
@@ -3116,7 +3116,7 @@ func checkPenanceRolls(t *testing.T, sim *core.Simulation, wearer *priest.Priest
 	if heal == nil || bolt == nil || harm == nil {
 		t.Fatal("the priest knows no Penance")
 	}
-	wearer.DistanceFromTarget = 20
+	wearer.StandAt(20)
 	flight, period, count := bolt.TravelTime(), heal.Hot(ally).BaseTickLength, 1+heal.Hot(ally).BaseTickCount
 	if flight <= core.SpellBatchWindow || flight >= period-core.SpellBatchWindow {
 		t.Fatalf("a bolt flies %v and the next leaves %v after it, want a landing between two launches", flight, period)

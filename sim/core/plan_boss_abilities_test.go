@@ -791,10 +791,10 @@ func TestPlanAvoidableDamageHitsOnceTheMovesWalkIsCutShort(t *testing.T) {
 	}{
 		{"nothing", nil, 0, nil, 0, 5},
 		{"a leap, as Blink's", nil, 11500 * time.Millisecond, func(sim *Simulation, fw *FakeFearWarrior) {
-			fw.MoveToOver(5, 500*time.Millisecond, sim)
+			fw.MoveToOver(fw.CurrentTarget, 5, 500*time.Millisecond, sim)
 		}, 0, 1},
 		{"a run to the target, as Intercept's", nil, 11500 * time.Millisecond, func(sim *Simulation, fw *FakeFearWarrior) {
-			fw.MoveTo(0, sim)
+			fw.MoveTo(fw.CurrentTarget, 0, sim)
 		}, 0, 1},
 		{"a stop", nil, 11500 * time.Millisecond, func(sim *Simulation, fw *FakeFearWarrior) { fw.StopMoving(sim) }, 0, 1},
 		{"a speed change", nil, 11500 * time.Millisecond, func(sim *Simulation, fw *FakeFearWarrior) {

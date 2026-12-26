@@ -633,7 +633,7 @@ func TestCausticSmogPotionPoisonsEveryEnemyInTheCloud(t *testing.T) {
 		}
 		targets := sim.Encounter.ActiveTargetUnits
 
-		drinker.DistanceFromTarget = distance
+		drinker.StandAt(distance)
 		start := sim.CurrentTime
 		if !caustic.Cast(sim, targets[0]) {
 			t.Fatalf("at %v yd: the potion could not be used", distance)
@@ -725,7 +725,7 @@ func TestCausticSmogPotionPoisonsEnemiesThatComeIntoTheCloud(t *testing.T) {
 				t.Fatal("the potion could not be used")
 			}
 			stepPast(t, sim, lands+time.Millisecond)
-			drinker.MoveTo(20, sim)
+			drinker.MoveTo(drinker.CurrentTarget, 20, sim)
 			stepPast(t, sim, back-time.Millisecond)
 			if poison.Dot(enemy).IsActive() {
 				t.Error("the enemy is poisoned before it is in the cloud")
@@ -766,11 +766,11 @@ func TestDragonfirePotionBurnsEveryEnemyInItsCone(t *testing.T) {
 		dragonfire := consumableSpell(t, drinker, dragonfireID)
 		targets := sim.Encounter.ActiveTargetUnits
 
-		drinker.DistanceFromTarget = float64(direct.RadiusMax) + 1
+		drinker.StandAt(float64(direct.RadiusMax) + 1)
 		if dragonfire.CanCast(sim, targets[0]) {
-			t.Errorf("the potion can be used from %v yd, past its cone's %v", drinker.DistanceFromTarget, direct.RadiusMax)
+			t.Errorf("the potion can be used from %v yd, past its cone's %v", drinker.DistanceTo(drinker.CurrentTarget), direct.RadiusMax)
 		}
-		drinker.DistanceFromTarget = distance
+		drinker.StandAt(distance)
 		if !dragonfire.CanCast(sim, targets[0]) {
 			t.Fatalf("the potion cannot be used from %v yd, within its cone's %v", distance, direct.RadiusMax)
 		}
@@ -840,12 +840,12 @@ func TestOilOfImmolationBurnsEveryEnemyAroundItsUser(t *testing.T) {
 	}
 
 	radius := float64(spelldata.MustFind(periodic.TriggerID).DamageEffect().RadiusMax)
-	user.DistanceFromTarget = radius + 1
+	user.StandAt(radius + 1)
 	if oil.CanCast(sim, targets[0]) {
 		t.Errorf("the oil can be used from %v yd, past the %v yd its ticks reach, although %d states %v yd",
-			user.DistanceFromTarget, radius, row.ID, row.MaxRange)
+			user.DistanceTo(user.CurrentTarget), radius, row.ID, row.MaxRange)
 	}
-	user.DistanceFromTarget = radius
+	user.StandAt(radius)
 	if !oil.CanCast(sim, targets[0]) {
 		t.Fatalf("the oil cannot be used from %v yd, within the %v yd its ticks reach", radius, radius)
 	}
@@ -884,10 +884,10 @@ func TestOilOfImmolationBurnsEveryEnemyAroundItsUser(t *testing.T) {
 	if !oil.Cast(sim, targets[0]) {
 		t.Fatalf("the oil could not be used again")
 	}
-	user.DistanceFromTarget = radius + 1
+	user.StandAt(radius + 1)
 	stepPast(t, sim, again+row.Duration()+time.Millisecond)
 	if hits := damage.SpellMetrics[targets[0].UnitIndex].Hits; hits != int32(ticks) {
-		t.Errorf("the oil ticked %d times on a target the user stepped %v yd away from, want none", hits-int32(ticks), user.DistanceFromTarget)
+		t.Errorf("the oil ticked %d times on a target the user stepped %v yd away from, want none", hits-int32(ticks), user.DistanceTo(user.CurrentTarget))
 	}
 }
 

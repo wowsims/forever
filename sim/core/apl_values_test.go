@@ -770,7 +770,7 @@ func TestValueAutoAttacks(t *testing.T) {
 
 func TestValueUnitDistanceAndMoving(t *testing.T) {
 	sim := &Simulation{}
-	rot := &APLRotation{unit: &Unit{DistanceFromTarget: 12.5, CurrentTarget: &Unit{Moving: true}}}
+	rot := &APLRotation{unit: &Unit{at: Spot{X: 12.5}, CurrentTarget: &Unit{Moving: true}}}
 	targetRef := &proto.UnitReference{Type: proto.UnitReference_CurrentTarget}
 
 	if got := rot.newValueUnitDistance(&proto.APLValueUnitDistance{}, nil).GetFloat(sim); got != 12.5 {
@@ -1057,7 +1057,7 @@ func TestValueSpellCastState(t *testing.T) {
 		t.Errorf("Travel Time without a missile = %s, want 0s", travel.GetDuration(sim))
 	}
 	rend.MissileSpeed = 20
-	fw.DistanceFromTarget = 40
+	fw.StandAt(40)
 	if travel.GetDuration(sim) != 2*time.Second {
 		t.Errorf("Travel Time at 20 speed over 40 yards = %s, want 2s", travel.GetDuration(sim))
 	}
@@ -2192,7 +2192,7 @@ func TestNumberOfTargetsCountsTheEnemiesNearTheTargetOrThePlayer(t *testing.T) {
 		{[]float64{0, 5, 30, 38, 39}, 20, 2, 3},
 	} {
 		sim, fw, targets := hitAreaSim(tc.standsAt, nil)
-		fw.DistanceFromTarget = tc.player
+		fw.StandAt(tc.player)
 		fw.CurrentTarget = targets[tc.target]
 		rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL})
 		value := rot.newAPLValue(&proto.APLValue{Value: &proto.APLValue_NumberTargets{NumberTargets: &proto.APLValueNumberTargets{}}})

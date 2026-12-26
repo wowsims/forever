@@ -415,14 +415,14 @@ func TestStriderKickSpeedRunsOutMidWalk(t *testing.T) {
 	start := sim.CurrentTime + 2500*time.Millisecond
 	stepTo(start)
 	const ranged = 15.5
-	hunter.MoveTo(ranged, sim)
+	hunter.MoveTo(hunter.CurrentTarget, ranged, sim)
 	for i := 0; hunter.Moving && i < 1000; i++ {
 		sim.Step()
 	}
 	fast := 0.5 * 7 * (1 + striderKickRank.EffectN(3).Percent())
 	want := start + 500*time.Millisecond + time.Duration((ranged-core.MaxMeleeRange-fast)/7*float64(time.Second))
-	if math.Abs(hunter.DistanceFromTarget-ranged) > 1e-6 {
-		t.Errorf("the walk out ended at %v yd, want %v", hunter.DistanceFromTarget, ranged)
+	if math.Abs(hunter.DistanceTo(hunter.CurrentTarget)-ranged) > 1e-6 {
+		t.Errorf("the walk out ended at %v yd, want %v", hunter.DistanceTo(hunter.CurrentTarget), ranged)
 	}
 	if got := sim.CurrentTime; (got - want).Abs() > 20*time.Millisecond {
 		t.Errorf("the walk out ended at %v, want about %v", got, want)
@@ -559,12 +559,12 @@ func TestAutoShotWaitsAReactionWhenTheWalkEndsOnTheMinimumRange(t *testing.T) {
 	// Into the deadzone past melee range, where no melee swing restarts the shot, before the next
 	// shot, then out to the minimum range, arriving after it came due.
 	deadzone := core.MaxMeleeRange + 1
-	hunter.MoveTo(deadzone, sim)
+	hunter.MoveTo(hunter.CurrentTarget, deadzone, sim)
 	for i := 0; hunter.Moving && i < 10000; i++ {
 		sim.Step()
 	}
 	due := hunter.AutoAttacks.NextRangedAttackAt()
-	hunter.MoveTo(core.MinRangedRange, sim)
+	hunter.MoveTo(hunter.CurrentTarget, core.MinRangedRange, sim)
 	walkEnd := sim.CurrentTime + time.Duration((core.MinRangedRange-deadzone)/hunter.GetMovementSpeed()*float64(time.Second))
 	if walkEnd <= due {
 		t.Fatalf("the walk out ends at %v, before the shot comes due at %v", walkEnd, due)
@@ -1163,7 +1163,7 @@ func TestExplosiveTrapStaysWhereItWasPlaced(t *testing.T) {
 	if !hunter.GetSpell(core.ActionID{SpellID: explosiveTrapRank.ID}).Cast(sim, targets[0]) {
 		t.Fatal("Explosive Trap could not be placed")
 	}
-	hunter.MoveTo(25, sim)
+	hunter.MoveTo(hunter.CurrentTarget, 25, sim)
 	burn := hunter.GetSpell(core.ActionID{SpellID: explosiveTrapRank.ID, Tag: 1})
 	stepFor(sim, 9*time.Second)
 	for i, want := range []bool{true, true, false} {
@@ -1193,7 +1193,7 @@ func TestPetMeleeAreasCountTheEnemiesBesideTheirTarget(t *testing.T) {
 	} {
 		sim, hunter, targets := hunterAgainst(tc.pet, tc.standsAt...)
 		pet := hunter.Pet
-		pet.DistanceFromTarget = core.MaxMeleeRange - 1
+		pet.StandAt(core.MaxMeleeRange - 1)
 		ability := pet.GetSpell(core.ActionID{SpellID: tc.rank.ID})
 		if got := ability.CanCast(sim, targets[0]); got != tc.castable {
 			t.Errorf("%s with the other enemies at %v yd: castable %t, want %t", tc.rank.Name, tc.standsAt, got, tc.castable)

@@ -15,11 +15,11 @@ func TestWalksSplitByHandFromSpellCaused(t *testing.T) {
 
 	owner.MoveDurationByHand(time.Second, sim)
 	owner.StopMoving(sim)
-	owner.MoveTo(owner.DistanceFromTarget+5, sim)
+	owner.MoveTo(owner.CurrentTarget, owner.DistanceTo(owner.CurrentTarget)+5, sim)
 	owner.StopMoving(sim)
 	pet.MoveDurationByHand(time.Second, sim)
 	pet.StopMoving(sim)
-	pet.MoveTo(pet.DistanceFromTarget+5, sim)
+	pet.MoveTo(pet.CurrentTarget, pet.DistanceTo(pet.CurrentTarget)+5, sim)
 	pet.StopMoving(sim)
 
 	sim.Cleanup()

@@ -39,7 +39,7 @@ func (warrior *Warrior) registerIntercept() {
 		interceptTarget = target
 		aura.Duration = spell.CD.Duration
 		aura.Activate(sim)
-		warrior.MoveTo(chargeMinRange-3.5, sim) // movement aura is discretized in 1 yard intervals, so need to overshoot to guarantee melee range
+		warrior.MoveTo(target, chargeMinRange-3.5, sim) // movement aura is discretized in 1 yard intervals, so need to overshoot to guarantee melee range
 	}
 
 	warrior.RegisterSpell(config)

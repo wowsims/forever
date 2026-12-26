@@ -1231,7 +1231,7 @@ func TestCatChargeRunIn(t *testing.T) {
 			sim.Cleanup()
 			sim.Reset()
 		}
-		cat.DistanceFromTarget = 25
+		cat.StandAt(25)
 		energy := cat.CurrentEnergy()
 		cat.ClearcastingAura.Activate(sim)
 		if !cat.FeralCharge.Cast(sim, cat.CurrentTarget) {
@@ -1255,8 +1255,8 @@ func TestCatChargeRunIn(t *testing.T) {
 				break
 			}
 		}
-		if cat.DistanceFromTarget != 0 || cat.Moving {
-			t.Errorf("landing: distance=%v moving=%t", cat.DistanceFromTarget, cat.Moving)
+		if cat.DistanceTo(cat.CurrentTarget) != 0 || cat.Moving {
+			t.Errorf("landing: distance=%v moving=%t", cat.DistanceTo(cat.CurrentTarget), cat.Moving)
 		}
 		for cat.AutoAttacks.MHAuto().SpellMetrics[cat.CurrentTarget.UnitIndex].Casts == 0 {
 			if sim.Step() {
@@ -1271,8 +1271,8 @@ func TestCatChargeRunIn(t *testing.T) {
 	}
 	sim.Cleanup()
 	sim.Reset()
-	cat.DistanceFromTarget = 25
-	cat.MoveTo(5, sim)
+	cat.StandAt(25)
+	cat.MoveTo(cat.CurrentTarget, 5, sim)
 	sim.AddPendingAction(&core.PendingAction{NextActionAt: 100 * time.Millisecond, OnAction: func(*core.Simulation) {}})
 	for sim.CurrentTime < 100*time.Millisecond {
 		if sim.Step() {
@@ -1287,14 +1287,14 @@ func TestCatChargeRunIn(t *testing.T) {
 			t.Fatal("simulation ended during Charge")
 		}
 	}
-	if cat.DistanceFromTarget != 0 {
-		t.Fatalf("Charge left the running Cat at %g yards", cat.DistanceFromTarget)
+	if cat.DistanceTo(cat.CurrentTarget) != 0 {
+		t.Fatalf("Charge left the running Cat at %g yards", cat.DistanceTo(cat.CurrentTarget))
 	}
 }
 
 func TestProwlSpeedChangePreservesMovementDestination(t *testing.T) {
 	sim, cat := newCat(t, "0000000000000000-00200000000000000000-0000000000000000", nil)
-	cat.DistanceFromTarget = 25
+	cat.StandAt(25)
 	sim.CurrentTime = -time.Second
 	if !cat.Prowl.Cast(sim, cat.CurrentTarget) {
 		t.Fatal("Prowl did not cast")
@@ -1306,7 +1306,7 @@ func TestProwlSpeedChangePreservesMovementDestination(t *testing.T) {
 	if !cat.ProwlAura.IsActive() || !cat.CatFormAura.IsActive() {
 		t.Fatal("Dash removed Prowl or Cat Form")
 	}
-	cat.MoveTo(4, sim)
+	cat.MoveTo(cat.CurrentTarget, 4, sim)
 	for sim.CurrentTime < time.Second {
 		if sim.Step() {
 			t.Fatal("simulation ended before Prowl expired")
@@ -1318,7 +1318,7 @@ func TestProwlSpeedChangePreservesMovementDestination(t *testing.T) {
 			t.Fatal("simulation ended before arrival")
 		}
 	}
-	if math.Abs(cat.DistanceFromTarget-4) > 1e-6 {
-		t.Fatalf("arrived at %g yards, want 4", cat.DistanceFromTarget)
+	if math.Abs(cat.DistanceTo(cat.CurrentTarget)-4) > 1e-6 {
+		t.Fatalf("arrived at %g yards, want 4", cat.DistanceTo(cat.CurrentTarget))
 	}
 }
