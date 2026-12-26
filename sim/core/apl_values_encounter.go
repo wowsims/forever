@@ -88,14 +88,19 @@ func (value *APLValueNumberTargets) Type() proto.APLValueType {
 }
 
 // Once an enemy has a distance of its own, only the unit's target and those at the unit's own distance or within melee
-// range of it count. An add still walking in counts by the same rule.
+// range of it count. An add walking in counts from its arrival, as an area on the unit's target takes it in. With such an
+// add as the target, the ones walking in with it count.
 func (value *APLValueNumberTargets) GetInt(sim *Simulation) int32 {
-	if !sim.Encounter.distancesStated {
+	if !sim.Encounter.distancesStated && sim.Encounter.plan == nil {
 		return sim.ActiveTargetCount()
 	}
 	count := int32(0)
 	for _, target := range sim.Encounter.ActiveTargetUnits {
-		if yards := value.unit.DistanceTo(target); target == value.unit.CurrentTarget || yards == value.unit.DistanceFromTarget || yards <= MaxMeleeRange {
+		if !target.arrivesWith(sim, value.unit.CurrentTarget) {
+			continue
+		}
+		yards := value.unit.DistanceTo(target)
+		if !sim.Encounter.distancesStated || target == value.unit.CurrentTarget || yards == value.unit.DistanceFromTarget || yards <= MaxMeleeRange {
 			count++
 		}
 	}

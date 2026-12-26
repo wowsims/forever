@@ -187,13 +187,16 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       Blade Flurry) reaches 5 yd.
     - While no target of the encounter has a distance of its own, all of them stand in one spot and every area reaches
       every one, from any distance.
+    - A plan's add walking in is outside every area and chain, and the AoE cap, a split, `MaxTargets` and the jumps leave
+      it out. An area or chain centred on it hits it and the adds of its spawn walking in with it, and no other enemy. A
+      melee hit skips it there too. An area around the caster never holds it. A ground effect hits it from its arrival on.
     - `SPELLMOD_RADIUS` widens it, for a talent or set parsed with `ParseStatic` or `ParseEffects`: Arctic Reach, Holy
       Reach, Booming Voice, Netherwind Regalia. The mods are `SpellMod_Radius_Flat` and `SpellMod_Radius_Pct`. They skip
       a radius of 0, which reaches every enemy.
     - If a spell's range is the radius of its area around the caster, a radius mod moves its range too, in any encounter.
       Once an enemy has a distance of its own, a player casts it only while an enemy is in the area, the target or another
-      (`castReaches` in `sim/core/spell.go`). Without one, the target has to be in range. The Spell In Range value reads
-      the same rule.
+      (`castReaches` in `sim/core/spell.go`). Without one, the target has to be in range, and some enemy has to be done
+      walking in. The Spell In Range value reads the same rule.
 - **Loop over `spell.ReachedTargets(sim)`, never `sim.Encounter.ActiveTargetUnits`, in an area hit.** For a chain or a
   capped area that walks from its target, test `spell.Reaches(sim, enemy)`. Both read the target of the spell's last
   cast. The AoE cap, an even split, `MaxTargets` and a chain's jumps count the enemies reached alone.
@@ -318,7 +321,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   get (0, 100) and (1, 0) added and are clamped. Add waves take targets from a pool allocated at construction. A
   malformed plan never panics: what construction drops is logged at each reset (`constructNotes`).
 - **A wave's add is out of melee reach for the wave's Walks in seconds after each spawn** (`meleeReachAt` in
-  `plan_runner.go`). Ranged attacks and spells reach it.
+  `plan_runner.go`). Ranged attacks and spells on it reach it, and an area or chain on another enemy does not (§How many
+  targets).
     - A melee swing on it or by it waits for its arrival, which wakes the rotations of the units on it. A switch to
       another target lands the held swing at once, or holds it for that target's arrival.
     - A spell whose range is melee range is out of range on it.
@@ -338,8 +342,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       it leaves one for a target it can reach. An add's spawn leaves its melee tank on the boss, and the next target up
       that melee can reach takes the raid's melee units back.
     - Once any enemy has a distance, the APL's Number of Targets counts the player's target, the enemies at the player's
-      own distance and those up to 5 yd from the player. An add walking in counts by its distance alone. Without distances
-      every active enemy counts.
+      own distance and those up to 5 yd from the player. Without distances every active enemy counts. In both cases an
+      add walking in counts from its arrival, or while the player's target walks in with it.
     - Switch a unit's target through `SetCurrentTarget`. It starts or stops the auto attacks when the switch brings them
       into or out of range. An assignment to `CurrentTarget` leaves them running out of range.
     - Which enemies an area or chain hit reaches is in §How many targets.

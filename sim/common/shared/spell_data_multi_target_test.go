@@ -175,16 +175,10 @@ func TestAreaDamageOverTimeWithoutAHitStopsAtTheRowsMaxTargets(t *testing.T) {
 	}
 }
 
-// An area damage over time on the melee defense type passes over an add walking in and goes on to the next enemy in
-// melee reach. A copy of 435968 with only its damage over time, two targets and that defense type stands in for one.
-func TestMeleeAreaDamageOverTimePassesOverAnAddWalkingIn(t *testing.T) {
-	editRow(t, 435968, func(s *spelldata.Spell) {
-		s.Effects = []spelldata.Effect{*s.PeriodicDamageEffect()}
-		s.MaxTargets = 2
-		s.DefenseType = core.DefenseTypeMelee
-	})
-	row := spelldata.MustFind(435968)
-	const itemID = 991114
+// The spell used from a test trinket on the boss, run until its cast and duration have finished. One add walks in past the
+// fight's end and another stands beside the boss.
+func useBesideAnAddWalkingIn(t *testing.T, itemID int32, row *spelldata.Spell) (spell *core.Spell, boss, walking, reachable *core.Unit) {
+	t.Helper()
 	core.AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{{Id: itemID, Name: "Test Trinket",
 		Type: proto.ItemType_ItemTypeTrinket, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}},
 		ItemEffects: []*proto.ItemEffect{testOnUse(row.ID, 60000, 0, 0)}}}})
@@ -216,9 +210,9 @@ func TestMeleeAreaDamageOverTimePassesOverAnAddWalkingIn(t *testing.T) {
 	}, simsignals.CreateSignals())
 	sim.Reset()
 	caster := sim.Raid.Parties[0].Players[0].(*testCaster)
-	caster.AddStatsDynamic(sim, stats.Stats{stats.PhysicalHitPercent: 100, stats.ExpertisePercent: 100})
-	spell := onUseSpell(t, caster, itemID)
-	boss, walking, reachable := sim.Encounter.AllTargetUnits[0], sim.Encounter.AllTargetUnits[1], sim.Encounter.AllTargetUnits[2]
+	caster.AddStatsDynamic(sim, stats.Stats{stats.PhysicalHitPercent: 100, stats.SpellHitPercent: 100, stats.ExpertisePercent: 100})
+	spell = onUseSpell(t, caster, itemID)
+	boss, walking, reachable = sim.Encounter.AllTargetUnits[0], sim.Encounter.AllTargetUnits[1], sim.Encounter.AllTargetUnits[2]
 
 	stepPast(t, sim, 10*time.Second)
 	if !walking.IsEnabled() || !reachable.IsEnabled() {
@@ -227,7 +221,35 @@ func TestMeleeAreaDamageOverTimePassesOverAnAddWalkingIn(t *testing.T) {
 	if !spell.Cast(sim, boss) {
 		t.Fatalf("spell %d could not be used", row.ID)
 	}
-	stepPast(t, sim, sim.CurrentTime+row.CastTime()+row.Duration()+time.Second)
+	stepPast(t, sim, sim.CurrentTime+row.CastTime()+row.Duration()+5*time.Second)
+	return spell, boss, walking, reachable
+}
+
+// Shard of the Fallen Star 26789 divides its roll between the boss and the add beside it, without the add walking in.
+func TestSplitDamageLeavesOutAnAddWalkingIn(t *testing.T) {
+	row := spelldata.MustFind(26789)
+	low, high := row.DamageEffect().Min(), row.DamageEffect().Max()
+	needAmount(t, "26789's damage", low)
+	spell, boss, walking, reachable := useBesideAnAddWalkingIn(t, 991115, row)
+	dealt := func(unit *core.Unit) float64 { return spell.SpellMetrics[unit.UnitIndex].TotalDamage }
+	if dealt(walking) != 0 || dealt(boss) != dealt(reachable) {
+		t.Errorf("the boss took %v, the add beside it %v and the add walking in %v, want an equal share for the first two and none", dealt(boss), dealt(reachable), dealt(walking))
+	}
+	if total := dealt(boss) + dealt(reachable); total < low-1e-6 || total > high+1e-6 {
+		t.Errorf("the shares add up to %v, want one roll of %v to %v", total, low, high)
+	}
+}
+
+// An area damage over time on the melee defense type passes over an add walking in and goes on to the next enemy in
+// melee reach. A copy of 435968 with only its damage over time, two targets and that defense type stands in for one.
+func TestMeleeAreaDamageOverTimePassesOverAnAddWalkingIn(t *testing.T) {
+	editRow(t, 435968, func(s *spelldata.Spell) {
+		s.Effects = []spelldata.Effect{*s.PeriodicDamageEffect()}
+		s.MaxTargets = 2
+		s.DefenseType = core.DefenseTypeMelee
+	})
+	row := spelldata.MustFind(435968)
+	spell, boss, walking, reachable := useBesideAnAddWalkingIn(t, 991114, row)
 
 	want := int32(row.Duration() / row.PeriodicDamageEffect().Period())
 	for _, c := range []struct {

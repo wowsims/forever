@@ -762,10 +762,10 @@ func registerWalkInCleave(char *Character, spellID int32, defenseType DefenseTyp
 	})
 }
 
-func TestPlanWalkInKeepsTheAddOutOfMeleeAreaHits(t *testing.T) {
+func TestPlanWalkInKeepsTheAddOutOfAreaHits(t *testing.T) {
 	for _, tc := range []struct {
-		walkIn          float64
-		meleeHitsBefore int
+		walkIn     float64
+		hitsBefore int
 	}{
 		{0, 1},
 		{5, 0},
@@ -790,17 +790,17 @@ func TestPlanWalkInKeepsTheAddOutOfMeleeAreaHits(t *testing.T) {
 			melee.SkipCastAndApplyEffects(sim, boss)
 			magic.SkipCastAndApplyEffects(sim, boss)
 			area.SkipCastAndApplyEffects(sim, boss)
-			if got := hitsOn(meleeHit, add); got != tc.meleeHitsBefore {
-				t.Errorf("melee cleave on the add before its arrival: expected %d hits, got %d", tc.meleeHitsBefore, got)
+			if got := hitsOn(meleeHit, add); got != tc.hitsBefore {
+				t.Errorf("melee cleave on the add before its arrival: expected %d hits, got %d", tc.hitsBefore, got)
 			}
-			if got := hitsOn(areaHit, add); got != tc.meleeHitsBefore {
-				t.Errorf("melee area hit on the add before its arrival: expected %d hits, got %d", tc.meleeHitsBefore, got)
+			if got := hitsOn(areaHit, add); got != tc.hitsBefore {
+				t.Errorf("melee area hit on the add before its arrival: expected %d hits, got %d", tc.hitsBefore, got)
 			}
 			if got := hitsOn(meleeHit, boss); got != 1 {
 				t.Errorf("melee cleave on the boss: expected 1 hit, got %d", got)
 			}
-			if got := hitsOn(magicHit, add); got != 1 {
-				t.Errorf("magic cleave on the add while it walks in: expected 1 hit, got %d", got)
+			if got := hitsOn(magicHit, add); got != tc.hitsBefore {
+				t.Errorf("magic cleave on the add before its arrival: expected %d hits, got %d", tc.hitsBefore, got)
 			}
 
 			runLifecycleUntil(sim, planAt(0.1)+6*time.Second)

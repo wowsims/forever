@@ -262,22 +262,148 @@ func TestMeleeAreaHitsFollowTheirRadiusAroundTheCaster(t *testing.T) {
 	}
 }
 
-// With the add walking in as the target and the boss 20 yd away, a melee hit around its caster is cast once the add is in.
-func TestMeleeCastAroundTheCasterWaitsForAnAddWalkingIn(t *testing.T) {
-	var spell *Spell
-	sim, fw := setupPlanSim(standsAtRequest(7), func(char *Character) {
-		spell = registerMeleeAreaHit(char, HitArea{Centre: HitAroundCaster, Radius: 8})
-	})
-	spell.finalize()
-	add := &sim.Encounter.AllTargets[1].Unit
+// A boss, a wave of two adds that walk in for 5 s and one of a single add that walks in for 8 s, all spawning at 0.1.
+func twoWavesWalkingIn() *proto.RaidSimRequest {
+	pair, single := testAddWave(2, 0.1, 0.5, nil), testAddWave(1, 0.1, 0.5, nil)
+	pair.WalkIn, single.WalkIn = 5, 8
+	return planTestRequest(1, &proto.EncounterPlan{AddWaves: []*proto.AddWave{pair, single}})
+}
+
+// An add walking in is outside every area and chain, but for one centred on it, which takes in the adds of its wave that
+// walk in with it and no other enemy.
+func TestAreaHitsLeaveOutTheAddsWalkingIn(t *testing.T) {
+	aroundTarget, aroundCaster := HitArea{Centre: HitAroundTarget, Radius: 8}, HitArea{Centre: HitAroundCaster, Radius: 8}
 	for _, tc := range []struct {
-		after    time.Duration // Since the add's spawn, which walks in for 2 s.
-		castable bool
-	}{{time.Second, false}, {3 * time.Second, true}} {
+		name   string
+		after  time.Duration // Since the adds' spawn.
+		area   HitArea
+		jumps  int32
+		castOn int
+		hit    []int
+	}{
+		{"around the boss", time.Second, aroundTarget, 0, 0, []int{0}},
+		{"around an add walking in", time.Second, aroundTarget, 0, 1, []int{1, 2}},
+		{"around an add of the other wave", time.Second, aroundTarget, 0, 3, []int{3}},
+		{"around the caster", time.Second, aroundCaster, 0, 0, []int{0}},
+		{"around the caster, cast on an add walking in", time.Second, aroundCaster, 0, 1, []int{0}},
+		{"a chain off the boss", time.Second, aroundTarget, 4, 0, []int{0}},
+		{"a chain off an add walking in", time.Second, aroundTarget, 4, 1, []int{1, 2}},
+		{"no radius, on the boss", time.Second, HitArea{}, 0, 0, []int{0}},
+		{"no radius, on an add walking in", time.Second, HitArea{}, 0, 1, []int{1, 2}},
+		{"the pair in place, around the boss", 6 * time.Second, aroundTarget, 0, 0, []int{0, 1, 2}},
+		{"the pair in place, around the add still walking in", 6 * time.Second, aroundTarget, 0, 3, []int{3}},
+		{"every add in place", 9 * time.Second, aroundTarget, 0, 3, []int{0, 1, 2, 3}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var spell *Spell
+			sim, _ := setupPlanSim(twoWavesWalkingIn(), func(char *Character) { spell = registerAreaHit(char, 910301, tc.area, tc.jumps) })
+			spell.finalize()
+			runLifecycleUntil(sim, planAt(0.1)+tc.after)
+
+			targets := sim.Encounter.AllTargetUnits
+			spell.SkipCastAndApplyEffects(sim, targets[tc.castOn])
+			if hit := damagedBy(spell, targets); !slices.Equal(hit, tc.hit) {
+				t.Errorf("cast on target %d, expected hits on %v, got %v", tc.castOn, tc.hit, hit)
+			}
+		})
+	}
+}
+
+// 24 adds beside the boss take the AoE cap's 20/25 of the damage with it, once they have walked in (R-0061).
+func TestAOECapLeavesOutTheAddsWalkingIn(t *testing.T) {
+	wave := testAddWave(24, 0.1, 0.5, nil)
+	wave.WalkIn = 5
+	for _, tc := range []struct {
+		after time.Duration // Since the adds' spawn.
+		share float64
+	}{{time.Second, 1}, {6 * time.Second, 0.8}} {
+		var area, single *Spell
+		sim, _ := setupPlanSim(planTestRequest(1, &proto.EncounterPlan{AddWaves: []*proto.AddWave{wave}}), func(char *Character) {
+			area = registerAreaHit(char, 910301, HitArea{Centre: HitAroundCaster, Radius: 8}, 0)
+			single = registerAreaHit(char, 910302, HitArea{}, 1)
+		})
+		area.finalize()
+		single.finalize()
 		runLifecycleUntil(sim, planAt(0.1)+tc.after)
-		fw.CurrentTarget, fw.DistanceFromTarget = add, 20
-		if got := spell.CanCast(sim, add); got != tc.castable {
-			t.Errorf("%s after the add's spawn: castable %t, want %t", tc.after, got, tc.castable)
+		boss := sim.Encounter.AllTargetUnits[0]
+		area.SkipCastAndApplyEffects(sim, boss)
+		single.SkipCastAndApplyEffects(sim, boss)
+
+		index := boss.UnitIndex
+		if got, expected := area.SpellMetrics[index].TotalDamage, tc.share*single.SpellMetrics[index].TotalDamage; expected == 0 || math.Abs(got-expected) > 1e-6 {
+			t.Errorf("%s after 24 adds spawn, an area hit on the boss: expected %v damage, got %v", tc.after, expected, got)
+		}
+	}
+}
+
+// A ground effect on the boss ticks every second from 1 to 7 s after the add's spawn, and on the add from its arrival at 4.5 s.
+func TestGroundEffectTicksOnAnAddOnceItArrives(t *testing.T) {
+	var tick, ground *Spell
+	sim, _ := setupPlanSim(walkInRequest(4.5), func(char *Character) {
+		tick = registerAreaHit(char, 910301, HitArea{Centre: HitAroundTarget, Radius: 8}, 0)
+		ground = char.RegisterSpell(SpellConfig{
+			ActionID: ActionID{SpellID: 910303},
+			ProcMask: ProcMaskEmpty,
+			Dot: DotConfig{
+				Aura: Aura{Label: "Ground"}, IsAOE: true, NumberOfTicks: 7, TickLength: time.Second,
+				OnTick: func(sim *Simulation, target *Unit, _ *Dot) { tick.Cast(sim, target) },
+			},
+			ApplyEffects: func(sim *Simulation, _ *Unit, spell *Spell) {
+				spell.AOEDot().Apply(sim)
+				tick.LayArea()
+			},
+		})
+	})
+	tick.finalize()
+	ground.finalize()
+	boss, add := sim.Encounter.AllTargetUnits[0], sim.Encounter.AllTargetUnits[1]
+	runLifecycleUntil(sim, planAt(0.1))
+	ground.SkipCastAndApplyEffects(sim, boss)
+	runLifecycleUntil(sim, planAt(0.1)+9*time.Second)
+	if onBoss, onAdd := tick.SpellMetrics[boss.UnitIndex].Hits, tick.SpellMetrics[add.UnitIndex].Hits; onBoss != 7 || onAdd != 3 {
+		t.Errorf("a ground effect of 7 ticks: expected 7 on the boss and 3 on the add, got %d and %d", onBoss, onAdd)
+	}
+}
+
+// With an add walking in as the target and the boss down or 20 yd away, a spell cast from as far as its radius around the
+// caster waits until the add is in, whatever its defense type. Beside the boss it goes off and hits the boss.
+func TestCastAroundTheCasterWaitsForAnAddWalkingIn(t *testing.T) {
+	bossDown := walkInRequest(2)
+	bossDown.Encounter.Targets[0].DisabledAtStart = true
+	for _, tc := range []struct {
+		name    string
+		request *proto.RaidSimRequest
+		player  float64
+		walking []int // Whom the cast hits 1 s after the add's spawn, which walks in for 2 s. None refuses the cast.
+		arrived []int
+	}{
+		{"the boss 20 yd away", standsAtRequest(7), 20, nil, []int{1}},
+		{"the boss down", bossDown, 0, nil, []int{1}},
+		{"beside the boss", walkInRequest(2), 0, []int{0}, []int{0, 1}},
+		{"no distance of its own, the player too far", walkInRequest(2), 20, nil, nil},
+	} {
+		for _, defense := range []DefenseType{DefenseTypeMagic, DefenseTypeMelee} {
+			for after, want := range map[time.Duration][]int{time.Second: tc.walking, 3 * time.Second: tc.arrived} {
+				var spell *Spell
+				sim, fw := setupPlanSim(tc.request, func(char *Character) {
+					spell = registerMeleeAreaHit(char, HitArea{Centre: HitAroundCaster, Radius: 8})
+					spell.DefenseType = defense
+				})
+				spell.finalize()
+				targets := sim.Encounter.AllTargetUnits[:2]
+				runLifecycleUntil(sim, planAt(0.1)+after)
+				fw.CurrentTarget, fw.DistanceFromTarget = targets[1], tc.player
+				castable := spell.CanCast(sim, targets[1])
+				if castable != (want != nil) {
+					t.Errorf("%s, %s after the add's spawn, defense type %v: castable %t, want %t", tc.name, after, defense, castable, want != nil)
+				}
+				if castable {
+					spell.Cast(sim, targets[1])
+				}
+				if hit := damagedBy(spell, targets); !slices.Equal(hit, want) {
+					t.Errorf("%s, %s after the add's spawn, defense type %v: hits on %v, want %v", tc.name, after, defense, hit, want)
+				}
+			}
 		}
 	}
 }

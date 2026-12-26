@@ -2201,3 +2201,28 @@ func TestNumberOfTargetsCountsTheEnemiesNearThePlayer(t *testing.T) {
 		}
 	}
 }
+
+// The adds walking in count once they arrive, as an area on the player's target takes them in. With one of them as the
+// target, it and the adds walking in with it count.
+func TestNumberOfTargetsCountsAnAddOnceItArrives(t *testing.T) {
+	for _, tc := range []struct {
+		after  time.Duration // Since the adds' spawn.
+		target int
+		want   int32
+	}{
+		{time.Second, 0, 1},
+		{time.Second, 1, 2},
+		{6 * time.Second, 0, 3},
+		{6 * time.Second, 3, 1},
+		{9 * time.Second, 0, 4},
+	} {
+		sim, fw := setupPlanSim(twoWavesWalkingIn(), nil)
+		runLifecycleUntil(sim, planAt(0.1)+tc.after)
+		fw.CurrentTarget = sim.Encounter.AllTargetUnits[tc.target]
+		rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL})
+		value := rot.newAPLValue(&proto.APLValue{Value: &proto.APLValue_NumberTargets{NumberTargets: &proto.APLValueNumberTargets{}}})
+		if got := value.GetInt(sim); got != tc.want {
+			t.Errorf("%s after the adds spawn, target %d: counted %d, want %d", tc.after, tc.target, got, tc.want)
+		}
+	}
+}

@@ -53,8 +53,9 @@ func (spell *Spell) Reaches(sim *Simulation, enemy *Unit) bool {
 
 // An area reaches the enemies within its radius, once an enemy has a distance of its own: until then all of them stand in
 // one spot. An enemy has yards from the player and no direction, so the yards between two enemies are estimated as the
-// difference between their distances. A melee hit skips an add walking in, and one with no radius around its caster, as
-// Cleave's, reaches as far as a strike.
+// difference between their distances. An add walking in is outside every area but one centred on it or on an add that
+// walks in with it, and a melee hit skips it there too. An area with no radius counts as centred on the target, and a melee
+// hit with none around its caster, as Cleave's, reaches as far as a strike.
 func (spell *Spell) reaches(sim *Simulation, centre *Unit, enemy *Unit) bool {
 	caster := spell.Unit
 	if spell.rolledDefenseType() == DefenseTypeMelee {
@@ -65,15 +66,33 @@ func (spell *Spell) reaches(sim *Simulation, centre *Unit, enemy *Unit) bool {
 			return false
 		}
 	}
+	aroundTarget := spell.Area.Centre == HitAroundTarget || caster.Type == PetUnit
+	if !aroundTarget && spell.Area.Radius > 0 {
+		centre = nil
+	}
+	if !enemy.arrivesWith(sim, centre) {
+		return false
+	}
 	if spell.Area.Radius == 0 || !sim.Encounter.distancesStated {
 		return true
 	}
 
 	yards := spell.yardsTo(enemy)
-	if spell.Area.Centre == HitAroundTarget || caster.Type == PetUnit {
+	if aroundTarget {
 		yards = math.Abs(yards - spell.yardsTo(centre))
 	}
 	return yards <= spell.areaRadius()+hitAreaTolerance
+}
+
+// Whether the enemy walks in with the other, as the adds of one spawn of a wave do, or both have arrived. A unit that is no
+// enemy, or none at all, counts as arrived.
+func (enemy *Unit) arrivesWith(sim *Simulation, other *Unit) bool {
+	arrivesAt := enemy.meleeReachAt(sim)
+	if arrivesAt != other.meleeReachAt(sim) {
+		return false
+	}
+	plan := sim.Encounter.plan
+	return arrivesAt == 0 || plan.targets[enemy.Index].wave == plan.targets[other.Index].wave
 }
 
 // Whether a melee hit of the unit's beside its target reaches the enemy: one in melee reach and, once an enemy has a

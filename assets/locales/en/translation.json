@@ -1551,7 +1551,7 @@
 					"apply_debuffs": "Whether the adds get the debuffs from the Debuffs panel. Your own debuffs land as you cast them.",
 					"debuff_delay": "Time after each spawn before the adds get the debuffs from the Debuffs panel.",
 					"debuff_jitter": "Random change to the debuff delay, up to this much earlier or later, for each add at each spawn. The debuffs never land before the spawn.",
-					"walk_in": "Time after each spawn during which the adds are out of melee reach, as a tank brings them in from afar. Until then melee swings and melee abilities do not reach them and melee area damage skips them. Ranged attacks and spells reach them.",
+					"walk_in": "Time after each spawn during which the adds are out of melee reach, as a tank brings them in from afar. Until then melee swings and melee abilities do not reach them, and area and chain hits skip them. Ranged attacks and spells cast on one of them reach it, and their area or chain hits the adds that walk in with it and no other enemy.",
 					"stands_at": "How far the adds stand from you, from their spawn on. They stay that far away when you move. Past 5 yards, melee swings and melee abilities do not reach them, except an area hit around you with a longer radius, such as Whirlwind, and they do not swing at you. Once any enemy has a distance, area and chain hits reach only the enemies in their radius. 0 puts them at your own distance.",
 					"seconds": "How long the move takes when Yards is 0.",
 					"repeat_interval": "Time between occurrences. 0 runs the event once.",
@@ -2464,7 +2464,7 @@
 				},
 				"num_targets": {
 					"label": "Number of Targets",
-					"tooltip": "The number of enemies in the fight. Once any enemy has a distance, it counts your target and the enemies at your own distance or within 5 yards of you. An add still walking in counts by the same rule."
+					"tooltip": "The number of enemies in the fight. Once any enemy has a distance, it counts your target and the enemies at your own distance or within 5 yards of you. An add still walking in counts once it arrives, or while your target is walking in with it."
 				},
 				"spell_is_casting": {
 					"label": "Spell Is Casting",

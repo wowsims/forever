@@ -12,7 +12,10 @@ A damaging area whose spell states no MaxTargets deals each enemy it reaches min
 The cap takes the whole amount, the power the spell's coefficient adds included. It applies before the outcome roll, so
 a crit, a Spell Piercing bonus and a partial resist scale the capped amount. Each target rolls its own. An area's
 periodic ticks take the cap as its direct hits do. A spell with MaxTargets, a chain and an area that splits one roll
-among its targets take no cap. An area limited to creature types counts the enemies of those types alone (R-0058).
+among its targets take no cap. An area limited to creature types counts the enemies of those types alone (R-0058). An
+encounter plan's add that is still walking in is outside the area, so the cap counts it from its arrival on. If the area
+is centred on such an add, the cap counts the adds walking in with it and no other enemy (`reaches` in
+`sim/core/hit_area.go`).
 
 The sim does not yet cap an area whose ticks run as a dot of its own on each enemy. Such areas are a consumable's cloud,
 Chained Essence of Eranikus's cloud and the area dot of an item effect. Their dots are applied one enemy at a time:
