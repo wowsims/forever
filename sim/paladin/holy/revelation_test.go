@@ -11,11 +11,8 @@ import (
 	"github.com/wowsims/forever/sim/paladin"
 )
 
-// A Holy paladin wearing Enchant Weapon - Revelation 8217, with its class's buff 1323419.
-func revelationPaladin(t *testing.T, debuffs *proto.Debuffs) (*core.Simulation, *core.Character, *core.Aura) {
-	t.Helper()
-	gear := core.GetGearSet("../../../ui/specs/paladin/holy/gear_sets", "default").GearSet
-	gear.Items[proto.ItemSlot_ItemSlotMainHand].Enchant = 8217
+// A Holy paladin with the standard talents in the gear.
+func holyPaladin(gear *proto.EquipmentSpec, debuffs *proto.Debuffs) (*core.Simulation, *core.Character) {
 	player := core.WithSpec(&proto.Player{
 		Class:         proto.Class_ClassPaladin,
 		Race:          proto.Race_RaceHuman,
@@ -29,7 +26,15 @@ func revelationPaladin(t *testing.T, debuffs *proto.Debuffs) (*core.Simulation, 
 		SimOptions: &proto.SimOptions{RandomSeed: 1},
 	}, simsignals.CreateSignals())
 	sim.Reset()
-	pally := sim.Raid.Parties[0].Players[0].GetCharacter()
+	return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
+}
+
+// The same wearing Enchant Weapon - Revelation 8217, with its class's buff 1323419.
+func revelationPaladin(t *testing.T, debuffs *proto.Debuffs) (*core.Simulation, *core.Character, *core.Aura) {
+	t.Helper()
+	gear := core.GetGearSet("../../../ui/specs/paladin/holy/gear_sets", "default").GearSet
+	gear.Items[proto.ItemSlot_ItemSlotMainHand].Enchant = 8217
+	sim, pally := holyPaladin(gear, debuffs)
 	buff := pally.GetAuraByID(core.ActionID{SpellID: 1323419})
 	if buff == nil {
 		t.Fatal("no Revelation buff 1323419 on the paladin")
