@@ -77,8 +77,8 @@ func (e *Effect) HitsAroundTheCaster() bool {
 	return e.HitsAnArea() && slices.Contains(casterCentres, e.Target[0])
 }
 
-// How far a spell or ranged chain jumps from the enemy it struck last (EV-0342), and how far from its first target a melee
-// one reaches, as the pet's Swipe. No jump distance in game files.
+// How far a spell or ranged chain jumps from the enemy it struck last, and how far from its caster a melee one reaches, as the
+// pet's Swipe (EV-0342). No jump distance in game files.
 const (
 	chainJumpYards      = 12.5
 	meleeChainJumpYards = 5

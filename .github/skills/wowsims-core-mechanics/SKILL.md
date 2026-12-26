@@ -189,7 +189,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       chain targets. A capped area lacks the mark: it takes every enemy from its one centre, in the encounter's order.
     - Cleave and the druid's Swipe set `core.CleaveArea`: after the main target in melee reach they take the enemies
       nearest to the caster, up to 8 yd from it (EV-0342).
-    - Any other melee chain reaches 5 yd from its first target and does not jump on, as the pet's Swipe.
+    - Any other melee chain, as the pet's Swipe, reaches 5 yd from its caster and does not jump on. It takes the enemies
+      in the encounter's order. In game the pet's Swipe takes those nearest to its target (EV-0342).
     - A melee area around the caster follows its radius too, as Whirlwind's 8 yd. A melee hit with no such area (Sweeping
       Strikes, Blade Flurry) reaches 5 yd from the caster, a pet's included.
     - Until the encounter spreads its enemies (`Encounter.spread`), all of them stand in one spot and every area reaches
@@ -348,7 +349,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       `spell.Reaches`.
 - **Every unit stands on a `Spot`, and only `sim/core/movement.go` writes it.** The boss, the encounter's first target,
   starts at (0, 0), and a player on the X axis at the distance setting. Read yards through `unit.DistanceTo(target)`. Walk a
-  unit with `MoveTo` or `MoveToOver`. Put it somewhere at once with `StandAt` or `StandBeside`.
+  unit with `MoveTo` or `MoveToOver`. Put it somewhere at once with `StandAt` or `StandBeside`, which start and stop
+  the auto attacks as a step does.
     - `Encounter.spread` is on once a target or add other than the boss has `stands_at`, or the plan has an enemy move.
       Without it every enemy stays at (0, 0), an enemy reaches its tank from anywhere, and nobody runs. The `.results`
       files rest on that, so gate a new rule about places on it.
@@ -364,16 +366,23 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       (`moveSpot` in `sim/core/plan_enemy_moves.go`). At 0 yards an add walks to the boss and the boss to (0, 0). The enemy
       casts and swings on the way and is not `Moving`. One that is down stays.
     - A unit that attacks in melee alone runs after a target that stands or walks out of its reach (`chase` in
-      `sim/core/chase.go`), pets included, and stops 4.5 yd from it. A unit that also attacks at range never does. Its
-      rotation has to move it. A Move, a Charge or a pet's walk under way turns with its target.
+      `sim/core/chase.go`), pets included, and stops 4.5 yd from it. A unit that also attacks at range never does, nor
+      does a Holy paladin (`meleeOnly`). Its rotation has to move it. A Move, a Charge or a pet's walk under way turns
+      with its target.
+    - At one instant an enemy comes back or spawns first, then the boss moves, then the others.
+    - With `spread` a friend is in range of every cast. A heal or buff cast with an enemy targeted lands on its caster,
+      so it is in range too (`landsOnFriend` in `sim/core/spell.go`).
     - Off (0, 0) the yards are rounded to a millionth, or a Move would read a hair more than its range and never be done.
     - `trackRanges` starts and stops the auto attacks a step brings into or out of range, an enemy's on its tank included.
-      `scheduleRangeEdge` wakes the sim at the next crossing.
+      `scheduleRangeEdge` wakes the sim at the next crossing. A pet that is not out and a target that is down start
+      none. During a tank swap the reach counts to the tank whose turn it is.
     - A unit whose target goes takes the lowest target in its reach, else the nearest (`nextTargetFor`). An add's spawn
       takes its tank off the boss only if it is in his reach. When the boss comes back, a melee player finishes a wave's add
       first and leaves another target of the encounter's own at once, unless his rotation switched to it (`sentOff`).
       One who also attacks at range leaves a target out of his reach once another is up in it. A target dummy that tanks is in
       reach from anywhere.
+    - A melee tank goes back the same way to the first target up that is on him, else to the boss (`homeOf` in
+      `sim/core/target.go`). Any fight with a plan has this rule, without `spread` too.
     - Melee reach is 5 yd. A hunter reaches Auto Shot's range, and a caster the longest range among the damaging spells its
       rotation casts (`rangedReach`).
     - The APL's Number of Targets counts the enemies up to 8 yd from the player's target or from the player. Without
