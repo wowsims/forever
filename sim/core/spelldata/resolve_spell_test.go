@@ -704,8 +704,9 @@ func TestSpellConfigAreaOfTheGameFilesSpells(t *testing.T) {
 	if got := SpellConfig(testUnit(), MustFind(25306)).Area; got != (core.HitArea{}) {
 		t.Errorf("Fireball hits an area %+v, want none", got)
 	}
-	// Hellfire's channel hits nothing itself, and the Hellfire Effect it fires each second reaches 10 yd.
-	if got, want := SpellConfig(testUnit(), MustFind(1949)).Area, (core.HitArea{Centre: core.HitAroundCaster, Radius: 10}); got != want {
+	// Hellfire's channel hits nothing itself, so its area is that of the Hellfire Effect it fires each second.
+	want := core.HitArea{Centre: core.HitAroundCaster, Radius: float64(MustFind(11682).EffectN(1).RadiusMax)}
+	if got := SpellConfig(testUnit(), MustFind(11684)).Area; got != want {
 		t.Errorf("Hellfire hits an area %+v, want %+v", got, want)
 	}
 }
