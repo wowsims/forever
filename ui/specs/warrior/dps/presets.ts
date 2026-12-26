@@ -11,13 +11,13 @@ import { Stats } from '@sim/proto/stats';
 import * as WarriorPresets from '../shared/presets';
 import DefaultArmsApl from './apls/arms.apl.json';
 import DefaultFuryApl from './apls/fury.apl.json';
-import DefaultFury2HApl from './apls/fury_2h.apl.json';
+// import DefaultFury2HApl from './apls/fury_2h.apl.json';
 import BiSArmsGearJson from './gear_sets/bis_arms.gear.json';
 import BiSFuryGearJson from './gear_sets/bis_fury.gear.json';
-import BiSFury2HGearJson from './gear_sets/bis_fury_2h.gear.json';
+// import BiSFury2HGearJson from './gear_sets/bis_fury_2h.gear.json';
 import PreBiSArmsGearJson from './gear_sets/prebis_arms.gear.json';
 import PreBiSFuryGearJson from './gear_sets/prebis_fury.gear.json';
-import PreBiSFury2HGearJson from './gear_sets/prebis_fury_2h.gear.json';
+// import PreBiSFury2HGearJson from './gear_sets/prebis_fury_2h.gear.json';
 
 // Preset options for this spec.
 // Eventually we will import these values for the raid sim too, so its good to
@@ -129,55 +129,58 @@ export const PreBiSArmsEpWeights = PresetUtils.makePresetEpWeights(
 	),
 );
 
-const FURY_2H_PRESET_OPTIONS = {
-	group: 'Fury 2H',
-	onLoad: (player: Player<Spec.SpecDpsWarrior>) => {
-		makeSpecChangeWarningToast(
-			[
-				{
-					condition: (player: Player<Spec.SpecDpsWarrior>) => !player.getTalents().twoHandedWeaponSpecialization,
-					message: "Check your talents: You have selected a two-hander spec but don't have [Two-Handed Weapon Specialization] talented.",
-				},
-			],
-			player,
-		);
-	},
-};
+// Fury 2H is hidden: its presets below and its lines in spec.ts and spec.test.ts are commented out.
+// const FURY_2H_PRESET_OPTIONS = {
+// 	group: 'Fury 2H',
+// 	onLoad: (player: Player<Spec.SpecDpsWarrior>) => {
+// 		makeSpecChangeWarningToast(
+// 			[
+// 				{
+// 					condition: (player: Player<Spec.SpecDpsWarrior>) => !player.getTalents().twoHandedWeaponSpecialization,
+// 					message: "Check your talents: You have selected a two-hander spec but don't have [Two-Handed Weapon Specialization] talented.",
+// 				},
+// 			],
+// 			player,
+// 		);
+// 	},
+// };
 
 // The Pre-BiS Fury sources with Destiny in place of the dual-wield pair. Destiny has no known source, and its Strength
 // proc rate comes from logs (EV-0132).
-export const PreBiSFury2HGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSFury2HGearJson, FURY_2H_PRESET_OPTIONS);
+// export const PreBiSFury2HGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSFury2HGearJson, FURY_2H_PRESET_OPTIONS);
 
 // The Fury build for a two-hander: Two-Handed Weapon Specialization, Blood Craze, a Gore Drinker point and a fifth
 // Enrage point in place of Dual Wield Specialization and Furious Precision.
-export const Fury2HTalents = PresetUtils.makePresetTalents('Fury 2H', SavedTalents.create({ talentsString: '30303213032-050500350122110231' }));
+// export const Fury2HTalents = PresetUtils.makePresetTalents('Fury 2H', SavedTalents.create({ talentsString: '30303213032-050500350122110231' }));
 
 // The best gear from Hyjal Summit, the Barrow Deeps and Onyxia on top of each Pre-BiS set, ranked by the bulk sim with
-// each spec's preset talents and rotation against the default Raid Target over a three minute fight.
+// each spec's preset talents and rotation against the default Raid Target over a three minute fight. The Fury set also
+// wears Darkmoon Card: Maelstrom and Quel'Shalla, which has no known source and whose proc rate comes from one player's
+// logs (EV-0338).
 export const BiSFuryGear = PresetUtils.makePresetGear('BiS', BiSFuryGearJson, FURY_PRESET_OPTIONS);
-export const BiSFury2HGear = PresetUtils.makePresetGear('BiS', BiSFury2HGearJson, FURY_2H_PRESET_OPTIONS);
+// export const BiSFury2HGear = PresetUtils.makePresetGear('BiS', BiSFury2HGearJson, FURY_2H_PRESET_OPTIONS);
 export const BiSArmsGear = PresetUtils.makePresetGear('BiS', BiSArmsGearJson, ARMS_PRESET_OPTIONS);
 
 // Measured on the Pre-BiS Fury 2H gear and talents. The gear sits at the 8% hit cap. Hit is its value below it.
-export const PreBiSFury2HEpWeights = PresetUtils.makePresetEpWeights(
-	'Pre-BiS - Fury 2H',
-	Stats.fromMap(
-		{
-			[Stat.StatStrength]: 2.2,
-			[Stat.StatAgility]: 1.94,
-			[Stat.StatAttackPower]: 1,
-			[Stat.StatArmorPenetration]: 0.46,
-			[Stat.StatHitRating]: 5.17,
-			[Stat.StatHasteRating]: 2.06,
-			[Stat.StatCritRating]: 2.55,
-			[Stat.StatExpertiseRating]: 2.26,
-		},
-		{
-			[PseudoStat.PseudoStatMainHandDps]: 13.89,
-			[PseudoStat.PseudoStatOffHandDps]: 0,
-		},
-	),
-);
+// export const PreBiSFury2HEpWeights = PresetUtils.makePresetEpWeights(
+// 	'Pre-BiS - Fury 2H',
+// 	Stats.fromMap(
+// 		{
+// 			[Stat.StatStrength]: 2.2,
+// 			[Stat.StatAgility]: 1.94,
+// 			[Stat.StatAttackPower]: 1,
+// 			[Stat.StatArmorPenetration]: 0.46,
+// 			[Stat.StatHitRating]: 5.17,
+// 			[Stat.StatHasteRating]: 2.06,
+// 			[Stat.StatCritRating]: 2.55,
+// 			[Stat.StatExpertiseRating]: 2.26,
+// 		},
+// 		{
+// 			[PseudoStat.PseudoStatMainHandDps]: 13.89,
+// 			[PseudoStat.PseudoStatOffHandDps]: 0,
+// 		},
+// 	),
+// );
 
 // Measured on each BiS set with its talents. The Fury 2H and Arms sets sit just above the 8% hit cap, where hit is worth
 // almost nothing.
@@ -186,39 +189,39 @@ export const BiSFuryEpWeights = PresetUtils.makePresetEpWeights(
 	Stats.fromMap(
 		{
 			[Stat.StatStrength]: 2.2,
-			[Stat.StatAgility]: 1.69,
+			[Stat.StatAgility]: 1.49,
 			[Stat.StatAttackPower]: 1,
-			[Stat.StatArmorPenetration]: 0.45,
-			[Stat.StatHitRating]: 2.14,
-			[Stat.StatHasteRating]: 2.01,
-			[Stat.StatCritRating]: 2.21,
-			[Stat.StatExpertiseRating]: 2.29,
+			[Stat.StatArmorPenetration]: 0.44,
+			[Stat.StatHitRating]: 2.41,
+			[Stat.StatHasteRating]: 2.11,
+			[Stat.StatCritRating]: 1.98,
+			[Stat.StatExpertiseRating]: 2.62,
 		},
 		{
-			[PseudoStat.PseudoStatMainHandDps]: 10.42,
-			[PseudoStat.PseudoStatOffHandDps]: 4.13,
+			[PseudoStat.PseudoStatMainHandDps]: 10.52,
+			[PseudoStat.PseudoStatOffHandDps]: 4.2,
 		},
 	),
 );
-export const BiSFury2HEpWeights = PresetUtils.makePresetEpWeights(
-	'BiS - Fury 2H',
-	Stats.fromMap(
-		{
-			[Stat.StatStrength]: 2.2,
-			[Stat.StatAgility]: 1.87,
-			[Stat.StatAttackPower]: 1,
-			[Stat.StatArmorPenetration]: 0.47,
-			[Stat.StatHitRating]: 0.13,
-			[Stat.StatHasteRating]: 2.09,
-			[Stat.StatCritRating]: 2.51,
-			[Stat.StatExpertiseRating]: 1.65,
-		},
-		{
-			[PseudoStat.PseudoStatMainHandDps]: 14.05,
-			[PseudoStat.PseudoStatOffHandDps]: 0,
-		},
-	),
-);
+// export const BiSFury2HEpWeights = PresetUtils.makePresetEpWeights(
+// 	'BiS - Fury 2H',
+// 	Stats.fromMap(
+// 		{
+// 			[Stat.StatStrength]: 2.2,
+// 			[Stat.StatAgility]: 1.87,
+// 			[Stat.StatAttackPower]: 1,
+// 			[Stat.StatArmorPenetration]: 0.47,
+// 			[Stat.StatHitRating]: 0.13,
+// 			[Stat.StatHasteRating]: 2.09,
+// 			[Stat.StatCritRating]: 2.51,
+// 			[Stat.StatExpertiseRating]: 1.65,
+// 		},
+// 		{
+// 			[PseudoStat.PseudoStatMainHandDps]: 14.05,
+// 			[PseudoStat.PseudoStatOffHandDps]: 0,
+// 		},
+// 	),
+// );
 export const BiSArmsEpWeights = PresetUtils.makePresetEpWeights(
 	'BiS - Arms',
 	Stats.fromMap(
@@ -245,7 +248,7 @@ export const BiSArmsEpWeights = PresetUtils.makePresetEpWeights(
 // with Recklessness on, keep the mark from running under it.
 export const FURY_DEFAULT_ROTATION = PresetUtils.makePresetAPLRotation('Fury', DefaultFuryApl);
 // The Fury rotation with a two-hander's thresholds.
-export const FURY_2H_ROTATION = PresetUtils.makePresetAPLRotation('Fury 2H', DefaultFury2HApl);
+// export const FURY_2H_ROTATION = PresetUtils.makePresetAPLRotation('Fury 2H', DefaultFury2HApl);
 export const ARMS_DEFAULT_ROTATION = PresetUtils.makePresetAPLRotation('Arms', DefaultArmsApl);
 
 export const SIMPLE_ROTATION = DpsWarrior_Rotation.create({
@@ -337,14 +340,14 @@ export const PreBiSFuryBuild = PresetUtils.makePresetBuild('Pre-BiS', {
 	settings: { name: 'Pre-BiS - Fury', consumables: DefaultConsumables },
 });
 
-export const PreBiSFury2HBuild = PresetUtils.makePresetBuild('Pre-BiS', {
-	group: 'Fury 2H',
-	gear: PreBiSFury2HGear,
-	talents: Fury2HTalents,
-	rotation: SIMPLE_DEFAULT_ROTATION,
-	epWeights: PreBiSFury2HEpWeights,
-	settings: { name: 'Pre-BiS - Fury 2H', consumables: ArmsConsumables },
-});
+// export const PreBiSFury2HBuild = PresetUtils.makePresetBuild('Pre-BiS', {
+// 	group: 'Fury 2H',
+// 	gear: PreBiSFury2HGear,
+// 	talents: Fury2HTalents,
+// 	rotation: SIMPLE_DEFAULT_ROTATION,
+// 	epWeights: PreBiSFury2HEpWeights,
+// 	settings: { name: 'Pre-BiS - Fury 2H', consumables: ArmsConsumables },
+// });
 
 export const PreBiSArmsBuild = PresetUtils.makePresetBuild('Pre-BiS', {
 	group: 'Arms',
@@ -364,14 +367,14 @@ export const BiSFuryBuild = PresetUtils.makePresetBuild('BiS', {
 	settings: { name: 'BiS - Fury', consumables: DefaultConsumables },
 });
 
-export const BiSFury2HBuild = PresetUtils.makePresetBuild('BiS', {
-	group: 'Fury 2H',
-	gear: BiSFury2HGear,
-	talents: Fury2HTalents,
-	rotation: SIMPLE_DEFAULT_ROTATION,
-	epWeights: BiSFury2HEpWeights,
-	settings: { name: 'BiS - Fury 2H', consumables: ArmsConsumables },
-});
+// export const BiSFury2HBuild = PresetUtils.makePresetBuild('BiS', {
+// 	group: 'Fury 2H',
+// 	gear: BiSFury2HGear,
+// 	talents: Fury2HTalents,
+// 	rotation: SIMPLE_DEFAULT_ROTATION,
+// 	epWeights: BiSFury2HEpWeights,
+// 	settings: { name: 'BiS - Fury 2H', consumables: ArmsConsumables },
+// });
 
 export const BiSArmsBuild = PresetUtils.makePresetBuild('BiS', {
 	group: 'Arms',
