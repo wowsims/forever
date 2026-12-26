@@ -352,7 +352,7 @@ func (action *APLActionMove) recheck(sim *Simulation) {
 		action.unit.StopMoving(sim)
 		return
 	}
-	if action.moveRange.GetFloat(sim) != action.walk.srcPosition+action.walk.moveDistance {
+	if action.moveRange.GetFloat(sim) != action.walk.dest {
 		action.Execute(sim)
 	}
 }
