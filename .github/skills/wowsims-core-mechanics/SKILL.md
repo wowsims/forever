@@ -277,8 +277,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
 - **Zero active targets is a legal state** (`Target.Disable`, `moveRaidOffTarget` in `target.go`).
     - Units on a disabled target, its tank among them, move to the enabled target with the lowest index and look at
       their rotation again. With none left they keep the disabled target, their auto attacks stop, and `Target.Enable`
-      resumes them (`returnStrandedRaid`). A unit that attacks in melee and not at range takes the lowest one in melee
-      reach instead, while one is (`nextTargetFor`).
+      resumes them (`returnStrandedRaid`). While a target is in the unit's reach, it takes the lowest one in reach
+      instead (`nextTargetFor`). For a unit that also attacks at range, that needs an enemy with a distance of its own.
     - A target disabled at start strands the raid at the pull the same way (`moveRaidOffDisabledTargets`). A tank starts
       on the first enabled target it tanks.
     - Code that reads the current target may meet a disabled one.
@@ -357,9 +357,12 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
     - Past `MaxMeleeRange` the enemy is in melee reach (`InMeleeReach`) of pets alone, and it swings at no tank, a target
       dummy included. An area around the player still hits it within the radius, as Whirlwind does. A ranged spell with
       `SpellFlagMovesToTarget`, such as Charge, is out of range on it.
-    - A melee unit stands on such an enemy only while nothing else is up, or when its rotation switches to it. At the pull
-      it leaves one for a target it can reach. An add's spawn leaves its melee tank on the boss, and the next target up
-      that melee can reach takes the raid's melee units back.
+    - A unit stands on an enemy that keeps out of its reach only while nothing else is up, or when its rotation switches
+      to it (`nextTargetFor`, `keptOutOfReach`). At the pull it leaves one for a target it can reach. Such an add's spawn
+      leaves its tank on the boss, and the next target up that the unit can reach takes it back.
+    - A unit that attacks in melee alone reaches 5 yd. A hunter reaches Auto Shot's range, and an enemy that keeps a
+      distance between melee range and Auto Shot's minimum is out of reach. A caster reaches the longest range among the
+      damaging spells its rotation casts (`rangedReach`).
     - Once any enemy has a distance, the APL's Number of Targets counts the player's target, the enemies at the player's
       own distance and those up to 5 yd from the player. Without distances every active enemy counts. In both cases an
       add walking in counts from its arrival, or while the player's target walks in with it.

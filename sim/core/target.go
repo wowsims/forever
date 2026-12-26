@@ -1,6 +1,7 @@
 package core
 
 import (
+	"math"
 	"slices"
 	"strconv"
 	"time"
@@ -126,7 +127,8 @@ func (encounter *Encounter) preferredActiveTarget() *Target {
 
 // The enabled target a raid unit moves to when its target goes: for a unit that attacks in melee and not at range,
 // the enabled target with the lowest index in melee reach, so it does not wait out an add walking in while another
-// stands in reach, and with none in reach the lowest it is not kept from. Otherwise, and with neither, the preferred one.
+// stands in reach, and with none in reach the lowest it is not kept from. For any other unit, the lowest it reaches with
+// its ranged attacks, once an enemy has a distance of its own. With none of these, the preferred one.
 func (encounter *Encounter) nextTargetFor(sim *Simulation, unit *Unit) *Target {
 	if unit.meleeOnly() {
 		for _, target := range encounter.AllTargets {
@@ -139,8 +141,43 @@ func (encounter *Encounter) nextTargetFor(sim *Simulation, unit *Unit) *Target {
 				return target
 			}
 		}
+	} else if encounter.distancesStated {
+		reach := unit.rangedReach()
+		for _, target := range encounter.AllTargets {
+			if target.IsEnabled() && unit.reachesAtRange(&target.Unit, reach) {
+				return target
+			}
+		}
 	}
 	return encounter.preferredActiveTarget()
+}
+
+// How far a unit that does not attack in melee alone reaches: its ranged auto attack's range or, without one, the
+// longest range among the damaging spells its rotation casts. With neither, nothing limits it.
+func (unit *Unit) rangedReach() float64 {
+	var reach float64
+	if unit.AutoAttacks.AutoSwingRanged {
+		reach = unit.AutoAttacks.ranged.spell.EffectiveMaxRange()
+	} else {
+		for _, action := range unit.Rotation.allAPLActions() {
+			if spell := castSpellOf(action.impl); spell != nil && spell.ProcMask.Matches(ProcMaskSpellDamage) {
+				reach = max(reach, spell.EffectiveMaxRange())
+			}
+		}
+	}
+	return TernaryFloat64(reach > 0, reach, math.Inf(1))
+}
+
+// Whether the target is within the unit's rangedReach. One too close to shoot at counts, since the unit strikes it or
+// steps back, unless it keeps that distance.
+func (unit *Unit) reachesAtRange(target *Unit, reach float64) bool {
+	yards := unit.DistanceTo(target)
+	return yards <= reach && (yards >= unit.AutoAttacks.ranged.MinRange || !unit.keptFrom(target))
+}
+
+// Whether the target keeps a distance of its own that none of the unit's attacks reach.
+func (unit *Unit) keptOutOfReach(target *Unit) bool {
+	return unit.keptFrom(target) && (unit.meleeOnly() || !unit.reachesAtRange(target, unit.rangedReach()))
 }
 
 // Rebuilds the active target lists in index order, which removing a target scrambles.
@@ -303,8 +340,8 @@ func (target *Target) Reset(sim *Simulation) {
 
 func (target *Target) Enable(sim *Simulation) {
 	if target.defaultTarget != nil {
-		// A melee tank stays on what it can hit.
-		if tank := target.defaultTarget; !tank.meleeOnly() || !tank.keptFrom(&target.Unit) {
+		// A tank stays on what it can hit.
+		if tank := target.defaultTarget; !tank.keptOutOfReach(&target.Unit) {
 			tank.SetCurrentTarget(sim, &target.Unit)
 		}
 		target.CurrentTarget = target.defaultTarget
@@ -409,8 +446,8 @@ func (encounter *Encounter) moveRaidOffTarget(sim *Simulation, target *Target) {
 }
 
 // Runs at the pull, once the auto attacks have started: a raid unit on a target that starts disabled leaves
-// it as from a Disable at 0, since a target that is never enabled is never disabled either. A melee unit leaves a
-// target it is kept from too, while another is up that it is not kept from.
+// it as from a Disable at 0, since a target that is never enabled is never disabled either. A unit leaves a target
+// that keeps out of its reach too, while another is up that does not.
 func (encounter *Encounter) moveRaidOffDisabledTargets(sim *Simulation) {
 	for _, target := range encounter.AllTargets {
 		if !target.IsEnabled() {
@@ -424,8 +461,8 @@ func (encounter *Encounter) moveRaidOffDisabledTargets(sim *Simulation) {
 
 // Brings back the raid units a disabled target stranded once a target is active again: a unit on a
 // disabled enemy moves to its next active target (nextTargetFor), the auto attacks moveRaidOffTarget stopped start
-// again, and each of these units looks at its rotation again. A melee unit on a target it is kept from moves too, once
-// another target is up that it is not kept from.
+// again, and each of these units looks at its rotation again. A unit on a target that keeps out of its reach moves too,
+// once another target is up that does not.
 func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
 	// A rotation woken here may record fresh swings or run this again, so the swings move into the scratch
 	// slice, which this call holds until it is done, and a nested call works on its own copy.
@@ -437,12 +474,12 @@ func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
 		if current == nil || current.Type != EnemyUnit {
 			continue
 		}
-		parked := current.IsEnabled() && unit.meleeOnly() && unit.keptFrom(current)
+		parked := current.IsEnabled() && unit.keptOutOfReach(current)
 		if current.IsEnabled() && !parked {
 			continue
 		}
 		next := &encounter.nextTargetFor(sim, unit).Unit
-		if parked && unit.keptFrom(next) {
+		if parked && unit.keptOutOfReach(next) {
 			continue
 		}
 		unit.SetCurrentTarget(sim, next)

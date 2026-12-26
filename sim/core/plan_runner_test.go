@@ -1204,6 +1204,148 @@ func TestPlanMeleeTankStaysOnTheBossWhenItsFarAddSpawns(t *testing.T) {
 	}
 }
 
+// A sim of a player that does not fight in melee alone: a caster or, with a bow, a hunter. The caster's rotation casts a
+// 20 yd and a 36 yd attack, a 40 yd heal and a 100 yd debuff, and the player knows a 50 yd attack it never casts.
+func setupRangedPlanSim(request *proto.RaidSimRequest, hunter bool) (*Simulation, *Character) {
+	player := request.Raid.Parties[0].Players[0]
+	player.Class, player.Spec = proto.Class_ClassShaman, &proto.Player_RestorationShaman{}
+	if hunter {
+		tester := weaponTestRaid(proto.Race_RaceOrc, WeaponTestSlots(WeaponTestSwordID, 0, WeaponTestBowID), nil).Parties[0].Players[0]
+		tester.DistanceFromTarget = player.DistanceFromTarget
+		request.Raid.Parties[0].Players[0] = tester
+	}
+
+	var spells []*Spell
+	sim, char := setupPlanAgentSim(request, func(char *Character) {
+		for _, spell := range []struct {
+			id       int32
+			yards    float64
+			procMask ProcMask
+		}{{910501, 20, ProcMaskSpellDamage}, {910502, 36, ProcMaskSpellDamage}, {910503, 40, ProcMaskSpellHealing}, {910504, 100, ProcMaskEmpty}, {910505, 50, ProcMaskSpellDamage}} {
+			spells = append(spells, char.RegisterSpell(SpellConfig{
+				ActionID: ActionID{SpellID: spell.id}, Flags: SpellFlagAPL, ProcMask: spell.procMask, MaxRange: spell.yards,
+				Cast:         CastConfig{DefaultCast: Cast{GCD: GCDDefault}},
+				ApplyEffects: func(*Simulation, *Unit, *Spell) {},
+			}))
+		}
+	})
+	for _, spell := range spells {
+		spell.finalize()
+	}
+	if !hunter {
+		char.Rotation = char.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: aplItems(
+			aplCast(910501), aplCast(910502), aplCast(910503), aplCast(910504),
+		)})
+	}
+	sim.Cleanup()
+	sim.Reset()
+	sim.PrePull()
+	return sim, char
+}
+
+// The boss goes down with both adds up.
+func TestPlanRangedPlayerMovesToAnAddInReach(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		hunter       bool
+		own          float64 // The player's own distance.
+		first, other float64 // Where the adds stand, 0 at the player's own distance.
+		expect       int
+	}{
+		{"caster, the first out of reach", false, 20, 45, 20, 2},
+		{"caster, one attack reaches the first", false, 20, 33, 20, 1},
+		{"caster, both out of reach", false, 20, 45, 50, 1},
+		{"caster, the first at its own distance out of reach", false, 45, 0, 20, 2},
+		{"hunter, the first out of reach", true, 20, 45, 20, 2},
+		{"hunter, the first too close to shoot and too far to strike", true, 20, 8, 20, 2},
+		{"hunter, the first in melee reach", true, 20, 3, 20, 1},
+		{"weaving hunter, the first out of reach", true, 0, 45, 0, 2},
+		{"weaving hunter on its way out, the first at its own distance", true, 8, 0, 20, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			first, other := testAddWave(1, 0.1, 0.8, nil), testAddWave(1, 0.1, 0.8, nil)
+			first.StandsAt, other.StandsAt = tc.first, tc.other
+			request := planTestRequest(1, &proto.EncounterPlan{
+				Downtimes: []*proto.PlanDowntime{downtime(0, 0.2, 0.5, false)},
+				AddWaves:  []*proto.AddWave{first, other},
+			})
+			request.Raid.Parties[0].Players[0].DistanceFromTarget = tc.own
+			sim, char := setupRangedPlanSim(request, tc.hunter)
+
+			runLifecycleUntil(sim, planAt(0.2)+time.Second)
+			if expected := &sim.Encounter.AllTargets[tc.expect].Unit; char.CurrentTarget != expected {
+				t.Errorf("once the boss is down, with adds at %v and %v yd: expected %s, got %s", tc.first, tc.other, expected.Label, unitLabel(char.CurrentTarget))
+			}
+		})
+	}
+}
+
+// The caster stands on a far add while the boss is down from 0.2 to 0.5, and leaves it for the first target up that it reaches.
+func TestPlanRangedPlayerLeavesAnAddOutOfReachOnceAnotherTargetIsUp(t *testing.T) {
+	near, alsoFar := testAddWave(1, 0.3, 0.6, nil), testAddWave(1, 0.3, 0.6, nil)
+	near.StandsAt, alsoFar.StandsAt = 20, 50
+	for _, tc := range []struct {
+		name   string
+		yards  float64
+		waves  []*proto.AddWave
+		at     float64
+		expect int
+	}{
+		{"the boss is back", 45, nil, 0.5, 0},
+		{"a near add spawns", 45, []*proto.AddWave{near}, 0.3, 2},
+		{"another far add spawns", 45, []*proto.AddWave{alsoFar}, 0.3, 1},
+		{"the boss is back, the add in reach", 30, nil, 0.5, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			first := testAddWave(1, 0.1, 0.8, nil)
+			first.StandsAt = tc.yards
+			request := planTestRequest(1, &proto.EncounterPlan{
+				Downtimes: []*proto.PlanDowntime{downtime(0, 0.2, 0.5, false)},
+				AddWaves:  append([]*proto.AddWave{first}, tc.waves...),
+			})
+			request.Raid.Parties[0].Players[0].DistanceFromTarget = 20
+			sim, char := setupRangedPlanSim(request, false)
+
+			runLifecycleUntil(sim, planAt(tc.at)-time.Millisecond)
+			if add := &sim.Encounter.AllTargets[1].Unit; char.CurrentTarget != add {
+				t.Fatalf("with only the first add up: expected %s, got %s", add.Label, unitLabel(char.CurrentTarget))
+			}
+			runLifecycleUntil(sim, planAt(tc.at)+time.Second)
+			if expected := &sim.Encounter.AllTargets[tc.expect].Unit; char.CurrentTarget != expected {
+				t.Errorf("1 s later: expected %s, got %s", expected.Label, unitLabel(char.CurrentTarget))
+			}
+		})
+	}
+}
+
+func TestPlanRangedTankStaysOnTheBossWhenItsAddSpawnsOutOfReach(t *testing.T) {
+	for yards, expect := range map[float64]int{30: 1, 45: 0} {
+		wave := testAddWave(1, 0.1, 0.5, nil)
+		wave.StandsAt = yards
+		request := planTestRequest(1, &proto.EncounterPlan{AddWaves: []*proto.AddWave{wave}})
+		request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player}}
+		request.Raid.Parties[0].Players[0].DistanceFromTarget = 20
+		sim, char := setupRangedPlanSim(request, false)
+
+		runLifecycleUntil(sim, planAt(0.1)+time.Second)
+		if expected := &sim.Encounter.AllTargets[expect].Unit; char.CurrentTarget != expected {
+			t.Errorf("the add at %v yd: expected the tank on %s, got %s", yards, expected.Label, unitLabel(char.CurrentTarget))
+		}
+	}
+}
+
+// With no plan, the boss at 45 yd and the second target in reach.
+func TestRangedPlayerOpensOnATargetInReach(t *testing.T) {
+	request := planTestRequest(2, nil)
+	request.Encounter.Targets[0].StandsAt = 45
+	request.Raid.Parties[0].Players[0].DistanceFromTarget = 20
+	sim, char := setupRangedPlanSim(request, false)
+	runLifecycleUntil(sim, time.Second)
+	if second := &sim.Encounter.AllTargets[1].Unit; char.CurrentTarget != second {
+		t.Errorf("at the pull: expected %s, got %s", second.Label, unitLabel(char.CurrentTarget))
+	}
+}
+
 // Vanish stops the auto attacks this way.
 func TestPlanSwitchWithinReachLeavesStoppedAutoAttacksStopped(t *testing.T) {
 	sim, fw := setupPlanSim(standsAtRequest(3), nil)
