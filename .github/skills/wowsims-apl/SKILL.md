@@ -250,6 +250,11 @@ The branches were for another race's racial or an untaken talent.
       Strike costs no rage and gives 15.
     - `Delay Check` reads Whirlwind's cooldown only on two or more targets. On one, Whirlwind never goes, its cooldown
       never runs, and a check that waits on it never lets Hamstring go or Battle Shout refresh.
+    - Fury and Arms have Battle Shout directly above Execute, with `Delay Check`. Below Hamstring it comes late or not
+      at all on one target, since Hamstring takes nearly every free GCD. Below Execute it never goes in the execute
+      phase. In Fury's execute phase `Delay Check` still holds it back in most fights.
+    - The sim recasts a warrior's own running shout only in its last 3 s (`ShoutExpirationThreshold`). In the last 30 s
+      of an Arms fight on one target the recast costs more than it gives, and Fury keeps the same rule.
 - **`Selected Potion` reads every potion slot unless its Slot is set** (`sim/core/apl_values_consumables.go`). If a
   line treats one slot's potion differently, it reads that slot. The Fury and Arms presets read each placeholder's own
   slot (`Resource Potion: Rage`, `Offensive Potion: Rage`). So a rage potion picked as the offensive potion follows the
