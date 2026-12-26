@@ -331,14 +331,14 @@
 					}
 				},
 				{
-					"notes": "Serpent Sting on up to three targets.",
+					"notes": "Serpent Sting on up to six targets.",
 					"action": {
 						"multidot": {
 							"spellId": {
 								"spellId": 13555,
 								"rank": 8
 							},
-							"maxDots": 3,
+							"maxDots": 6,
 							"maxOverlap": {
 								"const": {
 									"val": "0ms"
