@@ -1398,3 +1398,51 @@ func TestPlanAddWithItsOwnDistanceLeavesItsWaves(t *testing.T) {
 		}
 	}
 }
+
+// With the boss gone, each spawn of a wave takes the slot of the add before it, which ran out of the player's reach before it
+// died. The auto attack starts again on each.
+func TestPlanAutoAttacksStartOnASlotsNextAddAfterOneThatDiedOutOfReach(t *testing.T) {
+	for _, hunter := range []bool{false, true} {
+		player, wave, move := 4.5, testAddWave(1, 0.15, 0.03, &proto.PlanRepeat{Interval: 0.1, Count: 2}), waveMove(0, 0.001, 45, 0)
+		wave.StandsAt = 4
+		if hunter {
+			player, wave.StandsAt, move = 20, 20, waveMove(0, 0.005, 3, 0.5)
+		}
+		request := placementRequest(player)
+		request.Encounter.Plan = &proto.EncounterPlan{
+			Downtimes:  []*proto.PlanDowntime{downtime(0, 0.1, 0.9, false)},
+			AddWaves:   []*proto.AddWave{wave},
+			EnemyMoves: []*proto.PlanEnemyMove{move},
+		}
+		var sim *Simulation
+		var auto *WeaponAttack
+		if hunter {
+			s, char := setupRangedPlanSim(request, true)
+			sim, auto = s, &char.AutoAttacks.ranged
+		} else {
+			s, fw := setupPlanSim(request, nil)
+			sim, auto = s, &fw.AutoAttacks.mh
+		}
+		for _, spawn := range []float64{0.15, 0.25, 0.35} {
+			runLifecycleUntil(sim, planAt(spawn)+50*time.Millisecond)
+			if !auto.IsInRange() || !auto.enabled {
+				t.Errorf("hunter %t, the spawn at %v: in range %t with the auto attack on %t, want both", hunter, spawn, auto.IsInRange(), auto.enabled)
+			}
+			if runLifecycleUntil(sim, planAt(spawn+0.029)); auto.IsInRange() || auto.enabled {
+				t.Fatalf("hunter %t, before the add dies: in range %t with the auto attack on %t, want neither", hunter, auto.IsInRange(), auto.enabled)
+			}
+		}
+	}
+}
+
+// A hunter shoots as the boss goes down and comes back. His melee attack stays off.
+func TestPlanDowntimeLeavesAShootingHuntersMeleeAttackOff(t *testing.T) {
+	request := placementRequest(20)
+	request.Encounter.Plan = &proto.EncounterPlan{Downtimes: []*proto.PlanDowntime{downtime(0, 0.1, 0.2, false)}}
+	sim, hunter := setupRangedPlanSim(request, true)
+	hunter.AutoAttacks.IsDualWielding = true
+	runLifecycleUntil(sim, planAt(0.2)+time.Millisecond)
+	if aa := &hunter.AutoAttacks; !aa.ranged.enabled || aa.meleeAttackOn {
+		t.Errorf("once the boss is back: Auto Shot on %t, the melee attack on %t, want Auto Shot alone", aa.ranged.enabled, aa.meleeAttackOn)
+	}
+}

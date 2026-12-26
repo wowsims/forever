@@ -434,7 +434,7 @@ func (unit *Unit) SetCurrentTarget(sim *Simulation, target *Unit) {
 	unit.startChase(sim)
 }
 
-// A swing a raid unit had running when its last target went away.
+// A swing a raid unit had running when its last target went away, or one that only waited for the target's range.
 type strandedSwing struct {
 	unit   *Unit
 	melee  bool
@@ -456,7 +456,11 @@ func (encounter *Encounter) moveRaidOffTarget(sim *Simulation, target *Target) {
 			continue
 		}
 		aa := &unit.AutoAttacks
-		swing := strandedSwing{unit: unit, melee: aa.mh.enabled || aa.oh.enabled, ranged: aa.ranged.enabled}
+		swing := strandedSwing{
+			unit:   unit,
+			melee:  aa.mh.enabled || aa.oh.enabled || aa.AutoSwingMelee && !aa.mh.IsInRange(),
+			ranged: aa.ranged.enabled || aa.AutoSwingRanged && !aa.ranged.IsInRange(),
+		}
 		if swing.melee || swing.ranged {
 			encounter.strandedSwings = append(encounter.strandedSwings, swing)
 			aa.CancelAutoSwing(sim)
@@ -513,11 +517,13 @@ func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
 		if !swing.unit.IsEnabled() {
 			continue
 		}
-		if swing.melee {
-			swing.unit.AutoAttacks.EnableMeleeSwing(sim)
+		// The step that brings a target into range starts the attack (updateRange).
+		aa := &swing.unit.AutoAttacks
+		if swing.melee && aa.mh.IsInRange() {
+			aa.EnableMeleeSwing(sim)
 		}
-		if swing.ranged {
-			swing.unit.AutoAttacks.EnableRangedSwing(sim)
+		if swing.ranged && aa.ranged.IsInRange() {
+			aa.EnableRangedSwing(sim)
 		}
 		wakeRotation(sim, swing.unit)
 	}
