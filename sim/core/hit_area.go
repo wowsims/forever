@@ -36,6 +36,9 @@ func (spell *Spell) ReachedTargetsAround(sim *Simulation, centre *Unit) []*Unit 
 
 func (spell *Spell) reachedAround(sim *Simulation, centre *Unit, centreArrives time.Duration) []*Unit {
 	active := sim.Encounter.ActiveTargetUnits
+	if sim.Encounter.plan == nil && !sim.Encounter.distancesStated {
+		return active // All of them stand in one spot, in place and in melee reach.
+	}
 	for i, enemy := range active {
 		if spell.reaches(sim, centre, centreArrives, enemy) {
 			continue
