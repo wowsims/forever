@@ -953,9 +953,9 @@ func rotmendingHeal(agent core.Agent, setBonusAura *core.Aura) {
 	flags := trigger.ProcSpellClassFlags
 	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
 		// A spell with a heal over time rolls once, as it takes effect, and any other on each heal its cast lands.
-		// Penance's channel rolls once for its bolts, which are procs this listener does not hear.
+		// Penance's channel rolls nothing, and each of its bolts does (EV-0341).
 		tookEffect, hasHot := result.Outcome == core.OutcomeEmpty, spell.Hot(&character.Unit) != nil
-		if tookEffect != hasHot || !hasHot && !landsWithItsCast(sim, spell) {
+		if tookEffect != hasHot || spell.Flags.Matches(core.SpellFlagChanneled) || !hasHot && !landsWithItsCast(sim, spell, result) {
 			return false
 		}
 		// The game files' cast time, which neither haste nor a talent shortens (EV-0341).

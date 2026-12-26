@@ -1,19 +1,22 @@
 # EV-0307: Rumination, Matron's Call, Call of Eskhandar and Venomclasp Gauntlets in raid logs
 
 - Claim: Rumination 278218 strikes again only after a white swing that misses, Matron's Call 278551 summons its whelp
-  at 3.75 procs per minute on each heal landing of a spell the wearer cast, priced on its cast time of at least 1.5 s,
-  observed, and the logs measure neither Call of Eskhandar 22648 nor Venomclasp Gauntlets 278938.
-- Sources: Warcraft Logs (forever.warcraftlogs.com, raid zones 3001 to 3006 and zone 3000), every wearer whose stream
-  the log store held on 2026-12-16, with the reports each section lists. Call of Eskhandar takes the gear of every
-  player in the report index, 72,532 raid reports
-- Game build: 1.60.1.71346, which every region listed from 2026-12-09 00:58 UTC, and 1.60.1.71427, which they listed
-  from 2026-12-14 18:41 UTC. The reports are other players', so the hotfix each player ran is not recorded. The window
-  spans the 16 December class tuning (push 115073). Venomclasp Gauntlets' reports all follow it, and Matron's Call's
-  all but one
-- Date: 2026-12-09 to 2026-12-16. Matron's Call and Venomclasp Gauntlets: 2026-12-15 18:51 to 2026-12-16 04:52 UTC
-- Pull request: #1641
+  at 4.65 procs per minute on each target a healing spell lands on, priced on its cast time of at least 1.5 s, and the
+  logs measure neither Call of Eskhandar 22648 nor Venomclasp Gauntlets 278938.
+- Sources: Warcraft Logs (forever.warcraftlogs.com, raid zones 3001 to 3006 and zone 3000), with the reports each
+  section lists. Matron's Call's rate takes one report a player, of the wearers whose stream the log store held on
+  2026-12-25. Its whelp and the other items take every wearer whose stream the store held on 2026-12-16. Call of
+  Eskhandar takes the gear of every player in the report index, 72,532 raid reports
+- Game build: 1.60.1.71346 to 1.60.1.71619 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
+  and §Count of the 2026-11-05 to 2026-12-24 reports date them. Matron's Call's rate has 71346 in 3 reports, 71427 in
+  64, 71542 in 18 and 71619 in 1. Every other count ends on 71427. The reports are other players', so the hotfix each
+  player ran is not recorded. The 16 December class tuning (push 115073) falls inside the window
+- Date: 2026-12-09 to 2026-12-16. Matron's Call's rate: 2026-12-15 01:27 to 2026-12-24 04:11 UTC. Its whelp and
+  Venomclasp Gauntlets: 2026-12-15 18:51 to 2026-12-16 04:52 UTC
+- Pull request: #1641, and #1822 for Matron's Call's rate
 
-The scripts are in `requests/forever-raid-ppm-rounds-1216` in the log parser's folder. Each section names its own.
+The scripts are in `requests/forever-raid-ppm-rounds-1216` in the log parser's folder, and those of Matron's Call's rate
+in `requests/forever-five-procs-1225`. Each section names its own.
 
 ## Rumination (278218)
 
@@ -85,78 +88,119 @@ ZN6tQrLkm4RbJ7hv; mJZCV9xP1W6rwXf3; mx9fFpBZq6Ac4Nhg; pkCHQJcf8Zb7KY4x; tJ3wYFmz
 
 - Equip: 1305732, "Healing spells have a chance to call forth an Onyxia Whelpling to protect you in battle for 15
   sec." The game files state no rate and a 45 s cooldown. The summon is 1305718.
-- Rate: 3.75 procs per minute, observed
+- Rate: 4.65 procs per minute
 
-`matrons_ppm.py` fits the rate, run as `matrons_ppm.py base cast floor=1.5`.
+### Rate
 
-1. Count as a roll each direct heal landing and each HoT application or refresh of the wearer, 45 s or more after the
-   last summon. Leave out a HoT's ticks. A heal that lands at once and applies a HoT is two rolls.
-2. Count a landing only when the wearer's own cast of the same spell logs 0 to 3.5 s before it. Holy Shock's heal logs
-   under another spell than its cast, so this leaves it out.
-3. Join the landings within 20 ms of each other into one batch. A batch procs when a summon logs 0 to 100 ms after its
+`mat_census.py` lists the wearers, `mat_units.py` counts the rolls and `mat_fit.py` fits the rate.
+
+1. Take the druids, paladins, priests and shamans who wear it, one report a player, and only the fights it is worn in.
+2. Leave out everything before 2026-12-15 01:00 UTC. The item summoned nothing up to 2026-12-14 23:54 UTC, and the first
+   summon logs at 2026-12-15 01:15 UTC.
+3. Count as a roll each target a cast's direct heal or HoT lands on, 45 s or more after the last summon. A spell that
+   heals a target at once and puts a HoT on it is one roll there. Leave out a HoT's ticks.
+4. Count a landing only when the wearer's own cast of the same spell logs 0 to 3.5 s before it. Holy Shock's heal logs
+   under another spell than its cast, so this leaves it out. Penance's heals count without the check.
+5. Join the landings within 20 ms of each other into one batch. A batch procs when a summon logs 0 to 100 ms after its
    first landing.
-4. Price each landing on its spell's cast time in the game files, at least 1.5 s.
-5. Fit procs per minute on that price, and a flat chance per landing beside it, by maximum likelihood on the batches.
+6. Price each roll on the wearer's median time from begincast to cast of that spell, at least 1.5 s. That time holds the
+   wearer's haste and talents.
+7. Fit procs per minute on that price by maximum likelihood on the batches. Bootstrap the interval over wearers with 200
+   draws.
 
-8,890 batches of 12,340 landings hold 1,383 procs, from 1,377 summons. A summon that follows two batches within 100 ms
-counts for both.
+| Wearers     | Batches |  Rolls | Procs | Wearers | PPM [95%]         |
+| ----------- | ------: | -----: | ----: | ------: | ----------------- |
+| Every class |  22,953 | 27,577 | 3,531 |      89 | 4.67 [4.51, 4.89] |
+| Druid       |   8,252 | 10,333 | 1,330 |      32 | 4.66 [4.45, 4.94] |
+| Paladin     |   5,445 |  5,445 |   676 |      12 | 4.97 [4.59, 5.43] |
+| Priest      |   7,499 |  8,432 | 1,080 |      34 | 4.59 [4.31, 4.93] |
+| Shaman      |   1,757 |  3,367 |   445 |      11 | 4.52 [4.23, 4.90] |
 
-| Model                                        | Fit    | Log-likelihood |
-| -------------------------------------------- | ------ | -------------: |
-| Procs per minute, cast time, at least 1 s    | 4.05   |        -3581.0 |
-| Procs per minute, cast time, at least 1.25 s | 3.90   |        -3560.4 |
-| Procs per minute, cast time, at least 1.5 s  | 3.75   |        -3552.1 |
-| Procs per minute, cast time, at least 1.75 s | 3.49   |        -3537.1 |
-| Procs per minute, cast time, at least 2 s    | 3.27   |        -3531.4 |
-| Procs per minute, cast time, at least 2.5 s  | 2.81   |        -3544.8 |
-| Flat chance per landing                      | 12.01% |        -3562.1 |
-| Procs per minute per cast, at least 1.5 s    | 5.40   |        -3675.3 |
-| Flat chance per cast                         | 15.56% |        -3842.7 |
+| Shortest price | Logged cast time, PPM | Log-likelihood | Game files cast time, PPM | Log-likelihood |
+| -------------- | --------------------: | -------------: | ------------------------: | -------------: |
+| 1 s            |                  5.25 |        -9240.8 |                      4.86 |        -9293.0 |
+| 1.25 s         |                  5.01 |        -9198.1 |                      4.65 |        -9237.1 |
+| 1.5 s          |                  4.67 |        -9182.0 |                      4.37 |        -9203.1 |
+| 1.75 s         |                  4.18 |        -9194.3 |                      3.95 |        -9191.2 |
+| 2 s            |                  3.90 |        -9213.6 |                      3.71 |        -9199.1 |
+| 2.5 s          |                  3.22 |        -9248.3 |                      3.16 |        -9223.7 |
 
-| Class   | Procs | Expected at 3.75 |
-| ------- | ----: | ---------------: |
-| Druid   |   468 |              516 |
-| Paladin |   323 |              244 |
-| Priest  |   325 |              293 |
-| Shaman  |   267 |              313 |
+A flat chance per roll fits at 13.51%, with a log-likelihood of -9260.2.
 
-Batches of one landing, by spell and the cast time a landing is priced on, for spells with 40 or more:
+Batches of one direct heal or one HoT application, for spells with 200 or more:
 
-| Class   | Spell               | Price | Procs | Batches | Chance | Expected at 3.75 |
-| ------- | ------------------- | ----: | ----: | ------: | -----: | ---------------: |
-| Druid   | Rejuvenation        | 1.5 s |   139 |   1,405 |   9.9% |             9.4% |
-| Druid   | Rejuvenation        | 1.5 s |    11 |      93 |  11.8% |             9.4% |
-| Druid   | Swiftmend           | 1.5 s |    28 |     238 |  11.8% |             9.4% |
-| Paladin | Flash of Light      | 1.5 s |   304 |   2,419 |  12.6% |             9.4% |
-| Paladin | Holy Light          | 2.5 s |    19 |     107 |  17.8% |            15.6% |
-| Priest  | Renew               | 1.5 s |   110 |   1,023 |  10.8% |             9.4% |
-| Priest  | Flash Heal          | 1.5 s |    40 |     386 |  10.4% |             9.4% |
-| Priest  | Flash Heal          | 1.5 s |    44 |     336 |  13.1% |             9.4% |
-| Priest  | Penance             | 1.5 s |    12 |     157 |   7.6% |             9.4% |
-| Priest  | Greater Heal        | 3.0 s |    20 |     104 |  19.2% |            18.8% |
-| Priest  | Heal                | 3.0 s |     7 |      61 |  11.5% |            18.8% |
-| Shaman  | Riptide             | 1.5 s |    18 |     217 |   8.3% |             9.4% |
-| Shaman  | Lesser Healing Wave | 1.5 s |    11 |      93 |  11.8% |             9.4% |
+| Class   | Spell               |  Price | Procs | Batches | Chance |  PPM |
+| ------- | ------------------- | -----: | ----: | ------: | -----: | ---: |
+| Paladin | Flash of Light      | 1.50 s |   625 |   5,058 |  12.4% | 4.94 |
+| Druid   | Rejuvenation        | 1.50 s |   527 |   4,738 |  11.1% | 4.45 |
+| Priest  | Renew               | 1.50 s |   444 |   3,819 |  11.6% | 4.65 |
+| Priest  | Flash Heal          | 1.50 s |   187 |   1,592 |  11.7% | 4.69 |
+| Priest  | Greater Heal        | 2.50 s |   131 |     699 |  18.7% | 4.51 |
+| Druid   | Swiftmend           | 1.50 s |    68 |     573 |  11.9% | 4.75 |
+| Priest  | Penance             | 1.50 s |    67 |     536 |  12.5% | 5.00 |
+| Paladin | Holy Light          | 1.50 s |    46 |     353 |  13.0% | 5.21 |
+| Shaman  | Riptide             | 1.50 s |    38 |     311 |  12.2% | 4.89 |
+| Shaman  | Healing Wave        | 2.13 s |    54 |     273 |  19.8% | 5.58 |
+| Shaman  | Lesser Healing Wave | 1.50 s |    31 |     239 |  13.0% | 5.18 |
 
-The two Rejuvenation and Flash Heal rows are two spell ids each.
+- Rate: 4.67 is rounded to 4.65.
+- Model: the logged cast time with a 1.5 s floor fits best. On that floor it beats the game files' cast time in all of the
+  200 draws. The count does not tell haste from talents, since the logged time holds both.
 
-- Model: procs per minute on the cast time fits better than a flat chance per landing, but only narrowly. Both fit far
-  better than one roll per cast.
-- Floor: like Soulrip Staff and Prism of Duality (EV-0297 §Cast-time floor), the fit leans to a floor of 1.75 to 2 s.
-  The rate stays on the 1.5 s floor of the harmful-spell procs, and the floor is open.
-- Rate: no interval was computed, so the rate is observed.
-- Heals with no cast: they never proc. Lifebloom's Bloom procs on 6 of 1,737 landings, and Prayer of Mending's later
-  heals on 10 of 2,109, where a count with them in expects about 6%. Counting them made a 1 s floor and a paladin
-  excess look real.
-- Paladins: their 323 procs stand against 244 expected, from their spell mix. Their Flash of Light reads 12.6%, as the
-  other 1.5 s heals do: priests' Flash Heal 10.4% and 13.1%, shamans' Lesser Healing Wave 11.8% and druids' Swiftmend
-  11.8%. Instant HoT applications read lower: Rejuvenation 9.9%, Renew 10.8%, Riptide 8.3%. So paladins count in the
-  rate.
-- Holy Shock: left out by step 2. A count with no cast check read it at 64 procs on 283 landings (22.6%).
-- HoT applications: they roll. Rejuvenation, Renew and Riptide apply with no direct heal and proc at 8% to 11%.
-- Cooldown: the shortest gap between two summons is 45.0 s, the game files' 45 s.
-- Summons: of all 1,784, 1,510 log within 100 ms after a direct heal landing or HoT application of the wearer, 55
-  within 1 s after one, 10 after a HoT tick alone and 209 with none of these within 1 s.
+### What rolls
+
+`mat_shape.py` compares the procs of each spell with one roll a target and with one roll an event. The expected procs
+below take 4.65 PPM on the logged cast time.
+
+| Spell             | Targets   | Procs | Batches | Expected, one roll a target |
+| ----------------- | --------- | ----: | ------: | --------------------------: |
+| Regrowth          | 1         |   355 |   2,131 |                         326 |
+| Chain Heal        | 3         |   267 |     715 |                         288 |
+| Prayer of Healing | 5 or more |   120 |     167 |                         125 |
+| Wild Growth       | 4         |    62 |      98 |                          56 |
+
+`penance_when.py` and `penance_first.py` split Penance's heal, cast 1316992 and bolt 1316991. They take events off
+cooldown with no other heal within 200 ms. A launch counts only with no bolt landing within 200 ms, and a landing only
+with no launch.
+
+| Penance event | Procs | Events | Chance               |
+| ------------- | ----: | -----: | -------------------- |
+| First launch  |    22 |    204 | 10.8%                |
+| Second launch |     0 |    118 | 0.0%                 |
+| Third launch  |     0 |     90 | 0.0%                 |
+| Each landing  |    47 |    384 | 12.2% [10.0%, 15.4%] |
+
+- Regrowth: it heals and applies its HoT in one roll. Two rolls a cast expect 602 procs.
+- Area heals: Chain Heal, Prayer of Healing and Wild Growth roll for each target.
+- HoT applications: they roll. Rejuvenation, Renew and Riptide apply with no direct heal and read 4.45 to 4.89 PPM.
+- Penance: the start of the channel rolls once, as a HoT's application does, and each bolt rolls as it lands. The launches
+  of the later bolts roll nothing. 7 priests cast it.
+- Heals with no cast of their own: they roll nothing. With no other landing within 200 ms, Lifebloom's Bloom procs on 4
+  of 4,762 landings and Prayer of Mending's heals on 18 of 5,661.
+- Holy Shock: left out of the rate by step 4. It procs on 107 of 458 heals with no other landing within 200 ms, 23.4%,
+  which is about two rolls a cast. The count does not say which event rolls the second.
+- Cooldown: no two summons log 1 s to 45 s apart, and the game files state 45 s. Two reports log 35 summons twice, up to
+  125 ms apart.
+- Summons: of all 6,548, 5,309 log within 100 ms after a direct heal landing or HoT application of the wearer, 255
+  within 1 s after one, 50 after a HoT tick alone and 934 with none of these.
+
+Reports: 1LjFagy7YMcZX9TV; 1cf2aHFmCZQzWRDA; 2WBq9FNaCG6TZQDn; 2rnHpak1TtR73CZ9; 31FtadQrkfVRXJbB; 3x1B2HtPTJ4nKYcV; 4v6Pf9mkdHytVxjX;
+6DBYpjzPFHbQmKXA; 6GVrTAXaPjCKDFZ9; 6cyB9h8G7XFxTKzn; 6nvxaPBwMhzALGcy; AFLkpaPy9J8QrXcw; AKJqj4c2GW9vZNCb; ANjvBQM6dT32WzHG;
+AQHdfKJn9rzFc3DP; ARzXmQjxgKByVnJ8; CAYcprNaLqjT3MRy; CTBDqVxGXQLN4Ada; CpfXGYTmAN2nH6J1; D2MGJPNrt63cY1F7; Dn6G1V8HgpYTjQ72;
+FTpW8Y3ygdnCjm6z; FpGdMc7Q2X8zWTB3; G1aXkdvBxNRfHw4t; HnmLa7C236YRTZvF; JkxRa7yTcb62N4PX; K1traCm2vTPAQZdM; K3acXR6D1MLQBpG2;
+KrQRzDc6jWZw2aqN; KvjPmZ2zW7LxYTQr; Kzqr9WBT7yVXAhkN; L3zRM9a7pmwyVKBT; LDWcft93P2Vhp14F; M1PW7g2BYjn4Amqd; MbX9PnaVgBd1W4YL;
+MwGDLdAPmqc1QnB6; MyDadN43Btcv27n9; Nb2Bhmnr4tkzFpVf; P7Jnf1cWVjH9QTwy; PgTRHwv2CpM6jh3n; RDNfjhJ1CcB4npKw; TFadq97kQw4ztD8h;
+TJWDMKGrAQNxyvdY; Tmf6a4xnyF2HXrKp; TxHj8tkfq2GzKpd6; VY1Lxv4wyfXAQR9F; VzkFATa9mqjXL7Cw; WMmFrNgwpjHhdacn; WQvZ8qtmcKz7JdpF;
+XP4WhaFGrLC13wf8; XcF18mVMnwRYtvHf; XqCdpgKz973ABHym; Y42vry7TwN6ZaDLH; YKa6XPQfvj48VJzx; Z4QaJgHykWCtqBVb; ZHJvdMCk6fm9GYDn;
+a1n2QjZ6JWfB9Apm; aGcfXkYqhBQdAgNV; aQ8MZkG3XJRfC69t; c8QJAGKjaWgFf1PV; cJYFTQWMhL4xjNGk; cKVWRjaPMAkxp6qw; d1W7RBkTG4vwHP6y;
+dV9zwj7TgBPfXMJ8; fQ9VYPW4nRCMwK6h; g9cdrG7K28BACwP1; gJzjqpYMGFA4kmC2; grVfvQPNj4mtpw7a; hFn12pvkVCy6wNgY; hW6qZC84XAyt1a29;
+jbmRhL2TGYzpAyqC; nhPdHwZDpzV3bLrT; pMam4gA3HWY17Bjz; pWHvTFPM7rtBzxCD; rxZXC7JQca4VftTy; tJ3wYFmz19rCxHkB; tQwj24LGVz6TR1Bd;
+trcRXzvf2ZGxVFYj; v9FhZAd1QHN6BWMD; vLznNCGW8YjaPqwH; w2W6mnqCkJ8GB7zH; xM4TfBhWHYVCrZpm; xj7NmWvJ36g91RyC; xkQv39PbMDc2YGFT;
+yCrxLahAbMV73qpf; yRDK2GwdNp1CWJvh.
+
+### Onyxia Whelpling
+
+This count rests on 30 wearers' reports, listed under it.
 
 `matrons_call.py` reads what the whelp, the Onyxia Whelpling 269862, does in the 15.5 s after each of the 1,784
 summons.

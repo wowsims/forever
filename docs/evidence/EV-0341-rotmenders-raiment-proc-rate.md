@@ -1,14 +1,15 @@
 # EV-0341: Proc rate of the Rotmender's Raiment 5-piece
 
 - Claim: The Rotmender's Raiment 5-piece bonus (1321587, Rotmending 1321586) procs at 1.6 per minute on each cast of a
-  healing spell, priced on the spell's cast time in the game files, at least 1.5 s.
+  healing spell, priced on the spell's cast time in the game files, at least 1.5 s, and on each heal bolt of Penance as
+  it lands, priced on 1.5 s.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3003), the 159 reports under Reports, every fight with
-  five pieces worn. 143 of them hold a cast the fit counts
+  five pieces worn. 143 of them hold a cast the fit counts. Penance rests on the 72 reports §Penance lists
 - Game build: 1.60.1.70790 to 1.60.1.71619 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
   and §Count of the 2026-11-05 to 2026-12-24 reports date them. The reports are other players', so the hotfix each
   player ran is not recorded
 - Date: 2026-11-05 to 2026-12-23
-- Pull request: #1821
+- Pull request: #1821, and #1822 for Penance
 
 The game files give 1321587 a 2 s cooldown and no rate. Rotmending heals 40 every 3 s for 15 s.
 
@@ -80,7 +81,6 @@ more after the last proc. Credit a proc as step 4 does.
 
 | Event                         | Procs | Events | Wearers |
 | ----------------------------- | ----: | -----: | ------: |
-| Penance, each heal            |    42 |    806 |       7 |
 | Holy Shock, each heal         |    10 |    181 |       6 |
 | Swiftmend, each cast          |     2 |    153 |       8 |
 | Lay on Hands, each cast       |     0 |     10 |       9 |
@@ -90,7 +90,7 @@ more after the last proc. Credit a proc as step 4 does.
 | Renew, each tick              |     7 | 23,831 |      49 |
 | Rejuvenation, each tick       |     7 | 19,050 |      35 |
 
-- Penance and Holy Shock: their heals roll. The rate of a Penance heal is not fitted, and its cast rolls nothing.
+- Holy Shock: its heals roll.
 - Power Word: Shield, Prayer of Mending's heals and Holy Nova's heals roll nothing. The Prayer of Mending count rests on
   one wearer.
 - A heal over time's ticks roll nothing: 14 procs lie beside 42,881 of them.
@@ -98,6 +98,43 @@ more after the last proc. Credit a proc as step 4 does.
 
 The scripts for the fit are `rot.py`, then `rot_base.py`, in `requests/forever-five-procs-1225` in the log parser's
 folder. `rot_fit.py` reads the logged cast time and the area heals.
+
+## Penance
+
+Penance's heal is a channel, and each of its bolts lands after its flight. `penance.py` counts each heal of a bolt with no
+other heal of the wearer within 300 ms, 2 s or more after the last proc. `penance_first.py` counts each bolt's launch with
+no landing within 200 ms.
+
+| Event                       | Procs | Events | Chance               |
+| --------------------------- | ----: | -----: | -------------------- |
+| Each bolt as it lands       |   276 |  5,830 | 4.73% [4.12%, 5.31%] |
+| Cast, no heal within 300 ms |     0 |  3,548 | 0.0%                 |
+| First bolt's launch         |     0 |  1,762 | 0.0%                 |
+| Second bolt's launch        |     0 |  1,624 | 0.0%                 |
+| Third bolt's launch         |     0 |  1,501 | 0.0%                 |
+
+- Roll: each bolt rolls as it lands. The start of the channel and the launches roll nothing.
+- Rate: priced on 1.5 s, a bolt reads 1.89 PPM [1.65, 2.13], slightly above the 1.6 the bonus keeps. The interval holds
+  the 1.72 the priests read in the main fit, which is 4.3% a bolt.
+- Price: priced on the channel's 2 s, a bolt would proc 5.33% of the time at 1.6 PPM and 5.7% at 1.72. Both lie above
+  the interval, so a bolt is priced on 1.5 s.
+- Wearers: 56 priests, in reports that start 2026-11-13 17:55 to 2026-12-19 04:28 UTC.
+
+Penance reports: 1Y37H8JVBhgtPAzC; 1aCghJRzBLcGAWKP; 2pfxhJg63LD8Fvqa; 3TQZ7CvwFXzcDRKh; 3rLdkAmcfqWZVBTa; 42cx1mkYJWqfvKGM; 6WL38zm9xqQGcyYR;
+6bxR3caWhGLzdyN8; 8PwZaXLhfgjV1R6F; 8RbAjm92ykw1pdCG; 96DZMKGdf218kBNr; AkVyXfdFNbLmj9QC; CVnNXL8vRMQZkxr2; Cd9hmz87HxyDRP3k;
+Dgv4qMXTx3jFrRfN; G91zymPLdn2tx8VC; GRjFB6df7w3Ac2vP; HfAmJgZDah7dB1Py; J78aGPV4f1A32cLk; JANLTPHZnmRVFaWB; JDwAjGY3vMLmFa1P;
+JR4xwhVZ1jzngqyN; KRmvjYJgz3bVn7tA; LJbjTAQBD7Vc4WY1; NdPKb74fgYpw2zAh; PhRQyzMf8vWqpwm3; QMcT7NBCvHPAGKRY; Qa97cANpPyT1hzwG;
+QwqMVWkFjhP7cxGC; RQ1km7zndpbWvyat; TNF861x2ZJBtymGX; W9BHQ4JxMkXpzLb1; XWa7JfFy9cdRwD6t; YTtFk7y8b6d92Gw4; ZtndFBMraKvcLfw9;
+ZwHnYCc7QGyMbP1q; aCcKYHr6N783AjQq; aP1hXpRnrd4vzkQG; aqrTG6Vgn9QBWNLh; bBk4Prn6Y9FcfCyA; bGDjcp47q6NJKxdz; brNFd2cH9G8g1W6K;
+btHDxFPjAgCyzLc7; cVp9DXMfz84FhxrJ; dWKbvycVrfpTjRk3; dyh216JfCtXqWmj4; fCzj6dGDh2PBtwAX; gRYdLT6at1QMyxjc; gmzrDqLNGP9M1cb8;
+gt6nk9ZNW7yDqzPA; hxAtcC98nd1vYJ7G; ktDwYvTf6Kq9WAXN; kvbwhn9qdZ7pQyWL; nTqRAFKpXVJzdgjZ; nX3AJBRP6drQCw8z; naCtKF4L3qzpGPmf;
+pGMDAc9Wv4V1m8qw; pRxGLFnr7K9dZWQT; pag24w7hnDQbmq1F; q6LZ9byYGpAVkTdB; qj3gKXHGCYxfLw7m; t69NQqgRzp47fwL1; t8wAFfMPdx1nmGBX;
+tQBgTykjJaq2xbXh; tVFZybKHRWp8xMcf; tnPx369dqmLVbDkZ; v2DMKnzmQCb96Gyd; vtRzBNFnW6KH3pjT; x2PYGjF93qQzRtbc; xPVkmg2pr81cTWMC;
+xQR2kYCavwbVFDN6; ykz7JFThPvatL2xX.
+
+## Reports
+
+The 159 reports of the main fit.
 
 Reports: 1P8pyChw796LQd3Z; 1Y37H8JVBhgtPAzC; 1rLADBkjn3hmdy6J; 1rWMaP8BGNTLmp2R; 2atcA49CBhLVTFJH; 2kFjvxn3MzRLQWTD;
 3B79pT4QGZAFRD1k; 3CgVjryA6RkzTnmb; 3cPbkmjxq2NM8gyY; 3dmQKPCb7GartcXg; 3dxgh1AmFkYc2W7B; 3kYmbKyw2vPhB768;
