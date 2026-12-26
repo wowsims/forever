@@ -188,14 +188,16 @@ describe('EncounterPlanner', () => {
 		}
 	});
 
-	it("keeps an add's template while the add's own inputs are edited", async () => {
+	it("keeps an add's distance as its template is picked, and its template while the add's own inputs are edited", async () => {
 		await setup();
 		await openPlanner();
 		await add('Add waves', 'Wave');
 		await clickButton('Edit add');
 		const addDialog = screen.getByTestId('encounter-planner-add-dialog');
+		await commit(within(addDialog).getByLabelText('Yards from you'), '30');
 		await userEvent.click(within(addDialog).getByLabelText('Add template'));
 		await userEvent.click(screen.getByRole('option', { name: 'Test Raid/Soak Boss' }));
+		expect(Number((within(addDialog).getByLabelText('Yards from you') as HTMLInputElement).value)).toBe(30);
 
 		await commit(within(addDialog).getByLabelText('Soakers'), '4');
 
@@ -352,6 +354,7 @@ describe('EncounterPlanner', () => {
 		it('starts as the first target going 20 yards from the player, reads so on its bar, and saves another target, distance and time', async () => {
 			const { encounter, panel } = await withEnemyMove();
 			expect(bar().textContent).toBe('20 yd: Target 1');
+			expect(bar().getAttribute('aria-valuetext')).toContain('Enemy move 1, 20 yd: Target 1, at 72s');
 			expect(within(panel).getByLabelText<HTMLInputElement>('Takes (s)').value).toBe('');
 
 			await pickWho(panel, 'Target 2');
@@ -407,6 +410,8 @@ describe('EncounterPlanner', () => {
 			await pickWho(panel, 'Target 2');
 			await removeSecondTarget();
 			expect(bar().hasAttribute('data-invalid')).toBe(true);
+			await act(async () => fireEvent.click(bar()));
+			expect(within(screen.getByRole('region', { name: 'Enemy move 1' })).getByLabelText('Who').textContent).toBe('');
 			expect(within(screen.getByTestId('encounter-planner')).getByRole('region', { name: 'Issues' }).textContent).toContain(
 				english.settings_tab.encounter.planner.validation.target_out_of_range,
 			);
@@ -1109,10 +1114,12 @@ describe('EncounterPlanner', () => {
 			await openPlanner();
 
 			await selectTarget('Target 2');
+			await commit(within(targetPanel('Target 2')).getByLabelText('Yards from you'), '30');
 			await userEvent.click(within(targetPanel('Target 2')).getByLabelText('NPC'));
 			await userEvent.click(screen.getByRole('option', { name: 'Default/Dynamic Boss' }));
 
-			expect(encounter.getTargets()[1]).toEqual(encounter.sim.db.getPresetTarget('Default/Dynamic Boss')!.target);
+			// The distance is the player's own and no part of the preset.
+			expect(encounter.getTargets()[1]).toEqual({ ...encounter.sim.db.getPresetTarget('Default/Dynamic Boss')!.target, standsAt: 30 });
 			expect(within(targetPanel('Dynamic Boss')).getByLabelText('NPC').textContent).toContain('Default/Dynamic Boss');
 		});
 	});

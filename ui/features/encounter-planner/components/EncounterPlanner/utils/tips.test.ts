@@ -34,13 +34,15 @@ describe('eventValueText', () => {
 	});
 
 	it('describes a span by its start and end, and a point by its time', () => {
-		expect(eventValueText(plan, { kind: 'downtime', index: 0 }, 180)).toBe('span_value(event_name(downtime,1),seconds(90),seconds(108))');
-		expect(eventValueText(plan, { kind: 'move', index: 0 }, 180)).toBe('point_value(event_name(move,1),seconds(90))');
-		expect(eventValueText(plan, { kind: 'bossHealth', index: 0 }, 180)).toBe('health_value(event_name(boss_health,1),100,50,seconds(0),seconds(90))');
+		expect(eventValueText(plan, { kind: 'downtime', index: 0 }, 180, ['Boss'])).toBe('span_value(event_name(downtime,1),seconds(90),seconds(108))');
+		expect(eventValueText(plan, { kind: 'move', index: 0 }, 180, ['Boss'])).toBe('point_value(event_name(move,1),seconds(90))');
+		expect(eventValueText(plan, { kind: 'bossHealth', index: 0 }, 180, ['Boss'])).toBe(
+			'health_value(event_name(boss_health,1),100,50,seconds(0),seconds(90))',
+		);
 	});
 
 	it('reads a given window over the stored one', () => {
-		expect(eventValueText(plan, { kind: 'downtime', index: 0 }, 180, { start: 0.1, end: 0.2 })).toBe(
+		expect(eventValueText(plan, { kind: 'downtime', index: 0 }, 180, ['Boss'], { start: 0.1, end: 0.2 })).toBe(
 			'span_value(event_name(downtime,1),seconds(18),seconds(36))',
 		);
 	});
@@ -72,7 +74,7 @@ describe('eventTooltip', () => {
 			title: 'spell_hit',
 			lines: ['school_damage(0,3000,5000)', 'cast(seconds(2))', 'at(seconds(45))', 'every(seconds(25))'],
 		});
-		expect(eventValueText(EncounterPlan.create({ bossAbilities: [ability] }), { kind: 'ability', index: 0 }, 180)).toBe(
+		expect(eventValueText(EncounterPlan.create({ bossAbilities: [ability] }), { kind: 'ability', index: 0 }, 180, ['Boss'])).toBe(
 			'point_value(event_name(ability,1),seconds(45))',
 		);
 	});

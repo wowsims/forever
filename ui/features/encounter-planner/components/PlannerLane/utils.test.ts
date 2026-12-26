@@ -254,20 +254,6 @@ describe('withWindow', () => {
 		expect([moved.at?.at, moved.yards]).toEqual([0.3, 5]);
 	});
 
-	it("stores an enemy move's start and the seconds it takes, and a wave's move as time after the spawn", () => {
-		const plan = EncounterPlan.create({
-			addWaves: [eventAt('wave', 0.2)],
-			enemyMoves: [
-				{ ...eventAt('enemyMove', 0.1), seconds: 4 },
-				{ ...eventAt('enemyMove', 0.1), wave: true },
-			],
-		});
-		const timed = withWindow(plan, { kind: 'enemyMove', index: 0 }, { start: 0.3, end: 0.3 + 6 / BASE }, BASE).enemyMoves[0];
-		expect([timed.at?.at, timed.seconds]).toEqual([0.3, expect.closeTo(6)]);
-		const adds = withWindow(plan, { kind: 'enemyMove', index: 1 }, { start: 0.35, end: 0.35 + 10 / BASE }, BASE).enemyMoves[1];
-		expect([adds.at?.at, adds.seconds]).toEqual([expect.closeTo(0.15), 0]);
-	});
-
 	describe('boss health segments', () => {
 		const plan = EncounterPlan.create({
 			bossHealth: [

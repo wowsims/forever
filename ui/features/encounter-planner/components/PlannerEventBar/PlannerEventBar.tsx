@@ -15,7 +15,7 @@ export interface PlannerEventBarProps {
 	name: string;
 	/** The text on the bar when it is not the name. */
 	label?: string;
-	/** A short text that shows whole or not at all, as an enemy move's distance: before the label and kept in place of it, or after a name the player typed. */
+	/** An enemy move's distance, shown whole or not at all: before the label, or after a name the player typed. */
 	detail?: { text: string; first: boolean };
 	/** Marks the bar for the lane's context menu, which finds the event it opened on. */
 	dataKey?: string;

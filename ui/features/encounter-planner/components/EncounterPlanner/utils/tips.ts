@@ -51,13 +51,23 @@ export const enemyMoveParts = (plan: EncounterPlan, move: PlanEnemyMove, targetN
 		: (targetNames[move.index] ?? plannerText('target_name', { number: move.index + 1 })),
 });
 
+// "20 yd: Boss".
+const enemyMoveText = (...args: Parameters<typeof enemyMoveParts>): string => plannerText('enemy_move_label', enemyMoveParts(...args));
+
 // The first occurrence keeps the bare name. The repeats after it count from 2.
 export const occurrenceName = (name: string, occurrence: number): string =>
 	occurrence > 1 ? plannerText('occurrence_name', { name, number: occurrence }) : name;
 
 // Reads the times from `window` when one is given, so a bar can describe where a drag has it.
-export const eventValueText = (plan: EncounterPlan, ref: PlanEventRef, baseSeconds: number, window?: TimeWindow): string => {
-	const name = eventName(plan, ref);
+export const eventValueText = (
+	plan: EncounterPlan,
+	ref: PlanEventRef,
+	baseSeconds: number,
+	targetNames: ReadonlyArray<string>,
+	window?: TimeWindow,
+): string => {
+	const way = ref.kind === 'enemyMove' && plan.enemyMoves[ref.index] && enemyMoveText(plan, plan.enemyMoves[ref.index], targetNames);
+	const name = [eventName(plan, ref), way].filter(Boolean).join(', ');
 	const stored = eventWindow(plan, ref);
 	if (!stored) return name;
 	if (ref.kind === 'bossHealth') {
@@ -268,7 +278,7 @@ export const eventTooltip = (
 		case 'enemyMove': {
 			const move = event as PlanEnemyMove;
 			return built(tip('enemy_move'), [
-				plannerText('enemy_move_label', enemyMoveParts(plan, move, targetNames)),
+				enemyMoveText(plan, move, targetNames),
 				tip('at', { at: sec(shown.start) }),
 				move.seconds > 0 ? tip('takes', { time: formatSeconds(move.seconds) }) : tip('run_speed'),
 				...every,

@@ -139,8 +139,10 @@ export function paintField(ctx: CanvasRenderingContext2D, width: number, height:
 	ctx.fillText(scene.targetLabel, cx, cy + 1.2 * em);
 
 	scene.run.tracks.forEach((track, index) => {
-		const x = cx + scene.field.units[index].x * scale;
-		const y = cy + scene.field.units[index].y * scale;
+		const unit = scene.field.units[index];
+		if (!unit) return;
+		const x = cx + unit.x * scale;
+		const y = cy + unit.y * scale;
 		const dot = (track.isPet ? 0.45 : 0.6) * em;
 
 		ctx.save();
@@ -267,10 +269,12 @@ export function paintStrip(ctx: CanvasRenderingContext2D, width: number, height:
 		if (track.isPet) ctx.globalAlpha = palette.petPathAlpha;
 		ctx.lineWidth = (track.isPet ? 1 : 1.5) * (em / 10);
 		ctx.beginPath();
-		paths[run.tracks.indexOf(track)].forEach((point, index) => {
-			if (index === 0) ctx.moveTo(x(point.time), y(point.yards));
-			else ctx.lineTo(x(point.time), y(point.yards));
-		});
+		for (const points of paths[run.tracks.indexOf(track)]) {
+			points.forEach((point, index) => {
+				if (index === 0) ctx.moveTo(x(point.time), y(point.yards));
+				else ctx.lineTo(x(point.time), y(point.yards));
+			});
+		}
 		ctx.stroke();
 		ctx.restore();
 	});
@@ -278,8 +282,9 @@ export function paintStrip(ctx: CanvasRenderingContext2D, width: number, height:
 	paintLanes(ctx, palette, run, distanceHeight, laneHeight, x);
 }
 
-// Each target's lane: solid while up, brighter while it walks, hatched while walking in, faded while down and empty out of the fight. Along
-// its foot a bar in the player's colour where the player attacks the target, with a tick where it switches to it.
+// Each target's lane: solid while up, brighter while it walks, hatched while walking in, faded while down and empty out
+// of the fight. Along its foot a bar in the player's colour where the player attacks the target, with a tick where it
+// switches to it.
 function paintLanes(ctx: CanvasRenderingContext2D, palette: Palette, run: MovementRun, top: number, laneHeight: number, x: (time: number) => number) {
 	const { em } = palette;
 	const bar = laneHeight - em / 3;

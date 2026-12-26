@@ -271,9 +271,11 @@ export class Encounter {
 		this.set({ inWater });
 	}
 
+	// The target keeps its distance from the player, which no preset gives.
 	applyPresetTarget(preset: PresetTarget, index: number) {
 		const targets = this.enc.targets.slice();
-		targets[index] = preset.target ? TargetProto.clone(preset.target) : TargetProto.create();
+		const standsAt = targets[index]?.standsAt ?? 0;
+		targets[index] = { ...TargetProto.clone(preset.target ?? TargetProto.create()), standsAt };
 		this.set({ targets });
 	}
 

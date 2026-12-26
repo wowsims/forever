@@ -162,6 +162,21 @@ describe('Movement', () => {
 		expect(screen.queryByText('Moving')).toBeNull();
 	});
 
+	it('holds the last moment of the fight at its end, where every target has died', async () => {
+		state.result = await runOf(`
+			[5.00] [Target 2] Encounter plan: spawns from wave Whelps, walking in for 0.000s.
+			[25.00] [p (#1)] [Target 2] {OtherID: 3, Tag: 1} Hit for 10.000 damage (SpellSchool: 1). (Threat: 10.000)
+			[28.00] [p (#1)] Walking from 12.00 to 12.00 yards over 2.000s
+			[30.00] [Target 1] Died (kill credited: true)
+			[30.00] [Target 2] Died (kill credited: true)
+		`);
+		render(<Movement active />);
+		fireEvent.change(slider(), { target: { value: '30' } });
+		expect(slider().getAttribute('aria-valuetext')).toBe('30.00 s');
+		expect(screen.getByText('Attacking Whelps · Onyxian Whelp')).toBeTruthy();
+		expect(screen.getByText('Moving')).toBeTruthy();
+	});
+
 	it('shows a fight whose targets come and go even when no unit walked', async () => {
 		state.result = await runOf('[5.00] [Target 1] Downtime starts (debuffs cleared: true).');
 		render(<Movement active />);

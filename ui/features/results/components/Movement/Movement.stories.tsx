@@ -20,8 +20,8 @@ const weave: MovementRun = {
 	deadZone: true,
 	casts: [],
 	tracks: [
-		{ name: 'Player', isPet: false, startSpot: onX(12), legs: weaveLegs },
-		{ name: 'Cat', isPet: true, startSpot: onX(12), legs: [walk(0, 12, 4)] },
+		{ name: 'Player', isPet: false, startSpot: onX(12), legs: weaveLegs, out: [{ start: -19, end: 60 }] },
+		{ name: 'Cat', isPet: true, startSpot: onX(12), legs: [walk(0, 12, 4)], out: [{ start: -19, end: 60 }] },
 	],
 	walks: weaveLegs.map(leg => ({ start: leg.start, end: leg.end })),
 	lanes: [{ index: 0, name: 'Target 1', startSpot: onX(0), legs: [], spans: [{ start: -19, end: 60, state: 'up', walkIn: 0 }], walks: [] }],
@@ -47,7 +47,7 @@ const airPhase: MovementRun = {
 	reach: 11.67,
 	deadZone: false,
 	casts: [],
-	tracks: [{ name: 'Player', isPet: false, startSpot: onX(4), legs: [{ start: 35, end: 38, from: onX(4), to: onX(4) }] }],
+	tracks: [{ name: 'Player', isPet: false, startSpot: onX(4), legs: [{ start: 35, end: 38, from: onX(4), to: onX(4) }], out: [{ start: 0, end: 60 }] }],
 	walks: [{ start: 35, end: 38 }],
 	lanes: [
 		{ index: 0, name: 'Onyxia', startSpot: onX(0), legs: [], spans: [span(0, 20, 'up'), span(20, 50, 'down'), span(50, 60, 'up')], walks: [] },
@@ -101,7 +101,7 @@ export const Casting: Story = {
 export const Adds: Story = { args: { run: { ...airPhase, start: 26 }, targetName: 'Onyxia' } };
 
 // Everyone where they stand: the boss is running off, the caster stands still, and three archers spawned 30 yards
-// to the caster's side, two of them on one spot. The view opens as the first archer has walked half way to the caster.
+// to the caster's side, two of them on one spot. The cat leaves at 40 s. The view opens as the first archer has walked half way to the caster.
 const at = (x: number, y: number) => ({ x, y });
 const archer = (number: number, legs: Array<Leg>, y = 30): TargetLane => ({
 	index: number,
@@ -119,8 +119,8 @@ const apart: MovementRun = {
 	deadZone: false,
 	casts: [],
 	tracks: [
-		{ name: 'Player', isPet: false, startSpot: onX(12), legs: [] },
-		{ name: 'Cat', isPet: true, startSpot: onX(-12), legs: [] },
+		{ name: 'Player', isPet: false, startSpot: onX(12), legs: [], out: [{ start: 0, end: 60 }] },
+		{ name: 'Cat', isPet: true, startSpot: onX(-12), legs: [], out: [{ start: 0, end: 40 }] },
 	],
 	walks: [],
 	lanes: [

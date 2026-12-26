@@ -1373,7 +1373,7 @@
 					"tank_swap_repeat_overlap": "Repeats before its window ends, so its windows run into each other.",
 					"negative_walk_in": "Walks in for less than 0 seconds, so the sim reads it as 0.",
 					"negative_stands_at": "Stands at less than 0 yards, so the sim reads it as 0.",
-					"negative_distance": "Its distance from you is below 0 yards.",
+					"negative_distance": "Leads to less than 0 yards from you, so the sim skips it.",
 					"enemy_move_after_lifetime": "Starts after the adds are gone, or its jitter can push it there.",
 					"enemy_move_while_down": "Its target is down when it starts, so it does not move then.",
 					"hit_chance_out_of_range": "Hits the player outside 0 to 100 %, so the sim reads it as the nearer end.",
@@ -2483,7 +2483,7 @@
 				},
 				"num_targets": {
 					"label": "Number of Targets",
-					"tooltip": "The number of enemies in the fight. Once any enemy has a distance, it counts those within 8 yards of your target or of you, your target included. An add still walking in counts once it arrives, or while your target is walking in with it."
+					"tooltip": "The number of enemies in the fight. Once any enemy has a distance or moves, it counts those within 8 yards of your target or of you, your target included. An add still walking in counts once it arrives, or while your target is walking in with it."
 				},
 				"spell_is_casting": {
 					"label": "Spell Is Casting",
@@ -2706,7 +2706,7 @@
 				"in_range": {
 					"label": "In Range",
 					"tooltip": "<b>True</b> if you stand within the spell's range, otherwise <b>False</b>.",
-					"full_description": "<p>Checks the distance only: no closer than the spell's minimum range and no farther than its maximum, range talents included. A bow, gun or crossbow shot's minimum range is the dead zone, so Arcane Shot being in range means your Auto Shot can fire from here.</p><p>Once any enemy has a distance, a spell that hits around you is in range while any enemy stands in its area.</p>"
+					"full_description": "<p>Checks the distance only: no closer than the spell's minimum range and no farther than its maximum, range talents included. A bow, gun or crossbow shot's minimum range is the dead zone, so Arcane Shot being in range means your Auto Shot can fire from here.</p><p>Once any enemy has a distance or moves, a spell that hits around you is in range while any enemy stands in its area.</p>"
 				},
 				"is_hit_capped": {
 					"label": "Is Hit Capped",

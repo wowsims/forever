@@ -333,8 +333,8 @@ const shiftTime = (time: PlanTime | undefined, delta: number) => {
 	if (time) time.at += delta;
 };
 
-// Appends a copy of the event to its list, shifted by deltaFraction but kept inside the fight, and a wave's enemy move after the spawn, and returns the copy's
-// ref. A named event's copy is named "<name> (copy)". Mutates the plan.
+// Appends a copy of the event to its list and returns its ref. The shift keeps it inside the fight, and a wave's enemy move
+// from before the spawn. A named event's copy is named "<name> (copy)". Mutates the plan.
 export const duplicateEvent = (plan: EncounterPlan, ref: PlanEventRef, deltaFraction: number): PlanEventRef => {
 	const copy = getEvent(EncounterPlan.clone(plan), ref);
 	if (!copy) return ref;

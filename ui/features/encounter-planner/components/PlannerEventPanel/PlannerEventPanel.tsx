@@ -173,6 +173,8 @@ export const PlannerEventPanel = ({
 						{...frame}
 						options={field.options(context, event)}
 						value={field.get(event)}
+						// A target or wave that is gone matches no option, and without a placeholder the field would show the first.
+						placeholder=""
 						onChange={value => commit(e => field.set(e, value))}
 					/>
 				);

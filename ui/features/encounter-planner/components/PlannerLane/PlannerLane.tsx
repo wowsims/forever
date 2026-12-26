@@ -442,7 +442,7 @@ export const PlannerLane = ({
 							baseSeconds={baseSeconds}
 							snapSeconds={snapSeconds}
 							pixelsPerSecond={pixelsPerSecond}
-							valueText={window => eventValueText(plan, event.ref, baseSeconds, window)}
+							valueText={window => eventValueText(plan, event.ref, baseSeconds, targetNames, window)}
 							tooltipId={tooltipId}
 							tooltipText={window => tip(event.ref, window)}
 							selected={key === selectedKey}

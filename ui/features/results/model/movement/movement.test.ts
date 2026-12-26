@@ -144,10 +144,12 @@ describe('pathsOf', () => {
 		`))!;
 		expect(pathsOf(run)).toEqual([
 			[
-				{ time: -5, yards: 12 },
-				{ time: 2, yards: 12 },
-				{ time: 2.25, yards: 10 },
-				{ time: 30, yards: 10 },
+				[
+					{ time: -5, yards: 12 },
+					{ time: 2, yards: 12 },
+					{ time: 2.25, yards: 10 },
+					{ time: 30, yards: 10 },
+				],
 			],
 		]);
 	});
@@ -165,7 +167,7 @@ describe('pathsOf', () => {
 			30,
 			['Boss', 'Guard'],
 		))!;
-		const yardsNear = (time: number) => pathsOf(run)[0].find(point => point.time >= time - 0.01)!.yards;
+		const yardsNear = (time: number) => pathsOf(run)[0][0].find(point => point.time >= time - 0.01)!.yards;
 		expect([1, 6, 10, 25].map(yardsNear)).toEqual([5, 12.5, 20, 30].map(yards => expect.closeTo(yards)));
 	});
 });
@@ -342,11 +344,57 @@ describe('a fight that states its spots', () => {
 		return { units, targets: targets.map(({ x, y }) => ({ x, y })) };
 	};
 
+	it('stands an enemy on its first spot from the prepull on', async () => {
+		const run = (await runOf(
+			`
+				[-5.00] [p (#1)] Walking from 12.00 to 5.00 yards over 1.000s, (12.00, 0.00) to (5.00, 0.00)
+				[0.00] [Target 2] Stands at (5.00, 30.00)
+			`,
+			12,
+			30,
+			['Boss', 'Guard'],
+		))!;
+		expect(spotsOf(run, -5).targets).toEqual([near(30, -5)]);
+	});
+
+	it('draws a pet and its line while it is out: one up at the pull from the prepull on, one summoned later until it is dismissed', async () => {
+		const run = (await runOf(
+			`
+				[-5.00] [p (#1)] Walking from 12.00 to 5.00 yards over 1.000s, (12.00, 0.00) to (5.00, 0.00)
+				[0.00] [p (#1) - Cat] Stands at (4.00, 0.00)
+				[0.00] [p (#1) - Cat] Pet summoned
+				[10.00] [p (#1) - Hawk] Stands at (3.00, 0.00)
+				[10.00] [p (#1) - Hawk] Pet summoned
+				[15.00] [p (#1) - Hawk] Pet dismissed
+				[20.00] [p (#1) - Hawk] Stands at (3.00, 0.00)
+				[20.00] [p (#1) - Hawk] Pet summoned
+			`,
+			12,
+			30,
+			['Boss'],
+		))!;
+		const drawn = (time: number) => fieldAt(run, time, run.lanes[0]).units.map(unit => unit !== null);
+		expect([-5, 5, 12, 17, 25].map(drawn)).toEqual([
+			[true, true, false],
+			[true, true, false],
+			[true, true, true],
+			[true, true, false],
+			[true, true, true],
+		]);
+		const [player, cat, hawk] = pathsOf(run).map(stretches => stretches.map(points => [points[0].time, points[points.length - 1].time]));
+		expect([player, cat]).toEqual([[[-5, 30]], [[-5, 30]]]);
+		expect(hawk).toEqual([
+			[expect.closeTo(10, 0), expect.closeTo(15, 0)],
+			[expect.closeTo(20, 0), 30],
+		]);
+	});
+
 	it('draws everyone where they stand, with the player straight up from the middle, and an enemy stays put as the player walks', async () => {
 		const run = (await runOf(
 			`
 				[0.00] [p (#1)] Stands at (5.00, 0.00)
 				[0.00] [p (#1) - Cat] Stands at (4.00, 0.00)
+				[0.00] [p (#1) - Cat] Pet summoned
 				[0.00] [Target 1] Stands at (0.00, 0.00)
 				[0.00] [Target 2] Stands at (5.00, 30.00)
 				[10.00] [p (#1)] Walking from 5.00 to 20.00 yards over 2.143s, (5.00, 0.00) to (20.00, 0.00)

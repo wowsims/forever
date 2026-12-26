@@ -109,7 +109,8 @@ export const PlannerAdds = ({ adds, presetTargets, newAdd, onEdit, idPrefix, sec
 							)}
 							onChange={value => {
 								const preset = presetTargets[value]?.target;
-								if (preset) onEdit(list => void (list[picked] = Target.clone(preset)));
+								// The distance is the player's own, which no preset gives.
+								if (preset) onEdit(list => void (list[picked] = { ...Target.clone(preset), standsAt: list[picked].standsAt }));
 							}}
 						/>
 						<PlannerAddStats idPrefix={key} target={edited} sections={sections} onModify={change => onEdit(list => change(list[picked]))} />

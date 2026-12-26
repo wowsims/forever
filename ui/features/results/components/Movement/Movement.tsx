@@ -18,6 +18,7 @@ import {
 	centerLaneAt,
 	fieldAt,
 	laneSpanAt,
+	momentAt,
 	type MovementRun,
 	playerTargetAt,
 	rangeZone,
@@ -80,15 +81,16 @@ const MovementPlayback = ({ run, targetName, active }: MovementPlaybackProps) =>
 	};
 
 	const player = run.tracks[0];
-	const moving = walkingAt(run, time);
-	const center = centerLaneAt(run, time);
-	const yards = useMemo(() => yardsAt(run, time, center), [run, time, center]);
+	const moment = momentAt(run, time);
+	const moving = walkingAt(run, moment);
+	const center = centerLaneAt(run, moment);
+	const yards = useMemo(() => yardsAt(run, moment, center), [run, moment, center]);
 	const zone = rangeZone(yards[0], run.deadZone);
-	const centerFaded = center !== undefined && laneSpanAt(center, time)?.state !== 'up';
-	const field = useMemo(() => fieldAt(run, time, center), [run, time, center]);
-	const playerTarget = playerTargetAt(run, time);
+	const centerFaded = center !== undefined && laneSpanAt(center, moment)?.state !== 'up';
+	const field = useMemo(() => fieldAt(run, moment, center), [run, moment, center]);
+	const playerTarget = playerTargetAt(run, moment);
 	const centerName = center?.name ?? targetName;
-	const centerLabel = center && walkingAt(center, time) ? t('unit_moving', { unit: centerName }) : centerName;
+	const centerLabel = center && walkingAt(center, moment) ? t('unit_moving', { unit: centerName }) : centerName;
 
 	// The theme does not change while the view is up, so both canvases read it once.
 	const palette = useRef<Palette | null>(null);
@@ -109,21 +111,21 @@ const MovementPlayback = ({ run, targetName, active }: MovementPlaybackProps) =>
 
 	const casting = useMemo(
 		() =>
-			castsUnderWay(run, time).map(cast => ({
-				done: (time - cast.start) / cast.castTime,
-				label: t('cast', { name: cast.actionId.name, time: (cast.start + cast.castTime - time).toFixed(2) }),
+			castsUnderWay(run, moment).map(cast => ({
+				done: (moment - cast.start) / cast.castTime,
+				label: t('cast', { name: cast.actionId.name, time: (cast.start + cast.castTime - moment).toFixed(2) }),
 			})),
-		[run, time],
+		[run, moment],
 	);
 	const goneOff = useMemo(
 		() =>
-			castsGoneOff(run, time, ICON_FADE)
+			castsGoneOff(run, moment, ICON_FADE)
 				.slice(0, MAX_ICONS)
 				.flatMap(cast => {
 					const icon = icons.get(cast.actionId.iconUrl);
-					return icon ? [{ icon, alpha: 1 - (time - cast.end) / ICON_FADE }] : [];
+					return icon ? [{ icon, alpha: 1 - (moment - cast.end) / ICON_FADE }] : [];
 				}),
-		[run, time, icons],
+		[run, moment, icons],
 	);
 
 	const fieldPaint = useCallback<CanvasPaint>(

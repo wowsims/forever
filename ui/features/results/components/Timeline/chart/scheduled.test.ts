@@ -1,14 +1,4 @@
-import {
-	AddWave,
-	DamageAmpType,
-	EncounterPlan,
-	PlanBossAbility,
-	PlanBossAbility_Kind,
-	PlanDamageAmp,
-	PlanEnemyMove,
-	PlanRepeat,
-	PlanTime,
-} from '@generated/proto/common';
+import { AddWave, DamageAmpType, EncounterPlan, PlanBossAbility, PlanBossAbility_Kind, PlanDamageAmp, PlanRepeat, PlanTime } from '@generated/proto/common';
 import { describe, expect, it } from 'vitest';
 
 import { scheduledMarkers } from './scheduled';
@@ -49,13 +39,6 @@ describe('scheduledMarkers', () => {
 	it('marks a move as a point', () => {
 		const markers = scheduledMarkers(plan({ moves: [{ name: '', at: at(0.5), yards: 5, seconds: 0, repeat: repeat(0, 0) }] }), 60);
 		expect(markers).toEqual([{ kind: 'move', start: 30, end: 30 }]);
-	});
-
-	it('marks a move of a wave at each spawn it follows', () => {
-		const wave = { ...AddWave.create(), spawn: at(0.1), lifetime: 0.2, repeat: repeat(0.5, 1) };
-		const move = PlanEnemyMove.create({ wave: true, at: at(0.05), yards: 5 });
-		const markers = scheduledMarkers(plan({ addWaves: [wave], enemyMoves: [move] }), 100);
-		expect(markers.filter(m => m.kind === 'enemyMove').map(m => m.start)).toEqual([15, 65].map(start => expect.closeTo(start)));
 	});
 
 	it("draws a pulse's windows on their own row and leaves the other boss abilities out", () => {

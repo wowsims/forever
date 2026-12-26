@@ -187,7 +187,7 @@ export const validatePlan = (plan: EncounterPlan, targetCount: number): PlanIssu
 	plan.moves.forEach((move: PlanMove, index) => {
 		const ref: PlanEventRef = { kind: 'move', index };
 		const at = move.at?.at ?? 0;
-		if (outside(at, at, move.at?.jitter ?? 0)) add(ref, 'warning', PLAN_ISSUE_KEYS.outsideFight);
+		if (at >= 1 || outside(at, at, move.at?.jitter ?? 0)) add(ref, 'warning', PLAN_ISSUE_KEYS.outsideFight);
 		if (plan.moves.some((other, otherIndex) => otherIndex < index && (other.at?.at ?? 0) === at)) add(ref, 'error', PLAN_ISSUE_KEYS.overlap);
 		if (move.yards <= 0 && move.seconds <= 0) add(ref, 'error', PLAN_ISSUE_KEYS.moveGoesNowhere);
 	});
@@ -197,7 +197,7 @@ export const validatePlan = (plan: EncounterPlan, targetCount: number): PlanIssu
 		const ref: PlanEventRef = { kind: 'enemyMove', index };
 		const jitter = move.at?.jitter ?? 0;
 		const { start } = occurrences(plan, ref, 1)[0];
-		if (outside(start, start, jitter)) add(ref, 'warning', PLAN_ISSUE_KEYS.outsideFight);
+		if (start >= 1 || outside(start, start, jitter)) add(ref, 'warning', PLAN_ISSUE_KEYS.outsideFight);
 		if (move.yards < 0) add(ref, 'error', PLAN_ISSUE_KEYS.negativeDistance);
 		if (move.wave) {
 			const wave = plan.addWaves[move.index];

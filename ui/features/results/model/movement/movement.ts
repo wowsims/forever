@@ -22,6 +22,8 @@ interface Track {
 export interface MovementTrack extends Track {
 	readonly name: string;
 	readonly isPet: boolean;
+	/** The stretches the unit is drawn: a pet from its summon to its dismissal in a fight that states spots, and all run otherwise. */
+	readonly out: ReadonlyArray<TimeSpan>;
 }
 
 /** One of the player's casts: when it began, when it went off or was cancelled, and the spell it shows. */
@@ -40,7 +42,7 @@ export interface MovementRun {
 	readonly start: number;
 	/** The end of the fight. */
 	readonly end: number;
-	/** The player's track first, then each pet that walked. */
+	/** The player's track first, then each pet that walked or whose spot the log states. */
 	readonly tracks: ReadonlyArray<MovementTrack>;
 	/**
 	 * The log states where everyone stands, as it does once enemies stand apart or walk. Without it each unit's yards from
@@ -173,6 +175,23 @@ function walksOf(legs: ReadonlyArray<Leg>): Array<TimeSpan> {
 	return walks;
 }
 
+const PET_SUMMONED_TEXT = '] Pet summoned';
+const PET_DISMISSED_TEXT = '] Pet dismissed';
+
+function petOut(logs: ReadonlyArray<CombatLog>, start: number, end: number): Array<TimeSpan> {
+	const out: Array<TimeSpan> = [];
+	let since: number | null = null;
+	for (const { raw, timestamp } of logs) {
+		// A pet that is up before the fight logs its summon at 0, ahead of the prepull.
+		if (raw.includes(PET_SUMMONED_TEXT)) since = timestamp === 0 ? start : timestamp;
+		else if (raw.includes(PET_DISMISSED_TEXT) && since !== null) {
+			out.push({ start: since, end: timestamp });
+			since = null;
+		}
+	}
+	return since === null ? out : [...out, { start: since, end }];
+}
+
 // The lines a target logs as the plan, an encounter's own adds and its death move it in and out of the fight
 // (sim/core/plan_runner.go, sim/core/target_death.go, sim/encounters/umbrinoth_adds.go).
 const SPAWN_REGEX = /\] Encounter plan: spawns from wave .*, walking in for (\d+\.?\d*)s/;
@@ -215,11 +234,12 @@ function laneOf(target: MovementTarget, spots: boolean, start: number, end: numb
 	}
 	enter(end, null);
 	const legs = legsOf(target.logs, spots);
+	const allWalks = walksOf(legs);
 	const walks = spans
 		.filter(span => span.state !== 'down')
-		.flatMap(span => walksOf(legs).map(walk => ({ start: Math.max(walk.start, span.start), end: Math.min(walk.end, span.end) })))
+		.flatMap(span => allWalks.map(walk => ({ start: Math.max(walk.start, span.start), end: Math.min(walk.end, span.end) })))
 		.filter(walk => walk.start < walk.end);
-	return { index: target.index, name: target.name, startSpot: ORIGIN, legs, spans, walks };
+	return { index: target.index, name: target.name, startSpot: legs[0]?.from ?? ORIGIN, legs, spans, walks };
 }
 
 /** The lane's span at `time`, or undefined while the target is out of the fight. */
@@ -273,15 +293,16 @@ function liveEnd(lane: TargetLane, from: LaneSpan): number {
 export function buildMovementRun({ player, playerStartYards, logs, duration, deadZone, targets }: MovementRunParams): MovementRun | null {
 	const spots = logs.some(log => (isMovement(log) ? log.spots : standsOn(log)));
 	const playerLegs = legsOf(player.logs, spots);
-	const pets = player.pets.map(pet => ({ name: pet.name, legs: legsOf(pet.logs, spots) })).filter(pet => pet.legs.length > 0);
-
-	const tracks: Array<MovementTrack> = [
-		{ name: player.name, isPet: false, startSpot: playerLegs[0]?.from ?? { x: playerStartYards, y: 0 }, legs: playerLegs },
-		...pets.map(pet => ({ name: pet.name, isPet: true, startSpot: pet.legs[0].from, legs: pet.legs })),
-	];
+	const pets = player.pets.map(({ name, logs }) => ({ name, logs, legs: legsOf(logs, spots) })).filter(pet => pet.legs.length > 0);
 
 	let start = 0;
 	for (const log of logs) start = Math.min(start, log.timestamp);
+
+	const all = [{ start, end: duration }];
+	const tracks: Array<MovementTrack> = [
+		{ name: player.name, isPet: false, startSpot: playerLegs[0]?.from ?? { x: playerStartYards, y: 0 }, legs: playerLegs, out: all },
+		...pets.map(({ name, logs, legs }) => ({ name, isPet: true, startSpot: legs[0].from, legs, out: spots ? petOut(logs, start, duration) : all })),
+	];
 
 	const lanes = targets.map(target => laneOf(target, spots, start, duration)).filter(lane => lane.spans.length > 0);
 	const targetsMoved = lanes.length > 1 || lanes.some(lane => lane.spans.length > 1 || lane.spans[0].state !== 'up');
@@ -318,10 +339,12 @@ function reachOf(run: MovementRun): number {
 		}
 		return reach;
 	}
-	for (const time of sampleTimes(run)) {
+	for (const sample of sampleTimes(run)) {
+		const time = momentAt(run, sample);
 		const center = centerLaneAt(run, time);
+		const outYards = yardsAt(run, time, center).filter((_, index) => within(run.tracks[index].out, time));
 		const inFight = run.lanes.filter(lane => laneSpanAt(lane, time));
-		reach = Math.max(reach, ...yardsAt(run, time, center), ...inFight.map(lane => yardsBetween(positionAt(lane, time), middleAt(center, time))));
+		reach = Math.max(reach, ...outYards, ...inFight.map(lane => yardsBetween(positionAt(lane, time), middleAt(center, time))));
 	}
 	const walksIn = run.lanes.some(lane => lane.spans.some(span => span.state === 'walking_in'));
 	return reach + (walksIn ? WALK_IN_YARDS : 0);
@@ -330,8 +353,18 @@ function reachOf(run: MovementRun): number {
 // Seconds between two looks at a run whose targets walk too, where the distance between two units has no corners to go by.
 const SAMPLE_SECONDS = 0.1;
 
-const sampleTimes = (run: MovementRun): Array<number> =>
-	Array.from({ length: Math.ceil((run.end - run.start) / SAMPLE_SECONDS) }, (_, index) => run.start + index * SAMPLE_SECONDS);
+const sampleTimes = (run: MovementRun): Array<number> => [
+	...Array.from({ length: Math.ceil((run.end - run.start) / SAMPLE_SECONDS) }, (_, index) => run.start + index * SAMPLE_SECONDS),
+	run.end,
+];
+
+// The log's times have two decimals, so this long before the end is before any line of the last moment.
+const LAST_MOMENT_SECONDS = 0.01;
+
+/** The moment to show for `time`: the last one of the fight in place of its end, where every target and every span is over. */
+export const momentAt = (run: MovementRun, time: number): number => Math.min(time, run.end - LAST_MOMENT_SECONDS);
+
+const within = (spans: ReadonlyArray<TimeSpan>, time: number): boolean => spans.some(span => span.start <= time && time < span.end);
 
 function legSpotAt(leg: Leg, time: number): Spot {
 	if (time >= leg.end) return leg.to;
@@ -374,13 +407,16 @@ function pathOf(track: MovementTrack, start: number, end: number): Array<PathPoi
 	return points;
 }
 
-/** Each track's distance from the target in the middle over the run, for a line drawn through its points in order. */
-export function pathsOf(run: MovementRun): Array<Array<PathPoint>> {
-	if (!run.spots) return run.tracks.map(track => pathOf(track, run.start, run.end));
-	const samples = sampleTimes(run).map(time => ({ time, yards: yardsAt(run, time, centerLaneAt(run, time)) }));
-	// Out to the end of the fight, where no target is up any more.
-	samples.push({ ...samples[samples.length - 1], time: run.end });
-	return run.tracks.map((_, index) => samples.map(({ time, yards }) => ({ time, yards: yards[index] })));
+/** Each track's distance from the target in the middle over each stretch it is out, for a line drawn through its points in order. */
+export function pathsOf(run: MovementRun): Array<Array<Array<PathPoint>>> {
+	if (!run.spots) return run.tracks.map(track => [pathOf(track, run.start, run.end)]);
+	const samples = sampleTimes(run).map(time => {
+		const moment = momentAt(run, time);
+		return { time, moment, yards: yardsAt(run, moment, centerLaneAt(run, moment)) };
+	});
+	return run.tracks.map((track, index) =>
+		track.out.map(span => samples.filter(({ moment }) => within([span], moment)).map(({ time, yards }) => ({ time, yards: yards[index] }))),
+	);
 }
 
 export type RangeZone = 'melee' | 'dead_zone' | 'ranged';
@@ -398,8 +434,7 @@ export const castsGoneOff = (run: MovementRun, time: number, span: number): Arra
 	run.casts.filter(cast => cast.completed && cast.end <= time && time - cast.end < span).sort((a, b) => b.end - a.end);
 
 /** Whether the run's player, a walk in place included, or a lane's target is walking at `time`. */
-export const walkingAt = ({ walks }: Pick<MovementRun | TargetLane, 'walks'>, time: number): boolean =>
-	walks.some(walk => walk.start <= time && time < walk.end);
+export const walkingAt = ({ walks }: Pick<MovementRun | TargetLane, 'walks'>, time: number): boolean => within(walks, time);
 
 /** The index of the target the player attacks at `time`, or null when it attacks none. */
 export const playerTargetAt = (run: MovementRun, time: number): number | null =>
@@ -438,8 +473,8 @@ interface FieldTarget extends FieldSpot {
 }
 
 export interface Field {
-	/** The run's tracks, in the same order. */
-	readonly units: ReadonlyArray<FieldSpot>;
+	/** The run's tracks, in the same order, null for a pet that is not out. */
+	readonly units: ReadonlyArray<FieldSpot | null>;
 	/** The targets in the fight but the one in the middle. */
 	readonly targets: ReadonlyArray<FieldTarget>;
 }
@@ -489,7 +524,7 @@ export function fieldAt(run: MovementRun, time: number, center: TargetLane | und
 	});
 	return {
 		units: run.spots
-			? run.tracks.map(track => onField(positionAt(track, time)))
+			? run.tracks.map(track => (within(track.out, time) ? onField(positionAt(track, time)) : null))
 			: yardsAt(run, time, center).map((yards, index) => fieldSpot(unitBearing(index), yards)),
 		targets,
 	};

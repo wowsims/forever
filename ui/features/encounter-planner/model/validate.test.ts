@@ -168,6 +168,13 @@ describe('validatePlan', () => {
 		expect(keys(plan)).toEqual([`ability0:error:${PLAN_ISSUE_KEYS.endBeforeStart}`]);
 	});
 
+	it('warns about a move at the very end of the fight, which never starts', () => {
+		const plan = EncounterPlan.create();
+		addEventAt(plan, 'move', 1);
+		addEventAt(plan, 'enemyMove', 1);
+		expect(keys(plan)).toEqual([`move0:warning:${PLAN_ISSUE_KEYS.outsideFight}`, `enemyMove0:warning:${PLAN_ISSUE_KEYS.outsideFight}`]);
+	});
+
 	it('flags two moves at the same instant', () => {
 		const plan = EncounterPlan.create();
 		addEventAt(plan, 'move', 0.3);
