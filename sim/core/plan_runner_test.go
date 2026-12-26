@@ -1165,6 +1165,54 @@ func TestPlanMeleePlayerFinishesTheFarAddOnceTheBossIsBack(t *testing.T) {
 	}
 }
 
+// The boss is down from 0.2 to 0.5, and the only other target of the encounter's own stands 30 yd off for the whole fight. The
+// player leaves it for the boss once he is back, whether he went there from the boss or from a wave's add, and stays on it if
+// his rotation chose it.
+func TestPlanMeleePlayerGoesBackToTheBossFromATargetThatNeverDies(t *testing.T) {
+	const boss, second, add = 0, 1, 2
+	type look struct{ until, on int } // Percent of the fight, and the player's target then, on which he has landed swings since the last look.
+	switchTo := func(index int32) *proto.APLRotation {
+		return walkingRotation(aplWait("10s"), &proto.APLAction{Action: &proto.APLAction_ChangeTarget{ChangeTarget: &proto.APLActionChangeTarget{
+			NewTarget: &proto.UnitReference{Type: proto.UnitReference_Target, Index: index},
+		}}})
+	}
+	bossDown := downtime(boss, 0.2, 0.5, false)
+	for _, tc := range []struct {
+		name      string
+		downtimes []*proto.PlanDowntime
+		waves     []*proto.AddWave
+		rotation  *proto.APLRotation
+		looks     []look
+	}{
+		{"off the second target", []*proto.PlanDowntime{bossDown}, nil, nil, []look{{19, boss}, {49, second}, {60, boss}}},
+		{"off the second target, his rotation's choice", []*proto.PlanDowntime{bossDown}, nil, switchTo(second), []look{{9, boss}, {49, second}, {60, second}}},
+		{"the second target goes down first", []*proto.PlanDowntime{bossDown, downtime(second, 0.3, 0.4, false)}, nil, nil, []look{{29, second}, {49, second}, {60, boss}}},
+		{"the second target goes down after the boss is back", []*proto.PlanDowntime{bossDown, downtime(second, 0.45, 0.7, false)}, nil, nil, []look{{44, second}, {60, boss}, {80, boss}}},
+		{"an add beside the second target outlives the downtime", []*proto.PlanDowntime{bossDown, downtime(second, 0.15, 0.3, false)}, []*proto.AddWave{testAddWave(1, 0.18, 0.5, nil)}, nil,
+			[]look{{17, boss}, {49, add}, {67, add}, {80, boss}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, wave := range tc.waves {
+				wave.StandsAt = 30
+			}
+			request := placementRequest(4.5, 30)
+			request.Encounter.Plan = &proto.EncounterPlan{Downtimes: tc.downtimes, AddWaves: tc.waves}
+			if tc.rotation != nil {
+				request.Raid.Parties[0].Players[0].Rotation = tc.rotation
+			}
+			sim, fw := setupPlanSim(request, nil)
+			for _, look := range tc.looks {
+				target := sim.Encounter.AllTargets[look.on]
+				before := mhSwingsOn(fw, target)
+				runLifecycleUntil(sim, planAt(float64(look.until)/100))
+				if swings := mhSwingsOn(fw, target) - before; fw.CurrentTarget != &target.Unit || swings == 0 {
+					t.Errorf("at %d%% of the fight: %d swings on %s, now on %s", look.until, swings, target.Label, unitLabel(fw.CurrentTarget))
+				}
+			}
+		})
+	}
+}
+
 func TestPlanMeleeTankStaysOnTheBossWhenItsFarAddSpawns(t *testing.T) {
 	for _, tc := range []struct {
 		yards  float64

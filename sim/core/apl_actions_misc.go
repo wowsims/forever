@@ -48,6 +48,7 @@ func (action *APLActionChangeTarget) Execute(sim *Simulation) {
 		action.unit.Log(sim, "Changing target to %s", newTarget.Label)
 	}
 	action.unit.SetCurrentTarget(sim, newTarget)
+	action.unit.sentOff = false
 }
 func (action *APLActionChangeTarget) String() string {
 	return fmt.Sprintf("Change Target(%s)", action.newTarget.Get().Label)

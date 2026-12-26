@@ -83,6 +83,7 @@ type Unit struct {
 	tickingAround           areaCentre // While an effect the unit keeps on itself ticks: the target of the cast that put it there.
 	Moving                  bool
 	chasing                 bool // Whether the unit runs after its target until it is in melee range.
+	sentOff                 bool // Whether the unit is on its target because the one before went away, not by its rotation's choice.
 	movementCallbacks       []MovementCallback
 	moveAura                *Aura
 	moveSpell               *Spell
@@ -1035,7 +1036,7 @@ func (unit *Unit) reset(sim *Simulation, _ Agent) {
 	unit.QueuedSpell = nil
 	unit.endRotationCast()
 	unit.standAtStart()
-	unit.chasing = false
+	unit.chasing, unit.sentOff = false, false
 	if unit.reactionTimeMax > unit.reactionTimeMin {
 		unit.ReactionTime = (unit.reactionTimeMin + unit.reactionTimeMax) / 2
 		unit.reactionDrawnAt = NeverExpires
