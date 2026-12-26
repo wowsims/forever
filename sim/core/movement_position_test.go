@@ -93,4 +93,50 @@ func TestWalkAcrossMeleeRange(t *testing.T) {
 			t.Fatalf("expected the MH swing on the line at %v, got %v", onLine, swing)
 		}
 	})
+
+	t.Run("a speed change on the way in moves the swing to the new crossing", func(t *testing.T) {
+		sim, fc := setupSwingResetSim(t)
+		aa := &fc.AutoAttacks
+		fc.MoveTo(12, sim)
+		stepSwingSim(t, sim, time.Second*3)
+
+		start, half := sim.CurrentTime, time.Millisecond*500
+		fc.MoveTo(0, sim)
+		fc.WaitUntil(sim, NeverExpires)
+		stepSwingSim(t, sim, start+half) // at 8.5 yd
+		fc.MultiplyMovementSpeed(sim, 0.5)
+		stepSwingSim(t, sim, start+half+2*toLine(8.5))
+
+		onLine := start + half + 2*toLine(3.5)
+		if swing := aa.MainhandPreviousSwing(); swing < onLine || swing > onLine+time.Millisecond {
+			t.Fatalf("expected the MH swing on the line at %v, got %v", onLine, swing)
+		}
+	})
+}
+
+// A speed aura that ends at the instant a walk does leaves the next walk alone.
+func TestSpeedChangeAtTheEndOfAWalk(t *testing.T) {
+	sim, fc := setupSwingResetSim(t) // at 0 yd, one second in
+	sim.Environment.State = Constructed
+	speed := fc.RegisterAura(Aura{
+		Label:    "Speed",
+		Duration: time.Second,
+		OnGain:   func(_ *Aura, sim *Simulation) { fc.MultiplyMovementSpeed(sim, 2) },
+		OnExpire: func(_ *Aura, sim *Simulation) { fc.MultiplyMovementSpeed(sim, 0.5) },
+	})
+	sim.Environment.State = Finalized
+
+	start := sim.CurrentTime
+	fc.WaitUntil(sim, NeverExpires)
+	speed.Activate(sim)
+	fc.MoveTo(14, sim)
+	sim.AddPendingAction(NewDelayedAction(DelayedActionOptions{
+		DoAt:     start + time.Second,
+		OnAction: func(sim *Simulation) { fc.MoveTo(0, sim) },
+	}))
+	stepSwingSim(t, sim, start+2*time.Second)
+
+	if d := fc.DistanceFromTarget; !fc.Moving || math.Abs(d-7) > 1e-6 {
+		t.Fatalf("one second into the walk back at %.2f yd and moving %v, want 7 yd and still walking", d, fc.Moving)
+	}
 }
