@@ -779,6 +779,64 @@ func TestPlanAvoidableAreaDamageSkipsAWalkingPlayerOnly(t *testing.T) {
 	expectPlanHitTimes(t, "avoidable area hit at the move's start, pet", planAreaHitsOf(petHits, 2), []time.Duration{planAt(0.2)})
 }
 
+// The player avoids for as long as the plan's walk runs: what replaces or stops it ends that, and a walk still under way
+// at the fight's end leaves nothing to the next iteration.
+func TestPlanAvoidableDamageHitsOnceTheMovesWalkIsCutShort(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		moves    []*proto.PlanMove // Beside the 6 s move from 10 s.
+		at       time.Duration     // When change runs.
+		change   func(sim *Simulation, fw *FakeFearWarrior)
+		from, to int // The first and last tick avoided, of the ten from 10 s to 19 s.
+	}{
+		{"nothing", nil, 0, nil, 0, 5},
+		{"a leap, as Blink's", nil, 11500 * time.Millisecond, func(sim *Simulation, fw *FakeFearWarrior) {
+			fw.MoveToOver(5, 500*time.Millisecond, sim)
+		}, 0, 1},
+		{"a run to the target, as Intercept's", nil, 11500 * time.Millisecond, func(sim *Simulation, fw *FakeFearWarrior) {
+			fw.MoveTo(0, sim)
+		}, 0, 1},
+		{"a stop", nil, 11500 * time.Millisecond, func(sim *Simulation, fw *FakeFearWarrior) { fw.StopMoving(sim) }, 0, 1},
+		{"a speed change", nil, 11500 * time.Millisecond, func(sim *Simulation, fw *FakeFearWarrior) {
+			fw.MultiplyMovementSpeed(sim, 2)
+		}, 0, 5},
+		{"a hardcast before it", nil, 9 * time.Second, func(_ *Simulation, fw *FakeFearWarrior) {
+			fw.Hardcast = Hardcast{Expires: 11500 * time.Millisecond}
+		}, 2, 7},
+		{"a move that ends sooner", []*proto.PlanMove{{At: &proto.PlanTime{At: 0.115}, Seconds: 1}}, 0, nil, 0, 2},
+		{"a move that ends later", []*proto.PlanMove{{At: &proto.PlanTime{At: 0.115}, Seconds: 6}}, 0, nil, 0, 7},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			pulse := planPulse(0.1, 0.2, 1)
+			pulse.Avoidable = true
+			request := planTestRequest(1, &proto.EncounterPlan{
+				Moves:         append([]*proto.PlanMove{{At: &proto.PlanTime{At: 0.1}, Seconds: 6}, {At: &proto.PlanTime{At: 0.97}, Seconds: 6}}, tc.moves...),
+				BossAbilities: []*proto.PlanBossAbility{pulse},
+			})
+			request.Raid.Parties[0].Players[0].DistanceFromTarget = 25
+			sim, hits := setupPlanHitsTaken(request, nil)
+			fw := sim.Raid.Parties[0].Players[0].(*FakeFearWarrior)
+			speed := fw.PseudoStats.MovementSpeedMultiplier
+
+			ticks := planTicks(planAt(0.1), time.Second, 10)
+			want := append(slices.Clone(ticks[:tc.from]), ticks[tc.to+1:]...)
+			for iteration := range 2 {
+				*hits = (*hits)[:0]
+				if tc.change != nil {
+					runLifecycleUntil(sim, tc.at)
+					tc.change(sim, fw)
+				}
+				runLifecycleUntil(sim, sim.Duration)
+				expectPlanHitTimes(t, fmt.Sprintf("iteration %d", iteration+1), planAreaHitsOf(*hits, 0), want)
+				fw.PseudoStats.MovementSpeedMultiplier = speed
+				sim.Cleanup()
+				sim.Reset()
+				sim.PrePull()
+			}
+		})
+	}
+}
+
 // Each tick after the first lands within the jitter of its place on the interval, and moves between iterations.
 func TestPlanPulseTickJitterIsDeterministicAndIndependentOfGear(t *testing.T) {
 	const jitter = 500 * time.Millisecond

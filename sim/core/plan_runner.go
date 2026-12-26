@@ -46,7 +46,7 @@ type encounterPlan struct {
 	nextMove   *planMove     // That move, nil without one.
 	amps       [numDamageAmpTypes]planAmpLookahead
 
-	walkEnds []time.Duration // Per raid player: the end of the latest walk a plan's move started, which an avoidable area tick reads.
+	walks []*MovementAction // Per raid player: the latest walk a plan's move started, which an avoidable area tick reads.
 }
 
 type planAmpLookahead struct {

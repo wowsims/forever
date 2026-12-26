@@ -375,9 +375,10 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   the cast and with it that window's ticks, and a tick due while the target is down does not land. A cast that fails,
   as one does while the target is mid hardcast of another ability, does the same. Both sources hit every player and
   every enabled pet and skip the caster's damage dealt modifiers. Only a resistible one rolls spell hit and partial
-  resists. An avoidable one skips a player from the walk start of a plan's move to its end (`walkEnds`), not an APL
-  move. A Spell Hit's or a Boss area ability's hardcast holds the caster's swing and starts a full swing at its end
-  unless `keeps_swing_timer` sets `SpellFlagKeepsSwingTimer`.
+  resists. An avoidable one skips a player while the walk of a plan's move is under way (`walking`), not during an
+  APL move. It hits again once Blink, Intercept or anything else has replaced or stopped that walk. A Spell Hit's or a
+  Boss area ability's hardcast holds the caster's swing and starts a full swing at its end unless `keeps_swing_timer`
+  sets `SpellFlagKeepsSwingTimer`.
     - If `spare_chance` is above 0, each occurrence or tick leaves out each player and pet at that chance. Every
       player and pet draws from `sim.planRand`, enabled or not (`spares`). At 0 nothing draws.
     - If `fear_duration` is above 0, each player and pet hit takes the core Fear (`incapacitate.go`) for that long. A

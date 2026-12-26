@@ -19,7 +19,7 @@ type planMove struct {
 // Builds the moves' occurrence buffers and actions once, with the environment.
 func (plan *encounterPlan) registerMoves(env *Environment) {
 	players := env.Raid.AllPlayerUnits
-	plan.walkEnds = make([]time.Duration, len(players))
+	plan.walks = make([]*MovementAction, len(players))
 	for index, config := range plan.config.Moves {
 		move := &planMove{config: config}
 		if config.Yards <= 0 && config.Seconds <= 0 {
@@ -45,7 +45,7 @@ func (plan *encounterPlan) registerMoves(env *Environment) {
 // move's seconds when yards is 0, that waits for a running hardcast and for a walk to another range, and ends a
 // running channel.
 func (plan *encounterPlan) scheduleMoves(sim *Simulation) {
-	clear(plan.walkEnds)
+	clear(plan.walks)
 	for _, move := range plan.moves {
 		clear(move.delayedQueued)
 		if !move.skipped {
@@ -90,14 +90,15 @@ func (plan *encounterPlan) walkOrWait(sim *Simulation, move *planMove, playerInd
 
 func (plan *encounterPlan) walk(sim *Simulation, move *planMove, playerIndex int, player *Unit) {
 	duration := planMoveDuration(move.config, player)
-	plan.walkEnds[playerIndex] = max(plan.walkEnds[playerIndex], sim.CurrentTime+duration)
 	player.MoveDurationByHand(duration, sim)
+	plan.walks[playerIndex] = player.movementAction
 }
 
-// Whether a move of the plan walks the raid's player of the index now, from the walk's start, after any hardcast or
-// walk it waits for, to its end.
+// Whether a move of the plan walks the raid's player of the index now. A walk that something else replaced, such as
+// Blink, or stopped is over. One due to end now is too, though its end may still be queued.
 func (plan *encounterPlan) walking(sim *Simulation, playerIndex int) bool {
-	return sim.CurrentTime < plan.walkEnds[playerIndex]
+	walk := plan.walks[playerIndex]
+	return walk != nil && walk == sim.Raid.AllPlayerUnits[playerIndex].movementAction && sim.CurrentTime < walk.NextActionAt
 }
 
 func planMoveDuration(config *proto.PlanMove, player *Unit) time.Duration {
