@@ -512,10 +512,13 @@ func (spell *Spell) InRange(target *Unit) bool {
 	return (spell.MinRange == 0 || distance >= spell.MinRange) && (spell.MaxRange == 0 || distance <= spell.EffectiveMaxRange())
 }
 
-// Whether the range check lets the spell be cast on the target. Once the encounter spreads the enemies, a player's spell
-// whose range is the radius around its caster needs an enemy inside, the target or another. Until then all of them stand
-// at the target's distance, and it needs one that is not walking in.
+// Whether the range check lets the spell be cast on the target. Once the encounter spreads the enemies, a friend is always in
+// range, and a player's spell whose range is the radius around its caster needs an enemy inside, the target or another. Until
+// then all of them stand at the target's distance, and it needs one that is not walking in.
 func (spell *Spell) castReaches(sim *Simulation, target *Unit) bool {
+	if sim.Encounter.spread && spell.landsOnFriend(target) {
+		return true
+	}
 	if spell.rangeIsRadius && spell.Unit.Type == PlayerUnit {
 		if sim.Encounter.spread {
 			return spell.enemyInOwnArea(sim)
@@ -524,6 +527,16 @@ func (spell *Spell) castReaches(sim *Simulation, target *Unit) bool {
 	}
 	// A spell whose range is melee range does not reach a plan's add walking in.
 	return spell.InRange(target) && (spell.MaxRange == 0 || spell.EffectiveMaxRange() > MaxMeleeRange || target.meleeReachAt(sim) == 0)
+}
+
+// Whether a raid unit's cast lands on a friend: on the one it targets, or on the caster for a heal or buff cast with an enemy
+// targeted. An attack whose first effect is one on its caster reads as helpful too.
+func (spell *Spell) landsOnFriend(target *Unit) bool {
+	if spell.Unit.Type == EnemyUnit {
+		return false
+	}
+	return target != nil && target.Type != EnemyUnit || spell.ProcMask.Matches(ProcMaskSpellHealing) ||
+		spell.Flags.Matches(SpellFlagHelpful) && !spell.ProcMask.Matches(ProcMaskSpellDamage)
 }
 
 // The distance the range check allows: MaxRange after the range mods.

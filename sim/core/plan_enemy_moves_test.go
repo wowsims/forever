@@ -356,3 +356,47 @@ func TestUnitsWalkingSideBySideCrossNoRange(t *testing.T) {
 		}
 	}
 }
+
+// The boss walks from 30 yd to 60. A cast on a friend stays in range, and so does a heal or buff with the boss targeted, which
+// lands on its caster. Without a move or distances each reads the yards to the boss, 60 from the start here.
+func TestFriendsAreInRangeOnceEnemiesWalk(t *testing.T) {
+	for _, walks := range []bool{true, false} {
+		request := placementRequest(TernaryFloat64(walks, 30, 60))
+		request.Raid.TargetDummies = 1
+		if walks {
+			request.Encounter.Plan = &proto.EncounterPlan{EnemyMoves: []*proto.PlanEnemyMove{enemyMove(0, 0.1, 60, 1)}}
+		}
+		var heal, groupHeal, buff, attack, sideEffect *Spell
+		sim, fw := setupPlanSim(request, func(char *Character) {
+			register := func(id int32, flags SpellFlag, mask ProcMask) *Spell {
+				return char.RegisterSpell(SpellConfig{
+					ActionID: ActionID{SpellID: id}, Flags: flags, ProcMask: mask, MinRange: 8, MaxRange: 40, ApplyEffects: func(*Simulation, *Unit, *Spell) {},
+				})
+			}
+			heal, groupHeal = register(910601, SpellFlagHelpful, ProcMaskSpellHealing), register(910602, 0, ProcMaskSpellHealing)
+			buff, attack = register(910603, SpellFlagHelpful, ProcMaskEmpty), register(910604, 0, ProcMaskSpellDamage)
+			sideEffect = register(910605, SpellFlagHelpful, ProcMaskSpellDamage)
+		})
+		fw.AutoAttacks.AutoSwingMelee = false // He stands.
+		runLifecycleUntil(sim, 20*time.Second)
+		self, dummy, boss := &fw.Unit, sim.Raid.AllPlayerUnits[1], sim.Encounter.AllTargetUnits[0]
+		for _, tc := range []struct {
+			name   string
+			spell  *Spell
+			target *Unit
+			want   bool
+		}{
+			{"a heal on himself", heal, self, walks},
+			{"a heal on another", heal, dummy, walks},
+			{"a heal with the boss targeted", heal, boss, walks},
+			{"a group heal with the boss targeted", groupHeal, boss, walks},
+			{"a buff with the boss targeted", buff, boss, walks},
+			{"an attack", attack, boss, false},
+			{"an attack with a side effect on himself", sideEffect, boss, false},
+		} {
+			if got := tc.spell.CanCast(sim, tc.target); got != tc.want {
+				t.Errorf("the boss walks %t, %s with the boss %v yd off: castable %t, want %t", walks, tc.name, fw.DistanceTo(boss), got, tc.want)
+			}
+		}
+	}
+}

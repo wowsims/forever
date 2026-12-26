@@ -159,3 +159,19 @@ func TestAHolyPaladinStaysWhereHeStandsWhenTheBossWalksOff(t *testing.T) {
 		}
 	}
 }
+
+// The boss walks out of a priest's 40 yd. The heals the priest's rotation casts with him targeted, which land on the priest, go on.
+func TestAHealerHealsOnWhenTheBossWalksOutOfRange(t *testing.T) {
+	flashHeal := &proto.APLAction{Action: &proto.APLAction_CastSpell{CastSpell: &proto.APLActionCastSpell{SpellId: core.ActionID{SpellID: 10917}.ToProto()}}}
+	priest := core.WithSpec(&proto.Player{
+		Class: proto.Class_ClassPriest, Race: proto.Race_RaceHuman, DistanceFromTarget: 28, ReactionTimeMs: 100,
+		Equipment: core.GetGearSet("../ui/specs/priest/healer/gear_sets", "preraid").GearSet,
+		Rotation:  &proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: []*proto.APLListItem{{Action: flashHeal}}}, Buffs: &proto.IndividualBuffs{},
+	}, &proto.Player_HealerPriest{HealerPriest: &proto.HealerPriest{Options: &proto.HealerPriest_Options{ClassOptions: &proto.PriestOptions{}}}})
+	encounter := core.MakeSingleTargetEncounter(0)
+	stands := strings.Count(debugLogs(t, priest, encounter), "Completed cast {SpellID: 10917")
+	encounter.Plan = &proto.EncounterPlan{EnemyMoves: []*proto.PlanEnemyMove{{At: &proto.PlanTime{At: 0.01}, Yards: 60}}}
+	if walks := strings.Count(debugLogs(t, priest, encounter), "Completed cast {SpellID: 10917"); stands == 0 || walks != stands {
+		t.Errorf("%d heals with the boss at 28 yd and %d with him at 60, want as many", stands, walks)
+	}
+}
