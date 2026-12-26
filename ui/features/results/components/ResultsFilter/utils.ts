@@ -1,5 +1,6 @@
 import i18n from '@i18n/config';
 import type { SimResult, SimResultFilter } from '@sim/proto/sim_result';
+import { bucket } from '@sim/utils/collections';
 import type { ChoiceOption } from '@ui-kit/ChoiceField';
 import { CLASS_TEXT } from '@ui-kit/utils/colors';
 
@@ -39,7 +40,7 @@ const friendlyUnitNames = (result: SimResult): Map<number, string> =>
 			.map((unit): [number, string] => [unit.unitIndex, unit.name]),
 	);
 
-/** Encounter targets followed by friendly units that received healing or shielding. */
+/** Encounter targets by name (by number when the name is missing or shared), an add of the plan's waves by its wave and add, then friendly units that received healing or shielding. */
 export const targetOptions = (result: SimResult): Array<ChoiceOption<number>> => {
 	const healerIndexes = new Set(
 		result
@@ -55,9 +56,16 @@ export const targetOptions = (result: SimResult): Array<ChoiceOption<number>> =>
 		return dummyNumber ? i18n.t('results_tab.details.heal_target_number', { number: Number(dummyNumber) }) : name;
 	};
 	const healingTargets = healingTargetIndexes(result).map((index): ChoiceOption<number> => ({ value: index, label: healTargetLabel(index) }));
-	const targets = result.getTargets().map((unit): ChoiceOption<number> => ({
+	const targetUnits = result.getTargets();
+	const nameCounts = bucket(targetUnits, unit => unit.targetName ?? '');
+	const targetLabel = (unit: (typeof targetUnits)[number]) => {
+		if (unit.planAddName) return unit.planAddName;
+		const name = unit.targetName;
+		return name && nameCounts[name].length === 1 ? name : i18n.t('results_tab.details.target_number', { number: unit.index + 1 });
+	};
+	const targets = targetUnits.map((unit): ChoiceOption<number> => ({
 		value: unit.index,
-		label: i18n.t('results_tab.details.target_number', { number: unit.index + 1 }),
+		label: targetLabel(unit),
 		icon: unit.iconUrl ? { iconUrl: unit.iconUrl, name: unit.name } : undefined,
 		className: unit.classColor && CLASS_TEXT[unit.classColor],
 	}));

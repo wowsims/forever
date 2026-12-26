@@ -694,6 +694,9 @@ var flatModTable = map[dbcenums.SpellModOp]row{
 	dbcenums.SPELLMOD_RANGE: func(p *parser, e *Effect, v float64) *attachment {
 		return p.rangeMod("SpellMod_Range_Flat", p.modConfig(e, core.SpellMod_Range_Flat), v)
 	},
+	dbcenums.SPELLMOD_RADIUS: func(p *parser, e *Effect, v float64) *attachment {
+		return p.modFloat("SpellMod_Radius_Flat", p.modConfig(e, core.SpellMod_Radius_Flat), v)
+	},
 	// The chance of the procs the class mask names, in percentage points: the rows the mask names are the
 	// proc auras themselves, and a trigger built from one rolls at the raised chance, wherever it sits.
 	dbcenums.SPELLMOD_CHANCE_OF_SUCCESS: func(p *parser, e *Effect, v float64) *attachment {
@@ -748,6 +751,9 @@ var pctModTable = map[dbcenums.SpellModOp]row{
 	},
 	dbcenums.SPELLMOD_RANGE: func(p *parser, e *Effect, v float64) *attachment {
 		return p.rangeMod("SpellMod_Range_Pct", p.modConfig(e, core.SpellMod_Range_Pct), v)
+	},
+	dbcenums.SPELLMOD_RADIUS: func(p *parser, e *Effect, v float64) *attachment {
+		return p.modFloat("SpellMod_Radius_Pct", p.modConfig(e, core.SpellMod_Radius_Pct), v)
 	},
 	// The chance a hit does not push back a hardcast, or cut a channel short, of the spells the class mask names.
 	dbcenums.SPELLMOD_NOT_LOSE_CASTING_TIME: func(p *parser, e *Effect, v float64) *attachment {

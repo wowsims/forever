@@ -44,7 +44,7 @@ func (priest *Priest) registerPenance(_ int32, rank *spelldata.Spell) {
 			spell.DealHealing(sim, result)
 			return
 		}
-		spell.WaitTravelTime(sim, func(sim *core.Simulation) {
+		spell.WaitTravelTime(sim, target, func(sim *core.Simulation) {
 			spell.DealHealing(sim, result)
 		})
 	}

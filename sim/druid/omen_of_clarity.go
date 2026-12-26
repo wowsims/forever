@@ -63,7 +63,7 @@ func (druid *Druid) registerOmenOfClarity() {
 			rolls := int32(0)
 			switch {
 			case spellData.Hurricane.Contains(spell):
-				rolls = sim.Environment.ActiveTargetCount()
+				rolls = int32(len(spell.ReachedTargets(sim)))
 			case druid.InForm(Moonkin) && (spellData.Thorns.Contains(spell) || spellData.Innervate.Contains(spell)):
 				rolls = 1
 			}

@@ -40,9 +40,10 @@ type SpellConfig struct {
 	CastRequirement    CastRequirement
 	MenuGroup          string // A manual APL menu group, rotation_tab.apl.submenus keys joined by dots (spell.cat.stealth).
 
-	// Optional range constraints. If supplied, these are used to modify the ExtraCastCondition above to additionally check for DistanceFromTarget.
+	// Optional range constraints. If supplied, these are used to modify the ExtraCastCondition above to additionally check the distance to the spell's target.
 	MinRange     float64
 	MaxRange     float64
+	Area         HitArea
 	Charges      int // The maximum amount of charges this spell can have
 	RechargeTime time.Duration
 
@@ -141,9 +142,10 @@ type Spell struct {
 	excludeCasterAuras []*Aura
 	equipment          *Equipment
 
-	// Optional range constraints. If supplied, these are used to modify the ExtraCastCondition above to additionally check for DistanceFromTarget.
+	// Optional range constraints. If supplied, these are used to modify the ExtraCastCondition above to additionally check the distance to the spell's target.
 	MinRange     float64
 	MaxRange     float64
+	Area         HitArea
 	MaxCharges   int // Maximum amount of charges the spell can have
 	charges      int // Current amount of charges the spell has
 	RechargeTime time.Duration
@@ -185,6 +187,7 @@ type Spell struct {
 	GCDMultiplier            float64       // Scales DefaultCast.GCD, after the flat GCD mods and before haste and the GCD minimum; 1 = unmodified. Fed by SpellMod_GlobalCooldown_Pct.
 	unscaledGCD              time.Duration // DefaultCast.GCD is rewritten from this on every GCD mod, so a direct write there is lost.
 	RangeMultiplier          float64       // Scales MaxRange, after the flat range mods; 1 = unmodified. Fed by SpellMod_Range_Pct.
+	RadiusMultiplier         float64       // Scales Area.Radius, after the flat radius mods; 1 = unmodified. Fed by SpellMod_Radius_Pct.
 	PushbackProtection       float64       // The chance a hit does not push back this spell's hardcast or cut its channel short, taken off the unit's PushbackChance. Fed by SpellMod_PushbackProtection_Pct.
 	DamageMultiplier         float64
 	DamageMultiplierAdditive float64
@@ -204,6 +207,12 @@ type Spell struct {
 	VersusBonus *VersusBonus // Multiplies the base damage, before power and flat bonuses are added, against the targets it names.
 	VersusProc  *VersusProc  // The proc that casts the spell, where it fires only or more often against some targets; the combat log alone reads it.
 	versusRead  uint64       // A bit per stat, 1 << stat, read against the target's mob type since the spell's last hit took them (VersusStat).
+
+	areaCentre     areaCentre // The target of the last cast, or of the ground effect whose tick cast it, for a hit centred on it.
+	areaLaid       bool       // Whether LayArea has left the area on a spot of the ground.
+	areaLaidAt     float64    // The caster's own distance as it was laid.
+	rangeIsRadius  bool       // Whether MaxRange is the radius of the area around the caster, so a radius mod moves both.
+	reachedTargets []*Unit    // The targets the spell last picked (reachedAround, reachedFrom), reused by the next pick.
 
 	areaDamageShare float64 // The share of its damage each hit keeps under the AoE cap while an area's hits are calculated; 0 outside them (CapAreaDamage).
 
@@ -316,6 +325,7 @@ func (unit *Unit) RegisterSpell(config SpellConfig) *Spell {
 
 		MissileSpeed:       config.MissileSpeed,
 		MissileMinDuration: config.MissileMinDuration,
+		Area:               config.Area,
 
 		DefaultCast:        config.Cast.DefaultCast,
 		CD:                 config.Cast.CD,
@@ -341,6 +351,7 @@ func (unit *Unit) RegisterSpell(config SpellConfig) *Spell {
 		CdMultiplier:             1,
 		GCDMultiplier:            1,
 		RangeMultiplier:          1,
+		RadiusMultiplier:         1,
 		unscaledGCD:              config.Cast.DefaultCast.GCD,
 		DamageMultiplier:         config.DamageMultiplier,
 		DamageMultiplierAdditive: config.DamageMultiplierAdditive,
@@ -414,7 +425,7 @@ func (unit *Unit) RegisterSpell(config SpellConfig) *Spell {
 
 	if spell.DefaultCast == emptyCast {
 		if config.ExtraCastCondition == nil && config.Cast.CD.Timer == nil && config.Cast.SharedCD.Timer == nil && !spell.hasCastRequirement &&
-			!spell.Flags.Matches(SpellFlagInstantResetsSwing) {
+			!spell.Flags.Matches(SpellFlagInstantResetsSwing|SpellFlagChanneled) {
 			spell.castFn = spell.makeCastFuncAutosOrProcs()
 		} else {
 			spell.castFn = spell.makeCastFuncSimple()
@@ -433,9 +444,10 @@ func (unit *Unit) RegisterSpell(config SpellConfig) *Spell {
 	if (config.MinRange != 0) || (config.MaxRange != 0) {
 		spell.MinRange = config.MinRange
 		spell.MaxRange = config.MaxRange
+		spell.rangeIsRadius = config.Area.Centre == HitAroundCaster && config.Area.Radius > 0 && config.MaxRange == config.Area.Radius
 		oldExtraCastCondition := spell.ExtraCastCondition
 		spell.ExtraCastCondition = func(sim *Simulation, target *Unit) bool {
-			if !spell.InRange() {
+			if !spell.castReaches(sim, target) {
 				/*if sim.Log != nil {
 					sim.Log("Cannot cast spell %s, out of range!", spell.ActionID)
 				}*/
@@ -490,11 +502,29 @@ func (spell *Spell) Dot(target *Unit) *Dot {
 	return spell.dots.Get(target)
 }
 
-// Whether the unit stands within the spell's range: no closer than MinRange and no farther than MaxRange
-// after the range mods. A range left at 0 does not limit.
-func (spell *Spell) InRange() bool {
-	distance := spell.Unit.DistanceFromTarget
+// Whether the unit stands within the spell's range of the target: no closer than MinRange and no farther than
+// MaxRange after the range mods. A range left at 0 does not limit. A spell that carries the unit to its target never
+// reaches a target the unit is kept from, since the target would stay as far away.
+func (spell *Spell) InRange(target *Unit) bool {
+	if spell.Flags.Matches(SpellFlagMovesToTarget) && spell.MaxRange != 0 && spell.Unit.keptFrom(target) {
+		return false
+	}
+	distance := spell.Unit.DistanceTo(target)
 	return (spell.MinRange == 0 || distance >= spell.MinRange) && (spell.MaxRange == 0 || distance <= spell.EffectiveMaxRange())
+}
+
+// Whether the range check lets the spell be cast on the target. Once an enemy has a distance of its own, a player's spell
+// whose range is the radius around its caster needs an enemy inside, the target or another. Until then all of them stand
+// at the target's distance, and it needs one that is not walking in.
+func (spell *Spell) castReaches(sim *Simulation, target *Unit) bool {
+	if spell.rangeIsRadius && spell.Unit.Type == PlayerUnit {
+		if sim.Encounter.distancesStated {
+			return spell.enemyInOwnArea(sim)
+		}
+		return spell.InRange(target) && (target.meleeReachAt(sim) == 0 || spell.enemyInOwnArea(sim))
+	}
+	// A spell whose range is melee range does not reach a plan's add walking in.
+	return spell.InRange(target) && (spell.MaxRange == 0 || spell.EffectiveMaxRange() > MaxMeleeRange || target.meleeReachAt(sim) == 0)
 }
 
 // The distance the range check allows: MaxRange after the range mods.
@@ -551,7 +581,7 @@ func (spell *Spell) SelfShield() *Shield {
 
 // TODO: Each enemy's dot ticks on its own, so an area applied this way takes no AoE cap on its ticks (R-0061).
 func (spell *Spell) ApplyAllDots(sim *Simulation) {
-	for _, target := range sim.Encounter.ActiveTargetUnits {
+	for _, target := range spell.ReachedTargets(sim) {
 		spell.Dot(target).Apply(sim)
 	}
 }
@@ -628,6 +658,7 @@ func (spell *Spell) reset(sim *Simulation) {
 	spell.resultCache.reset()
 	spell.casts = 0
 	spell.creditedEntryPath = ""
+	spell.areaLaid = false
 	if spell.rechargeTimer != nil {
 		spell.rechargeTimer.Cancel(sim)
 		spell.rechargeTimer = nil
@@ -826,12 +857,17 @@ func (spell *Spell) CanCast(sim *Simulation, target *Unit) bool {
 }
 
 // The checks casting and queueing share besides their timer checks. They change no state, so they may run
-// after them. While moving only instant casts are possible.
+// after them.
 func (spell *Spell) canStart(sim *Simulation, target *Unit) bool {
 	return spell != nil && spell.CanCompleteCast(sim, target, false) &&
 		!spell.Flags.Matches(SpellFlagSwapped) &&
-		(spell.Flags&SpellFlagCanCastWhileMoving != 0 || spell.DefaultCast.CastTime == 0 || !spell.Unit.Moving) &&
+		!(spell.Unit.Moving && spell.needsStandingStill(spell.DefaultCast.CastTime)) &&
 		(spell.MaxCharges == 0 || spell.charges > 0)
+}
+
+// A hardcast and a channel need the caster standing still. An instant goes off during a walk.
+func (spell *Spell) needsStandingStill(castTime time.Duration) bool {
+	return (castTime > 0 || spell.Flags.Matches(SpellFlagChanneled)) && !spell.Flags.Matches(SpellFlagCanCastWhileMoving)
 }
 
 // The cost check runs after the other checks of its caller. A mana cost failure on a spell castable now
@@ -941,6 +977,12 @@ func (spell *Spell) applyEffects(sim *Simulation, target *Unit) {
 	// together.
 	if !spell.Flags.Matches(SpellFlagNoOnCastComplete) {
 		spell.Unit.OnApplyEffects(sim, target, spell)
+	}
+
+	spell.areaCentre = centredOn(sim, target)
+	// A ground effect lives on its caster and casts its ticks there.
+	if around := spell.Unit.tickingAround; around.unit != nil && target == spell.Unit {
+		spell.areaCentre = around
 	}
 
 	// The versus stats a hit names are the ones these effects read, whatever the spell read before.
@@ -1059,11 +1101,16 @@ func (spell *Spell) CastTime() time.Duration {
 	return spell.castTimeFn(spell)
 }
 
+// The missile's flight to the unit's current target.
 func (spell *Spell) TravelTime() time.Duration {
+	return spell.TravelTimeTo(spell.Unit.CurrentTarget)
+}
+
+func (spell *Spell) TravelTimeTo(target *Unit) time.Duration {
 	if spell.MissileSpeed == 0 {
 		return spell.MissileMinDuration
 	}
-	return max(spell.MissileMinDuration, time.Duration(float64(time.Second)*spell.Unit.DistanceFromTarget/spell.MissileSpeed))
+	return max(spell.MissileMinDuration, time.Duration(float64(time.Second)*spell.Unit.DistanceTo(target)/spell.MissileSpeed))
 }
 
 // Returns true if the given mask matches the spell mask

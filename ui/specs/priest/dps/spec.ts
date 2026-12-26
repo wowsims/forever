@@ -92,6 +92,7 @@ export default defineSpec<Spec.SpecDpsPriest>({
 		gear: [Presets.Phase1BisGear, Presets.PreRaidGear],
 		// Preset builds that the user can quickly select.
 		builds: [Presets.ShadowBuild],
+		encounters: [Presets.Defaults.encounter!, Presets.OnyxiaEncounter],
 	},
 
 	autoRotation: (): APLRotation => Presets.ROTATION_PRESET_DEFAULT.rotation.rotation!,

@@ -152,6 +152,7 @@ export default defineSpec<Spec.SpecDpsWarrior>({
 			// Presets.BiSFury2HBuild,
 			Presets.BiSArmsBuild,
 		],
+		encounters: [Presets.DefaultEncounter, Presets.OnyxiaEncounter],
 	},
 
 	autoRotation: (player: Player<Spec.SpecDpsWarrior>): APLRotation => {

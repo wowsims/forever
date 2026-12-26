@@ -131,6 +131,7 @@ export default defineSpec<Spec.SpecWarlock>({
 		],
 		// Talents, demons and rotation together, one per build.
 		builds: Presets.Builds,
+		encounters: [Presets.DefaultEncounter, Presets.OnyxiaEncounter],
 	},
 
 	autoRotation: (_player: Player<Spec.SpecWarlock>): APLRotation => {

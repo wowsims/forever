@@ -938,6 +938,162 @@ func TestMultiShotTakesEachTargetsOwnVersusRangedAttackPower(t *testing.T) {
 	}
 }
 
+// The hunter stands in melee of the boss and switches to a far add after each main-hand swing, and back once the next one
+// is ready.
+func TestHunterShootsAFarAddBetweenSwingsAtTheBoss(t *testing.T) {
+	target := func(index int32) *proto.UnitReference {
+		return &proto.UnitReference{Type: proto.UnitReference_Target, Index: index}
+	}
+	ready := &proto.APLValue{Value: &proto.APLValue_AutoTimeToNext{AutoTimeToNext: &proto.APLValueAutoTimeToNext{AutoType: proto.APLValueAutoAttackType_MainHandAuto}}}
+	switchTo := func(index int32, op proto.APLValueCompare_ComparisonOperator) *proto.APLListItem {
+		return &proto.APLListItem{Action: &proto.APLAction{
+			Action: &proto.APLAction_ChangeTarget{ChangeTarget: &proto.APLActionChangeTarget{NewTarget: target(index)}},
+			Condition: &proto.APLValue{Value: &proto.APLValue_Cmp{Cmp: &proto.APLValueCompare{
+				Op: op, Lhs: ready, Rhs: &proto.APLValue{Value: &proto.APLValue_Const{Const: &proto.APLValueConst{Val: "0s"}}},
+			}}},
+		}}
+	}
+	encounter := core.MakeSingleTargetEncounter(0)
+	encounter.Plan = &proto.EncounterPlan{AddWaves: []*proto.AddWave{{
+		Name: "far", Adds: []*proto.Target{{Name: "add", Level: 63}}, Spawn: &proto.PlanTime{}, Lifetime: 1, StandsAt: 30,
+	}}}
+	player := &proto.Player{
+		Name:               "Weaver",
+		Race:               proto.Race_RaceOrc,
+		Class:              proto.Class_ClassHunter,
+		Equipment:          core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "prebis_melee").GearSet,
+		TalentsString:      DefaultSVTalents,
+		Spec:               DefaultOptions,
+		DistanceFromTarget: core.MaxMeleeRange,
+		Rotation: &proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: []*proto.APLListItem{
+			switchTo(1, proto.APLValueCompare_OpGt),
+			switchTo(0, proto.APLValueCompare_OpLe),
+		}},
+	}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  encounter,
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	sim.PrePull()
+	hunter := sim.Raid.Parties[0].Players[0].(*Hunter)
+	for i := 0; sim.CurrentTime < 30*time.Second && i < 100000; i++ {
+		sim.Step()
+	}
+
+	boss, add := sim.Encounter.AllTargetUnits[0], sim.Encounter.AllTargetUnits[1]
+	aa := &hunter.AutoAttacks
+	casts := func(spell *core.Spell, target *core.Unit) int32 { return spell.SpellMetrics[target.UnitIndex].Casts }
+	if got, want := casts(aa.MHAuto(), boss), int32(sim.CurrentTime/aa.MainhandSwingSpeed()); got < want {
+		t.Errorf("%d main-hand swings at the boss in %v at one per %v, want at least %d", got, sim.CurrentTime, aa.MainhandSwingSpeed(), want)
+	}
+	if casts(aa.RangedAuto(), add) == 0 {
+		t.Error("no Auto Shot went off at the add 30 yd away")
+	}
+	if mh, oh := casts(aa.MHAuto(), add), casts(aa.OHAuto(), add); mh != 0 || oh != 0 {
+		t.Errorf("%d main-hand and %d off-hand swings at the add 30 yd away, want none", mh, oh)
+	}
+	if got := casts(aa.RangedAuto(), boss); got != 0 {
+		t.Errorf("%d Auto Shots at the boss from melee range, want none", got)
+	}
+}
+
+// Immolation Trap (14305), placed with a far add targeted.
+func TestTrapSpringsOnTheBossBesideTheHunterWithAFarAddTargeted(t *testing.T) {
+	for _, tc := range []struct {
+		yards   float64 // The hunter's distance from the boss.
+		springs bool
+	}{
+		{core.MaxMeleeRange, true},
+		{20, false},
+	} {
+		encounter := core.MakeSingleTargetEncounter(0)
+		encounter.Plan = &proto.EncounterPlan{AddWaves: []*proto.AddWave{{
+			Name: "far", Adds: []*proto.Target{{Name: "add", Level: 63}}, Spawn: &proto.PlanTime{}, Lifetime: 1, StandsAt: 30,
+		}}}
+		sim, hunter, targets := hunterInEncounter(proto.HunterOptions_PetNone, encounter, tc.yards)
+		sim.PrePull()
+		stepFor(sim, time.Second-sim.CurrentTime)
+		boss, add := targets[0], targets[1]
+		hunter.SetCurrentTarget(sim, add)
+		if !hunter.GetSpell(core.ActionID{SpellID: immolationTrapRank.ID}).Cast(sim, add) {
+			t.Fatalf("%v yd from the boss, Immolation Trap could not be placed", tc.yards)
+		}
+		stepFor(sim, 3*time.Second)
+
+		burn := hunter.GetSpell(core.ActionID{SpellID: immolationTrapRank.ID, Tag: 1})
+		if got := burn.SpellMetrics[boss.UnitIndex].Casts; (got > 0) != tc.springs {
+			t.Errorf("%v yd from the boss, the trap sprang %d times on it, want some %t", tc.yards, got, tc.springs)
+		}
+		if got := burn.SpellMetrics[add.UnitIndex].Casts; got != 0 {
+			t.Errorf("%v yd from the boss, the trap sprang %d times on the add 30 yd away, want none", tc.yards, got)
+		}
+	}
+}
+
+// Explosive Trap (14317) and Immolation Trap (14305), placed at 1 s on an add still walking in. The boss stands beside the
+// hunter, or 30 yd away.
+func TestTrapWaitsForAnAddWalkingIn(t *testing.T) {
+	const placed, checks = time.Second, trapArmingDelay + 2*trapCheckInterval
+	const boss, add = 0, 1
+	for _, tc := range []struct {
+		name             string
+		bossAt           float64
+		lifetime, walkIn float64 // Seconds, from the pull.
+		on               int     // The enemy it springs on, -1 for none.
+		from             time.Duration
+	}{
+		{"the boss beside the hunter", 0, 100, 8, boss, placed},
+		{"the add alone, in at 8 s", 30, 100, 8, add, 8 * time.Second},
+		{"the add dead at 5 s, before it is in", 30, 5, 8, -1, 0},
+		{"the add in after the trap's 60 s", 30, 100, 65, -1, 0},
+	} {
+		for _, rank := range []*spelldata.Spell{explosiveTrapRank, immolationTrapRank} {
+			encounter := core.MakeSingleTargetEncounter(0)
+			encounter.Duration = 100
+			target := core.FreshDefaultTargetConfig()
+			target.StandsAt = tc.bossAt
+			encounter.Targets = []*proto.Target{target}
+			encounter.Plan = &proto.EncounterPlan{AddWaves: []*proto.AddWave{{
+				Adds: []*proto.Target{{Name: "add", Level: 63}}, Spawn: &proto.PlanTime{}, Lifetime: tc.lifetime / 100, WalkIn: tc.walkIn,
+			}}}
+			sim, hunter, targets := hunterInEncounter(proto.HunterOptions_PetNone, encounter, core.MaxMeleeRange)
+			sim.PrePull()
+			stepTo := func(end time.Duration) { stepFor(sim, end-sim.CurrentTime) }
+			stepTo(placed)
+			if !hunter.GetSpell(core.ActionID{SpellID: rank.ID}).Cast(sim, targets[add]) {
+				t.Fatalf("%s: %s could not be placed", tc.name, rank.Name)
+			}
+
+			trigger := hunter.GetSpell(core.ActionID{SpellID: rank.ID, Tag: 1})
+			sprung := func() (on int, times int32) {
+				on = -1
+				for i, enemy := range targets {
+					if casts := trigger.SpellMetrics[enemy.UnitIndex].Casts; casts > 0 {
+						on, times = i, times+casts
+					}
+				}
+				return on, times
+			}
+			if tc.on != -1 {
+				stepTo(tc.from)
+				if on, _ := sprung(); on != -1 {
+					t.Errorf("%s: %s sprang on enemy %d before %v", tc.name, rank.Name, on, tc.from)
+				}
+				stepTo(tc.from + checks)
+				if on, _ := sprung(); on != tc.on {
+					t.Errorf("%s: %s sprang on enemy %d by %v, want %d", tc.name, rank.Name, on, tc.from+checks, tc.on)
+				}
+			}
+			stepTo(90 * time.Second)
+			if on, times := sprung(); on != tc.on || times > 1 {
+				t.Errorf("%s: %s sprang on enemy %d, %d times, want %d and once at most", tc.name, rank.Name, on, times, tc.on)
+			}
+		}
+	}
+}
+
 // The tamed pet and the hawks take the same share of the hunter's attack power against a mob type as of its plain
 // attack power (EV-0336).
 func TestPetsTakeTheirShareOfTheHuntersVersusAttackPower(t *testing.T) {
@@ -962,4 +1118,125 @@ func TestPetsTakeTheirShareOfTheHuntersVersusAttackPower(t *testing.T) {
 	// A tamed pet keeps the attack power of its summon, so its plain share is read off the inheritance itself.
 	check("tamed pet", &pet.Pet, hunter.makeStatInheritance()(bonus)[stats.AttackPower])
 	check("hawk", &hawk.Pet, hawk.GetInheritedStats()[stats.AttackPower]-hawkBefore)
+}
+
+// A hunter with a pet in melee of the boss, with the rest of the targets at their yards from the hunter.
+func hunterAgainst(petType proto.HunterOptions_PetType, standsAt ...float64) (*core.Simulation, *Hunter, []*core.Unit) {
+	encounter := core.MakeSingleTargetEncounter(0)
+	for _, yards := range standsAt {
+		target := core.FreshDefaultTargetConfig()
+		target.StandsAt = yards
+		encounter.Targets = append(encounter.Targets, target)
+	}
+	return hunterInEncounter(petType, encounter, 0)
+}
+
+// A hunter with a pet and no rotation, at the yards from the boss.
+func hunterInEncounter(petType proto.HunterOptions_PetType, encounter *proto.Encounter, yards float64) (*core.Simulation, *Hunter, []*core.Unit) {
+	player := &proto.Player{
+		Name:          "Areas",
+		Race:          proto.Race_RaceOrc,
+		Class:         proto.Class_ClassHunter,
+		Equipment:     &proto.EquipmentSpec{},
+		TalentsString: DefaultSVTalents,
+		Spec: &proto.Player_Hunter{Hunter: &proto.Hunter{Options: &proto.Hunter_Options{
+			ClassOptions: &proto.HunterOptions{PetType: petType, PetUptime: 1},
+		}}},
+		Rotation:           &proto.APLRotation{},
+		DistanceFromTarget: yards,
+	}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  encounter,
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	return sim, sim.Raid.Parties[0].Players[0].(*Hunter), sim.Encounter.AllTargetUnits
+}
+
+// Explosive Trap (14317) hits and burns where it was placed: the boss and the add 9 yd off, after the hunter has walked
+// out, and not the add 30 yd off.
+func TestExplosiveTrapStaysWhereItWasPlaced(t *testing.T) {
+	sim, hunter, targets := hunterAgainst(proto.HunterOptions_Bear, 9, 30)
+	sim.PrePull()
+	stepFor(sim, time.Second-sim.CurrentTime)
+	if !hunter.GetSpell(core.ActionID{SpellID: explosiveTrapRank.ID}).Cast(sim, targets[0]) {
+		t.Fatal("Explosive Trap could not be placed")
+	}
+	hunter.MoveTo(25, sim)
+	burn := hunter.GetSpell(core.ActionID{SpellID: explosiveTrapRank.ID, Tag: 1})
+	stepFor(sim, 9*time.Second)
+	for i, want := range []bool{true, true, false} {
+		metrics := burn.SpellMetrics[targets[i].UnitIndex]
+		if hit := metrics.TotalDamage > metrics.TotalTickDamage; hit != want {
+			t.Errorf("target %d takes the trap's hit: %t, want %t", i, hit, want)
+		}
+		if ticks := metrics.TotalTickDamage > 0; ticks != want {
+			t.Errorf("target %d takes the trap's ticks: %t, want %t", i, ticks, want)
+		}
+	}
+}
+
+// The Bear's Swipe and the Crab's Pinch, which states up to 4 targets and no area, hit the enemies beside the pet's own
+// target, and autocast picks them only while there is one more.
+func TestPetMeleeAreasCountTheEnemiesBesideTheirTarget(t *testing.T) {
+	for _, tc := range []struct {
+		pet      proto.HunterOptions_PetType
+		rank     *spelldata.Spell
+		standsAt []float64
+		castable bool
+	}{
+		{proto.HunterOptions_Bear, spellData.SwipeTriggered.Highest(), []float64{30}, false},
+		{proto.HunterOptions_Bear, spellData.SwipeTriggered.Highest(), []float64{0, 30}, true},
+		{proto.HunterOptions_Crab, spellData.PinchTriggered.Highest(), []float64{30}, false},
+		{proto.HunterOptions_Crab, spellData.PinchTriggered.Highest(), []float64{0, 30}, true},
+	} {
+		sim, hunter, targets := hunterAgainst(tc.pet, tc.standsAt...)
+		pet := hunter.Pet
+		pet.DistanceFromTarget = core.MaxMeleeRange - 1
+		ability := pet.GetSpell(core.ActionID{SpellID: tc.rank.ID})
+		if got := ability.CanCast(sim, targets[0]); got != tc.castable {
+			t.Errorf("%s with the other enemies at %v yd: castable %t, want %t", tc.rank.Name, tc.standsAt, got, tc.castable)
+		}
+		for range 20 {
+			ability.SkipCastAndApplyEffects(sim, targets[0])
+		}
+		far := targets[len(targets)-1]
+		if near, far := ability.SpellMetrics[targets[0].UnitIndex].TotalDamage, ability.SpellMetrics[far.UnitIndex].TotalDamage; near == 0 || far != 0 {
+			t.Errorf("%s on the target beside the pet dealt %v to it and %v to the enemy 30 yd away, want some and none", tc.rank.Name, near, far)
+		}
+	}
+}
+
+// A pet ability whose damage reaches an area hits the enemies around the pet up to the spell's MaxTargets, and none out of
+// it.
+func TestPetAreaAbilitiesHitUpToTheirMaxTargets(t *testing.T) {
+	checked := 0
+	for name, family := range petFamilies {
+		for _, ladder := range family.Abilities {
+			rank := ladder.Highest()
+			maxTargets := int(rank.MaxTargets)
+			if !rank.DamageEffect().HitsAnArea() || maxTargets < 2 {
+				continue
+			}
+			checked++
+			for _, beside := range []int{1, maxTargets} {
+				petType := proto.HunterOptions_PetType(proto.HunterOptions_PetType_value[name])
+				sim, hunter, targets := hunterAgainst(petType, append(make([]float64, beside), 30)...)
+				ability := hunter.Pet.GetSpell(core.ActionID{SpellID: rank.ID})
+				for range 20 {
+					ability.SkipCastAndApplyEffects(sim, targets[0])
+				}
+				for i, target := range targets {
+					want := i < min(1+beside, maxTargets)
+					if hit := ability.SpellMetrics[target.UnitIndex].TotalDamage > 0; hit != want {
+						t.Errorf("%s's %s with %d enemies beside its target hits enemy %d: %t, want %t", name, rank.Name, beside, i, hit, want)
+					}
+				}
+			}
+		}
+	}
+	if checked == 0 {
+		t.Error("no pet ability's damage reaches an area, nothing to check")
+	}
 }

@@ -62,7 +62,7 @@ func flameBuffet(dragonling *shared.Guardian) core.SpellConfig {
 	return config
 }
 
-// The cone in front of the dragonling, which faces its target in melee range, reaches every enemy.
+// The cone in front of the dragonling, which faces its target in melee range, reaches the enemies around that target.
 func flameBreath(dragonling *shared.Guardian) core.SpellConfig {
 	row := spelldata.MustFind(8873)
 	damage := row.DamageEffect().AverageAt(dragonling.Level)

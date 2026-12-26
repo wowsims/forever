@@ -377,6 +377,7 @@ type WeaponAttack struct {
 	curSwingDuration time.Duration
 	enabled          bool
 	heldByCast       bool // The swing came due during a cast that resets it and waits for the cast to end.
+	heldForReach     bool // The swing came due while its target was out of melee reach and waits for its arrival.
 }
 
 func (wa *WeaponAttack) rangedWindup() time.Duration {
@@ -455,6 +456,16 @@ func (wa *WeaponAttack) swing(sim *Simulation) time.Duration {
 	}
 	wa.windupEnd = 0
 
+	// A melee swing waits until both units are in melee reach, as for a plan's add walking in.
+	if !isRanged {
+		if reachAt := max(wa.unit.meleeReachAt(sim), wa.unit.CurrentTarget.meleeReachAt(sim)); reachAt > 0 {
+			wa.swingAt = reachAt
+			wa.heldForReach = true
+			return wa.swingAt
+		}
+		wa.heldForReach = false
+	}
+
 	// A melee swing waits out a cast that resets it, one due at the cast's last instant included. The
 	// completed cast sets the real swing time. This one only has to land past the cast's end,
 	// wherever pushback moves it.
@@ -468,8 +479,8 @@ func (wa *WeaponAttack) swing(sim *Simulation) time.Duration {
 		// Need to check APL here to allow last-moment HS queue casts.
 		wa.unit.ReactToEvent(sim, false, false)
 
-		// That check may have restarted the swing.
-		if wa.swingAt > sim.CurrentTime {
+		// That check may have restarted the swing, or stopped it by switching to a target out of reach.
+		if !wa.enabled || wa.swingAt > sim.CurrentTime {
 			return wa.swingAt
 		}
 
@@ -498,7 +509,13 @@ func (wa *WeaponAttack) swing(sim *Simulation) time.Duration {
 		wa.unit.AutoAttacks.StopRangedUntil(sim, sim.CurrentTime)
 	}
 
-	attackSpell.Cast(sim, wa.unit.CurrentTarget)
+	// A plan's tank swap may send a target's swing to a tank the sim does not model: the swing and a Strike it took
+	// are spent on the timer as if it landed.
+	if victim, swapped := sim.Encounter.plan.tankSwapVictim(wa.unit); !swapped {
+		attackSpell.Cast(sim, wa.unit.CurrentTarget)
+	} else if victim != nil {
+		attackSpell.Cast(sim, victim)
+	}
 
 	if !sim.Options.Interactive && (wa.unit.Rotation != nil) && !wa.unit.Metrics.isTanking {
 		wa.unit.ReactToEvent(sim, false, true)
@@ -731,6 +748,8 @@ func (aa *AutoAttacks) reset(sim *Simulation) {
 	aa.oh.enabled = false
 	aa.mh.heldByCast = false
 	aa.oh.heldByCast = false
+	aa.mh.heldForReach = false
+	aa.oh.heldForReach = false
 	aa.ranged.enabled = false
 
 	aa.mh.previousSwing = -NeverExpires
@@ -789,7 +808,7 @@ func (aa *AutoAttacks) startPull(sim *Simulation) {
 		return
 	}
 
-	if aa.mh.unit.CurrentTarget == nil {
+	if aa.mh.unit.CurrentTarget == nil && !sim.Encounter.plan.swingsUntanked(aa.mh.unit) {
 		return
 	}
 
@@ -834,7 +853,11 @@ func (wa *WeaponAttack) IsInRange() bool {
 	if wa.spell != nil && wa.spell.MaxRange != 0 {
 		maxRange = wa.spell.EffectiveMaxRange()
 	}
-	return (wa.MinRange == 0. || wa.MinRange <= wa.unit.DistanceFromTarget) && (maxRange == 0. || maxRange >= wa.unit.DistanceFromTarget)
+	if wa.MinRange == 0 && maxRange == 0 {
+		return true // also a unit without auto attacks, whose attacks have no unit
+	}
+	distance := wa.unit.DistanceTo(wa.unit.CurrentTarget)
+	return (wa.MinRange == 0. || wa.MinRange <= distance) && (maxRange == 0. || maxRange >= distance)
 }
 
 // Toggles the melee attack on. For a unit that also shoots, the off hand's next swing comes no sooner
@@ -850,6 +873,21 @@ func (aa *AutoAttacks) StartMeleeAttack(sim *Simulation) {
 		aa.oh.swingAt = max(aa.oh.swingAt, sim.CurrentTime+aa.oh.curSwingDuration/2)
 		aa.oh.naturalReadyAt = max(aa.oh.naturalReadyAt, aa.oh.swingAt) // the game's rule, no delay on the timeline
 	}
+}
+
+// Starts or stops the melee and ranged auto attacks as the unit or its target has come into or gone out of range.
+func (aa *AutoAttacks) updateRange(sim *Simulation) {
+	if inRange := aa.mh.IsInRange(); aa.mh.enabled != inRange {
+		if inRange {
+			aa.cancelMeleeWeaveWakeup(sim)
+			aa.EnableMeleeSwing(sim)
+		} else {
+			aa.CancelMeleeSwing(sim)
+			aa.scheduleMeleeWeaveWakeup(sim)
+		}
+	}
+
+	aa.UpdateRangedRange(sim)
 }
 
 // If the target has come into or gone out of the ranged auto attack's range, the attack starts or stops.
@@ -885,7 +923,7 @@ func (aa *AutoAttacks) EnableMeleeSwing(sim *Simulation) {
 		return
 	}
 
-	if aa.mh.unit.CurrentTarget == nil {
+	if aa.mh.unit.CurrentTarget == nil && !sim.Encounter.plan.swingsUntanked(aa.mh.unit) {
 		return
 	}
 
@@ -1134,11 +1172,13 @@ func (aa *AutoAttacks) StopMeleeUntil(sim *Simulation, readyAt time.Duration) {
 
 	aa.mh.swingAt = readyAt + aa.mh.curSwingDuration
 	aa.mh.heldByCast = false
+	aa.mh.heldForReach = false
 	sim.rescheduleWeaponAttack(aa.mh.swingAt)
 
 	if aa.IsDualWielding {
 		aa.oh.swingAt = readyAt + aa.oh.curSwingDuration
 		aa.oh.heldByCast = false
+		aa.oh.heldForReach = false
 		sim.rescheduleWeaponAttack(aa.oh.swingAt)
 	}
 
@@ -1175,6 +1215,18 @@ func (aa *AutoAttacks) releaseMeleeHeldByCast(sim *Simulation) {
 	for _, wa := range []*WeaponAttack{&aa.mh, &aa.oh} {
 		if wa.heldByCast {
 			wa.heldByCast = false
+			wa.swingAt = sim.CurrentTime
+			sim.rescheduleWeaponAttack(wa.swingAt)
+		}
+	}
+}
+
+// A swing held for its target's arrival lands at once when the unit's target changes, since its timer ran out. It
+// holds again when the new target is out of melee reach too.
+func (aa *AutoAttacks) releaseMeleeHeldForReach(sim *Simulation) {
+	for _, wa := range []*WeaponAttack{&aa.mh, &aa.oh} {
+		if wa.heldForReach {
+			wa.heldForReach = false
 			wa.swingAt = sim.CurrentTime
 			sim.rescheduleWeaponAttack(wa.swingAt)
 		}
@@ -1286,7 +1338,7 @@ func (aa *AutoAttacks) NextAnyAttackAt() time.Duration {
 // Used to prevent artificial Haste breakpoints arising from APL evaluations after autos occurring at
 // locally optimal timings.
 func (aa *AutoAttacks) RandomizeMeleeTiming(sim *Simulation) {
-	if !aa.AutoSwingMelee || (aa.character != nil && aa.character.DistanceFromTarget > MaxMeleeRange) {
+	if !aa.AutoSwingMelee || (aa.character != nil && aa.character.DistanceTo(aa.character.CurrentTarget) > MaxMeleeRange) {
 		return
 	}
 

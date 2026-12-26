@@ -374,6 +374,26 @@ func TestUmbrinothCastOrderAndTimers(t *testing.T) {
 	}
 }
 
+// A sim of the encounter with an ungeared warrior and the raid's debuffs.
+func newWarriorSim(debuffs *proto.Debuffs, encounter *proto.Encounter) *core.Simulation {
+	player := &proto.Player{
+		Name:          "Warrior",
+		Race:          proto.Race_RaceOrc,
+		Class:         proto.Class_ClassWarrior,
+		Equipment:     &proto.EquipmentSpec{},
+		TalentsString: "30303103-050530355022100031",
+		Spec: &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{Options: &proto.DpsWarrior_Options{
+			ClassOptions: &proto.WarriorOptions{DefaultStance: proto.WarriorStance_WarriorStanceBerserker},
+		}}},
+		Rotation: &proto.APLRotation{},
+	}
+	return core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, debuffs),
+		Encounter:  encounter,
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+}
+
 func hasCastCompletion(format string, args []any) bool {
 	if len(args) == 0 || !strings.Contains(format, "Completed cast %s") {
 		return false

@@ -207,8 +207,10 @@ func (warrior *Warrior) CastNormalizedSweepingStrikesAttack(results core.SpellRe
 	if warrior.SweepingStrikesAura != nil && warrior.SweepingStrikesAura.IsActive() && warrior.Env.ActiveTargetCount() >= 2 {
 		for _, result := range results {
 			if result.Landed() {
-				warrior.SweepingStrikesNormalizedAttack.Cast(sim, warrior.Env.NextActiveTargetUnit(result.Target))
-				warrior.SweepingStrikesAura.RemoveStack(sim)
+				if next := warrior.Env.NextActiveTargetUnitInMeleeReach(sim, &warrior.Unit, result.Target); next != nil {
+					warrior.SweepingStrikesNormalizedAttack.Cast(sim, next)
+					warrior.SweepingStrikesAura.RemoveStack(sim)
+				}
 				break
 			}
 		}

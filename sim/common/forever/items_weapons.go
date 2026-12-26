@@ -462,7 +462,7 @@ func init() {
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			result := spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 			spell.DealCastResult(sim, result)
-			spell.WaitTravelTime(sim, func(sim *core.Simulation) {
+			spell.WaitTravelTime(sim, target, func(sim *core.Simulation) {
 				landed := result.Landed()
 				spell.DealDamage(sim, result)
 				if landed && character.HasManaBar() && target.CreatureMana {
@@ -934,11 +934,14 @@ func init() {
 	//
 	// Chain order and hit table in EV-0314.
 	shared.ProcDamageOutcomes[1309005] = shared.OutcomeSpellHitRangedCrit
-	shared.ChainOrders[1309005] = func(sim *core.Simulation, first *core.Unit, strikes int) []*core.Unit {
+	shared.ChainOrders[1309005] = func(sim *core.Simulation, spell *core.Spell, first *core.Unit, strikes int) []*core.Unit {
 		order := append(make([]*core.Unit, 0, strikes), first)
 		for len(order) < strikes {
-			next := sim.Environment.NextActiveTargetUnit(order[len(order)-1])
-			if next == order[len(order)-1] {
+			next := spell.NextInChain(sim, order)
+			if next == nil {
+				next = spell.NextInChain(sim, order[len(order)-1:]) // Back to one it has struck.
+			}
+			if next == nil {
 				break
 			}
 			order = append(order, next)

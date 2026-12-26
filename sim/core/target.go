@@ -1,6 +1,7 @@
 package core
 
 import (
+	"math"
 	"slices"
 	"strconv"
 	"time"
@@ -17,7 +18,11 @@ type Encounter struct {
 	AllTargetUnits    []*Unit
 	ActiveTargetUnits []*Unit
 
-	strandedSwings []strandedSwing // Raid units whose auto attacks stopped because no target was left to switch to.
+	targetConfigs   []*proto.Target // The config of each target in AllTargets, nil for the stand-in target of an encounter without any.
+	strandedSwings  []strandedSwing // Raid units whose auto attacks stopped because no target was left to switch to.
+	strandedScratch []strandedSwing // The stranded swings being brought back, kept so bringing them back allocates nothing.
+	plan            *encounterPlan
+	distancesStated bool // Whether any target, a plan's adds included, has a distance of its own.
 
 	ExecuteProportion_20 float64
 	ExecuteProportion_35 float64
@@ -27,9 +32,6 @@ type Encounter struct {
 
 	// The zone the fight is in, by AreaTable id. 0 is no zone.
 	ZoneID int32
-
-	// Value to multiply by, for damage spells which are subject to the aoe cap.
-	aoeCapMultiplier float64
 }
 
 func areaTypeSet(areaTypes []proto.AreaType) []proto.AreaType {
@@ -66,12 +68,14 @@ func NewEncounter(options *proto.Encounter) Encounter {
 		ActiveTargets:        make([]*Target, 0, totalTargetCount),
 		AllTargetUnits:       make([]*Unit, 0, totalTargetCount),
 		ActiveTargetUnits:    make([]*Unit, 0, totalTargetCount),
+		targetConfigs:        make([]*proto.Target, 0, totalTargetCount),
 	}
 
 	for targetIndex, targetOptions := range options.Targets {
 		target := NewTarget(targetOptions, int32(targetIndex))
 		encounter.AllTargets = append(encounter.AllTargets, target)
 		encounter.AllTargetUnits = append(encounter.AllTargetUnits, &target.Unit)
+		encounter.targetConfigs = append(encounter.targetConfigs, targetOptions)
 
 		if target.IsEnabled() {
 			encounter.ActiveTargets = append(encounter.ActiveTargets, target)
@@ -87,11 +91,28 @@ func NewEncounter(options *proto.Encounter) Encounter {
 		encounter.ActiveTargets = append(encounter.ActiveTargets, target)
 		encounter.AllTargetUnits = append(encounter.AllTargetUnits, &target.Unit)
 		encounter.ActiveTargetUnits = append(encounter.ActiveTargetUnits, &target.Unit)
+		encounter.targetConfigs = append(encounter.targetConfigs, nil)
 	}
 
-	encounter.updateAOECapMultiplier()
+	encounter.plan = newEncounterPlan(&encounter, options.Plan)
+	encounter.distancesStated = slices.ContainsFunc(encounter.AllTargets, func(target *Target) bool { return target.standsAt > 0 })
 
 	return encounter
+}
+
+// n disabled targets built from template, appended to the encounter. Only NewEncounter may call it: the
+// construct phase lists the encounter's units and points the raid at them right after.
+func (encounter *Encounter) allocatePoolTargets(template *proto.Target, n int) []*Target {
+	pool := make([]*Target, 0, n)
+	for range n {
+		target := NewTarget(template, int32(len(encounter.AllTargets)))
+		target.enabled = false
+		encounter.AllTargets = append(encounter.AllTargets, target)
+		encounter.AllTargetUnits = append(encounter.AllTargetUnits, &target.Unit)
+		encounter.targetConfigs = append(encounter.targetConfigs, template)
+		pool = append(pool, target)
+	}
+	return pool
 }
 
 // The enabled target with the lowest index, or nil.
@@ -104,12 +125,71 @@ func (encounter *Encounter) preferredActiveTarget() *Target {
 	return nil
 }
 
-func (encounter *Encounter) AOECapMultiplier() float64 {
-	return encounter.aoeCapMultiplier
+// The enabled target a raid unit moves to when its target goes: for a unit that attacks in melee and not at range,
+// the enabled target with the lowest index in melee reach, so it does not wait out an add walking in while another
+// stands in reach, and with none in reach the lowest it is not kept from. For any other unit, the lowest it reaches with
+// its ranged attacks, once an enemy has a distance of its own. With none of these, the preferred one.
+func (encounter *Encounter) nextTargetFor(sim *Simulation, unit *Unit) *Target {
+	if unit.meleeOnly() {
+		for _, target := range encounter.AllTargets {
+			if target.IsEnabled() && target.InMeleeReach(sim, unit) {
+				return target
+			}
+		}
+		for _, target := range encounter.AllTargets {
+			if target.IsEnabled() && !unit.keptFrom(&target.Unit) {
+				return target
+			}
+		}
+	} else if encounter.distancesStated {
+		reach := unit.rangedReach()
+		for _, target := range encounter.AllTargets {
+			if target.IsEnabled() && unit.reachesAtRange(&target.Unit, reach) {
+				return target
+			}
+		}
+	}
+	return encounter.preferredActiveTarget()
 }
 
-func (encounter *Encounter) updateAOECapMultiplier() {
-	encounter.aoeCapMultiplier = AOECapMultiplierOf(len(encounter.ActiveTargets))
+// How far a unit that does not attack in melee alone reaches: its ranged auto attack's range or, without one, the
+// longest range among the damaging spells its rotation casts. With neither, nothing limits it.
+func (unit *Unit) rangedReach() float64 {
+	var reach float64
+	if unit.AutoAttacks.AutoSwingRanged {
+		reach = unit.AutoAttacks.ranged.spell.EffectiveMaxRange()
+	} else {
+		for _, action := range unit.Rotation.allAPLActions() {
+			if spell := castSpellOf(action.impl); spell != nil && spell.ProcMask.Matches(ProcMaskSpellDamage) {
+				reach = max(reach, spell.EffectiveMaxRange())
+			}
+		}
+	}
+	return TernaryFloat64(reach > 0, reach, math.Inf(1))
+}
+
+// Whether the target is within the unit's rangedReach. One too close to shoot at counts, since the unit strikes it or
+// steps back, unless it keeps that distance.
+func (unit *Unit) reachesAtRange(target *Unit, reach float64) bool {
+	yards := unit.DistanceTo(target)
+	return yards <= reach && (yards >= unit.AutoAttacks.ranged.MinRange || !unit.keptFrom(target))
+}
+
+// Whether the target keeps a distance of its own that none of the unit's attacks reach.
+func (unit *Unit) keptOutOfReach(target *Unit) bool {
+	return unit.keptFrom(target) && (unit.meleeOnly() || !unit.reachesAtRange(target, unit.rangedReach()))
+}
+
+// Rebuilds the active target lists in index order, which removing a target scrambles.
+func (encounter *Encounter) resetActiveTargetOrder() {
+	encounter.ActiveTargets = encounter.ActiveTargets[:0]
+	encounter.ActiveTargetUnits = encounter.ActiveTargetUnits[:0]
+	for _, target := range encounter.AllTargets {
+		if target.IsEnabled() {
+			encounter.ActiveTargets = append(encounter.ActiveTargets, target)
+			encounter.ActiveTargetUnits = append(encounter.ActiveTargetUnits, &target.Unit)
+		}
+	}
 }
 
 // The share of its damage an area with no MaxTargets deals each of the targets it reaches: all of it
@@ -132,7 +212,6 @@ func (encounter *Encounter) addActiveTarget(target *Target) {
 
 	encounter.ActiveTargets = append(encounter.ActiveTargets, target)
 	encounter.ActiveTargetUnits = append(encounter.ActiveTargetUnits, &target.Unit)
-	encounter.updateAOECapMultiplier()
 }
 
 func (encounter *Encounter) removeInactiveTarget(target *Target) {
@@ -142,8 +221,6 @@ func (encounter *Encounter) removeInactiveTarget(target *Target) {
 	} else {
 		panic("Target is not present in active target list!")
 	}
-
-	encounter.updateAOECapMultiplier()
 }
 
 func (encounter *Encounter) doneIteration(sim *Simulation) {
@@ -159,6 +236,7 @@ func (encounter *Encounter) GetMetricsProto() *proto.EncounterMetrics {
 
 	for idx, target := range encounter.AllTargets {
 		metrics.Targets[idx] = target.GetMetricsProto()
+		metrics.Targets[idx].PlanAdd = encounter.planAdd(target)
 	}
 
 	return metrics
@@ -168,12 +246,10 @@ func (encounter *Encounter) GetMetricsProto() *proto.EncounterMetrics {
 type Target struct {
 	Unit
 
-	AI       TargetAI
+	AI       TargetAI       // A preset target's scripted abilities, nil for none.
 	Schedule TargetSchedule // Set by the AI that spawns and despawns the target, nil for none.
 
-	executeAt35 time.Duration // When the target reaches 35% health in this iteration.
-	executeAt25 time.Duration // When the target reaches 25% health in this iteration.
-	executeAt20 time.Duration // When the target reaches 20% health in this iteration.
+	health healthCurve
 
 	raidDebuffsLanding PendingAction // Puts the raid's debuffs on at the time ApplyRaidDebuffsAt gave.
 	raidDebuffs        []*Aura       // The target's auras with SourceExternalDebuff, gathered at their first hold or landing.
@@ -205,6 +281,7 @@ func NewTarget(options *proto.Target, targetIndex int32) *Target {
 			StatDependencyManager: stats.NewStatDependencyManager(),
 			ReactionTime:          BossGCD,
 			enabled:               !options.DisabledAtStart,
+			standsAt:              max(options.StandsAt, 0),
 		},
 	}
 	target.raidDebuffsLanding = PendingAction{Priority: ActionPriorityDOT, OnAction: target.landRaidDebuffs, consumed: true}
@@ -263,7 +340,10 @@ func (target *Target) Reset(sim *Simulation) {
 
 func (target *Target) Enable(sim *Simulation) {
 	if target.defaultTarget != nil {
-		target.defaultTarget.CurrentTarget = &target.Unit
+		// A tank stays on what it can hit.
+		if tank := target.defaultTarget; !tank.keptOutOfReach(&target.Unit) {
+			tank.SetCurrentTarget(sim, &target.Unit)
+		}
 		target.CurrentTarget = target.defaultTarget
 	}
 
@@ -278,14 +358,6 @@ func (target *Target) Enable(sim *Simulation) {
 		sim.Encounter.addActiveTarget(target)
 		sim.Encounter.returnStrandedRaid(sim)
 	}
-}
-
-func (sim *Simulation) EnableTargetUnit(targetUnit *Unit) {
-	if targetUnit.Type != EnemyUnit {
-		panic("Unit is not an enemy target!")
-	}
-
-	sim.Encounter.AllTargets[targetUnit.Index].Enable(sim)
 }
 
 func (target *Target) Disable(sim *Simulation, expireAuras bool) {
@@ -319,25 +391,8 @@ func (target *Target) Disable(sim *Simulation, expireAuras bool) {
 		target.auraTracker.expireAll(sim)
 	}
 
-	if target.CurrentTarget != nil {
-		if sim.isResetting {
-			target.retargetOwnTarget()
-		} else {
-			target.CurrentTarget = nil
-		}
-	}
-
-	if !sim.isResetting {
-		sim.Encounter.moveRaidOffTarget(sim, target)
-	}
-}
-
-func (sim *Simulation) DisableTargetUnit(targetUnit *Unit, expireAuras bool) {
-	if targetUnit.Type != EnemyUnit {
-		panic("Unit is not an enemy target!")
-	}
-
-	sim.Encounter.AllTargets[targetUnit.Index].Disable(sim, expireAuras)
+	target.CurrentTarget = nil
+	sim.Encounter.moveRaidOffTarget(sim, target)
 }
 
 // Points the unit this target attacks at the next active target, or leaves it on this one when none
@@ -349,6 +404,18 @@ func (target *Target) retargetOwnTarget() {
 	target.CurrentTarget = nil
 }
 
+// Switches the unit's target mid-fight. A target at another distance can bring the auto attacks into or out of range, as
+// a walk does. A switch that does neither leaves them as they are, stopped ones included.
+func (unit *Unit) SetCurrentTarget(sim *Simulation, target *Unit) {
+	aa := &unit.AutoAttacks
+	melee, ranged := aa.mh.IsInRange(), aa.ranged.IsInRange()
+	unit.CurrentTarget = target
+	aa.releaseMeleeHeldForReach(sim)
+	if aa.mh.IsInRange() != melee || aa.ranged.IsInRange() != ranged {
+		aa.updateRange(sim)
+	}
+}
+
 // A swing a raid unit had running when its last target went away.
 type strandedSwing struct {
 	unit   *Unit
@@ -356,17 +423,16 @@ type strandedSwing struct {
 	ranged bool
 }
 
-// Moves every raid unit on the disabled target to the preferred active target and has its rotation look
-// again, since what it waited on is gone. With none left, the unit keeps the disabled target, so its target
+// Moves every raid unit on the disabled target to its next active target (nextTargetFor) and has its rotation
+// look again, since what it waited on is gone. With none left, the unit keeps the disabled target, so its target
 // is never nil, and its auto attacks stop until a target comes.
 func (encounter *Encounter) moveRaidOffTarget(sim *Simulation, target *Target) {
-	preferred := encounter.preferredActiveTarget()
 	for _, unit := range sim.Raid.AllUnits {
 		if unit.CurrentTarget != &target.Unit {
 			continue
 		}
-		if preferred != nil {
-			unit.CurrentTarget = &preferred.Unit
+		if next := encounter.nextTargetFor(sim, unit); next != nil {
+			unit.SetCurrentTarget(sim, &next.Unit)
 			wakeRotation(sim, unit)
 			continue
 		}
@@ -380,30 +446,48 @@ func (encounter *Encounter) moveRaidOffTarget(sim *Simulation, target *Target) {
 }
 
 // Runs at the pull, once the auto attacks have started: a raid unit on a target that starts disabled leaves
-// it as from a Disable at 0, since a target that is never enabled is never disabled either.
+// it as from a Disable at 0, since a target that is never enabled is never disabled either. A unit leaves a target
+// that keeps out of its reach too, while another is up that does not.
 func (encounter *Encounter) moveRaidOffDisabledTargets(sim *Simulation) {
 	for _, target := range encounter.AllTargets {
 		if !target.IsEnabled() {
 			encounter.moveRaidOffTarget(sim, target)
 		}
 	}
+	if encounter.distancesStated && encounter.preferredActiveTarget() != nil {
+		encounter.returnStrandedRaid(sim)
+	}
 }
 
 // Brings back the raid units a disabled target stranded once a target is active again: a unit on a
-// disabled enemy moves to the preferred active target, the auto attacks moveRaidOffTarget stopped start
-// again, and each of these units looks at its rotation again.
+// disabled enemy moves to its next active target (nextTargetFor), the auto attacks moveRaidOffTarget stopped start
+// again, and each of these units looks at its rotation again. A unit on a target that keeps out of its reach moves too,
+// once another target is up that does not.
 func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
-	preferred := encounter.preferredActiveTarget()
+	// A rotation woken here may record fresh swings or run this again, so the swings move into the scratch
+	// slice, which this call holds until it is done, and a nested call works on its own copy.
+	swings := append(encounter.strandedScratch[:0], encounter.strandedSwings...)
+	encounter.strandedScratch = nil
+	encounter.strandedSwings = encounter.strandedSwings[:0]
 	for _, unit := range sim.Raid.AllUnits {
-		if unit.CurrentTarget == nil || unit.CurrentTarget.Type != EnemyUnit || unit.CurrentTarget.IsEnabled() {
+		current := unit.CurrentTarget
+		if current == nil || current.Type != EnemyUnit {
 			continue
 		}
-		unit.CurrentTarget = &preferred.Unit
-		if !slices.ContainsFunc(encounter.strandedSwings, func(swing strandedSwing) bool { return swing.unit == unit }) {
+		parked := current.IsEnabled() && unit.keptOutOfReach(current)
+		if current.IsEnabled() && !parked {
+			continue
+		}
+		next := &encounter.nextTargetFor(sim, unit).Unit
+		if parked && unit.keptOutOfReach(next) {
+			continue
+		}
+		unit.SetCurrentTarget(sim, next)
+		if !slices.ContainsFunc(swings, func(swing strandedSwing) bool { return swing.unit == unit }) {
 			wakeRotation(sim, unit)
 		}
 	}
-	for _, swing := range encounter.strandedSwings {
+	for _, swing := range swings {
 		if !swing.unit.IsEnabled() {
 			continue
 		}
@@ -415,7 +499,7 @@ func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
 		}
 		wakeRotation(sim, swing.unit)
 	}
-	encounter.strandedSwings = encounter.strandedSwings[:0]
+	encounter.strandedScratch = swings[:0]
 }
 
 func wakeRotation(sim *Simulation, unit *Unit) {

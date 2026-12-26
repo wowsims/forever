@@ -22,7 +22,7 @@ func (hunter *Hunter) registerScorpidSting() {
 		result := spell.CalcOutcome(sim, target, spell.OutcomeRangedHit)
 		spell.DealCastResult(sim, result)
 
-		spell.WaitTravelTime(sim, func(sim *core.Simulation) {
+		spell.WaitTravelTime(sim, target, func(sim *core.Simulation) {
 			if result.Landed() {
 				aura := auras.Get(target)
 				dropOtherSting(sim, aura)

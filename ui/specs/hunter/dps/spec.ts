@@ -178,6 +178,7 @@ export default defineSpec<Spec.SpecHunter>({
 			Presets.PreBisMeleeCheapGear,
 		],
 		builds: Presets.Builds,
+		encounters: [Presets.Defaults.encounter!, Presets.OnyxiaEncounter],
 	},
 
 	// With a two-hander in the main hand the hunter weaves it in. With anything else it stays at range.

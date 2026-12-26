@@ -10,6 +10,7 @@ func (target *Target) Die(sim *Simulation, killShare float64) {
 	}
 
 	credited := killShare >= 1 || (killShare > 0 && sim.deathRand.NextFloat64() < killShare)
+	// The results page's movement view reads this line, so keep its words.
 	if sim.Log != nil {
 		target.Log(sim, "Died (kill credited: %t)", credited)
 	}

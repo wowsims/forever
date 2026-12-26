@@ -1,7 +1,9 @@
 import * as PresetUtils from '@app/preset_utils';
 import { PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { SavedTalents } from '@generated/proto/ui';
+import { onyxiaMeleePlan } from '@sim/proto/sim_tables_auto_gen';
 import { Stats } from '@sim/proto/stats';
+import { onyxiaDPSEncounterProto } from '@sim/raid/onyxia';
 
 import DefaultsJson from './defaults.siml';
 import PreRaidGearJson from './gear_sets/pre_raid.gear.siml';
@@ -50,3 +52,5 @@ export const PreRaidEpWeights = PresetUtils.makePresetEpWeights(
 		},
 	),
 );
+
+export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - Melee', onyxiaDPSEncounterProto(onyxiaMeleePlan()));

@@ -9,8 +9,8 @@ import { useMemo } from 'react';
 import { bulkEncounterEntries } from '../model/builds/encounters';
 import { useBulkState } from './useBulkState';
 
-// The same sources the batch resolves when it starts: the spec's preset encounters, the user's saved ones, and the live
-// encounter and healing model.
+// The same sources the batch resolves when it starts: the spec's preset encounters, My encounters, the user's saved ones,
+// and the live encounter and healing model.
 export const useBulkEncounters = (): {
 	current: Encounter;
 	entries: PickableEncounter[];

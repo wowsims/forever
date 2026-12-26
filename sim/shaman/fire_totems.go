@@ -91,6 +91,7 @@ func (shaman *Shaman) registerMagmaTotemRank(rank *spelldata.Spell) *core.Spell 
 		spell.CalcAndDealAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, damage.RollPerTarget)
 	}
 	pulse := shaman.RegisterSpell(pulseConfig)
+	shaman.fireTotemAreas = append(shaman.fireTotemAreas, pulse)
 
 	period := tick.Period()
 	totem := shaman.registerFireTotem(rank, SpellMaskMagmaTotem, core.PeriodicActionOptions{
@@ -126,12 +127,14 @@ func (shaman *Shaman) registerFireNovaRank(rank *spelldata.Spell, damageRank *sp
 		spelldata.RemoveFlags(core.SpellFlagPassiveSpell),
 		spelldata.Flags(SpellFlagShamanSpell|core.SpellFlagProc))
 	novaConfig.MaxRange = 0
+	novaConfig.Area.Centre = core.HitAroundCaster // The hit states the point its cast chose, which is the totem's.
 	novaConfig.ActionID = core.ActionID{SpellID: rank.ID, Tag: 1}
 	novaConfig.ClassSpellMask = SpellMaskFireNova
 	novaConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 		spell.CalcAndDealAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, damage.RollPerTarget)
 	}
 	nova := shaman.RegisterSpell(novaConfig)
+	shaman.fireTotemAreas = append(shaman.fireTotemAreas, nova)
 
 	config := spelldata.SpellConfig(&shaman.Unit, rank,
 		spelldata.Magic(core.ProcMaskSpellDamage),

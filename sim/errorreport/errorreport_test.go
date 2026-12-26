@@ -11,6 +11,7 @@ import (
 	"github.com/getsentry/sentry-go"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/selfupdate"
+	"google.golang.org/protobuf/encoding/protojson"
 	googleProto "google.golang.org/protobuf/proto"
 )
 
@@ -151,5 +152,38 @@ func TestSimErrorAttachesTheSetup(t *testing.T) {
 	}
 	if player.Name != "Thrall" || player.Database == nil {
 		t.Error("the report changed the request")
+	}
+}
+
+func TestSetupHidesTheNamesInTheEncounter(t *testing.T) {
+	abilityIsActive := &proto.APLValueBossAbilityIsActive{AbilityName: "Secret breath"}
+	player := &proto.Player{Rotation: &proto.APLRotation{PriorityList: []*proto.APLListItem{{Action: &proto.APLAction{
+		Condition: &proto.APLValue{Value: &proto.APLValue_BossAbilityIsActive{BossAbilityIsActive: abilityIsActive}},
+	}}}}}
+	data, _ := setup(&proto.RaidSimRequest{
+		Raid: &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}}}},
+		Encounter: &proto.Encounter{
+			Name:    "Secret fight",
+			Targets: []*proto.Target{{Id: 31147, Name: "Secret boss"}},
+			Plan: &proto.EncounterPlan{
+				AddWaves:      []*proto.AddWave{{Name: "Secret wave", Adds: []*proto.Target{{Name: "Secret add"}}}},
+				BossAbilities: []*proto.PlanBossAbility{{Name: "Secret stomp"}, {Name: "Secret breath"}},
+			},
+		},
+	})
+	if strings.Contains(string(data), "Secret") {
+		t.Errorf("the setup holds a name: %s", data)
+	}
+	sent := &proto.RaidSimRequest{}
+	if err := protojson.Unmarshal(data, sent); err != nil {
+		t.Fatal(err)
+	}
+	if id := sent.Encounter.Targets[0].Id; id != 31147 {
+		t.Errorf("the target's id is %d, want 31147", id)
+	}
+	abilities := sent.Encounter.Plan.BossAbilities
+	condition := sent.Raid.Parties[0].Players[0].Rotation.PriorityList[0].Action.Condition.GetBossAbilityIsActive()
+	if abilities[0].Name == abilities[1].Name || condition.AbilityName != abilities[1].Name {
+		t.Errorf("the condition names %q, the abilities are %q and %q", condition.AbilityName, abilities[0].Name, abilities[1].Name)
 	}
 }

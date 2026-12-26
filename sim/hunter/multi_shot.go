@@ -24,7 +24,7 @@ func (hunter *Hunter) registerMultiShot() {
 			spell.DealCastResult(sim, result)
 		}
 
-		spell.WaitTravelTime(sim, func(sim *core.Simulation) {
+		spell.WaitTravelTime(sim, target, func(sim *core.Simulation) {
 			spell.DealBatchedAoeDamage(sim)
 		})
 	}

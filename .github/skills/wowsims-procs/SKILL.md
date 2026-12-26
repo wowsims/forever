@@ -101,7 +101,8 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
   registers as a spell of its own sets the bit from its row at the call site. Judgement of Command's landing does so
   (`sim/paladin/seal_of_command.go`). An aura with hand-written hit callbacks checks the flag itself.
 - **A death listener (`CallbackOnKill`, `CallbackOnTargetDies`) gets a nil spell**, and a rated trigger hears no
-  death. `procs.md` has both (the two death bits). `wowsims-core-mechanics` `## Targets` has the order of a death.
+  death. `procs.md` has both (the two death bits). `wowsims-core-mechanics` `## Targets and encounter plans` has the
+  order of a death.
 - **A chance that falls with the spell's level takes `core.SpellLevelShare(level, spellLevel)`** of it. The share is
   all of it to 12 levels under the caster and none from 32 under (EV-0149). Revelation and Insight take it on each
   spell (EV-0229). Arcane Concentration takes it on Blizzard's cast alone, since a direct spell keeps its full chance

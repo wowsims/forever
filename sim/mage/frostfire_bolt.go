@@ -32,7 +32,7 @@ func (mage *Mage) registerFrostfireBoltRank(_ int32, rank *spelldata.Spell) {
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		result := spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		spell.DealCastResult(sim, result)
-		spell.WaitTravelTime(sim, func(sim *core.Simulation) {
+		spell.WaitTravelTime(sim, target, func(sim *core.Simulation) {
 			spell.DealDamage(sim, result)
 			if result.Landed() {
 				dotSpell.Cast(sim, target)

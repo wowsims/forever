@@ -12,6 +12,9 @@ import {
 	WarlockRotation,
 } from '@generated/proto/warlock';
 import { Phase } from '@sim/constants/other';
+import { onyxiaRangedPlan } from '@sim/proto/sim_tables_auto_gen';
+import { Encounter } from '@sim/raid/encounter';
+import { onyxiaDPSEncounterProto } from '@sim/raid/onyxia';
 
 import AffWrackBuildJson from './builds/aff_wrack.build.json';
 import DemoFireBrandBuildJson from './builds/demo_fire_brand.build.json';
@@ -128,3 +131,7 @@ export const Builds = [
 	build('Destro', DestroBuildJson),
 	build('Aff (Wrack)', AffWrackBuildJson),
 ];
+
+export const DefaultEncounter = PresetUtils.makePresetEncounter('Default', Encounter.defaultEncounterProto());
+
+export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - Ranged', onyxiaDPSEncounterProto(onyxiaRangedPlan()));

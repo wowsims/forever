@@ -118,7 +118,7 @@ func NewPet(config PetConfig) Pet {
 				reactionTimeMax:     config.Owner.reactionTimeMax,
 				ChannelClipDelay:    config.Owner.ChannelClipDelay,
 				channelClipDelayMax: config.Owner.channelClipDelayMax,
-				procChanceOwner:     &config.Owner.Unit,
+				petOwner:            &config.Owner.Unit,
 
 				StartDistanceFromTarget: distanceFromTarget,
 				DistanceFromTarget:      distanceFromTarget,

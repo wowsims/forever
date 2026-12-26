@@ -1,7 +1,9 @@
 import * as PresetUtils from '@app/preset_utils';
 import { Spec, Stat } from '@generated/proto/common';
 import { SavedTalents } from '@generated/proto/ui';
+import { onyxiaRangedPlan } from '@sim/proto/sim_tables_auto_gen';
 import { Stats } from '@sim/proto/stats';
+import { onyxiaDPSEncounterProto } from '@sim/raid/onyxia';
 
 import DefaultsJson from './defaults.siml';
 import PreRaidGearJson from './gear_sets/pre_raid.gear.siml';
@@ -44,3 +46,5 @@ export const ShamanisticFocusTalents = PresetUtils.makePresetTalents(
 	'Shamanistic Focus',
 	SavedTalents.create({ talentsString: '4500331023101351-05500001-053' }),
 );
+
+export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - Ranged', onyxiaDPSEncounterProto(onyxiaRangedPlan()));

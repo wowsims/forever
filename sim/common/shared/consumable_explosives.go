@@ -3,6 +3,7 @@ package shared
 import (
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
@@ -75,24 +76,55 @@ func consumableDamageSpell(character *core.Character, itemID int32, row *spellda
 	return procDamageSpell(character, row, false, true)
 }
 
-// A cloud's damage, on every enemy for as long as the cloud lasts. The damage states Always Hit
-// (DamageConsumableUnsupported), so it goes on each enemy unrolled. The ticks count under the item,
-// tagged 2 apart from the damage to the user's tag 1 (registerCasterDamageSpell).
+// A cloud's damage, on every enemy around the target for as long as the cloud lasts, late ones included (EV-0343). The
+// damage states Always Hit (DamageConsumableUnsupported), so it goes on each enemy unrolled. The ticks count under the
+// item, tagged 2 apart from the damage to the user's tag 1 (registerCasterDamageSpell).
 func cloudDamageSpell(character *core.Character, itemID int32, row, cloud, damage *spelldata.Spell) core.SpellConfig {
 	lasting := *damage
 	lasting.DurationMs = cloud.DurationMs
 	tickConfig := spelldata.SpellConfig(&character.Unit, &lasting, damageShape(&lasting), castBy(true))
 	tickConfig.ActionID = core.ActionID{ItemID: itemID}.WithTag(2)
 	tickConfig.DefenseType = damageDefenseType(tickConfig.DefenseType, tickConfig.SpellSchool, false)
-	tickConfig.Dot = spelldata.DotConfig(&lasting, lasting.PeriodicDamageEffect())
-	tickSpell := character.RegisterSpell(tickConfig)
+	tick := lasting.PeriodicDamageEffect()
+	tickConfig.Dot = spelldata.DotConfig(&lasting, tick)
+	layCloud := RegisterCloud(character, character.RegisterSpell(tickConfig), cloud.Duration(),
+		func(left time.Duration) int32 { return int32(left / tick.Period()) })
 
 	config := spelldata.SpellConfig(&character.Unit, row, castBy(false))
 	config.ProcMask = core.ProcMaskEmpty
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.WaitTravelTime(sim, tickSpell.ApplyAllDots)
+	// The missile states the cloud's radius, on an effect that names a point and no enemies.
+	missile := row.FindEffect(dbcenums.E_TRIGGER_MISSILE, dbcenums.A_NONE, 0)
+	config.Area = core.HitArea{Centre: core.HitAroundTarget, Radius: float64(missile.RadiusMax)}
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		spell.WaitTravelTime(sim, target, func(sim *core.Simulation) { layCloud(sim, spell) })
 	}
 	return config
+}
+
+// A cloud on the ground that keeps the poison's dot on every enemy in it. The function returned lays it where the last cast
+// of the spell with its area put it. An enemy an encounter plan brings in later takes the ticks left in the cloud's life.
+func RegisterCloud(character *core.Character, poison *core.Spell, duration time.Duration, ticksIn func(left time.Duration) int32) func(sim *core.Simulation, area *core.Spell) {
+	var cloud *core.Spell
+	var end time.Duration
+	character.RegisterResetEffect(func(*core.Simulation) { end = 0 })
+	character.Env.Encounter.OnEnemyArrival(func(sim *core.Simulation, enemy *core.Unit) {
+		ticks, dot := ticksIn(end-sim.CurrentTime), poison.Dot(enemy)
+		// A target back from a downtime that kept its debuffs still carries it.
+		if ticks <= 0 || dot.IsActive() || !cloud.Reaches(sim, enemy) {
+			return
+		}
+		full := dot.BaseTickCount
+		dot.BaseTickCount = ticks
+		dot.Apply(sim)
+		dot.BaseTickCount = full
+	})
+	return func(sim *core.Simulation, area *core.Spell) {
+		area.LayArea()
+		cloud, end = area, sim.CurrentTime+duration
+		for _, enemy := range area.ReachedTargets(sim) {
+			poison.Dot(enemy).Apply(sim)
+		}
+	}
 }
 
 // An explosive used from the bar: the damage its on-use spell deals, on the item's cooldown and the

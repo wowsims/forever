@@ -84,7 +84,7 @@ vi.mock('../../hooks/useDropsSetupRead', () => ({
 	}),
 }));
 // An encounter option's hover card reads the display metrics and zones off a full sim, which the stub host has none of.
-vi.mock('@features/encounter/components/EncounterCard', () => ({ ConnectedEncounterCard: () => null }));
+vi.mock('@features/encounter/components/EncounterCard', () => ({ ConnectedEncounterCard: () => null, encounterOptionCard: () => () => null }));
 // The stub host has none of the raid and player getters the live settings are read from.
 vi.mock('@features/settings/hooks/useCurrentSettings', () => ({ useCurrentSettings: () => null }));
 // A worn item's icon and tooltip load the item database, which no test serves.
@@ -218,7 +218,7 @@ const mount = ({
 		profession2: 0,
 		v: zeroVersions(PLAYER_FIELDS),
 	} as never);
-	const db = { getEnchants: BACK_ENCHANTS, lookupEquipmentSpec };
+	const db = { getEnchants: BACK_ENCHANTS, lookupEquipmentSpec, getAllPresetTargets: () => [] };
 	const player = {
 		sim: {
 			store,

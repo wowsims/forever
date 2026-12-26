@@ -22,6 +22,28 @@ func (action *MovementAction) GetCurrentPosition(sim *Simulation) float64 {
 	return action.srcPosition + float64(sim.CurrentTime-action.startTime)*action.speed/float64(time.Second)
 }
 
+// The yards between the unit and the target it acts on: an enemy with a distance of its own stands that far from
+// every player, wherever the player walks. A pet runs to its target, so it keeps its own distance to any.
+func (unit *Unit) DistanceTo(target *Unit) float64 {
+	if unit.standsAt > 0 {
+		return unit.standsAt
+	}
+	if target != nil && target.standsAt > 0 && unit.Type != PetUnit {
+		return target.standsAt
+	}
+	return unit.DistanceFromTarget
+}
+
+// Whether the target keeps a distance of its own past melee range, so the unit gets no closer to it wherever it walks.
+func (unit *Unit) keptFrom(target *Unit) bool {
+	return target != nil && target.standsAt > MaxMeleeRange && unit.Type != PetUnit
+}
+
+// Whether the unit attacks in melee and not at range.
+func (unit *Unit) meleeOnly() bool {
+	return unit.AutoAttacks.AutoSwingMelee && !unit.AutoAttacks.AutoSwingRanged
+}
+
 func (unit *Unit) initMovement() {
 	unit.moveAura = unit.GetOrRegisterAura(Aura{
 		Label:     "Movement",
@@ -120,23 +142,17 @@ func (unit *Unit) UpdatePosition(sim *Simulation, isFinal bool) {
 
 	unit.OnMovement(sim, unit.DistanceFromTarget, MovementUpdate)
 
-	// update auto attack state
-	if unit.AutoAttacks.mh.enabled != unit.AutoAttacks.mh.IsInRange() {
-		if unit.AutoAttacks.mh.IsInRange() {
-			unit.AutoAttacks.cancelMeleeWeaveWakeup(sim)
-			unit.AutoAttacks.EnableMeleeSwing(sim)
-		} else {
-			unit.AutoAttacks.CancelMeleeSwing(sim)
-			unit.AutoAttacks.scheduleMeleeWeaveWakeup(sim)
-		}
-	}
-
-	unit.AutoAttacks.UpdateRangedRange(sim)
+	unit.AutoAttacks.updateRange(sim)
 
 	yards := max(int32(unit.DistanceFromTarget), 1) // never set to 0 yards as we deactivate the aura
 	if yards != unit.moveAura.GetStacks() {
 		unit.moveAura.SetStacks(sim, yards)
 	}
+}
+
+// Whether the unit runs a channel that starting to walk ends.
+func (unit *Unit) walkEndsChannel() bool {
+	return unit.ChanneledDot != nil && unit.ChanneledDot.Spell.needsStandingStill(0)
 }
 
 // Ends the walk under way where the unit is now.
@@ -205,6 +221,11 @@ func registerMovementAction(unit *Unit, sim *Simulation, speed float64, endTime 
 	// The results page's movement view draws each walk from this line and the stop that ends it.
 	if sim.Log != nil {
 		unit.Log(sim, "Walking from %.2f to %.2f yards over %.3fs", movementAction.srcPosition, movementAction.srcPosition+moveDistance, (endTime - sim.CurrentTime).Seconds())
+	}
+	if unit.walkEndsChannel() {
+		channel := unit.ChanneledDot
+		channel.stopTicking(sim)
+		channel.Deactivate(sim)
 	}
 	unit.OnMovement(sim, unit.DistanceFromTarget, MovementStart)
 	unit.movementAction = &movementAction

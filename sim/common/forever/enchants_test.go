@@ -260,7 +260,7 @@ func (m *testMage) Initialize() {
 		ApplyEffects: func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			result := spell.CalcDamage(sim, target, 100, spell.OutcomeMagicCrit)
 			spell.DealCastResult(sim, result)
-			spell.WaitTravelTime(sim, func(sim *core.Simulation) { land(sim, spell, result) })
+			spell.WaitTravelTime(sim, target, func(sim *core.Simulation) { land(sim, spell, result) })
 		},
 	})
 	m.explosion = spell(core.ActionID{SpellID: 10202}, 12, core.SpellConfig{

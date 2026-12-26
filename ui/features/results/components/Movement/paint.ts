@@ -1,6 +1,6 @@
 import { MAX_MELEE_RANGE, MIN_RANGED_RANGE } from '@sim/proto/sim_tables_auto_gen';
 
-import { type MovementRun, pathOf } from '../../model/movement/movement';
+import { type FieldTarget, type LaneSpan, type MovementRun, pathOf } from '../../model/movement/movement';
 
 export interface Palette {
 	target: string;
@@ -15,6 +15,9 @@ export interface Palette {
 	deadZoneAlpha: number;
 	tetherAlpha: number;
 	petPathAlpha: number;
+	walkAlpha: number;
+	laneAlpha: number;
+	fadedAlpha: number;
 	font: string;
 	/** The canvas's font size in pixels, which every size below is a multiple of. */
 	em: number;
@@ -39,6 +42,9 @@ export function readPalette(canvas: HTMLCanvasElement): Palette {
 		deadZoneAlpha: alpha('--movement-dead-zone-opacity'),
 		tetherAlpha: alpha('--movement-tether-opacity'),
 		petPathAlpha: alpha('--movement-pet-path-opacity'),
+		walkAlpha: alpha('--movement-walk-opacity'),
+		laneAlpha: alpha('--movement-lane-opacity'),
+		fadedAlpha: alpha('--movement-faded-opacity'),
 		font: `${style.fontSize} ${style.fontFamily}`,
 		em: parseFloat(style.fontSize),
 	};
@@ -51,6 +57,10 @@ export interface FieldScene {
 	/** The label beside each track's circle, in the same order. */
 	unitLabels: ReadonlyArray<string>;
 	targetLabel: string;
+	/** The target in the middle is walking in or down. */
+	targetFaded: boolean;
+	/** The other targets in the fight. */
+	targets: ReadonlyArray<FieldTarget>;
 	meleeLabel: string;
 	rangedLabel: string;
 	/** The player's casts under way, each filling up under its circle: the share of the cast done, and its label. */
@@ -64,6 +74,13 @@ const breakpoints = (run: MovementRun): Array<number> => (run.deadZone ? [MAX_ME
 
 // The player points straight up and the pets fan out to either side of it, a fifth of a half turn apart.
 const bearing = (index: number): number => -Math.PI / 2 + (index % 2 === 1 ? 1 : -1) * Math.ceil(index / 2) * (Math.PI / 5);
+
+// The other targets spread evenly in lane order around the target in the middle, but for the sixth of a turn above
+// it that the player points into.
+const targetBearing = (lane: number, lanes: number): number => Math.PI / 2 + (lanes > 1 ? lane / (lanes - 1) - 0.5 : 0) * ((5 * Math.PI) / 3);
+
+// From the player to a target drawn at its yards from it: to the right, spread in lane order over a twelfth of a turn down.
+const sideBearing = (lane: number, lanes: number): number => (lane / Math.max(1, lanes - 1)) * (Math.PI / 6);
 
 /** The target in the middle, the melee breakpoint and any ranged one as rings around it, and each unit at its distance on its own bearing. */
 export function paintField(ctx: CanvasRenderingContext2D, width: number, height: number, palette: Palette, scene: FieldScene) {
@@ -110,10 +127,28 @@ export function paintField(ctx: CanvasRenderingContext2D, width: number, height:
 		ctx.fillText(label, cx + offset, cy + offset);
 	}
 
+	ctx.save();
 	ctx.fillStyle = palette.target;
+	for (const target of scene.targets) {
+		const angle = (target.fromPlayer ? sideBearing : targetBearing)(target.lane, scene.run.lanes.length);
+		const originY = target.fromPlayer ? cy - scene.yards[0] * scale : cy;
+		ctx.globalAlpha = target.state === 'up' ? 1 : palette.fadedAlpha;
+		ctx.beginPath();
+		ctx.arc(cx + Math.cos(angle) * target.yards * scale, originY + Math.sin(angle) * target.yards * scale, 0.35 * em, 0, 2 * Math.PI);
+		ctx.fill();
+	}
+	ctx.globalAlpha = scene.targetFaded ? palette.fadedAlpha : 1;
 	ctx.beginPath();
 	ctx.arc(cx, cy, 0.8 * em, 0, 2 * Math.PI);
 	ctx.fill();
+	ctx.restore();
+	// Outlined in the background colour, so the label stays readable over the targets around it.
+	ctx.save();
+	ctx.textAlign = 'center';
+	ctx.lineWidth = em / 4;
+	ctx.strokeStyle = palette.background;
+	ctx.strokeText(scene.targetLabel, cx, cy + 1.2 * em);
+	ctx.restore();
 	ctx.fillStyle = palette.text;
 	ctx.textAlign = 'center';
 	ctx.fillText(scene.targetLabel, cx, cy + 1.2 * em);
@@ -187,13 +222,27 @@ function paintPlayerCasts(ctx: CanvasRenderingContext2D, palette: Palette, scene
 	});
 }
 
-/** Each track's distance over the whole run, with any dead zone banded and the pull marked. */
+/** The height of a target's lane under the distances, in the canvas's font size. */
+export const LANE_HEIGHT_EM = 1.25;
+
+/**
+ * Each track's distance over the whole run, with any dead zone banded, the pull marked and the player's walks
+ * shaded, then a lane for each target under it.
+ */
 export function paintStrip(ctx: CanvasRenderingContext2D, width: number, height: number, palette: Palette, run: MovementRun) {
 	const { em } = palette;
 	const inset = em / 4;
+	const laneHeight = LANE_HEIGHT_EM * em;
+	const distanceHeight = height - run.lanes.length * laneHeight;
 	const x = (t: number) => ((t - run.start) / (run.end - run.start)) * width;
-	const y = (yards: number) => inset + (1 - yards / run.reach) * (height - 2 * inset);
+	const y = (yards: number) => inset + (1 - yards / run.reach) * (distanceHeight - 2 * inset);
 	ctx.lineWidth = em / 10;
+
+	ctx.save();
+	ctx.globalAlpha = palette.walkAlpha;
+	ctx.fillStyle = palette.player;
+	for (const walk of run.walks) ctx.fillRect(x(walk.start), 0, Math.max(x(walk.end) - x(walk.start), 1), distanceHeight);
+	ctx.restore();
 
 	if (run.deadZone) {
 		ctx.save();
@@ -215,7 +264,7 @@ export function paintStrip(ctx: CanvasRenderingContext2D, width: number, height:
 	if (run.start < 0) {
 		ctx.beginPath();
 		ctx.moveTo(x(0), 0);
-		ctx.lineTo(x(0), height);
+		ctx.lineTo(x(0), distanceHeight);
 		ctx.stroke();
 	}
 	ctx.restore();
@@ -234,4 +283,57 @@ export function paintStrip(ctx: CanvasRenderingContext2D, width: number, height:
 		ctx.stroke();
 		ctx.restore();
 	});
+
+	paintLanes(ctx, palette, run, distanceHeight, laneHeight, x);
+}
+
+// Each target's lane: solid while up, hatched while walking in, faded while down and empty out of the fight. Along
+// its foot a bar in the player's colour where the player attacks the target, with a tick where it switches to it.
+function paintLanes(ctx: CanvasRenderingContext2D, palette: Palette, run: MovementRun, top: number, laneHeight: number, x: (time: number) => number) {
+	const { em } = palette;
+	const bar = laneHeight - em / 3;
+	const mark = em / 4;
+	ctx.save();
+	run.lanes.forEach((lane, index) => {
+		const laneTop = top + index * laneHeight + em / 12;
+		for (const span of lane.spans) paintLaneSpan(ctx, palette, span, x(span.start), laneTop, Math.max(x(span.end) - x(span.start), 1), bar);
+
+		ctx.fillStyle = palette.player;
+		for (const stretch of run.playerTargets) {
+			if (stretch.index !== lane.index) continue;
+			ctx.fillRect(x(stretch.start), laneTop + bar - mark, Math.max(x(stretch.end) - x(stretch.start), 1), mark);
+			ctx.fillRect(x(stretch.start), laneTop, em / 6, bar);
+		}
+
+		ctx.textAlign = 'left';
+		ctx.textBaseline = 'middle';
+		ctx.lineWidth = em / 4;
+		ctx.strokeStyle = palette.background;
+		ctx.strokeText(lane.name, em / 3, laneTop + bar / 2);
+		ctx.fillStyle = palette.text;
+		ctx.fillText(lane.name, em / 3, laneTop + bar / 2);
+	});
+	ctx.restore();
+}
+
+function paintLaneSpan(ctx: CanvasRenderingContext2D, palette: Palette, span: LaneSpan, left: number, top: number, width: number, height: number) {
+	ctx.save();
+	ctx.fillStyle = span.state === 'down' ? palette.muted : palette.target;
+	ctx.globalAlpha = span.state === 'up' ? palette.laneAlpha : palette.fadedAlpha * palette.laneAlpha;
+	ctx.fillRect(left, top, width, height);
+	if (span.state === 'walking_in') {
+		ctx.beginPath();
+		ctx.rect(left, top, width, height);
+		ctx.clip();
+		ctx.globalAlpha = palette.laneAlpha;
+		ctx.strokeStyle = palette.target;
+		ctx.lineWidth = palette.em / 8;
+		ctx.beginPath();
+		for (let at = left - height; at < left + width; at += palette.em / 2) {
+			ctx.moveTo(at, top + height);
+			ctx.lineTo(at + height, top);
+		}
+		ctx.stroke();
+	}
+	ctx.restore();
 }

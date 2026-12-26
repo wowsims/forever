@@ -206,6 +206,27 @@ func TestSwingResetFlags(t *testing.T) {
 	}
 }
 
+// A channel goes on during a walk only when its interrupt flags leave moving out.
+func TestChannelsWhileMovingFlag(t *testing.T) {
+	channeled := [17]uint32{dbcenums.ATTR_INDEX_EX_1: dbcenums.ATTR_EX_1_IS_CHANNELLED}
+	damage, moving := dbcenums.CHANNEL_INTERRUPT_FLAG_DAMAGE_CHANNEL_DURATION, dbcenums.CHANNEL_INTERRUPT_FLAG_MOVING
+	for _, c := range []struct {
+		name string
+		row  Spell
+		want bool
+	}{
+		{"a channel that moving ends", Spell{Attr: channeled, ChannelInterrupt: [2]uint32{damage | moving}}, false},
+		{"a channel that only damage shortens", Spell{Attr: channeled, ChannelInterrupt: [2]uint32{damage}}, true},
+		{"a hardcast", Spell{CastTimeMs: 1500}, false},
+	} {
+		c.row.ID, c.row.Name = 1, c.name
+		withRows(t, []Spell{c.row})
+		if got := SpellConfig(testUnit(), Find(1)).Flags.Matches(core.SpellFlagCanCastWhileMoving); got != c.want {
+			t.Errorf("%s: can be cast while moving %t, want %t", c.name, got, c.want)
+		}
+	}
+}
+
 // A rank the game files do not state answers 0, which is what the APL UI reads as "no ranks".
 func TestSpellConfigRank(t *testing.T) {
 	withRows(t, resolverRows())
@@ -648,6 +669,45 @@ func TestSpellConfigAreaAroundACasterOrPointReachesItsRadiusOrAnywhere(t *testin
 		if got := SpellConfig(testUnit(), Find(1200), Proc()).MaxRange; got != tc.asProc {
 			t.Errorf("max range of a proc's area damage centred on target %d = %v, want %v", tc.centre, got, tc.asProc)
 		}
+	}
+}
+
+// Where each kind of area is centred: the damage effect's own area first, else the first effect that has one.
+func TestSpellConfigAreaOfTheGameFilesSpells(t *testing.T) {
+	withGeneratedStore(t)
+
+	for _, tc := range []struct {
+		id, effect int32 // The effect whose radius the area takes, 0 for a chain, whose jumps no effect states.
+		centre     core.HitCentre
+		jump       float64
+	}{
+		{10202, 1, core.HitAroundCaster, 0},                     // Arcane Explosion, [22,15]
+		{10161, 2, core.HitAroundCaster, 0},                     // Cone of Cold, a cone
+		{20924, 1, core.HitAroundCaster, 0},                     // Consecration, a dummy at [18,16]
+		{24579, 2, core.HitAroundCaster, 0},                     // Demoralizing Screech, a hit on one enemy and a debuff around the pet
+		{10216, 1, core.HitAroundTarget, 0},                     // Flamestrike, 16 alone
+		{1279949, 1, core.HitAroundTarget, 0},                   // Blizzard's tick, [87,16]
+		{23722, 1, core.HitAroundTarget, 0},                     // Arcane Detonation, [53,16]
+		{10605, 0, core.HitAroundTarget, chainJumpYards},        // Chain Lightning
+		{2643, 0, core.HitAroundTarget, chainJumpYards},         // Multi-Shot
+		{1264502, 0, core.HitAroundTarget, meleeChainJumpYards}, // The pet's Swipe
+	} {
+		row := MustFind(tc.id)
+		want := core.HitArea{Centre: tc.centre, Radius: tc.jump, Chain: tc.jump == chainJumpYards}
+		if tc.effect > 0 {
+			want.Radius = float64(row.EffectN(int(tc.effect)).RadiusMax)
+		}
+		if got := SpellConfig(testUnit(), row).Area; got != want || got.Radius == 0 {
+			t.Errorf("%d %s hits an area %+v, want %+v", tc.id, row.Name, got, want)
+		}
+	}
+	if got := SpellConfig(testUnit(), MustFind(25306)).Area; got != (core.HitArea{}) {
+		t.Errorf("Fireball hits an area %+v, want none", got)
+	}
+	// Hellfire's channel hits nothing itself, so its area is that of the Hellfire Effect it fires each second.
+	want := core.HitArea{Centre: core.HitAroundCaster, Radius: float64(MustFind(11682).EffectN(1).RadiusMax)}
+	if got := SpellConfig(testUnit(), MustFind(11684)).Area; got != want {
+		t.Errorf("Hellfire hits an area %+v, want %+v", got, want)
 	}
 }
 

@@ -11,6 +11,7 @@ import type { StatSweepSettings } from '../settings/stat_sweep_settings';
 import type { StatWeightActionSettings } from '../settings/stat_weight_settings';
 import { batch } from './batch';
 import type { LinkImportPrompt, PendingLinkImport } from './link_import_prompt';
+import { withoutMyEncounter } from './my_encounter_sharing';
 import { withViewerStatFilters } from './stat_filter_sharing';
 import type { StoreSubscribe } from './subscriptions';
 
@@ -93,7 +94,7 @@ export function loadIndividualSettings(
 			try {
 				const link = opts.player.sim.linkedSettings;
 				if (link) {
-					const settings = withViewerStatFilters(link.settings, opts.player.sim);
+					const settings = withoutMyEncounter(withViewerStatFilters(link.settings, opts.player.sim));
 					if (settings.player) settings.player.name = 'Player';
 					const changed = changedCategories(settings, link.categories);
 					if (changed.length) {

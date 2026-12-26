@@ -2233,6 +2233,88 @@ func TestSheetStatesTheDefaultStancesForm(t *testing.T) {
 	}
 }
 
+// An Arms warrior with no rotation and no auto attacks at its own yards from the boss, with an add at yards of its own.
+func warriorNearAnAdd(t *testing.T, bossYards, addYards float64) (sim *core.Simulation, war *dps.DpsWarrior, boss, add *core.Unit) {
+	t.Helper()
+	encounter := core.MakeSingleTargetEncounter(0)
+	far := core.FreshDefaultTargetConfig()
+	far.StandsAt = addYards
+	encounter.Targets = append(encounter.Targets, far)
+	player := &proto.Player{
+		Name:          "Sweeper",
+		Race:          proto.Race_RaceOrc,
+		Class:         proto.Class_ClassWarrior,
+		Equipment:     core.GetGearSet("../../ui/specs/warrior/dps/gear_sets", "p1_arms").GearSet,
+		TalentsString: armsTalents,
+		Spec:          dpsOptions,
+		Rotation:      &proto.APLRotation{},
+	}
+	sim = core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  encounter,
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	stepPastBatch(t, sim)
+	war = sim.Raid.Parties[0].Players[0].(*dps.DpsWarrior)
+	war.AutoAttacks.CancelAutoSwing(sim)
+	war.DistanceFromTarget = bossYards
+	return sim, war, sim.Encounter.AllTargetUnits[0], sim.Encounter.AllTargetUnits[1]
+}
+
+// With the boss 20 yd away and an add 3 yd away, a Whirlwind and a Mortal Strike that land on the add bring no Sweeping
+// Strikes on the boss.
+func TestSweepingStrikesSkipsABossOutOfMeleeReach(t *testing.T) {
+	for name, id := range map[string]core.ActionID{
+		"Whirlwind":     core.ActionID{SpellID: 1680}.WithHand(proto.ItemSlot_ItemSlotMainHand),
+		"Mortal Strike": {SpellID: 21553},
+	} {
+		t.Run(name, func(t *testing.T) {
+			sim, war, boss, add := warriorNearAnAdd(t, 20, 3)
+			for range 20 {
+				war.SweepingStrikesAura.Activate(sim)
+				war.SweepingStrikesAura.SetStacks(sim, war.SweepingStrikesAura.MaxStacks)
+				war.GetSpell(id).SkipCastAndApplyEffects(sim, add)
+				stepPastBatch(t, sim)
+			}
+			dealt := func(target *core.Unit) (damage float64) {
+				for _, spell := range war.Spellbook {
+					damage += spell.SpellMetrics[target.UnitIndex].TotalDamage
+				}
+				return damage
+			}
+			if onBoss, onAdd := dealt(boss), dealt(add); onBoss != 0 || onAdd == 0 {
+				t.Errorf("20 casts dealt %v to the boss and %v to the add, want none and some", onBoss, onAdd)
+			}
+		})
+	}
+}
+
+// Whirlwind (1680) reaches 8 yd: past melee reach it hits a boss at the warrior's own distance and an add with its own.
+func TestWhirlwindHitsEveryEnemyInItsRadius(t *testing.T) {
+	sim, war, boss, add := warriorNearAnAdd(t, 7, 7)
+	whirlwind := war.GetSpell(core.ActionID{SpellID: 1680}.WithHand(proto.ItemSlot_ItemSlotMainHand))
+	for range 20 {
+		whirlwind.SkipCastAndApplyEffects(sim, boss)
+	}
+	if onBoss, onAdd := whirlwind.SpellMetrics[boss.UnitIndex].TotalDamage, whirlwind.SpellMetrics[add.UnitIndex].TotalDamage; onBoss == 0 || onAdd == 0 {
+		t.Errorf("20 Whirlwinds dealt %v to the boss and %v to the add, both 7 yd away, want some to each", onBoss, onAdd)
+	}
+}
+
+// Cleave (20569) on the boss in melee reach takes the add up to 8 yd from the warrior.
+func TestCleaveReachesASecondEnemyPastMeleeReach(t *testing.T) {
+	for addYards, hit := range map[float64]bool{3: true, 8: true, 9: false} {
+		sim, war, boss, add := warriorNearAnAdd(t, 3, addYards)
+		for range 20 {
+			war.Cleave.SkipCastAndApplyEffects(sim, boss)
+		}
+		if onBoss, onAdd := war.Cleave.SpellMetrics[boss.UnitIndex].TotalDamage, war.Cleave.SpellMetrics[add.UnitIndex].TotalDamage; onBoss == 0 || (onAdd > 0) != hit {
+			t.Errorf("20 Cleaves dealt %v to the boss and %v to the add %v yd away, want some to the boss and to the add %t", onBoss, onAdd, addYards, hit)
+		}
+	}
+}
+
 // A Fury warrior with no rotation and no auto attacks against a target of each mob type in order,
 // with the given attack power against Humanoids.
 func versusCleaveSim(t *testing.T, mobTypes []proto.MobType, humanoidAttackPower float64) (*core.Simulation, *dps.DpsWarrior) {

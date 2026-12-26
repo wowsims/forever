@@ -3,7 +3,9 @@ import * as Consumables from '@features/settings/model/consumables_auto_gen';
 import { ConsumesSpec, Profession, Race } from '@generated/proto/common';
 import { FeralCatDruid_Options as FeralDruidOptions } from '@generated/proto/druid';
 import { SavedTalents } from '@generated/proto/ui';
+import { onyxiaMeleePlan } from '@sim/proto/sim_tables_auto_gen';
 import { Encounter } from '@sim/raid/encounter';
+import { onyxiaDPSEncounterProto } from '@sim/raid/onyxia';
 
 import { CatEp, HybridEp } from '../feral_ep';
 import AdaptiveApl from './apls/adaptive.apl.siml';
@@ -71,3 +73,5 @@ const encounter = Encounter.defaultEncounterProto();
 encounter.duration = 180;
 encounter.durationVariation = 5;
 export const DefaultEncounter = PresetUtils.makePresetEncounter('Default', encounter);
+
+export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - Melee', onyxiaDPSEncounterProto(onyxiaMeleePlan()));

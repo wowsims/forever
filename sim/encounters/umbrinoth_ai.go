@@ -75,7 +75,7 @@ func addUmbrinoth() {
 		AI:              func() core.TargetAI { return &umbrinothAI{} },
 	})
 	// At the preset's reference HPS, each pull uses its logged external healing rate (EV-0317).
-	core.AddPresetEncounter(name, append([]string{raid + "/" + name}, registerUmbrinothAdds(raid)...)).HealingModel = &proto.HealingModel{
+	core.AddPresetEncounter(name, append([]string{raid + "/" + name}, registerUmbrinothAdds(raid)...), nil).HealingModel = &proto.HealingModel{
 		Hps:               umbrinothReferenceHPS,
 		CadenceSeconds:    0.81,
 		CadenceVariation:  2.44,

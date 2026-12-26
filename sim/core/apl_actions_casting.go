@@ -62,7 +62,7 @@ func (rot *APLRotation) postFinalize(action *APLAction) {
 	}
 	for _, inner := range all {
 		if spell := castSpellOf(inner.impl); spell != nil && !inGroup[inner] {
-			rot.warnIfNeverInRange(spell)
+			rot.warnIfNeverInRange(spell, castsOnRaid(inner.impl))
 		}
 	}
 }
@@ -86,13 +86,56 @@ func castSpellOf(impl APLActionImpl) *Spell {
 	return nil
 }
 
-// The range check refuses a cast from farther than the spell's MaxRange, so a spell that does not
+// Whether the action casts on a unit of the raid, which the range check takes to stand at the character's own distance.
+func castsOnRaid(impl APLActionImpl) bool {
+	var target UnitReference
+	switch impl := impl.(type) {
+	case *APLActionMultishield:
+		return true
+	case *APLActionCastSpell:
+		target = impl.target
+	case *APLActionCastFriendlySpell:
+		target = impl.target
+	case *APLActionChannelSpell:
+		target = impl.target
+	default:
+		return false
+	}
+	unit := target.Get()
+	return unit != nil && unit.Type != EnemyUnit
+}
+
+// The range check (castReaches) refuses a cast from farther than the spell's MaxRange, so a spell that does not
 // reach the distance the character starts at is never cast unless the rotation moves it closer. A
-// range mod that is not active yet may still lengthen the reach, so the spell gets the benefit of it.
-func (rot *APLRotation) warnIfNeverInRange(spell *Spell) {
+// range mod that is not active yet may still lengthen the reach, so the spell gets the benefit of it. An
+// enemy with a distance of its own keeps it wherever the character starts or moves, so the spell is cast if one stands
+// in its range, and never if all of them stand out of it.
+func (rot *APLRotation) warnIfNeverInRange(spell *Spell, onRaid bool) {
+	encounter := &rot.unit.Env.Encounter
 	reach := spell.EffectiveMaxRange()
+	if reach == 0 || hasInactiveRangeMod(spell) {
+		return
+	}
+	hitsAround := spell.rangeIsRadius && encounter.distancesStated
+	if hitsAround {
+		reach = spell.areaRadius()
+	}
+	if hitsAround || !onRaid {
+		allKeepAway := true
+		for _, target := range encounter.AllTargetUnits {
+			if target.standsAt == 0 {
+				allKeepAway = false
+			} else if hitsAround && target.standsAt <= reach+hitAreaTolerance || !hitsAround && spell.InRange(target) {
+				return
+			}
+		}
+		if allKeepAway {
+			rot.ValidationMessage(proto.LogLevel_Warning, "Every enemy keeps a distance out of the range of %s, so it is never cast.", spell.ActionID)
+			return
+		}
+	}
 	start := rot.unit.StartDistanceFromTarget
-	if reach == 0 || start <= reach || rot.canMoveCloser() || hasInactiveRangeMod(spell) {
+	if start <= reach || rot.canMoveCloser() {
 		return
 	}
 	rot.ValidationMessage(proto.LogLevel_Warning, "%s reaches %.0f yd and the character starts %.0f yd from the target; nothing in the rotation moves it closer, so it is never cast.", spell.ActionID, reach, start)
@@ -122,9 +165,14 @@ func anyMovesCloser(actions []*APLAction) bool {
 	return false
 }
 
+var rangeModKinds = []SpellModType{SpellMod_Range_Flat, SpellMod_Range_Pct}
+var radiusModKinds = []SpellModType{SpellMod_Radius_Flat, SpellMod_Radius_Pct}
+
+// A radius mod moves the range of a spell whose range is its radius.
 func hasInactiveRangeMod(spell *Spell) bool {
 	for _, mod := range spell.Unit.spellMods {
-		if !mod.IsActive && (mod.Kind == SpellMod_Range_Flat || mod.Kind == SpellMod_Range_Pct) && slices.Contains(mod.AffectedSpells, spell) {
+		movesRange := slices.Contains(rangeModKinds, mod.Kind) || spell.rangeIsRadius && slices.Contains(radiusModKinds, mod.Kind)
+		if !mod.IsActive && movesRange && slices.Contains(mod.AffectedSpells, spell) {
 			return true
 		}
 	}
@@ -273,7 +321,7 @@ func (action *APLActionMultidot) IsReady(sim *Simulation) bool {
 			}
 		}
 	} else {
-		// The first maxDots active targets, since a target can be disabled or dead.
+		// The first maxDots active targets: a target can be down and a wave's pool slot idle.
 		dots := int32(0)
 		for _, target := range sim.Encounter.AllTargetUnits {
 			if !target.IsEnabled() {

@@ -4,6 +4,7 @@ import { BulkEnchantSlotOptions, BulkRankingStep, BulkSettings, BulkSimRequest, 
 import { APLListItem, APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import {
 	Encounter,
+	EncounterPlan,
 	type EquipmentSpec,
 	Faction,
 	HealingModel,
@@ -11,6 +12,7 @@ import {
 	ItemSlot,
 	ItemSpec,
 	ItemType,
+	PlanDowntime,
 	Profession,
 	Race,
 	Stat,
@@ -46,6 +48,7 @@ import { raceToFaction } from '@sim/proto/utils';
 import { bulkState, loadStoredBulkDropsSettings, loadStoredBulkRankingMetrics, patchBulkState, storeBulkRankingMetrics } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { type BulkMode, patchKeyed, patchSlice, PLAYER_FIELDS, seedKeyed, type SimStore, zeroVersions } from '@sim/state/sim_store';
+import { MY_ENCOUNTERS_STORAGE_KEY } from '@sim/state/storage_keys';
 import { ROUND_DEFAULT_TARGET_ERROR_PCT, ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
 import { RELEASE, withRelease } from '@testing/build_info';
 import { makeBulkPlayer } from '@testing/sim/bulk_player';
@@ -168,6 +171,7 @@ const SAVED_KEY = 'saved-encounters';
 const SAVED_TALENTS_KEY = 'saved-talents';
 const SAVED_GEAR_KEY = 'saved-gear';
 const SAVED_ROTATIONS_KEY = 'saved-rotations';
+const MY_ENCOUNTERS_KEY = `test-${MY_ENCOUNTERS_STORAGE_KEY}`;
 const LIVE = '30305001302';
 const ARMS = '3030500130';
 const FURY = '-0505000540501';
@@ -176,6 +180,12 @@ const FURY_EDITED = '-0505000530501';
 const CURRENT = Encounter.create({ duration: 180, durationVariation: 5, targets: [Target.create()] });
 const PATCHWERK = Encounter.create({ duration: 300, durationVariation: 30, targets: [Target.create()] });
 const COUNCIL = Encounter.create({ duration: 90, durationVariation: 10, targets: [Target.create()] });
+const WITH_PLAN = Encounter.create({
+	duration: 240,
+	durationVariation: 5,
+	targets: [Target.create()],
+	plan: EncounterPlan.create({ downtimes: [PlanDowntime.create({ name: 'Phase two' })] }),
+});
 
 const HEALER = SavedSettings.create({ race: Race.RaceTroll, professions: [Profession.Alchemy, Profession.Herbalism] });
 
@@ -220,6 +230,7 @@ const resolvedFor = (notes: string) => APLRotation.create({ priorityList: [APLLi
 const CURRENT_ENCOUNTER_REF = BulkEncounterRef.create();
 const eref = (name: string, preset = false) => BulkEncounterRef.create({ name, preset });
 const COUNCIL_REF = eref('Council');
+const myRef = (name: string) => BulkEncounterRef.create({ name, myEncounter: true });
 
 const RAID_SET = BulkGearSetRef.create({ name: 'Raid', preset: true });
 const BUFFED_SET = BulkGearSetRef.create({ name: 'Buffed' });
@@ -319,6 +330,7 @@ const batchHost = ({
 			},
 			db: {
 				getAllItems: () => DROP_ITEMS,
+				getAllPresetTargets: () => [],
 				getZone: () => undefined,
 				getNpc: () => undefined,
 				getRepFaction: () => undefined,
@@ -358,10 +370,10 @@ const batchHost = ({
 				rotations: [{ name: 'Opener', rotation: SavedRotation.create({ rotation: OPENER }) }],
 			},
 		},
+		getStorageKey: (key: string) => `test-${key}`,
 		getSavedEncounterStorageKey: () => SAVED_KEY,
 		getSavedTalentsStorageKey: () => SAVED_TALENTS_KEY,
 		getSavedGearStorageKey: () => SAVED_GEAR_KEY,
-		getStorageKey: (key: string) => `test-${key}`,
 		getSavedRotationStorageKey: () => SAVED_ROTATIONS_KEY,
 		handleCrash: (e: unknown) => Promise.reject(e),
 	} as unknown as IndividualSimHost<any>;
@@ -386,12 +398,14 @@ const sentBuilds = () =>
 
 const steps = (host: IndividualSimHost<any>) => bulkProgress(host.player)!.steps;
 
-// Each encounter's length and target count as the step row words them: CURRENT, COUNCIL and PATCHWERK.
+// Each encounter's length and target count as the step row words them: CURRENT, COUNCIL, its twin, PATCHWERK and WITH_PLAN.
 const ENCOUNTER_SUMMARIES: Record<string, string> = {
 	'bulk_tab.settings.encounters.current': '3:00 ±5s · settings_tab.encounter.summary_targets',
 	'common.custom': '3:00 ±5s · settings_tab.encounter.summary_targets',
 	Council: '1:30 ±10s · settings_tab.encounter.summary_targets',
+	'Council twin': '1:30 ±10s · settings_tab.encounter.summary_targets',
 	Patchwerk: '5:00 ±30s · settings_tab.encounter.summary_targets',
+	'Add waves': '4:00 ±5s · settings_tab.encounter.summary_targets',
 };
 
 const step = (
@@ -461,6 +475,18 @@ describe('runBulkBatch', () => {
 		const [entry] = bulkState(host.player).gearResults!;
 		expect([entry.name, entry.isCurrent, entry.duration]).toEqual(['Council', false, COUNCIL.duration]);
 		expect(steps(host).rows[0].encounter).toBe('Council');
+	});
+
+	it('names a Gear-mode run after the entry of My encounters the loaded encounter is marked as, over a saved encounter it equals', async () => {
+		const host = batchHost({ mode: 'gear' });
+		writeSaved(host, MY_ENCOUNTERS_KEY, Encounter, { 'Short fight': { ...COUNCIL, name: 'Short fight' } });
+		host.sim.encounter.toProto = () => Encounter.create({ ...COUNCIL, name: 'Short fight', myEncounter: true });
+		vi.mocked(runCoreBulkSim).mockResolvedValue(CORE_RESULT as never);
+
+		await runBulkBatch(host);
+
+		expect(bulkState(host.player).gearResults![0].name).toBe('Short fight');
+		expect(steps(host).rows[0].encounter).toBe('Short fight');
 	});
 
 	it('sends every gear setup as a candidate with empty settings in Builds mode', async () => {
@@ -672,6 +698,48 @@ describe('runBulkBatch', () => {
 			['Council', false],
 			['Three minutes', false],
 		]);
+	});
+
+	describe('with My encounters', () => {
+		const runWith = async (encounters: BulkEncounterRef[], mine: Record<string, Encounter>) => {
+			vi.mocked(runCoreBulkSim).mockClear();
+			vi.mocked(runCoreBulkSim).mockResolvedValue(CORE_RESULT as never);
+			const host = batchHost({ encounters: [CURRENT_ENCOUNTER_REF, ...encounters] });
+			writeSaved(host, MY_ENCOUNTERS_KEY, Encounter, mine);
+			await runBulkBatch(host);
+			return host;
+		};
+
+		it('runs a ticked entry with its plan under its name', async () => {
+			const host = await runWith([myRef('Add waves')], { 'Add waves': WITH_PLAN });
+
+			expect(sentEncounters()).toEqual([CURRENT, WITH_PLAN]);
+			expect(steps(host).rows).toEqual([step(), step('Add waves')]);
+		});
+
+		it('keeps an entry and a saved encounter of one name apart', async () => {
+			await runWith([myRef('Council')], { Council: WITH_PLAN });
+			expect(sentEncounters()).toEqual([CURRENT, WITH_PLAN]);
+
+			await runWith([COUNCIL_REF], { Council: WITH_PLAN });
+			expect(sentEncounters()).toEqual([CURRENT, COUNCIL]);
+
+			await runWith([myRef('Council'), COUNCIL_REF], { Council: WITH_PLAN });
+			expect(sentEncounters()).toEqual([CURRENT, WITH_PLAN, COUNCIL]);
+		});
+
+		it('drops a deleted entry from the batch, leaving the saved encounter of its name unticked', async () => {
+			await runWith([myRef('Council')], {});
+
+			expect(sentEncounters()).toEqual([CURRENT]);
+		});
+
+		it('runs an entry and a saved encounter with one content once', async () => {
+			const host = await runWith([myRef('Council twin'), COUNCIL_REF], { 'Council twin': COUNCIL });
+
+			expect(sentEncounters()).toEqual([CURRENT, COUNCIL]);
+			expect(steps(host).rows).toEqual([step(), step('Council twin')]);
+		});
 	});
 
 	it('runs a saved talents entry with the talents it holds when the batch starts', async () => {
@@ -1522,7 +1590,10 @@ describe('the Drops cache', () => {
 		setDropsSources(host.player, [DRAKKISATH]);
 		const known = [CURRENT_GEAR, CHEST_GEAR, RING_GEAR];
 		Object.assign(host.sim, {
-			db: { lookupEquipmentSpec: (spec: EquipmentSpec) => known.find(gear => getGearIdentityKey(gear.asSpec()) === getGearIdentityKey(spec)) },
+			db: {
+				getAllPresetTargets: () => [],
+				lookupEquipmentSpec: (spec: EquipmentSpec) => known.find(gear => getGearIdentityKey(gear.asSpec()) === getGearIdentityKey(spec)),
+			},
 			makeBulkSimRequest: (bulkSettings: BulkSettings, overrides: BulkSimOverrides) =>
 				BulkSimRequest.create({
 					requestId: `${Math.random()}`,

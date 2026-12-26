@@ -336,7 +336,13 @@ func (dot *Dot) durationExtendInternal(sim *Simulation, extendBy time.Duration, 
 func (dot *Dot) TickOnce(sim *Simulation) {
 	if dot.onTick != nil {
 		dot.Spell.versusRead = 0 // A tick names the versus stats it reads itself.
+		caster := dot.Spell.Unit
+		around := caster.tickingAround
+		if dot.Unit == caster {
+			caster.tickingAround = dot.Spell.areaCentre
+		}
 		dot.onTick(sim, dot.Unit, dot)
+		caster.tickingAround = around
 	}
 }
 

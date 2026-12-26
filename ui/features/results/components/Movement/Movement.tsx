@@ -11,9 +11,21 @@ import { type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } 
 
 import { type CanvasPaint, useCanvasPainter } from '../../hooks/useCanvasPainter';
 import { useHeldSimResult } from '../../hooks/useHeldSimResult';
-import { buildMovementRun, castsGoneOff, castsUnderWay, type MovementRun, positionAt, rangeZone } from '../../model/movement/movement';
+import {
+	buildMovementRun,
+	castsGoneOff,
+	castsUnderWay,
+	centerLaneAt,
+	fieldTargetsAt,
+	laneSpanAt,
+	type MovementRun,
+	playerTargetAt,
+	rangeZone,
+	walkingAt,
+	yardsAt,
+} from '../../model/movement/movement';
 import type { SimResultData } from '../../model/result_data';
-import { paintField, paintStrip, type Palette, readPalette } from './paint';
+import { LANE_HEIGHT_EM, paintField, paintStrip, type Palette, readPalette } from './paint';
 
 const t = (key: string, options: Record<string, unknown> = {}) => i18n.t(`results_tab.details.movement.${key}`, options);
 
@@ -67,9 +79,15 @@ const MovementPlayback = ({ run, targetName, active }: MovementPlaybackProps) =>
 		setPlaying(true);
 	};
 
-	const yards = useMemo(() => run.tracks.map(track => positionAt(track, time)), [run, time]);
 	const player = run.tracks[0];
+	const moving = walkingAt(run, time);
+	const center = centerLaneAt(run, time);
+	const yards = useMemo(() => yardsAt(run, time, center), [run, time, center]);
 	const zone = rangeZone(yards[0], run.deadZone);
+	const centerFaded = center !== undefined && laneSpanAt(center, time)?.state !== 'up';
+	const fieldTargets = useMemo(() => fieldTargetsAt(run, time, center), [run, time, center]);
+	const playerTarget = playerTargetAt(run, time);
+	const playerTargetName = run.lanes.find(lane => lane.index === playerTarget)?.name;
 
 	// The theme does not change while the view is up, so both canvases read it once.
 	const palette = useRef<Palette | null>(null);
@@ -112,14 +130,18 @@ const MovementPlayback = ({ run, targetName, active }: MovementPlaybackProps) =>
 			paintField(ctx, width, height, (palette.current ??= readPalette(ctx.canvas)), {
 				run,
 				yards,
-				unitLabels: run.tracks.map((track, index) => t('unit', { name: track.name, yards: yards[index].toFixed(1) })),
-				targetLabel: targetName,
+				unitLabels: run.tracks.map((track, index) =>
+					t(index === 0 && moving ? 'unit_moving' : 'unit', { name: track.name, yards: yards[index].toFixed(1) }),
+				),
+				targetLabel: center?.name ?? targetName,
+				targetFaded: centerFaded,
+				targets: fieldTargets,
 				meleeLabel: t('rings.melee', { yards: formatToNumber(MAX_MELEE_RANGE, { maximumFractionDigits: 1 }) }),
 				rangedLabel: t('rings.ranged', { yards: formatToNumber(MIN_RANGED_RANGE, { maximumFractionDigits: 1 }) }),
 				casting,
 				goneOff,
 			}),
-		[run, yards, targetName, casting, goneOff],
+		[run, yards, moving, center, centerFaded, fieldTargets, targetName, casting, goneOff],
 	);
 	// The strip changes only with the run. The time is a line drawn over it.
 	const stripPaint = useCallback<CanvasPaint>(
@@ -161,6 +183,8 @@ const MovementPlayback = ({ run, targetName, active }: MovementPlaybackProps) =>
 					<span data-zone={zone} className="data-[zone=dead_zone]:text-danger">
 						{t(`zones.${zone}`)}
 					</span>
+					{moving && <span>{t('moving')}</span>}
+					<span>{playerTargetName === undefined ? t('no_target') : t('target', { name: playerTargetName })}</span>
 				</p>
 			</div>
 			<Slider.Root
@@ -182,7 +206,7 @@ const MovementPlayback = ({ run, targetName, active }: MovementPlaybackProps) =>
 					</Slider.Track>
 				</Slider.Control>
 			</Slider.Root>
-			<div className="relative h-16">
+			<div className="relative text-xs" style={{ height: `calc(4rem + ${run.lanes.length * LANE_HEIGHT_EM}em)` }}>
 				<canvas
 					ref={stripRef}
 					aria-hidden
@@ -206,9 +230,9 @@ const MovementPlayback = ({ run, targetName, active }: MovementPlaybackProps) =>
 };
 
 export interface MovementViewProps {
-	/** The run's movement, or null when no unit walked in it. */
+	/** The run's movement, or null when no unit walked in it and its one target stayed up. */
 	run: MovementRun | null;
-	/** The name drawn under the target in the middle. */
+	/** The name drawn under the target in the middle when the run has no target lanes. */
 	targetName: string;
 	/** The movement tab is open, and playback holds while it is not. */
 	active: boolean;
@@ -223,14 +247,25 @@ const movementOf = ({ result, filter }: SimResultData): { run: MovementRun; targ
 	const settings = requestPlayer(result, player);
 	const rangedId = settings?.equipment?.items[ItemSlot.ItemSlotRanged]?.id;
 	const rangedType = rangedId ? settings?.database?.items.find(item => item.id === rangedId)?.rangedWeaponType : undefined;
+	const targets = result.getTargets();
 	const run = buildMovementRun({
 		player,
 		playerStartYards: settings?.distanceFromTarget ?? 0,
 		logs: result.logs,
 		duration: result.firstIterationDuration,
 		deadZone: rangedType !== undefined && MIN_RANGE_WEAPON_TYPES.includes(rangedType),
+		targets: targets.map(target => {
+			const config = result.request.encounter?.targets[target.index];
+			return {
+				index: target.index,
+				name: target.planAddName ?? target.targetName ?? target.name,
+				upAtStart: target.planAddName === null && !config?.disabledAtStart,
+				standsAt: Math.max(0, config?.standsAt ?? 0),
+				logs: target.logs,
+			};
+		}),
 	});
-	return run && { run, targetName: result.getTargets()[0]?.name ?? '' };
+	return run && { run, targetName: targets[0]?.name ?? '' };
 };
 
 export interface MovementProps {
@@ -238,7 +273,10 @@ export interface MovementProps {
 	active: boolean;
 }
 
-/** Where the player and its pets stand around the target over the run the timeline shows, with a slider and playback. */
+/**
+ * Where the player and its pets stand around the player's target over the run the timeline shows, the other targets
+ * around it, and each target's lane, with a slider and playback.
+ */
 export const Movement = ({ active }: MovementProps) => {
 	const shown = useHeldSimResult(active);
 	const movement = useMemo(() => (shown ? movementOf(shown) : null), [shown]);

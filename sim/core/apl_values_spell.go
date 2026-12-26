@@ -55,8 +55,8 @@ func (rot *APLRotation) newValueSpellInRange(config *proto.APLValueSpellInRange,
 func (value *APLValueSpellInRange) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeBool
 }
-func (value *APLValueSpellInRange) GetBool(_ *Simulation) bool {
-	return value.spell.InRange()
+func (value *APLValueSpellInRange) GetBool(sim *Simulation) bool {
+	return value.spell.castReaches(sim, value.spell.Unit.CurrentTarget)
 }
 func (value *APLValueSpellInRange) String() string {
 	return fmt.Sprintf("In Range(%s)", value.spell.ActionID)
@@ -511,7 +511,7 @@ func (value *APLValueSpellExpectedDpet) GetFloat(sim *Simulation) float64 {
 	}
 
 	remaining := sim.GetRemainingDuration()
-	landsAt := cast.CastTime + spell.TravelTime()
+	landsAt := cast.CastTime + spell.TravelTimeTo(target)
 	if landsAt > remaining {
 		return 0
 	}

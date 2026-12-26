@@ -42,6 +42,11 @@ func (s *Spell) ChannelPushedBack() bool {
 		!s.HasAttr(dbcenums.ATTR_INDEX_EX_6, dbcenums.ATTR_EX_6_NO_PUSHBACK)
 }
 
+// Whether the caster can walk while channeling the spell.
+func (s *Spell) ChannelsWhileMoving() bool {
+	return s.IsChanneled() && s.ChannelInterrupt[0]&dbcenums.CHANNEL_INTERRUPT_FLAG_MOVING == 0
+}
+
 // Whether completing a hardcast of the spell leaves the melee swing timer running instead of starting
 // a fresh swing (EV-0334).
 func (s *Spell) KeepsCombatTimers() bool {

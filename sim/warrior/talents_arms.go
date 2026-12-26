@@ -493,7 +493,10 @@ func (warrior *Warrior) registerSweepingStrikes() {
 				return
 			}
 
-			nextTarget := warrior.Env.NextActiveTargetUnit(result.Target)
+			nextTarget := warrior.Env.NextActiveTargetUnitInMeleeReach(sim, &warrior.Unit, result.Target)
+			if nextTarget == nil {
+				return
+			}
 			if spellData.Execute.Contains(spell) && result.Target.IsExecutePhase20() {
 				warrior.SweepingStrikesNormalizedAttack.Cast(sim, nextTarget)
 			} else {

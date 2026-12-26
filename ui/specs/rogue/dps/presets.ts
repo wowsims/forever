@@ -3,7 +3,10 @@ import * as Consumables from '@features/settings/model/consumables_auto_gen';
 import { ConsumesSpec, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { Rogue_Options as RogueOptions, Rogue_Rotation as RogueRotation } from '@generated/proto/rogue';
 import { SavedTalents } from '@generated/proto/ui';
+import { onyxiaMeleePlan } from '@sim/proto/sim_tables_auto_gen';
 import { Stats } from '@sim/proto/stats';
+import { Encounter } from '@sim/raid/encounter';
+import { onyxiaDPSEncounterProto } from '@sim/raid/onyxia';
 
 import DefaultAPL from './apls/default.apl.json';
 import BackstabBisGear from './gear_sets/backstab/backstab.gear.json';
@@ -321,3 +324,7 @@ export const PRESET_BUILD_HEMO_SF_BIS = PresetUtils.makePresetBuild('BiS', {
 export const OtherDefaults = {
 	distanceFromTarget: 5,
 };
+
+export const DefaultEncounter = PresetUtils.makePresetEncounter('Default', Encounter.defaultEncounterProto());
+
+export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - Melee', onyxiaDPSEncounterProto(onyxiaMeleePlan()));

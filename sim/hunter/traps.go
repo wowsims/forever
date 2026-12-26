@@ -1,6 +1,7 @@
 package hunter
 
 import (
+	"slices"
 	"time"
 
 	"github.com/wowsims/forever/sim/core"
@@ -37,8 +38,9 @@ func (hunter *Hunter) registerTraps() {
 	})
 }
 
-// The placement spell. The trap lies at the hunter's distance from the target when placed, so moving
-// away afterwards does not stop it. A trap placed out of reach of the standing target never springs.
+// The placement spell. The trap lies where the hunter placed it, so moving away afterwards does not stop it. It springs
+// only on an enemy within its radius at the placement: the target if it is up and in place, else the first other one that
+// is. An add walking in springs it on arrival.
 func (hunter *Hunter) trapConfig(rank *spelldata.Spell, trigger *core.Spell) core.SpellConfig {
 	config := spelldata.SpellConfig(&hunter.Unit, rank, spelldata.Flags(core.SpellFlagAPL))
 	config.ProcMask = core.ProcMaskEmpty
@@ -46,19 +48,39 @@ func (hunter *Hunter) trapConfig(rank *spelldata.Spell, trigger *core.Spell) cor
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
 		// A trap placed mid-walk lies where the hunter is now, not where the walk started.
 		hunter.UpdatePosition(sim, false)
-		if hunter.DistanceFromTarget > trapTriggerRadius+1e-6 {
+		trigger.LayArea()
+		// Those the trap can spring on, the target first.
+		near := slices.DeleteFunc(append([]*core.Unit{target}, sim.Encounter.ActiveTargetUnits...), func(enemy *core.Unit) bool {
+			return hunter.DistanceTo(enemy) > trapTriggerRadius+1e-6
+		})
+		if len(near) == 0 {
 			return
 		}
+		gone := sim.CurrentTime + rank.Duration()
 		delay := trapArmingDelay + time.Duration(sim.RandomFloat("Trap Check")*float64(trapCheckInterval))
 		if sim.Proc(trapLateCheckChance, "Trap Check") {
 			delay += trapCheckInterval
 		}
-		sim.AddPendingAction(&core.PendingAction{
-			NextActionAt: sim.CurrentTime + delay,
-			OnAction: func(sim *core.Simulation) {
-				trigger.Cast(sim, target)
-			},
-		})
+		check := &core.PendingAction{NextActionAt: sim.CurrentTime + delay}
+		check.OnAction = func(sim *core.Simulation) {
+			walkingIn := false
+			for _, enemy := range near {
+				if !enemy.IsEnabled() {
+					continue
+				}
+				// The trigger radius is within melee range, so an enemy out of melee reach is one still walking in.
+				if enemy.InMeleeReach(sim, &hunter.Unit) {
+					trigger.Cast(sim, enemy)
+					return
+				}
+				walkingIn = true
+			}
+			if next := sim.CurrentTime + trapCheckInterval; walkingIn && next < gone {
+				check.NextActionAt = next
+				sim.AddPendingAction(check)
+			}
+		}
+		sim.AddPendingAction(check)
 	}
 	return config
 }
@@ -111,6 +133,9 @@ func (hunter *Hunter) registerExplosiveTrap(trapRank *spelldata.Spell, effectRan
 	config.DamageMultiplier = 1
 	config.ThreatMultiplier = 1
 
+	// The hit names its targets by an entry list the game files do not carry, so the area is set here.
+	config.Area = core.HitArea{Centre: core.HitAroundCaster, Radius: float64(hit.RadiusMax)}
+
 	config.Dot = spelldata.DotConfig(areaRank, area, spelldata.RankLabel(areaRank, &hunter.Unit))
 	config.Dot.Aura.ActionID = config.ActionID
 	config.Dot.IsAOE = true
@@ -119,8 +144,9 @@ func (hunter *Hunter) registerExplosiveTrap(trapRank *spelldata.Spell, effectRan
 	}
 
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.CapAreaDamage(sim.Encounter.AOECapMultiplier())
-		for _, target := range sim.Encounter.ActiveTargetUnits {
+		targets := spell.ReachedTargets(sim)
+		spell.CapAreaDamage(core.AOECapMultiplierOf(len(targets)))
+		for _, target := range targets {
 			// The hit rolls its base once and the attack power share not at all (EV-0134).
 			spell.CalcAndDealDamage(sim, target, hit.Roll(sim)+trapTotalAPShare*spell.RangedAttackPower(target), spell.OutcomeMagicHitAndCrit)
 		}

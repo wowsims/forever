@@ -169,6 +169,41 @@ func TestRangePctMod(t *testing.T) {
 	}
 }
 
+// Radius mods move the range too where it is the radius, and leave a radius of 0, which reaches every enemy.
+func TestRadiusMods(t *testing.T) {
+	for _, tc := range []struct {
+		name                  string
+		spell                 Spell
+		wantRadius, wantReach float64
+	}{
+		{"around the caster", Spell{Area: HitArea{Radius: 10}, MaxRange: 10, rangeIsRadius: true}, 13.2, 13.2},
+		{"around the target", Spell{Area: HitArea{Centre: HitAroundTarget, Radius: 10}, MaxRange: 30}, 13.2, 30},
+		{"no radius", Spell{MaxRange: 30}, 0, 30},
+	} {
+		spell := &tc.spell
+		spell.RangeMultiplier, spell.RadiusMultiplier = 1, 1
+		radius, reach := spell.areaRadius(), spell.EffectiveMaxRange()
+		flat := newTestMod(SpellModConfig{Kind: SpellMod_Radius_Flat, FloatValue: 1}, spell)
+		pct := newTestMod(SpellModConfig{Kind: SpellMod_Radius_Pct, FloatValue: 0.2}, spell)
+		expect := func(when string, wantRadius, wantReach float64) {
+			t.Helper()
+			if got := spell.areaRadius(); !WithinToleranceFloat64(wantRadius, got, 1e-9) {
+				t.Errorf("%s, %s: radius %v, want %v", tc.name, when, got, wantRadius)
+			}
+			if got := spell.EffectiveMaxRange(); !WithinToleranceFloat64(wantReach, got, 1e-9) {
+				t.Errorf("%s, %s: range %v, want %v", tc.name, when, got, wantReach)
+			}
+		}
+
+		flat.Activate()
+		pct.Activate()
+		expect("both mods active", tc.wantRadius, tc.wantReach)
+		flat.Deactivate()
+		pct.Deactivate()
+		expect("both removed", radius, reach)
+	}
+}
+
 // The flat mod moves MaxRange and the percentage one the multiplier, so the two leave the spell as
 // they found it whatever order they come and go in.
 func TestRangeFlatAndPctModsRemoveInAnyOrder(t *testing.T) {

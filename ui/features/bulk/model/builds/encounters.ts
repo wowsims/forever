@@ -1,11 +1,12 @@
 import { encounterContentKey, type PickableEncounter, pickableEncounters } from '@features/encounter/model/encounter_list';
-import { type Encounter, HealingModel } from '@generated/proto/common';
+import { Encounter, HealingModel } from '@generated/proto/common';
 import { BulkEncounterRef, BulkEncounterSelection, SavedEncounter } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import type { BulkEncounterResults, BulkEncounterSetup } from '@sim/bulk/types';
 import type { Player } from '@sim/player/player';
 import { bulkState, patchBulkState, storeBulkEncounters } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
+import { MY_ENCOUNTERS_STORAGE_KEY } from '@sim/state/storage_keys';
 
 import { checkedRefsAfter, sameRef, type SavedRef, storedSavedData } from './saved_refs';
 
@@ -16,7 +17,7 @@ export const encounterLabel = ({ isCurrent, name }: Pick<BulkEncounterResults, '
 	isCurrent ? i18n.t('bulk_tab.results.current') : name;
 
 // A pickable encounter serves as its own ref, and is stored as the bare ref without its encounter.
-export const bulkEncounterRef = ({ name, preset }: SavedRef): BulkEncounterRef => BulkEncounterRef.create({ name, preset });
+export const bulkEncounterRef = ({ name, preset, myEncounter }: SavedRef): BulkEncounterRef => BulkEncounterRef.create({ name, preset, myEncounter });
 
 // An encounter's healing model stays on its entry for a tank alone, as loading the encounter gives it to a tank alone.
 export const bulkEncounterEntries = (player: Player<any>, entries: PickableEncounter[]): PickableEncounter[] =>
@@ -25,7 +26,12 @@ export const bulkEncounterEntries = (player: Player<any>, entries: PickableEncou
 export const pickableBulkEncounters = (host: IndividualSimHost<any>): PickableEncounter[] =>
 	bulkEncounterEntries(
 		host.player,
-		pickableEncounters(host.individualConfig.presets.encounters, storedSavedData(host, host.getSavedEncounterStorageKey(), SavedEncounter), host.sim),
+		pickableEncounters(
+			host.individualConfig.presets.encounters,
+			storedSavedData(host, host.getStorageKey(MY_ENCOUNTERS_STORAGE_KEY), Encounter),
+			storedSavedData(host, host.getSavedEncounterStorageKey(), SavedEncounter),
+			host.sim,
+		),
 	);
 
 // The current encounter's ref: checked when listed, like every other encounter's.

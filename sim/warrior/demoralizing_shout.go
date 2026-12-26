@@ -21,7 +21,7 @@ func (warrior *Warrior) registerDemoralizingShout() {
 	config.ThreatMultiplier = 1
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		for _, aoeTarget := range sim.Encounter.ActiveTargetUnits {
+		for _, aoeTarget := range spell.ReachedTargets(sim) {
 			result := spell.CalcAndDealOutcome(sim, aoeTarget, spell.OutcomeMagicHit)
 			if result.Landed() {
 				warrior.DemoralizingShoutAuras.Get(aoeTarget).Activate(sim)

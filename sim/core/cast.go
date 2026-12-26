@@ -231,7 +231,7 @@ func (spell *Spell) makeCastFunc(config CastConfig) CastSuccessFunc {
 			return spell.castFailureHelper(sim, "casting/channeling %v for %s", hc.ActionID, hc.Expires-sim.CurrentTime)
 		}
 
-		if (spell.Flags&SpellFlagCanCastWhileMoving == 0) && (spell.CurCast.CastTime > 0) && spell.Unit.Moving {
+		if spell.Unit.Moving && spell.needsStandingStill(spell.CurCast.CastTime) {
 			return spell.castFailureHelper(sim, "casting/channeling while moving not allowed!")
 		}
 
@@ -385,6 +385,10 @@ func (spell *Spell) makeCastFuncSimple() CastSuccessFunc {
 
 		if spell.MaxCharges > 0 && spell.charges == 0 {
 			return spell.castFailureHelper(sim, "not enough charges")
+		}
+
+		if spell.Unit.Moving && spell.needsStandingStill(0) {
+			return spell.castFailureHelper(sim, "casting/channeling while moving not allowed!")
 		}
 
 		if unshift {

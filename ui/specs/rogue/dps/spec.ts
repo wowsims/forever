@@ -195,6 +195,7 @@ export default defineSpec<Spec.SpecRogue>({
 			Presets.PRESET_BUILD_HEMO_SF,
 			Presets.PRESET_BUILD_HEMO_SF_BIS,
 		],
+		encounters: [Presets.DefaultEncounter, Presets.OnyxiaEncounter],
 	},
 
 	autoRotation: (_player: Player<Spec.SpecRogue>): APLRotation => {

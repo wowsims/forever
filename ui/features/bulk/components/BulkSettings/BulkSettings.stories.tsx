@@ -96,7 +96,16 @@ const meta = {
 	args: {
 		topResults: null,
 		runEncounter: (
-			<SimEncounterPickerView id="bulk-run-encounter" names={['Patchwerk', 'Council']} picked={0} summary="3:00 ±5s · 1 target" onPick={fn()} />
+			<SimEncounterPickerView
+				id="bulk-run-encounter"
+				entries={[
+					{ name: 'Patchwerk', preset: true },
+					{ name: 'Council', preset: false },
+				]}
+				picked={0}
+				summary="3:00 ±5s · 1 target"
+				onPick={fn()}
+			/>
 		),
 		combinationsCount: <CombinationsCountView pending={false} combinations={48} iterations={96000} iterationsLimit={1000000} builds={null} />,
 		wornGear: (

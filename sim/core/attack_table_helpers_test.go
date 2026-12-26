@@ -116,9 +116,9 @@ func TestStatsBelowHealthAddUpPerHealthPercent(t *testing.T) {
 	player.addStatsBelowHealth(25, second)
 
 	expect("above 35%", [7]float64{})
-	sim.advance(target.executeAt35)
+	sim.advance(target.health.executeAt35)
 	expect("below 35%", [7]float64{10})
-	sim.advance(target.executeAt25)
+	sim.advance(target.health.executeAt25)
 	expect("below 25%", [7]float64{110, 50, 7, 30, 8, 9, 5})
 	player.addStatsBelowHealth(25, second.Invert())
 	expect("below 25% with the second bonus gone", [7]float64{110, 50, 0, 0, 6, 6, 5})

@@ -47,7 +47,7 @@ func (action *APLActionChangeTarget) Execute(sim *Simulation) {
 	if sim.Log != nil {
 		action.unit.Log(sim, "Changing target to %s", newTarget.Label)
 	}
-	action.unit.CurrentTarget = newTarget
+	action.unit.SetCurrentTarget(sim, newTarget)
 }
 func (action *APLActionChangeTarget) String() string {
 	return fmt.Sprintf("Change Target(%s)", action.newTarget.Get().Label)
@@ -358,7 +358,7 @@ func (action *APLActionMove) recheck(sim *Simulation) {
 }
 func (action *APLActionMove) IsReady(sim *Simulation) bool {
 	isPrepull := sim.CurrentTime < 0
-	return !action.unit.Moving && (action.moveRange.GetFloat(sim) != action.unit.DistanceFromTarget || isPrepull) && action.unit.Hardcast.Expires < sim.CurrentTime
+	return !action.unit.Moving && (action.moveRange.GetFloat(sim) != action.unit.DistanceFromTarget || isPrepull) && action.unit.Hardcast.Expires < sim.CurrentTime && !action.unit.walkEndsChannel()
 }
 func (action *APLActionMove) Execute(sim *Simulation) {
 	moveRange := action.moveRange.GetFloat(sim)

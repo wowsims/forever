@@ -36,6 +36,7 @@ func (warrior *Warrior) registerHeroicStrikeRank(rank *spelldata.Spell) {
 
 func (warrior *Warrior) registerCleave() {
 	config := spelldata.SpellConfig(&warrior.Unit, cleaveRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
+	config.Area = core.CleaveArea
 	config.Flags &^= core.SpellFlagAPL
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {

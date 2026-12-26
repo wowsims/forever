@@ -16,6 +16,9 @@ import (
 var furbolgs = core.VersusTargets{Families: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyFurbolg}}
 var demons = core.VersusTargets{MobTypes: []proto.MobType{proto.MobType_MobTypeDemon}}
 
+// No radius in game files. Radius measurement in EV-0191.
+const eranikusCloudYards = 5
+
 func init() {
 	// Glimmering Mithril Insignia
 	// https://www.wowhead.com/forever/item=10418
@@ -428,29 +431,32 @@ func init() {
 	// Use: Creates a cloud of poison around the caster. Enemies inside the cloud suffer 140 Nature damage
 	// every 2 sec. Deals 2 times as much damage to Trolls. Lasts for 20 sec.
 	//
-	// The cloud puts 1300240 on every enemy active at the use and none that comes later. 1300240 states no
-	// defense type. Hit roll and tick crits in EV-0191. The spell keeps the magic defense type its school gives for the spell mods
-	// that filter on it.
+	// Ground, hit roll, tick crits and no tick at the cloud's end in EV-0191. An enemy an encounter plan brings in later
+	// carries 1300240 from that moment to the cloud's end. 1300240 states no defense type. The sim's spell has the magic one
+	// its school gives, for the spell mods that filter on it.
+	// TODO: An add of Umbrinoth's fight takes no 1300240 from a cloud made before it came.
 	core.NewItemEffect(10455, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		cloud := spelldata.MustFind(12766)
 		row := spelldata.MustFind(1300240)
 		tick := row.FirstAura(dbcenums.A_PERIODIC_DAMAGE)
+		ticksIn := func(left time.Duration) int32 { return int32((left - 1) / tick.Period()) }
 
 		config := procSpellConfig(character, row)
 		config.DefenseType = core.DefenseTypeMagic
+		config.Area = core.HitArea{Centre: core.HitAroundCaster, Radius: eranikusCloudYards}
 		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 10455}, proto.VersusEffectKind_VersusEffectKindDamage, row)
 		config.Dot = core.DotConfig{
 			Aura:             spelldata.AuraConfig(row),
 			TickLength:       tick.Period(),
-			NumberOfTicks:    int32(cloud.Duration()/tick.Period()) - 1,
+			NumberOfTicks:    ticksIn(cloud.Duration()),
 			BonusCoefficient: tick.Coeff(),
 			OnTick:           spelldata.PeriodicDamageTick(tick, shared.NoDefenseTypeTickOutcome(row)),
 		}
-		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-			spell.ApplyAllDots(sim)
-		}
+		var layCloud func(sim *core.Simulation, area *core.Spell)
+		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) { layCloud(sim, spell) }
 		poison := character.RegisterSpell(config)
+		layCloud = shared.RegisterCloud(character, poison, cloud.Duration(), ticksIn)
 
 		registerItemOnUse(character, 10455, core.CooldownTypeDPS, nil, func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
 			poison.Cast(sim, target)

@@ -144,6 +144,7 @@ export default defineSpec<Spec.SpecMage>({
 			Presets.RaidFrostGear,
 		],
 		builds: [Presets.ArcaneBuild, Presets.ArcaneFireBuild, Presets.FFBBuild, Presets.FireBuild, Presets.FrostIncinBuild, Presets.FrostMedBuild],
+		encounters: [Presets.DefaultEncounter, Presets.OnyxiaEncounter],
 	},
 
 	autoRotation: (_player: Player<Spec.SpecMage>): APLRotation => {

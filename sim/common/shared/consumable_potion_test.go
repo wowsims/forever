@@ -70,6 +70,16 @@ func newConsumableSim(t *testing.T, player *proto.Player, consumes *proto.Consum
 // The same against the given number of targets.
 func newConsumableSimAgainst(t *testing.T, player *proto.Player, consumes *proto.ConsumesSpec, trinket int32, targetCount int, consumables ...testConsumable) (*core.Simulation, *testCaster) {
 	t.Helper()
+	targets := make([]*proto.Target, targetCount)
+	for i := range targets {
+		targets[i] = &proto.Target{Name: "target", Level: 60}
+	}
+	return newConsumableSimIn(t, player, consumes, trinket, &proto.Encounter{Targets: targets, Duration: 600}, consumables...)
+}
+
+// The same in the encounter.
+func newConsumableSimIn(t *testing.T, player *proto.Player, consumes *proto.ConsumesSpec, trinket int32, encounter *proto.Encounter, consumables ...testConsumable) (*core.Simulation, *testCaster) {
+	t.Helper()
 	for _, c := range consumables {
 		core.AddToDatabase(&proto.SimDatabase{Consumables: []*proto.Consumable{{Id: c.id, Name: "Test Consumable",
 			Type: c.consumableType, ItemEffects: []*proto.ItemEffect{c.effect}}}})
@@ -93,20 +103,13 @@ func newConsumableSimAgainst(t *testing.T, player *proto.Player, consumes *proto
 	player.Profession1 = proto.Profession_Alchemy
 	player.Rotation = &proto.APLRotation{}
 
-	targets := make([]*proto.Target, targetCount)
-	for i := range targets {
-		targets[i] = &proto.Target{Name: "target", Level: 60}
-	}
 	sim := core.NewSim(&proto.RaidSimRequest{
 		SimOptions: &proto.SimOptions{RandomSeed: 1},
 		Raid: &proto.Raid{Parties: []*proto.Party{{
 			Players: []*proto.Player{player},
 			Buffs:   &proto.PartyBuffs{},
 		}}},
-		Encounter: &proto.Encounter{
-			Targets:  targets,
-			Duration: 600,
-		},
+		Encounter: encounter,
 	}, simsignals.CreateSignals())
 	sim.Reset()
 
@@ -677,6 +680,71 @@ func TestCausticSmogPotionPoisonsEveryEnemyInTheCloud(t *testing.T) {
 		if !offCooldown(sim, mana) {
 			t.Errorf("at %v yd: the mana potion is not usable once category 4's %v ran out", distance, row.CategoryCooldown())
 		}
+	}
+}
+
+// Caustic Smog Potion's cloud stays where it landed and puts 1252543 on an enemy that comes into it later, an add or a
+// target back from a downtime, for the ticks left in the cloud's life.
+func TestCausticSmogPotionPoisonsEnemiesThatComeIntoTheCloud(t *testing.T) {
+	row := spelldata.MustFind(1252525)
+	cloud, damage := DamageCloudOf(row)
+	period := damage.PeriodicDamageEffect().Period()
+	const fight = 160 * time.Second
+	const back = fight / 16 // When the add spawns and the second target is back.
+	lands := back - 2*period - period/2
+	left := int32((lands + cloud.Duration() - back) / period)
+	wave := func(walkIn, standsAt float64) *proto.EncounterPlan {
+		return &proto.EncounterPlan{AddWaves: []*proto.AddWave{{
+			Adds:  []*proto.Target{{Name: "add", Level: 60, StandsAt: standsAt}},
+			Spawn: &proto.PlanTime{At: 1.0 / 16}, Lifetime: 0.5, WalkIn: walkIn,
+		}}}
+	}
+	for i, tc := range []struct {
+		name  string
+		plan  *proto.EncounterPlan
+		ticks int32
+	}{
+		{"spawns in the cloud", wave(0, 3), left},
+		{"walks into the cloud", wave(3*period.Seconds(), 0), left - 3},
+		{"walks in after the cloud's end", wave(cloud.Duration().Seconds(), 0), 0},
+		{"stands outside the cloud", wave(0, 30), 0},
+		{"back from a downtime", &proto.EncounterPlan{Downtimes: []*proto.PlanDowntime{{
+			TargetIndex: 1, Start: &proto.PlanTime{At: 1.0 / 64}, End: &proto.PlanTime{At: 1.0 / 16},
+		}}}, left},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			id := 993060 + int32(i)
+			sim, drinker := newConsumableSimIn(t, manaUser(), &proto.ConsumesSpec{OffensivePotId: id}, 0,
+				&proto.Encounter{Targets: []*proto.Target{{Name: "boss", Level: 60}, {Name: "second", Level: 60, StandsAt: 3}}, Duration: fight.Seconds(), Plan: tc.plan},
+				testConsumable{id, potion, testOnUse(row.ID, 0, 4, 120000)})
+			caustic, poison := consumableSpell(t, drinker, id), drinker.GetSpell(core.ActionID{ItemID: id}.WithTag(2))
+			boss, enemy := sim.Encounter.AllTargetUnits[0], sim.Encounter.AllTargetUnits[len(sim.Encounter.AllTargetUnits)-1]
+
+			stepPast(t, sim, lands-caustic.TravelTime())
+			if !caustic.Cast(sim, boss) {
+				t.Fatal("the potion could not be used")
+			}
+			stepPast(t, sim, lands+time.Millisecond)
+			drinker.MoveTo(20, sim)
+			stepPast(t, sim, back-time.Millisecond)
+			if poison.Dot(enemy).IsActive() {
+				t.Error("the enemy is poisoned before it is in the cloud")
+			}
+			stepPast(t, sim, lands+cloud.Duration()+period)
+			if got := poison.SpellMetrics[enemy.UnitIndex].Ticks; got != tc.ticks {
+				t.Errorf("the late enemy took %d ticks, want %d", got, tc.ticks)
+			}
+			if got, want := poison.SpellMetrics[boss.UnitIndex].Ticks, int32(cloud.Duration()/period); got != want {
+				t.Errorf("the boss took %d ticks, want %d", got, want)
+			}
+
+			sim.Cleanup()
+			sim.Reset()
+			stepPast(t, sim, back+time.Millisecond)
+			if poison.Dot(enemy).IsActive() {
+				t.Error("the enemy is poisoned in an iteration without a use")
+			}
+		})
 	}
 }
 

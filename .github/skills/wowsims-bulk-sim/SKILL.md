@@ -524,8 +524,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
   encounter into the sim (`loadEncounter`), so the Settings tab and the Single card show it too, and a tank takes the
   healing model the preset or saved encounter holds. The batch stores no encounter of its own.
     - The run sends the loaded encounter as `BulkSimOverrides.encounter` with no healing model. Its results and its
-      step row name it as the picker does (`loadedEncounterSetup` in `run.ts`): the first preset or saved encounter it
-      equals, else Custom.
+      step row take the text the picker shows, "(edited)" and "(imported)" included, or Custom
+      (`loadedEncounterSetup` in `run.ts` reads `encounterPick`). The rule is in `.github/skills/wowsims-ui/references/state.md`.
     - The Single card's picker stays mounted beside it, so the run card's takes the id `bulk-run-encounter`.
     - Builds shows no picker (`BulkSettings` passes none while the Builds plan exists). Its Encounters column picks
       what it runs.
@@ -1005,13 +1005,17 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       hands them to every later bundle of that plan and to the next plan. It keeps setups only from the last plan, so a
       gear set the next plan does not hold drops its setups.
 - **Encounters column** (`EncounterList`): a ticked list. The current encounter comes first, then the spec's preset
-  encounters and the user's saved ones in the Saved Encounters panel's order. One with no encounter or no target is
-  left out (`usePickableEncounters`, which the single sim's encounter picker lists from too).
+  encounters, My encounters (the encounter planner's list, read from the same per-spec key as the encounter dropdown)
+  under the dropdown's label, and the user's saved ones in the Saved Encounters panel's order. One with no encounter or
+  no target is left out (`usePickableEncounters`, which the single sim's encounter picker lists from too).
     - The current encounter is checked by its empty ref in the stored refs, seeded on fresh storage, and runs unnamed.
+    - An entry of My encounters is checked by a ref with `my_encounter` set, so it stays apart from a saved encounter of
+      its name. A deleted one has no pickable ref and drops out as a deleted saved one does. Two of one name with
+      different content both run, and read alike in the results.
     - While the current encounter is ticked, an entry that sims like it is disabled and shown unchecked, "Same as
-      Current encounter". `bulkEncounterList` compares the encounters without their proto version or target names.
-      The entry keeps its stored state, and it does not run or count. With the current encounter unticked it runs under
-      its own name.
+      Current encounter". `bulkEncounterList` compares the encounters without their proto version, name, My encounters
+      mark, target names or an empty encounter plan. The entry keeps its stored state, and it does not run or count.
+      With the current encounter unticked it runs under its own name.
     - A later entry with the content of an earlier checked one is disabled the same way, "Same as <encounter>".
     - For a tank the healing model of a preset or saved encounter is part of what it sims. Two entries are the same
       only when they sim with the same model. The current encounter and an entry without a model sim with the live one.

@@ -349,17 +349,28 @@ func (hp *HunterPet) registerAbility(rank *spelldata.Spell) {
 	default:
 		return
 	}
+	// Area autocast in EV-0187.
+	if rank.MaxTargets > 1 {
+		castable := spell.ExtraCastCondition
+		spell.ExtraCastCondition = func(sim *core.Simulation, target *core.Unit) bool {
+			return castable(sim, target) && len(spell.ReachedTargetsAround(sim, target)) > 1
+		}
+	}
 	hp.abilities = append(hp.abilities, spell)
 }
 
-// Area autocast in EV-0187.
+// How near the pet's target a second enemy stands for the autocast of an ability that states several targets and no area,
+// such as Pinch (EV-0187). Its hit strikes one enemy (EV-0342).
+// TODO: In-game testing required. No radius in game files, so it is a melee chain's reach.
+const petAreaYards = 5
+
 func (hp *HunterPet) spellConfig(rank *spelldata.Spell, opts ...spelldata.SpellOpt) core.SpellConfig {
 	config := spelldata.SpellConfig(&hp.Unit, rank, opts...)
 	config.Flags &^= core.SpellFlagAPL
-	cleave := rank.MaxTargets > 1
-	config.ExtraCastCondition = func(sim *core.Simulation, target *core.Unit) bool {
-		return hp.IsEnabled() && (!cleave || len(sim.Encounter.ActiveTargetUnits) > 1)
+	if rank.MaxTargets > 1 && config.Area.Radius == 0 {
+		config.Area = core.HitArea{Centre: core.HitAroundTarget, Radius: petAreaYards}
 	}
+	config.ExtraCastCondition = func(*core.Simulation, *core.Unit) bool { return hp.IsEnabled() }
 	return config
 }
 
@@ -401,7 +412,7 @@ func targetsOf(rank *spelldata.Spell, damage *spelldata.Effect) int32 {
 	if damage.ChainTargets > 0 {
 		return int32(damage.ChainTargets)
 	}
-	if damage.Target[0] == dbcenums.TARGET_UNIT_SRC_AREA_ENEMY && rank.MaxTargets > 0 {
+	if damage.HitsAnArea() && rank.MaxTargets > 0 {
 		return int32(rank.MaxTargets)
 	}
 	return 1
@@ -435,8 +446,9 @@ func (hp *HunterPet) registerDemoralizingScreech(rank *spelldata.Spell) *core.Sp
 	auras := hp.NewEnemyAuraArray(func(target *core.Unit) *core.Aura {
 		return buffs.NewSpellDataDemoralizingScreechAura(target, true, 0)
 	})
-	spell := hp.registerStrike(rank, func(sim *core.Simulation, _ *core.Unit) {
-		for _, enemy := range sim.Encounter.ActiveTargetUnits {
+	var spell *core.Spell
+	spell = hp.registerStrike(rank, func(sim *core.Simulation, _ *core.Unit) {
+		for _, enemy := range spell.ReachedTargets(sim) {
 			auras.Get(enemy).Activate(sim)
 		}
 	})

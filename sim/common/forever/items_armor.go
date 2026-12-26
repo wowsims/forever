@@ -22,11 +22,11 @@ func init() {
 		damage := row.DamageEffect()
 
 		config := procSpellConfig(character, row)
-		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
+		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			for _, result := range spell.CalcAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, damage.RollPerTarget) {
 				spell.DealCastResult(sim, result)
 			}
-			spell.WaitTravelTime(sim, func(sim *core.Simulation) {
+			spell.WaitTravelTime(sim, target, func(sim *core.Simulation) {
 				spell.DealBatchedAoeDamage(sim)
 			})
 		}

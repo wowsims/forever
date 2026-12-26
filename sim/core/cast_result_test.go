@@ -110,7 +110,7 @@ func TestCastResultFiresOnceAtTheCast(t *testing.T) {
 	result := crt.result(crt.missile, OutcomeHit)
 	crt.missile.DealCastResult(crt.sim, result)
 	crt.missile.DealCastResult(crt.sim, result)
-	crt.missile.WaitTravelTime(crt.sim, func(sim *Simulation) { crt.missile.DealDamage(sim, result) })
+	crt.missile.WaitTravelTime(crt.sim, result.Target, func(sim *Simulation) { crt.missile.DealDamage(sim, result) })
 	crt.runUntil(3 * time.Second)
 
 	wantEvents(t, crt.events, castResultEvent{"cast result", time.Second}, castResultEvent{"hit", 2 * time.Second})

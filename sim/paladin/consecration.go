@@ -49,9 +49,9 @@ func (paladin *Paladin) registerConsecration(n int32, rank *spelldata.Spell) {
 	numberOfTicks := int32(rank.Duration() / tickLength)
 	markTail := spellData.ConsecratedGroundTriggered.Highest().Duration()
 
-	markTargets := func(sim *core.Simulation, remaining time.Duration) {
+	markTargets := func(sim *core.Simulation, targets []*core.Unit, remaining time.Duration) {
 		marked := 0
-		for _, target := range sim.Encounter.ActiveTargetUnits {
+		for _, target := range targets {
 			mark := paladin.consecrationMarks.Get(target)
 			if !mark.IsActive() && marked >= bonusTargets {
 				continue
@@ -64,6 +64,7 @@ func (paladin *Paladin) registerConsecration(n int32, rank *spelldata.Spell) {
 
 	pulseConfig := spelldata.SpellConfig(&paladin.Unit, tickSpell, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered())
 	pulseConfig.ClassSpellMask = SpellMaskConsecration
+	pulseConfig.Area.Centre = core.HitAroundCaster // The tick states the point its ground lies on, which is the paladin's.
 
 	pulseConfig.Dot = core.DotConfig{
 		IsAOE: true,
@@ -77,10 +78,11 @@ func (paladin *Paladin) registerConsecration(n int32, rank *spelldata.Spell) {
 		// The dot's coefficient is raised for a marked enemy's hit alone, so core adds that hit's spell damage
 		// under the done multipliers and Judgement of the Crusader after them. Bonus on marked enemies in EV-0143.
 		OnTick: func(sim *core.Simulation, _ *core.Unit, dot *core.Dot) {
-			markTargets(sim, dot.RemainingDuration(sim))
+			targets := dot.Spell.ReachedTargets(sim)
+			markTargets(sim, targets, dot.RemainingDuration(sim))
 			coefficient := dot.BonusCoefficient
-			dot.Spell.CapAreaDamage(sim.Encounter.AOECapMultiplier())
-			for _, target := range sim.Encounter.ActiveTargetUnits {
+			dot.Spell.CapAreaDamage(core.AOECapMultiplierOf(len(targets)))
+			for _, target := range targets {
 				damage := tick.Average()
 				if paladin.consecrationMarks.Get(target).IsActive() {
 					damage += bonus.Average()
@@ -106,12 +108,13 @@ func (paladin *Paladin) registerConsecration(n int32, rank *spelldata.Spell) {
 		spelldata.Proc(), spelldata.Tag(1), spelldata.Flags(core.SpellFlagNoMetrics|core.SpellFlagNoLogs)))
 
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		for _, target := range sim.Encounter.ActiveTargetUnits {
+		pulse.LayArea()
+		for _, target := range pulse.ReachedTargets(sim) {
 			landing.CalcAndDealOutcome(sim, target, landing.OutcomeTickMagicHitNoHitCounter)
 		}
 
 		pulse.AOEDot().Apply(sim)
-		markTargets(sim, rank.Duration())
+		markTargets(sim, pulse.ReachedTargets(sim), rank.Duration())
 	}
 
 	paladin.RegisterSpell(config)

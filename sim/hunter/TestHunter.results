@@ -3342,10 +3342,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-Settings-NightElf-prebis_weave-DefaultTalents-Default-clean_weave-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 3043.99474
-  tps: 3075.14961
-  dtps: 8.12366
-  hps: 12.08139
+  dps: 3021.16285
+  tps: 3051.64871
+  dtps: 7.65798
+  hps: 12.42028
  }
 }
 dps_results: {
@@ -3390,10 +3390,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-Settings-NightElf-prebis_weave-DefaultTalents-Default-default-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 3080.1644
-  tps: 3111.62226
-  dtps: 8.46689
-  hps: 12.2
+  dps: 3077.98378
+  tps: 3108.94018
+  dtps: 8.26262
+  hps: 12.40333
  }
 }
 dps_results: {
@@ -3437,10 +3437,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-Settings-NightElf-prebis_weave-DefaultTalents-Default-default_book_ranks-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 3127.70775
-  tps: 3159.41985
-  dtps: 8.63914
-  hps: 12.23389
+  dps: 3135.48736
+  tps: 3166.85383
+  dtps: 8.34341
+  hps: 12.38639
  }
 }
 dps_results: {
@@ -3484,10 +3484,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-Settings-NightElf-prebis_weave-SV-Default-clean_weave-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 2429.08799
-  tps: 2452.33778
-  dtps: 2.90147
-  hps: 12.06444
+  dps: 2443.45916
+  tps: 2468.47102
+  dtps: 4.73547
+  hps: 12.3525
  }
 }
 dps_results: {
@@ -3511,8 +3511,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-Settings-NightElf-prebis_weave-SV-Default-clean_weave-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 606.93223
-  tps: 606.93223
+  dps: 612.15506
+  tps: 612.15506
  }
 }
 dps_results: {
@@ -3532,10 +3532,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-Settings-NightElf-prebis_weave-SV-Default-default-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 2432.15777
-  tps: 2455.65692
-  dtps: 2.99728
-  hps: 12.31861
+  dps: 2441.34312
+  tps: 2465.88231
+  dtps: 4.68582
+  hps: 12.53889
  }
 }
 dps_results: {
@@ -3558,8 +3558,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-Settings-NightElf-prebis_weave-SV-Default-default-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 614.08069
-  tps: 614.08069
+  dps: 619.39302
+  tps: 619.39302
  }
 }
 dps_results: {
@@ -3579,10 +3579,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-Settings-NightElf-prebis_weave-SV-Default-default_book_ranks-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 2471.63435
-  tps: 2495.75014
-  dtps: 3.45611
-  hps: 12.31861
+  dps: 2496.02123
+  tps: 2522.29602
+  dtps: 6.16621
+  hps: 12.53889
  }
 }
 dps_results: {
@@ -3605,8 +3605,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-Settings-NightElf-prebis_weave-SV-Default-default_book_ranks-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 612.32012
-  tps: 612.32012
+  dps: 610.27439
+  tps: 610.27439
  }
 }
 dps_results: {
@@ -3626,10 +3626,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-Settings-Orc-prebis_weave-DefaultTalents-Default-clean_weave-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 3020.46136
-  tps: 3051.17999
-  dtps: 8.2562
-  hps: 11.84417
+  dps: 3037.84849
+  tps: 3068.7159
+  dtps: 8.13243
+  hps: 12.21694
  }
 }
 dps_results: {
@@ -3674,10 +3674,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-Settings-Orc-prebis_weave-DefaultTalents-Default-default-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 3040.82071
-  tps: 3071.92001
-  dtps: 7.88031
-  hps: 12.18306
+  dps: 3068.53383
+  tps: 3099.73742
+  dtps: 8.37826
+  hps: 12.28472
  }
 }
 dps_results: {
@@ -3721,10 +3721,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-Settings-Orc-prebis_weave-DefaultTalents-Default-default_book_ranks-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 3082.82634
-  tps: 3114.19331
-  dtps: 8.26735
-  hps: 12.16611
+  dps: 3113.76666
+  tps: 3145.08334
+  dtps: 8.53188
+  hps: 12.30167
  }
 }
 dps_results: {
@@ -3768,10 +3768,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-Settings-Orc-prebis_weave-SV-Default-clean_weave-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 2413.53763
-  tps: 2436.64161
-  dtps: 2.30369
-  hps: 12.21694
+  dps: 2431.65037
+  tps: 2456.09169
+  dtps: 4.76158
+  hps: 12.47111
  }
 }
 dps_results: {
@@ -3795,8 +3795,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-Settings-Orc-prebis_weave-SV-Default-clean_weave-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 598.98867
-  tps: 598.98867
+  dps: 602.741
+  tps: 602.741
  }
 }
 dps_results: {
@@ -3816,10 +3816,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-Settings-Orc-prebis_weave-SV-Default-default-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 2441.63339
-  tps: 2465.07481
-  dtps: 2.64828
-  hps: 12.3525
+  dps: 2460.7664
+  tps: 2485.16897
+  dtps: 4.02458
+  hps: 12.40333
  }
 }
 dps_results: {
@@ -3842,8 +3842,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-Settings-Orc-prebis_weave-SV-Default-default-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 599.59628
-  tps: 599.59628
+  dps: 604.60687
+  tps: 604.60687
  }
 }
 dps_results: {
@@ -3863,10 +3863,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-Settings-Orc-prebis_weave-SV-Default-default_book_ranks-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 2480.23876
-  tps: 2504.0374
-  dtps: 2.81878
-  hps: 12.3525
+  dps: 2514.50997
+  tps: 2540.61779
+  dtps: 5.23394
+  hps: 12.40333
  }
 }
 dps_results: {
@@ -3889,8 +3889,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-Settings-Orc-prebis_weave-SV-Default-default_book_ranks-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 585.98929
-  tps: 585.98929
+  dps: 590.12611
+  tps: 590.12611
  }
 }
 dps_results: {

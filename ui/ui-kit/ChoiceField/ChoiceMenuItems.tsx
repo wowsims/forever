@@ -5,7 +5,7 @@ import { type PointerEvent, useRef } from 'react';
 
 import { OptionContent } from './OptionContent';
 import type { ChoiceEntry, ChoiceOption } from './types';
-import { isChoiceOption, optionAnchorProps } from './utils';
+import { isChoiceOption, isChoiceSection, optionAnchorProps } from './utils';
 
 export interface ChoiceMenuItemsProps<V> {
 	entries: ReadonlyArray<ChoiceEntry<V>>;
@@ -47,6 +47,7 @@ export const ChoiceMenuItems = <V,>({ entries, indexOf, tooltipId, anchorEveryOp
 	return (
 		<>
 			{entries.map((entry, position) => {
+				if (isChoiceSection(entry)) return null;
 				const option = isChoiceOption(entry) ? entry : undefined;
 				if (option && !option.submenu)
 					return (

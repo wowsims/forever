@@ -2,7 +2,9 @@ import * as PresetUtils from '@app/preset_utils';
 import { APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { PseudoStat, Spec, Stat } from '@generated/proto/common';
 import * as Mechanics from '@sim/constants/mechanics';
+import { onyxiaMeleePlan } from '@sim/proto/sim_tables_auto_gen';
 import { Stats } from '@sim/proto/stats';
+import { onyxiaDPSEncounterProto } from '@sim/raid/onyxia';
 
 import DefaultApl from './apls/default.apl.siml';
 import HolyShockApl from './apls/holy_shock.apl.siml';
@@ -124,3 +126,5 @@ export const HolyShockSettings = {
 	playerOptions: { ...holyShockBuild.settings!.playerOptions, enableItemSwap: false, itemSwap: HolyShockItemSwap.itemSwap },
 };
 export const HolyShockBuild: PresetUtils.PresetBuild = { ...holyShockBuild, settings: HolyShockSettings };
+
+export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - Melee', onyxiaDPSEncounterProto(onyxiaMeleePlan()));

@@ -2933,6 +2933,45 @@ func TestBurizaDoSpikeStrikesAnEnemyOtherThanTheLast(t *testing.T) {
 	}
 }
 
+// Buriza-Do Spike 1309005 jumps from the enemy it struck last, goes back and forth between two enemies with no third in
+// reach of either, and leaves out the one 30 yd away, also with the first target down when it strikes.
+func TestBurizaDoSpikeLeavesAFarEnemyOut(t *testing.T) {
+	editSpellRow(t, 1309005, func(s *spelldata.Spell) { s.DamageEffect().ChainTargets = 3 })
+	for _, tc := range []struct {
+		standsAt []float64
+		down     bool // The first target, before the spike.
+		struck   []int
+	}{
+		{[]float64{0, 30, 0}, false, []int{0, 2}},
+		{[]float64{0, 30}, true, []int{0}},
+		{[]float64{5, 25, 15}, false, []int{0, 1, 2}},
+	} {
+		targets := make([]*proto.Target, len(tc.standsAt))
+		for i, yards := range tc.standsAt {
+			targets[i] = &proto.Target{Name: "target", Level: 60, StandsAt: yards}
+		}
+		sim, character := itemWearerAgainst(t, proto.Class_ClassRogue, equipping(proto.ItemSlot_ItemSlotRanged, &proto.ItemSpec{Id: 278957}), targets...)
+		spike := character.GetSpell(core.ActionID{SpellID: 1309005})
+		first := sim.Encounter.AllTargets[0]
+		if tc.down {
+			first.Disable(sim, true)
+		}
+		for range 20 {
+			spike.SkipCastAndApplyEffects(sim, &first.Unit)
+		}
+		stepTo(t, sim, sim.CurrentTime+spike.TravelTimeTo(&first.Unit)+core.SpellBatchWindow)
+		var struck []int
+		for i, target := range sim.Encounter.AllTargetUnits {
+			if spike.SpellMetrics[target.UnitIndex].TotalDamage > 0 {
+				struck = append(struck, i)
+			}
+		}
+		if !slices.Equal(struck, tc.struck) {
+			t.Errorf("enemies at %v yd, the first down %t: the spike struck %v, want %v", tc.standsAt, tc.down, struck, tc.struck)
+		}
+	}
+}
+
 // Buriza-Do Spike 1309005 misses as a spell less physical and ranged hit and crits at ranged crit for a spell crit, on
 // every strike of its chain. The test's copy strikes 3 times for a fixed amount.
 func TestBurizaDoSpikeRollsTheSpellMissAndRangedCrit(t *testing.T) {

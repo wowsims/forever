@@ -136,7 +136,7 @@ export default defineSpec<Spec.SpecFeralCatDruid>({
 		talents: [Presets.CatTalents, Presets.HybridTalents],
 		rotations: [Presets.JVMES_APL],
 		builds: [],
-		encounters: [Presets.DefaultEncounter],
+		encounters: [Presets.DefaultEncounter, Presets.OnyxiaEncounter],
 		// Preset gear configurations that the user can quickly select.
 		gear: [Presets.CatGear, Presets.HybridGear],
 	},

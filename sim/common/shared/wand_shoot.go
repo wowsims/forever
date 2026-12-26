@@ -37,9 +37,6 @@ func RegisterShoot(character *core.Character) {
 	config := spelldata.SpellConfig(&character.Unit, shootRow, spelldata.Magic(core.ProcMaskRangedAuto))
 	config.Flags |= core.SpellFlagChanneled | core.SpellFlagAPL | core.SpellFlagNoPartialResist
 	config.SpellSchool = weapon.GetSpellSchool()
-	config.ExtraCastCondition = func(_ *core.Simulation, _ *core.Unit) bool {
-		return !character.Moving
-	}
 	config.Dot = core.WandChannel()
 	config.ApplyEffects = func(_ *core.Simulation, _ *core.Unit, spell *core.Spell) {
 		weapon = character.WeaponFromRanged()

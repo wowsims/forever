@@ -2176,3 +2176,53 @@ func TestCastSpellWithoutSpellID(t *testing.T) {
 		t.Fatalf("Expected no action for a cast without a spell, got %v", action)
 	}
 }
+
+// The enemies within 8 yd of the player's target or of the player count, and all do while none has a distance of its own.
+func TestNumberOfTargetsCountsTheEnemiesNearTheTargetOrThePlayer(t *testing.T) {
+	for _, tc := range []struct {
+		standsAt []float64
+		player   float64
+		target   int
+		want     int32
+	}{
+		{[]float64{0, 0, 0}, 20, 0, 3},
+		{[]float64{0, 18, 18, 18, 18, 18, 18, 30}, 20, 0, 7},
+		{[]float64{0, 0, 0, 30, 30, 30}, 5, 0, 3},
+		{[]float64{0, 8, 9, 30}, 0, 0, 2},
+		{[]float64{0, 5, 30, 38, 39}, 20, 2, 3},
+	} {
+		sim, fw, targets := hitAreaSim(tc.standsAt, nil)
+		fw.DistanceFromTarget = tc.player
+		fw.CurrentTarget = targets[tc.target]
+		rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL})
+		value := rot.newAPLValue(&proto.APLValue{Value: &proto.APLValue_NumberTargets{NumberTargets: &proto.APLValueNumberTargets{}}})
+		if got := value.GetInt(sim); got != tc.want {
+			t.Errorf("targets at %v yd and the player at %v: counted %d, want %d", tc.standsAt, tc.player, got, tc.want)
+		}
+	}
+}
+
+// The adds walking in count once they arrive, as an area on the player's target takes them in. With one of them as the
+// target, it and the adds walking in with it count.
+func TestNumberOfTargetsCountsAnAddOnceItArrives(t *testing.T) {
+	for _, tc := range []struct {
+		after  time.Duration // Since the adds' spawn.
+		target int
+		want   int32
+	}{
+		{time.Second, 0, 1},
+		{time.Second, 1, 2},
+		{6 * time.Second, 0, 3},
+		{6 * time.Second, 3, 1},
+		{9 * time.Second, 0, 4},
+	} {
+		sim, fw := setupPlanSim(twoWavesWalkingIn(), nil)
+		runLifecycleUntil(sim, planAt(0.1)+tc.after)
+		fw.CurrentTarget = sim.Encounter.AllTargetUnits[tc.target]
+		rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL})
+		value := rot.newAPLValue(&proto.APLValue{Value: &proto.APLValue_NumberTargets{NumberTargets: &proto.APLValueNumberTargets{}}})
+		if got := value.GetInt(sim); got != tc.want {
+			t.Errorf("%s after the adds spawn, target %d: counted %d, want %d", tc.after, tc.target, got, tc.want)
+		}
+	}
+}

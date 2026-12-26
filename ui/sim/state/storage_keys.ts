@@ -10,6 +10,7 @@ export const SAVED_CONSUMABLES_STORAGE_KEY = '__savedConsumables__';
 export const SAVED_BUFFS_STORAGE_KEY = '__savedBuffs__';
 export const SAVED_SETTINGS_SPLIT_STORAGE_KEY = '__savedSettingsSplit__';
 export const SAVED_TALENTS_STORAGE_KEY = '__savedTalents__';
+export const MY_ENCOUNTERS_STORAGE_KEY = '__myEncounters__';
 export const STAT_WEIGHT_SETTINGS_STORAGE_KEY = '__statweight_settings__';
 export const STAT_SWEEP_SETTINGS_STORAGE_KEY = '__stat_sweep_settings__';
 

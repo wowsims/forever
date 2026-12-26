@@ -216,7 +216,7 @@ const (
 	SpellFlagConjured                                       // Indicates this spell is a conjured item spell.
 	SpellFlagExplosive                                      // Indicates this spell is an engineering explosive.
 	SpellFlagNoSpellMods                                    // Indicates that no spell mods should be applied to this spell
-	SpellFlagCanCastWhileMoving                             // Allows the cast to be casted while moving
+	SpellFlagCanCastWhileMoving                             // The hardcast or channel starts during a walk, and a walk does not end the channel
 	SpellFlagPassiveSpell                                   // Indicates this spell is applied/cast as a result of another spell
 	SpellFlagSuppressWeaponProcs                            // The Suppress Weapon Procs attribute (Attributes[4] 0x800000): weapon procs, and auras marked "aura is weapon proc", ignore this spell's hits.
 	SpellFlagSuppressCasterProcs                            // The Suppress Caster Procs attribute (Attributes[3] 0x10000): no ProcTrigger on the caster hears the spell's cast completing, ticks, heals or hits (EV-0165), which still land in full. No listener the sim builds can proc from suppressed spells (Attributes[7], [12]), so those attributes are not read.
@@ -235,7 +235,7 @@ const (
 	SpellFlagDropsQueuedSwing                               // Starting a cast of the spell drops the attack queued for the next swing, e.g. a thrown dynamite.
 	SpellFlagBleed                                          // A bleed: the whole cast misses a bleed-immune target, and its Dot does not land there.
 	SpellFlagStun                                           // The spell's mechanic is stun (SpellCategories.Mechanic 12): the whole cast misses a stun-immune target.
-	SpellFlagMovesToTarget                                  // The cast moves the caster toward its target, e.g. Charge or Blink. Not enforced, just a signal for the APL validation.
+	SpellFlagMovesToTarget                                  // The cast moves the caster toward its target, e.g. Charge or Blink. The APL validation reads it, and a ranged one is refused on a target that keeps a distance past melee range (Spell.InRange).
 	SpellFlagPhysicalSchoolDamage                           // A physical spell that deals school damage: it takes the caster's flat physical damage bonus at its BonusCoefficient, where a weapon strike takes it whole.
 	SpellFlagIgnoreTargetSchoolBonus                        // The target's flat school bonus (Judgement of the Crusader) and the caster's spell damage against the target's creature type (EV-0141) add nothing to the spell's hits: a damage shield.
 	SpellFlagNoDamageVersus                                 // The caster's damage against a creature type (aura 168, e.g. Beast Slaying) adds nothing to the spell's hits, though its other damage done multipliers apply: a totem's attack.

@@ -163,7 +163,7 @@ func registerCurseOfShahram(character *core.Character) *core.Spell {
 	debuffs := shared.EnemyDebuffAuras(character, row, row.Duration(), row.DebuffEffects())
 	config := shahramSpellConfig(character, row)
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		for _, target := range sim.Encounter.ActiveTargetUnits {
+		for _, target := range spell.ReachedTargets(sim) {
 			if spell.CalcAndDealOutcome(sim, target, spell.OutcomeMagicHit).Landed() {
 				debuffs.Get(target).Activate(sim)
 			}
@@ -187,7 +187,7 @@ func registerMightOfShahram(character *core.Character) *core.Spell {
 		config.Flags |= core.SpellFlagStun
 	}
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		for _, target := range sim.Encounter.ActiveTargetUnits {
+		for _, target := range spell.ReachedTargets(sim) {
 			if spell.CalcAndDealOutcome(sim, target, spell.OutcomeMagicHit).Landed() {
 				core.ApplyStun(sim, stuns.Get(target))
 			}

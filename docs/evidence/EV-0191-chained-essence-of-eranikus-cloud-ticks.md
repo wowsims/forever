@@ -1,7 +1,7 @@
 # EV-0191: Chained Essence of Eranikus's cloud and its ticks
 
 - Claim: the cloud of Chained Essence of Eranikus (item 10455, use 12766) stays where it was made for 20 s and puts
-  1300240 on every enemy inside it, 22 at once with no cap seen. Each enemy takes Nature damage every 2 s, 140 on level
+  1300240 on every enemy within 5 yd of that spot, late ones included, 22 at once with no cap seen. Each enemy takes Nature damage every 2 s, 140 on level
   58 and 60 enemies, from 2 s after the debuff goes on, with no spell power added. The debuff and its ticks land with
   no hit roll. A tick crits for 1.5 times at about the wearer's class base spell crit, up to 0.8 points over it;
   Intellect adds little and buffs nothing. The cloud's end takes the debuff just before the tenth tick, so an enemy
@@ -14,7 +14,7 @@
 - Date: 2026-11-24
 - Pull request: #1222
 - Later count: Intellect and buffs beside the crit rate, §Count of the 2026-11-29 to 2026-12-06 reports; the hit roll
-  and the crit rate, §Count of the 2026-11-09 to 2026-12-19 reports
+  and the crit rate, §Count of the 2026-11-09 to 2026-12-19 reports; the radius, §Radius
 
 The shaman used the item 3 times. Each use logs 12766's cast and buff and a summon of creature 8506. Then it logs
 1300240's cast, debuff and ticks on the enemies, all under the shaman. The creature logs nothing of its own. The
@@ -58,7 +58,6 @@ moved in up to 2.5 s.
 
 Not measured:
 
-- The cloud's radius from the game files (the area trigger 43368 is not in the spell store).
 - The tooltip's damage against Trolls (no Troll was in the cloud).
 - An enemy of level 62 or 63.
 
@@ -154,3 +153,28 @@ spell crit from `ExtraClassBaseStats`.
 
 The counts come from `chained/extract.py` and `chained/analyze.py` of `requests/forever-nodefense-1220` in the log
 parser's folder; their output is `chained/results.out`.
+
+## Radius
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3005) and raw combat logs, 175 reports with a use, 12 raw
+  logs among them. 160 hold a small standing creature the fit counts
+- Game build: 1.60.1.70959 to 1.60.1.71542 by report date; the hotfix each player ran is not recorded
+- Date: 2026-11-18 to 2026-12-25
+- Pull request: #719
+
+The game files name the area trigger 43368, which is not in the spell store. The distance runs from the spot of the use to
+the centre of a small creature that stands still, as EV-0342 §Method takes them.
+
+| Yards from the spot | Poisoned | Left out |
+| ------------------- | -------: | -------: |
+| 0 to 4              |    1,417 |        2 |
+| 4 to 5              |      203 |        5 |
+| 5 to 5.5            |       71 |        3 |
+| 5.5 to 6            |       42 |       11 |
+| 6 to 7              |        4 |       64 |
+| 7 to 12             |        0 |      143 |
+
+- **The edge is 5.92 yd [5.82, 5.98]**, so 5 yd and about 1 yd of the creature's hitbox. 8 yd does not fit.
+- **A late enemy takes it at the same distance**, the farthest standing one at 6.9 yd.
+
+The counts come from `cloud2.py` and `final.py` of `requests/forever-chain-reach-1226` in the log parser's folder.

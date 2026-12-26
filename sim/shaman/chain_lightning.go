@@ -26,15 +26,12 @@ func (shaman *Shaman) newChainLightningSpellConfig(row *spelldata.Spell, overloa
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		bounce := chainAmp * shaman.chainLightningJumpMultiplier
-		numHits := min(maxHits, shaman.Env.ActiveTargetCount())
-		results := make([]*core.SpellResult, numHits)
+		results := make([]*core.SpellResult, 0, maxHits)
 
 		// Every hit is rolled before any lands, so a proc off the first target cannot raise the
 		// damage of the next.
-		curTarget := target
-		for hitIndex := range numHits {
-			results[hitIndex] = spell.CalcDamage(sim, curTarget, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
-			curTarget = sim.Environment.NextActiveTargetUnit(curTarget)
+		for _, enemy := range spell.ReachedTargetsFrom(sim, target, maxHits) {
+			results = append(results, spell.CalcDamage(sim, enemy, damage.Roll(sim), spell.OutcomeMagicHitAndCrit))
 			spell.DamageMultiplier *= bounce
 		}
 

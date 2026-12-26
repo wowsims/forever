@@ -405,7 +405,7 @@ var DamageProcExtras = map[int32]func(character *core.Character, config *core.Sp
 // The enemies a chain strikes, in order, by spell id, given the first target and the strikes the spell states:
 // Buriza-Do Spike returns to an enemy it struck before. Only a chain whose spell names no creature types reads it.
 // Hand-written code fills it from init.
-var ChainOrders = map[int32]func(sim *core.Simulation, first *core.Unit, strikes int) []*core.Unit{}
+var ChainOrders = map[int32]func(sim *core.Simulation, spell *core.Spell, first *core.Unit, strikes int) []*core.Unit{}
 
 // The outcome a proc's damage rolls in place of its DefenseType's hit table, by spell id: Buriza-Do Spike rolls the
 // spell miss less ranged hit, and the ranged crit. Hand-written code fills it from init.
@@ -873,17 +873,16 @@ func procDamageSpell(character *core.Character, damage *spelldata.Spell, asProc,
 			}
 			reached := sim.Environment.ActiveTargetCount()
 			if damage.MaxTargets > 0 {
-				reached = min(reached, int32(damage.MaxTargets))
+				reached = int32(damage.MaxTargets)
 			}
-			enemy := target
-			if !enemy.IsEnabled() {
-				enemy = sim.Environment.NextActiveTargetUnit(enemy)
+			first := target
+			if !first.IsEnabled() {
+				first = sim.Environment.NextActiveTargetUnit(first)
 			}
-			for range reached {
+			for _, enemy := range spell.ReachedTargetsFrom(sim, first, reached) {
 				if effect == spelldata.NilEffect || enemy != target {
 					rolls = append(rolls, spell.CalcOutcome(sim, enemy, applicationOutcome))
 				}
-				enemy = sim.Environment.NextActiveTargetUnit(enemy)
 			}
 			dealOnArrival(sim, spell, target, rolls, after)
 			return
@@ -950,7 +949,7 @@ func NoDefenseTypeTickOutcome(row *spelldata.Spell) func(*core.Dot) core.Outcome
 // Deals the results the cast calculated, then runs after, once the spell has landed. The flight
 // carries a copy of the results, since the spell's next cast calculates into the same ones.
 func dealOnArrival(sim *core.Simulation, spell *core.Spell, target *core.Unit, results core.SpellResultSlice, after afterDealt) {
-	if spell.TravelTime() == 0 {
+	if spell.TravelTimeTo(target) == 0 {
 		dealResults(sim, spell, target, results, after)
 		return
 	}
@@ -959,7 +958,7 @@ func dealOnArrival(sim *core.Simulation, spell *core.Spell, target *core.Unit, r
 		spell.DealCastResult(sim, result)
 	}
 	suppress := spell.Flags & core.SpellFlagSuppressWeaponProcs
-	spell.WaitTravelTime(sim, func(sim *core.Simulation) {
+	spell.WaitTravelTime(sim, target, func(sim *core.Simulation) {
 		withFlags(spell, suppress, func() { dealResults(sim, spell, target, results, after) })
 	})
 }
@@ -968,13 +967,13 @@ func dealOnArrival(sim *core.Simulation, spell *core.Spell, target *core.Unit, r
 // into again: the flight carries the result itself, and the cast's Suppress Weapon Procs with it.
 func dealOneOnArrival(sim *core.Simulation, spell *core.Spell, target *core.Unit, single core.SpellResultSlice, after afterDealt) {
 	result := single[0]
-	if spell.TravelTime() == 0 {
+	if spell.TravelTimeTo(target) == 0 {
 		dealOne(sim, spell, target, single, result, after)
 		return
 	}
 	spell.DealCastResult(sim, result)
 	suppress := spell.Flags & core.SpellFlagSuppressWeaponProcs
-	spell.WaitTravelTime(sim, func(sim *core.Simulation) {
+	spell.WaitTravelTime(sim, target, func(sim *core.Simulation) {
 		withFlags(spell, suppress, func() { dealOne(sim, spell, target, single, result, after) })
 	})
 }
@@ -1020,7 +1019,7 @@ func calcMultiTargetDamage(sim *core.Simulation, spell *core.Spell, target *core
 	// The enemies the effect reaches, in the order calcMultiTargetDamageOnAll takes them.
 	var units []*core.Unit
 	if effect.HitsAnArea() && row.MaxTargets == 0 {
-		for _, unit := range sim.Encounter.ActiveTargetUnits {
+		for _, unit := range spell.ReachedTargets(sim) {
 			if types.Matches(unit) {
 				units = append(units, unit)
 			}
@@ -1030,15 +1029,10 @@ func calcMultiTargetDamage(sim *core.Simulation, spell *core.Spell, target *core
 		if !effect.HitsAnArea() {
 			reach = int(effect.ChainTargets)
 		}
-		unit := target
-		for range sim.Environment.ActiveTargetCount() {
-			if len(units) == reach {
-				break
-			}
-			if types.Matches(unit) {
+		for _, unit := range spell.ReachedTargetsFrom(sim, target, sim.Environment.ActiveTargetCount()) {
+			if len(units) < reach && types.Matches(unit) {
 				units = append(units, unit)
 			}
-			unit = sim.Environment.NextActiveTargetUnit(unit)
 		}
 	}
 	if len(units) == 0 {
@@ -1067,7 +1061,7 @@ func calcMultiTargetDamage(sim *core.Simulation, spell *core.Spell, target *core
 
 // The damage of an effect that reaches more than its target, dealt as a batch. A split spell rolls once
 // and divides the roll evenly among the targets it reaches. Otherwise each target rolls its own, and an
-// uncapped area takes the encounter's AoE cap.
+// uncapped area takes the AoE cap.
 func calcMultiTargetDamageOnAll(sim *core.Simulation, spell *core.Spell, target *core.Unit, row *spelldata.Spell, effect *spelldata.Effect, outcome core.OutcomeApplier) core.SpellResultSlice {
 	roll := effect.RollPerTarget
 
@@ -1079,22 +1073,23 @@ func calcMultiTargetDamageOnAll(sim *core.Simulation, spell *core.Spell, target 
 			return damage
 		}
 		if order, ok := ChainOrders[row.ID]; ok {
-			return spell.CalcDamageOnEach(sim, order(sim, target, int(effect.ChainTargets)), outcome, chained)
+			return spell.CalcDamageOnEach(sim, order(sim, spell, target, int(effect.ChainTargets)), outcome, chained)
 		}
 		return spell.CalcCleaveDamageWithVariance(sim, target, int32(effect.ChainTargets), outcome, chained)
 	}
 
 	capped := row.MaxTargets > 0
 	if row.SplitsDamage {
-		reached := sim.Environment.ActiveTargetCount()
+		targets := spell.ReachedTargets(sim)
+		reached := len(targets)
 		if capped {
-			reached = min(reached, int32(row.MaxTargets))
+			reached = min(reached, int(row.MaxTargets))
 		}
 		share := effect.Roll(sim) / float64(reached)
 		if capped {
 			return spell.CalcCleaveDamage(sim, target, int32(row.MaxTargets), share, outcome)
 		}
-		return spell.CalcDamageOnEach(sim, sim.Encounter.ActiveTargetUnits, outcome, func(*core.Simulation, *core.Spell) float64 { return share })
+		return spell.CalcDamageOnEach(sim, targets, outcome, func(*core.Simulation, *core.Spell) float64 { return share })
 	}
 
 	if capped {
@@ -1450,9 +1445,9 @@ func periodicDamageSpell(character *core.Character, itemID int32, row *spelldata
 	config.ProcMask = core.ProcMaskEmpty
 	config.Dot = spelldata.DotConfig(row, periodic, spelldata.Label(fmt.Sprintf("%s %d", row.Name, itemID)))
 	config.Dot.SelfOnly = true
-	// A tick finds no enemy once the user stands past the reach the use has.
+	// A tick finds no enemy once all of them stand past the reach the use has.
 	config.Dot.OnTick = func(sim *core.Simulation, _ *core.Unit, dot *core.Dot) {
-		if dot.Spell.InRange() {
+		if dot.Spell.InRange(character.CurrentTarget) || slices.ContainsFunc(sim.Encounter.ActiveTargetUnits, dot.Spell.InRange) {
 			damage.Cast(sim, character.CurrentTarget)
 		}
 	}

@@ -55,6 +55,10 @@
 		@apply bg-surface-raised;
 	}
 
+	.ui-choice-field-section {
+		@apply px-2 pt-2 pb-1 text-sm font-bold text-muted;
+	}
+
 	.ui-unit-icon {
 		/* One line high, so it is centered on the text beside it. */
 		@apply mr-1 flex h-lh w-4 shrink-0 items-center justify-center object-contain;
