@@ -355,6 +355,10 @@ func TestUnitsWalkingSideBySideCrossNoRange(t *testing.T) {
 			t.Errorf("speeds %v apart: wakes at %v, want never", bit, at)
 		}
 	}
+	fw.movementAction, fw.at = nil, Spot{X: -100, Y: 30}
+	if at := fw.reaches(sim, boss, MaxMeleeRange); at != NeverExpires {
+		t.Errorf("a boss who walks by 30 yd off: wakes at %v, want never", at)
+	}
 }
 
 // The boss walks from 30 yd to 60. A cast on a friend stays in range, and so does a heal or buff with the boss targeted, which

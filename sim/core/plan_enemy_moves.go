@@ -22,7 +22,6 @@ type planEnemyMove struct {
 	wave    *planWave       // nil for a target's.
 	offsets []float64       // Per spawn of the wave this iteration: the fraction of the fight after it.
 	actions []PendingAction // Per slot of the wave's pool.
-	queued  []bool
 }
 
 func (plan *encounterPlan) movesEnemies() bool {
@@ -50,12 +49,8 @@ func (plan *encounterPlan) newEnemyMoves(encounter *Encounter) {
 		if config.Wave {
 			move.wave = plan.waves[index]
 			move.offsets = make([]float64, 0, cap(move.wave.occurrences.times))
-			move.queued = make([]bool, len(move.wave.pool))
-			for slot, target := range move.wave.pool {
-				move.actions = append(move.actions, PendingAction{Priority: planEnemyMovePriority, OnAction: func(sim *Simulation) {
-					move.queued[slot] = false
-					plan.walkEnemy(sim, move, target)
-				}})
+			for _, target := range move.wave.pool {
+				move.actions = append(move.actions, PendingAction{Priority: planEnemyMovePriority, OnAction: func(sim *Simulation) { plan.walkEnemy(sim, move, target) }})
 			}
 		} else {
 			move.target = encounter.AllTargets[index]
@@ -74,7 +69,6 @@ func (plan *encounterPlan) scheduleEnemyMoves(sim *Simulation) {
 			move.occurrences.schedule(sim, plan, move.config.At, move.config.Repeat)
 			continue
 		}
-		clear(move.queued)
 		move.offsets = move.offsets[:0]
 		for range move.wave.occurrences.times {
 			move.offsets = append(move.offsets, plan.roll(sim, move.config.GetAt().GetAt(), move.config.GetAt().GetJitter()))
@@ -90,7 +84,6 @@ func (plan *encounterPlan) queueWaveMoves(sim *Simulation, wave *planWave, add *
 			continue
 		}
 		move.actions[slot].NextActionAt = sim.CurrentTime + planTime(sim, move.offsets[wave.occurrences.next-1])
-		move.queued[slot] = true
 		sim.AddPendingAction(&move.actions[slot])
 	}
 }
@@ -99,9 +92,8 @@ func (plan *encounterPlan) queueWaveMoves(sim *Simulation, wave *planWave, add *
 func (plan *encounterPlan) cancelWaveMoves(sim *Simulation, wave *planWave, add *Target) {
 	slot := add.Index - wave.pool[0].Index
 	for _, move := range plan.enemyMoves {
-		if move.wave == wave && move.queued[slot] {
+		if move.wave == wave {
 			move.actions[slot].Cancel(sim)
-			move.queued[slot] = false
 		}
 	}
 }

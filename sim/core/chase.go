@@ -87,21 +87,16 @@ func (unit *Unit) meet(sim *Simulation, target *Unit, yards float64) Spot {
 	return lead.dest.toward(unit.at, yards)
 }
 
-// The roots of a*t^2 + 2*b*t + c, the lower one first, none without a real one.
-func quadraticRoots(a, b, c float64) []float64 {
+// The roots of a*t^2 + 2*b*t + c, the lower one first. One that does not exist is NaN or infinite, which fails the callers'
+// checks of its time.
+func quadraticRoots(a, b, c float64) [2]float64 {
 	if math.Abs(a) < 1e-9 {
-		if b == 0 {
-			return nil
-		}
-		return []float64{-c / (2 * b)}
+		root := -c / (2 * b)
+		return [2]float64{root, root}
 	}
-	root := b*b - a*c
-	if root < 0 {
-		return nil
-	}
-	root = math.Sqrt(root)
+	root := math.Sqrt(b*b - a*c)
 	first, last := (-b-root)/a, (-b+root)/a
-	return []float64{min(first, last), max(first, last)}
+	return [2]float64{min(first, last), max(first, last)}
 }
 
 // Turns the walks that lead to the enemy, now that it stands or goes elsewhere, and sends its melee attackers after it.
@@ -226,8 +221,8 @@ func (unit *Unit) reaches(sim *Simulation, target *Unit, yards float64) time.Dur
 	hair := max(1e-6, 2e-6/speed)
 	b, c := way.X*velocity.X+way.Y*velocity.Y, way.X*way.X+way.Y*way.Y-yards*yards
 	for _, t := range quadraticRoots(speed*speed, b, c) {
-		if at := sim.CurrentTime + DurationFromSeconds(t+hair); t > -hair/2 && at < ends {
-			return at
+		if t > -hair/2 && t+hair < (ends-sim.CurrentTime).Seconds() {
+			return sim.CurrentTime + DurationFromSeconds(t+hair)
 		}
 	}
 	return NeverExpires
