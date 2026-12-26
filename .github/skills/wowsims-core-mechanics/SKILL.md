@@ -213,8 +213,10 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       (Blizzard, Hurricane, Rain of Fire, Volley) needs no call, since a walk ends it.
     - A ground effect cast on an add still walking in ticks around that add until the add arrives or dies, and around the
       enemies in place from then on. A later add in the dead one's slot does not move it.
-    - If a ground area puts a dot or an aura of its own on each enemy inside, put it on a plan's late adds in a handler of
-      `Encounter.OnAddArrival`, as Chained Essence of Eranikus's cloud does. An `IsAOE` dot finds them at its next tick.
+    - If a ground area puts a dot or an aura of its own on each enemy inside, put it on the enemies a plan brings in later in
+      a handler of `Encounter.OnEnemyArrival`, as Chained Essence of Eranikus's cloud does. It runs at an add's spawn or
+      the end of its walk-in, and when a target is back from its downtimes. A downtime that keeps debuffs leaves the dot
+      running, so skip an enemy that still carries it. An `IsAOE` dot finds late enemies at its next tick.
     - Set `config.Area` by hand where the spell cannot tell. An area on `TARGET_DEST_DEST` reads as around the target, so
       Consecration's tick and Fire Nova's hit set the caster. Explosive Trap's hit names an entry list, and the clouds of
       Caustic Smog Potion and Chained Essence of Eranikus state no area.

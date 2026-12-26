@@ -432,11 +432,10 @@ func init() {
 	// Use: Creates a cloud of poison around the caster. Enemies inside the cloud suffer 140 Nature damage
 	// every 2 sec. Deals 2 times as much damage to Trolls. Lasts for 20 sec.
 	//
-	// The cloud stays where it was made and puts 1300240 on every enemy inside it, and on a plan's add from the moment it
-	// is inside to the cloud's end. No tick at the cloud's end, hit roll and tick crits in EV-0191. 1300240 states no
-	// defense type. The spell keeps the magic defense type its school gives for the spell mods that filter on it.
-	// TODO: A target back from a plan's downtime and an add of Umbrinoth's fight take no 1300240 from a cloud made before
-	// they came.
+	// The cloud stays where it was made and puts 1300240 on every enemy inside it, and on one an encounter plan brings in
+	// later from that moment to the cloud's end. No tick at the cloud's end, hit roll and tick crits in EV-0191. 1300240
+	// states no defense type. The spell keeps the magic defense type its school gives for the spell mods that filter on it.
+	// TODO: An add of Umbrinoth's fight takes no 1300240 from a cloud made before it came.
 	core.NewItemEffect(10455, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		cloud := spelldata.MustFind(12766)
@@ -462,12 +461,12 @@ func init() {
 
 		var cloudEnd time.Duration
 		character.RegisterResetEffect(func(*core.Simulation) { cloudEnd = 0 })
-		character.Env.Encounter.OnAddArrival(func(sim *core.Simulation, add *core.Unit) {
-			ticks := ticksIn(cloudEnd - sim.CurrentTime)
-			if ticks <= 0 || !poison.Reaches(sim, add) {
+		character.Env.Encounter.OnEnemyArrival(func(sim *core.Simulation, enemy *core.Unit) {
+			ticks, dot := ticksIn(cloudEnd-sim.CurrentTime), poison.Dot(enemy)
+			// A target back from a downtime that kept its debuffs still carries it.
+			if ticks <= 0 || dot.IsActive() || !poison.Reaches(sim, enemy) {
 				return
 			}
-			dot := poison.Dot(add)
 			dot.BaseTickCount = ticks
 			dot.Apply(sim)
 			dot.BaseTickCount = config.Dot.NumberOfTicks
