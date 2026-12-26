@@ -235,8 +235,9 @@ The branches were for another race's racial or an untaken talent.
     - The cap sits on the two swap lines only, since in Battle Stance the casts lose nothing. Rend needs some loss
       allowed, because a cap of 25 leaves it off the target for part of the fight.
     - Arms' Stance Dance stays in Battle Stance like the plain Arms rotation. It swaps to Berserker Stance only for
-      Whirlwind on two or more targets at 25 to 40 rage and for Recklessness, then back. On one target any Whirlwind
-      dance loses DPS, so it plays the plain rotation there.
+      Recklessness and for Whirlwind on two or more targets, at 15 to 40 rage or, when no line above is ready, at any
+      rage. It swaps back for Overpower at 30 rage or less. On one target any Whirlwind dance loses DPS, so it plays the
+      plain rotation there.
     - A dance based in Berserker Stance loses Overpower and Mortal Strike to the rage every swap drops. Spearing
       Strike costs no rage and gives 15.
     - `Delay Check` reads Whirlwind's cooldown only on two or more targets. On one, Whirlwind never goes, its cooldown
