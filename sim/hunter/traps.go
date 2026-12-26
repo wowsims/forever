@@ -50,12 +50,9 @@ func (hunter *Hunter) trapConfig(rank *spelldata.Spell, trigger *core.Spell) cor
 		hunter.UpdatePosition(sim, false)
 		trigger.LayArea()
 		// Those the trap can spring on, the target first.
-		var near []*core.Unit
-		for _, enemy := range append([]*core.Unit{target}, sim.Encounter.ActiveTargetUnits...) {
-			if hunter.DistanceTo(enemy) <= trapTriggerRadius+1e-6 && !slices.Contains(near, enemy) {
-				near = append(near, enemy)
-			}
-		}
+		near := slices.DeleteFunc(append([]*core.Unit{target}, sim.Encounter.ActiveTargetUnits...), func(enemy *core.Unit) bool {
+			return hunter.DistanceTo(enemy) > trapTriggerRadius+1e-6
+		})
 		if len(near) == 0 {
 			return
 		}
