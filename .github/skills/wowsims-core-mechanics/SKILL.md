@@ -363,9 +363,9 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
     - A unit that attacks in melee alone reaches 5 yd. A hunter reaches Auto Shot's range, and an enemy that keeps a
       distance between melee range and Auto Shot's minimum is out of reach. A caster reaches the longest range among the
       damaging spells its rotation casts (`rangedReach`).
-    - Once any enemy has a distance, the APL's Number of Targets counts the player's target, the enemies at the player's
-      own distance and those up to 5 yd from the player. Without distances every active enemy counts. In both cases an
-      add walking in counts from its arrival, or while the player's target walks in with it.
+    - Once any enemy has a distance, the APL's Number of Targets counts the enemies up to 8 yd from the player's target or
+      from the player. Without distances every active enemy counts. In both cases an add walking in counts from its
+      arrival, or while the player's target walks in with it.
     - Switch a unit's target through `SetCurrentTarget`. It starts or stops the auto attacks when the switch brings them
       into or out of range. An assignment to `CurrentTarget` leaves them running out of range.
     - Which enemies an area or chain hit reaches is in §How many targets.

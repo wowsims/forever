@@ -2177,9 +2177,8 @@ func TestCastSpellWithoutSpellID(t *testing.T) {
 	}
 }
 
-// The player's target, enemies at the player's own distance and those in melee range count, and all do while none has a
-// distance of its own.
-func TestNumberOfTargetsCountsTheEnemiesNearThePlayer(t *testing.T) {
+// The enemies within 8 yd of the player's target or of the player count, and all do while none has a distance of its own.
+func TestNumberOfTargetsCountsTheEnemiesNearTheTargetOrThePlayer(t *testing.T) {
 	for _, tc := range []struct {
 		standsAt []float64
 		player   float64
@@ -2187,9 +2186,10 @@ func TestNumberOfTargetsCountsTheEnemiesNearThePlayer(t *testing.T) {
 		want     int32
 	}{
 		{[]float64{0, 0, 0}, 20, 0, 3},
-		{[]float64{0, 5, 6, 30}, 0, 0, 2},
-		{[]float64{0, 5, 6, 30}, 30, 0, 3},
-		{[]float64{30, 40}, 0, 1, 1},
+		{[]float64{0, 18, 18, 18, 18, 18, 18, 30}, 20, 0, 7},
+		{[]float64{0, 0, 0, 30, 30, 30}, 5, 0, 3},
+		{[]float64{0, 8, 9, 30}, 0, 0, 2},
+		{[]float64{0, 5, 30, 38, 39}, 20, 2, 3},
 	} {
 		sim, fw, targets := hitAreaSim(tc.standsAt, nil)
 		fw.DistanceFromTarget = tc.player
