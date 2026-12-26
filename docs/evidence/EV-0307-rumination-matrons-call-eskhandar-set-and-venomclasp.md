@@ -14,7 +14,7 @@
   player ran is not recorded. The 16 December class tuning (push 115073) falls inside the window
 - Date: 2026-12-09 to 2026-12-16. Matron's Call's rate: 2026-12-15 01:27 to 2026-12-24 04:11 UTC. Its whelp and
   Venomclasp Gauntlets: 2026-12-15 18:51 to 2026-12-16 04:52 UTC
-- Pull request: #1641, #1822 for Matron's Call's rate, #1823 for Holy Shock and the helpful spells, and #PRNUM for
+- Pull request: #1641, #1822 for Matron's Call's rate, #1823 for Holy Shock and the helpful spells, and #1826 for
   Nature's Swiftness and Inner Focus
 
 The scripts are in `requests/forever-raid-ppm-rounds-1216` in the log parser's folder, and those of Matron's Call's rate
