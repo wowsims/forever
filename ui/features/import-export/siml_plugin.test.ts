@@ -101,6 +101,15 @@ describe('the transform', () => {
 		expect((await transform('export default "siml 1"', path.join(TESTDATA, 'rotation.apl.siml?raw'))).result).toBeNull();
 	});
 
+	it("keeps its modules out of Vitest's disk cache, which knows a module by its own text alone", () => {
+		type CacheKey = (module: { id: string }) => unknown;
+		const keys: CacheKey[] = [];
+		const configure = simlPlugin().configureVitest as unknown as (context: { defineCacheKeyGenerator: (key: CacheKey) => void }) => void;
+		configure({ defineCacheKeyGenerator: key => keys.push(key) });
+		expect(keys.map(key => key({ id: path.join(TESTDATA, 'build.siml') }))).toEqual([false]);
+		expect(keys.map(key => key({ id: path.join(TESTDATA, 'build.siml?raw') }))).toEqual([undefined]);
+	});
+
 	const undefinedGroup = 'siml 1\nspec hunter\n\npriority:\n  group "Nowhere"\n';
 	const rawRef = 'siml 1\nspec hunter\n\npriority:\n  cast `{"spellId":2643}`\n';
 
