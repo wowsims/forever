@@ -366,7 +366,11 @@ func (target *Target) Enable(sim *Simulation) {
 		sim.Encounter.addActiveTarget(target)
 		sim.Encounter.returnStrandedRaid(sim)
 		if sim.Encounter.spread {
-			target.turned(sim) // For who stayed on it while it was away.
+			for _, unit := range sim.Raid.AllUnits {
+				if unit.CurrentTarget == &target.Unit { // One who stayed on it while it was away.
+					unit.startChase(sim)
+				}
+			}
 		}
 	}
 }
