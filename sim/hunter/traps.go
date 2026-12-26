@@ -38,9 +38,9 @@ func (hunter *Hunter) registerTraps() {
 	})
 }
 
-// The placement spell. The trap lies at the hunter's distance from the target when placed, so moving
-// away afterwards does not stop it. It springs on the target or, with that one out of its reach, still walking in or down,
-// on the first enemy within it. An add walking in springs it on arrival, and with no enemy there it never springs.
+// The placement spell. The trap lies where the hunter placed it, so moving away afterwards does not stop it. It springs
+// only on an enemy within its radius at the placement: the target if it is up and in place, else the first other one that
+// is. An add walking in springs it on arrival.
 func (hunter *Hunter) trapConfig(rank *spelldata.Spell, trigger *core.Spell) core.SpellConfig {
 	config := spelldata.SpellConfig(&hunter.Unit, rank, spelldata.Flags(core.SpellFlagAPL))
 	config.ProcMask = core.ProcMaskEmpty

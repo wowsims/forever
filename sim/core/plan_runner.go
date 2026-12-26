@@ -663,8 +663,7 @@ func (wave *planWave) arrive(sim *Simulation, target *Target) {
 }
 
 // Runs the handler each time the encounter's plan brings an enemy in: an add at its spawn or as its walk-in ends, and a
-// target as its downtimes end, with the debuffs a downtime kept still on it. An area that puts something on the enemies
-// inside it takes in the late ones here, while one that ticks by itself finds them at its next tick.
+// target as its downtimes end, with the debuffs a downtime kept still on it.
 func (encounter *Encounter) OnEnemyArrival(handler func(sim *Simulation, enemy *Unit)) {
 	if plan := encounter.plan; plan != nil {
 		plan.arrivalHandlers = append(plan.arrivalHandlers, handler)

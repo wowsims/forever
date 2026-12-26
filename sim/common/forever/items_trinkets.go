@@ -432,9 +432,9 @@ func init() {
 	// Use: Creates a cloud of poison around the caster. Enemies inside the cloud suffer 140 Nature damage
 	// every 2 sec. Deals 2 times as much damage to Trolls. Lasts for 20 sec.
 	//
-	// The cloud stays where it was made and puts 1300240 on every enemy inside it, and on one an encounter plan brings in
-	// later from that moment to the cloud's end. No tick at the cloud's end, hit roll and tick crits in EV-0191. 1300240
-	// states no defense type. The spell keeps the magic defense type its school gives for the spell mods that filter on it.
+	// Ground, hit roll, tick crits and no tick at the cloud's end in EV-0191. An enemy an encounter plan brings in later
+	// carries 1300240 from that moment to the cloud's end. 1300240 states no defense type. The sim's spell has the magic one
+	// its school gives, for the spell mods that filter on it.
 	// TODO: An add of Umbrinoth's fight takes no 1300240 from a cloud made before it came.
 	core.NewItemEffect(10455, func(agent core.Agent) {
 		character := agent.GetCharacter()
