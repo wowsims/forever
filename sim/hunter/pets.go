@@ -359,8 +359,9 @@ func (hp *HunterPet) registerAbility(rank *spelldata.Spell) {
 	hp.abilities = append(hp.abilities, spell)
 }
 
-// How near the pet's target the other enemies stand for an ability that reaches several and states no area, such as Pinch.
-// TODO: In-game testing required. No radius in game files, so it is a melee chain's jump.
+// How near the pet's target a second enemy stands for the autocast of an ability that states several targets and no area,
+// such as Pinch (EV-0187). Its hit strikes one enemy (EV-0342).
+// TODO: In-game testing required. No radius in game files, so it is a melee chain's reach.
 const petAreaYards = 5
 
 func (hp *HunterPet) spellConfig(rank *spelldata.Spell, opts ...spelldata.SpellOpt) core.SpellConfig {
