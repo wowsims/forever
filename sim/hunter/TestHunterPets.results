@@ -3416,9 +3416,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Gorilla-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 1853.52291
-  tps: 1648.05954
-  dtps: 4.87832
+  dps: 1865.27897
+  tps: 1645.57471
+  dtps: 5.4763
  }
 }
 dps_results: {
@@ -3439,8 +3439,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Gorilla-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 519.11186
-  tps: 399.82009
+  dps: 530.62722
+  tps: 399.02237
  }
 }
 dps_results: {
