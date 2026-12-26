@@ -24,8 +24,8 @@ The game files give a chain its number of targets and no jump distance.
 4. For a chain, compare each jump with the nearest enemy left out while the chain had a target left. For an area, compare
    the struck enemies with those left out while a target was left.
 5. Fit the edge as the distance where the struck share falls to half. Bootstrap the interval over reports.
-6. Take the hitboxes off. Whirlwind and Thunder Clap state 8 yd and end at 10.1 yd, so a player and a small creature add
-   about 2 yd.
+6. Take the reach from the farthest jump or hit, not from the edge, and take the hitboxes off it. Whirlwind and Thunder
+   Clap state 8 yd and end at 10.1 yd, so a player and a small creature add about 2 yd.
 
 ## Reach
 
@@ -45,6 +45,9 @@ One farther hit each is left out of the last column but one: Chain Lightning 15.
 - **The three chains share one distance.** Between two Blackthorne Rangers, Chain Lightning struck up to 14.4 yd and left
   out from 14.9 yd. Buriza-Do Spike struck up to 14.6 yd and left out from 15.0 yd. Multi-Shot struck up to 14.6 yd,
   once at 15.1 yd, and left out from 14.5 yd.
+- **The farthest jumps give 12.5 yd, the edges less.** Less 2 yd, the farthest jumps of the three give 12.4 to 12.6 yd.
+  Their edges give 10.4 yd for Chain Lightning, 11.7 yd for Multi-Shot and 12.9 yd for Buriza-Do Spike. A near enemy left
+  out for any other reason pulls an edge in, and it cannot lengthen a jump that landed.
 - **12.5 yd rests on the hitboxes.** Two small creatures add about 2 yd. 5, 7.5, 8 and 15 yd do not fit. 10 yd would need
   about 2 yd for each creature, where the cloud of EV-0191 shows about 1.
 - **The druid's Swipe** fits 8 yd if a bear's hitbox is about 1 yd larger than a player's.
