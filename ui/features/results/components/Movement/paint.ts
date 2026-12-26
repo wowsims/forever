@@ -1,6 +1,6 @@
 import { MAX_MELEE_RANGE, MIN_RANGED_RANGE } from '@sim/proto/sim_tables_auto_gen';
 
-import { type FieldTarget, type LaneSpan, type MovementRun, pathOf } from '../../model/movement/movement';
+import { type Field, type LaneSpan, type MovementRun, pathsOf } from '../../model/movement/movement';
 
 export interface Palette {
 	target: string;
@@ -52,15 +52,12 @@ export function readPalette(canvas: HTMLCanvasElement): Palette {
 
 export interface FieldScene {
 	run: MovementRun;
-	/** Yards from the target of each of the run's tracks, in the same order. */
-	yards: ReadonlyArray<number>;
+	field: Field;
 	/** The label beside each track's circle, in the same order. */
 	unitLabels: ReadonlyArray<string>;
 	targetLabel: string;
 	/** The target in the middle is walking in or down. */
 	targetFaded: boolean;
-	/** The other targets in the fight. */
-	targets: ReadonlyArray<FieldTarget>;
 	meleeLabel: string;
 	rangedLabel: string;
 	/** The player's casts under way, each filling up under its circle: the share of the cast done, and its label. */
@@ -72,17 +69,7 @@ export interface FieldScene {
 // The rings worth drawing: melee range, and the ranged minimum only for a weapon that cannot fire inside it.
 const breakpoints = (run: MovementRun): Array<number> => (run.deadZone ? [MAX_MELEE_RANGE, MIN_RANGED_RANGE] : [MAX_MELEE_RANGE]);
 
-// The player points straight up and the pets fan out to either side of it, a fifth of a half turn apart.
-const bearing = (index: number): number => -Math.PI / 2 + (index % 2 === 1 ? 1 : -1) * Math.ceil(index / 2) * (Math.PI / 5);
-
-// The other targets spread evenly in lane order around the target in the middle, but for the sixth of a turn above
-// it that the player points into.
-const targetBearing = (lane: number, lanes: number): number => Math.PI / 2 + (lanes > 1 ? lane / (lanes - 1) - 0.5 : 0) * ((5 * Math.PI) / 3);
-
-// From the player to a target drawn at its yards from it: to the right, spread in lane order over a twelfth of a turn down.
-const sideBearing = (lane: number, lanes: number): number => (lane / Math.max(1, lanes - 1)) * (Math.PI / 6);
-
-/** The target in the middle, the melee breakpoint and any ranged one as rings around it, and each unit at its distance on its own bearing. */
+/** The target in the middle, the melee breakpoint and any ranged one as rings around it, and everyone else where the field has them. */
 export function paintField(ctx: CanvasRenderingContext2D, width: number, height: number, palette: Palette, scene: FieldScene) {
 	const { em } = palette;
 	const cx = width / 2;
@@ -129,12 +116,10 @@ export function paintField(ctx: CanvasRenderingContext2D, width: number, height:
 
 	ctx.save();
 	ctx.fillStyle = palette.target;
-	for (const target of scene.targets) {
-		const angle = (target.fromPlayer ? sideBearing : targetBearing)(target.lane, scene.run.lanes.length);
-		const originY = target.fromPlayer ? cy - scene.yards[0] * scale : cy;
+	for (const target of scene.field.targets) {
 		ctx.globalAlpha = target.state === 'up' ? 1 : palette.fadedAlpha;
 		ctx.beginPath();
-		ctx.arc(cx + Math.cos(angle) * target.yards * scale, originY + Math.sin(angle) * target.yards * scale, 0.35 * em, 0, 2 * Math.PI);
+		ctx.arc(cx + target.x * scale, cy + target.y * scale, 0.35 * em, 0, 2 * Math.PI);
 		ctx.fill();
 	}
 	ctx.globalAlpha = scene.targetFaded ? palette.fadedAlpha : 1;
@@ -154,10 +139,8 @@ export function paintField(ctx: CanvasRenderingContext2D, width: number, height:
 	ctx.fillText(scene.targetLabel, cx, cy + 1.2 * em);
 
 	scene.run.tracks.forEach((track, index) => {
-		const angle = bearing(index);
-		const distance = scene.yards[index] * scale;
-		const x = cx + Math.cos(angle) * distance;
-		const y = cy + Math.sin(angle) * distance;
+		const x = cx + scene.field.units[index].x * scale;
+		const y = cy + scene.field.units[index].y * scale;
 		const dot = (track.isPet ? 0.45 : 0.6) * em;
 
 		ctx.save();
@@ -175,9 +158,16 @@ export function paintField(ctx: CanvasRenderingContext2D, width: number, height:
 		ctx.fill();
 
 		ctx.fillStyle = palette.text;
-		ctx.textAlign = 'left';
+		const beside = dot + em / 3;
+		// Enemies a distance away stand to the player's right and the pets often beside it, which would cover a label there.
+		const [align, left, top]: [CanvasTextAlign, number, number] = !scene.run.spots
+			? ['left', x + beside, y]
+			: track.isPet
+				? ['right', x - beside, y]
+				: ['center', x, y - beside - em / 2];
+		ctx.textAlign = align;
 		ctx.textBaseline = 'middle';
-		ctx.fillText(scene.unitLabels[index], x + dot + em / 3, y);
+		ctx.fillText(scene.unitLabels[index], left, top);
 
 		if (index === 0) paintPlayerCasts(ctx, palette, scene, x, y, dot);
 	});
@@ -270,13 +260,14 @@ export function paintStrip(ctx: CanvasRenderingContext2D, width: number, height:
 	ctx.restore();
 
 	// The pets first, so the player's line stays on top.
+	const paths = pathsOf(run);
 	[...run.tracks].reverse().forEach(track => {
 		ctx.save();
 		ctx.strokeStyle = track.isPet ? palette.pet : palette.player;
 		if (track.isPet) ctx.globalAlpha = palette.petPathAlpha;
 		ctx.lineWidth = (track.isPet ? 1 : 1.5) * (em / 10);
 		ctx.beginPath();
-		pathOf(track, run.start, run.end).forEach((point, index) => {
+		paths[run.tracks.indexOf(track)].forEach((point, index) => {
 			if (index === 0) ctx.moveTo(x(point.time), y(point.yards));
 			else ctx.lineTo(x(point.time), y(point.yards));
 		});

@@ -16,7 +16,7 @@ import {
 	castsGoneOff,
 	castsUnderWay,
 	centerLaneAt,
-	fieldTargetsAt,
+	fieldAt,
 	laneSpanAt,
 	type MovementRun,
 	playerTargetAt,
@@ -85,7 +85,7 @@ const MovementPlayback = ({ run, targetName, active }: MovementPlaybackProps) =>
 	const yards = useMemo(() => yardsAt(run, time, center), [run, time, center]);
 	const zone = rangeZone(yards[0], run.deadZone);
 	const centerFaded = center !== undefined && laneSpanAt(center, time)?.state !== 'up';
-	const fieldTargets = useMemo(() => fieldTargetsAt(run, time, center), [run, time, center]);
+	const field = useMemo(() => fieldAt(run, time, center), [run, time, center]);
 	const playerTarget = playerTargetAt(run, time);
 	const playerTargetName = run.lanes.find(lane => lane.index === playerTarget)?.name;
 
@@ -129,19 +129,18 @@ const MovementPlayback = ({ run, targetName, active }: MovementPlaybackProps) =>
 		(ctx, width, height) =>
 			paintField(ctx, width, height, (palette.current ??= readPalette(ctx.canvas)), {
 				run,
-				yards,
+				field,
 				unitLabels: run.tracks.map((track, index) =>
 					t(index === 0 && moving ? 'unit_moving' : 'unit', { name: track.name, yards: yards[index].toFixed(1) }),
 				),
 				targetLabel: center?.name ?? targetName,
 				targetFaded: centerFaded,
-				targets: fieldTargets,
 				meleeLabel: t('rings.melee', { yards: formatToNumber(MAX_MELEE_RANGE, { maximumFractionDigits: 1 }) }),
 				rangedLabel: t('rings.ranged', { yards: formatToNumber(MIN_RANGED_RANGE, { maximumFractionDigits: 1 }) }),
 				casting,
 				goneOff,
 			}),
-		[run, yards, moving, center, centerFaded, fieldTargets, targetName, casting, goneOff],
+		[run, field, yards, moving, center, centerFaded, targetName, casting, goneOff],
 	);
 	// The strip changes only with the run. The time is a line drawn over it.
 	const stripPaint = useCallback<CanvasPaint>(
@@ -260,7 +259,6 @@ const movementOf = ({ result, filter }: SimResultData): { run: MovementRun; targ
 				index: target.index,
 				name: target.planAddName ?? target.targetName ?? target.name,
 				upAtStart: target.planAddName === null && !config?.disabledAtStart,
-				standsAt: Math.max(0, config?.standsAt ?? 0),
 				logs: target.logs,
 			};
 		}),

@@ -311,12 +311,13 @@ function buildStatChangeLog(log: PendingLog, match: RegExpExecArray): StatChange
 	return out;
 }
 
-function buildMovementLog(log: PendingLog, fromYards: number, toYards: number, duration: number): MovementLog {
+function buildMovementLog(log: PendingLog, fromYards: number, toYards: number, duration: number, spots: MovementLog['spots']): MovementLog {
 	const out = log as Mutable<MovementLog>;
 	out.kind = 'movement';
 	out.fromYards = fromYards;
 	out.toYards = toYards;
 	out.duration = duration;
+	out.spots = spots;
 	return out;
 }
 
@@ -433,13 +434,17 @@ const LOG_MATCHERS: Array<LogMatcher> = [
 	},
 	{
 		guard: ['] Walking from '],
-		regex: /] Walking from (-?\d+\.?\d*) to (-?\d+\.?\d*) yards over (\d+\.?\d*)s/,
-		build: (log, match) => buildMovementLog(log, parseFloat(match[1]), parseFloat(match[2]), parseFloat(match[3])),
+		regex: /] Walking from (-?\d+\.?\d*) to (-?\d+\.?\d*) yards over (\d+\.?\d*)s(?:, \((-?\d+\.?\d*), (-?\d+\.?\d*)\) to \((-?\d+\.?\d*), (-?\d+\.?\d*)\))?/,
+		build: (log, match) => {
+			const [fromYards, toYards, duration, fromX, fromY, toX, toY] = match.slice(1).map(parseFloat);
+			const spots = match[4] === undefined ? null : { from: { x: fromX, y: fromY }, to: { x: toX, y: toY } };
+			return buildMovementLog(log, fromYards, toYards, duration, spots);
+		},
 	},
 	{
 		guard: ['] Stopped walking at '],
 		regex: /] Stopped walking at (-?\d+\.?\d*) yards/,
-		build: (log, match) => buildMovementLog(log, parseFloat(match[1]), parseFloat(match[1]), 0),
+		build: (log, match) => buildMovementLog(log, parseFloat(match[1]), parseFloat(match[1]), 0, null),
 	},
 ];
 

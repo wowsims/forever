@@ -6,7 +6,8 @@ import type { LaneSpan, Leg, MovementRun, TargetLane } from '../../model/movemen
 import { MovementView } from './Movement';
 
 // A melee weave, walked at 7 yd per second. The cat runs in at the pull and stays in melee range.
-const walk = (start: number, from: number, to: number): Leg => ({ start, end: start + Math.abs(to - from) / 7, from, to });
+const onX = (x: number) => ({ x, y: 0 });
+const walk = (start: number, from: number, to: number): Leg => ({ start, end: start + Math.abs(to - from) / 7, from: onX(from), to: onX(to) });
 
 const weaveLegs: Array<Leg> = [walk(-19, 12, 25), walk(-2, 25, 12)];
 for (let at = 2; at < 56; at += 6) weaveLegs.push(walk(at, 12, 4), walk(at + 2.5, 4, 12));
@@ -14,15 +15,16 @@ for (let at = 2; at < 56; at += 6) weaveLegs.push(walk(at, 12, 4), walk(at + 2.5
 const weave: MovementRun = {
 	start: -19,
 	end: 60,
+	spots: false,
 	reach: 25,
 	deadZone: true,
 	casts: [],
 	tracks: [
-		{ name: 'Player', isPet: false, startYards: 12, legs: weaveLegs },
-		{ name: 'Cat', isPet: true, startYards: 12, legs: [walk(0, 12, 4)] },
+		{ name: 'Player', isPet: false, startSpot: onX(12), legs: weaveLegs },
+		{ name: 'Cat', isPet: true, startSpot: onX(12), legs: [walk(0, 12, 4)] },
 	],
 	walks: weaveLegs.map(leg => ({ start: leg.start, end: leg.end })),
-	lanes: [{ index: 0, name: 'Target 1', standsAt: 0, spans: [{ start: -19, end: 60, state: 'up', walkIn: 0 }] }],
+	lanes: [{ index: 0, name: 'Target 1', startSpot: onX(0), legs: [], spans: [{ start: -19, end: 60, state: 'up', walkIn: 0 }] }],
 	playerTargets: [{ start: 0, end: 60, index: 0 }],
 };
 
@@ -33,19 +35,21 @@ const span = (start: number, end: number, state: LaneSpan['state'], walkIn = 0):
 const whelp = (number: number, diesAt: number): TargetLane => ({
 	index: number,
 	name: `Whelps · Onyxian Whelp ${number}`,
-	standsAt: 0,
+	startSpot: onX(0),
+	legs: [],
 	spans: [span(22, 29, 'walking_in', 7), span(29, diesAt, 'up')],
 });
 const airPhase: MovementRun = {
 	start: 0,
 	end: 60,
+	spots: false,
 	reach: 11.67,
 	deadZone: false,
 	casts: [],
-	tracks: [{ name: 'Player', isPet: false, startYards: 4, legs: [{ start: 35, end: 38, from: 4, to: 4 }] }],
+	tracks: [{ name: 'Player', isPet: false, startSpot: onX(4), legs: [{ start: 35, end: 38, from: onX(4), to: onX(4) }] }],
 	walks: [{ start: 35, end: 38 }],
 	lanes: [
-		{ index: 0, name: 'Onyxia', standsAt: 0, spans: [span(0, 20, 'up'), span(20, 50, 'down'), span(50, 60, 'up')] },
+		{ index: 0, name: 'Onyxia', startSpot: onX(0), legs: [], spans: [span(0, 20, 'up'), span(20, 50, 'down'), span(50, 60, 'up')] },
 		whelp(1, 36),
 		whelp(2, 42),
 		whelp(3, 47),
@@ -94,3 +98,37 @@ export const Casting: Story = {
 
 // Opens at 26 s, with the whelps walking in around Onyxia, who is down.
 export const Adds: Story = { args: { run: { ...airPhase, start: 26 }, targetName: 'Onyxia' } };
+
+// Everyone where they stand: the boss has run 20 yards off, the caster stands still, and three archers spawned 30 yards
+// to the caster's side, two of them on one spot. The view opens as the first archer has walked half way to the caster.
+const at = (x: number, y: number) => ({ x, y });
+const archer = (number: number, legs: Array<Leg>, y = 30): TargetLane => ({
+	index: number,
+	name: `Archers · Archer ${number}`,
+	startSpot: at(12, y),
+	legs,
+	spans: [span(15, 60, 'up')],
+});
+const apart: MovementRun = {
+	start: 21.5,
+	end: 60,
+	spots: true,
+	reach: 40,
+	deadZone: false,
+	casts: [],
+	tracks: [
+		{ name: 'Player', isPet: false, startSpot: onX(12), legs: [] },
+		{ name: 'Cat', isPet: true, startSpot: onX(-12), legs: [] },
+	],
+	walks: [],
+	lanes: [
+		{ index: 0, name: 'Boss', startSpot: onX(0), legs: [{ start: 5, end: 7, from: onX(0), to: onX(-16) }], spans: [span(0, 60, 'up')] },
+		archer(1, [{ start: 20, end: 23, from: at(12, 30), to: at(12, 6) }]),
+		archer(2, []),
+		archer(3, []),
+		archer(4, [], 20),
+	],
+	playerTargets: [{ start: 0, end: 60, index: 0 }],
+};
+
+export const EnemiesApart: Story = { args: { run: apart, targetName: 'Boss' } };

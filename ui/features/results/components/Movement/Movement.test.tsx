@@ -138,6 +138,25 @@ describe('Movement', () => {
 		expect(screen.getByText('Attacking Whelps · Onyxian Whelp')).toBeTruthy();
 	});
 
+	it('reads the distance to an enemy that walks away from a player who stands still', async () => {
+		state.result = await runOf(`
+			[0.00] [p (#1)] Stands at (4.00, 0.00)
+			[0.00] [Target 1] Stands at (0.00, 0.00)
+			[5.00] [Target 1] Walking from 4.00 to 20.00 yards over 2.000s, (0.00, 0.00) to (-16.00, 0.00)
+			[7.00] [Target 1] Stands at (-16.00, 0.00)
+		`);
+		const { container } = render(<Movement active />);
+		fireEvent.change(slider(), { target: { value: '4' } });
+		expect(screen.getByText('p: 4.00 yd')).toBeTruthy();
+		expect(zone(container)?.textContent).toBe('In melee range');
+		fireEvent.change(slider(), { target: { value: '6' } });
+		expect(screen.getByText('p: 12.00 yd')).toBeTruthy();
+		fireEvent.change(slider(), { target: { value: '9' } });
+		expect(screen.getByText('p: 20.00 yd')).toBeTruthy();
+		expect(zone(container)?.textContent).toBe('At range');
+		expect(screen.queryByText('Moving')).toBeNull();
+	});
+
 	it('shows a fight whose targets come and go even when no unit walked', async () => {
 		state.result = await runOf('[5.00] [Target 1] Downtime starts (debuffs cleared: true).');
 		render(<Movement active />);

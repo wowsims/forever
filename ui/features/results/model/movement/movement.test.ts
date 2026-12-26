@@ -9,10 +9,10 @@ import {
 	castsGoneOff,
 	castsUnderWay,
 	centerLaneAt,
-	fieldTargetsAt,
+	fieldAt,
 	type MovementRun,
 	type MovementTrack,
-	pathOf,
+	pathsOf,
 	playerTargetAt,
 	positionAt,
 	rangeZone,
@@ -22,11 +22,11 @@ import {
 
 // Lines as sim/core/movement.go prints them, for the player `p` and its pets, and as the plan prints them for each
 // target. Each name is a target, Target 1 first: one that starts with `+` is an add of the plan, and one that starts
-// with `-` an encounter target that starts disabled. One that ends in `@30` stands 30 yards from the player.
+// with `-` an encounter target that starts disabled.
 const runOf = async (text: string, playerStartYards = 20, duration = 30, targetNames: Array<string> = []): Promise<MovementRun | null> => {
 	const logs = await parseAll(RaidSimResult.create({ logs: text.trim().replace(/^\s+/gm, '') }));
 	const petNames = [...new Set(logs.filter(log => log.source?.isPet).map(log => log.source!.name))];
-	const playerLogs = logs.filter(log => log.source && !log.source.isPet);
+	const playerLogs = logs.filter(log => log.source && !log.source.isPet && !log.source.isTarget);
 	const player = {
 		name: 'p',
 		logs: playerLogs,
@@ -37,11 +37,13 @@ const runOf = async (text: string, playerStartYards = 20, duration = 30, targetN
 		index,
 		name,
 		upAtStart: !/^[+-]/.test(name),
-		standsAt: Number(/@(\d+)$/.exec(name)?.[1] ?? 0),
 		logs: logs.filter(log => log.source?.isTarget && log.source.index === index),
 	}));
 	return buildMovementRun({ player, playerStartYards, logs, duration, deadZone: true, targets });
 };
+
+// The yards from its target of a unit whose log states no spots, which lie on X.
+const yardsOf = (track: MovementTrack, time: number): number => positionAt(track, time).x;
 
 const trackOf = async (text: string): Promise<MovementTrack> => (await runOf(text))!.tracks[0];
 
@@ -51,16 +53,16 @@ describe('buildMovementRun', () => {
 			[-19.00] [p (#1)] Walking from 12.00 to 25.00 yards over 2.000s
 			[-17.00] [p (#1)] Stopped walking at 25.00 yards
 		`);
-		expect(positionAt(track, -19)).toBe(12);
-		expect(positionAt(track, -18)).toBeCloseTo(18.5);
-		expect(positionAt(track, -17)).toBe(25);
-		expect(positionAt(track, 10)).toBe(25);
+		expect(yardsOf(track, -19)).toBe(12);
+		expect(yardsOf(track, -18)).toBeCloseTo(18.5);
+		expect(yardsOf(track, -17)).toBe(25);
+		expect(yardsOf(track, 10)).toBe(25);
 	});
 
 	it('stands a unit where its first walk sets off until that walk starts', async () => {
 		const track = await trackOf('[3.00] [p (#1)] Walking from 12.00 to 4.00 yards over 1.000s');
-		expect(positionAt(track, -5)).toBe(12);
-		expect(positionAt(track, 3)).toBe(12);
+		expect(yardsOf(track, -5)).toBe(12);
+		expect(yardsOf(track, 3)).toBe(12);
 	});
 
 	it('takes a replaced walk over from where the unit is when the new walk starts', async () => {
@@ -70,9 +72,9 @@ describe('buildMovementRun', () => {
 			[0.50] [p (#1)] Walking from 8.00 to 12.00 yards over 0.800s
 			[1.30] [p (#1)] Stopped walking at 12.00 yards
 		`);
-		expect(positionAt(track, 0.25)).toBeCloseTo(6);
-		expect(positionAt(track, 1)).toBeCloseTo(10.5);
-		expect(positionAt(track, 1.3)).toBe(12);
+		expect(yardsOf(track, 0.25)).toBeCloseTo(6);
+		expect(yardsOf(track, 1)).toBeCloseTo(10.5);
+		expect(yardsOf(track, 1.3)).toBe(12);
 	});
 
 	it('leaves a unit where an early stop catches it', async () => {
@@ -80,9 +82,9 @@ describe('buildMovementRun', () => {
 			[2.00] [p (#1)] Walking from 12.00 to 4.00 yards over 1.000s
 			[2.25] [p (#1)] Stopped walking at 10.00 yards
 		`);
-		expect(positionAt(track, 2.1)).toBeCloseTo(11.2);
-		expect(positionAt(track, 2.25)).toBe(10);
-		expect(positionAt(track, 2.9)).toBe(10);
+		expect(yardsOf(track, 2.1)).toBeCloseTo(11.2);
+		expect(yardsOf(track, 2.25)).toBe(10);
+		expect(yardsOf(track, 2.9)).toBe(10);
 	});
 
 	it('keeps a unit on the spot through a timed walk in place', async () => {
@@ -90,7 +92,7 @@ describe('buildMovementRun', () => {
 			[5.00] [p (#1)] Walking from 10.00 to 10.00 yards over 2.000s
 			[7.00] [p (#1)] Stopped walking at 10.00 yards
 		`);
-		expect(positionAt(track, 6)).toBe(10);
+		expect(yardsOf(track, 6)).toBe(10);
 	});
 
 	it('starts the run at its first line and ends it with the fight', async () => {
@@ -111,16 +113,16 @@ describe('buildMovementRun', () => {
 			['Cat', true],
 		]);
 		const [player, cat] = run.tracks;
-		expect(positionAt(player, 1)).toBe(25);
-		expect(positionAt(cat, -1)).toBe(12);
-		expect(positionAt(cat, 1)).toBe(4);
+		expect(yardsOf(player, 1)).toBe(25);
+		expect(yardsOf(cat, -1)).toBe(12);
+		expect(yardsOf(cat, 1)).toBe(4);
 	});
 
 	it('stands a player who never walks at its start distance while a pet walks', async () => {
 		const run = (await runOf('[0.00] [p (#1) - Cat] Walking from 25.00 to 4.00 yards over 3.000s', 25))!;
 		expect(run.tracks.map(track => track.name)).toEqual(['p', 'Cat']);
 		expect(run.tracks[0].legs).toEqual([]);
-		expect(positionAt(run.tracks[0], 10)).toBe(25);
+		expect(yardsOf(run.tracks[0], 10)).toBe(25);
 	});
 
 	it('has nothing to draw when no unit walked', async () => {
@@ -133,18 +135,38 @@ describe('buildMovementRun', () => {
 	});
 });
 
-describe('pathOf', () => {
+describe('pathsOf', () => {
 	it('runs flat while a unit stands and along each walk while it moves', async () => {
-		const track = await trackOf(`
+		const run = (await runOf(`
+			[-5.00] [p (#1)] Dynamic stat change: {"DodgeRating": 12.000,}
 			[2.00] [p (#1)] Walking from 12.00 to 4.00 yards over 1.000s
 			[2.25] [p (#1)] Stopped walking at 10.00 yards
-		`);
-		expect(pathOf(track, -5, 30)).toEqual([
-			{ time: -5, yards: 12 },
-			{ time: 2, yards: 12 },
-			{ time: 2.25, yards: 10 },
-			{ time: 30, yards: 10 },
+		`))!;
+		expect(pathsOf(run)).toEqual([
+			[
+				{ time: -5, yards: 12 },
+				{ time: 2, yards: 12 },
+				{ time: 2.25, yards: 10 },
+				{ time: 30, yards: 10 },
+			],
 		]);
+	});
+
+	it('follows the distance to a target that walks away and to the next one the player attacks', async () => {
+		const run = (await runOf(
+			`
+				[0.00] [p (#1)] Stands at (5.00, 0.00)
+				[0.00] [Target 2] Stands at (5.00, 30.00)
+				[5.00] [Target 1] Walking from 5.00 to 20.00 yards over 2.000s, (0.00, 0.00) to (-15.00, 0.00)
+				[5.00] [p (#1)] [Target 1] {OtherID: 3, Tag: 1} Hit for 10.000 damage (SpellSchool: 1). (Threat: 10.000)
+				[20.00] [p (#1)] [Target 2] {OtherID: 3, Tag: 1} Hit for 10.000 damage (SpellSchool: 1). (Threat: 10.000)
+			`,
+			5,
+			30,
+			['Boss', 'Guard'],
+		))!;
+		const yardsNear = (time: number) => pathsOf(run)[0].find(point => point.time >= time - 0.01)!.yards;
+		expect([1, 6, 10, 25].map(yardsNear)).toEqual([5, 12.5, 20, 30].map(yards => expect.closeTo(yards)));
 	});
 });
 
@@ -223,6 +245,9 @@ const TARGETS = ['Onyxia', '+Whelp 1', '+Whelp 2', '+Whelp 3', '-Guard'];
 const airPhaseOf = async (text = ''): Promise<MovementRun> => (await runOf(AIR_PHASE + text, 20, 30, TARGETS))!;
 
 describe('the target lanes', () => {
+	// The other targets at `time` with the first lane in the middle, at their yards from it.
+	const targetsOf = (run: MovementRun, time: number) =>
+		fieldAt(run, time, run.lanes[0]).targets.map(({ lane, state, x, y }) => ({ lane, state, yards: Math.hypot(x, y) }));
 	const spansOf = (run: MovementRun, name: string) => run.lanes.find(lane => lane.name === name)?.spans.map(span => [span.start, span.end, span.state]);
 
 	it('keeps a lane for each target in the fight at some point, in target order', async () => {
@@ -277,56 +302,13 @@ describe('the target lanes', () => {
 
 	it('draws an add walking in from the edge of the field to its spot, and one in reach at its spot', async () => {
 		const run = await airPhaseOf();
-		const at12 = fieldTargetsAt(run, 12, run.lanes[0]);
-		expect(at12.map(target => [target.lane, target.state, target.yards])).toEqual([
-			[1, 'walking_in', (run.reach + MAX_MELEE_RANGE) / 2],
-			[2, 'up', MAX_MELEE_RANGE],
+		expect(targetsOf(run, 12).map(target => [target.lane, target.state, target.yards])).toEqual([
+			[1, 'walking_in', expect.closeTo((run.reach + MAX_MELEE_RANGE) / 2)],
+			[2, 'up', expect.closeTo(MAX_MELEE_RANGE)],
 		]);
-		expect(fieldTargetsAt(run, 15.5, run.lanes[0]).map(target => target.lane)).toEqual([1]);
+		expect(targetsOf(run, 15.5).map(target => target.lane)).toEqual([1]);
 		// The second life's walk-in outlasts the fight, so it is still on its way at the end.
-		expect(fieldTargetsAt(run, 26, run.lanes[0]).map(target => target.yards)).toEqual([(run.reach + MAX_MELEE_RANGE) / 2]);
-	});
-
-	it('draws an encounter target with a distance of its own that far from the player, wherever the player walks', async () => {
-		const run = (await runOf('[10.00] [p (#1)] Walking from 5.00 to 20.00 yards over 2.000s', 5, 30, ['Boss @30', 'Guard']))!;
-		const [boss, guard] = run.lanes;
-		expect([boss.standsAt, guard.standsAt]).toEqual([30, 0]);
-		expect(yardsAt(run, 15, boss)).toEqual([30]);
-		expect(yardsAt(run, 15, guard)).toEqual([20]);
-	});
-
-	it('keeps a far add its distance from the player, and the player that far from it once it is in the middle', async () => {
-		const run = (await runOf(
-			`
-				[5.00] [Target 2] Encounter plan: spawns from wave Archers, walking in for 4.000s, standing at 30.00 yards.
-				[5.00] [Target 3] Encounter plan: spawns from wave Archers, walking in for 0.000s, standing at 30.00 yards.
-				[9.00] [Target 2] Encounter plan: in place after walking in.
-				[10.00] [p (#1)] Walking from 20.00 to 4.00 yards over 2.000s
-			`,
-			20,
-			30,
-			['Boss', '+Archer 1', '+Archer 2'],
-		))!;
-		const [boss, archer] = run.lanes;
-		expect(spansOf(run, '+Archer 1')).toEqual([
-			[5, 9, 'walking_in'],
-			[9, 30, 'up'],
-		]);
-		// Half way in from the edge, which lies past its spot, whichever target is in the middle.
-		for (const center of [boss, run.lanes[2]]) {
-			const spot = fieldTargetsAt(run, 15, center).find(target => target.lane === 1)!.yards;
-			const halfWay = fieldTargetsAt(run, 7, center).find(target => target.lane === 1)!.yards;
-			expect(halfWay).toBe((run.reach + spot) / 2);
-			expect(halfWay).toBeGreaterThan(spot);
-		}
-		expect(fieldTargetsAt(run, 15, boss).map(target => target.yards)).toEqual([30, 30]);
-		expect(yardsAt(run, 15, boss)).toEqual([4]);
-		// With an archer in the middle the boss stays at the player, and the other archer stands beside the first.
-		expect(fieldTargetsAt(run, 15, archer).map(({ yards, fromPlayer }) => [yards, fromPlayer])).toEqual([
-			[4, true],
-			[MAX_MELEE_RANGE, false],
-		]);
-		expect(yardsAt(run, 15, archer)).toEqual([30]);
+		expect(targetsOf(run, 26).map(target => target.yards)).toEqual([expect.closeTo((run.reach + MAX_MELEE_RANGE) / 2)]);
 	});
 
 	it("brings an encounter's own add in on its spawn and out on its death, each time", async () => {
@@ -349,6 +331,96 @@ describe('the target lanes', () => {
 	it('has something to draw with no walk when a target comes, goes or goes down', async () => {
 		expect(await runOf('[5.00] [Target 1] Downtime starts (debuffs cleared: false).', 20, 30, ['Boss'])).not.toBeNull();
 		expect(await runOf('[30.00] [Target 1] Died (kill credited: true)', 20, 30, ['Boss'])).toBeNull();
+	});
+});
+
+// Fights whose enemies stand apart or walk: each unit's lines state its spots.
+describe('a fight that states its spots', () => {
+	const near = (x: number, y: number) => ({ x: expect.closeTo(x), y: expect.closeTo(y) });
+	const spotsOf = (run: MovementRun, time: number, center = run.lanes[0]) => {
+		const { units, targets } = fieldAt(run, time, center);
+		return { units, targets: targets.map(({ x, y }) => ({ x, y })) };
+	};
+
+	it('draws everyone where they stand, with the player straight up from the middle, and an enemy stays put as the player walks', async () => {
+		const run = (await runOf(
+			`
+				[0.00] [p (#1)] Stands at (5.00, 0.00)
+				[0.00] [p (#1) - Cat] Stands at (4.00, 0.00)
+				[0.00] [Target 1] Stands at (0.00, 0.00)
+				[0.00] [Target 2] Stands at (5.00, 30.00)
+				[10.00] [p (#1)] Walking from 5.00 to 20.00 yards over 2.143s, (5.00, 0.00) to (20.00, 0.00)
+				[12.14] [p (#1)] Stopped walking at 20.00 yards
+				[12.14] [p (#1)] Stands at (20.00, 0.00)
+			`,
+			5,
+			30,
+			['Boss', 'Guard'],
+		))!;
+		expect(spotsOf(run, 5)).toEqual({ units: [near(0, -5), near(0, -4)], targets: [near(30, -5)] });
+		expect(spotsOf(run, 20)).toEqual({ units: [near(0, -20), near(0, -4)], targets: [near(30, -5)] });
+		// The same spots seen from the guard, whom the boss stands behind on the player's left.
+		expect(spotsOf(run, 5, run.lanes[1])).toEqual({ units: [near(0, -30), near(-1, -30)], targets: [near(-5, -30)] });
+		expect(yardsAt(run, 20, run.lanes[1])[0]).toBeCloseTo(Math.hypot(15, 30));
+	});
+
+	it('walks an enemy along its way, the one in the middle included, and shows a fight where only an enemy walks', async () => {
+		const run = (await runOf(
+			`
+				[0.00] [p (#1)] Stands at (5.00, 0.00)
+				[5.00] [Target 1] Walking from 5.00 to 20.00 yards over 2.000s, (0.00, 0.00) to (-15.00, 0.00)
+				[7.00] [Target 1] Stands at (-15.00, 0.00)
+			`,
+			5,
+			30,
+			['Boss'],
+		))!;
+		expect([5, 6, 7, 20].map(time => yardsAt(run, time, run.lanes[0])[0])).toEqual([5, 12.5, 20, 20]);
+		expect(run.reach).toBeCloseTo(20);
+	});
+
+	it('leaves an enemy where a stop catches it, off the line of the player, and puts it where it stands on a new life', async () => {
+		const run = (await runOf(
+			`
+				[0.00] [Target 2] Stands at (5.00, 30.00)
+				[10.00] [Target 2] Walking from 30.00 to 5.00 yards over 3.125s, (5.00, 30.00) to (5.00, 5.00)
+				[11.00] [Target 2] Stopped walking at 22.00 yards
+				[20.00] [Target 2] Stands at (13.00, 12.00)
+			`,
+			5,
+			30,
+			['Boss', 'Guard'],
+		))!;
+		expect(positionAt(run.lanes[1], 15)).toEqual(near(5, 22));
+		expect(positionAt(run.lanes[1], 25)).toEqual({ x: 13, y: 12 });
+	});
+
+	it('fans enemies on one spot out around it, and draws one that stands alone on its own', async () => {
+		const adds = [2, 3, 4].map(target => `[5.00] [Target ${target}] Encounter plan: spawns from wave Archers, walking in for 0.000s.`);
+		const stands = [2, 3, 4].map(target => `[5.00] [Target ${target}] Stands at (5.00, ${target === 4 ? '20.00' : '30.00'})`);
+		const run = (await runOf(['[0.00] [p (#1)] Stands at (5.00, 0.00)', ...adds, ...stands].join('\n'), 5, 30, ['Boss', '+A', '+B', '+C']))!;
+		const [first, second, alone] = spotsOf(run, 6).targets;
+		expect(alone).toEqual(near(20, -5));
+		for (const { x, y } of [first, second]) expect(Math.hypot(x - 30, y + 5)).toBeCloseTo(MAX_MELEE_RANGE);
+		expect(Math.hypot(first.x - second.x, first.y - second.y)).toBeGreaterThan(1);
+	});
+
+	it('brings an add that walks in from the edge of the field to its spot', async () => {
+		const run = (await runOf(
+			`
+				[0.00] [p (#1)] Stands at (5.00, 0.00)
+				[5.00] [Target 2] Encounter plan: spawns from wave Archers, walking in for 4.000s.
+				[5.00] [Target 2] Stands at (0.00, 30.00)
+				[9.00] [Target 2] Encounter plan: in place after walking in.
+			`,
+			5,
+			30,
+			['Boss', '+Archer'],
+		))!;
+		expect(run.reach).toBeGreaterThan(30);
+		expect(spotsOf(run, 5).targets).toEqual([near(run.reach, 0)]);
+		expect(spotsOf(run, 7).targets).toEqual([near((run.reach + 30) / 2, 0)]);
+		expect(spotsOf(run, 9).targets).toEqual([near(30, 0)]);
 	});
 });
 
@@ -392,7 +464,7 @@ describe("the player's target", () => {
 		expect(centerLaneAt(run, 5)?.name).toBe('Onyxia');
 		expect(centerLaneAt(run, 12)?.name).toBe('+Whelp 2');
 		expect(centerLaneAt(run, 15.5)?.name).toBe('+Whelp 1');
-		expect(fieldTargetsAt(run, 12, centerLaneAt(run, 12)).map(target => target.lane)).toEqual([0, 1]);
+		expect(fieldAt(run, 12, centerLaneAt(run, 12)).targets.map(target => target.lane)).toEqual([0, 1]);
 	});
 });
 
@@ -409,7 +481,7 @@ describe("the player's walks", () => {
 			{ start: 2, end: 5 },
 			{ start: 8, end: 9.5 },
 		]);
-		expect(positionAt(run.tracks[0], 3)).toBe(20);
+		expect(yardsOf(run.tracks[0], 3)).toBe(20);
 		expect(walkingAt(run, 3)).toBe(true);
 		expect(walkingAt(run, 5)).toBe(false);
 		expect(walkingAt(run, 9)).toBe(true);

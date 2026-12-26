@@ -262,6 +262,12 @@ export interface StatChangeLog extends BaseLog {
 	readonly stats: string;
 }
 
+/** A place on the ground in yards, the first target's first place at 0, 0. */
+export interface Spot {
+	readonly x: number;
+	readonly y: number;
+}
+
 // A walk: the unit sets off from `fromYards` from its target and reaches `toYards` after `duration`
 // seconds, unless a later line for the unit lands first and takes over from where the unit is then. A
 // stop line reads as a walk of no duration from and to the yards the unit stopped at.
@@ -270,6 +276,8 @@ export interface MovementLog extends BaseLog {
 	readonly fromYards: number;
 	readonly toYards: number;
 	readonly duration: number;
+	/** Where the walk starts and ends on the ground, which a fight whose enemies stand apart states. */
+	readonly spots: { readonly from: Spot; readonly to: Spot } | null;
 }
 
 export type ParsedLog =

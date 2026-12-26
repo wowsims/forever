@@ -3510,7 +3510,7 @@
 				}
 			},
 			"movement": {
-				"note": "Shows the same single iteration as the timeline. Distances are to the player's target, and each unit has a bearing of its own so the circles stay apart. A target as far from the player as the player's target is drawn beside it, and any other to the player's side at its yards from the player. An add walking in comes in from the edge.",
+				"note": "Shows the same single iteration as the timeline. The player's target is in the middle, distances are to it, and the player points straight up from it. In a fight where an enemy has a distance or moves, everyone is drawn where they stand. In any other, every enemy stands on the target's spot, and each pet has a bearing of its own so the circles stay apart. Enemies on one spot are fanned out around it. An add walking in comes in from the edge.",
 				"no_walks": "No unit walked in this run, and its one target stayed up.",
 				"field_label": "The player, its pets and the targets around the player's target",
 				"play": "Play",
