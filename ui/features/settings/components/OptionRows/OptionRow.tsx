@@ -56,7 +56,7 @@ export const OptionGrid = ({ children, rows = false }: { children: ReactNode; ro
 	<div
 		className={clsx(
 			// Two to a line at most, and one where a cell would be narrower than an icon and the least width of its box.
-			'grid grid-cols-[repeat(auto-fill,minmax(max(50%-0.5rem,10rem),1fr))] gap-x-4 gap-y-2 empty:hidden @min-[512px]/consumes:grid-cols-1',
+			'grid grid-cols-[repeat(auto-fill,minmax(max(50%-0.5rem,10rem),1fr))] gap-x-4 gap-y-2 not-has-[>:not(:empty)]:hidden @min-[512px]/consumes:grid-cols-1',
 			!rows && 'max-md:grid-cols-1',
 		)}>
 		{children}

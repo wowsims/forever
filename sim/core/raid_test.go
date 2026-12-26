@@ -37,6 +37,7 @@ func TestPlayerAfterAnEmptyPartySlotGetsItsOwnConfig(t *testing.T) {
 	request := fakeRageSimRequest()
 	party := request.Raid.Parties[0]
 	party.Players[0].Buffs = &proto.IndividualBuffs{GreaterBlessingOfKings: true}
+	party.Players[0].Rotation.PriorityList = []*proto.APLListItem{{Action: changeTargetTo(0)}}
 	party.Players = append([]*proto.Player{{}}, party.Players...)
 	sim := setupFakeRageSimFrom(request)
 	char := sim.Raid.Parties[0].Players[0].GetCharacter()
@@ -45,5 +46,8 @@ func TestPlayerAfterAnEmptyPartySlotGetsItsOwnConfig(t *testing.T) {
 	}
 	if char.GetAura("Greater Blessing of Kings (External)") == nil {
 		t.Error("the player after an empty slot did not get the buffs from its own config")
+	}
+	if char.Rotation == nil || len(char.Rotation.priorityList) != 1 {
+		t.Error("the player after an empty slot did not get the rotation from its own config")
 	}
 }
