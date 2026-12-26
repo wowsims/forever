@@ -1407,10 +1407,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-Matron'sCall-278551"
  value: {
-  dps: 940.14301
-  tps: 696.48537
-  dtps: 5.30702
-  hps: 108.99794
+  dps: 939.76471
+  tps: 695.68196
+  dtps: 5.37608
+  hps: 109.15774
  }
 }
 dps_results: {

@@ -140,8 +140,7 @@ func (shaman *Shaman) applyNaturesSwiftness() {
 	nsAura := shaman.RegisterAura(config)
 	spelldata.ParseEffects(&shaman.Character, nsAura, naturesSwiftnessRank)
 
-	spellConfig := spelldata.SpellConfig(&shaman.Unit, naturesSwiftnessRank,
-		spelldata.Flags(core.SpellFlagNoOnCastComplete))
+	spellConfig := spelldata.SpellConfig(&shaman.Unit, naturesSwiftnessRank)
 	spellConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
 		nsAura.Activate(sim)
 	}
