@@ -210,6 +210,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       cast on. So pass the tick's target on to `Cast`.
     - If an area on the ground stays where it was put, call `spell.LayArea()` when it goes down, as Consecration, the
       traps, the fire totems, Flamestrike and the ground channels do. It lasts until the next one or the iteration's end.
+    - If a ground area puts a dot or an aura of its own on each enemy inside, put it on a plan's late adds in a handler of
+      `Encounter.OnAddArrival`, as Chained Essence of Eranikus's cloud does. An `IsAOE` dot finds them at its next tick.
     - Set `config.Area` by hand where the spell cannot tell. An area on `TARGET_DEST_DEST` reads as around the target, so
       Consecration's tick and Fire Nova's hit set the caster. Explosive Trap's hit names an entry list, and the clouds of
       Caustic Smog Potion and Chained Essence of Eranikus state no area.

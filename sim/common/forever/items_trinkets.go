@@ -432,14 +432,17 @@ func init() {
 	// Use: Creates a cloud of poison around the caster. Enemies inside the cloud suffer 140 Nature damage
 	// every 2 sec. Deals 2 times as much damage to Trolls. Lasts for 20 sec.
 	//
-	// The cloud puts 1300240 on every enemy inside it at the use and none that comes later. 1300240 states no
-	// defense type. Hit roll and tick crits in EV-0191. The spell keeps the magic defense type its school gives for the spell mods
-	// that filter on it.
+	// The cloud stays where it was made and puts 1300240 on every enemy inside it, and on a plan's add from the moment it
+	// is inside to the cloud's end. No tick at the cloud's end, hit roll and tick crits in EV-0191. 1300240 states no
+	// defense type. The spell keeps the magic defense type its school gives for the spell mods that filter on it.
+	// TODO: A target back from a plan's downtime and an add of Umbrinoth's fight take no 1300240 from a cloud made before
+	// they came.
 	core.NewItemEffect(10455, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		cloud := spelldata.MustFind(12766)
 		row := spelldata.MustFind(1300240)
 		tick := row.FirstAura(dbcenums.A_PERIODIC_DAMAGE)
+		ticksIn := func(left time.Duration) int32 { return int32((left - 1) / tick.Period()) }
 
 		config := procSpellConfig(character, row)
 		config.DefenseType = core.DefenseTypeMagic
@@ -448,7 +451,7 @@ func init() {
 		config.Dot = core.DotConfig{
 			Aura:             spelldata.AuraConfig(row),
 			TickLength:       tick.Period(),
-			NumberOfTicks:    int32(cloud.Duration()/tick.Period()) - 1,
+			NumberOfTicks:    ticksIn(cloud.Duration()),
 			BonusCoefficient: tick.Coeff(),
 			OnTick:           spelldata.PeriodicDamageTick(tick, shared.NoDefenseTypeTickOutcome(row)),
 		}
@@ -457,7 +460,22 @@ func init() {
 		}
 		poison := character.RegisterSpell(config)
 
+		var cloudEnd time.Duration
+		character.RegisterResetEffect(func(*core.Simulation) { cloudEnd = 0 })
+		character.Env.Encounter.OnAddArrival(func(sim *core.Simulation, add *core.Unit) {
+			ticks := ticksIn(cloudEnd - sim.CurrentTime)
+			if ticks <= 0 || !poison.Reaches(sim, add) {
+				return
+			}
+			dot := poison.Dot(add)
+			dot.BaseTickCount = ticks
+			dot.Apply(sim)
+			dot.BaseTickCount = config.Dot.NumberOfTicks
+		})
+
 		registerItemOnUse(character, 10455, core.CooldownTypeDPS, nil, func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
+			poison.LayArea()
+			cloudEnd = sim.CurrentTime + cloud.Duration()
 			poison.Cast(sim, target)
 		})
 	})

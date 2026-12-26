@@ -33,6 +33,8 @@ type encounterPlan struct {
 	tankSwaps []*planTankSwap
 	targets   []planTargetState // Indexed by Target.Index, over every target of the encounter.
 
+	addArrivalHandlers []func(sim *Simulation, add *Unit)
+
 	// Filled by registerLanes, once the raid is initialized.
 	bossAbilities []*planBossAbility
 	moves         []*planMove
@@ -611,6 +613,9 @@ func (wave *planWave) spawn(sim *Simulation) {
 			}
 			target.Log(sim, "Encounter plan: spawns from wave %s, walking in for %.3fs%s.", wave.name(), walkIn.Seconds(), standing)
 		}
+		if walkIn == 0 {
+			wave.plan.addArrived(sim, target)
+		}
 	}
 	if sim.Log != nil {
 		sim.Log("Encounter plan: wave %s spawned %d adds.", wave.name(), numAdds)
@@ -648,10 +653,26 @@ func (wave *planWave) arrive(sim *Simulation, target *Target) {
 			target.Log(sim, "Encounter plan: in melee reach after walking in.")
 		}
 	}
+	wave.plan.addArrived(sim, target)
 	for _, unit := range sim.Raid.AllUnits {
 		if unit.CurrentTarget == &target.Unit {
 			wakeRotation(sim, unit)
 		}
+	}
+}
+
+// Runs the handler each time an add of the encounter's plan is in place: at its spawn, or as its walk-in ends. An area
+// that puts something on the enemies inside it takes in the late ones here, while one that ticks by itself finds them at
+// its next tick.
+func (encounter *Encounter) OnAddArrival(handler func(sim *Simulation, add *Unit)) {
+	if plan := encounter.plan; plan != nil {
+		plan.addArrivalHandlers = append(plan.addArrivalHandlers, handler)
+	}
+}
+
+func (plan *encounterPlan) addArrived(sim *Simulation, add *Target) {
+	for _, handler := range plan.addArrivalHandlers {
+		handler(sim, &add.Unit)
 	}
 }
 
