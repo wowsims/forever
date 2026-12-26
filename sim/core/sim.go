@@ -67,6 +67,7 @@ type Simulation struct {
 	tasks       []Task
 
 	movingUnits []*Unit // Units on a walk, whose position advance keeps current.
+	rangeEdge   PendingAction
 	manaTicks   manaTicks
 
 	isInPrepull bool
@@ -808,8 +809,8 @@ func (sim *Simulation) advance(nextTime time.Duration) {
 
 	// Whatever happens next reads where a walking unit is now: a range check, a missile's travel time,
 	// whether an auto attack still reaches.
-	for i := 0; i < len(sim.movingUnits); i++ {
-		sim.movingUnits[i].UpdatePosition(sim, false)
+	if len(sim.movingUnits) > 0 {
+		sim.stepWalks()
 	}
 
 	if sim.CurrentTime >= sim.nextExecuteDuration {

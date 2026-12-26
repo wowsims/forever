@@ -110,3 +110,25 @@ func TestPresetsPlaceTheEnemiesWhereTheirRunInEnds(t *testing.T) {
 		}
 	}
 }
+
+// A guardian summoned at the enemy comes in beside it, wherever the boss has walked to. The hunter summons the hawks from his
+// shooting spot.
+func TestAHawkComesInAtTheBossThatHasWalkedOff(t *testing.T) {
+	hunter := hunterWith("turret")
+	hunter.TalentsString = "5320001505101251-3050552"
+	for _, variable := range hunter.Rotation.ValueVariables {
+		if variable.Name == "Use Summon Hawk" {
+			variable.Value = &proto.APLValue{Value: &proto.APLValue_Const{Const: &proto.APLValueConst{Val: "true"}}}
+		}
+	}
+	encounter := core.MakeSingleTargetEncounter(0)
+	encounter.Plan = &proto.EncounterPlan{EnemyMoves: []*proto.PlanEnemyMove{{At: &proto.PlanTime{At: 0.05}, Yards: 30, Seconds: 1}}}
+	stands := regexp.MustCompile(`Hawk \d\S*\] Stands at \((-?[\d.]+), 0.00\)`).FindAllStringSubmatch(debugLogs(t, hunter, encounter), -1)
+	if len(stands) == 0 {
+		t.Fatal("no hawk was summoned")
+	}
+	// The boss ends 30 yd from the shooting spot at 12.
+	if at := stands[len(stands)-1][1]; at != "-13.00" {
+		t.Errorf("the last hawk comes in at %s, want -13.00, 5 yd from the boss", at)
+	}
+}

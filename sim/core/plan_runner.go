@@ -17,9 +17,9 @@ const (
 const numDamageAmpTypes = int(proto.DamageAmpType_DamageAmpTypeTargetDebuff) + 1
 
 // Runs an encounter plan's timeline each iteration: the boss's health, the targets' downtimes, the add waves
-// and the lanes in plan_moves.go, plan_amps.go, plan_boss_abilities.go and plan_tank_swaps.go. Every time on
+// and the lanes in plan_moves.go, plan_amps.go, plan_boss_abilities.go, plan_tank_swaps.go and plan_enemy_moves.go. Every time on
 // the timeline is a fraction of the rolled fight duration, and every jitter is rolled at reset from the sim's plan
-// rand, in lane order (downtimes, boss health, waves, moves, amps, boss abilities, tank swaps), index order inside
+// rand, in lane order (downtimes, boss health, waves, moves, amps, boss abilities, tank swaps, enemy moves), index order inside
 // a lane and occurrence order inside an event, so the timeline does not move with gear. A sim without a plan has
 // none.
 type encounterPlan struct {
@@ -27,11 +27,12 @@ type encounterPlan struct {
 	numEncounterTargets int      // The encounter's own targets, which come before every wave's pool.
 	constructNotes      []string // What construction dropped from the plan, logged at each reset, since no log exists before.
 
-	bossKnots []HealthKnot
-	downtimes []*planDowntime
-	waves     []*planWave
-	tankSwaps []*planTankSwap
-	targets   []planTargetState // Indexed by Target.Index, over every target of the encounter.
+	bossKnots  []HealthKnot
+	downtimes  []*planDowntime
+	waves      []*planWave
+	tankSwaps  []*planTankSwap
+	enemyMoves []*planEnemyMove
+	targets    []planTargetState // Indexed by Target.Index, over every target of the encounter.
 
 	arrivalHandlers []func(sim *Simulation, enemy *Unit)
 
@@ -166,7 +167,7 @@ type planWave struct {
 // has no event in any lane. Only NewEncounter may call it, after its own targets.
 func newEncounterPlan(encounter *Encounter, config *proto.EncounterPlan) *encounterPlan {
 	if config == nil || (len(config.Downtimes) == 0 && len(config.BossHealth) == 0 && len(config.AddWaves) == 0 &&
-		len(config.Moves) == 0 && len(config.DamageAmps) == 0 && len(config.BossAbilities) == 0 && len(config.TankSwaps) == 0) {
+		len(config.Moves) == 0 && len(config.DamageAmps) == 0 && len(config.BossAbilities) == 0 && len(config.TankSwaps) == 0 && len(config.EnemyMoves) == 0) {
 		return nil
 	}
 
@@ -212,6 +213,7 @@ func newEncounterPlan(encounter *Encounter, config *proto.EncounterPlan) *encoun
 	}
 
 	plan.newTankSwaps(encounter)
+	plan.newEnemyMoves(encounter)
 
 	return plan
 }
@@ -439,6 +441,7 @@ func (plan *encounterPlan) reset(sim *Simulation) {
 	plan.scheduleAmps(sim)
 	plan.scheduleBossAbilities(sim)
 	plan.scheduleTankSwaps(sim)
+	plan.scheduleEnemyMoves(sim)
 }
 
 func (plan *encounterPlan) scheduleDowntimes(sim *Simulation) {
@@ -605,15 +608,11 @@ func (wave *planWave) spawn(sim *Simulation) {
 		target.SetHealthCurve(sim, sim.CurrentTime, lifetime, wave.knots[:]...)
 		sim.Encounter.ScheduleAddRaidDebuffs(sim, target, !wave.config.HoldDebuffs, delay, jitter)
 		target.Enable(sim)
-		// The results page's movement view starts each add's life at this line, its walk-in from the seconds and its
-		// distance from the yards.
+		// The results page's movement view starts each add's life at this line, its walk-in from the seconds.
 		if sim.Log != nil {
-			standing := ""
-			if target.standsAt > 0 {
-				standing = fmt.Sprintf(", standing at %.2f yards", target.standsAt)
-			}
-			target.Log(sim, "Encounter plan: spawns from wave %s, walking in for %.3fs%s.", wave.name(), walkIn.Seconds(), standing)
+			target.Log(sim, "Encounter plan: spawns from wave %s, walking in for %.3fs.", wave.name(), walkIn.Seconds())
 		}
+		wave.plan.queueWaveMoves(sim, wave, target)
 		if walkIn == 0 {
 			wave.plan.enemyArrived(sim, target)
 		}
@@ -633,6 +632,7 @@ func (wave *planWave) despawn(sim *Simulation, target *Target) {
 		state.arriveAction.Cancel(sim)
 		state.arriveQueued = false
 	}
+	wave.plan.cancelWaveMoves(sim, wave, target)
 	// The results page's movement view reads this line, so keep its words.
 	if sim.Log != nil {
 		target.Log(sim, "Encounter plan: despawns from wave %s.", wave.name())
@@ -655,6 +655,11 @@ func (wave *planWave) arrive(sim *Simulation, target *Target) {
 		}
 	}
 	wave.plan.enemyArrived(sim, target)
+	target.wakeRotations(sim)
+}
+
+// Has the rotations of the units on the enemy look again.
+func (target *Target) wakeRotations(sim *Simulation) {
 	for _, unit := range sim.Raid.AllUnits {
 		if unit.CurrentTarget == &target.Unit {
 			wakeRotation(sim, unit)
@@ -662,8 +667,8 @@ func (wave *planWave) arrive(sim *Simulation, target *Target) {
 	}
 }
 
-// Runs the handler each time the encounter's plan brings an enemy in: an add at its spawn or as its walk-in ends, and a
-// target as its downtimes end, with the debuffs a downtime kept still on it.
+// Runs the handler each time the encounter's plan brings an enemy in: an add at its spawn or as its walk-in ends, a target
+// as its downtimes end, with the debuffs a downtime kept still on it, and an enemy as it ends a walk.
 func (encounter *Encounter) OnEnemyArrival(handler func(sim *Simulation, enemy *Unit)) {
 	if plan := encounter.plan; plan != nil {
 		plan.arrivalHandlers = append(plan.arrivalHandlers, handler)

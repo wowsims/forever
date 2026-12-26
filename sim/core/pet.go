@@ -94,6 +94,8 @@ type Pet struct {
 	timeoutAction *PendingAction
 
 	startAttackDelay time.Duration
+
+	summonedAtTarget bool // Whether it comes in in melee range of its target.
 }
 
 func NewPet(config PetConfig) Pet {
@@ -140,6 +142,7 @@ func NewPet(config PetConfig) Pet {
 		hasResourceRegenInheritance:      config.HasResourceRegenInheritance,
 		enabledOnStart:                   config.EnabledOnStart,
 		isGuardian:                       config.IsGuardian,
+		summonedAtTarget:                 config.StartsInMeleeRange,
 	}
 
 	pet.standAtStart()
@@ -327,6 +330,10 @@ func (pet *Pet) Enable(sim *Simulation, petAgent PetAgent) {
 		pet.wakeHealthRegen(sim)
 	}
 
+	if pet.summonedAtTarget && sim.Encounter.spread {
+		pet.standOn(sim, pet.spotOf(pet.CurrentTarget).toward(pet.at, MaxMeleeRange))
+	}
+
 	if pet.OnPetEnable != nil {
 		pet.OnPetEnable(sim)
 	}
@@ -348,6 +355,7 @@ func (pet *Pet) Enable(sim *Simulation, petAgent PetAgent) {
 
 	pet.SetGCDTimer(sim, max(0, sim.CurrentTime+pet.startAttackDelay, sim.CurrentTime))
 	pet.AutoAttacks.EnableAutoSwing(sim)
+	pet.startChase(sim)
 
 	if pet.startAttackDelay > 0 {
 		pet.AutoAttacks.StopMeleeUntil(sim, max(SpellBatchWindow, sim.CurrentTime+pet.startAttackDelay)-pet.AutoAttacks.MainhandSwingSpeed())

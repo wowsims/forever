@@ -683,6 +683,39 @@ func TestCausticSmogPotionPoisonsEveryEnemyInTheCloud(t *testing.T) {
 	}
 }
 
+// An enemy that walks to the boss is poisoned by the cloud on him from the end of its walk, and one that walks out of the
+// cloud is rid of the poison then.
+func TestCausticSmogPotionPoisonsWhoWalksIntoTheCloud(t *testing.T) {
+	row := spelldata.MustFind(1252525)
+	move := func(index int32, yards float64) *proto.PlanEnemyMove {
+		return &proto.PlanEnemyMove{Index: index, At: &proto.PlanTime{At: 0.1}, Yards: yards, Seconds: 2}
+	}
+	const id = 993070
+	sim, drinker := newConsumableSimIn(t, manaUser(), &proto.ConsumesSpec{OffensivePotId: id}, 0,
+		&proto.Encounter{Targets: []*proto.Target{{Name: "boss", Level: 60}, {Name: "far", Level: 60, StandsAt: 30}, {Name: "beside", Level: 60}}, Duration: 100,
+			Plan: &proto.EncounterPlan{EnemyMoves: []*proto.PlanEnemyMove{move(1, 0), move(2, 40)}}},
+		testConsumable{id, potion, testOnUse(row.ID, 0, 4, 120000)})
+	caustic, poison := consumableSpell(t, drinker, id), drinker.GetSpell(core.ActionID{ItemID: id}.WithTag(2))
+	targets := sim.Encounter.AllTargetUnits
+
+	sim.PrePull()
+	stepPast(t, sim, 5*time.Second)
+	if !caustic.Cast(sim, targets[0]) {
+		t.Fatal("the potion could not be used")
+	}
+	for _, look := range []struct {
+		at       time.Duration
+		poisoned [3]bool
+	}{{9 * time.Second, [3]bool{true, false, true}}, {12*time.Second + time.Millisecond, [3]bool{true, true, false}}} {
+		stepPast(t, sim, look.at)
+		for i, want := range look.poisoned {
+			if got := poison.Dot(targets[i]).IsActive(); got != want {
+				t.Errorf("at %v target %d is poisoned %t, want %t", look.at, i, got, want)
+			}
+		}
+	}
+}
+
 // Caustic Smog Potion's cloud stays where it landed and puts 1252543 on an enemy that comes into it later, an add or a
 // target back from a downtime, for the ticks left in the cloud's life.
 func TestCausticSmogPotionPoisonsEnemiesThatComeIntoTheCloud(t *testing.T) {

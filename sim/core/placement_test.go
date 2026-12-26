@@ -62,6 +62,7 @@ func TestEnemiesArePlacedWhereTheRunInEnds(t *testing.T) {
 	for range 20 {
 		pacing = append(pacing, aplMove("20"), aplMove("25"))
 	}
+	pacing = append(pacing, aplMove("5"))
 	for _, tc := range []struct {
 		name     string
 		start    float64
@@ -74,8 +75,10 @@ func TestEnemiesArePlacedWhereTheRunInEnds(t *testing.T) {
 		{"in melee range from the start", 5, walkingRotation(aplWait("3s"), aplMove("25")), 0, time.Millisecond, 5},
 		{"a run into melee", 25, walkingRotation(aplMove("5")), 2800 * time.Millisecond, 3 * time.Second, 5},
 		{"stops on the way into melee", 25, walkingRotation(aplWait("1.3s"), aplMove("15"), aplWait("2.8s"), aplMove("5")), 5400 * time.Millisecond, 5800 * time.Millisecond, 5},
-		{"a spot at range", 25, walkingRotation(aplWait("1.3s"), aplMove("13.19")), 4500 * time.Millisecond, 5200 * time.Millisecond, 13.19},
-		{"a walk that never starts", 25, walkingRotation(aplWait("60s"), aplMove("5")), 1900 * time.Millisecond, 2100 * time.Millisecond, 25},
+		{"a spot at range", 25, walkingRotation(aplWait("1.3s"), aplMove("13.19")), 2900 * time.Millisecond, 3100 * time.Millisecond, 13.19},
+		{"a long stop on the way to a spot at range", 25, walkingRotation(aplMove("20"), aplWait("6s"), aplMove("13.19")), 6900 * time.Millisecond, 7100 * time.Millisecond, 13.19},
+		{"closer than the walk leads", 20, walkingRotation(aplWait("60s"), aplMove("28")), 1900 * time.Millisecond, 2100 * time.Millisecond, 20},
+		{"a walk that never starts", 25, walkingRotation(aplWait("60s"), aplMove("5")), 9900 * time.Millisecond, 10100 * time.Millisecond, 25},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			request := placementRequest(tc.start, 30)
@@ -100,7 +103,7 @@ func TestEnemiesArePlacedWhereTheRunInEnds(t *testing.T) {
 		})
 	}
 
-	t.Run("a player who never stands still", func(t *testing.T) {
+	t.Run("a player who never arrives", func(t *testing.T) {
 		request := placementRequest(25, 30)
 		request.Raid.Parties[0].Players[0].Rotation = walkingRotation(pacing...)
 		sim, fw := setupPlanSim(request, nil)

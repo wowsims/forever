@@ -1,6 +1,7 @@
 package core
 
 import (
+	"fmt"
 	"math"
 	"slices"
 	"time"
@@ -32,29 +33,25 @@ func (way Spot) length() float64 {
 	return math.Hypot(way.X, way.Y)
 }
 
-// Two spots on one Y are the difference of X apart, to the last bit.
+// Along X to one at X 0, as every enemy is until the encounter spreads them, the yards are X to the last bit.
 func (spot Spot) yardsTo(other Spot) float64 {
-	if spot.Y == other.Y {
-		return math.Abs(spot.X - other.X)
+	if spot.Y == other.Y && other.X == 0 {
+		return math.Abs(spot.X)
 	}
 	return spot.yardsAcross(other)
 }
 
 // To a millionth, so a walk to 13.19 yd reads 13.19 at its end and not a hair more.
 func (spot Spot) yardsAcross(other Spot) float64 {
-	return roundYards(spot.minus(other).length())
+	return math.Round(spot.minus(other).length()*1e6) / 1e6
 }
 
-func roundYards(yards float64) float64 {
-	return math.Round(yards*1e6) / 1e6
-}
-
-// Whether the spot is that many yards from the other, as yardsTo reads them.
+// Whether the spot is that many yards from the other, but for yardsAcross's rounding.
 func (spot Spot) isAway(yards float64, other Spot) bool {
-	if spot.Y != other.Y {
-		yards = roundYards(yards)
+	if spot.Y == other.Y && other.X == 0 {
+		return math.Abs(spot.X) == yards
 	}
-	return spot.yardsTo(other) == yards
+	return math.Abs(spot.yardsAcross(other)-yards) <= 1e-6
 }
 
 // The spot that many yards from this one, on the side of from. With both on one spot that is the side players start on.
@@ -99,7 +96,8 @@ type MovementAction struct {
 	dest       Spot           // where the walk ends, src for a walk in place
 	startTime  time.Duration  // the walk's start, or the last speed change on the way
 	velocity   Spot           // yards per second, none for a walk in place
-	target     *Unit          // whom the walk leads to, nil for a walk in place
+	target     *Unit          // whom the walk leads to, nil for a walk in place and an enemy's
+	yards      float64        // how far from the target it leads
 	meleeEdge  *PendingAction // wakes the unit where the walk crosses melee range
 	keepsSpeed bool           // a timed walk, which a movement speed change leaves alone
 }
@@ -116,20 +114,26 @@ func (action *MovementAction) GetCurrentPosition(sim *Simulation) Spot {
 func (unit *Unit) DistanceTo(target *Unit) float64 {
 	// yardsTo written out, which saves every range check a call.
 	spot := unit.spotOf(target)
-	if unit.at.Y == spot.Y {
-		return math.Abs(unit.at.X - spot.X)
+	if unit.at.Y == spot.Y && spot.X == 0 {
+		return math.Abs(unit.at.X)
 	}
 	return unit.at.yardsAcross(spot)
 }
 
-// The yards from the spot to the unit's target.
+// The yards from the spot to the unit's target. An enemy's walks are told in yards from the first player.
 func (unit *Unit) targetYardsFrom(spot Spot) float64 {
+	if unit.Type == EnemyUnit {
+		return spot.yardsTo(unit.Env.Raid.AllPlayerUnits[0].at)
+	}
 	return spot.yardsTo(unit.spotOf(unit.CurrentTarget))
 }
 
 // At construction as well as at each reset: a prepull action times itself by a missile's travel time before the first one.
 func (unit *Unit) standAtStart() {
 	unit.at = Spot{X: unit.StartDistanceFromTarget}
+	if unit.Type == EnemyUnit {
+		unit.movementAction = nil // A raid unit's ends with its Movement aura.
+	}
 }
 
 // Puts the unit on the spot at once.
@@ -199,16 +203,24 @@ func (unit *Unit) MoveTo(target *Unit, yards float64, sim *Simulation) {
 }
 
 func (unit *Unit) moveTo(target *Unit, yards float64, sim *Simulation, byHand bool) {
-	spot := unit.spotOf(target)
-	if unit.at.isAway(yards, spot) {
+	if unit.inPlace(target, yards) {
 		return
 	}
 
 	unit.UpdatePosition(sim, false)
-	dest, speed := spot.toward(unit.at, yards), unit.GetMovementSpeed()
+	dest, speed := unit.meet(sim, target, yards), unit.GetMovementSpeed()
 	way := dest.minus(unit.at)
 	registerMovementAction(unit, sim, way.atSpeed(speed), sim.CurrentTime+walkTime(way, speed), dest, byHand)
-	unit.movementAction.target = target
+	unit.movementAction.target, unit.movementAction.yards = target, yards
+}
+
+// Whether a walk to that many yards from the target leads nowhere: the unit stands there, or where a walking target will be
+// that far from it.
+func (unit *Unit) inPlace(target *Unit, yards float64) bool {
+	if target != nil && target.Type == EnemyUnit {
+		return unit.at.isAway(yards, target.headedFor())
+	}
+	return unit.at.isAway(yards, unit.spotOf(target))
 }
 
 // In whole milliseconds. The walk's end puts the unit on its destination.
@@ -247,29 +259,62 @@ func (unit *Unit) MoveToOver(target *Unit, yards float64, duration time.Duration
 	way := dest.minus(unit.at)
 	velocity := Spot{way.X / duration.Seconds(), way.Y / duration.Seconds()}
 	registerMovementAction(unit, sim, velocity, sim.CurrentTime+duration, dest, false)
-	unit.movementAction.target = target
+	unit.movementAction.target, unit.movementAction.yards = target, yards
 	unit.movementAction.keepsSpeed = true
 }
 
 func (unit *Unit) UpdatePosition(sim *Simulation, isFinal bool) {
-	if !unit.Moving {
+	if unit.movementAction == nil {
 		return
 	}
 
-	oldSpot := unit.at
-	if isFinal {
-		unit.at = unit.movementAction.dest
-	} else {
-		unit.at = unit.movementAction.GetCurrentPosition(sim)
+	spot := unit.movementAction.dest
+	if !isFinal {
+		spot = unit.movementAction.GetCurrentPosition(sim)
 	}
-	if oldSpot == unit.at {
+	if spot == unit.at {
+		return
+	}
+	if sim.Encounter.spread {
+		sim.trackRanges(func() { unit.at = spot })
+		unit.afterStep(sim)
 		return
 	}
 
+	unit.at = spot
 	unit.OnMovement(sim, MovementUpdate)
 
 	unit.AutoAttacks.updateRange(sim)
+	unit.updateMoveStacks(sim)
+}
 
+func (unit *Unit) afterStep(sim *Simulation) {
+	if unit.Type != EnemyUnit {
+		unit.OnMovement(sim, MovementUpdate)
+		unit.updateMoveStacks(sim)
+	}
+}
+
+// Moves every walking unit to where it is now. Once the encounter spreads the enemies, all of them step before the ranges
+// are read, since a unit and its target may walk together.
+func (sim *Simulation) stepWalks() {
+	if !sim.Encounter.spread {
+		for i := 0; i < len(sim.movingUnits); i++ {
+			sim.movingUnits[i].UpdatePosition(sim, false)
+		}
+		return
+	}
+	sim.trackRanges(func() {
+		for _, unit := range sim.movingUnits {
+			unit.at = unit.movementAction.GetCurrentPosition(sim)
+		}
+	})
+	for i := 0; i < len(sim.movingUnits); i++ {
+		sim.movingUnits[i].afterStep(sim)
+	}
+}
+
+func (unit *Unit) updateMoveStacks(sim *Simulation) {
 	yards := max(int32(unit.targetYardsFrom(unit.at)), 1) // never set to 0 yards as we deactivate the aura
 	if yards != unit.moveAura.GetStacks() {
 		unit.moveAura.SetStacks(sim, yards)
@@ -299,6 +344,7 @@ func (unit *Unit) StopMoving(sim *Simulation) {
 	unit.movementAction.cancel(sim)
 	unit.moveAura.Deactivate(sim)
 	unit.logStop(sim)
+	sim.scheduleRangeEdge()
 
 	unit.OnMovement(sim, MovementEnd)
 }
@@ -311,6 +357,7 @@ func (unit *Unit) FinalizeMovement(sim *Simulation) {
 	unit.UpdatePosition(sim, true)
 	unit.moveAura.Deactivate(sim)
 	unit.logStop(sim)
+	sim.scheduleRangeEdge()
 
 	unit.OnMovement(sim, MovementEnd)
 	unit.chase(sim)
@@ -319,6 +366,7 @@ func (unit *Unit) FinalizeMovement(sim *Simulation) {
 func (unit *Unit) logStop(sim *Simulation) {
 	if sim.Log != nil {
 		unit.Log(sim, "Stopped walking at %.2f yards", unit.targetYardsFrom(unit.at))
+		unit.logStand(sim)
 	}
 }
 
@@ -344,7 +392,9 @@ func registerMovementAction(unit *Unit, sim *Simulation, velocity Spot, endTime 
 
 	movementAction.NextActionAt = endTime
 	movementAction.OnAction = func(sim *Simulation) {
-		unit.FinalizeMovement(sim)
+		if unit.movementAction == &movementAction { // Not one replaced at the instant it ends.
+			unit.FinalizeMovement(sim)
+		}
 	}
 
 	unit.logWalk(sim, &movementAction)
@@ -360,13 +410,22 @@ func registerMovementAction(unit *Unit, sim *Simulation, velocity Spot, endTime 
 
 // The results page's movement view draws each walk from this line and the stop that ends it.
 func (unit *Unit) logWalk(sim *Simulation, walk *MovementAction) {
-	if sim.Log != nil {
-		unit.Log(sim, "Walking from %.2f to %.2f yards over %.3fs", unit.targetYardsFrom(walk.src), unit.targetYardsFrom(walk.dest), (walk.NextActionAt - sim.CurrentTime).Seconds())
+	if sim.Log == nil {
+		return
 	}
+	spots := ""
+	if sim.Encounter.spread {
+		spots = fmt.Sprintf(", (%.2f, %.2f) to (%.2f, %.2f)", walk.src.X, walk.src.Y, walk.dest.X, walk.dest.Y)
+	}
+	unit.Log(sim, "Walking from %.2f to %.2f yards over %.3fs%s", unit.targetYardsFrom(walk.src), unit.targetYardsFrom(walk.dest), (walk.NextActionAt - sim.CurrentTime).Seconds(), spots)
 }
 
 func (unit *Unit) scheduleWalk(sim *Simulation, walk *MovementAction) {
 	sim.AddPendingAction(&walk.PendingAction)
+	if sim.Encounter.spread {
+		sim.scheduleRangeEdge()
+		return
+	}
 
 	// Every event sees the current position, but a melee swing has to start or stop where the walk
 	// crosses melee range even when nothing else happens there, so the walk wakes the unit on the line.
@@ -381,6 +440,20 @@ func (unit *Unit) scheduleWalk(sim *Simulation, walk *MovementAction) {
 		}
 		sim.AddPendingAction(walk.meleeEdge)
 	}
+}
+
+// Turns a run under way to dest, from where the unit is and at its speed now. It stays the same MovementAction, since a Move
+// that re-checks lets go of a walk that was replaced.
+func (unit *Unit) redirect(sim *Simulation, walk *MovementAction, dest Spot) {
+	walk.cancel(sim)
+
+	way, speed := dest.minus(unit.at), unit.GetMovementSpeed()
+	walk.startTime = sim.CurrentTime
+	walk.src, walk.dest = unit.at, dest
+	walk.velocity = way.atSpeed(speed)
+	walk.NextActionAt = sim.CurrentTime + walkTime(way, speed)
+	unit.logWalk(sim, walk)
+	unit.scheduleWalk(sim, walk)
 }
 
 func (action *MovementAction) cancel(sim *Simulation) {
@@ -418,20 +491,11 @@ func (unit *Unit) MultiplyMovementSpeed(sim *Simulation, amount float64) {
 		unit.Log(sim, "[DEBUG] Movement speed changed from %.2f (%.2f%%) to %.2f (%.2f%%)", oldSpeed, (oldMultiplier-1)*100.0, unit.GetMovementSpeed(), (unit.PseudoStats.MovementSpeedMultiplier-1)*100.0)
 	}
 
-	// A walk under way keeps its destination and covers the rest at the new speed. It stays the same MovementAction,
-	// since a Move that re-checks lets go of a walk that was replaced. A walk whose end is running now is over: queued
-	// again, its end would finish the next walk. A timed walk keeps its own speed.
+	// A walk under way keeps its destination and covers the rest at the new speed. A walk whose end is running now is over:
+	// queued again, its end would finish the next walk. A timed walk keeps its own speed.
 	if walk := unit.movementAction; walk != nil && walk.velocity != (Spot{}) && !walk.keepsSpeed && !walk.IsConsumed() {
 		unit.UpdatePosition(sim, false)
-		walk.cancel(sim)
-
-		speed := unit.GetMovementSpeed()
-		walk.startTime = sim.CurrentTime
-		walk.src = unit.at
-		walk.velocity = walk.velocity.atSpeed(speed)
-		walk.NextActionAt = sim.CurrentTime + walkTime(walk.dest.minus(walk.src), speed)
-		unit.logWalk(sim, walk)
-		unit.scheduleWalk(sim, walk)
+		unit.redirect(sim, walk, walk.dest)
 	}
 }
 

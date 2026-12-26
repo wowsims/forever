@@ -181,21 +181,18 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
 - **An area hit reaches the enemies within its radius** (`sim/core/hit_area.go`). `spelldata.SpellConfig` fills
   `SpellConfig.Area` with a centre and a radius from the implicit targets of the damage effect, or of the first effect
   that has an area.
-    - `HitAroundCaster` covers an area on the caster and a cone from it. An enemy is in it at `DistanceTo` up to the
-      radius.
-    - `HitAroundTarget` covers an area on the cast's target and a chain. An enemy is in it if its yards and the target's
-      differ by the radius at most. That is an estimate, since a target has yards from the player and no direction.
+    - `HitAroundCaster` covers an area on the caster and a cone from it, `HitAroundTarget` an area on the cast's target and
+      a chain. An enemy is in it if its spot is within the radius of the caster's or the target's.
+    - An area around the target stays on the spot the target had at the cast, as Blizzard does when the boss walks off.
     - A spell or ranged chain jumps up to 12.5 yd from the enemy it struck last to the nearest one it has not struck
       (EV-0342). No jump distance in game files. `HitArea.Chain` marks it, and `resolve_spell.go` sets it from the spell's
       chain targets. A capped area lacks the mark: it takes every enemy from its one centre, in the encounter's order.
     - Cleave and the druid's Swipe set `core.CleaveArea`: after the main target in melee reach they take the enemies
       nearest to the caster, up to 8 yd from it (EV-0342).
     - Any other melee chain reaches 5 yd from its first target and does not jump on, as the pet's Swipe.
-    - A pet stands at its target, so each of its areas is around the target, melee ones included.
-    - A melee area around any other caster follows its radius too, as Whirlwind's 8 yd, for an enemy with a distance of
-      its own and one at the player's. A melee hit with no such area (Sweeping Strikes, Blade Flurry) reaches 5 yd from
-      the caster.
-    - While no target of the encounter has a distance of its own, all of them stand in one spot and every area reaches
+    - A melee area around the caster follows its radius too, as Whirlwind's 8 yd. A melee hit with no such area (Sweeping
+      Strikes, Blade Flurry) reaches 5 yd from the caster, a pet's included.
+    - Until the encounter spreads its enemies (`Encounter.spread`), all of them stand in one spot and every area reaches
       every one, from any distance.
     - A plan's add walking in is outside every area and chain, and the AoE cap, a split, `MaxTargets` and the jumps leave
       it out. An area or chain centred on it hits it and the adds of its spawn walking in with it, and no other enemy. A
@@ -204,7 +201,7 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       Reach, Booming Voice, Netherwind Regalia. The mods are `SpellMod_Radius_Flat` and `SpellMod_Radius_Pct`. They skip
       a radius of 0, which reaches every enemy.
     - If a spell's range is the radius of its area around the caster, a radius mod moves its range too, in any encounter.
-      Once an enemy has a distance of its own, a player casts it only while an enemy is in the area, the target or another
+      Once the encounter spreads its enemies, a player casts it only while an enemy is in the area, the target or another
       (`castReaches` in `sim/core/spell.go`). Without one, the target has to be in range, and some enemy has to be done
       walking in. The Spell In Range value reads the same rule.
 - **Loop over `spell.ReachedTargets(sim)`, never `sim.Encounter.ActiveTargetUnits`, in an area hit.** For a chain or a
@@ -278,7 +275,7 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
     - Units on a disabled target, its tank among them, move to the enabled target with the lowest index and look at
       their rotation again. With none left they keep the disabled target, their auto attacks stop, and `Target.Enable`
       resumes them (`returnStrandedRaid`). While a target is in the unit's reach, it takes the lowest one in reach
-      instead (`nextTargetFor`). For a unit that also attacks at range, that needs an enemy with a distance of its own.
+      instead (`nextTargetFor`).
     - A target disabled at start strands the raid at the pull the same way (`moveRaidOffDisabledTargets`). A tank starts
       on the first enabled target it tanks.
     - Code that reads the current target may meet a disabled one.
@@ -348,26 +345,37 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
     - A melee hit whose targets come from `aoeIteration`, `cleaveIteration`, `ReachedTargets` or `ReachedTargetsFrom`
       skips it. If code picks the targets of a melee hit by hand, it skips it too: through
       `NextActiveTargetUnitInMeleeReach` for a second target, as Sweeping Strikes and Blade Flurry do, or through
-      `spell.Reaches`. `InMeleeReach` alone lets through an enemy at the player's own distance out of melee range.
-- **An enemy with a distance of its own keeps those yards from every player**, wherever the player walks (`standsAt` on
-  the unit). `Target.stands_at` gives one to an encounter target or an add. An add at 0 takes its wave's `stands_at`. A
-  target at 0 stands at the player's own distance.
-    - Read the yards to a target through `unit.DistanceTo(target)`. A pet keeps its own distance to any target.
-      `DistanceTo(nil)` is the unit's own distance, whatever distance its target keeps.
-    - Every unit stands on a `Spot`, which only `sim/core/movement.go` writes. Walk a unit with `MoveTo` or `MoveToOver`.
-      Put it somewhere at once with `StandAt` or `StandBeside`.
-    - Past `MaxMeleeRange` the enemy is in melee reach (`InMeleeReach`) of pets alone, and it swings at no tank, a target
-      dummy included. An area around the player still hits it within the radius, as Whirlwind does. A ranged spell with
-      `SpellFlagMovesToTarget`, such as Charge, is out of range on it.
-    - A unit stands on an enemy that keeps out of its reach only while nothing else is up, or when its rotation switches
-      to it (`nextTargetFor`, `keptOutOfReach`). At the pull it leaves one for a target it can reach. Such an add's spawn
-      leaves its tank on the boss, and the next target up that the unit can reach takes it back.
-    - A unit that attacks in melee alone reaches 5 yd. A hunter reaches Auto Shot's range, and an enemy that keeps a
-      distance between melee range and Auto Shot's minimum is out of reach. A caster reaches the longest range among the
-      damaging spells its rotation casts (`rangedReach`).
-    - Once any enemy has a distance, the APL's Number of Targets counts the enemies up to 8 yd from the player's target or
-      from the player. Without distances every active enemy counts. In both cases an add walking in counts from its
-      arrival, or while the player's target walks in with it.
+      `spell.Reaches`.
+- **Every unit stands on a `Spot`, and only `sim/core/movement.go` writes it.** The boss, the encounter's first target,
+  starts at (0, 0), and a player on the X axis at the distance setting. Read yards through `unit.DistanceTo(target)`. Walk a
+  unit with `MoveTo` or `MoveToOver`. Put it somewhere at once with `StandAt` or `StandBeside`.
+    - `Encounter.spread` is on once a target or add other than the boss has `stands_at`, or the plan has an enemy move.
+      Without it every enemy stays at (0, 0), an enemy reaches its tank from anywhere, and nobody runs. The `.results`
+      files rest on that, so gate a new rule about places on it.
+    - `stands_at` puts an enemy that many yards to the first player's side, at (x, y + yards), and it stays there
+      (`appear` in `sim/core/placement.go`). An add at 0 takes its wave's, and one with neither comes in beside the boss.
+      A wave's add and a target back from a downtime count from his spot at that moment. The boss comes back where he
+      went down.
+    - An enemy there from the pull waits beside the boss until the first player's run-in ends (`followRunIn`): once he
+      stands in melee range or at the nearest range his rotation walks to, at once if it walks nowhere, after 2 s if he
+      stands closer than that, and 10 s in at the latest.
+    - An enemy move walks its target along the line between it and the first player, to a spot fixed as it sets off
+      (`moveSpot` in `sim/core/plan_enemy_moves.go`). At 0 yards an add walks to the boss and the boss to (0, 0). The enemy
+      casts and swings on the way and is not `Moving`. One that is down stays.
+    - A unit that attacks in melee alone runs after a target that stands or walks out of its reach (`chase` in
+      `sim/core/chase.go`), pets included, and stops 4.5 yd from it. A unit that also attacks at range never does. Its
+      rotation has to move it. A Move, a Charge or a pet's walk under way turns with its target.
+    - Off (0, 0) the yards are rounded to a millionth, or a Move would read a hair more than its range and never be done.
+    - `trackRanges` starts and stops the auto attacks a step brings into or out of range, an enemy's on its tank included.
+      `scheduleRangeEdge` wakes the sim at the next crossing.
+    - A unit whose target goes takes the lowest target in its reach, else the nearest (`nextTargetFor`). An add's spawn
+      takes its tank off the boss only if it is in his reach. A melee player finishes a far add when the boss comes back.
+      One who also attacks at range leaves a target out of his reach once another is up in it.
+    - Melee reach is 5 yd. A hunter reaches Auto Shot's range, and a caster the longest range among the damaging spells its
+      rotation casts (`rangedReach`).
+    - The APL's Number of Targets counts the enemies up to 8 yd from the player's target or from the player. Without
+      `spread` every active enemy counts. In both cases an add walking in counts from its arrival, or while the player's
+      target walks in with it.
     - Switch a unit's target through `SetCurrentTarget`. It starts or stops the auto attacks when the switch brings them
       into or out of range. An assignment to `CurrentTarget` leaves them running out of range.
     - Which enemies an area or chain hit reaches is in §How many targets.

@@ -22,7 +22,7 @@ type Encounter struct {
 	strandedSwings  []strandedSwing // Raid units whose auto attacks stopped because no target was left to switch to.
 	strandedScratch []strandedSwing // The stranded swings being brought back, kept so bringing them back allocates nothing.
 	plan            *encounterPlan
-	spread          bool // Whether enemies can stand apart: some enemy has yards of its own. Until then all stand in one spot.
+	spread          bool // Whether enemies can stand apart: some enemy has yards of its own or walks. Until then all stand in one spot.
 	runIn           runIn
 
 	ExecuteProportion_20 float64
@@ -97,7 +97,8 @@ func NewEncounter(options *proto.Encounter) Encounter {
 
 	encounter.plan = newEncounterPlan(&encounter, options.Plan)
 	encounter.AllTargets[0].standsAt = 0 // The boss, whose distance is the player's own.
-	encounter.spread = slices.ContainsFunc(encounter.AllTargets, func(target *Target) bool { return target.standsAt > 0 })
+	encounter.spread = encounter.plan.movesEnemies() ||
+		slices.ContainsFunc(encounter.AllTargets, func(target *Target) bool { return target.standsAt > 0 })
 
 	return encounter
 }
@@ -387,6 +388,7 @@ func (target *Target) Disable(sim *Simulation, expireAuras bool) {
 		}
 	}
 
+	target.stopWalk(sim)
 	target.enabled = false
 	sim.Encounter.removeInactiveTarget(target)
 
@@ -417,6 +419,7 @@ func (unit *Unit) SetCurrentTarget(sim *Simulation, target *Unit) {
 	if aa.mh.IsInRange() != melee || aa.ranged.IsInRange() != ranged {
 		aa.updateRange(sim)
 	}
+	sim.scheduleRangeEdge()
 	unit.startChase(sim)
 }
 
