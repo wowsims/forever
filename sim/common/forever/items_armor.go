@@ -32,8 +32,7 @@ func init() {
 		}
 		charge := character.RegisterSpell(config)
 
-		// The block is the tooltip's, and full blocks still fire it. It fires on every block, the game files' chance,
-		// more often than the logs read (EV-0322).
+		// The block is the tooltip's. Every block outside the ICD fires it, a full block too (EV-0322).
 		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(22618), func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
 			charge.Cast(sim, spell.Unit)
 		})
