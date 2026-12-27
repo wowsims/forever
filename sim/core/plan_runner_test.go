@@ -1308,6 +1308,29 @@ func TestPlanAttacksWaitForATargetTurnedToWhileItIsDown(t *testing.T) {
 	}
 }
 
+// The boss is back at 20 s, and the hunter's rotation turns to a third target at once, which is down until 40 s.
+func TestPlanAttacksWaitWhenTheRotationTurnsToATargetThatIsDown(t *testing.T) {
+	request := placementRequest(12, 3, 20)
+	request.Encounter.Plan = &proto.EncounterPlan{Downtimes: []*proto.PlanDowntime{downtime(0, 0.12, 0.2, false), downtime(1, 0.05, 0.4, false), downtime(2, 0.05, 0.4, false)}}
+	sim, hunter := setupRangedPlanSim(request, true)
+	third := &sim.Encounter.AllTargets[2].Unit
+	runLifecycleUntil(sim, 14*time.Second)
+	hunter.SetCurrentTarget(sim, &sim.Encounter.AllTargets[1].Unit)
+	hunter.SetCurrentTarget(sim, third)
+	hunter.Rotation = hunter.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: aplItems(
+		&proto.APLAction{Action: &proto.APLAction_ChangeTarget{ChangeTarget: &proto.APLActionChangeTarget{NewTarget: &proto.UnitReference{Type: proto.UnitReference_Target, Index: 2}}}},
+	)})
+	for _, look := range []struct {
+		at     time.Duration
+		shoots bool
+	}{{25 * time.Second, false}, {39 * time.Second, false}, {45 * time.Second, true}} {
+		runLifecycleUntil(sim, look.at)
+		if got := hunter.AutoAttacks.ranged.enabled; got != look.shoots || hunter.CurrentTarget != third {
+			t.Errorf("at %v: shoots %t at %s, want %t at %s", look.at, got, unitLabel(hunter.CurrentTarget), look.shoots, third.Label)
+		}
+	}
+}
+
 // What starts an auto attack while the target is down, such as Cat Form's Feral Charge landing or Sniper Shot's range running
 // out, starts it at the target's return.
 func TestPlanAttacksStartedInADowntimeWaitForItsEnd(t *testing.T) {

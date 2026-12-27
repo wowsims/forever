@@ -517,6 +517,9 @@ func (encounter *Encounter) takeUpSwings(sim *Simulation, unit *Unit) {
 // Starts what reaches the target. The step that brings one into range starts the rest (updateRange).
 func (swing strandedSwing) takeUp(sim *Simulation) {
 	aa := &swing.unit.AutoAttacks
+	if aa.waitsForTarget() {
+		return // The rotation has turned to one that is down since, for which strand holds a record of its own.
+	}
 	if swing.melee && aa.mh.IsInRange() {
 		aa.EnableMeleeSwing(sim)
 	}
