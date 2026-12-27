@@ -380,8 +380,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       none. During a tank swap the reach counts to the tank whose turn it is.
     - A unit whose target goes takes the lowest target in its reach, else the nearest (`nextTargetFor`). An add's spawn
       takes its tank off the boss only if it is in his reach. When the boss comes back, a melee player finishes a wave's add
-      first and leaves another target of the encounter's own at once, unless that is on him or his rotation switched to
-      it (`choseTarget`).
+      first and leaves another target of the encounter's own at once, unless he is its tank or his rotation switched
+      to it (`choseTarget`).
       One who also attacks at range leaves a target out of his reach once another is up in it. A target dummy that tanks is in
       reach from anywhere.
     - A melee tank goes back the same way to the first target up that is on him, else to the boss (`homeOf` in

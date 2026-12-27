@@ -132,12 +132,19 @@ func (encounter *Encounter) preferredActiveTarget() *Target {
 // The enabled target a raid unit moves to when its target goes. An add to attack first comes before all others, but a tank takes
 // one that is on him before one that is not.
 func (encounter *Encounter) nextTargetFor(unit *Unit) *Target {
-	next := encounter.pickTarget(unit, func(*Target) bool { return true })
-	first := encounter.pickTarget(unit, func(target *Target) bool { return encounter.canAttackFirst(unit, target) })
-	if first != nil && (first.isOn(unit) || !next.isOn(unit)) {
-		return first
+	canAttackFirst := func(target *Target) bool { return encounter.canAttackFirst(unit, target) }
+	isOnUnit := func(target *Target) bool { return target.isOn(unit) }
+	first := encounter.pickTarget(unit, canAttackFirst)
+	if first == nil {
+		return encounter.pickTarget(unit, func(*Target) bool { return true })
 	}
-	return next
+	if his := encounter.pickTarget(unit, func(target *Target) bool { return isOnUnit(target) && canAttackFirst(target) }); his != nil {
+		return his
+	}
+	if his := encounter.pickTarget(unit, isOnUnit); his != nil {
+		return his
+	}
+	return first
 }
 
 // The enabled target of those allowed with the lowest index in the unit's reach, else the nearest, which a melee unit runs to.
@@ -159,10 +166,11 @@ func (encounter *Encounter) pickTarget(unit *Unit, allowed func(*Target) bool) *
 	return nearest
 }
 
-// Whether the target is an add to attack first, in place, that the unit can get to: a unit that also attacks at range does not
-// run to it.
+// Whether the target is an add to attack first, in place, that the unit can get to. A unit that also attacks at range does not run
+// to it, and waits until it is back from a planned move, since its reach counts from there.
 func (encounter *Encounter) canAttackFirst(unit *Unit, target *Target) bool {
-	return target.attackFirst && target.movementAction == nil && (!encounter.spread || unit.meleeOnly() || unit.inReach(&target.Unit))
+	return target.attackFirst && target.movementAction == nil &&
+		(unit.meleeOnly() || !unit.heldOut && (!encounter.spread || unit.inReach(&target.Unit)))
 }
 
 // Whether the target attacks the unit, or does so again after a tank swap's turn of the other tank.
@@ -171,10 +179,9 @@ func (target *Target) isOn(unit *Unit) bool {
 }
 
 // Turns the unit to an add to attack first. It stays on another such add, on a target its rotation chose and on what it tanks.
-// One that also attacks at range waits until it is back from a planned move, since its reach counts from there.
 func (encounter *Encounter) turnToAttackFirst(sim *Simulation, unit *Unit, add *Target) {
 	current := unit.CurrentTarget
-	if current == nil || current.Type != EnemyUnit || !add.IsEnabled() || !encounter.canAttackFirst(unit, add) || unit.heldOut && !unit.meleeOnly() {
+	if current == nil || current.Type != EnemyUnit || !add.IsEnabled() || !encounter.canAttackFirst(unit, add) {
 		return
 	}
 	if on := encounter.AllTargets[current.Index]; on.IsEnabled() && (unit.choseTarget || on.attackFirst || on.isOn(unit)) {
@@ -603,7 +610,7 @@ func (encounter *Encounter) moveRaidOffDisabledTargets(sim *Simulation) {
 // again, and each of these units looks at its rotation again. A unit that also attacks at range does not run after a
 // target, so it leaves one out of its reach once another is up that is in it. A unit whose last target went away goes to the one
 // it goes back to (homeOf) once that is up. It finishes a wave's add first, while a target of the encounter's own can live as
-// long as the fight. A switch of its rotation's own stands, and a tank stays on any target that is on him.
+// long as the fight. A switch of its rotation's own stands, and a tank stays on a target of the encounter's own that is his.
 func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
 	// A rotation woken here may record fresh swings or run this again, so the swings move into the scratch
 	// slice, which this call holds until it is done, and a nested call works on its own copy.

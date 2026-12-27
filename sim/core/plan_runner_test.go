@@ -1357,28 +1357,39 @@ func TestPlanPlayerLeavesAChosenTargetThatIsGoneForAnAddToAttackFirst(t *testing
 	}
 }
 
-// The boss and an add that dies at 30 s are on the player. A plain add and one to attack first that are not on him are up from
-// 20 s. He goes back to the boss, and takes the one to attack first while the boss is down.
-func TestPlanTankGoesBackToTheBossOverAnAddToAttackFirst(t *testing.T) {
-	const boss, first = 0, 3
-	for name, tc := range map[string]struct {
-		downtimes []*proto.PlanDowntime
-		on        int
+// The boss and an add that dies at 30 s are on the player. Three more adds are up from 20 s: a plain one, one to attack first and
+// one that is either.
+func TestPlanTankTakesWhatIsOnHimBeforeAnAddToAttackFirst(t *testing.T) {
+	const boss, plain, first, third = 0, 2, 3, 4
+	bossDown := []*proto.PlanDowntime{downtime(boss, 0.25, 0.6, false)}
+	for _, tc := range []struct {
+		name       string
+		downtimes  []*proto.PlanDowntime
+		tanks      int // Which of the three is on him too, -1 for none.
+		thirdFirst bool
+		on         int
 	}{
-		"boss up":   {nil, boss},
-		"boss down": {[]*proto.PlanDowntime{downtime(boss, 0.25, 0.6, false)}, first},
+		{"the boss", nil, -1, false, boss},
+		{"nothing while the boss is down", bossDown, -1, false, first},
+		{"the third, plain, while the boss is down", bossDown, third, false, third},
+		{"the boss and the third, to attack first", nil, third, true, third},
+		{"the third, to attack first, while the boss is down", bossDown, third, true, third},
+		{"the boss and the plain one", nil, plain, false, boss},
 	} {
-		his, plain, others := testAddWave(1, 0.1, 0.2, nil), testAddWave(1, 0.2, 0.5, nil), testAddWave(1, 0.2, 0.5, nil)
-		others.AttackFirst = true
-		for _, wave := range []*proto.AddWave{plain, others} {
-			wave.Adds[0].TankIndex, wave.Adds[0].SecondTankIndex = -1, -1
+		his := testAddWave(1, 0.1, 0.2, nil)
+		more := []*proto.AddWave{testAddWave(1, 0.2, 0.5, nil), testAddWave(1, 0.2, 0.5, nil), testAddWave(1, 0.2, 0.5, nil)}
+		more[1].AttackFirst, more[2].AttackFirst = true, tc.thirdFirst
+		for i, wave := range more {
+			wave.Adds[0].TankIndex, wave.Adds[0].SecondTankIndex = TernaryInt32(plain+i == tc.tanks, 0, -1), -1
 		}
-		request := planTestRequest(1, &proto.EncounterPlan{Downtimes: tc.downtimes, AddWaves: []*proto.AddWave{his, plain, others}})
+		request := planTestRequest(1, &proto.EncounterPlan{Downtimes: tc.downtimes, AddWaves: append([]*proto.AddWave{his}, more...)})
 		request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player}}
 		sim, fw := setupPlanSim(request, nil)
+		runLifecycleUntil(sim, planAt(0.21))
+		fw.SetCurrentTarget(sim, &sim.Encounter.AllTargets[1].Unit)
 		runLifecycleUntil(sim, planAt(0.31))
 		if target := sim.Encounter.AllTargets[tc.on]; fw.CurrentTarget != &target.Unit {
-			t.Errorf("%s, once his add is dead: expected the tank on %s, got %s", name, target.Label, unitLabel(fw.CurrentTarget))
+			t.Errorf("he tanks %s, once his add is dead: expected him on %s, got %s", tc.name, target.Label, unitLabel(fw.CurrentTarget))
 		}
 	}
 }
@@ -1769,6 +1780,24 @@ func TestPlanRangedPlayerTurnsToAnAddToAttackFirstOnceHeIsBack(t *testing.T) {
 		if expected := &sim.Encounter.AllTargets[tc.expect].Unit; char.CurrentTarget != expected {
 			t.Errorf("%s, back: expected the caster on %s, got %s", tc.name, expected.Label, unitLabel(char.CurrentTarget))
 		}
+	}
+}
+
+// The caster, whose attacks reach 36 yd, is 35 yd from the boss on a planned move from 20 s to 28 s. The boss goes down at 25 s,
+// with an add to attack first in reach from there and not from the caster's own 20 yd, and a plain one beside the boss.
+func TestPlanRangedPlayerOutOnAMoveTakesTheAddHeReachesOnceBack(t *testing.T) {
+	first, plain := testAddWave(1, 0.23, 0.6, nil), testAddWave(1, 0.23, 0.6, nil)
+	first.AttackFirst, first.StandsAt = true, 34
+	request := planTestRequest(1, &proto.EncounterPlan{
+		Downtimes: []*proto.PlanDowntime{downtime(0, 0.25, 0.9, false)},
+		AddWaves:  []*proto.AddWave{first, plain},
+		Moves:     []*proto.PlanMove{{At: &proto.PlanTime{At: 0.2}, Yards: 15, Seconds: 5}},
+	})
+	request.Raid.Parties[0].Players[0].DistanceFromTarget = 20
+	sim, char := setupRangedPlanSim(request, false)
+	runLifecycleUntil(sim, planAt(0.4))
+	if expected := &sim.Encounter.AllTargets[2].Unit; char.CurrentTarget != expected {
+		t.Errorf("back from the move: expected the caster on %s, got %s", expected.Label, unitLabel(char.CurrentTarget))
 	}
 }
 

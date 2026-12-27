@@ -157,6 +157,9 @@ func (plan *encounterPlan) runBack(sim *Simulation, move *planMove, playerIndex 
 	if back != nil && back.NextActionAt > sim.CurrentTime {
 		back.then = func(sim *Simulation) bool {
 			player.takeUpMissedAdd(sim, player.at)
+			if target := player.CurrentTarget; target != nil && target.IsEnabled() {
+				sim.Encounter.returnStrandedRaid(sim) // He may have taken a target out there that he does not reach from here.
+			}
 			for _, target := range sim.Encounter.AllTargets {
 				sim.Encounter.turnToAttackFirst(sim, player, target)
 			}
