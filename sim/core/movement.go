@@ -354,13 +354,13 @@ func (unit *Unit) walkEndsChannel() bool {
 	return unit.ChanneledDot != nil && unit.ChanneledDot.Spell.needsStandingStill(0)
 }
 
-// Ends the walk under way where the unit is now.
+// Ends the walk under way where the unit is now, on its destination if the walk is due to end now.
 func (unit *Unit) StopMoving(sim *Simulation) {
 	if !unit.Moving {
 		return
 	}
 
-	unit.UpdatePosition(sim, false)
+	unit.UpdatePosition(sim, unit.movementAction.NextActionAt <= sim.CurrentTime)
 	unit.movementAction.cancel(sim)
 	unit.moveAura.Deactivate(sim)
 	unit.logStop(sim)

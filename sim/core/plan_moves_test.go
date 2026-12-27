@@ -213,6 +213,51 @@ func TestPlanMoveTurnsATankToHisAddOnceItIsThere(t *testing.T) {
 	}
 }
 
+// His add came to the tank's spot while a move had him out. He goes to it although he charges on the run back, the boss he was
+// on has walked off, or another add of his came later and stands far off.
+func TestPlanMoveBringsATankBackToHisAdd(t *testing.T) {
+	for _, tc := range []string{"a charge on the run back", "the boss walks off", "a later add far off"} {
+		wave := testAddWave(1, 0.14, 0.5, nil)
+		wave.WalkInYards, wave.Adds[0].TankIndex = 1, 0
+		request := planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{At: 0.13}, Yards: 14, Seconds: 3})
+		request.Raid.Parties[0].Players[0].DistanceFromTarget = 4
+		request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: 0}}
+		request.Encounter.Targets[0].TankIndex = -1
+		request.Encounter.Plan.AddWaves = []*proto.AddWave{wave}
+		switch tc {
+		case "the boss walks off":
+			request.Encounter.Plan.EnemyMoves = []*proto.PlanEnemyMove{enemyMove(0, 0.16, 60, 0)}
+		case "a later add far off":
+			far := googleProto.Clone(wave.Adds[0]).(*proto.Target)
+			far.StandsAt = 30
+			wave.Adds = append(wave.Adds, far)
+		}
+		sim, fw := setupPlanSim(request, nil)
+		if tc == "a charge on the run back" {
+			runLifecycleUntil(sim, planAt(0.18)+100*time.Millisecond)
+			fw.MoveTo(fw.CurrentTarget, 3.5, sim)
+		}
+		runLifecycleUntil(sim, planAt(0.3))
+		if add := sim.Encounter.AllTargets[1]; fw.CurrentTarget != &add.Unit || mhSwingsOn(fw, add) == 0 {
+			t.Errorf("%s: 10 s after the move he is on %s with %d swings at his add", tc, unitLabel(fw.CurrentTarget), mhSwingsOn(fw, add))
+		}
+	}
+}
+
+// A walk stopped at the instant it is due to end has brought the unit to its destination. A run lasts whole milliseconds, so
+// one of 14 yd at 9.1 yd a second is a hair short of it by then, which would leave him out of reach of an enemy at 5 yd.
+func TestAWalkStoppedAsItEndsHasArrived(t *testing.T) {
+	request := placementRequest(19)
+	sim, fw := setupPlanSim(request, nil)
+	fw.MultiplyMovementSpeed(sim, 1.3)
+	fw.MoveTo(fw.CurrentTarget, MaxMeleeRange, sim)
+	sim.advance(fw.movementAction.NextActionAt)
+	fw.StopMoving(sim)
+	if got := fw.DistanceTo(fw.CurrentTarget); got != MaxMeleeRange {
+		t.Errorf("stopped as his run ends, he is %v yd from the boss, want 5", got)
+	}
+}
+
 // The boss walks for 40 s. A move cuts short the walk of a Move that re-checks, while a tank keeps at his boss's side.
 func TestPlanMoveDuringTheBossesWalkForAReCheckedMoveAndATank(t *testing.T) {
 	for _, tanks := range []bool{false, true} {

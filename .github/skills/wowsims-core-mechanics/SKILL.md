@@ -352,7 +352,7 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       a downtime count from his spot at that moment. The boss comes back where he went down.
     - A wave's add with `walk_in_yards` spawns that far from its place, on its side, and walks there in `walk_in_seconds` or
       at 8 yd a second (`appear`). It is a walk as any other. A melee player it is headed to waits for it. Its tank turns to
-      it when a walk of its ends in his reach.
+      it when a walk of its ends in his reach, or once he is back if a planned move had him out (`missedAdds`).
     - An enemy there from the pull stands to the side of the place where the first player's run-in ends, from the reset on
       (`runInEnds`): after the walks and charges of his prepull, the nearest range his priority list walks or charges to, if
       that is nearer. A rotation setting that is off leaves its walks out. No other condition is read.

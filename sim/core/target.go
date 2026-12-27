@@ -180,10 +180,14 @@ func (encounter *Encounter) homeOf(unit *Unit) *Target {
 // Whether the target is near enough for the unit's attacks: melee range for a unit that attacks in melee alone, else its
 // rangedReach. A target too close to shoot at counts, since the unit strikes it or steps back.
 func (unit *Unit) inReach(target *Unit) bool {
+	return unit.DistanceTo(target) <= unit.attackReach()
+}
+
+func (unit *Unit) attackReach() float64 {
 	if unit.meleeOnly() {
-		return unit.DistanceTo(target) <= MaxMeleeRange
+		return MaxMeleeRange
 	}
-	return unit.DistanceTo(target) <= unit.rangedReach()
+	return unit.rangedReach()
 }
 
 // How far a unit that does not attack in melee alone reaches: its ranged auto attack's range or, without one, the
@@ -400,7 +404,7 @@ func (target *Target) turnTank(sim *Simulation) {
 	if tank := target.defaultTarget; !sim.Encounter.spread || tank.inReach(&target.Unit) {
 		tank.SetCurrentTarget(sim, &target.Unit)
 	} else {
-		tank.missedAdd = &target.Unit
+		tank.missedAdds = append(tank.missedAdds, &target.Unit)
 	}
 }
 

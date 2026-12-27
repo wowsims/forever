@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
@@ -99,7 +100,7 @@ func (plan *encounterPlan) runOutOrWait(sim *Simulation, move *planMove, playerI
 // reaches runs along, so he walks in place for as long as he would run.
 func (plan *encounterPlan) runOut(sim *Simulation, move *planMove, playerIndex int, player *Unit) {
 	move.left[playerIndex] = player.at
-	player.missedAdd = nil
+	player.missedAdds = player.missedAdds[:0]
 	if player.tanksItsTarget() {
 		player.MoveDurationByHand(move.runTime(player), sim)
 		walk := player.movementAction
@@ -139,8 +140,10 @@ func (plan *encounterPlan) runBackOrWait(sim *Simulation, move *planMove, player
 // Runs the player back to where he stood, or a melee player to his target if that is out of his reach from there: it has
 // walked off, or he was still on his way in. A rotation that waits to be in range would wait forever otherwise.
 func (plan *encounterPlan) runBack(sim *Simulation, move *planMove, playerIndex int, player *Unit) {
+	left := move.left[playerIndex]
+	player.takeUpMissedAdd(sim, left) // Before he sets off, so that he runs and charges to it.
 	player.heldOut = false
-	left, target := move.left[playerIndex], player.CurrentTarget
+	target := player.CurrentTarget
 	// Without distances nobody runs after a target that comes back, so he goes to where one that is down stood.
 	follows := player.meleeOnly() && target != nil && (target.IsEnabled() || !sim.Encounter.spread)
 	player.chasing = follows && sim.Encounter.spread
@@ -153,7 +156,7 @@ func (plan *encounterPlan) runBack(sim *Simulation, move *planMove, playerIndex 
 	plan.walks[playerIndex] = back
 	if back != nil && back.NextActionAt > sim.CurrentTime {
 		back.then = func(sim *Simulation) bool {
-			player.takeUpMissedAdd(sim)
+			player.takeUpMissedAdd(sim, player.at)
 			return player.movementAction != back
 		}
 	}
@@ -191,10 +194,13 @@ func (unit *Unit) walksAlong() bool {
 	return (unit.chasing || walk.move != nil) && walk.keepsSpeed && walk.target == target && target.swingsAt() != unit
 }
 
-// Turns a tank who is back from a move to the last add that came to him meanwhile, if it is in his reach.
-func (unit *Unit) takeUpMissedAdd(sim *Simulation) {
-	if add := unit.missedAdd; add != nil && add.IsEnabled() && unit.inReach(add) {
-		unit.SetCurrentTarget(sim, add)
+// Turns a tank to the last add that came to him while a move had him out, of those he reaches from the spot.
+func (unit *Unit) takeUpMissedAdd(sim *Simulation, from Spot) {
+	for _, add := range slices.Backward(unit.missedAdds) {
+		if add.IsEnabled() && from.yardsTo(add.at) <= unit.attackReach() {
+			unit.SetCurrentTarget(sim, add)
+			return
+		}
 	}
 }
 
