@@ -9,8 +9,8 @@ import { useId } from 'react';
 
 import type { PlanEventKind } from '../../model/lanes';
 import { addLabelKey, LANE_EVENT_KINDS, PLAN_LANES } from '../../model/lanes';
-import { plannerText } from '../EncounterPlanner/utils/configs';
-import { formatSeconds } from '../EncounterPlanner/utils/tips';
+import { plannerText } from '../../utils/configs';
+import { formatSeconds } from '../../utils/tips';
 import { PlannerAddItem } from '../PlannerAddItem';
 
 export interface PlannerToolbarProps {

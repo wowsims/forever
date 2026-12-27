@@ -1,5 +1,5 @@
 import { ConnectedEncounterCard } from '@features/encounter/components/EncounterCard';
-import { formatEncounterSummary } from '@features/encounter/model/encounter_list';
+import { type EncounterSource, encounterSource, formatEncounterSummary } from '@features/encounter/model/encounter_list';
 import i18n from '@i18n/config';
 import { usePlayer } from '@sim/context/SimHostContext';
 import { useMemo } from 'react';
@@ -46,11 +46,8 @@ export const EncounterList = () => {
 			duplicate: false,
 			disabledReason: row.duplicateOf === null ? undefined : t('duplicate', { encounter: row.duplicateOf }),
 		}));
-		return {
-			presets: list.filter(row => row.ref.preset),
-			myEncounters: list.filter(row => row.ref.myEncounter),
-			saved: list.filter(row => !row.ref.preset && !row.ref.myEncounter),
-		};
+		const from = (source: EncounterSource) => list.filter(row => encounterSource(row.ref) === source);
+		return { presets: from('preset'), myEncounters: from('my_encounter'), saved: from('saved') };
 	}, [current, entries, checked, liveHealing]);
 
 	const onCheckedChange = (ref: SavedRef, isChecked: boolean) => setBulkEncounterChecked(player, ref, isChecked, entries);

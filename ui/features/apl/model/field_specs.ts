@@ -12,7 +12,7 @@ import { ActionID, AreaType, DamageAmpType, MobType, OtherAction, RangedWeaponTy
 import { ShamanTotems_TotemType as TotemType } from '@generated/proto/shaman';
 import { WarlockOptions_CurseOptions as CurseOptions, WarlockOptions_Summon as Summon } from '@generated/proto/warlock';
 import i18n from '@i18n/config';
-import { translateAreaType, translateMobType, translateStat } from '@i18n/localization';
+import { translateAreaType, translateDamageAmpType, translateMobType, translateStat } from '@i18n/localization';
 import { getClassRangedWeaponTypes } from '@sim/player/classes/capabilities';
 import type { Player } from '@sim/player/player';
 import { getEnumValues } from '@sim/utils/collections';
@@ -212,11 +212,7 @@ const AREA_TYPES: EnumTable = {
 
 const DAMAGE_AMP_TYPES: EnumTable = {
 	defaultLabel: none(),
-	options: [
-		{ value: DamageAmpType.DamageAmpTypeCasterBuff, label: i18n.t('settings_tab.encounter.planner.amp_types.caster_buff') },
-		{ value: DamageAmpType.DamageAmpTypeEnvironmentBuff, label: i18n.t('settings_tab.encounter.planner.amp_types.environment_buff') },
-		{ value: DamageAmpType.DamageAmpTypeTargetDebuff, label: i18n.t('settings_tab.encounter.planner.amp_types.target_debuff') },
-	],
+	options: getEnumValues<DamageAmpType>(DamageAmpType).map(value => ({ value, label: translateDamageAmpType(value) })),
 };
 
 const newAplValue = () => APLValue.create({ uuid: { value: randomUUID() } });

@@ -1,21 +1,13 @@
-import {
-	DamageAmpType,
-	EncounterPlan,
-	MobType,
-	PlanBossAbility_Kind,
-	PlanTargets,
-	type PresetTarget,
-	SpellSchool,
-	Stat,
-	Target,
-} from '@generated/proto/common';
+import type { PlanEventKind, PlannerSelection } from '@features/encounter-planner/model/lanes';
+import { addEvent } from '@features/encounter-planner/model/lanes';
+import { validatePlan } from '@features/encounter-planner/model/validate';
+import { DamageAmpType, EncounterPlan, MobType, PlanBossAbility_Kind, PlanTargets, type PresetTarget, SpellSchool, Target } from '@generated/proto/common';
+import { fullStats } from '@testing/encounter_plan';
+import { useState } from 'react';
 
 export const PLAN_BASE_SECONDS = 180;
 
 export const planTargetNames: ReadonlyArray<string> = ['Ragnaros', 'Son of Flame'];
-
-// A target from the database carries a value for every stat.
-const fullStats = () => Array.from({ length: Math.max(...Object.values(Stat).filter(value => typeof value === 'number')) + 1 }, () => 0);
 
 export const planPresetTargets: ReadonlyArray<PresetTarget> = [
 	{
@@ -131,45 +123,25 @@ export const customBossPlan = (): EncounterPlan =>
 		bossAbilities: [
 			{
 				kind: PlanBossAbility_Kind.SpellHit,
-				targetIndex: 0,
 				start: at(10 / 180),
 				repeat: { interval: 20 / 180, jitter: 0, count: 0 },
 				school: SpellSchool.SpellSchoolFire,
 				minDamage: 1800,
 				maxDamage: 2200,
 				castTime: 2,
-				weaponPercent: 0,
-				procChance: 0,
-				extraAttacks: 0,
-				icd: 0,
 				swingSpeedMultiplier: 1,
 			},
 			{
 				kind: PlanBossAbility_Kind.Strike,
-				targetIndex: 0,
 				start: at(30 / 180),
 				repeat: { interval: 30 / 180, jitter: 0, count: 3 },
-				school: SpellSchool.SpellSchoolPhysical,
-				minDamage: 0,
-				maxDamage: 0,
-				castTime: 0,
 				weaponPercent: 150,
-				procChance: 0,
-				extraAttacks: 0,
-				icd: 0,
 				swingSpeedMultiplier: 1,
 			},
 			{
 				kind: PlanBossAbility_Kind.Thrash,
-				targetIndex: 0,
 				start: at(60 / 180),
 				end: at(100 / 180),
-				repeat: noRepeat,
-				school: SpellSchool.SpellSchoolPhysical,
-				minDamage: 0,
-				maxDamage: 0,
-				castTime: 0,
-				weaponPercent: 0,
 				procChance: 20,
 				extraAttacks: 2,
 				icd: 2,
@@ -177,19 +149,8 @@ export const customBossPlan = (): EncounterPlan =>
 			},
 			{
 				kind: PlanBossAbility_Kind.SwingTiming,
-				targetIndex: 0,
 				start: at(120 / 180, 2 / 180),
 				end: at(128 / 180, 2 / 180),
-				repeat: noRepeat,
-				school: SpellSchool.SpellSchoolPhysical,
-				minDamage: 0,
-				maxDamage: 0,
-				castTime: 0,
-				weaponPercent: 0,
-				procChance: 0,
-				extraAttacks: 0,
-				icd: 0,
-				swingSpeedMultiplier: 0,
 			},
 		],
 	});
@@ -209,3 +170,36 @@ export const overlappingDowntimesPlan = (): EncounterPlan =>
 			{ targetIndex: 1, start: at(100 / 180), end: at(120 / 180), clearDebuffs: false },
 		],
 	});
+
+interface EditablePlan {
+	plan: EncounterPlan;
+	selected?: PlannerSelection;
+	onChange: (plan: EncounterPlan) => void;
+	onSelect: (ref: PlannerSelection | undefined) => void;
+	onAdd?: (kind: PlanEventKind, targetIndex?: number) => void;
+}
+
+/** Holds the draft and the selection the way the planner does, so an edit, a click or an add lands in the story. */
+export const useEditablePlan = ({ plan: initial, selected: initialSelected, onChange, onSelect, onAdd }: EditablePlan) => {
+	const [plan, setPlan] = useState(initial);
+	const [selected, setSelected] = useState(initialSelected);
+	return {
+		plan,
+		selected,
+		issues: validatePlan(plan, planTargetNames.length),
+		onChange: (next: EncounterPlan) => {
+			onChange(next);
+			setPlan(next);
+		},
+		onSelect: (ref: PlannerSelection | undefined) => {
+			onSelect(ref);
+			setSelected(ref);
+		},
+		onAdd: (kind: PlanEventKind, targetIndex?: number) => {
+			onAdd?.(kind, targetIndex);
+			const next = EncounterPlan.clone(plan);
+			setSelected(addEvent(next, kind, targetIndex));
+			setPlan(next);
+		},
+	};
+};

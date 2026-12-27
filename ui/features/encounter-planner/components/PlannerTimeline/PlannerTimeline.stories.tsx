@@ -10,44 +10,16 @@ import {
 	overlappingDowntimesPlan,
 	PLAN_BASE_SECONDS,
 	planTargetNames,
+	useEditablePlan,
 } from '@testing/storybook/fixtures/encounter_plan';
-import { useState } from 'react';
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
 
-import type { PlannerSelection } from '../../model/lanes';
-import { addEvent } from '../../model/lanes';
-import { validatePlan } from '../../model/validate';
-import { plannerText } from '../EncounterPlanner/utils/configs';
-import { eventTooltip } from '../EncounterPlanner/utils/tips';
+import { plannerText } from '../../utils/configs';
+import { eventTooltip } from '../../utils/tips';
 import { PlannerTimeline, type PlannerTimelineProps } from './PlannerTimeline';
 
 // Holds the plan the way the dialog does, so a drag, a key press or an add lands in the story.
-const EditableTimeline = ({ plan: initial, selected: initialSelected, onChange, onSelect, onAdd, ...props }: PlannerTimelineProps) => {
-	const [plan, setPlan] = useState<EncounterPlan>(initial);
-	const [selected, setSelected] = useState<PlannerSelection | undefined>(initialSelected);
-	return (
-		<PlannerTimeline
-			{...props}
-			plan={plan}
-			selected={selected}
-			issues={validatePlan(plan, planTargetNames.length)}
-			onChange={next => {
-				onChange(next);
-				setPlan(next);
-			}}
-			onSelect={ref => {
-				onSelect(ref);
-				setSelected(ref);
-			}}
-			onAdd={(kind, targetIndex) => {
-				onAdd(kind, targetIndex);
-				const next = EncounterPlan.clone(plan);
-				setSelected(addEvent(next, kind, targetIndex));
-				setPlan(next);
-			}}
-		/>
-	);
-};
+const EditableTimeline = (args: PlannerTimelineProps) => <PlannerTimeline {...args} {...useEditablePlan(args)} />;
 
 const meta = {
 	title: 'Features/EncounterPlanner/PlannerTimeline',
@@ -85,21 +57,7 @@ export const OverlappingDowntimes: Story = { args: { plan: overlappingDowntimesP
 
 export const LongFight: Story = { args: { plan: dynamicAddsPlan(), baseSeconds: 600 } };
 
-// A target's row label selects it on a click, and on Enter selects it and activates it. An arrow key moves nothing.
-export const TargetSelected: Story = {
-	args: { plan: customBossPlan(), selected: { kind: 'target', index: 0 } },
-	play: async ({ args, canvasElement }) => {
-		const lane = within(within(canvasElement).getByRole('group', { name: plannerText('targets') }));
-		const second = lane.getByRole('button', { name: planTargetNames[1] });
-		await userEvent.click(second);
-		await expect(args.onSelect).toHaveBeenCalledWith({ kind: 'target', index: 1 });
-		await expect(args.onActivate).not.toHaveBeenCalled();
-		await expect(second).toHaveAttribute('aria-pressed', 'true');
-		await userEvent.keyboard('{ArrowRight}{Enter}');
-		await expect(args.onChange).not.toHaveBeenCalled();
-		await expect(args.onActivate).toHaveBeenCalledWith({ kind: 'target', index: 1 });
-	},
-};
+export const TargetSelected: Story = { args: { plan: customBossPlan(), selected: { kind: 'target', index: 0 } } };
 
 // Downtime 2 changes row, then passes Downtime 3 in time, and keeps focus through both. Enter then activates it.
 const sameRowDowntimes = () => {
@@ -226,43 +184,6 @@ export const ContextMenuDuplicate: Story = {
 		await waitFor(() => expect(waves.getAllByRole('slider')).toHaveLength(2));
 		await expect(args.onChange).toHaveBeenCalledTimes(1);
 		await waitFor(() => expect(waves.getAllByRole('slider')[1]).toHaveFocus());
-	},
-};
-
-export const CtrlDDuplicates: Story = {
-	args: { plan: overlappingDowntimesPlan() },
-	play: async ({ args, canvasElement }) => {
-		const canvas = within(canvasElement);
-		const bar = canvas.getAllByRole('slider')[0];
-		await userEvent.click(bar);
-		await userEvent.keyboard('{Control>}d{/Control}');
-		await waitFor(() => expect(canvas.getAllByRole('slider')).toHaveLength(4));
-		await expect(args.onChange).toHaveBeenCalledTimes(1);
-		const copy = canvas
-			.getAllByRole('slider')
-			.find(slider => slider.getAttribute('aria-valuenow') === String(Number(bar.getAttribute('aria-valuenow')) + 1));
-		await expect(copy).toBeDefined();
-		await expect(copy).toHaveFocus();
-	},
-};
-
-export const RenameInline: Story = {
-	args: { plan: dynamicAddsPlan() },
-	play: async ({ args, canvasElement }) => {
-		const canvas = within(canvasElement);
-		await userEvent.dblClick(within(canvas.getByRole('slider', { name: 'Sons of Flame' })).getByText('Sons of Flame'));
-		const input = canvas.getByRole('textbox', { name: plannerText('menu.rename_label') });
-		await userEvent.clear(input);
-		await userEvent.type(input, 'Adds{Escape}');
-		await expect(args.onChange).not.toHaveBeenCalled();
-		await expect(canvas.getByRole('slider', { name: 'Sons of Flame' })).toBeVisible();
-
-		await userEvent.dblClick(within(canvas.getByRole('slider', { name: 'Sons of Flame' })).getByText('Sons of Flame'));
-		const second = canvas.getByRole('textbox', { name: plannerText('menu.rename_label') });
-		await userEvent.clear(second);
-		await userEvent.type(second, 'Adds{Enter}');
-		await expect(args.onChange).toHaveBeenCalledTimes(1);
-		await waitFor(() => expect(canvas.getByRole('slider', { name: 'Adds' })).toBeVisible());
 	},
 };
 

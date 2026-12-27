@@ -3,9 +3,12 @@ import {
 	ArmorType,
 	Class,
 	CreatureFamily,
+	DamageAmpType,
+	EnemySide,
 	ItemQuality,
 	ItemSlot,
 	MobType,
+	PlanBossAbility_Kind,
 	Profession,
 	PseudoStat,
 	Race,
@@ -177,6 +180,28 @@ export const spellSchoolI18nKeys: Record<SpellSchool, string> = {
 	[SpellSchool.SpellSchoolHoly]: 'holy',
 	[SpellSchool.SpellSchoolNature]: 'nature',
 	[SpellSchool.SpellSchoolShadow]: 'shadow',
+};
+
+export const damageAmpTypeI18nKeys: Record<DamageAmpType, string> = {
+	[DamageAmpType.DamageAmpTypeCasterBuff]: 'caster_buff',
+	[DamageAmpType.DamageAmpTypeEnvironmentBuff]: 'environment_buff',
+	[DamageAmpType.DamageAmpTypeTargetDebuff]: 'target_debuff',
+};
+
+export const bossAbilityKindI18nKeys: Record<PlanBossAbility_Kind, string> = {
+	[PlanBossAbility_Kind.SpellHit]: 'spell_hit',
+	[PlanBossAbility_Kind.Strike]: 'strike',
+	[PlanBossAbility_Kind.Thrash]: 'thrash',
+	[PlanBossAbility_Kind.SwingTiming]: 'swing_timing',
+	[PlanBossAbility_Kind.Pulse]: 'pulse',
+	[PlanBossAbility_Kind.AreaHit]: 'area_hit',
+};
+
+export const enemySideI18nKeys: Record<EnemySide, string> = {
+	[EnemySide.EnemySideLeft]: 'left',
+	[EnemySide.EnemySideRight]: 'right',
+	[EnemySide.EnemySideBehind]: 'behind',
+	[EnemySide.EnemySideFront]: 'front',
 };
 
 export const classI18nKeys: Record<Class, string> = {

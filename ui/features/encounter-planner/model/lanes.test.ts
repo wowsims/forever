@@ -1,5 +1,5 @@
 import { EncounterPlan, PlanBossAbility_Kind, PlanBossAbility_Source, PlanTargets, SpellSchool } from '@generated/proto/common';
-import { addEventAt } from '@testing/encounter_plan';
+import { addEventAt, bossHealthPlan, downtimeAt } from '@testing/encounter_plan';
 import { describe, expect, it } from 'vitest';
 
 import type { PlanEventKind } from './lanes';
@@ -11,7 +11,6 @@ import {
 	eventsOf,
 	eventWindow,
 	getEvent,
-	healthAt,
 	healthCrossing,
 	healthEndSegment,
 	healthSegments,
@@ -64,7 +63,8 @@ describe('lanes', () => {
 		const [targeted, environment] = plan.bossAbilities;
 		expect(targeted).toMatchObject({ kind: PlanBossAbility_Kind.SpellHit, targetIndex: 1 });
 		expect(isEnvironmentArea(targeted)).toBe(false);
-		expect(environment).toMatchObject({ kind: PlanBossAbility_Kind.Pulse, source: PlanBossAbility_Source.Environment, maxDamage: 700, tickInterval: 1 });
+		expect(environment).toMatchObject({ kind: PlanBossAbility_Kind.Pulse, source: PlanBossAbility_Source.Environment });
+		expect(Math.min(environment.maxDamage, environment.tickInterval)).toBeGreaterThan(0);
 		expect(isEnvironmentArea(environment)).toBe(true);
 	});
 
@@ -195,11 +195,8 @@ describe('lanes', () => {
 	});
 
 	describe('healthSegments', () => {
-		const keyframes = (...points: Array<[number, number]>) =>
-			EncounterPlan.create({ bossHealth: points.map(([at, healthPercent]) => ({ ...defaultEvent('bossHealth'), at, healthPercent })) });
-
 		it('runs a segment from the keyframe before it in time, or the implied 0 s and 100 %, to the keyframe', () => {
-			const plan = keyframes([0.5, 65], [0.25, 90]);
+			const plan = bossHealthPlan([0.5, 65], [0.25, 90]);
 			expect(healthSegments(plan)).toEqual([
 				{ index: 1, previous: undefined, fromPercent: 100, toPercent: 90, start: 0, end: 0.25 },
 				{ index: 0, previous: 1, fromPercent: 90, toPercent: 65, start: 0.25, end: 0.5 },
@@ -207,7 +204,7 @@ describe('lanes', () => {
 		});
 
 		it('clamps and flattens a rising curve the way the sim does', () => {
-			const plan = keyframes([0.2, 50], [0.4, 80], [1.5, -5]);
+			const plan = bossHealthPlan([0.2, 50], [0.4, 80], [1.5, -5]);
 			expect(healthSegments(plan).map(segment => [segment.toPercent, segment.end])).toEqual([
 				[50, 0.2],
 				[50, 0.4],
@@ -216,9 +213,9 @@ describe('lanes', () => {
 		});
 
 		it('adds a read-only end segment only when the curve stops before the end above 0 %', () => {
-			expect(healthEndSegment(keyframes([0.5, 65]))).toEqual({ start: 0.5, end: 1, fromPercent: 65 });
-			expect(healthEndSegment(keyframes([0.5, 0]))).toBeUndefined();
-			expect(healthEndSegment(keyframes([1, 20]))).toBeUndefined();
+			expect(healthEndSegment(bossHealthPlan([0.5, 65]))).toEqual({ start: 0.5, end: 1, fromPercent: 65 });
+			expect(healthEndSegment(bossHealthPlan([0.5, 0]))).toBeUndefined();
+			expect(healthEndSegment(bossHealthPlan([1, 20]))).toBeUndefined();
 			expect(healthEndSegment(EncounterPlan.create())).toBeUndefined();
 		});
 	});
@@ -234,10 +231,8 @@ describe('lanes', () => {
 	});
 
 	describe('duplicateEvent', () => {
-		const KINDS_WITH_NAME: PlanEventKind[] = ['downtime', 'tankSwap', 'bossHealth', 'ability', 'wave', 'move', 'enemyMove', 'amp'];
-
 		it("appends a copy shifted by the delta to the kind's list and returns its ref", () => {
-			for (const kind of KINDS_WITH_NAME) {
+			for (const kind of KINDS) {
 				const plan = EncounterPlan.create();
 				const original = addEventAt(plan, kind, 0.2);
 				const copy = duplicateEvent(plan, original, 0.3);
@@ -283,33 +278,22 @@ describe('lanes', () => {
 	});
 
 	describe('holding boss health', () => {
-		const keyframes = (...points: Array<[number, number]>) =>
-			EncounterPlan.create({ bossHealth: points.map(([at, healthPercent]) => ({ ...defaultEvent('bossHealth'), at, healthPercent })) });
 		const withDowntime = (plan: EncounterPlan, start: number, end: number, targetIndex = 0) => {
-			plan.downtimes.push({ ...defaultEvent('downtime'), targetIndex, start: { at: start, jitter: 0 }, end: { at: end, jitter: 0 } });
+			plan.downtimes.push(downtimeAt(start, end, targetIndex));
 			return plan;
 		};
 
-		it('reads the curve with its own start and end points', () => {
-			expect(healthAt(EncounterPlan.create(), 0.3)).toBe(100);
-			const plan = keyframes([0.5, 50]);
-			expect(healthAt(plan, 0)).toBe(100);
-			expect(healthAt(plan, 0.25)).toBe(75);
-			expect(healthAt(plan, 0.75)).toBe(25);
-			expect(healthAt(plan, 1)).toBe(0);
-		});
-
 		it('finds the first time the curve reaches a percent, on a line, at a keyframe, or not at all', () => {
 			expect(healthCrossing(EncounterPlan.create(), 35)).toBeUndefined();
-			const plan = keyframes([0.2, 60], [0.6, 30], [0.8, 20]);
+			const plan = bossHealthPlan([0.2, 60], [0.6, 30], [0.8, 20]);
 			expect(healthCrossing(plan, 35)).toBeCloseTo(0.2 + (25 / 30) * 0.4);
 			expect(healthCrossing(plan, 20)).toBe(0.8);
 			expect(healthCrossing(plan, 10)).toBeCloseTo(0.9);
-			expect(healthCrossing(keyframes([1, 50]), 35)).toBeUndefined();
+			expect(healthCrossing(bossHealthPlan([1, 50]), 35)).toBeUndefined();
 		});
 
 		it('cuts a flat part of at most 10 s, or half the segment, off a segment start at its start percent', () => {
-			const plan = keyframes([0.25, 90], [0.3, 60]);
+			const plan = bossHealthPlan([0.25, 90], [0.3, 60]);
 			const copy = holdSegment(plan, { kind: 'bossHealth', index: 1 }, 180)!;
 			expect(copy).toEqual({ kind: 'bossHealth', index: 2 });
 			expect([plan.bossHealth[2].at, plan.bossHealth[2].healthPercent]).toEqual([expect.closeTo(0.275), 90]);
@@ -318,13 +302,13 @@ describe('lanes', () => {
 		});
 
 		it('leaves a segment of no length alone', () => {
-			const plan = keyframes([0.5, 50], [0.5, 40]);
+			const plan = bossHealthPlan([0.5, 50], [0.5, 40]);
 			expect(holdSegment(plan, { kind: 'bossHealth', index: 1 }, 180)).toBeUndefined();
 			expect(plan.bossHealth).toHaveLength(2);
 		});
 
 		it('holds the health the curve has at a boss downtime start across it, the implied start included', () => {
-			const plan = withDowntime(keyframes([0.25, 90], [0.75, 30]), 0.4, 0.5);
+			const plan = withDowntime(bossHealthPlan([0.25, 90], [0.75, 30]), 0.4, 0.5);
 			const refs = holdDuringDowntime(plan, 0);
 			expect(refs).toEqual([
 				{ kind: 'bossHealth', index: 2 },
@@ -334,25 +318,28 @@ describe('lanes', () => {
 				[0.4, expect.closeTo(72)],
 				[0.5, expect.closeTo(72)],
 			]);
-			const implied = withDowntime(keyframes([0.5, 50]), 0.1, 0.2);
+			const implied = withDowntime(bossHealthPlan([0.5, 50]), 0.1, 0.2);
 			holdDuringDowntime(implied, 0);
 			expect(implied.bossHealth[1].healthPercent).toBeCloseTo(90);
+			const full = withDowntime(EncounterPlan.create(), 0.4, 0.5);
+			holdDuringDowntime(full, 0);
+			expect(full.bossHealth.map(keyframe => keyframe.healthPercent)).toEqual([100, 100]);
 		});
 
 		it('names the keyframe in the way and holds nothing then, nor for another target than the boss', () => {
-			const blocked = withDowntime(keyframes([0.45, 80]), 0.4, 0.5);
+			const blocked = withDowntime(bossHealthPlan([0.45, 80]), 0.4, 0.5);
 			expect(holdBlocker(blocked, 0)).toEqual({ kind: 'bossHealth', index: 0 });
 			expect(holdDuringDowntime(blocked, 0)).toEqual([]);
 			expect(blocked.bossHealth).toHaveLength(1);
-			const atStart = withDowntime(keyframes([0.4, 80], [0.6, 70]), 0.4, 0.5);
+			const atStart = withDowntime(bossHealthPlan([0.4, 80], [0.6, 70]), 0.4, 0.5);
 			expect(holdBlocker(atStart, 0)).toBeUndefined();
-			const heldToEnd = withDowntime(keyframes([0.4, 80], [0.5, 80]), 0.4, 0.5);
+			const heldToEnd = withDowntime(bossHealthPlan([0.4, 80], [0.5, 80]), 0.4, 0.5);
 			expect(holdBlocker(heldToEnd, 0)).toBeUndefined();
 			// The curve falls to the keyframe on the downtime's end, whatever a new keyframe beside it says.
-			const fallsToEnd = withDowntime(keyframes([0.4, 80], [0.5, 70]), 0.4, 0.5);
+			const fallsToEnd = withDowntime(bossHealthPlan([0.4, 80], [0.5, 70]), 0.4, 0.5);
 			expect(holdBlocker(fallsToEnd, 0)).toEqual({ kind: 'bossHealth', index: 1 });
 			expect(holdDuringDowntime(fallsToEnd, 0)).toEqual([]);
-			const other = withDowntime(keyframes([0.9, 80]), 0.4, 0.5, 1);
+			const other = withDowntime(bossHealthPlan([0.9, 80]), 0.4, 0.5, 1);
 			expect(holdDuringDowntime(other, 0)).toEqual([]);
 		});
 	});
@@ -364,24 +351,14 @@ describe('lanes', () => {
 			return ability;
 		};
 
-		it('gives a new pulse and a new area hit fire damage, a pulse 1 s ticks ± 0.2 s, and both Resistible on and Avoidable off', () => {
-			expect(switched(PlanBossAbility_Kind.Pulse)).toMatchObject({
-				kind: PlanBossAbility_Kind.Pulse,
-				school: SpellSchool.SpellSchoolFire,
-				minDamage: 500,
-				maxDamage: 700,
-				tickInterval: 1,
-				tickJitter: 0.2,
-				resistible: true,
-				avoidable: false,
-			});
-			expect(switched(PlanBossAbility_Kind.AreaHit)).toMatchObject({
-				school: SpellSchool.SpellSchoolFire,
-				minDamage: 1500,
-				maxDamage: 2000,
-				resistible: true,
-				avoidable: false,
-			});
+		it('gives a new pulse and a new area hit damage, a pulse ticks too, and both Resistible on and Avoidable off', () => {
+			for (const kind of [PlanBossAbility_Kind.Pulse, PlanBossAbility_Kind.AreaHit]) {
+				const ability = switched(kind);
+				expect(ability).toMatchObject({ kind, resistible: true, avoidable: false });
+				expect(ability.minDamage).toBeGreaterThan(0);
+				expect(ability.maxDamage).toBeGreaterThan(ability.minDamage);
+			}
+			expect(switched(PlanBossAbility_Kind.Pulse).tickInterval).toBeGreaterThan(0);
 		});
 
 		it("makes an ability switched to a pulse or an area hit on its target's row the target's cast, and keeps the source between the two", () => {

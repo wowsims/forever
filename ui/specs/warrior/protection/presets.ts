@@ -3,9 +3,9 @@ import * as Consumables from '@features/settings/model/consumables_auto_gen';
 import { ConsumesSpec, Profession, PseudoStat, Race, Stat } from '@generated/proto/common';
 import { SavedTalents } from '@generated/proto/ui';
 import { ProtectionWarrior_Options as ProtectionWarriorOptions, WarriorStance } from '@generated/proto/warrior';
-import { ONYXIA_HEALING_MODEL, RAID_TARGET_HEALING_MODEL } from '@sim/proto/sim_tables_auto_gen';
+import { RAID_TARGET_HEALING_MODEL } from '@sim/proto/sim_tables_auto_gen';
 import { Stats } from '@sim/proto/stats';
-import { onyxiaEncounterProto } from '@sim/raid/onyxia';
+import { onyxiaTankEncounter } from '@sim/raid/onyxia';
 import { umbrinothPresetEncounter } from '@sim/raid/umbrinoth';
 import { OtherDefaults as SimUIOtherDefaults } from '@sim/spec_config';
 
@@ -43,7 +43,7 @@ export const OffensiveTalents = PresetUtils.makePresetTalents('Offensive', Saved
 export const BalancedTalents = PresetUtils.makePresetTalents('Balanced', SavedTalents.create({ talentsString: '04-05050005-050530120301021351' }));
 
 export const UmbrinothEncounter = umbrinothPresetEncounter();
-export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - P1', onyxiaEncounterProto(), ONYXIA_HEALING_MODEL);
+export const OnyxiaEncounter = onyxiaTankEncounter();
 
 // Restore Defaults and a fresh session load the Umbrinoth encounter and its healing model.
 export const UmbrinothDefaultBuild = PresetUtils.makePresetBuild('Umbrinoth', { encounter: UmbrinothEncounter });

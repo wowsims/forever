@@ -4306,9 +4306,6 @@
 						"new_encounter": {
 							"type": "string"
 						},
-						"unique_name": {
-							"type": "string"
-						},
 						"zone": {
 							"type": "object",
 							"properties": {
@@ -4957,13 +4954,7 @@
 										"health": {
 											"type": "string"
 										},
-										"downtime": {
-											"type": "string"
-										},
 										"clears_debuffs": {
-											"type": "string"
-										},
-										"tank_swap": {
 											"type": "string"
 										},
 										"tank_swap_moves": {
@@ -5071,16 +5062,10 @@
 										"kill_share": {
 											"type": "string"
 										},
-										"move": {
-											"type": "string"
-										},
 										"move_yards": {
 											"type": "string"
 										},
 										"move_stays": {
-											"type": "string"
-										},
-										"enemy_move": {
 											"type": "string"
 										},
 										"takes": {
@@ -5089,16 +5074,10 @@
 										"run_speed": {
 											"type": "string"
 										},
-										"amp": {
-											"type": "string"
-										},
 										"amp_value": {
 											"type": "string"
 										},
 										"health_hold": {
-											"type": "string"
-										},
-										"boss_health": {
 											"type": "string"
 										},
 										"health_sentence": {
@@ -5118,9 +5097,7 @@
 										"every",
 										"at",
 										"health",
-										"downtime",
 										"clears_debuffs",
-										"tank_swap",
 										"tank_swap_moves",
 										"tank_swap_stays",
 										"tank_swap_tank",
@@ -5156,16 +5133,12 @@
 										"stands_behind",
 										"stands_front",
 										"kill_share",
-										"move",
 										"move_yards",
 										"move_stays",
-										"enemy_move",
 										"takes",
 										"run_speed",
-										"amp",
 										"amp_value",
 										"health_hold",
-										"boss_health",
 										"health_sentence",
 										"hits_share",
 										"fears"
@@ -5999,7 +5972,6 @@
 						"execute_duration_35",
 						"encounter_preset",
 						"new_encounter",
-						"unique_name",
 						"zone",
 						"area_types",
 						"not_set",

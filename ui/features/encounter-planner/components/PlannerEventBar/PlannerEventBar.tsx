@@ -9,7 +9,7 @@ import { useRef, useState } from 'react';
 import type { PlanEventKind } from '../../model/lanes';
 import type { TimeWindow } from '../../model/time';
 import { fractionToSeconds, keyStep, secondsToFraction, snap } from '../../model/time';
-import { plannerText } from '../EncounterPlanner/utils/configs';
+import { plannerText } from '../../utils/configs';
 import { BAR_CLASSES, barKeyAction, barVars, editWindow, kindVars, LABEL_ROW_CLASSES, LABEL_TEXT_CLASSES, tickVars } from './utils';
 
 export interface PlannerEventBarProps {

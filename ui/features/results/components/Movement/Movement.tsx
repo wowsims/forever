@@ -1,5 +1,6 @@
 import { Slider } from '@base-ui/react/slider';
 import i18n from '@i18n/config';
+import { clamp } from '@sim/utils/math';
 import { type PointerEvent, useCallback, useMemo, useRef } from 'react';
 
 import { type CanvasPaint, useCanvasPainter } from '../../hooks/useCanvasPainter';
@@ -39,7 +40,7 @@ const MovementPlayback = ({ run, targetName, active }: MovementPlaybackProps) =>
 	const scrub = (event: PointerEvent<HTMLCanvasElement>) => {
 		const box = event.currentTarget.getBoundingClientRect();
 		if (box.width === 0) return;
-		const share = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
+		const share = clamp((event.clientX - box.left) / box.width, 0, 1);
 		setTime(run.start + share * (run.end - run.start));
 	};
 

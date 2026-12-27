@@ -8,7 +8,7 @@ import {
 	type PlanEnemyMove,
 	Target,
 } from '@generated/proto/common';
-import { addEventAt } from '@testing/encounter_plan';
+import { addEventAt, downtimeAt } from '@testing/encounter_plan';
 import { describe, expect, it } from 'vitest';
 
 import { addEvent, removeEvent, withAbilityKind } from './lanes';
@@ -17,13 +17,7 @@ import { PLAN_ISSUE_KEYS, validatePlan } from './validate';
 const keys = (plan: EncounterPlan, targetCount = 1) =>
 	validatePlan(plan, targetCount).map(issue => `${issue.ref.kind}${issue.ref.index}:${issue.severity}:${issue.key}`);
 
-const downtime = (plan: EncounterPlan, start: number, end: number, targetIndex = 0) => {
-	addEvent(plan, 'downtime');
-	const added = plan.downtimes[plan.downtimes.length - 1];
-	added.start!.at = start;
-	added.end!.at = end;
-	added.targetIndex = targetIndex;
-};
+const downtime = (plan: EncounterPlan, start: number, end: number, targetIndex = 0) => plan.downtimes.push(downtimeAt(start, end, targetIndex));
 
 describe('validatePlan', () => {
 	it('accepts an empty plan and the defaults', () => {

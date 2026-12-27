@@ -2,9 +2,12 @@ import {
 	AreaType,
 	ArmorType,
 	CreatureFamily,
+	DamageAmpType,
+	EnemySide,
 	ItemQuality,
 	ItemSlot,
 	MobType,
+	PlanBossAbility_Kind,
 	Profession,
 	PseudoStat,
 	Race,
@@ -25,7 +28,10 @@ import { PlayerSpec } from '@sim/player/player_spec';
 import i18n from './config';
 import {
 	aplItemLabelI18nKeys,
+	bossAbilityKindI18nKeys,
 	classNameToClassKey,
+	damageAmpTypeI18nKeys,
+	enemySideI18nKeys,
 	getAreaTypeI18nKey,
 	getArmorTypeI18nKey,
 	getBulkSlotI18nKey,
@@ -79,6 +85,13 @@ export const translateSpellSchool = (spellSchool: SpellSchool): string => {
 		defaultValue: SpellSchool[spellSchool],
 	});
 };
+
+export const translateDamageAmpType = (type: DamageAmpType): string => i18n.t(`settings_tab.encounter.planner.amp_types.${damageAmpTypeI18nKeys[type]}`);
+
+export const translateBossAbilityKind = (kind: PlanBossAbility_Kind): string =>
+	i18n.t(`settings_tab.encounter.planner.ability_kinds.${bossAbilityKindI18nKeys[kind]}`);
+
+export const translateEnemySide = (side: EnemySide): string => i18n.t(`settings_tab.encounter.planner.sides.${enemySideI18nKeys[side]}`);
 
 export const translateMobType = (mobType: MobType): string => {
 	return i18n.t(`common.mob_types.${getMobTypeI18nKey(mobType)}`, {

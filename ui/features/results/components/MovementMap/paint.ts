@@ -61,6 +61,15 @@ export function readPalette(canvas: HTMLCanvasElement): Palette {
 /** The colour of a target on the map and in the lanes under it: one for a wave's adds, one for the encounter's own targets. */
 export const laneColor = (palette: Palette, lane: TargetLane | undefined): string => (lane?.wave ? palette.wave : palette.target);
 
+/** A label outlined in the background colour, so it stays readable over what it covers. */
+export function outlinedText(ctx: CanvasRenderingContext2D, { em, background, text }: Palette, label: string, x: number, y: number) {
+	ctx.lineWidth = em / 4;
+	ctx.strokeStyle = background;
+	ctx.strokeText(label, x, y);
+	ctx.fillStyle = text;
+	ctx.fillText(label, x, y);
+}
+
 export interface FieldScene {
 	run: MovementRun;
 	field: Field;
@@ -194,11 +203,7 @@ export function paintField(ctx: CanvasRenderingContext2D, width: number, height:
 		ctx.save();
 		ctx.textAlign = 'center';
 		ctx.textBaseline = 'top';
-		ctx.lineWidth = em / 4;
-		ctx.strokeStyle = palette.background;
-		ctx.strokeText(label, x, top);
-		ctx.fillStyle = palette.text;
-		ctx.fillText(label, x, top);
+		outlinedText(ctx, palette, label, x, top);
 		ctx.restore();
 		const { width } = ctx.measureText(label);
 		placed.push({ right: x + width / 2, top, width });
@@ -291,11 +296,7 @@ function paintPlayerCasts(ctx: CanvasRenderingContext2D, palette: Palette, scene
 		ctx.lineWidth = em / 10;
 		ctx.strokeStyle = palette.muted;
 		ctx.strokeRect(left, top, trackWidth, trackHeight);
-		ctx.lineWidth = em / 4;
-		ctx.strokeStyle = palette.background;
-		ctx.strokeText(label, x, top + trackHeight + em / 6);
-		ctx.fillStyle = palette.text;
-		ctx.fillText(label, x, top + trackHeight + em / 6);
+		outlinedText(ctx, palette, label, x, top + trackHeight + em / 6);
 		top += trackHeight + 1.5 * em;
 	}
 	ctx.restore();

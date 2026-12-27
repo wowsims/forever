@@ -1,10 +1,9 @@
 import { ConnectedEncounterChoice } from '@features/encounter/components/EncounterChoice';
 import { durationConfigs, executeConfigs } from '@features/encounter/components/EncounterPicker/utils/configs';
 import { useMyEncounters } from '@features/encounter/hooks/useMyEncounters';
-import { uniqueEncounterName } from '@features/encounter/model/my_encounters';
 import { ConnectedNumberField, ConnectedStringField } from '@features/inputs/components/ConnectedTextField';
 import { useListItems } from '@features/inputs/hooks/useListItems';
-import { type AreaType, type Encounter as EncounterProto, EncounterPlan, type PresetTarget, Target } from '@generated/proto/common';
+import { Encounter as EncounterProto, EncounterPlan, type PresetTarget, Target } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { useSimHost } from '@sim/context/SimHostContext';
 import { useDisplayMetrics } from '@sim/hooks/useDisplayMetrics';
@@ -12,6 +11,7 @@ import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import { Encounter, remapPlanTargets } from '@sim/raid/encounter';
 import { batch } from '@sim/state/batch';
 import { subscribeEncounterField } from '@sim/state/subscriptions';
+import { freeName } from '@sim/utils/misc';
 import { Button } from '@ui-kit/Button';
 import { ConfirmPopover } from '@ui-kit/ConfirmPopover';
 import { Dialog } from '@ui-kit/Dialog';
@@ -21,11 +21,11 @@ import { type PlanPreview, usePlanPreview } from '../../hooks/usePlanPreview';
 import type { PlanEventKind, PlannerSelection } from '../../model/lanes';
 import { addEvent } from '../../model/lanes';
 import { type PlanIssue, validatePlan } from '../../model/validate';
+import { defaultWaveTemplate, nameConfig, plannerPresetTargets, plannerText } from '../../utils/configs';
 import { encounterTargetContext, npcConfig, presetTargetConfig, targetsListConfig } from '../PlannerAddStats/utils/configs';
 import { PlannerEventPanel, type PlannerTargetEditor } from '../PlannerEventPanel';
 import { PlannerIssues } from '../PlannerIssues';
 import { PlannerTimeline } from '../PlannerTimeline';
-import { defaultWaveTemplate, nameConfig, plannerPresetTargets, plannerText } from './utils/configs';
 
 export interface EncounterPlannerViewProps {
 	open: boolean;
@@ -203,22 +203,6 @@ export interface EncounterPlannerProps {
 	replaced?: EncounterProto;
 }
 
-interface EncounterSnapshot {
-	name: string;
-	myEncounter: boolean;
-	duration: number;
-	durationVariation: number;
-	executeProportion20: number;
-	executeProportion35: number;
-	areaTypes: Array<AreaType>;
-	zoneId: number;
-	timeOfDay: AreaType;
-	season: AreaType;
-	inWater: boolean;
-	targets: Array<Target>;
-	plan: EncounterPlan;
-}
-
 const TARGET_LIST = targetsListConfig();
 
 export const EncounterPlanner = ({ open, onOpenChange, replaced }: EncounterPlannerProps) => {
@@ -259,7 +243,7 @@ export const EncounterPlanner = ({ open, onOpenChange, replaced }: EncounterPlan
 	// change, so each opening snapshots them, and every close but Save puts them back.
 	const [draft, setDraft] = useState(() => ({ plan: encounter.getPlan(), targets }));
 	const [selected, setSelected] = useState<PlannerSelection>();
-	const [snapshot, setSnapshot] = useState<EncounterSnapshot>();
+	const [snapshot, setSnapshot] = useState<EncounterProto>();
 	// What the planner edits: the encounter it opened on, or the one picked last in the header.
 	const [origin, setOrigin] = useState<{ name: string; myEncounter: boolean }>();
 	// A pick in the header ends a start from the +, though Cancel still puts back what the + replaced.
@@ -268,21 +252,7 @@ export const EncounterPlanner = ({ open, onOpenChange, replaced }: EncounterPlan
 	if (open !== openedWith) {
 		setOpenedWith(open);
 		if (open) {
-			setSnapshot({
-				name: encounter.getName(),
-				myEncounter: encounter.isMyEncounter(),
-				duration: encounter.getDuration(),
-				durationVariation: encounter.getDurationVariation(),
-				executeProportion20: encounter.getExecuteProportion20(),
-				executeProportion35: encounter.getExecuteProportion35(),
-				areaTypes: encounter.getAreaTypes(),
-				zoneId: encounter.getZoneId(),
-				timeOfDay: encounter.getTimeOfDay(),
-				season: encounter.getSeason(),
-				inWater: encounter.getInWater(),
-				targets,
-				plan: encounter.getPlan(),
-			});
+			setSnapshot(encounter.toProto());
 			setOrigin({ name: encounter.getName(), myEncounter: encounter.isMyEncounter() });
 			setDraft({ plan: encounter.getPlan(), targets: encounter.getTargets() });
 			setSelected(undefined);
@@ -307,24 +277,8 @@ export const EncounterPlanner = ({ open, onOpenChange, replaced }: EncounterPlan
 	};
 
 	const close = (nextOpen: boolean) => {
-		if (!nextOpen && replaced) {
-			encounter.fromProto(replaced);
-		} else if (!nextOpen && snapshot) {
-			batch(() => {
-				encounter.setName(snapshot.name);
-				encounter.setMyEncounter(snapshot.myEncounter);
-				encounter.setDuration(snapshot.duration);
-				encounter.setDurationVariation(snapshot.durationVariation);
-				encounter.setExecuteProportion20(snapshot.executeProportion20);
-				encounter.setExecuteProportion35(snapshot.executeProportion35);
-				encounter.setAreaTypes(snapshot.areaTypes, snapshot.zoneId);
-				encounter.setTimeOfDay(snapshot.timeOfDay);
-				encounter.setSeason(snapshot.season);
-				encounter.setInWater(snapshot.inWater);
-				if (encounter.getTargets() !== snapshot.targets) encounter.setTargets(snapshot.targets);
-				encounter.setPlan(snapshot.plan);
-			});
-		}
+		const before = replaced ?? snapshot;
+		if (!nextOpen && before && !EncounterProto.equals(encounter.toProto(), before)) encounter.fromProto(before);
 		onOpenChange(nextOpen);
 	};
 
@@ -343,7 +297,7 @@ export const EncounterPlanner = ({ open, onOpenChange, replaced }: EncounterPlan
 	const appendTarget = (target: Target) => {
 		targetList.append({
 			...target,
-			name: uniqueEncounterName(
+			name: freeName(
 				target.name,
 				targets.map(({ name }) => name),
 			),
@@ -386,7 +340,7 @@ export const EncounterPlanner = ({ open, onOpenChange, replaced }: EncounterPlan
 		batch(() => {
 			encounter.setPlan(draft.plan);
 			const taken = myEncounters.entries.map(entry => entry.name).filter(name => name !== replacing);
-			encounter.setName(uniqueEncounterName(encounter.getName() || i18n.t('settings_tab.encounter.new_encounter'), taken));
+			encounter.setName(freeName(encounter.getName() || i18n.t('settings_tab.encounter.new_encounter'), taken));
 			encounter.setMyEncounter(true);
 		});
 		myEncounters.save(encounter.getName(), { ...encounter.toProto(), myEncounter: false }, replacing);

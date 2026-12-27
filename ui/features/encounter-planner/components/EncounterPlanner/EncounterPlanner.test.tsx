@@ -7,13 +7,11 @@ import {
 	Encounter as EncounterProto,
 	EncounterPlan,
 	EnemySide,
-	HealthKeyframe,
 	InputType,
 	MobType,
 	PlanBossAbility,
 	PlanBossAbility_Kind,
 	PlanBossAbility_Source,
-	PlanDowntime,
 	PlanTankSwap,
 	PresetEncounter,
 	PresetTarget,
@@ -29,6 +27,7 @@ import { CREATURE_ARMOR_BY_CLASS } from '@sim/proto/sim_tables_auto_gen';
 import { Encounter } from '@sim/raid/encounter';
 import type { RunSimOptions } from '@sim/sim';
 import { MY_ENCOUNTERS_STORAGE_KEY } from '@sim/state/storage_keys';
+import { bossHealthPlan, downtimeAt, fullStats } from '@testing/encounter_plan';
 import { renderWithHost } from '@testing/react';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { memoryEnv } from '@testing/sim/memory_env';
@@ -44,7 +43,7 @@ vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/work
 
 // The add of a preset encounter's wave, which no encounter lists as a target.
 const DYNAMIC_ADD = Target.create({ id: 99001, name: 'Dynamic Add', level: 63, mobType: MobType.MobTypeMechanical });
-DYNAMIC_ADD.stats = Array.from({ length: Math.max(...Object.values(Stat).filter(value => typeof value === 'number')) + 1 }, () => 0);
+DYNAMIC_ADD.stats = fullStats();
 DYNAMIC_ADD.stats[Stat.StatHealth] = 5000;
 
 const ADD = PresetTarget.create({
@@ -185,31 +184,37 @@ const removeSecondTarget = async () => {
 	await act(async () => fireEvent.click(within(targetPanel('Target 2')).getByRole('button', { name: 'Remove' })));
 };
 
-const downtimeOn = (targetIndex: number) =>
-	EncounterPlan.create({ downtimes: [PlanDowntime.create({ targetIndex, start: { at: 0.2, jitter: 0 }, end: { at: 0.3, jitter: 0 } })] });
+const downtimeOn = (targetIndex: number) => EncounterPlan.create({ downtimes: [downtimeAt(0.2, 0.3, targetIndex)] });
+
+const encounterField = (container: HTMLElement = document.body) => within(container).getByLabelText('Encounter');
+
+const pickEncounter = async (name: string, field = encounterField()) => {
+	await userEvent.click(field);
+	await userEvent.click(screen.getByRole('option', { name }));
+};
+
+const pressEscape = () => act(async () => void fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' }));
 
 describe('EncounterPlanner', () => {
 	it("offers the add of a preset encounter's wave as a template, and edits the add's stats in the saved plan", async () => {
-		{
-			const { encounter } = await setup();
-			const dialog = await openPlanner();
+		const { encounter } = await setup();
+		const dialog = await openPlanner();
 
-			await add('Add waves', 'Wave');
-			await clickButton('Edit add');
-			const addDialog = screen.getByTestId('encounter-planner-add-dialog');
-			expect(within(addDialog).getByLabelText('Add template').textContent).toContain('Default/Dynamic Add');
-			expect((within(addDialog).getByLabelText('Health') as HTMLInputElement).value).toBe('5000');
-			await commit(within(addDialog).getByLabelText('Health'), '7000');
-			expect(within(addDialog).getByLabelText('Add template').textContent).toContain('Custom');
-			await clickButton('Done');
+		await add('Add waves', 'Wave');
+		await clickButton('Edit add');
+		const addDialog = screen.getByTestId('encounter-planner-add-dialog');
+		expect(within(addDialog).getByLabelText('Add template').textContent).toContain('Default/Dynamic Add');
+		expect((within(addDialog).getByLabelText('Health') as HTMLInputElement).value).toBe('5000');
+		await commit(within(addDialog).getByLabelText('Health'), '7000');
+		expect(within(addDialog).getByLabelText('Add template').textContent).toContain('Custom');
+		await clickButton('Done');
 
-			expect(within(dialog).queryByTestId('encounter-planner-add-dialog')).toBeNull();
-			await clickButton('Save');
-			const [wave] = encounter.getPlan().addWaves;
-			expect(wave.adds).toHaveLength(1);
-			expect(wave.adds[0].name).toBe('Dynamic Add');
-			expect(wave.adds[0].stats[Stat.StatHealth]).toBe(7000);
-		}
+		expect(within(dialog).queryByTestId('encounter-planner-add-dialog')).toBeNull();
+		await clickButton('Save');
+		const [wave] = encounter.getPlan().addWaves;
+		expect(wave.adds).toHaveLength(1);
+		expect(wave.adds[0].name).toBe('Dynamic Add');
+		expect(wave.adds[0].stats[Stat.StatHealth]).toBe(7000);
 	});
 
 	it("keeps an add's distance and side as its template is picked, and its template while the add's own inputs are edited", async () => {
@@ -250,7 +255,7 @@ describe('EncounterPlanner', () => {
 		expect(CREATURE_ARMOR_BY_CLASS[Class.ClassWarrior]![61]).toBeGreaterThan(0);
 		expect(armorField(addDialog)).toBe(String(CREATURE_ARMOR_BY_CLASS[Class.ClassWarrior]![61]));
 		await commit(within(addDialog).getByLabelText('Health'), '9000');
-		await act(async () => void fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' }));
+		await pressEscape();
 		await waitFor(() => expect(screen.queryByTestId('encounter-planner-add-dialog')).toBeNull());
 		expect(screen.getByTestId('encounter-planner')).toBeTruthy();
 
@@ -261,7 +266,7 @@ describe('EncounterPlanner', () => {
 		});
 		addDialog = screen.getByTestId('encounter-planner-add-dialog');
 		expect(armorField(addDialog)).toBe(String(CREATURE_ARMOR_BY_CLASS[Class.ClassWarrior]![61]));
-		await act(async () => void fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' }));
+		await pressEscape();
 		await waitFor(() => expect(screen.queryByTestId('encounter-planner-add-dialog')).toBeNull());
 		expect(document.activeElement).toBe(edit);
 
@@ -275,8 +280,7 @@ describe('EncounterPlanner', () => {
 
 	it("sets the armor of the Dynamic Adds preset's add to the game files' creature armor of the level picked", async () => {
 		const { encounter } = await setup();
-		await userEvent.click(screen.getByLabelText('Encounter'));
-		await userEvent.click(screen.getByRole('option', { name: 'Dynamic Adds' }));
+		await pickEncounter('Dynamic Adds');
 		await openPlanner();
 
 		await act(async () => fireEvent.click(within(lane('Add waves')).getAllByRole('slider')[0]));
@@ -567,11 +571,8 @@ describe('EncounterPlanner', () => {
 			expect(text()).toBe(before);
 		});
 
-		const healthKeyframes = (...points: Array<[number, number]>) =>
-			EncounterPlan.create({ bossHealth: points.map(([at, healthPercent]) => HealthKeyframe.create({ at, healthPercent })) });
-
 		it('drags a boss health segment by its body as far left as its neighbour lets its keyframe go', async () => {
-			const { encounter, baseSeconds } = await setup({ plan: healthKeyframes([0.5, 50], [0.6, 40]) });
+			const { encounter, baseSeconds } = await setup({ plan: bossHealthPlan([0.5, 50], [0.6, 40]) });
 			await openPlanner();
 
 			// A drag the whole fight to the left, far past the segment's own length.
@@ -583,7 +584,7 @@ describe('EncounterPlanner', () => {
 		});
 
 		it('leaves the neighbour of a boss health segment alone while a copy of the segment is dragged', async () => {
-			await setup({ plan: healthKeyframes([0.5, 50], [0.75, 25]) });
+			await setup({ plan: bossHealthPlan([0.5, 50], [0.75, 25]) });
 			await openPlanner();
 			const [first, second] = bars();
 			const before = second.getAttribute('aria-valuetext');
@@ -668,7 +669,7 @@ describe('EncounterPlanner', () => {
 			act(() => bar.focus());
 			await act(async () => void fireEvent.contextMenu(bar, { clientX: 10, clientY: 10 }));
 			await screen.findByRole('menuitem', { name: 'Duplicate' });
-			await act(async () => void fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' }));
+			await pressEscape();
 			await waitFor(() => expect(screen.queryByRole('menuitem', { name: 'Duplicate' })).toBeNull());
 			expect(document.activeElement).toBe(bar);
 
@@ -681,13 +682,10 @@ describe('EncounterPlanner', () => {
 			expect(encounter.getPlan().downtimes[0].name).toBe('From the menu');
 		});
 
-		const keyframe = (at: number, healthPercent: number) => HealthKeyframe.create({ at, healthPercent });
-		const bossDowntime = (start: number, end: number) =>
-			PlanDowntime.create({ targetIndex: 0, start: { at: start, jitter: 0 }, end: { at: end, jitter: 0 } });
 		const openMenu = async (bar: HTMLElement) => act(async () => void fireEvent.contextMenu(bar, { clientX: 10, clientY: 10 }));
 
 		it('holds the boss health across a boss downtime from its context menu, in one change', async () => {
-			const { encounter } = await setup({ plan: EncounterPlan.create({ downtimes: [bossDowntime(0.4, 0.5)], bossHealth: [keyframe(0.8, 60)] }) });
+			const { encounter } = await setup({ plan: { ...bossHealthPlan([0.8, 60]), downtimes: [downtimeAt(0.4, 0.5)] } });
 			await openPlanner();
 			const downtime = bars().find(bar => bar.getAttribute('aria-label') === 'Downtime 1')!;
 			await openMenu(downtime);
@@ -702,7 +700,7 @@ describe('EncounterPlanner', () => {
 		});
 
 		it('disables the hold while a keyframe lies inside the downtime, and says which', async () => {
-			await setup({ plan: EncounterPlan.create({ downtimes: [bossDowntime(0.4, 0.5)], bossHealth: [keyframe(0.45, 80)] }) });
+			await setup({ plan: { ...bossHealthPlan([0.45, 80]), downtimes: [downtimeAt(0.4, 0.5)] } });
 			await openPlanner();
 			await openMenu(bars().find(bar => bar.getAttribute('aria-label') === 'Downtime 1')!);
 			const item = await screen.findByRole('menuitem', { name: 'Hold boss health here' });
@@ -711,12 +709,7 @@ describe('EncounterPlanner', () => {
 		});
 
 		it('offers the hold of a boss downtime only for the boss', async () => {
-			await setup({
-				targets: 2,
-				plan: EncounterPlan.create({
-					downtimes: [PlanDowntime.create({ targetIndex: 1, start: { at: 0.4, jitter: 0 }, end: { at: 0.5, jitter: 0 } })],
-				}),
-			});
+			await setup({ targets: 2, plan: downtimeOn(1) });
 			await openPlanner();
 			await openMenu(within(lane('Target 2')).getByRole('slider'));
 			await screen.findByRole('menuitem', { name: 'Duplicate' });
@@ -724,7 +717,7 @@ describe('EncounterPlanner', () => {
 		});
 
 		it('cuts a flat part off a boss health segment from its context menu', async () => {
-			await setup({ plan: EncounterPlan.create({ bossHealth: [keyframe(0.5, 50)] }) });
+			await setup({ plan: bossHealthPlan([0.5, 50]) });
 			await openPlanner();
 			await openMenu(bars()[0]);
 			await act(async () => fireEvent.click(await screen.findByRole('menuitem', { name: 'Hold health' })));
@@ -849,7 +842,7 @@ describe('EncounterPlanner', () => {
 		await clickButton('Cancel');
 		expect(screen.queryByTestId('encounter-planner')).toBeNull();
 		expect(encounter.getDuration()).toBe(baseSeconds);
-		expect(encounter.getTargets()).toBe(targets);
+		expect(encounter.getTargets()).toEqual(targets);
 		expect(EncounterPlan.equals(encounter.getPlan(), plan)).toBe(true);
 
 		await openPlanner();
@@ -913,8 +906,7 @@ describe('EncounterPlanner', () => {
 		const { encounter, host } = await setup();
 		act(() => host.sim.setShowDamageMetrics(false));
 
-		await userEvent.click(screen.getByLabelText('Encounter'));
-		await userEvent.click(screen.getByRole('option', { name: 'Ragnaros' }));
+		await pickEncounter('Ragnaros');
 		expect(encounter.getTargets().map(target => target.name)).toEqual(['Son of Flame']);
 
 		await clickButton('New encounter');
@@ -931,16 +923,12 @@ describe('EncounterPlanner', () => {
 			within(row)
 				.queryAllByRole('slider')
 				.map(bar => bar.getAttribute('aria-label'));
-		const onTarget = (targetIndex: number, start: number) =>
-			PlanDowntime.create({ targetIndex, start: { at: start, jitter: 0 }, end: { at: start + 0.1, jitter: 0 } });
+		const onTarget = (targetIndex: number, start: number) => downtimeAt(start, start + 0.1, targetIndex);
 
 		it('puts each downtime on its target row and the boss health on the first', async () => {
 			await setup({
 				targets: 2,
-				plan: EncounterPlan.create({
-					downtimes: [onTarget(0, 0.2), onTarget(1, 0.4)],
-					bossHealth: [HealthKeyframe.create({ at: 0.5, healthPercent: 50 })],
-				}),
+				plan: { ...bossHealthPlan([0.5, 50]), downtimes: [onTarget(0, 0.2), onTarget(1, 0.4)] },
 			});
 			await openPlanner();
 
@@ -1090,7 +1078,7 @@ describe('EncounterPlanner', () => {
 			expect(Number(swingSpeed(panel).value)).toBe(1.4);
 
 			await clickButton('Cancel');
-			expect(encounter.getTargets()).toBe(before);
+			expect(encounter.getTargets()).toEqual(before);
 			expect(encounter.getTargets()[1].swingSpeed).toBe(0);
 		});
 
@@ -1108,6 +1096,21 @@ describe('EncounterPlanner', () => {
 
 			act(() => encounter.sim.setShowThreatMetrics(true));
 			expect(within(targetPanel('Target 1')).queryByLabelText('Swing Speed')).not.toBeNull();
+		});
+
+		it('offers a creature family only for a mob type that has families', async () => {
+			const { encounter } = await setup();
+			await openPlanner();
+			await selectTarget('Target 1');
+			const family = () => within(targetPanel('Target 1')).getByLabelText('Creature Family');
+			expect(family().hasAttribute('disabled')).toBe(true);
+
+			await act(async () =>
+				encounter.modifyTarget(0, target => {
+					target.mobType = MobType.MobTypeBeast;
+				}),
+			);
+			expect(family().hasAttribute('disabled')).toBe(false);
 		});
 
 		it('offers no Remove and no Move up for the first target', async () => {
@@ -1353,7 +1356,7 @@ describe('EncounterPlanner', () => {
 	it('names in seconds the part of a boss downtime no add is up for', async () => {
 		const { baseSeconds } = await setup({
 			plan: EncounterPlan.create({
-				downtimes: [PlanDowntime.create({ targetIndex: 0, start: { at: 0.25, jitter: 0 }, end: { at: 0.5, jitter: 0 } })],
+				downtimes: [downtimeAt(0.25, 0.5)],
 				addWaves: [AddWave.create({ adds: [DYNAMIC_ADD], spawn: { at: 0.375, jitter: 0 }, lifetime: 0.25 })],
 			}),
 		});
@@ -1364,25 +1367,13 @@ describe('EncounterPlanner', () => {
 });
 
 describe('My encounters', () => {
-	const own = (name: string, duration: number) =>
-		EncounterProto.create({
-			...Encounter.defaultEncounterProto(),
-			name,
-			duration,
-			plan: EncounterPlan.create({
-				downtimes: [PlanDowntime.create({ targetIndex: 0, start: { at: 0.2, jitter: 0 }, end: { at: 0.3, jitter: 0 } })],
-			}),
-		});
+	const own = (name: string, duration: number) => EncounterProto.create({ ...Encounter.defaultEncounterProto(), name, duration, plan: downtimeOn(0) });
 
-	const choice = () => screen.getByLabelText('Encounter');
-	const pick = async (name: string) => {
-		await userEvent.click(choice());
-		await userEvent.click(screen.getByRole('option', { name }));
-	};
+	const choice = encounterField;
 	const readList = async <T,>(read: () => T, field = choice()) => {
 		await userEvent.click(field);
 		const value = read();
-		await act(async () => void fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' }));
+		await pressEscape();
 		return value;
 	};
 	const ownGroup = () => screen.queryAllByRole('group').find(group => within(group).queryByText('My encounters'));
@@ -1407,7 +1398,7 @@ describe('My encounters', () => {
 
 	it('starts a named blank encounter from the +, and Save adds it to My encounters and selects it', async () => {
 		const { encounter } = await setup();
-		await pick('Dynamic Adds');
+		await pickEncounter('Dynamic Adds');
 
 		await clickButton('New encounter');
 		const dialog = screen.getByTestId('encounter-planner');
@@ -1428,7 +1419,7 @@ describe('My encounters', () => {
 
 	it('puts back what was selected on Cancel of a new encounter, and stores nothing', async () => {
 		const { encounter } = await setup();
-		await pick('Dynamic Adds');
+		await pickEncounter('Dynamic Adds');
 
 		await clickButton('New encounter');
 		await clickButton('Cancel');
@@ -1442,11 +1433,11 @@ describe('My encounters', () => {
 		storeEncounters([own('Two adds', 200)]);
 		const { encounter } = await setup();
 
-		await pick('Two adds');
+		await pickEncounter('Two adds');
 		expect(encounter.getDuration()).toBe(200);
-		await pick('Dynamic Adds');
+		await pickEncounter('Dynamic Adds');
 		expect(encounter.getName()).toBe('');
-		await pick('Two adds');
+		await pickEncounter('Two adds');
 
 		const dialog = await openPlanner();
 		expect(nameField(dialog).value).toBe('Two adds');
@@ -1458,14 +1449,14 @@ describe('My encounters', () => {
 	it('reads an entry saved at an older api version as unedited', async () => {
 		storeEncounters([{ ...own('Two adds', 200), apiVersion: CURRENT_API_VERSION - 1 }]);
 		await setup();
-		await pick('Two adds');
+		await pickEncounter('Two adds');
 		expect(choice().textContent).toBe('Two adds');
 	});
 
 	it('marks the picked entry edited once a field outside the planner changes it', async () => {
 		storeEncounters([own('Two adds', 200)]);
 		await setup();
-		await pick('Two adds');
+		await pickEncounter('Two adds');
 		expect(choice().textContent).toBe('Two adds');
 
 		await commit(screen.getByLabelText('Duration'), '240');
@@ -1475,7 +1466,7 @@ describe('My encounters', () => {
 	it('updates the entry in place on Save, its new name included, and keeps its place in the list', async () => {
 		storeEncounters([own('First', 200), own('Second', 300)]);
 		await setup();
-		await pick('First');
+		await pickEncounter('First');
 
 		const dialog = await openPlanner();
 		await commit(nameField(dialog), 'First, renamed');
@@ -1490,7 +1481,7 @@ describe('My encounters', () => {
 	it('adds a new entry under a free name on Save as copy, selects it, and leaves the original as it was', async () => {
 		storeEncounters([own('Two adds', 200)]);
 		const { encounter } = await setup();
-		await pick('Two adds');
+		await pickEncounter('Two adds');
 
 		const dialog = await openPlanner();
 		await commit(within(dialog).getByLabelText('Length (s)'), '260');
@@ -1506,7 +1497,7 @@ describe('My encounters', () => {
 	it('deletes the entry after a confirm inside the planner, and falls back to the default encounter', async () => {
 		storeEncounters([own('Two adds', 200)]);
 		const { encounter } = await setup();
-		await pick('Two adds');
+		await pickEncounter('Two adds');
 
 		await openPlanner();
 		await clickButton('Delete');
@@ -1523,7 +1514,7 @@ describe('My encounters', () => {
 
 	it('adds a preset with a wave to My encounters as New encounter on Save, and a named encounter from an import', async () => {
 		const { encounter } = await setup();
-		await pick('Dynamic Adds');
+		await pickEncounter('Dynamic Adds');
 		await openPlanner();
 		await clickButton('Save');
 		expect(Object.keys(stored())).toEqual(['New encounter']);
@@ -1550,7 +1541,7 @@ describe('My encounters', () => {
 		const before = encounter.toProto();
 
 		const dialog = await openPlanner();
-		const field = () => within(dialog).getByLabelText('Encounter');
+		const field = () => encounterField(dialog);
 		expect(await listedOwn(field())).toEqual(['Two adds']);
 		await userEvent.click(field());
 		await userEvent.click(within(ownGroup()!).getByRole('option', { name: 'Two adds' }));
@@ -1573,8 +1564,7 @@ describe('My encounters', () => {
 		const dialog = await openPlanner();
 		await add('Target 1', 'Downtime');
 
-		await userEvent.click(within(dialog).getByLabelText('Encounter'));
-		await userEvent.click(screen.getByRole('option', { name: 'Dynamic Adds' }));
+		await pickEncounter('Dynamic Adds', encounterField(dialog));
 		expect(within(lane('Dynamic Boss')).queryAllByRole('slider')).toEqual([]);
 		expect(within(lane('Add waves')).getAllByRole('slider')).toHaveLength(1);
 		expect(within(lane('Targets')).getAllByRole('button', { name: 'Dynamic Boss' })).toHaveLength(1);
@@ -1587,12 +1577,10 @@ describe('My encounters', () => {
 	it('keeps the draft when Custom is picked in the header, which loads nothing', async () => {
 		await setup();
 		const dialog = await openPlanner();
-		await userEvent.click(within(dialog).getByLabelText('Encounter'));
-		await userEvent.click(screen.getByRole('option', { name: 'Dynamic Adds' }));
+		await pickEncounter('Dynamic Adds', encounterField(dialog));
 		await add('Dynamic Boss', 'Downtime');
 
-		await userEvent.click(within(dialog).getByLabelText('Encounter'));
-		await userEvent.click(screen.getByRole('option', { name: 'Custom' }));
+		await pickEncounter('Custom', encounterField(dialog));
 		expect(within(lane('Dynamic Boss')).getAllByRole('slider')).toHaveLength(1);
 		expect(within(lane('Add waves')).getAllByRole('slider')).toHaveLength(1);
 	});
@@ -1600,10 +1588,9 @@ describe('My encounters', () => {
 	it('updates the entry picked in the header on Save, and leaves the one the planner opened on', async () => {
 		storeEncounters([own('First', 200), own('Second', 230)]);
 		await setup();
-		await pick('First');
+		await pickEncounter('First');
 		const dialog = await openPlanner();
-		await userEvent.click(within(dialog).getByLabelText('Encounter'));
-		await userEvent.click(screen.getByRole('option', { name: 'Second' }));
+		await pickEncounter('Second', encounterField(dialog));
 		await clickButton('Save');
 
 		expect(Object.keys(stored()).sort()).toEqual(['First', 'Second']);
@@ -1616,8 +1603,7 @@ describe('My encounters', () => {
 
 		await clickButton('New encounter');
 		const dialog = screen.getByTestId('encounter-planner');
-		await userEvent.click(within(dialog).getByLabelText('Encounter'));
-		await userEvent.click(screen.getByRole('option', { name: 'First' }));
+		await pickEncounter('First', encounterField(dialog));
 		expect(within(dialog).getByRole('button', { name: 'Save as copy' })).toBeTruthy();
 		await add('Raid Target', 'Downtime');
 		await clickButton('Save');
@@ -1630,10 +1616,9 @@ describe('My encounters', () => {
 	it('stores a preset with a wave picked in the header as New encounter on Save, and leaves the entry the planner opened on as it was', async () => {
 		storeEncounters([own('First', 200)]);
 		const { encounter } = await setup();
-		await pick('First');
+		await pickEncounter('First');
 		const dialog = await openPlanner();
-		await userEvent.click(within(dialog).getByLabelText('Encounter'));
-		await userEvent.click(screen.getByRole('option', { name: 'Dynamic Adds' }));
+		await pickEncounter('Dynamic Adds', encounterField(dialog));
 		await clickButton('Save');
 
 		expect(Object.keys(stored())).toEqual(['First', 'New encounter']);
@@ -1647,7 +1632,7 @@ describe('My encounters', () => {
 		storeEncounters([own('First', 200)]);
 		storeSaved('Council', { ...own('', 120), targets: Encounter.defaultEncounterProto(2).targets });
 		const { encounter } = await setup();
-		await pick('First');
+		await pickEncounter('First');
 		const dialog = await openPlanner();
 		await userEvent.click(within(dialog).getByLabelText('Encounter'));
 		await userEvent.click(within(screen.getByRole('group', { name: 'Saved' })).getByRole('option', { name: 'Council' }));
@@ -1663,10 +1648,9 @@ describe('My encounters', () => {
 	it('deletes the entry picked in the header, and leaves the one the planner opened on', async () => {
 		storeEncounters([own('First', 200), own('Second', 230)]);
 		await setup();
-		await pick('First');
+		await pickEncounter('First');
 		const dialog = await openPlanner();
-		await userEvent.click(within(dialog).getByLabelText('Encounter'));
-		await userEvent.click(screen.getByRole('option', { name: 'Second' }));
+		await pickEncounter('Second', encounterField(dialog));
 		await clickButton('Delete');
 		const confirm = screen.getByTestId('encounter-planner-delete-confirm');
 		expect(confirm.textContent).toContain('Delete Second from My encounters?');
@@ -1680,8 +1664,7 @@ describe('My encounters', () => {
 		storeEncounters([EncounterProto.create({ ...Encounter.defaultEncounterProto(3), name: 'Three targets', plan: downtimeOn(2) })]);
 		const { encounter } = await setup();
 		const dialog = await openPlanner();
-		await userEvent.click(within(dialog).getByLabelText('Encounter'));
-		await userEvent.click(screen.getByRole('option', { name: 'Three targets' }));
+		await pickEncounter('Three targets', encounterField(dialog));
 		await clickButton('Save');
 
 		expect(encounter.getPlan().downtimes.map(downtime => downtime.targetIndex)).toEqual([2]);
@@ -1689,7 +1672,7 @@ describe('My encounters', () => {
 
 	it('stores a preset opened in the planner under the name typed once a downtime is added, lists it and selects it', async () => {
 		const { encounter } = await setup();
-		await pick('Dynamic Adds');
+		await pickEncounter('Dynamic Adds');
 		const dialog = await openPlanner();
 		await commit(nameField(dialog), 'Adds practice');
 		await add('Dynamic Boss', 'Downtime');
@@ -1722,7 +1705,7 @@ describe('My encounters', () => {
 
 		expect(EncounterProto.fromJson(stored()['New encounter'] as never).plan!.tankSwaps).toHaveLength(1);
 		act(() => encounter.setPlan(EncounterPlan.create()));
-		await pick('New encounter');
+		await pickEncounter('New encounter');
 		await openPlanner();
 		expect(within(lane('Target 1')).getAllByRole('slider', { name: 'Tank swap 1' })).toHaveLength(1);
 	});
@@ -1756,7 +1739,7 @@ describe('My encounters', () => {
 	it('reads an import under the name of an entry as imported, and Save adds it under a free name and leaves the entry as it was', async () => {
 		storeEncounters([own('Two adds', 200)]);
 		const { encounter, host } = await setup();
-		await pick('Two adds');
+		await pickEncounter('Two adds');
 		expect(await checked()).toEqual(['Two adds']);
 
 		const shared = IndividualSimSettings.create({ player: PlayerProto.create(), encounter: { ...own('Two adds', 150), myEncounter: true } });
@@ -1773,7 +1756,7 @@ describe('My encounters', () => {
 		expect(EncounterProto.fromJson(stored()['Two adds (2)'] as never).duration).toBe(150);
 		expect(choice().textContent).toBe('Two adds (2)');
 
-		await pick('Two adds');
+		await pickEncounter('Two adds');
 		expect(choice().textContent).toBe('Two adds');
 		expect(await checked()).toEqual(['Two adds']);
 	});
@@ -1781,7 +1764,7 @@ describe('My encounters', () => {
 	it('keeps the picked entry selected through a reload of the autosaved settings', async () => {
 		storeEncounters([own('Two adds', 200)]);
 		const { host, view } = await setup();
-		await pick('Two adds');
+		await pickEncounter('Two adds');
 		await commit(screen.getByLabelText('Duration'), '230');
 		view.unmount();
 
@@ -1803,7 +1786,7 @@ describe('the encounter choice', () => {
 		storeEncounters([EncounterProto.create({ ...Encounter.defaultEncounterProto(), name: 'Two adds' })]);
 		storeSaved('Council', Encounter.defaultEncounterProto(3));
 		await setup();
-		await userEvent.click(screen.getByLabelText('Encounter'));
+		await userEvent.click(encounterField());
 
 		expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['Custom', 'Ragnaros', 'Dynamic Adds', 'Two adds', 'Council']);
 	});
@@ -1813,7 +1796,7 @@ describe('the preset hover card', () => {
 	it('shows the card for a hovered preset without touching the encounter, and none for Custom', async () => {
 		const { encounter } = await setup();
 		const before = EncounterProto.clone(encounter.toProto());
-		await userEvent.click(screen.getByLabelText('Encounter'));
+		await userEvent.click(encounterField());
 
 		await hoverUntil(screen.getByRole('option', { name: 'Ragnaros' }), () => screen.getByTestId('encounter-card'));
 		const card = screen.getByTestId('encounter-card');
@@ -1827,7 +1810,7 @@ describe('the preset hover card', () => {
 	it('badges the card of an entry of My encounters as one', async () => {
 		storeEncounters([EncounterProto.create({ ...Encounter.defaultEncounterProto(), name: 'Two adds' })]);
 		await setup();
-		await userEvent.click(screen.getByLabelText('Encounter'));
+		await userEvent.click(encounterField());
 
 		await hoverUntil(screen.getByRole('option', { name: 'Two adds' }), () => screen.getByTestId('encounter-card'));
 		expect(screen.getByTestId('encounter-card-source').textContent).toBe('My encounter');
@@ -1935,8 +1918,7 @@ describe('the preview', () => {
 		openPreview();
 		await marker();
 		run.mockRejectedValue(new Error('No DB data for enchant\ngoroutine 1'));
-		fireEvent.click(screen.getAllByRole('button', { name: /Add event/ })[0]);
-		fireEvent.click(await screen.findByRole('menuitem', { name: 'Move' }));
+		await addFromToolbar('Move');
 		expect((await screen.findByRole('alert')).textContent).toBe('The fight did not run: No DB data for enchant');
 		expect(screen.getByRole('slider', { name: 'Preview time' })).toBeTruthy();
 	});
@@ -1949,8 +1931,7 @@ describe('the preview', () => {
 		await marker();
 		openPreview();
 		expect(screen.queryByRole('slider', { name: 'Preview time' })).toBeNull();
-		fireEvent.click(screen.getAllByRole('button', { name: /Add event/ })[0]);
-		fireEvent.click(await screen.findByRole('menuitem', { name: 'Move' }));
+		await addFromToolbar('Move');
 		await new Promise(resolve => setTimeout(resolve, 400));
 		expect(fights).toHaveLength(1);
 	});

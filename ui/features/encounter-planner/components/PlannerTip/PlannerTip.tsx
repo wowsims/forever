@@ -1,4 +1,4 @@
-import { parseTip } from '../EncounterPlanner/utils/tips';
+import { parseTip } from '../../utils/tips';
 
 export interface PlannerTipProps {
 	/** The anchor's `data-tip` text: the title, then one rule per line. */

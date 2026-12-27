@@ -1,7 +1,7 @@
 import { Accordion, AccordionItem } from '@ui-kit/Accordion';
 import { type ReactNode, useState } from 'react';
 
-import { plannerText } from '../EncounterPlanner/utils/configs';
+import { plannerText } from '../../utils/configs';
 
 export interface PlannerSection {
 	id: string;

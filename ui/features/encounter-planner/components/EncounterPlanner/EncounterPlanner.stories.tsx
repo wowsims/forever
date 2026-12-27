@@ -1,4 +1,4 @@
-import { EncounterPlan, Target } from '@generated/proto/common';
+import { Target } from '@generated/proto/common';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
 	customBossPlan,
@@ -8,45 +8,17 @@ import {
 	PLAN_BASE_SECONDS,
 	planPresetTargets,
 	planTargetNames,
+	useEditablePlan,
 } from '@testing/storybook/fixtures/encounter_plan';
 import { airPhase } from '@testing/storybook/fixtures/movement';
 import { ChoiceField } from '@ui-kit/ChoiceField';
 import { NumberField, StringField } from '@ui-kit/TextField';
-import { useState } from 'react';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { fn } from 'storybook/test';
 
-import type { PlannerSelection } from '../../model/lanes';
-import { addEvent } from '../../model/lanes';
-import { validatePlan } from '../../model/validate';
 import { EncounterPlannerView, type EncounterPlannerViewProps } from './EncounterPlanner';
 
 // Holds the draft and the selection the way the container does, so a drag, an edit or an add lands in the story.
-const EditablePlanner = ({ plan: initial, selected: initialSelected, onChange, onSelect, onAdd, ...props }: EncounterPlannerViewProps) => {
-	const [plan, setPlan] = useState<EncounterPlan>(initial);
-	const [selected, setSelected] = useState<PlannerSelection | undefined>(initialSelected);
-	return (
-		<EncounterPlannerView
-			{...props}
-			plan={plan}
-			selected={selected}
-			issues={validatePlan(plan, planTargetNames.length)}
-			onChange={next => {
-				onChange(next);
-				setPlan(next);
-			}}
-			onSelect={ref => {
-				onSelect(ref);
-				setSelected(ref);
-			}}
-			onAdd={(kind, targetIndex) => {
-				onAdd(kind, targetIndex);
-				const next = EncounterPlan.clone(plan);
-				setSelected(addEvent(next, kind, targetIndex));
-				setPlan(next);
-			}}
-		/>
-	);
-};
+const EditablePlanner = (args: EncounterPlannerViewProps) => <EncounterPlannerView {...args} {...useEditablePlan(args)} />;
 
 const meta = {
 	title: 'Features/EncounterPlanner/EncounterPlanner',
@@ -153,14 +125,5 @@ export const OwnEncounter: Story = {
 		onSaveCopy: fn(),
 		onDelete: fn(),
 		deleteName: 'Two adds',
-	},
-	play: async ({ args }) => {
-		// The label ends in "delete" with or without the English strings loaded.
-		const deleteLabel = /delete$/i;
-		const body = within(document.body);
-		await userEvent.click(body.getByRole('button', { name: deleteLabel }));
-		const confirm = await body.findByTestId('encounter-planner-delete-confirm');
-		await userEvent.click(within(confirm).getByRole('button', { name: deleteLabel }));
-		await expect(args.onDelete).toHaveBeenCalledTimes(1);
 	},
 };

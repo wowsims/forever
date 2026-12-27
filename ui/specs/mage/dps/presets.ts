@@ -5,9 +5,8 @@ import { ConsumesSpec, Profession } from '@generated/proto/common';
 import { Mage_Options as MageOptions, MageArmor } from '@generated/proto/mage';
 import { SavedTalents } from '@generated/proto/ui';
 import type { PresetSettings } from '@sim/presets/types';
-import { onyxiaRangedPlan } from '@sim/proto/sim_tables_auto_gen';
 import { Encounter } from '@sim/raid/encounter';
-import { onyxiaDPSEncounterProto } from '@sim/raid/onyxia';
+import { onyxiaRangedEncounter } from '@sim/raid/onyxia';
 
 import { Phase } from '../../../sim/constants/other';
 import arcane from './apls/arcane.apl.json';
@@ -196,4 +195,4 @@ export const FrostMedBuild = PresetUtils.makePresetBuild('Frost Med', {
 
 export const DefaultEncounter = PresetUtils.makePresetEncounter('Default', Encounter.defaultEncounterProto());
 
-export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - Ranged', onyxiaDPSEncounterProto(onyxiaRangedPlan()));
+export const OnyxiaEncounter = onyxiaRangedEncounter();

@@ -8,6 +8,8 @@ export function sum(arr: Array<number>): number {
 	return arr.reduce((total, cur) => total + cur, 0);
 }
 
+export const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
+
 export const percentOf = (part: number, whole: number) => (part / whole) * 100;
 
 // Rounds away float noise like 3 × 0.1 = 0.30000000000000004.

@@ -1,7 +1,5 @@
 export type TimeWindow = { start: number; end: number };
 
-export const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
-
 export const fractionToSeconds = (fraction: number, baseSeconds: number): number => fraction * baseSeconds;
 
 export const secondsToFraction = (seconds: number, baseSeconds: number): number => (baseSeconds > 0 ? seconds / baseSeconds : 0);

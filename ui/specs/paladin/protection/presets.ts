@@ -1,7 +1,6 @@
 import * as PresetUtils from '@app/preset_utils';
 import { Spec } from '@generated/proto/common';
-import { ONYXIA_HEALING_MODEL } from '@sim/proto/sim_tables_auto_gen';
-import { onyxiaEncounterProto } from '@sim/raid/onyxia';
+import { onyxiaTankEncounter } from '@sim/raid/onyxia';
 import { umbrinothPresetEncounter } from '@sim/raid/umbrinoth';
 
 import DefaultApl from './apls/default.apl.siml';
@@ -31,7 +30,7 @@ export const GEAR_OFFENSIVE_BIS = PresetUtils.makePresetGear('BiS', OffensiveBis
 });
 
 export const UmbrinothEncounter = umbrinothPresetEncounter();
-export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - P1', onyxiaEncounterProto(), ONYXIA_HEALING_MODEL);
+export const OnyxiaEncounter = onyxiaTankEncounter();
 
 // Restore Defaults and a fresh session load the Umbrinoth encounter and its healing model.
 export const UmbrinothDefaultBuild = PresetUtils.makePresetBuild('Umbrinoth', { encounter: UmbrinothEncounter });

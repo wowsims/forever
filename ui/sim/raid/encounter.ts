@@ -19,6 +19,9 @@ import { Sim } from '../sim';
 import { batch } from '../state/batch';
 import { EncounterSlice, SimStore } from '../state/sim_store';
 
+// A plan with an event in any lane, the test `newEncounterPlan` (sim/core/plan_runner.go) runs before it builds one.
+export const planHasEvents = (plan: EncounterPlan | undefined): boolean => !!plan && !EncounterPlan.equals(plan, EncounterPlan.create());
+
 // The plan points at targets by index. Following each old target object to its new position keeps a reorder
 // intact, and a target replaced by a new object at the same index (a field edit, a preset) keeps its place. A
 // target that is gone becomes -1 so validation flags it.
@@ -32,16 +35,7 @@ export const remapPlanTargets = (plan: EncounterPlan, oldTargets: ReadonlyArray<
 		const replacement = newTargets[index];
 		return replacement && !before.has(replacement) ? index : -1;
 	};
-	const moved = (index: number) => remap(index) !== index;
-	const touched =
-		plan.downtimes.some(d => moved(d.targetIndex)) ||
-		plan.tankSwaps.some(s => moved(s.targetIndex)) ||
-		plan.enemyMoves.some(m => !m.wave && moved(m.index)) ||
-		plan.bossAbilities.some(a => moved(a.targetIndex)) ||
-		plan.damageAmps.some(a => a.targets?.targetIndices.some(moved));
 	// An empty PlanTargets means target 0, a position rather than an identity, so it stays as is.
-	if (!touched) return plan;
-
 	const next = EncounterPlan.clone(plan);
 	next.downtimes.forEach(d => (d.targetIndex = remap(d.targetIndex)));
 	next.tankSwaps.forEach(s => (s.targetIndex = remap(s.targetIndex)));
@@ -50,7 +44,7 @@ export const remapPlanTargets = (plan: EncounterPlan, oldTargets: ReadonlyArray<
 	next.damageAmps.forEach(a => {
 		if (a.targets) a.targets.targetIndices = a.targets.targetIndices.map(remap);
 	});
-	return next;
+	return EncounterPlan.equals(next, plan) ? plan : next;
 };
 
 // An encounter's area types are a set: duplicates and Unknown drop, and the order is the enum order.
@@ -83,15 +77,22 @@ export const encounterMobTypes = ({ targets }: Pick<EncounterSlice, 'targets'>):
 export const presetChanges = (
 	db: Database | undefined,
 	preset: PresetEncounter,
-): Pick<EncounterProto, 'targets'> & Partial<Pick<EncounterProto, 'plan' | 'zoneId' | 'areaTypes'>> => {
+): Pick<EncounterProto, 'targets'> & Partial<Pick<EncounterProto, 'duration' | 'durationVariation' | 'plan' | 'zoneId' | 'areaTypes'>> => {
 	const targets = preset.targets.map(presetTarget => (presetTarget.target ? TargetProto.clone(presetTarget.target) : TargetProto.create()));
 	const zoneId = db?.getNpc(preset.targets[0]?.target?.id ?? 0)?.zoneId ?? 0;
 	const areaTypes = zoneId ? db?.getZone(zoneId)?.areaTypes : undefined;
 	return {
 		targets,
+		...(preset.duration ? { duration: preset.duration, durationVariation: preset.durationVariation } : {}),
 		...(preset.plan ? { plan: EncounterPlan.clone(preset.plan) } : {}),
 		...(areaTypes?.length ? { zoneId, areaTypes: areaTypeSet(areaTypes) } : {}),
 	};
+};
+
+/** A copy of the preset target with the distance and the side of the one it replaces, which no preset gives. */
+export const presetTargetAt = (preset: PresetTarget, replaced?: TargetProto): TargetProto => {
+	const { standsAt, side } = replaced ?? TargetProto.create();
+	return { ...TargetProto.clone(preset.target ?? TargetProto.create()), standsAt, side };
 };
 
 // Manages all the settings for an Encounter. State lives in the Zustand
@@ -146,21 +147,8 @@ export class Encounter {
 		if (EncounterPlan.equals(plan, this.enc.plan)) return;
 		this.set({ plan: EncounterPlan.clone(plan) });
 	}
-	// A fight with a plan: the plan holds an event in any lane, the test `newEncounterPlan` (sim/core/plan_runner.go)
-	// runs before it builds one.
 	hasPlan(): boolean {
-		const d = this.enc.plan;
-		return (
-			d.downtimes.length +
-				d.bossHealth.length +
-				d.addWaves.length +
-				d.moves.length +
-				d.enemyMoves.length +
-				d.damageAmps.length +
-				d.bossAbilities.length +
-				d.tankSwaps.length >
-			0
-		);
+		return planHasEvents(this.enc.plan);
 	}
 
 	// Target mutation with a single change event. Replace-on-write: the callback
@@ -271,11 +259,9 @@ export class Encounter {
 		this.set({ inWater });
 	}
 
-	// The target keeps its distance and side, which no preset gives.
 	applyPresetTarget(preset: PresetTarget, index: number) {
 		const targets = this.enc.targets.slice();
-		const { standsAt, side } = targets[index] ?? TargetProto.create();
-		targets[index] = { ...TargetProto.clone(preset.target ?? TargetProto.create()), standsAt, side };
+		targets[index] = presetTargetAt(preset, targets[index]);
 		this.set({ targets });
 	}
 

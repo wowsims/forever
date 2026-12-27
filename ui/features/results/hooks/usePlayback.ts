@@ -1,3 +1,4 @@
+import { clamp } from '@sim/utils/math';
 import { useCallback, useEffect, useState } from 'react';
 
 export const PLAYBACK_SPEEDS = ['0.5', '1', '2', '4'] as const;
@@ -19,7 +20,7 @@ export const usePlayback = (start: number, end: number, active: boolean): Playba
 	const [current, setCurrent] = useState(start);
 	const [playing, setPlaying] = useState(false);
 	const [speed, setSpeed] = useState<PlaybackSpeed>('1');
-	const time = Math.min(end, Math.max(start, current));
+	const time = clamp(current, start, end);
 
 	useEffect(() => {
 		if (!playing || !active) return;
@@ -44,7 +45,7 @@ export const usePlayback = (start: number, end: number, active: boolean): Playba
 		setPlaying(!playing);
 	}, [playing, time, start, end]);
 
-	const setTime = useCallback((next: number) => setCurrent(Math.min(end, Math.max(start, next))), [start, end]);
+	const setTime = useCallback((next: number) => setCurrent(clamp(next, start, end)), [start, end]);
 
 	return { time, setTime, playing, toggle, speed, setSpeed };
 };

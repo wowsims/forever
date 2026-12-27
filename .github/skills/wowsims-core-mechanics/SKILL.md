@@ -171,11 +171,11 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
 - **An area limited to creature types skips the enemies outside them.** They take no roll (Holy Wrath, and Stratholme
   Holy Water's 17291 through `calcMultiTargetDamage` in `sim/common/shared/shared_utils.go`, EV-0231). They count
   toward neither a split, `MaxTargets` nor the AoE cap (R-0058). `spell.CalcDamageOnEach` rolls the damage on the
-  enemies kept, and `core.AOECapMultiplierOf` gives the cap for their count.
+  enemies kept, and `spell.CapAreaDamage` takes their count.
 - **An area with no `MaxTargets` takes the AoE cap** (R-0061, EV-0236). Past 20 enemies each takes 20 / enemies of
   the damage, spell power included, before its own crit and Spell Piercing rolls. `CalcAoeDamage` and the other
   `aoeIteration` helpers in `sim/core/spell_result.go` set it. If a spell loops over the targets itself, call
-  `spell.CapAreaDamage(core.AOECapMultiplierOf(len(targets)))` before its hits and `spell.UncapAreaDamage()` after them.
+  `spell.CapAreaDamage(len(targets))` before its hits and `spell.UncapAreaDamage()` after them.
   A caller of `spell.CalcDamageOnEach` does the same. A multiplier on the base damage argument would leave the power
   the coefficient adds uncapped.
 - **An area hit reaches the enemies within its radius** (`sim/core/hit_area.go`). `spelldata.SpellConfig` fills
@@ -269,10 +269,9 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
 ## Targets and encounter plans
 
 - **Zero active targets is a legal state** (`Target.Disable`, `moveRaidOffTarget` in `target.go`).
-    - Units on a disabled target, its tank among them, move to the enabled target with the lowest index and look at
+    - Units on a disabled target, its tank among them, move to the target `nextTargetFor` picks (below) and look at
       their rotation again. With none left they keep the disabled target, their auto attacks stop, and `Target.Enable`
-      resumes them (`returnStrandedRaid`). While a target is in the unit's reach, it takes the lowest one in reach
-      instead (`nextTargetFor`).
+      resumes them (`returnStrandedRaid`).
     - A target disabled at start strands the raid at the pull the same way (`moveRaidOffDisabledTargets`). A tank starts
       on the first enabled target it tanks.
     - Code that reads the current target may meet a disabled one.
@@ -282,19 +281,15 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
     - A dot keeps ticking on a target disabled without clearing its debuffs, as in a plan's downtime that keeps them.
 - **The code that spawns an add decides when it gets the raid's debuffs** (`SourceExternalDebuff`).
     - Every target's reset puts them on. So a target up from the pull gets them at the pull.
-    - `Encounter.ScheduleAddRaidDebuffs` takes an apply, a delay and a jitter at each spawn. The debuffs land delay ±
-      jitter later, or stay off with apply off (`target_raid_debuffs.go`).
     - A plan's add wave (`plan_runner.go`) holds them on its pool targets as the sim's reset starts, before those
-      targets' own resets. It calls `ScheduleAddRaidDebuffs` for each add at each spawn with the wave's Raid debuffs,
-      Debuff delay and Debuff jitter (seconds, zero values apply at once), and disables them after each despawn's
-      death.
+      targets' own resets. With the wave's Raid debuffs on, each add gets them at each spawn, Debuff delay ± Debuff
+      jitter later (seconds, zero values apply at once). A despawn disables them after its death.
     - The jitter rolls on `sim.addDebuffRand`, a stream apart from the combat rolls like `sim.deathRand`. So gear does
       not move a landing.
 - **`Disable` with its auras expired leaves every permanent aura on**, the raid's debuffs among them. `expireAll`
   walks only the auras with a duration (`aura.go`).
     - Code that takes a target away disables the raid's debuffs with `Target.DisableRaidDebuffs`. It lands them after a
-      spawn with `ApplyRaidDebuffsAt`, through `Encounter.ScheduleAddRaidDebuffs` or at times of its own. That runs each
-      one's `OnReset` again, so Sunder Armor ramps up anew.
+      spawn with `ApplyRaidDebuffsAt`. That runs each one's `OnReset` again, so Sunder Armor ramps up anew.
     - A plan's downtime that clears debuffs disables them at its start and lands them at its end, once no other
       clearing downtime on the target runs, whether or not the target comes back then.
     - A held target's reset skips those `OnReset`s.
@@ -391,34 +386,19 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       rotation casts (`rangedReach`).
     - The APL's Number of Targets counts the enemies up to 8 yd from the player's target or from the player. Without
       `spread` every active enemy counts.
-    - If code picks the targets of a melee hit by hand, read their reach: through `NextActiveTargetUnitInMeleeReach` for a
+    - If code picks the targets of a melee hit by hand, read their reach: through `unit.NextTargetInMeleeReach` for a
       second target, as Sweeping Strikes and Blade Flurry do, or through `spell.Reaches`.
     - Switch a unit's target through `SetCurrentTarget`. It starts or stops the auto attacks when the switch brings them
       into or out of range. An assignment to `CurrentTarget` leaves them running out of range.
     - Which enemies an area or chain hit reaches is in §How many targets.
 - **A plan's area damage comes from the environment or from a boss** (`registerArea`, `targetless` in
-  `plan_boss_abilities.go`). An Environment Pulse's ticks and Area Hit are target 0's spells, for its level and its
-  metrics, applied with `SkipCastAndApplyEffects`, so they land with every target down or dead and nothing interrupts
-  them. A Boss one is its `target_index` target's spell, a hardcast of `cast_time` (0 casts instantly): the Area Hit
-  lands when the cast completes, and so does a Pulse window's first tick, the rolled ticks starting one interval after
-  it. A target that is not active at the occurrence or window start casts nothing, a downtime or death mid-cast stops
-  the cast and with it that window's ticks, and a tick due while the target is down does not land. A cast that fails,
-  as one does while the target is mid hardcast of another ability, does the same. Both sources hit every player and
-  every enabled pet and skip the caster's damage dealt modifiers. Only a resistible one rolls spell hit and partial
-  resists. An avoidable one skips a player from when a plan's move takes him out until he is back (`movedOut`), not during
-  an APL move. It hits again once Intercept or anything else has replaced or stopped his run back. A Spell Hit's or a
-  Boss area ability's hardcast holds the caster's swing and starts a full swing at its end unless `keeps_swing_timer`
-  sets `SpellFlagKeepsSwingTimer`.
-    - If `spare_chance` is above 0, each occurrence or tick leaves out each player and pet at that chance. Every
-      player and pet draws from `sim.planRand`, enabled or not (`spares`). At 0 nothing draws.
-    - If `fear_duration` is above 0, each player and pet hit takes the core Fear (`incapacitate.go`) for that long. A
-      damaging hit fears only where it lands, and a fear immunity such as Berserker Rage keeps it off. With no damage,
-      the ability only fears.
+  `plan_boss_abilities.go`). An Environment one is target 0's spell and lands with every target down or dead. A Boss one
+  is a hardcast of its own target's, which a downtime or death stops. Both skip the caster's damage dealt modifiers and
+  hit every player and enabled pet. The comments there and at `PlanBossAbility` in `proto/common.proto` hold the rules of
+  each field.
 - **A plan's tank swap moves a target's single-target attacks, not its `CurrentTarget`** (`plan_tank_swaps.go`).
-  While a window runs, the melee swing, a Strike, a Thrash's extra attacks and a Spell Hit go to the target's other
-  tank: the first player in a tank slot that is not its tank, or a tank outside the sim, on which they are spent.
-  Area Hit and Pulse hit everyone as before. The swing keeps its timer through the window. Code that asks whom a
-  target attacks reads `tankSwapVictim` first. A player a swap brings a target onto counts as tanking from setup.
+  Code that asks whom a target attacks reads `tankSwapVictim` first. A player a swap brings a target onto counts as
+  tanking from setup.
 - **A pool target is a target of the results, after the encounter's own.** Its label stays `Target N`, which the log
   and the UI's log parser key on. Its metrics carry the wave and add it spawns as (`UnitMetrics.plan_add`, copied
   by the concurrent combiner too), and `EncounterMetrics.makeNew` in `ui/sim/proto/sim_result.ts` names it from

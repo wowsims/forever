@@ -1,3 +1,4 @@
+import { KIND_COLORS } from '@features/encounter-planner/model/lanes';
 import { UnitMetrics } from '@sim/proto/sim_result';
 import { distinct, stringComparator } from '@sim/utils/collections';
 import { Chart, Plugin } from 'chart.js';
@@ -15,13 +16,13 @@ const SCHEDULED_ROW_HEIGHT = 9;
 
 // One row of strips along the top edge per kind, so they never cover the cooldown bands or each other.
 export const SCHEDULED_ROWS: ReadonlyArray<{ kind: ScheduledKind; token: string }> = [
-	{ kind: 'downtime', token: '--planner-lane-boss-bar' },
-	{ kind: 'tankSwap', token: '--planner-lane-boss-bar' },
-	{ kind: 'wave', token: '--planner-lane-waves-bar' },
-	{ kind: 'amp', token: '--planner-lane-amps-bar' },
-	{ kind: 'move', token: '--planner-lane-moves-bar' },
-	{ kind: 'enemyMove', token: '--planner-lane-moves-bar' },
-	{ kind: 'pulse', token: '--planner-lane-abilities-bar' },
+	{ kind: 'downtime', token: KIND_COLORS.downtime },
+	{ kind: 'tankSwap', token: KIND_COLORS.tankSwap },
+	{ kind: 'wave', token: KIND_COLORS.wave },
+	{ kind: 'amp', token: KIND_COLORS.amp },
+	{ kind: 'move', token: KIND_COLORS.move },
+	{ kind: 'enemyMove', token: KIND_COLORS.enemyMove },
+	{ kind: 'pulse', token: KIND_COLORS.ability },
 ];
 
 const iconCache = new Map<string, HTMLImageElement>();
@@ -63,13 +64,18 @@ export function majorCooldownAnnotations(unit: UnitMetrics): AnnotationSpec {
 	};
 }
 
-function drawScheduled(chart: Chart, spec: AnnotationSpec, isVisible: (kind: ScheduledKind) => boolean) {
-	const { ctx, chartArea } = chart;
-	const scale = chart.scales.x;
+/** Saves the context and clips it to the plot, until the caller restores it. */
+function clipToChartArea({ ctx, chartArea }: Chart) {
 	ctx.save();
 	ctx.beginPath();
 	ctx.rect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
 	ctx.clip();
+}
+
+function drawScheduled(chart: Chart, spec: AnnotationSpec, isVisible: (kind: ScheduledKind) => boolean) {
+	const { ctx, chartArea } = chart;
+	const scale = chart.scales.x;
+	clipToChartArea(chart);
 	SCHEDULED_ROWS.forEach(({ kind, token }, row) => {
 		if (!isVisible(kind)) return;
 		const color = cssVarColor(token);
@@ -99,14 +105,6 @@ function drawScheduled(chart: Chart, spec: AnnotationSpec, isVisible: (kind: Sch
 
 export function annotationsPlugin(getSpec: () => AnnotationSpec | null, isScheduledVisible: (kind: ScheduledKind) => boolean): Plugin<'line'> {
 	const hooked = new WeakSet<HTMLImageElement>();
-
-	const clipToChartArea = (chart: Chart) => {
-		const { ctx, chartArea } = chart;
-		ctx.save();
-		ctx.beginPath();
-		ctx.rect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
-		ctx.clip();
-	};
 
 	return {
 		id: 'timelineAnnotations',

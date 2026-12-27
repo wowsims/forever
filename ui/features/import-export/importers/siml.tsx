@@ -9,7 +9,6 @@ import { PlayerSpecs } from '@sim/player/specs';
 import { Database } from '@sim/proto/database';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { batch } from '@sim/state/batch';
-import { withViewerStatFilters } from '@sim/state/stat_filter_sharing';
 import { toastManager } from '@ui-kit/Toast';
 
 import { sections } from '../../../../sim/siml/forms.json';
@@ -110,7 +109,7 @@ const importSiml = async (host: IndividualSimHost<any>, text: string, path: stri
 	batch(() => {
 		// `fromProto` reads no category as every category, which a file of cooldowns alone must not do.
 		if (categories.length) {
-			loadImportedSettings(host, withViewerStatFilters(overPage(IndividualSimSettings, host.toProto(categories), settings), host.sim), categories);
+			loadImportedSettings(host, overPage(IndividualSimSettings, host.toProto(categories), settings), categories);
 		}
 		if (cooldowns) host.player.setSimpleCooldowns(cooldowns);
 	});

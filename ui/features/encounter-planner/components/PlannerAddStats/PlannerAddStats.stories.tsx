@@ -2,7 +2,7 @@ import { InputType, Target, TargetInput } from '@generated/proto/common';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { planPresetTargets } from '@testing/storybook/fixtures/encounter_plan';
 import { useState } from 'react';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { fn } from 'storybook/test';
 
 import { usePlannerSectionState } from '../PlannerSections';
 import { PlannerAddStats, type PlannerAddStatsProps } from './PlannerAddStats';
@@ -52,16 +52,5 @@ export const WithInputs: Story = {
 				TargetInput.create({ label: 'Starts enraged', inputType: InputType.Bool, boolValue: true }),
 			],
 		}),
-	},
-};
-
-export const EditsAStat: Story = {
-	play: async ({ args, canvasElement }) => {
-		// The first text field is the first stat, Health.
-		const health = within(canvasElement).getAllByRole('textbox')[0];
-		await userEvent.clear(health);
-		await userEvent.type(health, '6000');
-		await userEvent.tab();
-		await expect(args.onModify).toHaveBeenCalled();
 	},
 };

@@ -23,24 +23,16 @@ import {
 	SpellSchool,
 } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import { translateSpellSchool } from '@i18n/localization';
+import { translateBossAbilityKind, translateDamageAmpType, translateEnemySide, translateSpellSchool } from '@i18n/localization';
 import type { Encounter } from '@sim/raid/encounter';
+import { getEnumValues } from '@sim/utils/collections';
 import type { ChoiceOption } from '@ui-kit/ChoiceField';
 import type { EnumValueConfig } from '@ui-kit/MultiComboBox';
 
-import type { PlanEvent, PlanEventKind, PlanEventRef } from '../../../model/lanes';
-import {
-	defaultEvent,
-	ENVIRONMENT_KINDS,
-	firesAtInstants,
-	getEvent,
-	isBossCastArea,
-	isEnvironmentArea,
-	walkInSeconds,
-	withAbilityKind,
-} from '../../../model/lanes';
-import { fractionToSeconds, secondsToFraction } from '../../../model/time';
-import { PLAN_ISSUE_KEYS } from '../../../model/validate';
+import type { PlanEvent, PlanEventKind, PlanEventRef } from '../model/lanes';
+import { defaultEvent, ENVIRONMENT_KINDS, firesAtInstants, getEvent, isBossCastArea, isEnvironmentArea, walkInSeconds, withAbilityKind } from '../model/lanes';
+import { fractionToSeconds, secondsToFraction } from '../model/time';
+import { PLAN_ISSUE_KEYS } from '../model/validate';
 
 export const plannerText = (name: string, options?: Record<string, string | number>): string =>
 	options ? i18n.t(`settings_tab.encounter.planner.${name}`, options) : i18n.t(`settings_tab.encounter.planner.${name}`);
@@ -225,11 +217,11 @@ const targetField = <E extends { targetIndex: number }>(extra: Partial<FieldBase
 	},
 });
 
-const enumField = <E, V extends number>(
+const enumField = <E>(
 	name: string,
-	values: ReadonlyArray<[V, string]>,
-	read: (event: E) => V,
-	write: (event: E, value: V) => void,
+	values: ReadonlyArray<[number, string]>,
+	read: (event: E) => number,
+	write: (event: E, value: number) => void,
 	extra: Partial<FieldBase<E>> = {},
 ): PlanFieldConfig<E> => ({
 	type: 'choice',
@@ -238,40 +230,27 @@ const enumField = <E, V extends number>(
 	...extra,
 	options: () => values.map(([value, text]) => ({ value, label: text })),
 	get: read,
-	set: (event, value) => write(event, value as V),
+	set: write,
 });
 
-export const AMP_TYPES: ReadonlyArray<[DamageAmpType, string]> = [
-	[DamageAmpType.DamageAmpTypeCasterBuff, 'caster_buff'],
-	[DamageAmpType.DamageAmpTypeEnvironmentBuff, 'environment_buff'],
-	[DamageAmpType.DamageAmpTypeTargetDebuff, 'target_debuff'],
-];
+type BooleanKey<E> = { [K in keyof E]-?: E[K] extends boolean ? K : never }[keyof E];
 
-export const ABILITY_KINDS: ReadonlyArray<[PlanBossAbility_Kind, string]> = [
-	[PlanBossAbility_Kind.SpellHit, 'spell_hit'],
-	[PlanBossAbility_Kind.Strike, 'strike'],
-	[PlanBossAbility_Kind.Thrash, 'thrash'],
-	[PlanBossAbility_Kind.SwingTiming, 'swing_timing'],
-	[PlanBossAbility_Kind.Pulse, 'pulse'],
-	[PlanBossAbility_Kind.AreaHit, 'area_hit'],
-];
-
-export const ENEMY_SIDES: ReadonlyArray<[EnemySide, string]> = [
-	[EnemySide.EnemySideLeft, 'left'],
-	[EnemySide.EnemySideRight, 'right'],
-	[EnemySide.EnemySideBehind, 'behind'],
-	[EnemySide.EnemySideFront, 'front'],
-];
-
-const SCHOOLS: ReadonlyArray<SpellSchool> = [
-	SpellSchool.SpellSchoolPhysical,
-	SpellSchool.SpellSchoolArcane,
-	SpellSchool.SpellSchoolFire,
-	SpellSchool.SpellSchoolFrost,
-	SpellSchool.SpellSchoolHoly,
-	SpellSchool.SpellSchoolNature,
-	SpellSchool.SpellSchoolShadow,
-];
+// `inverted` for a stored flag that says the opposite of its field.
+const flag = <E>(
+	name: string,
+	key: BooleanKey<E>,
+	{ inverted = false, ...extra }: Partial<FieldBase<E>> & { inverted?: boolean } = {},
+): PlanFieldConfig<E> => ({
+	type: 'boolean',
+	id: name,
+	label: label(name),
+	tooltip: tooltip(name),
+	...extra,
+	get: event => !!event[key] !== inverted,
+	set: (event, value) => {
+		(event[key] as boolean) = value !== inverted;
+	},
+});
 
 const nameField = <E extends { name: string }>(): PlanFieldConfig<E> => ({
 	type: 'text',
@@ -287,16 +266,7 @@ const downtimeFields = (): Array<PlanFieldConfig<PlanDowntime>> => [
 	nameField(),
 	targetField(),
 	...spanFields(),
-	{
-		type: 'boolean',
-		id: 'clear_debuffs',
-		label: label('clear_debuffs'),
-		tooltip: tooltip('clear_debuffs'),
-		get: event => event.clearDebuffs,
-		set: (event, value) => {
-			event.clearDebuffs = value;
-		},
-	},
+	flag<PlanDowntime>('clear_debuffs', 'clearDebuffs'),
 ];
 
 const tankSwapFields = (): Array<PlanFieldConfig<PlanTankSwap>> => [
@@ -364,39 +334,18 @@ const waveFields = (): Array<PlanFieldConfig<AddWave>> => [
 		section: 'timing',
 		show: walksIn,
 	}),
-	enumField<AddWave, EnemySide>(
+	enumField<AddWave>(
 		'side',
-		ENEMY_SIDES.map(([value, name]) => [value, plannerText(`sides.${name}`)]),
-		event => event.side,
-		(event, value) => (event.side = value),
+		getEnumValues<EnemySide>(EnemySide).map(side => [side, translateEnemySide(side)]),
+		...prop<AddWave>('side'),
 		{ tooltip: tooltip('side'), section: 'timing', show: event => event.standsAt > 0 || walksIn(event) },
 	),
-	{
-		type: 'boolean',
-		id: 'attack_first',
-		label: label('attack_first'),
-		tooltip: tooltip('attack_first'),
-		section: 'timing',
-		get: event => event.attackFirst,
-		set: (event, value) => {
-			event.attackFirst = value;
-		},
-	},
+	flag<AddWave>('attack_first', 'attackFirst', { section: 'timing' }),
 	...repeatFields<AddWave>({ section: 'repeat' }),
 	percent('execute_20', ...prop<AddWave>('executeProportion20'), { tooltip: tooltip('execute_20'), section: 'execute' }),
 	percent('execute_35', ...prop<AddWave>('executeProportion35'), { tooltip: tooltip('execute_35'), section: 'execute' }),
 	percent('kill_share', ...prop<AddWave>('killShare'), { tooltip: tooltip('kill_share'), section: 'execute' }),
-	{
-		type: 'boolean',
-		id: 'apply_debuffs',
-		label: label('apply_debuffs'),
-		tooltip: tooltip('apply_debuffs'),
-		section: 'debuffs',
-		get: appliesDebuffs,
-		set: (event, value) => {
-			event.holdDebuffs = !value;
-		},
-	},
+	flag<AddWave>('apply_debuffs', 'holdDebuffs', { inverted: true, section: 'debuffs' }),
 	plain('debuff_delay', ...prop<AddWave>('debuffDelay'), { float: true, tooltip: tooltip('debuff_delay'), section: 'debuffs', show: appliesDebuffs }),
 	plain('debuff_jitter', ...prop<AddWave>('debuffJitter'), { float: true, tooltip: tooltip('debuff_jitter'), section: 'debuffs', show: appliesDebuffs }),
 ];
@@ -444,11 +393,10 @@ const isTargetDebuff = (event: PlanDamageAmp) => event.type === DamageAmpType.Da
 
 const ampFields = (): Array<PlanFieldConfig<PlanDamageAmp>> => [
 	nameField(),
-	enumField<PlanDamageAmp, DamageAmpType>(
+	enumField<PlanDamageAmp>(
 		'amp_type',
-		AMP_TYPES.map(([value, name]) => [value, plannerText(`amp_types.${name}`)]),
-		event => event.type,
-		(event, value) => (event.type = value),
+		getEnumValues<DamageAmpType>(DamageAmpType).map(type => [type, translateDamageAmpType(type)]),
+		...prop<PlanDamageAmp>('type'),
 	),
 	plain('percent', ...prop<PlanDamageAmp>('percent'), { float: true, section: 'effect' }),
 	...spanFields<PlanDamageAmp>({ section: 'timing' }),
@@ -493,18 +441,6 @@ const abilityFields = (): Array<PlanFieldConfig<PlanBossAbility>> => {
 	const area = ofKind(PlanBossAbility_Kind.Pulse, PlanBossAbility_Kind.AreaHit);
 	const casts = (event: PlanBossAbility) => spellHit(event) || isBossCastArea(event);
 	const damage = ofKind(PlanBossAbility_Kind.SpellHit, PlanBossAbility_Kind.Pulse, PlanBossAbility_Kind.AreaHit);
-	const toggle = (name: 'resistible' | 'avoidable'): PlanFieldConfig<PlanBossAbility> => ({
-		type: 'boolean',
-		id: name,
-		label: label(name),
-		tooltip: tooltip(name),
-		section: 'damage',
-		show: area,
-		get: event => event[name],
-		set: (event, value) => {
-			event[name] = value;
-		},
-	});
 	return [
 		nameField(),
 		{
@@ -512,9 +448,9 @@ const abilityFields = (): Array<PlanFieldConfig<PlanBossAbility>> => {
 			id: 'ability_kind',
 			label: label('ability_kind'),
 			options: (_, event) =>
-				ABILITY_KINDS.filter(([value]) => !isEnvironmentArea(event) || ENVIRONMENT_KINDS.includes(value)).map(([value, name]) => ({
+				(isEnvironmentArea(event) ? ENVIRONMENT_KINDS : getEnumValues<PlanBossAbility_Kind>(PlanBossAbility_Kind)).map(value => ({
 					value,
-					label: plannerText(`ability_kinds.${name}`),
+					label: translateBossAbilityKind(value),
 				})),
 			get: event => event.kind,
 			set: withAbilityKind,
@@ -523,19 +459,18 @@ const abilityFields = (): Array<PlanFieldConfig<PlanBossAbility>> => {
 		...timeFields<'start', PlanBossAbility>('start', { at: 'start', jitter: 'start_jitter' }, { section: 'timing' }),
 		...timeFields<'end', PlanBossAbility>('end', { at: 'end', jitter: 'end_jitter' }, { section: 'timing', show: event => !firesAtInstants(event) }),
 		...repeatFields<PlanBossAbility>({ section: 'repeat' }),
-		enumField<PlanBossAbility, SpellSchool>(
+		enumField<PlanBossAbility>(
 			'school',
-			SCHOOLS.map(school => [school, translateSpellSchool(school)]),
-			event => event.school,
-			(event, value) => (event.school = value),
+			getEnumValues<SpellSchool>(SpellSchool).map(school => [school, translateSpellSchool(school)]),
+			...prop<PlanBossAbility>('school'),
 			{ section: 'damage', show: damage },
 		),
 		plain('min_damage', ...prop<PlanBossAbility>('minDamage'), { section: 'damage', show: damage }),
 		plain('max_damage', ...prop<PlanBossAbility>('maxDamage'), { section: 'damage', show: damage }),
 		plain('tick_interval', ...prop<PlanBossAbility>('tickInterval'), { float: true, tooltip: tooltip('tick_interval'), section: 'damage', show: pulse }),
 		plain('tick_jitter', ...prop<PlanBossAbility>('tickJitter'), { float: true, tooltip: tooltip('tick_jitter'), section: 'damage', show: pulse }),
-		toggle('resistible'),
-		toggle('avoidable'),
+		flag('resistible', 'resistible', { section: 'damage', show: area }),
+		flag('avoidable', 'avoidable', { section: 'damage', show: area }),
 		plain(
 			'hits_player',
 			event => Math.round((100 - event.spareChance) * 100) / 100,
@@ -544,18 +479,7 @@ const abilityFields = (): Array<PlanFieldConfig<PlanBossAbility>> => {
 		),
 		plain('fear_duration', ...prop<PlanBossAbility>('fearDuration'), { float: true, tooltip: tooltip('fear_duration'), section: 'effect', show: area }),
 		plain('cast_time', ...prop<PlanBossAbility>('castTime'), { float: true, section: 'timing', show: casts }),
-		{
-			type: 'boolean',
-			id: 'stops_swing',
-			label: label('stops_swing'),
-			tooltip: tooltip('stops_swing'),
-			section: 'timing',
-			show: casts,
-			get: event => !event.keepsSwingTimer,
-			set: (event, value) => {
-				event.keepsSwingTimer = !value;
-			},
-		},
+		flag<PlanBossAbility>('stops_swing', 'keepsSwingTimer', { inverted: true, section: 'timing', show: casts }),
 		plain('weapon_percent', ...prop<PlanBossAbility>('weaponPercent'), { float: true, section: 'damage', show: ofKind(PlanBossAbility_Kind.Strike) }),
 		plain('proc_chance', ...prop<PlanBossAbility>('procChance'), { float: true, section: 'effect', show: thrash }),
 		plain(

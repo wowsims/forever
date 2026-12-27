@@ -342,7 +342,7 @@ function legSpotAt(leg: Leg, time: number): Spot {
 }
 
 /** Where the unit or target is at `time`: along a walk under way, else where the last walk ended. */
-export function positionAt(track: Track, time: number): Spot {
+function positionAt(track: Track, time: number): Spot {
 	const { legs } = track;
 	// The number of legs that have started by `time`.
 	let lo = 0;

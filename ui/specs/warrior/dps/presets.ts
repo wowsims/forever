@@ -6,10 +6,9 @@ import { SavedTalents } from '@generated/proto/ui';
 import { DpsWarrior_Options as WarriorOptions, DpsWarrior_Rotation, DpsWarriorSpec, WarriorStance, WarriorSunder } from '@generated/proto/warrior';
 import { Player } from '@sim/player/player';
 import type { PresetSettings } from '@sim/presets/types';
-import { onyxiaMeleePlan } from '@sim/proto/sim_tables_auto_gen';
 import { Stats } from '@sim/proto/stats';
 import { Encounter } from '@sim/raid/encounter';
-import { onyxiaDPSEncounterProto } from '@sim/raid/onyxia';
+import { onyxiaMeleeEncounter } from '@sim/raid/onyxia';
 
 import * as WarriorPresets from '../shared/presets';
 import DefaultArmsApl from './apls/arms.apl.json';
@@ -390,4 +389,4 @@ export const BiSArmsBuild = PresetUtils.makePresetBuild('BiS', {
 
 export const DefaultEncounter = PresetUtils.makePresetEncounter('Default', Encounter.defaultEncounterProto());
 
-export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - Melee', onyxiaDPSEncounterProto(onyxiaMeleePlan()));
+export const OnyxiaEncounter = onyxiaMeleeEncounter();

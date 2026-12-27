@@ -10,11 +10,9 @@ import {
 	Target as TargetProto,
 } from '@generated/proto/common';
 import { ENCOUNTER_DEFAULTS } from '@sim/constants/encounter';
-import { onyxiaMeleePlan, onyxiaRangedPlan } from '@sim/proto/sim_tables_auto_gen';
 import { Stats } from '@sim/proto/stats';
-import { onyxiaDPSEncounterProto } from '@sim/raid/onyxia';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { enemyMovesPlan } from '@testing/storybook/fixtures/encounter_plan';
+import { customBossPlan, dynamicAddsPlan, enemyMovesPlan, movementPlan } from '@testing/storybook/fixtures/encounter_plan';
 
 import { EncounterCard } from './EncounterCard';
 
@@ -35,6 +33,8 @@ const boss = (id: number, name: string) =>
 		parryHaste: true,
 		canCrush: true,
 	});
+
+const downtime = (name: string, start: number, end: number) => PlanDowntime.create({ name, start: { at: start, jitter: 0 }, end: { at: end, jitter: 0 } });
 
 const DYNAMIC_ADD = TargetProto.create({
 	id: 99998,
@@ -122,13 +122,34 @@ export const Conditions: Story = {
  * A preset with a plan: its add waves, abilities and moves. The bar shades its downtime, and its execute windows sit
  * where its boss health curve crosses 35% and 20%. An ability list too long for one line wraps, with its label on the first line.
  */
-export const OnyxiaMelee: Story = {
-	args: { name: "Onyxia's Lair/Onyxia - Melee", encounter: onyxiaDPSEncounterProto(onyxiaMeleePlan()), zoneName: "Onyxia's Lair" },
+export const WholeKill: Story = {
+	args: {
+		name: "Onyxia's Lair/Onyxia - Melee",
+		zoneName: "Onyxia's Lair",
+		encounter: EncounterProto.create({
+			...ENCOUNTER_DEFAULTS,
+			targets: [boss(10184, 'Onyxia')],
+			plan: EncounterPlan.create({
+				...customBossPlan(),
+				addWaves: dynamicAddsPlan().addWaves,
+				moves: movementPlan().moves,
+				downtimes: [downtime('Air phase', 0.23, 0.45)],
+			}),
+		}),
+	},
 };
 
-/** The ranged plan has two downtimes, each with its own legend entry. */
-export const OnyxiaRanged: Story = {
-	args: { name: "Onyxia's Lair/Onyxia - Ranged", encounter: onyxiaDPSEncounterProto(onyxiaRangedPlan()), zoneName: "Onyxia's Lair" },
+/** Two downtimes, each with its own legend entry. */
+export const TwoDowntimes: Story = {
+	args: {
+		name: "Onyxia's Lair/Onyxia - Ranged",
+		zoneName: "Onyxia's Lair",
+		encounter: EncounterProto.create({
+			...ENCOUNTER_DEFAULTS,
+			targets: [boss(10184, 'Onyxia')],
+			plan: EncounterPlan.create({ downtimes: [downtime('Whelps', 0.24, 0.3), downtime('Lair Guards', 0.35, 0.42)] }),
+		}),
+	},
 };
 
 /** A downtime that runs into the execute windows: the windows draw over it. */
@@ -139,7 +160,7 @@ export const DowntimeInExecute: Story = {
 			...ENCOUNTER_DEFAULTS,
 			targets: [boss(31146, 'Raid Target')],
 			plan: EncounterPlan.create({
-				downtimes: [PlanDowntime.create({ name: 'Submerge', start: { at: 0.55, jitter: 0 }, end: { at: 0.75, jitter: 0 } })],
+				downtimes: [downtime('Submerge', 0.55, 0.75)],
 				bossAbilities: [PlanBossAbility.create({ name: 'Tidal Surge' })],
 			}),
 		}),

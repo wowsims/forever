@@ -1,4 +1,4 @@
-import { eventName } from '@features/encounter-planner/components/EncounterPlanner/utils/tips';
+import { eventName } from '@features/encounter-planner/model/lanes';
 import { fractionToSeconds } from '@features/encounter-planner/model/time';
 import { AreaType, Encounter as EncounterProto, type EncounterPlan, Stat, Target as TargetProto } from '@generated/proto/common';
 import i18n from '@i18n/config';
@@ -14,31 +14,64 @@ import { Table, TableCell, TableHeaderCell, TableRow } from '@ui-kit/Table';
 import type { ReactNode } from 'react';
 
 import { axisTicks, executeProportions, executeWindows, fightClock, fightSpan, waveSummary, zoneNameOf } from '../../model/encounter_card';
+import { type EncounterSource, encounterSource } from '../../model/encounter_list';
 import { TARGET_FLAGS } from '../../model/target_flags';
 
 export interface EncounterCardProps {
 	name: string;
 	/** The header badge. The current encounter has no source and shows none. */
-	source?: 'preset' | 'my_encounter' | 'saved';
+	source?: EncounterSource;
 	encounter: EncounterProto;
 	zoneName?: string;
 	/** Swing and Damage columns, which only matter to a tank. */
 	showAttacks?: boolean;
 }
 
-interface Column {
+interface Column<R> {
 	label: string;
 	className: string;
-	cell: (target: TargetProto) => ReactNode;
+	cell: (row: R) => ReactNode;
 }
 
 const card = (key: string, options: Record<string, unknown> = {}) => i18n.t(`settings_tab.encounter.card.${key}`, options);
 const wholeNumber = (value: number) => formatToNumber(value, { maximumFractionDigits: 0, useGrouping: false });
 const NUMBER = 'text-right whitespace-nowrap';
 // A pill's muted label stays on the first line of a value that wraps.
-const LABELLED = 'items-baseline';
+const LabelledPill = ({ label, children }: { label: string; children: ReactNode }) => (
+	<Pill size="xs" rounded="xs" className="items-baseline">
+		<span className="font-normal text-muted">{label}</span>
+		{children}
+	</Pill>
+);
 
-const columns = (showAttacks: boolean): Array<Column> => [
+const CardTable = <R,>({ columns, rows }: { columns: ReadonlyArray<Column<R>>; rows: ReadonlyArray<R> }) => (
+	<InfoCard.Section dense>
+		<Table size="xs" variant="muted" dense className="tabular-nums">
+			<thead>
+				<TableRow>
+					{columns.map(({ label, className }) => (
+						<TableHeaderCell key={label} className={['align-baseline', className]}>
+							{label}
+						</TableHeaderCell>
+					))}
+				</TableRow>
+			</thead>
+			<tbody>
+				{rows.map((row, index) => (
+					<TableRow key={index}>
+						{columns.map(({ label, className, cell }) => (
+							<TableCell key={label} className={['align-baseline', className]}>
+								{cell(row)}
+							</TableCell>
+						))}
+					</TableRow>
+				))}
+			</tbody>
+		</Table>
+	</InfoCard.Section>
+);
+
+const targetColumns = (showAttacks: boolean): Array<Column<TargetProto>> => [
 	{
 		label: i18n.t('settings_tab.encounter.target'),
 		className: 'w-full text-left',
@@ -69,6 +102,15 @@ const waveAdds = ({ adds, spawns, everySeconds }: ReturnType<typeof waveSummary>
 	return card('plan.adds_repeat', { adds, spawns, seconds: everySeconds });
 };
 
+type WaveRow = ReturnType<typeof waveSummary> & { name: string };
+
+const waveColumns = (): Array<Column<WaveRow>> => [
+	{ label: card('plan.wave'), className: 'w-full text-left', cell: ({ name }) => <span className="font-semibold">{name}</span> },
+	{ label: card('plan.adds'), className: NUMBER, cell: waveAdds },
+	{ label: i18n.t('settings_tab.encounter.level'), className: NUMBER, cell: ({ level }) => level },
+	{ label: translateStat(Stat.StatArmor), className: NUMBER, cell: ({ armor }) => armor },
+];
+
 const downtimeSegments = (plan: EncounterPlan, duration: number): Array<SegmentBarSegment> =>
 	plan.downtimes.flatMap((downtime, index) => {
 		const start = downtime.start?.at ?? 0;
@@ -93,40 +135,14 @@ const PlanSections = ({ plan, duration }: { plan: EncounterPlan; duration: numbe
 	return (
 		<>
 			{plan.addWaves.length > 0 && (
-				<InfoCard.Section dense>
-					<Table size="xs" variant="muted" dense className="tabular-nums">
-						<thead>
-							<TableRow>
-								<TableHeaderCell className="w-full text-left align-baseline">{card('plan.wave')}</TableHeaderCell>
-								<TableHeaderCell className={['align-baseline', NUMBER]}>{card('plan.adds')}</TableHeaderCell>
-								<TableHeaderCell className={['align-baseline', NUMBER]}>{i18n.t('settings_tab.encounter.level')}</TableHeaderCell>
-								<TableHeaderCell className={['align-baseline', NUMBER]}>{translateStat(Stat.StatArmor)}</TableHeaderCell>
-							</TableRow>
-						</thead>
-						<tbody>
-							{plan.addWaves.map((wave, index) => {
-								const summary = waveSummary(wave, duration, wholeNumber);
-								return (
-									<TableRow key={index}>
-										<TableCell className="text-left align-baseline font-semibold">{eventName(plan, { kind: 'wave', index })}</TableCell>
-										<TableCell className={['align-baseline', NUMBER]}>{waveAdds(summary)}</TableCell>
-										<TableCell className={['align-baseline', NUMBER]}>{summary.level}</TableCell>
-										<TableCell className={['align-baseline', NUMBER]}>{summary.armor}</TableCell>
-									</TableRow>
-								);
-							})}
-						</tbody>
-					</Table>
-				</InfoCard.Section>
+				<CardTable
+					columns={waveColumns()}
+					rows={plan.addWaves.map((wave, index) => ({ name: eventName(plan, { kind: 'wave', index }), ...waveSummary(wave, duration, wholeNumber) }))}
+				/>
 			)}
 			{abilities.length + plan.moves.length + plan.enemyMoves.length > 0 && (
 				<InfoCard.Section className="flex flex-wrap gap-2">
-					{abilities.length > 0 && (
-						<Pill size="xs" rounded="xs" className={LABELLED}>
-							<span className="font-normal text-muted">{card('plan.abilities')}</span>
-							{abilities.join(', ')}
-						</Pill>
-					)}
+					{abilities.length > 0 && <LabelledPill label={card('plan.abilities')}>{abilities.join(', ')}</LabelledPill>}
 					{plan.moves.length > 0 && (
 						<Pill size="xs" rounded="xs">
 							{card('plan.moves', { count: plan.moves.length })}
@@ -159,7 +175,6 @@ export const EncounterCard = ({ name, source, encounter, zoneName, showAttacks =
 		...(window20 ? [{ ...window20, tone: 'danger' as const, label: formatToPercent(below20) }] : []),
 	];
 	const ticks = axisTicks(duration).map(({ time, left }) => ({ left, label: fightClock(time) }));
-	const tableColumns = columns(showAttacks);
 
 	return (
 		<InfoCard testId="encounter-card">
@@ -185,43 +200,14 @@ export const EncounterCard = ({ name, source, encounter, zoneName, showAttacks =
 					ticks={ticks}
 				/>
 			</InfoCard.Section>
-			{targets.length > 0 && (
-				<InfoCard.Section dense>
-					<Table size="xs" variant="muted" dense className="tabular-nums">
-						<thead>
-							<TableRow>
-								{tableColumns.map(column => (
-									<TableHeaderCell key={column.label} className={['align-baseline', column.className]}>
-										{column.label}
-									</TableHeaderCell>
-								))}
-							</TableRow>
-						</thead>
-						<tbody>
-							{targets.map((target, index) => (
-								<TableRow key={index}>
-									{tableColumns.map(column => (
-										<TableCell key={column.label} className={['align-baseline', column.className]}>
-											{column.cell(target)}
-										</TableCell>
-									))}
-								</TableRow>
-							))}
-						</tbody>
-					</Table>
-				</InfoCard.Section>
-			)}
+			{targets.length > 0 && <CardTable columns={targetColumns(showAttacks)} rows={targets} />}
 			{encounter.plan && <PlanSections plan={encounter.plan} duration={duration} />}
 			<InfoCard.Section className="flex flex-wrap gap-2">
-				<Pill size="xs" rounded="xs" className={LABELLED}>
-					<span className="font-normal text-muted">{i18n.t('settings_tab.encounter.zone.label')}</span>
-					{zoneName ?? i18n.t('common.none')}
-				</Pill>
+				<LabelledPill label={i18n.t('settings_tab.encounter.zone.label')}>{zoneName ?? i18n.t('common.none')}</LabelledPill>
 				{conditions.map(({ key, value }) => (
-					<Pill key={key} size="xs" rounded="xs" className={LABELLED}>
-						<span className="font-normal text-muted">{i18n.t(`settings_tab.encounter.${key}.label`)}</span>
+					<LabelledPill key={key} label={i18n.t(`settings_tab.encounter.${key}.label`)}>
 						{translateAreaType(value)}
-					</Pill>
+					</LabelledPill>
 				))}
 				{encounter.inWater && (
 					<Pill size="xs" rounded="xs">
@@ -229,10 +215,9 @@ export const EncounterCard = ({ name, source, encounter, zoneName, showAttacks =
 					</Pill>
 				)}
 				{mobTypes.map(mobType => (
-					<Pill key={mobType} size="xs" rounded="xs" className={LABELLED}>
-						<span className="font-normal text-muted">{card('mob_type')}</span>
+					<LabelledPill key={mobType} label={card('mob_type')}>
 						{translateMobType(mobType)}
-					</Pill>
+					</LabelledPill>
 				))}
 				{flags.map(({ key }) => (
 					<Pill key={key} size="xs" rounded="xs">
@@ -254,6 +239,6 @@ interface ConnectedEncounterCardProps extends Pick<EncounterCardProps, 'name' | 
 export const ConnectedEncounterCard = ({ name, preset, myEncounter, encounter }: ConnectedEncounterCardProps) => {
 	const sim = useSim();
 	const { threat } = useDisplayMetrics(sim);
-	const source = preset === undefined ? undefined : preset ? 'preset' : myEncounter ? 'my_encounter' : 'saved';
+	const source = preset === undefined ? undefined : encounterSource({ preset, myEncounter });
 	return <EncounterCard name={name} source={source} encounter={encounter} zoneName={zoneNameOf(sim.db, encounter)} showAttacks={threat} />;
 };

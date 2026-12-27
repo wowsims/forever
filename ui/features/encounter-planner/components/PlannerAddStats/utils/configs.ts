@@ -1,41 +1,33 @@
 import { creatureFamilyValues, mobTypeEnumValues, setMobType } from '@features/encounter/model/conditions';
 import type { BooleanPickerConfig, ChoiceFieldConfig, NumberFieldConfig } from '@features/inputs/configs';
 import type { ListItemsConfig } from '@features/inputs/hooks/useListItems';
-import { Class, InputType, SpellSchool, Stat, Target as TargetProto, TargetInput } from '@generated/proto/common';
+import { Class, EnemySide, InputType, SpellSchool, Stat, Target as TargetProto, TargetInput } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { getClassI18nKey } from '@i18n/entity_mapping';
-import { tankIndexOptions, translateClass, translateSpellSchool, translateStat } from '@i18n/localization';
+import { tankIndexOptions, translateClass, translateEnemySide, translateSpellSchool, translateStat } from '@i18n/localization';
 import { CREATURE_ARMOR_BY_CLASS } from '@sim/proto/sim_tables_auto_gen';
 import { Encounter } from '@sim/raid/encounter';
 import { subscribeEncounterField } from '@sim/state/subscriptions';
-import { distinct } from '@sim/utils/collections';
+import { distinct, getEnumValues } from '@sim/utils/collections';
 
 import { trackEvent } from '../../../../../tracking/utils';
-import { ENEMY_SIDES, plannerText } from '../../EncounterPlanner/utils/configs';
+import { plannerText } from '../../../utils/configs';
 
 export type TargetSection = 'basics' | 'resistances' | 'melee';
 
-export const ALL_TARGET_STATS: Array<{ stat: Stat; tooltip: string; section: TargetSection; school?: SpellSchool }> = [
-	{ stat: Stat.StatHealth, tooltip: '', section: 'basics' },
-	{ stat: Stat.StatArmor, tooltip: '', section: 'basics' },
-	{ stat: Stat.StatArcaneResistance, tooltip: '', section: 'resistances', school: SpellSchool.SpellSchoolArcane },
-	{ stat: Stat.StatFireResistance, tooltip: '', section: 'resistances', school: SpellSchool.SpellSchoolFire },
-	{ stat: Stat.StatFrostResistance, tooltip: '', section: 'resistances', school: SpellSchool.SpellSchoolFrost },
-	{ stat: Stat.StatNatureResistance, tooltip: '', section: 'resistances', school: SpellSchool.SpellSchoolNature },
-	{ stat: Stat.StatShadowResistance, tooltip: '', section: 'resistances', school: SpellSchool.SpellSchoolShadow },
-	{ stat: Stat.StatAttackPower, tooltip: '', section: 'melee' },
-	{ stat: Stat.StatBlockValue, tooltip: '', section: 'melee' },
+export const ALL_TARGET_STATS: Array<{ stat: Stat; section: TargetSection; school?: SpellSchool }> = [
+	{ stat: Stat.StatHealth, section: 'basics' },
+	{ stat: Stat.StatArmor, section: 'basics' },
+	{ stat: Stat.StatArcaneResistance, section: 'resistances', school: SpellSchool.SpellSchoolArcane },
+	{ stat: Stat.StatFireResistance, section: 'resistances', school: SpellSchool.SpellSchoolFire },
+	{ stat: Stat.StatFrostResistance, section: 'resistances', school: SpellSchool.SpellSchoolFrost },
+	{ stat: Stat.StatNatureResistance, section: 'resistances', school: SpellSchool.SpellSchoolNature },
+	{ stat: Stat.StatShadowResistance, section: 'resistances', school: SpellSchool.SpellSchoolShadow },
+	{ stat: Stat.StatAttackPower, section: 'melee' },
+	{ stat: Stat.StatBlockValue, section: 'melee' },
 ];
 
-const spellSchoolValues = [
-	SpellSchool.SpellSchoolPhysical,
-	SpellSchool.SpellSchoolArcane,
-	SpellSchool.SpellSchoolFire,
-	SpellSchool.SpellSchoolFrost,
-	SpellSchool.SpellSchoolHoly,
-	SpellSchool.SpellSchoolNature,
-	SpellSchool.SpellSchoolShadow,
-].map(value => ({ name: translateSpellSchool(value), value }));
+const spellSchoolValues = getEnumValues<SpellSchool>(SpellSchool).map(value => ({ name: translateSpellSchool(value), value }));
 
 const targetId = (idPrefix: string, name: string) => `${idPrefix}-picker-${name}`;
 
@@ -197,25 +189,15 @@ export const creatureFamilyConfig = (
 	};
 };
 
-export const tankIndexConfig = ({ idPrefix, getTarget, modifyTarget }: TargetFieldContext): ChoiceFieldConfig<null> => ({
-	id: targetId(idPrefix, 'tanked-by'),
-	label: i18n.t('settings_tab.encounter.tanked_by.label'),
-	labelTooltip: i18n.t('settings_tab.encounter.tanked_by.tooltip'),
+export const tankIndexConfig = (context: TargetFieldContext): ChoiceFieldConfig<null> => ({
+	...fieldConfig<number>(context, { id: 'tanked-by', key: 'tanked_by', tracked: 'tank_index', field: 'tankIndex' }),
 	values: tankIndexOptions(),
-	getValue: () => getTarget().tankIndex,
-	setValue: (_: null, newValue: number) => {
-		trackEvent({ action: 'settings', category: 'targets', label: 'tank_index', value: newValue });
-		modifyTarget(target => {
-			target.tankIndex = newValue;
-		});
-	},
 });
 
-export const statConfig = ({ idPrefix, getTarget, modifyTarget }: TargetFieldContext, stat: Stat, tooltip: string) =>
+export const statConfig = ({ idPrefix, getTarget, modifyTarget }: TargetFieldContext, stat: Stat) =>
 	({
 		id: `${idPrefix}-picker-stats-${stat}`,
 		label: translateStat(stat),
-		labelTooltip: tooltip,
 		getValue: () => getTarget().stats[stat],
 		setValue: (_: null, newValue: number) => {
 			modifyTarget(target => {
@@ -225,20 +207,11 @@ export const statConfig = ({ idPrefix, getTarget, modifyTarget }: TargetFieldCon
 	}) satisfies NumberFieldConfig<null>;
 
 /** Its yards from the player as it appears. Blank is 0, which stands it beside the boss, or an add where its wave's distance puts it. */
-export const standsAtConfig = ({ idPrefix, getTarget, modifyTarget }: TargetFieldContext): NumberFieldConfig<null> => ({
-	id: targetId(idPrefix, 'stands-at'),
-	label: i18n.t('settings_tab.encounter.stands_at.label'),
-	labelTooltip: i18n.t('settings_tab.encounter.stands_at.tooltip'),
+export const standsAtConfig = (context: TargetFieldContext): NumberFieldConfig<null> => ({
+	...fieldConfig<number>(context, { id: 'stands-at', key: 'stands_at', field: 'standsAt' }),
 	float: true,
 	positive: true,
 	showZeroes: false,
-	getValue: () => getTarget().standsAt,
-	setValue: (_: null, newValue: number) => {
-		trackEvent({ action: 'settings', category: 'targets', label: 'stands_at', value: newValue });
-		modifyTarget(target => {
-			target.standsAt = newValue;
-		});
-	},
 });
 
 /** The side of the player on which it stands that far off. */
@@ -246,7 +219,7 @@ export const sideConfig = ({ idPrefix, getTarget, modifyTarget }: TargetFieldCon
 	id: targetId(idPrefix, 'side'),
 	label: plannerText('fields.side'),
 	labelTooltip: plannerText('tooltips.side'),
-	values: ENEMY_SIDES.map(([value, name]) => ({ name: plannerText(`sides.${name}`), value })),
+	values: getEnumValues<EnemySide>(EnemySide).map(value => ({ name: translateEnemySide(value), value })),
 	getValue: () => getTarget().side,
 	setValue: (_: null, newValue: number) => {
 		trackEvent({ action: 'settings', category: 'targets', label: 'side', value: newValue });
@@ -256,161 +229,69 @@ export const sideConfig = ({ idPrefix, getTarget, modifyTarget }: TargetFieldCon
 	},
 });
 
-interface NumberField {
-	name: string;
+type FieldOf<V> = { [K in keyof TargetProto]-?: TargetProto[K] extends V ? K : never }[keyof TargetProto];
+
+interface TargetField<V> {
+	id: string;
+	/** Its label and tooltip in the locale. */
 	key: string;
-	label: string;
-	float?: boolean;
-	get: (target: TargetProto) => number;
-	set: (target: TargetProto, value: number) => void;
+	/** What an edit is tracked as, when not by its key. */
+	tracked?: string;
+	field: FieldOf<V>;
 }
 
-const NUMBER_FIELDS: Array<NumberField> = [
-	{
-		name: 'swing-speed',
-		key: 'swing_speed',
-		label: 'swing_speed',
-		float: true,
-		get: target => target.swingSpeed,
-		set: (target, value) => {
-			target.swingSpeed = value;
-		},
-	},
-	{
-		name: 'min-base-damage',
-		key: 'min_base_damage',
-		label: 'min_base_damage',
-		get: target => target.minBaseDamage,
-		set: (target, value) => {
-			target.minBaseDamage = value;
-		},
-	},
-	{
-		name: 'damage-spread',
-		key: 'damage_spread',
-		label: 'damage_spread',
-		float: true,
-		get: target => target.damageSpread,
-		set: (target, value) => {
-			target.damageSpread = value;
-		},
-	},
-];
-
-export const numberConfigs = ({ idPrefix, getTarget, modifyTarget }: TargetFieldContext): Array<NumberFieldConfig<null>> =>
-	NUMBER_FIELDS.map(field => ({
-		id: targetId(idPrefix, field.name),
-		label: i18n.t(`settings_tab.encounter.${field.key}.label`),
-		labelTooltip: i18n.t(`settings_tab.encounter.${field.key}.tooltip`),
-		float: field.float,
-		getValue: () => field.get(getTarget()),
-		setValue: (_: null, newValue: number) => {
-			trackEvent({ action: 'settings', category: 'targets', label: field.label, value: newValue });
-			modifyTarget(target => field.set(target, newValue));
-		},
-	}));
-
-interface BooleanField {
-	name: string;
-	key: string;
-	label: string;
-	get: (target: TargetProto) => boolean;
-	set: (target: TargetProto, value: boolean) => void;
-	enabledWhen?: (target: TargetProto) => boolean;
-}
-
-const BOOLEAN_FIELDS: Array<BooleanField> = [
-	{
-		name: 'dual-wield',
-		key: 'dual_wield',
-		label: 'dual_wield',
-		get: target => target.dualWield,
-		set: (target, value) => {
-			target.dualWield = value;
-		},
-	},
-	{
-		name: 'dw-miss-penalty',
-		key: 'dual_wield_penalty',
-		label: 'dual_wield_penalty',
-		get: target => target.dualWieldPenalty,
-		set: (target, value) => {
-			target.dualWieldPenalty = value;
-		},
-		enabledWhen: target => target.dualWield,
-	},
-	{
-		name: 'parry-haste',
-		key: 'parry_haste',
-		label: 'parry_haste',
-		get: target => target.parryHaste,
-		set: (target, value) => {
-			target.parryHaste = value;
-		},
-	},
-	{
-		name: 'can-crush',
-		key: 'can_crush',
-		label: 'can_crush',
-		get: target => target.canCrush,
-		set: (target, value) => {
-			target.canCrush = value;
-		},
-	},
-];
-
-const booleanConfig = ({ idPrefix, getTarget, modifyTarget }: TargetFieldContext, field: BooleanField): BooleanPickerConfig<null> => ({
-	id: targetId(idPrefix, field.name),
-	label: i18n.t(`settings_tab.encounter.${field.key}.label`),
-	labelTooltip: i18n.t(`settings_tab.encounter.${field.key}.tooltip`),
-	layout: 'inline',
-	reverse: true,
-	getValue: () => field.get(getTarget()),
-	setValue: (_: null, newValue: boolean) => {
-		trackEvent({ action: 'settings', category: 'targets', label: field.label, value: newValue });
-		modifyTarget(target => field.set(target, newValue));
-	},
-	...(field.enabledWhen ? { enableWhen: () => field.enabledWhen!(getTarget()) } : {}),
-});
-
-export const booleanConfigs = (context: TargetFieldContext): Array<BooleanPickerConfig<null>> => BOOLEAN_FIELDS.map(field => booleanConfig(context, field));
-
-const IDENTITY_FLAG_FIELDS: Array<BooleanField> = [
-	{
-		name: 'bleed-immune',
-		key: 'bleed_immune',
-		label: 'bleed_immune',
-		get: target => target.bleedImmune,
-		set: (target, value) => {
-			target.bleedImmune = value;
-		},
-	},
-	{
-		name: 'mounted',
-		key: 'mounted',
-		label: 'mounted',
-		get: target => target.mounted,
-		set: (target, value) => {
-			target.mounted = value;
-		},
-	},
-];
-
-export const identityFlagConfigs = (context: TargetFieldContext): Array<BooleanPickerConfig<null>> =>
-	IDENTITY_FLAG_FIELDS.map(field => booleanConfig(context, field));
-
-export const spellSchoolConfig = ({ idPrefix, getTarget, modifyTarget }: TargetFieldContext): ChoiceFieldConfig<null> => ({
-	id: targetId(idPrefix, 'spell-school'),
-	label: i18n.t('settings_tab.encounter.spell_school.label'),
-	labelTooltip: i18n.t('settings_tab.encounter.spell_school.tooltip'),
-	values: spellSchoolValues,
-	getValue: () => getTarget().spellSchool,
-	setValue: (_: null, newValue: number) => {
-		trackEvent({ action: 'settings', category: 'targets', label: 'spell_school', value: newValue });
+const fieldConfig = <V extends number | boolean>(
+	{ idPrefix, getTarget, modifyTarget }: TargetFieldContext,
+	{ id, key, tracked = key, field }: TargetField<V>,
+) => ({
+	id: targetId(idPrefix, id),
+	label: i18n.t(`settings_tab.encounter.${key}.label`),
+	labelTooltip: i18n.t(`settings_tab.encounter.${key}.tooltip`),
+	getValue: () => getTarget()[field] as unknown as V,
+	setValue: (_: null, newValue: V) => {
+		trackEvent({ action: 'settings', category: 'targets', label: tracked, value: newValue });
 		modifyTarget(target => {
-			target.spellSchool = newValue;
+			(target[field] as unknown as V) = newValue;
 		});
 	},
+});
+
+const NUMBER_FIELDS: Array<TargetField<number> & { float?: boolean }> = [
+	{ id: 'swing-speed', key: 'swing_speed', field: 'swingSpeed', float: true },
+	{ id: 'min-base-damage', key: 'min_base_damage', field: 'minBaseDamage' },
+	{ id: 'damage-spread', key: 'damage_spread', field: 'damageSpread', float: true },
+];
+
+export const numberConfigs = (context: TargetFieldContext): Array<NumberFieldConfig<null>> =>
+	NUMBER_FIELDS.map(field => ({ ...fieldConfig(context, field), float: field.float }));
+
+type BooleanField = TargetField<boolean> & { enabledBy?: FieldOf<boolean> };
+
+const BOOLEAN_FIELDS: Array<BooleanField> = [
+	{ id: 'dual-wield', key: 'dual_wield', field: 'dualWield' },
+	{ id: 'dw-miss-penalty', key: 'dual_wield_penalty', field: 'dualWieldPenalty', enabledBy: 'dualWield' },
+	{ id: 'parry-haste', key: 'parry_haste', field: 'parryHaste' },
+	{ id: 'can-crush', key: 'can_crush', field: 'canCrush' },
+];
+
+const IDENTITY_FLAG_FIELDS: Array<BooleanField> = [
+	{ id: 'bleed-immune', key: 'bleed_immune', field: 'bleedImmune' },
+	{ id: 'mounted', key: 'mounted', field: 'mounted' },
+];
+
+const flagConfigs = (context: TargetFieldContext, fields: Array<BooleanField>): Array<BooleanPickerConfig<null>> =>
+	fields.map(({ enabledBy, ...field }) => ({
+		...fieldConfig(context, field),
+		...(enabledBy ? { enableWhen: () => context.getTarget()[enabledBy] } : {}),
+	}));
+
+export const booleanConfigs = (context: TargetFieldContext) => flagConfigs(context, BOOLEAN_FIELDS);
+
+export const identityFlagConfigs = (context: TargetFieldContext) => flagConfigs(context, IDENTITY_FLAG_FIELDS);
+
+export const spellSchoolConfig = (context: TargetFieldContext): ChoiceFieldConfig<null> => ({
+	...fieldConfig<number>(context, { id: 'spell-school', key: 'spell_school', field: 'spellSchool' }),
+	values: spellSchoolValues,
 });
 
 export type TargetInputField =

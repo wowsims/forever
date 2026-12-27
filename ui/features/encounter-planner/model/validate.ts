@@ -10,10 +10,12 @@ import type {
 	PlanTime,
 } from '@generated/proto/common';
 import { DamageAmpType, PlanBossAbility_Kind } from '@generated/proto/common';
+import { MAX_HEALTH_KNOTS, MAX_PLAN_OCCURRENCES, MAX_PLAN_WAVE_ADDS } from '@sim/proto/sim_tables_auto_gen';
+import { clamp } from '@sim/utils/math';
 
 import type { PlanEventRef } from './lanes';
-import { firesAtInstants, healthKnots, isAreaAbility, isEnvironmentArea, occurrences } from './lanes';
-import { clamp, type TimeWindow } from './time';
+import { firesAtInstants, healthKnots, isAreaAbility, isEnvironmentArea, occurrences, spanOf } from './lanes';
+import type { TimeWindow } from './time';
 
 type PlanIssueSeverity = 'error' | 'warning' | 'info';
 /** A stretch of time the issue's text names comes in fractions of the fight. */
@@ -54,17 +56,8 @@ export const PLAN_ISSUE_KEYS = {
 	negativeFear: key('negative_fear'),
 } as const;
 
-// The sim's health curve holds 16 points in time order and keeps the first 16. Its own start point (0 s, 100%) comes
-// first and always stays. Its own end point (the fight's end, 0%) comes last and is the first to go.
-const MAX_HEALTH_POINTS = 16;
-
-// The most adds one wave spawns at once. The sim skips a wave with more.
-const MAX_WAVE_ADDS = 64;
-// The sim's cap on one repeating event's occurrences per iteration (planMaxOccurrences in sim/core/plan_runner.go).
-const MAX_OCCURRENCES = 1000;
-
 // The most copies of a wave's adds alive at once, as the sim sizes its pool (maxConcurrentOccurrences in
-// sim/core/plan_runner.go). A wave's adds and these copies share MAX_WAVE_ADDS slots, and a spawn with too few free is
+// sim/core/plan_runner.go). A wave's adds and these copies share MAX_PLAN_WAVE_ADDS slots, and a spawn with too few free is
 // skipped.
 const concurrentCopies = ({ spawn, repeat, lifetime, lifetimeJitter }: AddWave): number => {
 	const interval = repeat?.interval ?? 0;
@@ -72,8 +65,8 @@ const concurrentCopies = ({ spawn, repeat, lifetime, lifetimeJitter }: AddWave):
 	const spawnJitter = Math.max(spawn?.jitter ?? 0, 0);
 	const occurrences =
 		repeat!.count > 0
-			? Math.min(repeat!.count + 1, MAX_OCCURRENCES)
-			: Math.trunc(clamp((1 - ((spawn?.at ?? 0) - spawnJitter)) / interval, 0, MAX_OCCURRENCES - 1)) + 1;
+			? Math.min(repeat!.count + 1, MAX_PLAN_OCCURRENCES)
+			: Math.trunc(clamp((1 - ((spawn?.at ?? 0) - spawnJitter)) / interval, 0, MAX_PLAN_OCCURRENCES - 1)) + 1;
 	if (occurrences <= 1) return 1;
 	const spacing = interval - 2 * Math.max(repeat!.jitter, 0);
 	if (spacing <= 0) return occurrences;
@@ -84,7 +77,7 @@ const outside = (from: number, to: number, startJitter: number, endJitter = star
 
 const overlaps = (a: TimeWindow, b: TimeWindow) => a.start < b.end && b.start < a.end;
 
-const span = ({ start, end }: PlanDowntime | PlanTankSwap): TimeWindow => ({ start: start?.at ?? 0, end: end?.at ?? 0 });
+const contains = ({ start, end }: TimeWindow, at: number) => start <= at && at < end;
 
 // Whether any window of one list overlaps any of the other, both sorted by start.
 const anyOverlap = (a: ReadonlyArray<TimeWindow>, b: ReadonlyArray<TimeWindow>): boolean => {
@@ -115,7 +108,7 @@ export const validatePlan = (plan: EncounterPlan, targetCount: number): PlanIssu
 		checkSpan(ref, downtime.start, downtime.end);
 		if (badTarget(downtime.targetIndex)) add(ref, 'error', PLAN_ISSUE_KEYS.targetOutOfRange);
 		const clash = plan.downtimes.some(
-			(other, otherIndex) => otherIndex < index && other.targetIndex === downtime.targetIndex && overlaps(span(other), span(downtime)),
+			(other, otherIndex) => otherIndex < index && other.targetIndex === downtime.targetIndex && overlaps(spanOf(other), spanOf(downtime)),
 		);
 		if (clash) add(ref, 'warning', PLAN_ISSUE_KEYS.downtimeOverlap);
 	});
@@ -123,13 +116,13 @@ export const validatePlan = (plan: EncounterPlan, targetCount: number): PlanIssu
 	// The sim skips a swap whose window ends by its start or whose target the encounter lacks, and runs a target's swap
 	// until the last of its overlapping windows ends, its own repeats included.
 	const swapWindows = plan.tankSwaps.map((swap, index) =>
-		(swap.end?.at ?? 0) > (swap.start?.at ?? 0) && !badTarget(swap.targetIndex) ? occurrences(plan, { kind: 'tankSwap', index }, MAX_OCCURRENCES) : [],
+		(swap.end?.at ?? 0) > (swap.start?.at ?? 0) && !badTarget(swap.targetIndex) ? occurrences(plan, { kind: 'tankSwap', index }, MAX_PLAN_OCCURRENCES) : [],
 	);
 	plan.tankSwaps.forEach((swap: PlanTankSwap, index) => {
 		const ref: PlanEventRef = { kind: 'tankSwap', index };
 		checkSpan(ref, swap.start, swap.end);
 		if (badTarget(swap.targetIndex)) add(ref, 'error', PLAN_ISSUE_KEYS.targetOutOfRange);
-		const { start, end } = span(swap);
+		const { start, end } = spanOf(swap);
 		const interval = swap.repeat?.interval ?? 0;
 		if (end > start && interval > 0 && interval < end - start) add(ref, 'warning', PLAN_ISSUE_KEYS.tankSwapRepeatOverlap);
 		const clash = plan.tankSwaps.some(
@@ -176,8 +169,8 @@ export const validatePlan = (plan: EncounterPlan, targetCount: number): PlanIssu
 		if (wave.lifetime <= 0) add(ref, 'error', PLAN_ISSUE_KEYS.endBeforeStart);
 		if (from >= 1 || outside(from, from, wave.spawn?.jitter ?? 0)) add(ref, 'warning', PLAN_ISSUE_KEYS.outsideFight);
 		if (wave.adds.length === 0) add(ref, 'error', PLAN_ISSUE_KEYS.noAdds);
-		if (wave.adds.length > MAX_WAVE_ADDS) add(ref, 'error', PLAN_ISSUE_KEYS.tooManyAdds);
-		else if (wave.adds.length * concurrentCopies(wave) > MAX_WAVE_ADDS) add(ref, 'warning', PLAN_ISSUE_KEYS.waveOverPool);
+		if (wave.adds.length > MAX_PLAN_WAVE_ADDS) add(ref, 'error', PLAN_ISSUE_KEYS.tooManyAdds);
+		else if (wave.adds.length * concurrentCopies(wave) > MAX_PLAN_WAVE_ADDS) add(ref, 'warning', PLAN_ISSUE_KEYS.waveOverPool);
 		if (wave.executeProportion20 > wave.executeProportion35) add(ref, 'warning', PLAN_ISSUE_KEYS.executeOrder);
 		if (wave.walkInYards < 0 || wave.walkInSeconds < 0) add(ref, 'warning', PLAN_ISSUE_KEYS.negativeWalkIn);
 		if (wave.standsAt < 0) add(ref, 'warning', PLAN_ISSUE_KEYS.negativeStandsAt);
@@ -206,8 +199,8 @@ export const validatePlan = (plan: EncounterPlan, targetCount: number): PlanIssu
 			return;
 		}
 		if (badTarget(move.index)) add(ref, 'error', PLAN_ISSUE_KEYS.targetOutOfRange);
-		const down = plan.downtimes.filter(downtime => downtime.targetIndex === move.index).map(span);
-		if (occurrences(plan, ref, MAX_OCCURRENCES).some(({ start }) => down.some(window => window.start <= start && start < window.end)))
+		const down = plan.downtimes.filter(downtime => downtime.targetIndex === move.index).map(spanOf);
+		if (occurrences(plan, ref, MAX_PLAN_OCCURRENCES).some(({ start }) => down.some(window => contains(window, start))))
 			add(ref, 'warning', PLAN_ISSUE_KEYS.enemyMoveWhileDown);
 	});
 
@@ -220,7 +213,9 @@ export const validatePlan = (plan: EncounterPlan, targetCount: number): PlanIssu
 		if (previous && frame.healthPercent > previous.healthPercent) add(ref, 'error', PLAN_ISSUE_KEYS.healthIncreases);
 	});
 	const knots = healthKnots(plan);
-	const keptKnots = MAX_HEALTH_POINTS - (knots[0]?.at > 0 ? 1 : 0);
+	// The sim keeps the first knots in time order. Its own start point (0 s, 100%) comes first and always stays. Its own end
+	// point (the fight's end, 0%) comes last and is the first to go.
+	const keptKnots = MAX_HEALTH_KNOTS - (knots[0]?.at > 0 ? 1 : 0);
 	knots.slice(keptKnots).forEach(({ index }) => add({ kind: 'bossHealth', index }, 'error', PLAN_ISSUE_KEYS.tooManyKeyframes));
 	// The curve is full here, so the sim's own end point does not fit after this keyframe.
 	const lastKept = knots[keptKnots - 1];
@@ -229,19 +224,18 @@ export const validatePlan = (plan: EncounterPlan, targetCount: number): PlanIssu
 	// The player idles where every target is down and no add is up. An add is up for each occurrence of a wave the sim
 	// spawns, from its spawn for its lifetime, with jitter ignored as the timeline draws it.
 	if (targetCount > 0) {
-		const covers = (downtime: PlanDowntime, at: number) => (downtime.start?.at ?? 0) <= at && at < (downtime.end?.at ?? 0);
+		const downs = plan.downtimes.map(spanOf);
 		const addLives = plan.addWaves
 			.map((wave, index) => ({ wave, index }))
-			.filter(({ wave }) => wave.adds.length > 0 && wave.adds.length <= MAX_WAVE_ADDS && wave.lifetime > 0)
-			.flatMap(({ index }) => occurrences(plan, { kind: 'wave', index }, MAX_OCCURRENCES));
+			.filter(({ wave }) => wave.adds.length > 0 && wave.adds.length <= MAX_PLAN_WAVE_ADDS && wave.lifetime > 0)
+			.flatMap(({ index }) => occurrences(plan, { kind: 'wave', index }, MAX_PLAN_OCCURRENCES));
 		const idleAt = (at: number) =>
-			Array.from({ length: targetCount }, (_, target) => target).every(target => plan.downtimes.some(d => d.targetIndex === target && covers(d, at))) &&
-			!addLives.some(life => life.start <= at && at < life.end);
-		const edges = [...plan.downtimes.flatMap(d => [d.start?.at ?? 0, d.end?.at ?? 0]), ...addLives.flatMap(life => [life.start, life.end])];
+			Array.from({ length: targetCount }, (_, target) => target).every(target =>
+				plan.downtimes.some((d, index) => d.targetIndex === target && contains(downs[index], at)),
+			) && !addLives.some(life => contains(life, at));
+		const edges = [...downs, ...addLives].flatMap(({ start, end }) => [start, end]);
 
-		plan.downtimes.forEach((downtime, index) => {
-			const from = downtime.start?.at ?? 0;
-			const to = downtime.end?.at ?? 0;
+		downs.forEach(({ start: from, end: to }, index) => {
 			const cuts = [...new Set([from, to, ...edges.filter(at => from < at && at < to)])].sort((a, b) => a - b);
 			const stretches: TimeWindow[] = [];
 			// Between two neighbouring edges nothing changes, so the midpoint stands for the whole piece.

@@ -1,18 +1,17 @@
 import { EncounterPlan, PlanBossAbility_Kind, PlanBossAbility_Source } from '@generated/proto/common';
-import { eventAt } from '@testing/encounter_plan';
+import { bossHealthPlan, downtimeAt, eventAt } from '@testing/encounter_plan';
 import { describe, expect, it } from 'vitest';
 
 import { defaultEvent } from '../../model/lanes';
 import { laneEvents, repeatLabelSeconds, withWindow } from './utils';
 
-const downtime = (start: number, end: number) => ({ ...defaultEvent('downtime'), start: { at: start, jitter: 0 }, end: { at: end, jitter: 0 } });
 const BASE = 180;
 const rowsByStart = (plan: EncounterPlan, lane: Parameters<typeof laneEvents>[1]) => laneEvents(plan, lane, BASE).map(event => [event.window.start, event.row]);
 const FIRST_TARGET = { index: 0, count: 1 };
 
 describe('laneEvents', () => {
 	it('puts windows that do not overlap on one row', () => {
-		const plan = EncounterPlan.create({ downtimes: [downtime(0.5, 0.6), downtime(0, 0.2), downtime(0.3, 0.4)] });
+		const plan = EncounterPlan.create({ downtimes: [downtimeAt(0.5, 0.6), downtimeAt(0, 0.2), downtimeAt(0.3, 0.4)] });
 		expect(rowsByStart(plan, 'boss')).toEqual([
 			[0, 0],
 			[0.3, 0],
@@ -21,7 +20,7 @@ describe('laneEvents', () => {
 	});
 
 	it('moves an overlapping window to the next free row', () => {
-		const plan = EncounterPlan.create({ downtimes: [downtime(0, 0.5), downtime(0.2, 0.3), downtime(0.4, 0.6), downtime(0.6, 0.7)] });
+		const plan = EncounterPlan.create({ downtimes: [downtimeAt(0, 0.5), downtimeAt(0.2, 0.3), downtimeAt(0.4, 0.6), downtimeAt(0.6, 0.7)] });
 		expect(rowsByStart(plan, 'boss')).toEqual([
 			[0, 0],
 			[0.2, 1],
@@ -47,7 +46,7 @@ describe('laneEvents', () => {
 	});
 
 	it("puts a target's downtimes on its row, and the boss health and the downtimes of no target on the first target's", () => {
-		const on = (targetIndex: number, start: number) => ({ ...downtime(start, start + 0.1), targetIndex });
+		const on = (targetIndex: number, start: number) => downtimeAt(start, start + 0.1, targetIndex);
 		const plan = EncounterPlan.create({
 			downtimes: [on(1, 0.1), on(0, 0.3), on(2, 0.5), on(-1, 0.7)],
 			bossHealth: [{ ...eventAt('bossHealth', 0.5), healthPercent: 50 }],
@@ -69,7 +68,7 @@ describe('laneEvents', () => {
 			repeat: { interval, jitter: 0, count: 0 },
 		});
 		const plan = EncounterPlan.create({
-			downtimes: [{ ...downtime(0.15, 0.25), targetIndex: 1 }],
+			downtimes: [downtimeAt(0.15, 0.25, 1)],
 			tankSwaps: [swap(1, 0.1, 0.4), swap(0, 0.3), swap(5, 0.7)],
 		});
 		const row = (index: number) => laneEvents(plan, 'boss', BASE, { index, count: 2 });
@@ -252,13 +251,7 @@ describe('withWindow', () => {
 	});
 
 	describe('boss health segments', () => {
-		const plan = EncounterPlan.create({
-			bossHealth: [
-				{ ...defaultEvent('bossHealth'), at: 0.25, healthPercent: 90 },
-				{ ...defaultEvent('bossHealth'), at: 0.5, healthPercent: 65 },
-				{ ...defaultEvent('bossHealth'), at: 0.75, healthPercent: 30 },
-			],
-		});
+		const plan = bossHealthPlan([0.25, 90], [0.5, 65], [0.75, 30]);
 		const ats = (next: EncounterPlan) => next.bossHealth.map(keyframe => keyframe.at);
 
 		it('moves the keyframe at the segment end with the end handle, between its neighbours', () => {

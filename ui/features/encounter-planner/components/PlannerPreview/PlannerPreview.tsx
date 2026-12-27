@@ -8,7 +8,7 @@ import type { KeyboardEvent, PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 
 import type { PlanPreview } from '../../hooks/usePlanPreview';
-import { plannerText } from '../EncounterPlanner/utils/configs';
+import { plannerText } from '../../utils/configs';
 
 export interface PlannerPreviewProps {
 	preview: PlanPreview;

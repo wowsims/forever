@@ -4,6 +4,7 @@ import { useSimHost } from '@sim/context/SimHostContext';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import { SimResult } from '@sim/proto/sim_result';
 import { subscribeEncounterChange } from '@sim/state/subscriptions';
+import { messageOf } from '@sim/wasm/round_runner';
 import { useEffect, useState } from 'react';
 
 export interface PlanPreview {
@@ -50,7 +51,7 @@ export const usePlanPreview = (open: boolean, plan: EncounterPlan): PlanPreview 
 				// An aborted run leaves the last fight.
 				if (!replaced && result instanceof SimResult) setPreview({ movement: movementOf({ result, filter: {} }), waveCount: plan.addWaves.length });
 			} catch (error) {
-				if (!replaced) setPreview(last => ({ ...last, error: (error instanceof Error ? error.message : String(error)).split('\n')[0] }));
+				if (!replaced) setPreview(last => ({ ...last, error: messageOf(error).split('\n')[0] }));
 			}
 		}, REST);
 		return () => {

@@ -6,8 +6,8 @@ import { ChoiceField } from '@ui-kit/ChoiceField';
 import { FieldGrid } from '@ui-kit/FieldGrid';
 import { NumberField } from '@ui-kit/TextField';
 
-import { plannerText } from '../EncounterPlanner/utils/configs';
-import { formatSeconds } from '../EncounterPlanner/utils/tips';
+import { plannerText } from '../../utils/configs';
+import { formatSeconds } from '../../utils/tips';
 import { type PlannerSection, PlannerSections, type PlannerSectionState } from '../PlannerSections';
 import {
 	ALL_TARGET_STATS,
@@ -62,6 +62,7 @@ export const PlannerAddStats = ({ target, onModify, idPrefix, identity = [], thr
 			label={config.label}
 			labelTooltip={config.labelTooltip}
 			options={config.values.map(entry => ({ value: entry.value, label: entry.name, tooltip: entry.tooltip }))}
+			disabled={config.enableWhen?.(null) === false}
 			value={config.getValue(null)}
 			onChange={value => config.setValue(null, value)}
 		/>
@@ -109,7 +110,7 @@ export const PlannerAddStats = ({ target, onModify, idPrefix, identity = [], thr
 
 	const inputs = targetInputFields(context);
 	const stats = (section: TargetSection) => ALL_TARGET_STATS.filter(entry => entry.section === section);
-	const statFields = (section: TargetSection) => stats(section).map(entry => number(statConfig(context, entry.stat, entry.tooltip)));
+	const statFields = (section: TargetSection) => stats(section).map(entry => number(statConfig(context, entry.stat)));
 	const summary = (key: string, options?: Record<string, string | number>) => plannerText(`panel.summary.${key}`, options);
 	const resisted = stats('resistances').filter(entry => (target.stats[entry.stat] ?? 0) !== 0);
 

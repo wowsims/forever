@@ -11,11 +11,13 @@ import type {
 } from '@generated/proto/common';
 import { PlanBossAbility_Kind } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import { translateMobType, translateSpellSchool } from '@i18n/localization';
+import { enemySideI18nKeys } from '@i18n/entity_mapping';
+import { translateBossAbilityKind, translateDamageAmpType, translateMobType, translateSpellSchool } from '@i18n/localization';
 
-import type { PlanEventRef } from '../../../model/lanes';
+import type { PlanEventRef } from '../model/lanes';
 import {
 	eventLabelKey,
+	eventName,
 	eventWindow,
 	firesAtInstants,
 	getEvent,
@@ -25,20 +27,25 @@ import {
 	moveSeconds,
 	repeatOf,
 	walkInSeconds,
-} from '../../../model/lanes';
-import type { TimeWindow } from '../../../model/time';
-import { fractionToSeconds } from '../../../model/time';
-import { ABILITY_KINDS, AMP_TYPES, ENEMY_SIDES, plannerText, type PlanSection } from './configs';
+} from '../model/lanes';
+import type { TimeWindow } from '../model/time';
+import { fractionToSeconds } from '../model/time';
+import { plannerText, type PlanSection } from './configs';
 
 // A health percent as read, to a tenth: a hold across a downtime can start at a third of the way down a line.
 export const formatPercent = (percent: number): number => Number(percent.toFixed(1));
 
 export const formatSeconds = (seconds: number): string => plannerText('seconds', { value: Number(seconds.toFixed(1)) });
 
-export const eventName = (plan: EncounterPlan, ref: PlanEventRef): string => {
-	const named = getEvent(plan, ref)?.name;
-	return named || plannerText('event_name', { event: i18n.t(eventLabelKey(ref.kind)), number: ref.index + 1 });
-};
+/** A fraction of the fight, as its seconds. */
+export const formatTime = (fraction: number, baseSeconds: number): string => formatSeconds(fractionToSeconds(fraction, baseSeconds));
+
+const tip = (key: string, options?: Record<string, string | number>) => plannerText(`tip.${key}`, options);
+
+const targetName = (targetNames: ReadonlyArray<string>, index: number): string => targetNames[index] ?? plannerText('target_name', { number: index + 1 });
+
+const schoolDamage = ({ school, minDamage: min, maxDamage: max }: PlanBossAbility): string =>
+	tip('school_damage', { school: translateSpellSchool(school), min, max });
 
 // Who an enemy move sends where. With no distance an add goes to the boss, the first target, and the boss back to where it
 // started.
@@ -47,17 +54,11 @@ export const enemyMoveParts = (plan: EncounterPlan, move: PlanEnemyMove, targetN
 		move.yards > 0
 			? plannerText('enemy_move_to', { yards: move.yards })
 			: plannerText(!move.wave && move.index === 0 ? 'enemy_move_back' : 'enemy_move_to_boss'),
-	name: move.wave
-		? eventName(plan, { kind: 'wave', index: move.index })
-		: (targetNames[move.index] ?? plannerText('target_name', { number: move.index + 1 })),
+	name: move.wave ? eventName(plan, { kind: 'wave', index: move.index }) : targetName(targetNames, move.index),
 });
 
 // "20 yd: Boss".
 const enemyMoveText = (...args: Parameters<typeof enemyMoveParts>): string => plannerText('enemy_move_label', enemyMoveParts(...args));
-
-// The first occurrence keeps the bare name. The repeats after it count from 2.
-export const occurrenceName = (name: string, occurrence: number): string =>
-	occurrence > 1 ? plannerText('occurrence_name', { name, number: occurrence }) : name;
 
 // Reads the times from `window` when one is given, so a bar can describe where a drag has it.
 export const eventValueText = (
@@ -73,8 +74,8 @@ export const eventValueText = (
 	if (!stored) return name;
 	if (ref.kind === 'bossHealth') {
 		const segment = healthSegments(plan).find(found => found.index === ref.index);
-		const start = formatSeconds(fractionToSeconds(window?.start ?? segment?.start ?? 0, baseSeconds));
-		const end = formatSeconds(fractionToSeconds(window?.end ?? segment?.end ?? 0, baseSeconds));
+		const start = formatTime(window?.start ?? segment?.start ?? 0, baseSeconds);
+		const end = formatTime(window?.end ?? segment?.end ?? 0, baseSeconds);
 		return plannerText('health_value', {
 			name,
 			from: formatPercent(segment?.fromPercent ?? 100),
@@ -84,10 +85,9 @@ export const eventValueText = (
 		});
 	}
 	const shown = window ?? ('at' in stored ? { start: stored.at, end: stored.at } : stored);
-	const at = formatSeconds(fractionToSeconds(shown.start, baseSeconds));
+	const at = formatTime(shown.start, baseSeconds);
 	const walks = ref.kind === 'move' || (ref.kind === 'enemyMove' && plan.enemyMoves[ref.index].seconds > 0);
-	if (!('at' in stored) || (walks && window))
-		return plannerText('span_value', { name, start: at, end: formatSeconds(fractionToSeconds(shown.end, baseSeconds)) });
+	if (!('at' in stored) || (walks && window)) return plannerText('span_value', { name, start: at, end: formatTime(shown.end, baseSeconds) });
 	return plannerText('point_value', { name, at });
 };
 
@@ -131,8 +131,7 @@ export const sectionSummary = (section: PlanSection, plan: EncounterPlan, ref: P
 	const window = eventWindow(plan, ref);
 	if (!event || !window) return '';
 	const summary = (key: string, options?: Record<string, string | number>) => plannerText(`panel.summary.${key}`, options);
-	const tip = (key: string, options?: Record<string, string | number>) => plannerText(`tip.${key}`, options);
-	const sec = (fraction: number) => formatSeconds(fractionToSeconds(fraction, baseSeconds));
+	const sec = (fraction: number) => formatTime(fraction, baseSeconds);
 	const ability = event as PlanBossAbility;
 	const wave = event as AddWave;
 	switch (section) {
@@ -145,9 +144,7 @@ export const sectionSummary = (section: PlanSection, plan: EncounterPlan, ref: P
 			return repeat.count > 0 ? summary('repeat_count', { interval, count: repeat.count }) : summary('repeat', { interval });
 		}
 		case 'damage':
-			return ability.kind === PlanBossAbility_Kind.Strike
-				? tip('weapon', { percent: ability.weaponPercent })
-				: tip('school_damage', { school: translateSpellSchool(ability.school), min: ability.minDamage, max: ability.maxDamage });
+			return ability.kind === PlanBossAbility_Kind.Strike ? tip('weapon', { percent: ability.weaponPercent }) : schoolDamage(ability);
 		case 'effect':
 			if (ref.kind === 'amp') return summary('percent', { percent: (event as PlanDamageAmp).percent });
 			if (isAreaAbility(ability)) return ability.fearDuration > 0 ? tip('fears', { time: formatSeconds(ability.fearDuration) }) : summary('none');
@@ -176,8 +173,7 @@ export const eventTooltip = (
 ): EventTip => {
 	const event = getEvent(plan, ref);
 	if (!event) return { title: '', lines: [] };
-	const tip = (key: string, options?: Record<string, string | number>) => plannerText(`tip.${key}`, options);
-	const sec = (fraction: number) => formatSeconds(fractionToSeconds(fraction, baseSeconds));
+	const sec = (fraction: number) => formatTime(fraction, baseSeconds);
 	const found = eventWindow(plan, ref);
 	const stored = !found ? { start: 0, end: 0 } : 'at' in found ? { start: found.at, end: found.at } : found;
 	const shown = window ?? stored;
@@ -196,24 +192,21 @@ export const eventTooltip = (
 		}
 		case 'downtime': {
 			const downtime = event as PlanDowntime;
-			const target = targetNames[downtime.targetIndex] ?? plannerText('target_name', { number: downtime.targetIndex + 1 });
-			return built(tip('downtime'), [target, range, downtime.clearDebuffs ? tip('clears_debuffs') : undefined]);
+			const target = targetName(targetNames, downtime.targetIndex);
+			return built(i18n.t(eventLabelKey(ref.kind)), [target, range, downtime.clearDebuffs ? tip('clears_debuffs') : undefined]);
 		}
 		case 'tankSwap': {
 			const swap = event as PlanTankSwap;
-			const target = targetNames[swap.targetIndex] ?? plannerText('target_name', { number: swap.targetIndex + 1 });
-			return built(tip('tank_swap'), [target, range, ...every, tip('tank_swap_moves'), tip('tank_swap_stays'), tip('tank_swap_tank')]);
+			const target = targetName(targetNames, swap.targetIndex);
+			return built(i18n.t(eventLabelKey(ref.kind)), [target, range, ...every, tip('tank_swap_moves'), tip('tank_swap_stays'), tip('tank_swap_tank')]);
 		}
 		case 'ability': {
 			const ability = event as PlanBossAbility;
-			const kind = plannerText(`ability_kinds.${ABILITY_KINDS.find(([value]) => value === ability.kind)?.[1]}`);
+			const kind = translateBossAbilityKind(ability.kind);
 			const details: Array<string> = [];
 			switch (ability.kind) {
 				case PlanBossAbility_Kind.SpellHit:
-					details.push(
-						tip('school_damage', { school: translateSpellSchool(ability.school), min: ability.minDamage, max: ability.maxDamage }),
-						tip('cast', { time: formatSeconds(ability.castTime) }),
-					);
+					details.push(schoolDamage(ability), tip('cast', { time: formatSeconds(ability.castTime) }));
 					break;
 				case PlanBossAbility_Kind.Strike:
 					details.push(tip('weapon', { percent: ability.weaponPercent }));
@@ -225,11 +218,10 @@ export const eventTooltip = (
 					break;
 				case PlanBossAbility_Kind.Pulse:
 				case PlanBossAbility_Kind.AreaHit: {
-					if (ability.maxDamage > 0 || ability.fearDuration <= 0)
-						details.push(tip('school_damage', { school: translateSpellSchool(ability.school), min: ability.minDamage, max: ability.maxDamage }));
+					if (ability.maxDamage > 0 || ability.fearDuration <= 0) details.push(schoolDamage(ability));
 					const bossCast = isBossCastArea(ability);
 					if (bossCast) {
-						const target = targetNames[ability.targetIndex] ?? plannerText('target_name', { number: ability.targetIndex + 1 });
+						const target = targetName(targetNames, ability.targetIndex);
 						details.push(tip('cast_by', { target }), tip('cast', { time: formatSeconds(ability.castTime) }));
 					}
 					if (ability.kind === PlanBossAbility_Kind.Pulse) {
@@ -267,17 +259,17 @@ export const eventTooltip = (
 				wave.lifetimeJitter > 0
 					? tip('lives_jitter', { time: sec(shown.end - shown.start), jitter: sec(wave.lifetimeJitter) })
 					: tip('lives', { time: sec(shown.end - shown.start) }),
-				wave.standsAt > 0 ? tip(`stands_${ENEMY_SIDES.find(([value]) => value === wave.side)?.[1]}`, { yards: wave.standsAt }) : undefined,
+				wave.standsAt > 0 ? tip(`stands_${enemySideI18nKeys[wave.side]}`, { yards: wave.standsAt }) : undefined,
 				wave.walkInYards > 0 ? tip('walks_in', { yards: wave.walkInYards, time: formatSeconds(walkInSeconds(wave)) }) : undefined,
 				wave.attackFirst ? tip('attacked_first') : undefined,
 				...every,
-				tip('kill_share', { percent: Number((wave.killShare * 100).toFixed(1)) }),
+				tip('kill_share', { percent: percentOf(wave.killShare) }),
 			]);
 		}
 		case 'move': {
 			const move = event as PlanMove;
 			const time = formatSeconds(Number(moveSeconds(move).toFixed(2)));
-			return built(tip('move'), [
+			return built(i18n.t(eventLabelKey(ref.kind)), [
 				tip('at', { at: sec(shown.start) }),
 				tip('move_yards', { yards: move.yards, time }),
 				move.seconds > 0 ? tip('move_stays', { time: formatSeconds(move.seconds) }) : undefined,
@@ -286,7 +278,7 @@ export const eventTooltip = (
 		}
 		case 'enemyMove': {
 			const move = event as PlanEnemyMove;
-			return built(tip('enemy_move'), [
+			return built(i18n.t(eventLabelKey(ref.kind)), [
 				enemyMoveText(plan, move, targetNames),
 				tip('at', { at: sec(shown.start) }),
 				move.seconds > 0 ? tip('takes', { time: formatSeconds(move.seconds) }) : tip('run_speed'),
@@ -295,8 +287,8 @@ export const eventTooltip = (
 		}
 		default: {
 			const amp = event as PlanDamageAmp;
-			const type = plannerText(`amp_types.${AMP_TYPES.find(([value]) => value === amp.type)?.[1]}`);
-			return built(tip('amp'), [tip('amp_value', { type, percent: amp.percent }), range, ...every]);
+			const type = translateDamageAmpType(amp.type);
+			return built(i18n.t(eventLabelKey(ref.kind)), [tip('amp_value', { type, percent: amp.percent }), range, ...every]);
 		}
 	}
 };

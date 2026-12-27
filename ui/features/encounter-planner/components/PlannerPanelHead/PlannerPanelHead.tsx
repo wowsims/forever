@@ -4,7 +4,7 @@ import { Icon } from '@ui-kit/Icon';
 
 import type { PlannerSelection } from '../../model/lanes';
 import { eventLabelKey } from '../../model/lanes';
-import { plannerText } from '../EncounterPlanner/utils/configs';
+import { plannerText } from '../../utils/configs';
 import { kindVars } from '../PlannerEventBar/utils';
 
 export interface PlannerPanelHeadProps {

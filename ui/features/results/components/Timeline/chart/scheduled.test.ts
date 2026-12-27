@@ -18,7 +18,7 @@ describe('scheduledMarkers', () => {
 	});
 
 	it('draws a wave for each occurrence, from spawn to spawn plus lifetime', () => {
-		const wave = { ...AddWave.create(), name: 'w', count: 2, spawn: at(0.1), lifetime: 0.1, repeat: repeat(0.3, 2) };
+		const wave = { ...AddWave.create(), name: 'w', spawn: at(0.1), lifetime: 0.1, repeat: repeat(0.3, 2) };
 		const markers = scheduledMarkers(plan({ addWaves: [wave] }), 100);
 		expect(markers.map(m => [m.start, m.end])).toEqual([
 			[10, 20],

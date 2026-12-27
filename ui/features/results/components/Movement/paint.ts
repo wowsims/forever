@@ -1,7 +1,7 @@
 import { MAX_MELEE_RANGE, MIN_RANGED_RANGE } from '@sim/proto/sim_tables_auto_gen';
 
-import { type LaneSpan, type MovementRun, pathsOf } from '../../model/movement/movement';
-import { breakpoints, laneColor, type Palette } from '../MovementMap/paint';
+import { type MovementRun, pathsOf, type TimeSpan } from '../../model/movement/movement';
+import { breakpoints, laneColor, outlinedText, type Palette } from '../MovementMap/paint';
 
 /** The height of a target's lane under the distances, in the canvas's font size. */
 export const LANE_HEIGHT_EM = 1.25;
@@ -22,7 +22,7 @@ export function paintStrip(ctx: CanvasRenderingContext2D, width: number, height:
 	ctx.save();
 	ctx.globalAlpha = palette.walkAlpha;
 	ctx.fillStyle = palette.player;
-	for (const walk of run.walks) ctx.fillRect(x(walk.start), 0, Math.max(x(walk.end) - x(walk.start), 1), distanceHeight);
+	for (const walk of run.walks) fillSpan(ctx, x, walk, 0, distanceHeight);
 	ctx.restore();
 
 	if (run.deadZone) {
@@ -81,42 +81,32 @@ function paintLanes(ctx: CanvasRenderingContext2D, palette: Palette, run: Moveme
 	run.lanes.forEach((lane, index) => {
 		const laneTop = top + index * laneHeight + em / 12;
 		const color = laneColor(palette, lane);
-		for (const span of lane.spans) paintLaneSpan(ctx, palette, color, span, x(span.start), laneTop, Math.max(x(span.end) - x(span.start), 1), bar);
+		for (const span of lane.spans) {
+			ctx.save();
+			ctx.fillStyle = span.state === 'down' ? palette.muted : color;
+			ctx.globalAlpha = span.state === 'up' ? palette.laneAlpha : palette.fadedAlpha * palette.laneAlpha;
+			fillSpan(ctx, x, span, laneTop, bar);
+			ctx.restore();
+		}
 		// Drawn over the lane once more, so a walk stands out in full colour.
 		ctx.fillStyle = color;
-		for (const walk of lane.walks) ctx.fillRect(x(walk.start), laneTop, Math.max(x(walk.end) - x(walk.start), 1), bar);
+		for (const walk of lane.walks) fillSpan(ctx, x, walk, laneTop, bar);
 
 		ctx.fillStyle = palette.player;
 		for (const stretch of run.playerTargets) {
 			if (stretch.index !== lane.index) continue;
-			ctx.fillRect(x(stretch.start), laneTop + bar - mark, Math.max(x(stretch.end) - x(stretch.start), 1), mark);
+			fillSpan(ctx, x, stretch, laneTop + bar - mark, mark);
 			ctx.fillRect(x(stretch.start), laneTop, em / 6, bar);
 		}
 
 		ctx.textAlign = 'left';
 		ctx.textBaseline = 'middle';
-		ctx.lineWidth = em / 4;
-		ctx.strokeStyle = palette.background;
-		ctx.strokeText(lane.name, em / 3, laneTop + bar / 2);
-		ctx.fillStyle = palette.text;
-		ctx.fillText(lane.name, em / 3, laneTop + bar / 2);
+		outlinedText(ctx, palette, lane.name, em / 3, laneTop + bar / 2);
 	});
 	ctx.restore();
 }
 
-function paintLaneSpan(
-	ctx: CanvasRenderingContext2D,
-	palette: Palette,
-	color: string,
-	span: LaneSpan,
-	left: number,
-	top: number,
-	width: number,
-	height: number,
-) {
-	ctx.save();
-	ctx.fillStyle = span.state === 'down' ? palette.muted : color;
-	ctx.globalAlpha = span.state === 'up' ? palette.laneAlpha : palette.fadedAlpha * palette.laneAlpha;
-	ctx.fillRect(left, top, width, height);
-	ctx.restore();
+// At least a pixel wide, so a short span still shows.
+function fillSpan(ctx: CanvasRenderingContext2D, x: (time: number) => number, { start, end }: TimeSpan, top: number, height: number) {
+	ctx.fillRect(x(start), top, Math.max(x(end) - x(start), 1), height);
 }

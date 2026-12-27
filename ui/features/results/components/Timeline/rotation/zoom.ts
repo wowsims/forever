@@ -1,3 +1,5 @@
+import { clamp } from '@sim/utils/math';
+
 export const MIN_PPS = 1;
 export const MAX_PPS = 400;
 export const DEFAULT_PPS = 100;
@@ -10,8 +12,6 @@ export function densityForPps(pps: number): Density {
 	if (pps >= 20) return 'medium';
 	return 'coarse';
 }
-
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 // The width a fitted axis fills. clientWidth rounds a fractional box to the nearest pixel, up as often as down, and
 // content a fraction of a pixel wider than its scroller overflows it and shows a scrollbar.

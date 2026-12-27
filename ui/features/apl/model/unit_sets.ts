@@ -22,6 +22,12 @@ const ownPetRefs = (player: Player<any>) =>
 
 const targetRefs = (player: Player<any>) =>
 	player.sim.encounter.targetsMetadata.asList().map((_targetMetadata, i) => UnitReference.create({ type: UnitType.Target, index: i }));
+const enemyRefs = (player: Player<any>) => [
+	undefined,
+	...targetRefs(player),
+	UnitReference.create({ type: UnitType.PreviousTarget }),
+	UnitReference.create({ type: UnitType.NextTarget }),
+];
 const healingTargetRefs = (player: Player<any>) => healTargetSlots(player).map(index => UnitReference.create({ type: UnitType.Player, index }));
 
 export const unitSets: Record<
@@ -31,6 +37,8 @@ export const unitSets: Record<
 		targetUI?: boolean;
 		// The empty choice reads every target, so it shows as Any Target and the current target is a choice of its own.
 		emptyIsAny?: boolean;
+		// Lists no heal target, so a raid healer gets no random one either.
+		noHealTargets?: boolean;
 		getUnits: (player: Player<any>) => Array<UnitReference | undefined>;
 	}
 > = {
@@ -59,38 +67,28 @@ export const unitSets: Record<
 	},
 	// Lists every own pet. The sim drops a value read from a pet without that resource, so a bare action condition counts as always true and an And or Or loses that branch.
 	self_and_pets: {
+		noHealTargets: true,
 		getUnits: player => {
 			return [undefined, ownPetRefs(player)].flat();
 		},
 	},
 	targets: {
 		targetUI: true,
-		getUnits: player => {
-			return [
-				undefined,
-				targetRefs(player),
-				UnitReference.create({ type: UnitType.PreviousTarget }),
-				UnitReference.create({ type: UnitType.NextTarget }),
-			].flat();
-		},
+		getUnits: player => [...enemyRefs(player), ...healingTargetRefs(player)],
 	},
-	// The targets with no heal target among them, for a field that takes an enemy only.
+	// For a field that takes an enemy only.
 	enemies: {
 		targetUI: true,
-		getUnits: player => unitSets.targets.getUnits(player),
+		noHealTargets: true,
+		getUnits: enemyRefs,
 	},
 	any_target: {
 		targetUI: true,
 		emptyIsAny: true,
+		noHealTargets: true,
 		getUnits: player => {
-			return [
-				undefined,
-				UnitReference.create({ type: UnitType.CurrentTarget }),
-				targetRefs(player),
-				UnitReference.create({ type: UnitType.PreviousTarget }),
-				UnitReference.create({ type: UnitType.NextTarget }),
-				healingTargetRefs(player),
-			].flat();
+			const [empty, ...enemies] = enemyRefs(player);
+			return [empty, UnitReference.create({ type: UnitType.CurrentTarget }), ...enemies];
 		},
 	},
 	players: {

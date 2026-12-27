@@ -1,13 +1,14 @@
-import { Encounter, EncounterPlan, type HealingModel } from '@generated/proto/common';
+import { Encounter, type HealingModel } from '@generated/proto/common';
 import type { SavedEncounter } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { resolvePresetEncounter } from '@sim/presets/resolve_encounter';
 import type { PresetEncounter } from '@sim/presets/types';
+import { planHasEvents } from '@sim/raid/encounter';
 import type { Sim } from '@sim/sim';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { batch } from '@sim/state/batch';
 import { keyedOnce } from '@sim/utils/collections';
-import type { ChoiceEntry, ChoiceOption } from '@ui-kit/ChoiceField';
+import type { ChoiceEntry } from '@ui-kit/ChoiceField';
 
 import { fightClock } from './encounter_card';
 import { repairedEncounter, repairTargetInputs } from './target_inputs';
@@ -67,7 +68,7 @@ const withoutBookkeeping = (encounter: Encounter): Encounter => ({
 	...encounter,
 	apiVersion: 0,
 	myEncounter: false,
-	plan: EncounterPlan.equals(encounter.plan, EncounterPlan.create()) ? undefined : encounter.plan,
+	plan: planHasEvents(encounter.plan) ? encounter.plan : undefined,
 });
 
 // Two encounters with the same key sim the same: the name given in the encounter planner and the target names change
@@ -115,33 +116,29 @@ export const encounterPick = (live: Encounter, encounters: readonly PickableEnco
 	return { value: UNLISTED_ENCOUNTER, shown: entry === -1 ? name : pickText('imported', name) };
 };
 
-const section = (key: string, options: Array<ChoiceOption<number>>): Array<ChoiceEntry<number>> =>
-	options.length ? [{ label: i18n.t(`settings_tab.encounter.encounter_preset.${key}`), options }] : [];
+export type EncounterSource = 'preset' | 'my_encounter' | 'saved';
+
+export const encounterSource = ({ preset, myEncounter }: Pick<PickableEncounter, 'preset' | 'myEncounter'>): EncounterSource =>
+	preset ? 'preset' : myEncounter ? 'my_encounter' : 'saved';
+
+const SECTIONS: ReadonlyArray<[EncounterSource, string]> = [
+	['preset', 'presets'],
+	['my_encounter', 'own'],
+	['saved', 'saved'],
+];
 
 // Custom, when listed, then the presets, My encounters and the saved encounters, each under its heading, so an entry of
 // My encounters and a saved encounter of one name read apart.
 export const encounterOptions = (
 	encounters: ReadonlyArray<Pick<PickableEncounter, 'name' | 'preset' | 'myEncounter'>>,
 	custom: boolean,
-): Array<ChoiceEntry<number>> => {
-	const where = (keep: (entry: (typeof encounters)[number]) => boolean | undefined) =>
-		encounters.flatMap((entry, index) => (keep(entry) ? [{ value: index, label: entry.name }] : []));
-	return [
-		...(custom ? [{ value: CUSTOM_ENCOUNTER, label: i18n.t('common.custom') }] : []),
-		...section(
-			'presets',
-			where(entry => entry.preset),
-		),
-		...section(
-			'own',
-			where(entry => entry.myEncounter),
-		),
-		...section(
-			'saved',
-			where(entry => !entry.preset && !entry.myEncounter),
-		),
-	];
-};
+): Array<ChoiceEntry<number>> => [
+	...(custom ? [{ value: CUSTOM_ENCOUNTER, label: i18n.t('common.custom') }] : []),
+	...SECTIONS.flatMap(([source, key]): Array<ChoiceEntry<number>> => {
+		const options = encounters.flatMap((entry, value) => (encounterSource(entry) === source ? [{ value, label: entry.name }] : []));
+		return options.length ? [{ label: i18n.t(`settings_tab.encounter.encounter_preset.${key}`), options }] : [];
+	}),
+];
 
 // An encounter's healing model goes to a tank with it.
 const giveTankHealing = ({ player }: IndividualSimHost<any>, healingModel: HealingModel | undefined) => {

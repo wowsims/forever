@@ -2,20 +2,16 @@ import { EncounterPlan, PlanBossAbility_Kind, PlanBossAbility_Source, PresetTarg
 import { eventAt } from '@testing/encounter_plan';
 import { describe, expect, it, vi } from 'vitest';
 
-import { defaultEvent } from '../../../model/lanes';
-import { PLAN_ISSUE_KEYS } from '../../../model/validate';
+import { defaultEvent } from '../model/lanes';
+import { PLAN_ISSUE_KEYS } from '../model/validate';
 import { defaultWaveTemplate, editEvent, issueSection, type PlanFieldConfig, planFieldConfigs, type PlanFieldContext } from './configs';
 
-// Renders a string as its last key segment and its options, so a test reads which string and values were picked.
-vi.mock('@i18n/config', () => ({
-	default: {
-		t: (key: string, options?: Record<string, unknown>) => {
-			const name = key.split('.').pop();
-			return options ? `${name}(${Object.values(options).join(',')})` : name;
-		},
-	},
+vi.mock('@i18n/config', async () => (await import('@testing/sim/localization')).keySegmentI18n);
+vi.mock('@i18n/localization', async importOriginal => ({
+	...(await importOriginal<object>()),
+	translateSpellSchool: (school: number) => String(school),
+	translateMobType: (type: number) => `mob${type}`,
 }));
-vi.mock('@i18n/localization', () => ({ translateSpellSchool: (school: number) => String(school), translateMobType: (type: number) => `mob${type}` }));
 
 const context: PlanFieldContext = { baseSeconds: 180, targetNames: ['Boss'], waveNames: [] };
 
@@ -33,6 +29,13 @@ describe('editEvent', () => {
 });
 
 describe('planFieldConfigs', () => {
+	const shown = (kind: PlanBossAbility_Kind, source = PlanBossAbility_Source.Environment) => {
+		const ability = { ...defaultEvent('ability'), kind, source };
+		return planFieldConfigs('ability')
+			.filter(entry => entry.show?.(ability) ?? true)
+			.map(entry => entry.id);
+	};
+
 	it('shows fight fractions in seconds and writes them back as fractions', () => {
 		const wave = eventAt('wave', 0.2);
 		const lifetime = field(planFieldConfigs('wave'), 'lifetime');
@@ -61,12 +64,6 @@ describe('planFieldConfigs', () => {
 	});
 
 	it('shows the ability fields only for the kinds that read them', () => {
-		const shown = (kind: PlanBossAbility_Kind) => {
-			const ability = { ...defaultEvent('ability'), kind };
-			return planFieldConfigs('ability')
-				.filter(entry => entry.show?.(ability) ?? true)
-				.map(entry => entry.id);
-		};
 		expect(shown(PlanBossAbility_Kind.SpellHit)).toEqual(expect.arrayContaining(['school', 'min_damage', 'cast_time']));
 		expect(shown(PlanBossAbility_Kind.Strike)).not.toContain('school');
 		expect(shown(PlanBossAbility_Kind.Thrash)).toEqual(expect.arrayContaining(['proc_chance', 'extra_attacks', 'icd']));
@@ -91,12 +88,6 @@ describe('planFieldConfigs', () => {
 	});
 
 	it('shows Target, Cast time and Stops swing only where a target casts, and no Source', () => {
-		const shown = (kind: PlanBossAbility_Kind, source = PlanBossAbility_Source.Environment) => {
-			const ability = { ...defaultEvent('ability'), kind, source };
-			return planFieldConfigs('ability')
-				.filter(entry => entry.show?.(ability) ?? true)
-				.map(entry => entry.id);
-		};
 		const casting = ['target', 'cast_time', 'stops_swing'];
 		for (const kind of [PlanBossAbility_Kind.Pulse, PlanBossAbility_Kind.AreaHit]) {
 			for (const id of casting) expect(shown(kind)).not.toContain(id);

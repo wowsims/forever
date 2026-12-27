@@ -4,12 +4,13 @@ import { type AddWave, type Encounter as EncounterProto, Stat, type Target as Ta
 import i18n from '@i18n/config';
 import type { Database } from '@sim/proto/database';
 import { formatDurationSeconds } from '@sim/utils/format';
+import { clamp } from '@sim/utils/math';
 
 const MAX_MINUTE_MARKS = 5;
 const SUMMARY_NAMES = 3;
 
 const round = (value: number) => Math.round(value * 100) / 100;
-const percentOf = (proportion: number) => round(Math.min(Math.max(proportion, 0), 1) * 100);
+const percentOf = (proportion: number) => round(clamp(proportion, 0, 1) * 100);
 
 export const zoneNameOf = (db: Database, proto: EncounterProto): string | undefined => db.getZone(proto.zoneId)?.name;
 

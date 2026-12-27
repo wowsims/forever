@@ -11,11 +11,9 @@ import {
 	castsUnderWay,
 	fieldAt,
 	type MovementRun,
-	type MovementTrack,
 	namesOn,
 	pathsOf,
 	playerTargetAt,
-	positionAt,
 	rangeZone,
 	targetLaneAt,
 	walkingAt,
@@ -47,56 +45,54 @@ const runOf = async (text: string, playerStartYards = 20, duration = 30, targetN
 };
 
 // The yards from its target of a unit whose log states no spots, which lie on X.
-const yardsOf = (track: MovementTrack, time: number): number => positionAt(track, time).x;
-
-const trackOf = async (text: string): Promise<MovementTrack> => (await runOf(text))!.tracks[0];
+const yardsOf = (run: MovementRun, time: number, track = 0): number => yardsAt(run, time, undefined)[track];
 
 describe('buildMovementRun', () => {
 	it('moves a unit along its walk and leaves it where the walk ended, the prepull included', async () => {
-		const track = await trackOf(`
+		const run = (await runOf(`
 			[-19.00] [p (#1)] Walking from 12.00 to 25.00 yards over 2.000s
 			[-17.00] [p (#1)] Stopped walking at 25.00 yards
-		`);
-		expect(yardsOf(track, -19)).toBe(12);
-		expect(yardsOf(track, -18)).toBeCloseTo(18.5);
-		expect(yardsOf(track, -17)).toBe(25);
-		expect(yardsOf(track, 10)).toBe(25);
+		`))!;
+		expect(yardsOf(run, -19)).toBe(12);
+		expect(yardsOf(run, -18)).toBeCloseTo(18.5);
+		expect(yardsOf(run, -17)).toBe(25);
+		expect(yardsOf(run, 10)).toBe(25);
 	});
 
 	it('stands a unit where its first walk sets off until that walk starts', async () => {
-		const track = await trackOf('[3.00] [p (#1)] Walking from 12.00 to 4.00 yards over 1.000s');
-		expect(yardsOf(track, -5)).toBe(12);
-		expect(yardsOf(track, 3)).toBe(12);
+		const run = (await runOf('[3.00] [p (#1)] Walking from 12.00 to 4.00 yards over 1.000s'))!;
+		expect(yardsOf(run, -5)).toBe(12);
+		expect(yardsOf(run, 3)).toBe(12);
 	});
 
 	it('takes a replaced walk over from where the unit is when the new walk starts', async () => {
 		// A speed change mid-walk: the second line walks on from the current position to the same spot, slower.
-		const track = await trackOf(`
+		const run = (await runOf(`
 			[0.00] [p (#1)] Walking from 4.00 to 12.00 yards over 1.000s
 			[0.50] [p (#1)] Walking from 8.00 to 12.00 yards over 0.800s
 			[1.30] [p (#1)] Stopped walking at 12.00 yards
-		`);
-		expect(yardsOf(track, 0.25)).toBeCloseTo(6);
-		expect(yardsOf(track, 1)).toBeCloseTo(10.5);
-		expect(yardsOf(track, 1.3)).toBe(12);
+		`))!;
+		expect(yardsOf(run, 0.25)).toBeCloseTo(6);
+		expect(yardsOf(run, 1)).toBeCloseTo(10.5);
+		expect(yardsOf(run, 1.3)).toBe(12);
 	});
 
 	it('leaves a unit where an early stop catches it', async () => {
-		const track = await trackOf(`
+		const run = (await runOf(`
 			[2.00] [p (#1)] Walking from 12.00 to 4.00 yards over 1.000s
 			[2.25] [p (#1)] Stopped walking at 10.00 yards
-		`);
-		expect(yardsOf(track, 2.1)).toBeCloseTo(11.2);
-		expect(yardsOf(track, 2.25)).toBe(10);
-		expect(yardsOf(track, 2.9)).toBe(10);
+		`))!;
+		expect(yardsOf(run, 2.1)).toBeCloseTo(11.2);
+		expect(yardsOf(run, 2.25)).toBe(10);
+		expect(yardsOf(run, 2.9)).toBe(10);
 	});
 
 	it('keeps a unit on the spot through a timed walk in place', async () => {
-		const track = await trackOf(`
+		const run = (await runOf(`
 			[5.00] [p (#1)] Walking from 10.00 to 10.00 yards over 2.000s
 			[7.00] [p (#1)] Stopped walking at 10.00 yards
-		`);
-		expect(yardsOf(track, 6)).toBe(10);
+		`))!;
+		expect(yardsOf(run, 6)).toBe(10);
 	});
 
 	it('starts the run at its first line and ends it with the fight', async () => {
@@ -116,17 +112,16 @@ describe('buildMovementRun', () => {
 			['p', false],
 			['Cat', true],
 		]);
-		const [player, cat] = run.tracks;
-		expect(yardsOf(player, 1)).toBe(25);
-		expect(yardsOf(cat, -1)).toBe(12);
-		expect(yardsOf(cat, 1)).toBe(4);
+		expect(yardsOf(run, 1)).toBe(25);
+		expect(yardsOf(run, -1, 1)).toBe(12);
+		expect(yardsOf(run, 1, 1)).toBe(4);
 	});
 
 	it('stands a player who never walks at its start distance while a pet walks', async () => {
 		const run = (await runOf('[0.00] [p (#1) - Cat] Walking from 25.00 to 4.00 yards over 3.000s', 25))!;
 		expect(run.tracks.map(track => track.name)).toEqual(['p', 'Cat']);
 		expect(run.tracks[0].legs).toEqual([]);
-		expect(yardsOf(run.tracks[0], 10)).toBe(25);
+		expect(yardsOf(run, 10)).toBe(25);
 	});
 
 	it('has nothing to draw when no unit walked', async () => {
@@ -455,8 +450,8 @@ describe('a fight that states its spots', () => {
 			30,
 			['Boss', 'Guard'],
 		))!;
-		expect(positionAt(run.lanes[1], 15)).toEqual(near(5, 22));
-		expect(positionAt(run.lanes[1], 25)).toEqual({ x: 13, y: 12 });
+		expect(fieldAt(run, 15, run.lanes[1]).rings).toEqual(near(22, -5));
+		expect(fieldAt(run, 25, run.lanes[1]).rings).toEqual({ x: 12, y: -13 });
 	});
 
 	it('draws enemies on one spot beside one another, each as far beside it for the whole run', async () => {
@@ -475,7 +470,7 @@ describe('a fight that states its spots', () => {
 			['Boss', '+A', '+B'],
 		))!;
 		const [boss, , second] = run.lanes;
-		const drawn = [6, 9.9, 10, 20].map(time => fieldAt(run, time, boss).others.map(({ x, y }) => ({ x: x - positionAt(second, time).y, y })));
+		const drawn = [6, 9.9, 10, 20].map(time => fieldAt(run, time, boss).others.map(({ x, y }) => ({ x: x - fieldAt(run, time, second).rings.x, y })));
 		for (const offsets of drawn) expect(offsets).toEqual([near(drawn[0][0].x, drawn[0][0].y), near(drawn[0][1].x, drawn[0][1].y)]);
 		const [a, b] = drawn[0];
 		for (const [one, other] of [
@@ -540,7 +535,7 @@ describe('a fight that states its spots', () => {
 		const add = run.lanes[1];
 		expect(add.spans).toEqual([{ start: 5, end: 30, state: 'up' }]);
 		expect(add.walks).toEqual([{ start: 5, end: 10 }]);
-		expect([5, 7, 10].map(time => positionAt(add, time))).toEqual([near(0, -40), near(0, -24), near(0, 0)]);
+		expect([5, 7, 10].map(time => fieldAt(run, time, add).rings)).toEqual([near(-40, 0), near(-24, 0), near(0, 0)]);
 		expect(boundsOf(run)).toEqual({ left: -43, right: MIN_RANGED_RANGE, top: -MIN_RANGED_RANGE, bottom: MIN_RANGED_RANGE });
 		expect(run.reach).toBe(MIN_RANGED_RANGE);
 	});
@@ -615,7 +610,7 @@ describe("the player's walks", () => {
 			{ start: 2, end: 5 },
 			{ start: 8, end: 9.5 },
 		]);
-		expect(yardsOf(run.tracks[0], 3)).toBe(20);
+		expect(yardsOf(run, 3)).toBe(20);
 		expect(walkingAt(run, 3)).toBe(true);
 		expect(walkingAt(run, 5)).toBe(false);
 		expect(walkingAt(run, 9)).toBe(true);

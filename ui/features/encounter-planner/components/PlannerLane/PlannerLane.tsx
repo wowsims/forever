@@ -1,5 +1,6 @@
 import { EncounterPlan } from '@generated/proto/common';
 import i18n from '@i18n/config';
+import { occurrenceName } from '@sim/proto/plan_names';
 import { Button } from '@ui-kit/Button';
 import { ContextMenu } from '@ui-kit/ContextMenu';
 import { Icon } from '@ui-kit/Icon';
@@ -12,6 +13,8 @@ import type { PlanEventKind, PlanEventRef, PlanLaneKind } from '../../model/lane
 import {
 	addLabelKey,
 	duplicateEvent,
+	eventLabelKey,
+	eventName,
 	eventsOf,
 	healthEndSegment,
 	healthSegments,
@@ -24,18 +27,8 @@ import {
 } from '../../model/lanes';
 import type { TimeWindow } from '../../model/time';
 import { fractionToSeconds, keyStep, secondsToFraction } from '../../model/time';
-import { editEvent, plannerText } from '../EncounterPlanner/utils/configs';
-import {
-	enemyMoveParts,
-	eventName,
-	eventTooltip,
-	eventValueText,
-	formatPercent,
-	formatSeconds,
-	occurrenceName,
-	occurrenceTip,
-	serializeTip,
-} from '../EncounterPlanner/utils/tips';
+import { editEvent, plannerText } from '../../utils/configs';
+import { enemyMoveParts, eventTooltip, eventValueText, formatPercent, formatTime, occurrenceTip, serializeTip } from '../../utils/tips';
 import { PlannerAddItem } from '../PlannerAddItem';
 import { PlannerEventBar } from '../PlannerEventBar';
 import { barVars, kindVars, LABEL_BOX_CLASSES, LABEL_ROW_CLASSES, LABEL_TEXT_CLASSES, tickVars } from '../PlannerEventBar/utils';
@@ -213,7 +206,7 @@ export const PlannerLane = ({
 	const holdBlocked = blocker
 		? plannerText('menu.hold_blocked', {
 				name: eventName(plan, blocker),
-				at: formatSeconds(fractionToSeconds(plan.bossHealth[blocker.index].at, baseSeconds)),
+				at: formatTime(plan.bossHealth[blocker.index].at, baseSeconds),
 			})
 		: undefined;
 	const snapFraction = secondsToFraction(keyStep(snapSeconds), baseSeconds);
@@ -223,8 +216,8 @@ export const PlannerLane = ({
 		? {
 				from: formatPercent(endSegment.fromPercent),
 				to: 0,
-				start: formatSeconds(fractionToSeconds(endSegment.start, baseSeconds)),
-				end: formatSeconds(fractionToSeconds(endSegment.end, baseSeconds)),
+				start: formatTime(endSegment.start, baseSeconds),
+				end: formatTime(endSegment.end, baseSeconds),
 			}
 		: undefined;
 	// What a bar reads: a boss health segment's percents, where an enemy move goes and who, and the name of every other
@@ -405,7 +398,7 @@ export const PlannerLane = ({
 						aria-label={plannerText('tip.health_sentence', endTip)}
 						data-tooltip-id={tooltipId}
 						data-tip={serializeTip({
-							title: plannerText('tip.boss_health'),
+							title: i18n.t(eventLabelKey('bossHealth')),
 							lines: [plannerText('tip.health', endTip), plannerText('tip.range', { start: endTip.start, end: endTip.end })],
 						})}
 						className={`absolute left-planner-pos col-start-1 row-(--row) border border-dashed border-white/50 bg-(--bar)/40 ${GHOST_CLASSES}`}

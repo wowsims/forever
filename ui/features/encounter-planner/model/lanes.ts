@@ -18,9 +18,11 @@ import {
 	SpellSchool,
 } from '@generated/proto/common';
 import i18n from '@i18n/config';
+import { planEventName } from '@sim/proto/plan_names';
 import { Encounter } from '@sim/raid/encounter';
+import { clamp } from '@sim/utils/math';
 
-import { clamp } from './time';
+import type { TimeWindow } from './time';
 
 export type PlanLaneKind = 'boss' | 'abilities' | 'waves' | 'moves' | 'amps';
 export type PlanEventKind = 'downtime' | 'tankSwap' | 'bossHealth' | 'ability' | 'wave' | 'move' | 'enemyMove' | 'amp';
@@ -53,6 +55,19 @@ type PlanEventWindow = { start: number; end: number } | { at: number };
 // which come from no target (`isEnvironmentArea`).
 export const PLAN_LANES: readonly PlanLaneKind[] = ['boss', 'abilities', 'waves', 'moves', 'amps'];
 
+// The colour of a kind wherever it shows, whichever row it is on.
+export const KIND_COLORS: Record<PlannerSelection['kind'], string> = {
+	target: '--planner-lane-boss-bar',
+	downtime: '--planner-downtime-bar',
+	tankSwap: '--planner-lane-boss-bar',
+	bossHealth: '--planner-lane-boss-bar',
+	ability: '--planner-lane-abilities-bar',
+	wave: '--planner-lane-waves-bar',
+	move: '--planner-lane-moves-bar',
+	enemyMove: '--planner-lane-moves-bar',
+	amp: '--planner-lane-amps-bar',
+};
+
 export const LANE_EVENT_KINDS: Record<PlanLaneKind, ReadonlyArray<PlanEventKind>> = {
 	boss: ['downtime', 'tankSwap', 'bossHealth', 'ability'],
 	abilities: ['ability'],
@@ -62,8 +77,8 @@ export const LANE_EVENT_KINDS: Record<PlanLaneKind, ReadonlyArray<PlanEventKind>
 };
 
 export const laneLabelKey = (lane: PlanLaneKind): string => `settings_tab.encounter.planner.lanes.${lane}`;
-export const eventLabelKey = (kind: PlanEventKind): string =>
-	`settings_tab.encounter.planner.events.${kind.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`)}`;
+const eventKey = (kind: PlanEventKind): string => kind.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
+export const eventLabelKey = (kind: PlanEventKind): string => `settings_tab.encounter.planner.events.${eventKey(kind)}`;
 // What adding the kind in the lane is called: an ability added in the 'abilities' lane is an Environment one.
 export const addLabelKey = (lane: PlanLaneKind, kind: PlanEventKind): string =>
 	lane === 'abilities' ? 'settings_tab.encounter.planner.events.environment_ability' : eventLabelKey(kind);
@@ -155,6 +170,8 @@ export const eventsOf = <K extends PlanEventKind>(plan: EncounterPlan, kind: K):
 };
 
 export const getEvent = (plan: EncounterPlan, ref: PlanEventRef): PlanEvent | undefined => eventsOf(plan, ref.kind)[ref.index];
+
+export const eventName = (plan: EncounterPlan, ref: PlanEventRef): string => planEventName(getEvent(plan, ref)?.name, eventKey(ref.kind), ref.index);
 
 // Without a targetIndex, a downtime or a tank swap takes the first target, and an ability is an Environment pulse, which
 // the 'abilities' lane holds. Mutates the plan.
@@ -255,6 +272,18 @@ export const walkInSeconds = (wave: AddWave): number => (wave.walkInSeconds > 0 
 // The spawn a wave's enemy move counts its time from, and the pull for a target's.
 export const enemyMoveOrigin = (plan: EncounterPlan, move: PlanEnemyMove): number => (move.wave && plan.addWaves[move.index]?.spawn?.at) || 0;
 
+type TimedEvent = Exclude<PlanEvent, HealthKeyframe>;
+type SpanEvent = PlanDowntime | PlanTankSwap | PlanBossAbility | PlanDamageAmp;
+
+// The time an event starts at, under the name its kind has for it. A boss health keyframe has a plain fraction instead.
+export const startTime = (event: TimedEvent): PlanTime | undefined => {
+	const { start, spawn, at } = event as { start?: PlanTime; spawn?: PlanTime; at?: PlanTime };
+	return start ?? spawn ?? at;
+};
+
+// A start and an end as fractions of the fight, 0 for one that is not set.
+export const spanOf = ({ start, end }: { start?: PlanTime; end?: PlanTime }): TimeWindow => ({ start: start?.at ?? 0, end: end?.at ?? 0 });
+
 // The repeat that spaces an event's occurrences. A wave's enemy move comes back with each spawn, so the wave's own.
 export const repeatOf = (plan: EncounterPlan, ref: PlanEventRef): PlanRepeat | undefined => {
 	const event = getEvent(plan, ref);
@@ -265,25 +294,11 @@ export const repeatOf = (plan: EncounterPlan, ref: PlanEventRef): PlanRepeat | u
 export const eventWindow = (plan: EncounterPlan, ref: PlanEventRef): PlanEventWindow | undefined => {
 	const event = getEvent(plan, ref);
 	if (!event) return undefined;
-	if (ref.kind === 'ability' && firesAtInstants(event as PlanBossAbility)) return { at: (event as PlanBossAbility).start?.at ?? 0 };
-	switch (ref.kind) {
-		case 'bossHealth':
-			return { at: (event as HealthKeyframe).at };
-		case 'move':
-			return { at: (event as PlanMove).at?.at ?? 0 };
-		case 'enemyMove':
-			return { at: enemyMoveOrigin(plan, event as PlanEnemyMove) + ((event as PlanEnemyMove).at?.at ?? 0) };
-		case 'wave': {
-			const wave = event as AddWave;
-			const start = wave.spawn?.at ?? 0;
-			return { start, end: start + wave.lifetime };
-		}
-		default: {
-			const timed = event as PlanDowntime | PlanTankSwap | PlanDamageAmp | PlanBossAbility;
-			const from = timed.start?.at ?? 0;
-			return { start: from, end: timed.end?.at ?? from };
-		}
-	}
+	if (ref.kind === 'bossHealth') return { at: (event as HealthKeyframe).at };
+	const start = startTime(event as TimedEvent)?.at ?? 0;
+	if (ref.kind === 'enemyMove') return { at: enemyMoveOrigin(plan, event as PlanEnemyMove) + start };
+	if (ref.kind === 'move' || (ref.kind === 'ability' && firesAtInstants(event as PlanBossAbility))) return { at: start };
+	return { start, end: ref.kind === 'wave' ? start + (event as AddWave).lifetime : ((event as SpanEvent).end?.at ?? start) };
 };
 
 // Every occurrence a repeat produces, the first included, spaced by the interval with jitter ignored. The count is the
@@ -356,22 +371,10 @@ export const duplicateEvent = (plan: EncounterPlan, ref: PlanEventRef, deltaFrac
 	const [from, to] = 'at' in window ? [window.at, window.at] : [window.start, ref.kind === 'wave' ? window.start : window.end];
 	const earliest = ref.kind === 'enemyMove' ? enemyMoveOrigin(plan, copy as PlanEnemyMove) : 0;
 	const delta = clamp(deltaFraction, earliest - from, 1 - to);
-	switch (ref.kind) {
-		case 'bossHealth':
-			(copy as HealthKeyframe).at += delta;
-			break;
-		case 'move':
-		case 'enemyMove':
-			shiftTime((copy as PlanMove | PlanEnemyMove).at, delta);
-			break;
-		case 'wave':
-			shiftTime((copy as AddWave).spawn, delta);
-			break;
-		default: {
-			const timed = copy as PlanDowntime | PlanTankSwap | PlanDamageAmp | PlanBossAbility;
-			shiftTime(timed.start, delta);
-			shiftTime(timed.end, delta);
-		}
+	if (ref.kind === 'bossHealth') (copy as HealthKeyframe).at += delta;
+	else {
+		shiftTime(startTime(copy as TimedEvent), delta);
+		shiftTime((copy as SpanEvent).end, delta);
 	}
 	if (copy.name) copy.name = i18n.t('settings_tab.encounter.planner.copy_name', { name: copy.name });
 	const list: PlanEvent[] = eventsOf(plan, ref.kind);
@@ -404,7 +407,7 @@ const healthCurve = (plan: EncounterPlan): Array<{ at: number; percent: number }
 
 // The boss health the curve gives at a fraction of the fight, on the line between the knots around it. 100% without
 // a keyframe.
-export const healthAt = (plan: EncounterPlan, at: number): number => {
+const healthAt = (plan: EncounterPlan, at: number): number => {
 	const knots = healthCurve(plan);
 	if (knots.length === 0) return 100;
 	if (at <= knots[0].at) return knots[0].percent;
@@ -434,7 +437,7 @@ export const healthCrossing = (plan: EncounterPlan, percent: number): number | u
 export const holdBlocker = (plan: EncounterPlan, downtimeIndex: number): PlanEventRef | undefined => {
 	const downtime = plan.downtimes[downtimeIndex];
 	if (!downtime) return undefined;
-	const [from, to] = [downtime.start?.at ?? 0, downtime.end?.at ?? 0];
+	const { start: from, end: to } = spanOf(downtime);
 	const held = healthAt(plan, from);
 	const inside = healthKnots(plan).find(knot => knot.at > from && (knot.at < to || (knot.at === to && knot.percent < held)));
 	return inside && { kind: 'bossHealth', index: inside.index };
@@ -445,7 +448,7 @@ export const holdBlocker = (plan: EncounterPlan, downtimeIndex: number): PlanEve
 export const holdDuringDowntime = (plan: EncounterPlan, downtimeIndex: number): Array<PlanEventRef> => {
 	const downtime = plan.downtimes[downtimeIndex];
 	if (!downtime || downtime.targetIndex !== 0 || holdBlocker(plan, downtimeIndex)) return [];
-	const [from, to] = [downtime.start?.at ?? 0, downtime.end?.at ?? 0];
+	const { start: from, end: to } = spanOf(downtime);
 	const healthPercent = healthAt(plan, from);
 	plan.bossHealth.push(HealthKeyframe.create({ at: from, healthPercent }), HealthKeyframe.create({ at: to, healthPercent }));
 	const last = plan.bossHealth.length - 1;

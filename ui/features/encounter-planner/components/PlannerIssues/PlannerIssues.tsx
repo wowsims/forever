@@ -3,11 +3,10 @@ import i18n from '@i18n/config';
 import { Button } from '@ui-kit/Button';
 import { Notice } from '@ui-kit/Notice';
 
-import type { PlanEventRef } from '../../model/lanes';
-import { fractionToSeconds } from '../../model/time';
+import { eventName, type PlanEventRef } from '../../model/lanes';
 import type { PlanIssue } from '../../model/validate';
-import { plannerText } from '../EncounterPlanner/utils/configs';
-import { eventName, formatSeconds } from '../EncounterPlanner/utils/tips';
+import { plannerText } from '../../utils/configs';
+import { formatTime } from '../../utils/tips';
 
 export interface PlannerIssuesProps {
 	plan: EncounterPlan;
@@ -18,7 +17,6 @@ export interface PlannerIssuesProps {
 }
 
 export const PlannerIssues = ({ plan, issues, baseSeconds, onSelect }: PlannerIssuesProps) => {
-	const seconds = (fraction: number) => formatSeconds(fractionToSeconds(fraction, baseSeconds));
 	return (
 		<section aria-label={plannerText('issues.title')} className="-m-2 max-h-20 min-w-0 flex-1 overflow-y-auto p-2 max-md:basis-full">
 			{issues.length === 0 ? (
@@ -32,7 +30,9 @@ export const PlannerIssues = ({ plan, issues, baseSeconds, onSelect }: PlannerIs
 									{eventName(plan, issue.ref)}
 								</Button>
 								{': '}
-								{issue.span ? i18n.t(issue.key, { from: seconds(issue.span.start), to: seconds(issue.span.end) }) : i18n.t(issue.key)}
+								{issue.span
+									? i18n.t(issue.key, { from: formatTime(issue.span.start, baseSeconds), to: formatTime(issue.span.end, baseSeconds) })
+									: i18n.t(issue.key)}
 							</Notice>
 						</li>
 					))}

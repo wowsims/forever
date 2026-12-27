@@ -99,8 +99,9 @@ imports load. The envelope functions never touch it (`wowsims-bulk-sim` §The se
 
 **Stat filters belong to the viewer.** `DatabaseFilters.stat_filters` never travels. The link, JSON and SIML exporters
 strip it with `withoutStatFilters` whatever the categories: `ui/features/import-export/exporters/link.ts`, and
-`exportedSettings` in `ui/features/import-export/exporters/json.ts` for both file exports. The JSON importer (`ui/features/import-export/importers/json.ts`)
-and the link import write the viewer's filters into the envelope with `withViewerStatFilters` before `fromProto`.
+`exportedSettings` in `ui/features/import-export/exporters/json.ts` for both file exports. The file importers' `loadImportedSettings`
+(`ui/features/import-export/importers/load_imported_settings.ts`) and the link import write the viewer's filters into
+the envelope with `withViewerStatFilters` before `fromProto`.
 Both helpers change the envelope they are given and return it. An envelope without filters needs nothing, since the
 defaults it loads keep the viewer's. The autosaved envelope keeps them. There are five per-panel filters (EP,
 character stats, buffs, debuffs, consumables). An unset one means the spec default. A pick a filter hides stays

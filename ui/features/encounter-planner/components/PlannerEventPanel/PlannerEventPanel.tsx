@@ -1,3 +1,4 @@
+import { eventName } from '@features/encounter-planner/model/lanes';
 import type { ChoiceFieldConfig } from '@features/inputs/configs';
 import type { AddWave, PresetTarget, Target } from '@generated/proto/common';
 import { EncounterPlan } from '@generated/proto/common';
@@ -12,9 +13,9 @@ import type { Ref } from 'react';
 import type { PlanEvent, PlannerSelection } from '../../model/lanes';
 import { getEvent, isEventRef, removeEvent } from '../../model/lanes';
 import type { PlanIssue } from '../../model/validate';
-import type { PlanFieldConfig, PlanFieldContext, PlanSection } from '../EncounterPlanner/utils/configs';
-import { editEvent, issueSection, PLAN_SECTIONS, planFieldConfigs, plannerText } from '../EncounterPlanner/utils/configs';
-import { eventName, sectionSummary } from '../EncounterPlanner/utils/tips';
+import type { PlanFieldConfig, PlanFieldContext, PlanSection } from '../../utils/configs';
+import { editEvent, issueSection, PLAN_SECTIONS, planFieldConfigs, plannerText } from '../../utils/configs';
+import { sectionSummary } from '../../utils/tips';
 import { PlannerAdds } from '../PlannerAdds';
 import { PlannerAddStats } from '../PlannerAddStats';
 import { PlannerPanelHead } from '../PlannerPanelHead';

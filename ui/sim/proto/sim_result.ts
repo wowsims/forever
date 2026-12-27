@@ -27,7 +27,7 @@ import {
 } from '@generated/proto/common';
 import { ResourceType } from '@generated/proto/spell';
 import { SimRun } from '@generated/proto/ui';
-import i18n from '@i18n/config';
+import { translateBossAbilityKind } from '@i18n/localization';
 
 import { CacheHandler } from '../cache/cache_handler';
 import { PlayerClasses } from '../player/classes';
@@ -35,7 +35,7 @@ import { PlayerSpec } from '../player/player_spec';
 import { PlayerSpecs } from '../player/specs';
 import { bucket } from '../utils/collections';
 import { percentOf, sum } from '../utils/math';
-import { ActionId, defaultTargetIcon, ENCOUNTER_PLAN_ABILITY_TAG } from './action_id';
+import { ActionId, defaultTargetIcon } from './action_id';
 import {
 	AuraUptimeLog,
 	buildAuraUptimes,
@@ -56,6 +56,8 @@ import {
 	ResourceGroupLog,
 	ThreatLogGroup,
 } from './combat_log';
+import { occurrenceName, planAddName, planEventName } from './plan_names';
+import { PLAN_BOSS_ABILITY_TAG } from './sim_tables_auto_gen';
 import { getPlayerSpecFromPlayer } from './utils';
 
 // One pass over the raid's logs, bucketed by the unit that produced them. This replaces a
@@ -683,13 +685,8 @@ export class UnitMetrics {
 const planAddTarget = (plan: EncounterPlan | undefined, add: PlanAdd): PlanAddTarget & { template: TargetProto } => {
 	const wave = plan?.addWaves[add.waveIndex];
 	const template = wave?.adds[add.addIndex] ?? TargetProto.create();
-	const waveName =
-		wave?.name ||
-		i18n.t('settings_tab.encounter.planner.event_name', {
-			event: i18n.t('settings_tab.encounter.planner.events.wave'),
-			number: add.waveIndex + 1,
-		});
-	const addName = template.name || i18n.t('settings_tab.encounter.planner.adds.add_title', { number: add.addIndex + 1 });
+	const waveName = planEventName(wave?.name, 'wave', add.waveIndex);
+	const addName = planAddName(template.name, add.addIndex);
 	return { template, waveIndex: add.waveIndex, waveName, name: `${waveName} · ${addName}` };
 };
 
@@ -697,19 +694,11 @@ const planAddTarget = (plan: EncounterPlan | undefined, add: PlanAdd): PlanAddTa
 const PLAN_SPELL_HIT_SPELL_ID = 18282;
 const PLAN_STRIKE_SPELL_ID = 15284;
 
-const PLAN_ABILITY_KIND_KEYS: Partial<Record<PlanBossAbility_Kind, string>> = {
-	[PlanBossAbility_Kind.SpellHit]: 'spell_hit',
-	[PlanBossAbility_Kind.Strike]: 'strike',
-	[PlanBossAbility_Kind.Thrash]: 'thrash',
-	[PlanBossAbility_Kind.Pulse]: 'pulse',
-	[PlanBossAbility_Kind.AreaHit]: 'area_hit',
-};
-
 // The kinds that report under an action id: a spell hit, or a pulse tick or area hit of either source, under the Dummy
 // Spell, a strike under Cleave, a thrash's extra attacks under the boss's attack, each tagged with the ability's index.
 // A player's Cleave carries a small tag, so it never reaches the plan's range.
 const planAbilityKinds = (actionId: ActionId): Array<PlanBossAbility_Kind> => {
-	if (actionId.tag < ENCOUNTER_PLAN_ABILITY_TAG) return [];
+	if (actionId.tag < PLAN_BOSS_ABILITY_TAG) return [];
 	if (actionId.otherId === OtherAction.OtherActionAttack) return [PlanBossAbility_Kind.Thrash];
 	if (actionId.spellId === PLAN_STRIKE_SPELL_ID) return [PlanBossAbility_Kind.Strike];
 	if (actionId.spellId === PLAN_SPELL_HIT_SPELL_ID) {
@@ -721,14 +710,10 @@ const planAbilityKinds = (actionId: ActionId): Array<PlanBossAbility_Kind> => {
 // A boss ability's actions take the name the planner gives the ability, "Ability N" when it has none, with the
 // kind after it.
 const planAbilityName = (plan: EncounterPlan | undefined, actionId: ActionId): string | undefined => {
-	const index = actionId.tag - ENCOUNTER_PLAN_ABILITY_TAG;
+	const index = actionId.tag - PLAN_BOSS_ABILITY_TAG;
 	const ability = plan?.bossAbilities[index];
 	if (!ability || !planAbilityKinds(actionId).includes(ability.kind)) return undefined;
-	const kind = i18n.t(`settings_tab.encounter.planner.ability_kinds.${PLAN_ABILITY_KIND_KEYS[ability.kind]}`);
-	const name =
-		ability.name ||
-		i18n.t('settings_tab.encounter.planner.event_name', { event: i18n.t('settings_tab.encounter.planner.events.ability'), number: index + 1 });
-	return `${name} (${kind})`;
+	return `${planEventName(ability.name, 'ability', index)} (${translateBossAbilityKind(ability.kind)})`;
 };
 
 export class EncounterMetrics {
@@ -759,8 +744,7 @@ export class EncounterMetrics {
 				const { template, ...add } = planAddTarget(encounter.plan, targetMetrics.planAdd);
 				const seen = (namesSeen.get(add.name) ?? 0) + 1;
 				namesSeen.set(add.name, seen);
-				const name = seen > 1 ? i18n.t('settings_tab.encounter.planner.occurrence_name', { name: add.name, number: seen }) : add.name;
-				return UnitMetrics.makeNewTarget(resultData, template, targetMetrics, i, logIndex, { ...add, name });
+				return UnitMetrics.makeNewTarget(resultData, template, targetMetrics, i, logIndex, { ...add, name: occurrenceName(add.name, seen) });
 			}),
 		);
 
@@ -1694,7 +1678,7 @@ export class ActionMetrics {
 			return Object.values(bucket(actions, action => action.actionId.toString()));
 		} else {
 			return Object.values(
-				bucket(actions, ({ actionId }) => (actionId.tag >= ENCOUNTER_PLAN_ABILITY_TAG ? actionId.toString() : actionId.toStringIgnoringTag())),
+				bucket(actions, ({ actionId }) => (actionId.tag >= PLAN_BOSS_ABILITY_TAG ? actionId.toString() : actionId.toStringIgnoringTag())),
 			);
 		}
 	}

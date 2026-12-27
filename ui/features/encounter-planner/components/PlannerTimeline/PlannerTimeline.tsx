@@ -12,26 +12,12 @@ import type { PlanPreview } from '../../hooks/usePlanPreview';
 import type { PlanEventKind, PlannerSelection } from '../../model/lanes';
 import { isEventRef, PLAN_LANES } from '../../model/lanes';
 import type { PlanIssue } from '../../model/validate';
-import { plannerText } from '../EncounterPlanner/utils/configs';
+import { plannerText } from '../../utils/configs';
 import { PlannerLane } from '../PlannerLane';
 import { refKey } from '../PlannerLane/utils';
 import { PlannerPreview } from '../PlannerPreview';
 import { PlannerTip } from '../PlannerTip';
 import { PlannerToolbar } from '../PlannerToolbar';
-
-// react-tooltip reads the anchor once when it opens, so a bar whose `data-tip` moves during a drag is watched here.
-const AnchorTip = ({ anchor }: { anchor: Element | null }) => {
-	const [text, setText] = useState(() => anchor?.getAttribute('data-tip'));
-	useEffect(() => {
-		if (!anchor) return;
-		const read = () => setText(anchor.getAttribute('data-tip'));
-		read();
-		const observer = new MutationObserver(read);
-		observer.observe(anchor, { attributes: true, attributeFilter: ['data-tip'] });
-		return () => observer.disconnect();
-	}, [anchor]);
-	return <PlannerTip text={text} />;
-};
 
 export interface PlannerTimelineProps {
 	plan: EncounterPlan;
@@ -264,7 +250,7 @@ export const PlannerTimeline = ({
 					</div>
 				</div>
 			</div>
-			<Tooltip id={tooltipId} render={({ activeAnchor }) => <AnchorTip anchor={activeAnchor} />} />
+			<Tooltip id={tooltipId} render={({ activeAnchor }) => <PlannerTip text={activeAnchor?.getAttribute('data-tip')} />} />
 		</div>
 	);
 };

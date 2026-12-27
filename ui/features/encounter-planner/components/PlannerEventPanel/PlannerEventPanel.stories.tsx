@@ -1,4 +1,4 @@
-import { DamageAmpType, type EncounterPlan, EnemySide, PlanBossAbility_Kind, PlanBossAbility_Source, Target } from '@generated/proto/common';
+import { DamageAmpType, EnemySide, PlanBossAbility_Kind, PlanBossAbility_Source, Target } from '@generated/proto/common';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { makeStoryEncounter } from '@testing/storybook/fixtures/encounter';
 import {
@@ -13,26 +13,21 @@ import {
 	planPresetTargets,
 	planTargetNames,
 	tankSwapPlan,
+	useEditablePlan,
 } from '@testing/storybook/fixtures/encounter_plan';
 import { useState } from 'react';
 import { fn } from 'storybook/test';
 
-import type { PlannerSelection } from '../../model/lanes';
-import { validatePlan } from '../../model/validate';
 import { encounterTargetContext, npcConfig, presetTargetConfig } from '../PlannerAddStats/utils/configs';
 import { PlannerEventPanel, type PlannerEventPanelProps, type PlannerTargetEditor } from './PlannerEventPanel';
 
 // Holds the plan and the target so an edit shows in the fields it came from.
-const EditablePanel = ({ plan: initial, selected: initialSelected, targetEditor, onChange, onSelect, ...props }: PlannerEventPanelProps) => {
-	const [plan, setPlan] = useState<EncounterPlan>(initial);
-	const [selected, setSelected] = useState<PlannerSelection | undefined>(initialSelected);
+const EditablePanel = ({ targetEditor, ...args }: PlannerEventPanelProps) => {
 	const [target, setTarget] = useState(targetEditor?.target);
 	return (
 		<PlannerEventPanel
-			{...props}
-			plan={plan}
-			selected={selected}
-			issues={validatePlan(plan, props.targetNames.length)}
+			{...args}
+			{...useEditablePlan(args)}
 			targetEditor={
 				targetEditor &&
 				target && {
@@ -46,14 +41,6 @@ const EditablePanel = ({ plan: initial, selected: initialSelected, targetEditor,
 					},
 				}
 			}
-			onChange={next => {
-				onChange(next);
-				setPlan(next);
-			}}
-			onSelect={ref => {
-				onSelect(ref);
-				setSelected(ref);
-			}}
 		/>
 	);
 };

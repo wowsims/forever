@@ -8,11 +8,8 @@ import i18n from '@i18n/config';
 import { CHARACTER_LEVEL } from '../../constants/mechanics';
 import { escapeRegExp } from '../../utils/misc';
 import { Database } from '../database';
+import { PLAN_BOSS_ABILITY_TAG } from '../sim_tables_auto_gen';
 import { wowheadEntityUrl, wowheadIconUrl } from '../wowhead';
-
-// The tag of an encounter plan's boss ability is this plus its index in the plan.
-// Mirrors planBossAbilityTag in sim/core/plan_boss_abilities.go.
-export const ENCOUNTER_PLAN_ABILITY_TAG = 2_000_000;
 
 // Shieldsworn's talent id, the tag on the Shield Specialization mana its Holy Strike causes.
 const SHIELDSWORN_TAG = 1328544;
@@ -124,15 +121,15 @@ export class ActionId {
 				const hand = weaponHandName(this.tag);
 				if (hand) {
 					name += ` (${hand})`;
-				} else if (this.tag >= ENCOUNTER_PLAN_ABILITY_TAG) {
+				} else if (this.tag >= PLAN_BOSS_ABILITY_TAG) {
 					// A boss ability of the encounter plan: the extra swings of its Thrash.
-					name += ` (${i18n.t('common.action_tags.thrash')} ${this.tag - ENCOUNTER_PLAN_ABILITY_TAG + 1})`;
+					name += ` (${i18n.t('common.action_tags.thrash')} ${this.tag - PLAN_BOSS_ABILITY_TAG + 1})`;
 				}
 				break;
 			}
 			case OtherAction.OtherActionDamageAmplifier:
 				baseName = i18n.t('common.action_names.damage_amplifier');
-				iconUrl = 'https://wow.zamimg.com/images/wow/icons/large/spell_shadow_shadowwordpain.jpg';
+				iconUrl = wowheadIconUrl('spell_shadow_shadowwordpain');
 				if (this.tag == DamageAmpType.DamageAmpTypeCasterBuff) {
 					name = `${baseName} (${i18n.t('common.action_tags.caster_buff')})`;
 				} else if (this.tag == DamageAmpType.DamageAmpTypeEnvironmentBuff) {
@@ -296,7 +293,7 @@ export class ActionId {
 			this.otherId == OtherAction.OtherActionAttack &&
 			this.name == i18n.t('common.action_names.attack') &&
 			this.tag != 0 &&
-			this.tag < ENCOUNTER_PLAN_ABILITY_TAG
+			this.tag < PLAN_BOSS_ABILITY_TAG
 		) {
 			return this.fillExtraAttack();
 		}
@@ -487,9 +484,9 @@ export class ActionId {
 			case 'Maul':
 				if (tag == 1) {
 					name += ` (${i18n.t('common.action_tags.queue')})`;
-				} else if (tag >= ENCOUNTER_PLAN_ABILITY_TAG) {
+				} else if (tag >= PLAN_BOSS_ABILITY_TAG) {
 					// An encounter plan's strike, numbered by its place among the boss abilities.
-					name += ` ${tag - ENCOUNTER_PLAN_ABILITY_TAG + 1}`;
+					name += ` ${tag - PLAN_BOSS_ABILITY_TAG + 1}`;
 				}
 				break;
 			case 'Sweeping Strikes':
@@ -617,7 +614,7 @@ export class ActionId {
 				break;
 			case 'Dummy Spell':
 				// An encounter plan's spell hit, numbered by its place among the boss abilities.
-				if (tag >= ENCOUNTER_PLAN_ABILITY_TAG) name += ` ${tag - ENCOUNTER_PLAN_ABILITY_TAG + 1}`;
+				if (tag >= PLAN_BOSS_ABILITY_TAG) name += ` ${tag - PLAN_BOSS_ABILITY_TAG + 1}`;
 				break;
 			case 'Penance':
 				if (tag === 1) {
@@ -804,45 +801,21 @@ export class ActionId {
 		return ActionIdProto.toJsonString(this.toProto());
 	}
 
+	private with(changes: ActionIdOptions): ActionId {
+		const { itemId, spellId, otherId, tag, baseName, name, iconUrl, randomSuffixId, rank, definitionId } = this;
+		return new ActionId({ itemId, spellId, otherId, tag, baseName, name, iconUrl, randomSuffixId, rank, definitionId, ...changes });
+	}
+
 	withoutTag(): ActionId {
-		return new ActionId({
-			itemId: this.itemId,
-			spellId: this.spellId,
-			otherId: this.otherId,
-			baseName: this.baseName,
-			iconUrl: this.iconUrl,
-			randomSuffixId: this.randomSuffixId,
-			rank: this.rank,
-		});
+		return this.with({ tag: 0, name: undefined, definitionId: 0 });
 	}
 
 	withName(name: string): ActionId {
-		return new ActionId({
-			itemId: this.itemId,
-			spellId: this.spellId,
-			otherId: this.otherId,
-			tag: this.tag,
-			baseName: this.baseName,
-			name,
-			iconUrl: this.iconUrl,
-			randomSuffixId: this.randomSuffixId,
-			rank: this.rank,
-			definitionId: this.definitionId,
-		});
+		return this.with({ name });
 	}
 
 	withoutRank(): ActionId {
-		return new ActionId({
-			itemId: this.itemId,
-			spellId: this.spellId,
-			otherId: this.otherId,
-			tag: this.tag,
-			baseName: this.baseName,
-			name: this.nameWithoutRank,
-			iconUrl: this.iconUrl,
-			randomSuffixId: this.randomSuffixId,
-			definitionId: this.definitionId,
-		});
+		return this.with({ name: this.nameWithoutRank, rank: 0 });
 	}
 
 	static fromEmpty(): ActionId {

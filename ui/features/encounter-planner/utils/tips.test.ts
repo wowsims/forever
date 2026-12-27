@@ -1,20 +1,17 @@
 import { type AddWave, EncounterPlan, EnemySide, MobType, PlanBossAbility_Kind, PlanBossAbility_Source, Target } from '@generated/proto/common';
+import { occurrenceName } from '@sim/proto/plan_names';
 import { eventAt } from '@testing/encounter_plan';
 import { describe, expect, it, vi } from 'vitest';
 
-import { defaultEvent } from '../../../model/lanes';
-import { eventName, eventTooltip, eventValueText, occurrenceName, parseTip, serializeTip } from './tips';
+import { defaultEvent, eventName } from '../model/lanes';
+import { eventTooltip, eventValueText, parseTip, serializeTip } from './tips';
 
-// Renders a string as its last key segment and its options, so a test reads which string and values were picked.
-vi.mock('@i18n/config', () => ({
-	default: {
-		t: (key: string, options?: Record<string, unknown>) => {
-			const name = key.split('.').pop();
-			return options ? `${name}(${Object.values(options).join(',')})` : name;
-		},
-	},
+vi.mock('@i18n/config', async () => (await import('@testing/sim/localization')).keySegmentI18n);
+vi.mock('@i18n/localization', async importOriginal => ({
+	...(await importOriginal<object>()),
+	translateSpellSchool: (school: number) => String(school),
+	translateMobType: (type: number) => `mob${type}`,
 }));
-vi.mock('@i18n/localization', () => ({ translateSpellSchool: (school: number) => String(school), translateMobType: (type: number) => `mob${type}` }));
 
 describe('eventName', () => {
 	it('uses the name of any kind, set or not, and counts the repeats from 2', () => {

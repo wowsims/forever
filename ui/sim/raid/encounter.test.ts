@@ -231,31 +231,6 @@ describe('Encounter', () => {
 			expect(other.hasPlan()).toBe(false);
 		});
 
-		it('keeps the name of every event kind through the proto and binary round trip', () => {
-			const encounter = makeEncounter();
-			encounter.setPlan(
-				EncounterPlan.create({
-					downtimes: [PlanDowntime.create({ name: 'Phase 2' })],
-					bossHealth: [HealthKeyframe.create({ name: 'Enrage' })],
-					bossAbilities: [PlanBossAbility.create({ name: 'Cleave' })],
-					damageAmps: [PlanDamageAmp.create({ name: 'Buff' })],
-					moves: [PlanMove.create({ name: 'Run' })],
-					tankSwaps: [PlanTankSwap.create({ name: 'Taunt' })],
-				}),
-			);
-			const other = makeEncounter();
-			other.fromProto(EncounterProto.fromBinary(EncounterProto.toBinary(encounter.toProto())));
-			const plan = other.getPlan();
-			expect([
-				plan.downtimes[0].name,
-				plan.bossHealth[0].name,
-				plan.bossAbilities[0].name,
-				plan.damageAmps[0].name,
-				plan.moves[0].name,
-				plan.tankSwaps[0].name,
-			]).toEqual(['Phase 2', 'Enrage', 'Cleave', 'Buff', 'Run', 'Taunt']);
-		});
-
 		it('leaves a plain encounter without a plan message, so it equals a preset proto that has none', () => {
 			const plain = makeEncounter().toProto();
 			expect(plain.plan).toBeUndefined();

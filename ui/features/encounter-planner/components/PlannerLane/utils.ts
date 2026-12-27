@@ -10,9 +10,10 @@ import type {
 	PlanTankSwap,
 } from '@generated/proto/common';
 import { PlanBossAbility_Kind, PlanTime } from '@generated/proto/common';
+import { clamp } from '@sim/utils/math';
 import type { AxisDragMode } from '@ui-kit/hooks/usePointerAxisDrag';
 
-import type { HealthSegment, PlanEventKind, PlanEventRef, PlanLaneKind } from '../../model/lanes';
+import type { HealthSegment, PlanEvent, PlanEventKind, PlanEventRef, PlanLaneKind } from '../../model/lanes';
 import {
 	enemyMoveOrigin,
 	eventsOf,
@@ -26,11 +27,12 @@ import {
 	moveRunSeconds,
 	moveSeconds,
 	occurrences,
+	startTime,
 } from '../../model/lanes';
 import type { TimeWindow } from '../../model/time';
-import { clamp, fractionToSeconds, secondsToFraction } from '../../model/time';
-import { editEvent, plannerText } from '../EncounterPlanner/utils/configs';
-import { formatPercent } from '../EncounterPlanner/utils/tips';
+import { fractionToSeconds, secondsToFraction } from '../../model/time';
+import { editEvent, plannerText } from '../../utils/configs';
+import { formatPercent } from '../../utils/tips';
 
 export const LANE_GRID_CLASSES = 'relative grid shrink-0 grow basis-planner-total auto-rows-(--planner-lane-height) grid-cols-1';
 
@@ -62,35 +64,18 @@ export interface LaneEvent {
 }
 
 const jitterOf = (plan: EncounterPlan, ref: PlanEventRef): { start: number; end: number } => {
-	const event = getEvent(plan, ref);
-	switch (ref.kind) {
-		case 'bossHealth':
-			return { start: 0, end: 0 };
-		case 'move': {
-			const jitter = (event as PlanMove).at?.jitter ?? 0;
-			return { start: jitter, end: jitter };
-		}
-		case 'enemyMove': {
-			// The adds move that long after a spawn that has a jitter of its own.
-			const move = event as PlanEnemyMove;
-			const jitter = (move.at?.jitter ?? 0) + ((move.wave && plan.addWaves[move.index]?.spawn?.jitter) || 0);
-			return { start: jitter, end: jitter };
-		}
-		case 'ability': {
-			const ability = event as PlanBossAbility;
-			const start = ability.start?.jitter ?? 0;
-			return { start, end: firesAtInstants(ability) ? start : (ability.end?.jitter ?? 0) };
-		}
-		case 'wave': {
-			const wave = event as AddWave;
-			const jitter = wave.spawn?.jitter ?? 0;
-			return { start: jitter, end: jitter + wave.lifetimeJitter };
-		}
-		default: {
-			const timed = event as PlanDowntime | PlanTankSwap | PlanDamageAmp | PlanBossAbility;
-			return { start: timed.start?.jitter ?? 0, end: timed.end?.jitter ?? 0 };
-		}
+	if (ref.kind === 'bossHealth') return { start: 0, end: 0 };
+	const event = getEvent(plan, ref) as Exclude<PlanEvent, HealthKeyframe>;
+	const start = startTime(event)?.jitter ?? 0;
+	if (ref.kind === 'wave') return { start, end: start + (event as AddWave).lifetimeJitter };
+	if (ref.kind === 'enemyMove') {
+		// The adds move that long after a spawn that has a jitter of its own.
+		const move = event as PlanEnemyMove;
+		const jitter = start + ((move.wave && plan.addWaves[move.index]?.spawn?.jitter) || 0);
+		return { start: jitter, end: jitter };
 	}
+	const instant = ref.kind === 'move' || (ref.kind === 'ability' && firesAtInstants(event as PlanBossAbility));
+	return { start, end: instant ? start : ((event as PlanDowntime).end?.jitter ?? 0) };
 };
 
 // Greedy interval packing over windows sorted by start: each one takes the first row whose last window ended before it.

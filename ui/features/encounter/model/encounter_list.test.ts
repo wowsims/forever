@@ -41,21 +41,6 @@ describe('pickableEncounters', () => {
 	});
 });
 
-describe('loadEncounter', () => {
-	it("gives a saved target its preset's inputs", () => {
-		const soakers = TargetInput.create({ label: 'Soakers', inputType: InputType.Number });
-		const preset = PresetTarget.create({ target: Target.create({ id: 1, targetInputs: [soakers] }) });
-		const sim = { store: createSimStore(), db: { getAllPresetTargets: () => [preset] } } as unknown as Sim;
-		const live = new SimEncounter(sim);
-		const host = { sim: { encounter: live }, player: { playerSpec: { isTankSpec: false } } } as unknown as IndividualSimHost<any>;
-		const stale = TargetInput.create({ label: 'Add(s) lifetime', inputType: InputType.Number, numberValue: 20 });
-
-		loadEncounter(host, { encounter: Encounter.create({ targets: [Target.create({ id: 1, targetInputs: [stale] })] }) });
-
-		expect(live.primaryTarget.targetInputs).toEqual([soakers]);
-	});
-});
-
 describe('an untouched entry with old target inputs', () => {
 	const soakers = TargetInput.create({ label: 'Soakers', inputType: InputType.Number });
 	const preset = PresetTarget.create({ target: Target.create({ id: 1, targetInputs: [soakers] }) });

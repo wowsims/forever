@@ -1,13 +1,15 @@
 import { type PresetTarget, Target } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { translateMobType } from '@i18n/localization';
+import { planAddName } from '@sim/proto/plan_names';
+import { presetTargetAt } from '@sim/raid/encounter';
 import { Button } from '@ui-kit/Button';
 import { ChoiceField } from '@ui-kit/ChoiceField';
 import { Dialog } from '@ui-kit/Dialog';
 import { Icon } from '@ui-kit/Icon';
 import { useState } from 'react';
 
-import { plannerText } from '../EncounterPlanner/utils/configs';
+import { plannerText } from '../../utils/configs';
 import { PlannerAddStats } from '../PlannerAddStats';
 import type { PlannerSectionState } from '../PlannerSections';
 
@@ -33,7 +35,7 @@ export const PlannerAdds = ({ adds, presetTargets, newAdd, onEdit, idPrefix, sec
 	const [picked, setPicked] = useState(0);
 	const [open, setOpen] = useState(false);
 	const templates = [{ value: CUSTOM, label: i18n.t('common.custom') }, ...presetTargets.map((preset, value) => ({ value, label: preset.path }))];
-	const addName = (add: Target, index: number) => add.name || plannerText('adds.add_title', { number: index + 1 });
+	const addName = (add: Target, index: number) => planAddName(add.name, index);
 	const edit = (index: number) => {
 		setPicked(index);
 		setOpen(true);
@@ -110,13 +112,8 @@ export const PlannerAdds = ({ adds, presetTargets, newAdd, onEdit, idPrefix, sec
 									Target.equals({ ...edited, standsAt: target.standsAt, side: target.side, targetInputs: target.targetInputs }, target),
 							)}
 							onChange={value => {
-								const preset = presetTargets[value]?.target;
-								// The distance and the side are the player's own, which no preset gives.
-								if (preset)
-									onEdit(list => {
-										const { standsAt, side } = list[picked];
-										list[picked] = { ...Target.clone(preset), standsAt, side };
-									});
+								const preset = presetTargets[value];
+								if (preset?.target) onEdit(list => (list[picked] = presetTargetAt(preset, list[picked])));
 							}}
 						/>
 						<PlannerAddStats idPrefix={key} target={edited} sections={sections} onModify={change => onEdit(list => change(list[picked]))} />

@@ -1,28 +1,16 @@
 import type { AxisDragMode } from '@ui-kit/hooks/usePointerAxisDrag';
 import { cssVars } from '@ui-kit/utils/css';
 
-import type { PlannerSelection } from '../../model/lanes';
+import { KIND_COLORS, type PlannerSelection } from '../../model/lanes';
 import type { TimeWindow } from '../../model/time';
 import { moveWindow, resizeEnd, resizeStart } from '../../model/time';
 
 export const BAR_CLASSES =
 	'top-1 bottom-1 flex w-timeline-segment min-w-2 items-center border border-transparent bg-(--bar) bg-(image:--planner-ticks) bg-position-(--planner-ticks-at) bg-size-(--planner-ticks-size) bg-no-repeat data-selected:border-white';
 
-const KIND_COLORS: Record<PlannerSelection['kind'], string> = {
-	target: 'var(--planner-lane-boss-bar)',
-	downtime: 'var(--planner-downtime-bar)',
-	tankSwap: 'var(--planner-lane-boss-bar)',
-	bossHealth: 'var(--planner-lane-boss-bar)',
-	ability: 'var(--planner-lane-abilities-bar)',
-	wave: 'var(--planner-lane-waves-bar)',
-	move: 'var(--planner-lane-moves-bar)',
-	enemyMove: 'var(--planner-lane-moves-bar)',
-	amp: 'var(--planner-lane-amps-bar)',
-};
-
-// A kind has one colour on its bars, in the add menus and in the panel, whichever row its bars are on.
+// The colour of a kind, and a downtime's hatching.
 export const kindVars = (kind: PlannerSelection['kind']) =>
-	cssVars({ '--bar': KIND_COLORS[kind], ...(kind === 'downtime' ? { '--planner-ticks': 'var(--planner-downtime-hatch)' } : undefined) });
+	cssVars({ '--bar': `var(${KIND_COLORS[kind]})`, ...(kind === 'downtime' ? { '--planner-ticks': 'var(--planner-downtime-hatch)' } : undefined) });
 
 // The text on a bar or a ghost shows whole, cut to an ellipsis after at least `basis-12`, or not at all. An item that
 // does not fit wraps onto a second line, which the box clips, and the box's `before` pseudo-element holds the first line
