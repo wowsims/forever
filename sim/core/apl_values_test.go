@@ -770,7 +770,7 @@ func TestValueAutoAttacks(t *testing.T) {
 
 func TestValueUnitDistanceAndMoving(t *testing.T) {
 	sim := &Simulation{}
-	rot := &APLRotation{unit: &Unit{at: Spot{X: 12.5}, CurrentTarget: &Unit{Moving: true}}}
+	rot := &APLRotation{unit: &Unit{Env: &Environment{}, at: Spot{X: 12.5}, CurrentTarget: &Unit{Moving: true}}}
 	targetRef := &proto.UnitReference{Type: proto.UnitReference_CurrentTarget}
 
 	if got := rot.newValueUnitDistance(&proto.APLValueUnitDistance{}, nil).GetFloat(sim); got != 12.5 {

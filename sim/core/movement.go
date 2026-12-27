@@ -110,14 +110,17 @@ func (action *MovementAction) GetCurrentPosition(sim *Simulation) Spot {
 	}
 }
 
-// The yards between the unit and the target it acts on.
+// The yards between the unit and the target it acts on. Until the encounter spreads the enemies, each of them stands on the
+// zero Spot and everyone else on the X axis, at X 0 or above. Kept small enough to inline into the range checks.
 func (unit *Unit) DistanceTo(target *Unit) float64 {
-	// yardsTo written out, which saves every range check a call.
-	spot := unit.spotOf(target)
-	if unit.at.Y == spot.Y && spot.X == 0 {
-		return math.Abs(unit.at.X)
+	if unit.Env.Encounter.spread {
+		return unit.spreadDistanceTo(target)
 	}
-	return unit.at.yardsAcross(spot)
+	return unit.at.X
+}
+
+func (unit *Unit) spreadDistanceTo(target *Unit) float64 {
+	return unit.at.yardsTo(unit.spotOf(target))
 }
 
 // The yards from the spot to the unit's target. An enemy's walks are told in yards from the first player.
@@ -315,7 +318,7 @@ func (sim *Simulation) stepWalks() {
 }
 
 func (unit *Unit) updateMoveStacks(sim *Simulation) {
-	yards := max(int32(unit.targetYardsFrom(unit.at)), 1) // never set to 0 yards as we deactivate the aura
+	yards := max(int32(unit.DistanceTo(unit.CurrentTarget)), 1) // never set to 0 yards as we deactivate the aura
 	if yards != unit.moveAura.GetStacks() {
 		unit.moveAura.SetStacks(sim, yards)
 	}
