@@ -344,6 +344,7 @@ const waveFields = (): Array<PlanFieldConfig<AddWave>> => [
 	nameField(),
 	...timeFields<'spawn', AddWave>('spawn', { at: 'spawn', jitter: 'spawn_jitter' }, { section: 'timing' }),
 	seconds('lifetime', ...prop<AddWave>('lifetime'), { tooltip: tooltip('lifetime'), section: 'timing' }),
+	seconds('lifetime_jitter', ...prop<AddWave>('lifetimeJitter'), { tooltip: tooltip('lifetime_jitter'), section: 'timing' }),
 	plain('stands_at', ...prop<AddWave>('standsAt'), { float: true, blankAtZero: true, tooltip: tooltip('stands_at'), section: 'timing' }),
 	plain<AddWave>(
 		'walk_in_yards',
@@ -370,6 +371,17 @@ const waveFields = (): Array<PlanFieldConfig<AddWave>> => [
 		(event, value) => (event.side = value),
 		{ tooltip: tooltip('side'), section: 'timing', show: event => event.standsAt > 0 || walksIn(event) },
 	),
+	{
+		type: 'boolean',
+		id: 'attack_first',
+		label: label('attack_first'),
+		tooltip: tooltip('attack_first'),
+		section: 'timing',
+		get: event => event.attackFirst,
+		set: (event, value) => {
+			event.attackFirst = value;
+		},
+	},
 	...repeatFields<AddWave>({ section: 'repeat' }),
 	percent('execute_20', ...prop<AddWave>('executeProportion20'), { tooltip: tooltip('execute_20'), section: 'execute' }),
 	percent('execute_35', ...prop<AddWave>('executeProportion35'), { tooltip: tooltip('execute_35'), section: 'execute' }),

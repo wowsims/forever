@@ -84,7 +84,7 @@ type Unit struct {
 	tickingAround           *Spot   // While an effect the unit keeps on itself ticks: where the target of the cast that put it there stood.
 	Moving                  bool
 	chasing                 bool    // Whether the unit runs after its target until it is in melee range.
-	sentOff                 bool    // Whether the unit is on its target because the one before went away, not by its rotation's choice.
+	choseTarget             bool    // Whether the unit is on its target by a Change Target of its rotation.
 	heldOut                 bool    // Whether a move of the encounter's plan keeps the unit away from its target.
 	missedAdds              []*Unit // The targets that came for the unit, their tank, while out of the unit's reach.
 	movementCallbacks       []MovementCallback
@@ -1039,7 +1039,7 @@ func (unit *Unit) reset(sim *Simulation, _ Agent) {
 	unit.QueuedSpell = nil
 	unit.endRotationCast()
 	unit.standAtStart()
-	unit.chasing, unit.sentOff, unit.heldOut, unit.missedAdds = false, false, false, unit.missedAdds[:0]
+	unit.chasing, unit.choseTarget, unit.heldOut, unit.missedAdds = false, false, false, unit.missedAdds[:0]
 	if unit.reactionTimeMax > unit.reactionTimeMin {
 		unit.ReactionTime = (unit.reactionTimeMin + unit.reactionTimeMax) / 2
 		unit.reactionDrawnAt = NeverExpires

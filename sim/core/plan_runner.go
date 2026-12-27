@@ -20,8 +20,8 @@ const numDamageAmpTypes = int(proto.DamageAmpType_DamageAmpTypeTargetDebuff) + 1
 // and the lanes in plan_moves.go, plan_amps.go, plan_boss_abilities.go, plan_tank_swaps.go and plan_enemy_moves.go. Every time on
 // the timeline is a fraction of the rolled fight duration, and every jitter is rolled at reset from the sim's plan
 // rand, in lane order (downtimes, boss health, waves, moves, amps, boss abilities, tank swaps, enemy moves), index order inside
-// a lane and occurrence order inside an event, so the timeline does not move with gear. A sim without a plan has
-// none.
+// a lane and occurrence order inside an event, so the timeline does not move with gear. An add's lifetime is rolled at its
+// spawn. A sim without a plan has none.
 type encounterPlan struct {
 	config              *proto.EncounterPlan
 	numEncounterTargets int      // The encounter's own targets, which come before every wave's pool.
@@ -252,6 +252,7 @@ func (plan *encounterPlan) newPlanWave(encounter *Encounter, index int, config *
 			target.standsAt, target.side = max(config.StandsAt, 0), config.Side
 		}
 		target.walkInYards, target.walkInSeconds = max(config.WalkInYards, 0), max(config.WalkInSeconds, 0)
+		target.attackFirst = config.AttackFirst
 	}
 	wave.free = make([]*Target, 0, len(templates))
 	return wave
@@ -322,7 +323,7 @@ func maxOccurrences(start *proto.PlanTime, repeat *proto.PlanRepeat) int {
 	return int(Clamp(repeats, 0, planMaxOccurrences-1)) + 1
 }
 
-// The most lives of a wave alive at once, with the repeat's jitter at its worst: a life lasts the lifetime,
+// The most lives of a wave alive at once, with every jitter at its worst: a life lasts the lifetime and its jitter,
 // and two spawns are at least the interval less twice the repeat jitter apart.
 func maxConcurrentOccurrences(config *proto.AddWave, occurrences int) int {
 	if occurrences <= 1 {
@@ -332,7 +333,7 @@ func maxConcurrentOccurrences(config *proto.AddWave, occurrences int) int {
 	if spacing <= 0 {
 		return occurrences
 	}
-	alive := (max(config.Lifetime, 0) + 2*max(config.GetSpawn().GetJitter(), 0)) / spacing
+	alive := (max(config.Lifetime, 0) + max(config.LifetimeJitter, 0) + 2*max(config.GetSpawn().GetJitter(), 0)) / spacing
 	return min(int(alive)+1, occurrences)
 }
 
@@ -553,7 +554,12 @@ func (wave *planWave) lifetime(sim *Simulation) time.Duration {
 	return time.Duration(max(wave.config.Lifetime, 0) * float64(sim.Duration))
 }
 
-// Brings one free slot of each add in, each on the wave's health curve over its lifetime and dying at its end
+func (wave *planWave) rollLifetime(sim *Simulation) time.Duration {
+	life := wave.plan.roll(sim, wave.config.Lifetime, wave.config.LifetimeJitter)
+	return max(time.Duration(life*float64(sim.Duration)), time.Millisecond)
+}
+
+// Brings one free slot of each add in, each on the wave's health curve over a lifetime of its own and dying at its end
 // when that comes before the fight ends, with the raid's debuffs at the wave's delay and its jitter rolled for each
 // add unless the wave holds them, and walks each one in. With an add that has no free slot, the spawn is skipped.
 func (wave *planWave) spawn(sim *Simulation) {
@@ -573,11 +579,11 @@ func (wave *planWave) spawn(sim *Simulation) {
 		return
 	}
 
-	lifetime := wave.lifetime(sim)
-	diesAt := sim.CurrentTime + lifetime
 	delay := DurationFromSeconds(max(wave.config.DebuffDelay, 0))
 	jitter := DurationFromSeconds(max(wave.config.DebuffJitter, 0))
 	for _, target := range free {
+		lifetime := wave.rollLifetime(sim)
+		diesAt := sim.CurrentTime + lifetime
 		state := &wave.plan.targets[target.Index]
 		state.diesAt = diesAt
 		if state.deathQueued {
@@ -599,6 +605,9 @@ func (wave *planWave) spawn(sim *Simulation) {
 		target.Enable(sim)
 		wave.plan.queueWaveMoves(sim, wave, target)
 		wave.plan.enemyArrived(sim, target)
+		if target.movementAction == nil {
+			sim.Encounter.turnRaidTo(sim, target)
+		}
 	}
 	if sim.Log != nil {
 		sim.Log("Encounter plan: wave %s spawned %d adds.", wave.name(), numAdds)

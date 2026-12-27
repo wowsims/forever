@@ -5041,6 +5041,12 @@
 										"lives": {
 											"type": "string"
 										},
+										"lives_jitter": {
+											"type": "string"
+										},
+										"attacked_first": {
+											"type": "string"
+										},
 										"walks_in": {
 											"type": "string"
 										},
@@ -5136,6 +5142,8 @@
 										"spawns",
 										"spawns_jitter",
 										"lives",
+										"lives_jitter",
+										"attacked_first",
 										"walks_in",
 										"stands_left",
 										"stands_right",
@@ -5314,6 +5322,12 @@
 										"lifetime": {
 											"type": "string"
 										},
+										"lifetime_jitter": {
+											"type": "string"
+										},
+										"attack_first": {
+											"type": "string"
+										},
 										"execute_20": {
 											"type": "string"
 										},
@@ -5445,6 +5459,8 @@
 										"spawn",
 										"spawn_jitter",
 										"lifetime",
+										"lifetime_jitter",
+										"attack_first",
 										"execute_20",
 										"execute_35",
 										"kill_share",
@@ -5498,6 +5514,12 @@
 											"type": "string"
 										},
 										"lifetime": {
+											"type": "string"
+										},
+										"lifetime_jitter": {
+											"type": "string"
+										},
+										"attack_first": {
 											"type": "string"
 										},
 										"execute_20": {
@@ -5588,6 +5610,8 @@
 										"clear_debuffs",
 										"template",
 										"lifetime",
+										"lifetime_jitter",
+										"attack_first",
 										"execute_20",
 										"execute_35",
 										"kill_share",

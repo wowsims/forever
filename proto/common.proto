@@ -832,6 +832,8 @@ message AddWave {
 	double stands_at = 14; // Yards from the player at which the adds stand, measured at each spawn, or for one at the pull from where the player's run-in ends. They stay on that spot while the player moves. 0 stands them beside the boss.
 	double walk_in_yards = 15; // How far from their place, on their side of the player, the adds spawn and walk in from. 0 spawns them in place.
 	EnemySide side = 16; // The side of the player on which the adds stand and from which they walk in.
+	double lifetime_jitter = 17; // Fraction of the fight, plus or minus, rolled for each add at each spawn.
+	bool attack_first = 18; // Once an add is in place, players leave their target for it and take these adds before any other enemy. A tank stays on what attacks him.
 }
 
 // The player runs straight away from his target, stays out there and runs back. An enemy he tanks comes along.

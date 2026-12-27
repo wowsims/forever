@@ -20,8 +20,10 @@ func onyxiaFraction(seconds float64) float64 {
 }
 
 func addOnyxiaDPSEncounters() {
-	// Her kill as melee DPS see it: she is out of reach from 20 s after lift-off until she lands (EV-0312).
+	// Her kill as melee DPS see it: she is out of reach from 20 s after lift-off until she lands, and they leave the whelps for
+	// the Lair Guards (EV-0312).
 	melee := onyxiaDPSPlan()
+	melee.AddWaves[1].AttackFirst = true // The Lair Guards.
 	melee.Downtimes = []*proto.PlanDowntime{{
 		Name:  "Air phase",
 		Start: &proto.PlanTime{At: onyxiaLiftOff + onyxiaFraction(20)},
@@ -76,12 +78,14 @@ func onyxiaLairGuard() *proto.Target {
 	}
 }
 
-func onyxiaAddWave(name string, adds []*proto.Target, spawn *proto.PlanTime, lifetimeSeconds float64, repeat *proto.PlanRepeat) *proto.AddWave {
+// The adds of a wave die apart: their mean lifetime ± what brings the shortest tenth to where the logs have it (EV-0312).
+func onyxiaAddWave(name string, adds []*proto.Target, spawn *proto.PlanTime, lifetimeSeconds, lifetimeJitter float64, repeat *proto.PlanRepeat) *proto.AddWave {
 	return &proto.AddWave{
 		Name:                 name,
 		Adds:                 adds,
 		Spawn:                spawn,
 		Lifetime:             onyxiaFraction(lifetimeSeconds),
+		LifetimeJitter:       onyxiaFraction(lifetimeJitter),
 		Repeat:               repeat,
 		ExecuteProportion_20: 0.2,
 		ExecuteProportion_35: 0.35,
@@ -92,8 +96,8 @@ func onyxiaAddWave(name string, adds []*proto.Target, spawn *proto.PlanTime, lif
 // Whelps go without the raid's debuffs: Sunder Armor, Faerie Fire and the curses land on few of them. Ranged players hit one
 // about as it spawns, so it spawns 10 yd out, within a caster's 30 yd. It walks slowly and is beside Onyxia when the logs'
 // melee players first swing at it (EV-0312).
-func onyxiaWhelpWave(name string, count int, spawn *proto.PlanTime, lifetimeSeconds float64, repeat *proto.PlanRepeat, walkInSeconds float64) *proto.AddWave {
-	wave := onyxiaAddWave(name, onyxiaWhelps(count), spawn, lifetimeSeconds, repeat)
+func onyxiaWhelpWave(name string, count int, spawn *proto.PlanTime, lifetimeSeconds, lifetimeJitter float64, repeat *proto.PlanRepeat, walkInSeconds float64) *proto.AddWave {
+	wave := onyxiaAddWave(name, onyxiaWhelps(count), spawn, lifetimeSeconds, lifetimeJitter, repeat)
 	wave.WalkInYards, wave.WalkInSeconds = 10, walkInSeconds
 	wave.HoldDebuffs = true
 	return wave
@@ -138,7 +142,7 @@ func onyxiaMove(name string, at, yards, everySeconds float64, count int32) *prot
 
 func onyxiaDPSPlan() *proto.EncounterPlan {
 	// The raid's debuffs land on a Lair Guard about when its first Sunder Armor does (EV-0312).
-	lairGuards := onyxiaAddWave("Lair Guards", []*proto.Target{onyxiaLairGuard(), onyxiaLairGuard()}, &proto.PlanTime{At: onyxiaLiftOff + onyxiaFraction(35.5)}, 111.7, nil)
+	lairGuards := onyxiaAddWave("Lair Guards", []*proto.Target{onyxiaLairGuard(), onyxiaLairGuard()}, &proto.PlanTime{At: onyxiaLiftOff + onyxiaFraction(35.5)}, 117.8, 69.2, nil)
 	lairGuards.WalkInYards = 51 // 6.4 s at run speed.
 	lairGuards.DebuffDelay = 7.4
 	lairGuards.DebuffJitter = 5.9
@@ -151,11 +155,11 @@ func onyxiaDPSPlan() *proto.EncounterPlan {
 			{At: 0.836, HealthPercent: 20},
 		},
 		AddWaves: []*proto.AddWave{
-			onyxiaWhelpWave("Whelps", 12, &proto.PlanTime{At: onyxiaLiftOff + onyxiaFraction(23.8), Jitter: onyxiaFraction(7.4)}, 55.5, nil, 7.3),
+			onyxiaWhelpWave("Whelps", 12, &proto.PlanTime{At: onyxiaLiftOff + onyxiaFraction(23.8), Jitter: onyxiaFraction(7.4)}, 63.5, 53.1, nil, 7.3),
 			lairGuards,
-			onyxiaWhelpWave("Whelp trickle", 1, &proto.PlanTime{At: 0.350}, 46.9,
+			onyxiaWhelpWave("Whelp trickle", 1, &proto.PlanTime{At: 0.350}, 55.6, 41.8,
 				&proto.PlanRepeat{Interval: onyxiaFraction(11.5), Count: 18}, 11.2),
-			onyxiaWhelpWave("Phase 3 whelps", 1, &proto.PlanTime{At: 0.666}, 51.6,
+			onyxiaWhelpWave("Phase 3 whelps", 1, &proto.PlanTime{At: 0.666}, 58.7, 37.3,
 				&proto.PlanRepeat{Interval: onyxiaFraction(17.6), Count: 13}, 19.6),
 		},
 		// Cadences, the shares of DPS players hit or feared and the fear's mean length in EV-0312.

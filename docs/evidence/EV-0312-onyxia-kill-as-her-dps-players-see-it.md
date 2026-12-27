@@ -28,6 +28,11 @@ melee when white swings are 25% or more of their damage events. A hunter is neve
 - Adds: take the whelps and Lair Guards that took player damage. Their spawn is their first event and their lifetime
   runs to their death. Put the phase 2 whelps that spawn within 60 s of lift-off into wave 1. Put those that spawn 100
   to 145 s after it into a second group, and the rest into the trickle.
+- Deaths: take the lifetimes of the adds that die. In each kill with 6 or more of a whelp group, or 2 Lair Guards, measure
+  the group's first and last death from its median spawn.
+- Melee targets: count the white swings melee DPS players land in phase 2, in steps of 5 s from the first Lair Guard's
+  spawn. Take each player's first swing on a Lair Guard. If the player swung at a whelp in the 6 s before it, read
+  whether that whelp still lived.
 - Hits: count each ability's hits on DPS players per DPS-minute of the phase. Read the damage before mitigation from
   `unmitigatedAmount`.
 - Moves: read each DPS player's position from the x/y their casts carry. Count a step when the position changes by over
@@ -72,18 +77,44 @@ melee when white swings are 25% or more of their damage events. A hunter is neve
 
 ## Adds
 
-| Add                  | Level |  Health | Armor | Per kill, p10 / median / p90 | Spawn, p10 / median / p90          | Lifetime, median |
-| -------------------- | ----: | ------: | ----: | ---------------------------: | ---------------------------------- | ---------------: |
-| Whelp 11262, wave 1  |    57 |  34,399 | 3,402 |                 11 / 12 / 12 | lift-off + 16.8 / 23.8 / 31.6 s    |           55.5 s |
-| Whelp 11262, trickle |    57 |  34,399 | 3,402 |              7.3 / 17 / 29.5 | lift-off + 156.0 / 248.2 / 382.4 s |           46.9 s |
-| Whelp 11262, phase 3 |    57 |  34,399 | 3,402 |                  2 / 14 / 35 | landing + 11.7 / 79.9 / 198.4 s    |           51.6 s |
-| Lair Guard 267197    |    61 | 472,079 | 3,622 |                    2 / 2 / 4 | lift-off + 33.2 / 35.5 / 43.2 s    |          111.7 s |
+| Add                  | Level |  Health | Armor | Per kill, p10 / median / p90 | Spawn, p10 / median / p90          | Lifetime, p10 / median / p90 | Lifetime, mean |
+| -------------------- | ----: | ------: | ----: | ---------------------------: | ---------------------------------- | ---------------------------: | -------------: |
+| Whelp 11262, wave 1  |    57 |  34,399 | 3,402 |                 11 / 12 / 12 | lift-off + 16.8 / 23.8 / 31.6 s    |        21.0 / 55.5 / 116.6 s |         63.5 s |
+| Whelp 11262, trickle |    57 |  34,399 | 3,402 |              7.3 / 17 / 29.5 | lift-off + 156.0 / 248.2 / 382.4 s |         22.2 / 46.9 / 94.6 s |         55.6 s |
+| Whelp 11262, phase 3 |    57 |  34,399 | 3,402 |                  2 / 14 / 35 | landing + 11.7 / 79.9 / 198.4 s    |        28.9 / 51.6 / 108.9 s |         58.7 s |
+| Lair Guard 267197    |    61 | 472,079 | 3,622 |                    2 / 2 / 4 | lift-off + 33.2 / 35.5 / 43.2 s    |       62.4 / 111.7 / 179.4 s |        117.8 s |
 
 - Level, health and armor: read from the hits in the first 20 kills.
 - Whelp level: 47% of the hits on whelps read level 56, 33,044 health and 3,348 armor.
 - Phase 2 whelps between wave 1 and the trickle: a second group of a median 3.5 spawns at lift-off + 112.1 to 139.9 s,
   with a median lifetime of 51.5 s.
 - Whelps in phase 1: a median 6 a kill, from 0 to 24.
+- Wave 1 deaths: the first whelp dies a median 17.8 s after the wave's spawn and the last after 105.4 s, over 44 kills.
+- Lair Guard deaths: the first dies a median 82.1 s after they spawn and the last after 124.4 s, over 40 kills.
+- Wave 1 spawns: the whelps of a kill spawn from 6.0 s before to 6.3 s after their median, p10 to p90. The presets spawn
+  them at once.
+- Presets: each add lives its group's mean lifetime ± a jitter that puts a tenth of the adds below the group's p10. That is
+  63.5 ± 53.1 s for wave 1, 55.6 ± 41.8 s for the trickle, 58.7 ± 37.3 s for phase 3 and 117.8 ± 69.2 s for the Lair
+  Guards.
+
+## Melee targets
+
+| Seconds from the first Lair Guard's spawn | Onyxia | Whelps | Lair Guards |
+| ----------------------------------------- | -----: | -----: | ----------: |
+| -5 to 0                                   |     0% |   100% |          0% |
+| 0 to 5                                    |     0% |    85% |         15% |
+| 5 to 10                                   |     0% |    49% |         51% |
+| 10 to 15                                  |     0% |    26% |         74% |
+| 20 to 25                                  |     0% |    18% |         82% |
+| 50 to 55                                  |     0% |    11% |         88% |
+| 90 to 95                                  |     1% |     8% |         91% |
+| 120 to 125                                |     2% |    45% |         52% |
+
+- Shares: of the white swings 357 melee players land.
+- Switch: 203 players swung at a whelp in the 6 s before their first swing on a Lair Guard. 73% of them left it alive.
+- While a Lair Guard lives, the Lair Guards take 78% of the melee players' damage and the whelps 21%.
+- Melee preset: a player leaves his target for a Lair Guard once it is in place, and goes back to the whelps when both are
+  dead.
 
 ## Walk-in
 

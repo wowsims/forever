@@ -66,7 +66,7 @@ const MAX_OCCURRENCES = 1000;
 // The most copies of a wave's adds alive at once, as the sim sizes its pool (maxConcurrentOccurrences in
 // sim/core/plan_runner.go). A wave's adds and these copies share MAX_WAVE_ADDS slots, and a spawn with too few free is
 // skipped.
-const concurrentCopies = ({ spawn, repeat, lifetime }: AddWave): number => {
+const concurrentCopies = ({ spawn, repeat, lifetime, lifetimeJitter }: AddWave): number => {
 	const interval = repeat?.interval ?? 0;
 	if (interval <= 0) return 1;
 	const spawnJitter = Math.max(spawn?.jitter ?? 0, 0);
@@ -77,7 +77,7 @@ const concurrentCopies = ({ spawn, repeat, lifetime }: AddWave): number => {
 	if (occurrences <= 1) return 1;
 	const spacing = interval - 2 * Math.max(repeat!.jitter, 0);
 	if (spacing <= 0) return occurrences;
-	return Math.min(Math.trunc((Math.max(lifetime, 0) + 2 * spawnJitter) / spacing) + 1, occurrences);
+	return Math.min(Math.trunc((Math.max(lifetime, 0) + Math.max(lifetimeJitter, 0) + 2 * spawnJitter) / spacing) + 1, occurrences);
 };
 
 const outside = (from: number, to: number, startJitter: number, endJitter = startJitter) => from - startJitter < 0 || to + endJitter > 1;
@@ -202,7 +202,7 @@ export const validatePlan = (plan: EncounterPlan, targetCount: number): PlanIssu
 		if (move.wave) {
 			const wave = plan.addWaves[move.index];
 			if (!wave) add(ref, 'error', PLAN_ISSUE_KEYS.waveOutOfRange);
-			else if ((move.at?.at ?? 0) + jitter >= wave.lifetime) add(ref, 'warning', PLAN_ISSUE_KEYS.enemyMoveAfterLifetime);
+			else if ((move.at?.at ?? 0) + jitter >= wave.lifetime - wave.lifetimeJitter) add(ref, 'warning', PLAN_ISSUE_KEYS.enemyMoveAfterLifetime);
 			return;
 		}
 		if (badTarget(move.index)) add(ref, 'error', PLAN_ISSUE_KEYS.targetOutOfRange);

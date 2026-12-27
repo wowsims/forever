@@ -122,6 +122,8 @@ export const defaultEvent = <K extends PlanEventKind>(kind: K): PlanEvent<K> => 
 			walkInSeconds: 0,
 			standsAt: 0,
 			side: EnemySide.EnemySideLeft,
+			lifetimeJitter: 0,
+			attackFirst: false,
 		},
 		move: { name: '', at: time(start), yards: 5, seconds: 0, repeat: noRepeat() },
 		enemyMove: { name: '', index: 0, wave: false, at: time(start), yards: 20, seconds: 0, repeat: noRepeat() },

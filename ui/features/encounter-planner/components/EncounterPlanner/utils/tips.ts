@@ -264,9 +264,12 @@ export const eventTooltip = (
 			return built(tip('wave', { name: eventName(plan, ref) }), [
 				addsSummary(wave.adds),
 				spawn,
-				tip('lives', { time: sec(shown.end - shown.start) }),
+				wave.lifetimeJitter > 0
+					? tip('lives_jitter', { time: sec(shown.end - shown.start), jitter: sec(wave.lifetimeJitter) })
+					: tip('lives', { time: sec(shown.end - shown.start) }),
 				wave.standsAt > 0 ? tip(`stands_${ENEMY_SIDES.find(([value]) => value === wave.side)?.[1]}`, { yards: wave.standsAt }) : undefined,
 				wave.walkInYards > 0 ? tip('walks_in', { yards: wave.walkInYards, time: formatSeconds(walkInSeconds(wave)) }) : undefined,
+				wave.attackFirst ? tip('attacked_first') : undefined,
 				...every,
 				tip('kill_share', { percent: Number((wave.killShare * 100).toFixed(1)) }),
 			]);

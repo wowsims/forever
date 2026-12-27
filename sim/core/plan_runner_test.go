@@ -308,6 +308,48 @@ func TestPlanWaveSpawnsAddsThatDieAtTheirDespawn(t *testing.T) {
 	}
 }
 
+// Three adds from 10 s and again from 40 s live 20 s, give or take 15 s: up to 35 s, past the next spawn.
+func TestPlanWaveAddsDieApartWithinTheirLifetimeJitter(t *testing.T) {
+	wave := testAddWave(3, 0.1, 0.2, &proto.PlanRepeat{Interval: 0.3, Count: 1})
+	wave.LifetimeJitter = 0.15
+	sim, _ := setupPlanSim(planTestRequest(1, &proto.EncounterPlan{AddWaves: []*proto.AddWave{wave}}), nil)
+	sim.Cleanup()
+
+	shortest, longest := NeverExpires, time.Duration(0)
+	for seed := range int64(20) {
+		sim.reseedRands(seed)
+		skipped := logTimes(sim, "spawn skipped")
+		sim.reset()
+		sim.PrePull()
+		for _, spawn := range []time.Duration{planAt(0.1), planAt(0.4)} {
+			runLifecycleUntil(sim, spawn+time.Second)
+			lives := map[time.Duration]bool{}
+			for _, target := range sim.Encounter.ActiveTargets[1:] {
+				life := target.DiesAt(sim) - spawn
+				if life < planAt(0.05) {
+					continue // One of the first spawn, still up.
+				}
+				lives[life] = true
+				shortest, longest = min(shortest, life), max(longest, life)
+
+				if at := target.health.executeAt35 - spawn; (at - life/2).Abs() > time.Microsecond {
+					t.Errorf("seed %d: 35%% health in a life of %s: expected it halfway, got %s", seed, life, at)
+				}
+			}
+			if len(lives) != 3 {
+				t.Errorf("seed %d, spawn at %s: expected 3 adds with a lifetime each, got %v", seed, spawn, lives)
+			}
+		}
+		if len(*skipped) > 0 {
+			t.Errorf("seed %d: expected a free slot for every add, got %d skipped spawns", seed, len(*skipped))
+		}
+		sim.Cleanup()
+	}
+	if shortest < planAt(0.05) || longest > planAt(0.35) || longest-shortest < planAt(0.2) {
+		t.Errorf("lifetimes of 20 s give or take 15 s: got %s to %s", shortest, longest)
+	}
+}
+
 func TestPlanWaveSpawnsEachAddFromItsOwnTemplate(t *testing.T) {
 	wave := testAddWave(0, 0.1, 0.2, nil)
 	for i, mobType := range []proto.MobType{proto.MobType_MobTypeBeast, proto.MobType_MobTypeDemon, proto.MobType_MobTypeUndead} {
@@ -914,24 +956,31 @@ func TestPlanAddsWalkInToWhereTheBossIsHeaded(t *testing.T) {
 	}
 }
 
-// An add with a tank turns him to it as it ends its walk in his reach, and swings at him from its arrival.
+// An add with a tank turns him to it as it ends its walk in his reach, and swings at him from its arrival. A move that sends it
+// to where it stands just then changes nothing.
 func TestPlanAddWalksInToItsTank(t *testing.T) {
-	request := walkInRequest(5)
-	request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: 0}}
-	request.Encounter.Targets[0].TankIndex = -1
-	add := request.Encounter.Plan.AddWaves[0].Adds[0]
-	add.TankIndex, add.MinBaseDamage, add.SwingSpeed = 0, 100, 1
-	sim, fw := setupPlanSim(request, nil)
-	boss, enemy := sim.Encounter.AllTargets[0], sim.Encounter.AllTargets[1]
-	swings := func() int32 { return enemy.AutoAttacks.MHAuto().SpellMetrics[fw.UnitIndex].Casts }
+	for name, moves := range map[string][]*proto.PlanEnemyMove{
+		"no move":                    nil,
+		"a move as its walk-in ends": {{Wave: true, At: &proto.PlanTime{At: 0.05}}},
+	} {
+		request := walkInRequest(5)
+		request.Encounter.Plan.EnemyMoves = moves
+		request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: 0}}
+		request.Encounter.Targets[0].TankIndex = -1
+		add := request.Encounter.Plan.AddWaves[0].Adds[0]
+		add.TankIndex, add.MinBaseDamage, add.SwingSpeed = 0, 100, 1
+		sim, fw := setupPlanSim(request, nil)
+		boss, enemy := sim.Encounter.AllTargets[0], sim.Encounter.AllTargets[1]
+		swings := func() int32 { return enemy.AutoAttacks.MHAuto().SpellMetrics[fw.UnitIndex].Casts }
 
-	runLifecycleUntil(sim, planAt(0.1)+4300*time.Millisecond)
-	if fw.CurrentTarget != &boss.Unit || swings() != 0 {
-		t.Errorf("the add on its way: its tank is on %s and it swung %d times, want him on %s and no swing", unitLabel(fw.CurrentTarget), swings(), boss.Label)
-	}
-	runLifecycleUntil(sim, planAt(0.1)+7*time.Second)
-	if fw.CurrentTarget != &enemy.Unit || swings() == 0 {
-		t.Errorf("the add in place: its tank is on %s and it swung %d times, want him on %s and some", unitLabel(fw.CurrentTarget), swings(), enemy.Label)
+		runLifecycleUntil(sim, planAt(0.1)+4300*time.Millisecond)
+		if fw.CurrentTarget != &boss.Unit || swings() != 0 {
+			t.Errorf("%s, the add on its way: its tank is on %s and it swung %d times, want him on %s and no swing", name, unitLabel(fw.CurrentTarget), swings(), boss.Label)
+		}
+		runLifecycleUntil(sim, planAt(0.1)+7*time.Second)
+		if fw.CurrentTarget != &enemy.Unit || swings() == 0 {
+			t.Errorf("%s, the add in place: its tank is on %s and it swung %d times, want him on %s and some", name, unitLabel(fw.CurrentTarget), swings(), enemy.Label)
+		}
 	}
 }
 
@@ -1207,6 +1256,72 @@ func TestPlanFarAddDoesNotSwingAtThePlayer(t *testing.T) {
 
 // The boss comes back from its downtime while the far wave is up, and a close add spawns. The player goes on to the boss
 // once the far add is dead.
+// Two plain adds live from 5 s to 60 s. Two adds to attack first are in place at 30 s, the first of which dies at 40 s and the
+// other at 50 s.
+func TestPlanPlayerLeavesHisTargetForAnAddToAttackFirst(t *testing.T) {
+	const boss, plain, otherPlain, first, second = 0, 1, 2, 3, 4
+	type look struct{ at, on int } // Seconds into the fight, and the player's target then, on which he has landed swings since the last look.
+	bossDown := []*proto.PlanDowntime{downtime(boss, 0.1, 0.8, false)}
+	both := []look{{29, plain}, {39, first}, {49, second}, {59, plain}}
+	stays := []look{{29, plain}, {39, plain}, {59, plain}}
+	for _, tc := range []struct {
+		name      string
+		downtimes []*proto.PlanDowntime
+		walksIn   float64 // The yards the adds to attack first walk in from, for 10 s.
+		standsAt  float64 // Their yards from the player.
+		tanks     int     // The enemy that is on the player, -1 for none.
+		swap      string  // Where a tank swap sends the boss from 20 s to 35 s, "" for none.
+		turnsTo   int32   // The target his rotation turns to at 20 s, 0 for none.
+		moves     []*proto.PlanMove
+		looks     []look
+	}{
+		{"off a plain add", bossDown, 0, 0, -1, "", 0, nil, both},
+		{"off the boss", nil, 0, 0, -1, "", 0, nil, []look{{29, boss}, {39, first}, {49, second}, {59, boss}}},
+		{"walking in", bossDown, 40, 0, -1, "", 0, nil, both},
+		{"far off", bossDown, 0, 30, -1, "", 0, nil, both},
+		{"the tank of the add he is on", bossDown, 0, 0, plain, "", 0, nil, stays},
+		{"the tank of the boss, in a swap", nil, 0, 0, boss, "from him", 0, nil, []look{{29, boss}, {39, boss}, {59, boss}}},
+		{"the other tank of the boss, in a swap", nil, 0, 0, -1, "to him", 0, nil, []look{{29, boss}, {39, boss}, {59, boss}}},
+		{"off his rotation's choice", bossDown, 0, 0, -1, "", otherPlain, nil, []look{{19, plain}, {29, otherPlain}, {39, otherPlain}, {59, otherPlain}}},
+		{"out for a planned move", bossDown, 0, 0, -1, "", 0, []*proto.PlanMove{{At: &proto.PlanTime{At: 0.28}, Yards: 10, Seconds: 3}}, []look{{27, plain}, {39, first}, {49, second}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			spawn := TernaryFloat64(tc.walksIn > 0, 0.2, 0.3)
+			waves := []*proto.AddWave{testAddWave(2, 0.05, 0.55, nil), testAddWave(1, spawn, 0.4-spawn, nil), testAddWave(1, spawn, 0.5-spawn, nil)}
+			for _, wave := range waves[1:] {
+				wave.AttackFirst, wave.StandsAt, wave.WalkInYards, wave.WalkInSeconds = true, tc.standsAt, tc.walksIn, 10
+			}
+			request := planTestRequest(1, &proto.EncounterPlan{Downtimes: tc.downtimes, AddWaves: waves, Moves: tc.moves})
+			request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player}}
+			enemies := []*proto.Target{request.Encounter.Targets[boss], waves[0].Adds[0], waves[0].Adds[1], waves[1].Adds[0], waves[2].Adds[0]}
+			for i, enemy := range enemies {
+				enemy.TankIndex, enemy.SecondTankIndex = TernaryInt32(i == tc.tanks, 0, -1), -1
+			}
+			if tc.swap != "" {
+				request.Encounter.Plan.TankSwaps = []*proto.PlanTankSwap{testTankSwap(0.2, 0.35, nil)}
+			}
+			if tc.swap == "to him" {
+				request.Raid.Tanks = []*proto.UnitReference{{}, {Type: proto.UnitReference_Player}}
+				request.Encounter.Targets[boss].TankIndex, request.Encounter.Targets[boss].SecondTankIndex = 0, 1
+			}
+			if tc.turnsTo > 0 {
+				request.Raid.Parties[0].Players[0].Rotation = walkingRotation(aplWait("20s"), &proto.APLAction{Action: &proto.APLAction_ChangeTarget{
+					ChangeTarget: &proto.APLActionChangeTarget{NewTarget: &proto.UnitReference{Type: proto.UnitReference_Target, Index: tc.turnsTo}},
+				}})
+			}
+			sim, fw := setupPlanSim(request, nil)
+			for _, look := range tc.looks {
+				target := sim.Encounter.AllTargets[look.on]
+				before := mhSwingsOn(fw, target)
+				runLifecycleUntil(sim, time.Duration(look.at)*time.Second)
+				if swings := mhSwingsOn(fw, target) - before; fw.CurrentTarget != &target.Unit || swings == 0 {
+					t.Errorf("at %d s: %d swings on %s, now on %s", look.at, swings, target.Label, unitLabel(fw.CurrentTarget))
+				}
+			}
+		})
+	}
+}
+
 func TestPlanMeleePlayerFinishesTheFarAddOnceTheBossIsBack(t *testing.T) {
 	far, close := testAddWave(1, 0.1, 0.6, nil), testAddWave(1, 0.3, 0.6, nil)
 	far.StandsAt = 30
@@ -1527,6 +1642,25 @@ func TestPlanRangedPlayerMovesToAnAddInReach(t *testing.T) {
 				t.Errorf("once the boss is down, with adds at %v and %v yd: expected %s, got %s", tc.first, tc.other, expected.Label, unitLabel(char.CurrentTarget))
 			}
 		})
+	}
+}
+
+// A caster 20 yd from the boss, whose attacks reach 36 yd.
+func TestPlanRangedPlayerLeavesTheBossForAnAddToAttackFirstInReach(t *testing.T) {
+	for _, tc := range []struct {
+		yards  float64
+		expect int
+	}{{30, 1}, {45, 0}} {
+		wave := testAddWave(1, 0.1, 0.5, nil)
+		wave.AttackFirst, wave.StandsAt = true, tc.yards
+		request := planTestRequest(1, &proto.EncounterPlan{AddWaves: []*proto.AddWave{wave}})
+		request.Raid.Parties[0].Players[0].DistanceFromTarget = 20
+		sim, char := setupRangedPlanSim(request, false)
+
+		runLifecycleUntil(sim, planAt(0.2))
+		if expected := &sim.Encounter.AllTargets[tc.expect].Unit; char.CurrentTarget != expected {
+			t.Errorf("an add to attack first at %v yd: expected the caster on %s, got %s", tc.yards, expected.Label, unitLabel(char.CurrentTarget))
+		}
 	}
 }
 

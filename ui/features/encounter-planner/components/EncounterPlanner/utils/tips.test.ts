@@ -168,6 +168,9 @@ describe('eventTooltip', () => {
 		expect(waveLines({ walkInYards: 40 })).toContain('walks_in(40,seconds(5))');
 		expect(waveLines({ walkInYards: 40, walkInSeconds: 6 })).toContain('walks_in(40,seconds(6))');
 		expect(waveLines({ standsAt: 30 })).toContain('stands_left(30)');
+		expect(waveLines({ lifetimeJitter: 5 / 180, attackFirst: true })).toEqual(
+			expect.arrayContaining(['lives_jitter(seconds(20),seconds(5))', 'attacked_first']),
+		);
 		expect(waveLines({ standsAt: 30, side: EnemySide.EnemySideBehind })).toContain('stands_behind(30)');
 		const move = { ...defaultEvent('move'), yards: 5, repeat: { interval: 10 / 180, jitter: 0, count: 0 } };
 		expect(tip(EncounterPlan.create({ moves: [move] }), 'move')).toEqual({

@@ -130,23 +130,51 @@ func (encounter *Encounter) preferredActiveTarget() *Target {
 }
 
 // The enabled target a raid unit moves to when its target goes: the one with the lowest index in its reach, else the
-// nearest, which a melee unit runs to. While the target it goes back to is up, a unit takes no other target of the encounter's
-// own (homeOf).
+// nearest, which a melee unit runs to. An add to attack first comes before all others (canAttackFirst). While the target it
+// goes back to is up, a unit takes no other target of the encounter's own (homeOf).
 func (encounter *Encounter) nextTargetFor(unit *Unit) *Target {
-	var nearest *Target
+	var next *Target
+	var nextRank int
 	home := encounter.homeOf(unit)
 	for _, target := range encounter.AllTargets {
 		if !target.IsEnabled() || home != nil && target != home && encounter.isOwn(target) {
 			continue
 		}
-		if !encounter.spread || unit.inReach(&target.Unit) {
-			return target
+		reached := !encounter.spread || unit.inReach(&target.Unit)
+		rank := TernaryInt(reached, 1, 0)
+		if encounter.canAttackFirst(unit, target) {
+			rank += 2
 		}
-		if nearest == nil || unit.DistanceTo(&target.Unit) < unit.DistanceTo(&nearest.Unit) {
-			nearest = target
+		if next == nil || rank > nextRank || rank == nextRank && !reached && unit.DistanceTo(&target.Unit) < unit.DistanceTo(&next.Unit) {
+			next, nextRank = target, rank
 		}
 	}
-	return nearest
+	return next
+}
+
+// Whether the target is an add to attack first that the unit can get to: a unit that also attacks at range does not run to it.
+func (encounter *Encounter) canAttackFirst(unit *Unit, target *Target) bool {
+	return target.attackFirst && (!encounter.spread || unit.meleeOnly() || unit.inReach(&target.Unit))
+}
+
+// Turns the raid to an add to attack first, now that it is in place. A unit stays on another such add, on a target its rotation
+// chose and on what it tanks, a tank swap's turn of the other tank included.
+func (encounter *Encounter) turnRaidTo(sim *Simulation, add *Target) {
+	if !add.attackFirst || !add.IsEnabled() {
+		return
+	}
+	for _, unit := range sim.Raid.AllUnits {
+		current := unit.CurrentTarget
+		if current == nil || current.Type != EnemyUnit || unit.choseTarget || !encounter.canAttackFirst(unit, add) {
+			continue
+		}
+		on := encounter.AllTargets[current.Index]
+		if on.IsEnabled() && (on.attackFirst || on.defaultTarget == unit || on.swingsAt() == unit) {
+			continue
+		}
+		unit.SetCurrentTarget(sim, &add.Unit)
+		wakeRotation(sim, unit)
+	}
 }
 
 // Whether the target is one of the encounter's own, which no plan kills.
@@ -279,6 +307,7 @@ type Target struct {
 	side          proto.EnemySide // The side of the player on which it stands and from which it walks in.
 	walkInYards   float64         // How far from its place an add spawns.
 	walkInSeconds float64         // How long it then walks, 0 for run speed.
+	attackFirst   bool            // Whether players leave their target for it and take it before any other enemy.
 
 	raidDebuffsLanding PendingAction // Puts the raid's debuffs on at the time ApplyRaidDebuffsAt gave.
 	raidDebuffs        []*Aura       // The target's auras with SourceExternalDebuff, gathered at their first hold or landing.
@@ -498,7 +527,7 @@ func (encounter *Encounter) moveRaidOffTarget(sim *Simulation, target *Target) {
 		}
 		if next := encounter.nextTargetFor(unit); next != nil {
 			unit.SetCurrentTarget(sim, &next.Unit)
-			unit.sentOff = true
+			unit.choseTarget = false
 			wakeRotation(sim, unit)
 			continue
 		}
@@ -574,7 +603,7 @@ func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
 		}
 		tooFar := encounter.spread && current.IsEnabled() && !unit.meleeOnly() && !unit.inReach(current)
 		home := encounter.homeOf(unit)
-		goesBack := home != nil && unit.sentOff && current != &home.Unit && encounter.isOwn(encounter.AllTargets[current.Index])
+		goesBack := home != nil && !unit.choseTarget && current != &home.Unit && encounter.isOwn(encounter.AllTargets[current.Index])
 		if current.IsEnabled() && !tooFar && !goesBack {
 			continue
 		}
@@ -586,7 +615,7 @@ func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
 			next = &home.Unit
 		}
 		unit.SetCurrentTarget(sim, next)
-		unit.sentOff = true
+		unit.choseTarget = false
 		if !slices.ContainsFunc(swings, func(swing strandedSwing) bool { return swing.unit == unit }) {
 			wakeRotation(sim, unit)
 		}

@@ -136,7 +136,10 @@ func (target *Target) turned(sim *Simulation) {
 // under way gives way to it.
 func (target *Target) walkTo(sim *Simulation, dest Spot, duration time.Duration) {
 	if target.at == dest {
-		target.halt(sim)
+		if target.movementAction != nil {
+			target.halt(sim)
+			target.arrived(sim)
+		}
 		return
 	}
 	if target.movementAction != nil {
@@ -158,17 +161,22 @@ func (target *Target) walkTo(sim *Simulation, dest Spot, duration time.Duration)
 		if target.movementAction == walk {
 			target.UpdatePosition(sim, true)
 			target.stopWalk(sim)
-			if target.defaultTarget != nil && !sim.Encounter.isOwn(target) { // An add has come to its tank.
-				target.turnTank(sim)
-			}
-			sim.Encounter.plan.enemyArrived(sim, target)
-			target.wakeRotations(sim)
+			target.arrived(sim)
 		}
 	}
 	target.movementAction = walk
 	target.logWalk(sim, walk)
 	target.scheduleWalk(sim, walk)
 	target.turned(sim)
+}
+
+func (target *Target) arrived(sim *Simulation) {
+	if target.defaultTarget != nil && !sim.Encounter.isOwn(target) { // An add has come to its tank.
+		target.turnTank(sim)
+	}
+	sim.Encounter.plan.enemyArrived(sim, target)
+	sim.Encounter.turnRaidTo(sim, target)
+	target.wakeRotations(sim)
 }
 
 // Cuts the walk short. The units on their way to the enemy turn to where it stands now.

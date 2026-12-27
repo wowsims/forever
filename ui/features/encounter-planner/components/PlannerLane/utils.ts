@@ -88,8 +88,9 @@ const jitterOf = (plan: EncounterPlan, ref: PlanEventRef): { start: number; end:
 			return { start, end: firesAtInstants(ability) ? start : (ability.end?.jitter ?? 0) };
 		}
 		case 'wave': {
-			const jitter = (event as AddWave).spawn?.jitter ?? 0;
-			return { start: jitter, end: jitter };
+			const wave = event as AddWave;
+			const jitter = wave.spawn?.jitter ?? 0;
+			return { start: jitter, end: jitter + wave.lifetimeJitter };
 		}
 		default: {
 			const timed = event as PlanDowntime | PlanTankSwap | PlanDamageAmp | PlanBossAbility;

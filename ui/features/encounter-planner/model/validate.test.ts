@@ -225,6 +225,9 @@ describe('validatePlan', () => {
 			expect(keys(plan)).toEqual([]);
 			plan.enemyMoves[0].at!.jitter = 0.02;
 			expect(keys(plan)).toEqual([`enemyMove0:warning:${PLAN_ISSUE_KEYS.enemyMoveAfterLifetime}`]);
+			plan.enemyMoves[0].at!.jitter = 0;
+			plan.addWaves[0].lifetimeJitter = 0.02;
+			expect(keys(plan)).toEqual([`enemyMove0:warning:${PLAN_ISSUE_KEYS.enemyMoveAfterLifetime}`]);
 		});
 
 		it('warns when its own target is down as it or one of its repeats starts, and not once the target is back', () => {
@@ -403,6 +406,13 @@ describe('validatePlan', () => {
 		plan.addWaves[0].repeat!.count = 0;
 		plan.addWaves[0].adds.pop();
 		plan.addWaves[0].repeat!.jitter = 0.01;
+		expect(keys(plan)).toEqual([`wave0:warning:${PLAN_ISSUE_KEYS.waveOverPool}`]);
+
+		// So does jitter on the lifetime, once the longest life outlasts another spawn.
+		plan.addWaves[0].repeat!.jitter = 0;
+		plan.addWaves[0].lifetimeJitter = 0.04;
+		expect(keys(plan)).toEqual([]);
+		plan.addWaves[0].lifetimeJitter = 0.06;
 		expect(keys(plan)).toEqual([`wave0:warning:${PLAN_ISSUE_KEYS.waveOverPool}`]);
 	});
 

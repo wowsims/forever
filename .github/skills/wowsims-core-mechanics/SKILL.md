@@ -327,7 +327,7 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   phases.
 - **An encounter plan is a timeline of fractions of the rolled fight duration** (`plan_runner.go` and the
   `plan_*.go` lanes). Jitter is rolled per occurrence at reset from `sim.planRand`, a stream apart from the
-  combat and kill rolls, so it does not move with gear. `PlanRepeat.count` is repeats after the first, 0 until the
+  combat and kill rolls, so it does not move with gear. An add's `lifetime_jitter` is rolled on it at the add's spawn. `PlanRepeat.count` is repeats after the first, 0 until the
   fight ends. A boss ability's end is a Thrash, Swing Timing or Pulse window's end, while a Spell Hit, Strike or Area
   Hit ignores it and repeats as an add wave does (`plan_boss_abilities.go`, `occurrences` in
   `ui/features/encounter-planner/model/lanes.ts`). Overlapping downtimes on a target are a union. Boss health keyframes
@@ -353,6 +353,10 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
     - A wave's add with `walk_in_yards` spawns that far from its place, on its side, and walks there in `walk_in_seconds` or
       at 8 yd a second (`appear`). It is a walk as any other. A melee player it is headed to waits for it. Its tank turns to
       it when a walk of its ends in his reach, or once he is back if a planned move had him out (`missedAdds`).
+    - A wave with `attack_first` draws the raid off its targets as each add gets to its place (`turnRaidTo` in
+      `sim/core/target.go`), and `nextTargetFor` takes its adds before any other enemy. A tank stays on what attacks him, a
+      unit on a target its rotation chose stays there (`choseTarget`), and one that also attacks at range takes only an add
+      in its reach.
     - An enemy there from the pull stands to the side of the place where the first player's run-in ends, from the reset on
       (`runInEnds`): after the walks and charges of his prepull, the nearest range his priority list walks or charges to, if
       that is nearer. A rotation setting that is off leaves its walks out. No other condition is read.
@@ -376,7 +380,7 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       none. During a tank swap the reach counts to the tank whose turn it is.
     - A unit whose target goes takes the lowest target in its reach, else the nearest (`nextTargetFor`). An add's spawn
       takes its tank off the boss only if it is in his reach. When the boss comes back, a melee player finishes a wave's add
-      first and leaves another target of the encounter's own at once, unless his rotation switched to it (`sentOff`).
+      first and leaves another target of the encounter's own at once, unless his rotation switched to it (`choseTarget`).
       One who also attacks at range leaves a target out of his reach once another is up in it. A target dummy that tanks is in
       reach from anywhere.
     - A melee tank goes back the same way to the first target up that is on him, else to the boss (`homeOf` in
