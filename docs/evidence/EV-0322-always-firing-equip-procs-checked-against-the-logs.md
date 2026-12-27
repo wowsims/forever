@@ -200,7 +200,7 @@ Force Reactive Disk 18168 carries two block triggers with a 1 s ICD each. 22618 
 charge 22600. 22620 states 50 and damages the shield. The charge flies at 20 yd/s.
 
 1. Count blocks within 100 ms of each other as one block, and charge hits within 60 ms of each other as one proc.
-2. Credit each proc to the latest block up to 450 ms before it.
+2. Credit each proc to the latest block up to 450 ms before it. 540 of 3,636 procs match no free block and are left out.
 3. Keep the blocks with another proc of the wearer within 20 s before and within 20 s after. A shield swapped out in a
    fight leaves no gear snapshot, so the other blocks do not show whether the shield was worn.
 4. Take the interval from 2,000 draws that resample the wearers.
@@ -220,10 +220,10 @@ The script is `disk.py` in `requests/forever-totem-storm-1227` in the log parser
 | All from 1 s on          |      2,463 / 2,636 | 93.4% [90.4, 95.9] |
 
 - Force Reactive Disk, ICD: 1 s, as the game files state.
-- Force Reactive Disk, chance: every block outside the ICD, as the game files state. The median wearer reads 95.8%, in
-  the range of the other always-firing procs.
+- Force Reactive Disk, chance: every block outside the ICD, as the game files state. Among wearers with 20 or more
+  blocks, the median reads 95.8%, in the range of the other always-firing procs.
 - Force Reactive Disk, full blocks: 94.2% (98 of 104). Partial blocks read 93.4% (2,365 of 2,532).
 - Force Reactive Disk, other stretches: the blocks step 3 leaves out read 35.7% (595 of 1,666).
-- Force Reactive Disk, lowest wearer: one reads 64.1% of 103 blocks, 91 of them against Treants. Two others read 93.4%
-  and 98.5% against Treants. The cause is not known.
+- Force Reactive Disk, lowest wearer with 20 or more blocks: one reads 64.1% of 103 blocks, 91 of them against Treants.
+  Two others read 93.4% and 98.5% against Treants. The cause is not known.
 - Wearers: 33 warriors and 1 shaman.

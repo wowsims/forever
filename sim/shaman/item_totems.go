@@ -1,6 +1,7 @@
 package shaman
 
 import (
+	"cmp"
 	"time"
 
 	"github.com/wowsims/forever/sim/common/shared"
@@ -73,7 +74,7 @@ func init() {
 	// Your Lightning Bolt ability can now also trigger the Maelstrom Weapon talent, but with a 50%
 	// reduced chance.
 	//
-	// Cast-time pricing in EV-0344.
+	// A hardcast under 1.5 s is priced on its own time, with no floor (EV-0344).
 	// The cast time is read at cast end, since the next cast can start while the bolt is in flight. Item effects
 	// apply before the talents, so the buff is looked up when the bolt lands.
 	core.NewItemEffect(272432, func(agent core.Agent) {
@@ -84,6 +85,18 @@ func init() {
 
 		ppm := maelstromWeaponPPM(spellData.MaelstromWeapon.Rank(shaman.Talents.MaelstromWeapon)) * totemOfTheMaelstromShare
 		castTimes := map[*core.SpellResult]time.Duration{}
+		core.MakePermanent(shaman.RegisterAura(core.Aura{
+			Label: "Totem of the Maelstrom Cast Times",
+			OnReset: func(_ *core.Aura, _ *core.Simulation) {
+				clear(castTimes)
+			},
+			OnCastResult: func(_ *core.Aura, _ *core.Simulation, spell *core.Spell, result *core.SpellResult) {
+				if spell.Matches(SpellMaskLightningBolt) {
+					castTimes[result] = cmp.Or(spell.CurCast.CastTime, core.GCDDefault)
+				}
+			},
+		}))
+
 		var maelstromAura *core.Aura
 		aura := shaman.MakeProcTriggerAura(core.ProcTrigger{
 			Name:           "Totem of the Maelstrom",
@@ -103,15 +116,6 @@ func init() {
 				maelstromAura.AddStack(sim)
 			},
 		})
-		aura.OnCastResult = func(_ *core.Aura, _ *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			if !spell.Matches(SpellMaskLightningBolt) {
-				return
-			}
-			castTimes[result] = spell.CurCast.CastTime
-			if spell.CurCast.CastTime == 0 {
-				castTimes[result] = core.GCDDefault
-			}
-		}
 
 		shaman.ItemSwap.RegisterProc(272432, aura)
 	})
