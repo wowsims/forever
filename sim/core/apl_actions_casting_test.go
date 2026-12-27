@@ -309,18 +309,17 @@ func TestOnlyHealsAndBuffsAreCastOnAFriend(t *testing.T) {
 	} {
 		for line, action := range lines {
 			t.Run(tc.name+" in a "+line, func(t *testing.T) {
-				sim := setupFakeRageSimFrom(fakeRageSimRequest())
-				fw := sim.Raid.Parties[0].Players[0].(*FakeRageWarrior)
-				sim.Environment.State = Constructed
 				var hit *Unit
-				spell := fw.RegisterSpell(SpellConfig{
-					ActionID:     ActionID{SpellID: spellID},
-					Flags:        tc.flags | SpellFlagAPL | SpellFlagChanneled,
-					ProcMask:     tc.procMask,
-					ApplyEffects: func(_ *Simulation, target *Unit, _ *Spell) { hit = target },
+				var spell *Spell
+				sim, fw, _ := setupFakeRageRotationWith(func(char *Character) {
+					spell = char.RegisterSpell(SpellConfig{
+						ActionID:     ActionID{SpellID: spellID},
+						Flags:        tc.flags | SpellFlagAPL | SpellFlagChanneled,
+						ProcMask:     tc.procMask,
+						ApplyEffects: func(_ *Simulation, target *Unit, _ *Spell) { hit = target },
+					})
 				})
 				spell.finalize()
-				sim.Environment.State = Finalized
 				rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: aplItems(action)})
 
 				rot.priorityList[0].Execute(sim)

@@ -748,17 +748,20 @@ func (spell *Spell) ownVersusShare(readTarget *Unit, read StatRead) SpellResultI
 // share read once, and the AoE cap for the targets the area reaches (R-0061).
 func (spell *Spell) aoeIteration(sim *Simulation, outcomeApplier OutcomeApplier, baseDamageCalculator BaseDamageCalculator, singleResultCalculator SpellResultIteration) SpellResultSlice {
 	targets := spell.ReachedTargets(sim)
-	spell.CapAreaDamage(AOECapMultiplierOf(len(targets)))
+	spell.CapAreaDamage(len(targets))
 	results := spell.unitsIteration(sim, targets, outcomeApplier, baseDamageCalculator, singleResultCalculator)
 	spell.UncapAreaDamage()
 	return results
 }
 
-// Each hit the spell calculates from here to UncapAreaDamage keeps this share of its damage, the power
-// its coefficient adds included, before its own crit and Spell Piercing rolls: the AoE cap of an area's
-// hits (R-0061).
-func (spell *Spell) CapAreaDamage(share float64) {
-	spell.areaDamageShare = share
+// The AoE cap of an area with no MaxTargets that reaches that many targets (R-0061): each hit the spell calculates
+// from here to UncapAreaDamage keeps all of its damage up to 20 targets and 20 / targets of it past them, the power
+// its coefficient adds included, before its own crit and Spell Piercing rolls. With no target the division gives
+// +Inf, which the min keeps at 1.
+// TODO: In-game testing required: whether a target the area misses counts among the targets. The
+// logs hold no miss past 20 targets (EV-0236).
+func (spell *Spell) CapAreaDamage(targets int) {
+	spell.areaDamageShare = min(20/float64(targets), 1)
 }
 
 func (spell *Spell) UncapAreaDamage() {

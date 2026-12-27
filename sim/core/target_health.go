@@ -11,11 +11,9 @@ type HealthKnot struct {
 	Percent float64 // Health in percent, 0 to 100.
 }
 
-const maxHealthKnots = 16
-
 // A piecewise-linear health curve over [start, start+span], with the times it first reaches 35%, 25% and 20%.
 type healthCurve struct {
-	knots       [maxHealthKnots]HealthKnot
+	knots       [MaxHealthKnots]HealthKnot
 	numKnots    int
 	start       time.Duration
 	span        time.Duration
@@ -47,8 +45,8 @@ func (target *Target) SetHealthCurve(sim *Simulation, start, span time.Duration,
 }
 
 func (curve *healthCurve) set(start, span time.Duration, knots []HealthKnot) {
-	if len(knots) == 0 || len(knots) > maxHealthKnots {
-		panic(fmt.Sprintf("a health curve takes 1 to %d knots, got %d", maxHealthKnots, len(knots)))
+	if len(knots) == 0 || len(knots) > MaxHealthKnots {
+		panic(fmt.Sprintf("a health curve takes 1 to %d knots, got %d", MaxHealthKnots, len(knots)))
 	}
 	curve.numKnots = copy(curve.knots[:], knots)
 	curve.start = start

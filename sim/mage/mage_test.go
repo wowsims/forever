@@ -766,7 +766,8 @@ func TestArcticReachWidensFrostNova(t *testing.T) {
 		{FrostTalents, 12, true},
 		{FrostTalents, 12.5, false},
 	} {
-		sim, mage := newMageSimAgainst(tc.talents, longEncounter(1))
+		// An enemy a distance away, so the hit reads its radius too.
+		sim, mage := newMageSimAgainst(tc.talents, encounterAt(0, 40))
 		mage.StandAt(sim, tc.standsAt)
 		nova := mage.GetSpell(frostNova)
 		for range 20 {

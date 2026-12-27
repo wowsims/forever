@@ -145,7 +145,7 @@ func (hunter *Hunter) registerExplosiveTrap(trapRank *spelldata.Spell, effectRan
 
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 		targets := spell.ReachedTargets(sim)
-		spell.CapAreaDamage(core.AOECapMultiplierOf(len(targets)))
+		spell.CapAreaDamage(len(targets))
 		for _, target := range targets {
 			// The hit rolls its base once and the attack power share not at all (EV-0134).
 			spell.CalcAndDealDamage(sim, target, hit.Roll(sim)+trapTotalAPShare*spell.RangedAttackPower(target), spell.OutcomeMagicHitAndCrit)

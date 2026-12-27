@@ -144,7 +144,7 @@ func TestMeleePlayerFollowsAWalkingBoss(t *testing.T) {
 		if (out-tc.out).Abs() > 2*time.Millisecond || (back-tc.back).Abs() > 2*time.Millisecond {
 			t.Errorf("a move of %v s: out of reach at %v and back at %v, want %v and %v", tc.seconds, out, back, tc.out, tc.back)
 		}
-		if yards := fw.DistanceTo(boss); math.Abs(yards-chaseYards) > 0.25 || fw.Moving {
+		if yards := fw.DistanceTo(boss); math.Abs(yards-ChargeYards) > 0.25 || fw.Moving {
 			t.Errorf("a move of %v s: the player ends %v yd from the boss, moving %t", tc.seconds, yards, fw.Moving)
 		}
 	}
@@ -474,7 +474,7 @@ func TestAChaseEndsWhereTheBossIsCutShort(t *testing.T) {
 		sim, fw := setupPlanSim(request, nil)
 		boss := &sim.Encounter.AllTargets[0].Unit
 		runLifecycleUntil(sim, planAt(0.3))
-		if yards := fw.DistanceTo(boss); yards != chaseYards || fw.Moving || fw.at.X < boss.at.X {
+		if yards := fw.DistanceTo(boss); yards != ChargeYards || fw.Moving || fw.at.X < boss.at.X {
 			t.Errorf("%s: the player ends at %v, %v yd from the boss at %v, moving %t", tc.name, fw.at, yards, boss.at, fw.Moving)
 		}
 	}

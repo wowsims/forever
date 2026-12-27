@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
@@ -47,16 +46,8 @@ func planTestRequest(numTargets int, plan *proto.EncounterPlan) *proto.RaidSimRe
 // A sim of the fake Protection Warrior, which only auto attacks, reset and through the prepull. register runs
 // while the environment is constructing, so it may register auras.
 func setupPlanSim(request *proto.RaidSimRequest, register func(char *Character)) (*Simulation, *FakeFearWarrior) {
-	sim := NewSim(request, simsignals.CreateSignals())
-	fw := sim.Raid.Parties[0].Players[0].(*FakeFearWarrior)
-	if register != nil {
-		sim.Environment.State = Constructed
-		register(&fw.Character)
-		sim.Environment.State = Finalized
-	}
-	sim.Reset()
-	sim.PrePull()
-	return sim, fw
+	sim, _ := setupPlanAgentSim(request, register)
+	return sim, sim.Raid.Parties[0].Players[0].(*FakeFearWarrior)
 }
 
 func planAt(fraction float64) time.Duration {
@@ -97,7 +88,7 @@ func checkExecuteCrossings(t *testing.T, sim *Simulation, rot *APLRotation, targ
 	t.Helper()
 	phase := func(threshold proto.APLValueIsExecutePhase_ExecutePhaseThreshold) APLValue {
 		return planValue(t, rot, threshold.String(), &proto.APLValue{Value: &proto.APLValue_IsExecutePhase{
-			IsExecutePhase: &proto.APLValueIsExecutePhase{Threshold: threshold, TargetUnit: planTargetRef(targetIndex)},
+			IsExecutePhase: &proto.APLValueIsExecutePhase{Threshold: threshold, TargetUnit: targetValueRef(targetIndex)},
 		}})
 	}
 	in35, in20 := phase(proto.APLValueIsExecutePhase_E35), phase(proto.APLValueIsExecutePhase_E20)
@@ -119,10 +110,7 @@ func checkExecuteCrossings(t *testing.T, sim *Simulation, rot *APLRotation, targ
 }
 
 func TestPlanDowntimeTakesTheTargetAwayAndBringsItBack(t *testing.T) {
-	plan := &proto.EncounterPlan{Downtimes: []*proto.PlanDowntime{
-		{TargetIndex: 0, Start: &proto.PlanTime{At: 0.25}, End: &proto.PlanTime{At: 0.5}, ClearDebuffs: true},
-		{TargetIndex: 1, Start: &proto.PlanTime{At: 0.25}, End: &proto.PlanTime{At: 0.5}},
-	}}
+	plan := &proto.EncounterPlan{Downtimes: []*proto.PlanDowntime{downtime(0, 0.25, 0.5, true), downtime(1, 0.25, 0.5, false)}}
 	var cleared, kept *Aura
 	sim, _ := setupPlanSim(planTestRequest(3, plan), func(char *Character) {
 		// Timed, since clearing a target's debuffs leaves its permanent ones.
@@ -200,7 +188,7 @@ func TestPlanBossCurveStartsFullAndEndsDead(t *testing.T) {
 	}{{20, 0.40625, 0.5}, {40, 0.5625, 0.75}} {
 		plan := &proto.EncounterPlan{BossHealth: []*proto.HealthKeyframe{{At: 0.5, HealthPercent: tc.percent}}}
 		sim, fw := setupPlanSim(planTestRequest(1, plan), nil)
-		boss := planTargetRef(0)
+		boss := targetValueRef(0)
 		active := planValue(t, fw.Rotation, "active", &proto.APLValue{Value: &proto.APLValue_TargetIsActive{TargetIsActive: &proto.APLValueTargetIsActive{TargetUnit: boss}}})
 		untilDies := planValue(t, fw.Rotation, "untilDies", &proto.APLValue{Value: &proto.APLValue_TimeUntilTargetDies{TimeUntilTargetDies: &proto.APLValueTimeUntilTargetDies{TargetUnit: boss}}})
 		if !active.GetBool(sim) {
@@ -514,12 +502,12 @@ func TestPlanPoolExhaustionSkipsTheSpawn(t *testing.T) {
 		testAddWave(1, 0, 1, &proto.PlanRepeat{Interval: 0.01}),
 		{Name: "no adds", Lifetime: 0.1},
 		{Name: "no template", Adds: []*proto.Target{nil}, Lifetime: 0.1},
-		testAddWave(planMaxPoolTargets+1, 0.5, 0.1, nil),
+		testAddWave(MaxPlanWaveTargets+1, 0.5, 0.1, nil),
 		testAddWave(1, 0.5, 0, nil),
 	}}
 	sim, _ := setupPlanSim(planTestRequest(1, plan), nil)
-	if got := len(sim.Encounter.AllTargets) - 1; got != planMaxPoolTargets {
-		t.Fatalf("pool: expected the cap of %d targets, got %d", planMaxPoolTargets, got)
+	if got := len(sim.Encounter.AllTargets) - 1; got != MaxPlanWaveTargets {
+		t.Fatalf("pool: expected the cap of %d targets, got %d", MaxPlanWaveTargets, got)
 	}
 	sim.Cleanup()
 	skipped := logTimes(sim, "spawn skipped")
@@ -543,7 +531,7 @@ func TestPlanPoolExhaustionSkipsTheSpawn(t *testing.T) {
 			t.Errorf("a skipped wave that %q: expected one log line, got %d", text, lines)
 		}
 	}
-	if got := sim.Encounter.NumActiveAdds(); got != planMaxPoolTargets {
+	if got := sim.Encounter.NumActiveAdds(); got != MaxPlanWaveTargets {
 		t.Errorf("adds at the end: expected the whole pool, got %d", got)
 	}
 }
@@ -670,9 +658,7 @@ func TestPlanBossKeyframesAreClampedAndNeverRise(t *testing.T) {
 }
 
 func TestPlanResetBringsBackATargetTheLastIterationEndedWithout(t *testing.T) {
-	plan := &proto.EncounterPlan{Downtimes: []*proto.PlanDowntime{
-		{TargetIndex: 0, Start: &proto.PlanTime{At: 0.5}, End: &proto.PlanTime{At: 1}},
-	}}
+	plan := &proto.EncounterPlan{Downtimes: []*proto.PlanDowntime{downtime(0, 0.5, 1, false)}}
 	request := planTestRequest(1, plan)
 	request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: 0}}
 	sim, fw := setupPlanSim(request, nil)
@@ -698,9 +684,7 @@ func TestPlanResetBringsBackATargetTheLastIterationEndedWithout(t *testing.T) {
 }
 
 func TestPlanDowntimeOnTheOnlyTargetIdlesThePlayer(t *testing.T) {
-	plan := &proto.EncounterPlan{Downtimes: []*proto.PlanDowntime{
-		{TargetIndex: 0, Start: &proto.PlanTime{At: 0}, End: &proto.PlanTime{At: 1}},
-	}}
+	plan := &proto.EncounterPlan{Downtimes: []*proto.PlanDowntime{downtime(0, 0, 1, false)}}
 	sim, fw := setupPlanSim(planTestRequest(1, plan), nil)
 	target := sim.Encounter.AllTargets[0]
 
@@ -936,7 +920,7 @@ func TestPlanAddsWalkInFromTheirSide(t *testing.T) {
 			want  Spot
 		}{{0, tc.start}, {tc.takes / 2, tc.half}, {tc.takes, tc.at}, {tc.takes + time.Second, tc.at}} {
 			runLifecycleUntil(sim, planAt(0.1)+look.after)
-			if add.at.minus(look.want).length() > 1e-6 {
+			if !near(add.at, look.want) {
 				t.Errorf("%v, %v yd from the player: %s after the spawn the add is on %v, want %v", tc.side, tc.standsAt, look.after, add.at, look.want)
 			}
 		}
@@ -1054,7 +1038,7 @@ func TestPlanNextTargetInMeleeReachPassesOverAnAddWalkingIn(t *testing.T) {
 	boss, walking, reachable := &sim.Encounter.AllTargets[0].Unit, &sim.Encounter.AllTargets[1].Unit, &sim.Encounter.AllTargets[2].Unit
 	check := func(from, expected *Unit, when string) {
 		t.Helper()
-		if got := sim.Environment.NextActiveTargetUnitInMeleeReach(sim, &fw.Unit, from); got != expected {
+		if got := fw.NextTargetInMeleeReach(from); got != expected {
 			t.Errorf("next target in melee reach after %s %s: expected %s, got %s", from.Label, when, unitLabel(expected), unitLabel(got))
 		}
 	}
@@ -1071,7 +1055,7 @@ func TestPlanNextTargetInMeleeReachIsNilWithOnlyAnAddWalkingIn(t *testing.T) {
 	boss := &sim.Encounter.AllTargets[0].Unit
 
 	runLifecycleUntil(sim, planAt(0.1)+time.Second)
-	if got := sim.Environment.NextActiveTargetUnitInMeleeReach(sim, &fw.Unit, boss); got != nil {
+	if got := fw.NextTargetInMeleeReach(boss); got != nil {
 		t.Errorf("next target in melee reach after the boss while the only add walks in: expected nil, got %s", unitLabel(got))
 	}
 }
@@ -1155,7 +1139,7 @@ func TestPlanMeleePlayerRunsToTheTargetOutOfHisReach(t *testing.T) {
 			t.Errorf("%v into the run: on %s with %d swings at it, want %s and none", sim.CurrentTime-left, unitLabel(fw.CurrentTarget), got, to.Label)
 		}
 		runLifecycleUntil(sim, inReach+3*time.Second)
-		if got := mhSwingsOn(fw, to) - start; got == 0 || fw.Moving || fw.DistanceTo(&to.Unit) != chaseYards {
+		if got := mhSwingsOn(fw, to) - start; got == 0 || fw.Moving || fw.DistanceTo(&to.Unit) != ChargeYards {
 			t.Errorf("3 s after the reach: %d swings at %s, moving %t, %v yd from it, want some, standing at 4.5", got, to.Label, fw.Moving, fw.DistanceTo(&to.Unit))
 		}
 	}
@@ -1254,14 +1238,35 @@ func TestPlanFarAddDoesNotSwingAtThePlayer(t *testing.T) {
 	}
 }
 
+// Seconds into the fight, and the player's target then, on which he has landed swings since the last look.
+type planLook struct{ at, on int }
+
+func expectSwings(t *testing.T, sim *Simulation, fw *FakeFearWarrior, atLeast int32, looks ...planLook) {
+	t.Helper()
+	for _, look := range looks {
+		target := sim.Encounter.AllTargets[look.on]
+		before := mhSwingsOn(fw, target)
+		runLifecycleUntil(sim, time.Duration(look.at)*time.Second)
+		if swings := mhSwingsOn(fw, target) - before; fw.CurrentTarget != &target.Unit || swings < atLeast {
+			t.Errorf("at %d s: %d swings on %s, now on %s", look.at, swings, target.Label, unitLabel(fw.CurrentTarget))
+		}
+	}
+}
+
+// Puts the enemy at that index on the first tank and the others on none. -1 puts every one on none.
+func setTanked(enemies []*proto.Target, tanked int) {
+	for i, enemy := range enemies {
+		enemy.TankIndex, enemy.SecondTankIndex = TernaryInt32(i == tanked, 0, -1), -1
+	}
+}
+
 // Two plain adds live from 5 s to 60 s. Two adds to attack first are in place at 30 s, the first of which dies at 40 s and the
 // other at 50 s.
 func TestPlanPlayerLeavesHisTargetForAnAddToAttackFirst(t *testing.T) {
 	const boss, plain, otherPlain, first, second = 0, 1, 2, 3, 4
-	type look struct{ at, on int } // Seconds into the fight, and the player's target then, on which he has landed swings since the last look.
 	bossDown := []*proto.PlanDowntime{downtime(boss, 0.1, 0.8, false)}
-	both := []look{{29, plain}, {39, first}, {49, second}, {59, plain}}
-	stays := []look{{29, plain}, {39, plain}, {59, plain}}
+	both := []planLook{{29, plain}, {39, first}, {49, second}, {59, plain}}
+	stays := []planLook{{29, plain}, {39, plain}, {59, plain}}
 	for _, tc := range []struct {
 		name      string
 		downtimes []*proto.PlanDowntime
@@ -1271,17 +1276,17 @@ func TestPlanPlayerLeavesHisTargetForAnAddToAttackFirst(t *testing.T) {
 		swap      string  // Where a tank swap sends the boss from 20 s to 35 s, "" for none.
 		turnsTo   int32   // The target his rotation turns to at 20 s, 0 for none.
 		moves     []*proto.PlanMove
-		looks     []look
+		looks     []planLook
 	}{
 		{"off a plain add", bossDown, 0, 0, -1, "", 0, nil, both},
-		{"off the boss", nil, 0, 0, -1, "", 0, nil, []look{{29, boss}, {39, first}, {49, second}, {59, boss}}},
+		{"off the boss", nil, 0, 0, -1, "", 0, nil, []planLook{{29, boss}, {39, first}, {49, second}, {59, boss}}},
 		{"walking in", bossDown, 40, 0, -1, "", 0, nil, both},
 		{"far off", bossDown, 0, 30, -1, "", 0, nil, both},
 		{"the tank of the add he is on", bossDown, 0, 0, plain, "", 0, nil, stays},
-		{"the tank of the boss, in a swap", nil, 0, 0, boss, "from him", 0, nil, []look{{29, boss}, {39, boss}, {59, boss}}},
-		{"the other tank of the boss, in a swap", nil, 0, 0, -1, "to him", 0, nil, []look{{29, boss}, {39, boss}, {59, boss}}},
-		{"off his rotation's choice", bossDown, 0, 0, -1, "", otherPlain, nil, []look{{19, plain}, {29, otherPlain}, {39, otherPlain}, {59, otherPlain}}},
-		{"out for a planned move", bossDown, 0, 0, -1, "", 0, []*proto.PlanMove{{At: &proto.PlanTime{At: 0.28}, Yards: 10, Seconds: 3}}, []look{{27, plain}, {39, first}, {49, second}}},
+		{"the tank of the boss, in a swap", nil, 0, 0, boss, "from him", 0, nil, []planLook{{29, boss}, {39, boss}, {59, boss}}},
+		{"the other tank of the boss, in a swap", nil, 0, 0, -1, "to him", 0, nil, []planLook{{29, boss}, {39, boss}, {59, boss}}},
+		{"off his rotation's choice", bossDown, 0, 0, -1, "", otherPlain, nil, []planLook{{19, plain}, {29, otherPlain}, {39, otherPlain}, {59, otherPlain}}},
+		{"out for a planned move", bossDown, 0, 0, -1, "", 0, []*proto.PlanMove{{At: &proto.PlanTime{At: 0.28}, Yards: 10, Seconds: 3}}, []planLook{{27, plain}, {39, first}, {49, second}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			spawn := TernaryFloat64(tc.walksIn > 0, 0.2, 0.3)
@@ -1292,9 +1297,7 @@ func TestPlanPlayerLeavesHisTargetForAnAddToAttackFirst(t *testing.T) {
 			request := planTestRequest(1, &proto.EncounterPlan{Downtimes: tc.downtimes, AddWaves: waves, Moves: tc.moves})
 			request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player}}
 			enemies := []*proto.Target{request.Encounter.Targets[boss], waves[0].Adds[0], waves[0].Adds[1], waves[1].Adds[0], waves[2].Adds[0]}
-			for i, enemy := range enemies {
-				enemy.TankIndex, enemy.SecondTankIndex = TernaryInt32(i == tc.tanks, 0, -1), -1
-			}
+			setTanked(enemies, tc.tanks)
 			if tc.swap != "" {
 				request.Encounter.Plan.TankSwaps = []*proto.PlanTankSwap{testTankSwap(0.2, 0.35, nil)}
 			}
@@ -1303,19 +1306,10 @@ func TestPlanPlayerLeavesHisTargetForAnAddToAttackFirst(t *testing.T) {
 				request.Encounter.Targets[boss].TankIndex, request.Encounter.Targets[boss].SecondTankIndex = 0, 1
 			}
 			if tc.turnsTo > 0 {
-				request.Raid.Parties[0].Players[0].Rotation = walkingRotation(aplWait("20s"), &proto.APLAction{Action: &proto.APLAction_ChangeTarget{
-					ChangeTarget: &proto.APLActionChangeTarget{NewTarget: &proto.UnitReference{Type: proto.UnitReference_Target, Index: tc.turnsTo}},
-				}})
+				request.Raid.Parties[0].Players[0].Rotation = walkingRotation(aplWait("20s"), changeTargetTo(tc.turnsTo))
 			}
 			sim, fw := setupPlanSim(request, nil)
-			for _, look := range tc.looks {
-				target := sim.Encounter.AllTargets[look.on]
-				before := mhSwingsOn(fw, target)
-				runLifecycleUntil(sim, time.Duration(look.at)*time.Second)
-				if swings := mhSwingsOn(fw, target) - before; fw.CurrentTarget != &target.Unit || swings == 0 {
-					t.Errorf("at %d s: %d swings on %s, now on %s", look.at, swings, target.Label, unitLabel(fw.CurrentTarget))
-				}
-			}
+			expectSwings(t, sim, fw, 1, tc.looks...)
 		})
 	}
 }
@@ -1329,14 +1323,7 @@ func TestPlanPlayerHitsAnotherAddUntilTheOneToAttackFirstIsInPlace(t *testing.T)
 		Downtimes: []*proto.PlanDowntime{downtime(0, 0.1, 0.8, false)},
 		AddWaves:  []*proto.AddWave{testAddWave(1, 0.05, 0.17, nil), testAddWave(1, 0.05, 0.55, nil), walksIn},
 	}), nil)
-	for _, look := range []struct{ at, on int }{{29, otherPlain}, {39, first}} {
-		target := sim.Encounter.AllTargets[look.on]
-		before := mhSwingsOn(fw, target)
-		runLifecycleUntil(sim, time.Duration(look.at)*time.Second)
-		if swings := mhSwingsOn(fw, target) - before; fw.CurrentTarget != &target.Unit || swings < 3 {
-			t.Errorf("at %d s: %d swings on %s, now on %s", look.at, swings, target.Label, unitLabel(fw.CurrentTarget))
-		}
-	}
+	expectSwings(t, sim, fw, 3, planLook{29, otherPlain}, planLook{39, first})
 }
 
 // The rotation turns to an add that died at 10 s, 20 s into the fight, while an add to attack first walks in until 28 s.
@@ -1345,9 +1332,7 @@ func TestPlanPlayerLeavesAChosenTargetThatIsGoneForAnAddToAttackFirst(t *testing
 	walksIn := testAddWave(1, 0.18, 0.5, nil)
 	walksIn.AttackFirst, walksIn.WalkInYards, walksIn.WalkInSeconds = true, 40, 10
 	request := planTestRequest(1, &proto.EncounterPlan{AddWaves: []*proto.AddWave{testAddWave(1, 0.05, 0.05, nil), walksIn}})
-	request.Raid.Parties[0].Players[0].Rotation = walkingRotation(aplWait("20s"), &proto.APLAction{Action: &proto.APLAction_ChangeTarget{
-		ChangeTarget: &proto.APLActionChangeTarget{NewTarget: &proto.UnitReference{Type: proto.UnitReference_Target, Index: gone}},
-	}})
+	request.Raid.Parties[0].Players[0].Rotation = walkingRotation(aplWait("20s"), changeTargetTo(gone))
 	sim, fw := setupPlanSim(request, nil)
 	for _, look := range []struct{ at, on int }{{27, gone}, {29, first}} {
 		runLifecycleUntil(sim, time.Duration(look.at)*time.Second)
@@ -1379,9 +1364,7 @@ func TestPlanTankTakesWhatIsOnHimBeforeAnAddToAttackFirst(t *testing.T) {
 		his := testAddWave(1, 0.1, 0.2, nil)
 		more := []*proto.AddWave{testAddWave(1, 0.2, 0.5, nil), testAddWave(1, 0.2, 0.5, nil), testAddWave(1, 0.2, 0.5, nil)}
 		more[1].AttackFirst, more[2].AttackFirst = true, tc.thirdFirst
-		for i, wave := range more {
-			wave.Adds[0].TankIndex, wave.Adds[0].SecondTankIndex = TernaryInt32(plain+i == tc.tanks, 0, -1), -1
-		}
+		setTanked([]*proto.Target{more[0].Adds[0], more[1].Adds[0], more[2].Adds[0]}, tc.tanks-plain)
 		request := planTestRequest(1, &proto.EncounterPlan{Downtimes: tc.downtimes, AddWaves: append([]*proto.AddWave{his}, more...)})
 		request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player}}
 		sim, fw := setupPlanSim(request, nil)
@@ -1418,16 +1401,7 @@ func TestPlanMeleePlayerFinishesTheFarAddOnceTheBossIsBack(t *testing.T) {
 		AddWaves:  []*proto.AddWave{far, close},
 	}), nil)
 
-	for _, tc := range []struct {
-		until, on int // Percent of the fight and the player's target from the check before to then.
-	}{{19, 0}, {29, 1}, {69, 1}, {80, 0}} {
-		target := sim.Encounter.AllTargets[tc.on]
-		before := mhSwingsOn(fw, target)
-		runLifecycleUntil(sim, planAt(float64(tc.until)/100))
-		if swings := mhSwingsOn(fw, target) - before; fw.CurrentTarget != &target.Unit || swings == 0 {
-			t.Errorf("at %d%% of the fight: expected the player to swing at %s, got %d swings on %s", tc.until, target.Label, swings, unitLabel(fw.CurrentTarget))
-		}
-	}
+	expectSwings(t, sim, fw, 1, planLook{19, 0}, planLook{29, 1}, planLook{69, 1}, planLook{80, 0})
 }
 
 // The boss is down from 0.2 to 0.5, and the only other target of the encounter's own stands 30 yd off for the whole fight. The
@@ -1435,30 +1409,24 @@ func TestPlanMeleePlayerFinishesTheFarAddOnceTheBossIsBack(t *testing.T) {
 // his rotation chose it.
 func TestPlanMeleePlayerGoesBackToTheBossFromATargetThatNeverDies(t *testing.T) {
 	const boss, second, add = 0, 1, 2
-	type look struct{ until, on int } // Percent of the fight, and the player's target then, on which he has landed swings since the last look.
-	switchTo := func(index int32) *proto.APLRotation {
-		return walkingRotation(aplWait("10s"), &proto.APLAction{Action: &proto.APLAction_ChangeTarget{ChangeTarget: &proto.APLActionChangeTarget{
-			NewTarget: &proto.UnitReference{Type: proto.UnitReference_Target, Index: index},
-		}}})
-	}
 	bossDown := downtime(boss, 0.2, 0.5, false)
 	for _, tc := range []struct {
 		name      string
 		downtimes []*proto.PlanDowntime
 		waves     []*proto.AddWave
 		rotation  *proto.APLRotation
-		tanks     int32 // The enemy on the player, -1 for none.
-		looks     []look
+		tanks     int // The enemy on the player, -1 for none.
+		looks     []planLook
 	}{
-		{"off the second target", []*proto.PlanDowntime{bossDown}, nil, nil, -1, []look{{19, boss}, {49, second}, {60, boss}}},
-		{"off the second target, his rotation's choice", []*proto.PlanDowntime{bossDown}, nil, switchTo(second), -1, []look{{9, boss}, {49, second}, {60, second}}},
-		{"the second target goes down first", []*proto.PlanDowntime{bossDown, downtime(second, 0.3, 0.4, false)}, nil, nil, -1, []look{{29, second}, {49, second}, {60, boss}}},
-		{"the second target goes down after the boss is back", []*proto.PlanDowntime{bossDown, downtime(second, 0.45, 0.7, false)}, nil, nil, -1, []look{{44, second}, {60, boss}, {80, boss}}},
-		{"the second target is down first and back first", []*proto.PlanDowntime{downtime(second, 0.05, 0.4, false), bossDown}, nil, nil, -1, []look{{19, boss}, {49, second}, {60, boss}}},
-		{"the same for the boss's tank", []*proto.PlanDowntime{downtime(second, 0.05, 0.4, false), bossDown}, nil, nil, boss, []look{{19, boss}, {49, second}, {60, boss}}},
-		{"the same the other way round for the second target's tank", []*proto.PlanDowntime{downtime(boss, 0.15, 0.4, false), downtime(second, 0.2, 0.5, false)}, nil, nil, second, []look{{19, second}, {49, boss}, {60, second}}},
+		{"off the second target", []*proto.PlanDowntime{bossDown}, nil, nil, -1, []planLook{{19, boss}, {49, second}, {60, boss}}},
+		{"off the second target, his rotation's choice", []*proto.PlanDowntime{bossDown}, nil, walkingRotation(aplWait("10s"), changeTargetTo(second)), -1, []planLook{{9, boss}, {49, second}, {60, second}}},
+		{"the second target goes down first", []*proto.PlanDowntime{bossDown, downtime(second, 0.3, 0.4, false)}, nil, nil, -1, []planLook{{29, second}, {49, second}, {60, boss}}},
+		{"the second target goes down after the boss is back", []*proto.PlanDowntime{bossDown, downtime(second, 0.45, 0.7, false)}, nil, nil, -1, []planLook{{44, second}, {60, boss}, {80, boss}}},
+		{"the second target is down first and back first", []*proto.PlanDowntime{downtime(second, 0.05, 0.4, false), bossDown}, nil, nil, -1, []planLook{{19, boss}, {49, second}, {60, boss}}},
+		{"the same for the boss's tank", []*proto.PlanDowntime{downtime(second, 0.05, 0.4, false), bossDown}, nil, nil, boss, []planLook{{19, boss}, {49, second}, {60, boss}}},
+		{"the same the other way round for the second target's tank", []*proto.PlanDowntime{downtime(boss, 0.15, 0.4, false), downtime(second, 0.2, 0.5, false)}, nil, nil, second, []planLook{{19, second}, {49, boss}, {60, second}}},
 		{"an add beside the second target outlives the downtime", []*proto.PlanDowntime{bossDown, downtime(second, 0.15, 0.3, false)}, []*proto.AddWave{testAddWave(1, 0.18, 0.5, nil)}, nil, -1,
-			[]look{{17, boss}, {49, add}, {67, add}, {80, boss}}},
+			[]planLook{{17, boss}, {49, add}, {67, add}, {80, boss}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			for _, wave := range tc.waves {
@@ -1467,21 +1435,12 @@ func TestPlanMeleePlayerGoesBackToTheBossFromATargetThatNeverDies(t *testing.T) 
 			request := placementRequest(4.5, 30)
 			request.Encounter.Plan = &proto.EncounterPlan{Downtimes: tc.downtimes, AddWaves: tc.waves}
 			request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player}}
-			for i, target := range request.Encounter.Targets {
-				target.TankIndex, target.SecondTankIndex = TernaryInt32(int32(i) == tc.tanks, 0, -1), -1
-			}
+			setTanked(request.Encounter.Targets, tc.tanks)
 			if tc.rotation != nil {
 				request.Raid.Parties[0].Players[0].Rotation = tc.rotation
 			}
 			sim, fw := setupPlanSim(request, nil)
-			for _, look := range tc.looks {
-				target := sim.Encounter.AllTargets[look.on]
-				before := mhSwingsOn(fw, target)
-				runLifecycleUntil(sim, planAt(float64(look.until)/100))
-				if swings := mhSwingsOn(fw, target) - before; fw.CurrentTarget != &target.Unit || swings == 0 {
-					t.Errorf("at %d%% of the fight: %d swings on %s, now on %s", look.until, swings, target.Label, unitLabel(fw.CurrentTarget))
-				}
-			}
+			expectSwings(t, sim, fw, 1, tc.looks...)
 		})
 	}
 }
@@ -1494,9 +1453,9 @@ func TestPlanMeleeTankGoesBackToTheTargetHeTanks(t *testing.T) {
 	wave := testAddWave(1, 0.2, 0.1, nil)
 	for _, tc := range []struct {
 		name      string
-		tanks     int32 // The enemy on the player, -1 for none.
-		waveOn    bool  // Whether the wave's adds are on him too.
-		swapped   bool  // Whether a tank swap late in the fight brings the boss onto him.
+		tanks     int  // The enemy on the player, -1 for none.
+		waveOn    bool // Whether the wave's adds are on him too.
+		swapped   bool // Whether a tank swap late in the fight brings the boss onto him.
 		downtimes []*proto.PlanDowntime
 		looks     []look // Whom he is on at that percent of the fight.
 		unspread  []look // The same without distances where that differs.
@@ -1515,10 +1474,8 @@ func TestPlanMeleeTankGoesBackToTheTargetHeTanks(t *testing.T) {
 				request = placementRequest(4.5, 3, 3)
 			}
 			request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player}}
-			for i, target := range request.Encounter.Targets {
-				target.TankIndex, target.SecondTankIndex = TernaryInt32(int32(i) == tc.tanks, 0, -1), -1
-			}
-			wave.Adds[0].TankIndex, wave.Adds[0].SecondTankIndex = TernaryInt32(tc.waveOn, 0, -1), -1
+			setTanked(request.Encounter.Targets, tc.tanks)
+			setTanked(wave.Adds, TernaryInt(tc.waveOn, 0, -1))
 			request.Encounter.Plan = &proto.EncounterPlan{Downtimes: tc.downtimes, AddWaves: []*proto.AddWave{wave}}
 			if tc.swapped {
 				request.Raid.Tanks = []*proto.UnitReference{{}, {Type: proto.UnitReference_Player}}
@@ -1550,15 +1507,7 @@ func TestPlanAttacksWaitForATargetTurnedToWhileItIsDown(t *testing.T) {
 	}{{false, 4.5, 3, true, false}, {true, 12, 3, true, false}, {true, 12, 20, false, true}} {
 		request := placementRequest(tc.yards, tc.second)
 		request.Encounter.Plan = &proto.EncounterPlan{Downtimes: []*proto.PlanDowntime{downtime(1, 0.1, 0.2, false)}}
-		var sim *Simulation
-		var unit *Unit
-		if tc.hunter {
-			ranged, hunter := setupRangedPlanSim(request, true)
-			sim, unit = ranged, &hunter.Unit
-		} else {
-			melee, fw := setupPlanSim(request, nil)
-			sim, unit = melee, &fw.Unit
-		}
+		sim, unit, _ := setupMeleeOrHunterSim(request, tc.hunter)
 		aa := &unit.AutoAttacks
 		runLifecycleUntil(sim, 12*time.Second)
 		unit.SetCurrentTarget(sim, &sim.Encounter.AllTargets[1].Unit)
@@ -1582,9 +1531,7 @@ func TestPlanAttacksWaitWhenTheRotationTurnsToATargetThatIsDown(t *testing.T) {
 	runLifecycleUntil(sim, 14*time.Second)
 	hunter.SetCurrentTarget(sim, &sim.Encounter.AllTargets[1].Unit)
 	hunter.SetCurrentTarget(sim, third)
-	hunter.Rotation = hunter.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: aplItems(
-		&proto.APLAction{Action: &proto.APLAction_ChangeTarget{ChangeTarget: &proto.APLActionChangeTarget{NewTarget: &proto.UnitReference{Type: proto.UnitReference_Target, Index: 2}}}},
-	)})
+	hunter.Rotation = hunter.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: aplItems(changeTargetTo(2))})
 	for _, look := range []struct {
 		at     time.Duration
 		shoots bool
@@ -1602,21 +1549,15 @@ func TestPlanAttacksStartedInADowntimeWaitForItsEnd(t *testing.T) {
 	for _, hunter := range []bool{false, true} {
 		request := placementRequest(TernaryFloat64(hunter, 20, 4.5))
 		request.Encounter.Plan = &proto.EncounterPlan{Downtimes: []*proto.PlanDowntime{downtime(0, 0.1, 0.2, false)}}
-		var sim *Simulation
-		var aa *AutoAttacks
-		var attack *WeaponAttack
+		sim, char, attack := setupMeleeOrHunterSim(request, hunter)
 		if hunter {
-			ranged, char := setupRangedPlanSim(request, true)
-			sim, aa, attack = ranged, &char.AutoAttacks, &char.AutoAttacks.ranged
 			runLifecycleUntil(sim, 15*time.Second)
-			aa.UpdateRangedRange(sim)
+			char.AutoAttacks.UpdateRangedRange(sim)
 		} else {
-			melee, fw := setupPlanSim(request, nil)
-			sim, aa, attack = melee, &fw.AutoAttacks, &fw.AutoAttacks.mh
 			runLifecycleUntil(sim, 9900*time.Millisecond)
-			aa.CancelMeleeSwing(sim)
+			char.AutoAttacks.CancelMeleeSwing(sim)
 			runLifecycleUntil(sim, 15*time.Second)
-			aa.EnableMeleeSwing(sim)
+			char.AutoAttacks.EnableMeleeSwing(sim)
 		}
 		if attack.enabled {
 			t.Errorf("hunter %t: attacks the boss who is down", hunter)
@@ -1694,6 +1635,16 @@ func setupRangedPlanSim(request *proto.RaidSimRequest, hunter bool) (*Simulation
 	sim.Reset()
 	sim.PrePull()
 	return sim, char
+}
+
+// The hunter of setupRangedPlanSim or the warrior, with the auto attack he fights with.
+func setupMeleeOrHunterSim(request *proto.RaidSimRequest, hunter bool) (*Simulation, *Character, *WeaponAttack) {
+	if hunter {
+		sim, char := setupRangedPlanSim(request, true)
+		return sim, char, &char.AutoAttacks.ranged
+	}
+	sim, char := setupPlanAgentSim(request, nil)
+	return sim, char, &char.AutoAttacks.mh
 }
 
 // The boss goes down with both adds up.
@@ -1801,35 +1752,28 @@ func TestPlanRangedPlayerOutOnAMoveTakesTheAddHeReachesOnceBack(t *testing.T) {
 	}
 }
 
-// The caster tanks the boss, who goes down at 25 s, and a plain add 50 yd off. An add to attack first that is not on him stands
-// 30 yd off.
-func TestPlanRangedTankTakesNoEnemyOnHimOutOfHisReach(t *testing.T) {
-	his, first := testAddWave(1, 0.1, 0.8, nil), testAddWave(1, 0.1, 0.8, nil)
-	his.StandsAt, first.StandsAt, first.AttackFirst = 50, 30, true
-	first.Adds[0].TankIndex, first.Adds[0].SecondTankIndex = -1, -1
-	request := planTestRequest(1, &proto.EncounterPlan{Downtimes: []*proto.PlanDowntime{downtime(0, 0.25, 0.9, false)}, AddWaves: []*proto.AddWave{his, first}})
-	request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player}}
-	request.Raid.Parties[0].Players[0].DistanceFromTarget = 20
-	sim, char := setupRangedPlanSim(request, false)
-	runLifecycleUntil(sim, planAt(0.3))
-	if expected := &sim.Encounter.AllTargets[2].Unit; char.CurrentTarget != expected {
-		t.Errorf("once the boss is down: expected the caster on %s, got %s", expected.Label, unitLabel(char.CurrentTarget))
-	}
-}
-
-// The warrior tanks the boss, who goes down at 25 s, and a plain add 50 yd off. An add to attack first that is not on him stands
-// 30 yd off.
-func TestPlanMeleeTankRunsToTheEnemyOnHim(t *testing.T) {
-	his, first := testAddWave(1, 0.1, 0.8, nil), testAddWave(1, 0.1, 0.8, nil)
-	his.StandsAt, first.StandsAt, first.AttackFirst = 50, 30, true
-	first.Adds[0].TankIndex, first.Adds[0].SecondTankIndex = -1, -1
-	request := planTestRequest(1, &proto.EncounterPlan{Downtimes: []*proto.PlanDowntime{downtime(0, 0.25, 0.9, false)}, AddWaves: []*proto.AddWave{his, first}})
-	request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player}}
-	request.Raid.Parties[0].Players[0].DistanceFromTarget = 4
-	sim, fw := setupPlanSim(request, nil)
-	runLifecycleUntil(sim, planAt(0.3))
-	if expected := &sim.Encounter.AllTargets[1].Unit; fw.CurrentTarget != expected {
-		t.Errorf("once the boss is down: expected the warrior on %s, got %s", expected.Label, unitLabel(fw.CurrentTarget))
+// The player tanks the boss, who goes down at 25 s, and a plain add 50 yd off. An add to attack first that is not on him stands
+// 30 yd off. The caster takes the one in his reach and the warrior runs to the one on him.
+func TestPlanTankOnceTheEnemiesOnHimAreDownOrFar(t *testing.T) {
+	for _, tc := range []struct {
+		caster bool
+		yards  float64
+		expect int
+	}{{true, 20, 2}, {false, 4, 1}} {
+		his, first := testAddWave(1, 0.1, 0.8, nil), testAddWave(1, 0.1, 0.8, nil)
+		his.StandsAt, first.StandsAt, first.AttackFirst = 50, 30, true
+		setTanked(first.Adds, -1)
+		request := planTestRequest(1, &proto.EncounterPlan{Downtimes: []*proto.PlanDowntime{downtime(0, 0.25, 0.9, false)}, AddWaves: []*proto.AddWave{his, first}})
+		request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player}}
+		request.Raid.Parties[0].Players[0].DistanceFromTarget = tc.yards
+		sim, char := setupPlanAgentSim(request, nil)
+		if tc.caster {
+			sim, char = setupRangedPlanSim(request, false)
+		}
+		runLifecycleUntil(sim, planAt(0.3))
+		if expected := &sim.Encounter.AllTargets[tc.expect].Unit; char.CurrentTarget != expected {
+			t.Errorf("caster %t, once the boss is down: on %s, want %s", tc.caster, unitLabel(char.CurrentTarget), expected.Label)
+		}
 	}
 }
 
@@ -1975,15 +1919,7 @@ func TestPlanAutoAttacksStartOnASlotsNextAddAfterOneThatDiedOutOfReach(t *testin
 			AddWaves:   []*proto.AddWave{wave},
 			EnemyMoves: []*proto.PlanEnemyMove{move},
 		}
-		var sim *Simulation
-		var auto *WeaponAttack
-		if hunter {
-			s, char := setupRangedPlanSim(request, true)
-			sim, auto = s, &char.AutoAttacks.ranged
-		} else {
-			s, fw := setupPlanSim(request, nil)
-			sim, auto = s, &fw.AutoAttacks.mh
-		}
+		sim, _, auto := setupMeleeOrHunterSim(request, hunter)
 		for _, spawn := range []float64{0.15, 0.25, 0.35} {
 			runLifecycleUntil(sim, planAt(spawn)+50*time.Millisecond)
 			if !auto.IsInRange() || !auto.enabled {

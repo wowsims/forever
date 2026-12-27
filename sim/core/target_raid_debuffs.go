@@ -7,16 +7,6 @@ import "time"
 // add wave (plan_runner.go) holds them on its adds while they are down and schedules them at each spawn by the
 // wave's settings. A player's own cast of one of those debuffs is untouched by the hold.
 
-// Schedules the raid's debuffs on an add entering the fight now, delay ± jitter later, or disables them when apply is
-// off.
-func (encounter *Encounter) ScheduleAddRaidDebuffs(sim *Simulation, target *Target, apply bool, delay, jitter time.Duration) {
-	if !apply {
-		target.DisableRaidDebuffs(sim)
-		return
-	}
-	target.ApplyRaidDebuffsAt(sim, sim.CurrentTime+rollAddDebuffDelay(sim, delay, jitter))
-}
-
 // The delay ± the jitter, never below 0. Only a jitter draws a roll, on a stream apart from the combat rolls.
 func rollAddDebuffDelay(sim *Simulation, delay, jitter time.Duration) time.Duration {
 	if jitter == 0 {

@@ -648,7 +648,7 @@ func TestAreaHitsTakeTheAoECapBeforeTheOutcomeRoll(t *testing.T) {
 		return spell.CalcPeriodicAoeDamage(sim, 100, outcome)
 	}
 	onEachCapped := func(sim *Simulation, spell *Spell, outcome OutcomeApplier) SpellResultSlice {
-		spell.CapAreaDamage(AOECapMultiplierOf(25))
+		spell.CapAreaDamage(25)
 		defer spell.UncapAreaDamage()
 		return onEach(sim, spell, outcome)
 	}

@@ -12,12 +12,7 @@ import (
 // A sim of the fake Protection Warrior that many yards from the boss, just after the pull, against the boss and one more
 // target per entry, at its yards to the player's side or, for 0, beside the boss.
 func hitAreaSim(player float64, standsAt []float64, register func(char *Character)) (*Simulation, *FakeFearWarrior, []*Unit) {
-	request := planTestRequest(len(standsAt)+1, nil)
-	request.Raid.Parties[0].Players[0].DistanceFromTarget = player
-	for i, yards := range standsAt {
-		request.Encounter.Targets[i+1].StandsAt = yards
-	}
-	sim, fw := setupPlanSim(request, register)
+	sim, fw := setupPlanSim(placementRequest(player, standsAt...), register)
 	runLifecycleUntil(sim, time.Millisecond)
 	return sim, fw, sim.Encounter.AllTargetUnits
 }
@@ -39,6 +34,19 @@ func registerAreaHit(char *Character, spellID int32, area HitArea, jumps int32) 
 				spell.CalcAndDealAoeDamage(sim, 100, spell.OutcomeAlwaysHit)
 			}
 		},
+	})
+}
+
+// A ground effect that casts the tick spell each second.
+func registerGroundEffect(char *Character, tick *Spell, ticks int32) *Spell {
+	return char.RegisterSpell(SpellConfig{
+		ActionID: ActionID{SpellID: 910303},
+		ProcMask: ProcMaskEmpty,
+		Dot: DotConfig{
+			Aura: Aura{Label: "Ground"}, IsAOE: true, NumberOfTicks: ticks, TickLength: time.Second,
+			OnTick: func(sim *Simulation, target *Unit, _ *Dot) { tick.Cast(sim, target) },
+		},
+		ApplyEffects: func(sim *Simulation, _ *Unit, spell *Spell) { spell.AOEDot().Apply(sim) },
 	})
 }
 
@@ -126,15 +134,7 @@ func TestGroundAreasStayWhereTheyWerePut(t *testing.T) {
 	sim, fw, targets := hitAreaSim(0, []float64{30}, func(char *Character) {
 		tick = registerAreaHit(char, 910301, HitArea{Centre: HitAroundTarget, Radius: 5}, 0)
 		laid = registerAreaHit(char, 910302, HitArea{Centre: HitAroundCaster, Radius: 8}, 0)
-		channel = char.RegisterSpell(SpellConfig{
-			ActionID: ActionID{SpellID: 910303},
-			ProcMask: ProcMaskEmpty,
-			Dot: DotConfig{
-				Aura: Aura{Label: "Ground"}, IsAOE: true, NumberOfTicks: 2, TickLength: time.Second,
-				OnTick: func(sim *Simulation, target *Unit, _ *Dot) { tick.Cast(sim, target) },
-			},
-			ApplyEffects: func(sim *Simulation, _ *Unit, spell *Spell) { spell.AOEDot().Apply(sim) },
-		})
+		channel = registerGroundEffect(char, tick, 2)
 	})
 	for _, spell := range []*Spell{tick, channel, laid} {
 		spell.finalize()
@@ -200,13 +200,9 @@ func TestCastAroundTheCasterNeedsAnyEnemyInItsArea(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			var spell *Spell
 			sim, fw, targets := hitAreaSim(tc.player, tc.standsAt, func(char *Character) {
-				spell = char.RegisterSpell(SpellConfig{
-					ActionID: ActionID{SpellID: spellID}, SpellSchool: SpellSchoolArcane, DefenseType: tc.defense, ProcMask: ProcMaskSpellDamage,
-					Flags: SpellFlagAPL | SpellFlagNoPartialResist, MaxRange: 8, Area: tc.area, DamageMultiplier: 1,
-					ApplyEffects: func(sim *Simulation, _ *Unit, spell *Spell) {
-						spell.CalcAndDealAoeDamage(sim, 100, spell.OutcomeAlwaysHit)
-					},
-				})
+				spell = registerMeleeAreaHit(char, tc.area)
+				spell.DefenseType = tc.defense
+				spell.Flags |= SpellFlagAPL
 			})
 			spell.finalize()
 
@@ -348,18 +344,7 @@ func TestGroundEffectTicksWhileAddsWalkInAndDie(t *testing.T) {
 			var tick, ground *Spell
 			sim, _ := setupPlanSim(tc.request, func(char *Character) {
 				tick = registerAreaHit(char, 910301, HitArea{Centre: HitAroundTarget, Radius: 8}, 0)
-				ground = char.RegisterSpell(SpellConfig{
-					ActionID: ActionID{SpellID: 910303},
-					ProcMask: ProcMaskEmpty,
-					Dot: DotConfig{
-						Aura: Aura{Label: "Ground"}, IsAOE: true, NumberOfTicks: 7, TickLength: time.Second,
-						OnTick: func(sim *Simulation, target *Unit, _ *Dot) { tick.Cast(sim, target) },
-					},
-					ApplyEffects: func(sim *Simulation, _ *Unit, spell *Spell) {
-						spell.AOEDot().Apply(sim)
-						tick.LayArea()
-					},
-				})
+				ground = registerGroundEffect(char, tick, 7)
 			})
 			tick.finalize()
 			ground.finalize()
@@ -367,6 +352,7 @@ func TestGroundEffectTicksWhileAddsWalkInAndDie(t *testing.T) {
 			castAt := planAt(0.1) + tc.after
 			runLifecycleUntil(sim, castAt)
 			ground.SkipCastAndApplyEffects(sim, targets[tc.castOn])
+			tick.LayArea()
 			runLifecycleUntil(sim, castAt+9*time.Second)
 			if onBoss, onAdd := tick.SpellMetrics[targets[0].UnitIndex].Hits, tick.SpellMetrics[targets[1].UnitIndex].Hits; onBoss != tc.onBoss || onAdd != tc.onAdd {
 				t.Errorf("expected %d hits on the boss and %d on the add, got %d and %d", tc.onBoss, tc.onAdd, onBoss, onAdd)

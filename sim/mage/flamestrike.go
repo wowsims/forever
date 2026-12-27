@@ -19,7 +19,6 @@ func (mage *Mage) registerFlamestrikeSpells() {
 // Tick partial resists in EV-0028. Spell Piercing in EV-0142.
 func (mage *Mage) registerFlamestrikeSpell(rank int32, castRank *spelldata.Spell) {
 	tickRank := spellData.FlamestrikeTriggered.Rank(rank)
-	cannotCrit := tickRank.CannotCrit()
 	tickDamage := tickRank.DamageEffect().RollPerTarget
 	var tickSpell *core.Spell
 
@@ -42,11 +41,7 @@ func (mage *Mage) registerFlamestrikeSpell(rank int32, castRank *spelldata.Spell
 	tickConfig.ActionID = dotSpell.ActionID
 	tickConfig.ClassSpellMask = MageSpellFlamestrikeDot
 	tickConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		outcome := spell.OutcomeMagicHitAndCrit
-		if cannotCrit {
-			outcome = spell.OutcomeMagicHit
-		}
-		spell.CalcAndDealAoeDamageWithVariance(sim, outcome, tickDamage)
+		spell.CalcAndDealAoeDamageWithVariance(sim, tickRank.MagicHitOutcome(spell), tickDamage)
 	}
 	tickSpell = mage.RegisterSpell(tickConfig)
 

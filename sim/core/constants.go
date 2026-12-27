@@ -24,11 +24,27 @@ const RangedSwingWindup = time.Millisecond * 500
 
 const MaxMeleeRange = 5.0 // in yards
 
+// Where Charge and Intercept stop, and a melee unit that runs after its target.
+const ChargeYards = MaxMeleeRange - 0.5
+
 // The yards a bow, gun or crossbow cannot fire inside, in the sim's distance, where melee range is
 // 5 yd. The game counts a shot's 8 yd minimum from both units' combat reach, and melee range is
 // both reaches plus 4/3 yd, so the deadzone past melee range is 8 - 4/3 yd whatever the target's
 // size, once the two reaches sum to 5 - 4/3 yd or more, as every boss's do with a player's 1.5.
 const MinRangedRange = MaxMeleeRange + 8.0 - 4.0/3.0
+
+// The points a health curve holds.
+const MaxHealthKnots = 16
+
+// The occurrences of one repeating event of an encounter plan per iteration. A repeat until the fight ends stops there.
+const MaxPlanOccurrences = 1000
+
+// The targets one add wave of a plan allocates. A wave with more adds is skipped.
+const MaxPlanWaveTargets = 64
+
+// A plan's boss abilities carry this plus their index as their spells' tag, which no spell id reaches, so an extra
+// attack's tag names no spell.
+const PlanBossAbilityTag int32 = 2_000_000
 
 const DefaultAttackPowerPerDPS = 14.0
 

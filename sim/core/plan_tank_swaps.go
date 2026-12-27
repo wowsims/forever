@@ -2,7 +2,6 @@ package core
 
 import (
 	"fmt"
-	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
 )
@@ -14,37 +13,26 @@ import (
 // holds through the target's downtimes. Both edges of a window run before every other plan event at their time, so
 // a Spell Hit on either edge finds the window running from its start up to its end. A swing due on an edge runs
 // before it.
-const planTankSwapPriority = planStartPriority + 1
-
 type planTankSwap struct {
 	index  int
 	config *proto.PlanTankSwap
 	target *Target // nil when the index is not one of the encounter's own targets.
 	skip   bool    // Set when construction or the tanks dropped the swap, with a construct note saying why.
 
-	occurrences planOccurrences // This iteration's window starts.
-	ends        []time.Duration
-	nextEnd     int
-	endAction   PendingAction
+	windows planWindows
 }
 
 func (plan *encounterPlan) newTankSwaps(encounter *Encounter) {
 	for index, config := range plan.config.TankSwaps {
-		swap := &planTankSwap{index: index, config: config}
+		swap := &planTankSwap{index: index, config: config, target: plan.ownTarget(encounter, config.TargetIndex)}
 		plan.tankSwaps = append(plan.tankSwaps, swap)
-		if targetIndex := int(config.TargetIndex); targetIndex >= 0 && targetIndex < plan.numEncounterTargets {
-			swap.target = encounter.AllTargets[targetIndex]
-		}
 		if skip := swap.skipReason(); skip != "" {
 			swap.skip = true
-			plan.constructNotes = append(plan.constructNotes, fmt.Sprintf("tank swap %s %s; skipped.", swap.name(), skip))
+			plan.note("tank swap %s %s; skipped.", swap.name(), skip)
 			continue
 		}
 
-		occurrences := maxOccurrences(config.GetStart(), config.Repeat)
-		swap.occurrences = newPlanOccurrences(occurrences, planTankSwapPriority, swap.start)
-		swap.ends = make([]time.Duration, 0, occurrences)
-		swap.endAction = PendingAction{Priority: planTankSwapPriority, OnAction: swap.end}
+		swap.windows = newPlanWindows(maxOccurrences(config.Start, config.Repeat), planTankSwapPriority, planTankSwapPriority, swap.start, swap.end)
 	}
 }
 
@@ -60,10 +48,7 @@ func (swap *planTankSwap) skipReason() string {
 }
 
 func (swap *planTankSwap) name() string {
-	if swap.config.Name != "" {
-		return swap.config.Name
-	}
-	return fmt.Sprintf("%d", swap.index+1)
+	return planEventName(swap.config.Name, swap.index)
 }
 
 // Sets the two tanks of each swapped target, once the targets have their tanks and the players their tank slots: the
@@ -79,8 +64,7 @@ func (plan *encounterPlan) setupTankSwaps(env *Environment, numTankSlots int) {
 		}
 		if tankIndex := env.Encounter.targetConfigs[swap.target.Index].GetTankIndex(); tankIndex < 0 || int(tankIndex) >= numTankSlots {
 			swap.skip = true
-			plan.constructNotes = append(plan.constructNotes, fmt.Sprintf(
-				"tank swap %s has target %d, which no tank slot tanks; skipped.", swap.name(), swap.config.TargetIndex))
+			plan.note("tank swap %s has target %d, which no tank slot tanks; skipped.", swap.name(), swap.config.TargetIndex)
 			continue
 		}
 		state := &plan.targets[swap.target.Index]
@@ -96,8 +80,7 @@ func (plan *encounterPlan) setupTankSwaps(env *Environment, numTankSlots int) {
 		}
 		if !state.swapsTanks {
 			swap.skip = true
-			plan.constructNotes = append(plan.constructNotes, fmt.Sprintf(
-				"tank swap %s has target %d swap between two tanks outside the sim; skipped.", swap.name(), swap.config.TargetIndex))
+			plan.note("tank swap %s has target %d swap between two tanks outside the sim; skipped.", swap.name(), swap.config.TargetIndex)
 		}
 	}
 }
@@ -159,44 +142,17 @@ func (plan *encounterPlan) swingsUntanked(target *Unit) bool {
 	return state.swapTanks[0] == nil && state.swapTanks[1] != nil
 }
 
-// Schedules the iteration's tank swap windows, one roll of the end giving every window its length.
 func (plan *encounterPlan) scheduleTankSwaps(sim *Simulation) {
 	for _, swap := range plan.tankSwaps {
-		swap.nextEnd = 0
-		swap.ends = swap.ends[:0]
-		if swap.skip {
-			continue
+		if !swap.skip && !swap.windows.scheduleWindows(sim, swap.config.Start, swap.config.End, swap.config.Repeat) && sim.Log != nil {
+			sim.Log("Encounter plan: tank swap %s rolled a window that ends by its start; skipped this iteration.", swap.name())
 		}
-
-		config := swap.config
-		occurrences := &swap.occurrences
-		occurrences.roll(sim, plan, config.GetStart(), config.Repeat)
-		end := plan.roll(sim, config.GetEnd().GetAt(), config.GetEnd().GetJitter())
-		length := end - occurrences.fractions[0]
-		if length <= 0 {
-			if sim.Log != nil {
-				sim.Log("Encounter plan: tank swap %s rolled a window that ends by its start; skipped this iteration.", swap.name())
-			}
-			continue
-		}
-		for _, fraction := range occurrences.fractions {
-			if at := planTime(sim, fraction); at < sim.Duration {
-				occurrences.times = append(occurrences.times, at)
-				swap.ends = append(swap.ends, planTime(sim, fraction+length))
-			}
-		}
-		occurrences.queueFirst(sim)
 	}
 }
 
 // Opens the swap's next window, whether its target is active or not.
 func (swap *planTankSwap) start(sim *Simulation) {
-	occurrence := swap.occurrences.next
-	swap.occurrences.advance(sim)
-	if end := swap.ends[occurrence]; end < sim.Duration && swap.nextEnd == occurrence {
-		swap.endAction.NextActionAt = end
-		sim.AddPendingAction(&swap.endAction)
-	}
+	swap.windows.open(sim)
 	swap.addWindows(sim, 1)
 	if sim.Log != nil {
 		swap.target.Log(sim, "Encounter plan: tank swap %s starts.", swap.name())
@@ -205,11 +161,7 @@ func (swap *planTankSwap) start(sim *Simulation) {
 
 // Ends the swap's next window. The target's attacks go back to its tank once no other window on it runs.
 func (swap *planTankSwap) end(sim *Simulation) {
-	swap.nextEnd++
-	if swap.nextEnd < swap.occurrences.next && swap.ends[swap.nextEnd] < sim.Duration {
-		swap.endAction.NextActionAt = swap.ends[swap.nextEnd]
-		sim.AddPendingAction(&swap.endAction)
-	}
+	swap.windows.close(sim)
 	swap.addWindows(sim, -1)
 	if sim.Log != nil {
 		swap.target.Log(sim, "Encounter plan: tank swap %s ends.", swap.name())

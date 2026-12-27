@@ -13,7 +13,6 @@ var interceptStunDamage = interceptStun.DamageEffect().Average()
 
 func (warrior *Warrior) registerIntercept() {
 	actionID := core.ActionID{SpellID: interceptRank.ID}
-	chargeMinRange := float64(interceptRank.MinRange)
 
 	var interceptTarget *core.Unit
 
@@ -35,13 +34,12 @@ func (warrior *Warrior) registerIntercept() {
 		stun.CalcAndDealDamage(sim, interceptTarget, interceptStunDamage, stun.OutcomeMagicHitAndCrit)
 	})
 
-	// movement aura is discretized in 1 yard intervals, so need to overshoot to guarantee melee range
-	config.LandsAt = func(float64) float64 { return chargeMinRange - 3.5 }
+	config.LandsAt = func(float64) float64 { return core.ChargeYards }
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		interceptTarget = target
 		aura.Duration = spell.CD.Duration
 		aura.Activate(sim)
-		warrior.MoveTo(target, spell.LandsAt(warrior.DistanceTo(target)), sim)
+		warrior.MoveTo(target, core.ChargeYards, sim)
 	}
 
 	warrior.RegisterSpell(config)

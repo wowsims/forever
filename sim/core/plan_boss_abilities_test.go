@@ -84,6 +84,16 @@ func isBossMeleeSwing(id ActionID) bool {
 	return id.OtherID == proto.OtherAction_OtherActionAttack && id.Tag == int32(proto.ItemSlot_ItemSlotMainHand)
 }
 
+func isPlanStrike(id ActionID) bool {
+	return id.SpellID == planStrikeSpellID
+}
+
+// The extra attacks of the plan's Thrash at that index.
+func planExtraAttacksOf(hits []planHitTaken, index int) []planHitTaken {
+	tag := PlanBossAbilityTag + int32(index)
+	return planHitsOf(hits, func(id ActionID) bool { return id.OtherID == proto.OtherAction_OtherActionAttack && id.Tag == tag })
+}
+
 func planWindow(start, end float64) (*proto.PlanTime, *proto.PlanTime) {
 	return &proto.PlanTime{At: start}, &proto.PlanTime{At: end}
 }
@@ -114,15 +124,9 @@ func TestPlanSpellHitLandsAtEachOccurrenceAfterItsHardcast(t *testing.T) {
 		{planAt(0.1) + castTime, planAt(0.2) + castTime, planAt(0.3) + castTime},
 		{planAt(0.55) + castTime, planAt(0.65) + castTime},
 	} {
-		tag := planBossAbilityTag + int32(index)
-		landed := planHitsOf(hits, func(id ActionID) bool { return id.SpellID == planSpellHitSpellID && id.Tag == tag })
-		if len(landed) != len(want) {
-			t.Fatalf("spell hit %d: expected %d hits on the player, got %d: %v", index+1, len(want), len(landed), landed)
-		}
+		landed := planAreaHitsOf(hits, index)
+		expectPlanHitTimes(t, fmt.Sprintf("spell hit %d", index+1), landed, want)
 		for i, hit := range landed {
-			if hit.at != want[i] {
-				t.Errorf("spell hit %d, hit %d: expected at %s, got %s", index+1, i+1, want[i], hit.at)
-			}
 			if hit.damage < minDamage || hit.damage > maxDamage {
 				t.Errorf("spell hit %d, hit %d: damage %.1f outside [%.0f, %.0f]", index+1, i+1, hit.damage, minDamage, maxDamage)
 			}
@@ -146,7 +150,7 @@ func TestPlanSpellHitOfAMagicSchoolIsResistedInFullOrNotAtAll(t *testing.T) {
 	})
 	runLifecycleUntil(sim, sim.Duration)
 
-	landed := planHitsOf(*hits, func(id ActionID) bool { return id.SpellID == planSpellHitSpellID })
+	landed := planAreaHitsOf(*hits, 0)
 	misses := 0
 	for _, hit := range landed {
 		switch {
@@ -162,79 +166,33 @@ func TestPlanSpellHitOfAMagicSchoolIsResistedInFullOrNotAtAll(t *testing.T) {
 }
 
 func TestPlanBossAbilityOfADisabledTargetDoesNothing(t *testing.T) {
-	startAt, endAt := planWindow(0.1, 0.35)
-	plan := &proto.EncounterPlan{
-		Downtimes: []*proto.PlanDowntime{{TargetIndex: 0, Start: &proto.PlanTime{At: 0.15}, End: &proto.PlanTime{At: 0.25}}},
-		BossAbilities: []*proto.PlanBossAbility{{
-			Kind:      proto.PlanBossAbility_SpellHit,
-			Start:     startAt,
-			End:       endAt,
-			Repeat:    &proto.PlanRepeat{Interval: 0.1, Count: 2},
-			MinDamage: 100,
-			MaxDamage: 100,
-		}},
-	}
+	bolt := planNamedSpellHit("", 0, 0.1, 0)
+	bolt.Repeat = &proto.PlanRepeat{Interval: 0.1, Count: 2}
+	plan := &proto.EncounterPlan{Downtimes: []*proto.PlanDowntime{downtime(0, 0.15, 0.25, false)}, BossAbilities: []*proto.PlanBossAbility{bolt}}
 	_, hits := runPlanHitsTaken(t, planTestRequest(1, plan))
 
-	landed := planHitsOf(hits, func(id ActionID) bool { return id.SpellID == planSpellHitSpellID })
-	want := []time.Duration{planAt(0.1), planAt(0.3)}
-	if len(landed) != len(want) {
-		t.Fatalf("expected the hits at the occurrences outside the downtime, %v; got %v", want, landed)
-	}
-	for i, hit := range landed {
-		if hit.at != want[i] {
-			t.Errorf("hit %d: expected at %s, got %s", i+1, want[i], hit.at)
-		}
-	}
+	expectPlanHitTimes(t, "outside the downtime", planAreaHitsOf(hits, 0), []time.Duration{planAt(0.1), planAt(0.3)})
 }
 
-// A downtime or a death mid-hardcast stops the cast, so the spell hit never lands. A later occurrence still does.
+// A downtime mid-hardcast stops the cast, so the spell hit never lands. A later occurrence still does.
 func TestPlanSpellHitStopsWhenItsTargetGoesAway(t *testing.T) {
 	const castTime = 4 * time.Second
-	plan := func(downtimes []*proto.PlanDowntime) *proto.EncounterPlan {
-		startAt, endAt := planWindow(0.1, 0.2)
-		return &proto.EncounterPlan{
-			Downtimes: downtimes,
-			BossAbilities: []*proto.PlanBossAbility{{
-				Kind:      proto.PlanBossAbility_SpellHit,
-				Start:     startAt,
-				End:       endAt,
-				Repeat:    &proto.PlanRepeat{Interval: 0.1, Count: 1},
-				MinDamage: 100,
-				MaxDamage: 100,
-				CastTime:  castTime.Seconds(),
-			}},
-		}
-	}
-	spellHits := func(hits []planHitTaken) []planHitTaken {
-		return planHitsOf(hits, func(id ActionID) bool { return id.SpellID == planSpellHitSpellID })
-	}
-
-	t.Run("downtime", func(t *testing.T) {
-		downtime := []*proto.PlanDowntime{{TargetIndex: 0, Start: &proto.PlanTime{At: 0.11}, End: &proto.PlanTime{At: 0.12}}}
-		_, hits := runPlanHitsTaken(t, planTestRequest(1, plan(downtime)))
-		landed := spellHits(hits)
-		if len(landed) != 1 || landed[0].at != planAt(0.2)+castTime {
-			t.Errorf("expected only the hit of the occurrence after the downtime, at %s; got %v", planAt(0.2)+castTime, landed)
-		}
-	})
+	bolt := planNamedSpellHit("", 0, 0.1, castTime)
+	bolt.Repeat = &proto.PlanRepeat{Interval: 0.1, Count: 1}
+	plan := &proto.EncounterPlan{Downtimes: []*proto.PlanDowntime{downtime(0, 0.11, 0.12, false)}, BossAbilities: []*proto.PlanBossAbility{bolt}}
+	_, hits := runPlanHitsTaken(t, planTestRequest(1, plan))
+	expectPlanHitTimes(t, "after the downtime", planAreaHitsOf(hits, 0), []time.Duration{planAt(0.2) + castTime})
 }
 
 func TestPlanStrikeReplacesOneSwingPerOccurrence(t *testing.T) {
-	startAt, endAt := planWindow(0.1, 0.35)
-	plan := &proto.EncounterPlan{BossAbilities: []*proto.PlanBossAbility{{
-		Kind:          proto.PlanBossAbility_Strike,
-		Start:         startAt,
-		End:           endAt,
-		Repeat:        &proto.PlanRepeat{Interval: 0.1, Count: 2},
-		WeaponPercent: 150,
-	}}}
+	strike := planStrike(0.1)
+	strike.Repeat = &proto.PlanRepeat{Interval: 0.1, Count: 2}
+	plan := &proto.EncounterPlan{BossAbilities: []*proto.PlanBossAbility{strike}}
 	_, hits := runPlanHitsTaken(t, planTankRequest(plan))
 
-	isStrike := func(id ActionID) bool { return id.SpellID == planStrikeSpellID }
-	attacks := planHitsOf(hits, func(id ActionID) bool { return isBossMeleeSwing(id) || isStrike(id) })
-	if len(planHitsOf(attacks, isStrike)) != 3 {
-		t.Fatalf("expected 3 strikes, got %d", len(planHitsOf(attacks, isStrike)))
+	attacks := planHitsOf(hits, func(id ActionID) bool { return isBossMeleeSwing(id) || isPlanStrike(id) })
+	if len(planHitsOf(attacks, isPlanStrike)) != 3 {
+		t.Fatalf("expected 3 strikes, got %d", len(planHitsOf(attacks, isPlanStrike)))
 	}
 	for i := 1; i < len(attacks); i++ {
 		if gap := attacks[i].at - attacks[i-1].at; gap != planBossSwingSpeed {
@@ -249,29 +207,20 @@ func TestPlanStrikeReplacesOneSwingPerOccurrence(t *testing.T) {
 		if next+1 >= len(attacks) {
 			t.Fatalf("no two attacks after the occurrence at %s", planAt(occurrence))
 		}
-		if !isStrike(attacks[next].actionID) {
+		if !isPlanStrike(attacks[next].actionID) {
 			t.Errorf("the first swing after the occurrence at %s is %s, expected the strike", planAt(occurrence), attacks[next].actionID)
 		}
-		if isStrike(attacks[next+1].actionID) {
+		if isPlanStrike(attacks[next+1].actionID) {
 			t.Errorf("the second swing after the occurrence at %s is a strike too", planAt(occurrence))
 		}
 	}
 }
 
 func TestPlanThrashSwingsExtraOnlyInsideItsWindow(t *testing.T) {
-	startAt, endAt := planWindow(0.2, 0.4)
-	plan := &proto.EncounterPlan{BossAbilities: []*proto.PlanBossAbility{{
-		Kind:         proto.PlanBossAbility_Thrash,
-		Start:        startAt,
-		End:          endAt,
-		ProcChance:   100,
-		ExtraAttacks: 1,
-	}}}
+	plan := &proto.EncounterPlan{BossAbilities: []*proto.PlanBossAbility{planThrash(0.2, 0.4)}}
 	_, hits := runPlanHitsTaken(t, planTankRequest(plan))
 
-	extra := planHitsOf(hits, func(id ActionID) bool {
-		return id.OtherID == proto.OtherAction_OtherActionAttack && id.Tag == planBossAbilityTag
-	})
+	extra := planExtraAttacksOf(hits, 0)
 	if len(extra) == 0 {
 		t.Fatal("expected extra attacks inside the window, got none")
 	}
@@ -290,6 +239,12 @@ func planBossWindow(kind proto.PlanBossAbility_Kind, start, end float64) *proto.
 func planSwingTiming(start, end, multiplier float64) *proto.PlanBossAbility {
 	ability := planBossWindow(proto.PlanBossAbility_SwingTiming, start, end)
 	ability.SwingSpeedMultiplier = multiplier
+	return ability
+}
+
+func planStrike(start float64) *proto.PlanBossAbility {
+	ability := planBossWindow(proto.PlanBossAbility_Strike, start, 1)
+	ability.WeaponPercent = 150
 	return ability
 }
 
@@ -339,10 +294,10 @@ func TestPlanOverlappingPausesHoldTheSwing(t *testing.T) {
 
 // A downtime that clears debuffs leaves the window auras, and a boss back inside a pause swings once the pause ends.
 func TestPlanBossWindowsHoldThroughADowntime(t *testing.T) {
-	downtime := []*proto.PlanDowntime{{TargetIndex: 0, Start: &proto.PlanTime{At: 0.3}, End: &proto.PlanTime{At: 0.4}, ClearDebuffs: true}}
+	down := []*proto.PlanDowntime{downtime(0, 0.3, 0.4, true)}
 
 	t.Run("paused", func(t *testing.T) {
-		plan := &proto.EncounterPlan{Downtimes: downtime, BossAbilities: []*proto.PlanBossAbility{planSwingTiming(0.2, 0.6, 0)}}
+		plan := &proto.EncounterPlan{Downtimes: down, BossAbilities: []*proto.PlanBossAbility{planSwingTiming(0.2, 0.6, 0)}}
 		sim, hits := setupPlanHitsTaken(planTankRequest(plan), nil)
 		pause := sim.Encounter.plan.bossAbilities[0].aura
 
@@ -363,7 +318,7 @@ func TestPlanBossWindowsHoldThroughADowntime(t *testing.T) {
 	})
 
 	t.Run("thrash", func(t *testing.T) {
-		plan := &proto.EncounterPlan{Downtimes: downtime, BossAbilities: []*proto.PlanBossAbility{planThrash(0.2, 0.6)}}
+		plan := &proto.EncounterPlan{Downtimes: down, BossAbilities: []*proto.PlanBossAbility{planThrash(0.2, 0.6)}}
 		sim, hits := setupPlanHitsTaken(planTankRequest(plan), nil)
 		thrash := sim.Encounter.plan.bossAbilities[0].aura
 
@@ -372,9 +327,7 @@ func TestPlanBossWindowsHoldThroughADowntime(t *testing.T) {
 			t.Error("the downtime that clears debuffs took the thrash's aura off the boss")
 		}
 		runLifecycleUntil(sim, sim.Duration)
-		extra := planHitsOf(*hits, func(id ActionID) bool {
-			return id.OtherID == proto.OtherAction_OtherActionAttack && id.Tag == planBossAbilityTag
-		})
+		extra := planExtraAttacksOf(*hits, 0)
 		after := 0
 		for _, hit := range extra {
 			if hit.at > planAt(0.4) && hit.at < planAt(0.6) {
@@ -389,14 +342,9 @@ func TestPlanBossWindowsHoldThroughADowntime(t *testing.T) {
 
 // A strike armed and a window open at the fight's end are gone by the next iteration, which plays out as the first did.
 func TestPlanBossAbilitiesStartEachIterationClean(t *testing.T) {
-	strike := func(start float64) *proto.PlanBossAbility {
-		ability := planBossWindow(proto.PlanBossAbility_Strike, start, 1)
-		ability.WeaponPercent = 150
-		return ability
-	}
 	plan := &proto.EncounterPlan{BossAbilities: []*proto.PlanBossAbility{
-		strike(0.1),
-		strike(0.9999),
+		planStrike(0.1),
+		planStrike(0.9999),
 		planSwingTiming(0.9, 1, 2),
 	}}
 	ownReplacements := 0
@@ -409,14 +357,13 @@ func TestPlanBossAbilitiesStartEachIterationClean(t *testing.T) {
 	boss := sim.Encounter.AllTargets[0]
 	abilities := sim.Encounter.plan.bossAbilities
 	lateStrike, window := abilities[1], abilities[2]
-	isStrike := func(id ActionID) bool { return id.SpellID == planStrikeSpellID }
 
 	var strikes [2]int
 	for iteration := range 2 {
 		*hits = (*hits)[:0]
 		ownReplacements = 0
 		runLifecycleUntil(sim, sim.Duration)
-		strikes[iteration] = len(planHitsOf(*hits, isStrike))
+		strikes[iteration] = len(planHitsOf(*hits, isPlanStrike))
 		if !lateStrike.armed || !lateStrike.striker.installed {
 			t.Fatalf("iteration %d, test setup: expected the last strike armed at the fight's end", iteration+1)
 		}
@@ -457,7 +404,7 @@ func TestPlanBossAbilitiesStartEachIterationClean(t *testing.T) {
 func TestPlanBossAbilitiesAllocateNothingPerIteration(t *testing.T) {
 	allocsPerIteration := func(request func(*proto.EncounterPlan) *proto.RaidSimRequest, abilities []*proto.PlanBossAbility) float64 {
 		plan := &proto.EncounterPlan{
-			Downtimes:     []*proto.PlanDowntime{{TargetIndex: 0, Start: &proto.PlanTime{At: 0.95}, End: &proto.PlanTime{At: 0.97}}},
+			Downtimes:     []*proto.PlanDowntime{downtime(0, 0.95, 0.97, false)},
 			BossAbilities: abilities,
 		}
 		sim, _ := setupPlanSim(request(plan), nil)
@@ -468,8 +415,7 @@ func TestPlanBossAbilitiesAllocateNothingPerIteration(t *testing.T) {
 			sim.PrePull()
 		})
 	}
-	strike := planBossWindow(proto.PlanBossAbility_Strike, 0.1, 1)
-	strike.WeaponPercent = 150
+	strike := planStrike(0.1)
 	strike.Repeat = &proto.PlanRepeat{Interval: 0.05}
 	speed := planSwingTiming(0.3, 0.35, 2)
 	speed.Repeat = &proto.PlanRepeat{Interval: 0.2}
@@ -574,7 +520,7 @@ func planAreaHit(start float64) *proto.PlanBossAbility {
 }
 
 func planAreaHitsOf(hits []planHitTaken, index int) []planHitTaken {
-	tag := planBossAbilityTag + int32(index)
+	tag := PlanBossAbilityTag + int32(index)
 	return planHitsOf(hits, func(id ActionID) bool { return id.SpellID == planSpellHitSpellID && id.Tag == tag })
 }
 
@@ -621,7 +567,7 @@ func TestPlanAreaDamageLandsWhileTheBossIsDown(t *testing.T) {
 	areaHit := planAreaHit(0.2)
 	areaHit.Repeat = &proto.PlanRepeat{Interval: 0.1, Count: 2}
 	plan := &proto.EncounterPlan{
-		Downtimes:     []*proto.PlanDowntime{{TargetIndex: 0, Start: &proto.PlanTime{At: 0.05}, End: &proto.PlanTime{At: 0.5}}},
+		Downtimes:     []*proto.PlanDowntime{downtime(0, 0.05, 0.5, false)},
 		BossAbilities: []*proto.PlanBossAbility{planPulse(0.1, 0.15, 1), areaHit},
 	}
 	sim, hits := setupPlanHitsTaken(planTestRequest(1, plan), nil)
@@ -667,7 +613,7 @@ func TestPlanInstantAbilitiesRepeatPastTheirEnd(t *testing.T) {
 		}
 		expectPlanHitTimes(t, fmt.Sprintf("count %d, spell hit", c.count), planAreaHitsOf(hits, 0), want)
 		expectPlanHitTimes(t, fmt.Sprintf("count %d, area hit", c.count), planAreaHitsOf(hits, 1), want)
-		if strikes := planHitsOf(hits, func(id ActionID) bool { return id.SpellID == planStrikeSpellID }); len(strikes) != c.want {
+		if strikes := planHitsOf(hits, isPlanStrike); len(strikes) != c.want {
 			t.Errorf("count %d: expected %d strikes, got %d", c.count, c.want, len(strikes))
 		}
 	}
@@ -676,7 +622,7 @@ func TestPlanInstantAbilitiesRepeatPastTheirEnd(t *testing.T) {
 // A warrior with no target to swing at gains rage from a tick, which counts in the damage taken metrics.
 func TestPlanPulseTickGrantsRageAndCountsAsDamageTaken(t *testing.T) {
 	request := planTestRequest(1, &proto.EncounterPlan{
-		Downtimes:     []*proto.PlanDowntime{{TargetIndex: 0, Start: &proto.PlanTime{At: 0.05}, End: &proto.PlanTime{At: 0.5}}},
+		Downtimes:     []*proto.PlanDowntime{downtime(0, 0.05, 0.5, false)},
 		BossAbilities: []*proto.PlanBossAbility{planPulse(0.1, 0.2, 2)},
 	})
 	request.Raid.Parties[0].Players[0].Spec = &proto.Player_DpsWarrior{}
@@ -757,11 +703,8 @@ func TestPlanAvoidableAreaDamageSkipsAWalkingPlayerOnly(t *testing.T) {
 		Moves:         []*proto.PlanMove{{At: &proto.PlanTime{At: 0.1}, Yards: 7, Seconds: 3, Repeat: &proto.PlanRepeat{Interval: 0.1, Count: 1}}},
 		BossAbilities: []*proto.PlanBossAbility{avoidable, planPulse(0.15, 0.3, 1), avoidableHit},
 	}
-	request := planTestRequest(1, plan)
-	request.Raid.Parties[0].Players[0].Class = proto.Class_ClassShaman
-	request.Raid.Parties[0].Players[0].Spec = &proto.Player_RestorationShaman{}
 	var playerHits, petHits []planHitTaken
-	sim, char := setupPlanAgentSim(request, func(char *Character) {
+	sim, char := setupPlanAgentSim(planPetRequest(plan), func(char *Character) {
 		recordPlanHitsTaken(&char.Unit, &playerHits)
 		recordPlanHitsTaken(&char.Pets[0].Unit, &petHits)
 	})
@@ -1008,9 +951,9 @@ func TestPlanBossAreaDamageNeedsItsTargetUp(t *testing.T) {
 	boss.Repeat = repeat
 	plan := &proto.EncounterPlan{
 		Downtimes: []*proto.PlanDowntime{
-			{TargetIndex: 0, Start: &proto.PlanTime{At: 0.05}, End: &proto.PlanTime{At: 0.5}},
-			{TargetIndex: 0, Start: &proto.PlanTime{At: 0.705}, End: &proto.PlanTime{At: 0.71}},
-			{TargetIndex: 0, Start: &proto.PlanTime{At: 0.805}, End: &proto.PlanTime{At: 0.81}},
+			downtime(0, 0.05, 0.5, false),
+			downtime(0, 0.705, 0.71, false),
+			downtime(0, 0.805, 0.81, false),
 		},
 		BossAbilities: []*proto.PlanBossAbility{
 			environment,

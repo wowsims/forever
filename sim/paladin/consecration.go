@@ -81,7 +81,7 @@ func (paladin *Paladin) registerConsecration(n int32, rank *spelldata.Spell) {
 			targets := dot.Spell.ReachedTargets(sim)
 			markTargets(sim, targets, dot.RemainingDuration(sim))
 			coefficient := dot.BonusCoefficient
-			dot.Spell.CapAreaDamage(core.AOECapMultiplierOf(len(targets)))
+			dot.Spell.CapAreaDamage(len(targets))
 			for _, target := range targets {
 				damage := tick.Average()
 				if paladin.consecrationMarks.Get(target).IsActive() {

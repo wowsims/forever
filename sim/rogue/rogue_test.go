@@ -1419,7 +1419,7 @@ func TestMutilateNeedsATargetInReach(t *testing.T) {
 		Rotation:           &proto.APLRotation{},
 		DistanceFromTarget: 5,
 	}
-	far := core.NewDefaultTarget()
+	far := core.FreshDefaultTargetConfig()
 	far.StandsAt = 20
 	sim := core.NewSim(&proto.RaidSimRequest{
 		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),

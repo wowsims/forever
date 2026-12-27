@@ -102,24 +102,23 @@ func newPetSimWearing(talents string, petType proto.HunterOptions_PetType, debuf
 			equipment.Items[i] = &proto.ItemSpec{Id: worn[proto.ItemSlot(i)]}
 		}
 	}
-	player := &proto.Player{
-		Name:          "Pet",
-		Race:          proto.Race_RaceOrc,
-		Class:         proto.Class_ClassHunter,
-		Equipment:     equipment,
-		TalentsString: talents,
-		Spec: &proto.Player_Hunter{Hunter: &proto.Hunter{Options: &proto.Hunter_Options{
-			ClassOptions: &proto.HunterOptions{PetType: petType, PetUptime: 1},
-		}}},
-		Rotation: &proto.APLRotation{},
-	}
+	sim, hunter, targets := newHunterSim(&proto.Player{Equipment: equipment, TalentsString: talents}, petType, debuffs, core.MakeSingleTargetEncounter(0))
+	return sim, hunter.Pet, targets[0]
+}
+
+// A reset sim of the player as an orc hunter with no rotation and, unless PetNone, a pet of the family, up for the whole fight.
+func newHunterSim(player *proto.Player, petType proto.HunterOptions_PetType, debuffs *proto.Debuffs, encounter *proto.Encounter) (*core.Simulation, *Hunter, []*core.Unit) {
+	player.Name, player.Race, player.Class, player.Rotation = "Hunter", proto.Race_RaceOrc, proto.Class_ClassHunter, &proto.APLRotation{}
+	player.Spec = &proto.Player_Hunter{Hunter: &proto.Hunter{Options: &proto.Hunter_Options{
+		ClassOptions: &proto.HunterOptions{PetType: petType, PetUptime: 1},
+	}}}
 	sim := core.NewSim(&proto.RaidSimRequest{
 		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, debuffs),
-		Encounter:  core.MakeSingleTargetEncounter(0),
+		Encounter:  encounter,
 		SimOptions: &proto.SimOptions{RandomSeed: 1},
 	}, simsignals.CreateSignals())
 	sim.Reset()
-	return sim, sim.Raid.Parties[0].Players[0].(*Hunter).Pet, sim.Encounter.AllTargetUnits[0]
+	return sim, sim.Raid.Parties[0].Players[0].(*Hunter), sim.Encounter.AllTargetUnits
 }
 
 // The generated family table and the options enum name the same families.

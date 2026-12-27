@@ -28,7 +28,7 @@ func (paladin *Paladin) registerHolyWrath(_ int32, rank *spelldata.Spell) {
 			}
 		}
 		// The AoE cap counts the Undead and Demons alone (R-0058).
-		spell.CapAreaDamage(core.AOECapMultiplierOf(reached))
+		spell.CapAreaDamage(reached)
 		results := []*core.SpellResult{}
 		for _, aoeTarget := range inArea {
 			if targets.Matches(aoeTarget) {

@@ -110,9 +110,27 @@ func (spell *Spell) reaches(sim *Simulation, centre Spot, enemy *Unit) bool {
 		return true
 	}
 	if spell.rolledDefenseType() == DefenseTypeMelee && (spell.Area.Radius == 0 || spell.Area.Centre == HitAroundTarget) {
-		return enemy.InMeleeReach(sim, spell.Unit)
+		return spell.Unit.reachesInMelee(enemy)
 	}
-	return spell.Area.Radius == 0 || spell.yardsFrom(centre, enemy) <= spell.areaRadius()+hitAreaTolerance
+	return spell.Area.Radius == 0 || enemy.IsNear(spell.areaSpot(centre), spell.areaRadius())
+}
+
+// Whether a melee hit of the unit's reaches the enemy now. Until the encounter spreads the enemies it leaves out the unit's
+// distance, which the range checks of its swings and casts read.
+func (unit *Unit) reachesInMelee(enemy *Unit) bool {
+	return !unit.Env.Encounter.spread || unit.DistanceTo(enemy) <= MaxMeleeRange
+}
+
+// The first enabled target after the one struck, in index order, that a melee hit of the unit's reaches, or nil when no
+// other is.
+func (unit *Unit) NextTargetInMeleeReach(struck *Unit) *Unit {
+	count := unit.Env.TotalTargetCount()
+	for step := int32(1); step < count; step++ {
+		if next := unit.Env.GetTargetByIndex((struck.Index + step) % count); next.IsEnabled() && unit.reachesInMelee(&next.Unit) {
+			return &next.Unit
+		}
+	}
+	return nil
 }
 
 func (spell *Spell) yardsFrom(centre Spot, enemy *Unit) float64 {

@@ -243,7 +243,7 @@ const (
 	SpellFlagStrikesWithShield                              // Its hits strike with the shield while the off hand holds one, as a Shieldsworn Holy Strike's do: Windfury Totem never rolls on them (EV-0008), while the main hand's weapon procs still do (EV-0155).
 	SpellFlagTicksAreCasts                                  // Its ticks are the hits of a spell its aura casts each period, so they reach a listener as casts do (EV-0226). spelldata.SpellConfig sets it from the spell.
 	SpellFlagChannelPushback                                // Damage taken while channeling cuts the channel short: SpellInterrupts.ChannelInterruptFlags 0x4000.
-	SpellFlagAreaCastLanding                                // The landing an area channel's cast makes on each enemy as the channel starts (spelldata.RegisterAreaCastLanding).
+	SpellFlagAreaCastLanding                                // The landing an area channel's cast makes on each enemy as the channel starts (spelldata.AreaChannelConfig).
 
 	// Used to let agents categorize their spells.
 	SpellFlagAgentReserved1

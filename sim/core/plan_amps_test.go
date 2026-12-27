@@ -215,7 +215,7 @@ func TestPlanTargetAmpKeepsTheOpenWindowsAcrossADeath(t *testing.T) {
 func TestPlanTargetAmpReturnsAfterADowntimeThatClearsDebuffs(t *testing.T) {
 	amp := planAmpWindow(proto.DamageAmpType_DamageAmpTypeTargetDebuff, 10, 0.2, 0.9)
 	plan := &proto.EncounterPlan{
-		Downtimes:  []*proto.PlanDowntime{{TargetIndex: 0, Start: &proto.PlanTime{At: 0.3}, End: &proto.PlanTime{At: 0.5}, ClearDebuffs: true}},
+		Downtimes:  []*proto.PlanDowntime{downtime(0, 0.3, 0.5, true)},
 		DamageAmps: []*proto.PlanDamageAmp{amp},
 	}
 	sim, _ := setupPlanSim(planTestRequest(1, plan), nil)

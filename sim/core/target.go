@@ -73,28 +73,17 @@ func NewEncounter(options *proto.Encounter) Encounter {
 		targetConfigs:        make([]*proto.Target, 0, totalTargetCount),
 	}
 
-	for targetIndex, targetOptions := range options.Targets {
-		target := NewTarget(targetOptions, int32(targetIndex))
-		encounter.AllTargets = append(encounter.AllTargets, target)
-		encounter.AllTargetUnits = append(encounter.AllTargetUnits, &target.Unit)
-		encounter.targetConfigs = append(encounter.targetConfigs, targetOptions)
-
-		if target.IsEnabled() {
-			encounter.ActiveTargets = append(encounter.ActiveTargets, target)
-			encounter.ActiveTargetUnits = append(encounter.ActiveTargetUnits, &target.Unit)
-		}
+	for _, targetOptions := range options.Targets {
+		encounter.addTarget(targetOptions)
 	}
 
 	if len(encounter.AllTargets) == 0 {
 		// Add a dummy target. The only case where targets aren't specified is when
 		// computing character stats, and targets won't matter there.
-		target := NewTarget(&proto.Target{}, 0)
-		encounter.AllTargets = append(encounter.AllTargets, target)
-		encounter.ActiveTargets = append(encounter.ActiveTargets, target)
-		encounter.AllTargetUnits = append(encounter.AllTargetUnits, &target.Unit)
-		encounter.ActiveTargetUnits = append(encounter.ActiveTargetUnits, &target.Unit)
-		encounter.targetConfigs = append(encounter.targetConfigs, nil)
+		encounter.addTarget(&proto.Target{})
+		encounter.targetConfigs[0] = nil
 	}
+	encounter.resetActiveTargetOrder()
 
 	encounter.plan = newEncounterPlan(&encounter, options.Plan)
 	encounter.AllTargets[0].standsAt = 0 // The boss, whose distance is the player's own.
@@ -104,16 +93,21 @@ func NewEncounter(options *proto.Encounter) Encounter {
 	return encounter
 }
 
+func (encounter *Encounter) addTarget(config *proto.Target) *Target {
+	target := NewTarget(config, int32(len(encounter.AllTargets)))
+	encounter.AllTargets = append(encounter.AllTargets, target)
+	encounter.AllTargetUnits = append(encounter.AllTargetUnits, &target.Unit)
+	encounter.targetConfigs = append(encounter.targetConfigs, config)
+	return target
+}
+
 // n disabled targets built from template, appended to the encounter. Only NewEncounter may call it: the
 // construct phase lists the encounter's units and points the raid at them right after.
 func (encounter *Encounter) allocatePoolTargets(template *proto.Target, n int) []*Target {
 	pool := make([]*Target, 0, n)
 	for range n {
-		target := NewTarget(template, int32(len(encounter.AllTargets)))
+		target := encounter.addTarget(template)
 		target.enabled = false
-		encounter.AllTargets = append(encounter.AllTargets, target)
-		encounter.AllTargetUnits = append(encounter.AllTargetUnits, &target.Unit)
-		encounter.targetConfigs = append(encounter.targetConfigs, template)
 		pool = append(pool, target)
 	}
 	return pool
@@ -283,15 +277,6 @@ func (encounter *Encounter) resetActiveTargetOrder() {
 			encounter.ActiveTargetUnits = append(encounter.ActiveTargetUnits, &target.Unit)
 		}
 	}
-}
-
-// The share of its damage an area with no MaxTargets deals each of the targets it reaches: all of it
-// up to 20 targets, 20 / targets past them (R-0061). With no target the division gives +Inf, which
-// the min keeps at 1.
-// TODO: In-game testing required: whether a target the area misses counts among the targets. The
-// logs hold no miss past 20 targets (EV-0236).
-func AOECapMultiplierOf(targets int) float64 {
-	return min(20/float64(targets), 1)
 }
 
 func (encounter *Encounter) addActiveTarget(target *Target) {

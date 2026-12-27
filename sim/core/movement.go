@@ -194,9 +194,7 @@ func (unit *Unit) initMovement() {
 		},
 		OnExpire: func(aura *Aura, sim *Simulation) {
 			unit.Moving = false
-			if i := slices.Index(sim.movingUnits, unit); i != -1 {
-				sim.movingUnits = slices.Delete(sim.movingUnits, i, i+1)
-			}
+			sim.dropWalker(unit)
 			unit.movementAction = nil
 			unit.AutoAttacks.resumeHeldRangedSwing(sim)
 		},
@@ -334,6 +332,12 @@ func (sim *Simulation) stepWalks() {
 	}
 }
 
+func (sim *Simulation) dropWalker(unit *Unit) {
+	if i := slices.Index(sim.movingUnits, unit); i != -1 {
+		sim.movingUnits = slices.Delete(sim.movingUnits, i, i+1)
+	}
+}
+
 func (unit *Unit) updateMoveStacks(sim *Simulation) {
 	yards := max(int32(unit.DistanceTo(unit.CurrentTarget)), 1) // never set to 0 yards as we deactivate the aura
 	if yards != unit.moveAura.GetStacks() {
@@ -347,6 +351,11 @@ func (unit *Unit) WalkEndsAt() time.Duration {
 		return 0
 	}
 	return unit.movementAction.NextActionAt
+}
+
+// Whether the unit is in a hardcast it cannot walk during.
+func (unit *Unit) rootedByHardcast(sim *Simulation) bool {
+	return unit.Hardcast.Expires > sim.CurrentTime && !unit.Hardcast.CanMove
 }
 
 // Whether the unit runs a channel that starting to walk ends.

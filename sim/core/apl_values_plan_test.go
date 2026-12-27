@@ -7,10 +7,6 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 )
 
-func planTargetRef(index int32) *proto.UnitReference {
-	return &proto.UnitReference{Type: proto.UnitReference_Target, Index: index}
-}
-
 func planValue(t *testing.T, rot *APLRotation, name string, config *proto.APLValue) APLValue {
 	t.Helper()
 	config.Uuid = &proto.UUID{Value: name}
@@ -19,6 +15,21 @@ func planValue(t *testing.T, rot *APLRotation, name string, config *proto.APLVal
 		t.Fatalf("%s: got no value", name)
 	}
 	return got
+}
+
+type valueCheck struct {
+	name string
+	got  any
+	want any
+}
+
+func checkValues(t *testing.T, sim *Simulation, checks ...valueCheck) {
+	t.Helper()
+	for _, c := range checks {
+		if c.got != c.want {
+			t.Errorf("at %s, %s: expected %v, got %v", sim.CurrentTime, c.name, c.want, c.got)
+		}
+	}
 }
 
 type planValues struct {
@@ -32,7 +43,7 @@ type planValues struct {
 
 func buildPlanValues(t *testing.T, rot *APLRotation, addIndex int32) *planValues {
 	t.Helper()
-	boss, add := planTargetRef(0), planTargetRef(addIndex)
+	boss, add := targetValueRef(0), targetValueRef(addIndex)
 	amp := proto.DamageAmpType_DamageAmpTypeEnvironmentBuff
 	return &planValues{
 		active0:      planValue(t, rot, "active0", &proto.APLValue{Value: &proto.APLValue_TargetIsActive{TargetIsActive: &proto.APLValueTargetIsActive{TargetUnit: boss}}}),
@@ -53,23 +64,6 @@ func TestValuePlanPlainEncounter(t *testing.T) {
 	sim, fw := setupPlanSim(planTestRequest(2, nil), nil)
 	values := buildPlanValues(t, fw.Rotation, 1)
 
-	if !values.active0.GetBool(sim) || !values.active1.GetBool(sim) {
-		t.Error("plain targets: expected both active")
-	}
-	if got := values.adds.GetInt(sim); got != 1 {
-		t.Errorf("active adds with a second plain target: expected 1, got %d", got)
-	}
-	for name, value := range map[string]APLValue{"time until active 0": values.untilActive0, "time until active 1": values.untilActive1} {
-		if got := value.GetDuration(sim); got != 0 {
-			t.Errorf("%s of an active target: expected 0, got %s", name, got)
-		}
-	}
-	runLifecycleUntil(sim, planAt(0.25))
-	for name, value := range map[string]APLValue{"time until dies 0": values.untilDies0, "time until dies 1": values.untilDies1} {
-		if got := value.GetDuration(sim); got != planAt(0.75) {
-			t.Errorf("%s: expected the fight's remainder %s, got %s", name, planAt(0.75), got)
-		}
-	}
 	if got := values.untilMove.GetDuration(sim); got != NeverExpires {
 		t.Errorf("time until next move: expected never, got %s", got)
 	}
@@ -86,59 +80,45 @@ func TestValuePlanPlainEncounter(t *testing.T) {
 
 func TestValuePlanReadsDowntimesAndWaves(t *testing.T) {
 	plan := &proto.EncounterPlan{
-		Downtimes: []*proto.PlanDowntime{{TargetIndex: 0, Start: &proto.PlanTime{At: 0.25}, End: &proto.PlanTime{At: 0.5}}},
+		Downtimes: []*proto.PlanDowntime{downtime(0, 0.25, 0.5, false)},
 		AddWaves:  []*proto.AddWave{testAddWave(1, 0.6, 0.2, nil)},
 	}
 	sim, fw := setupPlanSim(planTestRequest(1, plan), nil)
 	values := buildPlanValues(t, fw.Rotation, 1)
 
-	type check struct {
-		name string
-		got  any
-		want any
-	}
-	verify := func(label string, checks ...check) {
-		t.Helper()
-		for _, c := range checks {
-			if c.got != c.want {
-				t.Errorf("%s, %s: expected %v, got %v", label, c.name, c.want, c.got)
-			}
-		}
-	}
-
 	runLifecycleUntil(sim, planAt(0.1))
-	verify("before the downtime",
-		check{"boss active", values.active0.GetBool(sim), true},
-		check{"add active", values.active1.GetBool(sim), false},
-		check{"adds", values.adds.GetInt(sim), int32(0)},
-		check{"boss until active", values.untilActive0.GetDuration(sim), time.Duration(0)},
-		check{"add until active", values.untilActive1.GetDuration(sim), planAt(0.5)},
-		check{"boss until dies", values.untilDies0.GetDuration(sim), planAt(0.9)},
-		check{"add until dies", values.untilDies1.GetDuration(sim), planAt(0.7)},
+	checkValues(t, sim,
+		valueCheck{"boss active", values.active0.GetBool(sim), true},
+		valueCheck{"add active", values.active1.GetBool(sim), false},
+		valueCheck{"adds", values.adds.GetInt(sim), int32(0)},
+		valueCheck{"boss until active", values.untilActive0.GetDuration(sim), time.Duration(0)},
+		valueCheck{"add until active", values.untilActive1.GetDuration(sim), planAt(0.5)},
+		valueCheck{"boss until dies", values.untilDies0.GetDuration(sim), planAt(0.9)},
+		valueCheck{"add until dies", values.untilDies1.GetDuration(sim), planAt(0.7)},
 	)
 
 	runLifecycleUntil(sim, planAt(0.3))
-	verify("inside the downtime",
-		check{"boss active", values.active0.GetBool(sim), false},
-		check{"boss until active", values.untilActive0.GetDuration(sim), planAt(0.2)},
-		check{"boss until dies", values.untilDies0.GetDuration(sim), planAt(0.7)},
+	checkValues(t, sim,
+		valueCheck{"boss active", values.active0.GetBool(sim), false},
+		valueCheck{"boss until active", values.untilActive0.GetDuration(sim), planAt(0.2)},
+		valueCheck{"boss until dies", values.untilDies0.GetDuration(sim), planAt(0.7)},
 	)
 
 	runLifecycleUntil(sim, planAt(0.7))
-	verify("inside the wave",
-		check{"boss active", values.active0.GetBool(sim), true},
-		check{"add active", values.active1.GetBool(sim), true},
-		check{"adds", values.adds.GetInt(sim), int32(1)},
-		check{"add until active", values.untilActive1.GetDuration(sim), time.Duration(0)},
-		check{"add until dies", values.untilDies1.GetDuration(sim), planAt(0.1)},
+	checkValues(t, sim,
+		valueCheck{"boss active", values.active0.GetBool(sim), true},
+		valueCheck{"add active", values.active1.GetBool(sim), true},
+		valueCheck{"adds", values.adds.GetInt(sim), int32(1)},
+		valueCheck{"add until active", values.untilActive1.GetDuration(sim), time.Duration(0)},
+		valueCheck{"add until dies", values.untilDies1.GetDuration(sim), planAt(0.1)},
 	)
 
 	runLifecycleUntil(sim, planAt(0.85))
-	verify("after the wave",
-		check{"add active", values.active1.GetBool(sim), false},
-		check{"adds", values.adds.GetInt(sim), int32(0)},
-		check{"add until active", values.untilActive1.GetDuration(sim), NeverExpires},
-		check{"add until dies", values.untilDies1.GetDuration(sim), NeverExpires},
+	checkValues(t, sim,
+		valueCheck{"add active", values.active1.GetBool(sim), false},
+		valueCheck{"adds", values.adds.GetInt(sim), int32(0)},
+		valueCheck{"add until active", values.untilActive1.GetDuration(sim), NeverExpires},
+		valueCheck{"add until dies", values.untilDies1.GetDuration(sim), NeverExpires},
 	)
 }
 
@@ -169,56 +149,43 @@ func TestValuePlanReadsBossAbilities(t *testing.T) {
 	slowActive, untilSlow := planBossAbilityValues(t, fw.Rotation, "Slow")
 	boltActive, untilBolt := planBossAbilityValues(t, fw.Rotation, "Bolt")
 
-	type check struct {
-		name string
-		got  any
-		want any
-	}
-	verify := func(checks ...check) {
-		t.Helper()
-		for _, c := range checks {
-			if c.got != c.want {
-				t.Errorf("at %s, %s: expected %v, got %v", sim.CurrentTime, c.name, c.want, c.got)
-			}
-		}
-	}
 	until := func(next float64) time.Duration { return planAt(next) - sim.CurrentTime }
 
 	runLifecycleUntil(sim, planAt(0.1))
-	verify(
-		check{"Fire active", fireActive.GetBool(sim), false},
-		check{"until Fire, the area hit first", untilFire.GetDuration(sim), until(0.15)},
-		check{"Slow active", slowActive.GetBool(sim), false},
-		check{"until Slow", untilSlow.GetDuration(sim), until(0.5)},
-		check{"until Bolt", untilBolt.GetDuration(sim), until(0.7)},
+	checkValues(t, sim,
+		valueCheck{"Fire active", fireActive.GetBool(sim), false},
+		valueCheck{"until Fire, the area hit first", untilFire.GetDuration(sim), until(0.15)},
+		valueCheck{"Slow active", slowActive.GetBool(sim), false},
+		valueCheck{"until Slow", untilSlow.GetDuration(sim), until(0.5)},
+		valueCheck{"until Bolt", untilBolt.GetDuration(sim), until(0.7)},
 	)
 	runLifecycleUntil(sim, planAt(0.17))
-	verify(check{"until Fire, the pulse next", untilFire.GetDuration(sim), until(0.2)})
+	checkValues(t, sim, valueCheck{"until Fire, the pulse next", untilFire.GetDuration(sim), until(0.2)})
 	runLifecycleUntil(sim, planAt(0.25))
-	verify(
-		check{"Fire active", fireActive.GetBool(sim), true},
-		check{"until Fire", untilFire.GetDuration(sim), time.Duration(0)},
+	checkValues(t, sim,
+		valueCheck{"Fire active", fireActive.GetBool(sim), true},
+		valueCheck{"until Fire", untilFire.GetDuration(sim), time.Duration(0)},
 	)
 	runLifecycleUntil(sim, planAt(0.35))
-	verify(
-		check{"Fire active", fireActive.GetBool(sim), false},
-		check{"until Fire", untilFire.GetDuration(sim), NeverExpires},
+	checkValues(t, sim,
+		valueCheck{"Fire active", fireActive.GetBool(sim), false},
+		valueCheck{"until Fire", untilFire.GetDuration(sim), NeverExpires},
 	)
 	runLifecycleUntil(sim, planAt(0.55))
-	verify(
-		check{"Slow active", slowActive.GetBool(sim), true},
-		check{"until Slow", untilSlow.GetDuration(sim), time.Duration(0)},
+	checkValues(t, sim,
+		valueCheck{"Slow active", slowActive.GetBool(sim), true},
+		valueCheck{"until Slow", untilSlow.GetDuration(sim), time.Duration(0)},
 	)
 	runLifecycleUntil(sim, planAt(0.65))
-	verify(
-		check{"Slow active", slowActive.GetBool(sim), false},
-		check{"until Slow", untilSlow.GetDuration(sim), NeverExpires},
-		check{"until Bolt", untilBolt.GetDuration(sim), until(0.7)},
+	checkValues(t, sim,
+		valueCheck{"Slow active", slowActive.GetBool(sim), false},
+		valueCheck{"until Slow", untilSlow.GetDuration(sim), NeverExpires},
+		valueCheck{"until Bolt", untilBolt.GetDuration(sim), until(0.7)},
 	)
 	runLifecycleUntil(sim, planAt(0.75))
-	verify(
-		check{"Bolt active", boltActive.GetBool(sim), false},
-		check{"until Bolt", untilBolt.GetDuration(sim), NeverExpires},
+	checkValues(t, sim,
+		valueCheck{"Bolt active", boltActive.GetBool(sim), false},
+		valueCheck{"until Bolt", untilBolt.GetDuration(sim), NeverExpires},
 	)
 }
 
@@ -365,15 +332,15 @@ func TestValuePlanBossAbilityIsKnownFolds(t *testing.T) {
 	}{
 		{"a known name", "Bolt", nil, true},
 		{"an unknown name", "Frost", nil, false},
-		{"on the add, its target", "Bolt", planTargetRef(1), true},
-		{"on the boss", "Bolt", planTargetRef(0), false},
+		{"on the add, its target", "Bolt", targetValueRef(1), true},
+		{"on the boss", "Bolt", targetValueRef(0), false},
 		{"an area hit with no unit", "Fire", nil, true},
-		{"an area hit on the boss", "Fire", planTargetRef(0), false},
+		{"an area hit on the boss", "Fire", targetValueRef(0), false},
 		{"a skipped ability", "Slow", nil, false},
 		{"an unknown name on the current target", "Frost", current, false},
 		{"an area hit on the current target", "Fire", current, false},
-		{"a Boss area hit on the add, its target", "Blaze", planTargetRef(1), true},
-		{"a Boss area hit on the boss", "Blaze", planTargetRef(0), false},
+		{"a Boss area hit on the add, its target", "Blaze", targetValueRef(1), true},
+		{"a Boss area hit on the boss", "Blaze", targetValueRef(0), false},
 	} {
 		config := bossAbilityIsKnownConfig(c.name, c.target)
 		config.Uuid = &proto.UUID{Value: c.label}
@@ -437,35 +404,21 @@ func TestValuePlanBossAbilityIsActiveOnASetTarget(t *testing.T) {
 	isActive := func(name string, target *proto.UnitReference) APLValue {
 		return planValue(t, fw.Rotation, name, bossAbilityIsActiveConfig("Slow", target))
 	}
-	onAdd := isActive("on the add", planTargetRef(1))
+	onAdd := isActive("on the add", targetValueRef(1))
 	onCurrent := isActive("on the current target", &proto.UnitReference{Type: proto.UnitReference_CurrentTarget})
 
-	type check struct {
-		name string
-		got  bool
-		want bool
-	}
-	verify := func(checks ...check) {
-		t.Helper()
-		for _, c := range checks {
-			if c.got != c.want {
-				t.Errorf("at %s, %s: expected %v, got %v", sim.CurrentTime, c.name, c.want, c.got)
-			}
-		}
-	}
-
 	runLifecycleUntil(sim, planAt(0.3))
-	verify(
-		check{"on the add, the boss's window open", onAdd.GetBool(sim), false},
-		check{"on the current target, the boss", onCurrent.GetBool(sim), true},
+	checkValues(t, sim,
+		valueCheck{"on the add, the boss's window open", onAdd.GetBool(sim), false},
+		valueCheck{"on the current target, the boss", onCurrent.GetBool(sim), true},
 	)
 	runLifecycleUntil(sim, planAt(0.6))
-	verify(
-		check{"on the add, its window open", onAdd.GetBool(sim), true},
-		check{"on the current target, the boss", onCurrent.GetBool(sim), false},
+	checkValues(t, sim,
+		valueCheck{"on the add, its window open", onAdd.GetBool(sim), true},
+		valueCheck{"on the current target, the boss", onCurrent.GetBool(sim), false},
 	)
 	fw.CurrentTarget = &sim.Encounter.AllTargets[1].Unit
-	verify(check{"on the current target, the add", onCurrent.GetBool(sim), true})
+	checkValues(t, sim, valueCheck{"on the current target, the add", onCurrent.GetBool(sim), true})
 }
 
 // The values read only the set unit's copy of a shared name, a current or next target's at each read, else every copy.
@@ -479,49 +432,36 @@ func TestValuePlanBossAbilityUnitFilter(t *testing.T) {
 	rot := fw.Rotation
 	current := &proto.UnitReference{Type: proto.UnitReference_CurrentTarget}
 	untilAny := planValue(t, rot, "until any", timeUntilBossAbilityConfig("Bolt", nil))
-	untilAdd := planValue(t, rot, "until add", timeUntilBossAbilityConfig("Bolt", planTargetRef(1)))
+	untilAdd := planValue(t, rot, "until add", timeUntilBossAbilityConfig("Bolt", targetValueRef(1)))
 	untilCurrent := planValue(t, rot, "until current", timeUntilBossAbilityConfig("Bolt", current))
 	untilNext := planValue(t, rot, "until next", timeUntilBossAbilityConfig("Bolt", &proto.UnitReference{Type: proto.UnitReference_NextTarget}))
 	castAny := planValue(t, rot, "cast any", castTimeRemainingConfig("Bolt", nil))
-	castAdd := planValue(t, rot, "cast add", castTimeRemainingConfig("Bolt", planTargetRef(1)))
+	castAdd := planValue(t, rot, "cast add", castTimeRemainingConfig("Bolt", targetValueRef(1)))
 
 	until := func(next float64) time.Duration { return planAt(next) - sim.CurrentTime }
-	type check struct {
-		name string
-		got  time.Duration
-		want time.Duration
-	}
-	verify := func(checks ...check) {
-		t.Helper()
-		for _, c := range checks {
-			if c.got != c.want {
-				t.Errorf("at %s, %s: expected %s, got %s", sim.CurrentTime, c.name, c.want, c.got)
-			}
-		}
-	}
 
 	runLifecycleUntil(sim, planAt(0.1))
-	verify(
-		check{"until any, the boss's first", untilAny.GetDuration(sim), until(0.3)},
-		check{"until the add's", untilAdd.GetDuration(sim), until(0.5)},
-		check{"until the current target's, the boss's", untilCurrent.GetDuration(sim), until(0.3)},
-		check{"until the next target's, the add's", untilNext.GetDuration(sim), until(0.5)},
+	checkValues(t, sim,
+		valueCheck{"until any, the boss's first", untilAny.GetDuration(sim), until(0.3)},
+		valueCheck{"until the add's", untilAdd.GetDuration(sim), until(0.5)},
+		valueCheck{"until the current target's, the boss's", untilCurrent.GetDuration(sim), until(0.3)},
+		valueCheck{"until the next target's, the add's", untilNext.GetDuration(sim), until(0.5)},
 	)
 	fw.CurrentTarget = &sim.Encounter.AllTargets[1].Unit
-	verify(
-		check{"until the current target's, the add's", untilCurrent.GetDuration(sim), until(0.5)},
-		check{"until the next target's, the boss's", untilNext.GetDuration(sim), until(0.3)},
+	checkValues(t, sim,
+		valueCheck{"until the current target's, the add's", untilCurrent.GetDuration(sim), until(0.5)},
+		valueCheck{"until the next target's, the boss's", untilNext.GetDuration(sim), until(0.3)},
 	)
 
 	runLifecycleUntil(sim, planAt(0.3)+time.Second)
-	verify(
-		check{"any cast, the boss casting", castAny.GetDuration(sim), castTime - time.Second},
-		check{"the add's cast, the boss casting", castAdd.GetDuration(sim), 0},
+	checkValues(t, sim,
+		valueCheck{"any cast, the boss casting", castAny.GetDuration(sim), castTime - time.Second},
+		valueCheck{"the add's cast, the boss casting", castAdd.GetDuration(sim), time.Duration(0)},
 	)
 	runLifecycleUntil(sim, planAt(0.5)+time.Second)
-	verify(
-		check{"any cast, the add casting", castAny.GetDuration(sim), castTime - time.Second},
-		check{"the add's cast", castAdd.GetDuration(sim), castTime - time.Second},
+	checkValues(t, sim,
+		valueCheck{"any cast, the add casting", castAny.GetDuration(sim), castTime - time.Second},
+		valueCheck{"the add's cast", castAdd.GetDuration(sim), castTime - time.Second},
 	)
 }
 

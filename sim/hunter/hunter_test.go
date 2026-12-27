@@ -938,6 +938,14 @@ func TestMultiShotTakesEachTargetsOwnVersusRangedAttackPower(t *testing.T) {
 	}
 }
 
+// A boss and one add that comes in with the wave.
+func encounterWithAdd(wave *proto.AddWave) *proto.Encounter {
+	wave.Adds = []*proto.Target{{Name: "add", Level: 63}}
+	encounter := core.MakeSingleTargetEncounter(0)
+	encounter.Plan = &proto.EncounterPlan{AddWaves: []*proto.AddWave{wave}}
+	return encounter
+}
+
 // The hunter stands in melee of the boss and switches to a far add after each main-hand swing, and back once the next one
 // is ready.
 func TestHunterShootsAFarAddBetweenSwingsAtTheBoss(t *testing.T) {
@@ -953,10 +961,7 @@ func TestHunterShootsAFarAddBetweenSwingsAtTheBoss(t *testing.T) {
 			}}},
 		}}
 	}
-	encounter := core.MakeSingleTargetEncounter(0)
-	encounter.Plan = &proto.EncounterPlan{AddWaves: []*proto.AddWave{{
-		Name: "far", Adds: []*proto.Target{{Name: "add", Level: 63}}, Spawn: &proto.PlanTime{}, Lifetime: 1, StandsAt: 30,
-	}}}
+	encounter := encounterWithAdd(&proto.AddWave{Spawn: &proto.PlanTime{}, Lifetime: 1, StandsAt: 30})
 	player := &proto.Player{
 		Name:               "Weaver",
 		Race:               proto.Race_RaceOrc,
@@ -1008,10 +1013,7 @@ func TestTrapSpringsOnTheBossBesideTheHunterWithAFarAddTargeted(t *testing.T) {
 		{core.MaxMeleeRange, true},
 		{20, false},
 	} {
-		encounter := core.MakeSingleTargetEncounter(0)
-		encounter.Plan = &proto.EncounterPlan{AddWaves: []*proto.AddWave{{
-			Name: "far", Adds: []*proto.Target{{Name: "add", Level: 63}}, Spawn: &proto.PlanTime{}, Lifetime: 1, StandsAt: 30,
-		}}}
+		encounter := encounterWithAdd(&proto.AddWave{Spawn: &proto.PlanTime{}, Lifetime: 1, StandsAt: 30})
 		sim, hunter, targets := hunterInEncounter(proto.HunterOptions_PetNone, encounter, tc.yards)
 		sim.PrePull()
 		stepFor(sim, time.Second-sim.CurrentTime)
@@ -1053,13 +1055,10 @@ func TestTrapWaitsForAnAddToComeNear(t *testing.T) {
 		{"the add near after the trap's 60 s", 20, 0, 100, 65, -1, 0},
 	} {
 		for _, rank := range []*spelldata.Spell{explosiveTrapRank, immolationTrapRank} {
-			encounter := core.MakeSingleTargetEncounter(0)
+			encounter := encounterWithAdd(&proto.AddWave{
+				Spawn: &proto.PlanTime{At: tc.spawn / 100}, Lifetime: tc.lifetime / 100, StandsAt: 3, WalkInYards: core.TernaryFloat64(tc.near > 0, 8*tc.near+2, 0),
+			})
 			encounter.Duration = 100
-			encounter.Targets = []*proto.Target{core.FreshDefaultTargetConfig()}
-			encounter.Plan = &proto.EncounterPlan{AddWaves: []*proto.AddWave{{
-				Adds: []*proto.Target{{Name: "add", Level: 63}}, Spawn: &proto.PlanTime{At: tc.spawn / 100}, Lifetime: tc.lifetime / 100,
-				StandsAt: 3, WalkInYards: core.TernaryFloat64(tc.near > 0, 8*tc.near+2, 0),
-			}}}
 			sim, hunter, targets := hunterInEncounter(proto.HunterOptions_PetNone, encounter, tc.bossYards)
 			sim.PrePull()
 			stepTo := func(end time.Duration) { stepFor(sim, end-sim.CurrentTime) }
@@ -1099,12 +1098,8 @@ func TestTrapWaitsForAnAddToComeNear(t *testing.T) {
 // Only one trap can be active at a time: Immolation Trap, placed at 5 s while Explosive Trap waits for an add that spawns at
 // 20 s, takes its place.
 func TestALaterTrapTakesThePlaceOfOneThatWaits(t *testing.T) {
-	encounter := core.MakeSingleTargetEncounter(0)
+	encounter := encounterWithAdd(&proto.AddWave{Spawn: &proto.PlanTime{At: 0.2}, Lifetime: 0.5, StandsAt: 3})
 	encounter.Duration = 100
-	encounter.Targets = []*proto.Target{core.FreshDefaultTargetConfig()}
-	encounter.Plan = &proto.EncounterPlan{AddWaves: []*proto.AddWave{{
-		Adds: []*proto.Target{{Name: "add", Level: 63}}, Spawn: &proto.PlanTime{At: 0.2}, Lifetime: 0.5, StandsAt: 3,
-	}}}
 	sim, hunter, targets := hunterInEncounter(proto.HunterOptions_PetNone, encounter, 20)
 	sim.PrePull()
 	for i, rank := range []*spelldata.Spell{explosiveTrapRank, immolationTrapRank} {
@@ -1171,25 +1166,8 @@ func pullAndStandStill(sim *core.Simulation, pet *HunterPet) {
 
 // A hunter with a pet and no rotation, at the yards from the boss.
 func hunterInEncounter(petType proto.HunterOptions_PetType, encounter *proto.Encounter, yards float64) (*core.Simulation, *Hunter, []*core.Unit) {
-	player := &proto.Player{
-		Name:          "Areas",
-		Race:          proto.Race_RaceOrc,
-		Class:         proto.Class_ClassHunter,
-		Equipment:     &proto.EquipmentSpec{},
-		TalentsString: DefaultSVTalents,
-		Spec: &proto.Player_Hunter{Hunter: &proto.Hunter{Options: &proto.Hunter_Options{
-			ClassOptions: &proto.HunterOptions{PetType: petType, PetUptime: 1},
-		}}},
-		Rotation:           &proto.APLRotation{},
-		DistanceFromTarget: yards,
-	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
-	return sim, sim.Raid.Parties[0].Players[0].(*Hunter), sim.Encounter.AllTargetUnits
+	player := &proto.Player{Equipment: &proto.EquipmentSpec{}, TalentsString: DefaultSVTalents, DistanceFromTarget: yards}
+	return newHunterSim(player, petType, &proto.Debuffs{}, encounter)
 }
 
 // Explosive Trap (14317) hits and burns where it was placed: the boss and the add 9 yd off, after the hunter has walked

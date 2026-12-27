@@ -50,21 +50,14 @@ func planHitsBefore(hits []planHitTaken, end time.Duration) []planHitTaken {
 	return before
 }
 
-func isPlanSpellHit(index int) func(ActionID) bool {
-	tag := planBossAbilityTag + int32(index)
-	return func(id ActionID) bool { return id.SpellID == planSpellHitSpellID && id.Tag == tag }
-}
-
 // The player takes every swing of the grid outside the window and none inside. A Strike armed or a Spell Hit cast
 // inside it does not reach the player, and an Area Hit inside it still does.
 func TestPlanTankSwapTakesTheBossOffItsTank(t *testing.T) {
 	window := planSpan{planAt(0.21), planAt(0.35)} // Off the swing grid, so no swing ties with an edge.
-	strike := planBossWindow(proto.PlanBossAbility_Strike, 0.25, 1)
-	strike.WeaponPercent = 150
 	plan := &proto.EncounterPlan{
 		TankSwaps: []*proto.PlanTankSwap{testTankSwap(0.21, 0.35, nil)},
 		BossAbilities: []*proto.PlanBossAbility{
-			strike,
+			planStrike(0.25),
 			planNamedSpellHit("", 0, 0.27, 0),
 			planNamedSpellHit("", 0, 0.5, 0),
 			planAreaHit(0.3),
@@ -78,11 +71,11 @@ func TestPlanTankSwapTakesTheBossOffItsTank(t *testing.T) {
 		t.Fatalf("test setup: expected the boss to swing at the player before the window, got %v", swings)
 	}
 	expectPlanHitTimes(t, "swings", swings, planSwingGrid(swings[0].at, end, []planSpan{window}, false))
-	if strikes := planHitsOf(hits, func(id ActionID) bool { return id.SpellID == planStrikeSpellID }); len(strikes) != 0 {
+	if strikes := planHitsOf(hits, isPlanStrike); len(strikes) != 0 {
 		t.Errorf("expected the strike spent on the other tank inside the window, got %v", strikes)
 	}
-	expectPlanHitTimes(t, "spell hit inside the window", planHitsOf(hits, isPlanSpellHit(1)), nil)
-	expectPlanHitTimes(t, "spell hit after the window", planHitsOf(hits, isPlanSpellHit(2)), []time.Duration{planAt(0.5)})
+	expectPlanHitTimes(t, "spell hit inside the window", planAreaHitsOf(hits, 1), nil)
+	expectPlanHitTimes(t, "spell hit after the window", planAreaHitsOf(hits, 2), []time.Duration{planAt(0.5)})
 	expectPlanHitTimes(t, "area hit inside the window", planAreaHitsOf(hits, 3), []time.Duration{planAt(0.3)})
 }
 
@@ -96,7 +89,7 @@ func TestPlanTankSwapSpellHitAtTheOtherTankHoldsTheSwing(t *testing.T) {
 	}
 	_, hits := runPlanHitsTaken(t, planTankRequest(plan))
 
-	expectPlanHitTimes(t, "spell hit", planHitsOf(hits, isPlanSpellHit(0)), nil)
+	expectPlanHitTimes(t, "spell hit", planAreaHitsOf(hits, 0), nil)
 	swings := planHitsOf(hits, isBossMeleeSwing)
 	next := slices.IndexFunc(swings, func(hit planHitTaken) bool { return hit.at >= planAt(0.35) })
 	if want := castStart + castTime + 3*planBossSwingSpeed; next < 0 || swings[next].at != want {
@@ -116,14 +109,14 @@ func TestPlanTankSwapSpellHitOnAWindowEdge(t *testing.T) {
 
 	t.Run("tanked by the player", func(t *testing.T) {
 		_, hits := runPlanHitsTaken(t, planTankRequest(plan))
-		expectPlanHitTimes(t, "spell hit at the start", planHitsOf(hits, isPlanSpellHit(0)), nil)
-		expectPlanHitTimes(t, "spell hit at the end", planHitsOf(hits, isPlanSpellHit(1)), []time.Duration{planAt(0.35)})
+		expectPlanHitTimes(t, "spell hit at the start", planAreaHitsOf(hits, 0), nil)
+		expectPlanHitTimes(t, "spell hit at the end", planAreaHitsOf(hits, 1), []time.Duration{planAt(0.35)})
 	})
 
 	t.Run("tanked by another tank slot", func(t *testing.T) {
 		_, hits := runPlanHitsTaken(t, planOffTankRequest(plan))
-		expectPlanHitTimes(t, "spell hit at the start", planHitsOf(hits, isPlanSpellHit(0)), []time.Duration{planAt(0.21)})
-		expectPlanHitTimes(t, "spell hit at the end", planHitsOf(hits, isPlanSpellHit(1)), nil)
+		expectPlanHitTimes(t, "spell hit at the start", planAreaHitsOf(hits, 0), []time.Duration{planAt(0.21)})
+		expectPlanHitTimes(t, "spell hit at the end", planAreaHitsOf(hits, 1), nil)
 	})
 }
 
@@ -131,11 +124,6 @@ func TestPlanTankSwapSpellHitOnAWindowEdge(t *testing.T) {
 // set, a Strike armed inside one, a Thrash's extra attacks and a Spell Hit. An Area Hit reaches them outside one too.
 func TestPlanTankSwapBringsTheBossOntoTheOffTank(t *testing.T) {
 	windows := []planSpan{{planAt(0.21), planAt(0.35)}, {planAt(0.61), planAt(0.75)}}
-	strike := func(start float64) *proto.PlanBossAbility {
-		ability := planBossWindow(proto.PlanBossAbility_Strike, start, 1)
-		ability.WeaponPercent = 150
-		return ability
-	}
 	plan := &proto.EncounterPlan{
 		TankSwaps: []*proto.PlanTankSwap{testTankSwap(0.21, 0.35, &proto.PlanRepeat{Interval: 0.4, Count: 1})},
 		BossAbilities: []*proto.PlanBossAbility{
@@ -143,8 +131,8 @@ func TestPlanTankSwapBringsTheBossOntoTheOffTank(t *testing.T) {
 			planNamedSpellHit("", 0, 0.3, 0),
 			planAreaHit(0.1),
 			planThrash(0.15, 0.4),
-			strike(0.1),
-			strike(0.25),
+			planStrike(0.1),
+			planStrike(0.25),
 		},
 	}
 	sim, hits := setupPlanHitsTaken(planOffTankRequest(plan), nil)
@@ -175,18 +163,15 @@ func TestPlanTankSwapBringsTheBossOntoTheOffTank(t *testing.T) {
 	}
 	runLifecycleUntil(sim, sim.Duration)
 
-	isStrike := func(id ActionID) bool { return id.SpellID == planStrikeSpellID }
 	grid := planSwingGrid(pull, sim.Duration, windows, true)
-	attacks := planHitsOf(*hits, func(id ActionID) bool { return isBossMeleeSwing(id) || isStrike(id) })
+	attacks := planHitsOf(*hits, func(id ActionID) bool { return isBossMeleeSwing(id) || isPlanStrike(id) })
 	expectPlanHitTimes(t, "swings and strikes", attacks, grid)
 	strikeAt := grid[slices.IndexFunc(grid, func(at time.Duration) bool { return at >= planAt(0.25) })]
-	expectPlanHitTimes(t, "strikes", planHitsOf(*hits, isStrike), []time.Duration{strikeAt})
-	expectPlanHitTimes(t, "spell hit outside a window", planHitsOf(*hits, isPlanSpellHit(0)), nil)
-	expectPlanHitTimes(t, "spell hit inside a window", planHitsOf(*hits, isPlanSpellHit(1)), []time.Duration{planAt(0.3)})
+	expectPlanHitTimes(t, "strikes", planHitsOf(*hits, isPlanStrike), []time.Duration{strikeAt})
+	expectPlanHitTimes(t, "spell hit outside a window", planAreaHitsOf(*hits, 0), nil)
+	expectPlanHitTimes(t, "spell hit inside a window", planAreaHitsOf(*hits, 1), []time.Duration{planAt(0.3)})
 	expectPlanHitTimes(t, "area hit outside a window", planAreaHitsOf(*hits, 2), []time.Duration{planAt(0.1)})
-	extra := planHitsOf(*hits, func(id ActionID) bool {
-		return id.OtherID == proto.OtherAction_OtherActionAttack && id.Tag == planBossAbilityTag+3
-	})
+	extra := planExtraAttacksOf(*hits, 3)
 	if len(extra) == 0 {
 		t.Error("expected extra attacks on the player inside the window")
 	}
@@ -202,7 +187,7 @@ func TestPlanTankSwapHoldsThroughADowntime(t *testing.T) {
 	window := planSpan{planAt(0.21), planAt(0.45)}
 	plan := &proto.EncounterPlan{
 		TankSwaps: []*proto.PlanTankSwap{testTankSwap(0.21, 0.45, nil)},
-		Downtimes: []*proto.PlanDowntime{{TargetIndex: 0, Start: &proto.PlanTime{At: 0.25}, End: &proto.PlanTime{At: 0.3}}},
+		Downtimes: []*proto.PlanDowntime{downtime(0, 0.25, 0.3, false)},
 	}
 
 	t.Run("tanked by the player", func(t *testing.T) {
@@ -248,12 +233,9 @@ func TestPlanTankSwapReadsTheReachOfTheTankWhoseTurnItIs(t *testing.T) {
 		{4.5, 40, true, [3][2]int32{{10, 0}, {0, 9}, {10, 0}}},
 	} {
 		request := placementRequest(tc.first, 30)
-		boss, first := request.Encounter.Targets[0], request.Raid.Parties[0].Players[0]
+		boss := request.Encounter.Targets[0]
 		boss.SwingSpeed, boss.MinBaseDamage, boss.SecondTankIndex = 1, 100, -1
-		request.Raid.Parties[0].Players = append(request.Raid.Parties[0].Players, &proto.Player{
-			Name: "Second", Class: first.Class, Race: first.Race, Spec: first.Spec, Buffs: &proto.IndividualBuffs{},
-			Equipment: &proto.EquipmentSpec{}, Rotation: &proto.APLRotation{Type: proto.APLRotation_TypeAPL}, DistanceFromTarget: tc.second,
-		})
+		addPlanPlayer(request).DistanceFromTarget = tc.second
 		request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player}, {Type: proto.UnitReference_Player, Index: 1}}
 		request.Encounter.Plan = &proto.EncounterPlan{TankSwaps: []*proto.PlanTankSwap{testTankSwap(0.21, 0.3505, nil)}} // Off his swings, which start anew with it.
 		sim, _ := setupPlanSim(request, nil)
@@ -325,7 +307,7 @@ func TestPlanTankSwapAloneIsAPlan(t *testing.T) {
 	if !sim.Encounter.plan.tankSwaps[0].skip {
 		t.Error("expected the swap between two tanks outside the sim skipped")
 	}
-	expectPlanHitTimes(t, "spell hit without a tank", planHitsOf(hits, isPlanSpellHit(0)), []time.Duration{planAt(0.3)})
+	expectPlanHitTimes(t, "spell hit without a tank", planAreaHitsOf(hits, 0), []time.Duration{planAt(0.3)})
 
 	untanked := planOffTankRequest(noTank)
 	untanked.Encounter.Targets[0].TankIndex = -1
@@ -336,5 +318,5 @@ func TestPlanTankSwapAloneIsAPlan(t *testing.T) {
 	if got := bossSwingsBetween(hits, 0, sim.Duration); got != 0 {
 		t.Errorf("expected the untanked boss never to swing at the player in a tank slot, got %d", got)
 	}
-	expectPlanHitTimes(t, "spell hit on an untanked boss", planHitsOf(hits, isPlanSpellHit(0)), []time.Duration{planAt(0.3)})
+	expectPlanHitTimes(t, "spell hit on an untanked boss", planAreaHitsOf(hits, 0), []time.Duration{planAt(0.3)})
 }

@@ -6,15 +6,10 @@ import (
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 )
 
 func lifecycleTargets(count int) []*proto.Target {
-	targets := make([]*proto.Target, count)
-	for i := range targets {
-		targets[i] = &proto.Target{Name: "target", Level: 63, MobType: proto.MobType_MobTypeHumanoid}
-	}
-	return targets
+	return planTestRequest(count, nil).Encounter.Targets
 }
 
 // A sim of the fake Protection Warrior, which only auto attacks, against the targets.
@@ -23,27 +18,10 @@ func setupLifecycleSim(targets []*proto.Target) (*Simulation, *FakeFearWarrior) 
 }
 
 func setupLifecycleSimWithTanks(targets []*proto.Target, tanks []*proto.UnitReference) (*Simulation, *FakeFearWarrior) {
-	sim := NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 100},
-		Raid: &proto.Raid{
-			Tanks: tanks,
-			Parties: []*proto.Party{{
-				Players: []*proto.Player{{
-					Name:      "Warrior",
-					Class:     proto.Class_ClassWarrior,
-					Buffs:     &proto.IndividualBuffs{},
-					Spec:      &proto.Player_ProtectionWarrior{},
-					Equipment: &proto.EquipmentSpec{},
-					Rotation:  &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
-				}},
-				Buffs: &proto.PartyBuffs{},
-			}},
-		},
-		Encounter: &proto.Encounter{Targets: targets, Duration: 180},
-	}, simsignals.CreateSignals())
-	sim.Reset()
-	sim.PrePull()
-	return sim, sim.Raid.Parties[0].Players[0].(*FakeFearWarrior)
+	request := planTestRequest(0, nil)
+	request.Raid.Tanks = tanks
+	request.Encounter.Targets = targets
+	return setupPlanSim(request, nil)
 }
 
 func runLifecycleUntil(sim *Simulation, until time.Duration) {
@@ -239,9 +217,7 @@ func TestDisablingTheTankedTargetMovesTheTankLikeTheRaid(t *testing.T) {
 // Without a plan a tank whose target goes down moves to the lowest one up, as the raid does, also with the one it tanks up.
 func TestATankWithoutAPlanMovesToTheLowestTarget(t *testing.T) {
 	targets := lifecycleTargets(3)
-	for i, target := range targets {
-		target.TankIndex, target.SecondTankIndex = TernaryInt32(i == 1, 0, -1), -1
-	}
+	setTanked(targets, 1)
 	sim, fw := setupLifecycleSimWithTanks(targets, []*proto.UnitReference{{Type: proto.UnitReference_Player}})
 	boss, tanked, third := sim.Encounter.AllTargets[0], sim.Encounter.AllTargets[1], sim.Encounter.AllTargets[2]
 	runLifecycleUntil(sim, time.Second)

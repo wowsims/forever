@@ -493,7 +493,7 @@ func (warrior *Warrior) registerSweepingStrikes() {
 				return
 			}
 
-			nextTarget := warrior.Env.NextActiveTargetUnitInMeleeReach(sim, &warrior.Unit, result.Target)
+			nextTarget := warrior.NextTargetInMeleeReach(result.Target)
 			if nextTarget == nil {
 				return
 			}

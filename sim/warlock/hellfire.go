@@ -22,17 +22,12 @@ func (warlock *Warlock) registerHellfireRank(rankedSpell *spelldata.Spell) *core
 
 	effectRow := rankedSpell.EffectN(1).Trigger()
 	effectHit := effectRow.DamageEffect()
-	cannotCrit := effectRow.CannotCrit()
 
 	// The channel fires this spell, which hits every enemy in range
 	effectConfig := spelldata.SpellConfig(&warlock.Unit, effectRow, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered())
 	effectConfig.ClassSpellMask = WarlockSpellHellfire
 	effectConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		outcome := spell.OutcomeMagicHitAndCrit
-		if cannotCrit {
-			outcome = spell.OutcomeMagicHit
-		}
-		spell.CalcAndDealAoeDamageWithVariance(sim, outcome, effectHit.RollPerTarget)
+		spell.CalcAndDealAoeDamageWithVariance(sim, effectRow.MagicHitOutcome(spell), effectHit.RollPerTarget)
 	}
 	hellfireEffect := warlock.RegisterSpell(effectConfig)
 

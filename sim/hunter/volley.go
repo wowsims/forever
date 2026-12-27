@@ -27,7 +27,7 @@ func (hunter *Hunter) registerVolleyRank(volleyRank *spelldata.Spell) {
 	waveConfig := spelldata.SpellConfig(&hunter.Unit, volleyWaveRank, spelldata.Melee(core.ProcMaskRangedSpecial), spelldata.Proc(), spelldata.Triggered())
 	waveConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 		targets := spell.ReachedTargets(sim)
-		spell.CapAreaDamage(core.AOECapMultiplierOf(len(targets)))
+		spell.CapAreaDamage(len(targets))
 		for _, target := range targets {
 			spell.CalcAndDealDamage(sim, target, waveBase+apShare*spell.RangedAttackPower(target), spell.OutcomeRangedHitAndCrit)
 		}

@@ -6,13 +6,6 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 )
 
-// At one instant an enemy comes back from its downtime or spawns before it moves, and the boss sets off before an enemy that is
-// sent to him. All of them come before the end of a walk and the rotations.
-const (
-	planBossMovePriority  = planEndPriority - 1
-	planEnemyMovePriority = planEndPriority - 2
-)
-
 // An enemy move of the plan: a target's, at its own occurrences, or a wave's, for each add at a time after each spawn.
 type planEnemyMove struct {
 	config      *proto.PlanEnemyMove
@@ -43,7 +36,7 @@ func (plan *encounterPlan) newEnemyMoves(encounter *Encounter) {
 			skip = fmt.Sprintf("names target %d, which the encounter does not have", index)
 		}
 		if skip != "" {
-			plan.constructNotes = append(plan.constructNotes, fmt.Sprintf("enemy move %d %s; skipped.", number+1, skip))
+			plan.note("enemy move %d %s; skipped.", number+1, skip)
 			continue
 		}
 		if config.Wave {
@@ -66,12 +59,12 @@ func (plan *encounterPlan) newEnemyMoves(encounter *Encounter) {
 func (plan *encounterPlan) scheduleEnemyMoves(sim *Simulation) {
 	for _, move := range plan.enemyMoves {
 		if move.wave == nil {
-			move.occurrences.schedule(sim, plan, move.config.At, move.config.Repeat)
+			move.occurrences.schedule(sim, move.config.At, move.config.Repeat)
 			continue
 		}
 		move.offsets = move.offsets[:0]
 		for range move.wave.occurrences.times {
-			move.offsets = append(move.offsets, plan.roll(sim, move.config.GetAt().GetAt(), move.config.GetAt().GetJitter()))
+			move.offsets = append(move.offsets, rollPlanTime(sim, move.config.At))
 		}
 	}
 }

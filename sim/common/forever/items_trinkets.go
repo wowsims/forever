@@ -212,13 +212,8 @@ func init() {
 
 		deliveryConfig := spelldata.SpellConfig(&character.Unit, deliveryRow, spelldata.Magic(core.ProcMaskEmpty), spelldata.Proc(), spelldata.Triggered())
 		damage := deliveryRow.DamageEffect()
-		cannotCrit := deliveryRow.CannotCrit()
 		deliveryConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			outcome := spell.OutcomeMagicHitAndCrit
-			if cannotCrit {
-				outcome = spell.OutcomeMagicHit
-			}
-			result := spell.CalcDamage(sim, target, damage.Roll(sim), outcome)
+			result := spell.CalcDamage(sim, target, damage.Roll(sim), deliveryRow.MagicHitOutcome(spell))
 			spell.DealDamageAfterTravel(sim, result)
 		}
 		delivery := character.RegisterSpell(deliveryConfig)

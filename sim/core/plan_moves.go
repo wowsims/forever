@@ -1,7 +1,6 @@
 package core
 
 import (
-	"fmt"
 	"slices"
 	"time"
 
@@ -11,7 +10,6 @@ import (
 // A move of the plan with this iteration's start times.
 type planMove struct {
 	config        *proto.PlanMove
-	skipped       bool
 	occurrences   planOccurrences
 	delayed       []PendingAction // Per player: the run out that waits for a hardcast or a walk to another range.
 	delayedQueued []bool
@@ -24,12 +22,12 @@ func (plan *encounterPlan) registerMoves(env *Environment) {
 	players := env.Raid.AllPlayerUnits
 	plan.walks = make([]*MovementAction, len(players))
 	for index, config := range plan.config.Moves {
-		move := &planMove{config: config}
 		if config.Yards <= 0 {
-			move.skipped = true
-			plan.constructNotes = append(plan.constructNotes, fmt.Sprintf("move %d runs out no yards; skipped.", index+1))
+			plan.note("move %d runs out no yards; skipped.", index+1)
+			continue
 		}
-		move.occurrences = newPlanOccurrences(maxOccurrences(config.At, config.Repeat), ActionPriorityDOT+1, func(sim *Simulation) { plan.runMove(sim, move) })
+		move := &planMove{config: config}
+		move.occurrences = newPlanOccurrences(maxOccurrences(config.At, config.Repeat), planStartPriority, func(sim *Simulation) { plan.runMove(sim, move) })
 		move.delayed = make([]PendingAction, len(players))
 		move.delayedQueued = make([]bool, len(players))
 		move.back = make([]PendingAction, len(players))
@@ -54,19 +52,14 @@ func (plan *encounterPlan) scheduleMoves(sim *Simulation) {
 	clear(plan.walks)
 	for _, move := range plan.moves {
 		clear(move.delayedQueued)
-		if !move.skipped {
-			move.occurrences.schedule(sim, plan, move.config.At, move.config.Repeat)
-		}
+		move.occurrences.schedule(sim, move.config.At, move.config.Repeat)
 	}
-	plan.updateMoveLookahead(sim)
 }
 
 // Sends every player of the raid out for the move, and queues the move's next occurrence. A player who is out or whose run
 // is still queued from an earlier occurrence takes that run only.
 func (plan *encounterPlan) runMove(sim *Simulation, move *planMove) {
 	move.occurrences.advance(sim)
-	plan.updateMoveLookahead(sim)
-
 	for i, player := range sim.Raid.AllPlayerUnits {
 		plan.runOutOrWait(sim, move, i, player)
 	}
@@ -80,7 +73,7 @@ func (plan *encounterPlan) runOutOrWait(sim *Simulation, move *planMove, playerI
 	switch {
 	case player.heldOut:
 		return
-	case player.Hardcast.Expires > sim.CurrentTime && !player.Hardcast.CanMove:
+	case player.rootedByHardcast(sim):
 		waitUntil, priority = player.Hardcast.Expires, ActionPriorityPrePull+1
 	case player.movementAction != nil && player.movementAction.velocity != (Spot{}) && !player.walksAlong():
 		// Below the walk's own end at the same time, so the walk arrives and ends first.
@@ -129,7 +122,7 @@ func (plan *encounterPlan) runOut(sim *Simulation, move *planMove, playerIndex i
 }
 
 func (plan *encounterPlan) runBackOrWait(sim *Simulation, move *planMove, playerIndex int, player *Unit) {
-	if player.Hardcast.Expires > sim.CurrentTime && !player.Hardcast.CanMove {
+	if player.rootedByHardcast(sim) {
 		move.back[playerIndex].NextActionAt = player.Hardcast.Expires
 		sim.AddPendingAction(&move.back[playerIndex])
 		return
@@ -148,7 +141,7 @@ func (plan *encounterPlan) runBack(sim *Simulation, move *planMove, playerIndex 
 	follows := player.meleeOnly() && target != nil && (target.IsEnabled() || !sim.Encounter.spread)
 	player.chasing = follows && sim.Encounter.spread
 	if follows && left.yardsTo(target.headedFor()) > MaxMeleeRange {
-		player.MoveTo(target, chaseYards, sim)
+		player.MoveTo(target, ChargeYards, sim)
 	} else if player.at != left {
 		player.runTo(sim, left, true)
 	}
@@ -208,17 +201,17 @@ func (unit *Unit) takeUpMissedAdd(sim *Simulation, from Spot) {
 	}
 }
 
-// Points nextMoveAt and nextMove at the earliest move not yet started.
-func (plan *encounterPlan) updateMoveLookahead(sim *Simulation) {
-	plan.nextMoveAt = NeverExpires
-	plan.nextMove = nil
-	if len(sim.Raid.AllPlayerUnits) == 0 {
-		return
+// The move with the earliest start still to come, nil with none.
+func (plan *encounterPlan) nextMove() *planMove {
+	if plan == nil {
+		return nil
 	}
+	var next *planMove
+	at := NeverExpires
 	for _, move := range plan.moves {
-		if at := move.occurrences.nextAt(); at < plan.nextMoveAt {
-			plan.nextMoveAt = at
-			plan.nextMove = move
+		if start := move.occurrences.nextAt(); start < at {
+			next, at = move, start
 		}
 	}
+	return next
 }

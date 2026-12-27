@@ -2,11 +2,8 @@ package core
 
 import (
 	"math"
-	"slices"
 	"time"
 )
-
-const chaseYards = MaxMeleeRange - 0.5 // Where Charge stops too.
 
 // Sends the unit after its target if that ends out of its reach. Melee players and melee pets run on their own, at once. The
 // rotation decides for a unit that also attacks at range, and at the pull for everyone whose target stands on the boss's
@@ -36,7 +33,7 @@ func (unit *Unit) chase(sim *Simulation) {
 		unit.chasing = false
 		return
 	}
-	if walk != nil && (walk.target == nil || walk.target == target) || unit.Hardcast.Expires > sim.CurrentTime && !unit.Hardcast.CanMove || unit.walkEndsChannel() {
+	if walk != nil && (walk.target == nil || walk.target == target) || unit.rootedByHardcast(sim) || unit.walkEndsChannel() {
 		return
 	}
 	if unit.at.yardsTo(target.headedFor()) <= MaxMeleeRange {
@@ -44,12 +41,12 @@ func (unit *Unit) chase(sim *Simulation) {
 		unit.chasing = target.movementAction != nil // A walk of his own can still end out of the target's reach.
 		return
 	}
-	if lead := target.movementAction; lead != nil && unit.DistanceTo(target) <= chaseYards+0.25 && lead.velocity.length() <= unit.GetMovementSpeed() {
+	if lead := target.movementAction; lead != nil && unit.DistanceTo(target) <= ChargeYards+0.25 && lead.velocity.length() <= unit.GetMovementSpeed() {
 		unit.UpdatePosition(sim, false)
-		unit.walkAlong(sim, target, chaseYards, lead.velocity, unit.at.plus(lead.dest.minus(target.at)), false)
+		unit.walkAlong(sim, target, ChargeYards, lead.velocity, unit.at.plus(lead.dest.minus(target.at)), false)
 		return
 	}
-	unit.MoveTo(target, chaseYards, sim)
+	unit.MoveTo(target, ChargeYards, sim)
 }
 
 // Where the unit stands or where its walk ends.
@@ -194,9 +191,7 @@ func (target *Target) stopWalk(sim *Simulation) {
 	}
 	target.movementAction.cancel(sim)
 	target.movementAction = nil
-	if i := slices.Index(sim.movingUnits, &target.Unit); i != -1 {
-		sim.movingUnits = slices.Delete(sim.movingUnits, i, i+1)
-	}
+	sim.dropWalker(&target.Unit)
 	target.logStop(sim)
 	sim.scheduleRangeEdge()
 }

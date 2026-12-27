@@ -77,12 +77,9 @@ func (e *Effect) HitsAroundTheCaster() bool {
 	return e.HitsAnArea() && slices.Contains(casterCentres, e.Target[0])
 }
 
-// How far a spell or ranged chain jumps from the enemy it struck last, and how far from its caster a melee one reaches, as the
-// pet's Swipe (EV-0342). No jump distance in game files.
-const (
-	chainJumpYards      = 12.5
-	meleeChainJumpYards = 5
-)
+// How far a spell or ranged chain jumps from the enemy it struck last (EV-0342). No jump distance in game files. A melee
+// chain, as the pet's Swipe, takes no area: it reaches as far from its caster as a strike.
+const chainJumpYards = 12.5
 
 // The area or chain the spell's hit takes enemies in: the damage effect's, or the first effect's that has one. An area
 // around TARGET_DEST_DEST, the point the triggering spell chose, counts as around the target: a spell that chose its
@@ -105,10 +102,7 @@ func (e *Effect) hitArea(s *Spell) core.HitArea {
 		return core.HitArea{Centre: core.HitAroundCaster, Radius: float64(e.RadiusMax)}
 	case e.HitsAnArea():
 		return core.HitArea{Centre: core.HitAroundTarget, Radius: float64(e.RadiusMax)}
-	case e.ChainTargets > 1 && e.HitsAnEnemy():
-		if s.DefenseTypeCore() == core.DefenseTypeMelee {
-			return core.HitArea{Centre: core.HitAroundTarget, Radius: meleeChainJumpYards}
-		}
+	case e.ChainTargets > 1 && e.HitsAnEnemy() && s.DefenseTypeCore() != core.DefenseTypeMelee:
 		return core.HitArea{Centre: core.HitAroundTarget, Radius: chainJumpYards, Chain: true}
 	}
 	return core.HitArea{}
@@ -526,9 +520,26 @@ func applyCost(config *core.SpellConfig, s *Spell) {
 	}
 }
 
+// A channel over an area on the ground: each period of its A_PERIODIC_DUMMY casts the tick spell, and the cast lands on
+// every enemy in the area as the channel starts.
+func AreaChannelConfig(unit *core.Unit, cast *Spell, tick *core.Spell) core.SpellConfig {
+	land := registerAreaCastLanding(unit, cast)
+	config := SpellConfig(unit, cast, Magic(core.ProcMaskSpellDamage))
+	config.Dot = DotConfig(cast, cast.Effect(dbcenums.A_PERIODIC_DUMMY, 0))
+	config.Dot.IsAOE = true
+	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, _ *core.Dot) {
+		tick.Cast(sim, target)
+	}
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		land(sim, target)
+		spell.AOEDot().Apply(sim)
+	}
+	return config
+}
+
 // The landing an area channel's cast makes on every enemy in the area as the channel starts. Channel landings in
 // EV-0116, EV-0219.
-func RegisterAreaCastLanding(unit *core.Unit, cast *Spell) func(sim *core.Simulation, target *core.Unit) {
+func registerAreaCastLanding(unit *core.Unit, cast *Spell) func(sim *core.Simulation, target *core.Unit) {
 	config := SpellConfig(unit, cast, Magic(core.ProcMaskSpellDamage), Proc(), Tag(1),
 		Flags(core.SpellFlagNoMetrics|core.SpellFlagNoLogs|core.SpellFlagAreaCastLanding))
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, landing *core.Spell) {

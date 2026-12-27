@@ -2,7 +2,6 @@ package warlock
 
 import (
 	"github.com/wowsims/forever/sim/core"
-	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
@@ -16,8 +15,6 @@ func (warlock *Warlock) registerRainOfFire() {
 // A channel over an area: its periodic dummy (effect 3) fires its rank's wave at every enemy in it.
 // Both spells carry Rain of Fire's class flags, so the talents naming it reach the waves.
 func (warlock *Warlock) registerRainOfFireRank(rankedSpell *spelldata.Spell) *core.Spell {
-	channelTick := rankedSpell.Effect(dbcenums.A_PERIODIC_DUMMY, 0)
-
 	waveRow := rankedSpell.Refs()[0]
 	waveHit := waveRow.DamageEffect()
 
@@ -31,24 +28,9 @@ func (warlock *Warlock) registerRainOfFireRank(rankedSpell *spelldata.Spell) *co
 	}
 	wave := warlock.RegisterSpell(waveConfig)
 
-	// The cast lands on every enemy in the area as the channel starts. Judgement of Wisdom on each
-	// enemy there rolls once (EV-0116).
-	land := spelldata.RegisterAreaCastLanding(&warlock.Unit, rankedSpell)
-
-	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Magic(core.ProcMaskSpellDamage))
+	// Judgement of Wisdom on each enemy the cast lands on rolls once (EV-0116).
+	config := spelldata.AreaChannelConfig(&warlock.Unit, rankedSpell, wave)
 	config.ClassSpellMask = WarlockSpellRainOfFire
-
-	config.Dot = spelldata.DotConfig(rankedSpell, channelTick)
-	config.Dot.IsAOE = true
-	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, _ *core.Dot) {
-		wave.Cast(sim, target)
-	}
-
-	// Channel over the area
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		land(sim, target)
-		spell.AOEDot().Apply(sim)
-	}
 
 	return warlock.RegisterSpell(config)
 }

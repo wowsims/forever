@@ -2,7 +2,6 @@ package core
 
 import (
 	"cmp"
-	"fmt"
 	"math"
 	"slices"
 	"time"
@@ -41,16 +40,11 @@ func (amp *planAmpAura) apply(sim *Simulation) {
 // fractional percent exact. The multiplier follows the stacks. The auras are shared by every amp of the type.
 type planAmp struct {
 	config     *proto.PlanDamageAmp
-	skipped    bool
 	auras      []*planAmpAura
-	hundredths int32 // The window's percent in hundredths of a percent.
-	fractions  []float64
-	starts     []time.Duration // This iteration's window starts in time order.
-	events     []planAmpEvent
-	nextEvent  int
-	nextStart  int // The window start still to come.
-	open       int // Windows running.
-	action     PendingAction
+	hundredths int32           // The window's percent in hundredths of a percent.
+	edges      planOccurrences // This iteration's window starts and ends, whose fractions are the starts'.
+	events     []planAmpEvent  // The edges again, in the same order.
+	open       int             // Windows running.
 }
 
 var planAmpLabels = [numDamageAmpTypes]string{
@@ -66,15 +60,12 @@ func (plan *encounterPlan) registerAmps(env *Environment) {
 	for index, config := range plan.config.DamageAmps {
 		ampType := config.Type
 		amp := &planAmp{config: config, hundredths: int32(math.Round(config.Percent * 100))}
-		plan.damageAmps = append(plan.damageAmps, amp)
 		switch {
 		case int(ampType) < 0 || int(ampType) >= numDamageAmpTypes:
-			amp.skipped = true
-			plan.constructNotes = append(plan.constructNotes, fmt.Sprintf("damage amp %d has an unknown type; skipped.", index+1))
+			plan.note("damage amp %d has an unknown type; skipped.", index+1)
 			continue
 		case amp.hundredths <= 0:
-			amp.skipped = true
-			plan.constructNotes = append(plan.constructNotes, fmt.Sprintf("damage amp %d has no percent above 0; skipped.", index+1))
+			plan.note("damage amp %d has no percent above 0; skipped.", index+1)
 			continue
 		}
 
@@ -86,8 +77,7 @@ func (plan *encounterPlan) registerAmps(env *Environment) {
 				amp.auras = append(amp.auras, targetAuras[target.Index])
 			}
 			if len(amp.auras) == 0 {
-				amp.skipped = true
-				plan.constructNotes = append(plan.constructNotes, fmt.Sprintf("damage amp %d names no target the encounter has; skipped.", index+1))
+				plan.note("damage amp %d names no target the encounter has; skipped.", index+1)
 				continue
 			}
 		} else {
@@ -102,13 +92,10 @@ func (plan *encounterPlan) registerAmps(env *Environment) {
 		}
 
 		occurrences := maxOccurrences(config.Start, config.Repeat)
-		amp.fractions = make([]float64, 0, occurrences)
-		amp.starts = make([]time.Duration, 0, occurrences)
+		amp.edges = newPlanOccurrences(occurrences, planEndPriority, func(sim *Simulation) { plan.runAmp(sim, amp) })
+		amp.edges.times = make([]time.Duration, 0, 2*occurrences)
 		amp.events = make([]planAmpEvent, 0, 2*occurrences)
-		amp.action = PendingAction{
-			Priority: ActionPriorityDOT,
-			OnAction: func(sim *Simulation) { plan.runAmp(sim, amp) },
-		}
+		plan.damageAmps = append(plan.damageAmps, amp)
 	}
 }
 
@@ -123,8 +110,8 @@ func (plan *encounterPlan) newAmpAura(aura *Aura) *planAmpAura {
 func (plan *encounterPlan) ampTargets(env *Environment, targets *proto.PlanTargets) []*Target {
 	var resolved []*Target
 	for _, index := range targets.GetTargetIndices() {
-		if index >= 0 && int(index) < plan.numEncounterTargets {
-			resolved = append(resolved, env.Encounter.AllTargets[index])
+		if target := plan.ownTarget(&env.Encounter, index); target != nil {
+			resolved = append(resolved, target)
 		}
 	}
 	for _, index := range targets.GetWaveIndices() {
@@ -180,23 +167,16 @@ func (plan *encounterPlan) scheduleAmps(sim *Simulation) {
 		ampAura.sum = 0
 	}
 	for _, amp := range plan.damageAmps {
-		amp.starts = amp.starts[:0]
 		amp.events = amp.events[:0]
-		amp.nextEvent = 0
-		amp.nextStart = 0
 		amp.open = 0
-		if amp.skipped {
-			continue
-		}
 		length := amp.config.End.GetAt() - amp.config.Start.GetAt()
-		amp.fractions = plan.rollOccurrences(sim, amp.config.Start, amp.config.Repeat, amp.fractions)
-		for _, fraction := range amp.fractions {
+		amp.edges.roll(sim, amp.config.Start, amp.config.Repeat)
+		for _, fraction := range amp.edges.fractions {
 			start := planTime(sim, fraction)
-			end := planTime(sim, fraction+plan.roll(sim, length, amp.config.End.GetJitter()))
+			end := planTime(sim, fraction+rollPlanJitter(sim, length, amp.config.End.GetJitter()))
 			if start >= sim.Duration || end <= start {
 				continue
 			}
-			amp.starts = append(amp.starts, start)
 			amp.events = append(amp.events, planAmpEvent{at: start, start: true})
 			if end < sim.Duration {
 				amp.events = append(amp.events, planAmpEvent{at: end})
@@ -206,54 +186,32 @@ func (plan *encounterPlan) scheduleAmps(sim *Simulation) {
 		slices.SortStableFunc(amp.events, func(a, b planAmpEvent) int {
 			return cmp.Or(cmp.Compare(a.at, b.at), cmp.Compare(Ternary(a.start, 0, 1), Ternary(b.start, 0, 1)))
 		})
-		if len(amp.events) > 0 {
-			amp.action.NextActionAt = amp.events[0].at
-			sim.AddPendingAction(&amp.action)
+		for _, event := range amp.events {
+			amp.edges.times = append(amp.edges.times, event.at)
 		}
+		amp.edges.queueFirst(sim)
 	}
-	plan.updateAmpLookahead()
 }
 
 // Applies the amp's next window start or end, and queues the event after it.
 func (plan *encounterPlan) runAmp(sim *Simulation, amp *planAmp) {
-	event := amp.events[amp.nextEvent]
-	amp.nextEvent++
-	if amp.nextEvent < len(amp.events) {
-		amp.action.NextActionAt = amp.events[amp.nextEvent].at
-		sim.AddPendingAction(&amp.action)
-	}
-
-	delta := -amp.hundredths
-	if event.start {
-		delta = amp.hundredths
-		amp.open++
-		amp.nextStart++
-	} else {
-		amp.open--
-	}
+	event := amp.events[amp.edges.next]
+	windows := Ternary(event.start, 1, -1)
 	for _, ampAura := range amp.auras {
-		ampAura.sum += delta
+		ampAura.sum += amp.hundredths * int32(windows)
 		ampAura.apply(sim)
 	}
 	if sim.Log != nil {
 		sim.Log("Encounter plan: damage amp %s of %v%% %s.", planAmpLabels[amp.config.Type], amp.config.Percent, Ternary(event.start, "starts", "ends"))
 	}
-	plan.updateAmpLookahead()
+	amp.open += windows
+	amp.edges.advance(sim)
 }
 
-// Points amps[type] at whether a window of the type runs and the earliest window start of the type to come.
-func (plan *encounterPlan) updateAmpLookahead() {
-	for i := range plan.amps {
-		plan.amps[i] = planAmpLookahead{nextStartAt: NeverExpires}
+// The current time while a window of the amp runs, else the start of its next one, or NeverExpires.
+func (amp *planAmp) nextAt(sim *Simulation) time.Duration {
+	if amp.open > 0 {
+		return sim.CurrentTime
 	}
-	for _, amp := range plan.damageAmps {
-		if amp.skipped {
-			continue
-		}
-		lookahead := &plan.amps[amp.config.Type]
-		lookahead.active = lookahead.active || amp.open > 0
-		if amp.nextStart < len(amp.starts) {
-			lookahead.nextStartAt = min(lookahead.nextStartAt, amp.starts[amp.nextStart])
-		}
-	}
+	return amp.edges.nextAt() // With no window open, the next edge is a start.
 }

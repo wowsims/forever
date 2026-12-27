@@ -9,10 +9,6 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 )
 
-// Each ability's spells carry this plus the ability's index as their tag, which no spell id reaches, so an
-// extra attack's tag names no spell. ENCOUNTER_PLAN_ABILITY_TAG in ui/sim/proto/action_id/index.ts mirrors it.
-const planBossAbilityTag int32 = 2_000_000
-
 const (
 	planSpellHitSpellID int32 = 18282 // Dummy Spell
 	planStrikeSpellID   int32 = 15284 // Cleave
@@ -34,20 +30,16 @@ type planBossAbility struct {
 	fears   AuraArray // A pulse's or area hit's Fear on each player and pet, nil when it fears no one.
 	striker *planStriker
 
-	occurrences planOccurrences // This iteration's starts.
-	ends        []time.Duration
-	applied     []bool // Whether each window took effect, which a disabled target's does not, nor a pulse's, which has no aura.
-	nextEnd     int
-	running     int // The windows running at once.
-	open        int // The windows open on the timeline, the target active or not.
+	occurrences planWindows // This iteration's starts, with the ends of a kind that has windows.
+	applied     []bool      // Whether each window took effect, which a disabled target's does not, nor a pulse's, which has no aura.
+	running     int         // The windows running at once.
+	open        int         // The windows open on the timeline, the target active or not.
 	armed       bool
 	ticks       planOccurrences // A pulse's ticks this iteration, over all its windows in time order.
 	tickWindows []planPulseTick // The ticks again, in the same order, each with its window.
 	cast        []bool          // Whether each window of a Boss pulse had its cast complete, which its later ticks need.
 	casting     int             // The Boss pulse window of the last cast begun.
 	ticking     bool            // Set while a tick, not a cast's completion, applies a pulse's spell.
-
-	endAction PendingAction
 }
 
 type planPulseTick struct {
@@ -69,23 +61,17 @@ func (plan *encounterPlan) registerBossAbilities(encounter *Encounter) {
 	strikers := make(map[*Target]*planStriker)
 	for index, config := range plan.config.BossAbilities {
 		ability := &planBossAbility{index: index, config: config}
-		if ability.targetless() {
-			ability.target = encounter.AllTargets[0]
-		} else if targetIndex := int(config.TargetIndex); targetIndex >= 0 && targetIndex < plan.numEncounterTargets {
-			ability.target = encounter.AllTargets[targetIndex]
-		}
+		ability.target = plan.ownTarget(encounter, Ternary(ability.targetless(), 0, config.TargetIndex))
 		plan.bossAbilities = append(plan.bossAbilities, ability)
 		if skip := ability.skipReason(); skip != "" {
 			ability.skip = true
-			plan.constructNotes = append(plan.constructNotes, fmt.Sprintf("boss ability %d %s; skipped.", index+1, skip))
+			plan.note("boss ability %d %s; skipped.", index+1, skip)
 			continue
 		}
 
 		occurrences := maxOccurrences(config.GetStart(), config.Repeat)
-		ability.occurrences = newPlanOccurrences(occurrences, planStartPriority, ability.start)
-		ability.ends = make([]time.Duration, 0, occurrences)
+		ability.occurrences = newPlanWindows(occurrences, planStartPriority, planEndPriority, ability.start, ability.end)
 		ability.applied = make([]bool, 0, occurrences)
-		ability.endAction = PendingAction{Priority: planEndPriority, OnAction: ability.end}
 
 		switch config.Kind {
 		case proto.PlanBossAbility_SpellHit:
@@ -109,7 +95,7 @@ func (plan *encounterPlan) registerBossAbilities(encounter *Encounter) {
 			ticks := maxPulseTicks(config, occurrences, encounter.Duration+encounter.DurationVariation)
 			if ticks > planMaxTicks {
 				ticks = planMaxTicks
-				plan.constructNotes = append(plan.constructNotes, fmt.Sprintf("boss ability %d ticks at most %d times a fight.", index+1, planMaxTicks))
+				plan.note("boss ability %d ticks at most %d times a fight.", index+1, planMaxTicks)
 			}
 			ability.ticks = planOccurrences{
 				times:  make([]time.Duration, 0, ticks),
@@ -170,7 +156,7 @@ func (ability *planBossAbility) skipReason() string {
 }
 
 func (ability *planBossAbility) tag() int32 {
-	return planBossAbilityTag + int32(ability.index)
+	return PlanBossAbilityTag + int32(ability.index)
 }
 
 func (ability *planBossAbility) isWindow() bool {
@@ -210,8 +196,7 @@ func (ability *planBossAbility) registerSpellHit() {
 	label := fmt.Sprintf("Encounter Plan Spell Hit %d", ability.index+1)
 	cast, castFlags := ability.hardcast()
 	school := SpellSchoolFromProto(config.School)
-	binary := !school.Matches(SpellSchoolPhysical)
-	if binary {
+	if !school.Matches(SpellSchoolPhysical) {
 		castFlags |= SpellFlagBinary
 	}
 	ability.spell = ability.target.RegisterSpell(SpellConfig{
@@ -231,11 +216,7 @@ func (ability *planBossAbility) registerSpellHit() {
 				return // Cast at a tank the sim does not model.
 			}
 			baseDamage := sim.RollWithLabel(config.MinDamage, config.MaxDamage, label)
-			outcome := spell.OutcomeEnemySpellHit
-			if binary {
-				outcome = spell.OutcomeEnemyBinarySpellHit
-			}
-			spell.CalcAndDealDamage(sim, target, baseDamage, outcome)
+			spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeEnemySpellHit)
 		},
 	})
 }
@@ -388,15 +369,11 @@ func (ability *planBossAbility) registerSwingTiming() {
 				target.AutoAttacks.EnableAutoSwing(sim)
 			}
 		}
-	} else {
-		aura.OnGain = func(_ *Aura, sim *Simulation) {
-			target.MultiplyMeleeSpeed(sim, multiplier)
-		}
-		aura.OnExpire = func(_ *Aura, sim *Simulation) {
-			target.MultiplyMeleeSpeed(sim, 1/multiplier)
-		}
 	}
 	ability.aura = target.RegisterAura(aura)
+	if multiplier != 0 {
+		ability.aura.AttachMultiplyMeleeSpeed(multiplier)
+	}
 }
 
 // The lowest-index armed strike, which the swing becomes, disarmed. The target's own replacement comes back
@@ -463,11 +440,9 @@ func (plan *encounterPlan) swingPaused(target *Target) bool {
 // the swing, a pulse window of area ticks or an area hit.
 func (plan *encounterPlan) scheduleBossAbilities(sim *Simulation) {
 	for _, ability := range plan.bossAbilities {
-		ability.nextEnd = 0
 		ability.running = 0
 		ability.open = 0
 		ability.armed = false
-		ability.ends = ability.ends[:0]
 		ability.applied = ability.applied[:0]
 		ability.ticks.next = 0
 		ability.ticks.times = ability.ticks.times[:0]
@@ -481,31 +456,14 @@ func (plan *encounterPlan) scheduleBossAbilities(sim *Simulation) {
 		}
 
 		config := ability.config
-		occurrences := &ability.occurrences
-		occurrences.roll(sim, plan, config.GetStart(), config.Repeat)
-		if ability.isWindow() {
-			end := plan.roll(sim, config.GetEnd().GetAt(), config.GetEnd().GetJitter())
-			length := end - occurrences.fractions[0]
-			if length <= 0 {
-				if sim.Log != nil {
-					sim.Log("Encounter plan: boss ability %d rolled a window that ends by its start; skipped this iteration.", ability.index+1)
-				}
-				continue
+		if !ability.isWindow() {
+			ability.occurrences.schedule(sim, config.Start, config.Repeat)
+		} else if !ability.occurrences.scheduleWindows(sim, config.Start, config.End, config.Repeat) {
+			if sim.Log != nil {
+				sim.Log("Encounter plan: boss ability %d rolled a window that ends by its start; skipped this iteration.", ability.index+1)
 			}
-			for _, fraction := range occurrences.fractions {
-				if at := planTime(sim, fraction); at < sim.Duration {
-					occurrences.times = append(occurrences.times, at)
-					ability.ends = append(ability.ends, planTime(sim, fraction+length))
-				}
-			}
-		} else {
-			for _, fraction := range occurrences.fractions {
-				if at := planTime(sim, fraction); at < sim.Duration {
-					occurrences.times = append(occurrences.times, at)
-				}
-			}
+			continue
 		}
-		occurrences.queueFirst(sim)
 		if config.Kind == proto.PlanBossAbility_Pulse {
 			ability.rollTicks(sim)
 		}
@@ -526,12 +484,12 @@ func (ability *planBossAbility) rollTicks(sim *Simulation) {
 		castTime, first = ability.spell.DefaultCast.CastTime, 1
 	}
 	for i, start := range ability.occurrences.times {
-		end := ability.ends[i]
+		end := ability.occurrences.ends[i]
 		origin := start + castTime
 		for k := first; origin+k*interval < end && len(ability.tickWindows) < cap(ability.tickWindows); k++ {
 			at := origin + k*interval
-			if k > 0 && jitter > 0 {
-				at += DurationFromSeconds(jitter * (2*sim.planRand.NextFloat64() - 1))
+			if k > 0 {
+				at += DurationFromSeconds(rollPlanJitter(sim, 0, jitter))
 			}
 			if at < end && (at > origin || (at == origin && !castFirst)) {
 				ability.tickWindows = append(ability.tickWindows, planPulseTick{at: at, window: i})
@@ -563,21 +521,15 @@ func (ability *planBossAbility) tick(sim *Simulation) {
 // Runs the ability's next occurrence, which does nothing while its target is not active, except for an
 // Environment pulse's window and area hit, which come from no target.
 func (ability *planBossAbility) start(sim *Simulation) {
-	occurrence := ability.occurrences.next
-	ability.occurrences.advance(sim)
-
 	target := ability.target
 	enabled := target.IsEnabled()
 	if ability.isWindow() {
+		window := ability.occurrences.open(sim)
 		ability.open++
 		applied := enabled && ability.aura != nil
 		ability.applied = append(ability.applied, applied)
-		if end := ability.ends[occurrence]; end < sim.Duration && ability.nextEnd == occurrence {
-			ability.endAction.NextActionAt = end
-			sim.AddPendingAction(&ability.endAction)
-		}
 		if ability.config.Kind == proto.PlanBossAbility_Pulse && !ability.targetless() {
-			ability.startPulseCast(sim, occurrence, enabled)
+			ability.startPulseCast(sim, window, enabled)
 		}
 		if !applied {
 			return
@@ -589,6 +541,7 @@ func (ability *planBossAbility) start(sim *Simulation) {
 		return
 	}
 
+	ability.occurrences.advance(sim)
 	if ability.config.Kind == proto.PlanBossAbility_AreaHit && ability.targetless() {
 		ability.spell.SkipCastAndApplyEffects(sim, sim.Raid.AllPlayerUnits[0])
 		return
@@ -630,7 +583,7 @@ func (ability *planBossAbility) start(sim *Simulation) {
 // hardcast, or that a downtime or death stops, leaves the window with no tick.
 func (ability *planBossAbility) startPulseCast(sim *Simulation, window int, enabled bool) {
 	ability.cast = append(ability.cast, false)
-	if !enabled || sim.CurrentTime+ability.spell.DefaultCast.CastTime >= ability.ends[window] {
+	if !enabled || sim.CurrentTime+ability.spell.DefaultCast.CastTime >= ability.occurrences.ends[window] {
 		return
 	}
 	// A cast that fails leaves the window of a cast still running to the completion that marks it.
@@ -643,15 +596,9 @@ func (ability *planBossAbility) startPulseCast(sim *Simulation, window int, enab
 
 // Ends the ability's next window, the effect going once no other window of it runs.
 func (ability *planBossAbility) end(sim *Simulation) {
-	occurrence := ability.nextEnd
-	ability.nextEnd++
-	if ability.nextEnd < ability.occurrences.next && ability.ends[ability.nextEnd] < sim.Duration {
-		ability.endAction.NextActionAt = ability.ends[ability.nextEnd]
-		sim.AddPendingAction(&ability.endAction)
-	}
-
+	window := ability.occurrences.close(sim)
 	ability.open--
-	if !ability.applied[occurrence] {
+	if !ability.applied[window] {
 		return
 	}
 	ability.running--

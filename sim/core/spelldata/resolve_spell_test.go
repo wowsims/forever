@@ -681,16 +681,15 @@ func TestSpellConfigAreaOfTheGameFilesSpells(t *testing.T) {
 		centre     core.HitCentre
 		jump       float64
 	}{
-		{10202, 1, core.HitAroundCaster, 0},                     // Arcane Explosion, [22,15]
-		{10161, 2, core.HitAroundCaster, 0},                     // Cone of Cold, a cone
-		{20924, 1, core.HitAroundCaster, 0},                     // Consecration, a dummy at [18,16]
-		{24579, 2, core.HitAroundCaster, 0},                     // Demoralizing Screech, a hit on one enemy and a debuff around the pet
-		{10216, 1, core.HitAroundTarget, 0},                     // Flamestrike, 16 alone
-		{1279949, 1, core.HitAroundTarget, 0},                   // Blizzard's tick, [87,16]
-		{23722, 1, core.HitAroundTarget, 0},                     // Arcane Detonation, [53,16]
-		{10605, 0, core.HitAroundTarget, chainJumpYards},        // Chain Lightning
-		{2643, 0, core.HitAroundTarget, chainJumpYards},         // Multi-Shot
-		{1264502, 0, core.HitAroundTarget, meleeChainJumpYards}, // The pet's Swipe
+		{10202, 1, core.HitAroundCaster, 0},              // Arcane Explosion, [22,15]
+		{10161, 2, core.HitAroundCaster, 0},              // Cone of Cold, a cone
+		{20924, 1, core.HitAroundCaster, 0},              // Consecration, a dummy at [18,16]
+		{24579, 2, core.HitAroundCaster, 0},              // Demoralizing Screech, a hit on one enemy and a debuff around the pet
+		{10216, 1, core.HitAroundTarget, 0},              // Flamestrike, 16 alone
+		{1279949, 1, core.HitAroundTarget, 0},            // Blizzard's tick, [87,16]
+		{23722, 1, core.HitAroundTarget, 0},              // Arcane Detonation, [53,16]
+		{10605, 0, core.HitAroundTarget, chainJumpYards}, // Chain Lightning
+		{2643, 0, core.HitAroundTarget, chainJumpYards},  // Multi-Shot
 	} {
 		row := MustFind(tc.id)
 		want := core.HitArea{Centre: tc.centre, Radius: tc.jump, Chain: tc.jump == chainJumpYards}
@@ -701,8 +700,10 @@ func TestSpellConfigAreaOfTheGameFilesSpells(t *testing.T) {
 			t.Errorf("%d %s hits an area %+v, want %+v", tc.id, row.Name, got, want)
 		}
 	}
-	if got := SpellConfig(testUnit(), MustFind(25306)).Area; got != (core.HitArea{}) {
-		t.Errorf("Fireball hits an area %+v, want none", got)
+	for _, id := range []int32{25306, 1264502} { // Fireball, and the pet's Swipe, a melee chain
+		if got := SpellConfig(testUnit(), MustFind(id)).Area; got != (core.HitArea{}) {
+			t.Errorf("%d hits an area %+v, want none", id, got)
+		}
 	}
 	// Hellfire's channel hits nothing itself, so its area is that of the Hellfire Effect it fires each second.
 	want := core.HitArea{Centre: core.HitAroundCaster, Radius: float64(MustFind(11682).EffectN(1).RadiusMax)}

@@ -349,7 +349,9 @@ func (hp *HunterPet) registerAbility(rank *spelldata.Spell) {
 	default:
 		return
 	}
-	// Area autocast in EV-0187.
+	// Area autocast in EV-0187. An ability that states several targets and no area, such as Pinch, goes by the pet's melee
+	// reach. Its hit strikes one enemy (EV-0342).
+	// TODO: In-game testing required. No radius in game files.
 	if rank.MaxTargets > 1 {
 		castable := spell.ExtraCastCondition
 		spell.ExtraCastCondition = func(sim *core.Simulation, target *core.Unit) bool {
@@ -359,17 +361,9 @@ func (hp *HunterPet) registerAbility(rank *spelldata.Spell) {
 	hp.abilities = append(hp.abilities, spell)
 }
 
-// How near the pet's target a second enemy stands for the autocast of an ability that states several targets and no area,
-// such as Pinch (EV-0187). Its hit strikes one enemy (EV-0342).
-// TODO: In-game testing required. No radius in game files, so it is a melee chain's reach.
-const petAreaYards = 5
-
 func (hp *HunterPet) spellConfig(rank *spelldata.Spell, opts ...spelldata.SpellOpt) core.SpellConfig {
 	config := spelldata.SpellConfig(&hp.Unit, rank, opts...)
 	config.Flags &^= core.SpellFlagAPL
-	if rank.MaxTargets > 1 && config.Area.Radius == 0 {
-		config.Area = core.HitArea{Centre: core.HitAroundTarget, Radius: petAreaYards}
-	}
 	config.ExtraCastCondition = func(*core.Simulation, *core.Unit) bool { return hp.IsEnabled() }
 	return config
 }

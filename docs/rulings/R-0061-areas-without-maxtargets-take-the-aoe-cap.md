@@ -1,7 +1,7 @@
 # R-0061: An area with no MaxTargets takes the AoE cap
 
 - Skill: wowsims-core-mechanics
-- Code: `sim/core/target.go`, `AOECapMultiplierOf`; `sim/core/spell_result.go`, `aoeIteration` and `CapAreaDamage`;
+- Code: `sim/core/spell_result.go`, `aoeIteration` and `CapAreaDamage`;
   `sim/common/shared/shared_utils.go`, `calcMultiTargetDamage`;
   the area loops of Cone of Cold, Hellfire, Rain of Fire, Volley, Explosive Trap, Consecration, Holy Wrath and
   Dragonbreath Chili
@@ -19,8 +19,8 @@ Chained Essence of Eranikus's cloud and the area dot of an item effect. Their do
 through `RegisterCloud`, `applyDotIfLanded` or `Spell.ApplyAllDots`.
 
 `CalcAoeDamage` and the other helpers built on `aoeIteration` set the cap for the targets the area reaches. If a spell
-loops over `ReachedTargets` itself, or passes its own units to `CalcDamageOnEach`, call `CapAreaDamage` before its hits.
-Give it `AOECapMultiplierOf` with the number of units it hits. Call `UncapAreaDamage` after its hits.
+loops over `ReachedTargets` itself, or passes its own units to `CalcDamageOnEach`, call `CapAreaDamage` with the
+number of units it hits before its hits, and `UncapAreaDamage` after them.
 
 EV-0236 shows the cap on Blizzard's triggered hits and on two Frost Nova casts, with the crit and Spell Piercing scaling
 the capped amount. Partial resists, periodic ticks, melee areas and the exemption of chains and splits are not measured.

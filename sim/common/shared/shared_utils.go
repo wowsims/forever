@@ -1009,93 +1009,55 @@ func applyDotIfLanded(area bool) afterDealt {
 	}
 }
 
-// The damage of an effect that reaches more than its target. The enemies outside the creature types the
-// spell names take no roll (EV-0231) and count toward no split, MaxTargets or AoE cap (R-0058).
-func calcMultiTargetDamage(sim *core.Simulation, spell *core.Spell, target *core.Unit, types core.VersusTargets, row *spelldata.Spell, effect *spelldata.Effect, outcome core.OutcomeApplier) core.SpellResultSlice {
-	if types.IsEmpty() {
-		return calcMultiTargetDamageOnAll(sim, spell, target, row, effect, outcome)
-	}
-
-	// The enemies the effect reaches, in the order calcMultiTargetDamageOnAll takes them.
-	var units []*core.Unit
-	if effect.HitsAnArea() && row.MaxTargets == 0 {
-		for _, unit := range spell.ReachedTargets(sim) {
-			if types.Matches(unit) {
-				units = append(units, unit)
-			}
-		}
-	} else {
-		reach := int(row.MaxTargets)
-		if !effect.HitsAnArea() {
-			reach = int(effect.ChainTargets)
-		}
-		for _, unit := range spell.ReachedTargetsFrom(sim, target, sim.Environment.ActiveTargetCount()) {
-			if len(units) < reach && types.Matches(unit) {
-				units = append(units, unit)
-			}
-		}
-	}
-	if len(units) == 0 {
-		return nil
-	}
-
-	switch {
-	case !effect.HitsAnArea():
-		keep := 1.0
-		return spell.CalcDamageOnEach(sim, units, outcome, func(sim *core.Simulation, _ *core.Spell) float64 {
-			damage := effect.Roll(sim) * keep
-			keep *= float64(effect.ChainAmp)
-			return damage
-		})
-	case row.SplitsDamage:
-		share := effect.Roll(sim) / float64(len(units))
-		return spell.CalcDamageOnEach(sim, units, outcome, func(*core.Simulation, *core.Spell) float64 { return share })
-	}
-	if row.MaxTargets == 0 {
-		spell.CapAreaDamage(core.AOECapMultiplierOf(len(units)))
-	}
-	results := spell.CalcDamageOnEach(sim, units, outcome, effect.RollPerTarget)
-	spell.UncapAreaDamage()
-	return results
-}
-
 // The damage of an effect that reaches more than its target, dealt as a batch. A split spell rolls once
 // and divides the roll evenly among the targets it reaches. Otherwise each target rolls its own, and an
 // uncapped area takes the AoE cap.
-func calcMultiTargetDamageOnAll(sim *core.Simulation, spell *core.Spell, target *core.Unit, row *spelldata.Spell, effect *spelldata.Effect, outcome core.OutcomeApplier) core.SpellResultSlice {
+func calcMultiTargetDamage(sim *core.Simulation, spell *core.Spell, target *core.Unit, types core.VersusTargets, row *spelldata.Spell, effect *spelldata.Effect, outcome core.OutcomeApplier) core.SpellResultSlice {
+	units := multiTargets(sim, spell, target, types, row, effect)
 	roll := effect.RollPerTarget
-
-	if !effect.HitsAnArea() {
+	switch {
+	case !effect.HitsAnArea():
 		keep := 1.0
-		chained := func(sim *core.Simulation, spell *core.Spell) float64 {
-			damage := roll(sim, spell) * keep
+		roll = func(sim *core.Simulation, _ *core.Spell) float64 {
+			damage := effect.Roll(sim) * keep
 			keep *= float64(effect.ChainAmp)
 			return damage
 		}
-		if order, ok := ChainOrders[row.ID]; ok {
-			return spell.CalcDamageOnEach(sim, order(sim, spell, target, int(effect.ChainTargets)), outcome, chained)
-		}
-		return spell.CalcCleaveDamageWithVariance(sim, target, int32(effect.ChainTargets), outcome, chained)
+	case row.SplitsDamage:
+		share := effect.Roll(sim) / float64(len(units))
+		roll = func(*core.Simulation, *core.Spell) float64 { return share }
+	case row.MaxTargets == 0:
+		spell.CapAreaDamage(len(units))
+		defer spell.UncapAreaDamage()
 	}
+	return spell.CalcDamageOnEach(sim, units, outcome, roll)
+}
 
-	capped := row.MaxTargets > 0
-	if row.SplitsDamage {
-		targets := spell.ReachedTargets(sim)
-		reached := len(targets)
-		if capped {
-			reached = min(reached, int(row.MaxTargets))
-		}
-		share := effect.Roll(sim) / float64(reached)
-		if capped {
-			return spell.CalcCleaveDamage(sim, target, int32(row.MaxTargets), share, outcome)
-		}
-		return spell.CalcDamageOnEach(sim, targets, outcome, func(*core.Simulation, *core.Spell) float64 { return share })
+// The enemies the effect reaches, in the order it hits them. The ones outside the creature types the spell names take
+// no roll (EV-0231) and count toward no split, MaxTargets or AoE cap (R-0058).
+func multiTargets(sim *core.Simulation, spell *core.Spell, target *core.Unit, types core.VersusTargets, row *spelldata.Spell, effect *spelldata.Effect) []*core.Unit {
+	limit := int(row.MaxTargets)
+	if !effect.HitsAnArea() {
+		limit = int(effect.ChainTargets)
 	}
-
-	if capped {
-		return spell.CalcCleaveDamageWithVariance(sim, target, int32(row.MaxTargets), outcome, roll)
+	order, ordered := ChainOrders[row.ID]
+	switch {
+	case !types.IsEmpty():
+		units := spell.ReachedTargets(sim)
+		if limit > 0 {
+			units = spell.ReachedTargetsFrom(sim, target, sim.Environment.ActiveTargetCount())
+		}
+		units = core.FilterSlice(units, types.Matches)
+		if limit > 0 {
+			units = units[:min(limit, len(units))]
+		}
+		return units
+	case ordered && !effect.HitsAnArea():
+		return order(sim, spell, target, limit)
+	case limit > 0:
+		return spell.ReachedTargetsFrom(sim, target, int32(limit))
 	}
-	return spell.CalcAoeDamageWithVariance(sim, outcome, roll)
+	return spell.ReachedTargets(sim)
 }
 
 // Which multipliers and metrics bucket the damage belongs in. The spell's defense type decides, since

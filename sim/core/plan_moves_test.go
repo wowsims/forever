@@ -1,17 +1,23 @@
 package core
 
 import (
-	"fmt"
 	"maps"
 	"math"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
 	googleProto "google.golang.org/protobuf/proto"
 )
+
+// Adds a second player, a copy of the first, and returns him.
+func addPlanPlayer(request *proto.RaidSimRequest) *proto.Player {
+	players := &request.Raid.Parties[0].Players
+	second := googleProto.Clone((*players)[0]).(*proto.Player)
+	*players = append(*players, second)
+	return second
+}
 
 func planMoveRequest(moves ...*proto.PlanMove) *proto.RaidSimRequest {
 	return planTestRequest(1, &proto.EncounterPlan{Moves: moves})
@@ -190,14 +196,13 @@ func TestPlanMoveTurnsATankToHisAddOnceItIsThere(t *testing.T) {
 		tc.wave.Adds, tc.wave.Lifetime = []*proto.Target{planTestTarget()}, TernaryFloat64(tc.wave.Lifetime > 0, tc.wave.Lifetime, 0.5)
 		tc.wave.Adds[0].TankIndex = 0
 		request.Encounter.Plan.AddWaves = []*proto.AddWave{tc.wave}
-		players := request.Raid.Parties[0].Players
-		players[0].DistanceFromTarget = 4
-		request.Raid.Parties[0].Players = append(players, googleProto.Clone(players[0]).(*proto.Player))
+		request.Raid.Parties[0].Players[0].DistanceFromTarget = 4
+		addPlanPlayer(request)
 		request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: 0}, {Type: proto.UnitReference_Player, Index: 1}}
 		request.Encounter.Targets[0].TankIndex = TernaryInt32(tc.tanksBoss, 0, 1)
 		request.Encounter.Targets[0].SecondTankIndex = 1
 		if tc.swap {
-			request.Encounter.Plan.TankSwaps = []*proto.PlanTankSwap{{Start: &proto.PlanTime{At: 0.05}, End: &proto.PlanTime{At: 0.5}}}
+			request.Encounter.Plan.TankSwaps = []*proto.PlanTankSwap{testTankSwap(0.05, 0.5, nil)}
 		}
 		sim, fw := setupPlanSim(request, nil)
 		for _, at := range slices.Sorted(maps.Keys(tc.on)) {
@@ -284,13 +289,11 @@ func TestPlanMoveDuringTheBossesWalkForAReCheckedMoveAndATank(t *testing.T) {
 // During a tank swap the boss runs along with the tank he attacks, and the other one runs out alone.
 func TestPlanMoveDuringATankSwap(t *testing.T) {
 	request := planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{At: 0.2}, Yards: 14, Seconds: 3})
-	players := request.Raid.Parties[0].Players
-	second := googleProto.Clone(players[0]).(*proto.Player)
-	players[0].DistanceFromTarget, second.DistanceFromTarget = 4, 4
-	request.Raid.Parties[0].Players = append(players, second)
+	request.Raid.Parties[0].Players[0].DistanceFromTarget = 4
+	addPlanPlayer(request)
 	request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: 0}, {Type: proto.UnitReference_Player, Index: 1}}
 	request.Encounter.Targets[0].TankIndex, request.Encounter.Targets[0].SecondTankIndex = 0, 1
-	request.Encounter.Plan.TankSwaps = []*proto.PlanTankSwap{{Start: &proto.PlanTime{At: 0.1}, End: &proto.PlanTime{At: 0.5}}}
+	request.Encounter.Plan.TankSwaps = []*proto.PlanTankSwap{testTankSwap(0.1, 0.5, nil)}
 	sim, _ := setupPlanSim(request, nil)
 	runLifecycleUntil(sim, planAt(0.15))
 	for i, want := range []time.Duration{7 * time.Second, 4 * time.Second} {
@@ -463,18 +466,12 @@ func TestPlanMoveRunsEveryIteration(t *testing.T) {
 		Repeat: &proto.PlanRepeat{Interval: 0.3, Count: 2},
 	}), nil)
 	sim.Cleanup()
-	walks := 0
-	gained := "Aura gained: " + ActionID{OtherID: proto.OtherAction_OtherActionMove}.String()
-	sim.Log = func(message string, vals ...interface{}) {
-		if strings.Contains(fmt.Sprintf(message, vals...), gained) {
-			walks++
-		}
-	}
+	walks := logTimes(sim, "Aura gained: "+ActionID{OtherID: proto.OtherAction_OtherActionMove}.String())
 	for i := range 3 {
-		walks = 0
+		*walks = nil
 		sim.runOnce()
-		if walks != 3 {
-			t.Errorf("walks in iteration %d: expected 3, got %d", i+1, walks)
+		if len(*walks) != 3 {
+			t.Errorf("walks in iteration %d: expected 3, got %d", i+1, len(*walks))
 		}
 	}
 }
@@ -498,11 +495,8 @@ func TestPlanPlayerBackFromAMoveTurnsNobodyElse(t *testing.T) {
 	} {
 		request := placementRequest(4.5, 30)
 		request.Encounter.Plan = &proto.EncounterPlan{Downtimes: tc.downtimes, Moves: []*proto.PlanMove{{At: &proto.PlanTime{At: 0.2}, Yards: 10, Seconds: 1}}}
-		for _, target := range request.Encounter.Targets {
-			target.TankIndex, target.SecondTankIndex = -1, -1
-		}
-		players := &request.Raid.Parties[0].Players
-		*players = append(*players, googleProto.Clone((*players)[0]).(*proto.Player))
+		setTanked(request.Encounter.Targets, -1)
+		addPlanPlayer(request)
 		sim, fw := setupPlanSim(request, nil)
 		far, second := &sim.Encounter.AllTargets[1].Unit, sim.Raid.AllPlayerUnits[1]
 
