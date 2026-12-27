@@ -146,6 +146,7 @@ func TestSpeedChangeAtTheEndOfAWalk(t *testing.T) {
 // A Move that starts off the X axis reads its range at the end to the last bit, so it is not ready to walk again.
 func TestMoveEndsAtItsRangeOffTheLine(t *testing.T) {
 	sim, fc := setupSwingResetSim(t)
+	sim.Encounter.spread = true // Nobody leaves the axis in any other fight.
 	rot := fc.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL})
 	fc.WaitUntil(sim, NeverExpires)
 

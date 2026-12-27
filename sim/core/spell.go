@@ -508,7 +508,10 @@ func (spell *Spell) Dot(target *Unit) *Dot {
 // Whether the unit stands within the spell's range of the target: no closer than MinRange and no farther than
 // MaxRange after the range mods. A range left at 0 does not limit.
 func (spell *Spell) InRange(target *Unit) bool {
-	distance := spell.Unit.DistanceTo(target)
+	return spell.rangeCovers(spell.Unit.DistanceTo(target))
+}
+
+func (spell *Spell) rangeCovers(distance float64) bool {
 	return (spell.MinRange == 0 || distance >= spell.MinRange) && (spell.MaxRange == 0 || distance <= spell.EffectiveMaxRange())
 }
 
@@ -516,6 +519,9 @@ func (spell *Spell) InRange(target *Unit) bool {
 // range, and a player's spell whose range is the radius around its caster needs an enemy inside, the target or another. Until
 // then all of them stand at the target's distance, and it needs one that is not walking in.
 func (spell *Spell) castReaches(sim *Simulation, target *Unit) bool {
+	if !sim.Encounter.placesEnemies() {
+		return spell.rangeCovers(spell.Unit.DistanceTo(target)) // InRange inlined: each look of a rotation checks every spell.
+	}
 	if sim.Encounter.spread && spell.landsOnFriend(target) {
 		return true
 	}
