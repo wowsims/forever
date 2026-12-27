@@ -138,6 +138,7 @@ export function paintField(ctx: CanvasRenderingContext2D, width: number, height:
 	ctx.textAlign = 'center';
 	ctx.fillText(scene.targetLabel, cx, cy + 1.2 * em);
 
+	const petLabels: Array<PetLabel> = [];
 	scene.run.tracks.forEach((track, index) => {
 		const unit = scene.field.units[index];
 		if (!unit) return;
@@ -169,10 +170,30 @@ export function paintField(ctx: CanvasRenderingContext2D, width: number, height:
 				: ['center', x, y - beside - em / 2];
 		ctx.textAlign = align;
 		ctx.textBaseline = 'middle';
-		ctx.fillText(scene.unitLabels[index], left, top);
+		const label = scene.unitLabels[index];
+		let labelTop = top;
+		if (scene.run.spots && track.isPet) {
+			const { width } = ctx.measureText(label);
+			labelTop = freeLabelTop({ right: left, top, width }, em, petLabels);
+			petLabels.push({ right: left, top: labelTop, width });
+		}
+		ctx.fillText(label, left, labelTop);
 
 		if (index === 0) paintPlayerCasts(ctx, palette, scene, x, y, dot);
 	});
+}
+
+interface PetLabel {
+	readonly right: number;
+	readonly top: number;
+	readonly width: number;
+}
+
+// Pets often stand on one spot, so a label goes down to where it covers none of those before it.
+function freeLabelTop({ right, top, width }: PetLabel, em: number, placed: ReadonlyArray<PetLabel>): number {
+	const covered = (at: number) => placed.find(other => Math.abs(other.top - at) < em && right > other.right - other.width && other.right > right - width);
+	for (let other = covered(top); other; other = covered(top)) top = other.top + 1.2 * em;
+	return top;
 }
 
 // Under the player's circle each cast under way fills up a track with its label below, and to the circle's left the
