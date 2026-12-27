@@ -35,6 +35,8 @@ export interface PlannerEventBarProps {
 	earliest?: number;
 	/** The width is only drawn: the bar has no edge handles, and a drag or a key moves it whole. */
 	fixedWidth?: boolean;
+	/** The seconds an edge drag leaves the bar at least. */
+	minSeconds?: number;
 	/** A pulse's tick interval in seconds, drawn as faded lines across the bar under its text. */
 	tickSeconds?: number;
 	/** A boss pulse's cast time in seconds: the lines start at its end. */
@@ -140,6 +142,7 @@ export const PlannerEventBar = ({
 	openEnd = false,
 	earliest = 0,
 	fixedWidth = false,
+	minSeconds = MIN_WIDTH_SECONDS,
 	tickSeconds = 0,
 	castSeconds = 0,
 	color,
@@ -169,7 +172,7 @@ export const PlannerEventBar = ({
 	const [preview, setPreview] = useState<TimeWindow | null>(null);
 	const origin = useRef(window);
 	const latest = useRef<TimeWindow | null>(null);
-	const minWidth = secondsToFraction(MIN_WIDTH_SECONDS, baseSeconds);
+	const minWidth = secondsToFraction(minSeconds, baseSeconds);
 	// An Alt drag leaves the event where it is and drags a copy. Escape drops the drag.
 	const duplicating = useRef(false);
 	const cancelled = useRef(false);

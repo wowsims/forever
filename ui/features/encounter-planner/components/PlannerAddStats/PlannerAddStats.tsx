@@ -17,6 +17,7 @@ import {
 	levelConfig,
 	mobTypeConfig,
 	numberConfigs,
+	sideConfig,
 	spellSchoolConfig,
 	standsAtConfig,
 	statConfig,
@@ -125,6 +126,7 @@ export const PlannerAddStats = ({ target, onModify, idPrefix, identity = [], thr
 					{choice(unitClassConfig(context))}
 					{statFields('basics')}
 					{hasDistance && number(standsAtConfig(context))}
+					{hasDistance && target.standsAt > 0 && choice(sideConfig(context))}
 					{identityFlagConfigs(context).map(toggle)}
 				</FieldGrid>
 			),

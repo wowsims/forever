@@ -1,4 +1,4 @@
-import { EncounterPlan, MobType, PlanBossAbility_Kind, PlanBossAbility_Source, Target } from '@generated/proto/common';
+import { type AddWave, EncounterPlan, EnemySide, MobType, PlanBossAbility_Kind, PlanBossAbility_Source, Target } from '@generated/proto/common';
 import { eventAt } from '@testing/encounter_plan';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -164,13 +164,22 @@ describe('eventTooltip', () => {
 			title: 'wave(Add)',
 			lines: ['adds(1,add_group(60,mob0,1))', 'spawns_jitter(seconds(10),seconds(2))', 'lives(seconds(20))', 'kill_share(25)'],
 		});
-		expect(tip(EncounterPlan.create({ addWaves: [{ ...wave, walkIn: 6 }] }), 'wave').lines).toContain('walks_in(seconds(6))');
-		expect(tip(EncounterPlan.create({ addWaves: [{ ...wave, standsAt: 30 }] }), 'wave').lines).toContain('stands_at(30)');
+		const waveLines = (own: Partial<AddWave>) => tip(EncounterPlan.create({ addWaves: [{ ...wave, ...own }] }), 'wave').lines;
+		expect(waveLines({ walkInYards: 40 })).toContain('walks_in(40,seconds(5))');
+		expect(waveLines({ walkInYards: 40, walkInSeconds: 6 })).toContain('walks_in(40,seconds(6))');
+		expect(waveLines({ standsAt: 30 })).toContain('stands_left(30)');
+		expect(waveLines({ standsAt: 30, side: EnemySide.EnemySideBehind })).toContain('stands_behind(30)');
 		const move = { ...defaultEvent('move'), yards: 5, repeat: { interval: 10 / 180, jitter: 0, count: 0 } };
 		expect(tip(EncounterPlan.create({ moves: [move] }), 'move')).toEqual({
 			title: 'move',
-			lines: ['at(seconds(72))', 'move_yards(5,seconds(0.7))', 'every(seconds(10))'],
+			lines: ['at(seconds(72))', 'move_yards(5,seconds(1.4))', 'every(seconds(10))'],
 		});
+		expect(tip(EncounterPlan.create({ moves: [{ ...move, yards: 7, seconds: 3 }] }), 'move').lines).toEqual([
+			'at(seconds(72))',
+			'move_yards(7,seconds(5))',
+			'move_stays(seconds(3))',
+			'every(seconds(10))',
+		]);
 		expect(tip(EncounterPlan.create({ downtimes: [eventAt('downtime', 0.5)] }), 'downtime')).toEqual({
 			title: 'downtime',
 			lines: ['Boss', 'range(seconds(90),seconds(108))', 'clears_debuffs'],

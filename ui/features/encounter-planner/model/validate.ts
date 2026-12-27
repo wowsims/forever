@@ -179,7 +179,7 @@ export const validatePlan = (plan: EncounterPlan, targetCount: number): PlanIssu
 		if (wave.adds.length > MAX_WAVE_ADDS) add(ref, 'error', PLAN_ISSUE_KEYS.tooManyAdds);
 		else if (wave.adds.length * concurrentCopies(wave) > MAX_WAVE_ADDS) add(ref, 'warning', PLAN_ISSUE_KEYS.waveOverPool);
 		if (wave.executeProportion20 > wave.executeProportion35) add(ref, 'warning', PLAN_ISSUE_KEYS.executeOrder);
-		if (wave.walkIn < 0) add(ref, 'warning', PLAN_ISSUE_KEYS.negativeWalkIn);
+		if (wave.walkInYards < 0 || wave.walkInSeconds < 0) add(ref, 'warning', PLAN_ISSUE_KEYS.negativeWalkIn);
 		if (wave.standsAt < 0) add(ref, 'warning', PLAN_ISSUE_KEYS.negativeStandsAt);
 	});
 
@@ -189,7 +189,7 @@ export const validatePlan = (plan: EncounterPlan, targetCount: number): PlanIssu
 		const at = move.at?.at ?? 0;
 		if (at >= 1 || outside(at, at, move.at?.jitter ?? 0)) add(ref, 'warning', PLAN_ISSUE_KEYS.outsideFight);
 		if (plan.moves.some((other, otherIndex) => otherIndex < index && (other.at?.at ?? 0) === at)) add(ref, 'error', PLAN_ISSUE_KEYS.overlap);
-		if (move.yards <= 0 && move.seconds <= 0) add(ref, 'error', PLAN_ISSUE_KEYS.moveGoesNowhere);
+		if (move.yards <= 0) add(ref, 'error', PLAN_ISSUE_KEYS.moveGoesNowhere);
 	});
 
 	// A move of a wave counts from each spawn, so its first spawn and that time tell whether it leaves the fight.

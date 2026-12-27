@@ -84,7 +84,7 @@ func runWalk(moves []*proto.PlanMove, extraRow *proto.APLListItem, below bool, c
 // within a reaction time of the walk's end. A walk that begins during a channel ends it with no further tick.
 func TestWalkingHoldsChannels(t *testing.T) {
 	planMove := func(at float64) []*proto.PlanMove {
-		return []*proto.PlanMove{{At: &proto.PlanTime{At: at}, Seconds: 4}}
+		return []*proto.PlanMove{{At: &proto.PlanTime{At: at}, Yards: 14}}
 	}
 	moveAway := &proto.APLListItem{Action: &proto.APLAction{
 		Action: &proto.APLAction_Move{Move: &proto.APLActionMove{RangeFromTarget: constValue("30")}},
@@ -144,7 +144,7 @@ func TestWalkingHoldsChannels(t *testing.T) {
 // A walking player holds only its own channels.
 func TestWalkingLeavesAnotherUnitsChannelAlone(t *testing.T) {
 	var channel *Spell
-	sim, fw := setupPlanSim(planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{At: 0.1}, Seconds: 5}), func(char *Character) {
+	sim, fw := setupPlanSim(planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{At: 0.1}, Yards: 17.5}), func(char *Character) {
 		config := fakeWarlockDot(walkedSpellID, "Boss Channel", ClassFlags{}, SpellFlagChanneled)
 		config.Cast = CastConfig{DefaultCast: Cast{NonEmpty: true}}
 		config.Dot.OnTick = func(_ *Simulation, _ *Unit, _ *Dot) {}

@@ -2202,18 +2202,18 @@ func TestNumberOfTargetsCountsTheEnemiesNearTheTargetOrThePlayer(t *testing.T) {
 	}
 }
 
-// The adds walking in count once they arrive, as an area on the player's target takes them in. With one of them as the
-// target, it and the adds walking in with it count.
-func TestNumberOfTargetsCountsAnAddOnceItArrives(t *testing.T) {
+// The adds walking in count once they are near. With one of them as the target, it and the adds walking in with it count, and
+// the boss beside the player.
+func TestNumberOfTargetsCountsAnAddOnceItIsNear(t *testing.T) {
 	for _, tc := range []struct {
 		after  time.Duration // Since the adds' spawn.
 		target int
 		want   int32
 	}{
 		{time.Second, 0, 1},
-		{time.Second, 1, 2},
+		{time.Second, 1, 3},
 		{6 * time.Second, 0, 3},
-		{6 * time.Second, 3, 1},
+		{6 * time.Second, 3, 4},
 		{9 * time.Second, 0, 4},
 	} {
 		sim, fw := setupPlanSim(twoWavesWalkingIn(), nil)

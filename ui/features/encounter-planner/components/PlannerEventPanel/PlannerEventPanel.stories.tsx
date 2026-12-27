@@ -1,4 +1,4 @@
-import { DamageAmpType, type EncounterPlan, PlanBossAbility_Kind, PlanBossAbility_Source, Target } from '@generated/proto/common';
+import { DamageAmpType, type EncounterPlan, EnemySide, PlanBossAbility_Kind, PlanBossAbility_Source, Target } from '@generated/proto/common';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { makeStoryEncounter } from '@testing/storybook/fixtures/encounter';
 import {
@@ -100,6 +100,15 @@ export const TankSwap: Story = { args: { plan: tankSwapPlan(), selected: { kind:
 export const BossHealth: Story = { args: { plan: customBossPlan(), selected: { kind: 'bossHealth', index: 1 } } };
 
 export const Wave: Story = { args: { plan: dynamicAddsPlan(), selected: { kind: 'wave', index: 0 } } };
+
+// The adds stand 30 yards behind the player and walk in from 40 yards farther out, in the time the empty Takes field shows.
+const walkInPlan = () => {
+	const plan = dynamicAddsPlan();
+	Object.assign(plan.addWaves[0], { standsAt: 30, side: EnemySide.EnemySideBehind, walkInYards: 40 });
+	return plan;
+};
+
+export const WaveWalkingIn: Story = { args: { plan: walkInPlan(), selected: { kind: 'wave', index: 0 } } };
 
 export const Move: Story = { args: { plan: movementPlan(), selected: { kind: 'move', index: 0 } } };
 

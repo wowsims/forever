@@ -158,6 +158,7 @@ export const PlannerEventPanel = ({
 						float={field.float}
 						positive
 						showZeroes={!field.blankAtZero}
+						placeholder={field.placeholder?.(event)}
 						value={field.get(event, context)}
 						onChange={value => commit(e => field.set(e, value, context))}
 					/>

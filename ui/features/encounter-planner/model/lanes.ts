@@ -2,6 +2,7 @@ import {
 	AddWave,
 	DamageAmpType,
 	EncounterPlan,
+	EnemySide,
 	HealthKeyframe,
 	PlanBossAbility,
 	PlanBossAbility_Kind,
@@ -117,8 +118,10 @@ export const defaultEvent = <K extends PlanEventKind>(kind: K): PlanEvent<K> => 
 			holdDebuffs: false,
 			debuffDelay: 0,
 			debuffJitter: 0,
-			walkIn: 0,
+			walkInYards: 0,
+			walkInSeconds: 0,
 			standsAt: 0,
+			side: EnemySide.EnemySideLeft,
 		},
 		move: { name: '', at: time(start), yards: 5, seconds: 0, repeat: noRepeat() },
 		enemyMove: { name: '', index: 0, wave: false, at: time(start), yards: 20, seconds: 0, repeat: noRepeat() },
@@ -232,11 +235,20 @@ export const withAbilityKind = (ability: PlanBossAbility, kind: PlanBossAbility_
 	ability.source = PlanBossAbility_Source.Boss;
 };
 
-// The player run speed the sim walks a move's yards at (`GetMovementSpeed` in sim/core/movement.go), in yards per second.
-export const PLAYER_RUN_SPEED = 7;
+// The player run speed the sim runs a move's yards at (`GetMovementSpeed` in sim/core/movement.go), in yards per second.
+const PLAYER_RUN_SPEED = 7;
 
-// A move's yards take precedence over its seconds, as the sim reads them.
-export const moveSeconds = (move: PlanMove): number => (move.yards > 0 ? move.yards / PLAYER_RUN_SPEED : move.seconds);
+// The speed at which an enemy given no time for its walk runs, in yards per second.
+const CREATURE_RUN_SPEED = 8;
+
+// The seconds a move takes to run out and back, without the time the player stays out.
+export const moveRunSeconds = (move: PlanMove): number => (2 * move.yards) / PLAYER_RUN_SPEED;
+
+// A move's whole length, from when the player sets off until he is back.
+export const moveSeconds = (move: PlanMove): number => moveRunSeconds(move) + move.seconds;
+
+// The seconds a wave's adds take to walk in: their own, or at run speed when they have none.
+export const walkInSeconds = (wave: AddWave): number => (wave.walkInSeconds > 0 ? wave.walkInSeconds : wave.walkInYards / CREATURE_RUN_SPEED);
 
 // The spawn a wave's enemy move counts its time from, and the pull for a target's.
 export const enemyMoveOrigin = (plan: EncounterPlan, move: PlanEnemyMove): number => (move.wave && plan.addWaves[move.index]?.spawn?.at) || 0;

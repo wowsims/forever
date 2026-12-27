@@ -11,6 +11,7 @@ import { subscribeEncounterField } from '@sim/state/subscriptions';
 import { distinct } from '@sim/utils/collections';
 
 import { trackEvent } from '../../../../../tracking/utils';
+import { ENEMY_SIDES, plannerText } from '../../EncounterPlanner/utils/configs';
 
 export type TargetSection = 'basics' | 'resistances' | 'melee';
 
@@ -83,12 +84,13 @@ export const npcConfig = ({ encounter, targetIndex, idPrefix, getTarget }: Encou
 		label: i18n.t('settings_tab.encounter.npc.label'),
 		labelTooltip: i18n.t('settings_tab.encounter.npc.tooltip'),
 		values: [{ name: i18n.t('common.custom'), value: -1 }].concat(presetTargets.map((preset, index) => ({ name: preset.path, value: index }))),
-		// A target keeps its NPC under a name of its own, as the planner's "Raid Target (2)", at a distance of its own and with its inputs edited.
+		// A target keeps its NPC under a name of its own, as the planner's "Raid Target (2)", at a place of its own and with its inputs edited.
 		getValue: () =>
-			presetTargets.findIndex(
-				({ target }) =>
-					!!target && TargetProto.equals({ ...getTarget(), name: target.name, standsAt: target.standsAt, targetInputs: target.targetInputs }, target),
-			),
+			presetTargets.findIndex(({ target }) => {
+				if (!target) return false;
+				const { name, standsAt, side, targetInputs } = target;
+				return TargetProto.equals({ ...getTarget(), name, standsAt, side, targetInputs }, target);
+			}),
 		setValue: (_: null, newValue: number) => {
 			if (newValue === -1) return;
 			const preset = presetTargets[newValue];
@@ -235,6 +237,21 @@ export const standsAtConfig = ({ idPrefix, getTarget, modifyTarget }: TargetFiel
 		trackEvent({ action: 'settings', category: 'targets', label: 'stands_at', value: newValue });
 		modifyTarget(target => {
 			target.standsAt = newValue;
+		});
+	},
+});
+
+/** The side of the player on which it stands that far off. */
+export const sideConfig = ({ idPrefix, getTarget, modifyTarget }: TargetFieldContext): ChoiceFieldConfig<null> => ({
+	id: targetId(idPrefix, 'side'),
+	label: plannerText('fields.side'),
+	labelTooltip: plannerText('tooltips.side'),
+	values: ENEMY_SIDES.map(([value, name]) => ({ name: plannerText(`sides.${name}`), value })),
+	getValue: () => getTarget().side,
+	setValue: (_: null, newValue: number) => {
+		trackEvent({ action: 'settings', category: 'targets', label: 'side', value: newValue });
+		modifyTarget(target => {
+			target.side = newValue;
 		});
 	},
 });

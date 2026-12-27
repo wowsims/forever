@@ -11,7 +11,17 @@ import type {
 	PresetEncounter,
 	Target,
 } from '@generated/proto/common';
-import { DamageAmpType, EncounterPlan, PlanBossAbility_Kind, PlanRepeat, PlanTargets, PlanTime, PresetTarget, SpellSchool } from '@generated/proto/common';
+import {
+	DamageAmpType,
+	EncounterPlan,
+	EnemySide,
+	PlanBossAbility_Kind,
+	PlanRepeat,
+	PlanTargets,
+	PlanTime,
+	PresetTarget,
+	SpellSchool,
+} from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { translateSpellSchool } from '@i18n/localization';
 import type { Encounter } from '@sim/raid/encounter';
@@ -19,7 +29,16 @@ import type { ChoiceOption } from '@ui-kit/ChoiceField';
 import type { EnumValueConfig } from '@ui-kit/MultiComboBox';
 
 import type { PlanEvent, PlanEventKind, PlanEventRef } from '../../../model/lanes';
-import { defaultEvent, ENVIRONMENT_KINDS, firesAtInstants, getEvent, isBossCastArea, isEnvironmentArea, withAbilityKind } from '../../../model/lanes';
+import {
+	defaultEvent,
+	ENVIRONMENT_KINDS,
+	firesAtInstants,
+	getEvent,
+	isBossCastArea,
+	isEnvironmentArea,
+	walkInSeconds,
+	withAbilityKind,
+} from '../../../model/lanes';
 import { fractionToSeconds, secondsToFraction } from '../../../model/time';
 import { PLAN_ISSUE_KEYS } from '../../../model/validate';
 
@@ -66,6 +85,8 @@ export type PlanFieldConfig<E> =
 			float: boolean;
 			/** Leaves the field empty at 0, for a value whose 0 is the lack of one. */
 			blankAtZero?: boolean;
+			/** What the empty field shows: the value the sim works out for a blank. */
+			placeholder?(event: E): string;
 			get(event: E, context: PlanFieldContext): number;
 			set(event: E, value: number, context: PlanFieldContext): void;
 	  })
@@ -116,7 +137,7 @@ const plain = <E>(
 	name: string,
 	read: (event: E) => number,
 	write: (event: E, value: number) => void,
-	{ float = false, ...extra }: Partial<FieldBase<E>> & { float?: boolean; blankAtZero?: boolean } = {},
+	{ float = false, ...extra }: Partial<FieldBase<E>> & { float?: boolean; blankAtZero?: boolean; placeholder?(event: E): string } = {},
 ): PlanFieldConfig<E> => ({ type: 'number', float, id: name, label: label(name), ...extra, get: read, set: (event, value) => write(event, value) });
 
 // Stored as 0..1, shown as a percentage.
@@ -235,6 +256,13 @@ export const ABILITY_KINDS: ReadonlyArray<[PlanBossAbility_Kind, string]> = [
 	[PlanBossAbility_Kind.AreaHit, 'area_hit'],
 ];
 
+export const ENEMY_SIDES: ReadonlyArray<[EnemySide, string]> = [
+	[EnemySide.EnemySideLeft, 'left'],
+	[EnemySide.EnemySideRight, 'right'],
+	[EnemySide.EnemySideBehind, 'behind'],
+	[EnemySide.EnemySideFront, 'front'],
+];
+
 const SCHOOLS: ReadonlyArray<SpellSchool> = [
 	SpellSchool.SpellSchoolPhysical,
 	SpellSchool.SpellSchoolArcane,
@@ -309,14 +337,30 @@ export const defaultWaveTemplate = (presetTargets: ReadonlyArray<PresetTarget>, 
 };
 
 const appliesDebuffs = (event: AddWave) => !event.holdDebuffs;
+const walksIn = (event: AddWave) => event.walkInYards > 0;
 
 // The wave's adds are not fields: the panel lists them in `PlannerAdds`, each with its template and stats.
 const waveFields = (): Array<PlanFieldConfig<AddWave>> => [
 	nameField(),
 	...timeFields<'spawn', AddWave>('spawn', { at: 'spawn', jitter: 'spawn_jitter' }, { section: 'timing' }),
 	seconds('lifetime', ...prop<AddWave>('lifetime'), { tooltip: tooltip('lifetime'), section: 'timing' }),
-	plain('walk_in', ...prop<AddWave>('walkIn'), { float: true, tooltip: tooltip('walk_in'), section: 'timing' }),
 	plain('stands_at', ...prop<AddWave>('standsAt'), { float: true, blankAtZero: true, tooltip: tooltip('stands_at'), section: 'timing' }),
+	plain('walk_in_yards', ...prop<AddWave>('walkInYards'), { float: true, blankAtZero: true, tooltip: tooltip('walk_in_yards'), section: 'timing' }),
+	plain('takes', ...prop<AddWave>('walkInSeconds'), {
+		float: true,
+		blankAtZero: true,
+		placeholder: event => String(Number(walkInSeconds(event).toFixed(2))),
+		tooltip: tooltip('takes'),
+		section: 'timing',
+		show: walksIn,
+	}),
+	enumField<AddWave, EnemySide>(
+		'side',
+		ENEMY_SIDES.map(([value, name]) => [value, plannerText(`sides.${name}`)]),
+		event => event.side,
+		(event, value) => (event.side = value),
+		{ tooltip: tooltip('side'), section: 'timing', show: event => event.standsAt > 0 || walksIn(event) },
+	),
 	...repeatFields<AddWave>({ section: 'repeat' }),
 	percent('execute_20', ...prop<AddWave>('executeProportion20'), { tooltip: tooltip('execute_20'), section: 'execute' }),
 	percent('execute_35', ...prop<AddWave>('executeProportion35'), { tooltip: tooltip('execute_35'), section: 'execute' }),
@@ -339,8 +383,8 @@ const waveFields = (): Array<PlanFieldConfig<AddWave>> => [
 const moveFields = (): Array<PlanFieldConfig<PlanMove>> => [
 	nameField(),
 	...timeFields<'at', PlanMove>('at', { at: 'at', jitter: 'at_jitter' }),
-	plain('yards', ...prop<PlanMove>('yards'), { float: true }),
-	plain('seconds', ...prop<PlanMove>('seconds'), { float: true, tooltip: tooltip('seconds'), show: event => event.yards === 0 }),
+	plain('yards', ...prop<PlanMove>('yards'), { float: true, tooltip: tooltip('yards') }),
+	plain('seconds', ...prop<PlanMove>('seconds'), { float: true, tooltip: tooltip('seconds') }),
 	...repeatFields<PlanMove>(),
 ];
 

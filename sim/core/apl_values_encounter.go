@@ -87,19 +87,16 @@ func (value *APLValueNumberTargets) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeInt
 }
 
-// Once the encounter spreads the enemies, only those within 8 yd of the unit's target or of the unit count. An add
-// walking in counts from its arrival, as an area on the unit's target takes it in. With such an add as the target, the
-// ones walking in with it count.
+// Once the encounter spreads the enemies, only those within 8 yd of the unit's target or of the unit count.
 func (value *APLValueNumberTargets) GetInt(sim *Simulation) int32 {
-	if !sim.Encounter.placesEnemies() {
+	if !sim.Encounter.spread {
 		return sim.ActiveTargetCount()
 	}
 	const near = 8
-	unit, target := value.unit, value.unit.CurrentTarget
-	count, centre := int32(0), areaCentre{unit: target, arrives: target.meleeReachAt(sim)}
+	unit, count := value.unit, int32(0)
+	target := unit.spotOf(unit.CurrentTarget)
 	for _, enemy := range sim.Encounter.ActiveTargetUnits {
-		if enemy.arrivesWith(sim, centre) &&
-			(!sim.Encounter.spread || enemy.at.yardsTo(unit.spotOf(target)) <= near || unit.DistanceTo(enemy) <= near) {
+		if enemy.at.yardsTo(target) <= near || unit.DistanceTo(enemy) <= near {
 			count++
 		}
 	}

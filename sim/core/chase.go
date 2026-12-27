@@ -12,9 +12,12 @@ const chaseYards = MaxMeleeRange - 0.5 // Where Charge stops too.
 // rotation decides for a unit that also attacks at range, and at the pull for everyone whose target stands on the boss's
 // first spot.
 func (unit *Unit) startChase(sim *Simulation) {
+	if unit.heldOut {
+		return // The plan's move sends it after its target as it runs back.
+	}
 	target := unit.CurrentTarget
 	chasing := sim.Encounter.spread && unit.meleeOnly() && target != nil && (sim.CurrentTime > 0 || target.at != Spot{} || target.movementAction != nil)
-	if unit.chasing && !chasing {
+	if walk := unit.movementAction; walk != nil && unit.chasing && !chasing && walk.target != target {
 		unit.StopMoving(sim) // The run to the target before.
 	}
 	unit.chasing = chasing
@@ -25,7 +28,7 @@ func (unit *Unit) startChase(sim *Simulation) {
 // until its end, and a walk that ends short of the target goes on. The unit runs to where it meets the target, then walks
 // along with one still on its way.
 func (unit *Unit) chase(sim *Simulation) {
-	if !unit.chasing || !unit.IsEnabled() {
+	if !unit.chasing || unit.heldOut || !unit.IsEnabled() {
 		return
 	}
 	target, walk := unit.CurrentTarget, unit.movementAction
@@ -155,6 +158,9 @@ func (target *Target) walkTo(sim *Simulation, dest Spot, duration time.Duration)
 		if target.movementAction == walk {
 			target.UpdatePosition(sim, true)
 			target.stopWalk(sim)
+			if target.defaultTarget != nil && !sim.Encounter.isOwn(target) { // An add has come to its tank.
+				target.turnTank(sim)
+			}
 			sim.Encounter.plan.enemyArrived(sim, target)
 			target.wakeRotations(sim)
 		}
@@ -188,13 +194,14 @@ func (target *Target) stopWalk(sim *Simulation) {
 }
 
 // Wakes the sim where the walks under way next bring a target into or out of range of an auto attack, an enemy's on its
-// tank included. trackRanges, which advance runs, then starts or stops it.
+// tank included, or an enemy over the edge of a watched area. trackRanges, which advance runs, then starts or stops the
+// attack.
 func (sim *Simulation) scheduleRangeEdge() {
 	if !sim.Encounter.spread {
 		return
 	}
 	sim.rangeEdge.Cancel(sim)
-	next := NeverExpires
+	next := sim.Encounter.nextAreaCrossing(sim)
 	for _, unit := range sim.AllUnits {
 		target := unit.swingsAt()
 		if target == nil || target.Type == unit.Type || !unit.IsEnabled() || unit.movementAction == nil && target.movementAction == nil {
@@ -202,21 +209,25 @@ func (sim *Simulation) scheduleRangeEdge() {
 		}
 		aa := &unit.AutoAttacks
 		if aa.AutoSwingMelee {
-			next = min(next, unit.reaches(sim, target, aa.mh.MaxRange))
+			next = min(next, unit.reaches(sim, target, aa.mh.reach()))
 		}
 		if aa.AutoSwingRanged {
-			next = min(next, unit.reaches(sim, target, aa.ranged.MinRange), unit.reaches(sim, target, aa.ranged.spell.EffectiveMaxRange()))
+			next = min(next, unit.reaches(sim, target, aa.ranged.MinRange), unit.reaches(sim, target, aa.ranged.reach()))
 		}
 	}
 	if next < NeverExpires {
 		sim.rangeEdge.NextActionAt = next
-		sim.rangeEdge.OnAction = (*Simulation).scheduleRangeEdge
+		sim.rangeEdge.OnAction = (*Simulation).passRangeEdge
 		sim.AddPendingAction(&sim.rangeEdge)
 	}
 }
 
-// When the unit and its target next are that many yards apart, a hair late so that the yards read as crossed, or
-// NeverExpires if not before one of their walks ends.
+func (sim *Simulation) passRangeEdge() {
+	sim.Encounter.crossAreas(sim)
+	sim.scheduleRangeEdge()
+}
+
+// When the unit and its target next are that many yards apart, or NeverExpires if not before one of their walks ends.
 func (unit *Unit) reaches(sim *Simulation, target *Unit, yards float64) time.Duration {
 	way, ends := unit.at.minus(target.at), NeverExpires
 	var velocity Spot
@@ -226,6 +237,12 @@ func (unit *Unit) reaches(sim *Simulation, target *Unit, yards float64) time.Dur
 	if walk := target.movementAction; walk != nil {
 		velocity, ends = velocity.minus(walk.velocity), min(ends, walk.NextActionAt)
 	}
+	return crossing(sim, way, velocity, yards, ends)
+}
+
+// When what is at way now and moves at velocity is next that many yards off, a hair late so that the yards read as crossed,
+// or NeverExpires if not before the time given.
+func crossing(sim *Simulation, way, velocity Spot, yards float64, ends time.Duration) time.Duration {
 	speed := velocity.length()
 	if speed < 1e-6 { // Side by side, but for a rounding.
 		return NeverExpires

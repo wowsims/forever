@@ -78,13 +78,14 @@ type Unit struct {
 	ChannelClipDelay    time.Duration
 	channelClipDelayMax time.Duration // Above ChannelClipDelay, each channel draws its clip delay evenly between the two.
 
-	StartDistanceFromTarget float64    // The yards between the unit and its target at the start of each iteration.
-	at                      Spot       // Where the unit stands. Only movement.go writes it.
-	standsNowhere           bool       // A target dummy, which its enemy reaches from anywhere.
-	tickingAround           areaCentre // While an effect the unit keeps on itself ticks: the target of the cast that put it there.
+	StartDistanceFromTarget float64 // The yards between the unit and its target at the start of each iteration.
+	at                      Spot    // Where the unit stands. Only movement.go writes it.
+	standsNowhere           bool    // A target dummy, which its enemy reaches from anywhere.
+	tickingAround           *Spot   // While an effect the unit keeps on itself ticks: where the target of the cast that put it there stood.
 	Moving                  bool
 	chasing                 bool // Whether the unit runs after its target until it is in melee range.
 	sentOff                 bool // Whether the unit is on its target because the one before went away, not by its rotation's choice.
+	heldOut                 bool // Whether a move of the encounter's plan keeps the unit away from its target.
 	movementCallbacks       []MovementCallback
 	moveAura                *Aura
 	moveSpell               *Spell
@@ -1037,7 +1038,7 @@ func (unit *Unit) reset(sim *Simulation, _ Agent) {
 	unit.QueuedSpell = nil
 	unit.endRotationCast()
 	unit.standAtStart()
-	unit.chasing, unit.sentOff = false, false
+	unit.chasing, unit.sentOff, unit.heldOut = false, false, false
 	if unit.reactionTimeMax > unit.reactionTimeMin {
 		unit.ReactionTime = (unit.reactionTimeMin + unit.reactionTimeMax) / 2
 		unit.reactionDrawnAt = NeverExpires

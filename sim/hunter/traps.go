@@ -38,9 +38,9 @@ func (hunter *Hunter) registerTraps() {
 	})
 }
 
-// The placement spell. The trap lies where the hunter placed it, so moving away afterwards does not stop it. It springs
-// only on an enemy within its radius at the placement: the target if it is up and in place, else the first other one that
-// is. An add walking in springs it on arrival.
+// The placement spell. The trap lies where the hunter placed it, so moving away afterwards does not stop it. It springs on
+// an enemy within its radius: the target if it is, else the first other one that is. While an encounter plan can bring one
+// in, it waits for one to come near. A trap placed later takes the place of one that waits, as the tooltip allows only one.
 func (hunter *Hunter) trapConfig(rank *spelldata.Spell, trigger *core.Spell) core.SpellConfig {
 	config := spelldata.SpellConfig(&hunter.Unit, rank, spelldata.Flags(core.SpellFlagAPL))
 	config.ProcMask = core.ProcMaskEmpty
@@ -48,12 +48,13 @@ func (hunter *Hunter) trapConfig(rank *spelldata.Spell, trigger *core.Spell) cor
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
 		// A trap placed mid-walk lies where the hunter is now, not where the walk started.
 		hunter.UpdatePosition(sim, false)
-		trigger.LayArea()
-		// Those the trap can spring on, the target first.
-		near := slices.DeleteFunc(append([]*core.Unit{target}, sim.Encounter.ActiveTargetUnits...), func(enemy *core.Unit) bool {
-			return hunter.DistanceTo(enemy) > trapTriggerRadius+1e-6
-		})
-		if len(near) == 0 {
+		spot := hunter.StandsOn()
+		springsOn := func(enemy *core.Unit) bool { return enemy.IsEnabled() && enemy.IsNear(spot, trapTriggerRadius) }
+		if hunter.trap != nil {
+			hunter.trap.Cancel(sim)
+		}
+		waits := sim.Encounter.HasPlan()
+		if !waits && !springsOn(target) && !slices.ContainsFunc(sim.Encounter.ActiveTargetUnits, springsOn) {
 			return
 		}
 		gone := sim.CurrentTime + rank.Duration()
@@ -63,23 +64,23 @@ func (hunter *Hunter) trapConfig(rank *spelldata.Spell, trigger *core.Spell) cor
 		}
 		check := &core.PendingAction{NextActionAt: sim.CurrentTime + delay}
 		check.OnAction = func(sim *core.Simulation) {
-			waiting := false
-			for _, enemy := range near {
-				if !enemy.IsEnabled() {
-					continue
-				}
-				if trigger.NearLaidArea(sim, enemy, trapTriggerRadius) {
-					trigger.Cast(sim, enemy)
+			enemy := target
+			if !springsOn(enemy) {
+				i := slices.IndexFunc(sim.Encounter.ActiveTargetUnits, springsOn)
+				if i < 0 {
+					if next := sim.CurrentTime + trapCheckInterval; waits && next < gone {
+						check.NextActionAt = next
+						sim.AddPendingAction(check)
+					}
 					return
 				}
-				waiting = true // For one walking in, or one that has walked off.
+				enemy = sim.Encounter.ActiveTargetUnits[i]
 			}
-			if next := sim.CurrentTime + trapCheckInterval; waiting && next < gone {
-				check.NextActionAt = next
-				sim.AddPendingAction(check)
-			}
+			trigger.LayAreaOn(spot)
+			trigger.Cast(sim, enemy)
 		}
 		sim.AddPendingAction(check)
+		hunter.trap = check
 	}
 	return config
 }

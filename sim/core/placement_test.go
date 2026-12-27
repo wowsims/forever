@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -35,25 +36,32 @@ func aplWait(duration string) *proto.APLAction {
 }
 
 func TestAnEnemyStandsItsYardsToThePlayersSide(t *testing.T) {
+	const left, right, behind, front = proto.EnemySide_EnemySideLeft, proto.EnemySide_EnemySideRight, proto.EnemySide_EnemySideBehind, proto.EnemySide_EnemySideFront
 	for _, tc := range []struct {
 		player, typed float64
+		side          proto.EnemySide
 		spot          Spot
 		toBoss        float64
 	}{
-		{5, 30, Spot{5, 30}, 30.413813},
-		{28, 10, Spot{28, 10}, 29.732137},
-		{28, 28, Spot{28, 28}, 39.59798},
-		{0, 5, Spot{0, 5}, 5},
-		{28, 0, Spot{}, 0},
+		{5, 30, left, Spot{5, 30}, 30.413813},
+		{28, 10, left, Spot{28, 10}, 29.732137},
+		{28, 28, left, Spot{28, 28}, 39.59798},
+		{28, 28, right, Spot{28, -28}, 39.59798},
+		{28, 10, behind, Spot{38, 0}, 38},
+		{28, 10, front, Spot{18, 0}, 18},
+		{5, 30, front, Spot{-25, 0}, 25},
+		{0, 5, left, Spot{0, 5}, 5},
+		{28, 0, right, Spot{}, 0},
 	} {
 		request := placementRequest(tc.player, tc.typed, 60)
+		request.Encounter.Targets[1].Side = tc.side
 		request.Encounter.Targets[0].StandsAt = 12 // Ignored: the player's own distance is the boss's.
 		sim, fw := setupPlanSim(request, nil)
 		runLifecycleUntil(sim, time.Millisecond)
 		boss, enemy := &sim.Encounter.AllTargets[0].Unit, &sim.Encounter.AllTargets[1].Unit
 		if enemy.at != tc.spot || boss.at.yardsTo(enemy.at) != tc.toBoss || tc.typed > 0 && fw.DistanceTo(enemy) != tc.typed || fw.DistanceTo(boss) != tc.player {
-			t.Errorf("the player at %v yd, an enemy at %v: got spot %v, %v yd from the boss, %v from the player and the boss at %v, want %v, %v from the boss",
-				tc.player, tc.typed, enemy.at, boss.at.yardsTo(enemy.at), fw.DistanceTo(enemy), fw.DistanceTo(boss), tc.spot, tc.toBoss)
+			t.Errorf("the player at %v yd, an enemy at %v, %v: got spot %v, %v yd from the boss, %v from the player and the boss at %v, want %v, %v from the boss",
+				tc.player, tc.typed, tc.side, enemy.at, boss.at.yardsTo(enemy.at), fw.DistanceTo(enemy), fw.DistanceTo(boss), tc.spot, tc.toBoss)
 		}
 	}
 }
@@ -157,5 +165,24 @@ func TestThePullLogsWhereTheUnitsStandThatDoNotWalk(t *testing.T) {
 	runLifecycleUntil(sim, 0)
 	if len(walks) != 1 || len(stands) != 2 || strings.Contains(strings.Join(stands, ""), "Warrior") {
 		t.Errorf("walks %q, stands %q, want the player's walk and the places of the two enemies", walks, stands)
+	}
+}
+
+// The log says whom the player targets at the pull and at each switch after it, by his rotation or because his target went.
+func TestTheLogNamesThePlayersTarget(t *testing.T) {
+	request := placementRequest(4, 30)
+	request.Encounter.Plan = &proto.EncounterPlan{Downtimes: []*proto.PlanDowntime{downtime(0, 0.1, 0.2, false)}}
+	sim, fw := setupPlanSim(request, nil)
+	var targets []string
+	sim.Log = func(message string, vals ...interface{}) {
+		if _, target, found := strings.Cut(fmt.Sprintf(message, vals...), "[Warrior (#1)] Targets "); found {
+			targets = append(targets, target)
+		}
+	}
+	runLifecycleUntil(sim, planAt(0.3))
+	fw.SetCurrentTarget(sim, sim.Encounter.AllTargetUnits[1])
+	fw.SetCurrentTarget(sim, sim.Encounter.AllTargetUnits[1])
+	if want := []string{"Target 1", "Target 2", "Target 1", "Target 2"}; !slices.Equal(targets, want) {
+		t.Errorf("the log names %q, want %q: the pull, the boss down, the boss back and a switch", targets, want)
 	}
 }

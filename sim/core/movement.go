@@ -92,15 +92,16 @@ func (unit *Unit) spotOfFriend(target *Unit) Spot {
 
 type MovementAction struct {
 	PendingAction
-	src        Spot           // where the unit was at startTime
-	dest       Spot           // where the walk ends, src for a walk in place
-	startTime  time.Duration  // the walk's start, or the last speed change on the way
-	velocity   Spot           // yards per second, none for a walk in place
-	target     *Unit          // whom the walk leads to, nil for a walk in place and an enemy's
-	yards      float64        // how far from the target it leads
-	meleeEdge  *PendingAction // wakes the unit where the walk crosses melee range
-	keepsSpeed bool           // a timed walk, which a movement speed change leaves alone
-	move       *APLActionMove // the rotation's Move that re-checks it, nil for any other walk
+	src        Spot                   // where the unit was at startTime
+	dest       Spot                   // where the walk ends, src for a walk in place
+	startTime  time.Duration          // the walk's start, or the last speed change on the way
+	velocity   Spot                   // yards per second, none for a walk in place
+	target     *Unit                  // whom the walk leads to, nil for a walk in place and an enemy's
+	yards      float64                // how far from the target it leads
+	meleeEdge  *PendingAction         // wakes the unit where the walk crosses melee range
+	keepsSpeed bool                   // a timed walk, which a movement speed change leaves alone
+	move       *APLActionMove         // the rotation's Move that re-checks it, nil for any other walk
+	then       func(*Simulation) bool // runs at the walk's end, nil for nothing; true once it has the unit walk on
 }
 
 func (action *MovementAction) GetCurrentPosition(sim *Simulation) Spot {
@@ -167,6 +168,11 @@ func (unit *Unit) StandBeside(sim *Simulation, other *Unit) {
 	unit.standOn(sim, other.at)
 }
 
+// Where the unit stands, for what it leaves there.
+func (unit *Unit) StandsOn() Spot {
+	return unit.at
+}
+
 // Whether the unit fights in melee and not at range. A Holy paladin swings at what is in his reach, but heals from where he
 // stands.
 func (unit *Unit) meleeOnly() bool {
@@ -219,10 +225,13 @@ func (unit *Unit) moveTo(target *Unit, yards float64, sim *Simulation, byHand bo
 	}
 
 	unit.UpdatePosition(sim, false)
-	dest, speed := unit.meet(sim, target, yards), unit.GetMovementSpeed()
-	way := dest.minus(unit.at)
-	registerMovementAction(unit, sim, way.atSpeed(speed), sim.CurrentTime+walkTime(way, speed), dest, byHand)
+	unit.runTo(sim, unit.meet(sim, target, yards), byHand)
 	unit.movementAction.target, unit.movementAction.yards = target, yards
+}
+
+func (unit *Unit) runTo(sim *Simulation, dest Spot, byHand bool) {
+	way, speed := dest.minus(unit.at), unit.GetMovementSpeed()
+	registerMovementAction(unit, sim, way.atSpeed(speed), sim.CurrentTime+walkTime(way, speed), dest, byHand)
 }
 
 // Whether a walk to that many yards from the target leads nowhere: the unit stands there, or where a walking target will be
@@ -244,7 +253,7 @@ func (unit *Unit) MoveDuration(duration time.Duration, sim *Simulation) {
 	unit.moveDuration(duration, sim, false)
 }
 
-// A timed walk the player starts: the rotation's Move Duration or the encounter's movement.
+// A timed walk the player starts by hand: the rotation's Move Duration, or a run with an enemy it tanks.
 func (unit *Unit) MoveDurationByHand(duration time.Duration, sim *Simulation) {
 	unit.moveDuration(duration, sim, true)
 }
@@ -409,6 +418,12 @@ func registerMovementAction(unit *Unit, sim *Simulation, velocity Spot, endTime 
 		if move := movementAction.move; move != nil {
 			unit.UpdatePosition(sim, true)
 			if move.keepUp(sim) {
+				return
+			}
+		}
+		if movementAction.then != nil {
+			unit.UpdatePosition(sim, true)
+			if movementAction.then(sim) {
 				return
 			}
 		}

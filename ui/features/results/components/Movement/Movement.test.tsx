@@ -115,12 +115,11 @@ describe('Movement', () => {
 
 	it("names the player's target and says when the player walks in place, with no walk to another distance", async () => {
 		state.result = await runOf(`
-			[1.00] [p (#1)] [Target 1] {OtherID: 3, Tag: 1} Hit for 10.000 damage (SpellSchool: 1). (Threat: 10.000)
+			[0.00] [p (#1)] Targets Target 1
 			[5.00] [Target 1] Downtime starts (debuffs cleared: true).
-			[5.00] [Target 2] Encounter plan: spawns from wave Whelps, walking in for 2.000s.
 			[6.00] [p (#1)] Walking from 12.00 to 12.00 yards over 2.000s
-			[7.00] [Target 2] Encounter plan: in melee reach after walking in.
-			[7.50] [p (#1)] [Target 2] {OtherID: 3, Tag: 1} Hit for 10.000 damage (SpellSchool: 1). (Threat: 10.000)
+			[7.00] [Target 2] Encounter plan: spawns from wave Whelps.
+			[7.00] [p (#1)] Targets Target 2
 			[8.00] [p (#1)] Stopped walking at 12.00 yards
 		`);
 		render(<Movement active />);
@@ -141,11 +140,10 @@ describe('Movement', () => {
 	it('reads the distance to an enemy that walks away from a player who stands still, and says that it moves', async () => {
 		state.result = await runOf(`
 			[0.00] [p (#1)] Stands at (4.00, 0.00)
+			[0.00] [p (#1)] Targets Target 1
 			[0.00] [Target 1] Stands at (0.00, 0.00)
-			[1.00] [p (#1)] [Target 1] {OtherID: 3, Tag: 1} Hit for 10.000 damage (SpellSchool: 1). (Threat: 10.000)
 			[5.00] [Target 1] Walking from 4.00 to 20.00 yards over 2.000s, (0.00, 0.00) to (-16.00, 0.00)
 			[7.00] [Target 1] Stands at (-16.00, 0.00)
-			[8.00] [p (#1)] [Target 1] {OtherID: 3, Tag: 1} Hit for 10.000 damage (SpellSchool: 1). (Threat: 10.000)
 		`);
 		const { container } = render(<Movement active />);
 		fireEvent.change(slider(), { target: { value: '4' } });
@@ -164,8 +162,8 @@ describe('Movement', () => {
 
 	it('holds the last moment of the fight at its end, where every target has died', async () => {
 		state.result = await runOf(`
-			[5.00] [Target 2] Encounter plan: spawns from wave Whelps, walking in for 0.000s.
-			[25.00] [p (#1)] [Target 2] {OtherID: 3, Tag: 1} Hit for 10.000 damage (SpellSchool: 1). (Threat: 10.000)
+			[5.00] [Target 2] Encounter plan: spawns from wave Whelps.
+			[5.00] [p (#1)] Targets Target 2
 			[28.00] [p (#1)] Walking from 12.00 to 12.00 yards over 2.000s
 			[30.00] [Target 1] Died (kill credited: true)
 			[30.00] [Target 2] Died (kill credited: true)
@@ -184,7 +182,7 @@ describe('Movement', () => {
 	});
 
 	it('shows no playback when no unit walked and the one target stayed up', async () => {
-		state.result = await runOf('[1.00] [p (#1)] [Target 1] {OtherID: 3, Tag: 1} Hit for 10.000 damage (SpellSchool: 1). (Threat: 10.000)');
+		state.result = await runOf('[0.00] [p (#1)] Targets Target 1');
 		render(<Movement active />);
 		expect(screen.queryByRole('slider')).toBeNull();
 	});

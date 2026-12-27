@@ -5044,7 +5044,16 @@
 										"walks_in": {
 											"type": "string"
 										},
-										"stands_at": {
+										"stands_left": {
+											"type": "string"
+										},
+										"stands_right": {
+											"type": "string"
+										},
+										"stands_behind": {
+											"type": "string"
+										},
+										"stands_front": {
 											"type": "string"
 										},
 										"kill_share": {
@@ -5054,6 +5063,9 @@
 											"type": "string"
 										},
 										"move_yards": {
+											"type": "string"
+										},
+										"move_stays": {
 											"type": "string"
 										},
 										"enemy_move": {
@@ -5125,10 +5137,14 @@
 										"spawns_jitter",
 										"lives",
 										"walks_in",
-										"stands_at",
+										"stands_left",
+										"stands_right",
+										"stands_behind",
+										"stands_front",
 										"kill_share",
 										"move",
 										"move_yards",
+										"move_stays",
 										"enemy_move",
 										"takes",
 										"run_speed",
@@ -5316,10 +5332,13 @@
 										"debuff_jitter": {
 											"type": "string"
 										},
-										"walk_in": {
+										"stands_at": {
 											"type": "string"
 										},
-										"stands_at": {
+										"walk_in_yards": {
+											"type": "string"
+										},
+										"side": {
 											"type": "string"
 										},
 										"who": {
@@ -5432,8 +5451,9 @@
 										"apply_debuffs",
 										"debuff_delay",
 										"debuff_jitter",
-										"walk_in",
 										"stands_at",
+										"walk_in_yards",
+										"side",
 										"who",
 										"after_spawn",
 										"takes",
@@ -5498,10 +5518,13 @@
 										"debuff_jitter": {
 											"type": "string"
 										},
-										"walk_in": {
+										"stands_at": {
 											"type": "string"
 										},
-										"stands_at": {
+										"walk_in_yards": {
+											"type": "string"
+										},
+										"side": {
 											"type": "string"
 										},
 										"who": {
@@ -5511,6 +5534,9 @@
 											"type": "string"
 										},
 										"takes": {
+											"type": "string"
+										},
+										"yards": {
 											"type": "string"
 										},
 										"seconds": {
@@ -5568,11 +5594,13 @@
 										"apply_debuffs",
 										"debuff_delay",
 										"debuff_jitter",
-										"walk_in",
 										"stands_at",
+										"walk_in_yards",
+										"side",
 										"who",
 										"enemy_move_yards",
 										"takes",
+										"yards",
 										"seconds",
 										"repeat_interval",
 										"repeat_count",
@@ -5588,6 +5616,25 @@
 										"hits_player",
 										"fear_duration"
 									]
+								},
+								"sides": {
+									"type": "object",
+									"properties": {
+										"left": {
+											"type": "string"
+										},
+										"right": {
+											"type": "string"
+										},
+										"behind": {
+											"type": "string"
+										},
+										"front": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["left", "right", "behind", "front"]
 								},
 								"amp_types": {
 									"type": "object",
@@ -5740,6 +5787,7 @@
 								"issues",
 								"fields",
 								"tooltips",
+								"sides",
 								"amp_types",
 								"ability_kinds",
 								"open",

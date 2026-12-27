@@ -683,8 +683,8 @@ func TestCausticSmogPotionPoisonsEveryEnemyInTheCloud(t *testing.T) {
 	}
 }
 
-// An enemy that walks to the boss is poisoned by the cloud on him from the end of its walk, and one that walks out of the
-// cloud is rid of the poison then.
+// An enemy that walks to the boss is poisoned by the cloud on him from the edge on, and one that walks out of the cloud is
+// rid of the poison there.
 func TestCausticSmogPotionPoisonsWhoWalksIntoTheCloud(t *testing.T) {
 	row := spelldata.MustFind(1252525)
 	move := func(index int32, yards float64) *proto.PlanEnemyMove {
@@ -703,10 +703,19 @@ func TestCausticSmogPotionPoisonsWhoWalksIntoTheCloud(t *testing.T) {
 	if !caustic.Cast(sim, targets[0]) {
 		t.Fatal("the potion could not be used")
 	}
+	// Both set off at 10 s, the one at 15 yd a second and the other at 20.
+	radius := float64(row.FindEffect(dbcenums.E_TRIGGER_MISSILE, dbcenums.A_NONE, 0).RadiusMax)
+	in, out := 10*time.Second+core.DurationFromSeconds((30-radius)/15), 10*time.Second+core.DurationFromSeconds(radius/20)
 	for _, look := range []struct {
 		at       time.Duration
 		poisoned [3]bool
-	}{{9 * time.Second, [3]bool{true, false, true}}, {12*time.Second + time.Millisecond, [3]bool{true, true, false}}} {
+	}{
+		{out - time.Millisecond, [3]bool{true, false, true}},
+		{out + time.Millisecond, [3]bool{true, false, false}},
+		{in - time.Millisecond, [3]bool{true, false, false}},
+		{in + time.Millisecond, [3]bool{true, true, false}},
+		{12*time.Second + time.Millisecond, [3]bool{true, true, false}},
+	} {
 		stepPast(t, sim, look.at)
 		for i, want := range look.poisoned {
 			if got := poison.Dot(targets[i]).IsActive(); got != want {
@@ -716,8 +725,8 @@ func TestCausticSmogPotionPoisonsWhoWalksIntoTheCloud(t *testing.T) {
 	}
 }
 
-// Caustic Smog Potion's cloud stays where it landed and puts 1252543 on an enemy that comes into it later, an add or a
-// target back from a downtime, for the ticks left in the cloud's life.
+// Caustic Smog Potion's cloud stays where it landed and puts 1252543 on an enemy that comes into it later, an add as it steps
+// over the edge or a target back from a downtime, for the ticks left in the cloud's life.
 func TestCausticSmogPotionPoisonsEnemiesThatComeIntoTheCloud(t *testing.T) {
 	row := spelldata.MustFind(1252525)
 	cloud, damage := DamageCloudOf(row)
@@ -726,10 +735,12 @@ func TestCausticSmogPotionPoisonsEnemiesThatComeIntoTheCloud(t *testing.T) {
 	const back = fight / 16 // When the add spawns and the second target is back.
 	lands := back - 2*period - period/2
 	left := int32((lands + cloud.Duration() - back) / period)
-	wave := func(walkIn, standsAt float64) *proto.EncounterPlan {
+	// An add that walks in is at the cloud's edge after inside seconds.
+	radius := float64(row.FindEffect(dbcenums.E_TRIGGER_MISSILE, dbcenums.A_NONE, 0).RadiusMax)
+	wave := func(inside, standsAt float64) *proto.EncounterPlan {
 		return &proto.EncounterPlan{AddWaves: []*proto.AddWave{{
 			Adds:  []*proto.Target{{Name: "add", Level: 60, StandsAt: standsAt}},
-			Spawn: &proto.PlanTime{At: 1.0 / 16}, Lifetime: 0.5, WalkIn: walkIn,
+			Spawn: &proto.PlanTime{At: 1.0 / 16}, Lifetime: 0.5, WalkInYards: core.TernaryFloat64(inside > 0, 8*inside+radius, 0),
 		}}}
 	}
 	for i, tc := range []struct {

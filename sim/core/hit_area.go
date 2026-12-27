@@ -26,18 +26,6 @@ var CleaveArea = HitArea{Centre: HitAroundCaster, Radius: 8, Chain: true}
 // Yards on the way through a walk or between two distances carry a rounding error.
 const hitAreaTolerance = 1e-6
 
-// The target a hit is centred on, as the cast read it: its spot, and the end of its walk-in, 0 for one in place. A ground
-// effect keeps both, since the enemy under it can walk off, or die and its slot spawn another.
-type areaCentre struct {
-	unit    *Unit
-	at      Spot
-	arrives time.Duration
-}
-
-func (spell *Spell) centredOn(sim *Simulation, unit *Unit) areaCentre {
-	return areaCentre{unit, spell.Unit.spotOf(unit), unit.meleeReachAt(sim)}
-}
-
 // The active enemies the spell's hit reaches around the target of its last cast, in the encounter's order. The slice
 // is good until the spell next picks targets, here or for an area or cleave calculation.
 func (spell *Spell) ReachedTargets(sim *Simulation) []*Unit {
@@ -46,13 +34,13 @@ func (spell *Spell) ReachedTargets(sim *Simulation) []*Unit {
 
 // The same around a target the spell has not been cast on yet.
 func (spell *Spell) ReachedTargetsAround(sim *Simulation, target *Unit) []*Unit {
-	return spell.reachedAround(sim, spell.centredOn(sim, target))
+	return spell.reachedAround(sim, spell.Unit.spotOf(target))
 }
 
-func (spell *Spell) reachedAround(sim *Simulation, centre areaCentre) []*Unit {
+func (spell *Spell) reachedAround(sim *Simulation, centre Spot) []*Unit {
 	active := sim.Encounter.ActiveTargetUnits
-	if !sim.Encounter.placesEnemies() {
-		return active // All of them stand in one spot, in place and in melee reach.
+	if !sim.Encounter.spread {
+		return active
 	}
 	spell.reachedTargets = spell.reachedTargets[:0]
 	for _, enemy := range active {
@@ -69,7 +57,7 @@ func (spell *Spell) ReachedTargetsFrom(sim *Simulation, first *Unit, count int32
 	return spell.reachedFrom(sim, spell.areaCentre, first, count)
 }
 
-func (spell *Spell) reachedFrom(sim *Simulation, centre areaCentre, first *Unit, count int32) []*Unit {
+func (spell *Spell) reachedFrom(sim *Simulation, centre Spot, first *Unit, count int32) []*Unit {
 	spell.reachedTargets = spell.reachedTargets[:0]
 	if spell.Area.Chain && sim.Encounter.spread {
 		for next := first; next != nil && len(spell.reachedTargets) < int(count); next = spell.NextInChain(sim, spell.reachedTargets) {
@@ -93,7 +81,7 @@ func (spell *Spell) reachedFrom(sim *Simulation, centre areaCentre, first *Unit,
 // The enemy a chain that struck these goes on to (HitArea.Chain), or nil with none in reach. Enemies equally near go in
 // the encounter's order from the first struck on.
 func (spell *Spell) NextInChain(sim *Simulation, struck []*Unit) *Unit {
-	centre := spell.centredOn(sim, struck[len(struck)-1])
+	centre := spell.Unit.spotOf(struck[len(struck)-1])
 	var nearest *Unit
 	var nearestYards float64
 	enemy := struck[0]
@@ -115,54 +103,31 @@ func (spell *Spell) Reaches(sim *Simulation, enemy *Unit) bool {
 }
 
 // An area reaches the enemies within its radius once the encounter spreads them, and every one until then, when all of them
-// stand in one spot. An add walking in is outside every area but one centred on it or on an add that
-// walks in with it, and a melee hit skips it there too. An area with no radius counts as centred on the target, and a melee
-// hit with none around its caster reaches as far as a strike.
-func (spell *Spell) reaches(sim *Simulation, centre areaCentre, enemy *Unit) bool {
-	if spell.rolledDefenseType() == DefenseTypeMelee {
-		if spell.Area.Radius == 0 || spell.Area.Centre == HitAroundTarget {
-			return enemy.InMeleeReach(sim, spell.Unit)
-		}
-		if enemy.meleeReachAt(sim) > 0 {
-			return false
-		}
-	}
-	if spell.Area.Centre == HitAroundCaster && spell.Area.Radius > 0 {
-		centre = areaCentre{}
-	}
-	if !enemy.arrivesWith(sim, centre) {
-		return false
-	}
-	if spell.Area.Radius == 0 || !sim.Encounter.spread {
+// stand in one spot. An area with no radius reaches every enemy, but a melee hit with none, or one around its target, only
+// as far as a strike.
+func (spell *Spell) reaches(sim *Simulation, centre Spot, enemy *Unit) bool {
+	if !sim.Encounter.spread {
 		return true
 	}
-
-	return spell.yardsFrom(centre, enemy) <= spell.areaRadius()+hitAreaTolerance
+	if spell.rolledDefenseType() == DefenseTypeMelee && (spell.Area.Radius == 0 || spell.Area.Centre == HitAroundTarget) {
+		return enemy.InMeleeReach(sim, spell.Unit)
+	}
+	return spell.Area.Radius == 0 || spell.yardsFrom(centre, enemy) <= spell.areaRadius()+hitAreaTolerance
 }
 
-// The yards to the enemy from where the area is centred: the centre, the caster, or where the caster stood as it laid the area.
-func (spell *Spell) yardsFrom(centre areaCentre, enemy *Unit) float64 {
-	if spell.Area.Centre == HitAroundCaster {
-		centre.at = spell.Unit.at
-		if spell.areaLaid {
-			centre.at = spell.areaLaidAt
-		}
-	}
-	return centre.at.yardsTo(enemy.at)
+func (spell *Spell) yardsFrom(centre Spot, enemy *Unit) float64 {
+	return spell.areaSpot(centre).yardsTo(enemy.at)
 }
 
-// Whether the enemy walks in with the centre, as the adds of one spawn of a wave do, or both have arrived. A dead add, a
-// unit that is no enemy and none at all count as arrived.
-func (enemy *Unit) arrivesWith(sim *Simulation, centre areaCentre) bool {
-	if centre.unit == nil || centre.arrives <= sim.CurrentTime || !centre.unit.IsEnabled() {
-		centre.arrives = 0
+// Where the area is centred: on the centre, on the caster, or where the caster laid it.
+func (spell *Spell) areaSpot(centre Spot) Spot {
+	switch {
+	case spell.Area.Centre == HitAroundTarget:
+		return centre
+	case spell.areaLaid:
+		return spell.areaLaidAt
 	}
-	arrivesAt := enemy.meleeReachAt(sim)
-	if arrivesAt != centre.arrives {
-		return false
-	}
-	plan := sim.Encounter.plan
-	return arrivesAt == 0 || plan.targets[enemy.Index].wave == plan.targets[centre.unit.Index].wave
+	return spell.Unit.at
 }
 
 // The area's radius after the radius mods.
@@ -171,15 +136,66 @@ func (spell *Spell) areaRadius() float64 {
 }
 
 func (spell *Spell) enemyInOwnArea(sim *Simulation) bool {
-	return slices.ContainsFunc(sim.Encounter.ActiveTargetUnits, func(enemy *Unit) bool { return spell.reaches(sim, areaCentre{}, enemy) })
+	return slices.ContainsFunc(sim.Encounter.ActiveTargetUnits, func(enemy *Unit) bool { return spell.reaches(sim, Spot{}, enemy) })
 }
 
 // Leaves the area around the caster where it is now, for the rest of the iteration or until it is laid again.
 func (spell *Spell) LayArea() {
-	spell.areaLaid, spell.areaLaidAt = true, spell.Unit.at
+	spell.LayAreaOn(spell.Unit.at)
 }
 
-// Whether the enemy is in place within that many yards of where the caster laid the area.
-func (spell *Spell) NearLaidArea(sim *Simulation, enemy *Unit, yards float64) bool {
-	return enemy.meleeReachAt(sim) == 0 && spell.areaLaidAt.yardsTo(enemy.at) <= yards+hitAreaTolerance
+func (spell *Spell) LayAreaOn(spot Spot) {
+	spell.areaLaid, spell.areaLaidAt = true, spot
+}
+
+// Whether the enemy stands within that many yards of the spot.
+func (enemy *Unit) IsNear(spot Spot, yards float64) bool {
+	return spot.yardsTo(enemy.at) <= yards+hitAreaTolerance
+}
+
+// An area on the ground whose edge a walking enemy can cross, up to a time.
+type watchedArea struct {
+	spell *Spell
+	until time.Duration
+}
+
+// Runs the OnEnemyArrival handlers for an enemy as it walks into or out of the area of the spell's last cast, for as long
+// as given.
+func (spell *Spell) WatchArea(sim *Simulation, duration time.Duration) {
+	encounter := &sim.Encounter
+	if !encounter.spread {
+		return
+	}
+	encounter.watchedAreas = slices.DeleteFunc(encounter.watchedAreas, func(area watchedArea) bool { return area.spell == spell || area.until <= sim.CurrentTime })
+	encounter.watchedAreas = append(encounter.watchedAreas, watchedArea{spell, sim.CurrentTime + duration})
+	sim.scheduleRangeEdge()
+}
+
+// When a walking enemy next crosses the edge of a watched area, or NeverExpires.
+func (encounter *Encounter) nextAreaCrossing(sim *Simulation) time.Duration {
+	next := NeverExpires
+	for _, area := range encounter.watchedAreas {
+		if area.until <= sim.CurrentTime {
+			continue
+		}
+		centre, radius := area.spell.areaSpot(area.spell.areaCentre), area.spell.areaRadius()+hitAreaTolerance
+		for _, enemy := range encounter.ActiveTargetUnits {
+			if walk := enemy.movementAction; walk != nil {
+				next = min(next, crossing(sim, enemy.at.minus(centre), walk.velocity, radius, walk.NextActionAt))
+			}
+		}
+	}
+	return next
+}
+
+// Tells the handlers of the walking enemies, one of which may stand on the edge of a watched area.
+func (encounter *Encounter) crossAreas(sim *Simulation) {
+	if !slices.ContainsFunc(encounter.watchedAreas, func(area watchedArea) bool { return area.until > sim.CurrentTime }) {
+		return
+	}
+	for _, target := range encounter.ActiveTargets {
+		if target.movementAction != nil {
+			encounter.plan.enemyArrived(sim, target)
+		}
+	}
 }

@@ -1,7 +1,7 @@
 import { OtherAction } from '@generated/proto/common';
 import type { ActionId } from '@sim/proto/action_id';
 import type { CastLog, CombatLog, Spot } from '@sim/proto/combat_log';
-import { isDamage, isMovement } from '@sim/proto/combat_log';
+import { isMovement } from '@sim/proto/combat_log';
 import { MAX_MELEE_RANGE, MIN_RANGED_RANGE } from '@sim/proto/sim_tables_auto_gen';
 
 /** One stretch of a walk, in seconds from the pull, or the moment a unit stands somewhere, which starts and ends at once. */
@@ -49,7 +49,7 @@ export interface MovementRun {
 	 * its target lie on X, and every target stands at 0, 0.
 	 */
 	readonly spots: boolean;
-	/** The distance a view has to fit: the farthest any unit or add stands or an add walks in from, and at least the ranged breakpoint. */
+	/** The distance a view has to fit: the farthest any unit or target stands, and at least the ranged breakpoint. */
 	readonly reach: number;
 	/** The player's ranged weapon fires only from MIN_RANGED_RANGE out, so the yards between the breakpoints are a dead zone. */
 	readonly deadZone: boolean;
@@ -68,13 +68,11 @@ export interface TimeSpan {
 	readonly end: number;
 }
 
-/** Walking in: spawned but out of melee reach. Down: in a downtime of the plan. */
-export type LaneState = 'walking_in' | 'up' | 'down';
+/** Down: in a downtime of the plan. */
+export type LaneState = 'up' | 'down';
 
 export interface LaneSpan extends TimeSpan {
 	readonly state: LaneState;
-	/** On a span walking in, the seconds the walk-in takes from the span's start, which a death can cut short. */
-	readonly walkIn: number;
 }
 
 export interface TargetLane extends Track {
@@ -83,7 +81,7 @@ export interface TargetLane extends Track {
 	readonly name: string;
 	/** In time order. The gaps between them are where the target is not in the fight: not yet spawned, dead or despawned. */
 	readonly spans: ReadonlyArray<LaneSpan>;
-	/** The stretches the target walks while it is up or walking in. */
+	/** The stretches the target walks while it is up. */
 	readonly walks: ReadonlyArray<TimeSpan>;
 }
 
@@ -194,9 +192,7 @@ function petOut(logs: ReadonlyArray<CombatLog>, start: number, end: number): Arr
 
 // The lines a target logs as the plan, an encounter's own adds and its death move it in and out of the fight
 // (sim/core/plan_runner.go, sim/core/target_death.go, sim/encounters/umbrinoth_adds.go).
-const SPAWN_REGEX = /\] Encounter plan: spawns from wave .*, walking in for (\d+\.?\d*)s/;
-const ENCOUNTER_SPAWN_TEXT = '] Spawned ';
-const ARRIVE_TEXTS = ['] Encounter plan: in melee reach after walking in.', '] Encounter plan: in place after walking in.'];
+const SPAWN_TEXTS = ['] Encounter plan: spawns from wave ', '] Spawned '];
 const DOWNTIME_START_TEXT = '] Downtime starts (';
 const DOWNTIME_BACK_TEXT = '] Downtime ends (target back: true)';
 const GONE_TEXTS = ['] Died (kill credited: ', '] Encounter plan: despawns from wave '];
@@ -206,22 +202,14 @@ function laneOf(target: MovementTarget, spots: boolean, start: number, end: numb
 	// Asserted, so the checks below see what enter() sets, which a narrowed type would miss.
 	let state = (target.upAtStart ? 'up' : null) as LaneState | null;
 	let since = start;
-	let walkIn = 0;
-	const enter = (time: number, next: LaneState | null, nextWalkIn = 0) => {
-		if (state && time > since) spans.push({ start: since, end: time, state, walkIn });
+	const enter = (time: number, next: LaneState | null) => {
+		if (state && time > since) spans.push({ start: since, end: time, state });
 		state = next;
 		since = time;
-		walkIn = nextWalkIn;
 	};
 	for (const log of target.logs) {
-		const spawn = SPAWN_REGEX.exec(log.raw);
-		if (spawn) {
-			const seconds = parseFloat(spawn[1]);
-			enter(log.timestamp, seconds > 0 ? 'walking_in' : 'up', seconds);
-		} else if (log.raw.includes(ENCOUNTER_SPAWN_TEXT)) {
+		if (SPAWN_TEXTS.some(text => log.raw.includes(text))) {
 			enter(log.timestamp, 'up');
-		} else if (ARRIVE_TEXTS.some(text => log.raw.includes(text))) {
-			if (state === 'walking_in') enter(log.timestamp, 'up');
 		} else if (log.raw.includes(DOWNTIME_START_TEXT)) {
 			// A downtime of a target out of the fight leaves it out. Downtimes can run at once, and only the end
 			// of the last one brings the target back.
@@ -245,48 +233,22 @@ function laneOf(target: MovementTarget, spots: boolean, start: number, end: numb
 /** The lane's span at `time`, or undefined while the target is out of the fight. */
 export const laneSpanAt = (lane: TargetLane, time: number): LaneSpan | undefined => lane.spans.find(span => span.start <= time && time < span.end);
 
-// A moment where the player's direct damage lands on one target alone names the target it attacks. A moment that
-// hits several, a cleave or an area, names none, and a periodic tick can land on any target.
-function namedTargets(logs: ReadonlyArray<CombatLog>): Array<{ time: number; index: number }> {
-	const moments: Array<{ time: number; indexes: Set<number> }> = [];
-	for (const log of logs) {
-		if (!isDamage(log) || log.tick || !log.target?.isTarget || log.source?.isPet) continue;
-		const last = moments[moments.length - 1];
-		if (last && last.time === log.timestamp) last.indexes.add(log.target.index);
-		else moments.push({ time: log.timestamp, indexes: new Set([log.target.index]) });
-	}
-	return moments.flatMap(({ time, indexes }) => (indexes.size === 1 ? [{ time, index: [...indexes][0] }] : []));
-}
+// Whom the player is on from here on: Target N, or a friend, who has no number.
+const TARGETS_REGEX = /\] Targets (?:Target (\d+))?/;
 
-// How far past the farthest spot the edge lies in a fight whose log states them, so that every walk-in shows.
-const WALK_IN_YARDS = 10;
-
-// Each named target holds from where it is named until the next named one, or until it goes down or leaves the fight.
-function playerTargetsOf(logs: ReadonlyArray<CombatLog>, lanes: ReadonlyArray<TargetLane>, end: number): Array<PlayerTarget> {
-	const named = namedTargets(logs);
-	const stretches: Array<PlayerTarget> = [];
-	named.forEach(({ time, index }, i) => {
-		let until = i + 1 < named.length ? named[i + 1].time : end;
-		const lane = lanes.find(lane => lane.index === index);
-		if (lane) {
-			const span = laneSpanAt(lane, time);
-			if (!span || span.state === 'down') return;
-			until = Math.min(until, liveEnd(lane, span));
-		}
-		const previous = stretches[stretches.length - 1];
-		if (previous?.index === index && previous.end >= time) stretches[stretches.length - 1] = { ...previous, end: until };
-		else stretches.push({ start: time, end: until, index });
+// Each of those lines holds until the next one, and the first one before it too, while its target is up. A player with no
+// other target keeps his own through its downtime, and no line tells of its return.
+function playerTargetsOf(logs: ReadonlyArray<CombatLog>, lanes: ReadonlyArray<TargetLane>, start: number, end: number): Array<PlayerTarget> {
+	const switches = logs.flatMap(log => {
+		const targets = log.kind === 'plain' ? TARGETS_REGEX.exec(log.raw) : null;
+		return targets ? [{ time: log.timestamp, index: Number(targets[1]) - 1 }] : [];
 	});
-	return stretches;
-}
-
-// Where the target goes down or leaves the fight, from a span it is in the fight on: walking in runs on into up.
-function liveEnd(lane: TargetLane, from: LaneSpan): number {
-	let end = from.end;
-	for (const span of lane.spans) {
-		if (span.start === end && span.state !== 'down') end = span.end;
-	}
-	return end;
+	return switches.flatMap(({ time, index }, i): Array<PlayerTarget> => {
+		const from = i === 0 ? start : time;
+		const until = switches[i + 1]?.time ?? end;
+		const up = lanes.find(lane => lane.index === index)?.spans.filter(span => span.state === 'up') ?? [];
+		return up.map(span => ({ start: Math.max(span.start, from), end: Math.min(span.end, until), index })).filter(stretch => stretch.start < stretch.end);
+	});
 }
 
 /** The run's movement, or null when no unit walked in it and its one target stayed up. */
@@ -325,7 +287,7 @@ export function buildMovementRun({ player, playerStartYards, logs, duration, dea
 		casts,
 		walks: walksOf(playerLegs),
 		lanes,
-		playerTargets: playerTargetsOf(player.logs, lanes, duration),
+		playerTargets: playerTargetsOf(player.logs, lanes, start, duration),
 	};
 	return { ...run, reach: reachOf(run) };
 }
@@ -346,8 +308,7 @@ function reachOf(run: MovementRun): number {
 		const inFight = run.lanes.filter(lane => laneSpanAt(lane, time));
 		reach = Math.max(reach, ...outYards, ...inFight.map(lane => yardsBetween(positionAt(lane, time), middleAt(center, time))));
 	}
-	const walksIn = run.lanes.some(lane => lane.spans.some(span => span.state === 'walking_in'));
-	return reach + (walksIn ? WALK_IN_YARDS : 0);
+	return reach;
 }
 
 // Seconds between two looks at a run whose targets walk too, where the distance between two units has no corners to go by.
@@ -440,9 +401,6 @@ export const walkingAt = ({ walks }: Pick<MovementRun | TargetLane, 'walks'>, ti
 export const playerTargetAt = (run: MovementRun, time: number): number | null =>
 	run.playerTargets.find(stretch => stretch.start <= time && time < stretch.end)?.index ?? null;
 
-// The share of its walk-in a span walking in has done at `time`, from 0 at the spawn to 1 at its spot.
-const walkInDone = (span: LaneSpan, time: number): number => (span.walkIn > 0 ? Math.min(1, Math.max(0, (time - span.start) / span.walkIn)) : 1);
-
 /** The target drawn in the middle at `time`: the player's, else the first one up, else the first in the fight, else the first of all. */
 export function centerLaneAt(run: MovementRun, time: number): TargetLane | undefined {
 	const index = playerTargetAt(run, time);
@@ -493,8 +451,7 @@ const FAN_YARDS = 1;
 
 /**
  * Where everyone is drawn at `time`: where they stand, turned so that the player points straight up from the middle, with
- * the targets on one spot fanned out on a melee ring around it. The sim gives an add a walk-in time and no position on the
- * way, so one walking in comes in from `run.reach` at an even pace.
+ * the targets on one spot fanned out on a melee ring around it.
  */
 export function fieldAt(run: MovementRun, time: number, center: TargetLane | undefined): Field {
 	const middle = middleAt(center, time);
@@ -517,10 +474,7 @@ export function fieldAt(run: MovementRun, time: number, center: TargetLane | und
 		const nearest = Math.min(...inFight.filter(other => other !== target).map(other => yardsBetween(other.spot, spot)));
 		const fan = fieldSpot(targetBearing(index, run.lanes.length), MAX_MELEE_RANGE * Math.max(0, 1 - nearest / FAN_YARDS));
 		const at = onField(spot);
-		const [x, y] = [at.x + fan.x, at.y + fan.y];
-		const yards = Math.hypot(x, y);
-		const share = span.state === 'walking_in' ? (run.reach - (run.reach - yards) * walkInDone(span, time)) / yards : 1;
-		return [{ lane: index, state: span.state, x: x * share, y: y * share }];
+		return [{ lane: index, state: span.state, x: at.x + fan.x, y: at.y + fan.y }];
 	});
 	return {
 		units: run.spots

@@ -195,16 +195,12 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       Strikes, Blade Flurry) reaches 5 yd from the caster, a pet's included.
     - Until the encounter spreads its enemies (`Encounter.spread`), all of them stand in one spot and every area reaches
       every one, from any distance.
-    - A plan's add walking in is outside every area and chain, and the AoE cap, a split, `MaxTargets` and the jumps leave
-      it out. An area or chain centred on it hits it and the adds of its spawn walking in with it, and no other enemy. A
-      melee hit skips it there too. An area around the caster never holds it. A ground effect hits it from its arrival on.
     - `SPELLMOD_RADIUS` widens it, for a talent or set parsed with `ParseStatic` or `ParseEffects`: Arctic Reach, Holy
       Reach, Booming Voice, Netherwind Regalia. The mods are `SpellMod_Radius_Flat` and `SpellMod_Radius_Pct`. They skip
       a radius of 0, which reaches every enemy.
     - If a spell's range is the radius of its area around the caster, a radius mod moves its range too, in any encounter.
       Once the encounter spreads its enemies, a player casts it only while an enemy is in the area, the target or another
-      (`castReaches` in `sim/core/spell.go`). Without one, the target has to be in range, and some enemy has to be done
-      walking in. The Spell In Range value reads the same rule.
+      (`castReaches` in `sim/core/spell.go`). The Spell In Range value reads the same rule.
 - **Loop over `spell.ReachedTargets(sim)`, never `sim.Encounter.ActiveTargetUnits`, in an area hit.** For a chain or a
   capped area, loop over `spell.ReachedTargetsFrom(sim, first, count)`. `spell.Reaches(sim, enemy)` tests one enemy. All
   three read the target of the spell's last cast. The AoE cap, an even split, `MaxTargets` and a chain's jumps count the enemies reached alone.
@@ -213,14 +209,13 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
     - If an area on the ground stays where it was put, call `spell.LayArea()` when it goes down, as Consecration, the
       traps, the fire totems and Flamestrike do. It lasts until the next one or the iteration's end. A ground channel
       (Blizzard, Hurricane, Rain of Fire, Volley) needs no call, since a walk ends it.
-    - A ground effect cast on an add still walking in ticks around that add until the add arrives or dies, and around the
-      enemies in place from then on. A later add in the dead one's slot does not move it.
     - If a ground area puts a dot of its own on each enemy inside, register it with `shared.RegisterCloud`, as Caustic Smog
-      Potion and Chained Essence of Eranikus do. It lays the area and puts the dot on the enemies a plan brings in later,
-      for the ticks left.
+      Potion and Chained Essence of Eranikus do. It lays the area, puts the dot on the enemies a plan brings in later, for
+      the ticks left, and takes it off one that walks out.
     - If a ground area puts an aura of its own on each enemy inside, put it on the late enemies in a handler of
-      `Encounter.OnEnemyArrival`. It runs at an add's spawn or the end of its walk-in, and when a target is back from its
-      downtimes. A downtime that keeps debuffs leaves the aura running, so skip an enemy that still carries it.
+      `Encounter.OnEnemyArrival`. It runs at an add's spawn, at the end of an enemy's walk, when a target is back from its
+      downtimes, and as an enemy crosses the edge of an area `spell.WatchArea` watches. A downtime that keeps debuffs
+      leaves the aura running, so skip an enemy that still carries it.
     - An `IsAOE` dot finds late enemies at its next tick.
     - Set `config.Area` by hand where the spell cannot tell. An area on `TARGET_DEST_DEST` reads as around the target, so
       Consecration's tick and Fire Nova's hit set the caster. Explosive Trap's hit names an entry list, and the clouds of
@@ -337,27 +332,25 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   `ui/features/encounter-planner/model/lanes.ts`). Overlapping downtimes on a target are a union. Boss health keyframes
   get (0, 100) and (1, 0) added and are clamped. Add waves take targets from a pool allocated at construction. A
   malformed plan never panics: what construction drops is logged at each reset (`constructNotes`).
-- **A wave's add is out of melee reach for the wave's Walks in seconds after each spawn** (`meleeReachAt` in
-  `plan_runner.go`). Ranged attacks and spells on it reach it, and an area or chain on another enemy does not (§How many
-  targets).
-    - A melee swing on it or by it waits for its arrival, which wakes the rotations of the units on it. A switch to
-      another target lands the held swing at once, or holds it for that target's arrival.
-    - A spell whose range is melee range is out of range on it.
-    - A melee hit whose targets come from `aoeIteration`, `cleaveIteration`, `ReachedTargets` or `ReachedTargetsFrom`
-      skips it. If code picks the targets of a melee hit by hand, it skips it too: through
-      `NextActiveTargetUnitInMeleeReach` for a second target, as Sweeping Strikes and Blade Flurry do, or through
-      `spell.Reaches`.
+- **A planned move runs the player straight away from his target, keeps him there and runs him back**
+  (`sim/core/plan_moves.go`). Until he sets off back (`heldOut`) nothing brings him in: no Move of his rotation, no run
+  after his target, and no cast with `SpellFlagMovesToTarget`. A melee player whose target is out of his reach from where
+  he stood runs to the target instead. An enemy he tanks comes along, so a tank's move is a walk in place.
 - **Every unit stands on a `Spot`, and only `sim/core/movement.go` writes it.** The boss, the encounter's first target,
   starts at (0, 0), and a player on the X axis at the distance setting. Read yards through `unit.DistanceTo(target)`. Walk a
   unit with `MoveTo` or `MoveToOver`. Put it somewhere at once with `StandAt` or `StandBeside`, which start and stop
   the auto attacks as a step does.
-    - `Encounter.spread` is on once a target or add other than the boss has `stands_at`, or the plan has an enemy move.
+    - `Encounter.spread` is on once a target or add other than the boss has `stands_at`, a wave walks in, or the plan has an
+      enemy move.
       Without it every enemy stays at (0, 0), an enemy reaches its tank from anywhere, and nobody runs. The `.results`
       files rest on that, so gate a new rule about places on it.
-    - `stands_at` puts an enemy that many yards to the first player's side, at (x, y + yards), and it stays there
-      (`appear` in `sim/core/placement.go`). An add at 0 takes its wave's, and one with neither comes in beside the boss.
-      A wave's add and a target back from a downtime count from his spot at that moment. The boss comes back where he
-      went down.
+    - `stands_at` puts an enemy that many yards to its `side` of the first player, and it stays there (`place` in
+      `sim/core/placement.go`): +Y is his left, -Y his right, +X behind him and -X in front, through the boss. An add at 0
+      takes its wave's distance and side, and one with neither comes in beside the boss. A wave's add and a target back from
+      a downtime count from his spot at that moment. The boss comes back where he went down.
+    - A wave's add with `walk_in_yards` spawns that far from its place, on its side, and walks there in `walk_in_seconds` or
+      at 8 yd a second (`appear`). It is a walk as any other. A melee player it is headed to waits for it. Its tank turns to
+      it when a walk of its ends in his reach.
     - An enemy there from the pull stands to the side of the place where the first player's run-in ends, from the reset on
       (`runInEnds`): after the walks and charges of his prepull, the nearest range his priority list walks or charges to, if
       that is nearer. A rotation setting that is off leaves its walks out. No other condition is read.
@@ -377,7 +370,7 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       so it is in range too (`landsOnFriend` in `sim/core/spell.go`).
     - Off (0, 0) the yards are rounded to a millionth, or a Move would read a hair more than its range and never be done.
     - `trackRanges` starts and stops the auto attacks a step brings into or out of range, an enemy's on its tank included.
-      `scheduleRangeEdge` wakes the sim at the next crossing. A pet that is not out and a target that is down start
+      `scheduleRangeEdge` wakes the sim at the next crossing, a watched area's edge included. A pet that is not out and a target that is down start
       none. During a tank swap the reach counts to the tank whose turn it is.
     - A unit whose target goes takes the lowest target in its reach, else the nearest (`nextTargetFor`). An add's spawn
       takes its tank off the boss only if it is in his reach. When the boss comes back, a melee player finishes a wave's add
@@ -389,8 +382,9 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
     - Melee reach is 5 yd. A hunter reaches Auto Shot's range, and a caster the longest range among the damaging spells its
       rotation casts (`rangedReach`).
     - The APL's Number of Targets counts the enemies up to 8 yd from the player's target or from the player. Without
-      `spread` every active enemy counts. In both cases an add walking in counts from its arrival, or while the player's
-      target walks in with it.
+      `spread` every active enemy counts.
+    - If code picks the targets of a melee hit by hand, read their reach: through `NextActiveTargetUnitInMeleeReach` for a
+      second target, as Sweeping Strikes and Blade Flurry do, or through `spell.Reaches`.
     - Switch a unit's target through `SetCurrentTarget`. It starts or stops the auto attacks when the switch brings them
       into or out of range. An assignment to `CurrentTarget` leaves them running out of range.
     - Which enemies an area or chain hit reaches is in §How many targets.
@@ -403,8 +397,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   the cast and with it that window's ticks, and a tick due while the target is down does not land. A cast that fails,
   as one does while the target is mid hardcast of another ability, does the same. Both sources hit every player and
   every enabled pet and skip the caster's damage dealt modifiers. Only a resistible one rolls spell hit and partial
-  resists. An avoidable one skips a player while the walk of a plan's move is under way (`walking`), not during an
-  APL move. It hits again once Blink, Intercept or anything else has replaced or stopped that walk. A Spell Hit's or a
+  resists. An avoidable one skips a player from when a plan's move takes him out until he is back (`movedOut`), not during
+  an APL move. It hits again once Intercept or anything else has replaced or stopped his run back. A Spell Hit's or a
   Boss area ability's hardcast holds the caster's swing and starts a full swing at its end unless `keeps_swing_timer`
   sets `SpellFlagKeepsSwingTimer`.
     - If `spare_chance` is above 0, each occurrence or tick leaves out each player and pet at that chance. Every

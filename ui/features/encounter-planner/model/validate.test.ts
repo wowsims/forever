@@ -105,14 +105,14 @@ describe('validatePlan', () => {
 		});
 	});
 
-	it('flags what the sim skips: an amp of 0% or less, a wave of more than 64 adds, a move of no yards and no seconds', () => {
+	it('flags what the sim skips: an amp of 0% or less, a wave of more than 64 adds, a move that runs out no yards', () => {
 		const plan = EncounterPlan.create();
 		addEvent(plan, 'amp');
 		plan.damageAmps[0].percent = 0;
 		addEvent(plan, 'wave');
 		plan.addWaves[0].adds = Array.from({ length: 65 }, () => Target.create());
 		addEvent(plan, 'move');
-		plan.moves[0].yards = 0;
+		Object.assign(plan.moves[0], { yards: 0, seconds: 2 });
 		expect(keys(plan)).toEqual([
 			`amp0:error:${PLAN_ISSUE_KEYS.ampNotPositive}`,
 			`wave0:error:${PLAN_ISSUE_KEYS.tooManyAdds}`,
@@ -120,7 +120,7 @@ describe('validatePlan', () => {
 		]);
 		plan.damageAmps[0].percent = -10;
 		plan.addWaves[0].adds = Array.from({ length: 64 }, () => Target.create());
-		plan.moves[0].seconds = 2;
+		plan.moves[0].yards = 1;
 		expect(keys(plan)).toEqual([`amp0:error:${PLAN_ISSUE_KEYS.ampNotPositive}`]);
 	});
 
@@ -138,11 +138,17 @@ describe('validatePlan', () => {
 		expect(keys(plan)).toEqual([`wave0:warning:${PLAN_ISSUE_KEYS.executeOrder}`]);
 	});
 
-	it('warns about a wave that walks in for less than 0 seconds', () => {
+	it('warns once about a wave that walks in from less than 0 yards or in less than 0 seconds', () => {
 		const plan = EncounterPlan.create();
 		addEvent(plan, 'wave');
-		plan.addWaves[0].walkIn = -1;
-		expect(keys(plan)).toEqual([`wave0:warning:${PLAN_ISSUE_KEYS.negativeWalkIn}`]);
+		for (const [walkInYards, walkInSeconds] of [
+			[-1, 0],
+			[40, -1],
+			[-1, -1],
+		]) {
+			Object.assign(plan.addWaves[0], { walkInYards, walkInSeconds });
+			expect(keys(plan)).toEqual([`wave0:warning:${PLAN_ISSUE_KEYS.negativeWalkIn}`]);
+		}
 	});
 
 	it('warns about a wave that stands at less than 0 yards', () => {

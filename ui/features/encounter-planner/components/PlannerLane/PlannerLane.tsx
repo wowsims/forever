@@ -435,6 +435,7 @@ export const PlannerLane = ({
 							openEnd={event.openEnd}
 							earliest={event.earliest}
 							fixedWidth={event.fixedWidth}
+							minSeconds={event.minSeconds}
 							tickSeconds={event.tickSeconds}
 							castSeconds={event.castSeconds}
 							color={barColor(lane, event.ref)}

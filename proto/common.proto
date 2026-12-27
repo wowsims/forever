@@ -690,8 +690,17 @@ message Target {
 
         // Yards from the player at which this enemy stands, measured when it appears, or for one there at the pull from
         // where the player's run-in ends. It stays on that spot while the player moves. 0 stands it beside the boss. An add
-        // at 0 takes its wave's stands_at.
+        // at 0 takes its wave's stands_at and side.
         double stands_at = 25;
+        EnemySide side = 26; // The side of the player on which it stands.
+}
+
+// A side of the first player as he faces the boss's first place.
+enum EnemySide {
+	EnemySideLeft = 0;
+	EnemySideRight = 1;
+	EnemySideBehind = 2; // Away from the boss.
+	EnemySideFront = 3; // On the line through the boss, past him with enough yards.
 }
 
 message Encounter {
@@ -819,14 +828,17 @@ message AddWave {
 	bool hold_debuffs = 10; // Whether the adds go without the raid's debuffs. Off applies them at each spawn.
 	double debuff_delay = 11; // Seconds after each spawn before an add gets the raid's debuffs.
 	double debuff_jitter = 12; // Seconds, plus or minus, rolled for each add at each spawn. The debuffs never land before the spawn.
-	double walk_in = 13; // Seconds after each spawn during which the adds are out of melee reach, as a tank brings them in from afar.
+	double walk_in_seconds = 13; // How long the walk in from walk_in_yards takes. 0 is at run speed.
 	double stands_at = 14; // Yards from the player at which the adds stand, measured at each spawn, or for one at the pull from where the player's run-in ends. They stay on that spot while the player moves. 0 stands them beside the boss.
+	double walk_in_yards = 15; // How far from their place, on their side of the player, the adds spawn and walk in from. 0 spawns them in place.
+	EnemySide side = 16; // The side of the player on which the adds stand and from which they walk in.
 }
 
+// The player runs straight away from his target, stays out there and runs back. An enemy he tanks comes along.
 message PlanMove {
 	PlanTime at = 1;
-	double yards = 2;
-	double seconds = 3; // Used when yards is 0.
+	double yards = 2; // How far he runs out.
+	double seconds = 3; // How long he stays out.
 	PlanRepeat repeat = 4;
 	string name = 5;
 }
@@ -895,7 +907,7 @@ message PlanBossAbility {
 	double tick_interval = 16; // Pulse: seconds between ticks, above 0. Each tick deals min_damage to max_damage.
 	double tick_jitter = 17; // Pulse: seconds, plus or minus, rolled for each tick after the first, which lands at the window's start, or a Boss one's when its cast completes.
 	bool resistible = 18; // Pulse and AreaHit: on, rolls spell hit and partial resists as a spell of its school. Off, deals its damage with no roll.
-	bool avoidable = 19; // Pulse and AreaHit: skips the player while a plan's move walks them. Pets still take it.
+	bool avoidable = 19; // Pulse and AreaHit: skips the player from when a plan's move takes them out until they are back. Pets still take it.
 	Source source = 20;
 	// SpellHit, and a Boss Pulse or AreaHit: whether the target's swing timer runs through the hardcast. Off, the
 	// swing waits out the cast and starts a full swing when it completes.

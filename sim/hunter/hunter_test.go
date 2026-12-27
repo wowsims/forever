@@ -1032,37 +1032,39 @@ func TestTrapSpringsOnTheBossBesideTheHunterWithAFarAddTargeted(t *testing.T) {
 	}
 }
 
-// Explosive Trap (14317) and Immolation Trap (14305), placed at 1 s on an add still walking in. The boss stands beside the
-// hunter, or is not up.
-func TestTrapWaitsForAnAddWalkingIn(t *testing.T) {
+// Explosive Trap (14317) and Immolation Trap (14305), placed at 1 s while an add walks in to 3 yd from the hunter or has yet
+// to spawn. The boss stands beside the trap or 20 yd away. The trap springs on the add once it is within 5 yd.
+func TestTrapWaitsForAnAddToComeNear(t *testing.T) {
 	const placed, checks = time.Second, trapArmingDelay + 2*trapCheckInterval
 	const boss, add = 0, 1
 	for _, tc := range []struct {
-		name             string
-		bossDown         bool
-		lifetime, walkIn float64 // Seconds, from the pull.
-		on               int     // The enemy it springs on, -1 for none.
-		from             time.Duration
+		name            string
+		bossYards       float64
+		spawn, lifetime float64 // Seconds, the first from the pull.
+		near            float64 // Seconds after the spawn at which it is 5 yd from the hunter's spot, 0 for one that spawns in place.
+		on              int     // The enemy it springs on, -1 for none.
+		from            time.Duration
 	}{
-		{"the boss beside the hunter", false, 100, 8, boss, placed},
-		{"the add alone, in at 8 s", true, 100, 8, add, 8 * time.Second},
-		{"the add dead at 5 s, before it is in", true, 5, 8, -1, 0},
-		{"the add in after the trap's 60 s", true, 100, 65, -1, 0},
+		{"the boss beside the hunter", core.MaxMeleeRange, 0, 100, 8, boss, placed},
+		{"the add near at 8 s", 20, 0, 100, 8, add, 8 * time.Second},
+		{"the add up at 20 s and near at 28 s", 20, 20, 80, 8, add, 28 * time.Second},
+		{"the add up in place at 20 s", 20, 20, 80, 0, add, 20 * time.Second},
+		{"the add dead at 5 s, before it is near", 20, 0, 5, 8, -1, 0},
+		{"the add near after the trap's 60 s", 20, 0, 100, 65, -1, 0},
 	} {
 		for _, rank := range []*spelldata.Spell{explosiveTrapRank, immolationTrapRank} {
 			encounter := core.MakeSingleTargetEncounter(0)
 			encounter.Duration = 100
-			target := core.FreshDefaultTargetConfig()
-			target.DisabledAtStart = tc.bossDown
-			encounter.Targets = []*proto.Target{target}
+			encounter.Targets = []*proto.Target{core.FreshDefaultTargetConfig()}
 			encounter.Plan = &proto.EncounterPlan{AddWaves: []*proto.AddWave{{
-				Adds: []*proto.Target{{Name: "add", Level: 63}}, Spawn: &proto.PlanTime{}, Lifetime: tc.lifetime / 100, WalkIn: tc.walkIn,
+				Adds: []*proto.Target{{Name: "add", Level: 63}}, Spawn: &proto.PlanTime{At: tc.spawn / 100}, Lifetime: tc.lifetime / 100,
+				StandsAt: 3, WalkInYards: core.TernaryFloat64(tc.near > 0, 8*tc.near+2, 0),
 			}}}
-			sim, hunter, targets := hunterInEncounter(proto.HunterOptions_PetNone, encounter, core.MaxMeleeRange)
+			sim, hunter, targets := hunterInEncounter(proto.HunterOptions_PetNone, encounter, tc.bossYards)
 			sim.PrePull()
 			stepTo := func(end time.Duration) { stepFor(sim, end-sim.CurrentTime) }
 			stepTo(placed)
-			if !hunter.GetSpell(core.ActionID{SpellID: rank.ID}).Cast(sim, targets[add]) {
+			if !hunter.GetSpell(core.ActionID{SpellID: rank.ID}).Cast(sim, hunter.CurrentTarget) {
 				t.Fatalf("%s: %s could not be placed", tc.name, rank.Name)
 			}
 
@@ -1090,6 +1092,33 @@ func TestTrapWaitsForAnAddWalkingIn(t *testing.T) {
 			if on, times := sprung(); on != tc.on || times > 1 {
 				t.Errorf("%s: %s sprang on enemy %d, %d times, want %d and once at most", tc.name, rank.Name, on, times, tc.on)
 			}
+		}
+	}
+}
+
+// Only one trap can be active at a time: Immolation Trap, placed at 5 s while Explosive Trap waits for an add that spawns at
+// 20 s, takes its place.
+func TestALaterTrapTakesThePlaceOfOneThatWaits(t *testing.T) {
+	encounter := core.MakeSingleTargetEncounter(0)
+	encounter.Duration = 100
+	encounter.Targets = []*proto.Target{core.FreshDefaultTargetConfig()}
+	encounter.Plan = &proto.EncounterPlan{AddWaves: []*proto.AddWave{{
+		Adds: []*proto.Target{{Name: "add", Level: 63}}, Spawn: &proto.PlanTime{At: 0.2}, Lifetime: 0.5, StandsAt: 3,
+	}}}
+	sim, hunter, targets := hunterInEncounter(proto.HunterOptions_PetNone, encounter, 20)
+	sim.PrePull()
+	for i, rank := range []*spelldata.Spell{explosiveTrapRank, immolationTrapRank} {
+		stepFor(sim, time.Duration(1+4*i)*time.Second-sim.CurrentTime)
+		placement := hunter.GetSpell(core.ActionID{SpellID: rank.ID})
+		placement.CD.Reset()
+		if !placement.Cast(sim, hunter.CurrentTarget) {
+			t.Fatalf("%s could not be placed", rank.Name)
+		}
+	}
+	stepFor(sim, 25*time.Second-sim.CurrentTime)
+	for i, rank := range []*spelldata.Spell{explosiveTrapRank, immolationTrapRank} {
+		if got := hunter.GetSpell(core.ActionID{SpellID: rank.ID, Tag: 1}).SpellMetrics[targets[1].UnitIndex].Casts; got != int32(i) {
+			t.Errorf("%s sprang %d times on the add, want %d", rank.Name, got, i)
 		}
 	}
 }

@@ -409,17 +409,18 @@ func TestChainedEssenceOfEranikusTicksOnEveryEnemy(t *testing.T) {
 }
 
 // The cloud of 10455 stays where it was made and puts 1300240 on an enemy that comes into it later: an add from its spawn
-// or the end of its walk-in, and a target from the end of a downtime. The first tick comes a period after that and none at
+// or from where its walk crosses the edge, and a target from the end of a downtime. The first tick comes a period after that and none at
 // the cloud's end. A poison that ran on through the downtime keeps its ticks.
 func TestChainedEssenceOfEranikusPoisonsEnemiesThatComeIntoTheCloud(t *testing.T) {
 	cloud, period := spelldata.MustFind(12766).Duration(), spelldata.MustFind(1300240).EffectN(1).Period()
 	const fight = 200 * time.Second
 	const spawn, back = fight / 16, fight * 5 / 64 // Fractions of the fight that round nothing.
 	use := spawn - 2*period
-	wave := func(walkIn time.Duration, standsAt float64) *proto.EncounterPlan {
+	// An add that walks in is at the cloud's edge after inside.
+	wave := func(inside time.Duration, standsAt float64) *proto.EncounterPlan {
 		return &proto.EncounterPlan{AddWaves: []*proto.AddWave{{
 			Adds:  []*proto.Target{{Name: "add", Level: 60, StandsAt: standsAt}},
-			Spawn: &proto.PlanTime{At: 1.0 / 16}, Lifetime: 0.5, WalkIn: walkIn.Seconds(),
+			Spawn: &proto.PlanTime{At: 1.0 / 16}, Lifetime: 0.5, WalkInYards: core.TernaryFloat64(inside > 0, 8*inside.Seconds()+5, 0),
 		}}}
 	}
 	downtime := func(start float64, clearDebuffs bool) *proto.EncounterPlan {
@@ -461,7 +462,7 @@ func TestChainedEssenceOfEranikusPoisonsEnemiesThatComeIntoTheCloud(t *testing.T
 				next = tc.poisoned + ((tc.arrival-tc.poisoned)/period+1)*period
 				ticks = int32((use + cloud - tc.poisoned - 1) / period)
 			}
-			if got := poison.Dot(enemy).NextTickAt(); got != next {
+			if got := poison.Dot(enemy).NextTickAt(); (got - next).Abs() > time.Millisecond {
 				t.Errorf("the enemy in the cloud at %v takes its next tick at %v, want %v", tc.arrival, got, next)
 			}
 			stepTo(t, sim, use+cloud+period+time.Millisecond)

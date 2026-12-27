@@ -192,11 +192,11 @@ func useBesideAnAddWalkingIn(t *testing.T, itemID int32, row *spelldata.Spell) (
 	newTarget := func() *proto.Target {
 		return &proto.Target{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}
 	}
-	// Both adds spawn at 9 s: the first walks in past the fight's end, the second stands in reach.
+	// Both adds spawn at 9 s: the first walks in past the fight's end from 100 yd, the second stands in reach.
 	waves := make([]*proto.AddWave, 2)
-	for i, walkIn := range []float64{600, 0} {
+	for i, yards := range []float64{100, 0} {
 		waves[i] = &proto.AddWave{Name: "adds", Adds: []*proto.Target{newTarget()}, Spawn: &proto.PlanTime{At: 0.05},
-			Lifetime: 0.9, KillShare: 1, WalkIn: walkIn}
+			Lifetime: 0.9, KillShare: 1, WalkInYards: yards, WalkInSeconds: 600}
 	}
 	sim := core.NewSim(&proto.RaidSimRequest{
 		SimOptions: &proto.SimOptions{RandomSeed: 1},

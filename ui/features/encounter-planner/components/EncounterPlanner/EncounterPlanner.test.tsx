@@ -6,6 +6,7 @@ import {
 	Class,
 	Encounter as EncounterProto,
 	EncounterPlan,
+	EnemySide,
 	HealthKeyframe,
 	InputType,
 	MobType,
@@ -148,6 +149,11 @@ const clickFirst = (name: string) => act(async () => fireEvent.click(screen.getA
 
 const commit = (input: HTMLElement, value: string) => act(() => void fireEvent.change(input, { target: { value } }));
 
+const pickSide = async (panel: HTMLElement, name: string) => {
+	await userEvent.click(within(panel).getByLabelText('Side'));
+	await userEvent.click(screen.getByRole('option', { name }));
+};
+
 const selectTarget = (name: string) => act(async () => fireEvent.click(within(lane('Targets')).getByRole('button', { name })));
 
 const targetPanel = (name: string) => screen.getByRole('region', { name });
@@ -188,16 +194,18 @@ describe('EncounterPlanner', () => {
 		}
 	});
 
-	it("keeps an add's distance as its template is picked, and its template while the add's own inputs are edited", async () => {
+	it("keeps an add's distance and side as its template is picked, and its template while the add's own inputs are edited", async () => {
 		await setup();
 		await openPlanner();
 		await add('Add waves', 'Wave');
 		await clickButton('Edit add');
 		const addDialog = screen.getByTestId('encounter-planner-add-dialog');
 		await commit(within(addDialog).getByLabelText('Yards from you'), '30');
+		await pickSide(addDialog, 'Behind you');
 		await userEvent.click(within(addDialog).getByLabelText('Add template'));
 		await userEvent.click(screen.getByRole('option', { name: 'Test Raid/Soak Boss' }));
 		expect(Number((within(addDialog).getByLabelText('Yards from you') as HTMLInputElement).value)).toBe(30);
+		expect(within(addDialog).getByLabelText('Side').textContent).toContain('Behind you');
 
 		await commit(within(addDialog).getByLabelText('Soakers'), '4');
 
@@ -311,18 +319,47 @@ describe('EncounterPlanner', () => {
 		expect([wave.holdDebuffs, wave.debuffDelay, wave.debuffJitter]).toEqual([true, 3, 0]);
 	});
 
-	it("saves a wave's distance from the player, which the field leaves blank at 0", async () => {
+	it("saves a wave's distance from the player, which the field leaves blank at 0, and asks for the side once it has one", async () => {
 		const { encounter } = await setup();
 		const dialog = await openPlanner();
 		await add('Add waves', 'Wave');
 		const yards = within(dialog).getByLabelText<HTMLInputElement>('Yards from you');
 		expect(yards.value).toBe('');
+		expect(within(dialog).queryByLabelText('Side')).toBeNull();
 		await commit(yards, '30');
+		await pickSide(dialog, 'In front of you');
 		await clickButton('Save');
-		expect(encounter.getPlan().addWaves[0].standsAt).toBe(30);
+		const [wave] = encounter.getPlan().addWaves;
+		expect([wave.standsAt, wave.side]).toEqual([30, EnemySide.EnemySideFront]);
 	});
 
-	it('asks for the distance of every encounter target but the first, and leaves it blank at 0', async () => {
+	it("shows how long a wave's walk in takes at run speed until a time is typed, and again once it is cleared", async () => {
+		const { encounter } = await setup();
+		const dialog = await openPlanner();
+		await add('Add waves', 'Wave');
+		const yards = within(dialog).getByLabelText<HTMLInputElement>('Walks in from (yd)');
+		const takes = () => within(dialog).getByLabelText<HTMLInputElement>('Takes (s)');
+		expect(yards.value).toBe('');
+		expect(within(dialog).queryByLabelText('Takes (s)')).toBeNull();
+
+		await commit(yards, '40');
+		expect([takes().value, takes().placeholder]).toEqual(['', '5']);
+		await commit(yards, '29');
+		expect([takes().value, takes().placeholder]).toEqual(['', '3.63']);
+		await commit(takes(), '12');
+		await commit(yards, '40');
+		expect(Number(takes().value)).toBe(12);
+		await commit(takes(), '');
+		expect([takes().value, takes().placeholder]).toEqual(['', '5']);
+
+		// The adds walk in from a side with no distance of their own too.
+		await pickSide(dialog, 'Right of you');
+		await clickButton('Save');
+		const [wave] = encounter.getPlan().addWaves;
+		expect([wave.walkInYards, wave.walkInSeconds, wave.side]).toEqual([40, 0, EnemySide.EnemySideRight]);
+	});
+
+	it('asks for the distance of every encounter target but the first, leaves it blank at 0, and asks for the side once it has one', async () => {
 		const { encounter } = await setup({ targets: 2 });
 		const dialog = await openPlanner();
 		await selectTarget('Target 1');
@@ -330,9 +367,12 @@ describe('EncounterPlanner', () => {
 		await selectTarget('Target 2');
 		const yards = within(dialog).getByLabelText<HTMLInputElement>('Yards from you');
 		expect(yards.value).toBe('');
+		expect(within(dialog).queryByLabelText('Side')).toBeNull();
 		await commit(yards, '30');
+		await pickSide(dialog, 'Behind you');
 		await clickButton('Save');
-		expect(encounter.getTargets()[1].standsAt).toBe(30);
+		const [, target] = encounter.getTargets();
+		expect([target.standsAt, target.side]).toEqual([30, EnemySide.EnemySideBehind]);
 	});
 
 	describe('enemy moves', () => {
@@ -538,11 +578,28 @@ describe('EncounterPlanner', () => {
 			await openPlanner();
 			await add('Movement', 'Move');
 			const bar = within(lane('Movement')).getByRole('slider');
-			await commit(screen.getByLabelText('Yards'), String(baseSeconds * 7));
+			await commit(screen.getByLabelText('Runs out (yd)'), String(baseSeconds * 7));
 			const start = Number(bar.getAttribute('aria-valuenow'));
 
 			await press(bar, 'ArrowRight');
 			expect(Number(bar.getAttribute('aria-valuenow'))).toBe(start + 1);
+		});
+
+		it("shortens a move by its end until the player only runs out and back, and lengthens the player's stay", async () => {
+			await setup();
+			await openPlanner();
+			await add('Movement', 'Move');
+			const bar = within(lane('Movement')).getByRole('slider');
+			await commit(screen.getByLabelText('Stays out (s)'), '1.5');
+			const fields = () => ['Runs out (yd)', 'Stays out (s)'].map(name => Number(screen.getByLabelText<HTMLInputElement>(name).value));
+			const pressEnd = (key: string) => act(() => void fireEvent.keyDown(bar, { key, altKey: true }));
+
+			for (const stay of [0.5, 0, 0]) {
+				pressEnd('ArrowLeft');
+				expect(fields()).toEqual([5, stay]);
+			}
+			pressEnd('ArrowRight');
+			expect(fields()).toEqual([5, 1]);
 		});
 
 		it('duplicates on Ctrl+D one step later and focuses the copy', async () => {
@@ -1115,11 +1172,16 @@ describe('EncounterPlanner', () => {
 
 			await selectTarget('Target 2');
 			await commit(within(targetPanel('Target 2')).getByLabelText('Yards from you'), '30');
+			await pickSide(targetPanel('Target 2'), 'Right of you');
 			await userEvent.click(within(targetPanel('Target 2')).getByLabelText('NPC'));
 			await userEvent.click(screen.getByRole('option', { name: 'Default/Dynamic Boss' }));
 
-			// The distance is the player's own and no part of the preset.
-			expect(encounter.getTargets()[1]).toEqual({ ...encounter.sim.db.getPresetTarget('Default/Dynamic Boss')!.target, standsAt: 30 });
+			// The distance and the side are the player's own and no part of the preset.
+			expect(encounter.getTargets()[1]).toEqual({
+				...encounter.sim.db.getPresetTarget('Default/Dynamic Boss')!.target,
+				standsAt: 30,
+				side: EnemySide.EnemySideRight,
+			});
 			expect(within(targetPanel('Dynamic Boss')).getByLabelText('NPC').textContent).toContain('Default/Dynamic Boss');
 		});
 	});

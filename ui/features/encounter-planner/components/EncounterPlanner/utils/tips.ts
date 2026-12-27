@@ -24,10 +24,11 @@ import {
 	isBossCastArea,
 	moveSeconds,
 	repeatOf,
+	walkInSeconds,
 } from '../../../model/lanes';
 import type { TimeWindow } from '../../../model/time';
 import { fractionToSeconds } from '../../../model/time';
-import { ABILITY_KINDS, AMP_TYPES, plannerText, type PlanSection } from './configs';
+import { ABILITY_KINDS, AMP_TYPES, ENEMY_SIDES, plannerText, type PlanSection } from './configs';
 
 // A health percent as read, to a tenth: a hold across a downtime can start at a third of the way down a line.
 export const formatPercent = (percent: number): number => Number(percent.toFixed(1));
@@ -264,8 +265,8 @@ export const eventTooltip = (
 				addsSummary(wave.adds),
 				spawn,
 				tip('lives', { time: sec(shown.end - shown.start) }),
-				wave.walkIn > 0 ? tip('walks_in', { time: formatSeconds(wave.walkIn) }) : undefined,
-				wave.standsAt > 0 ? tip('stands_at', { yards: wave.standsAt }) : undefined,
+				wave.standsAt > 0 ? tip(`stands_${ENEMY_SIDES.find(([value]) => value === wave.side)?.[1]}`, { yards: wave.standsAt }) : undefined,
+				wave.walkInYards > 0 ? tip('walks_in', { yards: wave.walkInYards, time: formatSeconds(walkInSeconds(wave)) }) : undefined,
 				...every,
 				tip('kill_share', { percent: Number((wave.killShare * 100).toFixed(1)) }),
 			]);
@@ -273,7 +274,12 @@ export const eventTooltip = (
 		case 'move': {
 			const move = event as PlanMove;
 			const time = formatSeconds(Number(moveSeconds(move).toFixed(2)));
-			return built(tip('move'), [tip('at', { at: sec(shown.start) }), move.yards > 0 ? tip('move_yards', { yards: move.yards, time }) : time, ...every]);
+			return built(tip('move'), [
+				tip('at', { at: sec(shown.start) }),
+				tip('move_yards', { yards: move.yards, time }),
+				move.seconds > 0 ? tip('move_stays', { time: formatSeconds(move.seconds) }) : undefined,
+				...every,
+			]);
 		}
 		case 'enemyMove': {
 			const move = event as PlanEnemyMove;

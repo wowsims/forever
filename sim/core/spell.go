@@ -210,11 +210,11 @@ type Spell struct {
 	VersusProc  *VersusProc  // The proc that casts the spell, where it fires only or more often against some targets; the combat log alone reads it.
 	versusRead  uint64       // A bit per stat, 1 << stat, read against the target's mob type since the spell's last hit took them (VersusStat).
 
-	areaCentre     areaCentre // The target of the last cast, or of the ground effect whose tick cast it, for a hit centred on it.
-	areaLaid       bool       // Whether LayArea has left the area on a spot of the ground.
-	areaLaidAt     Spot       // Where the caster stood as it was laid.
-	rangeIsRadius  bool       // Whether MaxRange is the radius of the area around the caster, so a radius mod moves both.
-	reachedTargets []*Unit    // The targets the spell last picked (reachedAround, reachedFrom), reused by the next pick.
+	areaCentre     Spot    // Where the target of the last cast stood, or of the ground effect whose tick cast it, for a hit centred on it.
+	areaLaid       bool    // Whether LayArea has left the area on a spot of the ground.
+	areaLaidAt     Spot    // Where the caster stood as it was laid.
+	rangeIsRadius  bool    // Whether MaxRange is the radius of the area around the caster, so a radius mod moves both.
+	reachedTargets []*Unit // The targets the spell last picked (reachedAround, reachedFrom), reused by the next pick.
 
 	areaDamageShare float64 // The share of its damage each hit keeps under the AoE cap while an area's hits are calculated; 0 outside them (CapAreaDamage).
 
@@ -462,6 +462,13 @@ func (unit *Unit) RegisterSpell(config SpellConfig) *Spell {
 		}
 	}
 
+	if spell.Flags.Matches(SpellFlagMovesToTarget) {
+		condition := spell.ExtraCastCondition
+		spell.ExtraCastCondition = func(sim *Simulation, target *Unit) bool {
+			return !unit.heldOut && (condition == nil || condition(sim, target))
+		}
+	}
+
 	unit.Spellbook = append(unit.Spellbook, spell)
 
 	for _, handler := range unit.spellRegistrationHandlers {
@@ -516,23 +523,18 @@ func (spell *Spell) rangeCovers(distance float64) bool {
 }
 
 // Whether the range check lets the spell be cast on the target. Once the encounter spreads the enemies, a friend is always in
-// range, and a player's spell whose range is the radius around its caster needs an enemy inside, the target or another. Until
-// then all of them stand at the target's distance, and it needs one that is not walking in.
+// range, and a player's spell whose range is the radius around its caster needs an enemy inside, the target or another.
 func (spell *Spell) castReaches(sim *Simulation, target *Unit) bool {
-	if !sim.Encounter.placesEnemies() {
+	if !sim.Encounter.spread {
 		return spell.rangeCovers(spell.Unit.DistanceTo(target)) // InRange inlined: each look of a rotation checks every spell.
 	}
-	if sim.Encounter.spread && spell.landsOnFriend(target) {
+	if spell.landsOnFriend(target) {
 		return true
 	}
 	if spell.rangeIsRadius && spell.Unit.Type == PlayerUnit {
-		if sim.Encounter.spread {
-			return spell.enemyInOwnArea(sim)
-		}
-		return spell.InRange(target) && (target.meleeReachAt(sim) == 0 || spell.enemyInOwnArea(sim))
+		return spell.enemyInOwnArea(sim)
 	}
-	// A spell whose range is melee range does not reach a plan's add walking in.
-	return spell.InRange(target) && (spell.MaxRange == 0 || spell.EffectiveMaxRange() > MaxMeleeRange || target.meleeReachAt(sim) == 0)
+	return spell.InRange(target)
 }
 
 // Whether a raid unit's cast lands on a friend: on the one it targets, or on the caster for a heal or buff cast with an enemy
@@ -997,11 +999,11 @@ func (spell *Spell) applyEffects(sim *Simulation, target *Unit) {
 		spell.Unit.OnApplyEffects(sim, target, spell)
 	}
 
-	if sim.Encounter.placesEnemies() {
-		spell.areaCentre = spell.centredOn(sim, target)
+	if sim.Encounter.spread {
+		spell.areaCentre = spell.Unit.spotOf(target)
 		// A ground effect lives on its caster and casts its ticks there.
-		if around := spell.Unit.tickingAround; around.unit != nil && target == spell.Unit {
-			spell.areaCentre = around
+		if around := spell.Unit.tickingAround; around != nil && target == spell.Unit {
+			spell.areaCentre = *around
 		}
 	}
 

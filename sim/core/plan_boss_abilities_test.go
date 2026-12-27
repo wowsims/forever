@@ -746,7 +746,7 @@ func TestPlanAreaDamageResistsOnlyWhenResistible(t *testing.T) {
 	}
 }
 
-// An avoidable tick skips the player through a plan's move and still hits the pet. Any other hits both throughout.
+// An avoidable tick skips the player from where a plan's move takes him out until he is back, and still hits the pet. Any other hits both throughout.
 func TestPlanAvoidableAreaDamageSkipsAWalkingPlayerOnly(t *testing.T) {
 	avoidable := planPulse(0.15, 0.3, 1)
 	avoidable.Avoidable = true
@@ -754,7 +754,7 @@ func TestPlanAvoidableAreaDamageSkipsAWalkingPlayerOnly(t *testing.T) {
 	avoidableHit.Avoidable = true
 	// The move's walk at 0.2 is its repeat, queued once the walk at 0.1 runs, after the area hit at 0.2 was.
 	plan := &proto.EncounterPlan{
-		Moves:         []*proto.PlanMove{{At: &proto.PlanTime{At: 0.1}, Seconds: 5, Repeat: &proto.PlanRepeat{Interval: 0.1, Count: 1}}},
+		Moves:         []*proto.PlanMove{{At: &proto.PlanTime{At: 0.1}, Yards: 7, Seconds: 3, Repeat: &proto.PlanRepeat{Interval: 0.1, Count: 1}}},
 		BossAbilities: []*proto.PlanBossAbility{avoidable, planPulse(0.15, 0.3, 1), avoidableHit},
 	}
 	request := planTestRequest(1, plan)
@@ -779,41 +779,39 @@ func TestPlanAvoidableAreaDamageSkipsAWalkingPlayerOnly(t *testing.T) {
 	expectPlanHitTimes(t, "avoidable area hit at the move's start, pet", planAreaHitsOf(petHits, 2), []time.Duration{planAt(0.2)})
 }
 
-// The player avoids for as long as the plan's walk runs: what replaces or stops it ends that, and a walk still under way
-// at the fight's end leaves nothing to the next iteration.
-func TestPlanAvoidableDamageHitsOnceTheMovesWalkIsCutShort(t *testing.T) {
+// The player avoids until he is back from the plan's move, 15.5 s in: what replaces or stops his run back ends that, and one
+// still under way at the fight's end leaves nothing to the next iteration.
+func TestPlanAvoidableDamageHitsOnceTheMovesRunIsCutShort(t *testing.T) {
+	move := func(at float64) *proto.PlanMove { return &proto.PlanMove{At: &proto.PlanTime{At: at}, Yards: 19.25} }
 	for _, tc := range []struct {
 		name     string
-		moves    []*proto.PlanMove // Beside the 6 s move from 10 s.
+		moves    []*proto.PlanMove // Beside the one from 10 s.
 		at       time.Duration     // When change runs.
 		change   func(sim *Simulation, fw *FakeFearWarrior)
 		from, to int // The first and last tick avoided, of the ten from 10 s to 19 s.
 	}{
 		{"nothing", nil, 0, nil, 0, 5},
-		{"a leap, as Blink's", nil, 11500 * time.Millisecond, func(sim *Simulation, fw *FakeFearWarrior) {
-			fw.MoveToOver(fw.CurrentTarget, 5, 500*time.Millisecond, sim)
-		}, 0, 1},
-		{"a run to the target, as Intercept's", nil, 11500 * time.Millisecond, func(sim *Simulation, fw *FakeFearWarrior) {
+		{"a run to the target, as Intercept's", nil, 14500 * time.Millisecond, func(sim *Simulation, fw *FakeFearWarrior) {
 			fw.MoveTo(fw.CurrentTarget, 0, sim)
-		}, 0, 1},
-		{"a stop", nil, 11500 * time.Millisecond, func(sim *Simulation, fw *FakeFearWarrior) { fw.StopMoving(sim) }, 0, 1},
-		{"a speed change", nil, 11500 * time.Millisecond, func(sim *Simulation, fw *FakeFearWarrior) {
-			fw.MultiplyMovementSpeed(sim, 2)
-		}, 0, 5},
+		}, 0, 4},
+		{"a stop", nil, 14500 * time.Millisecond, func(sim *Simulation, fw *FakeFearWarrior) { fw.StopMoving(sim) }, 0, 4},
+		{"half the speed for the last second", nil, 14500 * time.Millisecond, func(sim *Simulation, fw *FakeFearWarrior) {
+			fw.MultiplyMovementSpeed(sim, 0.5)
+		}, 0, 6},
 		{"a hardcast before it", nil, 9 * time.Second, func(_ *Simulation, fw *FakeFearWarrior) {
-			fw.Hardcast = Hardcast{Expires: 11500 * time.Millisecond}
+			fw.Hardcast = Hardcast{Expires: 11700 * time.Millisecond}
 		}, 2, 7},
-		{"a move that ends sooner", []*proto.PlanMove{{At: &proto.PlanTime{At: 0.115}, Seconds: 1}}, 0, nil, 0, 2},
-		{"a move that ends later", []*proto.PlanMove{{At: &proto.PlanTime{At: 0.115}, Seconds: 6}}, 0, nil, 0, 7},
+		{"a move while he is out, which he skips", []*proto.PlanMove{move(0.115)}, 0, nil, 0, 5},
+		{"a move while he runs back, which follows", []*proto.PlanMove{move(0.15)}, 0, nil, 0, 9},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			pulse := planPulse(0.1, 0.2, 1)
 			pulse.Avoidable = true
 			request := planTestRequest(1, &proto.EncounterPlan{
-				Moves:         append([]*proto.PlanMove{{At: &proto.PlanTime{At: 0.1}, Seconds: 6}, {At: &proto.PlanTime{At: 0.97}, Seconds: 6}}, tc.moves...),
+				Moves:         append([]*proto.PlanMove{move(0.1), move(0.97)}, tc.moves...),
 				BossAbilities: []*proto.PlanBossAbility{pulse},
 			})
-			request.Raid.Parties[0].Players[0].DistanceFromTarget = 25
+			request.Raid.Parties[0].Players[0].DistanceFromTarget = 5
 			sim, hits := setupPlanHitsTaken(request, nil)
 			fw := sim.Raid.Parties[0].Players[0].(*FakeFearWarrior)
 			speed := fw.PseudoStats.MovementSpeedMultiplier

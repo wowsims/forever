@@ -332,6 +332,19 @@ func TestAHunterShootsWhileTheBossWalksOff(t *testing.T) {
 	}
 }
 
+// Two moves at the pull send the boss off and hold him where he is. A melee player on his way in at that moment still gets to him.
+func TestAMeleePlayerRunsInToABossWhoseMoveIsCutShortAtThePull(t *testing.T) {
+	request := placementRequest(25)
+	request.Raid.Parties[0].Players[0].Rotation = walkingRotation()
+	request.Raid.Parties[0].Players[0].Rotation.PrepullActions = []*proto.APLPrepullAction{{Action: aplMove("4.5"), DoAtValue: constValue("-1s")}}
+	request.Encounter.Plan = &proto.EncounterPlan{EnemyMoves: []*proto.PlanEnemyMove{enemyMove(0, 0, 30, 0), enemyMove(0, 0, 0, 0)}}
+	sim, fw := setupPlanSim(request, nil)
+	runLifecycleUntil(sim, 5*time.Second)
+	if boss := &sim.Encounter.AllTargets[0].Unit; boss.at != (Spot{}) || fw.DistanceTo(boss) > MaxMeleeRange {
+		t.Errorf("the boss stands at %v and the player %v yd from him, want him on his first spot and in reach", boss.at, fw.DistanceTo(boss))
+	}
+}
+
 // A melee player who turns to a far enemy and back to the boss at the pull stays with the boss.
 func TestATurnBackAtThePullEndsTheRun(t *testing.T) {
 	sim, fw := setupPlanSim(placementRequest(5, 30), nil)

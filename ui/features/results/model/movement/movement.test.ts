@@ -159,9 +159,9 @@ describe('pathsOf', () => {
 			`
 				[0.00] [p (#1)] Stands at (5.00, 0.00)
 				[0.00] [Target 2] Stands at (5.00, 30.00)
+				[0.00] [p (#1)] Targets Target 1
 				[5.00] [Target 1] Walking from 5.00 to 20.00 yards over 2.000s, (0.00, 0.00) to (-15.00, 0.00)
-				[5.00] [p (#1)] [Target 1] {OtherID: 3, Tag: 1} Hit for 10.000 damage (SpellSchool: 1). (Threat: 10.000)
-				[20.00] [p (#1)] [Target 2] {OtherID: 3, Tag: 1} Hit for 10.000 damage (SpellSchool: 1). (Threat: 10.000)
+				[20.00] [p (#1)] Targets Target 2
 			`,
 			5,
 			30,
@@ -228,17 +228,16 @@ describe('the casts', () => {
 	});
 });
 
-// Onyxia's air phase in short: she goes down at 10 s and is back at 20 s, two whelps spawn at 10 s, the first walking in
-// for 4 s and despawning at 18 s, the second in reach at once and killed at 15 s, then spawning again at 16 s to walk in
-// past the fight's end. A third slot never spawns, and a fourth target starts disabled.
+// Onyxia's air phase in short: she goes down at 10 s and is back at 20 s, two whelps spawn at 10 s, the first despawning at
+// 18 s and the second killed at 15 s, then spawning again at 16 s. A third slot never spawns, and a fourth target starts
+// disabled.
 const AIR_PHASE = `
 	[10.00] [Target 1] Downtime starts (debuffs cleared: true).
-	[10.00] [Target 2] Encounter plan: spawns from wave Whelps, walking in for 4.000s.
-	[10.00] [Target 3] Encounter plan: spawns from wave Whelps, walking in for 0.000s.
+	[10.00] [Target 2] Encounter plan: spawns from wave Whelps.
+	[10.00] [Target 3] Encounter plan: spawns from wave Whelps.
 	[10.00] Encounter plan: wave Whelps spawned 2 adds.
-	[14.00] [Target 2] Encounter plan: in melee reach after walking in.
 	[15.00] [Target 3] Died (kill credited: true)
-	[16.00] [Target 3] Encounter plan: spawns from wave Whelps, walking in for 20.000s.
+	[16.00] [Target 3] Encounter plan: spawns from wave Whelps.
 	[18.00] [Target 2] Encounter plan: despawns from wave Whelps.
 	[18.00] [Target 2] Died (kill credited: false)
 	[20.00] [Target 1] Downtime ends (target back: true).
@@ -247,9 +246,6 @@ const TARGETS = ['Onyxia', '+Whelp 1', '+Whelp 2', '+Whelp 3', '-Guard'];
 const airPhaseOf = async (text = ''): Promise<MovementRun> => (await runOf(AIR_PHASE + text, 20, 30, TARGETS))!;
 
 describe('the target lanes', () => {
-	// The other targets at `time` with the first lane in the middle, at their yards from it.
-	const targetsOf = (run: MovementRun, time: number) =>
-		fieldAt(run, time, run.lanes[0]).targets.map(({ lane, state, x, y }) => ({ lane, state, yards: Math.hypot(x, y) }));
 	const spansOf = (run: MovementRun, name: string) => run.lanes.find(lane => lane.name === name)?.spans.map(span => [span.start, span.end, span.state]);
 
 	it('keeps a lane for each target in the fight at some point, in target order', async () => {
@@ -288,29 +284,14 @@ describe('the target lanes', () => {
 		]);
 	});
 
-	it('walks an add in from its spawn to melee reach, then holds it up until it despawns', async () => {
-		expect(spansOf(await airPhaseOf(), '+Whelp 1')).toEqual([
-			[10, 14, 'walking_in'],
-			[14, 18, 'up'],
-		]);
-	});
-
-	it('gives each life of a slot its own spans, one with no walk-in up from its spawn, and the last cut at the end of the fight', async () => {
-		expect(spansOf(await airPhaseOf(), '+Whelp 2')).toEqual([
-			[10, 15, 'up'],
-			[16, 30, 'walking_in'],
-		]);
-	});
-
-	it('draws an add walking in from the edge of the field to its spot, and one in reach at its spot', async () => {
+	it('holds an add up from its spawn until it despawns or dies, each life of a slot on its own and the last cut at the end of the fight', async () => {
 		const run = await airPhaseOf();
-		expect(targetsOf(run, 12).map(target => [target.lane, target.state, target.yards])).toEqual([
-			[1, 'walking_in', expect.closeTo((run.reach + MAX_MELEE_RANGE) / 2)],
-			[2, 'up', expect.closeTo(MAX_MELEE_RANGE)],
+		expect(spansOf(run, '+Whelp 1')).toEqual([[10, 18, 'up']]);
+		expect(spansOf(run, '+Whelp 2')).toEqual([
+			[10, 15, 'up'],
+			[16, 30, 'up'],
 		]);
-		expect(targetsOf(run, 15.5).map(target => target.lane)).toEqual([1]);
-		// The second life's walk-in outlasts the fight, so it is still on its way at the end.
-		expect(targetsOf(run, 26).map(target => target.yards)).toEqual([expect.closeTo((run.reach + MAX_MELEE_RANGE) / 2)]);
+		expect(fieldAt(run, 15.5, run.lanes[0]).targets.map(target => target.lane)).toEqual([1]);
 	});
 
 	it("brings an encounter's own add in on its spawn and out on its death, each time", async () => {
@@ -430,13 +411,13 @@ describe('a fight that states its spots', () => {
 	it("marks a target's walks in its lane while it is in the fight, and not past its death or into its next life", async () => {
 		const run = (await runOf(
 			`
-				[5.00] [Target 2] Encounter plan: spawns from wave Archers, walking in for 0.000s.
+				[5.00] [Target 2] Encounter plan: spawns from wave Archers.
 				[5.00] [Target 2] Stands at (5.00, 30.00)
 				[6.00] [Target 2] Walking from 30.00 to 14.00 yards over 2.000s, (5.00, 30.00) to (5.00, 14.00)
 				[8.00] [Target 2] Stands at (5.00, 14.00)
 				[10.00] [Target 2] Walking from 14.00 to 30.00 yards over 2.000s, (5.00, 14.00) to (5.00, 30.00)
 				[11.00] [Target 2] Died (kill credited: true)
-				[11.50] [Target 2] Encounter plan: spawns from wave Archers, walking in for 0.000s.
+				[11.50] [Target 2] Encounter plan: spawns from wave Archers.
 				[11.50] [Target 2] Stands at (5.00, 30.00)
 			`,
 			5,
@@ -469,7 +450,7 @@ describe('a fight that states its spots', () => {
 	});
 
 	it('fans enemies on one spot out around it, and draws one that stands alone on its own', async () => {
-		const adds = [2, 3, 4].map(target => `[5.00] [Target ${target}] Encounter plan: spawns from wave Archers, walking in for 0.000s.`);
+		const adds = [2, 3, 4].map(target => `[5.00] [Target ${target}] Encounter plan: spawns from wave Archers.`);
 		const stands = [2, 3, 4].map(target => `[5.00] [Target ${target}] Stands at (5.00, ${target === 4 ? '20.00' : '30.00'})`);
 		const run = (await runOf(['[0.00] [p (#1)] Stands at (5.00, 0.00)', ...adds, ...stands].join('\n'), 5, 30, ['Boss', '+A', '+B', '+C']))!;
 		const [first, second, alone] = spotsOf(run, 6).targets;
@@ -478,62 +459,77 @@ describe('a fight that states its spots', () => {
 		expect(Math.hypot(first.x - second.x, first.y - second.y)).toBeGreaterThan(1);
 	});
 
-	it('brings an add that walks in from the edge of the field to its spot', async () => {
+	it('walks an add in from where it spawns, as any enemy that walks, and fits the field to it', async () => {
 		const run = (await runOf(
 			`
 				[0.00] [p (#1)] Stands at (5.00, 0.00)
-				[5.00] [Target 2] Encounter plan: spawns from wave Archers, walking in for 4.000s.
-				[5.00] [Target 2] Stands at (0.00, 30.00)
-				[9.00] [Target 2] Encounter plan: in place after walking in.
+				[5.00] [Target 2] Stands at (0.00, -40.00)
+				[5.00] [Target 2] Encounter plan: spawns from wave Whelps.
+				[5.00] [Target 2] Walking from 40.31 to 5.00 yards over 5.000s, (0.00, -40.00) to (0.00, 0.00)
+				[10.00] [Target 2] Stopped walking at 5.00 yards
+				[10.00] [Target 2] Stands at (0.00, 0.00)
 			`,
 			5,
 			30,
-			['Boss', '+Archer'],
+			['Boss', '+Whelp'],
 		))!;
-		expect(run.reach).toBeGreaterThan(30);
-		expect(spotsOf(run, 5).targets).toEqual([near(run.reach, 0)]);
-		expect(spotsOf(run, 7).targets).toEqual([near((run.reach + 30) / 2, 0)]);
-		expect(spotsOf(run, 9).targets).toEqual([near(30, 0)]);
+		const add = run.lanes[1];
+		expect(add.spans).toEqual([{ start: 5, end: 30, state: 'up' }]);
+		expect(add.walks).toEqual([{ start: 5, end: 10 }]);
+		expect([5, 7, 10].map(time => positionAt(add, time))).toEqual([near(0, -40), near(0, -24), near(0, 0)]);
+		expect(run.reach).toBeCloseTo(40);
 	});
 });
 
 describe("the player's target", () => {
-	// The player's melee swing on a target, and Whirlwind on several at once.
-	const swing = (time: number, target: number) =>
-		`[${time.toFixed(2)}] [p (#1)] [Target ${target}] {OtherID: 3, Tag: 1} Hit for 10.000 damage (SpellSchool: 1). (Threat: 10.000)`;
-	const area = (time: number, targets: Array<number>) =>
-		targets
-			.map(target => `[${time.toFixed(2)}] [p (#1)] [Target ${target}] {OtherID: 3, Tag: 2} Hit for 10.000 damage (SpellSchool: 1). (Threat: 10.000)`)
-			.join('\n');
+	const spansOf = (run: MovementRun) => run.playerTargets.map(stretch => [stretch.start, stretch.end, stretch.index]);
 
-	it('follows the target the player hits alone, and marks each switch', async () => {
-		const run = await airPhaseOf([swing(1, 1), swing(3, 1), swing(11, 3), swing(12, 3), swing(14.5, 2)].join('\n'));
-		expect(run.playerTargets.map(stretch => [stretch.start, stretch.end, stretch.index])).toEqual([
-			[1, 10, 0],
-			[11, 14.5, 2],
+	it('follows the lines that name it, from the prepull until the next one or until the target dies', async () => {
+		const run = await airPhaseOf(`
+			[-5.00] [p (#1)] Dynamic stat change: {"DodgeRating": 12.000,}
+			[0.00] [p (#1)] Targets Target 1
+			[10.00] [p (#1)] Targets Target 3
+			[14.50] [p (#1)] Targets Target 2
+		`);
+		expect(spansOf(run)).toEqual([
+			[-5, 10, 0],
+			[10, 14.5, 2],
 			[14.5, 18, 1],
 		]);
-		expect(playerTargetAt(run, 0.5)).toBeNull();
-		expect(playerTargetAt(run, 5)).toBe(0);
-		expect(playerTargetAt(run, 10.5)).toBeNull();
-		expect(playerTargetAt(run, 13)).toBe(2);
-		expect(playerTargetAt(run, 20)).toBeNull();
+		expect([-3, 13, 20].map(time => playerTargetAt(run, time))).toEqual([0, 2, null]);
 	});
 
-	it('learns nothing from a moment that hits several targets, a periodic tick or a pet', async () => {
-		const run = await airPhaseOf(
-			[
-				swing(11, 2),
-				area(12, [2, 3]),
-				'[13.00] [p (#1)] [Target 3] {OtherID: 3, Tag: 3} tick Hit for 10.000 damage (SpellSchool: 1). (Threat: 10.000)',
-				'[13.50] [p (#1) - Cat] [Target 3] {OtherID: 3, Tag: 1} Hit for 10.000 damage (SpellSchool: 1). (Threat: 10.000)',
-			].join('\n'),
-		);
-		expect(run.playerTargets.map(stretch => [stretch.start, stretch.end, stretch.index])).toEqual([[11, 18, 1]]);
+	it('comes back with a target the player stayed on through its downtime, which no line tells', async () => {
+		const run = (await runOf(
+			`
+				[0.00] [p (#1)] Targets Target 1
+				[5.00] [Target 1] Downtime starts (debuffs cleared: false).
+				[8.00] [Target 1] Downtime ends (target back: true).
+			`,
+			20,
+			30,
+			['Boss'],
+		))!;
+		expect(spansOf(run)).toEqual([
+			[0, 5, 0],
+			[8, 30, 0],
+		]);
+	});
+
+	it('is none while the player is on a friend', async () => {
+		const run = await airPhaseOf(`
+			[0.00] [p (#1)] Targets Target 1
+			[4.00] [p (#1)] Targets Player (#2)
+			[7.00] [p (#1)] Targets Target 1
+		`);
+		expect(spansOf(run).slice(0, 2)).toEqual([
+			[0, 4, 0],
+			[7, 10, 0],
+		]);
 	});
 
 	it("draws the player's target in the middle, else the first target in the fight", async () => {
-		const run = await airPhaseOf(swing(11, 3));
+		const run = await airPhaseOf('[11.00] [p (#1)] Targets Target 3');
 		expect(centerLaneAt(run, 5)?.name).toBe('Onyxia');
 		expect(centerLaneAt(run, 12)?.name).toBe('+Whelp 2');
 		expect(centerLaneAt(run, 15.5)?.name).toBe('+Whelp 1');

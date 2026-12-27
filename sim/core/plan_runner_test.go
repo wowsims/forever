@@ -736,10 +736,11 @@ func TestPlanRaidStartsOnTheLowestTargetNotDisabledAtStart(t *testing.T) {
 	}
 }
 
-// One boss and a wave of one add that spawns at 0.1 for half the fight, walking in for walkIn seconds.
+// One boss and a wave of one add that spawns at 0.1 for half the fight and walks in to him from the player's left for walkIn
+// seconds at its run speed, 8 yd a second.
 func walkInRequest(walkIn float64) *proto.RaidSimRequest {
 	wave := testAddWave(1, 0.1, 0.5, nil)
-	wave.WalkIn = walkIn
+	wave.WalkInYards = 8 * walkIn
 	return planTestRequest(1, &proto.EncounterPlan{AddWaves: []*proto.AddWave{wave}})
 }
 
@@ -772,15 +773,13 @@ func TestPlanWalkInKeepsTheAddOutOfAreaHits(t *testing.T) {
 		{5, 0},
 	} {
 		t.Run(fmt.Sprintf("walk-in %vs", tc.walkIn), func(t *testing.T) {
-			var meleeHit, magicHit, areaHit []*Unit
-			var melee, magic, area *Spell
+			var meleeHit, areaHit []*Unit
+			var melee, area *Spell
 			sim, _ := setupPlanSim(walkInRequest(tc.walkIn), func(char *Character) {
 				melee = registerWalkInCleave(char, 910201, DefenseTypeMelee, ProcMaskMeleeMHSpecial, false, &meleeHit)
-				magic = registerWalkInCleave(char, 910202, DefenseTypeMagic, ProcMaskSpellDamage, false, &magicHit)
 				area = registerWalkInCleave(char, 910205, DefenseTypeMelee, ProcMaskMeleeMHSpecial, true, &areaHit)
 			})
 			melee.finalize()
-			magic.finalize()
 			area.finalize()
 			boss, add := &sim.Encounter.AllTargets[0].Unit, &sim.Encounter.AllTargets[1].Unit
 			hitsOn := func(hit []*Unit, unit *Unit) int {
@@ -789,7 +788,6 @@ func TestPlanWalkInKeepsTheAddOutOfAreaHits(t *testing.T) {
 
 			runLifecycleUntil(sim, planAt(0.1)+4*time.Second)
 			melee.SkipCastAndApplyEffects(sim, boss)
-			magic.SkipCastAndApplyEffects(sim, boss)
 			area.SkipCastAndApplyEffects(sim, boss)
 			if got := hitsOn(meleeHit, add); got != tc.hitsBefore {
 				t.Errorf("melee cleave on the add before its arrival: expected %d hits, got %d", tc.hitsBefore, got)
@@ -799,9 +797,6 @@ func TestPlanWalkInKeepsTheAddOutOfAreaHits(t *testing.T) {
 			}
 			if got := hitsOn(meleeHit, boss); got != 1 {
 				t.Errorf("melee cleave on the boss: expected 1 hit, got %d", got)
-			}
-			if got := hitsOn(magicHit, add); got != tc.hitsBefore {
-				t.Errorf("magic cleave on the add before its arrival: expected %d hits, got %d", tc.hitsBefore, got)
 			}
 
 			runLifecycleUntil(sim, planAt(0.1)+6*time.Second)
@@ -818,13 +813,15 @@ func TestPlanWalkInKeepsTheAddOutOfAreaHits(t *testing.T) {
 	}
 }
 
-func TestPlanWalkInHoldsMeleeOnTheAddUntilItArrives(t *testing.T) {
+// With the boss gone, the player waits where the add is headed. It comes into range of a 30 yd spell on the way and into melee
+// range 5 yd before its spot, which starts his swings.
+func TestPlanAddWalksIntoRange(t *testing.T) {
 	for _, tc := range []struct {
-		walkIn float64
-		reach  time.Duration // When the first swing and the melee-range spell reach the add.
+		walkIn      float64
+		shot, melee time.Duration // Since the spawn: when a 30 yd spell and a melee swing reach the add.
 	}{
-		{0, planAt(0.1)},
-		{5, planAt(0.1) + 5*time.Second},
+		{0, 0, 0},
+		{5, 1250 * time.Millisecond, 4375 * time.Millisecond},
 	} {
 		t.Run(fmt.Sprintf("walk-in %vs", tc.walkIn), func(t *testing.T) {
 			request := walkInRequest(tc.walkIn)
@@ -843,33 +840,85 @@ func TestPlanWalkInHoldsMeleeOnTheAddUntilItArrives(t *testing.T) {
 			strike.finalize()
 			bolt.finalize()
 			add := sim.Encounter.AllTargets[1]
-
-			runLifecycleUntil(sim, planAt(0.1)+time.Millisecond)
-			if fw.CurrentTarget != &add.Unit {
-				t.Fatalf("player's target once the add spawns: expected %s, got %s", add.Label, unitLabel(fw.CurrentTarget))
-			}
-			if !bolt.CanCast(sim, &add.Unit) {
-				t.Error("a 30 yd spell on the add after its spawn: expected it to reach")
-			}
-
-			if tc.reach > planAt(0.1)+time.Millisecond {
-				runLifecycleUntil(sim, tc.reach-time.Millisecond)
-				if got := mhSwingsOn(fw, add); got != 0 {
-					t.Errorf("MH swings at the add while it walks in: expected none, got %d", got)
+			check := func(at time.Duration, shot, melee bool) {
+				t.Helper()
+				runLifecycleUntil(sim, planAt(0.1)+at)
+				if fw.CurrentTarget != &add.Unit || fw.Moving {
+					t.Fatalf("%s after the spawn the player is on %s, moving %t, want him to wait for %s", at, unitLabel(fw.CurrentTarget), fw.Moving, add.Label)
 				}
-				if strike.CanCast(sim, &add.Unit) {
-					t.Error("a melee-range spell on the add while it walks in: expected it out of range")
+				if got := bolt.CanCast(sim, &add.Unit); got != shot {
+					t.Errorf("%s after the spawn: a 30 yd spell on the add castable %t, want %t", at, got, shot)
+				}
+				if got := strike.CanCast(sim, &add.Unit); got != melee {
+					t.Errorf("%s after the spawn: a melee spell on the add castable %t, want %t", at, got, melee)
+				}
+				if got := mhSwingsOn(fw, add); (got > 0) != melee {
+					t.Errorf("%s after the spawn: %d MH swings at the add, want some %t", at, got, melee)
 				}
 			}
-
-			runLifecycleUntil(sim, tc.reach)
-			if got := mhSwingsOn(fw, add); got == 0 {
-				t.Errorf("MH swings at the add once it is in reach at %s: expected one, got none", tc.reach)
+			if tc.walkIn > 0 {
+				check(tc.shot-time.Millisecond, false, false)
+				check(tc.shot+time.Millisecond, true, false)
+				check(tc.melee-time.Millisecond, true, false)
 			}
-			if !strike.CanCast(sim, &add.Unit) {
-				t.Error("a melee-range spell on the add once it is in reach: expected it to reach")
-			}
+			check(tc.melee+time.Millisecond, true, true)
 		})
+	}
+}
+
+// An add walks in from its side of the player to its place: beside the boss, or its yards from the player on that side. Its
+// seconds set its pace, and none is run speed.
+func TestPlanAddsWalkInFromTheirSide(t *testing.T) {
+	for _, tc := range []struct {
+		side            proto.EnemySide
+		standsAt        float64
+		seconds         float64
+		start, half, at Spot
+		takes           time.Duration
+	}{
+		{proto.EnemySide_EnemySideLeft, 0, 0, Spot{0, 40}, Spot{0, 20}, Spot{0, 0}, 5 * time.Second},
+		{proto.EnemySide_EnemySideRight, 0, 10, Spot{0, -40}, Spot{0, -20}, Spot{0, 0}, 10 * time.Second},
+		{proto.EnemySide_EnemySideLeft, 30, 0, Spot{28, 70}, Spot{28, 50}, Spot{28, 30}, 5 * time.Second},
+		{proto.EnemySide_EnemySideRight, 30, 0, Spot{28, -70}, Spot{28, -50}, Spot{28, -30}, 5 * time.Second},
+		{proto.EnemySide_EnemySideBehind, 5, 0, Spot{73, 0}, Spot{53, 0}, Spot{33, 0}, 5 * time.Second},
+		{proto.EnemySide_EnemySideFront, 10, 0, Spot{-22, 0}, Spot{-2, 0}, Spot{18, 0}, 5 * time.Second},
+	} {
+		wave := testAddWave(1, 0.1, 0.5, nil)
+		wave.StandsAt, wave.Side, wave.WalkInYards, wave.WalkInSeconds = tc.standsAt, tc.side, 40, tc.seconds
+		request := placementRequest(28)
+		request.Encounter.Plan = &proto.EncounterPlan{AddWaves: []*proto.AddWave{wave}}
+		sim, _ := setupPlanSim(request, nil)
+		add := &sim.Encounter.AllTargets[len(sim.Encounter.AllTargets)-1].Unit
+		for _, look := range []struct {
+			after time.Duration
+			want  Spot
+		}{{0, tc.start}, {tc.takes / 2, tc.half}, {tc.takes, tc.at}, {tc.takes + time.Second, tc.at}} {
+			runLifecycleUntil(sim, planAt(0.1)+look.after)
+			if add.at.minus(look.want).length() > 1e-6 {
+				t.Errorf("%v, %v yd from the player: %s after the spawn the add is on %v, want %v", tc.side, tc.standsAt, look.after, add.at, look.want)
+			}
+		}
+	}
+}
+
+// An add with a tank turns him to it as it ends its walk in his reach, and swings at him from its arrival.
+func TestPlanAddWalksInToItsTank(t *testing.T) {
+	request := walkInRequest(5)
+	request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: 0}}
+	request.Encounter.Targets[0].TankIndex = -1
+	add := request.Encounter.Plan.AddWaves[0].Adds[0]
+	add.TankIndex, add.MinBaseDamage, add.SwingSpeed = 0, 100, 1
+	sim, fw := setupPlanSim(request, nil)
+	boss, enemy := sim.Encounter.AllTargets[0], sim.Encounter.AllTargets[1]
+	swings := func() int32 { return enemy.AutoAttacks.MHAuto().SpellMetrics[fw.UnitIndex].Casts }
+
+	runLifecycleUntil(sim, planAt(0.1)+4300*time.Millisecond)
+	if fw.CurrentTarget != &boss.Unit || swings() != 0 {
+		t.Errorf("the add on its way: its tank is on %s and it swung %d times, want him on %s and no swing", unitLabel(fw.CurrentTarget), swings(), boss.Label)
+	}
+	runLifecycleUntil(sim, planAt(0.1)+7*time.Second)
+	if fw.CurrentTarget != &enemy.Unit || swings() == 0 {
+		t.Errorf("the add in place: its tank is on %s and it swung %d times, want him on %s and some", unitLabel(fw.CurrentTarget), swings(), enemy.Label)
 	}
 }
 
@@ -880,7 +929,7 @@ func walkInWavesRequest(starts, lifetimes, walkIns []float64) *proto.RaidSimRequ
 	for i := range waves {
 		waves[i] = testAddWave(1, starts[i], lifetimes[i], nil)
 		waves[i].Name = fmt.Sprintf("wave %d", i)
-		waves[i].WalkIn = walkIns[i]
+		waves[i].WalkInYards = 8 * walkIns[i]
 	}
 	request := planTestRequest(1, &proto.EncounterPlan{AddWaves: waves})
 	request.Encounter.Targets[0].DisabledAtStart = true
@@ -916,7 +965,7 @@ func TestPlanMeleePlayerMovesToAnAddInReachOverOneWalkingIn(t *testing.T) {
 	}
 }
 
-func TestPlanHeldSwingFollowsTheSwitchToAnAddInReach(t *testing.T) {
+func TestPlanSwingFollowsTheSwitchToAnAddInReach(t *testing.T) {
 	// The first add walks in until 30 s and despawns at 20 s, with the second in reach from 15 s.
 	request := walkInWavesRequest([]float64{0.1, 0.15}, []float64{0.1, 0.5}, []float64{20, 0})
 	sim, fw := setupPlanSim(request, nil)
@@ -969,7 +1018,7 @@ func TestPlanNextTargetInMeleeReachIsNilWithOnlyAnAddWalkingIn(t *testing.T) {
 // stands farYards to the player's side, and a close one beside the boss.
 func standsAtRequest(farYards float64) *proto.RaidSimRequest {
 	far, close := testAddWave(1, 0.1, 0.5, nil), testAddWave(1, 0.1, 0.5, nil)
-	far.Name, far.StandsAt, far.WalkIn = "far", farYards, 2
+	far.Name, far.StandsAt, far.WalkInYards = "far", farYards, 16
 	close.Name = "close"
 	return planTestRequest(1, &proto.EncounterPlan{AddWaves: []*proto.AddWave{far, close}})
 }

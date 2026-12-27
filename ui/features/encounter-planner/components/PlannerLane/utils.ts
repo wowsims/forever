@@ -23,9 +23,9 @@ import {
 	isBossCastArea,
 	isEnvironmentArea,
 	LANE_EVENT_KINDS,
+	moveRunSeconds,
 	moveSeconds,
 	occurrences,
-	PLAYER_RUN_SPEED,
 } from '../../model/lanes';
 import type { TimeWindow } from '../../model/time';
 import { clamp, fractionToSeconds, secondsToFraction } from '../../model/time';
@@ -61,6 +61,8 @@ export interface LaneEvent {
 	earliest: number;
 	/** A spell hit, a strike, an area hit or an enemy move at run speed, whose width is only drawn: a drag moves its start alone. */
 	fixedWidth: boolean;
+	/** The seconds an edge drag leaves the bar at least: a move's run out and back. The other events keep the bar's own minimum. */
+	minSeconds?: number;
 	/** The start edge is the implied 0 s point of the boss health curve, which no drag moves. */
 	startFixed: boolean;
 }
@@ -118,7 +120,7 @@ const packRows = (extents: ReadonlyArray<TimeWindow>): Array<number> => {
 const INSTANT_SECONDS = 10;
 
 // The window an event covers on the axis. A boss health keyframe covers the segment that ends at it. A move covers
-// its walk, which takes the seconds the sim gives it. An enemy move covers the seconds it is given.
+// the run out, the stay and the run back. An enemy move covers the seconds it is given.
 // A spell hit, a strike, an area hit or an enemy move with none covers INSTANT_SECONDS.
 const windowOf = (plan: EncounterPlan, ref: PlanEventRef, baseSeconds: number): TimeWindow => {
 	if (ref.kind === 'bossHealth') {
@@ -183,6 +185,7 @@ export const laneEvents = (plan: EncounterPlan, lane: PlanLaneKind, baseSeconds:
 					openEnd: kind === 'wave' || kind === 'move' || kind === 'enemyMove' || instants,
 					earliest: enemyMove ? enemyMoveOrigin(plan, enemyMove) : 0,
 					fixedWidth: instants || (!!enemyMove && enemyMove.seconds <= 0),
+					minSeconds: kind === 'move' ? moveRunSeconds(getEvent(plan, ref) as PlanMove) : undefined,
 					startFixed: kind === 'bossHealth' && segments.find(segment => segment.index === index)?.previous === undefined,
 				},
 			];
@@ -276,13 +279,9 @@ export const withWindow = (plan: EncounterPlan, ref: PlanEventRef, window: TimeW
 			case 'move': {
 				const move = event as PlanMove;
 				(move.at ??= PlanTime.create()).at = window.start;
-				// A walk of yards stretches the yards and a walk of seconds the seconds, whichever the move holds.
 				const seconds = (window.end - window.start) * baseSeconds;
-				if (Math.abs(seconds - moveSeconds(move)) > EPSILON) {
-					// Whole yards: a second of walking is 7 of them, too coarse a step for a drag.
-					if (move.yards > 0) move.yards = Math.max(1, Math.round(seconds * PLAYER_RUN_SPEED));
-					else move.seconds = seconds;
-				}
+				// To the millisecond, so a bar dragged down to the run out and back stays out for 0 s.
+				if (Math.abs(seconds - moveSeconds(move)) > EPSILON) move.seconds = Math.max(0, Math.round((seconds - moveRunSeconds(move)) * 1000) / 1000);
 				return;
 			}
 			case 'enemyMove': {

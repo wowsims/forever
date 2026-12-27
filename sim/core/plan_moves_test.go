@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -13,56 +14,138 @@ func planMoveRequest(moves ...*proto.PlanMove) *proto.RaidSimRequest {
 	return planTestRequest(1, &proto.EncounterPlan{Moves: moves})
 }
 
-func TestPlanMoveWalksThePlayerForItsSeconds(t *testing.T) {
-	sim, fw := setupPlanSim(planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{At: 0.1}, Seconds: 2}), nil)
+// The player runs the yards out at 7 yd a second, stays there for the seconds and runs back.
+func TestPlanMoveRunsThePlayerOutAndBack(t *testing.T) {
+	const start = 4.0
+	request := planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{At: 0.1}, Yards: 14, Seconds: 3})
+	request.Raid.Parties[0].Players[0].DistanceFromTarget = start
+	sim, fw := setupPlanSim(request, nil)
 
-	if got := sim.Encounter.NextMoveAt(sim); got != planAt(0.1) {
-		t.Errorf("next move before the pull: expected %s, got %s", planAt(0.1), got)
+	if at, duration := sim.Encounter.NextMoveAt(sim), sim.Encounter.NextMoveDuration(sim); at != planAt(0.1) || duration != 7*time.Second {
+		t.Errorf("next move before the pull: at %s for %s, want %s for 7s, 2s out, 3s there and 2s back", at, duration, planAt(0.1))
 	}
-	if got := sim.Encounter.NextMoveDuration(sim); got != 2*time.Second {
-		t.Errorf("next move duration: expected 2s, got %s", got)
+	for _, look := range []struct {
+		after  time.Duration
+		yards  float64
+		moving bool
+	}{
+		{-time.Millisecond, start, false},
+		{0, start, true},
+		{time.Second, start + 7, true},
+		{2*time.Second + time.Millisecond, start + 14, false},
+		{5*time.Second - time.Millisecond, start + 14, false},
+		{6 * time.Second, start + 7, true},
+		{7*time.Second + time.Millisecond, start, false},
+	} {
+		runLifecycleUntil(sim, planAt(0.1)+look.after)
+		if got := fw.DistanceTo(fw.CurrentTarget); math.Abs(got-look.yards) > 1e-6 || fw.Moving != look.moving {
+			t.Errorf("%s after the move's start: %v yd from the boss, moving %t, want %v and %t", look.after, got, fw.Moving, look.yards, look.moving)
+		}
 	}
-
-	runLifecycleUntil(sim, planAt(0.1)-time.Millisecond)
-	if fw.Moving {
-		t.Fatal("before the move: expected the player standing")
-	}
-
-	runLifecycleUntil(sim, planAt(0.1))
-	if !fw.Moving {
-		t.Fatal("at the move's start: expected the player walking")
-	}
-	if got := sim.Encounter.NextMoveAt(sim); got != NeverExpires {
-		t.Errorf("next move after the only one started: expected never, got %s", got)
-	}
-	if got := sim.Encounter.NextMoveDuration(sim); got != 0 {
-		t.Errorf("next move duration without a move to come: expected 0, got %s", got)
-	}
-
-	runLifecycleUntil(sim, planAt(0.1)+2*time.Second-time.Millisecond)
-	if !fw.Moving {
-		t.Error("just before the walk's end: expected the player still walking")
-	}
-	runLifecycleUntil(sim, planAt(0.1)+2*time.Second+time.Millisecond)
-	if fw.Moving {
-		t.Error("after the walk's end: expected the player standing")
+	if at, duration := sim.Encounter.NextMoveAt(sim), sim.Encounter.NextMoveDuration(sim); at != NeverExpires || duration != 0 {
+		t.Errorf("next move after the only one: at %s for %s, want never and 0", at, duration)
 	}
 }
 
-func TestPlanMoveWalksYardsAtTheRunSpeed(t *testing.T) {
-	sim, fw := setupPlanSim(planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{At: 0.1}, Yards: 14, Seconds: 30}), nil)
-	want := DurationFromSeconds(14 / fw.GetMovementSpeed())
+// A melee player swings at nothing while a move has him out, in a fight that states spots and in one that does not. His
+// target's own walk, his rotation's Move and his Charge leave him there until he runs back, to where the target stands then.
+func TestPlanMoveKeepsAMeleePlayerFromHisTarget(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		moves []*proto.PlanEnemyMove
+		ends  Spot
+	}{
+		{"no spots", nil, Spot{X: 4.5}},
+		{"the boss walks off meanwhile", []*proto.PlanEnemyMove{enemyMove(0, 0.12, 40, 0)}, Spot{}},
+	} {
+		request := planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{At: 0.1}, Yards: 14, Seconds: 6})
+		request.Raid.Parties[0].Players[0].DistanceFromTarget = 4.5
+		request.Raid.Parties[0].Players[0].Rotation = &proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: aplItems(aplMove("4.5"))}
+		request.Encounter.Plan.EnemyMoves = tc.moves
+		var charge *Spell
+		sim, fw := setupPlanSim(request, func(char *Character) {
+			charge = char.RegisterSpell(SpellConfig{
+				ActionID: ActionID{SpellID: 910210}, Flags: SpellFlagMovesToTarget, MaxRange: 60, ApplyEffects: func(*Simulation, *Unit, *Spell) {},
+			})
+		})
+		charge.finalize()
+		fw.AutoAttacks.mh.SwingSpeed = 1
+		boss := sim.Encounter.AllTargets[0]
 
-	if got := sim.Encounter.NextMoveDuration(sim); got != want {
-		t.Errorf("duration of a 14 yard move: expected %s, got %s", want, got)
+		runLifecycleUntil(sim, planAt(0.1)+100*time.Millisecond) // Out of range 0.5 yd on.
+		swings := mhSwingsOn(fw, boss)
+		if swings == 0 {
+			t.Fatalf("%s: no swing before the move", tc.name)
+		}
+		runLifecycleUntil(sim, planAt(0.1)+8*time.Second-time.Millisecond) // 2 s out and 6 s there.
+		if got := mhSwingsOn(fw, boss) - swings; got != 0 || fw.at != (Spot{X: 18.5}) || charge.CanCast(sim, &boss.Unit) {
+			t.Errorf("%s, before he runs back: %d swings, on %v, Charge castable %t, want none from 18.5 yd out and no Charge", tc.name, got, fw.at, charge.CanCast(sim, &boss.Unit))
+		}
+		runLifecycleUntil(sim, planAt(0.1)+8*time.Second+time.Millisecond)
+		if !fw.Moving || !charge.CanCast(sim, &boss.Unit) {
+			t.Errorf("%s, as he runs back: moving %t, Charge castable %t, want both", tc.name, fw.Moving, charge.CanCast(sim, &boss.Unit))
+		}
+		runLifecycleUntil(sim, planAt(0.1)+16*time.Second)
+		if got := fw.DistanceTo(&boss.Unit); got != 4.5 || mhSwingsOn(fw, boss) == swings {
+			t.Errorf("%s, back: %v yd from the boss with %d swings since, want 4.5 and some", tc.name, got, mhSwingsOn(fw, boss)-swings)
+		}
 	}
-	runLifecycleUntil(sim, planAt(0.1)+want-time.Millisecond)
-	if !fw.Moving {
-		t.Error("just before the yards are walked: expected the player walking")
+}
+
+// A move at the pull sends a melee player off before he has run in, and his rotation waits to be in range. The run back takes
+// him to the boss, whether he tanks him or not.
+func TestPlanMoveAtThePullBringsAMeleePlayerIn(t *testing.T) {
+	inRange := &proto.APLValue{Value: &proto.APLValue_Cmp{Cmp: &proto.APLValueCompare{
+		Op: proto.APLValueCompare_OpLe, Lhs: &proto.APLValue{Value: &proto.APLValue_UnitDistance{UnitDistance: &proto.APLValueUnitDistance{}}}, Rhs: constValue("5"),
+	}}}
+	for _, tanks := range []bool{false, true} {
+		request := planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{}, Yards: 3.5})
+		request.Raid.Parties[0].Players[0].DistanceFromTarget = 25
+		request.Raid.Parties[0].Players[0].Rotation = &proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: aplItems(
+			aplMove("5"), &proto.APLAction{Action: &proto.APLAction_WaitUntil{WaitUntil: &proto.APLActionWaitUntil{Condition: inRange}}},
+		)}
+		if tanks {
+			request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: 0}}
+		}
+		sim, fw := setupPlanSim(request, nil)
+		runLifecycleUntil(sim, 6*time.Second)
+		if boss := sim.Encounter.AllTargets[0]; fw.DistanceTo(&boss.Unit) > MaxMeleeRange || mhSwingsOn(fw, boss) == 0 {
+			t.Errorf("tanks the boss %t: 6 s in he is %v yd from him with %d swings, want him in range and some", tanks, fw.DistanceTo(&boss.Unit), mhSwingsOn(fw, boss))
+		}
 	}
-	runLifecycleUntil(sim, planAt(0.1)+want+time.Millisecond)
+}
+
+// The boss walks up to where a melee player waits out a move from the pull. The player's rotation meets him on the way once, and
+// the player follows him from there.
+func TestPlanMoveOverAMeleePlayerFollowsAWalkingBoss(t *testing.T) {
+	request := planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{}, Yards: 5, Seconds: 3})
+	request.Raid.Parties[0].Players[0].DistanceFromTarget = 25
+	request.Raid.Parties[0].Players[0].Rotation = walkingRotation(aplWait("4.3s"), aplMove("5"))
+	request.Encounter.Plan.EnemyMoves = []*proto.PlanEnemyMove{enemyMove(0, 0.03, 3, 0)}
+	sim, fw := setupPlanSim(request, nil)
+	boss := &sim.Encounter.AllTargets[0].Unit
+	runLifecycleUntil(sim, 10*time.Second)
+	if boss.at != (Spot{X: 27}) || fw.DistanceTo(boss) > MaxMeleeRange {
+		t.Errorf("the boss stands at %v and the player %v yd from him, want him at 27 and in reach", boss.at, fw.DistanceTo(boss))
+	}
+}
+
+// The boss runs along with the player who tanks him, who walks as long as he would out and back and keeps swinging.
+func TestPlanMoveOfATankTakesTheBossAlong(t *testing.T) {
+	request := planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{At: 0.1}, Yards: 14, Seconds: 6})
+	request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: 0}}
+	sim, fw := setupPlanSim(request, nil)
+	fw.AutoAttacks.mh.SwingSpeed = 1
+	boss := sim.Encounter.AllTargets[0]
+	runLifecycleUntil(sim, planAt(0.1)+time.Millisecond)
+	swings := mhSwingsOn(fw, boss)
+	runLifecycleUntil(sim, planAt(0.1)+4*time.Second-time.Millisecond)
+	if got := mhSwingsOn(fw, boss) - swings; got == 0 || !fw.Moving || fw.DistanceTo(&boss.Unit) != 0 {
+		t.Errorf("on the run: %d swings, moving %t, %v yd from the boss, want some, moving, beside him", got, fw.Moving, fw.DistanceTo(&boss.Unit))
+	}
+	runLifecycleUntil(sim, planAt(0.1)+4*time.Second+time.Millisecond)
 	if fw.Moving {
-		t.Error("after the yards are walked: expected the player standing")
+		t.Error("after the 28 yd: want the player standing")
 	}
 }
 
@@ -76,7 +159,7 @@ func TestPlanNextMoveDurationReadsTheRunSpeedNow(t *testing.T) {
 	if !speed.IsActive() {
 		t.Fatal("test setup: expected the speed aura up at the pull")
 	}
-	want := DurationFromSeconds(config.Yards / fw.GetMovementSpeed())
+	want := DurationFromSeconds(2 * config.Yards / fw.GetMovementSpeed())
 	if got := sim.Encounter.NextMoveDuration(sim); got != want {
 		t.Errorf("next move duration at the pull: expected %s, got %s", want, got)
 	}
@@ -89,63 +172,52 @@ func TestPlanNextMoveDurationReadsTheRunSpeedNow(t *testing.T) {
 	}
 }
 
+// The run out waits for a hardcast that cannot move, and so does the run back.
 func TestPlanMoveWaitsForACastThatCannotMove(t *testing.T) {
-	sim, fw := setupPlanSim(planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{At: 0.1}, Seconds: 2}), nil)
-
-	runLifecycleUntil(sim, planAt(0.1)-time.Second)
-	fw.Hardcast = Hardcast{Expires: planAt(0.1) + 500*time.Millisecond}
-
-	runLifecycleUntil(sim, planAt(0.1)+400*time.Millisecond)
-	if fw.Moving {
-		t.Error("during the cast: expected the walk to wait")
-	}
-	runLifecycleUntil(sim, planAt(0.1)+500*time.Millisecond)
-	if !fw.Moving {
-		t.Error("at the cast's end: expected the walk to start")
-	}
-	runLifecycleUntil(sim, planAt(0.1)+2*time.Second+400*time.Millisecond)
-	if !fw.Moving {
-		t.Error("the delayed walk lasts its full 2s: expected the player still walking")
-	}
-	runLifecycleUntil(sim, planAt(0.1)+2*time.Second+600*time.Millisecond)
-	if fw.Moving {
-		t.Error("after the delayed walk: expected the player standing")
-	}
-}
-
-func TestPlanMoveStartsWithoutWaitingForACastThatCanMove(t *testing.T) {
-	sim, fw := setupPlanSim(planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{At: 0.1}, Seconds: 2}), nil)
-
-	runLifecycleUntil(sim, planAt(0.1)-time.Second)
-	fw.Hardcast = Hardcast{Expires: planAt(0.1) + 500*time.Millisecond, CanMove: true}
-
-	runLifecycleUntil(sim, planAt(0.1))
-	if !fw.Moving {
-		t.Error("with a cast that can move: expected the walk at the move's start")
+	for _, canMove := range []bool{false, true} {
+		sim, fw := setupPlanSim(planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{At: 0.1}, Yards: 7, Seconds: 2}), nil)
+		out, delay := planAt(0.1), TernaryDuration(canMove, 0, 500*time.Millisecond)
+		for _, leg := range []struct {
+			name string
+			due  time.Duration
+		}{{"out", out}, {"back", out + delay + 3*time.Second}} {
+			runLifecycleUntil(sim, leg.due-100*time.Millisecond)
+			fw.Hardcast = Hardcast{Expires: leg.due + 500*time.Millisecond, CanMove: canMove}
+			if delay > 0 {
+				runLifecycleUntil(sim, leg.due+delay-time.Millisecond)
+				if fw.Moving {
+					t.Errorf("%s, during the cast: want the run to wait", leg.name)
+				}
+			}
+			runLifecycleUntil(sim, leg.due+delay)
+			if !fw.Moving {
+				t.Errorf("%s, a cast that can move %t: want the player running at %s", leg.name, canMove, leg.due+delay)
+			}
+		}
 	}
 }
 
-// A melee player who starts out of range walks in at the pull, as Charge does, and a move at the same time walks
-// once the player arrives.
+// A melee player who starts out of range walks in at the pull, as Charge does, and a move at the same time takes him out once
+// he arrives.
 func TestPlanMoveWaitsForAWalkToAnotherRange(t *testing.T) {
-	request := planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{}, Seconds: 1})
+	request := planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{}, Yards: 7})
 	request.Raid.Parties[0].Players[0].DistanceFromTarget = 25
 	sim, fw := setupPlanSim(request, nil)
 	fw.MoveTo(fw.CurrentTarget, 0, sim)
 	arrival := DurationFromSeconds(25 / fw.GetMovementSpeed())
 
-	runLifecycleUntil(sim, arrival+900*time.Millisecond)
-	if fw.DistanceTo(fw.CurrentTarget) != 0 {
-		t.Errorf("after the walk in: expected the player at 0 yards, got %.2f", fw.DistanceTo(fw.CurrentTarget))
+	runLifecycleUntil(sim, arrival)
+	if got := fw.DistanceTo(fw.CurrentTarget); got > 0.01 {
+		t.Errorf("after the walk in: expected the player at 0 yards, got %.2f", got)
 	}
-	if !fw.Moving {
-		t.Error("just before the move's 1s from the arrival: expected the player still walking")
-	}
-	runLifecycleUntil(sim, arrival+1100*time.Millisecond)
-	if fw.Moving {
-		t.Error("after the move's 1s from the arrival: expected the player standing")
+	runLifecycleUntil(sim, arrival+time.Second)
+	if got := fw.DistanceTo(fw.CurrentTarget); math.Abs(got-7) > 0.01 {
+		t.Errorf("1s after the arrival: expected the player 7 yards out, got %.2f", got)
 	}
 	runLifecycleUntil(sim, 10*time.Second)
+	if fw.Moving || fw.DistanceTo(fw.CurrentTarget) != 0 {
+		t.Errorf("after the move: moving %t at %.2f yards, expected him standing at 0", fw.Moving, fw.DistanceTo(fw.CurrentTarget))
+	}
 	if mhSwingsOn(fw, sim.Encounter.AllTargets[0]) == 0 {
 		t.Error("in melee range: expected main-hand swings")
 	}
@@ -161,7 +233,7 @@ func TestPlanMoveRepeatsFollowTheCount(t *testing.T) {
 		{"until the fight ends", &proto.PlanRepeat{Interval: 0.25}, []float64{0.1, 0.35, 0.6, 0.85}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			sim, _ := setupPlanSim(planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{At: 0.1}, Seconds: 1, Repeat: tc.repeat}), nil)
+			sim, _ := setupPlanSim(planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{At: 0.1}, Yards: 3.5, Repeat: tc.repeat}), nil)
 			for i, fraction := range tc.want {
 				if got := sim.Encounter.NextMoveAt(sim); got != planAt(fraction) {
 					t.Errorf("next move before move %d: expected %s, got %s", i+1, planAt(fraction), got)
@@ -177,8 +249,8 @@ func TestPlanMoveRepeatsFollowTheCount(t *testing.T) {
 
 func TestPlanMoveLookaheadTakesTheEarliestMove(t *testing.T) {
 	sim, _ := setupPlanSim(planMoveRequest(
-		&proto.PlanMove{At: &proto.PlanTime{At: 0.5}, Seconds: 3},
-		&proto.PlanMove{At: &proto.PlanTime{At: 0.2}, Seconds: 1},
+		&proto.PlanMove{At: &proto.PlanTime{At: 0.5}, Yards: 3.5, Seconds: 2},
+		&proto.PlanMove{At: &proto.PlanTime{At: 0.2}, Yards: 3.5},
 	), nil)
 
 	if at, duration := sim.Encounter.NextMoveAt(sim), sim.Encounter.NextMoveDuration(sim); at != planAt(0.2) || duration != time.Second {
@@ -192,9 +264,9 @@ func TestPlanMoveLookaheadTakesTheEarliestMove(t *testing.T) {
 
 func TestPlanMoveRunsEveryIteration(t *testing.T) {
 	sim, _ := setupPlanSim(planMoveRequest(&proto.PlanMove{
-		At:      &proto.PlanTime{At: 0.1, Jitter: 0.05},
-		Seconds: 1,
-		Repeat:  &proto.PlanRepeat{Interval: 0.3, Count: 2},
+		At:     &proto.PlanTime{At: 0.1, Jitter: 0.05},
+		Yards:  3.5,
+		Repeat: &proto.PlanRepeat{Interval: 0.3, Count: 2},
 	}), nil)
 	sim.Cleanup()
 	walks := 0
@@ -214,7 +286,7 @@ func TestPlanMoveRunsEveryIteration(t *testing.T) {
 }
 
 func TestPlanMoveWithoutDistanceIsSkipped(t *testing.T) {
-	sim, _ := setupPlanSim(planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{At: 0.1}}), nil)
+	sim, _ := setupPlanSim(planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{At: 0.1}, Seconds: 2}), nil)
 	if got := sim.Encounter.NextMoveAt(sim); got != NeverExpires {
 		t.Errorf("next move of a move that walks nothing: expected never, got %s", got)
 	}

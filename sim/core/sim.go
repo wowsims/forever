@@ -684,6 +684,11 @@ func (sim *Simulation) PrePull() {
 					unit.startPull(sim)
 				}
 			}
+			for _, unit := range sim.Raid.AllUnits {
+				if unit.enabled {
+					unit.logTarget(sim)
+				}
+			}
 			sim.Encounter.moveRaidOffDisabledTargets(sim)
 			sim.Encounter.startPlaces(sim)
 		},

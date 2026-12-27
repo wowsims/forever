@@ -1311,7 +1311,7 @@
 			},
 			"stands_at": {
 				"label": "Yards from you",
-				"tooltip": "Measured from where you stand when it appears, or for an enemy there at the pull from where your run-in ends. After that it stays there. Blank puts it beside the boss. An add left blank takes its wave's distance."
+				"tooltip": "Measured from where you stand when it appears, or for an enemy there at the pull from where your run-in ends. After that it stays there. Blank puts it beside the boss. An add left blank takes its wave's distance and side."
 			},
 			"can_crush": {
 				"label": "Can Crush",
@@ -1359,7 +1359,7 @@
 					"too_many_keyframes": "The sim's boss health curve holds 16 points, its own start point included, so it drops this keyframe.",
 					"amp_not_positive": "Adds no damage, so the sim skips it.",
 					"too_many_adds": "Spawns more than 64 adds at once, so the sim skips the wave.",
-					"move_goes_nowhere": "Moves no yards for no time, so the sim skips it.",
+					"move_goes_nowhere": "Runs out no yards, so the sim skips it.",
 					"execute_order": "Spends more of its life below 20% than below 35%, so the sim raises the 35% share to match.",
 					"no_adds": "Spawns no adds, so the sim skips the wave.",
 					"no_weapon_damage": "Deals no weapon damage, so the sim skips it.",
@@ -1371,7 +1371,7 @@
 					"health_stops_short": "The sim's boss health curve holds 16 points and this keyframe is the last that fits, so the boss never falls to 0%.",
 					"tank_swap_overlap": "Overlaps another tank swap of its target, which stays on its other tank until the last of them ends.",
 					"tank_swap_repeat_overlap": "Repeats before its window ends, so its windows run into each other.",
-					"negative_walk_in": "Walks in for less than 0 seconds, so the sim reads it as 0.",
+					"negative_walk_in": "Walks in from less than 0 yards or in less than 0 seconds, so the sim reads it as 0.",
 					"negative_stands_at": "Stands at less than 0 yards, so the sim reads it as 0.",
 					"negative_distance": "Leads to less than 0 yards from you, so the sim skips it.",
 					"enemy_move_after_lifetime": "Starts after the adds are gone, or its jitter can push it there.",
@@ -1426,7 +1426,7 @@
 					"hits_all": "Hits you and every pet",
 					"resistible": "Rolls hit and resists as a spell",
 					"environmental": "Environmental: no hit or resist roll",
-					"avoidable": "Skips you while you move",
+					"avoidable": "Skips you while a planned move has you out",
 					"hits_share": "Hits you and each pet {{percent}} % of the time, each rolled apart",
 					"fears": "Fears for {{time}}",
 					"wave": "Add wave '{{name}}'",
@@ -1437,11 +1437,15 @@
 					"spawns": "Spawns {{at}}",
 					"spawns_jitter": "Spawns {{at}} ± {{jitter}}",
 					"lives": "Lives {{time}}",
-					"walks_in": "Out of melee reach for {{time}} after each spawn",
-					"stands_at": "Spawns {{yards}} yd from you",
+					"walks_in": "Walks in from {{yards}} yd in {{time}}",
+					"stands_left": "Stands {{yards}} yd to your left",
+					"stands_right": "Stands {{yards}} yd to your right",
+					"stands_behind": "Stands {{yards}} yd behind you",
+					"stands_front": "Stands {{yards}} yd in front of you",
 					"kill_share": "Kill share {{percent}} %",
 					"move": "Move",
-					"move_yards": "{{yards}} yd ({{time}})",
+					"move_yards": "{{yards}} yd out and back ({{time}})",
+					"move_stays": "Stays out {{time}}",
 					"enemy_move": "Enemy move",
 					"takes": "Takes {{time}}",
 					"run_speed": "At run speed",
@@ -1518,13 +1522,14 @@
 					"apply_debuffs": "Raid debuffs",
 					"debuff_delay": "Debuff delay (s)",
 					"debuff_jitter": "Debuff jitter (s)",
-					"walk_in": "Walks in (s)",
 					"stands_at": "Yards from you",
+					"walk_in_yards": "Walks in from (yd)",
+					"side": "Side",
 					"who": "Who",
 					"after_spawn": "After each spawn (s)",
 					"takes": "Takes (s)",
-					"yards": "Yards",
-					"seconds": "Seconds",
+					"yards": "Runs out (yd)",
+					"seconds": "Stays out (s)",
 					"repeat_interval": "Repeat every (s)",
 					"repeat_jitter": "Repeat jitter (s)",
 					"repeat_count": "Repeats",
@@ -1561,12 +1566,14 @@
 					"apply_debuffs": "Whether the adds get the debuffs from the Debuffs panel. Your own debuffs land as you cast them.",
 					"debuff_delay": "Time after each spawn before the adds get the debuffs from the Debuffs panel.",
 					"debuff_jitter": "Random change to the debuff delay, up to this much earlier or later, for each add at each spawn. The debuffs never land before the spawn.",
-					"walk_in": "Time after each spawn during which the adds are out of melee reach, as a tank brings them in from afar. Until then melee swings and melee abilities do not reach them, and area and chain hits skip them. Ranged attacks and spells cast on one of them reach it, and their area or chain hits the adds that walk in with it and no other enemy.",
 					"stands_at": "Measured from where you stand when the adds spawn, or for a wave there at the pull from where your run-in ends. After that they stay there. Blank puts them beside the boss.",
+					"walk_in_yards": "The adds spawn this many yards from their place, on their side of you, and walk in from there. Blank spawns them in place.",
+					"side": "Seen from you, facing the boss. In front goes through the boss and past him.",
 					"who": "A target of the encounter, or an add wave, whose adds all move after each spawn.",
 					"enemy_move_yards": "Measured from where you stand when it sets off. It walks straight towards you or away from you to that distance, then stays there. Blank sends it to the boss, and the boss back to where it started.",
 					"takes": "How long the walk lasts. Blank walks at a creature's run speed, 8 yards a second.",
-					"seconds": "How long the move takes when Yards is 0.",
+					"yards": "You run this far straight away from your target, then back to where you stood. An enemy you tank comes along, so nothing changes for a tank but the running.",
+					"seconds": "How long you stay out before you run back. Until then your rotation does not move you, and Charge and the run after your target wait.",
 					"repeat_interval": "Time between occurrences. 0 runs the event once.",
 					"repeat_count": "Occurrences after the first. 0 repeats until the fight ends.",
 					"targets": "The encounter targets the debuff lands on.",
@@ -1575,11 +1582,17 @@
 					"tick_interval": "Time between ticks. The first lands at the window's start, or when the boss's cast ends, so a window with less than this left after that ticks once.",
 					"tick_jitter": "Moves each tick after the first by up to this much either way.",
 					"resistible": "Rolls resistances like a spell of its school; off, it's environmental damage with no roll.",
-					"avoidable": "Skips you while one of the plan's moves walks you; pets still take it.",
+					"avoidable": "Skips you from when a planned move takes you out until you are back. Pets still take it.",
 					"stops_swing": "The boss stops swinging while it casts and starts a full swing when the cast ends. Off, its swings go on through the cast.",
 					"hits_player": "The chance that each occurrence, or each tick of a Pulse, hits you. Each pet rolls it apart. At 100 it hits every time.",
 					"fear_duration": "Fears you and each pet it hits for this long, so you cannot act. A fear immunity such as Berserker Rage keeps it off. With no damage, it only fears. At 0 it fears no one.",
 					"tank_swap_target": "While a window runs, this target attacks its other tank: its melee, Thrash, Strikes and Spell hits go there, and its Area hits and Pulses still hit everyone. It only matters when you tank (Tank Assignment, shown with threat metrics). A target you tank turns to a tank outside the sim, and one on another tank slot turns to you."
+				},
+				"sides": {
+					"left": "Left of you",
+					"right": "Right of you",
+					"behind": "Behind you",
+					"front": "In front of you"
 				},
 				"amp_types": {
 					"caster_buff": "Caster buff",
@@ -2483,7 +2496,7 @@
 				},
 				"num_targets": {
 					"label": "Number of Targets",
-					"tooltip": "The number of enemies in the fight. Once any enemy has a distance or moves, it counts those within 8 yards of your target or of you, your target included. An add still walking in counts once it arrives, or while your target is walking in with it."
+					"tooltip": "The number of enemies in the fight. Once any enemy has a distance or moves, it counts those within 8 yards of your target or of you, your target included."
 				},
 				"spell_is_casting": {
 					"label": "Spell Is Casting",
@@ -2543,7 +2556,7 @@
 				},
 				"next_move_duration": {
 					"label": "Next Move Duration",
-					"tooltip": "How long the next move in the encounter plan takes, in seconds"
+					"tooltip": "How long the next move in the encounter plan takes, in seconds: running out, staying out and running back"
 				},
 				"amp_is_active": {
 					"label": "Damage Amp Is Active",
@@ -3511,7 +3524,7 @@
 				}
 			},
 			"movement": {
-				"note": "Shows the same single iteration as the timeline. The player's target is in the middle, distances are to it, and the player points straight up from it. In a fight where an enemy has a distance or moves, everyone is drawn where they stand. In any other, every enemy stands on the target's spot, and each pet has a bearing of its own so the circles stay apart. Enemies on one spot are fanned out around it. An add walking in comes in from the edge.",
+				"note": "Shows the same single iteration as the timeline. The player's target is in the middle, distances are to it, and the player points straight up from it. In a fight where an enemy has a distance or moves, everyone is drawn where they stand. In any other, every enemy stands on the target's spot, and each pet has a bearing of its own so the circles stay apart. Enemies on one spot are fanned out around it.",
 				"no_walks": "No unit walked in this run, and its one target stayed up.",
 				"field_label": "The player, its pets and the targets around the player's target",
 				"play": "Play",

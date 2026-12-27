@@ -105,12 +105,18 @@ export const PlannerAdds = ({ adds, presetTargets, newAdd, onEdit, idPrefix, sec
 							labelTooltip={plannerText('tooltips.template')}
 							options={templates}
 							value={presetTargets.findIndex(
-								({ target }) => !!target && Target.equals({ ...edited, standsAt: target.standsAt, targetInputs: target.targetInputs }, target),
+								({ target }) =>
+									!!target &&
+									Target.equals({ ...edited, standsAt: target.standsAt, side: target.side, targetInputs: target.targetInputs }, target),
 							)}
 							onChange={value => {
 								const preset = presetTargets[value]?.target;
-								// The distance is the player's own, which no preset gives.
-								if (preset) onEdit(list => void (list[picked] = { ...Target.clone(preset), standsAt: list[picked].standsAt }));
+								// The distance and the side are the player's own, which no preset gives.
+								if (preset)
+									onEdit(list => {
+										const { standsAt, side } = list[picked];
+										list[picked] = { ...Target.clone(preset), standsAt, side };
+									});
 							}}
 						/>
 						<PlannerAddStats idPrefix={key} target={edited} sections={sections} onModify={change => onEdit(list => change(list[picked]))} />

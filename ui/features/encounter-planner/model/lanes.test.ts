@@ -23,6 +23,7 @@ import {
 	moveSeconds,
 	occurrences,
 	removeEvent,
+	walkInSeconds,
 	withAbilityKind,
 } from './lanes';
 
@@ -222,9 +223,14 @@ describe('lanes', () => {
 		});
 	});
 
-	it('walks a move through its yards at the player run speed, and its seconds otherwise', () => {
-		expect(moveSeconds({ ...defaultEvent('move'), yards: 14, seconds: 9 })).toBe(2);
-		expect(moveSeconds({ ...defaultEvent('move'), yards: 0, seconds: 9 })).toBe(9);
+	it('counts the run out, the stay and the run back into the length of a move', () => {
+		expect(moveSeconds({ ...defaultEvent('move'), yards: 14, seconds: 9 })).toBe(13);
+	});
+
+	it("walks a wave's adds in at run speed until they are given a time", () => {
+		const wave = { ...defaultEvent('wave'), walkInYards: 40 };
+		expect(walkInSeconds(wave)).toBe(5);
+		expect(walkInSeconds({ ...wave, walkInSeconds: 12 })).toBe(12);
 	});
 
 	describe('duplicateEvent', () => {

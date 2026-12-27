@@ -323,7 +323,7 @@ func (ability *planBossAbility) registerArea(plan *encounterPlan) {
 					}
 					continue
 				}
-				if config.Avoidable && plan.walking(sim, i) {
+				if config.Avoidable && plan.movedOut(sim, i) {
 					if sim.Log != nil {
 						player.Log(sim, "Encounter plan: avoids boss ability %d, moving.", ability.index+1)
 					}

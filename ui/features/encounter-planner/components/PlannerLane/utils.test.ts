@@ -88,14 +88,10 @@ describe('laneEvents', () => {
 		]);
 	});
 
-	it('draws a move from its start to the end of its walk, in seconds or in yards at the run speed', () => {
-		const seconds = { ...eventAt('move', 0.1), yards: 0, seconds: 18 };
-		const yards = { ...eventAt('move', 0.5), yards: 70 };
-		const plan = EncounterPlan.create({ moves: [seconds, yards] });
-		expect(laneEvents(plan, 'moves', BASE).map(event => [event.window.start, event.window.end])).toEqual([
-			[0.1, expect.closeTo(0.2)],
-			[0.5, expect.closeTo(0.5 + 10 / BASE)],
-		]);
+	it('draws a move from its start until the player is back, and lets a drag shorten it down to the run', () => {
+		const plan = EncounterPlan.create({ moves: [{ ...eventAt('move', 0.1), yards: 35, seconds: 8 }] });
+		const [move] = laneEvents(plan, 'moves', BASE);
+		expect([move.window.start, move.window.end, move.minSeconds]).toEqual([0.1, expect.closeTo(0.2), 10]);
 	});
 
 	it('draws an enemy move as long as it takes, one at run speed 10 s wide with no edge to drag, and a move of a wave from each spawn', () => {
@@ -114,7 +110,7 @@ describe('laneEvents', () => {
 	});
 
 	it('keeps the repeats after the first occurrence at the width of the first and packs around their full reach', () => {
-		const repeating = { ...eventAt('move', 0.1), yards: 0, seconds: 18, repeat: { interval: 0.3, jitter: 0, count: 2 } };
+		const repeating = { ...eventAt('move', 0.1), yards: 35, seconds: 8, repeat: { interval: 0.3, jitter: 0, count: 2 } };
 		const plan = EncounterPlan.create({ moves: [repeating, eventAt('move', 0.5)] });
 		const [first, second] = laneEvents(plan, 'moves', BASE);
 		expect(first.repeats.map(repeat => [repeat.start, repeat.end])).toEqual([
@@ -216,8 +212,8 @@ describe('laneEvents', () => {
 
 describe('repeatLabelSeconds', () => {
 	it("gives a ghost the time up to the next ghost, its own end or the fight's end, and none when it starts under the bar", () => {
-		const dense = { ...eventAt('move', 0.12), yards: 0, seconds: 36, repeat: { interval: 0.15, jitter: 0, count: 5 } };
-		const sparse = { ...eventAt('move', 0.05), yards: 0, seconds: 9, repeat: { interval: 0.5, jitter: 0, count: 1 } };
+		const dense = { ...eventAt('move', 0.12), yards: 35, seconds: 26, repeat: { interval: 0.15, jitter: 0, count: 5 } };
+		const sparse = { ...eventAt('move', 0.05), yards: 7, seconds: 7, repeat: { interval: 0.5, jitter: 0, count: 1 } };
 		const [first, second] = laneEvents(EncounterPlan.create({ moves: [dense, sparse] }), 'moves', BASE);
 		expect(repeatLabelSeconds(first, BASE)).toEqual([expect.closeTo(9)]);
 		expect(repeatLabelSeconds(second, BASE)).toEqual([0, expect.closeTo(27), expect.closeTo(27), expect.closeTo(27), expect.closeTo(23.4)]);
@@ -230,7 +226,7 @@ describe('withWindow', () => {
 		const wave = withWindow(plan, { kind: 'wave', index: 0 }, { start: 0.3, end: 0.45 }, BASE).addWaves[0];
 		expect(wave.spawn?.at).toBe(0.3);
 		expect(wave.lifetime).toBeCloseTo(0.15);
-		expect(withWindow(plan, { kind: 'move', index: 0 }, { start: 0.6, end: 0.6 + 5 / 7 / BASE }, BASE).moves[0].at?.at).toBe(0.6);
+		expect(withWindow(plan, { kind: 'move', index: 0 }, { start: 0.6, end: 0.6 + 10 / 7 / BASE }, BASE).moves[0].at?.at).toBe(0.6);
 		expect(plan.addWaves[0].spawn?.at).toBe(0.2);
 	});
 
@@ -243,15 +239,16 @@ describe('withWindow', () => {
 		expect([moved(1).start?.at, moved(1).end?.at]).toEqual([0.5, 0.7]);
 	});
 
-	it('stretches the walk of a move through the unit it holds and leaves it alone on a plain move', () => {
-		const plan = EncounterPlan.create({ moves: [eventAt('move', 0.1), { ...eventAt('move', 0.1), yards: 0, seconds: 4 }] });
-		const length = (seconds: number) => ({ start: 0.1, end: 0.1 + seconds / BASE });
-		const yards = withWindow(plan, { kind: 'move', index: 0 }, length(2), BASE).moves[0];
-		expect([yards.yards, yards.seconds]).toEqual([expect.closeTo(14), 0]);
-		const timed = withWindow(plan, { kind: 'move', index: 1 }, length(6), BASE).moves[1];
-		expect([timed.yards, timed.seconds]).toEqual([0, expect.closeTo(6)]);
-		const moved = withWindow(plan, { kind: 'move', index: 0 }, { start: 0.3, end: 0.3 + 5 / 7 / BASE }, BASE).moves[0];
-		expect([moved.at?.at, moved.yards]).toEqual([0.3, 5]);
+	it('stretches a move by how long the player stays out, never below 0 and never by its yards, and leaves both alone on a plain move', () => {
+		const plan = EncounterPlan.create({ moves: [{ ...eventAt('move', 0.1), yards: 14, seconds: 3.3333 }] });
+		const dragged = (start: number, seconds: number) => {
+			const move = withWindow(plan, { kind: 'move', index: 0 }, { start, end: start + seconds / BASE }, BASE).moves[0];
+			return [move.at?.at, move.yards, move.seconds];
+		};
+		expect(dragged(0.1, 10)).toEqual([0.1, 14, 6]);
+		expect(dragged(0.1, 4)).toEqual([0.1, 14, 0]);
+		expect(dragged(0.1, 1)).toEqual([0.1, 14, 0]);
+		expect(dragged(0.3, 7.3333)).toEqual([0.3, 14, 3.3333]);
 	});
 
 	describe('boss health segments', () => {

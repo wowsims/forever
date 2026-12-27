@@ -12,8 +12,10 @@ type planMove struct {
 	config        *proto.PlanMove
 	skipped       bool
 	occurrences   planOccurrences
-	delayed       []PendingAction // Per player: the walk that waits for a hardcast or a walk to another range.
+	delayed       []PendingAction // Per player: the run out that waits for a hardcast or a walk to another range.
 	delayedQueued []bool
+	back          []PendingAction // Per player: the run back.
+	left          []Spot          // Per player: where it ran out from.
 }
 
 // Builds the moves' occurrence buffers and actions once, with the environment.
@@ -22,28 +24,31 @@ func (plan *encounterPlan) registerMoves(env *Environment) {
 	plan.walks = make([]*MovementAction, len(players))
 	for index, config := range plan.config.Moves {
 		move := &planMove{config: config}
-		if config.Yards <= 0 && config.Seconds <= 0 {
+		if config.Yards <= 0 {
 			move.skipped = true
-			plan.constructNotes = append(plan.constructNotes, fmt.Sprintf("move %d walks no yards and no seconds; skipped.", index+1))
+			plan.constructNotes = append(plan.constructNotes, fmt.Sprintf("move %d runs out no yards; skipped.", index+1))
 		}
 		move.occurrences = newPlanOccurrences(maxOccurrences(config.At, config.Repeat), ActionPriorityDOT+1, func(sim *Simulation) { plan.runMove(sim, move) })
 		move.delayed = make([]PendingAction, len(players))
 		move.delayedQueued = make([]bool, len(players))
+		move.back = make([]PendingAction, len(players))
+		move.left = make([]Spot, len(players))
 		for i, player := range players {
 			move.delayed[i] = PendingAction{
 				OnAction: func(sim *Simulation) {
 					move.delayedQueued[i] = false
-					plan.walkOrWait(sim, move, i, player)
+					plan.runOutOrWait(sim, move, i, player)
 				},
+			}
+			move.back[i] = PendingAction{
+				Priority: ActionPriorityPrePull + 1, // Before the rotation looks at the end of a hardcast it waited for.
+				OnAction: func(sim *Simulation) { plan.runBackOrWait(sim, move, i, player) },
 			}
 		}
 		plan.moves = append(plan.moves, move)
 	}
 }
 
-// Schedules the iteration's moves: each one a timed walk of the sim's player, yards over its run speed or the
-// move's seconds when yards is 0, that waits for a running hardcast and for a walk to another range, and ends a
-// running channel.
 func (plan *encounterPlan) scheduleMoves(sim *Simulation) {
 	clear(plan.walks)
 	for _, move := range plan.moves {
@@ -55,30 +60,32 @@ func (plan *encounterPlan) scheduleMoves(sim *Simulation) {
 	plan.updateMoveLookahead(sim)
 }
 
-// Walks every player of the raid for the move, and queues the move's next occurrence. A player whose
-// walk is still queued from an earlier occurrence takes that walk only.
+// Sends every player of the raid out for the move, and queues the move's next occurrence. A player who is out or whose run
+// is still queued from an earlier occurrence takes that run only.
 func (plan *encounterPlan) runMove(sim *Simulation, move *planMove) {
 	move.occurrences.advance(sim)
 	plan.updateMoveLookahead(sim)
 
 	for i, player := range sim.Raid.AllPlayerUnits {
-		plan.walkOrWait(sim, move, i, player)
+		plan.runOutOrWait(sim, move, i, player)
 	}
 }
 
-// Walks the player now, or queues the walk for the end of what it waits for: a hardcast that cannot move, or a
-// walk to another range, such as a melee player's approach, which a timed walk would stop where it is.
-func (plan *encounterPlan) walkOrWait(sim *Simulation, move *planMove, playerIndex int, player *Unit) {
+// Sends the player out now, or as what he waits for ends: a hardcast that cannot move, or a walk to another range, such as a
+// melee player's approach, which a run out would turn around. A channel ends.
+func (plan *encounterPlan) runOutOrWait(sim *Simulation, move *planMove, playerIndex int, player *Unit) {
 	var waitUntil time.Duration
 	var priority ActionPriority
 	switch {
+	case player.heldOut:
+		return
 	case player.Hardcast.Expires > sim.CurrentTime && !player.Hardcast.CanMove:
 		waitUntil, priority = player.Hardcast.Expires, ActionPriorityPrePull+1
 	case player.movementAction != nil && player.movementAction.velocity != (Spot{}):
 		// Below the walk's own end at the same time, so the walk arrives and ends first.
 		waitUntil, priority = player.movementAction.NextActionAt, ActionPriorityLow
 	default:
-		plan.walk(sim, move, playerIndex, player)
+		plan.runOut(sim, move, playerIndex, player)
 		return
 	}
 	if !move.delayedQueued[playerIndex] {
@@ -88,24 +95,76 @@ func (plan *encounterPlan) walkOrWait(sim *Simulation, move *planMove, playerInd
 	}
 }
 
-func (plan *encounterPlan) walk(sim *Simulation, move *planMove, playerIndex int, player *Unit) {
-	duration := planMoveDuration(move.config, player)
-	player.MoveDurationByHand(duration, sim)
+// Runs the player the move's yards straight away from his target and keeps him there for its seconds. An enemy on him that he
+// reaches runs along, so he walks in place for as long as he would run.
+func (plan *encounterPlan) runOut(sim *Simulation, move *planMove, playerIndex int, player *Unit) {
+	target := player.CurrentTarget
+	move.left[playerIndex] = player.at
+	if target != nil && target.Type == EnemyUnit && target.CurrentTarget == player && player.inReach(target) {
+		player.MoveDurationByHand(move.runTime(player), sim)
+		walk := player.movementAction
+		plan.walks[playerIndex] = walk
+		walk.then = func(sim *Simulation) bool {
+			plan.runBack(sim, move, playerIndex, player)
+			return player.movementAction != walk
+		}
+		return
+	}
+
+	player.heldOut = true
+	spot := player.spotOf(target)
+	player.runTo(sim, spot.toward(player.at, spot.yardsAcross(player.at)+move.config.Yards), true)
+	out := player.movementAction
+	plan.walks[playerIndex] = out
+	out.then = func(sim *Simulation) bool {
+		if move.config.Seconds <= 0 {
+			plan.runBack(sim, move, playerIndex, player)
+			return player.movementAction != out
+		}
+		move.back[playerIndex].NextActionAt = sim.CurrentTime + DurationFromSeconds(move.config.Seconds)
+		sim.AddPendingAction(&move.back[playerIndex])
+		return false
+	}
+}
+
+func (plan *encounterPlan) runBackOrWait(sim *Simulation, move *planMove, playerIndex int, player *Unit) {
+	if player.Hardcast.Expires > sim.CurrentTime && !player.Hardcast.CanMove {
+		move.back[playerIndex].NextActionAt = player.Hardcast.Expires
+		sim.AddPendingAction(&move.back[playerIndex])
+		return
+	}
+	plan.runBack(sim, move, playerIndex, player)
+}
+
+// Runs the player back to where he stood, or a melee player to his target if that is out of his reach from there: it has
+// walked off, or he was still on his way in. A rotation that waits to be in range would wait forever otherwise.
+func (plan *encounterPlan) runBack(sim *Simulation, move *planMove, playerIndex int, player *Unit) {
+	player.heldOut = false
+	left, target := move.left[playerIndex], player.CurrentTarget
+	follows := player.meleeOnly() && target != nil && target.IsEnabled()
+	player.chasing = follows && sim.Encounter.spread
+	if follows && left.yardsTo(target.headedFor()) > MaxMeleeRange {
+		player.MoveTo(target, chaseYards, sim)
+	} else if player.at != left {
+		player.runTo(sim, left, true)
+	}
 	plan.walks[playerIndex] = player.movementAction
 }
 
-// Whether a move of the plan walks the raid's player of the index now. A walk that something else replaced, such as
-// Blink, or stopped is over. One due to end now is too, though its end may still be queued.
-func (plan *encounterPlan) walking(sim *Simulation, playerIndex int) bool {
-	walk := plan.walks[playerIndex]
-	return walk != nil && walk == sim.Raid.AllPlayerUnits[playerIndex].movementAction && sim.CurrentTime < walk.NextActionAt
+// Whether a move of the plan has the raid's player of the index out now, up to the end of his run back. A run that something
+// else replaced, such as Charge, is over. One due to end now is too, though its end may still be queued.
+func (plan *encounterPlan) movedOut(sim *Simulation, playerIndex int) bool {
+	player, walk := sim.Raid.AllPlayerUnits[playerIndex], plan.walks[playerIndex]
+	return player.heldOut || walk != nil && walk == player.movementAction && sim.CurrentTime < walk.NextActionAt
 }
 
-func planMoveDuration(config *proto.PlanMove, player *Unit) time.Duration {
-	if config.Yards > 0 {
-		return DurationFromSeconds(config.Yards / player.GetMovementSpeed())
-	}
-	return DurationFromSeconds(config.Seconds)
+// How long the player runs, out and back.
+func (move *planMove) runTime(player *Unit) time.Duration {
+	return DurationFromSeconds(2 * move.config.Yards / player.GetMovementSpeed())
+}
+
+func (move *planMove) duration(player *Unit) time.Duration {
+	return move.runTime(player) + DurationFromSeconds(max(move.config.Seconds, 0))
 }
 
 // Points nextMoveAt and nextMove at the earliest move not yet started.

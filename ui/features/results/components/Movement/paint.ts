@@ -56,7 +56,7 @@ export interface FieldScene {
 	/** The label beside each track's circle, in the same order. */
 	unitLabels: ReadonlyArray<string>;
 	targetLabel: string;
-	/** The target in the middle is walking in or down. */
+	/** The target in the middle is down. */
 	targetFaded: boolean;
 	meleeLabel: string;
 	rangedLabel: string;
@@ -303,9 +303,8 @@ export function paintStrip(ctx: CanvasRenderingContext2D, width: number, height:
 	paintLanes(ctx, palette, run, distanceHeight, laneHeight, x);
 }
 
-// Each target's lane: solid while up, brighter while it walks, hatched while walking in, faded while down and empty out
-// of the fight. Along its foot a bar in the player's colour where the player attacks the target, with a tick where it
-// switches to it.
+// Each target's lane: solid while up, brighter while it walks, faded while down and empty out of the fight. Along its foot
+// a bar in the player's colour where the player attacks the target, with a tick where it switches to it.
 function paintLanes(ctx: CanvasRenderingContext2D, palette: Palette, run: MovementRun, top: number, laneHeight: number, x: (time: number) => number) {
 	const { em } = palette;
 	const bar = laneHeight - em / 3;
@@ -341,19 +340,5 @@ function paintLaneSpan(ctx: CanvasRenderingContext2D, palette: Palette, span: La
 	ctx.fillStyle = span.state === 'down' ? palette.muted : palette.target;
 	ctx.globalAlpha = span.state === 'up' ? palette.laneAlpha : palette.fadedAlpha * palette.laneAlpha;
 	ctx.fillRect(left, top, width, height);
-	if (span.state === 'walking_in') {
-		ctx.beginPath();
-		ctx.rect(left, top, width, height);
-		ctx.clip();
-		ctx.globalAlpha = palette.laneAlpha;
-		ctx.strokeStyle = palette.target;
-		ctx.lineWidth = palette.em / 8;
-		ctx.beginPath();
-		for (let at = left - height; at < left + width; at += palette.em / 2) {
-			ctx.moveTo(at, top + height);
-			ctx.lineTo(at + height, top);
-		}
-		ctx.stroke();
-	}
 	ctx.restore();
 }

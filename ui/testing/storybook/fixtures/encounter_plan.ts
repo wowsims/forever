@@ -60,12 +60,12 @@ export const dynamicAddsPlan = (): EncounterPlan =>
 		],
 	});
 
-/** A 10-yard move every 30 s, a few seconds either way. */
+/** Runs 10 yards out and back every 30 s, a few seconds either way, and stays 5 yards out for 4 s near the end. */
 export const movementPlan = (): EncounterPlan =>
 	EncounterPlan.create({
 		moves: [
 			{ at: at(20 / 180, 3 / 180), yards: 10, seconds: 0, repeat: { interval: 30 / 180, jitter: 0, count: 0 } },
-			{ at: at(150 / 180), yards: 0, seconds: 4, repeat: noRepeat },
+			{ at: at(150 / 180), yards: 5, seconds: 4, repeat: noRepeat },
 		],
 	});
 

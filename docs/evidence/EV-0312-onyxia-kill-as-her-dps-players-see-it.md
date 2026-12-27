@@ -97,8 +97,9 @@ melee when white swings are 25% or more of their damage events. A hunter is neve
 
 - Times run from the add's spawn. The swing columns cover the adds a melee DPS player swings at.
 - Spawn: an add's first event, which can come after it appears. So a walk-in can run longer than the table reads.
-- Presets: each wave walks in for its group's median first melee white swing. Wave 1 walks in 7.3 s, the trickle
-  11.2 s, the phase 3 whelps 19.6 s and the Lair Guards 6.4 s.
+- Presets: a melee player who waits beside Onyxia reaches each wave at its group's median first melee white swing: wave 1
+  after 7.3 s, the trickle after 11.2 s, the phase 3 whelps after 19.6 s and the Lair Guards after 6.4 s. The whelps walk
+  in from 10 yd, where ranged players reach them at once, and the Lair Guards from 53 yd at run speed.
 - Phase 3 whelps: 62% of them never take a melee white swing. Melee stay on Onyxia, and ranged kill most whelps.
 - Melee white swings also follow whom melee choose to hit, so they come later than the first melee damage of any
   ability.
@@ -189,7 +190,7 @@ melee when white swings are 25% or more of their damage events. A hunter is neve
 | Melee  |     3 |       6.2 yd |                      5.9 |                              |                             |
 
 - Deep Breath: a DPS player's position changes a median 19.8 yd across it.
-- Both presets use the ranged moves for every player.
+- Both presets use the ranged moves for every player, half of each step or displacement out and half back.
 
 ## Not measured
 

@@ -44,9 +44,6 @@ func (action *APLActionChangeTarget) Execute(sim *Simulation) {
 	if newTarget == action.unit.CurrentTarget {
 		return
 	}
-	if sim.Log != nil {
-		action.unit.Log(sim, "Changing target to %s", newTarget.Label)
-	}
 	action.unit.SetCurrentTarget(sim, newTarget)
 	action.unit.sentOff = false
 }
@@ -376,7 +373,7 @@ func (action *APLActionMove) yards(sim *Simulation) float64 {
 }
 func (action *APLActionMove) IsReady(sim *Simulation) bool {
 	isPrepull := sim.CurrentTime < 0
-	return !action.unit.Moving && (!action.inPlace(sim) || isPrepull) && action.unit.Hardcast.Expires < sim.CurrentTime && !action.unit.walkEndsChannel()
+	return !action.unit.Moving && !action.unit.heldOut && (!action.inPlace(sim) || isPrepull) && action.unit.Hardcast.Expires < sim.CurrentTime && !action.unit.walkEndsChannel()
 }
 
 // How far a walking target gets off the range before a unit in Auto Shot's steps after it. Each step cuts a windup short.

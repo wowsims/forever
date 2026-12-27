@@ -1,4 +1,4 @@
-import { Class, CreatureFamily, MobType, PresetTarget, Stat, Target as TargetProto } from '@generated/proto/common';
+import { Class, CreatureFamily, EnemySide, MobType, PresetTarget, Stat, Target as TargetProto } from '@generated/proto/common';
 import { CREATURE_ARMOR_BY_CLASS } from '@sim/proto/sim_tables_auto_gen';
 import type { Encounter } from '@sim/raid/encounter';
 import { describe, expect, it } from 'vitest';
@@ -12,6 +12,7 @@ import {
 	mobTypeConfig,
 	npcConfig,
 	presetTargetConfig,
+	sideConfig,
 	standsAtConfig,
 	type TargetFieldContext,
 	unitClassConfig,
@@ -76,8 +77,8 @@ describe('unit class', () => {
 	});
 });
 
-describe('standsAtConfig', () => {
-	it('gives the target a distance, which leaves it the preset it was picked from', () => {
+describe('standsAtConfig and sideConfig', () => {
+	it('give the target a distance and a side, which leave it the preset it was picked from', () => {
 		const preset = PresetTarget.create({ path: 'Molten Core/Lucifron', target: TargetProto.create({ id: 12118, name: 'Lucifron' }) });
 		const target = TargetProto.create({ id: 12118, name: 'Boss' });
 		const context: EncounterTargetFieldContext = {
@@ -89,6 +90,8 @@ describe('standsAtConfig', () => {
 		expect(field.getValue(null)).toBe(0);
 		field.setValue(null, 30);
 		expect(target.standsAt).toBe(30);
+		sideConfig(context).setValue(null, EnemySide.EnemySideBehind);
+		expect(target.side).toBe(EnemySide.EnemySideBehind);
 		expect(npcConfig(context).getValue(null)).toBe(0);
 	});
 });

@@ -256,15 +256,15 @@ func TestMeleeAreaHitsFollowTheirRadiusAroundTheCaster(t *testing.T) {
 	}
 }
 
-// A boss, a wave of two adds that walk in for 5 s and one of a single add that walks in for 8 s, all spawning at 0.1.
+// A boss, a wave of two adds that walk in to him from 40 yd in 5 s and one of a single add from 64 yd in 8 s, all spawning at 0.1.
 func twoWavesWalkingIn() *proto.RaidSimRequest {
 	pair, single := testAddWave(2, 0.1, 0.5, nil), testAddWave(1, 0.1, 0.5, nil)
-	pair.WalkIn, single.WalkIn = 5, 8
+	pair.WalkInYards, single.WalkInYards = 40, 64
 	return planTestRequest(1, &proto.EncounterPlan{AddWaves: []*proto.AddWave{pair, single}})
 }
 
-// An add walking in is outside every area and chain, but for one centred on it, which takes in the adds of its wave that
-// walk in with it and no other enemy.
+// An area or a chain takes in the adds walking in by where they are: those of one wave walk side by side, and the two waves
+// 24 yd apart.
 func TestAreaHitsLeaveOutTheAddsWalkingIn(t *testing.T) {
 	aroundTarget, aroundCaster := HitArea{Centre: HitAroundTarget, Radius: 8}, HitArea{Centre: HitAroundCaster, Radius: 8}
 	chain := HitArea{Centre: HitAroundTarget, Radius: 8, Chain: true}
@@ -283,8 +283,7 @@ func TestAreaHitsLeaveOutTheAddsWalkingIn(t *testing.T) {
 		{"around the caster, cast on an add walking in", time.Second, aroundCaster, 0, 1, []int{0}},
 		{"a chain off the boss", time.Second, chain, 4, 0, []int{0}},
 		{"a chain off an add walking in", time.Second, chain, 4, 1, []int{1, 2}},
-		{"no radius, on the boss", time.Second, HitArea{}, 0, 0, []int{0}},
-		{"no radius, on an add walking in", time.Second, HitArea{}, 0, 1, []int{1, 2}},
+		{"no radius", time.Second, HitArea{}, 0, 0, []int{0, 1, 2, 3}},
 		{"the pair in place, around the boss", 6 * time.Second, aroundTarget, 0, 0, []int{0, 1, 2}},
 		{"the pair in place, around the add still walking in", 6 * time.Second, aroundTarget, 0, 3, []int{3}},
 		{"every add in place", 9 * time.Second, aroundTarget, 0, 3, []int{0, 1, 2, 3}},
@@ -325,12 +324,12 @@ func TestAreaHitBeforeThePullWithAPlan(t *testing.T) {
 	}
 }
 
-// A ground effect of 7 ticks, a second apart, reaches an add from its arrival. Placed on an add, it hits the boss from the
-// add's arrival or death on, and an add spawned in the dead one's slot is one walking in as any other.
+// A ground effect of 8 yd and 7 ticks, a second apart, stays where it was put while adds run in at 8 yd a second. On the boss
+// it reaches an add on its last 8 yd. On an add it reaches it for its next 8 yd, and the boss only where the add is with him.
 func TestGroundEffectTicksWhileAddsWalkInAndDie(t *testing.T) {
 	wave := func(lifetime, walkIn float64, repeat *proto.PlanRepeat) *proto.RaidSimRequest {
 		wave := testAddWave(1, 0.1, lifetime, repeat)
-		wave.WalkIn = walkIn
+		wave.WalkInYards = 8 * walkIn
 		return planTestRequest(1, &proto.EncounterPlan{AddWaves: []*proto.AddWave{wave}})
 	}
 	for _, tc := range []struct {
@@ -340,9 +339,9 @@ func TestGroundEffectTicksWhileAddsWalkInAndDie(t *testing.T) {
 		castOn        int
 		onBoss, onAdd int32
 	}{
-		{"on the boss, the add in at 4.5 s", wave(0.5, 4.5, nil), 0, 0, 7, 3},
-		{"on the add, in at 4.5 s", wave(0.5, 4.5, nil), 0, 1, 3, 7},
-		{"on the add, dead at 3 s on its way in", wave(0.03, 6, nil), 500 * time.Millisecond, 1, 5, 2},
+		{"on the boss, the add in at 4.5 s", wave(0.5, 4.5, nil), 0, 0, 7, 4},
+		{"on the add, in at 4.5 s", wave(0.5, 4.5, nil), 0, 1, 0, 1},
+		{"on the add, dead at 3 s on its way in", wave(0.03, 6, nil), 500 * time.Millisecond, 1, 0, 1},
 		{"on an add in place, dead at 10 s and up again at 11 s", wave(0.1, 6, &proto.PlanRepeat{Interval: 0.11}), 8500 * time.Millisecond, 1, 7, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -376,26 +375,8 @@ func TestGroundEffectTicksWhileAddsWalkInAndDie(t *testing.T) {
 	}
 }
 
-// A spell last cast on an add in its first life counts the adds walking in with it in its second.
-func TestReachedTargetsAroundAnAddUpAgain(t *testing.T) {
-	wave := testAddWave(2, 0.1, 0.1, &proto.PlanRepeat{Interval: 0.11})
-	wave.WalkIn = 6
-	var spell *Spell
-	sim, _ := setupPlanSim(planTestRequest(1, &proto.EncounterPlan{AddWaves: []*proto.AddWave{wave}}), func(char *Character) {
-		spell = registerAreaHit(char, 910301, HitArea{Centre: HitAroundTarget, Radius: 8}, 0)
-	})
-	spell.finalize()
-	adds := sim.Encounter.AllTargetUnits[1:]
-	runLifecycleUntil(sim, planAt(0.1)+8*time.Second)
-	spell.SkipCastAndApplyEffects(sim, adds[0])
-	runLifecycleUntil(sim, planAt(0.21)+time.Second)
-	if reached := spell.ReachedTargetsAround(sim, adds[0]); len(reached) != 2 || !slices.Contains(reached, adds[0]) || !slices.Contains(reached, adds[1]) {
-		t.Errorf("an area around an add walking in again reaches %d enemies, want the 2 adds of its wave", len(reached))
-	}
-}
-
 // With an add walking in as the target and the boss down or 20 yd away, a spell cast from as far as its radius around the
-// caster waits until the add is in, whatever its defense type. Beside the boss it goes off and hits the boss.
+// caster waits until the add is inside, whatever its defense type. Beside the boss it goes off and hits the boss.
 func TestCastAroundTheCasterWaitsForAnAddWalkingIn(t *testing.T) {
 	bossDown := walkInRequest(2)
 	bossDown.Encounter.Targets[0].DisabledAtStart = true
@@ -403,7 +384,7 @@ func TestCastAroundTheCasterWaitsForAnAddWalkingIn(t *testing.T) {
 		name    string
 		request *proto.RaidSimRequest
 		player  float64
-		walking []int // Whom the cast hits 1 s after the add's spawn, which walks in for 2 s. None refuses the cast.
+		walking []int // Whom the cast hits 0.5 s after the add's spawn, which walks in for 2 s. None refuses the cast.
 		arrived []int
 	}{
 		{"the boss 20 yd away", standsAtRequest(7), 20, nil, []int{1}},
@@ -413,7 +394,7 @@ func TestCastAroundTheCasterWaitsForAnAddWalkingIn(t *testing.T) {
 	} {
 		for _, defense := range []DefenseType{DefenseTypeMagic, DefenseTypeMelee} {
 			tc.request.Raid.Parties[0].Players[0].DistanceFromTarget = tc.player
-			for after, want := range map[time.Duration][]int{time.Second: tc.walking, 3 * time.Second: tc.arrived} {
+			for after, want := range map[time.Duration][]int{500 * time.Millisecond: tc.walking, 3 * time.Second: tc.arrived} {
 				var spell *Spell
 				sim, fw := setupPlanSim(tc.request, func(char *Character) {
 					spell = registerMeleeAreaHit(char, HitArea{Centre: HitAroundCaster, Radius: 8})
