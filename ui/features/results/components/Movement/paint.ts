@@ -127,16 +127,18 @@ export function paintField(ctx: CanvasRenderingContext2D, width: number, height:
 	ctx.arc(cx, cy, 0.8 * em, 0, 2 * Math.PI);
 	ctx.fill();
 	ctx.restore();
-	// Outlined in the background colour, so the label stays readable over the targets around it.
+	// Below the melee ring, where targets on this spot are fanned out, and outlined in the background colour, so it covers none
+	// of them and stays readable over the ring labels.
+	const nameTop = cy + melee + 0.8 * em;
 	ctx.save();
 	ctx.textAlign = 'center';
 	ctx.lineWidth = em / 4;
 	ctx.strokeStyle = palette.background;
-	ctx.strokeText(scene.targetLabel, cx, cy + 1.2 * em);
+	ctx.strokeText(scene.targetLabel, cx, nameTop);
 	ctx.restore();
 	ctx.fillStyle = palette.text;
 	ctx.textAlign = 'center';
-	ctx.fillText(scene.targetLabel, cx, cy + 1.2 * em);
+	ctx.fillText(scene.targetLabel, cx, nameTop);
 
 	const petLabels: Array<PetLabel> = [];
 	scene.run.tracks.forEach((track, index) => {

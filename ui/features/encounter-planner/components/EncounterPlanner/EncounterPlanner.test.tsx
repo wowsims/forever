@@ -343,14 +343,14 @@ describe('EncounterPlanner', () => {
 		expect(within(dialog).queryByLabelText('Takes (s)')).toBeNull();
 
 		await commit(yards, '40');
-		expect([takes().value, takes().placeholder]).toEqual(['', '5']);
+		expect([takes().value, takes().placeholder]).toEqual(['', '5.00']);
 		await commit(yards, '29');
 		expect([takes().value, takes().placeholder]).toEqual(['', '3.63']);
 		await commit(takes(), '12');
 		await commit(yards, '40');
 		expect(Number(takes().value)).toBe(12);
 		await commit(takes(), '');
-		expect([takes().value, takes().placeholder]).toEqual(['', '5']);
+		expect([takes().value, takes().placeholder]).toEqual(['', '5.00']);
 
 		// The adds walk in from a side with no distance of their own too.
 		await pickSide(dialog, 'Right of you');

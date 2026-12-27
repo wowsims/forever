@@ -349,7 +349,7 @@ const waveFields = (): Array<PlanFieldConfig<AddWave>> => [
 	plain('takes', ...prop<AddWave>('walkInSeconds'), {
 		float: true,
 		blankAtZero: true,
-		placeholder: event => String(Number(walkInSeconds(event).toFixed(2))),
+		placeholder: event => walkInSeconds(event).toFixed(2),
 		tooltip: tooltip('takes'),
 		section: 'timing',
 		show: walksIn,
