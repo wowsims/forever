@@ -158,16 +158,21 @@ func (target *Target) appear(sim *Simulation) {
 	}
 }
 
+func (unit *Unit) swings() bool {
+	return unit.enabled && (unit.AutoAttacks.AutoSwingMelee || unit.AutoAttacks.AutoSwingRanged)
+}
+
 // Runs move and starts or stops each auto attack it has brought into or out of range, an enemy's on its tank included. An
 // auto attack it leaves in or out of range stays as it is, a stopped one included.
 func (sim *Simulation) trackRanges(move func()) {
 	for _, unit := range sim.AllUnits {
-		aa := &unit.AutoAttacks
-		aa.wasInMelee, aa.wasInShot = aa.mh.IsInRange(), aa.ranged.IsInRange()
+		if aa := &unit.AutoAttacks; unit.swings() {
+			aa.wasInMelee, aa.wasInShot = aa.mh.IsInRange(), aa.ranged.IsInRange()
+		}
 	}
 	move()
 	for _, unit := range sim.AllUnits {
-		if aa := &unit.AutoAttacks; unit.IsEnabled() && (aa.wasInMelee != aa.mh.IsInRange() || aa.wasInShot != aa.ranged.IsInRange()) {
+		if aa := &unit.AutoAttacks; unit.swings() && (aa.wasInMelee != aa.mh.IsInRange() || aa.wasInShot != aa.ranged.IsInRange()) {
 			aa.updateRange(sim)
 		}
 	}

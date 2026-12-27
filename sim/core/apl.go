@@ -24,6 +24,9 @@ type APLRotation struct {
 	hasMoveKnown bool // hasMove's answer is set once, as it depends only on the rotation.
 	hasMoveValue bool
 
+	damageCastsKnown bool     // damageCasts is set once, as it depends only on the rotation.
+	damageCasts      []*Spell // The spells the rotation casts that deal spell damage.
+
 	majorCooldownLinesKnown bool  // majorCooldownLines is set once, as it depends only on the rotation.
 	majorCooldownLines      []int // The priority list's lines that can be a major cooldown going ahead of the spell queued after a hardcast.
 
@@ -445,6 +448,21 @@ func getAllActionsSafe(action *APLAction) []*APLAction {
 		return []*APLAction{}
 	}
 	return action.GetAllActions()
+}
+
+func (rot *APLRotation) spellDamageCasts() []*Spell {
+	if rot == nil {
+		return nil
+	}
+	if !rot.damageCastsKnown {
+		rot.damageCastsKnown = true
+		for _, action := range rot.allAPLActions() {
+			if spell := castSpellOf(action.impl); spell != nil && spell.ProcMask.Matches(ProcMaskSpellDamage) {
+				rot.damageCasts = append(rot.damageCasts, spell)
+			}
+		}
+	}
+	return rot.damageCasts
 }
 
 func (rot *APLRotation) allAPLActions() []*APLAction {

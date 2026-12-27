@@ -193,10 +193,8 @@ func (unit *Unit) rangedReach() float64 {
 	if unit.AutoAttacks.AutoSwingRanged {
 		reach = unit.AutoAttacks.ranged.spell.EffectiveMaxRange()
 	} else {
-		for _, action := range unit.Rotation.allAPLActions() {
-			if spell := castSpellOf(action.impl); spell != nil && spell.ProcMask.Matches(ProcMaskSpellDamage) {
-				reach = max(reach, spell.EffectiveMaxRange())
-			}
+		for _, spell := range unit.Rotation.spellDamageCasts() {
+			reach = max(reach, spell.EffectiveMaxRange())
 		}
 	}
 	return TernaryFloat64(reach > 0, reach, math.Inf(1))
