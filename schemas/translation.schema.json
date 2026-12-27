@@ -3945,6 +3945,12 @@
 								"explosive": {
 									"type": "string"
 								},
+								"imbue": {
+									"type": "string"
+								},
+								"weaponImbue": {
+									"type": "string"
+								},
 								"main_hand": {
 									"type": "string"
 								},
@@ -3956,7 +3962,7 @@
 								}
 							},
 							"additionalProperties": false,
-							"required": ["flask", "elixir", "food", "explosive", "main_hand", "off_hand", "conjured"]
+							"required": ["flask", "elixir", "food", "explosive", "imbue", "weaponImbue", "main_hand", "off_hand", "conjured"]
 						},
 						"title": {
 							"type": "string"
