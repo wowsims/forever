@@ -5168,6 +5168,9 @@
 								"add": {
 									"type": "string"
 								},
+								"add_to": {
+									"type": "string"
+								},
 								"toolbar": {
 									"type": "object",
 									"properties": {
@@ -5741,6 +5744,19 @@
 								"target_name": {
 									"type": "string"
 								},
+								"header": {
+									"type": "object",
+									"properties": {
+										"length": {
+											"type": "string"
+										},
+										"length_variation": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["length", "length_variation"]
+								},
 								"execute_boss_health": {
 									"type": "string"
 								},
@@ -5831,6 +5847,7 @@
 								"menu",
 								"tip",
 								"add",
+								"add_to",
 								"toolbar",
 								"preview",
 								"panel",
@@ -5845,6 +5862,7 @@
 								"targets",
 								"event_lanes",
 								"target_name",
+								"header",
 								"execute_boss_health",
 								"save",
 								"save_copy",
@@ -12638,6 +12656,31 @@
 								"cast": {
 									"type": "string"
 								},
+								"several": {
+									"type": "string"
+								},
+								"readings": {
+									"type": "object",
+									"properties": {
+										"attacking": {
+											"type": "string"
+										},
+										"nobody": {
+											"type": "string"
+										},
+										"distance": {
+											"type": "string"
+										},
+										"yards": {
+											"type": "string"
+										},
+										"reach": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["attacking", "nobody", "distance", "yards", "reach"]
+								},
 								"zones": {
 									"type": "object",
 									"properties": {
@@ -12662,10 +12705,13 @@
 										},
 										"ranged": {
 											"type": "string"
+										},
+										"grid": {
+											"type": "string"
 										}
 									},
 									"additionalProperties": false,
-									"required": ["melee", "ranged"]
+									"required": ["melee", "ranged", "grid"]
 								}
 							},
 							"additionalProperties": false,
@@ -12685,6 +12731,8 @@
 								"target",
 								"no_target",
 								"cast",
+								"several",
+								"readings",
 								"zones",
 								"rings"
 							]

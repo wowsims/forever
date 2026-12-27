@@ -13,11 +13,12 @@ import {
 	laneSpanAt,
 	momentAt,
 	type MovementRun,
+	namesOn,
 	targetLaneAt,
 	walkingAt,
 	yardsAt,
 } from '../../model/movement/movement';
-import { paintField, type Palette, readPalette } from './paint';
+import { GRID_YARDS, paintField, type Palette, readPalette } from './paint';
 
 const t = (key: string, options: Record<string, unknown> = {}) => i18n.t(`results_tab.details.movement.${key}`, options);
 
@@ -31,12 +32,14 @@ export interface MovementMapProps {
 	time: number;
 	/** The name drawn under the rings when the run has no target lanes. */
 	targetName: string;
+	/** The wave of the plan whose adds get an outline. */
+	selectedWave?: number;
 	/** Gives the map its height. */
 	className?: string;
 }
 
 /** Where the player, its pets and the targets stand at one time of a run, with the player's casts beside it. */
-export const MovementMap = ({ run, time, targetName, className }: MovementMapProps) => {
+export const MovementMap = ({ run, time, targetName, selectedWave, className }: MovementMapProps) => {
 	const moment = momentAt(run, time);
 	const moving = walkingAt(run, moment);
 	const target = targetLaneAt(run, moment);
@@ -44,6 +47,14 @@ export const MovementMap = ({ run, time, targetName, className }: MovementMapPro
 	const targetFaded = target !== undefined && laneSpanAt(target, moment)?.state !== 'up';
 	const bounds = useMemo(() => boundsOf(run), [run]);
 	const field = useMemo(() => fieldAt(run, moment, target), [run, moment, target]);
+	const names = useMemo(
+		() =>
+			namesOn(run, field, target).map(({ name, count, spot }) => ({
+				label: count > 1 ? t('several', { name, number: count }) : name,
+				spot,
+			})),
+		[run, field, target],
+	);
 	const shownName = target?.name ?? targetName;
 	const targetLabel = target && walkingAt(target, moment) ? t('unit_moving', { unit: shownName }) : shownName;
 
@@ -89,6 +100,9 @@ export const MovementMap = ({ run, time, targetName, className }: MovementMapPro
 				run,
 				field,
 				bounds,
+				target,
+				selectedWave,
+				names,
 				unitLabels: run.tracks.map((track, index) => {
 					const unit = t('unit', { name: track.name, yards: yards[index].toFixed(1) });
 					return index === 0 && moving ? t('unit_moving', { unit }) : unit;
@@ -97,10 +111,11 @@ export const MovementMap = ({ run, time, targetName, className }: MovementMapPro
 				targetFaded,
 				meleeLabel: t('rings.melee', { yards: formatToNumber(MAX_MELEE_RANGE, { maximumFractionDigits: 1 }) }),
 				rangedLabel: t('rings.ranged', { yards: formatToNumber(MIN_RANGED_RANGE, { maximumFractionDigits: 1 }) }),
+				gridLabel: t('rings.grid', { yards: GRID_YARDS }),
 				casting,
 				goneOff,
 			}),
-		[run, field, bounds, yards, moving, targetFaded, targetLabel, casting, goneOff],
+		[run, field, bounds, target, selectedWave, names, yards, moving, targetFaded, targetLabel, casting, goneOff],
 	);
 	const ref = useCanvasPainter(paint);
 

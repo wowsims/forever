@@ -18,6 +18,8 @@ export interface PlannerPreviewProps {
 	/** The timeline's rows, label column included. The marker's line runs through them. */
 	rows: HTMLElement | null;
 	pixelsPerSecond: () => number;
+	/** The wave selected on the timeline, whose adds the map outlines. */
+	selectedWave?: number;
 }
 
 // Seconds the marker moves per arrow key, and per Page Up and Down.
@@ -33,6 +35,7 @@ const Fight = ({
 	rulerTrack,
 	rows,
 	pixelsPerSecond,
+	selectedWave,
 }: { run: MovementRun; targetName: string } & Omit<PlannerPreviewProps, 'preview'>) => {
 	const playback = usePlayback(0, run.end, true);
 	const { time, setTime } = playback;
@@ -50,8 +53,12 @@ const Fight = ({
 
 	return (
 		<>
-			<MovementMap run={run} time={time} targetName={targetName} className="h-84" />
-			<MovementControls run={run} playback={playback} />
+			<div className="flex flex-1 max-md:flex-col">
+				<div className="w-(--label-w) shrink-0 border-surface-border p-2 max-md:w-full max-md:border-b md:border-r">
+					<MovementControls run={run} playback={playback} stacked />
+				</div>
+				<MovementMap run={run} time={time} targetName={targetName} selectedWave={selectedWave} className="min-h-52 min-w-0 flex-1" />
+			</div>
 			{ruler &&
 				createPortal(
 					<div
@@ -94,12 +101,16 @@ const Fight = ({
 
 /** One fight with the plan on the map of the results' Movement view, with a marker on the timeline that sets its time. */
 export const PlannerPreview = ({ preview: { movement, error }, ...timeline }: PlannerPreviewProps) => (
-	<section aria-label={plannerText('preview.title')} className="flex flex-col gap-2 border border-gray-700 p-2">
-		{error && <p role="alert">{plannerText('preview.error', { error })}</p>}
+	<section aria-label={plannerText('preview.title')} className="flex shrink-0 grow flex-col border-b border-surface-border">
+		{error && (
+			<p role="alert" className="border-b border-surface-border p-2">
+				{plannerText('preview.error', { error })}
+			</p>
+		)}
 		{movement?.run ? (
 			<Fight run={movement.run} targetName={movement.targetName} {...timeline} />
 		) : (
-			!error && <p className="p-6 text-center text-base">{plannerText(movement ? 'preview.no_walks' : 'preview.running')}</p>
+			!error && <p className="m-auto p-6 text-center text-base">{plannerText(movement ? 'preview.no_walks' : 'preview.running')}</p>
 		)}
 	</section>
 );

@@ -6,12 +6,15 @@ import { cssVars } from '@ui-kit/utils/css';
 import type { KeyboardEvent as ReactKeyboardEvent, Ref } from 'react';
 import { useRef, useState } from 'react';
 
+import type { PlanEventKind } from '../../model/lanes';
 import type { TimeWindow } from '../../model/time';
 import { fractionToSeconds, keyStep, secondsToFraction, snap } from '../../model/time';
 import { plannerText } from '../EncounterPlanner/utils/configs';
-import { BAR_CLASSES, barKeyAction, barVars, editWindow, LABEL_ROW_CLASSES, LABEL_TEXT_CLASSES, tickVars } from './utils';
+import { BAR_CLASSES, barKeyAction, barVars, editWindow, kindVars, LABEL_ROW_CLASSES, LABEL_TEXT_CLASSES, tickVars } from './utils';
 
 export interface PlannerEventBarProps {
+	/** Gives the bar its colour. */
+	kind: PlanEventKind;
 	name: string;
 	/** The text on the bar when it is not the name. */
 	label?: string;
@@ -41,8 +44,6 @@ export interface PlannerEventBarProps {
 	tickSeconds?: number;
 	/** A boss pulse's cast time in seconds: the lines start at its end. */
 	castSeconds?: number;
-	/** The bar's colour when it is not its lane's, as a CSS colour. */
-	color?: string;
 	/** The jitter around the start and the end, as fractions of the fight. */
 	jitter?: { start: number; end: number };
 	baseSeconds: number;
@@ -80,13 +81,14 @@ const MIN_WIDTH_SECONDS = 1;
 
 const EVENT_BAR_CLASSES = `${BAR_CLASSES} data-invalid:border-dashed data-invalid:not-data-selected:border-danger`;
 
-const Whisker = ({ seconds, at }: { seconds: number; at: 'start' | 'end' }) =>
+// The jitter runs on from the bar's end and fades out, so it crosses no name.
+const JitterTail = ({ seconds, at }: { seconds: number; at: 'start' | 'end' }) =>
 	seconds > 0 ? (
 		<span
 			aria-hidden="true"
 			data-at={at}
-			className="pointer-events-none absolute top-1/2 h-px w-timeline-segment -translate-x-1/2 bg-(--planner-jitter-whisker) data-[at=end]:left-full data-[at=start]:left-0"
-			style={cssVars({ '--dur': String(2 * seconds) })}
+			className="pointer-events-none absolute -inset-y-px w-timeline-segment from-(--bar)/50 to-transparent data-[at=end]:left-full data-[at=end]:bg-linear-to-r data-[at=start]:right-full data-[at=start]:bg-linear-to-l"
+			style={cssVars({ '--dur': String(seconds) })}
 		/>
 	) : null;
 
@@ -130,6 +132,7 @@ const RenameInput = ({
 };
 
 export const PlannerEventBar = ({
+	kind,
 	name,
 	label,
 	detail,
@@ -145,7 +148,6 @@ export const PlannerEventBar = ({
 	minSeconds = MIN_WIDTH_SECONDS,
 	tickSeconds = 0,
 	castSeconds = 0,
-	color,
 	jitter,
 	baseSeconds,
 	snapSeconds,
@@ -293,7 +295,7 @@ export const PlannerEventBar = ({
 				data-dragging={preview ? '' : undefined}
 				{...state}
 				className={`absolute left-planner-pos z-1 col-start-1 row-(--row) cursor-grab text-xs font-bold text-white outline-none select-none focus-visible:focus-ring data-dragging:z-2 data-dragging:cursor-grabbing data-flat:opacity-(--planner-hold-opacity) data-selected:z-2 ${EVENT_BAR_CLASSES}`}
-				style={{ ...barVars(row, start, duration), ...tickVars(tickSeconds, castSeconds), ...(color ? cssVars({ '--bar': color }) : undefined) }}
+				style={{ ...barVars(row, start, duration), ...kindVars(kind), ...tickVars(tickSeconds, castSeconds) }}
 				onKeyDown={onKeyDown}
 				onClick={onSelect}
 				onFocus={onFocus}
@@ -302,8 +304,8 @@ export const PlannerEventBar = ({
 					duplicating.current = event.altKey;
 					drag.onPointerDown(event);
 				}}>
-				<Whisker seconds={startJitter} at="start" />
-				<Whisker seconds={endJitter} at="end" />
+				<JitterTail seconds={startJitter} at="start" />
+				<JitterTail seconds={endJitter} at="end" />
 				{invalid && <Icon name="triangle-exclamation" className="ml-1 shrink-0" />}
 				{!renaming && (
 					<span className={`flex-1 ${LABEL_ROW_CLASSES}`}>

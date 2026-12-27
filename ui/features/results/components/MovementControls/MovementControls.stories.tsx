@@ -17,4 +17,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Paused: Story = {};
 
+export const Stacked: Story = { args: { stacked: true } };
+
 export const Playing: Story = { args: { playback: { ...meta.args.playback, time: 35.5, playing: true, speed: '2' } } };

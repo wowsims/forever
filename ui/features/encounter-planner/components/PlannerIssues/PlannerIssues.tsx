@@ -18,11 +18,9 @@ export interface PlannerIssuesProps {
 }
 
 export const PlannerIssues = ({ plan, issues, baseSeconds, onSelect }: PlannerIssuesProps) => {
-	const title = plannerText('issues.title');
 	const seconds = (fraction: number) => formatSeconds(fractionToSeconds(fraction, baseSeconds));
 	return (
-		<section aria-label={title} className="flex flex-col gap-2">
-			<span className="text-sm font-bold text-white">{title}</span>
+		<section aria-label={plannerText('issues.title')} className="-m-2 max-h-20 min-w-0 flex-1 overflow-y-auto p-2">
 			{issues.length === 0 ? (
 				<span className="text-sm text-foreground-disabled">{plannerText('issues.empty')}</span>
 			) : (
@@ -30,7 +28,7 @@ export const PlannerIssues = ({ plan, issues, baseSeconds, onSelect }: PlannerIs
 					{issues.map(issue => (
 						<li key={`${issue.ref.kind}:${issue.ref.index}:${issue.key}:${issue.span?.start ?? ''}`}>
 							<Notice level={issue.severity}>
-								<Button variant="link" size="none" className="text-[length:inherit]" onClick={() => onSelect(issue.ref)}>
+								<Button variant="link" size="none" className="align-baseline text-[length:inherit]" onClick={() => onSelect(issue.ref)}>
 									{eventName(plan, issue.ref)}
 								</Button>
 								{': '}

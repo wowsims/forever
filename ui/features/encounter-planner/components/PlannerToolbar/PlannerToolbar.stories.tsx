@@ -7,7 +7,7 @@ const meta = {
 	title: 'Features/EncounterPlanner/PlannerToolbar',
 	component: PlannerToolbar,
 	tags: ['autodocs'],
-	args: { snapSeconds: 1, onSnapChange: fn(), onZoomIn: fn(), onZoomOut: fn(), onFit: fn(), onAdd: fn() },
+	args: { snapSeconds: 1, onSnapChange: fn(), onZoomIn: fn(), onZoomOut: fn(), onFit: fn(), onAdd: fn(), onAddTarget: fn() },
 } satisfies Meta<typeof PlannerToolbar>;
 
 export default meta;

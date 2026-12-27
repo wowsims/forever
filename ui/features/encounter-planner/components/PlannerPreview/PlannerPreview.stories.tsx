@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { airPhase } from '@testing/storybook/fixtures/movement';
+import { cssVars } from '@ui-kit/utils/css';
 
 import { PlannerPreview } from './PlannerPreview';
 
@@ -10,6 +11,13 @@ const meta = {
 	tags: ['autodocs'],
 	args: { preview: { movement: { run: airPhase, targetName: 'Onyxia' } }, ruler: null, rulerTrack: null, rows: null, pixelsPerSecond: () => 10 },
 	argTypes: { preview: { control: false } },
+	decorators: [
+		Story => (
+			<div className="flex h-84 flex-col" style={cssVars({ '--label-w': '12rem' })}>
+				<Story />
+			</div>
+		),
+	],
 } satisfies Meta<typeof PlannerPreview>;
 
 export default meta;

@@ -141,7 +141,23 @@ const openPlanner = async () => {
 
 const lane = (name: string) => screen.getByRole('group', { name });
 
-const add = (laneName: string, event: string) => act(() => void fireEvent.click(within(lane(laneName)).getByRole('button', { name: `Add ${event}` })));
+// What the + of a row that takes more than one kind offers.
+const openAddMenu = async (laneName: string) => {
+	await act(async () => fireEvent.click(within(lane(laneName)).getByRole('button', { name: `Add to ${laneName}` })));
+	return within(await screen.findByRole('menu'));
+};
+
+// The + of a row that takes one kind of event adds it at once.
+const add = async (laneName: string, event: string) => {
+	const only = within(lane(laneName)).queryByRole('button', { name: `Add ${event}` });
+	const button = only ?? (await openAddMenu(laneName)).getByRole('menuitem', { name: event });
+	await act(async () => fireEvent.click(button));
+};
+
+const addFromToolbar = async (event: string) => {
+	await userEvent.click(screen.getByRole('button', { name: 'Add event' }));
+	await userEvent.click(await screen.findByRole('menuitem', { name: event }));
+};
 
 const press = (bar: HTMLElement, key: string, shiftKey = false, ctrlKey = false) => act(() => void fireEvent.keyDown(bar, { key, shiftKey, ctrlKey }));
 
@@ -729,7 +745,7 @@ describe('EncounterPlanner', () => {
 	it('focuses the first add button on open, and moves focus into the event panel on Enter, not on a click', async () => {
 		await setup();
 		await openPlanner();
-		expect(document.activeElement).toBe(within(lane('Target 1')).getByRole('button', { name: 'Add Downtime' }));
+		expect(document.activeElement).toBe(within(lane('Target 1')).getByRole('button', { name: 'Add to Target 1' }));
 
 		await add('Target 1', 'Downtime');
 		const bar = within(lane('Target 1')).getByRole('slider');
@@ -824,7 +840,7 @@ describe('EncounterPlanner', () => {
 		const targets = encounter.getTargets();
 		const dialog = await openPlanner();
 
-		await commit(within(dialog).getByLabelText('Duration'), String(baseSeconds + 60));
+		await commit(within(dialog).getByLabelText('Length (s)'), String(baseSeconds + 60));
 		await removeSecondTarget();
 		await add('Target 1', 'Downtime');
 		expect(encounter.getDuration()).toBe(baseSeconds + 60);
@@ -866,7 +882,7 @@ describe('EncounterPlanner', () => {
 			expect(within(panel()).queryByLabelText('Execute Duration 20 (%)')).not.toBeNull();
 
 			const dialog = await openPlanner();
-			const field = within(dialog).getByLabelText('Execute Duration 20 (%)');
+			const field = within(dialog).getByLabelText('Below 20% (%)');
 			await commit(field, '25');
 			expect(encounter.getExecuteProportion20()).toBe(0.25);
 
@@ -877,14 +893,14 @@ describe('EncounterPlanner', () => {
 			expect(encounter.getExecuteProportion20()).toBe(0.25);
 
 			const reopened = await openPlanner();
-			expect(within(reopened).queryByLabelText('Execute Duration 20 (%)')).not.toBeNull();
+			expect(within(reopened).queryByLabelText('Below 20% (%)')).not.toBeNull();
 		});
 
 		it('keeps the execute fields on the Encounter panel after Cancel, and puts back the proportions changed in the header', async () => {
 			const { encounter } = await setup();
 			const proportion = encounter.getExecuteProportion20();
 			const dialog = await openPlanner();
-			await commit(within(dialog).getByLabelText('Execute Duration 20 (%)'), '25');
+			await commit(within(dialog).getByLabelText('Below 20% (%)'), '25');
 			await add('Target 1', 'Downtime');
 			await clickButton('Cancel');
 
@@ -931,8 +947,9 @@ describe('EncounterPlanner', () => {
 			expect(rows()).toEqual(['Target 1', 'Target 2']);
 			expect(barsOn(lane('Target 1'))).toEqual(['Downtime 1', 'Boss health 1']);
 			expect(barsOn(lane('Target 2'))).toEqual(['Downtime 2']);
-			expect(within(lane('Target 1')).queryByRole('button', { name: 'Add Boss health' })).not.toBeNull();
-			expect(within(lane('Target 2')).queryByRole('button', { name: 'Add Boss health' })).toBeNull();
+			expect((await openAddMenu('Target 2')).queryByRole('menuitem', { name: 'Boss health' })).toBeNull();
+			await userEvent.keyboard('{Escape}');
+			expect((await openAddMenu('Target 1')).queryByRole('menuitem', { name: 'Boss health' })).not.toBeNull();
 		});
 
 		it('moves an ability to the row of the target picked in its panel, and saves the target it names', async () => {
@@ -951,13 +968,9 @@ describe('EncounterPlanner', () => {
 		it("adds an Ability from Add event on the first target's row, and an Environment ability in the Abilities lane", async () => {
 			const { encounter } = await setup({ targets: 2 });
 			await openPlanner();
-			const addFromMenu = async (name: string) => {
-				await userEvent.click(screen.getByRole('button', { name: 'Add event' }));
-				await userEvent.click(await screen.findByRole('menuitem', { name }));
-			};
 
-			await addFromMenu('Ability');
-			await addFromMenu('Environment ability');
+			await addFromToolbar('Ability');
+			await addFromToolbar('Environment ability');
 			expect(barsOn(lane('Target 1'))).toEqual(['Ability 1']);
 			expect(barsOn(lane('Target 2'))).toEqual([]);
 			expect(barsOn(lane('Abilities'))).toEqual(['Ability 2']);
@@ -988,7 +1001,7 @@ describe('EncounterPlanner', () => {
 			expect(document.activeElement).not.toBe(other);
 		});
 
-		it('adds a tank swap on the row whose + Tank swap was pressed, draws its repeats as numbered ghosts, flags a repeat inside its window, and saves it', async () => {
+		it('adds a tank swap on the row whose + it was picked from, draws its repeats as numbered ghosts, flags a repeat inside its window, and saves it', async () => {
 			const { encounter } = await setup({ targets: 2 });
 			encounter.setDuration(180);
 			const dialog = await openPlanner();
@@ -1108,11 +1121,11 @@ describe('EncounterPlanner', () => {
 			expect((within(panel).getByRole('button', { name: 'Move down' }) as HTMLButtonElement).disabled).toBe(false);
 		});
 
-		it("adds a target from the lane's +, moves it up and copies it under a free name, and the plan keeps naming the target it named", async () => {
+		it('adds a target from Add event, moves it up and copies it under a free name, and the plan keeps naming the target it named', async () => {
 			const { encounter } = await setup({ targets: 2, plan: downtimeOn(1) });
 			await openPlanner();
 
-			await act(async () => fireEvent.click(within(lane('Targets')).getByRole('button', { name: 'Add Target' })));
+			await addFromToolbar('Target');
 			expect(encounter.getTargets()).toHaveLength(3);
 			expect(encounter.getTargets()[2]).toEqual(Encounter.defaultTargetProto());
 			const added = targetPanel('Raid Target');
@@ -1126,7 +1139,7 @@ describe('EncounterPlanner', () => {
 			expect(encounter.getTargets()[3]).not.toBe(encounter.getTargets()[1]);
 			expect(within(lane('Targets')).getByRole('button', { name: 'Raid Target (2)' }).getAttribute('aria-pressed')).toBe('true');
 
-			await act(async () => fireEvent.click(within(lane('Targets')).getByRole('button', { name: 'Add Target' })));
+			await addFromToolbar('Target');
 			expect(encounter.getTargets()[4].name).toBe('Raid Target (3)');
 
 			await clickButton('Save');
@@ -1466,7 +1479,7 @@ describe('My encounters', () => {
 
 		const dialog = await openPlanner();
 		await commit(nameField(dialog), 'First, renamed');
-		await commit(within(dialog).getByLabelText('Duration'), '210');
+		await commit(within(dialog).getByLabelText('Length (s)'), '210');
 		await clickButton('Save');
 
 		expect(Object.keys(stored())).toEqual(['First, renamed', 'Second']);
@@ -1480,7 +1493,7 @@ describe('My encounters', () => {
 		await pick('Two adds');
 
 		const dialog = await openPlanner();
-		await commit(within(dialog).getByLabelText('Duration'), '260');
+		await commit(within(dialog).getByLabelText('Length (s)'), '260');
 		await clickButton('Save as copy');
 
 		expect(Object.keys(stored())).toEqual(['Two adds', 'Two adds (2)']);
@@ -1545,7 +1558,7 @@ describe('My encounters', () => {
 		expect(encounter.getDuration()).toBe(200);
 		expect(field().textContent).toBe('Two adds');
 		expect(within(lane('Raid Target')).getAllByRole('slider')).toHaveLength(1);
-		await commit(within(dialog).getByLabelText('Duration'), '230');
+		await commit(within(dialog).getByLabelText('Length (s)'), '230');
 		expect(field().textContent).toBe('Two adds (edited)');
 
 		await clickButton('Cancel');
@@ -1855,6 +1868,7 @@ describe('the preview', () => {
 		EncounterPlan.create({ addWaves: [AddWave.create({ name: 'Add', adds: [ADD.target!], lifetime: 0.2, spawn: { at, jitter: 0 } })] });
 	const openPreview = () => fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
 	const marker = () => screen.findByRole('slider', { name: 'Preview time' });
+	const attacking = () => screen.getByText('Attacking').nextElementSibling?.textContent;
 
 	it('runs one fight with the draft and reads it at the marker, and again after an edit', async () => {
 		const { encounter, baseSeconds, host } = await setup({ plan: addsAt(0.5) });
@@ -1868,19 +1882,19 @@ describe('the preview', () => {
 
 		openPreview();
 		fireEvent.keyDown(await marker(), { key: 'End' });
-		expect(screen.getByText(/^Attacking Add/)).toBeTruthy();
+		expect(attacking()).toMatch(/^Add/);
 		expect(fights.map(fight => [fight.duration, fight.durationVariation])).toEqual([[baseSeconds, 0]]);
 
 		// The marker keeps its time, at which the wave has not come yet once it spawns later.
 		fireEvent.keyDown(await marker(), { key: 'Home' });
 		for (let i = 0; i < 11; i++) fireEvent.keyDown(await marker(), { key: 'PageUp' });
-		expect(screen.getByText('110.00 s')).toBeTruthy();
-		expect(screen.getByText(/^Attacking Add/)).toBeTruthy();
+		expect(screen.getByText('1:50.0')).toBeTruthy();
+		expect(attacking()).toMatch(/^Add/);
 		fireEvent.click(within(lane('Add waves')).getByRole('slider'));
 		const spawn = await screen.findByLabelText(/^Spawn \(s\)/);
 		fireEvent.change(spawn, { target: { value: '150' } });
 		fireEvent.blur(spawn);
-		await waitFor(() => expect(screen.getByText('Attacking Target 1')).toBeTruthy());
+		await waitFor(() => expect(attacking()).toBe('Target 1'));
 		expect(fights).toHaveLength(2);
 		expect(encounter.getPlan().addWaves[0].spawn!.at).toBe(0.5);
 

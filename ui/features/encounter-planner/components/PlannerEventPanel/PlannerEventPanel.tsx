@@ -5,7 +5,6 @@ import { BooleanPicker } from '@ui-kit/BooleanPicker';
 import { Button } from '@ui-kit/Button';
 import { ChoiceField } from '@ui-kit/ChoiceField';
 import { FieldGrid } from '@ui-kit/FieldGrid';
-import { Icon } from '@ui-kit/Icon';
 import { MultiComboBox } from '@ui-kit/MultiComboBox';
 import { NumberField, StringField } from '@ui-kit/TextField';
 import type { Ref } from 'react';
@@ -18,6 +17,7 @@ import { editEvent, issueSection, PLAN_SECTIONS, planFieldConfigs, plannerText }
 import { eventName, sectionSummary } from '../EncounterPlanner/utils/tips';
 import { PlannerAdds } from '../PlannerAdds';
 import { PlannerAddStats } from '../PlannerAddStats';
+import { PlannerPanelHead } from '../PlannerPanelHead';
 import { type PlannerSection, PlannerSections, usePlannerSectionState } from '../PlannerSections';
 
 /** The selected encounter target, whose edits go to the encounter as they happen rather than into the plan. */
@@ -58,6 +58,10 @@ export interface PlannerEventPanelProps {
 	ref?: Ref<HTMLElement>;
 }
 
+// The head stays while the fields under it scroll.
+const PANEL_CLASSES = 'flex min-h-0 flex-1 flex-col border border-surface-border bg-background outline-none';
+const PANEL_BODY_CLASSES = 'flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2';
+
 export const PlannerEventPanel = ({
 	plan,
 	selected,
@@ -77,46 +81,44 @@ export const PlannerEventPanel = ({
 	if (selected?.kind === 'target' && targetEditor) {
 		const name = targetNames[selected.index];
 		return (
-			<section ref={ref} tabIndex={-1} aria-label={name} className="flex flex-col gap-2 outline-none">
-				<div className="flex items-center justify-between gap-2">
-					<span className="text-base font-bold text-white">{name}</span>
-					{targetEditor.canRemove && (
-						<Button variant="link-danger" size="sm" onClick={targetEditor.onRemove}>
-							{plannerText('panel.remove')}
-							<Icon name="xmark" />
+			<section ref={ref} tabIndex={-1} aria-label={name} className={PANEL_CLASSES}>
+				<PlannerPanelHead kind="target" name={name} onRemove={targetEditor.canRemove ? targetEditor.onRemove : undefined} />
+				<div className={PANEL_BODY_CLASSES}>
+					<div className="flex flex-wrap gap-2">
+						<Button variant="outline-secondary" size="xs" disabled={selected.index === 0} onClick={() => targetEditor.onMove(-1)}>
+							{plannerText('panel.move_up')}
 						</Button>
-					)}
+						<Button
+							variant="outline-secondary"
+							size="xs"
+							disabled={selected.index === targetNames.length - 1}
+							onClick={() => targetEditor.onMove(1)}>
+							{plannerText('panel.move_down')}
+						</Button>
+						<Button variant="outline-secondary" size="xs" onClick={targetEditor.onCopy}>
+							{plannerText('menu.duplicate')}
+						</Button>
+					</div>
+					<StringField
+						id={`${targetEditor.idPrefix}-name`}
+						label={plannerText('fields.name')}
+						value={targetEditor.target.name}
+						onChange={value =>
+							targetEditor.onModify(target => {
+								target.name = value;
+							})
+						}
+					/>
+					<PlannerAddStats
+						target={targetEditor.target}
+						identity={targetEditor.identity}
+						idPrefix={targetEditor.idPrefix}
+						threatMetrics={targetEditor.threatMetrics}
+						hasDistance={selected.index > 0}
+						sections={sections}
+						onModify={targetEditor.onModify}
+					/>
 				</div>
-				<div className="flex flex-wrap gap-2">
-					<Button variant="outline-secondary" size="xs" disabled={selected.index === 0} onClick={() => targetEditor.onMove(-1)}>
-						{plannerText('panel.move_up')}
-					</Button>
-					<Button variant="outline-secondary" size="xs" disabled={selected.index === targetNames.length - 1} onClick={() => targetEditor.onMove(1)}>
-						{plannerText('panel.move_down')}
-					</Button>
-					<Button variant="outline-secondary" size="xs" onClick={targetEditor.onCopy}>
-						{plannerText('menu.duplicate')}
-					</Button>
-				</div>
-				<StringField
-					id={`${targetEditor.idPrefix}-name`}
-					label={plannerText('fields.name')}
-					value={targetEditor.target.name}
-					onChange={value =>
-						targetEditor.onModify(target => {
-							target.name = value;
-						})
-					}
-				/>
-				<PlannerAddStats
-					target={targetEditor.target}
-					identity={targetEditor.identity}
-					idPrefix={targetEditor.idPrefix}
-					threatMetrics={targetEditor.threatMetrics}
-					hasDistance={selected.index > 0}
-					sections={sections}
-					onModify={targetEditor.onModify}
-				/>
 			</section>
 		);
 	}
@@ -125,8 +127,8 @@ export const PlannerEventPanel = ({
 
 	if (!isEventRef(selected) || !event)
 		return (
-			<section ref={ref} tabIndex={-1} className="flex flex-col gap-2 outline-none">
-				<span className="text-sm text-foreground-disabled">{plannerText('panel.empty')}</span>
+			<section ref={ref} tabIndex={-1} className={PANEL_CLASSES}>
+				<span className="p-2 text-sm text-foreground-disabled">{plannerText('panel.empty')}</span>
 			</section>
 		);
 
@@ -235,16 +237,12 @@ export const PlannerEventPanel = ({
 	});
 
 	return (
-		<section ref={ref} tabIndex={-1} aria-label={name} className="flex flex-col gap-2 outline-none">
-			<div className="flex items-center justify-between gap-2">
-				<span className="text-base font-bold text-white">{name}</span>
-				<Button variant="link-danger" size="sm" onClick={remove}>
-					{plannerText('panel.remove')}
-					<Icon name="xmark" />
-				</Button>
+		<section ref={ref} tabIndex={-1} aria-label={name} className={PANEL_CLASSES}>
+			<PlannerPanelHead kind={selected.kind} name={name} onRemove={remove} />
+			<div className={PANEL_BODY_CLASSES}>
+				<FieldGrid>{shown.filter(field => !field.section).map(renderField)}</FieldGrid>
+				{list.length > 0 && <PlannerSections sections={list} state={sections} testId={`${prefix}-sections`} />}
 			</div>
-			<FieldGrid>{shown.filter(field => !field.section).map(renderField)}</FieldGrid>
-			{list.length > 0 && <PlannerSections sections={list} state={sections} testId={`${prefix}-sections`} />}
 		</section>
 	);
 };

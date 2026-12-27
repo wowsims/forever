@@ -1,10 +1,7 @@
 import { Ruler } from '@features/results/components/Timeline/rotation/ruler';
 import { DEFAULT_PPS, fitWidth, ZoomController } from '@features/results/components/Timeline/rotation/zoom';
 import type { EncounterPlan } from '@generated/proto/common';
-import i18n from '@i18n/config';
-import { Button } from '@ui-kit/Button';
 import { usePointerPan } from '@ui-kit/hooks/usePointerPan';
-import { Icon } from '@ui-kit/Icon';
 import { Tooltip } from '@ui-kit/Tooltip';
 import { cssVars } from '@ui-kit/utils/css';
 import { findScrollParent } from '@ui-kit/utils/dom';
@@ -17,7 +14,7 @@ import { isEventRef, PLAN_LANES } from '../../model/lanes';
 import type { PlanIssue } from '../../model/validate';
 import { plannerText } from '../EncounterPlanner/utils/configs';
 import { PlannerLane } from '../PlannerLane';
-import { LANE_CLASSES, LANE_LABEL_CLASSES, refKey } from '../PlannerLane/utils';
+import { refKey } from '../PlannerLane/utils';
 import { PlannerPreview } from '../PlannerPreview';
 import { PlannerTip } from '../PlannerTip';
 import { PlannerToolbar } from '../PlannerToolbar';
@@ -62,15 +59,6 @@ export interface PlannerTimelineProps {
 const LABEL_WIDTH = '12rem';
 // The boss lane is the targets' rows.
 const EVENT_LANES = PLAN_LANES.filter(lane => lane !== 'boss');
-
-const SectionHeader = ({ label }: { label: string }) => (
-	<div className="flex min-w-full border-b border-gray-700 bg-white/10">
-		{/* Opaque, as the lanes' labels are, so the preview's marker runs behind it. */}
-		<div className="sticky left-0 z-3 w-(--label-w) bg-background">
-			<div className="bg-white/10 px-2 py-2 text-xs font-bold tracking-wide text-white uppercase [text-box:trim-both_cap_alphabetic]">{label}</div>
-		</div>
-	</div>
-);
 
 export const PlannerTimeline = ({
 	plan,
@@ -191,8 +179,14 @@ export const PlannerTimeline = ({
 		schedule();
 	}, [baseSeconds, schedule]);
 
-	// The scroller grows with its lanes, so the dialog's body is what moves them vertically.
-	const { panning, handlers: pan } = usePointerPan({ verticalScroller: () => (rootRef.current ? findScrollParent(rootRef.current) : null) });
+	// The rows scroll once they are taller than the room under the map. On a narrow screen they take all they need, and the
+	// dialog's body moves them.
+	const { panning, handlers: pan } = usePointerPan({
+		verticalScroller: () => {
+			const scroller = scrollerRef.current;
+			return !scroller || scroller.scrollHeight > scroller.clientHeight ? scroller : findScrollParent(scroller);
+		},
+	});
 	const pixelsPerSecond = useCallback(() => zoomRef.current?.pps ?? DEFAULT_PPS, []);
 	const invalid = useMemo(() => new Set(issues.filter(issue => issue.severity !== 'info').map(issue => refKey(issue.ref))), [issues]);
 	const laneProps = {
@@ -209,14 +203,11 @@ export const PlannerTimeline = ({
 		onChange,
 		onAdd,
 	};
-	const targetsLabel = plannerText('targets');
-	const eventLanesLabel = plannerText('event_lanes');
-	const targetLabel = i18n.t('settings_tab.encounter.target');
 
 	return (
 		<div
 			ref={rootRef}
-			className="flex min-w-0 flex-col gap-2 text-white"
+			className="flex min-h-0 min-w-0 flex-1 flex-col border border-surface-border bg-background text-white"
 			style={cssVars({ '--pps': `${DEFAULT_PPS}px`, '--label-w': LABEL_WIDTH, '--duration': String(baseSeconds) })}>
 			<PlannerToolbar
 				snapSeconds={snapSeconds}
@@ -225,13 +216,21 @@ export const PlannerTimeline = ({
 				onZoomOut={() => zoomRef.current?.stepOut()}
 				onFit={() => fitRef.current?.()}
 				onAdd={onAdd}
+				onAddTarget={onAddTarget}
 				previewing={!!preview}
 				onPreviewChange={onPreviewChange}
 			/>
-			{preview && <PlannerPreview preview={preview} {...marked} pixelsPerSecond={pixelsPerSecond} />}
-			<div className="flex h-6 shrink-0">
-				<div ref={cornerRef} className="w-(--label-w) shrink-0 grow-0 basis-(--label-w)" />
-				<div ref={rulerViewportRef} className="relative min-w-0 shrink grow basis-0 overflow-clip border-b border-white text-xs font-bold">
+			{preview && (
+				<PlannerPreview
+					preview={preview}
+					{...marked}
+					pixelsPerSecond={pixelsPerSecond}
+					selectedWave={selected?.kind === 'wave' ? selected.index : undefined}
+				/>
+			)}
+			<div className="flex h-8 shrink-0 items-end border-b border-surface-border">
+				<div ref={cornerRef} className="box-border h-full w-(--label-w) shrink-0 grow-0 basis-(--label-w) border-r border-surface-border" />
+				<div ref={rulerViewportRef} className="relative h-6 min-w-0 shrink grow basis-0 overflow-clip text-xs font-bold">
 					<div ref={gutterRef} aria-hidden="true" className="absolute left-(--planner-axis-gutter)" />
 					<div ref={rulerTrackRef} className="ui-timeline-ruler-track" />
 				</div>
@@ -240,11 +239,10 @@ export const PlannerTimeline = ({
 				ref={scrollerRef}
 				role="region"
 				aria-label={plannerText('timeline')}
-				className={clsx('relative min-w-0 cursor-grab overflow-x-auto overflow-y-hidden', panning && 'cursor-grabbing select-none')}
+				className={clsx('relative min-h-40 min-w-0 cursor-grab overflow-auto', panning && 'cursor-grabbing select-none')}
 				{...pan}>
 				<div ref={rowsRef} className="relative w-planner-content-w min-w-full">
-					<div role="group" aria-label={targetsLabel}>
-						<SectionHeader label={targetsLabel} />
+					<div role="group" aria-label={plannerText('targets')} className="border-b border-surface-border">
 						{targetNames.map((_, index) => (
 							<PlannerLane
 								key={index}
@@ -258,22 +256,8 @@ export const PlannerTimeline = ({
 								}}
 							/>
 						))}
-						<div className={LANE_CLASSES}>
-							<div className={LANE_LABEL_CLASSES}>
-								<Button
-									variant="outline-secondary"
-									size="xs"
-									className="self-start"
-									aria-label={plannerText('add', { event: targetLabel })}
-									onClick={onAddTarget}>
-									{targetLabel}
-									<Icon name="plus" />
-								</Button>
-							</div>
-						</div>
 					</div>
-					<div role="group" aria-label={eventLanesLabel}>
-						<SectionHeader label={eventLanesLabel} />
+					<div role="group" aria-label={plannerText('event_lanes')}>
 						{EVENT_LANES.map(lane => (
 							<PlannerLane key={lane} {...laneProps} lane={lane} />
 						))}

@@ -1,8 +1,9 @@
 import i18n from '@i18n/config';
 import { Button } from '@ui-kit/Button';
+import { ButtonGroup } from '@ui-kit/ButtonGroup';
 import { ChoiceField } from '@ui-kit/ChoiceField';
 import { Icon, type IconName } from '@ui-kit/Icon';
-import { Menu, MenuItem } from '@ui-kit/Menu';
+import { Menu } from '@ui-kit/Menu';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import { useId } from 'react';
 
@@ -10,6 +11,7 @@ import type { PlanEventKind } from '../../model/lanes';
 import { addLabelKey, LANE_EVENT_KINDS, PLAN_LANES } from '../../model/lanes';
 import { plannerText } from '../EncounterPlanner/utils/configs';
 import { formatSeconds } from '../EncounterPlanner/utils/tips';
+import { PlannerAddItem } from '../PlannerAddItem';
 
 export interface PlannerToolbarProps {
 	snapSeconds: number;
@@ -19,6 +21,7 @@ export interface PlannerToolbarProps {
 	onFit: () => void;
 	/** The kinds of the targets' rows go to the first target, the others to their lane. */
 	onAdd: (kind: PlanEventKind, targetIndex?: number) => void;
+	onAddTarget: () => void;
 	/** Whether the preview shows. */
 	previewing?: boolean;
 	/** Shows the Preview button, which opens and closes the preview. */
@@ -27,7 +30,17 @@ export interface PlannerToolbarProps {
 
 const SNAP_STEPS: ReadonlyArray<number> = [0, 0.5, 1, 5, 10];
 
-export const PlannerToolbar = ({ snapSeconds, onSnapChange, onZoomIn, onZoomOut, onFit, onAdd, previewing = false, onPreviewChange }: PlannerToolbarProps) => {
+export const PlannerToolbar = ({
+	snapSeconds,
+	onSnapChange,
+	onZoomIn,
+	onZoomOut,
+	onFit,
+	onAdd,
+	onAddTarget,
+	previewing = false,
+	onPreviewChange,
+}: PlannerToolbarProps) => {
 	const tooltipId = useId();
 	const zoomButtons: Array<{ key: string; icon: IconName; run: () => void }> = [
 		{ key: 'zoom_out', icon: 'magnifying-glass-minus', run: onZoomOut },
@@ -36,26 +49,7 @@ export const PlannerToolbar = ({ snapSeconds, onSnapChange, onZoomIn, onZoomOut,
 	];
 
 	return (
-		<div className="flex flex-wrap items-center gap-4">
-			<div className="flex items-center gap-2">
-				{zoomButtons.map(button => {
-					const label = plannerText(`toolbar.${button.key}`);
-					return (
-						<Button key={button.key} iconOnly aria-label={label} onClick={button.run} {...tooltipAnchorProps(tooltipId, label)}>
-							<Icon name={button.icon} />
-						</Button>
-					);
-				})}
-			</div>
-			<ChoiceField
-				id="encounter-planner-snap"
-				label={plannerText('toolbar.snap')}
-				layout="inline"
-				size="xs"
-				options={SNAP_STEPS.map(step => ({ value: step, label: step > 0 ? formatSeconds(step) : plannerText('toolbar.snap_off') }))}
-				value={snapSeconds}
-				onChange={onSnapChange}
-			/>
+		<div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-surface-border bg-surface/60 p-2">
 			<Menu
 				surface="menu"
 				align="start"
@@ -68,11 +62,15 @@ export const PlannerToolbar = ({ snapSeconds, onSnapChange, onZoomIn, onZoomOut,
 				triggerRender={<Button variant="primary" size="sm" />}>
 				{PLAN_LANES.flatMap(lane =>
 					LANE_EVENT_KINDS[lane].map(kind => (
-						<MenuItem key={`${lane}:${kind}`} layout="block" onClick={() => onAdd(kind, lane === 'boss' ? 0 : undefined)}>
-							{i18n.t(addLabelKey(lane, kind))}
-						</MenuItem>
+						<PlannerAddItem
+							key={`${lane}:${kind}`}
+							kind={kind}
+							label={i18n.t(addLabelKey(lane, kind))}
+							onClick={() => onAdd(kind, lane === 'boss' ? 0 : undefined)}
+						/>
 					)),
 				)}
+				<PlannerAddItem kind="target" label={i18n.t('settings_tab.encounter.target')} onClick={onAddTarget} />
 			</Menu>
 			{onPreviewChange && (
 				<Button
@@ -84,6 +82,32 @@ export const PlannerToolbar = ({ snapSeconds, onSnapChange, onZoomIn, onZoomOut,
 					{plannerText('preview.title')}
 				</Button>
 			)}
+			<div className="ml-auto flex items-center gap-2">
+				<ChoiceField
+					id="encounter-planner-snap"
+					label={plannerText('toolbar.snap')}
+					layout="inline"
+					size="sm"
+					options={SNAP_STEPS.map(step => ({ value: step, label: step > 0 ? formatSeconds(step) : plannerText('toolbar.snap_off') }))}
+					value={snapSeconds}
+					onChange={onSnapChange}
+				/>
+				<ButtonGroup size="sm">
+					{zoomButtons.map(button => {
+						const label = plannerText(`toolbar.${button.key}`);
+						return (
+							<Button
+								key={button.key}
+								variant="outline-primary"
+								aria-label={label}
+								onClick={button.run}
+								{...tooltipAnchorProps(tooltipId, label)}>
+								<Icon name={button.icon} fixedWidth />
+							</Button>
+						);
+					})}
+				</ButtonGroup>
+			</div>
 			<Tooltip id={tooltipId} place="bottom" />
 		</div>
 	);

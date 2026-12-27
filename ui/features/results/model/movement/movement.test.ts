@@ -12,6 +12,7 @@ import {
 	fieldAt,
 	type MovementRun,
 	type MovementTrack,
+	namesOn,
 	pathsOf,
 	playerTargetAt,
 	positionAt,
@@ -23,7 +24,7 @@ import {
 
 // Lines as sim/core/movement.go prints them, for the player `p` and its pets, and as the plan prints them for each
 // target. Each name is a target, Target 1 first: one that starts with `+` is an add of the plan, and one that starts
-// with `-` an encounter target that starts disabled.
+// with `-` an encounter target that starts disabled. An add's name opens with its wave's, before a `·`.
 const runOf = async (text: string, playerStartYards = 20, duration = 30, targetNames: Array<string> = []): Promise<MovementRun | null> => {
 	const logs = await parseAll(RaidSimResult.create({ logs: text.trim().replace(/^\s+/gm, '') }));
 	const petNames = [...new Set(logs.filter(log => log.source?.isPet).map(log => log.source!.name))];
@@ -34,9 +35,11 @@ const runOf = async (text: string, playerStartYards = 20, duration = 30, targetN
 		castLogs: buildCastLogs(playerLogs),
 		pets: [...petNames, 'Idle'].map(name => ({ name, logs: logs.filter(log => log.source?.isPet && log.source.name === name) })),
 	};
+	const waveNames = [...new Set(targetNames.filter(name => name.includes(' · ')).map(name => name.split(' · ')[0]))];
 	const targets = targetNames.map((name, index) => ({
 		index,
 		name,
+		wave: name.includes(' · ') ? { index: waveNames.indexOf(name.split(' · ')[0]), name: name.split(' · ')[0] } : undefined,
 		upAtStart: !/^[+-]/.test(name),
 		logs: logs.filter(log => log.source?.isTarget && log.source.index === index),
 	}));
@@ -481,6 +484,43 @@ describe('a fight that states its spots', () => {
 			[b, { x: 0, y: 0 }],
 		])
 			expect(Math.hypot(one.x - other.x, one.y - other.y)).toBeGreaterThan(1);
+	});
+
+	it("names each wave once with its number of adds up, under the lowest of them, and leaves out the player's own target and its wave", async () => {
+		const run = (await runOf(
+			`
+				[0.00] [p (#1)] Stands at (5.00, 0.00)
+				[5.00] [Target 2] Stands at (0.00, 30.00)
+				[5.00] [Target 2] Encounter plan: spawns from wave Whelps.
+				[5.00] [Target 3] Stands at (-20.00, 30.00)
+				[5.00] [Target 3] Encounter plan: spawns from wave Whelps.
+				[5.00] [Target 4] Stands at (0.00, -30.00)
+				[5.00] [Target 4] Encounter plan: spawns from wave Guards.
+				[10.00] [Target 1] Downtime starts (untargetable)
+				[15.00] [Target 3] Encounter plan: despawns from wave Whelps.
+			`,
+			5,
+			30,
+			['Boss', '+Whelps · A', '+Whelps · B', '+Guards · C'],
+		))!;
+		const [boss, whelp] = run.lanes;
+		const names = (time: number, target: typeof boss) => namesOn(run, fieldAt(run, time, target), target).map(({ name, count }) => [name, count]);
+
+		expect(names(6, boss)).toEqual([
+			['+Whelps', 2],
+			['+Guards', 1],
+		]);
+		const field = fieldAt(run, 6, boss);
+		expect(namesOn(run, field, boss)[0].spot).toEqual(near(field.others[1].x, field.others[1].y));
+		expect(names(6, whelp)).toEqual([
+			['Boss', 1],
+			['+Guards', 1],
+		]);
+		expect(names(12, whelp)).toEqual([['+Guards', 1]]);
+		expect(names(16, boss)).toEqual([
+			['+Whelps', 1],
+			['+Guards', 1],
+		]);
 	});
 
 	it('walks an add in from where it spawns, as any enemy that walks, and fits the field to it', async () => {

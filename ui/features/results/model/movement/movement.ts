@@ -75,10 +75,19 @@ export interface LaneSpan extends TimeSpan {
 	readonly state: LaneState;
 }
 
+/** An add wave of the encounter plan. */
+export interface LaneWave {
+	/** Its place in the plan. */
+	readonly index: number;
+	readonly name: string;
+}
+
 export interface TargetLane extends Track {
 	/** The target's index, one less than the N of the log's Target N. */
 	readonly index: number;
 	readonly name: string;
+	/** The wave that spawns it, for an add of the plan. */
+	readonly wave?: LaneWave;
 	/** In time order. The gaps between them are where the target is not in the fight: not yet spawned, dead or despawned. */
 	readonly spans: ReadonlyArray<LaneSpan>;
 	/** The stretches the target walks while it is up. */
@@ -93,6 +102,7 @@ export interface PlayerTarget extends TimeSpan {
 export interface MovementTarget {
 	readonly index: number;
 	readonly name: string;
+	readonly wave?: LaneWave;
 	/** In the fight from the start: an encounter target that does not start disabled. */
 	readonly upAtStart: boolean;
 	readonly logs: ReadonlyArray<CombatLog>;
@@ -227,7 +237,7 @@ function laneOf(target: MovementTarget, spots: boolean, start: number, end: numb
 		.filter(span => span.state !== 'down')
 		.flatMap(span => allWalks.map(walk => ({ start: Math.max(walk.start, span.start), end: Math.min(walk.end, span.end) })))
 		.filter(walk => walk.start < walk.end);
-	return { index: target.index, name: target.name, startSpot: legs[0]?.from ?? ORIGIN, legs, spans, walks };
+	return { index: target.index, name: target.name, wave: target.wave, startSpot: legs[0]?.from ?? ORIGIN, legs, spans, walks };
 }
 
 /** The lane's span at `time`, or undefined while the target is out of the fight. */
@@ -457,6 +467,28 @@ const beside = ({ x, y }: FieldSpot, lane: number, lanes: number): FieldSpot => 
 	const offset = fieldSpot(Math.PI / 2 + lane * GOLDEN_ANGLE, HEAP_YARDS * Math.sqrt(Math.max(lane, 0) / Math.max(lanes, 1)));
 	return { x: x + offset.x, y: y + offset.y };
 };
+
+/** A name on the map: one for the adds of a wave together, and one for any other target. */
+export interface FieldName {
+	readonly name: string;
+	readonly count: number;
+	/** The one of them farthest down, for the name to go under. */
+	readonly spot: FieldSpot;
+}
+
+/** The names of the targets up beside the player's own, whose name the rings carry for its whole wave. */
+export function namesOn(run: MovementRun, field: Field, target: TargetLane | undefined): Array<FieldName> {
+	const groups = new Map<string, FieldName>();
+	for (const other of field.others) {
+		const { name, wave } = run.lanes[other.lane];
+		if (other.state !== 'up' || (wave && wave.index === target?.wave?.index)) continue;
+		const key = wave ? `wave ${wave.index}` : `lane ${other.lane}`;
+		const group = groups.get(key);
+		const lower = !group || other.y > group.spot.y;
+		groups.set(key, { name: wave?.name ?? name, count: (group?.count ?? 0) + 1, spot: lower ? { x: other.x, y: other.y } : group.spot });
+	}
+	return [...groups.values()];
+}
 
 /** The edges of the field in yards, as FieldSpot counts them. */
 export interface FieldBounds {

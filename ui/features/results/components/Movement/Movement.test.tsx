@@ -46,8 +46,14 @@ const runOf = async (text: string, ranged = RangedWeaponType.RangedWeaponTypeBow
 				{ name: 'p', index: 0, logs: of(false), castLogs: buildCastLogs(of(false)), pets: [{ name: 'Cat', logs: of(true) }] },
 			],
 			getTargets: () => [
-				{ index: 0, name: 'Target 1', targetName: 'Onyxia', planAddName: null, logs: targetLogs(0) },
-				{ index: 1, name: 'Target 2', targetName: 'Onyxian Whelp', planAddName: 'Whelps · Onyxian Whelp', logs: targetLogs(1) },
+				{ index: 0, name: 'Target 1', targetName: 'Onyxia', planAdd: null, logs: targetLogs(0) },
+				{
+					index: 1,
+					name: 'Target 2',
+					targetName: 'Onyxian Whelp',
+					planAdd: { waveIndex: 0, waveName: 'Whelps', name: 'Whelps · Onyxian Whelp' },
+					logs: targetLogs(1),
+				},
 			],
 		},
 		filter: {},

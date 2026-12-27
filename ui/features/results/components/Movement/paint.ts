@@ -1,7 +1,7 @@
 import { MAX_MELEE_RANGE, MIN_RANGED_RANGE } from '@sim/proto/sim_tables_auto_gen';
 
 import { type LaneSpan, type MovementRun, pathsOf } from '../../model/movement/movement';
-import { breakpoints, type Palette } from '../MovementMap/paint';
+import { breakpoints, laneColor, type Palette } from '../MovementMap/paint';
 
 /** The height of a target's lane under the distances, in the canvas's font size. */
 export const LANE_HEIGHT_EM = 1.25;
@@ -80,9 +80,10 @@ function paintLanes(ctx: CanvasRenderingContext2D, palette: Palette, run: Moveme
 	ctx.save();
 	run.lanes.forEach((lane, index) => {
 		const laneTop = top + index * laneHeight + em / 12;
-		for (const span of lane.spans) paintLaneSpan(ctx, palette, span, x(span.start), laneTop, Math.max(x(span.end) - x(span.start), 1), bar);
+		const color = laneColor(palette, lane);
+		for (const span of lane.spans) paintLaneSpan(ctx, palette, color, span, x(span.start), laneTop, Math.max(x(span.end) - x(span.start), 1), bar);
 		// Drawn over the lane once more, so a walk stands out in full colour.
-		ctx.fillStyle = palette.target;
+		ctx.fillStyle = color;
 		for (const walk of lane.walks) ctx.fillRect(x(walk.start), laneTop, Math.max(x(walk.end) - x(walk.start), 1), bar);
 
 		ctx.fillStyle = palette.player;
@@ -103,9 +104,18 @@ function paintLanes(ctx: CanvasRenderingContext2D, palette: Palette, run: Moveme
 	ctx.restore();
 }
 
-function paintLaneSpan(ctx: CanvasRenderingContext2D, palette: Palette, span: LaneSpan, left: number, top: number, width: number, height: number) {
+function paintLaneSpan(
+	ctx: CanvasRenderingContext2D,
+	palette: Palette,
+	color: string,
+	span: LaneSpan,
+	left: number,
+	top: number,
+	width: number,
+	height: number,
+) {
 	ctx.save();
-	ctx.fillStyle = span.state === 'down' ? palette.muted : palette.target;
+	ctx.fillStyle = span.state === 'down' ? palette.muted : color;
 	ctx.globalAlpha = span.state === 'up' ? palette.laneAlpha : palette.fadedAlpha * palette.laneAlpha;
 	ctx.fillRect(left, top, width, height);
 	ctx.restore();

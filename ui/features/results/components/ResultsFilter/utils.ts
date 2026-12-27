@@ -59,7 +59,7 @@ export const targetOptions = (result: SimResult): Array<ChoiceOption<number>> =>
 	const targetUnits = result.getTargets();
 	const nameCounts = bucket(targetUnits, unit => unit.targetName ?? '');
 	const targetLabel = (unit: (typeof targetUnits)[number]) => {
-		if (unit.planAddName) return unit.planAddName;
+		if (unit.planAdd) return unit.planAdd.name;
 		const name = unit.targetName;
 		return name && nameCounts[name].length === 1 ? name : i18n.t('results_tab.details.target_number', { number: unit.index + 1 });
 	};

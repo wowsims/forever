@@ -1,17 +1,22 @@
 import { MAX_MELEE_RANGE, MIN_RANGED_RANGE } from '@sim/proto/sim_tables_auto_gen';
 
-import type { Field, FieldBounds, FieldSpot, MovementRun } from '../../model/movement/movement';
+import type { Field, FieldBounds, FieldSpot, MovementRun, TargetLane } from '../../model/movement/movement';
 
 export interface Palette {
+	/** An encounter target. */
 	target: string;
+	/** An add of a wave. */
+	wave: string;
 	player: string;
 	pet: string;
 	ring: string;
+	grid: string;
 	deadZone: string;
 	text: string;
 	muted: string;
 	background: string;
 	cast: string;
+	gridAlpha: number;
 	deadZoneAlpha: number;
 	tetherAlpha: number;
 	petPathAlpha: number;
@@ -30,15 +35,18 @@ export function readPalette(canvas: HTMLCanvasElement): Palette {
 	const color = (name: string) => style.getPropertyValue(name).trim();
 	const alpha = (name: string) => parseFloat(style.getPropertyValue(name));
 	return {
-		target: color('--color-danger'),
+		target: color('--movement-target'),
+		wave: color('--movement-wave'),
 		player: color('--color-primary'),
 		pet: color('--color-info'),
 		ring: color('--color-muted'),
+		grid: color('--color-surface-border'),
 		deadZone: color('--color-danger'),
 		text: color('--color-foreground'),
 		muted: color('--color-muted'),
 		background: color('--color-background'),
 		cast: color('--color-timeline-cast'),
+		gridAlpha: alpha('--movement-grid-opacity'),
 		deadZoneAlpha: alpha('--movement-dead-zone-opacity'),
 		tetherAlpha: alpha('--movement-tether-opacity'),
 		petPathAlpha: alpha('--movement-pet-path-opacity'),
@@ -50,10 +58,19 @@ export function readPalette(canvas: HTMLCanvasElement): Palette {
 	};
 }
 
+/** The colour of a target on the map and in the lanes under it: one for a wave's adds, one for the encounter's own targets. */
+export const laneColor = (palette: Palette, lane: TargetLane | undefined): string => (lane?.wave ? palette.wave : palette.target);
+
 export interface FieldScene {
 	run: MovementRun;
 	field: Field;
 	bounds: FieldBounds;
+	/** The target distances are to. */
+	target: TargetLane | undefined;
+	/** The wave whose adds get an outline. */
+	selectedWave?: number;
+	/** The names of the other targets, each under its spot. */
+	names: ReadonlyArray<{ readonly label: string; readonly spot: FieldSpot }>;
 	/** The label beside each track's circle, in the same order. */
 	unitLabels: ReadonlyArray<string>;
 	targetLabel: string;
@@ -61,11 +78,15 @@ export interface FieldScene {
 	targetFaded: boolean;
 	meleeLabel: string;
 	rangedLabel: string;
+	gridLabel: string;
 	/** The player's casts under way, each filling up under its circle: the share of the cast done, and its label. */
 	casting: ReadonlyArray<{ readonly done: number; readonly label: string }>;
 	/** The icons of the player's casts that just went off, the latest first, each at the opacity it has faded to. */
 	goneOff: ReadonlyArray<{ readonly icon: CanvasImageSource; readonly alpha: number }>;
 }
+
+/** The yards between two lines of the map's grid. */
+export const GRID_YARDS = 10;
 
 // The rings worth drawing: melee range, and the ranged minimum only for a weapon that cannot fire inside it.
 export const breakpoints = (run: MovementRun): Array<number> => (run.deadZone ? [MAX_MELEE_RANGE, MIN_RANGED_RANGE] : [MAX_MELEE_RANGE]);
@@ -86,6 +107,31 @@ export function paintField(ctx: CanvasRenderingContext2D, width: number, height:
 	const rings = breakpoints(scene.run).map((yards, index): [number, string] => [yards * scale, labels[index]]);
 
 	ctx.font = palette.font;
+
+	// From the boss's first place, so the grid stays put whomever the player attacks.
+	const [gridX, gridY] = onCanvas({ x: 0, y: 0 });
+	const step = GRID_YARDS * scale;
+	if (step > em) {
+		ctx.save();
+		ctx.globalAlpha = palette.gridAlpha;
+		ctx.strokeStyle = palette.grid;
+		ctx.lineWidth = 1;
+		ctx.beginPath();
+		for (let at = gridX % step; at < width; at += step) {
+			ctx.moveTo(Math.round(at) + 0.5, 0);
+			ctx.lineTo(Math.round(at) + 0.5, height);
+		}
+		for (let at = gridY % step; at < height; at += step) {
+			ctx.moveTo(0, Math.round(at) + 0.5);
+			ctx.lineTo(width, Math.round(at) + 0.5);
+		}
+		ctx.stroke();
+		ctx.restore();
+		ctx.fillStyle = palette.muted;
+		ctx.textAlign = 'right';
+		ctx.textBaseline = 'bottom';
+		ctx.fillText(scene.gridLabel, width - em / 2, height - em / 2);
+	}
 	ctx.lineWidth = em / 10;
 
 	if (scene.run.deadZone) {
@@ -112,38 +158,58 @@ export function paintField(ctx: CanvasRenderingContext2D, width: number, height:
 	ctx.fillStyle = palette.muted;
 	ctx.textAlign = 'left';
 	ctx.textBaseline = 'top';
+	const placed: Array<PlacedLabel> = [];
 	for (const [ring, label] of rings) {
 		const offset = (ring + em / 4) * Math.SQRT1_2;
+		const { width } = ctx.measureText(label);
 		ctx.fillText(label, cx + offset, cy + offset);
+		placed.push({ right: cx + offset + width, top: cy + offset, width });
 	}
 
-	ctx.save();
-	ctx.fillStyle = palette.target;
-	for (const other of scene.field.others) {
-		ctx.globalAlpha = other.state === 'up' ? 1 : palette.fadedAlpha;
+	const paintTarget = (lane: TargetLane | undefined, spot: FieldSpot, radius: number, faded: boolean) => {
+		ctx.save();
+		ctx.globalAlpha = faded ? palette.fadedAlpha : 1;
+		ctx.fillStyle = laneColor(palette, lane);
 		ctx.beginPath();
-		ctx.arc(...onCanvas(other), 0.35 * em, 0, 2 * Math.PI);
+		ctx.arc(...onCanvas(spot), radius, 0, 2 * Math.PI);
 		ctx.fill();
+		if (lane?.wave && lane.wave.index === scene.selectedWave) {
+			ctx.strokeStyle = palette.text;
+			ctx.beginPath();
+			ctx.arc(...onCanvas(spot), radius + em / 4, 0, 2 * Math.PI);
+			ctx.stroke();
+		}
+		ctx.restore();
+	};
+	for (const other of scene.field.others) {
+		const lane = scene.run.lanes[other.lane];
+		paintTarget(lane, other, (lane.wave ? 0.4 : 0.7) * em, other.state !== 'up');
 	}
-	ctx.globalAlpha = scene.targetFaded ? palette.fadedAlpha : 1;
-	ctx.beginPath();
-	ctx.arc(targetX, targetY, 0.7 * em, 0, 2 * Math.PI);
-	ctx.fill();
-	ctx.restore();
+	paintTarget(scene.target, scene.field.target, (scene.target?.wave ? 0.55 : 0.7) * em, scene.targetFaded);
 	// Below the melee ring and outlined in the background colour, so it covers none of the targets beside this one and stays
 	// readable over the ring labels.
 	const nameTop = cy + melee + 0.8 * em;
-	ctx.save();
-	ctx.textAlign = 'center';
-	ctx.lineWidth = em / 4;
-	ctx.strokeStyle = palette.background;
-	ctx.strokeText(scene.targetLabel, cx, nameTop);
-	ctx.restore();
-	ctx.fillStyle = palette.text;
-	ctx.textAlign = 'center';
-	ctx.fillText(scene.targetLabel, cx, nameTop);
+	const paintName = (label: string, x: number, top: number) => {
+		ctx.save();
+		ctx.textAlign = 'center';
+		ctx.textBaseline = 'top';
+		ctx.lineWidth = em / 4;
+		ctx.strokeStyle = palette.background;
+		ctx.strokeText(label, x, top);
+		ctx.fillStyle = palette.text;
+		ctx.fillText(label, x, top);
+		ctx.restore();
+		const { width } = ctx.measureText(label);
+		placed.push({ right: x + width / 2, top, width });
+	};
+	paintName(scene.targetLabel, cx, nameTop);
+	for (const { label, spot } of scene.names) {
+		const [x, y] = onCanvas(spot);
+		const { width } = ctx.measureText(label);
+		paintName(label, x, freeLabelTop({ right: x + width / 2, top: y + em, width }, em, placed));
+	}
 
-	const petLabels: Array<PetLabel> = [];
+	const petLabels: Array<PlacedLabel> = [];
 	scene.run.tracks.forEach((track, index) => {
 		const unit = scene.field.units[index];
 		if (!unit) return;
@@ -187,14 +253,14 @@ export function paintField(ctx: CanvasRenderingContext2D, width: number, height:
 	});
 }
 
-interface PetLabel {
+interface PlacedLabel {
 	readonly right: number;
 	readonly top: number;
 	readonly width: number;
 }
 
-// Pets often stand on one spot, so a label goes down to where it covers none of those before it.
-function freeLabelTop({ right, top, width }: PetLabel, em: number, placed: ReadonlyArray<PetLabel>): number {
+// Pets often stand on one spot, and waves too, so a label goes down to where it covers none of those before it.
+function freeLabelTop({ right, top, width }: PlacedLabel, em: number, placed: ReadonlyArray<PlacedLabel>): number {
 	const covered = (at: number) => placed.find(other => Math.abs(other.top - at) < em && right > other.right - other.width && other.right > right - width);
 	for (let other = covered(top); other; other = covered(top)) top = other.top + 1.2 * em;
 	return top;

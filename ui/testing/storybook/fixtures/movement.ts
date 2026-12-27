@@ -35,6 +35,7 @@ const at = (x: number, y: number) => ({ x, y });
 const whelp = (number: number, diesAt: number): TargetLane => ({
 	index: number,
 	name: `Whelps · Onyxian Whelp ${number}`,
+	wave: { index: 0, name: 'Whelps' },
 	startSpot: at(0, 40),
 	legs: [{ start: 22, end: 27, from: at(0, 40), to: onX(0) }],
 	spans: [span(22, diesAt, 'up')],
@@ -71,6 +72,7 @@ export const airPhase: MovementRun = {
 const archer = (number: number, legs: Array<Leg>, y = 30): TargetLane => ({
 	index: number,
 	name: `Archers · Archer ${number}`,
+	wave: { index: 0, name: 'Archers' },
 	startSpot: at(12, y),
 	legs,
 	spans: [span(15, 60, 'up')],

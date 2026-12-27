@@ -15,7 +15,6 @@ import { subscribeEncounterField } from '@sim/state/subscriptions';
 import { Button } from '@ui-kit/Button';
 import { ConfirmPopover } from '@ui-kit/ConfirmPopover';
 import { Dialog } from '@ui-kit/Dialog';
-import { FieldGrid } from '@ui-kit/FieldGrid';
 import { type ReactNode, type Ref, useMemo, useRef, useState } from 'react';
 
 import { type PlanPreview, usePlanPreview } from '../../hooks/usePlanPreview';
@@ -95,11 +94,12 @@ export const EncounterPlannerView = ({
 }: EncounterPlannerViewProps) => {
 	const [deleteButton, setDeleteButton] = useState<HTMLButtonElement | null>(null);
 	const [confirmingDelete, setConfirmingDelete] = useState(false);
-	// Opening focuses the first add button, the first target's + Downtime: the first tabbable element would be a field in the header.
+	// Opening focuses the first row's add button: the first tabbable element would be a field in the header.
 	const initialFocus = useRef<HTMLElement | null>(null);
 	const findInitialFocus = (timeline: HTMLElement | null) => {
-		initialFocus.current = timeline?.querySelector<HTMLElement>('[data-lane-add] button') ?? null;
+		initialFocus.current = timeline?.querySelector<HTMLElement>('[data-lane-add]') ?? null;
 	};
+	const fit = preview ? undefined : '';
 	return (
 		<Dialog
 			open={open}
@@ -110,18 +110,20 @@ export const EncounterPlannerView = ({
 			scrollContents
 			title={plannerText('title')}
 			headerChildren={
-				<div className="mx-4 flex w-full max-w-2xl flex-col gap-2">
-					{/* The encounter choice shares its row with the name only, so a long encounter name fits. */}
-					<FieldGrid>
+				<div className="mx-4 flex min-w-0 flex-1 flex-wrap gap-2">
+					<div className="flex min-w-0 gap-2 *:w-60">
 						{preset}
 						{name}
-					</FieldGrid>
-					<FieldGrid>{duration}</FieldGrid>
-					<FieldGrid>{execute}</FieldGrid>
+					</div>
+					<div className="grid min-w-0 grid-cols-2 gap-2 md:flex md:*:w-32">
+						{duration}
+						{execute}
+					</div>
 				</div>
 			}
 			footer={
-				<div className="flex w-full gap-2">
+				<div className="flex w-full flex-wrap items-center gap-2">
+					<PlannerIssues plan={plan} issues={issues} baseSeconds={baseSeconds} onSelect={onSelect} />
 					{onDelete && (
 						<>
 							<Button ref={setDeleteButton} variant="danger" onClick={() => setConfirmingDelete(true)}>
@@ -153,8 +155,9 @@ export const EncounterPlannerView = ({
 					</div>
 				</div>
 			}>
-			<div className="flex gap-4 max-md:flex-col">
-				<div ref={findInitialFocus} className="min-w-0 flex-1">
+			{/* With the preview both halves fill the dialog. Without it each is as tall as what it holds. */}
+			<div className="flex flex-1 gap-2 max-md:flex-col md:min-h-128">
+				<div ref={findInitialFocus} data-fit={fit} className="flex min-w-0 flex-1 flex-col data-fit:self-start max-md:w-full md:max-h-full">
 					<PlannerTimeline
 						plan={plan}
 						baseSeconds={baseSeconds}
@@ -170,7 +173,7 @@ export const EncounterPlannerView = ({
 						onPreviewChange={onPreviewChange}
 					/>
 				</div>
-				<div className="w-80 shrink-0 max-md:w-full">
+				<div data-fit={fit} className="flex w-88 shrink-0 flex-col data-fit:self-start max-md:w-full md:max-h-full">
 					<PlannerEventPanel
 						ref={panelRef}
 						plan={plan}
@@ -186,7 +189,6 @@ export const EncounterPlannerView = ({
 					/>
 				</div>
 			</div>
-			<PlannerIssues plan={plan} issues={issues} baseSeconds={baseSeconds} onSelect={onSelect} />
 		</Dialog>
 	);
 };
@@ -223,8 +225,9 @@ export const EncounterPlanner = ({ open, onOpenChange, replaced }: EncounterPlan
 	// The first target follows the boss health keyframes on its row when it has some. Every other target follows these.
 	const execute = useMemo(
 		() =>
-			executeConfigs().map(config => ({
+			executeConfigs().map((config, index) => ({
 				...config,
+				label: plannerText(['fields.execute_20', 'fields.execute_35'][index]),
 				id: `encounter-planner-${config.id}`,
 				labelTooltip: `${config.labelTooltip} ${plannerText('execute_boss_health')}`,
 			})),
@@ -234,7 +237,16 @@ export const EncounterPlanner = ({ open, onOpenChange, replaced }: EncounterPlan
 	const targets = useStoreSubscribe(subscribeEncounterField(encounter, 'targets'), () => encounter.getTargets());
 	const targetNames = useMemo(() => targets.map((target, index) => target.name || plannerText('target_name', { number: index + 1 })), [targets]);
 	const presetTargets = useMemo(() => plannerPresetTargets(encounter.sim.db.getAllPresetEncounters(), encounter.sim.db.getAllPresetTargets()), [encounter]);
-	const duration = useMemo(() => durationConfigs().map(config => ({ ...config, id: `encounter-planner-${config.id}` })), []);
+	// The header's labels are short, so all its fields fit on one line.
+	const duration = useMemo(
+		() =>
+			durationConfigs().map((config, index) => ({
+				...config,
+				label: plannerText(['header.length', 'header.length_variation'][index]),
+				id: `encounter-planner-${config.id}`,
+			})),
+		[],
+	);
 	const nameField = useMemo(() => nameConfig(), []);
 	const targetList = useListItems(encounter, TARGET_LIST);
 	const { threat: threatMetrics } = useDisplayMetrics(encounter.sim);

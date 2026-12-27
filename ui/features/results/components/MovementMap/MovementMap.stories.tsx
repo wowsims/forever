@@ -17,6 +17,8 @@ type Story = StoryObj<typeof meta>;
 // The whelps are half way in and Onyxia is down.
 export const Adds: Story = {};
 
+export const SelectedWave: Story = { args: { selectedWave: 0 } };
+
 export const EnemiesApart: Story = { args: { run: apart, time: 21.5 } };
 
 // No enemy has a place of its own, so all stand on one spot.

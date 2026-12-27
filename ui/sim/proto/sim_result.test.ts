@@ -534,13 +534,13 @@ describe('the targets of a run with add waves', () => {
 	it('names an add by its wave and add, and the boss by neither', async () => {
 		const [boss, add] = await runWithWaves();
 
-		expect(boss.planAddName).toBeNull();
-		expect(add.planAddName).toBe('Adds 1 · Son of Flame');
+		expect(boss.planAdd).toBeNull();
+		expect(add.planAdd).toEqual({ waveIndex: 0, waveName: 'Adds 1', name: 'Adds 1 · Son of Flame' });
 		expect(add.label).toBe('Target 2 (Adds 1 · Son of Flame)');
 	});
 
 	it('tells the slots of one add apart and names an unnamed wave and add as the planner does', async () => {
-		const names = (await runWithWaves()).slice(1).map(target => target.planAddName);
+		const names = (await runWithWaves()).slice(1).map(target => target.planAdd?.name);
 
 		expect(names).toEqual([
 			'Adds 1 · Son of Flame',

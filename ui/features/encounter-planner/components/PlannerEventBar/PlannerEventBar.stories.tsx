@@ -12,6 +12,7 @@ const meta = {
 	component: PlannerEventBar,
 	tags: ['autodocs'],
 	args: {
+		kind: 'wave',
 		name: 'Wave 1',
 		window: { start: 20 / 180, end: 60 / 180 },
 		row: 0,
@@ -33,7 +34,7 @@ const meta = {
 		Story => (
 			<div
 				className="relative h-(--planner-lane-height) w-timeline-total"
-				style={cssVars({ '--pps': `${PPS}px`, '--duration': String(PLAN_BASE_SECONDS), '--bar': 'var(--planner-lane-waves-bar)' })}>
+				style={cssVars({ '--pps': `${PPS}px`, '--duration': String(PLAN_BASE_SECONDS) })}>
 				<Story />
 			</div>
 		),

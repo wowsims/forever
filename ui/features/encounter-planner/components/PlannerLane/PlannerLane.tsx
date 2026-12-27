@@ -3,7 +3,7 @@ import i18n from '@i18n/config';
 import { Button } from '@ui-kit/Button';
 import { ContextMenu } from '@ui-kit/ContextMenu';
 import { Icon } from '@ui-kit/Icon';
-import { MenuItem } from '@ui-kit/Menu';
+import { Menu, MenuItem } from '@ui-kit/Menu';
 import { cssVars } from '@ui-kit/utils/css';
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -36,23 +36,10 @@ import {
 	occurrenceTip,
 	serializeTip,
 } from '../EncounterPlanner/utils/tips';
+import { PlannerAddItem } from '../PlannerAddItem';
 import { PlannerEventBar } from '../PlannerEventBar';
-import { barVars, LABEL_BOX_CLASSES, LABEL_ROW_CLASSES, LABEL_TEXT_CLASSES, tickVars } from '../PlannerEventBar/utils';
-import {
-	adjustHealth,
-	followed,
-	healthLabel,
-	isHold,
-	LANE_CLASSES,
-	LANE_GRID_CLASSES,
-	LANE_LABEL_CLASSES,
-	laneEvents,
-	refKey,
-	repeatLabelSeconds,
-	rowKinds,
-	TARGET_LABEL_CLASSES,
-	withWindow,
-} from './utils';
+import { barVars, kindVars, LABEL_BOX_CLASSES, LABEL_ROW_CLASSES, LABEL_TEXT_CLASSES, tickVars } from '../PlannerEventBar/utils';
+import { adjustHealth, followed, healthLabel, isHold, LANE_GRID_CLASSES, laneEvents, refKey, repeatLabelSeconds, rowKinds, withWindow } from './utils';
 
 export interface PlannerLaneProps {
 	lane: PlanLaneKind;
@@ -83,11 +70,9 @@ interface PlannerLaneTarget {
 	onActivate: () => void;
 }
 
+// A row's name, as tall as one row of bars.
+const LABEL_CLASSES = 'flex h-(--planner-lane-height) min-w-0 flex-1 items-center px-2 text-left text-sm font-bold text-white';
 const GHOST_CLASSES = 'top-1 bottom-1 flex w-timeline-segment min-w-2 items-center overflow-hidden text-xs font-bold text-white';
-
-// An ability on a target's row keeps the abilities lane's colour, apart from the row's downtimes and tank swaps.
-const barColor = (lane: PlanLaneKind, ref: PlanEventRef): string | undefined =>
-	lane === 'boss' && ref.kind === 'ability' ? 'var(--planner-lane-abilities-bar)' : undefined;
 
 // The ref a later event in the same list has once `removed` is gone from it.
 const afterRemoval = (ref: PlanEventRef, removed: PlanEventRef): PlanEventRef =>
@@ -251,47 +236,60 @@ export const PlannerLane = ({
 		const { place, name } = enemyMoveParts(plan, move, targetNames);
 		return { label: move.name || name, detail: { text: place, first: !move.name } };
 	};
+	const addButtonProps = {
+		ref: addButton,
+		iconOnly: true,
+		'data-lane-add': '',
+		className: 'h-(--planner-lane-height) shrink-0 px-2 text-link hover:text-link-hover',
+	} as const;
 	const tip = (ref: PlanEventRef, window?: TimeWindow) => serializeTip(eventTooltip(plan, ref, baseSeconds, targetNames, window));
 
 	return (
-		<div role="group" aria-label={label} className={LANE_CLASSES} style={cssVars({ '--bar': `var(--planner-lane-${lane}-bar)` })}>
-			<div className={target ? TARGET_LABEL_CLASSES : LANE_LABEL_CLASSES}>
-				{target ? (
-					<Button
-						variant="outline-secondary"
-						size="xs"
-						aria-pressed={target.selected}
-						data-selected={target.selected ? '' : undefined}
-						className="w-full justify-between rounded-none border-0 border-b border-gray-700 data-selected:border-white data-selected:bg-(--bar) data-selected:text-white"
-						onClick={target.onSelect}
-						onKeyDown={event => {
-							if (event.key !== 'Enter') return;
-							event.preventDefault();
-							target.onSelect();
-							target.onActivate();
-						}}>
-						<span className="min-w-0 truncate">{label}</span>
-						<Icon name="gear" />
-					</Button>
-				) : (
-					<span className="text-sm font-bold text-white">{label}</span>
-				)}
-				<div data-lane-add="" className={target ? 'flex flex-wrap gap-1 px-2' : 'flex flex-wrap gap-1'}>
-					{kinds.map((kind, index) => {
-						const eventLabel = i18n.t(addLabelKey(lane, kind));
-						return (
-							<Button
-								key={kind}
-								ref={index === 0 ? addButton : undefined}
-								variant="outline-secondary"
-								size="xs"
-								aria-label={plannerText('add', { event: eventLabel })}
-								onClick={() => onAdd(kind, target?.index)}>
-								{eventLabel}
-								<Icon name="plus" />
-							</Button>
-						);
-					})}
+		<div
+			role="group"
+			aria-label={label}
+			className="flex min-w-full border-b border-surface-border last:border-b-0"
+			style={cssVars({ '--bar': `var(--planner-lane-${lane}-bar)` })}>
+			<div className="sticky left-0 z-3 box-border flex w-(--label-w) shrink-0 grow-0 basis-(--label-w) border-r border-surface-border bg-background">
+				<div
+					data-selected={target?.selected ? '' : undefined}
+					className="flex min-w-0 flex-1 items-start border-l-4 border-(--bar) data-selected:bg-(--bar)/20">
+					{target ? (
+						<Button
+							variant="unstyled"
+							aria-pressed={target.selected}
+							className={`${LABEL_CLASSES} cursor-pointer justify-between gap-1 outline-none focus-visible:focus-ring-inset`}
+							onClick={target.onSelect}
+							onKeyDown={event => {
+								if (event.key !== 'Enter') return;
+								event.preventDefault();
+								target.onSelect();
+								target.onActivate();
+							}}>
+							<span className="min-w-0 truncate">{label}</span>
+							<Icon name="gear" className="text-link" />
+						</Button>
+					) : (
+						<span className={LABEL_CLASSES}>{label}</span>
+					)}
+					{kinds.length === 1 ? (
+						<Button
+							{...addButtonProps}
+							aria-label={plannerText('add', { event: i18n.t(addLabelKey(lane, kinds[0])) })}
+							onClick={() => onAdd(kinds[0], target?.index)}>
+							<Icon name="plus" />
+						</Button>
+					) : (
+						<Menu
+							surface="menu"
+							align="start"
+							trigger={<Icon name="plus" />}
+							triggerRender={<Button {...addButtonProps} aria-label={plannerText('add_to', { row: label })} />}>
+							{kinds.map(kind => (
+								<PlannerAddItem key={kind} kind={kind} label={i18n.t(addLabelKey(lane, kind))} onClick={() => onAdd(kind, target?.index)} />
+							))}
+						</Menu>
+					)}
 				</div>
 			</div>
 			{/* One flat list placed on grid rows, so an edit that moves a bar to another row keeps the same element and its focus. */}
@@ -366,7 +364,6 @@ export const PlannerLane = ({
 				{domOrder.flatMap(event => {
 					const { label: name, detail } = barLabel(event.ref);
 					const lead = detail?.first ? detail.text : undefined;
-					const color = barColor(lane, event.ref);
 					const rooms = repeatLabelSeconds(event, baseSeconds);
 					return event.repeats.map((repeat, index) => {
 						const label = occurrenceName(name, index + 2);
@@ -383,8 +380,8 @@ export const PlannerLane = ({
 										fractionToSeconds(repeat.start, baseSeconds),
 										fractionToSeconds(repeat.end - repeat.start, baseSeconds),
 									),
+									...kindVars(event.ref.kind),
 									...tickVars(event.tickSeconds, event.castSeconds),
-									...(color ? cssVars({ '--bar': color }) : undefined),
 								}}>
 								<span className={`w-timeline-segment shrink-0 ${LABEL_ROW_CLASSES}`} style={cssVars({ '--dur': String(rooms[index]) })}>
 									{lead && <span className="shrink-0 pl-1">{lead}</span>}
@@ -426,6 +423,7 @@ export const PlannerLane = ({
 								if (element) bars.current.set(key, element);
 								else bars.current.delete(key);
 							}}
+							kind={event.ref.kind}
 							name={eventName(plan, event.ref)}
 							{...barLabel(event.ref)}
 							flat={isHold(segments, event.ref)}
@@ -438,7 +436,6 @@ export const PlannerLane = ({
 							minSeconds={event.minSeconds}
 							tickSeconds={event.tickSeconds}
 							castSeconds={event.castSeconds}
-							color={barColor(lane, event.ref)}
 							jitter={event.jitter}
 							baseSeconds={baseSeconds}
 							snapSeconds={snapSeconds}

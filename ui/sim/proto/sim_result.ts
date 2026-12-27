@@ -345,6 +345,15 @@ export class PartyMetrics {
 	}
 }
 
+/** A target an add wave of the encounter plan spawns. */
+export interface PlanAddTarget {
+	/** The wave's place in the plan. */
+	readonly waveIndex: number;
+	readonly waveName: string;
+	/** The wave's name and the add's. */
+	readonly name: string;
+}
+
 export class UnitMetrics {
 	// If this Unit is a pet, player is the owner. If it's a target, player is null.
 	private readonly player: PlayerProto | null;
@@ -354,8 +363,8 @@ export class UnitMetrics {
 	readonly index: number;
 	readonly unitIndex: number;
 	readonly name: string;
-	// For a target an add wave of the encounter plan spawns, the wave and the add it spawns as, null otherwise.
-	readonly planAddName: string | null;
+	// Null for all but the targets an add wave of the encounter plan spawns.
+	readonly planAdd: PlanAddTarget | null;
 	readonly spec: PlayerSpec<any> | null;
 	readonly petActionId: ActionId | null;
 	readonly iconUrl: string;
@@ -447,7 +456,7 @@ export class UnitMetrics {
 		pets: Array<UnitMetrics>,
 		logs: Array<CombatLog>,
 		resultData: SimResultData,
-		planAddName: string | null = null,
+		planAdd: PlanAddTarget | null = null,
 	) {
 		this.player = player;
 		this.target = target;
@@ -456,7 +465,7 @@ export class UnitMetrics {
 		this.index = index;
 		this.unitIndex = metrics.unitIndex;
 		this.name = metrics.name;
-		this.planAddName = planAddName;
+		this.planAdd = planAdd;
 		this.spec = this.player ? getPlayerSpecFromPlayer(this.player) : null;
 		this.petActionId = petActionId;
 		this.iconUrl = this.isPlayer ? (this.spec?.getIcon('medium') ?? '') : this.isTarget ? defaultTargetIcon() : '';
@@ -481,7 +490,7 @@ export class UnitMetrics {
 		if (this.target == null) {
 			return `${this.name} (#${this.index + 1})`;
 		} else {
-			return `${this.name} (${this.planAddName ?? this.target.name})`;
+			return `${this.name} (${this.planAdd?.name ?? this.target.name})`;
 		}
 	}
 
@@ -652,7 +661,7 @@ export class UnitMetrics {
 		metrics: UnitMetricsProto,
 		index: number,
 		logIndex: UnitLogIndex,
-		planAddName: string | null = null,
+		planAdd: PlanAddTarget | null = null,
 	): Promise<UnitMetrics> {
 		const targetLogs = logIndex.target(index);
 
@@ -662,7 +671,7 @@ export class UnitMetrics {
 		const actions = await actionsPromise;
 		const auras = await aurasPromise;
 
-		const targetMetrics = new UnitMetrics(null, target, null, metrics, index, actions, auras, [], [], targetLogs, resultData, planAddName);
+		const targetMetrics = new UnitMetrics(null, target, null, metrics, index, actions, auras, [], [], targetLogs, resultData, planAdd);
 		actions.forEach(action => (action.unit = targetMetrics));
 		auras.forEach(aura => (aura.unit = targetMetrics));
 		return targetMetrics;
@@ -671,7 +680,7 @@ export class UnitMetrics {
 
 // The add's template and its name as the encounter planner shows them: the wave's name, else "Wave N", then the
 // add's, else "Add N".
-const planAddTarget = (plan: EncounterPlan | undefined, add: PlanAdd): { template: TargetProto; name: string } => {
+const planAddTarget = (plan: EncounterPlan | undefined, add: PlanAdd): PlanAddTarget & { template: TargetProto } => {
 	const wave = plan?.addWaves[add.waveIndex];
 	const template = wave?.adds[add.addIndex] ?? TargetProto.create();
 	const waveName =
@@ -681,7 +690,7 @@ const planAddTarget = (plan: EncounterPlan | undefined, add: PlanAdd): { templat
 			number: add.waveIndex + 1,
 		});
 	const addName = template.name || i18n.t('settings_tab.encounter.planner.adds.add_title', { number: add.addIndex + 1 });
-	return { template, name: `${waveName} · ${addName}` };
+	return { template, waveIndex: add.waveIndex, waveName, name: `${waveName} · ${addName}` };
 };
 
 // The spells a plan's boss abilities report as (planSpellHitSpellID and planStrikeSpellID in sim/core/plan_boss_abilities.go).
@@ -747,11 +756,11 @@ export class EncounterMetrics {
 			metrics.targets.map((targetMetrics, i) => {
 				if (i < encounter.targets.length) return UnitMetrics.makeNewTarget(resultData, encounter.targets[i], targetMetrics, i, logIndex);
 				if (!targetMetrics.planAdd) return null;
-				const { template, name } = planAddTarget(encounter.plan, targetMetrics.planAdd);
-				const seen = (namesSeen.get(name) ?? 0) + 1;
-				namesSeen.set(name, seen);
-				const uniqueName = seen > 1 ? i18n.t('settings_tab.encounter.planner.occurrence_name', { name, number: seen }) : name;
-				return UnitMetrics.makeNewTarget(resultData, template, targetMetrics, i, logIndex, uniqueName);
+				const { template, ...add } = planAddTarget(encounter.plan, targetMetrics.planAdd);
+				const seen = (namesSeen.get(add.name) ?? 0) + 1;
+				namesSeen.set(add.name, seen);
+				const name = seen > 1 ? i18n.t('settings_tab.encounter.planner.occurrence_name', { name: add.name, number: seen }) : add.name;
+				return UnitMetrics.makeNewTarget(resultData, template, targetMetrics, i, logIndex, { ...add, name });
 			}),
 		);
 

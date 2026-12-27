@@ -30,8 +30,9 @@ export const movementOf = ({ result, filter }: SimResultData): ResultMovement | 
 			const config = result.request.encounter?.targets[target.index];
 			return {
 				index: target.index,
-				name: target.planAddName ?? target.targetName ?? target.name,
-				upAtStart: target.planAddName === null && !config?.disabledAtStart,
+				name: target.planAdd?.name ?? target.targetName ?? target.name,
+				wave: target.planAdd ? { index: target.planAdd.waveIndex, name: target.planAdd.waveName } : undefined,
+				upAtStart: !target.planAdd && !config?.disabledAtStart,
 				logs: target.logs,
 			};
 		}),
