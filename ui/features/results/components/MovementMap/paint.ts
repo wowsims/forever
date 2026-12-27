@@ -69,7 +69,7 @@ export interface FieldScene {
 	target: TargetLane | undefined;
 	/** The wave whose adds get an outline. */
 	selectedWave?: number;
-	/** The names of the other targets, each under its spot. */
+	/** The names of the other targets, each under its spot. One the map has no room for is left out. */
 	names: ReadonlyArray<{ readonly label: string; readonly spot: FieldSpot }>;
 	/** The label beside each track's circle, in the same order. */
 	unitLabels: ReadonlyArray<string>;
@@ -107,6 +107,7 @@ export function paintField(ctx: CanvasRenderingContext2D, width: number, height:
 	const rings = breakpoints(scene.run).map((yards, index): [number, string] => [yards * scale, labels[index]]);
 
 	ctx.font = palette.font;
+	const placed: Array<PlacedLabel> = [];
 
 	// From the boss's first place, so the grid stays put whomever the player attacks.
 	const [gridX, gridY] = onCanvas({ x: 0, y: 0 });
@@ -131,6 +132,7 @@ export function paintField(ctx: CanvasRenderingContext2D, width: number, height:
 		ctx.textAlign = 'right';
 		ctx.textBaseline = 'bottom';
 		ctx.fillText(scene.gridLabel, width - em / 2, height - em / 2);
+		placed.push({ right: width - em / 2, top: height - 1.5 * em, width: ctx.measureText(scene.gridLabel).width });
 	}
 	ctx.lineWidth = em / 10;
 
@@ -158,7 +160,6 @@ export function paintField(ctx: CanvasRenderingContext2D, width: number, height:
 	ctx.fillStyle = palette.muted;
 	ctx.textAlign = 'left';
 	ctx.textBaseline = 'top';
-	const placed: Array<PlacedLabel> = [];
 	for (const [ring, label] of rings) {
 		const offset = (ring + em / 4) * Math.SQRT1_2;
 		const { width } = ctx.measureText(label);
@@ -204,9 +205,13 @@ export function paintField(ctx: CanvasRenderingContext2D, width: number, height:
 	};
 	paintName(scene.targetLabel, cx, nameTop);
 	for (const { label, spot } of scene.names) {
-		const [x, y] = onCanvas(spot);
-		const { width } = ctx.measureText(label);
-		paintName(label, x, freeLabelTop({ right: x + width / 2, top: y + em, width }, em, placed));
+		const [spotX, y] = onCanvas(spot);
+		const { width: labelWidth } = ctx.measureText(label);
+		const x = Math.max(labelWidth / 2, Math.min(spotX, width - labelWidth / 2));
+		// One inside the melee ring goes under the name of the rings' target, clear of the circles in there.
+		const under = Math.hypot(spotX - cx, y - cy) < melee ? nameTop : y + em;
+		const top = freeLabelTop({ right: x + labelWidth / 2, top: under, width: labelWidth }, em, placed);
+		if (top + em <= height) paintName(label, x, top);
 	}
 
 	const petLabels: Array<PlacedLabel> = [];

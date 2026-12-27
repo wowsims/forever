@@ -120,8 +120,8 @@ export const PlannerTimeline = ({
 		const rulerTrack = rulerTrackRef.current;
 		if (!root || !scroller || !rulerTrack) return;
 
-		// The whole fight shows at the scroller's width, and keeps showing as that width or the duration changes (the
-		// dialog's own scrollbar takes some width), until the user zooms. Fit returns to it.
+		// The whole fight shows at the scroller's width, and keeps showing as that width or the duration changes (a
+		// vertical scrollbar takes some width), until the user zooms. Fit returns to it.
 		let fitting = false;
 		let fittedWidth = 0;
 		const fit = () => {
@@ -225,7 +225,7 @@ export const PlannerTimeline = ({
 					preview={preview}
 					{...marked}
 					pixelsPerSecond={pixelsPerSecond}
-					selectedWave={selected?.kind === 'wave' ? selected.index : undefined}
+					selectedWave={selected?.kind === 'wave' && preview.waveCount === plan.addWaves.length ? selected.index : undefined}
 				/>
 			)}
 			<div className="flex h-8 shrink-0 items-end border-b border-surface-border">

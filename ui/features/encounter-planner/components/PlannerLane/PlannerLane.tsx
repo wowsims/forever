@@ -258,6 +258,8 @@ export const PlannerLane = ({
 						<Button
 							variant="unstyled"
 							aria-pressed={target.selected}
+							data-tooltip-id={tooltipId}
+							data-tip={label}
 							className={`${LABEL_CLASSES} cursor-pointer justify-between gap-1 outline-none focus-visible:focus-ring-inset`}
 							onClick={target.onSelect}
 							onKeyDown={event => {

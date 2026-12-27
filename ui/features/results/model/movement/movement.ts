@@ -476,18 +476,25 @@ export interface FieldName {
 	readonly spot: FieldSpot;
 }
 
-/** The names of the targets up beside the player's own, whose name the rings carry for its whole wave. */
+/**
+ * The names of the targets up beside the player's own, whose name the rings carry for its whole wave. The waves come first,
+ * so a map with no room for every name has theirs.
+ */
 export function namesOn(run: MovementRun, field: Field, target: TargetLane | undefined): Array<FieldName> {
-	const groups = new Map<string, FieldName>();
+	const waves = new Map<number, FieldName>();
+	const others: Array<FieldName> = [];
 	for (const other of field.others) {
 		const { name, wave } = run.lanes[other.lane];
 		if (other.state !== 'up' || (wave && wave.index === target?.wave?.index)) continue;
-		const key = wave ? `wave ${wave.index}` : `lane ${other.lane}`;
-		const group = groups.get(key);
-		const lower = !group || other.y > group.spot.y;
-		groups.set(key, { name: wave?.name ?? name, count: (group?.count ?? 0) + 1, spot: lower ? { x: other.x, y: other.y } : group.spot });
+		const spot = { x: other.x, y: other.y };
+		if (!wave) {
+			others.push({ name, count: 1, spot });
+			continue;
+		}
+		const group = waves.get(wave.index);
+		waves.set(wave.index, { name: wave.name, count: (group?.count ?? 0) + 1, spot: !group || spot.y > group.spot.y ? spot : group.spot });
 	}
-	return [...groups.values()];
+	return [...waves.values(), ...others];
 }
 
 /** The edges of the field in yards, as FieldSpot counts them. */

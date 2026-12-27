@@ -486,7 +486,7 @@ describe('a fight that states its spots', () => {
 			expect(Math.hypot(one.x - other.x, one.y - other.y)).toBeGreaterThan(1);
 	});
 
-	it("names each wave once with its number of adds up, under the lowest of them, and leaves out the player's own target and its wave", async () => {
+	it("names each wave once with its number of adds up, under the lowest of them, before the other targets, and leaves out the player's own target and its wave", async () => {
 		const run = (await runOf(
 			`
 				[0.00] [p (#1)] Stands at (5.00, 0.00)
@@ -513,8 +513,8 @@ describe('a fight that states its spots', () => {
 		const field = fieldAt(run, 6, boss);
 		expect(namesOn(run, field, boss)[0].spot).toEqual(near(field.others[1].x, field.others[1].y));
 		expect(names(6, whelp)).toEqual([
-			['Boss', 1],
 			['+Guards', 1],
+			['Boss', 1],
 		]);
 		expect(names(12, whelp)).toEqual([['+Guards', 1]]);
 		expect(names(16, boss)).toEqual([

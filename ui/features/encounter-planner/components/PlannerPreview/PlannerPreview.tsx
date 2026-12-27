@@ -57,7 +57,7 @@ const Fight = ({
 				<div className="w-(--label-w) shrink-0 border-surface-border p-2 max-md:w-full max-md:border-b md:border-r">
 					<MovementControls run={run} playback={playback} stacked />
 				</div>
-				<MovementMap run={run} time={time} targetName={targetName} selectedWave={selectedWave} className="min-h-52 min-w-0 flex-1" />
+				<MovementMap run={run} time={time} targetName={targetName} selectedWave={selectedWave} className="min-h-60 min-w-0 flex-1" />
 			</div>
 			{ruler &&
 				createPortal(

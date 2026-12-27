@@ -20,7 +20,7 @@ export interface PlannerIssuesProps {
 export const PlannerIssues = ({ plan, issues, baseSeconds, onSelect }: PlannerIssuesProps) => {
 	const seconds = (fraction: number) => formatSeconds(fractionToSeconds(fraction, baseSeconds));
 	return (
-		<section aria-label={plannerText('issues.title')} className="-m-2 max-h-20 min-w-0 flex-1 overflow-y-auto p-2">
+		<section aria-label={plannerText('issues.title')} className="-m-2 max-h-20 min-w-0 flex-1 overflow-y-auto p-2 max-md:basis-full">
 			{issues.length === 0 ? (
 				<span className="text-sm text-foreground-disabled">{plannerText('issues.empty')}</span>
 			) : (

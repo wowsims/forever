@@ -9,6 +9,8 @@ import { useEffect, useState } from 'react';
 export interface PlanPreview {
 	/** Null until the first fight is through. */
 	readonly movement: ResultMovement | null;
+	/** The number of waves in the plan of that fight. A plan with another number of them counts its waves differently. */
+	readonly waveCount?: number;
 	/** Why the last fight did not run. */
 	readonly error?: string;
 }
@@ -46,7 +48,7 @@ export const usePlanPreview = (open: boolean, plan: EncounterPlan): PlanPreview 
 					encounter: { ...sim.encounter.toProto(), durationVariation: 0, plan },
 				});
 				// An aborted run leaves the last fight.
-				if (!replaced && result instanceof SimResult) setPreview({ movement: movementOf({ result, filter: {} }) });
+				if (!replaced && result instanceof SimResult) setPreview({ movement: movementOf({ result, filter: {} }), waveCount: plan.addWaves.length });
 			} catch (error) {
 				if (!replaced) setPreview(last => ({ ...last, error: (error instanceof Error ? error.message : String(error)).split('\n')[0] }));
 			}

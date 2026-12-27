@@ -108,7 +108,8 @@ export const PlannerToolbar = ({
 					})}
 				</ButtonGroup>
 			</div>
-			<Tooltip id={tooltipId} place="bottom" />
+			{/* Above, since the preview opens with its Play button right under the Preview button. */}
+			<Tooltip id={tooltipId} place="top" />
 		</div>
 	);
 };

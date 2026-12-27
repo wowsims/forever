@@ -58,8 +58,8 @@ const meta = {
 		name: <StringField id="story-planner-name" label="Name" value="" onChange={fn()} />,
 		duration: (
 			<>
-				<NumberField id="story-planner-duration" label="Duration" value={PLAN_BASE_SECONDS} onChange={fn()} />
-				<NumberField id="story-planner-duration-variation" label="Duration +/-" value={5} onChange={fn()} />
+				<NumberField id="story-planner-duration" label="Length (s)" value={PLAN_BASE_SECONDS} onChange={fn()} />
+				<NumberField id="story-planner-duration-variation" label="Length ± (s)" value={5} onChange={fn()} />
 			</>
 		),
 		preset: (
@@ -76,8 +76,8 @@ const meta = {
 		),
 		execute: (
 			<>
-				<NumberField id="story-planner-execute-20" label="Execute Duration (20%)" value={20} onChange={fn()} />
-				<NumberField id="story-planner-execute-35" label="Execute Duration (35%)" value={35} onChange={fn()} />
+				<NumberField id="story-planner-execute-20" label="Below 20% (%)" value={20} onChange={fn()} />
+				<NumberField id="story-planner-execute-35" label="Below 35% (%)" value={35} onChange={fn()} />
 			</>
 		),
 		plan: emptyPlan(),
@@ -138,7 +138,11 @@ export const TargetSelected: Story = {
 
 // One fight with the plan above the timeline, and a marker on the ruler to set its time.
 export const Preview: Story = {
-	args: { plan: dynamicAddsPlan(), preview: { movement: { run: { ...airPhase, end: PLAN_BASE_SECONDS }, targetName: 'Onyxia' } }, onPreviewChange: fn() },
+	args: {
+		plan: dynamicAddsPlan(),
+		preview: { movement: { run: { ...airPhase, end: PLAN_BASE_SECONDS }, targetName: 'Onyxia' }, waveCount: 1 },
+		onPreviewChange: fn(),
+	},
 };
 
 // Opened on an entry of My encounters: Save as copy and Delete join Save, and Delete asks first.

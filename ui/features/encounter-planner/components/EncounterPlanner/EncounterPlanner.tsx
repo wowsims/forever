@@ -110,12 +110,12 @@ export const EncounterPlannerView = ({
 			scrollContents
 			title={plannerText('title')}
 			headerChildren={
-				<div className="mx-4 flex min-w-0 flex-1 flex-wrap gap-2">
-					<div className="flex min-w-0 gap-2 *:w-60">
+				<div className="mx-4 flex min-w-0 flex-1 flex-wrap gap-2 max-md:mx-2 max-md:w-full max-md:flex-initial">
+					<div className="flex min-w-0 gap-2 *:w-60 max-md:w-full max-md:flex-col max-md:*:w-full">
 						{preset}
 						{name}
 					</div>
-					<div className="grid min-w-0 grid-cols-2 gap-2 md:flex md:*:w-32">
+					<div className="grid min-w-0 grid-cols-2 gap-2 max-md:w-full md:flex md:*:w-32">
 						{duration}
 						{execute}
 					</div>
@@ -156,8 +156,11 @@ export const EncounterPlannerView = ({
 				</div>
 			}>
 			{/* With the preview both halves fill the dialog. Without it each is as tall as what it holds. */}
-			<div className="flex flex-1 gap-2 max-md:flex-col md:min-h-128">
-				<div ref={findInitialFocus} data-fit={fit} className="flex min-w-0 flex-1 flex-col data-fit:self-start max-md:w-full md:max-h-full">
+			<div className="flex flex-1 gap-2 max-md:flex-col md:min-h-140">
+				<div
+					ref={findInitialFocus}
+					data-fit={fit}
+					className="flex min-w-0 flex-1 flex-col data-fit:self-start max-md:w-full max-md:flex-none md:max-h-full">
 					<PlannerTimeline
 						plan={plan}
 						baseSeconds={baseSeconds}
