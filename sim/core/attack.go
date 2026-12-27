@@ -877,10 +877,16 @@ func (aa *AutoAttacks) StartMeleeAttack(sim *Simulation) {
 	}
 }
 
+// Whether the unit's auto attacks stay as they are, in range or not: a pet that is not out, or a unit on a target that is
+// down. The summon and the target's return start them.
+func (aa *AutoAttacks) waitsForTarget() bool {
+	unit := aa.mh.unit
+	return unit != nil && (!unit.IsEnabled() || unit.CurrentTarget != nil && !unit.CurrentTarget.IsEnabled())
+}
+
 // Starts or stops the melee and ranged auto attacks as the unit or its target has come into or gone out of range.
 func (aa *AutoAttacks) updateRange(sim *Simulation) {
-	// Nothing for a pet that is not out or on a target that is down: the summon and the target's return start the attacks.
-	if unit := aa.mh.unit; unit != nil && (!unit.IsEnabled() || unit.CurrentTarget != nil && !unit.CurrentTarget.IsEnabled()) {
+	if aa.waitsForTarget() {
 		return
 	}
 	if inRange := aa.mh.IsInRange(); aa.mh.enabled != inRange {
@@ -898,7 +904,7 @@ func (aa *AutoAttacks) updateRange(sim *Simulation) {
 
 // If the target has come into or gone out of the ranged auto attack's range, the attack starts or stops.
 func (aa *AutoAttacks) UpdateRangedRange(sim *Simulation) {
-	if !aa.AutoSwingRanged {
+	if !aa.AutoSwingRanged || aa.waitsForTarget() {
 		return
 	}
 	inRange := aa.ranged.IsInRange()
@@ -930,6 +936,12 @@ func (aa *AutoAttacks) EnableMeleeSwing(sim *Simulation) {
 	}
 
 	if aa.mh.unit.CurrentTarget == nil && !sim.Encounter.plan.swingsUntanked(aa.mh.unit) {
+		return
+	}
+
+	// On a target that is down it waits for the target's return, as Cat Form's Feral Charge that lands just after.
+	if unit := aa.mh.unit; unit.CurrentTarget != nil && !unit.CurrentTarget.IsEnabled() {
+		sim.Encounter.strandedSwings = append(sim.Encounter.strandedSwings, strandedSwing{unit: unit, melee: true})
 		return
 	}
 

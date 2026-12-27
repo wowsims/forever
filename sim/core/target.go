@@ -455,6 +455,11 @@ func (unit *Unit) SetCurrentTarget(sim *Simulation, target *Unit) {
 	if aa.mh.IsInRange() != melee || aa.ranged.IsInRange() != ranged {
 		aa.updateRange(sim)
 	}
+	if target != nil && !target.IsEnabled() {
+		sim.Encounter.strand(sim, unit, melee, ranged)
+	} else if len(sim.Encounter.strandedSwings) > 0 {
+		sim.Encounter.takeUpSwings(sim, unit)
+	}
 	sim.scheduleRangeEdge()
 	unit.startChase(sim)
 }
@@ -480,16 +485,43 @@ func (encounter *Encounter) moveRaidOffTarget(sim *Simulation, target *Target) {
 			wakeRotation(sim, unit)
 			continue
 		}
-		aa := &unit.AutoAttacks
-		swing := strandedSwing{
-			unit:   unit,
-			melee:  aa.mh.enabled || aa.oh.enabled || aa.AutoSwingMelee && !aa.mh.IsInRange(),
-			ranged: aa.ranged.enabled || aa.AutoSwingRanged && !aa.ranged.IsInRange(),
+		encounter.strand(sim, unit, unit.AutoAttacks.mh.IsInRange(), unit.AutoAttacks.ranged.IsInRange())
+	}
+}
+
+// Stops the auto attacks of a unit on a target that is down, until a target comes or the unit turns to one that is up.
+// One out of the last target's range only waited for it, and one stopped in range stays stopped.
+func (encounter *Encounter) strand(sim *Simulation, unit *Unit, inMelee, inShot bool) {
+	aa := &unit.AutoAttacks
+	swing := strandedSwing{
+		unit:   unit,
+		melee:  aa.mh.enabled || aa.oh.enabled || aa.AutoSwingMelee && !inMelee,
+		ranged: aa.ranged.enabled || aa.AutoSwingRanged && !inShot,
+	}
+	if swing.melee || swing.ranged {
+		encounter.strandedSwings = append(encounter.strandedSwings, swing)
+		aa.CancelAutoSwing(sim)
+	}
+}
+
+// Starts the auto attacks again that strand stopped, now that the unit is on a target that is up.
+func (encounter *Encounter) takeUpSwings(sim *Simulation, unit *Unit) {
+	encounter.strandedSwings = slices.DeleteFunc(encounter.strandedSwings, func(swing strandedSwing) bool {
+		if swing.unit == unit {
+			swing.takeUp(sim)
 		}
-		if swing.melee || swing.ranged {
-			encounter.strandedSwings = append(encounter.strandedSwings, swing)
-			aa.CancelAutoSwing(sim)
-		}
+		return swing.unit == unit
+	})
+}
+
+// Starts what reaches the target. The step that brings one into range starts the rest (updateRange).
+func (swing strandedSwing) takeUp(sim *Simulation) {
+	aa := &swing.unit.AutoAttacks
+	if swing.melee && aa.mh.IsInRange() {
+		aa.EnableMeleeSwing(sim)
+	}
+	if swing.ranged && aa.ranged.IsInRange() {
+		aa.EnableRangedSwing(sim)
 	}
 }
 
@@ -534,6 +566,7 @@ func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
 			next = &home.Unit
 		}
 		unit.SetCurrentTarget(sim, next)
+		unit.sentOff = true
 		if !slices.ContainsFunc(swings, func(swing strandedSwing) bool { return swing.unit == unit }) {
 			wakeRotation(sim, unit)
 		}
@@ -542,14 +575,7 @@ func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
 		if !swing.unit.IsEnabled() {
 			continue
 		}
-		// The step that brings a target into range starts the attack (updateRange).
-		aa := &swing.unit.AutoAttacks
-		if swing.melee && aa.mh.IsInRange() {
-			aa.EnableMeleeSwing(sim)
-		}
-		if swing.ranged && aa.ranged.IsInRange() {
-			aa.EnableRangedSwing(sim)
-		}
+		swing.takeUp(sim)
 		wakeRotation(sim, swing.unit)
 	}
 	encounter.strandedScratch = swings[:0]

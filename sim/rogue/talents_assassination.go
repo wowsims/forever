@@ -200,7 +200,8 @@ func (rogue *Rogue) registerMutilate() {
 	rogue.MutilateOH = rogue.newMutilateHitSpell(false, &poisoned)
 
 	// Proc rolls in EV-0155.
-	config := spelldata.SpellConfig(&rogue.Unit, mutilateCastRank, spelldata.Melee(core.ProcMaskEmpty))
+	// Its first effect is the combo points on the rogue, so the row reads as helpful.
+	config := spelldata.SpellConfig(&rogue.Unit, mutilateCastRank, spelldata.Melee(core.ProcMaskEmpty), spelldata.RemoveFlags(core.SpellFlagHelpful))
 	pointGen := mutilateCastRank.EnergizeEffect().Average()
 	config.ExtraCastCondition = func(sim *core.Simulation, target *core.Unit) bool {
 		return rogue.HasDagger(core.MainHand) && rogue.HasDagger(core.OffHand)
