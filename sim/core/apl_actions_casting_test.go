@@ -284,7 +284,8 @@ func TestManualCastsCountTheMovesTheRotationStarts(t *testing.T) {
 	}
 }
 
-// A cast line aimed at a friend keeps him for a heal or a buff. An attack there goes at the current target, with a warning.
+// A cast line aimed at a friend keeps him for a heal or a buff, the spells the editor offers for a friend. An attack there goes
+// at the current target, with a warning.
 func TestOnlyHealsAndBuffsAreCastOnAFriend(t *testing.T) {
 	const spellID = 910110
 	self := &proto.UnitReference{Type: proto.UnitReference_Self}
@@ -312,12 +313,13 @@ func TestOnlyHealsAndBuffsAreCastOnAFriend(t *testing.T) {
 				fw := sim.Raid.Parties[0].Players[0].(*FakeRageWarrior)
 				sim.Environment.State = Constructed
 				var hit *Unit
-				fw.RegisterSpell(SpellConfig{
+				spell := fw.RegisterSpell(SpellConfig{
 					ActionID:     ActionID{SpellID: spellID},
 					Flags:        tc.flags | SpellFlagAPL | SpellFlagChanneled,
 					ProcMask:     tc.procMask,
 					ApplyEffects: func(_ *Simulation, target *Unit, _ *Spell) { hit = target },
-				}).finalize()
+				})
+				spell.finalize()
 				sim.Environment.State = Finalized
 				rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: aplItems(action)})
 
@@ -327,6 +329,9 @@ func TestOnlyHealsAndBuffsAreCastOnAFriend(t *testing.T) {
 				}
 				if warned := len(rot.priorityListValidations[0]) > 0; warned == tc.onFriend {
 					t.Errorf("warned = %v: %v", warned, rot.priorityListValidations[0])
+				}
+				if offered := fw.GetMetadata().Spells[slices.Index(fw.Spellbook, spell)].IsFriendly; offered != tc.onFriend {
+					t.Errorf("offered for a friend = %v, want %v", offered, tc.onFriend)
 				}
 			})
 		}

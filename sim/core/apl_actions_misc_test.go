@@ -70,8 +70,7 @@ func TestSequenceStepChangeTargetToCurrentTargetPasses(t *testing.T) {
 	}
 }
 
-// Change Target with no unit set means the current target, as its row in the editor reads, and one to a friend is dropped with a
-// warning: the current target takes the auto attacks and every attack that names no target.
+// Change Target with no unit set means the current target, and one to a friend is dropped with a warning.
 func TestChangeTargetTakesAnEnemy(t *testing.T) {
 	for _, tc := range []struct {
 		name string

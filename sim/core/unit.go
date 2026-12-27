@@ -1174,7 +1174,7 @@ func (unit *Unit) metadata(casters ...*Unit) *proto.UnitMetadata {
 			PrepullOnly:        spell.Flags.Matches(SpellFlagPrepullOnly),
 			EncounterOnly:      spell.Flags.Matches(SpellFlagEncounterOnly),
 			HasCastTime:        spell.DefaultCast.CastTime > 0,
-			IsFriendly:         spell.Flags.Matches(SpellFlagHelpful),
+			IsFriendly:         spell.isHealOrBuff(),
 			IsPotion:           spell.Flags.Matches(SpellFlagPotion),
 			IsConjured:         spell.Flags.Matches(SpellFlagConjured),
 			HasExpectedTick:    spell.expectedTickDamageInternal != nil,

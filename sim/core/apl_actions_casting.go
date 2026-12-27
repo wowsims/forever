@@ -16,10 +16,10 @@ type APLActionCastSpell struct {
 
 // The unit a cast line aims its spell at, the current target when it names none. Only a spell marked as a heal or buff goes at
 // a friend: any other one aimed there goes at the current target.
-func (rot *APLRotation) castTarget(spell *Spell, ref *proto.UnitReference) UnitReference {
+func (rot *APLRotation) CastTarget(spell *Spell, ref *proto.UnitReference) UnitReference {
 	target := rot.GetTargetUnit(ref)
 	if unit := target.Get(); unit != nil && !rot.unit.IsOpponent(unit) && !spell.isHealOrBuff() {
-		rot.ValidationMessage(proto.LogLevel_Warning, "%s is not cast on a friend: the line uses the current target, not %s.", spell.ActionID, unit.Label)
+		rot.ValidationMessage(proto.LogLevel_Warning, "%s takes no friend as its target: the line uses the current target, not %s.", spell.ActionID, unit.Label)
 		return rot.GetTargetUnit(nil)
 	}
 	return target
@@ -30,7 +30,7 @@ func (rot *APLRotation) newActionCastSpell(config *proto.APLActionCastSpell) APL
 	if spell == nil {
 		return nil
 	}
-	target := rot.castTarget(spell, config.Target)
+	target := rot.CastTarget(spell, config.Target)
 	if target.Get() == nil {
 		return nil
 	}
@@ -159,7 +159,7 @@ func (rot *APLRotation) newActionCastFriendlySpell(config *proto.APLActionCastFr
 	if spell == nil {
 		return nil
 	}
-	target := rot.castTarget(spell, config.Target)
+	target := rot.CastTarget(spell, config.Target)
 	if target.Get() == nil {
 		return nil
 	}
@@ -203,7 +203,7 @@ func (rot *APLRotation) newActionChannelSpell(config *proto.APLActionChannelSpel
 		return nil
 	}
 
-	target := rot.castTarget(spell, config.Target)
+	target := rot.CastTarget(spell, config.Target)
 	if target.Get() == nil {
 		return nil
 	}

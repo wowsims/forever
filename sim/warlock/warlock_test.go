@@ -607,6 +607,24 @@ func TestBaneAndAssignedCurseOnAllTargets(t *testing.T) {
 	}
 }
 
+// Cast Assigned Curse aimed at the warlock curses the current target. With no curse assigned the line is never ready.
+func TestAssignedCurseAimedAtTheWarlockCursesTheTarget(t *testing.T) {
+	line := &proto.APLAction{Action: &proto.APLAction_CastWarlockAssignedCurse{CastWarlockAssignedCurse: &proto.APLActionCastWarlockAssignedCurse{
+		Target: &proto.UnitReference{Type: proto.UnitReference_Self},
+	}}}
+	sim, warlock := newWarlockSim("", &proto.WarlockOptions{CurseOptions: proto.WarlockOptions_Elements}, core.MakeSingleTargetEncounter(0))
+	warlock.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100})
+	warlock.NewAPLAction(warlock.Rotation, line).Execute(sim)
+	if !warlock.CurseOfElementsAuras.Get(warlock.CurrentTarget).IsActive() {
+		t.Errorf("Curse of the Elements is not up on the target")
+	}
+
+	sim, warlock = newWarlockSim("", &proto.WarlockOptions{CurseOptions: proto.WarlockOptions_NoCurse}, core.MakeSingleTargetEncounter(0))
+	if warlock.NewAPLAction(warlock.Rotation, line).IsReady(sim) {
+		t.Errorf("Cast Assigned Curse is ready with no curse assigned")
+	}
+}
+
 // A lower rank of Bane of Agony landing under a higher one leaves the higher rank up and its own dot off. A higher
 // rank landing over a lower one replaces it.
 func TestBaneOfAgonyLowerRankLeavesTheHigherUp(t *testing.T) {
