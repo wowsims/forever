@@ -145,16 +145,17 @@ func (value *APLValueTimeUntilNextMove) String() string {
 
 type APLValueNextMoveDuration struct {
 	DefaultAPLValueImpl
+	unit *Unit
 }
 
 func (rot *APLRotation) newValueNextMoveDuration(_ *proto.APLValueNextMoveDuration, _ *proto.UUID) APLValue {
-	return &APLValueNextMoveDuration{}
+	return &APLValueNextMoveDuration{unit: rot.unit}
 }
 func (value *APLValueNextMoveDuration) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeDuration
 }
 func (value *APLValueNextMoveDuration) GetDuration(sim *Simulation) time.Duration {
-	return sim.Encounter.NextMoveDuration(sim)
+	return sim.Encounter.NextMoveDuration(value.unit)
 }
 func (value *APLValueNextMoveDuration) String() string {
 	return "Next Move Duration"

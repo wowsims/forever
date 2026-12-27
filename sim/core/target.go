@@ -395,10 +395,12 @@ func (target *Target) Enable(sim *Simulation) {
 	}
 }
 
-// Turns the target's tank to it. A tank leaves its target only for what it can hit.
+// Turns the target's tank to it. A tank leaves its target only for what it can hit, or once he is back from a planned move.
 func (target *Target) turnTank(sim *Simulation) {
 	if tank := target.defaultTarget; !sim.Encounter.spread || tank.inReach(&target.Unit) {
 		tank.SetCurrentTarget(sim, &target.Unit)
+	} else {
+		tank.missedAdd = &target.Unit
 	}
 }
 

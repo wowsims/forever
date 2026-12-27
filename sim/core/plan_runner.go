@@ -687,12 +687,12 @@ func (encounter *Encounter) NextMoveAt(_ *Simulation) time.Duration {
 	return encounter.plan.nextMoveAt
 }
 
-// How long the plan's next move not yet started takes at the first player's run speed now, out and back, or 0.
-func (encounter *Encounter) NextMoveDuration(sim *Simulation) time.Duration {
+// How long the plan's next move not yet started takes the player at his run speed now, out and back, or 0.
+func (encounter *Encounter) NextMoveDuration(player *Unit) time.Duration {
 	if encounter.plan == nil || encounter.plan.nextMove == nil {
 		return 0
 	}
-	return encounter.plan.nextMove.duration(sim.Raid.AllPlayerUnits[0])
+	return encounter.plan.nextMove.duration(player)
 }
 
 // Whether a damage amp window of the type is running.

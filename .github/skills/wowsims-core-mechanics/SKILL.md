@@ -336,7 +336,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
 - **A planned move runs the player straight away from his target, keeps him there and runs him back**
   (`sim/core/plan_moves.go`). Until he sets off back (`heldOut`) nothing brings him in: no Move of his rotation, no run
   after his target, and no cast with `SpellFlagMovesToTarget`. A melee player whose target is out of his reach from where
-  he stood runs to the target instead. An enemy he tanks comes along, so a tank's move is a walk in place.
+  he stood runs to the target instead. An enemy he tanks comes along, so a tank's move is a walk in place,
+  which waits while he walks along with that enemy.
 - **Every unit stands on a `Spot`, and only `sim/core/movement.go` writes it.** The boss, the encounter's first target,
   starts at (0, 0), and a player on the X axis at the distance setting. Read yards through `unit.DistanceTo(target)`. Walk a
   unit with `MoveTo` or `MoveToOver`. Put it somewhere at once with `StandAt` or `StandBeside`, which start and stop

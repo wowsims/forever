@@ -83,9 +83,10 @@ type Unit struct {
 	standsNowhere           bool    // A target dummy, which its enemy reaches from anywhere.
 	tickingAround           *Spot   // While an effect the unit keeps on itself ticks: where the target of the cast that put it there stood.
 	Moving                  bool
-	chasing                 bool // Whether the unit runs after its target until it is in melee range.
-	sentOff                 bool // Whether the unit is on its target because the one before went away, not by its rotation's choice.
-	heldOut                 bool // Whether a move of the encounter's plan keeps the unit away from its target.
+	chasing                 bool  // Whether the unit runs after its target until it is in melee range.
+	sentOff                 bool  // Whether the unit is on its target because the one before went away, not by its rotation's choice.
+	heldOut                 bool  // Whether a move of the encounter's plan keeps the unit away from its target.
+	missedAdd               *Unit // The last target that came for the unit, its tank, while out of the unit's reach.
 	movementCallbacks       []MovementCallback
 	moveAura                *Aura
 	moveSpell               *Spell
@@ -1038,7 +1039,7 @@ func (unit *Unit) reset(sim *Simulation, _ Agent) {
 	unit.QueuedSpell = nil
 	unit.endRotationCast()
 	unit.standAtStart()
-	unit.chasing, unit.sentOff, unit.heldOut = false, false, false
+	unit.chasing, unit.sentOff, unit.heldOut, unit.missedAdd = false, false, false, nil
 	if unit.reactionTimeMax > unit.reactionTimeMin {
 		unit.ReactionTime = (unit.reactionTimeMin + unit.reactionTimeMax) / 2
 		unit.reactionDrawnAt = NeverExpires

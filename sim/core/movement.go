@@ -101,7 +101,7 @@ type MovementAction struct {
 	meleeEdge  *PendingAction         // wakes the unit where the walk crosses melee range
 	keepsSpeed bool                   // a timed walk, which a movement speed change leaves alone
 	move       *APLActionMove         // the rotation's Move that re-checks it, nil for any other walk
-	then       func(*Simulation) bool // runs at the walk's end, nil for nothing; true once it has the unit walk on
+	then       func(*Simulation) bool // a planned move's next step at the walk's end, nil for any other walk; true once it has the unit walk on
 }
 
 func (action *MovementAction) GetCurrentPosition(sim *Simulation) Spot {

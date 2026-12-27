@@ -2,7 +2,9 @@ package core
 
 import (
 	"fmt"
+	"maps"
 	"math"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -22,7 +24,7 @@ func TestPlanMoveRunsThePlayerOutAndBack(t *testing.T) {
 	request.Raid.Parties[0].Players[0].DistanceFromTarget = start
 	sim, fw := setupPlanSim(request, nil)
 
-	if at, duration := sim.Encounter.NextMoveAt(sim), sim.Encounter.NextMoveDuration(sim); at != planAt(0.1) || duration != 7*time.Second {
+	if at, duration := sim.Encounter.NextMoveAt(sim), sim.Encounter.NextMoveDuration(&fw.Unit); at != planAt(0.1) || duration != 7*time.Second {
 		t.Errorf("next move before the pull: at %s for %s, want %s for 7s, 2s out, 3s there and 2s back", at, duration, planAt(0.1))
 	}
 	for _, look := range []struct {
@@ -43,7 +45,7 @@ func TestPlanMoveRunsThePlayerOutAndBack(t *testing.T) {
 			t.Errorf("%s after the move's start: %v yd from the boss, moving %t, want %v and %t", look.after, got, fw.Moving, look.yards, look.moving)
 		}
 	}
-	if at, duration := sim.Encounter.NextMoveAt(sim), sim.Encounter.NextMoveDuration(sim); at != NeverExpires || duration != 0 {
+	if at, duration := sim.Encounter.NextMoveAt(sim), sim.Encounter.NextMoveDuration(&fw.Unit); at != NeverExpires || duration != 0 {
 		t.Errorf("next move after the only one: at %s for %s, want never and 0", at, duration)
 	}
 }
@@ -128,16 +130,17 @@ func TestPlanMoveAtThePullBringsAMeleePlayerToADownedBoss(t *testing.T) {
 	}
 }
 
-// A Move Duration of the rotation takes the place of a walk that ends at that instant, so while a move has the player out none
-// is ready, or the run back would never come.
+// A Move Duration of the rotation takes the place of a walk that ends at that instant, so none is ready until the player is
+// back from a move, the instants at which his runs end included. The next step of the move would never come otherwise.
 func TestPlanMoveHoldsBackTheRotationsMoveDuration(t *testing.T) {
 	sim, fw := setupPlanSim(planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{At: 0.1}, Yards: 7, Seconds: 2}), nil)
 	walk := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL}).newActionMoveDuration(&proto.APLActionMoveDuration{Duration: constValue("1s")})
 	for _, look := range []struct {
 		after time.Duration
 		ready bool
-	}{{-time.Second, true}, {500 * time.Millisecond, false}, {time.Second, false}, {2 * time.Second, false}, {5 * time.Second, true}} {
-		runLifecycleUntil(sim, planAt(0.1)+look.after)
+	}{{-time.Second, true}, {500 * time.Millisecond, false}, {time.Second, false}, {2 * time.Second, false}, {4 * time.Second, false}, {5 * time.Second, true}} {
+		runLifecycleUntil(sim, planAt(0.1)+look.after-time.Millisecond)
+		sim.advance(planAt(0.1) + look.after) // What ends at this instant has not run yet.
 		if got := walk.IsReady(sim); got != look.ready {
 			t.Errorf("%s after the move's start: a Move Duration is ready %t, want %t", look.after, got, look.ready)
 		}
@@ -162,19 +165,74 @@ func TestPlanMovesDoNotWaitForTheBossesWalk(t *testing.T) {
 	}
 }
 
-// An add comes to its tank while a move has him out. He turns to it as he runs back.
-func TestPlanMoveBringsATankBackToAnAddThatCameToHim(t *testing.T) {
-	request := walkInRequest(5)
-	request.Raid.Parties[0].Players[0].DistanceFromTarget = 4.5
-	request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: 0}}
-	request.Encounter.Targets[0].TankIndex = -1
-	request.Encounter.Plan.AddWaves[0].Adds[0].TankIndex = 0
-	request.Encounter.Plan.Moves = []*proto.PlanMove{{At: &proto.PlanTime{At: 0.13}, Yards: 14, Seconds: 3}}
-	sim, fw := setupPlanSim(request, nil)
-	add := sim.Encounter.AllTargets[1]
-	runLifecycleUntil(sim, planAt(0.25))
-	if fw.CurrentTarget != &add.Unit || mhSwingsOn(fw, add) == 0 {
-		t.Errorf("back from the move he is on %s with %d swings at his add, want him on it and some", unitLabel(fw.CurrentTarget), mhSwingsOn(fw, add))
+// A tank back from a move turns to an add that came to him meanwhile, as he would have without the move, if it is in his reach.
+// One that was there before the move does not take him off the target he had turned to.
+func TestPlanMoveTurnsATankToHisAddOnceItIsThere(t *testing.T) {
+	const boss, add = 0, 1
+	for _, tc := range []struct {
+		name            string
+		wave            *proto.AddWave
+		tanksBoss, swap bool
+		turnsToBoss     float64         // When he turns to the boss by his own choice, in seconds, 0 for never.
+		on              map[float64]int // Whom he is on at each time, in seconds. A move has him out from 13 to 20 s and one from 33 to 40 s.
+	}{
+		{"came while he was out", &proto.AddWave{Spawn: &proto.PlanTime{At: 0.1}, WalkInYards: 40}, false, false, 0, map[float64]int{14: boss, 25: add}},
+		{"came during the first move", &proto.AddWave{Spawn: &proto.PlanTime{At: 0.1}, WalkInYards: 40}, false, false, 26, map[float64]int{25: add, 45: boss}},
+		{"came and died while he was out", &proto.AddWave{Spawn: &proto.PlanTime{At: 0.14}, Lifetime: 0.03, WalkInYards: 1}, false, false, 0, map[float64]int{25: boss}},
+		{"came to the tank of the boss", &proto.AddWave{Spawn: &proto.PlanTime{At: 0.145}, WalkInYards: 1}, true, false, 0, map[float64]int{14: boss, 25: add}},
+		{"was there before the move", &proto.AddWave{Spawn: &proto.PlanTime{At: 0.1}, WalkInYards: 1}, false, false, 12, map[float64]int{11: add, 25: boss}},
+		{"still walking in", &proto.AddWave{Spawn: &proto.PlanTime{At: 0.1}, WalkInYards: 40, WalkInSeconds: 20}, false, false, 0, map[float64]int{29.9: boss, 31: add}},
+		{"came during the run back", &proto.AddWave{Spawn: &proto.PlanTime{At: 0.185}, WalkInYards: 1}, false, false, 0, map[float64]int{18.4: boss, 25: add}},
+		{"the boss swapped off him", &proto.AddWave{Spawn: &proto.PlanTime{At: 0.1}, WalkInYards: 40}, true, true, 0, map[float64]int{14: boss, 25: add}},
+		{"out of his reach", &proto.AddWave{Spawn: &proto.PlanTime{At: 0.14}, StandsAt: 30}, false, false, 0, map[float64]int{25: boss, 40: boss}},
+	} {
+		request := planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{At: 0.13}, Yards: 14, Seconds: 3, Repeat: &proto.PlanRepeat{Interval: 0.2, Count: 1}})
+		tc.wave.Adds, tc.wave.Lifetime = []*proto.Target{planTestTarget()}, TernaryFloat64(tc.wave.Lifetime > 0, tc.wave.Lifetime, 0.5)
+		tc.wave.Adds[0].TankIndex = 0
+		request.Encounter.Plan.AddWaves = []*proto.AddWave{tc.wave}
+		players := request.Raid.Parties[0].Players
+		players[0].DistanceFromTarget = 4
+		request.Raid.Parties[0].Players = append(players, googleProto.Clone(players[0]).(*proto.Player))
+		request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: 0}, {Type: proto.UnitReference_Player, Index: 1}}
+		request.Encounter.Targets[0].TankIndex = TernaryInt32(tc.tanksBoss, 0, 1)
+		request.Encounter.Targets[0].SecondTankIndex = 1
+		if tc.swap {
+			request.Encounter.Plan.TankSwaps = []*proto.PlanTankSwap{{Start: &proto.PlanTime{At: 0.05}, End: &proto.PlanTime{At: 0.5}}}
+		}
+		sim, fw := setupPlanSim(request, nil)
+		for _, at := range slices.Sorted(maps.Keys(tc.on)) {
+			if tc.turnsToBoss > 0 && at > tc.turnsToBoss {
+				runLifecycleUntil(sim, DurationFromSeconds(tc.turnsToBoss))
+				fw.SetCurrentTarget(sim, &sim.Encounter.AllTargets[boss].Unit)
+			}
+			runLifecycleUntil(sim, DurationFromSeconds(at))
+			if want := sim.Encounter.AllTargets[tc.on[at]]; fw.CurrentTarget != &want.Unit {
+				t.Errorf("%s: at %vs he is on %s, want %s", tc.name, at, unitLabel(fw.CurrentTarget), want.Label)
+			}
+		}
+	}
+}
+
+// The boss walks for 40 s. A move cuts short the walk of a Move that re-checks, while a tank keeps at his boss's side.
+func TestPlanMoveDuringTheBossesWalkForAReCheckedMoveAndATank(t *testing.T) {
+	for _, tanks := range []bool{false, true} {
+		request := planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{At: 0.2}, Yards: 7, Seconds: 1})
+		player := request.Raid.Parties[0].Players[0]
+		request.Encounter.Plan.EnemyMoves = []*proto.PlanEnemyMove{enemyMove(0, 0.1, 90, 40)}
+		player.DistanceFromTarget = 4.5
+		if tanks {
+			request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: 0}}
+		} else {
+			move := aplMove("20")
+			move.GetMove().RecheckWhileMoving = true
+			player.DistanceFromTarget, player.Rotation = 20, &proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: aplItems(move)}
+		}
+		sim, fw := setupPlanSim(request, nil)
+		fw.AutoAttacks.AutoSwingMelee = tanks
+		runLifecycleUntil(sim, planAt(0.2)+500*time.Millisecond)
+		if yards := fw.DistanceTo(fw.CurrentTarget); fw.heldOut == tanks || tanks && yards > MaxMeleeRange {
+			t.Errorf("tanks the boss %t: 0.5 s into the move held out %t, %v yd from him", tanks, fw.heldOut, yards)
+		}
 	}
 }
 
@@ -189,6 +247,12 @@ func TestPlanMoveDuringATankSwap(t *testing.T) {
 	request.Encounter.Targets[0].TankIndex, request.Encounter.Targets[0].SecondTankIndex = 0, 1
 	request.Encounter.Plan.TankSwaps = []*proto.PlanTankSwap{{Start: &proto.PlanTime{At: 0.1}, End: &proto.PlanTime{At: 0.5}}}
 	sim, _ := setupPlanSim(request, nil)
+	runLifecycleUntil(sim, planAt(0.15))
+	for i, want := range []time.Duration{7 * time.Second, 4 * time.Second} {
+		if got := sim.Encounter.NextMoveDuration(sim.Raid.AllPlayerUnits[i]); got != want {
+			t.Errorf("next move duration of tank %d: %s, want %s", i+1, got, want)
+		}
+	}
 	runLifecycleUntil(sim, planAt(0.2)+3*time.Second)
 	for i, want := range []bool{true, false} {
 		if got := sim.Raid.AllPlayerUnits[i].heldOut; got != want {
@@ -219,7 +283,7 @@ func TestPlanMoveOfATankTakesTheBossAlong(t *testing.T) {
 	sim, fw := setupPlanSim(request, nil)
 	fw.AutoAttacks.mh.SwingSpeed = 1
 	boss := sim.Encounter.AllTargets[0]
-	if got := sim.Encounter.NextMoveDuration(sim); got != 4*time.Second {
+	if got := sim.Encounter.NextMoveDuration(&fw.Unit); got != 4*time.Second {
 		t.Errorf("next move duration: %s, want the 4s of running alone", got)
 	}
 	runLifecycleUntil(sim, planAt(0.1)+time.Millisecond)
@@ -245,14 +309,14 @@ func TestPlanNextMoveDurationReadsTheRunSpeedNow(t *testing.T) {
 		t.Fatal("test setup: expected the speed aura up at the pull")
 	}
 	want := DurationFromSeconds(2 * config.Yards / fw.GetMovementSpeed())
-	if got := sim.Encounter.NextMoveDuration(sim); got != want {
+	if got := sim.Encounter.NextMoveDuration(&fw.Unit); got != want {
 		t.Errorf("next move duration at the pull: expected %s, got %s", want, got)
 	}
 
 	sim.Cleanup()
 	sim.Reset()
 	sim.PrePull()
-	if got := sim.Encounter.NextMoveDuration(sim); got != want {
+	if got := sim.Encounter.NextMoveDuration(&fw.Unit); got != want {
 		t.Errorf("next move duration in the next iteration: expected %s, got %s", want, got)
 	}
 }
@@ -333,16 +397,16 @@ func TestPlanMoveRepeatsFollowTheCount(t *testing.T) {
 }
 
 func TestPlanMoveLookaheadTakesTheEarliestMove(t *testing.T) {
-	sim, _ := setupPlanSim(planMoveRequest(
+	sim, fw := setupPlanSim(planMoveRequest(
 		&proto.PlanMove{At: &proto.PlanTime{At: 0.5}, Yards: 3.5, Seconds: 2},
 		&proto.PlanMove{At: &proto.PlanTime{At: 0.2}, Yards: 3.5},
 	), nil)
 
-	if at, duration := sim.Encounter.NextMoveAt(sim), sim.Encounter.NextMoveDuration(sim); at != planAt(0.2) || duration != time.Second {
+	if at, duration := sim.Encounter.NextMoveAt(sim), sim.Encounter.NextMoveDuration(&fw.Unit); at != planAt(0.2) || duration != time.Second {
 		t.Errorf("first lookahead: expected the 1s move at %s, got %s at %s", planAt(0.2), duration, at)
 	}
 	runLifecycleUntil(sim, planAt(0.2))
-	if at, duration := sim.Encounter.NextMoveAt(sim), sim.Encounter.NextMoveDuration(sim); at != planAt(0.5) || duration != 3*time.Second {
+	if at, duration := sim.Encounter.NextMoveAt(sim), sim.Encounter.NextMoveDuration(&fw.Unit); at != planAt(0.5) || duration != 3*time.Second {
 		t.Errorf("second lookahead: expected the 3s move at %s, got %s at %s", planAt(0.5), duration, at)
 	}
 }

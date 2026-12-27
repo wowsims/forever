@@ -99,6 +99,7 @@ func (plan *encounterPlan) runOutOrWait(sim *Simulation, move *planMove, playerI
 // reaches runs along, so he walks in place for as long as he would run.
 func (plan *encounterPlan) runOut(sim *Simulation, move *planMove, playerIndex int, player *Unit) {
 	move.left[playerIndex] = player.at
+	player.missedAdd = nil
 	if player.tanksItsTarget() {
 		player.MoveDurationByHand(move.runTime(player), sim)
 		walk := player.movementAction
@@ -138,12 +139,8 @@ func (plan *encounterPlan) runBackOrWait(sim *Simulation, move *planMove, player
 // Runs the player back to where he stood, or a melee player to his target if that is out of his reach from there: it has
 // walked off, or he was still on his way in. A rotation that waits to be in range would wait forever otherwise.
 func (plan *encounterPlan) runBack(sim *Simulation, move *planMove, playerIndex int, player *Unit) {
-	left := move.left[playerIndex]
-	if add := sim.Encounter.addWaitingFor(player, left); add != nil {
-		player.SetCurrentTarget(sim, add)
-	}
 	player.heldOut = false
-	target := player.CurrentTarget
+	left, target := move.left[playerIndex], player.CurrentTarget
 	// Without distances nobody runs after a target that comes back, so he goes to where one that is down stood.
 	follows := player.meleeOnly() && target != nil && (target.IsEnabled() || !sim.Encounter.spread)
 	player.chasing = follows && sim.Encounter.spread
@@ -152,7 +149,14 @@ func (plan *encounterPlan) runBack(sim *Simulation, move *planMove, playerIndex 
 	} else if player.at != left {
 		player.runTo(sim, left, true)
 	}
-	plan.walks[playerIndex] = player.movementAction
+	back := player.movementAction
+	plan.walks[playerIndex] = back
+	if back != nil && back.NextActionAt > sim.CurrentTime {
+		back.then = func(sim *Simulation) bool {
+			player.takeUpMissedAdd(sim)
+			return player.movementAction != back
+		}
+	}
 }
 
 // Whether a move of the plan has the raid's player of the index out now, up to the end of his run back. A run that something
@@ -180,24 +184,18 @@ func (unit *Unit) tanksItsTarget() bool {
 	return target != nil && target.Type == EnemyUnit && target.swingsAt() == unit && unit.inReach(target)
 }
 
-// Whether the unit walks at the side of a target on its way that it does not tank, on its own or by a Move that re-checks.
+// Whether the unit walks at the side of a target on its way that it does not tank, on its own or by a Move that re-checks. A
+// tank's move waits for the end of that walk, since a walk in place would leave him behind.
 func (unit *Unit) walksAlong() bool {
 	walk, target := unit.movementAction, unit.CurrentTarget
 	return (unit.chasing || walk.move != nil) && walk.keepsSpeed && walk.target == target && target.swingsAt() != unit
 }
 
-// A wave's add that came to its tank while a move had him out, near the spot he runs back to, or nil if there is none or he is
-// on an enemy he tanks.
-func (encounter *Encounter) addWaitingFor(tank *Unit, spot Spot) *Unit {
-	if target := tank.CurrentTarget; !encounter.spread || target != nil && target.CurrentTarget == tank {
-		return nil
+// Turns a tank who is back from a move to the last add that came to him meanwhile, if it is in his reach.
+func (unit *Unit) takeUpMissedAdd(sim *Simulation) {
+	if add := unit.missedAdd; add != nil && add.IsEnabled() && unit.inReach(add) {
+		unit.SetCurrentTarget(sim, add)
 	}
-	for _, target := range encounter.ActiveTargets {
-		if target.defaultTarget == tank && !encounter.isOwn(target) && spot.yardsTo(target.headedFor()) <= MaxMeleeRange {
-			return &target.Unit
-		}
-	}
-	return nil
 }
 
 // Points nextMoveAt and nextMove at the earliest move not yet started.
