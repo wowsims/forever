@@ -1,6 +1,8 @@
 import { iconEnumPickerShown, iconEnumValues, iconPickerShown, inputPicked } from '@features/inputs/icon_input_values';
 import { OVERWRITTEN_PICKER_FIELDS } from '@features/settings/model/consumables';
+import { ItemSlot } from '@generated/proto/common';
 import i18n from '@i18n/config';
+import { translateSlotName } from '@i18n/localization';
 import { usePlayer, useSim } from '@sim/context/SimHostContext';
 import { useActionIds } from '@sim/hooks/useActionIds';
 import { useRedrawOn } from '@sim/hooks/useRedrawOn';
@@ -163,7 +165,8 @@ const title = (key: string) => i18n.t(`settings_tab.consumables.${key}.title`);
 
 /**
  * Every consumable slot by section. A slot is a field whose list names each option, an on/off consumable a row, and
- * one stat's elixirs and scrolls share a field (`CategoryRow`), or are a row where the stat has only one.
+ * one stat's elixirs and scrolls share a field (`CategoryRow`), or are a row where the stat has only one. Stones, oils
+ * and imbues go by hand, as both hands can hold the same pick and a filled field does not name its hand.
  */
 export const ConsumesPicker = ({ encounterConsumes = true }: ConsumesPickerProps) => {
 	const player = usePlayer() as Player<any>;
@@ -222,10 +225,13 @@ export const ConsumesPicker = ({ encounterConsumes = true }: ConsumesPickerProps
 					{encounterConsumes && (
 						<Section title={title('engineering')} rows={[choice(configs.explosive, slot('explosive')), ...explosiveExtras.map(toggle)]} />
 					)}
-					<Section title={title('imbue')} rows={[choice(configs.mhImbue, slot('main_hand')), choice(configs.ohImbue, slot('off_hand'))]} />
 					<Section
-						title={title('weaponImbue')}
-						rows={[choice(configs.mhWeaponImbue, slot('main_hand')), choice(configs.ohWeaponImbue, slot('off_hand'))]}
+						title={translateSlotName(ItemSlot.ItemSlotMainHand)}
+						rows={[choice(configs.mhImbue, slot('imbue')), choice(configs.mhWeaponImbue, slot('weaponImbue'))]}
+					/>
+					<Section
+						title={translateSlotName(ItemSlot.ItemSlotOffHand)}
+						rows={[choice(configs.ohImbue, slot('imbue')), choice(configs.ohWeaponImbue, slot('weaponImbue'))]}
 					/>
 					<Section title={title('holiday')} rows={[...configs.holidayGroups.map(config => choice(config)), ...holiday.map(toggle)]} />
 					<Section
