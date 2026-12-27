@@ -2392,7 +2392,7 @@
 					"to_range": "to Range",
 					"to_range_tooltip": "Desired range from target.",
 					"recheck": "Re-check while moving",
-					"recheck_tooltip": "Looks again every reaction time while walking: stops where you are once the condition is false, and turns to the new range when it changes. The rest of the rotation keeps going meanwhile.",
+					"recheck_tooltip": "Looks again every reaction time while walking: stops where you are once the condition is false, turns to the new range when it changes, and walks along with an enemy that walks. The rest of the rotation keeps going meanwhile.",
 					"move_duration": "Move duration",
 					"duration": "Duration",
 					"duration_tooltip": "Amount of time the character should move.",

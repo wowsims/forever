@@ -237,6 +237,131 @@ func TestMoveToABossThatHasWalkedOff(t *testing.T) {
 	}
 }
 
+// A Move that re-checks walks along with a boss who walks on once it has him at its range, in one walk, and lets go where its
+// condition turns false. Without the re-check a player at the range when he sets off stays put.
+func TestARecheckedMoveWalksAlongWithTheBoss(t *testing.T) {
+	timeIs := func(op proto.APLValueCompare_ComparisonOperator, seconds string) *proto.APLValue {
+		return &proto.APLValue{Value: &proto.APLValue_Cmp{Cmp: &proto.APLValueCompare{
+			Op:  op,
+			Lhs: &proto.APLValue{Value: &proto.APLValue_CurrentTime{CurrentTime: &proto.APLValueCurrentTime{}}},
+			Rhs: constValue(seconds),
+		}}}
+	}
+	for _, tc := range []struct {
+		name             string
+		moves            []*proto.PlanEnemyMove
+		condition        *proto.APLValue
+		recheck          bool
+		walks            int
+		yards12, yards20 float64 // From the boss at 12 s and at 20 s.
+	}{
+		{"off", []*proto.PlanEnemyMove{enemyMove(0, 0.1, 20, 5)}, nil, true, 1, 12, 12},
+		{"off once he is caught up with", []*proto.PlanEnemyMove{enemyMove(0, 0.1, 20, 5)}, timeIs(proto.APLValueCompare_OpGt, "10.7s"), true, 1, 12, 12},
+		{"closer", []*proto.PlanEnemyMove{enemyMove(0, 0.1, 2, 5)}, nil, true, 1, 12, 12},
+		{"off and back", []*proto.PlanEnemyMove{enemyMove(0, 0.1, 20, 5), enemyMove(0, 0.13, 2, 5)}, nil, true, 1, 12, 12},
+		{"faster than the player", []*proto.PlanEnemyMove{enemyMove(0, 0.1, 28, 2)}, nil, true, 1, 14, 12},
+		{"off until the condition turns false", []*proto.PlanEnemyMove{enemyMove(0, 0.1, 20, 5)}, timeIs(proto.APLValueCompare_OpLt, "11s"), true, 1, 13.5, 18.3},
+		{"off without the re-check", []*proto.PlanEnemyMove{enemyMove(0, 0.1, 20, 5)}, timeIs(proto.APLValueCompare_OpLt, "10.01s"), false, 0, 15.2, 20},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			request := placementRequest(12)
+			request.Encounter.Plan = &proto.EncounterPlan{EnemyMoves: tc.moves}
+			sim, fw := setupPlanSim(request, nil)
+			fw.AutoAttacks.AutoSwingMelee = false
+			move := &proto.APLActionMove{RangeFromTarget: constValue("12"), RecheckWhileMoving: tc.recheck}
+			fw.Rotation = fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: []*proto.APLListItem{
+				{Action: &proto.APLAction{Condition: tc.condition, Action: &proto.APLAction_Move{Move: move}}},
+			}})
+			walks := 0
+			fw.RegisterMovementCallback(func(_ *Simulation, kind MovementUpdateType) {
+				if kind == MovementEnd {
+					walks++
+				}
+			})
+			for _, look := range []struct {
+				at    time.Duration
+				yards float64
+			}{{12 * time.Second, tc.yards12}, {20 * time.Second, tc.yards20}} {
+				runLifecycleUntil(sim, look.at)
+				if got := fw.DistanceTo(fw.CurrentTarget); math.Abs(got-look.yards) > 0.3 {
+					t.Errorf("at %v the player is %v yd from the boss, want %v", look.at, got, look.yards)
+				}
+			}
+			if got := fw.DistanceTo(fw.CurrentTarget); tc.yards20 == 12 && got != 12 {
+				t.Errorf("ends %v yd from the boss, want 12 to the last bit", got)
+			}
+			if walks != tc.walks || fw.Moving {
+				t.Errorf("%d walks, moving at the end %t, want %d and at rest", walks, fw.Moving, tc.walks)
+			}
+		})
+	}
+}
+
+// Looking again and again while the boss walks off, a Move without the re-check never overtakes him.
+func TestAMoveNeverRunsAheadOfTheBoss(t *testing.T) {
+	for _, seconds := range []float64{3, 5, 9, 60} {
+		request := placementRequest(12)
+		request.Encounter.Plan = &proto.EncounterPlan{EnemyMoves: []*proto.PlanEnemyMove{enemyMove(0, 0.1, 20, seconds)}}
+		sim, fw := setupPlanSim(request, nil)
+		fw.AutoAttacks.AutoSwingMelee = false
+		fw.Rotation = fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: aplItems(aplMove("12"))})
+		for at := 10 * time.Second; at < 80*time.Second; at += 50 * time.Millisecond {
+			runLifecycleUntil(sim, at)
+			if yards := fw.DistanceTo(fw.CurrentTarget); math.Abs(yards-12) > 0.5 {
+				t.Fatalf("a walk of %v s: %v yd from the boss at %v, want about 12", seconds, yards, at)
+			}
+		}
+	}
+}
+
+// A step cuts a windup short, so a hunter told to stand at 13 yd shoots on until the boss is 2 yd off that and steps then.
+func TestAHunterShootsWhileTheBossWalksOff(t *testing.T) {
+	request := placementRequest(13)
+	request.Encounter.Plan = &proto.EncounterPlan{EnemyMoves: []*proto.PlanEnemyMove{enemyMove(0, 0.1, 18, 5)}}
+	sim, hunter := setupRangedPlanSim(request, true)
+	hunter.Rotation = hunter.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: aplItems(aplMove("13"))})
+	var steps []float64
+	hunter.RegisterMovementCallback(func(_ *Simulation, kind MovementUpdateType) {
+		if kind == MovementStart {
+			steps = append(steps, hunter.DistanceTo(hunter.CurrentTarget))
+		}
+	})
+	runLifecycleUntil(sim, 20*time.Second)
+	if len(steps) != 3 || steps[0] < 15 || steps[1] < 15 || steps[0] > 15.3 || steps[1] > 15.3 || hunter.DistanceTo(hunter.CurrentTarget) != 13 {
+		t.Errorf("steps from %v yd, at %v at the end, want two from 15 and one to 13 once the boss stands", steps, hunter.DistanceTo(hunter.CurrentTarget))
+	}
+}
+
+// A melee player who turns to a far enemy and back to the boss at the pull stays with the boss.
+func TestATurnBackAtThePullEndsTheRun(t *testing.T) {
+	sim, fw := setupPlanSim(placementRequest(5, 30), nil)
+	runLifecycleUntil(sim, 0)
+	fw.SetCurrentTarget(sim, &sim.Encounter.AllTargets[1].Unit)
+	fw.SetCurrentTarget(sim, &sim.Encounter.AllTargets[0].Unit)
+	runLifecycleUntil(sim, 10*time.Second)
+	if fw.at != (Spot{X: 5}) || fw.Moving {
+		t.Errorf("at %v, moving %t, want the player to stand at the boss", fw.at, fw.Moving)
+	}
+}
+
+// A pet dismissed on its way walks no further, once it is out again either.
+func TestADismissedPetEndsItsWalk(t *testing.T) {
+	request := placementRequest(28, 20)
+	request.Raid.Parties[0].Players[0].Spec = &proto.Player_RestorationShaman{}
+	sim, char := setupPlanAgentSim(request, nil)
+	pet := char.PetAgents[0].(*planPet)
+	pet.MoveTo(pet.CurrentTarget, 4, sim)
+	runLifecycleUntil(sim, time.Second)
+	at := pet.at
+	pet.Disable(sim)
+	runLifecycleUntil(sim, 2*time.Second)
+	pet.Enable(sim, pet)
+	runLifecycleUntil(sim, 10*time.Second)
+	if pet.Moving || pet.at != at || at.X < 10 {
+		t.Errorf("dismissed at %v, back at %v, moving %t, want it to stand where it was dismissed", at, pet.at, pet.Moving)
+	}
+}
+
 // A move that sets off at the instant the last one ends runs its own time: the end of the old walk does not finish it.
 func TestEnemyMoveAtTheEndOfAnEnemyMove(t *testing.T) {
 	request := placementRequest(5)

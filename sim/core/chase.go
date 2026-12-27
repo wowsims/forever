@@ -13,7 +13,11 @@ const chaseYards = MaxMeleeRange - 0.5 // Where Charge stops too.
 // first spot.
 func (unit *Unit) startChase(sim *Simulation) {
 	target := unit.CurrentTarget
-	unit.chasing = sim.Encounter.spread && unit.meleeOnly() && target != nil && (sim.CurrentTime > 0 || target.at != Spot{} || target.movementAction != nil)
+	chasing := sim.Encounter.spread && unit.meleeOnly() && target != nil && (sim.CurrentTime > 0 || target.at != Spot{} || target.movementAction != nil)
+	if unit.chasing && !chasing {
+		unit.StopMoving(sim) // The run to the target before.
+	}
+	unit.chasing = chasing
 	unit.chase(sim)
 }
 
@@ -38,7 +42,8 @@ func (unit *Unit) chase(sim *Simulation) {
 		return
 	}
 	if lead := target.movementAction; lead != nil && unit.DistanceTo(target) <= chaseYards+0.25 && lead.velocity.length() <= unit.GetMovementSpeed() {
-		unit.walkAlong(sim, target, lead)
+		unit.UpdatePosition(sim, false)
+		unit.walkAlong(sim, target, chaseYards, lead.velocity, unit.at.plus(lead.dest.minus(target.at)), false)
 		return
 	}
 	unit.MoveTo(target, chaseYards, sim)
@@ -52,10 +57,15 @@ func (unit *Unit) headedFor() Spot {
 	return unit.movementAction.dest
 }
 
-func (unit *Unit) walkAlong(sim *Simulation, target *Unit, lead *MovementAction) {
-	unit.UpdatePosition(sim, false)
-	registerMovementAction(unit, sim, lead.velocity, lead.NextActionAt, unit.at.plus(lead.dest.minus(target.at)), false)
-	unit.movementAction.target, unit.movementAction.yards = target, chaseYards
+// Whether a walking target is that many yards off, give or take slack or what a walk of whole milliseconds leaves of them.
+func (unit *Unit) caughtUp(target *Unit, yards float64, slack float64) bool {
+	return target != nil && target.Type == EnemyUnit && target.movementAction != nil && math.Abs(unit.at.yardsTo(target.at)-yards) <= max(slack, 2*unit.GetMovementSpeed()/1000)
+}
+
+// Walks the unit, that many yards from the target, at the target's side to dest, until the target's walk ends.
+func (unit *Unit) walkAlong(sim *Simulation, target *Unit, yards float64, velocity Spot, dest Spot, byHand bool) {
+	registerMovementAction(unit, sim, velocity, target.movementAction.NextActionAt, dest, byHand)
+	unit.movementAction.target, unit.movementAction.yards = target, yards
 	unit.movementAction.keepsSpeed = true
 }
 
@@ -104,11 +114,13 @@ func (target *Target) turned(sim *Simulation) {
 	enemy := &target.Unit
 	for _, unit := range sim.Raid.AllUnits {
 		if walk := unit.movementAction; walk != nil && walk.target == enemy && !walk.IsConsumed() {
-			if walk.keepsSpeed && unit.chasing {
-				unit.StopMoving(sim) // The walk along with it.
-			} else if !walk.keepsSpeed {
+			switch {
+			case walk.move != nil && walk.move.keepUp(sim):
+			case !walk.keepsSpeed:
 				unit.UpdatePosition(sim, false)
 				unit.redirect(sim, walk, unit.meet(sim, enemy, walk.yards))
+			case unit.chasing || walk.move != nil:
+				unit.StopMoving(sim) // The walk along with it.
 			}
 		}
 		if unit.CurrentTarget == enemy {

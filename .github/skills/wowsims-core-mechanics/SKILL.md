@@ -369,6 +369,9 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       `sim/core/chase.go`), pets included, and stops 4.5 yd from it. A unit that also attacks at range never does, nor
       does a Holy paladin (`meleeOnly`). Its rotation has to move it. A Move, a Charge or a pet's walk under way turns
       with its target.
+    - A Move that re-checks walks along with an enemy that walks on, until its condition turns false (`keepUp`). A plain
+      Move ends once it has the enemy at its range. A unit in Auto Shot range takes the next plain one only when the
+      enemy is 2 yd off that range, since each step cuts a windup short.
     - At one instant an enemy comes back or spawns first, then the boss moves, then the others.
     - With `spread` a friend is in range of every cast. A heal or buff cast with an enemy targeted lands on its caster,
       so it is in range too (`landsOnFriend` in `sim/core/spell.go`).

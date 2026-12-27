@@ -100,6 +100,7 @@ type MovementAction struct {
 	yards      float64        // how far from the target it leads
 	meleeEdge  *PendingAction // wakes the unit where the walk crosses melee range
 	keepsSpeed bool           // a timed walk, which a movement speed change leaves alone
+	move       *APLActionMove // the rotation's Move that re-checks it, nil for any other walk
 }
 
 func (action *MovementAction) GetCurrentPosition(sim *Simulation) Spot {
@@ -402,9 +403,16 @@ func registerMovementAction(unit *Unit, sim *Simulation, velocity Spot, endTime 
 
 	movementAction.NextActionAt = endTime
 	movementAction.OnAction = func(sim *Simulation) {
-		if unit.movementAction == &movementAction { // Not one replaced at the instant it ends.
-			unit.FinalizeMovement(sim)
+		if unit.movementAction != &movementAction { // Replaced at the instant it ends.
+			return
 		}
+		if move := movementAction.move; move != nil {
+			unit.UpdatePosition(sim, true)
+			if move.keepUp(sim) {
+				return
+			}
+		}
+		unit.FinalizeMovement(sim)
 	}
 
 	unit.logWalk(sim, &movementAction)
@@ -453,7 +461,7 @@ func (unit *Unit) scheduleWalk(sim *Simulation, walk *MovementAction) {
 }
 
 // Turns a run under way to dest, from where the unit is and at its speed now. It stays the same MovementAction, since a Move
-// that re-checks lets go of a walk that was replaced.
+// that re-checks lets go of a walk that something else replaced.
 func (unit *Unit) redirect(sim *Simulation, walk *MovementAction, dest Spot) {
 	walk.cancel(sim)
 

@@ -308,8 +308,7 @@ type APLActionMove struct {
 	moveRange APLValue
 
 	recheckWhileMoving bool
-	entry              *APLAction      // The rotation entry, whose condition the walk is held to.
-	walk               *MovementAction // The walk this action started, while it is under way.
+	entry              *APLAction // The rotation entry, whose condition the walk is held to.
 }
 
 func (rot *APLRotation) newActionMove(config *proto.APLActionMove) APLActionImpl {
@@ -338,24 +337,37 @@ func (action *APLActionMove) ReplaceAPLValues(replace func(APLValue) APLValue) {
 // At each look of the rotation during this action's walk: the walk stops where it is once the condition is
 // false, and turns to the range once it changes. A walk something else replaced or that ended is let go.
 func (action *APLActionMove) recheck(sim *Simulation) {
-	if action.walk == nil {
-		return
-	}
-	if action.unit.movementAction != action.walk {
-		action.walk = nil
+	walk := action.unit.movementAction
+	if walk == nil || walk.move != action {
 		return
 	}
 	if action.entry != nil && action.entry.condition != nil && !action.entry.condition.GetBool(sim) {
-		action.walk = nil
 		if sim.Log != nil {
 			action.unit.Log(sim, "[DEBUG] Stopping at %.1f yards", action.unit.targetYardsFrom(action.unit.at))
 		}
 		action.unit.StopMoving(sim)
 		return
 	}
-	if unit := action.unit; action.yards(sim) != action.walk.yards || unit.spotOf(unit.CurrentTarget) != unit.spotOf(action.walk.target) {
+	if unit := action.unit; action.yards(sim) != walk.yards || unit.spotOf(unit.CurrentTarget) != unit.spotOf(walk.target) {
 		action.Execute(sim)
 	}
+}
+
+// Walks along with a target on its way that is at the range now, unless it outruns the unit.
+func (action *APLActionMove) keepUp(sim *Simulation) bool {
+	unit, target, yards := action.unit, action.unit.CurrentTarget, action.yards(sim)
+	if !unit.caughtUp(target, yards, 0) {
+		return false
+	}
+	lead := target.movementAction
+	if lead.NextActionAt <= sim.CurrentTime || lead.velocity.length() > unit.GetMovementSpeed() {
+		return false
+	}
+	dest := lead.dest.toward(unit.at.plus(lead.dest.minus(target.at)), yards)
+	way, seconds := dest.minus(unit.at), (lead.NextActionAt - sim.CurrentTime).Seconds()
+	unit.walkAlong(sim, target, yards, Spot{way.X / seconds, way.Y / seconds}, dest, true)
+	unit.movementAction.move = action
+	return true
 }
 
 // A range below 0 is as close as the target itself.
@@ -364,7 +376,23 @@ func (action *APLActionMove) yards(sim *Simulation) float64 {
 }
 func (action *APLActionMove) IsReady(sim *Simulation) bool {
 	isPrepull := sim.CurrentTime < 0
-	return !action.unit.Moving && (!action.unit.inPlace(action.unit.CurrentTarget, action.yards(sim)) || isPrepull) && action.unit.Hardcast.Expires < sim.CurrentTime && !action.unit.walkEndsChannel()
+	return !action.unit.Moving && (!action.inPlace(sim) || isPrepull) && action.unit.Hardcast.Expires < sim.CurrentTime && !action.unit.walkEndsChannel()
+}
+
+// How far a walking target gets off the range before a unit in Auto Shot's steps after it. Each step cuts a windup short.
+const autoShotSlack = 2.0
+
+// A walking target at the range now is one to walk along with for a Move that re-checks and one to stay put for otherwise.
+func (action *APLActionMove) inPlace(sim *Simulation) bool {
+	unit, target, yards := action.unit, action.unit.CurrentTarget, action.yards(sim)
+	if unit.inPlace(target, yards) {
+		return true
+	}
+	if action.recheckWhileMoving || target == nil || target.movementAction == nil {
+		return false
+	}
+	aa := &unit.AutoAttacks
+	return unit.caughtUp(target, yards, TernaryFloat64(aa.AutoSwingRanged && aa.ranged.IsInRange(), autoShotSlack, 0))
 }
 func (action *APLActionMove) Execute(sim *Simulation) {
 	yards := action.yards(sim)
@@ -372,9 +400,12 @@ func (action *APLActionMove) Execute(sim *Simulation) {
 		action.unit.Log(sim, "[DEBUG] Moving to %.1f yards", yards)
 	}
 
+	if action.recheckWhileMoving && action.keepUp(sim) {
+		return
+	}
 	action.unit.moveTo(action.unit.CurrentTarget, yards, sim, true)
 	if action.recheckWhileMoving && action.unit.Moving {
-		action.walk = action.unit.movementAction
+		action.unit.movementAction.move = action
 	}
 }
 func (action *APLActionMove) String() string {

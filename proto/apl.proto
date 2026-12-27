@@ -421,7 +421,8 @@ message APLActionGuardianHotwDpsRotation {
 message APLActionMove {
     APLValue range_from_target = 1;
     // While the walk is under way, the rotation looks again every reaction time: the walk stops where it is once
-    // the action's condition is false, and turns to the new range once the range changes.
+    // the action's condition is false, and turns to the new range once the range changes. It goes on alongside an
+    // enemy that walks.
     bool recheck_while_moving = 2;
 }
 
