@@ -5,10 +5,10 @@ import { MAX_MELEE_RANGE, MIN_RANGED_RANGE } from '@sim/proto/sim_tables_auto_ge
 import { describe, expect, it } from 'vitest';
 
 import {
+	boundsOf,
 	buildMovementRun,
 	castsGoneOff,
 	castsUnderWay,
-	centerLaneAt,
 	fieldAt,
 	type MovementRun,
 	type MovementTrack,
@@ -16,6 +16,7 @@ import {
 	playerTargetAt,
 	positionAt,
 	rangeZone,
+	targetLaneAt,
 	walkingAt,
 	yardsAt,
 } from './movement';
@@ -291,7 +292,7 @@ describe('the target lanes', () => {
 			[10, 15, 'up'],
 			[16, 30, 'up'],
 		]);
-		expect(fieldAt(run, 15.5, run.lanes[0]).targets.map(target => target.lane)).toEqual([1]);
+		expect(fieldAt(run, 15.5, run.lanes[0]).others.map(({ lane }) => lane)).toEqual([1]);
 	});
 
 	it("brings an encounter's own add in on its spawn and out on its death, each time", async () => {
@@ -320,10 +321,8 @@ describe('the target lanes', () => {
 // Fights whose enemies stand apart or walk: each unit's lines state its spots.
 describe('a fight that states its spots', () => {
 	const near = (x: number, y: number) => ({ x: expect.closeTo(x), y: expect.closeTo(y) });
-	const spotsOf = (run: MovementRun, time: number, center = run.lanes[0]) => {
-		const { units, targets } = fieldAt(run, time, center);
-		return { units, targets: targets.map(({ x, y }) => ({ x, y })) };
-	};
+	// Within the 3 yards beside its spot that a target is drawn at most.
+	const expectBeside = (spot: { x: number; y: number }, x: number, y: number) => expect(Math.hypot(spot.x - x, spot.y - y)).toBeLessThanOrEqual(3);
 
 	it('stands an enemy on its first spot from the prepull on', async () => {
 		const run = (await runOf(
@@ -335,7 +334,7 @@ describe('a fight that states its spots', () => {
 			30,
 			['Boss', 'Guard'],
 		))!;
-		expect(spotsOf(run, -5).targets).toEqual([near(30, -5)]);
+		expectBeside(fieldAt(run, -5, run.lanes[0]).others[0], 30, -5);
 	});
 
 	it('draws a pet and its line while it is out: one up at the pull from the prepull on, one summoned later until it is dismissed', async () => {
@@ -370,7 +369,7 @@ describe('a fight that states its spots', () => {
 		]);
 	});
 
-	it('draws everyone where they stand, with the player straight up from the middle, and an enemy stays put as the player walks', async () => {
+	it('draws everyone where they stand on a map that stays put, whomever the player attacks', async () => {
 		const run = (await runOf(
 			`
 				[0.00] [p (#1)] Stands at (5.00, 0.00)
@@ -386,14 +385,20 @@ describe('a fight that states its spots', () => {
 			30,
 			['Boss', 'Guard'],
 		))!;
-		expect(spotsOf(run, 5)).toEqual({ units: [near(0, -5), near(0, -4)], targets: [near(30, -5)] });
-		expect(spotsOf(run, 20)).toEqual({ units: [near(0, -20), near(0, -4)], targets: [near(30, -5)] });
-		// The same spots seen from the guard, whom the boss stands behind on the player's left.
-		expect(spotsOf(run, 5, run.lanes[1])).toEqual({ units: [near(0, -30), near(-1, -30)], targets: [near(-5, -30)] });
-		expect(yardsAt(run, 20, run.lanes[1])[0]).toBeCloseTo(Math.hypot(15, 30));
+		const [boss, guard] = run.lanes;
+		const onBoss = fieldAt(run, 5, boss);
+		expect(onBoss).toMatchObject({ units: [near(0, -5), near(0, -4)], target: near(0, 0), rings: near(0, 0) });
+		expectBeside(onBoss.others[0], 30, -5);
+		expect(fieldAt(run, 20, boss)).toEqual({ ...onBoss, units: [near(0, -20), near(0, -4)] });
+
+		const onGuard = fieldAt(run, 5, guard);
+		expect(onGuard).toMatchObject({ units: onBoss.units, rings: near(30, -5), others: [near(0, 0)] });
+		const { x, y } = onBoss.others[0];
+		expect(onGuard.target).toEqual({ x, y });
+		expect(yardsAt(run, 20, guard)[0]).toBeCloseTo(Math.hypot(15, 30));
 	});
 
-	it('walks an enemy along its way, the one in the middle included, and shows a fight where only an enemy walks', async () => {
+	it("walks an enemy along its way, the player's target included, and shows a fight where only an enemy walks", async () => {
 		const run = (await runOf(
 			`
 				[0.00] [p (#1)] Stands at (5.00, 0.00)
@@ -449,14 +454,31 @@ describe('a fight that states its spots', () => {
 		expect(positionAt(run.lanes[1], 25)).toEqual({ x: 13, y: 12 });
 	});
 
-	it('fans enemies on one spot out around it, and draws one that stands alone on its own', async () => {
-		const adds = [2, 3, 4].map(target => `[5.00] [Target ${target}] Encounter plan: spawns from wave Archers.`);
-		const stands = [2, 3, 4].map(target => `[5.00] [Target ${target}] Stands at (5.00, ${target === 4 ? '20.00' : '30.00'})`);
-		const run = (await runOf(['[0.00] [p (#1)] Stands at (5.00, 0.00)', ...adds, ...stands].join('\n'), 5, 30, ['Boss', '+A', '+B', '+C']))!;
-		const [first, second, alone] = spotsOf(run, 6).targets;
-		expect(alone).toEqual(near(20, -5));
-		for (const { x, y } of [first, second]) expect(Math.hypot(x - 30, y + 5)).toBeCloseTo(MAX_MELEE_RANGE);
-		expect(Math.hypot(first.x - second.x, first.y - second.y)).toBeGreaterThan(1);
+	it('draws enemies on one spot beside one another, each as far beside it for the whole run', async () => {
+		const run = (await runOf(
+			`
+				[0.00] [p (#1)] Stands at (5.00, 0.00)
+				[5.00] [Target 2] Encounter plan: spawns from wave Whelps.
+				[5.00] [Target 2] Walking from 10.31 to 5.00 yards over 5.000s, (0.00, 10.00) to (0.00, 0.00)
+				[5.00] [Target 3] Encounter plan: spawns from wave Whelps.
+				[5.00] [Target 3] Walking from 10.31 to 5.00 yards over 5.000s, (0.00, 10.00) to (0.00, 0.00)
+				[10.00] [Target 2] Stands at (0.00, 0.00)
+				[10.00] [Target 3] Stands at (0.00, 0.00)
+			`,
+			5,
+			30,
+			['Boss', '+A', '+B'],
+		))!;
+		const [boss, , second] = run.lanes;
+		const drawn = [6, 9.9, 10, 20].map(time => fieldAt(run, time, boss).others.map(({ x, y }) => ({ x: x - positionAt(second, time).y, y })));
+		for (const offsets of drawn) expect(offsets).toEqual([near(drawn[0][0].x, drawn[0][0].y), near(drawn[0][1].x, drawn[0][1].y)]);
+		const [a, b] = drawn[0];
+		for (const [one, other] of [
+			[a, b],
+			[a, { x: 0, y: 0 }],
+			[b, { x: 0, y: 0 }],
+		])
+			expect(Math.hypot(one.x - other.x, one.y - other.y)).toBeGreaterThan(1);
 	});
 
 	it('walks an add in from where it spawns, as any enemy that walks, and fits the field to it', async () => {
@@ -477,7 +499,8 @@ describe('a fight that states its spots', () => {
 		expect(add.spans).toEqual([{ start: 5, end: 30, state: 'up' }]);
 		expect(add.walks).toEqual([{ start: 5, end: 10 }]);
 		expect([5, 7, 10].map(time => positionAt(add, time))).toEqual([near(0, -40), near(0, -24), near(0, 0)]);
-		expect(run.reach).toBeCloseTo(40);
+		expect(boundsOf(run)).toEqual({ left: -43, right: MIN_RANGED_RANGE, top: -MIN_RANGED_RANGE, bottom: MIN_RANGED_RANGE });
+		expect(run.reach).toBe(MIN_RANGED_RANGE);
 	});
 });
 
@@ -528,12 +551,12 @@ describe("the player's target", () => {
 		]);
 	});
 
-	it("draws the player's target in the middle, else the first target in the fight", async () => {
+	it("measures distances to the player's target, else to the first target in the fight", async () => {
 		const run = await airPhaseOf('[11.00] [p (#1)] Targets Target 3');
-		expect(centerLaneAt(run, 5)?.name).toBe('Onyxia');
-		expect(centerLaneAt(run, 12)?.name).toBe('+Whelp 2');
-		expect(centerLaneAt(run, 15.5)?.name).toBe('+Whelp 1');
-		expect(fieldAt(run, 12, centerLaneAt(run, 12)).targets.map(target => target.lane)).toEqual([0, 1]);
+		expect(targetLaneAt(run, 5)?.name).toBe('Onyxia');
+		expect(targetLaneAt(run, 12)?.name).toBe('+Whelp 2');
+		expect(targetLaneAt(run, 15.5)?.name).toBe('+Whelp 1');
+		expect(fieldAt(run, 12, targetLaneAt(run, 12)).others.map(({ lane }) => lane)).toEqual([0, 1]);
 	});
 });
 

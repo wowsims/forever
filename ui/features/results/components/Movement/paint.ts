@@ -1,6 +1,6 @@
 import { MAX_MELEE_RANGE, MIN_RANGED_RANGE } from '@sim/proto/sim_tables_auto_gen';
 
-import { type Field, type LaneSpan, type MovementRun, pathsOf } from '../../model/movement/movement';
+import { type Field, type FieldBounds, type FieldSpot, type LaneSpan, type MovementRun, pathsOf } from '../../model/movement/movement';
 
 export interface Palette {
 	target: string;
@@ -53,10 +53,11 @@ export function readPalette(canvas: HTMLCanvasElement): Palette {
 export interface FieldScene {
 	run: MovementRun;
 	field: Field;
+	bounds: FieldBounds;
 	/** The label beside each track's circle, in the same order. */
 	unitLabels: ReadonlyArray<string>;
 	targetLabel: string;
-	/** The target in the middle is down. */
+	/** The target is down. */
 	targetFaded: boolean;
 	meleeLabel: string;
 	rangedLabel: string;
@@ -69,13 +70,15 @@ export interface FieldScene {
 // The rings worth drawing: melee range, and the ranged minimum only for a weapon that cannot fire inside it.
 const breakpoints = (run: MovementRun): Array<number> => (run.deadZone ? [MAX_MELEE_RANGE, MIN_RANGED_RANGE] : [MAX_MELEE_RANGE]);
 
-/** The target in the middle, the melee breakpoint and any ranged one as rings around it, and everyone else where the field has them. */
+/** Everyone where the field has them, with the melee breakpoint and any ranged one as rings around the target distances are to. */
 export function paintField(ctx: CanvasRenderingContext2D, width: number, height: number, palette: Palette, scene: FieldScene) {
 	const { em } = palette;
-	const cx = width / 2;
-	const cy = height / 2;
-	const radius = Math.max(0, Math.min(width, height) / 2 - 3 * em);
-	const scale = radius / scene.run.reach;
+	const { left, right, top, bottom } = scene.bounds;
+	const margin = 3 * em; // For the labels.
+	const scale = Math.max(0, Math.min((width - 2 * margin) / (right - left), (height - 2 * margin) / (bottom - top)));
+	const onCanvas = ({ x, y }: FieldSpot): [number, number] => [width / 2 + (x - (left + right) / 2) * scale, height / 2 + (y - (top + bottom) / 2) * scale];
+	const [cx, cy] = onCanvas(scene.field.rings);
+	const [targetX, targetY] = onCanvas(scene.field.target);
 	const melee = MAX_MELEE_RANGE * scale;
 	const ranged = MIN_RANGED_RANGE * scale;
 
@@ -116,19 +119,19 @@ export function paintField(ctx: CanvasRenderingContext2D, width: number, height:
 
 	ctx.save();
 	ctx.fillStyle = palette.target;
-	for (const target of scene.field.targets) {
-		ctx.globalAlpha = target.state === 'up' ? 1 : palette.fadedAlpha;
+	for (const other of scene.field.others) {
+		ctx.globalAlpha = other.state === 'up' ? 1 : palette.fadedAlpha;
 		ctx.beginPath();
-		ctx.arc(cx + target.x * scale, cy + target.y * scale, 0.35 * em, 0, 2 * Math.PI);
+		ctx.arc(...onCanvas(other), 0.35 * em, 0, 2 * Math.PI);
 		ctx.fill();
 	}
 	ctx.globalAlpha = scene.targetFaded ? palette.fadedAlpha : 1;
 	ctx.beginPath();
-	ctx.arc(cx, cy, 0.8 * em, 0, 2 * Math.PI);
+	ctx.arc(targetX, targetY, 0.7 * em, 0, 2 * Math.PI);
 	ctx.fill();
 	ctx.restore();
-	// Below the melee ring, where targets on this spot are fanned out, and outlined in the background colour, so it covers none
-	// of them and stays readable over the ring labels.
+	// Below the melee ring and outlined in the background colour, so it covers none of the targets beside this one and stays
+	// readable over the ring labels.
 	const nameTop = cy + melee + 0.8 * em;
 	ctx.save();
 	ctx.textAlign = 'center';
@@ -144,15 +147,14 @@ export function paintField(ctx: CanvasRenderingContext2D, width: number, height:
 	scene.run.tracks.forEach((track, index) => {
 		const unit = scene.field.units[index];
 		if (!unit) return;
-		const x = cx + unit.x * scale;
-		const y = cy + unit.y * scale;
+		const [x, y] = onCanvas(unit);
 		const dot = (track.isPet ? 0.45 : 0.6) * em;
 
 		ctx.save();
 		ctx.globalAlpha = palette.tetherAlpha;
 		ctx.strokeStyle = palette.muted;
 		ctx.beginPath();
-		ctx.moveTo(cx, cy);
+		ctx.moveTo(targetX, targetY);
 		ctx.lineTo(x, y);
 		ctx.stroke();
 		ctx.restore();

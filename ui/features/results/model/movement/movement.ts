@@ -49,7 +49,7 @@ export interface MovementRun {
 	 * its target lie on X, and every target stands at 0, 0.
 	 */
 	readonly spots: boolean;
-	/** The distance a view has to fit: the farthest any unit or target stands, and at least the ranged breakpoint. */
+	/** The distance the chart over time has to fit: the farthest any unit is from the target, and at least the ranged breakpoint. */
 	readonly reach: number;
 	/** The player's ranged weapon fires only from MIN_RANGED_RANGE out, so the yards between the breakpoints are a dead zone. */
 	readonly deadZone: boolean;
@@ -303,10 +303,8 @@ function reachOf(run: MovementRun): number {
 	}
 	for (const sample of sampleTimes(run)) {
 		const time = momentAt(run, sample);
-		const center = centerLaneAt(run, time);
-		const outYards = yardsAt(run, time, center).filter((_, index) => within(run.tracks[index].out, time));
-		const inFight = run.lanes.filter(lane => laneSpanAt(lane, time));
-		reach = Math.max(reach, ...outYards, ...inFight.map(lane => yardsBetween(positionAt(lane, time), middleAt(center, time))));
+		const outYards = yardsAt(run, time, targetLaneAt(run, time)).filter((_, index) => within(run.tracks[index].out, time));
+		reach = Math.max(reach, ...outYards);
 	}
 	return reach;
 }
@@ -368,12 +366,12 @@ function pathOf(track: MovementTrack, start: number, end: number): Array<PathPoi
 	return points;
 }
 
-/** Each track's distance from the target in the middle over each stretch it is out, for a line drawn through its points in order. */
+/** Each track's distance from the target over each stretch it is out, for a line drawn through its points in order. */
 export function pathsOf(run: MovementRun): Array<Array<Array<PathPoint>>> {
 	if (!run.spots) return run.tracks.map(track => [pathOf(track, run.start, run.end)]);
 	const samples = sampleTimes(run).map(time => {
 		const moment = momentAt(run, time);
-		return { time, moment, yards: yardsAt(run, moment, centerLaneAt(run, moment)) };
+		return { time, moment, yards: yardsAt(run, moment, targetLaneAt(run, moment)) };
 	});
 	return run.tracks.map((track, index) =>
 		track.out.map(span => samples.filter(({ moment }) => within([span], moment)).map(({ time, yards }) => ({ time, yards: yards[index] }))),
@@ -401,8 +399,8 @@ export const walkingAt = ({ walks }: Pick<MovementRun | TargetLane, 'walks'>, ti
 export const playerTargetAt = (run: MovementRun, time: number): number | null =>
 	run.playerTargets.find(stretch => stretch.start <= time && time < stretch.end)?.index ?? null;
 
-/** The target drawn in the middle at `time`: the player's, else the first one up, else the first in the fight, else the first of all. */
-export function centerLaneAt(run: MovementRun, time: number): TargetLane | undefined {
+/** The target distances are to at `time`: the player's, else the first one up, else the first in the fight, else the first of all. */
+export function targetLaneAt(run: MovementRun, time: number): TargetLane | undefined {
 	const index = playerTargetAt(run, time);
 	return (
 		run.lanes.find(lane => lane.index === index) ??
@@ -412,14 +410,14 @@ export function centerLaneAt(run: MovementRun, time: number): TargetLane | undef
 	);
 }
 
-const middleAt = (center: TargetLane | undefined, time: number): Spot => (center ? positionAt(center, time) : ORIGIN);
+const spotOf = (target: TargetLane | undefined, time: number): Spot => (target ? positionAt(target, time) : ORIGIN);
 
-/** Each track's yards from the target in the middle at `time`. */
-export const yardsAt = (run: MovementRun, time: number, center: TargetLane | undefined): Array<number> =>
-	run.tracks.map(track => yardsBetween(positionAt(track, time), middleAt(center, time)));
+/** Each track's yards from the target at `time`. */
+export const yardsAt = (run: MovementRun, time: number, target: TargetLane | undefined): Array<number> =>
+	run.tracks.map(track => yardsBetween(positionAt(track, time), spotOf(target, time)));
 
-/** Yards to the right of the target in the middle and down from it. */
-interface FieldSpot {
+/** Yards to the right of the boss's first place and down from it. */
+export interface FieldSpot {
 	readonly x: number;
 	readonly y: number;
 }
@@ -433,53 +431,67 @@ interface FieldTarget extends FieldSpot {
 export interface Field {
 	/** The run's tracks, in the same order, null for a pet that is not out. */
 	readonly units: ReadonlyArray<FieldSpot | null>;
-	/** The targets in the fight but the one in the middle. */
-	readonly targets: ReadonlyArray<FieldTarget>;
+	/** The target distances are to. */
+	readonly target: FieldSpot;
+	/** The middle of the rings, which is where that target stands. */
+	readonly rings: FieldSpot;
+	/** The other targets in the fight. */
+	readonly others: ReadonlyArray<FieldTarget>;
 }
+
+// The player starts straight up from the boss.
+const onField = ({ x, y }: Spot): FieldSpot => ({ x: y, y: -x });
 
 const fieldSpot = (angle: number, yards: number): FieldSpot => ({ x: Math.cos(angle) * yards, y: Math.sin(angle) * yards });
 
 // Without spots the player points straight up and the pets fan out to either side of it, a fifth of a half turn apart.
 const unitBearing = (index: number): number => -Math.PI / 2 + (index % 2 === 1 ? 1 : -1) * Math.ceil(index / 2) * (Math.PI / 5);
 
-// Targets on one spot spread evenly around it in lane order, but for the sixth of a turn above it that the player points
-// into when that spot is the middle.
-const targetBearing = (lane: number, lanes: number): number => Math.PI / 2 + (lanes > 1 ? lane / (lanes - 1) - 0.5 : 0) * ((5 * Math.PI) / 3);
+// How far beside its spot a target is drawn at most, so that those on one spot do not cover one another.
+const HEAP_YARDS = 3;
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 
-// Targets this near each other would cover one another. The nearer they are, the farther out of their spot they are drawn.
-const FAN_YARDS = 1;
+// Beside its spot by the same yards all run long, so it never jumps. A golden angle from one lane to the next fills the disc
+// evenly, whichever of them are in the fight, and leaves the first target on its spot.
+const beside = ({ x, y }: FieldSpot, lane: number, lanes: number): FieldSpot => {
+	const offset = fieldSpot(Math.PI / 2 + lane * GOLDEN_ANGLE, HEAP_YARDS * Math.sqrt(Math.max(lane, 0) / Math.max(lanes, 1)));
+	return { x: x + offset.x, y: y + offset.y };
+};
 
-/**
- * Where everyone is drawn at `time`: where they stand, turned so that the player points straight up from the middle, with
- * the targets on one spot fanned out on a melee ring around it.
- */
-export function fieldAt(run: MovementRun, time: number, center: TargetLane | undefined): Field {
-	const middle = middleAt(center, time);
-	const player = positionAt(run.tracks[0], time);
-	const playerYards = yardsBetween(player, middle);
-	// The way from the middle to the player, or along X when the player stands in the middle.
-	const up = playerYards > 0 ? { x: (player.x - middle.x) / playerYards, y: (player.y - middle.y) / playerYards } : { x: 1, y: 0 };
-	const onField = ({ x, y }: Spot): FieldSpot => ({
-		x: (y - middle.y) * up.x - (x - middle.x) * up.y,
-		y: -(x - middle.x) * up.x - (y - middle.y) * up.y,
-	});
+/** The edges of the field in yards, as FieldSpot counts them. */
+export interface FieldBounds {
+	readonly left: number;
+	readonly right: number;
+	readonly top: number;
+	readonly bottom: number;
+}
 
-	const inFight = run.lanes.flatMap((lane, index) => {
-		const span = laneSpanAt(lane, time);
-		return span || lane === center ? [{ lane, index, span, spot: positionAt(lane, time) }] : [];
-	});
-	const targets = inFight.flatMap((target): Array<FieldTarget> => {
-		const { lane, index, span, spot } = target;
-		if (!span || lane === center) return [];
-		const nearest = Math.min(...inFight.filter(other => other !== target).map(other => yardsBetween(other.spot, spot)));
-		const fan = fieldSpot(targetBearing(index, run.lanes.length), MAX_MELEE_RANGE * Math.max(0, 1 - nearest / FAN_YARDS));
-		const at = onField(spot);
-		return [{ lane: index, state: span.state, x: at.x + fan.x, y: at.y + fan.y }];
-	});
+/** What the field has to fit over the whole run: a walk is straight, so the ends of the legs are the farthest anyone gets. */
+export function boundsOf(run: MovementRun): FieldBounds {
+	if (!run.spots) return { left: -run.reach, right: run.reach, top: -run.reach, bottom: run.reach };
+	const spots = [...run.tracks, ...run.lanes].flatMap(({ startSpot, legs }) => [startSpot, ...legs.flatMap(({ from, to }) => [from, to])]).map(onField);
+	// The widest ring around the boss's first place fits too.
+	const ring = run.deadZone ? MIN_RANGED_RANGE : MAX_MELEE_RANGE;
+	return {
+		left: Math.min(-ring, ...spots.map(({ x }) => x - HEAP_YARDS)),
+		right: Math.max(ring, ...spots.map(({ x }) => x + HEAP_YARDS)),
+		top: Math.min(-ring, ...spots.map(({ y }) => y - HEAP_YARDS)),
+		bottom: Math.max(ring, ...spots.map(({ y }) => y + HEAP_YARDS)),
+	};
+}
+
+/** Where everyone is drawn at `time` on a map that stays put: on their spots, with each target a little beside its own. */
+export function fieldAt(run: MovementRun, time: number, target: TargetLane | undefined): Field {
+	const drawn = (lane: TargetLane, index: number) => beside(onField(positionAt(lane, time)), index, run.lanes.length);
 	return {
 		units: run.spots
 			? run.tracks.map(track => (within(track.out, time) ? onField(positionAt(track, time)) : null))
-			: yardsAt(run, time, center).map((yards, index) => fieldSpot(unitBearing(index), yards)),
-		targets,
+			: yardsAt(run, time, target).map((yards, index) => fieldSpot(unitBearing(index), yards)),
+		target: target ? drawn(target, run.lanes.indexOf(target)) : ORIGIN,
+		rings: onField(spotOf(target, time)),
+		others: run.lanes.flatMap((lane, index) => {
+			const span = laneSpanAt(lane, time);
+			return span && lane !== target ? [{ lane: index, state: span.state, ...drawn(lane, index) }] : [];
+		}),
 	};
 }

@@ -12,16 +12,17 @@ import { type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } 
 import { type CanvasPaint, useCanvasPainter } from '../../hooks/useCanvasPainter';
 import { useHeldSimResult } from '../../hooks/useHeldSimResult';
 import {
+	boundsOf,
 	buildMovementRun,
 	castsGoneOff,
 	castsUnderWay,
-	centerLaneAt,
 	fieldAt,
 	laneSpanAt,
 	momentAt,
 	type MovementRun,
 	playerTargetAt,
 	rangeZone,
+	targetLaneAt,
 	walkingAt,
 	yardsAt,
 } from '../../model/movement/movement';
@@ -83,14 +84,15 @@ const MovementPlayback = ({ run, targetName, active }: MovementPlaybackProps) =>
 	const player = run.tracks[0];
 	const moment = momentAt(run, time);
 	const moving = walkingAt(run, moment);
-	const center = centerLaneAt(run, moment);
-	const yards = useMemo(() => yardsAt(run, moment, center), [run, moment, center]);
+	const target = targetLaneAt(run, moment);
+	const yards = useMemo(() => yardsAt(run, moment, target), [run, moment, target]);
 	const zone = rangeZone(yards[0], run.deadZone);
-	const centerFaded = center !== undefined && laneSpanAt(center, moment)?.state !== 'up';
-	const field = useMemo(() => fieldAt(run, moment, center), [run, moment, center]);
+	const targetFaded = target !== undefined && laneSpanAt(target, moment)?.state !== 'up';
+	const bounds = useMemo(() => boundsOf(run), [run]);
+	const field = useMemo(() => fieldAt(run, moment, target), [run, moment, target]);
 	const playerTarget = playerTargetAt(run, moment);
-	const centerName = center?.name ?? targetName;
-	const centerLabel = center && walkingAt(center, moment) ? t('unit_moving', { unit: centerName }) : centerName;
+	const shownName = target?.name ?? targetName;
+	const targetLabel = target && walkingAt(target, moment) ? t('unit_moving', { unit: shownName }) : shownName;
 
 	// The theme does not change while the view is up, so both canvases read it once.
 	const palette = useRef<Palette | null>(null);
@@ -133,18 +135,19 @@ const MovementPlayback = ({ run, targetName, active }: MovementPlaybackProps) =>
 			paintField(ctx, width, height, (palette.current ??= readPalette(ctx.canvas)), {
 				run,
 				field,
+				bounds,
 				unitLabels: run.tracks.map((track, index) => {
 					const unit = t('unit', { name: track.name, yards: yards[index].toFixed(1) });
 					return index === 0 && moving ? t('unit_moving', { unit }) : unit;
 				}),
-				targetLabel: centerLabel,
-				targetFaded: centerFaded,
+				targetLabel: targetLabel,
+				targetFaded: targetFaded,
 				meleeLabel: t('rings.melee', { yards: formatToNumber(MAX_MELEE_RANGE, { maximumFractionDigits: 1 }) }),
 				rangedLabel: t('rings.ranged', { yards: formatToNumber(MIN_RANGED_RANGE, { maximumFractionDigits: 1 }) }),
 				casting,
 				goneOff,
 			}),
-		[run, field, yards, moving, centerFaded, centerLabel, casting, goneOff],
+		[run, field, bounds, yards, moving, targetFaded, targetLabel, casting, goneOff],
 	);
 	// The strip changes only with the run. The time is a line drawn over it.
 	const stripPaint = useCallback<CanvasPaint>(
@@ -187,7 +190,7 @@ const MovementPlayback = ({ run, targetName, active }: MovementPlaybackProps) =>
 						{t(`zones.${zone}`)}
 					</span>
 					{moving && <span>{t('moving')}</span>}
-					<span>{center && center.index === playerTarget ? t('target', { name: centerLabel }) : t('no_target')}</span>
+					<span>{target && target.index === playerTarget ? t('target', { name: targetLabel }) : t('no_target')}</span>
 				</p>
 			</div>
 			<Slider.Root
