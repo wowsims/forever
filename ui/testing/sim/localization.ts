@@ -4,8 +4,6 @@ export const localizationStub = {
 	translateStat: (stat: unknown) => String(stat),
 	translateGivenStat: (stat: unknown) => String(stat),
 	translatePseudoStat: (pseudoStat: unknown) => String(pseudoStat),
-	translateSpellSchool: (school: unknown) => String(school),
-	translateMobType: (type: unknown) => `mob${type}`,
 };
 
 /** Renders a string as its last key segment and its options, so a test reads which string and values were picked. */

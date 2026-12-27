@@ -20,7 +20,7 @@ through `RegisterCloud`, `applyDotIfLanded` or `Spell.ApplyAllDots`.
 
 `CalcAoeDamage` and the other helpers built on `aoeIteration` set the cap for the targets the area reaches. If a spell
 loops over `ReachedTargets` itself, or passes its own units to `CalcDamageOnEach`, call `CapAreaDamage` with the
-number of units it hits before its hits, and `UncapAreaDamage` after them.
+number of those units first, and `UncapAreaDamage` after the hits.
 
 EV-0236 shows the cap on Blizzard's triggered hits and on two Frost Nova casts, with the crit and Spell Piercing scaling
 the capped amount. Partial resists, periodic ticks, melee areas and the exemption of chains and splits are not measured.

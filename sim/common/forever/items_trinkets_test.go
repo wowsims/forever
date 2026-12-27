@@ -408,9 +408,9 @@ func TestChainedEssenceOfEranikusTicksOnEveryEnemy(t *testing.T) {
 	}
 }
 
-// The cloud of 10455 stays where it was made and puts 1300240 on an enemy that comes into it later: an add from its spawn
-// or from where its walk crosses the edge, and a target from the end of a downtime. The first tick comes a period after that and none at
-// the cloud's end. A poison that ran on through the downtime keeps its ticks.
+// The cloud of 10455 stays where it was made and puts 1300240 on an add that comes into it later, from its spawn or from
+// where its walk crosses the edge. The first tick comes a period after that and none at the cloud's end. A poison that ran
+// on through a downtime keeps its ticks.
 func TestChainedEssenceOfEranikusPoisonsEnemiesThatComeIntoTheCloud(t *testing.T) {
 	cloud, period := spelldata.MustFind(12766).Duration(), spelldata.MustFind(1300240).EffectN(1).Period()
 	const fight = 200 * time.Second

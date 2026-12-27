@@ -107,9 +107,10 @@ describe('unitOptionModels', () => {
 			getTargetDummySlots: nineDummySlots,
 			getHealingSettings: () => ({ assignment: Assignment.RaidHealing, groupSize: 10 }),
 		});
-		const types = (unitSet: 'targets' | 'enemies') => unitOptionModels(unitSet, player).map(model => model.unit.value?.type);
+		const types = (unitSet: 'targets' | 'enemies' | 'any_target') => unitOptionModels(unitSet, player).map(model => model.unit.value?.type);
 		expect(types('enemies')).toEqual([undefined, UnitType.Target, UnitType.PreviousTarget, UnitType.NextTarget]);
 		expect(types('targets')).toEqual([...types('enemies'), ...nineDummySlots().map(() => UnitType.Player), UnitType.RandomFriendlyTarget]);
+		expect(types('any_target')).toEqual([undefined, UnitType.CurrentTarget, UnitType.Target, UnitType.PreviousTarget, UnitType.NextTarget]);
 	});
 
 	it('numbers heal targets across the whole raid, not per group', () => {

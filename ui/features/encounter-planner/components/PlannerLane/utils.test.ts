@@ -45,6 +45,14 @@ describe('laneEvents', () => {
 		]);
 	});
 
+	it("adds a wave's lifetime jitter to its end, and its spawn jitter to the moves of its adds", () => {
+		const wave = { ...eventAt('wave', 0.2), spawn: { at: 0.2, jitter: 0.02 }, lifetimeJitter: 0.05 };
+		const move = { ...eventAt('enemyMove', 0.1), at: { at: 0.1, jitter: 0.01 }, wave: true };
+		const plan = EncounterPlan.create({ addWaves: [wave], enemyMoves: [move] });
+		expect(laneEvents(plan, 'waves', BASE)[0].jitter).toEqual({ start: 0.02, end: expect.closeTo(0.07) });
+		expect(laneEvents(plan, 'moves', BASE)[0].jitter).toEqual({ start: expect.closeTo(0.03), end: expect.closeTo(0.03) });
+	});
+
 	it("puts a target's downtimes on its row, and the boss health and the downtimes of no target on the first target's", () => {
 		const on = (targetIndex: number, start: number) => downtimeAt(start, start + 0.1, targetIndex);
 		const plan = EncounterPlan.create({

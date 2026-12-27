@@ -1,4 +1,3 @@
-import { eventName } from '@features/encounter-planner/model/lanes';
 import type { ChoiceFieldConfig } from '@features/inputs/configs';
 import type { AddWave, PresetTarget, Target } from '@generated/proto/common';
 import { EncounterPlan } from '@generated/proto/common';
@@ -11,7 +10,7 @@ import { NumberField, StringField } from '@ui-kit/TextField';
 import type { Ref } from 'react';
 
 import type { PlanEvent, PlannerSelection } from '../../model/lanes';
-import { getEvent, isEventRef, removeEvent } from '../../model/lanes';
+import { eventName, getEvent, isEventRef, removeEvent } from '../../model/lanes';
 import type { PlanIssue } from '../../model/validate';
 import type { PlanFieldConfig, PlanFieldContext, PlanSection } from '../../utils/configs';
 import { editEvent, issueSection, PLAN_SECTIONS, planFieldConfigs, plannerText } from '../../utils/configs';

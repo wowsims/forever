@@ -34,8 +34,8 @@ export const formatEncounterDuration = ({ duration, durationVariation }: { durat
 export const formatEncounterSummary = (encounter: EncounterSummaryFields): string =>
 	`${formatEncounterDuration(encounter)} · ${i18n.t('settings_tab.encounter.summary_targets', { count: Math.max(1, encounter.targets.length) })}`;
 
-// A preset that names a database encounter takes its targets and healing model from there, and is left out while the
-// database does not hold it.
+// A preset that names a database encounter takes its fight (`presetChanges`) and healing model from there, and is left out
+// while the database does not hold it.
 export const presetEncounters = (presets: readonly PresetEncounter[] | undefined, sim: Sim): PickableEncounter[] =>
 	(presets ?? []).flatMap(preset => {
 		const resolved = resolvePresetEncounter(preset, sim);
