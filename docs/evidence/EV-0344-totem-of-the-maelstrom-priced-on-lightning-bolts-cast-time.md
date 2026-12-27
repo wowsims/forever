@@ -7,7 +7,7 @@
 - Game build: 1.60.1.71139 to 1.60.1.71619 by report start, as EV-0136 dates them. The reports are other players', so
   the hotfix each player ran is not recorded. The 16 December class tuning (push 115073) falls inside the window
 - Date: 2026-11-30 23:31 to 2026-12-27 04:19 UTC
-- Pull request: not opened yet
+- Pull request: #1837
 
 - Item: Totem of the Maelstrom 272432, equip 1291078, "Your Lightning Bolt ability can now also trigger the Maelstrom
   Weapon talent, but with a 50% reduced chance". The talent 408498 states 2 procs per minute a rank, priced on weapon

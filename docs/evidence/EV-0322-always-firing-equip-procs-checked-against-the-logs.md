@@ -194,7 +194,7 @@ and `summary.txt` in the second.
   `analysis/spells-taken/runs/taken_18168.pkl`
 - Game build: 1.60.1.71346 to 1.60.1.71542 by report start. The hotfix each player ran is not recorded
 - Date: 2026-12-13 to 2026-12-19
-- Pull request: not opened yet
+- Pull request: #1837
 
 Force Reactive Disk 18168 carries two block triggers with a 1 s ICD each. 22618 states a chance of 100 and casts the
 charge 22600. 22620 states 50 and damages the shield. The charge flies at 20 yd/s.
