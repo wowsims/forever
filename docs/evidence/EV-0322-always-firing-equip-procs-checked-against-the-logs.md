@@ -1,9 +1,9 @@
 # EV-0322: Always-firing equip procs checked against the logs
 
 - Claim: the equip procs below whose game files rows state a `ProcChance` of 100 and no rate fire on nearly every hit
-  their flags hear, as the sim models them: 94 to 99% of the units on most targets; Force Reactive Disk fires on 61.5%
-  of blocks outside its 1 s cooldown and on about 80% of those within 20 s of its last proc, where the sim fires on
-  every block; Torturing Poker procs from the strikes of the hand that holds it, and from a Shank only in the main hand.
+  their flags hear, as the sim models them: 94 to 99% of the units on most targets; Force Reactive Disk fires on 93.4%
+  of blocks outside its 1 s ICD while it is worn; Torturing Poker procs from the strikes of the hand that holds it, and
+  from a Shank only in the main hand.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3003 and 3005), every report on disk whose gear
   snapshots show a wearer of these items; 741 reports, each section giving its count, span and builds
 - Game build: 1.60.1.70938 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
@@ -12,6 +12,7 @@
 - Pull request: #1720
 - Later count: Torturing Poker's ability strikes by hand, Shank among them, §Count of the 2026-11-14 to 2026-12-19
   reports
+- Later count: Force Reactive Disk, §Count of the 2026-12-13 to 2026-12-19 reports
 
 Three items of this sweep have their counts in their homes, each under §Count of the 2026-11-13 to 2026-12-19 reports:
 Aegis of the Scarlet Commander in EV-0047, Warblade of Caer Darrow in EV-0156 and Force Imbued Gauntlets in EV-0195.
@@ -55,18 +56,17 @@ the first folder and `out/taken_<item>.txt` or `out/<item>.txt` in the second. B
 
 ## Summary
 
-| Item                          | Item id | Row     | Counted on                  |  Units | With a proc | Share [95%]         | Wearers |
-| ----------------------------- | ------: | ------- | --------------------------- | -----: | ----------: | ------------------- | ------: |
-| Storm Gauntlets               |   12632 | 16615   | landed white swings         | 16,420 |      15,788 | 96.2% [94.4, 97.4]  |      76 |
-| Fiery Plate Gauntlets         |   12631 | 7721    | landed white swings         |  3,434 |       3,385 | 98.6% [97.2, 99.8]  |       7 |
-| Hurricane                     |    2824 | 1316319 | landed Auto Shots           | 65,359 |      62,269 | 95.3% [94.7, 95.9]  |     106 |
-| Blade of Hanna                |    2801 | 1325535 | landed white swings         | 10,487 |      10,443 | 99.6% [98.9, 99.8]  |      11 |
-| Thorncursed Grips             |  274159 | 1293331 | landed white swings         | 47,626 |      45,056 | 94.6% [92.8, 96.1]  |      51 |
-| Dormant Heart of the Mountain |  249473 | 1249118 | casts of the four heals     |  4,220 |       4,127 | 97.8% [96.3, 99.1]  |      57 |
-| Crest of Retribution          |   13375 | 17495   | blocks                      | 82,126 |      73,505 | 89.5% [83.6, 94.6]  |     184 |
-| Bandsaw Wristbands            |  273293 | 1292039 | blocks                      | 18,098 |      17,543 | 96.9% [93.5, 98.9]  |      55 |
-| Unearthed Barrier             |  286982 | 1324686 | blocks                      |  1,034 |       1,027 | 99.3% [99.0, 100.0] |       3 |
-| Force Reactive Disk           |   18168 | 22618   | blocks outside the cooldown |  4,581 |       2,819 | 61.5% [51.4, 71.6]  |      34 |
+| Item                          | Item id | Row     | Counted on              |  Units | With a proc | Share [95%]         | Wearers |
+| ----------------------------- | ------: | ------- | ----------------------- | -----: | ----------: | ------------------- | ------: |
+| Storm Gauntlets               |   12632 | 16615   | landed white swings     | 16,420 |      15,788 | 96.2% [94.4, 97.4]  |      76 |
+| Fiery Plate Gauntlets         |   12631 | 7721    | landed white swings     |  3,434 |       3,385 | 98.6% [97.2, 99.8]  |       7 |
+| Hurricane                     |    2824 | 1316319 | landed Auto Shots       | 65,359 |      62,269 | 95.3% [94.7, 95.9]  |     106 |
+| Blade of Hanna                |    2801 | 1325535 | landed white swings     | 10,487 |      10,443 | 99.6% [98.9, 99.8]  |      11 |
+| Thorncursed Grips             |  274159 | 1293331 | landed white swings     | 47,626 |      45,056 | 94.6% [92.8, 96.1]  |      51 |
+| Dormant Heart of the Mountain |  249473 | 1249118 | casts of the four heals |  4,220 |       4,127 | 97.8% [96.3, 99.1]  |      57 |
+| Crest of Retribution          |   13375 | 17495   | blocks                  | 82,126 |      73,505 | 89.5% [83.6, 94.6]  |     184 |
+| Bandsaw Wristbands            |  273293 | 1292039 | blocks                  | 18,098 |      17,543 | 96.9% [93.5, 98.9]  |      55 |
+| Unearthed Barrier             |  286982 | 1324686 | blocks                  |  1,034 |       1,027 | 99.3% [99.0, 100.0] |       3 |
 
 ## Melee and ranged hits
 
@@ -122,11 +122,8 @@ the first folder and `out/taken_<item>.txt` or `out/<item>.txt` in the second. B
   1.60.1.70938 to 71542.
 - Unearthed Barrier: 99.3% [99.0, 100.0] of 1,034 blocks on 3 warriors. Partial blocks read 99.3% and full blocks 100%
   (70 of 70). 4 reports from 2026-11-17 to 2026-12-18, builds 1.60.1.70938 to 71542.
-- Force Reactive Disk: 61.5% [51.4, 71.6] of 4,581 blocks outside the 1 s cooldown on 34 wearers, the median wearer
-  60.4%. Blocks within 20 s of the last proc read 79.6% (2,516 of 3,160), those 20 s or more after it 19.7% (271 of
-  1,377). Partial blocks read 62.4% and full blocks 43.2%. The shortest gap between two procs is 1,002 ms. The item
-  carries two block triggers, 22618 at 100 and 22620 at 50, both with a 1 s cooldown. Wearers: 33 warriors and 1 shaman.
-  35 reports from 2026-12-13 to 2026-12-19, builds 1.60.1.71346 to 71542.
+- Force Reactive Disk, a proc on each block outside its ICD.
+    - Count: §Count of the 2026-12-13 to 2026-12-19 reports
 
 ## Count of the 2026-11-14 to 2026-12-19 reports
 
@@ -190,3 +187,43 @@ and `summary.txt` in the second.
   strike alone, so the logs do not show which strike rolled. The off-hand strike is inferred: the same three off-hand
   rogues read 0 of 180 on their lone main-hand specials. The off-hand wearers ran from 2026-11-21
   to 2026-11-26, all on the 399960/399961 ladder.
+
+## Count of the 2026-12-13 to 2026-12-19 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com), 35 reports with a wearer of Force Reactive Disk, the runs of
+  `analysis/spells-taken/runs/taken_18168.pkl`
+- Game build: 1.60.1.71346 to 1.60.1.71542 by report start. The hotfix each player ran is not recorded
+- Date: 2026-12-13 to 2026-12-19
+- Pull request: not opened yet
+
+Force Reactive Disk 18168 carries two block triggers with a 1 s ICD each. 22618 states a chance of 100 and casts the
+charge 22600. 22620 states 50 and damages the shield. The charge flies at 20 yd/s.
+
+1. Count blocks within 100 ms of each other as one block, and charge hits within 60 ms of each other as one proc.
+2. Credit each proc to the latest block up to 450 ms before it.
+3. Keep the blocks with another proc of the wearer within 20 s before and within 20 s after. A shield swapped out in a
+   fight leaves no gear snapshot, so the other blocks do not show whether the shield was worn.
+4. Take the interval from 2,000 draws that resample the wearers.
+
+The script is `disk.py` in `requests/forever-totem-storm-1227` in the log parser's folder.
+
+| Time since the last proc | Blocks with a proc | Share [95%]        |
+| ------------------------ | -----------------: | ------------------ |
+| Under 0.5 s              |           17 / 244 | 7.0%               |
+| 0.5 to 0.9 s             |           14 / 248 | 5.6%               |
+| 0.9 to 1.0 s             |             4 / 57 | 7.0%               |
+| 1.0 to 1.1 s             |            41 / 44 | 93.2%              |
+| 1.1 to 1.5 s             |          256 / 263 | 97.3%              |
+| 1.5 to 3.0 s             |        962 / 1,006 | 95.6%              |
+| 3.0 to 20 s              |      1,204 / 1,323 | 91.0%              |
+| All inside 1 s           |           35 / 549 | 6.4% [3.4, 10.1]   |
+| All from 1 s on          |      2,463 / 2,636 | 93.4% [90.4, 95.9] |
+
+- Force Reactive Disk, ICD: 1 s, as the game files state.
+- Force Reactive Disk, chance: every block outside the ICD, as the game files state. The median wearer reads 95.8%, in
+  the range of the other always-firing procs.
+- Force Reactive Disk, full blocks: 94.2% (98 of 104). Partial blocks read 93.4% (2,365 of 2,532).
+- Force Reactive Disk, other stretches: the blocks step 3 leaves out read 35.7% (595 of 1,666).
+- Force Reactive Disk, lowest wearer: one reads 64.1% of 103 blocks, 91 of them against Treants. Two others read 93.4%
+  and 98.5% against Treants. The cause is not known.
+- Wearers: 33 warriors and 1 shaman.

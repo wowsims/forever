@@ -618,9 +618,9 @@ func TestTotemOfChargedFlamesCheapensFlameShockAndLightningBolt(t *testing.T) {
 	}
 }
 
-// Totem of the Storm 272432 lets a landed Lightning Bolt grant a Maelstrom Weapon stack at the share
-// of a main-hand hit's chance its dummy 1291078 states.
-func TestTotemOfTheStormLetsLightningBoltGrantMaelstromWeapon(t *testing.T) {
+// Totem of the Maelstrom 272432 lets a landed Lightning Bolt grant a Maelstrom Weapon stack at the share of the talent's
+// rate its dummy 1291078 states, priced on the bolt's own cast time, an instant on 1.5 s (EV-0344).
+func TestTotemOfTheMaelstromLetsLightningBoltGrantMaelstromWeapon(t *testing.T) {
 	sim, wearer := enhancementShamanWithTotem(t, 272432)
 	if wearer.Talents.MaelstromWeapon == 0 {
 		t.Fatal("the shaman has no Maelstrom Weapon")
@@ -667,19 +667,30 @@ func TestTotemOfTheStormLetsLightningBoltGrantMaelstromWeapon(t *testing.T) {
 		t.Errorf("Chain Lightning and the overload granted Maelstrom Weapon %d times, want never", got)
 	}
 
-	// The talent's own chance, measured on main-hand hits.
-	const swings = 60000
-	swung := gains(swings, func() { dealHit(t, sim, &wearer.Character, meleeSwing(&wearer.Unit)) })
-	hitChance := float64(swung) / swings
-
-	// Against a level 63 target about one bolt in six misses, so a miss that rolled would show.
-	granted := gains(20000, cast(bolt))
-	m := bolt.SpellMetrics[target.UnitIndex]
-	landed := m.Hits + m.Crits
-	want := hitChance * spelldata.MustFind(1291078).EffectN(1).Percent()
-	if got := float64(granted) / float64(landed); math.Abs(got-want) > 0.015 {
-		t.Errorf("%d of %d landed Lightning Bolts granted a stack, %.3f a bolt, want %.3f of a main-hand hit's %.3f",
-			granted, landed, got, want, hitChance)
+	ppm := float64(wearer.Talents.MaelstromWeapon) * spelldata.MustFind(408498).EffectN(2).BaseValue() * spelldata.MustFind(1291078).EffectN(1).Percent()
+	for _, tc := range []struct {
+		name             string
+		castTime, priced time.Duration
+	}{
+		{"instant", 0, 1500 * time.Millisecond},
+		{"below the GCD", 500 * time.Millisecond, 500 * time.Millisecond},
+		{"above the GCD", 2500 * time.Millisecond, 2500 * time.Millisecond},
+	} {
+		// Against a level 63 target about one bolt in six misses, so a miss that rolled would show.
+		m := &bolt.SpellMetrics[target.UnitIndex]
+		landed := -(m.Hits + m.Crits)
+		granted := gains(60000, func() {
+			bolt.CurCast.CastTime = tc.castTime
+			bolt.SkipCastAndApplyEffects(sim, target)
+			// The next cast starts while the bolt is in flight.
+			bolt.CurCast.CastTime = time.Hour
+			stepTo(t, sim, sim.CurrentTime+100*time.Millisecond)
+		})
+		landed += m.Hits + m.Crits
+		want := ppm * tc.priced.Minutes()
+		if got := float64(granted) / float64(landed); math.Abs(got-want) > 0.006 {
+			t.Errorf("%s: %d of %d landed Lightning Bolts granted a stack, %.3f a bolt, want %.3f", tc.name, granted, landed, got, want)
+		}
 	}
 }
 
