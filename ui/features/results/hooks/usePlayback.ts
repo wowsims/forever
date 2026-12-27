@@ -44,5 +44,7 @@ export const usePlayback = (start: number, end: number, active: boolean): Playba
 		setPlaying(!playing);
 	}, [playing, time, start, end]);
 
-	return { time, setTime: setCurrent, playing, toggle, speed, setSpeed };
+	const setTime = useCallback((next: number) => setCurrent(Math.min(end, Math.max(start, next))), [start, end]);
+
+	return { time, setTime, playing, toggle, speed, setSpeed };
 };

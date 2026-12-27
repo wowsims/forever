@@ -1,6 +1,6 @@
 import { EncounterPicker } from '@features/encounter/components/EncounterPicker';
 import { JSON_IMPORTER } from '@features/import-export/importers/json';
-import { Player as PlayerProto, RaidSimResult } from '@generated/proto/api';
+import { Player as PlayerProto, type RaidSimRequest, RaidSimResult } from '@generated/proto/api';
 import {
 	AddWave,
 	Class,
@@ -1825,6 +1825,7 @@ describe('the preview', () => {
 	// A sim whose fights last the encounter's duration, on whose log the player is on the boss until the first wave spawns.
 	const withFights = ({ sim }: Awaited<ReturnType<typeof setup>>['host']) => {
 		const fights: Array<EncounterProto> = [];
+		const requests: Array<RaidSimRequest> = [];
 		const run = vi.spyOn(sim, 'runSim').mockImplementation((async (options: RunSimOptions) => {
 			const encounter = options.encounter!;
 			fights.push(encounter);
@@ -1835,8 +1836,9 @@ describe('the preview', () => {
 				`[${spawn.toFixed(2)}] [Target 2] Encounter plan: spawns from wave Add.`,
 				`[${spawn.toFixed(2)}] [Player (#1)] Targets Target 2`,
 			];
-			return SimResult.makeNew(
-				{ ...sim.makeRaidSimRequest(options), requestId: `fight ${fights.length}` },
+			requests.push({ ...sim.makeRaidSimRequest(options), requestId: `fight ${fights.length}` });
+			const result = await SimResult.makeNew(
+				requests[requests.length - 1],
 				RaidSimResult.create({
 					logs: logs.join('\n'),
 					firstIterationDuration: encounter.duration,
@@ -1844,8 +1846,10 @@ describe('the preview', () => {
 					encounterMetrics: { targets: [{ unitIndex: 1 }, { unitIndex: 2, planAdd: { waveIndex: 0, addIndex: 0 } }] },
 				}),
 			);
+			if (!options.silent) sim.simResultEmitter.emit(result);
+			return result;
 		}) as typeof sim.runSim);
-		return { fights, run };
+		return { fights, requests, run };
 	};
 	const addsAt = (at: number) =>
 		EncounterPlan.create({ addWaves: [AddWave.create({ name: 'Add', adds: [ADD.target!], lifetime: 0.2, spawn: { at, jitter: 0 } })] });
@@ -1855,7 +1859,10 @@ describe('the preview', () => {
 	it('runs one fight with the draft and reads it at the marker, and again after an edit', async () => {
 		const { encounter, baseSeconds, host } = await setup({ plan: addsAt(0.5) });
 		encounter.setDurationVariation(20);
-		const { fights } = withFights(host);
+		const { fights, requests } = withFights(host);
+		const shown = vi.fn();
+		host.sim.simResultEmitter.on(shown);
+		const usedSeed = host.sim.getLastUsedRngSeed();
 		await openPlanner();
 		expect(fights).toEqual([]);
 
@@ -1876,6 +1883,35 @@ describe('the preview', () => {
 		await waitFor(() => expect(screen.getByText('Attacking Target 1')).toBeTruthy());
 		expect(fights).toHaveLength(2);
 		expect(encounter.getPlan().addWaves[0].spawn!.at).toBe(0.5);
+
+		const [first, second] = requests.map(({ simOptions }) => [simOptions!.iterations, simOptions!.randomSeed]);
+		expect(first[0]).toBe(1);
+		expect(second).toEqual(first);
+		expect(shown).not.toHaveBeenCalled();
+		expect(host.sim.getLastUsedRngSeed()).toBe(usedSeed);
+	});
+
+	it('plays on at once after the marker was moved to before the pull', async () => {
+		const { host } = await setup({ plan: addsAt(0.5) });
+		withFights(host);
+		await openPlanner();
+		openPreview();
+		fireEvent.keyDown(await marker(), { key: 'PageDown' });
+		fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+		await waitFor(async () => expect(Number((await marker()).getAttribute('aria-valuenow'))).toBeGreaterThan(0));
+	});
+
+	it('shows nothing of the last fight when it opens again', async () => {
+		const { host } = await setup({ plan: addsAt(0.5) });
+		const { run } = withFights(host);
+		await openPlanner();
+		openPreview();
+		await marker();
+		openPreview();
+		run.mockRejectedValue(new Error('No DB data for enchant'));
+		openPreview();
+		expect((await screen.findByRole('alert')).textContent).toBe('The fight did not run: No DB data for enchant');
+		expect(screen.queryByRole('slider', { name: 'Preview time' })).toBeNull();
 	});
 
 	it('keeps the last fight on the map when the next one fails, and says why', async () => {

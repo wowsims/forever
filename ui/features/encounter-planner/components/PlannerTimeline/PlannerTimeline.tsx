@@ -65,7 +65,10 @@ const EVENT_LANES = PLAN_LANES.filter(lane => lane !== 'boss');
 
 const SectionHeader = ({ label }: { label: string }) => (
 	<div className="flex min-w-full border-b border-gray-700 bg-white/10">
-		<span className="sticky left-0 px-2 py-2 text-xs font-bold tracking-wide text-white uppercase [text-box:trim-both_cap_alphabetic]">{label}</span>
+		{/* Opaque, as the lanes' labels are, so the preview's marker runs behind it. */}
+		<div className="sticky left-0 z-3 w-(--label-w) bg-background">
+			<div className="bg-white/10 px-2 py-2 text-xs font-bold tracking-wide text-white uppercase [text-box:trim-both_cap_alphabetic]">{label}</div>
+		</div>
 	</div>
 );
 
@@ -228,7 +231,7 @@ export const PlannerTimeline = ({
 			{preview && <PlannerPreview preview={preview} {...marked} pixelsPerSecond={pixelsPerSecond} />}
 			<div className="flex h-6 shrink-0">
 				<div ref={cornerRef} className="w-(--label-w) shrink-0 grow-0 basis-(--label-w)" />
-				<div ref={rulerViewportRef} className="relative min-w-0 shrink grow basis-0 overflow-hidden border-b border-white text-xs font-bold">
+				<div ref={rulerViewportRef} className="relative min-w-0 shrink grow basis-0 overflow-clip border-b border-white text-xs font-bold">
 					<div ref={gutterRef} aria-hidden="true" className="absolute left-(--planner-axis-gutter)" />
 					<div ref={rulerTrackRef} className="ui-timeline-ruler-track" />
 				</div>

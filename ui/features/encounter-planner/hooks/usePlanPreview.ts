@@ -13,6 +13,8 @@ export interface PlanPreview {
 	readonly error?: string;
 }
 
+const NONE: PlanPreview = { movement: null };
+
 // Every preview runs this seed, so its jitters stay the same from one edit to the next.
 const PREVIEW_SEED = 1;
 // Milliseconds an edit rests before its fight runs.
@@ -25,7 +27,12 @@ const REST = 250;
 export const usePlanPreview = (open: boolean, plan: EncounterPlan): PlanPreview => {
 	const { sim } = useSimHost();
 	const encounter = useStoreSubscribe(subscribeEncounterChange(sim.encounter), () => sim.store.getState().encounter);
-	const [preview, setPreview] = useState<PlanPreview>({ movement: null });
+	const [preview, setPreview] = useState(NONE);
+
+	// The next opening may be on another encounter.
+	useEffect(() => {
+		if (!open) setPreview(NONE);
+	}, [open]);
 
 	useEffect(() => {
 		if (!open) return;
