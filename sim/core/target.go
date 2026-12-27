@@ -130,10 +130,12 @@ func (encounter *Encounter) preferredActiveTarget() *Target {
 }
 
 // The enabled target a raid unit moves to when its target goes. An add to attack first comes before all others, but a tank takes
-// one that is on him before one that is not.
+// what is on him before one that is not, if he runs to it or reaches it.
 func (encounter *Encounter) nextTargetFor(unit *Unit) *Target {
 	canAttackFirst := func(target *Target) bool { return encounter.canAttackFirst(unit, target) }
-	isOnUnit := func(target *Target) bool { return target.isOn(unit) }
+	isOnUnit := func(target *Target) bool {
+		return target.isOn(unit) && (!encounter.spread || unit.meleeOnly() || unit.inReach(&target.Unit))
+	}
 	first := encounter.pickTarget(unit, canAttackFirst)
 	if first == nil {
 		return encounter.pickTarget(unit, func(*Target) bool { return true })
@@ -190,6 +192,24 @@ func (encounter *Encounter) turnToAttackFirst(sim *Simulation, unit *Unit, add *
 	unit.SetCurrentTarget(sim, &add.Unit)
 	unit.choseTarget = false
 	wakeRotation(sim, unit)
+}
+
+// Whether the unit, which also attacks at range, is on an enemy that is up and out of its reach.
+func (encounter *Encounter) tooFar(unit *Unit) bool {
+	current := unit.CurrentTarget
+	return encounter.spread && current != nil && current.Type == EnemyUnit && current.IsEnabled() && !unit.meleeOnly() && !unit.inReach(current)
+}
+
+// Turns such a unit to an enemy in its reach, if one is up.
+func (encounter *Encounter) leaveFarTarget(sim *Simulation, unit *Unit) {
+	if !encounter.tooFar(unit) {
+		return
+	}
+	if next := encounter.nextTargetFor(unit); unit.inReach(&next.Unit) {
+		unit.SetCurrentTarget(sim, &next.Unit)
+		unit.choseTarget = false
+		wakeRotation(sim, unit)
+	}
 }
 
 func (encounter *Encounter) turnRaidTo(sim *Simulation, add *Target) {
@@ -622,7 +642,7 @@ func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
 		if current == nil || current.Type != EnemyUnit {
 			continue
 		}
-		tooFar := encounter.spread && current.IsEnabled() && !unit.meleeOnly() && !unit.inReach(current)
+		tooFar := encounter.tooFar(unit)
 		home := encounter.homeOf(unit)
 		on := encounter.AllTargets[current.Index]
 		goesBack := home != nil && !unit.choseTarget && on != home && encounter.isOwn(on) && on.defaultTarget != unit

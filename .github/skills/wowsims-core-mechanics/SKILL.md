@@ -354,7 +354,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       at 8 yd a second (`appear`). It is a walk as any other. A melee player it is headed to waits for it. Its tank turns to
       it when a walk of its ends in his reach, or once he is back if a planned move had him out (`missedAdds`).
     - A wave with `attack_first` draws the raid off its targets as each add gets to its place (`turnToAttackFirst` in
-      `sim/core/target.go`), and `nextTargetFor` takes its adds in place before any other enemy. A tank stays on what
+      `sim/core/target.go`), and `nextTargetFor` takes its adds in place before any other enemy. A tank takes such an add
+      that is on him first, then any enemy on him, which one who attacks at range has to reach. A tank stays on what
       attacks him, and a unit on a target its rotation chose stays there while that is up (`choseTarget`). A unit that also
       attacks at range takes only an add in its reach, and looks once it is back if a planned move had it out.
     - An enemy there from the pull stands to the side of the place where the first player's run-in ends, from the reset on

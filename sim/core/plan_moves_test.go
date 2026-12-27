@@ -485,3 +485,35 @@ func TestPlanMoveWithoutDistanceIsSkipped(t *testing.T) {
 		t.Errorf("next move of a move that walks nothing: expected never, got %s", got)
 	}
 }
+
+// The first of two players is out on a planned move and back at 24 s. What he comes back to concerns nobody else: the second one
+// stays on the far target he was put on, up or down.
+func TestPlanPlayerBackFromAMoveTurnsNobodyElse(t *testing.T) {
+	for name, tc := range map[string]struct {
+		downtimes []*proto.PlanDowntime
+		onHimself bool // Whether the first player targets himself, as a rotation can.
+	}{
+		"both enemies up":                         {nil, false},
+		"both enemies down, the first on himself": {[]*proto.PlanDowntime{downtime(0, 0.22, 0.6, false), downtime(1, 0.22, 0.6, false)}, true},
+	} {
+		request := placementRequest(4.5, 30)
+		request.Encounter.Plan = &proto.EncounterPlan{Downtimes: tc.downtimes, Moves: []*proto.PlanMove{{At: &proto.PlanTime{At: 0.2}, Yards: 10, Seconds: 1}}}
+		for _, target := range request.Encounter.Targets {
+			target.TankIndex, target.SecondTankIndex = -1, -1
+		}
+		players := &request.Raid.Parties[0].Players
+		*players = append(*players, googleProto.Clone((*players)[0]).(*proto.Player))
+		sim, fw := setupPlanSim(request, nil)
+		far, second := &sim.Encounter.AllTargets[1].Unit, sim.Raid.AllPlayerUnits[1]
+
+		runLifecycleUntil(sim, planAt(0.21))
+		second.SetCurrentTarget(sim, far)
+		if tc.onHimself {
+			fw.SetCurrentTarget(sim, &fw.Unit)
+		}
+		runLifecycleUntil(sim, planAt(0.3))
+		if second.CurrentTarget != far {
+			t.Errorf("%s: expected the second player on %s, got %s", name, far.Label, unitLabel(second.CurrentTarget))
+		}
+	}
+}

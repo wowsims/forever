@@ -1801,6 +1801,22 @@ func TestPlanRangedPlayerOutOnAMoveTakesTheAddHeReachesOnceBack(t *testing.T) {
 	}
 }
 
+// The caster tanks the boss, who goes down at 25 s, and a plain add 50 yd off. An add to attack first that is not on him stands
+// 30 yd off.
+func TestPlanRangedTankTakesNoEnemyOnHimOutOfHisReach(t *testing.T) {
+	his, first := testAddWave(1, 0.1, 0.8, nil), testAddWave(1, 0.1, 0.8, nil)
+	his.StandsAt, first.StandsAt, first.AttackFirst = 50, 30, true
+	first.Adds[0].TankIndex, first.Adds[0].SecondTankIndex = -1, -1
+	request := planTestRequest(1, &proto.EncounterPlan{Downtimes: []*proto.PlanDowntime{downtime(0, 0.25, 0.9, false)}, AddWaves: []*proto.AddWave{his, first}})
+	request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player}}
+	request.Raid.Parties[0].Players[0].DistanceFromTarget = 20
+	sim, char := setupRangedPlanSim(request, false)
+	runLifecycleUntil(sim, planAt(0.3))
+	if expected := &sim.Encounter.AllTargets[2].Unit; char.CurrentTarget != expected {
+		t.Errorf("once the boss is down: expected the caster on %s, got %s", expected.Label, unitLabel(char.CurrentTarget))
+	}
+}
+
 // The caster stands on a far add while the boss is down from 0.2 to 0.5, and leaves it for the first target up that it reaches.
 func TestPlanRangedPlayerLeavesAnAddOutOfReachOnceAnotherTargetIsUp(t *testing.T) {
 	near, alsoFar := testAddWave(1, 0.3, 0.6, nil), testAddWave(1, 0.3, 0.6, nil)
