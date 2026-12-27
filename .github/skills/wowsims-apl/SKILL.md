@@ -259,12 +259,21 @@ unknown-name warning. Without a plan the times are never, and `Next Move Duratio
       more.
     - The cap sits on the swap only (`Battle Stance: Swap Ready`), since in Battle Stance the casts lose nothing.
     - Arms' Stance Dance stays in Battle Stance like the plain Arms rotation. It swaps to Berserker Stance only for
-      Whirlwind on two or more targets at 25 to 40 rage and for Recklessness, then back. On one target any Whirlwind
-      dance loses DPS, so it plays the plain rotation there.
+      Recklessness and, on two or more targets, for Whirlwind. On two or three targets the Whirlwind swap goes ahead
+      of Slam and Mortal Strike at 15 to 40 rage. At any other rage it waits until no line above it is ready. On four
+      or more targets it goes at any rage.
+    - Arms swaps back for Rend, and for Overpower at 30 rage or less. Once Whirlwind is on cooldown and no line above
+      the swap is ready, it swaps back at any rage. On one target any Whirlwind dance loses DPS, so it plays the plain
+      rotation there.
     - A dance based in Berserker Stance loses Overpower and Mortal Strike to the rage every swap drops. Spearing
       Strike costs no rage and gives 15.
     - `Delay Check` reads Whirlwind's cooldown only on two or more targets. On one, Whirlwind never goes, its cooldown
-      never runs, and a check that waits on it never lets Battle Shout refresh.
+      never runs, and a check that waits on it never lets Hamstring go or Battle Shout refresh.
+    - Fury and Arms have Battle Shout directly above Execute, with `Delay Check`. Below Hamstring it comes late or not
+      at all on one target, since Hamstring takes nearly every free GCD. Below Execute it never goes in the execute
+      phase. In Fury's execute phase `Delay Check` still holds it back in most fights.
+    - The sim recasts a warrior's own running shout only in its last 3 s (`ShoutExpirationThreshold`). In the last 30 s
+      of an Arms fight on one target the recast costs more than it gives, and Fury keeps the same rule.
 - **`Selected Potion` reads every potion slot unless its Slot is set** (`sim/core/apl_values_consumables.go`). If a
   line treats one slot's potion differently, it reads that slot. The Fury and Arms presets read each placeholder's own
   slot (`Resource Potion: Rage`, `Offensive Potion: Rage`). So a rage potion picked as the offensive potion follows the

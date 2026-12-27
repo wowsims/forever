@@ -347,8 +347,9 @@ func TestRotationPicksAtCastEndBeforeLanding(t *testing.T) {
 		}
 
 		group := func(cb *hardcastTest, potion *testCooldown) APLActionImpl {
-			cb.rot.groups = append(cb.rot.groups, &APLGroup{name: "cooldowns", actions: []*APLAction{newAPLActionEntry(nil, cb.castOf(potion.spell))}})
-			return cb.rot.newActionGroupReference(&proto.APLActionGroupReference{GroupName: "cooldowns"})
+			reference := cb.rot.newActionGroupReference(&proto.APLActionGroupReference{GroupName: "cooldowns"}).(*APLActionGroupReference)
+			reference.group = &APLGroup{name: "cooldowns", referencedBy: reference, actions: []*APLAction{newAPLActionEntry(nil, cb.castOf(potion.spell))}}
+			return reference
 		}
 		for _, line := range []struct {
 			name   string
