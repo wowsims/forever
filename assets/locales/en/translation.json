@@ -1161,6 +1161,8 @@
 				"elixir": "Elixir",
 				"food": "Food",
 				"explosive": "Explosive",
+				"imbue": "Stone or oil",
+				"weaponImbue": "Weapon imbue",
 				"main_hand": "Main hand",
 				"off_hand": "Off hand",
 				"conjured": "Conjured"

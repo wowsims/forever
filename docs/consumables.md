@@ -532,6 +532,10 @@ sits. The other groups follow the order of their `group_key`:
 - A group holding a food sits after the food and the chili (Rum).
 - The rest sit at the head of the Miscellaneous section (Zanza).
 
+Stones, oils and weapon imbues go into a section per hand, "Main Hand" and "Off Hand". Each has a field for the stone or
+oil and one for the weapon imbue. Both hands can hold the same pick, and a filled field does not name its hand, so the
+heading tells the hands apart. The swap weapons' fields on the Character card carry the hand in their label.
+
 A field or a section that offers the player nothing hides. In "Flask, Elixirs, & Scrolls" every stat the filters leave
 an option for has a field, which reads the stat's name while nothing is picked. If the database has only one consumable
 under a `group_name`, it is an on/off row below those fields in place of one (`byStat`). The level, class and stat

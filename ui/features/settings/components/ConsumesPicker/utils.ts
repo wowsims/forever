@@ -54,8 +54,8 @@ export interface ConsumeConfigs {
 	explosive: ConsumeConfig;
 	explosiveExtras: Array<ConsumeToggle>;
 	mhImbue: ConsumeConfig;
-	ohImbue: ConsumeConfig;
 	mhWeaponImbue: ConsumeConfig;
+	ohImbue: ConsumeConfig;
 	ohWeaponImbue: ConsumeConfig;
 	// The swap weapons' picks, offered while item swap is on and the swap set holds a weapon in the hand.
 	swapMhImbue: ConsumeConfig;
@@ -212,9 +212,19 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 			tooltip: i18n.t('settings_tab.consumables.imbue.mhImbue'),
 			includeIf: fitsWeaponIn(ItemSlot.ItemSlotMainHand),
 		}),
+		mhWeaponImbue: input(ConsumableSlot.WeaponImbue, {
+			consumesFieldName: 'mhWeaponImbueId',
+			tooltip: i18n.t('settings_tab.consumables.weaponImbue.mhWeaponImbue'),
+			includeIf: fitsWeaponIn(ItemSlot.ItemSlotMainHand),
+		}),
 		ohImbue: input(ConsumableSlot.Imbue, {
 			consumesFieldName: 'ohImbueId',
 			tooltip: i18n.t('settings_tab.consumables.imbue.ohImbue'),
+			includeIf: fitsWeaponIn(ItemSlot.ItemSlotOffHand),
+		}),
+		ohWeaponImbue: input(ConsumableSlot.WeaponImbue, {
+			consumesFieldName: 'ohWeaponImbueId',
+			tooltip: i18n.t('settings_tab.consumables.weaponImbue.ohWeaponImbue'),
 			includeIf: fitsWeaponIn(ItemSlot.ItemSlotOffHand),
 		}),
 		swapMhImbue: input(ConsumableSlot.Imbue, {
@@ -226,16 +236,6 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 			consumesFieldName: 'swapOhImbueId',
 			includeIf: fitsSwapWeaponIn(ItemSlot.ItemSlotOffHand),
 			showWhen: swapOn,
-		}),
-		mhWeaponImbue: input(ConsumableSlot.WeaponImbue, {
-			consumesFieldName: 'mhWeaponImbueId',
-			tooltip: i18n.t('settings_tab.consumables.weaponImbue.mhWeaponImbue'),
-			includeIf: fitsWeaponIn(ItemSlot.ItemSlotMainHand),
-		}),
-		ohWeaponImbue: input(ConsumableSlot.WeaponImbue, {
-			consumesFieldName: 'ohWeaponImbueId',
-			tooltip: i18n.t('settings_tab.consumables.weaponImbue.ohWeaponImbue'),
-			includeIf: fitsWeaponIn(ItemSlot.ItemSlotOffHand),
 		}),
 		swapMhWeaponImbue: input(ConsumableSlot.WeaponImbue, {
 			consumesFieldName: 'swapMhWeaponImbueId',
