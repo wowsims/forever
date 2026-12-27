@@ -3,7 +3,7 @@ import { UnitReference, UnitReference_Type as UnitType } from '@generated/proto/
 import { HealingSimSettings_Assignment as HealingAssignment } from '@generated/proto/ui';
 import { Player } from '@sim/player/player';
 
-export type UNIT_SET = 'aura_sources' | 'aura_sources_targets_first' | 'self_and_pets' | 'targets' | 'any_target' | 'players';
+export type UNIT_SET = 'aura_sources' | 'aura_sources_targets_first' | 'self_and_pets' | 'targets' | 'enemies' | 'any_target' | 'players';
 
 /** The target dummy slots a healer's rotation offers as heal targets. Other specs get none. */
 export const healTargetSlots = (player: Player<any>): Array<number> => (player.getPlayerSpec().isHealingSpec ? player.sim.raid.getTargetDummySlots() : []);
@@ -73,6 +73,11 @@ export const unitSets: Record<
 				UnitReference.create({ type: UnitType.NextTarget }),
 			].flat();
 		},
+	},
+	// The targets with no heal target among them, for a field that takes an enemy only.
+	enemies: {
+		targetUI: true,
+		getUnits: player => unitSets.targets.getUnits(player),
 	},
 	any_target: {
 		targetUI: true,

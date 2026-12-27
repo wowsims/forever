@@ -538,12 +538,17 @@ func (spell *Spell) castReaches(sim *Simulation, target *Unit) bool {
 }
 
 // Whether a raid unit's cast lands on a friend: on the one it targets, or on the caster for a heal or buff cast with an enemy
-// targeted. An attack whose first effect is one on its caster reads as helpful too.
+// targeted.
 func (spell *Spell) landsOnFriend(target *Unit) bool {
 	if spell.Unit.Type == EnemyUnit {
 		return false
 	}
-	return target != nil && target.Type != EnemyUnit || spell.ProcMask.Matches(ProcMaskSpellHealing) ||
+	return target != nil && target.Type != EnemyUnit || spell.isHealOrBuff()
+}
+
+// Whether the spell helps the unit it lands on. An attack whose first effect is one on its caster reads as helpful too.
+func (spell *Spell) isHealOrBuff() bool {
+	return spell.ProcMask.Matches(ProcMaskSpellHealing) ||
 		spell.Flags.Matches(SpellFlagHelpful) && !spell.ProcMask.Matches(ProcMaskSpellDamage)
 }
 

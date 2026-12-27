@@ -302,7 +302,7 @@ export const actionKinds: { [f in NonNullable<APLActionKind>]: ActionKindModel<A
 		submenu: ['misc'],
 		shortDescription: i18n.t('rotation_tab.apl.actions.change_target.tooltip'),
 		newValue: () => APLActionChangeTarget.create(),
-		fields: [unitFieldConfig('newTarget', 'targets')],
+		fields: [unitFieldConfig('newTarget', 'enemies')],
 	}),
 	['activateAura']: inputBuilder({
 		label: i18n.t('rotation_tab.apl.actions.activate_aura.label'),

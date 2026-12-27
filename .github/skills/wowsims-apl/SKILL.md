@@ -201,6 +201,10 @@ The branches were for another race's racial or an untaken talent.
   condition holds fires again on each look. A multi-target APL cycled targets 20 to 40 times a second (PR #734). Gate a
   Change Target on what the new target needs, such as a DoT the current target already has and some target lacks.
   A Change Target to the current target is not ready (`APLActionChangeTarget.IsReady`).
+- **The current target is always an enemy.** Change Target to a friend warns and drops its line, and with no unit set it
+  means the current target (`newActionChangeTarget`). A heal or buff names its friend on its own cast line. A spell
+  with neither `SpellFlagHelpful` nor a healing proc mask uses the current target there and warns (`castTarget` in
+  `sim/core/apl_actions_casting.go`), so a new spell for a friend needs the flag.
 - **`GCD Is Ready` is true from 400 ms before the GCD ends** (`MaxSpellQueueWindow`, `APLValueGCDIsReady`), so a
   line gated on it fires on every look in that window. `GCD Time To Ready` ≤ `0ms` holds only at the GCD's end.
 - **`Is Execute Phase` takes a target**, the current target when none is set (`sim/core/apl_values_encounter.go`). An

@@ -95,7 +95,7 @@ export interface UnitOptionModel {
  */
 export const unitOptionModels = (unitSet: UNIT_SET, player: Player<any>): Array<UnitOptionModel> => {
 	const set = unitSets[unitSet];
-	const includesHealingTargets = unitSet !== 'self_and_pets';
+	const includesHealingTargets = unitSet !== 'self_and_pets' && unitSet !== 'enemies';
 	const healingTargets = includesHealingTargets ? healTargetSlots(player) : [];
 	const raidHealing = healingTargets.length > 0 && isRaidHealing(player);
 	const models = set.getUnits(player).map(ref => {

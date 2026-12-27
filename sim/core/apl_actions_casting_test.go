@@ -283,3 +283,52 @@ func TestManualCastsCountTheMovesTheRotationStarts(t *testing.T) {
 		t.Errorf("a MoveDuration from standing: ManualCasts = %d, Casts = %d, want 2 and 3", got.ManualCasts, got.Casts)
 	}
 }
+
+// A cast line aimed at a friend keeps him for a heal or a buff. An attack there goes at the current target, with a warning.
+func TestOnlyHealsAndBuffsAreCastOnAFriend(t *testing.T) {
+	const spellID = 910110
+	self := &proto.UnitReference{Type: proto.UnitReference_Self}
+	id := &proto.ActionID{RawId: &proto.ActionID_SpellId{SpellId: spellID}}
+	lines := map[string]*proto.APLAction{
+		"cast":          {Action: &proto.APLAction_CastSpell{CastSpell: &proto.APLActionCastSpell{SpellId: id, Target: self}}},
+		"friendly cast": {Action: &proto.APLAction_CastFriendlySpell{CastFriendlySpell: &proto.APLActionCastFriendlySpell{SpellId: id, Target: self}}},
+		"channel":       {Action: &proto.APLAction_ChannelSpell{ChannelSpell: &proto.APLActionChannelSpell{SpellId: id, Target: self, InterruptIf: constValue("false")}}},
+	}
+	for _, tc := range []struct {
+		name     string
+		flags    SpellFlag
+		procMask ProcMask
+		onFriend bool
+	}{
+		{"attack", 0, ProcMaskSpellDamage, false},
+		{"debuff", 0, ProcMaskEmpty, false},
+		{"attack that starts with a buff", SpellFlagHelpful, ProcMaskSpellDamage, false},
+		{"buff", SpellFlagHelpful, ProcMaskEmpty, true},
+		{"heal", 0, ProcMaskSpellHealing, true},
+	} {
+		for line, action := range lines {
+			t.Run(tc.name+" in a "+line, func(t *testing.T) {
+				sim := setupFakeRageSimFrom(fakeRageSimRequest())
+				fw := sim.Raid.Parties[0].Players[0].(*FakeRageWarrior)
+				sim.Environment.State = Constructed
+				var hit *Unit
+				fw.RegisterSpell(SpellConfig{
+					ActionID:     ActionID{SpellID: spellID},
+					Flags:        tc.flags | SpellFlagAPL | SpellFlagChanneled,
+					ProcMask:     tc.procMask,
+					ApplyEffects: func(_ *Simulation, target *Unit, _ *Spell) { hit = target },
+				}).finalize()
+				sim.Environment.State = Finalized
+				rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: aplItems(action)})
+
+				rot.priorityList[0].Execute(sim)
+				if want := map[bool]*Unit{true: &fw.Unit, false: fw.CurrentTarget}[tc.onFriend]; hit != want {
+					t.Errorf("landed on %v, want %v", hit.Label, want.Label)
+				}
+				if warned := len(rot.priorityListValidations[0]) > 0; warned == tc.onFriend {
+					t.Errorf("warned = %v: %v", warned, rot.priorityListValidations[0])
+				}
+			})
+		}
+	}
+}

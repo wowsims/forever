@@ -99,6 +99,19 @@ describe('unitOptionModels', () => {
 		if (random.length) expect(random[0].unit.text).toBe(label('random_friendly_target'));
 	});
 
+	it('offers a raid healer no heal target in a field that takes an enemy only', () => {
+		const player: any = makePlayer({} as any);
+		player.getPlayerSpec = () => ({ isHealingSpec: true });
+		player.sim.encounter.targetsMetadata.asList = () => [{}];
+		Object.assign(player.sim.raid, {
+			getTargetDummySlots: nineDummySlots,
+			getHealingSettings: () => ({ assignment: Assignment.RaidHealing, groupSize: 10 }),
+		});
+		const types = (unitSet: 'targets' | 'enemies') => unitOptionModels(unitSet, player).map(model => model.unit.value?.type);
+		expect(types('enemies')).toEqual([undefined, UnitType.Target, UnitType.PreviousTarget, UnitType.NextTarget]);
+		expect(types('targets')).toEqual([...types('enemies'), UnitType.RandomFriendlyTarget]);
+	});
+
 	it('numbers heal targets across the whole raid, not per group', () => {
 		const player: any = makePlayer({} as any);
 		player.getPlayerSpec = () => ({ isHealingSpec: true });

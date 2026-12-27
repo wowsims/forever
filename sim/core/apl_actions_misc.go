@@ -17,8 +17,13 @@ type APLActionChangeTarget struct {
 }
 
 func (rot *APLRotation) newActionChangeTarget(config *proto.APLActionChangeTarget) APLActionImpl {
-	newTarget := rot.GetSourceUnit(config.NewTarget)
+	newTarget := rot.GetTargetUnit(config.NewTarget)
 	if newTarget.Get() == nil {
+		return nil
+	}
+	// Auto attacks, pets, procs and every cast that names no target go at the current target, so it is always an enemy.
+	if !rot.unit.IsOpponent(newTarget.Get()) {
+		rot.ValidationMessage(proto.LogLevel_Warning, "Change Target takes an enemy, not %s. A heal or buff names its friend on its own cast line.", newTarget.Get().Label)
 		return nil
 	}
 	return &APLActionChangeTarget{
