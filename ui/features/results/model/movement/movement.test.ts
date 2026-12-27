@@ -411,6 +411,8 @@ describe('a fight that states its spots', () => {
 		))!;
 		expect([5, 6, 7, 20].map(time => yardsAt(run, time, run.lanes[0])[0])).toEqual([5, 12.5, 20, 20]);
 		expect(run.reach).toBeCloseTo(20);
+		// The rings go along with him, down the field.
+		expect(boundsOf(run)).toEqual({ left: -MIN_RANGED_RANGE, right: MIN_RANGED_RANGE, top: -MIN_RANGED_RANGE, bottom: 15 + MIN_RANGED_RANGE });
 	});
 
 	it("marks a target's walks in its lane while it is in the fight, and not past its death or into its next life", async () => {

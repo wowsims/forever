@@ -133,6 +133,8 @@ export type RunSimOptions = {
 	targetErrorPct?: number; // Runs until this ± is reached in any precision mode, with the setting's cap.
 	// Replaces the request player's equipment and database, rather than merging into them.
 	gear?: Gear;
+	encounter?: EncounterProto; // Runs in place of the page's encounter.
+	rngSeed?: number; // Runs in place of the next seed and is not recorded as the last used one.
 	onProgress?: WorkerProgressCallback;
 	raw?: boolean;
 };
@@ -337,7 +339,7 @@ export class Sim {
 	// With `recordSeed` false the seed is not recorded as the last used, for a request that runs another seed or none.
 	makeRaidSimRequest(options: RunSimOptions = {}, recordSeed = true): RaidSimRequest {
 		const raid = this.getModifiedRaidProto();
-		const encounter = this.encounter.toProto();
+		const encounter = options.encounter ?? this.encounter.toProto();
 
 		const runPrecision = this.getRunPrecision();
 		const precise = options.targetErrorPct !== undefined || (options.precision && runPrecision.precisionMode === 'target');
@@ -351,7 +353,7 @@ export class Sim {
 			encounter: encounter,
 			simOptions: SimOptions.create({
 				iterations: precise ? 0 : fixedIterations,
-				randomSeed: BigInt(this.nextRngSeed(recordSeed)),
+				randomSeed: BigInt(options.rngSeed ?? this.nextRngSeed(recordSeed)),
 				debugFirstIteration: true,
 				debug: options.debug ?? false,
 				precision: precise

@@ -19,11 +19,15 @@ export interface PlannerToolbarProps {
 	onFit: () => void;
 	/** The kinds of the targets' rows go to the first target, the others to their lane. */
 	onAdd: (kind: PlanEventKind, targetIndex?: number) => void;
+	/** Whether the preview shows. */
+	previewing?: boolean;
+	/** Shows the Preview button, which opens and closes the preview. */
+	onPreviewChange?: (previewing: boolean) => void;
 }
 
 const SNAP_STEPS: ReadonlyArray<number> = [0, 0.5, 1, 5, 10];
 
-export const PlannerToolbar = ({ snapSeconds, onSnapChange, onZoomIn, onZoomOut, onFit, onAdd }: PlannerToolbarProps) => {
+export const PlannerToolbar = ({ snapSeconds, onSnapChange, onZoomIn, onZoomOut, onFit, onAdd, previewing = false, onPreviewChange }: PlannerToolbarProps) => {
 	const tooltipId = useId();
 	const zoomButtons: Array<{ key: string; icon: IconName; run: () => void }> = [
 		{ key: 'zoom_out', icon: 'magnifying-glass-minus', run: onZoomOut },
@@ -70,6 +74,16 @@ export const PlannerToolbar = ({ snapSeconds, onSnapChange, onZoomIn, onZoomOut,
 					)),
 				)}
 			</Menu>
+			{onPreviewChange && (
+				<Button
+					variant={previewing ? 'primary' : 'outline-primary'}
+					size="sm"
+					aria-pressed={previewing}
+					onClick={() => onPreviewChange(!previewing)}
+					{...tooltipAnchorProps(tooltipId, plannerText('preview.tooltip'))}>
+					{plannerText('preview.title')}
+				</Button>
+			)}
 			<Tooltip id={tooltipId} place="bottom" />
 		</div>
 	);

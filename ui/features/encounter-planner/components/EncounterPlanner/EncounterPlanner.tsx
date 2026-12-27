@@ -18,6 +18,7 @@ import { Dialog } from '@ui-kit/Dialog';
 import { FieldGrid } from '@ui-kit/FieldGrid';
 import { type ReactNode, type Ref, useMemo, useRef, useState } from 'react';
 
+import { type PlanPreview, usePlanPreview } from '../../hooks/usePlanPreview';
 import type { PlanEventKind, PlannerSelection } from '../../model/lanes';
 import { addEvent } from '../../model/lanes';
 import { type PlanIssue, validatePlan } from '../../model/validate';
@@ -58,6 +59,10 @@ export interface EncounterPlannerViewProps {
 	/** Shows Delete, which asks inside the dialog before it removes the entry `deleteName` names. */
 	onDelete?: () => void;
 	deleteName?: string;
+	/** Shows the preview above the timeline. */
+	preview?: PlanPreview;
+	/** Shows the Preview button, which opens and closes the preview. */
+	onPreviewChange?: (previewing: boolean) => void;
 }
 
 export const EncounterPlannerView = ({
@@ -85,6 +90,8 @@ export const EncounterPlannerView = ({
 	onSaveCopy,
 	onDelete,
 	deleteName,
+	preview,
+	onPreviewChange,
 }: EncounterPlannerViewProps) => {
 	const [deleteButton, setDeleteButton] = useState<HTMLButtonElement | null>(null);
 	const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -159,6 +166,8 @@ export const EncounterPlannerView = ({
 						onChange={onChange}
 						onAdd={onAdd}
 						onAddTarget={onAddTarget}
+						preview={preview}
+						onPreviewChange={onPreviewChange}
 					/>
 				</div>
 				<div className="w-80 shrink-0 max-md:w-full">
@@ -269,6 +278,8 @@ export const EncounterPlanner = ({ open, onOpenChange, replaced }: EncounterPlan
 		setDraft({ plan: remapPlanTargets(draft.plan, draft.targets, targets), targets });
 	}
 	const issues = useMemo(() => validatePlan(draft.plan, targets.length), [draft.plan, targets.length]);
+	const [previewing, setPreviewing] = useState(false);
+	const preview = usePlanPreview(open && previewing, draft.plan);
 
 	// An encounter picked here loads its own targets and plan, and the draft takes up that plan in place of its own. The
 	// planner then edits what was loaded: an entry of My encounters is the entry Save updates, and a preset or a saved
@@ -411,6 +422,8 @@ export const EncounterPlanner = ({ open, onOpenChange, replaced }: EncounterPlan
 			onSaveCopy={startedNew ? undefined : () => store()}
 			onDelete={entry && deleteEntry}
 			deleteName={entry?.name}
+			preview={previewing ? preview : undefined}
+			onPreviewChange={host.simDisabled ? undefined : setPreviewing}
 		/>
 	);
 };

@@ -5193,6 +5193,31 @@
 									"additionalProperties": false,
 									"required": ["zoom_in", "zoom_out", "fit", "snap", "snap_off", "add_event"]
 								},
+								"preview": {
+									"type": "object",
+									"properties": {
+										"title": {
+											"type": "string"
+										},
+										"tooltip": {
+											"type": "string"
+										},
+										"running": {
+											"type": "string"
+										},
+										"no_walks": {
+											"type": "string"
+										},
+										"error": {
+											"type": "string"
+										},
+										"time": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["title", "tooltip", "running", "no_walks", "error", "time"]
+								},
 								"panel": {
 									"type": "object",
 									"properties": {
@@ -5807,6 +5832,7 @@
 								"tip",
 								"add",
 								"toolbar",
+								"preview",
 								"panel",
 								"issues",
 								"fields",

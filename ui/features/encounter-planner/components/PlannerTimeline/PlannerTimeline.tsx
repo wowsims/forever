@@ -11,12 +11,14 @@ import { findScrollParent } from '@ui-kit/utils/dom';
 import clsx from 'clsx';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
+import type { PlanPreview } from '../../hooks/usePlanPreview';
 import type { PlanEventKind, PlannerSelection } from '../../model/lanes';
 import { isEventRef, PLAN_LANES } from '../../model/lanes';
 import type { PlanIssue } from '../../model/validate';
 import { plannerText } from '../EncounterPlanner/utils/configs';
 import { PlannerLane } from '../PlannerLane';
 import { LANE_CLASSES, LANE_LABEL_CLASSES, refKey } from '../PlannerLane/utils';
+import { PlannerPreview } from '../PlannerPreview';
 import { PlannerTip } from '../PlannerTip';
 import { PlannerToolbar } from '../PlannerToolbar';
 
@@ -51,6 +53,10 @@ export interface PlannerTimelineProps {
 	/** An event added on a target's row takes that target. Without one, an ability is an Environment one and a downtime or a tank swap takes the first target. */
 	onAdd: (kind: PlanEventKind, targetIndex?: number) => void;
 	onAddTarget: () => void;
+	/** Shows the preview above the ruler. */
+	preview?: PlanPreview;
+	/** Shows the Preview button, which opens and closes the preview. */
+	onPreviewChange?: (previewing: boolean) => void;
 }
 
 const LABEL_WIDTH = '12rem';
@@ -74,11 +80,20 @@ export const PlannerTimeline = ({
 	onChange,
 	onAdd,
 	onAddTarget,
+	preview,
+	onPreviewChange,
 }: PlannerTimelineProps) => {
 	const rootRef = useRef<HTMLDivElement>(null);
 	const cornerRef = useRef<HTMLDivElement>(null);
 	const rulerViewportRef = useRef<HTMLDivElement>(null);
 	const rulerTrackRef = useRef<HTMLDivElement>(null);
+	// What the preview's marker sits in, as state since it renders into them.
+	const [marked, setMarked] = useState<{ ruler: HTMLElement | null; rulerTrack: HTMLElement | null; rows: HTMLElement | null }>({
+		ruler: null,
+		rulerTrack: null,
+		rows: null,
+	});
+	const rowsRef = useRef<HTMLDivElement>(null);
 	const gutterRef = useRef<HTMLDivElement>(null);
 	const scrollerRef = useRef<HTMLDivElement>(null);
 	const zoomRef = useRef<ZoomController | null>(null);
@@ -126,6 +141,7 @@ export const PlannerTimeline = ({
 			fitting = false;
 		};
 
+		setMarked({ ruler: rulerViewportRef.current, rulerTrack, rows: rowsRef.current });
 		rulerRef.current = new Ruler(rulerTrack);
 		const zoom = new ZoomController({
 			scroller,
@@ -206,7 +222,10 @@ export const PlannerTimeline = ({
 				onZoomOut={() => zoomRef.current?.stepOut()}
 				onFit={() => fitRef.current?.()}
 				onAdd={onAdd}
+				previewing={!!preview}
+				onPreviewChange={onPreviewChange}
 			/>
+			{preview && <PlannerPreview preview={preview} {...marked} pixelsPerSecond={pixelsPerSecond} />}
 			<div className="flex h-6 shrink-0">
 				<div ref={cornerRef} className="w-(--label-w) shrink-0 grow-0 basis-(--label-w)" />
 				<div ref={rulerViewportRef} className="relative min-w-0 shrink grow basis-0 overflow-hidden border-b border-white text-xs font-bold">
@@ -220,7 +239,7 @@ export const PlannerTimeline = ({
 				aria-label={plannerText('timeline')}
 				className={clsx('relative min-w-0 cursor-grab overflow-x-auto overflow-y-hidden', panning && 'cursor-grabbing select-none')}
 				{...pan}>
-				<div className="w-planner-content-w min-w-full">
+				<div ref={rowsRef} className="relative w-planner-content-w min-w-full">
 					<div role="group" aria-label={targetsLabel}>
 						<SectionHeader label={targetsLabel} />
 						{targetNames.map((_, index) => (

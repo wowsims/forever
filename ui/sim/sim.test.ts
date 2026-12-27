@@ -549,6 +549,15 @@ describe('Sim.makeRaidSimRequest seed', () => {
 
 		expect(seedOf(sim)).toBe(42n);
 	});
+
+	it('runs the encounter and the seed it is given and leaves the last used seed alone', () => {
+		const sim = makeSim();
+		vi.mocked(sim.makeRaidSimRequest).mockRestore();
+		const used = sim.getLastUsedRngSeed();
+		const request = sim.makeRaidSimRequest({ encounter: EncounterProto.create({ duration: 42 }), rngSeed: 7 });
+		expect([request.encounter!.duration, request.simOptions!.randomSeed]).toEqual([42, 7n]);
+		expect(sim.getLastUsedRngSeed()).toBe(used);
+	});
 });
 
 describe('Sim.reforgeOptimize', () => {

@@ -466,18 +466,22 @@ export interface FieldBounds {
 	readonly bottom: number;
 }
 
-/** What the field has to fit over the whole run: a walk is straight, so the ends of the legs are the farthest anyone gets. */
+/** What the field has to fit over the whole run: everyone, and the rings around each target the distances are to. */
 export function boundsOf(run: MovementRun): FieldBounds {
 	if (!run.spots) return { left: -run.reach, right: run.reach, top: -run.reach, bottom: run.reach };
-	const spots = [...run.tracks, ...run.lanes].flatMap(({ startSpot, legs }) => [startSpot, ...legs.flatMap(({ from, to }) => [from, to])]).map(onField);
-	// The widest ring around the boss's first place fits too.
 	const ring = run.deadZone ? MIN_RANGED_RANGE : MAX_MELEE_RANGE;
-	return {
-		left: Math.min(-ring, ...spots.map(({ x }) => x - HEAP_YARDS)),
-		right: Math.max(ring, ...spots.map(({ x }) => x + HEAP_YARDS)),
-		top: Math.min(-ring, ...spots.map(({ y }) => y - HEAP_YARDS)),
-		bottom: Math.max(ring, ...spots.map(({ y }) => y + HEAP_YARDS)),
-	};
+	// A walk is straight, so the ends of the legs are the farthest anyone gets.
+	const places = ({ startSpot, legs }: Track, pad: number) => [startSpot, ...legs.flatMap(({ from, to }) => [from, to])].map(spot => ({ spot, pad }));
+	const ringed = sampleTimes(run).map(time => ({ spot: spotOf(targetLaneAt(run, time), momentAt(run, time)), pad: ring }));
+	const bounds = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
+	for (const { spot, pad } of [...run.tracks.flatMap(track => places(track, 0)), ...run.lanes.flatMap(lane => places(lane, HEAP_YARDS)), ...ringed]) {
+		const { x, y } = onField(spot);
+		bounds.left = Math.min(bounds.left, x - pad);
+		bounds.right = Math.max(bounds.right, x + pad);
+		bounds.top = Math.min(bounds.top, y - pad);
+		bounds.bottom = Math.max(bounds.bottom, y + pad);
+	}
+	return bounds;
 }
 
 /** Where everyone is drawn at `time` on a map that stays put: on their spots, with each target a little beside its own. */

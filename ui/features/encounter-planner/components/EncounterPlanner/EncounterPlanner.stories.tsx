@@ -9,6 +9,7 @@ import {
 	planPresetTargets,
 	planTargetNames,
 } from '@testing/storybook/fixtures/encounter_plan';
+import { airPhase } from '@testing/storybook/fixtures/movement';
 import { ChoiceField } from '@ui-kit/ChoiceField';
 import { NumberField, StringField } from '@ui-kit/TextField';
 import { useState } from 'react';
@@ -133,6 +134,11 @@ export const TargetSelected: Story = {
 			onRemove: fn(),
 		},
 	},
+};
+
+// One fight with the plan above the timeline, and a marker on the ruler to set its time.
+export const Preview: Story = {
+	args: { plan: dynamicAddsPlan(), preview: { movement: { run: { ...airPhase, end: PLAN_BASE_SECONDS }, targetName: 'Onyxia' } }, onPreviewChange: fn() },
 };
 
 // Opened on an entry of My encounters: Save as copy and Delete join Save, and Delete asks first.

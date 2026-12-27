@@ -1,6 +1,6 @@
 import { EncounterPicker } from '@features/encounter/components/EncounterPicker';
 import { JSON_IMPORTER } from '@features/import-export/importers/json';
-import { Player as PlayerProto } from '@generated/proto/api';
+import { Player as PlayerProto, RaidSimResult } from '@generated/proto/api';
 import {
 	AddWave,
 	Class,
@@ -24,8 +24,10 @@ import {
 import { IndividualSimSettings, SavedEncounter, UIDatabase } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { CURRENT_API_VERSION } from '@sim/constants/other';
+import { SimResult } from '@sim/proto/sim_result';
 import { CREATURE_ARMOR_BY_CLASS } from '@sim/proto/sim_tables_auto_gen';
 import { Encounter } from '@sim/raid/encounter';
+import type { RunSimOptions } from '@sim/sim';
 import { MY_ENCOUNTERS_STORAGE_KEY } from '@sim/state/storage_keys';
 import { renderWithHost } from '@testing/react';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
@@ -1816,5 +1818,90 @@ describe('the preset hover card', () => {
 
 		await hoverUntil(screen.getByRole('option', { name: 'Two adds' }), () => screen.getByTestId('encounter-card'));
 		expect(screen.getByTestId('encounter-card-source').textContent).toBe('My encounter');
+	});
+});
+
+describe('the preview', () => {
+	// A sim whose fights last the encounter's duration, on whose log the player is on the boss until the first wave spawns.
+	const withFights = ({ sim }: Awaited<ReturnType<typeof setup>>['host']) => {
+		const fights: Array<EncounterProto> = [];
+		const run = vi.spyOn(sim, 'runSim').mockImplementation((async (options: RunSimOptions) => {
+			const encounter = options.encounter!;
+			fights.push(encounter);
+			const spawn = (encounter.plan?.addWaves[0]?.spawn?.at ?? 0) * encounter.duration;
+			const logs = [
+				'[0.00] [Player (#1)] Targets Target 1',
+				'[0.00] [Player (#1)] Walking from 5.00 to 9.00 yards over 1.000s',
+				`[${spawn.toFixed(2)}] [Target 2] Encounter plan: spawns from wave Add.`,
+				`[${spawn.toFixed(2)}] [Player (#1)] Targets Target 2`,
+			];
+			return SimResult.makeNew(
+				{ ...sim.makeRaidSimRequest(options), requestId: `fight ${fights.length}` },
+				RaidSimResult.create({
+					logs: logs.join('\n'),
+					firstIterationDuration: encounter.duration,
+					raidMetrics: { parties: [{ players: [{ name: 'Player', dps: {}, hps: {}, threat: {}, dtps: {}, tmi: {}, tto: {} }] }] },
+					encounterMetrics: { targets: [{ unitIndex: 1 }, { unitIndex: 2, planAdd: { waveIndex: 0, addIndex: 0 } }] },
+				}),
+			);
+		}) as typeof sim.runSim);
+		return { fights, run };
+	};
+	const addsAt = (at: number) =>
+		EncounterPlan.create({ addWaves: [AddWave.create({ name: 'Add', adds: [ADD.target!], lifetime: 0.2, spawn: { at, jitter: 0 } })] });
+	const openPreview = () => fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
+	const marker = () => screen.findByRole('slider', { name: 'Preview time' });
+
+	it('runs one fight with the draft and reads it at the marker, and again after an edit', async () => {
+		const { encounter, baseSeconds, host } = await setup({ plan: addsAt(0.5) });
+		encounter.setDurationVariation(20);
+		const { fights } = withFights(host);
+		await openPlanner();
+		expect(fights).toEqual([]);
+
+		openPreview();
+		fireEvent.keyDown(await marker(), { key: 'End' });
+		expect(screen.getByText(/^Attacking Add/)).toBeTruthy();
+		expect(fights.map(fight => [fight.duration, fight.durationVariation])).toEqual([[baseSeconds, 0]]);
+
+		// The marker keeps its time, at which the wave has not come yet once it spawns later.
+		fireEvent.keyDown(await marker(), { key: 'Home' });
+		for (let i = 0; i < 11; i++) fireEvent.keyDown(await marker(), { key: 'PageUp' });
+		expect(screen.getByText('110.00 s')).toBeTruthy();
+		expect(screen.getByText(/^Attacking Add/)).toBeTruthy();
+		fireEvent.click(within(lane('Add waves')).getByRole('slider'));
+		const spawn = await screen.findByLabelText(/^Spawn \(s\)/);
+		fireEvent.change(spawn, { target: { value: '150' } });
+		fireEvent.blur(spawn);
+		await waitFor(() => expect(screen.getByText('Attacking Target 1')).toBeTruthy());
+		expect(fights).toHaveLength(2);
+		expect(encounter.getPlan().addWaves[0].spawn!.at).toBe(0.5);
+	});
+
+	it('keeps the last fight on the map when the next one fails, and says why', async () => {
+		const { host } = await setup({ plan: addsAt(0.5) });
+		const { run } = withFights(host);
+		await openPlanner();
+		openPreview();
+		await marker();
+		run.mockRejectedValue(new Error('No DB data for enchant\ngoroutine 1'));
+		fireEvent.click(screen.getAllByRole('button', { name: /Add event/ })[0]);
+		fireEvent.click(await screen.findByRole('menuitem', { name: 'Move' }));
+		expect((await screen.findByRole('alert')).textContent).toBe('The fight did not run: No DB data for enchant');
+		expect(screen.getByRole('slider', { name: 'Preview time' })).toBeTruthy();
+	});
+
+	it('runs no fight once it is closed', async () => {
+		const { host } = await setup({ plan: addsAt(0.5) });
+		const { fights } = withFights(host);
+		await openPlanner();
+		openPreview();
+		await marker();
+		openPreview();
+		expect(screen.queryByRole('slider', { name: 'Preview time' })).toBeNull();
+		fireEvent.click(screen.getAllByRole('button', { name: /Add event/ })[0]);
+		fireEvent.click(await screen.findByRole('menuitem', { name: 'Move' }));
+		await new Promise(resolve => setTimeout(resolve, 400));
+		expect(fights).toHaveLength(1);
 	});
 });

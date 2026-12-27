@@ -1466,6 +1466,14 @@
 					"snap_off": "Off",
 					"add_event": "Add event"
 				},
+				"preview": {
+					"title": "Preview",
+					"tooltip": "Runs one fight with this plan and shows where everyone stands. It runs again after each change.",
+					"running": "Running one fight…",
+					"no_walks": "Nobody walks in this fight, and its one target stays up.",
+					"error": "The fight did not run: {{error}}",
+					"time": "Preview time"
+				},
 				"panel": {
 					"empty": "Select an event or a target on the timeline to edit it.",
 					"remove": "Remove",
