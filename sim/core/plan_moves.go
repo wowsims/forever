@@ -157,6 +157,9 @@ func (plan *encounterPlan) runBack(sim *Simulation, move *planMove, playerIndex 
 	if back != nil && back.NextActionAt > sim.CurrentTime {
 		back.then = func(sim *Simulation) bool {
 			player.takeUpMissedAdd(sim, player.at)
+			for _, target := range sim.Encounter.AllTargets {
+				sim.Encounter.turnToAttackFirst(sim, player, target)
+			}
 			return player.movementAction != back
 		}
 	}

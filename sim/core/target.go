@@ -129,51 +129,65 @@ func (encounter *Encounter) preferredActiveTarget() *Target {
 	return nil
 }
 
-// The enabled target a raid unit moves to when its target goes: the one with the lowest index in its reach, else the
-// nearest, which a melee unit runs to. An add to attack first comes before all others (canAttackFirst). While the target it
-// goes back to is up, a unit takes no other target of the encounter's own (homeOf).
+// The enabled target a raid unit moves to when its target goes. An add to attack first comes before all others, but a tank takes
+// one that is on him before one that is not.
 func (encounter *Encounter) nextTargetFor(unit *Unit) *Target {
-	var next *Target
-	var nextRank int
-	home := encounter.homeOf(unit)
-	for _, target := range encounter.AllTargets {
-		if !target.IsEnabled() || home != nil && target != home && encounter.isOwn(target) {
-			continue
-		}
-		reached := !encounter.spread || unit.inReach(&target.Unit)
-		rank := TernaryInt(reached, 1, 0)
-		if encounter.canAttackFirst(unit, target) {
-			rank += 2
-		}
-		if next == nil || rank > nextRank || rank == nextRank && !reached && unit.DistanceTo(&target.Unit) < unit.DistanceTo(&next.Unit) {
-			next, nextRank = target, rank
-		}
+	next := encounter.pickTarget(unit, func(*Target) bool { return true })
+	first := encounter.pickTarget(unit, func(target *Target) bool { return encounter.canAttackFirst(unit, target) })
+	if first != nil && (first.isOn(unit) || !next.isOn(unit)) {
+		return first
 	}
 	return next
 }
 
-// Whether the target is an add to attack first that the unit can get to: a unit that also attacks at range does not run to it.
-func (encounter *Encounter) canAttackFirst(unit *Unit, target *Target) bool {
-	return target.attackFirst && (!encounter.spread || unit.meleeOnly() || unit.inReach(&target.Unit))
+// The enabled target of those allowed with the lowest index in the unit's reach, else the nearest, which a melee unit runs to.
+// While the target it goes back to is up, a unit takes no other target of the encounter's own (homeOf).
+func (encounter *Encounter) pickTarget(unit *Unit, allowed func(*Target) bool) *Target {
+	var nearest *Target
+	home := encounter.homeOf(unit)
+	for _, target := range encounter.AllTargets {
+		if !target.IsEnabled() || !allowed(target) || home != nil && target != home && encounter.isOwn(target) {
+			continue
+		}
+		if !encounter.spread || unit.inReach(&target.Unit) {
+			return target
+		}
+		if nearest == nil || unit.DistanceTo(&target.Unit) < unit.DistanceTo(&nearest.Unit) {
+			nearest = target
+		}
+	}
+	return nearest
 }
 
-// Turns the raid to an add to attack first, now that it is in place. A unit stays on another such add, on a target its rotation
-// chose and on what it tanks, a tank swap's turn of the other tank included.
-func (encounter *Encounter) turnRaidTo(sim *Simulation, add *Target) {
-	if !add.attackFirst || !add.IsEnabled() {
+// Whether the target is an add to attack first, in place, that the unit can get to: a unit that also attacks at range does not
+// run to it.
+func (encounter *Encounter) canAttackFirst(unit *Unit, target *Target) bool {
+	return target.attackFirst && target.movementAction == nil && (!encounter.spread || unit.meleeOnly() || unit.inReach(&target.Unit))
+}
+
+// Whether the target attacks the unit, or does so again after a tank swap's turn of the other tank.
+func (target *Target) isOn(unit *Unit) bool {
+	return target.defaultTarget == unit || target.swingsAt() == unit
+}
+
+// Turns the unit to an add to attack first. It stays on another such add, on a target its rotation chose and on what it tanks.
+// One that also attacks at range waits until it is back from a planned move, since its reach counts from there.
+func (encounter *Encounter) turnToAttackFirst(sim *Simulation, unit *Unit, add *Target) {
+	current := unit.CurrentTarget
+	if current == nil || current.Type != EnemyUnit || !add.IsEnabled() || !encounter.canAttackFirst(unit, add) || unit.heldOut && !unit.meleeOnly() {
 		return
 	}
+	if on := encounter.AllTargets[current.Index]; on.IsEnabled() && (unit.choseTarget || on.attackFirst || on.isOn(unit)) {
+		return
+	}
+	unit.SetCurrentTarget(sim, &add.Unit)
+	unit.choseTarget = false
+	wakeRotation(sim, unit)
+}
+
+func (encounter *Encounter) turnRaidTo(sim *Simulation, add *Target) {
 	for _, unit := range sim.Raid.AllUnits {
-		current := unit.CurrentTarget
-		if current == nil || current.Type != EnemyUnit || unit.choseTarget || !encounter.canAttackFirst(unit, add) {
-			continue
-		}
-		on := encounter.AllTargets[current.Index]
-		if on.IsEnabled() && (on.attackFirst || on.defaultTarget == unit || on.swingsAt() == unit) {
-			continue
-		}
-		unit.SetCurrentTarget(sim, &add.Unit)
-		wakeRotation(sim, unit)
+		encounter.turnToAttackFirst(sim, unit, add)
 	}
 }
 
@@ -589,7 +603,7 @@ func (encounter *Encounter) moveRaidOffDisabledTargets(sim *Simulation) {
 // again, and each of these units looks at its rotation again. A unit that also attacks at range does not run after a
 // target, so it leaves one out of its reach once another is up that is in it. A unit whose last target went away goes to the one
 // it goes back to (homeOf) once that is up. It finishes a wave's add first, while a target of the encounter's own can live as
-// long as the fight. A switch of its rotation's own stands.
+// long as the fight. A switch of its rotation's own stands, and a tank stays on any target that is on him.
 func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
 	// A rotation woken here may record fresh swings or run this again, so the swings move into the scratch
 	// slice, which this call holds until it is done, and a nested call works on its own copy.
@@ -603,7 +617,8 @@ func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
 		}
 		tooFar := encounter.spread && current.IsEnabled() && !unit.meleeOnly() && !unit.inReach(current)
 		home := encounter.homeOf(unit)
-		goesBack := home != nil && !unit.choseTarget && current != &home.Unit && encounter.isOwn(encounter.AllTargets[current.Index])
+		on := encounter.AllTargets[current.Index]
+		goesBack := home != nil && !unit.choseTarget && on != home && encounter.isOwn(on) && on.defaultTarget != unit
 		if current.IsEnabled() && !tooFar && !goesBack {
 			continue
 		}
