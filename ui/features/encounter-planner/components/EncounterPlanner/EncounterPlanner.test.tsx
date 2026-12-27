@@ -351,12 +351,16 @@ describe('EncounterPlanner', () => {
 		expect(Number(takes().value)).toBe(12);
 		await commit(takes(), '');
 		expect([takes().value, takes().placeholder]).toEqual(['', '5.00']);
+		await commit(takes(), '12');
+		await commit(yards, '');
+		await commit(yards, '16');
+		expect([takes().value, takes().placeholder]).toEqual(['', '2.00']);
 
 		// The adds walk in from a side with no distance of their own too.
 		await pickSide(dialog, 'Right of you');
 		await clickButton('Save');
 		const [wave] = encounter.getPlan().addWaves;
-		expect([wave.walkInYards, wave.walkInSeconds, wave.side]).toEqual([40, 0, EnemySide.EnemySideRight]);
+		expect([wave.walkInYards, wave.walkInSeconds, wave.side]).toEqual([16, 0, EnemySide.EnemySideRight]);
 	});
 
 	it('asks for the distance of every encounter target but the first, leaves it blank at 0, and asks for the side once it has one', async () => {

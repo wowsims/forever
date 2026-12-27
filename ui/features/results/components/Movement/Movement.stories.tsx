@@ -38,8 +38,8 @@ const at = (x: number, y: number) => ({ x, y });
 const whelp = (number: number, diesAt: number): TargetLane => ({
 	index: number,
 	name: `Whelps · Onyxian Whelp ${number}`,
-	startSpot: at(0, -40),
-	legs: [{ start: 22, end: 27, from: at(0, -40), to: onX(0) }],
+	startSpot: at(0, 40),
+	legs: [{ start: 22, end: 27, from: at(0, 40), to: onX(0) }],
 	spans: [span(22, diesAt, 'up')],
 	walks: [{ start: 22, end: 27 }],
 });

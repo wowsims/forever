@@ -96,7 +96,7 @@ type MovementAction struct {
 	dest       Spot                   // where the walk ends, src for a walk in place
 	startTime  time.Duration          // the walk's start, or the last speed change on the way
 	velocity   Spot                   // yards per second, none for a walk in place
-	target     *Unit                  // whom the walk leads to, nil for a walk in place and an enemy's
+	target     *Unit                  // whom the walk leads to, nil for a walk in place, a planned move's run and an enemy's
 	yards      float64                // how far from the target it leads
 	meleeEdge  *PendingAction         // wakes the unit where the walk crosses melee range
 	keepsSpeed bool                   // a timed walk, which a movement speed change leaves alone

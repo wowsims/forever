@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
+	googleProto "google.golang.org/protobuf/proto"
 )
 
 func planMoveRequest(moves ...*proto.PlanMove) *proto.RaidSimRequest {
@@ -115,6 +116,87 @@ func TestPlanMoveAtThePullBringsAMeleePlayerIn(t *testing.T) {
 	}
 }
 
+// The boss is down as a move from the pull ends. The player runs to where he stood, so he is there as the boss comes back.
+func TestPlanMoveAtThePullBringsAMeleePlayerToADownedBoss(t *testing.T) {
+	request := planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{}, Yards: 3.5})
+	request.Encounter.Plan.Downtimes = []*proto.PlanDowntime{downtime(0, 0.005, 0.05, false)}
+	request.Raid.Parties[0].Players[0].DistanceFromTarget = 25
+	sim, fw := setupPlanSim(request, nil)
+	runLifecycleUntil(sim, 8*time.Second)
+	if boss := sim.Encounter.AllTargets[0]; mhSwingsOn(fw, boss) == 0 {
+		t.Errorf("3 s after the boss is back: no swing on him from %v yd", fw.DistanceTo(&boss.Unit))
+	}
+}
+
+// A Move Duration of the rotation takes the place of a walk that ends at that instant, so while a move has the player out none
+// is ready, or the run back would never come.
+func TestPlanMoveHoldsBackTheRotationsMoveDuration(t *testing.T) {
+	sim, fw := setupPlanSim(planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{At: 0.1}, Yards: 7, Seconds: 2}), nil)
+	walk := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL}).newActionMoveDuration(&proto.APLActionMoveDuration{Duration: constValue("1s")})
+	for _, look := range []struct {
+		after time.Duration
+		ready bool
+	}{{-time.Second, true}, {500 * time.Millisecond, false}, {time.Second, false}, {2 * time.Second, false}, {5 * time.Second, true}} {
+		runLifecycleUntil(sim, planAt(0.1)+look.after)
+		if got := walk.IsReady(sim); got != look.ready {
+			t.Errorf("%s after the move's start: a Move Duration is ready %t, want %t", look.after, got, look.ready)
+		}
+	}
+}
+
+// A melee player at the side of a boss on a long walk runs out at each move's own time.
+func TestPlanMovesDoNotWaitForTheBossesWalk(t *testing.T) {
+	request := planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{At: 0.2}, Yards: 7, Repeat: &proto.PlanRepeat{Interval: 0.1, Count: 2}})
+	request.Raid.Parties[0].Players[0].DistanceFromTarget = 4.5
+	request.Encounter.Plan.EnemyMoves = []*proto.PlanEnemyMove{enemyMove(0, 0.1, 90, 40)}
+	sim, fw := setupPlanSim(request, nil)
+	for _, at := range []float64{0.2, 0.3, 0.4} {
+		runLifecycleUntil(sim, planAt(at)-time.Millisecond)
+		if !fw.Moving || fw.heldOut {
+			t.Fatalf("before the move at %v: moving %t, held out %t, want him walking along with the boss", at, fw.Moving, fw.heldOut)
+		}
+		runLifecycleUntil(sim, planAt(at)+500*time.Millisecond)
+		if !fw.heldOut {
+			t.Errorf("0.5 s after the move at %v: he is not on his way out", at)
+		}
+	}
+}
+
+// An add comes to its tank while a move has him out. He turns to it as he runs back.
+func TestPlanMoveBringsATankBackToAnAddThatCameToHim(t *testing.T) {
+	request := walkInRequest(5)
+	request.Raid.Parties[0].Players[0].DistanceFromTarget = 4.5
+	request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: 0}}
+	request.Encounter.Targets[0].TankIndex = -1
+	request.Encounter.Plan.AddWaves[0].Adds[0].TankIndex = 0
+	request.Encounter.Plan.Moves = []*proto.PlanMove{{At: &proto.PlanTime{At: 0.13}, Yards: 14, Seconds: 3}}
+	sim, fw := setupPlanSim(request, nil)
+	add := sim.Encounter.AllTargets[1]
+	runLifecycleUntil(sim, planAt(0.25))
+	if fw.CurrentTarget != &add.Unit || mhSwingsOn(fw, add) == 0 {
+		t.Errorf("back from the move he is on %s with %d swings at his add, want him on it and some", unitLabel(fw.CurrentTarget), mhSwingsOn(fw, add))
+	}
+}
+
+// During a tank swap the boss runs along with the tank he attacks, and the other one runs out alone.
+func TestPlanMoveDuringATankSwap(t *testing.T) {
+	request := planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{At: 0.2}, Yards: 14, Seconds: 3})
+	players := request.Raid.Parties[0].Players
+	second := googleProto.Clone(players[0]).(*proto.Player)
+	players[0].DistanceFromTarget, second.DistanceFromTarget = 4, 4
+	request.Raid.Parties[0].Players = append(players, second)
+	request.Raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: 0}, {Type: proto.UnitReference_Player, Index: 1}}
+	request.Encounter.Targets[0].TankIndex, request.Encounter.Targets[0].SecondTankIndex = 0, 1
+	request.Encounter.Plan.TankSwaps = []*proto.PlanTankSwap{{Start: &proto.PlanTime{At: 0.1}, End: &proto.PlanTime{At: 0.5}}}
+	sim, _ := setupPlanSim(request, nil)
+	runLifecycleUntil(sim, planAt(0.2)+3*time.Second)
+	for i, want := range []bool{true, false} {
+		if got := sim.Raid.AllPlayerUnits[i].heldOut; got != want {
+			t.Errorf("3 s into the move, tank %d is held out %t, want %t", i+1, got, want)
+		}
+	}
+}
+
 // The boss walks up to where a melee player waits out a move from the pull. The player's rotation meets him on the way once, and
 // the player follows him from there.
 func TestPlanMoveOverAMeleePlayerFollowsAWalkingBoss(t *testing.T) {
@@ -137,6 +219,9 @@ func TestPlanMoveOfATankTakesTheBossAlong(t *testing.T) {
 	sim, fw := setupPlanSim(request, nil)
 	fw.AutoAttacks.mh.SwingSpeed = 1
 	boss := sim.Encounter.AllTargets[0]
+	if got := sim.Encounter.NextMoveDuration(sim); got != 4*time.Second {
+		t.Errorf("next move duration: %s, want the 4s of running alone", got)
+	}
 	runLifecycleUntil(sim, planAt(0.1)+time.Millisecond)
 	swings := mhSwingsOn(fw, boss)
 	runLifecycleUntil(sim, planAt(0.1)+4*time.Second-time.Millisecond)

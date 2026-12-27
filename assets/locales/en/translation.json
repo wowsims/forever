@@ -1573,7 +1573,7 @@
 					"enemy_move_yards": "Measured from where you stand when it sets off. It walks straight towards you or away from you to that distance, then stays there. Blank sends it to the boss, and the boss back to where it started.",
 					"takes": "How long the walk lasts. Blank walks at a creature's run speed, 8 yards a second.",
 					"yards": "You run this far straight away from your target, then back to where you stood. An enemy you tank comes along, so nothing changes for a tank but the running.",
-					"seconds": "How long you stay out before you run back. Until then your rotation does not move you, and Charge and the run after your target wait.",
+					"seconds": "How long you stay out before you run back. Until then your rotation does not move you, Charge and the run after your target wait, and a move that comes due is skipped. A tank's enemy comes along, so a tank only runs.",
 					"repeat_interval": "Time between occurrences. 0 runs the event once.",
 					"repeat_count": "Occurrences after the first. 0 repeats until the fight ends.",
 					"targets": "The encounter targets the debuff lands on.",
@@ -2556,7 +2556,7 @@
 				},
 				"next_move_duration": {
 					"label": "Next Move Duration",
-					"tooltip": "How long the next move in the encounter plan takes, in seconds: running out, staying out and running back"
+					"tooltip": "How long the next move in the encounter plan takes, in seconds: running out, staying out and running back. For a tank it is the running alone"
 				},
 				"amp_is_active": {
 					"label": "Damage Amp Is Active",

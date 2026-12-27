@@ -206,8 +206,9 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   three read the target of the spell's last cast. The AoE cap, an even split, `MaxTargets` and a chain's jumps count the enemies reached alone.
     - An `IsAOE` dot casts its tick spell on the caster, and the tick's area is around the target the dot's own spell was
       cast on. So pass the tick's target on to `Cast`.
-    - If an area on the ground stays where it was put, call `spell.LayArea()` when it goes down, as Consecration, the
-      traps, the fire totems and Flamestrike do. It lasts until the next one or the iteration's end. A ground channel
+    - If an area on the ground stays where it was put, call `spell.LayArea()` when it goes down, as Consecration and the
+      fire totems do. A trap calls `spell.LayAreaOn(spot)` as it springs. It lasts until the next one or the iteration's
+      end. An area around the target, as Flamestrike's, needs no call. A ground channel
       (Blizzard, Hurricane, Rain of Fire, Volley) needs no call, since a walk ends it.
     - If a ground area puts a dot of its own on each enemy inside, register it with `shared.RegisterCloud`, as Caustic Smog
       Potion and Chained Essence of Eranikus do. It lays the area, puts the dot on the enemies a plan brings in later, for

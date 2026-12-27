@@ -260,7 +260,7 @@ func (ability *planBossAbility) registerStrike() {
 }
 
 // A pulse's tick or an area hit: damage rolled between the ability's minimum and maximum for every player and
-// every active pet, skipping a player one of the plan's moves walks when the ability is avoidable, and each player
+// every active pet, skipping a player a plan's move has out (movedOut) when the ability is avoidable, and each player
 // and pet the spare chance leaves out. Each one it hits, its damage landed, takes its Fear. An Environment
 // one belongs to target 0, for its level and its metrics, and is applied with no cast, so it lands while target 0
 // is down or dead. A Boss one belongs to its target, which hardcasts it: an area hit lands when the cast completes,

@@ -265,7 +265,7 @@ func twoWavesWalkingIn() *proto.RaidSimRequest {
 
 // An area or a chain takes in the adds walking in by where they are: those of one wave walk side by side, and the two waves
 // 24 yd apart.
-func TestAreaHitsLeaveOutTheAddsWalkingIn(t *testing.T) {
+func TestAreaHitsReachAddsWhereTheyAre(t *testing.T) {
 	aroundTarget, aroundCaster := HitArea{Centre: HitAroundTarget, Radius: 8}, HitArea{Centre: HitAroundCaster, Radius: 8}
 	chain := HitArea{Centre: HitAroundTarget, Radius: 8, Chain: true}
 	for _, tc := range []struct {

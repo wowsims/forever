@@ -524,8 +524,8 @@ func (action *APLActionMoveDuration) Execute(sim *Simulation) {
 
 func (action *APLActionMoveDuration) IsReady(sim *Simulation) bool {
 
-	// only alow us to move if we're not already moving or movement action is running out this step
-	if action.unit.Moving && action.unit.movementAction.NextActionAt != sim.CurrentTime {
+	// only alow us to move if we're not already moving or movement action is running out this step, and no planned move has us out
+	if action.unit.heldOut || action.unit.Moving && action.unit.movementAction.NextActionAt != sim.CurrentTime {
 		return false
 	}
 

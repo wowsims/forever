@@ -345,7 +345,16 @@ const waveFields = (): Array<PlanFieldConfig<AddWave>> => [
 	...timeFields<'spawn', AddWave>('spawn', { at: 'spawn', jitter: 'spawn_jitter' }, { section: 'timing' }),
 	seconds('lifetime', ...prop<AddWave>('lifetime'), { tooltip: tooltip('lifetime'), section: 'timing' }),
 	plain('stands_at', ...prop<AddWave>('standsAt'), { float: true, blankAtZero: true, tooltip: tooltip('stands_at'), section: 'timing' }),
-	plain('walk_in_yards', ...prop<AddWave>('walkInYards'), { float: true, blankAtZero: true, tooltip: tooltip('walk_in_yards'), section: 'timing' }),
+	plain<AddWave>(
+		'walk_in_yards',
+		wave => wave.walkInYards,
+		(wave, yards) => {
+			// Without yards the time is hidden, so it goes, and new ones start at run speed.
+			if (!walksIn(wave) || yards === 0) wave.walkInSeconds = 0;
+			wave.walkInYards = yards;
+		},
+		{ float: true, blankAtZero: true, tooltip: tooltip('walk_in_yards'), section: 'timing' },
+	),
 	plain('takes', ...prop<AddWave>('walkInSeconds'), {
 		float: true,
 		blankAtZero: true,

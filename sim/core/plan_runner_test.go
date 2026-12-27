@@ -901,6 +901,19 @@ func TestPlanAddsWalkInFromTheirSide(t *testing.T) {
 	}
 }
 
+// Adds that walk in while the boss is on his way end up beside him, not on the spot he passed as they spawned.
+func TestPlanAddsWalkInToWhereTheBossIsHeaded(t *testing.T) {
+	wave := testAddWave(1, 0.12, 0.5, nil)
+	wave.WalkInYards = 40
+	request := placementRequest(5)
+	request.Encounter.Plan = &proto.EncounterPlan{AddWaves: []*proto.AddWave{wave}, EnemyMoves: []*proto.PlanEnemyMove{enemyMove(0, 0.1, 40, 10)}}
+	sim, _ := setupPlanSim(request, nil)
+	runLifecycleUntil(sim, planAt(0.3))
+	if boss, add := &sim.Encounter.AllTargets[0].Unit, &sim.Encounter.AllTargets[1].Unit; add.at != boss.at || boss.at == (Spot{}) {
+		t.Errorf("the add ends its walk on %v, want it beside the boss on %v", add.at, boss.at)
+	}
+}
+
 // An add with a tank turns him to it as it ends its walk in his reach, and swings at him from its arrival.
 func TestPlanAddWalksInToItsTank(t *testing.T) {
 	request := walkInRequest(5)
