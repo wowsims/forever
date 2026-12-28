@@ -197,9 +197,7 @@ func (character *Character) hasUnequippedSetBonus(setName string, count int32) b
 }
 
 func (character *Character) CouldHaveSetBonus(set *ItemSet, numItems int32) bool {
-	if character.Env != nil && character.Env.IsFinalized() {
-		panic("CouldHaveSetBonus is very slow and should never be called after finalization. Try caching the value during construction instead!")
-	}
+	character.refuseOnceFinalized("CouldHaveSetBonus is very slow and should never be called after finalization. Try caching the value during construction instead!")
 
 	if _, ok := set.Bonuses[numItems]; !ok {
 		panic(fmt.Sprintf("Item set %s does not have a bonus with %d pieces.", set.Name, numItems))

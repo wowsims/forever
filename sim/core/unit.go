@@ -336,23 +336,25 @@ func (unit *Unit) GetHighestStatType(statTypeOptions []stats.Stat) stats.Stat {
 func (unit *Unit) GetStat(stat stats.Stat) float64 {
 	return unit.stats[stat]
 }
-func (unit *Unit) AddStats(stat stats.Stats) {
+
+// Panics with the message once the environment is finalized.
+func (unit *Unit) refuseOnceFinalized(message string) {
 	if unit.Env != nil && unit.Env.IsFinalized() {
-		panic("Already finalized, use AddStatsDynamic instead!")
+		panic(message)
 	}
+}
+
+func (unit *Unit) AddStats(stat stats.Stats) {
+	unit.refuseOnceFinalized("Already finalized, use AddStatsDynamic instead!")
 	unit.stats = unit.stats.Add(stat)
 }
 func (unit *Unit) AddStat(stat stats.Stat, amount float64) {
-	if unit.Env != nil && unit.Env.IsFinalized() {
-		panic("Already finalized, use AddStatDynamic instead!")
-	}
+	unit.refuseOnceFinalized("Already finalized, use AddStatDynamic instead!")
 	unit.stats[stat] += amount
 }
 
 func (unit *Unit) AddDynamicDamageTakenModifier(ddtm DynamicDamageTakenModifier) {
-	if unit.Env != nil && unit.Env.IsFinalized() {
-		panic("Already finalized, cannot add dynamic damage taken modifier!")
-	}
+	unit.refuseOnceFinalized("Already finalized, cannot add dynamic damage taken modifier!")
 	unit.DynamicDamageTakenModifiers = append(unit.DynamicDamageTakenModifiers, ddtm)
 }
 
@@ -360,16 +362,12 @@ func (unit *Unit) AddDynamicDamageTakenModifier(ddtm DynamicDamageTakenModifier)
 // added so far, the absorb shields of items, consumables and the healing model among them, so no shield absorbs any of
 // the hit.
 func (unit *Unit) AddDynamicDamageTakenModifierFirst(ddtm DynamicDamageTakenModifier) {
-	if unit.Env != nil && unit.Env.IsFinalized() {
-		panic("Already finalized, cannot add dynamic damage taken modifier!")
-	}
+	unit.refuseOnceFinalized("Already finalized, cannot add dynamic damage taken modifier!")
 	unit.DynamicDamageTakenModifiers = slices.Insert(unit.DynamicDamageTakenModifiers, 0, ddtm)
 }
 
 func (unit *Unit) AddDynamicHealingTakenModifier(dhtm DynamicHealingTakenModifier) {
-	if unit.Env != nil && unit.Env.IsFinalized() {
-		panic("Already finalized, cannot add dynamic healing taken modifier!")
-	}
+	unit.refuseOnceFinalized("Already finalized, cannot add dynamic healing taken modifier!")
 	unit.DynamicHealingTakenModifiers = append(unit.DynamicHealingTakenModifiers, dhtm)
 }
 
@@ -380,44 +378,32 @@ func (unit *Unit) AddReducedCritTakenPercent(amount float64) {
 }
 
 func (unit *Unit) AddOnMasteryStatChanged(omsc OnMasteryStatChanged) {
-	if unit.Env != nil && unit.Env.IsFinalized() {
-		panic("Already finalized, cannot add on mastery stat changed callback!")
-	}
+	unit.refuseOnceFinalized("Already finalized, cannot add on mastery stat changed callback!")
 	unit.OnMasteryStatChanged = append(unit.OnMasteryStatChanged, omsc)
 }
 
 func (unit *Unit) AddOnCastSpeedChanged(ocsc OnSpeedChanged) {
-	if unit.Env != nil && unit.Env.IsFinalized() {
-		panic("Already finalized, cannot add on casting speed changed callback!")
-	}
+	unit.refuseOnceFinalized("Already finalized, cannot add on casting speed changed callback!")
 	unit.OnCastSpeedChanged = append(unit.OnCastSpeedChanged, ocsc)
 }
 
 func (unit *Unit) AddOnMeleeAttackSpeedChanged(ocsc OnSpeedChanged) {
-	if unit.Env != nil && unit.Env.IsFinalized() {
-		panic("Already finalized, cannot add on melee attack speed changed callback!")
-	}
+	unit.refuseOnceFinalized("Already finalized, cannot add on melee attack speed changed callback!")
 	unit.OnMeleeAttackSpeedChanged = append(unit.OnMeleeAttackSpeedChanged, ocsc)
 }
 
 func (unit *Unit) AddOnRangedAttackSpeedChanged(ocsc OnSpeedChanged) {
-	if unit.Env != nil && unit.Env.IsFinalized() {
-		panic("Already finalized, cannot add on ranged attack speed changed callback!")
-	}
+	unit.refuseOnceFinalized("Already finalized, cannot add on ranged attack speed changed callback!")
 	unit.OnRangedAttackSpeedChanged = append(unit.OnRangedAttackSpeedChanged, ocsc)
 }
 
 func (unit *Unit) AddOnMeleeAndRangedHasteChanged(ocsc OnSpeedChanged) {
-	if unit.Env != nil && unit.Env.IsFinalized() {
-		panic("Already finalized, cannot add on melee and ranged haste changed callback!")
-	}
+	unit.refuseOnceFinalized("Already finalized, cannot add on melee and ranged haste changed callback!")
 	unit.OnMeleeAndRangedHasteChanged = append(unit.OnMeleeAndRangedHasteChanged, ocsc)
 }
 
 func (unit *Unit) AddOnTemporaryStatsChange(otsc OnTemporaryStatsChange) {
-	if unit.Env != nil && unit.Env.IsFinalized() {
-		panic("Already finalized, cannot add on temporary stats change callback!")
-	}
+	unit.refuseOnceFinalized("Already finalized, cannot add on temporary stats change callback!")
 	unit.OnTemporaryStatsChanges = append(unit.OnTemporaryStatsChanges, otsc)
 }
 
