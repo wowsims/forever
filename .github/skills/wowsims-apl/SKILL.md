@@ -47,7 +47,7 @@ A value or action reaches the rotation and the kind picker in five places, all i
    `DefaultAPLValueImpl`. A value in `sim/core` that reads one spell, aura, dot or sequence embeds `spellValue`,
    `auraValue`, `dotValue` or `sequenceValue` in its place. Never embed both, since each base already holds
    `DefaultAPLValueImpl`. The value implements the getter for its `Type()`. The other getters panic. Core's switch sets
-   `Uuid` by reflection. A class `NewAPLValue` returns before it, so a class value passes `config.Uuid` along itself
+   `Uuid`. A class `NewAPLValue` returns before it, so a class value passes `config.Uuid` along itself
    (`sim/shaman/apl_values.go`).
 4. The entry in `valueKinds` or `actionKinds`: label, submenu, `includeIf` (prepull, spec) and fields. The mapped type
    fails `npm run type-check` without one. Only boolean, number and string fields put their label in the row

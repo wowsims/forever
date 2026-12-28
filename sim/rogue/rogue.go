@@ -238,7 +238,7 @@ func (rogue *Rogue) IsStealthed() bool {
 	return rogue.StealthAura.IsActive()
 }
 
-// What every finisher's cast has: it needs a combo point, and its metrics are split by the points it spends.
+// What every finisher's cast has: it needs a combo point, and its metrics are split by the points it uses.
 func (rogue *Rogue) finisher(config *core.SpellConfig) {
 	config.ExtraCastCondition = rogue.FinisherExtraCastCondition
 	config.MetricSplits = 6
