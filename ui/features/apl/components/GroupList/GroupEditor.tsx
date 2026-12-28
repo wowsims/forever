@@ -7,6 +7,7 @@ import { uuidValidations } from '@features/apl/components/ListItemHeader/utils';
 import { NameDisplay } from '@features/apl/components/NameDisplay';
 import { copyAplClip, useAplPaste } from '@features/apl/hooks/useAplClipboard';
 import { useAplInput } from '@features/apl/hooks/useAplInput';
+import { useRename } from '@features/apl/hooks/useRename';
 import { useVariableExtraction } from '@features/apl/hooks/useVariableExtraction';
 import { aplItemId } from '@features/apl/model/apply_move';
 import { freshUuids } from '@features/apl/model/fresh_uuids';
@@ -16,9 +17,7 @@ import type { InputConfig } from '@features/inputs/input';
 import { APLGroup, APLListItem } from '@generated/proto/apl';
 import i18n from '@i18n/config';
 import type { Player } from '@sim/player/player';
-import { renameAPLReference } from '@sim/proto/apl_utils';
 import { Tree } from '@ui-kit/Tree';
-import { useState } from 'react';
 
 export interface GroupEditorProps {
 	/** The group's tree item id, `aplItemId(group, index)`. Its actions' moves name it as their parent. */
@@ -34,7 +33,6 @@ export interface GroupEditorProps {
 /** One action group: its name in the title, and the priority list it holds as the item's children. */
 export const GroupEditor = ({ id, player, config, groupIndex, onCopy, onDelete }: GroupEditorProps) => {
 	const { value: group, hidden, disabled } = useAplInput(player, config);
-	const [renaming, setRenaming] = useState(false);
 
 	const actions = useListItems(player, {
 		storeSubscribe: rotationSource,
@@ -57,6 +55,13 @@ export const GroupEditor = ({ id, player, config, groupIndex, onCopy, onDelete }
 	);
 	const pasting = useAplPaste('action', actions);
 	const groupLabel = i18n.t('rotation_tab.apl.actionGroups.name');
+	const renaming = useRename(player, {
+		type: 'group',
+		item: group,
+		list: player.aplRotation.groups || [],
+		itemName: groupLabel,
+		inputLabel: i18n.t('rotation_tab.apl.actionGroups.attributes.name'),
+	});
 	const label = i18n.t('rotation_tab.apl.priorityList.name');
 
 	if (hidden) return null;
@@ -64,7 +69,7 @@ export const GroupEditor = ({ id, player, config, groupIndex, onCopy, onDelete }
 		<AplList.Item
 			id={id}
 			label={groupLabel}
-			title={<NameDisplay name={group?.name || ''} onRename={() => setRenaming(true)} />}
+			title={<NameDisplay name={group?.name || ''} onRename={renaming.rename} />}
 			actions={
 				<AplItemActions
 					label={groupLabel}
@@ -139,22 +144,7 @@ export const GroupEditor = ({ id, player, config, groupIndex, onCopy, onDelete }
 					/>
 				</span>
 			</Tree.Item.Children>
-			<AplNameDialog
-				open={renaming}
-				title={i18n.t('rotation_tab.apl.nameModal.rename', { itemName: groupLabel })}
-				inputLabel={i18n.t('rotation_tab.apl.actionGroups.attributes.name')}
-				confirmLabel={i18n.t('rotation_tab.apl.nameModal.renameConfirm')}
-				defaultValue={group?.name}
-				existingNames={(player.aplRotation.groups || []).filter(other => other !== group).map(other => other.name)}
-				onSubmit={name =>
-					player.modifyAplRotation(rotation => {
-						if (!group) return;
-						renameAPLReference(rotation, { type: 'group', oldName: group.name, newName: name });
-						group.name = name;
-					})
-				}
-				onClose={() => setRenaming(false)}
-			/>
+			<AplNameDialog {...renaming.dialog} />
 			<AplNameDialog {...extraction.dialog} />
 			<AplPasteDialog {...pasting.textDialog} />
 		</AplList.Item>
