@@ -139,7 +139,7 @@ var ItemSetConquerorsBattlegear = core.NewItemSet(core.ItemSet{
 	Name: "Conqueror's Battlegear",
 	ID:   496,
 	Bonuses: map[int32]core.ApplySetBonus{
-		3: shared.UnlistedSetBonus(conquerorShoutCost),
+		3: shared.ParsedSetBonus(conquerorShoutCost),
 		5: func(agent core.Agent, setBonusAura *core.Aura) {
 			warrior := agent.(WarriorAgent).GetWarrior()
 			spelldata.ParseEffects(&warrior.Character, setBonusAura, conquerorThunderClap)
@@ -213,10 +213,10 @@ var ItemSetBattlegearOfGlory = core.NewItemSet(core.ItemSet{
 	ID:    2102,
 	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: shared.UnlistedSetBonus(battlegearGloryHaste),
-		3: shared.UnlistedSetBonus(battlegearGloryShoutCooldown),
-		4: shared.UnlistedSetBonus(battlegearGloryHumanoidPower, battlegearGloryAttackPower),
-		5: shared.UnlistedSetBonus(battlegearGloryBloodrageCD),
+		2: shared.ParsedSetBonus(battlegearGloryHaste),
+		3: shared.ParsedSetBonus(battlegearGloryShoutCooldown),
+		4: shared.ParsedSetBonus(battlegearGloryHumanoidPower, battlegearGloryAttackPower),
+		5: shared.ParsedSetBonus(battlegearGloryBloodrageCD),
 	},
 })
 
@@ -233,9 +233,9 @@ var ItemSetBattleplateOfGlory = core.NewItemSet(core.ItemSet{
 	ID:    2103,
 	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: shared.UnlistedSetBonus(battleplateGloryDefense),
-		3: shared.UnlistedSetBonus(battleplateGloryChallengingShoutCD),
-		4: shared.UnlistedSetBonus(battleplateGloryExpertise),
-		5: shared.UnlistedSetBonus(battleplateGloryLastStandCD),
+		2: shared.ParsedSetBonus(battleplateGloryDefense),
+		3: shared.ParsedSetBonus(battleplateGloryChallengingShoutCD),
+		4: shared.ParsedSetBonus(battleplateGloryExpertise),
+		5: shared.ParsedSetBonus(battleplateGloryLastStandCD),
 	},
 })

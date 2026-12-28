@@ -28,9 +28,9 @@ var (
 // The PvP sets share their three spells. The sets differ only in the piece counts they grant them at.
 func pvpSetBonuses(spellDamageAt, immolateAt, staminaAt int32) map[int32]core.ApplySetBonus {
 	return map[int32]core.ApplySetBonus{
-		spellDamageAt: shared.UnlistedSetBonus(pvpSpellDamage),
-		immolateAt:    shared.UnlistedSetBonus(pvpImmolateCast),
-		staminaAt:     shared.UnlistedSetBonus(pvpStamina),
+		spellDamageAt: shared.ParsedSetBonus(pvpSpellDamage),
+		immolateAt:    shared.ParsedSetBonus(pvpImmolateCast),
+		staminaAt:     shared.ParsedSetBonus(pvpStamina),
 	}
 }
 
@@ -89,9 +89,9 @@ var ItemSetDemoniacsThreads = core.NewItemSet(core.ItemSet{
 		proto.ItemSlot_ItemSlotTrinket2,
 	},
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: shared.UnlistedSetBonus(demoniacDamage),
-		3: shared.UnlistedSetBonus(demoniacCorrupt),
-		5: shared.UnlistedSetBonus(demoniacDeathCoil),
+		2: shared.ParsedSetBonus(demoniacDamage),
+		3: shared.ParsedSetBonus(demoniacCorrupt),
+		5: shared.ParsedSetBonus(demoniacDeathCoil),
 	},
 })
 
@@ -101,8 +101,8 @@ var ItemSetDoomcallersAttire = core.NewItemSet(core.ItemSet{
 	Name:  "Doomcaller's Attire",
 	Slots: shared.FivePieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		3: shared.UnlistedSetBonus(doomcallerImmo),
-		5: shared.UnlistedSetBonus(doomcallerBolt),
+		3: shared.ParsedSetBonus(doomcallerImmo),
+		5: shared.ParsedSetBonus(doomcallerBolt),
 	},
 })
 
@@ -151,7 +151,7 @@ var ItemSetDemonheartRaiment = core.NewItemSet(core.ItemSet{
 	Name:  "Demonheart Raiment",
 	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: shared.UnlistedSetBonus(demonheartHit),
+		2: shared.ParsedSetBonus(demonheartHit),
 		3: shared.ParsedSetBonus(spelldata.MustFind(1301068)), // Reduces the cast time of your Banish spell by 1.5 sec.
 		4: func(agent core.Agent, setBonusAura *core.Aura) {
 			shared.AttachSpellDamageVersus(setBonusAura, demonheartDemons)

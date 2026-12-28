@@ -165,9 +165,9 @@ var ItemSetIllusionistsAttire = core.NewItemSet(core.ItemSet{
 	Name: "Illusionist's Attire",
 	ID:   482,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: shared.UnlistedSetBonus(illusionistSpellDamage),
+		2: shared.ParsedSetBonus(illusionistSpellDamage),
 		3: shared.ParsedSetBonus(spelldata.MustFind(24489)), // Decreases the mana cost of Arcane Intellect and Arcane Brilliance by 5%.
-		5: shared.UnlistedSetBonus(illusionistFlamestrike),
+		5: shared.ParsedSetBonus(illusionistFlamestrike),
 	},
 })
 
@@ -211,9 +211,9 @@ var ItemSetArcanistRegalia = core.NewItemSet(core.ItemSet{
 	Name: "Arcanist Regalia",
 	ID:   201,
 	Bonuses: map[int32]core.ApplySetBonus{
-		3: shared.UnlistedSetBonus(arcanistSpellDamage),
-		5: shared.UnlistedSetBonus(arcanistPiercing),
-		8: shared.UnlistedSetBonus(arcanistThreat),
+		3: shared.ParsedSetBonus(arcanistSpellDamage),
+		5: shared.ParsedSetBonus(arcanistPiercing),
+		8: shared.ParsedSetBonus(arcanistThreat),
 	},
 })
 
@@ -282,6 +282,6 @@ var ItemSetZanzilsConcentration = core.NewItemSet(core.ItemSet{
 	Name: "Zanzil's Concentration",
 	ID:   462,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: shared.UnlistedSetBonus(zanzilSpellHit, zanzilSpellDamage),
+		2: shared.ParsedSetBonus(zanzilSpellHit, zanzilSpellDamage),
 	},
 })
