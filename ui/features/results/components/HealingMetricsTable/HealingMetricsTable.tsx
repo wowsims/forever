@@ -9,7 +9,7 @@ import { useMemo } from 'react';
 
 import { useActionRows } from '../../hooks/useActionRows';
 import { filterMetricRows, indexMetricRows, type MetricRow } from '../../model/grouping';
-import type { SimResultData } from '../../model/result_data';
+import { shownPlayer, type SimResultData } from '../../model/result_data';
 import {
 	amountHeader,
 	attackEntry,
@@ -40,7 +40,7 @@ const TOOLTIP = {
 // A proc spell registered once per source spell shares one spell id across its sources, so its sources
 // land in one group, as rows under the proc spell's row.
 const healingGroups = (resultData: SimResultData): Array<Array<ActionMetrics>> => {
-	const player = resultData.result.getRaidIndexedPlayers(resultData.filter)[0];
+	const player = shownPlayer(resultData);
 	if (!player) return [];
 	return ActionMetrics.groupById(
 		player

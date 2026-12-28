@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 
 import { useSimResult } from '../../hooks/useSimResult';
 import { buildMetricRows, type MetricGrouping, type MetricRow } from '../../model/grouping';
-import type { SimResultData } from '../../model/result_data';
+import { shownPlayer, type SimResultData } from '../../model/result_data';
 import { createMetricsColumnHelper, MetricsTable, nameColumn } from '../MetricsTable';
 
 const helper = createMetricsColumnHelper<AuraMetrics>();
@@ -16,10 +16,9 @@ const withoutPetAuras = (auras: Array<AuraMetrics>): Array<AuraMetrics> => auras
 const auraGroups = (resultData: SimResultData, useDebuffs: boolean): Array<Array<AuraMetrics>> => {
 	if (useDebuffs) return AuraMetrics.groupById(resultData.result.getDebuffMetrics(resultData.filter));
 
-	const players = resultData.result.getRaidIndexedPlayers(resultData.filter);
-	if (!players.length) return [];
+	const player = shownPlayer(resultData);
+	if (!player) return [];
 
-	const player = players[0];
 	return AuraMetrics.groupById(withoutPetAuras(player.auras)).concat(player.pets.map(pet => pet.auras));
 };
 

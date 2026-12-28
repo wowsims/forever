@@ -7,7 +7,7 @@ import { useMemo } from 'react';
 import { useActionRows } from '../../hooks/useActionRows';
 import { indexMetricRows } from '../../model/grouping';
 import { groupActionsWithPets } from '../../model/pet_groups';
-import type { SimResultData } from '../../model/result_data';
+import { shownPlayer, type SimResultData } from '../../model/result_data';
 import {
 	amountHeader,
 	attackFormat,
@@ -32,10 +32,10 @@ const TOOLTIP = {
 };
 
 const threatGroups = (resultData: SimResultData): Array<Array<ActionMetrics>> => {
-	const players = resultData.result.getRaidIndexedPlayers(resultData.filter);
-	if (!players.length) return [];
+	const player = shownPlayer(resultData);
+	if (!player) return [];
 
-	return groupActionsWithPets(players[0], unit => unit.getThreatActions().map(action => action.forTarget(resultData.filter)));
+	return groupActionsWithPets(player, unit => unit.getThreatActions().map(action => action.forTarget(resultData.filter)));
 };
 
 /**

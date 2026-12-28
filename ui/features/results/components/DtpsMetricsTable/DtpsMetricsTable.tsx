@@ -6,7 +6,7 @@ import { useMemo } from 'react';
 
 import { useActionRows } from '../../hooks/useActionRows';
 import { indexMetricRows, type MetricRow } from '../../model/grouping';
-import type { SimResultData } from '../../model/result_data';
+import { shownPlayer, type SimResultData } from '../../model/result_data';
 import {
 	type AttackBreakdownOptions,
 	attackFormat,
@@ -34,10 +34,9 @@ const TOOLTIP = {
 };
 
 const dtpsGroups = (resultData: SimResultData): Array<Array<ActionMetrics>> => {
-	const players = resultData.result.getRaidIndexedPlayers(resultData.filter);
-	if (!players.length) return [];
+	const player = shownPlayer(resultData);
+	if (!player) return [];
 
-	const player = players[0];
 	const targetActions = resultData.result
 		.getTargets(resultData.filter)
 		.flatMap(target => target.getDamageActions().map(action => action.forTarget({ player: player.unitIndex })));
@@ -58,7 +57,7 @@ export const DtpsMetricsTable = () => {
 	const { resultData, rows } = useActionRows(dtpsGroups, shouldCollapse);
 	const metricsByRowId = useMemo(() => indexMetricRows(rows), [rows]);
 	const maxDamage = useMetricMax(rows, metric => metric.damage);
-	const damageTaken = resultData?.result.getRaidIndexedPlayers(resultData.filter)[0]?.totalDamageTaken;
+	const damageTaken = resultData ? shownPlayer(resultData)?.totalDamageTaken : undefined;
 
 	const columns = useMemo(
 		() =>
