@@ -3,7 +3,6 @@ import { HealingSettingsSection } from '@features/settings/model/healing_inputs'
 import { APLRotation } from '@generated/proto/apl';
 import { Debuffs } from '@generated/proto/buffs';
 import { EquipmentSpec, PseudoStat, Spec, Stat } from '@generated/proto/common';
-import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { Stats, UnitStat } from '@sim/proto/stats';
 import { defaultHealerIndividualBuffs, defaultHealerPartyBuffs, defaultHealerRaidBuffs } from '@sim/proto/utils';
@@ -17,7 +16,6 @@ export default defineSpec<Spec.SpecRestorationShaman>({
 	enableHealing: false,
 
 	className: 'restoration-shaman-sim-ui',
-	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Shaman),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
 

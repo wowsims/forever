@@ -2,7 +2,6 @@ import * as PresetUtils from '@app/preset_utils';
 import * as Consumables from '@features/settings/model/consumables_auto_gen';
 import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
 import { ConsumesSpec, Profession, Spec, TristateEffect } from '@generated/proto/common';
-import { SavedTalents } from '@generated/proto/ui';
 import {
 	Warlock_Options as WarlockOptions,
 	Warlock_Rotation as WarlockSimpleRotation,
@@ -59,8 +58,7 @@ export const SimpleRotationApls: Record<WarlockRotation, PresetUtils.PresetRotat
 
 export const DefaultSimpleRotation = WarlockSimpleRotation.create({ rotation: WarlockRotation.WarlockRotationDemoFireBrand });
 
-const talentsOf = (name: string, json: { player: { talentsString: string } }) =>
-	PresetUtils.makePresetTalents(name, SavedTalents.create({ talentsString: json.player.talentsString }));
+const talentsOf = (name: string, json: { player: { talentsString: string } }) => PresetUtils.makePresetTalents(name, json.player.talentsString);
 
 export const DemoFireBrandTalents = talentsOf('Demo (Fire Brand)', DemoFireBrandBuildJson);
 export const DemoShadowBrandTalents = talentsOf('Demo (Shadow Brand)', DemoShadowBrandBuildJson);

@@ -3,7 +3,7 @@ import { Encounter as EncounterProto, type Stat } from '@generated/proto/common'
 import { IndividualSimSettings } from '@generated/proto/ui';
 
 import { CURRENT_API_VERSION } from '../constants/other';
-import { SimSettingCategories } from '../constants/sim_settings';
+import { coversCategory, SimSettingCategories } from '../constants/sim_settings';
 import type { Player } from '../player/player';
 import { Stats } from '../proto/stats';
 import type { ReforgeSettings } from '../settings/reforge_settings';
@@ -32,7 +32,7 @@ export const envelopeRefStat = (settings: IndividualSimSettings, kind: RefStatKi
 	settings[REF_STAT_SET[kind]] ? settings[kind] : settings[kind] || undefined;
 
 export function individualSimSettingsToProto(ctx: IndividualSimSerializationContext, exportCategories?: Array<SimSettingCategories>): IndividualSimSettings {
-	const exportCategory = (cat: SimSettingCategories) => !exportCategories || exportCategories.length == 0 || exportCategories.includes(cat);
+	const exportCategory = (cat: SimSettingCategories) => coversCategory(exportCategories, cat);
 
 	const proto = IndividualSimSettings.create({
 		player: ctx.player.toProto(true, false, exportCategories),
@@ -99,7 +99,7 @@ export function applyIndividualSimSettings(
 	settings: IndividualSimSettings,
 	includeCategories?: Array<SimSettingCategories>,
 ) {
-	const loadCategory = (cat: SimSettingCategories) => !includeCategories || includeCategories.length == 0 || includeCategories.includes(cat);
+	const loadCategory = (cat: SimSettingCategories) => coversCategory(includeCategories, cat);
 
 	const tankSpec = ctx.player.getPlayerSpec().isTankSpec;
 	const healingSpec = ctx.player.getPlayerSpec().isHealingSpec;

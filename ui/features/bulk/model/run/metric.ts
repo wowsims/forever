@@ -1,6 +1,6 @@
+import { resultMetricLabel } from '@features/results/model/sim_results';
 import type { PrecisionMetric } from '@generated/proto/api';
 import { BulkRankingMetrics } from '@generated/proto/ui';
-import i18n from '@i18n/config';
 import type { Player } from '@sim/player/player';
 import { bulkState, patchBulkState, storeBulkRankingMetrics } from '@sim/settings/bulk_settings';
 import { metricKeyOf, PRECISION_METRICS } from '@sim/settings/display_metrics';
@@ -49,7 +49,7 @@ export const rankingMetricOf = ({ sim, player }: IndividualSimHost<any>, mode: B
 	return PRECISION_METRICS[shownRankingMetric(bulkState(player)[BULK_MODE_FIELDS[mode].metric], offered)];
 };
 
-export const metricLabel = (metric: PrecisionMetric): string => i18n.t(`sidebar.results.metrics.${metricKeyOf(metric)}.label`);
+export const metricLabel = (metric: PrecisionMetric): string => resultMetricLabel(metricKeyOf(metric));
 
 // Drops stores its metric with its other settings, and its setter bumps `settings`. Gear's and Builds' bump nothing: a
 // metric changes neither the combination count nor the stored BulkSettings.
