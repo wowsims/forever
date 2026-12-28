@@ -1,5 +1,7 @@
 import { useSimHost, useSpecPresets } from '@sim/context/SimHostContext';
 import { useSimReady } from '@sim/hooks/useSimReady';
+import type { Player } from '@sim/player/player';
+import type { PresetBase } from '@sim/presets/types';
 import type { IndividualSimHost } from '@sim/sim_host';
 import type { IndividualSimUIConfig } from '@sim/spec_config';
 import type { UseSavedDataResult } from '@ui-kit/hooks/useSavedData';
@@ -25,6 +27,17 @@ export interface SavedPanelOptions<T> {
 export type SavedPanelProps<T> = Pick<SavedDataPanelProps<T>, 'label' | 'presets' | 'userData' | 'currentJson' | 'onLoad' | 'onSave' | 'onDelete'>;
 
 const NO_PRESETS: Array<never> = [];
+
+/** A spec preset as an entry of the panel, off while its `enableWhen` says no. */
+export const presetEntry = <T>(preset: PresetBase, data: T, serialize: (data: T) => string, player: Player<any>): SavedDataPanelEntry<T> => ({
+	name: preset.name,
+	data,
+	json: serialize(data),
+	tooltip: preset.tooltip,
+	isPreset: true,
+	disabled: !!preset.enableWhen && !preset.enableWhen(player),
+	afterLoad: () => preset.onLoad?.(player),
+});
 
 /** Everything a `SavedDataPanel` needs but its labels: the presets, the user's entries and the three actions. */
 export const useSavedPanel = <T>({ label, storage, current, serialize, load, presets: buildPresets, onUse }: SavedPanelOptions<T>): SavedPanelProps<T> => {
