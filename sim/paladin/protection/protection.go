@@ -14,13 +14,6 @@ func RegisterProtectionPaladin() {
 		func(character *core.Character, options *proto.Player, _ *proto.Raid) core.Agent {
 			return NewProtectionPaladin(character, options)
 		},
-		func(player *proto.Player, spec any) {
-			playerSpec, ok := spec.(*proto.Player_ProtectionPaladin)
-			if !ok {
-				panic("Invalid spec value for Protection Paladin!")
-			}
-			player.Spec = playerSpec
-		},
 	)
 }
 

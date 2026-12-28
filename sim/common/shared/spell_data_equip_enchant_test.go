@@ -23,9 +23,6 @@ func init() {
 			})
 			return wielder
 		},
-		func(player *proto.Player, spec any) {
-			player.Spec = spec.(*proto.Player_EnhancementShaman)
-		},
 	)
 }
 
