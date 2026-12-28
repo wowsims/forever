@@ -2,7 +2,7 @@ import { type PresetTarget, Target } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { translateMobType } from '@i18n/localization';
 import { planAddName } from '@sim/proto/plan_names';
-import { presetTargetAt } from '@sim/raid/encounter';
+import { editedTarget, presetTargetAt } from '@sim/raid/encounter';
 import { Button } from '@ui-kit/Button';
 import { ChoiceField } from '@ui-kit/ChoiceField';
 import { Dialog } from '@ui-kit/Dialog';
@@ -116,7 +116,12 @@ export const PlannerAdds = ({ adds, presetTargets, newAdd, onEdit, idPrefix, sec
 								if (preset?.target) onEdit(list => (list[picked] = presetTargetAt(preset, list[picked])));
 							}}
 						/>
-						<PlannerAddStats idPrefix={key} target={edited} sections={sections} onModify={change => onEdit(list => change(list[picked]))} />
+						<PlannerAddStats
+							idPrefix={key}
+							target={edited}
+							sections={sections}
+							onModify={change => onEdit(list => (list[picked] = editedTarget(list[picked], change)))}
+						/>
 					</div>
 				)}
 			</Dialog>

@@ -97,6 +97,15 @@ export const presetTargetAt = (preset: PresetTarget, replaced?: TargetProto): Ta
 	return { ...TargetProto.clone(preset.target ?? TargetProto.create()), standsAt, side };
 };
 
+/** An edited copy of the target. */
+export const editedTarget = (target: TargetProto, modify: (target: TargetProto) => void): TargetProto => {
+	const clone = TargetProto.clone(target);
+	// A saved target can hold fewer stats than there are, and a write past its end leaves a hole no JSON can hold.
+	clone.stats = new Stats(clone.stats).asProtoArray();
+	modify(clone);
+	return clone;
+};
+
 // Manages all the settings for an Encounter. State lives in the Zustand
 // store's `encounter` slice.
 export class Encounter {
@@ -163,11 +172,7 @@ export class Encounter {
 			this.set({ targets });
 			return;
 		}
-		const clone = TargetProto.clone(targets[index]);
-		// A saved target can hold fewer stats than there are, and a write past its end leaves a hole no JSON can hold.
-		clone.stats = new Stats(clone.stats).asProtoArray();
-		modify(clone);
-		targets[index] = clone;
+		targets[index] = editedTarget(targets[index], modify);
 		this.set({ targets });
 	}
 

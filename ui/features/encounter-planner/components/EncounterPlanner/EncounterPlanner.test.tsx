@@ -279,6 +279,20 @@ describe('EncounterPlanner', () => {
 		expect(second.stats[Stat.StatHealth]).toBe(9000);
 	});
 
+	it('leaves no hole in the stats of an add saved with none', async () => {
+		const wave = AddWave.create({ name: 'Bare', adds: [Target.create({ name: 'Bare add', level: 62 })], spawn: { at: 0.2 }, lifetime: 0.1 });
+		const { encounter } = await setup({ plan: EncounterPlan.create({ addWaves: [wave] }) });
+		await openPlanner();
+		await act(async () => fireEvent.click(within(lane('Add waves')).getAllByRole('slider')[0]));
+		await clickButton('Edit add');
+		await pickLevel(screen.getByTestId('encounter-planner-add-dialog'), 61);
+		await pressEscape();
+		await clickButton('Save');
+
+		expect(encounter.getPlan().addWaves[0].adds[0].stats[Stat.StatArmor]).toBe(CREATURE_ARMOR_BY_CLASS[Class.ClassWarrior]![61]);
+		expect(() => EncounterProto.toJson(encounter.toProto())).not.toThrow();
+	});
+
 	it("sets the armor of the Dynamic Adds preset's add to the game files' creature armor of the level picked", async () => {
 		const { encounter } = await setup();
 		await pickEncounter('Dynamic Adds');
