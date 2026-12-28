@@ -117,10 +117,12 @@ func (unit *Unit) EnableRageBar(options RageBarOptions) {
 		case periodic || !spell.SpellSchool.Matches(SpellSchoolPhysical):
 			multiplier = SpellDamageTakenRageMultiplier
 		case !spell.ProcMask.Matches(ProcMaskMeleeWhiteHit):
-			// A flat ranged damage taken reduction, as Windwall Totem's, can take a weak shot below zero.
-			damage = max(0, result.PostOutcomeDamage)
+			damage = result.PostOutcomeDamage
 			multiplier = SpellDamageTakenRageMultiplier
 		}
+
+		// A flat reduction, as Curse of Weakness's or Windwall Totem's, can take a weak hit below zero.
+		damage = max(0, damage)
 
 		attackerLevel := spell.Unit.Level
 		generatedRage := DamageTakenRageFactor * (1 - damageTakenRageArmorReduction(attackerLevel)) * damage /
