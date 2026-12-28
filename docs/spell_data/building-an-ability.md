@@ -49,16 +49,29 @@ names the kind of terrain it stands for (Forest and Grassland, Mountainous, ...)
 `sim.Encounter.InArea(row.AreaType())`. A group that is a single zone reads as `AreaTypeUnknown`. A config needs a unit
 for the cooldown timers. Build it where the sim has a character, not at package init.
 
-|               |                                                                                                                                                                       |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Melee(mask)` | the proc mask, `SpellFlagMeleeMetrics` and `SpellFlagAPL`, a damage multiplier of 1, a threat multiplier of 1 (0 on a spell that makes no threat), and `IgnoreHaste`  |
-| `Magic(mask)` | the proc mask, `SpellFlagAPL`, the multipliers, and `BonusCoefficient` from the damage effect's spell power share, or the heal's where the spell damages nothing      |
-| `Proc()`      | `SpellFlagPassiveSpell` and `SpellFlagNoOnCastComplete`, clears `SpellFlagAPL`, and empties the cast (cast time, GCD, cooldowns), every cost and the cast requirement |
-| `Flags(f)`    | ors in flags the game files do not state                                                                                                                              |
-| `Tag(n)`      | splits one spell id into several actions                                                                                                                              |
+|                  |                                                                                                                                                                       |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Melee(mask)`    | the proc mask, `SpellFlagMeleeMetrics` and `SpellFlagAPL`, a damage multiplier of 1, a threat multiplier of 1 (0 on a spell that makes no threat), and `IgnoreHaste`  |
+| `Magic(mask)`    | the proc mask, `SpellFlagAPL`, the multipliers, and `BonusCoefficient` from the damage effect's spell power share, or the heal's where the spell damages nothing      |
+| `Proc()`         | `SpellFlagPassiveSpell` and `SpellFlagNoOnCastComplete`, clears `SpellFlagAPL`, and empties the cast (cast time, GCD, cooldowns), every cost and the cast requirement |
+| `Flags(f)`       | ors in flags the game files do not state                                                                                                                              |
+| `SelfBuff(aura)` | for a cast that only puts the aura on its caster: `ApplyEffects` activates it, and `RelatedSelfBuff` names it                                                         |
+| `Tag(n)`         | splits one spell id into several actions                                                                                                                              |
 
 The row is filled first and the options run on top in the order given, so an option sees what the row
 put there.
+
+If the cast does one of these and nothing else, take the shared `ApplyEffects` instead of a closure:
+
+- A buff on its caster: the `SelfBuff(aura)` option.
+- One roll of the damage effect on the magic hit table: `spelldata.DealDamage(row)`.
+- The same for a missile, rolled at the cast and dealt when it lands: `spelldata.DealDamageAfterTravel(row)`.
+- The same on every enemy in the area, one roll each: `spelldata.DealAreaDamage(row)`.
+- The spell's own hot on its caster: `core.ApplySelfHot`.
+
+Inside a closure, `spell.CalcAndApplyDot(sim, target, outcome)` rolls the hit and puts the dot on where it lands.
+`spelldata.ExpectedHit(row)` and `spelldata.ExpectedTick(row, effect)` fill `ExpectedInitialDamage` and
+`ExpectedTickDamage`. They and the three damage functions are in `sim/core/spelldata/hits.go`.
 
 ## Where a spell can be cast
 
