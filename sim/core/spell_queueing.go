@@ -256,11 +256,20 @@ func (spell *Spell) aplEntrySuffix() string {
 	return ""
 }
 
+// Aimed at an enemy, as a Cast Spell with no target is, a heal goes to its caster.
+func (spell *Spell) rotationTarget(target *Unit) *Unit {
+	if target != nil && spell.ProcMask.Matches(ProcMaskSpellHealing) && spell.Flags.Matches(SpellFlagHelpful) && spell.Unit.IsOpponent(target) {
+		return spell.Unit
+	}
+	return target
+}
+
 // A cast by the rotation or a major cooldown: once it completes it restarts the wand's timer. The record
 // outlives the call only while the cast is still running. A press that starts counts one ManualCast on its
 // target. A cast that calls Cast directly (a proc, a swing, a spell another spell casts) counts none.
 func (spell *Spell) castForRotation(sim *Simulation, target *Unit, channelAction *APLActionChannelSpell) {
 	unit := spell.Unit
+	target = spell.rotationTarget(target)
 	unit.rotationCast = rotationCast{spell: spell, channelAction: channelAction}
 	cast := spell.Cast(sim, target)
 	unit.rotationCastEntryPath = ""

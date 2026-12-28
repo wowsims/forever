@@ -1,6 +1,7 @@
 package paladin_test
 
 import (
+	"fmt"
 	"math"
 	"testing"
 	"time"
@@ -50,6 +51,9 @@ func init() {
 		listen("Cast Result Listener", &heard.castResultListener, core.ProcTrigger{Callback: core.CallbackOnCastResult, Outcome: core.OutcomeLanded})
 	})
 }
+
+// A Holy build with Holy Shock.
+var holyShockTalents = "55320015022101251-503020005001"
 
 // The Retribution suite's Unsealed Wrath build.
 var retributionTalents = "050250002-501-05233011201301351"
@@ -620,6 +624,63 @@ func TestLibramOfTheWildSkyCutsHolyStrike(t *testing.T) {
 			if got := strike.CD.ReadyAt() - ready; got != tc.want {
 				t.Errorf("Judgement at %v moved %v by %v, want %v", tc.mobType, strike.ActionID, got, tc.want)
 			}
+		}
+	}
+}
+
+// The metrics of two paladins, the first of whom casts the spell whenever it can, at the target the JSON names.
+func paladinsCasting(t *testing.T, spellID int32, target string) []*proto.UnitMetrics {
+	t.Helper()
+	player := func(priorityList string) *proto.Player {
+		return &proto.Player{
+			Class:         proto.Class_ClassPaladin,
+			Race:          proto.Race_RaceHuman,
+			Equipment:     &proto.EquipmentSpec{},
+			TalentsString: holyShockTalents,
+			Spec: &proto.Player_RetributionPaladin{RetributionPaladin: &proto.RetributionPaladin{
+				Options: &proto.RetributionPaladin_Options{ClassOptions: &proto.PaladinOptions{}},
+			}},
+			Rotation: core.APLRotationFromJsonString(`{"type": "TypeAPL", "priorityList": [` + priorityList + `]}`),
+		}
+	}
+	raid := core.SinglePlayerRaidProto(player(fmt.Sprintf(`{"action": {"castSpell": {"spellId": {"spellId": %d}%s}}}`, spellID, target)), nil, nil, nil)
+	raid.Parties[0].Players = []*proto.Player{raid.Parties[0].Players[0], player("")}
+	result := core.RunRaidSim(&proto.RaidSimRequest{
+		Raid:       raid,
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{Iterations: 1, RandomSeed: 1},
+	})
+	if result.Error != nil {
+		t.Fatal(result.Error.Message)
+	}
+	return result.RaidMetrics.Parties[0].Players
+}
+
+// A Cast Spell with no target aims at the enemy. A heal then goes to the paladin, its casts and presses included.
+func TestHealsAimedAtTheEnemyHealThePaladin(t *testing.T) {
+	for name, id := range map[string]int32{
+		"Holy Light":     paladin.HolyLightRankMap.Highest().ID,
+		"Flash of Light": paladin.FlashOfLightRankMap.Highest().ID,
+		"Holy Shock":     paladin.HolyShockRankMap.Highest().Refs()[1].ID,
+		"Lay on Hands":   paladin.LayOnHandsRankMap.Highest().ID,
+	} {
+		caster := paladinsCasting(t, id, "")[0]
+		healing := 0.0
+		for _, action := range caster.Actions {
+			if action.Id.GetSpellId() != id {
+				continue
+			}
+			for _, target := range action.Targets {
+				if target.UnitIndex == caster.UnitIndex {
+					healing += target.Healing
+				} else if target.Healing != 0 || target.Casts != 0 || target.ManualCasts != 0 {
+					t.Errorf("%s: %d casts, %d presses and %v healing on unit %d, want all of it on the paladin, unit %d",
+						name, target.Casts, target.ManualCasts, target.Healing, target.UnitIndex, caster.UnitIndex)
+				}
+			}
+		}
+		if healing == 0 {
+			t.Errorf("%s healed the paladin for nothing", name)
 		}
 	}
 }
