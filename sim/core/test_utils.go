@@ -7,8 +7,10 @@ import (
 	"log"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/stats"
 	"github.com/wowsims/forever/sim/siml"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -182,6 +184,38 @@ func MakeSingleTargetEncounter(variation float64) *proto.Encounter {
 			NewDefaultTarget(),
 		},
 	}
+}
+
+// A reset sim of the raid against the encounter, on seed 1.
+func NewTestSim(raid *proto.Raid, encounter *proto.Encounter) *Simulation {
+	sim := NewSim(&proto.RaidSimRequest{
+		Raid:       raid,
+		Encounter:  encounter,
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	return sim
+}
+
+// Steps the sim until its clock reaches at, and returns false where the encounter ends first. It queues a wake of its
+// own there, since nothing else may keep the clock moving.
+func StepTo(sim *Simulation, at time.Duration) bool {
+	sim.AddPendingAction(NewDelayedAction(DelayedActionOptions{DoAt: at, OnAction: func(*Simulation) {}}))
+	for sim.CurrentTime < at {
+		if sim.Step() {
+			return false
+		}
+	}
+	return true
+}
+
+// One empty item spec per slot, for a test to fill in.
+func EmptyItemSpecs() []*proto.ItemSpec {
+	items := make([]*proto.ItemSpec, NumItemSlots)
+	for slot := range items {
+		items[slot] = &proto.ItemSpec{}
+	}
+	return items
 }
 
 func RaidSimTest(label string, t *testing.T, rsr *proto.RaidSimRequest, expectedDps float64) {

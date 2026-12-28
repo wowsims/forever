@@ -117,6 +117,9 @@ every run writes `<Suite>.results.tmp`, which git ignores. Its presence means no
 
 - **Tests add no production code**: the rule is in `AGENTS.md`, and `wowsims-review` step 2 checks for it. The
   settled UI exceptions are in `.github/skills/wowsims-ui/references/conventions.md`.
+- **Builders that the tests of several packages share live in `sim/core/test_utils.go`.** That file holds test helpers
+  only, so its exports are the exception to the rule above: `NewTestSim` for a reset sim on seed 1, `StepTo` to step it
+  to a time, `EmptyItemSpecs` for gear a test fills in. A helper one package needs stays in that package's `_test.go`.
 - **`DynamicProcManager.Chance` stays exported for the shared tests, which read an exact proc chance through it.**
   `sim/core/procs.go:35`, PR #187.
 - **Logic, not data.** Outside `sim/<class>/` a test asserts what an effect does (what it modifies, when it fires, what
