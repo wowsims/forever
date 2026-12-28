@@ -229,7 +229,6 @@ interface SpecMessageTypes {
 	};
 }
 
-// An `any` spec reads as the union of every spec's type. Indexing the table with it would give `any`.
 // An `any` spec (`0 extends 1 & T` is true only for `any`) reads as the union over every spec. Indexing with it would give `any`.
 type SpecMessageType<T extends Spec, Field extends keyof SpecMessageTypes[Spec]> = SpecMessageTypes[0 extends 1 & T ? Spec : T][Field];
 
