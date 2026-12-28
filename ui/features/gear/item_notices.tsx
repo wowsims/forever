@@ -6,6 +6,7 @@ import { translateAreaType } from '@i18n/localization';
 import { MISSING_ENCHANT_EFFECTS, MISSING_ITEM_EFFECTS, MISSING_SET_BONUSES } from '@sim/constants/missing_effects_auto_gen';
 import type { Database } from '@sim/proto/database';
 import { loadedSpellTooltip, subscribeTooltips } from '@sim/proto/tooltips';
+import { pushTo } from '@sim/utils/collections';
 import { LocaleHtml } from '@ui-kit/Tooltip';
 import { Fragment, type ReactNode } from 'react';
 
@@ -328,7 +329,7 @@ const addSetBonusNotices = <T,>(
 	for (const [setID, bonuses] of bonusesBySet) {
 		const notices = setBonusNotices.get(setID) ?? new Map<number, ReactNode[]>();
 		for (const [pieceCount, value] of bonuses) {
-			notices.set(pieceCount, [...(notices.get(pieceCount) ?? []), notice(value)]);
+			pushTo(notices, pieceCount, notice(value));
 		}
 		setBonusNotices.set(setID, notices);
 	}
@@ -340,7 +341,7 @@ export const registerSetBonusNotices = (db: Database) => {
 	const itemIdsBySet = new Map<number, number[]>();
 	for (const id of db.getAllItemIds()) {
 		const setID = db.getItemById(id)!.setId;
-		if (setID) itemIdsBySet.set(setID, [...(itemIdsBySet.get(setID) ?? []), id]);
+		if (setID) pushTo(itemIdsBySet, setID, id);
 	}
 
 	// By set id, then by piece count.

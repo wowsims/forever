@@ -13,6 +13,7 @@ import { ActionId } from '@sim/proto/action_id';
 import { Database } from '@sim/proto/database';
 import { channelRatingOf, pseudoStatArrayOf, statArrayOf, UnitStat, unitStatsOf } from '@sim/proto/stats';
 import { consumableAllowed, consumableOrderOf, consumablePseudoStatsOf, consumableStatsOf, consumableUniverse, orderedByEp } from '@sim/settings/consumables';
+import { pushTo } from '@sim/utils/collections';
 import { formatList } from '@sim/utils/format';
 import { memoLast } from '@sim/utils/misc';
 
@@ -353,7 +354,7 @@ function lostTo(amounts: Map<string, number>, rivals: ReadonlyArray<{ other: Gra
 			const amount = other.amounts.get(key) ?? 0;
 			if ((amount > value || (ties && amount === value)) && (!by || amount > by.amounts.get(key)!)) by = other;
 		}
-		if (by) lost.set(by, [...(lost.get(by) ?? []), key]);
+		if (by) pushTo(lost, by, key);
 	}
 	return [...lost].map(([by, keys]) => ({ by, stats: statNamesOf(keys) }));
 }

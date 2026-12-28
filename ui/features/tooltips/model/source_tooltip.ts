@@ -4,6 +4,7 @@ import i18n from '@i18n/config';
 import { translateAreaType } from '@i18n/localization';
 import type { Database } from '@sim/proto/database';
 import { difficultyNames, professionNames, REP_LEVEL_NAMES } from '@sim/proto/names';
+import { pushTo } from '@sim/utils/collections';
 import type { GameTooltipLine } from '@ui-kit/GameTooltip';
 import { itemQualityClassName } from '@ui-kit/utils/css';
 
@@ -64,9 +65,7 @@ const itemsBySource = (db: SourceDatabase): Map<string, Array<Item>> => {
 	for (const item of db.getAllItems()) {
 		for (const key of new Set(item.sources.map(sourceKey))) {
 			if (!key) continue;
-			const list = index.get(key) ?? [];
-			list.push(item);
-			index.set(key, list);
+			pushTo(index, key, item);
 		}
 	}
 	indexes.set(db, index);
