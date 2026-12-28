@@ -23,7 +23,7 @@ export function resultInputsKey(s: SimState, db: Database): Array<unknown> {
 	const key: Array<unknown> = [s.encounter, s.raid];
 	for (const [storeKey, player] of Object.entries(s.players)) {
 		// Each request works the potion and conjured lists out again, whatever lists the settings hold.
-		const consumables = { ...withoutUnfitImbues(player.consumables, player.gear, db), potions: [], conjuredItems: [] };
+		const consumables = { ...withoutUnfitImbues(player.consumables, player.gear, player.itemSwapGear, db), potions: [], conjuredItems: [] };
 		key.push(storeKey, gearIdentityKey(player.gear), ConsumesSpec.toJsonString(consumables), ...PLAYER_INPUT_FIELDS.map(field => player.v[field]));
 	}
 	return key;

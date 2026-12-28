@@ -36,7 +36,10 @@ const GIFT_OF_ARTHAS = 9088;
 const ELIXIR_OF_FIRE_POWER = 6373;
 const KROL_BLADE = 2244;
 const MIRAHS_SONG = 15806;
+const DRACONIAN_DEFLECTOR = 12602;
+const PERSUADER = 22384;
 const DENSE_SHARPENING_STONE = 12404;
+const DENSE_WEIGHTSTONE = 12643;
 const INSTANT_POISON_VI = 8928;
 const STRENGTH_AND_AGILITY = {
 	autoRotation: () => APLRotation.create(),
@@ -239,6 +242,27 @@ describe('ConsumesPicker', () => {
 			ohImbueId: DENSE_SHARPENING_STONE,
 			ohWeaponImbueId: 0,
 		});
+	});
+
+	it('gives a Dense stone back after a shield, as the one that fits the next weapon', async () => {
+		const { player } = await renderPicker(ConsumesSpec.create(), STRENGTH_AND_AGILITY, Spec.SpecDpsWarrior);
+		const holding = async (id: number) => {
+			await act(async () =>
+				player.setGear(
+					player.sim.db.lookupEquipmentSpec(
+						makeEquipmentSpec({ [ItemSlot.ItemSlotMainHand]: { id: KROL_BLADE }, [ItemSlot.ItemSlotOffHand]: { id } }),
+					),
+				),
+			);
+			return player.getConsumes().ohImbueId;
+		};
+		await holding(MIRAHS_SONG);
+		act(() => player.setConsumes(ConsumesSpec.create({ ohImbueId: DENSE_SHARPENING_STONE })));
+
+		expect(await holding(DRACONIAN_DEFLECTOR)).toBe(0);
+		expect(await holding(MIRAHS_SONG)).toBe(DENSE_SHARPENING_STONE);
+		expect(await holding(DRACONIAN_DEFLECTOR)).toBe(0);
+		expect(await holding(PERSUADER)).toBe(DENSE_WEIGHTSTONE);
 	});
 
 	it('lists the miscellaneous consumables that are off in one list, and a pick shows as a row of its own', async () => {
