@@ -9,6 +9,7 @@ func (shaman *Shaman) registerEnhancementTalents() {
 	// Tier 1
 	// Earth's Grasp (16043) raises Stoneclaw Totem's health and Earthbind Totem's radius, which the
 	// sim does not model.
+
 	// The talent requires a melee weapon, so the crit is a mod on what the equipped weapon allows.
 	spelldata.ParseStatic(&shaman.Character, spellData.ThunderingStrikes.Rank(shaman.Talents.ThunderingStrikes))
 	spelldata.ParseStatic(&shaman.Character, spellData.AncestralKnowledge.Rank(shaman.Talents.AncestralKnowledge))

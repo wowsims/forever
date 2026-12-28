@@ -22,6 +22,7 @@ func (shaman *Shaman) registerRestorationTalents() {
 	// Ancestral Healing (16176) raises the healed target's armor through Ancestral Fortitude (16177).
 	//
 	// TODO: To be implemented as a buff on the receiver, the way Inspiration is in core/buffs.
+
 	// The chance a hit does not push back a hardcast of the healing spells its class flags name.
 	spelldata.ParseStatic(&shaman.Character, spellData.HealingFocus.Rank(shaman.Talents.HealingFocus))
 	// Water Shield (408510): shields.go, registerWaterShieldSpell
