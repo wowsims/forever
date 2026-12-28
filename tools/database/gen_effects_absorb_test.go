@@ -24,6 +24,18 @@ func parsedItem(t *testing.T, instance *dbc.DBC, itemID int, spellID int32) (*pr
 	return parsed, parsed.ItemEffects[i]
 }
 
+func parsedOnUseItem(t *testing.T, instance *dbc.DBC, itemID int, spellID int32) (*proto.UIItem, *proto.ItemEffect) {
+	t.Helper()
+	item := instance.Items[itemID]
+	parsed := item.ToUIItem()
+	parsed.ItemEffects = dbc.MergeItemEffectsForAllStates(parsed)
+	i := slices.IndexFunc(parsed.ItemEffects, func(e *proto.ItemEffect) bool { return e.BuffId == spellID && e.GetOnUse() != nil })
+	if i < 0 {
+		t.Fatalf("item %d carries no on-use effect on %d", itemID, spellID)
+	}
+	return parsed, parsed.ItemEffects[i]
+}
+
 // Skips a case whose example item the item inputs do not hold, for a route no item there takes.
 func skipWithoutItem(t *testing.T, instance *dbc.DBC, itemID int) {
 	t.Helper()

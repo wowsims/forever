@@ -15,6 +15,7 @@ import (
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/tools/database/buffmanifest"
+	"github.com/wowsims/forever/tools/modroot"
 )
 
 // One row per shape the templates have a branch for. The proto field of each row
@@ -287,7 +288,7 @@ func TestRenderedBuffFilesMatchTheFixtures(t *testing.T) {
 // already declare them.
 func TestRenderedBuffFilesCompile(t *testing.T) {
 	goTool := findGoTool(t)
-	root, err := repoRoot()
+	root, err := modroot.Find()
 	if err != nil {
 		t.Fatalf("finding the repository root: %v", err)
 	}

@@ -27,16 +27,10 @@ func TestOnUseEnergizeRoutesFromTheSpellItCasts(t *testing.T) {
 		{23027, 28760}, // Warmth of Forgiveness: E_ENERGIZE 500 mana
 		{20525, 24884}, // Earthen Sigil: A_PERIODIC_ENERGIZE 40 mana every 1 s for 10 s
 	} {
-		item := instance.Items[tc.itemID]
-		parsed := item.ToUIItem()
-		parsed.ItemEffects = dbc.MergeItemEffectsForAllStates(parsed)
-		i := slices.IndexFunc(parsed.ItemEffects, func(e *proto.ItemEffect) bool { return e.BuffId == tc.spellID && e.GetOnUse() != nil })
-		if i < 0 {
-			t.Fatalf("item %d carries no on-use effect on %d", tc.itemID, tc.spellID)
-		}
+		parsed, effect := parsedOnUseItem(t, instance, tc.itemID, tc.spellID)
 
 		groups := map[string]Group{}
-		if got := TryParseOnUseEffect(parsed, parsed.ItemEffects[i], instance, groups); got != EffectParseResultSuccess {
+		if got := TryParseOnUseEffect(parsed, effect, instance, groups); got != EffectParseResultSuccess {
 			t.Errorf("item %d parsed as %v, want it registered", tc.itemID, got)
 			continue
 		}
