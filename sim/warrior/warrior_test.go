@@ -416,9 +416,7 @@ func TestBattleShoutDrawsNoThorns(t *testing.T) {
 	if !mate.HasActiveAura("Battle Shout Rank 6 (Player)") {
 		t.Error("the teammate has no Battle Shout")
 	}
-	for end := sim.CurrentTime + time.Second; sim.CurrentTime < end; {
-		sim.Step()
-	}
+	stepPastBatch(t, sim)
 	if strikes := strikeBack.SpellMetrics[war.UnitIndex].Casts; strikes != 0 {
 		t.Errorf("the teammate's Thorns struck the shouting warrior %d times, want 0", strikes)
 	}

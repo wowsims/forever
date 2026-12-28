@@ -76,7 +76,7 @@ func (warrior *Warrior) registerBattleShoutRank(rank *spelldata.Spell) {
 		return battleShoutValue >= active.Priority
 	}
 
-	// The shout hits nobody and makes no threat. Shout threat in EV-0043, EV-0220.
+	// A landed physical hit here would set off the target's damage shields. Shout threat in EV-0043, EV-0220.
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
 		auras.ActivateAllPlayers(sim)
 	}
