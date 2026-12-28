@@ -7,19 +7,28 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 )
 
+// The source unit, false when there is none or, with a warning on the value, when it does not have the resource.
+func (rot *APLRotation) sourceUnitWith(ref *proto.UnitReference, has func(*Unit) bool, resource string, uuid *proto.UUID) (UnitReference, bool) {
+	unit := rot.GetSourceUnit(ref)
+	resolvedUnit := unit.Get()
+	if resolvedUnit == nil {
+		return unit, false
+	}
+	if !has(resolvedUnit) {
+		rot.ValidationMessageByUUID(uuid, proto.LogLevel_Warning, "%s does not use %s", resolvedUnit.Label, resource)
+		return unit, false
+	}
+	return unit, true
+}
+
 type APLValueCurrentHealth struct {
 	DefaultAPLValueImpl
 	unit UnitReference
 }
 
 func (rot *APLRotation) newValueCurrentHealth(config *proto.APLValueCurrentHealth, uuid *proto.UUID) APLValue {
-	unit := rot.GetSourceUnit(config.SourceUnit)
-	resolvedUnit := unit.Get()
-	if resolvedUnit == nil {
-		return nil
-	}
-	if !resolvedUnit.HasHealthBar() {
-		rot.ValidationMessageByUUID(uuid, proto.LogLevel_Warning, "%s does not use Health", resolvedUnit.Label)
+	unit, ok := rot.sourceUnitWith(config.SourceUnit, (*Unit).HasHealthBar, "Health", uuid)
+	if !ok {
 		return nil
 	}
 	return &APLValueCurrentHealth{
@@ -42,14 +51,8 @@ type APLValueCurrentHealthPercent struct {
 }
 
 func (rot *APLRotation) newValueCurrentHealthPercent(config *proto.APLValueCurrentHealthPercent, uuid *proto.UUID) APLValue {
-	unit := rot.GetSourceUnit(config.SourceUnit)
-	resolvedUnit := unit.Get()
-
-	if resolvedUnit == nil {
-		return nil
-	}
-	if !resolvedUnit.HasHealthBar() {
-		rot.ValidationMessageByUUID(uuid, proto.LogLevel_Warning, "%s does not use Health", resolvedUnit.Label)
+	unit, ok := rot.sourceUnitWith(config.SourceUnit, (*Unit).HasHealthBar, "Health", uuid)
+	if !ok {
 		return nil
 	}
 	return &APLValueCurrentHealthPercent{
@@ -97,14 +100,8 @@ type APLValueCurrentMana struct {
 }
 
 func (rot *APLRotation) newValueCurrentMana(config *proto.APLValueCurrentMana, uuid *proto.UUID) APLValue {
-	unit := rot.GetSourceUnit(config.SourceUnit)
-	resolvedUnit := unit.Get()
-
-	if resolvedUnit == nil {
-		return nil
-	}
-	if !resolvedUnit.HasManaBar() {
-		rot.ValidationMessageByUUID(uuid, proto.LogLevel_Warning, "%s does not use Mana", resolvedUnit.Label)
+	unit, ok := rot.sourceUnitWith(config.SourceUnit, (*Unit).HasManaBar, "Mana", uuid)
+	if !ok {
 		return nil
 	}
 	return &APLValueCurrentMana{
@@ -128,14 +125,8 @@ type APLValueCurrentManaPercent struct {
 }
 
 func (rot *APLRotation) newValueCurrentManaPercent(config *proto.APLValueCurrentManaPercent, uuid *proto.UUID) APLValue {
-	unit := rot.GetSourceUnit(config.SourceUnit)
-	resolvedUnit := unit.Get()
-
-	if resolvedUnit == nil {
-		return nil
-	}
-	if !resolvedUnit.HasManaBar() {
-		rot.ValidationMessageByUUID(uuid, proto.LogLevel_Warning, "%s does not use Mana", resolvedUnit.Label)
+	unit, ok := rot.sourceUnitWith(config.SourceUnit, (*Unit).HasManaBar, "Mana", uuid)
+	if !ok {
 		return nil
 	}
 	return &APLValueCurrentManaPercent{
