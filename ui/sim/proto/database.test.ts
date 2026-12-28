@@ -64,6 +64,19 @@ describe('Database.get', () => {
 		expect(fetchMock).toHaveBeenCalledTimes(2);
 	}, 30000);
 
+	it('asks the site when the browser used its copy without a check, as on Back or in a restored tab', async () => {
+		const answers = (name: string) => ({ json: () => Promise.resolve({ consumables: [{ id: 5, name }] }) });
+		const fetchMock = vi.fn((_url: string, init?: RequestInit) => Promise.resolve(answers(init?.cache === 'no-cache' ? 'New' : 'Old')));
+		vi.stubGlobal('fetch', withFirstSeen(fetchMock));
+		const timing = { name: 'https://www.wowsims.com/forever/assets/database/db.json', transferSize: 0 };
+
+		const Database = await freshDatabase();
+		// The fake timers bring a `performance` of their own.
+		vi.spyOn(performance, 'getEntriesByType').mockReturnValue([timing as PerformanceResourceTiming]);
+
+		expect((await Database.get()).getConsumable(5)?.name).toBe('New');
+	}, 30000);
+
 	// A memo that held the rejected promise for the page lifetime would make every later caller
 	// await the same failure, and the app could not recover.
 	it('does not memoize a failure — a later call tries again and can succeed', async () => {

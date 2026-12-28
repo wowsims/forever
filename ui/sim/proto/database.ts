@@ -35,6 +35,11 @@ const RANK_REGEX = /Rank ([0-9]+)/g;
 
 const iconRequestCache = new CacheHandler<Promise<IconData>>();
 
+// On Back, Forward and in a restored tab the browser uses its copy without asking the site, which can be an older build's.
+// The sim always comes from the site, so its items would then be older than it. No bytes arrive for such a copy.
+const usedUncheckedCopy = () =>
+	performance.getEntriesByType('resource').some(entry => entry.name.endsWith(dbUrlJson) && (entry as PerformanceResourceTiming).transferSize === 0);
+
 export class Database {
 	private static instance: Database | null = null;
 
@@ -58,7 +63,10 @@ export class Database {
 				if (READ_JSON) {
 					// The browser's cache can hold an older build's file, which this page may not read.
 					const resp = await fetch(dbUrlJson, { cache: attempt > 1 ? 'reload' : 'default' });
-					return UIDatabase.fromJson(await resp.json());
+					const json = await resp.json();
+					// Chrome answers the page's first request from the preload, whatever its cache mode. Only a second one asks the site.
+					if (attempt === 1 && usedUncheckedCopy()) return UIDatabase.fromJson(await (await fetch(dbUrlJson, { cache: 'no-cache' })).json());
+					return UIDatabase.fromJson(json);
 				}
 				const buf = await fetch(dbUrlBin).then(r => r.arrayBuffer());
 				return UIDatabase.fromBinary(new Uint8Array(buf));
