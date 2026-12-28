@@ -109,8 +109,8 @@ is registered. Items and enchants work differently:
   `shared.ParsedSetBonus`, even when its class flags reach only spells the sim does not cast. If the parse cannot state
   it and the sim does not model its effect, register `shared.InertSetBonus`. Its aura has no effect, and the bonus
   leaves the gear tab's missing list. A bonus the sim could model stays unregistered, so the gear tab keeps listing it.
-- **`shared.UnlistedSetBonus` does less than `shared.ParsedSetBonus`.** It parses its spells onto the bonus aura and
-  nothing else: no proc, no `AreaBonuses` factor, and the APL does not see the aura under the spell's id.
+- **`shared.UnlistedSetBonus` does less than `shared.ParsedSetBonus`.** It only parses its spells onto the bonus
+  aura. It builds no proc and applies no `AreaBonuses` factor, and the APL does not see the aura under the spell's id.
 - **A set's `Slots` come from the lists in `sim/common/shared/item_sets.go`** where one fits: `EightPieceSlots`,
   `SixPieceSlots`, `FivePieceSlots`, `CloakRingWeaponSlots` and `TierThreeSlots`.
 - **The gear tab's set bonus notices are kept by hand.** `PARTLY_IMPLEMENTED_SET_BONUSES` and `UNTESTED_SET_BONUSES`

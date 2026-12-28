@@ -42,7 +42,8 @@ below). That is why Pummel needs no Berserker Stance condition and Shield Bash n
 A bleed spell also sets the damage and threat multipliers to 1.
 
 The row does not fill `ApplyEffects`, `ProcMask`, the multipliers on any other row, `ClassSpellMask`,
-`ExtraCastCondition`, `Dot` or `RelatedSelfBuff`. It does not fill the threat numbers the game files do not carry
+`ExtraCastCondition`, `Dot` or `RelatedSelfBuff`. For a cast with one plain effect, the `SelfBuff` option and the shared
+effects below the option table fill `ApplyEffects`. The row does not fill the threat numbers the game files do not carry
 either. Nor does it fill `MaxTargets`, which has no `SpellConfig` field at all. To cap an area effect, read
 `row.MaxTargets` yourself. The same goes for `RequiredAreas`, the area group a spell only works in. `row.AreaType()`
 names the kind of terrain it stands for (Forest and Grassland, Mountainous, ...). To gate a cast on it, call
@@ -68,6 +69,7 @@ If the cast does one of these and nothing else, take the shared `ApplyEffects` i
 - The same for a missile, rolled at the cast and dealt when it lands: `spelldata.DealDamageAfterTravel(row)`.
 - The same on every enemy in the area, one roll each: `spelldata.DealAreaDamage(row)`.
 - The spell's own hot on its caster: `core.ApplySelfHot`.
+- An aura on a config built without `SelfBuff`: `aura.ActivateOnCast`.
 
 Inside a closure, `spell.CalcAndApplyDot(sim, target, outcome)` rolls the hit and puts the dot on where it lands.
 `spelldata.ExpectedHit(row)` and `spelldata.ExpectedTick(row, effect)` fill `ExpectedInitialDamage` and

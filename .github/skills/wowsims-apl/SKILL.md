@@ -43,9 +43,10 @@ A value or action reaches the rotation and the kind picker in five places, all i
    the class's `NewAPLValue` or `NewAPLAction`, which runs before core's switch.
 3. The constructor in the topic file. It resolves ids through `rot.GetAPLSpell` or `rot.GetAPLAura`, which warn on a
    miss, and returns nil when they find nothing. A value's struct starts with its type marker (`APLBoolValue`,
-   `APLIntValue`, `APLFloatValue`, `APLDurationValue`), which gives it `Type()`. Next comes `DefaultAPLValueImpl` or one
-   of core's bases, which hold it already: `spellValue`, `auraValue`, `dotValue` or `sequenceValue`. Embed one of the
-   two, never both. The value implements the getter for its `Type()`. The other getters panic. Core's switch sets
+   `APLIntValue`, `APLFloatValue`, `APLDurationValue`), which gives it `Type()`. After the marker, embed
+   `DefaultAPLValueImpl`. A value in `sim/core` that reads one spell, aura, dot or sequence embeds `spellValue`,
+   `auraValue`, `dotValue` or `sequenceValue` in its place. Never embed both, since each base already holds
+   `DefaultAPLValueImpl`. The value implements the getter for its `Type()`. The other getters panic. Core's switch sets
    `Uuid` by reflection. A class `NewAPLValue` returns before it, so a class value passes `config.Uuid` along itself
    (`sim/shaman/apl_values.go`).
 4. The entry in `valueKinds` or `actionKinds`: label, submenu, `includeIf` (prepull, spec) and fields. The mapped type

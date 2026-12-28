@@ -221,7 +221,7 @@ sign. Iron Creed 1311034's second effect has base points 15 and the curve -2/-4/
 | `Highest()`                              | the ladder's last entry, which is not always its top rank                               |
 | `ByID(id)`                               | the rank with this spell id; panics on one the ladder does not carry                    |
 | `Len()`, `Each(fn)`                      | how many ranks, and each of them with its number                                        |
-| `RegisterRanks(ladder, fn)`              | a package function: registers each rank, lowest first, and answers the top rank's       |
+| `RegisterRanks(ladder, fn)`              | a package function: registers each rank, lowest first, and answers the last result      |
 | `Contains(spell)`                        | whether a registered spell's id is one of the ladder's ranks                            |
 | `Trained()`                              | the ladder without the ranks `book_ranks.go` lists as taught by a class book            |
 | `BookRank()`                             | the one rank a class book teaches; panics on a ladder with none or several              |
