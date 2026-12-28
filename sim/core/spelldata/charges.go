@@ -95,6 +95,17 @@ func AttachChargeSpender(character *core.Character, buff *core.Aura, s *Spell, n
 	return spender
 }
 
+// The charge goes to the first cast result, a miss, dodge or parry included, for AttachChargeSpender.
+func SpentByAnyResult() ProcOpt {
+	return func(_ *core.Character, trigger *core.ProcTrigger) {
+		trigger.Callback = core.CallbackOnCastResult
+		trigger.Outcome = core.OutcomeEmpty
+		trigger.RequireDamageDealt = false
+		trigger.RequireDamageComponent = false
+		trigger.TriggerImmediately = true
+	}
+}
+
 func chargeClassFlags(character *core.Character, s *Spell) core.ClassFlags {
 	flags := rowClassFlags(s)
 	if flags.IsZero() {

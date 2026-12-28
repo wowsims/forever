@@ -215,5 +215,32 @@ var EightPieceSlots = []proto.ItemSlot{
 	proto.ItemSlot_ItemSlotFeet,
 }
 
+// Head, shoulder, chest, hands, legs and feet.
+var SixPieceSlots = []proto.ItemSlot{
+	proto.ItemSlot_ItemSlotHead,
+	proto.ItemSlot_ItemSlotShoulder,
+	proto.ItemSlot_ItemSlotChest,
+	proto.ItemSlot_ItemSlotHands,
+	proto.ItemSlot_ItemSlotLegs,
+	proto.ItemSlot_ItemSlotFeet,
+}
+
+// An Ahn'Qiraj class set: head, shoulder, chest, legs and feet.
+var FivePieceSlots = []proto.ItemSlot{
+	proto.ItemSlot_ItemSlotHead,
+	proto.ItemSlot_ItemSlotShoulder,
+	proto.ItemSlot_ItemSlotChest,
+	proto.ItemSlot_ItemSlotLegs,
+	proto.ItemSlot_ItemSlotFeet,
+}
+
+// An Ahn'Qiraj class set of a cloak, a ring and a weapon.
+var CloakRingWeaponSlots = []proto.ItemSlot{
+	proto.ItemSlot_ItemSlotBack,
+	proto.ItemSlot_ItemSlotFinger1,
+	proto.ItemSlot_ItemSlotFinger2,
+	proto.ItemSlot_ItemSlotMainHand,
+}
+
 // A Naxxramas tier 3 set: the eight armor pieces and the ring, all worn only by the set's class.
 var TierThreeSlots = slices.Concat(EightPieceSlots, []proto.ItemSlot{proto.ItemSlot_ItemSlotFinger1, proto.ItemSlot_ItemSlotFinger2})

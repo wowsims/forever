@@ -35,6 +35,35 @@ const (
 type ProcHandler func(sim *Simulation, spell *Spell, result *SpellResult)
 type ProcExtraCondition func(sim *Simulation, spell *Spell, result *SpellResult) bool
 
+// A proc that casts the spell at the unit the hit landed on. Like the handlers below it binds what it is given, so the
+// spell or aura has to exist when the trigger is built.
+func CastAtTarget(spell *Spell) ProcHandler {
+	return func(sim *Simulation, _ *Spell, result *SpellResult) { spell.Cast(sim, result.Target) }
+}
+
+// A proc that casts the spell on its own caster.
+func CastOnSelf(spell *Spell) ProcHandler {
+	return func(sim *Simulation, _ *Spell, _ *SpellResult) { spell.Cast(sim, spell.Unit) }
+}
+
+// A proc that casts the spell at the unit whose spell triggered it: the attacker, on a hit taken.
+func CastAtAttacker(spell *Spell) ProcHandler {
+	return func(sim *Simulation, trigger *Spell, _ *SpellResult) { spell.Cast(sim, trigger.Unit) }
+}
+
+// A proc that activates the aura.
+func ActivateAura(aura *Aura) ProcHandler {
+	return func(sim *Simulation, _ *Spell, _ *SpellResult) { aura.Activate(sim) }
+}
+
+// The aura's activation as a spell's ApplyEffects.
+func (aura *Aura) ActivateOnCast(sim *Simulation, _ *Unit, _ *Spell) { aura.Activate(sim) }
+
+// Starts the aura at its full stacks, as a buff with charges does.
+func (aura *Aura) FillStacksOnGain() *Aura {
+	return aura.ApplyOnGain(func(aura *Aura, sim *Simulation) { aura.SetStacks(sim, aura.MaxStacks) })
+}
+
 type ProcTrigger struct {
 	Name               string
 	ActionID           ActionID

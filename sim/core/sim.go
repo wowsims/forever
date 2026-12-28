@@ -849,9 +849,14 @@ func (sim *Simulation) GetConsumedPendingActionFromPool() *PendingAction {
 // Runs the action at the current time, once the event in progress and its callbacks are done. It
 // goes ahead of the rotation and regen due at this time, and after any swing or task due then.
 func (sim *Simulation) RunAfterCurrentEvent(action func(*Simulation)) {
+	sim.RunAt(sim.CurrentTime, ActionPriorityDOT, action)
+}
+
+// Runs the action once at the time given. An action that has to be cancelled or moved later takes NewDelayedAction.
+func (sim *Simulation) RunAt(at time.Duration, priority ActionPriority, action func(*Simulation)) {
 	pa := sim.GetConsumedPendingActionFromPool()
-	pa.NextActionAt = sim.CurrentTime
-	pa.Priority = ActionPriorityDOT
+	pa.NextActionAt = at
+	pa.Priority = priority
 	pa.OnAction = action
 	sim.AddPendingAction(pa)
 }

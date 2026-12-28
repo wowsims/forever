@@ -539,6 +539,10 @@ func (spell *Spell) AOEHot() *Dot {
 func (spell *Spell) SelfHot() *Dot {
 	return spell.aoeDot
 }
+
+// An ApplyEffects that puts the spell's own hot on its caster.
+func ApplySelfHot(sim *Simulation, _ *Unit, spell *Spell) { spell.SelfHot().Apply(sim) }
+
 func (spell *Spell) Shield(target *Unit) *Shield {
 	if spell.shields == nil {
 		return nil
@@ -1126,6 +1130,13 @@ func (sc *SpellCost) GetCurrentCost() float64 {
 
 func (spell *Spell) IssueRefund(sim *Simulation) {
 	spell.Cost.IssueRefund(sim, spell)
+}
+
+// Returns the refunded share of the cost where the hit did not land.
+func (spell *Spell) RefundOnMiss(sim *Simulation, result *SpellResult) {
+	if !result.Landed() {
+		spell.IssueRefund(sim)
+	}
 }
 
 func (spell *Spell) ConsumeCharge(sim *Simulation) {
