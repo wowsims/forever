@@ -19,7 +19,9 @@ export const useIconEnumField = <ModObject, T>(modObject: ModObject, config: Ico
 		{ value, setValue, hidden: hidden && !config.keepWhenHidden, revision },
 		config.zeroValue,
 		current => !valuePicked(config, current),
-		current => {
+		() => {
+			// The source may store another value than the one it gets back, such as the weapon stone that fits.
+			const current = config.getValue(modObject);
 			if (values.some(valueConfig => valueConfig.value === current && !shows(valueConfig))) setValue(config.zeroValue);
 		},
 	);
