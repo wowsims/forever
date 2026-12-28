@@ -1,0 +1,47 @@
+@layer components {
+	/* What a row does, its kind and the spell or group it acts on, stands out from the condition and the values around
+	   it. The attribute matches the kit's own rule for the link look, which sets the weight and colour this replaces. */
+	.ui-apl-action {
+		& > .ui-choice-field-trigger[data-variant='link'],
+		& > .ui-field > .ui-choice-field-trigger[data-variant='link'] {
+			@apply text-base font-semibold text-white;
+		}
+	}
+
+	/* An action that holds a list (a sequence's steps, a group's variables, a value that is an `and`) takes the row's
+	   width, which the list's rows lay out by. Any other is as wide as its words, so `if` follows it on its line. */
+	.ui-apl-action:has(.ui-tree) {
+		@apply w-full;
+	}
+
+	/* The parts of a value that something follows on its line, the words that add an operand, are as wide as their
+	   words too, unless one of them is a list. */
+	.ui-apl-snug:not(:has(.ui-tree)) {
+		@apply grow-0;
+	}
+
+	/* A row's condition reads as its words, `if Distance to Unit > 5`. A word that opens a menu draws no caret there,
+	   a typed value takes the room its text needs, and the parts that only edit (the bare caret that changes a value's
+	   kind, the words that add an operand) show while the condition is pointed at or holds the focus. Where nothing
+	   can hover they always show. */
+	.ui-apl-condition {
+		& .ui-choice-field-trigger[data-variant='link']:not(.ui-apl-kind-caret)::after {
+			display: none;
+		}
+
+		& .ui-text-field,
+		& .ui-text-field .ui-input {
+			@apply field-sizing-content w-auto min-w-8;
+		}
+
+		& .ui-apl-quiet {
+			@apply transition-opacity duration-150;
+		}
+
+		@media (hover: hover) {
+			&:not(:hover, :focus-within) .ui-apl-quiet {
+				@apply opacity-0;
+			}
+		}
+	}
+}

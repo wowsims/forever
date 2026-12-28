@@ -51,8 +51,13 @@ export const ActionPicker = memo(({ player, config, stacked, fullWidth }: Action
 
 	const choices = useMemo(() => pathChoices(actionKindOptions(player, isPrepull), Object.is), [player, isPrepull]);
 
+	// As SIML writes a row, `cast x if y`: the action first, and `if` only before a condition. With none, `if` is the
+	// word that adds one, at the end of the action's line.
+	const ifWord = i18n.t('rotation_tab.apl.priority_list.if_label');
+	const hasCondition = !!value?.condition?.value.oneofKind;
 	const conditionConfig: InputConfig<Player<any>, APLValue | undefined> = {
-		label: i18n.t('rotation_tab.apl.priority_list.if_label'),
+		label: hasCondition ? ifWord : undefined,
+		extraClassNames: ['ui-apl-condition', hasCondition ? 'w-full' : 'text-muted'],
 		getValue: () => config.getValue(player)?.condition,
 		setValue: (subject: Player<any>, newValue: APLValue | undefined) => {
 			const source = config.getValue(subject);
@@ -92,11 +97,10 @@ export const ActionPicker = memo(({ player, config, stacked, fullWidth }: Action
 	return (
 		<Field
 			{...frameProps}
-			className={[clsx('m-0 min-w-0 grow gap-2', stacked ? 'flex-col' : 'flex-row items-baseline', fullWidth && 'w-full'), frameProps.className]}
+			className={[clsx('m-0 min-w-0 grow flex-row flex-wrap items-baseline gap-2', fullWidth && 'w-full'), frameProps.className]}
 			testId="apl-action-picker-root"
 			disabled={disabled}>
-			{!inSequence && <ValuePicker player={player} config={conditionConfig} testId="apl-action-condition" />}
-			<div className="flex w-full flex-row flex-wrap items-baseline gap-2" data-kind={kind}>
+			<div className={clsx('ui-apl-action flex flex-row flex-wrap items-baseline gap-2', stacked ? 'max-w-full' : 'w-full')} data-kind={kind}>
 				<ConnectedChoiceField<Player<any>, ValidAPLActionKind>
 					modObject={player}
 					config={kindConfig}
@@ -111,6 +115,7 @@ export const ActionPicker = memo(({ player, config, stacked, fullWidth }: Action
 					</AplProvider>
 				)}
 			</div>
+			{!inSequence && <ValuePicker player={player} config={conditionConfig} placeholder={ifWord} joinable testId="apl-action-condition" />}
 		</Field>
 	);
 });
