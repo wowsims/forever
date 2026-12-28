@@ -1,8 +1,8 @@
 # EV-0304: Enrage on crits taken, and which Enrage refreshes which
 
-- Claim: a crit taken gives Enrage (12880) whichever Enrage is up, a normal hit's Enrage proc refreshes neither the
-  aura nor Gore Drinker (1323969) while a crit Enrage has 3 s or more left and replaces it with a full duration under
-  3 s, and every other Enrage proc refreshes the one aura and Gore Drinker.
+- Claim: a crit taken gives Enrage (12880) whichever Enrage is up, unless the warrior dealt it (EV-0345), a normal
+  hit's Enrage proc refreshes neither the aura nor Gore Drinker (1323969) while a crit Enrage has 3 s or more left and
+  replaces it with a full duration under 3 s, and every other Enrage proc refreshes the one aura and Gore Drinker.
 - Sources: Warcraft Logs (forever.warcraftlogs.com), the US raid reports H9JBR3NtAchTDjKf, 1LxqtCGTgHyMvn2A,
   RWGvH4YFPqrD81Am, wvdRhXYBFknzNpQm, KBAhN1Yt86CwQFpx and cpmXG9z3VdxLjJPT, all fights, 9 warriors with Enrage
 - Game build: 1.60.1.71427 with hotfix push 115073, which reached US realms one by one on 2026-12-15: Mana Tide

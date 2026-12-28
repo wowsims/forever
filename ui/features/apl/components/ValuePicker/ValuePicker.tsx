@@ -2,7 +2,7 @@ import { AplProvider, useApl } from '@features/apl/context/AplContext';
 import { useAplInput } from '@features/apl/hooks/useAplInput';
 import { valueListGroup } from '@features/apl/model/apply_move';
 import { newKindImpl } from '@features/apl/model/field_specs';
-import { valueKindOptions } from '@features/apl/model/kind_options';
+import { valueKindOptions, withSavedKind } from '@features/apl/model/kind_options';
 import { swapValueKind } from '@features/apl/model/kind_swap';
 import { pathChoices } from '@features/apl/model/submenus';
 import { type APLValueKind, type ValidAPLValueKind, valueKinds } from '@features/apl/model/value_kinds';
@@ -99,7 +99,7 @@ export const ValuePicker = memo(({ player, config, testId }: ValuePickerProps) =
 			<ConnectedChoiceField<Player<any>, APLValueKind>
 				modObject={player}
 				config={kindConfig}
-				options={choices.options}
+				options={withSavedKind(choices.options, kind, kind && valueKinds[kind].label)}
 				optionTree={choices.optionTree}
 				variant="link"
 				placeholder={i18n.t('rotation_tab.apl.values.no_condition')}

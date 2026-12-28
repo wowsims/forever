@@ -136,13 +136,16 @@ func (warrior *Warrior) registerEnrage() {
 	// Proc chance measurement in EV-0050. A landed spell hit of any school but physical rolls 25%, though the
 	// game files state 30% for it too. A swing rolls the talent's rate whatever its school. A crit taken rolls
 	// the talent's own chance. Chance(1) leaves core no roll of its own, so the one draw is made here. Damaging hits
-	// in EV-0123.
+	// in EV-0123. Damage the warrior deals to themselves gives no Enrage (EV-0345).
 	trigger := spelldata.ProcTrigger(&warrior.Character, row,
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
 			apply(sim, result.DidCrit())
 		}, spelldata.Chance(1))
 	trigger.Name = "Enrage - Trigger"
 	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+		if spell.Unit == &warrior.Unit {
+			return false
+		}
 		chance := hitChance
 		if result.DidCrit() {
 			chance = critChance
