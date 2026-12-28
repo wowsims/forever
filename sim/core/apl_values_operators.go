@@ -1,7 +1,6 @@
 package core
 
 import (
-	"cmp"
 	"fmt"
 	"strconv"
 	"strings"
@@ -352,30 +351,65 @@ func (value *APLValueCompare) GetBool(sim *Simulation) bool {
 			return value.lhs.GetBool(sim) != value.rhs.GetBool(sim)
 		}
 	case proto.APLValueType_ValueTypeInt:
-		return compareOrdered(value.op, value.lhs.GetInt(sim), value.rhs.GetInt(sim))
+		switch value.op {
+		case proto.APLValueCompare_OpEq:
+			return value.lhs.GetInt(sim) == value.rhs.GetInt(sim)
+		case proto.APLValueCompare_OpNe:
+			return value.lhs.GetInt(sim) != value.rhs.GetInt(sim)
+		case proto.APLValueCompare_OpLt:
+			return value.lhs.GetInt(sim) < value.rhs.GetInt(sim)
+		case proto.APLValueCompare_OpLe:
+			return value.lhs.GetInt(sim) <= value.rhs.GetInt(sim)
+		case proto.APLValueCompare_OpGt:
+			return value.lhs.GetInt(sim) > value.rhs.GetInt(sim)
+		case proto.APLValueCompare_OpGe:
+			return value.lhs.GetInt(sim) >= value.rhs.GetInt(sim)
+		}
 	case proto.APLValueType_ValueTypeFloat:
-		return compareOrdered(value.op, value.lhs.GetFloat(sim), value.rhs.GetFloat(sim))
+		switch value.op {
+		case proto.APLValueCompare_OpEq:
+			return value.lhs.GetFloat(sim) == value.rhs.GetFloat(sim)
+		case proto.APLValueCompare_OpNe:
+			return value.lhs.GetFloat(sim) != value.rhs.GetFloat(sim)
+		case proto.APLValueCompare_OpLt:
+			return value.lhs.GetFloat(sim) < value.rhs.GetFloat(sim)
+		case proto.APLValueCompare_OpLe:
+			return value.lhs.GetFloat(sim) <= value.rhs.GetFloat(sim)
+		case proto.APLValueCompare_OpGt:
+			return value.lhs.GetFloat(sim) > value.rhs.GetFloat(sim)
+		case proto.APLValueCompare_OpGe:
+			return value.lhs.GetFloat(sim) >= value.rhs.GetFloat(sim)
+		}
 	case proto.APLValueType_ValueTypeDuration:
-		return compareOrdered(value.op, value.lhs.GetDuration(sim), value.rhs.GetDuration(sim))
+		switch value.op {
+		case proto.APLValueCompare_OpEq:
+			return value.lhs.GetDuration(sim) == value.rhs.GetDuration(sim)
+		case proto.APLValueCompare_OpNe:
+			return value.lhs.GetDuration(sim) != value.rhs.GetDuration(sim)
+		case proto.APLValueCompare_OpLt:
+			return value.lhs.GetDuration(sim) < value.rhs.GetDuration(sim)
+		case proto.APLValueCompare_OpLe:
+			return value.lhs.GetDuration(sim) <= value.rhs.GetDuration(sim)
+		case proto.APLValueCompare_OpGt:
+			return value.lhs.GetDuration(sim) > value.rhs.GetDuration(sim)
+		case proto.APLValueCompare_OpGe:
+			return value.lhs.GetDuration(sim) >= value.rhs.GetDuration(sim)
+		}
 	case proto.APLValueType_ValueTypeString:
-		return compareOrdered(value.op, value.lhs.GetString(sim), value.rhs.GetString(sim))
-	}
-	return false
-}
-func compareOrdered[T cmp.Ordered](op proto.APLValueCompare_ComparisonOperator, lhs T, rhs T) bool {
-	switch op {
-	case proto.APLValueCompare_OpEq:
-		return lhs == rhs
-	case proto.APLValueCompare_OpNe:
-		return lhs != rhs
-	case proto.APLValueCompare_OpLt:
-		return lhs < rhs
-	case proto.APLValueCompare_OpLe:
-		return lhs <= rhs
-	case proto.APLValueCompare_OpGt:
-		return lhs > rhs
-	case proto.APLValueCompare_OpGe:
-		return lhs >= rhs
+		switch value.op {
+		case proto.APLValueCompare_OpEq:
+			return value.lhs.GetString(sim) == value.rhs.GetString(sim)
+		case proto.APLValueCompare_OpNe:
+			return value.lhs.GetString(sim) != value.rhs.GetString(sim)
+		case proto.APLValueCompare_OpLt:
+			return value.lhs.GetString(sim) < value.rhs.GetString(sim)
+		case proto.APLValueCompare_OpLe:
+			return value.lhs.GetString(sim) <= value.rhs.GetString(sim)
+		case proto.APLValueCompare_OpGt:
+			return value.lhs.GetString(sim) > value.rhs.GetString(sim)
+		case proto.APLValueCompare_OpGe:
+			return value.lhs.GetString(sim) >= value.rhs.GetString(sim)
+		}
 	}
 	return false
 }
