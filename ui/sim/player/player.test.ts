@@ -11,6 +11,7 @@ import {
 	ItemSlot,
 	MobType,
 	PseudoStat,
+	Race,
 	ScalingItemProperties,
 	Stat,
 	Target,
@@ -557,5 +558,17 @@ describe('Player.computeItemEP', () => {
 		};
 
 		expect(Player.prototype.computeItemEP.call(player as unknown as Player<any>, gauntlets, ItemSlot.ItemSlotHands)).toBeCloseTo(ep);
+	});
+});
+
+describe('Player.setRace', () => {
+	it('keeps the race when the new one is no race of this build', async () => {
+		serveDatabase();
+		const { player } = await makeIndividualSim();
+		player.setRace(Race.RaceOrc);
+
+		player.setRace(77 as Race);
+
+		expect(player.getRace()).toBe(Race.RaceOrc);
 	});
 });

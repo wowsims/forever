@@ -148,6 +148,12 @@ describe('Sim.runBulkSim with a saved settings entry', () => {
 		expect(sentFields.spec).toEqual(ENTRY.spec);
 	});
 
+	it('keeps the live race when the entry holds a number that is no race here', async () => {
+		const { sim } = await setup();
+
+		expect((await run(sim, { settings: SavedSettings.create({ race: 77 as Race }) })).parties[0].players[0].race).toBe(Race.RaceHuman);
+	});
+
 	it('sends the live spec options for an entry saved without them, or with another spec’s', async () => {
 		const { sim, player } = await setup();
 		player.setSpecOptions(DpsWarrior_Options.create({ classOptions: { startingRage: 20 } }));

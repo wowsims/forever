@@ -64,6 +64,38 @@ describe('Database.get', () => {
 		expect(fetchMock).toHaveBeenCalledTimes(2);
 	}, 30000);
 
+	describe('when the browser used its copy without a check, as on Back or in a restored tab', () => {
+		const file = (name: string, rest = {}) => Promise.resolve(Response.json({ consumables: [{ id: 5, name }], ...rest }));
+		// The name of the loaded potion, with `current` as the site's answer.
+		const loadedName = async (current: () => Promise<Response>) => {
+			vi.stubGlobal(
+				'fetch',
+				withFirstSeen((_url, init) => (init?.cache === 'no-cache' ? current() : file('Old'))),
+			);
+			const Database = await freshDatabase();
+			// The fake timers bring a `performance` of their own.
+			vi.spyOn(performance, 'getEntriesByType').mockReturnValue([
+				{ name: 'https://www.wowsims.com/forever/assets/database/db.json', transferSize: 0 } as PerformanceResourceTiming,
+			]);
+			return (await Database.get()).getConsumable(5)?.name;
+		};
+
+		it('asks the site for the current file', async () => {
+			expect(await loadedName(() => file('New'))).toBe('New');
+		}, 30000);
+
+		it.each([
+			['the site does not answer', () => Promise.reject(new TypeError('Failed to fetch'))],
+			["the file is a newer build's, which this page cannot read", () => file('New', { fieldOfANewerBuild: 1 })],
+		])(
+			'keeps the copy when %s',
+			async (_case, current) => {
+				expect(await loadedName(current)).toBe('Old');
+			},
+			30000,
+		);
+	});
+
 	// A memo that held the rejected promise for the page lifetime would make every later caller
 	// await the same failure, and the app could not recover.
 	it('does not memoize a failure — a later call tries again and can succeed', async () => {

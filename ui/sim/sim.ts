@@ -45,6 +45,7 @@ import {
 	ItemSwap,
 	Profession,
 	PseudoStat,
+	Race,
 	RangedWeaponType,
 	Stat,
 	UnitReference,
@@ -482,7 +483,7 @@ export class Sim {
 		raid.debuffs = entry.debuffs ?? Debuffs.create();
 		party.buffs = entry.partyBuffs ?? PartyBuffs.create();
 		player.buffs = entry.playerBuffs ?? IndividualBuffs.create();
-		player.race = entry.race;
+		if (entry.race in Race) player.race = entry.race;
 		// A rank stays where its profession does not change, as setProfession1/2 keep it.
 		player.prof1Rank = profession1 == player.profession1 ? player.prof1Rank : 0;
 		player.prof2Rank = profession2 == player.profession2 ? player.prof2Rank : 0;
@@ -784,6 +785,7 @@ export class Sim {
 			);
 			addRaidBuffItems(player.database, this.db, raid.parties[0].buffs, raid.debuffs);
 			player.equipment = config.gear.asSpec();
+			extendPlayerProtoWithMissingEffects(player, this.db);
 			raid.parties[0].players[0] = player;
 
 			const request = ReforgeOptimizeRequest.create({

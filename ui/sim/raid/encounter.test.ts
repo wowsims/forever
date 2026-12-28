@@ -5,6 +5,7 @@ import {
 	InputType,
 	PresetEncounter,
 	PresetTarget,
+	Stat,
 	Target as TargetProto,
 	TargetInput,
 } from '@generated/proto/common';
@@ -58,6 +59,16 @@ describe('Encounter', () => {
 		expect(stored).not.toBe(dbTarget);
 		expect(stored.targetInputs[0]).not.toBe(dbTarget.targetInputs[0]);
 		expect(TargetProto.equals(stored, dbTarget)).toBe(true);
+	});
+
+	it('modifyTarget leaves no hole in the stats of a target saved with none', () => {
+		const encounter = makeEncounter();
+		encounter.setTargets([TargetProto.create()]);
+
+		encounter.modifyTarget(0, target => (target.stats[Stat.StatArmor] = 3731));
+
+		expect(encounter.toProto().targets[0].stats[Stat.StatArmor]).toBe(3731);
+		expect(() => EncounterProto.toJson(encounter.toProto())).not.toThrow();
 	});
 
 	describe('area types', () => {
