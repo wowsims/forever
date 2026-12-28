@@ -184,6 +184,14 @@ func (unit *Unit) RegisterStunAura(label string, actionID ActionID, duration tim
 	return stunKind.registerAura(unit, label, actionID, duration)
 }
 
+// For a stun several units put on one target under the same label.
+func (unit *Unit) GetOrRegisterStunAura(label string, actionID ActionID, duration time.Duration) *Aura {
+	if aura := unit.GetAura(label); aura != nil {
+		return aura
+	}
+	return unit.RegisterStunAura(label, actionID, duration)
+}
+
 func ApplyStun(sim *Simulation, stunAura *Aura) bool {
 	return stunKind.apply(sim, stunAura)
 }

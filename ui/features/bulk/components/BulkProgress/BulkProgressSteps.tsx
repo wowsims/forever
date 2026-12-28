@@ -20,7 +20,7 @@ const COLUMNS = ['encounter', 'settings', 'talents', 'rotation'] as const;
 // of the cells' padding. A pending row fades its step cells only, so its progress track keeps its colour.
 export const BulkProgressSteps = ({ rows, running, progress }: BulkProgressStepsProps) => (
 	<div className="w-full overflow-clip text-left">
-		<Table dense flush size="sm" variant="rows" testId="bulk-progress-steps">
+		<Table dense flush size="sm" variant="rows">
 			<thead>
 				<TableRow>
 					{COLUMNS.map(column => (
@@ -46,11 +46,7 @@ export const BulkProgressSteps = ({ rows, running, progress }: BulkProgressSteps
 									key={column}
 									className={['transition-opacity duration-200 ease-out motion-reduce:transition-none', state === 'pending' && 'opacity-50']}>
 									{row[column]}
-									{column === 'encounter' && (
-										<span className="block text-xs font-normal text-muted" data-testid="progress-step-encounter-summary">
-											{row.encounterSummary}
-										</span>
-									)}
+									{column === 'encounter' && <span className="block text-xs font-normal text-muted">{row.encounterSummary}</span>}
 								</TableCell>
 							))}
 							<ProgressStatusCell

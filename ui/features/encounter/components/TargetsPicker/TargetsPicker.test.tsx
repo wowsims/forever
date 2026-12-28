@@ -1,24 +1,17 @@
 import { Class, CreatureFamily, InputType, MobType, PresetTarget, Stat, Target as TargetProto, TargetInput } from '@generated/proto/common';
 import { CREATURE_ARMOR_BY_CLASS } from '@sim/proto/sim_tables_auto_gen';
 import type { Encounter } from '@sim/raid/encounter';
+import { source } from '@testing/sim/source';
 import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TargetsPicker } from './TargetsPicker';
 
-const source = vi.hoisted(() => {
-	const listeners = new Set<() => void>();
-	return {
-		listeners,
-		subscribe: (onChange: () => void) => {
-			listeners.add(onChange);
-			return () => listeners.delete(onChange);
-		},
-		notify: () => Array.from(listeners).forEach(listener => listener()),
-	};
+vi.mock('@sim/state/subscriptions', async () => {
+	const { mockSubscriptions } = await import('@testing/sim/subscriptions');
+	return mockSubscriptions((await import('@testing/sim/source')).source.subscribe);
 });
-vi.mock('@sim/state/subscriptions', async () => (await import('@testing/sim/subscriptions')).mockSubscriptions(source.subscribe));
 vi.mock('@i18n/config', () => ({ default: { t: (key: string) => key } }));
 vi.mock('@i18n/localization', () => ({
 	tankIndexOptions: () => [{ name: 'common.none', value: -1 }],
@@ -267,6 +260,7 @@ describe('TargetsPicker', () => {
 			`family-${CreatureFamily.CreatureFamilyOrc}`,
 			`family-${CreatureFamily.CreatureFamilyPlant}`,
 			`family-${CreatureFamily.CreatureFamilySerpentine}`,
+			`family-${CreatureFamily.CreatureFamilySwine}`,
 			`family-${CreatureFamily.CreatureFamilyTroll}`,
 			`family-${CreatureFamily.CreatureFamilyWorgen}`,
 			`family-${CreatureFamily.CreatureFamilyAquatic}`,

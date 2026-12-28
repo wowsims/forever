@@ -5,10 +5,9 @@ import { APLRotation, APLRotation_Type, SimpleRotation } from '@generated/proto/
 import { Cooldowns, HandType, ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { DpsWarriorSpec, WarriorSunder } from '@generated/proto/warrior';
 import * as Mechanics from '@sim/constants/mechanics';
-import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
-import { withSpellIds } from '@sim/proto/apl_utils';
+import { setGroupShown, withSpellIds } from '@sim/proto/apl_utils';
 import { SpecRotation } from '@sim/proto/spec_types';
 import { StatCap, Stats, UnitStat } from '@sim/proto/stats';
 import { defineSpec } from '@sim/spec_config';
@@ -22,7 +21,6 @@ export default defineSpec<Spec.SpecDpsWarrior>({
 	spec: Spec.SpecDpsWarrior,
 
 	className: 'dps-warrior-sim-ui',
-	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Warrior),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
 	consumableStats: [Stat.StatSpellDamage, Stat.StatFireDamage],
@@ -57,22 +55,17 @@ export default defineSpec<Spec.SpecDpsWarrior>({
 
 	defaults: {
 		// Default equipped gear.
-		gear: Presets.PreBiSFuryGear.gear,
+		gear: Presets.BiSFuryGear.gear,
 		// Default EP weights for sorting gear in the gear picker.
-		epWeights: Presets.PreBiSFuryEpWeights.epWeights,
-		statCaps: (() => {
-			const expCap = new Stats().withPseudoStat(PseudoStat.PseudoStatExpertisePercent, 6.5);
-			return expCap;
-		})(),
-		softCapBreakpoints: (() => {
-			const meleeHitSoftCapConfig = StatCap.fromPseudoStat(PseudoStat.PseudoStatMeleeHitPercent, {
+		epWeights: Presets.BiSFuryEpWeights.epWeights,
+		statCaps: Stats.fromMap({}, { [PseudoStat.PseudoStatExpertisePercent]: 6.5 }),
+		softCapBreakpoints: [
+			StatCap.fromPseudoStat(PseudoStat.PseudoStatMeleeHitPercent, {
 				breakpoints: [8, 27],
 				capType: StatCapType.TypeSoftCap,
 				postCapEPs: [0.57 * Mechanics.HIT_RATING_PER_HIT_PERCENT, 0],
-			});
-
-			return [meleeHitSoftCapConfig];
-		})(),
+			}),
+		],
 		rotationType: APLRotation_Type.TypeSimple,
 		simpleRotation: Presets.SIMPLE_ROTATION,
 		other: Presets.OtherDefaults,
@@ -98,7 +91,7 @@ export default defineSpec<Spec.SpecDpsWarrior>({
 	rotationInputs: DpsWarriorInputs.RotationInputs,
 	// `simpleRotation` below never reads its Cooldowns argument.
 	hideSimpleCooldowns: true,
-	// Inputs to include in the 'Other' section on the settings tab.
+	// Shown in the Character card's Other block, but for the tank inputs, which the Encounter card shows.
 	otherInputs: {
 		inputs: [
 			WarriorInputs.StartingRage(),
@@ -111,21 +104,47 @@ export default defineSpec<Spec.SpecDpsWarrior>({
 		],
 	},
 	itemSwapSlots: [ItemSlot.ItemSlotTrinket1, ItemSlot.ItemSlotTrinket2, ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand],
-	encounterPicker: {
-		// Whether to include 'Execute Duration (%)' in the 'Encounter' section of the settings tab.
-		showExecuteProportion: true,
-	},
 
 	presets: {
-		epWeights: [Presets.PreBiSFuryEpWeights, Presets.PreBiSFury2HEpWeights, Presets.PreBiSArmsEpWeights],
+		epWeights: [
+			Presets.PreBiSFuryEpWeights,
+			// Presets.PreBiSFury2HEpWeights,
+			Presets.PreBiSArmsEpWeights,
+			Presets.BiSFuryEpWeights,
+			// Presets.BiSFury2HEpWeights,
+			Presets.BiSArmsEpWeights,
+		],
 		// Preset talents that the user can quickly select.
-		talents: [Presets.FuryTalents, Presets.Fury2HTalents, Presets.ArmsTalents],
+		talents: [
+			Presets.FuryTalents,
+			// Presets.Fury2HTalents,
+			Presets.ArmsTalents,
+		],
 		// Preset rotations that the user can quickly select.
-		rotations: [Presets.SIMPLE_DEFAULT_ROTATION, Presets.FURY_DEFAULT_ROTATION, Presets.FURY_2H_ROTATION, Presets.ARMS_DEFAULT_ROTATION],
+		rotations: [
+			Presets.SIMPLE_DEFAULT_ROTATION,
+			Presets.FURY_DEFAULT_ROTATION,
+			// Presets.FURY_2H_ROTATION,
+			Presets.ARMS_DEFAULT_ROTATION,
+		],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.PreBiSFuryGear, Presets.PreBiSFury2HGear, Presets.PreBiSArmsGear],
+		gear: [
+			Presets.PreBiSFuryGear,
+			// Presets.PreBiSFury2HGear,
+			Presets.PreBiSArmsGear,
+			Presets.BiSFuryGear,
+			// Presets.BiSFury2HGear,
+			Presets.BiSArmsGear,
+		],
 		settings: [Presets.DefaultSettings],
-		builds: [Presets.PreBiSFuryBuild, Presets.PreBiSFury2HBuild, Presets.PreBiSArmsBuild],
+		builds: [
+			Presets.PreBiSFuryBuild,
+			// Presets.PreBiSFury2HBuild,
+			Presets.PreBiSArmsBuild,
+			Presets.BiSFuryBuild,
+			// Presets.BiSFury2HBuild,
+			Presets.BiSArmsBuild,
+		],
 	},
 
 	autoRotation: (player: Player<Spec.SpecDpsWarrior>): APLRotation => {
@@ -164,49 +183,23 @@ export default defineSpec<Spec.SpecDpsWarrior>({
 		if (useBattleShoutRank7) bookRanks.set(11551, 25289);
 		let preset = Presets.ARMS_DEFAULT_ROTATION;
 		if (spec == DpsWarriorSpec.DpsWarriorSpecFury) {
-			const twoHander = player.getEquippedItem(ItemSlot.ItemSlotMainHand)?.item.handType === HandType.HandTypeTwoHand;
-			preset = twoHander ? Presets.FURY_2H_ROTATION : Presets.FURY_DEFAULT_ROTATION;
+			// const twoHander = player.getEquippedItem(ItemSlot.ItemSlotMainHand)?.item.handType === HandType.HandTypeTwoHand;
+			// preset = twoHander ? Presets.FURY_2H_ROTATION : Presets.FURY_DEFAULT_ROTATION;
+			preset = Presets.FURY_DEFAULT_ROTATION;
 		}
 		const rotation = withSpellIds(preset.rotation.rotation!, bookRanks);
 
 		// With this group shown (for Arms, with Stance Dance as well), the racials group casts Elune's Light only while
 		// Recklessness is down, more than 15 s remain, and either more than 195 s or at most 30 s remain.
-		const recklessnessAction = rotation.priorityList.find(
-			action => action.action?.action.oneofKind === 'groupReference' && action.action.action.groupReference.groupName === 'Recklessness ON/OFF',
-		);
-		if (recklessnessAction) recklessnessAction.hide = !useRecklessness;
-
-		const stanceDanceAction = rotation.priorityList.find(
-			action => action.action?.action.oneofKind === 'groupReference' && action.action.action.groupReference.groupName === 'Stance Dance ON/OFF',
-		);
-		if (stanceDanceAction) stanceDanceAction.hide = !useStanceDance;
-
+		setGroupShown(rotation, 'Recklessness ON/OFF', useRecklessness);
+		setGroupShown(rotation, 'Stance Dance ON/OFF', useStanceDance);
 		// The Help option stacks to 5 and leaves the rest to the raid. Maintain also refreshes.
-		const sunderArmorAction = rotation.priorityList.find(
-			action => action.action?.action.oneofKind === 'groupReference' && action.action?.action.groupReference.groupName === 'Sunder Armor',
-		);
-		if (sunderArmorAction) sunderArmorAction.hide = sunderArmor == WarriorSunder.WarriorSunderNone;
-
-		const sunderRefreshAction = rotation.priorityList.find(
-			action => action.action?.action.oneofKind === 'groupReference' && action.action?.action.groupReference.groupName === 'Sunder Armor: Refresh',
-		);
-		if (sunderRefreshAction) sunderRefreshAction.hide = sunderArmor != WarriorSunder.WarriorSunderMaintain;
-
-		const opWeaveAction = rotation.priorityList.find(
-			action => action.action?.action.oneofKind === 'groupReference' && action.action?.action.groupReference.groupName === 'Overpower Weaving',
-		);
-		if (opWeaveAction) opWeaveAction.hide = !useOverpower;
-
-		const rendWeaveAction = rotation.priorityList.find(
-			action => action.action?.action.oneofKind === 'groupReference' && action.action?.action.groupReference.groupName === 'Rend Weave ON/OFF',
-		);
-		if (rendWeaveAction) rendWeaveAction.hide = !useRend;
-
+		setGroupShown(rotation, 'Sunder Armor', sunderArmor != WarriorSunder.WarriorSunderNone);
+		setGroupShown(rotation, 'Sunder Armor: Refresh', sunderArmor == WarriorSunder.WarriorSunderMaintain);
+		setGroupShown(rotation, 'Overpower Weaving', useOverpower);
+		setGroupShown(rotation, 'Rend Weave ON/OFF', useRend);
 		// Hamstring is woven for Windfury procs only while Windfury Totem is known.
-		const hamstringWeaveAction = rotation.priorityList.find(
-			action => action.action?.action.oneofKind === 'groupReference' && action.action?.action.groupReference.groupName === 'Hamstring Weave ON/OFF',
-		);
-		if (hamstringWeaveAction) hamstringWeaveAction.hide = !useHamstring;
+		setGroupShown(rotation, 'Hamstring Weave ON/OFF', useHamstring);
 
 		return APLRotation.create({
 			simple: SimpleRotation.create({}),

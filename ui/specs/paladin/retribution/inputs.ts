@@ -77,13 +77,12 @@ const ROTATION_AND_TALENTS = ['rotation', 'talentsString'] as const;
 
 const ECHO_STACK_VALUES = Array.from({ length: MAX_ECHO_STACKS }, (_, index) => ({ name: String(index + 1), value: index + 1 }));
 
-// Each option shows the icon and tooltip of the spell it casts.
+// Each option shows the icon and name of the spell it casts.
 export const RotationIconInputs = [
 	InputHelpers.makeRotationEnumIconInput<Spec.SpecRetributionPaladin, PaladinAura>({
 		fieldName: 'aura',
 		label: i18n.t('rotation_tab.options.paladin.retribution.aura.label'),
 		labelTooltip: i18n.t('rotation_tab.options.paladin.retribution.aura.tooltip'),
-		numColumns: 3,
 		getValue: player => player.getSimpleRotation().aura,
 		values: getEnumValues<PaladinAura>(PaladinAura)
 			.filter(value => value !== PaladinAura.AuraUnknown)
@@ -93,7 +92,6 @@ export const RotationIconInputs = [
 		fieldName: 'assignedJudgement',
 		label: i18n.t('rotation_tab.options.paladin.retribution.assigned_judge.label'),
 		labelTooltip: i18n.t('rotation_tab.options.paladin.retribution.assigned_judge.tooltip'),
-		numColumns: 2,
 		getValue: player => player.getSimpleRotation().assignedJudgement,
 		values: [
 			{ value: PaladinJudgement.JudgementNone, tooltip: i18n.t('rotation_tab.options.paladin.retribution.assigned_judge.none') },
@@ -106,7 +104,6 @@ export const RotationIconInputs = [
 		fieldName: 'seal',
 		label: i18n.t('rotation_tab.options.paladin.retribution.seal.label'),
 		labelTooltip: i18n.t('rotation_tab.options.paladin.retribution.seal.tooltip'),
-		numColumns: 2,
 		// With no seal picked the talents decide it.
 		storeField: ROTATION_AND_TALENTS,
 		getValue: player => chosenSeal(player.getSimpleRotation(), player.getTalents().sealOfCommand),
@@ -124,7 +121,6 @@ export const RotationIconInputs = [
 		fieldName: 'uwTwist',
 		label: i18n.t('rotation_tab.options.paladin.retribution.uw_twist.label'),
 		labelTooltip: i18n.t('rotation_tab.options.paladin.retribution.uw_twist.tooltip'),
-		numColumns: 2,
 		// The twist follows the Seal of Command talent.
 		storeField: ROTATION_AND_TALENTS,
 		getValue: playerTwist,

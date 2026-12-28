@@ -2,13 +2,15 @@
 
 - Claim: Puncture Armor 17315 (Bashguuder, Rivenspike) and 1293005 (Vibroblade) roll the melee hit table in game and
   fail on a miss, a dodge, a parry or an immunity. Against a level 63 target in the sim, the pre-BiS Fury warrior's
-  Puncture Armor strike never misses and is dodged 6.5% of the time, the Combat rogue's 4.6%, and the raid's copy with
-  a 6.5% dodge and one more roll off a swing lands within 2.4% of either wielder.
+  Puncture Armor strike never misses and is dodged 6.5% of the time, the Combat rogue's 4.6%, and the raid's copy with a
+  6.5% dodge and one more roll off a swing lands within 2.4% of either wielder. A gain to a third or later stack of a
+  stacking debuff logs a refresh in its own millisecond, and a gain to a second logs none.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), 48 reports with a wearer of Bashguuder or Rivenspike
   and 29 reports with a player who sources 1293005; the sim on master 4122e3519a
 - Game build: 1.60.1.70862 to 1.60.1.70959 by report date; the hotfix each player ran is not recorded
 - Date: 2026-11-08 to 2026-11-18
 - Pull request: #1106
+- Later count: the refresh a stack gain logs, §Count of the 2026-11-11 to 2026-12-20 reports
 
 ## The logs
 
@@ -68,3 +70,33 @@ more hits. Every swing and every one of those hits rolls the proc at PPM × spee
 The dodge chance alone puts Bashguuder further from the sim's wielder than no roll does. With the roll off a swing
 added, all three are within 2.4%. The rogue's strike is dodged less than the warrior's. The raid's copy takes the
 warrior's 6.5%.
+
+## The refresh a stack gain logs
+
+- Count: §Count of the 2026-11-11 to 2026-12-20 reports
+
+Group the debuff's events of one wearer on one enemy by millisecond. Take the groups that hold a stack gain.
+
+| Debuff (weapon)                   | Gain to 2, no refresh | Gain to 3 or more, with its refresh | No refresh | A refresh more |
+| --------------------------------- | --------------------: | ----------------------------------: | ---------: | -------------: |
+| Puncture Armor 17315 (Bashguuder) |                 2,344 |                                 823 |          5 |             15 |
+| Puncture Armor 17315 (Rivenspike) |                 3,149 |                               1,222 |         16 |             30 |
+| Armor Shatter 16928 (Annihilator) |                   183 |                                  30 |          0 |              0 |
+| Lacerations 10370 (Mutilator)     |                   395 |                                 379 |          1 |              7 |
+| Carved Mind 1302342 (Mind Carver) |                   627 |                                 235 |          2 |              0 |
+
+- A gain to 2 stacks: no group logs a refresh.
+- A gain to 3 or more: 24 of 2,765 groups log no refresh, 0.9%. So count a gain and its refresh as one proc.
+- A refresh more than the gains explain: a second proc in the same millisecond. Count it.
+
+## Count of the 2026-11-11 to 2026-12-20 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3005), 425 reports: 142 with a wearer of Bashguuder,
+  165 of Rivenspike, 44 of Annihilator, 12 of Mutilator and 77 of Mind Carver, some with more than one
+- Game build: 1.60.1.70862 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
+  dates them. The hotfix each player ran is not recorded
+- Date: 2026-11-11 to 2026-12-20
+- Pull request: #1765
+
+The scripts and results are in `requests/forever-armor-block-1221` in the log parser's folder: `stack_refresh.py` writes
+`stack_refresh.md`.

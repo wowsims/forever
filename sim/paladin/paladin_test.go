@@ -9,7 +9,6 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 	"github.com/wowsims/forever/sim/paladin"
@@ -95,12 +94,7 @@ func paladinUnder(t *testing.T, worn map[proto.ItemSlot]int32, encounter *proto.
 		}},
 		Rotation: &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, debuffs),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, debuffs), encounter)
 	pal := sim.Raid.Parties[0].Players[0].(paladin.PaladinAgent).GetPaladin()
 	pal.AutoAttacks.CancelAutoSwing(sim)
 	return sim, pal, pal.CurrentTarget
@@ -207,7 +201,7 @@ func TestPaladinsJudgementDoesNotStackWithTheRaids(t *testing.T) {
 				for range strikes {
 					before := c.count(pal)
 					strike.SkipCastAndApplyEffects(sim, target)
-					stepFor(t, sim, 2*core.SpellBatchWindow)
+					core.StepFor(t, sim, 2*core.SpellBatchWindow)
 					switch c.count(pal) - before {
 					case 0:
 					case 1:
@@ -230,6 +224,57 @@ func TestPaladinsJudgementDoesNotStackWithTheRaids(t *testing.T) {
 				aura.Deactivate(sim)
 			}
 			payouts(t)
+		})
+	}
+}
+
+// A judgement takes the paladin's earlier one off the target and leaves the raid's Judgement of the Crusader up.
+func TestJudgingAnotherSealRemovesThePaladinsPreviousJudgement(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		raidJC proto.TristateEffect
+	}{
+		{"with no raid judgements", proto.TristateEffect_TristateEffectMissing},
+		{"under the raid's Judgement of the Crusader", proto.TristateEffect_TristateEffectRegular},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			sim, pal, target := paladinUnder(t, nil, core.MakeSingleTargetEncounter(0), proto.Race_RaceHuman,
+				&proto.Debuffs{JudgementOfTheCrusader: c.raidJC})
+			holyBonus := func() float64 { return target.PseudoStats.SchoolBonusSpellDamage[stats.SchoolIndexHoly] }
+			activeJudgements := func() (active []string) {
+				for _, auras := range pal.JudgementAuras {
+					if aura := auras.Get(target); aura.IsActive() {
+						active = append(active, aura.Label)
+					}
+				}
+				return active
+			}
+			judge := func(seal *spelldata.Spell) {
+				pal.GetSpell(core.ActionID{SpellID: seal.ID}).SkipCastAndApplyEffects(sim, target)
+				pal.Judgement.SkipCastAndApplyEffects(sim, target)
+			}
+			before := holyBonus()
+
+			judge(paladin.SealOfTheCrusaderRankMap.Highest())
+			crusader := activeJudgements()
+			if len(crusader) != 1 {
+				t.Fatalf("Judgement of the Crusader left %d of the paladin's judgements on the target, want 1", len(crusader))
+			}
+			// The paladin's top rank ties the raid's copy, so the bonus does not rise under it.
+			if c.raidJC == proto.TristateEffect_TristateEffectMissing && holyBonus() <= before {
+				t.Fatalf("Judgement of the Crusader left the target's Holy bonus at %v", holyBonus())
+			}
+
+			judge(paladin.SealOfWisdomRankMap.Highest())
+			if active := activeJudgements(); len(active) != 1 || active[0] == crusader[0] {
+				t.Errorf("after Judgement of Wisdom the paladin has %q up on the target, want Judgement of Wisdom alone", active)
+			}
+			if holyBonus() != before {
+				t.Errorf("the target's Holy bonus is %v after Judgement of Wisdom, want %v", holyBonus(), before)
+			}
+			if c.raidJC != proto.TristateEffect_TristateEffectMissing && !target.GetAura("Judgement of the Crusader").IsActive() {
+				t.Error("the paladin's Judgement of Wisdom took off the raid's Judgement of the Crusader")
+			}
 		})
 	}
 }
@@ -263,7 +308,7 @@ func TestBattlegearOfEternalJusticeRestoresManaOnJudgement(t *testing.T) {
 				t.Fatal("Judgement did not cast")
 			}
 			before := pal.CurrentMana()
-			stepFor(t, sim, 5*core.SpellBatchWindow)
+			core.StepFor(t, sim, 5*core.SpellBatchWindow)
 			switch regained := pal.CurrentMana() - before; {
 			case regained >= 2*gain-1e-6:
 				more++
@@ -339,7 +384,7 @@ func TestSealOfRighteousnessHitIsPricedOnVengeanceBeforeTheCrit(t *testing.T) {
 			if !swing.Cast(sim, target) {
 				t.Fatal("the white swing did not cast")
 			}
-			stepFor(t, sim, 5*core.SpellBatchWindow)
+			core.StepFor(t, sim, 5*core.SpellBatchWindow)
 
 			hit := dealt() - before
 			critted := swing.SpellMetrics[target.UnitIndex].Crits > crits
@@ -496,7 +541,7 @@ func TestConsecrationSetsOffNoBoltsChargedEyeball(t *testing.T) {
 				t.Fatal("the encounter ended before the casts did")
 			}
 		}
-		stepFor(t, sim, 4*time.Second) // past the trinket's 3 s cooldown, so every landing and tick could roll
+		core.StepFor(t, sim, 4*time.Second) // past the trinket's 3 s cooldown, so every landing and tick could roll
 	}
 	if got := shocks(); got != 0 {
 		t.Errorf("%d Consecration casts on %d enemies cast %d shocks, want none", casts, enemies, got)
@@ -505,7 +550,7 @@ func TestConsecrationSetsOffNoBoltsChargedEyeball(t *testing.T) {
 	swing := pal.AutoAttacks.MHAuto()
 	for range swings {
 		pal.OnSpellHitDealt(sim, swing, &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: 1})
-		stepFor(t, sim, 4*time.Second) // past the trinket's 3 s cooldown
+		core.StepFor(t, sim, 4*time.Second) // past the trinket's 3 s cooldown
 	}
 	if shocks() == 0 {
 		t.Errorf("%d landed white hits cast no shock, want some", swings)
@@ -537,7 +582,7 @@ func TestConsecrationCritGivesNoVengeance(t *testing.T) {
 	}
 
 	pal.OnSpellHitDealt(sim, pal.AutoAttacks.MHAuto(), &core.SpellResult{Target: target, Outcome: core.OutcomeCrit, Damage: 1})
-	stepFor(t, sim, 5*core.SpellBatchWindow)
+	core.StepFor(t, sim, 5*core.SpellBatchWindow)
 	if !vengeance.IsActive() {
 		t.Error("a white swing that crit gave no Vengeance")
 	}
@@ -570,7 +615,7 @@ func TestLibramOfTheWildSkyCutsHolyStrike(t *testing.T) {
 		ready := sim.CurrentTime + time.Hour
 		strikes[0].CD.Set(ready)
 		pal.Judgement.SkipCastAndApplyEffects(sim, target)
-		stepFor(t, sim, core.SpellBatchWindow)
+		core.StepFor(t, sim, core.SpellBatchWindow)
 		for _, strike := range strikes {
 			if got := strike.CD.ReadyAt() - ready; got != tc.want {
 				t.Errorf("Judgement at %v moved %v by %v, want %v", tc.mobType, strike.ActionID, got, tc.want)
@@ -579,15 +624,4 @@ func TestLibramOfTheWildSkyCutsHolyStrike(t *testing.T) {
 	}
 }
 
-// Runs the sim for d, failing the test if the encounter ends first. An empty action at the end keeps the queue from
-// running dry.
-func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {
-	t.Helper()
-	end := sim.CurrentTime + d
-	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
-	for sim.CurrentTime < end {
-		if sim.Step() {
-			t.Fatal("the encounter ended early")
-		}
-	}
-}
+// Runs the sim for d, failing the test if the encounter ends first.

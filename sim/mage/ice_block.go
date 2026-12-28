@@ -25,13 +25,8 @@ func (mage *Mage) registerIceBlockSpell() {
 		}
 	})
 
-	config := spelldata.SpellConfig(&mage.Unit, iceBlockRank, spelldata.Flags(core.SpellFlagAPL))
+	config := spelldata.SpellConfig(&mage.Unit, iceBlockRank, spelldata.Flags(core.SpellFlagAPL), spelldata.SelfBuff(iceBlockAura))
 	config.ClassSpellMask = MageSpellIceBlock
-	config.RelatedSelfBuff = iceBlockAura
-
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		iceBlockAura.Activate(sim)
-	}
 
 	mage.RegisterSpell(config)
 }

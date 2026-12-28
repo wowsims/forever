@@ -6,13 +6,6 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// Every trainer rank, for downranking, with rank 3 last.
-func (warlock *Warlock) registerHellfire() {
-	spellData.Hellfire.Trained().Each(func(_ int32, rankedSpell *spelldata.Spell) {
-		warlock.Hellfire = warlock.registerHellfireRank(rankedSpell)
-	})
-}
-
 // A channel on the caster: each second it fires Hellfire Effect at every enemy nearby, and burns the caster
 // for the same, spell power included. Every effect of the cast spell targets the caster, so the cast lands
 // on no enemy. Cast listeners in EV-0116.
@@ -21,19 +14,11 @@ func (warlock *Warlock) registerHellfireRank(rankedSpell *spelldata.Spell) *core
 	selfBurn := rankedSpell.EffectN(2)
 
 	effectRow := rankedSpell.EffectN(1).Trigger()
-	effectHit := effectRow.DamageEffect()
-	cannotCrit := effectRow.CannotCrit()
 
 	// The channel fires this spell, which hits every enemy in range
 	effectConfig := spelldata.SpellConfig(&warlock.Unit, effectRow, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered())
 	effectConfig.ClassSpellMask = WarlockSpellHellfire
-	effectConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		outcome := spell.OutcomeMagicHitAndCrit
-		if cannotCrit {
-			outcome = spell.OutcomeMagicHit
-		}
-		spell.CalcAndDealAoeDamageWithVariance(sim, outcome, effectHit.RollPerTarget)
-	}
+	effectConfig.ApplyEffects = spelldata.DealAreaDamage(effectRow)
 	hellfireEffect := warlock.RegisterSpell(effectConfig)
 
 	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Magic(core.ProcMaskSpellDamage))

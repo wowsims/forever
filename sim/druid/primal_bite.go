@@ -16,7 +16,7 @@ func (druid *Druid) registerPrimalBiteSpell() {
 	// Rank 3's threat in EV-0034. The lower ranks take the same.
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		result := spell.CalcAndDealDamage(sim, target, druid.weaponSpecialDamage(sim, spell, target, rank), spell.OutcomeMeleeWeaponSpecialHitAndCrit)
-		druid.refundOnMiss(sim, spell, result)
+		spell.RefundOnMiss(sim, result)
 	}
 	druid.PrimalBite = druid.RegisterSpell(config)
 }

@@ -42,14 +42,9 @@ func partyItemSheet(t *testing.T, class proto.Class, slot proto.ItemSlot, itemID
 }
 
 func partyItemRaid(class proto.Class, slot proto.ItemSlot, itemID int32, party *proto.PartyBuffs) *proto.Raid {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
-	items[slot].Id = itemID
 	player := &proto.Player{
 		Name: "Wearer", Class: class, Race: proto.Race_RaceTroll,
-		Equipment:   &proto.EquipmentSpec{Items: items},
+		Equipment:   setPieces(map[proto.ItemSlot]int32{slot: itemID}),
 		Consumables: &proto.ConsumesSpec{},
 		Buffs:       &proto.IndividualBuffs{},
 		Rotation:    &proto.APLRotation{},

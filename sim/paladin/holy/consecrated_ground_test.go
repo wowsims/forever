@@ -8,7 +8,6 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/paladin"
 )
@@ -35,12 +34,7 @@ func TestConsecratedGroundMarksTheBonusTargetsAtTheCast(t *testing.T) {
 		TalentsString: consecratedGroundTalents,
 		Rotation:      &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
 	}, PlayerOptions)
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  &proto.Encounter{Duration: 180, Targets: targets},
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), &proto.Encounter{Duration: 180, Targets: targets})
 	pally := sim.Raid.Parties[0].Players[0].(paladin.PaladinAgent).GetPaladin()
 	if pally.Talents.ConsecratedGround != 2 {
 		t.Fatalf("the talents take Consecrated Ground %d/2, want 2/2", pally.Talents.ConsecratedGround)
@@ -104,12 +98,7 @@ func TestConsecrationMarksTheBonusTargetsWithoutTheTalent(t *testing.T) {
 		TalentsString: StandardTalents,
 		Rotation:      &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
 	}, PlayerOptions)
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  &proto.Encounter{Duration: 180, Targets: targets},
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), &proto.Encounter{Duration: 180, Targets: targets})
 	pally := sim.Raid.Parties[0].Players[0].(paladin.PaladinAgent).GetPaladin()
 	if pally.Talents.ConsecratedGround != 0 {
 		t.Fatalf("the talents take Consecrated Ground %d/2, want none", pally.Talents.ConsecratedGround)

@@ -9,28 +9,33 @@ import (
 
 func (warlock *Warlock) registerDestructionTalents() {
 	// Tier 1
-	warlock.applyDestructiveReach()
+	spelldata.ParseStatic(&warlock.Character, spellData.DestructiveReach.Rank(warlock.Talents.DestructiveReach))
 	warlock.applyImprovedShadowBolt()
-	warlock.applyBane()
+	spelldata.ParseStatic(&warlock.Character, spellData.Bane.Rank(warlock.Talents.Bane))
 
 	// Tier 2
-	warlock.applyMoltenSkin()
-	warlock.applyCataclysm()
-	warlock.applyAftermath()
+	spelldata.ParseStatic(&warlock.Character, spellData.MoltenSkin.Rank(warlock.Talents.MoltenSkin))
+	spelldata.ParseStatic(&warlock.Character, spellData.Cataclysm.Rank(warlock.Talents.Cataclysm))
+	// Effect 1 is Conflagrate's chance to daze the target, which does not affect sims. Effect 2 raises
+	// Immolate's initial damage, as the tooltip says.
+	spelldata.ParseStatic(&warlock.Character, spellData.Aftermath.Rank(warlock.Talents.Aftermath), spelldata.Effects(2))
 
 	// Tier 3
-	warlock.applyRuin()
+	spelldata.ParseStatic(&warlock.Character, spellData.Ruin.Rank(warlock.Talents.Ruin))
 	warlock.applyShadowburn()
 
 	// Tier 4
-	warlock.applyIntensity()
-	warlock.applyAgonizingFlames()
+	// The chance a hit does not push back a hardcast of the spells its class flags name.
+	spelldata.ParseStatic(&warlock.Character, spellData.Intensity.Rank(warlock.Talents.Intensity))
+	// Effect 2 (SPELLMOD_DAMAGE) raises the direct hits of the spells it names, and effect 3 (SPELLMOD_DOT) their ticks.
+	spelldata.ParseStatic(&warlock.Character, spellData.AgonizingFlames.Rank(warlock.Talents.AgonizingFlames))
 	warlock.applyConflagrate()
 
 	// Tier 5
 	warlock.applyPyroclasm()
 	warlock.applyBaneOfHavoc()
-	warlock.applyFireAndBrimstone()
+	// Effect 1 is a dummy the tooltip does not use. Effect 2 raises Conflagrate's crit.
+	spelldata.ParseStatic(&warlock.Character, spellData.FireAndBrimstone.Rank(warlock.Talents.FireAndBrimstone))
 
 	// Tier 6
 	warlock.applyShadowAndFlame()
@@ -40,14 +45,6 @@ func (warlock *Warlock) registerDestructionTalents() {
 }
 
 // --- Tier 1 ---
-
-func (warlock *Warlock) applyDestructiveReach() {
-	if warlock.Talents.DestructiveReach == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warlock.Character, spellData.DestructiveReach.Rank(warlock.Talents.DestructiveReach))
-}
 
 // Shadow Bolt crits leave Shadow Vulnerability (17794) on the target. It has no charges, so another crit
 // refreshes it. The debuff states rank 1. The talent prices the rank.
@@ -81,51 +78,7 @@ func (warlock *Warlock) applyImprovedShadowBolt() {
 	warlock.MakeProcTriggerAura(trigger)
 }
 
-func (warlock *Warlock) applyBane() {
-	if warlock.Talents.Bane == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warlock.Character, spellData.Bane.Rank(warlock.Talents.Bane))
-}
-
-// --- Tier 2 ---
-
-func (warlock *Warlock) applyMoltenSkin() {
-	if warlock.Talents.MoltenSkin == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warlock.Character, spellData.MoltenSkin.Rank(warlock.Talents.MoltenSkin))
-}
-
-func (warlock *Warlock) applyCataclysm() {
-	if warlock.Talents.Cataclysm == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warlock.Character, spellData.Cataclysm.Rank(warlock.Talents.Cataclysm))
-}
-
-// Effect 1 is Conflagrate's chance to daze the target, which does not affect sims. Effect 2 raises
-// Immolate's initial damage, as the tooltip says.
-func (warlock *Warlock) applyAftermath() {
-	if warlock.Talents.Aftermath == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warlock.Character, spellData.Aftermath.Rank(warlock.Talents.Aftermath), spelldata.Effects(2))
-}
-
 // --- Tier 3 ---
-
-func (warlock *Warlock) applyRuin() {
-	if warlock.Talents.Ruin == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warlock.Character, spellData.Ruin.Rank(warlock.Talents.Ruin))
-}
 
 func (warlock *Warlock) applyShadowburn() {
 	if !warlock.Talents.Shadowburn {
@@ -137,30 +90,13 @@ func (warlock *Warlock) applyShadowburn() {
 
 // --- Tier 4 ---
 
-// The chance a hit does not push back a hardcast of the spells its class flags name.
-func (warlock *Warlock) applyIntensity() {
-	if warlock.Talents.Intensity == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warlock.Character, spellData.Intensity.Rank(warlock.Talents.Intensity))
-}
-
-// Effect 2 (SPELLMOD_DAMAGE) raises the direct hits of the spells it names, and effect 3 (SPELLMOD_DOT) their ticks.
-func (warlock *Warlock) applyAgonizingFlames() {
-	if warlock.Talents.AgonizingFlames == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warlock.Character, spellData.AgonizingFlames.Rank(warlock.Talents.AgonizingFlames))
-}
-
 func (warlock *Warlock) applyConflagrate() {
 	if !warlock.Talents.Conflagrate {
 		return
 	}
 
-	warlock.registerConflagrate()
+	// Every rank, for downranking, with rank 6 last. Rank 1 is the talent's own spell.
+	warlock.Conflagrate = spelldata.RegisterRanks(spellData.Conflagrate.Trained(), warlock.registerConflagrateRank)
 }
 
 // --- Tier 5 ---
@@ -178,15 +114,6 @@ func (warlock *Warlock) applyBaneOfHavoc() {
 	}
 
 	warlock.registerBaneOfHavoc()
-}
-
-// Effect 1 is a dummy the tooltip does not use. Effect 2 raises Conflagrate's crit.
-func (warlock *Warlock) applyFireAndBrimstone() {
-	if warlock.Talents.FireAndBrimstone == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warlock.Character, spellData.FireAndBrimstone.Rank(warlock.Talents.FireAndBrimstone))
 }
 
 // --- Tier 6 ---
@@ -226,9 +153,7 @@ func (warlock *Warlock) applyShadowAndFlame() {
 			ExtraCondition: func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 				return hitBy.Contains(spell)
 			},
-			Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-				buff.Activate(sim)
-			},
+			Handler: core.ActivateAura(buff),
 		})
 	}
 	buffOnHit(spellData.ShadowAndFlameTriggered.ByID(1293816), rank.EffectN(3), spellData.Conflagrate)
@@ -242,5 +167,6 @@ func (warlock *Warlock) applyIncinerate() {
 		return
 	}
 
-	warlock.registerIncinerate()
+	// Every rank, for downranking, with rank 3 last. Rank 1 is the talent's own spell.
+	warlock.Incinerate = spelldata.RegisterRanks(spellData.Incinerate.Trained(), warlock.registerIncinerateRank)
 }

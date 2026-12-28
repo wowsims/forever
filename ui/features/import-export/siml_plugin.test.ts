@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 // A module of tools/, which TypeScript finds by its extension only.
 // oxlint-disable-next-line import/extensions
@@ -101,6 +101,14 @@ describe('the transform', () => {
 		expect((await transform('export default "siml 1"', path.join(TESTDATA, 'rotation.apl.siml?raw'))).result).toBeNull();
 	});
 
+	it("keeps its modules, and no others, out of Vitest's disk cache", () => {
+		const defineCacheKeyGenerator = vi.fn();
+		(simlPlugin().configureVitest as (context: object) => void)({ defineCacheKeyGenerator });
+		const [cacheKey] = defineCacheKeyGenerator.mock.calls[0];
+		expect(cacheKey({ id: path.join(TESTDATA, 'build.siml') })).toBe(false);
+		expect(cacheKey({ id: path.join(TESTDATA, 'build.siml?raw') })).not.toBe(false);
+	});
+
 	const undefinedGroup = 'siml 1\nspec hunter\n\npriority:\n  group "Nowhere"\n';
 	const rawRef = 'siml 1\nspec hunter\n\npriority:\n  cast `{"spellId":2643}`\n';
 
@@ -127,9 +135,9 @@ describe('the transform', () => {
 	});
 });
 
-// A rotation, gear set and full setup of the Go reader's corpus import as the JSON file beside each.
+// A rotation, gear set, full setup and batch of the Go reader's corpus import as the JSON file beside each.
 describe('the corpus of sim/siml', () => {
-	for (const file of ['hunter_default.apl.siml', 'hunter_p1.gear.siml', 'hunter_defaults.siml']) {
+	for (const file of ['hunter_default.apl.siml', 'hunter_p1.gear.siml', 'hunter_defaults.siml', 'batch.siml']) {
 		it(`imports ${file} as its JSON file`, async () => {
 			const at = path.join(CORPUS, file);
 			const want = JSON.parse(readFileSync(at.replace(/\.siml$/, '.json'), 'utf8')) as JsonObject;

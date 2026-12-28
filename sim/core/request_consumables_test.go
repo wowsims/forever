@@ -11,7 +11,6 @@ import (
 	"github.com/wowsims/forever/sim/common"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
@@ -59,24 +58,19 @@ type appliedConsumables struct {
 func applyConsumables(t *testing.T, consumables *proto.ConsumesSpec) appliedConsumables {
 	t.Helper()
 	gear := core.GetGearSet("../../ui/specs/warrior/dps/gear_sets", "p1_fury").GearSet
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{Parties: []*proto.Party{{
-			Players: []*proto.Player{{
-				Name: "Requester", Class: proto.Class_ClassWarrior, Race: proto.Race_RaceOrc,
-				Spec: &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{Options: &proto.DpsWarrior_Options{
-					ClassOptions: &proto.WarriorOptions{DefaultStance: proto.WarriorStance_WarriorStanceBerserker}}}},
-				Equipment:   gear,
-				Consumables: consumables,
-				Profession1: proto.Profession_Engineering,
-				Buffs:       &proto.IndividualBuffs{},
-				Rotation:    &proto.APLRotation{},
-			}},
-			Buffs: &proto.PartyBuffs{},
-		}}},
-		Encounter: &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 63}}, Duration: 180},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{
+		Players: []*proto.Player{{
+			Name: "Requester", Class: proto.Class_ClassWarrior, Race: proto.Race_RaceOrc,
+			Spec: &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{Options: &proto.DpsWarrior_Options{
+				ClassOptions: &proto.WarriorOptions{DefaultStance: proto.WarriorStance_WarriorStanceBerserker}}}},
+			Equipment:   gear,
+			Consumables: consumables,
+			Profession1: proto.Profession_Engineering,
+			Buffs:       &proto.IndividualBuffs{},
+			Rotation:    &proto.APLRotation{},
+		}},
+		Buffs: &proto.PartyBuffs{},
+	}}}, &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 63}}, Duration: 180})
 
 	character := sim.Raid.Parties[0].Players[0].GetCharacter()
 	applied := appliedConsumables{

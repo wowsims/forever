@@ -7,31 +7,14 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-func parsedSetBonus(rows ...*spelldata.Spell) core.ApplySetBonus {
-	return func(agent core.Agent, setBonusAura *core.Aura) {
-		for _, row := range rows {
-			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, row)
-		}
-	}
-}
-
-var sixPieceSlots = []proto.ItemSlot{
-	proto.ItemSlot_ItemSlotHead,
-	proto.ItemSlot_ItemSlotShoulder,
-	proto.ItemSlot_ItemSlotChest,
-	proto.ItemSlot_ItemSlotHands,
-	proto.ItemSlot_ItemSlotLegs,
-	proto.ItemSlot_ItemSlotFeet,
-}
-
 // Tier 1 - Balance
 // https://www.wowhead.com/forever/item-set=2114/grovekeeper-eclipse
 var ItemSetGrovekeeperEclipse = core.NewItemSet(core.ItemSet{
 	ID:    2114,
 	Name:  "Grovekeeper Eclipse",
-	Slots: sixPieceSlots,
+	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: parsedSetBonus(spelldata.MustFind(1300940)),        // +1% hit
+		2: shared.ParsedSetBonus(spelldata.MustFind(1300940)), // +1% hit
 		3: shared.ParsedSetBonus(spelldata.MustFind(1300975)), // Reduces the cooldown of your Nature's Grasp spell by 15 sec.
 		4: func(agent core.Agent, setBonusAura *core.Aura) {
 			row := spelldata.MustFind(1301073)
@@ -39,7 +22,7 @@ var ItemSetGrovekeeperEclipse = core.NewItemSet(core.ItemSet{
 			// Increases damage and healing done by magical spells and effects by up to 14.
 			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, spelldata.MustFind(1335846))
 		},
-		5: parsedSetBonus(spelldata.MustFind(1301242)), // Insect Swarm lasts 4 sec longer
+		5: shared.ParsedSetBonus(spelldata.MustFind(1301242)), // Insect Swarm lasts 4 sec longer
 	},
 })
 
@@ -48,11 +31,11 @@ var ItemSetGrovekeeperEclipse = core.NewItemSet(core.ItemSet{
 var ItemSetGrovekeeperFerocity = core.NewItemSet(core.ItemSet{
 	ID:    2115,
 	Name:  "Grovekeeper Ferocity",
-	Slots: sixPieceSlots,
+	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: shared.ParsedSetBonus(spelldata.MustFind(1300934)),                              // +1% attack and casting speed
 		3: shared.InertSetBonus(spelldata.MustFind(1300999)),                               // Hibernate is castable in Cat Form, with a 1.5 sec shorter cast time and a 15 sec cooldown there.
-		4: shared.ParsedSetBonus(spelldata.MustFind(1301075), spelldata.MustFind(1335843)), // +36 melee attack power against Demons, +24 attack power
+		4: shared.ParsedSetBonus(spelldata.MustFind(1301075), spelldata.MustFind(1335843)), // +36 melee and ranged attack power against Demons, +24 melee and ranged attack power
 		5: shared.ParsedSetBonus(spelldata.MustFind(1301247)),                              // Shifting Power cooldown -1 sec
 	},
 })
@@ -62,7 +45,7 @@ var ItemSetGrovekeeperFerocity = core.NewItemSet(core.ItemSet{
 var ItemSetGrovekeeperRage = core.NewItemSet(core.ItemSet{
 	ID:    2113,
 	Name:  "Grovekeeper Rage",
-	Slots: sixPieceSlots,
+	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: shared.ParsedSetBonus(spelldata.MustFind(1300942)), // +7 Defense skill
 		3: shared.ParsedSetBonus(spelldata.MustFind(1301005)), // Challenging Roar cooldown -5 min
@@ -85,23 +68,18 @@ var ItemSetHaruspexsGarb = core.NewItemSet(core.ItemSet{
 		proto.ItemSlot_ItemSlotTrinket2,
 	},
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: parsedSetBonus(spelldata.MustFind(21618)), // 4 mana per 5 sec
-		3: parsedSetBonus(spelldata.MustFind(24479)), // Faerie Fire lasts 5 sec longer
-		5: parsedSetBonus(spelldata.MustFind(24480)), // Starfire crit +3%
+		2: shared.ParsedSetBonus(spelldata.MustFind(21618)), // 4 mana per 5 sec
+		3: shared.ParsedSetBonus(spelldata.MustFind(24479)), // Faerie Fire lasts 5 sec longer
+		5: shared.ParsedSetBonus(spelldata.MustFind(24480)), // Starfire crit +3%
 	},
 })
 
 // Ruins of Ahn'Qiraj
 // https://www.wowhead.com/forever/item-set=494/symbols-of-unending-life
 var ItemSetSymbolsOfUnendingLife = core.NewItemSet(core.ItemSet{
-	ID:   494,
-	Name: "Symbols of Unending Life",
-	Slots: []proto.ItemSlot{
-		proto.ItemSlot_ItemSlotBack,
-		proto.ItemSlot_ItemSlotFinger1,
-		proto.ItemSlot_ItemSlotFinger2,
-		proto.ItemSlot_ItemSlotMainHand,
-	},
+	ID:    494,
+	Name:  "Symbols of Unending Life",
+	Slots: shared.CloakRingWeaponSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		// TODO: Ingame test needed -- whether the 30 energy adds to the usual refund on Rip and Ferocious Bite.
 		3: func(agent core.Agent, setBonusAura *core.Aura) {
@@ -142,79 +120,79 @@ var (
 var ItemSetChampionsRefuge = core.NewItemSet(core.ItemSet{
 	ID:    539,
 	Name:  "Champion's Refuge",
-	Slots: sixPieceSlots,
+	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: parsedSetBonus(pvpRefuge),
-		6: parsedSetBonus(pvpStamina),
+		2: shared.ParsedSetBonus(pvpRefuge),
+		6: shared.ParsedSetBonus(pvpStamina),
 	},
 })
 
 var ItemSetLieutenantCommandersRefuge = core.NewItemSet(core.ItemSet{
 	ID:    551,
 	Name:  "Lieutenant Commander's Refuge",
-	Slots: sixPieceSlots,
+	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: parsedSetBonus(pvpRefuge),
-		6: parsedSetBonus(pvpStamina),
+		2: shared.ParsedSetBonus(pvpRefuge),
+		6: shared.ParsedSetBonus(pvpStamina),
 	},
 })
 
 var ItemSetWarlordsRefuge = core.NewItemSet(core.ItemSet{
 	ID:    2076,
 	Name:  "Warlord's Refuge",
-	Slots: sixPieceSlots,
+	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: parsedSetBonus(pvpStamina),
-		6: parsedSetBonus(pvpRefuge),
+		2: shared.ParsedSetBonus(pvpStamina),
+		6: shared.ParsedSetBonus(pvpRefuge),
 	},
 })
 
 var ItemSetFieldMarshalsRefuge = core.NewItemSet(core.ItemSet{
 	ID:    2077,
 	Name:  "Field Marshal's Refuge",
-	Slots: sixPieceSlots,
+	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: parsedSetBonus(pvpStamina),
-		6: parsedSetBonus(pvpRefuge),
+		2: shared.ParsedSetBonus(pvpStamina),
+		6: shared.ParsedSetBonus(pvpRefuge),
 	},
 })
 
 var ItemSetChampionsWildhide = core.NewItemSet(core.ItemSet{
 	ID:    2080,
 	Name:  "Champion's Wildhide",
-	Slots: sixPieceSlots,
+	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: parsedSetBonus(pvpWildhide),
-		6: parsedSetBonus(pvpStamina),
+		2: shared.ParsedSetBonus(pvpWildhide),
+		6: shared.ParsedSetBonus(pvpStamina),
 	},
 })
 
 var ItemSetLieutenantCommandersWildhide = core.NewItemSet(core.ItemSet{
 	ID:    2081,
 	Name:  "Lieutenant Commander's Wildhide",
-	Slots: sixPieceSlots,
+	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: parsedSetBonus(pvpWildhide),
-		6: parsedSetBonus(pvpStamina),
+		2: shared.ParsedSetBonus(pvpWildhide),
+		6: shared.ParsedSetBonus(pvpStamina),
 	},
 })
 
 var ItemSetWarlordsWildhide = core.NewItemSet(core.ItemSet{
 	ID:    2079,
 	Name:  "Warlord's Wildhide",
-	Slots: sixPieceSlots,
+	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: parsedSetBonus(pvpStamina),
-		6: parsedSetBonus(pvpWildhide),
+		2: shared.ParsedSetBonus(pvpStamina),
+		6: shared.ParsedSetBonus(pvpWildhide),
 	},
 })
 
 var ItemSetFieldMarshalsWildhide = core.NewItemSet(core.ItemSet{
 	ID:    2078,
 	Name:  "Field Marshal's Wildhide",
-	Slots: sixPieceSlots,
+	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: parsedSetBonus(pvpStamina),
-		6: parsedSetBonus(pvpWildhide),
+		2: shared.ParsedSetBonus(pvpStamina),
+		6: shared.ParsedSetBonus(pvpWildhide),
 	},
 })

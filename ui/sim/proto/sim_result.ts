@@ -23,7 +23,7 @@ import { CacheHandler } from '../cache/cache_handler';
 import { PlayerClasses } from '../player/classes';
 import { PlayerSpec } from '../player/player_spec';
 import { PlayerSpecs } from '../player/specs';
-import { bucket } from '../utils/collections';
+import { bucket, pushTo } from '../utils/collections';
 import { percentOf, sum } from '../utils/math';
 import { ActionId, defaultTargetIcon } from './action_id';
 import {
@@ -71,19 +71,10 @@ class UnitLogIndex {
 					byName = new Map();
 					this.pets.set(source.index, byName);
 				}
-				UnitLogIndex.push(byName, source.name, log);
+				pushTo(byName, source.name, log);
 			} else {
-				UnitLogIndex.push(source.isTarget ? this.targets : this.players, source.index, log);
+				pushTo(source.isTarget ? this.targets : this.players, source.index, log);
 			}
-		}
-	}
-
-	private static push<K>(bucket: Map<K, Array<CombatLog>>, key: K, log: CombatLog) {
-		const existing = bucket.get(key);
-		if (existing) {
-			existing.push(log);
-		} else {
-			bucket.set(key, [log]);
 		}
 	}
 
@@ -445,7 +436,7 @@ export class UnitMetrics {
 		this.name = metrics.name;
 		this.spec = this.player ? getPlayerSpecFromPlayer(this.player) : null;
 		this.petActionId = petActionId;
-		this.iconUrl = this.isPlayer ? (this.spec?.getIcon('medium') ?? '') : this.isTarget ? defaultTargetIcon : '';
+		this.iconUrl = this.isPlayer ? (this.spec?.getIcon('medium') ?? '') : this.isTarget ? defaultTargetIcon() : '';
 		this.classColor = this.isTarget ? '' : (PlayerClasses.getCssScheme(PlayerSpecs.getPlayerClass(this.spec as PlayerSpec<any>)) ?? '');
 		this.dps = this.metrics.dps!;
 		this.hps = this.metrics.hps!;
@@ -469,6 +460,10 @@ export class UnitMetrics {
 		} else {
 			return `${this.name} (${this.target.name})`;
 		}
+	}
+
+	get targetName(): string | undefined {
+		return this.target?.name;
 	}
 
 	get isPlayer() {
@@ -681,6 +676,16 @@ export class EncounterMetrics {
 	}
 }
 
+type MergeOptions = { removeTag?: boolean; actionIdOverride?: ActionId };
+
+const mergedActionId = (first: { actionId: ActionId }, { removeTag, actionIdOverride }: MergeOptions): ActionId => {
+	const actionId = actionIdOverride || first.actionId;
+	return removeTag ? actionId.withoutTag() : actionId;
+};
+
+const groupByActionId = <T extends { actionId: ActionId }>(metrics: Array<T>, useTag?: boolean): Array<Array<T>> =>
+	Object.values(bucket(metrics, ({ actionId }) => (useTag ? actionId.toString() : actionId.toStringIgnoringTag())));
+
 export class AuraMetrics {
 	unit: UnitMetrics | null;
 	readonly actionId: ActionId;
@@ -720,16 +725,12 @@ export class AuraMetrics {
 	}
 
 	// Merges an array of metrics into a single metrics.
-	static merge(auras: Array<AuraMetrics>, { removeTag, actionIdOverride }: { removeTag?: boolean; actionIdOverride?: ActionId } = {}): AuraMetrics {
+	static merge(auras: Array<AuraMetrics>, options: MergeOptions = {}): AuraMetrics {
 		const firstAura = auras[0];
 		const unit = auras.every(aura => aura.unit == firstAura.unit) ? firstAura.unit : null;
-		let actionId = actionIdOverride || firstAura.actionId;
-		if (removeTag) {
-			actionId = actionId.withoutTag();
-		}
 		return new AuraMetrics(
 			unit,
-			actionId,
+			mergedActionId(firstAura, options),
 			AuraMetricsProto.create({
 				uptimeSecondsAvg: Math.max(...auras.map(a => a.data.uptimeSecondsAvg)),
 			}),
@@ -740,11 +741,7 @@ export class AuraMetrics {
 	// Groups similar metrics, i.e. metrics with the same item/spell/other ID but
 	// different tags, and returns them as separate arrays.
 	static groupById(auras: Array<AuraMetrics>, useTag?: boolean): Array<Array<AuraMetrics>> {
-		if (useTag) {
-			return Object.values(bucket(auras, aura => aura.actionId.toString()));
-		} else {
-			return Object.values(bucket(auras, aura => aura.actionId.toStringIgnoringTag()));
-		}
+		return groupByActionId(auras, useTag);
 	}
 
 	// Merges aura metrics that have the same name/ID, adding their stats together.
@@ -788,7 +785,7 @@ export class ResourceMetrics {
 	}
 
 	get avgGain() {
-		return this.data.gain / this.data.events;
+		return this.data.gain / Math.max(this.data.events, 1);
 	}
 
 	get wastedGain() {
@@ -806,19 +803,12 @@ export class ResourceMetrics {
 	}
 
 	// Merges an array of metrics into a single metrics.
-	static merge(
-		resources: Array<ResourceMetrics>,
-		{ removeTag, actionIdOverride }: { removeTag?: boolean; actionIdOverride?: ActionId } = {},
-	): ResourceMetrics {
+	static merge(resources: Array<ResourceMetrics>, options: MergeOptions = {}): ResourceMetrics {
 		const firstResource = resources[0];
 		const unit = resources.every(resource => resource.unit == firstResource.unit) ? firstResource.unit : null;
-		let actionId = actionIdOverride || firstResource.actionId;
-		if (removeTag) {
-			actionId = actionId.withoutTag();
-		}
 		return new ResourceMetrics(
 			unit,
-			actionId,
+			mergedActionId(firstResource, options),
 			ResourceMetricsProto.create({
 				events: sum(resources.map(a => a.data.events)),
 				gain: sum(resources.map(a => a.data.gain)),
@@ -831,11 +821,7 @@ export class ResourceMetrics {
 	// Groups similar metrics, i.e. metrics with the same item/spell/other ID but
 	// different tags, and returns them as separate arrays.
 	static groupById(resources: Array<ResourceMetrics>, useTag?: boolean): Array<Array<ResourceMetrics>> {
-		if (useTag) {
-			return Object.values(bucket(resources, resource => resource.actionId.toString()));
-		} else {
-			return Object.values(bucket(resources, resource => resource.actionId.toStringIgnoringTag()));
-		}
+		return groupByActionId(resources, useTag);
 	}
 }
 
@@ -1414,115 +1400,30 @@ export class ActionMetrics {
 		const pierced = byKind(this.avgPiercedDamage, this.avgPiercedCritDamage, this.avgPiercedTickDamage, this.avgPiercedCritTickDamage);
 		const plain = (kind: keyof typeof all) => round(all[kind] - resisted[kind] - pierced[kind]);
 
-		const normalHitAvgDamage = plain('hit');
-		const normalResistedHitAvgDamage = round(resisted.hit);
-		const normalPiercedHitAvgDamage = round(pierced.hit);
-		const critHitAvgDamage = plain('crit');
-		const resistedCritHitAvgDamage = round(resisted.crit);
-		const piercedCritHitAvgDamage = round(pierced.crit);
-
-		const normalTickAvgDamage = plain('tick');
-		const normalResistedTickAvgDamage = round(resisted.tick);
-		const normalPiercedTickAvgDamage = round(pierced.tick);
-		const normalCritTickAvgDamage = plain('critTick');
+		const entry = (value: number, count: number, kind: HitKind) => ({
+			value,
+			percentage: percentOf(value, this.avgDamage),
+			average: value / count,
+			...this.bounds(kind),
+		});
 
 		return {
-			hit: {
-				value: normalHitAvgDamage,
-				percentage: percentOf(normalHitAvgDamage, this.avgDamage),
-				average: normalHitAvgDamage / (this.hits - this.resistedHits - this.piercedHits),
-				...this.bounds(HitKind.HitKindHit),
-			},
-			resistedHit: {
-				value: normalResistedHitAvgDamage,
-				percentage: percentOf(normalResistedHitAvgDamage, this.avgDamage),
-				average: normalResistedHitAvgDamage / this.resistedHits,
-				...this.bounds(HitKind.HitKindResistedHit),
-			},
-			piercedHit: {
-				value: normalPiercedHitAvgDamage,
-				percentage: percentOf(normalPiercedHitAvgDamage, this.avgDamage),
-				average: normalPiercedHitAvgDamage / this.piercedHits,
-				...this.bounds(HitKind.HitKindPiercedHit),
-			},
-			critHit: {
-				value: critHitAvgDamage,
-				percentage: percentOf(critHitAvgDamage, this.avgDamage),
-				average: critHitAvgDamage / (this.crits - this.resistedCrits - this.piercedCrits),
-				...this.bounds(HitKind.HitKindCrit),
-			},
-			resistedCritHit: {
-				value: resistedCritHitAvgDamage,
-				percentage: percentOf(resistedCritHitAvgDamage, this.avgDamage),
-				average: resistedCritHitAvgDamage / this.resistedCrits,
-				...this.bounds(HitKind.HitKindResistedCrit),
-			},
-			piercedCritHit: {
-				value: piercedCritHitAvgDamage,
-				percentage: percentOf(piercedCritHitAvgDamage, this.avgDamage),
-				average: piercedCritHitAvgDamage / this.piercedCrits,
-				...this.bounds(HitKind.HitKindPiercedCrit),
-			},
-			tick: {
-				value: normalTickAvgDamage,
-				percentage: percentOf(normalTickAvgDamage, this.avgDamage),
-				average: normalTickAvgDamage / (this.ticks - this.resistedTicks - this.piercedTicks),
-				...this.bounds(HitKind.HitKindTick),
-			},
-			resistedTick: {
-				value: normalResistedTickAvgDamage,
-				percentage: percentOf(normalResistedTickAvgDamage, this.avgDamage),
-				average: normalResistedTickAvgDamage / this.resistedTicks,
-				...this.bounds(HitKind.HitKindResistedTick),
-			},
-			piercedTick: {
-				value: normalPiercedTickAvgDamage,
-				percentage: percentOf(normalPiercedTickAvgDamage, this.avgDamage),
-				average: normalPiercedTickAvgDamage / this.piercedTicks,
-				...this.bounds(HitKind.HitKindPiercedTick),
-			},
-			critTick: {
-				value: normalCritTickAvgDamage,
-				percentage: percentOf(normalCritTickAvgDamage, this.avgDamage),
-				average: normalCritTickAvgDamage / (this.critTicks - this.resistedCritTicks - this.piercedCritTicks),
-				...this.bounds(HitKind.HitKindCritTick),
-			},
-			resistedCritTick: {
-				value: this.avgResistedCritTickDamage,
-				percentage: percentOf(this.avgResistedCritTickDamage, this.avgDamage),
-				average: this.avgResistedCritTickDamage / this.resistedCritTicks,
-				...this.bounds(HitKind.HitKindResistedCritTick),
-			},
-			piercedCritTick: {
-				value: this.avgPiercedCritTickDamage,
-				percentage: percentOf(this.avgPiercedCritTickDamage, this.avgDamage),
-				average: this.avgPiercedCritTickDamage / this.piercedCritTicks,
-				...this.bounds(HitKind.HitKindPiercedCritTick),
-			},
-			glance: {
-				value: this.avgGlanceDamage,
-				percentage: percentOf(this.avgGlanceDamage, this.avgDamage),
-				average: this.avgGlanceDamage / this.glances,
-				...this.bounds(HitKind.HitKindGlance),
-			},
-			block: {
-				value: this.avgBlockDamage,
-				percentage: percentOf(this.avgBlockDamage, this.avgDamage),
-				average: this.avgBlockDamage / this.blocks,
-				...this.bounds(HitKind.HitKindBlock),
-			},
-			blockedCrit: {
-				value: this.avgBlockedCritDamage,
-				percentage: percentOf(this.avgBlockedCritDamage, this.avgDamage),
-				average: this.avgBlockedCritDamage / this.blockedCrits,
-				...this.bounds(HitKind.HitKindBlockedCrit),
-			},
-			crush: {
-				value: this.avgCrushDamage,
-				percentage: percentOf(this.avgCrushDamage, this.avgDamage),
-				average: this.avgCrushDamage / this.crushes,
-				...this.bounds(HitKind.HitKindCrush),
-			},
+			hit: entry(plain('hit'), this.hits - this.resistedHits - this.piercedHits, HitKind.HitKindHit),
+			resistedHit: entry(round(resisted.hit), this.resistedHits, HitKind.HitKindResistedHit),
+			piercedHit: entry(round(pierced.hit), this.piercedHits, HitKind.HitKindPiercedHit),
+			critHit: entry(plain('crit'), this.crits - this.resistedCrits - this.piercedCrits, HitKind.HitKindCrit),
+			resistedCritHit: entry(round(resisted.crit), this.resistedCrits, HitKind.HitKindResistedCrit),
+			piercedCritHit: entry(round(pierced.crit), this.piercedCrits, HitKind.HitKindPiercedCrit),
+			tick: entry(plain('tick'), this.ticks - this.resistedTicks - this.piercedTicks, HitKind.HitKindTick),
+			resistedTick: entry(round(resisted.tick), this.resistedTicks, HitKind.HitKindResistedTick),
+			piercedTick: entry(round(pierced.tick), this.piercedTicks, HitKind.HitKindPiercedTick),
+			critTick: entry(plain('critTick'), this.critTicks - this.resistedCritTicks - this.piercedCritTicks, HitKind.HitKindCritTick),
+			resistedCritTick: entry(this.avgResistedCritTickDamage, this.resistedCritTicks, HitKind.HitKindResistedCritTick),
+			piercedCritTick: entry(this.avgPiercedCritTickDamage, this.piercedCritTicks, HitKind.HitKindPiercedCritTick),
+			glance: entry(this.avgGlanceDamage, this.glances, HitKind.HitKindGlance),
+			block: entry(this.avgBlockDamage, this.blocks, HitKind.HitKindBlock),
+			blockedCrit: entry(this.avgBlockedCritDamage, this.blockedCrits, HitKind.HitKindBlockedCrit),
+			crush: entry(this.avgCrushDamage, this.crushes, HitKind.HitKindCrush),
 		};
 	}
 
@@ -1562,13 +1463,9 @@ export class ActionMetrics {
 	}
 
 	// Merges an array of metrics into a single metric.
-	static merge(actions: Array<ActionMetrics>, { removeTag, actionIdOverride }: { removeTag?: boolean; actionIdOverride?: ActionId } = {}): ActionMetrics {
+	static merge(actions: Array<ActionMetrics>, options: MergeOptions = {}): ActionMetrics {
 		const firstAction = actions[0];
 		const unit = firstAction.unit;
-		let actionId = actionIdOverride || firstAction.actionId;
-		if (removeTag) {
-			actionId = actionId.withoutTag();
-		}
 
 		const maxTargets = Math.max(...actions.map(action => action.targets.length));
 		const mergedTargets = [...Array(maxTargets).keys()].map(i => TargetedActionMetrics.merge(actions.map(action => action.targets[i])));
@@ -1578,7 +1475,7 @@ export class ActionMetrics {
 
 		return new ActionMetrics(
 			unit,
-			actionId,
+			mergedActionId(firstAction, options),
 			ActionMetricsProto.create({
 				isMelee: firstAction.isMeleeAction,
 				isPassive: isAllPassiveSpells,
@@ -1593,11 +1490,7 @@ export class ActionMetrics {
 	// Groups similar metrics, i.e. metrics with the same item/spell/other ID but
 	// different tags, and returns them as separate arrays.
 	static groupById(actions: Array<ActionMetrics>, useTag?: boolean): Array<Array<ActionMetrics>> {
-		if (useTag) {
-			return Object.values(bucket(actions, action => action.actionId.toString()));
-		} else {
-			return Object.values(bucket(actions, action => action.actionId.toStringIgnoringTag()));
-		}
+		return groupByActionId(actions, useTag);
 	}
 
 	// Merges action metrics that have the same name/ID, adding their stats together.
@@ -1612,6 +1505,15 @@ type TargetedActionMetricsOptions = {
 };
 
 const rangeCount = (range: DistributionMetricsProto | undefined) => range?.aggregatorData?.n ?? 0;
+
+type SummedField = {
+	[Field in keyof TargetedActionMetricsProto]: TargetedActionMetricsProto[Field] extends number ? Field : never;
+}[keyof TargetedActionMetricsProto];
+
+// The counts and totals merging adds up: every number but the target's own index and the glancing block fields, which no result shows.
+const SUMMED_FIELDS = TargetedActionMetricsProto.fields
+	.filter(field => field.kind === 'scalar' && !['unitIndex', 'glanceBlocks', 'glanceBlockDamage'].includes(field.localName))
+	.map(field => field.localName as SummedField);
 
 // Joins per-value ranges into one with Chan's pairwise update of the count, mean and sum of squared
 // deviations. A range carries only its count, so the bounds skip a side that landed no values.
@@ -2138,49 +2040,7 @@ class TargetedActionMetrics {
 
 		return new TargetedActionMetrics(
 			TargetedActionMetricsProto.create({
-				casts: sum(actions.map(a => a.data.casts)),
-				manualCasts: sum(actions.map(a => a.data.manualCasts)),
-				hits: sum(actions.map(a => a.data.hits)),
-				resistedHits: sum(actions.map(a => a.data.resistedHits)),
-				piercedHits: sum(actions.map(a => a.data.piercedHits)),
-				crits: sum(actions.map(a => a.data.crits)),
-				resistedCrits: sum(actions.map(a => a.data.resistedCrits)),
-				piercedCrits: sum(actions.map(a => a.data.piercedCrits)),
-				ticks: sum(actions.map(a => a.data.ticks)),
-				resistedTicks: sum(actions.map(a => a.data.resistedTicks)),
-				piercedTicks: sum(actions.map(a => a.data.piercedTicks)),
-				critTicks: sum(actions.map(a => a.data.critTicks)),
-				resistedCritTicks: sum(actions.map(a => a.data.resistedCritTicks)),
-				piercedCritTicks: sum(actions.map(a => a.data.piercedCritTicks)),
-				misses: sum(actions.map(a => a.data.misses)),
-				tickMisses: sum(actions.map(a => a.data.tickMisses)),
-				dodges: sum(actions.map(a => a.data.dodges)),
-				parries: sum(actions.map(a => a.data.parries)),
-				blocks: sum(actions.map(a => a.data.blocks)),
-				crushes: sum(actions.map(a => a.data.crushes)),
-				blockedCrits: sum(actions.map(a => a.data.blockedCrits)),
-				glances: sum(actions.map(a => a.data.glances)),
-				damage: sum(actions.map(a => a.data.damage)),
-				resistedDamage: sum(actions.map(a => a.data.resistedDamage)),
-				piercedDamage: sum(actions.map(a => a.data.piercedDamage)),
-				critDamage: sum(actions.map(a => a.data.critDamage)),
-				resistedCritDamage: sum(actions.map(a => a.data.resistedCritDamage)),
-				piercedCritDamage: sum(actions.map(a => a.data.piercedCritDamage)),
-				tickDamage: sum(actions.map(a => a.data.tickDamage)),
-				resistedTickDamage: sum(actions.map(a => a.data.resistedTickDamage)),
-				piercedTickDamage: sum(actions.map(a => a.data.piercedTickDamage)),
-				critTickDamage: sum(actions.map(a => a.data.critTickDamage)),
-				resistedCritTickDamage: sum(actions.map(a => a.data.resistedCritTickDamage)),
-				piercedCritTickDamage: sum(actions.map(a => a.data.piercedCritTickDamage)),
-				glanceDamage: sum(actions.map(a => a.data.glanceDamage)),
-				blockDamage: sum(actions.map(a => a.data.blockDamage)),
-				blockedCritDamage: sum(actions.map(a => a.data.blockedCritDamage)),
-				crushDamage: sum(actions.map(a => a.data.crushDamage)),
-				threat: sum(actions.map(a => a.data.threat)),
-				healing: sum(actions.map(a => a.data.healing)),
-				critHealing: sum(actions.map(a => a.data.critHealing)),
-				shielding: sum(actions.map(a => a.data.shielding)),
-				castTimeMs: sum(actions.map(a => a.data.castTimeMs)),
+				...Object.fromEntries(SUMMED_FIELDS.map(field => [field, sum(actions.map(a => a.data[field]))])),
 				ranges: mergeRangeMaps(actions.map(a => a.data.ranges)),
 				customMetrics: mergeCustomMetrics(actions.map(a => a.data.customMetrics)),
 			}),

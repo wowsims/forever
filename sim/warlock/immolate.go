@@ -37,7 +37,6 @@ func (warlock *Warlock) registerImmolateRank(rankedSpell *spelldata.Spell) *core
 	// Tick the spell's average, rolling only the crit: the hit was rolled when the dot landed
 	config.Dot = spelldata.DotConfig(rankedSpell, immolateTick)
 	config.Dot.Aura.Tag = immolateTag
-	config.Dot.OnTick = spelldata.PeriodicDamageTick(immolateTick, rankedSpell.TickOutcome)
 
 	// Roll the hit, and apply the dot if it landed
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
@@ -47,13 +46,8 @@ func (warlock *Warlock) registerImmolateRank(rankedSpell *spelldata.Spell) *core
 		}
 	}
 
-	// Calculate expected damage from the spell's average hit and tick
-	config.ExpectedInitialDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, _ bool) *core.SpellResult {
-		return spell.CalcDamage(sim, target, immolateHit.Average(), spell.OutcomeExpectedMagicCrit)
-	}
-	config.ExpectedTickDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, _ bool) *core.SpellResult {
-		return spell.CalcPeriodicDamage(sim, target, immolateTick.Average(), rankedSpell.ExpectedMagicTickOutcome(spell))
-	}
+	config.ExpectedInitialDamage = spelldata.ExpectedHit(rankedSpell)
+	config.ExpectedTickDamage = spelldata.ExpectedTick(rankedSpell, immolateTick)
 
 	return warlock.RegisterSpell(config)
 }

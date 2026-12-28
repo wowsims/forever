@@ -1,13 +1,11 @@
 import { ItemQuality } from '@generated/proto/common';
 import { ResourceType } from '@generated/proto/spell';
-import { UIItem_FactionRestriction } from '@generated/proto/ui';
 import { Unstyled } from '@storybook/addon-docs/blocks';
 import {
 	CLASS_BG,
 	CLASS_BORDER,
 	CLASS_TEXT,
 	DANGER_TEXT,
-	FACTION_TEXT,
 	QUALITY_TEXT,
 	RESOURCE_TEXT,
 	SPELL_SCHOOL_BG,
@@ -33,7 +31,6 @@ const MAPS: ReadonlyArray<ClassMap> = [
 	{ name: 'SPELL_SCHOOL_BG', map: SPELL_SCHOOL_BG, sampleClassName: 'text-black' },
 	{ name: 'RESOURCE_TEXT', map: RESOURCE_TEXT, keyNames: ResourceType },
 	{ name: 'TIMELINE_SERIES_TEXT', map: TIMELINE_SERIES_TEXT },
-	{ name: 'FACTION_TEXT', map: FACTION_TEXT, keyNames: UIItem_FactionRestriction },
 	{ name: 'TONE_TEXT', map: TONE_TEXT },
 	{ name: 'DANGER_TEXT', map: DANGER_TEXT },
 ];

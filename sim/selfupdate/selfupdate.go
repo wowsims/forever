@@ -24,6 +24,7 @@ import (
 
 var (
 	ErrDevelopmentBuild = errors.New("a development build does not update itself")
+	ErrDownload         = errors.New("downloading")
 	ErrNotWritable      = errors.New("the folder holding the executable is not writable")
 )
 
@@ -121,11 +122,11 @@ func (u *Updater) Apply(ctx context.Context, release *Release) error {
 	rel := release.rel
 	data, err := u.download(ctx, rel, rel.AssetID)
 	if err != nil {
-		return fmt.Errorf("downloading %s: %w", rel.AssetName, err)
+		return fmt.Errorf("%w %s: %w", ErrDownload, rel.AssetName, err)
 	}
 	sums, err := u.download(ctx, rel, rel.ValidationAssetID)
 	if err != nil {
-		return fmt.Errorf("downloading checksums.txt: %w", err)
+		return fmt.Errorf("%w checksums.txt: %w", ErrDownload, err)
 	}
 	if err := u.validator.Validate(rel.AssetName, data, sums); err != nil {
 		return fmt.Errorf("checking %s: %w", rel.AssetName, err)

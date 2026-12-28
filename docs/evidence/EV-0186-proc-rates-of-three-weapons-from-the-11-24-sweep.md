@@ -11,8 +11,9 @@
   not recorded
 - Date: 2026-11-06 to 2026-11-23
 - Pull request: #1198
-- Later count: Whipfang's Skinsearer and Winter's Bite, §Count of the 2026-11-05 to 2026-12-08 reports
+- Later count: Winter's Bite, §Count of the 2026-11-05 to 2026-12-08 reports
 - Later count: Ragehammer, §Count of the 2026-11-24 to 2026-12-14 reports
+- Later count: Whipfang's Skinsearer, §Count of the 2026-11-05 to 2026-12-21 reports
 
 ## Method
 
@@ -59,27 +60,36 @@ Reports and fights, the 10 of 63 reports with the most procs: jn1K9aBYvyGdzbFH 1
 mTFdWhRYrQxPzn1k 1-4, 7-13, 15-18, 21, 24-29; KXqrGfZbHVwQd61Y 1-2; cV1M38YgxdWHPLmw 1-12; zyZhY7Pkr3j8bWwt 1-3;
 cyNajHX9qRLk28BT 1; 1Bd2QkFaqDGP8bVw 1-4, 6-21, 23-38; 4pGC3dnJ7DrxMKB8 1; FTc2vH7rVRjzdPmh 1, 3-9.
 
-## Whipfang's Skinsearer (item 284386, spell 1316039): 0.85, observed
+## Whipfang's Skinsearer (item 284386, spell 1316039): 1, observed
 
-- Count: §Count of the 2026-11-05 to 2026-12-08 reports
+- Count: §Count of the 2026-11-05 to 2026-12-21 reports
 
-198 procs on 8,180 rolling hits, 16 wearers, 16 runs, in the main hand or the off hand: all hits 0.83 [0.66, 0.93]. The
-rate is all hits, which the one-hand white rate agrees with. The specials stay under 50 procs. Observed: the interval is
-wider than 10% of the rate. One-hand white: 0.94 [0.71, 1.21], 59 procs on 2,160 lone units, 3 wearers (a Poisson
-interval: under 5 wearers). Dual-wield white, which sets no rate: 0.76 [0.55, 1.02], 44 procs on 1,986 lone units, 11
-wearers. Specials: 0.80 [0.43, 0.97], 25 procs on 1,067 lone units, 8 wearers. No paladin wears it in the count. Direct:
-window [6, 100] ms, median 33 ms, 98th percentile 46 ms, 100 isolated hits. Dropping the swapped stretches (24 active
-minutes, 9% of hits, in 2 runs) moved the read from 0.78 to 0.83. Reports from 2026-11-06 to 2026-11-30.
+294 procs on 10,366 rolling hits, 28 wearers, 29 runs, in the main hand or the off hand: all hits 0.982 [0.881, 1.091].
+
+- Rate: all hits, which the one-hand white rate agrees with. The specials stay under 50 procs.
+- Observed: the interval is wider than 10% of the rate.
+- One-hand white: 0.975 [0.742, 1.258], 59 procs on 2,095 lone units, 4 wearers (a Poisson interval: under 5 wearers).
+- Dual-wield white, which sets no rate: 0.882 [0.706, 1.068], 83 procs on 3,257 lone units, 22 wearers.
+- Specials: 0.997 [0.785, 1.240], 33 procs on 1,145 lone units, 16 wearers. Sinister Strike gives 11 of the procs and
+  Rend's landing 10.
+- Direct: window [4, 100] ms, median 33 ms, 98th percentile 50 ms, 135 isolated hits.
+- Swapped stretches: dropping them (22.9 active minutes, 6% of hits, in 3 runs) moved the read from 0.936 to 0.982.
+- Paladins: left out of the rate.
+- Game build: 1.60.1.70790 in 1 report, 70938 in 6, 70959 in 2, 71037 in 4, 71139 in 7, 71309 in 5, 71346 in 3 and
+  71542 in 1.
 
 | Class   | Wearers | Procs |  Hits |  PPM |
 | ------- | ------: | ----: | ----: | ---: |
-| Warrior |       4 |   109 | 4,365 | 0.86 |
-| Rogue   |       7 |    85 | 3,560 | 0.82 |
-| Hunter  |       5 |     4 |   255 | 0.54 |
+| Rogue   |      15 |   161 | 5,352 | 1.04 |
+| Warrior |       5 |   114 | 4,366 | 0.90 |
+| Hunter  |       8 |    19 |   649 | 1.01 |
 
-Reports and fights: 2mNyRawv7fGMDYVx 1-3; 72gPMatGLpwd93jW 1-12; BxwQZPMADJf3bYF9 1-3; Cr4Y2BKd9tmRQVZD 3, 5-6, 8;
-HjPpLZkTBmdMVWD6 1-2; M4THD3Qq9dBpbKvg 1-2; MY3f8DRHk1XWtmwx 1, 3; QNH9RXxhVTpD7wFf 1, 3-17; WhwcvTCZFPDxanyr 22-65;
-ZVkWt4Fh9McBGy3x 1-7; hAGwPapbQFyVjKWk 1, 3-6; hRVgWcLv7fAt4MFP 1-14; hcPvrAHMG69VJxBQ 1-2; rcG1wFyYfDhQJRn7 1-7;
+29 reports from 2026-11-06 to 2026-12-19, with their fights: 2mNyRawv7fGMDYVx 1-3; 6PRxYdB9GCXAW4vL 7;
+72gPMatGLpwd93jW 1; BxwQZPMADJf3bYF9 1-3; Cr4Y2BKd9tmRQVZD 3, 5-6, 8; CvYHJKF7w6AhVM9m 1-11; DwHmGXFp2cjykJxf 1-9;
+FxMDvJdhywCt2HTA 1-2; GjALz238dhn4vDYH 22-26; HjPpLZkTBmdMVWD6 1-2; M4THD3Qq9dBpbKvg 1-2; MY3f8DRHk1XWtmwx 1, 3;
+QNH9RXxhVTpD7wFf 1, 3-17; RFQqDT3L7ZMGjbmJ 1; Rwk7j9M81zgvBGtQ 1; WhwcvTCZFPDxanyr 22-65; WqDPy8KT7MnRtxpX 1;
+XzWAfBQnpPqdhxZm 1-4; ZVkWt4Fh9McBGy3x 1; cAkNaDYhWrQ6vmMC 28-30; hAGwPapbQFyVjKWk 1, 3-6; hRH9zJ3BqTGMW4k2 1-3;
+hcPvrAHMG69VJxBQ 1-2; qcTAWb78ynQRFJZ4 1; rcG1wFyYfDhQJRn7 1-7; tWxjaL7yAKfkYGRF 1-2; v6PMp1afhwLBAkVn 10;
 yPwYXVdkJb6Km14z 1-6; yqjrvnhW8YNVdg4A 1-19, 21.
 
 ## Winter's Bite (item 10623, spell 13439): 3, measured
@@ -133,3 +143,15 @@ The count is EV-0136 §Count of the 2026-11-05 to 2026-12-08 reports, run on the
 - Pull request: #1573
 
 Run EV-0136 §Count of the 2026-11-24 to 2026-12-14 reports on Ragehammer.
+
+## Count of the 2026-11-05 to 2026-12-21 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 and 3003), every report on disk whose gear
+  snapshots show a wearer of Whipfang's Skinsearer; 29 reports for it
+- Game build: 1.60.1.70790 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-21 reports
+  dates them; its section gives its reports' builds. The reports are other players', so the hotfix each player ran is
+  not recorded
+- Date: 2026-11-06 to 2026-12-19
+- Pull request: #1753
+
+The count is EV-0136 §Count of the 2026-11-05 to 2026-12-21 reports, run on Whipfang's Skinsearer.

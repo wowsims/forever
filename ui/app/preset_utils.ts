@@ -58,6 +58,9 @@ export type {
 	PresetTalentsOptions,
 } from '@sim/presets/types';
 
+const allOf = (conditions: Array<(player: Player<any>) => boolean>) =>
+	conditions.length ? (player: Player<any>) => conditions.every(cond => cond(player)) : undefined;
+
 export const makePresetGear = (name: string, gearJson: any, options?: PresetGearOptions): PresetGear => {
 	const gear = EquipmentSpec.fromJson(gearJson);
 	return makePresetGearHelper(name, gear, options || {});
@@ -77,7 +80,7 @@ const makePresetGearHelper = (name: string, gear: EquipmentSpec, options: Preset
 		name,
 		tooltip: options.tooltip || i18n.t('sim.basic_bis_disclaimer'),
 		gear,
-		enableWhen: !!conditions.length ? (player: Player<any>) => conditions.every(cond => cond(player)) : undefined,
+		enableWhen: allOf(conditions),
 		onLoad: options?.onLoad,
 		// The gear tab groups its preset chips by phase and named group.
 		phase: options.phase,
@@ -86,7 +89,8 @@ const makePresetGearHelper = (name: string, gear: EquipmentSpec, options: Preset
 	};
 };
 
-export const makePresetTalents = (name: string, data: SavedTalents, options?: PresetTalentsOptions): PresetTalents => {
+export const makePresetTalents = (name: string, talents: string | SavedTalents, options?: PresetTalentsOptions): PresetTalents => {
+	const data = typeof talents === 'string' ? SavedTalents.create({ talentsString: talents }) : talents;
 	const conditions: Array<(player: Player<any>) => boolean> = [];
 	if (options && options.customCondition) {
 		conditions.push(options.customCondition);
@@ -95,7 +99,7 @@ export const makePresetTalents = (name: string, data: SavedTalents, options?: Pr
 	return {
 		name,
 		data,
-		enableWhen: conditions.length > 0 ? (player: Player<any>) => conditions.every(cond => cond(player)) : undefined,
+		enableWhen: allOf(conditions),
 	};
 };
 
@@ -112,7 +116,7 @@ const makePresetEpWeightHelper = (name: string, epWeights: Stats, options?: Pres
 	return {
 		name,
 		epWeights,
-		enableWhen: !!conditions.length ? (player: Player<any>) => conditions.every(cond => cond(player)) : undefined,
+		enableWhen: allOf(conditions),
 		onLoad: options?.onLoad,
 	};
 };
@@ -183,7 +187,7 @@ const makePresetRotationHelper = (name: string, rotation: SavedRotation, options
 	return {
 		name,
 		rotation,
-		enableWhen: !!conditions.length ? (player: Player<any>) => conditions.every(cond => cond(player)) : undefined,
+		enableWhen: allOf(conditions),
 		onLoad: options?.onLoad,
 	};
 };
@@ -316,7 +320,7 @@ export const makePresetBuildFromJSON = (
 		}
 
 		if (simSettings.player?.talentsString) {
-			buildConfig.talents = makePresetTalents(name, SavedTalents.create({ talentsString: simSettings.player?.talentsString }), options);
+			buildConfig.talents = makePresetTalents(name, simSettings.player.talentsString, options);
 		}
 
 		if (simSettings.player?.rotation?.type === APLRotationType.TypeAuto) {

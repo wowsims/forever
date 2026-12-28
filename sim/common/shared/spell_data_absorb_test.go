@@ -225,10 +225,7 @@ func TestAbsorbProcShieldsTheWearerOnAMeleeHitTaken(t *testing.T) {
 	registerSpellDataAbsorbProc(SpellDataProc{Name: "Test Absorb Enchant", EnchantID: enchantID,
 		TriggerSpellID: trigger, BuffSpellID: absorb})
 
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotChest+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotChest] = &proto.ItemSpec{Id: chestID, Enchant: enchantID}
 	sim := newTestCasterSim(items, nil)
 	caster := sim.Raid.Parties[0].Players[0].(*testCaster)

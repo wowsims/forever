@@ -2,21 +2,23 @@ package druid
 
 import (
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
 func (druid *Druid) registerRestorationTalents() {
 	// Tier 1
-	druid.applyNaturesFocus()
+	// The chance a hit does not push back a hardcast of the spells its class flags name.
+	spelldata.ParseStatic(&druid.Character, spellData.NaturesFocus.Rank(druid.Talents.NaturesFocus))
 	druid.applyHeartOfTheWild()
 
 	// Tier 2
-	druid.applyNaturalist()
-	druid.applyReflection()
-	druid.applyNaturalShapeshifter()
+	spelldata.ParseStatic(&druid.Character, spellData.Naturalist.Rank(druid.Talents.Naturalist))
+	spelldata.ParseStatic(&druid.Character, spellData.Reflection.Rank(druid.Talents.Reflection))
+	spelldata.ParseStatic(&druid.Character, spellData.NaturalShapeshifter.Rank(druid.Talents.NaturalShapeshifter))
 
 	// Tier 3
-	druid.applySubtlety()
+	spelldata.ParseStatic(&druid.Character, spellData.Subtlety.Rank(druid.Talents.Subtlety))
 	druid.applyGiftOfNature()
 	druid.applyBloom()
 
@@ -27,7 +29,7 @@ func (druid *Druid) registerRestorationTalents() {
 
 	// Tier 5
 	druid.applyNaturesSwiftness()
-	druid.applyLivingSpirit()
+	spelldata.ParseStatic(&druid.Character, spellData.LivingSpirit.Rank(druid.Talents.LivingSpirit))
 	druid.applyImprovedTranquility()
 
 	// Tier 6
@@ -42,7 +44,7 @@ func (druid *Druid) applyHeartOfTheWild() {
 		return
 	}
 	// The bear Stamina ($s2) and cat Strength ($s3) are dummies the forms carry.
-	druid.parseTalent(druid.Talents.HeartOfTheWild, spellData.HeartOfTheWild)
+	spelldata.ParseStatic(&druid.Character, spellData.HeartOfTheWild.Rank(druid.Talents.HeartOfTheWild))
 	row := spellData.HeartOfTheWild.Rank(druid.Talents.HeartOfTheWild)
 	strength := druid.NewDynamicMultiplyStat(stats.Strength, 1+row.EffectN(3).Percent())
 	if druid.CatFormAura != nil {
@@ -54,31 +56,6 @@ func (druid *Druid) applyHeartOfTheWild() {
 			aura.AttachStatDependency(stamina)
 		}
 	}
-}
-
-func (druid *Druid) applyNaturalShapeshifter() {
-	druid.parseTalent(druid.Talents.NaturalShapeshifter, spellData.NaturalShapeshifter)
-}
-
-func (druid *Druid) applyNaturalist() {
-	druid.parseTalent(druid.Talents.Naturalist, spellData.Naturalist)
-}
-
-func (druid *Druid) applySubtlety() {
-	druid.parseTalent(druid.Talents.Subtlety, spellData.Subtlety)
-}
-
-func (druid *Druid) applyLivingSpirit() {
-	druid.parseTalent(druid.Talents.LivingSpirit, spellData.LivingSpirit)
-}
-
-// The chance a hit does not push back a hardcast of the spells its class flags name.
-func (druid *Druid) applyNaturesFocus() {
-	druid.parseTalent(druid.Talents.NaturesFocus, spellData.NaturesFocus)
-}
-
-func (druid *Druid) applyReflection() {
-	druid.parseTalent(druid.Talents.Reflection, spellData.Reflection)
 }
 
 // TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before

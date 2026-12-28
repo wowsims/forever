@@ -5,9 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"os"
 	"slices"
-	"text/template"
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
@@ -210,19 +208,5 @@ func compactProtoJSON(message googleProto.Message) string {
 // Writes the sim's item slot and weapon tables, its melee and ranged distances, the mob type of each creature
 // family, the creature armor at each level and the tuned preset targets and their healing models, which the UI reads.
 func GenerateSimTablesTSFile() error {
-	tpl, err := template.New("simTablesTS").Parse(simTablesTSTemplate)
-	if err != nil {
-		return fmt.Errorf("failed to parse sim tables TS template: %w", err)
-	}
-
-	var buf bytes.Buffer
-	if err := tpl.Execute(&buf, simTablesTSData()); err != nil {
-		return fmt.Errorf("failed to execute sim tables TS template: %w", err)
-	}
-
-	if err := os.WriteFile(simTablesTSOutputPath, buf.Bytes(), 0644); err != nil {
-		return fmt.Errorf("failed to write generated sim tables TS file: %w", err)
-	}
-
-	return nil
+	return writeTemplateFile(simTablesTSOutputPath, "simTablesTS", simTablesTSTemplate, simTablesTSData())
 }

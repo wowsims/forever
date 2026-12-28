@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { BULK_RANKING_TOP_RESULT_ITERATIONS } from './constants_auto_gen';
-import { estimateBulkSimIterations } from './estimate';
+import { estimateBulkSimIterations, estimateRankToBaselineIterations } from './estimate';
 
 describe('estimateBulkSimIterations', () => {
 	it('gives the three values sim/core/bulk pins', () => {
@@ -16,5 +16,11 @@ describe('estimateBulkSimIterations', () => {
 
 	it('runs a lone baseline to the shown iterations', () => {
 		expect(estimateBulkSimIterations(0, 5)).toBe(BULK_RANKING_TOP_RESULT_ITERATIONS);
+	});
+});
+
+describe('estimateRankToBaselineIterations', () => {
+	it('gives the value sim/core/bulk pins', () => {
+		expect(estimateRankToBaselineIterations(60)).toBe(70_000);
 	});
 });

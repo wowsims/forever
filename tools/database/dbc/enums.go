@@ -326,22 +326,24 @@ const (
 	ITEM_MOD_ALL_RESISTANCES = 124
 
 	// Attack power against one creature type: 7731 Ghostshard Talisman states 128, +12 attack power and
-	// ranged attack power against Undead. No item states 130.
+	// ranged attack power against Undead.
 	ITEM_MOD_ATTACK_POWER_VS_HUMANOID   = 125
 	ITEM_MOD_ATTACK_POWER_VS_ELEMENTAL  = 126
 	ITEM_MOD_ATTACK_POWER_VS_DEMON      = 127
 	ITEM_MOD_ATTACK_POWER_VS_UNDEAD     = 128
 	ITEM_MOD_ATTACK_POWER_VS_DRAGONKIN  = 129
+	ITEM_MOD_ATTACK_POWER_VS_GIANT      = 130
 	ITEM_MOD_ATTACK_POWER_VS_BEAST      = 131
 	ITEM_MOD_ATTACK_POWER_VS_MECHANICAL = 132
 
 	// Spell damage against one creature type: 6695 Stygian Bone Amulet states 136, +12 spell damage
-	// against Undead.
+	// against Undead. No item states 138.
 	ITEM_MOD_SPELL_DAMAGE_VS_HUMANOID  = 133
 	ITEM_MOD_SPELL_DAMAGE_VS_ELEMENTAL = 134
 	ITEM_MOD_SPELL_DAMAGE_VS_DEMON     = 135
 	ITEM_MOD_SPELL_DAMAGE_VS_UNDEAD    = 136
 	ITEM_MOD_SPELL_DAMAGE_VS_DRAGONKIN = 137
+	ITEM_MOD_SPELL_DAMAGE_VS_BEAST     = 139
 )
 
 type Race int

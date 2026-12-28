@@ -35,7 +35,7 @@ func TestRandomSuffixAllocations(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			suffix := dbc.RandomSuffix{ID: 990001, Name: tc.name, Stats: tc.rows}.ToProto()
-			for stat, got := range suffix.Stats {
+			for stat, got := range suffix.GetUnitStats().GetStats() {
 				if want := tc.wants[proto.Stat(stat)]; got != want {
 					t.Errorf("%v: allocation %v, want %v", proto.Stat(stat), got, want)
 				}
@@ -53,13 +53,13 @@ func TestRandomSuffixEquipSpellDodge(t *testing.T) {
 	suffix := dbc.RandomSuffix{ID: 990002, Name: "of Eluding", EquipSpells: []int{13669}}.ToProto()
 	want := equipAuraPoints(t, 13669, dbcenums.A_MOD_DODGE_PERCENT)
 	got := 0.0
-	if int(proto.PseudoStat_PseudoStatDodgePercent) < len(suffix.PseudoStats) {
-		got = suffix.PseudoStats[proto.PseudoStat_PseudoStatDodgePercent]
+	if int(proto.PseudoStat_PseudoStatDodgePercent) < len(suffix.GetUnitStats().GetPseudoStats()) {
+		got = suffix.GetUnitStats().GetPseudoStats()[proto.PseudoStat_PseudoStatDodgePercent]
 	}
 	if got != want || want == 0 {
 		t.Errorf("dodge: got %v, want 13669's %v", got, want)
 	}
-	for stat, value := range suffix.Stats {
+	for stat, value := range suffix.GetUnitStats().GetStats() {
 		if value != 0 {
 			t.Errorf("%v: %v, want no flat stats", proto.Stat(stat), value)
 		}

@@ -26,8 +26,26 @@ func TestSetBonusMatchesByNameOnlyWithoutSetID(t *testing.T) {
 		var equipment Equipment
 		equipment[proto.ItemSlot_ItemSlotHead] = Item{SetName: setName, SetID: tc.setID}
 		equipment[proto.ItemSlot_ItemSlotChest] = Item{SetName: setName, SetID: tc.setID}
-		if got := equipment.getSetBonuses().ContainsBonus(setName, 2); got != tc.want {
+		if got := equipment.getSetBonuses(proto.Class_ClassWarrior).ContainsBonus(setName, 2); got != tc.want {
 			t.Errorf("%s: 2-piece bonus active = %v, want %v", tc.name, got, tc.want)
 		}
+	}
+}
+
+func TestSetBonusCountsOnlyPiecesTheClassCanUse(t *testing.T) {
+	const setName = "Test Raiment"
+	saved := sets
+	sets = []*ItemSet{{ID: 990900, Name: setName, Bonuses: map[int32]ApplySetBonus{2: func(Agent, *Aura) {}}}}
+	t.Cleanup(func() { sets = saved })
+
+	piece := Item{SetName: setName, SetID: 990900, ClassAllowlist: []proto.Class{proto.Class_ClassPaladin}}
+	var equipment Equipment
+	equipment[proto.ItemSlot_ItemSlotHead] = piece
+	equipment[proto.ItemSlot_ItemSlotChest] = piece
+	if !equipment.getSetBonuses(proto.Class_ClassPaladin).ContainsBonus(setName, 2) {
+		t.Error("a paladin in a paladin set has no 2-piece bonus")
+	}
+	if equipment.getSetBonuses(proto.Class_ClassWarrior).ContainsBonus(setName, 2) {
+		t.Error("a warrior in a paladin set has its 2-piece bonus")
 	}
 }

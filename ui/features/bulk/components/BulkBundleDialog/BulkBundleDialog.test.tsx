@@ -1,6 +1,6 @@
-import { BulkBuildBundle, BulkGearSetRef, BulkRotationRef, BulkSettingsRef, BulkTalentRef } from '@generated/proto/ui';
+import { BulkBuildBundle, BulkGearSetRef, BulkRotationRef, BulkTalentRef } from '@generated/proto/ui';
 import i18n from '@i18n/config';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -34,7 +34,18 @@ const options: BulkBundleDialogProps['options'] = {
 		{ ref: CURRENT_REF, label: 'Current rotation' },
 		{ ref: ref('Arms APL', true), label: 'Arms APL' },
 	],
-	settings: [{ ref: CURRENT_REF, label: 'Current settings' }],
+	character: [
+		{ ref: CURRENT_REF, label: 'Current settings' },
+		{ ref: ref('Raid night'), label: 'Raid night' },
+	],
+	consumables: [
+		{ ref: CURRENT_REF, label: 'Current settings' },
+		{ ref: ref('Cheap farm'), label: 'Cheap farm' },
+	],
+	buffs: [
+		{ ref: CURRENT_REF, label: 'Current settings' },
+		{ ref: ref('Full raid'), label: 'Full raid' },
+	],
 };
 
 const bundle = (gearSet: SavedRef, talents: SavedRef) =>
@@ -44,7 +55,6 @@ const bundle = (gearSet: SavedRef, talents: SavedRef) =>
 		gearSet: BulkGearSetRef.create({ name: gearSet.name, preset: gearSet.preset, group: gearSet.group ?? '' }),
 		talents: BulkTalentRef.create({ name: talents.name, preset: talents.preset }),
 		rotation: BulkRotationRef.create({ name: 'Arms APL', preset: true }),
-		settings: BulkSettingsRef.create({}),
 	});
 
 const renderDialog = (props: Partial<BulkBundleDialogProps>) => {
@@ -66,10 +76,14 @@ const renderDialog = (props: Partial<BulkBundleDialogProps>) => {
 
 const talentsMissing: BulkBundleDialogProps['missing'] = [{ part: 'talents', ref: MISSING_TALENTS, kind: 'missing', others: 2 }];
 
-const pickMine = async () => {
-	await userEvent.click(screen.getByRole('combobox', { name: /Talents/ }));
-	await userEvent.click(screen.getByRole('option', { name: 'Mine' }));
+const pick = async (picker: RegExp, option: string) => {
+	await userEvent.click(screen.getByRole('combobox', { name: picker }));
+	await userEvent.click(screen.getByRole('option', { name: option }));
 };
+
+const pickMine = () => pick(/Talents/, 'Mine');
+
+const labelOf = (combobox: HTMLElement) => document.querySelector(`label[for="${combobox.id}"]`)?.textContent;
 
 describe('BulkBundleDialog', () => {
 	it('keeps a missing pick marked and blocks Save until a replacement is picked', async () => {
@@ -110,6 +124,33 @@ describe('BulkBundleDialog', () => {
 		expect(onSave.mock.calls[0][1]).toEqual([]);
 	});
 
+	it('lists the gear set, talents and rotation pickers, then one per settings group', () => {
+		renderDialog({ bundle: null });
+		const dialog = screen.getByTestId('bulk-bundle-dialog');
+
+		expect(within(dialog).getAllByRole('combobox').map(labelOf)).toEqual([
+			'Gear set',
+			'Talents',
+			'Rotation',
+			'Character',
+			'Consumables',
+			'Buffs & Debuffs',
+		]);
+	});
+
+	it('saving with a Consumables pick stores that ref and leaves `settings` unset', async () => {
+		const onSave = renderDialog({ bundle: null });
+
+		await pick(/Consumables/, 'Cheap farm');
+		await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+		const [saved] = onSave.mock.calls[0];
+		expect(saved.consumables).toMatchObject({ name: 'Cheap farm', preset: false });
+		expect(saved.character).toMatchObject({ name: '', preset: false });
+		expect(saved.buffs).toMatchObject({ name: '', preset: false });
+		expect(saved.settings).toBeUndefined();
+	});
+
 	it('shows an unavailable pick without blocking Save, and keeps it', async () => {
 		const onSave = renderDialog({
 			bundle: bundle(GONE_GEAR, MINE),
@@ -134,6 +175,9 @@ describe('BulkBundleDialog', () => {
 			expect(nameField().getAttribute('placeholder')).toBe('Current gear · Current talents · Current rotation · Current settings');
 			await pickMine();
 			expect(nameField().getAttribute('placeholder')).toBe('Current gear · Mine · Current rotation · Current settings');
+			await pick(/Character/, 'Raid night');
+			await pick(/Buffs & Debuffs/, 'Full raid');
+			expect(nameField().getAttribute('placeholder')).toBe('Current gear · Mine · Current rotation · Raid night / Current settings / Full raid');
 		});
 
 		it('keeps Save off while the name is another bundle’s label, whatever its case and spaces, and says so', async () => {

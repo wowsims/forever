@@ -8,6 +8,7 @@ import {
 	BulkSimRequest,
 	BulkSimResult,
 	ErrorOutcome,
+	PrecisionMetric,
 	ProgressMetrics,
 	RaidSimRequest,
 	RaidSimResult,
@@ -21,6 +22,7 @@ import { MAX_ITERATIONS } from '../../settings/precision';
 import { SimSignals } from '../../sim_signal_manager';
 import { noop } from '../../utils/misc';
 import { generateRequestId, WorkerPool, WorkerProgressCallback } from '../../workers/worker_pool';
+import { metricField } from '../precision_target_sim';
 import { abortedOutcome, decisionOf, messageOf, runLanes, sendErrorResult } from '../round_runner';
 
 // The worker that holds the session. A resize never removes worker 0.
@@ -76,9 +78,13 @@ const laneRequestOf = (base: RaidSimRequest, gear: EquipmentSpec | undefined): R
 	return { ...base, raid: { ...raid, parties: [{ ...party, players: [{ ...player, equipment: gear, consumables }, ...players] }, ...parties] } };
 };
 
-// What the ranking reads of a block: the raid's DPS by iteration.
-const rankingBlockOf = (lane: number, result: RaidSimResult): BulkRankingBlock =>
-	BulkRankingBlock.create({ lane, values: result.raidMetrics?.dps?.allValues ?? [] });
+// What the ranking reads of a block, by iteration: the raid's DPS, or the first player's metric the request ranks on, as
+// Extract in sim/core/bulk/ranking.go reads them.
+const rankingBlockOf = (metric: PrecisionMetric, lane: number, result: RaidSimResult): BulkRankingBlock => {
+	const field = metricField(metric);
+	const read = field === 'dps' ? result.raidMetrics?.dps : result.raidMetrics?.parties[0]?.players[0]?.[field];
+	return BulkRankingBlock.create({ lane, values: read?.allValues ?? [] });
+};
 
 /**
  * Batch in the browser, as runBulkRanking in sim/core/bulk/bulk_sim.go runs it natively: the baseline and every candidate
@@ -127,7 +133,7 @@ export const runConcurrentBulkSim = async (
 			{
 				laneCount: gears.length,
 				laneRequest: lane => laneRequestOf(base, gears[lane]),
-				extract: rankingBlockOf,
+				extract: (lane, result) => rankingBlockOf(request.rankingMetric, lane, result),
 				maxIterations: opened.maxIterations,
 				initialTotal: Number(opened.projectedIterations),
 				decide,

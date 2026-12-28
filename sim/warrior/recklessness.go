@@ -8,21 +8,14 @@ import (
 var recklessnessRank = spellData.Recklessness.Highest()
 
 func (warrior *Warrior) registerRecklessness() {
-	aura := warrior.RegisterAura(spelldata.AuraConfig(recklessnessRank))
-	spelldata.ParseEffects(&warrior.Character, aura, recklessnessRank)
+	aura := spelldata.RegisterBuff(&warrior.Character, recklessnessRank)
 
 	// Grants immunity to Fear effects, which the spell states as A_MECHANIC_IMMUNITY and the parse
 	// skips.
 	aura.AttachFearImmunity()
 
 	config := spelldata.SpellConfig(&warrior.Unit, recklessnessRank,
-		spelldata.Flags(core.SpellFlagAPL|core.SpellFlagCastWhileIncapacitated))
-
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		aura.Activate(sim)
-	}
-
-	config.RelatedSelfBuff = aura
+		spelldata.Flags(core.SpellFlagAPL|core.SpellFlagCastWhileIncapacitated), spelldata.SelfBuff(aura))
 
 	spell := warrior.RegisterSpell(config)
 

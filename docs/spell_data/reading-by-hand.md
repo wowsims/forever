@@ -195,16 +195,16 @@ mana := rank.EnergizeEffect().Average()  // 0 on a rank with no Energize effect 
 
 ### Registering several ranks
 
-A class walks the ladder, lowest rank first, so the field it sets last holds the top rank. Wrath in
-`sim/druid/wrath.go` registers all eight:
+`spelldata.RegisterRanks(ladder, register)` registers each rank, lowest first, and answers what the top rank
+registered. `sim/druid/druid.go` registers all eight ranks of Wrath with it:
 
 ```go
-spellData.Wrath.Each(func(_ int32, rank *spelldata.Spell) {
-	druid.Wrath = druid.registerWrathRank(rank)
-})
+druid.Wrath = spelldata.RegisterRanks(spellData.Wrath, druid.registerWrathRank)
 ```
 
-`Trained()` walks the same ladder without the class book ranks, as the warlock's Corruption does.
+`registerWrathRank` (`sim/druid/wrath.go`) takes one rank and answers its spell. If the ranks go into a list or the
+registration needs the rank's number, walk the ladder with `Each(fn)`. `Trained()` is the same ladder without the class
+book ranks, which is what the warlock's Corruption passes.
 
 ### An attack power coefficient
 

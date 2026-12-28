@@ -80,6 +80,9 @@ jobs:
             # The site the web server embeds, built by the tests' build-ui job. binary_dist drops lib.wasm, so the
             # build skips wasm-opt.
             site-artifact: true
+            sentry-environment: native
+        secrets:
+            SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
     # The release is published with the release App's token, which only the release environment (master) holds and
     # which the v* tag ruleset lets through; the job's own token only reads.

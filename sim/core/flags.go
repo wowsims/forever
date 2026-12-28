@@ -230,7 +230,8 @@ const (
 	SpellFlagNoPartialResist                                // The spell's hits never lose damage to a partial resist and gain no Spell Piercing bonus, binary or not (EV-0142).
 	SpellFlagNoSpellPiercing                                // The caster's Spell Piercing does not reach its hits (EV-0142).
 	SpellFlagPushback                                       // Damage taken while hardcasting pushes the cast back: SpellInterrupts.InterruptFlags 0x2.
-	SpellFlagKeepsSwingTimer                                // Completing a cast of the spell leaves the melee swing timer running: Do Not Reset Combat Timers (Attributes[2] 0x20000), or an explosive.
+	SpellFlagKeepsSwingTimer                                // Completing a hardcast of the spell leaves the melee swing timer running: SpellInterrupts.InterruptFlags lacks 0x8, or Do Not Reset Combat Timers (Attributes[2] 0x20000).
+	SpellFlagInstantResetsSwing                             // A cast of the spell that takes no time restarts the melee swing timer, as every hardcast does without SpellFlagKeepsSwingTimer. spelldata.SpellConfig sets it from the spell.
 	SpellFlagDropsQueuedSwing                               // Starting a cast of the spell drops the attack queued for the next swing, e.g. a thrown dynamite.
 	SpellFlagBleed                                          // A bleed: the whole cast misses a bleed-immune target, and its Dot does not land there.
 	SpellFlagStun                                           // The spell's mechanic is stun (SpellCategories.Mechanic 12): the whole cast misses a stun-immune target.

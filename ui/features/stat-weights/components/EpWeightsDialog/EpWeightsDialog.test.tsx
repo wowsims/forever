@@ -11,6 +11,7 @@ import { SimRuns } from '@sim/sim_runs';
 import { createSimStore, patchKeyed, patchSlice, PLAYER_FIELDS, seedKeyed, type SimStore, zeroVersions } from '@sim/state/sim_store';
 import { formatDurationSeconds } from '@sim/utils/format';
 import { stDevToConf90 } from '@sim/utils/math';
+import { toasts } from '@testing/toasts';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PortalContainerContext } from '@ui-kit/hooks/usePortalContainer';
@@ -106,19 +107,9 @@ vi.mock('@i18n/config', () => ({
 	},
 }));
 
-const toasts = vi.hoisted(() => [] as Array<{ variant: string; body: unknown }>);
-vi.mock('@ui-kit/Toast', async importOriginal => ({
-	...(await importOriginal<typeof import('@ui-kit/Toast')>()),
-	toastManager: {
-		add: (options: { variant: string; body: unknown }) => {
-			toasts.push(options);
-			return '';
-		},
-		close: () => {},
-	},
-}));
+vi.mock('@ui-kit/Toast', async importOriginal => (await import('@testing/toasts')).mockToast(importOriginal));
 const trackEvent = vi.hoisted(() => vi.fn());
-vi.mock('../../../../tracking/utils', () => ({ trackEvent }));
+vi.mock('../../../../tracking/utils', () => ({ trackEvent, trackSimOutcome: vi.fn() }));
 
 const STRENGTH = UnitStat.fromStat(Stat.StatStrength);
 const AGILITY = UnitStat.fromStat(Stat.StatAgility);

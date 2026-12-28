@@ -2,17 +2,7 @@ import i18n from '@i18n/config';
 import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-const toasts = vi.hoisted(() => [] as Array<{ variant: string; body: unknown }>);
-vi.mock('@ui-kit/Toast', async importOriginal => ({
-	...(await importOriginal<typeof import('@ui-kit/Toast')>()),
-	toastManager: {
-		add: (options: { variant: string; body: unknown }) => {
-			toasts.push(options);
-			return '';
-		},
-		close: () => {},
-	},
-}));
+vi.mock('@ui-kit/Toast', async importOriginal => (await import('@testing/toasts')).mockToast(importOriginal));
 
 // The exporters reach the addon importer, which asks GitHub for its version when its module loads.
 // Answered offline here, in `vi.hoisted` so it runs before the imports, no request is left open
@@ -22,8 +12,12 @@ vi.hoisted(() => {
 });
 
 import { renderWithHost } from '@testing/react';
+import { toasts } from '@testing/toasts';
 
 import { EXPORT_CATEGORY_OPTIONS } from '../../exporters';
+import { JSON_EXPORTER } from '../../exporters/json';
+import { LINK_EXPORTER } from '../../exporters/link';
+import { SIML_EXPORTER } from '../../exporters/siml';
 import { exporterDialog } from './ExporterDialog';
 
 const DOWNLOAD = i18n.t('export.json.download_button');
@@ -43,6 +37,29 @@ describe('exporterDialog', () => {
 		renderWithHost(<FullExporterDialog open onOpenChange={() => {}} />);
 		expect(screen.getAllByRole('checkbox')).toHaveLength(EXPORT_CATEGORY_OPTIONS.length);
 		expect(screen.getByRole('button', { name: DOWNLOAD })).toBeTruthy();
+	});
+
+	it('offers the Batch category in the JSON and SIML exports alone, unticked, with the other categories ticked', () => {
+		const BATCH = i18n.t('export.categories.batch.label');
+		const LinkDialog = exporterDialog({ ...LINK_EXPORTER, getData });
+		const { unmount } = renderWithHost(<LinkDialog open onOpenChange={() => {}} />);
+		expect(screen.queryByRole('checkbox', { name: BATCH })).toBeNull();
+		unmount();
+
+		for (const definition of [JSON_EXPORTER, SIML_EXPORTER]) {
+			const Dialog = exporterDialog({ ...definition, getData });
+			const { unmount } = renderWithHost(<Dialog open onOpenChange={() => {}} />);
+			expect(screen.getByRole('checkbox', { name: BATCH }).getAttribute('aria-checked')).toBe('false');
+			const ticked = EXPORT_CATEGORY_OPTIONS.map(option => screen.getByRole('checkbox', { name: option.label }).getAttribute('aria-checked'));
+			expect(ticked).toEqual(EXPORT_CATEGORY_OPTIONS.map(() => 'true'));
+			unmount();
+		}
+	});
+
+	it('leaves the Batch category out on a gear planner page, which has no batch tab', () => {
+		const Dialog = exporterDialog({ ...JSON_EXPORTER, getData });
+		renderWithHost(<Dialog open onOpenChange={() => {}} />, { simDisabled: true });
+		expect(screen.queryByRole('checkbox', { name: i18n.t('export.categories.batch.label') })).toBeNull();
 	});
 });
 

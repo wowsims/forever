@@ -176,6 +176,22 @@ func TestCompileRollEndsAndLevelGain(t *testing.T) {
 	compileCase(t, growth, 408120, "Heals $w1 damage every $t1 second.", nil, player{}, "Heals 48 damage every 1 second.")
 }
 
+// Food and drink state health and mana per 5 seconds with no period, which $o totals over the duration and $t names.
+func TestRegenerationAurasCountEveryFiveSeconds(t *testing.T) {
+	provider := fixtureProvider(fixtureRow{
+		spell: dbc.Spell{ID: 2639, Duration: 20000},
+		effects: []dbc.SpellEffect{
+			{EffectIndex: 0, EffectType: dbcenums.E_APPLY_AURA, EffectAura: dbcenums.A_MOD_REGEN, EffectBasePoints: 100},
+			{EffectIndex: 1, EffectType: dbcenums.E_APPLY_AURA, EffectAura: dbcenums.A_MOD_POWER_REGEN, EffectBasePoints: 70},
+		},
+	})
+	totals, rate := "Restores $o1 health and $o2 mana over $d.", "Restores $s2 mana per $t2 sec."
+	compileCase(t, provider, 2639, totals, nil, player{}, "Restores 400 health and 280 mana over 20 sec.")
+	compileCase(t, provider, 2639, rate, nil, player{}, "Restores 70 mana per 5 sec.")
+	renderTooltipTest(t, provider, 2639, totals, "Restores 400 health and 280 mana over 20s.")
+	renderTooltipTest(t, provider, 2639, rate, "Restores 70 mana per 5.0 sec.")
+}
+
 func TestCompilePerComboPointList(t *testing.T) {
 	// Expose Armor rank 5: $b is the armor the effect takes per combo point.
 	provider := fixtureProvider(fixtureRow{
@@ -249,6 +265,26 @@ func TestCompileIncludes(t *testing.T) {
 	}
 	if got := renderJSON(t, segments, player{}); got != "Augment your belt:" {
 		t.Errorf("the text around the failed include renders %q", got)
+	}
+}
+
+// Forceful Rugged Armor Kit's text reads the enchant its spell puts on (8491). $ec2 and $ec1 are its effects' points,
+// $ecim the lowest item level it goes on. Without an enchant on the spell's row, $ec1 fails the text instead of
+// reading 0.
+func TestCompileEnchantValues(t *testing.T) {
+	provider := fixtureProvider(
+		fixtureRow{spell: dbc.Spell{ID: 1254772, EnchantPoints: []int{40, 10, 0}, EnchantItemLevelMin: 35}},
+		fixtureRow{spell: dbc.Spell{ID: 7771}},
+	)
+	text := "Permanently increase the Attack Power value by $ec2 and armor value by $ec1 of an item worn on the chest, legs, hands, " +
+		"or feet. Only usable on items level $ecim and above."
+	want := "Permanently increase the Attack Power value by 10 and armor value by 40 of an item worn on the chest, legs, hands, " +
+		"or feet. Only usable on items level 35 and above."
+	compileCase(t, provider, 1254772, text, nil, player{}, want)
+	renderTooltipTest(t, provider, 1254772, text, want)
+
+	if segments, err := Compile("Permanently enchant a cloak to increase armor by $ec1.", provider, 7771, nil); err == nil {
+		t.Errorf("$ec1 without an enchant on the spell's row compiles to %v with no error", segments)
 	}
 }
 

@@ -12,3 +12,18 @@ func estimateBulkSimIterations(candidateCount int, topResults int) int64 {
 	}
 	return iterations + int64(topResults+1)*(BulkRankingTopResultIterations-BulkRankingResultFloorIterations)
 }
+
+// The iterations a rank_to_baseline run of `candidateCount` candidates is expected to run, every lane together: every
+// candidate and the baseline to the result floor, where a candidate's pair with the baseline mostly settles, and the
+// baseline on to BulkRankingTopResultIterations. The browser has the same formula.
+func estimateRankToBaselineIterations(candidateCount int) int64 {
+	return int64(candidateCount)*BulkRankingResultFloorIterations + BulkRankingTopResultIterations
+}
+
+// The estimate for the ranking's rule.
+func (ranking *bulkRanking) estimatedIterations() int64 {
+	if ranking.toBaseline {
+		return estimateRankToBaselineIterations(int(ranking.candidateCount))
+	}
+	return estimateBulkSimIterations(int(ranking.candidateCount), ranking.topResults)
+}

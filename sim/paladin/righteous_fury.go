@@ -21,12 +21,8 @@ func (paladin *Paladin) registerRighteousFury() {
 	})
 	spelldata.ParseEffects(&paladin.Character, paladin.RighteousFuryAura, rank, spelldata.Effects(1, 5))
 
-	config := spelldata.SpellConfig(&paladin.Unit, rank, spelldata.Flags(core.SpellFlagAPL))
+	config := spelldata.SpellConfig(&paladin.Unit, rank, spelldata.Flags(core.SpellFlagAPL), spelldata.SelfBuff(paladin.RighteousFuryAura))
 	config.ProcMask = core.ProcMaskEmpty
 	config.ClassSpellMask = SpellMaskRighteousFury
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.RelatedSelfBuff.Activate(sim)
-	}
-	config.RelatedSelfBuff = paladin.RighteousFuryAura
 	paladin.RegisterSpell(config)
 }

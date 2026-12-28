@@ -9,18 +9,20 @@ import (
 
 func (mage *Mage) registerFireTalents() {
 	// Tier 1
-	mage.registerImprovedFireBlast()
-	mage.registerIncineration()
-	mage.registerAccelerant()
+	spelldata.ParseStatic(&mage.Character, spellData.ImprovedFireBlast.Rank(mage.Talents.ImprovedFireBlast))
+	spelldata.ParseStatic(&mage.Character, spellData.Incineration.Rank(mage.Talents.Incineration))
+	// "Reduces the casting time of your Fireball, Frostfire Bolt, and Arcane Wrath spells by
+	// 0.1/0.2/0.3/0.4/0.5 sec."
+	spelldata.ParseStatic(&mage.Character, spellData.Accelerant.Rank(mage.Talents.Accelerant))
 
 	// Tier 2
 	mage.registerIgnite()
-	mage.registerFlameThrowing()
+	spelldata.ParseStatic(&mage.Character, spellData.FlameThrowing.Rank(mage.Talents.FlameThrowing))
 	mage.registerImpact()
 
 	// Tier 3
-	mage.registerBurningSoul()
-	mage.registerImprovedFlamestrike()
+	spelldata.ParseStatic(&mage.Character, spellData.BurningSoul.Rank(mage.Talents.BurningSoul))
+	spelldata.ParseStatic(&mage.Character, spellData.ImprovedFlamestrike.Rank(mage.Talents.ImprovedFlamestrike))
 	mage.registerPyroblastTalent()
 
 	// Tier 4
@@ -30,7 +32,7 @@ func (mage *Mage) registerFireTalents() {
 	mage.registerMasterOfElements()
 
 	// Tier 5
-	mage.registerCriticalMass()
+	spelldata.ParseStatic(&mage.Character, spellData.CriticalMass.Rank(mage.Talents.CriticalMass))
 	mage.registerBlastWaveTalent()
 
 	// Tier 6
@@ -38,32 +40,6 @@ func (mage *Mage) registerFireTalents() {
 
 	// Tier 7
 	mage.registerCombustionTalent()
-}
-
-func (mage *Mage) registerImprovedFireBlast() {
-	if mage.Talents.ImprovedFireBlast == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&mage.Character, spellData.ImprovedFireBlast.Rank(mage.Talents.ImprovedFireBlast))
-}
-
-func (mage *Mage) registerIncineration() {
-	if mage.Talents.Incineration == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&mage.Character, spellData.Incineration.Rank(mage.Talents.Incineration))
-}
-
-// "Reduces the casting time of your Fireball, Frostfire Bolt, and Arcane Wrath spells by
-// 0.1/0.2/0.3/0.4/0.5 sec."
-func (mage *Mage) registerAccelerant() {
-	if mage.Talents.Accelerant == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&mage.Character, spellData.Accelerant.Rank(mage.Talents.Accelerant))
 }
 
 // A Fire spell's crit burns the target for a share of its damage (11119). The DoT (412538) stacks to 1,
@@ -106,20 +82,13 @@ func (mage *Mage) registerIgnite() {
 		})
 	trigger.Name = "Ignite - Trigger"
 	trigger.TriggerImmediately = true
-	// "Your critical strikes from Fire damage spells": the school, so Frostfire Bolt counts.
-	trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
-		return spell.SpellSchool.Matches(core.SpellSchoolFire)
+	// "Your critical strikes from Fire damage spells": the school, so Frostfire Bolt counts. A Goblin Sapper Charge
+	// can also crit the mage, who has no Ignite dot.
+	trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+		return spell.SpellSchool.Matches(core.SpellSchoolFire) && mage.IsOpponent(result.Target)
 	}
 
 	mage.MakeProcTriggerAura(trigger)
-}
-
-func (mage *Mage) registerFlameThrowing() {
-	if mage.Talents.FlameThrowing == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&mage.Character, spellData.FlameThrowing.Rank(mage.Talents.FlameThrowing))
 }
 
 // "Gives your Fire spells a 10% chance to stun the target for 2 sec."
@@ -129,22 +98,6 @@ func (mage *Mage) registerImpact() {
 	if mage.Talents.Impact == 0 {
 		return
 	}
-}
-
-func (mage *Mage) registerBurningSoul() {
-	if mage.Talents.BurningSoul == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&mage.Character, spellData.BurningSoul.Rank(mage.Talents.BurningSoul))
-}
-
-func (mage *Mage) registerImprovedFlamestrike() {
-	if mage.Talents.ImprovedFlamestrike == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&mage.Character, spellData.ImprovedFlamestrike.Rank(mage.Talents.ImprovedFlamestrike))
 }
 
 func (mage *Mage) registerPyroblastTalent() {
@@ -251,14 +204,6 @@ func (mage *Mage) registerMasterOfElements() {
 	}
 
 	mage.MakeProcTriggerAura(trigger)
-}
-
-func (mage *Mage) registerCriticalMass() {
-	if mage.Talents.CriticalMass == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&mage.Character, spellData.CriticalMass.Rank(mage.Talents.CriticalMass))
 }
 
 // The most Fire effects Fire Power counts, from its tooltip's "up to a maximum increase of ${$s1*4}%".

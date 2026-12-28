@@ -33,10 +33,7 @@ func newCat(t *testing.T, talents string, consumes *proto.ConsumesSpec) (*core.S
 }
 
 func catPlayer(name, talents string, consumes *proto.ConsumesSpec, worn map[proto.ItemSlot]int32) *proto.Player {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand].Id = 1613
 	for slot, id := range worn {
 		items[slot].Id = id
@@ -594,11 +591,7 @@ func TestSymbolsOfUnendingLifeRefundsAvoidedFinishers(t *testing.T) {
 		if counted := map[string]int32{"missed": m.Misses, "dodged": m.Dodges, "parried": m.Parries, "landed": m.Hits + m.Crits}[outcome]; counted != 1 {
 			t.Fatalf("%s was %s %d times, want once", ability, outcome, counted)
 		}
-		// An empty action at the end of the window keeps the step from running past it.
-		until := sim.CurrentTime + 5*core.SpellBatchWindow
-		sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: until, OnAction: func(*core.Simulation) {}}))
-		for sim.CurrentTime < until && !sim.Step() {
-		}
+		core.StepTo(sim, sim.CurrentTime+5*core.SpellBatchWindow)
 		return cat.CurrentEnergy()
 	}
 
@@ -1086,14 +1079,11 @@ func TestFurorPausesEnergyInBear(t *testing.T) {
 	}
 }
 
-// Steps to at, with a no-op action there so stepping stops however little else is queued.
+// Steps to at, failing the test if the encounter ends first.
 func stepTo(t *testing.T, sim *core.Simulation, at time.Duration) {
 	t.Helper()
-	sim.AddPendingAction(&core.PendingAction{NextActionAt: at, OnAction: func(*core.Simulation) {}})
-	for sim.CurrentTime < at {
-		if sim.Step() {
-			t.Fatalf("simulation ended before %v", at)
-		}
+	if !core.StepTo(sim, at) {
+		t.Fatalf("simulation ended before %v", at)
 	}
 }
 
@@ -1273,11 +1263,8 @@ func TestCatChargeRunIn(t *testing.T) {
 	sim.Reset()
 	cat.DistanceFromTarget = 25
 	cat.MoveTo(5, sim)
-	sim.AddPendingAction(&core.PendingAction{NextActionAt: 100 * time.Millisecond, OnAction: func(*core.Simulation) {}})
-	for sim.CurrentTime < 100*time.Millisecond {
-		if sim.Step() {
-			t.Fatal("simulation ended during the approach")
-		}
+	if !core.StepTo(sim, 100*time.Millisecond) {
+		t.Fatal("simulation ended during the approach")
 	}
 	if !cat.FeralCharge.Cast(sim, cat.CurrentTarget) {
 		t.Fatal("Cat Charge did not cast while running")

@@ -1,6 +1,6 @@
 siml 1
 
-head       spellweavers_turban + arcanum_of_focus
+head       spellweavers_turban + arcanum_of_rapidity
 neck       nacreous_shell_necklace + necklace_spell_power
 shoulder   ironfeather_shoulders
 back       arcanoweave_cloak
@@ -8,7 +8,7 @@ chest      ironfeather_breastplate + mystic_rugged_armor_kit
 wrist      masterwork_bracers of_magic + bracer_greater_spellpower
 hands      skyfury_gauntlets + gloves_natural_power
 waist      banthok_sash
-legs       ironfeather_leggings + arcanum_of_focus
+legs       ironfeather_leggings + arcanum_of_rapidity
 feet       greaves_of_withering_despair + mystic_rugged_armor_kit
 finger1    channelers_ring
 finger2    rune_band_of_wizardry

@@ -32,27 +32,23 @@ func (a *Agent) EnableMelee() {
 // Registers the agent under a spec, so a player of that spec in a test's raid is built as the agent.
 // setup, when given, runs on each new agent: what the borrowed class would have enabled, such as melee
 // swings or parrying. The spec must be one no class package in the same test binary registers.
-func Register(emptyOptions any, spec proto.Spec, specSetter core.SpecSetter, setup func(*Agent)) {
+func Register(emptyOptions any, spec proto.Spec, setup func(*Agent)) {
 	core.RegisterAgentFactory(emptyOptions, spec, func(character *core.Character, _ *proto.Player, _ *proto.Raid) core.Agent {
 		agent := &Agent{Character: *character}
 		if setup != nil {
 			setup(agent)
 		}
 		return agent
-	}, specSetter)
+	})
 }
 
 // Registers the agent as the DPS warrior's spec: a player built from a warrior's proto, gear and
 // consumables, swinging its weapons, with none of the warrior's own code.
 func RegisterAsDpsWarrior() {
-	Register(proto.Player_DpsWarrior{}, proto.Spec_SpecDpsWarrior, func(player *proto.Player, spec any) {
-		player.Spec = spec.(*proto.Player_DpsWarrior)
-	}, (*Agent).EnableMelee)
+	Register(proto.Player_DpsWarrior{}, proto.Spec_SpecDpsWarrior, (*Agent).EnableMelee)
 }
 
 // Registers the agent as the protection warrior's spec, the way RegisterAsDpsWarrior does.
 func RegisterAsProtectionWarrior(setup func(*Agent)) {
-	Register(proto.Player_ProtectionWarrior{}, proto.Spec_SpecProtectionWarrior, func(player *proto.Player, spec any) {
-		player.Spec = spec.(*proto.Player_ProtectionWarrior)
-	}, setup)
+	Register(proto.Player_ProtectionWarrior{}, proto.Spec_SpecProtectionWarrior, setup)
 }

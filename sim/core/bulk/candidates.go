@@ -28,12 +28,9 @@ func BulkCombinationCount(request *proto.BulkCombinationCountRequest) *proto.Bul
 		return &proto.BulkCombinationCountResult{Error: &proto.ErrorOutcome{Message: err.Error()}}
 	}
 
-	rawCombinations := generator.rawCombinationsCount()
-	matchingCombinations := rawCombinations
-
 	return &proto.BulkCombinationCountResult{
-		RawCombinations: int32(rawCombinations),
-		Combinations:    int32(matchingCombinations),
+		RawCombinations: int32(generator.rawCombinationsCount()),
+		Combinations:    int32(generator.combinationsCount()),
 	}
 }
 

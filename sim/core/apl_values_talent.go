@@ -26,6 +26,7 @@ func (rot *APLRotation) newValueTalentIsKnown(config *proto.APLValueTalentIsKnow
 }
 
 type APLValueTalentRank struct {
+	APLIntValue
 	DefaultAPLValueImpl
 	talentID ActionID
 	rank     int32
@@ -46,9 +47,6 @@ func (rot *APLRotation) newValueTalentRank(config *proto.APLValueTalentRank, _ *
 		talentID: talentID,
 		rank:     rank,
 	}
-}
-func (value *APLValueTalentRank) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeInt
 }
 func (value *APLValueTalentRank) GetInt(_ *Simulation) int32 {
 	return value.rank

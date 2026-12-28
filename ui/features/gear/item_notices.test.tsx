@@ -1,6 +1,7 @@
-import { Spec, Stat } from '@generated/proto/common';
-import { type ProcRate, ProcRateKind, ProcRateStatus, type SetBonusProcRate } from '@generated/proto/ui';
+import { AreaType, MobType, Spec, Stat } from '@generated/proto/common';
+import { ProcRate, ProcRateKind, ProcRateStatus, type SetBonusProcRate } from '@generated/proto/ui';
 import type { Database } from '@sim/proto/database';
+import { Stats } from '@sim/proto/stats';
 import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -18,13 +19,14 @@ import {
 
 vi.mock('@i18n/localization', () => ({
 	translateAreaType: (value: number) => `area-${value}`,
+	translateGivenStat: (value: number) => `stat-${value}`,
 	translateStat: (value: number) => `stat-${value}`,
 }));
 
 // The real translator returns the key when no bundle is loaded, which would hide the rate. This one
-// appends the interpolation values it was given.
+// appends the rate and the factor it was given.
 vi.mock('@i18n/config', () => ({
-	default: { t: (key: string, options?: { rate?: string }) => (options?.rate ? `${key} ${options.rate}` : key) },
+	default: { t: (key: string, options?: { rate?: string; factor?: string }) => (options?.rate ? `${key} ${options.rate}${options.factor ?? ''}` : key) },
 }));
 
 vi.mock('@sim/constants/missing_effects_auto_gen', () => ({
@@ -47,7 +49,7 @@ vi.mock('@sim/constants/missing_effects_auto_gen', () => ({
 const { ProcRateKindPpm: PPM, ProcRateKindChance: CHANCE } = ProcRateKind;
 const { ProcRateStatusMeasured: MEASURED, ProcRateStatusGameFiles: GAME_FILES, ProcRateStatusObserved: OBSERVED } = ProcRateStatus;
 const { ProcRateStatusTbcCarryover: TBC, ProcRateStatusVanillaCarryover: VANILLA } = ProcRateStatus;
-const rate = (kind: ProcRateKind, value: number, status: ProcRateStatus): ProcRate => ({ kind, rate: value, status });
+const rate = (kind: ProcRateKind, value: number, status: ProcRateStatus): ProcRate => ProcRate.create({ kind, rate: value, status });
 
 const ITEM_RATES = new Map<number, ProcRate>([
 	[1, rate(PPM, 1, VANILLA)],
@@ -60,6 +62,8 @@ const ITEM_RATES = new Map<number, ProcRate>([
 	[12, rate(CHANCE, 4, OBSERVED)],
 	[13, rate(PPM, 0, OBSERVED)],
 	[14, rate(CHANCE, 0, OBSERVED)],
+	[15, ProcRate.create({ ...rate(PPM, 0.5, MEASURED), factor: 2, factorMobTypes: [MobType.MobTypeUndead] })],
+	[16, ProcRate.create({ ...rate(CHANCE, 3, OBSERVED), factor: 2, factorAreas: [AreaType.AreaTypeStrongholdsCities] })],
 ]);
 // Two enchants share effect id 8, and an enchant with no rate shares effect id 2.
 const ENCHANTS = [
@@ -115,6 +119,7 @@ describe('the item notice table', () => {
 		['an observed chance', 12, 'gear_tab.item_notices.unvalidated_rate.chance_observed_rate 4'],
 		['an observed rate per minute with no single value', 13, 'gear_tab.item_notices.unvalidated_rate.ppm_observed'],
 		['an observed chance with no single value', 14, 'gear_tab.item_notices.unvalidated_rate.chance_observed'],
+		['an observed chance and the chance in its areas', 16, 'gear_tab.item_notices.unvalidated_rate.chance_observed_rate 3, proc_rate.chance_in 6'],
 	])('warns that %s needs validating on an item with no other notice', (_, id, warning) => {
 		expect(paragraphs(ITEM_NOTICES.get(id)?.[Spec.SpecUnknown])).toEqual([warning]);
 	});
@@ -136,6 +141,10 @@ describe('the proc rate notices', () => {
 	it('states a ppm at two decimals and a chance as a percent', () => {
 		expect(paragraphs(ITEM_RATE_NOTICES.get(7))).toEqual(['gear_tab.item_notices.proc_rate 1.50']);
 		expect(paragraphs(ENCHANT_RATE_NOTICES.get(8))).toEqual(['gear_tab.item_notices.proc_chance 5']);
+	});
+
+	it("states the rate against the factor's targets in the same format", () => {
+		expect(paragraphs(ITEM_RATE_NOTICES.get(15))).toEqual(['gear_tab.item_notices.proc_rate 0.50, proc_rate.ppm_against 1.00']);
 	});
 
 	it('states no rate line for an unvalidated rate', () => {
@@ -269,7 +278,7 @@ describe('registerAreaStatsNotices', () => {
 	const PLAIN = 90011;
 	const db = {
 		getAllItems: () => [
-			{ id: RUNE, scalingOptions: { 0: { stats: { 17: 15 }, areaStats: [{ areaType: 1, stats: { 17: 29, 18: 29 } }] } } },
+			{ id: RUNE, scalingOptions: { 0: { stats: { 17: 15 }, areaStats: [{ areaType: 1, unitStats: Stats.fromMap({ 17: 29, 18: 29 }).toProto() }] } } },
 			{ id: PLAIN, scalingOptions: { 0: { stats: { 17: 15 }, areaStats: [] } } },
 		],
 	} as unknown as Database;
@@ -293,7 +302,9 @@ describe('registerAreaStatsNotices', () => {
 	it('writes a rating that has a percent as that percent, and any other stat as its number', () => {
 		const item = {
 			id: RUNE,
-			scalingOptions: { 0: { stats: {}, areaStats: [{ areaType: 1, stats: { [Stat.StatHitRating]: 4, [Stat.StatAgility]: 4 } }] } },
+			scalingOptions: {
+				0: { stats: {}, areaStats: [{ areaType: 1, unitStats: Stats.fromMap({ [Stat.StatHitRating]: 4, [Stat.StatAgility]: 4 }).toProto() }] },
+			},
 		};
 		registerAreaStatsNotices({ getAllItems: () => [item] } as unknown as Database);
 

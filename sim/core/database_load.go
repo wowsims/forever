@@ -16,10 +16,10 @@ func init() {
 	simDB := &proto.SimDatabase{
 		Items:                    make([]*proto.SimItem, len(db.Items)),
 		Enchants:                 make([]*proto.SimEnchant, len(db.Enchants)),
-		ItemEffectRandPropPoints: make([]*proto.ItemEffectRandPropPoints, len(db.ItemEffectRandPropPoints)),
-		RandomSuffixes:           make([]*proto.ItemRandomSuffix, len(db.RandomSuffixes)),
-		Consumables:              make([]*proto.Consumable, len(db.Consumables)),
-		SpellEffects:             make([]*proto.SpellEffect, len(db.SpellEffects)),
+		ItemEffectRandPropPoints: db.ItemEffectRandPropPoints,
+		RandomSuffixes:           db.RandomSuffixes,
+		Consumables:              db.Consumables,
+		SpellEffects:             db.SpellEffects,
 	}
 
 	for i, item := range db.Items {
@@ -37,6 +37,7 @@ func init() {
 			SpellSchool:      item.SpellSchool,
 			Unique:           item.Unique,
 			LimitCategory:    item.LimitCategory,
+			LimitQuantity:    item.LimitQuantity,
 			SetName:          item.SetName,
 			SetId:            item.SetId,
 			ClassAllowlist:   item.ClassAllowlist,
@@ -45,20 +46,10 @@ func init() {
 		}
 	}
 
-	for i, suffix := range db.RandomSuffixes {
-		simDB.RandomSuffixes[i] = &proto.ItemRandomSuffix{
-			Id:          suffix.Id,
-			Name:        suffix.Name,
-			Stats:       suffix.Stats,
-			PseudoStats: suffix.PseudoStats,
-		}
-	}
-
 	for i, enchant := range db.Enchants {
 		simDB.Enchants[i] = &proto.SimEnchant{
 			EffectId:       enchant.EffectId,
-			Stats:          enchant.Stats,
-			PseudoStats:    enchant.PseudoStats,
+			UnitStats:      enchant.UnitStats,
 			WeaponDamage:   enchant.WeaponDamage,
 			EnchantEffects: enchant.EnchantEffects,
 			Name:           enchant.Name,
@@ -67,21 +58,6 @@ func init() {
 			ExtraTypes:     enchant.ExtraTypes,
 			ProcKind:       enchant.ProcKind,
 		}
-	}
-
-	for i, itemEffectRpp := range db.ItemEffectRandPropPoints {
-		simDB.ItemEffectRandPropPoints[i] = &proto.ItemEffectRandPropPoints{
-			Ilvl:           itemEffectRpp.Ilvl,
-			RandPropPoints: itemEffectRpp.RandPropPoints,
-		}
-	}
-
-	for i, consumable := range db.Consumables {
-		simDB.Consumables[i] = consumable
-	}
-
-	for i, effect := range db.SpellEffects {
-		simDB.SpellEffects[i] = effect
 	}
 
 	addToDatabase(simDB)

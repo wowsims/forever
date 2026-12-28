@@ -17,7 +17,7 @@ func (druid *Druid) registerBashSpell() {
 		if result.Landed() {
 			stuns.Get(target).Activate(sim)
 		}
-		druid.refundOnMiss(sim, spell, result)
+		spell.RefundOnMiss(sim, result)
 	}
 	config.RelatedAuraArrays = stuns.ToMap()
 	druid.Bash = druid.RegisterSpell(config)

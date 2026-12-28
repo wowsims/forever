@@ -9,7 +9,7 @@ import { BulkProgressDialog } from './BulkProgressDialog';
 
 type Listener = (progress: unknown) => void;
 
-const run = vi.hoisted(() => ({ progress: null as unknown, listeners: new Set<Listener>() }));
+const run = vi.hoisted(() => ({ progress: null as unknown, listeners: new Set<Listener>(), slice: { mode: 'gear' } }));
 
 vi.mock('../../model/run/run', () => ({
 	bulkProgress: () => run.progress,
@@ -21,6 +21,9 @@ vi.mock('../../model/run/run', () => ({
 	},
 	cancelBulkBatch: vi.fn(),
 }));
+
+// The stub host has no store. The dialog reads the run's mode off the bulk slice.
+vi.mock('@sim/settings/bulk_settings', () => ({ bulkState: () => run.slice }));
 
 const CURRENT = {
 	encounter: 'Current encounter',
@@ -48,7 +51,7 @@ const progressAt = (rows: object[], running: number, progress = 0, seconds: numb
 const mount = (rows: object[]) => {
 	run.progress = progressAt(rows, 0);
 	render(
-		<SimHostProvider host={{ player: {} } as never}>
+		<SimHostProvider host={{ player: {}, sim: { getShowPowerTools: () => true } } as never}>
 			<BulkProgressDialog />
 		</SimHostProvider>,
 	);
@@ -73,7 +76,37 @@ const stepLines = () => bodyRows().map(row => within(row).getByRole('progressbar
 const timeRemaining = () => screen.queryByTestId('progress-tracker-time-remaining');
 
 describe('BulkProgressDialog', () => {
-	beforeEach(() => run.listeners.clear());
+	beforeEach(() => {
+		run.listeners.clear();
+		run.slice = { mode: 'gear' };
+	});
+
+	it.each(['gear', 'drops', 'builds'])('is titled by what a %s run looks for', mode => {
+		run.slice = { mode };
+		mount([CURRENT]);
+
+		expect(screen.getByRole('dialog', { name: i18n.t(`bulk_tab.progress.titles.${mode}`) })).toBeTruthy();
+		expect(screen.queryByTestId('drops-progress-steps')).toBeNull();
+	});
+
+	it('lists the two requests of a Drops run with Combined gain on, marks the second as its step runs, and keeps the bar’s own time left and iterations', () => {
+		run.slice = { mode: 'drops' };
+		const rows = [CURRENT, CURRENT];
+		mount(rows);
+		const states = () => screen.getAllByTestId('drops-progress-step').map(step => step.getAttribute('data-state'));
+
+		const [compare, combined] = screen.getAllByTestId('drops-progress-step');
+		expect(compare.textContent).toContain(i18n.t('bulk_tab.progress.drops_steps.compare'));
+		expect(combined.textContent).toContain(i18n.t('bulk_tab.progress.drops_steps.combined'));
+		expect(states()).toEqual(['running', 'pending']);
+
+		tick({ ...progressAt(rows, 1), stage: 'sim', current: 3, total: 8, secondsRemaining: 30, iterations: { completed: 400, total: 1000 } });
+
+		expect(states()).toEqual(['done', 'running']);
+		expect(screen.queryByRole('table')).toBeNull();
+		expect(timeRemaining()?.textContent).toBe(i18n.t('sidebar.results.progress.time_remaining', { time: formatDurationSeconds(30) }));
+		expect(screen.getByTestId('results-sim')).toBeTruthy();
+	});
 
 	it('lists a Builds batch as a table of encounter with its length and targets, settings, talents and rotation, and marks the running step', () => {
 		const rows = [CURRENT, FURY, LONG_FIGHT];

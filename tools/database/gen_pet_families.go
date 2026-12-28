@@ -37,26 +37,6 @@ const hunterPetScaling = "Hunter Pet Scaling"
 const tamedPetPassive = "Tamed Pet Passive (DND)"
 
 func discoverPetFamilies(db *sql.DB, ladders []rankLadder, triggered map[string][]triggeredRow) ([]petFamily, []string, error) {
-	rows, err := db.Query(`
-		SELECT sl.DisplayName_lang, sla.Spell, n.Name_lang, s.NameSubtext_lang,
-		       (COALESCE(json_extract(sm.Attributes, '$[0]'), 0) & ?) != 0,
-		       EXISTS (SELECT 1 FROM SpellEffect se WHERE se.SpellID = sla.Spell AND se.EffectAura = ?)
-		FROM SkillLine sl
-		JOIN SkillLineAbility sla ON sla.SkillLine = sl.ID
-		JOIN SpellName n ON n.ID = sla.Spell
-		JOIN Spell s ON s.ID = sla.Spell
-		LEFT JOIN SpellMisc sm ON sm.SpellID = sla.Spell AND sm.DifficultyID = 0
-		WHERE sl.CategoryID = 7 AND sl.DisplayName_lang LIKE 'Pet - %'
-		AND EXISTS (
-			SELECT 1 FROM SkillLineAbility h JOIN SpellName hn ON hn.ID = h.Spell
-			WHERE h.SkillLine = sl.ID AND hn.Name_lang = ?)
-		ORDER BY sl.DisplayName_lang, n.Name_lang, sla.Spell`,
-		dbcenums.ATTR_PASSIVE, dbcenums.A_MOD_BASE_RESISTANCE_PCT, hunterPetScaling)
-	if err != nil {
-		return nil, nil, err
-	}
-	defer rows.Close()
-
 	triggeredIDs := map[string]map[int32]bool{}
 	for _, l := range ladders {
 		if trig := triggered[l.Field]; trig != nil {
@@ -76,12 +56,25 @@ func discoverPetFamilies(db *sql.DB, ladders []rankLadder, triggered map[string]
 	abilities := map[string][]abilityRow{}
 	var order []string
 	var skipped []string
-	for rows.Next() {
+	if err := eachRow(db, `
+		SELECT sl.DisplayName_lang, sla.Spell, n.Name_lang, s.NameSubtext_lang,
+		       (COALESCE(json_extract(sm.Attributes, '$[0]'), 0) & ?) != 0,
+		       EXISTS (SELECT 1 FROM SpellEffect se WHERE se.SpellID = sla.Spell AND se.EffectAura = ?)
+		FROM SkillLine sl
+		JOIN SkillLineAbility sla ON sla.SkillLine = sl.ID
+		JOIN SpellName n ON n.ID = sla.Spell
+		JOIN Spell s ON s.ID = sla.Spell
+		LEFT JOIN SpellMisc sm ON sm.SpellID = sla.Spell AND sm.DifficultyID = 0
+		WHERE sl.CategoryID = 7 AND sl.DisplayName_lang LIKE 'Pet - %'
+		AND EXISTS (
+			SELECT 1 FROM SkillLineAbility h JOIN SpellName hn ON hn.ID = h.Spell
+			WHERE h.SkillLine = sl.ID AND hn.Name_lang = ?)
+		ORDER BY sl.DisplayName_lang, n.Name_lang, sla.Spell`, func(rows *sql.Rows) error {
 		var line, name, subtext string
 		var id int32
 		var passive, familyPassive bool
 		if err := rows.Scan(&line, &id, &name, &subtext, &passive, &familyPassive); err != nil {
-			return nil, nil, err
+			return err
 		}
 		family := strings.TrimPrefix(line, "Pet - ")
 		f := byFamily[family]
@@ -94,7 +87,7 @@ func discoverPetFamilies(db *sql.DB, ladders []rankLadder, triggered map[string]
 		switch {
 		case name == tamedPetPassive:
 			if !familyPassive {
-				continue
+				return nil
 			}
 			if f.Passive != 0 && f.Passive != id {
 				skipped = append(skipped, fmt.Sprintf("%s: two family passives, %d and %d", family, f.Passive, id))
@@ -105,8 +98,8 @@ func discoverPetFamilies(db *sql.DB, ladders []rankLadder, triggered map[string]
 		case subtext == "" || rankSubtext.MatchString(subtext):
 			abilities[family] = append(abilities[family], abilityRow{name, id})
 		}
-	}
-	if err := rows.Err(); err != nil {
+		return nil
+	}, dbcenums.ATTR_PASSIVE, dbcenums.A_MOD_BASE_RESISTANCE_PCT, hunterPetScaling); err != nil {
 		return nil, nil, err
 	}
 

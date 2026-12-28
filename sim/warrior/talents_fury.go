@@ -1,6 +1,8 @@
 package warrior
 
 import (
+	"time"
+
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
@@ -9,15 +11,16 @@ import (
 
 func (warrior *Warrior) registerFuryTalents() {
 	// Tier 1
-	warrior.registerBoomingVoice()
-	warrior.registerCruelty()
+	// The shout radius has no sim kind, so only the rage cost comes off the talent.
+	spelldata.ParseStatic(&warrior.Character, spellData.BoomingVoice.Rank(warrior.Talents.BoomingVoice))
+	spelldata.ParseStatic(&warrior.Character, spellData.Cruelty.Rank(warrior.Talents.Cruelty))
 
 	// Tier 2
 	// Lingering Rage (1323964) delays the rage decay after leaving combat, which the sim does not model.
 	warrior.registerUnbridledWrath()
 
 	// Tier 3
-	warrior.registerFuriousPrecision()
+	spelldata.ParseStatic(&warrior.Character, spellData.FuriousPrecision.Rank(warrior.Talents.FuriousPrecision))
 	warrior.registerPiercingHowl()
 	warrior.registerBloodCraze()
 	warrior.registerEnrage()
@@ -25,37 +28,21 @@ func (warrior *Warrior) registerFuryTalents() {
 	// Tier 4
 	warrior.registerDualWieldSpecialization()
 	warrior.registerRecklessSwings()
-	warrior.registerImprovedExecute()
+	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedExecute.Rank(warrior.Talents.ImprovedExecute))
 
 	// Tier 5
 	// Improved Berserker Rage: berserker_rage.go
 	warrior.registerDeathWish()
 	warrior.registerGoreDrinker()
-	warrior.registerImprovedIntercept()
+	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedIntercept.Rank(warrior.Talents.ImprovedIntercept))
 
 	// Tier 6
-	warrior.registerImprovedWhirlwind()
+	// The cooldown comes off the talent. The damage to the closest enemy is the dummy whirlwind.go reads.
+	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedWhirlwind.Rank(warrior.Talents.ImprovedWhirlwind))
 	warrior.registerFlurry()
 
 	// Tier 7
 	warrior.registerBloodthirst()
-}
-
-func (warrior *Warrior) registerBoomingVoice() {
-	if warrior.Talents.BoomingVoice == 0 {
-		return
-	}
-
-	// The shout radius has no sim kind, so only the rage cost comes off the talent.
-	spelldata.ParseStatic(&warrior.Character, spellData.BoomingVoice.Rank(warrior.Talents.BoomingVoice))
-}
-
-func (warrior *Warrior) registerCruelty() {
-	if warrior.Talents.Cruelty == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character, spellData.Cruelty.Rank(warrior.Talents.Cruelty))
 }
 
 var unbridledWrathRank = spellData.UnbridledWrathTriggered.Highest()
@@ -84,14 +71,6 @@ func (warrior *Warrior) registerUnbridledWrath() {
 	warrior.MakeProcTriggerAura(trigger)
 }
 
-func (warrior *Warrior) registerFuriousPrecision() {
-	if warrior.Talents.FuriousPrecision == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character, spellData.FuriousPrecision.Rank(warrior.Talents.FuriousPrecision))
-}
-
 func (warrior *Warrior) registerDualWieldSpecialization() {
 	if warrior.Talents.DualWieldSpecialization == 0 {
 		return
@@ -105,15 +84,9 @@ func (warrior *Warrior) registerDualWieldSpecialization() {
 	warrior.SetOffHandRageMultiplier(core.MultiplierFromPercent(rank.EffectN(2).BaseValue()))
 }
 
-func (warrior *Warrior) registerImprovedExecute() {
-	if warrior.Talents.ImprovedExecute == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedExecute.Rank(warrior.Talents.ImprovedExecute))
-}
-
 var enrageBuff = spellData.EnrageTriggered.Highest()
+
+const enrageStrongerHoldsUntil = 3 * time.Second // TODO: The hotfix notes' number. Not in game files. A log brackets it (EV-0304).
 
 func (warrior *Warrior) registerEnrage() {
 	if warrior.Talents.Enrage == 0 {
@@ -122,11 +95,7 @@ func (warrior *Warrior) registerEnrage() {
 
 	row := spellData.Enrage.Rank(warrior.Talents.Enrage)
 
-	// A critical strike taken always Enrages, for the physical damage the tooltip reads as $m3%. The talent
-	// tree states no rank value for the third effect, so it holds 0 at every rank.
-	// TODO: The 0% may be a talent tree bug the game fixes later. Validate against combat logs whether a normal
-	// Enrage that refreshes a crit Enrage also takes back the talent's percent. The log shows one aura and no
-	// amount, so the game may keep the 0% (EV-0304).
+	// The crit Enrage's physical damage, the tooltip's $m3%.
 	critEnrage := spellData.Enrage.EffectAt(3).MultiplierAt(warrior.Talents.Enrage)
 
 	// The buff spell states a flat 10. The percentage per rank is the talent's own ladder, which is what
@@ -146,10 +115,13 @@ func (warrior *Warrior) registerEnrage() {
 
 	warrior.EnrageAura.NewExclusiveEffect("Enrage", true, core.ExclusiveEffect{Priority: ladder.ValueAt(warrior.Talents.Enrage)})
 
-	// One Enrage is up at a time, and the last proc sets its percent, whichever Enrage was up (EV-0304). Gore
-	// Drinker refreshes with each.
+	// A normal hit's proc does nothing while a crit Enrage has 3 s or more left (EV-0304).
+	// TODO: No log shows the percent a normal Enrage gives once it replaces a crit Enrage. The log shows one aura and no amount.
 	apply := func(sim *core.Simulation, crit bool) {
 		multiplier := core.Ternary(crit, critEnrage, enrage)
+		if multiplier < active && warrior.EnrageAura.RemainingDuration(sim) >= enrageStrongerHoldsUntil {
+			return
+		}
 		if active != multiplier {
 			warrior.EnrageAura.Deactivate(sim)
 		}
@@ -322,9 +294,7 @@ func (warrior *Warrior) registerBloodthirst() {
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		baseDamage := spell.MeleeAttackPower(target)*apShare + bloodthirstRank.DamageEffect().Roll(sim)
 		result := spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeSpecialHitAndCrit)
-		if !result.Landed() {
-			spell.IssueRefund(sim)
-		}
+		spell.RefundOnMiss(sim, result)
 	}
 
 	warrior.RegisterSpell(config)
@@ -434,15 +404,6 @@ func (warrior *Warrior) registerRecklessSwings() {
 	warrior.RegisterSpell(config)
 }
 
-func (warrior *Warrior) registerImprovedWhirlwind() {
-	if warrior.Talents.ImprovedWhirlwind == 0 {
-		return
-	}
-
-	// The cooldown comes off the talent. The damage to the closest enemy is the dummy whirlwind.go reads.
-	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedWhirlwind.Rank(warrior.Talents.ImprovedWhirlwind))
-}
-
 var deathWishRank = spellData.DeathWish.Highest()
 
 func (warrior *Warrior) registerDeathWish() {
@@ -450,21 +411,14 @@ func (warrior *Warrior) registerDeathWish() {
 		return
 	}
 
-	deathWishAura := warrior.RegisterAura(spelldata.AuraConfig(deathWishRank))
-	spelldata.ParseEffects(&warrior.Character, deathWishAura, deathWishRank)
+	deathWishAura := spelldata.RegisterBuff(&warrior.Character, deathWishRank)
 
 	// Grants immunity to Fear effects, which the spell states as A_MECHANIC_IMMUNITY and the parse
 	// skips.
 	deathWishAura.AttachFearImmunity()
 
 	config := spelldata.SpellConfig(&warrior.Unit, deathWishRank,
-		spelldata.Flags(core.SpellFlagCastWhileIncapacitated))
-
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		deathWishAura.Activate(sim)
-	}
-
-	config.RelatedSelfBuff = deathWishAura
+		spelldata.Flags(core.SpellFlagCastWhileIncapacitated), spelldata.SelfBuff(deathWishAura))
 
 	deathWishSpell := warrior.RegisterSpell(config)
 
@@ -472,12 +426,4 @@ func (warrior *Warrior) registerDeathWish() {
 		Spell: deathWishSpell,
 		Type:  core.CooldownTypeDPS,
 	})
-}
-
-func (warrior *Warrior) registerImprovedIntercept() {
-	if warrior.Talents.ImprovedIntercept == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedIntercept.Rank(warrior.Talents.ImprovedIntercept))
 }

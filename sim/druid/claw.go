@@ -13,7 +13,7 @@ func (druid *Druid) registerClawSpell() {
 		if result.Landed() {
 			druid.awardComboPoints(sim, target, spell, rank)
 		}
-		druid.refundOnMiss(sim, spell, result)
+		spell.RefundOnMiss(sim, result)
 	}
 	druid.Claw = druid.RegisterSpell(config)
 }
