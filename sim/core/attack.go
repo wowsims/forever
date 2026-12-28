@@ -1113,15 +1113,18 @@ func (wa *WeaponAttack) rescaleSwing(sim *Simulation, f float64) {
 	sim.rescheduleWeaponAttack(wa.swingAt)
 }
 
+func (wa *WeaponAttack) moveSwing(sim *Simulation, at time.Duration) {
+	wa.swingAt = at
+	sim.rescheduleWeaponAttack(at)
+}
+
 // Desyncs the offhand swing
 func (aa *AutoAttacks) DesyncOffHand(sim *Simulation, readyAt time.Duration) {
 	if !aa.AutoSwingMelee { // if not auto swinging, don't auto restart.
 		return
 	}
 	if aa.IsDualWielding {
-		aa.oh.swingAt = readyAt + aa.oh.curSwingDuration
-		aa.oh.swingAt += aa.oh.curSwingDuration / 2
-		sim.rescheduleWeaponAttack(aa.oh.swingAt)
+		aa.oh.moveSwing(sim, readyAt+aa.oh.curSwingDuration+aa.oh.curSwingDuration/2)
 	}
 }
 
@@ -1132,14 +1135,12 @@ func (aa *AutoAttacks) StopMeleeUntil(sim *Simulation, readyAt time.Duration) {
 		return
 	}
 
-	aa.mh.swingAt = readyAt + aa.mh.curSwingDuration
 	aa.mh.heldByCast = false
-	sim.rescheduleWeaponAttack(aa.mh.swingAt)
+	aa.mh.moveSwing(sim, readyAt+aa.mh.curSwingDuration)
 
 	if aa.IsDualWielding {
-		aa.oh.swingAt = readyAt + aa.oh.curSwingDuration
 		aa.oh.heldByCast = false
-		sim.rescheduleWeaponAttack(aa.oh.swingAt)
+		aa.oh.moveSwing(sim, readyAt+aa.oh.curSwingDuration)
 	}
 
 	// A weaver out of melee range wakes when the reset swing comes ready.
@@ -1164,8 +1165,7 @@ func (aa *AutoAttacks) restartMeleeSwings(sim *Simulation) {
 		aa.mh.swingAt = max(aa.mh.swingAt, 0)
 	}
 	if aa.IsDualWielding {
-		aa.oh.swingAt = ohSwingAt
-		sim.rescheduleWeaponAttack(aa.oh.swingAt)
+		aa.oh.moveSwing(sim, ohSwingAt)
 	}
 }
 
@@ -1175,8 +1175,7 @@ func (aa *AutoAttacks) releaseMeleeHeldByCast(sim *Simulation) {
 	for _, wa := range []*WeaponAttack{&aa.mh, &aa.oh} {
 		if wa.heldByCast {
 			wa.heldByCast = false
-			wa.swingAt = sim.CurrentTime
-			sim.rescheduleWeaponAttack(wa.swingAt)
+			wa.moveSwing(sim, sim.CurrentTime)
 		}
 	}
 }
@@ -1197,12 +1196,10 @@ func (aa *AutoAttacks) DelayMeleeBy(sim *Simulation, delay time.Duration) {
 		return
 	}
 
-	aa.mh.swingAt += delay
-	sim.rescheduleWeaponAttack(aa.mh.swingAt)
+	aa.mh.moveSwing(sim, aa.mh.swingAt+delay)
 
 	if aa.IsDualWielding {
-		aa.oh.swingAt += delay
-		sim.rescheduleWeaponAttack(aa.oh.swingAt)
+		aa.oh.moveSwing(sim, aa.oh.swingAt+delay)
 	}
 }
 
@@ -1216,12 +1213,10 @@ func (aa *AutoAttacks) PauseMeleeBy(sim *Simulation, pauseTime time.Duration) {
 
 	timeToResume := sim.CurrentTime + pauseTime
 	if aa.mh.swingAt < timeToResume {
-		aa.mh.swingAt = timeToResume
-		sim.rescheduleWeaponAttack(aa.mh.swingAt)
+		aa.mh.moveSwing(sim, timeToResume)
 	}
 	if aa.IsDualWielding && aa.oh.swingAt < timeToResume {
-		aa.oh.swingAt = timeToResume
-		sim.rescheduleWeaponAttack(aa.oh.swingAt)
+		aa.oh.moveSwing(sim, timeToResume)
 	}
 }
 
@@ -1261,14 +1256,12 @@ func (aa *AutoAttacks) ResumeMeleeAt(sim *Simulation, mhAt time.Duration, ohAt t
 	}
 
 	if resumeAt := max(sim.CurrentTime, mhAt); resumeAt < aa.mh.swingAt {
-		aa.mh.swingAt = resumeAt
-		sim.rescheduleWeaponAttack(aa.mh.swingAt)
+		aa.mh.moveSwing(sim, resumeAt)
 	}
 
 	if aa.IsDualWielding {
 		if resumeAt := max(sim.CurrentTime, ohAt); resumeAt < aa.oh.swingAt {
-			aa.oh.swingAt = resumeAt
-			sim.rescheduleWeaponAttack(aa.oh.swingAt)
+			aa.oh.moveSwing(sim, resumeAt)
 		}
 	}
 }
