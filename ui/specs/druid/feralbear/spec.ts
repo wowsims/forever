@@ -81,12 +81,14 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 
 		encounter: Presets.DefaultEncounter,
 		epWeights: Presets.DefaultEp,
-		statCaps: (() => {
-			const hitCap = new Stats().withPseudoStat(PseudoStat.PseudoStatMeleeHitPercent, 8);
-			const expCap = new Stats().withPseudoStat(PseudoStat.PseudoStatExpertisePercent, 6.5);
-			const critImmunityCap = new Stats().withPseudoStat(PseudoStat.PseudoStatReducedCritTakenPercent, 5.6);
-			return hitCap.add(expCap).add(critImmunityCap);
-		})(),
+		statCaps: Stats.fromMap(
+			{},
+			{
+				[PseudoStat.PseudoStatMeleeHitPercent]: 8,
+				[PseudoStat.PseudoStatExpertisePercent]: 6.5,
+				[PseudoStat.PseudoStatReducedCritTakenPercent]: 5.6,
+			},
+		),
 		other: Presets.OtherDefaults,
 		consumables: Presets.DefaultConsumables,
 		rotationType: APLRotationType.TypeAPL,
@@ -123,13 +125,7 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 			OtherInputs.InputDelay,
 			OtherInputs.DistanceFromTarget,
 			OtherInputs.TankAssignment,
-			OtherInputs.InspirationUptime,
-			OtherInputs.IncomingHps,
-			OtherInputs.HealingCadence,
-			OtherInputs.HealingCadenceVariation,
-			OtherInputs.AbsorbFrac,
-			OtherInputs.BurstWindow,
-			OtherInputs.HpPercentForDefensives,
+			...OtherInputs.TankHealingInputs,
 			OtherInputs.InFrontOfTarget,
 		],
 	},

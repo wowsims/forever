@@ -71,9 +71,7 @@ export default defineSpec<Spec.SpecFeralCatDruid>({
 		encounter: Presets.DefaultEncounter,
 		// Default EP weights for sorting gear in the gear picker.
 		epWeights: Presets.DefaultEp,
-		statCaps: (() => {
-			return new Stats().withPseudoStat(PseudoStat.PseudoStatMeleeHitPercent, 8).withPseudoStat(PseudoStat.PseudoStatExpertisePercent, 6.5);
-		})(),
+		statCaps: Stats.fromMap({}, { [PseudoStat.PseudoStatMeleeHitPercent]: 8, [PseudoStat.PseudoStatExpertisePercent]: 6.5 }),
 		other: Presets.OtherDefaults,
 		// Default consumes settings.
 		consumables: Presets.DefaultConsumables,
