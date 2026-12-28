@@ -23,7 +23,7 @@ import { CacheHandler } from '../cache/cache_handler';
 import { PlayerClasses } from '../player/classes';
 import { PlayerSpec } from '../player/player_spec';
 import { PlayerSpecs } from '../player/specs';
-import { bucket } from '../utils/collections';
+import { bucket, pushTo } from '../utils/collections';
 import { percentOf, sum } from '../utils/math';
 import { ActionId, defaultTargetIcon } from './action_id';
 import {
@@ -71,19 +71,10 @@ class UnitLogIndex {
 					byName = new Map();
 					this.pets.set(source.index, byName);
 				}
-				UnitLogIndex.push(byName, source.name, log);
+				pushTo(byName, source.name, log);
 			} else {
-				UnitLogIndex.push(source.isTarget ? this.targets : this.players, source.index, log);
+				pushTo(source.isTarget ? this.targets : this.players, source.index, log);
 			}
-		}
-	}
-
-	private static push<K>(bucket: Map<K, Array<CombatLog>>, key: K, log: CombatLog) {
-		const existing = bucket.get(key);
-		if (existing) {
-			existing.push(log);
-		} else {
-			bucket.set(key, [log]);
 		}
 	}
 
