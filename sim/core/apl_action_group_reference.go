@@ -334,6 +334,7 @@ func (action *APLActionGroupReference) replacePlaceholders(value APLValue, varia
 }
 
 type APLValueActionGroupUsed struct {
+	APLBoolValue
 	DefaultAPLValueImpl
 	name   string
 	isUsed bool
@@ -346,9 +347,6 @@ func (rot *APLRotation) newValueActionGroupUsed(config *proto.APLValueActionGrou
 		name:   config.Name,
 		isUsed: isUsed,
 	}
-}
-func (value *APLValueActionGroupUsed) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
 }
 func (value *APLValueActionGroupUsed) GetBool(sim *Simulation) bool {
 	return value.isUsed

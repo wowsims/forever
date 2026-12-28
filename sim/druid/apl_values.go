@@ -19,6 +19,7 @@ func (druid *Druid) NewAPLValue(rot *core.APLRotation, config *proto.APLValue) c
 }
 
 type APLValueDruidBleedIsActive struct {
+	core.APLBoolValue
 	core.DefaultAPLValueImpl
 	druid  *Druid
 	target core.UnitReference
@@ -35,10 +36,6 @@ func (druid *Druid) newValueDruidBleedIsActive(rot *core.APLRotation, config *pr
 	}
 }
 
-func (value *APLValueDruidBleedIsActive) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
-}
-
 func (value *APLValueDruidBleedIsActive) GetBool(_ *core.Simulation) bool {
 	target := value.target.Get()
 	return target != nil && value.druid.targetIsBleeding(target)
@@ -49,12 +46,9 @@ func (value *APLValueDruidBleedIsActive) String() string {
 }
 
 type APLValueDruidExcessEnergy struct {
+	core.APLFloatValue
 	core.DefaultAPLValueImpl
 	druid *Druid
-}
-
-func (value *APLValueDruidExcessEnergy) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeFloat
 }
 
 func (value *APLValueDruidExcessEnergy) GetFloat(sim *core.Simulation) float64 {

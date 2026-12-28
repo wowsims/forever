@@ -35,14 +35,12 @@ func (rot *APLRotation) newSequenceValue(label string, name string, uuid *proto.
 }
 
 type APLValueSequenceIsComplete struct {
+	APLBoolValue
 	sequenceValue
 }
 
 func (rot *APLRotation) newValueSequenceIsComplete(config *proto.APLValueSequenceIsComplete, uuid *proto.UUID) APLValue {
 	return rot.newSequenceValue("Sequence Is Complete", config.SequenceName, uuid, func(base sequenceValue) APLValue { return &APLValueSequenceIsComplete{sequenceValue: base} })
-}
-func (value *APLValueSequenceIsComplete) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
 }
 func (value *APLValueSequenceIsComplete) GetBool(sim *Simulation) bool {
 	if value.sequence == nil {
@@ -53,14 +51,12 @@ func (value *APLValueSequenceIsComplete) GetBool(sim *Simulation) bool {
 }
 
 type APLValueSequenceIsReady struct {
+	APLBoolValue
 	sequenceValue
 }
 
 func (rot *APLRotation) newValueSequenceIsReady(config *proto.APLValueSequenceIsReady, uuid *proto.UUID) APLValue {
 	return rot.newSequenceValue("Sequence Is Ready", config.SequenceName, uuid, func(base sequenceValue) APLValue { return &APLValueSequenceIsReady{sequenceValue: base} })
-}
-func (value *APLValueSequenceIsReady) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
 }
 func (value *APLValueSequenceIsReady) GetBool(sim *Simulation) bool {
 	if value.sequence == nil {
@@ -71,14 +67,12 @@ func (value *APLValueSequenceIsReady) GetBool(sim *Simulation) bool {
 }
 
 type APLValueSequenceTimeToReady struct {
+	APLDurationValue
 	sequenceValue
 }
 
 func (rot *APLRotation) newValueSequenceTimeToReady(config *proto.APLValueSequenceTimeToReady, uuid *proto.UUID) APLValue {
 	return rot.newSequenceValue("Sequence Time To Ready", config.SequenceName, uuid, func(base sequenceValue) APLValue { return &APLValueSequenceTimeToReady{sequenceValue: base} })
-}
-func (value *APLValueSequenceTimeToReady) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeDuration
 }
 func (value *APLValueSequenceTimeToReady) GetDuration(sim *Simulation) time.Duration {
 	if value.sequence == nil || value.sequence.curIdx >= len(value.sequence.subactions) {

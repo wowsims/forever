@@ -102,6 +102,7 @@ func (value *APLValueItemStatProcCheck) anyActiveAtMaxStacks() bool {
 }
 
 type APLValueAllItemStatProcsActive struct {
+	APLBoolValue
 	*APLValueItemStatProcCheck
 }
 
@@ -109,9 +110,6 @@ func (rot *APLRotation) newValueAllItemStatProcsActive(config *proto.APLValueAll
 	return rot.newItemProcsValue("AllItemStatProcsActive", config, uuid, func(check *APLValueItemStatProcCheck) APLValue {
 		return &APLValueAllItemStatProcsActive{APLValueItemStatProcCheck: check}
 	})
-}
-func (value *APLValueAllItemStatProcsActive) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
 }
 func (value *APLValueAllItemStatProcsActive) GetBool(sim *Simulation) bool {
 	for _, aura := range value.matchingAuras {
@@ -124,6 +122,7 @@ func (value *APLValueAllItemStatProcsActive) GetBool(sim *Simulation) bool {
 }
 
 type APLValueAnyItemStatProcsActive struct {
+	APLBoolValue
 	*APLValueItemStatProcCheck
 }
 
@@ -132,14 +131,12 @@ func (rot *APLRotation) newValueAnyItemStatProcsActive(config *proto.APLValueAny
 		return &APLValueAnyItemStatProcsActive{APLValueItemStatProcCheck: check}
 	})
 }
-func (value *APLValueAnyItemStatProcsActive) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
-}
 func (value *APLValueAnyItemStatProcsActive) GetBool(_ *Simulation) bool {
 	return value.anyActiveAtMaxStacks()
 }
 
 type APLValueAnyItemStatProcsAvailable struct {
+	APLBoolValue
 	*APLValueItemStatProcCheck
 }
 
@@ -147,9 +144,6 @@ func (rot *APLRotation) newValueAnyItemStatProcsAvailable(config *proto.APLValue
 	return rot.newItemProcsValue("AnyItemStatProcsAvailable", config, uuid, func(check *APLValueItemStatProcCheck) APLValue {
 		return &APLValueAnyItemStatProcsAvailable{APLValueItemStatProcCheck: check}
 	})
-}
-func (value *APLValueAnyItemStatProcsAvailable) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
 }
 
 // unsure if this works correctly based on a weird bug i observed...
@@ -169,6 +163,7 @@ func (value *APLValueAnyItemStatProcsAvailable) GetBool(sim *Simulation) bool {
 }
 
 type APLValueItemProcsMinRemainingTime struct {
+	APLDurationValue
 	*APLValueItemStatProcCheck
 }
 
@@ -176,9 +171,6 @@ func (rot *APLRotation) newValueItemProcsMinRemainingTime(config *proto.APLValue
 	return rot.newItemProcsValue("ItemProcsMinRemainingTime", config, uuid, func(check *APLValueItemStatProcCheck) APLValue {
 		return &APLValueItemProcsMinRemainingTime{APLValueItemStatProcCheck: check}
 	})
-}
-func (value *APLValueItemProcsMinRemainingTime) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeDuration
 }
 func (value *APLValueItemProcsMinRemainingTime) GetDuration(sim *Simulation) time.Duration {
 	minRemainingTime := NeverExpires
@@ -193,6 +185,7 @@ func (value *APLValueItemProcsMinRemainingTime) GetDuration(sim *Simulation) tim
 }
 
 type APLValueItemProcsMaxRemainingICD struct {
+	APLDurationValue
 	*APLValueItemStatProcCheck
 }
 
@@ -200,9 +193,6 @@ func (rot *APLRotation) newValueItemsProcsMaxRemainingICD(config *proto.APLValue
 	return rot.newItemProcsValue("ItemProcsMaxRemainingICD", config, uuid, func(check *APLValueItemStatProcCheck) APLValue {
 		return &APLValueItemProcsMaxRemainingICD{APLValueItemStatProcCheck: check}
 	})
-}
-func (value *APLValueItemProcsMaxRemainingICD) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeDuration
 }
 func (value *APLValueItemProcsMaxRemainingICD) GetDuration(sim *Simulation) time.Duration {
 	var maxRemainingICD time.Duration
@@ -217,6 +207,7 @@ func (value *APLValueItemProcsMaxRemainingICD) GetDuration(sim *Simulation) time
 }
 
 type APLValueNumEquippedStatProcItems struct {
+	APLIntValue
 	*APLValueItemStatProcCheck
 }
 
@@ -225,9 +216,6 @@ func (rot *APLRotation) newValueNumEquippedStatProcItems(config *proto.APLValueN
 		APLValueItemStatProcCheck: rot.newItemStatProcValue("NumEquippedStatProcItems", config, false, uuid),
 	}
 }
-func (value *APLValueNumEquippedStatProcItems) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeInt
-}
 func (value *APLValueNumEquippedStatProcItems) GetInt(sim *Simulation) int32 {
 	return int32(len(FilterSlice(value.matchingAuras, func(aura *StatBuffAura) bool {
 		return aura.CanProc(sim)
@@ -235,6 +223,7 @@ func (value *APLValueNumEquippedStatProcItems) GetInt(sim *Simulation) int32 {
 }
 
 type APLValueNumStatBuffCooldowns struct {
+	APLIntValue
 	DefaultAPLValueImpl
 
 	statTypesToMatch []stats.Stat
@@ -254,9 +243,6 @@ func (rot *APLRotation) newValueNumStatBuffCooldowns(config *proto.APLValueNumSt
 func (value *APLValueNumStatBuffCooldowns) String() string {
 	return fmt.Sprintf("NumStatBuffCooldowns(%s)", StringFromStatTypes(value.statTypesToMatch))
 }
-func (value *APLValueNumStatBuffCooldowns) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeInt
-}
 func (value *APLValueNumStatBuffCooldowns) GetInt(_ *Simulation) int32 {
 	validSpellCount := int32(0)
 	for _, spell := range value.matchingSpells {
@@ -275,6 +261,7 @@ func (value *APLValueNumStatBuffCooldowns) Finalize(rot *APLRotation) {
 }
 
 type APLValueAnyStatBuffCooldownsActive struct {
+	APLBoolValue
 	*APLValueItemStatProcCheck
 }
 
@@ -283,14 +270,12 @@ func (rot *APLRotation) newValueAnyStatBuffCooldownsActive(config *proto.APLValu
 		return &APLValueAnyStatBuffCooldownsActive{APLValueItemStatProcCheck: check}
 	})
 }
-func (value *APLValueAnyStatBuffCooldownsActive) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
-}
 func (value *APLValueAnyStatBuffCooldownsActive) GetBool(_ *Simulation) bool {
 	return value.anyActiveAtMaxStacks()
 }
 
 type APLValueAnyStatBuffCooldownsMinDuration struct {
+	APLDurationValue
 	*APLValueItemStatProcCheck
 }
 
@@ -298,9 +283,6 @@ func (rot *APLRotation) newValueAnyStatBuffCooldownsMinDuration(config *proto.AP
 	return rot.newStatBuffCooldownsValue("AnyStatBuffCooldownsMinDuration", config, uuid, func(check *APLValueItemStatProcCheck) APLValue {
 		return &APLValueAnyStatBuffCooldownsMinDuration{APLValueItemStatProcCheck: check}
 	})
-}
-func (value *APLValueAnyStatBuffCooldownsMinDuration) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeDuration
 }
 func (value *APLValueAnyStatBuffCooldownsMinDuration) GetDuration(sim *Simulation) time.Duration {
 	minRemainingDuration := NeverExpires

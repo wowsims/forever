@@ -7,6 +7,7 @@ import (
 )
 
 type APLValueActiveItemSwapSet struct {
+	APLBoolValue
 	DefaultAPLValueImpl
 	character *Character
 	swapSet   proto.APLActionItemSwap_SwapSet
@@ -30,9 +31,6 @@ func (rot *APLRotation) newValueActiveItemSwapSet(config *proto.APLValueActiveIt
 		character: character,
 		swapSet:   config.SwapSet,
 	}
-}
-func (value *APLValueActiveItemSwapSet) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
 }
 func (value *APLValueActiveItemSwapSet) GetBool(sim *Simulation) bool {
 	return value.character.ItemSwap.swapSet == value.swapSet

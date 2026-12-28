@@ -35,56 +35,48 @@ func (rot *APLRotation) newValueSpellIsKnown(config *proto.APLValueSpellIsKnown,
 }
 
 type APLValueSpellCanCast struct {
+	APLBoolValue
 	spellValue
 }
 
 func (rot *APLRotation) newValueSpellCanCast(config *proto.APLValueSpellCanCast, _ *proto.UUID) APLValue {
 	return rot.newSpellValue("Can Cast", config.SpellId, func(base spellValue) APLValue { return &APLValueSpellCanCast{spellValue: base} })
 }
-func (value *APLValueSpellCanCast) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
-}
 func (value *APLValueSpellCanCast) GetBool(sim *Simulation) bool {
 	return value.spell.CanCastOrQueue(sim, value.spell.Unit.CurrentTarget)
 }
 
 type APLValueSpellInRange struct {
+	APLBoolValue
 	spellValue
 }
 
 func (rot *APLRotation) newValueSpellInRange(config *proto.APLValueSpellInRange, _ *proto.UUID) APLValue {
 	return rot.newSpellValue("In Range", config.SpellId, func(base spellValue) APLValue { return &APLValueSpellInRange{spellValue: base} })
 }
-func (value *APLValueSpellInRange) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
-}
 func (value *APLValueSpellInRange) GetBool(_ *Simulation) bool {
 	return value.spell.InRange()
 }
 
 type APLValueSpellIsReady struct {
+	APLBoolValue
 	spellValue
 }
 
 func (rot *APLRotation) newValueSpellIsReady(config *proto.APLValueSpellIsReady, _ *proto.UUID) APLValue {
 	return rot.newSpellValue("Is Ready", config.SpellId, func(base spellValue) APLValue { return &APLValueSpellIsReady{spellValue: base} })
 }
-func (value *APLValueSpellIsReady) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
-}
 func (value *APLValueSpellIsReady) GetBool(sim *Simulation) bool {
 	return value.spell.rotationTimeToReady(sim) <= MaxSpellQueueWindow
 }
 
 type APLValueSpellTimeToReady struct {
+	APLDurationValue
 	spellValue
 }
 
 func (rot *APLRotation) newValueSpellTimeToReady(config *proto.APLValueSpellTimeToReady, _ *proto.UUID) APLValue {
 	return rot.newSpellValue("Time To Ready", config.SpellId, func(base spellValue) APLValue { return &APLValueSpellTimeToReady{spellValue: base} })
-}
-func (value *APLValueSpellTimeToReady) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeDuration
 }
 func (value *APLValueSpellTimeToReady) GetDuration(sim *Simulation) time.Duration {
 	return value.spell.rotationTimeToReady(sim)
@@ -94,56 +86,48 @@ func (value *APLValueSpellTimeToReady) GetFloat(sim *Simulation) float64 {
 }
 
 type APLValueSpellCastTime struct {
+	APLDurationValue
 	spellValue
 }
 
 func (rot *APLRotation) newValueSpellCastTime(config *proto.APLValueSpellCastTime, _ *proto.UUID) APLValue {
 	return rot.newSpellValue("Cast Time", config.SpellId, func(base spellValue) APLValue { return &APLValueSpellCastTime{spellValue: base} })
 }
-func (value *APLValueSpellCastTime) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeDuration
-}
 func (value *APLValueSpellCastTime) GetDuration(_ *Simulation) time.Duration {
 	return value.spell.CastTime()
 }
 
 type APLValueSpellTravelTime struct {
+	APLDurationValue
 	spellValue
 }
 
 func (rot *APLRotation) newValueSpellTravelTime(config *proto.APLValueSpellTravelTime, _ *proto.UUID) APLValue {
 	return rot.newSpellValue("Travel Time", config.SpellId, func(base spellValue) APLValue { return &APLValueSpellTravelTime{spellValue: base} })
 }
-func (value *APLValueSpellTravelTime) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeDuration
-}
 func (value *APLValueSpellTravelTime) GetDuration(_ *Simulation) time.Duration {
 	return value.spell.TravelTime()
 }
 
 type APLValueSpellCPM struct {
+	APLFloatValue
 	spellValue
 }
 
 func (rot *APLRotation) newValueSpellCPM(config *proto.APLValueSpellCPM, _ *proto.UUID) APLValue {
 	return rot.newSpellValue("CPM", config.SpellId, func(base spellValue) APLValue { return &APLValueSpellCPM{spellValue: base} })
 }
-func (value *APLValueSpellCPM) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeFloat
-}
 func (value *APLValueSpellCPM) GetFloat(sim *Simulation) float64 {
 	return value.spell.CurCPM(sim)
 }
 
 type APLValueSpellIsCasting struct {
+	APLBoolValue
 	spellValue
 }
 
 func (rot *APLRotation) newValueSpellIsCasting(config *proto.APLValueSpellIsCasting, _ *proto.UUID) APLValue {
 	return rot.newSpellValue("IsCasting", config.SpellId, func(base spellValue) APLValue { return &APLValueSpellIsCasting{spellValue: base} })
-}
-func (value *APLValueSpellIsCasting) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
 }
 
 // True while the spell is hardcast, through the rotation's pick at its end. A channel reads false: it is
@@ -155,15 +139,13 @@ func (value *APLValueSpellIsCasting) GetBool(sim *Simulation) bool {
 }
 
 type APLValueRemainingCastTime struct {
+	APLDurationValue
 	DefaultAPLValueImpl
 	unit *Unit
 }
 
 func (rot *APLRotation) newValueRemainingCastTime(_ *proto.APLValueRemainingCastTime, _ *proto.UUID) APLValue {
 	return &APLValueRemainingCastTime{unit: rot.unit}
-}
-func (value *APLValueRemainingCastTime) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeDuration
 }
 
 // The time to the end of the unit's running hardcast, and 0 with nothing cast. A channel reads 0, as it
@@ -180,28 +162,24 @@ func (value *APLValueRemainingCastTime) String() string {
 }
 
 type APLValueSpellIsChanneling struct {
+	APLBoolValue
 	spellValue
 }
 
 func (rot *APLRotation) newValueSpellIsChanneling(config *proto.APLValueSpellIsChanneling, _ *proto.UUID) APLValue {
 	return rot.newSpellValue("IsChanneling", config.SpellId, func(base spellValue) APLValue { return &APLValueSpellIsChanneling{spellValue: base} })
 }
-func (value *APLValueSpellIsChanneling) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
-}
 func (value *APLValueSpellIsChanneling) GetBool(_ *Simulation) bool {
 	return value.spell.Unit.ChanneledDot != nil && value.spell.Unit.ChanneledDot.Spell == value.spell
 }
 
 type APLValueSpellChanneledTicks struct {
+	APLIntValue
 	spellValue
 }
 
 func (rot *APLRotation) newValueSpellChanneledTicks(config *proto.APLValueSpellChanneledTicks, _ *proto.UUID) APLValue {
 	return rot.newSpellValue("ChanneledTicks", config.SpellId, func(base spellValue) APLValue { return &APLValueSpellChanneledTicks{spellValue: base} })
-}
-func (value *APLValueSpellChanneledTicks) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeInt
 }
 func (value *APLValueSpellChanneledTicks) GetInt(_ *Simulation) int32 {
 	channeledDot := value.spell.Unit.ChanneledDot
@@ -213,14 +191,12 @@ func (value *APLValueSpellChanneledTicks) GetInt(_ *Simulation) int32 {
 }
 
 type APLValueSpellCurrentCost struct {
+	APLFloatValue
 	spellValue
 }
 
 func (rot *APLRotation) newValueSpellCurrentCost(config *proto.APLValueSpellCurrentCost, _ *proto.UUID) APLValue {
 	return rot.newSpellValue("CurrentCost", config.SpellId, func(base spellValue) APLValue { return &APLValueSpellCurrentCost{spellValue: base} })
-}
-func (value *APLValueSpellCurrentCost) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeFloat
 }
 func (value *APLValueSpellCurrentCost) GetFloat(_ *Simulation) float64 {
 	spell := value.spell
@@ -232,6 +208,7 @@ func (value *APLValueSpellCurrentCost) GetFloat(_ *Simulation) float64 {
 
 // Spell Charges
 type APLValueSpellNumCharges struct {
+	APLIntValue
 	spellValue
 }
 
@@ -239,24 +216,17 @@ func (rot *APLRotation) newValueSpellNumCharges(config *proto.APLValueSpellNumCh
 	return rot.newSpellValue("SpellNumCharges", config.SpellId, func(base spellValue) APLValue { return &APLValueSpellNumCharges{spellValue: base} })
 }
 
-func (value *APLValueSpellNumCharges) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeInt
-}
-
 func (value *APLValueSpellNumCharges) GetInt(_ *Simulation) int32 {
 	return int32(value.spell.GetNumCharges())
 }
 
 type APLValueSpellTimeToCharge struct {
+	APLDurationValue
 	spellValue
 }
 
 func (rot *APLRotation) newValueSpellTimeToCharge(config *proto.APLValueSpellTimeToCharge, _ *proto.UUID) APLValue {
 	return rot.newSpellValue("SpellTimeToCharge", config.SpellId, func(base spellValue) APLValue { return &APLValueSpellTimeToCharge{spellValue: base} })
-}
-
-func (value *APLValueSpellTimeToCharge) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeDuration
 }
 
 func (value *APLValueSpellTimeToCharge) GetDuration(sim *Simulation) time.Duration {
@@ -269,15 +239,12 @@ func (value *APLValueSpellTimeToCharge) GetFloat(sim *Simulation) float64 {
 
 // GCD duration
 type APLValueSpellGCDHastedDuration struct {
+	APLDurationValue
 	spellValue
 }
 
 func (rot *APLRotation) newValueSpellGCDHastedDuration(config *proto.APLValueSpellGCDHastedDuration, _ *proto.UUID) APLValue {
 	return rot.newSpellValue("SpellGCDHastedDuration", config.SpellId, func(base spellValue) APLValue { return &APLValueSpellGCDHastedDuration{spellValue: base} })
-}
-
-func (value *APLValueSpellGCDHastedDuration) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeDuration
 }
 
 func (value *APLValueSpellGCDHastedDuration) GetDuration(_ *Simulation) time.Duration {
@@ -295,15 +262,12 @@ func (value *APLValueSpellGCDHastedDuration) GetFloat(sim *Simulation) float64 {
 
 // Full Cooldown duration
 type APLValueSpellFullCooldown struct {
+	APLDurationValue
 	spellValue
 }
 
 func (rot *APLRotation) newValueSpellFullCooldown(config *proto.APLValueSpellFullCooldown, _ *proto.UUID) APLValue {
 	return rot.newSpellValue("SpellFullCooldown", config.SpellId, func(base spellValue) APLValue { return &APLValueSpellFullCooldown{spellValue: base} })
-}
-
-func (value *APLValueSpellFullCooldown) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeDuration
 }
 
 func (value *APLValueSpellFullCooldown) GetDuration(sim *Simulation) time.Duration {
@@ -312,6 +276,7 @@ func (value *APLValueSpellFullCooldown) GetDuration(sim *Simulation) time.Durati
 
 // Spell In Flight
 type APLValueSpellInFlight struct {
+	APLBoolValue
 	spellValue
 }
 
@@ -323,9 +288,6 @@ func (rot *APLRotation) newValueSpellInFlight(config *proto.APLValueSpellInFligh
 	return rot.newSpellValue("SpellInFlight", config.SpellId, func(base spellValue) APLValue { return &APLValueSpellInFlight{spellValue: base} })
 }
 
-func (value *APLValueSpellInFlight) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
-}
 func (value *APLValueSpellInFlight) GetBool(sim *Simulation) bool {
 	return value.spell.Unit.SpellInFlight(value.spell)
 }
@@ -336,6 +298,7 @@ func (value *APLValueSpellInFlight) GetBool(sim *Simulation) bool {
 // hit's expected damage uses OutcomeExpectedMagicCrit and the ticks their always-hit or crit outcome.
 // DoT clipping and mana are left out, and travel time only moves the landing.
 type APLValueSpellExpectedDpet struct {
+	APLFloatValue
 	spellValue
 	targetRef UnitReference
 }
@@ -349,10 +312,6 @@ func (rot *APLRotation) newValueSpellExpectedDpet(config *proto.APLValueSpellExp
 		spellValue: spellValue{spell: spell, label: "Spell Expected DPET"},
 		targetRef:  rot.GetTargetUnit(config.TargetUnit),
 	}
-}
-
-func (value *APLValueSpellExpectedDpet) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeFloat
 }
 
 func (value *APLValueSpellExpectedDpet) GetFloat(sim *Simulation) float64 {
@@ -407,6 +366,7 @@ const capTolerance = 1e-9
 // special for melee and ranged, which leaves out the dual-wield penalty of auto attacks. It reads the table
 // alone, so a spell that always hits or rolls its miss through another spell reads as its table does.
 type APLValueSpellIsHitCapped struct {
+	APLBoolValue
 	spellValue
 	targetRef UnitReference
 	magic     bool
@@ -421,9 +381,6 @@ func (rot *APLRotation) newValueSpellIsHitCapped(config *proto.APLValueSpellIsHi
 		}
 	})
 }
-func (value *APLValueSpellIsHitCapped) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
-}
 func (value *APLValueSpellIsHitCapped) GetBool(_ *Simulation) bool {
 	spell := value.spell
 	attackTable := spell.Unit.AttackTables[value.targetRef.Get().UnitIndex]
@@ -437,6 +394,7 @@ func (value *APLValueSpellIsHitCapped) GetBool(_ *Simulation) bool {
 // Only the melee table has dodge and parry, so anything else is capped, as is a spell flagged No Active
 // Defense, which the target's chances read as zero. The outcome function the spell passes is not read.
 type APLValueSpellIsExpertiseCapped struct {
+	APLBoolValue
 	spellValue
 	targetRef UnitReference
 	melee     bool
@@ -450,9 +408,6 @@ func (rot *APLRotation) newValueSpellIsExpertiseCapped(config *proto.APLValueSpe
 			melee:      base.spell.rolledDefenseType() == DefenseTypeMelee,
 		}
 	})
-}
-func (value *APLValueSpellIsExpertiseCapped) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
 }
 func (value *APLValueSpellIsExpertiseCapped) GetBool(_ *Simulation) bool {
 	if !value.melee {
