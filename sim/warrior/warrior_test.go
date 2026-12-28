@@ -1002,6 +1002,28 @@ func TestNormalEnrageWaitsForACritEnragesLastThreeSeconds(t *testing.T) {
 	}
 }
 
+// A crit gives Enrage when an enemy deals it and none when the warrior's own Goblin Sapper Charge (13241) does.
+func TestSelfDamageGivesNoEnrage(t *testing.T) {
+	sim, war, target := newWindowSim(t)
+	if war.EnrageAura == nil {
+		t.Fatal("the warrior has no Enrage")
+	}
+
+	enragesOnCritFrom := func(source *core.Unit) bool {
+		blast := &core.Spell{ActionID: core.ActionID{SpellID: 13241}, ProcMask: core.ProcMaskSpellDamage, SpellSchool: core.SpellSchoolFire, Unit: source}
+		war.OnSpellHitTaken(sim, blast, &core.SpellResult{Target: &war.Unit, Outcome: core.OutcomeCrit, Damage: 100})
+		stepPastBatch(t, sim)
+		return war.EnrageAura.IsActive()
+	}
+
+	if enragesOnCritFrom(&war.Unit) {
+		t.Error("the warrior's own crit gives Enrage, want none")
+	}
+	if !enragesOnCritFrom(target) {
+		t.Error("an enemy's crit gives no Enrage, want it")
+	}
+}
+
 // Furious Precision 3/3 gives the off-hand axe's attacks 10% hit and the main hand's none.
 // Cruelty 5/5 gives each axe 5% crit, and a two-handed axe also takes Weaponmaster's 5%.
 func TestTalentsReachTheirWeapons(t *testing.T) {
