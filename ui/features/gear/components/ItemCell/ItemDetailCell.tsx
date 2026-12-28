@@ -1,6 +1,5 @@
 import type { ItemSlot } from '@generated/proto/common';
 import { translateProtoStatName, translateSlotName } from '@i18n/localization';
-import { useActionId } from '@sim/hooks/useActionId';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import type { TooltipAttributes } from '@sim/proto/tooltips';
 import { GameAnchor } from '@ui-kit/GameAnchor';
@@ -10,9 +9,8 @@ import { itemQualityClassName } from '@ui-kit/utils/css';
 import type { ClassValue } from 'clsx';
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
-import { useMemo } from 'react';
 
-import { useEquippedItemTooltip } from '../../hooks/useEquippedItemTooltip';
+import { useEquippedItemIcon } from '../../hooks/useEquippedItemIcon';
 import { MISSING_RANDOM_SUFFIX_WARNING } from '../../item_notices';
 import { getEmptySlotIconUrl } from '../../model/empty_slot_icons';
 import { SelectorModalTabs } from '../../types';
@@ -160,9 +158,7 @@ export type ItemDetailCellProps = Omit<ItemDetailCellViewProps, 'iconUrl' | 'hre
 export const ItemDetailCell = (props: ItemDetailCellProps) => {
 	const { item } = props;
 
-	const actionId = useMemo(() => item?.asActionId(), [item]);
-	const { iconUrl, href } = useActionId(actionId);
-	const tooltip = useEquippedItemTooltip(item);
+	const { iconUrl, href, tooltip } = useEquippedItemIcon(item);
 
 	return (
 		<ItemDetailCellView
