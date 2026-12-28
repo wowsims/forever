@@ -229,33 +229,6 @@ func discoverLadders(db *sql.DB, class dbc.DbcClass, treeID int, runeOnly map[in
 	owned := maps.Clone(exclusive)
 	maps.Copy(owned, petLines)
 
-	// The Defense skill line carries the one-class passives that open a counterattack window, beside
-	// Parry and Block, which have several classes' bits.
-	rows, err := db.Query(`
-		SELECT n.Name_lang, sla.Spell, s.NameSubtext_lang, sla.ClassMask, sla.SkillLine, sla.AcquireMethod,
-		       COALESCE(lv.BaseLevel, 0), (COALESCE(json_extract(sm.Attributes, '$[0]'), 0) & ?) != 0,
-		       sm.SpellID IS NOT NULL
-		FROM SkillLineAbility sla
-		JOIN SpellName n ON n.ID = sla.Spell
-		JOIN Spell s ON s.ID = sla.Spell
-		LEFT JOIN SpellLevels lv ON lv.SpellID = sla.Spell AND lv.DifficultyID = 0
-		LEFT JOIN SpellMisc sm ON sm.SpellID = sla.Spell AND sm.DifficultyID = 0
-		WHERE (sla.SkillLine IN (
-			SELECT DISTINCT sla2.SkillLine
-			FROM SkillLineAbility sla2
-			JOIN SkillLine sl2 ON sl2.ID = sla2.SkillLine AND sl2.CategoryID = 7
-			WHERE (sla2.ClassMask & ?) != 0
-		) OR (sla.SkillLine = ? AND sla.ClassMask = ? AND sla.AcquireMethod = ?)
-		OR sla.SkillLine IN (`+petSkillLinesQuery+`))
-		AND (s.NameSubtext_lang LIKE 'Rank %' OR s.NameSubtext_lang IN ('', 'Shapeshift', 'Summon'))
-		AND sla.SkillLine NOT IN (2851, 2853)
-		AND NOT EXISTS (SELECT 1 FROM SpellEffect se WHERE se.SpellID = sla.Spell AND se.EffectAura = ?)
-		ORDER BY n.Name_lang, sla.Spell`, dbcenums.ATTR_PASSIVE, mask, dbc.SkillLineDefense, mask, acquireOnLevel, scaling, dbcenums.A_MOUNTED)
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	defer rows.Close()
-
 	treeSpells, err := treeSpellIDs(db, treeID)
 	if err != nil {
 		return nil, nil, nil, err
@@ -274,13 +247,34 @@ func discoverLadders(db *sql.DB, class dbc.DbcClass, treeID int, runeOnly map[in
 	unranked := map[string][]rankCandidate{}
 	trainedUnranked := map[string]bool{}
 	noMisc := map[string][]string{}
-	for rows.Next() {
+	// The Defense skill line carries the one-class passives that open a counterattack window, beside
+	// Parry and Block, which have several classes' bits.
+	if err := eachRow(db, `
+		SELECT n.Name_lang, sla.Spell, s.NameSubtext_lang, sla.ClassMask, sla.SkillLine, sla.AcquireMethod,
+		       COALESCE(lv.BaseLevel, 0), (COALESCE(json_extract(sm.Attributes, '$[0]'), 0) & ?) != 0,
+		       sm.SpellID IS NOT NULL
+		FROM SkillLineAbility sla
+		JOIN SpellName n ON n.ID = sla.Spell
+		JOIN Spell s ON s.ID = sla.Spell
+		LEFT JOIN SpellLevels lv ON lv.SpellID = sla.Spell AND lv.DifficultyID = 0
+		LEFT JOIN SpellMisc sm ON sm.SpellID = sla.Spell AND sm.DifficultyID = 0
+		WHERE (sla.SkillLine IN (
+			SELECT DISTINCT sla2.SkillLine
+			FROM SkillLineAbility sla2
+			JOIN SkillLine sl2 ON sl2.ID = sla2.SkillLine AND sl2.CategoryID = 7
+			WHERE (sla2.ClassMask & ?) != 0
+		) OR (sla.SkillLine = ? AND sla.ClassMask = ? AND sla.AcquireMethod = ?)
+		OR sla.SkillLine IN (`+petSkillLinesQuery+`))
+		AND (s.NameSubtext_lang LIKE 'Rank %' OR s.NameSubtext_lang IN ('', 'Shapeshift', 'Summon'))
+		AND sla.SkillLine NOT IN (2851, 2853)
+		AND NOT EXISTS (SELECT 1 FROM SpellEffect se WHERE se.SpellID = sla.Spell AND se.EffectAura = ?)
+		ORDER BY n.Name_lang, sla.Spell`, func(rows *sql.Rows) error {
 		var name, subtext string
 		var c rankCandidate
 		var baseLevel int32
 		var passive, hasMisc bool
 		if err := rows.Scan(&name, &c.SpellID, &subtext, &c.ClassMask, &c.SkillLine, &c.AcquireMethod, &baseLevel, &passive, &hasMisc); err != nil {
-			return nil, nil, nil, err
+			return err
 		}
 		m := rankSubtext.FindStringSubmatch(subtext)
 		if m == nil {
@@ -292,7 +286,7 @@ func discoverLadders(db *sql.DB, class dbc.DbcClass, treeID int, runeOnly map[in
 			if c.AcquireMethod != acquireGranted && !legacy {
 				trainedUnranked[name] = true
 			}
-			continue
+			return nil
 		}
 		rank, _ := strconv.Atoi(m[1])
 		c.Rank = int32(rank)
@@ -300,14 +294,14 @@ func discoverLadders(db *sql.DB, class dbc.DbcClass, treeID int, runeOnly map[in
 		// be cast and is no ladder rank. The class file names it.
 		if !hasMisc {
 			noMisc[name] = append(noMisc[name], fmt.Sprintf("%s: rank %d, spell %d, has no SpellMisc row", name, c.Rank, c.SpellID))
-			continue
+			return nil
 		}
 		if byName[name] == nil {
 			byName[name] = map[int32][]rankCandidate{}
 		}
 		byName[name][c.Rank] = append(byName[name][c.Rank], c)
-	}
-	if err := rows.Err(); err != nil {
+		return nil
+	}, dbcenums.ATTR_PASSIVE, mask, dbc.SkillLineDefense, mask, acquireOnLevel, scaling, dbcenums.A_MOUNTED); err != nil {
 		return nil, nil, nil, err
 	}
 
@@ -442,7 +436,7 @@ var imbueRankNumeral = regexp.MustCompile(` (?:I|II|III|IV|V|VI|VII|VIII|IX|X)$`
 func discoverImbueFamilies(db *sql.DB, exclusive map[int32]bool) (map[string]map[int32][]rankCandidate, error) {
 	families := map[string]map[int32][]rankCandidate{}
 	for line := range exclusive {
-		rows, err := db.Query(enchantSlotsCTE+fmt.Sprintf(`
+		if err := eachRow(db, enchantSlotsCTE+fmt.Sprintf(`
 			SELECT DISTINCT n.Name_lang, s.NameSubtext_lang, sla.ClassMask, sla.AcquireMethod, slot.SpellID
 			FROM SkillLineAbility sla
 			JOIN SpellName n ON n.ID = sla.Spell
@@ -453,16 +447,11 @@ func discoverImbueFamilies(db *sql.DB, exclusive map[int32]bool) (map[string]map
 			JOIN SpellEffect imbue ON imbue.SpellID = ie.SpellID AND imbue.Effect IN (%d, %d)
 			JOIN slots slot ON slot.ID = imbue.EffectMiscValue_0 AND slot.Effect = %d AND slot.SpellID > 0
 			WHERE sla.SkillLine = ?`,
-			dbcenums.E_CREATE_ITEM, dbcenums.E_ENCHANT_ITEM_TEMPORARY, dbcenums.E_360, dbc.ITEM_ENCHANTMENT_COMBAT_SPELL), line)
-		if err != nil {
-			return nil, err
-		}
-		for rows.Next() {
+			dbcenums.E_CREATE_ITEM, dbcenums.E_ENCHANT_ITEM_TEMPORARY, dbcenums.E_360, dbc.ITEM_ENCHANTMENT_COMBAT_SPELL), func(rows *sql.Rows) error {
 			var name, subtext string
 			c := rankCandidate{SkillLine: line, Rank: 1}
 			if err := rows.Scan(&name, &subtext, &c.ClassMask, &c.AcquireMethod, &c.SpellID); err != nil {
-				rows.Close()
-				return nil, err
+				return err
 			}
 			if m := rankSubtext.FindStringSubmatch(subtext); m != nil {
 				rank, _ := strconv.Atoi(m[1])
@@ -473,12 +462,10 @@ func discoverImbueFamilies(db *sql.DB, exclusive map[int32]bool) (map[string]map
 				families[family] = map[int32][]rankCandidate{}
 			}
 			families[family][c.Rank] = append(families[family][c.Rank], c)
-		}
-		if err := rows.Err(); err != nil {
-			rows.Close()
+			return nil
+		}, line); err != nil {
 			return nil, err
 		}
-		rows.Close()
 	}
 	return families, nil
 }
@@ -495,19 +482,16 @@ func triggeredSpells(db *sql.DB, spellID int32) ([]int32, error) {
 	for _, id := range handTriggered(spellID) {
 		seen[id] = true
 	}
-	rows, err := db.Query(`SELECT EffectTriggerSpell FROM SpellEffect WHERE SpellID = ? AND EffectTriggerSpell > 0`, spellID)
-	if err != nil {
-		return nil, err
-	}
-	for rows.Next() {
+	if err := eachRow(db, `SELECT EffectTriggerSpell FROM SpellEffect WHERE SpellID = ? AND EffectTriggerSpell > 0`, func(rows *sql.Rows) error {
 		var id int32
 		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			return nil, err
+			return err
 		}
 		seen[id] = true
+		return nil
+	}, spellID); err != nil {
+		return nil, err
 	}
-	rows.Close()
 
 	var desc string
 	if err := scanOptional(db, `SELECT COALESCE(Description_lang, '') FROM Spell WHERE ID = ?`, spellID, &desc); err != nil {
@@ -606,46 +590,38 @@ func treeSpellIDs(db *sql.DB, treeID int) (map[int32]bool, error) {
 	if err != nil {
 		return nil, err
 	}
-	rows, err := db.Query(`
+	out := map[int32]bool{}
+	err = eachRow(db, `
 		SELECT DISTINCT COALESCE(d.SpellID, 0)
 		FROM TraitNode tn
 		JOIN TraitNodeXTraitNodeEntry x ON x.TraitNodeID = tn.ID
 		JOIN TraitNodeEntry e ON e.ID = x.TraitNodeEntryID
 		JOIN TraitDefinition d ON d.ID = e.TraitDefinitionID
-		WHERE tn.TraitTreeID = ? AND `+unparked, treeID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := map[int32]bool{}
-	for rows.Next() {
+		WHERE tn.TraitTreeID = ? AND `+unparked, func(rows *sql.Rows) error {
 		var id int32
 		if err := rows.Scan(&id); err != nil {
-			return nil, err
+			return err
 		}
 		if id != 0 {
 			out[id] = true
 		}
-	}
-	return out, rows.Err()
+		return nil
+	}, treeID)
+	return out, err
 }
 
 // The names the game files' legacy Talent table still carries, tree or no tree.
 func legacyTalentNames(db *sql.DB) (map[string]bool, error) {
-	rows, err := db.Query(`SELECT DISTINCT n.Name_lang FROM Talent t JOIN SpellName n ON n.ID = t.SpellRank_0`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
 	out := map[string]bool{}
-	for rows.Next() {
+	err := eachRow(db, `SELECT DISTINCT n.Name_lang FROM Talent t JOIN SpellName n ON n.ID = t.SpellRank_0`, func(rows *sql.Rows) error {
 		var name string
 		if err := rows.Scan(&name); err != nil {
-			return nil, err
+			return err
 		}
 		out[name] = true
-	}
-	return out, rows.Err()
+		return nil
+	})
+	return out, err
 }
 
 func keysOf[V any](m map[string]V) map[string]bool {
@@ -792,55 +768,45 @@ func taughtBySkillLine(db *sql.DB, spellID int32) (bool, error) {
 }
 
 func effectIndicesOf(db *sql.DB, spellID int32) ([]int32, error) {
-	rows, err := db.Query(`SELECT EffectIndex FROM SpellEffect WHERE SpellID = ? ORDER BY EffectIndex`, spellID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
 	var indices []int32
-	for rows.Next() {
+	err := eachRow(db, `SELECT EffectIndex FROM SpellEffect WHERE SpellID = ? ORDER BY EffectIndex`, func(rows *sql.Rows) error {
 		var index int32
 		if err := rows.Scan(&index); err != nil {
-			return nil, err
+			return err
 		}
 		indices = append(indices, index)
-	}
-	return indices, rows.Err()
+		return nil
+	}, spellID)
+	return indices, err
 }
 
 // Each curve as rank -> value. OperationType is 0 on all 640 rows in this build, meaning the point is
 // the value the rank is set to. Anything else would modify the spell's own number instead, and is
 // dropped rather than guessed at, so the effect reads as having no curve.
 func traitCurves(db *sql.DB, defID int32) (map[int32]map[int32]float64, error) {
-	rows, err := db.Query(`
+	curves := map[int32]map[int32]float64{}
+	err := eachRow(db, `
 		SELECT p.EffectIndex, p.OperationType, cp.Pos_0, cp.Pos_1
 		FROM TraitDefinitionEffectPoints p
 		JOIN CurvePoint cp ON cp.CurveID = p.CurveID
 		WHERE p.TraitDefinitionID = ?
-		ORDER BY p.EffectIndex, cp.Pos_0`, defID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	curves := map[int32]map[int32]float64{}
-	for rows.Next() {
+		ORDER BY p.EffectIndex, cp.Pos_0`, func(rows *sql.Rows) error {
 		var index, operation int32
 		var at, value float64
 		if err := rows.Scan(&index, &operation, &at, &value); err != nil {
-			return nil, err
+			return err
 		}
 		rank := int32(at)
 		if operation != 0 || float64(rank) != at {
-			continue
+			return nil
 		}
 		if curves[index] == nil {
 			curves[index] = map[int32]float64{}
 		}
 		curves[index][rank] = value
-	}
-	return curves, rows.Err()
+		return nil
+	}, defID)
+	return curves, err
 }
 
 func curveRanks(curve map[int32]float64, maxRanks int32) (map[int32]float64, bool) {
@@ -876,38 +842,28 @@ func petSkillLines(db *sql.DB, scaling string) (map[int32]bool, error) {
 	if scaling == "" {
 		return lines, nil
 	}
-	rows, err := db.Query(petSkillLinesQuery, scaling)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	for rows.Next() {
+	err := eachRow(db, petSkillLinesQuery, func(rows *sql.Rows) error {
 		var line int32
 		if err := rows.Scan(&line); err != nil {
-			return nil, err
+			return err
 		}
 		lines[line] = true
-	}
-	return lines, rows.Err()
+		return nil
+	}, scaling)
+	return lines, err
 }
 
 // The skill lines only this class appears in. 11 are shared: "Holy" carries both the paladin and the
 // priest bit. Inside an exclusive line a ClassMask-0 spell must be this class's.
 func exclusiveSkillLines(db *sql.DB, mask int) (map[int32]bool, error) {
-	rows, err := db.Query(`
-		SELECT SkillLine, group_concat(DISTINCT ClassMask)
-		FROM SkillLineAbility WHERE ClassMask != 0 GROUP BY SkillLine`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
 	lines := map[int32]bool{}
-	for rows.Next() {
+	err := eachRow(db, `
+		SELECT SkillLine, group_concat(DISTINCT ClassMask)
+		FROM SkillLineAbility WHERE ClassMask != 0 GROUP BY SkillLine`, func(rows *sql.Rows) error {
 		var line int32
 		var masks string
 		if err := rows.Scan(&line, &masks); err != nil {
-			return nil, err
+			return err
 		}
 		union := 0
 		for part := range strings.SplitSeq(masks, ",") {
@@ -920,8 +876,9 @@ func exclusiveSkillLines(db *sql.DB, mask int) (map[int32]bool, error) {
 		if union == mask {
 			lines[line] = true
 		}
-	}
-	return lines, rows.Err()
+		return nil
+	})
+	return lines, err
 }
 
 // A family is this class's if one of its ranks carries the class bit, or if its ranks sit in a skill
@@ -1270,28 +1227,21 @@ func castableOf(db *sql.DB, ids map[int32]bool) (int32, error) {
 func overrideReplacements(db *sql.DB, ids map[int32]bool) (map[int32]bool, error) {
 	replaced := map[int32]bool{}
 	for id := range ids {
-		rows, err := db.Query(`
+		if err := eachRow(db, `
 			SELECT CAST(EffectBasePointsF AS INTEGER)
 			FROM SpellEffect
-			WHERE EffectAura = ? AND EffectMiscValue_0 = ?`, int(dbcenums.A_OVERRIDE_ACTIONBAR_SPELLS), id)
-		if err != nil {
-			return nil, err
-		}
-		for rows.Next() {
+			WHERE EffectAura = ? AND EffectMiscValue_0 = ?`, func(rows *sql.Rows) error {
 			var replacement int32
 			if err := rows.Scan(&replacement); err != nil {
-				rows.Close()
-				return nil, err
+				return err
 			}
 			if ids[replacement] {
 				replaced[replacement] = true
 			}
-		}
-		if err := rows.Err(); err != nil {
-			rows.Close()
+			return nil
+		}, int(dbcenums.A_OVERRIDE_ACTIONBAR_SPELLS), id); err != nil {
 			return nil, err
 		}
-		rows.Close()
 	}
 	return replaced, nil
 }
