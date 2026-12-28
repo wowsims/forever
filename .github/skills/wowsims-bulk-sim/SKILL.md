@@ -145,7 +145,8 @@ the player does not wear gets nil.
 - It is merged into the player's database (`Database.mergeSimDatabases`), never assigned over it. The player's
   database already holds the items party buffs and debuffs read (`addRaidBuffItems` in `ui/sim/proto/buff_items.ts`, e.g. the
   party Darkspear's item). Replacing it drops them silently. Any code path that rebuilds `player.database` either
-  merges into it or calls `addRaidBuffItems` afterwards, as `runSim` with `options.gear` does.
+  merges into it or calls `addRaidBuffItems` and `extendPlayerProtoWithMissingEffects` afterwards, as
+  `getCharacterStatsForGear` does.
 
 ## Candidates
 
