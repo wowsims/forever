@@ -372,6 +372,58 @@ func TestWarriorShoutsOnlyWhenTheCategoryWillTakeIt(t *testing.T) {
 	}
 }
 
+// A shout is no attack, so the Thorns of the teammate it is aimed at strikes back at nobody.
+func TestBattleShoutDrawsNoThorns(t *testing.T) {
+	player := func(name string, individual *proto.IndividualBuffs) *proto.Player {
+		return &proto.Player{
+			Name:          name,
+			Race:          proto.Race_RaceOrc,
+			Class:         proto.Class_ClassWarrior,
+			Equipment:     &proto.EquipmentSpec{},
+			TalentsString: furyTalents,
+			Spec:          dpsOptions,
+			Rotation:      &proto.APLRotation{},
+			Buffs:         individual,
+		}
+	}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid: &proto.Raid{
+			Parties: []*proto.Party{{
+				Players: []*proto.Player{player("Shouter", &proto.IndividualBuffs{}), player("Teammate", &proto.IndividualBuffs{Thorns: true})},
+				Buffs:   &proto.PartyBuffs{},
+			}},
+			Buffs:            &proto.RaidBuffs{},
+			Debuffs:          &proto.Debuffs{},
+			NumActiveParties: 1,
+		},
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	party := sim.Raid.Parties[0].Players
+	war, mate := party[0].(*dps.DpsWarrior), party[1].GetCharacter()
+
+	thorns := mate.GetAura("Thorns (External)")
+	if thorns == nil || !thorns.IsActive() {
+		t.Fatal("the teammate's Thorns is not up")
+	}
+	strikeBack := mate.GetSpell(thorns.ActionID.WithTag(thorns.ActionID.Tag + 2))
+	if strikeBack == nil {
+		t.Fatal("the teammate's Thorns registered no spell to strike back with")
+	}
+
+	battleShoutSpell(t, war, battleShoutTrainerRank).SkipCastAndApplyEffects(sim, &mate.Unit)
+	if !mate.HasActiveAura("Battle Shout Rank 6 (Player)") {
+		t.Error("the teammate has no Battle Shout")
+	}
+	for end := sim.CurrentTime + time.Second; sim.CurrentTime < end; {
+		sim.Step()
+	}
+	if strikes := strikeBack.SpellMetrics[war.UnitIndex].Casts; strikes != 0 {
+		t.Errorf("the teammate's Thorns struck the shouting warrior %d times, want 0", strikes)
+	}
+}
+
 // A warrior that never shouts shares the raid's copy of the rank the raid's state names, which keeps
 // the build phase the raid gave it. The other rank's copy stays off the sheet.
 func TestRaidShoutKeepsItsBuildPhaseOnAWarriorThatNeverShouts(t *testing.T) {
