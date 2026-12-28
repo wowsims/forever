@@ -9,7 +9,7 @@ import (
 )
 
 // Parent struct for all APL values that perform checks on the set of buff auras
-// associated with equipped proc items.
+// associated with equipped proc items or stat buff cooldowns.
 type APLValueItemStatProcCheck struct {
 	DefaultAPLValueImpl
 
@@ -20,9 +20,20 @@ type APLValueItemStatProcCheck struct {
 	matchingAuras    []*StatBuffAura
 }
 
-func (rot *APLRotation) newItemStatProcValue(valueName string, statType1 int32, statType2 int32, statType3 int32, minIcdSeconds float64, requireMatch bool, uuid *proto.UUID) *APLValueItemStatProcCheck {
-	statTypesToMatch := stats.IntTupleToStatsList(statType1, statType2, statType3)
-	minIcd := DurationFromSeconds(minIcdSeconds)
+type statTypesConfig interface {
+	GetStatType1() int32
+	GetStatType2() int32
+	GetStatType3() int32
+}
+
+type itemProcConfig interface {
+	statTypesConfig
+	GetMinIcdSeconds() float64
+}
+
+func (rot *APLRotation) newItemStatProcValue(valueName string, config itemProcConfig, requireMatch bool, uuid *proto.UUID) *APLValueItemStatProcCheck {
+	statTypesToMatch := stats.IntTupleToStatsList(config.GetStatType1(), config.GetStatType2(), config.GetStatType3())
+	minIcd := DurationFromSeconds(config.GetMinIcdSeconds())
 	matchingAuras := rot.GetAPLItemProcAuras(statTypesToMatch, minIcd, requireMatch, uuid)
 
 	if (len(matchingAuras) == 0) && requireMatch {
@@ -35,6 +46,31 @@ func (rot *APLRotation) newItemStatProcValue(valueName string, statType1 int32, 
 		statTypesToMatch: statTypesToMatch,
 		matchingAuras:    matchingAuras,
 	}
+}
+
+// The value build makes of the item procs that match, nil with a warning for none.
+func (rot *APLRotation) newItemProcsValue(label string, config itemProcConfig, uuid *proto.UUID, build func(*APLValueItemStatProcCheck) APLValue) APLValue {
+	check := rot.newItemStatProcValue(label, config, true, uuid)
+	if check == nil {
+		return nil
+	}
+	return build(check)
+}
+
+// The same for the stat buffs of the character's cooldowns.
+func (rot *APLRotation) newStatBuffCooldownsValue(label string, config statTypesConfig, uuid *proto.UUID, build func(*APLValueItemStatProcCheck) APLValue) APLValue {
+	statTypesToMatch := stats.IntTupleToStatsList(config.GetStatType1(), config.GetStatType2(), config.GetStatType3())
+	matchingAuras := rot.character().GetMatchingStatBuffCooldownAuras(statTypesToMatch)
+	if len(matchingAuras) == 0 {
+		rot.ValidationMessageByUUID(uuid, proto.LogLevel_Warning, "No cooldown stat buffs found for: %s", StringFromStatTypes(statTypesToMatch))
+		return nil
+	}
+	return build(&APLValueItemStatProcCheck{
+		baseName:         label,
+		includeWarnings:  true,
+		statTypesToMatch: statTypesToMatch,
+		matchingAuras:    matchingAuras,
+	})
 }
 func (value *APLValueItemStatProcCheck) String() string {
 	return fmt.Sprintf("%s(%s)", value.baseName, StringFromStatTypes(value.statTypesToMatch))
@@ -54,20 +90,25 @@ func (value *APLValueItemStatProcCheck) Finalize(rot *APLRotation) {
 	rot.ValidationMessageByUUID(value.Uuid, proto.LogLevel_Information, "%s will check the following auras: %s", value, StringFromActionIDs(actionIDs))
 }
 
+// Whether a matching aura is up at full stacks.
+func (value *APLValueItemStatProcCheck) anyActiveAtMaxStacks() bool {
+	for _, aura := range value.matchingAuras {
+		if aura.IsActive() && (aura.GetStacks() == aura.MaxStacks) {
+			return true
+		}
+	}
+
+	return false
+}
+
 type APLValueAllItemStatProcsActive struct {
 	*APLValueItemStatProcCheck
 }
 
 func (rot *APLRotation) newValueAllItemStatProcsActive(config *proto.APLValueAllItemStatProcsActive, uuid *proto.UUID) APLValue {
-	parentImpl := rot.newItemStatProcValue("AllItemStatProcsActive", config.StatType1, config.StatType2, config.StatType3, config.MinIcdSeconds, true, uuid)
-
-	if parentImpl == nil {
-		return nil
-	}
-
-	return &APLValueAllItemStatProcsActive{
-		APLValueItemStatProcCheck: parentImpl,
-	}
+	return rot.newItemProcsValue("AllItemStatProcsActive", config, uuid, func(check *APLValueItemStatProcCheck) APLValue {
+		return &APLValueAllItemStatProcsActive{APLValueItemStatProcCheck: check}
+	})
 }
 func (value *APLValueAllItemStatProcsActive) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeBool
@@ -87,27 +128,15 @@ type APLValueAnyItemStatProcsActive struct {
 }
 
 func (rot *APLRotation) newValueAnyItemStatProcsActive(config *proto.APLValueAnyItemStatProcsActive, uuid *proto.UUID) APLValue {
-	parentImpl := rot.newItemStatProcValue("AnyItemStatProcsActive", config.StatType1, config.StatType2, config.StatType3, config.MinIcdSeconds, true, uuid)
-
-	if parentImpl == nil {
-		return nil
-	}
-
-	return &APLValueAnyItemStatProcsActive{
-		APLValueItemStatProcCheck: parentImpl,
-	}
+	return rot.newItemProcsValue("AnyItemStatProcsActive", config, uuid, func(check *APLValueItemStatProcCheck) APLValue {
+		return &APLValueAnyItemStatProcsActive{APLValueItemStatProcCheck: check}
+	})
 }
 func (value *APLValueAnyItemStatProcsActive) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeBool
 }
-func (value *APLValueAnyItemStatProcsActive) GetBool(sim *Simulation) bool {
-	for _, aura := range value.matchingAuras {
-		if aura.IsActive() && (aura.GetStacks() == aura.MaxStacks) {
-			return true
-		}
-	}
-
-	return false
+func (value *APLValueAnyItemStatProcsActive) GetBool(_ *Simulation) bool {
+	return value.anyActiveAtMaxStacks()
 }
 
 type APLValueAnyItemStatProcsAvailable struct {
@@ -115,15 +144,9 @@ type APLValueAnyItemStatProcsAvailable struct {
 }
 
 func (rot *APLRotation) newValueAnyItemStatProcsAvailable(config *proto.APLValueAnyItemStatProcsAvailable, uuid *proto.UUID) APLValue {
-	parentImpl := rot.newItemStatProcValue("AnyItemStatProcsAvailable", config.StatType1, config.StatType2, config.StatType3, config.MinIcdSeconds, true, uuid)
-
-	if parentImpl == nil {
-		return nil
-	}
-
-	return &APLValueAnyItemStatProcsAvailable{
-		APLValueItemStatProcCheck: parentImpl,
-	}
+	return rot.newItemProcsValue("AnyItemStatProcsAvailable", config, uuid, func(check *APLValueItemStatProcCheck) APLValue {
+		return &APLValueAnyItemStatProcsAvailable{APLValueItemStatProcCheck: check}
+	})
 }
 func (value *APLValueAnyItemStatProcsAvailable) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeBool
@@ -150,15 +173,9 @@ type APLValueItemProcsMinRemainingTime struct {
 }
 
 func (rot *APLRotation) newValueItemProcsMinRemainingTime(config *proto.APLValueItemProcsMinRemainingTime, uuid *proto.UUID) APLValue {
-	parentImpl := rot.newItemStatProcValue("ItemProcsMinRemainingTime", config.StatType1, config.StatType2, config.StatType3, config.MinIcdSeconds, true, uuid)
-
-	if parentImpl == nil {
-		return nil
-	}
-
-	return &APLValueItemProcsMinRemainingTime{
-		APLValueItemStatProcCheck: parentImpl,
-	}
+	return rot.newItemProcsValue("ItemProcsMinRemainingTime", config, uuid, func(check *APLValueItemStatProcCheck) APLValue {
+		return &APLValueItemProcsMinRemainingTime{APLValueItemStatProcCheck: check}
+	})
 }
 func (value *APLValueItemProcsMinRemainingTime) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeDuration
@@ -180,15 +197,9 @@ type APLValueItemProcsMaxRemainingICD struct {
 }
 
 func (rot *APLRotation) newValueItemsProcsMaxRemainingICD(config *proto.APLValueItemProcsMaxRemainingICD, uuid *proto.UUID) APLValue {
-	parentImpl := rot.newItemStatProcValue("ItemProcsMaxRemainingICD", config.StatType1, config.StatType2, config.StatType3, config.MinIcdSeconds, true, uuid)
-
-	if parentImpl == nil {
-		return nil
-	}
-
-	return &APLValueItemProcsMaxRemainingICD{
-		APLValueItemStatProcCheck: parentImpl,
-	}
+	return rot.newItemProcsValue("ItemProcsMaxRemainingICD", config, uuid, func(check *APLValueItemStatProcCheck) APLValue {
+		return &APLValueItemProcsMaxRemainingICD{APLValueItemStatProcCheck: check}
+	})
 }
 func (value *APLValueItemProcsMaxRemainingICD) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeDuration
@@ -210,10 +221,8 @@ type APLValueNumEquippedStatProcItems struct {
 }
 
 func (rot *APLRotation) newValueNumEquippedStatProcItems(config *proto.APLValueNumEquippedStatProcItems, uuid *proto.UUID) APLValue {
-	parentImpl := rot.newItemStatProcValue("NumEquippedStatProcItems", config.StatType1, config.StatType2, config.StatType3, config.MinIcdSeconds, false, uuid)
-
 	return &APLValueNumEquippedStatProcItems{
-		APLValueItemStatProcCheck: parentImpl,
+		APLValueItemStatProcCheck: rot.newItemStatProcValue("NumEquippedStatProcItems", config, false, uuid),
 	}
 }
 func (value *APLValueNumEquippedStatProcItems) Type() proto.APLValueType {
@@ -266,77 +275,29 @@ func (value *APLValueNumStatBuffCooldowns) Finalize(rot *APLRotation) {
 }
 
 type APLValueAnyStatBuffCooldownsActive struct {
-	DefaultAPLValueImpl
-
-	statTypesToMatch []stats.Stat
-	matchingAuras    []*StatBuffAura
+	*APLValueItemStatProcCheck
 }
 
 func (rot *APLRotation) newValueAnyStatBuffCooldownsActive(config *proto.APLValueAnyStatBuffCooldownsActive, uuid *proto.UUID) APLValue {
-	character := rot.character()
-	statTypesToMatch := stats.IntTupleToStatsList(config.StatType1, config.StatType2, config.StatType3)
-	matchingAuras := character.GetMatchingStatBuffCooldownAuras(statTypesToMatch)
-
-	if len(matchingAuras) == 0 {
-		rot.ValidationMessageByUUID(uuid, proto.LogLevel_Warning, "No cooldown stat buffs found for: %s", StringFromStatTypes(statTypesToMatch))
-		return nil
-	}
-
-	return &APLValueAnyStatBuffCooldownsActive{
-		statTypesToMatch: statTypesToMatch,
-		matchingAuras:    matchingAuras,
-	}
-}
-func (value *APLValueAnyStatBuffCooldownsActive) String() string {
-	return fmt.Sprintf("AnyStatBuffCooldownsActive(%s)", StringFromStatTypes(value.statTypesToMatch))
+	return rot.newStatBuffCooldownsValue("AnyStatBuffCooldownsActive", config, uuid, func(check *APLValueItemStatProcCheck) APLValue {
+		return &APLValueAnyStatBuffCooldownsActive{APLValueItemStatProcCheck: check}
+	})
 }
 func (value *APLValueAnyStatBuffCooldownsActive) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeBool
 }
 func (value *APLValueAnyStatBuffCooldownsActive) GetBool(_ *Simulation) bool {
-	for _, aura := range value.matchingAuras {
-		if aura.IsActive() && (aura.GetStacks() == aura.MaxStacks) {
-			return true
-		}
-	}
-
-	return false
-}
-func (value *APLValueAnyStatBuffCooldownsActive) Finalize(rot *APLRotation) {
-	validAuras := FilterSlice(value.matchingAuras, func(aura *StatBuffAura) bool {
-		return !aura.IsSwapped
-	})
-	actionIDs := MapSlice(validAuras, func(aura *StatBuffAura) ActionID {
-		return aura.ActionID
-	})
-
-	rot.ValidationMessageByUUID(value.Uuid, proto.LogLevel_Information, "%s will check the following auras: %s", value, StringFromActionIDs(actionIDs))
+	return value.anyActiveAtMaxStacks()
 }
 
 type APLValueAnyStatBuffCooldownsMinDuration struct {
-	DefaultAPLValueImpl
-
-	statTypesToMatch []stats.Stat
-	matchingAuras    []*StatBuffAura
+	*APLValueItemStatProcCheck
 }
 
 func (rot *APLRotation) newValueAnyStatBuffCooldownsMinDuration(config *proto.APLValueAnyStatBuffCooldownsMinDuration, uuid *proto.UUID) APLValue {
-	character := rot.character()
-	statTypesToMatch := stats.IntTupleToStatsList(config.StatType1, config.StatType2, config.StatType3)
-	matchingAuras := character.GetMatchingStatBuffCooldownAuras(statTypesToMatch)
-
-	if len(matchingAuras) == 0 {
-		rot.ValidationMessageByUUID(uuid, proto.LogLevel_Warning, "No cooldown stat buffs found for: %s", StringFromStatTypes(statTypesToMatch))
-		return nil
-	}
-
-	return &APLValueAnyStatBuffCooldownsMinDuration{
-		statTypesToMatch: statTypesToMatch,
-		matchingAuras:    matchingAuras,
-	}
-}
-func (value *APLValueAnyStatBuffCooldownsMinDuration) String() string {
-	return fmt.Sprintf("AnyStatBuffCooldownsMinDuration(%s)", StringFromStatTypes(value.statTypesToMatch))
+	return rot.newStatBuffCooldownsValue("AnyStatBuffCooldownsMinDuration", config, uuid, func(check *APLValueItemStatProcCheck) APLValue {
+		return &APLValueAnyStatBuffCooldownsMinDuration{APLValueItemStatProcCheck: check}
+	})
 }
 func (value *APLValueAnyStatBuffCooldownsMinDuration) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeDuration
@@ -351,14 +312,4 @@ func (value *APLValueAnyStatBuffCooldownsMinDuration) GetDuration(sim *Simulatio
 	}
 
 	return minRemainingDuration
-}
-func (value *APLValueAnyStatBuffCooldownsMinDuration) Finalize(rot *APLRotation) {
-	validAuras := FilterSlice(value.matchingAuras, func(aura *StatBuffAura) bool {
-		return !aura.IsSwapped
-	})
-	actionIDs := MapSlice(validAuras, func(aura *StatBuffAura) ActionID {
-		return aura.ActionID
-	})
-
-	rot.ValidationMessageByUUID(value.Uuid, proto.LogLevel_Information, "%s will check the following auras: %s", value, StringFromActionIDs(actionIDs))
 }
