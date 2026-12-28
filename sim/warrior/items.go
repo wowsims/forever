@@ -146,7 +146,9 @@ var ItemSetConquerorsBattlegear = core.NewItemSet(core.ItemSet{
 
 			// The one amount the spell states raises the slow the tooltip names alongside the
 			// damage, which thunder_clap.go reads.
-			setBonusAura.AttachAdditivePseudoStatBuff(&warrior.thunderClapEffectBonus, conquerorThunderClap.EffectN(1).Percent())
+			setBonusAura.
+				AttachAdditivePseudoStatBuff(&warrior.thunderClapEffectBonus, conquerorThunderClap.EffectN(1).Percent()).
+				ExposeToAPL(conquerorThunderClap.ID)
 		},
 	},
 })

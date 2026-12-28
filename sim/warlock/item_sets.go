@@ -154,7 +154,7 @@ var ItemSetDemonheartRaiment = core.NewItemSet(core.ItemSet{
 		2: shared.ParsedSetBonus(demonheartHit),
 		3: shared.ParsedSetBonus(spelldata.MustFind(1301068)), // Reduces the cast time of your Banish spell by 1.5 sec.
 		4: func(agent core.Agent, setBonusAura *core.Aura) {
-			shared.AttachSpellDamageVersus(setBonusAura, demonheartDemons)
+			shared.AttachSpellDamageVersus(setBonusAura, demonheartDemons).ExposeToAPL(demonheartDemons.ID)
 			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, demonheartSpellPower)
 		},
 		// "Your Life Tap generates 20% more Mana at no additional Health cost."
