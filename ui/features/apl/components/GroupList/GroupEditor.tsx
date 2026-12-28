@@ -1,8 +1,7 @@
-import { AplItemActions, AplList, AplRevealTarget, AplSectionTitle } from '@features/apl/components/AplList';
-import { AplListItem } from '@features/apl/components/AplListItem';
+import { AplActionRow } from '@features/apl/components/AplActionRow';
+import { AplItemActions, AplList, AplSectionTitle } from '@features/apl/components/AplList';
 import { AplNameDialog } from '@features/apl/components/AplNameDialog';
 import { AplPasteDialog } from '@features/apl/components/AplPasteDialog';
-import { ListItemHeader } from '@features/apl/components/ListItemHeader';
 import { uuidValidations } from '@features/apl/components/ListItemHeader/utils';
 import { NameDisplay } from '@features/apl/components/NameDisplay';
 import { copyAplClip, useAplPaste } from '@features/apl/hooks/useAplClipboard';
@@ -94,21 +93,18 @@ export const GroupEditor = ({ id, player, config, groupIndex, onCopy, onDelete }
 							const itemConfig = actions.itemConfig(item, index);
 							const itemId = aplItemId(item, index);
 							return (
-								<AplList.Item
+								<AplActionRow
 									key={itemId}
 									id={itemId}
 									label={label}
 									muted={item.hide}
-									aside={
-										<ListItemHeader
-											player={player}
-											getItem={itemConfig.getValue}
-											getValidations={subject => [
-												...(subject.getCurrentStats().rotationStats?.groups?.[groupIndex]?.actions?.[index]?.validations || []),
-												...uuidValidations(subject, itemConfig.getValue(subject)?.action?.condition?.uuid?.value),
-											]}
-										/>
-									}
+									player={player}
+									config={itemConfig}
+									actionFullWidth
+									getValidations={subject => [
+										...(subject.getCurrentStats().rotationStats?.groups?.[groupIndex]?.actions?.[index]?.validations || []),
+										...uuidValidations(subject, itemConfig.getValue(subject)?.action?.condition?.uuid?.value),
+									]}
 									actions={
 										<AplItemActions
 											label={label}
@@ -118,13 +114,8 @@ export const GroupEditor = ({ id, player, config, groupIndex, onCopy, onDelete }
 											canExtract={() => extraction.canExtract(index)}
 											onDelete={() => actions.remove(index)}
 										/>
-									}>
-									<Tree.Item.Body>
-										<AplRevealTarget getItem={() => itemConfig.getValue(player)}>
-											<AplListItem player={player} config={itemConfig} actionFullWidth />
-										</AplRevealTarget>
-									</Tree.Item.Body>
-								</AplList.Item>
+									}
+								/>
 							);
 						})}
 					</AplList.Rows>

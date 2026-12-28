@@ -1,6 +1,5 @@
-import { AplItemActions, AplList, AplRevealTarget, AplSectionTitle } from '@features/apl/components/AplList';
-import { AplListItem } from '@features/apl/components/AplListItem';
-import { ListItemHeader } from '@features/apl/components/ListItemHeader';
+import { AplActionRow } from '@features/apl/components/AplActionRow';
+import { AplItemActions, AplList, AplSectionTitle } from '@features/apl/components/AplList';
 import { ValuePicker } from '@features/apl/components/ValuePicker';
 import { AplProvider } from '@features/apl/context/AplContext';
 import { aplItemId, PREPULL } from '@features/apl/model/apply_move';
@@ -53,42 +52,30 @@ export const PrePullList = () => {
 								const config = rows.itemConfig(item, index);
 								const id = aplItemId(item, index);
 								return (
-									<AplList.Item
+									<AplActionRow
 										key={id}
 										id={id}
 										label={label}
 										muted={item.hide}
-										aside={
-											<ListItemHeader
+										player={player}
+										config={config}
+										leading={
+											<ValuePicker
 												player={player}
-												getItem={config.getValue}
-												getValidations={subject => subject.getCurrentStats().rotationStats?.prepullActions[index]?.validations || []}
+												config={doAtConfig(
+													() => config.getValue(player)?.doAtValue,
+													(subject: Player<any>, newValue: APLValue | undefined) => {
+														const current = config.getValue(subject);
+														if (!current) return;
+														current.doAtValue = newValue || AT_PULL();
+														subject.touchRotation();
+													},
+												)}
 											/>
 										}
-										actions={<AplItemActions label={label} onCopy={() => rows.copy(index)} onDelete={() => rows.remove(index)} />}>
-										<Tree.Item.Body>
-											<AplRevealTarget getItem={() => config.getValue(player)}>
-												<AplListItem
-													player={player}
-													config={config}
-													leading={
-														<ValuePicker
-															player={player}
-															config={doAtConfig(
-																() => config.getValue(player)?.doAtValue,
-																(subject: Player<any>, newValue: APLValue | undefined) => {
-																	const current = config.getValue(subject);
-																	if (!current) return;
-																	current.doAtValue = newValue || AT_PULL();
-																	subject.touchRotation();
-																},
-															)}
-														/>
-													}
-												/>
-											</AplRevealTarget>
-										</Tree.Item.Body>
-									</AplList.Item>
+										getValidations={subject => subject.getCurrentStats().rotationStats?.prepullActions[index]?.validations || []}
+										actions={<AplItemActions label={label} onCopy={() => rows.copy(index)} onDelete={() => rows.remove(index)} />}
+									/>
 								);
 							})}
 						</AplList.Rows>
