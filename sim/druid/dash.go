@@ -18,11 +18,7 @@ func (druid *Druid) registerDashSpell() {
 			movement.Activate(sim)
 		}
 	})
-	config := spelldata.SpellConfig(&druid.Unit, rank)
+	config := spelldata.SpellConfig(&druid.Unit, rank, spelldata.SelfBuff(druid.DashAura))
 	config.Flags |= core.SpellFlagAPL
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		druid.DashAura.Activate(sim)
-	}
-	config.RelatedSelfBuff = druid.DashAura
 	druid.Dash = druid.RegisterSpell(config)
 }

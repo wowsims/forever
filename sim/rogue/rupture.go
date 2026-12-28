@@ -18,7 +18,7 @@ func (rogue *Rogue) registerRupture() {
 	comboPoints := map[int32]int32{}
 
 	config := spelldata.SpellConfig(&rogue.Unit, ruptureRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
-	config.ExtraCastCondition = rogue.FinisherExtraCastCondition
+	rogue.finisher(&config)
 	config.ClassSpellMask = RogueSpellRupture
 
 	config.Dot = spelldata.DotConfig(ruptureRank, tick)
@@ -43,9 +43,6 @@ func (rogue *Rogue) registerRupture() {
 		}
 		spell.DealOutcome(sim, result)
 	}
-
-	config.MetricSplits = 6
-	config.Cast.ModifyCast = rogue.setFinisherMetricsSplit
 
 	rogue.Rupture = rogue.RegisterSpell(config)
 }

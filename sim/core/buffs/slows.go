@@ -12,32 +12,16 @@ func SlowAura(target *core.Unit) *core.Aura {
 
 func castSlowReductionAura(target *core.Unit, label string, spellID int32, multiplier float64, duration time.Duration) *core.Aura {
 	aura := target.GetOrRegisterAura(core.Aura{Label: label, ActionID: core.ActionID{SpellID: spellID}, Duration: duration})
-	aura.NewExclusiveEffect("CastSpdReduction", false, core.ExclusiveEffect{
-		// How far from 1 the applied factor is, which is the scale every member of the category bids on.
-		Priority: 1 - 1/multiplier,
-		OnGain: func(ee *core.ExclusiveEffect, sim *core.Simulation) {
-			ee.Aura.Unit.MultiplyCastSpeed(sim, 1/multiplier)
-			ee.Aura.Unit.MultiplyRangedSpeed(sim, 1/multiplier)
-		},
-		OnExpire: func(ee *core.ExclusiveEffect, sim *core.Simulation) {
-			ee.Aura.Unit.MultiplyCastSpeed(sim, multiplier)
-			ee.Aura.Unit.MultiplyRangedSpeed(sim, multiplier)
-		},
+	slowEffect(aura, "CastSpdReduction", multiplier, func(unit *core.Unit, sim *core.Simulation, factor float64) {
+		unit.MultiplyCastSpeed(sim, factor)
+		unit.MultiplyRangedSpeed(sim, factor)
 	})
 	return aura
 }
 
 // A slow on casts alone, in the category Slow's cast and ranged slow takes: only the strongest applies.
 func CastSpeedReductionEffect(aura *core.Aura, castTimeMultiplier float64) *core.ExclusiveEffect {
-	return aura.NewExclusiveEffect("CastSpdReduction", false, core.ExclusiveEffect{
-		Priority: 1 - 1/castTimeMultiplier,
-		OnGain: func(ee *core.ExclusiveEffect, sim *core.Simulation) {
-			ee.Aura.Unit.MultiplyCastSpeed(sim, 1/castTimeMultiplier)
-		},
-		OnExpire: func(ee *core.ExclusiveEffect, sim *core.Simulation) {
-			ee.Aura.Unit.MultiplyCastSpeed(sim, castTimeMultiplier)
-		},
-	})
+	return slowEffect(aura, "CastSpdReduction", castTimeMultiplier, (*core.Unit).MultiplyCastSpeed)
 }
 
 // The slot every slow on attacks bids in: the one Thunder Clap's melee haste takes, so only the
@@ -45,14 +29,15 @@ func CastSpeedReductionEffect(aura *core.Aura, castTimeMultiplier float64) *core
 var AtkSpeedReductionCategory = core.ExclusiveStatCategory(ThunderClapCategory, "MeleeSpeedMultiplier", true)
 
 func AtkSpeedReductionEffect(aura *core.Aura, speedMultiplier float64) *core.ExclusiveEffect {
-	return aura.NewExclusiveEffect(AtkSpeedReductionCategory, false, core.ExclusiveEffect{
+	return slowEffect(aura, AtkSpeedReductionCategory, speedMultiplier, (*core.Unit).MultiplyAttackSpeed)
+}
+
+// The aura's slow in the category, where only the strongest applies.
+func slowEffect(aura *core.Aura, category string, multiplier float64, apply func(*core.Unit, *core.Simulation, float64)) *core.ExclusiveEffect {
+	return aura.NewExclusiveEffect(category, false, core.ExclusiveEffect{
 		// How far from 1 the applied factor is, which is the scale every member of the category bids on.
-		Priority: 1 - 1/speedMultiplier,
-		OnGain: func(ee *core.ExclusiveEffect, sim *core.Simulation) {
-			ee.Aura.Unit.MultiplyAttackSpeed(sim, 1/speedMultiplier)
-		},
-		OnExpire: func(ee *core.ExclusiveEffect, sim *core.Simulation) {
-			ee.Aura.Unit.MultiplyAttackSpeed(sim, speedMultiplier)
-		},
+		Priority: 1 - 1/multiplier,
+		OnGain:   func(ee *core.ExclusiveEffect, sim *core.Simulation) { apply(ee.Aura.Unit, sim, 1/multiplier) },
+		OnExpire: func(ee *core.ExclusiveEffect, sim *core.Simulation) { apply(ee.Aura.Unit, sim, multiplier) },
 	})
 }

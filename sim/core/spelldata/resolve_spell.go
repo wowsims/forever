@@ -480,6 +480,14 @@ func applyCost(config *core.SpellConfig, s *Spell) {
 	}
 }
 
+// A cast that puts the aura on its caster and does nothing else.
+func SelfBuff(aura *core.Aura) SpellOpt {
+	return func(config *core.SpellConfig, _ *Spell) {
+		config.RelatedSelfBuff = aura
+		config.ApplyEffects = aura.ActivateOnCast
+	}
+}
+
 // The landing an area channel's cast makes on every enemy as the channel starts. Channel landings in
 // EV-0116, EV-0219.
 func RegisterAreaCastLanding(unit *core.Unit, cast *Spell) func(sim *core.Simulation) {

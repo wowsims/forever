@@ -524,6 +524,18 @@ func (dots DotArray) Get(target *Unit) *Dot {
 	return dots[target.UnitIndex]
 }
 
+// Calls do for each target's dot in unit order, then for the area's.
+func (spell *Spell) eachDot(do func(dot *Dot)) {
+	for _, dot := range spell.dots {
+		if dot != nil {
+			do(dot)
+		}
+	}
+	if spell.aoeDot != nil {
+		do(spell.aoeDot)
+	}
+}
+
 func (spell *Spell) createDots(config DotConfig, isHot bool) {
 	if config.NumberOfTicks == 0 && config.TickLength == 0 {
 		return

@@ -20,15 +20,18 @@ func auraRank(rank *spelldata.Spell) buffs.PaladinAuraRank {
 	return buffs.PaladinAuraRank{SpellID: rank.ID, Rank: rank.RankNumber()}
 }
 
+// Every rank of an aura: its buff and the spell that casts it.
+func (paladin *Paladin) registerAuraRanks(ladder spelldata.Ladder, newAura func(*core.Character, buffs.PaladinAuraRank) *core.Aura, classMask int64) {
+	ladder.Each(func(_ int32, rank *spelldata.Spell) {
+		paladin.registerAuraSpell(rank, newAura(&paladin.Character, auraRank(rank)), classMask)
+	})
+}
+
 // The castable aura spell. The aura it turns on already sits in PaladinAuraCategory, so one cast
 // replaces the last.
 func (paladin *Paladin) registerAuraSpell(rank *spelldata.Spell, aura *core.Aura, classMask int64) {
-	config := spelldata.SpellConfig(&paladin.Unit, rank, spelldata.Flags(core.SpellFlagAPL))
+	config := spelldata.SpellConfig(&paladin.Unit, rank, spelldata.Flags(core.SpellFlagAPL), spelldata.SelfBuff(aura))
 	config.ProcMask = core.ProcMaskEmpty
 	config.ClassSpellMask = classMask
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		aura.Activate(sim)
-	}
-	config.RelatedSelfBuff = aura
 	paladin.RegisterSpell(config)
 }

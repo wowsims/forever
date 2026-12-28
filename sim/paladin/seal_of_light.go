@@ -30,15 +30,7 @@ func (paladin *Paladin) registerSealOfLight(_ int32, rank *spelldata.Spell) {
 		})
 	})
 
-	// Ranged in SpellCategories and Always Hit: the debuff lands without a roll.
-	judgementConfig := spelldata.SpellConfig(&paladin.Unit, spelldata.MustFind(judgementID), spelldata.Melee(core.ProcMaskEmpty), spelldata.RemoveFlags(core.SpellFlagAPL))
-	judgementConfig.ClassSpellMask = SpellMaskJudgementOfLight
-	judgementConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealOutcome(sim, target, spell.OutcomeAlwaysHit)
-		paladin.applyJudgement(sim, target, judgementAuras)
-	}
-	judgementConfig.RelatedAuraArrays = judgementAuras.ToMap()
-	judgement := paladin.RegisterSpell(judgementConfig)
+	judgement := paladin.registerJudgementDebuff(spelldata.MustFind(judgementID), SpellMaskJudgementOfLight, judgementAuras)
 
 	procRank := rank.Refs()[0]
 	heal := procRank.HealEffect()
@@ -51,9 +43,7 @@ func (paladin *Paladin) registerSealOfLight(_ int32, rank *spelldata.Spell) {
 	procSpell := paladin.RegisterSpell(procConfig)
 
 	// The spell hears melee swings and abilities. Its rate is an override.
-	trigger := spelldata.ProcTrigger(&paladin.Character, rank, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-		procSpell.Cast(sim, &paladin.Unit)
-	})
+	trigger := spelldata.ProcTrigger(&paladin.Character, rank, core.CastOnSelf(procSpell))
 	trigger.Name = rank.RankedLabel(&paladin.Unit)
 	trigger.MetricsActionID = core.ActionID{SpellID: rank.ID}
 	trigger.Duration = sealDuration

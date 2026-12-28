@@ -2,7 +2,6 @@ package paladin
 
 import (
 	"github.com/wowsims/forever/sim/core/buffs"
-	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
 var FireResistanceAuraRankMap = spellData.FireResistanceAura
@@ -13,8 +12,5 @@ var FireResistanceAuraRankMap = spellData.FireResistanceAura
 // Gives 60 additional Fire resistance to all party and raid members within 30 yards. Players may
 // only have one Aura on them per Paladin at any one time.
 func (paladin *Paladin) registerFireResistanceAura() {
-	FireResistanceAuraRankMap.Each(func(_ int32, rank *spelldata.Spell) {
-		aura := buffs.NewSpellDataFireResistanceAuraRank(&paladin.Character, auraRank(rank))
-		paladin.registerAuraSpell(rank, aura, SpellMaskFireResistanceAura)
-	})
+	paladin.registerAuraRanks(FireResistanceAuraRankMap, buffs.NewSpellDataFireResistanceAuraRank, SpellMaskFireResistanceAura)
 }

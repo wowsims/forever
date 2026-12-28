@@ -42,8 +42,6 @@ func (druid *Druid) registerShadowmeld() {
 		ExtraCastCondition: func(_ *core.Simulation, _ *core.Unit) bool {
 			return !druid.ShadowmeldAura.IsActive()
 		},
-		ApplyEffects: func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-			druid.ShadowmeldAura.Activate(sim)
-		},
+		ApplyEffects: druid.ShadowmeldAura.ActivateOnCast,
 	})
 }

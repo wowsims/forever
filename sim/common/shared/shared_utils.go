@@ -723,14 +723,21 @@ func applySpellDataDamageProc(agent core.Agent, cfg SpellDataProc, source effect
 	source.registerTrigger(character, config)
 }
 
+// Adds effects that run after the config's own.
+func ThenApply(config *core.SpellConfig, after core.ApplySpellResults) {
+	own := config.ApplyEffects
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		own(sim, target, spell)
+		after(sim, target, spell)
+	}
+}
+
 // The config's own effects, then the damage it deals its caster as the self config's spell.
 func withCasterDamage(character *core.Character, config *core.SpellConfig, selfConfig core.SpellConfig, self *spelldata.Effect) {
 	selfSpell := registerCasterDamageSpell(character, selfConfig, self)
-	deal := config.ApplyEffects
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		deal(sim, target, spell)
+	ThenApply(config, func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
 		selfSpell.ApplyEffects(sim, &character.Unit, selfSpell)
-	}
+	})
 }
 
 // The handler followed by the spell's own gain of mana, rage or energy on its caster, which comes with
@@ -1123,11 +1130,7 @@ func procDamageHandler(character *core.Character, damageSpell *core.Spell, callb
 	var cast func(sim *core.Simulation, target *core.Unit, flags core.SpellFlag)
 	cast = func(sim *core.Simulation, target *core.Unit, flags core.SpellFlag) {
 		if casting {
-			pa := sim.GetConsumedPendingActionFromPool()
-			pa.NextActionAt = sim.CurrentTime + core.SpellBatchWindow
-			pa.Priority = core.ActionPriorityDOT
-			pa.OnAction = func(sim *core.Simulation) { cast(sim, target, flags) }
-			sim.AddPendingAction(pa)
+			sim.RunAt(sim.CurrentTime+core.SpellBatchWindow, core.ActionPriorityDOT, func(sim *core.Simulation) { cast(sim, target, flags) })
 			return
 		}
 		casting = true
@@ -1290,12 +1293,15 @@ func applySpellDataSelfProc(agent core.Agent, cfg SpellDataProc, source effectSo
 	selfSpell := character.RegisterSpell(spellConfig)
 
 	config := spellDataProcListener(character, cfg, source, trigger)
-	config.Handler = func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-		selfSpell.Cast(sim, &character.Unit)
-	}
+	config.Handler = core.CastOnSelf(selfSpell)
 	config.TriggerImmediately = true
 
 	source.registerTrigger(character, config)
+}
+
+// The heal an item or set proc casts, for a proc registered by hand.
+func ProcHealSpell(character *core.Character, heal *spelldata.Spell) core.SpellConfig {
+	return spellDataProcHealSpell(character, heal, true)
 }
 
 // The heal the proc casts, as the spell states it, or a heal over time where the heal is a
@@ -1337,9 +1343,7 @@ func spellDataProcHotSpell(character *core.Character, heal *spelldata.Spell, eff
 	config.Hot.SelfOnly = true
 	config.Hot.OnTick = spelldata.PeriodicHealingTick(heal, effect)
 
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.SelfHot().Apply(sim)
-	}
+	config.ApplyEffects = core.ApplySelfHot
 
 	return config
 }
@@ -1386,9 +1390,7 @@ func attachCarriedProc(character *core.Character, buff *core.Aura, row *spelldat
 		return
 	}
 	heal := character.RegisterSpell(spellDataProcHealSpell(character, row.FiredSpell(), true))
-	trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-		heal.Cast(sim, &character.Unit)
-	}, spelldata.ItemProcChance(row))
+	trigger := spelldata.ProcTrigger(character, row, core.CastOnSelf(heal), spelldata.ItemProcChance(row))
 	trigger.Name = buff.Label + " Proc"
 	// Cast with the hit, the way every generated proc that casts a spell on the wearer is.
 	trigger.TriggerImmediately = true
@@ -1456,9 +1458,7 @@ func periodicDamageSpell(character *core.Character, itemID int32, row *spelldata
 			damage.Cast(sim, character.CurrentTarget)
 		}
 	}
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.SelfHot().Apply(sim)
-	}
+	config.ApplyEffects = core.ApplySelfHot
 	return config
 }
 
@@ -1471,11 +1471,7 @@ func NewSpellDataHealOnUse(itemID int32) {
 		if !ok {
 			return config
 		}
-		applyEffects := config.ApplyEffects
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			applyEffects(sim, target, spell)
-			restore(sim)
-		}
+		ThenApply(&config, func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) { restore(sim) })
 		return config
 	})
 }
@@ -1595,12 +1591,8 @@ func NewSpellDataSpeedOnUse(itemID int32) {
 func spellDataOnUseSpeedSpell(character *core.Character, row *spelldata.Spell) core.SpellConfig {
 	aura := character.RegisterAura(spelldata.AuraConfig(row)).AttachHastePseudoStats(row.SpeedPseudoStats())
 
-	config := spelldata.SpellConfig(&character.Unit, row)
+	config := spelldata.SpellConfig(&character.Unit, row, spelldata.SelfBuff(aura))
 	config.ProcMask = core.ProcMaskEmpty
-	config.RelatedSelfBuff = aura
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		aura.Activate(sim)
-	}
 	return config
 }
 

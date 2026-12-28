@@ -29,7 +29,7 @@ func (druid *Druid) registerRipSpell() {
 			spell.Dot(target).Apply(sim)
 			druid.spendComboPoints(sim, target, spell)
 		}
-		druid.refundOnMiss(sim, spell, result)
+		spell.RefundOnMiss(sim, result)
 	}
 	druid.Rip = druid.RegisterSpell(config)
 }

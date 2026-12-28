@@ -21,9 +21,7 @@ func (hunter *Hunter) registerMongooseBite() {
 		ProcMask: core.ProcMaskMelee,
 		Outcome:  core.OutcomeDodge,
 		Callback: core.CallbackOnSpellHitTaken,
-		Handler: func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			hunter.MongooseBiteAura.Activate(sim)
-		},
+		Handler:  core.ActivateAura(hunter.MongooseBiteAura),
 	})
 
 	exposePrey := hunter.registerExposePrey()
@@ -65,9 +63,7 @@ func (hunter *Hunter) registerExposePrey() *core.Aura {
 
 	window := hunter.RegisterAura(spelldata.AuraConfig(exposePreyWindow))
 	trigger := spelldata.ProcTrigger(&hunter.Character, spellData.ExposePrey.Rank(hunter.Talents.ExposePrey),
-		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			window.Activate(sim)
-		})
+		core.ActivateAura(window))
 	trigger.Name = "Expose Prey - Trigger"
 	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
 		return result.Target.HasActiveAuraWithTag(buffs.HuntersMarkCategory)

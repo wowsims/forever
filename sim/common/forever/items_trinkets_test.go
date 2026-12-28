@@ -740,9 +740,7 @@ const bleedSpellID = 772 // Rend's id, for the stand-in's bleed.
 // A cat druid stand-in that swings its weapons and knows a bleed: a melee special whose landing deals nothing and
 // applies a DoT, as Rend's does.
 func init() {
-	testagent.Register(proto.Player_FeralCatDruid{}, proto.Spec_SpecFeralCatDruid, func(player *proto.Player, spec any) {
-		player.Spec = spec.(*proto.Player_FeralCatDruid)
-	}, func(agent *testagent.Agent) {
+	testagent.Register(proto.Player_FeralCatDruid{}, proto.Spec_SpecFeralCatDruid, func(agent *testagent.Agent) {
 		agent.EnableMelee()
 		agent.RegisterSpell(core.SpellConfig{
 			ActionID:    core.ActionID{SpellID: bleedSpellID},
@@ -870,9 +868,7 @@ const missileSpellID = 133
 var missileCastTime time.Duration
 
 func init() {
-	testagent.Register(proto.Player_RetributionPaladin{}, proto.Spec_SpecRetributionPaladin, func(player *proto.Player, spec any) {
-		player.Spec = spec.(*proto.Player_RetributionPaladin)
-	}, func(agent *testagent.Agent) {
+	testagent.Register(proto.Player_RetributionPaladin{}, proto.Spec_SpecRetributionPaladin, func(agent *testagent.Agent) {
 		agent.RegisterSpell(core.SpellConfig{
 			ActionID:           core.ActionID{SpellID: missileSpellID},
 			SpellSchool:        core.SpellSchoolFire,

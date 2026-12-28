@@ -18,12 +18,9 @@ func (hunter *Hunter) NewAPLValue(rot *core.APLRotation, config *proto.APLValue)
 
 // A hawk counts from the moment the dive lands until it leaves or the next one replaces it.
 type APLValueHunterActiveHawks struct {
+	core.APLIntValue
 	core.DefaultAPLValueImpl
 	hunter *Hunter
-}
-
-func (value *APLValueHunterActiveHawks) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeInt
 }
 
 func (value *APLValueHunterActiveHawks) GetInt(_ *core.Simulation) int32 {
@@ -42,12 +39,9 @@ func (value *APLValueHunterActiveHawks) String() string {
 
 // Whether the hunter takes the weave window its last Auto Shot opened, by its missed_weaves option.
 type APLValueHunterWeaveWindow struct {
+	core.APLBoolValue
 	core.DefaultAPLValueImpl
 	hunter *Hunter
-}
-
-func (value *APLValueHunterWeaveWindow) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
 }
 
 func (value *APLValueHunterWeaveWindow) GetBool(sim *core.Simulation) bool {

@@ -50,9 +50,6 @@ func init() {
 		func(character *core.Character, _ *proto.Player, _ *proto.Raid) core.Agent {
 			return &wandCaster{testCaster: testCaster{Character: *character}}
 		},
-		func(player *proto.Player, spec any) {
-			player.Spec = spec.(*proto.Player_DpsPriest)
-		},
 	)
 }
 

@@ -53,11 +53,8 @@ func (hunter *Hunter) trapConfig(rank *spelldata.Spell, trigger *core.Spell) cor
 		if sim.Proc(trapLateCheckChance, "Trap Check") {
 			delay += trapCheckInterval
 		}
-		sim.AddPendingAction(&core.PendingAction{
-			NextActionAt: sim.CurrentTime + delay,
-			OnAction: func(sim *core.Simulation) {
-				trigger.Cast(sim, target)
-			},
+		sim.RunAt(sim.CurrentTime+delay, core.ActionPriorityGCD, func(sim *core.Simulation) {
+			trigger.Cast(sim, target)
 		})
 	}
 	return config

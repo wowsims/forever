@@ -79,24 +79,27 @@ func orcWarriorSimWith(t *testing.T, gearSet string, talents string, raidBuffs *
 	return sim, sim.Raid.Parties[0].Players[0].(*dps.DpsWarrior)
 }
 
-func newWindowSim(t *testing.T) (*core.Simulation, *dps.DpsWarrior, *core.Unit) {
-	t.Helper()
-
+// A reset sim of one ungeared orc fury warrior with no rotation against one target. change edits the player first.
+func newWarriorSim(debuffs *proto.Debuffs, raidBuffs *proto.RaidBuffs, change func(*proto.Player)) *core.Simulation {
 	player := &proto.Player{
-		Name:          "Window",
-		Race:          proto.Race_RaceOrc,
-		Class:         proto.Class_ClassWarrior,
-		Equipment:     &proto.EquipmentSpec{},
-		TalentsString: furyTalents,
-		Spec:          dpsOptions,
-		Rotation:      &proto.APLRotation{},
+		Name: "Warrior", Race: proto.Race_RaceOrc, Class: proto.Class_ClassWarrior,
+		Equipment: &proto.EquipmentSpec{}, TalentsString: furyTalents,
+		Spec: dpsOptions, Rotation: &proto.APLRotation{},
 	}
+	change(player)
 	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, raidBuffs, debuffs),
 		Encounter:  core.MakeSingleTargetEncounter(0),
 		SimOptions: &proto.SimOptions{RandomSeed: 1},
 	}, simsignals.CreateSignals())
 	sim.Reset()
+	return sim
+}
+
+func newWindowSim(t *testing.T) (*core.Simulation, *dps.DpsWarrior, *core.Unit) {
+	t.Helper()
+
+	sim := newWarriorSim(&proto.Debuffs{}, &proto.RaidBuffs{}, func(*proto.Player) {})
 
 	return sim, sim.Raid.Parties[0].Players[0].(*dps.DpsWarrior), sim.Encounter.AllTargetUnits[0]
 }
@@ -116,22 +119,11 @@ func shieldTestSim(t *testing.T) (*core.Simulation, *core.Character, *core.Unit)
 	gear := googleProto.Clone(core.GetGearSet("../../ui/specs/warrior/protection/gear_sets", "preraid").GearSet).(*proto.EquipmentSpec)
 	gear.Items[mainHandSlot].Enchant = crusader
 
-	player := &proto.Player{
-		Name:          "Shield",
-		Race:          proto.Race_RaceOrc,
-		Class:         proto.Class_ClassWarrior,
-		Equipment:     gear,
-		TalentsString: protectionTalents,
-		Spec:          protectionOptions,
-		Rotation:      &proto.APLRotation{},
-	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid: core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{WindfuryTotem: true},
-			&proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := newWarriorSim(&proto.Debuffs{}, &proto.RaidBuffs{WindfuryTotem: true}, func(p *proto.Player) {
+		p.Equipment = gear
+		p.TalentsString = protectionTalents
+		p.Spec = protectionOptions
+	})
 
 	return sim, sim.Raid.Parties[0].Players[0].GetCharacter(), sim.Encounter.AllTargetUnits[0]
 }
@@ -475,22 +467,7 @@ func TestRaidShoutKeepsItsBuildPhaseOnAWarriorThatNeverShouts(t *testing.T) {
 // With a warrior in the raid, the raid's Sunder is the player's copy, which the warrior's cast stacks
 // up to five, and the armor counts once.
 func TestWarriorSunderStacksTheRaidsSunder(t *testing.T) {
-	player := &proto.Player{
-		Name:          "Sunder",
-		Race:          proto.Race_RaceOrc,
-		Class:         proto.Class_ClassWarrior,
-		Equipment:     &proto.EquipmentSpec{},
-		TalentsString: furyTalents,
-		Spec:          dpsOptions,
-		Rotation:      &proto.APLRotation{},
-	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid: core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{},
-			&proto.Debuffs{SunderArmor: true}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := newWarriorSim(&proto.Debuffs{SunderArmor: true}, &proto.RaidBuffs{}, func(*proto.Player) {})
 	war := sim.Raid.Parties[0].Players[0].(*dps.DpsWarrior)
 	target := sim.Encounter.AllTargetUnits[0]
 	sunder := war.GetSpell(core.ActionID{SpellID: 11597})
@@ -533,22 +510,7 @@ func TestWarriorSunderStacksTheRaidsSunder(t *testing.T) {
 
 // The warrior's Sunder Armor lands no stack on a target that carries Expose Armor (EV-0256).
 func TestWarriorSunderLandsNoStackUnderExposeArmor(t *testing.T) {
-	player := &proto.Player{
-		Name:          "Sunder",
-		Race:          proto.Race_RaceOrc,
-		Class:         proto.Class_ClassWarrior,
-		Equipment:     &proto.EquipmentSpec{},
-		TalentsString: furyTalents,
-		Spec:          dpsOptions,
-		Rotation:      &proto.APLRotation{},
-	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid: core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{},
-			&proto.Debuffs{ExposeArmor: true, SunderArmor: true}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := newWarriorSim(&proto.Debuffs{ExposeArmor: true, SunderArmor: true}, &proto.RaidBuffs{}, func(*proto.Player) {})
 	war := sim.Raid.Parties[0].Players[0].(*dps.DpsWarrior)
 	target := sim.Encounter.AllTargetUnits[0]
 	sunder := war.GetSpell(core.ActionID{SpellID: 11597})
@@ -1350,21 +1312,7 @@ func TestExecuteRollsAZeroDamageLandingProcOnItsDamageAlone(t *testing.T) {
 		items[i] = &proto.ItemSpec{}
 	}
 	items[proto.ItemSlot_ItemSlotBack].Id = 284262
-	player := &proto.Player{
-		Name:          "Execute",
-		Race:          proto.Race_RaceOrc,
-		Class:         proto.Class_ClassWarrior,
-		Equipment:     &proto.EquipmentSpec{Items: items},
-		TalentsString: furyTalents,
-		Spec:          dpsOptions,
-		Rotation:      &proto.APLRotation{},
-	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := newWarriorSim(&proto.Debuffs{}, &proto.RaidBuffs{}, func(p *proto.Player) { p.Equipment = &proto.EquipmentSpec{Items: items} })
 	war := sim.Raid.Parties[0].Players[0].GetCharacter()
 	target := sim.Encounter.AllTargetUnits[0]
 	war.AutoAttacks.CancelAutoSwing(sim)
@@ -1431,29 +1379,18 @@ func TestAKillingBlowEnablesVictoryRush(t *testing.T) {
 // explosive the consumables register.
 func newThrowerSim(t *testing.T, consumes *proto.ConsumesSpec, explosiveID int32, queueDelay int32) (sim *core.Simulation, war *dps.DpsWarrior, queueCleave *core.Spell, queue *core.Aura, explosive *core.Spell) {
 	t.Helper()
-	player := &proto.Player{
-		Name:          "Thrower",
-		Race:          proto.Race_RaceOrc,
-		Class:         proto.Class_ClassWarrior,
-		Equipment:     core.GetGearSet("../../ui/specs/warrior/dps/gear_sets", "p1_fury").GearSet,
-		TalentsString: furyTalents,
-		Spec: &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{Options: &proto.DpsWarrior_Options{
+	sim = newWarriorSim(&proto.Debuffs{}, &proto.RaidBuffs{}, func(p *proto.Player) {
+		p.Equipment = core.GetGearSet("../../ui/specs/warrior/dps/gear_sets", "p1_fury").GearSet
+		p.Spec = &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{Options: &proto.DpsWarrior_Options{
 			ClassOptions: &proto.WarriorOptions{
 				UseBattleShout: true,
 				DefaultStance:  proto.WarriorStance_WarriorStanceBerserker,
 				QueueDelay:     queueDelay,
 			},
-		}}},
-		Profession1: proto.Profession_Engineering,
-		Consumables: consumes,
-		Rotation:    &proto.APLRotation{},
-	}
-	sim = core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+		}}}
+		p.Profession1 = proto.Profession_Engineering
+		p.Consumables = consumes
+	})
 	war = sim.Raid.Parties[0].Players[0].(*dps.DpsWarrior)
 	war.AutoAttacks.CancelAutoSwing(sim)
 	war.AddRage(sim, 100, war.NewRageMetrics(core.ActionID{OtherID: proto.OtherAction_OtherActionRageGain}))
@@ -1520,21 +1457,11 @@ func TestExplosiveDropsTheCleavePressInsideTheQueueDelay(t *testing.T) {
 // rage over time makes it times the multiplier, and rage gained before the pull makes none.
 func TestRageThreatFollowsItsSource(t *testing.T) {
 	// No rotation: AddRage wakes the rotation, and the default one uses the rage at once.
-	player := &proto.Player{
-		Name:          "Rage Threat",
-		Race:          proto.Race_RaceOrc,
-		Class:         proto.Class_ClassWarrior,
-		Equipment:     core.GetGearSet("../../ui/specs/warrior/protection/gear_sets", "preraid").GearSet,
-		TalentsString: protectionTalents,
-		Spec:          protectionOptions,
-		Rotation:      &proto.APLRotation{},
-	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := newWarriorSim(&proto.Debuffs{}, &proto.RaidBuffs{}, func(p *proto.Player) {
+		p.Equipment = core.GetGearSet("../../ui/specs/warrior/protection/gear_sets", "preraid").GearSet
+		p.TalentsString = protectionTalents
+		p.Spec = protectionOptions
+	})
 	war, target := sim.Raid.Parties[0].Players[0].GetCharacter(), sim.Encounter.AllTargetUnits[0]
 
 	rageThreat := war.GetSpell(core.ActionID{OtherID: proto.OtherAction_OtherActionRageGain})
@@ -2028,21 +1955,7 @@ func TestExecuteCastsIcebladeHackersSwingDamageOnce(t *testing.T) {
 	const executeID = 20662 // The top rank.
 	gear := googleProto.Clone(core.GetGearSet("../../ui/specs/warrior/dps/gear_sets", "p1_arms").GearSet).(*proto.EquipmentSpec)
 	gear.Items[mainHandSlot] = &proto.ItemSpec{Id: 13952}
-	player := &proto.Player{
-		Name:          "Iceblade",
-		Race:          proto.Race_RaceOrc,
-		Class:         proto.Class_ClassWarrior,
-		Equipment:     gear,
-		TalentsString: furyTalents,
-		Spec:          dpsOptions,
-		Rotation:      &proto.APLRotation{},
-	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := newWarriorSim(&proto.Debuffs{}, &proto.RaidBuffs{}, func(p *proto.Player) { p.Equipment = gear })
 	war := sim.Raid.Parties[0].Players[0].(*dps.DpsWarrior)
 	target := sim.Encounter.AllTargetUnits[0]
 	war.AutoAttacks.CancelAutoSwing(sim)
@@ -2068,21 +1981,7 @@ func TestExecuteCastAttackLeavesOldGuardRetaliatorsCrit(t *testing.T) {
 	const executeID = 20662 // The top rank.
 	gear := googleProto.Clone(core.GetGearSet("../../ui/specs/warrior/dps/gear_sets", "p1_arms").GearSet).(*proto.EquipmentSpec)
 	gear.Items[mainHandSlot] = &proto.ItemSpec{Id: 208222}
-	player := &proto.Player{
-		Name:          "Retaliator",
-		Race:          proto.Race_RaceOrc,
-		Class:         proto.Class_ClassWarrior,
-		Equipment:     gear,
-		TalentsString: furyTalents,
-		Spec:          dpsOptions,
-		Rotation:      &proto.APLRotation{},
-	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := newWarriorSim(&proto.Debuffs{}, &proto.RaidBuffs{}, func(p *proto.Player) { p.Equipment = gear })
 	war := sim.Raid.Parties[0].Players[0].(*dps.DpsWarrior)
 	target := sim.Encounter.AllTargetUnits[0]
 	war.AutoAttacks.CancelAutoSwing(sim)

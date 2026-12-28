@@ -238,6 +238,13 @@ func (rogue *Rogue) IsStealthed() bool {
 	return rogue.StealthAura.IsActive()
 }
 
+// What every finisher's cast has: it needs a combo point, and its metrics are split by the points it uses.
+func (rogue *Rogue) finisher(config *core.SpellConfig) {
+	config.ExtraCastCondition = rogue.FinisherExtraCastCondition
+	config.MetricSplits = 6
+	config.Cast.ModifyCast = rogue.setFinisherMetricsSplit
+}
+
 func (rogue *Rogue) FinisherExtraCastCondition(sim *core.Simulation, target *core.Unit) bool {
 	return rogue.ComboPoints(target) > 0
 }
@@ -252,13 +259,6 @@ func RegisterRogue() {
 		proto.Spec_SpecRogue,
 		func(character *core.Character, options *proto.Player, _ *proto.Raid) core.Agent {
 			return NewRogue(character, options, options.TalentsString)
-		},
-		func(player *proto.Player, spec any) {
-			playerSpec, ok := spec.(*proto.Player_Rogue)
-			if !ok {
-				panic("Invalid spec value for Combat Rogue!")
-			}
-			player.Spec = playerSpec
 		},
 	)
 }

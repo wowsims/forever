@@ -57,18 +57,13 @@ func (mage *Mage) registerCombustionSpell() {
 	chargesAura := mage.RegisterAura(chargesConfig)
 
 	// An off-GCD cast of its own.
-	config := spelldata.SpellConfig(&mage.Unit, combustionRank, spelldata.Flags(core.SpellFlagAPL|core.SpellFlagNoOnCastComplete))
+	config := spelldata.SpellConfig(&mage.Unit, combustionRank,
+		spelldata.Flags(core.SpellFlagAPL|core.SpellFlagNoOnCastComplete), spelldata.SelfBuff(chargesAura))
 	config.ClassSpellMask = MageSpellCombustion
 
 	config.ExtraCastCondition = func(sim *core.Simulation, target *core.Unit) bool {
 		return !chargesAura.IsActive()
 	}
-
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		chargesAura.Activate(sim)
-	}
-
-	config.RelatedSelfBuff = chargesAura
 
 	combustionSpell = mage.RegisterSpell(config)
 

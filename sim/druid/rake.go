@@ -26,7 +26,7 @@ func (druid *Druid) registerRakeSpell() {
 			spell.Dot(target).Apply(sim)
 			druid.awardComboPoints(sim, target, spell, rank)
 		}
-		druid.refundOnMiss(sim, spell, result)
+		spell.RefundOnMiss(sim, result)
 	}
 	druid.Rake = druid.RegisterSpell(config)
 }
