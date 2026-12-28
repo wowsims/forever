@@ -39,9 +39,7 @@ func init() {
 	healer.RegisterHealerPriest()
 
 	// The warrior stand-in: a rage bar, which the game files' tenths of rage are read against.
-	testagent.Register(proto.Player_ProtectionWarrior{}, proto.Spec_SpecProtectionWarrior, func(player *proto.Player, spec any) {
-		player.Spec = spec.(*proto.Player_ProtectionWarrior)
-	}, func(agent *testagent.Agent) {
+	testagent.Register(proto.Player_ProtectionWarrior{}, proto.Spec_SpecProtectionWarrior, func(agent *testagent.Agent) {
 		agent.EnableRageBar(core.RageBarOptions{MaxRage: 100, BaseRageMultiplier: 1})
 		hamstring := flatHit(stubHamstring, core.SpellSchoolPhysical, core.ProcMaskMeleeMHSpecial, 4, 1)
 		hamstring.RageCost = core.RageCostOptions{Cost: 10}
@@ -49,9 +47,7 @@ func init() {
 	})
 
 	// The hunter stand-in, on the warlock's spec because the hunter's is taken by the shot stand-in.
-	testagent.Register(proto.Player_Warlock{}, proto.Spec_SpecWarlock, func(player *proto.Player, spec any) {
-		player.Spec = spec.(*proto.Player_Warlock)
-	}, func(agent *testagent.Agent) {
+	testagent.Register(proto.Player_Warlock{}, proto.Spec_SpecWarlock, func(agent *testagent.Agent) {
 		agent.EnableManaBar()
 		arcaneShot := flatHit(stubArcaneShot, core.SpellSchoolArcane, core.ProcMaskRangedSpecial, 9, 11)
 		arcaneShot.ManaCost = core.ManaCostOptions{FlatCost: 100}

@@ -26,9 +26,6 @@ func init() {
 		func(character *core.Character, _ *proto.Player, _ *proto.Raid) core.Agent {
 			return &testDruid{Character: *character}
 		},
-		func(player *proto.Player, spec any) {
-			player.Spec = spec.(*proto.Player_BalanceDruid)
-		},
 	)
 	core.RegisterAgentFactory(
 		proto.Player_Hunter{},
@@ -36,18 +33,12 @@ func init() {
 		func(character *core.Character, _ *proto.Player, _ *proto.Raid) core.Agent {
 			return &testHunter{Character: *character}
 		},
-		func(player *proto.Player, spec any) {
-			player.Spec = spec.(*proto.Player_Hunter)
-		},
 	)
 	core.RegisterAgentFactory(
 		proto.Player_Mage{},
 		proto.Spec_SpecMage,
 		func(character *core.Character, _ *proto.Player, _ *proto.Raid) core.Agent {
 			return &testMage{Character: *character}
-		},
-		func(player *proto.Player, spec any) {
-			player.Spec = spec.(*proto.Player_Mage)
 		},
 	)
 }

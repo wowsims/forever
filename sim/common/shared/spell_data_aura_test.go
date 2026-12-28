@@ -61,9 +61,6 @@ func init() {
 			})
 			return tester
 		},
-		func(player *proto.Player, spec any) {
-			player.Spec = spec.(*proto.Player_RestorationShaman)
-		},
 	)
 	core.RegisterAgentFactory(
 		proto.Player_Hunter{},
@@ -77,9 +74,6 @@ func init() {
 			})}
 			owner.AddPet(owner.pet)
 			return owner
-		},
-		func(player *proto.Player, spec any) {
-			player.Spec = spec.(*proto.Player_Hunter)
 		},
 	)
 }
