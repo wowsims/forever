@@ -23,7 +23,7 @@ returns the gear. It is a single-gear solve: the batch sim never runs it.
     - `gear.go`: frozen slots, applying the picked enchants. `logging.go`: debug-only request dumps.
     - `highswasm.go` (native) and `highs_js.go` (browser): the HiGHS bridges.
 - Endpoint: `/reforgeOptimizeAsync` in `sim/web/main.go`. That file also calls `WarmUp()` at start, so the first
-  solve does not pay the module compile. The WASM sim exports `reforgeOptimize` and `reforgeOptimizeAsync`.
+  solve does not pay the module compile. The WASM sim exports `reforgeOptimizeAsync`.
 - UI model: `ui/features/reforge/model/reforge_optimizer.ts` (`createReforgeOptimizer`, the solve, the cache),
   `enchant_options.ts` (slot classification, candidate lists) and `utils.ts` (soft-cap and breakpoint helpers).
   The panel is `ui/features/reforge/components/ReforgePanel/`. Settings: `ui/sim/settings/reforge_settings.ts`
