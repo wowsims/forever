@@ -312,13 +312,7 @@ func (spell *Spell) outcomeMeleeSpecialHitAndCrit(sim *Simulation, result *Spell
 		if !result.applyAttackTableMissNoDWPenalty(spell, attackTable, roll, &chance) &&
 			!result.applyAttackTableDodge(spell, attackTable, roll, &chance) &&
 			!result.applyAttackTableParry(spell, attackTable, roll, &chance) {
-			if result.applyAttackTableCritSeparateRoll(sim, spell, attackTable, countHits) {
-				result.applyAttackTableBlock(spell, attackTable, roll, &chance, countHits)
-			} else {
-				if !result.applyAttackTableBlock(spell, attackTable, roll, &chance, countHits) {
-					result.applyAttackTableHit(spell, countHits)
-				}
-			}
+			result.applyCritAndBlock(sim, spell, attackTable, roll, &chance, countHits)
 		}
 	} else {
 		if !result.applyAttackTableMissNoDWPenalty(spell, attackTable, roll, &chance) &&
@@ -462,13 +456,7 @@ func (spell *Spell) outcomeRangedHitAndCrit(sim *Simulation, result *SpellResult
 
 	if spell.Unit.PseudoStats.InFrontOfTarget {
 		if !result.applyAttackTableMissNoDWPenalty(spell, attackTable, roll, &chance) {
-			if result.applyAttackTableCritSeparateRoll(sim, spell, attackTable, countHits) {
-				result.applyAttackTableBlock(spell, attackTable, roll, &chance, countHits)
-			} else {
-				if !result.applyAttackTableBlock(spell, attackTable, roll, &chance, countHits) {
-					result.applyAttackTableHit(spell, countHits)
-				}
-			}
+			result.applyCritAndBlock(sim, spell, attackTable, roll, &chance, countHits)
 		}
 	} else {
 		if !result.applyAttackTableMissNoDWPenalty(spell, attackTable, roll, &chance) &&
@@ -506,13 +494,7 @@ func (spell *Spell) outcomeRangedCritOnly(sim *Simulation, result *SpellResult, 
 		roll := sim.RandomFloat("White Hit Table")
 		chance := 0.0
 
-		if result.applyAttackTableCritSeparateRoll(sim, spell, attackTable, countHits) {
-			result.applyAttackTableBlock(spell, attackTable, roll, &chance, countHits)
-		} else {
-			if !result.applyAttackTableBlock(spell, attackTable, roll, &chance, countHits) {
-				result.applyAttackTableHit(spell, countHits)
-			}
-		}
+		result.applyCritAndBlock(sim, spell, attackTable, roll, &chance, countHits)
 	} else {
 		if !result.applyAttackTableCritSeparateRoll(sim, spell, attackTable, countHits) {
 			result.applyAttackTableHit(spell, countHits)
@@ -703,6 +685,14 @@ func (result *SpellResult) applyAttackTableCritSeparateRoll(sim *Simulation, spe
 		return true
 	}
 	return false
+}
+
+// Crit and block roll apart, so a blocked hit can crit.
+func (result *SpellResult) applyCritAndBlock(sim *Simulation, spell *Spell, attackTable *AttackTable, roll float64, chance *float64, countHits bool) {
+	crit := result.applyAttackTableCritSeparateRoll(sim, spell, attackTable, countHits)
+	if !result.applyAttackTableBlock(spell, attackTable, roll, chance, countHits) && !crit {
+		result.applyAttackTableHit(spell, countHits)
+	}
 }
 
 func (result *SpellResult) applyAttackTableHit(spell *Spell, countHits bool) {
