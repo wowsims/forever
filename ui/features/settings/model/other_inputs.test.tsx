@@ -89,6 +89,11 @@ describe('RetributionAuraSpellPower', () => {
 		expect(RetributionAuraSpellPower.showWhen(fakePlayer(false, true, true))).toBe(true);
 		expect(RetributionAuraSpellPower.showWhen(fakePlayer(false, false, true))).toBe(false);
 	});
+
+	it('stays off a healing spec with the aura selected and the threat and tank options shown', () => {
+		const healer = { ...fakePlayer(false, true, true), getPlayerSpec: () => ({ isTankSpec: false, isHealingSpec: true }) };
+		expect(RetributionAuraSpellPower.showWhen(healer)).toBe(false);
+	});
 });
 
 // The same rule for Thorns, whose number lives on the player's own buffs next to the Thorns toggle.
@@ -101,11 +106,6 @@ describe('ThornsSpellPower', () => {
 		expect(ThornsSpellPower.showWhen(fakePlayer(true, false))).toBe(false);
 		expect(ThornsSpellPower.showWhen(fakePlayer(false, true))).toBe(false);
 		expect(ThornsSpellPower.showWhen(fakePlayer(false, true, true))).toBe(true);
-	});
-
-	it('stays off a healing spec with Thorns selected and the threat and tank options shown', () => {
-		const healer = { ...fakePlayer(false, true, true), getPlayerSpec: () => ({ isTankSpec: false, isHealingSpec: true }) };
-		expect(ThornsSpellPower.showWhen(healer)).toBe(false);
 	});
 });
 
