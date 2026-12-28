@@ -45,7 +45,12 @@ const changePlayer = (field: 'gear' | 'talentsString') => (field === 'gear' ? eq
 
 beforeEach(() => {
 	store = createSimStore();
-	seedKeyed(store, 'players', PLAYER, { gear: gearWith(1), consumables: ConsumesSpec.create(), v: zeroVersions(PLAYER_FIELDS) } as never);
+	seedKeyed(store, 'players', PLAYER, {
+		gear: gearWith(1),
+		itemSwapGear: gearWith(1),
+		consumables: ConsumesSpec.create(),
+		v: zeroVersions(PLAYER_FIELDS),
+	} as never);
 	runs = new SimRuns(store, { abortType: async () => {} });
 	sim = {
 		store,
@@ -103,7 +108,7 @@ describe('useResultFreshness', () => {
 	});
 
 	it('stays fresh when an imbue the weapon does not take is cleared, as its hidden picker does', async () => {
-		consume({ mhImbueId: OIL.id, mhWeaponImbueId: STAFF_SCROLL.id });
+		consume({ mhImbueId: OIL.id, mhWeaponImbueId: STAFF_SCROLL.id, swapMhWeaponImbueId: STAFF_SCROLL.id });
 		const { container } = mount();
 		await simulate();
 		act(() => consume({ mhImbueId: OIL.id }));
