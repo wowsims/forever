@@ -45,16 +45,16 @@ export const eligibilityFor = ({ player, slot }: Pick<SelectorTabsOptions, 'play
 
 export const buildSelectorTabs = ({ player, slot, gearData, equippedItem }: SelectorTabsOptions): SelectorTab[] => {
 	// `equippedItem.item` clones the proto on every read, and `computeEP` runs once per sort
-	// comparison, so the suffix scale, the weapon's speed and what its DPS is worth are read once here.
+	// comparison, so the suffix scale, the weapon's speed and what a point of its damage per hit is worth are read once here.
 	const randPropPoints = equippedItem?.item.randPropPoints ?? 0;
 	const weaponSpeed = equippedItem?.item.weaponSpeed ?? 0;
-	const epPerWeaponDps = weaponSpeed ? player.computeWeaponDpsEP(slot) : 0;
+	const epPerWeaponDamage = weaponSpeed ? player.computeWeaponDamageEP(slot, weaponSpeed) : 0;
 
 	const itemSlotById = new Map<number, ItemSlot>();
 	const listedItems: Item[] = [];
 	for (const itemSlot of gearData.itemSlots ?? [slot]) {
 		for (const item of player.getItems(itemSlot)) {
-			if (itemSlotById.has(item.id)) continue;
+			if (itemSlotById.has(item.id) || gearData.listsItem?.(item) === false) continue;
 			itemSlotById.set(item.id, itemSlot);
 			listedItems.push(item);
 		}
@@ -73,7 +73,7 @@ export const buildSelectorTabs = ({ player, slot, gearData, equippedItem }: Sele
 		describe({
 			label: SelectorModalTabs.Enchants,
 			itemData: enchantsTabData(gearData, player.getEnchants(slot)),
-			computeEP: enchant => player.computeEnchantEP(enchant, weaponSpeed, epPerWeaponDps),
+			computeEP: enchant => player.computeEnchantEP(enchant, epPerWeaponDamage),
 			equippedToItem: item => item?.enchant,
 			epComparable: isStaticEnchant,
 			onRemove: () => {

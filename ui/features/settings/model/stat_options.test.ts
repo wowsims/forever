@@ -1,4 +1,4 @@
-import { inputPicked } from '@features/inputs/components/ConnectedIconEnumPicker/utils';
+import { inputPicked } from '@features/inputs/icon_input_values';
 import { Class, PseudoStat, Stat } from '@generated/proto/common';
 import type { Player } from '@sim/player/player';
 import { UnitStat } from '@sim/proto/stats';
@@ -160,13 +160,17 @@ describe('relevantStatOptions on a group', () => {
 	const flametongue = option([Stat.StatAttackPower], 'Flametongue');
 	const battleShout = option([Stat.StatAttackPower], 'Battle Shout');
 	const furiousHowl = option([Stat.StatAttackPower], 'Furious Howl');
-	const [attackPower] = inDisplayOrder([battleShout, furiousHowl], [statOptionGroup('Attack Power', [iconConfig(battleShout), iconConfig(furiousHowl)])]);
+	const [attackPower] = inDisplayOrder(
+		[battleShout, furiousHowl],
+		[statOptionGroup('Attack Power', [iconConfig(battleShout), iconConfig(furiousHowl)], 'Only the strongest applies.')],
+	);
 	const inputLabels = (row: PickerStatOptions | undefined) => (row && isMultiIconOption(row) ? row.config.inputs.map(input => input.label) : []);
 
-	it('drops the members the spec excludes and keeps the rest under the group label', () => {
+	it('drops the members the spec excludes and keeps the rest under the group label and tooltip', () => {
 		const [shown] = relevantStatOptions([attackPower], lists({ exclude: [furiousHowl.config] }), new Set([Stat.StatAttackPower]));
 
 		expect(shown.config.label).toBe('Attack Power');
+		expect(isMultiIconOption(shown) && shown.config.tooltip).toBe('Only the strongest applies.');
 		expect(inputLabels(shown)).toEqual(['Battle Shout']);
 	});
 

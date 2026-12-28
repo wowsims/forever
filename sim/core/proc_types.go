@@ -154,10 +154,10 @@ func DecodeProcTypeMask(mask [2]uint32, hint ProcHint) ProcTypeInfo {
 	spellCastMask := castWord != 0 &&
 		castWord&^(dbcenums.PROC_FLAG_DEAL_HARMFUL_SPELL|dbcenums.PROC_FLAG_DEAL_HELPFUL_SPELL) == 0
 
-	// Whether the cast itself is the trigger. A mask of only the harmful-spell bit does not care
-	// whether the spell landed. Any other spell-bit mask is a cast on the tooltip's word alone. Cast
-	// triggers in EV-0094.
-	castOnly := spellCastMask && (castWord == dbcenums.PROC_FLAG_DEAL_HARMFUL_SPELL || hint.Matches(ProcHintCastTrigger))
+	// Whether the cast itself is the trigger, which a spell-bit mask is on the tooltip's word alone.
+	// The harmful-spell bit alone listens to the landing, so a missed spell rolls nothing (EV-0094,
+	// EV-0328).
+	castOnly := spellCastMask && hint.Matches(ProcHintCastTrigger)
 
 	// A tooltip naming an outcome is the exception to all of it: a crit is only known once the
 	// hit resolves, so those stay on hit-dealt.

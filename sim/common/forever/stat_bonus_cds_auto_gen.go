@@ -112,11 +112,15 @@ func RegisterAllOnUseCds() {
 	// shared.NewSimpleStatActive(278456) // Rootbinder's Boots - https://www.wowhead.com/forever/spell=1307519
 	// unsupported: 17330 deals no damage and heals no one (A_EFFECT_IMMUNITY, A_KEYBOUND_OVERRIDE)
 	// shared.NewSimpleStatActive(278939) // The Hanging Thread - https://www.wowhead.com/forever/spell=17330
+	// unsupported: 1309283 deals no damage and heals no one (EffectAuraType(527), A_MOD_INCREASE_SPEED)
+	// shared.NewSimpleStatActive(278975) // Inverted Stopwatch - https://www.wowhead.com/forever/spell=1309283
 	// on use: 1309551 (A_MOD_DAMAGE_PERCENT_TAKEN, A_MOD_SPEED_ALWAYS)
 	// unsupported: effect 2 A_MOD_SPEED_ALWAYS misc 0 is not parsed on the wearer
 	// shared.NewSpellDataAuraOnUse(280074) // Scalding Flamehoof - https://www.wowhead.com/forever/spell=1309551
 	// unsupported: 1315557 deals no damage and heals no one (A_MOD_STUN, A_ANIM_REPLACEMENT_SET)
 	// shared.NewSimpleStatActive(284231) // Sayaad Charm - https://www.wowhead.com/forever/spell=1315557
+	// unsupported: 1319256 deals no damage and heals no one (E_SEND_EVENT)
+	// shared.NewSimpleStatActive(286014) // Ravenlock's War Horn - https://www.wowhead.com/forever/spell=1319256
 	// unsupported: 1320579 deals no damage and heals no one (A_MOD_DECREASE_SPEED, E_DUMMY)
 	// shared.NewSimpleStatActive(286556) // Winds of Tanaris - https://www.wowhead.com/forever/spell=1320579
 	// unsupported: 13534 deals no damage and heals no one (A_MOD_DISARM)
@@ -473,5 +477,4 @@ func RegisterAllOnUseCds() {
 
 	// Spirit
 	shared.NewSimpleStatActive(272439) // Serenity Field - https://www.wowhead.com/forever/spell=1291103
-	shared.NewSimpleStatActive(284042) // Eluvi'tor - https://www.wowhead.com/forever/spell=1321504
 }

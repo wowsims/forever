@@ -7,7 +7,6 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -49,7 +48,7 @@ func init() {
 }
 
 // A caster with the given profession carrying the consumables, against the given number of level 60
-// targets, its spells certain to hit and never to crit.
+// targets, its spells certain to hit. Only a spell with no defense type crits, at the class base spell crit.
 func newExplosiveSim(t *testing.T, consumes *proto.ConsumesSpec, profession proto.Profession, targetCount int) (*core.Simulation, *testCaster) {
 	t.Helper()
 	return newExplosiveSimAt(t, consumes, profession, targetCount, 60)
@@ -62,25 +61,20 @@ func newExplosiveSimAt(t *testing.T, consumes *proto.ConsumesSpec, profession pr
 		targets[i] = &proto.Target{Name: "target", Level: level, MobType: proto.MobType_MobTypeDemon}
 	}
 
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{Parties: []*proto.Party{{
-			Players: []*proto.Player{{
-				Name:        "Caster",
-				Class:       proto.Class_ClassShaman,
-				Race:        proto.Race_RaceTroll,
-				Buffs:       &proto.IndividualBuffs{},
-				Spec:        &proto.Player_ElementalShaman{},
-				Equipment:   &proto.EquipmentSpec{},
-				Consumables: consumes,
-				Profession1: profession,
-				Rotation:    &proto.APLRotation{},
-			}},
-			Buffs: &proto.PartyBuffs{},
-		}}},
-		Encounter: &proto.Encounter{Targets: targets, Duration: 180},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{
+		Players: []*proto.Player{{
+			Name:        "Caster",
+			Class:       proto.Class_ClassShaman,
+			Race:        proto.Race_RaceTroll,
+			Buffs:       &proto.IndividualBuffs{},
+			Spec:        &proto.Player_ElementalShaman{},
+			Equipment:   &proto.EquipmentSpec{},
+			Consumables: consumes,
+			Profession1: profession,
+			Rotation:    &proto.APLRotation{},
+		}},
+		Buffs: &proto.PartyBuffs{},
+	}}}, &proto.Encounter{Targets: targets, Duration: 180})
 
 	caster := sim.Raid.Parties[0].Players[0].(*testCaster)
 	caster.AddStatsDynamic(sim, stats.Stats{
@@ -176,7 +170,11 @@ func TestAnAreaExplosivesCapCountsOnlyTheCreatureTypesItsRowNames(t *testing.T) 
 	}
 	sim.Step()
 
-	if got, low, high := water.SpellMetrics[hit.UnitIndex].TotalDamage, effect.Min(), effect.Max(); got < low || got > high {
+	metrics, low, high := water.SpellMetrics[hit.UnitIndex], effect.Min(), effect.Max()
+	if metrics.Crits > 0 {
+		low, high = 2*low, 2*high
+	}
+	if got := metrics.TotalDamage; got < low || got > high {
 		t.Errorf("the %v enemy took %v, want one whole roll of %v to %v", named[0], got, low, high)
 	}
 	for _, other := range sim.Encounter.ActiveTargetUnits {

@@ -15,6 +15,8 @@
 - Date: 2026-11-06 to 2026-11-19
 - Pull request: #1119
 - Later count: the weapon effect that fires on every main-hand hit, §Count of the 2026-11-16 to 2026-12-01 reports
+- Later count: Warblade of Caer Darrow's share of main-hand hits with its damage, §Count of the 2026-11-13 to
+  2026-12-19 reports
 
 ## Method
 
@@ -161,3 +163,26 @@ Scripts and output are in `requests/forever-two-hit-casts-1206` in the log parse
 
 - `count.py` with `joc_iso_out.txt`.
 - `judgement.py` with `judgement_out.txt`.
+
+## Count of the 2026-11-13 to 2026-12-19 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3003 and 3006), every report on disk whose gear
+  snapshots show a wearer of Warblade of Caer Darrow; 90 reports
+- Game build: 1.60.1.71139 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
+  dates them. The reports are other players', so the hotfix each player ran is not recorded
+- Date: 2026-12-01 to 2026-12-19
+- Pull request: #1720
+
+Run EV-0322 §Method for hits the wearer deals on Warblade of Caer Darrow's 1298499, with its window from 350 to 560 ms
+after the hit. Its trigger 1298500 states a `ProcChance` of 100 and no rate.
+
+- Main hand: 117,329 of 125,373 landed main-hand hits (93.6% [91.9, 95.1]) and 39,316 of 41,382 white swings (95.0%
+  [94.0, 95.9]) have its damage, on 90 wearers.
+- Targets: on 125 targets with 30 or more white swings at 90% or more, white swings read 96.5% (35,446 of 36,741).
+- Killing blows: a killing blow logs none (0 of 341 white swings).
+- Timing: the damage logs 400 to 440 ms after its hit on most hits.
+- Auto Shots: none of 196 rolls it.
+- Wearers: 83 warriors, 5 hunters and 3 paladins.
+
+The scripts are `count.py` and `run_all.sh` in `requests/forever-nonfinal-1219/analysis/chance` in the log parser's
+folder, and the output `out_13982.txt`.

@@ -2,7 +2,9 @@ import { type AplRun, runRotation } from '@features/apl/model/apl_entry';
 import { APLRotation } from '@generated/proto/apl';
 import i18n from '@i18n/config';
 import { usePlayer } from '@sim/context/SimHostContext';
+import { withoutEmpty } from '@sim/proto/apl_utils';
 import type { UnitMetrics } from '@sim/proto/sim_result';
+import { omitDeep } from '@sim/utils/collections';
 import { memoLast } from '@sim/utils/misc';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
 import { Icon } from '@ui-kit/Icon';
@@ -10,6 +12,7 @@ import { NOTICE_COLOR } from '@ui-kit/Notice';
 import { useEffect, useMemo, useState } from 'react';
 
 import { useHeldSimResult } from '../../hooks/useHeldSimResult';
+import { shownPlayer } from '../../model/result_data';
 import { buildRotationModel } from '../../model/timeline/rotation';
 import { chartSpec } from './chart/build';
 import { TimelineChart } from './chart/TimelineChart';
@@ -32,7 +35,7 @@ export const Timeline = ({ active }: TimelineProps) => {
 	const [showVersus, setShowVersus] = useState(true);
 
 	// A cleared result still emits, with an empty raid.
-	const player = useMemo(() => (shown ? (shown.result.getRaidIndexedPlayers(shown.filter)[0] ?? null) : null), [shown]);
+	const player = useMemo(() => (shown ? (shownPlayer(shown) ?? null) : null), [shown]);
 	const duration = shown ? shown.result.result.firstIterationDuration || 1 : 1;
 
 	const simPlayer = usePlayer();
@@ -42,7 +45,9 @@ export const Timeline = ({ active }: TimelineProps) => {
 		// The editor changes the rotation in place, so its counter in the store is the only sign of an edit.
 		const version = () => simPlayer.sim.store.getState().players[simPlayer.storeKey]?.v.rotation;
 		const compared = memoLast<boolean>();
-		return { rotation, changedSinceRun: () => compared([version()], () => !APLRotation.equals(rotation, simPlayer.getResolvedAplRotation(true))) };
+		// Without what the editor writes as it draws: the values' uuids, and an empty value or id in an unset field.
+		const changed = () => !APLRotation.equals(withoutEmpty(omitDeep(rotation, ['uuid'])), withoutEmpty(simPlayer.getResolvedAplRotation()));
+		return { rotation, changedSinceRun: () => compared([version()], changed) };
 	}, [shown, player, simPlayer]);
 
 	// The unit walk is inside the guard, not beside it: a result the model cannot be built from

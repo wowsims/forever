@@ -254,6 +254,23 @@ func TestFeralCombatSkillReplacesTheWeaponsSkillInAForm(t *testing.T) {
 	}
 }
 
+// A caller of the API can leave out the stats, and the pseudo stats at the end of their list.
+func TestBonusStatsCanEndEarly(t *testing.T) {
+	character := NewCharacter(&Party{}, 0, &proto.Player{
+		Class:      proto.Class_ClassWarrior,
+		Race:       proto.Race_RaceUndead,
+		Spec:       &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{}},
+		Equipment:  &proto.EquipmentSpec{},
+		BonusStats: &proto.UnitStats{PseudoStats: []float64{proto.PseudoStat_PseudoStatMainHandDps: 5, proto.PseudoStat_PseudoStatBlockPercent: 3}},
+	})
+	if got := character.bonusStats[stats.BlockPercent]; got != 3 {
+		t.Errorf("block bonus %v, want 3", got)
+	}
+	if got := character.PseudoStats.BonusMHDps; got != 5 {
+		t.Errorf("main hand DPS bonus %v, want 5", got)
+	}
+}
+
 // A hand's weapon skill bonus pseudo stat raises the skill of the weapon that hand holds and of no other hand;
 // an empty hand stays at the level-based skill.
 func TestHandWeaponSkillRaisesOnlyItsOwnHand(t *testing.T) {
@@ -490,8 +507,8 @@ func TestGearMobTypeStatsFollowTheItem(t *testing.T) {
 	AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{
 		{Id: humanoidRingID, Name: "Test Humanoid Slaying Ring", Type: proto.ItemType_ItemTypeFinger, ScalingOptions: map[int32]*proto.ScalingItemProperties{
 			0: {MobTypeStats: []*proto.MobTypeStats{{
-				MobTypes: []proto.MobType{proto.MobType_MobTypeHumanoid},
-				Stats:    map[int32]float64{int32(stats.AttackPower): ringAttackPower},
+				MobTypes:  []proto.MobType{proto.MobType_MobTypeHumanoid},
+				UnitStats: stats.Stats{stats.AttackPower: ringAttackPower}.ToUnitStatsProto(),
 			}}},
 		}},
 		{Id: plainRingID, Name: "Test Ring", Type: proto.ItemType_ItemTypeFinger, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}}},

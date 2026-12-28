@@ -1,16 +1,17 @@
 # EV-0146: Proc rates of Axe of the Deep Woods, Barman Shanker and Blunderflame Bone Bow
 
 - Claim: Axe of the Deep Woods procs at 1.9, Barman Shanker at 1.95 and Blunderflame Bone Bow at 1.95 procs per minute,
-  each priced on each landed hit's weapon base speed; Axe of the Deep Woods' rate is measured, and the other two are
-  observed, from wearers of one class only. Barman Shanker's Rend deals twice its damage when applied from behind the
-  target.
+  each priced on each landed hit's weapon base speed; Axe of the Deep Woods' and Barman Shanker's rates are measured,
+  and Blunderflame Bone Bow's is observed, from wearers of one class only. Barman Shanker's Rend deals twice its damage
+  when applied from behind the target.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), 66 reports in all
 - Game build: 1.60.1.70938 by report date; the hotfix each player ran is not recorded
 - Date: 2026-11-13 to 2026-11-17
 - Pull request: #1091
 - Later count: the rates of Axe of the Deep Woods and Blunderflame Bone Bow, §Count of the 2026-11-06 to 2026-11-22
   reports
-- Later count: Barman Shanker's rate and its Rend ticks, §Count of the 2026-11-14 to 2026-11-25 reports
+- Later count: Barman Shanker's Rend ticks, §Count of the 2026-11-14 to 2026-11-25 reports
+- Later count: Barman Shanker's rate, §Count of the 2026-11-05 to 2026-12-19 reports
 
 ## Method
 
@@ -32,7 +33,7 @@ bootstrap draws of whole wearers. A rate is measured when both hold:
 Otherwise it is observed. The hits a dual wielder's split gives are fractional, so each table's rows are rounded and sum
 to within a few hits of its total.
 
-Barman Shanker has only rogue wearers and Blunderflame Bone Bow only hunters.
+Blunderflame Bone Bow has only hunter wearers.
 
 ## Axe of the Deep Woods (item 811, spell 18104): 1.9, measured
 
@@ -68,51 +69,40 @@ vZqVmLYQa6jwP3A9 2-16, 18-21; wHt1n2qzvCgkJ7KR 1; xX7APTmCNb3qY4Q8 1; xqnmW3BDpF
 xyGf9QY4dwT8JHMp 1, 3-5; xzHZV7MFgNhWj9n4 1; yHz8gXWV2pmvM7Yr 1-9; ycMCt3n9ZqP2bhaH 1-2, 4-8; zBx9XMQPdpW36a2D 1-4;
 zVAHZcQtTdbhMfLN 7-8; zaF4hYrwjyCqHKpv 1-2.
 
-## Barman Shanker (item 12791, spell 1300787): 1.95, observed
+## Barman Shanker (item 12791, spell 1300787): 1.95, measured
 
-- Count: §Count of the 2026-11-14 to 2026-11-25 reports
+- Count: the rate, §Count of the 2026-11-05 to 2026-12-19 reports
+- Count: the Rend ticks, §Count of the 2026-11-14 to 2026-11-25 reports
 
-8,668 procs on 132,617 rolling hits, 65 wearers, 100 runs, in the main hand: all hits 1.96 [1.92, 2.00]. The rate is all
-hits, which the specials rate agrees with. Observed: every wearer is a rogue. One-hand white: none. Dual-wield white,
-which sets no rate: 1.81 [1.72, 1.90], 2,556 procs on 42,262 lone units, 64 wearers. Specials: 1.87 [1.75, 2.02], 675
-procs on 10,817 lone units, 64 wearers. Eviscerate gives 1.91 (392 procs on 6,162 of them), Sinister Strike 1.89 (237 on
-3,770) and Kick 1.56 (46 on 884). Shank rolls none: 0 procs on 8,491 lone units. All hits by period: 1.97 [1.89, 2.04]
-before hotfix push 114313, 1.93 [1.89, 1.97] from it to the 2026-11-23 hotfix, and 1.99 [1.92, 2.06] after. Direct:
-window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 1,835 isolated hits. Dropping the swapped stretches (129 active
-minutes, 3.6% of hits, in 8 runs) moved the read from 1.89 to 1.96. bWH41fw8CDQAch3K holds two wearers' runs. Six
-reports log a run another report holds and count once: qTKRwYLvxgJp8Hkt as gbGpK6hx7Xq2rVdn, bV7Tcp3DBzFLrwtk as
-BPVxqXWLc3FJTpMh, ZyCMmR2WgKGra3xv as VFTC9hrLqm7RJAat, 9C2rP4Hkqwtv7RdQ as 4VphDGkmWdbTcB7P, VW6NT73MXFw8r4CQ as
-LNbjwpJhRTZzGP3C, and NRF9y6Mv3gTYfw4j as f1VTcBRNpybavLwD. Reports from 2026-11-14 to 2026-11-25.
+16,555 procs on 251,513 rolling hits, 146 wearers, 156 runs, in the main hand: all hits 1.9747 [1.940, 2.007]. The read
+sits just under 1.975, the edge between 1.95 and 2.
 
-| Class | Wearers | Procs |    Hits |  PPM |
-| ----- | ------: | ----: | ------: | ---: |
-| Rogue |      65 | 8,668 | 132,617 | 1.96 |
+- Rate: all hits, which the specials rate agrees with.
+- Classes: 5 hunters give 1.0% of the rolling hits, and rogues give the rest.
+- One-hand white swings: none. Every wearer holds a weapon in each hand.
+- Specials: 2.002 [1.848, 2.138], 1,010 procs on 15,134 lone units, 140 wearers.
+- Dual-wield white swings, which set no rate: 1.817 [1.720, 1.897], 3,897 procs on 64,344 lone units, 145 wearers.
+- Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 2,634 isolated hits.
+- Paladins: left out of the rate.
+- Left out: 1 of 158 runs in Cat or Bear Form.
+- Duplicates: 3 runs logged in two reports count once.
+- Swapped stretches: dropping them (177 active minutes, 3% of hits, in 13 runs) moved the read from 1.916 to 1.975. One
+  of the 13 runs is dropped whole.
+- Game build: 1.60.1.70938 in 1 report, 70959 in 1, 71037 in 4, 71139 in 44, 71309 in 10, 71346 in 51, 71427 in 34 and
+  71542 in 9.
 
-Reports and fights: 13WH2NcCdqJD7L6X 1-2; 1Wc4yTf2MQPxwXDa 1-4; 1b7NrqACw9FkV3aQ 1-2; 2mZB3p9bwQdxz6M7 1-24;
-4VphDGkmWdbTcB7P 8; 6QZLXm7VfRT8jdH3 4-20, 22; 76zPrWdBawDjnfYk 2; 7GFpkLqrZh9TBb8Y 1-4; 7J3gB2PzrMykZQvh 2-5;
-9C2rP4Hkqwtv7RdQ 8; 9HRYgfq8DdPLFhtZ 40-43; 9zxHaWbYT3gqDQvF 12-18; APf76npVbQzxydrq 1-11, 13-23, 25-30, 32;
-AgQXzkmVdFcDCJjR 1; BPVxqXWLc3FJTpMh 7-10, 12-14; BcXxkd4J8ACDvgQa 1-65; Bz2NMjHnY7PD6ykX 1-4; CGnwN8KYjxfL6ZrF 1;
-CJ8PQgzXn14wdBh6 1, 3; CYbWPp6K1Tq7cVRF 1; DhyxXqwHQJYFnCaW 1; DmjBrYd7M9VZwCHF 22; Dr8kfAv94CKQdtXm 3; F7yPwbhrCaLYV8pN
-2-5; FK2TQv9HJyhmLjBa 1-2; FzXGfVJr679TcNRB 2; G1dJbncV4KXCTg69 1-3; G921gkqV4PQzjHfp 1; GbNrpkt9fVKv74wQ 1-2, 4-33;
-JPLDVkNF7Y43nyfp 1; JYxQXLkWCqGdjg2c 1-13; KDaNT2AhXZ8xymqH 2; KHDZjxmTvG32bpJc 1-2; KLPVXDZxFW2marcn 1-2;
-KfgyHLbX6Zr4QTFa 1-5; KgZMjvNmcWPBXGfx 1; LNbjwpJhRTZzGP3C 8; NRF9y6Mv3gTYfw4j 69-71; Nkq1WZc8gATJRHnF 1-3;
-PH47TVZMd3Bh8Jmr 2-4, 6; PJpRmw7bf8WvDxA9 1-3; PcJyYBT7WGMqpLm8 1-3, 5-6; QbagXw1hDWFLkyfB 1; Qjxg7zvYFnKGDBWZ 1-2;
-QzjNR43MZh6XWDkP 1-2; RT1Nz9qP7b3LJdW6 2; T6vkgVaD8YqhyLzf 1-4; THQkMvRt3FnZ8wL7 7-8; TN2bP8zQdyxVBDgR 1;
-TR2zbj9hk4FGyMxK 3; VFTC9hrLqm7RJAat 2-6; VGXLwZaQNTDg91dR 1; VHd1WvxAF7myMDaf 1-2; VW6NT73MXFw8r4CQ 8; VcKtXwqDkgpx4Gvr
-9, 11-64; WXgrtaGqh73PRNZJ 1-2; WfKv2TphtRrzNA3d 7-10; XLgaA9MNDHZRcWdk 26; XVGLhJMyQgzbF4rH 10-48; YVMcL1DBkbNC9hxH
-5-40; Z8zMfCBNnbxLwX1y 1; ZMp73LDNGr26hAqc 3-18, 20-34, 36, 39-40; ZyCMmR2WgKGra3xv 2-6; a9Z32rABdTN6Vmqf 1-2;
-b9VpCT4QgYDqxNKH 1-4; bV7Tcp3DBzFLrwtk 7-10, 12-14; bWH41fw8CDQAch3K 6; ba9Xj6JFCyM12YTx 25, 27-28; bp8jCcfTa7g2P3xX 1;
-dtqaDCLhXYb6BM1r 1-4; f1VTcBRNpybavLwD 1-3; fFNJ7HtK49hLDvCd 1-5, 7-9; fGCQVctRYK6g7LXx 1; fprTQwWyDJK7gamC 1-5;
-gbGpK6hx7Xq2rVdn 1, 4-8, 11-13, 15-17, 19-21, 23-34; hFd38mrtGvzTXMWV 1-4; hzQRLkBxWCcdPvD1 1-5; j3dqRfHCL86cN4Fg 1-2;
-jT9kHabVqcFvdQyR 1-12; jdrpwKPZAh6TYqy2 6-38, 40; k12z7AdtHvrNga4K 1-2; k4K3LG9jNv1YhJmb 1; m7FyYPBwvMngHbDk 6-11;
-mw1VHbFfXWyPLqk7 1-7, 10, 12; nGCXxajMD47AQVFf 1-2; nZBfMADvjgVrWwz3 1; nazpht9wm4NYxGW3 3; nqNJVadK4vRh6pLW 1-4;
-nqymxDJzKcQGbB7W 1-2; p6mVRBzvWMqnQZFc 2-12; pDFrB9xgKcNVRWqj 2; qA612gBzDRyHt7mP 5-37, 41; qKrbykwYfnMcBZ2V 1-2;
-qTKRwYLvxgJp8Hkt 1, 4-8, 11-13, 15-17, 19-21, 23-34; tB6pZ1YcqAJ9NjRH 6, 8-35; tFDk4nKWQB67y1z3 4-8, 10;
-thqTyPArmkxfMnK7 5-36, 38; vH9PnJDV81wrthRj 2-5; vfBK4pHa9TtyG67w 1-3; wWC7rvKj98knXZDt 5; wafLQr31X6VYCmNZ 1-3;
-wjxdJBMkD8N3Z6c4 1-26; z6tKVbjgWGpdm3Yc 1; zp9yVrtfTNZJCv7g 5-7, 9-10; zy3r8qhGAH2BRp41 2.
+| Class  | Wearers |  Procs |    Hits |  PPM |
+| ------ | ------: | -----: | ------: | ---: |
+| Rogue  |     141 | 16,413 | 248,980 | 1.98 |
+| Hunter |       5 |    142 |   2,533 | 1.68 |
 
-Its non-crit Rend ticks with no overkill, absorb or block fall in two groups before mitigation. 15,517 read 28 and
-7,359 read 14 (a few hundred read 26 or 13). The doubled ticks are the Rends applied from behind the target, as
+154 reports from 2026-11-16 to 2026-12-18. The 10 with the most procs, with their fights: Z8zMfCBNnbxLwX1y 1-37;
+TRyYPVj6b7aHQxML 15-50, 52; kLtWnrCc1y4T829A 1-6; 79Phv8L2Tz1Xjr4N 1, 3-60; pA14jdtzm9xZPhvy 23-38, 40-72, 74-79;
+Xz7j6gLwqJhBxGKP 1, 3-25, 27-39, 41-58, 60-73; vtPfhLZnqxp6B1wr 31-79; tTMbRwry3nKf81FX 26-35, 37-49, 51-63;
+dD3vTjxfhP4LJWay 10-71; 7kYfQqDLjzbdyJCc 6-56, 58-71.
+
+Barman Shanker's non-crit Rend ticks with no overkill, absorb or block fall in two groups before mitigation. 15,517 read
+28 and 7,359 read 14 (a few hundred read 26 or 13). The doubled ticks are the Rends applied from behind the target, as
 1300787's second effect states. Of 10,184 Rend strikes, 1,433 (14%) land on targets immune to the Rend (elementals,
 golems, constructs, skeletons and ghosts).
 
@@ -154,8 +144,8 @@ The count is EV-0183 §Method, run on these weapons.
 
 ## Count of the 2026-11-14 to 2026-11-25 reports
 
-- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights the Barman Shanker section lists,
-  from every wearer stream on disk for it; 105 reports
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights listed below, from every wearer
+  stream on disk for Barman Shanker; 105 reports
 - Game build: 1.60.1.70938 to 1.60.1.71091 by report date (70959 from 2026-11-17 15:19 UTC, 71037 from 2026-11-20 18:23
   UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19 UTC in the EU); 85 reports start after hotfix push
   114313 (2026-11-20 23:47 UTC). The sim's database is 1.60.1.71091, push 114405; the hotfix each player ran is not
@@ -165,3 +155,38 @@ The count is EV-0183 §Method, run on these weapons.
 
 The count is EV-0186 §Method, run on this weapon alone by the sweep of 2026-11-25, `runs/2026-11-25-barman` in
 `forever-sweep-auto`, whose `barman_results.json` holds the count.
+
+Reports and fights: 13WH2NcCdqJD7L6X 1-2; 1Wc4yTf2MQPxwXDa 1-4; 1b7NrqACw9FkV3aQ 1-2; 2mZB3p9bwQdxz6M7 1-24;
+4VphDGkmWdbTcB7P 8; 6QZLXm7VfRT8jdH3 4-20, 22; 76zPrWdBawDjnfYk 2; 7GFpkLqrZh9TBb8Y 1-4; 7J3gB2PzrMykZQvh 2-5;
+9C2rP4Hkqwtv7RdQ 8; 9HRYgfq8DdPLFhtZ 40-43; 9zxHaWbYT3gqDQvF 12-18; APf76npVbQzxydrq 1-11, 13-23, 25-30, 32;
+AgQXzkmVdFcDCJjR 1; BPVxqXWLc3FJTpMh 7-10, 12-14; BcXxkd4J8ACDvgQa 1-65; Bz2NMjHnY7PD6ykX 1-4; CGnwN8KYjxfL6ZrF 1;
+CJ8PQgzXn14wdBh6 1, 3; CYbWPp6K1Tq7cVRF 1; DhyxXqwHQJYFnCaW 1; DmjBrYd7M9VZwCHF 22; Dr8kfAv94CKQdtXm 3; F7yPwbhrCaLYV8pN
+2-5; FK2TQv9HJyhmLjBa 1-2; FzXGfVJr679TcNRB 2; G1dJbncV4KXCTg69 1-3; G921gkqV4PQzjHfp 1; GbNrpkt9fVKv74wQ 1-2, 4-33;
+JPLDVkNF7Y43nyfp 1; JYxQXLkWCqGdjg2c 1-13; KDaNT2AhXZ8xymqH 2; KHDZjxmTvG32bpJc 1-2; KLPVXDZxFW2marcn 1-2;
+KfgyHLbX6Zr4QTFa 1-5; KgZMjvNmcWPBXGfx 1; LNbjwpJhRTZzGP3C 8; NRF9y6Mv3gTYfw4j 69-71; Nkq1WZc8gATJRHnF 1-3;
+PH47TVZMd3Bh8Jmr 2-4, 6; PJpRmw7bf8WvDxA9 1-3; PcJyYBT7WGMqpLm8 1-3, 5-6; QbagXw1hDWFLkyfB 1; Qjxg7zvYFnKGDBWZ 1-2;
+QzjNR43MZh6XWDkP 1-2; RT1Nz9qP7b3LJdW6 2; T6vkgVaD8YqhyLzf 1-4; THQkMvRt3FnZ8wL7 7-8; TN2bP8zQdyxVBDgR 1;
+TR2zbj9hk4FGyMxK 3; VFTC9hrLqm7RJAat 2-6; VGXLwZaQNTDg91dR 1; VHd1WvxAF7myMDaf 1-2; VW6NT73MXFw8r4CQ 8; VcKtXwqDkgpx4Gvr
+9, 11-64; WXgrtaGqh73PRNZJ 1-2; WfKv2TphtRrzNA3d 7-10; XLgaA9MNDHZRcWdk 26; XVGLhJMyQgzbF4rH 10-48; YVMcL1DBkbNC9hxH
+5-40; Z8zMfCBNnbxLwX1y 1; ZMp73LDNGr26hAqc 3-18, 20-34, 36, 39-40; ZyCMmR2WgKGra3xv 2-6; a9Z32rABdTN6Vmqf 1-2;
+b9VpCT4QgYDqxNKH 1-4; bV7Tcp3DBzFLrwtk 7-10, 12-14; bWH41fw8CDQAch3K 6; ba9Xj6JFCyM12YTx 25, 27-28; bp8jCcfTa7g2P3xX 1;
+dtqaDCLhXYb6BM1r 1-4; f1VTcBRNpybavLwD 1-3; fFNJ7HtK49hLDvCd 1-5, 7-9; fGCQVctRYK6g7LXx 1; fprTQwWyDJK7gamC 1-5;
+gbGpK6hx7Xq2rVdn 1, 4-8, 11-13, 15-17, 19-21, 23-34; hFd38mrtGvzTXMWV 1-4; hzQRLkBxWCcdPvD1 1-5; j3dqRfHCL86cN4Fg 1-2;
+jT9kHabVqcFvdQyR 1-12; jdrpwKPZAh6TYqy2 6-38, 40; k12z7AdtHvrNga4K 1-2; k4K3LG9jNv1YhJmb 1; m7FyYPBwvMngHbDk 6-11;
+mw1VHbFfXWyPLqk7 1-7, 10, 12; nGCXxajMD47AQVFf 1-2; nZBfMADvjgVrWwz3 1; nazpht9wm4NYxGW3 3; nqNJVadK4vRh6pLW 1-4;
+nqymxDJzKcQGbB7W 1-2; p6mVRBzvWMqnQZFc 2-12; pDFrB9xgKcNVRWqj 2; qA612gBzDRyHt7mP 5-37, 41; qKrbykwYfnMcBZ2V 1-2;
+qTKRwYLvxgJp8Hkt 1, 4-8, 11-13, 15-17, 19-21, 23-34; tB6pZ1YcqAJ9NjRH 6, 8-35; tFDk4nKWQB67y1z3 4-8, 10;
+thqTyPArmkxfMnK7 5-36, 38; vH9PnJDV81wrthRj 2-5; vfBK4pHa9TtyG67w 1-3; wWC7rvKj98knXZDt 5; wafLQr31X6VYCmNZ 1-3;
+wjxdJBMkD8N3Z6c4 1-26; z6tKVbjgWGpdm3Yc 1; zp9yVrtfTNZJCv7g 5-7, 9-10; zy3r8qhGAH2BRp41 2.
+
+## Count of the 2026-11-05 to 2026-12-19 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3003), every report on disk whose gear snapshots show
+  a wearer of Barman Shanker; 154 reports for it, 6,874 for the whole count
+- Game build: 1.60.1.70938 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
+  dates them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is
+  not recorded
+- Date: 2026-11-16 to 2026-12-18
+- Pull request: #1720
+
+The count is EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports, run on Barman Shanker.

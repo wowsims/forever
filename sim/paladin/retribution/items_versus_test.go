@@ -8,8 +8,8 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/buffs"
+	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 	"github.com/wowsims/forever/sim/paladin"
@@ -26,35 +26,27 @@ func paladinAgainstUndeadTargets(t *testing.T, equipped map[proto.ItemSlot]int32
 	for i := range targets {
 		targets[i] = &proto.Target{Name: "target", Level: 63, MobType: proto.MobType_MobTypeUndead}
 	}
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	for slot, id := range equipped {
 		items[slot].Id = id
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{Parties: []*proto.Party{{
-			Players: []*proto.Player{{
-				Name: "Paladin", Class: proto.Class_ClassPaladin, Race: proto.Race_RaceHuman,
-				Spec: &proto.Player_RetributionPaladin{RetributionPaladin: &proto.RetributionPaladin{
-					Options: &proto.RetributionPaladin_Options{ClassOptions: &proto.PaladinOptions{}}}},
-				Equipment:   &proto.EquipmentSpec{Items: items},
-				Consumables: &proto.ConsumesSpec{},
-				Buffs:       &proto.IndividualBuffs{},
-				Rotation:    &proto.APLRotation{},
-			}},
-			Buffs: &proto.PartyBuffs{},
-		}}},
-		Encounter: &proto.Encounter{Duration: 180, Targets: targets},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{
+		Players: []*proto.Player{{
+			Name: "Paladin", Class: proto.Class_ClassPaladin, Race: proto.Race_RaceHuman,
+			Spec: &proto.Player_RetributionPaladin{RetributionPaladin: &proto.RetributionPaladin{
+				Options: &proto.RetributionPaladin_Options{ClassOptions: &proto.PaladinOptions{}}}},
+			Equipment:   &proto.EquipmentSpec{Items: items},
+			Consumables: &proto.ConsumesSpec{},
+			Buffs:       &proto.IndividualBuffs{},
+			Rotation:    &proto.APLRotation{},
+		}},
+		Buffs: &proto.PartyBuffs{},
+	}}}, &proto.Encounter{Duration: 180, Targets: targets})
 	return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 
-// Justice Battlegear's 4-piece bonus 1301084 states A_MOD_MELEE_ATTACK_POWER_VERSUS against mask
-// 32, Undead, and no ranged attack power.
+// Justice Battlegear's 4-piece bonus 1301084 states A_MOD_MELEE_ATTACK_POWER_VERSUS and
+// A_MOD_RANGED_ATTACK_POWER_VERSUS against mask 32, Undead.
 func TestJusticeBattlegearFourPieceGrantsAttackPowerAgainstUndead(t *testing.T) {
 	_, character := paladinAgainstUndead(t, map[proto.ItemSlot]int32{
 		proto.ItemSlot_ItemSlotLegs:     273908,
@@ -64,7 +56,15 @@ func TestJusticeBattlegearFourPieceGrantsAttackPowerAgainstUndead(t *testing.T) 
 	})
 	table := character.AttackTables[character.CurrentTarget.UnitIndex]
 
-	if got, want := table.VersusStats, (stats.Stats{stats.AttackPower: spelldata.MustFind(1301084).EffectN(1).Average()}); got != want {
+	row := spelldata.MustFind(1301084)
+	want := stats.Stats{
+		stats.AttackPower:       row.FirstAura(dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS).Average(),
+		stats.RangedAttackPower: row.FirstAura(dbcenums.A_MOD_RANGED_ATTACK_POWER_VERSUS).Average(),
+	}
+	if want[stats.AttackPower] == 0 || want[stats.RangedAttackPower] == 0 {
+		t.Fatal("1301084 states no attack power or no ranged attack power against a creature type")
+	}
+	if got := table.VersusStats; got != want {
 		t.Errorf("the bonus against Undead is %v, want %v", got, want)
 	}
 }

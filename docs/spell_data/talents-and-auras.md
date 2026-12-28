@@ -10,6 +10,10 @@ the row contains to the parse.
 spelldata.ParseStatic(&warrior.Character, spellData.Cruelty.Rank(warrior.Talents.Cruelty))
 ```
 
+If the parse is all a talent needs, this line goes straight into the class's tier list (`registerFuryTalents` in
+`sim/warrior/talents_fury.go`). Write no function for it and no rank guard: rank 0 answers `Nil`, which parses nothing.
+A one-point talent is a bool, so check it and parse `Rank(1)`.
+
 `ParseStatic` applies at once and never comes off, which is how a talent or a class passive behaves.
 A bonus against a creature type and the share of armor the unit ignores live on the attack tables.
 Those tables exist once the environment is finalized, so the static path sets both values from a
@@ -191,6 +195,18 @@ Innervate 29166 states both mana regen auras. The regen rows work as follows:
   driver keeps only the timing and the metrics.
 - The energy row asks the unit for its bar at parse time and is skipped on a unit without one. So a rogue
   enables the bar before it parses Adrenaline Rush 13750.
+
+The health regen rows work as follows:
+
+- `A_MOD_HEALTH_REGEN_IN_COMBAT` is HP5.
+- `A_MOD_REGEN_DURING_COMBAT` adds its share to `HealthRegenInCombatShare`. That is the share of the class's
+  out-of-combat Spirit tick that goes on in combat, and core caps the sum at 1. Eluvi'tor's Shen'dorei Spirit
+  1321504 keeps all of it for 20 s.
+- `A_MOD_HEALTH_REGEN_PERCENT` multiplies `HealthRegenMultiplier`, which scales that Spirit share and leaves HP5
+  alone. A −100% row, such as Health Funnel's on the pet, is left unparsed.
+- Troll Regeneration 20555 sets both values and Skyborne Energized 1270842 multiplies `HealthRegenMultiplier`, in
+  `sim/core/racials.go`, with the game files' numbers typed in. `sim/core` cannot read the spell store.
+- Each change wakes a health tick that sleeps at no regen (`sim/core/health.go`).
 
 A maximum power row raises the bar its misc value names, through `SetMaximumRage` or
 `SetMaximumEnergy`. A raised maximum grants nothing. When an aura carrying one drops, the power above

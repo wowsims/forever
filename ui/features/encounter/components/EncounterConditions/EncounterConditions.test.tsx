@@ -6,6 +6,7 @@ import { translateAreaType, translateCreatureFamily, translateMobType } from '@i
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import { EquippedItem } from '@sim/proto/equipped_item';
 import { Gear } from '@sim/proto/gear';
+import { Stats } from '@sim/proto/stats';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -16,7 +17,7 @@ import { EncounterConditions } from './EncounterConditions';
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
 // A flask whose bonus names two zones, which the database holds.
-const ZONE_FLASK = Consumable.create({ id: 9, name: 'Zone Flask', zoneStats: [{ zoneIds: [101, 102], stats: { 0: 5 } }] });
+const ZONE_FLASK = Consumable.create({ id: 9, name: 'Zone Flask', zoneStats: [{ zoneIds: [101, 102], unitStats: Stats.fromMap({ 0: 5 }).toProto() }] });
 
 beforeAll(() =>
 	serveDatabase(
@@ -55,7 +56,10 @@ describe('EncounterConditions', () => {
 	it('counts each source once on the field it depends on, and marks the count once one is active', async () => {
 		const { player } = await mount();
 		const source = (itemId: number) => ActionID.create({ rawId: { oneofKind: 'itemId', itemId } });
-		const leggings = UIItem.create({ id: 1, scalingOptions: { 0: { areaStats: [{ areaType: AreaType.AreaTypeNight, stats: { 0: 7 } }] } } });
+		const leggings = UIItem.create({
+			id: 1,
+			scalingOptions: { 0: { areaStats: [{ areaType: AreaType.AreaTypeNight, unitStats: Stats.fromMap({ 0: 7 }).toProto() }] } },
+		});
 		act(() => {
 			player.setGear(new Gear({ [ItemSlot.ItemSlotLegs]: new EquippedItem({ item: leggings }) }));
 			player.setCurrentStats(

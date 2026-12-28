@@ -2,7 +2,8 @@ name: Update DB
 
 # Regenerates everything derived from the game files without a WoW install:
 # db2tool reads the current wowf build off Blizzard's CDN, overlays
-# the latest hotfix cache (raidbots' mirror of the game files' DBCache.bin), and
+# the latest hotfix cache (raidbots' mirror of the game files' DBCache.bin), the
+# newest QuestieDB release and AllTheThings commit give the item sources, and
 # every generator runs as it would after a local `make db` — the database
 # assets, the .proto talent enums, the auto-generated Go and TypeScript, the
 # spell data tables and the base stats. Whatever changed lands in a pull
@@ -93,7 +94,7 @@ jobs:
               id: db
               run: |
                   set -o pipefail
-                  make db DB2TOOL_FLAGS="--cdn --dbcache tools/db2tool/caches/DBCache.bin --carry-hotfixes" 2>&1 | tee "$RUNNER_TEMP/db.log"
+                  make db SOURCES=1 DB2TOOL_FLAGS="--cdn --dbcache tools/db2tool/caches/DBCache.bin --carry-hotfixes" 2>&1 | tee "$RUNNER_TEMP/db.log"
                   line=$(grep -m1 '^Hotfixes: ' "$RUNNER_TEMP/db.log")
                   case "$line" in
                       "Hotfixes: none applied"*) echo "hotfixes=${line#Hotfixes: }" >> "$GITHUB_OUTPUT" ;;
@@ -103,19 +104,13 @@ jobs:
                       echo "report<<REPORT_EOF"
                       python3 tools/spelldata_report_markdown.py < "$RUNNER_TEMP/db.log" || echo "The spell data change report could not be formatted; the build log has it."
                       echo "REPORT_EOF"
+                      echo "sources<<SOURCES_EOF"
+                      sed -n 's/^sources: /- /p' tools/database/sources.log
+                      echo "SOURCES_EOF"
                   } >> "$GITHUB_OUTPUT"
 
-            # In dependency order: the base stats and spell tables read
-            # wowsims.db; the protos pick up the rewritten .proto files; the TS
-            # constants are derived from the regenerated Go, so they go last and
-            # call gen_db directly (on a fresh checkout `make go-to-ts` would
-            # consider its outputs up to date).
             - name: Regenerate the derived Go, protos and TypeScript 📐
-              run: |
-                  make basestats
-                  go run ./tools/database/gen_spelldata
-                  make proto
-                  go run ./tools/database/gen_db -gen=go-to-ts
+              run: make derived
 
             - name: Check the regenerated code builds 🧪
               run: |
@@ -207,13 +202,24 @@ jobs:
 
                       - Build: ${{ steps.build.outputs.version }}
                       - Hotfixes: ${{ steps.db.outputs.hotfixes }} (from ${{ env.DBCACHE_URL }})
-                      - Ran `make db --cdn`, `make basestats`, `gen_spelldata`, `make proto`, `go-to-ts` and `simlnames`; the Go builds, the generator tests pass and the UI type-checks
+                      - Ran `make db SOURCES=1 --cdn`, `make derived` and `simlnames`; the Go builds, the generator tests pass and the UI type-checks
+
+                      Item sources:
+
+                      ${{ steps.db.outputs.sources }}
 
                       ${{ steps.tooltips.outputs.summary }}
 
                       ${{ steps.tests.outputs.summary }}
 
                       ${{ steps.db.outputs.report }}
+
+            - name: Fail on an item source
+              run: |
+                  make check-sources || {
+                      echo "::error::An item source could not be updated and keeps its committed file; the pull request names it"
+                      exit 1
+                  }
 
             - name: Fail on the SIML name table
               if: steps.names.outcome == 'failure'

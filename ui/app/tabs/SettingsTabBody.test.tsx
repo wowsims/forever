@@ -1,65 +1,128 @@
+import { SETTINGS_TAB_ID } from '@features/hooks/useActivateTab';
+import * as OtherInputs from '@features/settings/model/other_inputs';
 import type { RenderableStatOptions } from '@features/settings/model/stat_options';
 import { withSelection } from '@features/stat-filters/model/stat_filters';
 import { APLRotation } from '@generated/proto/apl';
 import { PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
-import { Stat } from '@generated/proto/common';
+import { ConsumesSpec, Profession, Spec, Stat } from '@generated/proto/common';
+import i18n from '@i18n/config';
 import { UnitStat } from '@sim/proto/stats';
+import { FakeIntersectionObserver } from '@testing/apl/dom';
+import { stubMatchMedia } from '@testing/media';
 import { renderWithHost } from '@testing/react';
-import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { chipNamed, nameInput, saveButton } from '@testing/saved_panel';
+import { makeIndividualSim, serveRealDatabase } from '@testing/sim/individual_sim';
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import { StickyHeaderContext } from '@ui-kit/hooks/useStickyToolbar';
 import type { ReactNode } from 'react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import english from '../../../assets/locales/en/translation.json';
+import { SIM_TOUR_STEPS } from '../SimOnboarding/sim_tour';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
-// Everything the tab mounts besides the buff and debuff sections. None of it is under test here.
-vi.mock('@features/encounter', () => ({ EncounterPicker: () => null, SavedEncounter: () => null }));
+const trackPageView = vi.hoisted(() => vi.fn());
+vi.mock('../../tracking/utils', async importOriginal => ({ ...(await importOriginal<typeof import('../../tracking/utils')>()), trackPageView }));
+
+// Not under test here. The buff sections stand in for the rows they are given, and record them.
 vi.mock('@features/gear/components/SelectorModal', () => ({ SelectorModal: () => null }));
-vi.mock('../PresetConfigurationPicker', () => ({ PresetConfigurationPicker: () => null }));
+vi.mock('../PresetConfigurationPicker', () => ({
+	PresetConfigurationPicker: ({ categories }: { categories: string[] }) => <h6>Presets: {categories.join(', ')}</h6>,
+}));
 vi.mock('@sim/hooks/useSimReady', () => ({ useSimReady: () => true }));
-vi.mock('@features/settings', () => ({
+vi.mock('@features/encounter', async importOriginal => ({
+	...(await importOriginal<typeof import('@features/encounter')>()),
+	EncounterPicker: () => null,
+	TargetsPicker: () => null,
+}));
+vi.mock('@features/settings', async importOriginal => ({
+	...(await importOriginal<typeof import('@features/settings')>()),
 	BuffSection: ({ section, empty, filter, children }: { section: string; empty: boolean; filter?: ReactNode; children: ReactNode }) => (
 		<section data-section={section} data-empty={empty}>
+			<h6>{section}</h6>
 			{filter}
 			{children}
 		</section>
 	),
-	RaidBuffs: ({ options, miscOptions }: { options: RenderableStatOptions[]; miscOptions: RenderableStatOptions[] }) => {
-		rendered.push([...options, ...miscOptions]);
+	StatOptionRows: ({ options }: { options: RenderableStatOptions[] }) => {
+		rendered.push(options);
 		return null;
 	},
-	ConsumesFilters: () => null,
-	ConsumesPicker: () => null,
 	CustomSection: ({ section }: { section: { id: string } }) => <section data-custom-section={section.id} />,
-	OtherSettings: () => null,
-	PlayerSettings: () => null,
-	SavedSettings: () => null,
 }));
 
 let rendered: RenderableStatOptions[][] = [];
 const { SettingsTabBody } = await import('./SettingsTabBody');
 
+const CRYSTAL_CHARGE = 11566;
+// An engineer's alone.
+const GOBLIN_SAPPER_CHARGE = 10646;
+
 const SPEC = {
 	autoRotation: () => APLRotation.create(),
 	presets: { epWeights: [] },
+	playerIconInputs: [] as unknown[],
 	displayStats: [UnitStat.fromStat(Stat.StatStrength)],
 	// Stamina keeps Blood Pact on offer, so the Party Buffs section renders between the raid buffs and the debuffs.
 	epStats: [Stat.StatAttackPower, Stat.StatStamina],
 	includeBuffDebuffInputs: [] as unknown[],
 	excludeBuffDebuffInputs: [] as unknown[],
-	otherInputs: { inputs: [] },
-	encounterPicker: { showExecuteProportion: false },
+	otherInputs: { inputs: [] as unknown[] },
 };
 
-beforeAll(() => serveDatabase());
+// The test setup loads no locale, and the cards are named by theirs.
+beforeAll(() => {
+	serveRealDatabase();
+	i18n.addResourceBundle('en', 'translation', english, true, true);
+});
+afterAll(() => void i18n.removeResourceBundle('en', 'translation'));
 
-const setup = async (overrides: Partial<typeof SPEC> & { sections?: Array<{ id: string; title: string }> } = {}, simDisabled = false) => {
+let layout: ReturnType<typeof stubMatchMedia>;
+beforeEach(() => {
+	window.localStorage.clear();
+	trackPageView.mockClear();
+	layout = stubMatchMedia(true, '(min-width: 768px)');
+	vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
+});
+afterEach(() => {
+	layout.set(true);
+	vi.unstubAllGlobals();
+	vi.restoreAllMocks();
+});
+
+const simHeader = document.createElement('div');
+
+const setup = async (
+	overrides: Partial<typeof SPEC> & { sections?: Array<{ id: string; title: string }> } = {},
+	simDisabled = false,
+	spec = Spec.SpecDpsWarrior,
+) => {
 	const config = { ...SPEC, ...overrides };
-	const { sim, player } = await makeIndividualSim({ config });
+	const { sim, player, host } = await makeIndividualSim({ config, spec });
 	rendered = [];
-	renderWithHost(<SettingsTabBody />, { sim, player, individualConfig: config, simDisabled, getStorageKey: (keyPart: string) => `test${keyPart}` });
+	// A key of its own per test: the storage hook caches a key's text across a file.
+	const prefix = `test-${Math.random()}`;
+	const page = (
+		<StickyHeaderContext value={simHeader}>
+			<SettingsTabBody />
+		</StickyHeaderContext>
+	);
+	renderWithHost(page, {
+		...host,
+		simDisabled,
+		getStorageKey: (keyPart: string) => prefix + keyPart,
+		getSavedEncounterStorageKey: () => `${prefix}-encounters`,
+	});
+	await act(async () => {});
 	return { sim, player };
 };
+
+const card = (name: string) => screen.getByRole('tab', { name: new RegExp(`^${name}`) });
+const openCard = async (name: string) => act(async () => void fireEvent.click(card(name)));
+const selectedCard = () => screen.getByRole('tab', { selected: true }).dataset.card;
+// The blocks and the panels on screen, by their titles.
+const shownTitles = () => screen.getAllByRole('heading', { level: 6 }).map(heading => heading.textContent);
 
 const lastRaidPartyAndDebuffLists = () => rendered.slice(-3);
 const unpickedOfferCounts = () => lastRaidPartyAndDebuffLists().map(rows => rows.filter(row => !row.config.keptBy).length);
@@ -78,6 +141,7 @@ const showAll = async (slot: 'buffs' | 'debuffs') => {
 describe('SettingsTabBody buff and debuff filters', () => {
 	it('offers every buff once the buff filter shows every stat, and leaves the debuffs to their own filter', async () => {
 		await setup();
+		await openCard('Buffs & Debuffs');
 		const [raidBuffs, , debuffs] = unpickedOfferCounts();
 		const rows = rowCounts();
 		expect(raidBuffs).toBeLessThan(rows[0]);
@@ -89,6 +153,7 @@ describe('SettingsTabBody buff and debuff filters', () => {
 
 	it('offers every debuff once the debuff filter shows every stat, and leaves the buffs to their own filter', async () => {
 		await setup();
+		await openCard('Buffs & Debuffs');
 		const [raidBuffs, partyBuffs, debuffs] = unpickedOfferCounts();
 		const rows = rowCounts();
 		expect(debuffs).toBeLessThan(rows[2]);
@@ -99,11 +164,12 @@ describe('SettingsTabBody buff and debuff filters', () => {
 	});
 });
 
-describe('SettingsTabBody sections', () => {
+describe('SettingsTabBody buff sections', () => {
 	const noPartyBuffStats = { displayStats: [], epStats: [Stat.StatStrength] };
 
 	it('shows Party Buffs while a party buff the filter hides is picked, and drops it once cleared', async () => {
 		const { player } = await setup(noPartyBuffStats);
+		await openCard('Buffs & Debuffs');
 		const party = player.getParty()!;
 
 		act(() => party.setBuffs(PartyBuffs.create({ bloodPact: true })));
@@ -115,6 +181,7 @@ describe('SettingsTabBody sections', () => {
 
 	it('collapses the raid buffs body while the filter hides every stat and no raid buff is picked', async () => {
 		const { sim, player } = await setup();
+		await openCard('Buffs & Debuffs');
 		expect(section('raid_buffs')?.getAttribute('data-empty')).toBe('false');
 
 		act(() => sim.setFilters(withSelection(sim.getFilters(), 'buffs', [])));
@@ -132,10 +199,253 @@ describe('SettingsTabBody custom sections', () => {
 	];
 	const customSections = () => [...document.querySelectorAll('[data-custom-section]')].map(node => node.getAttribute('data-custom-section'));
 
-	it('leaves the sections and the debuffs out with simulation disabled', async () => {
+	it('shows the sections in a sim', async () => {
+		await setup({ sections });
+
+		expect(customSections()).toEqual(['healing-settings', 'healing-inputs']);
+	});
+
+	it('leaves the sections out with simulation disabled', async () => {
 		await setup({ sections }, true);
 
 		expect(customSections()).toEqual([]);
-		expect(section('debuffs')).toBeNull();
+	});
+});
+
+describe('SettingsTabBody tank inputs', () => {
+	const TANK_INPUTS = [
+		OtherInputs.TankAssignment,
+		OtherInputs.InspirationUptime,
+		OtherInputs.IncomingHps,
+		OtherInputs.HealingCadence,
+		OtherInputs.HealingCadenceVariation,
+		OtherInputs.AbsorbFrac,
+		OtherInputs.BurstWindow,
+		OtherInputs.HpPercentForDefensives,
+	];
+	const PROTECTION_WARRIOR = { otherInputs: { inputs: [OtherInputs.InputDelay, ...TANK_INPUTS, OtherInputs.InFrontOfTarget] } };
+	const HUNTER = { otherInputs: { inputs: [OtherInputs.InputDelay, OtherInputs.TankAssignment] } };
+
+	const block = (name: string) => document.querySelector<HTMLElement>(`[data-block="${name}"]`);
+	const rowsOf = (name: string, inputs: ReadonlyArray<{ label: string }>) =>
+		inputs.filter(input => within(block(name)!).queryAllByLabelText(input.label).length > 0).map(input => input.label);
+
+	it('shows a protection warrior eight tank rows under Encounter and none under Other', async () => {
+		const { sim } = await setup(PROTECTION_WARRIOR, false, Spec.SpecProtectionWarrior);
+		await openCard('Encounter');
+		act(() => sim.applyDefaults(true, false));
+
+		expect(rowsOf('tank-settings', TANK_INPUTS)).toEqual(TANK_INPUTS.map(input => input.label));
+		expect(rowsOf('other-settings', TANK_INPUTS)).toEqual([]);
+		expect(rowsOf('other-settings', [OtherInputs.InputDelay, OtherInputs.InFrontOfTarget])).toHaveLength(2);
+	});
+
+	it('puts the Tank block before the targets, in one row with them', async () => {
+		const { sim } = await setup(PROTECTION_WARRIOR, false, Spec.SpecProtectionWarrior);
+		await openCard('Encounter');
+		act(() => sim.applyDefaults(true, false));
+
+		expect(block('tank-settings')!.nextElementSibling).toBe(block('targets-settings'));
+	});
+
+	it('shows a hunter no Tank block while threat metrics are off', async () => {
+		await setup(HUNTER, false, Spec.SpecHunter);
+		await openCard('Encounter');
+
+		expect(block('other-settings')).not.toBeNull();
+		expect(block('tank-settings')).toBeNull();
+	});
+
+	it('shows a hunter the Tank Assignment row once threat metrics are on', async () => {
+		const { sim } = await setup(HUNTER, false, Spec.SpecHunter);
+		await openCard('Encounter');
+		act(() => sim.setShowThreatMetrics(true));
+
+		expect(rowsOf('tank-settings', TANK_INPUTS)).toEqual([OtherInputs.TankAssignment.label]);
+	});
+});
+
+describe('SettingsTabBody cards', () => {
+	it('opens on Character with the four cards', async () => {
+		await setup();
+
+		const cards = within(screen.getByRole('tablist', { name: 'Settings sections' })).getAllByRole('tab');
+		expect(cards.map(tab => tab.dataset.card)).toEqual(['character', 'encounter', 'consumables', 'buffs']);
+		expect(selectedCard()).toBe('character');
+		expect(shownTitles()).toEqual(['Player', 'Presets: settings', 'Saved Character']);
+		expect(screen.getByRole('tabpanel', { name: /^Character/ })).toBeDefined();
+	});
+
+	it('shows the consumables and their save list when Consumables is opened', async () => {
+		await setup();
+		await openCard('Consumables');
+
+		expect(selectedCard()).toBe('consumables');
+		expect(shownTitles()).toEqual(['Consumables', 'Presets: settings', 'Saved Consumables']);
+	});
+
+	it('shows the encounter with its presets beside the settings ones', async () => {
+		await setup();
+		await openCard('Encounter');
+
+		expect(shownTitles()).toEqual(['Encounter', 'Targets', 'Presets: settings, encounter', 'Saved Encounters']);
+	});
+
+	it('shows three cards and no debuffs on a gear planner', async () => {
+		await setup({}, true);
+		expect(screen.getAllByRole('tab').map(tab => tab.dataset.card)).toEqual(['character', 'consumables', 'buffs']);
+
+		await openCard('Buffs');
+		expect(shownTitles()).toEqual(['raid_buffs', 'party_buffs', 'Presets: settings', 'Saved Buffs']);
+	});
+
+	const save = (name: string) => {
+		fireEvent.change(nameInput(), { target: { value: name } });
+		fireEvent.click(saveButton());
+	};
+	const load = (name: string) => fireEvent.click(within(chipNamed(name) as HTMLElement).getByTestId('saved-data-set-name'));
+
+	it.each([
+		{
+			title: 'Consumables',
+			change: ({ player }: Awaited<ReturnType<typeof setup>>) => player.setConsumes(ConsumesSpec.create({ explosiveId: CRYSTAL_CHARGE })),
+		},
+		{ title: 'Encounter', change: ({ sim }: Awaited<ReturnType<typeof setup>>) => sim.encounter.setDuration(77) },
+	])('tags the $title card with the save just made or loaded, and drops the tag on a change', async ({ title, change }) => {
+		const mounted = await setup();
+		await openCard(title);
+		save('First');
+		save('Second');
+		expect(within(card(title)).queryByText('Second')).not.toBeNull();
+
+		load('First');
+		expect(within(card(title)).queryByText('First')).not.toBeNull();
+
+		save('Third');
+		expect(within(card(title)).queryByText('Third')).not.toBeNull();
+
+		act(() => change(mounted));
+		expect(within(card(title)).queryByText('Third')).toBeNull();
+	});
+
+	it('sends a page view for an opened card', async () => {
+		await setup();
+		expect(trackPageView).not.toHaveBeenCalled();
+
+		await openCard('Consumables');
+		expect(trackPageView).toHaveBeenCalledExactlyOnceWith('Consumables', 'settings-tab/consumables');
+	});
+});
+
+describe('SettingsTabBody on a phone', () => {
+	beforeEach(() => layout.set(false));
+
+	const summary = () => screen.getByTestId('settings-summary').textContent;
+
+	it('opens on Character under a tab per group, each named by its title alone', async () => {
+		await setup();
+
+		const tabs = within(screen.getByRole('tablist', { name: 'Settings sections' })).getAllByRole('tab');
+		expect(tabs.map(tab => tab.textContent)).toEqual(['Character', 'Encounter', 'Consumables', 'Buffs & Debuffs']);
+		expect(screen.getByRole('tabpanel', { name: 'Character' })).toBeDefined();
+		expect(shownTitles()).toEqual(['Player', 'Presets: settings', 'Saved Character']);
+	});
+
+	it('opens a group from its tab, with its summary and its presets', async () => {
+		await setup();
+		await openCard('Consumables');
+		expect(screen.getByRole('tabpanel', { name: 'Consumables' })).toBeDefined();
+		expect(shownTitles()).toEqual(['Consumables', 'Presets: settings', 'Saved Consumables']);
+		expect(summary()).toBe('None selected');
+		expect(trackPageView).toHaveBeenCalledExactlyOnceWith('Consumables', 'settings-tab/consumables');
+
+		await openCard('Encounter');
+		expect(shownTitles()).toEqual(['Encounter', 'Targets', 'Presets: settings, encounter', 'Saved Encounters']);
+	});
+
+	it('names the save the open group matches', async () => {
+		const { player } = await setup();
+		await openCard('Consumables');
+		fireEvent.change(nameInput(), { target: { value: 'Raid night' } });
+		fireEvent.click(saveButton());
+		expect(summary()).toBe('None selectedRaid night');
+
+		act(() => player.setConsumes(ConsumesSpec.create({ explosiveId: CRYSTAL_CHARGE })));
+		expect(summary()).toBe('1 selected');
+	});
+
+	it('goes to the top of a group opened from far down another, and leaves the page still before its tabs stick', async () => {
+		const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');
+		await setup();
+		await openCard('Consumables');
+		expect(scrolled).not.toHaveBeenCalled();
+
+		const bar = screen.getByTestId('settings-tabs');
+		Object.defineProperty(bar, 'clientHeight', { value: 42 });
+		act(() => FakeIntersectionObserver.instances.at(-1)!.fire({ intersectionRatio: 0.5 }));
+		expect(scrolled).not.toHaveBeenCalled();
+
+		await openCard('Encounter');
+		expect(scrolled.mock.contexts).toEqual([screen.getByTestId('settings-summary')]);
+	});
+
+	it('keeps the open group as the window changes its width', async () => {
+		await setup();
+		await openCard('Consumables');
+		act(() => layout.set(true));
+		expect(selectedCard()).toBe('consumables');
+
+		await openCard('Encounter');
+		act(() => layout.set(false));
+		expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Encounter');
+		expect(shownTitles()).toEqual(['Encounter', 'Targets', 'Presets: settings, encounter', 'Saved Encounters']);
+	});
+});
+
+describe.each([
+	{ width: 'a wide screen', wide: true },
+	{ width: 'a phone', wide: false },
+])('SettingsTabBody groups that are not open on $width', ({ wide }) => {
+	beforeEach(() => layout.set(wide));
+
+	it('clear a pick the character can no longer use, and give it back once they can', async () => {
+		const { player } = await setup();
+		act(() => {
+			player.setProfession1(Profession.Engineering);
+			player.setConsumes(ConsumesSpec.create({ extraIds: [GOBLIN_SAPPER_CHARGE] }));
+		});
+
+		act(() => player.setProfession1(Profession.Alchemy));
+		expect(player.getConsumes().extraIds).toEqual([]);
+
+		act(() => player.setProfession1(Profession.Engineering));
+		expect(player.getConsumes().extraIds).toEqual([GOBLIN_SAPPER_CHARGE]);
+	});
+
+	it('keep what they cleared while the window changes its width', async () => {
+		const { player } = await setup();
+		act(() => {
+			player.setProfession1(Profession.Engineering);
+			player.setConsumes(ConsumesSpec.create({ extraIds: [GOBLIN_SAPPER_CHARGE] }));
+		});
+		act(() => player.setProfession1(Profession.Alchemy));
+		expect(player.getConsumes().extraIds).toEqual([]);
+
+		act(() => layout.set(!wide));
+		act(() => player.setProfession1(Profession.Engineering));
+		expect(player.getConsumes().extraIds).toEqual([GOBLIN_SAPPER_CHARGE]);
+	});
+
+	it('open from the tour, which shows what each of its settings steps explains', async () => {
+		await setup({ otherInputs: { inputs: [OtherInputs.InputDelay] } });
+
+		const steps = SIM_TOUR_STEPS.filter(step => step.tab === SETTINGS_TAB_ID && step.id !== 'settings_tab');
+		expect(steps.map(step => step.id).sort()).toEqual(['buffs', 'consumables', 'encounter', 'other', 'player', 'settings_presets']);
+		for (const { id, press, target } of steps) {
+			if (press) await act(async () => document.querySelector<HTMLElement>(press)!.click());
+			const element = document.querySelector(target!);
+			expect(element, id).not.toBeNull();
+			expect(element!.closest('[hidden]'), id).toBeNull();
+		}
 	});
 });

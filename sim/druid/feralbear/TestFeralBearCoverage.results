@@ -27,7 +27,7 @@ casts_results: {
   }
   casts: {
    key: "spell_id:1235827 rank:5"
-   value: 5
+   value: 4
   }
   casts: {
    key: "spell_id:1238070 rank:3"
@@ -91,7 +91,7 @@ casts_results: {
   }
   casts: {
    key: "spell_id:6795"
-   value: 21
+   value: 22
   }
   casts: {
    key: "spell_id:768"
@@ -131,7 +131,7 @@ casts_results: {
   }
   casts: {
    key: "spell_id:9881 tag:1 rank:7"
-   value: 8
+   value: 9
   }
   casts: {
    key: "spell_id:9892 rank:3"
@@ -155,7 +155,7 @@ casts_results: {
   }
   casts: {
    key: "spell_id:9908 rank:5"
-   value: 27
+   value: 26
   }
   casts: {
    key: "spell_id:9913 rank:3"

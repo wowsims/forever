@@ -62,8 +62,9 @@ func consumablePartsOf(row *spelldata.Spell) (consumableParts, []string) {
 	if ConsumableDamages(row) {
 		parts.damage = true
 		unsupported = DamageConsumableUnsupported(row)
+		ticking := row.DamageTickAura()
 		for i := range row.Effects {
-			if LandsOnTheUser(&row.Effects[i]) {
+			if &row.Effects[i] != ticking && LandsOnTheUser(&row.Effects[i]) {
 				unsupported = append(unsupported, fmt.Sprintf("%s lands on the user beside the damage", row.Effects[i].Type))
 			}
 		}
@@ -161,9 +162,7 @@ func registerSpellDataConsumable(itemID int32) {
 		config.Flags |= core.SpellFlagNoOnCastComplete | core.SpellFlagAPL
 		switch consumable.Type {
 		case proto.ConsumableType_ConsumableTypePotion:
-			// Encounter-only, so a prepull potion is one of the potion placeholders and the rotation
-			// cannot name one the consumes do not.
-			config.Flags |= core.SpellFlagEncounterOnly | core.SpellFlagPotion
+			config.Flags |= core.SpellFlagPotion
 		case proto.ConsumableType_ConsumableTypeConjured:
 			config.Flags |= core.SpellFlagConjured
 		}
@@ -216,7 +215,6 @@ func registerSpellDataConsumable(itemID int32) {
 			selfConfig := spelldata.SpellConfig(&character.Unit, row, spelldata.Magic(core.ProcMaskEmpty), spelldata.Proc())
 			selfConfig.ActionID = actionID
 			selfConfig.Flags &^= core.SpellFlagHelpful
-			selfConfig.DefenseType = damageDefenseType(selfConfig.DefenseType, selfConfig.SpellSchool, false)
 			selfDamage = registerCasterDamageSpell(character, selfConfig, parts.selfDamage)
 		}
 
@@ -248,6 +246,13 @@ func registerSpellDataConsumable(itemID int32) {
 
 		consumables := character.Consumables
 		mcd := core.MajorCooldown{Spell: spell, Type: cdType}
+		// A second use restarts the ticks and uses another item, so the manager waits for the aura to drop (EV-0308).
+		if row.DamageTickAura() != spelldata.NilEffect {
+			ticking := spell.SelfHot()
+			mcd.ShouldActivate = func(_ *core.Simulation, _ *core.Character) bool {
+				return !ticking.IsActive()
+			}
+		}
 		if parts.gainsOnly() {
 			mcd.ShouldActivate = func(sim *core.Simulation, character *core.Character) bool {
 				for i := range gains {

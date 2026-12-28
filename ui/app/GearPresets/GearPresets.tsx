@@ -23,7 +23,7 @@ import { useId, useMemo } from 'react';
 import { isBuildActive } from '../preset_build_state';
 import type { PresetBuild } from '../preset_utils';
 import { PresetBuildChip, PresetBuildChipTooltip } from '../PresetBuildChip';
-import { PresetConfigurationPicker } from '../PresetConfigurationPicker';
+import { PresetConfigurationPicker, usePresetBuildCollapsed } from '../PresetConfigurationPicker';
 import { PresetGroupPicker, usePresetFilterPhase } from '../PresetGroupPicker';
 
 const GEAR_PRESETS = [PresetConfigurationCategory.Gear];
@@ -57,6 +57,7 @@ const GroupedGearPresets = () => {
 	const { player, sim } = host;
 	const presets = useSpecPresets();
 	const ready = useSimReady();
+	const collapsible = usePresetBuildCollapsed();
 	const buildTooltipId = useId();
 	const gearTooltipId = useId();
 
@@ -65,7 +66,7 @@ const GroupedGearPresets = () => {
 
 	const filter = usePresetFilterPhase(useMemo(() => [...builds, ...gearPresets], [builds, gearPresets]));
 
-	const buildsActive = useReadyStoreSubscribe(subscribeSimChange(sim), () => builds.map(build => isBuildActive(build, host, GEAR_PRESETS)), ready);
+	const buildsActive = useReadyStoreSubscribe(subscribeSimChange(sim), () => builds.map(build => isBuildActive(build, host)), ready);
 
 	const gearData = useMemo(
 		() =>
@@ -106,6 +107,7 @@ const GroupedGearPresets = () => {
 					{
 						title: i18n.t('gear_tab.preset_configurations.title'),
 						tooltip: i18n.t('gear_tab.preset_configurations.tooltip'),
+						collapsible,
 						items: ready
 							? builds.map((build, index) => ({
 									key: `${index}-${build.name}`,

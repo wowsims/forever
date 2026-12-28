@@ -14,6 +14,7 @@ import type { Gear } from '@sim/proto/gear';
 import { itemSlotUnchanged } from '../gear/swappable_slots';
 import { formatBulkItemLabel } from './format';
 import { bulkResultKey } from './results';
+import { gainPct, lowerIsBetter, metricLead } from './row_metrics';
 
 interface ComparedSet {
 	key: string;
@@ -48,8 +49,6 @@ const changedEnchants = (gear: Gear, gearSetGear: Gear): Array<{ slot: ItemSlot;
 export const changedEnchantLabels = ({ gear, gearSetup }: Pick<BulkRankedResult, 'gear' | 'gearSetup'>): string[] =>
 	gearSetup?.gearSetGear ? changedEnchants(gear, gearSetup.gearSetGear).map(({ slot, name }) => `${translateSlotName(slot)}: ${name}`) : [];
 
-const percentOf = (value: number, of: number) => (of ? (value / of) * 100 : 0);
-
 /** A matrix cell's tint: the gain's sign and its size against its encounter's largest, 0 for next to no change, ±5 for the largest. */
 export type GainTint = -5 | -4 | -3 | -2 | -1 | 0 | 1 | 2 | 3 | 4 | 5;
 
@@ -75,12 +74,17 @@ export const gainTint = (gainPct: number, { low, high }: GainScale): GainTint =>
 
 export interface MatrixCell {
 	result: TopGearResult;
-	/** DPS over the reference's, in percent of its DPS: the current gear's, or the encounter's best set's when the batch did not sim the current setup. */
-	gainPct: number;
+	/**
+	 * The ranked metric over the reference's, in percent of the reference's: the current gear's, or the encounter's best
+	 * set's when the batch did not sim the current setup, or null where the reference's value is 0. Below 0 is the better
+	 * side for DTPS and TMI.
+	 */
+	gainPct: number | null;
 	/** The set's place in the encounter's ranking, 1 for its best, or null on the current gear's row. */
 	rank: number | null;
+	/** Positive on the better side of the reference, whichever way the metric ranks. */
 	tint: GainTint;
-	/** The encounter's highest DPS, the current gear's included. */
+	/** The encounter's best value of the ranked metric, the current gear's included. */
 	best: boolean;
 }
 
@@ -115,7 +119,7 @@ export const compareMatrix = (entries: readonly BulkEncounterResults[]): Compare
 	const currentKey = reference ? bulkResultKey(reference) : '';
 	const columns = [...entries].sort((a, b) => a.duration - b.duration);
 	const sets = new Map<string, ComparedSet>();
-	const rankings = columns.map(({ results: { chains, originalGearResults } }) => {
+	const rankings = columns.map(({ results: { chains, originalGearResults, metric } }) => {
 		const results = chains.flat();
 		let rank = 0;
 		const byKey = new Map<string, Pick<MatrixCell, 'result' | 'rank'>>(
@@ -129,7 +133,8 @@ export const compareMatrix = (entries: readonly BulkEncounterResults[]): Compare
 				return [key, { result, rank: isCurrent ? null : ++rank }];
 			}),
 		);
-		return { base: originalGearResults.dpsMetrics.avg, top: Math.max(...results.map(result => result.dpsMetrics.avg)), byKey };
+		const avgs = results.map(result => result.dpsMetrics.avg);
+		return { base: originalGearResults.dpsMetrics.avg, top: lowerIsBetter(metric) ? Math.min(...avgs) : Math.max(...avgs), metric, byKey };
 	});
 	const rowOf = (
 		key: string,
@@ -146,7 +151,7 @@ export const compareMatrix = (entries: readonly BulkEncounterResults[]): Compare
 			const ranked = byKey.get(key);
 			if (!ranked) return null;
 			const { avg } = ranked.result.dpsMetrics;
-			return { ...ranked, gainPct: percentOf(avg - base, base), best: avg === top };
+			return { ...ranked, gainPct: base ? gainPct(avg - base, base) : null, best: avg === top };
 		}),
 	});
 	const rows = [...(reference ? [rowOf(currentKey, null, reference)] : []), ...[...sets.values()].map(set => rowOf(set.key, set, set))];
@@ -155,7 +160,11 @@ export const compareMatrix = (entries: readonly BulkEncounterResults[]): Compare
 		const gains = rows.flatMap(row => row.cells[index]?.gainPct ?? []);
 		return { low: Math.min(0, ...gains), high: Math.max(0, ...gains) };
 	});
+	// A metric that ranks the lowest first tints a fall as a gain. The lead of 0 stays 0, not -0.
 	const tinted = (cell: Omit<MatrixCell, 'tint'> | null, index: number): MatrixCell | null =>
-		cell && { ...cell, tint: gainTint(cell.gainPct, scales[index]) };
+		cell && {
+			...cell,
+			tint: (cell.gainPct === null ? 0 : metricLead(gainTint(cell.gainPct, scales[index]), rankings[index].metric) || 0) as GainTint,
+		};
 	return { columns, rows: rows.map((row): MatrixRow => ({ ...row, cells: row.cells.map(tinted) })), current };
 };

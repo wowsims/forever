@@ -8,7 +8,6 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 	"github.com/wowsims/forever/sim/core/testagent"
@@ -20,27 +19,19 @@ func init() {
 
 func warriorWithFlask(t *testing.T, flaskID int32, zoneID int32) *core.Character {
 	t.Helper()
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotTrinket2+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{Parties: []*proto.Party{{
-			Players: []*proto.Player{{
-				Name: "Flasked", Class: proto.Class_ClassWarrior, Race: proto.Race_RaceOrc,
-				Spec: &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{Options: &proto.DpsWarrior_Options{
-					ClassOptions: &proto.WarriorOptions{DefaultStance: proto.WarriorStance_WarriorStanceBerserker}}}},
-				Equipment:   &proto.EquipmentSpec{Items: items},
-				Consumables: &proto.ConsumesSpec{FlaskId: flaskID},
-				Buffs:       &proto.IndividualBuffs{},
-				Rotation:    &proto.APLRotation{},
-			}},
-			Buffs: &proto.PartyBuffs{},
-		}}},
-		Encounter: &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 63}}, Duration: 180, ZoneId: zoneID},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	items := core.EmptyItemSpecs()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{
+		Players: []*proto.Player{{
+			Name: "Flasked", Class: proto.Class_ClassWarrior, Race: proto.Race_RaceOrc,
+			Spec: &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{Options: &proto.DpsWarrior_Options{
+				ClassOptions: &proto.WarriorOptions{DefaultStance: proto.WarriorStance_WarriorStanceBerserker}}}},
+			Equipment:   &proto.EquipmentSpec{Items: items},
+			Consumables: &proto.ConsumesSpec{FlaskId: flaskID},
+			Buffs:       &proto.IndividualBuffs{},
+			Rotation:    &proto.APLRotation{},
+		}},
+		Buffs: &proto.PartyBuffs{},
+	}}}, &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 63}}, Duration: 180, ZoneId: zoneID})
 	return sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 

@@ -14,7 +14,8 @@ func (warlock *Warlock) registerDemonologyTalents() {
 	// Tier 1
 	warlock.applyImprovedHealthFunnel()
 	warlock.applyImprovedImp()
-	warlock.applyDemonicEmbrace()
+	// Effect 1 raises total Stamina, as the tooltip says.
+	spelldata.ParseStatic(&warlock.Character, spellData.DemonicEmbrace.Rank(warlock.Talents.DemonicEmbrace), spelldata.Effects(1))
 	warlock.applyUnholyPower()
 
 	// Tier 2
@@ -26,7 +27,8 @@ func (warlock *Warlock) registerDemonologyTalents() {
 	// Tier 3
 	warlock.applyImprovedSayaad()
 	warlock.applyDemonicSacrifice()
-	warlock.applyMasterSummoner()
+	// Shortens the summons' cast (effect 1) and lowers their cost (effect 2).
+	spelldata.ParseStatic(&warlock.Character, spellData.MasterSummoner.Rank(warlock.Talents.MasterSummoner))
 
 	// Tier 4
 	warlock.applyDecimation()
@@ -61,15 +63,6 @@ func (warlock *Warlock) applyImprovedImp() {
 	}
 
 	spelldata.ParseStatic(&warlock.Imp.Character, spellData.ImprovedImp.Rank(warlock.Talents.ImprovedImp), spelldata.Effects(2))
-}
-
-// Effect 1 raises total Stamina, as the tooltip says.
-func (warlock *Warlock) applyDemonicEmbrace() {
-	if warlock.Talents.DemonicEmbrace == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warlock.Character, spellData.DemonicEmbrace.Rank(warlock.Talents.DemonicEmbrace), spelldata.Effects(1))
 }
 
 // The talent's modifier names no spell the sim registers, so it is the pet's own damage multiplier.
@@ -203,15 +196,6 @@ func (warlock *Warlock) applyDemonicSacrifice() {
 	warlock.DemonicSacrifice = warlock.RegisterSpell(config)
 }
 
-// Shortens the summons' cast (effect 1) and lowers their cost (effect 2).
-func (warlock *Warlock) applyMasterSummoner() {
-	if warlock.Talents.MasterSummoner == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warlock.Character, spellData.MasterSummoner.Rank(warlock.Talents.MasterSummoner))
-}
-
 // --- Tier 4 ---
 
 // The tooltip ties effect 4's damage bonus to a target below 35% health, but in game the bonus counts
@@ -254,9 +238,7 @@ func (warlock *Warlock) applyDecimation() {
 		ExtraCondition: func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
 			return result.Target.IsExecutePhase35()
 		},
-		Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			decimationAura.Activate(sim)
-		},
+		Handler: core.ActivateAura(decimationAura),
 	})
 }
 
@@ -279,9 +261,7 @@ func (warlock *Warlock) applyFelDomination() {
 	spelldata.ParseEffects(&warlock.Character, warlock.FelDominationAura, rankedSpell)
 
 	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Flags(core.SpellFlagAPL))
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		warlock.FelDominationAura.Activate(sim)
-	}
+	config.ApplyEffects = warlock.FelDominationAura.ActivateOnCast
 	warlock.RegisterSpell(config)
 }
 

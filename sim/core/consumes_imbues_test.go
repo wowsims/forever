@@ -60,10 +60,7 @@ func TestTemporaryEnchantGoesOnTheHandsTheSpecNames(t *testing.T) {
 		}},
 	})
 
-	items := make([]*proto.ItemSpec, NumItemSlots)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand].Id = swordID
 	items[proto.ItemSlot_ItemSlotOffHand].Id = maceID
 	character := NewCharacter(&Party{buffs: &proto.PartyBuffs{}}, 0, &proto.Player{
@@ -103,15 +100,12 @@ func TestSwapImbueGoesOnTheSwapWeaponsItTakes(t *testing.T) {
 			{Id: stoneID, Name: "Test Sharpening Stone", Type: proto.ConsumableType_ConsumableTypeImbue,
 				WeaponSubclassMask: 33219, TemporaryEnchant: &proto.SimEnchant{EffectId: stoneEnchantID, WeaponDamage: 8}},
 			{Id: firestoneID, Name: "Test Firestone", Type: proto.ConsumableType_ConsumableTypeWeaponImbue,
-				TemporaryEnchant: &proto.SimEnchant{EffectId: firestoneEnchantID, Stats: stats.Stats{stats.FireDamage: 14}.ToProtoArray()}},
+				TemporaryEnchant: &proto.SimEnchant{EffectId: firestoneEnchantID, UnitStats: &proto.UnitStats{Stats: stats.Stats{stats.FireDamage: 14}.ToProtoArray()}}},
 		},
 	})
 
 	hands := func(mainHand, offHand int32) []*proto.ItemSpec {
-		items := make([]*proto.ItemSpec, NumItemSlots)
-		for i := range items {
-			items[i] = &proto.ItemSpec{}
-		}
+		items := EmptyItemSpecs()
 		items[proto.ItemSlot_ItemSlotMainHand].Id = mainHand
 		items[proto.ItemSlot_ItemSlotOffHand].Id = offHand
 		return items

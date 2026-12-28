@@ -6,7 +6,6 @@ import { Debuffs } from '@generated/proto/buffs';
 import { PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { PrayerOfHealingMode } from '@generated/proto/priest';
 import i18n from '@i18n/config';
-import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { Stats, UnitStat } from '@sim/proto/stats';
 import { defaultHealerIndividualBuffs, defaultHealerPartyBuffs, defaultHealerRaidBuffs } from '@sim/proto/utils';
@@ -21,7 +20,6 @@ export default defineSpec<Spec.SpecHealerPriest>({
 	spec: Spec.SpecHealerPriest,
 	enableHealing: true,
 	className: 'healer-priest-sim-ui',
-	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Priest),
 
 	// All stats for which EP should be calculated.
 	epStats: [Stat.StatIntellect, Stat.StatSpirit, Stat.StatHealingPower, Stat.StatCritRating, Stat.StatHasteRating, Stat.StatMP5, Stat.StatMana],
@@ -130,10 +128,6 @@ export default defineSpec<Spec.SpecHealerPriest>({
 		},
 	],
 	otherInputs: { inputs: [] },
-	encounterPicker: {
-		// Whether to include 'Execute Duration (%)' in the 'Encounter' section of the settings tab.
-		showExecuteProportion: false,
-	},
 
 	presets: {
 		epWeights: [Presets.DiscRaidHealingEpWeights, Presets.DiscSingleTargetEpWeights, Presets.HolySingleTargetEpWeights, Presets.HolyRaidHealingEpWeights],

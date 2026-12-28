@@ -69,15 +69,18 @@ func ShipsConsumable(routing *ConsumableRouting) bool {
 
 // The catalogue's consumable as db.json carries it, typed an explosive where IsExplosive says so, with
 // its exclusive group and whether its stats count with the elixirs'. An explosive is a stun when the spell of
-// one of its on-use rows has the stun mechanic, as NewSpellDataExplosive flags it.
+// one of its on-use rows has the stun mechanic, as NewSpellDataExplosive flags it. Damages marks every
+// consumable that routes as damage, and the settings offer those to every spec.
 func ShippedConsumable(c *dbc.Consumable, routing *ConsumableRouting, instance *dbc.DBC) *proto.Consumable {
 	consumable := c.ToProto()
+	consumable.Damages = routing.Kind == ConsumableDamage
 	if IsExplosive(c, routing) {
 		consumable.Type = proto.ConsumableType_ConsumableTypeExplosive
 		consumable.Stun = slices.ContainsFunc(c.OnUseEffects(), func(e *proto.ItemEffect) bool { return spelldata.Find(e.BuffId).IsStun() })
 	}
 	setConsumableGroup(c, consumable, routing, instance)
 	consumable.CountsWithElixirs = slices.Contains(ConsumablesCountWithElixirs, consumable.Id)
+	consumable.StacksWithElixirs = slices.Contains(ScrollsStackWithElixirs, consumable.Id)
 	consumable.Holiday = consumableHoliday(c)
 	return consumable
 }
@@ -122,10 +125,10 @@ func KeepConsumable(consumable *proto.Consumable) bool {
 }
 
 // Routes the spell the consumable's first on-use row casts: as damage, a heal or an absorb where the
-// on-use routing takes it, as damage where its missile leaves a cloud that deals it
-// (shared.DamageCloudOf), and otherwise by the first of its effects, or of the spells it triggers on
-// the user, that fits a consumable shape. A heal, an absorb or a gain of a resource is supported only
-// where the potion builder runs the spell.
+// on-use routing takes it, as damage where an aura on the user ticks it (Oil of Immolation) or where its
+// missile leaves a cloud that deals it (shared.DamageCloudOf), and otherwise by the first of its
+// effects, or of the spells it triggers on the user, that fits a consumable shape. A heal, an absorb or
+// a gain of a resource is supported only where the potion builder runs the spell.
 func RouteConsumable(c *dbc.Consumable, instance *dbc.DBC) *ConsumableRouting {
 	routing := &ConsumableRouting{ItemID: c.Id}
 	onUses := c.OnUseEffects()
@@ -141,6 +144,10 @@ func RouteConsumable(c *dbc.Consumable, instance *dbc.DBC) *ConsumableRouting {
 	case onUse.Supported() && onUse.Shape == ShapeDamage:
 		routing.Kind = ConsumableDamage
 		routing.Unsupported = shared.DamageConsumableUnsupported(row)
+		return routing
+	case onUse.Supported() && onUse.Shape == ShapePeriodicDamage:
+		routing.Kind = ConsumableDamage
+		routing.Unsupported = shared.ConsumableUnsupported(row)
 		return routing
 	case onUse.Supported() && onUse.Shape == ShapeHeal:
 		routing.Kind = ConsumableHeal

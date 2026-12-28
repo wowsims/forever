@@ -71,8 +71,11 @@ export const WeaveEpWeights = PresetUtils.makePresetEpWeights(
 			[Stat.StatMP5]: 0.1,
 		},
 		{
-			[PseudoStat.PseudoStatMainHandDps]: 2.93,
-			[PseudoStat.PseudoStatRangedDps]: 1.63,
+			[PseudoStat.PseudoStatMainHandAverageHit]: 0.61,
+			[PseudoStat.PseudoStatMainHandWeaponSpeed]: 60.9,
+			[PseudoStat.PseudoStatRangedDps]: 0.31,
+			[PseudoStat.PseudoStatRangedAverageHit]: 0.5,
+			[PseudoStat.PseudoStatRangedAttacksPerSecond]: -264.77,
 		},
 	),
 );
@@ -87,14 +90,18 @@ export const TurretEpWeights = PresetUtils.makePresetEpWeights(
 			[Stat.StatArmorPenetration]: 0.12,
 			[Stat.StatHitRating]: 1.32,
 			[Stat.StatCritRating]: 0.87,
-			[Stat.StatHasteRating]: 0.71,
+			[Stat.StatHasteRating]: 0.84,
 			[Stat.StatMP5]: 0.66,
 		},
 		{
-			[PseudoStat.PseudoStatRangedDps]: 3.29,
+			[PseudoStat.PseudoStatRangedDps]: 2.63,
+			[PseudoStat.PseudoStatRangedAverageHit]: 0.21,
+			[PseudoStat.PseudoStatRangedAttacksPerSecond]: 120.86,
 		},
 	),
 );
+// The SV build has no pet to take the haste rating. Its other weights are the turret's.
+export const TurretNoPetEpWeights = PresetUtils.makePresetEpWeights('Turret (No Pet)', TurretEpWeights.epWeights.withStat(Stat.StatHasteRating, 0.68));
 export const MeleeEpWeights = PresetUtils.makePresetEpWeights(
 	'Melee',
 	Stats.fromMap(
@@ -107,14 +114,20 @@ export const MeleeEpWeights = PresetUtils.makePresetEpWeights(
 			[Stat.StatArmorPenetration]: 0.15,
 			[Stat.StatHitRating]: 2.32,
 			[Stat.StatCritRating]: 1.13,
-			[Stat.StatHasteRating]: 0.83,
+			[Stat.StatHasteRating]: 1.14,
 			[Stat.StatExpertiseRating]: 1.84,
 			[Stat.StatMP5]: 0.22,
 		},
 		{
-			[PseudoStat.PseudoStatMainHandDps]: 4.5,
-			[PseudoStat.PseudoStatOffHandDps]: 1.08,
-			[PseudoStat.PseudoStatRangedDps]: 0.23,
+			[PseudoStat.PseudoStatMainHandDps]: 2.28,
+			[PseudoStat.PseudoStatMainHandAverageHit]: 0.72,
+			[PseudoStat.PseudoStatMainHandWeaponSpeed]: 22.43,
+			[PseudoStat.PseudoStatOffHandDps]: 1.11,
+			[PseudoStat.PseudoStatOffHandAverageHit]: 0.01,
+			[PseudoStat.PseudoStatOffHandWeaponSpeed]: -60.4,
+			[PseudoStat.PseudoStatRangedDps]: 0.06,
+			[PseudoStat.PseudoStatRangedAverageHit]: 0.1,
+			[PseudoStat.PseudoStatRangedAttacksPerSecond]: 113.12,
 		},
 	),
 );
@@ -166,17 +179,17 @@ export const DefaultRotation = WeaveAPLRotation;
 // The simple rotation of the spec's defaults.
 export const SimpleRotation = PresetUtils.makePresetSimpleRotation('Simple', Spec.SpecHunter, Defaults.simpleRotation!);
 
-const build = (name: string, json: any, gear: PresetUtils.PresetGear): PresetUtils.PresetBuild =>
-	PresetUtils.makePresetBuildFromSiml(name, Spec.SpecHunter, json, { gear });
+const build = (name: string, json: any, gear: PresetUtils.PresetGear, epWeights: PresetUtils.PresetEpWeights): PresetUtils.PresetBuild =>
+	PresetUtils.makePresetBuildFromSiml(name, Spec.SpecHunter, json, { gear, epWeights });
 
 // Only Survival has a weave build: Beast Mastery deals more damage shooting from range, and a weave's talents put most
 // points into Survival.
 export const Builds = [
-	build('SV Weave', SvWeaveBuild, PreBisWeaveGear),
-	build('MM', MmBuild, PreBisTurretGear),
-	build('BM', BmBuild, PreBisTurretGear),
-	build('SV', SvBuild, PreBisTurretGear),
-	build('SV Melee', SvMeleeBuild, PreBisMeleeGear),
+	build('SV Weave', SvWeaveBuild, PreBisWeaveGear, WeaveEpWeights),
+	build('MM', MmBuild, PreBisTurretGear, TurretEpWeights),
+	build('BM', BmBuild, PreBisTurretGear, TurretEpWeights),
+	build('SV', SvBuild, PreBisTurretGear, TurretNoPetEpWeights),
+	build('SV Melee', SvMeleeBuild, PreBisMeleeGear, MeleeEpWeights),
 ];
 
 // Each build's talents, under its name.

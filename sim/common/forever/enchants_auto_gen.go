@@ -194,7 +194,7 @@ func RegisterAllEnchants() {
 	// Permanently enchant a Weapon to cause all spells and attacks to sometimes deal 75 additional damage to
 	// mechanical creatures.
 	// https://www.wowhead.com/forever/spell=435481
-	// trigger 442206 (30%, core.CallbackOnCastComplete, core.ProcMaskSpellDamage) -> buff 439164
+	// trigger 442206 (30%, core.CallbackOnSpellHitDealt, core.ProcMaskSpellDamage) -> buff 439164
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{
 		Name:           "Enchant Weapon - Dismantle",
 		EnchantID:      7210,

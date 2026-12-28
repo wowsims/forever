@@ -130,6 +130,24 @@ func (db *WowDatabase) MergeItem(src *proto.UIItem) {
 	}
 }
 
+// Moves src's stats and pseudo stats into dst, each array replacing dst's where src sets it, since googleproto.Merge
+// concatenates lists.
+func mergeUnitStats(dst, src **proto.UnitStats) {
+	if *src == nil {
+		return
+	}
+	if *dst == nil {
+		*dst = &proto.UnitStats{}
+	}
+	if (*src).Stats != nil {
+		(*dst).Stats = (*src).Stats
+	}
+	if (*src).PseudoStats != nil {
+		(*dst).PseudoStats = (*src).PseudoStats
+	}
+	*src = nil
+}
+
 func (db *WowDatabase) MergeEnchants(arr []*proto.UIEnchant) {
 	for _, enchant := range arr {
 		db.MergeEnchant(enchant)
@@ -139,15 +157,7 @@ func (db *WowDatabase) MergeEnchants(arr []*proto.UIEnchant) {
 func (db *WowDatabase) MergeEnchant(src *proto.UIEnchant) {
 	key := EnchantToDBKey(src)
 	if dst, ok := db.Enchants[key]; ok {
-		// googleproto.Merge concatenates lists, but we want replacement, so do them manually.
-		if src.Stats != nil {
-			dst.Stats = src.Stats
-			src.Stats = nil
-		}
-		if src.PseudoStats != nil {
-			dst.PseudoStats = src.PseudoStats
-			src.PseudoStats = nil
-		}
+		mergeUnitStats(&dst.UnitStats, &src.UnitStats)
 		googleProto.Merge(dst, src)
 	} else {
 		db.Enchants[key] = src
@@ -160,11 +170,7 @@ func (db *WowDatabase) MergeZones(arr []*proto.UIZone) {
 	}
 }
 func (db *WowDatabase) MergeZone(src *proto.UIZone) {
-	if dst, ok := db.Zones[src.Id]; ok {
-		googleProto.Merge(dst, src)
-	} else {
-		db.Zones[src.Id] = src
-	}
+	mergeByID(db.Zones, src)
 }
 
 func (db *WowDatabase) MergeNpcs(arr []*proto.UINPC) {
@@ -174,31 +180,16 @@ func (db *WowDatabase) MergeNpcs(arr []*proto.UINPC) {
 }
 
 func (db *WowDatabase) MergeNpc(src *proto.UINPC) {
-	if dst, ok := db.Npcs[src.Id]; ok {
-		googleProto.Merge(dst, src)
-	} else {
-		db.Npcs[src.Id] = src
-	}
+	mergeByID(db.Npcs, src)
 }
 
 func (db *WowDatabase) MergeFaction(src *proto.UIFaction) {
-	if dst, ok := db.Factions[src.Id]; ok {
-		googleProto.Merge(dst, src)
-	} else {
-		db.Factions[src.Id] = src
-	}
+	mergeByID(db.Factions, src)
 }
 
 func (db *WowDatabase) MergeConsumable(src *proto.Consumable) {
 	if dst, ok := db.Consumables[src.Id]; ok {
-		if src.Stats != nil {
-			dst.Stats = src.Stats
-			src.Stats = nil
-		}
-		if src.PseudoStats != nil {
-			dst.PseudoStats = src.PseudoStats
-			src.PseudoStats = nil
-		}
+		mergeUnitStats(&dst.UnitStats, &src.UnitStats)
 		googleProto.Merge(dst, src)
 	} else {
 		db.Consumables[src.Id] = src
@@ -206,11 +197,7 @@ func (db *WowDatabase) MergeConsumable(src *proto.Consumable) {
 }
 
 func (db *WowDatabase) MergeEffect(src *proto.SpellEffect) {
-	if dst, ok := db.Effects[src.Id]; ok {
-		googleProto.Merge(dst, src)
-	} else {
-		db.Effects[src.Id] = src
-	}
+	mergeByID(db.Effects, src)
 }
 
 func (db *WowDatabase) AddItemIcon(id int32, icon string, name string) {
@@ -231,6 +218,17 @@ func (db *WowDatabase) AddSpellIcon(id int32, icon string, name string) {
 
 type idKeyed interface {
 	GetId() int32
+}
+
+func mergeByID[T interface {
+	idKeyed
+	googleProto.Message
+}](into map[int32]T, src T) {
+	if dst, ok := into[src.GetId()]; ok {
+		googleProto.Merge(dst, src)
+	} else {
+		into[src.GetId()] = src
+	}
 }
 
 func mapToSlice[T idKeyed](m map[int32]T) []T {

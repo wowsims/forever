@@ -29,7 +29,6 @@ func NewShaman(character *core.Character, talents string, selfBuffs SelfBuffs) *
 	shaman.FillTalentsProto(shaman.Talents.ProtoReflect(), talents, TalentTreeSizes)
 
 	// Add Shaman stat dependencies
-	shaman.AddStatDependency(stats.BonusArmor, stats.Armor, 1)
 	shaman.AddStatDependency(stats.Agility, stats.PhysicalCritPercent, core.CritPerAgiMaxLevel[shaman.Class])
 	shaman.EnableManaBarWithModifier()
 
@@ -129,6 +128,10 @@ func (shaman *Shaman) GetCharacter() *core.Character {
 	return &shaman.Character
 }
 
+func (shaman *Shaman) GetShaman() *Shaman {
+	return shaman
+}
+
 func (shaman *Shaman) AddRaidBuffs(raidBuffs *proto.RaidBuffs) {
 }
 
@@ -140,7 +143,8 @@ func (shaman *Shaman) Initialize() {
 	shaman.registerChainLightningSpell()
 	shaman.registerLightningBoltSpell()
 	shaman.registerShieldsSpells()
-	shaman.registerMagmaTotemSpell()
+	// Every rank, for downranking, with rank 4 last.
+	shaman.MagmaTotem = spelldata.RegisterRanks(spellData.MagmaTotem, shaman.registerMagmaTotemRank)
 	shaman.registerSearingTotemSpell()
 	shaman.registerFireNovaSpell()
 	shaman.registerWindfuryTotemSpell()
@@ -150,6 +154,9 @@ func (shaman *Shaman) Initialize() {
 	shaman.registerGraceOfAirTotemSpell()
 	shaman.registerManaSpringTotemSpell()
 	shaman.registerHealingStreamTotemSpell()
+	shaman.registerStoneskinTotemSpell()
+	shaman.registerWindwallTotemSpell()
+	shaman.registerGroundingTotemSpell()
 	shaman.registerTotemicRecallSpell()
 	shaman.registerShocks()
 

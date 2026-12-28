@@ -97,7 +97,8 @@ func TestIDFieldsAreClassified(t *testing.T) {
 }
 
 // Every field of a message a section reads only part of, which is IndividualSimSettings, Player, each spec
-// message, the rotation and the simple rotation, is held by a section, set by a top-level line, or skipped.
+// message, the rotation and the simple rotation, is held by a section, set by a top-level line, skipped, or a written
+// flag (SPEC.md §5.1).
 func TestSectionsMapEveryField(t *testing.T) {
 	_, f := testSchema(t)
 	b := &builder{forms: f}
@@ -148,10 +149,14 @@ func TestSectionsMapEveryField(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			flags := map[protoreflect.Name]bool{}
+			for _, has := range writtenFlags(md) {
+				flags[has.Name()] = true
+			}
 			fields := md.Fields()
 			for i := range fields.Len() {
 				fd := fields.Get(i)
-				if !held[p][fd.Name()] && lines[fd.FullName()] == "" && !f.skips(fd) {
+				if !held[p][fd.Name()] && lines[fd.FullName()] == "" && !f.skips(fd) && !flags[fd.Name()] {
 					unheld[fd.FullName()] = true
 				}
 			}
@@ -503,7 +508,7 @@ func TestSchemaDerivations(t *testing.T) {
 	for _, sec := range s.Sections {
 		names = append(names, sec.Name)
 	}
-	want := []string{"settings", "gear", "item_swap", "consumables", "buffs", "party_buffs", "raid_buffs", "debuffs", "encounter", "sim",
+	want := []string{"settings", "gear", "item_swap", "consumables", "buffs", "party_buffs", "raid_buffs", "debuffs", "encounter", "sim", "batch",
 		"apl", "simple", "cooldowns", "prepull", "priority", "group"}
 	if !slices.Equal(names, want) {
 		t.Errorf("sections %v, want %v (SPEC.md §5.1, §12.1)", names, want)

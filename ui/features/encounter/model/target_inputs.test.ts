@@ -1,4 +1,4 @@
-import { InputType, PresetTarget, Target as TargetProto, TargetInput } from '@generated/proto/common';
+import { Encounter as EncounterProto, InputType, PresetTarget, Target as TargetProto, TargetInput } from '@generated/proto/common';
 import { Encounter } from '@sim/raid/encounter';
 import type { Sim } from '@sim/sim';
 import { createSimStore } from '@sim/state/sim_store';
@@ -46,5 +46,13 @@ describe('repairTargetInputs', () => {
 		encounter.primaryTarget.targetInputs[0].numberValue = 9;
 
 		expect(preset.target!.targetInputs[0].numberValue).toBe(3);
+	});
+
+	it('leaves an encounter with no targets alone', () => {
+		const encounter = makeEncounter(presetTarget());
+		encounter.fromProto(EncounterProto.create());
+
+		expect(() => repairTargetInputs(encounter)).not.toThrow();
+		expect(encounter.getTargets()).toHaveLength(0);
 	});
 });

@@ -42,7 +42,7 @@ const usePlan = (): BulkBuildsPlan => {
 	const { ready, current, parts, bundles, currentChecked } = useBulkBundles();
 	const sources = useMemo(() => ({ ready, current, parts, bundles, currentChecked }), [ready, current, parts, bundles, currentChecked]);
 	const { entries: enchantPickEntries, checked: checkedEnchantPicks } = useBulkEnchantPicks();
-	const { current: currentEncounter, entries: encounterEntries, checked: checkedEncounters } = useBulkEncounters();
+	const { current: currentEncounter, entries: encounterEntries, checked: checkedEncounters, liveHealing } = useBulkEncounters();
 	const profession1 = usePlayerStore('profession1');
 	const profession2 = usePlayerStore('profession2');
 
@@ -78,9 +78,9 @@ const usePlan = (): BulkBuildsPlan => {
 
 	const topResults = useBulkState(slice => slice.buildsTopResults);
 	const count = useMemo(() => {
-		const encounters = bulkEncounterRuns(currentEncounter, encounterEntries, checkedEncounters);
+		const encounters = bulkEncounterRuns(currentEncounter, encounterEntries, checkedEncounters, liveHealing);
 		return bulkBuildsCount(bulkRunningPlans(plans, plan), bulkPlanRuns(plan, encounters), encounters.length, topResults);
-	}, [plans, plan, currentEncounter, encounterEntries, checkedEncounters, topResults]);
+	}, [plans, plan, currentEncounter, encounterEntries, checkedEncounters, liveHealing, topResults]);
 
 	return useMemo(() => ({ sources, count, sameAs: plan.sameAs }), [sources, count, plan]);
 };

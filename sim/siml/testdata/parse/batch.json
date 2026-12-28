@@ -1,0 +1,31 @@
+{
+	"player": {
+		"class": "ClassHunter",
+		"hunter": {}
+	},
+	"batch": {
+		"drops": {
+			"sources": ["drop:2017:10440", "drop:2057:10508"],
+			"excludedItemIds": [21670, 10377]
+		},
+		"combinations": {
+			"items": [{ "id": 12640, "enchant": 2586 }, { "id": 21670 }]
+		},
+		"enchantPresets": {
+			"presets": [
+				{
+					"name": "Melee",
+					"slots": [
+						{ "slot": "ItemSlotMainHand", "effectIds": [1900] },
+						{ "slot": "ItemSlotBack", "effectIds": [7667] }
+					]
+				},
+				{
+					"name": "Head",
+					"slots": [{ "effectIds": [2586] }],
+					"checked": true
+				}
+			]
+		}
+	}
+}

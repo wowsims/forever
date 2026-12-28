@@ -33,7 +33,7 @@ vi.mock('chart.js', async () => (await import('@testing/chart-js-mock')).chartJs
 vi.mock('../../../../shared/lazy_charts', () => import('react-chartjs-2'));
 const download = vi.hoisted(() => vi.fn());
 vi.mock('@ui-kit/utils/dom', async importOriginal => ({ ...(await importOriginal<typeof import('@ui-kit/utils/dom')>()), downloadString: download }));
-vi.mock('../../../../tracking/utils', () => ({ trackPageView: vi.fn() }));
+vi.mock('../../../../tracking/utils', () => ({ trackPageView: vi.fn(), trackEvent: vi.fn(), trackSimOutcome: vi.fn() }));
 
 const STRENGTH = UnitStat.fromStat(Stat.StatStrength);
 const AGILITY = UnitStat.fromStat(Stat.StatAgility);

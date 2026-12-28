@@ -505,6 +505,7 @@ func TestSkyborneCastsShareACooldown(t *testing.T) {
 		buffed  float64
 	}{
 		{proto.Race_RaceHighOrderSkyborne, 1259705, "Energized", func(fw *fakeDotWarlock) float64 { return fw.manaRegenMultiplier }, 1.5, 2},
+		{proto.Race_RaceHighOrderSkyborne, 1259705, "Energized", func(fw *fakeDotWarlock) float64 { return fw.PseudoStats.HealthRegenMultiplier }, 1.5, 2},
 		{proto.Race_RaceWindshaperSkyborne, 1259686, "Elemental Blessing", func(fw *fakeDotWarlock) float64 { return fw.PseudoStats.MovementSpeedMultiplier }, 1.15, 1.3},
 	} {
 		for tag, want := range []float64{tc.plain, tc.buffed} {
@@ -574,26 +575,21 @@ func TestInnervateReplacesEnergized(t *testing.T) {
 
 // Blood Fury's multipliers report the stats they add on gain and the stats they remove on expire.
 func TestBloodFuryReportsItsTemporaryStats(t *testing.T) {
-	sim := NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{Parties: []*proto.Party{{
-			Players: []*proto.Player{{
-				Name:      "Orc",
-				Class:     proto.Class_ClassWarrior,
-				Race:      proto.Race_RaceOrc,
-				Buffs:     &proto.IndividualBuffs{},
-				Spec:      &proto.Player_DpsWarrior{},
-				Equipment: &proto.EquipmentSpec{},
-				Rotation:  &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
-			}},
-			Buffs: &proto.PartyBuffs{},
-		}}},
-		Encounter: &proto.Encounter{
-			Targets:  []*proto.Target{{Name: "target", Level: 63, MobType: proto.MobType_MobTypeHumanoid}},
-			Duration: 180,
-		},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := NewTestSim(&proto.Raid{Parties: []*proto.Party{{
+		Players: []*proto.Player{{
+			Name:      "Orc",
+			Class:     proto.Class_ClassWarrior,
+			Race:      proto.Race_RaceOrc,
+			Buffs:     &proto.IndividualBuffs{},
+			Spec:      &proto.Player_DpsWarrior{},
+			Equipment: &proto.EquipmentSpec{},
+			Rotation:  &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
+		}},
+		Buffs: &proto.PartyBuffs{},
+	}}}, &proto.Encounter{
+		Targets:  []*proto.Target{{Name: "target", Level: 63, MobType: proto.MobType_MobTypeHumanoid}},
+		Duration: 180,
+	})
 
 	character := sim.Raid.Parties[0].Players[0].GetCharacter()
 	bloodFury := character.GetAura("Blood Fury")
@@ -647,13 +643,6 @@ func init() {
 		proto.Player_Warlock{},
 		proto.Spec_SpecWarlock,
 		newFakeDotWarlock,
-		func(player *proto.Player, spec any) {
-			playerSpec, ok := spec.(*proto.Player_Warlock)
-			if !ok {
-				panic("Invalid spec value for Warlock!")
-			}
-			player.Spec = playerSpec
-		},
 	)
 }
 

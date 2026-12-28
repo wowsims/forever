@@ -61,7 +61,9 @@ const ClassSubmenu = ({ playerClass }: { playerClass: PlayerClass<Class> }) => {
 };
 
 export const SimTitleDropdown = ({ currentSpec, compact = false }: SimTitleDropdownProps) => (
-	<div className={compact ? 'h-full shrink-0' : 'z-sim-title h-sim-header-plus border-b border-b-border pb-px'} data-testid="sim-title-dropdown-root">
+	<div
+		className={compact ? 'h-full shrink-0' : 'ui-sim-title z-sim-title h-sim-header-plus border-b border-b-border pb-px'}
+		data-testid="sim-title-dropdown-root">
 		<div className="relative h-full" data-testid="sim-link-dropdown">
 			<Menu
 				surface="plain"

@@ -1,0 +1,26 @@
+name: Save the Go cache
+description: Saves the Go module and build caches ./.github/actions/go-cache restored, holding only the build cache entries this job used.
+inputs:
+    key:
+        description: The key ./.github/actions/go-cache outputs.
+        required: true
+    path:
+        description: The folders ./.github/actions/go-cache outputs.
+        required: true
+runs:
+    using: composite
+    steps:
+        # Each save holds what it restored, so without this the cache grows by every master run's build until Go's own
+        # five-day trim drops the entries.
+        - name: Drop the build cache entries this job did not use
+          shell: bash
+          run: |
+              gocache="$(go env GOCACHE)"
+              echo "Deleted $(find "$gocache"/[0-9a-f][0-9a-f] -type f ! -newer "$RUNNER_TEMP/go-cache-start" -delete -print | wc -l) entries"
+              du -sh "$gocache"
+
+        - name: Save the Go caches
+          uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+          with:
+              path: ${{ inputs.path }}
+              key: ${{ inputs.key }}

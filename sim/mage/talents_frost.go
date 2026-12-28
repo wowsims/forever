@@ -8,27 +8,33 @@ import (
 func (mage *Mage) registerFrostTalents() {
 	// Tier 1
 	mage.registerFrostWarding()
-	mage.registerImprovedFrostbolt()
-	mage.registerPrecision()
+	// Improved Frostbolt: Frostbolt's casting time is reduced by 0.1 sec per point.
+	spelldata.ParseStatic(&mage.Character, spellData.ImprovedFrostbolt.Rank(mage.Talents.ImprovedFrostbolt))
+	// "Improves your chance to hit with all spells by $s1%."
+	spelldata.ParseStatic(&mage.Character, spellData.Precision.Rank(mage.Talents.Precision))
 
 	// Tier 2
-	mage.registerIceShards()
+	spelldata.ParseStatic(&mage.Character, spellData.IceShards.Rank(mage.Talents.IceShards))
 	mage.registerPermafrost()
-	mage.registerImprovedFrostNova()
+	spelldata.ParseStatic(&mage.Character, spellData.ImprovedFrostNova.Rank(mage.Talents.ImprovedFrostNova))
 	mage.registerFrostbite()
 
 	// Tier 3
-	mage.registerFrostChanneling()
+	// Reduces the mana cost of your Frost spells by 5/10/15% and their threat by 10/20/30%.
+	spelldata.ParseStatic(&mage.Character, spellData.FrostChanneling.Rank(mage.Talents.FrostChanneling))
 	mage.registerIceLance()
 	mage.registerImprovedBlizzard()
 
 	// Tier 4
-	mage.registerArcticReach()
+	// "Increases the range of your Frostbolt, Frost Blast, Ice Lance, and Blizzard spells and the radius of
+	// your Frost Nova and Cone of Cold spells by 20%." The tooltip names Frost Blast, which the game files
+	// do not ship.
+	spelldata.ParseStatic(&mage.Character, spellData.ArcticReach.Rank(mage.Talents.ArcticReach))
 	mage.registerIceBlock()
 	mage.registerShatter()
 
 	// Tier 5
-	mage.registerImprovedConeOfCold()
+	spelldata.ParseStatic(&mage.Character, spellData.ImprovedConeOfCold.Rank(mage.Talents.ImprovedConeOfCold))
 	mage.registerColdSnapTalent()
 	mage.registerFingersOfFrost()
 
@@ -59,32 +65,6 @@ func (mage *Mage) registerFrostWarding() {
 	}
 }
 
-// Improved Frostbolt: Frostbolt's casting time is reduced by 0.1 sec per point.
-func (mage *Mage) registerImprovedFrostbolt() {
-	if mage.Talents.ImprovedFrostbolt == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&mage.Character, spellData.ImprovedFrostbolt.Rank(mage.Talents.ImprovedFrostbolt))
-}
-
-// "Improves your chance to hit with all spells by $s1%."
-func (mage *Mage) registerPrecision() {
-	if mage.Talents.Precision == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&mage.Character, spellData.Precision.Rank(mage.Talents.Precision))
-}
-
-func (mage *Mage) registerIceShards() {
-	if mage.Talents.IceShards == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&mage.Character, spellData.IceShards.Rank(mage.Talents.IceShards))
-}
-
 // "Increases the duration of your Chill effects by 33% and reduces the target's speed by an
 // additional 10%."
 //
@@ -96,14 +76,6 @@ func (mage *Mage) registerPermafrost() {
 	}
 }
 
-func (mage *Mage) registerImprovedFrostNova() {
-	if mage.Talents.ImprovedFrostNova == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&mage.Character, spellData.ImprovedFrostNova.Rank(mage.Talents.ImprovedFrostNova))
-}
-
 // "Gives your Chill effects a 15% chance to Freeze the target for 5 sec."
 //
 // The freeze (12494) is not modelled: it is a root, which a boss the sim fights is immune to. This
@@ -112,15 +84,6 @@ func (mage *Mage) registerFrostbite() {
 	if mage.Talents.Frostbite == 0 {
 		return
 	}
-}
-
-// Reduces the mana cost of your Frost spells by 5/10/15% and their threat by 10/20/30%.
-func (mage *Mage) registerFrostChanneling() {
-	if mage.Talents.FrostChanneling == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&mage.Character, spellData.FrostChanneling.Rank(mage.Talents.FrostChanneling))
 }
 
 func (mage *Mage) registerIceLance() {
@@ -139,17 +102,6 @@ func (mage *Mage) registerImprovedBlizzard() {
 	if mage.Talents.ImprovedBlizzard == 0 {
 		return
 	}
-}
-
-// "Increases the range of your Frostbolt, Frost Blast, Ice Lance, and Blizzard spells and the radius of
-// your Frost Nova and Cone of Cold spells by 20%." The tooltip names Frost Blast, which the game files
-// do not ship.
-func (mage *Mage) registerArcticReach() {
-	if mage.Talents.ArcticReach == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&mage.Character, spellData.ArcticReach.Rank(mage.Talents.ArcticReach))
 }
 
 func (mage *Mage) registerIceBlock() {
@@ -183,14 +135,6 @@ func (mage *Mage) registerShatter() {
 		})
 }
 
-func (mage *Mage) registerImprovedConeOfCold() {
-	if mage.Talents.ImprovedConeOfCold == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&mage.Character, spellData.ImprovedConeOfCold.Rank(mage.Talents.ImprovedConeOfCold))
-}
-
 // "Gives your Chill effects a 15% chance to grant you the Fingers of Frost effect, which treats your
 // next 2 spells cast as if the target were Frozen. Lasts 15 sec."
 //
@@ -222,15 +166,11 @@ func (mage *Mage) registerFingersOfFrost() {
 		if spell.Flags.Matches(core.SpellFlagAPL) && !spell.Flags.Matches(core.SpellFlagChanneled) &&
 			spell.ProcMask.Matches(core.ProcMaskSpellDamage) {
 			grantsAtCast := grants
-			pa := sim.GetConsumedPendingActionFromPool()
-			pa.NextActionAt = sim.CurrentTime + core.SpellBatchWindow
-			pa.Priority = core.ActionPriorityDOT
-			pa.OnAction = func(sim *core.Simulation) {
+			sim.RunAt(sim.CurrentTime+core.SpellBatchWindow, core.ActionPriorityDOT, func(sim *core.Simulation) {
 				if grants == grantsAtCast {
 					aura.RemoveStack(sim)
 				}
-			}
-			sim.AddPendingAction(pa)
+			})
 		}
 	}
 	// Each Arcane Missiles missile that lands uses a charge, and a miss keeps it. The charge goes on
@@ -258,8 +198,6 @@ func (mage *Mage) registerFingersOfFrost() {
 	// The talent's own roll, on the landed hit, with the charges up at once.
 	trigger := spelldata.ProcTrigger(&mage.Character, talentRank, grant(false))
 	trigger.Name = "Fingers of Frost - Trigger"
-	trigger.Callback = core.CallbackOnSpellHitDealt
-	trigger.Outcome = core.OutcomeLanded
 	trigger.TriggerImmediately = true
 	trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 		return mage.isChill(spell)
@@ -342,12 +280,8 @@ func (mage *Mage) registerWinterChill() {
 		aura.AddStack(sim)
 	}
 
-	// PROC_FLAG_DEAL_HARMFUL_SPELL decodes to the cast, which names no target. The debuff goes on
-	// the one the bolt landed on, when it lands.
 	trigger := spelldata.ProcTrigger(&mage.Character, talentRank, addStack)
 	trigger.Name = "Winter's Chill - Trigger"
-	trigger.Callback = core.CallbackOnSpellHitDealt
-	trigger.Outcome = core.OutcomeLanded
 	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 		share, ok := frostboltShare[spell.SpellID]
 		return ok && sim.Proc(share, "Winter's Chill - Frostbolt Rank")

@@ -4,7 +4,7 @@ import type { Sim } from '@sim/sim';
 import { createSimStore, patchKeyed, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { watchTargetDummies } from './target_dummies';
+import { applyTargetDummies, watchTargetDummies } from './target_dummies';
 
 // A real `Player` needs a registered spec, a `Database` and a `Sim`. What this test needs is a store
 // the subscription can select from.
@@ -95,5 +95,12 @@ describe('watchTargetDummies', () => {
 		watchTargetDummies(makePlayer({ canEnableTargetDummies: () => false }), sim);
 		changePlayer();
 		expect(dummies).toBe(3);
+	});
+});
+
+describe('applyTargetDummies', () => {
+	it('zeroes a count a load brings to a spec that cannot enable them at all', () => {
+		applyTargetDummies(makePlayer({ canEnableTargetDummies: () => false, shouldEnableTargetDummies: () => true }), sim);
+		expect(dummies).toBe(0);
 	});
 });

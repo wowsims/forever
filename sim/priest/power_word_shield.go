@@ -2,6 +2,8 @@ package priest
 
 import (
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/buffs"
+	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
@@ -11,8 +13,7 @@ func (priest *Priest) registerPowerWordShield() {
 		return target.GetOrRegisterAura(spelldata.AuraConfig(weakenedSoul))
 	})
 
-	// Every rank puts up the same shield on a target, so a cast of any rank replaces the one up. The
-	// rank receives credit for added capacity after subtracting the unused shield it replaces.
+	// Every rank puts up the same shield on a target, so a cast of any rank replaces the one up.
 	highest := spellData.PowerWordShield.Highest()
 	schools := core.SpellSchool(highest.AbsorbEffect().Misc)
 	absorbLabel := spelldata.Label(highest.Name + " - " + priest.Label)
@@ -36,6 +37,8 @@ func (priest *Priest) registerPowerWordShield() {
 	})
 	shieldAura := spelldata.AuraConfig(highest)
 	shieldAura.ActionID = shieldAura.ActionID.WithTag(1)
+	// TODO: The shield takes Power Infusion's healing done, which no row states. Validate against combat logs.
+	powerInfusionHealing := core.MultiplierFromPercent(spellData.PowerInfusion.Highest().FirstAura(dbcenums.A_MOD_HEALING_DONE_PERCENT).BaseValue())
 
 	spellData.PowerWordShield.Each(func(_ int32, rank *spelldata.Spell) {
 		baseAbsorb := rank.AbsorbEffect()
@@ -53,15 +56,16 @@ func (priest *Priest) registerPowerWordShield() {
 			target = priest.healTarget(target)
 			priest.weakenedSoulAuras.Get(target).Activate(sim)
 			// A shield takes the spell's own modifiers (Improved Power Word: Shield), not healing done
-			// or healing taken.
+			// or healing taken. Power Infusion's healing done is the exception (TODO above).
 			multiplier := spell.DamageMultiplier * spell.DamageMultiplierAdditive
 			strength = (baseAbsorb.Average() + spell.BonusCoefficient*spell.HealingPower(target)) * multiplier
-			absorb := absorbs.Get(target)
-			gained := max(0, strength-absorb.ShieldStrength)
+			if priest.HasActiveAuraWithTag(buffs.PowerInfusionsCategory) {
+				strength *= powerInfusionHealing
+			}
 			castBy[target.UnitIndex] = spell
-			absorb.Activate(sim)
+			absorbs.Get(target).Activate(sim)
 			spell.Shield(target).Activate(sim)
-			spell.RecordShielding(target, gained)
+			spell.RecordShielding(target, strength)
 			spell.SpellMetrics[target.UnitIndex].Hits++
 			// The cast makes a heal's threat for the rank's base absorb, and an absorb makes none (EV-0244).
 			threat := baseAbsorb.BasePoints * core.ThreatPerHealingDone * multiplier

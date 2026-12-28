@@ -11,8 +11,9 @@ import (
 type asyncProgress struct {
 	id             string
 	latestProgress atomic.Value
-	lastPoll       atomic.Pointer[time.Time] // The run's start or its last /asyncProgress read.
-	finalRead      chan struct{}             // Closed when a poll reads the final progress and drops the entry.
+	lastPoll       atomic.Pointer[time.Time]                           // The run's start or its last /asyncProgress read.
+	finalRead      chan struct{}                                       // Closed when a poll reads the final progress and drops the entry.
+	ended          func(outcome *proto.ErrorOutcome, iterations int32) // Reports how the run ended, from its final progress. Nil without a run.
 }
 
 func (s *server) addNewSim() *asyncProgress {

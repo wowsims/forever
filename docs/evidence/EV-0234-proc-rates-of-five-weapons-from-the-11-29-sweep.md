@@ -1,8 +1,8 @@
 # EV-0234: Proc rates of five weapons from the 2026-11-29 sweep
 
 - Claim: each weapon below procs at the rate its section gives, priced on the weapon base speed of each hit that rolls
-  it; Blight's, Ebon Hilt of Marduk's and Hand of Edward the Odd's rates are measured, and Bludgeon of the Grinning
-  Dog's and Soul Breaker's observed.
+  it; Blight's, Ebon Hilt of Marduk's, Hand of Edward the Odd's and Soul Breaker's rates are measured, and Bludgeon of
+  the Grinning Dog's observed.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each weapon's section lists, from
   every wearer stream on disk for the five weapons; 58 reports in all for them, of the count's 311
 - Game build: 1.60.1.70888 to 1.60.1.71139 by report date (70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19
@@ -14,6 +14,7 @@
 - Pull request: #1302
 - Later count: Bludgeon of the Grinning Dog, §Count of the 2026-11-05 to 2026-12-08 reports
 - Later count: Blight and Hand of Edward the Odd, §Count of the 2026-11-24 to 2026-12-14 reports
+- Later count: Soul Breaker, §Count of the 2026-11-05 to 2026-12-19 reports
 
 ## Method
 
@@ -53,7 +54,6 @@ Rate is the override row's rate. The one-hand white and specials columns give th
 | Weapon              |  Item | Rate | Call     | All hits [95%]    | Procs / hits | Wearers | One-hand white | Specials   |
 | ------------------- | ----: | ---: | -------- | ----------------- | -----------: | ------: | -------------- | ---------- |
 | Ebon Hilt of Marduk | 14576 | 1.95 | measured | 1.96 [1.84, 2.02] |  804 / 9,105 |       8 | -              | 2.02 (149) |
-| Soul Breaker        | 13408 | 1.85 | observed | 1.87 [1.66, 2.04] |  380 / 7,617 |       7 | 1.64 (24)      | 1.71 (54)  |
 
 ## Blight (item 7959, spell 9796): 1, measured
 
@@ -176,31 +176,32 @@ HwNvKcr14QnDkg9L 1, 4-10, 12, 15-21, 23-28; LcQntWP3aYg6Jy1C 1-3, 5-8, 10-11, 13
 Xp61YycFwbKHAZq3 1-7, 9-13, 15-20, 22; bDMtdBQ72JpmaRkV 1-4, 7, 9-10, 12-17; dNgqxPW4Qcp3D8KG 1-3, 5-11, 13-19;
 hB3Dg9XFpTrvyMZ1 1-6, 9, 11-19, 21-25; jH6Mf9FRC3pB4PaY 1-2, 4-8, 10-21; rZ9QTVMzkmPKBARv 3, 6-16, 18-20, 22-35, 37-42.
 
-## Soul Breaker (item 13408, spell 17506): 1.85, observed
+## Soul Breaker (item 13408, spell 17506): 1.95, measured
 
-380 procs on 7,617 rolling hits, 7 wearers, 8 runs, in the main hand: all hits 1.87 [1.66, 2.04]. The rate is all hits,
-which the specials rate agrees with. Observed: the interval is wider than 10% of the rate. One-hand white: 1.64 [1.05,
-2.44], 24 procs on 548 lone units, 2 wearers (a Poisson interval: under 5 wearers). Dual-wield white, which sets no
-rate: 1.70 [1.34, 2.12], 78 procs on 1,724 lone units, 4 wearers (a Poisson interval: under 5 wearers). Specials: 1.71
-[1.50, 1.91], 54 procs on 1,182 lone units, 7 wearers. Two-roll abilities, priced as one roll: 2.01, 3 procs on 56 lone
-units. By ability, that is Execute 3 on 50, Mocking Blow 0 on 1 and Mongoose Bite 0 on 5. Leave these out of the rate.
-No paladin wears it in the count. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 106 isolated hits.
-Lone units are isolated on the hit's own target. Dropping the swapped stretches (30 active minutes, 9% of hits, in 2
-runs) moved the read from 1.70 to 1.87. Reports from 2026-11-20 to 2026-11-28.
+- Count: §Count of the 2026-11-05 to 2026-12-19 reports
 
-Across the 2026-11-23 hotfix, which sets no rate:
+1,457 procs on 28,292 rolling hits, 34 wearers, 34 runs, in the main hand: all hits 1.931 [1.812, 2.068]. The read sits
+just above 1.925, the edge between 1.9 and 1.95.
 
-- The reports before 2026-11-24 01:00 UTC read 1.74 [0.48, 1.87] (Poisson [1.24, 2.37]: under 5 wearers), 40 procs, 2
-  wearers.
-- The reports from then on 1.89 [1.65, 2.07], 340 procs, 5 wearers.
+- Rate: all hits, which the one-hand white and specials rates agree with.
+- One-hand white swings: 1.786 [1.589, 1.996], 308 procs on 6,467 lone units, 14 wearers.
+- Specials: 1.619 [1.401, 1.826], 172 procs on 3,983 lone units, 30 wearers.
+- Dual-wield white swings, which set no rate: 1.787 [1.409, 2.059], 184 procs on 3,861 lone units, 17 wearers.
+- Two-roll abilities, priced as one roll: 1.41, 6 procs on 160 lone units, left out of the rate.
+- Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 519 isolated hits.
+- Paladins: left out of the rate.
+- Swapped stretches: dropping them (66 active minutes, 6% of hits, in 5 runs) moved the read from 1.806 to 1.931.
+- Game build: 1.60.1.70959 in 1 report, 71037 in 4, 71139 in 7, 71309 in 4, 71346 in 8, 71427 in 9 and 71542 in 1.
 
-| Class   | Wearers | Procs |  Hits |  PPM |
-| ------- | ------: | ----: | ----: | ---: |
-| Warrior |       5 |   340 | 6,756 | 1.89 |
-| Hunter  |       2 |    40 |   861 | 1.74 |
+| Class   | Wearers | Procs |   Hits |  PPM |
+| ------- | ------: | ----: | -----: | ---: |
+| Warrior |      24 | 1,321 | 25,565 | 1.94 |
+| Hunter  |       9 |    75 |  1,601 | 1.76 |
+| Rogue   |       1 |    61 |  1,126 | 2.03 |
 
-Reports and fights: 1pXbtk2V8RYB36Ax 1-4; AbRPBd3nDF7CN9v1 1-5; LjwkKfDcGYXnmR1B 1-3; QN7nvZAP6Da8kGBF 1-2, 5;
-aKrfc3hJQ4FCR86w 1-2; apg4X7PYHzTKjv83 3; nqrRpBJx3b9Tw42Q 3; tA29NyM6arRXTJzL 1-2.
+34 reports from 2026-11-20 to 2026-12-18. The 10 with the most procs, with their fights: KF1f4Aghwk6GH823 29-34;
+LjwkKfDcGYXnmR1B 1-3; mkZA6Fya7YQH9jtM 80-82; tvZC8JrypHWVnFcN 8-12, 14-25; zKwThnX9cQMr4LZv 3-7; 1pXbtk2V8RYB36Ax 1-4;
+rB7AMCkW49hGypDY 1-2; 7dmwryA962JFNHqR 3-4; ZpGQnfY6wP9XhMV3 30-60; yqbx6nkLM4WGmJaX 1-2.
 
 ## Count of the 2026-11-05 to 2026-12-08 reports
 
@@ -229,3 +230,15 @@ The count is EV-0136 §Count of the 2026-11-05 to 2026-12-08 reports, run on thi
 - Pull request: #1573
 
 The count is EV-0136 §Count of the 2026-11-24 to 2026-12-14 reports, run on these weapons.
+
+## Count of the 2026-11-05 to 2026-12-19 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3003), every report on disk whose gear snapshots show
+  a wearer of Soul Breaker; 34 reports for it, 6,874 for the whole count
+- Game build: 1.60.1.70959 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
+  dates them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is
+  not recorded
+- Date: 2026-11-20 to 2026-12-18
+- Pull request: #1720
+
+The count is EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports, run on Soul Breaker.

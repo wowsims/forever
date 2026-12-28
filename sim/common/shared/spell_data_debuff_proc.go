@@ -83,8 +83,8 @@ func applyDebuff(sim *core.Simulation, aura *core.Aura) {
 
 // Proc debuffs that bid in a raid debuff's category though no raid debuff reads their spell. Vibroblade's
 // Puncture Armor 1293005 is here for when its wielder proc is registered, which no item does yet. In
-// game it never lands while Curse of Recklessness or Faerie Fire is on the target (EV-0147). It is weaker
-// than either, so bidding in their slot gives the target the same armor. Bashguuder and Rivenspike's
+// game it almost never lands while Curse of Recklessness or Faerie Fire is on the target (EV-0147). It is
+// weaker than either, so bidding in their slot gives the target the same armor. Bashguuder and Rivenspike's
 // 17315 is the raid's Puncture Armor spell, whose player copy bids there already.
 var debuffProcCategories = map[int32]string{
 	1293005: buffs.FaerieFireCategory,
@@ -164,10 +164,7 @@ func stunOnLanding(character *core.Character, row *spelldata.Spell) afterDealt {
 
 	label := fmt.Sprintf("%s %d Stun", row.Name, row.ID)
 	stuns := character.NewEnemyAuraArray(func(target *core.Unit) *core.Aura {
-		if aura := target.GetAura(label); aura != nil {
-			return aura
-		}
-		return target.RegisterStunAura(label, core.ActionID{SpellID: row.ID}, row.Duration())
+		return target.GetOrRegisterStunAura(label, core.ActionID{SpellID: row.ID}, row.Duration())
 	})
 	return func(sim *core.Simulation, _ *core.Spell, _ *core.Unit, results core.SpellResultSlice) {
 		for _, result := range results {

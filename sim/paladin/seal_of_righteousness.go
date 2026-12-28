@@ -81,9 +81,7 @@ func (paladin *Paladin) registerSealOfRighteousness(_ int32, rank *spelldata.Spe
 		ProcMask:        swingMask,
 		Outcome:         core.OutcomeLanded,
 		ExtraCondition:  hearsSwing,
-		Handler: func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			procSpell.Cast(sim, result.Target)
-		},
+		Handler:         core.CastAtTarget(procSpell),
 	}))
 
 	paladin.registerSealSpell(&sealConfig{

@@ -1,9 +1,8 @@
 import * as BuffDebuffInputs from '@features/settings/model/buffs_debuffs';
 import * as OtherInputs from '@features/settings/model/other_inputs';
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
-import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
+import { Debuffs, IndividualBuffs, PartyBuffs } from '@generated/proto/buffs';
 import { ItemSlot, PseudoStat, Spec, Stat, TristateEffect } from '@generated/proto/common';
-import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
 import { Stats, UnitStat } from '@sim/proto/stats';
@@ -18,7 +17,6 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 	enableHealing: true,
 
 	className: 'feral-bear-druid-sim-ui',
-	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Druid),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
 	warnings: [],
@@ -45,6 +43,8 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 		Stat.StatArmorPenetration,
 	],
 	epPseudoStats: [PseudoStat.PseudoStatMainHandDps, PseudoStat.PseudoStatFeralCombatSkill],
+	// GetBearWeapon in sim/druid/forms.go.
+	formSwingSpeed: 2.5,
 	epReferenceStat: Stat.StatStrength,
 	tankRefStat: Stat.StatArmor,
 	displayStats: UnitStat.createDisplayStatArray(
@@ -57,7 +57,6 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 			Stat.StatAttackPower,
 			Stat.StatArmor,
 			Stat.StatBonusArmor,
-			Stat.StatArmorNoMods,
 			Stat.StatDodgeRating,
 			Stat.StatDefenseRating,
 			Stat.StatNatureResistance,
@@ -82,29 +81,21 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 
 		encounter: Presets.DefaultEncounter,
 		epWeights: Presets.DefaultEp,
-		statCaps: (() => {
-			const hitCap = new Stats().withPseudoStat(PseudoStat.PseudoStatMeleeHitPercent, 8);
-			const expCap = new Stats().withPseudoStat(PseudoStat.PseudoStatExpertisePercent, 6.5);
-			const critImmunityCap = new Stats().withPseudoStat(PseudoStat.PseudoStatReducedCritTakenPercent, 5.6);
-			return hitCap.add(expCap).add(critImmunityCap);
-		})(),
+		statCaps: Stats.fromMap(
+			{},
+			{
+				[PseudoStat.PseudoStatMeleeHitPercent]: 8,
+				[PseudoStat.PseudoStatExpertisePercent]: 6.5,
+				[PseudoStat.PseudoStatReducedCritTakenPercent]: 5.6,
+			},
+		),
 		other: Presets.OtherDefaults,
 		consumables: Presets.DefaultConsumables,
 		rotationType: APLRotationType.TypeAPL,
 		aplRotation: Presets.ROTATION_ADAPTIVE.rotation.rotation!,
 		talents: Presets.BearTalents.data,
 		specOptions: Presets.DefaultOptions,
-		raidBuffs: RaidBuffs.create({
-			arcaneIntellect: true,
-			prayerOfSpirit: true,
-			markOfTheWild: true,
-			powerWordFortitude: true,
-			shadowProtection: true,
-			strengthOfEarthTotem: 1,
-			graceOfAirTotem: 1,
-			windfuryTotem: true,
-			battleShout: 1,
-		}),
+		raidBuffs: Presets.DefaultRaidBuffs,
 		partyBuffs: PartyBuffs.create({
 			devotionAura: true,
 			manaSpringTotem: TristateEffect.TristateEffectRegular,
@@ -134,28 +125,19 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 			OtherInputs.InputDelay,
 			OtherInputs.DistanceFromTarget,
 			OtherInputs.TankAssignment,
-			OtherInputs.InspirationUptime,
-			OtherInputs.IncomingHps,
-			OtherInputs.HealingCadence,
-			OtherInputs.HealingCadenceVariation,
-			OtherInputs.AbsorbFrac,
-			OtherInputs.BurstWindow,
-			OtherInputs.HpPercentForDefensives,
+			...OtherInputs.TankHealingInputs,
 			OtherInputs.InFrontOfTarget,
 		],
 	},
 	itemSwapSlots: [ItemSlot.ItemSlotTrinket1, ItemSlot.ItemSlotTrinket2, ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotRanged],
 
-	encounterPicker: {
-		showExecuteProportion: false,
-	},
-
 	presets: {
+		builds: [Presets.DefaultBuild],
 		epWeights: [Presets.DefaultEpWeights, Presets.HybridEpWeights],
 		talents: [Presets.HybridTalents, Presets.BearTalents],
 		rotations: [Presets.ROTATION_ADAPTIVE],
 		gear: [Presets.BearGear, Presets.HybridGear],
-		encounters: [Presets.DefaultEncounter, Presets.OnyxiaEncounter],
+		encounters: [Presets.DefaultEncounter, Presets.UmbrinothEncounter, Presets.OnyxiaEncounter],
 	},
 
 	// Auto uses the adaptive rotation.

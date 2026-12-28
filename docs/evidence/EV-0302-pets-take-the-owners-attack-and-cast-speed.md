@@ -1,9 +1,9 @@
 # EV-0302: Pets take the owner's attack and cast speed
 
-- Claim: a tamed hunter pet and a warlock demon swing at the owner's melee attack speed, and an Imp casts at the
-  owner's cast speed, from the owner's own auras (Berserking, Rapid Fire, the world buffs); a tamed pet's swing does not
-  take ranged-only speed (Quick Shots); a hawk's swing takes Quick Shots and Rapid Fire but not Berserking or the world
-  buffs.
+- Claim: a tamed hunter pet and a warlock demon swing at the owner's melee attack speed, and an Imp casts at the owner's
+  cast speed, from the owner's own auras (Berserking, Rapid Fire, the world buffs) and from the haste rating on the
+  owner's items; a tamed pet's swing does not take ranged-only speed (Quick Shots); a hawk's swing takes Quick Shots and
+  Rapid Fire but not Berserking, the world buffs or haste rating.
 - Sources: Warcraft Logs (forever.warcraftlogs.com), the 361 dungeon and raid reports from 2026-11-30 23:02 UTC to
   2026-12-12 01:16 UTC whose hunter or warlock streams were on disk; the reports behind each small group are listed
   below
@@ -13,6 +13,8 @@
 - Pull request: #1598
 - Later count: the Imp's Firebolt and the demons' swings under the warlock's Berserking, §Count of the 2026-12-14 to
   2026-12-15 reports
+- Later count: demons, tamed pets and hawks under the owner's haste rating, §Count of the 2026-12-10 to 2026-12-25
+  reports
 
 ## Method
 
@@ -130,3 +132,83 @@ Reports:
   f7kPdgBRazhFqrZG, gLPc8FYVQBGaxARw, gYbZ3TdmKq6DJtan, kAb6wW9zcpD28jdP, mHNDFrgLpX98aqbG, mxJvAjbpcPqg8BCa,
   pVm8fTBz9dCyRJKt, ra9Vj8A1vWZRYyFf, wM2Z67BbAKG3zfay, yZFk4nTdDCLwmMQf
 - Demon swing, Berserking: 2w8tKagmpvWzVLXR, QJg7CmfaX1vhA8wj, dzkKhYP7XLb9qcmF
+
+## Count of the 2026-12-10 to 2026-12-25 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com), one kill each of 39 Demonology warlocks in Barrow Deeps, Hyjal
+  Summit and Onyxia's Lair, listed below as report and fight, and one raid report each of 42 hunters, listed below
+- Game build: 1.60.1.71346 to 1.60.1.71619 by report date; the hotfix each player ran is not recorded
+- Date: 2026-12-10 00:58 UTC to 2026-12-25 15:37 UTC
+- Pull request: #1820
+
+Take the Demonology rankings of every encounter in the three raids. Pick 20 warlocks whose gear carries haste rating.
+Each wears Parallax (278671) and nothing else with the stat: 20 haste rating, 2%, in the fight's combatant info. Pick
+20 more with no haste rating. Take one kill of each. Read a Succubus's white swings (the damage events of ability 1) as
+the gaps between them from 0.3 s to 4 s, and an Imp's Firebolt (11763) from its `begincast` to its `cast`. Take the
+median of each demon. Split the warlocks by a "Haste +1%" enchant (931 or 2543), which the demon takes too. One
+warlock's demon did neither.
+
+"Expected" is 2.002 s, the median of the 15 demons with neither, over 1.02 for the haste rating and over 1.01 for the
+enchant.
+
+| Demon          | Haste rating | Haste +1% enchant | Warlocks | Swings or casts | Expected | Median of each demon, s                                              |
+| -------------- | -----------: | ----------------- | -------: | --------------: | -------: | -------------------------------------------------------------------- |
+| Succubus swing |            0 | no                |        5 |             548 |    2.002 | 1.106, 2.001, 2.003, 2.005, 2.006                                    |
+| Succubus swing |            0 | yes               |        2 |             213 |    1.982 | 1.985, 1.986                                                         |
+| Succubus swing |           20 | no                |        3 |             271 |    1.963 | 1.965, 1.966, 1.966                                                  |
+| Succubus swing |           20 | yes               |        3 |             314 |    1.943 | 1.946, 1.947, 1.947                                                  |
+| Imp Firebolt   |            0 | no                |       10 |             904 |    2.002 | 1.964, 1.966, 1.989, 1.999, 1.999, 2.002, 2.002, 2.004, 2.005, 2.007 |
+| Imp Firebolt   |            0 | yes               |        2 |             143 |    1.982 | 1.983, 1.985                                                         |
+| Imp Firebolt   |           20 | no                |        7 |             644 |    1.963 | 1.963, 1.964, 1.964, 1.964, 1.965, 1.965, 1.967                      |
+| Imp Firebolt   |           20 | yes               |        7 |             544 |    1.943 | 1.907, 1.942, 1.943, 1.944, 1.945, 1.945, 1.948                      |
+
+- Haste rating: all 6 Succubi and all 14 Imps of the wearers are faster by its 2%, on top of the enchant.
+- Not explained: one Succubus at 1.106 s, three Imps 2% faster than expected (two without haste rating, one with), and
+  one Imp at 1.989 s with neither. A Flask of Natural Swiftness (1293743, 2% haste in two of these raids) is not the
+  cause: every Imp's warlock starts the fight under Flask of Supreme Power (17628).
+
+Hunters: take the reports in which a hunter wears an item with haste rating in some fights and none in others, one
+report a hunter. 40 wear Inverted Stopwatch (278975, 15 haste rating, 1.5%) and 2 Songwood Grasps (278941, 10, 1%).
+Leave out the fights pulled under a world buff or Flask of Natural Swiftness. Read each pet's gaps between white swings
+within a fight, a hawk's within one summon. A tamed pet's gaps peak near 2.0 s, and near 1.54 s, where Frenzy's 30% puts
+them. A hawk's peak outside Quick Shots and Rapid Fire is near 2.2 s with a quiver and 2.5 s without. Take the median of
+the gaps within 0.03 s of a peak. Divide the one without haste rating by the one with it. Leave out a peak with under 25
+gaps on either side.
+
+| Pet       | Haste rating | Peak         | Hunters | Gaps without | Gaps with | Median ratio | Range          |
+| --------- | -----------: | ------------ | ------: | -----------: | --------: | -----------: | -------------- |
+| Tamed pet |           15 | 2.0 s        |       5 |          938 |       612 |        1.016 | 1.015 to 1.016 |
+| Tamed pet |           15 | 1.54 s       |       7 |        3,468 |     1,676 |        1.015 | 1.014 to 1.016 |
+| Tamed pet |           10 | 2.0 s        |       1 |          157 |        55 |        1.012 |                |
+| Tamed pet |           10 | 1.54 s       |       1 |          206 |        87 |        1.010 |                |
+| Hawk      |           15 | 2.2 to 2.5 s |      39 |       20,573 |    13,441 |        1.000 | 0.999 to 1.001 |
+| Hawk      |           10 | 2.2 s        |       2 |        1,149 |       498 |        1.000 | 1.000 to 1.001 |
+
+- Tamed pet: takes the hunter's haste rating.
+- Hawk: takes none of it.
+
+Reports and fights:
+
+- Succubus, no haste rating: BDVKgh4b3rMRwc7f 5, JwQBnqWNT48XarMD 69, MV3zaCZPtgA2LvhH 67, mr6QCH3p7xRf2nTN 46,
+  CAMQnm7T1NBd8vHP 59; with the enchant rfKGngMydpjTCqA3 71, 4yxmzKwLXTak2h8Q 12
+- Succubus, 20 haste rating: Qwa1LqF784pdHhYZ 57, 3LATJpqrv1NfkCGW 42, g2qa49L8nGZ7MKzB 26; with the enchant
+  BcVFYKk3vXjhAZzP 50, LZpgJ7fYtDNATxqM 44, mTWvFfjMnHPzGpcx 64
+- Imp, no haste rating: XFQVCGT2cDJ98ZnM 17, FnRzPKypL9V6WMxb 67, fv7DrZ8yMCRQ6HWB 6, xGkMLBYjJ26K1NDt 54,
+  gNRr7ZTBPWQdhJXY 52, pMjtZQAY83WxrmbX 61, dnvgRwC9B3qAZ6mc 35, yahmBVWpP864QkqD 60, RxV9L8hQTHWF1kYP 29,
+  2xcMkN8WX7L3zBnV 13; with the enchant D6GkMP89tvr4JgH3 52, wLhVYd7yDmzAPRWj 60
+- Imp, 20 haste rating: Cqvwg3dV2mFh4WaK 1, AtmjRn34B9KxZPDG 47, YJ9WzmVZrATnLyca 41, jR4GnbTJwWcD7rfy 45,
+  hQc9Gz3jrkD8g6qB 32, Vk62TLBjdP8yQMCa 42, cYwPfWDmtMH8gpT9 33; with the enchant KZRAc89NhMd7GJnQ 71,
+  c4H2VQpKhw3XRnNa 3, D4xdKgkrJbXMNA3y 50, 9Y78PtvakZTLFJrH 62, Ltbp2VKnJdGWm3CM 36, Tv2JLzNg8DrR1kZB 66,
+  FP6XmW98fYHgLRqK 5
+
+Hunters' reports:
+
+- Tamed pet: A4jWYadDPRnvrCcy, CVX94DGKbBQ6MmRP, DGBhaJ4Tr7tCNwA2, K1kJfxwFHQMcXm9P, Rf3HtVJXnYNhvFG8,
+  ZTJx9HwVXfLpFyAd, bHQJZAGL6hmvTgYq, zjJVyFYvKaW7Apf4
+- Hawk: 27nbYfKZVkJLDwdF, 87KdyV641xP3GWwB, 8WNgkaX1KPnTyDmw, 9BWymPZhX6Gz7gfj, 9jwdmHfzhBkpaGyn, A4jWYadDPRnvrCcy,
+  BzKq36yrDfpmN1vL, CVX94DGKbBQ6MmRP, DGBhaJ4Tr7tCNwA2, Fan8MzAwBycRqWCp, N2kcXrFGd7qB6nxJ, NTkFrQnV2ApPM1wd,
+  PgNz2DnCrhpRM48t, QvbXqakm3yj6wMNC, Rf3HtVJXnYNhvFG8, T14raJw3jpXAMDk2, T8f9jqhG7N46A1HW, TCxkFNPzgWjhAZvY,
+  TQAHC4cFhY3rwndD, V8mDApkBM7GzKFRx, VCc2nazMKjmLq68r, VpfJHYQWxRZ3cXNv, WQnZN9PtfpJGwmgb, Wjwxr6kbHPyMQzCn,
+  XC2kbWBqKyctLgn4, ZFnYL4WaRj97rBTX, ZTJx9HwVXfLpFyAd, bHQJZAGL6hmvTgYq, dhbNaf8XCpPmjVBM, hn9N7DbwA3aMVyqr,
+  j8QabRm7Z2VCJLGD, jXTPt1GyzQCZYW9g, naYdBxjgGHZWtMmD, pTMfDW6Hbacg93qR, qAfh67Za1xN8cMjr, qN3r2xRwJnDCb6TB,
+  vBnjKR4A8dawzkhZ, w8FX6cVpCAmdhgyz, wFpcVdYLNgCzXWjf, zjJVyFYvKaW7Apf4, zmP31GXL2HY7yxhF

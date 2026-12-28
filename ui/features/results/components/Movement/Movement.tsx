@@ -12,7 +12,7 @@ import { type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } 
 import { type CanvasPaint, useCanvasPainter } from '../../hooks/useCanvasPainter';
 import { useHeldSimResult } from '../../hooks/useHeldSimResult';
 import { buildMovementRun, castsGoneOff, castsUnderWay, type MovementRun, positionAt, rangeZone } from '../../model/movement/movement';
-import type { SimResultData } from '../../model/result_data';
+import { shownPlayer, type SimResultData } from '../../model/result_data';
 import { paintField, paintStrip, type Palette, readPalette } from './paint';
 
 const t = (key: string, options: Record<string, unknown> = {}) => i18n.t(`results_tab.details.movement.${key}`, options);
@@ -217,9 +217,10 @@ export interface MovementViewProps {
 export const MovementView = ({ run, targetName, active }: MovementViewProps) =>
 	run ? <MovementPlayback run={run} targetName={targetName} active={active} /> : <p className="p-6 text-center text-base">{t('no_walks')}</p>;
 
-const movementOf = ({ result, filter }: SimResultData): { run: MovementRun; targetName: string } | null => {
-	const player = result.getRaidIndexedPlayers(filter)[0];
+const movementOf = (resultData: SimResultData): { run: MovementRun; targetName: string } | null => {
+	const player = shownPlayer(resultData);
 	if (!player) return null;
+	const { result } = resultData;
 	const settings = requestPlayer(result, player);
 	const rangedId = settings?.equipment?.items[ItemSlot.ItemSlotRanged]?.id;
 	const rangedType = rangedId ? settings?.database?.items.find(item => item.id === rangedId)?.rangedWeaponType : undefined;
