@@ -78,8 +78,7 @@ func (rogue *Rogue) registerGhostlyStrike() {
 	config.DamageMultiplier = core.TernaryFloat64(rogue.HasDagger(core.MainHand), ghostlyStrikeRank.EffectN(4).Percent(), ghostlyStrikeRank.EffectN(1).Percent())
 
 	// The dodge buff is the spell's own aura: its duration and the dodge its second effect adds.
-	dodgeBuff := rogue.RegisterAura(spelldata.AuraConfig(ghostlyStrikeRank))
-	spelldata.ParseEffects(&rogue.Character, dodgeBuff, ghostlyStrikeRank, spelldata.Effects(2))
+	dodgeBuff := spelldata.RegisterBuff(&rogue.Character, ghostlyStrikeRank, spelldata.Effects(2))
 	config.RelatedSelfBuff = dodgeBuff
 
 	// The strike's last effect triggers a buff that lets the next Ambush or Garrote skip Stealth.

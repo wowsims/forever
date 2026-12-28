@@ -253,9 +253,7 @@ func (paladin *Paladin) applyIronCreed() {
 
 	// The talent hears any melee special and names its ability only in the tooltip.
 	// Avoided strikes in EV-0057.
-	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.IronCreed.Rank(paladin.Talents.IronCreed), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-		ironCreed.Activate(sim)
-	})
+	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.IronCreed.Rank(paladin.Talents.IronCreed), core.ActivateAura(ironCreed))
 	trigger.Name = "Iron Creed - Trigger" + paladin.Label
 	trigger.ClassSpellMask = SpellMaskHolyStrike
 	trigger.Outcome = core.OutcomeEmpty
@@ -295,9 +293,7 @@ func (paladin *Paladin) applyShieldsworn() {
 		ClassSpellMask:     SpellMaskHolyStrike,
 		ExtraCondition:     paladin.strikesWithShield,
 		TriggerImmediately: true,
-		Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			spellBlock.Activate(sim)
-		},
+		Handler:            core.ActivateAura(spellBlock),
 	})
 }
 

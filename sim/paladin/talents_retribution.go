@@ -117,9 +117,7 @@ func (paladin *Paladin) applyVindication() {
 	debuffConfig.RelatedAuraArrays = targetAuras.ToMap()
 	debuff := paladin.RegisterSpell(debuffConfig)
 
-	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.Vindication.Rank(paladin.Talents.Vindication), func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-		debuff.Cast(sim, result.Target)
-	}, spelldata.WeaponSpeedPPM(vindicationPPM))
+	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.Vindication.Rank(paladin.Talents.Vindication), core.CastAtTarget(debuff), spelldata.WeaponSpeedPPM(vindicationPPM))
 	trigger.Name = "Vindication - Trigger" + paladin.Label
 	paladin.MakeProcTriggerAura(trigger)
 }

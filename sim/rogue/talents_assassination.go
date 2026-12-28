@@ -53,27 +53,16 @@ func (rogue *Rogue) registerRemorselessAttacks() {
 		return
 	}
 
-	buff := rogue.RegisterAura(spelldata.AuraConfig(remorselessRank))
-	spelldata.ParseEffects(&rogue.Character, buff, remorselessRank,
+	buff := spelldata.RegisterBuff(&rogue.Character, remorselessRank,
 		spelldata.ScaledByRanks(rogue.Talents.RemorselessAttacks, spellData.RemorselessAttacks.Len()), spelldata.IgnoreStacks())
-	buff.ApplyOnGain(func(aura *core.Aura, sim *core.Simulation) {
-		aura.SetStacks(sim, aura.MaxStacks)
-	})
+	buff.FillStacksOnGain()
 	// A miss, dodge or parry of a qualifying strike uses the charge as a landed one does.
 	spelldata.AttachChargeSpender(&rogue.Character, buff, remorselessRank, "Remorseless Attacks - Spend",
-		func(_ *core.Character, trigger *core.ProcTrigger) {
-			trigger.Callback = core.CallbackOnCastResult
-			trigger.Outcome = core.OutcomeEmpty
-			trigger.RequireDamageDealt = false
-			trigger.RequireDamageComponent = false
-			trigger.TriggerImmediately = true
-		})
+		spelldata.SpentByAnyResult())
 
 	rogue.MakeProcTriggerAura(spelldata.ProcTrigger(&rogue.Character,
 		spellData.RemorselessAttacks.Rank(rogue.Talents.RemorselessAttacks),
-		func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			buff.Activate(sim)
-		}))
+		core.ActivateAura(buff)))
 }
 
 func (rogue *Rogue) registerBloodSplatter() {
@@ -104,9 +93,7 @@ func (rogue *Rogue) registerColdBlood() {
 	spelldata.ParseEffects(&rogue.Character, coldBloodAura, coldBloodRank)
 	config := spelldata.SpellConfig(&rogue.Unit, coldBloodRank, spelldata.Flags(core.SpellFlagAPL|core.SpellFlagMCD))
 
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		coldBloodAura.Activate(sim)
-	}
+	config.ApplyEffects = coldBloodAura.ActivateOnCast
 
 	rogue.ColdBlood = rogue.RegisterSpell(config)
 

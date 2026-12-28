@@ -77,9 +77,7 @@ func (rogue *Rogue) registerRiposte() {
 	window := rogue.RegisterAura(spelldata.AuraConfig(riposteWindow))
 
 	trigger := spelldata.ProcTrigger(&rogue.Character, spellData.DefensiveState.Highest(),
-		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			window.Activate(sim)
-		})
+		core.ActivateAura(window))
 	trigger.Name = "Riposte - Trigger"
 	trigger.Outcome = core.OutcomeParry
 	trigger.RequireDamageDealt = false
@@ -140,8 +138,7 @@ func (rogue *Rogue) registerBladeFlurry() {
 		},
 	})
 
-	rogue.BladeFlurryAura = rogue.RegisterAura(spelldata.AuraConfig(bladeFlurryRank))
-	spelldata.ParseEffects(&rogue.Character, rogue.BladeFlurryAura, bladeFlurryRank)
+	rogue.BladeFlurryAura = spelldata.RegisterBuff(&rogue.Character, bladeFlurryRank)
 	rogue.BladeFlurryAura.OnSpellHitDealt = func(aura *core.Aura, sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
 		if sim.ActiveTargetCount() < 2 {
 			return
@@ -157,9 +154,7 @@ func (rogue *Rogue) registerBladeFlurry() {
 
 	config := spelldata.SpellConfig(&rogue.Unit, bladeFlurryRank, spelldata.Flags(core.SpellFlagAPL|core.SpellFlagMCD))
 	config.ClassSpellMask = RogueSpellBladeFlurry
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		rogue.BladeFlurryAura.Activate(sim)
-	}
+	config.ApplyEffects = rogue.BladeFlurryAura.ActivateOnCast
 	rogue.BladeFlurry = rogue.RegisterSpell(config)
 
 	rogue.AddMajorCooldown(core.MajorCooldown{
@@ -290,12 +285,9 @@ func (rogue *Rogue) registerAdrenalineRush() {
 	}
 
 	config := spelldata.SpellConfig(&rogue.Unit, adrenalineRushRank, spelldata.Flags(core.SpellFlagAPL|core.SpellFlagMCD))
-	adrenalineRushAura := rogue.RegisterAura(spelldata.AuraConfig(adrenalineRushRank))
-	spelldata.ParseEffects(&rogue.Character, adrenalineRushAura, adrenalineRushRank)
+	adrenalineRushAura := spelldata.RegisterBuff(&rogue.Character, adrenalineRushRank)
 
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		adrenalineRushAura.Activate(sim)
-	}
+	config.ApplyEffects = adrenalineRushAura.ActivateOnCast
 
 	rogue.AdrenalineRush = rogue.RegisterSpell(config)
 

@@ -25,9 +25,7 @@ func (priest *Priest) registerDarkSacrifice(_ int32, rank *spelldata.Spell) {
 		priest.AddMana(sim, manaPerTick+priest.GetStat(stats.Spirit)/ticks, manaMetrics)
 	}
 
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.SelfHot().Apply(sim)
-	}
+	config.ApplyEffects = core.ApplySelfHot
 
 	darkSacrifice := priest.RegisterSpell(config)
 	if rank != spellData.DarkSacrifice.Highest() {

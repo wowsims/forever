@@ -64,12 +64,9 @@ func (priest *Priest) applySpiritTap() {
 	}
 
 	buff := spellData.SpiritTapTriggered.Highest()
-	aura := priest.RegisterAura(spelldata.AuraConfig(buff))
-	spelldata.ParseEffects(&priest.Character, aura, buff)
+	aura := spelldata.RegisterBuff(&priest.Character, buff)
 
-	grant := func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-		aura.Activate(sim)
-	}
+	grant := core.ActivateAura(aura)
 	// Vampiric Embrace registers after this talent. Both checks run while the dying target still carries its auras.
 	afflicted := func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
 		return priest.VampiricEmbrace != nil && priest.VampiricEmbrace.RelatedAuraArrays.AnyActive(result.Target)

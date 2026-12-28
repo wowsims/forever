@@ -12,8 +12,7 @@ var poisedBuff = poisedPassive.Refs()[0]
 // rule in game files. The passive only procs a marker aura on entering combat. Every fight starts out of combat
 // at full energy, so the buff is up from the start, and it comes back whenever energy refills before the pull.
 func (rogue *Rogue) registerPoised() {
-	aura := rogue.RegisterAura(spelldata.AuraConfig(poisedBuff))
-	spelldata.ParseEffects(&rogue.Character, aura, poisedBuff)
+	aura := spelldata.RegisterBuff(&rogue.Character, poisedBuff)
 	// Checks again when regen should fill energy, and last just before the pull, since a cast can take more
 	// energy in between and another source can fill it sooner.
 	var regainAtFullEnergy func(sim *core.Simulation)
@@ -27,7 +26,7 @@ func (rogue *Rogue) registerPoised() {
 			return
 		}
 		if at := min(sim.CurrentTime+rogue.TimeToTargetEnergy(sim, rogue.MaximumEnergy()), -1); at > sim.CurrentTime {
-			sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: at, OnAction: regainAtFullEnergy}))
+			sim.RunAt(at, core.ActionPriorityGCD, regainAtFullEnergy)
 		}
 	}
 	// The discount reaches finishers that hit nothing, Slice and Dice and Blade Flurry among them, so the

@@ -118,9 +118,7 @@ func (priest *Priest) applySearingLight() {
 		ClassSpellMask: PriestSpellHolyFire,
 		ProcChance:     spellData.SearingLight.EffectAt(2).FractionAt(priest.Talents.SearingLight),
 		Callback:       core.CallbackOnPeriodicDamageDealt,
-		Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			holyPurpose.Activate(sim)
-		},
+		Handler:        core.ActivateAura(holyPurpose),
 	})
 }
 

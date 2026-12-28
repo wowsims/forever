@@ -92,9 +92,7 @@ func (paladin *Paladin) applyInfusionOfLight() {
 
 	// The talent hears every spell crit and states no class flags. The tooltip names Holy Shock and
 	// Flash of Light.
-	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.InfusionOfLight.Rank(paladin.Talents.InfusionOfLight), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-		infusion.Activate(sim)
-	})
+	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.InfusionOfLight.Rank(paladin.Talents.InfusionOfLight), core.ActivateAura(infusion))
 	trigger.Name = "Infusion of Light - Trigger" + paladin.Label
 	trigger.ClassSpellMask = SpellMaskHolyShock | SpellMaskHolyShockHeal | SpellMaskFlashOfLight
 	paladin.MakeProcTriggerAura(trigger)
