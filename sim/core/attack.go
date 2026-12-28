@@ -546,6 +546,13 @@ func (wa *WeaponAttack) addWeaponAttack(sim *Simulation, swingSpeed float64) {
 	sim.rescheduleWeaponAttack(wa.swingAt)
 }
 
+func (wa *WeaponAttack) startIfInRange(sim *Simulation, swingSpeed float64) {
+	if wa.IsInRange() {
+		wa.enabled = true
+		wa.addWeaponAttack(sim, swingSpeed)
+	}
+}
+
 type AutoAttacks struct {
 	AutoSwingMelee    bool
 	AutoSwingRanged   bool
@@ -804,26 +811,17 @@ func (aa *AutoAttacks) startPull(sim *Simulation) {
 		}
 
 		if aa.IsDualWielding {
-			if aa.oh.IsInRange() {
-				aa.oh.enabled = true
-				aa.oh.addWeaponAttack(sim, aa.oh.unit.TotalMeleeHasteMultiplier())
-			}
+			aa.oh.startIfInRange(sim, aa.oh.unit.TotalMeleeHasteMultiplier())
 		}
 
-		if aa.mh.IsInRange() {
-			aa.mh.enabled = true
-			aa.mh.addWeaponAttack(sim, aa.mh.unit.TotalMeleeHasteMultiplier())
-		}
+		aa.mh.startIfInRange(sim, aa.mh.unit.TotalMeleeHasteMultiplier())
 	}
 
 	if aa.AutoSwingRanged {
 		if aa.ranged.swingAt == NeverExpires {
 			aa.ranged.swingAt = 0
 		}
-		if aa.ranged.IsInRange() {
-			aa.ranged.enabled = true
-			aa.ranged.addWeaponAttack(sim, aa.ranged.unit.TotalRangedHasteMultiplier())
-		}
+		aa.ranged.startIfInRange(sim, aa.ranged.unit.TotalRangedHasteMultiplier())
 	}
 }
 
@@ -894,18 +892,14 @@ func (aa *AutoAttacks) EnableMeleeSwing(sim *Simulation) {
 		earliest = max(earliest, 0)
 	}
 	aa.mh.swingAt = max(aa.mh.swingAt, earliest)
-	if aa.mh.IsInRange() && !aa.mh.enabled {
-		aa.mh.enabled = true
-		aa.mh.addWeaponAttack(sim, aa.mh.unit.TotalMeleeHasteMultiplier())
+	if !aa.mh.enabled {
+		aa.mh.startIfInRange(sim, aa.mh.unit.TotalMeleeHasteMultiplier())
 	}
 
 	if aa.IsDualWielding && !aa.oh.enabled {
 		aa.StartMeleeAttack(sim) // on arrival, when it was not started on the way in
 		aa.oh.swingAt = max(aa.oh.swingAt, sim.CurrentTime, 0)
-		if aa.oh.IsInRange() {
-			aa.oh.enabled = true
-			aa.oh.addWeaponAttack(sim, aa.oh.unit.TotalMeleeHasteMultiplier())
-		}
+		aa.oh.startIfInRange(sim, aa.oh.unit.TotalMeleeHasteMultiplier())
 	}
 
 	if !aa.IsDualWielding && aa.oh.enabled {
@@ -924,10 +918,7 @@ func (aa *AutoAttacks) EnableRangedSwing(sim *Simulation) {
 	}
 
 	aa.ranged.scheduleRangedSwing(sim)
-	if aa.ranged.IsInRange() {
-		aa.ranged.enabled = true
-		aa.ranged.addWeaponAttack(sim, aa.ranged.unit.TotalRangedHasteMultiplier())
-	}
+	aa.ranged.startIfInRange(sim, aa.ranged.unit.TotalRangedHasteMultiplier())
 }
 
 func (aa *AutoAttacks) CancelMeleeSwing(sim *Simulation) {
