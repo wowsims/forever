@@ -218,19 +218,19 @@ export class UnitMetadata {
 			this.name = metadata.name;
 			anyUpdates = true;
 		}
-		if (newSpells.length != this.spells.length || newSpells.some((newSpell, i) => !newSpell.id.equals(this.spells[i].id))) {
+		if (!arrayEquals(newSpells, this.spells, (a, b) => a.id.equals(b.id))) {
 			this.spells = newSpells;
 			anyUpdates = true;
 		}
-		if (newAuras.length != this.auras.length || newAuras.some((newAura, i) => !newAura.id.equals(this.auras[i].id))) {
+		if (!arrayEquals(newAuras, this.auras, (a, b) => a.id.equals(b.id))) {
 			this.auras = newAuras;
 			anyUpdates = true;
 		}
-		if (newIcdAuras.length != this.icdAuras.length || newIcdAuras.some((newAura, i) => !newAura.id.equals(this.icdAuras[i].id))) {
+		if (!arrayEquals(newIcdAuras, this.icdAuras, (a, b) => a.id.equals(b.id))) {
 			this.icdAuras = newIcdAuras;
 			anyUpdates = true;
 		}
-		if (newTalents.length != this.talents.length || newTalents.some((talent, i) => !talent.equalsAtRank(this.talents[i]))) {
+		if (!arrayEquals(newTalents, this.talents, (a, b) => a.equalsAtRank(b))) {
 			this.talents = newTalents;
 			anyUpdates = true;
 		}

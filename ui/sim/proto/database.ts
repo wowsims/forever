@@ -15,7 +15,7 @@ import {
 
 import { CacheHandler } from '../cache/cache_handler';
 import { CHARACTER_LEVEL } from '../constants/mechanics';
-import { arrayEquals, distinct } from '../utils/collections';
+import { arrayEquals, distinct, pushTo } from '../utils/collections';
 import { EquippedItem } from './equipped_item';
 import { Gear, ItemSwapGear } from './gear';
 import { enchantAppliesToItem, getEligibleEnchantSlots, getEligibleItemSlots } from './items';
@@ -171,9 +171,7 @@ export class Database {
 		db.randomSuffixes.forEach(randomSuffix => this.randomSuffixes.set(randomSuffix.id, randomSuffix));
 		db.itemEffectRandPropPoints.forEach(ieRpp => this.itemEffectRandPropPoints.set(ieRpp.ilvl, ieRpp));
 		db.enchants.forEach(enchant => {
-			const rows = this.enchantsByEffectId.get(enchant.effectId);
-			if (rows) rows.push(enchant);
-			else this.enchantsByEffectId.set(enchant.effectId, [enchant]);
+			pushTo(this.enchantsByEffectId, enchant.effectId, enchant);
 			const slots = getEligibleEnchantSlots(enchant);
 			slots.forEach(slot => {
 				if (!this.enchantsBySlot[slot]) {
