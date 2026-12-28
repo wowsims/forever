@@ -50,10 +50,7 @@ func (rot *APLRotation) newValueMultipleCdUsages(config *proto.APLValueMultipleC
 		return nil
 	}
 
-	offset := rot.coerceTo(rot.newAPLValue(config.Offset), proto.APLValueType_ValueTypeDuration)
-	if offset == nil {
-		offset = rot.newValueConst(&proto.APLValueConst{Val: "0ms"}, &proto.UUID{Value: ""})
-	}
+	offset := rot.newDurationOrZero(config.Offset)
 
 	return &APLValueMultipleCdUsages{
 		unit:        rot.unit,

@@ -241,6 +241,14 @@ func (rot *APLRotation) coerceTo(value APLValue, newType proto.APLValueType) APL
 	}
 }
 
+// The duration a field holds, or a constant 0 for an empty field or a value no duration can read.
+func (rot *APLRotation) newDurationOrZero(config *proto.APLValue) APLValue {
+	if value := rot.coerceTo(rot.newAPLValue(config), proto.APLValueType_ValueTypeDuration); value != nil {
+		return value
+	}
+	return rot.newValueConst(&proto.APLValueConst{Val: "0ms"}, nil)
+}
+
 // Types that come later in the list are higher 'priority'.
 var aplValueTypeOrder = []proto.APLValueType{
 	proto.APLValueType_ValueTypeUnknown, // Add Unknown as lowest priority

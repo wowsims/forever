@@ -427,7 +427,7 @@ type APLValueAuraShouldRefresh struct {
 	maxOverlap APLValue
 }
 
-func (rot *APLRotation) newValueAuraShouldRefresh(config *proto.APLValueAuraShouldRefresh, uuid *proto.UUID) APLValue {
+func (rot *APLRotation) newValueAuraShouldRefresh(config *proto.APLValueAuraShouldRefresh, _ *proto.UUID) APLValue {
 	if config.AuraId == nil {
 		return nil
 	}
@@ -436,10 +436,7 @@ func (rot *APLRotation) newValueAuraShouldRefresh(config *proto.APLValueAuraShou
 		return nil
 	}
 
-	maxOverlap := rot.coerceTo(rot.newAPLValue(config.MaxOverlap), proto.APLValueType_ValueTypeDuration)
-	if maxOverlap == nil {
-		maxOverlap = rot.newValueConst(&proto.APLValueConst{Val: "0ms"}, uuid)
-	}
+	maxOverlap := rot.newDurationOrZero(config.MaxOverlap)
 
 	return &APLValueAuraShouldRefresh{
 		aura:       aura,
