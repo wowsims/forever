@@ -30,7 +30,7 @@
     "wowsims-consumables-items": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "a2cb0bc66d19c48441ef638ec410dc348f05a29c88fc2ac20f61100d423ae356"
+      "computedHash": "54822dafd325e3eb26ee0c52559f5b4d412558c9081a2d443ece07fecf4ffa43"
     },
     "wowsims-conventions": {
       "source": "./.github/skills",
@@ -65,7 +65,7 @@
     "wowsims-reforge-optimizer": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "2af775c77f3c8a7abc95187407d8435efafd0685e30ffc77e8d146903a34922f"
+      "computedHash": "043c4cfb006ad586d3f768775983ab07e743f6d73af065c9fe1b834e86bb026e"
     },
     "wowsims-review": {
       "source": "./.github/skills",

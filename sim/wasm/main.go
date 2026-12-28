@@ -11,9 +11,7 @@ import (
 	"github.com/wowsims/forever/sim/core/bulk"
 	proto "github.com/wowsims/forever/sim/core/proto"
 	reforgeoptimizer "github.com/wowsims/forever/sim/core/reforge_optimizer"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/siml"
-	protojson "google.golang.org/protobuf/encoding/protojson"
 	googleProto "google.golang.org/protobuf/proto"
 )
 
@@ -26,13 +24,8 @@ func main() {
 	c := make(chan struct{})
 
 	export("computeStats", core.ComputeStatsRecovered)
-	js.Global().Set("computeStatsJson", js.FuncOf(computeStatsJson))
-	export("reforgeOptimize", reforgeOptimize)
 	exportAsync("reforgeOptimizeAsync", reforgeoptimizer.OptimizeWithProgress)
 	export("raidSim", core.RunRaidSim)
-	js.Global().Set("raidSimJson", js.FuncOf(func(_ js.Value, args []js.Value) any {
-		return protoCallJSON(args, &proto.RaidSimRequest{}, core.RunRaidSim)
-	}))
 	exportAsync("raidSimAsync", core.RunRaidSimAsync)
 	// A whole Batch run in this worker. The page sends the candidates: nothing here generates them.
 	exportAsync("bulkSimAsync", bulk.BulkSimAsync)
@@ -79,22 +72,6 @@ func exportAsync[Req googleProto.Message](name string, run func(Req, chan *proto
 	js.Global().Set(name, js.FuncOf(func(_ js.Value, args []js.Value) any {
 		return asyncProtoCall(args, core.NewMessage[Req](), run)
 	}))
-}
-
-func computeStatsJson(this js.Value, args []js.Value) any {
-	log.Printf("Compute stats request: %s", getArgsJson(args[0]))
-	return protoCallJSON(args, &proto.ComputeStatsRequest{}, core.ComputeStatsRecovered)
-}
-
-// Optimizes under the request's own id, with a panic as the result's error.
-func reforgeOptimize(request *proto.ReforgeOptimizeRequest) (result *proto.ReforgeOptimizeResult) {
-	defer core.RecoverUnlessTest(false, func(err *proto.ErrorOutcome) { result = &proto.ReforgeOptimizeResult{Error: err} })
-	signals, err := simsignals.RegisterWithId(request.GetRequestId())
-	if err != nil {
-		return &proto.ReforgeOptimizeResult{Error: &proto.ErrorOutcome{Message: "Couldn't register for signal API: " + err.Error()}}
-	}
-	defer simsignals.UnregisterId(request.GetRequestId())
-	return reforgeoptimizer.OptimizeAsync(request, signals)
 }
 
 // The name table SIML requests read and write names with: lib.wasm is built without the with_db tag,
@@ -144,20 +121,6 @@ func protoCall[Req, Res googleProto.Message](args []js.Value, req Req, handle fu
 	return bytesToJS(outbytes)
 }
 
-// protoCall with JSON strings, the answer's fields all present.
-func protoCallJSON[Req, Res googleProto.Message](args []js.Value, req Req, handle func(Req) Res) any {
-	if err := protojson.Unmarshal(getArgsJson(args[0]), req); err != nil {
-		log.Printf("Failed to parse request: %s", err)
-		return nil
-	}
-	output, err := protojson.MarshalOptions{EmitUnpopulated: true}.Marshal(handle(req))
-	if err != nil {
-		log.Printf("[ERROR] Failed to marshal result: %s", err.Error())
-		return nil
-	}
-	return js.ValueOf(string(output))
-}
-
 // A missing argument renders as js.Value strings like "<undefined>", which must be treated as no id
 // (an empty id makes the signal API return its error).
 func readRequestId(arg js.Value) string {
@@ -177,11 +140,6 @@ func bytesToJS(data []byte) js.Value {
 	array := js.Global().Get("Uint8Array").New(len(data))
 	js.CopyBytesToJS(array, data)
 	return array
-}
-
-func getArgsJson(value js.Value) []byte {
-	str := value.String()
-	return []byte(str)
 }
 
 func processAsyncProgress(progFunc js.Value, reporter chan *proto.ProgressMetrics) {

@@ -14,15 +14,15 @@ var ItemSetGrovekeeperEclipse = core.NewItemSet(core.ItemSet{
 	Name:  "Grovekeeper Eclipse",
 	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: shared.UnlistedSetBonus(spelldata.MustFind(1300940)), // +1% hit
-		3: shared.ParsedSetBonus(spelldata.MustFind(1300975)),   // Reduces the cooldown of your Nature's Grasp spell by 15 sec.
+		2: shared.ParsedSetBonus(spelldata.MustFind(1300940)), // +1% hit
+		3: shared.ParsedSetBonus(spelldata.MustFind(1300975)), // Reduces the cooldown of your Nature's Grasp spell by 15 sec.
 		4: func(agent core.Agent, setBonusAura *core.Aura) {
 			row := spelldata.MustFind(1301073)
 			shared.AttachSpellDamageVersus(setBonusAura, row).ExposeToAPL(row.ID)
 			// Increases damage and healing done by magical spells and effects by up to 14.
 			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, spelldata.MustFind(1335846))
 		},
-		5: shared.UnlistedSetBonus(spelldata.MustFind(1301242)), // Insect Swarm lasts 4 sec longer
+		5: shared.ParsedSetBonus(spelldata.MustFind(1301242)), // Insect Swarm lasts 4 sec longer
 	},
 })
 
@@ -68,9 +68,9 @@ var ItemSetHaruspexsGarb = core.NewItemSet(core.ItemSet{
 		proto.ItemSlot_ItemSlotTrinket2,
 	},
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: shared.UnlistedSetBonus(spelldata.MustFind(21618)), // 4 mana per 5 sec
-		3: shared.UnlistedSetBonus(spelldata.MustFind(24479)), // Faerie Fire lasts 5 sec longer
-		5: shared.UnlistedSetBonus(spelldata.MustFind(24480)), // Starfire crit +3%
+		2: shared.ParsedSetBonus(spelldata.MustFind(21618)), // 4 mana per 5 sec
+		3: shared.ParsedSetBonus(spelldata.MustFind(24479)), // Faerie Fire lasts 5 sec longer
+		5: shared.ParsedSetBonus(spelldata.MustFind(24480)), // Starfire crit +3%
 	},
 })
 
@@ -122,8 +122,8 @@ var ItemSetChampionsRefuge = core.NewItemSet(core.ItemSet{
 	Name:  "Champion's Refuge",
 	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: shared.UnlistedSetBonus(pvpRefuge),
-		6: shared.UnlistedSetBonus(pvpStamina),
+		2: shared.ParsedSetBonus(pvpRefuge),
+		6: shared.ParsedSetBonus(pvpStamina),
 	},
 })
 
@@ -132,8 +132,8 @@ var ItemSetLieutenantCommandersRefuge = core.NewItemSet(core.ItemSet{
 	Name:  "Lieutenant Commander's Refuge",
 	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: shared.UnlistedSetBonus(pvpRefuge),
-		6: shared.UnlistedSetBonus(pvpStamina),
+		2: shared.ParsedSetBonus(pvpRefuge),
+		6: shared.ParsedSetBonus(pvpStamina),
 	},
 })
 
@@ -142,8 +142,8 @@ var ItemSetWarlordsRefuge = core.NewItemSet(core.ItemSet{
 	Name:  "Warlord's Refuge",
 	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: shared.UnlistedSetBonus(pvpStamina),
-		6: shared.UnlistedSetBonus(pvpRefuge),
+		2: shared.ParsedSetBonus(pvpStamina),
+		6: shared.ParsedSetBonus(pvpRefuge),
 	},
 })
 
@@ -152,8 +152,8 @@ var ItemSetFieldMarshalsRefuge = core.NewItemSet(core.ItemSet{
 	Name:  "Field Marshal's Refuge",
 	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: shared.UnlistedSetBonus(pvpStamina),
-		6: shared.UnlistedSetBonus(pvpRefuge),
+		2: shared.ParsedSetBonus(pvpStamina),
+		6: shared.ParsedSetBonus(pvpRefuge),
 	},
 })
 
@@ -162,8 +162,8 @@ var ItemSetChampionsWildhide = core.NewItemSet(core.ItemSet{
 	Name:  "Champion's Wildhide",
 	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: shared.UnlistedSetBonus(pvpWildhide),
-		6: shared.UnlistedSetBonus(pvpStamina),
+		2: shared.ParsedSetBonus(pvpWildhide),
+		6: shared.ParsedSetBonus(pvpStamina),
 	},
 })
 
@@ -172,8 +172,8 @@ var ItemSetLieutenantCommandersWildhide = core.NewItemSet(core.ItemSet{
 	Name:  "Lieutenant Commander's Wildhide",
 	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: shared.UnlistedSetBonus(pvpWildhide),
-		6: shared.UnlistedSetBonus(pvpStamina),
+		2: shared.ParsedSetBonus(pvpWildhide),
+		6: shared.ParsedSetBonus(pvpStamina),
 	},
 })
 
@@ -182,8 +182,8 @@ var ItemSetWarlordsWildhide = core.NewItemSet(core.ItemSet{
 	Name:  "Warlord's Wildhide",
 	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: shared.UnlistedSetBonus(pvpStamina),
-		6: shared.UnlistedSetBonus(pvpWildhide),
+		2: shared.ParsedSetBonus(pvpStamina),
+		6: shared.ParsedSetBonus(pvpWildhide),
 	},
 })
 
@@ -192,7 +192,7 @@ var ItemSetFieldMarshalsWildhide = core.NewItemSet(core.ItemSet{
 	Name:  "Field Marshal's Wildhide",
 	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: shared.UnlistedSetBonus(pvpStamina),
-		6: shared.UnlistedSetBonus(pvpWildhide),
+		2: shared.ParsedSetBonus(pvpStamina),
+		6: shared.ParsedSetBonus(pvpWildhide),
 	},
 })
