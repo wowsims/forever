@@ -46,7 +46,7 @@ import { CURRENT_API_VERSION } from '../constants/other';
 import { SimSettingCategories } from '../constants/sim_settings';
 import type { PresetEpWeights } from '../presets/types';
 import { ActionId } from '../proto/action_id';
-import { addDebuffItems, addPartyBuffItems } from '../proto/buff_items';
+import { addRaidBuffItems } from '../proto/buff_items';
 import { Database } from '../proto/database';
 import { enchantWeaponDamageEP, EquippedItem, weaponDamageStatsBySlot } from '../proto/equipped_item';
 import { Gear, ItemSwapGear } from '../proto/gear';
@@ -1512,8 +1512,7 @@ export class Player<SpecType extends Spec> {
 		const dbGear = this.getGear().toDatabase(this.sim.db);
 		const dbItemSwapGear = this.itemSwapSettings.getGear().toDatabase(this.sim.db);
 		const database = Database.mergeSimDatabases(dbGear, dbItemSwapGear);
-		addPartyBuffItems(database, this.sim.db, this.getParty()?.getBuffs());
-		addDebuffItems(database, this.sim.db, this.sim.raid.getDebuffs());
+		addRaidBuffItems(database, this.sim.db, this.getParty()?.getBuffs(), this.sim.raid.getDebuffs());
 		return database;
 	}
 
