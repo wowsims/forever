@@ -219,19 +219,27 @@ describe('handTakesImbue', () => {
 			[1, sharpeningStone],
 			[2, coating],
 		]);
-		const held = new Map([
-			[ItemSlot.ItemSlotMainHand, item(WeaponType.WeaponTypeSword)],
-			[ItemSlot.ItemSlotOffHand, item(WeaponType.WeaponTypeShield, HandType.HandTypeOffHand)],
-		]);
-		const gear = { getEquippedItem: (slot: ItemSlot) => ({ item: held.get(slot) }) } as never;
+		const sword = item(WeaponType.WeaponTypeSword);
+		const shield = item(WeaponType.WeaponTypeShield, HandType.HandTypeOffHand);
+		const holding = (mainHand: UIItem, offHand: UIItem) =>
+			({ getEquippedItem: (slot: ItemSlot) => ({ item: slot === ItemSlot.ItemSlotMainHand ? mainHand : offHand }) }) as never;
 		const db = { getConsumable: (id: number) => imbues.get(id) } as never;
 		const imbuesOf = (mh: number, oh: number) => {
-			const consumes = ConsumesSpec.create({ foodId: 9, mhImbueId: mh, ohImbueId: oh, mhWeaponImbueId: mh, ohWeaponImbueId: oh });
-			const { foodId, mhImbueId, ohImbueId, mhWeaponImbueId, ohWeaponImbueId } = withoutUnfitImbues(consumes, gear, db);
-			return [foodId, mhImbueId, ohImbueId, mhWeaponImbueId, ohWeaponImbueId];
+			const picked = ConsumesSpec.create({ foodId: 9, mhImbueId: mh, ohImbueId: oh, mhWeaponImbueId: mh, ohWeaponImbueId: oh });
+			Object.assign(picked, { swapMhImbueId: mh, swapOhImbueId: oh, swapMhWeaponImbueId: mh, swapOhWeaponImbueId: oh });
+			const kept = withoutUnfitImbues(picked, holding(sword, shield), holding(shield, sword), db);
+			return [
+				kept.foodId,
+				[kept.mhImbueId, kept.ohImbueId, kept.mhWeaponImbueId, kept.ohWeaponImbueId],
+				[kept.swapMhImbueId, kept.swapOhImbueId, kept.swapMhWeaponImbueId, kept.swapOhWeaponImbueId],
+			];
 		};
-		expect(imbuesOf(1, 2)).toEqual([9, 1, 2, 1, 2]);
-		expect(imbuesOf(2, 1)).toEqual([9, 0, 0, 0, 0]);
+		const [none, both] = [
+			[0, 0, 0, 0],
+			[1, 2, 1, 2],
+		];
+		expect(imbuesOf(1, 2)).toEqual([9, both, none]);
+		expect(imbuesOf(2, 1)).toEqual([9, none, [2, 1, 2, 1]]);
 	});
 });
 

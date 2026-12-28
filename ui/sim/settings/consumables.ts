@@ -24,7 +24,7 @@ import type { StoreField } from '../hooks/useStoreField';
 import type { Player, SpecConfigData } from '../player/player';
 import type { Database } from '../proto/database';
 import type { EquippedItem } from '../proto/equipped_item';
-import type { Gear } from '../proto/gear';
+import type { Gear, ItemSwapGear } from '../proto/gear';
 import { EVERY_SPEC_STATS, pseudoStatArrayOf, statArrayOf, Stats, type StatSets, type UnitStat, unitStatsOf } from '../proto/stats';
 import { targetMobType } from '../proto/target';
 import { pushTo } from '../utils/collections';
@@ -136,18 +136,22 @@ export function handTakesImbue(consumable: Consumable, item: Item | undefined): 
 	return maskAllows(consumable.weaponSubclassMask, clientWeaponSubclass(item)) && maskAllows(consumable.weaponInventoryTypeMask, clientInventoryType(item));
 }
 
-/** The consumables without the main set's imbues that the weapon in their hand does not take, which the sim ignores. */
-export function withoutUnfitImbues(consumes: ConsumesSpec, gear: Gear, db: Database): ConsumesSpec {
-	const fitting = (imbueId: number, hand: ItemSlot) => {
+/** The consumables without the imbues that the weapon in their hand, worn or in the swap set, does not take. The sim ignores those. */
+export function withoutUnfitImbues(consumes: ConsumesSpec, gear: Gear, swapGear: ItemSwapGear, db: Database): ConsumesSpec {
+	const fitting = (imbueId: number, set: Gear | ItemSwapGear, hand: ItemSlot) => {
 		const imbue = db.getConsumable(imbueId);
-		return imbue && handTakesImbue(imbue, gear.getEquippedItem(hand)?.item) ? imbueId : 0;
+		return imbue && handTakesImbue(imbue, set.getEquippedItem(hand)?.item) ? imbueId : 0;
 	};
 	return {
 		...consumes,
-		mhImbueId: fitting(consumes.mhImbueId, ItemSlot.ItemSlotMainHand),
-		ohImbueId: fitting(consumes.ohImbueId, ItemSlot.ItemSlotOffHand),
-		mhWeaponImbueId: fitting(consumes.mhWeaponImbueId, ItemSlot.ItemSlotMainHand),
-		ohWeaponImbueId: fitting(consumes.ohWeaponImbueId, ItemSlot.ItemSlotOffHand),
+		mhImbueId: fitting(consumes.mhImbueId, gear, ItemSlot.ItemSlotMainHand),
+		ohImbueId: fitting(consumes.ohImbueId, gear, ItemSlot.ItemSlotOffHand),
+		mhWeaponImbueId: fitting(consumes.mhWeaponImbueId, gear, ItemSlot.ItemSlotMainHand),
+		ohWeaponImbueId: fitting(consumes.ohWeaponImbueId, gear, ItemSlot.ItemSlotOffHand),
+		swapMhImbueId: fitting(consumes.swapMhImbueId, swapGear, ItemSlot.ItemSlotMainHand),
+		swapOhImbueId: fitting(consumes.swapOhImbueId, swapGear, ItemSlot.ItemSlotOffHand),
+		swapMhWeaponImbueId: fitting(consumes.swapMhWeaponImbueId, swapGear, ItemSlot.ItemSlotMainHand),
+		swapOhWeaponImbueId: fitting(consumes.swapOhWeaponImbueId, swapGear, ItemSlot.ItemSlotOffHand),
 	};
 }
 
