@@ -133,10 +133,7 @@ export type RunSimOptions = {
 	iterations?: number;
 	precision?: boolean; // In Target ± mode, runs until the setting's ± is reached, in place of singleIteration or iterations.
 	targetErrorPct?: number; // Runs until this ± is reached in any precision mode, with the setting's cap.
-	// Replaces the request player's equipment and database, rather than merging into them.
-	gear?: Gear;
 	onProgress?: WorkerProgressCallback;
-	raw?: boolean;
 };
 
 export type StatWeightsOptions = {
@@ -421,25 +418,11 @@ export class Sim {
 		return this.workerPool.raidSimAsync(request, onProgress, signals);
 	}
 
-	runSim(options: RunSimOptions & { raw: true }): Promise<[RaidSimRequest, RaidSimResult] | ErrorOutcome>;
-	runSim(options?: RunSimOptions & { raw?: false }): Promise<SimResult | ErrorOutcome>;
-	runSim(options: RunSimOptions = {}): Promise<SimResult | ErrorOutcome | [RaidSimRequest, RaidSimResult]> {
-		return this.runRegistered(RequestTypes.IndividualSim, async (signals): Promise<SimResult | ErrorOutcome | [RaidSimRequest, RaidSimResult]> => {
+	runSim(options: RunSimOptions = {}): Promise<SimResult | ErrorOutcome> {
+		return this.runRegistered(RequestTypes.IndividualSim, async (signals): Promise<SimResult | ErrorOutcome> => {
 			const request = this.makeRaidSimRequest(options);
-			const player = request.raid!.parties[0].players[0];
-
-			if (options.gear) {
-				const gear = Sim.prepareGear(options.gear, isEnchanter(player));
-				player.database = gear.toDatabase(this.db);
-				addRaidBuffItems(player.database, this.db, request.raid!.parties[0].buffs, request.raid!.debuffs);
-				player.equipment = gear.asSpec();
-				if (player.consumables) player.consumables = gear.adjustImbues(player.consumables);
-			}
-
 			const result = await this.simulate(request, options.onProgress ?? noop, signals);
 			if (result.error) return result.error;
-
-			if (options.raw) return [request, result];
 
 			const simResult = await SimResult.makeNew(request, result);
 			if (!options.silent) {
