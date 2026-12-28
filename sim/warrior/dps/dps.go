@@ -25,10 +25,6 @@ type DpsWarrior struct {
 	MeatCleaverAura *core.Aura
 }
 
-func (war *DpsWarrior) ApplyTalents() {
-	war.Warrior.ApplyTalents()
-}
-
 func NewDpsWarrior(character *core.Character, options *proto.Player) *DpsWarrior {
 	dpsOptions := options.GetDpsWarrior().Options
 	classOptions := dpsOptions.ClassOptions
@@ -47,20 +43,4 @@ func NewDpsWarrior(character *core.Character, options *proto.Player) *DpsWarrior
 	}
 
 	return war
-}
-
-func (war *DpsWarrior) GetWarrior() *warrior.Warrior {
-	return war.Warrior
-}
-
-func (war *DpsWarrior) Initialize() {
-	war.Warrior.Initialize()
-}
-
-func (war *DpsWarrior) Reset(sim *core.Simulation) {
-	war.Warrior.Reset(sim)
-}
-
-func (war *DpsWarrior) OnEncounterStart(sim *core.Simulation) {
-	war.Warrior.OnEncounterStart(sim)
 }

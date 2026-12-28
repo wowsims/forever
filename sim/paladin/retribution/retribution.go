@@ -29,19 +29,3 @@ func NewRetributionPaladin(character *core.Character, options *proto.Player) *Re
 type RetributionPaladin struct {
 	*paladin.Paladin
 }
-
-func (ret *RetributionPaladin) GetPaladin() *paladin.Paladin {
-	return ret.Paladin
-}
-
-func (ret *RetributionPaladin) Initialize() {
-	ret.Paladin.Initialize()
-}
-
-func (ret *RetributionPaladin) ApplyTalents() {
-	ret.Paladin.ApplyTalents()
-}
-
-func (ret *RetributionPaladin) Reset(sim *core.Simulation) {
-	ret.Paladin.Reset(sim)
-}

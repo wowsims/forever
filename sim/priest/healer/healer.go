@@ -46,19 +46,7 @@ type HealerPriest struct {
 	*priest.Priest
 }
 
-func (healer *HealerPriest) GetPriest() *priest.Priest {
-	return healer.Priest
-}
-
 func (healer *HealerPriest) Initialize() {
 	healer.Priest.Initialize()
 	healer.Priest.InitializeHealingSpells()
-}
-
-func (healer *HealerPriest) ApplyTalents() {
-	healer.Priest.ApplyTalents()
-}
-
-func (healer *HealerPriest) Reset(sim *core.Simulation) {
-	healer.Priest.Reset(sim)
 }

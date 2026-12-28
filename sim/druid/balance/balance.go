@@ -44,17 +44,9 @@ type BalanceDruid struct {
 	Options *proto.BalanceDruid_Options
 }
 
-func (moonkin *BalanceDruid) GetDruid() *druid.Druid {
-	return moonkin.Druid
-}
-
 func (moonkin *BalanceDruid) Initialize() {
 	moonkin.Druid.Initialize()
 	moonkin.Druid.RegisterBalanceSpells()
-}
-
-func (moonkin *BalanceDruid) ApplyTalents() {
-	moonkin.Druid.ApplyTalents()
 }
 
 func (moonkin *BalanceDruid) Reset(sim *core.Simulation) {

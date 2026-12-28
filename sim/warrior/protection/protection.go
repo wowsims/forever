@@ -23,10 +23,6 @@ type ProtectionWarrior struct {
 	Options *proto.ProtectionWarrior_Options
 }
 
-func (war *ProtectionWarrior) ApplyTalents() {
-	war.Warrior.ApplyTalents()
-}
-
 func NewProtectionWarrior(character *core.Character, options *proto.Player) *ProtectionWarrior {
 	protOptions := options.GetProtectionWarrior().Options
 	classOptions := protOptions.ClassOptions
@@ -52,20 +48,4 @@ func NewProtectionWarrior(character *core.Character, options *proto.Player) *Pro
 	}
 
 	return war
-}
-
-func (war *ProtectionWarrior) GetWarrior() *warrior.Warrior {
-	return war.Warrior
-}
-
-func (war *ProtectionWarrior) Initialize() {
-	war.Warrior.Initialize()
-}
-
-func (war *ProtectionWarrior) Reset(sim *core.Simulation) {
-	war.Warrior.Reset(sim)
-}
-
-func (war *ProtectionWarrior) OnEncounterStart(sim *core.Simulation) {
-	war.Warrior.OnEncounterStart(sim)
 }

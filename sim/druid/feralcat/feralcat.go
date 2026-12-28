@@ -53,15 +53,6 @@ type FeralDruid struct {
 	prepullClearcasting bool
 }
 
-func (cat *FeralDruid) GetDruid() *druid.Druid {
-	return cat.Druid
-}
-
-// Leader of the Pack comes from the druid's own talent.
-func (cat *FeralDruid) AddRaidBuffs(raidBuffs *proto.RaidBuffs) {
-	cat.Druid.AddRaidBuffs(raidBuffs)
-}
-
 func (cat *FeralDruid) AddPartyBuffs(_ *proto.PartyBuffs) {
 }
 
@@ -77,10 +68,6 @@ func (cat *FeralDruid) Initialize() {
 	}
 	cat.Druid.Initialize()
 	cat.RegisterFeralSpells()
-}
-
-func (cat *FeralDruid) ApplyTalents() {
-	cat.Druid.ApplyTalents()
 }
 
 func (cat *FeralDruid) Reset(sim *core.Simulation) {

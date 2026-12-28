@@ -62,18 +62,6 @@ type GuardianDruid struct {
 	Options *proto.FeralBearDruid_Options
 }
 
-func (bear *GuardianDruid) GetDruid() *druid.Druid {
-	return bear.Druid
-}
-
-func (bear *GuardianDruid) AddRaidBuffs(raidBuffs *proto.RaidBuffs) {
-	bear.Druid.AddRaidBuffs(raidBuffs)
-}
-
-func (bear *GuardianDruid) ApplyTalents() {
-	bear.Druid.ApplyTalents()
-}
-
 func (bear *GuardianDruid) AddPartyBuffs(_ *proto.PartyBuffs) {
 }
 
@@ -92,8 +80,4 @@ func (bear *GuardianDruid) Reset(sim *core.Simulation) {
 	bear.Druid.ClearForm(sim)
 	bear.DireBearFormAura.Activate(sim)
 	bear.Druid.PseudoStats.Stunned = false
-}
-
-func (bear *GuardianDruid) OnEncounterStart(sim *core.Simulation) {
-	bear.Druid.OnEncounterStart(sim)
 }

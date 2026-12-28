@@ -36,19 +36,7 @@ type RestorationDruid struct {
 	*druid.Druid
 }
 
-func (resto *RestorationDruid) GetDruid() *druid.Druid {
-	return resto.Druid
-}
-
 func (resto *RestorationDruid) Initialize() {
 	resto.Druid.Initialize()
 	resto.Druid.RegisterCasterSpells()
-}
-
-func (resto *RestorationDruid) ApplyTalents() {
-	resto.Druid.ApplyTalents()
-}
-
-func (resto *RestorationDruid) Reset(sim *core.Simulation) {
-	resto.Druid.Reset(sim)
 }

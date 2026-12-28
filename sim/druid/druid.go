@@ -110,6 +110,10 @@ func (druid *Druid) GetCharacter() *core.Character {
 	return &druid.Character
 }
 
+func (druid *Druid) GetDruid() *Druid {
+	return druid
+}
+
 func (druid *Druid) AddRaidBuffs(raidBuffs *proto.RaidBuffs) {
 	if druid.InForm(Cat|Bear) && druid.Talents.LeaderOfThePack {
 		raidBuffs.LeaderOfThePack = true

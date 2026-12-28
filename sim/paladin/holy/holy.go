@@ -29,19 +29,3 @@ func NewHolyPaladin(character *core.Character, options *proto.Player) *HolyPalad
 type HolyPaladin struct {
 	*paladin.Paladin
 }
-
-func (holy *HolyPaladin) GetPaladin() *paladin.Paladin {
-	return holy.Paladin
-}
-
-func (holy *HolyPaladin) ApplyTalents() {
-	holy.Paladin.ApplyTalents()
-}
-
-func (holy *HolyPaladin) Initialize() {
-	holy.Paladin.Initialize()
-}
-
-func (holy *HolyPaladin) Reset(sim *core.Simulation) {
-	holy.Paladin.Reset(sim)
-}

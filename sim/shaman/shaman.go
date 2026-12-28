@@ -128,6 +128,10 @@ func (shaman *Shaman) GetCharacter() *core.Character {
 	return &shaman.Character
 }
 
+func (shaman *Shaman) GetShaman() *Shaman {
+	return shaman
+}
+
 func (shaman *Shaman) AddRaidBuffs(raidBuffs *proto.RaidBuffs) {
 }
 
