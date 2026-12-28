@@ -1,4 +1,5 @@
 import { UIEnchant as Enchant } from '@generated/proto/ui';
+import { localizeEnchantDescriptions } from '@i18n/db_names';
 
 import { onceUnlessFailed } from '../utils/misc';
 
@@ -10,7 +11,7 @@ const fetchEnchantDescriptions = onceUnlessFailed(() =>
 			for (const idStr in json) {
 				descriptionsMap[parseInt(idStr)] = json[idStr];
 			}
-			return descriptionsMap;
+			return localizeEnchantDescriptions(descriptionsMap);
 		}),
 );
 

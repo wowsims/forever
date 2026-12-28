@@ -244,7 +244,7 @@ export const extractClassAndSpecFromDataAttributes = (): { className: string; sp
 const setMetaDescription = (text: string): void => document.querySelector('meta[name="description"]')?.setAttribute('content', text);
 
 export const updateLandingPageMetadata = (): void => {
-	document.documentElement.lang = getLang();
+	document.documentElement.lang = i18n.resolvedLanguage ?? getLang();
 	document.title = i18n.t('landing.home.title');
 	setMetaDescription(i18n.t('landing.home.description'));
 };
@@ -304,7 +304,7 @@ export const translatePresetConfigurationCategory = (category: PresetConfigurati
  */
 
 export const updateTranslations = (): void => {
-	document.documentElement.lang = getLang();
+	document.documentElement.lang = i18n.resolvedLanguage ?? getLang();
 	updateSimPageMetadata();
 };
 
