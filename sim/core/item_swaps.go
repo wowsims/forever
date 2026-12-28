@@ -125,9 +125,7 @@ func (character *Character) RegisterItemSwapCallback(slots []proto.ItemSlot, cal
 		return
 	}
 
-	if (character.Env != nil) && character.Env.IsFinalized() {
-		panic("Tried to add a new item swap callback for slots in a finalized environment!")
-	}
+	character.refuseOnceFinalized("Tried to add a new item swap callback for slots in a finalized environment!")
 
 	for _, slot := range slots {
 		character.ItemSwap.onItemSwapCallbacks[slot] = append(character.ItemSwap.onItemSwapCallbacks[slot], callback)
@@ -140,9 +138,7 @@ func (character *Character) RegisterWeaponChangeCallback(callback func(*Simulati
 		return
 	}
 
-	if (character.Env != nil) && character.Env.IsFinalized() {
-		panic("Tried to add a new weapon change callback in a finalized environment!")
-	}
+	character.refuseOnceFinalized("Tried to add a new weapon change callback in a finalized environment!")
 
 	character.ItemSwap.onWeaponChange = append(character.ItemSwap.onWeaponChange, callback)
 }

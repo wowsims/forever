@@ -15,37 +15,21 @@ func applyRaceEffects(agent Agent) {
 		character.AddStats(stats.Stats{stats.PhysicalHitPercent: 1, stats.SpellHitPercent: 1}) // Artisan's Precision
 		applyDamageVersus(character, 1259721, proto.MobType_MobTypeBeast)                      // Big Game Hunter
 
-		actionID := ActionID{SpellID: 20594}
-
 		stoneFormAura := character.RegisterAura(Aura{
 			Label:    "Stoneform",
-			ActionID: actionID,
+			ActionID: ActionID{SpellID: 20594},
 			Duration: time.Second * 8,
 		}).AttachMultiplicativePseudoStatBuff(&character.PseudoStats.SchoolDamageTakenMultiplier[stats.SchoolIndexPhysical], 0.9)
 
-		spell := character.RegisterSpell(SpellConfig{
-			ActionID: actionID,
-			Flags:    SpellFlagNoOnCastComplete,
-			Cast: CastConfig{
-				DefaultCast: Cast{
-					GCD: GCDDefault,
-				},
-				CD: Cooldown{
-					Timer:    character.NewTimer(),
-					Duration: time.Minute * 3,
-				},
+		registerRacialCooldown(character, stoneFormAura, CastConfig{
+			DefaultCast: Cast{
+				GCD: GCDDefault,
 			},
-			ApplyEffects: func(sim *Simulation, _ *Unit, _ *Spell) {
-				stoneFormAura.Activate(sim)
+			CD: Cooldown{
+				Timer:    character.NewTimer(),
+				Duration: time.Minute * 3,
 			},
-
-			RelatedSelfBuff: stoneFormAura,
-		})
-
-		character.AddMajorCooldown(MajorCooldown{
-			Spell: spell,
-			Type:  CooldownTypeSurvival,
-		})
+		}, MajorCooldown{Type: CooldownTypeSurvival})
 	case proto.Race_RaceGnome:
 		applyExpansiveMind(character)
 		applyEureka(character)
@@ -75,12 +59,10 @@ func applyRaceEffects(agent Agent) {
 	case proto.Race_RaceOrc:
 		applyCommand(character)
 
-		bloodFuryID := ActionID{SpellID: 20572}
-
 		// Blood Fury's spell power part raises each school's spell damage too (EV-0238).
 		bloodFuryAura := character.NewTemporaryStatMultiplierAura(Aura{
 			Label:    "Blood Fury",
-			ActionID: bloodFuryID,
+			ActionID: ActionID{SpellID: 20572},
 			Duration: time.Second * 15,
 		}, []StatMultiplier{
 			{Stat: stats.AttackPower, Multiplier: 1.1},
@@ -101,30 +83,14 @@ func applyRaceEffects(agent Agent) {
 		}
 		bloodFuryAura.Icd = &bloodFuryCD
 
-		bloodFury := character.RegisterSpell(SpellConfig{
-			ActionID: bloodFuryID,
-			Flags:    SpellFlagNoOnCastComplete,
-			Cast: CastConfig{
-				CD: bloodFuryCD,
-			},
-			ApplyEffects: func(sim *Simulation, _ *Unit, _ *Spell) {
-				bloodFuryAura.Activate(sim)
-			},
-
-			RelatedSelfBuff: bloodFuryAura.Aura,
-		})
-
-		character.AddMajorCooldown(MajorCooldown{
-			Spell:    bloodFury,
+		registerRacialCooldown(character, bloodFuryAura.Aura, CastConfig{CD: bloodFuryCD}, MajorCooldown{
 			Type:     CooldownTypeDPS,
 			BuffAura: bloodFuryAura,
 		})
 
-		shatterCurseID := ActionID{SpellID: 1299026}
-
 		shatterCurseAura := character.RegisterAura(Aura{
 			Label:    "Shatter Curse",
-			ActionID: shatterCurseID,
+			ActionID: ActionID{SpellID: 1299026},
 			Duration: time.Second * 8,
 		})
 		for _, school := range []stats.SchoolIndex{
@@ -138,29 +104,15 @@ func applyRaceEffects(agent Agent) {
 			shatterCurseAura.AttachMultiplicativePseudoStatBuff(&character.PseudoStats.SchoolDamageTakenMultiplier[school], 0.95)
 		}
 
-		shatterCurse := character.RegisterSpell(SpellConfig{
-			ActionID: shatterCurseID,
-			Flags:    SpellFlagNoOnCastComplete,
-			Cast: CastConfig{
-				DefaultCast: Cast{
-					GCD: GCDDefault,
-				},
-				CD: Cooldown{
-					Timer:    character.NewTimer(),
-					Duration: time.Minute * 3,
-				},
+		registerRacialCooldown(character, shatterCurseAura, CastConfig{
+			DefaultCast: Cast{
+				GCD: GCDDefault,
 			},
-			ApplyEffects: func(sim *Simulation, _ *Unit, _ *Spell) {
-				shatterCurseAura.Activate(sim)
+			CD: Cooldown{
+				Timer:    character.NewTimer(),
+				Duration: time.Minute * 3,
 			},
-
-			RelatedSelfBuff: shatterCurseAura,
-		})
-
-		character.AddMajorCooldown(MajorCooldown{
-			Spell: shatterCurse,
-			Type:  CooldownTypeSurvival,
-		})
+		}, MajorCooldown{Type: CooldownTypeSurvival})
 	case proto.Race_RaceTauren:
 		// Endurance 20550 scales all health, flat health added later included (EV-0037).
 		character.MultiplyStat(stats.Health, 1.05)
@@ -173,36 +125,20 @@ func applyRaceEffects(agent Agent) {
 		character.PseudoStats.HealthRegenInCombatShare += 0.2
 		character.PseudoStats.HealthRegenMultiplier *= 1.2
 
-		actionID := ActionID{SpellID: 20554}
-
 		berserkingAura := character.RegisterAura(Aura{
 			Label:    "Berserking",
-			ActionID: actionID,
+			ActionID: ActionID{SpellID: 20554},
 			Duration: time.Second * 15,
 		}).
 			AttachMultiplyAttackSpeed(1.1).
 			AttachMultiplyCastSpeed(1.1)
 
-		berserking := character.RegisterSpell(SpellConfig{
-			ActionID: actionID,
-			Flags:    SpellFlagNoOnCastComplete,
-			Cast: CastConfig{
-				CD: Cooldown{
-					Timer:    character.NewTimer(),
-					Duration: time.Minute * 3,
-				},
+		registerRacialCooldown(character, berserkingAura, CastConfig{
+			CD: Cooldown{
+				Timer:    character.NewTimer(),
+				Duration: time.Minute * 3,
 			},
-			ApplyEffects: func(sim *Simulation, _ *Unit, _ *Spell) {
-				berserkingAura.Activate(sim)
-			},
-
-			RelatedSelfBuff: berserkingAura,
-		})
-
-		character.AddMajorCooldown(MajorCooldown{
-			Spell: berserking,
-			Type:  CooldownTypeDPS,
-		})
+		}, MajorCooldown{Type: CooldownTypeDPS})
 	case proto.Race_RaceUndead:
 		applyTouchOfTheGrave(character)
 	case proto.Race_RaceHighOrderSkyborne:
@@ -233,6 +169,18 @@ func applyRaceEffects(agent Agent) {
 		// TODO: the 15 s is from the 26 October development notes; the game build states 30 s for 1259688.
 		registerSkyborneCasts(character, 1259686, time.Millisecond*500, Aura{Label: "Elemental Blessing", ActionID: ActionID{SpellID: 1259688}}, 1.15, 1.3, character.MultiplyMovementSpeed, nil)
 	}
+}
+
+// The spell that puts the racial's aura on its caster, and its major cooldown.
+func registerRacialCooldown(character *Character, aura *Aura, cast CastConfig, cooldown MajorCooldown) {
+	cooldown.Spell = character.RegisterSpell(SpellConfig{
+		ActionID:        aura.ActionID,
+		Flags:           SpellFlagNoOnCastComplete,
+		Cast:            cast,
+		ApplyEffects:    aura.ActivateOnCast,
+		RelatedSelfBuff: aura,
+	})
+	character.AddMajorCooldown(cooldown)
 }
 
 // The tag every Innervate aura carries, the buffs package's InnervatesCategory.
@@ -377,11 +325,10 @@ func applyEureka(character *Character) {
 		panic(`no Eureka! rows are registered: import _ "github.com/wowsims/forever/sim/core/buffs"`)
 	}
 	mods := eurekaMods(spellID)
-	actionID := ActionID{SpellID: spellID}
 
 	aura := character.RegisterAura(Aura{
 		Label:    "Eureka!",
-		ActionID: actionID,
+		ActionID: ActionID{SpellID: spellID},
 		Duration: mods.Duration,
 	}).AttachSpellMod(SpellModConfig{
 		Kind:         SpellMod_PowerCost_Pct,
@@ -406,26 +353,12 @@ func applyEureka(character *Character) {
 		})
 	}
 
-	spell := character.RegisterSpell(SpellConfig{
-		ActionID: actionID,
-		Flags:    SpellFlagNoOnCastComplete,
-		Cast: CastConfig{
-			CD: Cooldown{
-				Timer:    character.NewTimer(),
-				Duration: mods.Cooldown,
-			},
+	registerRacialCooldown(character, aura, CastConfig{
+		CD: Cooldown{
+			Timer:    character.NewTimer(),
+			Duration: mods.Cooldown,
 		},
-		ApplyEffects: func(sim *Simulation, _ *Unit, _ *Spell) {
-			aura.Activate(sim)
-		},
-
-		RelatedSelfBuff: aura,
-	})
-
-	character.AddMajorCooldown(MajorCooldown{
-		Spell: spell,
-		Type:  CooldownTypeDPS,
-	})
+	}, MajorCooldown{Type: CooldownTypeDPS})
 }
 
 type TouchOfTheGrave struct {

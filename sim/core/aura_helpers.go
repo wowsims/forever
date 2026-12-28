@@ -843,148 +843,79 @@ func (parentAura *Aura) AttachStatBuff(stat stats.Stat, value float64) *Aura {
 	return parentAura
 }
 
+// Applies a change to the unit while the aura is up, at once on an aura that already is.
+func (parentAura *Aura) attachChange(apply, undo func(unit *Unit)) *Aura {
+	parentAura.ApplyOnGain(func(aura *Aura, _ *Simulation) { apply(aura.Unit) })
+	parentAura.ApplyOnExpire(func(aura *Aura, _ *Simulation) { undo(aura.Unit) })
+	if parentAura.IsActive() {
+		apply(parentAura.Unit)
+	}
+	return parentAura
+}
+
 // Attaches a multiplicative PseudoStat buff to a parent Aura
 // Returns parent aura for chaining
 func (parentAura *Aura) AttachMultiplicativePseudoStatBuff(fieldPointer *float64, multiplier float64) *Aura {
-	parentAura.ApplyOnGain(func(_ *Aura, _ *Simulation) {
-		*fieldPointer *= multiplier
-	})
-
-	parentAura.ApplyOnExpire(func(_ *Aura, _ *Simulation) {
-		*fieldPointer /= multiplier
-	})
-
-	if parentAura.IsActive() {
-		*fieldPointer *= multiplier
-	}
-
-	return parentAura
+	return parentAura.attachChange(func(*Unit) { *fieldPointer *= multiplier }, func(*Unit) { *fieldPointer /= multiplier })
 }
 
 // Attaches an additive PseudoStat buff to a parent Aura
 // Returns parent aura for chaining
 func (parentAura *Aura) AttachAdditivePseudoStatBuff(fieldPointer *float64, bonus float64) *Aura {
-	parentAura.ApplyOnGain(func(_ *Aura, _ *Simulation) {
-		*fieldPointer += bonus
-	})
-
-	parentAura.ApplyOnExpire(func(_ *Aura, _ *Simulation) {
-		*fieldPointer -= bonus
-	})
-
-	if parentAura.IsActive() {
-		*fieldPointer += bonus
-	}
-
-	return parentAura
+	return parentAura.attachChange(func(*Unit) { *fieldPointer += bonus }, func(*Unit) { *fieldPointer -= bonus })
 }
 
 // Attaches a ReducedCritTakenPercent buff that updates the base and recalculates totals.
 // Returns parent aura for chaining.
 func (parentAura *Aura) AttachReducedCritTakenPercentBuff(bonus float64) *Aura {
-	parentAura.ApplyOnGain(func(_ *Aura, _ *Simulation) {
-		parentAura.Unit.AddReducedCritTakenPercent(bonus)
+	return parentAura.attachChange(func(unit *Unit) {
+		unit.AddReducedCritTakenPercent(bonus)
+	}, func(unit *Unit) {
+		unit.AddReducedCritTakenPercent(-bonus)
 	})
+}
 
-	parentAura.ApplyOnExpire(func(_ *Aura, _ *Simulation) {
-		parentAura.Unit.AddReducedCritTakenPercent(-bonus)
+// Applies a speed multiplier while the aura is up.
+func (parentAura *Aura) attachSpeed(multiply func(*Unit, *Simulation, float64), multiplier float64) *Aura {
+	return parentAura.ApplyOnGain(func(aura *Aura, sim *Simulation) {
+		multiply(aura.Unit, sim, multiplier)
+	}).ApplyOnExpire(func(aura *Aura, sim *Simulation) {
+		multiply(aura.Unit, sim, 1/multiplier)
 	})
-
-	if parentAura.IsActive() {
-		parentAura.Unit.AddReducedCritTakenPercent(bonus)
-	}
-
-	return parentAura
 }
 
 func (parentAura *Aura) AttachMultiplyCastSpeed(multiplier float64) *Aura {
-	parentAura.ApplyOnGain(func(_ *Aura, sim *Simulation) {
-		parentAura.Unit.MultiplyCastSpeed(sim, multiplier)
-	})
-
-	parentAura.ApplyOnExpire(func(_ *Aura, sim *Simulation) {
-		parentAura.Unit.MultiplyCastSpeed(sim, 1/multiplier)
-	})
-
-	return parentAura
+	return parentAura.attachSpeed((*Unit).MultiplyCastSpeed, multiplier)
 }
 
 func (parentAura *Aura) AttachMultiplyMeleeSpeed(multiplier float64) *Aura {
-	parentAura.ApplyOnGain(func(_ *Aura, sim *Simulation) {
-		parentAura.Unit.MultiplyMeleeSpeed(sim, multiplier)
-	})
-
-	parentAura.ApplyOnExpire(func(_ *Aura, sim *Simulation) {
-		parentAura.Unit.MultiplyMeleeSpeed(sim, 1/multiplier)
-	})
-
-	return parentAura
+	return parentAura.attachSpeed((*Unit).MultiplyMeleeSpeed, multiplier)
 }
 
 func (parentAura *Aura) AttachMultiplyWeaponSpeed(multiplier float64) *Aura {
-	parentAura.ApplyOnGain(func(_ *Aura, sim *Simulation) {
-		parentAura.Unit.MultiplyWeaponSpeed(sim, multiplier)
-	})
-
-	parentAura.ApplyOnExpire(func(_ *Aura, sim *Simulation) {
-		parentAura.Unit.MultiplyWeaponSpeed(sim, 1/multiplier)
-	})
-
-	return parentAura
+	return parentAura.attachSpeed((*Unit).MultiplyWeaponSpeed, multiplier)
 }
 
 func (parentAura *Aura) AttachMultiplyAttackSpeed(multiplier float64) *Aura {
-	parentAura.ApplyOnGain(func(_ *Aura, sim *Simulation) {
-		parentAura.Unit.MultiplyAttackSpeed(sim, multiplier)
-	})
-
-	parentAura.ApplyOnExpire(func(_ *Aura, sim *Simulation) {
-		parentAura.Unit.MultiplyAttackSpeed(sim, 1/multiplier)
-	})
-
-	return parentAura
+	return parentAura.attachSpeed((*Unit).MultiplyAttackSpeed, multiplier)
 }
 
 func (parentAura *Aura) AttachMultiplyRangedSpeed(multiplier float64) *Aura {
-	parentAura.ApplyOnGain(func(_ *Aura, sim *Simulation) {
-		parentAura.Unit.MultiplyRangedSpeed(sim, multiplier)
-	})
-
-	parentAura.ApplyOnExpire(func(_ *Aura, sim *Simulation) {
-		parentAura.Unit.MultiplyRangedSpeed(sim, 1/multiplier)
-	})
-
-	return parentAura
+	return parentAura.attachSpeed((*Unit).MultiplyRangedSpeed, multiplier)
 }
 
 func (parentAura *Aura) AttachMultiplyRangedHaste(multiplier float64) *Aura {
-	parentAura.ApplyOnGain(func(_ *Aura, sim *Simulation) {
-		parentAura.Unit.MultiplyRangedHaste(sim, multiplier)
-	})
-
-	parentAura.ApplyOnExpire(func(_ *Aura, sim *Simulation) {
-		parentAura.Unit.MultiplyRangedHaste(sim, 1/multiplier)
-	})
-
-	return parentAura
+	return parentAura.attachSpeed((*Unit).MultiplyRangedHaste, multiplier)
 }
 
 // Attaches a Damage Done By Caster buff to a parent Aura
 // Returns parent aura for chaining
 func (parentAura *Aura) AttachDDBC(index int, maxIndex int, attackTables *[]*AttackTable, handler DynamicDamageDoneByCaster) *Aura {
-	parentAura.ApplyOnGain(func(_ *Aura, _ *Simulation) {
-		EnableDamageDoneByCaster(index, maxIndex, (*attackTables)[parentAura.Unit.UnitIndex], handler)
+	return parentAura.attachChange(func(unit *Unit) {
+		EnableDamageDoneByCaster(index, maxIndex, (*attackTables)[unit.UnitIndex], handler)
+	}, func(unit *Unit) {
+		DisableDamageDoneByCaster(index, (*attackTables)[unit.UnitIndex])
 	})
-
-	parentAura.ApplyOnExpire(func(aura *Aura, _ *Simulation) {
-		DisableDamageDoneByCaster(index, (*attackTables)[parentAura.Unit.UnitIndex])
-	})
-
-	if parentAura.IsActive() {
-		EnableDamageDoneByCaster(index, maxIndex, (*attackTables)[parentAura.Unit.UnitIndex], handler)
-	}
-
-	return parentAura
 }
 
 func (parentAura *Aura) AttachPeriodicAction(config PeriodicActionOptions) *Aura {
@@ -1129,13 +1060,7 @@ func (auras DamageAbsorptionAuraArray) FindLabel() string {
 }
 
 func (caster *Unit) NewAllyDamageAbsorptionAuraArray(makeAura func(*Unit) *DamageAbsorptionAura) DamageAbsorptionAuraArray {
-	auras := make([]*DamageAbsorptionAura, len(caster.Env.AllUnits))
-	for _, target := range caster.Env.AllUnits {
-		if target.Type != EnemyUnit {
-			auras[target.UnitIndex] = makeAura(target)
-		}
-	}
-	return auras
+	return newUnitArray(caster, false, makeAura)
 }
 
 // TODO: Manual review needed -- the run speed and the callers' overshoot are the sim's movement model.

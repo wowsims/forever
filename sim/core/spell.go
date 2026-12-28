@@ -644,16 +644,11 @@ func (spell *Spell) SetMetricsSplit(splitIdx int32) {
 	spell.ActionID.Tag = splitIdx
 
 	// Also set the tag on any dots to have them line up in the timeline
-	if spell.dots != nil {
-		for _, dot := range spell.dots {
-			if dot != nil && dot.ActionID.SameActionIgnoreTag(spell.ActionID) {
-				dot.ActionID.Tag = splitIdx
-			}
+	spell.eachDot(func(dot *Dot) {
+		if dot.ActionID.SameActionIgnoreTag(spell.ActionID) {
+			dot.ActionID.Tag = splitIdx
 		}
-	}
-	if spell.aoeDot != nil && spell.aoeDot.ActionID.SameActionIgnoreTag(spell.ActionID) {
-		spell.aoeDot.ActionID.Tag = splitIdx
-	}
+	})
 }
 
 // Points the spell's metrics at one split and leaves the action id the log records untagged.
@@ -856,43 +851,33 @@ func (spell *Spell) meetsCost(sim *Simulation, logCastFailure bool) bool {
 	return false
 }
 
+// Returns false, logging the reason where asked to.
+func (spell *Spell) refuseCast(sim *Simulation, logFailure bool, reason string) bool {
+	return logFailure && spell.castFailureHelper(sim, reason)
+}
+
 // Returns whether the spell being cast can be completed, its cost aside: the unit and target may no longer
 // qualify by the end of the cast.
 func (spell *Spell) CanCompleteCast(sim *Simulation, target *Unit, logCastFailure bool) bool {
 	if !spell.Unit.IsEnabled() {
-		if logCastFailure {
-			return spell.castFailureHelper(sim, "unit is disabled")
-		}
-		return false
+		return spell.refuseCast(sim, logCastFailure, "unit is disabled")
 	}
 
 	if spell.Unit.PseudoStats.Incapacitated && !spell.Flags.Matches(SpellFlagCastWhileIncapacitated) {
-		if logCastFailure {
-			return spell.castFailureHelper(sim, "unit is incapacitated")
-		}
-		return false
+		return spell.refuseCast(sim, logCastFailure, "unit is incapacitated")
 	}
 
 	if target == nil {
-		if logCastFailure {
-			return spell.castFailureHelper(sim, "target is not set")
-		}
-		return false
+		return spell.refuseCast(sim, logCastFailure, "target is not set")
 	}
 
 	if !target.IsEnabled() {
-		if logCastFailure {
-			return spell.castFailureHelper(sim, "target is disabled")
-		}
-		return false
+		return spell.refuseCast(sim, logCastFailure, "target is disabled")
 	}
 
 	if spell.hasCastRequirement {
 		if reason, _ := spell.castRequirementFailure(sim, target); reason != "" {
-			if logCastFailure {
-				return spell.castFailureHelper(sim, reason)
-			}
-			return false
+			return spell.refuseCast(sim, logCastFailure, reason)
 		}
 	}
 
@@ -900,10 +885,7 @@ func (spell *Spell) CanCompleteCast(sim *Simulation, target *Unit, logCastFailur
 		//if sim.Log != nil {
 		//	sim.Log("Cant cast because of extra condition")
 		//}
-		if logCastFailure {
-			return spell.castFailureHelper(sim, "extra spell condition")
-		}
-		return false
+		return spell.refuseCast(sim, logCastFailure, "extra spell condition")
 	}
 
 	return true
