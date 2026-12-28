@@ -585,17 +585,11 @@ func (env *Environment) TriggerDelayedPetInheritance(sim *Simulation, dynamicPet
 		numHeartbeats := (sim.CurrentTime - env.heartbeatOffset) / PetUpdateInterval
 		nextHeartbeat := PetUpdateInterval*(numHeartbeats+1) + env.heartbeatOffset
 
-		pa := sim.GetConsumedPendingActionFromPool()
-		pa.NextActionAt = nextHeartbeat
-		pa.Priority = ActionPriorityDOT
-
 		summons := pet.summons
-		pa.OnAction = func(sim *Simulation) {
+		sim.RunAt(nextHeartbeat, ActionPriorityDOT, func(sim *Simulation) {
 			if pet.enabled && pet.summons == summons {
 				inheritanceFunc(sim, pet)
 			}
-		}
-
-		sim.AddPendingAction(pa)
+		})
 	}
 }

@@ -1039,21 +1039,16 @@ func (spell *Spell) WaitTravelTime(sim *Simulation, callback func(*Simulation)) 
 
 // When NextActionAt needs custom timing, register the callback here. Otherwise use WaitTravelTime.
 func (spell *Spell) RegisterTravelTimeCallback(sim *Simulation, travelTime time.Duration, callback func(*Simulation)) {
-	pa := sim.GetConsumedPendingActionFromPool()
-	pa.NextActionAt = sim.CurrentTime + travelTime
-
 	if spell.Unit.SpellsInFlight == nil {
 		spell.Unit.SpellsInFlight = make(map[*Spell]int32)
 	}
 
 	spell.Unit.SpellsInFlight[spell] += 1
 
-	pa.OnAction = func(sim *Simulation) {
+	sim.RunAt(sim.CurrentTime+travelTime, ActionPriorityGCD, func(sim *Simulation) {
 		spell.Unit.SpellsInFlight[spell] -= 1
 		callback(sim)
-	}
-
-	sim.AddPendingAction(pa)
+	})
 }
 
 // Returns the combined attacker modifiers.
