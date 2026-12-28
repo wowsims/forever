@@ -21,6 +21,7 @@ import {
 import { APLListItem, APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import {
 	ConsumableType,
+	ConsumesSpec,
 	Cooldowns,
 	EnchantType,
 	Encounter as EncounterProto,
@@ -46,7 +47,7 @@ import type { BulkSimOverrides } from './bulk/types';
 import { EquippedItem } from './proto/equipped_item';
 import { Gear } from './proto/gear';
 import { Stats } from './proto/stats';
-import { Sim, SimError } from './sim';
+import { type ReforgeOptimizeConfig, Sim, SimError } from './sim';
 import { RequestTypes } from './sim_signal_manager';
 import type { Env } from './state/env';
 import { hashString } from './utils/misc';
@@ -553,6 +554,24 @@ describe('Sim.makeRaidSimRequest seed', () => {
 });
 
 describe('Sim.reforgeOptimize', () => {
+	// The request one optimize sends for a raid of this player.
+	const sentRequest = async (player: Partial<PlayerProto>, config: Partial<ReforgeOptimizeConfig> = {}) => {
+		mocks.reforgeOptimizeAsync.mockReset().mockResolvedValue(ReforgeOptimizeResult.create());
+		const sim = makeSim();
+		vi.spyOn(sim, 'getModifiedRaidProto').mockReturnValue(RaidProto.create({ parties: [{ players: [player] }] }));
+		await sim.reforgeOptimize({
+			gear: new Gear({}),
+			preCapEPWeights: new Stats(),
+			undershootCaps: new Stats(),
+			settings: ReforgeSettings.create(),
+			softCaps: [],
+			enchantOptions: [],
+			epChannels: [],
+			...config,
+		});
+		return mocks.reforgeOptimizeAsync.mock.calls[0][0];
+	};
+
 	it('ships every row of each enchant the optimizer may pick, beside the equipped ones', async () => {
 		const crusader = UIEnchant.create({ effectId: 1900, itemId: 1, name: 'Enchant Weapon - Crusader', type: ItemType.ItemTypeWeapon });
 		const lesserImpact = UIEnchant.create({
@@ -567,69 +586,31 @@ describe('Sim.reforgeOptimize', () => {
 			getItemEffectRandPropPoints: () => undefined,
 			getEnchantsByEffectId: (effectId: number) => [crusader, lesserImpact, superiorStriking].filter(enchant => enchant.effectId === effectId),
 		});
-		mocks.reforgeOptimizeAsync.mockReset().mockResolvedValue(ReforgeOptimizeResult.create());
-		const sim = makeSim();
-		vi.spyOn(sim, 'getModifiedRaidProto').mockReturnValue(RaidProto.create({ parties: [{ players: [{}] }] }));
+		const request = await sentRequest(
+			{},
+			{
+				gear: new Gear({ [ItemSlot.ItemSlotMainHand]: makeEquippedItem({ enchant: crusader }) }),
+				enchantOptions: [BulkEnchantSlotOptions.create({ slot: ItemSlot.ItemSlotMainHand, effectIds: [1897] })],
+			},
+		);
 
-		await sim.reforgeOptimize({
-			gear: new Gear({ [ItemSlot.ItemSlotMainHand]: makeEquippedItem({ enchant: crusader }) }),
-			preCapEPWeights: new Stats(),
-			undershootCaps: new Stats(),
-			settings: ReforgeSettings.create(),
-			softCaps: [],
-			enchantOptions: [BulkEnchantSlotOptions.create({ slot: ItemSlot.ItemSlotMainHand, effectIds: [1897] })],
-			epChannels: [],
-		});
-
-		const [request] = mocks.reforgeOptimizeAsync.mock.calls[0];
 		const shipped = request.raid.parties[0].players[0].database.enchants.map((enchant: { name: string }) => enchant.name).sort();
 		expect(shipped).toEqual([crusader.name, lesserImpact.name, superiorStriking.name].sort());
 	});
 
 	it('ships the consumables the player uses beside the gear', async () => {
 		const flask = Consumable.create({ id: 13512, name: 'Flask of Supreme Power' });
-		Object.assign(mocks.db, {
-			getItemEffectRandPropPoints: () => undefined,
-			getEnchantsByEffectId: () => [],
-			getConsumable: (id: number) => (id === flask.id ? flask : undefined),
-		});
-		mocks.reforgeOptimizeAsync.mockReset().mockResolvedValue(ReforgeOptimizeResult.create());
-		const sim = makeSim();
-		vi.spyOn(sim, 'getModifiedRaidProto').mockReturnValue(RaidProto.create({ parties: [{ players: [{ consumables: { flaskId: flask.id } }] }] }));
+		mocks.db.getConsumable = () => flask;
 
-		await sim.reforgeOptimize({
-			gear: new Gear({}),
-			preCapEPWeights: new Stats(),
-			undershootCaps: new Stats(),
-			settings: ReforgeSettings.create(),
-			softCaps: [],
-			enchantOptions: [],
-			epChannels: [],
-		});
+		const request = await sentRequest({ consumables: ConsumesSpec.create({ flaskId: flask.id }) });
 
-		const [request] = mocks.reforgeOptimizeAsync.mock.calls[0];
 		expect(request.raid.parties[0].players[0].database.consumables).toEqual([flask]);
 	});
 
 	it('sends the channel percents the spec shows, which decide the percents EP falls back on', async () => {
-		Object.assign(mocks.db, { getItemEffectRandPropPoints: () => undefined, getEnchantsByEffectId: () => [] });
-		mocks.reforgeOptimizeAsync.mockReset().mockResolvedValue(ReforgeOptimizeResult.create());
-		const sim = makeSim();
-		vi.spyOn(sim, 'getModifiedRaidProto').mockReturnValue(RaidProto.create({ parties: [{ players: [{}] }] }));
 		const epChannels = [PseudoStat.PseudoStatSpellCritPercent, PseudoStat.PseudoStatSpellHastePercent, PseudoStat.PseudoStatSpellHitPercent];
 
-		await sim.reforgeOptimize({
-			gear: new Gear({}),
-			preCapEPWeights: new Stats(),
-			undershootCaps: new Stats(),
-			settings: ReforgeSettings.create(),
-			softCaps: [],
-			enchantOptions: [],
-			epChannels,
-		});
-
-		const [request] = mocks.reforgeOptimizeAsync.mock.calls[0];
-		expect(request.epChannels).toEqual(epChannels);
+		expect((await sentRequest({}, { epChannels })).epChannels).toEqual(epChannels);
 	});
 });
 
