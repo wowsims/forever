@@ -7,6 +7,7 @@ import { requestAplReveal } from '@features/apl/model/reveal';
 import { APLAction, APLGroup, APLListItem, APLPrepullAction, APLRotation, APLValue } from '@generated/proto/apl';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import type { AplEntryPath } from '@sim/proto/combat_log';
+import { constant } from '@testing/apl/builders';
 import { dragEvent, FakeIntersectionObserver, place } from '@testing/apl/dom';
 import { makePlayer } from '@testing/apl/player';
 import { source } from '@testing/apl/source';
@@ -256,10 +257,9 @@ describe('AplList drag and drop', () => {
 	});
 
 	it('drops a value into another row’s empty operand list', () => {
-		const constant = (uuid: string) => APLValue.create({ uuid: { value: uuid }, value: { oneofKind: 'const', const: { val: uuid } } });
 		const and = (uuid: string, vals: Array<APLValue>) => APLValue.create({ uuid: { value: uuid }, value: { oneofKind: 'and', and: { vals } } });
 		const withCondition = (condition: APLValue) => APLListItem.create({ action: { condition, action: reset('x').action } });
-		setup({ priorityList: [withCondition(and('first', [constant('v1')])), withCondition(and('second', []))] });
+		setup({ priorityList: [withCondition(and('first', [constant('v1', 'v1')])), withCondition(and('second', []))] });
 		mount();
 		const [, empty] = Array.from(document.querySelectorAll<HTMLElement>('[data-testid="apl-value-list"]'));
 		const operand = document.querySelector<HTMLElement>('[data-testid="apl-value-list-item"]')!;
