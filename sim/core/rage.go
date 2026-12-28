@@ -130,12 +130,8 @@ func (unit *Unit) EnableRageBar(options RageBarOptions) {
 	}
 
 	unit.SetCurrentPowerBar(RageBar)
-	unit.RegisterAura(Aura{
-		Label:    "RageBar",
-		Duration: NeverExpires,
-		OnReset: func(aura *Aura, sim *Simulation) {
-			aura.Activate(sim)
-		},
+	MakePermanent(unit.RegisterAura(Aura{
+		Label: "RageBar",
 		OnSpellHitDealt: func(aura *Aura, sim *Simulation, spell *Spell, result *SpellResult) {
 			if unit.GetCurrentPowerBar() != RageBar {
 				return
@@ -186,7 +182,7 @@ func (unit *Unit) EnableRageBar(options RageBarOptions) {
 		OnPeriodicDamageTaken: func(aura *Aura, sim *Simulation, spell *Spell, result *SpellResult) {
 			rageFromDamageTaken(sim, spell, result, true)
 		},
-	})
+	}))
 
 	// Not a real spell, just holds metrics from rage gain threat.
 	rageGainSpell := unit.RegisterSpell(SpellConfig{

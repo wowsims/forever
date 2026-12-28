@@ -1332,12 +1332,8 @@ func (unit *Unit) applyParryHaste() {
 		return
 	}
 
-	unit.RegisterAura(Aura{
-		Label:    "Parry Haste",
-		Duration: NeverExpires,
-		OnReset: func(aura *Aura, sim *Simulation) {
-			aura.Activate(sim)
-		},
+	MakePermanent(unit.RegisterAura(Aura{
+		Label: "Parry Haste",
 		OnSpellHitTaken: func(aura *Aura, sim *Simulation, spell *Spell, result *SpellResult) {
 			if !result.Outcome.Matches(OutcomeParry) {
 				return
@@ -1361,5 +1357,5 @@ func (unit *Unit) applyParryHaste() {
 			aura.Unit.AutoAttacks.mh.swingAt = newReadyAt
 			sim.rescheduleWeaponAttack(newReadyAt)
 		},
-	})
+	}))
 }
