@@ -59,9 +59,7 @@ export default defineSpec<Spec.SpecWarlock>({
 
 		// Default EP weights for sorting gear in the gear picker.
 		epWeights: new Stats(),
-		statCaps: (() => {
-			return new Stats().withPseudoStat(PseudoStat.PseudoStatSpellHitPercent, 17);
-		})(),
+		statCaps: Stats.fromMap({}, { [PseudoStat.PseudoStatSpellHitPercent]: 17 }),
 
 		// Default consumes settings.
 		consumables: Presets.DefaultConsumables,

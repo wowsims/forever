@@ -60,19 +60,14 @@ export default defineSpec<Spec.SpecDpsWarrior>({
 		gear: Presets.BiSFuryGear.gear,
 		// Default EP weights for sorting gear in the gear picker.
 		epWeights: Presets.BiSFuryEpWeights.epWeights,
-		statCaps: (() => {
-			const expCap = new Stats().withPseudoStat(PseudoStat.PseudoStatExpertisePercent, 6.5);
-			return expCap;
-		})(),
-		softCapBreakpoints: (() => {
-			const meleeHitSoftCapConfig = StatCap.fromPseudoStat(PseudoStat.PseudoStatMeleeHitPercent, {
+		statCaps: Stats.fromMap({}, { [PseudoStat.PseudoStatExpertisePercent]: 6.5 }),
+		softCapBreakpoints: [
+			StatCap.fromPseudoStat(PseudoStat.PseudoStatMeleeHitPercent, {
 				breakpoints: [8, 27],
 				capType: StatCapType.TypeSoftCap,
 				postCapEPs: [0.57 * Mechanics.HIT_RATING_PER_HIT_PERCENT, 0],
-			});
-
-			return [meleeHitSoftCapConfig];
-		})(),
+			}),
+		],
 		rotationType: APLRotation_Type.TypeSimple,
 		simpleRotation: Presets.SIMPLE_ROTATION,
 		other: Presets.OtherDefaults,

@@ -81,12 +81,7 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 		...Presets.Defaults,
 		// Default EP weights for sorting gear in the gear picker.
 		epWeights: Presets.UnsealedWrathEpWeights.epWeights,
-		statCaps: (() => {
-			const hitCap = new Stats().withPseudoStat(PseudoStat.PseudoStatMeleeHitPercent, 8);
-			const expCap = new Stats().withPseudoStat(PseudoStat.PseudoStatExpertisePercent, 6.5);
-
-			return hitCap.add(expCap);
-		})(),
+		statCaps: Stats.fromMap({}, { [PseudoStat.PseudoStatMeleeHitPercent]: 8, [PseudoStat.PseudoStatExpertisePercent]: 6.5 }),
 		// The rotation a switch to APL starts from, since the defaults run the simple one.
 		aplRotation: Presets.DefaultAplPreset.rotation.rotation!,
 	},

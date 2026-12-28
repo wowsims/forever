@@ -63,9 +63,7 @@ export default defineSpec<Spec.SpecElementalShaman>({
 		...Presets.Defaults,
 		// Default EP weights for sorting gear in the gear picker.
 		epWeights: Presets.DefaultEpWeights.epWeights,
-		statCaps: (() => {
-			return new Stats().withPseudoStat(PseudoStat.PseudoStatSchoolHitPercentNature, 17);
-		})(),
+		statCaps: Stats.fromMap({}, { [PseudoStat.PseudoStatSchoolHitPercentNature]: 17 }),
 	},
 	// IconInputs to include in the 'Player' section on the settings tab.
 	playerIconInputs: [],

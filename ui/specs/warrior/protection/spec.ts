@@ -89,13 +89,10 @@ export default defineSpec<Spec.SpecProtectionWarrior>({
 		gear: Presets.BiSBalancedGear.gear,
 		// Default EP weights for sorting gear in the gear picker.
 		epWeights: Presets.BiSBalancedEpWeights.epWeights,
-		statCaps: (() => {
-			const hitCap = new Stats().withPseudoStat(PseudoStat.PseudoStatMeleeHitPercent, 8);
-			const expCap = new Stats().withPseudoStat(PseudoStat.PseudoStatExpertisePercent, 6.5);
-			const critImmunityCap = new Stats().withPseudoStat(PseudoStat.PseudoStatReducedCritTakenPercent, 5.6);
-
-			return hitCap.add(expCap).add(critImmunityCap);
-		})(),
+		statCaps: Stats.fromMap(
+			{},
+			{ [PseudoStat.PseudoStatMeleeHitPercent]: 8, [PseudoStat.PseudoStatExpertisePercent]: 6.5, [PseudoStat.PseudoStatReducedCritTakenPercent]: 5.6 },
+		),
 		other: Presets.OtherDefaults,
 		// Default consumes settings.
 		consumables: Presets.BiSConsumables,

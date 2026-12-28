@@ -85,9 +85,7 @@ export default defineSpec<Spec.SpecMage>({
 		gear: Presets.PreRaidArcaneGear.gear,
 		// Default EP weights for sorting gear in the gear picker.
 		epWeights: new Stats(),
-		statCaps: (() => {
-			return new Stats().withPseudoStat(PseudoStat.PseudoStatSpellHitPercent, 17);
-		})(),
+		statCaps: Stats.fromMap({}, { [PseudoStat.PseudoStatSpellHitPercent]: 17 }),
 		// Default consumes settings.
 		consumables: DefaultConsumables,
 		// Default talents.
