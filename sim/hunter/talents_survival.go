@@ -70,14 +70,10 @@ func (hunter *Hunter) registerTracking() {
 			}
 		}
 
-		config := spelldata.SpellConfig(&hunter.Unit, row, spelldata.Flags(core.SpellFlagAPL))
+		config := spelldata.SpellConfig(&hunter.Unit, row, spelldata.Flags(core.SpellFlagAPL), spelldata.SelfBuff(aura))
 		config.ExtraCastCondition = func(_ *core.Simulation, _ *core.Unit) bool {
 			return !aura.IsActive() && targets.Matches(hunter.CurrentTarget)
 		}
-		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-			aura.Activate(sim)
-		}
-		config.RelatedSelfBuff = aura
 		hunter.RegisterSpell(config)
 	}
 }
@@ -92,15 +88,12 @@ func (hunter *Hunter) registerResourcefulness() {
 	rank := spellData.Resourcefulness.Rank(hunter.Talents.Resourcefulness)
 	spelldata.ParseStatic(&hunter.Character, rank, spelldata.Effects(1))
 
-	buff := hunter.RegisterAura(spelldata.AuraConfig(resourcefulnessBuff))
-	spelldata.ParseEffects(&hunter.Character, buff, resourcefulnessBuff)
+	buff := spelldata.RegisterBuff(&hunter.Character, resourcefulnessBuff)
 
 	// The talent's proc flags (0x110) state melee and ranged abilities and no crit. The tooltip limits the
 	// trigger to those abilities' crits.
 	trigger := spelldata.ProcTrigger(&hunter.Character, rank,
-		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			buff.Activate(sim)
-		})
+		core.ActivateAura(buff))
 	trigger.Name = "Resourcefulness - Trigger"
 	trigger.Outcome = core.OutcomeCrit
 

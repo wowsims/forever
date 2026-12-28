@@ -100,9 +100,7 @@ func (mage *Mage) registerArcaneConcentration() {
 	spelldata.ParseEffects(&mage.Character, mage.ClearCasting, clearcastingRank)
 
 	trigger := spelldata.ProcTrigger(&mage.Character, spellData.ArcaneConcentration.Rank(mage.Talents.ArcaneConcentration),
-		func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			mage.ClearCasting.Activate(sim)
-		})
+		core.ActivateAura(mage.ClearCasting))
 	trigger.Name = "Arcane Concentration - Trigger"
 	trigger.ProcMask = core.ProcMaskSpellDamage
 	// An area spell, or one Flamestrike tick, rolls once however many targets it lands on. A Blizzard

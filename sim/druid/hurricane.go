@@ -16,20 +16,11 @@ func (druid *Druid) registerHurricaneSpell() {
 // The damage each second is its own spell, the triggered spell of the same rank, which the channel casts
 // on every tick.
 func (druid *Druid) registerHurricaneRank(rank, tickRank *spelldata.Spell) *DruidSpell {
-	tickDamage := tickRank.DamageEffect()
-	cannotCrit := tickRank.CannotCrit()
-
 	tickConfig := spelldata.SpellConfig(&druid.Unit, tickRank,
 		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered())
 	// Spell Piercing in EV-0142.
 	tickConfig.Flags |= core.SpellFlagNoPartialResist
-	tickConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		outcome := spell.OutcomeMagicHitAndCrit
-		if cannotCrit {
-			outcome = spell.OutcomeMagicHit
-		}
-		spell.CalcAndDealAoeDamageWithVariance(sim, outcome, tickDamage.RollPerTarget)
-	}
+	tickConfig.ApplyEffects = spelldata.DealAreaDamage(tickRank)
 	tickSpell := druid.RegisterSpell(tickConfig)
 
 	// The cast lands on every enemy in the area as the channel starts. Omen of Clarity rolls at the cast

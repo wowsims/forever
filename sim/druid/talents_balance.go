@@ -80,13 +80,10 @@ func (druid *Druid) applyNaturesGrace() {
 		return
 	}
 
-	aura := druid.RegisterAura(spelldata.AuraConfig(naturesGraceBuff))
-	spelldata.ParseEffects(&druid.Character, aura, naturesGraceBuff)
+	aura := spelldata.RegisterBuff(&druid.Character, naturesGraceBuff)
 
 	trigger := spelldata.ProcTrigger(&druid.Character, spellData.NaturesGrace.Highest(),
-		func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			aura.Activate(sim)
-		})
+		core.ActivateAura(aura))
 	// The tooltip's "cast" hint decodes to a cast trigger, but it asks for a crit, which is known
 	// only once the hit resolves. The direct hit and heal callbacks leave the periodic ones out. The
 	// buff comes a spell batch after the crit, so a cast that starts as the crit lands is not hasted. A

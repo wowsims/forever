@@ -5,6 +5,7 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
@@ -151,9 +152,13 @@ func (druid *Druid) RegisterBaselineSpells() {
 }
 
 func (druid *Druid) RegisterBalanceSpells() {
-	druid.registerStarfireSpell()
-	druid.registerMoonfireSpell()
-	druid.registerWrathSpell()
+	// Every rank, for downranking: the trainer's six and rank 7 from the Book of Starfire VII, last.
+	druid.Starfire = spelldata.RegisterRanks(spellData.Starfire, druid.registerStarfireRank)
+	// Every rank, for downranking, with rank 10 last. A lower rank's hit lands under a higher rank's dot,
+	// and its own dot stays off (the dot's rank group).
+	druid.Moonfire = spelldata.RegisterRanks(spellData.Moonfire, druid.registerMoonfireRank)
+	// Every rank, for downranking, with rank 8 last.
+	druid.Wrath = spelldata.RegisterRanks(spellData.Wrath, druid.registerWrathRank)
 	druid.registerHurricaneSpell()
 	druid.registerBarkskin()
 	druid.RegisterCasterSpells()

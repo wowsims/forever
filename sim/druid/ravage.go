@@ -19,7 +19,7 @@ func (druid *Druid) registerRavageSpell() {
 		if result.Landed() {
 			druid.awardComboPoints(sim, target, spell, rank)
 		}
-		druid.refundOnMiss(sim, spell, result)
+		spell.RefundOnMiss(sim, result)
 	}
 	druid.Ravage = druid.RegisterSpell(config)
 }

@@ -166,15 +166,11 @@ func (mage *Mage) registerFingersOfFrost() {
 		if spell.Flags.Matches(core.SpellFlagAPL) && !spell.Flags.Matches(core.SpellFlagChanneled) &&
 			spell.ProcMask.Matches(core.ProcMaskSpellDamage) {
 			grantsAtCast := grants
-			pa := sim.GetConsumedPendingActionFromPool()
-			pa.NextActionAt = sim.CurrentTime + core.SpellBatchWindow
-			pa.Priority = core.ActionPriorityDOT
-			pa.OnAction = func(sim *core.Simulation) {
+			sim.RunAt(sim.CurrentTime+core.SpellBatchWindow, core.ActionPriorityDOT, func(sim *core.Simulation) {
 				if grants == grantsAtCast {
 					aura.RemoveStack(sim)
 				}
-			}
-			sim.AddPendingAction(pa)
+			})
 		}
 	}
 	// Each Arcane Missiles missile that lands uses a charge, and a miss keeps it. The charge goes on

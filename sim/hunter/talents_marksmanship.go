@@ -68,21 +68,12 @@ func (hunter *Hunter) registerRapidKilling() {
 	rank := spellData.RapidKilling.Rank(hunter.Talents.RapidKilling)
 	spelldata.ParseStatic(&hunter.Character, rank, spelldata.Effects(1))
 
-	buff := hunter.RegisterAura(spelldata.AuraConfig(rapidKillingBuff))
-	spelldata.ParseEffects(&hunter.Character, buff, rapidKillingBuff,
+	buff := spelldata.RegisterBuff(&hunter.Character, rapidKillingBuff,
 		spelldata.ScaledByRanks(hunter.Talents.RapidKilling, 2), spelldata.IgnoreStacks())
-	buff.ApplyOnGain(func(aura *core.Aura, sim *core.Simulation) {
-		aura.SetStacks(sim, aura.MaxStacks)
-	})
+	buff.FillStacksOnGain()
 
-	spelldata.AttachChargeSpender(&hunter.Character, buff, rapidKillingBuff, "Rapid Killing - Spend",
+	spelldata.AttachChargeSpender(&hunter.Character, buff, rapidKillingBuff, "Rapid Killing - Spend", spelldata.SpentByAnyResult(),
 		func(_ *core.Character, trigger *core.ProcTrigger) {
-			trigger.Callback = core.CallbackOnCastResult
-			trigger.Outcome = core.OutcomeEmpty
-			trigger.RequireDamageDealt = false
-			trigger.RequireDamageComponent = false
-			trigger.TriggerImmediately = true
-
 			spend := trigger.Handler
 			trigger.Handler = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
 				spend(sim, spell, result)
@@ -90,9 +81,7 @@ func (hunter *Hunter) registerRapidKilling() {
 			}
 		})
 
-	grant := func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-		buff.Activate(sim)
-	}
+	grant := core.ActivateAura(buff)
 	// Both checks run while the dying target still carries its dots.
 	stung := func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
 		sting := result.Target.GetActiveAuraWithTag(hunter.stingTag())

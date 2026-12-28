@@ -14,19 +14,11 @@ func (hunter *Hunter) registerSniperShot() {
 
 	// The buff is the spell's own aura, whose second effect adds range to the Shots its class flags name,
 	// Auto Shot among them. Sniper Shot is not one of them.
-	buff := hunter.RegisterAura(spelldata.AuraConfig(sniperShotRank))
-	spelldata.ParseEffects(&hunter.Character, buff, sniperShotRank)
+	buff := spelldata.RegisterBuff(&hunter.Character, sniperShotRank)
 
 	// One charge per Shot the range mod names. The spell's proc flags hear every ranged hit, Sniper
 	// Shot's own among them, so the listener takes the mod's class flags. Charge use in EV-0198.
-	spelldata.AttachChargeSpender(&hunter.Character, buff, sniperShotRank, "Sniper Shot - Spend",
-		func(_ *core.Character, trigger *core.ProcTrigger) {
-			trigger.Callback = core.CallbackOnCastResult
-			trigger.Outcome = core.OutcomeEmpty
-			trigger.RequireDamageDealt = false
-			trigger.RequireDamageComponent = false
-			trigger.TriggerImmediately = true
-		})
+	spelldata.AttachChargeSpender(&hunter.Character, buff, sniperShotRank, "Sniper Shot - Spend", spelldata.SpentByAnyResult())
 
 	config := spelldata.SpellConfig(&hunter.Unit, sniperShotRank, spelldata.Melee(core.ProcMaskRangedSpecial))
 	hunter.hasteRangedCast(&config)

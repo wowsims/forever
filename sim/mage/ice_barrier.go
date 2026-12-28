@@ -27,8 +27,7 @@ func (mage *Mage) registerIceBarrierSpell() {
 // game files state no coefficient, and Frost Warding's effect 3 raises the whole absorb. No effect of the spell
 // states the casting time clause: a hit the shield absorbs whole deals no damage, so it pushes back no cast.
 func (mage *Mage) registerIceBarrierRank(_ int32, rank *spelldata.Spell) {
-	frigidPower := mage.RegisterAura(spelldata.AuraConfig(frigidPowerRank))
-	spelldata.ParseEffects(&mage.Character, frigidPower, frigidPowerRank)
+	frigidPower := spelldata.RegisterBuff(&mage.Character, frigidPowerRank)
 
 	warding := 1 + spellData.FrostWarding.EffectAt(3).FractionAt(mage.Talents.FrostWarding)
 	base := rank.EffectN(1).Average()

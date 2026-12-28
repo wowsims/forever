@@ -36,7 +36,7 @@ func (druid *Druid) registerPounceSpell() {
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		result := spell.CalcAndDealOutcome(sim, target, spell.OutcomeMeleeSpecialHit)
 		if !result.Landed() {
-			druid.refundOnMiss(sim, spell, result)
+			spell.RefundOnMiss(sim, result)
 			return
 		}
 		stuns.Get(target).Activate(sim)
