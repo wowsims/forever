@@ -53,7 +53,7 @@ func (impl DefaultAPLValueImpl) GetString(sim *Simulation) string {
 	panic("Unimplemented GetString")
 }
 
-// Embedded beside DefaultAPLValueImpl, each gives a value its Type.
+// Each gives the value that embeds it its Type. It comes first in the struct, as an empty last field adds padding.
 type (
 	APLBoolValue     struct{}
 	APLIntValue      struct{}

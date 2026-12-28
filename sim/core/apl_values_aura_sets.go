@@ -57,7 +57,7 @@ func (rot *APLRotation) newItemProcsValue(label string, config itemProcConfig, u
 	return build(check)
 }
 
-// The same for the stat buffs of the character's cooldowns.
+// The value build makes of the cooldown stat buffs that match, nil with a warning for none.
 func (rot *APLRotation) newStatBuffCooldownsValue(label string, config statTypesConfig, uuid *proto.UUID, build func(*APLValueItemStatProcCheck) APLValue) APLValue {
 	statTypesToMatch := stats.IntTupleToStatsList(config.GetStatType1(), config.GetStatType2(), config.GetStatType3())
 	matchingAuras := rot.character().GetMatchingStatBuffCooldownAuras(statTypesToMatch)
