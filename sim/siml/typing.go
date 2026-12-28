@@ -391,11 +391,7 @@ func (t *typer) unknownKind(name string, value bool) string {
 	if held := t.names.Holding(t.class, name); len(held) > 0 {
 		return fmt.Sprintf("%s is %s, and %s goes here", name, namespaceThings[held[0]], article(noun))
 	}
-	names := make([]string, 0, len(kinds))
-	for n := range kinds {
-		names = append(names, n)
-	}
-	return fmt.Sprintf("no %s is named %s%s", noun, name, didYouMean(name, names))
+	return fmt.Sprintf("no %s is named %s%s", noun, name, didYouMean(name, slices.Collect(maps.Keys(kinds))))
 }
 
 // `u.kind`: a kind whose only field is a unit (SPEC.md §6.8).
