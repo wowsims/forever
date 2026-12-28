@@ -278,6 +278,13 @@ func ParseEffects(character *core.Character, aura *core.Aura, s *Spell, opts ...
 	return parse(aura.Unit, character, aura, s, opts, false)
 }
 
+// The spell's aura registered on the character, with everything its effects say attached.
+func RegisterBuff(character *core.Character, s *Spell, opts ...ParseOpt) *core.Aura {
+	aura := character.RegisterAura(AuraConfig(s))
+	ParseEffects(character, aura, s, opts...)
+	return aura
+}
+
 // Everything the spell's aura effects say, applied to the character now: a talent or a passive, which
 // the game files state as an aura the unit is never without.
 func ParseStatic(character *core.Character, s *Spell, opts ...ParseOpt) *Parsed {

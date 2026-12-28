@@ -4,6 +4,7 @@
 import {
 	Class,
 	ConsumableType,
+	ConsumesSpec,
 	HandType,
 	ItemSlot,
 	MobType,
@@ -21,9 +22,12 @@ import { UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 
 import type { StoreField } from '../hooks/useStoreField';
 import type { Player, SpecConfigData } from '../player/player';
+import type { Database } from '../proto/database';
 import type { EquippedItem } from '../proto/equipped_item';
+import type { Gear, ItemSwapGear } from '../proto/gear';
 import { EVERY_SPEC_STATS, pseudoStatArrayOf, statArrayOf, Stats, type StatSets, type UnitStat, unitStatsOf } from '../proto/stats';
 import { targetMobType } from '../proto/target';
+import { pushTo } from '../utils/collections';
 import { memoLast } from '../utils/misc';
 
 export enum ConsumableSlot {
@@ -130,6 +134,25 @@ const maskAllows = (mask: number, bit: number | undefined): boolean => mask === 
 export function handTakesImbue(consumable: Consumable, item: Item | undefined): boolean {
 	if (!item) return false;
 	return maskAllows(consumable.weaponSubclassMask, clientWeaponSubclass(item)) && maskAllows(consumable.weaponInventoryTypeMask, clientInventoryType(item));
+}
+
+/** The consumables without the imbues that the weapon in their hand, worn or in the swap set, does not take. The sim ignores those. */
+export function withoutUnfitImbues(consumes: ConsumesSpec, gear: Gear, swapGear: ItemSwapGear, db: Database): ConsumesSpec {
+	const fitting = (imbueId: number, set: Gear | ItemSwapGear, hand: ItemSlot) => {
+		const imbue = db.getConsumable(imbueId);
+		return imbue && handTakesImbue(imbue, set.getEquippedItem(hand)?.item) ? imbueId : 0;
+	};
+	return {
+		...consumes,
+		mhImbueId: fitting(consumes.mhImbueId, gear, ItemSlot.ItemSlotMainHand),
+		ohImbueId: fitting(consumes.ohImbueId, gear, ItemSlot.ItemSlotOffHand),
+		mhWeaponImbueId: fitting(consumes.mhWeaponImbueId, gear, ItemSlot.ItemSlotMainHand),
+		ohWeaponImbueId: fitting(consumes.ohWeaponImbueId, gear, ItemSlot.ItemSlotOffHand),
+		swapMhImbueId: fitting(consumes.swapMhImbueId, swapGear, ItemSlot.ItemSlotMainHand),
+		swapOhImbueId: fitting(consumes.swapOhImbueId, swapGear, ItemSlot.ItemSlotOffHand),
+		swapMhWeaponImbueId: fitting(consumes.swapMhWeaponImbueId, swapGear, ItemSlot.ItemSlotMainHand),
+		swapOhWeaponImbueId: fitting(consumes.swapOhWeaponImbueId, swapGear, ItemSlot.ItemSlotOffHand),
+	};
 }
 
 // The stats a spec weighs consumables by.
@@ -270,9 +293,7 @@ const rankLadders = (consumables: ReadonlyArray<Consumable>): Array<Array<{ cons
 	const ladders = new Map<string, Array<{ consumable: Consumable; rank: number }>>();
 	for (const consumable of consumables) {
 		const { base, rank } = rankOf(consumable);
-		const ladder = ladders.get(base);
-		if (ladder) ladder.push({ consumable, rank });
-		else ladders.set(base, [{ consumable, rank }]);
+		pushTo(ladders, base, { consumable, rank });
 	}
 	return [...ladders.values()];
 };

@@ -98,6 +98,15 @@ func (l Ladder) Each(fn func(rank int32, s *Spell)) {
 	}
 }
 
+// Registers each rank, lowest first, and answers what the top rank registered.
+func RegisterRanks[T any](l Ladder, register func(rank *Spell) T) T {
+	var top T
+	for _, s := range l.ranks {
+		top = register(s)
+	}
+	return top
+}
+
 // The ladder without the ranks book_ranks.go lists as taught by a class book.
 func (l Ladder) Trained() Ladder {
 	return Ladder{ranks: slices.DeleteFunc(slices.Clone(l.ranks), func(s *Spell) bool { return IsBookRank(s.ID) })}

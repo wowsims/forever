@@ -23,9 +23,8 @@ export const AmmoInput = <SpecType extends HunterSpecs>() =>
 		fieldName: 'ammo',
 		label: i18n.t('settings_tab.other.ammo.label'),
 		labelTooltip: i18n.t('settings_tab.other.ammo.tooltip'),
-		numColumns: 4,
 		values: [
-			{ value: HunterOptions_Ammo.AmmoNone, tooltip: i18n.t('settings_tab.other.ammo.no_ammo') },
+			{ value: HunterOptions_Ammo.AmmoNone },
 			...getEnumValues<HunterOptions_Ammo>(HunterOptions_Ammo)
 				.filter(value => value !== HunterOptions_Ammo.AmmoNone)
 				.map(value => ({ value, actionId: ActionId.fromItemId(value) })),
@@ -39,9 +38,8 @@ export const QuiverInput = <SpecType extends HunterSpecs>() =>
 		fieldName: 'quiverBonus',
 		label: i18n.t('settings_tab.other.quiver.label'),
 		labelTooltip: i18n.t('settings_tab.other.quiver.tooltip'),
-		numColumns: 4,
 		values: [
-			{ color: '82e89d', value: HunterOptions_QuiverBonus.QuiverNone, tooltip: i18n.t('settings_tab.other.quiver.no_quiver') },
+			{ value: HunterOptions_QuiverBonus.QuiverNone },
 			...getEnumValues<HunterOptions_QuiverBonus>(HunterOptions_QuiverBonus)
 				.filter(value => value !== HunterOptions_QuiverBonus.QuiverNone)
 				.map(value => ({ value, actionId: ActionId.fromItemId(value) })),
@@ -53,9 +51,8 @@ export const PetTypeInput = <SpecType extends HunterSpecs>() =>
 		fieldName: 'petType',
 		label: i18n.t('settings_tab.other.pet_type.label'),
 		labelTooltip: i18n.t('settings_tab.other.pet_type.tooltip'),
-		numColumns: 5,
 		values: [
-			{ value: HunterOptions_PetType.PetNone, actionId: ActionId.fromPetName(''), tooltip: i18n.t('settings_tab.other.pet_type.no_pet') },
+			{ value: HunterOptions_PetType.PetNone },
 			{ value: HunterOptions_PetType.Bat, actionId: ActionId.fromPetName('Bat'), tooltip: i18n.t('settings_tab.other.pet_type.bat') },
 			{ value: HunterOptions_PetType.Bear, actionId: ActionId.fromPetName('Bear'), tooltip: i18n.t('settings_tab.other.pet_type.bear') },
 			{
@@ -95,84 +92,70 @@ export const PetTypeInput = <SpecType extends HunterSpecs>() =>
 	});
 
 // The Faster Attack or Slower Attack passive a tamed Cat carries on top of the 2 s swing. No other
-// family has one. Every rank shares one icon, so the rank is written on it.
+// family has one.
 export const PetAttackSpeed = <SpecType extends HunterSpecs>() =>
 	InputHelpers.makeClassOptionsEnumIconInput<SpecType, HunterOptions_PetAttackSpeed>({
 		fieldName: 'petAttackSpeed',
 		label: i18n.t('settings_tab.other.pet_attack_speed.label'),
 		labelTooltip: i18n.t('settings_tab.other.pet_attack_speed.tooltip'),
-		numColumns: 5,
 		showWhen: player => player.getClassOptions().petType === HunterOptions_PetType.Cat,
 		values: [
-			{ value: HunterOptions_PetAttackSpeed.PetAttackSpeedNone, tooltip: i18n.t('settings_tab.other.pet_attack_speed.none') },
+			{ value: HunterOptions_PetAttackSpeed.PetAttackSpeedNone },
 			{
 				value: HunterOptions_PetAttackSpeed.SlowerAttackIII,
 				actionId: ActionId.fromSpellId(1263114),
-				text: 'III',
 				tooltip: i18n.t('settings_tab.other.pet_attack_speed.slower_attack', { rank: 'III', percent: '-26%' }),
 			},
 			{
 				value: HunterOptions_PetAttackSpeed.SlowerAttackII,
 				actionId: ActionId.fromSpellId(1263113),
-				text: 'II',
 				tooltip: i18n.t('settings_tab.other.pet_attack_speed.slower_attack', { rank: 'II', percent: '-20%' }),
 			},
 			{
 				value: HunterOptions_PetAttackSpeed.FasterAttackI,
 				actionId: ActionId.fromSpellId(1263099),
-				text: 'I',
 				tooltip: i18n.t('settings_tab.other.pet_attack_speed.faster_attack', { rank: 'I', percent: '+17%' }),
 			},
 			{
 				value: HunterOptions_PetAttackSpeed.FasterAttackII,
 				actionId: ActionId.fromSpellId(1263100),
-				text: 'II',
 				tooltip: i18n.t('settings_tab.other.pet_attack_speed.faster_attack', { rank: 'II', percent: '+25%' }),
 			},
 			{
 				value: HunterOptions_PetAttackSpeed.FasterAttackIII,
 				actionId: ActionId.fromSpellId(1263102),
-				text: 'III',
 				tooltip: i18n.t('settings_tab.other.pet_attack_speed.faster_attack', { rank: 'III', percent: '+33%' }),
 			},
 			{
 				value: HunterOptions_PetAttackSpeed.FasterAttackIV,
 				actionId: ActionId.fromSpellId(1263104),
-				text: 'IV',
 				tooltip: i18n.t('settings_tab.other.pet_attack_speed.faster_attack', { rank: 'IV', percent: '+43%' }),
 			},
 			{
 				value: HunterOptions_PetAttackSpeed.FasterAttackV,
 				actionId: ActionId.fromSpellId(1263107),
-				text: 'V',
 				tooltip: i18n.t('settings_tab.other.pet_attack_speed.faster_attack', { rank: 'V', percent: '+54%' }),
 			},
 			{
 				value: HunterOptions_PetAttackSpeed.FasterAttackVI,
 				actionId: ActionId.fromSpellId(1263109),
-				text: 'VI',
 				tooltip: i18n.t('settings_tab.other.pet_attack_speed.faster_attack', { rank: 'VI', percent: '+67%' }),
 			},
 			{
 				value: HunterOptions_PetAttackSpeed.FasterAttackVII,
 				actionId: ActionId.fromSpellId(1263110),
-				text: 'VII',
 				tooltip: i18n.t('settings_tab.other.pet_attack_speed.faster_attack', { rank: 'VII', percent: '+100%' }),
 			},
 		],
 	});
 
-// Beast Training, the part of it that changes the pet's damage. Cobra Reflexes is a flag, but it is
-// picked the way its neighbours are so the three read alike: label, then icon.
+// Beast Training, the part of it that changes the pet's damage.
 export const CobraReflexes = <SpecType extends HunterSpecs>() =>
 	InputHelpers.makeClassOptionsEnumIconInput<SpecType, number>({
 		fieldName: 'cobraReflexes',
 		label: i18n.t('settings_tab.other.pet_training.cobra_reflexes.label'),
 		labelTooltip: i18n.t('settings_tab.other.pet_training.cobra_reflexes.tooltip'),
-		values: [
-			{ value: 0, tooltip: i18n.t('settings_tab.other.pet_training.cobra_reflexes.untrained') },
-			{ value: 1, actionId: ActionId.fromSpellId(25077), tooltip: i18n.t('settings_tab.other.pet_training.cobra_reflexes.trained') },
-		],
+		values: [{ value: 0 }, { value: 1, actionId: ActionId.fromSpellId(25077) }],
 		getValue: (player: Player<SpecType>) => (player.getClassOptions().cobraReflexes ? 1 : 0),
 		setValue: (player: Player<SpecType>, newValue: number) => {
 			const options = player.getClassOptions();
@@ -210,7 +193,6 @@ export const WeavesMade = () =>
 export const PetSection: CustomSection<Spec.SpecHunter> = {
 	id: 'hunter-pet-settings',
 	title: i18n.t('settings_tab.other.pet_section.title'),
-	iconGroupClassName: 'grid grid-cols-2 gap-x-6 gap-y-2',
 	iconInputs: [PetTypeInput(), PetAttackSpeed(), CobraReflexes()],
 	inputs: [PetUptime()],
 };

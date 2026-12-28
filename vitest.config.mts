@@ -34,9 +34,10 @@ export default defineConfig({
 		// An externalised dependency imports chart.js natively, past `vi.mock('chart.js')`, and the
 		// real one cannot build its scales under happy-dom.
 		server: { deps: { inline: ['react-chartjs-2'] } },
-		// The vm workers share one process, and each keeps every file's world until it reaches `vmMemoryLimit`. Vitest's
-		// default, one worker fewer than the cores, held nearly twice the memory and timed tests out on a busy machine.
-		maxWorkers: 6,
+		// The vm workers share one process, and each keeps every file's world until it reaches `vmMemoryLimit`. Six of them
+		// hold 8 GB, too much beside a dev server or another checkout's run; two hold under 2 GB.
+		maxWorkers: process.env.CI ? 6 : 2,
+		vmMemoryLimit: process.env.CI ? undefined : '300MB',
 		// The vmThreads pool imports happy-dom once per worker and the forks pool once per test file. A file still gets
 		// its own window, globals and modules.
 		projects: [

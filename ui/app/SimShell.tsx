@@ -70,7 +70,7 @@ export const SimShell = ({ domRef, host, sim, className, spec, noticeText, known
 					data-testid="sim-ui"
 					{...simUiAttributes({ spec })}>
 					<div className="flex h-full min-h-sim-dock-inset-h flex-col" data-testid="sim-root">
-						<ForeverNotice host={host} />
+						<ForeverNotice host={simReady ? host : null} />
 						{noticeText ? (
 							<div className="relative mb-0 w-full border border-transparent bg-overlay p-4 text-center" data-testid="notices-banner">
 								{noticeText}
@@ -78,7 +78,7 @@ export const SimShell = ({ domRef, host, sim, className, spec, noticeText, known
 						) : null}
 						{/* The tab root wraps the sidebar too, so the last run can open the Results tab. It renders as `display: contents`. */}
 						<SimTabsSection host={host}>
-							<div className="flex flex-1" data-testid="sim-container">
+							<div className="ui-sim-container flex flex-1" data-testid="sim-container">
 								{!compact && <SimSidebar host={host} sim={sim} spec={spec} simReady={simReady} />}
 								<div
 									className="z-1 mx-auto flex w-full min-w-[calc(275px+1vw)] flex-4 flex-col pt-0 pr-page pb-page pl-page"

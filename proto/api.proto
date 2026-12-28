@@ -851,7 +851,7 @@ message UnitMetadata {
 message PetStats {
 	UnitMetadata metadata = 1;
 }
-// The most crit the main-hand auto attack can land against the current target, all in percent: what the
+// The most crit one hand's auto attack can land against the current target, all in percent: what the
 // white-hit table leaves after miss, dodge, parry, glancing and block.
 message MeleeCritCapInfo {
 	double glancing = 1;
@@ -859,9 +859,9 @@ message MeleeCritCapInfo {
 	double remaining_hit = 3; // The miss left after hit, the dual-wield penalty included.
 	double remaining_expertise = 4; // The dodge and parry left after expertise; parry only from the front.
 	double block = 5; // Only from the front.
-	double spec_offset = 6; // Crit a spec counts as taken that the sheet does not show.
+	double spec_offset = 6; // Crit from a spec's procs, counted as taken; the sheet shows it only while the proc is up.
 	double crit_cap = 7;
-	double delta = 8; // The sheet's melee crit less crit_cap.
+	double delta = 8; // The sheet's crit for the hand less crit_cap.
 }
 message PlayerStats {
 	// Stats
@@ -898,6 +898,8 @@ message PlayerStats {
 	DoneMultipliers done_multipliers = 17;
 	// The form or stance the player starts the fight in, by its id in the game files; 0 for none.
 	int32 shapeshift_form = 18;
+	// The off hand's melee_crit_cap, unset without dual wielding.
+	MeleeCritCapInfo off_hand_melee_crit_cap = 19;
 }
 // The factors on the damage and healing a unit deals, against any target.
 message DoneMultipliers {
@@ -1004,7 +1006,7 @@ message StatWeightsRequest {
 
 // The ± each targeted EP runs extra iterations to reach.
 message StatWeightsTarget {
-	double ep_ci = 1; // The 90% ± of each EP to reach; a percent pseudo stat's ± is per rating point. One of 0 or below, or not a number, ends the run with an error.
+	double ep_ci = 1; // The 90% ± of each EP to reach; a percent pseudo stat's ± is per rating point, a weapon speed's per 0.1 seconds or 0.01 attacks per second. One of 0 or below, or not a number, ends the run with an error.
 	int32 max_iteration_multiplier = 2; // Caps each run at this multiple of the count it starts with; 0 means no cap.
 	repeated StatWeightsTargetMetric metrics = 3; // The metrics whose EP ± the target applies to; empty means DPS only.
 }

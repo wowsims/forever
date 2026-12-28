@@ -91,6 +91,7 @@ let resultChannel: ResultChannel;
 let currentChangeEmitter: Emitter<void>;
 
 let runData: unknown = null;
+let simLoad: Promise<void>;
 
 const renderPane = (isHealingSpec = false) =>
 	renderWithHost(<DetailedResults resultsManager={{ currentChangeEmitter, getRunData: () => runData } as never} />, {
@@ -104,6 +105,7 @@ const renderPane = (isHealingSpec = false) =>
 			getShowExperimental: () => metrics.experimental,
 			getFixedRngSeed: () => 0,
 			setFixedRngSeed: () => {},
+			waitForInit: () => simLoad,
 		},
 		resultChannel,
 		disabled: false,
@@ -122,6 +124,7 @@ beforeEach(() => {
 	resultChannel = new ResultChannel();
 	currentChangeEmitter = new Emitter<void>();
 	runData = null;
+	simLoad = Promise.resolve();
 	run.targets = 3;
 	metrics.damage = true;
 	metrics.threat = false;
@@ -273,7 +276,6 @@ describe('DetailedResults', () => {
 		const { container } = renderPane();
 		const buttons = [...container.querySelectorAll<HTMLButtonElement>('[data-testid="detailed-results-controls-div"] button')];
 		expect(buttons.map(button => button.getAttribute('type'))).toEqual(['button', 'button']);
-		expect(buttons[0].disabled).toBe(false);
 		expect(buttons[1].disabled).toBe(true);
 		await act(async () => {
 			currentChangeEmitter.emit();
@@ -339,6 +341,18 @@ describe('DetailedResultsView', () => {
 		fireEvent.click(toggle);
 
 		expect(onShowApmBreakdownChange).toHaveBeenCalledWith(false);
+	});
+});
+
+describe('DetailedResults single iteration', () => {
+	it('is offered once the sim has loaded', async () => {
+		let loaded = () => {};
+		simLoad = new Promise(resolve => (loaded = resolve));
+		const button = renderPane().container.querySelector<HTMLButtonElement>('[data-testid="detailed-results-1-iteration-button"]')!;
+		expect(button.disabled).toBe(true);
+
+		await act(async () => loaded());
+		expect(button.disabled).toBe(false);
 	});
 });
 

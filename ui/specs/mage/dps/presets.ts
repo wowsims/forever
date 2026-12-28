@@ -3,7 +3,6 @@ import * as Consumables from '@features/settings/model/consumables_auto_gen';
 import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
 import { ConsumesSpec, Profession } from '@generated/proto/common';
 import { Mage_Options as MageOptions, MageArmor } from '@generated/proto/mage';
-import { SavedTalents } from '@generated/proto/ui';
 import type { PresetSettings } from '@sim/presets/types';
 
 import { Phase } from '../../../sim/constants/other';
@@ -37,21 +36,15 @@ export const FireAplPreset = PresetUtils.makePresetAPLRotation('Fire', deepFire)
 export const FrostAplPreset = PresetUtils.makePresetAPLRotation('Frost', frost);
 
 //TALENTS
-export const ArcaneTalents = PresetUtils.makePresetTalents('Arcane', SavedTalents.create({ talentsString: '050205223101311531-5500003-003' }));
-export const ArcaneFireTalents = PresetUtils.makePresetTalents('Arcane Fire', SavedTalents.create({ talentsString: '050205203100311531-525000012001-003' }));
-export const FFBTalents = PresetUtils.makePresetTalents('FFB', SavedTalents.create({ talentsString: '-5550000123011303-2035010311013002' }));
-export const FireTalents = PresetUtils.makePresetTalents('Fire', SavedTalents.create({ talentsString: '0502052001001-55500001230133031-003' }));
-export const FrostIncinTalents = PresetUtils.makePresetTalents('Frost Incin', SavedTalents.create({ talentsString: '203205-5-053500011121331251' }));
-export const FrostMedTalents = PresetUtils.makePresetTalents('Frost Med', SavedTalents.create({ talentsString: '2032250100003--053500001121331251' }));
+export const ArcaneTalents = PresetUtils.makePresetTalents('Arcane', '050205223101311531-5500003-003');
+export const ArcaneFireTalents = PresetUtils.makePresetTalents('Arcane Fire', '050205203100311531-525000012001-003');
+export const FFBTalents = PresetUtils.makePresetTalents('FFB', '-5550000123011303-2035010311013002');
+export const FireTalents = PresetUtils.makePresetTalents('Fire', '0502052001001-55500001230133031-003');
+export const FrostIncinTalents = PresetUtils.makePresetTalents('Frost Incin', '203205-3-053500031121331251');
+export const FrostMedTalents = PresetUtils.makePresetTalents('Frost Med', '2032250100003--053500001121331251');
 
-export const SkyborneFireLT180Talents = PresetUtils.makePresetTalents(
-	'Fire Skyborne LT 180',
-	SavedTalents.create({ talentsString: '0502052011001-54500001230133031-003' }),
-);
-export const SkyborneFireGT180Talents = PresetUtils.makePresetTalents(
-	'Fire Skyborne GT 180',
-	SavedTalents.create({ talentsString: '0502052001002-54500001230133031-003' }),
-);
+export const SkyborneFireLT180Talents = PresetUtils.makePresetTalents('Fire Skyborne LT 180', '0502052011001-54500001230133031-003');
+export const SkyborneFireGT180Talents = PresetUtils.makePresetTalents('Fire Skyborne GT 180', '0502052001002-54500001230133031-003');
 
 /* export const ArcaneMageSimpleRotation = Mage_Rotation.create({
 	conserveStart: 20,
@@ -82,6 +75,7 @@ export const DefaultConsumables = ConsumesSpec.create({
 	elixirIds: [Consumables.GreaterArcaneElixir.id, Consumables.ElixirOfTheWhale.id, Consumables.GreaterMagebloodElixir.id, Consumables.ElixirOfThePhalanx.id],
 	foodId: Consumables.LobsterStew.id,
 	mhImbueId: Consumables.WizardOil.id,
+	explosiveId: Consumables.ScrollOfGreaterCryoblast.id,
 	mhWeaponImbueId: Consumables.ScrollOfImbuePrecision.id,
 	resourcePotId: Consumables.MajorManaPotion.id,
 	extraIds: [Consumables.ScrollOfCatFamiliar.id],

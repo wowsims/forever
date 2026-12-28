@@ -7,7 +7,6 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	googleproto "google.golang.org/protobuf/proto"
 )
 
@@ -30,12 +29,7 @@ func weaveWindows(t *testing.T, missed float64, shots int) (taken int, held bool
 	}
 	encounter := core.MakeSingleTargetEncounter(0)
 	encounter.Duration = float64(shots) * 10 // long enough for every Auto Shot
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
 	sim.PrePull()
 	hunter := sim.Raid.Parties[0].Players[0].(*Hunter)
 	hunter.AutoAttacks.EnableRangedSwing(sim)

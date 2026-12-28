@@ -77,9 +77,9 @@ var unknownDropNpcs = map[int32]bool{
 }
 
 // The highest item level phase 1 rewards outside its raids: its dungeons, Onyxia's quest rewards and Forever's own
-// crafted epics. An item above it is Unknown unless an open raid drops it, an open raid's faction sells it, PvP is its
-// only source, db.json first shipped it after the first import, or every piece of its set the item level does not make
-// Unknown is phase 1.
+// crafted epics. An item above it is Unknown unless an open raid drops it, an open raid's faction sells it, it is
+// Premier rank gear, db.json first shipped it after the first import, or every piece of its set the item level does not
+// make Unknown is phase 1.
 const phase1MaxIlvl = 65
 
 // What InferPhases reads besides the database's items.
@@ -100,7 +100,7 @@ func InferPhases(db *WowDatabase, inputs PhaseInputs) {
 	p.findUnknownItems()
 	for _, item := range db.Items {
 		item.Phase = phase1
-		if p.unknown[item.Id] || item.ScalingOptions[0].Ilvl > phase1MaxIlvl && !p.openRaidSource(item.Id) && !p.pvpOnly(item.Id) {
+		if p.unknown[item.Id] || item.ScalingOptions[0].Ilvl > phase1MaxIlvl && !p.openRaidSource(item.Id) && !p.rankGear(item.Id) {
 			item.Phase = unknownPhase
 		}
 	}
@@ -230,10 +230,9 @@ func (p *phaser) openRaidSource(id int32) bool {
 	})
 }
 
-// The Premier PvP gear is the only gear whose every source is PvP, and it is phase 1 at any item level. The older PvP
-// ranks also list a vendor.
-func (p *phaser) pvpOnly(id int32) bool {
-	return every(p.sources[id], func(source *proto.UIItemSource) bool { return source.GetPvp() != nil })
+// The Premier rank gear, which is phase 1 at any item level. Nobody sells the original rank gear.
+func (p *phaser) rankGear(id int32) bool {
+	return slices.ContainsFunc(p.sources[id], func(source *proto.UIItemSource) bool { return source.GetPvp().GetRankGear() })
 }
 
 // Whether items holds one and f holds for each.

@@ -20,8 +20,7 @@ func init() {
 
 		petAuras := make(map[*WarlockPet]*core.Aura)
 		for _, pet := range warlock.demons() {
-			aura := pet.RegisterAura(spelldata.AuraConfig(row))
-			spelldata.ParseEffects(&pet.Character, aura, row)
+			aura := spelldata.RegisterBuff(&pet.Character, row)
 			petAuras[pet] = aura
 		}
 

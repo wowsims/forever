@@ -2,12 +2,11 @@ import * as InputHelpers from '@features/inputs/input_helpers';
 import * as BuffDebuffInputs from '@features/settings/model/buffs_debuffs';
 import * as OtherInputs from '@features/settings/model/other_inputs';
 import { StatCapType } from '@generated/proto/api';
-import { APLListItem, APLRotation, APLRotation_Type, APLValueVariable } from '@generated/proto/apl';
+import { APLRotation, APLRotation_Type } from '@generated/proto/apl';
 import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
 import { Cooldowns, ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import * as Mechanics from '@sim/constants/mechanics';
-import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
 import * as AplUtils from '@sim/proto/apl_utils';
@@ -22,7 +21,6 @@ export default defineSpec<Spec.SpecRogue>({
 	spec: Spec.SpecRogue,
 
 	className: 'rogue-sim-ui',
-	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Rogue),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [
 		'The APL is in constant flux due to bug fixes and new findings; if your DPS drops dramatically, reset it back to "Configurable" in the Rotation tab!',
@@ -66,19 +64,14 @@ export default defineSpec<Spec.SpecRogue>({
 		gear: Presets.SINISTER_GEAR.gear,
 		// Default EP weights for sorting gear in the gear picker.
 		epWeights: Presets.EP_PRESET_COMBAT_SINISTER.epWeights,
-		statCaps: (() => {
-			const expCap = new Stats().withPseudoStat(PseudoStat.PseudoStatExpertisePercent, 6.5);
-			return expCap;
-		})(),
-		softCapBreakpoints: (() => {
-			const meleeHitSoftCapConfig = StatCap.fromPseudoStat(PseudoStat.PseudoStatMeleeHitPercent, {
+		statCaps: Stats.fromMap({}, { [PseudoStat.PseudoStatExpertisePercent]: 6.5 }),
+		softCapBreakpoints: [
+			StatCap.fromPseudoStat(PseudoStat.PseudoStatMeleeHitPercent, {
 				breakpoints: [8, 27],
 				capType: StatCapType.TypeSoftCap,
 				postCapEPs: [3.06 * Mechanics.HIT_RATING_PER_HIT_PERCENT, 0],
-			});
-
-			return [meleeHitSoftCapConfig];
-		})(),
+			}),
+		],
 		rotationType: APLRotation_Type.TypeSimple,
 		simpleRotation: Presets.DEFAULT_SIMPLE_ROTATION,
 		other: Presets.OtherDefaults,
@@ -150,15 +143,11 @@ export default defineSpec<Spec.SpecRogue>({
 	// Buff and Debuff inputs to include/exclude, overriding the EP-based defaults.
 	includeBuffDebuffInputs: [Stat.StatHitRating, Stat.StatSpellDamage, Stat.StatSpellPiercing],
 	excludeBuffDebuffInputs: [BuffDebuffInputs.AtieshMage],
-	// Inputs to include in the 'Other' section on the settings tab.
+	// Shown in the Character card's Other block, but for the tank inputs, which the Encounter card shows.
 	otherInputs: {
 		inputs: [OtherInputs.InputDelay, OtherInputs.TankAssignment, OtherInputs.InFrontOfTarget],
 	},
 	itemSwapSlots: [ItemSlot.ItemSlotTrinket1, ItemSlot.ItemSlotTrinket2, ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand],
-	encounterPicker: {
-		// Whether to include 'Execute Duration (%)' in the 'Encounter' section of the settings tab.
-		showExecuteProportion: true,
-	},
 
 	presets: {
 		epWeights: [Presets.EP_PRESET_ASSASSINATION, Presets.EP_PRESET_COMBAT_DAGS, Presets.EP_PRESET_COMBAT_SINISTER, Presets.EP_PRESET_SUBTLETY],
@@ -218,10 +207,8 @@ export default defineSpec<Spec.SpecRogue>({
 			'Use Backstab': String(simple.useBackstab),
 			'Use Expose Armor': String(simple.useExposeArmor),
 		};
-		rotation.valueVariables = rotation.valueVariables.map(variable =>
-			variable.name in values ? APLValueVariable.fromJson({ name: variable.name, value: { const: { val: values[variable.name] } } }) : variable,
-		);
-		rotation.priorityList = [...actions.map(action => APLListItem.create({ action })), ...rotation.priorityList];
+		rotation.valueVariables = AplUtils.withConstVariables(rotation.valueVariables, values);
+		rotation.priorityList = AplUtils.withActionsFirst(actions, rotation);
 
 		return rotation;
 	},

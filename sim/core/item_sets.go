@@ -121,13 +121,13 @@ type SetBonus struct {
 
 type SetBonusCollection []SetBonus
 
-// Returns a list describing all active set bonuses.
-func (equipment *Equipment) getSetBonuses() SetBonusCollection {
+// Returns a list describing all active set bonuses. A piece the class cannot use does not count toward its set.
+func (equipment *Equipment) getSetBonuses(class proto.Class) SetBonusCollection {
 	var activeBonuses SetBonusCollection
 
 	setItemCount := make(map[*ItemSet]int32)
 	for _, item := range equipment {
-		if item.SetName == "" {
+		if item.SetName == "" || !item.UsableBy(class) {
 			continue
 		}
 
@@ -170,11 +170,11 @@ func (equipment *Equipment) getSetBonuses() SetBonusCollection {
 }
 
 func (character *Character) getActiveSetBonuses() SetBonusCollection {
-	return character.Equipment.getSetBonuses()
+	return character.Equipment.getSetBonuses(character.Class)
 }
 
 func (character *Character) getUnequippedSetBonuses() SetBonusCollection {
-	return character.ItemSwap.unEquippedItems.getSetBonuses()
+	return character.ItemSwap.unEquippedItems.getSetBonuses(character.Class)
 }
 
 func (collection SetBonusCollection) ContainsBonus(setName string, count int32) bool {
@@ -197,9 +197,7 @@ func (character *Character) hasUnequippedSetBonus(setName string, count int32) b
 }
 
 func (character *Character) CouldHaveSetBonus(set *ItemSet, numItems int32) bool {
-	if character.Env != nil && character.Env.IsFinalized() {
-		panic("CouldHaveSetBonus is very slow and should never be called after finalization. Try caching the value during construction instead!")
-	}
+	character.refuseOnceFinalized("CouldHaveSetBonus is very slow and should never be called after finalization. Try caching the value during construction instead!")
 
 	if _, ok := set.Bonuses[numItems]; !ok {
 		panic(fmt.Sprintf("Item set %s does not have a bonus with %d pieces.", set.Name, numItems))

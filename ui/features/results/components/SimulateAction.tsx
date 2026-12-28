@@ -10,6 +10,7 @@ import { SidebarActionButton, SidebarDisabledContext } from '@ui-kit/SidebarActi
 import { useContext, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
+import { reportSimSpeed } from '../../../tracking/metrics';
 import { trackEvent, trackSimOutcome } from '../../../tracking/utils';
 import { SimPrecisionPopover } from './SimPrecisionPopover';
 
@@ -62,6 +63,7 @@ export const SimulateAction = () => {
 			}
 			host.resultsViewer.setProgress(progress);
 		});
+		if (result && 'iterations' in result) reportSimSpeed(result.iterations, Date.now() - startedAt);
 
 		// A crash is caught by the host and leaves no result.
 		const label = !result ? 'error' : 'type' in result ? (result.type === ErrorOutcomeType.ErrorOutcomeAborted ? 'cancel' : 'error') : 'complete';
@@ -87,7 +89,7 @@ export const SimulateAction = () => {
 					{stopping ? i18n.t('sidebar.results.stopping') : i18n.t('sidebar.results.stop')}
 				</SidebarActionButton>
 			) : (
-				<SidebarActionButton testId="dps-action" onClick={() => void simulate()}>
+				<SidebarActionButton className="ui-simulate-action" testId="dps-action" onClick={() => void simulate()}>
 					{i18n.t('sidebar.buttons.simulate')}
 				</SidebarActionButton>
 			)}

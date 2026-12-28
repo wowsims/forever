@@ -65,9 +65,8 @@ either way, and `Min`/`Max` stay whole. Reading `BaseValue()` and doing the arit
 gives a different answer on those rows.
 
 **A talent's curve can disagree with its own spell.** A `Talent` rank takes its base points from the
-curve. On some talents, the curve states a positive number where the spell and the tooltip state a
-reduction. The ladder keeps the curve's sign, which is what applies in game, as [The store](store.md)
-describes. To find such a talent, compare `Highest()` against `MustFind(id)`.
+curve. On some talents, the curve and the spell's base points have opposite signs. The ladder keeps
+the curve's sign, which is what applies in game, as [The store](store.md) describes. To find such a talent, compare `Highest()` against `MustFind(id)`.
 
 **A row with more than one effect has to name the one it means.** `Ladder.ValueAt` panics rather than
 read the first of several, and `Effect(aura, misc)` panics when two effects match. Both follow the same

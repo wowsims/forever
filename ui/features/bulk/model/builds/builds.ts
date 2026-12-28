@@ -187,7 +187,7 @@ export const bulkBundlePlans = (bundles: readonly BulkBundleRun[], setupsOf: Bul
 	return bundles.map((bundle, index) => ({ bundle, setups: setups[index] }));
 };
 
-// By what the settings sim: the current settings by the live ones, so a settings entry that holds them is the same, and
+// By what the settings sim: the current settings by the live ones, so picks that hold them are the same, and
 // empty while the live settings are not known.
 const simmedSettingsKey = ({ settings }: BulkPlayerSettingsSetup, live: SavedSettings | null): string => {
 	const simmed = settings ? withLiveSpecOptions(settings, live) : live;
@@ -224,7 +224,7 @@ const twinsOf = (plans: readonly BulkBundlePlan[], keys: PlanKeys, live: SavedSe
 
 const splitKey = (keys: PlanKeys, bonusStats: Stats, resolved: ResolvedRotation): string => `${keys.bonusKeyOf(bonusStats)}|${resolved.simmedKey}`;
 
-// A settings entry sends its own professions. The current settings send the live ones.
+// Picked settings send the professions they hold. The current settings send the live ones.
 const sendsEnchanting = ({ settings }: BulkPlayerSettingsSetup, reference: BulkBuildReference): boolean =>
 	settings ? settings.professions.includes(Profession.Enchanting) : reference.isEnchanter;
 
@@ -289,7 +289,7 @@ interface PlannedGroup {
 	senders: Map<string, number>;
 }
 
-// Bundles with the same talents, rotation and Settings picks form a group, in the order of each group's first bundle,
+// Bundles with the same talents, rotation and three settings picks form a group, in the order of each group's first bundle,
 // and share its talents, rotation and settings, so a gear setup only ever sims with its own bundle's. A ticked Current
 // bundle is `plans[0]`, so its group is group 0, which carries the reference request. With it unticked, no request sims
 // the live gear. A twin does not run, and neither does a bundle whose every gear setup an earlier bundle of its group

@@ -33,7 +33,8 @@ async function initHiGHS(): Promise<void> {
 		});
 	})().catch(err => {
 		highsInitPromise = null;
-		throw err;
+		// It rejects with a WebAssembly.RuntimeError, which WorkerInterface takes for a crash of the sim.
+		throw new Error(`HiGHS failed to load: ${err instanceof Error ? err.message : String(err)}`);
 	});
 	return highsInitPromise;
 }
@@ -65,10 +66,8 @@ function solveHiGHSLP(lp: string, timeoutSeconds: number, mipRelGap: number): st
 declare global {
 	function wasmready(): void;
 	const computeStats: SimRequestSync;
-	const computeStatsJson: SimRequestSync;
 	const reforgeOptimizeAsync: SimRequestAsync;
 	const raidSim: SimRequestSync;
-	const raidSimJson: SimRequestSync;
 	const raidSimAsync: SimRequestAsync;
 	const statWeights: SimRequestSync;
 	const statWeightsAsync: SimRequestAsync;
@@ -129,14 +128,12 @@ function setupWorkerInterface() {
 	new WorkerInterface(
 		{
 			computeStats: computeStats,
-			computeStatsJson: computeStatsJson,
 			reforgeOptimizeAsync: async (inputData, progress, id) => {
 				await initHiGHS();
 				reforgeOptimizeAsync(inputData, progress, id);
 				return new Uint8Array();
 			},
 			raidSim: raidSim,
-			raidSimJson: raidSimJson,
 			raidSimAsync: raidSimAsync,
 			bulkSimAsync: bulkSimAsync,
 			bulkCombinationCount: bulkCombinationCount,

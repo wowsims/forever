@@ -156,7 +156,7 @@ func TestEveryCritModCountsAsAuraCrit(t *testing.T) {
 				t.Errorf("the auto loses %v%% crit, want %v%%", got, tc.wantSuppression)
 			}
 			pseudoStats := character.GetPseudoStatsProto()
-			sheetSuppression := character.meleeCritCapProto(pseudoStats[proto.PseudoStat_PseudoStatMeleeCritPercent]).Suppression
+			sheetSuppression := character.meleeCritCapProto(character.AutoAttacks.MHAuto()).Suppression
 			if tc.ranged {
 				sheetSuppression = pseudoStats[proto.PseudoStat_PseudoStatRangedCritSuppressionPercent]
 			}

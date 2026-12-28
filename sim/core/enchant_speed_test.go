@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
@@ -44,10 +43,7 @@ func TestEnchantSpeedFollowsTheEnchantedItem(t *testing.T) {
 	})
 
 	withMainHand := func(mainHand *proto.ItemSpec, hands *proto.ItemSpec) []*proto.ItemSpec {
-		items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
-		for i := range items {
-			items[i] = &proto.ItemSpec{}
-		}
+		items := EmptyItemSpecs()
 		items[proto.ItemSlot_ItemSlotHands] = hands
 		items[proto.ItemSlot_ItemSlotMainHand] = mainHand
 		return items
@@ -75,8 +71,7 @@ func TestEnchantSpeedFollowsTheEnchantedItem(t *testing.T) {
 		}}}
 	}
 	newSim := func(mainHand, swapMainHand *proto.ItemSpec) (*Simulation, *Character) {
-		sim := NewSim(&proto.RaidSimRequest{Raid: raid(mainHand, swapMainHand), Encounter: encounter, SimOptions: &proto.SimOptions{RandomSeed: 1}}, simsignals.CreateSignals())
-		sim.Reset()
+		sim := NewTestSim(raid(mainHand, swapMainHand), encounter)
 		return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 	}
 
@@ -118,7 +113,7 @@ func TestEnchantSpeedFollowsTheEnchantedItem(t *testing.T) {
 }
 
 func TestEquipSpeedAppliesPerItem(t *testing.T) {
-	const hastedAxeID, plainAxeID, helmID, legsID, rapidityID int32 = 990611, 990612, 990613, 990614, 990615
+	const hastedAxeID, plainAxeID, helmID, legsID, attackSpeedID int32 = 990611, 990612, 990613, 990614, 990615
 
 	haste := func(melee, ranged, spell float64) []float64 {
 		pseudoStats := make([]float64, stats.PseudoStatsLen)
@@ -146,14 +141,11 @@ func TestEquipSpeedAppliesPerItem(t *testing.T) {
 			{Id: helmID, Name: "Test Speed Helm", Type: proto.ItemType_ItemTypeHead, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}}},
 			{Id: legsID, Name: "Test Speed Legs", Type: proto.ItemType_ItemTypeLegs, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}}},
 		},
-		Enchants: []*proto.SimEnchant{{EffectId: rapidityID, Name: "Test 2543 Arcanum of Rapidity", UnitStats: &proto.UnitStats{PseudoStats: haste(1, 1, 0)}}},
+		Enchants: []*proto.SimEnchant{{EffectId: attackSpeedID, Name: "Test Attack Speed", UnitStats: &proto.UnitStats{PseudoStats: haste(1, 1, 0)}}},
 	})
 
 	items := func(head, legs, mainHand *proto.ItemSpec) []*proto.ItemSpec {
-		specs := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
-		for i := range specs {
-			specs[i] = &proto.ItemSpec{}
-		}
+		specs := EmptyItemSpecs()
 		specs[proto.ItemSlot_ItemSlotHead] = head
 		specs[proto.ItemSlot_ItemSlotLegs] = legs
 		specs[proto.ItemSlot_ItemSlotMainHand] = mainHand
@@ -178,8 +170,7 @@ func TestEquipSpeedAppliesPerItem(t *testing.T) {
 			Targets:  []*proto.Target{{Name: "target", Level: 63, MobType: proto.MobType_MobTypeHumanoid}},
 			Duration: 180,
 		}
-		sim := NewSim(&proto.RaidSimRequest{Raid: raid, Encounter: encounter, SimOptions: &proto.SimOptions{RandomSeed: 1}}, simsignals.CreateSignals())
-		sim.Reset()
+		sim := NewTestSim(raid, encounter)
 		return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 	}
 	check := func(when string, unit *Unit, melee, ranged float64) {
@@ -213,14 +204,14 @@ func TestEquipSpeedAppliesPerItem(t *testing.T) {
 	})
 
 	t.Run("the same enchant on two items applies twice", func(t *testing.T) {
-		rapidHelm := &proto.ItemSpec{Id: helmID, Enchant: rapidityID}
-		rapidLegs := &proto.ItemSpec{Id: legsID, Enchant: rapidityID}
-		sim, character := newSim(items(rapidHelm, rapidLegs, plainAxe), items(&proto.ItemSpec{}, legs, &proto.ItemSpec{}))
-		check("arcanum on head and legs", &character.Unit, 1.01*1.01, 1.01*1.01)
+		hastedHelm := &proto.ItemSpec{Id: helmID, Enchant: attackSpeedID}
+		hastedLegs := &proto.ItemSpec{Id: legsID, Enchant: attackSpeedID}
+		sim, character := newSim(items(hastedHelm, hastedLegs, plainAxe), items(&proto.ItemSpec{}, legs, &proto.ItemSpec{}))
+		check("enchant on head and legs", &character.Unit, 1.01*1.01, 1.01*1.01)
 		sim.CurrentTime = -time.Second // Armor slots swap before the pull only.
 		character.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Swap1, false)
-		check("legs arcanum swapped off", &character.Unit, 1.01, 1.01)
+		check("legs enchant swapped off", &character.Unit, 1.01, 1.01)
 		character.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Main, false)
-		check("legs arcanum swapped back on", &character.Unit, 1.01*1.01, 1.01*1.01)
+		check("legs enchant swapped back on", &character.Unit, 1.01*1.01, 1.01*1.01)
 	})
 }

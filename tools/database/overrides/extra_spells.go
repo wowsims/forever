@@ -22,6 +22,9 @@ var ExtraSpells = []Extra{
 	{SpellID: 1249755, Reason: "Summoning Disorientation, a 6 sec stun; no skill line row reaches it and no summon row triggers it", Source: "Spell 1249755"},
 	{SpellID: 1328825, Reason: "Poised, the rogue passive; its subtext reads Passive, so no ladder names it", Source: "Spell 1328825"},
 	{SpellID: 415429, Reason: "Hunter Pet Scaling, the hunter pet's passive and its auto attack damage; the pet abilities' Beast Training lines do not carry it", Source: "Spell 415429"},
+	{SpellID: 1293586, Reason: "Hunter Guardian Hawk Pet Scaling 01, the passive of Summon Hawk's hawk; the summon does not name it", Source: "Spell 1293586"},
+	{SpellID: 416189, Reason: "Warlock Pet Scaling, the demons' passive and its auto attack damage; 1337545 has its name and neither states a rank, so no ladder names either", Source: "Spell 416189"},
+	{SpellID: 1337545, Reason: "Warlock Pet Scaling, the demons' spell damage against a creature type", Source: "Spell 1337545"},
 	// Enchant Weapon - Revelation 8217: its proc spell 1248806 names no trigger, and each class with
 	// spells to crit has a buff of its own, which the sim picks by the wearer's class.
 	{SpellID: 1248808, Reason: "Revelation, the mage buff of enchant 8217", Source: "owner decision"},

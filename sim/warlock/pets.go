@@ -134,6 +134,8 @@ func meleeDemonStats(baseHealth float64) stats.Stats {
 	}
 }
 
+var warlockPetScaling = spelldata.MustFind(416189)
+
 // What a demon takes from the warlock. Warlock Pet Scaling (416189) names the stats it inherits but states
 // no amounts for them, so the shares are hand-kept. Its one amount is the auto attack damage the demon's swing
 // takes (EV-0280). The pet model sheet gives Stamina and Intellect a share of 0, yet its totals
@@ -141,23 +143,16 @@ func meleeDemonStats(baseHealth float64) stats.Stats {
 // Health is 2 a point of the warlock's Stamina, from the Nov 3 patch notes. Regen shares in EV-0080.
 // TODO: Ingame test needed: confirm on live that demons gain 2 health a point of the warlock's Stamina.
 // TODO: The regen shares are read at one level only (EV-0080), and the Felhunter's not at all. The warlock's share of
-// mana; resistances and haste.
+// mana and resistances.
 func (warlock *Warlock) petStatInheritance(mp5PerOwnerIntellect float64) core.PetStatInheritance {
 	return func(ownerStats stats.Stats) stats.Stats {
-		// The warlock's spell damage, as its own tooltips read it: the better of its two schools
-		spellDamage := ownerStats[stats.SpellDamage] + max(ownerStats[stats.ShadowDamage], ownerStats[stats.FireDamage])
-
-		return stats.Stats{
+		return inheritedPower(ownerStats).Add(stats.Stats{
 			stats.Health: ownerStats[stats.Stamina] * 2,
 			stats.MP5:    ownerStats[stats.Intellect] * mp5PerOwnerIntellect,
 			// Armor share in EV-0078.
 			// TODO: In game a demon's armor is fixed at the summon (EV-0078), while its attack power and
 			// spell damage follow the warlock's.
-			stats.Armor:       ownerStats[stats.Armor] * 0.35,
-			stats.AttackPower: spellDamage * 0.17,
-			// Spell damage share in EV-0079.
-			// TODO: Measured on the Sayaad only (EV-0079).
-			stats.SpellDamage: spellDamage * 0.10,
+			stats.Armor: ownerStats[stats.Armor] * 0.35,
 
 			// The warlock's spell hit whole, and 8/17 of it as melee hit:
 			// https://github.com/ClassicWoWCommunity/forever-bugs/issues/394#issuecomment-6302980919
@@ -171,7 +166,24 @@ func (warlock *Warlock) petStatInheritance(mp5PerOwnerIntellect float64) core.Pe
 			// change ships.
 			stats.PhysicalCritPercent: ownerStats[stats.SpellCritPercent],
 			stats.SpellCritPercent:    ownerStats[stats.SpellCritPercent],
-		}
+
+			// The warlock's haste rating whole, in the swing and the cast (EV-0302).
+			stats.HasteRating: ownerStats[stats.HasteRating],
+		})
+	}
+}
+
+// The attack power and spell damage a demon takes from the warlock's spell damage, and from its spell damage
+// against a mob type (EV-0336).
+// TODO: Too few swings were counted to confirm the attack power share against a mob type (EV-0336).
+func inheritedPower(ownerStats stats.Stats) stats.Stats {
+	// The warlock's spell damage, as its own tooltips read it: the better of its two schools
+	spellDamage := ownerStats[stats.SpellDamage] + max(ownerStats[stats.ShadowDamage], ownerStats[stats.FireDamage])
+	return stats.Stats{
+		stats.AttackPower: spellDamage * 0.17,
+		// Spell damage share in EV-0079.
+		// TODO: Measured on the Sayaad only (EV-0079).
+		stats.SpellDamage: spellDamage * 0.10,
 	}
 }
 
@@ -208,12 +220,13 @@ func (warlock *Warlock) registerPet(summon proto.WarlockOptions_Summon, name str
 		summon: summon,
 		reach:  core.MaxMeleeRange,
 		Pet: core.NewPet(core.PetConfig{
-			Name:            name,
-			Owner:           &warlock.Character,
-			BaseStats:       model.baseStats,
-			StatInheritance: warlock.petStatInheritance(model.mp5PerOwnerIntellect),
-			IsDynamic:       true,
-			EnabledOnStart:  enabledOnStart,
+			Name:              name,
+			Owner:             &warlock.Character,
+			BaseStats:         model.baseStats,
+			StatInheritance:   warlock.petStatInheritance(model.mp5PerOwnerIntellect),
+			VersusInheritance: inheritedPower,
+			IsDynamic:         true,
+			EnabledOnStart:    enabledOnStart,
 			// A demon takes the warlock's attack and cast speed (EV-0302).
 			HasDynamicMeleeSpeedInheritance: true,
 			HasDynamicCastSpeedInheritance:  true,
@@ -242,7 +255,7 @@ func (warlock *Warlock) registerPet(summon proto.WarlockOptions_Summon, name str
 			},
 			AutoSwingMelee: true,
 		})
-		pet.AutoAttacks.MHConfig().DamageMultiplier *= 1 + spellData.WarlockPetScaling.Highest().Effect(dbcenums.A_MOD_AUTOATTACK_DAMAGE, 0).Percent()
+		pet.AutoAttacks.MHConfig().DamageMultiplier *= 1 + warlockPetScaling.Effect(dbcenums.A_MOD_AUTOATTACK_DAMAGE, 0).Percent()
 	}
 
 	// The warlock's effects that last while a demon is out, and those that last while this one is
@@ -386,7 +399,6 @@ func (warlock *Warlock) registerBloodPact() {
 
 func (pet *WarlockPet) registerFirebolt() {
 	rankedSpell := spellData.Firebolt.ByID(11763)
-	fireboltHit := rankedSpell.DamageEffect()
 
 	pet.MinMana = rankedSpell.Cost()
 
@@ -394,10 +406,7 @@ func (pet *WarlockPet) registerFirebolt() {
 	config.ClassSpellMask = WarlockSpellImpFireBolt
 	pet.reach = config.MaxRange
 
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcDamage(sim, target, fireboltHit.Roll(sim), spell.OutcomeMagicHitAndCrit)
-		spell.DealDamageAfterTravel(sim, result)
-	}
+	config.ApplyEffects = spelldata.DealDamageAfterTravel(rankedSpell)
 
 	pet.AutoCastAbilities = append(pet.AutoCastAbilities, pet.RegisterSpell(config))
 }
@@ -407,16 +416,13 @@ func (pet *WarlockPet) registerFirebolt() {
 // The 12s cooldown is the spell's category cooldown, which SpellConfig reads.
 func (pet *WarlockPet) registerLashOfPain() {
 	rankedSpell := spellData.LashOfPain.ByID(11780)
-	lashHit := rankedSpell.DamageEffect()
 
 	pet.MinMana = rankedSpell.Cost()
 
 	config := spelldata.SpellConfig(&pet.Unit, rankedSpell, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.ClassSpellMask = WarlockSpellSuccubusLashOfPain
 
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, lashHit.Roll(sim), spell.OutcomeMagicHitAndCrit)
-	}
+	config.ApplyEffects = spelldata.DealDamage(rankedSpell)
 
 	pet.AutoCastAbilities = append(pet.AutoCastAbilities, pet.RegisterSpell(config))
 }

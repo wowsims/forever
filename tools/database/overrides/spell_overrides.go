@@ -928,6 +928,13 @@ var Spells = []Override{
 		Source:  "observed",
 	},
 	{
+		SpellID: 1309322,
+		Field:   PPM,
+		Value:   1.75, // TODO: Count more wearers, on weapons of other speeds.
+		Reason:  "Right Tusk of Umbrinoth: 1.75 procs per minute on landed melee and ranged hits against Demons, a log fit not yet validated (EV-0337); the game files state none",
+		Source:  "observed",
+	},
+	{
 		SpellID: 1309550,
 		Field:   PPM,
 		Value:   1.95,
@@ -982,6 +989,20 @@ var Spells = []Override{
 		Value:   0.95,
 		Reason:  "Violet Sorcerer's Vestments 5-piece: 0.95 procs per minute on each target a damaging spell lands on, priced on its cast time with instants at 1.5 s and an area channel's cast landing on each enemy at 1 s; the game files state none",
 		Source:  "EV-0169",
+	},
+	{
+		SpellID: 1291807,
+		Field:   PPM,
+		Value:   0.95,
+		Reason:  "Embrace of the Viper 5-piece: 0.95 procs per minute on landed white swings, priced on the weapon or the form's paw; the game files state none",
+		Source:  "EV-0340",
+	},
+	{
+		SpellID: 1321587,
+		Field:   PPM,
+		Value:   1.6,
+		Reason:  "Rotmender's Raiment 5-piece: 1.6 procs per minute on each healing cast, priced on the spell's cast time in the game files with instants at 1.5 s; the game files state none",
+		Source:  "EV-0341",
 	},
 	{
 		SpellID: 1324684,
@@ -1063,9 +1084,9 @@ var Spells = []Override{
 	{
 		SpellID: 1305732,
 		Field:   PPM,
-		Value:   3.75,
-		Reason:  "Matron's Call: 3.75 procs per minute on the cast time of each landed direct heal and each HoT application of a spell the wearer casts, at least 1.5 s; column reads 100, tooltip says 'Healing spells have a chance', a log fit not yet validated (EV-0307)",
-		Source:  "observed",
+		Value:   4.65,
+		Reason:  "Matron's Call: 4.65 procs per minute on each target a healing spell lands on, a heal over time's application included, each Penance heal bolt and the start of its channel, priced on the cast time with instants at 1.5 s; the game files state none",
+		Source:  "EV-0307",
 	},
 	{
 		SpellID: 1079,

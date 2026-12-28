@@ -14,13 +14,6 @@ func RegisterProtectionWarrior() {
 		func(character *core.Character, options *proto.Player, _ *proto.Raid) core.Agent {
 			return NewProtectionWarrior(character, options)
 		},
-		func(player *proto.Player, spec any) {
-			playerSpec, ok := spec.(*proto.Player_ProtectionWarrior)
-			if !ok {
-				panic("Invalid spec value for Protection Warrior!")
-			}
-			player.Spec = playerSpec
-		},
 	)
 }
 
@@ -28,10 +21,6 @@ type ProtectionWarrior struct {
 	*warrior.Warrior
 
 	Options *proto.ProtectionWarrior_Options
-}
-
-func (war *ProtectionWarrior) ApplyTalents() {
-	war.Warrior.ApplyTalents()
 }
 
 func NewProtectionWarrior(character *core.Character, options *proto.Player) *ProtectionWarrior {
@@ -59,20 +48,4 @@ func NewProtectionWarrior(character *core.Character, options *proto.Player) *Pro
 	}
 
 	return war
-}
-
-func (war *ProtectionWarrior) GetWarrior() *warrior.Warrior {
-	return war.Warrior
-}
-
-func (war *ProtectionWarrior) Initialize() {
-	war.Warrior.Initialize()
-}
-
-func (war *ProtectionWarrior) Reset(sim *core.Simulation) {
-	war.Warrior.Reset(sim)
-}
-
-func (war *ProtectionWarrior) OnEncounterStart(sim *core.Simulation) {
-	war.Warrior.OnEncounterStart(sim)
 }

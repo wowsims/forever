@@ -423,10 +423,7 @@ func TestStatWeightsWeighEachHandsWeaponSkillPerPoint(t *testing.T) {
 		{Id: heldInOffHand, WeaponType: proto.WeaponType_WeaponTypeOffHand},
 	}}
 	gear := func(mainHand, offHand int32) []*proto.ItemSpec {
-		items := make([]*proto.ItemSpec, len(proto.ItemSlot_name))
-		for slot := range items {
-			items[slot] = &proto.ItemSpec{}
-		}
+		items := EmptyItemSpecs()
 		items[proto.ItemSlot_ItemSlotMainHand].Id = mainHand
 		items[proto.ItemSlot_ItemSlotOffHand].Id = offHand
 		return items
@@ -1237,10 +1234,7 @@ func TestStatWeightsSolveARangedWeaponsSpeedTerms(t *testing.T) {
 	dpsStat := stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatRangedDps)
 	averageHitStat := stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatRangedAverageHit)
 	speedStat := stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatRangedAttacksPerSecond)
-	items := make([]*proto.ItemSpec, len(proto.ItemSlot_name))
-	for slot := range items {
-		items[slot] = &proto.ItemSpec{}
-	}
+	items := EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotRanged].Id = bow
 	requests := buildStatWeightRequests(&proto.StatWeightsRequest{
 		Player: &proto.Player{
@@ -1282,5 +1276,19 @@ func TestStatWeightsSolveARangedWeaponsSpeedTerms(t *testing.T) {
 		if got := protoUnitStat(result.Dps.EpValues, c.stat); math.Abs(got-c.want) > 1e-6 {
 			t.Errorf("ranged %s EP = %v, want %v", c.name, got, c.want)
 		}
+	}
+}
+
+// A caller of the API can leave out the stats at the end of the bonus stats.
+func TestStatWeightsTakeBonusStatsThatEndEarly(t *testing.T) {
+	requests := buildStatWeightRequests(&proto.StatWeightsRequest{
+		Player:          &proto.Player{BonusStats: &proto.UnitStats{Stats: []float64{1}}},
+		Encounter:       &proto.Encounter{},
+		SimOptions:      &proto.SimOptions{Iterations: 10, RandomSeed: 1},
+		StatsToWeigh:    []proto.Stat{proto.Stat_StatAttackPower},
+		EpReferenceStat: proto.Stat_StatAttackPower,
+	})
+	if requests.Error != nil || len(requests.StatSimRequests) == 0 {
+		t.Errorf("error %v and %d requests, want a request for Attack Power", requests.Error, len(requests.StatSimRequests))
 	}
 }

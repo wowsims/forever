@@ -6,7 +6,6 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/paladin"
 )
@@ -15,12 +14,9 @@ import (
 // land in and the talent's proc cooldown, so the next swing is heard.
 var unsealedWrathSwing = core.ActionID{OtherID: 1}
 
-// Steps until the clock is past the duration from now, with a wake of its own just after it.
+// Steps until the clock is past the duration from now.
 func stepPast(sim *core.Simulation, d time.Duration) {
-	end := sim.CurrentTime + d
-	sim.AddPendingAction(&core.PendingAction{NextActionAt: end + 1, OnAction: func(*core.Simulation) {}})
-	for sim.CurrentTime <= end && !sim.Step() {
-	}
+	core.StepTo(sim, sim.CurrentTime+d+1)
 }
 
 func passUnsealedWrathCooldown(sim *core.Simulation) {
@@ -49,12 +45,7 @@ func unsealedWrathPaladinWith(t *testing.T, talents string, raidBuffs *proto.Rai
 		}},
 		Rotation: &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
 	}
-	sim = core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, raidBuffs, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim = core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, raidBuffs, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
 	pal = sim.Raid.Parties[0].Players[0].(paladin.PaladinAgent).GetPaladin()
 	pal.AutoAttacks.CancelAutoSwing(sim)
 	if !pal.Talents.UnsealedWrath {

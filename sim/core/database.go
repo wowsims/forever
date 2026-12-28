@@ -249,7 +249,21 @@ func ItemFromProto(pData *proto.SimItem) Item {
 	}
 }
 
+func (item *Item) isRelic() bool {
+	switch item.RangedWeaponType {
+	case proto.RangedWeaponType_RangedWeaponTypeIdol, proto.RangedWeaponType_RangedWeaponTypeLibram,
+		proto.RangedWeaponType_RangedWeaponTypeTotem, proto.RangedWeaponType_RangedWeaponTypeSigil:
+		return true
+	}
+	return false
+}
+
+// Whether the class can use the item. Most relics state no class allowlist, and the effects of some panic on another
+// class.
 func (item *Item) UsableBy(class proto.Class) bool {
+	if item.isRelic() && !slices.Contains(ClassRangedWeaponTypeCapabilities[class], item.RangedWeaponType) {
+		return false
+	}
 	return len(item.ClassAllowlist) == 0 || slices.Contains(item.ClassAllowlist, class)
 }
 
@@ -761,37 +775,12 @@ func GetItemByID(id int32) *Item {
 }
 
 func ItemTypeToSlot(it proto.ItemType) proto.ItemSlot {
-	switch it {
-	case proto.ItemType_ItemTypeHead:
-		return proto.ItemSlot_ItemSlotHead
-	case proto.ItemType_ItemTypeNeck:
-		return proto.ItemSlot_ItemSlotNeck
-	case proto.ItemType_ItemTypeShoulder:
-		return proto.ItemSlot_ItemSlotShoulder
-	case proto.ItemType_ItemTypeBack:
-		return proto.ItemSlot_ItemSlotBack
-	case proto.ItemType_ItemTypeChest:
-		return proto.ItemSlot_ItemSlotChest
-	case proto.ItemType_ItemTypeWrist:
-		return proto.ItemSlot_ItemSlotWrist
-	case proto.ItemType_ItemTypeHands:
-		return proto.ItemSlot_ItemSlotHands
-	case proto.ItemType_ItemTypeWaist:
-		return proto.ItemSlot_ItemSlotWaist
-	case proto.ItemType_ItemTypeLegs:
-		return proto.ItemSlot_ItemSlotLegs
-	case proto.ItemType_ItemTypeFeet:
-		return proto.ItemSlot_ItemSlotFeet
-	case proto.ItemType_ItemTypeFinger:
-		return proto.ItemSlot_ItemSlotFinger1
-	case proto.ItemType_ItemTypeTrinket:
-		return proto.ItemSlot_ItemSlotTrinket1
-	case proto.ItemType_ItemTypeWeapon:
-		return proto.ItemSlot_ItemSlotMainHand
-	case proto.ItemType_ItemTypeRanged:
-		return proto.ItemSlot_ItemSlotRanged
+	if slots := itemfit.TypeSlots[it]; len(slots) > 0 {
+		return slots[0]
 	}
-
+	if it == proto.ItemType_ItemTypeWeapon {
+		return proto.ItemSlot_ItemSlotMainHand
+	}
 	return 255
 }
 

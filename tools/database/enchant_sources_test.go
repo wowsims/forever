@@ -33,12 +33,15 @@ func TestAddEnchantSources(t *testing.T) {
 	atlasRep := &proto.UIItemSource{Source: &proto.UIItemSource_Rep{Rep: &proto.RepSource{RepFactionId: 59}}}
 
 	inputs := ItemSourceInputs{
-		Crafted: map[int][]*proto.CraftedSource{10: {crafted}},
-		Rep:     map[int][]*proto.RepSource{50: {rep}},
-		Atlas:   NewWowDatabase(),
-		Questie: NewWowDatabase(),
-		Learned: map[int32]int32{7418: 7411},
+		Crafted:      map[int][]*proto.CraftedSource{10: {crafted}},
+		Rep:          map[int][]*proto.RepSource{50: {rep}},
+		Atlas:        NewWowDatabase(),
+		Questie:      NewWowDatabase(),
+		AllTheThings: NewWowDatabase(),
+		Learned:      map[int32]int32{7418: 7411},
 	}
+	inputs.AllTheThings.Items[20] = itemWithSources(20, dropSource(3, 28))
+	inputs.AllTheThings.Items[60] = itemWithSources(60, dropSource(3, 28))
 	inputs.Atlas.Items[40] = itemWithSources(40, atlasDrop)
 	inputs.Atlas.Items[50] = itemWithSources(50, atlasRep)
 	inputs.Questie.Items[20] = itemWithSources(20, soldBySource(7))
@@ -78,6 +81,7 @@ func TestAddEnchantSources(t *testing.T) {
 		{name: "AtlasLoot's drop stands in for QuestieDB's", itemID: 40, want: []*proto.UIItemSource{atlasDrop}},
 		{name: "a sold item with an AtlasLoot drop keeps both", itemID: 41, want: []*proto.UIItemSource{atlasDrop, soldBySource(8)}},
 		{name: "the game files' rep stands in for AtlasLoot's", itemID: 50, want: []*proto.UIItemSource{repSource}},
+		{name: "AllTheThings' drop for a recipe nothing else gives a source", itemID: 99, recipes: []int32{60}, want: []*proto.UIItemSource{dropSource(3, 28)}},
 		{name: "no source anywhere", itemID: 99},
 		{name: "no item", itemID: 0},
 	} {
@@ -99,7 +103,7 @@ func TestAddEnchantSources(t *testing.T) {
 
 // gen_db refuses a trainer entry for a spell that neither puts on an enchant nor is the rank a spell that does comes
 // with, so an entry for a spell that leaves the database goes. It also refuses trainers questie_db.json does not hold
-// as listed, so -gen=questie reruns after an entry changes.
+// as listed, so -gen=sources reruns after an entry changes.
 func TestCheckEnchantTrainers(t *testing.T) {
 	trainers := overrides.EnchantTrainers
 	t.Cleanup(func() { overrides.EnchantTrainers = trainers })

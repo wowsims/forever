@@ -65,7 +65,7 @@ pragma. A `.tsx` file with no JSX in it should be `.ts`.
 Adding a spec is three edits:
 
 1. `ui/specs/<class>/<spec>/spec.ts`. Use `.ts`. Promote to `.tsx` only if the spec renders a React element.
-2. A `PlayerSpec` class in `ui/sim/player/specs/<class>.ts` with its `launch: { phase, status }`, exported through
+2. A `definePlayerSpec({...})` in `ui/sim/player/specs/<class>.ts` with its launch `status`, exported through
    `ui/sim/player/specs/index.ts`. That field is the only record of launch status: the spec page's
    `ui/app/header/SimTitleDropdown/` and the landing page's class menu (`ui/app/landing/landing_classes.ts`) both read
    it from `PlayerSpecs`.
@@ -129,10 +129,15 @@ The sim owns every versus rule, and the UI shows what it sends. Read a target's 
 as the family's, from the generated `CREATURE_FAMILY_MOB_TYPES`. `ui/features/gear/model/versus_state.ts` decides
 whether an item's mob types, families or areas match the encounter, and holds the chip tones and a factor's wording.
 Read the encounter's areas from `encounterAreaTypes` (`ui/sim/raid/encounter.ts`), never `encounter.areaTypes`, which
-holds the terrain alone. The time of day, the season and the water are encounter fields of their own.
+holds the terrain alone. A component reads them with `useEncounterAreaTypes`, and the targets' mob types with
+`useEncounterMobTypes` (`ui/sim/hooks/useEncounterStore.ts`). The time of day, the season and the water are encounter
+fields of their own.
 The gear chips (`VersusChips`) and the sidebar's Versus bonuses group (`VersusBonuses.tsx`) share it. The sidebar lists
 the player's `versusEffects` as the sim registered them, and adds no source of its own. A damage line's versus tag in
 the results is `VersusTag`, named by `versusTargetName` (`ui/features/results/model/versus.ts`).
+
+`Player.computeItemEP` counts the area and mob type stats the encounter activates. An item's proc, damage factor and
+creature family effects carry no EP.
 
 ## Code that looks dead but is not
 

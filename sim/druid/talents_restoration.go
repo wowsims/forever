@@ -2,36 +2,44 @@ package druid
 
 import (
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
 func (druid *Druid) registerRestorationTalents() {
 	// Tier 1
-	druid.applyNaturesFocus()
+	// The chance a hit does not push back a hardcast of the spells its class flags name.
+	spelldata.ParseStatic(&druid.Character, spellData.NaturesFocus.Rank(druid.Talents.NaturesFocus))
 	druid.applyHeartOfTheWild()
 
 	// Tier 2
-	druid.applyNaturalist()
-	druid.applyReflection()
-	druid.applyNaturalShapeshifter()
+	spelldata.ParseStatic(&druid.Character, spellData.Naturalist.Rank(druid.Talents.Naturalist))
+	spelldata.ParseStatic(&druid.Character, spellData.Reflection.Rank(druid.Talents.Reflection))
+	spelldata.ParseStatic(&druid.Character, spellData.NaturalShapeshifter.Rank(druid.Talents.NaturalShapeshifter))
 
 	// Tier 3
-	druid.applySubtlety()
-	druid.applyGiftOfNature()
+	spelldata.ParseStatic(&druid.Character, spellData.Subtlety.Rank(druid.Talents.Subtlety))
+	// Healing Touch's and Regrowth's direct heals, and the Rejuvenation, Regrowth and Wild Growth ticks.
+	// Swiftmend, Tranquility's ticks and Bloom are out of its reach (EV-0274).
+	spelldata.ParseStatic(&druid.Character, spellData.GiftOfNature.Rank(druid.Talents.GiftOfNature))
 	druid.applyBloom()
 
 	// Tier 4
-	druid.applyTranquilSpirit()
-	druid.applyImprovedRejuvenation()
+	// The mana cost of Healing Touch and Tranquility.
+	spelldata.ParseStatic(&druid.Character, spellData.TranquilSpirit.Rank(druid.Talents.TranquilSpirit))
+	// Rejuvenation's ticks, multiplied with Gift of Nature and Genesis (EV-0274).
+	spelldata.ParseStatic(&druid.Character, spellData.ImprovedRejuvenation.Rank(druid.Talents.ImprovedRejuvenation))
 	druid.applySwiftmend()
 
 	// Tier 5
 	druid.applyNaturesSwiftness()
-	druid.applyLivingSpirit()
-	druid.applyImprovedTranquility()
+	spelldata.ParseStatic(&druid.Character, spellData.LivingSpirit.Rank(druid.Talents.LivingSpirit))
+	// Tranquility's threat and cooldown.
+	spelldata.ParseStatic(&druid.Character, spellData.ImprovedTranquility.Rank(druid.Talents.ImprovedTranquility))
 
 	// Tier 6
-	druid.applyImprovedRegrowth()
+	// Regrowth's crit chance, which its ticks take as well as its direct heal (EV-0274).
+	spelldata.ParseStatic(&druid.Character, spellData.ImprovedRegrowth.Rank(druid.Talents.ImprovedRegrowth))
 
 	// Tier 7
 	druid.applyWildGrowth()
@@ -42,7 +50,7 @@ func (druid *Druid) applyHeartOfTheWild() {
 		return
 	}
 	// The bear Stamina ($s2) and cat Strength ($s3) are dummies the forms carry.
-	druid.parseTalent(druid.Talents.HeartOfTheWild, spellData.HeartOfTheWild)
+	spelldata.ParseStatic(&druid.Character, spellData.HeartOfTheWild.Rank(druid.Talents.HeartOfTheWild))
 	row := spellData.HeartOfTheWild.Rank(druid.Talents.HeartOfTheWild)
 	strength := druid.NewDynamicMultiplyStat(stats.Strength, 1+row.EffectN(3).Percent())
 	if druid.CatFormAura != nil {
@@ -56,62 +64,11 @@ func (druid *Druid) applyHeartOfTheWild() {
 	}
 }
 
-func (druid *Druid) applyNaturalShapeshifter() {
-	druid.parseTalent(druid.Talents.NaturalShapeshifter, spellData.NaturalShapeshifter)
-}
-
-func (druid *Druid) applyNaturalist() {
-	druid.parseTalent(druid.Talents.Naturalist, spellData.Naturalist)
-}
-
-func (druid *Druid) applySubtlety() {
-	druid.parseTalent(druid.Talents.Subtlety, spellData.Subtlety)
-}
-
-func (druid *Druid) applyLivingSpirit() {
-	druid.parseTalent(druid.Talents.LivingSpirit, spellData.LivingSpirit)
-}
-
-// The chance a hit does not push back a hardcast of the spells its class flags name.
-func (druid *Druid) applyNaturesFocus() {
-	druid.parseTalent(druid.Talents.NaturesFocus, spellData.NaturesFocus)
-}
-
-func (druid *Druid) applyReflection() {
-	druid.parseTalent(druid.Talents.Reflection, spellData.Reflection)
-}
-
-// Healing Touch's and Regrowth's direct heals, and the Rejuvenation, Regrowth and Wild Growth ticks.
-// Swiftmend, Tranquility's ticks and Bloom are out of its reach (EV-0274).
-func (druid *Druid) applyGiftOfNature() {
-	druid.parseTalent(druid.Talents.GiftOfNature, spellData.GiftOfNature)
-}
-
 // The heal on a Rejuvenation or Regrowth expiry registers with the heals, in registerBloom (EV-0274).
 func (druid *Druid) applyBloom() {}
 
-// The mana cost of Healing Touch and Tranquility.
-func (druid *Druid) applyTranquilSpirit() {
-	druid.parseTalent(druid.Talents.TranquilSpirit, spellData.TranquilSpirit)
-}
-
-// Rejuvenation's ticks, multiplied with Gift of Nature and Genesis (EV-0274).
-func (druid *Druid) applyImprovedRejuvenation() {
-	druid.parseTalent(druid.Talents.ImprovedRejuvenation, spellData.ImprovedRejuvenation)
-}
-
 // The spell registers with the heals, in registerSwiftmend (EV-0274).
 func (druid *Druid) applySwiftmend() {}
-
-// Tranquility's threat and cooldown.
-func (druid *Druid) applyImprovedTranquility() {
-	druid.parseTalent(druid.Talents.ImprovedTranquility, spellData.ImprovedTranquility)
-}
-
-// Regrowth's crit chance, which its ticks take as well as its direct heal (EV-0274).
-func (druid *Druid) applyImprovedRegrowth() {
-	druid.parseTalent(druid.Talents.ImprovedRegrowth, spellData.ImprovedRegrowth)
-}
 
 // The heal registers in RegisterHealingSpells. Each cast rolls Omen of Clarity once for each target it
 // lands on, in registerOmenOfClarity (EV-0020). The owner rules that this covers every rank.

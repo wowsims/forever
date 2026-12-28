@@ -21,7 +21,7 @@ func (rogue *Rogue) registerEviscerateRank(rank *spelldata.Spell) {
 	eviscerateDamagePerPoint := float64(rank.DamageEffect().PointsPerResource)
 	eviscerateApScalingPerPoint := 0.029 * eviscerateApShareRaise // Share measurement in EV-0086.
 	config := spelldata.SpellConfig(&rogue.Unit, rank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
-	config.ExtraCastCondition = rogue.FinisherExtraCastCondition
+	rogue.finisher(&config)
 	config.Flags |= SpellFlagFinisher | SpellFlagColdBlooded
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
@@ -42,9 +42,6 @@ func (rogue *Rogue) registerEviscerateRank(rank *spelldata.Spell) {
 
 		spell.DealDamage(sim, result)
 	}
-
-	config.MetricSplits = 6
-	config.Cast.ModifyCast = rogue.setFinisherMetricsSplit
 
 	rogue.RegisterSpell(config)
 }

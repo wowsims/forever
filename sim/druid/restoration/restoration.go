@@ -13,13 +13,6 @@ func RegisterRestorationDruid() {
 		func(character *core.Character, options *proto.Player, _ *proto.Raid) core.Agent {
 			return NewRestorationDruid(character, options)
 		},
-		func(player *proto.Player, spec any) {
-			playerSpec, ok := spec.(*proto.Player_RestorationDruid)
-			if !ok {
-				panic("Invalid spec value for Restoration Druid!")
-			}
-			player.Spec = playerSpec
-		},
 	)
 }
 
@@ -43,20 +36,8 @@ type RestorationDruid struct {
 	*druid.Druid
 }
 
-func (resto *RestorationDruid) GetDruid() *druid.Druid {
-	return resto.Druid
-}
-
 func (resto *RestorationDruid) Initialize() {
 	resto.Druid.Initialize()
 	resto.Druid.RegisterCasterSpells()
 	resto.Druid.RegisterHealingSpells()
-}
-
-func (resto *RestorationDruid) ApplyTalents() {
-	resto.Druid.ApplyTalents()
-}
-
-func (resto *RestorationDruid) Reset(sim *core.Simulation) {
-	resto.Druid.Reset(sim)
 }

@@ -468,6 +468,11 @@ func (wa *WeaponAttack) swing(sim *Simulation) time.Duration {
 		// Need to check APL here to allow last-moment HS queue casts.
 		wa.unit.ReactToEvent(sim, false, false)
 
+		// That check may have restarted the swing.
+		if wa.swingAt > sim.CurrentTime {
+			return wa.swingAt
+		}
+
 		// Need to check this again in case the DoNextAction call swapped items.
 		if wa.replaceSwing != nil {
 			// Allow MH swing to be overridden for abilities like Heroic Strike.
@@ -539,6 +544,13 @@ func (wa *WeaponAttack) addWeaponAttack(sim *Simulation, swingSpeed float64) {
 	wa.updateSwingDuration(swingSpeed)
 	sim.addWeaponAttack(wa)
 	sim.rescheduleWeaponAttack(wa.swingAt)
+}
+
+func (wa *WeaponAttack) startIfInRange(sim *Simulation, swingSpeed float64) {
+	if wa.IsInRange() {
+		wa.enabled = true
+		wa.addWeaponAttack(sim, swingSpeed)
+	}
 }
 
 type AutoAttacks struct {
@@ -799,26 +811,17 @@ func (aa *AutoAttacks) startPull(sim *Simulation) {
 		}
 
 		if aa.IsDualWielding {
-			if aa.oh.IsInRange() {
-				aa.oh.enabled = true
-				aa.oh.addWeaponAttack(sim, aa.oh.unit.TotalMeleeHasteMultiplier())
-			}
+			aa.oh.startIfInRange(sim, aa.oh.unit.TotalMeleeHasteMultiplier())
 		}
 
-		if aa.mh.IsInRange() {
-			aa.mh.enabled = true
-			aa.mh.addWeaponAttack(sim, aa.mh.unit.TotalMeleeHasteMultiplier())
-		}
+		aa.mh.startIfInRange(sim, aa.mh.unit.TotalMeleeHasteMultiplier())
 	}
 
 	if aa.AutoSwingRanged {
 		if aa.ranged.swingAt == NeverExpires {
 			aa.ranged.swingAt = 0
 		}
-		if aa.ranged.IsInRange() {
-			aa.ranged.enabled = true
-			aa.ranged.addWeaponAttack(sim, aa.ranged.unit.TotalRangedHasteMultiplier())
-		}
+		aa.ranged.startIfInRange(sim, aa.ranged.unit.TotalRangedHasteMultiplier())
 	}
 }
 
@@ -889,18 +892,14 @@ func (aa *AutoAttacks) EnableMeleeSwing(sim *Simulation) {
 		earliest = max(earliest, 0)
 	}
 	aa.mh.swingAt = max(aa.mh.swingAt, earliest)
-	if aa.mh.IsInRange() && !aa.mh.enabled {
-		aa.mh.enabled = true
-		aa.mh.addWeaponAttack(sim, aa.mh.unit.TotalMeleeHasteMultiplier())
+	if !aa.mh.enabled {
+		aa.mh.startIfInRange(sim, aa.mh.unit.TotalMeleeHasteMultiplier())
 	}
 
 	if aa.IsDualWielding && !aa.oh.enabled {
 		aa.StartMeleeAttack(sim) // on arrival, when it was not started on the way in
 		aa.oh.swingAt = max(aa.oh.swingAt, sim.CurrentTime, 0)
-		if aa.oh.IsInRange() {
-			aa.oh.enabled = true
-			aa.oh.addWeaponAttack(sim, aa.oh.unit.TotalMeleeHasteMultiplier())
-		}
+		aa.oh.startIfInRange(sim, aa.oh.unit.TotalMeleeHasteMultiplier())
 	}
 
 	if !aa.IsDualWielding && aa.oh.enabled {
@@ -919,10 +918,7 @@ func (aa *AutoAttacks) EnableRangedSwing(sim *Simulation) {
 	}
 
 	aa.ranged.scheduleRangedSwing(sim)
-	if aa.ranged.IsInRange() {
-		aa.ranged.enabled = true
-		aa.ranged.addWeaponAttack(sim, aa.ranged.unit.TotalRangedHasteMultiplier())
-	}
+	aa.ranged.startIfInRange(sim, aa.ranged.unit.TotalRangedHasteMultiplier())
 }
 
 func (aa *AutoAttacks) CancelMeleeSwing(sim *Simulation) {
@@ -1108,15 +1104,18 @@ func (wa *WeaponAttack) rescaleSwing(sim *Simulation, f float64) {
 	sim.rescheduleWeaponAttack(wa.swingAt)
 }
 
+func (wa *WeaponAttack) moveSwing(sim *Simulation, at time.Duration) {
+	wa.swingAt = at
+	sim.rescheduleWeaponAttack(at)
+}
+
 // Desyncs the offhand swing
 func (aa *AutoAttacks) DesyncOffHand(sim *Simulation, readyAt time.Duration) {
 	if !aa.AutoSwingMelee { // if not auto swinging, don't auto restart.
 		return
 	}
 	if aa.IsDualWielding {
-		aa.oh.swingAt = readyAt + aa.oh.curSwingDuration
-		aa.oh.swingAt += aa.oh.curSwingDuration / 2
-		sim.rescheduleWeaponAttack(aa.oh.swingAt)
+		aa.oh.moveSwing(sim, readyAt+aa.oh.curSwingDuration+aa.oh.curSwingDuration/2)
 	}
 }
 
@@ -1127,19 +1126,37 @@ func (aa *AutoAttacks) StopMeleeUntil(sim *Simulation, readyAt time.Duration) {
 		return
 	}
 
-	aa.mh.swingAt = readyAt + aa.mh.curSwingDuration
 	aa.mh.heldByCast = false
-	sim.rescheduleWeaponAttack(aa.mh.swingAt)
+	aa.mh.moveSwing(sim, readyAt+aa.mh.curSwingDuration)
 
 	if aa.IsDualWielding {
-		aa.oh.swingAt = readyAt + aa.oh.curSwingDuration
 		aa.oh.heldByCast = false
-		sim.rescheduleWeaponAttack(aa.oh.swingAt)
+		aa.oh.moveSwing(sim, readyAt+aa.oh.curSwingDuration)
 	}
 
 	// A weaver out of melee range wakes when the reset swing comes ready.
 	if aa.meleeWeaveWakeup != nil {
 		aa.scheduleMeleeWeaveWakeup(sim)
+	}
+}
+
+// A cast that resets the swing timer starts a full main-hand swing and half an off-hand one, before
+// the pull too (EV-0334). No swing is due before the pull, where the off hand opens half a swing in.
+func (aa *AutoAttacks) restartMeleeSwings(sim *Simulation) {
+	if !aa.AutoSwingMelee {
+		return
+	}
+
+	ohSwingAt := sim.CurrentTime + aa.oh.curSwingDuration/2
+	if sim.CurrentTime < 0 && !aa.oh.enabled {
+		ohSwingAt = aa.oh.swingAt
+	}
+	aa.StopMeleeUntil(sim, sim.CurrentTime)
+	if sim.CurrentTime < 0 && !aa.mh.enabled {
+		aa.mh.swingAt = max(aa.mh.swingAt, 0)
+	}
+	if aa.IsDualWielding {
+		aa.oh.moveSwing(sim, ohSwingAt)
 	}
 }
 
@@ -1149,8 +1166,7 @@ func (aa *AutoAttacks) releaseMeleeHeldByCast(sim *Simulation) {
 	for _, wa := range []*WeaponAttack{&aa.mh, &aa.oh} {
 		if wa.heldByCast {
 			wa.heldByCast = false
-			wa.swingAt = sim.CurrentTime
-			sim.rescheduleWeaponAttack(wa.swingAt)
+			wa.moveSwing(sim, sim.CurrentTime)
 		}
 	}
 }
@@ -1171,12 +1187,10 @@ func (aa *AutoAttacks) DelayMeleeBy(sim *Simulation, delay time.Duration) {
 		return
 	}
 
-	aa.mh.swingAt += delay
-	sim.rescheduleWeaponAttack(aa.mh.swingAt)
+	aa.mh.moveSwing(sim, aa.mh.swingAt+delay)
 
 	if aa.IsDualWielding {
-		aa.oh.swingAt += delay
-		sim.rescheduleWeaponAttack(aa.oh.swingAt)
+		aa.oh.moveSwing(sim, aa.oh.swingAt+delay)
 	}
 }
 
@@ -1190,12 +1204,10 @@ func (aa *AutoAttacks) PauseMeleeBy(sim *Simulation, pauseTime time.Duration) {
 
 	timeToResume := sim.CurrentTime + pauseTime
 	if aa.mh.swingAt < timeToResume {
-		aa.mh.swingAt = timeToResume
-		sim.rescheduleWeaponAttack(aa.mh.swingAt)
+		aa.mh.moveSwing(sim, timeToResume)
 	}
 	if aa.IsDualWielding && aa.oh.swingAt < timeToResume {
-		aa.oh.swingAt = timeToResume
-		sim.rescheduleWeaponAttack(aa.oh.swingAt)
+		aa.oh.moveSwing(sim, timeToResume)
 	}
 }
 
@@ -1235,14 +1247,12 @@ func (aa *AutoAttacks) ResumeMeleeAt(sim *Simulation, mhAt time.Duration, ohAt t
 	}
 
 	if resumeAt := max(sim.CurrentTime, mhAt); resumeAt < aa.mh.swingAt {
-		aa.mh.swingAt = resumeAt
-		sim.rescheduleWeaponAttack(aa.mh.swingAt)
+		aa.mh.moveSwing(sim, resumeAt)
 	}
 
 	if aa.IsDualWielding {
 		if resumeAt := max(sim.CurrentTime, ohAt); resumeAt < aa.oh.swingAt {
-			aa.oh.swingAt = resumeAt
-			sim.rescheduleWeaponAttack(aa.oh.swingAt)
+			aa.oh.moveSwing(sim, resumeAt)
 		}
 	}
 }
@@ -1306,12 +1316,8 @@ func (unit *Unit) applyParryHaste() {
 		return
 	}
 
-	unit.RegisterAura(Aura{
-		Label:    "Parry Haste",
-		Duration: NeverExpires,
-		OnReset: func(aura *Aura, sim *Simulation) {
-			aura.Activate(sim)
-		},
+	MakePermanent(unit.RegisterAura(Aura{
+		Label: "Parry Haste",
 		OnSpellHitTaken: func(aura *Aura, sim *Simulation, spell *Spell, result *SpellResult) {
 			if !result.Outcome.Matches(OutcomeParry) {
 				return
@@ -1332,8 +1338,7 @@ func (unit *Unit) applyParryHaste() {
 				aura.Unit.Log(sim, "MH Swing reduced by %s due to parry haste, will now occur at %s", parryHasteReduction, newReadyAt)
 			}
 
-			aura.Unit.AutoAttacks.mh.swingAt = newReadyAt
-			sim.rescheduleWeaponAttack(newReadyAt)
+			aura.Unit.AutoAttacks.mh.moveSwing(sim, newReadyAt)
 		},
-	})
+	}))
 }

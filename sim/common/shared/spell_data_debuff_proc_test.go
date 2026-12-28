@@ -11,7 +11,6 @@ import (
 	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -230,6 +229,30 @@ func TestAnnihilatorShattersTheTargetsArmor(t *testing.T) {
 	expectArmor("past the refreshed duration", targetArmor)
 }
 
+// A reset sim of a shaman holding the weapon against one demon under the debuffs, with no swing running.
+func newDemonWielderSim(weaponID int32, debuffs *proto.Debuffs) (*core.Simulation, *testCaster) {
+	sim := core.NewTestSim(&proto.Raid{
+		Parties: []*proto.Party{{
+			Players: []*proto.Player{{
+				Name:      "Caster",
+				Class:     proto.Class_ClassShaman,
+				Race:      proto.Race_RaceTroll,
+				Buffs:     &proto.IndividualBuffs{},
+				Spec:      &proto.Player_EnhancementShaman{},
+				Equipment: &proto.EquipmentSpec{Items: testHands(&proto.ItemSpec{Id: weaponID}, &proto.ItemSpec{})},
+			}},
+			Buffs: &proto.PartyBuffs{},
+		}},
+		Debuffs: debuffs,
+	}, &proto.Encounter{
+		Targets:  []*proto.Target{{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}},
+		Duration: 180,
+	})
+	caster := sim.Raid.Parties[0].Players[0].(*testCaster)
+	caster.AutoAttacks.CancelAutoSwing(sim)
+	return sim, caster
+}
+
 // A sim whose one player wields the real weapon, under the raid's debuffs given. The raid's driver finds
 // the wielder by the weapon's id.
 func newRaidWielderSim(t *testing.T, weaponID, debuff int32, debuffs *proto.Debuffs) (*core.Simulation, *testCaster, *core.Unit) {
@@ -243,30 +266,7 @@ func newRaidWielderSim(t *testing.T, weaponID, debuff int32, debuffs *proto.Debu
 		registerSpellDataDebuffProc(SpellDataProc{Name: "Test Wielder", ItemID: weaponID, TriggerSpellID: debuff,
 			BuffSpellID: debuff, IsWeaponProc: true, Rate: func(*core.Character, *core.ProcTrigger) {}})
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{
-			Parties: []*proto.Party{{
-				Players: []*proto.Player{{
-					Name:      "Caster",
-					Class:     proto.Class_ClassShaman,
-					Race:      proto.Race_RaceTroll,
-					Buffs:     &proto.IndividualBuffs{},
-					Spec:      &proto.Player_EnhancementShaman{},
-					Equipment: &proto.EquipmentSpec{Items: testHands(&proto.ItemSpec{Id: weaponID}, &proto.ItemSpec{})},
-				}},
-				Buffs: &proto.PartyBuffs{},
-			}},
-			Debuffs: debuffs,
-		},
-		Encounter: &proto.Encounter{
-			Targets:  []*proto.Target{{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}},
-			Duration: 180,
-		},
-	}, simsignals.CreateSignals())
-	sim.Reset()
-	caster := sim.Raid.Parties[0].Players[0].(*testCaster)
-	caster.AutoAttacks.CancelAutoSwing(sim)
+	sim, caster := newDemonWielderSim(weaponID, debuffs)
 	return sim, caster, sim.Encounter.ActiveTargetUnits[0]
 }
 
@@ -377,30 +377,7 @@ func TestPunctureArmorSharesFaerieFiresSlot(t *testing.T) {
 
 			run := func(debuffs *proto.Debuffs, raidLabel string) (*core.Simulation, *testCaster, *core.Unit, *core.Aura) {
 				t.Helper()
-				sim := core.NewSim(&proto.RaidSimRequest{
-					SimOptions: &proto.SimOptions{RandomSeed: 1},
-					Raid: &proto.Raid{
-						Parties: []*proto.Party{{
-							Players: []*proto.Player{{
-								Name:      "Caster",
-								Class:     proto.Class_ClassShaman,
-								Race:      proto.Race_RaceTroll,
-								Buffs:     &proto.IndividualBuffs{},
-								Spec:      &proto.Player_EnhancementShaman{},
-								Equipment: &proto.EquipmentSpec{Items: testHands(&proto.ItemSpec{Id: weaponID}, &proto.ItemSpec{})},
-							}},
-							Buffs: &proto.PartyBuffs{},
-						}},
-						Debuffs: debuffs,
-					},
-					Encounter: &proto.Encounter{
-						Targets:  []*proto.Target{{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}},
-						Duration: 180,
-					},
-				}, simsignals.CreateSignals())
-				sim.Reset()
-				caster := sim.Raid.Parties[0].Players[0].(*testCaster)
-				caster.AutoAttacks.CancelAutoSwing(sim)
+				sim, caster := newDemonWielderSim(weaponID, debuffs)
 				target := sim.Encounter.ActiveTargetUnits[0]
 				// The raid's Sunder Armor builds its stacks a global cooldown apart.
 				stepPast(t, sim, 10*time.Second)

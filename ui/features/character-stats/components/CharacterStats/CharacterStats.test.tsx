@@ -105,6 +105,7 @@ const renderStats = (settled: boolean, player: Record<string, unknown> = {}) =>
 			// Melee DPS but not a tank: the crit cap row is shown, the miss/avoidance/crit-immunity trio is not.
 			getPlayerSpec: () => ({ isTankSpec: false, isMeleeDpsSpec: true }),
 			getMeleeCritCapInfo: () => CRIT_CAP_INFO,
+			getOffHandMeleeCritCapInfo: () => undefined,
 			getBaseDefense: () => 300,
 			...player,
 		},
@@ -278,6 +279,7 @@ describe('CharacterStats weapon skills', () => {
 				getClass: () => playerClass,
 				getPlayerSpec: () => ({ isTankSpec: false, isMeleeDpsSpec: true }),
 				getMeleeCritCapInfo: () => CRIT_CAP_INFO,
+				getOffHandMeleeCritCapInfo: () => undefined,
 				getBaseDefense: () => 300,
 			},
 		});
@@ -333,6 +335,12 @@ describe('CharacterStats loading state', () => {
 		expect(view.container.querySelectorAll('.ui-skeleton').length).toBe(0);
 		expect(view.container.querySelectorAll('[data-testid="stat-value-link"]').length).toBe(rows.length);
 		expect(critCapRow(rows).querySelector('[data-testid="stat-value-link"]')!.textContent).toContain(`${Math.abs(CRIT_CAP_INFO.delta).toFixed(2)}%`);
+	});
+
+	it('gives the crit cap row a line for each hand once the off hand has another cap', () => {
+		const { rows } = renderStats(true, { getOffHandMeleeCritCapInfo: () => ({ ...CRIT_CAP_INFO, delta: 2 }) });
+
+		expect(critCapRow(rows).querySelectorAll('[data-testid="stat-value-link"]').length).toBe(2);
 	});
 
 	it('leaves the crit cap row out while the sim sends no melee crit cap', () => {

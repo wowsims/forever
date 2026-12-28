@@ -1,6 +1,6 @@
-import { ItemSlot } from '@generated/proto/common';
 import { UIItem as Item } from '@generated/proto/ui';
-import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
+import { serveDatabase } from '@testing/sim/individual_sim';
+import { itemFilterHarness } from '@testing/sim/item_filters';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
@@ -18,18 +18,9 @@ const FIRST_SEEN: Record<number, number | undefined> = {
 
 describe('Player.filterItemData newly discovered filter', () => {
 	const setup = async () => {
-		const { sim, player } = await makeIndividualSim();
-		sim.applyDefaults(false, false);
+		const { sim, listed } = await itemFilterHarness([2, 3, 4].map(id => Item.create({ id })));
 		vi.spyOn(Date, 'now').mockReturnValue(NOW_MS);
 		vi.spyOn(sim.db, 'getItemFirstSeen').mockImplementation(id => FIRST_SEEN[id]);
-		const listed = () =>
-			player
-				.filterItemData(
-					[2, 3, 4].map(id => Item.create({ id })),
-					item => item,
-					ItemSlot.ItemSlotTrinket1,
-				)
-				.map(item => item.id);
 		return { sim, listed };
 	};
 

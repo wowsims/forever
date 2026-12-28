@@ -7,7 +7,6 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -112,12 +111,7 @@ func newPetSimWearing(talents string, petType proto.HunterOptions_PetType, debuf
 		}}},
 		Rotation: &proto.APLRotation{},
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, debuffs),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, debuffs), core.MakeSingleTargetEncounter(0))
 	return sim, sim.Raid.Parties[0].Players[0].(*Hunter).Pet, sim.Encounter.AllTargetUnits[0]
 }
 
@@ -253,6 +247,19 @@ func TestTrappingsOfTheUnseenPathRaiseThePetsDamage(t *testing.T) {
 	}
 }
 
+// The hunter's haste rating reaches the tamed pet's swing, on top of the hunter's melee haste.
+func TestPetTakesTheHuntersHasteRating(t *testing.T) {
+	sim, hunter := newTalentSim("", proto.HunterOptions_Cat)
+	pet := hunter.Pet
+	bare := pet.TotalMeleeHasteMultiplier()
+	hunter.AddStatDynamic(sim, stats.HasteRating, 1.5*core.HasteRatingPerHastePercent)
+	hunter.MultiplyMeleeSpeed(sim, 1.1)
+	core.StepFor(t, sim, core.PetUpdateInterval)
+	if got, want := pet.TotalMeleeHasteMultiplier()/bare, 1.015*1.1; !core.WithinToleranceFloat64(want, got, 1e-9) {
+		t.Errorf("under 1.5%% haste rating and 10%% melee haste the pet swings at x%v its speed, want x%v", got, want)
+	}
+}
+
 // The pet takes the hunter's melee haste, but nothing of MultiplyWeaponSpeed, even when called under it.
 func TestPetTakesNoneOfTheHuntersWeaponSpeed(t *testing.T) {
 	sim, hunter := newTalentSim("", proto.HunterOptions_Cat)
@@ -260,11 +267,7 @@ func TestPetTakesNoneOfTheHuntersWeaponSpeed(t *testing.T) {
 	bare := pet.TotalMeleeHasteMultiplier()
 	check := func(when string, want float64) {
 		t.Helper()
-		end := sim.CurrentTime + core.PetUpdateInterval
-		sim.AddPendingAction(&core.PendingAction{NextActionAt: end, OnAction: func(*core.Simulation) {}})
-		for sim.CurrentTime < end {
-			sim.Step()
-		}
+		core.StepFor(t, sim, core.PetUpdateInterval)
 		if got := pet.TotalMeleeHasteMultiplier() / bare; !core.WithinToleranceFloat64(want, got, 1e-9) {
 			t.Errorf("%s the pet swings at x%v its speed, want x%v", when, got, want)
 		}

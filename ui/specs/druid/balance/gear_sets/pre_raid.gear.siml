@@ -1,6 +1,6 @@
 siml 1
 
-head       feralheart_cowl_ilvl60 + arcanum_of_focus
+head       feralheart_cowl_ilvl60 + arcanum_of_rapidity
 neck       orb_of_the_darkmoon + necklace_spell_power
 shoulder   feralheart_spaulders_ilvl65
 back       arcanoweave_cloak
@@ -8,7 +8,7 @@ chest      feralheart_vest_ilvl60 + mystic_rugged_armor_kit
 wrist      adventurers_bracers of_magic + bracer_greater_spellpower
 hands      feralheart_hands + gloves_arcane_power
 waist      feralheart_sash
-legs       ironfeather_leggings + arcanum_of_focus
+legs       ironfeather_leggings + arcanum_of_rapidity
 feet       feralheart_galoshes + mystic_rugged_armor_kit
 finger1    channelers_ring
 finger2    rune_band_of_wizardry

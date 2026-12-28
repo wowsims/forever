@@ -31,6 +31,15 @@ on:
                 required: false
                 type: boolean
                 default: false
+            sentry-environment:
+                description: 'The environment the site reports its errors under: production, or native for the site the web server embeds'
+                required: false
+                type: string
+                default: preview
+        secrets:
+            # Uploads the bundle's source maps to Sentry. Without it the build makes none.
+            SENTRY_AUTH_TOKEN:
+                required: false
 # Runs called from master (deploy, release) have no pull request number; the
 # run id keeps each in a group of its own so none is cancelled or queued.
 concurrency:
@@ -162,6 +171,10 @@ jobs:
                   BUILD_COMMIT: ${{ github.event.pull_request.head.sha }}
                   # The deployed Armory Worker (workers/armory); unset, the build leaves the Armory import out.
                   ARMORY_API_URL: ${{ vars.ARMORY_API_URL }}
+                  # A pull request's run has no inputs.
+                  VITE_SENTRY_ENVIRONMENT: ${{ inputs.sentry-environment || 'preview' }}
+                  # Empty in a fork's pull request.
+                  SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
               run: |
                   make dist/forever/.dirstamp
 

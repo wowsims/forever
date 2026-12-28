@@ -345,7 +345,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  9485,
 		SpellID: 1293005,
-		PPM:     0.95,
+		PPM:     1,
 		Reason:  "Vibroblade: no proc row",
 		Source:  "EV-0136",
 	},
@@ -832,7 +832,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  934,
 		SpellID: 13524,
-		PPM:     1.25,
+		PPM:     1.95,
 		Reason:  "Stalvan's Reaper: no proc row",
 		Source:  "EV-0136",
 	},
@@ -1063,7 +1063,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  274265,
 		SpellID: 1293518,
-		PPM:     2,
+		PPM:     2.1,
 		Reason:  "Brush Cutter: no proc row; shares the trigger with Deadhead Blade",
 		Source:  "EV-0136",
 	},
@@ -1177,7 +1177,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  13057,
 		SpellID: 18202,
-		PPM:     0.9,
+		PPM:     1,
 		Reason:  "Bloodpike: column reads 101; a log fit not yet validated (EV-0183)",
 		Source:  "observed",
 	},
@@ -1287,7 +1287,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  284386,
 		SpellID: 1316039,
-		PPM:     0.85,
+		PPM:     1,
 		Reason:  "Whipfang's Skinsearer: no proc row; a log fit not yet validated (EV-0186)",
 		Source:  "observed",
 	},
@@ -1500,7 +1500,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  17068,
 		SpellID: 1305398,
-		PPM:     1.95,
+		PPM:     2,
 		Reason:  "Deathbringer: no proc row; a log fit not yet validated (EV-0292)",
 		Source:  "observed",
 	},
@@ -1572,7 +1572,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  1728,
 		SpellID: 1300753,
-		PPM:     1.9,
+		PPM:     1.95,
 		Reason:  "Teebu's Blazing Longsword: no proc row; a log fit not yet validated (EV-0320)",
 		Source:  "observed",
 	},
@@ -1661,6 +1661,14 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "High Elf's Recurve: no proc row; a log fit not yet validated (EV-0325)",
 		Source:  "observed",
 	},
+	// Observed PPM in EV-0338.
+	{
+		ItemID:  276786,
+		SpellID: 1309318,
+		PPM:     2, // TODO: Count more wearers.
+		Reason:  "Quel'Shalla, the Perfect Darkness: no proc row; a log fit not yet validated (EV-0338)",
+		Source:  "observed",
+	},
 	// TODO: The rates below are vanilla and TBC carry-overs, simulator assumptions or old community tests, and
 	// none has been measured on this server. Replace each with a measured rate, its Source the id of a
 	// docs/evidence file, when logs exist.
@@ -1668,8 +1676,8 @@ var WeaponProcs = []WeaponProc{
 		ItemID:  12798,
 		SpellID: 16928,
 		PPM:     1,
-		Reason:  "Annihilator: column reads 101; TBC 1 PPM, unverified on Forever",
-		Source:  "tbc-carryover",
+		Reason:  "Annihilator: column reads 101; a log fit not yet validated (EV-0147)",
+		Source:  "observed",
 	},
 	{
 		ItemID:  880,

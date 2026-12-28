@@ -3,6 +3,7 @@ import type { UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { SortDirection } from '@sim/constants/other';
 import { useSimHost } from '@sim/context/SimHostContext';
+import { useEncounterAreaTypes, useEncounterMobTypes } from '@sim/hooks/useEncounterStore';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { useSimStore } from '@sim/hooks/useSimStore';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
@@ -34,8 +35,9 @@ import { ItemListRow } from './ItemListRow';
 import { removeButtonLabel, type SelectorTab } from './utils';
 
 const ROW_HEIGHT = 56;
+// A narrow list's gaps are tighter, to leave the name and the source under it what room there is.
 const ROW_CLASS = clsx(
-	'relative flex items-center gap-4 p-2',
+	'relative flex items-center gap-4 p-2 max-md:gap-2',
 	'[&_[data-active]_.ui-selector-modal-list-item-icon]:outline-2 [&_[data-active]_.ui-selector-modal-list-item-icon]:outline-success',
 );
 
@@ -156,6 +158,8 @@ export const ItemList = ({ tab, slot, itemSlots, equippedItem }: ItemListProps) 
 	const race = usePlayerStore('race');
 	const faction = player.getFaction();
 	const showEPValues = useUiStore('showEPValues');
+	const mobTypes = useEncounterMobTypes();
+	const areaTypes = useEncounterAreaTypes();
 
 	const isFavourited = useCallback((row: ItemDataFields<ItemListType>) => isItemFavourited(filters, label, row), [filters, label]);
 
@@ -197,9 +201,28 @@ export const ItemList = ({ tab, slot, itemSlots, equippedItem }: ItemListProps) 
 		// `player.filterEnchantData` reach `sim.getFilters()` internally, so a filter change has to
 		// rebuild this. Deleting it leaves correctness resting on `isFavourited` happening to close
 		// over `filters` too. `race` is named for the same reason:
-		// the faction filter follows the race unless the user picked a faction.
+		// the faction filter follows the race unless the user picked a faction. So are `mobTypes` and
+		// `areaTypes`, which `computeEP` reads off the encounter.
 		// oxlint-disable-next-line react-hooks/exhaustive-deps
-	}, [itemData, player, sim, slot, itemSlots, equippedItem, label, phase, search, sortBy, sortDirection, computeEP, isFavourited, filters, race]);
+	}, [
+		itemData,
+		player,
+		sim,
+		slot,
+		itemSlots,
+		equippedItem,
+		label,
+		phase,
+		search,
+		sortBy,
+		sortDirection,
+		computeEP,
+		isFavourited,
+		filters,
+		race,
+		mobTypes,
+		areaTypes,
+	]);
 
 	const showEPOptions = slotSortsByEP(slot);
 	const equipped = equippedToItem(equippedItem);

@@ -14,6 +14,7 @@ Re-derive a claim before repeating it:
 | You changed…                                                         | Update                                                                               |
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | a `SpellOpt` or `AuraOpt` in `resolve_spell.go` or `resolve_aura.go` | "An ability", the option table in `docs/spell_data/building-an-ability.md`           |
+| a function in `hits.go`, `RegisterBuff` or `RegisterRanks`           | "An ability", "An aura or dot", the matching page in `docs/spell_data/`              |
 | a class's `FromCaster` or `AttachDDBC` slots                         | "An aura or dot", the `FromCaster` example in `docs/spell_data/talents-and-auras.md` |
 | `DotConfig`, `PeriodicDamageTick` or `TickOutcome`                   | "An aura or dot", `docs/spell_data/auras-and-dots.md`                                |
 | a `ParseOpt`, `parse_effects_table.go` or the skipped report         | "A talent's modifiers", `docs/spell_data/talents-and-auras.md`                       |

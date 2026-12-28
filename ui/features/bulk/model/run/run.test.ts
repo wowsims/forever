@@ -1,4 +1,5 @@
 import { saveEnchantPreset, setEnchantPresetChecked } from '@features/enchant-presets/model/enchant_presets';
+import { savedGroupStorageKey } from '@features/settings/model/settings_groups';
 import { BulkEnchantSlotOptions, BulkRankingStep, BulkSettings, BulkSimRequest, PrecisionMetric, ProgressMetrics, RaidSimRequest } from '@generated/proto/api';
 import { APLListItem, APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import {
@@ -166,7 +167,6 @@ const DROPS_CORE_RESULT = {
 const SAVED_KEY = 'saved-encounters';
 const SAVED_TALENTS_KEY = 'saved-talents';
 const SAVED_GEAR_KEY = 'saved-gear';
-const SAVED_SETTINGS_KEY = 'saved-settings';
 const SAVED_ROTATIONS_KEY = 'saved-rotations';
 const LIVE = '30305001302';
 const ARMS = '3030500130';
@@ -225,9 +225,11 @@ const RAID_SET = BulkGearSetRef.create({ name: 'Raid', preset: true });
 const BUFFED_SET = BulkGearSetRef.create({ name: 'Buffed' });
 const ARMS_REF = BulkTalentRef.create({ name: 'Arms', preset: true });
 const HEALER_REF = BulkSettingsRef.create({ name: 'Healer' });
+// A bundle on the saved Character entry "Healer" and the current consumables and buffs.
+const HEALER_LABEL = 'Healer / bulk_tab.results.current_settings / bulk_tab.results.current_settings';
 
 // A part left out is the current one.
-const bundleOf = (parts: Partial<Pick<BulkBuildBundle, 'gearSet' | 'talents' | 'rotation' | 'settings'>>) =>
+const bundleOf = (parts: Partial<Pick<BulkBuildBundle, 'gearSet' | 'talents' | 'rotation' | 'character'>>) =>
 	BulkBuildBundle.create({ ...parts, checked: true });
 
 const RAID_BUNDLE = bundleOf({ gearSet: RAID_SET });
@@ -290,6 +292,7 @@ const batchHost = ({
 		getTalentsString: () => LIVE,
 		aplRotation: LIVE_ROTATION,
 		getBonusStats: () => new Stats(),
+		getHealingModel: () => HealingModel.create({ hps: 550, cadenceSeconds: 1 }),
 		hasProfession: (profession: Profession) => enchanter && profession === Profession.Enchanting,
 		getEnchants: SLOT_ENCHANTS,
 		getResolvedAplRotationForBuild: vi.fn(({ talentsString }: { talentsString: string }) => resolvedFor(talentsString)),
@@ -358,14 +361,14 @@ const batchHost = ({
 		getSavedEncounterStorageKey: () => SAVED_KEY,
 		getSavedTalentsStorageKey: () => SAVED_TALENTS_KEY,
 		getSavedGearStorageKey: () => SAVED_GEAR_KEY,
-		getSavedSettingsStorageKey: () => SAVED_SETTINGS_KEY,
+		getStorageKey: (key: string) => `test-${key}`,
 		getSavedRotationStorageKey: () => SAVED_ROTATIONS_KEY,
 		handleCrash: (e: unknown) => Promise.reject(e),
 	} as unknown as IndividualSimHost<any>;
 	writeSaved(host, SAVED_KEY, SavedEncounter, { Council: SavedEncounter.create({ encounter: COUNCIL }) });
 	writeSavedTalents(host, { Fury: FURY });
 	writeSaved(host, SAVED_GEAR_KEY, SavedGearSet, { Buffed: BUFFED });
-	writeSaved(host, SAVED_SETTINGS_KEY, SavedSettings, { Healer: HEALER });
+	writeSaved(host, savedGroupStorageKey(host, 'character'), SavedSettings, { Healer: HEALER });
 	return host;
 };
 
@@ -493,7 +496,7 @@ describe('runBulkBatch', () => {
 
 	it('runs each encounter × bundle group, the Current bundle first, with the bundle’s settings, build override and baseline gear', async () => {
 		const host = batchHost({
-			bundles: [bundleOf({ gearSet: RAID_SET, talents: ARMS_REF, settings: HEALER_REF })],
+			bundles: [bundleOf({ gearSet: RAID_SET, talents: ARMS_REF, character: HEALER_REF })],
 			encounters: [CURRENT_ENCOUNTER_REF, COUNCIL_REF],
 		});
 		vi.mocked(runCoreBulkSim).mockImplementation(echoCandidates as never);
@@ -517,8 +520,8 @@ describe('runBulkBatch', () => {
 		const results = bulkState(host.player).buildsResults!;
 		const settingsOf = (entry: BulkEncounterResults) => [...new Set(entry.results.chains.flat().map(row => row.settings?.name ?? null))].sort();
 		expect(results.map(entry => [entry.name, entry.isCurrent, settingsOf(entry)])).toEqual([
-			['', true, ['', 'Healer']],
-			['Council', false, ['', 'Healer']],
+			['', true, ['', HEALER_LABEL]],
+			['Council', false, ['', HEALER_LABEL]],
 		]);
 		expect(results.map(entry => [entry.duration, entry.durationVariation])).toEqual([
 			[180, 5],
@@ -546,7 +549,7 @@ describe('runBulkBatch', () => {
 
 	it('ranks every encounter against its best set while the Current bundle is unticked, with no current row in Compare', async () => {
 		const host = batchHost({
-			bundles: [bundleOf({ gearSet: RAID_SET, settings: HEALER_REF })],
+			bundles: [bundleOf({ gearSet: RAID_SET, character: HEALER_REF })],
 			currentBundleChecked: false,
 			encounters: [CURRENT_ENCOUNTER_REF, COUNCIL_REF],
 		});
@@ -564,8 +567,8 @@ describe('runBulkBatch', () => {
 			[false, 'Raid'],
 		]);
 		expect(rowsOf(host).map(row => [row.dpsMetrics.avg, row.settings?.name])).toEqual([
-			[1000, 'Healer'],
-			[900, 'Healer'],
+			[1000, HEALER_LABEL],
+			[900, HEALER_LABEL],
 		]);
 		const { rows } = compareMatrix(results);
 		expect(rows.map(row => row.set?.number)).toEqual([1, 2]);
@@ -596,7 +599,7 @@ describe('runBulkBatch', () => {
 		const run = async (tank: boolean) => {
 			vi.mocked(runCoreBulkSim).mockClear();
 			const host = batchHost({
-				bundles: [bundleOf({ gearSet: RAID_SET, talents: ARMS_REF, settings: HEALER_REF })],
+				bundles: [bundleOf({ gearSet: RAID_SET, talents: ARMS_REF, character: HEALER_REF })],
 				encounters: [CURRENT_ENCOUNTER_REF, ONYXIA_REF, COUNCIL_REF],
 			});
 			await runBulkBatch(withOnyxia(host, tank));
@@ -613,6 +616,25 @@ describe('runBulkBatch', () => {
 			[90, Race.RaceTroll, undefined],
 		]);
 		expect((await run(false)).map(([, , healingModel]) => healingModel)).toEqual(Array(6).fill(undefined));
+	});
+
+	it('runs a tank’s preset once when it equals the current encounter in its targets and its healing model', async () => {
+		const run = async (liveHealing: HealingModel) => {
+			vi.mocked(runCoreBulkSim).mockClear();
+			const host = withOnyxia(batchHost({ encounters: [CURRENT_ENCOUNTER_REF, ONYXIA_REF] }), true);
+			host.sim.encounter.toProto = () => Encounter.clone(ONYXIA);
+			host.player.getHealingModel = () => HealingModel.clone(liveHealing);
+			await runBulkBatch(host);
+			return calls().map(call => call[3].healingModel);
+		};
+		vi.mocked(runCoreBulkSim).mockImplementation(echoCandidates as never);
+
+		const twice = await run(HealingModel.create({ hps: 550, cadenceSeconds: 1 }));
+		const once = await run(ONYXIA_HEALING);
+
+		expect(once.length).toBeGreaterThan(0);
+		expect(once).toEqual(once.map(() => undefined));
+		expect(twice).toEqual([...once, ...once.map(() => ONYXIA_HEALING)]);
 	});
 
 	it.each(['gear', 'drops'] as const)('sends a tank’s %s request on the loaded encounter with no healing model of its own', async mode => {
@@ -817,7 +839,7 @@ describe('runBulkBatch', () => {
 	it('gives a setup one Compare row when a bundle without Enchanting sends it without its ring enchants', async () => {
 		const host = batchHost({
 			enchanter: true,
-			bundles: [RAID_BUNDLE, bundleOf({ gearSet: RAID_SET, settings: HEALER_REF })],
+			bundles: [RAID_BUNDLE, bundleOf({ gearSet: RAID_SET, character: HEALER_REF })],
 			encounters: [CURRENT_ENCOUNTER_REF, COUNCIL_REF],
 			buildEnchantPresets: ['Rings'],
 		});
@@ -834,7 +856,7 @@ describe('runBulkBatch', () => {
 			[[null, RING_STAMINA.effectId], null],
 			[[], null],
 		]);
-		const healerRows = compareMatrix(bulkState(host.player).buildsResults!).rows.filter(row => row.settings?.name === 'Healer');
+		const healerRows = compareMatrix(bulkState(host.player).buildsResults!).rows.filter(row => row.settings?.name === HEALER_LABEL);
 		expect(healerRows.map(row => [row.gearSetup?.gearSet, ringEnchant(row.set?.gear), row.cells.map(cell => cell !== null)])).toEqual([
 			['Raid', null, [true, true]],
 		]);
@@ -892,7 +914,7 @@ describe('runBulkBatch', () => {
 	});
 
 	it('never writes the player, party or raid while running', async () => {
-		const opener = { talents: ARMS_REF, rotation: BulkRotationRef.create({ name: 'Opener', preset: true }), settings: HEALER_REF };
+		const opener = { talents: ARMS_REF, rotation: BulkRotationRef.create({ name: 'Opener', preset: true }), character: HEALER_REF };
 		const host = batchHost({
 			bundles: [RAID_BUNDLE, bundleOf({ gearSet: BUFFED_SET }), bundleOf({ ...opener, gearSet: RAID_SET }), bundleOf({ ...opener, gearSet: BUFFED_SET })],
 			encounters: [CURRENT_ENCOUNTER_REF, COUNCIL_REF],

@@ -62,8 +62,8 @@ The scripts are `dt0_all.py`, `dt0_class_dedup.py` and `dt0_crit_size.py` in the
 - Dark Rune: 36 crits against 48.0 at the base alone and 135.1 with Intellect.
 - Warriors and rogues have no base spell crit. Rogues show no crit in 804 Holy Water hits.
 - Warriors show 3 crits in 1,217 Holy Water hits. These are left unexplained against a base of 0.
-- Storm Shot 1306765, a proc with no defense type, rolls the same way. Its counts are in EV-0289 §Count of the
-  2026-12-09 to 2026-12-19 reports.
+- Storm Shot 1306765 rolled the same way while the game files gave it no defense type. Its counts are in EV-0289 §Count
+  of the 2026-12-09 to 2026-12-19 reports.
 - Fertile Bulb 5013: its Spore Burst 5100 follows the rule by its spell, with no logs. None of 238,699 indexed reports
   lists 5100. Its spell matches Holy Water's in every field that decides the outcome: no defense type, one
   `E_SCHOOL_DAMAGE` effect, and neither Can't Crit nor Always Hit.

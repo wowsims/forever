@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
@@ -190,8 +189,7 @@ func TestAreaPseudoStatsApplyInTheArea(t *testing.T) {
 	inSnow := weaponTestEncounter()
 	inSnow.AreaTypes = []proto.AreaType{proto.AreaType_AreaTypeSnowy}
 	reset := func(raid *proto.Raid, encounter *proto.Encounter) (*Simulation, *Character) {
-		sim := NewSim(&proto.RaidSimRequest{SimOptions: &proto.SimOptions{RandomSeed: 1}, Raid: raid, Encounter: encounter}, simsignals.CreateSignals())
-		sim.Reset()
+		sim := NewTestSim(raid, encounter)
 		return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 	}
 	_, plain := reset(weaponTestRaid(proto.Race_RaceHuman, WeaponTestSlots(plainSwordID, 0, 0), nil), inSnow)

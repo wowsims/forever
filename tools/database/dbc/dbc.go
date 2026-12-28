@@ -141,19 +141,23 @@ func GetDBC() *DBC {
 	return dbcInstance
 }
 
-func (d *DBC) loadConsumables(filename string) error {
+// Reads one gzipped JSON input. field names it in the error.
+func readInput[T any](filename, field string) (T, error) {
+	var value T
 	data, err := ReadGzipFile(filename)
 	if err != nil {
-		return err
+		return value, err
 	}
+	if err := json.Unmarshal(data, &value); err != nil {
+		return value, ParseError{Source: filename, Field: field, Reason: err.Error()}
+	}
+	return value, nil
+}
 
-	var consumables []Consumable
-	if err = json.Unmarshal(data, &consumables); err != nil {
-		return ParseError{
-			Source: filename,
-			Field:  "Consumable",
-			Reason: err.Error(),
-		}
+func (d *DBC) loadConsumables(filename string) error {
+	consumables, err := readInput[[]Consumable](filename, "Consumable")
+	if err != nil {
+		return err
 	}
 
 	for i := range consumables {
@@ -163,18 +167,9 @@ func (d *DBC) loadConsumables(filename string) error {
 	return nil
 }
 func (d *DBC) loadSpells(filename string) error {
-	data, err := ReadGzipFile(filename)
+	spells, err := readInput[[]Spell](filename, "Spell")
 	if err != nil {
 		return err
-	}
-
-	var spells []Spell
-	if err = json.Unmarshal(data, &spells); err != nil {
-		return ParseError{
-			Source: filename,
-			Field:  "Spell",
-			Reason: err.Error(),
-		}
 	}
 
 	for i := range spells {
@@ -184,18 +179,9 @@ func (d *DBC) loadSpells(filename string) error {
 	return nil
 }
 func (d *DBC) loadItemEffects(filename string) error {
-	data, err := ReadGzipFile(filename)
+	effects, err := readInput[[]ItemEffect](filename, "ItemEffect")
 	if err != nil {
 		return err
-	}
-
-	var effects []ItemEffect
-	if err = json.Unmarshal(data, &effects); err != nil {
-		return ParseError{
-			Source: filename,
-			Field:  "ItemEffect",
-			Reason: err.Error(),
-		}
 	}
 
 	// Populate both maps
@@ -213,18 +199,9 @@ func (d *DBC) loadItemEffects(filename string) error {
 }
 
 func (d *DBC) loadItemSetSpells(filename string) error {
-	data, err := ReadGzipFile(filename)
+	spells, err := readInput[[]ItemSetSpell](filename, "ItemSetSpell")
 	if err != nil {
 		return err
-	}
-
-	var spells []ItemSetSpell
-	if err = json.Unmarshal(data, &spells); err != nil {
-		return ParseError{
-			Source: filename,
-			Field:  "ItemSetSpell",
-			Reason: err.Error(),
-		}
 	}
 
 	for _, spell := range spells {
@@ -235,18 +212,9 @@ func (d *DBC) loadItemSetSpells(filename string) error {
 }
 
 func (d *DBC) loadRandomPropertiesByIlvl(filename string) error {
-	data, err := ReadGzipFile(filename)
+	properties, err := readInput[RandomPropAllocationsByIlvl](filename, "RandomProps")
 	if err != nil {
 		return err
-	}
-
-	var properties RandomPropAllocationsByIlvl
-	if err = json.Unmarshal(data, &properties); err != nil {
-		return ParseError{
-			Source: filename,
-			Field:  "RandomProps",
-			Reason: err.Error(),
-		}
 	}
 
 	d.RandomPropertiesByIlvl = properties
@@ -254,18 +222,9 @@ func (d *DBC) loadRandomPropertiesByIlvl(filename string) error {
 }
 
 func (d *DBC) loadItems(filename string) error {
-	data, err := ReadGzipFile(filename)
+	items, err := readInput[[]Item](filename, "Item")
 	if err != nil {
 		return err
-	}
-
-	var items []Item
-	if err = json.Unmarshal(data, &items); err != nil {
-		return ParseError{
-			Source: filename,
-			Field:  "Item",
-			Reason: err.Error(),
-		}
 	}
 
 	for i := range items {
@@ -276,18 +235,9 @@ func (d *DBC) loadItems(filename string) error {
 }
 
 func (d *DBC) loadEnchants(filename string) error {
-	data, err := ReadGzipFile(filename)
+	enchants, err := readInput[[]Enchant](filename, "Enchant")
 	if err != nil {
 		return err
-	}
-
-	var enchants []Enchant
-	if err = json.Unmarshal(data, &enchants); err != nil {
-		return ParseError{
-			Source: filename,
-			Field:  "Enchant",
-			Reason: err.Error(),
-		}
 	}
 
 	for i, ench := range enchants {
@@ -301,18 +251,9 @@ func (d *DBC) loadEnchants(filename string) error {
 }
 
 func (d *DBC) loadSpellEffects(filename string) error {
-	data, err := ReadGzipFile(filename)
+	effects, err := readInput[map[int]map[int]SpellEffect](filename, "SpellEffect")
 	if err != nil {
 		return err
-	}
-
-	var effects map[int]map[int]SpellEffect
-	if err = json.Unmarshal(data, &effects); err != nil {
-		return ParseError{
-			Source: filename,
-			Field:  "SpellEffect",
-			Reason: err.Error(),
-		}
 	}
 
 	d.SpellEffects = effects
@@ -325,18 +266,9 @@ func (d *DBC) loadSpellEffects(filename string) error {
 }
 
 func (d *DBC) loadRandomSuffix(filename string) error {
-	data, err := ReadGzipFile(filename)
+	suffixes, err := readInput[[]RandomSuffix](filename, "RandomSuffix")
 	if err != nil {
 		return err
-	}
-
-	var suffixes []RandomSuffix
-	if err = json.Unmarshal(data, &suffixes); err != nil {
-		return ParseError{
-			Source: filename,
-			Field:  "RandomSuffix",
-			Reason: err.Error(),
-		}
 	}
 
 	for i := range suffixes {
@@ -347,36 +279,18 @@ func (d *DBC) loadRandomSuffix(filename string) error {
 }
 
 func (d *DBC) LoadItemArmorQuality(filename string) error {
-	data, err := ReadGzipFile(filename)
+	tables, err := readInput[map[int]ItemArmorQuality](filename, "ItemArmorQuality")
 	if err != nil {
 		return err
-	}
-
-	var tables map[int]ItemArmorQuality
-	if err = json.Unmarshal(data, &tables); err != nil {
-		return ParseError{
-			Source: filename,
-			Field:  "ItemArmorQuality",
-			Reason: err.Error(),
-		}
 	}
 
 	d.ItemArmorQuality = tables
 	return nil
 }
 func (d *DBC) LoadArmorLocation(filename string) error {
-	data, err := ReadGzipFile(filename)
+	tables, err := readInput[map[int]ArmorLocation](filename, "ArmorLocation")
 	if err != nil {
 		return err
-	}
-
-	var tables map[int]ArmorLocation
-	if err = json.Unmarshal(data, &tables); err != nil {
-		return ParseError{
-			Source: filename,
-			Field:  "ArmorLocation",
-			Reason: err.Error(),
-		}
 	}
 
 	d.ArmorLocation = tables
@@ -384,18 +298,9 @@ func (d *DBC) LoadArmorLocation(filename string) error {
 }
 
 func (d *DBC) LoadItemArmorShield(filename string) error {
-	data, err := ReadGzipFile(filename)
+	tables, err := readInput[map[int]ItemArmorShield](filename, "ItemArmorShield")
 	if err != nil {
 		return err
-	}
-
-	var tables map[int]ItemArmorShield
-	if err = json.Unmarshal(data, &tables); err != nil {
-		return ParseError{
-			Source: filename,
-			Field:  "ItemArmorShield",
-			Reason: err.Error(),
-		}
 	}
 
 	d.ItemArmorShield = tables
@@ -403,18 +308,9 @@ func (d *DBC) LoadItemArmorShield(filename string) error {
 }
 
 func (d *DBC) LoadItemArmorTotal(filename string) error {
-	data, err := ReadGzipFile(filename)
+	tables, err := readInput[map[int]ItemArmorTotal](filename, "ItemArmorTotal")
 	if err != nil {
 		return err
-	}
-
-	var tables map[int]ItemArmorTotal
-	if err = json.Unmarshal(data, &tables); err != nil {
-		return ParseError{
-			Source: filename,
-			Field:  "ItemArmorTotal",
-			Reason: err.Error(),
-		}
 	}
 
 	d.ItemArmorTotal = tables
@@ -422,18 +318,9 @@ func (d *DBC) LoadItemArmorTotal(filename string) error {
 }
 
 func (d *DBC) loadItemDamageTables(filename string) error {
-	data, err := ReadGzipFile(filename)
+	tables, err := readInput[map[string]map[int]ItemDamageTable](filename, "ItemDamage")
 	if err != nil {
 		return err
-	}
-
-	var tables map[string]map[int]ItemDamageTable
-	if err = json.Unmarshal(data, &tables); err != nil {
-		return ParseError{
-			Source: filename,
-			Field:  "ItemDamage",
-			Reason: err.Error(),
-		}
 	}
 
 	d.ItemDamageTable = tables

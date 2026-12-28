@@ -254,6 +254,23 @@ func TestFeralCombatSkillReplacesTheWeaponsSkillInAForm(t *testing.T) {
 	}
 }
 
+// A caller of the API can leave out the stats, and the pseudo stats at the end of their list.
+func TestBonusStatsCanEndEarly(t *testing.T) {
+	character := NewCharacter(&Party{}, 0, &proto.Player{
+		Class:      proto.Class_ClassWarrior,
+		Race:       proto.Race_RaceUndead,
+		Spec:       &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{}},
+		Equipment:  &proto.EquipmentSpec{},
+		BonusStats: &proto.UnitStats{PseudoStats: []float64{proto.PseudoStat_PseudoStatMainHandDps: 5, proto.PseudoStat_PseudoStatBlockPercent: 3}},
+	})
+	if got := character.bonusStats[stats.BlockPercent]; got != 3 {
+		t.Errorf("block bonus %v, want 3", got)
+	}
+	if got := character.PseudoStats.BonusMHDps; got != 5 {
+		t.Errorf("main hand DPS bonus %v, want 5", got)
+	}
+}
+
 // A hand's weapon skill bonus pseudo stat raises the skill of the weapon that hand holds and of no other hand;
 // an empty hand stays at the level-based skill.
 func TestHandWeaponSkillRaisesOnlyItsOwnHand(t *testing.T) {

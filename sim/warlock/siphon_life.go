@@ -5,13 +5,6 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Every rank, for downranking, with rank 4 last. Rank 1 is the talent's own spell.
-func (warlock *Warlock) registerSiphonLifeSpell() {
-	spellData.SiphonLife.Trained().Each(func(_ int32, rankedSpell *spelldata.Spell) {
-		warlock.SiphonLife = warlock.registerSiphonLifeRank(rankedSpell)
-	})
-}
-
 // A periodic leech: each tick heals the caster for what it deals.
 func (warlock *Warlock) registerSiphonLifeRank(rankedSpell *spelldata.Spell) *core.Spell {
 	siphonLifeTick := rankedSpell.PeriodicEffect()
@@ -27,19 +20,11 @@ func (warlock *Warlock) registerSiphonLifeRank(rankedSpell *spelldata.Spell) *co
 		heal(sim, result.Damage*warlock.PseudoStats.SelfHealingMultiplier)
 	}
 
-	// Roll to hit and apply as dot
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcOutcome(sim, target, spell.OutcomeMagicHitNoHitCounter)
-		if result.Landed() {
-			spell.Dot(target).Apply(sim)
-		}
-		spell.DealOutcome(sim, result)
+		spell.CalcAndApplyDot(sim, target, spell.OutcomeMagicHitNoHitCounter)
 	}
 
-	// Calculate expected damage from the spell's average tick
-	config.ExpectedTickDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, _ bool) *core.SpellResult {
-		return spell.CalcPeriodicDamage(sim, target, siphonLifeTick.Average(), rankedSpell.ExpectedMagicTickOutcome(spell))
-	}
+	config.ExpectedTickDamage = spelldata.ExpectedTick(rankedSpell, siphonLifeTick)
 
 	spell := warlock.RegisterSpell(config)
 	warlock.afflictionDots = append(warlock.afflictionDots, spell)

@@ -3,7 +3,6 @@ package paladin
 import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/buffs"
-	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
 // Seal of Justice
@@ -27,15 +26,7 @@ func (paladin *Paladin) registerSealOfJustice() {
 		})
 	})
 
-	// Ranged in SpellCategories and Always Hit: the debuff lands without a roll.
-	judgementConfig := spelldata.SpellConfig(&paladin.Unit, judgementRank, spelldata.Melee(core.ProcMaskEmpty), spelldata.RemoveFlags(core.SpellFlagAPL))
-	judgementConfig.ClassSpellMask = SpellMaskJudgementOfJustice
-	judgementConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealOutcome(sim, target, spell.OutcomeAlwaysHit)
-		paladin.applyJudgement(sim, target, judgementAuras)
-	}
-	judgementConfig.RelatedAuraArrays = judgementAuras.ToMap()
-	judgement := paladin.RegisterSpell(judgementConfig)
+	judgement := paladin.registerJudgementDebuff(judgementRank, SpellMaskJudgementOfJustice, judgementAuras)
 
 	aura := paladin.makeSealExclusive(paladin.RegisterAura(core.Aura{
 		Label:    rank.RankedLabel(&paladin.Unit),

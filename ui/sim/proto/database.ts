@@ -15,7 +15,8 @@ import {
 
 import { CacheHandler } from '../cache/cache_handler';
 import { CHARACTER_LEVEL } from '../constants/mechanics';
-import { arrayEquals, distinct } from '../utils/collections';
+import { arrayEquals, distinct, pushTo } from '../utils/collections';
+import { onceUnlessFailed } from '../utils/misc';
 import { EquippedItem } from './equipped_item';
 import { Gear, ItemSwapGear } from './gear';
 import { enchantAppliesToItem, getEligibleEnchantSlots, getEligibleItemSlots } from './items';
@@ -35,33 +36,28 @@ const RANK_REGEX = /Rank ([0-9]+)/g;
 const iconRequestCache = new CacheHandler<Promise<IconData>>();
 
 export class Database {
-	private static loadPromise: Promise<Database> | null = null;
 	private static instance: Database | null = null;
+
+	private static readonly load = onceUnlessFailed(async () => {
+		// The page entries start the local icon manifest first. It is awaited here too, so an icon url built
+		// from the database finds it on every page that loads the database.
+		const [dbData, itemFirstSeen] = await Promise.all([Database.loadWithRetry(), Database.loadItemFirstSeen(), loadLocalIcons()]);
+		const db = new Database(dbData, itemFirstSeen);
+		Database.instance = db;
+		return db;
+	});
 
 	/** Shared by the whole page, so it takes no AbortSignal. It retries, and clears the memo on failure. */
 	static async get(): Promise<Database> {
-		if (!Database.loadPromise) {
-			Database.loadPromise = (async () => {
-				// The page entries start the local icon manifest first. It is awaited here too, so an icon url built
-				// from the database finds it on every page that loads the database.
-				const [dbData, itemFirstSeen] = await Promise.all([Database.loadWithRetry(), Database.loadItemFirstSeen(), loadLocalIcons()]);
-				const db = new Database(dbData, itemFirstSeen);
-				Database.instance = db;
-				return db;
-			})().catch(error => {
-				// Never memoize a failure (cf. getSharedWasmModule): one transient error must not brick every later caller.
-				Database.loadPromise = null;
-				throw error;
-			});
-		}
-		return Database.loadPromise;
+		return Database.load();
 	}
 
 	private static async loadWithRetry(attempts = 3, backoffMs = 250): Promise<UIDatabase> {
 		for (let attempt = 1; ; attempt++) {
 			try {
 				if (READ_JSON) {
-					const resp = await fetch(dbUrlJson);
+					// The browser's cache can hold an older build's file, which this page may not read.
+					const resp = await fetch(dbUrlJson, { cache: attempt > 1 ? 'reload' : 'default' });
 					return UIDatabase.fromJson(await resp.json());
 				}
 				const buf = await fetch(dbUrlBin).then(r => r.arrayBuffer());
@@ -170,9 +166,7 @@ export class Database {
 		db.randomSuffixes.forEach(randomSuffix => this.randomSuffixes.set(randomSuffix.id, randomSuffix));
 		db.itemEffectRandPropPoints.forEach(ieRpp => this.itemEffectRandPropPoints.set(ieRpp.ilvl, ieRpp));
 		db.enchants.forEach(enchant => {
-			const rows = this.enchantsByEffectId.get(enchant.effectId);
-			if (rows) rows.push(enchant);
-			else this.enchantsByEffectId.set(enchant.effectId, [enchant]);
+			pushTo(this.enchantsByEffectId, enchant.effectId, enchant);
 			const slots = getEligibleEnchantSlots(enchant);
 			slots.forEach(slot => {
 				if (!this.enchantsBySlot[slot]) {
@@ -396,13 +390,13 @@ export class Database {
 		return db.spellIcons[spellId];
 	}
 
-	// Dedupes concurrent lookups for the same id. A request that comes back without an icon is
-	// dropped from the cache so a transient failure isn't remembered as "this id has no icon".
+	// Dedupes concurrent lookups for the same id. A failed request answers no id and
+	// is dropped from the cache, so it isn't remembered as "this id has no icon".
 	private static sharedIconRequest(cacheKey: string, makeRequest: () => Promise<IconData>): Promise<IconData> {
 		let request = iconRequestCache.get(cacheKey);
 		if (!request) {
 			request = makeRequest().then(data => {
-				if (!data.icon) iconRequestCache.delete(cacheKey);
+				if (!data.id) iconRequestCache.delete(cacheKey);
 				return data;
 			});
 			iconRequestCache.set(cacheKey, request);
@@ -424,6 +418,8 @@ export class Database {
 		const url = `https://nether.wowhead.com/${WOWHEAD_DOMAIN}/tooltip/${tooltipPostfix}/${id}?${params}`;
 		try {
 			const response = await fetch(url);
+			// Wowhead has no such spell or item.
+			if (response.status === 404) return IconData.create({ id });
 			const json = await response.json();
 			let reportedRank = 0;
 			if (tooltipPostfix === 'spell') {

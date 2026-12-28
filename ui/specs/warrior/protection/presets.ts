@@ -1,11 +1,10 @@
 import * as PresetUtils from '@app/preset_utils';
 import * as Consumables from '@features/settings/model/consumables_auto_gen';
 import { ConsumesSpec, Profession, PseudoStat, Race, Stat } from '@generated/proto/common';
-import { SavedTalents } from '@generated/proto/ui';
 import { ProtectionWarrior_Options as ProtectionWarriorOptions, WarriorStance } from '@generated/proto/warrior';
-import { ONYXIA_HEALING_MODEL, RAID_TARGET_HEALING_MODEL } from '@sim/proto/sim_tables_auto_gen';
+import { RAID_TARGET_HEALING_MODEL } from '@sim/proto/sim_tables_auto_gen';
 import { Stats } from '@sim/proto/stats';
-import { onyxiaEncounterProto } from '@sim/raid/onyxia';
+import { onyxiaPresetEncounter } from '@sim/raid/onyxia';
 import { umbrinothPresetEncounter } from '@sim/raid/umbrinoth';
 import { OtherDefaults as SimUIOtherDefaults } from '@sim/spec_config';
 
@@ -38,14 +37,15 @@ export const PreBiSBalancedGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSBa
 export const BiSOffensiveGear = PresetUtils.makePresetGear('BiS', BiSOffensiveGearJson, { group: 'Offensive' });
 export const BiSBalancedGear = PresetUtils.makePresetGear('BiS', BiSBalancedGearJson, { group: 'Balanced' });
 
-export const OffensiveTalents = PresetUtils.makePresetTalents('Offensive', SavedTalents.create({ talentsString: '103-0505000500-050032120331021351' }));
+export const OffensiveTalents = PresetUtils.makePresetTalents('Offensive', '103-0505000500-050032120331021351');
 
-export const BalancedTalents = PresetUtils.makePresetTalents('Balanced', SavedTalents.create({ talentsString: '04-05050005-050530120301021351' }));
+export const BalancedTalents = PresetUtils.makePresetTalents('Balanced', '04-05050005-050530120301021351');
 
-export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - P1', onyxiaEncounterProto(), ONYXIA_HEALING_MODEL);
+export const UmbrinothEncounter = umbrinothPresetEncounter();
+export const OnyxiaEncounter = onyxiaPresetEncounter();
 
 // Restore Defaults and a fresh session load the Umbrinoth encounter and its healing model.
-export const UmbrinothDefaultBuild = PresetUtils.makePresetBuild('Umbrinoth', { encounter: umbrinothPresetEncounter() });
+export const UmbrinothDefaultBuild = PresetUtils.makePresetBuild('Umbrinoth', { encounter: UmbrinothEncounter });
 
 // Measured on each Pre-BiS gear set with its talents and the preset rotation, against the sim tests' default target with
 // no creature type, on the healing model TestPresetEp sets: 0.6 x the threat weights (Strength = 1) plus 1.15 x the TMI

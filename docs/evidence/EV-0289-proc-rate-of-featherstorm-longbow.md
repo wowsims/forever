@@ -58,8 +58,9 @@ w6jMvP4zkTCfpcgH; y7HcqvPAKQWdaRbN; zJygh2fZ7TpAP63b; zbMrHcJjg8VLFCQ3.
 - Date: reports starting 2026-12-09 22:43 to 2026-12-19 01:54 UTC
 - Pull request: #1728
 
-Storm Shot rolls no miss and crits for 200% at the class base spell crit alone, with damage multipliers and no attack or
-spell power.
+In these reports Storm Shot rolls no miss and crits for 200% at the class base spell crit alone, with damage multipliers
+and no attack or spell power. The game files gave it no defense type then. With the hotfixes up to push 115235 on build
+1.60.1.71542 they state magic, so the sim rolls it on the magic hit table. No count covers that yet.
 
 Take every wearer run with an event stream in the store, all of them hunters. Keep the fights in which the wearer wears
 the bow. Count a cross-upload duplicate once: the same hunter, spell, amount, unmitigated amount and hit type within 5 s

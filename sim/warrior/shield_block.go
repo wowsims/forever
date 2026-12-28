@@ -9,8 +9,7 @@ import (
 var shieldBlockRank = spellData.ShieldBlock.Highest()
 
 func (warrior *Warrior) registerShieldBlock() {
-	aura := warrior.RegisterAura(spelldata.AuraConfig(shieldBlockRank))
-	spelldata.ParseEffects(&warrior.Character, aura, shieldBlockRank)
+	aura := spelldata.RegisterBuff(&warrior.Character, shieldBlockRank)
 
 	// Last charge timing in EV-0047, EV-0004.
 	// Holy Shield uses charges on blocks as Shield Block does but is not measured, and it ends at its last

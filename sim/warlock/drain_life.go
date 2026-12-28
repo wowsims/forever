@@ -5,13 +5,6 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Every trainer rank, for downranking, with rank 6 last.
-func (warlock *Warlock) registerDrainLife() {
-	spellData.DrainLife.Trained().Each(func(_ int32, rankedSpell *spelldata.Spell) {
-		warlock.DrainLife = warlock.registerDrainLifeRank(rankedSpell)
-	})
-}
-
 func (warlock *Warlock) registerDrainLifeRank(rankedSpell *spelldata.Spell) *core.Spell {
 	drainLifeTick := rankedSpell.PeriodicEffect()
 

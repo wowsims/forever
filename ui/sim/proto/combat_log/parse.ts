@@ -35,7 +35,7 @@ import {
 const TIMESTAMP_PREFIX_REGEX = /(\[[0-9.-]+\]) (\[[0-9a-zA-Z\s\-()#]+\])?(.*)/;
 const SPELL_SCHOOL_REGEX = / \(SpellSchool: (-?[0-9]+)\)/;
 const THREAT_REGEX = / \(Threat: (-?[0-9]+\.[0-9]+)\)/;
-const VERSUS_TAG_REGEX = / \[Versus (\w+)(?: \((\w+)\))?: (.*)\]\s*$/;
+const VERSUS_TAG_REGEX = / \[Versus (\w+)(?: \((\w+)\))?(, mounted)?: (.*)\]\s*$/;
 const VERSUS_ENTRY_REGEX = /^(\{[^}]*\}) (.+)$/;
 const VERSUS_MULTIPLIER_REGEX = /^x(\d+(?:\.\d+)?)(?: (crit|base|proc chance))?$/;
 const VERSUS_CRIT_CHANCE_REGEX = /^([+-]\d+(?:\.\d+)?)% crit chance$/;
@@ -141,10 +141,11 @@ function parseVersusEffect(text: string): VersusLogEffect | null {
 type PendingVersus = {
 	mobType: MobType;
 	creatureFamily?: CreatureFamily;
+	mounted: boolean;
 	entries: Array<{ key: string; effect: VersusLogEffect }>;
 };
 
-// Reads the " [Versus Undead (Beast): {ItemID: 1} x1.05; ...]" tag at the end of a damage line. An entry
+// Reads the " [Versus Undead (Beast), mounted: {ItemID: 1} x1.05; ...]" tag at the end of a damage line. An entry
 // that does not read is dropped, and a header that does not read drops the tag.
 function parseVersusTag(raw: string, requestId: (logString: string) => string): PendingVersus | null {
 	const tag = VERSUS_TAG_REGEX.exec(raw);
@@ -153,12 +154,12 @@ function parseVersusTag(raw: string, requestId: (logString: string) => string): 
 	if (mobType === undefined) return null;
 	const creatureFamily = tag[2] ? (CreatureFamily[`CreatureFamily${tag[2]}` as keyof typeof CreatureFamily] as CreatureFamily | undefined) : undefined;
 	const entries: PendingVersus['entries'] = [];
-	for (const part of tag[3].split('; ')) {
+	for (const part of tag[4].split('; ')) {
 		const entry = VERSUS_ENTRY_REGEX.exec(part);
 		const effect = entry ? parseVersusEffect(entry[2]) : null;
 		if (entry && effect) entries.push({ key: requestId(entry[1]), effect });
 	}
-	return entries.length > 0 ? { mobType, creatureFamily, entries } : null;
+	return entries.length > 0 ? { mobType, creatureFamily, mounted: Boolean(tag[3]), entries } : null;
 }
 
 function buildDamageLog(log: PendingLog, match: RegExpExecArray): DamageLog {
@@ -570,6 +571,7 @@ export async function parseAll(result: RaidSimResult): Promise<Array<ParsedLog>>
 			(built as Mutable<DamageLog>).versus = {
 				mobType: entry.versus.mobType,
 				creatureFamily: entry.versus.creatureFamily,
+				mounted: entry.versus.mounted,
 				sources: entry.versus.entries.map(({ key, effect }) => ({ actionId: actionIds.get(key)!, effect })),
 			} satisfies VersusLog;
 		}

@@ -1,5 +1,6 @@
-import { ConsumesSpec, EquipmentSpec, ItemSpec, ItemSwap } from '@generated/proto/common';
-import { SavedTalents } from '@generated/proto/ui';
+import { ConsumesSpec, EquipmentSpec, HandType, ItemSpec, ItemSwap, WeaponType } from '@generated/proto/common';
+import { Consumable } from '@generated/proto/db';
+import { SavedTalents, UIItem } from '@generated/proto/ui';
 import { Stats } from '@sim/proto/stats';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -64,6 +65,10 @@ describe('isBuildActive', () => {
 		expect(isBuildActive(swapBuild(swapWith(9449)), hostWithSwap(live))).toBe(false);
 	});
 
+	it('does not match a build without a swap set while item swap is on', () => {
+		expect(isBuildActive(build({ settings: { name: 'P1' } }), hostWithSwap(swapWith(15257)))).toBe(false);
+	});
+
 	it('does not match a build when its gear matches but its talents do not', () => {
 		const gear = EquipmentSpec.create({ items: [ItemSpec.create({ id: 1 })] });
 		const talents = SavedTalents.create({ talentsString: '1-2-3' });
@@ -72,29 +77,38 @@ describe('isBuildActive', () => {
 			player: {
 				getGear: () => ({ asSpec: () => gear }),
 				getTalentsString: () => '3-2-1',
+				itemSwapSettings: { getEnableItemSwap: () => false },
 			},
 		} as any;
 
 		expect(isBuildActive(preset, host)).toBe(false);
 	});
 
-	it('matches consumables after the equipped and swap gear adjust their imbues', () => {
-		const presetConsumes = ConsumesSpec.create({ mhImbueId: 1, ohImbueId: 1 });
-		const liveConsumes = ConsumesSpec.create({ mhImbueId: 2, ohImbueId: 2 });
-		const host = {
-			player: {
-				getConsumes: () => liveConsumes,
-				getGear: () => ({
-					adjustImbues: (consumes: ConsumesSpec) => ConsumesSpec.create({ ...consumes, mhImbueId: 2 }),
-				}),
-				itemSwapSettings: {
-					getGear: () => ({
-						adjustSwapImbues: (consumes: ConsumesSpec) => ConsumesSpec.create({ ...consumes, ohImbueId: 2 }),
-					}),
+	it('compares consumables with the stones fitted to the worn weapons and the swap weapons, and without one no weapon takes', () => {
+		const STONE = 1;
+		const FITTED = 2;
+		const hands = (item: UIItem, fit: (consumes: ConsumesSpec) => ConsumesSpec) => ({
+			getEquippedItem: () => ({ item }),
+			adjustImbues: fit,
+			adjustSwapImbues: fit,
+		});
+		const hostHolding = (weaponType: WeaponType, live: Partial<ConsumesSpec>, fitted: Partial<ConsumesSpec>) => {
+			const set = hands(UIItem.create({ weaponType, handType: HandType.HandTypeOneHand }), consumes => ConsumesSpec.create({ ...consumes, ...fitted }));
+			return {
+				sim: { db: { getConsumable: (id: number) => (id ? Consumable.create({ id, weaponSubclassMask: 33219 }) : undefined) } },
+				player: {
+					getConsumes: () => ConsumesSpec.create(live),
+					getGear: () => set,
+					itemSwapSettings: { getEnableItemSwap: () => false, getGear: () => set },
 				},
-			},
-		} as any;
+			} as any;
+		};
+		const preset = build({ settings: { consumables: ConsumesSpec.create({ mhImbueId: STONE, swapMhImbueId: STONE }) } });
 
-		expect(isBuildActive(build({ settings: { consumables: presetConsumes } }), host)).toBe(true);
+		const fitted = { mhImbueId: FITTED, swapMhImbueId: FITTED };
+		expect(isBuildActive(preset, hostHolding(WeaponType.WeaponTypeSword, fitted, fitted))).toBe(true);
+		expect(isBuildActive(preset, hostHolding(WeaponType.WeaponTypeSword, {}, fitted))).toBe(false);
+		// The hidden fields put the stones aside, which the preset still names.
+		expect(isBuildActive(preset, hostHolding(WeaponType.WeaponTypeShield, {}, {}))).toBe(true);
 	});
 });

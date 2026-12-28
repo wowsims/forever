@@ -14,11 +14,12 @@ import (
 // What says where an item or an enchant comes from, by item id, or by spell id for an enchant's trainers and Learned.
 // Atlas and Questie are the pruned inputs.
 type ItemSourceInputs struct {
-	Crafted map[int][]*proto.CraftedSource
-	Rep     map[int][]*proto.RepSource
-	Atlas   *WowDatabase
-	Questie *WowDatabase
-	Learned map[int32]int32 // By spell id, the first rank of the skill whose learning teaches the spell.
+	Crafted      map[int][]*proto.CraftedSource
+	Rep          map[int][]*proto.RepSource
+	Atlas        *WowDatabase
+	Questie      *WowDatabase
+	AllTheThings *WowDatabase
+	Learned      map[int32]int32 // By spell id, the first rank of the skill whose learning teaches the spell.
 }
 
 // Sets each enchant's sources, without repeats: those of its own item and its recipes, then the trainers QuestieDB
@@ -68,7 +69,7 @@ func CheckEnchantTrainers(enchants map[EnchantDBKey]*proto.UIEnchant, inputs Ite
 			return fmt.Errorf("overrides.EnchantTrainers: spell %d puts on no enchant and teaches no spell that does", spellID)
 		}
 		if !slices.Equal(held[spellID], listed) {
-			return fmt.Errorf("overrides.EnchantTrainers lists trainers %v for spell %d and questie_db.json %v: run gen_db -gen=questie",
+			return fmt.Errorf("overrides.EnchantTrainers lists trainers %v for spell %d and questie_db.json %v: run gen_db -gen=sources",
 				listed, spellID, held[spellID])
 		}
 	}
@@ -97,7 +98,8 @@ func trainersKey(spellID int32) EnchantDBKey {
 func (inputs ItemSourceInputs) itemSources(itemID int) []*proto.UIItemSource {
 	sources := inputs.gameFilesSources(itemID)
 	sources = append(sources, AtlasLootSourcesBeside(sources, inputs.Atlas.Items[int32(itemID)].GetSources())...)
-	return append(sources, questieSourcesBeside(sources, inputs.Questie.Items[int32(itemID)].GetSources())...)
+	sources = append(sources, questieSourcesBeside(sources, inputs.Questie.Items[int32(itemID)].GetSources())...)
+	return append(sources, allTheThingsSourcesBeside(sources, inputs.AllTheThings.Items[int32(itemID)].GetSources())...)
 }
 
 // One item's crafting and reputation sources from the game files.
@@ -126,9 +128,9 @@ func AtlasLootSourcesBeside(existing, atlasLoot []*proto.UIItemSource) []*proto.
 }
 
 // The zones and NPCs the drop sources of from's items and enchants name, and the zones of its enchants' trainers, each
-// only where db lacks it, so a row db holds stays as it is. A zone takes its AreaTable name and an NPC its QuestieDB
-// row. AtlasLoot's are already in db whole.
-func AddSourceZonesAndNpcs(db, from *WowDatabase, areaNames map[int32]string, questie *WowDatabase) {
+// only where db lacks it, so a row db holds stays as it is. A zone takes its AreaTable name and an NPC its row in
+// the first of inputs that has one. AtlasLoot's are already in db whole.
+func AddSourceZonesAndNpcs(db, from *WowDatabase, areaNames map[int32]string, inputs ...*WowDatabase) {
 	addZone := func(id int32) {
 		if name, ok := areaNames[id]; ok && db.Zones[id] == nil {
 			db.Zones[id] = &proto.UIZone{Id: id, Name: name}
@@ -144,8 +146,10 @@ func AddSourceZonesAndNpcs(db, from *WowDatabase, areaNames map[int32]string, qu
 				continue
 			}
 			addZone(drop.ZoneId)
-			if npc, ok := questie.Npcs[drop.NpcId]; ok && db.Npcs[drop.NpcId] == nil {
-				db.Npcs[drop.NpcId] = npc
+			for _, input := range inputs {
+				if npc, ok := input.Npcs[drop.NpcId]; ok && db.Npcs[drop.NpcId] == nil {
+					db.Npcs[drop.NpcId] = npc
+				}
 			}
 		}
 	}

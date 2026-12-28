@@ -35,7 +35,6 @@ func TestUnparsedStatsListChannelPercentsAndZoneBonus(t *testing.T) {
 	// Grilled Squid's Well Fed states a crit of its own other than the amount its periodic trigger hands
 	// over, so its case tells the two apart.
 	editRow(t, spelldata.MustFind(1249522).FirstAura(dbcenums.A_PERIODIC_TRIGGER_SPELL_WITH_VALUE).TriggerID, func(s *spelldata.Spell) {
-		s.Effects = slices.Clone(s.Effects)
 		for i := range s.Effects {
 			if s.Effects[i].Aura == dbcenums.A_MOD_CRIT_PCT {
 				s.Effects[i].BasePoints++
@@ -183,7 +182,7 @@ func TestUnparsedStatsListAVersusStatWithNoMobTypeAsAPlainStat(t *testing.T) {
 func TestUnparsedStatsListAOneChannelZoneBonusAsPercents(t *testing.T) {
 	const accuracy, bonusSpell int32 = 274273, 1293740
 	editRow(t, bonusSpell, func(s *spelldata.Spell) {
-		s.Effects = slices.DeleteFunc(slices.Clone(s.Effects), func(e spelldata.Effect) bool { return e.Aura == dbcenums.A_MOD_SPELL_HIT_CHANCE })
+		s.Effects = slices.DeleteFunc(s.Effects, func(e spelldata.Effect) bool { return e.Aura == dbcenums.A_MOD_SPELL_HIT_CHANCE })
 	})
 	row := spelldata.MustFind(bonusSpell)
 	consumable := &proto.Consumable{Id: accuracy, Name: "Flask of Natural Accuracy", ItemEffects: []*proto.ItemEffect{{BuffId: bonusSpell}}}

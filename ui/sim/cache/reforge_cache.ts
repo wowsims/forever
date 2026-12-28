@@ -11,7 +11,7 @@ import { hashString, sleep } from '../utils/misc';
 import { deleteOldest } from './idb_lru';
 
 const REFORGE_CACHE_DB_NAME = `${LOCAL_STORAGE_PREFIX}_reforge-cache`;
-const REFORGE_CACHE_DB_VERSION = 6;
+const REFORGE_CACHE_DB_VERSION = 7;
 const REFORGE_CACHE_MAX_ENTRIES = 200_000;
 const REFORGE_CACHE_KEY_PREFIX = `v${REFORGE_CACHE_DB_VERSION}:api-v${CURRENT_API_VERSION}:`;
 const REFORGE_CACHE_EQUIPMENT_SPEC_PREFIX = 'equipmentSpec:';

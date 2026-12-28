@@ -178,7 +178,7 @@ func TestEnchantHaste(t *testing.T) {
 	}{
 		{34, "Weapon Counterweight", dbcenums.A_MOD_MELEE_HASTE_3, 0, 0},
 		{931, "Enchant Gloves - Minor Haste", dbcenums.A_MOD_MELEE_RANGED_HASTE_2, dbcenums.A_MOD_MELEE_RANGED_HASTE_2, dbcenums.A_MOD_CASTING_SPEED_NOT_STACK},
-		{2543, "Arcanum of Rapidity", dbcenums.A_MOD_MELEE_HASTE_3, dbcenums.A_MOD_RANGED_HASTE, 0},
+		{2543, "Arcanum of Rapidity", dbcenums.A_MOD_MELEE_RANGED_HASTE_2, dbcenums.A_MOD_MELEE_RANGED_HASTE_2, dbcenums.A_MOD_CASTING_SPEED_NOT_STACK},
 		{7123, "Automatic Crowd Pummeler", dbcenums.A_MOD_MELEE_HASTE_3, 0, 0},
 		{7655, "Enchant Bracer - Spell Power", 0, 0, 0},
 	} {

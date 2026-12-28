@@ -408,10 +408,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-BrushCutter-274265"
  value: {
-  dps: 365.21747
-  tps: 1167.09613
-  dtps: 336.03443
-  hps: 33.08358
+  dps: 364.75451
+  tps: 1164.36627
+  dtps: 335.81203
+  hps: 32.75583
  }
 }
 dps_results: {
@@ -588,10 +588,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Deathbringer-17068"
  value: {
-  dps: 387.42937
-  tps: 1213.91661
-  dtps: 338.26674
-  hps: 30.53739
+  dps: 387.61158
+  tps: 1213.76456
+  dtps: 338.17052
+  hps: 30.64539
  }
 }
 dps_results: {
@@ -759,10 +759,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-EidolonTalisman-18340"
  value: {
-  dps: 362.17313
-  tps: 1164.83583
-  dtps: 331.3826
-  hps: 32.01954
+  dps: 361.48342
+  tps: 1164.67743
+  dtps: 333.79364
+  hps: 32.06151
  }
 }
 dps_results: {
@@ -1524,10 +1524,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-InfernalLasso-219345"
  value: {
-  dps: 377.65464
-  tps: 1210.00411
-  dtps: 344.20043
-  hps: 34.195
+  dps: 372.47763
+  tps: 1193.14513
+  dtps: 345.5008
+  hps: 33.98106
  }
 }
 dps_results: {
@@ -1902,10 +1902,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Matron'sCall-278551"
  value: {
-  dps: 374.99606
-  tps: 1219.80574
-  dtps: 334.59959
-  hps: 34.60075
+  dps: 381.82356
+  tps: 1214.73441
+  dtps: 335.13475
+  hps: 35.24431
  }
 }
 dps_results: {
@@ -2107,6 +2107,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtection-AllItems-Quel'Shalla,thePerfectDarkness-276786"
+ value: {
+  dps: 383.80384
+  tps: 1216.9179
+  dtps: 337.04979
+  hps: 32.94433
+ }
+}
+dps_results: {
  key: "TestProtection-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
   dps: 371.30407
@@ -2158,6 +2167,15 @@ dps_results: {
   tps: 1256.79517
   dtps: 339.61301
   hps: 38.76983
+ }
+}
+dps_results: {
+ key: "TestProtection-AllItems-RightTuskofUmbrinoth-280573"
+ value: {
+  dps: 379.25148
+  tps: 1214.12371
+  dtps: 344.63083
+  hps: 33.61272
  }
 }
 dps_results: {
@@ -2316,10 +2334,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-SerpentbaneCrown-274609"
  value: {
-  dps: 343.17487
-  tps: 1099.22037
-  dtps: 343.56438
-  hps: 33.31764
+  dps: 344.9845
+  tps: 1103.10234
+  dtps: 346.88278
+  hps: 32.29172
  }
 }
 dps_results: {
@@ -2559,10 +2577,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Teebu'sBlazingLongsword-1728"
  value: {
-  dps: 381.89917
-  tps: 1200.47114
-  dtps: 338.47298
-  hps: 31.07739
+  dps: 382.29941
+  tps: 1201.38849
+  dtps: 338.23775
+  hps: 31.29339
  }
 }
 dps_results: {

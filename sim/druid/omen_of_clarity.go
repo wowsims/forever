@@ -7,8 +7,7 @@ import (
 
 func (druid *Druid) registerOmenOfClarity() {
 	clearRow := spellData.OmenOfClarityTriggered.Highest()
-	druid.ClearcastingAura = druid.RegisterAura(spelldata.AuraConfig(clearRow))
-	spelldata.ParseEffects(&druid.Character, druid.ClearcastingAura, clearRow)
+	druid.ClearcastingAura = spelldata.RegisterBuff(&druid.Character, clearRow)
 	mask := clearRow.EffectN(1).ClassFlags
 	druid.ClearcastingAura.OnCastComplete = func(aura *core.Aura, sim *core.Simulation, spell *core.Spell) {
 		if mask.Matches(spell.ClassFlags) {
@@ -17,9 +16,7 @@ func (druid *Druid) registerOmenOfClarity() {
 	}
 
 	omen := spellData.OmenOfClarity.Highest()
-	trigger := spelldata.ProcTrigger(&druid.Character, omen, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-		druid.ClearcastingAura.Activate(sim)
-	}, spelldata.Chance(1))
+	trigger := spelldata.ProcTrigger(&druid.Character, omen, core.ActivateAura(druid.ClearcastingAura), spelldata.Chance(1))
 	// A landed caster-form debuff can roll it without dealing damage.
 	trigger.RequireDamageComponent = false
 	roll := func(sim *core.Simulation, spell *core.Spell) bool {
