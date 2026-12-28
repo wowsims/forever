@@ -20,6 +20,14 @@ describe('kind options includeIf', () => {
 	});
 });
 
+describe('Multishield', () => {
+	it.each([true, false])('is offered in combat when the spec heals: %s', isHealingSpec => {
+		const healer = { ...player(), getPlayerSpec: () => ({ isHealingSpec }) };
+		expect(actionKindOptions(healer, false).some(option => option.value === 'multishield')).toBe(isHealingSpec);
+		expect(actionKindOptions(healer, true).map(option => option.value)).not.toContain('multishield');
+	});
+});
+
 describe('table insertion order', () => {
 	it.each<[string, Array<string>, () => Array<{ value: string }>]>([
 		['valueKindOptions', Object.keys(valueKinds), () => valueKindOptions(player(), false, false)],

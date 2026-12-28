@@ -150,7 +150,7 @@ export const actionKinds: { [f in NonNullable<APLActionKind>]: ActionKindModel<A
 		label: i18n.t('rotation_tab.apl.actions.multi_shield.label'),
 		submenu: ['casting'],
 		shortDescription: i18n.t('rotation_tab.apl.actions.multi_shield.tooltip'),
-		includeIf: (player: Player<any>, isPrepull: boolean) => !isPrepull && player.getSpec().isHealingSpec,
+		includeIf: (player: Player<any>, isPrepull: boolean) => !isPrepull && player.getPlayerSpec().isHealingSpec,
 		newValue: () =>
 			APLActionMultishield.create({
 				maxShields: 3,
