@@ -57,6 +57,15 @@ func GetEffectByIndex(effects map[int]dbc.SpellEffect, index int) *dbc.SpellEffe
 	return nil
 }
 
+// The spell's effect at the index, or nil when it has none.
+func (d DBCTooltipDataProvider) effect(spellId, effectIdx int64) *dbc.SpellEffect {
+	effects, ok := d.DBC.SpellEffects[int(spellId)]
+	if !ok {
+		return nil
+	}
+	return GetEffectByIndex(effects, int(effectIdx))
+}
+
 // GetSpellPPM implements TooltipDataProvider.
 func (d DBCTooltipDataProvider) GetSpellPPM(spellId int64) float64 {
 	// Table does not exist in TBC
@@ -66,30 +75,15 @@ func (d DBCTooltipDataProvider) GetSpellPPM(spellId int64) float64 {
 
 // GetSpellProcCooldown implements TooltipDataProvider.
 func (d DBCTooltipDataProvider) GetSpellProcCooldown(spellId int64) time.Duration {
-	spell, ok := d.DBC.Spells[int(spellId)]
-	if !ok {
-		return 0
-	}
-
-	return time.Duration(spell.ProcCategoryRecovery) * time.Millisecond
+	return time.Duration(d.DBC.Spells[int(spellId)].ProcCategoryRecovery) * time.Millisecond
 }
 
 func (d DBCTooltipDataProvider) GetSpellMaxTargets(spellId int64) int64 {
-	spell, ok := d.DBC.Spells[int(spellId)]
-	if !ok {
-		return 0
-	}
-
-	return int64(spell.MaxTargets)
+	return int64(d.DBC.Spells[int(spellId)].MaxTargets)
 }
 
 func (d DBCTooltipDataProvider) GetEffectAmplitude(spellId int64, effectIdx int64) float64 {
-	effectEntries, ok := d.DBC.SpellEffects[int(spellId)]
-	if !ok {
-		return 0
-	}
-
-	effect := GetEffectByIndex(effectEntries, int(effectIdx))
+	effect := d.effect(spellId, effectIdx)
 	if effect == nil {
 		return 0
 	}
@@ -98,12 +92,7 @@ func (d DBCTooltipDataProvider) GetEffectAmplitude(spellId int64, effectIdx int6
 }
 
 func (d DBCTooltipDataProvider) GetEffectChainAmplitude(spellId int64, effectIdx int64) float64 {
-	effectEntries, ok := d.DBC.SpellEffects[int(spellId)]
-	if !ok {
-		return 0
-	}
-
-	effect := GetEffectByIndex(effectEntries, int(effectIdx))
+	effect := d.effect(spellId, effectIdx)
 	if effect == nil {
 		return 0
 	}
@@ -112,12 +101,7 @@ func (d DBCTooltipDataProvider) GetEffectChainAmplitude(spellId int64, effectIdx
 }
 
 func (d DBCTooltipDataProvider) GetEffectPointsPerResource(spellId int64, effectIdx int64) float64 {
-	effectEntries, ok := d.DBC.SpellEffects[int(spellId)]
-	if !ok {
-		return 0
-	}
-
-	effect := GetEffectByIndex(effectEntries, int(effectIdx))
+	effect := d.effect(spellId, effectIdx)
 	if effect == nil {
 		return 0
 	}
@@ -127,12 +111,7 @@ func (d DBCTooltipDataProvider) GetEffectPointsPerResource(spellId int64, effect
 
 // GetEffectMaxTargets implements TooltipDataProvider.
 func (d DBCTooltipDataProvider) GetEffectMaxTargets(spellId int64, effectIdx int64) int64 {
-	effectEntries, ok := d.DBC.SpellEffects[int(spellId)]
-	if !ok {
-		return 0
-	}
-
-	effect := GetEffectByIndex(effectEntries, int(effectIdx))
+	effect := d.effect(spellId, effectIdx)
 	if effect == nil {
 		return 0
 	}
@@ -142,12 +121,7 @@ func (d DBCTooltipDataProvider) GetEffectMaxTargets(spellId int64, effectIdx int
 
 // GetSpellProcChance implements TooltipDataProvider.
 func (d DBCTooltipDataProvider) GetSpellProcChance(spellId int64) float64 {
-	spellEntry, ok := d.DBC.Spells[int(spellId)]
-	if !ok {
-		return 0
-	}
-
-	return float64(spellEntry.ProcChance)
+	return float64(d.DBC.Spells[int(spellId)].ProcChance)
 }
 
 func (d DBCTooltipDataProvider) GetSpecNum() int64 {
@@ -155,12 +129,7 @@ func (d DBCTooltipDataProvider) GetSpecNum() int64 {
 }
 
 func (d DBCTooltipDataProvider) GetSpellIcon(spellId int64) string {
-	spellEntry, ok := d.DBC.Spells[int(spellId)]
-	if !ok {
-		return ""
-	}
-
-	return spellEntry.IconPath
+	return d.DBC.Spells[int(spellId)].IconPath
 }
 
 // GetMainHandWeapon implements TooltipDataProvider.
@@ -187,21 +156,11 @@ func (d DBCTooltipDataProvider) GetPlayerLevel() float64 {
 }
 
 func (d DBCTooltipDataProvider) GetSpellDescription(spellId int64) string {
-	spellEntry, ok := d.DBC.Spells[int(spellId)]
-	if !ok {
-		return ""
-	}
-
-	return spellEntry.Description
+	return d.DBC.Spells[int(spellId)].Description
 }
 
 func (d DBCTooltipDataProvider) GetSpellName(spellId int64) string {
-	spellEntry, ok := d.DBC.Spells[int(spellId)]
-	if !ok {
-		return ""
-	}
-
-	return spellEntry.NameLang
+	return d.DBC.Spells[int(spellId)].NameLang
 }
 
 // GetAttackPower implements TooltipDataProvider.
@@ -230,7 +189,7 @@ type EffectAmount struct {
 // An effect the spell does not have reads 0.
 func (d DBCTooltipDataProvider) GetEffectAmount(spellId int64, effectIdx int64) EffectAmount {
 	spell, ok := d.DBC.Spells[int(spellId)]
-	effect := GetEffectByIndex(d.DBC.SpellEffects[int(spellId)], int(effectIdx))
+	effect := d.effect(spellId, effectIdx)
 	if !ok || effect == nil {
 		return EffectAmount{}
 	}
@@ -287,7 +246,7 @@ func rowAmount(spell dbc.Spell, effect *dbc.SpellEffect) (base, low, high float6
 }
 
 func (d DBCTooltipDataProvider) GetEffectBonusCoefficient(spellId int64, effectIdx int64) float64 {
-	effect := GetEffectByIndex(d.DBC.SpellEffects[int(spellId)], int(effectIdx))
+	effect := d.effect(spellId, effectIdx)
 	if effect == nil {
 		return 0
 	}
@@ -300,12 +259,7 @@ func (d DBCTooltipDataProvider) GetSpellAuraDescription(spellId int64) string {
 
 // GetDescriptionVariableString implements TooltipDataProvider.
 func (d DBCTooltipDataProvider) GetDescriptionVariableString(spellId int64) string {
-	spellEntry, ok := d.DBC.Spells[int(spellId)]
-	if !ok {
-		return ""
-	}
-
-	return spellEntry.Variables
+	return d.DBC.Spells[int(spellId)].Variables
 }
 
 // GetEffectBaseValue implements TooltipDataProvider.
@@ -320,12 +274,7 @@ func (d DBCTooltipDataProvider) GetEffectMaxValue(spellId int64, effectIdx int64
 
 // GetEffectPeriod implements TooltipDataProvider.
 func (d DBCTooltipDataProvider) GetEffectPeriod(spellId int64, effectIdx int64) time.Duration {
-	effectEntries, ok := d.DBC.SpellEffects[int(spellId)]
-	if !ok {
-		return 0
-	}
-
-	effect := GetEffectByIndex(effectEntries, int(effectIdx))
+	effect := d.effect(spellId, effectIdx)
 	if effect == nil {
 		return 0
 	}
@@ -340,12 +289,7 @@ func (d DBCTooltipDataProvider) GetEffectPeriod(spellId int64, effectIdx int64) 
 
 // GetEffectRadius implements TooltipDataProvider.
 func (d DBCTooltipDataProvider) GetEffectRadius(spellId int64, effectIdx int64) float64 {
-	effectEntries, ok := d.DBC.SpellEffects[int(spellId)]
-	if !ok {
-		return 0
-	}
-
-	effect := GetEffectByIndex(effectEntries, int(effectIdx))
+	effect := d.effect(spellId, effectIdx)
 	if effect == nil {
 		return 0
 	}
@@ -355,11 +299,7 @@ func (d DBCTooltipDataProvider) GetEffectRadius(spellId int64, effectIdx int64) 
 
 // GetSpellDuration implements TooltipDataProvider.
 func (d DBCTooltipDataProvider) GetSpellDuration(spellId int64) time.Duration {
-	spell, ok := d.DBC.Spells[int(spellId)]
-	if !ok {
-		return 0
-	}
-
+	spell := d.DBC.Spells[int(spellId)]
 	if spell.Duration < 0 {
 		return 0
 	}
@@ -375,21 +315,12 @@ func (d DBCTooltipDataProvider) GetSpellDamage() float64 {
 
 // GetSpellRange implements TooltipDataProvider.
 func (d DBCTooltipDataProvider) GetSpellRange(spellId int64) float64 {
-	spell, ok := d.DBC.Spells[int(spellId)]
-	if !ok {
-		return 0
-	}
-
-	return float64(spell.MaxRange)
+	return float64(d.DBC.Spells[int(spellId)].MaxRange)
 }
 
 // GetStacks implements TooltipDataProvider.
 func (d DBCTooltipDataProvider) GetSpellStacks(spellId int64) int64 {
-	spell, ok := d.DBC.Spells[int(spellId)]
-	if !ok {
-		return 0
-	}
-
+	spell := d.DBC.Spells[int(spellId)]
 	if spell.ProcCharges > 0 {
 		return int64(spell.ProcCharges)
 	}
@@ -411,7 +342,7 @@ func (d DBCTooltipDataProvider) GetSpellMaxStacks(spellId int64) int64 {
 
 // $q: an effect's first misc value, such as the mana Resurrection gives back.
 func (d DBCTooltipDataProvider) GetEffectMiscValue(spellId int64, effectIdx int64) float64 {
-	effect := GetEffectByIndex(d.DBC.SpellEffects[int(spellId)], int(effectIdx))
+	effect := d.effect(spellId, effectIdx)
 	if effect == nil || len(effect.EffectMiscValues) == 0 {
 		return 0
 	}

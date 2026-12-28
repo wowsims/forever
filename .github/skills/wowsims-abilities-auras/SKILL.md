@@ -13,19 +13,20 @@ follows are in `references/rulings.md`. Text here follows `wowsims-conventions`.
 
 ## Where things live
 
-| Path                                          | What it is                                                                        |
-| --------------------------------------------- | --------------------------------------------------------------------------------- |
-| `sim/core/spelldata/resolve_spell.go`         | `SpellConfig` and its `SpellOpt`s                                                 |
-| `sim/core/spelldata/resolve_aura.go`          | `AuraConfig`, `DotConfig` and their `AuraOpt`s, `PeriodicDamageTick`              |
-| `sim/core/spelldata/parse_effects.go`         | `ParseStatic`, `ParseEffects`, `DryRun`, their `ParseOpt`s and the skipped report |
-| `sim/core/spelldata/parse_effects_table.go`   | which aura and misc value becomes which sim kind                                  |
-| `sim/core/spelldata/weapon_scope.go`          | `WeaponScope`, the rule a weapon-bound hit, crit or damage aura follows           |
-| `sim/core/shapeshift.go`                      | `CastRequirement`, which core checks on every cast                                |
-| `sim/core/dbcenums/spellmods.go`              | the `SPELLMOD_*` names                                                            |
-| `sim/core/buffs/`                             | the generated buff and debuff constructors, `newDebuff`, `newCasterDebuff`        |
-| `tools/database/buffmanifest/`                | one row per buff and debuff proto field                                           |
-| `ui/sim/talents/trees/`                       | the talent trees, which give a talent's row and points                            |
-| `tools/database/overrides/spell_overrides.go` | numbers the game files do not state, such as an attack power share                |
+| Path                                          | What it is                                                                                                            |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `sim/core/spelldata/resolve_spell.go`         | `SpellConfig` and its `SpellOpt`s                                                                                     |
+| `sim/core/spelldata/resolve_aura.go`          | `AuraConfig`, `DotConfig` and their `AuraOpt`s, `PeriodicDamageTick`                                                  |
+| `sim/core/spelldata/hits.go`                  | the shared `ApplyEffects` of a magic hit (`DealDamage` and its missile and area forms), `ExpectedHit`, `ExpectedTick` |
+| `sim/core/spelldata/parse_effects.go`         | `ParseStatic`, `ParseEffects`, `RegisterBuff`, `DryRun`, their `ParseOpt`s and the skipped report                     |
+| `sim/core/spelldata/parse_effects_table.go`   | which aura and misc value becomes which sim kind                                                                      |
+| `sim/core/spelldata/weapon_scope.go`          | `WeaponScope`, the rule a weapon-bound hit, crit or damage aura follows                                               |
+| `sim/core/shapeshift.go`                      | `CastRequirement`, which core checks on every cast                                                                    |
+| `sim/core/dbcenums/spellmods.go`              | the `SPELLMOD_*` names                                                                                                |
+| `sim/core/buffs/`                             | the generated buff and debuff constructors, `newDebuff`, `newCasterDebuff`                                            |
+| `tools/database/buffmanifest/`                | one row per buff and debuff proto field                                                                               |
+| `ui/sim/talents/trees/`                       | the talent trees, which give a talent's row and points                                                                |
+| `tools/database/overrides/spell_overrides.go` | numbers the game files do not state, such as an attack power share                                                    |
 
 | You are…                                                                                | Open                                     |
 | --------------------------------------------------------------------------------------- | ---------------------------------------- |
@@ -47,6 +48,9 @@ The options, the fields the row fills and the three shapes a registration takes 
   what the game files do not forbid. A refusal the game files do not state is a defect too. An aura that lifts a
   requirement sets `CastRequirement.CasterForm` on gain and clears it on expiry. Cases:
   `.github/skills/wowsims-review/references/defects.md` §What the row forbids.
+- **A cast with one plain effect takes a shared form.** The options are `spelldata.SelfBuff(aura)` for a buff on its
+  caster and `spelldata.DealDamage(row)` or its siblings in `hits.go` for a magic hit. `building-an-ability.md` lists
+  them. A family's ranks register through `spelldata.RegisterRanks`.
 - **A sub-second GCD is named twice.** `Cast.GCDTime` floors a GCD at `core.GCDMin`, one second, unless the cast sets
   `GCDMin`. So a spell with a shorter GCD sets both `GCD` and `GCDMin`.
 - **`Magic()` sets the row's `BonusVariance`, and core rolls only the power.** Code registered through it hands the
@@ -63,6 +67,7 @@ The options, the fields the row fills and the three shapes a registration takes 
 Labels, rank groups, the default tick and its outcome are in `auras-and-dots.md`. A dot kept on an `A_PERIODIC_DUMMY`
 is in `building-an-ability.md` §When not to take a default.
 
+- **A buff that needs only its spell's aura and parse is one call**, `spelldata.RegisterBuff(character, row)`.
 - **An unranked per-target debuff takes `spelldata.Label(name + " - " + priest.Label)`.** Without the caster in its
   label, two players of the class panic on registration.
 - **`FromCaster` slots are numbered across the class.** Shadow Weaving holds slot 0 of 2 and the Discipline `AttachDDBC`
@@ -75,6 +80,8 @@ is in `building-an-ability.md` §When not to take a default.
 What the parse attaches, what it skips and its options are in `talents-and-auras.md`. A weapon-bound talent's rule
 per aura is in `weapon-requirements.md`.
 
+- **A talent that only parses its row is one `ParseStatic` line in the class's tier list.** It takes no function and no
+  rank guard, since rank 0 answers `Nil`.
 - **Pick a talent's effect by what the call site does, never by which number fits.** A talent can state the same
   1/2/3 ladder on two effects (a stat bonus and a crit reduction). The mod's `Kind` decides which one is read.
 - **Read the ladder. Never multiply rank 1.** Migrating a per-point literal buys provenance, rarely accuracy. Most

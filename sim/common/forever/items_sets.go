@@ -223,21 +223,10 @@ var (
 func dreadmistDarkReward(name string) core.ApplySetBonus {
 	return func(agent core.Agent, setBonusAura *core.Aura) {
 		character := agent.GetCharacter()
-		heal := dreadmistHeal.HealEffect()
-
-		config := spelldata.SpellConfig(&character.Unit, dreadmistHeal, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc(), spelldata.Triggered())
-		// No defense type in game files, and a heal crits for the magic multiplier.
-		config.DefenseType = core.DefenseTypeMagic
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealHealing(sim, target, heal.Roll(sim), spell.OutcomeHealingCrit)
-		}
-		darkReward := character.RegisterSpell(config)
+		darkReward := character.RegisterSpell(shared.ProcHealSpell(character, dreadmistHeal))
 
 		// The proc chance column with no cooldown, rolled on every spell cast.
-		trigger := spelldata.ProcTrigger(character, dreadmistHealProc,
-			func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-				darkReward.Cast(sim, &character.Unit)
-			})
+		trigger := spelldata.ProcTrigger(character, dreadmistHealProc, core.CastOnSelf(darkReward))
 		trigger.Name = name
 
 		setBonusAura.AttachProcTrigger(trigger)
@@ -331,16 +320,10 @@ func attachWildheartSwingEnergy(character *core.Character, setBonusAura *core.Au
 			character.AddEnergy(sim, amount, metrics)
 		}
 	}
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.SelfHot().Apply(sim)
-	}
+	config.ApplyEffects = core.ApplySelfHot
 	energy := character.RegisterSpell(config)
 
-	trigger := spelldata.ProcTrigger(character, wildheartProc,
-		func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			energy.Cast(sim, &character.Unit)
-		},
-		landedHits(core.ProcMaskMeleeWhiteHit))
+	trigger := spelldata.ProcTrigger(character, wildheartProc, core.CastOnSelf(energy), landedHits(core.ProcMaskMeleeWhiteHit))
 	trigger.Name = name + " - Swing"
 	setBonusAura.AttachProcTrigger(trigger)
 }
@@ -387,9 +370,7 @@ func wildHeart(name string) core.ApplySetBonus {
 			character.MultiplyMovementSpeed(sim, 1/speed)
 		})
 
-		trigger := spelldata.ProcTrigger(character, wildHeartTrigger, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			buff.Activate(sim)
-		})
+		trigger := spelldata.ProcTrigger(character, wildHeartTrigger, core.ActivateAura(buff))
 		trigger.Name = name
 		setBonusAura.AttachProcTrigger(trigger).ExposeToAPL(wildHeartTrigger.ID)
 	}
@@ -487,15 +468,7 @@ var (
 func warriorsResolve(name string) core.ApplySetBonus {
 	return func(agent core.Agent, setBonusAura *core.Aura) {
 		character := agent.GetCharacter()
-		heal := warriorsResolveHeal.HealEffect()
-
-		config := spelldata.SpellConfig(&character.Unit, warriorsResolveHeal, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc(), spelldata.Triggered())
-		// No defense type in game files, and a heal crits for the magic multiplier.
-		config.DefenseType = core.DefenseTypeMagic
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealHealing(sim, target, heal.Roll(sim), spell.OutcomeHealingCrit)
-		}
-		resolve := character.RegisterSpell(config)
+		resolve := character.RegisterSpell(shared.ProcHealSpell(character, warriorsResolveHeal))
 		rage := shared.FiredSpellHandler(character, core.ActionID{SpellID: warriorsResolveHeal.ID}, warriorsResolveProc)
 
 		trigger := spelldata.ProcTrigger(character, warriorsResolveProc, func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
@@ -693,7 +666,7 @@ var ItemSetKroldokBattlegear = core.NewItemSet(core.ItemSet{
 
 func kroldokResolve(agent core.Agent, setBonusAura *core.Aura) {
 	character := agent.GetCharacter()
-	config := spelldata.SpellConfig(&character.Unit, kroldokResolveHeal, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc(), spelldata.Triggered())
+	config := procSpellConfigAs(character, kroldokResolveHeal, spelldata.Magic(core.ProcMaskSpellHealing))
 	amount := kroldokResolveHeal.HealEffect().Roll
 	strongholds := core.AreaTargets{Areas: []proto.AreaType{proto.AreaType_AreaTypeStrongholdsCities}}
 	stronghold := kroldokResolveHeal.EffectN(2).BasePoints
@@ -706,17 +679,14 @@ func kroldokResolve(agent core.Agent, setBonusAura *core.Aura) {
 	}
 	resolve := character.RegisterSpell(config)
 
-	trigger := spelldata.ProcTrigger(character, kroldokResolveProc, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-		resolve.Cast(sim, &character.Unit)
-	})
+	trigger := spelldata.ProcTrigger(character, kroldokResolveProc, core.CastOnSelf(resolve))
 	trigger.Name = "Krol'dok Battlegear - 4PC"
 	setBonusAura.AttachProcTrigger(trigger)
 }
 
 func ogreDominance(agent core.Agent, setBonusAura *core.Aura) {
 	character := agent.GetCharacter()
-	buff := character.RegisterAura(spelldata.AuraConfig(ogreDominanceBuff))
-	spelldata.ParseEffects(character, buff, ogreDominanceBuff)
+	buff := spelldata.RegisterBuff(character, ogreDominanceBuff)
 
 	trigger := spelldata.ProcTrigger(character, ogreDominanceProc, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 		buff.Activate(sim)
@@ -773,17 +743,11 @@ func deviousStrike(agent core.Agent, setBonusAura *core.Aura) {
 	config := procSpellConfigAs(character, deviousStrikeBleed, spelldata.Melee(core.ProcMaskEmpty))
 	config.Dot = spelldata.DotConfig(deviousStrikeBleed, deviousStrikeBleed.PeriodicDamageEffect())
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcOutcome(sim, target, spell.OutcomeMeleeSpecialHit)
-		if result.Landed() {
-			spell.Dot(target).Apply(sim)
-		}
-		spell.DealOutcome(sim, result)
+		spell.CalcAndApplyDot(sim, target, spell.OutcomeMeleeSpecialHit)
 	}
 	bleed := character.RegisterSpell(config)
 
-	trigger := spelldata.ProcTrigger(character, deviousStrikeProc, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-		bleed.Cast(sim, result.Target)
-	})
+	trigger := spelldata.ProcTrigger(character, deviousStrikeProc, core.CastAtTarget(bleed))
 	trigger.Name = "Defias Leather - 4PC"
 	trigger.ExtraCondition = func(_ *core.Simulation, _ *core.Spell, _ *core.SpellResult) bool {
 		return !character.PseudoStats.InFrontOfTarget
@@ -835,15 +799,11 @@ func enragingLight(agent core.Agent, setBonusAura *core.Aura) {
 	}
 
 	buff := character.RegisterAura(spelldata.AuraConfig(enragingLightBuff))
-	strike := spelldata.ProcTrigger(character, enragingLightBuff, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-		light.Cast(sim, result.Target)
-	})
+	strike := spelldata.ProcTrigger(character, enragingLightBuff, core.CastAtTarget(light))
 	strike.Name = "Enraging Light - Strike"
 	buff.AttachProcTrigger(strike)
 
-	trigger := spelldata.ProcTrigger(character, enragingLightProc, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-		buff.Activate(sim)
-	})
+	trigger := spelldata.ProcTrigger(character, enragingLightProc, core.ActivateAura(buff))
 	trigger.Name = "Chain of the Scarlet Crusade - 4PC"
 	setBonusAura.AttachProcTrigger(trigger).ExposeToAPL(enragingLightProc.ID)
 }
@@ -912,15 +872,11 @@ func siphonTheGraveMana(agent core.Agent, setBonusAura *core.Aura) {
 	config.Hot.OnTick = func(sim *core.Simulation, _ *core.Unit, _ *core.Dot) {
 		character.AddMana(sim, mana, metrics)
 	}
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.SelfHot().Apply(sim)
-	}
+	config.ApplyEffects = core.ApplySelfHot
 	siphon := character.RegisterSpell(config)
 
 	threshold := siphonTheGraveProc.EffectN(1).Percent()
-	trigger := spelldata.ProcTrigger(character, siphonTheGraveProc, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-		siphon.Cast(sim, &character.Unit)
-	})
+	trigger := spelldata.ProcTrigger(character, siphonTheGraveProc, core.CastOnSelf(siphon))
 	trigger.Name = "Rotmender's Raiment - 4PC"
 	trigger.ExtraCondition = func(_ *core.Simulation, _ *core.Spell, _ *core.SpellResult) bool {
 		return character.CurrentManaPercent() < threshold
@@ -1029,10 +985,9 @@ const roarOfTheCrowdChance = 0.072
 // The wearer always has an ally within 20 yd, so the chance never doubles. The 2-piece bonus lowers the
 // hit chance of Fear effects, which has no place in the sim.
 var ItemSetTheGladiator = core.NewItemSet(core.ItemSet{
-	ID:   1,
-	Name: "The Gladiator",
-	Slots: []proto.ItemSlot{proto.ItemSlot_ItemSlotHead, proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotChest,
-		proto.ItemSlot_ItemSlotHands, proto.ItemSlot_ItemSlotLegs, proto.ItemSlot_ItemSlotFeet},
+	ID:    1,
+	Name:  "The Gladiator",
+	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		3: shared.ParsedSetBonus(spelldata.MustFind(9331)), // +20 attack power
 		4: roarOfTheCrowdHaste,
@@ -1042,12 +997,9 @@ var ItemSetTheGladiator = core.NewItemSet(core.ItemSet{
 
 func roarOfTheCrowdHaste(agent core.Agent, setBonusAura *core.Aura) {
 	character := agent.GetCharacter()
-	buff := character.RegisterAura(spelldata.AuraConfig(roarOfTheCrowd))
-	spelldata.ParseEffects(character, buff, roarOfTheCrowd)
+	buff := spelldata.RegisterBuff(character, roarOfTheCrowd)
 
-	trigger := spelldata.ProcTrigger(character, roarOfTheCrowdProc, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-		buff.Activate(sim)
-	}, spelldata.Chance(roarOfTheCrowdChance), landedHits(core.ProcMaskMelee))
+	trigger := spelldata.ProcTrigger(character, roarOfTheCrowdProc, core.ActivateAura(buff), spelldata.Chance(roarOfTheCrowdChance), landedHits(core.ProcMaskMelee))
 	trigger.Name = "The Gladiator - 4PC"
 	setBonusAura.AttachProcTrigger(trigger).ExposeToAPL(roarOfTheCrowdProc.ID)
 }
@@ -1094,9 +1046,7 @@ func bloodmailWound(agent core.Agent, setBonusAura *core.Aura) {
 	}
 	bleed := character.RegisterSpell(config)
 
-	trigger := spelldata.ProcTrigger(character, bloodmailProc, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-		bleed.Cast(sim, result.Target)
-	}, spelldata.Chance(bloodmailChance), landedHits(core.ProcMaskMelee))
+	trigger := spelldata.ProcTrigger(character, bloodmailProc, core.CastAtTarget(bleed), spelldata.Chance(bloodmailChance), landedHits(core.ProcMaskMelee))
 	trigger.Name = "Bloodmail Regalia - 3PC"
 	trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 		return spell.ProcMask.Matches(core.ProcMaskMeleeWhiteHit) || spell.Flags.Matches(core.SpellFlagCountsAsSwing) ||
@@ -1145,9 +1095,7 @@ func necropileDrainLeech(agent core.Agent, setBonusAura *core.Aura) {
 	}
 	drain := character.RegisterSpell(config)
 
-	trigger := spelldata.ProcTrigger(character, necropileDrainProc, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-		drain.Cast(sim, result.Target)
-	}, spelldata.Chance(necropileDrainChance))
+	trigger := spelldata.ProcTrigger(character, necropileDrainProc, core.CastAtTarget(drain), spelldata.Chance(necropileDrainChance))
 	trigger.Name = "Necropile Raiment - 3PC"
 	setBonusAura.AttachProcTrigger(trigger).ExposeToAPL(necropileDrainProc.ID)
 }
@@ -1202,13 +1150,10 @@ func violetMeditationRegen(agent core.Agent, setBonusAura *core.Aura) {
 	if !character.HasManaBar() {
 		return
 	}
-	buff := character.RegisterAura(spelldata.AuraConfig(violetMeditation))
-	spelldata.ParseEffects(character, buff, violetMeditation,
+	buff := spelldata.RegisterBuff(character, violetMeditation,
 		secondEffectInArea(character, violetMeditationProc, violetMeditation, proto.AreaType_AreaTypeStrongholdsCities))
 
-	trigger := spelldata.ProcTrigger(character, violetMeditationProc, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-		buff.Activate(sim)
-	}, castTimePPM(violetMeditationProc))
+	trigger := spelldata.ProcTrigger(character, violetMeditationProc, core.ActivateAura(buff), castTimePPM(violetMeditationProc))
 	trigger.Name = "Violet Sorcerer's Vestments - 4PC"
 	trigger.ProcMask = core.ProcMaskSpellDamage
 	setBonusAura.AttachProcTrigger(trigger).ExposeToAPL(violetMeditationProc.ID)
@@ -1225,9 +1170,7 @@ func summonArcaneElemental(agent core.Agent, setBonusAura *core.Aura) {
 	}
 	call := character.RegisterSpell(config)
 
-	trigger := spelldata.ProcTrigger(character, arcaneElementalProc, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-		call.Cast(sim, result.Target)
-	}, castTimePPM(arcaneElementalProc))
+	trigger := spelldata.ProcTrigger(character, arcaneElementalProc, core.CastAtTarget(call), castTimePPM(arcaneElementalProc))
 	trigger.Name = "Violet Sorcerer's Vestments - 5PC"
 	trigger.ProcMask = core.ProcMaskSpellDamage
 	setBonusAura.AttachProcTrigger(trigger).ExposeToAPL(arcaneElementalProc.ID)
@@ -1245,10 +1188,9 @@ var (
 //
 // The game files name the main hand alone, but off-hand swings proc it as often (EV-0170).
 var ItemSetDefiasEnforcersGarb = core.NewItemSet(core.ItemSet{
-	ID:   2136,
-	Name: "Defias Enforcer's Garb",
-	Slots: []proto.ItemSlot{proto.ItemSlot_ItemSlotHead, proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotChest,
-		proto.ItemSlot_ItemSlotLegs, proto.ItemSlot_ItemSlotFeet},
+	ID:    2136,
+	Name:  "Defias Enforcer's Garb",
+	Slots: shared.FivePieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: shared.ParsedSetBonus(spelldata.MustFind(1324673)), // +10 Fire Resistance
 		3: shared.ParsedSetBonus(spelldata.MustFind(1324674)), // +15 Stamina
@@ -1259,14 +1201,11 @@ var ItemSetDefiasEnforcersGarb = core.NewItemSet(core.ItemSet{
 
 func defiasJuggernautCrit(agent core.Agent, setBonusAura *core.Aura) {
 	character := agent.GetCharacter()
-	buff := character.RegisterAura(spelldata.AuraConfig(defiasJuggernaut))
-	spelldata.ParseEffects(character, buff, defiasJuggernaut,
+	buff := spelldata.RegisterBuff(character, defiasJuggernaut,
 		secondEffectInArea(character, defiasJuggernautProc, defiasJuggernaut, proto.AreaType_AreaTypeSwamp))
 
 	// The mask goes in before the rate, so the procs per minute are priced on either hand's swings.
-	trigger := spelldata.ProcTrigger(character, defiasJuggernautProc, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-		buff.Activate(sim)
-	}, landedHits(core.ProcMaskMelee))
+	trigger := spelldata.ProcTrigger(character, defiasJuggernautProc, core.ActivateAura(buff), landedHits(core.ProcMaskMelee))
 	trigger.Name = "Defias Enforcer's Garb - 5PC"
 	setBonusAura.AttachProcTrigger(trigger).ExposeToAPL(defiasJuggernautProc.ID)
 }

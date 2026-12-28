@@ -36,10 +36,7 @@ func (warrior *Warrior) makeStanceSpell(rank *spelldata.Spell, aura *core.Aura) 
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
 		if warrior.WarriorInputs.StanceSnapshot {
 			// Delayed, so same-GCD casts are affected by the current aura.
-			pa := sim.GetConsumedPendingActionFromPool()
-			pa.NextActionAt = sim.CurrentTime + 10*time.Millisecond
-			pa.OnAction = aura.Activate
-			sim.AddPendingAction(pa)
+			sim.RunAt(sim.CurrentTime+10*time.Millisecond, core.ActionPriorityGCD, aura.Activate)
 		} else {
 			aura.Activate(sim)
 		}

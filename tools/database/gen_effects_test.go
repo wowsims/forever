@@ -25,16 +25,10 @@ func TestChanceOnHitHotRoutesAsAHeal(t *testing.T) {
 	}{
 		{275645, 1297357}, // Reforged Spear
 	} {
-		item := instance.Items[tc.itemID]
-		parsed := item.ToUIItem()
-		parsed.ItemEffects = dbc.MergeItemEffectsForAllStates(parsed)
-		i := slices.IndexFunc(parsed.ItemEffects, func(e *proto.ItemEffect) bool { return e.BuffId == tc.spellID })
-		if i < 0 {
-			t.Fatalf("item %d carries no effect on %d", tc.itemID, tc.spellID)
-		}
+		parsed, effect := parsedItem(t, instance, tc.itemID, tc.spellID)
 
 		groups := map[string]Group{}
-		wantUnsupported, ok := rateOutcome(t, tc.itemID, tc.spellID, TryParseProcEffect(parsed, parsed.ItemEffects[i], instance, groups))
+		wantUnsupported, ok := rateOutcome(t, tc.itemID, tc.spellID, TryParseProcEffect(parsed, effect, instance, groups))
 		if !ok {
 			continue
 		}
@@ -326,16 +320,10 @@ func TestOnUseRoutesFromTheSpellItCasts(t *testing.T) {
 		{10726, 13180, EffectParseResultRefused, false, false,
 			[]string{"13180 deals no damage and heals no one (E_DUMMY)"}}, // Gnomish Mind Control Cap
 	} {
-		item := instance.Items[tc.itemID]
-		parsed := item.ToUIItem()
-		parsed.ItemEffects = dbc.MergeItemEffectsForAllStates(parsed)
-		i := slices.IndexFunc(parsed.ItemEffects, func(e *proto.ItemEffect) bool { return e.BuffId == tc.spellID && e.GetOnUse() != nil })
-		if i < 0 {
-			t.Fatalf("item %d carries no on-use effect on %d", tc.itemID, tc.spellID)
-		}
+		parsed, effect := parsedOnUseItem(t, instance, tc.itemID, tc.spellID)
 
 		groups := map[string]Group{}
-		if got := TryParseOnUseEffect(parsed, parsed.ItemEffects[i], instance, groups); got != tc.want {
+		if got := TryParseOnUseEffect(parsed, effect, instance, groups); got != tc.want {
 			t.Errorf("item %d parsed as %v, want %v", tc.itemID, got, tc.want)
 			continue
 		}
@@ -373,16 +361,10 @@ func TestOnUseSpeedBuffRoutesAsASpeedBuff(t *testing.T) {
 		{22954, 28866, "on use: 28866 (A_MOD_MELEE_HASTE_3, A_MOD_RANGED_HASTE)"},            // Kiss of the Spider
 		{9449, 13494, "on use: 13494 (A_MOD_MELEE_HASTE_3)"},                                 // Manual Crowd Pummeler
 	} {
-		item := instance.Items[tc.itemID]
-		parsed := item.ToUIItem()
-		parsed.ItemEffects = dbc.MergeItemEffectsForAllStates(parsed)
-		i := slices.IndexFunc(parsed.ItemEffects, func(e *proto.ItemEffect) bool { return e.BuffId == tc.spellID && e.GetOnUse() != nil })
-		if i < 0 {
-			t.Fatalf("item %d carries no on-use effect on %d", tc.itemID, tc.spellID)
-		}
+		parsed, effect := parsedOnUseItem(t, instance, tc.itemID, tc.spellID)
 
 		groups := map[string]Group{}
-		if got := TryParseOnUseEffect(parsed, parsed.ItemEffects[i], instance, groups); got != EffectParseResultSuccess {
+		if got := TryParseOnUseEffect(parsed, effect, instance, groups); got != EffectParseResultSuccess {
 			t.Errorf("item %d parsed as %v, want registered", tc.itemID, got)
 			continue
 		}
@@ -422,16 +404,10 @@ func TestOnUsePeriodicTriggerDamageRoutesAsPeriodicDamage(t *testing.T) {
 		}
 		summary := fmt.Sprintf("%s; every %v for %v: %s", tc.onUse, period, row.Duration(), tc.cast)
 
-		item := instance.Items[tc.itemID]
-		parsed := item.ToUIItem()
-		parsed.ItemEffects = dbc.MergeItemEffectsForAllStates(parsed)
-		i := slices.IndexFunc(parsed.ItemEffects, func(e *proto.ItemEffect) bool { return e.BuffId == tc.spellID && e.GetOnUse() != nil })
-		if i < 0 {
-			t.Fatalf("item %d carries no on-use effect on %d", tc.itemID, tc.spellID)
-		}
+		parsed, effect := parsedOnUseItem(t, instance, tc.itemID, tc.spellID)
 
 		groups := map[string]Group{}
-		if got := TryParseOnUseEffect(parsed, parsed.ItemEffects[i], instance, groups); got != EffectParseResultSuccess {
+		if got := TryParseOnUseEffect(parsed, effect, instance, groups); got != EffectParseResultSuccess {
 			t.Errorf("item %d parsed as %v, want registered", tc.itemID, got)
 			continue
 		}
@@ -470,20 +446,14 @@ func TestOnUsePercentBuffRoutesAsAnAura(t *testing.T) {
 		{13164, 17275, "on use: 17275 (A_DAMAGE_SHIELD, A_MOD_RESISTANCE)", nil},                            // Heart of the Scale
 		{5079, 1139, "on use: 1139 (A_MOD_MELEE_RANGED_HASTE_2); not simulated: A_MOD_DECREASE_SPEED", nil}, // Cold Basilisk Eye
 	} {
-		item := instance.Items[tc.itemID]
-		parsed := item.ToUIItem()
-		parsed.ItemEffects = dbc.MergeItemEffectsForAllStates(parsed)
-		i := slices.IndexFunc(parsed.ItemEffects, func(e *proto.ItemEffect) bool { return e.BuffId == tc.spellID && e.GetOnUse() != nil })
-		if i < 0 {
-			t.Fatalf("item %d carries no on-use effect on %d", tc.itemID, tc.spellID)
-		}
+		parsed, effect := parsedOnUseItem(t, instance, tc.itemID, tc.spellID)
 
 		want, group := EffectParseResultSuccess, "Auras"
 		if tc.reasons != nil {
 			want, group = EffectParseResultRefused, ""
 		}
 		groups := map[string]Group{}
-		if got := TryParseOnUseEffect(parsed, parsed.ItemEffects[i], instance, groups); got != want {
+		if got := TryParseOnUseEffect(parsed, effect, instance, groups); got != want {
 			t.Errorf("item %d parsed as %v, want %v", tc.itemID, got, want)
 			continue
 		}

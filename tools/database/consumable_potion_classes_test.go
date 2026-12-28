@@ -15,6 +15,7 @@ func editRow(t *testing.T, id int32, edit func(*spelldata.Spell)) {
 	t.Helper()
 	row := spelldata.MustFind(id)
 	original := *row
+	row.Effects = slices.Clone(row.Effects)
 	edit(row)
 	t.Cleanup(func() { *row = original })
 }

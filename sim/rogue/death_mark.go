@@ -34,7 +34,7 @@ func (rogue *Rogue) registerDeathMark() {
 	var comboPoints int32
 
 	config := spelldata.SpellConfig(&rogue.Unit, deathMarkRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
-	config.ExtraCastCondition = rogue.FinisherExtraCastCondition
+	rogue.finisher(&config)
 	config.Flags |= core.SpellFlagIgnoreModifiers | core.SpellFlagIgnoreResists
 
 	currentCap := func(target *core.Unit) float64 {
@@ -81,9 +81,6 @@ func (rogue *Rogue) registerDeathMark() {
 		}
 		spell.DealOutcome(sim, result)
 	}
-
-	config.MetricSplits = 6
-	config.Cast.ModifyCast = rogue.setFinisherMetricsSplit
 
 	rogue.DeathMark = rogue.RegisterSpell(config)
 }

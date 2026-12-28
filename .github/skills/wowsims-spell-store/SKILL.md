@@ -55,9 +55,9 @@ spelldata.MustFind(id)                           // panics instead, for a spell 
 - Ask whether a spell is one ability with `spellData.X.Contains(spell)`, on a `ProcTrigger` in its `ExtraCondition`.
   Never ask it with `ClassFlags`. They stay for talent and set filters (PR #93).
 - `spellData.X.Trained()` is the ladder without the class book ranks `sim/core/spelldata/book_ranks.go` lists. So a
-  class walks it to register every rank a trainer teaches. The class reads the trainer's top rank as
-  `Trained().Highest()`. `BookRank()` is the rank the book teaches. Add a new class book rank to `book_ranks.go` first.
-  Until then it reads as the trainer's top.
+  class hands it to `spelldata.RegisterRanks(ladder, register)`, which registers every rank, lowest first, and answers
+  what the top one registered. The class reads the trainer's top rank as `Trained().Highest()`. `BookRank()` is the rank
+  the book teaches. Add a new class book rank to `book_ranks.go` first. Until then it reads as the trainer's top.
 
 `docs/spell_data/store.md` has the rest:
 

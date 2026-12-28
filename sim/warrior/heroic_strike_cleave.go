@@ -26,9 +26,7 @@ func (warrior *Warrior) registerHeroicStrikeRank(rank *spelldata.Spell) {
 		baseDamage := rank.WeaponStrike(sim, spell, warrior.MHWeaponDamage(sim, spell.MeleeAttackPower(target)), 0)
 		result := spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeWeaponSpecialHitAndCrit)
 
-		if !result.Landed() {
-			spell.IssueRefund(sim)
-		}
+		spell.RefundOnMiss(sim, result)
 	}
 
 	warrior.makeQueueSpellsAndAura(warrior.RegisterSpell(config))
@@ -53,9 +51,7 @@ func (warrior *Warrior) registerCleave() {
 			spell.FlatThreatBonus = flatThreat
 		}
 		spell.DealBatchedAoeDamage(sim)
-		if !results[0].Landed() {
-			spell.IssueRefund(sim)
-		}
+		spell.RefundOnMiss(sim, results[0])
 	}
 
 	warrior.Cleave = warrior.RegisterSpell(config)

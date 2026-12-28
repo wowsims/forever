@@ -18,22 +18,14 @@ func (warlock *Warlock) registerBaneOfDoom() {
 
 	// Tick the spell's average, rolling only the crit: the hit was rolled when the dot landed
 	config.Dot = spelldata.DotConfig(rankedSpell, doomTick)
-	config.Dot.OnTick = spelldata.PeriodicDamageTick(doomTick, rankedSpell.TickOutcome)
 
 	// Roll to hit and apply as dot in place of any other Bane
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcOutcome(sim, target, spell.OutcomeMagicHitNoHitCounter)
-		if result.Landed() {
-			warlock.deactivateOtherBanes(sim, spell, target)
-			spell.Dot(target).Apply(sim)
-		}
-		spell.DealOutcome(sim, result)
-	}
+	config.ApplyEffects = landMagic(func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		warlock.deactivateOtherBanes(sim, spell, target)
+		spell.Dot(target).Apply(sim)
+	})
 
-	// Calculate expected damage from the spell's average tick
-	config.ExpectedTickDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, _ bool) *core.SpellResult {
-		return spell.CalcPeriodicDamage(sim, target, doomTick.Average(), rankedSpell.ExpectedMagicTickOutcome(spell))
-	}
+	config.ExpectedTickDamage = spelldata.ExpectedTick(rankedSpell, doomTick)
 
 	warlock.BaneOfDoom = warlock.RegisterSpell(config)
 	warlock.Banes = append(warlock.Banes, warlock.BaneOfDoom)

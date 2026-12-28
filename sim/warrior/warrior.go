@@ -76,6 +76,10 @@ func (warrior *Warrior) GetCharacter() *core.Character {
 	return &warrior.Character
 }
 
+func (warrior *Warrior) GetWarrior() *Warrior {
+	return warrior
+}
+
 func (warrior *Warrior) AddRaidBuffs(raidBuffs *proto.RaidBuffs) {
 }
 

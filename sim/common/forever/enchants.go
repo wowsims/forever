@@ -148,8 +148,7 @@ func init() {
 		}
 
 		row := spelldata.MustFind(buffID)
-		buff := character.RegisterAura(spelldata.AuraConfig(row))
-		spelldata.ParseEffects(character, buff, row)
+		buff := spelldata.RegisterBuff(character, row)
 		character.ItemSwap.RegisterWeaponEnchantBuff(buff, 8217)
 		crit := row.Effect(dbcenums.A_ADD_FLAT_MODIFIER, int32(dbcenums.SPELLMOD_CRITICAL_CHANCE)).BaseValue()
 		if heals, ok := revelationUncrittedHeals[character.Class]; ok {

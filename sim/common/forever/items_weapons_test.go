@@ -29,9 +29,7 @@ const (
 )
 
 func init() {
-	testagent.Register(proto.Player_ElementalShaman{}, proto.Spec_SpecElementalShaman, func(player *proto.Player, spec any) {
-		player.Spec = spec.(*proto.Player_ElementalShaman)
-	}, func(agent *testagent.Agent) {
+	testagent.Register(proto.Player_ElementalShaman{}, proto.Spec_SpecElementalShaman, func(agent *testagent.Agent) {
 		agent.EnableMelee()
 		for _, spell := range []struct {
 			id       int32
@@ -53,15 +51,11 @@ func init() {
 			})
 		}
 	})
-	testagent.Register(proto.Player_Rogue{}, proto.Spec_SpecRogue, func(player *proto.Player, spec any) {
-		player.Spec = spec.(*proto.Player_Rogue)
-	}, func(agent *testagent.Agent) {
+	testagent.Register(proto.Player_Rogue{}, proto.Spec_SpecRogue, func(agent *testagent.Agent) {
 		agent.EnableAutoAttacks(agent, core.AutoAttackOptions{Ranged: agent.WeaponFromRanged(), AutoSwingRanged: true})
 	})
 	// The pet owner stand-in: a mana bar, and a pet out from the start with a mana bar of its own.
-	testagent.Register(proto.Player_ProtectionPaladin{}, proto.Spec_SpecProtectionPaladin, func(player *proto.Player, spec any) {
-		player.Spec = spec.(*proto.Player_ProtectionPaladin)
-	}, func(agent *testagent.Agent) {
+	testagent.Register(proto.Player_ProtectionPaladin{}, proto.Spec_SpecProtectionPaladin, func(agent *testagent.Agent) {
 		agent.EnableManaBar()
 		pet := &clawPet{Pet: core.NewPet(core.PetConfig{
 			Name: "Mana Pet", Owner: &agent.Character, EnabledOnStart: true,

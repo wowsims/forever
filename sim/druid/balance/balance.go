@@ -13,13 +13,6 @@ func RegisterBalanceDruid() {
 		func(character *core.Character, options *proto.Player, _ *proto.Raid) core.Agent {
 			return NewBalanceDruid(character, options)
 		},
-		func(player *proto.Player, spec any) {
-			playerSpec, ok := spec.(*proto.Player_BalanceDruid)
-			if !ok {
-				panic("Invalid spec value for Balance Druid!")
-			}
-			player.Spec = playerSpec
-		},
 	)
 }
 
@@ -51,17 +44,9 @@ type BalanceDruid struct {
 	Options *proto.BalanceDruid_Options
 }
 
-func (moonkin *BalanceDruid) GetDruid() *druid.Druid {
-	return moonkin.Druid
-}
-
 func (moonkin *BalanceDruid) Initialize() {
 	moonkin.Druid.Initialize()
 	moonkin.Druid.RegisterBalanceSpells()
-}
-
-func (moonkin *BalanceDruid) ApplyTalents() {
-	moonkin.Druid.ApplyTalents()
 }
 
 func (moonkin *BalanceDruid) Reset(sim *core.Simulation) {
