@@ -15,11 +15,8 @@ package database
 import (
 	"bytes"
 	"cmp"
-	"errors"
 	"fmt"
 	"go/format"
-	"os"
-	"path/filepath"
 	"reflect"
 	"regexp"
 	"slices"
@@ -532,25 +529,6 @@ func clientScope(row ResolvedBuff) (buffmanifest.BuffScope, bool) {
 		}
 	}
 	return buffmanifest.ScopeIndividual, false
-}
-
-// The repository root, found by walking up from the working directory until
-// go.mod appears.
-func repoRoot() (string, error) {
-	dir, err := os.Getwd()
-	if err != nil {
-		return "", err
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
-			return dir, nil
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return "", errors.New("no go.mod above the working directory, so the repository root is unknown")
-		}
-		dir = parent
-	}
 }
 
 // The proto message each scope's fields live on. The generated apply blocks read

@@ -22,6 +22,8 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+
+	"github.com/wowsims/forever/tools/modroot"
 )
 
 const (
@@ -39,7 +41,7 @@ func main() {
 }
 
 func run() error {
-	repoRoot, err := findRepoRoot()
+	repoRoot, err := modroot.Find()
 	if err != nil {
 		return err
 	}
@@ -78,25 +80,6 @@ func run() error {
 	fmt.Printf("gen_highs: synced highs %s (%d imports, %d exports, %d bytes of wasm)\n",
 		version, len(names.Imports), len(names.Exports), len(wasmSource))
 	return nil
-}
-
-// findRepoRoot walks up from the working directory looking for go.mod, so the tool works from
-// anywhere (`go run ./tools/gen_highs` runs in the caller's directory).
-func findRepoRoot() (string, error) {
-	dir, err := os.Getwd()
-	if err != nil {
-		return "", err
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
-			return dir, nil
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return "", fmt.Errorf("could not find go.mod above the working directory")
-		}
-		dir = parent
-	}
 }
 
 func readNpmVersion(path string) (string, error) {
