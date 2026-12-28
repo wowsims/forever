@@ -2,7 +2,6 @@ import * as PresetUtils from '@app/preset_utils';
 import * as Consumables from '@features/settings/model/consumables_auto_gen';
 import { makeSpecChangeWarningToast } from '@features/settings/utils/spec_change_warning_toast';
 import { ConsumesSpec, HandType, ItemSlot, Profession, PseudoStat, Race, Spec, Stat } from '@generated/proto/common';
-import { SavedTalents } from '@generated/proto/ui';
 import { DpsWarrior_Options as WarriorOptions, DpsWarrior_Rotation, DpsWarriorSpec, WarriorStance, WarriorSunder } from '@generated/proto/warrior';
 import { Player } from '@sim/player/player';
 import type { PresetSettings } from '@sim/presets/types';
@@ -76,7 +75,7 @@ export const PreBiSFuryGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSFuryGe
 
 // The Fury build for fights of 60 to 300 s. An Enrage point goes to Spearing Strike, which the Fury rotation swaps to
 // Battle Stance for: its rage pays on every target, and it deals extra damage to Giants and Dragonkin.
-export const FuryTalents = PresetUtils.makePresetTalents('Fury', SavedTalents.create({ talentsString: '30303213102-050530035122100231' }));
+export const FuryTalents = PresetUtils.makePresetTalents('Fury', '30303213102-050530035122100231');
 
 // Measured on Pre-BiS Fury gear with Gauntlets of Heroism, Titanic Leggings and Hand of Justice, and with Fury
 // talents that take Booming Voice and no Enrage.
@@ -106,7 +105,7 @@ export const PreBiSArmsGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSArmsGe
 
 // The Battle Stance build: Rend keeps Bloodthrill's Overpower procs coming, and Spearing Strike fills the
 // global cooldowns Mortal Strike and Slam leave.
-export const ArmsTalents = PresetUtils.makePresetTalents('Arms', SavedTalents.create({ talentsString: '30303213132215201-05050005012-1' }));
+export const ArmsTalents = PresetUtils.makePresetTalents('Arms', '30303213132215201-05050005012-1');
 
 // Measured on the Pre-BiS Arms gear with Stance Dance on, and with Arms talents that take Booming Voice and two
 // Improved Bloodrage points in place of Enrage and Reckless Swings. The gear sits at the 8% hit cap. Hit is its value
@@ -153,7 +152,7 @@ export const PreBiSArmsEpWeights = PresetUtils.makePresetEpWeights(
 
 // The Fury build for a two-hander: Two-Handed Weapon Specialization, Blood Craze, a Gore Drinker point and a fifth
 // Enrage point in place of Dual Wield Specialization and Furious Precision.
-// export const Fury2HTalents = PresetUtils.makePresetTalents('Fury 2H', SavedTalents.create({ talentsString: '30303213032-050500350122110231' }));
+// export const Fury2HTalents = PresetUtils.makePresetTalents('Fury 2H', '30303213032-050500350122110231');
 
 // The best gear from Hyjal Summit, the Barrow Deeps and Onyxia on top of each Pre-BiS set, ranked by the bulk sim with
 // each spec's preset talents and rotation against the default Raid Target over a three minute fight. The Fury set also

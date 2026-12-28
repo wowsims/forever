@@ -143,9 +143,9 @@ the player does not wear gets nil.
   candidates (`makeBulkGearDatabase`). A settings entry adds its swap gear and the items its party buffs read
   (`applyBulkSettings` in `ui/sim/sim.ts`).
 - It is merged into the player's database (`Database.mergeSimDatabases`), never assigned over it. The player's
-  database already holds the items party buffs read (`addPartyBuffItems` in `ui/sim/proto/buff_items.ts`, e.g. the
+  database already holds the items party buffs and debuffs read (`addRaidBuffItems` in `ui/sim/proto/buff_items.ts`, e.g. the
   party Darkspear's item). Replacing it drops them silently. Any code path that rebuilds `player.database` either
-  merges into it or calls `addPartyBuffItems` afterwards, as `runSim` with `options.gear` does.
+  merges into it or calls `addRaidBuffItems` afterwards, as `runSim` with `options.gear` does.
 
 ## Candidates
 

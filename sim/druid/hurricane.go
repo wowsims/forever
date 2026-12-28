@@ -15,15 +15,11 @@ func (druid *Druid) registerHurricaneSpell() {
 // The damage each second is its own spell, the triggered spell of the same rank, which the channel casts
 // on every tick.
 func (druid *Druid) registerHurricaneRank(rank, tickRank *spelldata.Spell) *DruidSpell {
-	tickDamage := tickRank.DamageEffect()
-
 	tickConfig := spelldata.SpellConfig(&druid.Unit, tickRank,
 		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered())
 	// Spell Piercing in EV-0142.
 	tickConfig.Flags |= core.SpellFlagNoPartialResist
-	tickConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealAoeDamageWithVariance(sim, tickRank.MagicHitOutcome(spell), tickDamage.RollPerTarget)
-	}
+	tickConfig.ApplyEffects = spelldata.DealAreaDamage(tickRank)
 	tickSpell := druid.RegisterSpell(tickConfig)
 
 	// Omen of Clarity rolls at the cast itself, in registerOmenOfClarity (EV-0115, EV-0219).

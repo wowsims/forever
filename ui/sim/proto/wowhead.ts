@@ -40,7 +40,7 @@ export function wowheadEntityUrl(entity: WowheadEntity, id: number, rank = 0, de
 
 // The icons deploy decodes from the game files (tools/icons), 56 px like zamimg's large ones, served beside the
 // site. They cover every icon the database names and every single-quoted string in the UI code that names an icon
-// file, so the UI writes an icon's name as one whole literal (`wowheadIconUrl('classicon_druid')`). A name the
+// file, so the UI writes an icon's name as one whole literal (`icon: 'classicon_druid'`). A name the
 // manifest does not list comes from zamimg, and so does every name while the manifest loads, when it fails to
 // load, and on a build that has no icons folder. Both page entries await the manifest before their first render.
 const LOCAL_ICON_BASE_URL = '/forever/assets/icons';

@@ -174,19 +174,11 @@ func (unit *Unit) AddArmorIgnoreFactor(delta float64) {
 // Returns parent aura for chaining
 func (parentAura *Aura) AttachMobTypeBonusStats(source ActionID, bonus stats.Stats, mobTypes ...proto.MobType) *Aura {
 	parentAura.RegisterVersusStats(source, bonus, mobTypes)
-	parentAura.ApplyOnGain(func(aura *Aura, _ *Simulation) {
-		aura.Unit.AddMobTypeBonusStats(source, bonus, mobTypes...)
+	return parentAura.attachChange(func(unit *Unit) {
+		unit.AddMobTypeBonusStats(source, bonus, mobTypes...)
+	}, func(unit *Unit) {
+		unit.AddMobTypeBonusStats(source, bonus.Invert(), mobTypes...)
 	})
-
-	parentAura.ApplyOnExpire(func(aura *Aura, _ *Simulation) {
-		aura.Unit.AddMobTypeBonusStats(source, bonus.Invert(), mobTypes...)
-	})
-
-	if parentAura.IsActive() {
-		parentAura.Unit.AddMobTypeBonusStats(source, bonus, mobTypes...)
-	}
-
-	return parentAura
 }
 
 // The stats against targets below the health percent (35, 25 or 20, the execute phases) while the aura is up.
@@ -194,19 +186,11 @@ func (parentAura *Aura) AttachMobTypeBonusStats(source ActionID, bonus stats.Sta
 // physical damage and spell damage.
 // Returns parent aura for chaining
 func (parentAura *Aura) AttachStatsBelowHealth(healthPercent int32, bonus stats.Stats) *Aura {
-	parentAura.ApplyOnGain(func(aura *Aura, _ *Simulation) {
-		aura.Unit.addStatsBelowHealth(healthPercent, bonus)
+	return parentAura.attachChange(func(unit *Unit) {
+		unit.addStatsBelowHealth(healthPercent, bonus)
+	}, func(unit *Unit) {
+		unit.addStatsBelowHealth(healthPercent, bonus.Invert())
 	})
-
-	parentAura.ApplyOnExpire(func(aura *Aura, _ *Simulation) {
-		aura.Unit.addStatsBelowHealth(healthPercent, bonus.Invert())
-	})
-
-	if parentAura.IsActive() {
-		parentAura.Unit.addStatsBelowHealth(healthPercent, bonus)
-	}
-
-	return parentAura
 }
 
 // A bonus taken back off can leave a rounding error, which counts as none.

@@ -943,10 +943,7 @@ func TestGeneratedFlametongueTotemStrikesOnMainHandHits(t *testing.T) {
 func TestGeneratedFlametongueTotemStaysThroughAMainHandSwap(t *testing.T) {
 	const arcaniteReaper, whirlwindAxe = 12784, 6975
 	withMainHand := func(id int32) []*proto.ItemSpec {
-		items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
-		for i := range items {
-			items[i] = &proto.ItemSpec{}
-		}
+		items := core.EmptyItemSpecs()
 		items[proto.ItemSlot_ItemSlotMainHand].Id = id
 		return items
 	}
@@ -1032,9 +1029,6 @@ func init() {
 		proto.Spec_SpecEnhancementShaman,
 		func(character *core.Character, _ *proto.Player, _ *proto.Raid) core.Agent {
 			return &totemShaman{Character: *character}
-		},
-		func(player *proto.Player, spec any) {
-			player.Spec = spec.(*proto.Player_EnhancementShaman)
 		},
 	)
 }
@@ -1791,9 +1785,6 @@ func init() {
 				AutoSwingMelee: true,
 			})
 			return owner
-		},
-		func(player *proto.Player, spec any) {
-			player.Spec = spec.(*proto.Player_Hunter)
 		},
 	)
 }

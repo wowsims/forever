@@ -3,7 +3,6 @@ import * as OtherInputs from '@features/settings/model/other_inputs';
 import { APLRotation } from '@generated/proto/apl';
 import { ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { Stats, UnitStat } from '@sim/proto/stats';
 import { defineSpec } from '@sim/spec_config';
@@ -16,7 +15,6 @@ export default defineSpec<Spec.SpecElementalShaman>({
 	spec: Spec.SpecElementalShaman,
 
 	className: 'elemental-shaman-sim-ui',
-	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Shaman),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
 	warnings: [
@@ -63,9 +61,7 @@ export default defineSpec<Spec.SpecElementalShaman>({
 		...Presets.Defaults,
 		// Default EP weights for sorting gear in the gear picker.
 		epWeights: Presets.DefaultEpWeights.epWeights,
-		statCaps: (() => {
-			return new Stats().withPseudoStat(PseudoStat.PseudoStatSchoolHitPercentNature, 17);
-		})(),
+		statCaps: Stats.fromMap({}, { [PseudoStat.PseudoStatSchoolHitPercentNature]: 17 }),
 	},
 	// IconInputs to include in the 'Player' section on the settings tab.
 	playerIconInputs: [],

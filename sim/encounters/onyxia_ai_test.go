@@ -6,7 +6,6 @@ import (
 	"github.com/wowsims/forever/sim/common"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/stats"
 	"github.com/wowsims/forever/sim/warrior/dps"
 )
@@ -31,12 +30,7 @@ func newOnyxiaSim(fireResistance float64) (*core.Simulation, *OnyxiaAI, *core.Un
 	}
 	raid := core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{})
 	raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: 0}}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       raid,
-		Encounter:  &proto.Encounter{Duration: 145, Targets: []*proto.Target{boss}},
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(raid, &proto.Encounter{Duration: 145, Targets: []*proto.Target{boss}})
 	sim.PrePull()
 	return sim, sim.Encounter.AllTargets[0].AI.(*OnyxiaAI), &sim.Raid.Parties[0].Players[0].GetCharacter().Unit
 }

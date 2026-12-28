@@ -13,13 +13,6 @@ func init() {
 		proto.Player_DpsWarrior{},
 		proto.Spec_SpecDpsWarrior,
 		NewFakeRageWarrior,
-		func(player *proto.Player, spec any) {
-			playerSpec, ok := spec.(*proto.Player_DpsWarrior)
-			if !ok {
-				panic("Invalid spec value for Dps Warrior!")
-			}
-			player.Spec = playerSpec
-		},
 	)
 }
 
@@ -370,6 +363,20 @@ func TestFlatRangedReductionBelowZeroGivesNoRage(t *testing.T) {
 
 	if gained := fw.CurrentRage() - rageBefore; gained != 0 {
 		t.Fatalf("Rage from a shot the reduction took below zero: Expected: 0, Actual: %0.3f", gained)
+	}
+}
+
+func TestSwingBelowZeroGivesNoRage(t *testing.T) {
+	// A flat damage reduction on the attacker larger than its swing leaves nothing to read: no rage, and no panic.
+	sim := SetupFakeRageSim()
+	fw := sim.Raid.Parties[0].Players[0].(*FakeRageWarrior)
+	swing := sim.Encounter.ActiveTargetUnits[0].AutoAttacks.MHAuto()
+
+	rageBefore := fw.CurrentRage()
+	swing.DealDamage(sim, swing.calcDamageInternal(sim, &fw.Unit, -30, 1, false, swing.OutcomeAlwaysHitNoHitCounter))
+
+	if gained := fw.CurrentRage() - rageBefore; gained != 0 {
+		t.Fatalf("Rage from a swing the reduction took below zero: Expected: 0, Actual: %0.3f", gained)
 	}
 }
 

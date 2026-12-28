@@ -317,7 +317,7 @@ func (add *umbrinothAddAI) scheduleSpawn(sim *core.Simulation, ai *umbrinothAI, 
 
 	life := umbrinothAddLife{spawnAt: spawnAt, despawnAt: min(spawnAt+lifetime, sim.Duration)}
 	add.queuedLives = append(add.queuedLives, life)
-	queueUmbrinothAddAction(sim, spawnAt, func(sim *core.Simulation) {
+	sim.RunAt(spawnAt, core.ActionPriorityDOT, func(sim *core.Simulation) {
 		add.queuedLives = slices.Delete(add.queuedLives, 0, 1)
 		if ai.boss.IsEnabled() {
 			add.spawn(sim, ai, tank, life.despawnAt, final)
@@ -340,7 +340,7 @@ func (add *umbrinothAddAI) spawn(sim *core.Simulation, ai *umbrinothAI, tank *co
 	}
 
 	if add.despawnAt < sim.Duration {
-		queueUmbrinothAddAction(sim, add.despawnAt, func(sim *core.Simulation) {
+		sim.RunAt(add.despawnAt, core.ActionPriorityDOT, func(sim *core.Simulation) {
 			add.target.Die(sim, 0)
 			add.target.DisableRaidDebuffs(sim)
 			add.despawnAt, add.explosionAt = core.NeverExpires, core.NeverExpires
@@ -361,7 +361,7 @@ func (add *umbrinothAddAI) spawn(sim *core.Simulation, ai *umbrinothAI, tank *co
 		add.target.AutoAttacks.CancelMeleeSwing(sim)
 		meleeAt := sim.CurrentTime + rollSeconds(sim, [2]float64{0, 24}, "Fel Imp melee window")
 		if meleeAt < add.despawnAt && sim.Proc(pressure.impMelee, "Fel Imp melee on tank") {
-			queueUmbrinothAddAction(sim, meleeAt, func(sim *core.Simulation) {
+			sim.RunAt(meleeAt, core.ActionPriorityDOT, func(sim *core.Simulation) {
 				if add.target.IsEnabled() {
 					add.target.AutoAttacks.EnableMeleeSwing(sim)
 				}
@@ -388,14 +388,6 @@ func (add *umbrinothAddAI) spawn(sim *core.Simulation, ai *umbrinothAI, tank *co
 
 func (add *umbrinothAddAI) stopMeleeAt(sim *core.Simulation, at time.Duration) {
 	if at < add.despawnAt {
-		queueUmbrinothAddAction(sim, at, add.target.AutoAttacks.CancelMeleeSwing)
+		sim.RunAt(at, core.ActionPriorityDOT, add.target.AutoAttacks.CancelMeleeSwing)
 	}
-}
-
-func queueUmbrinothAddAction(sim *core.Simulation, at time.Duration, action func(*core.Simulation)) {
-	pa := sim.GetConsumedPendingActionFromPool()
-	pa.NextActionAt = at
-	pa.Priority = core.ActionPriorityDOT
-	pa.OnAction = action
-	sim.AddPendingAction(pa)
 }

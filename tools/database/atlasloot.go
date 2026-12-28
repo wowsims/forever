@@ -322,7 +322,7 @@ func readZoneData(db *WowDatabase, dbHelper *DBHelper) {
 		zoneIDs = append(zoneIDs, zoneID)
 	}
 
-	zoneNames, error := loadZones(dbHelper)
+	zoneNames, error := LoadAreaTableNames(dbHelper)
 	if error != nil {
 		panic(error)
 	}
@@ -330,30 +330,6 @@ func readZoneData(db *WowDatabase, dbHelper *DBHelper) {
 	for _, zoneID := range zoneIDs {
 		db.Zones[zoneID].Name = zoneNames[zoneID]
 	}
-}
-
-func loadZones(dbHelper *DBHelper) (map[int32]string, error) {
-	const query = `SELECT ID, AreaName_lang FROM AreaTable`
-
-	rows, err := dbHelper.db.Query(query)
-	if err != nil {
-		return nil, fmt.Errorf("querying drop sources: %w", err)
-	}
-	defer rows.Close()
-
-	var zoneId int32
-	var zoneName string
-	namesByZone := make(map[int32]string)
-	for rows.Next() {
-		e := rows.Scan(&zoneId, &zoneName)
-		if e != nil {
-			return nil, e
-		}
-
-		namesByZone[zoneId] = zoneName
-	}
-
-	return namesByZone, nil
 }
 
 var AtlasLootProfessionIDs = map[int]proto.Profession{

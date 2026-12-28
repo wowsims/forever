@@ -16,9 +16,7 @@ func (mage *Mage) registerBlizzardRank(rank int32, castRank *spelldata.Spell) {
 
 	tickConfig := spelldata.SpellConfig(&mage.Unit, tickRank, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered())
 	tickConfig.ClassSpellMask = MageSpellBlizzard
-	tickConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealAoeDamageWithVariance(sim, tickRank.MagicHitOutcome(spell), tickRank.DamageEffect().RollPerTarget)
-	}
+	tickConfig.ApplyEffects = spelldata.DealAreaDamage(tickRank)
 	tickSpell := mage.RegisterSpell(tickConfig)
 
 	// Arcane Concentration's roll at the cast in EV-0116.

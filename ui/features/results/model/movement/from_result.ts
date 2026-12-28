@@ -2,7 +2,7 @@ import { requestPlayer } from '@features/apl/model/apl_entry';
 import { ItemSlot } from '@generated/proto/common';
 import { MIN_RANGE_WEAPON_TYPES } from '@sim/proto/sim_tables_auto_gen';
 
-import type { SimResultData } from '../result_data';
+import { shownPlayer, type SimResultData } from '../result_data';
 import { buildMovementRun, type MovementRun } from './movement';
 
 export interface ResultMovement {
@@ -13,9 +13,10 @@ export interface ResultMovement {
 }
 
 /** The movement of the result's first iteration, or null for a filter that names no player of it. */
-export const movementOf = ({ result, filter }: SimResultData): ResultMovement | null => {
-	const player = result.getRaidIndexedPlayers(filter)[0];
+export const movementOf = (resultData: SimResultData): ResultMovement | null => {
+	const player = shownPlayer(resultData);
 	if (!player) return null;
+	const { result } = resultData;
 	const settings = requestPlayer(result, player);
 	const rangedId = settings?.equipment?.items[ItemSlot.ItemSlotRanged]?.id;
 	const rangedType = rangedId ? settings?.database?.items.find(item => item.id === rangedId)?.rangedWeaponType : undefined;

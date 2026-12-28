@@ -154,11 +154,7 @@ type pendingDeal struct {
 
 // Runs the action a batch window from now.
 func afterBatch(sim *core.Simulation, priority core.ActionPriority, onAction func(*core.Simulation)) {
-	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{
-		DoAt:     sim.CurrentTime + core.SpellBatchWindow,
-		Priority: priority,
-		OnAction: onAction,
-	}))
+	sim.RunAt(sim.CurrentTime+core.SpellBatchWindow, priority, onAction)
 }
 
 // The judgement debuffs Light, Wisdom, Justice and the Crusader put up.
@@ -166,6 +162,19 @@ func (paladin *Paladin) newJudgementAuras(makeAura func(target *core.Unit) *core
 	auras := paladin.NewEnemyAuraArray(makeAura)
 	paladin.JudgementAuras = append(paladin.JudgementAuras, auras)
 	return auras
+}
+
+// A judgement that only puts its debuff up. Its spell is ranged in SpellCategories and Always Hit, so it lands without a
+// roll.
+func (paladin *Paladin) registerJudgementDebuff(row *spelldata.Spell, classMask int64, auras core.AuraArray) *core.Spell {
+	config := spelldata.SpellConfig(&paladin.Unit, row, spelldata.Melee(core.ProcMaskEmpty), spelldata.RemoveFlags(core.SpellFlagAPL))
+	config.ClassSpellMask = classMask
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		spell.CalcAndDealOutcome(sim, target, spell.OutcomeAlwaysHit)
+		paladin.applyJudgement(sim, target, auras)
+	}
+	config.RelatedAuraArrays = auras.ToMap()
+	return paladin.RegisterSpell(config)
 }
 
 // Puts up a judgement debuff on the target. Only one judgement per paladin is active at a time, so

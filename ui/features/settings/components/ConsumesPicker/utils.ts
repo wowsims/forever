@@ -24,6 +24,7 @@ import type { Database } from '@sim/proto/database';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import { type StatSets, statSetsOf } from '@sim/proto/stats';
 import { ConsumableSlot, consumableSlot, explosiveUsedBeside, handTakesImbue, relevanceFor } from '@sim/settings/consumables';
+import { pushTo } from '@sim/utils/collections';
 import { memoLast } from '@sim/utils/misc';
 
 export type { ConsumeToggle };
@@ -101,18 +102,13 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 	};
 	const bySlot = new Map<ConsumableSlot, Array<Consumable>>();
 	const byGroup = new Map<string, Array<Consumable>>();
-	const add = <K>(map: Map<K, Array<Consumable>>, key: K, consumable: Consumable) => {
-		const list = map.get(key);
-		if (list) list.push(consumable);
-		else map.set(key, [consumable]);
-	};
 	const holiday: Array<Consumable> = [];
 	let chili: Consumable | undefined;
 	for (const consumable of all) {
-		if (consumable.groupKey) add(byGroup, consumable.groupKey, consumable);
+		if (consumable.groupKey) pushTo(byGroup, consumable.groupKey, consumable);
 		else if (consumable.holiday) holiday.push(consumable);
 		else if (consumable.id === DragonbreathChili.id) chili = consumable;
-		else add(bySlot, consumableSlot(consumable), consumable);
+		else pushTo(bySlot, consumableSlot(consumable), consumable);
 	}
 	const inSlot = (slot: ConsumableSlot) => bySlot.get(slot) ?? [];
 	const input = (slot: ConsumableSlot, options: Parameters<typeof makeConsumableInput>[2], consumables = inSlot(slot)) =>

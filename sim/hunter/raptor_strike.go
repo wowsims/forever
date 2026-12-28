@@ -16,9 +16,7 @@ func (hunter *Hunter) registerRaptorStrike() {
 	})
 	hunter.AutoAttacks.SetQueuedSwingCanceler(hunter.raptorStrikeQueue.Deactivate)
 
-	spellData.RaptorStrike.Each(func(_ int32, rank *spelldata.Spell) {
-		hunter.RaptorStrike = hunter.registerRaptorStrikeRank(rank)
-	})
+	hunter.RaptorStrike = spelldata.RegisterRanks(spellData.RaptorStrike, hunter.registerRaptorStrikeRank)
 }
 
 func (hunter *Hunter) registerRaptorStrikeRank(rank *spelldata.Spell) *core.Spell {

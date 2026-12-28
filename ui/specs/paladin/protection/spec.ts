@@ -2,7 +2,6 @@ import * as OtherInputs from '@features/settings/model/other_inputs';
 import { StatCapType } from '@generated/proto/api';
 import { APLRotation } from '@generated/proto/apl';
 import { ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
-import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
 import { StatCap, Stats, UnitStat } from '@sim/proto/stats';
@@ -15,7 +14,6 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 	enableHealing: true,
 
 	className: 'protection-paladin-sim-ui',
-	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Paladin),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
 	consumableStats: [Stat.StatStamina, Stat.StatHealth, Stat.StatMana, Stat.StatMP5, Stat.StatSpellDamage],
@@ -104,18 +102,7 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 	excludeBuffDebuffInputs: [],
 	// Shown in the Character card's Other block, but for the tank inputs, which the Encounter card shows.
 	otherInputs: {
-		inputs: [
-			OtherInputs.InputDelay,
-			OtherInputs.TankAssignment,
-			OtherInputs.InspirationUptime,
-			OtherInputs.IncomingHps,
-			OtherInputs.HealingCadence,
-			OtherInputs.HealingCadenceVariation,
-			OtherInputs.AbsorbFrac,
-			OtherInputs.BurstWindow,
-			OtherInputs.HpPercentForDefensives,
-			OtherInputs.InFrontOfTarget,
-		],
+		inputs: [OtherInputs.InputDelay, OtherInputs.TankAssignment, ...OtherInputs.TankHealingInputs, OtherInputs.InFrontOfTarget],
 	},
 	itemSwapSlots: [ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand],
 

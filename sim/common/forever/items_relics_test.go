@@ -22,9 +22,7 @@ var (
 )
 
 func init() {
-	testagent.Register(proto.Player_RestorationDruid{}, proto.Spec_SpecRestorationDruid, func(player *proto.Player, spec any) {
-		player.Spec = spec.(*proto.Player_RestorationDruid)
-	}, func(agent *testagent.Agent) {
+	testagent.Register(proto.Player_RestorationDruid{}, proto.Spec_SpecRestorationDruid, func(agent *testagent.Agent) {
 		agent.EnableManaBar()
 		agent.RegisterSpell(flatHeal(stubHealingTouch, 5185))
 		agent.RegisterSpell(flatHeal(stubRegrowth, 8936))
@@ -37,9 +35,7 @@ func init() {
 			Dot:         core.DotConfig{IsAOE: true, Aura: core.Aura{Label: "Insect Swarm"}, NumberOfTicks: 6, TickLength: 2 * time.Second},
 		})
 	})
-	testagent.Register(proto.Player_RestorationShaman{}, proto.Spec_SpecRestorationShaman, func(player *proto.Player, spec any) {
-		player.Spec = spec.(*proto.Player_RestorationShaman)
-	}, func(agent *testagent.Agent) {
+	testagent.Register(proto.Player_RestorationShaman{}, proto.Spec_SpecRestorationShaman, func(agent *testagent.Agent) {
 		agent.EnableManaBar()
 		agent.RegisterSpell(flatHeal(stubLesserHealingWave, 8004))
 		agent.RegisterSpell(flatHeal(stubHealingWave, 331))

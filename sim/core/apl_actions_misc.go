@@ -178,8 +178,7 @@ type APLActionActivateAllStatBuffProcAuras struct {
 
 func (rot *APLRotation) newActionActivateAllStatBuffProcAuras(config *proto.APLActionActivateAllStatBuffProcAuras) APLActionImpl {
 
-	unit := rot.unit
-	character := unit.Env.Raid.GetPlayerFromUnit(unit).GetCharacter()
+	character := rot.character()
 	statTypesToMatch := stats.IntTupleToStatsList(config.StatType1, config.StatType2, config.StatType3)
 	allProcAuras := FilterSlice(character.GetMatchingItemProcAuras(statTypesToMatch, 0), func(aura *StatBuffAura) bool {
 		return (aura.IsSwapped && (config.SwapSet == proto.APLActionItemSwap_Swap1)) || (!aura.IsSwapped && (config.SwapSet == proto.APLActionItemSwap_Main))
@@ -271,7 +270,7 @@ func (rot *APLRotation) newActionItemSwap(config *proto.APLActionItemSwap) APLAc
 		return nil
 	}
 
-	character := rot.unit.Env.Raid.GetPlayerFromUnit(rot.unit).GetCharacter()
+	character := rot.character()
 	if !character.ItemSwap.IsEnabled() {
 		if config.SwapSet != proto.APLActionItemSwap_Main {
 			rot.ValidationMessage(proto.LogLevel_Warning, "No swap set configured in Settings.")
@@ -420,7 +419,7 @@ type APLActionPetAttack struct {
 }
 
 func (rot *APLRotation) newActionPetAttack(_ *proto.APLActionPetAttack) APLActionImpl {
-	character := rot.unit.Env.Raid.GetPlayerFromUnit(rot.unit).GetCharacter()
+	character := rot.character()
 	if len(character.Pets) == 0 {
 		rot.ValidationMessage(proto.LogLevel_Warning, "No pet to attack with.")
 		return nil

@@ -14,18 +14,19 @@ the detail.
 
 ## Where things live
 
-| Path                                        | What it is                                                                     |
-| ------------------------------------------- | ------------------------------------------------------------------------------ |
-| `sim/core/spelldata/resolve_proc.go`        | `ProcTrigger`, its `ProcOpt`s, `StatedChance`                                  |
-| `sim/core/spelldata/charges.go`             | `AttachChargeSpender`, the listener that uses a charged buff                   |
-| `sim/core/spelldata/item_proc.go`           | `ItemProcUnsupportedWithRate`: whether an item's rows say enough to build      |
-| `sim/core/proc_types.go`                    | `DecodeProcTypeMask` and the `ProcHint` bits                                   |
-| `sim/core/aura_helpers.go`                  | `core.ProcTrigger`, `MakeProcTriggerAura`, the roll, the ICD, `OncePerCast`    |
-| `sim/core/procs.go`                         | `DynamicProcManager` and the procs-per-minute managers                         |
-| `sim/core/buffs/drivers.go`                 | the Windfury Totem and Flametongue Totem procs                                 |
-| `sim/common/shared/`                        | the item, enchant and set proc builders (`NewSpellData*Proc`)                  |
-| `tools/database/overrides/weapon_procs.go`  | a chance-on-hit weapon's procs per minute, which the game files do not carry   |
-| `tools/database/overrides/enchant_procs.go` | a permanent enchant's rate where its spell states none or the 100/101 sentinel |
+| Path                                        | What it is                                                                                         |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `sim/core/spelldata/resolve_proc.go`        | `ProcTrigger`, its `ProcOpt`s, `StatedChance`                                                      |
+| `sim/core/spelldata/charges.go`             | `AttachChargeSpender`, the listener that uses a charged buff                                       |
+| `sim/core/spelldata/item_proc.go`           | `ItemProcUnsupportedWithRate`: whether an item's rows say enough to build                          |
+| `sim/core/proc_types.go`                    | `DecodeProcTypeMask` and the `ProcHint` bits                                                       |
+| `sim/core/aura_helpers.go`                  | `core.ProcTrigger`, `MakeProcTriggerAura`, the one-line handlers, the roll, the ICD, `OncePerCast` |
+| `sim/core/procs.go`                         | `DynamicProcManager` and the procs-per-minute managers                                             |
+| `sim/core/buffs/drivers.go`                 | the Windfury Totem and Flametongue Totem procs                                                     |
+| `sim/common/forever/item_procs.go`          | `registerItemProc` and `chanceOnHit`, for a hand-written item proc                                 |
+| `sim/common/shared/`                        | the item, enchant and set proc builders (`NewSpellData*Proc`)                                      |
+| `tools/database/overrides/weapon_procs.go`  | a chance-on-hit weapon's procs per minute, which the game files do not carry                       |
+| `tools/database/overrides/enchant_procs.go` | a permanent enchant's rate where its spell states none or the 100/101 sentinel                     |
 
 | You are…                                                                               | Open                                                                                    |
 | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -39,8 +40,11 @@ the detail.
 
 ## Building a trigger from a row
 
-What `ProcTrigger` fills and the Enrage example are in `procs.md`. What the page leaves to this skill:
+What `ProcTrigger` fills and the Elemental Devastation example are in `procs.md`. What the page leaves to this skill:
 
+- **A one-line handler is a core function**: `core.ActivateAura(aura)`, `CastAtTarget(spell)`, `CastOnSelf(spell)` or
+  `CastAtAttacker(spell)`. It binds its argument when the trigger is built, so register the spell or aura first. If a
+  field is set later, keep a closure, as Bloodthrill does with `OverpowerAura` (`sim/warrior/talents_arms.go`).
 - **Register it one of two ways**, name set first (see Traps). `unit.MakeProcTriggerAura(trigger)` gives it an aura
   of its own, up all fight. `buff.AttachProcTriggerCallback(&unit, trigger)` hears hits only while that buff is up.
 - **The ICD is the spell's** (`s.ICD()`). An ICD typed by hand where the game files state one is a defect.
@@ -49,8 +53,9 @@ What `ProcTrigger` fills and the Enrage example are in `procs.md`. What the page
   charge per cast however many targets the cast hits (`core.OncePerCast`). It uses a channel's charge once at the
   channel's end when the buff names its spells by class flags. A buff that names none is used by the first hit it
   hears, mid-channel too. An option's `ExtraCondition` narrows the spells that use it (Revelation turns melee and
-  ranged attacks away). A charge gained during a running channel that the buff's class flags name is still kept for
-  that channel's end. Without a spender one proc pays for every cast in the buff's duration.
+  ranged attacks away). If a miss, dodge or parry uses the charge too, pass `spelldata.SpentByAnyResult()`. A charge
+  gained during a running channel that the buff's class flags name is still kept for that channel's end. Without a
+  spender one proc pays for every cast in the buff's duration.
 - **An extra attack goes through `unit.ExtraAttackProc(&trigger, tagSpellID, count)`.** It sets `TriggerImmediately`
   itself and never hears its own swing. It swings once the triggering hit is dealt, and returns an `OnInit` for the
   proc's aura (`.ApplyOnInit`). The item shape is `shared.NewSpellDataExtraAttackProc`.
@@ -121,6 +126,12 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
 
 `wowsims-consumables-items` says which builder an item effect routes to.
 
+- **A hand-written item proc in `sim/common/forever/` registers through `registerItemProc`.** It sets the listener's
+  name and the item's action, and keeps the proc live while the item is worn. Two listeners on one item need a name
+  each. For a "Chance on hit" effect, pass `chanceOnHit(itemID, ppm)` to `spelldata.ProcTrigger`. It rolls that rate on
+  the item's own weapon. `core.EntryPPM(effects, spellID)` reads the rate an item's entry states.
+- **If a built proc spell needs a second effect, add it with `shared.ThenApply(config, after)`.** It runs after the
+  config's own `ApplyEffects`.
 - **A rate the game files lack**: `wowsims-db-pipeline` `## Overrides`.
 - **A spell that deals, restores or procs N times as much against some creatures** names them only in its tooltip.
   Put its spell id, effect index and the mob types or creature families in `overrides.VersusBonuses`

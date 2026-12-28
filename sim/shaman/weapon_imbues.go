@@ -125,6 +125,14 @@ func (shaman *Shaman) imbueProcManager(imbue proto.ShamanImbue, ppm float64, cha
 	return &dpm
 }
 
+// Rolls an imbue's trigger on its own proc manager in place of the spell's chance.
+func (shaman *Shaman) imbueRate(imbue proto.ShamanImbue, ppm float64, chance float64) spelldata.ProcOpt {
+	return func(_ *core.Character, trigger *core.ProcTrigger) {
+		trigger.ProcChance = 0
+		trigger.DPM = shaman.imbueProcManager(imbue, ppm, chance)
+	}
+}
+
 // Windfury Weapon hit type in EV-0012.
 func (shaman *Shaman) newWindfuryImbueSpell() *core.Spell {
 	// Elemental Weapons raises effect 1, which the parse would read as damage.
@@ -155,10 +163,7 @@ func (shaman *Shaman) RegisterWindfuryImbue() {
 				strike.Cast(sim, target)
 			}
 		})
-	}, func(_ *core.Character, trigger *core.ProcTrigger) {
-		trigger.ProcChance = 0
-		trigger.DPM = shaman.imbueProcManager(proto.ShamanImbue_WindfuryWeapon, 0, chance)
-	})
+	}, shaman.imbueRate(proto.ShamanImbue_WindfuryWeapon, 0, chance))
 	trigger.Name = "Windfury Weapon Trigger"
 	trigger.Callback = core.CallbackOnCastResult
 	trigger.TriggerImmediately = true
@@ -186,12 +191,8 @@ func (shaman *Shaman) newFlametongueImbueSpell() *core.Spell {
 func (shaman *Shaman) RegisterFlametongueImbue() {
 	flametongueSpell := shaman.newFlametongueImbueSpell()
 
-	trigger := spelldata.ProcTrigger(&shaman.Character, flametongueWeaponPassive, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-		flametongueSpell.Cast(sim, result.Target)
-	}, func(_ *core.Character, trigger *core.ProcTrigger) {
-		trigger.ProcChance = 0
-		trigger.DPM = shaman.imbueProcManager(proto.ShamanImbue_FlametongueWeapon, 0, 1)
-	})
+	trigger := spelldata.ProcTrigger(&shaman.Character, flametongueWeaponPassive,
+		core.CastAtTarget(flametongueSpell), shaman.imbueRate(proto.ShamanImbue_FlametongueWeapon, 0, 1))
 	trigger.Name = "Flametongue Weapon Trigger"
 	trigger.TriggerImmediately = true
 	shaman.MakeProcTriggerAura(trigger)
@@ -203,18 +204,12 @@ func (shaman *Shaman) RegisterFrostbrandImbue() {
 	config := spelldata.SpellConfig(&shaman.Unit, frostbrandWeaponAttack,
 		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered(), spelldata.Flags(SpellFlagShamanSpell))
 	config.ClassSpellMask = SpellMaskFrostbrandWeapon
-	damage := frostbrandWeaponAttack.DamageEffect()
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
-	}
+	config.ApplyEffects = spelldata.DealDamage(frostbrandWeaponAttack)
 	frostbrandSpell := shaman.RegisterSpell(config)
 
-	trigger := spelldata.ProcTrigger(&shaman.Character, frostbrandWeaponAttack, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-		frostbrandSpell.Cast(sim, result.Target)
-	}, spelldata.WeaponProc(), func(_ *core.Character, trigger *core.ProcTrigger) {
-		trigger.ProcChance = 0
-		trigger.DPM = shaman.imbueProcManager(proto.ShamanImbue_FrostbrandWeapon, float64(frostbrandWeaponAttack.RPPM), 0)
-	})
+	trigger := spelldata.ProcTrigger(&shaman.Character, frostbrandWeaponAttack,
+		core.CastAtTarget(frostbrandSpell), spelldata.WeaponProc(),
+		shaman.imbueRate(proto.ShamanImbue_FrostbrandWeapon, float64(frostbrandWeaponAttack.RPPM), 0))
 	trigger.Name = "Frostbrand Weapon Trigger"
 	trigger.TriggerImmediately = true
 	shaman.MakeProcTriggerAura(trigger)
@@ -232,12 +227,8 @@ func (shaman *Shaman) RegisterRockbiterImbue() {
 		AttachMultiplicativePseudoStatBuff(&shaman.PseudoStats.ThreatMultiplier, threat)
 
 	threatSpell := shaman.newRockbiterThreatSpell()
-	trigger := spelldata.ProcTrigger(&shaman.Character, rockbiterWeaponPassive, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-		threatSpell.Cast(sim, result.Target)
-	}, func(_ *core.Character, trigger *core.ProcTrigger) {
-		trigger.ProcChance = 0
-		trigger.DPM = shaman.imbueProcManager(proto.ShamanImbue_RockbiterWeapon, 0, 1)
-	})
+	trigger := spelldata.ProcTrigger(&shaman.Character, rockbiterWeaponPassive,
+		core.CastAtTarget(threatSpell), shaman.imbueRate(proto.ShamanImbue_RockbiterWeapon, 0, 1))
 	trigger.Name = "Rockbiter Weapon Trigger"
 	trigger.TriggerImmediately = true
 	shaman.MakeProcTriggerAura(trigger)

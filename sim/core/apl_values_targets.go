@@ -92,6 +92,7 @@ func (rot *APLRotation) getPlanTargetUnit(ref *proto.UnitReference, uuid *proto.
 }
 
 type APLValueTargetIsActive struct {
+	APLBoolValue
 	DefaultAPLValueImpl
 	target UnitReference
 }
@@ -103,9 +104,6 @@ func (rot *APLRotation) newValueTargetIsActive(config *proto.APLValueTargetIsAct
 	}
 	return &APLValueTargetIsActive{target: unit}
 }
-func (value *APLValueTargetIsActive) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
-}
 func (value *APLValueTargetIsActive) GetBool(sim *Simulation) bool {
 	target := enemyTargetOf(value.target.Get())
 	return target != nil && target.IsEnabled()
@@ -115,14 +113,12 @@ func (value *APLValueTargetIsActive) String() string {
 }
 
 type APLValueNumActiveAdds struct {
+	APLIntValue
 	DefaultAPLValueImpl
 }
 
 func (rot *APLRotation) newValueNumActiveAdds(_ *proto.APLValueNumActiveAdds, _ *proto.UUID) APLValue {
 	return &APLValueNumActiveAdds{}
-}
-func (value *APLValueNumActiveAdds) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeInt
 }
 func (value *APLValueNumActiveAdds) GetInt(sim *Simulation) int32 {
 	return int32(sim.Encounter.NumActiveAdds())
@@ -132,6 +128,7 @@ func (value *APLValueNumActiveAdds) String() string {
 }
 
 type APLValueTimeUntilTargetActive struct {
+	APLDurationValue
 	DefaultAPLValueImpl
 	target UnitReference
 }
@@ -142,9 +139,6 @@ func (rot *APLRotation) newValueTimeUntilTargetActive(config *proto.APLValueTime
 		return nil
 	}
 	return &APLValueTimeUntilTargetActive{target: unit}
-}
-func (value *APLValueTimeUntilTargetActive) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeDuration
 }
 func (value *APLValueTimeUntilTargetActive) GetDuration(sim *Simulation) time.Duration {
 	target := enemyTargetOf(value.target.Get())
@@ -158,6 +152,7 @@ func (value *APLValueTimeUntilTargetActive) String() string {
 }
 
 type APLValueTimeUntilTargetDies struct {
+	APLDurationValue
 	DefaultAPLValueImpl
 	target UnitReference
 }
@@ -168,9 +163,6 @@ func (rot *APLRotation) newValueTimeUntilTargetDies(config *proto.APLValueTimeUn
 		return nil
 	}
 	return &APLValueTimeUntilTargetDies{target: unit}
-}
-func (value *APLValueTimeUntilTargetDies) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeDuration
 }
 func (value *APLValueTimeUntilTargetDies) GetDuration(sim *Simulation) time.Duration {
 	target := enemyTargetOf(value.target.Get())

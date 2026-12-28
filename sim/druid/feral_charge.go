@@ -45,13 +45,7 @@ func (druid *Druid) registerFeralChargeSpell() {
 				druid.MoveDuration(travel, sim)
 				landingDelay := core.DurationFromSeconds(0.150 + sim.RandomFloat("Cat Charge")*0.6)
 				druid.AutoAttacks.CancelMeleeSwing(sim)
-				sim.AddPendingAction(&core.PendingAction{
-					NextActionAt: sim.CurrentTime + travel + landingDelay,
-					Priority:     core.ActionPriorityDOT,
-					OnAction: func(sim *core.Simulation) {
-						druid.AutoAttacks.EnableMeleeSwing(sim)
-					},
-				})
+				sim.RunAt(sim.CurrentTime+travel+landingDelay, core.ActionPriorityDOT, druid.AutoAttacks.EnableMeleeSwing)
 				return
 			}
 			if !druid.InForm(Bear) {

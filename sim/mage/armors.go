@@ -65,16 +65,12 @@ func (mage *Mage) registerArmor(rank *spelldata.Spell, classMask int64, bonus st
 	aura := mage.RegisterAura(spelldata.AuraConfig(rank, spelldata.RankLabel(rank, &mage.Unit))).AttachStatsBuff(bonus)
 	aura.NewExclusiveEffect("Mage Armor", true, core.ExclusiveEffect{})
 
-	config := spelldata.SpellConfig(&mage.Unit, rank, spelldata.Flags(core.SpellFlagAPL|core.SpellFlagHelpful))
+	config := spelldata.SpellConfig(&mage.Unit, rank,
+		spelldata.Flags(core.SpellFlagAPL|core.SpellFlagHelpful), spelldata.SelfBuff(aura))
 	config.ClassSpellMask = classMask
-	config.RelatedSelfBuff = aura
 
 	config.ExtraCastCondition = func(_ *core.Simulation, _ *core.Unit) bool {
 		return !aura.IsActive()
-	}
-
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		aura.Activate(sim)
 	}
 
 	mage.RegisterSpell(config)

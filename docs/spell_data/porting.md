@@ -49,9 +49,9 @@
     - A sim-only sub-spell with no row of its own is compared by its `*core.Spell` (Sweeping Strikes' copies).
     - Whirlwind's off-hand strike is `Whirlwind.Contains(spell)` with an off-hand proc mask.
     - Never match on the spell's `ClassFlags`: they share bits across abilities.
-14. **A gear proc takes three calls:** `ProcTrigger` for the listener, `AuraConfig` for the buff
-    it applies and `ParseEffects` for what that buff does. `sim/warrior/items.go` uses this idiom for
-    every set bonus and item buff the class owns.
+14. **A gear proc takes two calls:** `RegisterBuff` for the buff and what it does, then `ProcTrigger` for the
+    listener, with `core.ActivateAura(buff)` as its handler. Battlegear of Wrath's 5-piece in `sim/warrior/items.go` is
+    the example.
 15. **`Melee` and `Magic` put the spell in the rotation. `Flags` does not.** A stance-gated
     ability takes `Flags` so the APL editor does not offer it. A config that writes
     `ThreatMultiplier = 1` or `FlatThreatBonus = 0` after the resolver repeats what the resolver

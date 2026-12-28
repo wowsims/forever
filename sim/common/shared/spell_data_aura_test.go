@@ -9,7 +9,6 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -61,9 +60,6 @@ func init() {
 			})
 			return tester
 		},
-		func(player *proto.Player, spec any) {
-			player.Spec = spec.(*proto.Player_RestorationShaman)
-		},
 	)
 	core.RegisterAgentFactory(
 		proto.Player_Hunter{},
@@ -77,9 +73,6 @@ func init() {
 			})}
 			owner.AddPet(owner.pet)
 			return owner
-		},
-		func(player *proto.Player, spec any) {
-			player.Spec = spec.(*proto.Player_Hunter)
 		},
 	)
 }
@@ -173,10 +166,7 @@ func withAuraItem(id int32, itemType proto.ItemType, effects ...*proto.ItemEffec
 }
 
 func auraPlayer(name string, class proto.Class, spec any, slotted map[proto.ItemSlot]int32) *proto.Player {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	for slot, id := range slotted {
 		items[slot] = &proto.ItemSpec{Id: id}
 	}
@@ -206,19 +196,14 @@ func newAuraSim(players ...*proto.Player) *core.Simulation {
 }
 
 func newAuraSimIn(areas []proto.AreaType, players ...*proto.Player) *core.Simulation {
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{Parties: []*proto.Party{{
-			Players: players,
-			Buffs:   &proto.PartyBuffs{},
-		}}},
-		Encounter: &proto.Encounter{
-			Targets:   []*proto.Target{{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}},
-			Duration:  180,
-			AreaTypes: areas,
-		},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{
+		Players: players,
+		Buffs:   &proto.PartyBuffs{},
+	}}}, &proto.Encounter{
+		Targets:   []*proto.Target{{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}},
+		Duration:  180,
+		AreaTypes: areas,
+	})
 	for _, player := range sim.Raid.Parties[0].Players {
 		player.GetCharacter().AutoAttacks.CancelAutoSwing(sim)
 	}
@@ -726,10 +711,7 @@ func TestItemSwapMovesArmorNoModsWhole(t *testing.T) {
 		}
 	}
 	player := chestWearer(noModsArmorEnchantID)
-	swapItems := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range swapItems {
-		swapItems[i] = &proto.ItemSpec{}
-	}
+	swapItems := core.EmptyItemSpecs()
 	swapItems[proto.ItemSlot_ItemSlotChest] = &proto.ItemSpec{Id: testChestID}
 	player.EnableItemSwap = true
 	player.ItemSwap = &proto.ItemSwap{Items: swapItems}

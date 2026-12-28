@@ -5,7 +5,7 @@ Re-derive a claim before repeating it:
 - the cast order: `grep -n 'applyEffects\|OnCastComplete' sim/core/cast.go`, then
   `grep -n SpellBatchWindow sim/core/aura_helpers.go sim/core/constants.go`
 - the requirement checks: `grep -n 'hasCastRequirement' sim/core/cast.go sim/core/spell.go`
-- the refunds: `grep -n 'func (s \*Spell) MissRefund\|IssueRefund' sim/core/spelldata/attributes.go sim/core/*.go`
+- the refunds: `grep -n 'func (s \*Spell) MissRefund\|IssueRefund\|RefundOnMiss' sim/core/spelldata/attributes.go sim/core/*.go`
 - the scaling: `grep -n 'return (flat\|CritMultiplierAdditive+1' sim/core/spelldata/spell.go sim/core/spell.go`
 - the area reads: `grep -n 'MaxTargets has no\|func (e \*Effect) Hits' sim/core/spelldata/resolve_spell.go`
 - the tick outcome: `grep -n 'func (s \*Spell) TickOutcome' -A9 sim/core/spelldata/spell.go`

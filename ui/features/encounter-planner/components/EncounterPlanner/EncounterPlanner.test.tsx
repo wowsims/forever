@@ -48,7 +48,7 @@ DYNAMIC_ADD.stats[Stat.StatHealth] = 5000;
 
 const ADD = PresetTarget.create({
 	path: 'Molten Core/Son of Flame',
-	target: Target.create({ id: 12143, name: 'Son of Flame', level: 62, mobType: MobType.MobTypeElemental }),
+	target: Target.create({ id: 12143, name: 'Son of Flame', level: 62, mobType: MobType.MobTypeElemental, stats: fullStats() }),
 });
 
 // A target whose AI reads settings of its own.
@@ -57,6 +57,7 @@ const SOAK_BOSS = PresetTarget.create({
 	target: Target.create({
 		id: 99002,
 		name: 'Soak Boss',
+		stats: fullStats(),
 		targetInputs: [
 			TargetInput.create({ label: 'Soakers', inputType: InputType.Number }),
 			TargetInput.create({ label: 'Strategy', inputType: InputType.Enum, enumOptions: ['Raid soaks', 'Solo soaks'] }),

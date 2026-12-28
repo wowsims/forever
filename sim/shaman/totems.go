@@ -166,8 +166,7 @@ func (shaman *Shaman) registerStoneskinTotemSpell() {
 // No raid buff carries Windwall, so the aura is the rank's own.
 func (shaman *Shaman) registerWindwallTotemSpell() {
 	windwall := spellData.WindwallTotemTriggered.Rank(windwallTotemRank.RankNumber())
-	aura := shaman.RegisterAura(spelldata.AuraConfig(windwall))
-	spelldata.ParseEffects(&shaman.Character, aura, windwall,
+	aura := spelldata.RegisterBuff(&shaman.Character, windwall,
 		spelldata.SkipAuras(dbcenums.A_MOD_DAMAGE_PERCENT_TAKEN), // No amount in game files, so it is left out as Stoneskin's is.
 		spelldata.ScaledBy(spellData.GuardianTotems.Rank(shaman.Talents.GuardianTotems).EffectN(1)))
 

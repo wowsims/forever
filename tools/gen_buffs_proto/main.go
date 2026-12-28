@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 
 	"github.com/wowsims/forever/tools/database/buffmanifest"
+	"github.com/wowsims/forever/tools/modroot"
 )
 
 const destPath = "proto/buffs.proto"
@@ -33,7 +34,7 @@ func main() {
 func run() error {
 	path := *out
 	if path == "" {
-		repoRoot, err := findRepoRoot()
+		repoRoot, err := modroot.Find()
 		if err != nil {
 			return err
 		}
@@ -47,23 +48,4 @@ func run() error {
 
 	fmt.Printf("gen_buffs_proto: wrote %s (%d fields, %d bytes)\n", path, len(buffmanifest.All()), len(rendered))
 	return nil
-}
-
-// findRepoRoot walks up from the working directory looking for go.mod, so the tool works from
-// anywhere (`go run ./tools/gen_buffs_proto` runs in the caller's directory).
-func findRepoRoot() (string, error) {
-	dir, err := os.Getwd()
-	if err != nil {
-		return "", err
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
-			return dir, nil
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return "", fmt.Errorf("could not find go.mod above the working directory")
-		}
-		dir = parent
-	}
 }

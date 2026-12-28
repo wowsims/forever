@@ -14,10 +14,7 @@ import (
 const jomGabbar = 23570
 
 func trinketItems(trinket int32) []*proto.ItemSpec {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotTrinket1+1)
-	for slot := range items {
-		items[slot] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotTrinket1].Id = trinket
 	return items
 }

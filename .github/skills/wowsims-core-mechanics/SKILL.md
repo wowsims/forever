@@ -42,6 +42,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   builds one. A stepped test needs `sim.Step()` to see it fire.
 - **`sim.RunAfterCurrentEvent` from a deferred handler runs after the other deferred handlers of that instant.**
   Same-time, same-priority pending actions run in queue order (`AddPendingAction`). Vengeance's stack uses it.
+- **`sim.RunAt(at, priority, action)` runs an action once at a later time.** If the action has to be cancelled or moved,
+  use `core.NewDelayedAction`.
 - **`CallbackOnCastComplete` carries no result**, so `Outcome` and `RequireDamageDealt` are never read and no manager
   rolls (`aura_helpers.go`). A proc off the cast's hit roll uses `CallbackOnCastResult` (`spell_result.go`). Prove an
   order at runtime: `wowsims-testing` `## Proving a claim at runtime`.
@@ -59,9 +61,9 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
 ## What a cast uses
 
 - **Core takes the cost at the cast, and a refund is the spell's own call.** `spell.IssueRefund(sim)` gives back the
-  cost's `Refund` share. A mana cost refunds nothing (`mana.go`). `SpellConfig` sets the share from the row's
-  `MissRefund()` (0.8 where the spell flags Discount Power On Miss). That is the default unless verified
-  spell-specific behaviour differs.
+  cost's `Refund` share, and `spell.RefundOnMiss(sim, result)` does so where the hit did not land. A mana cost refunds
+  nothing (`mana.go`). `SpellConfig` sets the share from the row's `MissRefund()` (0.8 where the spell flags Discount
+  Power On Miss). That is the default unless verified spell-specific behaviour differs.
 - **Combo points are not part of the cost.** The spell uses them through `SpendComboPoints` (`energy.go`), each
   resource on its own. A failed Ferocious Bite gets 80% of its base cost back and keeps its points and its extra
   energy. The points sit on one unit. A gain on another unit drops them (booked as a loss on the gain's metrics), and a

@@ -2,6 +2,7 @@ import { Encounter as EncounterProto, Target as TargetProto, TargetInput } from 
 import type { Database } from '@sim/proto/database';
 import type { Encounter } from '@sim/raid/encounter';
 import { batch } from '@sim/state/batch';
+import { arrayEquals } from '@sim/utils/collections';
 
 // The preset's inputs in its order, which the target AIs read by index, each with the value the target holds for it.
 const presetInputs = (inputs: ReadonlyArray<TargetInput>, preset: ReadonlyArray<TargetInput>): TargetInput[] =>
@@ -32,9 +33,7 @@ export const repairedEncounter = (encounter: EncounterProto, db: Database | unde
 	const repair = (target: TargetProto): TargetProto => {
 		const preset = presets.find(entry => entry.target?.id === target.id)?.target;
 		const targetInputs = presetInputs(target.targetInputs, preset?.targetInputs ?? []);
-		const unchanged =
-			targetInputs.length === target.targetInputs.length && targetInputs.every((input, index) => TargetInput.equals(input, target.targetInputs[index]));
-		return unchanged ? target : { ...target, targetInputs };
+		return arrayEquals(targetInputs, target.targetInputs, (a, b) => TargetInput.equals(a, b)) ? target : { ...target, targetInputs };
 	};
 
 	const { plan } = encounter;

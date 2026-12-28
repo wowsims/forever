@@ -520,6 +520,14 @@ func applyCost(config *core.SpellConfig, s *Spell) {
 	}
 }
 
+// A cast that puts the aura on its caster and does nothing else.
+func SelfBuff(aura *core.Aura) SpellOpt {
+	return func(config *core.SpellConfig, _ *Spell) {
+		config.RelatedSelfBuff = aura
+		config.ApplyEffects = aura.ActivateOnCast
+	}
+}
+
 // A channel over an area on the ground: each period of its A_PERIODIC_DUMMY casts the tick spell, and the cast lands on
 // every enemy in the area as the channel starts.
 func AreaChannelConfig(unit *core.Unit, cast *Spell, tick *core.Spell) core.SpellConfig {

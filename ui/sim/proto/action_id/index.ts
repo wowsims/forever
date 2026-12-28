@@ -28,6 +28,59 @@ const UNSEALED_WRATH_ECHO_TAGS: Record<string, number> = {
 	'Seal of Righteousness': 1311704,
 };
 
+const dotLabel = () => i18n.t('common.action_tags.dot');
+const echoLabel = () => i18n.t('common.action_tags.echo');
+const damageLabel = () => i18n.t('common.action_tags.damage');
+const queueLabel = () => i18n.t('common.action_tags.queue');
+const masteryLabel = () => i18n.t('common.action_tags.mastery');
+const maleficLabel = () => i18n.t('common.action_tags.malefic');
+const externalLabel = () => i18n.t('common.action_tags.external');
+const attackLabel = () => i18n.t('common.action_names.attack');
+
+// Spells whose tags each have one fixed label. A tag a spell does not list adds nothing to its name.
+const TAG_LABELS: Record<string, Record<number, () => string>> = {
+	Shoot: { 1: () => i18n.t('common.action_tags.shot') },
+	'Wound Poison': { 1: () => i18n.t('common.action_tags.shiv') },
+	Execute: { 1: () => i18n.t('common.action_tags.cast') },
+	'Flame Shock': { 1: dotLabel, 7: echoLabel },
+	'Earth Shock': { 1: dotLabel, 7: echoLabel },
+	'Frost Shock': { 1: dotLabel, 7: echoLabel },
+	// The cast's hits report under its spell, tagged 1, so they share its row.
+	'Fire Nova': { 1: damageLabel },
+	'Lightning Shield': { 1: () => i18n.t('common.action_tags.wasted') },
+	Moonfire: { 1: dotLabel },
+	Sunfire: { 1: dotLabel },
+	'Heroic Strike': { 1: queueLabel },
+	Cleave: { 1: queueLabel },
+	Maul: { 1: queueLabel },
+	'Sweeping Strikes': { 1: () => i18n.t('common.action_tags.normalized') },
+	'Sunder Armor': { 1: () => i18n.t('common.action_tags.devastate') },
+	Thunderfury: { 1: () => i18n.t('common.action_tags.single_target'), 2: () => i18n.t('common.action_tags.multi_target') },
+	Immolate: { 1: dotLabel },
+	'Vampiric Touch': { 77486: masteryLabel },
+	'Shadow Word: Pain': { 77486: masteryLabel },
+	'Unstable Affliction': { 1: maleficLabel },
+	Corruption: { 1: maleficLabel },
+	'Raptor Strike': { 2: () => i18n.t('common.action_tags.cooldown') },
+	'Shield Specialization': { [SHIELDSWORN_TAG]: () => i18n.t('common.action_tags.shieldsworn') },
+	// A totem's hits report under the totem's spell, tagged 1, so they share its row.
+	'Searing Totem': { 1: attackLabel, [-1]: externalLabel },
+	'Magma Totem': { 1: attackLabel, [-1]: externalLabel },
+	'Flametongue Totem': { 1: attackLabel, [-1]: externalLabel },
+	'Read Leyline': { 1: () => i18n.t('common.action_tags.attuned') },
+	Skysight: { 1: () => i18n.t('common.action_tags.charged') },
+	// The shield the spell puts up is tagged 1.
+	'Power Word: Shield': { 1: () => i18n.t('common.action_tags.shield') },
+	// The paladin's debuff is left untagged and the raid's tagged -1.
+	Vindication: { [-1]: externalLabel },
+	// The curse raised by Amplify Curse is tagged 1.
+	'Curse of Weakness': { 1: () => i18n.t('common.action_tags.amplified'), [-1]: externalLabel },
+	// The share of damage the bane deals again is tagged 1.
+	'Bane of Havoc': { 1: damageLabel },
+	// The charge's run to the target is tagged 1.
+	'Feral Charge (Bear)': { 1: () => i18n.t('common.action_names.moving') },
+};
+
 type ActionIdOptions = {
 	itemId?: number;
 	spellId?: number;
@@ -343,41 +396,18 @@ export class ActionId {
 				if (tag) name += ` (${i18n.t('common.action_tags.dot')})`;
 				break;
 			case 'Evocation':
-				if (tag == 1) {
-					name += ` (${i18n.t('common.action_tags.ticks', { ticks: 1 })})`;
-				} else if (tag == 2) {
-					name += ` (${i18n.t('common.action_tags.ticks', { ticks: 2 })})`;
-				} else if (tag == 3) {
-					name += ` (${i18n.t('common.action_tags.ticks', { ticks: 3 })})`;
-				} else if (tag == 4) {
-					name += ` (${i18n.t('common.action_tags.ticks', { ticks: 4 })})`;
-				} else if (tag == 5) {
-					name += ` (${i18n.t('common.action_tags.ticks', { ticks: 5 })})`;
-				}
+				if (tag >= 1 && tag <= 5) name += ` (${i18n.t('common.action_tags.ticks', { ticks: tag })})`;
 				break;
 			case 'Mind Flay':
-				if (tag == 1) {
-					name += ` (${i18n.t('common.action_tags.ticks', { ticks: 1 })})`;
-				} else if (tag == 2) {
-					name += ` (${i18n.t('common.action_tags.ticks', { ticks: 2 })})`;
-				} else if (tag == 3) {
-					name += ` (${i18n.t('common.action_tags.ticks', { ticks: 3 })})`;
-				}
+				if (tag >= 1 && tag <= 3) name += ` (${i18n.t('common.action_tags.ticks', { ticks: tag })})`;
 				break;
 			case 'Mind Sear':
-				if (tag == 1) {
-					name += ` (${i18n.t('common.action_tags.ticks', { ticks: 1 })})`;
-				} else if (tag == 2) {
-					name += ` (${i18n.t('common.action_tags.ticks', { ticks: 2 })})`;
-				} else if (tag == 3) {
-					name += ` (${i18n.t('common.action_tags.ticks', { ticks: 3 })})`;
+				if (tag >= 1 && tag <= 3) {
+					name += ` (${i18n.t('common.action_tags.ticks', { ticks: tag })})`;
 				} else if (tag == 77486) {
 					name += ` (${i18n.t('common.action_tags.mastery')})`;
 				}
 
-				break;
-			case 'Shoot':
-				if (tag == 1) name += ` (${i18n.t('common.action_tags.shot')})`;
 				break;
 			case 'Envenom':
 			case 'Eviscerate':
@@ -394,20 +424,12 @@ export class ActionId {
 					name += ` (${i18n.t('common.action_tags.combo_points', { points: tag })})`;
 				}
 				break;
-			case 'Wound Poison':
-				if (tag == 1) {
-					name += ` (${i18n.t('common.action_tags.shiv')})`;
-				}
-				break;
 			case 'Mutilate': {
 				// The cast is untagged, and a strike it makes with one hand carries that hand's slot.
 				const label = tag == 0 ? i18n.t('common.action_tags.cast') : weaponHandName(tag);
 				if (label) name += ` (${label})`;
 				break;
 			}
-			case 'Execute':
-				if (tag == 1) name += ` (${i18n.t('common.action_tags.cast')})`;
-				break;
 			case 'Chain Lightning':
 			case 'Lightning Bolt':
 			case 'Lava Burst':
@@ -429,34 +451,8 @@ export class ActionId {
 					name += ` (${i18n.t('common.action_tags.maelstrom_weapon', { stacks: tag })})`;
 				}
 				break;
-			case 'Flame Shock':
-			case 'Earth Shock':
-			case 'Frost Shock':
-				if (tag == 1) {
-					name += ` (${i18n.t('common.action_tags.dot')})`;
-				} else if (tag == 7) {
-					name += ` (${i18n.t('common.action_tags.echo')})`;
-				}
-				break;
-			case 'Fire Nova':
-				// The cast's hits report under its spell, tagged 1, so they share its row.
-				if (tag === 1) {
-					name += ` (${i18n.t('common.action_tags.damage')})`;
-				}
-				break;
 			case 'Fulmination':
 				name += ` (${tag + 2})`;
-				break;
-			case 'Lightning Shield':
-				if (tag == 1) {
-					name += ` (${i18n.t('common.action_tags.wasted')})`;
-				}
-				break;
-			case 'Moonfire':
-			case 'Sunfire':
-				if (tag == 1) {
-					name += ` (${i18n.t('common.action_tags.dot')})`;
-				}
 				break;
 			// For targetted buffs, tag is the source player's raid index or -1 if none.
 			case 'Innervate':
@@ -479,33 +475,6 @@ export class ActionId {
 					name += ` (${10 + (tag - 1) * 5}%)`;
 				}
 				break;
-			case 'Heroic Strike':
-			case 'Cleave':
-			case 'Maul':
-				if (tag == 1) {
-					name += ` (${i18n.t('common.action_tags.queue')})`;
-				} else if (tag >= PLAN_BOSS_ABILITY_TAG) {
-					// An encounter plan's strike, numbered by its place among the boss abilities.
-					name += ` ${tag - PLAN_BOSS_ABILITY_TAG + 1}`;
-				}
-				break;
-			case 'Sweeping Strikes':
-				if (tag == 1) {
-					name += ` (${i18n.t('common.action_tags.normalized')})`;
-				}
-				break;
-			case 'Sunder Armor':
-				if (tag == 1) {
-					name += ` (${i18n.t('common.action_tags.devastate')})`;
-				}
-				break;
-			case 'Thunderfury':
-				if (tag == 1) {
-					name += ` (${i18n.t('common.action_tags.single_target')})`;
-				} else if (tag == 2) {
-					name += ` (${i18n.t('common.action_tags.multi_target')})`;
-				}
-				break;
 			case 'Devouring Plague':
 				if (tag == 77486) {
 					name += ` (${i18n.t('common.action_tags.mastery')})`;
@@ -519,18 +488,6 @@ export class ActionId {
 				if (tag == 1) {
 					name += ` (${i18n.t('common.action_tags.mana_restore')})`;
 				}
-				break;
-			case 'Immolate':
-				if (tag == 1) {
-					name += ` (${i18n.t('common.action_tags.dot')})`;
-				}
-				break;
-			case 'Vampiric Touch':
-			case 'Shadow Word: Pain':
-				if (tag == 77486) {
-					name += ` (${i18n.t('common.action_tags.mastery')})`;
-				}
-
 				break;
 			case 'Master Demonologist': {
 				// One aura per demon, tagged with the demon's Summon value.
@@ -558,17 +515,6 @@ export class ActionId {
 			case 'Fel Stamina':
 				name += ` (${i18n.t('rotation_tab.apl.summon_types.felhunter')} Sac)`;
 				break;
-			case 'Unstable Affliction':
-			case 'Corruption':
-				if (tag == 1) {
-					name += ` (${i18n.t('common.action_tags.malefic')})`;
-				}
-				break;
-			case 'Raptor Strike':
-				if (tag == 2) {
-					name += ` (${i18n.t('common.action_tags.cooldown')})`;
-				}
-				break;
 			case 'Retribution Aura':
 			case 'Holy Shield':
 			case 'Thorns':
@@ -589,21 +535,6 @@ export class ActionId {
 					name += ` (${i18n.t('common.action_tags.shieldsworn')})`;
 				}
 				break;
-			case 'Shield Specialization':
-				if (tag === SHIELDSWORN_TAG) {
-					name += ` (${i18n.t('common.action_tags.shieldsworn')})`;
-				}
-				break;
-			case 'Searing Totem':
-			case 'Magma Totem':
-			case 'Flametongue Totem':
-				// A totem's hits report under the totem's spell, tagged 1, so they share its row.
-				if (tag === 1) {
-					name += ` (${i18n.t('common.action_names.attack')})`;
-				} else if (tag === -1) {
-					name += ` (${i18n.t('common.action_tags.external')})`;
-				}
-				break;
 			case 'Windfury Totem':
 				// The totem, its raid aura and the Windfury Totem hit its proc lands (10610) share one name.
 				if (this.spellId === 10610) {
@@ -612,23 +543,9 @@ export class ActionId {
 					name += ` (${i18n.t('common.action_tags.external')})`;
 				}
 				break;
-			case 'Dummy Spell':
-				// An encounter plan's spell hit, numbered by its place among the boss abilities.
-				if (tag >= PLAN_BOSS_ABILITY_TAG) name += ` ${tag - PLAN_BOSS_ABILITY_TAG + 1}`;
-				break;
 			case 'Penance':
 				if (tag === 1) {
 					name += ' (Heal)';
-				}
-				break;
-			case 'Read Leyline':
-				if (tag === 1) {
-					name += ` (${i18n.t('common.action_tags.attuned')})`;
-				}
-				break;
-			case 'Skysight':
-				if (tag === 1) {
-					name += ` (${i18n.t('common.action_tags.charged')})`;
 				}
 				break;
 			case 'Hack and Slash':
@@ -678,39 +595,17 @@ export class ActionId {
 					name += ' (??)';
 				}
 				break;
-			case 'Power Word: Shield':
-				// The shield the spell puts up is tagged 1.
-				if (tag === 1) {
-					name += ` (${i18n.t('common.action_tags.shield')})`;
-				}
-				break;
-			case 'Vindication':
-				// The paladin's debuff is left untagged and the raid's tagged -1.
-				if (tag === -1) {
-					name += ` (${i18n.t('common.action_tags.external')})`;
-				}
-				break;
-			case 'Curse of Weakness':
-				// The curse raised by Amplify Curse is tagged 1.
-				if (tag === 1) {
-					name += ` (${i18n.t('common.action_tags.amplified')})`;
-				} else if (tag === -1) {
-					name += ` (${i18n.t('common.action_tags.external')})`;
-				}
-				break;
-			case 'Bane of Havoc':
-				// The share of damage the bane deals again is tagged 1.
-				if (tag === 1) {
-					name += ` (${i18n.t('common.action_tags.damage')})`;
-				}
-				break;
-			case 'Feral Charge (Bear)':
-				// The charge's run to the target is tagged 1.
-				if (tag === 1) {
-					name += ` (${i18n.t('common.action_names.moving')})`;
-				}
-				break;
 			default: {
+				if (tag >= PLAN_BOSS_ABILITY_TAG) {
+					// An encounter plan's ability, numbered by its place among the boss abilities.
+					name += ` ${tag - PLAN_BOSS_ABILITY_TAG + 1}`;
+					break;
+				}
+				if (Object.hasOwn(TAG_LABELS, baseName)) {
+					const label = TAG_LABELS[baseName][tag]?.();
+					if (label) name += ` (${label})`;
+					break;
+				}
 				const hand = weaponHandName(tag);
 				if (tag === -1) {
 					name += ` (${i18n.t('common.action_tags.external')})`;

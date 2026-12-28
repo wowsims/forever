@@ -3,7 +3,6 @@ package shaman
 import (
 	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
-	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
@@ -21,15 +20,9 @@ var (
 // Ahn'Qiraj
 // https://www.wowhead.com/forever/item-set=501/stormcallers-garb
 var ItemSetStormcallersGarb = core.NewItemSet(core.ItemSet{
-	ID:   501,
-	Name: "Stormcaller's Garb",
-	Slots: []proto.ItemSlot{
-		proto.ItemSlot_ItemSlotHead,
-		proto.ItemSlot_ItemSlotShoulder,
-		proto.ItemSlot_ItemSlotChest,
-		proto.ItemSlot_ItemSlotLegs,
-		proto.ItemSlot_ItemSlotFeet,
-	},
+	ID:    501,
+	Name:  "Stormcaller's Garb",
+	Slots: shared.FivePieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		// Your Lightning Bolt, Chain Lightning, and Shock spells have a 20% chance to grant up to 50
 		// Nature damage to spells for 8s.
@@ -41,13 +34,10 @@ var ItemSetStormcallersGarb = core.NewItemSet(core.ItemSet{
 		3: func(agent core.Agent, setBonusAura *core.Aura) {
 			shaman := agent.(ShamanAgent).GetShaman()
 
-			wrath := shaman.RegisterAura(spelldata.AuraConfig(stormcallerWrath))
-			spelldata.ParseEffects(&shaman.Character, wrath, stormcallerWrath)
+			wrath := spelldata.RegisterBuff(&shaman.Character, stormcallerWrath)
 
 			trigger := spelldata.ProcTrigger(&shaman.Character, stormcallerProc,
-				func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-					wrath.Activate(sim)
-				})
+				core.ActivateAura(wrath))
 			trigger.Name = "Stormcaller's Garb - 3PC"
 			trigger.Callback = core.CallbackOnCastComplete
 			trigger.Outcome = core.OutcomeEmpty
@@ -62,14 +52,9 @@ var ItemSetStormcallersGarb = core.NewItemSet(core.ItemSet{
 // Ahn'Qiraj
 // https://www.wowhead.com/forever/item-set=502/gift-of-the-gathering-storm
 var ItemSetGiftOfTheGatheringStorm = core.NewItemSet(core.ItemSet{
-	ID:   502,
-	Name: "Gift of the Gathering Storm",
-	Slots: []proto.ItemSlot{
-		proto.ItemSlot_ItemSlotBack,
-		proto.ItemSlot_ItemSlotFinger1,
-		proto.ItemSlot_ItemSlotFinger2,
-		proto.ItemSlot_ItemSlotMainHand,
-	},
+	ID:    502,
+	Name:  "Gift of the Gathering Storm",
+	Slots: shared.CloakRingWeaponSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		// Increases the chain target damage multiplier of your Chain Lightning spell by 5%.
 		// The modifier (SPELLMOD_DAMAGE_MULTIPLIER, misc 20) scales the share of the damage each jump
@@ -86,22 +71,12 @@ var ItemSetGiftOfTheGatheringStorm = core.NewItemSet(core.ItemSet{
 	},
 })
 
-// The six slots of a Spiritcaller set.
-var spiritcallerSlots = []proto.ItemSlot{
-	proto.ItemSlot_ItemSlotHead,
-	proto.ItemSlot_ItemSlotShoulder,
-	proto.ItemSlot_ItemSlotChest,
-	proto.ItemSlot_ItemSlotHands,
-	proto.ItemSlot_ItemSlotLegs,
-	proto.ItemSlot_ItemSlotFeet,
-}
-
 // Tier 1 - Restoration
 // https://www.wowhead.com/forever/item-set=2109/the-spiritcaller
 var ItemSetTheSpiritcaller = core.NewItemSet(core.ItemSet{
 	ID:    2109,
 	Name:  "The Spiritcaller",
-	Slots: spiritcallerSlots,
+	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: shared.ParsedSetBonus(spelldata.MustFind(1300960)), // +10 Spirit
 		3: shared.ParsedSetBonus(spelldata.MustFind(1301059)), // Fire and Water totem radius +10 yds
@@ -115,7 +90,7 @@ var ItemSetTheSpiritcaller = core.NewItemSet(core.ItemSet{
 var ItemSetTheSpiritcallersRage = core.NewItemSet(core.ItemSet{
 	ID:    2110,
 	Name:  "The Spiritcaller's Rage",
-	Slots: spiritcallerSlots,
+	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: shared.ParsedSetBonus(spelldata.MustFind(1300957)),                              // +1% attack and casting speed
 		3: shared.ParsedSetBonus(spelldata.MustFind(1301051)),                              // Air and Earth totem radius +10 yds
@@ -129,7 +104,7 @@ var ItemSetTheSpiritcallersRage = core.NewItemSet(core.ItemSet{
 var ItemSetTheSpiritcallersStorm = core.NewItemSet(core.ItemSet{
 	ID:    2111,
 	Name:  "The Spiritcaller's Storm",
-	Slots: spiritcallerSlots,
+	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: shared.ParsedSetBonus(spelldata.MustFind(1300959)), // +1% hit
 		3: shared.ParsedSetBonus(spelldata.MustFind(1301053)), // Earthbind Totem cooldown -2 sec

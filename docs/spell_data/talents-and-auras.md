@@ -10,6 +10,10 @@ the row contains to the parse.
 spelldata.ParseStatic(&warrior.Character, spellData.Cruelty.Rank(warrior.Talents.Cruelty))
 ```
 
+If the parse is all a talent needs, this line goes straight into the class's tier list (`registerFuryTalents` in
+`sim/warrior/talents_fury.go`). Write no function for it and no rank guard: rank 0 answers `Nil`, which parses nothing.
+A one-point talent is a bool, so check it and parse `Rank(1)`.
+
 `ParseStatic` applies at once and never comes off, which is how a talent or a class passive behaves.
 A bonus against a creature type and the share of armor the unit ignores live on the attack tables.
 Those tables exist once the environment is finalized, so the static path sets both values from a

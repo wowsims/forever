@@ -423,10 +423,7 @@ func TestStatWeightsWeighEachHandsWeaponSkillPerPoint(t *testing.T) {
 		{Id: heldInOffHand, WeaponType: proto.WeaponType_WeaponTypeOffHand},
 	}}
 	gear := func(mainHand, offHand int32) []*proto.ItemSpec {
-		items := make([]*proto.ItemSpec, len(proto.ItemSlot_name))
-		for slot := range items {
-			items[slot] = &proto.ItemSpec{}
-		}
+		items := EmptyItemSpecs()
 		items[proto.ItemSlot_ItemSlotMainHand].Id = mainHand
 		items[proto.ItemSlot_ItemSlotOffHand].Id = offHand
 		return items
@@ -1237,10 +1234,7 @@ func TestStatWeightsSolveARangedWeaponsSpeedTerms(t *testing.T) {
 	dpsStat := stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatRangedDps)
 	averageHitStat := stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatRangedAverageHit)
 	speedStat := stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatRangedAttacksPerSecond)
-	items := make([]*proto.ItemSpec, len(proto.ItemSlot_name))
-	for slot := range items {
-		items[slot] = &proto.ItemSpec{}
-	}
+	items := EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotRanged].Id = bow
 	requests := buildStatWeightRequests(&proto.StatWeightsRequest{
 		Player: &proto.Player{

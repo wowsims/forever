@@ -455,11 +455,7 @@ func (hp *HunterPet) registerDot(rank *spelldata.Spell) *core.Spell {
 	config := hp.spellConfig(rank, schoolOpt(rank))
 	config.Dot = spelldata.DotConfig(rank, rank.PeriodicEffect())
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcOutcome(sim, target, hitOutcome(spell, rank))
-		if result.Landed() {
-			spell.Dot(target).Apply(sim)
-		}
-		spell.DealOutcome(sim, result)
+		spell.CalcAndApplyDot(sim, target, hitOutcome(spell, rank))
 	}
 	return hp.RegisterSpell(config)
 }
@@ -552,11 +548,8 @@ func (hp *HunterPet) registerFuriousHowl(rank *spelldata.Spell) *core.Spell {
 // The pet runs to the enemy at three times its speed, and its next swing or ability takes the spell's
 // attack power. The stun the charge triggers changes nothing the sim measures.
 func (hp *HunterPet) registerCharge(rank *spelldata.Spell) *core.Spell {
-	buff := hp.RegisterAura(spelldata.AuraConfig(rank))
-	spelldata.ParseEffects(&hp.Character, buff, rank, spelldata.Effects(2))
-	buff.ApplyOnGain(func(aura *core.Aura, sim *core.Simulation) {
-		aura.SetStacks(sim, aura.MaxStacks)
-	})
+	buff := spelldata.RegisterBuff(&hp.Character, rank, spelldata.Effects(2))
+	buff.FillStacksOnGain()
 	spelldata.AttachChargeSpender(&hp.Character, buff, rank, "Charge - Spend")
 
 	config := hp.spellConfig(rank, spelldata.Flags(core.SpellFlagMovesToTarget))
@@ -571,13 +564,10 @@ func (hp *HunterPet) registerCharge(rank *spelldata.Spell) *core.Spell {
 
 // A buff on the pet whose effects the spell states.
 func (hp *HunterPet) registerSelfBuff(rank *spelldata.Spell) *core.Spell {
-	aura := hp.RegisterAura(spelldata.AuraConfig(rank))
-	spelldata.ParseEffects(&hp.Character, aura, rank)
+	aura := spelldata.RegisterBuff(&hp.Character, rank)
 
 	config := hp.spellConfig(rank)
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		aura.Activate(sim)
-	}
+	config.ApplyEffects = aura.ActivateOnCast
 	return hp.RegisterSpell(config)
 }
 
@@ -587,8 +577,6 @@ func (hp *HunterPet) registerSprint(rank *spelldata.Spell) *core.Spell {
 	aura.NewActiveMovementSpeedEffect(rank.EffectN(1).Percent())
 
 	config := hp.spellConfig(rank)
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		aura.Activate(sim)
-	}
+	config.ApplyEffects = aura.ActivateOnCast
 	return hp.RegisterSpell(config)
 }

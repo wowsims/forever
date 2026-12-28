@@ -14,13 +14,15 @@ Code that reads `ProcChance` directly has the bug `ProcChanceSource` exists to p
 files, 100 and 101 are the "fires on its own condition" sentinel at least as often as they are a certainty.
 
 ```go
-trigger := spelldata.ProcTrigger(&warrior.Character, spellData.Enrage.Rank(rank),
-	func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-		warrior.EnrageAura.Activate(sim)
-	})
-trigger.Name = "Enrage - Trigger"
-warrior.MakeProcTriggerAura(trigger)
+trigger := spelldata.ProcTrigger(&shaman.Character, spellData.ElementalDevastation.Rank(shaman.Talents.ElementalDevastation),
+	core.ActivateAura(critAura))
+trigger.Name = "Elemental Devastation - Trigger"
+shaman.MakeProcTriggerAura(trigger)
 ```
+
+`core.ActivateAura(aura)`, `core.CastAtTarget(spell)`, `core.CastOnSelf(spell)` and `core.CastAtAttacker(spell)` are the
+one-line handlers (`sim/core/aura_helpers.go`). They bind the aura or spell when the trigger is built, so register it
+first. If a field is set after that, keep a closure, as Bloodthrill does (`sim/warrior/talents_arms.go`).
 
 `spelldata.ProcTrigger(character, row, handler, opts...)` fills the listener the row describes. It sets:
 
@@ -72,6 +74,7 @@ already running keeps its length.
 | `ChanceFrom(e)`        | the chance an effect states, for a `$mN` the generator could not resolve                                                                                                                                                                 |
 | `WeaponProc()`         | the listener of a chance-on-hit effect or combat enchant: every landed weapon hit, the weapon deciding which                                                                                                                             |
 | `ZeroDamageLandings()` | a landed hit that deals no damage rolls the proc, for an item whose logs show it on a mask the decoder makes need damage. A melee or ranged hit that deals no damage as part of another cast, Execute's cast attack, still rolls nothing |
+| `SpentByAnyResult()`   | for `AttachChargeSpender`: the first cast result uses the charge, a miss, dodge or parry included                                                                                                                                        |
 | `ItemProcChance(s)`    | an item or enchant proc rolls the column where it contradicts the effect's chance (Uther's Light 8397)                                                                                                                                   |
 
 If a trigger ends with neither a chance nor a manager, it panics and names the spell. A spell with

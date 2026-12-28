@@ -18,7 +18,7 @@ func (rogue *Rogue) registerExposeArmorSpell() {
 	})
 
 	config := spelldata.SpellConfig(&rogue.Unit, exposeArmorRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
-	config.ExtraCastCondition = rogue.FinisherExtraCastCondition
+	rogue.finisher(&config)
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		if rogue.CanApplyExposeArmorAura(target) {
 			rogue.BreakStealth(sim)
@@ -39,9 +39,6 @@ func (rogue *Rogue) registerExposeArmorSpell() {
 			spell.DealOutcome(sim, result)
 		}
 	}
-
-	config.MetricSplits = 6
-	config.Cast.ModifyCast = rogue.setFinisherMetricsSplit
 
 	rogue.ExposeArmor = rogue.RegisterSpell(config)
 }

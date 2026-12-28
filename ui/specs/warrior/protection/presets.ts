@@ -1,7 +1,6 @@
 import * as PresetUtils from '@app/preset_utils';
 import * as Consumables from '@features/settings/model/consumables_auto_gen';
 import { ConsumesSpec, Profession, PseudoStat, Race, Stat } from '@generated/proto/common';
-import { SavedTalents } from '@generated/proto/ui';
 import { ProtectionWarrior_Options as ProtectionWarriorOptions, WarriorStance } from '@generated/proto/warrior';
 import { RAID_TARGET_HEALING_MODEL } from '@sim/proto/sim_tables_auto_gen';
 import { Stats } from '@sim/proto/stats';
@@ -38,9 +37,9 @@ export const PreBiSBalancedGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSBa
 export const BiSOffensiveGear = PresetUtils.makePresetGear('BiS', BiSOffensiveGearJson, { group: 'Offensive' });
 export const BiSBalancedGear = PresetUtils.makePresetGear('BiS', BiSBalancedGearJson, { group: 'Balanced' });
 
-export const OffensiveTalents = PresetUtils.makePresetTalents('Offensive', SavedTalents.create({ talentsString: '103-0505000500-050032120331021351' }));
+export const OffensiveTalents = PresetUtils.makePresetTalents('Offensive', '103-0505000500-050032120331021351');
 
-export const BalancedTalents = PresetUtils.makePresetTalents('Balanced', SavedTalents.create({ talentsString: '04-05050005-050530120301021351' }));
+export const BalancedTalents = PresetUtils.makePresetTalents('Balanced', '04-05050005-050530120301021351');
 
 export const UmbrinothEncounter = umbrinothPresetEncounter();
 export const OnyxiaEncounter = onyxiaTankEncounter();

@@ -448,9 +448,6 @@ func init() {
 		proto.Player_RestorationShaman{},
 		proto.Spec_SpecRestorationShaman,
 		newPlanPetOwner,
-		func(player *proto.Player, spec interface{}) {
-			player.Spec = spec.(*proto.Player_RestorationShaman)
-		},
 	)
 }
 

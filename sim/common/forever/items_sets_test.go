@@ -25,11 +25,9 @@ func init() {
 	forever.RegisterAllSetBonuses()
 }
 
+// Equipment of the items in their slots and nothing else.
 func setPieces(pieces map[proto.ItemSlot]int32) *proto.EquipmentSpec {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	for slot, id := range pieces {
 		items[slot].Id = id
 	}

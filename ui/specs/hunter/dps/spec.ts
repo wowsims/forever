@@ -1,12 +1,11 @@
 import * as BuffDebuffInputs from '@features/settings/model/buffs_debuffs';
 import * as other_inputs from '@features/settings/model/other_inputs';
 import { StatCapType } from '@generated/proto/api';
-import { APLListItem, APLRotation, APLValueVariable } from '@generated/proto/apl';
+import { APLRotation } from '@generated/proto/apl';
 import { Cooldowns, HandType, ItemSlot, MobType, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { Hunter_Rotation_Playstyle as Playstyle } from '@generated/proto/hunter';
 import i18n from '@i18n/config';
 import { translateMobType } from '@i18n/localization';
-import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
 import * as AplUtils from '@sim/proto/apl_utils';
@@ -23,7 +22,6 @@ export default defineSpec<Spec.SpecHunter>({
 	spec: Spec.SpecHunter,
 
 	className: 'hunter-sim-ui',
-	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Hunter),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
 	warnings: [
@@ -201,13 +199,11 @@ export default defineSpec<Spec.SpecHunter>({
 				Object.entries(Presets.ToggleVariables).map(([field, name]) => [name, String(simple[field as keyof typeof Presets.ToggleVariables])]),
 			),
 		};
-		rotation.valueVariables = rotation.valueVariables.map(variable =>
-			variable.name in values ? APLValueVariable.fromJson({ name: variable.name, value: { const: { val: values[variable.name] } } }) : variable,
-		);
+		rotation.valueVariables = AplUtils.withConstVariables(rotation.valueVariables, values);
 
 		return APLRotation.create({
 			prepullActions: rotation.prepullActions,
-			priorityList: [...actions.map(action => APLListItem.create({ action })), ...rotation.priorityList],
+			priorityList: AplUtils.withActionsFirst(actions, rotation),
 			groups: rotation.groups,
 			valueVariables: rotation.valueVariables,
 		});

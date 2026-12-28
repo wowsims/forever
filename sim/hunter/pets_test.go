@@ -4,11 +4,9 @@ import (
 	"math"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -102,22 +100,17 @@ func newPetSimWearing(talents string, petType proto.HunterOptions_PetType, debuf
 			equipment.Items[i] = &proto.ItemSpec{Id: worn[proto.ItemSlot(i)]}
 		}
 	}
-	sim, hunter, targets := newHunterSim(&proto.Player{Equipment: equipment, TalentsString: talents}, petType, debuffs, core.MakeSingleTargetEncounter(0))
+	sim, hunter, targets := newHunterSimAgainst(&proto.Player{Equipment: equipment, TalentsString: talents}, petType, debuffs, core.MakeSingleTargetEncounter(0))
 	return sim, hunter.Pet, targets[0]
 }
 
 // A reset sim of the player as an orc hunter with no rotation and, unless PetNone, a pet of the family, up for the whole fight.
-func newHunterSim(player *proto.Player, petType proto.HunterOptions_PetType, debuffs *proto.Debuffs, encounter *proto.Encounter) (*core.Simulation, *Hunter, []*core.Unit) {
+func newHunterSimAgainst(player *proto.Player, petType proto.HunterOptions_PetType, debuffs *proto.Debuffs, encounter *proto.Encounter) (*core.Simulation, *Hunter, []*core.Unit) {
 	player.Name, player.Race, player.Class, player.Rotation = "Hunter", proto.Race_RaceOrc, proto.Class_ClassHunter, &proto.APLRotation{}
 	player.Spec = &proto.Player_Hunter{Hunter: &proto.Hunter{Options: &proto.Hunter_Options{
 		ClassOptions: &proto.HunterOptions{PetType: petType, PetUptime: 1},
 	}}}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, debuffs),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, debuffs), encounter)
 	return sim, sim.Raid.Parties[0].Players[0].(*Hunter), sim.Encounter.AllTargetUnits
 }
 
@@ -253,13 +246,6 @@ func TestTrappingsOfTheUnseenPathRaiseThePetsDamage(t *testing.T) {
 	}
 }
 
-func stepFor(sim *core.Simulation, d time.Duration) {
-	end := sim.CurrentTime + d
-	sim.AddPendingAction(&core.PendingAction{NextActionAt: end, OnAction: func(*core.Simulation) {}})
-	for sim.CurrentTime < end && !sim.Step() {
-	}
-}
-
 // The hunter's haste rating reaches the tamed pet's swing, on top of the hunter's melee haste.
 func TestPetTakesTheHuntersHasteRating(t *testing.T) {
 	sim, hunter := newTalentSim("", proto.HunterOptions_Cat)
@@ -267,7 +253,7 @@ func TestPetTakesTheHuntersHasteRating(t *testing.T) {
 	bare := pet.TotalMeleeHasteMultiplier()
 	hunter.AddStatDynamic(sim, stats.HasteRating, 1.5*core.HasteRatingPerHastePercent)
 	hunter.MultiplyMeleeSpeed(sim, 1.1)
-	stepFor(sim, core.PetUpdateInterval)
+	core.StepFor(t, sim, core.PetUpdateInterval)
 	if got, want := pet.TotalMeleeHasteMultiplier()/bare, 1.015*1.1; !core.WithinToleranceFloat64(want, got, 1e-9) {
 		t.Errorf("under 1.5%% haste rating and 10%% melee haste the pet swings at x%v its speed, want x%v", got, want)
 	}
@@ -280,7 +266,7 @@ func TestPetTakesNoneOfTheHuntersWeaponSpeed(t *testing.T) {
 	bare := pet.TotalMeleeHasteMultiplier()
 	check := func(when string, want float64) {
 		t.Helper()
-		stepFor(sim, core.PetUpdateInterval)
+		core.StepFor(t, sim, core.PetUpdateInterval)
 		if got := pet.TotalMeleeHasteMultiplier() / bare; !core.WithinToleranceFloat64(want, got, 1e-9) {
 			t.Errorf("%s the pet swings at x%v its speed, want x%v", when, got, want)
 		}

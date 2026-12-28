@@ -18,9 +18,7 @@ func (warrior *Warrior) registerOverpower() {
 	warrior.OverpowerAura = warrior.RegisterAura(spelldata.AuraConfig(overpowerWindow, spelldata.Label("Overpower Aura")))
 
 	trigger := spelldata.ProcTrigger(&warrior.Character, spellData.OffensiveState.Highest(),
-		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			warrior.OverpowerAura.Activate(sim)
-		})
+		core.ActivateAura(warrior.OverpowerAura))
 	trigger.Outcome = core.OutcomeDodge
 	trigger.RequireDamageDealt = false
 	trigger.TriggerImmediately = true
@@ -38,9 +36,7 @@ func (warrior *Warrior) registerOverpower() {
 		result := spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeWeaponSpecialHitAndCrit)
 		warrior.OverpowerAura.Deactivate(sim)
 
-		if !result.Landed() {
-			spell.IssueRefund(sim)
-		}
+		spell.RefundOnMiss(sim, result)
 	}
 
 	warrior.RegisterSpell(config)

@@ -1,5 +1,5 @@
 import { SelectorModal } from '@features/gear/components/SelectorModal';
-import { useEquippedItemTooltip } from '@features/gear/hooks/useEquippedItemTooltip';
+import { useEquippedItemIcon } from '@features/gear/hooks/useEquippedItemIcon';
 import { useSelectorModalState } from '@features/gear/hooks/useSelectorModal';
 import { getEmptySlotIconUrl } from '@features/gear/model/empty_slot_icons';
 import { ALL_ITEM_SLOTS, createGearData } from '@features/gear/model/gear_data';
@@ -9,7 +9,6 @@ import i18n from '@i18n/config';
 import { translateSlotName } from '@i18n/localization';
 import { BULK_SIM_ITEM_SLOT_TO_ITEM_SLOT_PAIRS } from '@sim/bulk/utils';
 import { useSimHost } from '@sim/context/SimHostContext';
-import { useActionId } from '@sim/hooks/useActionId';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { useSimReady } from '@sim/hooks/useSimReady';
 import type { Gear } from '@sim/proto/gear';
@@ -17,7 +16,7 @@ import { GameAnchor } from '@ui-kit/GameAnchor';
 import { Icon } from '@ui-kit/Icon';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import clsx from 'clsx';
-import { type ReactNode, useId, useMemo } from 'react';
+import { type ReactNode, useId } from 'react';
 
 import { useBulkMode } from '../../hooks/useBulkMode';
 import { useBulkState } from '../../hooks/useBulkState';
@@ -36,9 +35,7 @@ interface StripIconProps {
 // A worn item shows its own tooltip, enchant included. An empty slot has none, so it shows its slot's name.
 const StripIcon = ({ slot, gear, tooltipId, frozenId, onOpen }: StripIconProps) => {
 	const item = gear.getEquippedItem(slot);
-	const actionId = useMemo(() => item?.asActionId(), [item]);
-	const { iconUrl, href } = useActionId(actionId);
-	const itemTooltip = useEquippedItemTooltip(item);
+	const { iconUrl, href, tooltip: itemTooltip } = useEquippedItemIcon(item);
 	const slotName = translateSlotName(slot) ?? '';
 
 	return (

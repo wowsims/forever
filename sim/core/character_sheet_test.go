@@ -471,8 +471,7 @@ func TestSheetListsBonusesAgainstEveryMobType(t *testing.T) {
 		}
 		encounter := weaponTestEncounter()
 		encounter.Targets[0].MobType = mobType
-		sim := NewSim(&proto.RaidSimRequest{SimOptions: &proto.SimOptions{RandomSeed: 1}, Raid: raid, Encounter: encounter}, simsignals.CreateSignals())
-		sim.Reset()
+		sim := NewTestSim(raid, encounter)
 		character := sim.Raid.Parties[0].Players[0].GetCharacter()
 		table := character.AttackTables[character.CurrentTarget.UnitIndex]
 		if got := table.VersusStats; got != wantStats[mobType] {
@@ -657,8 +656,7 @@ func TestAreaStatsJoinTheStatsAtTheReset(t *testing.T) {
 	areaSword := WeaponTestSlots(areaSwordID, 0, 0)
 	testSword := WeaponTestSlots(WeaponTestSwordID, 0, 0)
 	reset := func(raid *proto.Raid, encounter *proto.Encounter) (*Simulation, *Character) {
-		sim := NewSim(&proto.RaidSimRequest{SimOptions: &proto.SimOptions{RandomSeed: 1}, Raid: raid, Encounter: encounter}, simsignals.CreateSignals())
-		sim.Reset()
+		sim := NewTestSim(raid, encounter)
 		return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 	}
 	_, withBonus := reset(weaponTestRaid(proto.Race_RaceHuman, WeaponTestSlots(plainSwordID, 0, 0), nil), weaponTestEncounter())

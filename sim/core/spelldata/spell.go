@@ -430,14 +430,6 @@ func (s *Spell) Triggered() []*Spell {
 	return resolve(ids)
 }
 
-// A direct hit on the spell hit table: hit and crit, or the hit alone where the spell states Cannot Crit.
-func (s *Spell) MagicHitOutcome(spell *core.Spell) core.OutcomeApplier {
-	if s.CannotCrit() {
-		return spell.OutcomeMagicHit
-	}
-	return spell.OutcomeMagicHitAndCrit
-}
-
 // A tick of a damage over time. The hit is rolled once, when the dot is applied, so the tick rolls
 // none: a crit only where the row states Periodic Can Crit, on the crit of the dot spell's defense
 // type, and the partial resist its school takes unless the spell is binary.

@@ -14,6 +14,19 @@ export const noop = () => {};
 
 export const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
+/**
+ * Runs `load` once and hands every caller its promise. A failure is not kept, so one transient error does not break
+ * every later caller: the next call loads again.
+ */
+export const onceUnlessFailed = <T>(load: () => Promise<T>): (() => Promise<T>) => {
+	let pending: Promise<T> | undefined;
+	return () =>
+		(pending ??= load().catch(error => {
+			pending = undefined;
+			throw error;
+		}));
+};
+
 export const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** `name` when it is free, otherwise the first free `base (2)`, `base (3)`, ..., where `base` is `name` without a ` (n)` it already ends in. */

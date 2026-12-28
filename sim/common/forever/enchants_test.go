@@ -12,7 +12,6 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -26,9 +25,6 @@ func init() {
 		func(character *core.Character, _ *proto.Player, _ *proto.Raid) core.Agent {
 			return &testDruid{Character: *character}
 		},
-		func(player *proto.Player, spec any) {
-			player.Spec = spec.(*proto.Player_BalanceDruid)
-		},
 	)
 	core.RegisterAgentFactory(
 		proto.Player_Hunter{},
@@ -36,18 +32,12 @@ func init() {
 		func(character *core.Character, _ *proto.Player, _ *proto.Raid) core.Agent {
 			return &testHunter{Character: *character}
 		},
-		func(player *proto.Player, spec any) {
-			player.Spec = spec.(*proto.Player_Hunter)
-		},
 	)
 	core.RegisterAgentFactory(
 		proto.Player_Mage{},
 		proto.Spec_SpecMage,
 		func(character *core.Character, _ *proto.Player, _ *proto.Raid) core.Agent {
 			return &testMage{Character: *character}
-		},
-		func(player *proto.Player, spec any) {
-			player.Spec = spec.(*proto.Player_Mage)
 		},
 	)
 }
@@ -329,15 +319,10 @@ func enchantWearerFacing(t *testing.T, enchant int32, class proto.Class, spec an
 	}
 	core.WithSpec(player, spec)
 
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{Parties: []*proto.Party{{
-			Players: []*proto.Player{player},
-			Buffs:   &proto.PartyBuffs{},
-		}}},
-		Encounter: &proto.Encounter{Targets: targets, Duration: 180},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{
+		Players: []*proto.Player{player},
+		Buffs:   &proto.PartyBuffs{},
+	}}}, &proto.Encounter{Targets: targets, Duration: 180})
 	return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 

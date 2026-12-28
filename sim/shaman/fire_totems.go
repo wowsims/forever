@@ -52,14 +52,9 @@ func (shaman *Shaman) registerFireTotem(rank *spelldata.Spell, mask int64, perio
 var searingTotemPeriod = searingAttackRank.CastTime() + 225*time.Millisecond
 
 func (shaman *Shaman) registerSearingTotemSpell() {
-	damage := searingAttackRank.DamageEffect()
-
 	attackConfig := shaman.newTotemAttackConfig(searingTotemRank, searingAttackRank)
 	attackConfig.ClassSpellMask = SpellMaskSearingTotem
-	attackConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
-		spell.DealDamageAfterTravel(sim, result)
-	}
+	attackConfig.ApplyEffects = spelldata.DealDamageAfterTravel(searingAttackRank)
 	attack := shaman.RegisterSpell(attackConfig)
 
 	shaman.SearingTotem = shaman.registerFireTotem(searingTotemRank, SpellMaskSearingTotem, core.PeriodicActionOptions{
@@ -71,25 +66,15 @@ func (shaman *Shaman) registerSearingTotemSpell() {
 	})
 }
 
-// Every rank, for downranking, with rank 4 last.
-func (shaman *Shaman) registerMagmaTotemSpell() {
-	spellData.MagmaTotem.Each(func(_ int32, rank *spelldata.Spell) {
-		shaman.MagmaTotem = shaman.registerMagmaTotemRank(rank)
-	})
-}
-
 // A rank's tooltip names its pulse and then its passive, 10581 and 10584 at rank 4. The passive casts the pulse on
 // every enemy around the totem each of its periods.
 func (shaman *Shaman) registerMagmaTotemRank(rank *spelldata.Spell) *core.Spell {
 	tick := rank.Refs()[1].PeriodicEffect()
 	pulseRank := tick.Trigger()
-	damage := pulseRank.DamageEffect()
 
 	pulseConfig := shaman.newTotemAttackConfig(rank, pulseRank)
 	pulseConfig.ClassSpellMask = SpellMaskMagmaTotem
-	pulseConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, damage.RollPerTarget)
-	}
+	pulseConfig.ApplyEffects = spelldata.DealAreaDamage(pulseRank)
 	pulse := shaman.RegisterSpell(pulseConfig)
 	shaman.fireTotemAreas = append(shaman.fireTotemAreas, pulse)
 
@@ -119,8 +104,6 @@ func (shaman *Shaman) registerMagmaTotemRank(rank *spelldata.Spell) *core.Spell 
 // passive, so it counts a cast of its own for each Fire Nova, and the cast hands it its GCD and drops
 // its own count. The hit has no reach, which the cast's own settles.
 func (shaman *Shaman) registerFireNovaRank(rank *spelldata.Spell, damageRank *spelldata.Spell) *core.Spell {
-	damage := damageRank.DamageEffect()
-
 	novaConfig := spelldata.SpellConfig(&shaman.Unit, damageRank,
 		spelldata.Magic(core.ProcMaskSpellDamage),
 		spelldata.Proc(),
@@ -130,9 +113,7 @@ func (shaman *Shaman) registerFireNovaRank(rank *spelldata.Spell, damageRank *sp
 	novaConfig.Area.Centre = core.HitAroundCaster // The hit states the point its cast chose, which is the totem's.
 	novaConfig.ActionID = core.ActionID{SpellID: rank.ID, Tag: 1}
 	novaConfig.ClassSpellMask = SpellMaskFireNova
-	novaConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, damage.RollPerTarget)
-	}
+	novaConfig.ApplyEffects = spelldata.DealAreaDamage(damageRank)
 	nova := shaman.RegisterSpell(novaConfig)
 	shaman.fireTotemAreas = append(shaman.fireTotemAreas, nova)
 

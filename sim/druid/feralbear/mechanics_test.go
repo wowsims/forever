@@ -37,10 +37,7 @@ func newBearAgainstTargetsAt(t *testing.T, talents string, standsAt ...float64) 
 	for i, yards := range standsAt {
 		targets[i] = &proto.Target{Name: "target", Level: 60, StandsAt: yards}
 	}
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand].Id = 1613
 	sim := core.NewSim(&proto.RaidSimRequest{
 		SimOptions: &proto.SimOptions{RandomSeed: 1, Iterations: 1},

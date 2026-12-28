@@ -22,16 +22,9 @@ var (
 // Tier 1
 // https://www.wowhead.com/forever/item-set=2101/wildstalker-armor
 var ItemSetWildstalkerArmor = core.NewItemSet(core.ItemSet{
-	ID:   2101,
-	Name: "Wildstalker Armor",
-	Slots: []proto.ItemSlot{
-		proto.ItemSlot_ItemSlotHead,
-		proto.ItemSlot_ItemSlotShoulder,
-		proto.ItemSlot_ItemSlotChest,
-		proto.ItemSlot_ItemSlotHands,
-		proto.ItemSlot_ItemSlotLegs,
-		proto.ItemSlot_ItemSlotFeet,
-	},
+	ID:    2101,
+	Name:  "Wildstalker Armor",
+	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: shared.ParsedSetBonus(spelldata.MustFind(1300945)),                              // +1% attack and casting speed
 		3: shared.ParsedSetBonus(spelldata.MustFind(1301012)),                              // trap cooldowns -3 sec
@@ -43,15 +36,9 @@ var ItemSetWildstalkerArmor = core.NewItemSet(core.ItemSet{
 // Ruins of Ahn'Qiraj
 // https://www.wowhead.com/forever/item-set=509/strikers-garb
 var ItemSetStrikersGarb = core.NewItemSet(core.ItemSet{
-	ID:   509,
-	Name: "Striker's Garb",
-	Slots: []proto.ItemSlot{
-		proto.ItemSlot_ItemSlotHead,
-		proto.ItemSlot_ItemSlotShoulder,
-		proto.ItemSlot_ItemSlotChest,
-		proto.ItemSlot_ItemSlotLegs,
-		proto.ItemSlot_ItemSlotFeet,
-	},
+	ID:    509,
+	Name:  "Striker's Garb",
+	Slots: shared.FivePieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		3: shared.ParsedSetBonus(spelldata.MustFind(26173)), // Arcane Shot costs 10% less mana
 		5: shared.ParsedSetBonus(spelldata.MustFind(26174)), // Rapid Fire cooldown -2 min

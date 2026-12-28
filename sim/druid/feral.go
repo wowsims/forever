@@ -50,13 +50,6 @@ func (druid *Druid) requiresComboPoints(rank *spelldata.Spell) core.CanCastCondi
 	}
 }
 
-// Issues the spell's miss refund, which SpellConfig set on the cost, when the hit did not land.
-func (druid *Druid) refundOnMiss(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-	if !result.Landed() {
-		spell.IssueRefund(sim)
-	}
-}
-
 func (druid *Druid) isComboBuilder(spell *core.Spell) bool {
 	return spellData.Claw.Contains(spell) || spellData.Shred.Contains(spell) || spellData.Rake.Contains(spell) ||
 		spellData.Ravage.Contains(spell) || spellData.Pounce.Contains(spell)

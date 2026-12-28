@@ -1,20 +1,11 @@
 import { AreaType } from '@generated/proto/common';
 import type { Encounter } from '@sim/raid/encounter';
+import { source } from '@testing/sim/source';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { AreaTypesPicker } from './AreaTypesPicker';
 
-const source = vi.hoisted(() => {
-	const listeners = new Set<() => void>();
-	return {
-		subscribe: (onChange: () => void) => {
-			listeners.add(onChange);
-			return () => listeners.delete(onChange);
-		},
-		notify: () => Array.from(listeners).forEach(listener => listener()),
-	};
-});
 vi.mock('@sim/hooks/useStoreField', () => ({ useStoreField: () => source.subscribe }));
 vi.mock('@ui-kit/hooks/usePortalContainer', () => ({ usePortalContainer: () => null }));
 vi.mock('@i18n/config', () => ({ default: { t: (key: string) => key } }));

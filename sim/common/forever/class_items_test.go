@@ -39,9 +39,7 @@ func init() {
 	healer.RegisterHealerPriest()
 
 	// The warrior stand-in: a rage bar, which the game files' tenths of rage are read against.
-	testagent.Register(proto.Player_ProtectionWarrior{}, proto.Spec_SpecProtectionWarrior, func(player *proto.Player, spec any) {
-		player.Spec = spec.(*proto.Player_ProtectionWarrior)
-	}, func(agent *testagent.Agent) {
+	testagent.Register(proto.Player_ProtectionWarrior{}, proto.Spec_SpecProtectionWarrior, func(agent *testagent.Agent) {
 		agent.EnableRageBar(core.RageBarOptions{MaxRage: 100, BaseRageMultiplier: 1})
 		hamstring := flatHit(stubHamstring, core.SpellSchoolPhysical, core.ProcMaskMeleeMHSpecial, 4, 1)
 		hamstring.RageCost = core.RageCostOptions{Cost: 10}
@@ -49,9 +47,7 @@ func init() {
 	})
 
 	// The hunter stand-in, on the warlock's spec because the hunter's is taken by the shot stand-in.
-	testagent.Register(proto.Player_Warlock{}, proto.Spec_SpecWarlock, func(player *proto.Player, spec any) {
-		player.Spec = spec.(*proto.Player_Warlock)
-	}, func(agent *testagent.Agent) {
+	testagent.Register(proto.Player_Warlock{}, proto.Spec_SpecWarlock, func(agent *testagent.Agent) {
 		agent.EnableManaBar()
 		arcaneShot := flatHit(stubArcaneShot, core.SpellSchoolArcane, core.ProcMaskRangedSpecial, 9, 11)
 		arcaneShot.ManaCost = core.ManaCostOptions{FlatCost: 100}
@@ -125,12 +121,7 @@ func wearing(t *testing.T, class proto.Class, spec any, worn map[proto.ItemSlot]
 		Rotation:    &proto.APLRotation{},
 	}
 	core.WithSpec(player, spec)
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}},
-		Encounter:  &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 180},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}}, &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 180})
 	return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 
@@ -145,29 +136,19 @@ func dealtBy(sim *core.Simulation, unit *core.Unit, id core.ActionID) float64 {
 // The stub hunter with one trinket, against two level 60 targets.
 func hunterTrinketWearer(t *testing.T, trinketID int32) (*core.Simulation, *testHunter) {
 	t.Helper()
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotTrinket2+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
-	items[proto.ItemSlot_ItemSlotTrinket1].Id = trinketID
 	player := &proto.Player{
 		Name: "Wearer", Class: proto.Class_ClassHunter, Race: proto.Race_RaceOrc,
-		Equipment: &proto.EquipmentSpec{Items: items},
+		Equipment: setPieces(map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotTrinket1: trinketID}),
 		Buffs:     &proto.IndividualBuffs{},
 		Rotation:  &proto.APLRotation{},
 	}
 	core.WithSpec(player, &proto.Player_Hunter{Hunter: &proto.Hunter{}})
 
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{Parties: []*proto.Party{{
-			Players: []*proto.Player{player},
-			Buffs:   &proto.PartyBuffs{},
-		}}},
-		Encounter: &proto.Encounter{Duration: 180, Targets: []*proto.Target{
-			{Name: "target", Level: 60}, {Name: "second", Level: 60}}},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{
+		Players: []*proto.Player{player},
+		Buffs:   &proto.PartyBuffs{},
+	}}}, &proto.Encounter{Duration: 180, Targets: []*proto.Target{
+		{Name: "target", Level: 60}, {Name: "second", Level: 60}}})
 	return sim, sim.Raid.Parties[0].Players[0].(*testHunter)
 }
 
@@ -200,14 +181,9 @@ func classItemOnUse(t *testing.T, itemID int32) (time.Duration, int32, time.Dura
 // An Enhancement shaman with Maelstrom Weapon, no weapon and one totem, against a level 63 target.
 func enhancementShamanWithTotem(t *testing.T, totemID int32) (*core.Simulation, *shaman.Shaman) {
 	t.Helper()
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
-	items[proto.ItemSlot_ItemSlotRanged].Id = totemID
 	player := &proto.Player{
 		Name: "Shaman", Class: proto.Class_ClassShaman, Race: proto.Race_RaceOrc,
-		Equipment:     &proto.EquipmentSpec{Items: items},
+		Equipment:     setPieces(map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotRanged: totemID}),
 		Consumables:   &proto.ConsumesSpec{},
 		Buffs:         &proto.IndividualBuffs{},
 		Rotation:      &proto.APLRotation{},
@@ -215,12 +191,7 @@ func enhancementShamanWithTotem(t *testing.T, totemID int32) (*core.Simulation, 
 		Spec: &proto.Player_EnhancementShaman{EnhancementShaman: &proto.EnhancementShaman{
 			Options: &proto.EnhancementShaman_Options{ClassOptions: &proto.ShamanOptions{}}}},
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}},
-		Encounter:  &proto.Encounter{Duration: 25000, Targets: []*proto.Target{{Name: "target", Level: 63}}},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}}, &proto.Encounter{Duration: 25000, Targets: []*proto.Target{{Name: "target", Level: 63}}})
 	return sim, sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
 }
 
@@ -240,14 +211,9 @@ func priestWearing(t *testing.T, worn map[proto.ItemSlot]int32) (*core.Simulatio
 		Spec: &proto.Player_DpsPriest{DpsPriest: &proto.DpsPriest{
 			Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}}}},
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}},
-		Encounter: &proto.Encounter{Duration: 180, Targets: []*proto.Target{
-			{Name: "undead", Level: 60, MobType: proto.MobType_MobTypeUndead},
-			{Name: "humanoid", Level: 60, MobType: proto.MobType_MobTypeHumanoid}}},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}}, &proto.Encounter{Duration: 180, Targets: []*proto.Target{
+		{Name: "undead", Level: 60, MobType: proto.MobType_MobTypeUndead},
+		{Name: "humanoid", Level: 60, MobType: proto.MobType_MobTypeHumanoid}}})
 	return sim, sim.Raid.Parties[0].Players[0].(priest.PriestAgent).GetPriest()
 }
 
@@ -726,12 +692,7 @@ func bearFromRequest(t *testing.T, req *proto.RaidSimRequest) (*core.Simulation,
 }
 
 func bearItemSlots() []*proto.ItemSpec {
-	items := make([]*proto.ItemSpec, 17)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
-	items[proto.ItemSlot_ItemSlotMainHand].Id = 21188
-	return items
+	return setPieces(map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotMainHand: 21188}).Items
 }
 
 func TestUrsendrisScalesOnlyItemArmorAcrossForms(t *testing.T) {
@@ -916,11 +877,7 @@ func TestUrsineTwinsResetsOnlyFromLandedDirectLacerates(t *testing.T) {
 				default:
 					bear.Unit.OnSpellHitDealt(sim, bear.GetSpell(core.ActionID{SpellID: lacerateHitID}), result)
 				}
-				until := sim.CurrentTime + 2*core.SpellBatchWindow
-				sim.AddPendingAction(&core.PendingAction{NextActionAt: until, OnAction: func(*core.Simulation) {}})
-				for sim.CurrentTime < until {
-					sim.Step()
-				}
+				core.StepTo(sim, sim.CurrentTime+2*core.SpellBatchWindow)
 				if bear.PrimalBite.CD.IsReady(sim) {
 					resets++
 				}

@@ -59,17 +59,13 @@ func (warlock *Warlock) registerBaneOfHavoc() {
 	config.RelatedAuraArrays = warlock.BaneOfHavocAuras.ToMap()
 
 	// Roll to hit, and move the Bane onto the target in place of any other Bane there
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcOutcome(sim, target, spell.OutcomeMagicHitNoHitCounter)
-		if result.Landed() {
-			warlock.deactivateOtherBanes(sim, spell, target)
-			if cursed != nil && cursed != target {
-				warlock.BaneOfHavocAuras.Get(cursed).Deactivate(sim)
-			}
-			warlock.BaneOfHavocAuras.Get(target).Activate(sim)
+	config.ApplyEffects = landMagic(func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		warlock.deactivateOtherBanes(sim, spell, target)
+		if cursed != nil && cursed != target {
+			warlock.BaneOfHavocAuras.Get(cursed).Deactivate(sim)
 		}
-		spell.DealOutcome(sim, result)
-	}
+		warlock.BaneOfHavocAuras.Get(target).Activate(sim)
+	})
 
 	warlock.BaneOfHavoc = warlock.RegisterSpell(config)
 	warlock.Banes = append(warlock.Banes, warlock.BaneOfHavoc)

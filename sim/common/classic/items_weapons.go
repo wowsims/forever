@@ -99,10 +99,8 @@ func init() {
 
 // The procs per minute an item's or an enchant's chance-on-hit entry carries for the spell.
 func entryPPM(effects []*proto.ItemEffect, spellID int32) float64 {
-	for _, effect := range effects {
-		if effect.BuffId == spellID && effect.GetProc().GetPpm() > 0 {
-			return effect.GetProc().GetPpm()
-		}
+	if ppm := core.EntryPPM(effects, spellID); ppm > 0 {
+		return ppm
 	}
 	panic(fmt.Sprintf("no entry states procs per minute for spell %d", spellID))
 }

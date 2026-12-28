@@ -3,7 +3,6 @@ import * as Consumables from '@features/settings/model/consumables_auto_gen';
 import { RaidBuffs } from '@generated/proto/buffs';
 import { ConsumesSpec, Profession, Race, UnitReference_Type } from '@generated/proto/common';
 import { FeralBearDruid_Options as DruidOptions } from '@generated/proto/druid';
-import { SavedTalents } from '@generated/proto/ui';
 import { RAID_TARGET_HEALING_MODEL } from '@sim/proto/sim_tables_auto_gen';
 import { Encounter } from '@sim/raid/encounter';
 import { onyxiaTankEncounter } from '@sim/raid/onyxia';
@@ -17,8 +16,8 @@ import RoleGearSet from './gear_sets/bear.gear.siml';
 import HybridGearSet from './gear_sets/hybrid.gear.siml';
 export const ROTATION_ADAPTIVE = PresetUtils.makePresetAPLRotation('Adaptive Bear', AdaptiveApl);
 
-export const BearTalents = PresetUtils.makePresetTalents('Bear', SavedTalents.create({ talentsString: '-50230332123110125511-055' }));
-export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', SavedTalents.create({ talentsString: '050012-50230302123110125011-055' }));
+export const BearTalents = PresetUtils.makePresetTalents('Bear', '-50230332123110125511-055');
+export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', '050012-50230302123110125011-055');
 
 export const DefaultEncounter = PresetUtils.makePresetEncounter('Default', Encounter.defaultEncounterProto());
 export const UmbrinothEncounter = umbrinothPresetEncounter();

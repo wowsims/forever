@@ -43,10 +43,10 @@ import {
 
 import * as Mechanics from '../constants/mechanics';
 import { CURRENT_API_VERSION } from '../constants/other';
-import { SimSettingCategories } from '../constants/sim_settings';
+import { coversCategory, SimSettingCategories } from '../constants/sim_settings';
 import type { PresetEpWeights } from '../presets/types';
 import { ActionId } from '../proto/action_id';
-import { addDebuffItems, addPartyBuffItems } from '../proto/buff_items';
+import { addRaidBuffItems } from '../proto/buff_items';
 import { Database } from '../proto/database';
 import { enchantWeaponDamageEP, EquippedItem, weaponDamageStatsBySlot } from '../proto/equipped_item';
 import { Gear, ItemSwapGear } from '../proto/gear';
@@ -218,19 +218,19 @@ export class UnitMetadata {
 			this.name = metadata.name;
 			anyUpdates = true;
 		}
-		if (newSpells.length != this.spells.length || newSpells.some((newSpell, i) => !newSpell.id.equals(this.spells[i].id))) {
+		if (!arrayEquals(newSpells, this.spells, (a, b) => a.id.equals(b.id))) {
 			this.spells = newSpells;
 			anyUpdates = true;
 		}
-		if (newAuras.length != this.auras.length || newAuras.some((newAura, i) => !newAura.id.equals(this.auras[i].id))) {
+		if (!arrayEquals(newAuras, this.auras, (a, b) => a.id.equals(b.id))) {
 			this.auras = newAuras;
 			anyUpdates = true;
 		}
-		if (newIcdAuras.length != this.icdAuras.length || newIcdAuras.some((newAura, i) => !newAura.id.equals(this.icdAuras[i].id))) {
+		if (!arrayEquals(newIcdAuras, this.icdAuras, (a, b) => a.id.equals(b.id))) {
 			this.icdAuras = newIcdAuras;
 			anyUpdates = true;
 		}
-		if (newTalents.length != this.talents.length || newTalents.some((talent, i) => !talent.equalsAtRank(this.talents[i]))) {
+		if (!arrayEquals(newTalents, this.talents, (a, b) => a.equalsAtRank(b))) {
 			this.talents = newTalents;
 			anyUpdates = true;
 		}
@@ -736,7 +736,8 @@ export class Player<SpecType extends Spec> {
 		return this.slice().race;
 	}
 	setRace(newRace: Race) {
-		if (newRace != this.getRace()) {
+		// A save or link can hold a number that is no race here, which has no name to show.
+		if (newRace in Race && newRace != this.getRace()) {
 			this.patch('race', newRace);
 		}
 	}
@@ -1512,13 +1513,12 @@ export class Player<SpecType extends Spec> {
 		const dbGear = this.getGear().toDatabase(this.sim.db);
 		const dbItemSwapGear = this.itemSwapSettings.getGear().toDatabase(this.sim.db);
 		const database = Database.mergeSimDatabases(dbGear, dbItemSwapGear);
-		addPartyBuffItems(database, this.sim.db, this.getParty()?.getBuffs());
-		addDebuffItems(database, this.sim.db, this.sim.raid.getDebuffs());
+		addRaidBuffItems(database, this.sim.db, this.getParty()?.getBuffs(), this.sim.raid.getDebuffs());
 		return database;
 	}
 
 	toProto(forExport?: boolean, forSimming?: boolean, exportCategories?: Array<SimSettingCategories>): PlayerProto {
-		const exportCategory = (cat: SimSettingCategories) => !exportCategories || exportCategories.length == 0 || exportCategories.includes(cat);
+		const exportCategory = (cat: SimSettingCategories) => coversCategory(exportCategories, cat);
 
 		const gear = this.getGear();
 		const aplRotation = forSimming ? this.getResolvedAplRotation(forSimming) : omitDeep(this.aplRotation_, ['uuid']);
@@ -1583,7 +1583,7 @@ export class Player<SpecType extends Spec> {
 
 	fromProto(proto: PlayerProto, includeCategories?: Array<SimSettingCategories>) {
 		batch(() => {
-			const loadCategory = (cat: SimSettingCategories) => !includeCategories || includeCategories.length == 0 || includeCategories.includes(cat);
+			const loadCategory = (cat: SimSettingCategories) => coversCategory(includeCategories, cat);
 			if (loadCategory(SimSettingCategories.Gear)) {
 				this.setGear(proto.equipment ? this.sim.db.lookupEquipmentSpec(proto.equipment) : new Gear({}));
 				this.itemSwapSettings.setItemSwapSettings(
