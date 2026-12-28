@@ -70,25 +70,15 @@ func init() {
 				}
 			}
 			pick := spells[picked]
-			pa := sim.GetConsumedPendingActionFromPool()
-			pa.NextActionAt = sim.CurrentTime + castStart + pick.hardcast
-			pa.OnAction = func(sim *core.Simulation) {
+			sim.RunAt(sim.CurrentTime+castStart+pick.hardcast, core.ActionPriorityGCD, func(sim *core.Simulation) {
 				pick.spell.Cast(sim, target)
-			}
-			sim.AddPendingAction(pa)
+			})
 		}
 		summon := character.RegisterSpell(config)
 
-		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			summon.Cast(sim, result.Target)
-		}, spelldata.WeaponProc(), func(character *core.Character, trigger *core.ProcTrigger) {
-			trigger.ProcChance = 0
-			trigger.DPM = character.NewDynamicLegacyProcForWeapon(12592, ppm, 0)
-		})
-		trigger.Name = "Blackblade of Shahram"
-		trigger.ActionID = core.ActionID{ItemID: 12592}
+		trigger := spelldata.ProcTrigger(character, row, core.CastAtTarget(summon), chanceOnHit(12592, ppm))
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(12592, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 12592, "Blackblade of Shahram", trigger)
 	})
 }
 
@@ -147,12 +137,8 @@ func registerWillOfShahram(character *core.Character) *core.Spell {
 		aura.Activate(sim)
 		aura.AddStack(sim)
 
-		pa := sim.GetConsumedPendingActionFromPool()
-		pa.NextActionAt = sim.CurrentTime + row.Duration()
 		// A stack fades before the rotation acts at the same instant, the way an aura's expiry does.
-		pa.Priority = core.ActionPriorityDOT
-		pa.OnAction = fade
-		sim.AddPendingAction(pa)
+		sim.RunAt(sim.CurrentTime+row.Duration(), core.ActionPriorityDOT, fade)
 	}
 	return character.RegisterSpell(spell)
 }
@@ -177,10 +163,7 @@ func registerMightOfShahram(character *core.Character) *core.Spell {
 	row := spelldata.MustFind(16600)
 	label := fmt.Sprintf("%s %d", row.Name, row.ID)
 	stuns := character.NewEnemyAuraArray(func(target *core.Unit) *core.Aura {
-		if aura := target.GetAura(label); aura != nil {
-			return aura
-		}
-		return target.RegisterStunAura(label, core.ActionID{SpellID: row.ID}, row.Duration())
+		return target.GetOrRegisterStunAura(label, core.ActionID{SpellID: row.ID}, row.Duration())
 	})
 	config := shahramSpellConfig(character, row)
 	if row.IsStun() {
@@ -235,8 +218,7 @@ func registerBlessingOfShahram(character *core.Character) *core.Spell {
 // speed for the same time.
 func registerFistOfShahram(character *core.Character) *core.Spell {
 	row := spelldata.MustFind(16601)
-	aura := character.RegisterAura(spelldata.AuraConfig(row))
-	spelldata.ParseEffects(character, aura, row)
+	aura := spelldata.RegisterBuff(character, row)
 	config := shahramSpellConfig(character, row)
 	config.RelatedSelfBuff = aura
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {

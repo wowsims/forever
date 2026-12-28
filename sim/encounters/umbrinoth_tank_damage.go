@@ -39,14 +39,11 @@ func (ai *umbrinothAI) castMarkDamage(sim *core.Simulation, tank *core.Unit) {
 		ai.chaosFlames.Dot(tank).Apply(sim)
 	}
 	if sim.Proc(0.51, "Mark of Doom splash on tank") {
-		sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{
-			DoAt: sim.CurrentTime + umbrinothDoomDispelDelay,
-			OnAction: func(sim *core.Simulation) {
-				if ai.boss.IsEnabled() && tank.IsEnabled() {
-					spell := ai.doomSplash
-					spell.CalcAndDealDamage(sim, tank, sim.RollWithLabel(2304, 2532, "Mark of Doom damage"), spell.OutcomeEnemySpellHit)
-				}
-			},
-		}))
+		sim.RunAt(sim.CurrentTime+umbrinothDoomDispelDelay, core.ActionPriorityGCD, func(sim *core.Simulation) {
+			if ai.boss.IsEnabled() && tank.IsEnabled() {
+				spell := ai.doomSplash
+				spell.CalcAndDealDamage(sim, tank, sim.RollWithLabel(2304, 2532, "Mark of Doom damage"), spell.OutcomeEnemySpellHit)
+			}
+		})
 	}
 }

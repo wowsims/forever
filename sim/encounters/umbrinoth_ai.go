@@ -315,15 +315,11 @@ func (ai *umbrinothAI) registerRain() {
 						return
 					}
 					// A hardcast ready at channel end can hold the next swing.
-					resume := sim.GetConsumedPendingActionFromPool()
-					resume.NextActionAt = sim.CurrentTime
-					resume.Priority = core.ActionPriorityLow
-					resume.OnAction = func(sim *core.Simulation) {
+					sim.RunAt(sim.CurrentTime, core.ActionPriorityLow, func(sim *core.Simulation) {
 						if ai.boss.IsEnabled() && !ai.boss.IsChanneling() {
 							ai.boss.AutoAttacks.EnableMeleeSwing(sim)
 						}
-					}
-					sim.AddPendingAction(resume)
+					})
 				},
 			},
 			IsAOE:         true,
@@ -366,10 +362,7 @@ func (ai *umbrinothAI) registerMarks() {
 	doom := ai.registerTrigger(doomID.SpellID, func(sim *core.Simulation, player *core.Unit, _ *core.Spell) {
 		aura := doomAura.Get(player)
 		aura.Activate(sim)
-		sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{
-			DoAt:     sim.CurrentTime + umbrinothDoomDispelDelay,
-			OnAction: aura.Deactivate,
-		}))
+		sim.RunAt(sim.CurrentTime+umbrinothDoomDispelDelay, core.ActionPriorityGCD, aura.Deactivate)
 	})
 	chaos := ai.registerTrigger(chaosID.SpellID, func(sim *core.Simulation, player *core.Unit, _ *core.Spell) {
 		chaosAura.Get(player).Activate(sim)
@@ -467,15 +460,11 @@ func (ai *umbrinothAI) Reset(sim *core.Simulation) {
 	ai.marks.CD.Set(15500 * time.Millisecond)
 	ai.caveInRollAt = core.NeverExpires
 
-	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{
-		DoAt:     sim.Duration - time.Nanosecond,
-		Priority: core.ActionPriorityLow,
-		OnAction: func(sim *core.Simulation) {
-			if ai.boss.IsEnabled() {
-				ai.remains.Cast(sim, &ai.boss.Unit)
-			}
-		},
-	}))
+	sim.RunAt(sim.Duration-time.Nanosecond, core.ActionPriorityLow, func(sim *core.Simulation) {
+		if ai.boss.IsEnabled() {
+			ai.remains.Cast(sim, &ai.boss.Unit)
+		}
+	})
 }
 
 func (ai *umbrinothAI) ExecuteCustomRotation(sim *core.Simulation) {

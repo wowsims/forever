@@ -298,8 +298,7 @@ func GuardianBuff(spellID int32) func(guardian *Guardian) core.SpellConfig {
 		}
 		auras := make([]*core.Aura, len(units))
 		for i, unit := range units {
-			auras[i] = unit.RegisterAura(spelldata.AuraConfig(row))
-			spelldata.ParseEffects(unit, auras[i], row)
+			auras[i] = spelldata.RegisterBuff(unit, row)
 		}
 		config := spelldata.SpellConfig(&guardian.Unit, row)
 		config.ProcMask = core.ProcMaskEmpty
