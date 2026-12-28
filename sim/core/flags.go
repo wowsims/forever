@@ -244,6 +244,7 @@ const (
 	SpellFlagTicksAreCasts                                  // Its ticks are the hits of a spell its aura casts each period, so they reach a listener as casts do (EV-0226). spelldata.SpellConfig sets it from the spell.
 	SpellFlagChannelPushback                                // Damage taken while channeling cuts the channel short: SpellInterrupts.ChannelInterruptFlags 0x4000.
 	SpellFlagAreaCastLanding                                // The landing an area channel's cast makes on each enemy as the channel starts (spelldata.RegisterAreaCastLanding).
+	SpellFlagCooldownOnEvent                                // Its cooldowns start when its RelatedSelfBuff ends, and it cannot be cast before (EV-0346). spelldata.SpellConfig sets it from the spell.
 
 	// Used to let agents categorize their spells.
 	SpellFlagAgentReserved1

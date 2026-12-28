@@ -38,6 +38,9 @@ below). That is why Pummel needs no Berserker Stance condition and Shield Bash n
   armor (`TicksMeetATenthOfArmor`, EV-0194). It gets `SpellFlagApplyArmorReduction` where they meet all of it. Where
   its ticks ignore armor (`TicksIgnoreArmor`), it gets neither.
 - A bleed in no class family whose attributes name a tenth gets neither, except Hameya's Slayer's Rend and Bloodmail.
+- `SpellFlagCooldownOnEvent` where the spell has Cooldown On Event (EV-0346). Core then starts the cooldowns when the
+  buff ends and refuses a cast before that. Name the buff in `RelatedSelfBuff`, or let `SelfBuff(aura)` do it. A
+  registration without one panics.
 
 A bleed spell also sets the damage and threat multipliers to 1.
 
