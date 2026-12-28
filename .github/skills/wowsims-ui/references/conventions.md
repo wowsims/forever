@@ -65,7 +65,7 @@ pragma. A `.tsx` file with no JSX in it should be `.ts`.
 Adding a spec is three edits:
 
 1. `ui/specs/<class>/<spec>/spec.ts`. Use `.ts`. Promote to `.tsx` only if the spec renders a React element.
-2. A `PlayerSpec` class in `ui/sim/player/specs/<class>.ts` with its `launch: { phase, status }`, exported through
+2. A `definePlayerSpec({...})` in `ui/sim/player/specs/<class>.ts` with its launch `status`, exported through
    `ui/sim/player/specs/index.ts`. That field is the only record of launch status: the spec page's
    `ui/app/header/SimTitleDropdown/` and the landing page's class menu (`ui/app/landing/landing_classes.ts`) both read
    it from `PlayerSpecs`.
