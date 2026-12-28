@@ -9,14 +9,14 @@ import { SimHostProvider } from '@sim/context/SimHostContext';
 import type { AplEntryPath } from '@sim/proto/combat_log';
 import { dragEvent, FakeIntersectionObserver, place } from '@testing/apl/dom';
 import { makePlayer } from '@testing/apl/player';
-import { source } from '@testing/sim/source';
+import { source } from '@testing/apl/source';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { toastManager } from '@ui-kit/Toast';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@sim/state/subscriptions', async () => {
 	const { mockSubscriptions } = await import('@testing/sim/subscriptions');
-	return mockSubscriptions((await import('@testing/sim/source')).source.subscribe);
+	return mockSubscriptions((await import('@testing/apl/source')).source.subscribe);
 });
 vi.mock('@i18n/config', () => ({ default: { t: (key: string) => key } }));
 vi.mock('@sim/proto/action_id', () => ({ ActionId: { replaceAllInString: async (str: string) => str } }));
