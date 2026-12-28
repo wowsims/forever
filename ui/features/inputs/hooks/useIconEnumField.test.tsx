@@ -66,6 +66,22 @@ describe('useIconEnumField', () => {
 		expect(written()).toEqual([0, 2, 0]);
 	});
 
+	it('keeps what the source makes of the value it gets back', () => {
+		const options = new Options(2);
+		mount(options, {
+			values: [{ value: 0 }, { ...FROST, showWhen: obj => !obj.engineer }, MOLTEN],
+			// As Player.setConsumes turns a weapon stone into the one that fits.
+			setValue: (obj, next) => obj.set(next === 2 && !obj.engineer ? 1 : next),
+		});
+
+		act(() => options.setVisible(false));
+		act(() => {
+			options.engineer = false;
+			options.setVisible(true);
+		});
+		expect(options.value).toBe(1);
+	});
+
 	it('leaves the value alone across its own showWhen under keepWhenHidden', () => {
 		const options = new Options(2);
 		const { result, written } = mount(options, { keepWhenHidden: true });
