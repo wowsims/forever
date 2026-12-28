@@ -1,6 +1,7 @@
 package healer
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/wowsims/forever/sim/common"
@@ -55,6 +56,39 @@ func TestHealerPriest(t *testing.T) {
 		})
 	}
 	core.RunTestSuite(t, t.Name(), generators)
+}
+
+// A lower rank of Renew with no target checks the priest it goes to. With a higher rank up there it cannot be cast, and
+// the rotation goes on without it.
+func TestLowRankRenewWithoutTargetWaitsForTheHigherRank(t *testing.T) {
+	const highestRenew, lowestRenew = 25315, 139
+	player := core.WithSpec(&proto.Player{
+		Class: proto.Class_ClassPriest, Race: proto.Race_RaceHuman, Equipment: &proto.EquipmentSpec{},
+		Rotation: core.APLRotationFromJsonString(fmt.Sprintf(`{"type": "TypeAPL", "priorityList": [
+			{"action": {"condition": {"cmp": {"op": "OpLt", "lhs": {"currentTime": {}}, "rhs": {"const": {"val": "1s"}}}}, "castSpell": {"spellId": {"spellId": %d}}}},
+			{"action": {"castSpell": {"spellId": {"spellId": %d}}}}
+		]}`, highestRenew, lowestRenew)),
+	}, PlayerOptions)
+	result := core.RunRaidSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, nil, nil, nil),
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{Iterations: 1, RandomSeed: 1},
+	})
+	if result.Error != nil {
+		t.Fatal(result.Error.Message)
+	}
+	priest := result.RaidMetrics.Parties[0].Players[0]
+	casts := map[int32]int32{}
+	for _, action := range priest.Actions {
+		for _, target := range action.Targets {
+			if target.UnitIndex == priest.UnitIndex {
+				casts[action.Id.GetSpellId()] += target.Casts
+			}
+		}
+	}
+	if casts[highestRenew] != 1 || casts[lowestRenew] == 0 {
+		t.Errorf("the priest cast %v on themselves, want the highest rank once and the lowest after it ran out", casts)
+	}
 }
 
 // A preset build's rotation, options, consumables and buffs on its encounter, in the pre-raid gear,
