@@ -45,7 +45,7 @@ func (rot *APLRotation) newActionSequence(config *proto.APLActionSequence) APLAc
 	}
 }
 func (action *APLActionSequence) GetInnerActions() []*APLAction {
-	return Flatten(MapSlice(action.subactions, func(action *APLAction) []*APLAction { return action.GetAllActions() }))
+	return allActionsOf(action.subactions)
 }
 func (action *APLActionSequence) Finalize(rot *APLRotation) {
 	for _, subaction := range action.subactions {
@@ -170,7 +170,7 @@ func (rot *APLRotation) newActionStrictSequence(config *proto.APLActionStrictSeq
 	}
 }
 func (action *APLActionStrictSequence) GetInnerActions() []*APLAction {
-	return Flatten(MapSlice(action.subactions, func(action *APLAction) []*APLAction { return action.GetAllActions() }))
+	return allActionsOf(action.subactions)
 }
 func (action *APLActionStrictSequence) Finalize(rot *APLRotation) {
 	for _, subaction := range action.subactions {

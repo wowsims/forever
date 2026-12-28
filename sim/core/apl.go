@@ -439,26 +439,17 @@ func (rot *APLRotation) getStats() *proto.APLStats {
 	}
 }
 
-func getAllActionsSafe(action *APLAction) []*APLAction {
-	// Check if action is nil before calling GetAllActions
-	if action == nil {
-		return []*APLAction{}
-	}
-	return action.GetAllActions()
-}
-
 func (rot *APLRotation) allAPLActions() []*APLAction {
 	if rot == nil || rot.priorityList == nil {
 		return []*APLAction{}
 	}
 
-	actions := Flatten(MapSlice(rot.priorityList, getAllActionsSafe))
+	actions := allActionsOf(rot.priorityList)
 
 	//Grab rot.groups actions as well
 	if rot.groups != nil {
 		for _, group := range rot.groups {
-			groupActions := Flatten(MapSlice(group.actions, getAllActionsSafe))
-			actions = append(actions, groupActions...)
+			actions = append(actions, allActionsOf(group.actions)...)
 		}
 	}
 
@@ -481,7 +472,7 @@ func (rot *APLRotation) hasMove() bool {
 // follows it in the prepull or sits in the rotation, a prepull swap away from the main set warns.
 func (rot *APLRotation) warnOnPrepullSwapWithoutMain() {
 	swapsTo := func(action *APLAction, main bool) bool {
-		return slices.ContainsFunc(getAllActionsSafe(action), func(inner *APLAction) bool {
+		return slices.ContainsFunc(action.GetAllActions(), func(inner *APLAction) bool {
 			swap, ok := inner.impl.(*APLActionItemSwap)
 			return ok && (swap.swapSet == proto.APLActionItemSwap_Main) == main
 		})
@@ -518,7 +509,7 @@ func (rot *APLRotation) warnOnPrepullSwapWithoutMain() {
 
 // Returns all action objects from the prepull as an unstructured list. Used for easily finding specific actions.
 func (rot *APLRotation) allPrepullActions() []*APLAction {
-	return Flatten(MapSlice(rot.prepullActions, func(action *APLAction) []*APLAction { return action.GetAllActions() }))
+	return allActionsOf(rot.prepullActions)
 }
 
 func (rot *APLRotation) reset(sim *Simulation) {
