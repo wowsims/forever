@@ -1,5 +1,6 @@
 import i18n from '@i18n/config';
 import type { ActionMetrics } from '@sim/proto/sim_result';
+import { percentOf } from '@sim/utils/math';
 import { Tooltip } from '@ui-kit/Tooltip';
 import { useMemo } from 'react';
 
@@ -7,7 +8,16 @@ import { useActionRows } from '../../hooks/useActionRows';
 import { indexMetricRows } from '../../model/grouping';
 import { groupActionsWithPets } from '../../model/pet_groups';
 import type { SimResultData } from '../../model/result_data';
-import { amountHeader, attackFormat, attackMetricsColumns, castsTooltip, hitsTooltip, missTooltip, useMetricMax } from '../AttackMetricsColumns';
+import {
+	amountHeader,
+	attackFormat,
+	attackMetricsColumns,
+	breakdownGroup,
+	castsTooltip,
+	hitsTooltip,
+	missTooltip,
+	useMetricMax,
+} from '../AttackMetricsColumns';
 import { MetricsCombinedTooltip } from '../MetricsCombinedTooltip';
 import { createMetricsColumnHelper, metricForAnchor, MetricsTable, MetricTooltip } from '../MetricsTable';
 
@@ -108,22 +118,18 @@ export const ThreatMetricsTable = () => {
 						<MetricsCombinedTooltip
 							headerValues={amountHeader()}
 							groups={[
-								{
-									spellSchool: metric.spellSchool,
-									totalPercentage: 100,
-									data: [
-										{
-											name: i18n.t('results_tab.details.tooltip_table.per_cast'),
-											value: metric.avgCastThreat,
-											percentage: (metric.avgCastThreat / peak) * 100,
-										},
-										{
-											name: i18n.t('results_tab.details.tooltip_table.per_hit'),
-											value: metric.avgHitThreat,
-											percentage: (metric.avgHitThreat / peak) * 100,
-										},
-									],
-								},
+								breakdownGroup(metric, [
+									{
+										name: i18n.t('results_tab.details.tooltip_table.per_cast'),
+										value: metric.avgCastThreat,
+										percentage: percentOf(metric.avgCastThreat, peak),
+									},
+									{
+										name: i18n.t('results_tab.details.tooltip_table.per_hit'),
+										value: metric.avgHitThreat,
+										percentage: percentOf(metric.avgHitThreat, peak),
+									},
+								]),
 							]}
 						/>
 					);
