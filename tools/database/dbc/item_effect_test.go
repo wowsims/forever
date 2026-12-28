@@ -173,10 +173,7 @@ func TestEquipSpellRaisingOnlyWeaponSkillsFoldsIntoTheItem(t *testing.T) {
 // An equip spell that grants only stats against creature types leaves the item's effects for its mob type
 // stats, at the amounts the spell states. An equip spell with no stats and no such bonus stays an effect.
 func TestEquipSpellGrantingOnlyVersusStatsFoldsIntoMobTypeStats(t *testing.T) {
-	once.Do(func() {})
-	previous := dbcInstance
-	dbcInstance = NewDBC()
-	t.Cleanup(func() { dbcInstance = previous })
+	withEmptyDBC(t)
 	const sealOfTheDawn, runeOfTheDawn, lessThreat = 23930, 24198, 1298501
 	seal, rune := spelldata.MustFind(sealOfTheDawn), spelldata.MustFind(runeOfTheDawn)
 	undead := []proto.MobType{proto.MobType_MobTypeUndead}
@@ -213,10 +210,7 @@ func TestEquipSpellGrantingOnlyVersusStatsFoldsIntoMobTypeStats(t *testing.T) {
 // An equip spell raising main stats in an area group leaves the item's effects for the area stats of that
 // group: one main stat by its misc value, all five for a misc value of -1.
 func TestEquipSpellRaisingMainStatsInAnAreaFoldsIntoAreaStats(t *testing.T) {
-	once.Do(func() {})
-	previous := dbcInstance
-	dbcInstance = NewDBC()
-	t.Cleanup(func() { dbcInstance = previous })
+	withEmptyDBC(t)
 	const spellID, itemID, mountainous, points = 1, 10, 9165, 6
 	for _, tc := range []struct {
 		name string
@@ -249,10 +243,7 @@ func TestEquipSpellRaisingMainStatsInAnAreaFoldsIntoAreaStats(t *testing.T) {
 
 // Legguards of Bitter Cold (278611): Bitter Cold (1308511) puts 1% crit on all three channels into the Snowy entry.
 func TestEquipSpellRaisingCritInAnAreaFoldsIntoAreaStats(t *testing.T) {
-	once.Do(func() {})
-	previous := dbcInstance
-	dbcInstance = NewDBC()
-	t.Cleanup(func() { dbcInstance = previous })
+	withEmptyDBC(t)
 	const bitterCold, legguards = 1308511, 278611
 	row := spelldata.MustFind(bitterCold)
 	crit := row.EffectN(1)
@@ -282,10 +273,7 @@ func TestEquipSpellRaisingCritInAnAreaFoldsIntoAreaStats(t *testing.T) {
 
 // An equip spell stating a pseudo stat the area stats cannot hold, here attack speed, stops the run.
 func TestEquipSpellRaisingSpeedInAnAreaStops(t *testing.T) {
-	once.Do(func() {})
-	previous := dbcInstance
-	dbcInstance = NewDBC()
-	t.Cleanup(func() { dbcInstance = previous })
+	withEmptyDBC(t)
 	const spellID, itemID, mountainous = 1, 10, 9165
 	dbcInstance.SpellEffects[spellID] = map[int]SpellEffect{0: {SpellID: spellID, EffectType: dbcenums.E_APPLY_AURA,
 		EffectAura: dbcenums.A_MOD_ATTACKSPEED, EffectMiscValues: []int{0, 0}, EffectBasePoints: 5}}

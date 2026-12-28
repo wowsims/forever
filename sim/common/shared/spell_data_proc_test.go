@@ -205,6 +205,19 @@ func newTestAgent() *testAgent {
 	return &testAgent{character: &character}
 }
 
+// The test agent holding the two weapons and swinging both.
+func dualWielder(mainHand, offHand *proto.ItemSpec) *core.Character {
+	agent := newTestAgent()
+	character := agent.character
+	character.Equipment = core.ProtoToEquipment(&proto.EquipmentSpec{Items: testHands(mainHand, offHand)})
+	character.EnableAutoAttacks(agent, core.AutoAttackOptions{
+		MainHand:       character.WeaponFromMainHand(),
+		OffHand:        character.WeaponFromOffHand(),
+		AutoSwingMelee: true,
+	})
+	return character
+}
+
 func auraByLabel(character *core.Character, label string) *core.Aura {
 	for _, aura := range character.GetAuras() {
 		if aura.Label == label {
@@ -412,21 +425,7 @@ func TestStatedEnchantChanceRollsOnTheEnchantedWeaponOnly(t *testing.T) {
 		Enchants: []*proto.SimEnchant{{EffectId: enchantID, Name: "Test Fiery Blaze"}},
 	})
 
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotOffHand+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
-	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: mainHandID, Enchant: enchantID}
-	items[proto.ItemSlot_ItemSlotOffHand] = &proto.ItemSpec{Id: offHandID}
-
-	agent := newTestAgent()
-	character := agent.character
-	character.Equipment = core.ProtoToEquipment(&proto.EquipmentSpec{Items: items})
-	character.EnableAutoAttacks(agent, core.AutoAttackOptions{
-		MainHand:       character.WeaponFromMainHand(),
-		OffHand:        character.WeaponFromOffHand(),
-		AutoSwingMelee: true,
-	})
+	character := dualWielder(&proto.ItemSpec{Id: mainHandID, Enchant: enchantID}, &proto.ItemSpec{Id: offHandID})
 
 	trigger := &spelldata.Spell{ID: 990410, Name: "Test Fiery Blaze", ProcChance: 15}
 	cfg := SpellDataProc{Name: "Test Fiery Blaze", EnchantID: enchantID, TriggerSpellID: trigger.ID,
@@ -520,21 +519,7 @@ func TestSpellDataProcTakesAPPMOverride(t *testing.T) {
 			Type: proto.ItemType_ItemTypeWeapon}},
 	})
 
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotOffHand+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
-	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: mainHandID, Enchant: enchantID}
-	items[proto.ItemSlot_ItemSlotOffHand] = &proto.ItemSpec{Id: offHandID}
-
-	agent := newTestAgent()
-	character := agent.character
-	character.Equipment = core.ProtoToEquipment(&proto.EquipmentSpec{Items: items})
-	character.EnableAutoAttacks(agent, core.AutoAttackOptions{
-		MainHand:       character.WeaponFromMainHand(),
-		OffHand:        character.WeaponFromOffHand(),
-		AutoSwingMelee: true,
-	})
+	character := dualWielder(&proto.ItemSpec{Id: mainHandID, Enchant: enchantID}, &proto.ItemSpec{Id: offHandID})
 	mainHandSpeed := testOneHander(mainHandID).WeaponSpeed
 	mainHandChance := mainHandSpeed * (ppm / 60)
 
@@ -639,21 +624,7 @@ func TestEnchantAuraPPMFollowsItsWeapon(t *testing.T) {
 			0, 0, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotOffHand+1)
-			for i := range items {
-				items[i] = &proto.ItemSpec{}
-			}
-			items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: slowID, Enchant: tc.mainHandEnchant}
-			items[proto.ItemSlot_ItemSlotOffHand] = &proto.ItemSpec{Id: fastID, Enchant: tc.offHandEnchant}
-
-			agent := newTestAgent()
-			character := agent.character
-			character.Equipment = core.ProtoToEquipment(&proto.EquipmentSpec{Items: items})
-			character.EnableAutoAttacks(agent, core.AutoAttackOptions{
-				MainHand:       character.WeaponFromMainHand(),
-				OffHand:        character.WeaponFromOffHand(),
-				AutoSwingMelee: true,
-			})
+			character := dualWielder(&proto.ItemSpec{Id: slowID, Enchant: tc.mainHandEnchant}, &proto.ItemSpec{Id: fastID, Enchant: tc.offHandEnchant})
 
 			row := *spelldata.MustFind(tc.spellID)
 			row.RPPM = ppm
@@ -699,21 +670,7 @@ func TestStackTriggerPPMFollowsTheEffect(t *testing.T) {
 	})
 	chance := func(speed float64) float64 { return speed * (ppm / 60) }
 
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotOffHand+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
-	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: slowID}
-	items[proto.ItemSlot_ItemSlotOffHand] = &proto.ItemSpec{Id: fastID, Enchant: weaponEnchantID}
-
-	agent := newTestAgent()
-	character := agent.character
-	character.Equipment = core.ProtoToEquipment(&proto.EquipmentSpec{Items: items})
-	character.EnableAutoAttacks(agent, core.AutoAttackOptions{
-		MainHand:       character.WeaponFromMainHand(),
-		OffHand:        character.WeaponFromOffHand(),
-		AutoSwingMelee: true,
-	})
+	character := dualWielder(&proto.ItemSpec{Id: slowID}, &proto.ItemSpec{Id: fastID, Enchant: weaponEnchantID})
 
 	stackProc := &proto.ProcEffect{ProcRate: &proto.ProcEffect_Ppm{Ppm: ppm}}
 	for _, tc := range []struct {

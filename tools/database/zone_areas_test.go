@@ -1,7 +1,6 @@
 package database
 
 import (
-	"os"
 	"slices"
 	"testing"
 
@@ -64,15 +63,7 @@ func TestApplyZoneAreas(t *testing.T) {
 // The committed zones carry the game files' instance types and parents. Onyxia's Lair (2159) sits on Kalimdor and is a
 // raid only through the Map that names it.
 func TestCommittedZoneInstanceTypesAndParents(t *testing.T) {
-	DatabasePath = "wowsims.db"
-	if _, err := os.Stat(DatabasePath); err != nil {
-		t.Skipf("no game files database at %s", DatabasePath)
-	}
-	helper, err := NewDBHelper()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer helper.Close()
+	helper := openBuffTestDB(t)
 	types, err := LoadAreaInstanceTypes(helper)
 	if err != nil {
 		t.Fatal(err)
