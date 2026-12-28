@@ -150,7 +150,7 @@ export const PreBiSArmsEpWeights = PresetUtils.makePresetEpWeights(
 
 // The Fury build for a two-hander: Two-Handed Weapon Specialization, Blood Craze, a Gore Drinker point and a fifth
 // Enrage point in place of Dual Wield Specialization and Furious Precision.
-// export const Fury2HTalents = PresetUtils.makePresetTalents('Fury 2H', SavedTalents.create({ talentsString: '30303213032-050500350122110231' }));
+// export const Fury2HTalents = PresetUtils.makePresetTalents('Fury 2H', '30303213032-050500350122110231');
 
 // The best gear from Hyjal Summit, the Barrow Deeps and Onyxia on top of each Pre-BiS set, ranked by the bulk sim with
 // each spec's preset talents and rotation against the default Raid Target over a three minute fight. The Fury set also

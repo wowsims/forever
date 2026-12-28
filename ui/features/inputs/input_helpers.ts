@@ -159,7 +159,7 @@ const numberInput = <SpecType extends Spec, Message>(
 	};
 	const { getValue, setValue } = input;
 	const { max } = config;
-	// A config's own setter gets the value as it was entered.
+	// `max` caps the default setter only.
 	const store = max && !config.setValue ? (player: Player<SpecType>, newVal: number) => setValue(player, Math.min(newVal, max)) : setValue;
 	if (!config.percent) return { ...input, setValue: store };
 	return {

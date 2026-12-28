@@ -29,7 +29,7 @@ ui/
                      stat-filters, stat-sweep, stat-weights, talents.
                      alias @features
   features/hooks/    React hooks several features share and none owns (useSavedPanel,
-                     useActivateTab), one per file, beside the capability folders
+                     useReadyPresets, useActivateTab), one per file, beside the capability folders
   features/components/   components several features share and none owns, one folder each
                      (PrecisionOptions: the single sim's, stat weights' and the stat sweep's
                      precision fields. PrecisionCog: the cog after the single sim's and
@@ -80,10 +80,11 @@ ui/
                      react.tsx (renderWithHost), sim/ (fake_host.ts, a vitest-free fakeHost the
                      story fixtures import, plus individual_sim.ts, bulk_player.ts,
                      stat_filters.ts, memory_env.ts, worker_pool.ts, subscriptions.ts, hooks.tsx,
-                     localization.ts, source.ts), apl/ (player.ts, dom.ts, rotation_json.ts), and the gear.ts,
-                     inputs.ts, saved_panel.ts, results-metrics.ts, timeline_rotation.ts and
-                     chart-js-mock.ts helpers. A module under testing/sim/ imports neither
-                     @features nor @ui-kit. alias @testing, for tests and stories only
+                     localization.ts, source.ts, item_filters.ts), apl/ (player.ts, dom.ts,
+                     rotation_json.ts), and the gear.ts, inputs.ts, saved_panel.ts,
+                     results-metrics.ts, timeline_rotation.ts, toasts.ts and chart-js-mock.ts
+                     helpers. A module under testing/sim/ imports neither @features nor
+                     @ui-kit. alias @testing, for tests and stories only
   types/             ambient .d.ts (i18n-loader.d.ts, siml.d.ts)
   index_template.html   the one spec page; tracking/ the analytics shim, and
                         the error reporting and metrics (Sentry)

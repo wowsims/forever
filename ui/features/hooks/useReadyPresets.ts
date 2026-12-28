@@ -8,7 +8,10 @@ import type { SpecPresets } from './useSavedPanel';
 
 const NO_PRESETS: Array<never> = [];
 
-/** The spec's presets for one slot, none until the sim is ready, as some read the database. `build` is module-level, so its identity is stable. */
+/**
+ * The spec's presets for one slot, none until the sim is ready, as some read the database. `build` has to have a
+ * stable identity: a new one rebuilds the presets.
+ */
 export const useReadyPresets = <T>(
 	build: ((specPresets: SpecPresets, host: IndividualSimHost<any>) => Array<SavedDataPanelEntry<T>>) | undefined,
 ): Array<SavedDataPanelEntry<T>> => {
