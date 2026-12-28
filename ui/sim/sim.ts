@@ -784,6 +784,7 @@ export class Sim {
 			);
 			addRaidBuffItems(player.database, this.db, raid.parties[0].buffs, raid.debuffs);
 			player.equipment = config.gear.asSpec();
+			extendPlayerProtoWithMissingEffects(player, this.db);
 			raid.parties[0].players[0] = player;
 
 			const request = ReforgeOptimizeRequest.create({
