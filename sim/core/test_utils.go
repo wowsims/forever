@@ -197,8 +197,8 @@ func NewTestSim(raid *proto.Raid, encounter *proto.Encounter) *Simulation {
 	return sim
 }
 
-// Steps the sim until its clock reaches at, and returns false where the encounter ends first. It queues a wake of its
-// own there, since nothing else may keep the clock moving.
+// Steps the sim to the time and returns false if the encounter ends first. It queues a wake of its own there, since
+// nothing else may keep the clock moving.
 func StepTo(sim *Simulation, at time.Duration) bool {
 	sim.AddPendingAction(NewDelayedAction(DelayedActionOptions{DoAt: at, OnAction: func(*Simulation) {}}))
 	for sim.CurrentTime < at {

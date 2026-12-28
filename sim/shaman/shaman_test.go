@@ -369,7 +369,7 @@ func TestMaelstromWeaponSkipsTheWindfuryTotemStrike(t *testing.T) {
 
 	sham.AutoAttacks.CancelAutoSwing(sim)
 
-	// The stack lands a spell batch window after its hit.
+	// The stack lands a spell batch window after its hit, so each step ends just past the window.
 	procs := func(spell *core.Spell) int {
 		gains := 0
 		for range 300 {

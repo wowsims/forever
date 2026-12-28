@@ -70,7 +70,7 @@
     "wowsims-review": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "7a7ee833e8d8e599bc99232e521b711abb0a6fb2460b6fa6357700d968aa63b0"
+      "computedHash": "3997b27165fc1d1f1a653937f1d167c415a900f1a8d36e48088805e6d4ce51bd"
     },
     "wowsims-siml": {
       "source": "./.github/skills",
@@ -95,7 +95,7 @@
     "wowsims-testing": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "512c40ec5badae844952a3aca131fa2de499b77f2413931067d1d2252b5b05df"
+      "computedHash": "640fcaf4a9d6ebfb03c9cd1e25a2f41835a677b962dbbe9faf924d55d921afa2"
     },
     "wowsims-ui": {
       "source": "./.github/skills",

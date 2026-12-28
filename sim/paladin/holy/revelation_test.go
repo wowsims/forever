@@ -36,7 +36,7 @@ func revelationPaladin(t *testing.T, debuffs *proto.Debuffs) (*core.Simulation, 
 	return sim, pally, buff
 }
 
-// A proc's handler runs one spell batch window after the hit.
+// A proc's handler runs one spell batch window after the hit, so the step ends just past the window.
 func stepPastBatch(sim *core.Simulation, from time.Duration) {
 	core.StepTo(sim, from+core.SpellBatchWindow+1)
 }

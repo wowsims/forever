@@ -117,9 +117,11 @@ every run writes `<Suite>.results.tmp`, which git ignores. Its presence means no
 
 - **Tests add no production code**: the rule is in `AGENTS.md`, and `wowsims-review` step 2 checks for it. The
   settled UI exceptions are in `.github/skills/wowsims-ui/references/conventions.md`.
-- **Builders that the tests of several packages share live in `sim/core/test_utils.go`.** That file holds test helpers
-  only, so its exports are the exception to the rule above: `NewTestSim` for a reset sim on seed 1, `StepTo` to step it
-  to a time, `EmptyItemSpecs` for gear a test fills in. A helper one package needs stays in that package's `_test.go`.
+- **Builders that the tests of several packages share live in `sim/core/test_utils.go`.** They are the exception to the
+  rule above. A helper that one package needs stays in that package's `_test.go`.
+    - `NewTestSim` gives a reset sim on seed 1.
+    - `StepTo` steps it to a time. If it returns false, the encounter ended first, so fail the test.
+    - `EmptyItemSpecs` gives gear for a test to fill in.
 - **`DynamicProcManager.Chance` stays exported for the shared tests, which read an exact proc chance through it.**
   `sim/core/procs.go:35`, PR #187.
 - **Logic, not data.** Outside `sim/<class>/` a test asserts what an effect does (what it modifies, when it fires, what
@@ -153,10 +155,10 @@ every run writes `<Suite>.results.tmp`, which git ignores. Its presence means no
     - A target of a family and no mob type counts as the family's mob type only when `NewTarget` builds it from a
       `proto.Target`. So a test that sets `CreatureFamily` on a built unit sets its `MobType` too.
     - UI component tests are `wowsims-ui`.
-- **A test that steps the sim to a time queues its own wake there.** No regen task keeps the clock moving. With an
+- **A test that steps the sim to a time calls `core.StepTo`.** No regen task keeps the clock moving. With an
   empty rotation the queue runs dry and `sim.Step()` returns finished without advancing. A `for sim.CurrentTime < end`
-  loop then spins forever or stops far past `end`. Add a no-op `core.PendingAction` at `end`, then step until the clock
-  reaches it (`core.StepTo`). Step an execute phase the same way: to the crossing time, not
+  loop then spins forever or stops far past `end`. `core.StepTo` queues a no-op wake at `end` and stops
+  there. Step an execute phase the same way: to the crossing time, not
   until `IsExecutePhase35()` turns true (`stepToExecute35` in `sim/warlock/warlock_test.go`).
 - **A snapshot test writes its list when missing** and rewrites it under an `UPDATE_*` variable. Its path joins the
   snapshot block in `.gitignore`. The suites' `.results` stay tracked.

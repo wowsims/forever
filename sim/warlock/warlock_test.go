@@ -72,14 +72,8 @@ func runBuildSuite(t *testing.T, label string, buildFile string, otherRace proto
 // A reset sim of one ungeared warlock with no rotation.
 func newWarlockSim(talents string, options *proto.WarlockOptions, encounter *proto.Encounter) (*core.Simulation, *Warlock) {
 	raid := core.SinglePlayerRaidProto(warlockPlayer("Warlock", talents, options), &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{})
-	sim := newWarlockRaidSim(raid, encounter)
-	return sim, sim.Raid.Parties[0].Players[0].(*Warlock)
-}
-
-// A reset sim of this raid.
-func newWarlockRaidSim(raid *proto.Raid, encounter *proto.Encounter) *core.Simulation {
 	sim := core.NewTestSim(raid, encounter)
-	return sim
+	return sim, sim.Raid.Parties[0].Players[0].(*Warlock)
 }
 
 // An ungeared warlock with no rotation.
@@ -166,7 +160,7 @@ func TestDemonTakesTheWarlocksBerserking(t *testing.T) {
 	for _, summon := range []proto.WarlockOptions_Summon{proto.WarlockOptions_Succubus, proto.WarlockOptions_Imp} {
 		player := warlockPlayer("Warlock", "", &proto.WarlockOptions{Summon: summon})
 		player.Race = proto.Race_RaceTroll
-		sim := newWarlockRaidSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
+		sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
 		warlock := sim.Raid.Parties[0].Players[0].(*Warlock)
 		demon := warlock.ActivePet
 		speeds := func() (float64, float64) {
@@ -483,7 +477,7 @@ func TestBloodPactLastsWhileTheImpIsOut(t *testing.T) {
 
 	t.Run("ticked takes over", func(t *testing.T) {
 		raid := core.SinglePlayerRaidProto(warlockPlayer("Warlock", "", imp), &proto.PartyBuffs{BloodPact: true}, &proto.RaidBuffs{}, &proto.Debuffs{})
-		sim := newWarlockRaidSim(raid, encounter)
+		sim := core.NewTestSim(raid, encounter)
 		ticked := sim.Raid.Parties[0].Players[0].(*Warlock)
 		if got := ticked.GetStat(stats.Stamina); math.Abs(got-withImp) > 1e-9 {
 			t.Errorf("Stamina %.2f with the Imp and a ticked Blood Pact, want the Imp's alone %.2f", got, withImp)
@@ -519,7 +513,7 @@ func TestBloodPactLastsWhileTheImpIsOut(t *testing.T) {
 	})
 
 	t.Run("party member", func(t *testing.T) {
-		sim := newWarlockRaidSim(party(warlockPlayer("Warlock", "", imp), warlockPlayer("Second Warlock", "", voidwalker)), encounter)
+		sim := core.NewTestSim(party(warlockPlayer("Warlock", "", imp), warlockPlayer("Second Warlock", "", voidwalker)), encounter)
 		owner, member := sim.Raid.Parties[0].Players[0].(*Warlock), sim.Raid.Parties[0].Players[1].(*Warlock)
 		if !bloodPactOf(member, owner).IsActive() {
 			t.Errorf("Blood Pact is not up on a party member with the Imp out")
@@ -531,7 +525,7 @@ func TestBloodPactLastsWhileTheImpIsOut(t *testing.T) {
 	})
 
 	t.Run("two warlocks", func(t *testing.T) {
-		sim := newWarlockRaidSim(party(warlockPlayer("Warlock", "", imp), warlockPlayer("Second Warlock", "", imp)), encounter)
+		sim := core.NewTestSim(party(warlockPlayer("Warlock", "", imp), warlockPlayer("Second Warlock", "", imp)), encounter)
 		first, second := sim.Raid.Parties[0].Players[0].(*Warlock), sim.Raid.Parties[0].Players[1].(*Warlock)
 		before := []float64{first.GetStat(stats.Stamina), second.GetStat(stats.Stamina)}
 
@@ -881,7 +875,7 @@ func TestWrackTicksTheHalfPointsOfTheWarlocksDots(t *testing.T) {
 				warlockPlayer("Warlock", "00000000000001001", &proto.WarlockOptions{}),
 				warlockPlayer("Second Warlock", "00000000000001001", &proto.WarlockOptions{}),
 			}, Buffs: &proto.PartyBuffs{}}}, Buffs: &proto.RaidBuffs{}, Debuffs: &proto.Debuffs{}}
-			sim := newWarlockRaidSim(raid, encounter)
+			sim := core.NewTestSim(raid, encounter)
 			warlock, second := sim.Raid.Parties[0].Players[0].(*Warlock), sim.Raid.Parties[0].Players[1].(*Warlock)
 			target, otherTarget := sim.Encounter.AllTargetUnits[0], sim.Encounter.AllTargetUnits[1]
 			// A crit would hide whether a tick is a full one.
@@ -1482,7 +1476,7 @@ func TestSoulSiphonCountsCorruptionSiphonLifeAndAgony(t *testing.T) {
 func TestChannelEffectsReturnJudgementOfWisdomManaAsTheirRowsAllow(t *testing.T) {
 	raid := core.SinglePlayerRaidProto(warlockPlayer("Warlock", "", &proto.WarlockOptions{}), &proto.PartyBuffs{}, &proto.RaidBuffs{},
 		&proto.Debuffs{JudgementOfWisdom: true})
-	sim := newWarlockRaidSim(raid, core.MakeSingleTargetEncounter(0))
+	sim := core.NewTestSim(raid, core.MakeSingleTargetEncounter(0))
 	warlock := sim.Raid.Parties[0].Players[0].(*Warlock)
 	target := sim.Encounter.ActiveTargetUnits[0]
 	warlock.AddStatDynamic(sim, stats.SpellHitPercent, 100)
@@ -1529,12 +1523,20 @@ func TestChannelEffectsReturnJudgementOfWisdomManaAsTheirRowsAllow(t *testing.T)
 // returns none.
 func TestRainOfFireCastReturnsJudgementOfWisdomManaFromEachEnemy(t *testing.T) {
 	encounter := core.MakeSingleTargetEncounter(0)
+	encounter.Duration = 600
 	encounter.Targets = append(encounter.Targets, core.NewDefaultTarget())
 	raid := core.SinglePlayerRaidProto(warlockPlayer("Warlock", "", &proto.WarlockOptions{}), &proto.PartyBuffs{}, &proto.RaidBuffs{},
 		&proto.Debuffs{JudgementOfWisdom: true})
-	sim := newWarlockRaidSim(raid, encounter)
+	sim := core.NewTestSim(raid, encounter)
 	warlock := sim.Raid.Parties[0].Players[0].(*Warlock)
 	target := sim.Encounter.ActiveTargetUnits[0]
+
+	step := func(d time.Duration) {
+		t.Helper()
+		if !core.StepTo(sim, sim.CurrentTime+d) {
+			t.Fatal("the encounter ended before the casts did")
+		}
+	}
 
 	// The most payments one cast returned, each channel ended before its first tick.
 	mostPerCast := func(channel *core.Spell) (most int32) {
@@ -1544,12 +1546,12 @@ func TestRainOfFireCastReturnsJudgementOfWisdomManaFromEachEnemy(t *testing.T) {
 				before = warlock.JowManaMetrics.Events
 			}
 			channel.SkipCastAndApplyEffects(sim, target)
-			stepFor(sim, 100*time.Millisecond)
+			step(100 * time.Millisecond)
 			channel.AOEDot().Deactivate(sim)
 			if warlock.JowManaMetrics != nil {
 				most = max(most, warlock.JowManaMetrics.Events-before)
 			}
-			stepFor(sim, time.Second)
+			step(time.Second)
 		}
 		return most
 	}
@@ -1574,7 +1576,7 @@ func TestRainOfFireCastRollsDraconicInfusedEmblemPerEnemy(t *testing.T) {
 	for range enemies - 1 {
 		encounter.Targets = append(encounter.Targets, core.NewDefaultTarget())
 	}
-	sim := newWarlockRaidSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
 	warlock := sim.Raid.Parties[0].Players[0].(*Warlock)
 	buff := warlock.GetAuraByID(core.ActionID{SpellID: 1318930})
 	if buff == nil {
@@ -1622,7 +1624,7 @@ func TestChannelCastsDrainNoTouchOfTheGrave(t *testing.T) {
 	player.Race = proto.Race_RaceUndead
 	encounter := core.MakeSingleTargetEncounter(0)
 	encounter.Duration = 3600
-	sim := newWarlockRaidSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
 	warlock := sim.Raid.Parties[0].Players[0].(*Warlock)
 	target := sim.Encounter.ActiveTargetUnits[0]
 	warlock.AddStatDynamic(sim, stats.SpellHitPercent, 100)
