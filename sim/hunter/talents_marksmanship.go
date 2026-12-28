@@ -8,66 +8,37 @@ import (
 
 func (hunter *Hunter) registerMarksmanshipTalents() {
 	// Tier 1
-	hunter.registerHawkEye()
+	spelldata.ParseStatic(&hunter.Character, spellData.HawkEye.Rank(hunter.Talents.HawkEye))
 	// Improved Concussive Shot (19407) is a stun chance on a slow the sim does not cast.
-	hunter.registerLethalAttacks()
+	spelldata.ParseStatic(&hunter.Character, spellData.LethalAttacks.Rank(hunter.Talents.LethalAttacks))
 
 	// Tier 2
-	hunter.registerImprovedStings()
-	hunter.registerEfficiency()
+	spelldata.ParseStatic(&hunter.Character, spellData.ImprovedStings.Rank(hunter.Talents.ImprovedStings))
+	spelldata.ParseStatic(&hunter.Character, spellData.Efficiency.Rank(hunter.Talents.Efficiency))
 	hunter.registerCarefulAim()
 
 	// Tier 3
 	hunter.registerRapidKilling()
-	hunter.registerImprovedArcaneShot()
+	spelldata.ParseStatic(&hunter.Character, spellData.ImprovedArcaneShot.Rank(hunter.Talents.ImprovedArcaneShot))
 	hunter.registerLoneWolf()
 
 	// Tier 4
 	// Trueshot Aura: a raid buff, hunter.go
-	hunter.registerMortalShots()
+	spelldata.ParseStatic(&hunter.Character, spellData.MortalShots.Rank(hunter.Talents.MortalShots))
 
 	// Tier 5
 	hunter.registerRapidRecuperation()
-	hunter.registerBarrage()
+	// Effect 2 states the same bonus on the ticks of every hunter spell, with no mask. The tooltip
+	// names Multi-Shot, Volley and Aimed Shot, which effect 1 masks, so effect 2 is left out.
+	spelldata.ParseStatic(&hunter.Character, spellData.Barrage.Rank(hunter.Talents.Barrage), spelldata.Effects(1))
 	// Scatter Shot (19503) is a disorient the sim does not cast.
 
 	// Tier 6
-	hunter.registerRangedWeaponSpecialization()
+	spelldata.ParseStatic(&hunter.Character,
+		spellData.RangedWeaponSpecialization.Rank(hunter.Talents.RangedWeaponSpecialization))
 
 	// Tier 7
 	hunter.registerSniperShot()
-}
-
-func (hunter *Hunter) registerHawkEye() {
-	if hunter.Talents.HawkEye == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character, spellData.HawkEye.Rank(hunter.Talents.HawkEye))
-}
-
-func (hunter *Hunter) registerLethalAttacks() {
-	if hunter.Talents.LethalAttacks == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character, spellData.LethalAttacks.Rank(hunter.Talents.LethalAttacks))
-}
-
-func (hunter *Hunter) registerImprovedStings() {
-	if hunter.Talents.ImprovedStings == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character, spellData.ImprovedStings.Rank(hunter.Talents.ImprovedStings))
-}
-
-func (hunter *Hunter) registerEfficiency() {
-	if hunter.Talents.Efficiency == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character, spellData.Efficiency.Rank(hunter.Talents.Efficiency))
 }
 
 // The two effects are auras the parse table has no row for.
@@ -143,14 +114,6 @@ func (hunter *Hunter) registerRapidKilling() {
 	})
 }
 
-func (hunter *Hunter) registerImprovedArcaneShot() {
-	if hunter.Talents.ImprovedArcaneShot == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character, spellData.ImprovedArcaneShot.Rank(hunter.Talents.ImprovedArcaneShot))
-}
-
 // Effect 2 is a dummy restating the bonus. The talent states a stack of one, which would keep the
 // parse off a pseudo-stat multiplier. With a pet out the server takes the bonus back off both units,
 // so the hunter nets 1 and the pet, which never had it, is divided by it: at 20% a level 30 Cat at
@@ -167,14 +130,6 @@ func (hunter *Hunter) registerLoneWolf() {
 	}
 
 	spelldata.ParseStatic(&hunter.Character, spellData.LoneWolf.Rank(1), spelldata.Effects(1), spelldata.IgnoreStacks())
-}
-
-func (hunter *Hunter) registerMortalShots() {
-	if hunter.Talents.MortalShots == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character, spellData.MortalShots.Rank(hunter.Talents.MortalShots))
 }
 
 var rapidRecuperationBuff = spellData.RapidRecuperationTriggered.Highest()
@@ -223,23 +178,4 @@ func (hunter *Hunter) gainRapidRecuperation(sim *core.Simulation, share float64)
 		hunter.rapidRecuperationShare = share
 	}
 	hunter.rapidRecuperationAura.Activate(sim)
-}
-
-// Effect 2 states the same bonus on the ticks of every hunter spell, with no mask. The tooltip
-// names Multi-Shot, Volley and Aimed Shot, which effect 1 masks, so effect 2 is left out.
-func (hunter *Hunter) registerBarrage() {
-	if hunter.Talents.Barrage == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character, spellData.Barrage.Rank(hunter.Talents.Barrage), spelldata.Effects(1))
-}
-
-func (hunter *Hunter) registerRangedWeaponSpecialization() {
-	if hunter.Talents.RangedWeaponSpecialization == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character,
-		spellData.RangedWeaponSpecialization.Rank(hunter.Talents.RangedWeaponSpecialization))
 }

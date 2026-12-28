@@ -11,32 +11,46 @@ import (
 func (mage *Mage) registerArcaneTalents() {
 	// Tier 1
 	mage.registerWandSpecialization()
-	mage.registerImprovedChanneling()
+	// A chance not to lose casting time to damage while channeling Arcane Missiles or casting Arcane Blast or
+	// Arcane Wrath. A channel runs as a dot and no hit shortens it, so only the hardcasts it names gain from it.
+	spelldata.ParseStatic(&mage.Character, spellData.ImprovedChanneling.Rank(mage.Talents.ImprovedChanneling))
 	mage.registerMissileBarrage()
 
 	// Tier 2
-	mage.registerArcaneSubtlety()
-	mage.registerMagicAbsorption()
+	// "Reduces your target's resistance to all your spells by 15 and reduces the threat caused by your
+	// Arcane spells by 30%."
+	spelldata.ParseStatic(&mage.Character, spellData.ArcaneSubtlety.Rank(mage.Talents.ArcaneSubtlety))
+	// "Increases all your resistances by 10 and causes all spells you fully resist to restore 2% of your
+	// total mana." The mana half needs spells cast at the mage, which the sim does not model.
+	spelldata.ParseStatic(&mage.Character, spellData.MagicAbsorption.Rank(mage.Talents.MagicAbsorption), spelldata.Effects(2))
 	mage.registerArcaneConcentration()
-	mage.registerArcaneResilience()
+	// "Increases your Armor by an amount equal to 25/50/75% of your Intellect."
+	spelldata.ParseStatic(&mage.Character, spellData.ArcaneResilience.Rank(mage.Talents.ArcaneResilience))
 
 	// Tier 3
-	mage.registerArcaneGeometry()
-	mage.registerArcaneImpact()
+	// "Increases the range of your Arcane spells by 3/6 yards."
+	spelldata.ParseStatic(&mage.Character, spellData.ArcaneGeometry.Rank(mage.Talents.ArcaneGeometry))
+	// "Increases the critical strike chance of your Arcane spells by 6%."
+	spelldata.ParseStatic(&mage.Character, spellData.ArcaneImpact.Rank(mage.Talents.ArcaneImpact))
 	mage.registerArcaneBlastTalent()
 
 	// Tier 4
 	mage.registerArcaneShielding()
 	mage.registerImprovedCounterspell()
-	mage.registerArcaneMeditation()
+	// "Allows 50% of your Mana regeneration to continue while casting."
+	spelldata.ParseStatic(&mage.Character, spellData.ArcaneMeditation.Rank(mage.Talents.ArcaneMeditation))
 	mage.registerArcaneWrathTalent()
 
 	// Tier 5
 	mage.registerPresenceOfMindTalent()
-	mage.registerArcaneMind()
+	// "Increases your Intellect by 10% and increases the critical strike damage bonus of your Arcane
+	// spells by 100%."
+	spelldata.ParseStatic(&mage.Character, spellData.ArcaneMind.Rank(mage.Talents.ArcaneMind))
 
 	// Tier 6
-	mage.registerArcaneInstability()
+	// "Increases the damage done by your spells by 3% and your critical strike chance by 3%."
+	// Effect 1's SPELLMOD_DAMAGE raises the direct hits and effect 2's SPELLMOD_DOT the ticks.
+	spelldata.ParseStatic(&mage.Character, spellData.ArcaneInstability.Rank(mage.Talents.ArcaneInstability))
 
 	// Tier 7
 	mage.registerArcanePowerTalent()
@@ -56,36 +70,6 @@ func (mage *Mage) registerWandSpecialization() {
 		School:     core.SpellSchool(schools),
 		FloatValue: spellData.WandSpecialization.Effect(dbcenums.A_MOD_DAMAGE_PERCENT_DONE, schools).FractionAt(mage.Talents.WandSpecialization),
 	})
-}
-
-// A chance not to lose casting time to damage while channeling Arcane Missiles or casting Arcane Blast or
-// Arcane Wrath. A channel runs as a dot and no hit shortens it, so only the hardcasts it names gain from it.
-func (mage *Mage) registerImprovedChanneling() {
-	if mage.Talents.ImprovedChanneling == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&mage.Character, spellData.ImprovedChanneling.Rank(mage.Talents.ImprovedChanneling))
-}
-
-// "Reduces your target's resistance to all your spells by 15 and reduces the threat caused by your
-// Arcane spells by 30%."
-func (mage *Mage) registerArcaneSubtlety() {
-	if mage.Talents.ArcaneSubtlety == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&mage.Character, spellData.ArcaneSubtlety.Rank(mage.Talents.ArcaneSubtlety))
-}
-
-// "Increases all your resistances by 10 and causes all spells you fully resist to restore 2% of your
-// total mana." The mana half needs spells cast at the mage, which the sim does not model.
-func (mage *Mage) registerMagicAbsorption() {
-	if mage.Talents.MagicAbsorption == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&mage.Character, spellData.MagicAbsorption.Rank(mage.Talents.MagicAbsorption), spelldata.Effects(2))
 }
 
 // "Gives you a 10% chance of entering a Clearcasting state after any damage spell hits a target. The
@@ -171,33 +155,6 @@ func (mage *Mage) registerArcaneConcentration() {
 	})
 }
 
-// "Increases your Armor by an amount equal to 25/50/75% of your Intellect."
-func (mage *Mage) registerArcaneResilience() {
-	if mage.Talents.ArcaneResilience == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&mage.Character, spellData.ArcaneResilience.Rank(mage.Talents.ArcaneResilience))
-}
-
-// "Increases the range of your Arcane spells by 3/6 yards."
-func (mage *Mage) registerArcaneGeometry() {
-	if mage.Talents.ArcaneGeometry == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&mage.Character, spellData.ArcaneGeometry.Rank(mage.Talents.ArcaneGeometry))
-}
-
-// "Increases the critical strike chance of your Arcane spells by 6%."
-func (mage *Mage) registerArcaneImpact() {
-	if mage.Talents.ArcaneImpact == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&mage.Character, spellData.ArcaneImpact.Rank(mage.Talents.ArcaneImpact))
-}
-
 func (mage *Mage) registerArcaneBlastTalent() {
 	if !mage.Talents.ArcaneBlast {
 		return
@@ -235,15 +192,6 @@ func (mage *Mage) registerImprovedCounterspell() {
 	if mage.Talents.ImprovedCounterspell == 0 {
 		return
 	}
-}
-
-// "Allows 50% of your Mana regeneration to continue while casting."
-func (mage *Mage) registerArcaneMeditation() {
-	if mage.Talents.ArcaneMeditation == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&mage.Character, spellData.ArcaneMeditation.Rank(mage.Talents.ArcaneMeditation))
 }
 
 func (mage *Mage) registerArcaneWrathTalent() {
@@ -311,24 +259,4 @@ func (mage *Mage) registerMissileBarrage() {
 	}
 
 	mage.MakeProcTriggerAura(trigger)
-}
-
-// "Increases your Intellect by 10% and increases the critical strike damage bonus of your Arcane
-// spells by 100%."
-func (mage *Mage) registerArcaneMind() {
-	if mage.Talents.ArcaneMind == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&mage.Character, spellData.ArcaneMind.Rank(mage.Talents.ArcaneMind))
-}
-
-// "Increases the damage done by your spells by 3% and your critical strike chance by 3%."
-func (mage *Mage) registerArcaneInstability() {
-	if mage.Talents.ArcaneInstability == 0 {
-		return
-	}
-
-	// Effect 1's SPELLMOD_DAMAGE raises the direct hits and effect 2's SPELLMOD_DOT the ticks.
-	spelldata.ParseStatic(&mage.Character, spellData.ArcaneInstability.Rank(mage.Talents.ArcaneInstability))
 }

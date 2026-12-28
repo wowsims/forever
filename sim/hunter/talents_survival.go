@@ -8,32 +8,36 @@ import (
 func (hunter *Hunter) registerSurvivalTalents() {
 	// Tier 1
 	hunter.registerTracking()
-	hunter.registerDeflection()
+	spelldata.ParseStatic(&hunter.Character, spellData.Deflection.Rank(hunter.Talents.Deflection))
 
 	// Tier 2
 	// Entrapment (19184) roots the targets a trap springs on, and the sim's targets do not move.
-	hunter.registerSavageStrikes()
-	hunter.registerSurvivalist()
+	spelldata.ParseStatic(&hunter.Character, spellData.SavageStrikes.Rank(hunter.Talents.SavageStrikes))
+	spelldata.ParseStatic(&hunter.Character, spellData.Survivalist.Rank(hunter.Talents.Survivalist))
 	// Improved Wing Clip (19228) is a root chance on Wing Clip, which a boss shrugs off.
 
 	// Tier 3
-	hunter.registerCleverTraps()
-	hunter.registerSurefooted()
+	// Effect 1 lengthens Freezing and Frost Trap, which the sim does not place.
+	spelldata.ParseStatic(&hunter.Character, spellData.CleverTraps.Rank(hunter.Talents.CleverTraps), spelldata.Effects(2))
+	spelldata.ParseStatic(&hunter.Character, spellData.Surefooted.Rank(hunter.Talents.Surefooted))
 	// Deterrence (19263) is parry and dodge the sim's targets do not test.
 
 	// Tier 4
-	hunter.registerSurvivalTactics()
-	hunter.registerPredatorsEdge()
+	// Hit with Immolation and Explosive Trap.
+	spelldata.ParseStatic(&hunter.Character, spellData.SurvivalTactics.Rank(hunter.Talents.SurvivalTactics))
+	spelldata.ParseStatic(&hunter.Character, spellData.PredatorsEdge.Rank(hunter.Talents.PredatorsEdge))
 	// Counterattack (19306) needs a parry, which takes a target attacking the hunter.
 
 	// Tier 5
 	hunter.registerResourcefulness()
 	// Expose Prey: mongoose_bite.go
-	hunter.registerSurvivalistsDiscipline()
+	// The cooldown mod matches every trap's placement spell. The sim registers only the Immolation and
+	// Explosive Trap placements, and their shared category cooldown shortens with them.
+	spelldata.ParseStatic(&hunter.Character, spellData.SurvivalistsDiscipline.Rank(hunter.Talents.SurvivalistsDiscipline))
 	hunter.registerStriderKick()
 
 	// Tier 6
-	hunter.registerLightningReflexes()
+	spelldata.ParseStatic(&hunter.Character, spellData.LightningReflexes.Rank(hunter.Talents.LightningReflexes))
 
 	// Tier 7
 	hunter.registerLaceratingStrikes()
@@ -78,46 +82,6 @@ func (hunter *Hunter) registerTracking() {
 	}
 }
 
-func (hunter *Hunter) registerDeflection() {
-	if hunter.Talents.Deflection == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character, spellData.Deflection.Rank(hunter.Talents.Deflection))
-}
-
-func (hunter *Hunter) registerSavageStrikes() {
-	if hunter.Talents.SavageStrikes == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character, spellData.SavageStrikes.Rank(hunter.Talents.SavageStrikes))
-}
-
-func (hunter *Hunter) registerSurvivalist() {
-	if hunter.Talents.Survivalist == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character, spellData.Survivalist.Rank(hunter.Talents.Survivalist))
-}
-
-func (hunter *Hunter) registerSurefooted() {
-	if hunter.Talents.Surefooted == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character, spellData.Surefooted.Rank(hunter.Talents.Surefooted))
-}
-
-func (hunter *Hunter) registerPredatorsEdge() {
-	if hunter.Talents.PredatorsEdge == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character, spellData.PredatorsEdge.Rank(hunter.Talents.PredatorsEdge))
-}
-
 var resourcefulnessBuff = spellData.ResourcefulnessTriggered.Highest()
 
 func (hunter *Hunter) registerResourcefulness() {
@@ -143,16 +107,6 @@ func (hunter *Hunter) registerResourcefulness() {
 	hunter.MakeProcTriggerAura(trigger)
 }
 
-// The cooldown mod matches every trap's placement spell. The sim registers only the Immolation and
-// Explosive Trap placements, and their shared category cooldown shortens with them.
-func (hunter *Hunter) registerSurvivalistsDiscipline() {
-	if hunter.Talents.SurvivalistsDiscipline == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character, spellData.SurvivalistsDiscipline.Rank(hunter.Talents.SurvivalistsDiscipline))
-}
-
 var striderKickRank = spellData.StriderKick.Highest()
 
 // Effect 1 is normalised weapon damage with no bonus. Effect 2 is the share of it, 100%.
@@ -176,14 +130,6 @@ func (hunter *Hunter) registerStriderKick() {
 	}
 
 	hunter.RegisterSpell(config)
-}
-
-func (hunter *Hunter) registerLightningReflexes() {
-	if hunter.Talents.LightningReflexes == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character, spellData.LightningReflexes.Rank(hunter.Talents.LightningReflexes))
 }
 
 var laceratingStrikesBleed = spellData.LaceratingStrikesTriggered.Highest()
@@ -235,22 +181,4 @@ func (hunter *Hunter) registerLaceratingStrikes() {
 	}
 
 	hunter.MakeProcTriggerAura(trigger)
-}
-
-// Effect 1 lengthens Freezing and Frost Trap, which the sim does not place.
-func (hunter *Hunter) registerCleverTraps() {
-	if hunter.Talents.CleverTraps == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character, spellData.CleverTraps.Rank(hunter.Talents.CleverTraps), spelldata.Effects(2))
-}
-
-// Hit with Immolation and Explosive Trap.
-func (hunter *Hunter) registerSurvivalTactics() {
-	if hunter.Talents.SurvivalTactics == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character, spellData.SurvivalTactics.Rank(hunter.Talents.SurvivalTactics))
 }
