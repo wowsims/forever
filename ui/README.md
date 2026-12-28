@@ -311,9 +311,9 @@ A spec has no `sim.ts` or `index.ts` of its own. Adding a spec takes three steps
 
 1. `ui/specs/<class>/<spec>/spec.ts` (or `.tsx`) default-exporting `defineSpec({...})`, plus its
    `presets.ts` / `inputs.ts`.
-2. An entry in `ui/sim/player/specs/index.ts`: a `PlayerSpec` class (in
-   `ui/sim/player/specs/<class>.ts`) with a static `launch: { phase, status }` field. That field is
-   the single source of launch status, which the sim dropdown and the landing page read.
+2. An entry in `ui/sim/player/specs/index.ts`: a `definePlayerSpec({...})` (in
+   `ui/sim/player/specs/<class>.ts`) with its launch `status`. That field is the single source of
+   launch status, which the sim dropdown and the landing page read.
    `ui/app/landing/` renders the landing page's sim links from `PlayerSpecs` with no hand-written
    list, and a class row's badge rolls up its specs' badges (`landing_classes.ts`).
 3. A theme block in `ui/styles/theme/specs.css`. A spec's `--theme-color` is shared across its class,
