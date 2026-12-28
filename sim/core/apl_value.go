@@ -53,6 +53,19 @@ func (impl DefaultAPLValueImpl) GetString(sim *Simulation) string {
 	panic("Unimplemented GetString")
 }
 
+// Each gives the value that embeds it its Type. It comes first in the struct, as an empty last field adds padding.
+type (
+	APLBoolValue     struct{}
+	APLIntValue      struct{}
+	APLFloatValue    struct{}
+	APLDurationValue struct{}
+)
+
+func (APLBoolValue) Type() proto.APLValueType     { return proto.APLValueType_ValueTypeBool }
+func (APLIntValue) Type() proto.APLValueType      { return proto.APLValueType_ValueTypeInt }
+func (APLFloatValue) Type() proto.APLValueType    { return proto.APLValueType_ValueTypeFloat }
+func (APLDurationValue) Type() proto.APLValueType { return proto.APLValueType_ValueTypeDuration }
+
 func (rot *APLRotation) newAPLValue(config *proto.APLValue) APLValue {
 	return rot.newAPLValueWithContext(config, nil)
 }
