@@ -48,9 +48,7 @@ func applyFixedShoutAura(char *core.Character, aura *core.Aura, category string)
 			}
 
 			playerAura.ApplyOnGain(func(_ *core.Aura, _ *core.Simulation) {
-				pa := sim.GetConsumedPendingActionFromPool()
-				pa.NextActionAt = playerAura.ExpiresAt() + char.ReactionTime
-				pa.OnAction = func(sim *core.Simulation) {
+				sim.RunAt(playerAura.ExpiresAt()+char.ReactionTime, core.ActionPriorityGCD, func(sim *core.Simulation) {
 					aura.Activate(sim)
 
 					core.StartPeriodicAction(sim, core.PeriodicActionOptions{
@@ -60,8 +58,7 @@ func applyFixedShoutAura(char *core.Character, aura *core.Aura, category string)
 							aura.Activate(sim)
 						},
 					})
-				}
-				sim.AddPendingAction(pa)
+				})
 			})
 		}
 	})
@@ -389,9 +386,7 @@ func NewFlametongueTotemProcTrigger(char *core.Character) *core.Aura {
 
 	// The mask names both hands. The main-hand rule the tooltip states is the
 	// server's.
-	trigger := spelldata.ProcTrigger(char, flametongueTotemSpell, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-		strike.Cast(sim, result.Target)
-	})
+	trigger := spelldata.ProcTrigger(char, flametongueTotemSpell, core.CastAtTarget(strike))
 	trigger.Name = flametongueTotemTriggerLabel
 	trigger.Duration = core.NeverExpires
 	trigger.TriggerImmediately = true
@@ -622,10 +617,8 @@ func rollWielderHits(aura *core.Aura, itemID int32) {
 
 // The procs per minute the item's chance-on-hit entry for the spell states.
 func itemProcPPM(item *core.Item, spellID int32) float64 {
-	for _, effect := range item.ItemEffects {
-		if effect.BuffId == spellID && effect.GetProc().GetPpm() > 0 {
-			return effect.GetProc().GetPpm()
-		}
+	if ppm := core.EntryPPM(item.ItemEffects, spellID); ppm > 0 {
+		return ppm
 	}
 	panic(fmt.Sprintf("item %d states no procs per minute for spell %d", item.ID, spellID))
 }

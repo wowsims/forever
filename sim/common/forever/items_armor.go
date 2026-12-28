@@ -33,14 +33,10 @@ func init() {
 		charge := character.RegisterSpell(config)
 
 		// The block is the tooltip's. Every block outside the ICD fires it, a full block too (EV-0322).
-		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(22618), func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
-			charge.Cast(sim, spell.Unit)
-		})
-		trigger.Name = "Force Reactive Disk"
-		trigger.ActionID = core.ActionID{ItemID: 18168}
+		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(22618), core.CastAtAttacker(charge))
 		trigger.Outcome = core.OutcomeBlock
 		trigger.RequireDamageDealt = false
-		character.ItemSwap.RegisterProc(18168, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 18168, "Force Reactive Disk", trigger)
 	})
 
 	// Bulwark of Lost Seasons
@@ -70,9 +66,7 @@ func init() {
 		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(27522), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 			character.AddMana(sim, gain.Average(), metrics)
 		})
-		trigger.Name = "Black Grasp of the Destroyer"
-		trigger.ActionID = core.ActionID{ItemID: 22194}
-		character.ItemSwap.RegisterProc(22194, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 22194, "Black Grasp of the Destroyer", trigger)
 	})
 
 	// Swine Fists
@@ -88,23 +82,16 @@ func init() {
 	core.NewItemEffect(10760, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(1293782)
-		damage := row.DamageEffect()
 
 		config := procSpellConfig(character, row)
 		swine := core.VersusTargets{Families: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilySwine}}
 		config.VersusProc = character.RegisterVersusProc(core.ActionID{ItemID: 10760}, swine)
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
-		}
+		config.ApplyEffects = spelldata.DealDamage(row)
 		swineFists := character.RegisterSpell(config)
 
-		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1293783), func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			swineFists.Cast(sim, result.Target)
-		}, spelldata.ZeroDamageLandings(), shared.OnlyAgainst(swine))
-		trigger.Name = "Swine Fists"
-		trigger.ActionID = core.ActionID{ItemID: 10760}
+		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1293783), core.CastAtTarget(swineFists), spelldata.ZeroDamageLandings(), shared.OnlyAgainst(swine))
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(10760, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 10760, "Swine Fists", trigger)
 	})
 
 	// Howling Hide
@@ -138,13 +125,9 @@ func init() {
 		}
 		smite := character.RegisterSpell(config)
 
-		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1330855), func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			smite.Cast(sim, result.Target)
-		})
-		trigger.Name = "Gloves of Holy Might"
-		trigger.ActionID = core.ActionID{ItemID: 867}
+		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1330855), core.CastAtTarget(smite))
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(867, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 867, "Gloves of Holy Might", trigger)
 	})
 
 	// Thick Obsidian Breastplate
@@ -206,13 +189,11 @@ func init() {
 			amount = absorb.Roll(sim)
 			shieldFor(spell).Activate(sim)
 		})
-		trigger.Name = "Thick Obsidian Breastplate"
-		trigger.ActionID = core.ActionID{ItemID: 22196}
 		// A Physical spell has no shield, and does not use the chance or the cooldown.
 		trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 			return shieldFor(spell) != nil
 		}
-		character.ItemSwap.RegisterProc(22196, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 22196, "Thick Obsidian Breastplate", trigger)
 	})
 
 	// Demon Forged Breastplate
@@ -223,13 +204,9 @@ func init() {
 		character := agent.GetCharacter()
 		drain := registerLeechDrain(character, spelldata.MustFind(16608), "Demon Forged Breastplate")
 
-		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(16611), func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
-			drain.Cast(sim, spell.Unit)
-		})
-		trigger.Name = "Demon Forged Breastplate"
-		trigger.ActionID = core.ActionID{ItemID: 12628}
+		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(16611), core.CastAtAttacker(drain))
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(12628, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 12628, "Demon Forged Breastplate", trigger)
 	})
 
 	// Skullflame Shield
@@ -254,16 +231,12 @@ func init() {
 		}
 		drainLife := character.RegisterSpell(drainConfig)
 
-		drainTrigger := spelldata.ProcTrigger(character, spelldata.MustFind(18815), func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
-			drainLife.Cast(sim, spell.Unit)
-		})
-		drainTrigger.Name = "Skullflame Shield - Drain Life"
-		drainTrigger.ActionID = core.ActionID{ItemID: 1168}
+		drainTrigger := spelldata.ProcTrigger(character, spelldata.MustFind(18815), core.CastAtAttacker(drainLife))
 		drainTrigger.TriggerImmediately = true
 		drainTrigger.ExtraCondition = func(_ *core.Simulation, _ *core.Spell, _ *core.SpellResult) bool {
 			return character.PseudoStats.InFrontOfTarget
 		}
-		character.ItemSwap.RegisterProc(1168, character.MakeProcTriggerAura(drainTrigger))
+		registerItemProc(character, 1168, "Skullflame Shield - Drain Life", drainTrigger)
 
 		flameRow := spelldata.MustFind(18818)
 		flame := flameRow.DamageEffect()
@@ -274,13 +247,9 @@ func init() {
 		}
 		flamestrike := character.RegisterSpell(flameConfig)
 
-		flameTrigger := spelldata.ProcTrigger(character, spelldata.MustFind(18816), func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
-			flamestrike.Cast(sim, spell.Unit)
-		})
-		flameTrigger.Name = "Skullflame Shield - Flamestrike"
-		flameTrigger.ActionID = core.ActionID{ItemID: 1168}
+		flameTrigger := spelldata.ProcTrigger(character, spelldata.MustFind(18816), core.CastAtAttacker(flamestrike))
 		flameTrigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(1168, character.MakeProcTriggerAura(flameTrigger))
+		registerItemProc(character, 1168, "Skullflame Shield - Flamestrike", flameTrigger)
 	})
 
 	// Stoneform Shoulders
@@ -294,8 +263,7 @@ func init() {
 	core.NewItemEffect(13955, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(1298231)
-		buff := character.RegisterAura(spelldata.AuraConfig(row))
-		spelldata.ParseEffects(character, buff, row)
+		buff := spelldata.RegisterBuff(character, row)
 
 		spend := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 			buff.Deactivate(sim)
@@ -499,11 +467,7 @@ func registerLeechDrain(character *core.Character, row *spelldata.Spell, label s
 		if noDefense {
 			outcome = spell.OutcomeAlwaysHit
 		}
-		result := spell.CalcOutcome(sim, target, outcome)
-		if result.Landed() {
-			spell.Dot(target).Apply(sim)
-		}
-		spell.DealOutcome(sim, result)
+		spell.CalcAndApplyDot(sim, target, outcome)
 	}
 	return character.RegisterSpell(config)
 }

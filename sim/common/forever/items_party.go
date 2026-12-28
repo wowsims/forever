@@ -19,12 +19,8 @@ func init() {
 		character := agent.GetCharacter()
 		buff := buffs.NewSpellDataDarkspearAura(&character.Unit, true, 0)
 
-		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1314143), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			buff.Activate(sim)
-		})
-		trigger.Name = "Darkspear"
-		trigger.ActionID = core.ActionID{ItemID: 12802}
-		character.ItemSwap.RegisterProc(12802, character.MakeProcTriggerAura(trigger))
+		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1314143), core.ActivateAura(buff))
+		registerItemProc(character, 12802, "Darkspear", trigger)
 	})
 
 	// Admiral's Hat

@@ -208,16 +208,7 @@ func init() {
 		fewest, most := int32(markRow.EffectN(1).BaseValue())/divisor, int32(markRow.EffectN(2).BaseValue())/divisor
 
 		deliveryConfig := spelldata.SpellConfig(&character.Unit, deliveryRow, spelldata.Magic(core.ProcMaskEmpty), spelldata.Proc(), spelldata.Triggered())
-		damage := deliveryRow.DamageEffect()
-		cannotCrit := deliveryRow.CannotCrit()
-		deliveryConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			outcome := spell.OutcomeMagicHitAndCrit
-			if cannotCrit {
-				outcome = spell.OutcomeMagicHit
-			}
-			result := spell.CalcDamage(sim, target, damage.Roll(sim), outcome)
-			spell.DealDamageAfterTravel(sim, result)
-		}
+		deliveryConfig.ApplyEffects = spelldata.DealDamageAfterTravel(deliveryRow)
 		delivery := character.RegisterSpell(deliveryConfig)
 
 		marks := character.NewEnemyAuraArray(func(target *core.Unit) *core.Aura {
@@ -268,16 +259,12 @@ func init() {
 		}
 		heroism := character.RegisterSpell(config)
 
-		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(23689), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			heroism.Cast(sim, &character.Unit)
-		}, spelldata.PPM(ppm))
+		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(23689), core.CastOnSelf(heroism), spelldata.PPM(ppm))
 		// A landed hit that deals no damage rolls nothing, a DoT's application included (EV-0291).
 		// TODO: Thunder Clap and Lacerate's direct hit roll nothing either (EV-0291).
 		trigger.RequireDamageDealt = true
-		trigger.Name = "Darkmoon Card: Heroism"
-		trigger.ActionID = core.ActionID{ItemID: 19287}
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(19287, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 19287, "Darkmoon Card: Heroism", trigger)
 	})
 
 	// Highborne Research Tablet
@@ -290,29 +277,22 @@ func init() {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(1265634)
 		triggerRow := spelldata.MustFind(1318159)
-		damage := row.DamageEffect()
 
 		config := procSpellConfig(character, row)
 		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 260205}, proto.VersusEffectKind_VersusEffectKindDamage, triggerRow)
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
-		}
+		config.ApplyEffects = spelldata.DealDamage(row)
 		ancientPower := character.RegisterSpell(config)
 
 		// Which spells roll in EV-0131. Arcane Explosion rolls the proc once per target.
-		trigger := spelldata.ProcTrigger(character, triggerRow, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			ancientPower.Cast(sim, result.Target)
-		}, func(character *core.Character, trigger *core.ProcTrigger) {
+		trigger := spelldata.ProcTrigger(character, triggerRow, core.CastAtTarget(ancientPower), func(character *core.Character, trigger *core.ProcTrigger) {
 			trigger.DPM = character.NewLegacyPPMManagerWithCastTimeSpells("Highborne Research Tablet", float64(triggerRow.RPPM), trigger.ProcMask)
 		})
 		thunderClap := spelldata.MustFind(6343).ClassFlags
 		trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 			return !spell.MatchesFlags(thunderClap)
 		}
-		trigger.Name = "Highborne Research Tablet"
-		trigger.ActionID = core.ActionID{ItemID: 260205}
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(260205, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 260205, "Highborne Research Tablet", trigger)
 	})
 
 	// Prism of Duality
@@ -332,12 +312,9 @@ func init() {
 		var bolts [2]*core.Spell
 		for i, id := range []int32{1308131, 1308132} {
 			bolt := spelldata.MustFind(id)
-			damage := bolt.DamageEffect()
 			config := procSpellConfig(character, bolt)
 			config.VersusBonus = versus
-			config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-				spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit))
-			}
+			config.ApplyEffects = spelldata.DealDamageAfterTravel(bolt)
 			bolts[i] = character.RegisterSpell(config)
 		}
 
@@ -348,13 +325,11 @@ func init() {
 			}
 			bolt.Cast(sim, result.Target)
 		}, castTimePPM(row), noAreaChannelLandings, harmfulSpells)
-		trigger.Name = "Prism of Duality"
 		// A landing that deals no damage rolls only for a spell that deals damage over time. A curse's rolls
 		// nothing (EV-0297).
 		trigger.RequireDamageComponent = true
-		trigger.ActionID = core.ActionID{ItemID: 278304}
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(278304, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 278304, "Prism of Duality", trigger)
 	})
 
 	// Scented Runewood Brooch
@@ -475,13 +450,10 @@ func init() {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(1315996)
 		triggerRow := spelldata.MustFind(1311505)
-		damage := row.DamageEffect()
 
 		config := procSpellConfig(character, row)
 		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 280032}, proto.VersusEffectKind_VersusEffectKindDamage, triggerRow)
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
-		}
+		config.ApplyEffects = spelldata.DealDamage(row)
 		shock := character.RegisterSpell(config)
 
 		trigger := spelldata.ProcTrigger(character, triggerRow, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
@@ -489,10 +461,8 @@ func init() {
 				shock.Cast(sim, result.Target)
 			}
 		})
-		trigger.Name = "Bolt's Charged Eyeball"
-		trigger.ActionID = core.ActionID{ItemID: 280032}
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(280032, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 280032, "Bolt's Charged Eyeball", trigger)
 	})
 
 	// Dormant Heart of the Mountain
@@ -509,15 +479,11 @@ func init() {
 		buff := character.RegisterAura(spelldata.AuraConfig(buffRow, spelldata.Label("Dormant Heart of the Mountain Proc")))
 		parsed := spelldata.ParseEffects(character, buff, buffRow)
 
-		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1249118), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			buff.Activate(sim)
-		})
-		trigger.Name = "Dormant Heart of the Mountain"
-		trigger.ActionID = core.ActionID{ItemID: 249473}
+		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1249118), core.ActivateAura(buff))
 		trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 			return slices.ContainsFunc(eternalPowerHeals, func(heal spelldata.Ladder) bool { return heal.Contains(spell) })
 		}
-		character.ItemSwap.RegisterProc(249473, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 249473, "Dormant Heart of the Mountain", trigger)
 		character.AddStatProcBuff(249473, &core.StatBuffAura{Aura: buff, BuffedStatTypes: parsed.Stats()}, false,
 			character.ItemSwap.EligibleSlotsForItem(249473))
 	})
