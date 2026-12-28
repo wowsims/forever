@@ -3,7 +3,6 @@ import { HealingSettingsSection } from '@features/settings/model/healing_inputs'
 import { APLRotation } from '@generated/proto/apl';
 import { Debuffs } from '@generated/proto/buffs';
 import { PseudoStat, Spec, Stat } from '@generated/proto/common';
-import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { Stats, UnitStat } from '@sim/proto/stats';
 import { defaultHealerIndividualBuffs, defaultHealerPartyBuffs, defaultHealerRaidBuffs } from '@sim/proto/utils';
@@ -16,7 +15,6 @@ export default defineSpec<Spec.SpecHolyPaladin>({
 	enableHealing: true,
 
 	className: 'holy-paladin-sim-ui',
-	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Paladin),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
 

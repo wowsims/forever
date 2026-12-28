@@ -4,6 +4,7 @@ import { Rogue_Rotation } from '@generated/proto/rogue';
 import type { Player } from '@sim/player/player';
 import { rogueTalentsConfig } from '@sim/talents/rogue';
 import { parseTalentsString, serializeTalentsString, withTalentPoints } from '@sim/talents/talents_string';
+import { count, spellIds } from '@testing/apl/rotation_json';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -23,17 +24,6 @@ const talentsWithRank = (talentsString: string, fieldName: string, rank: number)
 	const points = parseTalentsString(rogueTalentsConfig, talentsString);
 	return serializeTalentsString(withTalentPoints(points, 0, talentIndex, rank));
 };
-
-// Every spell id the rotation names.
-const spellIds = (json: unknown): Array<number> => {
-	if (Array.isArray(json)) return json.flatMap(spellIds);
-	if (json === null || typeof json !== 'object') return [];
-	const { spellId } = json as { spellId?: unknown };
-	if (typeof spellId === 'number') return [spellId];
-	return Object.values(json).flatMap(spellIds);
-};
-
-const count = (json: unknown, id: number) => spellIds(json).filter(spellId => spellId === id).length;
 
 const backstabTrainer = 11281;
 const backstabBook = 25300;
