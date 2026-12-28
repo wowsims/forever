@@ -18,13 +18,8 @@ func (priest *Priest) registerPenance(_ int32, rank *spelldata.Spell) {
 
 	boltConfig := spelldata.SpellConfig(&priest.Unit, boltRow, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc())
 	boltConfig.ClassSpellMask = PriestSpellPenance
-	boltConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcDamage(sim, target, bolt.Roll(sim), spell.OutcomeMagicHitAndCrit)
-		spell.DealDamageAfterTravel(sim, result)
-	}
-	boltConfig.ExpectedInitialDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, _ bool) *core.SpellResult {
-		return spell.CalcDamage(sim, target, bolt.Average(), spell.OutcomeExpectedMagicCrit)
-	}
+	boltConfig.ApplyEffects = spelldata.DealDamageAfterTravel(boltRow)
+	boltConfig.ExpectedInitialDamage = spelldata.ExpectedHit(bolt)
 	boltSpell := priest.RegisterSpell(boltConfig)
 
 	healBoltConfig := spelldata.SpellConfig(&priest.Unit, healBoltRow, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc())

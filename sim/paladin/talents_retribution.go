@@ -12,11 +12,15 @@ import (
 
 func (paladin *Paladin) registerRetributionTalents() {
 	// Tier 1
-	paladin.applyDeflection()
-	paladin.applyBenediction()
+	// Deflection - Increases your Parry chance by 1/2/3/4/5%.
+	spelldata.ParseStatic(&paladin.Character, spellData.Deflection.Rank(paladin.Talents.Deflection))
+	// Benediction - Reduces the Mana cost of all instant cast spells and abilities by 2/4/6/8/10%.
+	// TODO: Verify in game that Benediction does not reduce Divine Favor's cost.
+	spelldata.ParseStatic(&paladin.Character, spellData.Benediction.Rank(paladin.Talents.Benediction))
 
 	// Tier 2
-	paladin.applyImprovedJudgement()
+	// Improved Judgement - Decreases the cooldown of your Judgement ability by 1/2 sec.
+	spelldata.ParseStatic(&paladin.Character, spellData.ImprovedJudgement.Rank(paladin.Talents.ImprovedJudgement))
 	paladin.applyConviction()
 	paladin.applySanctifiedJudgement()
 
@@ -29,7 +33,13 @@ func (paladin *Paladin) registerRetributionTalents() {
 	// Tier 4
 	paladin.applyEyeForAnEye()
 	paladin.applySacredArbiter()
-	paladin.applyTwoHandedWeaponSpecialization()
+	// Two-Handed Weapon Specialization - Increases the Physical and Holy damage you deal by 2/4/6%, and
+	// reduces all threat you generate by 7/14/20% while a two-handed melee weapon is equipped.
+	//
+	// The talent's aura reaches beyond its weapon, so the parse gives all Physical and Holy damage the
+	// percent while a two-hander is equipped, magic-defense and ranged-defense Holy spells included
+	// (EV-0022). Healing takes none.
+	spelldata.ParseStatic(&paladin.Character, spellData.TwoHandedWeaponSpecialization.Rank(paladin.Talents.TwoHandedWeaponSpecialization))
 
 	// Tier 5
 	// Turn Evil changes Turn Undead, which the sim does not model.
@@ -37,38 +47,13 @@ func (paladin *Paladin) registerRetributionTalents() {
 	paladin.applyVengeance()
 
 	// Tier 6
-	paladin.applyChampionOfTheLight()
+	// Champion of the Light - Increases your spell damage by up to 12/24/36/48/60% of your Intellect, and
+	// reduces the cast time of your Hammer of Wrath by 0.2/0.4/0.6/0.8/1.0 sec.
+	// Share measurement in EV-0266.
+	spelldata.ParseStatic(&paladin.Character, spellData.ChampionOfTheLight.Rank(paladin.Talents.ChampionOfTheLight))
 
 	// Tier 7
 	paladin.applyUnsealedWrath()
-}
-
-// Deflection - Increases your Parry chance by 1/2/3/4/5%.
-func (paladin *Paladin) applyDeflection() {
-	if paladin.Talents.Deflection == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&paladin.Character, spellData.Deflection.Rank(paladin.Talents.Deflection))
-}
-
-// Benediction - Reduces the Mana cost of all instant cast spells and abilities by 2/4/6/8/10%.
-// TODO: Verify in game that Benediction does not reduce Divine Favor's cost.
-func (paladin *Paladin) applyBenediction() {
-	if paladin.Talents.Benediction == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&paladin.Character, spellData.Benediction.Rank(paladin.Talents.Benediction))
-}
-
-// Improved Judgement - Decreases the cooldown of your Judgement ability by 1/2 sec.
-func (paladin *Paladin) applyImprovedJudgement() {
-	if paladin.Talents.ImprovedJudgement == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&paladin.Character, spellData.ImprovedJudgement.Rank(paladin.Talents.ImprovedJudgement))
 }
 
 // Conviction - Improves your chance to get a critical strike with all spells and attacks by 2/4/6%.
@@ -132,9 +117,7 @@ func (paladin *Paladin) applyVindication() {
 	debuffConfig.RelatedAuraArrays = targetAuras.ToMap()
 	debuff := paladin.RegisterSpell(debuffConfig)
 
-	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.Vindication.Rank(paladin.Talents.Vindication), func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-		debuff.Cast(sim, result.Target)
-	}, spelldata.WeaponSpeedPPM(vindicationPPM))
+	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.Vindication.Rank(paladin.Talents.Vindication), core.CastAtTarget(debuff), spelldata.WeaponSpeedPPM(vindicationPPM))
 	trigger.Name = "Vindication - Trigger" + paladin.Label
 	paladin.MakeProcTriggerAura(trigger)
 }
@@ -243,20 +226,6 @@ func (paladin *Paladin) applySacredArbiter() {
 	})
 }
 
-// Two-Handed Weapon Specialization - Increases the Physical and Holy damage you deal by 2/4/6%, and
-// reduces all threat you generate by 7/14/20% while a two-handed melee weapon is equipped.
-//
-// The talent's aura reaches beyond its weapon, so the parse gives all Physical and Holy damage the
-// percent while a two-hander is equipped, magic-defense and ranged-defense Holy spells included
-// (EV-0022). Healing takes none.
-func (paladin *Paladin) applyTwoHandedWeaponSpecialization() {
-	if paladin.Talents.TwoHandedWeaponSpecialization == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&paladin.Character, spellData.TwoHandedWeaponSpecialization.Rank(paladin.Talents.TwoHandedWeaponSpecialization))
-}
-
 // Vengeance - Increases your Physical and Holy damage dealt by 1/2/3% for 30 sec after landing a
 // non-periodic critical strike. Stacks up to 5 times.
 func (paladin *Paladin) applyVengeance() {
@@ -306,17 +275,6 @@ func (paladin *Paladin) applyVengeance() {
 	// item's or an explosive's spell under ProcMaskEmpty, so the listener hears any hit.
 	trigger.ProcMask = core.ProcMaskUnknown
 	paladin.MakeProcTriggerAura(trigger)
-}
-
-// Champion of the Light - Increases your spell damage by up to 12/24/36/48/60% of your Intellect, and
-// reduces the cast time of your Hammer of Wrath by 0.2/0.4/0.6/0.8/1.0 sec.
-// Share measurement in EV-0266.
-func (paladin *Paladin) applyChampionOfTheLight() {
-	if paladin.Talents.ChampionOfTheLight == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&paladin.Character, spellData.ChampionOfTheLight.Rank(paladin.Talents.ChampionOfTheLight))
 }
 
 // Unsealed Wrath - Your melee attacks store a copy of your active Seal for 15 sec, stacking up to 3
