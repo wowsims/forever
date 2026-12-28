@@ -26,6 +26,8 @@ type APLValue interface {
 
 	// Pretty-print string for debugging.
 	String() string
+
+	setUuid(*proto.UUID) // From DefaultAPLValueImpl, which every value embeds.
 }
 
 // Provides empty implementations for the GetX() value interface functions.
@@ -360,8 +362,7 @@ func (rot *APLRotation) newAPLValueWithContext(config *proto.APLValue, groupVari
 	}
 
 	if value != nil {
-		// Every concrete value embeds DefaultAPLValueImpl.
-		value.(interface{ setUuid(*proto.UUID) }).setUuid(config.Uuid)
+		value.setUuid(config.Uuid)
 	}
 
 	return value

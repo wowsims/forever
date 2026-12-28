@@ -151,7 +151,7 @@ var ItemSetManaflareRegalia = core.NewItemSet(core.ItemSet{
 		5: func(agent core.Agent, setBonusAura *core.Aura) {
 			mage := agent.(MageAgent).GetMage()
 			spelldata.ParseEffects(&mage.Character, setBonusAura, manaflareFiveSet, spelldata.Effects(1, 2))
-			mage.manaflareAura = setBonusAura
+			mage.manaflareAura = setBonusAura.ExposeToAPL(manaflareFiveSet.ID)
 		},
 	},
 })
