@@ -7,6 +7,7 @@ import { PresetConfigurationCategory } from '@sim/constants/preset_categories';
 import { resolvePresetEncounter } from '@sim/presets/resolve_encounter';
 import { isEqualAPLRotation } from '@sim/proto/apl_utils';
 import { Stats } from '@sim/proto/stats';
+import { withoutUnfitImbues } from '@sim/settings/consumables';
 import type { IndividualSimHost } from '@sim/sim_host';
 
 import type { PresetBuild } from './preset_utils';
@@ -88,12 +89,14 @@ export function isBuildActive(
 		settings?.specOptions && Object.keys(settings.specOptions).length
 			? JSON.stringify(simUI.player.getSpecOptions()) == JSON.stringify(settings.specOptions)
 			: true;
-	const hasConsumables = settings?.consumables
-		? ConsumesSpec.equals(
-				simUI.player.getConsumes(),
-				simUI.player.itemSwapSettings.getGear().adjustSwapImbues(simUI.player.getGear().adjustImbues(settings.consumables)),
-			)
-		: true;
+	// Loading a build fits its weapon stones to the weapons worn, so the preset's are fitted the same way before comparing.
+	// One no weapon takes counts for neither, as its hidden field puts it aside.
+	const hasConsumables = () => {
+		if (!settings?.consumables) return true;
+		const [gear, swapGear] = [simUI.player.getGear(), simUI.player.itemSwapSettings.getGear()];
+		const counted = (consumes: ConsumesSpec) => withoutUnfitImbues(consumes, gear, swapGear, simUI.sim.db);
+		return ConsumesSpec.equals(counted(simUI.player.getConsumes()), counted(swapGear.adjustSwapImbues(gear.adjustImbues(settings.consumables))));
+	};
 	const hasPartyBuffs = settings?.partyBuffs ? PartyBuffs.equals(simUI.player.getParty()?.getBuffs(), settings.partyBuffs) : true;
 	const hasRaidBuffs = settings?.raidBuffs ? RaidBuffs.equals(simUI.sim.raid.getBuffs(), settings.raidBuffs) : true;
 	const hasBuffs = settings?.buffs ? IndividualBuffs.equals(simUI.player.getBuffs(), settings.buffs) : true;
@@ -113,7 +116,7 @@ export function isBuildActive(
 		hasItemSwap &&
 		hasSwapSet &&
 		hasSpecOptions &&
-		hasConsumables &&
+		hasConsumables() &&
 		hasPartyBuffs &&
 		hasRaidBuffs &&
 		hasBuffs &&

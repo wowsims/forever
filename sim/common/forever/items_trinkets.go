@@ -203,7 +203,7 @@ func init() {
 			core.AreaBonus{AreaTargets: core.AreaTargets{Areas: []proto.AreaType{proto.AreaType_AreaTypeSnowy}}, Multiplier: 2}))
 		fewest, most := int32(markRow.EffectN(1).BaseValue())/divisor, int32(markRow.EffectN(2).BaseValue())/divisor
 
-		deliveryConfig := spelldata.SpellConfig(&character.Unit, deliveryRow, spelldata.Magic(core.ProcMaskEmpty), spelldata.Proc(), spelldata.Triggered())
+		deliveryConfig := procSpellConfig(character, deliveryRow)
 		deliveryConfig.ApplyEffects = spelldata.DealDamageAfterTravel(deliveryRow)
 		delivery := character.RegisterSpell(deliveryConfig)
 
@@ -244,16 +244,7 @@ func init() {
 	newEntryRateItemEffect(19287, 23682, func(character *core.Character, ppm float64) {
 		ppm *= character.RegisterArea(core.ActionID{ItemID: 19287}, proto.VersusEffectKind_VersusEffectKindProcChance,
 			core.AreaBonus{AreaTargets: core.AreaTargets{Areas: []proto.AreaType{proto.AreaType_AreaTypeStrongholdsCities}}, Multiplier: 2})
-		row := spelldata.MustFind(23682)
-		heal := row.HealEffect()
-
-		config := spelldata.SpellConfig(&character.Unit, row, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc(), spelldata.Triggered())
-		// No defense type in game files. A heal crits for the magic multiplier.
-		config.DefenseType = core.DefenseTypeMagic
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealHealing(sim, target, heal.Roll(sim), spell.OutcomeHealingCrit)
-		}
-		heroism := character.RegisterSpell(config)
+		heroism := character.RegisterSpell(shared.ProcHealSpell(character, spelldata.MustFind(23682)))
 
 		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(23689), core.CastOnSelf(heroism), spelldata.PPM(ppm))
 		// A landed hit that deals no damage rolls nothing, a DoT's application included (EV-0291).

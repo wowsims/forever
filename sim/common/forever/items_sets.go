@@ -223,15 +223,7 @@ var (
 func dreadmistDarkReward(name string) core.ApplySetBonus {
 	return func(agent core.Agent, setBonusAura *core.Aura) {
 		character := agent.GetCharacter()
-		heal := dreadmistHeal.HealEffect()
-
-		config := spelldata.SpellConfig(&character.Unit, dreadmistHeal, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc(), spelldata.Triggered())
-		// No defense type in game files, and a heal crits for the magic multiplier.
-		config.DefenseType = core.DefenseTypeMagic
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealHealing(sim, target, heal.Roll(sim), spell.OutcomeHealingCrit)
-		}
-		darkReward := character.RegisterSpell(config)
+		darkReward := character.RegisterSpell(shared.ProcHealSpell(character, dreadmistHeal))
 
 		// The proc chance column with no cooldown, rolled on every spell cast.
 		trigger := spelldata.ProcTrigger(character, dreadmistHealProc, core.CastOnSelf(darkReward))
@@ -476,15 +468,7 @@ var (
 func warriorsResolve(name string) core.ApplySetBonus {
 	return func(agent core.Agent, setBonusAura *core.Aura) {
 		character := agent.GetCharacter()
-		heal := warriorsResolveHeal.HealEffect()
-
-		config := spelldata.SpellConfig(&character.Unit, warriorsResolveHeal, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc(), spelldata.Triggered())
-		// No defense type in game files, and a heal crits for the magic multiplier.
-		config.DefenseType = core.DefenseTypeMagic
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealHealing(sim, target, heal.Roll(sim), spell.OutcomeHealingCrit)
-		}
-		resolve := character.RegisterSpell(config)
+		resolve := character.RegisterSpell(shared.ProcHealSpell(character, warriorsResolveHeal))
 		rage := shared.FiredSpellHandler(character, core.ActionID{SpellID: warriorsResolveHeal.ID}, warriorsResolveProc)
 
 		trigger := spelldata.ProcTrigger(character, warriorsResolveProc, func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
@@ -682,7 +666,7 @@ var ItemSetKroldokBattlegear = core.NewItemSet(core.ItemSet{
 
 func kroldokResolve(agent core.Agent, setBonusAura *core.Aura) {
 	character := agent.GetCharacter()
-	config := spelldata.SpellConfig(&character.Unit, kroldokResolveHeal, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc(), spelldata.Triggered())
+	config := procSpellConfigAs(character, kroldokResolveHeal, spelldata.Magic(core.ProcMaskSpellHealing))
 	amount := kroldokResolveHeal.HealEffect().Roll
 	strongholds := core.AreaTargets{Areas: []proto.AreaType{proto.AreaType_AreaTypeStrongholdsCities}}
 	stronghold := kroldokResolveHeal.EffectN(2).BasePoints
