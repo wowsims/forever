@@ -119,14 +119,6 @@ const makeRequest = (iterations: number, profession = Profession.ProfessionUnkno
 		simOptions: { iterations },
 	});
 
-const makeGear = (label: string) =>
-	({
-		withoutEnchanting: vi.fn(() => makeGear(`${label}-stripped`)),
-		toDatabase: vi.fn(() => ({ label })),
-		asSpec: vi.fn(() => ({ label })),
-		adjustImbues: vi.fn((consumables: unknown) => consumables),
-	}) as unknown as Gear;
-
 const runningSignals = (sim: Sim) => (sim.signalManager as unknown as { running: Map<unknown, unknown> }).running;
 
 const makeSim = ({ iterations = 100, profession = Profession.ProfessionUnknown, concurrent = false } = {}) => {
@@ -199,7 +191,7 @@ describe('Sim.getUnitMetadata', () => {
 
 describe('Sim.runSim', () => {
 	beforeEach(() => {
-		// The requests here hold no raid for a result to read.
+		// `makeRequest` gives no encounter and the results no metrics, which `makeNew` reads.
 		vi.spyOn(SimResult, 'makeNew').mockResolvedValue({} as SimResult);
 		mocks.raidSimAsync.mockReset().mockResolvedValue(RaidSimResult.create());
 		mocks.runFixedSim.mockReset().mockResolvedValue(RaidSimResult.create());
@@ -220,6 +212,17 @@ describe('Sim.runSim', () => {
 		vi.spyOn(sim.encounter, 'getTargets').mockReturnValue([]);
 
 		await expect(sim.runSim()).rejects.toThrow('sim.run_errors.no_targets');
+	});
+
+	it('sends out the result it returns', async () => {
+		const sim = makeSim();
+		const result = {} as SimResult;
+		vi.mocked(SimResult.makeNew).mockResolvedValue(result);
+		const emitted = vi.fn();
+		sim.simResultEmitter.on(emitted);
+
+		expect(await sim.runSim()).toBe(result);
+		expect(emitted.mock.calls).toEqual([[result]]);
 	});
 
 	it('returns an aborted outcome instead of throwing, and unregisters its signals', async () => {
@@ -415,7 +418,7 @@ describe('Sim stats for an edited player', () => {
 		sim.crashEmitter.on(e => crashes.push(e));
 		mocks.computeStats.mockResolvedValue({ errorResult: 'boom', raidStats: { parties: [{ players: [{ finalStats: hit(7).toProto() }] }] } } as any);
 
-		const playerStats = await sim.getCharacterStatsForGear(makeGear('candidate'));
+		const playerStats = await sim.getCharacterStatsForGear(new Gear({}));
 
 		expect(crashes).toEqual([new SimError('boom')]);
 		expect(Stats.fromProto(playerStats.finalStats).getStat(Stat.StatHitRating)).toBe(7);

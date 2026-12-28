@@ -418,7 +418,7 @@ export class Sim {
 	}
 
 	runSim(options: RunSimOptions = {}): Promise<SimResult | ErrorOutcome> {
-		return this.runRegistered(RequestTypes.IndividualSim, async (signals): Promise<SimResult | ErrorOutcome> => {
+		return this.runRegistered(RequestTypes.IndividualSim, async signals => {
 			const request = this.makeRaidSimRequest(options);
 			const result = await this.simulate(request, options.onProgress ?? noop, signals);
 			if (result.error) return result.error;
@@ -439,7 +439,7 @@ export class Sim {
 		);
 	}
 
-	// Normalizes gear for a sim/bulk/reforge request
+	// Normalizes gear for a bulk request
 	private static prepareGear(gear: Gear, enchanter: boolean): Gear {
 		// Remove ring enchants if not an enchanter.
 		if (!enchanter) {
