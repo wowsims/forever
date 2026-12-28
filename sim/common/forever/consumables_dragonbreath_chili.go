@@ -16,7 +16,7 @@ func init() {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(15851)
 
-		config := spelldata.SpellConfig(&character.Unit, row, spelldata.Magic(core.ProcMaskEmpty), spelldata.Proc(), spelldata.Triggered())
+		config := procSpellConfig(character, row)
 		config.ApplyEffects = spelldata.DealAreaDamage(row)
 		breath := character.RegisterSpell(config)
 

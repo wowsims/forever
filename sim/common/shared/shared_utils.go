@@ -1299,6 +1299,11 @@ func applySpellDataSelfProc(agent core.Agent, cfg SpellDataProc, source effectSo
 	source.registerTrigger(character, config)
 }
 
+// The heal an item or set proc casts, for a proc registered by hand.
+func ProcHealSpell(character *core.Character, heal *spelldata.Spell) core.SpellConfig {
+	return spellDataProcHealSpell(character, heal, true)
+}
+
 // The heal the proc casts, as the spell states it, or a heal over time where the heal is a
 // periodic aura.
 func spellDataProcHealSpell(character *core.Character, heal *spelldata.Spell, asProc bool) core.SpellConfig {
