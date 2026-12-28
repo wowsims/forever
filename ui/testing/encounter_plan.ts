@@ -1,5 +1,6 @@
 import { addEvent, defaultEvent, getEvent, type PlanEvent, type PlanEventKind, type PlanEventRef } from '@features/encounter-planner/model/lanes';
-import { EncounterPlan, type PlanMove, Stat } from '@generated/proto/common';
+import { EncounterPlan, type PlanMove } from '@generated/proto/common';
+import { Stats } from '@sim/proto/stats';
 
 const DEFAULT_WIDTH = 0.1;
 
@@ -35,4 +36,4 @@ export const bossHealthPlan = (...points: Array<[at: number, healthPercent: numb
 	EncounterPlan.create({ bossHealth: points.map(([at, healthPercent]) => ({ ...eventAt('bossHealth', at), healthPercent })) });
 
 /** A target from the database carries a value for every stat. */
-export const fullStats = (): Array<number> => Array.from({ length: Math.max(...Object.values(Stat).filter(value => typeof value === 'number')) + 1 }, () => 0);
+export const fullStats = (): Array<number> => new Stats().asProtoArray();

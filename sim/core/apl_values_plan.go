@@ -127,14 +127,12 @@ func (filter *planAbilityFilter) read() []*planBossAbility {
 }
 
 type APLValueTimeUntilNextMove struct {
+	APLDurationValue
 	DefaultAPLValueImpl
 }
 
 func (rot *APLRotation) newValueTimeUntilNextMove(_ *proto.APLValueTimeUntilNextMove, _ *proto.UUID) APLValue {
 	return &APLValueTimeUntilNextMove{}
-}
-func (value *APLValueTimeUntilNextMove) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeDuration
 }
 func (value *APLValueTimeUntilNextMove) GetDuration(sim *Simulation) time.Duration {
 	return timeUntil(sim, sim.Encounter.NextMoveAt(sim))
@@ -144,15 +142,13 @@ func (value *APLValueTimeUntilNextMove) String() string {
 }
 
 type APLValueNextMoveDuration struct {
+	APLDurationValue
 	DefaultAPLValueImpl
 	unit *Unit
 }
 
 func (rot *APLRotation) newValueNextMoveDuration(_ *proto.APLValueNextMoveDuration, _ *proto.UUID) APLValue {
 	return &APLValueNextMoveDuration{unit: rot.unit}
-}
-func (value *APLValueNextMoveDuration) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeDuration
 }
 func (value *APLValueNextMoveDuration) GetDuration(sim *Simulation) time.Duration {
 	return sim.Encounter.NextMoveDuration(value.unit)
@@ -162,6 +158,7 @@ func (value *APLValueNextMoveDuration) String() string {
 }
 
 type APLValueAmpIsActive struct {
+	APLBoolValue
 	DefaultAPLValueImpl
 	ampType proto.DamageAmpType
 }
@@ -172,9 +169,6 @@ func (rot *APLRotation) newValueAmpIsActive(config *proto.APLValueAmpIsActive, u
 	}
 	return &APLValueAmpIsActive{ampType: config.AmpType}
 }
-func (value *APLValueAmpIsActive) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
-}
 func (value *APLValueAmpIsActive) GetBool(sim *Simulation) bool {
 	return sim.Encounter.AmpActive(sim, value.ampType)
 }
@@ -183,6 +177,7 @@ func (value *APLValueAmpIsActive) String() string {
 }
 
 type APLValueTimeUntilAmp struct {
+	APLDurationValue
 	DefaultAPLValueImpl
 	ampType proto.DamageAmpType
 }
@@ -193,9 +188,6 @@ func (rot *APLRotation) newValueTimeUntilAmp(config *proto.APLValueTimeUntilAmp,
 	}
 	return &APLValueTimeUntilAmp{ampType: config.AmpType}
 }
-func (value *APLValueTimeUntilAmp) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeDuration
-}
 func (value *APLValueTimeUntilAmp) GetDuration(sim *Simulation) time.Duration {
 	return timeUntil(sim, sim.Encounter.NextAmpAt(sim, value.ampType))
 }
@@ -204,6 +196,7 @@ func (value *APLValueTimeUntilAmp) String() string {
 }
 
 type APLValueBossAbilityIsKnown struct {
+	APLBoolValue
 	DefaultAPLValueImpl
 	name   string
 	filter *planAbilityFilter
@@ -220,9 +213,6 @@ func (rot *APLRotation) newValueBossAbilityIsKnown(config *proto.APLValueBossAbi
 	known := filter != nil && filter.kept
 	return rot.newValueConst(&proto.APLValueConst{Val: Ternary(known, "true", "false")}, uuid)
 }
-func (value *APLValueBossAbilityIsKnown) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
-}
 func (value *APLValueBossAbilityIsKnown) GetBool(_ *Simulation) bool {
 	return len(value.filter.read()) > 0
 }
@@ -231,6 +221,7 @@ func (value *APLValueBossAbilityIsKnown) String() string {
 }
 
 type APLValueBossAbilityIsActive struct {
+	APLBoolValue
 	DefaultAPLValueImpl
 	name   string
 	filter *planAbilityFilter
@@ -242,9 +233,6 @@ func (rot *APLRotation) newValueBossAbilityIsActive(config *proto.APLValueBossAb
 		return nil
 	}
 	return &APLValueBossAbilityIsActive{name: config.AbilityName, filter: filter}
-}
-func (value *APLValueBossAbilityIsActive) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
 }
 func (value *APLValueBossAbilityIsActive) GetBool(_ *Simulation) bool {
 	for _, ability := range value.filter.read() {
@@ -259,6 +247,7 @@ func (value *APLValueBossAbilityIsActive) String() string {
 }
 
 type APLValueTimeUntilBossAbility struct {
+	APLDurationValue
 	DefaultAPLValueImpl
 	name   string
 	filter *planAbilityFilter
@@ -270,9 +259,6 @@ func (rot *APLRotation) newValueTimeUntilBossAbility(config *proto.APLValueTimeU
 		return nil
 	}
 	return &APLValueTimeUntilBossAbility{name: config.AbilityName, filter: filter}
-}
-func (value *APLValueTimeUntilBossAbility) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeDuration
 }
 func (value *APLValueTimeUntilBossAbility) GetDuration(sim *Simulation) time.Duration {
 	next := NeverExpires
@@ -286,6 +272,7 @@ func (value *APLValueTimeUntilBossAbility) String() string {
 }
 
 type APLValueBossAbilityCastTimeRemaining struct {
+	APLDurationValue
 	DefaultAPLValueImpl
 	name   string
 	filter *planAbilityFilter
@@ -311,9 +298,6 @@ func (rot *APLRotation) newValueBossAbilityCastTimeRemaining(config *proto.APLVa
 		return rot.newValueConst(&proto.APLValueConst{Val: "0ms"}, uuid)
 	}
 	return &APLValueBossAbilityCastTimeRemaining{name: config.AbilityName, filter: filter}
-}
-func (value *APLValueBossAbilityCastTimeRemaining) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeDuration
 }
 func (value *APLValueBossAbilityCastTimeRemaining) GetDuration(sim *Simulation) time.Duration {
 	soonest := NeverExpires

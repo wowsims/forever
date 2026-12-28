@@ -851,12 +851,7 @@ func TestHunterShootsAFarAddBetweenSwingsAtTheBoss(t *testing.T) {
 			switchTo(0, proto.APLValueCompare_OpLe),
 		}},
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
 	sim.PrePull()
 	hunter := sim.Raid.Parties[0].Players[0].(*Hunter)
 	for i := 0; sim.CurrentTime < 30*time.Second && i < 100000; i++ {

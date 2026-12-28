@@ -168,23 +168,11 @@ export const mobTypeConfig = ({ idPrefix, getTarget, modifyTarget }: TargetField
 	},
 });
 
-export const creatureFamilyConfig = (
-	{ idPrefix, getTarget, modifyTarget }: TargetFieldContext,
-	{ mobType, creatureFamily }: TargetProto,
-): ChoiceFieldConfig<null> => {
+export const creatureFamilyConfig = (context: TargetFieldContext, { mobType, creatureFamily }: TargetProto): ChoiceFieldConfig<null> => {
 	const values = creatureFamilyValues(mobType, creatureFamily);
 	return {
-		id: targetId(idPrefix, 'creature-family'),
-		label: i18n.t('settings_tab.encounter.creature_family.label'),
-		labelTooltip: i18n.t('settings_tab.encounter.creature_family.tooltip'),
+		...fieldConfig<number>(context, { id: 'creature-family', key: 'creature_family', field: 'creatureFamily' }),
 		values,
-		getValue: () => getTarget().creatureFamily,
-		setValue: (_: null, newValue: number) => {
-			trackEvent({ action: 'settings', category: 'targets', label: 'creature_family', value: newValue });
-			modifyTarget(target => {
-				target.creatureFamily = newValue;
-			});
-		},
 		enableWhen: () => values.length > 1,
 	};
 };

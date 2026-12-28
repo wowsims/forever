@@ -7,7 +7,6 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -184,10 +183,7 @@ func useBesideAnAddWalkingIn(t *testing.T, itemID int32, row *spelldata.Spell) (
 		ItemEffects: []*proto.ItemEffect{testOnUse(row.ID, 60000, 0, 0)}}}})
 	NewSpellDataDamageOnUse(itemID)
 
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotTrinket2+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotTrinket1] = &proto.ItemSpec{Id: itemID}
 	newTarget := func() *proto.Target {
 		return &proto.Target{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}
@@ -198,17 +194,11 @@ func useBesideAnAddWalkingIn(t *testing.T, itemID int32, row *spelldata.Spell) (
 		waves[i] = &proto.AddWave{Name: "adds", Adds: []*proto.Target{newTarget()}, Spawn: &proto.PlanTime{At: 0.05},
 			Lifetime: 0.9, KillShare: 1, WalkInYards: yards, WalkInSeconds: 600}
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{Parties: []*proto.Party{{
-			Players: []*proto.Player{{Name: "Caster", Class: proto.Class_ClassShaman, Race: proto.Race_RaceTroll,
-				Buffs: &proto.IndividualBuffs{}, Spec: &proto.Player_ElementalShaman{}, Equipment: &proto.EquipmentSpec{Items: items}}},
-			Buffs: &proto.PartyBuffs{},
-		}}},
-		Encounter: &proto.Encounter{Targets: []*proto.Target{newTarget()}, Duration: 180,
-			Plan: &proto.EncounterPlan{AddWaves: waves}},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{
+		Players: []*proto.Player{{Name: "Caster", Class: proto.Class_ClassShaman, Race: proto.Race_RaceTroll,
+			Buffs: &proto.IndividualBuffs{}, Spec: &proto.Player_ElementalShaman{}, Equipment: &proto.EquipmentSpec{Items: items}}},
+		Buffs: &proto.PartyBuffs{},
+	}}}, &proto.Encounter{Targets: []*proto.Target{newTarget()}, Duration: 180, Plan: &proto.EncounterPlan{AddWaves: waves}})
 	caster := sim.Raid.Parties[0].Players[0].(*testCaster)
 	caster.AddStatsDynamic(sim, stats.Stats{stats.PhysicalHitPercent: 100, stats.SpellHitPercent: 100, stats.ExpertisePercent: 100})
 	spell = onUseSpell(t, caster, itemID)

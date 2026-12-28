@@ -1336,10 +1336,7 @@ func TestPoisedReturnsWhenEnergyRefillsBeforeThePull(t *testing.T) {
 
 // Mutilate's first effect is the combo points on the rogue, which must not make it a cast on a friend that reaches anywhere.
 func TestMutilateNeedsATargetInReach(t *testing.T) {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand].Id = 2632 // Curved Dagger
 	items[proto.ItemSlot_ItemSlotOffHand].Id = 18392 // Distracting Dagger
 	player := &proto.Player{
@@ -1354,12 +1351,8 @@ func TestMutilateNeedsATargetInReach(t *testing.T) {
 	}
 	far := core.FreshDefaultTargetConfig()
 	far.StandsAt = 20
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{core.NewDefaultTarget(), far}},
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		&proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{core.NewDefaultTarget(), far}})
 	mutilate := sim.Raid.Parties[0].Players[0].(RogueAgent).GetRogue().Mutilate
 	if near, away := mutilate.CanCast(sim, sim.Encounter.AllTargetUnits[0]), mutilate.CanCast(sim, sim.Encounter.AllTargetUnits[1]); !near || away {
 		t.Errorf("Mutilate goes off in reach %t and 20 yd away %t", near, away)
