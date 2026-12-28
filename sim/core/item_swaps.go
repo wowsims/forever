@@ -463,9 +463,10 @@ func (swap *ItemSwap) swapItem(sim *Simulation, slot proto.ItemSlot, isPrepull b
 			if !isReset && !isPrepull {
 				character.AutoAttacks.EnableMeleeSwing(sim)
 			}
-			// An off hand first equipped before the pull opens as one held from the start does.
-			if isPrepull && character.AutoAttacks.IsDualWielding && character.AutoAttacks.OffhandSwingAt() == NeverExpires {
-				character.AutoAttacks.resetOffHandSwing()
+			if !character.AutoAttacks.IsDualWielding {
+				character.AutoAttacks.SetOffhandSwingAt(NeverExpires) // No swing is due, so the next attack is the main hand's.
+			} else if isPrepull {
+				character.AutoAttacks.resetOffHandSwing() // Opens as an off hand held from the start does.
 			}
 			character.PseudoStats.CanBlock = character.OffHand().WeaponType == proto.WeaponType_WeaponTypeShield
 		}
