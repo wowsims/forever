@@ -43,7 +43,7 @@ import {
 
 import * as Mechanics from '../constants/mechanics';
 import { CURRENT_API_VERSION } from '../constants/other';
-import { SimSettingCategories } from '../constants/sim_settings';
+import { coversCategory, SimSettingCategories } from '../constants/sim_settings';
 import type { PresetEpWeights } from '../presets/types';
 import { ActionId } from '../proto/action_id';
 import { addRaidBuffItems } from '../proto/buff_items';
@@ -1517,7 +1517,7 @@ export class Player<SpecType extends Spec> {
 	}
 
 	toProto(forExport?: boolean, forSimming?: boolean, exportCategories?: Array<SimSettingCategories>): PlayerProto {
-		const exportCategory = (cat: SimSettingCategories) => !exportCategories || exportCategories.length == 0 || exportCategories.includes(cat);
+		const exportCategory = (cat: SimSettingCategories) => coversCategory(exportCategories, cat);
 
 		const gear = this.getGear();
 		const aplRotation = forSimming ? this.getResolvedAplRotation(forSimming) : omitDeep(this.aplRotation_, ['uuid']);
@@ -1582,7 +1582,7 @@ export class Player<SpecType extends Spec> {
 
 	fromProto(proto: PlayerProto, includeCategories?: Array<SimSettingCategories>) {
 		batch(() => {
-			const loadCategory = (cat: SimSettingCategories) => !includeCategories || includeCategories.length == 0 || includeCategories.includes(cat);
+			const loadCategory = (cat: SimSettingCategories) => coversCategory(includeCategories, cat);
 			if (loadCategory(SimSettingCategories.Gear)) {
 				this.setGear(proto.equipment ? this.sim.db.lookupEquipmentSpec(proto.equipment) : new Gear({}));
 				this.itemSwapSettings.setItemSwapSettings(

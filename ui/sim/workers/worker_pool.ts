@@ -46,7 +46,7 @@ import { REPO_NAME } from '../constants/other';
 import { isPrecisionRun, simMaxIterations } from '../settings/precision';
 import { SimSignals } from '../sim_signal_manager';
 import { isDevMode } from '../utils/env';
-import { noop } from '../utils/misc';
+import { noop, onceUnlessFailed } from '../utils/misc';
 import { WorkerPoolManager } from './concurrent_worker_pool';
 
 // What a whole request books on its worker for load balancing. A Target ± request carries no count, so it books its
@@ -61,38 +61,29 @@ const SIM_WASM_URL = `/${REPO_NAME}/lib.wasm.gz`;
 // compiled WebAssembly.Module via structured clone. The magic-byte sniff keeps this working
 // behind servers that set Content-Encoding for .gz files and hand the browser
 // already-decompressed bytes.
-let sharedWasmModule: Promise<WebAssembly.Module> | undefined;
-const getSharedWasmModule = (): Promise<WebAssembly.Module> => {
-	sharedWasmModule ??= (async () => {
-		if (typeof DecompressionStream === 'undefined') {
-			throw new Error(i18n.t('sim.run_errors.browser_unsupported'));
-		}
-		const response = await fetch(SIM_WASM_URL);
-		if (!response.ok || !response.body) {
-			throw new Error(`Failed to fetch sim wasm module: HTTP ${response.status}`);
-		}
-		const [peekStream, bodyStream] = response.body.tee();
-		// Streams guarantee no minimum chunk size, so accumulate until the two magic bytes
-		// are available (or the stream ends) before classifying.
-		const reader = peekStream.getReader();
-		const peeked: number[] = [];
-		while (peeked.length < 2) {
-			const { value, done } = await reader.read();
-			if (done) break;
-			peeked.push(...value.slice(0, 2 - peeked.length));
-		}
-		reader.cancel().catch(() => {});
-		const isGzip = peeked[0] === 0x1f && peeked[1] === 0x8b;
-		const wasmStream = isGzip ? bodyStream.pipeThrough(new DecompressionStream('gzip')) : bodyStream;
-		return WebAssembly.compileStreaming(new Response(wasmStream, { headers: { 'Content-Type': 'application/wasm' } }));
-	})().catch(error => {
-		// Never memoize a failure: a transient fetch error must not brick every current and
-		// future worker for the page lifetime.
-		sharedWasmModule = undefined;
-		throw error;
-	});
-	return sharedWasmModule;
-};
+const getSharedWasmModule = onceUnlessFailed(async (): Promise<WebAssembly.Module> => {
+	if (typeof DecompressionStream === 'undefined') {
+		throw new Error(i18n.t('sim.run_errors.browser_unsupported'));
+	}
+	const response = await fetch(SIM_WASM_URL);
+	if (!response.ok || !response.body) {
+		throw new Error(`Failed to fetch sim wasm module: HTTP ${response.status}`);
+	}
+	const [peekStream, bodyStream] = response.body.tee();
+	// Streams guarantee no minimum chunk size, so accumulate until the two magic bytes
+	// are available (or the stream ends) before classifying.
+	const reader = peekStream.getReader();
+	const peeked: number[] = [];
+	while (peeked.length < 2) {
+		const { value, done } = await reader.read();
+		if (done) break;
+		peeked.push(...value.slice(0, 2 - peeked.length));
+	}
+	reader.cancel().catch(() => {});
+	const isGzip = peeked[0] === 0x1f && peeked[1] === 0x8b;
+	const wasmStream = isGzip ? bodyStream.pipeThrough(new DecompressionStream('gzip')) : bodyStream;
+	return WebAssembly.compileStreaming(new Response(wasmStream, { headers: { 'Content-Type': 'application/wasm' } }));
+});
 export type WorkerProgressCallback = (progressMetrics: ProgressMetrics) => void;
 
 // The worker's sim runtime crashed, so the request may run again on a fresh one.

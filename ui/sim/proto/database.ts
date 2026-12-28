@@ -16,6 +16,7 @@ import {
 import { CacheHandler } from '../cache/cache_handler';
 import { CHARACTER_LEVEL } from '../constants/mechanics';
 import { arrayEquals, distinct, pushTo } from '../utils/collections';
+import { onceUnlessFailed } from '../utils/misc';
 import { EquippedItem } from './equipped_item';
 import { Gear, ItemSwapGear } from './gear';
 import { enchantAppliesToItem, getEligibleEnchantSlots, getEligibleItemSlots } from './items';
@@ -35,26 +36,20 @@ const RANK_REGEX = /Rank ([0-9]+)/g;
 const iconRequestCache = new CacheHandler<Promise<IconData>>();
 
 export class Database {
-	private static loadPromise: Promise<Database> | null = null;
 	private static instance: Database | null = null;
+
+	private static readonly load = onceUnlessFailed(async () => {
+		// The page entries start the local icon manifest first. It is awaited here too, so an icon url built
+		// from the database finds it on every page that loads the database.
+		const [dbData, itemFirstSeen] = await Promise.all([Database.loadWithRetry(), Database.loadItemFirstSeen(), loadLocalIcons()]);
+		const db = new Database(dbData, itemFirstSeen);
+		Database.instance = db;
+		return db;
+	});
 
 	/** Shared by the whole page, so it takes no AbortSignal. It retries, and clears the memo on failure. */
 	static async get(): Promise<Database> {
-		if (!Database.loadPromise) {
-			Database.loadPromise = (async () => {
-				// The page entries start the local icon manifest first. It is awaited here too, so an icon url built
-				// from the database finds it on every page that loads the database.
-				const [dbData, itemFirstSeen] = await Promise.all([Database.loadWithRetry(), Database.loadItemFirstSeen(), loadLocalIcons()]);
-				const db = new Database(dbData, itemFirstSeen);
-				Database.instance = db;
-				return db;
-			})().catch(error => {
-				// Never memoize a failure (cf. getSharedWasmModule): one transient error must not brick every later caller.
-				Database.loadPromise = null;
-				throw error;
-			});
-		}
-		return Database.loadPromise;
+		return Database.load();
 	}
 
 	private static async loadWithRetry(attempts = 3, backoffMs = 250): Promise<UIDatabase> {
