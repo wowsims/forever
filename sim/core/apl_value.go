@@ -1,7 +1,6 @@
 package core
 
 import (
-	"reflect"
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
@@ -33,6 +32,8 @@ type APLValue interface {
 type DefaultAPLValueImpl struct {
 	Uuid *proto.UUID
 }
+
+func (impl *DefaultAPLValueImpl) setUuid(uuid *proto.UUID) { impl.Uuid = uuid }
 
 func (impl DefaultAPLValueImpl) GetInnerValues() []APLValue { return nil }
 func (impl DefaultAPLValueImpl) Finalize(*APLRotation)      {}
@@ -359,9 +360,8 @@ func (rot *APLRotation) newAPLValueWithContext(config *proto.APLValue, groupVari
 	}
 
 	if value != nil {
-		// The APLValue type doesn't embed APLValueDefaultImpl,
-		// but all of the concrete subtypes do (e.g. APLValueConst)
-		reflect.ValueOf(value).Elem().FieldByName("Uuid").Set(reflect.ValueOf(config.Uuid))
+		// Every concrete value embeds DefaultAPLValueImpl.
+		value.(interface{ setUuid(*proto.UUID) }).setUuid(config.Uuid)
 	}
 
 	return value
