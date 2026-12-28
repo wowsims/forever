@@ -7,29 +7,38 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 )
 
-type APLValueDotIsActive struct {
+// What a value that reads one dot holds. The label is its name in String.
+type dotValue struct {
 	DefaultAPLValueImpl
-	dot *DotReference
+	dot   *DotReference
+	label string
 }
 
-func (rot *APLRotation) newValueDotIsActive(config *proto.APLValueDotIsActive, _ *proto.UUID) APLValue {
-	dot := rot.NewDotReference(rot.GetTargetUnit(config.TargetUnit), config.SpellId)
+func (value *dotValue) String() string {
+	return fmt.Sprintf("%s(%s)", value.label, value.dot.Get().Spell.ActionID)
+}
+
+// The value build makes of the unit's dot on the target, nil when there is none.
+func (rot *APLRotation) newDotValue(label string, target *proto.UnitReference, spellId *proto.ActionID, build func(dotValue) APLValue) APLValue {
+	dot := rot.NewDotReference(rot.GetTargetUnit(target), spellId)
 	if dot.Get() == nil {
 		return nil
 	}
+	return build(dotValue{dot: dot, label: label})
+}
 
-	return &APLValueDotIsActive{
-		dot: dot,
-	}
+type APLValueDotIsActive struct {
+	dotValue
+}
+
+func (rot *APLRotation) newValueDotIsActive(config *proto.APLValueDotIsActive, _ *proto.UUID) APLValue {
+	return rot.newDotValue("Dot Is Active", config.TargetUnit, config.SpellId, func(base dotValue) APLValue { return &APLValueDotIsActive{dotValue: base} })
 }
 func (value *APLValueDotIsActive) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeBool
 }
 func (value *APLValueDotIsActive) GetBool(sim *Simulation) bool {
 	return readDot(sim, value.dot.Get()).active
-}
-func (value *APLValueDotIsActive) String() string {
-	return fmt.Sprintf("Dot Is Active(%s)", value.dot.Get().Spell.ActionID)
 }
 
 type targetDots struct {
@@ -118,27 +127,17 @@ func (value *APLValueDotIsActiveOnAnyTarget) String() string {
 }
 
 type APLValueDotRemainingTime struct {
-	DefaultAPLValueImpl
-	dot *DotReference
+	dotValue
 }
 
 func (rot *APLRotation) newValueDotRemainingTime(config *proto.APLValueDotRemainingTime, _ *proto.UUID) APLValue {
-	dot := rot.NewDotReference(rot.GetTargetUnit(config.TargetUnit), config.SpellId)
-	if dot.Get() == nil {
-		return nil
-	}
-	return &APLValueDotRemainingTime{
-		dot: dot,
-	}
+	return rot.newDotValue("Dot Remaining Time", config.TargetUnit, config.SpellId, func(base dotValue) APLValue { return &APLValueDotRemainingTime{dotValue: base} })
 }
 func (value *APLValueDotRemainingTime) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeDuration
 }
 func (value *APLValueDotRemainingTime) GetDuration(sim *Simulation) time.Duration {
 	return readDot(sim, value.dot.Get()).remaining
-}
-func (value *APLValueDotRemainingTime) String() string {
-	return fmt.Sprintf("Dot Remaining Time(%s)", value.dot.Get().Spell.ActionID)
 }
 
 type APLValueDotLowestRemainingTime struct {
@@ -175,18 +174,11 @@ func (value *APLValueDotLowestRemainingTime) String() string {
 }
 
 type APLValueDotTickFrequency struct {
-	DefaultAPLValueImpl
-	dot *DotReference
+	dotValue
 }
 
 func (rot *APLRotation) newValueDotTickFrequency(config *proto.APLValueDotTickFrequency, _ *proto.UUID) APLValue {
-	dot := rot.NewDotReference(rot.GetTargetUnit(config.TargetUnit), config.SpellId)
-	if dot.Get() == nil {
-		return nil
-	}
-	return &APLValueDotTickFrequency{
-		dot: dot,
-	}
+	return rot.newDotValue("Dot Tick Frequency", config.TargetUnit, config.SpellId, func(base dotValue) APLValue { return &APLValueDotTickFrequency{dotValue: base} })
 }
 
 func (value *APLValueDotTickFrequency) Type() proto.APLValueType {
@@ -197,23 +189,13 @@ func (value *APLValueDotTickFrequency) GetDuration(sim *Simulation) time.Duratio
 	reading := readDot(sim, dot)
 	return TernaryDuration(reading.active && !reading.landing, dot.tickPeriod, dot.CalcTickPeriod())
 }
-func (value *APLValueDotTickFrequency) String() string {
-	return fmt.Sprintf("Dot Tick Frequency(%s)", value.dot.Get().Spell.ActionID)
-}
 
 type APLValueDotTimeToNextTick struct {
-	DefaultAPLValueImpl
-	dot *DotReference
+	dotValue
 }
 
 func (rot *APLRotation) newValueDotTimeToNextTick(config *proto.APLValueDotTimeToNextTick, _ *proto.UUID) APLValue {
-	dot := rot.NewDotReference(rot.GetTargetUnit(config.TargetUnit), config.SpellId)
-	if dot.Get() == nil {
-		return nil
-	}
-	return &APLValueDotTimeToNextTick{
-		dot: dot,
-	}
+	return rot.newDotValue("Time To Next Tick", config.TargetUnit, config.SpellId, func(base dotValue) APLValue { return &APLValueDotTimeToNextTick{dotValue: base} })
 }
 
 func (value *APLValueDotTimeToNextTick) Type() proto.APLValueType {
@@ -225,9 +207,6 @@ func (value *APLValueDotTimeToNextTick) GetDuration(sim *Simulation) time.Durati
 		return reading.from + dot.CalcTickPeriod() - sim.CurrentTime
 	}
 	return dot.TimeUntilNextTick(sim)
-}
-func (value *APLValueDotTimeToNextTick) String() string {
-	return fmt.Sprintf("Time To Next Tick(%s)", value.dot.Get().Spell.ActionID)
 }
 
 type APLValueDotBaseDuration struct {

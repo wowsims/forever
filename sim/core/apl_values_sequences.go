@@ -7,29 +7,39 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 )
 
-type APLValueSequenceIsComplete struct {
+// What a value that reads the sequence with a name holds. The label is its name in String.
+type sequenceValue struct {
 	DefaultAPLValueImpl
 	name     string
 	sequence *APLActionSequence
+	label    string
+}
+
+func (value *sequenceValue) Finalize(rot *APLRotation) {
+	value.sequence = rot.findSequence(value.name)
+	if value.sequence == nil {
+		rot.ValidationMessageByUUID(value.Uuid, proto.LogLevel_Warning, "No sequence with name: '%s'", value.name)
+	}
+}
+func (value *sequenceValue) String() string {
+	return fmt.Sprintf("%s(%s)", value.label, value.name)
+}
+
+// The value build makes for the sequence's name, nil with a warning when the config gives none.
+func (rot *APLRotation) newSequenceValue(label string, name string, uuid *proto.UUID, build func(sequenceValue) APLValue) APLValue {
+	if name == "" {
+		rot.ValidationMessageByUUID(uuid, proto.LogLevel_Warning, "%s() must provide a sequence name", label)
+		return nil
+	}
+	return build(sequenceValue{name: name, label: label})
+}
+
+type APLValueSequenceIsComplete struct {
+	sequenceValue
 }
 
 func (rot *APLRotation) newValueSequenceIsComplete(config *proto.APLValueSequenceIsComplete, uuid *proto.UUID) APLValue {
-	if config.SequenceName == "" {
-		rot.ValidationMessageByUUID(uuid, proto.LogLevel_Warning, "Sequence Is Complete() must provide a sequence name")
-		return nil
-	}
-	return &APLValueSequenceIsComplete{
-		name: config.SequenceName,
-	}
-}
-func (value *APLValueSequenceIsComplete) Finalize(rot *APLRotation) {
-	for _, otherAction := range rot.allAPLActions() {
-		if sequence, ok := otherAction.impl.(*APLActionSequence); ok && sequence.name == value.name {
-			value.sequence = sequence
-			return
-		}
-	}
-	rot.ValidationMessageByUUID(value.Uuid, proto.LogLevel_Warning, "No sequence with name: '%s'", value.name)
+	return rot.newSequenceValue("Sequence Is Complete", config.SequenceName, uuid, func(base sequenceValue) APLValue { return &APLValueSequenceIsComplete{sequenceValue: base} })
 }
 func (value *APLValueSequenceIsComplete) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeBool
@@ -41,33 +51,13 @@ func (value *APLValueSequenceIsComplete) GetBool(sim *Simulation) bool {
 
 	return value.sequence.curIdx >= len(value.sequence.subactions)
 }
-func (value *APLValueSequenceIsComplete) String() string {
-	return fmt.Sprintf("Sequence Is Complete(%s)", value.name)
-}
 
 type APLValueSequenceIsReady struct {
-	DefaultAPLValueImpl
-	name     string
-	sequence *APLActionSequence
+	sequenceValue
 }
 
 func (rot *APLRotation) newValueSequenceIsReady(config *proto.APLValueSequenceIsReady, uuid *proto.UUID) APLValue {
-	if config.SequenceName == "" {
-		rot.ValidationMessageByUUID(uuid, proto.LogLevel_Warning, "Sequence Is Ready() must provide a sequence name")
-		return nil
-	}
-	return &APLValueSequenceIsReady{
-		name: config.SequenceName,
-	}
-}
-func (value *APLValueSequenceIsReady) Finalize(rot *APLRotation) {
-	for _, otherAction := range rot.allAPLActions() {
-		if sequence, ok := otherAction.impl.(*APLActionSequence); ok && sequence.name == value.name {
-			value.sequence = sequence
-			return
-		}
-	}
-	rot.ValidationMessageByUUID(value.Uuid, proto.LogLevel_Warning, "No sequence with name: '%s'", value.name)
+	return rot.newSequenceValue("Sequence Is Ready", config.SequenceName, uuid, func(base sequenceValue) APLValue { return &APLValueSequenceIsReady{sequenceValue: base} })
 }
 func (value *APLValueSequenceIsReady) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeBool
@@ -79,33 +69,13 @@ func (value *APLValueSequenceIsReady) GetBool(sim *Simulation) bool {
 
 	return value.sequence.IsReady(sim)
 }
-func (value *APLValueSequenceIsReady) String() string {
-	return fmt.Sprintf("Sequence Is Ready(%s)", value.name)
-}
 
 type APLValueSequenceTimeToReady struct {
-	DefaultAPLValueImpl
-	name     string
-	sequence *APLActionSequence
+	sequenceValue
 }
 
 func (rot *APLRotation) newValueSequenceTimeToReady(config *proto.APLValueSequenceTimeToReady, uuid *proto.UUID) APLValue {
-	if config.SequenceName == "" {
-		rot.ValidationMessageByUUID(uuid, proto.LogLevel_Warning, "Sequence Time To Ready() must provide a sequence name")
-		return nil
-	}
-	return &APLValueSequenceTimeToReady{
-		name: config.SequenceName,
-	}
-}
-func (value *APLValueSequenceTimeToReady) Finalize(rot *APLRotation) {
-	for _, otherAction := range rot.allAPLActions() {
-		if sequence, ok := otherAction.impl.(*APLActionSequence); ok && sequence.name == value.name {
-			value.sequence = sequence
-			return
-		}
-	}
-	rot.ValidationMessageByUUID(value.Uuid, proto.LogLevel_Warning, "No sequence with name: '%s'", value.name)
+	return rot.newSequenceValue("Sequence Time To Ready", config.SequenceName, uuid, func(base sequenceValue) APLValue { return &APLValueSequenceTimeToReady{sequenceValue: base} })
 }
 func (value *APLValueSequenceTimeToReady) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeDuration
@@ -120,7 +90,4 @@ func (value *APLValueSequenceTimeToReady) GetDuration(sim *Simulation) time.Dura
 	} else {
 		return 3 * time.Second
 	}
-}
-func (value *APLValueSequenceTimeToReady) String() string {
-	return fmt.Sprintf("Sequence Time To Ready(%s)", value.name)
 }

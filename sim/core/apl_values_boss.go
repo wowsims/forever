@@ -8,8 +8,7 @@ import (
 )
 
 type APLValueBossSpellIsCasting struct {
-	DefaultAPLValueImpl
-	spell *Spell
+	spellValue
 }
 
 func (rot *APLRotation) newValueBossSpellIsCasting(config *proto.APLValueBossSpellIsCasting, _ *proto.UUID) APLValue {
@@ -17,9 +16,7 @@ func (rot *APLRotation) newValueBossSpellIsCasting(config *proto.APLValueBossSpe
 	if spell == nil {
 		return nil
 	}
-	return &APLValueBossSpellIsCasting{
-		spell: spell,
-	}
+	return &APLValueBossSpellIsCasting{spellValue: spellValue{spell: spell, label: "Boss is Casting"}}
 }
 func (value *APLValueBossSpellIsCasting) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeBool
@@ -28,13 +25,9 @@ func (value *APLValueBossSpellIsCasting) GetBool(sim *Simulation) bool {
 	hc := &value.spell.Unit.Hardcast
 	return hc.ActionID.SameAction(value.spell.ActionID) && hc.timeLeft(sim.CurrentTime) > 0
 }
-func (value *APLValueBossSpellIsCasting) String() string {
-	return fmt.Sprintf("Boss is Casting(%s)", value.spell.ActionID)
-}
 
 type APLValueBossSpellTimeToReady struct {
-	DefaultAPLValueImpl
-	spell *Spell
+	spellValue
 }
 
 func (rot *APLRotation) newValueBossSpellTimeToReady(config *proto.APLValueBossSpellTimeToReady, _ *proto.UUID) APLValue {
@@ -42,18 +35,13 @@ func (rot *APLRotation) newValueBossSpellTimeToReady(config *proto.APLValueBossS
 	if spell == nil {
 		return nil
 	}
-	return &APLValueBossSpellTimeToReady{
-		spell: spell,
-	}
+	return &APLValueBossSpellTimeToReady{spellValue: spellValue{spell: spell, label: "Boss Spell Time to Ready"}}
 }
 func (value *APLValueBossSpellTimeToReady) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeDuration
 }
 func (value *APLValueBossSpellTimeToReady) GetDuration(sim *Simulation) time.Duration {
 	return value.spell.TimeToReady(sim)
-}
-func (value *APLValueBossSpellTimeToReady) String() string {
-	return fmt.Sprintf("Boss Spell Time to Ready(%s)", value.spell.ActionID)
 }
 
 type APLValueBossCurrentTarget struct {
