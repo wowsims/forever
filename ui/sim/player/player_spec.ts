@@ -1,4 +1,4 @@
-import { Class, Spec } from '@generated/proto/common';
+import { Spec } from '@generated/proto/common';
 
 import { CURRENT_PHASE, LaunchStatus, Phase } from '../constants/other';
 import type { SpecClasses } from '../proto/spec_types';
