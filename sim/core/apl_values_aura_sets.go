@@ -233,8 +233,7 @@ type APLValueNumStatBuffCooldowns struct {
 }
 
 func (rot *APLRotation) newValueNumStatBuffCooldowns(config *proto.APLValueNumStatBuffCooldowns, _ *proto.UUID) APLValue {
-	unit := rot.unit
-	character := unit.Env.Raid.GetPlayerFromUnit(unit).GetCharacter()
+	character := rot.character()
 	statTypesToMatch := stats.IntTupleToStatsList(config.StatType1, config.StatType2, config.StatType3)
 	matchingSpells := character.GetMatchingStatBuffSpells(statTypesToMatch)
 
@@ -274,8 +273,7 @@ type APLValueAnyStatBuffCooldownsActive struct {
 }
 
 func (rot *APLRotation) newValueAnyStatBuffCooldownsActive(config *proto.APLValueAnyStatBuffCooldownsActive, uuid *proto.UUID) APLValue {
-	unit := rot.unit
-	character := unit.Env.Raid.GetPlayerFromUnit(unit).GetCharacter()
+	character := rot.character()
 	statTypesToMatch := stats.IntTupleToStatsList(config.StatType1, config.StatType2, config.StatType3)
 	matchingAuras := character.GetMatchingStatBuffCooldownAuras(statTypesToMatch)
 
@@ -323,8 +321,7 @@ type APLValueAnyStatBuffCooldownsMinDuration struct {
 }
 
 func (rot *APLRotation) newValueAnyStatBuffCooldownsMinDuration(config *proto.APLValueAnyStatBuffCooldownsMinDuration, uuid *proto.UUID) APLValue {
-	unit := rot.unit
-	character := unit.Env.Raid.GetPlayerFromUnit(unit).GetCharacter()
+	character := rot.character()
 	statTypesToMatch := stats.IntTupleToStatsList(config.StatType1, config.StatType2, config.StatType3)
 	matchingAuras := character.GetMatchingStatBuffCooldownAuras(statTypesToMatch)
 

@@ -517,7 +517,7 @@ type APLActionCastAllStatBuffCooldowns struct {
 func (rot *APLRotation) newActionCastAllStatBuffCooldowns(config *proto.APLActionCastAllStatBuffCooldowns) APLActionImpl {
 	unit := rot.unit
 	actionImpl := &APLActionCastAllStatBuffCooldowns{
-		character:        unit.Env.Raid.GetPlayerFromUnit(unit).GetCharacter(),
+		character:        rot.character(),
 		statTypesToMatch: stats.IntTupleToStatsList(config.StatType1, config.StatType2, config.StatType3),
 	}
 
@@ -598,9 +598,8 @@ type APLActionAutocastOtherCooldowns struct {
 }
 
 func (rot *APLRotation) newActionAutocastOtherCooldowns(config *proto.APLActionAutocastOtherCooldowns) APLActionImpl {
-	unit := rot.unit
 	return &APLActionAutocastOtherCooldowns{
-		character: unit.Env.Raid.GetPlayerFromUnit(unit).GetCharacter(),
+		character: rot.character(),
 	}
 }
 func (action *APLActionAutocastOtherCooldowns) Reset(*Simulation) {
