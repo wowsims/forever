@@ -10,7 +10,6 @@ import (
 	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 	"github.com/wowsims/forever/sim/warrior"
@@ -70,12 +69,7 @@ func orcWarriorSimWith(t *testing.T, gearSet string, talents string, raidBuffs *
 		Spec:          dpsOptions,
 		Rotation:      core.GetAplRotation("../../ui/specs/warrior/dps/apls", "fury").Rotation,
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, raidBuffs, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, raidBuffs, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
 	return sim, sim.Raid.Parties[0].Players[0].(*dps.DpsWarrior)
 }
 
@@ -87,13 +81,7 @@ func newWarriorSim(debuffs *proto.Debuffs, raidBuffs *proto.RaidBuffs, change fu
 		Spec: dpsOptions, Rotation: &proto.APLRotation{},
 	}
 	change(player)
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, raidBuffs, debuffs),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
-	return sim
+	return core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, raidBuffs, debuffs), core.MakeSingleTargetEncounter(0))
 }
 
 func newWindowSim(t *testing.T) (*core.Simulation, *dps.DpsWarrior, *core.Unit) {
@@ -378,20 +366,15 @@ func TestBattleShoutDrawsNoThorns(t *testing.T) {
 			Buffs:         individual,
 		}
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid: &proto.Raid{
-			Parties: []*proto.Party{{
-				Players: []*proto.Player{player("Shouter", &proto.IndividualBuffs{}), player("Teammate", &proto.IndividualBuffs{Thorns: true})},
-				Buffs:   &proto.PartyBuffs{},
-			}},
-			Buffs:            &proto.RaidBuffs{},
-			Debuffs:          &proto.Debuffs{},
-			NumActiveParties: 1,
-		},
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{
+		Parties: []*proto.Party{{
+			Players: []*proto.Player{player("Shouter", &proto.IndividualBuffs{}), player("Teammate", &proto.IndividualBuffs{Thorns: true})},
+			Buffs:   &proto.PartyBuffs{},
+		}},
+		Buffs:            &proto.RaidBuffs{},
+		Debuffs:          &proto.Debuffs{},
+		NumActiveParties: 1,
+	}, core.MakeSingleTargetEncounter(0))
 	party := sim.Raid.Parties[0].Players
 	war, mate := party[0].(*dps.DpsWarrior), party[1].GetCharacter()
 
@@ -730,12 +713,7 @@ func unbridledWrathSim(t *testing.T, targets int, raidBuffs *proto.RaidBuffs) (*
 		Spec:          dpsOptions,
 		Rotation:      &proto.APLRotation{},
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, raidBuffs, &proto.Debuffs{}),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, raidBuffs, &proto.Debuffs{}), encounter)
 	stepPastBatch(t, sim)
 	war := sim.Raid.Parties[0].Players[0].(*dps.DpsWarrior)
 	war.AutoAttacks.CancelAutoSwing(sim)
@@ -1008,10 +986,7 @@ func TestNormalEnrageWaitsForACritEnragesLastThreeSeconds(t *testing.T) {
 
 	// The hits' Enrage arrives one batch window after them, with exactly 3 s of the crit Enrage left.
 	threeLeft := expires - 3*time.Second - core.SpellBatchWindow
-	sim.AddPendingAction(&core.PendingAction{NextActionAt: threeLeft, OnAction: func(*core.Simulation) {}})
-	for sim.CurrentTime < threeLeft {
-		sim.Step()
-	}
+	core.StepTo(sim, threeLeft)
 	if got := takeHits(core.OutcomeHit, hitsThatSurelyProc); math.Abs(got-crit) > 1e-9 {
 		t.Errorf("normal hits on a crit Enrage with 3 s left leave x%0.3f physical damage, want the crit Enrage's x%0.3f", got, crit)
 	}
@@ -1307,10 +1282,7 @@ func TestExecuteRollsAZeroDamageLandingProcOnItsDamageAlone(t *testing.T) {
 	row.ProcChance, row.ICDMs = 100, 0
 	t.Cleanup(func() { *row = original })
 
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotBack].Id = 284262
 	sim := newWarriorSim(&proto.Debuffs{}, &proto.RaidBuffs{}, func(p *proto.Player) { p.Equipment = &proto.EquipmentSpec{Items: items} })
 	war := sim.Raid.Parties[0].Players[0].GetCharacter()
@@ -1339,12 +1311,8 @@ func TestExecuteRollsAZeroDamageLandingProcOnItsDamageAlone(t *testing.T) {
 func stepPastBatch(t *testing.T, sim *core.Simulation) {
 	t.Helper()
 	at := sim.CurrentTime + core.SpellBatchWindow
-	sim.AddPendingAction(&core.PendingAction{NextActionAt: at + 1, OnAction: func(*core.Simulation) {}})
-	for steps := 0; sim.CurrentTime <= at; steps++ {
-		if steps > 10000 {
-			t.Fatalf("the sim did not pass %v", at)
-		}
-		sim.Step()
+	if !core.StepTo(sim, at+1) {
+		t.Fatalf("the sim did not pass %v", at)
 	}
 }
 
@@ -1578,12 +1546,7 @@ func swordSpecSimWith(t *testing.T, targets int, raidBuffs *proto.RaidBuffs, mai
 		Spec:          dpsOptions,
 		Rotation:      &proto.APLRotation{},
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, raidBuffs, &proto.Debuffs{}),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, raidBuffs, &proto.Debuffs{}), encounter)
 	stepPastBatch(t, sim)
 	war := sim.Raid.Parties[0].Players[0].(*dps.DpsWarrior)
 	war.AutoAttacks.CancelAutoSwing(sim)
@@ -2101,12 +2064,7 @@ func TestGoreDrinkerSpendsOneChargePerLandedStrike(t *testing.T) {
 			}
 			encounter := core.MakeSingleTargetEncounter(0)
 			encounter.Targets = append(encounter.Targets, core.NewDefaultTarget())
-			sim := core.NewSim(&proto.RaidSimRequest{
-				Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-				Encounter:  encounter,
-				SimOptions: &proto.SimOptions{RandomSeed: 1},
-			}, simsignals.CreateSignals())
-			sim.Reset()
+			sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
 			war := sim.Raid.Parties[0].Players[0].(*dps.DpsWarrior)
 			war.AutoAttacks.CancelAutoSwing(sim)
 
@@ -2202,12 +2160,7 @@ func versusCleaveSim(t *testing.T, mobTypes []proto.MobType, humanoidAttackPower
 		Spec:          dpsOptions,
 		Rotation:      &proto.APLRotation{},
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
 	war := sim.Raid.Parties[0].Players[0].(*dps.DpsWarrior)
 	war.AutoAttacks.CancelAutoSwing(sim)
 	war.AddMobTypeBonusStats(core.ActionID{ItemID: 1}, stats.Stats{stats.AttackPower: humanoidAttackPower}, proto.MobType_MobTypeHumanoid)

@@ -8,7 +8,6 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -113,12 +112,7 @@ func newPetSimWearing(talents string, petType proto.HunterOptions_PetType, debuf
 		}}},
 		Rotation: &proto.APLRotation{},
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, debuffs),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, debuffs), core.MakeSingleTargetEncounter(0))
 	return sim, sim.Raid.Parties[0].Players[0].(*Hunter).Pet, sim.Encounter.AllTargetUnits[0]
 }
 
@@ -255,10 +249,7 @@ func TestTrappingsOfTheUnseenPathRaiseThePetsDamage(t *testing.T) {
 }
 
 func stepFor(sim *core.Simulation, d time.Duration) {
-	end := sim.CurrentTime + d
-	sim.AddPendingAction(&core.PendingAction{NextActionAt: end, OnAction: func(*core.Simulation) {}})
-	for sim.CurrentTime < end && !sim.Step() {
-	}
+	core.StepTo(sim, sim.CurrentTime+d)
 }
 
 // The hunter's haste rating reaches the tamed pet's swing, on top of the hunter's melee haste.

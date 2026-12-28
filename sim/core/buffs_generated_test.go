@@ -943,10 +943,7 @@ func TestGeneratedFlametongueTotemStrikesOnMainHandHits(t *testing.T) {
 func TestGeneratedFlametongueTotemStaysThroughAMainHandSwap(t *testing.T) {
 	const arcaniteReaper, whirlwindAxe = 12784, 6975
 	withMainHand := func(id int32) []*proto.ItemSpec {
-		items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
-		for i := range items {
-			items[i] = &proto.ItemSpec{}
-		}
+		items := core.EmptyItemSpecs()
 		items[proto.ItemSlot_ItemSlotMainHand].Id = id
 		return items
 	}

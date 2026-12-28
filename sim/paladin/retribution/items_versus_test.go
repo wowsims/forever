@@ -10,7 +10,6 @@ import (
 	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 	"github.com/wowsims/forever/sim/paladin"
@@ -27,30 +26,22 @@ func paladinAgainstUndeadTargets(t *testing.T, equipped map[proto.ItemSlot]int32
 	for i := range targets {
 		targets[i] = &proto.Target{Name: "target", Level: 63, MobType: proto.MobType_MobTypeUndead}
 	}
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	for slot, id := range equipped {
 		items[slot].Id = id
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{Parties: []*proto.Party{{
-			Players: []*proto.Player{{
-				Name: "Paladin", Class: proto.Class_ClassPaladin, Race: proto.Race_RaceHuman,
-				Spec: &proto.Player_RetributionPaladin{RetributionPaladin: &proto.RetributionPaladin{
-					Options: &proto.RetributionPaladin_Options{ClassOptions: &proto.PaladinOptions{}}}},
-				Equipment:   &proto.EquipmentSpec{Items: items},
-				Consumables: &proto.ConsumesSpec{},
-				Buffs:       &proto.IndividualBuffs{},
-				Rotation:    &proto.APLRotation{},
-			}},
-			Buffs: &proto.PartyBuffs{},
-		}}},
-		Encounter: &proto.Encounter{Duration: 180, Targets: targets},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{
+		Players: []*proto.Player{{
+			Name: "Paladin", Class: proto.Class_ClassPaladin, Race: proto.Race_RaceHuman,
+			Spec: &proto.Player_RetributionPaladin{RetributionPaladin: &proto.RetributionPaladin{
+				Options: &proto.RetributionPaladin_Options{ClassOptions: &proto.PaladinOptions{}}}},
+			Equipment:   &proto.EquipmentSpec{Items: items},
+			Consumables: &proto.ConsumesSpec{},
+			Buffs:       &proto.IndividualBuffs{},
+			Rotation:    &proto.APLRotation{},
+		}},
+		Buffs: &proto.PartyBuffs{},
+	}}}, &proto.Encounter{Duration: 180, Targets: targets})
 	return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 

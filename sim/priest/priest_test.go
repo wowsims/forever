@@ -11,7 +11,6 @@ import (
 	"github.com/wowsims/forever/sim/common"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 	"github.com/wowsims/forever/sim/siml"
@@ -58,12 +57,7 @@ func newDiscSim(t *testing.T) (*core.Simulation, *Priest) {
 			},
 		},
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(10),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), core.MakeSingleTargetEncounter(10))
 
 	return sim, sim.Raid.Parties[0].Players[0].(*healingPriest).Priest
 }
@@ -144,12 +138,7 @@ func TestPrayerOfFortitudeCountsOnceWithTheRaidBuff(t *testing.T) {
 			},
 			Rotation: &proto.APLRotation{},
 		}
-		sim := core.NewSim(&proto.RaidSimRequest{
-			Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, raidBuffs, &proto.Debuffs{}),
-			Encounter:  core.MakeSingleTargetEncounter(0),
-			SimOptions: &proto.SimOptions{RandomSeed: 1},
-		}, simsignals.CreateSignals())
-		sim.Reset()
+		sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, raidBuffs, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
 
 		priest := sim.Raid.Parties[0].Players[0].(*Priest)
 		spell := priest.GetSpell(core.ActionID{SpellID: rank.ID})
@@ -321,24 +310,19 @@ func TestSpiritTapComesWithAKillingBlowOrAnAfflictedDeath(t *testing.T) {
 		t.Helper()
 		encounter := core.MakeSingleTargetEncounter(0)
 		encounter.Targets = []*proto.Target{core.FreshDefaultTargetConfig()}
-		sim := core.NewSim(&proto.RaidSimRequest{
-			Raid: core.SinglePlayerRaidProto(&proto.Player{
-				Name:          "Spirit Tap",
-				Race:          proto.Race_RaceTroll,
-				Class:         proto.Class_ClassPriest,
-				Equipment:     defaultGear.GearSet,
-				TalentsString: talents,
-				Spec: &proto.Player_DpsPriest{
-					DpsPriest: &proto.DpsPriest{
-						Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}},
-					},
+		sim := core.NewTestSim(core.SinglePlayerRaidProto(&proto.Player{
+			Name:          "Spirit Tap",
+			Race:          proto.Race_RaceTroll,
+			Class:         proto.Class_ClassPriest,
+			Equipment:     defaultGear.GearSet,
+			TalentsString: talents,
+			Spec: &proto.Player_DpsPriest{
+				DpsPriest: &proto.DpsPriest{
+					Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}},
 				},
-				Rotation: &proto.APLRotation{},
-			}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-			Encounter:  encounter,
-			SimOptions: &proto.SimOptions{RandomSeed: 1},
-		}, simsignals.CreateSignals())
-		sim.Reset()
+			},
+			Rotation: &proto.APLRotation{},
+		}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
 
 		priest := sim.Raid.Parties[0].Players[0].(*Priest)
 		if priest.Talents.SpiritTap != points || priest.VampiricEmbrace == nil {
@@ -477,10 +461,7 @@ func TestVampiricEmbraceHealsThePriestMoreThanTheParty(t *testing.T) {
 
 // Steps the sim to d from now, or to its end if that comes first.
 func stepFor(sim *core.Simulation, d time.Duration) {
-	end := sim.CurrentTime + d
-	sim.AddPendingAction(&core.PendingAction{NextActionAt: end, OnAction: func(*core.Simulation) {}})
-	for sim.CurrentTime < end && !sim.Step() {
-	}
+	core.StepTo(sim, sim.CurrentTime+d)
 }
 
 // Steps to the moment the targets cross 20% health.
@@ -491,25 +472,20 @@ func stepToExecute20(sim *core.Simulation) {
 // Early Demise reads the health of each Shadow Word: Death's own target.
 func TestEarlyDemiseFollowsTheCastsTarget(t *testing.T) {
 	encounter := core.MakeSingleTargetEncounter(0)
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid: core.SinglePlayerRaidProto(&proto.Player{
-			Name:      "Early Demise",
-			Race:      proto.Race_RaceTroll,
-			Class:     proto.Class_ClassPriest,
-			Equipment: &proto.EquipmentSpec{},
-			// Early Demise 2/2 in the Shadow tree.
-			TalentsString: "--000000000000002",
-			Spec: &proto.Player_DpsPriest{
-				DpsPriest: &proto.DpsPriest{
-					Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}},
-				},
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(&proto.Player{
+		Name:      "Early Demise",
+		Race:      proto.Race_RaceTroll,
+		Class:     proto.Class_ClassPriest,
+		Equipment: &proto.EquipmentSpec{},
+		// Early Demise 2/2 in the Shadow tree.
+		TalentsString: "--000000000000002",
+		Spec: &proto.Player_DpsPriest{
+			DpsPriest: &proto.DpsPriest{
+				Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}},
 			},
-			Rotation: &proto.APLRotation{},
-		}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+		},
+		Rotation: &proto.APLRotation{},
+	}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
 
 	priest := sim.Raid.Parties[0].Players[0].(*Priest)
 	if priest.Talents.EarlyDemise != 2 {
@@ -539,23 +515,18 @@ func TestEarlyDemiseFollowsTheCastsTarget(t *testing.T) {
 func TestStarshardsTicksMeetTheTargetsFullResistance(t *testing.T) {
 	encounter := core.MakeSingleTargetEncounter(0)
 	encounter.Duration = 3600
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid: core.SinglePlayerRaidProto(&proto.Player{
-			Name:      "Starshards",
-			Race:      proto.Race_RaceNightElf,
-			Class:     proto.Class_ClassPriest,
-			Equipment: &proto.EquipmentSpec{},
-			Spec: &proto.Player_DpsPriest{
-				DpsPriest: &proto.DpsPriest{
-					Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}},
-				},
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(&proto.Player{
+		Name:      "Starshards",
+		Race:      proto.Race_RaceNightElf,
+		Class:     proto.Class_ClassPriest,
+		Equipment: &proto.EquipmentSpec{},
+		Spec: &proto.Player_DpsPriest{
+			DpsPriest: &proto.DpsPriest{
+				Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}},
 			},
-			Rotation: &proto.APLRotation{},
-		}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+		},
+		Rotation: &proto.APLRotation{},
+	}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
 
 	priest := sim.Raid.Parties[0].Players[0].(*Priest)
 	target := sim.Encounter.AllTargetUnits[0]
@@ -599,29 +570,21 @@ func TestStarshardsTicksMeetTheTargetsFullResistance(t *testing.T) {
 func TestPenanceHealsCritAndLeaveRevelationsCharge(t *testing.T) {
 	encounter := core.MakeSingleTargetEncounter(0)
 	encounter.Duration = 3600
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
-	for slot := range items {
-		items[slot] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 1613, Enchant: 8217}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid: core.SinglePlayerRaidProto(&proto.Player{
-			Name:          "Penance",
-			Race:          proto.Race_RaceTroll,
-			Class:         proto.Class_ClassPriest,
-			Equipment:     &proto.EquipmentSpec{Items: items},
-			TalentsString: "000000000000001",
-			Spec: &proto.Player_DpsPriest{
-				DpsPriest: &proto.DpsPriest{
-					Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}},
-				},
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(&proto.Player{
+		Name:          "Penance",
+		Race:          proto.Race_RaceTroll,
+		Class:         proto.Class_ClassPriest,
+		Equipment:     &proto.EquipmentSpec{Items: items},
+		TalentsString: "000000000000001",
+		Spec: &proto.Player_DpsPriest{
+			DpsPriest: &proto.DpsPriest{
+				Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}},
 			},
-			Rotation: &proto.APLRotation{},
-		}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+		},
+		Rotation: &proto.APLRotation{},
+	}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
 
 	priest := sim.Raid.Parties[0].Players[0].(*Priest)
 	healBolt := spellData.Penance.Highest().Refs()[1].ID
@@ -706,13 +669,8 @@ func newPartySim(t *testing.T, race proto.Race, talents string, members ...strin
 	for _, name := range members {
 		players = append(players, priestPlayer(name, ""))
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid: &proto.Raid{Parties: []*proto.Party{{Players: players, Buffs: &proto.PartyBuffs{}}},
-			Buffs: &proto.RaidBuffs{}, Debuffs: &proto.Debuffs{}},
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{Players: players, Buffs: &proto.PartyBuffs{}}},
+		Buffs: &proto.RaidBuffs{}, Debuffs: &proto.Debuffs{}}, core.MakeSingleTargetEncounter(0))
 	return sim, sim.Raid.Parties[0].Players[0].(*Priest)
 }
 

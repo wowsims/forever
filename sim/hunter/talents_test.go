@@ -9,7 +9,6 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -133,11 +132,7 @@ func TestRapidKillingComesWithAKillingBlowOrAStungDeath(t *testing.T) {
 		}
 	}
 	stepPastBatch := func() {
-		at := sim.CurrentTime + core.SpellBatchWindow
-		for sim.CurrentTime <= at {
-			sim.AddPendingAction(&core.PendingAction{NextActionAt: at + 1, OnAction: func(*core.Simulation) {}})
-			sim.Step()
-		}
+		core.StepTo(sim, sim.CurrentTime+core.SpellBatchWindow+1)
 	}
 
 	for _, c := range []struct {
@@ -186,12 +181,7 @@ func TestImprovedTrackingRaisesDamageVersusTrackedTypesOnly(t *testing.T) {
 			Spec:          &proto.Player_Hunter{Hunter: &proto.Hunter{Options: &proto.Hunter_Options{ClassOptions: &proto.HunterOptions{}}}},
 			Rotation:      &proto.APLRotation{},
 		}
-		sim := core.NewSim(&proto.RaidSimRequest{
-			Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-			Encounter:  &proto.Encounter{Duration: 60, Targets: []*proto.Target{target}},
-			SimOptions: &proto.SimOptions{RandomSeed: 1},
-		}, simsignals.CreateSignals())
-		sim.Reset()
+		sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), &proto.Encounter{Duration: 60, Targets: []*proto.Target{target}})
 		hunter := sim.Raid.Parties[0].Players[0].(*Hunter)
 		for _, spell := range hunter.Spellbook {
 			if track && slices.ContainsFunc(trackCreatureSpells, func(l spelldata.Ladder) bool { return l.Highest().ID == spell.SpellID }) &&

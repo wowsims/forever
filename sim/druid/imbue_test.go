@@ -8,7 +8,6 @@ import (
 	"github.com/wowsims/forever/sim/common"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 )
 
 // A druid in Cat Form swinging the paw the feral constructors build, without the form spells and
@@ -35,28 +34,20 @@ func init() {
 
 func catWithMainHand(t *testing.T, mainHand int32, consumes *proto.ConsumesSpec, raidBuffs *proto.RaidBuffs) *core.Character {
 	t.Helper()
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand].Id = mainHand
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{Parties: []*proto.Party{{
-			Players: []*proto.Player{{
-				Name: "Cat", Class: proto.Class_ClassDruid, Race: proto.Race_RaceNightElf,
-				Spec: &proto.Player_FeralCatDruid{FeralCatDruid: &proto.FeralCatDruid{
-					Options: &proto.FeralCatDruid_Options{ClassOptions: &proto.DruidOptions{}}}},
-				Equipment:   &proto.EquipmentSpec{Items: items},
-				Consumables: consumes,
-				Buffs:       &proto.IndividualBuffs{},
-				Rotation:    &proto.APLRotation{},
-			}},
-			Buffs: &proto.PartyBuffs{},
-		}}, Buffs: raidBuffs},
-		Encounter: &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 63}}, Duration: 180},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{
+		Players: []*proto.Player{{
+			Name: "Cat", Class: proto.Class_ClassDruid, Race: proto.Race_RaceNightElf,
+			Spec: &proto.Player_FeralCatDruid{FeralCatDruid: &proto.FeralCatDruid{
+				Options: &proto.FeralCatDruid_Options{ClassOptions: &proto.DruidOptions{}}}},
+			Equipment:   &proto.EquipmentSpec{Items: items},
+			Consumables: consumes,
+			Buffs:       &proto.IndividualBuffs{},
+			Rotation:    &proto.APLRotation{},
+		}},
+		Buffs: &proto.PartyBuffs{},
+	}}, Buffs: raidBuffs}, &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 63}}, Duration: 180})
 	return sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 

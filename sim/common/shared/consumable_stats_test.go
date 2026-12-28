@@ -9,7 +9,6 @@ import (
 	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -42,18 +41,13 @@ func newConsumablesSim(consumes *proto.ConsumesSpec, raidBuffs *proto.RaidBuffs)
 		Consumables: consumes,
 	}
 
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{
-			Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}},
-			Buffs:   raidBuffs,
-		},
-		Encounter: &proto.Encounter{
-			Targets:  []*proto.Target{{Name: "target", Level: 60}},
-			Duration: 180,
-		},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{
+		Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}},
+		Buffs:   raidBuffs,
+	}, &proto.Encounter{
+		Targets:  []*proto.Target{{Name: "target", Level: 60}},
+		Duration: 180,
+	})
 	return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 

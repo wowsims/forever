@@ -10,7 +10,6 @@ import (
 	"github.com/wowsims/forever/sim/common" // imported to get item effects included.
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 	goproto "google.golang.org/protobuf/proto"
@@ -413,10 +412,7 @@ func TestBlizzardCastRollsNothingOffARankFarUnderTheMage(t *testing.T) {
 // Rolls per enemy in EV-0115.
 func TestBlizzardCastRollsDraconicInfusedEmblemPerEnemy(t *testing.T) {
 	const casts, enemies = 2000, 5
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotTrinket1+1)
-	for slot := range items {
-		items[slot] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotTrinket1].Id = 22268
 	encounter := longEncounter(enemies)
 	encounter.Duration = casts * 9
@@ -663,12 +659,7 @@ func newMageSimWearing(talents string, encounter *proto.Encounter, equipment *pr
 		TalentsString: talents,
 		Rotation:      &proto.APLRotation{},
 	}, suite.SpecOptions.SpecOptions)
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
 	return sim, sim.Raid.Parties[0].Players[0].(*Mage)
 }
 
@@ -707,10 +698,7 @@ func flamestrikeTick(t *testing.T, mage *Mage) *core.Spell {
 // A mage with no gear but a staff enchanted with Revelation, and the mage's Revelation buff.
 func newRevelationMage(t *testing.T, talents string, targets int) (*core.Simulation, *Mage, *core.Aura) {
 	const staff = 1613
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
-	for slot := range items {
-		items[slot] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: staff, Enchant: revelationEnchant}
 	sim, mage := newMageSimWearing(talents, longEncounter(targets), &proto.EquipmentSpec{Items: items})
 	buff := mage.GetAura("Revelation")
@@ -739,10 +727,7 @@ func arcaneConcentrationChance(mage *Mage) float64 {
 }
 
 func stepFor(sim *core.Simulation, d time.Duration) {
-	end := sim.CurrentTime + d
-	sim.AddPendingAction(&core.PendingAction{NextActionAt: end, OnAction: func(*core.Simulation) {}})
-	for sim.CurrentTime < end && !sim.Step() {
-	}
+	core.StepTo(sim, sim.CurrentTime+d)
 }
 
 // The suite's mage in its gear, casting the spells in priority order against one target.
@@ -860,10 +845,7 @@ var DefaultConsumables = &proto.ConsumesSpec{
 // A Counterspell that lands deals its outcome, so a listener for landed harmful spells hears it:
 // Blade of Eternal Darkness 17780 procs off it.
 func TestCounterspellLandingIsHeard(t *testing.T) {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand].Id = 17780
 	encounter := core.MakeSingleTargetEncounter(0)
 	encounter.Duration = 36000
@@ -929,10 +911,7 @@ func TestWintersChillRollsLowerFrostboltRanksByCastTime(t *testing.T) {
 
 // Channel start roll in EV-0219.
 func TestArcaneMissilesChannelStartRollsKindlingStave(t *testing.T) {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand].Id = 11750
 	encounter := longEncounter(1)
 	encounter.Duration = 5 * 3600
@@ -968,10 +947,7 @@ func TestArcaneMissilesChannelStartRollsKindlingStave(t *testing.T) {
 // Insight on Arcane Missiles in EV-0229.
 func TestInsightRollsOnArcaneMissilesStartAndOnItsMissiles(t *testing.T) {
 	const staff = 1613
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: staff, Enchant: 8216}
 	sim, mage := newMageSimWearing(ArcaneTalents, longEncounter(1), &proto.EquipmentSpec{Items: items})
 	buff := mage.GetAuraByID(core.ActionID{SpellID: 1299796})

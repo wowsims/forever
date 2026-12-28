@@ -11,7 +11,6 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -79,12 +78,7 @@ func newWarlockSim(talents string, options *proto.WarlockOptions, encounter *pro
 
 // A reset sim of this raid.
 func newWarlockRaidSim(raid *proto.Raid, encounter *proto.Encounter) *core.Simulation {
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       raid,
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(raid, encounter)
 	return sim
 }
 
@@ -102,10 +96,7 @@ func warlockPlayer(name string, talents string, options *proto.WarlockOptions) *
 }
 
 func stepFor(sim *core.Simulation, d time.Duration) {
-	end := sim.CurrentTime + d
-	sim.AddPendingAction(&core.PendingAction{NextActionAt: end, OnAction: func(*core.Simulation) {}})
-	for sim.CurrentTime < end && !sim.Step() {
-	}
+	core.StepTo(sim, sim.CurrentTime+d)
 }
 
 // Steps to the moment the targets cross 35% health, at least one millisecond on.
@@ -1575,10 +1566,7 @@ func TestRainOfFireCastReturnsJudgementOfWisdomManaFromEachEnemy(t *testing.T) {
 func TestRainOfFireCastRollsDraconicInfusedEmblemPerEnemy(t *testing.T) {
 	const casts, enemies = 2000, 5
 	player := warlockPlayer("Warlock", "", &proto.WarlockOptions{})
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotTrinket1+1)
-	for slot := range items {
-		items[slot] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotTrinket1].Id = 22268
 	player.Equipment = &proto.EquipmentSpec{Items: items}
 	encounter := core.MakeSingleTargetEncounter(0)
