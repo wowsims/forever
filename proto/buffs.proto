@@ -6,7 +6,7 @@ option go_package = "./proto";
 import "common.proto";
 
 // Buffs that affect the entire raid.
-// Next index: 22
+// Next index: 31
 message RaidBuffs {
 	bool arcane_intellect = 1;
 	bool prayer_of_spirit = 2;
@@ -29,6 +29,15 @@ message RaidBuffs {
 	bool aspect_of_the_wild = 19;
 	bool leader_of_the_pack = 20;
 	bool moonkin_aura = 21;
+	bool camp_lodestone = 22;
+	bool camp_sharpening_wheel = 23;
+	bool camp_first_aid_kit = 24;
+	bool camp_incense_candle = 25;
+	bool camp_faction_banner = 26;
+	bool camp_enchanted_lute = 27;
+	bool camp_fish_bowl = 28;
+	bool camp_mana_well = 29;
+	bool camp_chair = 30;
 }
 
 // Buffs that affect a single party.

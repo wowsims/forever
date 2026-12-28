@@ -51,10 +51,11 @@ func TestEquipSpellPseudoStats(t *testing.T) {
 				proto.PseudoStat_PseudoStatRangedHastePercent: dbcenums.A_MOD_MELEE_RANGED_HASTE_2,
 				proto.PseudoStat_PseudoStatSpellHastePercent:  dbcenums.A_MOD_CASTING_SPEED_NOT_STACK,
 			}},
-		{"22841 Arcanum of Rapidity, melee and ranged speed", 22841,
+		{"22841 Arcanum of Rapidity, attack and cast speed", 22841,
 			map[pseudo]aura{
-				proto.PseudoStat_PseudoStatMeleeHastePercent:  dbcenums.A_MOD_MELEE_HASTE_3,
-				proto.PseudoStat_PseudoStatRangedHastePercent: dbcenums.A_MOD_RANGED_HASTE,
+				proto.PseudoStat_PseudoStatMeleeHastePercent:  dbcenums.A_MOD_MELEE_RANGED_HASTE_2,
+				proto.PseudoStat_PseudoStatRangedHastePercent: dbcenums.A_MOD_MELEE_RANGED_HASTE_2,
+				proto.PseudoStat_PseudoStatSpellHastePercent:  dbcenums.A_MOD_CASTING_SPEED_NOT_STACK,
 			}},
 		{"1293881 Pendulum of Doom, a zero melee speed aura", 1293881, map[pseudo]aura{}},
 		{"22755 Critical Weapon +2, crit on melee weapons", 22755, map[pseudo]aura{}},
@@ -94,7 +95,7 @@ func TestEnchantCarriesEquipSpellPseudoStats(t *testing.T) {
 			continue
 		}
 		hit := equipAuraPoints(t, enchantEquipSpell(t, enchant), dbcenums.A_MOD_HIT_CHANCE)
-		pseudoStats := enchant.ToProto().PseudoStats
+		pseudoStats := enchant.ToProto().GetUnitStats().GetPseudoStats()
 		if len(pseudoStats) <= int(proto.PseudoStat_PseudoStatRangedHitPercent) ||
 			pseudoStats[proto.PseudoStat_PseudoStatRangedHitPercent] != hit ||
 			pseudoStats[proto.PseudoStat_PseudoStatMeleeHitPercent] != 0 {

@@ -35,6 +35,7 @@ func (warlock *Warlock) NewAPLValue(rot *core.APLRotation, config *proto.APLValu
 }
 
 type APLValueWarlockTimeToHalfTick struct {
+	core.APLDurationValue
 	core.DefaultAPLValueImpl
 	target core.UnitReference
 	dots   []*core.Spell // Every registered rank of the effect
@@ -62,10 +63,6 @@ func (warlock *Warlock) newValueWarlockTimeToHalfTick(rot *core.APLRotation, con
 		return nil
 	}
 	return &APLValueWarlockTimeToHalfTick{target: target, dots: dots, label: fmt.Sprintf("Time To Half Tick(%s)", config.Dot)}
-}
-
-func (x *APLValueWarlockTimeToHalfTick) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeDuration
 }
 
 // The dot ticks on its expiry less whole normal periods, and Wrack adds the points between them on its own
@@ -100,13 +97,10 @@ func (x *APLValueWarlockTimeToHalfTick) String() string {
 
 // True while every target that is up holds one of the spells.
 type APLValueWarlockActiveOnAllTargets struct {
+	core.APLBoolValue
 	core.DefaultAPLValueImpl
 	spells []debuffReading
 	label  string
-}
-
-func (x *APLValueWarlockActiveOnAllTargets) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
 }
 
 func (x *APLValueWarlockActiveOnAllTargets) GetBool(sim *core.Simulation) bool {
@@ -166,6 +160,7 @@ func (reading debuffReading) activeOn(target *core.Unit) bool {
 }
 
 type APLValueWarlockAssignedCurseIsActive struct {
+	core.APLBoolValue
 	core.DefaultAPLValueImpl
 	target core.UnitReference
 	curse  debuffReading // Holds no spell when no curse is assigned.
@@ -184,10 +179,6 @@ func (warlock *Warlock) newValueWarlockAssignedCurseIsActive(rot *core.APLRotati
 	return value
 }
 
-func (x *APLValueWarlockAssignedCurseIsActive) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
-}
-
 func (x *APLValueWarlockAssignedCurseIsActive) GetBool(sim *core.Simulation) bool {
 	return x.curse.spell != nil && x.curse.activeOn(x.target.Get())
 }
@@ -200,6 +191,7 @@ func (x *APLValueWarlockAssignedCurseIsActive) String() string {
 }
 
 type APLValueWarlockIsAssignedCurse struct {
+	core.APLBoolValue
 	core.DefaultAPLValueImpl
 	warlock         *Warlock
 	isAssignedCurse bool
@@ -218,10 +210,6 @@ func (warlock *Warlock) newValueWarlockIsAssignedCurse(_ *core.APLRotation, conf
 	}
 }
 
-func (x *APLValueWarlockIsAssignedCurse) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
-}
-
 func (x *APLValueWarlockIsAssignedCurse) GetBool(sim *core.Simulation) bool {
 	return x.isAssignedCurse
 }
@@ -231,6 +219,7 @@ func (x *APLValueWarlockIsAssignedCurse) String() string {
 }
 
 type APLValueWarlockActivePet struct {
+	core.APLBoolValue
 	core.DefaultAPLValueImpl
 	warlock *Warlock
 	summon  proto.WarlockOptions_Summon
@@ -241,10 +230,6 @@ func (warlock *Warlock) newValueWarlockActivePet(_ *core.APLRotation, config *pr
 		warlock: warlock,
 		summon:  config.Summon,
 	}
-}
-
-func (x *APLValueWarlockActivePet) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
 }
 
 func (x *APLValueWarlockActivePet) GetBool(_ *core.Simulation) bool {

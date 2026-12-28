@@ -22,6 +22,9 @@ var ExtraSpells = []Extra{
 	{SpellID: 1249755, Reason: "Summoning Disorientation, a 6 sec stun; no skill line row reaches it and no summon row triggers it", Source: "Spell 1249755"},
 	{SpellID: 1328825, Reason: "Poised, the rogue passive; its subtext reads Passive, so no ladder names it", Source: "Spell 1328825"},
 	{SpellID: 415429, Reason: "Hunter Pet Scaling, the hunter pet's passive and its auto attack damage; the pet abilities' Beast Training lines do not carry it", Source: "Spell 415429"},
+	{SpellID: 1293586, Reason: "Hunter Guardian Hawk Pet Scaling 01, the passive of Summon Hawk's hawk; the summon does not name it", Source: "Spell 1293586"},
+	{SpellID: 416189, Reason: "Warlock Pet Scaling, the demons' passive and its auto attack damage; 1337545 has its name and neither states a rank, so no ladder names either", Source: "Spell 416189"},
+	{SpellID: 1337545, Reason: "Warlock Pet Scaling, the demons' spell damage against a creature type", Source: "Spell 1337545"},
 	// Enchant Weapon - Revelation 8217: its proc spell 1248806 names no trigger, and each class with
 	// spells to crit has a buff of its own, which the sim picks by the wearer's class.
 	{SpellID: 1248808, Reason: "Revelation, the mage buff of enchant 8217", Source: "owner decision"},
@@ -54,6 +57,9 @@ var ExtraSpells = []Extra{
 	// creature's spells are on the server, so no row links them.
 	{SpellID: 9658, Reason: "Flame Buffet, cast by the Arcanite Dragonling (creature 12473) that Arcanite Dragonling 19804 summons", Source: "EV-0270"},
 	{SpellID: 8873, Reason: "Flame Breath, cast by the Arcanite Dragonling (creature 12473) that Arcanite Dragonling 19804 summons", Source: "EV-0270"},
+	// The spell the Onyxia Whelpling (creature 269862) casts, which Matron's Call's 1305718 summons. A
+	// creature's spells are on the server, so no row links it.
+	{SpellID: 1305748, Reason: "Fireball, cast by the Onyxia Whelpling (creature 269862) that Matron's Call 1305718 summons", Source: "EV-0307"},
 	// The spells Onyxia (creature 10184) casts on her tank in her first ground phase, which the Onyxia
 	// encounter's AI casts. A creature's spells are on the server, so no row links them.
 	{SpellID: 19983, Reason: "Cleave, cast by Onyxia (creature 10184) in place of a swing", Source: "EV-0294"},

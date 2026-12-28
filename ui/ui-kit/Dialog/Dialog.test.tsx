@@ -18,6 +18,24 @@ describe('Dialog', () => {
 		expect(screen.getByRole('dialog')).toBeTruthy();
 	});
 
+	it('stays open on a backdrop press when disableBackdropClose is set, and still closes on Escape', async () => {
+		const onOpenChange = vi.fn();
+		render(
+			<Dialog open onOpenChange={onOpenChange} disableBackdropClose title="Import">
+				body
+			</Dialog>,
+		);
+
+		const backdrop = screen.getByTestId('sim-dialog-backdrop');
+		fireEvent.pointerDown(backdrop);
+		fireEvent.mouseDown(backdrop);
+		fireEvent.click(backdrop);
+		expect(onOpenChange).not.toHaveBeenCalled();
+
+		fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+		expect(onOpenChange).toHaveBeenCalledWith(false);
+	});
+
 	// With `preventClose` there is nothing to put in the header at all, so there is no header.
 	it('drops the header bar rather than emptying it', () => {
 		render(
@@ -41,5 +59,17 @@ describe('Dialog', () => {
 
 		expect(screen.getAllByTestId('sim-dialog-backdrop').filter(el => el.getAttribute('data-elevated') === 'true')).toHaveLength(1);
 		expect(screen.getAllByTestId('sim-dialog-viewport').filter(el => el.getAttribute('data-elevated') === 'true')).toHaveLength(1);
+	});
+
+	it('draws a backdrop of its own for a nested dialog even when it is not elevated', () => {
+		render(
+			<Dialog open onOpenChange={() => {}} title="Outer">
+				<Dialog open onOpenChange={() => {}} title="Working">
+					body
+				</Dialog>
+			</Dialog>,
+		);
+
+		expect(screen.getAllByTestId('sim-dialog-backdrop').filter(el => el.getAttribute('data-elevated') === 'true')).toHaveLength(1);
 	});
 });

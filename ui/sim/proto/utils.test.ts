@@ -38,9 +38,9 @@ describe('adjustWeaponImbueId', () => {
 		expect(adjustWeaponImbueId(DENSE_WEIGHTSTONE_ID, false, true)).toBe(DENSE_WEIGHTSTONE_ID);
 	});
 
-	it('clears a stone when neither family fits the slot', () => {
-		expect(adjustWeaponImbueId(DENSE_SHARPENING_STONE_ID, false, false)).toBe(0);
-		expect(adjustWeaponImbueId(DENSE_WEIGHTSTONE_ID, false, false)).toBe(0);
+	it('keeps a stone for the next weapon while neither family fits the slot', () => {
+		expect(adjustWeaponImbueId(DENSE_SHARPENING_STONE_ID, false, false)).toBe(DENSE_SHARPENING_STONE_ID);
+		expect(adjustWeaponImbueId(DENSE_WEIGHTSTONE_ID, false, false)).toBe(DENSE_WEIGHTSTONE_ID);
 	});
 
 	it('passes every other imbue through, whatever the weapon is', () => {

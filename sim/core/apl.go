@@ -80,6 +80,9 @@ type APLRotation struct {
 	groupListValidations    [][][]*proto.APLValidation
 	uuidValidations         map[*proto.UUID][]*proto.APLValidation
 
+	// The warnings of the prepull action that ran last, or nil before the first one runs.
+	lastPrepullWarnings *[]*proto.APLValidation
+
 	// Maps indices in filtered sim lists to indices in configs.
 	prepullIdxMap      []int
 	prepullDoAt        []time.Duration // When each of prepullActions runs.
@@ -96,7 +99,18 @@ type APLGroup struct {
 	actions      []*APLAction
 	variables    map[string]*proto.APLValue
 	referencedBy *APLActionGroupReference
-	configIdx    int // The group's index in the config's groups, shared by its copies.
+	holder       *APLGroup // The group that reference sits in, nil for one in the prepull or priority list.
+	configIdx    int       // The group's index in the config's groups, shared by its copies.
+}
+
+// Whether the group, or one it sits in, has the name. False for no group.
+func (group *APLGroup) sitsIn(name string) bool {
+	for ; group != nil; group = group.holder {
+		if group.name == name {
+			return true
+		}
+	}
+	return false
 }
 
 type APLValueVariable struct {
@@ -122,6 +136,17 @@ func (rot *APLRotation) ValidationMessageByUUID(uuid *proto.UUID, log_level prot
 	}
 }
 
+// A cast that fails before the pull warns on the prepull action that ran last. A queued spell or the end of a
+// hardcast that fails warns there too, no matter which action queued or started it.
+func (rot *APLRotation) warnOnLastPrepullAction(message string, vals ...any) {
+	if rot.lastPrepullWarnings != nil {
+		*rot.lastPrepullWarnings = append(*rot.lastPrepullWarnings, &proto.APLValidation{
+			LogLevel:   proto.LogLevel_Warning,
+			Validation: fmt.Sprintf(message, vals...),
+		})
+	}
+}
+
 // Invokes the fn function, and attributes all warnings generated during its invocation
 // to the provided warningsList.
 func (rot *APLRotation) doAndRecordWarnings(warningsList *[]*proto.APLValidation, isPrepull bool, fn func()) {
@@ -132,6 +157,22 @@ func (rot *APLRotation) doAndRecordWarnings(warningsList *[]*proto.APLValidation
 	}
 	rot.curValidations = nil
 	rot.parsingPrepull = false
+}
+
+// Runs fn on every prepull action, group action and priority list line, in that order, each with its warnings
+// recorded on its own row.
+func (rot *APLRotation) forEachEntry(fn func(action *APLAction)) {
+	for i, action := range rot.prepullActions {
+		rot.doAndRecordWarnings(&rot.prepullValidations[rot.prepullIdxMap[i]], true, func() { fn(action) })
+	}
+	for groupIdx, group := range rot.groups {
+		for i, action := range group.actions {
+			rot.doAndRecordWarnings(&rot.groupListValidations[groupIdx][rot.groupListIdxMap[groupIdx][i]], false, func() { fn(action) })
+		}
+	}
+	for i, action := range rot.priorityList {
+		rot.doAndRecordWarnings(&rot.priorityListValidations[rot.priorityListIdxMap[i]], false, func() { fn(action) })
+	}
 }
 
 func (unit *Unit) newCustomRotation() *APLRotation {
@@ -159,14 +200,12 @@ func (unit *Unit) newAPLRotation(config *proto.APLRotation) *APLRotation {
 		return nil
 	}
 
-	groupsConfig := config.Groups
 	rotation := &APLRotation{
 		unit:                    unit,
 		variableCaches:          make(map[string]*variableCache),
 		evalGeneration:          1, // Start at 1 so zero-value generation fields never match
 		prepullValidations:      make([][]*proto.APLValidation, len(config.PrepullActions)),
 		priorityListValidations: make([][]*proto.APLValidation, len(config.PriorityList)),
-		groupListValidations:    make([][][]*proto.APLValidation, len(groupsConfig)),
 		uuidValidations:         make(map[*proto.UUID][]*proto.APLValidation),
 	}
 
@@ -203,13 +242,11 @@ func (unit *Unit) newAPLRotation(config *proto.APLRotation) *APLRotation {
 								// completion. The cast completes first.
 								unit.completeDueHardcast(sim)
 
-								// Warnings for prepull cast failure are detected by running a fake prepull,
-								// so this action.Execute needs to record warnings.
-								rotation.doAndRecordWarnings(&rotation.prepullValidations[prepullIdx], true, func() {
-									if action.condition == nil || action.condition.GetBool(sim) {
-										action.Execute(sim)
-									}
-								})
+								rotation.evalGeneration++ // The condition's variables read the state at this action, not at an earlier one.
+								if action.condition == nil || action.condition.GetBool(sim) {
+									rotation.lastPrepullWarnings = &rotation.prepullValidations[prepullIdx]
+									action.Execute(sim)
+								}
 							})
 						}
 					}
@@ -232,8 +269,7 @@ func (unit *Unit) newAPLRotation(config *proto.APLRotation) *APLRotation {
 	}
 
 	// Parse groups
-	for groupIdx := 0; groupIdx < len(groupsConfig); groupIdx++ {
-		groupConfig := groupsConfig[groupIdx]
+	parseGroup := func(groupConfig *proto.APLGroup) *APLGroup {
 		group := &APLGroup{
 			name:      groupConfig.Name,
 			variables: make(map[string]*proto.APLValue),
@@ -244,85 +280,80 @@ func (unit *Unit) newAPLRotation(config *proto.APLRotation) *APLRotation {
 			group.variables[varConfig.Name] = varConfig.Value
 		}
 
-		if rotation.groupListValidations[groupIdx] == nil {
-			rotation.groupListValidations[groupIdx] = make([][]*proto.APLValidation, len(groupConfig.Actions))
-			rotation.groupListIdxMap = append(rotation.groupListIdxMap, []int{})
-		}
+		validations := make([][]*proto.APLValidation, len(groupConfig.Actions))
+		var idxMap []int
 
 		// Parse actions in the group
 		for i, aplItem := range groupConfig.Actions {
-			rotation.doAndRecordWarnings(&rotation.groupListValidations[groupIdx][i], false, func() {
+			rotation.doAndRecordWarnings(&validations[i], false, func() {
 				if !aplItem.Hide {
 					// Don't pass group.variables here - placeholders should remain as placeholders
 					// until the group is actually referenced with specific variable values
 					action := rotation.newAPLActionWithGroupVars(aplItem.Action, nil)
 					if action != nil {
 						group.actions = append(group.actions, action)
-						rotation.groupListIdxMap[groupIdx] = append(rotation.groupListIdxMap[groupIdx], i)
+						idxMap = append(idxMap, i)
 					}
 				}
 			})
 		}
 
 		rotation.groups = append(rotation.groups, group)
+		rotation.groupListValidations = append(rotation.groupListValidations, validations)
+		rotation.groupListIdxMap = append(rotation.groupListIdxMap, idxMap)
+		return group
+	}
+	for _, groupConfig := range config.Groups {
+		parseGroup(groupConfig)
+	}
 
-		// Each reference runs its own copy of the group: the group is duplicated for every reference past the first
-		// in the prepull and priority lists, and for every reference in another group's actions. A reference inside
-		// a sequence counts too.
-		foundReference := false
-
-		for _, entry := range slices.Concat(rotation.prepullActions, rotation.priorityList) {
+	// Each reference runs a group of its own: the one parsed above, or a copy when another reference has that one. The
+	// prepull and priority lists' references come first, then those in the groups they run, those inside sequences
+	// included. One to a group it sits in gets none, as a copy would hold the same reference again, and is not found.
+	type groupUse struct {
+		reference *APLActionGroupReference
+		holder    *APLGroup // The group the reference sits in, nil for the lists.
+	}
+	var uses []groupUse
+	addUses := func(entries []*APLAction, holder *APLGroup) {
+		for _, entry := range entries {
 			for _, action := range entry.GetAllActions() {
-				if groupReferenceAction, ok := action.impl.(*APLActionGroupReference); ok {
-					if (groupReferenceAction.groupName == group.name) && !groupReferenceAction.matched {
-						if foundReference {
-							groupsConfig = append(groupsConfig, groupConfig)
-							rotation.groupListValidations = append(rotation.groupListValidations, nil)
-						}
-
-						foundReference = true
-						groupReferenceAction.matched = true
-						group.referencedBy = groupReferenceAction
-					}
-				}
-			}
-		}
-
-		for _, entry := range group.actions {
-			for _, action := range entry.GetAllActions() {
-				if groupReferenceAction, ok := action.impl.(*APLActionGroupReference); ok {
-					for _, groupConfig := range groupsConfig {
-						if (groupReferenceAction.groupName == groupConfig.Name) && !groupReferenceAction.matched {
-							groupsConfig = append(groupsConfig, groupConfig)
-							rotation.groupListValidations = append(rotation.groupListValidations, nil)
-							groupReferenceAction.matched = true
-						}
-					}
+				if reference, ok := action.impl.(*APLActionGroupReference); ok {
+					uses = append(uses, groupUse{reference, holder})
 				}
 			}
 		}
 	}
-
-	// Finalize
-	for i, action := range rotation.prepullActions {
-		rotation.doAndRecordWarnings(&rotation.prepullValidations[rotation.prepullIdxMap[i]], true, func() {
-			action.Finalize(rotation)
-		})
+	walked := map[*APLGroup]bool{} // The groups no reference had when their own references were given groups.
+	assignGroups := func() {
+		for ; len(uses) > 0; uses = uses[1:] {
+			reference, holder := uses[0].reference, uses[0].holder
+			i := slices.IndexFunc(config.Groups, func(group *proto.APLGroup) bool { return group.Name == reference.groupName })
+			if i < 0 || holder.sitsIn(reference.groupName) {
+				continue
+			}
+			group := rotation.groups[i]
+			if group.referencedBy != nil {
+				group = parseGroup(config.Groups[i])
+			}
+			group.referencedBy, group.holder, reference.group = reference, holder, group
+			if !walked[group] {
+				addUses(group.actions, group)
+			}
+		}
 	}
-
-	for groupIdx, group := range rotation.groups {
-		for actionIdx, action := range group.actions {
-			rotation.doAndRecordWarnings(&rotation.groupListValidations[groupIdx][rotation.groupListIdxMap[groupIdx][actionIdx]], false, func() {
-				action.Finalize(rotation)
-			})
+	addUses(rotation.prepullActions, nil)
+	addUses(rotation.priorityList, nil)
+	assignGroups()
+	for _, group := range rotation.groups[:len(config.Groups)] {
+		if group.referencedBy == nil {
+			walked[group] = true
+			addUses(group.actions, group)
+			assignGroups()
 		}
 	}
 
-	for i, action := range rotation.priorityList {
-		rotation.doAndRecordWarnings(&rotation.priorityListValidations[rotation.priorityListIdxMap[i]], false, func() {
-			action.Finalize(rotation)
-		})
-	}
+	rotation.forEachEntry(func(action *APLAction) { action.Finalize(rotation) })
 
 	// Finalize orphaned values from compile-time constant folding.
 	for _, value := range rotation.orphanedValues {
@@ -350,29 +381,16 @@ func (unit *Unit) newAPLRotation(config *proto.APLRotation) *APLRotation {
 	return rotation
 }
 
+// The warnings of each prepull action as they stand: the fake prepull adds to them after getStats.
+func (rot *APLRotation) prepullStats() []*proto.APLActionStats {
+	return MapSlice(rot.prepullValidations, func(validations []*proto.APLValidation) *proto.APLActionStats {
+		return &proto.APLActionStats{Validations: validations}
+	})
+}
+
 func (rot *APLRotation) getStats() *proto.APLStats {
 	// Perform one final round of validation after post-finalize effects.
-	for i, action := range rot.prepullActions {
-		rot.doAndRecordWarnings(&rot.prepullValidations[rot.prepullIdxMap[i]], true, func() {
-			rot.postFinalize(action)
-		})
-	}
-
-	// Parse groups
-	for groupIdx, group := range rot.groups {
-		// Parse actions in the group
-		for actionIdx, action := range group.actions {
-			rot.doAndRecordWarnings(&rot.groupListValidations[groupIdx][rot.groupListIdxMap[groupIdx][actionIdx]], false, func() {
-				rot.postFinalize(action)
-			})
-		}
-	}
-
-	for i, action := range rot.priorityList {
-		rot.doAndRecordWarnings(&rot.priorityListValidations[rot.priorityListIdxMap[i]], false, func() {
-			rot.postFinalize(action)
-		})
-	}
+	rot.forEachEntry(rot.postFinalize)
 
 	uuidValidationsArr := make([]*proto.UUIDValidations, len(rot.uuidValidations))
 	i := 0
@@ -385,9 +403,7 @@ func (rot *APLRotation) getStats() *proto.APLStats {
 	}
 
 	return &proto.APLStats{
-		PrepullActions: MapSlice(rot.prepullValidations, func(validations []*proto.APLValidation) *proto.APLActionStats {
-			return &proto.APLActionStats{Validations: validations}
-		}),
+		PrepullActions: rot.prepullStats(),
 		PriorityList: MapSlice(rot.priorityListValidations, func(validations []*proto.APLValidation) *proto.APLActionStats {
 			return &proto.APLActionStats{Validations: validations}
 		}),
@@ -400,26 +416,17 @@ func (rot *APLRotation) getStats() *proto.APLStats {
 	}
 }
 
-func getAllActionsSafe(action *APLAction) []*APLAction {
-	// Check if action is nil before calling GetAllActions
-	if action == nil {
-		return []*APLAction{}
-	}
-	return action.GetAllActions()
-}
-
 func (rot *APLRotation) allAPLActions() []*APLAction {
 	if rot == nil || rot.priorityList == nil {
 		return []*APLAction{}
 	}
 
-	actions := Flatten(MapSlice(rot.priorityList, getAllActionsSafe))
+	actions := allActionsOf(rot.priorityList)
 
 	//Grab rot.groups actions as well
 	if rot.groups != nil {
 		for _, group := range rot.groups {
-			groupActions := Flatten(MapSlice(group.actions, getAllActionsSafe))
-			actions = append(actions, groupActions...)
+			actions = append(actions, allActionsOf(group.actions)...)
 		}
 	}
 
@@ -442,7 +449,7 @@ func (rot *APLRotation) hasMove() bool {
 // follows it in the prepull or sits in the rotation, a prepull swap away from the main set warns.
 func (rot *APLRotation) warnOnPrepullSwapWithoutMain() {
 	swapsTo := func(action *APLAction, main bool) bool {
-		return slices.ContainsFunc(getAllActionsSafe(action), func(inner *APLAction) bool {
+		return slices.ContainsFunc(action.GetAllActions(), func(inner *APLAction) bool {
 			swap, ok := inner.impl.(*APLActionItemSwap)
 			return ok && (swap.swapSet == proto.APLActionItemSwap_Main) == main
 		})
@@ -479,7 +486,7 @@ func (rot *APLRotation) warnOnPrepullSwapWithoutMain() {
 
 // Returns all action objects from the prepull as an unstructured list. Used for easily finding specific actions.
 func (rot *APLRotation) allPrepullActions() []*APLAction {
-	return Flatten(MapSlice(rot.prepullActions, func(action *APLAction) []*APLAction { return action.GetAllActions() }))
+	return allActionsOf(rot.prepullActions)
 }
 
 func (rot *APLRotation) reset(sim *Simulation) {
@@ -488,6 +495,7 @@ func (rot *APLRotation) reset(sim *Simulation) {
 	rot.runningEntryPath = ""
 	rot.interruptChannelIf = nil
 	rot.allowChannelRecastOnInterrupt = false
+	rot.lastPrepullWarnings = nil
 	rot.evalGeneration++ // Invalidate any variable caches from previous iteration or initialization
 	if rot.resetActions == nil {
 		rot.resetActions = rot.allAPLActions()
@@ -560,7 +568,10 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 		}
 	}
 	free := apl.unit.GCD.IsReady(sim) && apl.unit.Hardcast.Expires <= sim.CurrentTime
-	apl.unit.costBlocked = false
+	// The pass that fires the pick made at a cast end looks at few spells, so it decides on the pick's mark.
+	if !apl.unit.pickPending(sim) {
+		apl.unit.costBlocked = false
+	}
 	for nextAction := apl.firstAction(sim); ; i, nextAction = i+1, apl.getNextAction(sim) {
 		if i > 1000 {
 			panic(fmt.Sprintf("[USER_ERROR] Infinite loop detected, current action:\n%s", nextAction))

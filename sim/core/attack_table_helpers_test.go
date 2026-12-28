@@ -318,6 +318,20 @@ func TestDamageLogNamesTheSpellsOwnVersusBonusAndTheFamily(t *testing.T) {
 	}
 }
 
+func TestDamageLogNamesTheMountASpellsOwnBonusMatched(t *testing.T) {
+	vt := newVersusLogTest()
+	strike := versusTestHit(vt.unit, 101, SpellSchoolPhysical, flatDamage)
+	strike.VersusBonus = &VersusBonus{Multiplier: 2, Mounted: true}
+
+	if line := vt.damageLine(t, strike, OutcomeHit); versusTag(line) != "" {
+		t.Errorf("on foot: line %q, want no tag", line)
+	}
+	vt.target.Mounted = true
+	if line, want := vt.damageLine(t, strike, OutcomeHit), "Humanoid, mounted: {SpellID: 101} x2 base]"; versusTag(line) != want {
+		t.Errorf("line %q, want the tag %q", line, want)
+	}
+}
+
 // The tag body of a damage line, the text after " [Versus ", or "" when the line carries none.
 func versusTag(line string) string {
 	_, tag, _ := strings.Cut(line, " [Versus ")
@@ -716,7 +730,7 @@ func TestAreaHitsTakeTheAoECapBeforeTheOutcomeRoll(t *testing.T) {
 func TestDamageLogNamesAnItemsStatsByTheItem(t *testing.T) {
 	vt := newVersusLogTest()
 	item := &Item{ID: 12345, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {MobTypeStats: []*proto.MobTypeStats{
-		{MobTypes: []proto.MobType{vt.target.MobType}, Stats: map[int32]float64{int32(stats.AttackPower): 81}},
+		{MobTypes: []proto.MobType{vt.target.MobType}, UnitStats: stats.Stats{stats.AttackPower: 81}.ToUnitStatsProto()},
 	}}}}
 	vt.unit.addItemMobTypeStats(item, 1)
 
@@ -789,5 +803,45 @@ func TestDamageWithoutALogBuildsNoTag(t *testing.T) {
 
 	if with := testing.AllocsPerRun(100, hit); with != without {
 		t.Errorf("a hit with no log allocates %v times under versus bonuses, %v without", with, without)
+	}
+}
+
+// A channel's start that lands for no damage is marked as the channel start. A miss, a channel's hit that deals
+// damage, a hit an absorb takes whole and a zero-damage hit of a spell that is no channel keep their usual line.
+func TestDamageLogMarksAChannelsStart(t *testing.T) {
+	vt := newVersusLogTest()
+	channel := vt.unit.RegisterSpell(SpellConfig{
+		ActionID:         ActionID{SpellID: 102},
+		SpellSchool:      SpellSchoolArcane,
+		ProcMask:         ProcMaskSpellDamage,
+		Flags:            SpellFlagChanneled,
+		DamageMultiplier: 1,
+		ThreatMultiplier: 1,
+	})
+	// absorbed is the damage the hit rolled before an absorb took it.
+	outcomeOnly := func(spell *Spell, outcome HitOutcome, absorbed float64) func() {
+		return func() {
+			result := spell.CalcOutcome(vt.sim, vt.target, func(_ *Simulation, result *SpellResult, _ *AttackTable) {
+				result.Outcome = outcome
+				result.PostOutcomeDamage = absorbed
+			})
+			spell.DealOutcome(vt.sim, result)
+		}
+	}
+
+	for _, c := range []struct {
+		name string
+		hit  func()
+		want string
+	}{
+		{"channel start", outcomeOnly(channel, OutcomeHit, 0), "{SpellID: 102} Hit (channel start) (SpellSchool: "},
+		{"missed channel start", outcomeOnly(channel, OutcomeMiss, 0), "{SpellID: 102} Miss (SpellSchool: "},
+		{"channel hit an absorb takes whole", outcomeOnly(channel, OutcomeHit, 100), "{SpellID: 102} Hit for 0.000 damage (SpellSchool: "},
+		{"channel hit with damage", func() { vt.deal(channel, OutcomeHit) }, " damage (SpellSchool: "},
+		{"zero-damage hit of no channel", outcomeOnly(vt.strike, OutcomeHit, 0), "{SpellID: 100} Hit for 0.000 damage (SpellSchool: "},
+	} {
+		if line := vt.lineOf(t, c.hit); !strings.Contains(line, c.want) {
+			t.Errorf("%s: line %q, want it to hold %q", c.name, line, c.want)
+		}
 	}
 }

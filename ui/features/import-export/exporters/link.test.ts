@@ -3,7 +3,7 @@ import { APLRotation } from '@generated/proto/apl';
 import { ConsumesSpec, EquipmentSpec, Race } from '@generated/proto/common';
 import { IndividualSimSettings } from '@generated/proto/ui';
 import { SimSettingCategories } from '@sim/constants/sim_settings';
-import { tryParseUrlLocation } from '@sim/state/sim_links';
+import { LINK_DEFAULT_CATEGORIES, tryParseUrlLocation } from '@sim/state/sim_links';
 import { fakeHost } from '@testing/sim/fake_host';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { senderStatFilters } from '@testing/sim/stat_filters';
@@ -84,5 +84,11 @@ describe('tryParseUrlLocation', () => {
 		expect(IndividualSimSettings.equals(parsed.settings, FURY_SETTINGS)).toBe(true);
 		expect(parsed.settings.player!.race).toBe(Race.RaceOrc);
 		expect(parsed.settings.player!.equipment!.items).toHaveLength(17);
+	});
+
+	it.each(['', '?i=', '?i=!'])('takes the default categories under %j', async search => {
+		const parsed = (await tryParseUrlLocation({ hash: OLDER_FURY_HASH, search }))!;
+
+		expect(parsed.categories).toEqual(LINK_DEFAULT_CATEGORIES);
 	});
 });

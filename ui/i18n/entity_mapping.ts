@@ -161,6 +161,12 @@ export const pseudoStatI18nKeys: Record<PseudoStat, string> = {
 	[PseudoStat.PseudoStatRangedCritSuppressionPercent]: 'ranged_crit_suppression',
 	[PseudoStat.PseudoStatMainHandWeaponSkill]: 'main_hand_weapon_skill',
 	[PseudoStat.PseudoStatOffHandWeaponSkill]: 'off_hand_weapon_skill',
+	[PseudoStat.PseudoStatMainHandAverageHit]: 'main_hand_average_hit',
+	[PseudoStat.PseudoStatOffHandAverageHit]: 'off_hand_average_hit',
+	[PseudoStat.PseudoStatRangedAverageHit]: 'ranged_average_hit',
+	[PseudoStat.PseudoStatMainHandWeaponSpeed]: 'main_hand_weapon_speed',
+	[PseudoStat.PseudoStatOffHandWeaponSpeed]: 'off_hand_weapon_speed',
+	[PseudoStat.PseudoStatRangedAttacksPerSecond]: 'ranged_attacks_per_second',
 };
 
 export const spellSchoolI18nKeys: Record<SpellSchool, string> = {
@@ -287,6 +293,7 @@ export const creatureFamilyI18nKeys: Record<CreatureFamily, string> = {
 	[CreatureFamily.CreatureFamilyDinosaur]: 'dinosaur',
 	[CreatureFamily.CreatureFamilySerpentine]: 'serpentine',
 	[CreatureFamily.CreatureFamilyElf]: 'elf',
+	[CreatureFamily.CreatureFamilyWinged]: 'winged',
 };
 
 export const areaTypeI18nKeys: Record<AreaType, string> = {

@@ -12,21 +12,21 @@ settings:
   innervate_target none
 
 gear:
-  head       feralheart_cowl_ilvl60 + arcanum_of_focus
-  neck       orb_of_the_darkmoon + necklace_spell_power
-  shoulder   feralheart_spaulders_ilvl65
-  back       arcanoweave_cloak
-  chest      feralheart_vest_ilvl60 + mystic_rugged_armor_kit
-  wrist      adventurers_bracers of_magic + bracer_greater_spellpower
-  hands      feralheart_hands + gloves_arcane_power
-  waist      feralheart_sash
-  legs       ironfeather_leggings + arcanum_of_focus
-  feet       feralheart_galoshes + mystic_rugged_armor_kit
-  finger1    channelers_ring
-  finger2    rune_band_of_wizardry
-  trinket1   weakness_analyzer
-  trinket2   eye_of_the_beast
-  main_hand  headmasters_charge + enchant_2h_weapon_spellblasting
+  head       starsong_circlet + arcanum_of_rapidity
+  neck       kings_covenant + necklace_spell_power
+  shoulder   deepburn_mantle
+  back       decayers_drape
+  chest      starshaper_vestments + mystic_rugged_armor_kit
+  wrist      bracers_of_the_unmade_king + bracer_greater_spellpower
+  hands      songwood_grasps + gloves_arcane_power
+  waist      belt_of_the_archmage
+  legs       miststalker_leggings + arcanum_of_rapidity
+  feet       summitrider_footpads + mystic_rugged_armor_kit
+  finger1    brilliant_watchers_signet_ilvl65
+  finger2    signet_of_darkhallow
+  trinket1   prism_of_duality
+  trinket2   weakness_analyzer
+  main_hand  soulrip_staff + enchant_2h_weapon_spellblasting
   ranged     swarming_idol
 
 consumables:

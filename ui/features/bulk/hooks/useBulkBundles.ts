@@ -1,7 +1,7 @@
 import { useSavedRotation } from '@features/apl/hooks/useSavedRotation';
 import { useSavedGear } from '@features/gear/hooks/useSavedGear';
 import { useCurrentSettings } from '@features/settings/hooks/useCurrentSettings';
-import { useSavedSettings } from '@features/settings/hooks/useSavedSettings';
+import { useSavedGroup } from '@features/settings/hooks/useSavedSettings';
 import { useSavedTalents } from '@features/talents/hooks/useSavedTalents';
 import { APLRotation } from '@generated/proto/apl';
 import type { BulkBuildBundle, BulkGearSetRef } from '@generated/proto/ui';
@@ -37,7 +37,9 @@ export const useBulkBundles = (): {
 	const { entries: savedGear } = useSavedGear();
 	const { entries: savedTalents } = useSavedTalents();
 	const { entries: savedRotations } = useSavedRotation();
-	const { entries: savedSettings } = useSavedSettings();
+	const { entries: savedCharacter } = useSavedGroup('character');
+	const { entries: savedConsumables } = useSavedGroup('consumables');
+	const { entries: savedBuffs } = useSavedGroup('buffs');
 	const bundles = useBulkState(slice => slice.bundles);
 	const currentChecked = useBulkState(slice => slice.currentBundleChecked);
 	const gear = usePlayerStore('gear');
@@ -59,10 +61,12 @@ export const useBulkBundles = (): {
 	);
 	const talents = useMemo(() => bulkTalentEntries(presets.talents, savedTalents), [presets, savedTalents]);
 	const rotations = useMemo(() => bulkRotationEntries(presets.rotations, savedRotations), [presets, savedRotations]);
-	const settingsEntries = useMemo(() => bulkSettingsEntries(presets, savedSettings, host), [presets, savedSettings, host]);
+	const character = useMemo(() => bulkSettingsEntries('character', presets, savedCharacter, host), [presets, savedCharacter, host]);
+	const consumables = useMemo(() => bulkSettingsEntries('consumables', presets, savedConsumables, host), [presets, savedConsumables, host]);
+	const buffs = useMemo(() => bulkSettingsEntries('buffs', presets, savedBuffs, host), [presets, savedBuffs, host]);
 	const parts = useMemo(
-		(): BulkBundleParts => ({ gearSets, unavailableGearSets, talents, rotations, settings: settingsEntries }),
-		[gearSets, unavailableGearSets, talents, rotations, settingsEntries],
+		(): BulkBundleParts => ({ gearSets, unavailableGearSets, talents, rotations, character, consumables, buffs }),
+		[gearSets, unavailableGearSets, talents, rotations, character, consumables, buffs],
 	);
 
 	return { ready, current, parts, bundles, currentChecked };

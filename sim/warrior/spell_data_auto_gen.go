@@ -10,7 +10,6 @@ import (
 //   Blood Craze: effect 1 of spell 16487 has no rank curve and is held at its base points
 //   Gore Drinker: effect 0 of spell 1323967 has no rank curve and is held at its base points
 //   Improved Slam: effect 3, 4, 5, 6, 7 of spell 12862 has no rank curve and is held at its base points
-//   Iron Will: effect 1 of spell 12962 has no rank curve and is held at its base points
 //   Vanguard: effect 0, 1, 2 of spell 1310317 has no rank curve and is held at its base points
 
 type generatedSpellData struct {
@@ -231,7 +230,7 @@ var spellData = generatedSpellData{
 	InterceptTriggered:              spelldata.Ranked(20253, 20614, 20615),
 	IntimidatingShout:               spelldata.Ranked(5246),
 	IntimidatingShoutTriggered:      spelldata.Ranked(20511),
-	IronWill:                        spelldata.Talent(12962, 5),
+	IronWill:                        spelldata.Talent(12962, 3),
 	LastStand:                       spelldata.Ranked(12975),
 	LastStandTriggered:              spelldata.Ranked(12976),
 	LingeringRage:                   spelldata.Talent(1323964, 5),

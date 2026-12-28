@@ -4,15 +4,13 @@ import { type AreaType, CreatureFamily, type Target } from '@generated/proto/com
 import type { UIItem } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { translateCreatureFamily, translateMobType } from '@i18n/localization';
-import { useSim } from '@sim/context/SimHostContext';
+import { useEncounterAreaTypes, useEncounterStore } from '@sim/hooks/useEncounterStore';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { targetMobType } from '@sim/proto/target';
-import { encounterAreaTypes, isTerrain } from '@sim/raid/encounter';
+import { isTerrain } from '@sim/raid/encounter';
 import { PillButton } from '@ui-kit/Pill';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import { Fragment, useId, useState } from 'react';
-import { useStore } from 'zustand';
-import { useShallow } from 'zustand/react/shallow';
 
 import { hasHover } from '../../../../shared/pointer';
 import {
@@ -28,7 +26,7 @@ import {
 	versusEffectFactor,
 	versusEffectValues,
 	type VersusState,
-	versusStatLines,
+	versusUnitStatLines,
 } from '../../model/versus_state';
 
 // A family chip names a target by its family, or by its mob type when it has none.
@@ -41,12 +39,12 @@ const valueLines = (chip: VersusChip, item: UIItem, versusEffects: ReadonlyArray
 	const scaling = item.scalingOptions[0];
 	const stats =
 		chip.kind === 'mobType'
-			? (scaling?.mobTypeStats ?? []).filter(entry => entry.mobTypes.includes(chip.value)).map(entry => entry.stats)
+			? (scaling?.mobTypeStats ?? []).filter(entry => entry.mobTypes.includes(chip.value)).map(entry => entry.unitStats)
 			: chip.kind === 'area'
-				? (scaling?.areaStats ?? []).filter(entry => entry.areaType === chip.value).map(entry => entry.stats)
+				? (scaling?.areaStats ?? []).filter(entry => entry.areaType === chip.value).map(entry => entry.unitStats)
 				: [];
 	const effects = versusEffects.filter(effect => effect.itemId === item.id && versusEffectValues(effect, chip.kind).includes(chip.value));
-	return [...stats.flatMap(versusStatLines), ...effects.map(versusEffectFactor)];
+	return [...stats.flatMap(versusUnitStatLines), ...effects.map(versusEffectFactor)];
 };
 
 const reasonLine = (chip: VersusChip, targets: ReadonlyArray<Target>): string => {
@@ -140,12 +138,8 @@ export interface VersusChipsProps {
 }
 
 const ConnectedVersusChips = ({ item }: VersusChipsProps) => {
-	const sim = useSim();
-	const targets = useStore(sim.store, state => state.encounter.targets);
-	const areaTypes = useStore(
-		sim.store,
-		useShallow(state => encounterAreaTypes(state.encounter)),
-	);
+	const targets = useEncounterStore('targets');
+	const areaTypes = useEncounterAreaTypes();
 	const { versusEffects } = usePlayerStore('currentStats');
 	const toggle = useToggleCondition();
 	return <VersusChipsView item={item} targets={targets} areaTypes={areaTypes} versusEffects={versusEffects} onToggle={toggle} />;

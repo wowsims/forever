@@ -274,10 +274,7 @@ func (t *typer) valueOf(n node) *proto.APLValue {
 		names[n.name] = true
 		return &proto.APLValue{Value: &proto.APLValue_VariablePlaceholder{VariablePlaceholder: &proto.APLValueVariablePlaceholder{Name: n.name}}}
 	case *rawNode:
-		if m := t.raw(valueMessage, n); m != nil {
-			return m.Interface().(*proto.APLValue)
-		}
-		return nil
+		return rawAs[*proto.APLValue](t, valueMessage, n)
 	case *notNode:
 		if val := t.valueIn(n.operand, "not", "val"); val != nil {
 			return &proto.APLValue{Value: &proto.APLValue_Not{Not: &proto.APLValueNot{Val: val}}}
@@ -391,11 +388,7 @@ func (t *typer) unknownKind(name string, value bool) string {
 	if held := t.names.Holding(t.class, name); len(held) > 0 {
 		return fmt.Sprintf("%s is %s, and %s goes here", name, namespaceThings[held[0]], article(noun))
 	}
-	names := make([]string, 0, len(kinds))
-	for n := range kinds {
-		names = append(names, n)
-	}
-	return fmt.Sprintf("no %s is named %s%s", noun, name, didYouMean(name, names))
+	return fmt.Sprintf("no %s is named %s%s", noun, name, didYouMean(name, slices.Collect(maps.Keys(kinds))))
 }
 
 // `u.kind`: a kind whose only field is a unit (SPEC.md §6.8).
@@ -652,7 +645,7 @@ func (f *field) writtenAs(name string) *field {
 	}
 	alias := *f.schemaField
 	alias.Siml, alias.Printed = name, "number"
-	return &field{schemaField: &alias, desc: f.desc}
+	return &field{schemaField: &alias, desc: f.desc, flag: f.flag}
 }
 
 // A new list for the repeated field f.
@@ -1071,10 +1064,7 @@ func (t *typer) actionID(n node, ns Namespace, cast bool) *proto.ActionID {
 		return &proto.ActionID{}
 	case *rawNode:
 		t.mark(n.span)
-		if m := t.raw(actionIDMessage, n); m != nil {
-			return m.Interface().(*proto.ActionID)
-		}
-		return nil
+		return rawAs[*proto.ActionID](t, actionIDMessage, n)
 	case *memberNode:
 		switch n.object.text {
 		case "other":
@@ -1136,10 +1126,7 @@ func (t *typer) unit(n node) *proto.UnitReference {
 		return &proto.UnitReference{}
 	case *rawNode:
 		t.mark(n.span)
-		if m := t.raw(unitMessage, n); m != nil {
-			return m.Interface().(*proto.UnitReference)
-		}
-		return nil
+		return rawAs[*proto.UnitReference](t, unitMessage, n)
 	case *callNode:
 		if n.args == nil {
 			return t.unitName(n.name)
@@ -1196,10 +1183,7 @@ func (t *typer) step(n node) *proto.APLAction {
 	case *noneNode:
 		return &proto.APLAction{}
 	case *rawNode:
-		if m := t.raw(actionMessage, s); m != nil {
-			return m.Interface().(*proto.APLAction)
-		}
-		return nil
+		return rawAs[*proto.APLAction](t, actionMessage, s)
 	case *castStep:
 		defer t.in("castSpell")()
 		spell, target, ok := t.spellAndTarget(s.spell, s.target)
@@ -1358,6 +1342,15 @@ func (t *typer) raw(md protoreflect.MessageDescriptor, r *rawNode) protoreflect.
 	}
 	t.noteRaw(r, m)
 	return m
+}
+
+// Raw JSON as an M, nil when it does not read as one.
+func rawAs[M googleProto.Message](t *typer, md protoreflect.MessageDescriptor, r *rawNode) M {
+	if m := t.raw(md, r); m != nil {
+		return m.Interface().(M)
+	}
+	var none M
+	return none
 }
 
 // Raw JSON as a value of f: for a repeated field, the whole list when whole, otherwise one item of it.

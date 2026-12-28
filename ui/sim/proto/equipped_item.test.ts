@@ -1,4 +1,4 @@
-import { ItemRandomSuffix, ItemSlot, ItemType, PseudoStat, Stat } from '@generated/proto/common';
+import { ItemRandomSuffix, ItemSlot, ItemType, PseudoStat, Stat, UnitStats } from '@generated/proto/common';
 import { UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -45,7 +45,11 @@ describe('EquippedItem with a random suffix', () => {
 	suffixStats[Stat.StatStamina] = 7266; // 11.63.
 	const suffixPseudoStats = new Array<number>(PseudoStat.PseudoStatDodgePercent + 1).fill(0);
 	suffixPseudoStats[PseudoStat.PseudoStatDodgePercent] = 1;
-	const suffix = ItemRandomSuffix.create({ id: 12748, name: 'of the Test', stats: suffixStats, pseudoStats: suffixPseudoStats });
+	const suffix = ItemRandomSuffix.create({
+		id: 12748,
+		name: 'of the Test',
+		unitStats: UnitStats.create({ stats: suffixStats, pseudoStats: suffixPseudoStats }),
+	});
 
 	it('adds each rounded suffix stat on top of the item stats, and its pseudo stats unscaled', () => {
 		const stats = new EquippedItem({ item: ring, randomSuffix: suffix }).withDynamicStats().calcStats();
@@ -81,8 +85,8 @@ describe('EquippedItem with a random suffix that reduces caster DPS', () => {
 				},
 			},
 		});
-	const physician = ItemRandomSuffix.create({ id: 12911, name: 'of the Physician', stats: [], pseudoStats: [], reducedCasterDps: true });
-	const bear = ItemRandomSuffix.create({ id: 12718, name: 'of the Bear', stats: [], pseudoStats: [] });
+	const physician = ItemRandomSuffix.create({ id: 12911, name: 'of the Physician', reducedCasterDps: true });
+	const bear = ItemRandomSuffix.create({ id: 12718, name: 'of the Bear' });
 
 	it('swaps in the reduced damage range and its DPS', () => {
 		const equipped = new EquippedItem({ item: axe(), randomSuffix: physician }).withDynamicStats();
@@ -103,16 +107,17 @@ describe('EquippedItem with a random suffix that reduces caster DPS', () => {
 // filter reads with no scale. The Armor weight is per point of armor from items.
 describe('enchantEP with ArmorNoMods', () => {
 	const armor = 125;
-	const armorEnchant = (stat: Stat) => Enchant.create({ effectId: 1504, stats: Stats.fromMap({ [stat]: armor, [Stat.StatStamina]: 3 }).asProtoArray() });
+	const armorEnchant = (stat: Stat) =>
+		Enchant.create({ effectId: 1504, unitStats: UnitStats.create({ stats: Stats.fromMap({ [stat]: armor, [Stat.StatStamina]: 3 }).asProtoArray() }) });
 
 	it('values ArmorNoMods at its own weight and Armor at the Armor weight', () => {
 		const weights = Stats.fromMap({ [Stat.StatArmor]: 0.5, [Stat.StatArmorNoMods]: 0.125, [Stat.StatStamina]: 2 });
-		expect(enchantEP(armorEnchant(Stat.StatArmorNoMods), weights, [], 0, 0)).toBeCloseTo(armor * 0.125 + 3 * 2);
-		expect(enchantEP(armorEnchant(Stat.StatArmor), weights, [], 0, 0)).toBeCloseTo(armor * 0.5 + 3 * 2);
+		expect(enchantEP(armorEnchant(Stat.StatArmorNoMods), weights, [], 0)).toBeCloseTo(armor * 0.125 + 3 * 2);
+		expect(enchantEP(armorEnchant(Stat.StatArmor), weights, [], 0)).toBeCloseTo(armor * 0.5 + 3 * 2);
 	});
 
 	it('gives ArmorNoMods nothing where only Armor has a weight', () => {
 		const weights = Stats.fromMap({ [Stat.StatArmor]: 0.5 });
-		expect(enchantEP(armorEnchant(Stat.StatArmorNoMods), weights, [], 0, 0)).toBe(0);
+		expect(enchantEP(armorEnchant(Stat.StatArmorNoMods), weights, [], 0)).toBe(0);
 	});
 });

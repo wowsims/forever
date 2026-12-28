@@ -141,9 +141,9 @@ func SpellConfig(unit *core.Unit, s *Spell, opts ...SpellOpt) core.SpellConfig {
 	}
 	// An area centred on the caster, or a cone from it, reaches only the enemies inside it: a cast
 	// reaches the radius, and a proc or tick has no range. Damage centred on the caster does so even
-	// where the spell states a range. A cone, or an area on another effect, does so only where it
-	// states none.
-	if radius, ok := casterAreaRadius(s); ok && (config.MaxRange == 0 || damage.HitsAroundTheCaster()) {
+	// where the spell states a range, and so does damage its periodic trigger on the caster fires. A
+	// cone, or an area on another effect, does so only where it states none.
+	if radius, ok := casterAreaRadius(s); ok && (config.MaxRange == 0 || damage.HitsAroundTheCaster() || s.DamageTickAura().Trigger().DamageEffect().HitsAroundTheCaster()) {
 		config.MaxRange = core.TernaryFloat64(config.Flags.Matches(core.SpellFlagPassiveSpell), 0, float64(radius))
 	}
 	return config
@@ -215,7 +215,7 @@ func threatMultiplier(s *Spell) float64 {
 func Proc() SpellOpt {
 	return func(config *core.SpellConfig, _ *Spell) {
 		config.Flags |= core.SpellFlagPassiveSpell | core.SpellFlagNoOnCastComplete
-		config.Flags &^= core.SpellFlagAPL
+		config.Flags &^= core.SpellFlagAPL | core.SpellFlagInstantResetsSwing
 		config.Cast = core.CastConfig{}
 		config.CastRequirement = core.CastRequirement{}
 		config.ManaCost = core.ManaCostOptions{}
@@ -376,6 +376,9 @@ func rowFlags(s *Spell) core.SpellFlag {
 	if s.KeepsCombatTimers() {
 		flags |= core.SpellFlagKeepsSwingTimer
 	}
+	if s.InstantResetsCombatTimers() {
+		flags |= core.SpellFlagInstantResetsSwing
+	}
 	if s.NoActiveDefense() {
 		flags |= core.SpellFlagNoActiveDefense
 	}
@@ -474,6 +477,14 @@ func applyCost(config *core.SpellConfig, s *Spell) {
 	spends := cost > 0 || costPct > 0
 	if spends && config.Cast.DefaultCast.GCD == 0 && config.Cast.DefaultCast.CastTime == 0 {
 		config.Cast.DefaultCast.NonEmpty = true
+	}
+}
+
+// A cast that puts the aura on its caster and does nothing else.
+func SelfBuff(aura *core.Aura) SpellOpt {
+	return func(config *core.SpellConfig, _ *Spell) {
+		config.RelatedSelfBuff = aura
+		config.ApplyEffects = aura.ActivateOnCast
 	}
 }
 

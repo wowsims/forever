@@ -1,7 +1,9 @@
 package dbc
 
 import (
+	"fmt"
 	"math"
+	"slices"
 
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/stats"
@@ -46,6 +48,7 @@ type Item struct {
 	UpgradeID             int
 	UpgradePath           []int
 	LimitCategory         int
+	LimitQuantity         int // ItemLimitCategory.Quantity, or its overrides.LimitCategoryQuantities row.
 	Bonding               int
 	Flavor                string                    // ItemSparse.Description_lang, the quoted line at the bottom of the tooltip.
 	EquipWeaponSkills     []*proto.WeaponSkillValue // The weapon skills of the equip spells folded into the item (foldEquipWeaponSkills).
@@ -73,8 +76,10 @@ func (item *Item) ToScaledUIItem(itemLevel int) *proto.UIItem {
 		WeaponSpeed:         float64(item.ItemDelay) / 1000,
 		NameDescription:     item.NameDescription,
 		LimitCategory:       int32(item.LimitCategory),
+		LimitQuantity:       int32(item.LimitQuantity),
 		ReqLvl:              int32(item.RequiredLevel),
 		QualityModifier:     item.GetWeaponQualityModifier(),
+		BindType:            bindTypeOf(item.Bonding),
 	}
 
 	item.ParseItemFlags(uiItem)
@@ -213,24 +218,28 @@ func (item *Item) GetMobTypeStats(itemLevel int) []*proto.MobTypeStats {
 		if value == 0 {
 			continue
 		}
-		bonus := mobTypeEntryStats(&out, versus.mobType)
+		var bonus stats.Stats
 		for _, granted := range versus.stats {
-			bonus[int32(granted)] += value
+			bonus[granted] += value
 		}
+		addMobTypeStats(&out, versus.mobType, bonus, fmt.Sprintf("item %d", item.Id))
 	}
 	return out
 }
 
-// The stats of the entry for the mob type, appending one when the entries hold none.
-func mobTypeEntryStats(entries *[]*proto.MobTypeStats, mobType proto.MobType) map[int32]float64 {
+// Adds the bonus to the entry for the mob type, appending one when the entries hold none. Hits read attack power and
+// damage stats against a mob type, and no roll reads a percent there, so the entries hold proto stats alone.
+func addMobTypeStats(entries *[]*proto.MobTypeStats, mobType proto.MobType, bonus stats.Stats, source string) {
+	if slices.ContainsFunc(bonus[stats.ProtoStatsLen:], func(v float64) bool { return v != 0 }) {
+		panic(fmt.Sprintf("%s: a bonus against %s holds %s, and mob type stats hold only proto stats", source, mobType, bonus.FlatString()))
+	}
 	for _, entry := range *entries {
 		if entry.MobTypes[0] == mobType {
-			return entry.Stats
+			entry.UnitStats = stats.FromUnitStatsProto(entry.UnitStats).Add(bonus).ToUnitStatsProto()
+			return
 		}
 	}
-	entry := &proto.MobTypeStats{MobTypes: []proto.MobType{mobType}, Stats: map[int32]float64{}}
-	*entries = append(*entries, entry)
-	return entry.Stats
+	*entries = append(*entries, &proto.MobTypeStats{MobTypes: []proto.MobType{mobType}, UnitStats: bonus.ToUnitStatsProto()})
 }
 
 func (item *Item) GetHP5(itemLevel int) int32 {
@@ -306,7 +315,7 @@ func (d *DBC) scaledStat(item *Item, index int, itemLevel int) float64 {
 		randomProperty := d.RandomPropertiesByIlvl[itemLevel]
 		itemBudget = float64(randomProperty[item.OverallQuality.ToProto()][slotType])
 
-		if item.StatAlloc[index] > 0 && itemBudget > 0 {
+		if item.StatAlloc[index] != 0 && itemBudget > 0 {
 			rawValue := math.Round(item.StatAlloc[index] * itemBudget * 0.0001)
 
 			return rawValue
@@ -535,4 +544,13 @@ func (item *Item) GetSpellSchool() proto.SpellSchool {
 		return proto.SpellSchool_SpellSchoolPhysical
 	}
 	return damageTypeSchools[item.DamageType]
+}
+
+// The game files number bindings past BIND_QUEST too, unused or bound to an account. None of them is a binding the
+// sim or the gear picker reads, so they stay unset as no binding.
+func bindTypeOf(bonding int) proto.BindType {
+	if bonding < BIND_NONE || bonding > BIND_QUEST {
+		return proto.BindType_BindTypeNone
+	}
+	return proto.BindType(bonding)
 }

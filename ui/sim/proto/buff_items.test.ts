@@ -3,7 +3,7 @@ import { SimDatabase, SimItem } from '@generated/proto/db';
 import { UIItem } from '@generated/proto/ui';
 import { describe, expect, it } from 'vitest';
 
-import { addDebuffItems, addPartyBuffItems, DEBUFF_ITEM_IDS, PARTY_BUFF_ITEM_IDS } from './buff_items';
+import { addRaidBuffItems, DEBUFF_ITEM_IDS, PARTY_BUFF_ITEM_IDS } from './buff_items';
 import type { Database } from './database';
 
 const darkspearItemIds = PARTY_BUFF_ITEM_IDS.darkspear!;
@@ -15,13 +15,13 @@ const catalogue = (ids: readonly number[]) => {
 
 const sentItemIds = (buffs: PartyBuffs | undefined, carried: readonly number[] = []) => {
 	const database = SimDatabase.create({ items: carried.map(id => SimItem.create({ id })) });
-	addPartyBuffItems(database, catalogue(darkspearItemIds), buffs);
+	addRaidBuffItems(database, catalogue(darkspearItemIds), buffs, undefined);
 	return database.items.map(item => item.id).sort((a, b) => a - b);
 };
 
 const sorted = (ids: readonly number[]) => [...ids].sort((a, b) => a - b);
 
-describe('addPartyBuffItems', () => {
+describe('addRaidBuffItems for party buffs', () => {
 	it('carries the items a party buff reads while the buff is on', () => {
 		expect(sentItemIds(PartyBuffs.create({ darkspear: true }))).toEqual(sorted(darkspearItemIds));
 	});
@@ -36,11 +36,11 @@ describe('addPartyBuffItems', () => {
 	});
 });
 
-describe('addDebuffItems', () => {
+describe('addRaidBuffItems for debuffs', () => {
 	const debuffItemIds = [...DEBUFF_ITEM_IDS.armorShatter!, ...DEBUFF_ITEM_IDS.punctureArmor!];
 	const sentDebuffItemIds = (debuffs: Debuffs | undefined) => {
 		const database = SimDatabase.create();
-		addDebuffItems(database, catalogue(debuffItemIds), debuffs);
+		addRaidBuffItems(database, catalogue(debuffItemIds), undefined, debuffs);
 		return database.items.map(item => item.id).sort((a, b) => a - b);
 	};
 

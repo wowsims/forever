@@ -54,6 +54,17 @@ func TestAgilityPerClass(t *testing.T) {
 	}
 }
 
+func TestBonusArmorIsArmorForEveryClass(t *testing.T) {
+	for class, races := range core.ClassRaceCapabilities {
+		t.Run(class.String(), func(t *testing.T) {
+			character, _ := nakedSheet(t, class, races[0])
+			if got := character.GetStatDependencyCoeff(stats.BonusArmor, stats.Armor); got != 1 {
+				t.Errorf("1 bonus armor gives %v armor, want 1", got)
+			}
+		})
+	}
+}
+
 func TestDefenseRaisesDodgeParryAndBlock(t *testing.T) {
 	character, _ := nakedSheet(t, proto.Class_ClassWarrior, proto.Race_RaceHuman)
 	base := character.GetStats()

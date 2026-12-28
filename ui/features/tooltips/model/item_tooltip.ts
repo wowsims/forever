@@ -1,10 +1,12 @@
+import { procRateFactorText, targetsName } from '@features/gear/model/proc_rate';
 import { conditionName, type VersusChip, versusStatLines } from '@features/gear/model/versus_state';
-import { ArmorType, Class, HandType, ItemType, PseudoStat, RangedWeaponType, SpellSchool, Stat, WeaponType } from '@generated/proto/common';
-import { RepLevel, type UIEnchant as Enchant, type UIItem as Item } from '@generated/proto/ui';
+import { ArmorType, Class, HandType, ItemType, PseudoStat, RangedWeaponType, SpellSchool, Stat, type UnitStats, WeaponType } from '@generated/proto/common';
+import { type ProcRate, ProcRateKind, RepLevel, type SetBonusProcRate, type UIEnchant as Enchant, type UIItem as Item } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { getMobTypeI18nKey } from '@i18n/entity_mapping';
 import {
 	translateArmorType,
+	translateGivenStat,
 	translateRangedWeaponType,
 	translateSpellSchool,
 	translateStat,
@@ -14,7 +16,7 @@ import {
 import { PlayerClasses } from '@sim/player/classes';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import { classNames, REP_LEVEL_NAMES } from '@sim/proto/names';
-import { UnitStat } from '@sim/proto/stats';
+import { pseudoStatArrayOf, statArrayOf, statMapOf, UnitStat, unitStatAmounts } from '@sim/proto/stats';
 import type { ItemTooltipData, SetTooltipData } from '@sim/proto/tooltips';
 import { textClassNameForClass } from '@sim/proto/utils';
 import { escapeRegExp } from '@sim/utils/misc';
@@ -30,6 +32,8 @@ export interface ItemTooltipInput {
 	equipped: EquippedItem;
 	data?: ItemTooltipData;
 	set?: SetTooltipData;
+	/** The proc rates of the set's bonuses. */
+	setRates?: ReadonlyArray<SetBonusProcRate>;
 	/** The items the player wears, which the set counts. */
 	worn: ReadonlySet<number>;
 	/** The player's class, which greys out the other classes an item allows; none to grey out none. */
@@ -105,18 +109,9 @@ const INVENTORY_TYPE_BACK = 16;
 
 const BINDING_KEYS: Record<number, string> = { 1: 'picked_up', 2: 'equipped', 3: 'used' };
 
-const WHITE_STATS = [
-	Stat.StatStrength,
-	Stat.StatAgility,
-	Stat.StatStamina,
-	Stat.StatIntellect,
-	Stat.StatSpirit,
-	Stat.StatArcaneResistance,
-	Stat.StatFireResistance,
-	Stat.StatFrostResistance,
-	Stat.StatNatureResistance,
-	Stat.StatShadowResistance,
-];
+const PRIMARY_STATS = [Stat.StatStrength, Stat.StatAgility, Stat.StatStamina, Stat.StatIntellect, Stat.StatSpirit, Stat.StatBonusArmor];
+
+const RESISTANCE_STATS = [Stat.StatArcaneResistance, Stat.StatFireResistance, Stat.StatFrostResistance, Stat.StatNatureResistance, Stat.StatShadowResistance];
 
 // The ratings the game writes as a share of a percent: 14 crit rating is 1%.
 const PERCENT_STATS: Array<[Stat, string]> = [
@@ -196,7 +191,7 @@ const weaponLines = (item: Item): Array<GameTooltipLine> => {
 	];
 };
 
-// The lines the game writes for an item's bonus stats: the armor, a shield's block, the primary stats and
+// The lines the game writes for an item's bonus stats: the armor, a shield's block, the primary stats, bonus armor and
 // resistances in white, the rest as green Equip lines, which the game writes below the requirements. An attack power
 // bonus is melee and ranged both (item stat 38), so the ranged line carries only a ranged bonus beyond it. Spell damage
 // and healing share one line, which names both amounts where they differ, and either alone takes a line of its own.
@@ -211,21 +206,24 @@ const statLines = (equipped: EquippedItem, folded: Record<number, number> = {}):
 	const asPercent = (stat: Stat) => UnitStat.fromStat(stat).convertRatingToPercent(value(stat))!;
 	const white: Array<GameTooltipLine> = [];
 	const green: Array<GameTooltipLine> = [];
-	const armor = value(Stat.StatArmor) + value(Stat.StatBonusArmor);
+	const armor = value(Stat.StatArmor);
 	if (armor > 0) white.push({ left: t('armor', { armor: Math.round(armor) }) });
 	const shield = equipped.item.weaponType === WeaponType.WeaponTypeShield;
 	if (shield && value(Stat.StatBlockValue) > 0) white.push({ left: t('block', { value: Math.round(value(Stat.StatBlockValue)) }) });
-	for (const stat of WHITE_STATS) {
-		if (value(stat) > 0) white.push({ left: t('stat', { value: Math.round(value(stat)), stat: translateStat(stat) }) });
-	}
-	// The game writes mana and health regeneration in green among these, with no "Equip:".
+	const signed = (stat: Stat) => {
+		if (value(stat) !== 0) white.push({ left: t('stat', { value: Math.round(value(stat)), stat: translateGivenStat(stat) }) });
+	};
+	PRIMARY_STATS.forEach(signed);
+	// The game writes mana and health regeneration in green above the resistances, with no "Equip:".
 	if (value(Stat.StatMP5) > 0) white.push({ left: t('restores_mana', { value: number(value(Stat.StatMP5)) }), tone: 'green' });
 	if (value(Stat.StatHP5) > 0) white.push({ left: t('restores_health', { value: number(value(Stat.StatHP5)) }), tone: 'green' });
+	RESISTANCE_STATS.forEach(signed);
 
 	const equip = (key: string, values: Record<string, unknown>) => green.push({ left: equipText(key, values), tone: 'green' });
 	for (const [stat, key] of PERCENT_STATS) {
 		if (value(stat) > 0) equip(key, { value: percent(asPercent(stat)) });
 	}
+	if (value(Stat.StatParryRating) < 0) equip('parry_loss', { value: percent(-asPercent(Stat.StatParryRating)) });
 	if (value(Stat.StatDefenseRating) > 0) equip('defense', { value: number(asPercent(Stat.StatDefenseRating)) });
 	const attackPower = value(Stat.StatAttackPower);
 	if (attackPower > 0) equip('attack_power', { value: Math.round(attackPower) });
@@ -250,7 +248,7 @@ const statLines = (equipped: EquippedItem, folded: Record<number, number> = {}):
 		if (points > 0) equip('weapon_skill', { skill: translateWeaponSkill(skill), value: points });
 	}
 	// A random suffix's dodge ("of Eluding"), which the game writes as its equip spell's text.
-	const dodge = equipped.randomSuffix?.pseudoStats[PseudoStat.PseudoStatDodgePercent] ?? 0;
+	const dodge = pseudoStatArrayOf(equipped.randomSuffix?.unitStats)[PseudoStat.PseudoStatDodgePercent] ?? 0;
 	if (dodge > 0) equip('dodge', { value: number(dodge) });
 	return { white, green };
 };
@@ -273,10 +271,10 @@ const headLines = (
 	return lines;
 };
 
-const versusTone = (versus: ReadonlyArray<VersusChip> | undefined, kind: VersusChip['kind'], value: number): 'grey' | 'green' => {
-	const chips = versus?.filter(chip => chip.kind === kind && chip.value === value) ?? [];
-	return chips.length > 0 && chips.every(chip => chip.state === 'off') ? 'grey' : 'green';
-};
+const allOff = (chips: ReadonlyArray<VersusChip>): boolean => chips.length > 0 && chips.every(chip => chip.state === 'off');
+
+const versusTone = (versus: ReadonlyArray<VersusChip> | undefined, kind: VersusChip['kind'], value: number): 'grey' | 'green' =>
+	allOff(versus?.filter(chip => chip.kind === kind && chip.value === value) ?? []) ? 'grey' : 'green';
 
 // The bonus an item gives against a mob type, as the game writes it: for each mob type an Equip line for attack power,
 // one for spell damage and one the other stats share, greyed out when no target matches. What the item's Equip spells
@@ -285,7 +283,7 @@ const mobTypeLines = (item: Item, folded: Record<number, Record<number, number>>
 	(item.scalingOptions[0]?.mobTypeStats ?? []).flatMap(entry =>
 		entry.mobTypes.flatMap(mobType => {
 			const left: Record<number, number> = {};
-			for (const [stat, value] of Object.entries(entry.stats)) {
+			for (const [stat, value] of Object.entries(statMapOf(entry.unitStats))) {
 				const rest = value - (folded[mobType]?.[Number(stat)] ?? 0);
 				if (rest > 1e-6) left[Number(stat)] = rest;
 			}
@@ -311,22 +309,31 @@ const mobTypeLines = (item: Item, folded: Record<number, Record<number, number>>
 // It greys out when no target matches.
 const areaLines = (item: Item, versus: ReadonlyArray<VersusChip> | undefined): Array<GameTooltipLine> =>
 	(item.scalingOptions[0]?.areaStats ?? []).map(entry => ({
-		left: t('versus_equip_area', { stats: versusStatsText(entry.stats), area: conditionName({ kind: 'area', value: entry.areaType }) }),
+		left: t('versus_equip_area', { stats: versusStatsText(entry.unitStats), area: conditionName({ kind: 'area', value: entry.areaType }) }),
 		tone: versusTone(versus, 'area', entry.areaType),
 	}));
 
 // An attack power bonus is melee and ranged both, so the ranged one is written only beyond it, as on the item's own stats.
-const versusStatsText = (stats: { [key: number]: number }) => {
-	const shown = { ...stats };
-	if ((shown[Stat.StatRangedAttackPower] ?? 0) <= (shown[Stat.StatAttackPower] ?? 0)) delete shown[Stat.StatRangedAttackPower];
-	return versusStatLines(shown).join(', ');
+const versusStatsText = (unitStats: UnitStats | undefined) => {
+	const stats = statMapOf(unitStats);
+	const rangedShown = (stats[Stat.StatRangedAttackPower] ?? 0) > (stats[Stat.StatAttackPower] ?? 0);
+	return unitStatAmounts(unitStats)
+		.filter(({ stat }) => rangedShown || stat !== Stat.StatRangedAttackPower)
+		.map(({ name, amount }) => `${amount} ${name}`)
+		.join(', ');
 };
 
 // A spell line's sentences, the one naming a mob type, family or area no target matches greyed out, such as Ironfoe's
 // "Attacks against Orcs are 2 times as likely to activate this effect."; nothing when no sentence greys.
 const versusSegments = (text: string, versus: ReadonlyArray<VersusChip> | undefined): Array<GameTooltipSegment> | undefined => {
 	if (!versus?.length) return undefined;
-	const names = (state: (chip: VersusChip) => boolean) => versus.filter(state).map(chip => new RegExp(`\\b${escapeRegExp(conditionName(chip))}`, 'i'));
+	const names = (state: (chip: VersusChip) => boolean) =>
+		versus
+			.filter(state)
+			.flatMap(chip =>
+				chip.kind === 'mobType' || chip.kind === 'family' ? [conditionName(chip), targetsName(chip.kind, chip.value)] : [conditionName(chip)],
+			)
+			.map(name => new RegExp(`\\b${escapeRegExp(name)}`, 'i'));
 	const off = names(chip => chip.state === 'off');
 	const live = names(chip => chip.state !== 'off');
 	const sentences = text.split(/(?<=[.!?])\s+/);
@@ -335,6 +342,41 @@ const versusSegments = (text: string, versus: ReadonlyArray<VersusChip> | undefi
 		muted: off.some(name => name.test(sentence)) && !live.some(name => name.test(sentence)),
 	}));
 	return segments.some(segment => segment.muted) ? segments : undefined;
+};
+
+// Whether the rate is the sim's for the line of the spell, or for an enchant's line with none given.
+const ratedOn = (rate: ProcRate | undefined, spellId?: number): rate is ProcRate =>
+	!!rate && rate.rate > 0 && (spellId === undefined ? rate.spells.length > 0 : rate.spells.includes(spellId));
+
+const icdText = (ms: number) => (ms < 1000 ? t('proc_rate.icd_ms', { n: ms }) : t('proc_rate.icd_sec', { n: number(ms / 1000) }));
+
+// The rate the sim rolls the proc at, after its line: "(Proc chance: 3%, 6% against Orcs, 100ms ICD)". The rate
+// against the factor's targets or in its areas greys out when every chip naming them is off.
+const procRateSegments = (rate: ProcRate, versus: ReadonlyArray<VersusChip> | undefined): Array<GameTooltipSegment> => {
+	const kind = rate.kind === ProcRateKind.ProcRateKindChance ? 'chance' : 'ppm';
+	const segments: Array<GameTooltipSegment> = [{ text: ` (${t(`proc_rate.${kind}`, { rate: number(rate.rate) })}` }];
+	const factor = procRateFactorText(rate, number);
+	if (factor) {
+		const conditions: Array<Pick<VersusChip, 'kind' | 'value'>> = [
+			...rate.factorMobTypes.map(value => ({ kind: 'mobType' as const, value })),
+			...rate.factorFamilies.map(value => ({ kind: 'family' as const, value })),
+			...rate.factorAreas.map(value => ({ kind: 'area' as const, value })),
+		];
+		const chips = versus?.filter(chip => conditions.some(condition => condition.kind === chip.kind && condition.value === chip.value)) ?? [];
+		segments.push({ text: `, ${factor}`, muted: allOff(chips) });
+	}
+	segments.push({ text: `${rate.icdMs > 0 ? `, ${icdText(rate.icdMs)}` : ''})` });
+	return segments;
+};
+
+const plainText = (segments: ReadonlyArray<GameTooltipSegment>): string => segments.map(segment => segment.text).join('');
+
+// A green line's text with the proc rate after it, the sentences versusSegments greys and the rate's greyed factor
+// as segments, and as plain text where nothing greys.
+const greenLine = (text: string, rate: Array<GameTooltipSegment>, sentenceVersus?: ReadonlyArray<VersusChip>): GameTooltipLine => {
+	const sentences = versusSegments(text, sentenceVersus);
+	if (!sentences && !rate.some(segment => segment.muted)) return { left: text + plainText(rate), tone: 'green' };
+	return { segments: [...(sentences ?? [{ text }]), ...rate], tone: 'green' };
 };
 
 // The classes that may use the item, each in its colour.
@@ -376,6 +418,7 @@ const spellLines = (
 	data: ItemTooltipData | undefined,
 	spellText: (spellId: number) => string | undefined,
 	versus?: ReadonlyArray<VersusChip>,
+	rate?: ProcRate,
 ): Array<GameTooltipLine> =>
 	(data?.e ?? []).flatMap(([trigger, spellId, cooldownMs, charges], index, spells) => {
 		const own = spellText(spellId);
@@ -387,8 +430,7 @@ const spellLines = (
 		const lines: Array<GameTooltipLine> = [];
 		const cooldown = trigger === 0 && cooldownMs > 0 && !described ? ` ${t('cooldown', { time: cooldownText(cooldownMs) })}` : '';
 		const full = t(trigger === 0 ? 'use' : trigger === 2 ? 'chance_on_hit' : 'equip', { text }).trimEnd() + cooldown;
-		const segments = versusSegments(full, versus);
-		lines.push(segments ? { segments, tone: 'green' } : { left: full, tone: 'green' });
+		lines.push(greenLine(full, ratedOn(rate, spellId) ? procRateSegments(rate, versus) : [], versus));
 		if (charges) lines.push({ left: t('charges', { n: charges }) });
 		return lines;
 	});
@@ -396,7 +438,7 @@ const spellLines = (
 // A set as the game lays it out: a blank line, its name with the count worn and each piece, lit when worn, then a
 // blank line and the bonuses, green without their count once active and grey with it until then. An item that takes a
 // listed piece's place lights that piece.
-const setLines = ({ set, worn, itemName, spellText }: ItemTooltipInput): Array<GameTooltipLine> => {
+const setLines = ({ set, setRates, worn, itemName, spellText, versus }: ItemTooltipInput): Array<GameTooltipLine> => {
 	if (!set) return [];
 	const lit = new Set([...worn].map(id => set.v?.[id] ?? id));
 	const count = set.p.filter(id => lit.has(id)).length;
@@ -405,7 +447,10 @@ const setLines = ({ set, worn, itemName, spellText }: ItemTooltipInput): Array<G
 	const bonuses = set.b.flatMap(([pieces, spellId]): Array<GameTooltipLine> => {
 		const text = spellText(spellId);
 		if (!text) return [];
-		return count >= pieces ? [{ left: t('set_bonus_active', { text }), tone: 'green' }] : [{ left: t('set_bonus', { count: pieces, text }), tone: 'grey' }];
+		const rate = setRates?.find(entry => entry.pieces === pieces && ratedOn(entry.rate, spellId))?.rate;
+		const rateSegments = rate ? procRateSegments(rate, versus) : [];
+		if (count >= pieces) return [greenLine(t('set_bonus_active', { text }), rateSegments)];
+		return [{ left: t('set_bonus', { count: pieces, text }) + plainText(rateSegments), tone: 'grey' }];
 	});
 	return [...lines, ...grouped('line', bonuses)];
 };
@@ -422,7 +467,9 @@ const grouped = (spaced: GameTooltipLine['spaced'], lines: Array<GameTooltipLine
 // What an enchant adds, for one the tooltip files do not name: its stats, such as "+7 Agility", or for one without, its
 // name without the recipe's "Enchant Weapon - " (Crusader).
 export const enchantText = (enchant: Enchant) => {
-	const stats = enchant.stats.flatMap((value, stat) => (value > 0 ? [t('stat', { value: Math.round(value), stat: translateStat(stat) })] : []));
+	const stats = statArrayOf(enchant.unitStats).flatMap((value, stat) =>
+		value > 0 ? [t('stat', { value: Math.round(value), stat: translateGivenStat(stat) })] : [],
+	);
 	if (enchant.weaponDamage > 0) stats.push(t('stat', { value: Math.round(enchant.weaponDamage), stat: t('weapon_damage') }));
 	return stats.length ? stats.join(', ') : enchant.name.replace(/^Enchant [^-]+ - /, '');
 };
@@ -439,14 +486,15 @@ export const itemTooltip = (input: ItemTooltipInput): ItemTooltipParts => {
 	const base = [...headLines(equipped.ilvl, data, data ? data.u : Number(item.unique), slot, type), ...weaponLines(item), ...stats.white];
 	if (equipped.enchant) {
 		const name = input.enchantName ?? enchantText(equipped.enchant);
-		base.push({ left: t('enchanted', { name }), tone: 'green', icon: input.enchantIcon });
+		const rate = equipped.enchant.procRate;
+		base.push({ ...greenLine(t('enchanted', { name }), ratedOn(rate) ? procRateSegments(rate, input.versus) : []), icon: input.enchantIcon });
 	}
 	base.push(...classLines(item.classAllowlist, input.playerClass));
 	const effects = [
 		...requirementLines(item.reqLvl, data),
 		...stats.green,
 		...mobTypeLines(item, data?.m, input.versus),
-		...spellLines(data, input.spellText, input.versus),
+		...spellLines(data, input.spellText, input.versus, item.procRate),
 	];
 	if (!data?.e?.length) effects.push(...areaLines(item, input.versus));
 	effects.push(...flavourLines(data, input.spellText));

@@ -1,24 +1,32 @@
 import { ConnectedNumberField } from '@features/inputs/components/ConnectedTextField';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import { fakeHost } from '@testing/sim/fake_host';
+import { source } from '@testing/sim/source';
 import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DistanceFromTarget, IncomingHps, RetributionAuraSpellPower, ThornsSpellPower } from './other_inputs';
+import {
+	AbsorbFrac,
+	BurstWindow,
+	ChannelClipDelay,
+	DistanceFromTarget,
+	HealingCadence,
+	HealingCadenceVariation,
+	HpPercentForDefensives,
+	IncomingHps,
+	InFrontOfTarget,
+	InputDelay,
+	InspirationUptime,
+	RetributionAuraSpellPower,
+	splitOtherInputs,
+	TankAssignment,
+	ThornsSpellPower,
+} from './other_inputs';
 
-const source = vi.hoisted(() => {
-	const listeners = new Set<() => void>();
-	return {
-		subscribe: (onChange: () => void) => {
-			listeners.add(onChange);
-			return () => listeners.delete(onChange);
-		},
-		notify: () => listeners.forEach(listener => listener()),
-		clear: () => listeners.clear(),
-	};
+vi.mock('@sim/state/subscriptions', async () => {
+	const { mockSubscriptions } = await import('@testing/sim/subscriptions');
+	return mockSubscriptions((await import('@testing/sim/source')).source.subscribe);
 });
-
-vi.mock('@sim/state/subscriptions', async () => (await import('@testing/sim/subscriptions')).mockSubscriptions(source.subscribe));
 vi.mock('@i18n/config', () => ({ default: { t: (key: string) => key } }));
 
 let distance = 0;
@@ -49,7 +57,7 @@ const commit = (text: string) => {
 };
 
 beforeEach(() => {
-	source.clear();
+	source.listeners.clear();
 	distance = 20;
 });
 
@@ -94,6 +102,11 @@ describe('ThornsSpellPower', () => {
 		expect(ThornsSpellPower.showWhen(fakePlayer(false, true))).toBe(false);
 		expect(ThornsSpellPower.showWhen(fakePlayer(false, true, true))).toBe(true);
 	});
+
+	it('stays off a healing spec with Thorns selected and the threat and tank options shown', () => {
+		const healer = { ...fakePlayer(false, true, true), getPlayerSpec: () => ({ isTankSpec: false, isHealingSpec: true }) };
+		expect(ThornsSpellPower.showWhen(healer)).toBe(false);
+	});
 });
 
 // A tank spec always shows its healing model. Any other spec shows it with the threat and tank options.
@@ -105,5 +118,33 @@ describe('IncomingHps', () => {
 		expect(IncomingHps.showWhen(fakePlayer(true, false))).toBe(true);
 		expect(IncomingHps.showWhen(fakePlayer(false, true))).toBe(true);
 		expect(IncomingHps.showWhen(fakePlayer(false, false))).toBe(false);
+	});
+});
+
+describe('splitOtherInputs', () => {
+	const ownInput = { ...DistanceFromTarget, id: 'own-input' };
+
+	it("gives the encounter a protection warrior's tank inputs and keeps the rest, each in the spec's order", () => {
+		const tankInputs = [
+			TankAssignment,
+			InspirationUptime,
+			IncomingHps,
+			HealingCadence,
+			HealingCadenceVariation,
+			AbsorbFrac,
+			BurstWindow,
+			HpPercentForDefensives,
+		];
+		const { other, encounter } = splitOtherInputs([ownInput, InputDelay, ...tankInputs, InFrontOfTarget]);
+
+		expect(other).toEqual([ownInput, InputDelay, InFrontOfTarget]);
+		expect(encounter).toEqual(tankInputs);
+	});
+
+	it("gives the encounter a hunter's Tank Assignment alone", () => {
+		const { other, encounter } = splitOtherInputs([InputDelay, ChannelClipDelay, DistanceFromTarget, ownInput, TankAssignment]);
+
+		expect(other).toEqual([InputDelay, ChannelClipDelay, DistanceFromTarget, ownInput]);
+		expect(encounter).toEqual([TankAssignment]);
 	});
 });

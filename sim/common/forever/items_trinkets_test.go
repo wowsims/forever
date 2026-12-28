@@ -36,30 +36,18 @@ func trinketWarriorWielding(t *testing.T, trinketID int32, mainHand int32, neck 
 
 func trinketWarriorFacing(t *testing.T, trinketID int32, mainHand int32, neck int32, mobType proto.MobType, areas ...proto.AreaType) (*core.Simulation, *core.Character) {
 	t.Helper()
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
-	items[proto.ItemSlot_ItemSlotTrinket1].Id = trinketID
-	items[proto.ItemSlot_ItemSlotMainHand].Id = mainHand
-	items[proto.ItemSlot_ItemSlotNeck].Id = neck
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{Parties: []*proto.Party{{
-			Players: []*proto.Player{{
-				Name: "Wearer", Class: proto.Class_ClassWarrior, Race: proto.Race_RaceOrc,
-				Spec: &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{Options: &proto.DpsWarrior_Options{
-					ClassOptions: &proto.WarriorOptions{DefaultStance: proto.WarriorStance_WarriorStanceBerserker}}}},
-				Equipment:   &proto.EquipmentSpec{Items: items},
-				Consumables: &proto.ConsumesSpec{},
-				Buffs:       &proto.IndividualBuffs{},
-				Rotation:    &proto.APLRotation{},
-			}},
-			Buffs: &proto.PartyBuffs{},
-		}}},
-		Encounter: &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60, MobType: mobType}}, Duration: 180, AreaTypes: areas},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{
+		Players: []*proto.Player{{
+			Name: "Wearer", Class: proto.Class_ClassWarrior, Race: proto.Race_RaceOrc,
+			Spec: &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{Options: &proto.DpsWarrior_Options{
+				ClassOptions: &proto.WarriorOptions{DefaultStance: proto.WarriorStance_WarriorStanceBerserker}}}},
+			Equipment:   setPieces(map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotTrinket1: trinketID, proto.ItemSlot_ItemSlotMainHand: mainHand, proto.ItemSlot_ItemSlotNeck: neck}),
+			Consumables: &proto.ConsumesSpec{},
+			Buffs:       &proto.IndividualBuffs{},
+			Rotation:    &proto.APLRotation{},
+		}},
+		Buffs: &proto.PartyBuffs{},
+	}}}, &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60, MobType: mobType}}, Duration: 180, AreaTypes: areas})
 	return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 
@@ -123,7 +111,7 @@ func TestDraconicInfusedEmblemBuffGrantsSpellDamageAgainstDragonkin(t *testing.T
 		character.FillPlayerStats(playerStats)
 		if sheet := playerStats.VersusEffects; len(sheet) != 1 || sheet[0].Kind != proto.VersusEffectKind_VersusEffectKindStats ||
 			sheet[0].ItemId != 22268 || !slices.Equal(sheet[0].MobTypes, []proto.MobType{proto.MobType_MobTypeDragonkin}) ||
-			sheet[0].Stats[int32(stats.SpellDamage)] != row.EffectN(3).Average() {
+			stats.FromUnitStatsProto(sheet[0].UnitStats)[stats.SpellDamage] != row.EffectN(3).Average() {
 			t.Errorf("the stats sheet lists %v, want 22268's %v spell damage against Dragonkin", sheet, row.EffectN(3).Average())
 		}
 	}
@@ -442,14 +430,15 @@ func TestChainedEssenceOfEranikusTicksCritAtBaseSpellCrit(t *testing.T) {
 	}
 }
 
-// The cloud of 10455 puts 1300240 on every enemy however poor the wearer's spell hit, and each tick
-// rolls its own hit.
-func TestChainedEssenceOfEranikusLandsAndItsTicksRollHit(t *testing.T) {
+// The cloud of 10455 puts 1300240 on every enemy however poor the wearer's spell hit, and no tick
+// misses.
+func TestChainedEssenceOfEranikusAndItsTicksLandWithNoHitRoll(t *testing.T) {
 	sim, character := itemWearerAgainst(t, proto.Class_ClassPriest, equipping(proto.ItemSlot_ItemSlotTrinket1, &proto.ItemSpec{Id: 10455}),
 		&proto.Target{Name: "target", Level: 63})
 	character.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: -1000})
 	poison := character.GetSpell(core.ActionID{SpellID: 1300240})
 	cloud := spelldata.MustFind(12766).Duration()
+	ticks := int32(cloud/spelldata.MustFind(1300240).EffectN(1).Period()) - 1
 
 	useTrinketAsEntryStates(t, sim, character, 10455, core.CooldownTypeDPS)
 	enemy := sim.Encounter.ActiveTargetUnits[0]
@@ -459,8 +448,8 @@ func TestChainedEssenceOfEranikusLandsAndItsTicksRollHit(t *testing.T) {
 
 	stepTo(t, sim, sim.CurrentTime+cloud+time.Millisecond)
 	metrics := poison.SpellMetrics[enemy.UnitIndex]
-	if metrics.TickMisses == 0 || metrics.Ticks != 0 || metrics.TotalDamage != 0 {
-		t.Errorf("1300240 landed %d ticks for %v and missed %d, want every tick missed", metrics.Ticks, metrics.TotalDamage, metrics.TickMisses)
+	if landed := metrics.Ticks + metrics.CritTicks; metrics.TickMisses != 0 || landed != ticks {
+		t.Errorf("1300240 landed %d ticks and missed %d, want %d landed", landed, metrics.TickMisses, ticks)
 	}
 }
 
@@ -739,9 +728,7 @@ const bleedSpellID = 772 // Rend's id, for the stand-in's bleed.
 // A cat druid stand-in that swings its weapons and knows a bleed: a melee special whose landing deals nothing and
 // applies a DoT, as Rend's does.
 func init() {
-	testagent.Register(proto.Player_FeralCatDruid{}, proto.Spec_SpecFeralCatDruid, func(player *proto.Player, spec any) {
-		player.Spec = spec.(*proto.Player_FeralCatDruid)
-	}, func(agent *testagent.Agent) {
+	testagent.Register(proto.Player_FeralCatDruid{}, proto.Spec_SpecFeralCatDruid, func(agent *testagent.Agent) {
 		agent.EnableMelee()
 		agent.RegisterSpell(core.SpellConfig{
 			ActionID:    core.ActionID{SpellID: bleedSpellID},
@@ -869,9 +856,7 @@ const missileSpellID = 133
 var missileCastTime time.Duration
 
 func init() {
-	testagent.Register(proto.Player_RetributionPaladin{}, proto.Spec_SpecRetributionPaladin, func(player *proto.Player, spec any) {
-		player.Spec = spec.(*proto.Player_RetributionPaladin)
-	}, func(agent *testagent.Agent) {
+	testagent.Register(proto.Player_RetributionPaladin{}, proto.Spec_SpecRetributionPaladin, func(agent *testagent.Agent) {
 		agent.RegisterSpell(core.SpellConfig{
 			ActionID:           core.ActionID{SpellID: missileSpellID},
 			SpellSchool:        core.SpellSchoolFire,
@@ -944,14 +929,9 @@ func TestHighborneResearchTabletPricesSpellHitsOnTheirCast(t *testing.T) {
 
 // The missile caster stand-in wearing the tablet, on its own seed.
 func tabletMissileCaster(seed int64) (*core.Simulation, *core.Character) {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
-	items[proto.ItemSlot_ItemSlotTrinket1].Id = 260205
 	player := &proto.Player{
 		Name: "Wearer", Class: proto.Class_ClassPaladin, Race: proto.Race_RaceHuman,
-		Equipment:   &proto.EquipmentSpec{Items: items},
+		Equipment:   setPieces(map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotTrinket1: 260205}),
 		Consumables: &proto.ConsumesSpec{},
 		Buffs:       &proto.IndividualBuffs{},
 		Rotation:    &proto.APLRotation{},
@@ -1052,6 +1032,67 @@ func TestScentedRunewoodBroochProcsOnACastersSpellsOnTheirCastTime(t *testing.T)
 		dealHit(t, sim, character, fireSpell(&character.Unit))
 		if got := damage.SpellMetrics[enemy.UnitIndex].Casts; got != 1 {
 			t.Errorf("a spell hit on a Furbolg cast it %d times, want once", got)
+		}
+	}
+}
+
+// Right Tusk of Umbrinoth 280573 rolls 1309322's rate on the main hand's speed for a swing. It casts 1309323 on Demons
+// alone, and a landed special that deals no damage rolls it too.
+func TestRightTuskOfUmbrinothProcsOnlyAgainstDemons(t *testing.T) {
+	sim, character := trinketWarriorWielding(t, 280573, 810, 0)
+	proc := character.GetAura("Right Tusk of Umbrinoth")
+	damage := character.GetSpell(core.ActionID{SpellID: 1309323})
+	if proc == nil || proc.Dpm == nil || damage == nil {
+		t.Fatal("280573 registers no damage spell or no proc on a procs per minute rate")
+	}
+	ppm := float64(spelldata.MustFind(1309322).RPPM)
+	want := ppm * character.AutoAttacks.MH().SwingSpeed / 60
+	if want <= 0 || want >= 1 {
+		t.Fatalf("1309322's %v procs per minute on the main hand's speed give %v, want a chance between none and certain", ppm, want)
+	}
+	if chance := proc.Dpm.Chance(core.ProcMaskMeleeMHAuto, sim); math.Abs(chance-want) > 1e-9 {
+		t.Errorf("the chance on a main hand swing is %v, want 1309322's procs per minute on the main hand's speed, %v", chance, want)
+	}
+
+	// Every hit now rolls a proc.
+	*proc.Dpm = *character.NewTargetScaledChanceManager(1, core.ProcMaskMeleeOrRanged|core.ProcMaskSpellDamage, func(*core.Unit) float64 { return 1 })
+	enemy := character.CurrentTarget
+	casts := func() int32 { return damage.SpellMetrics[enemy.UnitIndex].Casts }
+	icd := spelldata.MustFind(1309322).ICD()
+	hit := func(spell *core.Spell, amount float64) {
+		character.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: enemy, Outcome: core.OutcomeHit, Damage: amount})
+		stepTo(t, sim, sim.CurrentTime+icd+core.SpellBatchWindow)
+	}
+	hit(meleeSwing(&character.Unit), 100)
+	if got := casts(); got != 0 {
+		t.Errorf("a swing on a target of no mob type cast it %d times, want none", got)
+	}
+
+	enemy.MobType = proto.MobType_MobTypeDemon
+	lines := damageLines(sim, func() {
+		hit(meleeSwing(&character.Unit), 100)
+		stepTo(t, sim, sim.CurrentTime+damage.TravelTime())
+	})
+	if got := casts(); got != 1 {
+		t.Errorf("a swing on a Demon cast it %d times, want once", got)
+	}
+	if want := ") [Versus Demon: {ItemID: 280573} proc only]"; len(lines) != 1 || !strings.HasSuffix(lines[0], want) {
+		t.Errorf("the swing on a Demon logs %q, want one damage line ending with %q", lines, want)
+	}
+	for _, landing := range []struct {
+		name   string
+		spell  *core.Spell
+		amount float64
+		want   int32
+	}{
+		{"a ranged shot", rangedShot(&character.Unit), 100, 1},
+		{"a special that deals no damage", &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, SpellSchool: core.SpellSchoolPhysical, Unit: &character.Unit}, 0, 1},
+		{"a spell hit", fireSpell(&character.Unit), 100, 0},
+	} {
+		before := casts()
+		hit(landing.spell, landing.amount)
+		if got := casts() - before; got != landing.want {
+			t.Errorf("%s on a Demon cast it %d times, want %d", landing.name, got, landing.want)
 		}
 	}
 }

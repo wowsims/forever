@@ -128,7 +128,7 @@ sim and every class test. Core's own tests reach it through the generated-buff t
 
 `BuffSpec` in `tools/database/buffmanifest/manifest.go` holds what the game files cannot state about a
 field. `buffs.go` holds the rows in four slices, `Raid`, `Party`, `Individual` and `Debuffs`, one per
-proto message and in the order the settings tab lists them. A row's scope is the slice it sits in, and
+proto message and in the order the Settings tab's Buffs & Debuffs group lists them. A row's scope is the slice it sits in, and
 its proto number is its position there. Each message's numbers are therefore dense from 1, and a row
 placed anywhere but the end renumbers the rows after it. `buffmanifest.All()` pairs every row with both as a
 `Row`.
@@ -171,7 +171,7 @@ The last five are exceptions. Most rows state none of them. The rest of a row is
 - **Owner.** The providing class. It is the one whose `core.ClassSpellFamilies` entry is the spell's
   family. For a spell no class family files (the Atiesh rows, pet abilities, talent-granted debuffs),
   it is the row's own `Owner`. It narrows the rank lookup, and marks the row "(External)" on that
-  class's settings tab.
+  class's Buffs & Debuffs group.
 - **SkipAuras.** Every effect the parse attaches at 0, as above: the six paladin auras skip
   `A_MOD_HEALING_PCT`.
 - **Damage shield.** A plain row whose spell applies `A_DAMAGE_SHIELD` is `KindDamageShield`.
@@ -442,3 +442,13 @@ A priest's own prayer and the raid's `power_word_fortitude`, `prayer_of_spirit` 
 count once. Mark of the Wild and Blood Pact still add their Stamina on top. Prayer of Fortitude and
 Prayer of Spirit are built from the raid buffs' `Meta`. So they overwrite the elixirs and scrolls of
 their stat as well (R-0054).
+
+The camp structures' rows (`camp_*`) bid in the category of the raid buff that grants the same stats, so
+only the stronger counts. Four buffs carry a category for that pairing alone:
+
+- Greater Blessing of Might, against Lodestone, in `BlessingOfMight`.
+- Mark of the Wild, against Enchanted Lute, in `MarkOfTheWild`.
+- Greater Blessing of Kings, against Fish Bowl, in `BlessingOfKings`.
+- Greater Blessing of Wisdom, against Mana Well, in `BlessingOfWisdom`.
+
+No camp row names an `ElixirCategory`, so the camp buffs stack with the elixirs and scrolls.

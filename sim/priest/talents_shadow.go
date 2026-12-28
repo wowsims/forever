@@ -10,16 +10,20 @@ import (
 
 func (priest *Priest) registerShadowTalents() {
 	// Tier 1
-	priest.applyShadowFocus()
+	// Improves your chance to hit with Shadow spells by 5%.
+	spelldata.ParseStatic(&priest.Character, spellData.ShadowFocus.Rank(priest.Talents.ShadowFocus), spelldata.ShowAsSchoolHit(core.SpellSchoolShadow))
 	priest.applyBlackout()
 	priest.applySpiritTap()
 
 	// Tier 2
-	priest.applyImprovedShadowWordPain()
-	priest.applyShadowReach()
+	// Increases the duration of your Shadow Word: Pain spell by 6 sec.
+	spelldata.ParseStatic(&priest.Character, spellData.ImprovedShadowWordPain.Rank(priest.Talents.ImprovedShadowWordPain))
+	// Increases the range of your offensive Shadow spells by X%.
+	spelldata.ParseStatic(&priest.Character, spellData.ShadowReach.Rank(priest.Talents.ShadowReach))
 
 	// Tier 3
-	priest.applyImprovedMindBlast()
+	// Reduces the cooldown of your Mind Blast spell by X sec.
+	spelldata.ParseStatic(&priest.Character, spellData.ImprovedMindBlast.Rank(priest.Talents.ImprovedMindBlast))
 	priest.applyImprovedPsychicScream()
 	priest.applyMindFlay()
 	priest.applyImprovedMindFlay()
@@ -31,23 +35,17 @@ func (priest *Priest) registerShadowTalents() {
 
 	// Tier 5
 	priest.applySilence()
-	priest.applyDevouringContagion()
+	// Reduces the mana cost of your Devouring Plague by (25/50)%.
+	// Targets that die while Devouring Plague is active spreads it, jumping to a nearby enemy within (5/10) yds for the remaining duration.
+	spelldata.ParseStatic(&priest.Character, spellData.DevouringContagion.Rank(priest.Talents.DevouringContagion))
 
 	// Tier 6
 	priest.applyEarlyDemise()
-	priest.applyDarkness()
+	// Increases your Shadow damage done by X%
+	spelldata.ParseStatic(&priest.Character, spellData.Darkness.Rank(priest.Talents.Darkness))
 
 	// Tier 7
 	priest.applyShadowform()
-}
-
-// Improves your chance to hit with Shadow spells by 5%.
-func (priest *Priest) applyShadowFocus() {
-	if priest.Talents.ShadowFocus == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&priest.Character, spellData.ShadowFocus.Rank(priest.Talents.ShadowFocus), spelldata.ShowAsSchoolHit(core.SpellSchoolShadow))
 }
 
 // Gives your Shadow damage spells a 10% chance to stun the target for 3 sec.
@@ -66,12 +64,9 @@ func (priest *Priest) applySpiritTap() {
 	}
 
 	buff := spellData.SpiritTapTriggered.Highest()
-	aura := priest.RegisterAura(spelldata.AuraConfig(buff))
-	spelldata.ParseEffects(&priest.Character, aura, buff)
+	aura := spelldata.RegisterBuff(&priest.Character, buff)
 
-	grant := func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-		aura.Activate(sim)
-	}
+	grant := core.ActivateAura(aura)
 	// Vampiric Embrace registers after this talent. Both checks run while the dying target still carries its auras.
 	afflicted := func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
 		return priest.VampiricEmbrace != nil && priest.VampiricEmbrace.RelatedAuraArrays.AnyActive(result.Target)
@@ -92,33 +87,6 @@ func (priest *Priest) applySpiritTap() {
 		ExtraCondition:     afflicted,
 		Handler:            grant,
 	})
-}
-
-// Increases the duration of your Shadow Word: Pain spell by 6 sec.
-func (priest *Priest) applyImprovedShadowWordPain() {
-	if priest.Talents.ImprovedShadowWordPain == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&priest.Character, spellData.ImprovedShadowWordPain.Rank(priest.Talents.ImprovedShadowWordPain))
-}
-
-// Increases the range of your offensive Shadow spells by X%.
-func (priest *Priest) applyShadowReach() {
-	if priest.Talents.ShadowReach == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&priest.Character, spellData.ShadowReach.Rank(priest.Talents.ShadowReach))
-}
-
-// Reduces the cooldown of your Mind Blast spell by X sec.
-func (priest *Priest) applyImprovedMindBlast() {
-	if priest.Talents.ImprovedMindBlast == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&priest.Character, spellData.ImprovedMindBlast.Rank(priest.Talents.ImprovedMindBlast))
 }
 
 // Reduces the cooldown of your Psychic Scream spell by 4 sec.
@@ -212,16 +180,6 @@ func (priest *Priest) applyShadowWeaving() {
 // The damage sim does not model interrupts.
 func (priest *Priest) applySilence() {}
 
-// Reduces the mana cost of your Devouring Plague by (25/50)%.
-// Targets that die while Devouring Plague is active spreads it, jumping to a nearby enemy within (5/10) yds for the remaining duration.
-func (priest *Priest) applyDevouringContagion() {
-	if priest.Talents.DevouringContagion == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&priest.Character, spellData.DevouringContagion.Rank(priest.Talents.DevouringContagion))
-}
-
 // Increases Shadow Word: Death's critical strike chance on targets at or below X% health by Y%.
 func (priest *Priest) applyEarlyDemise() {
 	if priest.Talents.EarlyDemise == 0 {
@@ -256,15 +214,6 @@ func (priest *Priest) applyEarlyDemise() {
 			}
 		},
 	}))
-}
-
-// Increases your Shadow damage done by X%
-func (priest *Priest) applyDarkness() {
-	if priest.Talents.Darkness == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&priest.Character, spellData.Darkness.Rank(priest.Talents.Darkness))
 }
 
 // Grants the Shadowform Ability

@@ -3,6 +3,7 @@ import i18n from '@i18n/config';
 import { tankIndexOptions } from '@i18n/localization';
 import { Player, TANK_BURST_WINDOW } from '@sim/player/player';
 import { emptyUnitReference } from '@sim/proto/utils';
+import type { InputConfig } from '@sim/spec_config';
 
 const INPUT_DELAY_FIELDS = ['reactionTime', 'reactionTimeMax', 'channelClipDelay', 'channelClipDelayMax'] as const;
 // The healing-model inputs below are enabled only while the player is one of the
@@ -10,9 +11,12 @@ const INPUT_DELAY_FIELDS = ['reactionTime', 'reactionTimeMax', 'channelClipDelay
 // on their own value.
 const HEALING_MODEL_FIELDS = ['healingModel', 'raid:tanks', 'ui:showThreatMetrics'] as const;
 
-// A tank spec's page always shows the tank and healing model inputs. Any other page shows them while the Sim
-// settings show threat and tank options.
-const showsTankInputs = (player: Player<any>) => player.getPlayerSpec().isTankSpec || player.sim.getShowThreatMetrics();
+// A tank spec's page always shows the tank and healing model inputs. Any other page but a healing spec's shows them
+// while the Sim settings show threat and tank options.
+const showsTankInputs = (player: Player<any>) => {
+	const { isTankSpec, isHealingSpec } = player.getPlayerSpec();
+	return isTankSpec || (!isHealingSpec && player.sim.getShowThreatMetrics());
+};
 
 export const InputDelay = {
 	id: 'input-delay',
@@ -268,17 +272,20 @@ export const ThornsSpellPower = {
 	},
 };
 
-// The tank and healing model inputs. applyDefaultConfigOptions adds the ones a page does not list to every page but a
-// healing spec's: the aura inputs ahead of the page's own, the rest after them. Each shows only where showsTankInputs
-// says.
-export const TANK_AURA_INPUTS = [RetributionAuraSpellPower, ThornsSpellPower];
-export const TANK_INPUTS = [
-	TankAssignment,
-	InspirationUptime,
-	IncomingHps,
-	HealingCadence,
-	HealingCadenceVariation,
-	AbsorbFrac,
-	BurstWindow,
-	HpPercentForDefensives,
-];
+/** A tank's healing model, and the health it uses defensives at. */
+export const TankHealingInputs = [InspirationUptime, IncomingHps, HealingCadence, HealingCadenceVariation, AbsorbFrac, BurstWindow, HpPercentForDefensives];
+
+/**
+ * The inputs that say what the fight does to a tank, which show with the encounter. applyDefaultConfigOptions adds the
+ * ones a page does not list, after its own, to every page but a healing spec's.
+ */
+export const TANK_INPUTS = [TankAssignment, ...TankHealingInputs];
+const ENCOUNTER_INPUTS: ReadonlySet<unknown> = new Set(TANK_INPUTS);
+
+type Input = InputConfig<Player<any>>;
+
+/** A spec's `otherInputs` by the block that shows them, each part in the spec's order. */
+export const splitOtherInputs = (inputs: ReadonlyArray<Input>): { other: Input[]; encounter: Input[] } => ({
+	other: inputs.filter(input => !ENCOUNTER_INPUTS.has(input)),
+	encounter: inputs.filter(input => ENCOUNTER_INPUTS.has(input)),
+});

@@ -295,6 +295,7 @@ import categories (`SIM_CATEGORY_KEYS`).
 | `debuffs`        | `IndividualSimSettings.debuffs`                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | x        | entries               |
 | `encounter`      | `IndividualSimSettings.encounter`                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | e        | entries               |
 | `sim`            | `IndividualSimSettings.settings` (`SimSettings`); then `ep_weights_stats`, `ep_ratios`, `dps_ref_stat`, `heal_ref_stat`, `tank_ref_stat`, `reforge_settings`, `stat_caps`, `breakpoint_limits`                                                                                                                                                                                                                                                                                                     | u        | entries               |
+| `batch`          | `IndividualSimSettings.batch` (`BulkSelection`): `drops`, `combinations`, `enchant_presets`                                                                                                                                                                                                                                                                                                                                                                                                        | b        | entries               |
 | `apl`            | `Player.rotation.type`; `var` lines                                                                                                                                                                                                                                                                                                                                                                                                                                                                | r        | entries and `var`     |
 | `simple`         | the spec's `Rotation` message, stored as `Player.rotation.simple.spec_rotation_json`; `Player.rotation.simple.cooldowns` as the entry `cooldowns(...)`                                                                                                                                                                                                                                                                                                                                             | r        | entries               |
 | `cooldowns`      | `Player.cooldowns`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | r        | entries               |
@@ -302,9 +303,14 @@ import categories (`SIM_CATEGORY_KEYS`).
 | `priority`       | `Player.rotation.priority_list`                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | r        | rows                  |
 | `group "<name>"` | one `Player.rotation.groups` element                                                                                                                                                                                                                                                                                                                                                                                                                                                               | r        | `var` and rows        |
 
-**Skipped fields.** These are never written or read: `Player.database`, every `api_version`, and every field of
-type `UUID`. `Player.class` comes from `spec`
-(§8.4).
+**Written flags.** A section's line that writes one of its fields also sets the bool `has_<name>` beside that field,
+where its message has one, a raw JSON line too. The schema leaves every flag out, as it does a skipped field, with no
+`skip` entry, so a line that names one is `unknown-field`, or `bad-raw` in a raw JSON line. A print writes the field
+of a set flag even at its zero. So `tank_ref_stat strength` reads as a chosen Strength, the `Stat` enum's zero, sets
+`has_tank_ref_stat`, and prints back as written. Only the EP reference stats of `IndividualSimSettings` have flags.
+
+**Skipped fields.** These are never written or read: `Player.database`, every `api_version`, every field of type
+`UUID`, and the written flags above. `Player.class` comes from `spec` (§8.4).
 
 **Categories.** A category is **present** when any of its sections is present, including empty, or when its
 top-level line is present (`talents` for t). A present category's unwritten fields are zero in the file's
@@ -313,11 +319,14 @@ proto. The site's importer loads exactly the present categories, over the page's
 - In the setup, its player, its sim settings and its cooldowns, a field the file leaves out, or writes as zero, keeps
   the page's value.
 - Any other message the file writes (the consumables, the encounter) replaces the page's whole.
+- The batch (b) is the batch tab's selection, which the sim never reads. Of its parts, `drops` and `combinations`
+  replace the tab's, and `enchant_presets` merge into the tab's presets (`applyBulkSelection`). A part the file
+  leaves out keeps the tab's.
 
 **What a present section sets.** A present section sets its target message present, even when its body is
 empty:
 
-- `consumables`, `buffs`, `party_buffs`, `raid_buffs`, `debuffs`, `encounter`, `sim` (`settings`) and
+- `consumables`, `buffs`, `party_buffs`, `raid_buffs`, `debuffs`, `encounter`, `sim` (`settings`), `batch` and
   `cooldowns` set the message of that name.
 - `item_swap` sets `Player.item_swap` with its 17 items.
 - `gear` sets `Player.equipment` with its 17 items.
@@ -418,6 +427,7 @@ line whose first word is a slot word is a slot row, and any other line an entry.
 | `buffs`, `party_buffs`, `raid_buffs`, `debuffs` | flag lists of the buff fields, `mana_spring_totem=improved` for a tristate, `strength_of_earth_totem 1` for a rank select, `target_dummies 2` in `raid_buffs`                                              |
 | `encounter`                                     | `duration 180`, `duration_variation 5`, `execute_proportion_20 0.2`, one `targets(id=…, name="…", level=63, mob_type=mechanical, stats(…), …)` per target, written out field by field                      |
 | `sim`                                           | `iterations 25000`, `ep_weights_stats(stats(agility=2.1))`, `dps_ref_stat attack_power`                                                                                                                    |
+| `batch`                                         | `drops(sources=["drop:2017:10440"], excluded_item=[badge_of_the_swarmguard])`, `combinations(items(id=lionheart_helm, enchant=falcons_call))`, `enchant_presets(presets(name="Melee", …, checked))`        |
 | `simple`                                        | the spec's `Rotation` fields (`pull_range 30`, `use_multi, use_arcane`, `playstyle weave`) and `cooldowns(hp_percent_for_defensives=0.4)`                                                                  |
 | `cooldowns`                                     | `hp_percent_for_defensives 0.4`, `cooldowns(id=death_wish, timings=[30, 90])`                                                                                                                              |
 
@@ -1277,17 +1287,17 @@ same schema (`wowsimcli siml grammar`).
 
 ### 8.1 What `forms.json` holds
 
-| Key           | Contents in v1                                                                                                                                                                                                                                                                                                                  |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `keywords`    | the reserved words of §4 note 6, except the heads and unit words, which have keys of their own                                                                                                                                                                                                                                  |
-| `heads`       | `aura`, `dot`, `spell`, `boss_spell`, `sequence`, each with its subject's printed type: an `ActionID`, or a `string` for `sequence`                                                                                                                                                                                             |
-| `units`       | the unit words of §6.6 with their JSON, and the indexed prefixes `target`, `player`, `pet`                                                                                                                                                                                                                                      |
-| `short`       | the kinds the keyword actions of §6.4 and the operators of §6.5 write: `cast_spell`, `channel_spell`, `wait`, `wait_until`, `move`, `move_duration`, `group_reference`, `schedule`, `sequence`; `const`, `and`, `or`, `not`, `cmp`, `math`, `variable_ref`, `variable_placeholder`                                              |
-| `sections`    | the table of §5.1: name, category, field sources in order, body kinds                                                                                                                                                                                                                                                           |
-| `refs`        | `proto.ItemSpec.id`→item, `proto.ItemSpec.enchant`→enchant, `proto.ItemSpec.random_suffix`→suffix, `proto.ConsumesSpec.*_id`, `*_ids`, `potions` and `conjured_items`→item, `*.stat_type1`, `stat_type2` and `stat_type3`→stat, `proto.ActionID.spell_id` and `item_id`, `proto.Target.id` and `proto.Encounter.zone_id`→number |
-| `indexed`     | `proto.UnitStats.stats`→`proto.Stat`, `proto.UnitStats.pseudo_stats`→`proto.PseudoStat`, `proto.Target.stats`→`proto.Stat`                                                                                                                                                                                                      |
-| `flag_values` | `proto.TristateEffect`→`TristateEffectRegular`                                                                                                                                                                                                                                                                                  |
-| `skip`        | `proto.Player.database`, `*.api_version`, fields of type `proto.UUID`                                                                                                                                                                                                                                                           |
+| Key           | Contents in v1                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `keywords`    | the reserved words of §4 note 6, except the heads and unit words, which have keys of their own                                                                                                                                                                                                                                                                                                                                        |
+| `heads`       | `aura`, `dot`, `spell`, `boss_spell`, `sequence`, each with its subject's printed type: an `ActionID`, or a `string` for `sequence`                                                                                                                                                                                                                                                                                                   |
+| `units`       | the unit words of §6.6 with their JSON, and the indexed prefixes `target`, `player`, `pet`                                                                                                                                                                                                                                                                                                                                            |
+| `short`       | the kinds the keyword actions of §6.4 and the operators of §6.5 write: `cast_spell`, `channel_spell`, `wait`, `wait_until`, `move`, `move_duration`, `group_reference`, `schedule`, `sequence`; `const`, `and`, `or`, `not`, `cmp`, `math`, `variable_ref`, `variable_placeholder`                                                                                                                                                    |
+| `sections`    | the table of §5.1: name, category, field sources in order, body kinds                                                                                                                                                                                                                                                                                                                                                                 |
+| `refs`        | `proto.ItemSpec.id`→item, `proto.ItemSpec.enchant`→enchant, `proto.ItemSpec.random_suffix`→suffix, `proto.BulkDropsSelection.excluded_item_ids`→item, `proto.BulkEnchantSlotOptions.effect_ids`→enchant, `proto.ConsumesSpec.*_id`, `*_ids`, `potions` and `conjured_items`→item, `*.stat_type1`, `stat_type2` and `stat_type3`→stat, `proto.ActionID.spell_id` and `item_id`, `proto.Target.id` and `proto.Encounter.zone_id`→number |
+| `indexed`     | `proto.UnitStats.stats`→`proto.Stat`, `proto.UnitStats.pseudo_stats`→`proto.PseudoStat`, `proto.Target.stats`→`proto.Stat`                                                                                                                                                                                                                                                                                                            |
+| `flag_values` | `proto.TristateEffect`→`TristateEffectRegular`                                                                                                                                                                                                                                                                                                                                                                                        |
+| `skip`        | `proto.Player.database`, `*.api_version`, fields of type `proto.UUID`                                                                                                                                                                                                                                                                                                                                                                 |
 
 **The Go tests that guard this table:**
 
@@ -1295,9 +1305,9 @@ same schema (`wowsimcli siml grammar`).
   is how `wait`, `and` or `sequence` is written.
 - an id field reachable from `IndividualSimSettings` fails if it has no `refs` entry. An id field is an `int32`,
   `uint32` or `int64` field whose name is `id`, ends in `_id` or `_ids`, or starts with `stat_type`.
-- in every message that sections read only part of, a field that no section maps, no top-level line sets and `skip`
-  does not name fails. Those messages are `IndividualSimSettings`, `Player`, each spec message, `APLRotation`,
-  `SimpleRotation` and `EquipmentSpec`.
+- in every message that sections read only part of, a field that no section maps, no top-level line sets, `skip`
+  does not name and is no written flag (§5.1) fails. Those messages are `IndividualSimSettings`, `Player`, each spec
+  message, `APLRotation`, `SimpleRotation` and `EquipmentSpec`.
 - a field that `skip` does not name fails in a message §6 writes by hand, unless its syntax writes it. The syntax of
   the message writes these fields:
     - `APLListItem` (`hide`, `notes`, `action`).
@@ -1527,7 +1537,7 @@ from its typed value and puts back comments, notes and blank lines. **A committe
    it (§3.3). `talents` is written in `x.siml` when its category is given (`talents ""` for an empty string).
    With no categories given, it is written there when the string is not empty.
 2. The setup sections, in the §5.1 order: `settings`, `gear`, `item_swap`, `consumables`, `buffs`,
-   `party_buffs`, `raid_buffs`, `debuffs`, `encounter`, `sim`.
+   `party_buffs`, `raid_buffs`, `debuffs`, `encounter`, `sim`, `batch`.
 3. The rotation: `apl` (vars), `simple`, `cooldowns`, `prepull`, `priority`, then the groups in proto order.
 
 **Blank lines.** Exactly one blank line separates the top-level lines, each section, and the block of
@@ -1710,6 +1720,8 @@ For every proto `p` that a site export or a repository file holds, `parse(print(
 normalisations:
 
 - `uuid` and `api_version` fields are cleared.
+- the written flag (§5.1) beside a field that holds a value is set, since its line reads back with the flag. A set
+  flag stays, so a print that leaves out a flagged zero fails.
 - `EquipmentSpec.items` and `ItemSwap.items` are padded to 17.
 - indexed arrays are padded with zeros to their enum's length, an absent one included.
 - `spec_rotation_json`, in an `APLRotation` too, is compared as the protojson of the spec's `Rotation` it holds, and an
@@ -1817,6 +1829,11 @@ bump. Reserving a word that the name table cannot hold changes the meaning of no
 `when` and `def` are such words (§4 note 6, §7.4 "What a loader checks").
 
 A proto rename breaks the files that use the old name loudly, in the parser and in CI.
+
+A hand-written `dps_ref_stat strength`, or a raw `"dpsRefStat": "StatStrength"`, under `siml 1` sets its written flag
+(§5.1) and loads Strength, not the spec's default that the zero alone reads as. That changes its meaning without a
+bump: the text names Strength, so Strength is what it means, and the default is the bug the flags fix. A print writes
+no such line without the flag, so no printed file changes meaning.
 
 ---
 
@@ -2166,6 +2183,7 @@ also differs in these ways:
   (`Player.toProto` in `ui/sim/player/player.ts`).
 - it writes `simple.cooldowns` as the entry `cooldowns()`.
 - it adds the UI settings in `sim:` when that category is selected.
+- it adds the batch tab's selection in `batch:` when that category is selected.
 
 ```
 siml 1

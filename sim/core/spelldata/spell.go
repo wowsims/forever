@@ -244,6 +244,18 @@ func (s *Spell) PeriodicDamageEffect() *Effect {
 	return s.FirstAura(dbcenums.A_PERIODIC_DAMAGE)
 }
 
+// The A_PERIODIC_TRIGGER_SPELL aura on the caster whose triggered spell damages an enemy, or NilEffect where the
+// spell keeps none.
+func (s *Spell) DamageTickAura() *Effect {
+	for i := range s.Effects {
+		if e := &s.Effects[i]; e.Aura == dbcenums.A_PERIODIC_TRIGGER_SPELL && e.Target[0] == dbcenums.TARGET_UNIT_CASTER &&
+			e.Trigger().DamageEffect().HitsAnEnemy() {
+			return e
+		}
+	}
+	return NilEffect
+}
+
 // Whether the spell deals damage to an enemy: a damage effect or a periodic damage effect that hits one.
 func (s *Spell) DamagesAnEnemy() bool {
 	for _, e := range []*Effect{s.DamageEffect(), s.PeriodicDamageEffect()} {

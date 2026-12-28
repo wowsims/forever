@@ -1,7 +1,8 @@
-import { ItemSlot, Race } from '@generated/proto/common';
+import { Race } from '@generated/proto/common';
 import { FactionFilter, SimSettings, UIItem as Item, UIItem_FactionRestriction } from '@generated/proto/ui';
 import { fromJsonStringLenient } from '@sim/proto/lenient_json';
-import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
+import { serveDatabase } from '@testing/sim/individual_sim';
+import { itemFilterHarness } from '@testing/sim/item_filters';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
@@ -14,10 +15,8 @@ const BOTH = Item.create({ id: 3 });
 
 describe('Player.filterItemData faction filter', () => {
 	const setup = async () => {
-		const { sim, player } = await makeIndividualSim();
-		sim.applyDefaults(false, false);
+		const { sim, player, listed } = await itemFilterHarness([ALLIANCE, HORDE, BOTH]);
 		player.setRace(Race.RaceOrc);
-		const listed = () => player.filterItemData([ALLIANCE, HORDE, BOTH], item => item, ItemSlot.ItemSlotTrinket1).map(item => item.id);
 		const pick = (factionFilter: FactionFilter) => sim.setFilters({ ...sim.getFilters(), factionFilter });
 		return { sim, player, listed, pick };
 	};

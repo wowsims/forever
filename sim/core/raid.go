@@ -352,7 +352,7 @@ func (raid *Raid) applyCharacterEffects(raidConfig *proto.Raid) *proto.RaidStats
 				individualBuffs = playerConfig.Buffs
 			}
 
-			char.EnableHealthBar()
+			char.enablePlayerHealthBar()
 			char.trackChanceOfDeath(playerConfig.HealingModel)
 			if uptime := playerConfig.GetHealingModel().GetInspirationUptime(); uptime > 0 {
 				registeredBuffs().ApplyInspiration(char, uptime)

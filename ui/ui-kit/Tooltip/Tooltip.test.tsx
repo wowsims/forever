@@ -2,10 +2,15 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { GameAnchor } from '../GameAnchor';
 import { Tooltip } from './Tooltip';
 
 const pointer = vi.hoisted(() => ({ hover: true }));
 vi.mock('../../shared/pointer', () => ({ hasHover: () => pointer.hover }));
+
+// react-tooltip mounts the tooltip about 10 ms before it marks it open. A close in that gap can land in the same render
+// as the open, and then its close timer never starts and the tooltip stays mounted.
+const opened = () => waitFor(() => expect(screen.getByRole('tooltip').classList.contains('react-tooltip__show')).toBe(true));
 
 describe('Tooltip carriesLink', () => {
 	afterEach(() => {
@@ -32,37 +37,14 @@ describe('Tooltip carriesLink', () => {
 	);
 	const pause = (ms: number) => act(() => new Promise(resolve => setTimeout(resolve, ms)));
 
-	it('stays open while the pointer is on the tooltip and its link, which anchors no tooltip, and closes when it leaves', async () => {
+	it('closes when the pointer leaves the anchor, onto the tooltip too', async () => {
 		render(<Linked />);
 		fireEvent.mouseOver(screen.getByText('first'));
-		const page = await screen.findByRole('link', { name: 'page' });
-		const body = screen.getByText(/Tooltip of first/);
+		const tooltip = await screen.findByRole('tooltip');
+		await opened();
 
-		fireEvent.mouseOut(screen.getByText('first'), { relatedTarget: body });
-		fireEvent.mouseOver(body, { relatedTarget: screen.getByText('first') });
-		await pause(250);
-		fireEvent.mouseOut(body, { relatedTarget: page });
-		fireEvent.mouseOver(page, { relatedTarget: body });
-		await pause(250);
-		expect(screen.getByRole('tooltip').textContent).toContain('Tooltip of first');
-		expect(screen.getByRole('link', { name: 'page' }).getAttribute('href')).toBe('https://example.com/1');
-
-		fireEvent.mouseOut(page, { relatedTarget: document.body });
-		await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
-	});
-
-	it('still hides when the pointer leaves an anchor after one closed by Escape with the pointer on its link', async () => {
-		render(<Linked />);
-		fireEvent.mouseOver(screen.getByText('first'));
-		const page = await screen.findByRole('link', { name: 'page' });
-		fireEvent.mouseOut(screen.getByText('first'), { relatedTarget: page });
-		fireEvent.mouseOver(page);
-		fireEvent.keyDown(window, { key: 'Escape' });
-		await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
-
-		fireEvent.mouseOver(screen.getByText('second'));
-		await screen.findByText(/Tooltip of second/);
-		fireEvent.mouseOut(screen.getByText('second'), { relatedTarget: document.body });
+		fireEvent.mouseOut(screen.getByText('first'), { relatedTarget: tooltip });
+		fireEvent.mouseOver(tooltip);
 		await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
 	});
 
@@ -93,6 +75,21 @@ describe('Tooltip carriesLink', () => {
 		expect(await screen.findByText(/Tooltip of first/)).toBeTruthy();
 	});
 
+	it('stays open on a list row whose focus follows the pointer', async () => {
+		render(<Linked />);
+		const [first, second] = [screen.getByText('first'), screen.getByText('second')];
+		// happy-dom matches no `:hover`.
+		vi.spyOn(second, 'matches').mockImplementation(selector => selector === ':hover' || Element.prototype.matches.call(second, selector));
+		act(() => first.focus());
+		await pause(10);
+		fireEvent.mouseOver(second);
+		act(() => second.focus());
+		await pause(100);
+
+		expect(screen.getByRole('tooltip').textContent).toContain('Tooltip of second');
+		expect(screen.getByRole('tooltip').classList.contains('react-tooltip__show')).toBe(true);
+	});
+
 	it('switches to the next anchor the pointer moves onto', async () => {
 		render(<Linked />);
 		fireEvent.mouseOver(screen.getByText('first'));
@@ -119,8 +116,133 @@ describe('Tooltip carriesLink', () => {
 		expect(fireEvent.click(screen.getByText('first'))).toBe(true);
 	});
 
+	describe('without hover, on an anchor with an action of its own', () => {
+		// A gear slot's icon: a link to the item's page whose tap opens the gear picker.
+		const Acting = ({ onActivate }: { onActivate: () => void }) => (
+			<>
+				<GameAnchor href="https://example.com/1" onActivate={onActivate}>
+					slot
+				</GameAnchor>
+				<span>elsewhere</span>
+				<Tooltip
+					id="acting"
+					anchorSelect='a[href^="https://example.com/"]'
+					carriesLink
+					render={({ activeAnchor }) => <span>Tooltip of {activeAnchor?.textContent}</span>}
+				/>
+			</>
+		);
+		const press = (element: Element) => fireEvent.pointerDown(element, { pointerType: 'touch', clientX: 0, clientY: 0 });
+		const release = (element: Element) => {
+			fireEvent.pointerUp(element, { pointerType: 'touch' });
+			return fireEvent.click(element);
+		};
+
+		it('runs the action on a tap and opens no tooltip', async () => {
+			pointer.hover = false;
+			const onActivate = vi.fn();
+			render(<Acting onActivate={onActivate} />);
+			press(screen.getByText('slot'));
+			release(screen.getByText('slot'));
+			await pause(100);
+			expect(onActivate).toHaveBeenCalledTimes(1);
+			expect(screen.queryByRole('tooltip')).toBeNull();
+		});
+
+		it('opens the tooltip on a held press without the action, and closes on the next press elsewhere', async () => {
+			pointer.hover = false;
+			const onActivate = vi.fn();
+			render(<Acting onActivate={onActivate} />);
+			press(screen.getByText('slot'));
+			await pause(500);
+			release(screen.getByText('slot'));
+			expect(await screen.findByText(/Tooltip of slot/)).toBeTruthy();
+			expect(onActivate).not.toHaveBeenCalled();
+
+			press(screen.getByText('elsewhere'));
+			await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+		});
+
+		it('opens nothing on a press that moves, as a scroll does', async () => {
+			pointer.hover = false;
+			render(<Acting onActivate={() => {}} />);
+			press(screen.getByText('slot'));
+			fireEvent.pointerMove(screen.getByText('slot'), { pointerType: 'touch', clientX: 0, clientY: 40 });
+			await pause(500);
+			expect(screen.queryByRole('tooltip')).toBeNull();
+		});
+	});
+
 	it('leaves a clicked link anchor to follow its link where there is hover', () => {
 		render(<Linked />);
 		expect(fireEvent.click(screen.getByText('first'))).toBe(true);
+	});
+});
+
+describe('Tooltip render', () => {
+	// A row a virtual list recycles: the same element, with another link put in place while the tooltip does not render again.
+	const recycled = (href: string) => {
+		render(
+			<>
+				<a href={href}>row</a>
+				<Tooltip
+					id="recycled"
+					anchorSelect='a[href^="https://example.com/"]'
+					render={({ activeAnchor }) => {
+						const link = activeAnchor?.getAttribute('href');
+						return link?.endsWith('/none') ? null : <span>Tooltip of {link}</span>;
+					}}
+				/>
+			</>,
+		);
+		const anchor = screen.getByRole('link');
+		return {
+			anchor,
+			relink: (to: string) => act(() => anchor.setAttribute('href', to)),
+			hide: async () => {
+				await opened();
+				fireEvent.mouseOut(anchor);
+				await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+			},
+		};
+	};
+
+	it('shows what the anchor names now when it changed while closed', async () => {
+		const { anchor, relink, hide } = recycled('https://example.com/1');
+		fireEvent.mouseOver(anchor);
+		expect(await screen.findByText('Tooltip of https://example.com/1')).toBeTruthy();
+		await hide();
+
+		relink('https://example.com/2');
+		fireEvent.mouseOver(anchor);
+		expect(await screen.findByText('Tooltip of https://example.com/2')).toBeTruthy();
+	});
+
+	it('follows the anchor while it is open', async () => {
+		const { anchor, relink } = recycled('https://example.com/1');
+		fireEvent.mouseOver(anchor);
+		expect(await screen.findByText('Tooltip of https://example.com/1')).toBeTruthy();
+
+		relink('https://example.com/2');
+		expect(await screen.findByText('Tooltip of https://example.com/2')).toBeTruthy();
+	});
+
+	it('closes while open once the anchor names nothing', async () => {
+		const { anchor, relink } = recycled('https://example.com/1');
+		fireEvent.mouseOver(anchor);
+		expect(await screen.findByText('Tooltip of https://example.com/1')).toBeTruthy();
+
+		relink('https://example.com/none');
+		await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+	});
+
+	it('opens once an anchor that named nothing names something', async () => {
+		const { anchor, relink } = recycled('https://example.com/none');
+		fireEvent.mouseOver(anchor);
+		fireEvent.mouseOut(anchor);
+
+		relink('https://example.com/2');
+		fireEvent.mouseOver(anchor);
+		expect(await screen.findByText('Tooltip of https://example.com/2')).toBeTruthy();
 	});
 });

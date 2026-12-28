@@ -40,7 +40,7 @@ const meta = {
 			{ id: 'gear-tab', title: 'Gear' },
 			{ id: 'settings-tab', title: 'Settings' },
 			{ id: 'talents-tab', title: 'Talents' },
-			{ id: 'bulk-tab', title: 'Batch Sim', badge: 'Beta' },
+			{ id: 'rotation-tab', title: 'Rotation', badge: 'Beta' },
 		],
 	},
 } satisfies Meta<typeof SimTabsFrame>;

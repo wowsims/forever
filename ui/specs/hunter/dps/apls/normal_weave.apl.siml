@@ -41,9 +41,10 @@ priority:
   cast wing_clip if melee_cooldowns_off
   /// Start of the fight, before the first weave: get to my spot without losing an Auto Shot.
   group "Walk in" if self.unit_distance != $shoot_spot and $not_weaving_yet
-  /// Aimed Shot and Arcane Shot are cooling and Auto Shot has just gone off: walk in.
+  /// Aimed Shot and Arcane Shot are cooling, Auto Shot has just gone off and I take this window: walk in.
   move $melee_spot
-      if shot_cooling(1s)
+      if hunter_weave_window
+      and shot_cooling(1s)
       and (spell(arcane_shot).time_to_ready > 1s or not $use_arcane_shot)
       and auto_time_since_last(ranged_auto) <= 1s
   /// No melee cooldown comes up soon: walk out to my spot and shoot.

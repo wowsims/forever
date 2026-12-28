@@ -132,33 +132,21 @@ func (priest *Priest) periodicDamageSpellConfig(rank *spelldata.Spell, classSpel
 	config.Dot = spelldata.DotConfig(rank, tick, spelldata.RankLabel(rank, &priest.Unit))
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcOutcome(sim, target, spell.OutcomeMagicHitNoHitCounter)
-		if result.Landed() {
-			spell.Dot(target).Apply(sim)
-		}
-		spell.DealOutcome(sim, result)
+		spell.CalcAndApplyDot(sim, target, spell.OutcomeMagicHitNoHitCounter)
 	}
 
-	config.ExpectedTickDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, _ bool) *core.SpellResult {
-		return spell.CalcPeriodicDamage(sim, target, tick.Average(), rank.ExpectedMagicTickOutcome(spell))
-	}
+	config.ExpectedTickDamage = spelldata.ExpectedTick(rank, tick)
 
 	return config
 }
 
 func (priest *Priest) directDamageSpellConfig(rank *spelldata.Spell, classSpellMask int64) core.SpellConfig {
-	baseDamage := rank.DamageEffect()
-
 	config := spelldata.SpellConfig(&priest.Unit, rank, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.ClassSpellMask = classSpellMask
 
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, baseDamage.Roll(sim), spell.OutcomeMagicHitAndCrit)
-	}
+	config.ApplyEffects = spelldata.DealDamage(rank)
 
-	config.ExpectedInitialDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, _ bool) *core.SpellResult {
-		return spell.CalcDamage(sim, target, baseDamage.Average(), spell.OutcomeExpectedMagicCrit)
-	}
+	config.ExpectedInitialDamage = spelldata.ExpectedHit(rank)
 
 	return config
 }
@@ -232,13 +220,6 @@ func RegisterPriest() {
 		proto.Spec_SpecDpsPriest,
 		func(character *core.Character, options *proto.Player, _ *proto.Raid) core.Agent {
 			return NewPriest(character, options)
-		},
-		func(player *proto.Player, spec any) {
-			playerSpec, ok := spec.(*proto.Player_DpsPriest)
-			if !ok {
-				panic("Invalid spec value for Priest!")
-			}
-			player.Spec = playerSpec
 		},
 	)
 }

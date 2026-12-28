@@ -62,6 +62,8 @@ export interface GameTooltipProps {
 	price?: { label: string; copper: number };
 	/** The page of what the tooltip shows, opened in a new tab from the foot. */
 	link?: { href: string; label: string };
+	/** In the link's place where the pointer cannot reach it, such as how to open the page from the anchor. */
+	hint?: string;
 	testId?: string;
 }
 
@@ -97,7 +99,7 @@ const Money = ({ copper }: { copper: number }) => (
 const SPACE = { gap: 'mt-2', line: 'mt-4' };
 
 /** A spell's or an item's tooltip: its name, the game's lines, and the price and the page under them. */
-export const GameTooltip = ({ name, quality, rank, subline, iconUrl, points, tags, lines, footTags, price, link, testId }: GameTooltipProps) => (
+export const GameTooltip = ({ name, quality, rank, subline, iconUrl, points, tags, lines, footTags, price, link, hint, testId }: GameTooltipProps) => (
 	<div className="ui-game-tooltip" data-testid={testId}>
 		{iconUrl && (
 			<GameIcon as="div" className="ui-game-tooltip-icon" testId="game-tooltip-icon" iconUrl={iconUrl}>
@@ -156,6 +158,7 @@ export const GameTooltip = ({ name, quality, rank, subline, iconUrl, points, tag
 					<Icon name="arrow-up-right-from-square" />
 				</Button>
 			)}
+			{hint && <div className="mt-2 self-end text-muted">{hint}</div>}
 		</div>
 	</div>
 );

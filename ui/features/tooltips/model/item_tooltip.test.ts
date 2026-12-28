@@ -1,7 +1,9 @@
 import type { VersusChip } from '@features/gear/model/versus_state';
 import {
+	AreaType,
 	ArmorType,
 	Class,
+	CreatureFamily,
 	HandType,
 	ItemRandomSuffix,
 	ItemType,
@@ -12,10 +14,11 @@ import {
 	ScalingItemProperties,
 	SpellSchool,
 	Stat,
+	UnitStats,
 	WeaponSkill,
 	WeaponType,
 } from '@generated/proto/common';
-import { UIEnchant, UIItem } from '@generated/proto/ui';
+import { ProcRate, ProcRateKind, SetBonusProcRate, UIEnchant, UIItem } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { CRIT_RATING_PER_CRIT_PERCENT, EXPERTISE_RATING_PER_EXPERTISE_PERCENT } from '@sim/constants/mechanics';
 import { EquippedItem } from '@sim/proto/equipped_item';
@@ -190,7 +193,10 @@ describe('itemTooltip', () => {
 						ilvl: 61,
 						// As the database holds Mark of the Champion: one entry per mob type, attack power as melee and ranged.
 						mobTypeStats: [MobType.MobTypeUndead, MobType.MobTypeDemon].map(mobType =>
-							MobTypeStats.create({ mobTypes: [mobType], stats: { [Stat.StatAttackPower]: 150, [Stat.StatRangedAttackPower]: 150 } }),
+							MobTypeStats.create({
+								mobTypes: [mobType],
+								unitStats: Stats.fromMap({ [Stat.StatAttackPower]: 150, [Stat.StatRangedAttackPower]: 150 }).toProto(),
+							}),
 						),
 					}),
 				},
@@ -236,7 +242,11 @@ describe('itemTooltip', () => {
 							mobTypeStats: [
 								MobTypeStats.create({
 									mobTypes: [MobType.MobTypeUndead],
-									stats: { [Stat.StatAttackPower]: 51, [Stat.StatRangedAttackPower]: 51, [Stat.StatSpellDamage]: 30 },
+									unitStats: Stats.fromMap({
+										[Stat.StatAttackPower]: 51,
+										[Stat.StatRangedAttackPower]: 51,
+										[Stat.StatSpellDamage]: 30,
+									}).toProto(),
 								}),
 							],
 						}),
@@ -257,6 +267,83 @@ describe('itemTooltip', () => {
 				lines({ equipped: ironfoe, data: { e: [[2, 1, 0]] }, spellText: () => proc, versus: [chip(MobType.MobTypeHumanoid, state)] }).at(-1);
 			expect(muted(procLine('off'))).toEqual(['Attacks against Humanoids are 2 times as likely to activate this effect.']);
 			expect(procLine('on')).toMatchObject({ left: `Chance on hit: ${proc}`, tone: 'green' });
+		});
+	});
+
+	describe('a proc rate', () => {
+		const { ProcRateKindChance: CHANCE, ProcRateKindPpm: PPM } = ProcRateKind;
+		const weapon = (procRate: Partial<ProcRate>, item: Partial<UIItem> = {}) =>
+			equippedItem({ ilvl: 63, type: ItemType.ItemTypeWeapon, procRate: ProcRate.create(procRate), ...item }, {});
+		const effectLine = (equipped: EquippedItem, data: ItemTooltipData, versus?: Array<VersusChip>, spellText = (id: number) => `Spell ${id}.`) =>
+			lines({ equipped, data, versus, spellText }).filter(entry => /^(Equip|Chance on hit):/.test(entry.left ?? entry.segments?.[0]?.text ?? ''));
+
+		it("writes Ironfoe's chance, its chance against Orcs and its ICD, the Orcs part greyed out when no target is one", () => {
+			const proc =
+				'Attacks have a chance to grant 2 extra attacks on your next swing. Attacks against Orcs are 2 times as likely to activate this effect.';
+			const ironfoe = weapon(
+				{ kind: CHANCE, rate: 3, icdMs: 100, spells: [1301046], factor: 2, factorFamilies: [CreatureFamily.CreatureFamilyOrc] },
+				{ creatureFamilies: [CreatureFamily.CreatureFamilyOrc] },
+			);
+			const procLine = (state: VersusChip['state']) =>
+				effectLine(
+					ironfoe,
+					{ e: [[1, 1301046, 0]] },
+					[{ kind: 'family', value: CreatureFamily.CreatureFamilyOrc, state, matched: 0, total: 1 }],
+					() => proc,
+				)[0];
+			expect(text([procLine('on')])).toEqual([`— Equip: ${proc} (Proc chance: 3%, 6% against Orcs, 100ms ICD)`]);
+			expect(procLine('on').segments).toBeUndefined();
+			expect(muted(procLine('off'))).toEqual(['Attacks against Orcs are 2 times as likely to activate this effect.', ', 6% against Orcs']);
+			expect(text([procLine('off')])).toEqual(text([procLine('on')]));
+		});
+
+		it("greys Hand of Justice's sentence naming Dwarves and its chance against them when no target is one", () => {
+			const proc = '1% chance on Melee hit to gain 1 extra attack. Attacks against Dwarves are 3 times as likely to activate this effect.';
+			const hand = weapon({ kind: CHANCE, rate: 1, spells: [15600], factor: 3, factorFamilies: [CreatureFamily.CreatureFamilyDwarf] });
+			const [procLine] = effectLine(
+				hand,
+				{ e: [[1, 15600, 0]] },
+				[{ kind: 'family', value: CreatureFamily.CreatureFamilyDwarf, state: 'off', matched: 0, total: 1 }],
+				() => proc,
+			);
+			expect(muted(procLine)).toEqual(['Attacks against Dwarves are 3 times as likely to activate this effect.', ', 3% against Dwarves']);
+		});
+
+		it('writes procs per minute, an ICD of a second or more in seconds, and an area factor', () => {
+			const ppmLine = (procRate: Partial<ProcRate>) => text(effectLine(weapon({ kind: PPM, spells: [21992], ...procRate }), { e: [[2, 21992, 0]] }));
+			expect(ppmLine({ rate: 6 })).toEqual(['— Chance on hit: Spell 21992. (6 PPM)']);
+			expect(ppmLine({ rate: 0.5, icdMs: 1500 })).toEqual(['— Chance on hit: Spell 21992. (0.5 PPM, 1.5s ICD)']);
+			expect(ppmLine({ rate: 2, factor: 2, factorAreas: [AreaType.AreaTypeStrongholdsCities] })).toEqual([
+				'— Chance on hit: Spell 21992. (2 PPM, 4 PPM in Strongholds and Cities)',
+			]);
+		});
+
+		it('puts the rate on the line of the spell it rolls on, not the first proc line', () => {
+			const shield = weapon({ kind: CHANCE, rate: 2, spells: [18816] });
+			const data: ItemTooltipData = {
+				e: [
+					[1, 18815, 0],
+					[1, 18816, 0],
+				],
+			};
+			expect(text(effectLine(shield, data))).toEqual(['— Equip: Spell 18815.', 'Equip: Spell 18816. (Proc chance: 2%)']);
+		});
+
+		it('writes no rate on a line whose spell the rate names none of', () => {
+			expect(text(effectLine(weapon({ kind: PPM, rate: 1 }), { e: [[2, 21992, 0]] }))).toEqual(['— Chance on hit: Spell 21992.']);
+		});
+
+		it("writes an enchant's rate on its line", () => {
+			const enchanted = arcaniteReaper(UIEnchant.create({ ...crusader, procRate: ProcRate.create({ kind: PPM, rate: 1, spells: [20007] }) }));
+			expect(text(lines({ equipped: enchanted, enchantName: 'Crusader' }))).toContain('Enchanted: Crusader (1 PPM)');
+		});
+
+		it("writes a set bonus's rate on the bonus of the spell it rolls on, lit or greyed with the bonus", () => {
+			const set: SetTooltipData = { n: "Spider's Kiss", p: [13218, 13183], b: [[2, 17332]] };
+			const setRates = [SetBonusProcRate.create({ setId: 65, pieces: 2, rate: ProcRate.create({ kind: CHANCE, rate: 5, spells: [17332] }) })];
+			const bonus = (worn: Array<number>) => lines({ equipped: equippedItem({ id: 13218, setId: 65 }, {}), set, setRates, worn: new Set(worn) }).at(-1);
+			expect(bonus([13218, 13183])).toEqual({ left: 'Set: Spell 17332. (Proc chance: 5%)', tone: 'green', spaced: 'line' });
+			expect(bonus([13218])).toEqual({ left: '(2) Set: Spell 17332. (Proc chance: 5%)', tone: 'grey', spaced: 'line' });
 		});
 	});
 
@@ -298,10 +385,34 @@ describe('itemTooltip', () => {
 		expect(equipLines({ [Stat.StatHealingPower]: 150 })).toEqual(['Equip: Increases healing done by spells and effects by up to 150.']);
 	});
 
-	it('writes mana and health regeneration in green among the white stats, above the requirements', () => {
-		const vest = equippedItem({ reqLvl: 60 }, { [Stat.StatStamina]: 5, [Stat.StatMP5]: 5, [Stat.StatHP5]: 127 });
+	it('writes the parry an item takes away as a decrease', () => {
+		const gloves = equippedItem({}, { [Stat.StatParryRating]: -15 });
+		expect(undashedLines({ equipped: gloves })).toEqual(['Equip: Decreases your chance to Parry an attack by 1.0%.']);
+	});
+
+	it('writes bonus armor on a line of its own between the primary stats and the resistances', () => {
+		const breastplate = equippedItem({}, { [Stat.StatArmor]: 398, [Stat.StatSpirit]: 14, [Stat.StatBonusArmor]: 150, [Stat.StatFireResistance]: 9 });
+		expect(text(lines({ equipped: breastplate }))).toEqual(['398 Armor', '+14 Spirit', '+150 Armor', '+9 Fire Resistance']);
+	});
+
+	it('writes a stat the item takes away with its minus, in the place of the stat', () => {
+		const boots = equippedItem(
+			{},
+			{ [Stat.StatStrength]: 8, [Stat.StatSpirit]: -10, [Stat.StatArmor]: 143, [Stat.StatBonusArmor]: -100, [Stat.StatNatureResistance]: -5 },
+		);
+		expect(text(lines({ equipped: boots }))).toEqual(['143 Armor', '+8 Strength', '-10 Spirit', '-100 Armor', '-5 Nature Resistance']);
+	});
+
+	it('writes mana and health regeneration in green between the primary stats and the resistances', () => {
+		const vest = equippedItem({ reqLvl: 60 }, { [Stat.StatStamina]: 5, [Stat.StatMP5]: 5, [Stat.StatHP5]: 127, [Stat.StatFireResistance]: 9 });
 		const tooltip = lines({ equipped: vest });
-		expect(text(tooltip)).toEqual(['+5 Stamina', 'Restores +5 mana per 5 sec.', 'Restores +127 health per 5 sec.', '— Requires Level 60']);
+		expect(text(tooltip)).toEqual([
+			'+5 Stamina',
+			'Restores +5 mana per 5 sec.',
+			'Restores +127 health per 5 sec.',
+			'+9 Fire Resistance',
+			'— Requires Level 60',
+		]);
 		expect(tooltip.slice(1, 3).map(line => line.tone)).toEqual(['green', 'green']);
 	});
 
@@ -328,7 +439,9 @@ describe('itemTooltip', () => {
 
 	it("writes a random suffix's dodge as the game writes its equip spell", () => {
 		const pseudoStats = Stats.fromMap({}, { [PseudoStat.PseudoStatDodgePercent]: 1 }).toProto().pseudoStats;
-		const ring = equippedItem({}, {}).withRandomSuffix(ItemRandomSuffix.create({ id: 1, name: 'of Eluding', pseudoStats }));
+		const ring = equippedItem({}, {}).withRandomSuffix(
+			ItemRandomSuffix.create({ id: 1, name: 'of Eluding', unitStats: UnitStats.create({ pseudoStats }) }),
+		);
 		expect(undashedLines({ equipped: ring })).toEqual(['Equip: Increases your chance to dodge an attack by 1%.']);
 	});
 

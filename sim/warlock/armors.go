@@ -16,8 +16,7 @@ func (warlock *Warlock) registerArmors() {
 		opts = append(opts, spelldata.Count(1+spellData.DemonicAegis.Rank(warlock.Talents.DemonicAegis).EffectN(1).Percent()))
 	}
 
-	warlock.DemonArmor = warlock.RegisterAura(spelldata.AuraConfig(rankedSpell))
-	spelldata.ParseEffects(&warlock.Character, warlock.DemonArmor, rankedSpell, opts...)
+	warlock.DemonArmor = spelldata.RegisterBuff(&warlock.Character, rankedSpell, opts...)
 
 	if warlock.Options.Armor == proto.WarlockOptions_DemonArmor {
 		core.MakePermanent(warlock.DemonArmor)

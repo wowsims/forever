@@ -134,5 +134,5 @@ func orEmpty[M googleProto.Message](m M) M {
 	if m.ProtoReflect().IsValid() {
 		return m
 	}
-	return m.ProtoReflect().Type().New().Interface().(M)
+	return core.NewMessage[M]()
 }

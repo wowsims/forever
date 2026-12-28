@@ -6,11 +6,12 @@ import { DEBUFF_ITEM_IDS } from '@sim/proto/buff_items';
 import { Party } from '@sim/raid/party';
 
 import * as Generated from './buffs_debuffs_auto_gen';
-import { IconPickerStatOption, inDisplayOrder, statOptionGroup } from './stat_options';
+import { RetributionAuraSpellPower, ThornsSpellPower } from './other_inputs';
+import { IconPickerStatOption, inDisplayOrder, StatOptionGroup, statOptionGroup } from './stat_options';
 
 // Every buff the game files resolve to a spell has its input generated from the manifest;
-// the rows below are the ones it cannot produce. Buffs whose whole effect bids in one exclusive category in the sim, so that
-// only the strongest applies, share a group.
+// the rows below are the ones it cannot produce. Buffs that bid in one exclusive category in the sim, so that only the
+// strongest applies, share a group.
 export * from './buffs_debuffs_auto_gen';
 
 // The generated const takes its name from the proto field. The specs name the buff.
@@ -33,8 +34,11 @@ export const BattleShout = {
 };
 const BattleShoutOption: IconPickerStatOption = { config: BattleShout, stats: [Stat.StatAttackPower], ownerClass: Class.ClassWarrior };
 
+const strongerApplies = i18n.t('settings_tab.raid_buffs.stronger_applies');
+const strongestOf = (label: string, configs: StatOptionGroup['configs']): StatOptionGroup => statOptionGroup(label, configs, strongerApplies);
+
 // Debuffs
-// The raid's Puncture Armor field holds the weapon that procs it. Each weapon is an icon of its own that writes its
+// The raid's Puncture Armor field holds the weapon that procs it. Each weapon is an option of its own that writes its
 // state, so picking one clears the other two.
 const punctureArmorWeapon = (value: number, itemId: number, weapon: string) =>
 	makeBooleanDebuffInput({
@@ -57,7 +61,7 @@ export const RetributionAura = makeBooleanPartyBuffInput({
 	fieldName: 'retributionAura',
 	label: 'Retribution Aura',
 	// A damage shield only matters on the unit being hit, so only tanks get to pick it. The spell
-	// power it scales with is the RetributionAuraSpellPower other-input, shown under the same rule.
+	// power it scales with is the RetributionAuraSpellPower input under its row, shown under the same rule.
 	showWhen: (party: Party) => !!party.getPlayer(0)?.getPlayerSpec().isTankSpec,
 });
 
@@ -78,6 +82,7 @@ export const PARTY_BUFFS_CONFIG = inDisplayOrder(Generated.GENERATED_PARTY_BUFFS
 		config: RetributionAura,
 		stats: [Stat.StatDefenseRating],
 		ownerClass: Class.ClassPaladin,
+		input: RetributionAuraSpellPower,
 	},
 	Generated.ConcentrationAura,
 	Generated.DarkInspiration,
@@ -91,33 +96,32 @@ export const PARTY_BUFFS_CONFIG = inDisplayOrder(Generated.GENERATED_PARTY_BUFFS
 	Generated.StoneskinTotem,
 ]);
 
+const IndividualBuffOptions = Generated.GENERATED_INDIVIDUAL_BUFFS_CONFIG.map(option =>
+	option.config === Generated.Thorns ? { ...option, input: ThornsSpellPower } : option,
+);
+
 export const BUFFS_CONFIG = inDisplayOrder(
-	[...Generated.GENERATED_RAID_BUFFS_CONFIG, BattleShoutOption, ...Generated.GENERATED_INDIVIDUAL_BUFFS_CONFIG],
+	[...Generated.GENERATED_RAID_BUFFS_CONFIG, BattleShoutOption, ...IndividualBuffOptions],
 	[
-		Generated.ArcaneIntellect,
-		Generated.GreaterBlessingOfKings,
-		Generated.PrayerOfSpirit,
-		Generated.MarkOfTheWild,
+		strongestOf(i18n.t('settings_tab.raid_buffs.intellect'), [Generated.ArcaneIntellect, Generated.CampIncenseCandle]),
+		strongestOf(i18n.t('settings_tab.raid_buffs.stats_percent'), [Generated.GreaterBlessingOfKings, Generated.CampFishBowl]),
+		strongestOf(i18n.t('settings_tab.raid_buffs.spirit'), [Generated.PrayerOfSpirit, Generated.CampFactionBanner]),
+		strongestOf(i18n.t('settings_tab.raid_buffs.stats_armor'), [Generated.MarkOfTheWild, Generated.CampEnchantedLute]),
 		Generated.Thorns,
-		Generated.PowerWordFortitude,
-		Generated.GreaterBlessingOfMight,
-		Generated.GreaterBlessingOfWisdom,
+		strongestOf(i18n.t('settings_tab.raid_buffs.stamina'), [Generated.PowerWordFortitude, Generated.CampFirstAidKit]),
+		strongestOf(i18n.t('settings_tab.raid_buffs.attack_power'), [Generated.GreaterBlessingOfMight, Generated.CampLodestone]),
+		strongestOf(i18n.t('settings_tab.raid_buffs.mana_regen'), [Generated.GreaterBlessingOfWisdom, Generated.CampManaWell]),
 		statOptionGroup(i18n.t('settings_tab.raid_buffs.shadow_resistance'), [Generated.ShadowProtection, Generated.ShadowResistanceAura]),
 		statOptionGroup(i18n.t('settings_tab.raid_buffs.fire_resistance'), [Generated.FireResistanceAura, Generated.FireResistanceTotem]),
 		statOptionGroup(i18n.t('settings_tab.raid_buffs.frost_resistance'), [Generated.FrostResistanceAura, Generated.FrostResistanceTotem]),
 		statOptionGroup(i18n.t('settings_tab.raid_buffs.nature_resistance'), [Generated.NatureResistanceTotem, Generated.AspectOfTheWild]),
-		Generated.StrengthOfEarthTotem,
+		strongestOf(i18n.t('settings_tab.raid_buffs.strength'), [Generated.StrengthOfEarthTotem, Generated.CampSharpeningWheel]),
 		Generated.GraceOfAirTotem,
 		Generated.WindfuryTotem,
 		Generated.FlametongueTotem,
-		statOptionGroup(
-			i18n.t('settings_tab.raid_buffs.attack_power'),
-			[BattleShout, Generated.FuriousHowl],
-			i18n.t('settings_tab.raid_buffs.attack_power_tooltip'),
-		),
+		strongestOf(i18n.t('settings_tab.raid_buffs.attack_power_shout'), [BattleShout, Generated.FuriousHowl]),
 		Generated.TrueshotAura,
-		Generated.LeaderOfThePack,
-		Generated.MoonkinAura,
+		strongestOf(i18n.t('settings_tab.raid_buffs.crit_percent'), [Generated.LeaderOfThePack, Generated.MoonkinAura, Generated.CampChair]),
 		Generated.Innervates,
 		Generated.PowerInfusions,
 	],
@@ -154,4 +158,4 @@ export const DEBUFFS_CONFIG = inDisplayOrder(
 	],
 );
 
-export const DEBUFFS_MISC_CONFIG = [] as IconPickerStatOption[];
+export const BUFF_OPTIONS = [...BUFFS_CONFIG, ...PARTY_BUFFS_CONFIG];

@@ -11,9 +11,10 @@
   114330; the hotfix each player ran is not recorded
 - Date: 2026-11-09 to 2026-11-22
 - Pull request: #1168
-- Later count: Hookfang Shanker, Hurd Smasher and Siegebreaker's Blaster, §Count of the 2026-11-06 to 2026-11-22 reports
+- Later count: Hurd Smasher and Siegebreaker's Blaster, §Count of the 2026-11-06 to 2026-11-22 reports
 - Later count: The Lobotomizer, §Count of the 2026-11-19 to 2026-12-01 reports
 - Later count: Shimmering Platinum Warhammer, §Count of the 2026-11-05 to 2026-12-08 reports
+- Later count: Hookfang Shanker, §Count of the 2026-11-05 to 2026-12-19 reports
 
 ## Method
 
@@ -37,24 +38,38 @@ Scripts and inputs, in `forever-sweep-auto`: the run `runs/2026-11-22-1122`. Its
 12, cache `cache_v13`) holds the counts of the count's weapons in EV-0136 and EV-0175. Its cached records give Red Whelp
 Gloves' lone units. Take the rate as each result's `all_hits`, matched on item and `effect_spell`.
 
-## Hookfang Shanker (item 11635, spell 13526): 1.95, observed
+## Hookfang Shanker (item 11635, spell 13526): 2, observed
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Count of the 2026-11-05 to 2026-12-19 reports
 
-625 procs on 13,792 rolling hits, 8 wearers, 11 runs, in the off hand: all hits 1.94 [1.81, 2.20]. Neither the one-hand
-white swings nor the specials reach 50 procs, so no lone-unit rate checks the all-hits rate. Observed: no lone-unit rate
-checks it. Every wearer is a rogue. The interval is wider than 10% of the rate. One-hand white: none. Dual-wield white,
-which sets no rate: 1.97 [1.56, 2.38], 116 procs on 2,519 lone units, 8 wearers. Travel time: the proc lands a median
-100 ms after its hit, 98th percentile 314 ms, window [-20, 324] ms (76 isolated hits). Dropping the swapped stretches
-(36 active minutes, 5% of hits, in 2 runs) moved the read from 1.84 to 1.94. Reports from 2026-11-19 to 2026-11-22.
+6,300 procs on 135,036 rolling hits, 81 wearers, 86 runs, in the main hand or the off hand: all hits 1.993 [1.951,
+2.035].
 
-| Class | Wearers | Procs |   Hits |  PPM |
-| ----- | ------: | ----: | -----: | ---: |
-| Rogue |       8 |   625 | 13,792 | 1.94 |
+- Observed: no lone-unit rate checks the rate. The one-hand white swings and the specials stay under 50 procs, on this
+  window and on the window read off the landed procs ([-20, 445] ms) alike.
+- One-hand white swings: 2.848 [1.594, 4.697], 15 procs on 225 lone units, 1 wearer (a Poisson interval: under 5
+  wearers), under 50 procs.
+- Specials: 2.869 [0.000, 3.430], 9 procs on 134 lone units, 6 wearers, under 50 procs.
+- Dual-wield white swings, which set no rate: 1.959 [1.816, 2.108], 600 procs on 13,087 lone units, 80 wearers.
+- Hands: 7 runs in the main hand and 79 in the off hand.
+- Travel time: the proc lands a median 119 ms after its hit, 98th percentile 453 ms, window [-20, 463] ms at 650 ms
+  isolation (305 isolated hits).
+- Dates: the reports that start before 2026-12-14 18:41 UTC read 1.989 [1.945, 2.034], 5,415 procs, 64 wearers. Those
+  after it read 2.017 [1.931, 2.115], 885 procs, 18 wearers.
+- Paladins: left out of the rate.
+- Swapped stretches: dropping them (57 active minutes, 1% of hits, in 6 runs) moved the read from 1.980 to 1.993.
+- Game build: 1.60.1.70959 in 2 reports, 71037 in 9, 71037 or 71091 in 1 (between the US and the EU dates), 71139 in 16,
+  71309 in 9, 71346 in 30, 71427 in 17 and 71542 in 2.
 
-Reports and fights: 6TNJgAGhynFQqw2a 1-2; 74PAn1mMkWwYGcDd 1-44; Bz2NMjHnY7PD6ykX 1-5; CxbgQvRAL61MZdc4 1-4;
-JHF4zftRn3PaBbN1 1-6; JPLDVkNF7Y43nyfp 1; LQfjhwmGWga9XBHZ 1-4; QwmphLYJXT7GazMd 9-40; cPGDLT3wyWYAxZkt 1;
-yFGXLWVAKxw61gDP 1-4.
+| Class   | Wearers | Procs |    Hits |  PPM |
+| ------- | ------: | ----: | ------: | ---: |
+| Rogue   |      61 | 5,459 | 117,328 | 1.99 |
+| Hunter  |      12 |   459 |   9,160 | 2.14 |
+| Warrior |       8 |   382 |   8,548 | 1.91 |
+
+86 reports from 2026-11-18 to 2026-12-19. The 10 with the most procs, with their fights: Z8zMfCBNnbxLwX1y 1-37;
+RQVnvFMGYdhx6ajg 2-6, 8-13; TZL2kPVmcHhnG8AJ 1-14; yLQG2gN8YrpW9ka4 2-35, 37-46, 48-87; JHF4zftRn3PaBbN1 1-9;
+kLtWnrCc1y4T829A 1-6; Bz2NMjHnY7PD6ykX 1-15; j96M7fJ2yR4nY8TC 1-11; VGaQqycrvD6hx4Y1 1-4, 6-7; dxg3MLaThFk2WrHv 5-56.
 
 ## Hurd Smasher (item 13198, spell 17308): 2, measured
 
@@ -281,3 +296,15 @@ Scripts and results, in `forever-felstriker-1201`:
 - Pull request: #1543
 
 The count is EV-0136 §Count of the 2026-11-05 to 2026-12-08 reports, run on this weapon.
+
+## Count of the 2026-11-05 to 2026-12-19 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3003), every report on disk whose gear snapshots show
+  a wearer of Hookfang Shanker; 86 reports for it, 6,874 for the whole count
+- Game build: 1.60.1.70959 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
+  dates them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is
+  not recorded
+- Date: 2026-11-18 to 2026-12-19
+- Pull request: #1720
+
+The count is EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports, run on Hookfang Shanker.

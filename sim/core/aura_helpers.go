@@ -35,6 +35,35 @@ const (
 type ProcHandler func(sim *Simulation, spell *Spell, result *SpellResult)
 type ProcExtraCondition func(sim *Simulation, spell *Spell, result *SpellResult) bool
 
+// A proc that casts the spell at the unit the hit landed on. Like the handlers below it binds what it is given, so the
+// spell or aura has to exist when the trigger is built.
+func CastAtTarget(spell *Spell) ProcHandler {
+	return func(sim *Simulation, _ *Spell, result *SpellResult) { spell.Cast(sim, result.Target) }
+}
+
+// A proc that casts the spell on its own caster.
+func CastOnSelf(spell *Spell) ProcHandler {
+	return func(sim *Simulation, _ *Spell, _ *SpellResult) { spell.Cast(sim, spell.Unit) }
+}
+
+// A proc that casts the spell at the unit whose spell triggered it: the attacker, on a hit taken.
+func CastAtAttacker(spell *Spell) ProcHandler {
+	return func(sim *Simulation, trigger *Spell, _ *SpellResult) { spell.Cast(sim, trigger.Unit) }
+}
+
+// A proc that activates the aura.
+func ActivateAura(aura *Aura) ProcHandler {
+	return func(sim *Simulation, _ *Spell, _ *SpellResult) { aura.Activate(sim) }
+}
+
+// The aura's activation as a spell's ApplyEffects.
+func (aura *Aura) ActivateOnCast(sim *Simulation, _ *Unit, _ *Spell) { aura.Activate(sim) }
+
+// Starts the aura at its full stacks, as a buff with charges does.
+func (aura *Aura) FillStacksOnGain() *Aura {
+	return aura.ApplyOnGain(func(aura *Aura, sim *Simulation) { aura.SetStacks(sim, aura.MaxStacks) })
+}
+
 type ProcTrigger struct {
 	Name               string
 	ActionID           ActionID
@@ -75,6 +104,7 @@ type ProcTrigger struct {
 	// The game casts these off every melee or ranged hit that lacks SpellFlagSuppressWeaponProcs,
 	// whether or not that hit was itself a proc, so SpellFlagProc and CanProcFromProcs are ignored.
 	// An ability that requires a shield or has magic or no DefenseType is no weapon hit and casts none.
+	// A druid's form special casts none (R-0064).
 	// A weapon proc's melee strike carries the flag unless a main-hand white swing of the weapon
 	// cast it (R-0040).
 	// Which hand's hits qualify is still the DPM's or ProcMask's job.
@@ -87,7 +117,8 @@ type ProcTrigger struct {
 // of a magic item proc, never casts them. They also skip an ability that is no weapon hit: one whose
 // spell requires a shield (SpellEquippedItems), which strikes with the shield, and one whose DefenseType
 // is magic or none. Auto attacks are exempt, since a wand's shots carry magic DefenseType and cast them.
-// Shield hits in EV-0021. Specials with no DefenseType in EV-0007. Aura procs
+// A druid in Cat, Bear or Dire Bear Form casts them off the paw's white swings only (R-0064).
+// Form specials in EV-0311. Shield hits in EV-0021. Specials with no DefenseType in EV-0007. Aura procs
 // (Aura::IsProcTriggeredOnEvent) skip triggered spells that lack Not a Proc, unless the listener
 // carries Can Proc From Procs. Auto attacks, extra attacks included, carry neither flag and so are
 // always eligible. Dot ticks in EV-0226.
@@ -98,6 +129,9 @@ func (config *ProcTrigger) canProcFrom(spell *Spell, tick bool) bool {
 		}
 		if spell.ProcMask.Matches(ProcMaskWhiteHit) {
 			return true
+		}
+		if spell.Unit.PseudoStats.FeralCombatEnabled {
+			return false
 		}
 		return !spell.CastRequirement.Shield && (spell.DefenseType == DefenseTypeMelee || spell.DefenseType == DefenseTypeRanged)
 	}
@@ -809,148 +843,80 @@ func (parentAura *Aura) AttachStatBuff(stat stats.Stat, value float64) *Aura {
 	return parentAura
 }
 
+// Applies a change to the unit while the aura is up, at once on an aura that already is.
+func (parentAura *Aura) attachChange(apply, undo func(unit *Unit)) *Aura {
+	parentAura.ApplyOnGain(func(aura *Aura, _ *Simulation) { apply(aura.Unit) })
+	parentAura.ApplyOnExpire(func(aura *Aura, _ *Simulation) { undo(aura.Unit) })
+	if parentAura.IsActive() {
+		apply(parentAura.Unit)
+	}
+	return parentAura
+}
+
 // Attaches a multiplicative PseudoStat buff to a parent Aura
 // Returns parent aura for chaining
 func (parentAura *Aura) AttachMultiplicativePseudoStatBuff(fieldPointer *float64, multiplier float64) *Aura {
-	parentAura.ApplyOnGain(func(_ *Aura, _ *Simulation) {
-		*fieldPointer *= multiplier
-	})
-
-	parentAura.ApplyOnExpire(func(_ *Aura, _ *Simulation) {
-		*fieldPointer /= multiplier
-	})
-
-	if parentAura.IsActive() {
-		*fieldPointer *= multiplier
-	}
-
-	return parentAura
+	return parentAura.attachChange(func(*Unit) { *fieldPointer *= multiplier }, func(*Unit) { *fieldPointer /= multiplier })
 }
 
 // Attaches an additive PseudoStat buff to a parent Aura
 // Returns parent aura for chaining
 func (parentAura *Aura) AttachAdditivePseudoStatBuff(fieldPointer *float64, bonus float64) *Aura {
-	parentAura.ApplyOnGain(func(_ *Aura, _ *Simulation) {
-		*fieldPointer += bonus
-	})
-
-	parentAura.ApplyOnExpire(func(_ *Aura, _ *Simulation) {
-		*fieldPointer -= bonus
-	})
-
-	if parentAura.IsActive() {
-		*fieldPointer += bonus
-	}
-
-	return parentAura
+	return parentAura.attachChange(func(*Unit) { *fieldPointer += bonus }, func(*Unit) { *fieldPointer -= bonus })
 }
 
 // Attaches a ReducedCritTakenPercent buff that updates the base and recalculates totals.
 // Returns parent aura for chaining.
 func (parentAura *Aura) AttachReducedCritTakenPercentBuff(bonus float64) *Aura {
-	parentAura.ApplyOnGain(func(_ *Aura, _ *Simulation) {
-		parentAura.Unit.AddReducedCritTakenPercent(bonus)
+	return parentAura.attachChange(func(unit *Unit) {
+		unit.AddReducedCritTakenPercent(bonus)
+	}, func(unit *Unit) {
+		unit.AddReducedCritTakenPercent(-bonus)
 	})
+}
 
-	parentAura.ApplyOnExpire(func(_ *Aura, _ *Simulation) {
-		parentAura.Unit.AddReducedCritTakenPercent(-bonus)
+// Applies a speed multiplier while the aura is up. An aura already up takes it at its next gain, as the change needs a
+// Simulation.
+func (parentAura *Aura) attachSpeed(multiply func(*Unit, *Simulation, float64), multiplier float64) *Aura {
+	return parentAura.ApplyOnGain(func(aura *Aura, sim *Simulation) {
+		multiply(aura.Unit, sim, multiplier)
+	}).ApplyOnExpire(func(aura *Aura, sim *Simulation) {
+		multiply(aura.Unit, sim, 1/multiplier)
 	})
-
-	if parentAura.IsActive() {
-		parentAura.Unit.AddReducedCritTakenPercent(bonus)
-	}
-
-	return parentAura
 }
 
 func (parentAura *Aura) AttachMultiplyCastSpeed(multiplier float64) *Aura {
-	parentAura.ApplyOnGain(func(_ *Aura, sim *Simulation) {
-		parentAura.Unit.MultiplyCastSpeed(sim, multiplier)
-	})
-
-	parentAura.ApplyOnExpire(func(_ *Aura, sim *Simulation) {
-		parentAura.Unit.MultiplyCastSpeed(sim, 1/multiplier)
-	})
-
-	return parentAura
+	return parentAura.attachSpeed((*Unit).MultiplyCastSpeed, multiplier)
 }
 
 func (parentAura *Aura) AttachMultiplyMeleeSpeed(multiplier float64) *Aura {
-	parentAura.ApplyOnGain(func(_ *Aura, sim *Simulation) {
-		parentAura.Unit.MultiplyMeleeSpeed(sim, multiplier)
-	})
-
-	parentAura.ApplyOnExpire(func(_ *Aura, sim *Simulation) {
-		parentAura.Unit.MultiplyMeleeSpeed(sim, 1/multiplier)
-	})
-
-	return parentAura
+	return parentAura.attachSpeed((*Unit).MultiplyMeleeSpeed, multiplier)
 }
 
 func (parentAura *Aura) AttachMultiplyWeaponSpeed(multiplier float64) *Aura {
-	parentAura.ApplyOnGain(func(_ *Aura, sim *Simulation) {
-		parentAura.Unit.MultiplyWeaponSpeed(sim, multiplier)
-	})
-
-	parentAura.ApplyOnExpire(func(_ *Aura, sim *Simulation) {
-		parentAura.Unit.MultiplyWeaponSpeed(sim, 1/multiplier)
-	})
-
-	return parentAura
+	return parentAura.attachSpeed((*Unit).MultiplyWeaponSpeed, multiplier)
 }
 
 func (parentAura *Aura) AttachMultiplyAttackSpeed(multiplier float64) *Aura {
-	parentAura.ApplyOnGain(func(_ *Aura, sim *Simulation) {
-		parentAura.Unit.MultiplyAttackSpeed(sim, multiplier)
-	})
-
-	parentAura.ApplyOnExpire(func(_ *Aura, sim *Simulation) {
-		parentAura.Unit.MultiplyAttackSpeed(sim, 1/multiplier)
-	})
-
-	return parentAura
+	return parentAura.attachSpeed((*Unit).MultiplyAttackSpeed, multiplier)
 }
 
 func (parentAura *Aura) AttachMultiplyRangedSpeed(multiplier float64) *Aura {
-	parentAura.ApplyOnGain(func(_ *Aura, sim *Simulation) {
-		parentAura.Unit.MultiplyRangedSpeed(sim, multiplier)
-	})
-
-	parentAura.ApplyOnExpire(func(_ *Aura, sim *Simulation) {
-		parentAura.Unit.MultiplyRangedSpeed(sim, 1/multiplier)
-	})
-
-	return parentAura
+	return parentAura.attachSpeed((*Unit).MultiplyRangedSpeed, multiplier)
 }
 
 func (parentAura *Aura) AttachMultiplyRangedHaste(multiplier float64) *Aura {
-	parentAura.ApplyOnGain(func(_ *Aura, sim *Simulation) {
-		parentAura.Unit.MultiplyRangedHaste(sim, multiplier)
-	})
-
-	parentAura.ApplyOnExpire(func(_ *Aura, sim *Simulation) {
-		parentAura.Unit.MultiplyRangedHaste(sim, 1/multiplier)
-	})
-
-	return parentAura
+	return parentAura.attachSpeed((*Unit).MultiplyRangedHaste, multiplier)
 }
 
 // Attaches a Damage Done By Caster buff to a parent Aura
 // Returns parent aura for chaining
 func (parentAura *Aura) AttachDDBC(index int, maxIndex int, attackTables *[]*AttackTable, handler DynamicDamageDoneByCaster) *Aura {
-	parentAura.ApplyOnGain(func(_ *Aura, _ *Simulation) {
-		EnableDamageDoneByCaster(index, maxIndex, (*attackTables)[parentAura.Unit.UnitIndex], handler)
+	return parentAura.attachChange(func(unit *Unit) {
+		EnableDamageDoneByCaster(index, maxIndex, (*attackTables)[unit.UnitIndex], handler)
+	}, func(unit *Unit) {
+		DisableDamageDoneByCaster(index, (*attackTables)[unit.UnitIndex])
 	})
-
-	parentAura.ApplyOnExpire(func(aura *Aura, _ *Simulation) {
-		DisableDamageDoneByCaster(index, (*attackTables)[parentAura.Unit.UnitIndex])
-	})
-
-	if parentAura.IsActive() {
-		EnableDamageDoneByCaster(index, maxIndex, (*attackTables)[parentAura.Unit.UnitIndex], handler)
-	}
-
-	return parentAura
 }
 
 func (parentAura *Aura) AttachPeriodicAction(config PeriodicActionOptions) *Aura {
@@ -1095,13 +1061,7 @@ func (auras DamageAbsorptionAuraArray) FindLabel() string {
 }
 
 func (caster *Unit) NewAllyDamageAbsorptionAuraArray(makeAura func(*Unit) *DamageAbsorptionAura) DamageAbsorptionAuraArray {
-	auras := make([]*DamageAbsorptionAura, len(caster.Env.AllUnits))
-	for _, target := range caster.Env.AllUnits {
-		if target.Type != EnemyUnit {
-			auras[target.UnitIndex] = makeAura(target)
-		}
-	}
-	return auras
+	return newUnitArray(caster, false, makeAura)
 }
 
 // TODO: Manual review needed -- the run speed and the callers' overshoot are the sim's movement model.

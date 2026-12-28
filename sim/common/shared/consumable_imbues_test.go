@@ -37,16 +37,16 @@ var registerSwapTestImbues = sync.OnceFunc(func() {
 		Consumables: []*proto.Consumable{
 			{Id: swapTestOil, Name: "Test Oil", Type: proto.ConsumableType_ConsumableTypeImbue,
 				TemporaryEnchant: &proto.SimEnchant{EffectId: 991541,
-					Stats:       stats.Stats{stats.HealingPower: 36, stats.SpellDamage: 36}.ToProtoArray(),
-					PseudoStats: pseudoStats(proto.PseudoStat_PseudoStatSpellCritPercent, 1)}},
+					UnitStats: &proto.UnitStats{Stats: stats.Stats{stats.HealingPower: 36, stats.SpellDamage: 36}.ToProtoArray(),
+						PseudoStats: pseudoStats(proto.PseudoStat_PseudoStatSpellCritPercent, 1)}}},
 			{Id: swapTestStone, Name: "Test Stone", Type: proto.ConsumableType_ConsumableTypeImbue,
 				TemporaryEnchant: &proto.SimEnchant{EffectId: 991542, WeaponDamage: 8}},
 			{Id: swapTestFirestone, Name: "Test Firestone", Type: proto.ConsumableType_ConsumableTypeWeaponImbue,
-				TemporaryEnchant: &proto.SimEnchant{EffectId: 991543, Stats: stats.Stats{stats.FireDamage: 14}.ToProtoArray()}},
+				TemporaryEnchant: &proto.SimEnchant{EffectId: 991543, UnitStats: &proto.UnitStats{Stats: stats.Stats{stats.FireDamage: 14}.ToProtoArray()}}},
 			{Id: swapTestSpellstone, Name: "Test Spellstone", Type: proto.ConsumableType_ConsumableTypeWeaponImbue,
 				TemporaryEnchant: &proto.SimEnchant{EffectId: 991544,
-					Stats:       stats.Stats{stats.FireDamage: 21, stats.ShadowDamage: 21}.ToProtoArray(),
-					PseudoStats: pseudoStats(proto.PseudoStat_PseudoStatSpellHastePercent, 2)}},
+					UnitStats: &proto.UnitStats{Stats: stats.Stats{stats.FireDamage: 21, stats.ShadowDamage: 21}.ToProtoArray(),
+						PseudoStats: pseudoStats(proto.PseudoStat_PseudoStatSpellHastePercent, 2)}}},
 		},
 	})
 	for _, id := range []int32{swapTestOil, swapTestStone, swapTestFirestone, swapTestSpellstone} {
@@ -61,12 +61,7 @@ func newImbueSwapSim(t *testing.T, consumes *proto.ConsumesSpec, swap bool) (*co
 }
 
 func newImbueSwapSimOf(player *proto.Player) (*core.Simulation, *core.Character) {
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid:       imbueSwapRaid(player),
-		Encounter:  imbueSwapEncounter,
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(imbueSwapRaid(player), imbueSwapEncounter)
 	return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 
@@ -321,12 +316,7 @@ func newImbuedSim(t *testing.T, player *proto.Player, consumableID, enchantID, p
 	player.Consumables = &proto.ConsumesSpec{MhImbueId: consumableID}
 	player.Rotation = &proto.APLRotation{}
 
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}},
-		Encounter:  &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 600},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}}, &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 600})
 	return sim, sim.Raid.Parties[0].Players[0].(*testCaster)
 }
 

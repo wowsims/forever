@@ -43,7 +43,7 @@ func (druid *Druid) registerLacerateSpell() {
 		result := spell.CalcOutcome(sim, target, spell.OutcomeMeleeSpecialHitNoHitCounter)
 		if !result.Landed() {
 			spell.DealOutcome(sim, result)
-			druid.refundOnMiss(sim, spell, result)
+			spell.RefundOnMiss(sim, result)
 			return
 		}
 		dot := spell.Dot(target)

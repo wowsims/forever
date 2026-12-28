@@ -190,3 +190,8 @@ export const SourceWithDrops: Story = {
 export const WithLink: Story = {
 	args: { link: { href: 'https://wowhead.com/forever/spell=1293241', label: 'View on Wowhead' } },
 };
+
+/** As the pointer opens it, where a Ctrl or ⌘ click on the anchor opens the page. */
+export const WithHint: Story = {
+	args: { hint: 'Ctrl+click to view on Wowhead' },
+};

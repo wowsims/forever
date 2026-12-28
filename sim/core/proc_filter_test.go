@@ -15,6 +15,7 @@ func TestProcTriggerEligibility(t *testing.T) {
 		flags       SpellFlag
 		defenseType DefenseType
 		shield      bool
+		pawForm     bool
 	}{
 		{name: "auto attack", procMask: ProcMaskMeleeMHAuto, defenseType: DefenseTypeMelee},
 		{name: "ability", procMask: ProcMaskMeleeMHSpecial, defenseType: DefenseTypeMelee},
@@ -29,6 +30,8 @@ func TestProcTriggerEligibility(t *testing.T) {
 		{name: "wand shot", procMask: ProcMaskRangedAuto, defenseType: DefenseTypeMagic},
 		{name: "melee ability with no DefenseType", procMask: ProcMaskMeleeMHSpecial},
 		{name: "auto attack with no DefenseType", procMask: ProcMaskMeleeMHAuto},
+		{name: "paw's auto attack in a form", procMask: ProcMaskMeleeMHAuto, defenseType: DefenseTypeMelee, pawForm: true},
+		{name: "ability in a form", procMask: ProcMaskMeleeMHSpecial, defenseType: DefenseTypeMelee, pawForm: true},
 	}
 	listeners := []struct {
 		name   string
@@ -36,10 +39,10 @@ func TestProcTriggerEligibility(t *testing.T) {
 		// One expectation per trigger above.
 		want []bool
 	}{
-		{"aura", ProcTrigger{}, []bool{true, true, false, false, true, false, true, true, true, true, true, true, true}},
-		{"aura that can proc from procs", ProcTrigger{CanProcFromProcs: true}, []bool{true, true, true, true, true, true, true, true, true, true, true, true, true}},
-		{"weapon proc", ProcTrigger{IsWeaponProc: true}, []bool{true, true, true, false, false, false, false, false, false, false, true, false, true}},
-		{"aura marked as weapon proc", ProcTrigger{SpellFlagsExclude: SpellFlagSuppressWeaponProcs}, []bool{true, true, false, false, false, false, true, true, true, true, true, true, true}},
+		{"aura", ProcTrigger{}, []bool{true, true, false, false, true, false, true, true, true, true, true, true, true, true, true}},
+		{"aura that can proc from procs", ProcTrigger{CanProcFromProcs: true}, []bool{true, true, true, true, true, true, true, true, true, true, true, true, true, true, true}},
+		{"weapon proc", ProcTrigger{IsWeaponProc: true}, []bool{true, true, true, false, false, false, false, false, false, false, true, false, true, true, false}},
+		{"aura marked as weapon proc", ProcTrigger{SpellFlagsExclude: SpellFlagSuppressWeaponProcs}, []bool{true, true, false, false, false, false, true, true, true, true, true, true, true, true, true}},
 	}
 
 	for _, listener := range listeners {
@@ -48,8 +51,9 @@ func TestProcTriggerEligibility(t *testing.T) {
 		}
 		for i, trigger := range triggers {
 			unit := &Unit{}
+			unit.PseudoStats.FeralCombatEnabled = trigger.pawForm
 			aura := &Aura{Unit: unit}
-			spell := &Spell{ProcMask: trigger.procMask, Flags: trigger.flags, DefenseType: trigger.defenseType,
+			spell := &Spell{Unit: unit, ProcMask: trigger.procMask, Flags: trigger.flags, DefenseType: trigger.defenseType,
 				CastRequirement: CastRequirement{Shield: trigger.shield}}
 			result := &SpellResult{Outcome: OutcomeHit}
 			fired := false

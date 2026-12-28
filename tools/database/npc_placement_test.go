@@ -1,7 +1,6 @@
 package database
 
 import (
-	"os"
 	"strings"
 	"testing"
 
@@ -117,7 +116,7 @@ func TestParseQuestieDataPlacesNpcsInTheirInstance(t *testing.T) {
 		"## X-Npc-62-S: " + questieValue(map[any]any{1: "Shade of the Archmage", 3: nil}),
 		"## X-Npc-63-S: " + questieValue([]any{"Dalaran Guard", nil, 36}),
 	}, "\n")
-	db, _, err := parseQuestieData(toc, questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, testNpcPlacement())
+	db, _, err := parseQuestieData(toc, questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, testNpcPlacement(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,7 +148,7 @@ func TestParseQuestieDataMovesAZoneWithItsPlacedNpcs(t *testing.T) {
 		"## X-Npc-65-S: " + questieValue([]any{"Verek", nil, 1585}),
 		"## X-Npc-66-S: " + questieValue([]any{"Unplaced", nil, 10074}),
 	}, "\n")
-	db, _, err := parseQuestieData(toc, questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, testNpcPlacement())
+	db, _, err := parseQuestieData(toc, questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, testNpcPlacement(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,7 +179,7 @@ func TestParseQuestieDataKeepsAZoneWhoseNpcsMoveApart(t *testing.T) {
 		"## X-Npc-70-S: " + questieValue([]any{"Titanosaur"}),
 		"## X-Npc-71-S: " + questieValue([]any{"Unplaced"}),
 	}, "\n")
-	db, _, err := parseQuestieData(toc, questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, testNpcPlacement())
+	db, _, err := parseQuestieData(toc, questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, testNpcPlacement(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,15 +198,7 @@ func TestParseQuestieDataKeepsAZoneWhoseNpcsMoveApart(t *testing.T) {
 // Placing the committed NPCs again moves none of them. The zone stand-in needs QuestieDB's other NPCs, so this cannot
 // see it. TestParseQuestieDataMovesAZoneWithItsPlacedNpcs covers it.
 func TestCommittedQuestieNpcsKeepTheirPlacement(t *testing.T) {
-	DatabasePath = "wowsims.db"
-	if _, err := os.Stat(DatabasePath); err != nil {
-		t.Skipf("no game files database at %s", DatabasePath)
-	}
-	helper, err := NewDBHelper()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer helper.Close()
+	helper := openBuffTestDB(t)
 	placement, err := LoadNpcPlacement(helper)
 	if err != nil {
 		t.Fatal(err)
@@ -215,7 +206,7 @@ func TestCommittedQuestieNpcsKeepTheirPlacement(t *testing.T) {
 	questie := ReadDatabaseFromJson(tools.ReadFile("../../assets/db_inputs/questie_db.json"))
 	for _, npc := range questie.Npcs {
 		if got := placement.zone(npc.Name, npc.ZoneId, nil); got != npc.ZoneId {
-			t.Errorf("%s (%d) in zone %d places in %d; run gen_db -gen=questie", npc.Name, npc.Id, npc.ZoneId, got)
+			t.Errorf("%s (%d) in zone %d places in %d; run gen_db -gen=sources", npc.Name, npc.Id, npc.ZoneId, got)
 		}
 	}
 }

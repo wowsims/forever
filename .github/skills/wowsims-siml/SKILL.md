@@ -77,7 +77,9 @@ with each row's runs per fight as inlay hints (`sim/siml/lsp/commands.go`).
 ## Setup sections
 
 An `x.siml` has these sections: `settings:` `consumables:` `buffs:` `party_buffs:` `raid_buffs:` `debuffs:`
-`encounter:` `sim:` `gear:` `item_swap:` `apl:` `simple:` `cooldowns:` `prepull:` `priority:` `group "<name>":`.
+`encounter:` `sim:` `gear:` `item_swap:` `batch:` `apl:` `simple:` `cooldowns:` `prepull:` `priority:`
+`group "<name>":`. `batch:` holds the batch tab's selection, which the sim never reads: `drops(...)`,
+`combinations(...)` and `enchant_presets(...)`.
 
 Entries are `field value` lines or comma lists of flags (`raid_buffs:` `prayer_of_spirit, windfury_totem`).
 `sim: iterations 25000` fits one line. A field named `<x>_ms` is written `<x>` with a duration. Its
@@ -249,6 +251,7 @@ Written from `proto/apl.proto`, but for the accessors below.
 - `[unit.]druid_bleed_is_active`
 - `druid_excess_energy`
 - `hunter_active_hawks`
+- `hunter_weave_window`
 - `variable_ref(string)`, short form above
 - `variable_placeholder(string)`, short form above
 - `action_group_used(string)`

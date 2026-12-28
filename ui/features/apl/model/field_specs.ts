@@ -1,6 +1,5 @@
 import {
 	APLActionItemSwap_SwapSet as ItemSwapSet,
-	APLValue,
 	APLValueAutoAttackType,
 	APLValueAutoSwingTime_SwingType as AutoSwingType,
 	APLValueCompare_ComparisonOperator as ComparisonOperator,
@@ -16,11 +15,11 @@ import { translateAreaType, translateMobType, translateStat } from '@i18n/locali
 import { getClassRangedWeaponTypes } from '@sim/player/classes/capabilities';
 import type { Player } from '@sim/player/player';
 import { getEnumValues } from '@sim/utils/collections';
-import { randomUUID } from '@sim/utils/misc';
 
 import type { ACTION_ID_SET } from './action_id_sets';
 import type { APLFieldDescriptor, DEFAULT_UNIT_REF } from './field_descriptors';
 import type { UNIT_SET } from './unit_sets';
+import { newAplValue } from './values';
 
 /**
  * One option in a fixed enum dropdown.
@@ -208,8 +207,6 @@ const AREA_TYPES: EnumTable = {
 		.filter(areaType => areaType !== AreaType.AreaTypeUnknown)
 		.map(areaType => ({ value: areaType, label: translateAreaType(areaType) })),
 };
-
-const newAplValue = () => APLValue.create({ uuid: { value: randomUUID() } });
 
 /**
  * Resolves one DOM-free descriptor to the picker shape, its label and its unset-field default.

@@ -7,6 +7,10 @@
 			@apply focus-ring;
 		}
 
+		&[data-disabled] {
+			@apply cursor-default opacity-65 hover:text-link;
+		}
+
 		&[data-active] {
 			@apply relative text-white;
 
@@ -26,14 +30,19 @@
 	.ui-tabs-sim {
 		@apply m-0 flex list-none flex-nowrap items-end p-0;
 
+		/* The tabs spread across the bar, and scroll sideways once they no longer fit. */
 		&[data-placement='bottom'] {
-			@apply items-stretch;
+			@apply scrollbar-none items-stretch overflow-x-auto;
 
 			& .ui-tab {
-				@apply min-w-0 flex-1 justify-center px-1 py-0 text-xs;
+				@apply flex-[1_0_auto] justify-center px-2 py-0 text-xs tracking-normal;
+
+				&:focus-visible {
+					@apply focus-ring-inset;
+				}
 
 				&[data-active]::after {
-					@apply top-0 bottom-auto h-1 bg-primary;
+					@apply h-1 bg-primary;
 				}
 			}
 		}

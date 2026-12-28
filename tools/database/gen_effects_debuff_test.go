@@ -4,7 +4,6 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/tools/database/dbc"
 )
@@ -48,16 +47,10 @@ func TestChanceOnHitDebuffsRoute(t *testing.T) {
 			}
 		}
 
-		item := instance.Items[tc.itemID]
-		parsed := item.ToUIItem()
-		parsed.ItemEffects = dbc.MergeItemEffectsForAllStates(parsed)
-		i := slices.IndexFunc(parsed.ItemEffects, func(e *proto.ItemEffect) bool { return e.BuffId == tc.spellID })
-		if i < 0 {
-			t.Fatalf("item %d carries no effect on %d", tc.itemID, tc.spellID)
-		}
+		parsed, effect := parsedItem(t, instance, tc.itemID, tc.spellID)
 
 		groups := map[string]Group{}
-		wantUnsupported, ok := rateOutcome(t, tc.itemID, tc.spellID, TryParseProcEffect(parsed, parsed.ItemEffects[i], instance, groups))
+		wantUnsupported, ok := rateOutcome(t, tc.itemID, tc.spellID, TryParseProcEffect(parsed, effect, instance, groups))
 		if !ok {
 			continue
 		}

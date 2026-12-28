@@ -4,6 +4,7 @@ import { translateProtoStatName } from '@i18n/localization';
 import { Player } from '@sim/player/player';
 import { ActionId } from '@sim/proto/action_id';
 import { EquippedItem } from '@sim/proto/equipped_item';
+import { baseIlvl } from '@sim/proto/items';
 
 import { GearData, ItemData } from '../types';
 
@@ -14,7 +15,7 @@ export const itemsTabData = (player: Player<any>, gearData: GearData, items: Ite
 			item: item,
 			id: item.id,
 			actionId: equippedItem.asActionId(),
-			ilvl: item.scalingOptions?.[0].ilvl || item.ilvl,
+			ilvl: baseIlvl(item),
 			name: item.name,
 			searchText: item.name,
 			quality: item.quality,
@@ -31,7 +32,8 @@ export const itemsTabData = (player: Player<any>, gearData: GearData, items: Ite
 
 export const byLvlDescending = (itemA: Enchant, itemB: Enchant) => itemB.lvl - itemA.lvl || itemB.effectId - itemA.effectId;
 
-// An enchant with no item shows the Enchanting spell that applies it. Its spellId can be the spell the enchant grants.
+// An enchant shows the item that puts it on, such as an armor kit, else the spell that does, never its recipe. Its spellId
+// can be the spell the enchant grants.
 export const enchantActionId = (enchant: Enchant): ActionId =>
 	enchant.itemId ? ActionId.fromItemId(enchant.itemId) : ActionId.fromSpellId(enchant.applySpellIds[0] ?? enchant.spellId);
 
@@ -43,7 +45,6 @@ const enchantRow = (
 	item: enchant,
 	id: enchant.effectId,
 	actionId: enchantActionId(enchant),
-	ilvl: enchant.lvl,
 	name: enchant.name,
 	searchText: enchant.name,
 	quality: enchant.quality,
