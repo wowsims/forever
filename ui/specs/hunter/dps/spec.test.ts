@@ -2,8 +2,8 @@ import { APLRotation } from '@generated/proto/apl';
 import { Cooldowns, CreatureFamily, MobType, Spec, Target } from '@generated/proto/common';
 import { Hunter_Rotation, Hunter_Rotation_Playstyle as Playstyle } from '@generated/proto/hunter';
 import type { Player } from '@sim/player/player';
-import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { count, spellIds } from '@testing/apl/rotation_json';
+import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import * as Presets from './presets';

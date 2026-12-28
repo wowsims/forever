@@ -4,8 +4,8 @@ import { Rogue_Rotation } from '@generated/proto/rogue';
 import type { Player } from '@sim/player/player';
 import { rogueTalentsConfig } from '@sim/talents/rogue';
 import { parseTalentsString, serializeTalentsString, withTalentPoints } from '@sim/talents/talents_string';
-import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { count, spellIds } from '@testing/apl/rotation_json';
+import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import * as Presets from './presets';
