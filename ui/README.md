@@ -80,7 +80,7 @@ ui/
                      react.tsx (renderWithHost), sim/ (fake_host.ts, a vitest-free fakeHost the
                      story fixtures import, plus individual_sim.ts, bulk_player.ts,
                      stat_filters.ts, memory_env.ts, worker_pool.ts, subscriptions.ts, hooks.tsx,
-                     localization.ts), apl/ (player.ts, dom.ts, source.ts), and the gear.ts,
+                     localization.ts, source.ts), apl/ (player.ts, dom.ts, source.ts), and the gear.ts,
                      inputs.ts, saved_panel.ts, results-metrics.ts, timeline_rotation.ts and
                      chart-js-mock.ts helpers. A module under testing/sim/ imports neither
                      @features nor @ui-kit. alias @testing, for tests and stories only
