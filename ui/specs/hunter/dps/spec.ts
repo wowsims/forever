@@ -6,7 +6,6 @@ import { Cooldowns, HandType, ItemSlot, MobType, PseudoStat, Spec, Stat } from '
 import { Hunter_Rotation_Playstyle as Playstyle } from '@generated/proto/hunter';
 import i18n from '@i18n/config';
 import { translateMobType } from '@i18n/localization';
-import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
 import * as AplUtils from '@sim/proto/apl_utils';
@@ -23,7 +22,6 @@ export default defineSpec<Spec.SpecHunter>({
 	spec: Spec.SpecHunter,
 
 	className: 'hunter-sim-ui',
-	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Hunter),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
 	warnings: [

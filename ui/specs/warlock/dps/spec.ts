@@ -1,7 +1,6 @@
 import * as OtherInputs from '@features/settings/model/other_inputs';
 import { APLRotation } from '@generated/proto/apl';
 import { ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
-import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
 import type { SpecRotation } from '@sim/proto/spec_types';
@@ -16,7 +15,6 @@ export default defineSpec<Spec.SpecWarlock>({
 	spec: Spec.SpecWarlock,
 
 	className: 'warlock-sim-ui',
-	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Warlock),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
 

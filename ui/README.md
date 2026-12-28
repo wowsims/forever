@@ -239,7 +239,7 @@ import { defineSpec } from '@sim/spec_config';
 
 export default defineSpec<Spec.SpecDpsWarrior>({
     spec: Spec.SpecDpsWarrior,          // identity
-    className, cssScheme, epStats, displayStats, …,  // everything IndividualSimUIConfig declares
+    className, epStats, displayStats, …,  // everything IndividualSimUIConfig declares
     defaults: { … },
     presets: { … },
     reforge: { getEPDefaults, updateSoftCaps },      // optional — wires ReforgeOptimizer

@@ -5,7 +5,6 @@ import { APLRotation, APLRotation_Type, SimpleRotation } from '@generated/proto/
 import { Cooldowns, HandType, ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { DpsWarriorSpec, WarriorSunder } from '@generated/proto/warrior';
 import * as Mechanics from '@sim/constants/mechanics';
-import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
 import { setGroupShown, withSpellIds } from '@sim/proto/apl_utils';
@@ -22,7 +21,6 @@ export default defineSpec<Spec.SpecDpsWarrior>({
 	spec: Spec.SpecDpsWarrior,
 
 	className: 'dps-warrior-sim-ui',
-	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Warrior),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
 	consumableStats: [Stat.StatSpellDamage, Stat.StatFireDamage],

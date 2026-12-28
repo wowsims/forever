@@ -7,7 +7,6 @@ import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/prot
 import { Cooldowns, ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import * as Mechanics from '@sim/constants/mechanics';
-import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
 import * as AplUtils from '@sim/proto/apl_utils';
@@ -22,7 +21,6 @@ export default defineSpec<Spec.SpecRogue>({
 	spec: Spec.SpecRogue,
 
 	className: 'rogue-sim-ui',
-	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Rogue),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [
 		'The APL is in constant flux due to bug fixes and new findings; if your DPS drops dramatically, reset it back to "Configurable" in the Rotation tab!',

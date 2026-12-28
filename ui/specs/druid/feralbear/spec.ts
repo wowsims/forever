@@ -3,7 +3,6 @@ import * as OtherInputs from '@features/settings/model/other_inputs';
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { Debuffs, IndividualBuffs, PartyBuffs } from '@generated/proto/buffs';
 import { ItemSlot, PseudoStat, Spec, Stat, TristateEffect } from '@generated/proto/common';
-import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
 import { Stats, UnitStat } from '@sim/proto/stats';
@@ -18,7 +17,6 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 	enableHealing: true,
 
 	className: 'feral-bear-druid-sim-ui',
-	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Druid),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
 	warnings: [],

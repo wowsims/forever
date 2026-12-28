@@ -2,7 +2,6 @@ import * as Consumables from '@features/settings/model/consumables_auto_gen';
 import * as OtherInputs from '@features/settings/model/other_inputs';
 import { APLRotation, APLRotation_Type } from '@generated/proto/apl';
 import { ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
-import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
 import { Stats, UnitStat } from '@sim/proto/stats';
@@ -17,7 +16,6 @@ export default defineSpec<Spec.SpecMage>({
 
 	requiredTalentRows: [],
 	className: 'mage-sim-ui',
-	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Mage),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
 
