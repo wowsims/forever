@@ -18,6 +18,14 @@ describe('kind options includeIf', () => {
 		expect(options(false).map(option => option.value)).toContain(kind);
 		expect(options(true).map(option => option.value)).not.toContain(kind);
 	});
+
+	it('offers Multishield in combat to a healing spec alone', () => {
+		const offered = (isHealingSpec: boolean, isPrepull: boolean) =>
+			actionKindOptions({ ...player(), getPlayerSpec: () => ({ isHealingSpec }) }, isPrepull).some(option => option.value === 'multishield');
+		expect(offered(true, false)).toBe(true);
+		expect(offered(true, true)).toBe(false);
+		expect(offered(false, false)).toBe(false);
+	});
 });
 
 describe('table insertion order', () => {

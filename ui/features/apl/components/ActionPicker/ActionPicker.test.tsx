@@ -47,6 +47,13 @@ beforeEach(() => {
 });
 
 describe('ActionPicker', () => {
+	it('names a saved action the menu does not offer the spec', () => {
+		setup(APLAction.create({ action: { oneofKind: 'multishield', multishield: { maxShields: 3 } } }));
+		render(<ActionPicker player={player as never} config={configForRoot() as never} />);
+
+		expect(document.body.textContent).toContain('rotation_tab.apl.actions.multi_shield.label');
+	});
+
 	it('re-reads the action when the rotation notifies', () => {
 		setup(APLAction.create());
 		render(<ActionPicker player={player as never} config={configForRoot() as never} />);

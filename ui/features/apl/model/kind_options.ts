@@ -1,4 +1,5 @@
 import type { Player } from '@sim/player/player';
+import type { ChoiceOption } from '@ui-kit/ChoiceField';
 
 import { actionKinds, type APLActionKind } from './action_kinds';
 import { type ValidAPLValueKind, valueKinds } from './value_kinds';
@@ -40,3 +41,10 @@ export const actionKindOptions = (player: Player<any>, isPrepull: boolean): Arra
 			const model = actionKinds[kind];
 			return { value: kind, label: model.label, submenu: model.submenu, tooltip: kindTooltip(model.shortDescription, model.fullDescription) };
 		});
+
+/**
+ * `options` with `kind` added when the menu does not offer it, so a saved row still shows its name. For the closed
+ * picker only: the menu opens on `optionTree`.
+ */
+export const withSavedKind = <K extends string | undefined>(options: Array<ChoiceOption<K>>, kind: K, label: string | undefined): Array<ChoiceOption<K>> =>
+	!kind || !label || options.some(option => option.value === kind) ? options : [...options, { value: kind, label }];
