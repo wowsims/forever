@@ -45,13 +45,15 @@ import {
 	groupNameFieldConfig,
 	groupReferenceVariablesFieldConfig,
 	itemSwapSetFieldConfig,
+	NO_STAT_TYPES,
 	numberFieldConfig,
-	statTypeFieldConfig,
+	STAT_TYPE_FIELDS,
 	stringFieldConfig,
 	unitFieldConfig,
 	valueFieldConfig,
 } from './field_descriptors';
 import { inCombat, onlyPrepull } from './kind_conditions';
+import { constant } from './values';
 
 export type APLActionKind = APLAction['action']['oneofKind'];
 export type APLActionImplStruct<F extends APLActionKind> = Extract<APLAction['action'], { oneofKind: F }>;
@@ -94,18 +96,7 @@ export const actionKinds: { [f in NonNullable<APLActionKind>]: ActionKindModel<A
 		submenu: ['casting'],
 		shortDescription: i18n.t('rotation_tab.apl.actions.multi_dot.tooltip'),
 		includeIf: inCombat,
-		newValue: () =>
-			APLActionMultidot.create({
-				maxDots: 3,
-				maxOverlap: {
-					value: {
-						oneofKind: 'const',
-						const: {
-							val: '0ms',
-						},
-					},
-				},
-			}),
+		newValue: () => APLActionMultidot.create({ maxDots: 3, maxOverlap: { value: constant('0ms') } }),
 		fields: [
 			actionIdFieldConfig('spellId', 'castable_dot_spells', ''),
 			numberFieldConfig('maxDots', false, {
@@ -123,18 +114,7 @@ export const actionKinds: { [f in NonNullable<APLActionKind>]: ActionKindModel<A
 		submenu: ['casting'],
 		shortDescription: i18n.t('rotation_tab.apl.actions.strict_multi_dot.tooltip'),
 		includeIf: inCombat,
-		newValue: () =>
-			APLActionStrictMultidot.create({
-				maxDots: 3,
-				maxOverlap: {
-					value: {
-						oneofKind: 'const',
-						const: {
-							val: '0ms',
-						},
-					},
-				},
-			}),
+		newValue: () => APLActionStrictMultidot.create({ maxDots: 3, maxOverlap: { value: constant('0ms') } }),
 		fields: [
 			actionIdFieldConfig('spellId', 'castable_dot_spells', ''),
 			numberFieldConfig('maxDots', false, {
@@ -152,18 +132,7 @@ export const actionKinds: { [f in NonNullable<APLActionKind>]: ActionKindModel<A
 		submenu: ['casting'],
 		shortDescription: i18n.t('rotation_tab.apl.actions.multi_shield.tooltip'),
 		includeIf: (player: Player<any>, isPrepull: boolean) => !isPrepull && player.getSpec().isHealingSpec,
-		newValue: () =>
-			APLActionMultishield.create({
-				maxShields: 3,
-				maxOverlap: {
-					value: {
-						oneofKind: 'const',
-						const: {
-							val: '0ms',
-						},
-					},
-				},
-			}),
+		newValue: () => APLActionMultishield.create({ maxShields: 3, maxOverlap: { value: constant('0ms') } }),
 		fields: [
 			actionIdFieldConfig('spellId', 'shield_spells', ''),
 			numberFieldConfig('maxShields', false, {
@@ -207,13 +176,8 @@ export const actionKinds: { [f in NonNullable<APLActionKind>]: ActionKindModel<A
 		submenu: ['casting'],
 		shortDescription: i18n.t('rotation_tab.apl.actions.cast_all_stat_buff_cooldowns.tooltip'),
 		fullDescription: i18n.t('rotation_tab.apl.actions.cast_all_stat_buff_cooldowns.full_description'),
-		newValue: () =>
-			APLActionCastAllStatBuffCooldowns.create({
-				statType1: -1,
-				statType2: -1,
-				statType3: -1,
-			}),
-		fields: [statTypeFieldConfig('statType1'), statTypeFieldConfig('statType2'), statTypeFieldConfig('statType3')],
+		newValue: () => APLActionCastAllStatBuffCooldowns.create(NO_STAT_TYPES),
+		fields: STAT_TYPE_FIELDS,
 	}),
 	['autocastOtherCooldowns']: inputBuilder({
 		label: i18n.t('rotation_tab.apl.actions.autocast_other_cooldowns.label'),
@@ -229,17 +193,7 @@ export const actionKinds: { [f in NonNullable<APLActionKind>]: ActionKindModel<A
 		submenu: ['timing'],
 		shortDescription: i18n.t('rotation_tab.apl.actions.wait.tooltip'),
 		includeIf: inCombat,
-		newValue: () =>
-			APLActionWait.create({
-				duration: {
-					value: {
-						oneofKind: 'const',
-						const: {
-							val: '1000ms',
-						},
-					},
-				},
-			}),
+		newValue: () => APLActionWait.create({ duration: { value: constant('1000ms') } }),
 		fields: [valueFieldConfig('duration')],
 	}),
 	['waitUntil']: inputBuilder({
@@ -338,11 +292,9 @@ export const actionKinds: { [f in NonNullable<APLActionKind>]: ActionKindModel<A
 		newValue: () =>
 			APLActionActivateAllStatBuffProcAuras.create({
 				swapSet: ItemSwapSet.Main,
-				statType1: -1,
-				statType2: -1,
-				statType3: -1,
+				...NO_STAT_TYPES,
 			}),
-		fields: [itemSwapSetFieldConfig('swapSet'), statTypeFieldConfig('statType1'), statTypeFieldConfig('statType2'), statTypeFieldConfig('statType3')],
+		fields: [itemSwapSetFieldConfig('swapSet'), ...STAT_TYPE_FIELDS],
 	}),
 	['cancelAura']: inputBuilder({
 		label: i18n.t('rotation_tab.apl.actions.cancel_aura.label'),

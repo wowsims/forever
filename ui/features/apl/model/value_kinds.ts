@@ -144,10 +144,11 @@ import {
 	mathOperatorFieldConfig,
 	minIcdInput,
 	mobTypeFieldConfig,
+	NO_STAT_TYPES,
 	placeholderNameFieldConfig,
 	potionSlotFieldConfig,
 	reactionTimeCheckbox,
-	statTypeFieldConfig,
+	STAT_TYPE_FIELDS,
 	stringFieldConfig,
 	summonTypeFieldConfig,
 	totemTypeFieldConfig,
@@ -159,7 +160,6 @@ import {
 	wrackDotFieldConfig,
 } from './field_descriptors';
 import {
-	usesAutoAttacksInCombat,
 	hasEnergyInCombat,
 	hasManaInCombat,
 	hasRageInCombat,
@@ -167,7 +167,9 @@ import {
 	inCombatFor,
 	isFeralInCombat,
 	isWarlockInCombat,
+	usesAutoAttacksInCombat,
 } from './kind_conditions';
+import { constant } from './values';
 
 type APLValue_Value = APLValue['value'];
 export type APLValueKind = APLValue_Value['oneofKind'];
@@ -875,17 +877,7 @@ export const valueKinds: { [f in ValidAPLValueKind]: ValueKindModel<APLValueImpl
 		submenu: ['aura'],
 		shortDescription: i18n.t('rotation_tab.apl.values.aura_should_refresh.tooltip'),
 		fullDescription: i18n.t('rotation_tab.apl.values.aura_should_refresh.full_description'),
-		newValue: () =>
-			APLValueAuraShouldRefresh.create({
-				maxOverlap: {
-					value: {
-						oneofKind: 'const',
-						const: {
-							val: '0ms',
-						},
-					},
-				},
-			}),
+		newValue: () => APLValueAuraShouldRefresh.create({ maxOverlap: { value: constant('0ms') } }),
 		includeIf: inCombat,
 		fields: [
 			unitFieldConfig('sourceUnit', 'aura_sources_targets_first'),
@@ -911,122 +903,77 @@ export const valueKinds: { [f in ValidAPLValueKind]: ValueKindModel<APLValueImpl
 		submenu: ['aura_sets'],
 		shortDescription: i18n.t('rotation_tab.apl.values.all_item_stat_procs_active.tooltip'),
 		fullDescription: i18n.t('rotation_tab.apl.values.all_item_stat_procs_active.full_description'),
-		newValue: () =>
-			APLValueAllItemStatProcsActive.create({
-				statType1: -1,
-				statType2: -1,
-				statType3: -1,
-			}),
+		newValue: () => APLValueAllItemStatProcsActive.create(NO_STAT_TYPES),
 		includeIf: inCombat,
-		fields: [statTypeFieldConfig('statType1'), statTypeFieldConfig('statType2'), statTypeFieldConfig('statType3'), minIcdInput],
+		fields: [...STAT_TYPE_FIELDS, minIcdInput],
 	}),
 	anyItemStatProcsActive: inputBuilder({
 		label: i18n.t('rotation_tab.apl.values.any_item_stat_procs_active.label'),
 		submenu: ['aura_sets'],
 		shortDescription: i18n.t('rotation_tab.apl.values.any_item_stat_procs_active.tooltip'),
 		fullDescription: i18n.t('rotation_tab.apl.values.any_item_stat_procs_active.full_description'),
-		newValue: () =>
-			APLValueAnyItemStatProcsActive.create({
-				statType1: -1,
-				statType2: -1,
-				statType3: -1,
-			}),
+		newValue: () => APLValueAnyItemStatProcsActive.create(NO_STAT_TYPES),
 		includeIf: inCombat,
-		fields: [statTypeFieldConfig('statType1'), statTypeFieldConfig('statType2'), statTypeFieldConfig('statType3'), minIcdInput],
+		fields: [...STAT_TYPE_FIELDS, minIcdInput],
 	}),
 	anyItemStatProcsAvailable: inputBuilder({
 		label: i18n.t('rotation_tab.apl.values.any_item_stat_procs_available.label'),
 		submenu: ['aura_sets'],
 		shortDescription: i18n.t('rotation_tab.apl.values.any_item_stat_procs_available.tooltip'),
-		newValue: () =>
-			APLValueAnyItemStatProcsAvailable.create({
-				statType1: -1,
-				statType2: -1,
-				statType3: -1,
-			}),
+		newValue: () => APLValueAnyItemStatProcsAvailable.create(NO_STAT_TYPES),
 		includeIf: inCombat,
-		fields: [statTypeFieldConfig('statType1'), statTypeFieldConfig('statType2'), statTypeFieldConfig('statType3'), minIcdInput],
+		fields: [...STAT_TYPE_FIELDS, minIcdInput],
 	}),
 	itemProcsMinRemainingTime: inputBuilder({
 		label: i18n.t('rotation_tab.apl.values.item_procs_min_remaining_time.label'),
 		submenu: ['aura_sets'],
 		shortDescription: i18n.t('rotation_tab.apl.values.item_procs_min_remaining_time.tooltip'),
-		newValue: () =>
-			APLValueItemProcsMinRemainingTime.create({
-				statType1: -1,
-				statType2: -1,
-				statType3: -1,
-			}),
+		newValue: () => APLValueItemProcsMinRemainingTime.create(NO_STAT_TYPES),
 		includeIf: inCombat,
-		fields: [statTypeFieldConfig('statType1'), statTypeFieldConfig('statType2'), statTypeFieldConfig('statType3'), minIcdInput],
+		fields: [...STAT_TYPE_FIELDS, minIcdInput],
 	}),
 	itemProcsMaxRemainingIcd: inputBuilder({
 		label: i18n.t('rotation_tab.apl.values.item_procs_max_remaining_icd.label'),
 		submenu: ['aura_sets'],
 		shortDescription: i18n.t('rotation_tab.apl.values.item_procs_max_remaining_icd.tooltip'),
-		newValue: () =>
-			APLValueItemProcsMaxRemainingICD.create({
-				statType1: -1,
-				statType2: -1,
-				statType3: -1,
-			}),
+		newValue: () => APLValueItemProcsMaxRemainingICD.create(NO_STAT_TYPES),
 		includeIf: inCombat,
-		fields: [statTypeFieldConfig('statType1'), statTypeFieldConfig('statType2'), statTypeFieldConfig('statType3'), minIcdInput],
+		fields: [...STAT_TYPE_FIELDS, minIcdInput],
 	}),
 	numEquippedStatProcItems: inputBuilder({
 		label: i18n.t('rotation_tab.apl.values.num_equipped_stat_proc_items.label'),
 		submenu: ['aura_sets'],
 		shortDescription: i18n.t('rotation_tab.apl.values.num_equipped_stat_proc_items.tooltip'),
-		newValue: () =>
-			APLValueNumEquippedStatProcItems.create({
-				statType1: -1,
-				statType2: -1,
-				statType3: -1,
-			}),
+		newValue: () => APLValueNumEquippedStatProcItems.create(NO_STAT_TYPES),
 		includeIf: inCombat,
-		fields: [statTypeFieldConfig('statType1'), statTypeFieldConfig('statType2'), statTypeFieldConfig('statType3'), minIcdInput],
+		fields: [...STAT_TYPE_FIELDS, minIcdInput],
 	}),
 	numStatBuffCooldowns: inputBuilder({
 		label: i18n.t('rotation_tab.apl.values.num_stat_buff_cooldowns.label'),
 		submenu: ['aura_sets'],
 		shortDescription: i18n.t('rotation_tab.apl.values.num_stat_buff_cooldowns.tooltip'),
 		fullDescription: i18n.t('rotation_tab.apl.values.num_stat_buff_cooldowns.full_description'),
-		newValue: () =>
-			APLValueNumStatBuffCooldowns.create({
-				statType1: -1,
-				statType2: -1,
-				statType3: -1,
-			}),
+		newValue: () => APLValueNumStatBuffCooldowns.create(NO_STAT_TYPES),
 		includeIf: inCombat,
-		fields: [statTypeFieldConfig('statType1'), statTypeFieldConfig('statType2'), statTypeFieldConfig('statType3')],
+		fields: STAT_TYPE_FIELDS,
 	}),
 	anyStatBuffCooldownsActive: inputBuilder({
 		label: i18n.t('rotation_tab.apl.values.any_stat_buff_cooldowns_active.label'),
 		submenu: ['aura_sets'],
 		shortDescription: i18n.t('rotation_tab.apl.values.any_stat_buff_cooldowns_active.tooltip'),
 		fullDescription: i18n.t('rotation_tab.apl.values.any_stat_buff_cooldowns_active.full_description'),
-		newValue: () =>
-			APLValueAnyStatBuffCooldownsActive.create({
-				statType1: -1,
-				statType2: -1,
-				statType3: -1,
-			}),
+		newValue: () => APLValueAnyStatBuffCooldownsActive.create(NO_STAT_TYPES),
 		includeIf: inCombat,
-		fields: [statTypeFieldConfig('statType1'), statTypeFieldConfig('statType2'), statTypeFieldConfig('statType3')],
+		fields: STAT_TYPE_FIELDS,
 	}),
 	anyStatBuffCooldownsMinDuration: inputBuilder({
 		label: i18n.t('rotation_tab.apl.values.any_stat_buff_cooldowns_min_duration.label'),
 		submenu: ['aura_sets'],
 		shortDescription: i18n.t('rotation_tab.apl.values.any_stat_buff_cooldowns_min_duration.tooltip'),
 		fullDescription: i18n.t('rotation_tab.apl.values.any_stat_buff_cooldowns_min_duration.full_description'),
-		newValue: () =>
-			APLValueAnyStatBuffCooldownsMinDuration.create({
-				statType1: -1,
-				statType2: -1,
-				statType3: -1,
-			}),
+		newValue: () => APLValueAnyStatBuffCooldownsMinDuration.create(NO_STAT_TYPES),
 		includeIf: inCombat,
-		fields: [statTypeFieldConfig('statType1'), statTypeFieldConfig('statType2'), statTypeFieldConfig('statType3')],
+		fields: STAT_TYPE_FIELDS,
 	}),
 
 	// DoT
@@ -1285,17 +1232,7 @@ export const valueKinds: { [f in ValidAPLValueKind]: ValueKindModel<APLValueImpl
 		label: i18n.t('rotation_tab.apl.values.multiple_cd_usages.label'),
 		submenu: ['misc'],
 		shortDescription: i18n.t('rotation_tab.apl.values.multiple_cd_usages.tooltip'),
-		newValue: () =>
-			APLValueMultipleCdUsages.create({
-				offset: {
-					value: {
-						oneofKind: 'const',
-						const: {
-							val: '0ms',
-						},
-					},
-				},
-			}),
+		newValue: () => APLValueMultipleCdUsages.create({ offset: { value: constant('0ms') } }),
 		includeIf: inCombat,
 		fields: [
 			actionIdFieldConfig('baseSpellId', 'castable_spells', '', undefined, {
