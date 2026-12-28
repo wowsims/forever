@@ -8,7 +8,7 @@ import { PlayerSpecs } from '../player/specs';
 import type { Env } from '../state/env';
 import { tryParseUrlLocation } from '../state/sim_links';
 import { hashString, sleep } from '../utils/misc';
-import { deleteOldest } from './idb_lru';
+import { deleteOldest, withDb } from './idb_lru';
 
 const REFORGE_CACHE_DB_NAME = `${LOCAL_STORAGE_PREFIX}_reforge-cache`;
 const REFORGE_CACHE_DB_VERSION = 7;
@@ -73,22 +73,23 @@ export class ReforgeGearCache<SpecType extends Spec = Spec> {
 	}
 
 	async get(key: string): Promise<EquipmentSpec | null> {
-		let db: IDBPDatabase<ReforgeGearCacheDb> | null = null;
 		try {
-			db = await this.getDb();
-			const record = await db.get(this.storeName, key);
-			if (!record) {
-				return null;
-			}
+			return await withDb(
+				() => this.getDb(),
+				async db => {
+					const record = await db.get(this.storeName, key);
+					if (!record) {
+						return null;
+					}
 
-			record.lastAccessedAt = Date.now();
-			await this.putRecord(db, key, record);
-			return await this.parseCachedGear(record.gear);
+					record.lastAccessedAt = Date.now();
+					await this.putRecord(db, key, record);
+					return await this.parseCachedGear(record.gear);
+				},
+			);
 		} catch (error) {
 			console.warn('[Reforge Cache] Failed to read cached reforge result.', error);
 			return null;
-		} finally {
-			db?.close();
 		}
 	}
 
@@ -96,60 +97,63 @@ export class ReforgeGearCache<SpecType extends Spec = Spec> {
 		const results = new Map<string, EquipmentSpec>();
 		if (!keys.length) return results;
 
-		let db: IDBPDatabase<ReforgeGearCacheDb> | null = null;
 		try {
 			throwIfAborted(signal);
-			db = await this.getDb();
-			const now = Date.now();
-			let lastYieldAt = performance.now();
-			const accessUpdates: Array<{ key: string; record: ReforgeGearCacheRecord }> = [];
+			await withDb(
+				() => this.getDb(),
+				async db => {
+					const now = Date.now();
+					let lastYieldAt = performance.now();
+					const accessUpdates: Array<{ key: string; record: ReforgeGearCacheRecord }> = [];
 
-			// A bulk run passes six figures worth of keys, and one implicit transaction per key
-			// dominates the cache-restore stage.
-			for (let start = 0; start < keys.length; start += REFORGE_CACHE_READ_CHUNK_SIZE) {
-				throwIfAborted(signal);
-				const chunk = keys.slice(start, start + REFORGE_CACHE_READ_CHUNK_SIZE);
-				const tx = db.transaction(this.storeName, 'readonly');
-				const store = tx.objectStore(this.storeName);
-				const records = await Promise.all(chunk.map(key => store.get(key)));
-				await tx.done;
+					// A bulk run passes six figures worth of keys, and one implicit transaction per key
+					// dominates the cache-restore stage.
+					for (let start = 0; start < keys.length; start += REFORGE_CACHE_READ_CHUNK_SIZE) {
+						throwIfAborted(signal);
+						const chunk = keys.slice(start, start + REFORGE_CACHE_READ_CHUNK_SIZE);
+						const tx = db.transaction(this.storeName, 'readonly');
+						const store = tx.objectStore(this.storeName);
+						const records = await Promise.all(chunk.map(key => store.get(key)));
+						await tx.done;
 
-				for (let i = 0; i < chunk.length; i++) {
-					const record = records[i];
-					if (!record) {
-						continue;
+						for (let i = 0; i < chunk.length; i++) {
+							const record = records[i];
+							if (!record) {
+								continue;
+							}
+
+							const gear = await this.parseCachedGear(record.gear);
+							if (!gear) {
+								continue;
+							}
+
+							const key = chunk[i];
+							accessUpdates.push({
+								key,
+								record: {
+									...record,
+									lastAccessedAt: now,
+								},
+							});
+							results.set(key, gear);
+						}
+
+						const yieldNow = performance.now();
+						if (yieldNow - lastYieldAt >= 16) {
+							await sleep(0);
+							lastYieldAt = performance.now();
+						}
 					}
 
-					const gear = await this.parseCachedGear(record.gear);
-					if (!gear) {
-						continue;
+					for (let start = 0; start < accessUpdates.length; start += REFORGE_CACHE_ACCESS_UPDATE_CHUNK_SIZE) {
+						throwIfAborted(signal);
+						await this.putRecords(db, accessUpdates.slice(start, start + REFORGE_CACHE_ACCESS_UPDATE_CHUNK_SIZE));
+						if (start + REFORGE_CACHE_ACCESS_UPDATE_CHUNK_SIZE < accessUpdates.length) {
+							await sleep(0);
+						}
 					}
-
-					const key = chunk[i];
-					accessUpdates.push({
-						key,
-						record: {
-							...record,
-							lastAccessedAt: now,
-						},
-					});
-					results.set(key, gear);
-				}
-
-				const yieldNow = performance.now();
-				if (yieldNow - lastYieldAt >= 16) {
-					await sleep(0);
-					lastYieldAt = performance.now();
-				}
-			}
-
-			for (let start = 0; start < accessUpdates.length; start += REFORGE_CACHE_ACCESS_UPDATE_CHUNK_SIZE) {
-				throwIfAborted(signal);
-				await this.putRecords(db, accessUpdates.slice(start, start + REFORGE_CACHE_ACCESS_UPDATE_CHUNK_SIZE));
-				if (start + REFORGE_CACHE_ACCESS_UPDATE_CHUNK_SIZE < accessUpdates.length) {
-					await sleep(0);
-				}
-			}
+				},
+			);
 		} catch (error) {
 			// An abort must not read as a cache miss: the caller would take the partial map,
 			// treat every unread key as uncached, and launch the run the user just cancelled.
@@ -157,63 +161,62 @@ export class ReforgeGearCache<SpecType extends Spec = Spec> {
 				throw error;
 			}
 			console.warn('[Reforge Cache] Failed to read cached reforge results.', error);
-		} finally {
-			db?.close();
 		}
 		return results;
 	}
 
 	async setGear(key: string, optimizedGear: EquipmentSpec): Promise<void> {
-		let db: IDBPDatabase<ReforgeGearCacheDb> | null = null;
 		try {
-			db = await this.getDb();
-			await this.putRecord(db, key, {
-				gear: ReforgeGearCache.serializeGear(optimizedGear),
-				lastAccessedAt: Date.now(),
-			});
-			await this.prune(db);
+			await withDb(
+				() => this.getDb(),
+				async db => {
+					await this.putRecord(db, key, {
+						gear: ReforgeGearCache.serializeGear(optimizedGear),
+						lastAccessedAt: Date.now(),
+					});
+					await this.prune(db);
+				},
+			);
 		} catch (error) {
 			console.warn('[Reforge Cache] Failed to store reforge result.', error);
-		} finally {
-			db?.close();
 		}
 	}
 
 	async setGearMany(entries: Array<{ key: string; optimizedGear: EquipmentSpec }>): Promise<void> {
 		if (!entries.length) return;
 
-		let db: IDBPDatabase<ReforgeGearCacheDb> | null = null;
 		try {
-			db = await this.getDb();
-			await this.putRecords(
-				db,
-				entries.map(entry => ({
-					key: entry.key,
-					record: {
-						gear: ReforgeGearCache.serializeGear(entry.optimizedGear),
-						lastAccessedAt: Date.now(),
-					},
-				})),
+			await withDb(
+				() => this.getDb(),
+				async db => {
+					await this.putRecords(
+						db,
+						entries.map(entry => ({
+							key: entry.key,
+							record: {
+								gear: ReforgeGearCache.serializeGear(entry.optimizedGear),
+								lastAccessedAt: Date.now(),
+							},
+						})),
+					);
+					await this.prune(db);
+				},
 			);
-			await this.prune(db);
 		} catch (error) {
 			console.warn('[Reforge Cache] Failed to store batched reforge results.', error);
-		} finally {
-			db?.close();
 		}
 	}
 
 	async hasEntries(): Promise<boolean> {
-		let db: IDBPDatabase<ReforgeGearCacheDb> | null = null;
 		try {
-			db = await this.getDb();
-			return (await db.count(this.storeName)) > 0;
+			return await withDb(
+				() => this.getDb(),
+				async db => (await db.count(this.storeName)) > 0,
+			);
 		} catch (error) {
 			// Fail open: if this probe fails, keep the normal restore path so cache use still works.
 			console.warn('[Reforge Cache] Failed to probe cache entry count.', error);
 			return true;
-		} finally {
-			db?.close();
 		}
 	}
 
@@ -301,16 +304,11 @@ export class ReforgeGearCache<SpecType extends Spec = Spec> {
 	}
 
 	private static async ensureStore(storeName: ReforgeGearCacheStoreName): Promise<void> {
-		const db = await ReforgeGearCache.openDb();
-		try {
-			if (db.objectStoreNames.contains(storeName)) {
-				return;
-			}
-		} finally {
-			db.close();
-		}
-
-		await ReforgeGearCache.createStore(storeName);
+		const exists = await withDb(
+			() => ReforgeGearCache.openDb(),
+			async db => db.objectStoreNames.contains(storeName),
+		);
+		if (!exists) await ReforgeGearCache.createStore(storeName);
 	}
 
 	private static async createStore(storeName: ReforgeGearCacheStoreName): Promise<void> {
