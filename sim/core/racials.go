@@ -418,8 +418,6 @@ func applyTouchOfTheGrave(character *Character) {
 
 		RequireDamageComponent: true,
 
-		Handler: func(sim *Simulation, spell *Spell, result *SpellResult) {
-			drain.Cast(sim, result.Target)
-		},
+		Handler: CastAtTarget(drain),
 	})
 }

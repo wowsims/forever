@@ -228,6 +228,7 @@ func (value *APLValueDotBaseDuration) String() string {
 // so APLs cannot use these values.
 /*
 type APLValueDotIncreaseCheck struct {
+	APLFloatValue
 	DefaultAPLValueImpl
 	spell              *Spell
 	targetRef          UnitReference
@@ -259,10 +260,6 @@ func (rot *APLRotation) newDotIncreaseValue(baseName string, config *proto.APLVa
 		useBaseValue:       config.UseBaseValue,
 		baseValueDummyAura: baseValueDummyAura,
 	}
-}
-
-func (value *APLValueDotIncreaseCheck) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeFloat
 }
 
 func (value *APLValueDotIncreaseCheck) String() string {

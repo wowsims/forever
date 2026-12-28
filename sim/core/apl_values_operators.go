@@ -322,6 +322,7 @@ func getConstAPLFloatValue(value APLValue) float64 {
 }
 
 type APLValueCompare struct {
+	APLBoolValue
 	DefaultAPLValueImpl
 	op      proto.APLValueCompare_ComparisonOperator
 	lhs     APLValue
@@ -331,9 +332,6 @@ type APLValueCompare struct {
 
 func (value *APLValueCompare) GetInnerValues() []APLValue {
 	return []APLValue{value.lhs, value.rhs}
-}
-func (value *APLValueCompare) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
 }
 func (value *APLValueCompare) Finalize(*APLRotation) {
 	if value.lhs != nil {
@@ -596,15 +594,13 @@ func (value *APLValueMin) String() string {
 }
 
 type APLValueAnd struct {
+	APLBoolValue
 	DefaultAPLValueImpl
 	vals []APLValue
 }
 
 func (value *APLValueAnd) GetInnerValues() []APLValue {
 	return value.vals
-}
-func (value *APLValueAnd) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
 }
 func (value *APLValueAnd) GetBool(sim *Simulation) bool {
 	for _, val := range value.vals {
@@ -619,15 +615,13 @@ func (value *APLValueAnd) String() string {
 }
 
 type APLValueOr struct {
+	APLBoolValue
 	DefaultAPLValueImpl
 	vals []APLValue
 }
 
 func (value *APLValueOr) GetInnerValues() []APLValue {
 	return value.vals
-}
-func (value *APLValueOr) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
 }
 func (value *APLValueOr) GetBool(sim *Simulation) bool {
 	for _, val := range value.vals {
@@ -642,15 +636,13 @@ func (value *APLValueOr) String() string {
 }
 
 type APLValueNot struct {
+	APLBoolValue
 	DefaultAPLValueImpl
 	val APLValue
 }
 
 func (value *APLValueNot) GetInnerValues() []APLValue {
 	return []APLValue{value.val}
-}
-func (value *APLValueNot) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
 }
 func (value *APLValueNot) GetBool(sim *Simulation) bool {
 	return !value.val.GetBool(sim)

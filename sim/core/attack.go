@@ -1338,8 +1338,7 @@ func (unit *Unit) applyParryHaste() {
 				aura.Unit.Log(sim, "MH Swing reduced by %s due to parry haste, will now occur at %s", parryHasteReduction, newReadyAt)
 			}
 
-			aura.Unit.AutoAttacks.mh.swingAt = newReadyAt
-			sim.rescheduleWeaponAttack(newReadyAt)
+			aura.Unit.AutoAttacks.mh.moveSwing(sim, newReadyAt)
 		},
 	}))
 }

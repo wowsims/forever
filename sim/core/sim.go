@@ -653,31 +653,23 @@ func (sim *Simulation) PrePull() {
 		sim.CurrentTime = sim.prepullActions[0].DoAt
 
 		for i, ppa := range sim.prepullActions {
-			sim.AddPendingAction(&PendingAction{
-				NextActionAt: ppa.DoAt,
-				Priority:     ActionPriorityPrePull + ActionPriority(len(sim.prepullActions)-i),
-				OnAction:     ppa.Action,
-			})
+			sim.RunAt(ppa.DoAt, ActionPriorityPrePull+ActionPriority(len(sim.prepullActions)-i), ppa.Action)
 		}
 	}
 
-	sim.AddPendingAction(&PendingAction{
-		NextActionAt: 0,
-		Priority:     ActionPriorityPrePull + ActionPriority(len(sim.prepullActions)+1),
-		OnAction: func(sim *Simulation) {
-			for _, unit := range sim.Environment.AllUnits {
-				if unit.enabled {
-					unit.onEncounterStart(sim)
-				}
+	sim.RunAt(0, ActionPriorityPrePull+ActionPriority(len(sim.prepullActions)+1), func(sim *Simulation) {
+		for _, unit := range sim.Environment.AllUnits {
+			if unit.enabled {
+				unit.onEncounterStart(sim)
 			}
+		}
 
-			for _, unit := range sim.Environment.AllUnits {
-				if unit.enabled {
-					unit.startPull(sim)
-				}
+		for _, unit := range sim.Environment.AllUnits {
+			if unit.enabled {
+				unit.startPull(sim)
 			}
-			sim.Encounter.moveRaidOffDisabledTargets(sim)
-		},
+		}
+		sim.Encounter.moveRaidOffDisabledTargets(sim)
 	})
 }
 

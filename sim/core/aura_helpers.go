@@ -875,7 +875,8 @@ func (parentAura *Aura) AttachReducedCritTakenPercentBuff(bonus float64) *Aura {
 	})
 }
 
-// Applies a speed multiplier while the aura is up.
+// Applies a speed multiplier while the aura is up. An aura already up takes it at its next gain, as the change needs a
+// Simulation.
 func (parentAura *Aura) attachSpeed(multiply func(*Unit, *Simulation, float64), multiplier float64) *Aura {
 	return parentAura.ApplyOnGain(func(aura *Aura, sim *Simulation) {
 		multiply(aura.Unit, sim, multiplier)

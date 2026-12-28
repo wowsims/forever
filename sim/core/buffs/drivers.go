@@ -625,13 +625,7 @@ func itemProcPPM(item *core.Item, spellID int32) float64 {
 
 // The game files state one stack, so the raid's copy takes it as soon as it lands.
 func driveDustCloud(target *core.Unit, _ *proto.Debuffs, _ *proto.Raid) {
-	holdMaxStacks(core.MakePermanent(NewSpellDataDustCloudAura(target, false, 0)))
-}
-
-func holdMaxStacks(aura *core.Aura) {
-	aura.ApplyOnGain(func(aura *core.Aura, sim *core.Simulation) {
-		aura.SetStacks(sim, aura.MaxStacks)
-	})
+	core.MakePermanent(NewSpellDataDustCloudAura(target, false, 0)).FillStacksOnGain()
 }
 
 var thunderfuryCycloneSpell = spelldata.MustFind(27648)
