@@ -58,9 +58,7 @@ func applyBonescytheRevealedFlaw(agent core.Agent, setBonusAura *core.Aura) {
 		ClassMask:  bonescytheStrikes,
 		FloatValue: revealedFlaw.EffectN(1).BaseValue(),
 	})
-	buff.ApplyOnGain(func(aura *core.Aura, sim *core.Simulation) {
-		aura.SetStacks(sim, aura.MaxStacks)
-	})
+	buff.FillStacksOnGain()
 	spelldata.AttachChargeSpender(&rogue.Character, buff, revealedFlaw, "Revealed Flaw - Spend",
 		func(_ *core.Character, trigger *core.ProcTrigger) {
 			trigger.ClassSpellMask = bonescytheStrikes
@@ -88,8 +86,6 @@ func applyBonescytheRevealedFlaw(agent core.Agent, setBonusAura *core.Aura) {
 		ExtraCondition: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) bool {
 			return sim.Proc(chancePerPoint*float64(comboPoints), "Revealed Flaw")
 		},
-		Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			buff.Activate(sim)
-		},
+		Handler: core.ActivateAura(buff),
 	}).ExposeToAPL(bonescytheFlaw.ID)
 }

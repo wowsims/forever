@@ -9,28 +9,34 @@ func (shaman *Shaman) registerEnhancementTalents() {
 	// Tier 1
 	// Earth's Grasp (16043) raises Stoneclaw Totem's health and Earthbind Totem's radius, which the
 	// sim does not model.
-	shaman.applyThunderingStrikes()
-	shaman.applyAncestralKnowledge()
+
+	// The talent requires a melee weapon, so the crit is a mod on what the equipped weapon allows.
+	spelldata.ParseStatic(&shaman.Character, spellData.ThunderingStrikes.Rank(shaman.Talents.ThunderingStrikes))
+	spelldata.ParseStatic(&shaman.Character, spellData.AncestralKnowledge.Rank(shaman.Talents.AncestralKnowledge))
 
 	// Tier 2
-	shaman.applyGuardianTotems()
-	shaman.applyMentalDexterity()
+	// The Stoneskin and Windwall Totem auras in totems.go read effect 1.
+	spelldata.ParseStatic(&shaman.Character, spellData.GuardianTotems.Rank(shaman.Talents.GuardianTotems), spelldata.Effects(2))
+	// Effect 1 is the Intellect share of attack power the tooltip states.
+	//
+	// TODO: Effect 2, a dummy of 20 plus 5 per level that the tooltip does not mention, is skipped.
+	spelldata.ParseStatic(&shaman.Character, spellData.MentalDexterity.Rank(shaman.Talents.MentalDexterity))
 	// Improved Ghost Wolf (16262) shortens Ghost Wolf's cast, which the sim does not model.
-	shaman.applyImprovedLightningShield()
+	spelldata.ParseStatic(&shaman.Character, spellData.ImprovedLightningShield.Rank(shaman.Talents.ImprovedLightningShield))
 
 	// Tier 3
 	shaman.applyElementalWeapons()
 	shaman.applyShamanisticFocus()
-	shaman.applyAnticipation()
+	spelldata.ParseStatic(&shaman.Character, spellData.Anticipation.Rank(shaman.Talents.Anticipation))
 
 	// Tier 4
-	shaman.applyToughness()
+	spelldata.ParseStatic(&shaman.Character, spellData.Toughness.Rank(shaman.Talents.Toughness))
 	shaman.applyFlurry()
 	shaman.applyStormstrike()
 
 	// Tier 5
 	shaman.applySpiritWeapons()
-	shaman.applyMentalQuickness()
+	spelldata.ParseStatic(&shaman.Character, spellData.MentalQuickness.Rank(shaman.Talents.MentalQuickness))
 	shaman.applyImprovedStormstrike()
 
 	// Tier 6
@@ -38,47 +44,6 @@ func (shaman *Shaman) registerEnhancementTalents() {
 
 	// Tier 7
 	shaman.applyRageOfTheFarseer()
-}
-
-// The talent requires a melee weapon, so the crit is a mod on what the equipped weapon allows.
-func (shaman *Shaman) applyThunderingStrikes() {
-	if shaman.Talents.ThunderingStrikes == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.ThunderingStrikes.Rank(shaman.Talents.ThunderingStrikes))
-}
-
-func (shaman *Shaman) applyAncestralKnowledge() {
-	if shaman.Talents.AncestralKnowledge == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.AncestralKnowledge.Rank(shaman.Talents.AncestralKnowledge))
-}
-
-// The Stoneskin and Windwall Totem auras in totems.go read effect 1.
-func (shaman *Shaman) applyGuardianTotems() {
-	if shaman.Talents.GuardianTotems == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.GuardianTotems.Rank(shaman.Talents.GuardianTotems), spelldata.Effects(2))
-}
-
-func (shaman *Shaman) applyMentalDexterity() {
-	if shaman.Talents.MentalDexterity == 0 {
-		return
-	}
-
-	// Effect 1 is the Intellect share of attack power the tooltip states.
-	//
-	// TODO: Effect 2, a dummy of 20 plus 5 per level that the tooltip does not mention, is skipped.
-	spelldata.ParseStatic(&shaman.Character, spellData.MentalDexterity.Rank(shaman.Talents.MentalDexterity))
-}
-
-func (shaman *Shaman) applyImprovedLightningShield() {
-	if shaman.Talents.ImprovedLightningShield == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.ImprovedLightningShield.Rank(shaman.Talents.ImprovedLightningShield))
 }
 
 func (shaman *Shaman) applyElementalWeapons() {
@@ -103,20 +68,6 @@ func (shaman *Shaman) applyShamanisticFocus() {
 		return
 	}
 	spelldata.ParseStatic(&shaman.Character, spellData.ShamanisticFocus.Highest())
-}
-
-func (shaman *Shaman) applyAnticipation() {
-	if shaman.Talents.Anticipation == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.Anticipation.Rank(shaman.Talents.Anticipation))
-}
-
-func (shaman *Shaman) applyToughness() {
-	if shaman.Talents.Toughness == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.Toughness.Rank(shaman.Talents.Toughness))
 }
 
 var flurryBuff = spellData.FlurryTriggered.Highest()
@@ -194,13 +145,6 @@ func (shaman *Shaman) applySpiritWeapons() {
 	shaman.spiritWeaponsRockbiterThreat = rank.EffectN(2).Percent()
 }
 
-func (shaman *Shaman) applyMentalQuickness() {
-	if shaman.Talents.MentalQuickness == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.MentalQuickness.Rank(shaman.Talents.MentalQuickness))
-}
-
 var improvedStormstrikeBuff = spellData.ImprovedStormstrikeTriggered.Highest()
 
 func (shaman *Shaman) applyImprovedStormstrike() {
@@ -212,8 +156,7 @@ func (shaman *Shaman) applyImprovedStormstrike() {
 
 	// The tooltip's $m1 is the chance on a Stormstrike to gain the regen and $m2 the chance a dodge
 	// or parry resets the cooldown. Effect 3, a flat 20 the tooltip does not name, is unused.
-	regenAura := shaman.RegisterAura(spelldata.AuraConfig(improvedStormstrikeBuff))
-	spelldata.ParseEffects(&shaman.Character, regenAura, improvedStormstrikeBuff)
+	regenAura := spelldata.RegisterBuff(&shaman.Character, improvedStormstrikeBuff)
 
 	shaman.MakeProcTriggerAura(core.ProcTrigger{
 		Name:       "Improved Stormstrike - Regen Trigger",
@@ -221,9 +164,7 @@ func (shaman *Shaman) applyImprovedStormstrike() {
 		Callback:   core.CallbackOnCastComplete,
 		ClassFlags: spellData.Stormstrike.Highest().ClassFlags,
 		ProcChance: rank.EffectN(1).Percent(),
-		Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			regenAura.Activate(sim)
-		},
+		Handler:    core.ActivateAura(regenAura),
 	})
 
 	// The talent hears melee attacks taken. The dodge or parry is the outcome, which no ProcTypeMask
@@ -349,11 +290,7 @@ func (shaman *Shaman) applyRageOfTheFarseer() {
 	rageAura := shaman.RegisterAura(spelldata.AuraConfig(rageOfTheFarseerRank)).
 		AttachMultiplyAttackSpeed(1 + rageOfTheFarseerRank.EffectN(1).Percent())
 
-	config := spelldata.SpellConfig(&shaman.Unit, rageOfTheFarseerRank)
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		rageAura.Activate(sim)
-	}
-	config.RelatedSelfBuff = rageAura
+	config := spelldata.SpellConfig(&shaman.Unit, rageOfTheFarseerRank, spelldata.SelfBuff(rageAura))
 
 	shaman.AddMajorCooldown(core.MajorCooldown{
 		Spell: shaman.RegisterSpell(config),

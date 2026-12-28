@@ -399,7 +399,6 @@ func (warlock *Warlock) registerBloodPact() {
 
 func (pet *WarlockPet) registerFirebolt() {
 	rankedSpell := spellData.Firebolt.ByID(11763)
-	fireboltHit := rankedSpell.DamageEffect()
 
 	pet.MinMana = rankedSpell.Cost()
 
@@ -407,10 +406,7 @@ func (pet *WarlockPet) registerFirebolt() {
 	config.ClassSpellMask = WarlockSpellImpFireBolt
 	pet.reach = config.MaxRange
 
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcDamage(sim, target, fireboltHit.Roll(sim), spell.OutcomeMagicHitAndCrit)
-		spell.DealDamageAfterTravel(sim, result)
-	}
+	config.ApplyEffects = spelldata.DealDamageAfterTravel(rankedSpell)
 
 	pet.AutoCastAbilities = append(pet.AutoCastAbilities, pet.RegisterSpell(config))
 }
@@ -420,16 +416,13 @@ func (pet *WarlockPet) registerFirebolt() {
 // The 12s cooldown is the spell's category cooldown, which SpellConfig reads.
 func (pet *WarlockPet) registerLashOfPain() {
 	rankedSpell := spellData.LashOfPain.ByID(11780)
-	lashHit := rankedSpell.DamageEffect()
 
 	pet.MinMana = rankedSpell.Cost()
 
 	config := spelldata.SpellConfig(&pet.Unit, rankedSpell, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.ClassSpellMask = WarlockSpellSuccubusLashOfPain
 
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, lashHit.Roll(sim), spell.OutcomeMagicHitAndCrit)
-	}
+	config.ApplyEffects = spelldata.DealDamage(rankedSpell)
 
 	pet.AutoCastAbilities = append(pet.AutoCastAbilities, pet.RegisterSpell(config))
 }

@@ -850,98 +850,47 @@ type RotContainer struct {
 	Raid *proto.Raid
 }
 
+// A spec's raid of one ungeared player with every talent of the class.
+func rotationSpec(name string, class proto.Class, talents string, spec any) RotContainer {
+	return RotContainer{Name: name, Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
+		Class:         class,
+		Equipment:     &proto.EquipmentSpec{},
+		TalentsString: rotationTalentsString(talents),
+	}, spec), nil, nil, nil)}
+}
+
 func GetAllRotationSpellIds() map[string][]int32 {
 	sim.RegisterAll()
 
 	rotMapping := []RotContainer{
 		// Druid
-		{Name: "balanceDruid", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassDruid,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("druid"),
-		}, &proto.Player_BalanceDruid{BalanceDruid: &proto.BalanceDruid{Options: &proto.BalanceDruid_Options{ClassOptions: &proto.DruidOptions{}}}}), nil, nil, nil)},
-		{Name: "feralCatDruid", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassDruid,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("druid"),
-		}, &proto.Player_FeralCatDruid{FeralCatDruid: &proto.FeralCatDruid{Options: &proto.FeralCatDruid_Options{ClassOptions: &proto.DruidOptions{}}}}), nil, nil, nil)},
-		{Name: "feralBearDruid", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassDruid,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("druid"),
-		}, &proto.Player_FeralBearDruid{FeralBearDruid: &proto.FeralBearDruid{Options: &proto.FeralBearDruid_Options{ClassOptions: &proto.DruidOptions{}}}}), nil, nil, nil)},
-		{Name: "restorationDruid", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassDruid,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("druid"),
-		}, &proto.Player_RestorationDruid{RestorationDruid: &proto.RestorationDruid{Options: &proto.RestorationDruid_Options{ClassOptions: &proto.DruidOptions{}}}}), nil, nil, nil)},
+		rotationSpec("balanceDruid", proto.Class_ClassDruid, "druid", &proto.Player_BalanceDruid{BalanceDruid: &proto.BalanceDruid{Options: &proto.BalanceDruid_Options{ClassOptions: &proto.DruidOptions{}}}}),
+		rotationSpec("feralCatDruid", proto.Class_ClassDruid, "druid", &proto.Player_FeralCatDruid{FeralCatDruid: &proto.FeralCatDruid{Options: &proto.FeralCatDruid_Options{ClassOptions: &proto.DruidOptions{}}}}),
+		rotationSpec("feralBearDruid", proto.Class_ClassDruid, "druid", &proto.Player_FeralBearDruid{FeralBearDruid: &proto.FeralBearDruid{Options: &proto.FeralBearDruid_Options{ClassOptions: &proto.DruidOptions{}}}}),
+		rotationSpec("restorationDruid", proto.Class_ClassDruid, "druid", &proto.Player_RestorationDruid{RestorationDruid: &proto.RestorationDruid{Options: &proto.RestorationDruid_Options{ClassOptions: &proto.DruidOptions{}}}}),
 
 		// Hunter
-		{Name: "hunter", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassHunter,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("hunter"),
-		}, &proto.Player_Hunter{Hunter: &proto.Hunter{Options: &proto.Hunter_Options{ClassOptions: &proto.HunterOptions{}}}}), nil, nil, nil)},
+		rotationSpec("hunter", proto.Class_ClassHunter, "hunter", &proto.Player_Hunter{Hunter: &proto.Hunter{Options: &proto.Hunter_Options{ClassOptions: &proto.HunterOptions{}}}}),
 
 		// Mage
-		{Name: "mage", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassMage,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("mage"),
-		}, &proto.Player_Mage{Mage: &proto.Mage{Options: &proto.Mage_Options{ClassOptions: &proto.MageOptions{}}}}), nil, nil, nil)},
+		rotationSpec("mage", proto.Class_ClassMage, "mage", &proto.Player_Mage{Mage: &proto.Mage{Options: &proto.Mage_Options{ClassOptions: &proto.MageOptions{}}}}),
 
 		// Paladin
-		{Name: "holyPaladin", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassPaladin,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("paladin"),
-		}, &proto.Player_HolyPaladin{HolyPaladin: &proto.HolyPaladin{Options: &proto.HolyPaladin_Options{ClassOptions: &proto.PaladinOptions{}}}}), nil, nil, nil)},
-		{Name: "protPaladin", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassPaladin,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("paladin"),
-		}, &proto.Player_ProtectionPaladin{ProtectionPaladin: &proto.ProtectionPaladin{Options: &proto.ProtectionPaladin_Options{ClassOptions: &proto.PaladinOptions{}}}}), nil, nil, nil)},
-		{Name: "retPaladin", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassPaladin,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("paladin"),
-		}, &proto.Player_RetributionPaladin{RetributionPaladin: &proto.RetributionPaladin{Options: &proto.RetributionPaladin_Options{ClassOptions: &proto.PaladinOptions{}}}}), nil, nil, nil)},
+		rotationSpec("holyPaladin", proto.Class_ClassPaladin, "paladin", &proto.Player_HolyPaladin{HolyPaladin: &proto.HolyPaladin{Options: &proto.HolyPaladin_Options{ClassOptions: &proto.PaladinOptions{}}}}),
+		rotationSpec("protPaladin", proto.Class_ClassPaladin, "paladin", &proto.Player_ProtectionPaladin{ProtectionPaladin: &proto.ProtectionPaladin{Options: &proto.ProtectionPaladin_Options{ClassOptions: &proto.PaladinOptions{}}}}),
+		rotationSpec("retPaladin", proto.Class_ClassPaladin, "paladin", &proto.Player_RetributionPaladin{RetributionPaladin: &proto.RetributionPaladin{Options: &proto.RetributionPaladin_Options{ClassOptions: &proto.PaladinOptions{}}}}),
 
 		// Priest
-		{Name: "priest", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassPriest,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("priest"),
-		}, &proto.Player_DpsPriest{DpsPriest: &proto.DpsPriest{Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}}}}), nil, nil, nil)},
-		{Name: "healerPriest", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassPriest,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("priest"),
-		}, &proto.Player_HealerPriest{HealerPriest: &proto.HealerPriest{Options: &proto.HealerPriest_Options{ClassOptions: &proto.PriestOptions{}}}}), nil, nil, nil)},
+		rotationSpec("priest", proto.Class_ClassPriest, "priest", &proto.Player_DpsPriest{DpsPriest: &proto.DpsPriest{Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}}}}),
+		rotationSpec("healerPriest", proto.Class_ClassPriest, "priest", &proto.Player_HealerPriest{HealerPriest: &proto.HealerPriest{Options: &proto.HealerPriest_Options{ClassOptions: &proto.PriestOptions{}}}}),
 
 		// Rogue
-		{Name: "rogue", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassRogue,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("rogue"),
-		}, &proto.Player_Rogue{Rogue: &proto.Rogue{Options: &proto.Rogue_Options{ClassOptions: &proto.RogueOptions{}}}}), nil, nil, nil)},
+		rotationSpec("rogue", proto.Class_ClassRogue, "rogue", &proto.Player_Rogue{Rogue: &proto.Rogue{Options: &proto.Rogue_Options{ClassOptions: &proto.RogueOptions{}}}}),
 
 		// Shaman
-		{Name: "elementalShaman", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassShaman,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("shaman"),
-		}, &proto.Player_ElementalShaman{ElementalShaman: &proto.ElementalShaman{Options: &proto.ElementalShaman_Options{ClassOptions: &proto.ShamanOptions{}}}}), nil, nil, nil)},
-		{Name: "enhancementShaman", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassShaman,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("shaman"),
-		}, &proto.Player_EnhancementShaman{EnhancementShaman: &proto.EnhancementShaman{Options: &proto.EnhancementShaman_Options{ClassOptions: &proto.ShamanOptions{}}}}), nil, nil, nil)},
-		{Name: "restorationShaman", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassShaman,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("shaman"),
-		}, &proto.Player_RestorationShaman{RestorationShaman: &proto.RestorationShaman{Options: &proto.RestorationShaman_Options{ClassOptions: &proto.ShamanOptions{}}}}), nil, nil, nil)},
+		rotationSpec("elementalShaman", proto.Class_ClassShaman, "shaman", &proto.Player_ElementalShaman{ElementalShaman: &proto.ElementalShaman{Options: &proto.ElementalShaman_Options{ClassOptions: &proto.ShamanOptions{}}}}),
+		rotationSpec("enhancementShaman", proto.Class_ClassShaman, "shaman", &proto.Player_EnhancementShaman{EnhancementShaman: &proto.EnhancementShaman{Options: &proto.EnhancementShaman_Options{ClassOptions: &proto.ShamanOptions{}}}}),
+		rotationSpec("restorationShaman", proto.Class_ClassShaman, "shaman", &proto.Player_RestorationShaman{RestorationShaman: &proto.RestorationShaman{Options: &proto.RestorationShaman_Options{ClassOptions: &proto.ShamanOptions{}}}}),
 
 		// Warlock
 		{Name: "warlock", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
@@ -952,16 +901,8 @@ func GetAllRotationSpellIds() map[string][]int32 {
 		}, &proto.Player_Warlock{Warlock: &proto.Warlock{Options: &proto.Warlock_Options{ClassOptions: &proto.WarlockOptions{}}}}), nil, nil, nil)},
 
 		// Warrior
-		{Name: "DpsWarrior", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassWarrior,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("warrior"),
-		}, &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{Options: &proto.DpsWarrior_Options{ClassOptions: &proto.WarriorOptions{}}}}), nil, nil, nil)},
-		{Name: "protectionWarrior", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassWarrior,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("warrior"),
-		}, &proto.Player_ProtectionWarrior{ProtectionWarrior: &proto.ProtectionWarrior{Options: &proto.ProtectionWarrior_Options{ClassOptions: &proto.WarriorOptions{}}}}), nil, nil, nil)},
+		rotationSpec("DpsWarrior", proto.Class_ClassWarrior, "warrior", &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{Options: &proto.DpsWarrior_Options{ClassOptions: &proto.WarriorOptions{}}}}),
+		rotationSpec("protectionWarrior", proto.Class_ClassWarrior, "warrior", &proto.Player_ProtectionWarrior{ProtectionWarrior: &proto.ProtectionWarrior{Options: &proto.ProtectionWarrior_Options{ClassOptions: &proto.WarriorOptions{}}}}),
 	}
 
 	ret_db := make(map[string][]int32, 0)

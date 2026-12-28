@@ -14,7 +14,8 @@
   player ran is not recorded. The 16 December class tuning (push 115073) falls inside the window
 - Date: 2026-12-09 to 2026-12-16. Matron's Call's rate: 2026-12-15 01:27 to 2026-12-24 04:11 UTC. Its whelp and
   Venomclasp Gauntlets: 2026-12-15 18:51 to 2026-12-16 04:52 UTC
-- Pull request: #1641, #1822 for Matron's Call's rate, and #1823 for Holy Shock and the helpful spells
+- Pull request: #1641, #1822 for Matron's Call's rate, #1823 for Holy Shock and the helpful spells, and #1826 for
+  Nature's Swiftness and Inner Focus
 
 The scripts are in `requests/forever-raid-ppm-rounds-1216` in the log parser's folder, and those of Matron's Call's rate
 in `requests/forever-five-procs-1225`. Each section names its own.
@@ -236,8 +237,9 @@ target sets off for the whole party. The expected chances take 4.65 PPM at 1.5 s
 - Consecration and Hurricane: they strike enemies on the ground they target and roll at the cast. One paladin gives all
   of Consecration's. The sim leaves both out.
 - Restore Mana and Dark Rune: mana potions and runes roll. The sim leaves out every potion and rune.
-- On-use items, Nature's Swiftness and Inner Focus: they roll, 19 procs on 160 casts and 13 on 139. The sim leaves them
-  out.
+- On-use items: they roll, 19 procs on 160 casts. The sim leaves them out.
+- Nature's Swiftness and Inner Focus: they roll, 13 procs on 139 casts: the druid's Nature's Swiftness 5 on 67, Inner
+  Focus 6 on 61 and the shaman's Nature's Swiftness 2 on 11.
 - Emerald Weakness and Astral Weakness: two debuffs the wearer takes, 39 procs on 279 casts, count as helpful here.
   Without them the helpful spells read 4.23 PPM [3.85, 4.70].
 - Resurrections: 7 procs on 33 casts, in no row of the table. Rebirth has 0 on 24.

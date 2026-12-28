@@ -14,10 +14,15 @@ every rank's dot. The owner's label keeps two casters' debuffs on one target apa
 hand, such as a proc trigger's `Name`, use `rank.RankedLabel(owner)` directly. `Permanent()` makes
 the aura last the iteration, whatever the game files say.
 
+`spelldata.RegisterBuff(character, row, opts...)` registers that aura on the character and parses the spell's effects
+onto it. Its options are `ParseEffects`'. From `sim/warrior/shield_block.go`:
+
 ```go
-aura := warrior.RegisterAura(spelldata.AuraConfig(shieldBlockRank))
-spelldata.ParseEffects(&warrior.Character, aura, shieldBlockRank)
+aura := spelldata.RegisterBuff(&warrior.Character, shieldBlockRank)
 ```
+
+If the aura needs a `Label` or another `AuraConfig` option, call `RegisterAura(spelldata.AuraConfig(...))` and
+`ParseEffects` yourself. If the buff starts with all its charges, chain `aura.FillStacksOnGain()`.
 
 `spelldata.DotConfig(row, effect, opts...)` answers a `core.DotConfig` with:
 

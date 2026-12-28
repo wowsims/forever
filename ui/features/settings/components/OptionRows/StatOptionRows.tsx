@@ -13,19 +13,25 @@ export interface StatOptionRowsProps {
 }
 
 /**
- * The buff, party buff or debuff options a section offers: the single buffs as boxes to press or lists of their levels in
- * one grid, a buff's own input under its row, then the buffs with several choices and the groups whose buffs do not stack
- * as fields in another.
+ * The buff, party buff or debuff options a section offers, in one grid: the single buffs as boxes to press or lists of
+ * their levels, a buff's own input under its row, then the buffs with several choices and the groups whose buffs do not
+ * stack as fields. On a phone each field takes a line of its own, where half of one leaves too little of its name.
  */
 export const StatOptionRows = ({ options }: StatOptionRowsProps) => {
 	const player = usePlayer();
 	const toggles: Array<ReactNode> = [];
 	const choices: Array<ReactNode> = [];
 	options.forEach((option, index) => {
-		if (isMultiIconOption(option)) {
-			choices.push(<GroupRow key={index} player={player} label={option.config.label ?? ''} inputs={option.config.inputs} note={option.config.tooltip} />);
-		} else if (isIconEnumOption(option)) {
-			choices.push(<ChoiceRow key={index} player={player} config={option.config} />);
+		if (isMultiIconOption(option) || isIconEnumOption(option)) {
+			choices.push(
+				<div key={index} className="flex min-w-0 flex-col justify-center empty:hidden max-md:col-span-full">
+					{isMultiIconOption(option) ? (
+						<GroupRow player={player} label={option.config.label ?? ''} inputs={option.config.inputs} note={option.config.tooltip} />
+					) : (
+						<ChoiceRow player={player} config={option.config} />
+					)}
+				</div>,
+			);
 		} else {
 			const row = <ToggleRow key={index} player={player} config={option.config} />;
 			toggles.push(
@@ -41,9 +47,9 @@ export const StatOptionRows = ({ options }: StatOptionRowsProps) => {
 		}
 	});
 	return (
-		<>
-			{toggles.length > 0 && <OptionGrid rows>{toggles}</OptionGrid>}
-			{choices.length > 0 && <OptionGrid>{choices}</OptionGrid>}
-		</>
+		<OptionGrid rows>
+			{toggles}
+			{choices}
+		</OptionGrid>
 	);
 };

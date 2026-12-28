@@ -18,7 +18,7 @@ Re-derive a claim before repeating it:
 | --------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | a `ProcOpt` in `resolve_proc.go`                                | "Chance and masks", the option table in `docs/spell_data/procs.md`           |
 | `DecodeProcTypeMask` or a `ProcHint`                            | "Traps", `docs/spell_data/procs.md` §The decoder and the tooltip hints       |
-| `AttachChargeSpender` or `ExtraAttackProc`                      | "Building a trigger from a row"                                              |
+| `AttachChargeSpender`, `ExtraAttackProc` or a one-line handler  | "Building a trigger from a row"                                              |
 | a `NewSpellData*Proc` builder or an override table's fields     | "Item and enchant procs", `docs/spell_data/procs.md` §Item and enchant procs |
 | `rateOrigin`, `GearProcRates`, `ProcRate` or `item_notices.tsx` | "Measuring a rate", the carry-over ruling in `references/rulings.md`         |
 | a ruling's code or its measured number                          | `references/rulings.md`                                                      |

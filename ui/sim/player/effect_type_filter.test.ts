@@ -1,6 +1,7 @@
-import { AreaType, CreatureFamily, ItemSlot, MobType } from '@generated/proto/common';
+import { AreaType, CreatureFamily, MobType } from '@generated/proto/common';
 import { UIItem as Item } from '@generated/proto/ui';
-import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
+import { serveDatabase } from '@testing/sim/individual_sim';
+import { itemFilterHarness } from '@testing/sim/item_filters';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
@@ -15,10 +16,7 @@ const PLANT = Item.create({ id: 6, creatureFamilies: [CreatureFamily.CreatureFam
 
 describe('Player.filterItemData area, mob type and creature group filters', () => {
 	const setup = async () => {
-		const { sim, player } = await makeIndividualSim();
-		sim.applyDefaults(false, false);
-		const listed = () =>
-			player.filterItemData([PLAIN, FOREST, DESERT, UNDEAD_AND_DEMON, PLANT], item => item, ItemSlot.ItemSlotTrinket1).map(item => item.id);
+		const { sim, listed } = await itemFilterHarness([PLAIN, FOREST, DESERT, UNDEAD_AND_DEMON, PLANT]);
 		const pick = (areaTypes: AreaType[], mobTypes: MobType[], creatureFamilies: CreatureFamily[] = []) =>
 			sim.setFilters({ ...sim.getFilters(), areaTypes, mobTypes, creatureFamilies });
 		return { listed, pick };

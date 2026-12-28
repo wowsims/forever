@@ -29,7 +29,7 @@ ui/
                      stat-filters, stat-sweep, stat-weights, talents.
                      alias @features
   features/hooks/    React hooks several features share and none owns (useSavedPanel,
-                     useActivateTab), one per file, beside the capability folders
+                     useReadyPresets, useActivateTab), one per file, beside the capability folders
   features/components/   components several features share and none owns, one folder each
                      (PrecisionOptions: the single sim's, stat weights' and the stat sweep's
                      precision fields. PrecisionCog: the cog after the single sim's and
@@ -80,10 +80,11 @@ ui/
                      react.tsx (renderWithHost), sim/ (fake_host.ts, a vitest-free fakeHost the
                      story fixtures import, plus individual_sim.ts, bulk_player.ts,
                      stat_filters.ts, memory_env.ts, worker_pool.ts, subscriptions.ts, hooks.tsx,
-                     localization.ts), apl/ (player.ts, dom.ts, source.ts), and the gear.ts,
-                     inputs.ts, saved_panel.ts, results-metrics.ts, timeline_rotation.ts and
-                     chart-js-mock.ts helpers. A module under testing/sim/ imports neither
-                     @features nor @ui-kit. alias @testing, for tests and stories only
+                     localization.ts, source.ts, item_filters.ts), apl/ (player.ts, dom.ts,
+                     rotation_json.ts), and the gear.ts, inputs.ts, saved_panel.ts,
+                     results-metrics.ts, timeline_rotation.ts, toasts.ts and chart-js-mock.ts
+                     helpers. A module under testing/sim/ imports neither @features nor
+                     @ui-kit. alias @testing, for tests and stories only
   types/             ambient .d.ts (i18n-loader.d.ts, siml.d.ts)
   index_template.html   the one spec page; tracking/ the analytics shim, and
                         the error reporting and metrics (Sentry)
@@ -201,8 +202,8 @@ Gear, APLs and builds live in files under `ui/specs/<class>/<spec>/`, never as T
 Retribution and Protection paladins write them, and their defaults (`defaults.siml`), in SIML (`sim/siml/SPEC.md`),
 which `tools/vite/siml.mts` imports as each message's JSON; the other specs keep JSON files (`*.gear.json`,
 `*.apl.json`, `*.build.json`) until they move. EP weights and talents are TS presets in `presets.ts`:
-`PresetUtils.makePresetEpWeights` over a `Stats` map, and a talent preset is a `SavedTalents`, whose one field is the
-`talentsString`. An `onLoad` handler goes in a preset's options.
+`PresetUtils.makePresetEpWeights` over a `Stats` map, and `PresetUtils.makePresetTalents` over a talents
+string. An `onLoad` handler goes in a preset's options.
 
 `@i18n/*` resolves to `ui/i18n/*`, a top-level leaf that `app/` does not own. Sim, ui-kit and
 features reach it through that alias. `ui/i18n/**/*.{ts,tsx}` has its own `no-restricted-imports`
@@ -238,7 +239,7 @@ import { defineSpec } from '@sim/spec_config';
 
 export default defineSpec<Spec.SpecDpsWarrior>({
     spec: Spec.SpecDpsWarrior,          // identity
-    className, cssScheme, epStats, displayStats, …,  // everything IndividualSimUIConfig declares
+    className, epStats, displayStats, …,  // everything IndividualSimUIConfig declares
     defaults: { … },
     presets: { … },
     reforge: { getEPDefaults, updateSoftCaps },      // optional — wires ReforgeOptimizer
@@ -311,9 +312,9 @@ A spec has no `sim.ts` or `index.ts` of its own. Adding a spec takes three steps
 
 1. `ui/specs/<class>/<spec>/spec.ts` (or `.tsx`) default-exporting `defineSpec({...})`, plus its
    `presets.ts` / `inputs.ts`.
-2. An entry in `ui/sim/player/specs/index.ts`: a `PlayerSpec` class (in
-   `ui/sim/player/specs/<class>.ts`) with a static `launch: { phase, status }` field. That field is
-   the single source of launch status, which the sim dropdown and the landing page read.
+2. An entry in `ui/sim/player/specs/index.ts`: a `definePlayerSpec({...})` (in
+   `ui/sim/player/specs/<class>.ts`) with its launch `status`. That field is the single source of
+   launch status, which the sim dropdown and the landing page read.
    `ui/app/landing/` renders the landing page's sim links from `PlayerSpecs` with no hand-written
    list, and a class row's badge rolls up its specs' badges (`landing_classes.ts`).
 3. A theme block in `ui/styles/theme/specs.css`. A spec's `--theme-color` is shared across its class,

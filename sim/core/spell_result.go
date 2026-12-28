@@ -715,6 +715,15 @@ func (spell *Spell) CalcAndDealDamage(sim *Simulation, target *Unit, baseDamage 
 	return result
 }
 
+// Rolls a dot's application and puts the dot on the target where it lands, before the outcome is dealt.
+func (spell *Spell) CalcAndApplyDot(sim *Simulation, target *Unit, outcomeApplier OutcomeApplier) {
+	result := spell.CalcOutcome(sim, target, outcomeApplier)
+	if result.Landed() {
+		spell.Dot(target).Apply(sim)
+	}
+	spell.DealOutcome(sim, result)
+}
+
 type BaseDamageCalculator func(*Simulation, *Spell) float64
 type SpellResultIteration func(*Simulation, *Unit, float64, OutcomeApplier) *SpellResult
 
@@ -1030,21 +1039,16 @@ func (spell *Spell) WaitTravelTime(sim *Simulation, callback func(*Simulation)) 
 
 // When NextActionAt needs custom timing, register the callback here. Otherwise use WaitTravelTime.
 func (spell *Spell) RegisterTravelTimeCallback(sim *Simulation, travelTime time.Duration, callback func(*Simulation)) {
-	pa := sim.GetConsumedPendingActionFromPool()
-	pa.NextActionAt = sim.CurrentTime + travelTime
-
 	if spell.Unit.SpellsInFlight == nil {
 		spell.Unit.SpellsInFlight = make(map[*Spell]int32)
 	}
 
 	spell.Unit.SpellsInFlight[spell] += 1
 
-	pa.OnAction = func(sim *Simulation) {
+	sim.RunAt(sim.CurrentTime+travelTime, ActionPriorityGCD, func(sim *Simulation) {
 		spell.Unit.SpellsInFlight[spell] -= 1
 		callback(sim)
-	}
-
-	sim.AddPendingAction(pa)
+	})
 }
 
 // Returns the combined attacker modifiers.

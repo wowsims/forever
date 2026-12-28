@@ -2,7 +2,6 @@ import * as PresetUtils from '@app/preset_utils';
 import * as Consumables from '@features/settings/model/consumables_auto_gen';
 import { ConsumesSpec, Profession, Race } from '@generated/proto/common';
 import { FeralCatDruid_Options as FeralDruidOptions } from '@generated/proto/druid';
-import { SavedTalents } from '@generated/proto/ui';
 import { Encounter } from '@sim/raid/encounter';
 
 import { CatEp, HybridEp } from '../feral_ep';
@@ -61,8 +60,8 @@ export const JVMES_APL = {
 	...PresetUtils.makePresetAPLRotation('Adaptive Cat', AdaptiveApl),
 	tooltip: 'Maintains Faerie Fire and bleeds, and uses optional consumables and racials. Supports an MCP opener from the weapon swap slot.',
 };
-export const CatTalents = PresetUtils.makePresetTalents('Cat', SavedTalents.create({ talentsString: '050022-53200032023012125001-055' }));
-export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', SavedTalents.create({ talentsString: '050012-50230302123110125011-055' }));
+export const CatTalents = PresetUtils.makePresetTalents('Cat', '050022-53200032023012125001-055');
+export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', '050012-50230302123110125011-055');
 
 export const CatGear = PresetUtils.makePresetGear('Cat', RoleGearSet);
 export const Phase1Gear = PresetUtils.makePresetGear('Phase 1', Phase1GearSet);

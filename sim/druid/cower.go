@@ -10,7 +10,7 @@ func (druid *Druid) registerCowerSpell() {
 	config := spelldata.SpellConfig(&druid.Unit, rank, spelldata.Melee(core.ProcMaskEmpty))
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		result := spell.CalcAndDealDamage(sim, target, 0, spell.OutcomeMeleeSpecialHit)
-		druid.refundOnMiss(sim, spell, result)
+		spell.RefundOnMiss(sim, result)
 	}
 	druid.Cower = druid.RegisterSpell(config)
 }

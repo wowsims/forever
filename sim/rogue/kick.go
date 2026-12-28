@@ -17,9 +17,7 @@ func (rogue *Rogue) registerKickSpell() {
 		baseDamage := kickBaseDamage
 		result := spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeWeaponSpecialHitAndCrit)
 
-		if !result.Landed() {
-			spell.IssueRefund(sim)
-		}
+		spell.RefundOnMiss(sim, result)
 	}
 
 	rogue.RegisterSpell(config)

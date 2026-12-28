@@ -28,10 +28,7 @@ func TestEnchantProcChanceFollowsTheEnchantedWeapon(t *testing.T) {
 	})
 
 	hands := func(mainHand, offHand *proto.ItemSpec) []*proto.ItemSpec {
-		items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotOffHand+1)
-		for i := range items {
-			items[i] = &proto.ItemSpec{}
-		}
+		items := EmptyItemSpecs()
 		items[proto.ItemSlot_ItemSlotMainHand] = mainHand
 		items[proto.ItemSlot_ItemSlotOffHand] = offHand
 		return items
@@ -112,10 +109,7 @@ func TestEnchantPPMFollowsTheEnchantedWeapon(t *testing.T) {
 		return &proto.ItemSpec{Id: id}
 	}
 	hands := func(mainHand, offHand *proto.ItemSpec) []*proto.ItemSpec {
-		items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotOffHand+1)
-		for i := range items {
-			items[i] = &proto.ItemSpec{}
-		}
+		items := EmptyItemSpecs()
 		items[proto.ItemSlot_ItemSlotMainHand] = mainHand
 		items[proto.ItemSlot_ItemSlotOffHand] = offHand
 		return items

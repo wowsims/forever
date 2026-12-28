@@ -24,12 +24,7 @@ func (druid *Druid) applyNaturesSwiftness() {
 	aura := druid.RegisterAura(config)
 	spelldata.ParseEffects(&druid.Character, aura, naturesSwiftnessRank)
 
-	spellConfig := spelldata.SpellConfig(&druid.Unit, naturesSwiftnessRank,
-		spelldata.Flags(core.SpellFlagNoOnCastComplete))
-	spellConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		aura.Activate(sim)
-	}
-	spellConfig.RelatedSelfBuff = aura
+	spellConfig := spelldata.SpellConfig(&druid.Unit, naturesSwiftnessRank, spelldata.SelfBuff(aura))
 	druid.NaturesSwiftness = druid.RegisterSpell(spellConfig)
 
 	druid.AddMajorCooldown(core.MajorCooldown{

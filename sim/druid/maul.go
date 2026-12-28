@@ -19,7 +19,7 @@ func (druid *Druid) registerMaulSpell() {
 			druid.maulQueueAura.Deactivate(sim)
 		}
 		result := spell.CalcAndDealDamage(sim, target, druid.weaponSpecialDamage(sim, spell, target, rank), spell.OutcomeMeleeWeaponSpecialHitAndCrit)
-		druid.refundOnMiss(sim, spell, result)
+		spell.RefundOnMiss(sim, result)
 	}
 	config.ThreatMultiplier = 1.2 // Not in game files. Rank 7's threat in EV-0268; the lower ranks take the same.
 	damage := druid.RegisterSpell(config)

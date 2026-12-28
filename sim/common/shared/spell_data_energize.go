@@ -30,9 +30,7 @@ func NewSpellDataEnergizeOnUse(itemID int32) {
 		var triggered []*core.Aura
 		for _, trigger := range WearerAuraTriggers(row) {
 			buff := trigger.Trigger()
-			aura := character.RegisterAura(spelldata.AuraConfig(buff))
-			spelldata.ParseEffects(character, aura, buff)
-			triggered = append(triggered, aura)
+			triggered = append(triggered, spelldata.RegisterBuff(character, buff))
 		}
 		activateTriggered := func(sim *core.Simulation) {
 			for _, aura := range triggered {

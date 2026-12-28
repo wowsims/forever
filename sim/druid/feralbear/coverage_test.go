@@ -28,10 +28,7 @@ func (g castsGen) GetTest(int) (string, *proto.ComputeStatsRequest, *proto.StatW
 }
 
 func bearCoverageRequest() *proto.RaidSimRequest {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand].Id = 1613
 	return &proto.RaidSimRequest{
 		SimOptions: &proto.SimOptions{RandomSeed: 1, Iterations: 1},

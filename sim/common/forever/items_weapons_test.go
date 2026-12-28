@@ -14,7 +14,6 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 	"github.com/wowsims/forever/sim/core/testagent"
@@ -29,9 +28,7 @@ const (
 )
 
 func init() {
-	testagent.Register(proto.Player_ElementalShaman{}, proto.Spec_SpecElementalShaman, func(player *proto.Player, spec any) {
-		player.Spec = spec.(*proto.Player_ElementalShaman)
-	}, func(agent *testagent.Agent) {
+	testagent.Register(proto.Player_ElementalShaman{}, proto.Spec_SpecElementalShaman, func(agent *testagent.Agent) {
 		agent.EnableMelee()
 		for _, spell := range []struct {
 			id       int32
@@ -53,15 +50,11 @@ func init() {
 			})
 		}
 	})
-	testagent.Register(proto.Player_Rogue{}, proto.Spec_SpecRogue, func(player *proto.Player, spec any) {
-		player.Spec = spec.(*proto.Player_Rogue)
-	}, func(agent *testagent.Agent) {
+	testagent.Register(proto.Player_Rogue{}, proto.Spec_SpecRogue, func(agent *testagent.Agent) {
 		agent.EnableAutoAttacks(agent, core.AutoAttackOptions{Ranged: agent.WeaponFromRanged(), AutoSwingRanged: true})
 	})
 	// The pet owner stand-in: a mana bar, and a pet out from the start with a mana bar of its own.
-	testagent.Register(proto.Player_ProtectionPaladin{}, proto.Spec_SpecProtectionPaladin, func(player *proto.Player, spec any) {
-		player.Spec = spec.(*proto.Player_ProtectionPaladin)
-	}, func(agent *testagent.Agent) {
+	testagent.Register(proto.Player_ProtectionPaladin{}, proto.Spec_SpecProtectionPaladin, func(agent *testagent.Agent) {
 		agent.EnableManaBar()
 		pet := &clawPet{Pet: core.NewPet(core.PetConfig{
 			Name: "Mana Pet", Owner: &agent.Character, EnabledOnStart: true,
@@ -83,14 +76,9 @@ func weaponWearer(t *testing.T, class proto.Class, itemID int32, targets int) (*
 // weaponWearer's character in an encounter of the given seconds.
 func weaponWearerFor(t *testing.T, class proto.Class, itemID int32, targets int, duration float64) (*core.Simulation, *core.Character) {
 	t.Helper()
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
-	items[proto.ItemSlot_ItemSlotMainHand].Id = itemID
 	player := &proto.Player{
 		Name: "Wearer", Class: class, Race: proto.Race_RaceTauren,
-		Equipment:   &proto.EquipmentSpec{Items: items},
+		Equipment:   setPieces(map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotMainHand: itemID}),
 		Consumables: &proto.ConsumesSpec{},
 		Buffs:       &proto.IndividualBuffs{},
 		Rotation:    &proto.APLRotation{},
@@ -104,12 +92,7 @@ func weaponWearerFor(t *testing.T, class proto.Class, itemID int32, targets int,
 	for range targets {
 		encounter.Targets = append(encounter.Targets, &proto.Target{Name: "target", Level: 60})
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}},
-		Encounter:  encounter,
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}}, encounter)
 	return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 
@@ -553,12 +536,7 @@ func TestFelstrikerCoversTheExtraHitsOfTheSwingThatProcsIt(t *testing.T) {
 				Rotation:    &proto.APLRotation{},
 			}
 			core.WithSpec(player, &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{}})
-			sim := core.NewSim(&proto.RaidSimRequest{
-				SimOptions: &proto.SimOptions{RandomSeed: 1},
-				Raid:       &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}, Buffs: tc.buffs},
-				Encounter:  &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 180},
-			}, simsignals.CreateSignals())
-			sim.Reset()
+			sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}, Buffs: tc.buffs}, &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 180})
 			character := sim.Raid.Parties[0].Players[0].GetCharacter()
 			character.AutoAttacks.CancelAutoSwing(sim)
 			target := character.CurrentTarget
@@ -1023,12 +1001,7 @@ func priestInParty(t *testing.T, equipment *proto.EquipmentSpec, talents string,
 		TalentsString: talents,
 	}
 	core.WithSpec(player, spec)
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: append([]*proto.Player{player}, allies...), Buffs: &proto.PartyBuffs{}}}},
-		Encounter:  &proto.Encounter{Duration: 7200, Targets: []*proto.Target{{Name: "target", Level: 60}}},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{Players: append([]*proto.Player{player}, allies...), Buffs: &proto.PartyBuffs{}}}}, &proto.Encounter{Duration: 7200, Targets: []*proto.Target{{Name: "target", Level: 60}}})
 	wearer := sim.Raid.Parties[0].Players[0].(priest.PriestAgent).GetPriest()
 	wearer.AutoAttacks.CancelAutoSwing(sim)
 	wearer.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100})
@@ -2025,11 +1998,7 @@ func TestBlessingOfShahramRestoresManaForEachBlessing(t *testing.T) {
 // Blessing of Shahram 16599 restores mana to every player of the wearer's party with a mana bar, and
 // never to a pet.
 func TestBlessingOfShahramRestoresManaForPartyPlayers(t *testing.T) {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
-	items[proto.ItemSlot_ItemSlotMainHand].Id = 12592
+	items := setPieces(map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotMainHand: 12592}).Items
 	// The wearer on the holy paladin's stand-in, and a friend on the pet owner's stand-in.
 	newPaladin := func(name string, equipment []*proto.ItemSpec, spec any) *proto.Player {
 		player := &proto.Player{
@@ -2042,22 +2011,14 @@ func TestBlessingOfShahramRestoresManaForPartyPlayers(t *testing.T) {
 		core.WithSpec(player, spec)
 		return player
 	}
-	bare := make([]*proto.ItemSpec, len(items))
-	for i := range bare {
-		bare[i] = &proto.ItemSpec{}
-	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{Parties: []*proto.Party{{
-			Players: []*proto.Player{
-				newPaladin("Wearer", items, &proto.Player_HolyPaladin{HolyPaladin: &proto.HolyPaladin{}}),
-				newPaladin("Friend", bare, &proto.Player_ProtectionPaladin{ProtectionPaladin: &proto.ProtectionPaladin{}}),
-			},
-			Buffs: &proto.PartyBuffs{},
-		}}},
-		Encounter: &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 180},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	bare := core.EmptyItemSpecs()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{
+		Players: []*proto.Player{
+			newPaladin("Wearer", items, &proto.Player_HolyPaladin{HolyPaladin: &proto.HolyPaladin{}}),
+			newPaladin("Friend", bare, &proto.Player_ProtectionPaladin{ProtectionPaladin: &proto.ProtectionPaladin{}}),
+		},
+		Buffs: &proto.PartyBuffs{},
+	}}}, &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 180})
 	wearer := sim.Raid.Parties[0].Players[0].GetCharacter()
 	friend := sim.Raid.Parties[0].Players[1].GetCharacter()
 	pet := friend.Pets[0]
@@ -2469,14 +2430,9 @@ func TestManaChannelingWandRestoresManaOnLandedShots(t *testing.T) {
 // the player before the sim is built.
 func procWeaponWearer(t *testing.T, itemID int32, procName string, target *proto.Target, execute35, execute20 float64, playerOpts ...func(*proto.Player)) (*core.Simulation, *core.Character) {
 	t.Helper()
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
-	items[proto.ItemSlot_ItemSlotMainHand].Id = itemID
 	player := &proto.Player{
 		Name: "Wearer", Class: proto.Class_ClassWarrior, Race: proto.Race_RaceTauren,
-		Equipment:   &proto.EquipmentSpec{Items: items},
+		Equipment:   setPieces(map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotMainHand: itemID}),
 		Consumables: &proto.ConsumesSpec{},
 		Buffs:       &proto.IndividualBuffs{},
 		Rotation:    &proto.APLRotation{},
@@ -2485,12 +2441,7 @@ func procWeaponWearer(t *testing.T, itemID int32, procName string, target *proto
 	for _, opt := range playerOpts {
 		opt(player)
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}},
-		Encounter:  &proto.Encounter{Duration: 180, ExecuteProportion_35: execute35, ExecuteProportion_20: execute20, Targets: []*proto.Target{target}},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}}, &proto.Encounter{Duration: 180, ExecuteProportion_35: execute35, ExecuteProportion_20: execute20, Targets: []*proto.Target{target}})
 	character := sim.Raid.Parties[0].Players[0].GetCharacter()
 	character.AutoAttacks.CancelAutoSwing(sim)
 	stepTo(t, sim, core.SpellBatchWindow)
@@ -3130,13 +3081,13 @@ func TestMatronsCallRollsPenancesChannelAndEachHealBolt(t *testing.T) {
 	checkPenanceRolls(t, sim, wearer, ally, 1, func() int32 { return procCasts(sim, summon) })
 }
 
-// Matron's Call 278551 rolls once on a helpful spell that heals nothing, Power Word: Shield 10901 and Fade 10942, and
-// never on Prayer of Mending 401859's cast or a harmful Smite 585. The test's copies of 1305732 and 1305718 proc on
-// every roll and rest for no cooldown.
+// Matron's Call 278551 rolls once on a helpful spell that heals nothing, Power Word: Shield 10901, Fade 10942 and Inner
+// Focus 14751, and never on Prayer of Mending 401859's cast or a harmful Smite 585. The test's copies of 1305732 and
+// 1305718 proc on every roll and rest for no cooldown.
 func TestMatronsCallRollsHelpfulSpellsThatHealNothing(t *testing.T) {
 	editSpellRow(t, 1305732, func(s *spelldata.Spell) { s.RPPM, s.ICDMs = 3600, 0 })
 	editSpellRow(t, 1305718, func(s *spelldata.Spell) { s.CategoryCooldownMs = 0 })
-	sim, wearer := priestInParty(t, equipping(proto.ItemSlot_ItemSlotMainHand, &proto.ItemSpec{Id: 278551}), "-00000000000000001", healerPriest())
+	sim, wearer := priestInParty(t, equipping(proto.ItemSlot_ItemSlotMainHand, &proto.ItemSpec{Id: 278551}), "000000001-00000000000000001", healerPriest())
 	summon := wearer.GetSpell(core.ActionID{SpellID: 1305718})
 	if summon == nil {
 		t.Fatal("the wearer of 278551 has no 1305718")
@@ -3150,6 +3101,7 @@ func TestMatronsCallRollsHelpfulSpellsThatHealNothing(t *testing.T) {
 		{10942, &wearer.Unit, 1},
 		{401859, &wearer.Unit, 0},
 		{585, wearer.CurrentTarget, 0},
+		{14751, &wearer.Unit, 1},
 	} {
 		spell := wearer.GetSpell(core.ActionID{SpellID: tc.id})
 		if spell == nil {
@@ -3163,6 +3115,40 @@ func TestMatronsCallRollsHelpfulSpellsThatHealNothing(t *testing.T) {
 		stepTo(t, sim, max(sim.CurrentTime, wearer.Hardcast.Expires)+core.SpellBatchWindow)
 		if got := procCasts(sim, summon) - before; got != tc.want {
 			t.Errorf("%d summoned %d whelplings, want %d", tc.id, got, tc.want)
+		}
+	}
+}
+
+// Nature's Swiftness, the druid's 17116 and the shaman's 16188, rolls Matron's Call 278551 once and keeps its own buff.
+func TestMatronsCallRollsNaturesSwiftness(t *testing.T) {
+	editSpellRow(t, 1305732, func(s *spelldata.Spell) { s.RPPM, s.ICDMs = 3600, 0 })
+	editSpellRow(t, 1305718, func(s *spelldata.Spell) { s.CategoryCooldownMs = 0 })
+	for id, player := range map[int32]*proto.Player{
+		17116: {Class: proto.Class_ClassDruid, Race: proto.Race_RaceTauren, TalentsString: "--000000000001",
+			Spec: &proto.Player_FeralBearDruid{FeralBearDruid: &proto.FeralBearDruid{Options: &proto.FeralBearDruid_Options{}}}},
+		16188: {Class: proto.Class_ClassShaman, Race: proto.Race_RaceOrc, TalentsString: "--00000000000001",
+			Spec: &proto.Player_EnhancementShaman{EnhancementShaman: &proto.EnhancementShaman{
+				Options: &proto.EnhancementShaman_Options{ClassOptions: &proto.ShamanOptions{}}}}},
+	} {
+		player.Equipment = equipping(proto.ItemSlot_ItemSlotMainHand, &proto.ItemSpec{Id: 278551})
+		sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, nil, nil), core.MakeSingleTargetEncounter(0))
+		agent := sim.Raid.Parties[0].Players[0]
+		if bear, ok := agent.(druid.DruidAgent); ok {
+			bear.GetDruid().ClearForm(sim)
+		}
+		wearer := agent.GetCharacter()
+		swiftness, summon := wearer.GetSpell(core.ActionID{SpellID: id}), wearer.GetSpell(core.ActionID{SpellID: 1305718})
+		if swiftness == nil || summon == nil {
+			t.Fatalf("the wearer of 278551 knows no %d or has no 1305718", id)
+		}
+		if !swiftness.Cast(sim, &wearer.Unit) {
+			t.Fatalf("%d did not cast", id)
+		}
+		if got := procCasts(sim, summon); got != 1 {
+			t.Errorf("%d summoned %d whelplings, want 1", id, got)
+		}
+		if !swiftness.RelatedSelfBuff.IsActive() {
+			t.Errorf("%d's own cast used up its buff", id)
 		}
 	}
 }

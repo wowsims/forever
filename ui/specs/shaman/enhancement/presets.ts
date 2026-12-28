@@ -1,6 +1,5 @@
 import * as PresetUtils from '@app/preset_utils';
 import { PseudoStat, Spec, Stat } from '@generated/proto/common';
-import { SavedTalents } from '@generated/proto/ui';
 import { Stats } from '@sim/proto/stats';
 
 import DefaultsJson from './defaults.siml';
@@ -17,12 +16,7 @@ export const PreRaidGear = PresetUtils.makePresetGear('Pre-Raid BiS', PreRaidGea
 
 export const DefaultBuild = PresetUtils.makePresetBuildFromSiml('Default', Spec.SpecEnhancementShaman, DefaultsJson, { gear: Phase1BisGear });
 
-export const StandardTalents = {
-	name: 'Standard',
-	data: SavedTalents.create({
-		talentsString: DefaultsJson.player.talentsString,
-	}),
-};
+export const StandardTalents = PresetUtils.makePresetTalents('Standard', DefaultsJson.player.talentsString);
 
 // Measured over a three minute fight on a pre-raid set at the 8% melee hit cap, where more hit adds only spell hit, so
 // hit is measured with 40 hit rating taken off, for its value below the cap.

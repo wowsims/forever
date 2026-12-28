@@ -10,69 +10,36 @@ import (
 
 func (shaman *Shaman) registerElementalTalents() {
 	// Tier 1
-	shaman.applyConvection()
-	shaman.applyConcussion()
+	spelldata.ParseStatic(&shaman.Character, spellData.Convection.Rank(shaman.Talents.Convection))
+	spelldata.ParseStatic(&shaman.Character, spellData.Concussion.Rank(shaman.Talents.Concussion))
 
 	// Tier 2
 	shaman.applyElementalDevastation()
-	shaman.applyReverberation()
-	shaman.applyElementalAlacrity()
-	shaman.applyCallOfFlame()
+	spelldata.ParseStatic(&shaman.Character, spellData.Reverberation.Rank(shaman.Talents.Reverberation))
+	spelldata.ParseStatic(&shaman.Character, spellData.ElementalAlacrity.Rank(shaman.Talents.ElementalAlacrity))
+	spelldata.ParseStatic(&shaman.Character, spellData.CallOfFlame.Rank(shaman.Talents.CallOfFlame))
 
 	// Tier 3
 	shaman.applyElementalFocus()
-	shaman.applyElementalWarding()
+	spelldata.ParseStatic(&shaman.Character, spellData.ElementalWarding.Rank(shaman.Talents.ElementalWarding))
 
 	// Tier 4
-	shaman.applyTrialByFire()
-	shaman.applyEyeOfTheStorm()
+	spelldata.ParseStatic(&shaman.Character, spellData.TrialByFire.Rank(shaman.Talents.TrialByFire))
+	// The chance a hit does not push back a hardcast of the spells its class flags name.
+	spelldata.ParseStatic(&shaman.Character, spellData.EyeOfTheStorm.Rank(shaman.Talents.EyeOfTheStorm))
 	// Earthbound (1222988) makes Earthbind Totem root, which the sim does not model.
 
 	// Tier 5
-	shaman.applyElementalReach()
+	// The range the talent states reaches the spells' range checks only. Effect 3 is a dummy.
+	spelldata.ParseStatic(&shaman.Character, spellData.ElementalReach.Rank(shaman.Talents.ElementalReach))
 	shaman.applyCallOfThunder()
 	// Lightning Overload: shaman.go, GetOverloadChance
 
 	// Tier 6
-	shaman.applyElementalFury()
+	spelldata.ParseStatic(&shaman.Character, spellData.ElementalFury.Rank(shaman.Talents.ElementalFury))
 
 	// Tier 7
 	shaman.applyLightningMastery()
-}
-
-func (shaman *Shaman) applyConvection() {
-	if shaman.Talents.Convection == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.Convection.Rank(shaman.Talents.Convection))
-}
-
-func (shaman *Shaman) applyConcussion() {
-	if shaman.Talents.Concussion == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.Concussion.Rank(shaman.Talents.Concussion))
-}
-
-func (shaman *Shaman) applyElementalWarding() {
-	if shaman.Talents.ElementalWarding == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.ElementalWarding.Rank(shaman.Talents.ElementalWarding))
-}
-
-func (shaman *Shaman) applyReverberation() {
-	if shaman.Talents.Reverberation == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.Reverberation.Rank(shaman.Talents.Reverberation))
-}
-
-func (shaman *Shaman) applyCallOfFlame() {
-	if shaman.Talents.CallOfFlame == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.CallOfFlame.Rank(shaman.Talents.CallOfFlame))
 }
 
 var elementalDevastationBuff = spellData.ElementalDevastationTriggered.Highest()
@@ -89,9 +56,7 @@ func (shaman *Shaman) applyElementalDevastation() {
 
 	// The talent hears harmful spells with no roll, and the tooltip makes the crit the outcome.
 	trigger := spelldata.ProcTrigger(&shaman.Character, spellData.ElementalDevastation.Rank(shaman.Talents.ElementalDevastation),
-		func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			critAura.Activate(sim)
-		})
+		core.ActivateAura(critAura))
 	trigger.Name = "Elemental Devastation - Trigger"
 
 	shaman.MakeProcTriggerAura(trigger)
@@ -178,43 +143,6 @@ func (shaman *Shaman) applyElementalFocus() {
 	})
 }
 
-func (shaman *Shaman) applyElementalAlacrity() {
-	if shaman.Talents.ElementalAlacrity == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.ElementalAlacrity.Rank(shaman.Talents.ElementalAlacrity))
-}
-
-func (shaman *Shaman) applyTrialByFire() {
-	if shaman.Talents.TrialByFire == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.TrialByFire.Rank(shaman.Talents.TrialByFire))
-}
-
-// The chance a hit does not push back a hardcast of the spells its class flags name.
-func (shaman *Shaman) applyEyeOfTheStorm() {
-	if shaman.Talents.EyeOfTheStorm == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.EyeOfTheStorm.Rank(shaman.Talents.EyeOfTheStorm))
-}
-
-// The range the talent states reaches the spells' range checks only. Effect 3 is a dummy.
-func (shaman *Shaman) applyElementalReach() {
-	if shaman.Talents.ElementalReach == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.ElementalReach.Rank(shaman.Talents.ElementalReach))
-}
-
-func (shaman *Shaman) applyElementalFury() {
-	if shaman.Talents.ElementalFury == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.ElementalFury.Rank(shaman.Talents.ElementalFury))
-}
-
 // The crit reaches the overloads too, whose spells carry Lightning Bolt's and Chain Lightning's class flags.
 func (shaman *Shaman) applyCallOfThunder() {
 	if !shaman.Talents.CallOfThunder {
@@ -231,15 +159,10 @@ func (shaman *Shaman) applyLightningMastery() {
 		return
 	}
 
-	lmAura := shaman.RegisterAura(spelldata.AuraConfig(lightningMasteryRank))
-	spelldata.ParseEffects(&shaman.Character, lmAura, lightningMasteryRank)
+	lmAura := spelldata.RegisterBuff(&shaman.Character, lightningMasteryRank)
 
-	config := spelldata.SpellConfig(&shaman.Unit, lightningMasteryRank)
+	config := spelldata.SpellConfig(&shaman.Unit, lightningMasteryRank, spelldata.SelfBuff(lmAura))
 	config.ClassSpellMask = SpellMaskLightningMastery
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		lmAura.Activate(sim)
-	}
-	config.RelatedSelfBuff = lmAura
 
 	shaman.AddMajorCooldown(core.MajorCooldown{
 		Spell: shaman.RegisterSpell(config),

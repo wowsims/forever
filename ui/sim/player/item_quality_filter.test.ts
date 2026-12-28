@@ -1,6 +1,7 @@
-import { ItemQuality, ItemSlot } from '@generated/proto/common';
+import { ItemQuality } from '@generated/proto/common';
 import { UIItem as Item } from '@generated/proto/ui';
-import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
+import { serveDatabase } from '@testing/sim/individual_sim';
+import { itemFilterHarness } from '@testing/sim/item_filters';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
@@ -16,17 +17,10 @@ const ITEMS = [
 
 describe('Player.filterItemData item quality filter', () => {
 	const setup = async () => {
-		const { sim, player } = await makeIndividualSim();
-		sim.applyDefaults(false, false);
+		const { sim, listed } = await itemFilterHarness(ITEMS);
 		return (qualities: ItemQuality[]) => {
 			sim.setFilters({ ...sim.getFilters(), itemQualities: qualities });
-			return player
-				.filterItemData(
-					ITEMS.map(item => Item.clone(item)),
-					item => item,
-					ItemSlot.ItemSlotTrinket1,
-				)
-				.map(item => item.id);
+			return listed();
 		};
 	};
 

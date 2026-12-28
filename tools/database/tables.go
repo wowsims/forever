@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"log"
 	"maps"
 	"os"
 	"regexp"
@@ -186,10 +185,7 @@ func LoadAndWriteRawItems(dbHelper *DBHelper, filter string, inputsDir string) (
 	if err := applyLimitQuantityOverrides(items); err != nil {
 		return nil, err
 	}
-	json, _ := json.Marshal(items)
-	if err := dbc.WriteGzipFile(fmt.Sprintf("%s/dbc/items.json", inputsDir), json); err != nil {
-		panic(fmt.Sprintf("Error loading DBC data %v", err))
-	}
+	writeDBCInput(inputsDir, "items", items)
 
 	return items, nil
 }
@@ -256,6 +252,17 @@ func applyCreatorClassMasks[T any](dbHelper *DBHelper, rows []T, classMaskOf fun
 	return nil
 }
 
+// Writes one of the DBC inputs GetDBC reads.
+func writeDBCInput(inputsDir, name string, value any) {
+	data, err := json.Marshal(value)
+	if err == nil {
+		err = dbc.WriteGzipFile(fmt.Sprintf("%s/dbc/%s.json", inputsDir, name), data)
+	}
+	if err != nil {
+		panic(fmt.Sprintf("Error writing DBC input %s: %v", name, err))
+	}
+}
+
 // ItemDamage tables
 func ScanItemDamageTable(rows *sql.Rows) (dbc.ItemDamageTable, error) {
 	var raw dbc.ItemDamageTable
@@ -298,25 +305,22 @@ func LoadAndWriteItemDamageTables(dbHelper *DBHelper, inputsDir string) (map[str
 			return table.ItemLevel
 		})
 	}
-	json, _ := json.Marshal(ItemDamageByTableAndItemLevel)
-	if err := dbc.WriteGzipFile(fmt.Sprintf("%s/dbc/item_damage_tables.json", inputsDir), json); err != nil {
-		panic(fmt.Sprintf("Error loading DBC data %v", err))
-	}
+	writeDBCInput(inputsDir, "item_damage_tables", ItemDamageByTableAndItemLevel)
 	return ItemDamageByTableAndItemLevel, nil
 }
 
 func LoadAndWriteItemArmorQuality(dbHelper *DBHelper, inputsDir string) (map[int]dbc.ItemArmorQuality, error) {
 	query := "SELECT ID, Qualitymod FROM ItemArmorQuality"
 	result, err := LoadRows(dbHelper.db, query, ScanItemArmorQualityTable)
+	if err != nil {
+		return nil, err
+	}
 
 	cache := CacheBy(result, func(table dbc.ItemArmorQuality) int {
 		return table.ItemLevel
 	})
-	json, _ := json.Marshal(cache)
-	if err := dbc.WriteGzipFile(fmt.Sprintf("%s/dbc/item_armor_quality.json", inputsDir), json); err != nil {
-		panic(fmt.Sprintf("Error loading DBC data %v", err))
-	}
-	return cache, err
+	writeDBCInput(inputsDir, "item_armor_quality", cache)
+	return cache, nil
 }
 
 func ScanItemArmorQualityTable(rows *sql.Rows) (dbc.ItemArmorQuality, error) {
@@ -338,15 +342,15 @@ func ScanItemArmorQualityTable(rows *sql.Rows) (dbc.ItemArmorQuality, error) {
 func LoadAndWriteItemArmorShield(dbHelper *DBHelper, inputsDir string) (map[int]dbc.ItemArmorShield, error) {
 	query := "SELECT ItemLevel, Quality FROM ItemArmorShield"
 	result, err := LoadRows(dbHelper.db, query, ScanItemArmorShieldTable)
+	if err != nil {
+		return nil, err
+	}
 
 	cache := CacheBy(result, func(table dbc.ItemArmorShield) int {
 		return table.ItemLevel
 	})
-	json, _ := json.Marshal(cache)
-	if err := dbc.WriteGzipFile(fmt.Sprintf("%s/dbc/item_armor_shield.json", inputsDir), json); err != nil {
-		panic(fmt.Sprintf("Error loading DBC data %v", err))
-	}
-	return cache, err
+	writeDBCInput(inputsDir, "item_armor_shield", cache)
+	return cache, nil
 }
 
 func ScanItemArmorShieldTable(rows *sql.Rows) (dbc.ItemArmorShield, error) {
@@ -367,15 +371,15 @@ func ScanItemArmorShieldTable(rows *sql.Rows) (dbc.ItemArmorShield, error) {
 func LoadAndWriteItemArmorTotal(dbHelper *DBHelper, inputsDir string) (map[int]dbc.ItemArmorTotal, error) {
 	query := "SELECT ItemLevel, Cloth, Leather, Mail, Plate FROM ItemArmorTotal"
 	result, err := LoadRows(dbHelper.db, query, ScanItemArmorTotalTable)
+	if err != nil {
+		return nil, err
+	}
 	cached := CacheBy(result, func(table dbc.ItemArmorTotal) int {
 		return table.ItemLevel
 	})
-	json, _ := json.Marshal(cached)
-	if err := dbc.WriteGzipFile(fmt.Sprintf("%s/dbc/item_armor_total.json", inputsDir), json); err != nil {
-		panic(fmt.Sprintf("Error loading DBC data %v", err))
-	}
+	writeDBCInput(inputsDir, "item_armor_total", cached)
 
-	return cached, err
+	return cached, nil
 }
 
 func ScanItemArmorTotalTable(rows *sql.Rows) (dbc.ItemArmorTotal, error) {
@@ -392,14 +396,14 @@ func ScanItemArmorTotalTable(rows *sql.Rows) (dbc.ItemArmorTotal, error) {
 func LoadAndWriteArmorLocation(dbHelper *DBHelper, inputsDir string) (map[int]dbc.ArmorLocation, error) {
 	query := "SELECT ID, Clothmodifier, Leathermodifier, Chainmodifier, Platemodifier, Modifier FROM ArmorLocation"
 	result, err := LoadRows(dbHelper.db, query, ScanArmorLocation)
+	if err != nil {
+		return nil, err
+	}
 	cache := CacheBy(result, func(table dbc.ArmorLocation) int {
 		return table.Id
 	})
-	json, _ := json.Marshal(cache)
-	if err := dbc.WriteGzipFile(fmt.Sprintf("%s/dbc/armor_location.json", inputsDir), json); err != nil {
-		panic(fmt.Sprintf("Error loading DBC data %v", err))
-	}
-	return cache, err
+	writeDBCInput(inputsDir, "armor_location", cache)
+	return cache, nil
 }
 
 func ScanArmorLocation(rows *sql.Rows) (dbc.ArmorLocation, error) {
@@ -691,10 +695,7 @@ func LoadAndWriteRawEnchants(dbHelper *DBHelper, inputsDir string) ([]dbc.Enchan
 	if err != nil {
 		return nil, fmt.Errorf("error loading items for EnchantTables: %w", err)
 	}
-	json, _ := json.Marshal(items)
-	if err := dbc.WriteGzipFile(fmt.Sprintf("%s/dbc/enchants.json", inputsDir), json); err != nil {
-		panic(fmt.Sprintf("Error loading DBC data %v", err))
-	}
+	writeDBCInput(inputsDir, "enchants", items)
 	return items, nil
 }
 
@@ -753,10 +754,7 @@ func LoadAndWriteRandomPropAllocations(dbHelper *DBHelper, inputsDir string) (ma
 			proto.ItemQuality_ItemQualityLegendary: epic,
 		}
 	}
-	json, _ := json.Marshal(randProps)
-	if err := dbc.WriteGzipFile(fmt.Sprintf("%s/dbc/rand_prop_points.json", inputsDir), json); err != nil {
-		log.Fatalf("Error writing file: %v", err)
-	}
+	writeDBCInput(inputsDir, "rand_prop_points", randProps)
 	return processed, nil
 }
 
@@ -891,10 +889,7 @@ func LoadAndWriteRawSpellEffects(dbHelper *DBHelper, inputsDir string) (map[int]
 			return e.EffectIndex
 		})
 	}
-	json, _ := json.Marshal(RawSpellEffectBySpellIdAndIndex)
-	if err := dbc.WriteGzipFile(fmt.Sprintf("%s/dbc/spell_effects.json", inputsDir), json); err != nil {
-		panic(fmt.Sprintf("Error loading DBC data %v", err))
-	}
+	writeDBCInput(inputsDir, "spell_effects", RawSpellEffectBySpellIdAndIndex)
 	return RawSpellEffectBySpellIdAndIndex, nil
 }
 
@@ -953,10 +948,7 @@ func LoadAndWriteRawRandomSuffixes(dbHelper *DBHelper, inputsDir string) ([]dbc.
 		}
 	}
 
-	json, _ := json.Marshal(suffixes)
-	if err := dbc.WriteGzipFile(fmt.Sprintf("%s/dbc/random_suffix.json", inputsDir), json); err != nil {
-		panic(fmt.Sprintf("Error loading DBC data %v", err))
-	}
+	writeDBCInput(inputsDir, "random_suffix", suffixes)
 	return suffixes, nil
 }
 
@@ -1116,10 +1108,7 @@ func LoadAndWriteConsumables(dbHelper *DBHelper, inputsDir string) ([]dbc.Consum
 	}
 
 	fmt.Println("Loaded Consumables:", len(consumables))
-	json, _ := json.Marshal(consumables)
-	if err := dbc.WriteGzipFile(fmt.Sprintf("%s/dbc/consumables.json", inputsDir), json); err != nil {
-		panic(fmt.Sprintf("Error loading DBC data %v", err))
-	}
+	writeDBCInput(inputsDir, "consumables", consumables)
 	return consumables, nil
 }
 
@@ -1219,10 +1208,7 @@ func LoadAndWriteItemEffects(dbHelper *DBHelper, inputsDir string) ([]dbc.ItemEf
 	}
 
 	fmt.Println("Loaded ItemEffects:", len(effects))
-	json, _ := json.Marshal(effects)
-	if err := dbc.WriteGzipFile(fmt.Sprintf("%s/dbc/item_effects.json", inputsDir), json); err != nil {
-		panic(fmt.Sprintf("Error loading DBC data %v", err))
-	}
+	writeDBCInput(inputsDir, "item_effects", effects)
 	return effects, nil
 }
 
@@ -1260,10 +1246,7 @@ func LoadAndWriteItemSetSpells(dbHelper *DBHelper, inputsDir string) ([]dbc.Item
 	}
 
 	fmt.Println("Loaded ItemSetSpells:", len(spells))
-	json, _ := json.Marshal(spells)
-	if err := dbc.WriteGzipFile(fmt.Sprintf("%s/dbc/item_set_spells.json", inputsDir), json); err != nil {
-		panic(fmt.Sprintf("Error loading DBC data %v", err))
-	}
+	writeDBCInput(inputsDir, "item_set_spells", spells)
 	return spells, nil
 }
 
@@ -2238,10 +2221,7 @@ FROM
 	}
 
 	fmt.Println("Loaded spells:", len(spells))
-	json, _ := json.Marshal(spells)
-	if err := dbc.WriteGzipFile(fmt.Sprintf("%s/dbc/spells.json", inputsDir), json); err != nil {
-		panic(fmt.Sprintf("Error loading DBC data %v", err))
-	}
+	writeDBCInput(inputsDir, "spells", spells)
 	return spells, nil
 }
 
@@ -2345,10 +2325,7 @@ func LoadAndWriteDropSources(dbHelper *DBHelper, inputsDir string) (
 	// if err = rows.Err(); err != nil {
 	// 	return nil, nil, fmt.Errorf("iterating drop rows: %w", err)
 	// }
-	json, _ := json.Marshal(sourcesByItem)
-	if err := dbc.WriteGzipFile(fmt.Sprintf("%s/dbc/dropSources.json", inputsDir), json); err != nil {
-		log.Fatalf("Error writing file: %v", err)
-	}
+	writeDBCInput(inputsDir, "dropSources", sourcesByItem)
 	return sourcesByItem, namesByZone, nil
 }
 
@@ -2390,22 +2367,15 @@ func LoadCraftedItems(dbHelper *DBHelper) (
 		WHERE se.Effect = 24
     `
 
-	rows, err := dbHelper.db.Query(query)
-	if err != nil {
-		return nil
-	}
-	defer rows.Close()
-
 	sourcesByItem = make(map[int][]*proto.CraftedSource)
-
-	for rows.Next() {
+	if err := eachRow(dbHelper.db, query, func(rows *sql.Rows) error {
 		itemID, ds, scanErr := ScanCraftedItems(rows)
 		if scanErr != nil {
-			return nil
+			return scanErr
 		}
 		sourcesByItem[itemID] = append(sourcesByItem[itemID], ds)
-	}
-	if err = rows.Err(); err != nil {
+		return nil
+	}); err != nil {
 		return nil
 	}
 
@@ -2452,24 +2422,17 @@ func LoadRepItems(dbHelper *DBHelper) (
 		WHERE isp.MinFactionID > 0
     `
 
-	rows, err := dbHelper.db.Query(query)
-	if err != nil {
-		return nil, nil, fmt.Errorf("querying rep items: %w", err)
-	}
-	defer rows.Close()
-
 	sourcesByItem = make(map[int][]*proto.RepSource)
 	factionNames = make(map[int32]string)
-
-	for rows.Next() {
+	if err := eachRow(dbHelper.db, query, func(rows *sql.Rows) error {
 		itemID, factionName, ds, scanErr := ScanRepItems(rows)
 		if scanErr != nil {
-			return nil, nil, scanErr
+			return scanErr
 		}
 		sourcesByItem[itemID] = append(sourcesByItem[itemID], ds)
 		factionNames[ds.RepFactionId] = factionName
-	}
-	if err = rows.Err(); err != nil {
+		return nil
+	}); err != nil {
 		return nil, nil, fmt.Errorf("reading rep items: %w", err)
 	}
 	return sourcesByItem, factionNames, nil
@@ -2494,24 +2457,17 @@ func LoadItemUpgradePath(dbHelper *DBHelper) (upgradePath map[int][]int, err err
 		iu.ItemLevelIncrement
 		FROM ItemUpgrade iu
     `
-	rows, err := dbHelper.db.Query(query)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
 	upgradeIDToPathID := make(map[int]int)
 	pathIDToIlvls := make(map[int][]int)
-
-	for rows.Next() {
+	if err := eachRow(dbHelper.db, query, func(rows *sql.Rows) error {
 		ID, pathID, ilvl, scanErr := ScanItemUpgradePath(rows)
 		if scanErr != nil {
-			return nil, scanErr
+			return scanErr
 		}
 		upgradeIDToPathID[ID] = pathID
 		pathIDToIlvls[pathID] = append(pathIDToIlvls[pathID], ilvl)
-	}
-	if err = rows.Err(); err != nil {
+		return nil
+	}); err != nil {
 		return nil, err
 	}
 	upgradePath = make(map[int][]int)

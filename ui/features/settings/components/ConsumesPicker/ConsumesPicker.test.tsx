@@ -1,16 +1,18 @@
 import { APLRotation } from '@generated/proto/apl';
 import { RaidBuffs } from '@generated/proto/buffs';
-import { ConsumableType, ConsumesSpec, Stat, Target } from '@generated/proto/common';
+import { ConsumableType, ConsumesSpec, ItemSlot, Spec, Stat, Target } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { ActionId } from '@sim/proto/action_id';
 import { Stats, UnitStat } from '@sim/proto/stats';
 import { renderWithHost } from '@testing/react';
 import { fillNames } from '@testing/sim/hooks';
 import { makeIndividualSim, serveRealDatabase } from '@testing/sim/individual_sim';
+import { makeEquipmentSpec } from '@testing/storybook/fixtures/protos';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import character from '../../../../../assets/locales/en/character.json';
 import english from '../../../../../assets/locales/en/translation.json';
 import { ConsumesPicker } from './ConsumesPicker';
 
@@ -32,6 +34,13 @@ const SCROLL_OF_AGILITY_III = 4425;
 const CALL_OF_THE_RAPTOR = 4546;
 const GIFT_OF_ARTHAS = 9088;
 const ELIXIR_OF_FIRE_POWER = 6373;
+const KROL_BLADE = 2244;
+const MIRAHS_SONG = 15806;
+const DRACONIAN_DEFLECTOR = 12602;
+const PERSUADER = 22384;
+const DENSE_SHARPENING_STONE = 12404;
+const DENSE_WEIGHTSTONE = 12643;
+const INSTANT_POISON_VI = 8928;
 const STRENGTH_AND_AGILITY = {
 	autoRotation: () => APLRotation.create(),
 	epStats: [Stat.StatStrength, Stat.StatAgility],
@@ -43,13 +52,15 @@ const STRENGTH_AND_AGILITY = {
 beforeAll(() => {
 	serveRealDatabase();
 	i18n.addResourceBundle('en', 'translation', english, true, true);
+	i18n.addResourceBundle('en', 'character', character, true, true);
 });
 afterAll(() => {
 	i18n.removeResourceBundle('en', 'translation');
+	i18n.removeResourceBundle('en', 'character');
 });
 
-const renderPicker = async (consumes: ConsumesSpec, config: object = STRENGTH_AND_AGILITY) => {
-	const { player, host } = await makeIndividualSim({ config });
+const renderPicker = async (consumes: ConsumesSpec, config: object = STRENGTH_AND_AGILITY, spec?: Spec) => {
+	const { player, host } = await makeIndividualSim({ config, spec });
 	player.setConsumes(consumes);
 	fillNames(id => String(id.itemId));
 	const { container } = renderWithHost(<ConsumesPicker />, host);
@@ -207,6 +218,51 @@ describe('ConsumesPicker', () => {
 		// 18 Agility, less than the 25 of Elixir of Greater Agility.
 		act(() => player.setConsumes(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_FEROCITY] })));
 		expect(agility()).toBe('Agility');
+	});
+
+	it("sets a hand's stone and poison under the hand's heading, which shows while the hand holds a weapon", async () => {
+		const { player } = await renderPicker(ConsumesSpec.create(), STRENGTH_AND_AGILITY, Spec.SpecRogue);
+		const equip = (hands: Parameters<typeof makeEquipmentSpec>[0]) =>
+			act(async () => player.setGear(player.sim.db.lookupEquipmentSpec(makeEquipmentSpec(hands))));
+		await equip({ [ItemSlot.ItemSlotMainHand]: { id: KROL_BLADE } });
+		screen.getByRole('heading', { name: 'Main Hand' });
+		expect(screen.queryByRole('heading', { name: 'Off Hand' })).toBeNull();
+
+		await equip({ [ItemSlot.ItemSlotMainHand]: { id: KROL_BLADE }, [ItemSlot.ItemSlotOffHand]: { id: MIRAHS_SONG } });
+		const pickFor = async (hand: string, field: string, id: number) => {
+			const section = screen.getByRole('heading', { name: hand }).closest('section')!;
+			await userEvent.click(within(section).getByRole('combobox', { name: field }));
+			await userEvent.click(screen.getByRole('option', { name: new RegExp(`^${id}\\b`) }));
+		};
+		await pickFor('Off Hand', 'Stone or oil', DENSE_SHARPENING_STONE);
+		await pickFor('Main Hand', 'Weapon imbue', INSTANT_POISON_VI);
+		expect(player.getConsumes()).toMatchObject({
+			mhImbueId: 0,
+			mhWeaponImbueId: INSTANT_POISON_VI,
+			ohImbueId: DENSE_SHARPENING_STONE,
+			ohWeaponImbueId: 0,
+		});
+	});
+
+	it('gives a Dense stone back after a shield, as the one that fits the next weapon', async () => {
+		const { player } = await renderPicker(ConsumesSpec.create(), STRENGTH_AND_AGILITY, Spec.SpecDpsWarrior);
+		const holding = async (id: number) => {
+			await act(async () =>
+				player.setGear(
+					player.sim.db.lookupEquipmentSpec(
+						makeEquipmentSpec({ [ItemSlot.ItemSlotMainHand]: { id: KROL_BLADE }, [ItemSlot.ItemSlotOffHand]: { id } }),
+					),
+				),
+			);
+			return player.getConsumes().ohImbueId;
+		};
+		await holding(MIRAHS_SONG);
+		act(() => player.setConsumes(ConsumesSpec.create({ ohImbueId: DENSE_SHARPENING_STONE })));
+
+		expect(await holding(DRACONIAN_DEFLECTOR)).toBe(0);
+		expect(await holding(MIRAHS_SONG)).toBe(DENSE_SHARPENING_STONE);
+		expect(await holding(DRACONIAN_DEFLECTOR)).toBe(0);
+		expect(await holding(PERSUADER)).toBe(DENSE_WEIGHTSTONE);
 	});
 
 	it('lists the miscellaneous consumables that are off in one list, and a pick shows as a row of its own', async () => {

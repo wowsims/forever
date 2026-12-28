@@ -1,4 +1,5 @@
 import { renderWithHost } from '@testing/react';
+import { toasts } from '@testing/toasts';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -10,17 +11,7 @@ vi.mock('../../importers/armory', async importOriginal => ({
 	importArmoryCharacter,
 }));
 
-const toasts = vi.hoisted(() => [] as Array<{ variant: string; body: unknown }>);
-vi.mock('@ui-kit/Toast', async importOriginal => ({
-	...(await importOriginal<typeof import('@ui-kit/Toast')>()),
-	toastManager: {
-		add: (options: { variant: string; body: unknown }) => {
-			toasts.push(options);
-			return '';
-		},
-		close: () => {},
-	},
-}));
+vi.mock('@ui-kit/Toast', async importOriginal => (await import('@testing/toasts')).mockToast(importOriginal));
 
 const field = (testId: string) => screen.getByTestId(testId).querySelector('input')!;
 const enter = (testId: string, text: string) => {

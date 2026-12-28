@@ -192,12 +192,7 @@ func TestUmbrinothInfernalSlashStacksByPreviousSoakSize(t *testing.T) {
 	raid := core.SinglePlayerRaidProto(makeWarrior("Tank"), &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{})
 	raid.Parties[0].Players = append(raid.Parties[0].Players, makeWarrior("Soaker"))
 	boss := core.GetPresetTargetWithID(umbrinothID).TunedConfig()
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       raid,
-		Encounter:  &proto.Encounter{Duration: 45, Targets: []*proto.Target{boss}},
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(raid, &proto.Encounter{Duration: 45, Targets: []*proto.Target{boss}})
 	sim.PrePull()
 
 	ai := sim.Encounter.AllTargets[0].AI.(*umbrinothAI)

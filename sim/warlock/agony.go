@@ -7,13 +7,6 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Every trainer rank, for downranking, with rank 6 last.
-func (warlock *Warlock) registerBaneOfAgony() {
-	spellData.BaneOfAgony.Trained().Each(func(_ int32, rankedSpell *spelldata.Spell) {
-		warlock.BaneOfAgony = warlock.registerBaneOfAgonyRank(rankedSpell)
-	})
-}
-
 // Bane of Agony's base ramps in thirds of its duration by the time since it landed, also under Wrack's added
 // ticks. The spell power share and the damage multipliers are read as each tick lands, and the share does not
 // ramp. Amplify Curse, which a landed cast uses, raises the whole tick, base and share, for the whole of
@@ -65,14 +58,10 @@ func (warlock *Warlock) registerBaneOfAgonyRank(rankedSpell *spelldata.Spell) *c
 	}
 
 	// Roll to hit and apply as dot in place of any other Bane
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcOutcome(sim, target, spell.OutcomeMagicHitNoHitCounter)
-		if result.Landed() {
-			warlock.deactivateOtherBanes(sim, spell, target)
-			spell.Dot(target).Apply(sim)
-		}
-		spell.DealOutcome(sim, result)
-	}
+	config.ApplyEffects = landMagic(func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		warlock.deactivateOtherBanes(sim, spell, target)
+		spell.Dot(target).Apply(sim)
+	})
 
 	// Calculate expected damage from the average tick, the base at a ramp of one, which is what a tick is worth
 	// over the whole duration. Each tick sets the snapshot again, so setting it here costs a running dot

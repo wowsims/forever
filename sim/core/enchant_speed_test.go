@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
@@ -44,10 +43,7 @@ func TestEnchantSpeedFollowsTheEnchantedItem(t *testing.T) {
 	})
 
 	withMainHand := func(mainHand *proto.ItemSpec, hands *proto.ItemSpec) []*proto.ItemSpec {
-		items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
-		for i := range items {
-			items[i] = &proto.ItemSpec{}
-		}
+		items := EmptyItemSpecs()
 		items[proto.ItemSlot_ItemSlotHands] = hands
 		items[proto.ItemSlot_ItemSlotMainHand] = mainHand
 		return items
@@ -75,8 +71,7 @@ func TestEnchantSpeedFollowsTheEnchantedItem(t *testing.T) {
 		}}}
 	}
 	newSim := func(mainHand, swapMainHand *proto.ItemSpec) (*Simulation, *Character) {
-		sim := NewSim(&proto.RaidSimRequest{Raid: raid(mainHand, swapMainHand), Encounter: encounter, SimOptions: &proto.SimOptions{RandomSeed: 1}}, simsignals.CreateSignals())
-		sim.Reset()
+		sim := NewTestSim(raid(mainHand, swapMainHand), encounter)
 		return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 	}
 
@@ -150,10 +145,7 @@ func TestEquipSpeedAppliesPerItem(t *testing.T) {
 	})
 
 	items := func(head, legs, mainHand *proto.ItemSpec) []*proto.ItemSpec {
-		specs := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
-		for i := range specs {
-			specs[i] = &proto.ItemSpec{}
-		}
+		specs := EmptyItemSpecs()
 		specs[proto.ItemSlot_ItemSlotHead] = head
 		specs[proto.ItemSlot_ItemSlotLegs] = legs
 		specs[proto.ItemSlot_ItemSlotMainHand] = mainHand
@@ -178,8 +170,7 @@ func TestEquipSpeedAppliesPerItem(t *testing.T) {
 			Targets:  []*proto.Target{{Name: "target", Level: 63, MobType: proto.MobType_MobTypeHumanoid}},
 			Duration: 180,
 		}
-		sim := NewSim(&proto.RaidSimRequest{Raid: raid, Encounter: encounter, SimOptions: &proto.SimOptions{RandomSeed: 1}}, simsignals.CreateSignals())
-		sim.Reset()
+		sim := NewTestSim(raid, encounter)
 		return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 	}
 	check := func(when string, unit *Unit, melee, ranged float64) {

@@ -43,22 +43,39 @@ const offerReload = () => {
 	});
 };
 
-/** Reloads a page that opens on an older build than the deploy, and offers a reload once a newer one is deployed while it is open. */
+/**
+ * Reloads a page that opens on an older build than the deploy, or offers the reload when the page is already in use. It
+ * offers one as well once a newer build is deployed while the page is open.
+ */
 export const watchForNewBuild = () => {
 	if (isDevMode() || !BUILD_INFO.commit) return;
 
 	// A link's settings are read from the hash and then cleared, so the reload goes back to the URL the page opened at.
 	const openedAt = location.href;
 	let offered = false;
+	const offerOnce = () => {
+		if (offered) return;
+		offered = true;
+		offerReload();
+	};
 	const newerBuild = async () => {
 		const commit = await liveCommit();
 		return commit && commit !== BUILD_INFO.commit ? commit : undefined;
 	};
 
 	// Nothing has been done yet on a page that has just opened, so it reloads. It does so once per build, so a server
-	// that still answers with the old page cannot loop it.
+	// that still answers with the old page cannot loop it. A slow answer can find the page clicked or typed on, with a
+	// change or a run to lose, so it asks there. Input before the app is on screen has nothing to lose, and the message
+	// would have no place to show. navigator.userActivation cannot tell: it starts true on a page a click on the site led to.
+	let inUse = false;
+	const onInput = () => {
+		inUse ||= !!document.getElementById('root')?.hasChildNodes();
+	};
+	for (const type of ['click', 'keydown', 'input']) window.addEventListener(type, onInput, { capture: true });
 	void newerBuild().then(commit => {
-		if (!commit || !mayReloadOnce(RELOADED_FOR_KEY, commit)) return;
+		if (!commit) return;
+		if (inUse) return offerOnce();
+		if (!mayReloadOnce(RELOADED_FOR_KEY, commit)) return;
 		history.replaceState(history.state, '', openedAt);
 		location.reload();
 	});
@@ -67,9 +84,7 @@ export const watchForNewBuild = () => {
 	const versionChecks = checkWhileOpen(() => {
 		if (offered) return;
 		void newerBuild().then(commit => {
-			if (!commit || offered) return;
-			offered = true;
-			offerReload();
+			if (commit) offerOnce();
 		});
 	});
 	// The host deletes the old build's chunks on a deploy, so a chunk the page imports late fails to load.

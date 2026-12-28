@@ -15,7 +15,6 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 	"github.com/wowsims/forever/sim/core/testagent"
@@ -25,9 +24,7 @@ func init() {
 	forever.RegisterAllProcs()
 	forever.RegisterAllEnchants()
 	forever.RegisterAllOnUseCds()
-	testagent.Register(proto.Player_HolyPaladin{}, proto.Spec_SpecHolyPaladin, func(player *proto.Player, spec any) {
-		player.Spec = spec.(*proto.Player_HolyPaladin)
-	}, func(agent *testagent.Agent) {
+	testagent.Register(proto.Player_HolyPaladin{}, proto.Spec_SpecHolyPaladin, func(agent *testagent.Agent) {
 		agent.EnableManaBar()
 	})
 }
@@ -48,10 +45,7 @@ func itemSpecWearer(t *testing.T, class proto.Class, slot proto.ItemSlot, item *
 
 // Equipment of one item in the slot and nothing else.
 func equipping(slot proto.ItemSlot, item *proto.ItemSpec) *proto.EquipmentSpec {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[slot] = item
 	return &proto.EquipmentSpec{Items: items}
 }
@@ -102,12 +96,7 @@ func itemWearerInEncounter(t *testing.T, class proto.Class, equipment *proto.Equ
 	default:
 		core.WithSpec(player, &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{}})
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}},
-		Encounter:  encounter,
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}}, encounter)
 	return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 
@@ -309,28 +298,18 @@ func TestSwineFistsDealDamageOnlyToSwine(t *testing.T) {
 	if spelldata.MustFind(1293782).DamageEffect().Average() <= 0 {
 		t.Fatal("1293782 states no damage")
 	}
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
-	items[proto.ItemSlot_ItemSlotHands].Id = 10760
 	player := &proto.Player{
 		Name: "Wearer", Class: proto.Class_ClassWarrior, Race: proto.Race_RaceHuman,
-		Equipment:   &proto.EquipmentSpec{Items: items},
+		Equipment:   setPieces(map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotHands: 10760}),
 		Consumables: &proto.ConsumesSpec{},
 		Buffs:       &proto.IndividualBuffs{},
 		Rotation:    &proto.APLRotation{},
 	}
 	core.WithSpec(player, &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{}})
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}},
-		Encounter: &proto.Encounter{Duration: 180, Targets: []*proto.Target{
-			{Name: "swine", Level: 60, MobType: proto.MobType_MobTypeBeast, CreatureFamily: proto.CreatureFamily_CreatureFamilySwine},
-			{Name: "aquatic", Level: 60, MobType: proto.MobType_MobTypeBeast, CreatureFamily: proto.CreatureFamily_CreatureFamilyAquatic},
-		}},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}}, &proto.Encounter{Duration: 180, Targets: []*proto.Target{
+		{Name: "swine", Level: 60, MobType: proto.MobType_MobTypeBeast, CreatureFamily: proto.CreatureFamily_CreatureFamilySwine},
+		{Name: "aquatic", Level: 60, MobType: proto.MobType_MobTypeBeast, CreatureFamily: proto.CreatureFamily_CreatureFamilyAquatic},
+	}})
 	character := sim.Raid.Parties[0].Players[0].GetCharacter()
 	character.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100})
 	swine, aquatic := sim.Encounter.ActiveTargetUnits[0], sim.Encounter.ActiveTargetUnits[1]
@@ -622,10 +601,7 @@ func TestArathiLeatherBonusesActivateAtTheirPieceCounts(t *testing.T) {
 	}{{"The Defiler's Purpose", []int32{20194, 20190, 20186}},
 		{"The Highlander's Purpose", []int32{20059, 20045, 20052}}} {
 		for count := 1; count <= 3; count++ {
-			items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-			for i := range items {
-				items[i] = &proto.ItemSpec{}
-			}
+			items := core.EmptyItemSpecs()
 			for i, slot := range []proto.ItemSlot{proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotWaist, proto.ItemSlot_ItemSlotFeet} {
 				if i < count {
 					items[slot].Id = set.ids[i]

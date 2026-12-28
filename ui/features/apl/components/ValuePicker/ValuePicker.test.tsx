@@ -1,5 +1,6 @@
 import { APLRotation, APLValue } from '@generated/proto/apl';
 import { SimHostProvider } from '@sim/context/SimHostContext';
+import { constant } from '@testing/apl/builders';
 import { makePlayer } from '@testing/apl/player';
 import { act, render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -23,7 +24,7 @@ vi.mock('@i18n/config', () => ({ default: { t: (key: string) => key } }));
 
 // The two tests about the cycle reset the module registry and import again, and their
 // `await import(…)` re-evaluates the whole graph, which is why they carry their own timeout.
-const constValue = (val: string) => APLValue.create({ value: { oneofKind: 'const', const: { val } }, uuid: { value: 'u-const' } });
+const constValue = (val: string) => constant(val, 'u-const');
 
 /** `not(const)` — one value wrapping another, which is the smallest thing that needs the cycle. */
 const notValue = () => APLValue.create({ value: { oneofKind: 'not', not: { val: constValue('5') } }, uuid: { value: 'u-not' } });

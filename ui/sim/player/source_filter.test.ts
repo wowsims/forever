@@ -1,4 +1,3 @@
-import { ItemSlot } from '@generated/proto/common';
 import {
 	DatabaseFilters,
 	DropSource,
@@ -10,7 +9,8 @@ import {
 	UIItem as Item,
 	UIItemSource,
 } from '@generated/proto/ui';
-import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
+import { serveDatabase } from '@testing/sim/individual_sim';
+import { itemFilterHarness } from '@testing/sim/item_filters';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
@@ -34,16 +34,7 @@ const UNSORTED_DROP = Item.create({ id: 8, sources: [UIItemSource.create({ sourc
 
 describe('Player.filterItemData source filter', () => {
 	const setup = async () => {
-		const { sim, player } = await makeIndividualSim();
-		sim.applyDefaults(false, false);
-		const listed = () =>
-			player
-				.filterItemData(
-					[NO_SOURCE, QUEST, QUEST_AND_VENDOR, RAID, DUNGEON, PVP_ONLY, PVP_VENDOR, UNSORTED_DROP],
-					item => item,
-					ItemSlot.ItemSlotTrinket1,
-				)
-				.map(item => item.id);
+		const { sim, listed } = await itemFilterHarness([NO_SOURCE, QUEST, QUEST_AND_VENDOR, RAID, DUNGEON, PVP_ONLY, PVP_VENDOR, UNSORTED_DROP]);
 		const tick = (...sources: SourceFilterOption[]) => sim.setFilters({ ...sim.getFilters(), sources });
 		return { listed, tick };
 	};
@@ -89,10 +80,9 @@ describe('Player.filterItemData source filter', () => {
 			Item.create({ id: 23, sources: [zoneDrop] }),
 		];
 		const setupToggle = async () => {
-			const { sim, player } = await makeIndividualSim();
-			sim.applyDefaults(false, false);
+			const { sim, listed } = await itemFilterHarness(items);
 			const set = (edit: Partial<DatabaseFilters>) => sim.setFilters({ ...sim.getFilters(), ...edit });
-			return { sim, set, listed: () => player.filterItemData(items, item => item, ItemSlot.ItemSlotTrinket1).map(item => item.id) };
+			return { sim, set, listed };
 		};
 
 		it('is on by default', async () => {
@@ -150,9 +140,7 @@ describe('Player.filterItemData raid toggles', () => {
 	const MC_ZONE_ONLY = Item.create({ id: 12, sources: [mcZoneDrop] });
 
 	const setup = async () => {
-		const { sim, player } = await makeIndividualSim();
-		sim.applyDefaults(false, false);
-		const listed = () => player.filterItemData([MC_ONLY, MC_AND_QUEST, MC_ZONE_ONLY], item => item, ItemSlot.ItemSlotTrinket1).map(item => item.id);
+		const { sim, listed } = await itemFilterHarness([MC_ONLY, MC_AND_QUEST, MC_ZONE_ONLY]);
 		const tickMC = (ticked: boolean) => sim.setFilters({ ...sim.getFilters(), hiddenRaidZoneIds: ticked ? [] : [MC_ZONE_ID] });
 		const tick = (sources: SourceFilterOption[]) => sim.setFilters({ ...sim.getFilters(), sources });
 		return { sim, listed, tickMC, tick };

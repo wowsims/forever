@@ -25,8 +25,6 @@ func (druid *Druid) registerProwlSpell() {
 	config.ExtraCastCondition = func(_ *core.Simulation, _ *core.Unit) bool {
 		return !druid.ProwlAura.IsActive()
 	}
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		druid.ProwlAura.Activate(sim)
-	}
+	config.ApplyEffects = druid.ProwlAura.ActivateOnCast
 	druid.Prowl = druid.RegisterSpell(config)
 }

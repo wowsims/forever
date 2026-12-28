@@ -152,3 +152,40 @@ func TestPrepullDoAtValues(t *testing.T) {
 		t.Errorf("%d prepull actions, want the one at -2s; the sim runs %v", len(rot.prepullActions), sim.prepullActions)
 	}
 }
+
+// Each prepull action's condition reads the state at its own time, through a variable as written directly: the rage is
+// 0 at the first of two actions and 80 at the second.
+func TestPrepullConditionReadsAVariableAnew(t *testing.T) {
+	overFifty := &proto.APLValue{Value: &proto.APLValue_Cmp{Cmp: &proto.APLValueCompare{
+		Op:  proto.APLValueCompare_OpGt,
+		Lhs: &proto.APLValue{Value: &proto.APLValue_CurrentRage{CurrentRage: &proto.APLValueCurrentRage{}}},
+		Rhs: constValue("50"),
+	}}}
+	for name, condition := range map[string]*proto.APLValue{
+		"written directly":   overFifty,
+		"through a variable": {Value: &proto.APLValue_VariableRef{VariableRef: &proto.APLValueVariableRef{Name: "over fifty"}}},
+	} {
+		request := fakeRageSimRequest()
+		request.Encounter.Targets = append(request.Encounter.Targets, request.Encounter.Targets[0])
+		rotation := request.Raid.Parties[0].Players[0].Rotation
+		rotation.ValueVariables = []*proto.APLValueVariable{{Name: "over fifty", Value: overFifty}}
+		for _, doAt := range []string{"-3s", "-1s"} {
+			changeTarget := changeTargetTo(1)
+			changeTarget.Condition = condition
+			rotation.PrepullActions = append(rotation.PrepullActions, &proto.APLPrepullAction{DoAtValue: constValue(doAt), Action: changeTarget})
+		}
+		sim := setupFakeRageSimFrom(request)
+		fw := sim.Raid.Parties[0].Players[0].(*FakeRageWarrior)
+		second := sim.Encounter.AllTargetUnits[1]
+
+		sim.prepullActions[0].Action(sim)
+		if fw.CurrentTarget == second {
+			t.Errorf("%s: the first action ran at 0 rage", name)
+		}
+		fw.currentRage = 80
+		sim.prepullActions[1].Action(sim)
+		if fw.CurrentTarget != second {
+			t.Errorf("%s: the second action did not run at 80 rage", name)
+		}
+	}
+}

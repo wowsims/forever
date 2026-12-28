@@ -64,9 +64,6 @@ func (warrior *Warrior) registerBattleShoutRank(rank *spelldata.Spell) {
 
 	config := spelldata.SpellConfig(&warrior.Unit, rank, spelldata.Flags(core.SpellFlagAPL))
 	config.ProcMask = core.ProcMaskEmpty
-	config.ThreatMultiplier = 1
-	// No rank carries a threat effect. Shout threat in EV-0043, EV-0220.
-	config.FlatThreatBonus = 0
 
 	config.ExtraCastCondition = func(sim *core.Simulation, _ *core.Unit) bool {
 		active := battleShoutCategory.GetActiveEffect()
@@ -79,8 +76,8 @@ func (warrior *Warrior) registerBattleShoutRank(rank *spelldata.Spell) {
 		return battleShoutValue >= active.Priority
 	}
 
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealOutcome(sim, target, spell.OutcomeAlwaysHit)
+	// A landed physical hit here would set off the target's damage shields. Shout threat in EV-0043, EV-0220.
+	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
 		auras.ActivateAllPlayers(sim)
 	}
 

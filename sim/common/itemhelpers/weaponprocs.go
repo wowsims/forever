@@ -122,9 +122,7 @@ func CreateWeaponProcSpell(config WeaponProcSpell) {
 			}
 			procSpell.Flags |= core.SpellFlagNoOnCastComplete | core.SpellFlagPassiveSpell | core.SpellFlagProc
 
-			return func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-				procSpell.Cast(sim, result.Target)
-			}
+			return core.CastAtTarget(procSpell)
 		},
 	})
 }

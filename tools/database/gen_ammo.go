@@ -47,48 +47,41 @@ func ammoDPS(value float64) float64 {
 }
 
 func discoverAmmo(db *sql.DB, subclass int) ([]ammoItem, []string, error) {
-	rows, err := db.Query(`
+	var ammo []ammoItem
+	var skipped []string
+	if err := eachRow(db, `
 		SELECT i.ID, s.Display_lang, COALESCE(json_extract(s.Flags, '$[0]'), 0), a.Quality, s.OverallQualityID
 		FROM Item i
 		JOIN ItemSparse s ON s.ID = i.ID
 		LEFT JOIN ItemDamageAmmo a ON a.ItemLevel = s.ItemLevel
 		WHERE i.ClassID = ? AND i.SubclassID = ?
-		ORDER BY s.Display_lang, i.ID`,
-		itemClassProjectile, subclass)
-	if err != nil {
-		return nil, nil, err
-	}
-	defer rows.Close()
-
-	var ammo []ammoItem
-	var skipped []string
-	for rows.Next() {
+		ORDER BY s.Display_lang, i.ID`, func(rows *sql.Rows) error {
 		var id int32
 		var name string
 		var flags int64
 		var qualities sql.NullString
 		var quality int
 		if err := rows.Scan(&id, &name, &flags, &qualities, &quality); err != nil {
-			return nil, nil, err
+			return err
 		}
 		a, ok := ammoItemOf(id, name, flags, &skipped)
 		if !ok {
-			continue
+			return nil
 		}
 		var dps []float64
 		if qualities.Valid {
 			if err := json.Unmarshal([]byte(qualities.String), &dps); err != nil {
-				return nil, nil, fmt.Errorf("%s (%d): ItemDamageAmmo quality row: %w", name, id, err)
+				return fmt.Errorf("%s (%d): ItemDamageAmmo quality row: %w", name, id, err)
 			}
 		}
 		if quality >= len(dps) || dps[quality] <= 0 {
 			skipped = append(skipped, fmt.Sprintf("%s (%d): ItemDamageAmmo states no damage for its item level and quality", name, id))
-			continue
+			return nil
 		}
 		a.Value = ammoDPS(dps[quality])
 		ammo = append(ammo, a)
-	}
-	if err := rows.Err(); err != nil {
+		return nil
+	}, itemClassProjectile, subclass); err != nil {
 		return nil, nil, err
 	}
 
@@ -97,8 +90,11 @@ func discoverAmmo(db *sql.DB, subclass int) ([]ammoItem, []string, error) {
 }
 
 func discoverQuivers(db *sql.DB) ([]ammoItem, []string, error) {
+	var quivers []ammoItem
+	var skipped []string
+	kept := map[float64]bool{}
 	// The highest item level first, so the first quiver seen at a speed is the one kept.
-	rows, err := db.Query(`
+	if err := eachRow(db, `
 		SELECT i.ID, s.Display_lang, COALESCE(json_extract(s.Flags, '$[0]'), 0), se.EffectBasePointsF
 		FROM Item i
 		JOIN ItemSparse s ON s.ID = i.ID
@@ -106,33 +102,23 @@ func discoverQuivers(db *sql.DB) ([]ammoItem, []string, error) {
 		JOIN ItemEffect e ON e.ID = x.ItemEffectID
 		JOIN SpellEffect se ON se.SpellID = e.SpellID AND se.EffectAura = ?
 		WHERE i.ClassID = ? AND i.SubclassID = ?
-		ORDER BY s.ItemLevel DESC, s.OverallQualityID DESC, i.ID`,
-		dbcenums.A_MOD_RANGED_HASTE_QUIVER, itemClassQuiver, itemSubclassQuiver)
-	if err != nil {
-		return nil, nil, err
-	}
-	defer rows.Close()
-
-	var quivers []ammoItem
-	var skipped []string
-	kept := map[float64]bool{}
-	for rows.Next() {
+		ORDER BY s.ItemLevel DESC, s.OverallQualityID DESC, i.ID`, func(rows *sql.Rows) error {
 		var id int32
 		var name string
 		var flags int64
 		var haste float64
 		if err := rows.Scan(&id, &name, &flags, &haste); err != nil {
-			return nil, nil, err
+			return err
 		}
 		q, ok := ammoItemOf(id, name, flags, &skipped)
 		if !ok || haste <= 0 || kept[haste] {
-			continue
+			return nil
 		}
 		kept[haste] = true
 		q.Value = haste
 		quivers = append(quivers, q)
-	}
-	if err := rows.Err(); err != nil {
+		return nil
+	}, dbcenums.A_MOD_RANGED_HASTE_QUIVER, itemClassQuiver, itemSubclassQuiver); err != nil {
 		return nil, nil, err
 	}
 
