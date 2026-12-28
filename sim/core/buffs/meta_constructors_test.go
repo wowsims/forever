@@ -258,6 +258,9 @@ func TestGeneratedRowsBuildTheirShapes(t *testing.T) {
 		motwAdded[stat] = motwStat
 	}
 	var motwBids []string
+	for stat, amount := range motwAdded {
+		motwBids = append(motwBids, bid(MarkOfTheWildCategory+stat.StatName()+"Add", false, amount))
+	}
 	for _, school := range []struct {
 		stat stats.Stat
 		mask int32
@@ -324,7 +327,7 @@ func TestGeneratedRowsBuildTheirShapes(t *testing.T) {
 			Stacks:     statsOnly(onCharacter(map[stats.Stat]float64{stats.Intellect: arcaneIntellect})),
 		}},
 		{"MarkOfTheWild", false, false, NewSpellDataMarkOfTheWildAura, auraShape{
-			Label: "Mark of the Wild (External)", ActionID: external(9885), Duration: MarkOfTheWildDuration(0),
+			Label: "Mark of the Wild (External)", ActionID: external(9885), Tag: MarkOfTheWildCategory, Duration: MarkOfTheWildDuration(0),
 			BuildPhase: core.CharacterBuildPhaseBuffs,
 			Bids:       motwBids,
 			Stacks:     statsOnly(onCharacter(motwAdded)),
@@ -495,7 +498,7 @@ func TestAddGeneratedFlatBonusRefusesAnAuraThatCannotCarryOne(t *testing.T) {
 
 	// A category that holds several auras at once never deactivates the one it outbids, so an amount
 	// attached to the aura would apply while the effect holding it did not. No generated row has that
-	// shape; the guard is for a hand-written one that does.
+	// shape. The guard is for a hand-written one that does.
 	shared := char.GetOrRegisterAura(core.Aura{
 		Label:    "Hand-Written Shout",
 		Tag:      "GeneratedSharedCategory",

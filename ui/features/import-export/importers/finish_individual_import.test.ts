@@ -3,6 +3,7 @@ import { APLRotation, APLRotation_Type } from '@generated/proto/apl';
 import { Class, EquipmentSpec, Profession, Race } from '@generated/proto/common';
 import { SimSettingCategories } from '@sim/constants/sim_settings';
 import { fakeHost } from '@testing/sim/fake_host';
+import { toasts } from '@testing/toasts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { finishIndividualImport } from './finish_individual_import';
@@ -10,26 +11,15 @@ import { finishIndividualImport } from './finish_individual_import';
 const loadLeftovers = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 vi.mock('@sim/proto/database', () => ({ Database: { loadLeftoversIfNecessary: loadLeftovers } }));
 
-// The real one gates store notifications; here it only has to run the body.
+// The real one gates store notifications. Here it only has to run the body.
 vi.mock('@sim/state/batch', () => ({ batch: (body: () => void) => body() }));
 
-const toasts = vi.hoisted(() => [] as Array<{ variant: string; body: unknown }>);
-vi.mock('@ui-kit/Toast', async importOriginal => ({
-	...(await importOriginal<typeof import('@ui-kit/Toast')>()),
-	toastManager: {
-		add: (options: { variant: string; body: unknown }) => {
-			toasts.push(options);
-			return '';
-		},
-		close: () => {},
-	},
-}));
+vi.mock('@ui-kit/Toast', async importOriginal => (await import('@testing/toasts')).mockToast(importOriginal));
 
 const fromProto = vi.fn();
 
 const player = {
 	getClass: () => Class.ClassWarrior,
-	getPlayerClass: () => ({ friendlyName: 'Warrior' }),
 	setRace: vi.fn(),
 	setGear: vi.fn(),
 	setTalentsString: vi.fn(),
@@ -84,14 +74,6 @@ describe('finishIndividualImport', () => {
 
 	it('sets nothing for a marked export that carried no talents', async () => {
 		await finishIndividualImport(host, parsed({ talentsMatchTrees: true, talentsStr: '--' }));
-
-		expect(player.setTalentsString).not.toHaveBeenCalled();
-		expect(toasts.every(toast => toast.variant !== 'warning')).toBe(true);
-	});
-
-	// `--` is what an empty three-tree talent string looks like.
-	it('says nothing when the export carried no talents at all', async () => {
-		await finishIndividualImport(host, parsed({ talentsStr: '--' }));
 
 		expect(player.setTalentsString).not.toHaveBeenCalled();
 		expect(toasts.every(toast => toast.variant !== 'warning')).toBe(true);

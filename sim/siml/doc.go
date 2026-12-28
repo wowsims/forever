@@ -49,7 +49,7 @@ type Doc struct {
 	pathLines map[int][]pathSpan // The rotation's spans, with their paths within it, by each line they cover from 0, for PathAt.
 }
 
-// Reads src as the file at path, as Parse does; the result holds the diagnostics, and an error only when the schema
+// Reads src as the file at path, as Parse does. The result holds the diagnostics, and an error only when the schema
 // itself does not read.
 func Analyze(path string, src []byte, names *Names, open Opener) *Doc {
 	d := &Doc{path: path, src: sourceText(src), names: names, open: open}
@@ -129,7 +129,7 @@ func (d *Doc) Diagnostics() Diagnostics {
 
 // The text of each JSON path into the loader's message that the text writes: each row, var line and group header,
 // each value, action, unit, spell and field value within them, each entry's values and slot row, and the talents
-// line. A path can have more than one span; they come in the order typing reads the nodes.
+// line. A path can have more than one span. They come in the order typing reads the nodes.
 func (d *Doc) Spans() []PathSpan {
 	if d.typed == nil {
 		return nil
@@ -155,7 +155,7 @@ func (d *Doc) Refs() []NameRef {
 	slices.SortStableFunc(sorted, func(a, b nameRef) int {
 		return cmp.Or(a.start-b.start, a.end-b.end, strings.Compare(a.name, b.name), strings.Compare(string(a.ns), string(b.ns)))
 	})
-	// A name read more than once, in a when line or a def's value, is listed once, as it was read last; a call that
+	// A name read more than once, in a when line or a def's value, is listed once, as it was read last. A call that
 	// reads a used file's def lists each name the def's value writes.
 	refs := sorted[:0]
 	for _, r := range sorted {
@@ -182,7 +182,7 @@ func (d *Doc) Refs() []NameRef {
 	return out
 }
 
-// The rotation's JSON, in the form of SPEC.md §5.4; nil when the text has an error or holds no rotation.
+// The rotation's JSON, in the form of SPEC.md §5.4, or nil when the text has an error or holds no rotation.
 func (d *Doc) RotationJSON() json.RawMessage {
 	if d.err != nil || !slices.Contains(d.file.Categories, rotationCategory) {
 		return nil
@@ -275,7 +275,7 @@ func (d *Doc) rotationBase() []any {
 	return jsonKeys(d.ix.rotationPath)
 }
 
-// A path from IndividualSimSettings as a path within the loader's message; false when it leads elsewhere.
+// A path from IndividualSimSettings as a path within the loader's message, or false when it leads elsewhere.
 func (d *Doc) within(path []any) ([]any, bool) {
 	if !hasPrefix(path, d.root) {
 		return nil, false

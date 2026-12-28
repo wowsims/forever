@@ -4,7 +4,8 @@ import type { IconName } from '@ui-kit/Icon/types';
 // its colours.
 export type ImportExportIconSpec = { name: IconName; className?: string } | { image: string };
 
-// A source's own logo where it has one; the formats get a kit glyph. The menus and the dialogs' titles show the same one.
+// A source's own logo where it has one. The formats get a kit glyph. The menus and the dialogs' titles show the same
+// one.
 export const IMPORT_EXPORT_ICONS = {
 	siml: { name: 'file-lines' },
 	json: { name: 'file-code' },

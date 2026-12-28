@@ -13,7 +13,7 @@ import (
 
 // Test items and spells: a use that summons, an equip aura whose trigger summons, a use written by hand, a use that
 // summons a totem, a use whose summon the test adds to overrides.NotGuardianSummons, and a use of dummies whose
-// tooltip names its summon, as Gnomish Battle Chicken's 23133 names 13166; the test pins the reference.
+// tooltip names its summon, as Gnomish Battle Chicken's 23133 names 13166. The test pins the reference.
 const (
 	summonUseItem, summonUseSpell                     = 990001, 990101
 	summonProcItem, summonProcAura, summonProcTrigger = 990002, 990102, 990112
@@ -62,7 +62,7 @@ func summonInputs(t *testing.T) (*dbc.DBC, *WowDatabase) {
 }
 
 // A use, an equip spell's trigger and a use of dummies through the one spell its tooltip names each reach their
-// summon's creature and count, one where the base points are the creature's health; a hand-written item is marked,
+// summon's creature and count, one where the base points are the creature's health. A hand-written item is marked,
 // and a totem and a summon NotGuardianSummons names stay out.
 func TestItemSummonsFindsEveryGuardianSummon(t *testing.T) {
 	instance, db := summonInputs(t)

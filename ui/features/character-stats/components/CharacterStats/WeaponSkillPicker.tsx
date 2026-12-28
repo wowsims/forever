@@ -5,7 +5,7 @@ import { usePlayer } from '@sim/context/SimHostContext';
 import { MAX_WEAPON_SKILL, type Player } from '@sim/player/player';
 import { useMemo } from 'react';
 
-// The bonus is on top of the level 60 maximum; the skill may go past it, to 350, for theorycrafting.
+// The bonus is on top of the level 60 maximum. The skill may go past it, to 350, for theorycrafting.
 const LOWEST_WEAPON_SKILL = 1;
 const HIGHEST_WEAPON_SKILL = 350;
 

@@ -37,6 +37,7 @@ const hostOver = (s: IndividualSimSettings, spec: number) => {
 		setReactionTime: (x: number) => (p.reactionTimeMs = x),
 		setReactionTimeMax: (x: number) => (p.reactionTimeMaxMs = x),
 		setChannelClipDelay: (x: number) => (p.channelClipDelayMs = x),
+		setChannelClipDelayMax: (x: number) => (p.channelClipDelayMaxMs = x),
 		setInFrontOfTarget: (x: boolean) => (p.inFrontOfTarget = x),
 		getSpecOptions: () => options,
 		setSpecOptions: (o: any) => (options = o),

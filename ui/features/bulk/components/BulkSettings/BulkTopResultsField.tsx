@@ -17,7 +17,8 @@ export interface BulkTopResultsFieldViewProps {
 	onChange: (topResults: number) => void;
 }
 
-// The number field holds 1 up to `max`, which also keeps it inside the request's int32; unticking All starts again from 5.
+// The number field holds 1 up to `max`, which also keeps it inside the request's int32. Unticking All starts again from
+// 5.
 export const BulkTopResultsFieldView = ({ value, max, onChange }: BulkTopResultsFieldViewProps) => {
 	const all = value === 0;
 	return (

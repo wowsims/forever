@@ -2,6 +2,7 @@ import { useOnboardingRestart } from '@features/onboarding';
 import i18n from '@i18n/config';
 import { setLang, supportedLanguages } from '@i18n/locale_service';
 import { useSim } from '@sim/context/SimHostContext';
+import { useSimReady } from '@sim/hooks/useSimReady';
 import { useSimStore } from '@sim/hooks/useSimStore';
 import { useUiStore } from '@sim/hooks/useUiStore';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
@@ -24,7 +25,7 @@ export interface SettingsDialogViewProps {
 	fixedRngSeed: number;
 	onFixedRngSeedChange: (seed: number) => void;
 	lastUsedRngSeed: number;
-	/** A language code; one not in `supportedLanguages` shows as English. */
+	/** A language code. One not in `supportedLanguages` shows as English. */
 	language: string;
 	onLanguageChange: (language: string) => void;
 	showThreatMetrics: boolean;
@@ -38,15 +39,18 @@ export interface SettingsDialogViewProps {
 	onShowPowerToolsChange: (show: boolean) => void;
 	showQuickSwap: boolean;
 	onShowQuickSwapChange: (show: boolean) => void;
+	dynamicTooltips: boolean;
+	onDynamicTooltipsChange: (dynamic: boolean) => void;
 	wasmConcurrency: number;
 	onWasmConcurrencyChange: (workers: number) => void;
-	/** False hides the worker picker; the row stays mounted. */
+	/** False hides the worker picker, and the row stays mounted. */
 	showConcurrency: boolean;
 	maxWorkers: number;
 	/** Shows the memory note under the worker picker. */
 	firefox: boolean;
-	onApplyDefaults: () => void;
-	/** Closes the dialog and opens the guided tour from its first card; absent where the page has no tour. */
+	/** Undefined disables the button, until the sim has loaded. */
+	onApplyDefaults?: () => void;
+	/** Closes the dialog and opens the guided tour from its first card. It is absent where the page has no tour. */
 	onRestartTour?: () => void;
 }
 
@@ -83,6 +87,8 @@ export const SettingsDialogView = ({
 	onShowPowerToolsChange,
 	showQuickSwap,
 	onShowQuickSwapChange,
+	dynamicTooltips,
+	onDynamicTooltipsChange,
 	wasmConcurrency,
 	onWasmConcurrencyChange,
 	showConcurrency,
@@ -113,7 +119,12 @@ export const SettingsDialogView = ({
 							{i18n.t('info.options.restart_tour')}
 						</Button>
 					)}
-					<Button variant="primary" data-testid="restore-defaults" {...tooltipAnchorProps(restoreTooltipId)} onClick={onApplyDefaults}>
+					<Button
+						variant="primary"
+						data-testid="restore-defaults"
+						{...tooltipAnchorProps(restoreTooltipId)}
+						disabled={!onApplyDefaults}
+						onClick={onApplyDefaults}>
 						{i18n.t('info.options.restore_defaults.button')}
 					</Button>
 					<Tooltip id={restoreTooltipId} content={i18n.t('info.options.restore_defaults.tooltip')} />
@@ -192,6 +203,16 @@ export const SettingsDialogView = ({
 						onChange={onShowQuickSwapChange}
 					/>
 				</div>
+				<div className="w-1/2 pr-2" data-testid="dynamic-tooltips-picker">
+					<BooleanPicker
+						id="simui-dynamic-tooltips"
+						label={i18n.t('info.options.feature_toggles.dynamic_tooltips')}
+						labelTooltip={i18n.t('info.options.feature_toggles.dynamic_tooltips_tooltip')}
+						layout="inline"
+						value={dynamicTooltips}
+						onChange={onDynamicTooltipsChange}
+					/>
+				</div>
 				<div className="w-1/2 pr-2" data-testid="use-concurrency-container" hidden={!showConcurrency}>
 					<ChoiceField
 						id="simui-concurrent-workers-picker"
@@ -224,9 +245,11 @@ export const SettingsDialog = ({ open, onOpenChange, host }: SettingsDialogProps
 	const showExperimental = useUiStore('showExperimental');
 	const showPowerTools = useUiStore('showPowerTools');
 	const showQuickSwap = useUiStore('showQuickSwap');
+	const staticTooltips = useUiStore('staticTooltips');
 	const wasmConcurrency = useUiStore('wasmConcurrency');
 	const isHealingSpec = host.player.getPlayerSpec().isHealingSpec;
 	const restartTour = useOnboardingRestart();
+	const simReady = useSimReady();
 
 	// Local sim has native threading, so the row is only meaningful on wasm. It starts shown because
 	// the answer is a promise.
@@ -289,12 +312,14 @@ export const SettingsDialog = ({ open, onOpenChange, host }: SettingsDialogProps
 			onShowPowerToolsChange={setShowPowerTools}
 			showQuickSwap={showQuickSwap}
 			onShowQuickSwapChange={show => sim.setShowQuickSwap(show)}
+			dynamicTooltips={!staticTooltips}
+			onDynamicTooltipsChange={dynamic => sim.setStaticTooltips(!dynamic)}
 			wasmConcurrency={wasmConcurrency}
 			onWasmConcurrencyChange={setWasmConcurrency}
 			showConcurrency={isWasm}
 			maxWorkers={navigator.hardwareConcurrency}
 			firefox={navigator.userAgent.toLowerCase().includes('firefox')}
-			onApplyDefaults={() => restoreDefaults(host)}
+			onApplyDefaults={simReady ? () => restoreDefaults(host) : undefined}
 			onRestartTour={
 				restartTour &&
 				(() => {

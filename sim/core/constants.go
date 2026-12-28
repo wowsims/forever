@@ -36,7 +36,12 @@ const ArmorPenPerPercentArmor = 5.92
 const MissDodgeParryBlockCritChancePerDefense = 0.04
 const DefenseRatingPerAvoidancePercent = DefenseRatingPerDefenseLevel / MissDodgeParryBlockCritChancePerDefense
 
-const EnemyAutoAttackAPCoefficient = 0.00052
+// Per point of attack power, a creature's swing gains this share of its minimum base damage before the content's
+// creature melee mod (EV-0287).
+const CreatureAutoAttackAPCoefficient = 0.00143
+
+// The share an enemy with no creature melee mod takes: CreatureAutoAttackAPCoefficient over a mod of 1.40 (EV-0287).
+const EnemyAutoAttackAPCoefficient = 0.00102
 
 // IDs for items used in core
 // const ()

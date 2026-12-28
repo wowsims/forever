@@ -34,18 +34,13 @@ func (mage *Mage) registerPresenceOfMindSpell() {
 	mage.PresenceOfMindAura = mage.RegisterAura(config)
 	spelldata.ParseEffects(&mage.Character, mage.PresenceOfMindAura, presenceOfMindRank, spelldata.IgnoreStacks())
 
-	spellConfig := spelldata.SpellConfig(&mage.Unit, presenceOfMindRank, spelldata.Flags(core.SpellFlagAPL|core.SpellFlagNoOnCastComplete))
+	spellConfig := spelldata.SpellConfig(&mage.Unit, presenceOfMindRank,
+		spelldata.Flags(core.SpellFlagAPL|core.SpellFlagNoOnCastComplete), spelldata.SelfBuff(mage.PresenceOfMindAura))
 	spellConfig.ClassSpellMask = MageSpellPresenceOfMind
 
 	spellConfig.ExtraCastCondition = func(sim *core.Simulation, target *core.Unit) bool {
 		return !mage.PresenceOfMindAura.IsActive()
 	}
-
-	spellConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		mage.PresenceOfMindAura.Activate(sim)
-	}
-
-	spellConfig.RelatedSelfBuff = mage.PresenceOfMindAura
 
 	pomSpell = mage.RegisterSpell(spellConfig)
 

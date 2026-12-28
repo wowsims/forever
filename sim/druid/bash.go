@@ -5,7 +5,7 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// The spell rolls a melee hit and refunds on a miss; the stun lands only on a hit.
+// The spell rolls a melee hit and refunds on a miss. The stun lands only on a hit.
 func (druid *Druid) registerBashSpell() {
 	rank := spellData.Bash.Highest()
 	stuns := druid.NewEnemyAuraArray(func(target *core.Unit) *core.Aura {
@@ -17,7 +17,7 @@ func (druid *Druid) registerBashSpell() {
 		if result.Landed() {
 			stuns.Get(target).Activate(sim)
 		}
-		druid.refundOnMiss(sim, spell, result)
+		spell.RefundOnMiss(sim, result)
 	}
 	config.RelatedAuraArrays = stuns.ToMap()
 	druid.Bash = druid.RegisterSpell(config)

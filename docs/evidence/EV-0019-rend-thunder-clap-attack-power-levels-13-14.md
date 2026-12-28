@@ -19,4 +19,4 @@ The game files state no coefficient for either spell. Only Rend Rank 2 and Thund
 | Thunder Clap Rank 1, rounding      | rounding down fits only 0.06977 to 0.07071; rounding to nearest fits no share                                            |
 
 Ticks land on the floor or ceiling of the exact value at random, so the mean tick tracks the formula. The sim does not
-floor Thunder Clap's amount, so it runs about half a point per hit above the game.
+floor Thunder Clap's amount, so the sim runs about half a point per hit above the game.

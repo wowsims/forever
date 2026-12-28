@@ -46,7 +46,6 @@ func TestHunter(t *testing.T) {
 			Consumables:      DefaultConsumables,
 			SpecOptions:      core.SpecOptionsCombo{Label: "Default", SpecOptions: DefaultOptions},
 			StartingDistance: 12,
-			ReactionTimeMs:   250,
 			Profession1:      proto.Profession_Engineering,
 			Profession2:      proto.Profession_Blacksmithing,
 
@@ -114,7 +113,6 @@ func TestHunterPets(t *testing.T) {
 			SpecOptions:      families[0],
 			OtherSpecOptions: families[1:],
 			StartingDistance: 12,
-			ReactionTimeMs:   250,
 			Rotation:         turretRotation,
 			ItemFilter:       core.ItemFilter{ArmorType: proto.ArmorType_ArmorTypeMail},
 		},
@@ -270,25 +268,22 @@ func TestEachHunterKeepsOneStingPerTarget(t *testing.T) {
 	}
 }
 
+// A reset sim of one ungeared orc hunter with no rotation against one target. change edits the player first.
+func newHunterSim(change func(*proto.Player)) (*core.Simulation, *Hunter) {
+	player := &proto.Player{
+		Name: "Hunter", Race: proto.Race_RaceOrc, Class: proto.Class_ClassHunter,
+		Equipment: &proto.EquipmentSpec{}, TalentsString: DefaultSVTalents,
+		Spec: DefaultOptions, Rotation: &proto.APLRotation{},
+	}
+	change(player)
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
+	return sim, sim.Raid.Parties[0].Players[0].(*Hunter)
+}
+
 // The hunter's own Hunter's Mark carries the mark's tag, which Expose Prey reads before it opens
 // Mongoose Bite, and gives every attacker its ranged attack power.
 func TestTheHuntersOwnMarkCarriesTheMarkTag(t *testing.T) {
-	player := &proto.Player{
-		Name:          "Mark",
-		Race:          proto.Race_RaceOrc,
-		Class:         proto.Class_ClassHunter,
-		Equipment:     &proto.EquipmentSpec{},
-		TalentsString: DefaultSVTalents,
-		Spec:          DefaultOptions,
-		Rotation:      &proto.APLRotation{},
-	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
-	hunter := sim.Raid.Parties[0].Players[0].(*Hunter)
+	sim, hunter := newHunterSim(func(*proto.Player) {})
 	target := sim.Encounter.AllTargetUnits[0]
 
 	mark := hunter.GetSpell(core.ActionID{SpellID: huntersMarkRank.ID})
@@ -320,22 +315,7 @@ func TestPetHitIsTheHuntersRangedHit(t *testing.T) {
 // A bite while Lacerating Strikes bleeds replaces the bleed: the unticked damage is lost, and the new bite's
 // share starts a full set of ticks on a new timer, even when it ticks for less.
 func TestLaceratingStrikesReplacesTheBleedOnTheNextBite(t *testing.T) {
-	player := &proto.Player{
-		Name:          "Lacerate",
-		Race:          proto.Race_RaceOrc,
-		Class:         proto.Class_ClassHunter,
-		Equipment:     &proto.EquipmentSpec{},
-		TalentsString: DefaultSVTalents,
-		Spec:          DefaultOptions,
-		Rotation:      &proto.APLRotation{},
-	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
-	hunter := sim.Raid.Parties[0].Players[0].(*Hunter)
+	sim, hunter := newHunterSim(func(*proto.Player) {})
 	target := sim.Encounter.AllTargetUnits[0]
 
 	trigger := hunter.GetAura("Lacerating Strikes - Trigger")
@@ -381,41 +361,21 @@ func TestLaceratingStrikesReplacesTheBleedOnTheNextBite(t *testing.T) {
 // Strider Kick's 30% speed lasts the spell's 3 seconds, and a walk that outlasts it ends where it was
 // going.
 func TestStriderKickSpeedRunsOutMidWalk(t *testing.T) {
-	player := &proto.Player{
-		Name:               "Kick",
-		Race:               proto.Race_RaceOrc,
-		Class:              proto.Class_ClassHunter,
-		Equipment:          &proto.EquipmentSpec{},
-		TalentsString:      DefaultSVTalents,
-		Spec:               DefaultOptions,
-		Rotation:           &proto.APLRotation{},
-		DistanceFromTarget: core.MaxMeleeRange,
-	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
-	hunter := sim.Raid.Parties[0].Players[0].(*Hunter)
+	sim, hunter := newHunterSim(func(p *proto.Player) {
+		p.DistanceFromTarget = core.MaxMeleeRange
+	})
 	kick := hunter.GetSpell(core.ActionID{SpellID: striderKickRank.ID})
 	if kick == nil {
 		t.Fatal("the SV hunter has no Strider Kick")
 	}
 
-	stepTo := func(at time.Duration) {
-		for sim.CurrentTime < at {
-			sim.AddPendingAction(&core.PendingAction{NextActionAt: at, OnAction: func(*core.Simulation) {}})
-			sim.Step()
-		}
-	}
 	kick.SkipCastAndApplyEffects(sim, sim.Encounter.AllTargetUnits[0])
 	if got, want := hunter.GetMovementSpeed(), 7*(1+striderKickRank.EffectN(3).Percent()); math.Abs(got-want) > 1e-9 {
 		t.Fatalf("after Strider Kick the hunter runs %v yd/s, want %v", got, want)
 	}
 
 	start := sim.CurrentTime + 2500*time.Millisecond
-	stepTo(start)
+	core.StepTo(sim, start)
 	const ranged = 15.5
 	hunter.MoveTo(ranged, sim)
 	for i := 0; hunter.Moving && i < 1000; i++ {
@@ -439,22 +399,10 @@ func TestMinorSpeedBootsRunFaster(t *testing.T) {
 	gear := core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "prebis_weave").GearSet
 	gear = googleProto.Clone(gear).(*proto.EquipmentSpec)
 	gear.Items[proto.ItemSlot_ItemSlotFeet].Enchant = 911
-	player := &proto.Player{
-		Name:          "Boots",
-		Race:          proto.Race_RaceOrc,
-		Class:         proto.Class_ClassHunter,
-		Equipment:     gear,
-		TalentsString: DefaultMMTalents,
-		Spec:          DefaultOptions,
-		Rotation:      &proto.APLRotation{},
-	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
-	hunter := sim.Raid.Parties[0].Players[0].(*Hunter)
+	_, hunter := newHunterSim(func(p *proto.Player) {
+		p.Equipment = gear
+		p.TalentsString = DefaultMMTalents
+	})
 	if got := hunter.GetMovementSpeed(); math.Abs(got-minorSpeedRun) > 1e-9 {
 		t.Errorf("with Minor Speed on the boots the hunter runs %v yd/s, want %v", got, minorSpeedRun)
 	}
@@ -463,22 +411,9 @@ func TestMinorSpeedBootsRunFaster(t *testing.T) {
 // Survivalist's Discipline shortens the traps' shared cooldown by 20% a rank.
 func TestSurvivalistsDisciplineShortensTheTrapCooldown(t *testing.T) {
 	for points, want := range []time.Duration{30 * time.Second, 24 * time.Second, 18 * time.Second} {
-		player := &proto.Player{
-			Name:          "Traps",
-			Race:          proto.Race_RaceOrc,
-			Class:         proto.Class_ClassHunter,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: "--" + strings.Repeat("0", 14) + strconv.Itoa(points),
-			Spec:          DefaultOptions,
-			Rotation:      &proto.APLRotation{},
-		}
-		sim := core.NewSim(&proto.RaidSimRequest{
-			Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-			Encounter:  core.MakeSingleTargetEncounter(0),
-			SimOptions: &proto.SimOptions{RandomSeed: 1},
-		}, simsignals.CreateSignals())
-		sim.Reset()
-		hunter := sim.Raid.Parties[0].Players[0].(*Hunter)
+		sim, hunter := newHunterSim(func(p *proto.Player) {
+			p.TalentsString = "--" + strings.Repeat("0", 14) + strconv.Itoa(points)
+		})
 		target := sim.Encounter.AllTargetUnits[0]
 
 		explosive := hunter.GetSpell(core.ActionID{SpellID: explosiveTrapRank.ID})
@@ -497,25 +432,13 @@ func TestSurvivalistsDisciplineShortensTheTrapCooldown(t *testing.T) {
 
 // An Auto Shot that comes due while the hunter moves winds up a reaction time after the move ends.
 func TestAutoShotWindsUpWhenTheMoveEnds(t *testing.T) {
-	player := &proto.Player{
-		Name:               "Shot",
-		Race:               proto.Race_RaceOrc,
-		Class:              proto.Class_ClassHunter,
-		Equipment:          core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "prebis_weave").GearSet,
-		TalentsString:      DefaultMMTalents,
-		Spec:               DefaultOptions,
-		Rotation:           &proto.APLRotation{},
-		DistanceFromTarget: 20,
-		ReactionTimeMs:     150,
-	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim, hunter := newHunterSim(func(p *proto.Player) {
+		p.Equipment = core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "prebis_weave").GearSet
+		p.TalentsString = DefaultMMTalents
+		p.DistanceFromTarget = 20
+		p.ReactionTimeMs = 150
+	})
 	sim.PrePull()
-	hunter := sim.Raid.Parties[0].Players[0].(*Hunter)
 	for i := 0; sim.CurrentTime < time.Second && i < 10000; i++ {
 		sim.Step()
 	}
@@ -533,27 +456,15 @@ func TestAutoShotWindsUpWhenTheMoveEnds(t *testing.T) {
 }
 
 // A hunter walking out of the deadzone who stops right on the minimum range is back in range only as
-// the walk ends; a shot that came due on the way still waits a reaction time before it winds up.
+// the walk ends. A shot that came due on the way still waits a reaction time before it winds up.
 func TestAutoShotWaitsAReactionWhenTheWalkEndsOnTheMinimumRange(t *testing.T) {
-	player := &proto.Player{
-		Name:               "Line",
-		Race:               proto.Race_RaceOrc,
-		Class:              proto.Class_ClassHunter,
-		Equipment:          core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "prebis_weave").GearSet,
-		TalentsString:      DefaultMMTalents,
-		Spec:               DefaultOptions,
-		Rotation:           &proto.APLRotation{},
-		DistanceFromTarget: 20,
-		ReactionTimeMs:     150,
-	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim, hunter := newHunterSim(func(p *proto.Player) {
+		p.Equipment = core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "prebis_weave").GearSet
+		p.TalentsString = DefaultMMTalents
+		p.DistanceFromTarget = 20
+		p.ReactionTimeMs = 150
+	})
 	sim.PrePull()
-	hunter := sim.Raid.Parties[0].Players[0].(*Hunter)
 	for i := 0; sim.CurrentTime < time.Second && i < 10000; i++ {
 		sim.Step()
 	}
@@ -583,24 +494,12 @@ func TestAutoShotWaitsAReactionWhenTheWalkEndsOnTheMinimumRange(t *testing.T) {
 // A main-hand swing restarts Auto Shot: the next shot fires one full ranged swing after the melee
 // swing, the windup included.
 func TestMeleeSwingRestartsAutoShot(t *testing.T) {
-	player := &proto.Player{
-		Name:               "Swing",
-		Race:               proto.Race_RaceOrc,
-		Class:              proto.Class_ClassHunter,
-		Equipment:          core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "prebis_weave").GearSet,
-		TalentsString:      DefaultMMTalents,
-		Spec:               DefaultOptions,
-		Rotation:           &proto.APLRotation{},
-		DistanceFromTarget: core.MaxMeleeRange,
-	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim, hunter := newHunterSim(func(p *proto.Player) {
+		p.Equipment = core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "prebis_weave").GearSet
+		p.TalentsString = DefaultMMTalents
+		p.DistanceFromTarget = core.MaxMeleeRange
+	})
 	sim.PrePull()
-	hunter := sim.Raid.Parties[0].Players[0].(*Hunter)
 	for i := 0; sim.CurrentTime < time.Second && i < 10000; i++ {
 		sim.Step()
 	}
@@ -620,24 +519,11 @@ func TestMeleeSwingRestartsAutoShot(t *testing.T) {
 func TestMinorSpeedDoesNotStackWithStriderKick(t *testing.T) {
 	gear := googleProto.Clone(core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "prebis_weave").GearSet).(*proto.EquipmentSpec)
 	gear.Items[proto.ItemSlot_ItemSlotFeet].Enchant = 911
-	player := &proto.Player{
-		Name:               "Boots and Kick",
-		Race:               proto.Race_RaceOrc,
-		Class:              proto.Class_ClassHunter,
-		Equipment:          gear,
-		TalentsString:      DefaultSVTalents,
-		Spec:               DefaultOptions,
-		Rotation:           &proto.APLRotation{},
-		DistanceFromTarget: core.MaxMeleeRange,
-	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim, hunter := newHunterSim(func(p *proto.Player) {
+		p.Equipment = gear
+		p.DistanceFromTarget = core.MaxMeleeRange
+	})
 	sim.PrePull()
-	hunter := sim.Raid.Parties[0].Players[0].(*Hunter)
 	for i := 0; sim.CurrentTime < 0 && i < 10000; i++ {
 		sim.Step()
 	}
@@ -651,10 +537,7 @@ func TestMinorSpeedDoesNotStackWithStriderKick(t *testing.T) {
 		t.Errorf("with the boots and Strider Kick the hunter runs %v yd/s, want Strider Kick's %v alone", got, want)
 	}
 	end := sim.CurrentTime + striderKickRank.Duration() + time.Millisecond
-	for i := 0; sim.CurrentTime < end && i < 10000; i++ {
-		sim.AddPendingAction(&core.PendingAction{NextActionAt: end, OnAction: func(*core.Simulation) {}})
-		sim.Step()
-	}
+	core.StepTo(sim, end)
 	if got := hunter.GetMovementSpeed(); math.Abs(got-minorSpeedRun) > 1e-9 {
 		t.Errorf("after Strider Kick runs out the hunter runs %v yd/s, want the boots' %v", got, minorSpeedRun)
 	}
@@ -790,7 +673,7 @@ var DefaultConsumables = &proto.ConsumesSpec{
 	ExtraIds: []int32{10646, 10310},
 }
 
-// A Shot the range modifier names uses a Sniper Shot charge at its cast, a miss included; Serpent Sting,
+// A Shot the range modifier names uses a Sniper Shot charge at its cast, a miss included. Serpent Sting,
 // which it does not name, uses none.
 func TestSniperShotChargeGoesAtTheShotsCast(t *testing.T) {
 	sim, hunter := newTalentSim(DefaultMMTalents, proto.HunterOptions_PetNone)
@@ -812,6 +695,57 @@ func TestSniperShotChargeGoesAtTheShotsCast(t *testing.T) {
 		tc.spell.SkipCastAndApplyEffects(sim, target)
 		if got := buff.MaxStacks - buff.GetStacks(); got != tc.spent {
 			t.Errorf("%s spent %d Sniper Shot charges, want %d", tc.name, got, tc.spent)
+		}
+	}
+}
+
+// The sheet's damage multipliers carry Lone Wolf on every school while no pet is out, and the hunter's own
+// multipliers stay as they are with one out; healing never moves.
+func TestDoneMultipliersCarryLoneWolfWithoutAPet(t *testing.T) {
+	doneMultipliers := func(talents string, pet proto.HunterOptions_PetType) *proto.DoneMultipliers {
+		player := &proto.Player{
+			Name:          "Lone Wolf",
+			Race:          proto.Race_RaceOrc,
+			Class:         proto.Class_ClassHunter,
+			Equipment:     &proto.EquipmentSpec{},
+			TalentsString: talents,
+			Spec: &proto.Player_Hunter{Hunter: &proto.Hunter{Options: &proto.Hunter_Options{
+				ClassOptions: &proto.HunterOptions{PetType: pet, PetUptime: 1},
+			}}},
+			Rotation: &proto.APLRotation{},
+		}
+		result := core.ComputeStats(&proto.ComputeStatsRequest{
+			Raid:      core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+			Encounter: core.MakeSingleTargetEncounter(0),
+		})
+		if result.ErrorResult != "" {
+			t.Fatal(result.ErrorResult)
+		}
+		return result.RaidStats.Parties[0].Players[0].GetDoneMultipliers()
+	}
+	withoutLoneWolf := strings.Replace(DefaultMMTalents, "25115", "25015", 1)
+	loneWolf := spellData.LoneWolf.EffectAt(1).MultiplierAt(1)
+	if loneWolf <= 1 {
+		t.Fatalf("Lone Wolf multiplies damage by %v, want more than 1", loneWolf)
+	}
+
+	for _, pet := range []proto.HunterOptions_PetType{proto.HunterOptions_PetNone, proto.HunterOptions_Cat} {
+		base := doneMultipliers(withoutLoneWolf, pet)
+		with := doneMultipliers(DefaultMMTalents, pet)
+		want := loneWolf
+		if pet != proto.HunterOptions_PetNone {
+			want = 1
+		}
+		if len(with.GetDamage()) != len(proto.SpellSchool_name) || len(base.GetDamage()) != len(with.GetDamage()) {
+			t.Fatalf("with %s, the sheet states %d and %d school damage multipliers, want %d", pet, len(base.GetDamage()), len(with.GetDamage()), len(proto.SpellSchool_name))
+		}
+		for school := range with.GetDamage() {
+			if got := with.GetDamage()[school] / base.GetDamage()[school]; math.Abs(got-want) > 1e-9 {
+				t.Errorf("with %s, Lone Wolf multiplies %s damage on the sheet by %v, want %v", pet, proto.SpellSchool(school), got, want)
+			}
+		}
+		if with.GetHealing() != base.GetHealing() {
+			t.Errorf("with %s, Lone Wolf moves healing on the sheet from %v to %v", pet, base.GetHealing(), with.GetHealing())
 		}
 	}
 }
@@ -840,12 +774,7 @@ func TestMultiShotTakesEachTargetsOwnVersusRangedAttackPower(t *testing.T) {
 			}}},
 			Rotation: &proto.APLRotation{},
 		}
-		sim := core.NewSim(&proto.RaidSimRequest{
-			Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-			Encounter:  encounter,
-			SimOptions: &proto.SimOptions{RandomSeed: 1},
-		}, simsignals.CreateSignals())
-		sim.Reset()
+		sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
 		hunter := sim.Raid.Parties[0].Players[0].(*Hunter)
 		hunter.AutoAttacks.CancelAutoSwing(sim)
 		hunter.AddMobTypeBonusStats(core.ActionID{ItemID: 1}, stats.Stats{stats.RangedAttackPower: humanoidRangedAttackPower}, humanoid)
@@ -856,11 +785,7 @@ func TestMultiShotTakesEachTargetsOwnVersusRangedAttackPower(t *testing.T) {
 
 		for range 50 {
 			spell.SkipCastAndApplyEffects(sim, sim.Encounter.ActiveTargetUnits[0])
-			landed := sim.CurrentTime + 3*time.Second
-			sim.AddPendingAction(&core.PendingAction{NextActionAt: landed, OnAction: func(*core.Simulation) {}})
-			for sim.CurrentTime < landed {
-				sim.Step()
-			}
+			core.StepTo(sim, sim.CurrentTime+3*time.Second)
 		}
 		var dealt []float64
 		for _, target := range sim.Encounter.ActiveTargetUnits {
@@ -889,25 +814,43 @@ func TestMultiShotTakesEachTargetsOwnVersusRangedAttackPower(t *testing.T) {
 	}
 }
 
+// The tamed pet and the hawks take the same share of the hunter's attack power against a mob type as of its plain
+// attack power (EV-0336).
+func TestPetsTakeTheirShareOfTheHuntersVersusAttackPower(t *testing.T) {
+	sim, pet, target := newPetSim(proto.HunterOptions_Cat, nil)
+	hunter := pet.hunterOwner
+	hawk := hunter.Hawks[0]
+	hawk.Enable(sim, hawk)
+	hawkBefore := hawk.GetInheritedStats()[stats.AttackPower]
+
+	bonus := stats.Stats{stats.RangedAttackPower: 100}
+	hunter.AddMobTypeBonusStats(core.ActionID{ItemID: 1}, bonus, target.MobType)
+	hunter.AddStatsDynamic(sim, bonus)
+	pet.RefreshInheritedStats(sim)
+	hawk.RefreshInheritedStats(sim)
+
+	check := func(name string, pet *core.Pet, plain float64) {
+		t.Helper()
+		if got := pet.AttackTables[target.UnitIndex].VersusStats[stats.AttackPower]; math.Abs(got-plain) > 1e-9 {
+			t.Errorf("the %s takes %v attack power against the mob type, want the %v it takes of plain attack power", name, got, plain)
+		}
+	}
+	// A tamed pet keeps the attack power of its summon, so its plain share is read off the inheritance itself.
+	check("tamed pet", &pet.Pet, hunter.makeStatInheritance()(bonus)[stats.AttackPower])
+	check("hawk", &hawk.Pet, hawk.GetInheritedStats()[stats.AttackPower]-hawkBefore)
+}
+
 // Insight 8216 rolls on no trap's hit, Dense Dynamite throw or Hunter's Mark (EV-0161).
 func TestInsightRollsOnNoTrapExplosiveOrMark(t *testing.T) {
 	const hits = 200
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for slot := range items {
-		items[slot] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 1613, Enchant: 8216}
 	encounter := core.MakeSingleTargetEncounter(0)
 	encounter.Duration = 3600
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid: core.SinglePlayerRaidProto(&proto.Player{Name: "Insight", Race: proto.Race_RaceOrc, Class: proto.Class_ClassHunter,
-			Equipment: &proto.EquipmentSpec{Items: items}, Spec: DefaultOptions, Rotation: &proto.APLRotation{},
-			Consumables: &proto.ConsumesSpec{ExplosiveId: 18641}, Profession1: proto.Profession_Engineering},
-			&proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(&proto.Player{Name: "Insight", Race: proto.Race_RaceOrc, Class: proto.Class_ClassHunter,
+		Equipment: &proto.EquipmentSpec{Items: items}, Spec: DefaultOptions, Rotation: &proto.APLRotation{},
+		Consumables: &proto.ConsumesSpec{ExplosiveId: 18641}, Profession1: proto.Profession_Engineering},
+		&proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
 	hunter := sim.Raid.Parties[0].Players[0].(*Hunter)
 	hunter.AutoAttacks.CancelAutoSwing(sim)
 	target := sim.Encounter.AllTargetUnits[0]
@@ -916,23 +859,23 @@ func TestInsightRollsOnNoTrapExplosiveOrMark(t *testing.T) {
 	if buff == nil || trigger == nil || trigger.Icd == nil {
 		t.Fatal("8216 registers no buff 1299796 or no trigger with a cooldown")
 	}
-	for _, id := range []int32{immolationTrapEffectRank.ID, explosiveTrapEffectRank.ID} {
-		effect := hunter.GetSpell(core.ActionID{SpellID: id})
+	for _, id := range []int32{immolationTrapRank.ID, explosiveTrapRank.ID} {
+		effect := hunter.GetSpell(core.ActionID{SpellID: id, Tag: 1})
 		if effect == nil {
-			t.Fatalf("the hunter registers no trap effect %d", id)
+			t.Fatalf("the hunter registers no effect of trap %d", id)
 		}
 		procs := 0
 		for range hits {
 			buff.Deactivate(sim)
 			trigger.Icd.Reset()
 			hunter.OnSpellHitDealt(sim, effect, &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: 1})
-			stepFor(t, sim, time.Second)
+			core.StepFor(t, sim, time.Second)
 			if buff.IsActive() {
 				procs++
 			}
 		}
 		if procs != 0 {
-			t.Errorf("%d hits of trap effect %d procced Insight %d times, want none", hits, id, procs)
+			t.Errorf("%d hits of trap %d procced Insight %d times, want none", hits, id, procs)
 		}
 	}
 
@@ -954,7 +897,7 @@ func TestInsightRollsOnNoTrapExplosiveOrMark(t *testing.T) {
 		if !dynamite.Cast(sim, target) {
 			t.Fatalf("throw %d failed", i)
 		}
-		stepFor(t, sim, 2500*time.Millisecond) // past the throw's 1 s cast
+		core.StepFor(t, sim, 2500*time.Millisecond) // past the throw's 1 s cast
 		if buff.IsActive() {
 			procs++
 		}
@@ -974,25 +917,12 @@ func TestInsightRollsOnNoTrapExplosiveOrMark(t *testing.T) {
 		if !mark.Cast(sim, target) {
 			t.Fatalf("Hunter's Mark %d did not cast", i)
 		}
-		stepFor(t, sim, time.Second)
+		core.StepFor(t, sim, time.Second)
 		if buff.IsActive() {
 			procs++
 		}
 	}
 	if procs != 0 {
 		t.Errorf("%d Hunter's Marks procced Insight %d times, want none", hits, procs)
-	}
-}
-
-// Runs the sim for d, failing the test if the encounter ends first. An empty action at the end keeps the queue from
-// running dry.
-func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {
-	t.Helper()
-	end := sim.CurrentTime + d
-	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
-	for sim.CurrentTime < end {
-		if sim.Step() {
-			t.Fatal("the encounter ended early")
-		}
 	}
 }

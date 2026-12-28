@@ -135,13 +135,15 @@ func (weapon *Weapon) GetBonusCoefficient() float64 {
 	return 0
 }
 
-func (weapon *Weapon) EnemyWeaponDamage(sim *Simulation, attackPower float64, damageSpread float64) float64 {
-	// Maximum damage range is 133% of minimum damage; AP contribution is % of minimum damage roll.
-	// Patchwerk follows special damage range rules.
-	// TODO: Scrape more logs to determine these values more accurately. AP defined in constants.go
-
+// A meleeDamageMod above 0 is the content's creature melee mod the min base damage and attack power include.
+func (weapon *Weapon) EnemyWeaponDamage(sim *Simulation, attackPower float64, damageSpread float64, meleeDamageMod float64) float64 {
+	// Attack power adds the same damage to a low and a high roll (EV-0287).
 	rand := 1 + damageSpread*sim.RandomFloat("Enemy Weapon Damage")
-	return weapon.BaseDamageMin * (rand + max(0, attackPower*EnemyAutoAttackAPCoefficient))
+	coefficient := EnemyAutoAttackAPCoefficient
+	if meleeDamageMod > 0 {
+		coefficient = CreatureAutoAttackAPCoefficient / meleeDamageMod
+	}
+	return weapon.BaseDamageMin * (rand + max(0, attackPower*coefficient))
 }
 
 func (weapon *Weapon) BaseDamage(sim *Simulation) float64 {
@@ -164,18 +166,24 @@ func (weapon *Weapon) CalculateNormalizedWeaponDamage(sim *Simulation, attackPow
 	return weapon.BaseDamage(sim) + (weapon.NormalizedSwingSpeed*attackPower)/weapon.AttackPowerPerDPS
 }
 
+// WeaponSpeedMultiplier's faster swings are lighter, so the melee weapon damage helpers below divide by it,
+// attack power share included (EV-0062, EV-0273).
+// TODO: a flat Physical damage bonus is added after the cut and stays whole. Not measured.
 func (unit *Unit) MHWeaponDamage(sim *Simulation, attackPower float64) float64 {
-	return unit.AutoAttacks.mh.CalculateWeaponDamage(sim, attackPower)
+	return unit.AutoAttacks.mh.CalculateWeaponDamage(sim, attackPower) / unit.PseudoStats.WeaponSpeedMultiplier
+}
+func (unit *Unit) MHAverageWeaponDamage(attackPower float64) float64 {
+	return unit.AutoAttacks.mh.CalculateAverageWeaponDamage(attackPower) / unit.PseudoStats.WeaponSpeedMultiplier
 }
 func (unit *Unit) MHNormalizedWeaponDamage(sim *Simulation, attackPower float64) float64 {
-	return unit.AutoAttacks.mh.CalculateNormalizedWeaponDamage(sim, attackPower)
+	return unit.AutoAttacks.mh.CalculateNormalizedWeaponDamage(sim, attackPower) / unit.PseudoStats.WeaponSpeedMultiplier
 }
 
 func (unit *Unit) OHWeaponDamage(sim *Simulation, attackPower float64) float64 {
-	return 0.5 * unit.AutoAttacks.oh.CalculateWeaponDamage(sim, attackPower)
+	return 0.5 * unit.AutoAttacks.oh.CalculateWeaponDamage(sim, attackPower) / unit.PseudoStats.WeaponSpeedMultiplier
 }
 func (unit *Unit) OHNormalizedWeaponDamage(sim *Simulation, attackPower float64) float64 {
-	return 0.5 * unit.AutoAttacks.oh.CalculateNormalizedWeaponDamage(sim, attackPower)
+	return 0.5 * unit.AutoAttacks.oh.CalculateNormalizedWeaponDamage(sim, attackPower) / unit.PseudoStats.WeaponSpeedMultiplier
 }
 func (unit *Unit) RangedNormalizedWeaponDamage(sim *Simulation, attackPower float64) float64 {
 	return unit.AutoAttacks.ranged.CalculateNormalizedWeaponDamage(sim, attackPower)
@@ -187,13 +195,13 @@ func (unit *Unit) RangedWeaponDamage(sim *Simulation, attackPower float64) float
 
 // The damage a point of attack power adds to the weapon damage helpers above.
 func (unit *Unit) MHWeaponDamagePerAttackPower() float64 {
-	return unit.AutoAttacks.mh.SwingSpeed / unit.AutoAttacks.mh.AttackPowerPerDPS
+	return unit.AutoAttacks.mh.SwingSpeed / unit.AutoAttacks.mh.AttackPowerPerDPS / unit.PseudoStats.WeaponSpeedMultiplier
 }
 func (unit *Unit) MHNormalizedWeaponDamagePerAttackPower() float64 {
-	return unit.AutoAttacks.mh.NormalizedSwingSpeed / unit.AutoAttacks.mh.AttackPowerPerDPS
+	return unit.AutoAttacks.mh.NormalizedSwingSpeed / unit.AutoAttacks.mh.AttackPowerPerDPS / unit.PseudoStats.WeaponSpeedMultiplier
 }
 func (unit *Unit) OHNormalizedWeaponDamagePerAttackPower() float64 {
-	return 0.5 * unit.AutoAttacks.oh.NormalizedSwingSpeed / unit.AutoAttacks.oh.AttackPowerPerDPS
+	return 0.5 * unit.AutoAttacks.oh.NormalizedSwingSpeed / unit.AutoAttacks.oh.AttackPowerPerDPS / unit.PseudoStats.WeaponSpeedMultiplier
 }
 func (unit *Unit) RangedNormalizedWeaponDamagePerAttackPower() float64 {
 	return unit.AutoAttacks.ranged.NormalizedSwingSpeed / unit.AutoAttacks.ranged.AttackPowerPerDPS
@@ -312,8 +320,8 @@ func (aa *AutoAttacks) SetReplaceOHSwing(replaceSwing ReplaceMHSwing) {
 	aa.oh.replaceSwing = replaceSwing
 }
 
-// Sets how the unit drops the attack it queued for the next swing (Heroic Strike, Cleave, Maul); nil
-// for a unit that queues none.
+// Sets how the unit drops the attack it queued for the next swing (Heroic Strike, Cleave, Maul). A
+// unit that queues none leaves it nil.
 func (aa *AutoAttacks) SetQueuedSwingCanceler(cancel func(sim *Simulation)) {
 	aa.cancelQueuedSwing = cancel
 }
@@ -448,7 +456,7 @@ func (wa *WeaponAttack) swing(sim *Simulation) time.Duration {
 	wa.windupEnd = 0
 
 	// A melee swing waits out a cast that resets it, one due at the cast's last instant included. The
-	// completed cast sets the real swing time; this one only has to land past the cast's end,
+	// completed cast sets the real swing time. This one only has to land past the cast's end,
 	// wherever pushback moves it.
 	if hc := &wa.unit.Hardcast; !isRanged && hc.ResetsSwing && hc.Expires >= sim.CurrentTime {
 		wa.swingAt = hc.Expires + wa.curSwingDuration
@@ -459,6 +467,11 @@ func (wa *WeaponAttack) swing(sim *Simulation) time.Duration {
 	if wa.replaceSwing != nil {
 		// Need to check APL here to allow last-moment HS queue casts.
 		wa.unit.ReactToEvent(sim, false, false)
+
+		// That check may have restarted the swing.
+		if wa.swingAt > sim.CurrentTime {
+			return wa.swingAt
+		}
 
 		// Need to check this again in case the DoNextAction call swapped items.
 		if wa.replaceSwing != nil {
@@ -531,6 +544,13 @@ func (wa *WeaponAttack) addWeaponAttack(sim *Simulation, swingSpeed float64) {
 	wa.updateSwingDuration(swingSpeed)
 	sim.addWeaponAttack(wa)
 	sim.rescheduleWeaponAttack(wa.swingAt)
+}
+
+func (wa *WeaponAttack) startIfInRange(sim *Simulation, swingSpeed float64) {
+	if wa.IsInRange() {
+		wa.enabled = true
+		wa.addWeaponAttack(sim, swingSpeed)
+	}
 }
 
 type AutoAttacks struct {
@@ -621,7 +641,7 @@ func (unit *Unit) EnableAutoAttacks(agent Agent, options AutoAttackOptions) {
 		},
 
 		ExpectedInitialDamage: func(sim *Simulation, target *Unit, spell *Spell, _ bool) *SpellResult {
-			baseDamage := spell.Unit.AutoAttacks.MH().CalculateAverageWeaponDamage(spell.MeleeAttackPower(target))
+			baseDamage := spell.Unit.MHAverageWeaponDamage(spell.MeleeAttackPower(target))
 			return spell.CalcDamage(sim, target, baseDamage, spell.OutcomeExpectedMeleeWhite)
 		},
 	}
@@ -677,13 +697,13 @@ func (unit *Unit) EnableAutoAttacks(agent Agent, options AutoAttackOptions) {
 	if unit.Type == EnemyUnit {
 		unit.AutoAttacks.mh.config.ApplyEffects = func(sim *Simulation, target *Unit, spell *Spell) {
 			ap := max(0, spell.Unit.stats[stats.AttackPower])
-			baseDamage := spell.Unit.AutoAttacks.mh.EnemyWeaponDamage(sim, ap, spell.Unit.PseudoStats.DamageSpread)
+			baseDamage := spell.Unit.AutoAttacks.mh.EnemyWeaponDamage(sim, ap, spell.Unit.PseudoStats.DamageSpread, spell.Unit.PseudoStats.CreatureMeleeDamageMod)
 
 			spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeEnemyMeleeWhite)
 		}
 		unit.AutoAttacks.oh.config.ApplyEffects = func(sim *Simulation, target *Unit, spell *Spell) {
 			ap := max(0, spell.Unit.stats[stats.AttackPower])
-			baseDamage := spell.Unit.AutoAttacks.mh.EnemyWeaponDamage(sim, ap, spell.Unit.PseudoStats.DamageSpread) * 0.5
+			baseDamage := spell.Unit.AutoAttacks.mh.EnemyWeaponDamage(sim, ap, spell.Unit.PseudoStats.DamageSpread, spell.Unit.PseudoStats.CreatureMeleeDamageMod) * 0.5
 
 			spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeEnemyMeleeWhite)
 		}
@@ -791,26 +811,17 @@ func (aa *AutoAttacks) startPull(sim *Simulation) {
 		}
 
 		if aa.IsDualWielding {
-			if aa.oh.IsInRange() {
-				aa.oh.enabled = true
-				aa.oh.addWeaponAttack(sim, aa.oh.unit.TotalMeleeHasteMultiplier())
-			}
+			aa.oh.startIfInRange(sim, aa.oh.unit.TotalMeleeHasteMultiplier())
 		}
 
-		if aa.mh.IsInRange() {
-			aa.mh.enabled = true
-			aa.mh.addWeaponAttack(sim, aa.mh.unit.TotalMeleeHasteMultiplier())
-		}
+		aa.mh.startIfInRange(sim, aa.mh.unit.TotalMeleeHasteMultiplier())
 	}
 
 	if aa.AutoSwingRanged {
 		if aa.ranged.swingAt == NeverExpires {
 			aa.ranged.swingAt = 0
 		}
-		if aa.ranged.IsInRange() {
-			aa.ranged.enabled = true
-			aa.ranged.addWeaponAttack(sim, aa.ranged.unit.TotalRangedHasteMultiplier())
-		}
+		aa.ranged.startIfInRange(sim, aa.ranged.unit.TotalRangedHasteMultiplier())
 	}
 }
 
@@ -839,7 +850,7 @@ func (aa *AutoAttacks) StartMeleeAttack(sim *Simulation) {
 	}
 }
 
-// Starts or stops the ranged auto attack when the target has come into or gone out of its range.
+// If the target has come into or gone out of the ranged auto attack's range, the attack starts or stops.
 func (aa *AutoAttacks) UpdateRangedRange(sim *Simulation) {
 	if !aa.AutoSwingRanged {
 		return
@@ -881,18 +892,14 @@ func (aa *AutoAttacks) EnableMeleeSwing(sim *Simulation) {
 		earliest = max(earliest, 0)
 	}
 	aa.mh.swingAt = max(aa.mh.swingAt, earliest)
-	if aa.mh.IsInRange() && !aa.mh.enabled {
-		aa.mh.enabled = true
-		aa.mh.addWeaponAttack(sim, aa.mh.unit.TotalMeleeHasteMultiplier())
+	if !aa.mh.enabled {
+		aa.mh.startIfInRange(sim, aa.mh.unit.TotalMeleeHasteMultiplier())
 	}
 
 	if aa.IsDualWielding && !aa.oh.enabled {
 		aa.StartMeleeAttack(sim) // on arrival, when it was not started on the way in
 		aa.oh.swingAt = max(aa.oh.swingAt, sim.CurrentTime, 0)
-		if aa.oh.IsInRange() {
-			aa.oh.enabled = true
-			aa.oh.addWeaponAttack(sim, aa.oh.unit.TotalMeleeHasteMultiplier())
-		}
+		aa.oh.startIfInRange(sim, aa.oh.unit.TotalMeleeHasteMultiplier())
 	}
 
 	if !aa.IsDualWielding && aa.oh.enabled {
@@ -911,10 +918,7 @@ func (aa *AutoAttacks) EnableRangedSwing(sim *Simulation) {
 	}
 
 	aa.ranged.scheduleRangedSwing(sim)
-	if aa.ranged.IsInRange() {
-		aa.ranged.enabled = true
-		aa.ranged.addWeaponAttack(sim, aa.ranged.unit.TotalRangedHasteMultiplier())
-	}
+	aa.ranged.startIfInRange(sim, aa.ranged.unit.TotalRangedHasteMultiplier())
 }
 
 func (aa *AutoAttacks) CancelMeleeSwing(sim *Simulation) {
@@ -954,7 +958,7 @@ func (wa *WeaponAttack) dropRangedWindup(sim *Simulation) {
 	wa.windupEnd = 0
 }
 
-// Ends a running windup as movement starts; the shot waits for the move to end.
+// Ends a running windup as movement starts. The shot waits for the move to end.
 func (aa *AutoAttacks) cancelRangedWindup(sim *Simulation) {
 	if aa.ranged.windupEnd == 0 {
 		return
@@ -1100,15 +1104,18 @@ func (wa *WeaponAttack) rescaleSwing(sim *Simulation, f float64) {
 	sim.rescheduleWeaponAttack(wa.swingAt)
 }
 
+func (wa *WeaponAttack) moveSwing(sim *Simulation, at time.Duration) {
+	wa.swingAt = at
+	sim.rescheduleWeaponAttack(at)
+}
+
 // Desyncs the offhand swing
 func (aa *AutoAttacks) DesyncOffHand(sim *Simulation, readyAt time.Duration) {
 	if !aa.AutoSwingMelee { // if not auto swinging, don't auto restart.
 		return
 	}
 	if aa.IsDualWielding {
-		aa.oh.swingAt = readyAt + aa.oh.curSwingDuration
-		aa.oh.swingAt += aa.oh.curSwingDuration / 2
-		sim.rescheduleWeaponAttack(aa.oh.swingAt)
+		aa.oh.moveSwing(sim, readyAt+aa.oh.curSwingDuration+aa.oh.curSwingDuration/2)
 	}
 }
 
@@ -1119,19 +1126,37 @@ func (aa *AutoAttacks) StopMeleeUntil(sim *Simulation, readyAt time.Duration) {
 		return
 	}
 
-	aa.mh.swingAt = readyAt + aa.mh.curSwingDuration
 	aa.mh.heldByCast = false
-	sim.rescheduleWeaponAttack(aa.mh.swingAt)
+	aa.mh.moveSwing(sim, readyAt+aa.mh.curSwingDuration)
 
 	if aa.IsDualWielding {
-		aa.oh.swingAt = readyAt + aa.oh.curSwingDuration
 		aa.oh.heldByCast = false
-		sim.rescheduleWeaponAttack(aa.oh.swingAt)
+		aa.oh.moveSwing(sim, readyAt+aa.oh.curSwingDuration)
 	}
 
 	// A weaver out of melee range wakes when the reset swing comes ready.
 	if aa.meleeWeaveWakeup != nil {
 		aa.scheduleMeleeWeaveWakeup(sim)
+	}
+}
+
+// A cast that resets the swing timer starts a full main-hand swing and half an off-hand one, before
+// the pull too (EV-0334). No swing is due before the pull, where the off hand opens half a swing in.
+func (aa *AutoAttacks) restartMeleeSwings(sim *Simulation) {
+	if !aa.AutoSwingMelee {
+		return
+	}
+
+	ohSwingAt := sim.CurrentTime + aa.oh.curSwingDuration/2
+	if sim.CurrentTime < 0 && !aa.oh.enabled {
+		ohSwingAt = aa.oh.swingAt
+	}
+	aa.StopMeleeUntil(sim, sim.CurrentTime)
+	if sim.CurrentTime < 0 && !aa.mh.enabled {
+		aa.mh.swingAt = max(aa.mh.swingAt, 0)
+	}
+	if aa.IsDualWielding {
+		aa.oh.moveSwing(sim, ohSwingAt)
 	}
 }
 
@@ -1141,8 +1166,7 @@ func (aa *AutoAttacks) releaseMeleeHeldByCast(sim *Simulation) {
 	for _, wa := range []*WeaponAttack{&aa.mh, &aa.oh} {
 		if wa.heldByCast {
 			wa.heldByCast = false
-			wa.swingAt = sim.CurrentTime
-			sim.rescheduleWeaponAttack(wa.swingAt)
+			wa.moveSwing(sim, sim.CurrentTime)
 		}
 	}
 }
@@ -1163,12 +1187,10 @@ func (aa *AutoAttacks) DelayMeleeBy(sim *Simulation, delay time.Duration) {
 		return
 	}
 
-	aa.mh.swingAt += delay
-	sim.rescheduleWeaponAttack(aa.mh.swingAt)
+	aa.mh.moveSwing(sim, aa.mh.swingAt+delay)
 
 	if aa.IsDualWielding {
-		aa.oh.swingAt += delay
-		sim.rescheduleWeaponAttack(aa.oh.swingAt)
+		aa.oh.moveSwing(sim, aa.oh.swingAt+delay)
 	}
 }
 
@@ -1182,12 +1204,10 @@ func (aa *AutoAttacks) PauseMeleeBy(sim *Simulation, pauseTime time.Duration) {
 
 	timeToResume := sim.CurrentTime + pauseTime
 	if aa.mh.swingAt < timeToResume {
-		aa.mh.swingAt = timeToResume
-		sim.rescheduleWeaponAttack(aa.mh.swingAt)
+		aa.mh.moveSwing(sim, timeToResume)
 	}
 	if aa.IsDualWielding && aa.oh.swingAt < timeToResume {
-		aa.oh.swingAt = timeToResume
-		sim.rescheduleWeaponAttack(aa.oh.swingAt)
+		aa.oh.moveSwing(sim, timeToResume)
 	}
 }
 
@@ -1227,14 +1247,12 @@ func (aa *AutoAttacks) ResumeMeleeAt(sim *Simulation, mhAt time.Duration, ohAt t
 	}
 
 	if resumeAt := max(sim.CurrentTime, mhAt); resumeAt < aa.mh.swingAt {
-		aa.mh.swingAt = resumeAt
-		sim.rescheduleWeaponAttack(aa.mh.swingAt)
+		aa.mh.moveSwing(sim, resumeAt)
 	}
 
 	if aa.IsDualWielding {
 		if resumeAt := max(sim.CurrentTime, ohAt); resumeAt < aa.oh.swingAt {
-			aa.oh.swingAt = resumeAt
-			sim.rescheduleWeaponAttack(aa.oh.swingAt)
+			aa.oh.moveSwing(sim, resumeAt)
 		}
 	}
 }
@@ -1266,7 +1284,7 @@ func (aa *AutoAttacks) RandomizeMeleeTiming(sim *Simulation) {
 }
 
 // Returns whether a PPM-based effect procced.
-// Using NewPPMManager() is preferred; this function should only be used when
+// Using NewPPMManager() is preferred. Use this function only when
 // the attacker is not known at initialization time.
 func (aa *AutoAttacks) PPMProc(sim *Simulation, ppm float64, procMask ProcMask, label string, spell *Spell) bool {
 	if !aa.AutoSwingMelee && !aa.AutoSwingRanged {
@@ -1298,12 +1316,8 @@ func (unit *Unit) applyParryHaste() {
 		return
 	}
 
-	unit.RegisterAura(Aura{
-		Label:    "Parry Haste",
-		Duration: NeverExpires,
-		OnReset: func(aura *Aura, sim *Simulation) {
-			aura.Activate(sim)
-		},
+	MakePermanent(unit.RegisterAura(Aura{
+		Label: "Parry Haste",
 		OnSpellHitTaken: func(aura *Aura, sim *Simulation, spell *Spell, result *SpellResult) {
 			if !result.Outcome.Matches(OutcomeParry) {
 				return
@@ -1324,8 +1338,7 @@ func (unit *Unit) applyParryHaste() {
 				aura.Unit.Log(sim, "MH Swing reduced by %s due to parry haste, will now occur at %s", parryHasteReduction, newReadyAt)
 			}
 
-			aura.Unit.AutoAttacks.mh.swingAt = newReadyAt
-			sim.rescheduleWeaponAttack(newReadyAt)
+			aura.Unit.AutoAttacks.mh.moveSwing(sim, newReadyAt)
 		},
-	})
+	}))
 }

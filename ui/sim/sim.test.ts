@@ -2,21 +2,27 @@ import {
 	BulkCandidatesResult,
 	BulkEnchantSlotOptions,
 	BulkSettings,
+	BulkSimRequest,
 	BulkSimResult,
 	ErrorOutcome,
 	ErrorOutcomeType,
 	Player as PlayerProto,
+	PrecisionMetric,
 	Raid as RaidProto,
 	RaidSimRequest,
 	RaidSimResult,
 	ReforgeOptimizeResult,
 	ReforgeSettings,
+	SimPrecision,
+	StatSweepRequest,
+	StatSweepResult,
 	StatWeightsResult,
 } from '@generated/proto/api';
 import { APLListItem, APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import {
 	ConsumableType,
 	Cooldowns,
+	EnchantType,
 	Encounter as EncounterProto,
 	EquipmentSpec,
 	ItemRandomSuffix,
@@ -24,6 +30,7 @@ import {
 	ItemSpec,
 	ItemType,
 	Profession,
+	PseudoStat,
 	Stat,
 	Target,
 	UnitReference,
@@ -45,7 +52,8 @@ import { hashString } from './utils/misc';
 
 const mocks = vi.hoisted(() => ({
 	raidSimAsync: vi.fn(),
-	runConcurrentSim: vi.fn(),
+	runFixedSim: vi.fn(),
+	runPrecisionTargetSim: vi.fn(),
 	isWasm: vi.fn(() => Promise.resolve(false)),
 	getNumWorkers: vi.fn(() => 1),
 	computeStats: vi.fn(() => new Promise(() => {})),
@@ -53,6 +61,9 @@ const mocks = vi.hoisted(() => ({
 	runConcurrentBulkSim: vi.fn(),
 	bulkSimAsync: vi.fn(),
 	bulkCandidates: vi.fn(),
+	bulkCombinationCount: vi.fn(),
+	statSweepAsync: vi.fn(),
+	runConcurrentStatSweep: vi.fn(),
 	statWeightsAsync: vi.fn(),
 	db: {} as Record<string, unknown>,
 }));
@@ -68,6 +79,8 @@ vi.mock('./workers/worker_pool', () => ({
 		reforgeOptimizeAsync = mocks.reforgeOptimizeAsync;
 		bulkSimAsync = mocks.bulkSimAsync;
 		bulkCandidates = mocks.bulkCandidates;
+		bulkCombinationCount = mocks.bulkCombinationCount;
+		statSweepAsync = mocks.statSweepAsync;
 		statWeightsAsync = mocks.statWeightsAsync;
 	},
 }));
@@ -79,8 +92,10 @@ beforeEach(() => {
 
 vi.mock('./wasm', () => ({
 	runConcurrentBulkSim: mocks.runConcurrentBulkSim,
-	runConcurrentSim: mocks.runConcurrentSim,
+	runFixedSim: mocks.runFixedSim,
+	runPrecisionTargetSim: mocks.runPrecisionTargetSim,
 	runConcurrentStatWeights: vi.fn(),
+	runConcurrentStatSweep: mocks.runConcurrentStatSweep,
 }));
 
 vi.mock('./proto/database', () => ({
@@ -121,6 +136,29 @@ const makeSim = ({ iterations = 100, profession = Profession.ProfessionUnknown, 
 	return sim;
 };
 
+describe('Sim worker count', () => {
+	const makeSimWith = (hardwareConcurrency: number, stored: string | null = null) =>
+		new Sim({ env: { ...makeEnv(), hardwareConcurrency, storage: { getItem: () => stored, setItem: () => {}, removeItem: () => {} } } });
+
+	it.each([
+		[1, 0],
+		[2, 2],
+		[3, 3],
+		[4, 4],
+		[8, 4],
+		[12, 6],
+		[20, 10],
+		[32, 16],
+		[64, 16],
+	])('starts a profile with %i logical cores at %i workers', (cores, workers) => {
+		expect(makeSimWith(cores).getWasmConcurrency()).toBe(workers);
+	});
+
+	it('keeps a stored count', () => {
+		expect(makeSimWith(20, '2').getWasmConcurrency()).toBe(2);
+	});
+});
+
 describe('Sim.statWeights', () => {
 	it('sends the whole raid, target dummies included, for every spec', async () => {
 		const sim = makeSim();
@@ -159,7 +197,8 @@ describe('Sim.getUnitMetadata', () => {
 describe('Sim.runSim', () => {
 	beforeEach(() => {
 		mocks.raidSimAsync.mockReset().mockResolvedValue(RaidSimResult.create());
-		mocks.runConcurrentSim.mockReset().mockResolvedValue(RaidSimResult.create());
+		mocks.runFixedSim.mockReset().mockResolvedValue(RaidSimResult.create());
+		mocks.runPrecisionTargetSim.mockReset().mockResolvedValue(RaidSimResult.create());
 	});
 
 	it('rejects before registering anything when the raid is empty', async () => {
@@ -250,31 +289,73 @@ describe('Sim.runSim', () => {
 		expect(runningSignals(sim).size).toBe(0);
 	});
 
-	it('does not split a single iteration across workers even with wasm concurrency available', async () => {
-		const sim = makeSim({ iterations: 1, concurrent: true });
+	it('sends a count of one block or less to one worker whole even with wasm concurrency available', async () => {
+		for (const iterations of [1, 100]) {
+			mocks.raidSimAsync.mockClear();
+			const sim = makeSim({ iterations, concurrent: true });
 
-		await sim.runSim({ singleIteration: true, raw: true });
+			await sim.runSim({ raw: true });
 
-		expect(mocks.raidSimAsync).toHaveBeenCalledTimes(1);
-		expect(mocks.runConcurrentSim).not.toHaveBeenCalled();
+			expect(mocks.raidSimAsync).toHaveBeenCalledTimes(1);
+		}
+		expect(mocks.runFixedSim).not.toHaveBeenCalled();
 	});
 
-	it('splits a multi-iteration run when wasm concurrency is available', async () => {
-		const sim = makeSim({ iterations: 100, concurrent: true });
+	it('runs a count above one block in blocks when wasm concurrency is available', async () => {
+		const sim = makeSim({ iterations: 101, concurrent: true });
 
 		await sim.runSim({ raw: true });
 
-		expect(mocks.runConcurrentSim).toHaveBeenCalledTimes(1);
+		expect(mocks.runFixedSim).toHaveBeenCalledTimes(1);
 		expect(mocks.raidSimAsync).not.toHaveBeenCalled();
 	});
 
-	it('passes a no-op progress callback through when the option is omitted', async () => {
-		const sim = makeSim();
+	it('sends a count above one block to one worker whole without wasm concurrency', async () => {
+		const sim = makeSim({ iterations: 3000, concurrent: false });
 
 		await sim.runSim({ raw: true });
 
-		expect(typeof mocks.raidSimAsync.mock.calls[0][1]).toBe('function');
-		expect(() => mocks.raidSimAsync.mock.calls[0][1]({})).not.toThrow();
+		expect(mocks.raidSimAsync).toHaveBeenCalledTimes(1);
+		expect(mocks.runFixedSim).not.toHaveBeenCalled();
+	});
+
+	it('runs a Target ± request in blocks when wasm concurrency is available', async () => {
+		const sim = makeSim({ concurrent: true });
+		const request = makeRequest(0);
+		request.simOptions!.precision = SimPrecision.create({ targetErrorPct: 0.2, metric: PrecisionMetric.PrecisionMetricDps });
+		vi.mocked(sim.makeRaidSimRequest).mockReturnValue(request);
+
+		await sim.runSim({ precision: true, raw: true });
+
+		expect(mocks.runPrecisionTargetSim).toHaveBeenCalledTimes(1);
+		expect(mocks.runPrecisionTargetSim.mock.calls[0][0]).toBe(request);
+		expect(mocks.runFixedSim).not.toHaveBeenCalled();
+		expect(mocks.raidSimAsync).not.toHaveBeenCalled();
+	});
+
+	it('sends a Target ± request to one worker whole, precision kept, without wasm concurrency', async () => {
+		const sim = makeSim({ concurrent: false });
+		const request = makeRequest(0);
+		request.simOptions!.precision = SimPrecision.create({ targetErrorPct: 0.2, metric: PrecisionMetric.PrecisionMetricDps });
+		vi.mocked(sim.makeRaidSimRequest).mockReturnValue(request);
+
+		await sim.runSim({ precision: true, raw: true });
+
+		expect(mocks.raidSimAsync).toHaveBeenCalledTimes(1);
+		expect(mocks.raidSimAsync.mock.calls[0][0].simOptions.precision).toEqual(
+			SimPrecision.create({ targetErrorPct: 0.2, metric: PrecisionMetric.PrecisionMetricDps }),
+		);
+		expect(mocks.runPrecisionTargetSim).not.toHaveBeenCalled();
+		expect(mocks.runFixedSim).not.toHaveBeenCalled();
+	});
+
+	it('builds its request from its options as given', async () => {
+		const sim = makeSim();
+
+		await sim.runSim({ raw: true });
+		await sim.runSim({ precision: true, raw: true });
+
+		expect(vi.mocked(sim.makeRaidSimRequest).mock.calls.map(([options]) => options?.precision)).toEqual([undefined, true]);
 	});
 
 	it('forwards the progress callback option to the worker', async () => {
@@ -401,32 +482,38 @@ describe('Sim stats for an edited player', () => {
 	});
 });
 
-describe('Sim.runRaidSimRequest', () => {
+describe('Sim.statSweep', () => {
 	beforeEach(() => {
-		mocks.raidSimAsync.mockReset();
+		mocks.statSweepAsync.mockReset();
+		mocks.runConcurrentStatSweep.mockReset();
 	});
 
-	it('runs the request it is given and emits no result', async () => {
+	it('runs the request whole on one worker, on worker concurrency with two or more, and emits no result', async () => {
 		const sim = makeSim();
 		const emitted = vi.fn();
 		sim.simResultEmitter.on(emitted);
-		const result = RaidSimResult.create({ raidMetrics: { parties: [] } });
-		mocks.raidSimAsync.mockResolvedValue(result);
-		const request = makeRequest(2);
+		const result = StatSweepResult.create({ lanes: [{ dropped: true }] });
+		mocks.statSweepAsync.mockResolvedValue(result);
+		const request = StatSweepRequest.create({ baseRequest: makeRequest(2) });
 
-		expect(await sim.runRaidSimRequest(request, RequestTypes.StatSweep, vi.fn())).toBe(result);
-		expect(mocks.raidSimAsync.mock.calls[0][0]).toBe(request);
+		expect(await sim.statSweep(request, vi.fn())).toBe(result);
+		expect(mocks.statSweepAsync.mock.calls[0][0]).toBe(request);
 		expect(emitted).not.toHaveBeenCalled();
+
+		mocks.runConcurrentStatSweep.mockResolvedValue(result);
+		expect(await makeSim({ concurrent: true }).statSweep(request, vi.fn())).toBe(result);
+		expect(mocks.runConcurrentStatSweep.mock.calls[0][0]).toBe(request);
 	});
 
-	it('is stopped by an abort of its own type and not by an abort of the plain sims', async () => {
+	it('is stopped by an abort of its own type and not by an abort of the plain sims, and comes back with the abort', async () => {
 		const sim = makeSim();
 		const aborted = ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted });
-		mocks.raidSimAsync.mockImplementation(
-			(_request, _onProgress, signals) => new Promise(resolve => signals.abort.onTrigger(async () => resolve(RaidSimResult.create({ error: aborted })))),
+		mocks.statSweepAsync.mockImplementation(
+			(_request, _onProgress, signals) =>
+				new Promise(resolve => signals.abort.onTrigger(async () => resolve(StatSweepResult.create({ error: aborted })))),
 		);
-		const run = sim.runRaidSimRequest(makeRequest(2), RequestTypes.StatSweep, vi.fn());
-		await vi.waitFor(() => expect(mocks.raidSimAsync).toHaveBeenCalled());
+		const run = sim.statSweep(StatSweepRequest.create({ baseRequest: makeRequest(2) }), vi.fn());
+		await vi.waitFor(() => expect(mocks.statSweepAsync).toHaveBeenCalled());
 
 		await sim.signalManager.abortType(RequestTypes.IndividualSim | RequestTypes.BulkSim);
 		let settled = false;
@@ -436,14 +523,6 @@ describe('Sim.runRaidSimRequest', () => {
 
 		await sim.signalManager.abortType(RequestTypes.StatSweep);
 		expect((await run).error).toEqual(aborted);
-	});
-
-	it('throws a run that failed', async () => {
-		mocks.raidSimAsync.mockResolvedValue(
-			RaidSimResult.create({ error: ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeError, message: 'boom' }) }),
-		);
-
-		await expect(makeSim().runRaidSimRequest(makeRequest(2), RequestTypes.StatSweep, vi.fn())).rejects.toThrow(new SimError('boom'));
 	});
 });
 
@@ -475,7 +554,13 @@ describe('Sim.makeRaidSimRequest seed', () => {
 describe('Sim.reforgeOptimize', () => {
 	it('ships every row of each enchant the optimizer may pick, beside the equipped ones', async () => {
 		const crusader = UIEnchant.create({ effectId: 1900, itemId: 1, name: 'Enchant Weapon - Crusader', type: ItemType.ItemTypeWeapon });
-		const lesserImpact = UIEnchant.create({ effectId: 1897, itemId: 2, name: 'Enchant 2H Weapon - Lesser Impact', type: ItemType.ItemTypeWeapon });
+		const lesserImpact = UIEnchant.create({
+			effectId: 1897,
+			itemId: 2,
+			name: 'Enchant 2H Weapon - Lesser Impact',
+			type: ItemType.ItemTypeWeapon,
+			enchantType: EnchantType.EnchantTypeTwoHand,
+		});
 		const superiorStriking = UIEnchant.create({ effectId: 1897, itemId: 3, name: 'Enchant Weapon - Superior Striking', type: ItemType.ItemTypeWeapon });
 		Object.assign(mocks.db, {
 			getItemEffectRandPropPoints: () => undefined,
@@ -492,11 +577,33 @@ describe('Sim.reforgeOptimize', () => {
 			settings: ReforgeSettings.create(),
 			softCaps: [],
 			enchantOptions: [BulkEnchantSlotOptions.create({ slot: ItemSlot.ItemSlotMainHand, effectIds: [1897] })],
+			epChannels: [],
 		});
 
 		const [request] = mocks.reforgeOptimizeAsync.mock.calls[0];
 		const shipped = request.raid.parties[0].players[0].database.enchants.map((enchant: { name: string }) => enchant.name).sort();
 		expect(shipped).toEqual([crusader.name, lesserImpact.name, superiorStriking.name].sort());
+	});
+
+	it('sends the channel percents the spec shows, which decide the percents EP falls back on', async () => {
+		Object.assign(mocks.db, { getItemEffectRandPropPoints: () => undefined, getEnchantsByEffectId: () => [] });
+		mocks.reforgeOptimizeAsync.mockReset().mockResolvedValue(ReforgeOptimizeResult.create());
+		const sim = makeSim();
+		vi.spyOn(sim, 'getModifiedRaidProto').mockReturnValue(RaidProto.create({ parties: [{ players: [{}] }] }));
+		const epChannels = [PseudoStat.PseudoStatSpellCritPercent, PseudoStat.PseudoStatSpellHastePercent, PseudoStat.PseudoStatSpellHitPercent];
+
+		await sim.reforgeOptimize({
+			gear: new Gear({}),
+			preCapEPWeights: new Stats(),
+			undershootCaps: new Stats(),
+			settings: ReforgeSettings.create(),
+			softCaps: [],
+			enchantOptions: [],
+			epChannels,
+		});
+
+		const [request] = mocks.reforgeOptimizeAsync.mock.calls[0];
+		expect(request.epChannels).toEqual(epChannels);
 	});
 });
 
@@ -527,7 +634,7 @@ describe('Sim.runBulkSim', () => {
 		});
 		mocks.isWasm.mockResolvedValue(true);
 		mocks.runConcurrentBulkSim.mockReset().mockResolvedValue(BulkSimResult.create());
-		const sim = makeSim();
+		const sim = makeSim({ concurrent: true });
 		vi.spyOn(sim.raid, 'getActivePlayers').mockReturnValue([{ getGear: () => new Gear({ [ItemSlot.ItemSlotBack]: baselineCloak }) }] as any);
 		const backSpecs = [
 			ItemSpec.create({ id: 20, randomSuffix: 7, enchant: 849 }),
@@ -561,15 +668,32 @@ describe('Sim.runBulkSim', () => {
 		}
 	});
 
-	const makeEmptyBulkSim = (profession = Profession.ProfessionUnknown) => {
+	const makeEmptyBulkSim = (profession = Profession.ProfessionUnknown, concurrent = false) => {
 		Object.assign(mocks.db, { lookupItemSpec: () => null, getItemEffectRandPropPoints: () => undefined, getEnchantsByEffectId: () => [] });
 		mocks.runConcurrentBulkSim.mockReset().mockResolvedValue(BulkSimResult.create());
 		mocks.bulkSimAsync.mockReset().mockResolvedValue(BulkSimResult.create());
 		mocks.bulkCandidates.mockReset();
-		const sim = makeSim({ profession });
+		const sim = makeSim({ profession, concurrent });
 		vi.spyOn(sim.raid, 'getActivePlayers').mockReturnValue([{ getGear: () => new Gear({}) }] as any);
 		return sim;
 	};
+
+	it('ranks on the workers with worker concurrency, and hands one wasm worker the whole run with the candidates without it', async () => {
+		const candidates = BulkCandidatesResult.create({ candidates: [{ index: 0, gear: equipmentWithBack(ItemSpec.create({ id: 30 })) }] });
+		mocks.isWasm.mockResolvedValue(true);
+
+		const concurrent = makeEmptyBulkSim(undefined, true);
+		mocks.bulkCandidates.mockResolvedValue(candidates);
+		await concurrent.runBulkSim(() => {}, BulkSettings.create());
+		expect(mocks.runConcurrentBulkSim).toHaveBeenCalledTimes(1);
+		expect(mocks.bulkSimAsync).not.toHaveBeenCalled();
+
+		const oneWorker = makeEmptyBulkSim();
+		mocks.bulkCandidates.mockResolvedValue(candidates);
+		await oneWorker.runBulkSim(() => {}, BulkSettings.create());
+		expect(mocks.runConcurrentBulkSim).not.toHaveBeenCalled();
+		expect(mocks.bulkSimAsync.mock.calls[0][0].candidates).toHaveLength(1);
+	});
 
 	it('sends the native sim no candidates, so it generates them itself', async () => {
 		const sim = makeEmptyBulkSim();
@@ -656,6 +780,80 @@ describe('Sim.runBulkSim', () => {
 		expect(sim.getLastUsedRngSeed()).toBe(plain);
 	});
 
+	// The request is built for real, so its seed is drawn as a run draws it.
+	const makeSeededBulkSim = () => {
+		const sim = makeEmptyBulkSim();
+		vi.mocked(sim.makeRaidSimRequest).mockRestore();
+		vi.spyOn(sim, 'getModifiedRaidProto').mockReturnValue(RaidProto.create({ parties: [{ players: [{}] }] }));
+		vi.spyOn(sim.raid, 'getActivePlayers').mockReturnValue([{ getGear: () => new Gear({}), getPlayerSpec: () => undefined }] as any);
+		return sim;
+	};
+	const recordedSeed = (sim: Sim) => {
+		const { lastUsedRngSeed, lastUsedRngSeedVersion } = sim.store.getState().sim;
+		return { lastUsedRngSeed, lastUsedRngSeedVersion };
+	};
+
+	const sentSeed = () => Number(mocks.bulkSimAsync.mock.calls[0][0].baseRequest.simOptions.randomSeed);
+
+	it('records the seed a run sends after it asks the workers for candidates', async () => {
+		mocks.isWasm.mockResolvedValue(true);
+		const sim = makeSeededBulkSim();
+		mocks.bulkCandidates.mockResolvedValue(BulkCandidatesResult.create());
+
+		await sim.runBulkSim(() => {}, BulkSettings.create());
+
+		expect(mocks.bulkCandidates).toHaveBeenCalled();
+		expect(sim.getLastUsedRngSeed()).toBe(sentSeed());
+	});
+
+	it('records no seed for a request it builds or counts but does not run', async () => {
+		const sim = makeSeededBulkSim();
+		mocks.bulkCombinationCount.mockReset().mockResolvedValue({ combinations: 1 });
+		const drops = BulkSettings.create({ singleChange: true, items: [ItemSpec.create({ id: 30 })] });
+		await sim.runBulkSim(() => {}, drops, undefined, { rankToBaseline: true });
+		const ran = recordedSeed(sim);
+		expect(ran.lastUsedRngSeed).toBe(sentSeed());
+
+		// What the Drops recount does after a run: its cache read builds the run's request, then it counts.
+		sim.makeBulkSimRequest(drops, { rankToBaseline: true });
+		await sim.getBulkCombinationCount(drops);
+
+		expect(recordedSeed(sim)).toEqual(ran);
+	});
+
+	it('records the fixed seed a run sends', async () => {
+		const sim = makeSeededBulkSim();
+		sim.setFixedRngSeed(42);
+
+		await sim.runBulkSim(() => {}, BulkSettings.create());
+
+		expect(mocks.bulkSimAsync.mock.calls[0][0].baseRequest.simOptions.randomSeed).toBe(42n);
+		expect(sim.getLastUsedRngSeed()).toBe(42);
+	});
+
+	it('runs an override target in Target ± with Simulate’s cap whatever Simulate’s mode, and Simulate’s precision without one', () => {
+		const sim = makeEmptyBulkSim();
+		vi.mocked(sim.makeRaidSimRequest).mockRestore();
+		vi.spyOn(sim, 'getModifiedRaidProto').mockReturnValue(RaidProto.create({ parties: [{ players: [{}] }] }));
+		vi.spyOn(sim.raid, 'getActivePlayers').mockReturnValue([{ getGear: () => new Gear({}), getPlayerSpec: () => undefined }] as any);
+		sim.setShowPowerTools(true);
+		sim.setPrecisionMode('iterations');
+		sim.setIterations(3000);
+		sim.setPrecisionTarget(0.2);
+		sim.setMaxIterationMultiplier(40);
+
+		const sentOptions = (overrides: BulkSimOverrides) => sim.makeBulkSimRequest(BulkSettings.create(), overrides).baseRequest!.simOptions!;
+
+		expect(sentOptions({ targetErrorPct: 0.35 })).toMatchObject({
+			iterations: 0,
+			precision: { targetErrorPct: 0.35, metric: PrecisionMetric.PrecisionMetricDps, maxIterationMultiplier: 40 },
+		});
+		expect(sentOptions({}).iterations).toBe(3000);
+		expect(sentOptions({}).precision).toBeUndefined();
+		sim.setPrecisionMode('target');
+		expect(sentOptions({}).precision).toMatchObject({ targetErrorPct: 0.2, maxIterationMultiplier: 40 });
+	});
+
 	const cloakGear = (id: number, enchant?: UIEnchant) =>
 		new Gear({
 			[ItemSlot.ItemSlotBack]: new EquippedItem({
@@ -667,7 +865,7 @@ describe('Sim.runBulkSim', () => {
 	it('sends explicit candidates as they are on both paths, without asking the workers for candidates', async () => {
 		const cloak = cloakGear(30);
 		mocks.isWasm.mockResolvedValue(true);
-		const wasmSim = makeEmptyBulkSim();
+		const wasmSim = makeEmptyBulkSim(undefined, true);
 
 		await wasmSim.runBulkSim(() => {}, BulkSettings.create(), undefined, { candidates: [cloak] });
 
@@ -759,10 +957,77 @@ describe('Sim.runBulkSim', () => {
 		expect(await seedWith({ candidates: [cloakGear(30)] })).toBe(withCloakA);
 	});
 
+	it('draws one Drops seed whatever the selected items, the baseline alone on an empty candidate list included, and another for other settings', async () => {
+		const sim = makeEmptyBulkSim();
+		const drops = (ids: number[], enchants: BulkEnchantSlotOptions[] = []) =>
+			BulkSettings.create({ singleChange: true, items: ids.map(id => ItemSpec.create({ id })), enchants });
+		const seedWith = async (settings: BulkSettings, overrides: BulkSimOverrides = {}) => {
+			await sim.runBulkSim(() => {}, settings, undefined, overrides);
+			return mocks.bulkSimAsync.mock.calls.at(-1)![0].baseRequest.simOptions.randomSeed;
+		};
+		const dropsHash = hashString(hashString(EquipmentSpec.toJsonString(new Gear({}).asSpec())) + hashString(BulkSettings.toJsonString(drops([]))));
+
+		const one = await seedWith(drops([30]));
+
+		expect(one).toBe(BigInt(Number(BigInt('0x' + dropsHash.slice(0, 8)))));
+		expect(sim.getLastUsedRngSeed()).toBe(Number(one));
+		expect(await seedWith(drops([30, 31]))).toBe(one);
+		expect(await seedWith(drops([]), { candidates: [] })).toBe(one);
+		expect(await seedWith(drops([30], [BulkEnchantSlotOptions.create({ slot: ItemSlot.ItemSlotBack, effectIds: [1889] })]))).not.toBe(one);
+		expect(await seedWith(BulkSettings.create({ items: [ItemSpec.create({ id: 30 })] }))).not.toBe(await seedWith(BulkSettings.create()));
+	});
+
+	it('runs Drops on the fixed seed when one is set', async () => {
+		const sim = makeEmptyBulkSim();
+		vi.spyOn(sim, 'getFixedRngSeed').mockReturnValue(42);
+		vi.spyOn(sim, 'makeRaidSimRequest').mockImplementation(() =>
+			RaidSimRequest.create({ ...makeRequest(100), simOptions: { iterations: 100, randomSeed: 42n } }),
+		);
+
+		await sim.runBulkSim(() => {}, BulkSettings.create({ singleChange: true, items: [ItemSpec.create({ id: 30 })] }));
+
+		expect(mocks.bulkSimAsync.mock.calls[0][0].baseRequest.simOptions.randomSeed).toBe(42n);
+	});
+
+	it('builds the request it runs, with the seed it runs on and without the bulk gear database', async () => {
+		const sim = makeEmptyBulkSim();
+		const settings = BulkSettings.create({ singleChange: true, items: [ItemSpec.create({ id: 30 })] });
+
+		const built = sim.makeBulkSimRequest(settings, { topResults: 0, rankToBaseline: true });
+		await sim.runBulkSim(() => {}, settings, undefined, { topResults: 0, rankToBaseline: true });
+
+		const sent = mocks.bulkSimAsync.mock.calls[0][0];
+		expect(sent.rankToBaseline).toBe(true);
+		expect(built.baseRequest!.simOptions!.randomSeed).toBe(sent.baseRequest.simOptions.randomSeed);
+		expect({ ...built, baseRequest: undefined }).toEqual({ ...sent, baseRequest: undefined });
+		expect(built.baseRequest!.raid!.parties[0].players[0].database).toBeUndefined();
+		expect(sent.baseRequest.raid.parties[0].players[0].database).toBeDefined();
+	});
+
+	it('sends a DPS ranking as the bytes of a request with no ranking metric, and another metric as the last field on the same seed', () => {
+		const sim = makeSeededBulkSim();
+		const settings = BulkSettings.create({ singleChange: true, items: [ItemSpec.create({ id: 30 })] });
+		const built = (overrides: BulkSimOverrides) => {
+			const request = sim.makeBulkSimRequest(settings, { rankToBaseline: true, ...overrides });
+			request.requestId = '';
+			request.baseRequest!.requestId = '';
+			return request;
+		};
+		const plain = built({});
+		const dps = built({ rankingMetric: PrecisionMetric.PrecisionMetricDps });
+		const tmi = built({ rankingMetric: PrecisionMetric.PrecisionMetricTmi });
+
+		expect(BulkSimRequest.toBinary(dps)).toEqual(BulkSimRequest.toBinary(plain));
+		expect(BulkSimRequest.toJsonString(dps)).not.toContain('rankingMetric');
+		// Field 10 as a varint: its tag 10 << 3 = 0x50, then the enum's 4.
+		expect(BulkSimRequest.toBinary(tmi)).toEqual(new Uint8Array([...BulkSimRequest.toBinary(dps), 0x50, PrecisionMetric.PrecisionMetricTmi]));
+		expect(tmi.baseRequest!.simOptions!.randomSeed).toBe(dps.baseRequest!.simOptions!.randomSeed);
+	});
+
 	const armsGear = (enchant?: UIEnchant) => cloakGear(50, enchant);
 
-	const makeLiveGearBulkSim = (liveGear: Gear, profession = Profession.ProfessionUnknown) => {
-		const sim = makeEmptyBulkSim(profession);
+	const makeLiveGearBulkSim = (liveGear: Gear, profession = Profession.ProfessionUnknown, concurrent = false) => {
+		const sim = makeEmptyBulkSim(profession, concurrent);
 		vi.spyOn(sim.raid, 'getActivePlayers').mockReturnValue([{ getGear: () => liveGear }] as any);
 		return sim;
 	};
@@ -773,7 +1038,7 @@ describe('Sim.runBulkSim', () => {
 		const cloak = cloakGear(30);
 
 		mocks.isWasm.mockResolvedValue(true);
-		await makeLiveGearBulkSim(liveGear).runBulkSim(() => {}, BulkSettings.create(), undefined, {
+		await makeLiveGearBulkSim(liveGear, undefined, true).runBulkSim(() => {}, BulkSettings.create(), undefined, {
 			baselineGear: arms,
 			candidates: [cloak, liveGear],
 		});
@@ -870,7 +1135,7 @@ describe('Sim.runBulkSim', () => {
 
 	it('drops the WASM candidates that repeat the baseline or one another', async () => {
 		mocks.isWasm.mockResolvedValue(true);
-		const sim = makeEmptyBulkSim();
+		const sim = makeEmptyBulkSim(undefined, true);
 		const cloak = equipmentWithBack(ItemSpec.create({ id: 30 }));
 		mocks.bulkCandidates.mockResolvedValue(
 			BulkCandidatesResult.create({

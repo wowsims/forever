@@ -10,21 +10,26 @@ func (rogue *Rogue) registerSubtletyTalents() {
 	// Tier 1
 	rogue.registerSetup()
 	// Master of Deception NYI
-	rogue.registerOpportunity()
+	spelldata.ParseStatic(&rogue.Character,
+		spellData.Opportunity.Rank(rogue.Talents.Opportunity))
 
 	// Tier 2
-	rogue.registerDirtyDeeds()
+	spelldata.ParseStatic(&rogue.Character,
+		spellData.DirtyDeeds.Rank(rogue.Talents.DirtyDeeds))
 	// Camouflage NYI
-	rogue.registerImprovedAmbush()
+	spelldata.ParseStatic(&rogue.Character,
+		spellData.ImprovedAmbush.Rank(rogue.Talents.ImprovedAmbush))
 	// Dirty Tricks NYI
 
 	// Tier 3
 	rogue.registerInitiative()
 	rogue.registerPremeditation()
-	rogue.registerSerratedBlades()
+	spelldata.ParseStatic(&rogue.Character,
+		spellData.SerratedBlades.Rank(rogue.Talents.SerratedBlades))
 
 	// Tier 4
-	rogue.registerElusiveness()
+	spelldata.ParseStatic(&rogue.Character,
+		spellData.Elusiveness.Rank(rogue.Talents.Elusiveness))
 	rogue.registerGhostlyStrike()
 	// Quick Getaway NYI
 
@@ -38,15 +43,6 @@ func (rogue *Rogue) registerSubtletyTalents() {
 
 	// Tier 7
 	rogue.registerDeathMark()
-}
-
-func (rogue *Rogue) registerOpportunity() {
-	if rogue.Talents.Opportunity == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&rogue.Character,
-		spellData.Opportunity.Rank(rogue.Talents.Opportunity))
 }
 
 func (rogue *Rogue) registerInitiative() {
@@ -82,8 +78,7 @@ func (rogue *Rogue) registerGhostlyStrike() {
 	config.DamageMultiplier = core.TernaryFloat64(rogue.HasDagger(core.MainHand), ghostlyStrikeRank.EffectN(4).Percent(), ghostlyStrikeRank.EffectN(1).Percent())
 
 	// The dodge buff is the spell's own aura: its duration and the dodge its second effect adds.
-	dodgeBuff := rogue.RegisterAura(spelldata.AuraConfig(ghostlyStrikeRank))
-	spelldata.ParseEffects(&rogue.Character, dodgeBuff, ghostlyStrikeRank, spelldata.Effects(2))
+	dodgeBuff := spelldata.RegisterBuff(&rogue.Character, ghostlyStrikeRank, spelldata.Effects(2))
 	config.RelatedSelfBuff = dodgeBuff
 
 	// The strike's last effect triggers a buff that lets the next Ambush or Garrote skip Stealth.
@@ -132,33 +127,6 @@ func (rogue *Rogue) registerGhostlyStrike() {
 	})
 }
 
-func (rogue *Rogue) registerImprovedAmbush() {
-	if rogue.Talents.ImprovedAmbush == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&rogue.Character,
-		spellData.ImprovedAmbush.Rank(rogue.Talents.ImprovedAmbush))
-}
-
-func (rogue *Rogue) registerElusiveness() {
-	if rogue.Talents.Elusiveness == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&rogue.Character,
-		spellData.Elusiveness.Rank(rogue.Talents.Elusiveness))
-}
-
-func (rogue *Rogue) registerSerratedBlades() {
-	if rogue.Talents.SerratedBlades == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&rogue.Character,
-		spellData.SerratedBlades.Rank(rogue.Talents.SerratedBlades))
-}
-
 func (rogue *Rogue) registerPreparation() {
 	if !rogue.Talents.Preparation {
 		return
@@ -189,6 +157,10 @@ func (rogue *Rogue) registerPreparation() {
 		if rogue.Riposte != nil {
 			rogue.Riposte.CD.Set(0)
 		}
+		// The tooltip's "your other Rogue abilities" takes in Shank (EV-0269).
+		if rogue.Shank != nil {
+			rogue.Shank.CD.Set(0)
+		}
 	}
 
 	rogue.Preparation = rogue.RegisterSpell(config)
@@ -197,15 +169,6 @@ func (rogue *Rogue) registerPreparation() {
 		Spell: rogue.Preparation,
 		Type:  core.CooldownTypeDPS,
 	})
-}
-
-func (rogue *Rogue) registerDirtyDeeds() {
-	if rogue.Talents.DirtyDeeds == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&rogue.Character,
-		spellData.DirtyDeeds.Rank(rogue.Talents.DirtyDeeds))
 }
 
 var hemorrhageRank = spellData.Hemorrhage.Highest()
@@ -280,7 +243,7 @@ func (rogue *Rogue) registerSetup() {
 
 	trigger := spelldata.ProcTrigger(&rogue.Character, setupRank,
 		func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
-			// The dodged attack's result is on the rogue; the point goes on the attacker, the rogue's target at the
+			// The dodged attack's result is on the rogue. The point goes on the attacker, the rogue's target at the
 			// dodge, even if the target changes before this deferred handler runs.
 			rogue.AddComboPoints(sim, spell.Unit, int32(setupTriggered.ProcEnergizeEffect().Roll(sim)), setupMetrics)
 		})

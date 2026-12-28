@@ -33,6 +33,54 @@ func TestBearShippedAplRuns(t *testing.T) {
 	}
 }
 
+func TestAdaptiveBearMaulsOnFirstSwing(t *testing.T) {
+	whiteSwing := core.ActionID{OtherID: proto.OtherAction_OtherActionAttack}.WithHand(proto.ItemSlot_ItemSlotMainHand)
+	maulSwing := core.ActionID{SpellID: spellMaul, Tag: 1}
+	for _, tc := range []struct {
+		name     string
+		distance float64
+		swap     bool
+	}{
+		{name: "melee"},
+		{name: "charge", distance: 25},
+		{name: "MCP then charge", distance: 25, swap: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req := bearNakedRequest()
+			player := req.Raid.Parties[0].Players[0]
+			player.DistanceFromTarget = tc.distance
+			if tc.swap {
+				equipBearMcpSwap(player)
+			}
+			req.Encounter.Duration = 8
+			req.SimOptions.Debug = true
+			result := core.RunSim(req, nil, simsignals.CreateSignals())
+			if result.Error != nil {
+				t.Fatal(result.Error.Message)
+			}
+			if tc.swap && !strings.Contains(result.Logs, "[Bear (#1)] Item Swap to set Swap1") {
+				t.Fatal("the bear did not swap to MCP")
+			}
+			for _, line := range strings.Split(result.Logs, "\n") {
+				_, cast, ok := strings.Cut(line, "] [Bear (#1)] Casting ")
+				if !ok {
+					continue
+				}
+				if strings.HasPrefix(cast, whiteSwing.String()) {
+					t.Fatalf("first swing was a white attack: %s", line)
+				}
+				if strings.HasPrefix(cast, maulSwing.String()) {
+					if !strings.Contains(cast, "APL: prepull ") {
+						t.Fatalf("first Maul was not queued before combat: %s", line)
+					}
+					return
+				}
+			}
+			t.Fatal("the bear never swung")
+		})
+	}
+}
+
 // On a bleed-immune target the shipped rotation casts no Lacerate and Swipes in its place.
 func TestShippedAPLSwipesInPlaceOfLacerateOnABleedImmuneTarget(t *testing.T) {
 	for _, talents := range []string{DefaultTalents, HybridTalents} {
@@ -74,10 +122,7 @@ func TestShippedAPLSwipesWithoutLacerate(t *testing.T) {
 }
 
 func bearNakedRequest() *proto.RaidSimRequest {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand].Id = 1613
 	return &proto.RaidSimRequest{
 		SimOptions: &proto.SimOptions{RandomSeed: 1, Iterations: 1, IsTest: true},
@@ -324,6 +369,15 @@ func selectedAdaptiveBearAPL() *proto.APLRotation {
 	return core.GetAplRotation("../../../ui/specs/druid/feralbear/apls", "adaptive").Rotation
 }
 
+func equipBearMcpSwap(p *proto.Player) {
+	p.EnableItemSwap = true
+	items := core.EmptyItemSpecs()
+	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 9449, Enchant: 1896}
+	p.ItemSwap = &proto.ItemSwap{Items: items}
+	p.Consumables = googleProto.Clone(p.Consumables).(*proto.ConsumesSpec)
+	p.Consumables.SwapMhImbueId = 12643
+}
+
 func TestAdaptiveMcpReturnsToMainWeapon(t *testing.T) {
 	for _, selected := range []bool{false, true} {
 		req := bearRequest(selectedAdaptiveBearAPL(), 1)
@@ -332,16 +386,8 @@ func TestAdaptiveMcpReturnsToMainWeapon(t *testing.T) {
 		p := req.Raid.Parties[0].Players[0]
 		p.DistanceFromTarget = 25
 		mainID := p.Equipment.Items[proto.ItemSlot_ItemSlotMainHand].Id
-		p.EnableItemSwap = selected
 		if selected {
-			items := make([]*proto.ItemSpec, 17)
-			for i := range items {
-				items[i] = &proto.ItemSpec{}
-			}
-			items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 9449, Enchant: 1896}
-			p.ItemSwap = &proto.ItemSwap{Items: items}
-			p.Consumables = googleProto.Clone(p.Consumables).(*proto.ConsumesSpec)
-			p.Consumables.SwapMhImbueId = 12643
+			equipBearMcpSwap(p)
 		}
 		sim := core.NewSim(req, simsignals.CreateSignals())
 		for range 2 {
@@ -483,7 +529,7 @@ func bearTarget() *proto.Target {
 	return target
 }
 
-// What the APL editor marks with a warning or an error, by priority list line; group i's line j is
+// What the APL editor marks with a warning or an error, by priority list line. Group i's line j is
 // 100*(i+1)+j. Prepull lines are -1 and validations by UUID -2.
 func bearAPLWarnings(t *testing.T, req *proto.RaidSimRequest) map[int][]string {
 	t.Helper()
@@ -515,13 +561,16 @@ func bearAPLWarnings(t *testing.T, req *proto.RaidSimRequest) map[int][]string {
 	return warnings
 }
 
-// The single-target priority keeps Lacerate and does not select Swipe on a larger encounter.
-func TestAdaptiveBearKeepsSingleTargetPriority(t *testing.T) {
+// One target takes neither Swipe nor a second Lacerate. Two targets both take Lacerate. Three take Swipe once the main
+// target has five Lacerates.
+func TestAdaptiveBearFollowsTheNumberOfTargets(t *testing.T) {
 	for _, check := range []struct {
-		targets int
-		swipes  bool
-	}{{1, false}, {2, false}} {
-		req := bearRequest(selectedAdaptiveBearAPL(), 20)
+		targets         int
+		lacerateOnOther bool
+		swipes          bool
+	}{{1, false, false}, {2, true, false}, {3, false, true}} {
+		req := bearRequest(selectedAdaptiveBearAPL(), 1)
+		req.SimOptions.Debug = true
 		req.Encounter.Targets = make([]*proto.Target, check.targets)
 		for i := range req.Encounter.Targets {
 			req.Encounter.Targets[i] = core.NewDefaultTarget()
@@ -530,12 +579,26 @@ func TestAdaptiveBearKeepsSingleTargetPriority(t *testing.T) {
 		if result.Error != nil {
 			t.Fatal(result.Error.Message)
 		}
-		actions := result.RaidMetrics.Parties[0].Players[0].Actions
-		if got := bearCastsOf(actions, spellSwipe) > 0; got != check.swipes {
-			t.Errorf("%d targets: Swipe cast = %t, want %t", check.targets, got, check.swipes)
+		mainStacks := fmt.Sprintf("[Target 1] {SpellID: %d} stacks: ", spellLacerate)
+		otherStacks := fmt.Sprintf("[Target 2] {SpellID: %d} stacks: ", spellLacerate)
+		swipeCast := fmt.Sprintf("Casting {SpellID: %d}", spellSwipe)
+		stacks, swipes := "0", 0
+		for _, line := range strings.Split(result.Logs, "\n") {
+			if _, change, ok := strings.Cut(line, mainStacks); ok {
+				_, stacks, _ = strings.Cut(change, " --> ")
+			}
+			if strings.Contains(line, swipeCast) {
+				swipes++
+				if stacks != "5" {
+					t.Fatalf("%d targets: Swipe with %s Lacerates on the main target: %s", check.targets, stacks, line)
+				}
+			}
 		}
-		if bearCastsOf(actions, spellLacerate) == 0 {
-			t.Errorf("%d targets: Lacerate was never cast, so nothing bleeds", check.targets)
+		if got := strings.Contains(result.Logs, otherStacks); got != check.lacerateOnOther {
+			t.Errorf("%d targets: Lacerate on the second target = %t, want %t", check.targets, got, check.lacerateOnOther)
+		}
+		if got := swipes > 0; got != check.swipes {
+			t.Errorf("%d targets: Swipe cast = %t, want %t", check.targets, got, check.swipes)
 		}
 	}
 }

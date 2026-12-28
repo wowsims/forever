@@ -1,4 +1,4 @@
-import { DistributionMetrics } from '@generated/proto/api';
+import { DistributionMetrics, PrecisionMetric } from '@generated/proto/api';
 import { APLRotation } from '@generated/proto/apl';
 import { Class, ItemSlot, ItemType, Spec } from '@generated/proto/common';
 import { UIItem } from '@generated/proto/ui';
@@ -11,7 +11,7 @@ import { patchBulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { createSimStore } from '@sim/state/sim_store';
 
-// A set wearing the helm `id`, named `Helm <id>`; two sets built from one id are the same set to the gear identity key.
+// A set wearing the helm `id`, named `Helm <id>`. Two sets built from one id are the same set to the gear identity key.
 export const compareGearSet = (id: number) =>
 	new Gear({
 		[ItemSlot.ItemSlotHead]: new EquippedItem({
@@ -47,11 +47,18 @@ const encounter = (name: string, duration: number, ranked: Array<[number, number
 		isCurrent: false,
 		duration,
 		durationVariation: 5,
-		results: { chains: results.map(ranking => [ranking]), originalGearResults: base, referenceIsCurrent: true, currentGear: CURRENT, iterations: 100 },
+		results: {
+			metric: PrecisionMetric.PrecisionMetricDps,
+			chains: results.map(ranking => [ranking]),
+			originalGearResults: base,
+			referenceIsCurrent: true,
+			currentGear: CURRENT,
+			iterations: 100,
+		},
 	};
 };
 
-// Run order Patchwerk, Council, Ragnaros; display order Council, Patchwerk, Ragnaros.
+// Run order Patchwerk, Council, Ragnaros. Display order Council, Patchwerk, Ragnaros.
 export const BULK_COMPARE_ENTRIES: BulkEncounterResults[] = [
 	encounter('Patchwerk', 300, [
 		[2, 1100],
@@ -86,6 +93,7 @@ const bestEncounter = (name: string, duration: number, ranked: BulkRankedResult[
 		duration,
 		durationVariation: 5,
 		results: {
+			metric: PrecisionMetric.PrecisionMetricDps,
 			chains: results.map(ranking => [ranking]),
 			originalGearResults: results[0],
 			referenceIsCurrent: false,
@@ -95,7 +103,7 @@ const bestEncounter = (name: string, duration: number, ranked: BulkRankedResult[
 	};
 };
 
-// Three bundles over three encounters with the Current bundle unticked; display order Council, Patchwerk, Ragnaros.
+// Three bundles over three encounters with the Current bundle unticked. Display order Council, Patchwerk, Ragnaros.
 export const BULK_COMPARE_BEST_ENTRIES: BulkEncounterResults[] = [
 	bestEncounter('Patchwerk', 300, [
 		buildResult('Pre-BiS (Fury)', 2, 1100),
@@ -119,6 +127,6 @@ export const makeBulkCompareHost = (entries: BulkEncounterResults[] = BULK_COMPA
 		getClass: () => Class.ClassUnknown,
 	} as unknown as Player<any>;
 	seedBulkSettings(player);
-	patchBulkState(player, { gearStarted: true, gearResults: entries });
+	patchBulkState(player, { mode: 'gear', gearResults: entries });
 	return { player, sim: player.sim } as unknown as IndividualSimHost<any>;
 };

@@ -1,5 +1,6 @@
 import { formatAverage, formatStdev } from '@features/results/components/ResultMetricList/utils';
 import { AXIS_GRID_COLOR, cssVarColor } from '@features/results/components/Timeline/chart/colors';
+import { resultMetricLabel } from '@features/results/model/sim_results';
 import type { ResultMetric } from '@features/results/model/topline_metrics';
 import i18n from '@i18n/config';
 import type { StatSweepPoint } from '@sim/cache/stat_sweep_history';
@@ -58,11 +59,9 @@ const Y_GRACE = '5%';
 
 const t = (key: string, options: Record<string, unknown> = {}) => i18n.t(`sidebar.buttons.stat_sweep.${key}`, options);
 
-const metricLabel = (metric: StatSweepMetric) => i18n.t(`sidebar.results.metrics.${metric}.label`);
-
 const seriesColor = (slot: number) => cssVarColor(`--color-chart-series-${slot + 1}`);
 
-// The sim card's own formatting of a metric and its ±; TMI is the one the card gives in percent.
+// The sim card's own formatting of a metric and its ±. TMI is the one the card gives in percent.
 const cardMetric = (metric: StatSweepMetric, average: number, stdev = 0): ResultMetric => ({
 	metric,
 	name: '',
@@ -142,7 +141,8 @@ const shown = (value: number) => formatToNumber(value, { useGrouping: false });
 
 const withUnit = (unitStat: UnitStat, amount: string) => (unitStat.convertDefaultUnitsToPercent(1) === null ? amount : `${amount}%`);
 
-// The points a step added with their sign, as in +20 or -10. The sign shows at 0 too, since a tooltip with no total would read a bare 0 as the total; the other texts share this format.
+// The points a step added with their sign, as in +20 or -10. The sign shows at 0 too, since a tooltip with no total
+// would read a bare 0 as the total. The other texts share this format.
 const addedText = (offset: number) => formatToNumber(offset, { signDisplay: 'always', useGrouping: false });
 
 /** The run's label, with the points added at which more of the stat stopped changing any metric. */
@@ -245,7 +245,7 @@ function options(series: ReadonlyArray<StatSweepSeries>, metric: StatSweepMetric
 				type: 'linear',
 				beginAtZero: false,
 				grace: Y_GRACE,
-				title: { display: true, text: metricLabel(metric), color: cssVarColor('--color-foreground') },
+				title: { display: true, text: resultMetricLabel(metric), color: cssVarColor('--color-foreground') },
 				grid: { color: AXIS_GRID_COLOR },
 			},
 		},
@@ -255,9 +255,9 @@ function options(series: ReadonlyArray<StatSweepSeries>, metric: StatSweepMetric
 export const StatSweepChart = ({ series, metric, metrics, onMetricChange, showSpread, onShowSpreadChange }: StatSweepChartProps) => {
 	const data = useMemo(() => ({ datasets: datasets(series, metric, showSpread) }) satisfies ChartData<'line', SweepDatum[]>, [series, metric, showSpread]);
 	const chartOptions = useMemo(() => options(series, metric), [series, metric]);
-	const metricOptions = useMemo(() => metrics.map(value => ({ value, label: metricLabel(value) })), [metrics]);
+	const metricOptions = useMemo(() => metrics.map(value => ({ value, label: resultMetricLabel(value) })), [metrics]);
 	const hasPoints = series.some(run => run.points.length);
-	const label = metricLabel(metric);
+	const label = resultMetricLabel(metric);
 
 	// The empty text sits in the chart's box, so the first point does not resize the dialog.
 	return (

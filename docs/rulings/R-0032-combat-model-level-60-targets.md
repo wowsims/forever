@@ -5,5 +5,5 @@
 - Pull request: #70
 - Evidence: not needed: a sim design choice
 
-The combat model is level 60 with target levels 58 to 63: attack tables come from the level difference, capped at +3,
-and per-hand weapon skill.
+The combat model is level 60, with target levels 58 to 63. Attack tables come from the level difference, capped at +3,
+and from per-hand weapon skill.

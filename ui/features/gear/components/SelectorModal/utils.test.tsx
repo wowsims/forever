@@ -1,11 +1,11 @@
-import { EnchantProcKind, ItemQuality, ScalingItemProperties } from '@generated/proto/common';
+import { EnchantProcKind, ItemQuality, ScalingItemProperties, UnitStats } from '@generated/proto/common';
 import { UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 import type { Player } from '@sim/player/player';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import { describe, expect, it } from 'vitest';
 
 import { type GearData, SelectorModalTabs } from '../../types';
-import { buildSelectorTabs, eligibilityFor } from './utils';
+import { buildSelectorTabs } from './utils';
 
 const gearData: GearData = { equipItem: () => undefined, getEquippedItem: () => null, subscribe: () => () => undefined };
 
@@ -112,20 +112,25 @@ describe('the items tab over several slots', () => {
 	it('values each item in the first slot that lists it', () => {
 		expect(itemsTab.itemData.map(row => itemsTab.computeEP(row.item))).toEqual([11, 21, 32]);
 	});
+
+	it('leaves out the items the gear data does not list', () => {
+		const listed = buildSelectorTabs({
+			player: multiSlotPlayer,
+			slot: 1,
+			gearData: { ...gearData, addOnly: true, itemSlots: [1, 2], listsItem: listedItem => listedItem.id !== 2 },
+			equippedItem: null,
+		})[0];
+
+		expect(listed.itemData.map(row => row.id)).toEqual([1, 3]);
+	});
 });
 
 describe('the enchants tab EP comparison', () => {
 	it('compares only enchants whose EP is their whole worth, not a proc enchant', () => {
 		const comparable = tabs({ player: {}, item: null }).find(tab => tab.label === SelectorModalTabs.Enchants)!.epComparable!;
-		const stat = Enchant.create({ effectId: 1, stats: [0, 25] });
-		const proc = Enchant.create({ effectId: 2, stats: [0, 25], procKind: EnchantProcKind.EnchantProcKindCombat });
+		const stat = Enchant.create({ effectId: 1, unitStats: UnitStats.create({ stats: [0, 25] }) });
+		const proc = Enchant.create({ effectId: 2, unitStats: UnitStats.create({ stats: [0, 25] }), procKind: EnchantProcKind.EnchantProcKindCombat });
 		expect(comparable(stat)).toBe(true);
 		expect(comparable(proc)).toBe(false);
-	});
-});
-
-describe('eligibilityFor', () => {
-	it('reports what an empty slot offers', () => {
-		expect(eligibilityFor({ player: player({}), slot: 0 })).toEqual({ hasEnchants: true });
 	});
 });

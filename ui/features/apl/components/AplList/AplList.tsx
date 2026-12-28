@@ -24,7 +24,7 @@ export interface AplListRootProps {
 }
 
 /**
- * One APL pane's tree. Its items are the pane's top-level entries; a drop anywhere under it, the
+ * One APL pane's tree. Its items are the pane's top-level entries. A drop anywhere under it, the
  * nested lists included, goes through `applyMove` as one rotation write.
  */
 const Root = ({ group, isGroup, layout, density = 'compact', testId, children }: AplListRootProps) => {
@@ -70,14 +70,14 @@ export interface AplListEntryProps {
 	id: string;
 	/** The translated singular, e.g. "Action": names the item in the trigger and menu labels. */
 	label: string;
-	/** A name or a heading; an action row has none, so its body starts right after the handle. */
+	/** A name or a heading. An action row has none, so its body starts right after the handle. */
 	title?: ReactNode;
 	titleAs?: 'span' | 'h6';
 	/** Status and toggles beside the trigger: the validations badge, the hide eye. */
 	aside?: ReactNode;
-	/** A drag handle; a section stays where it is. */
+	/** A drag handle. A section stays where it is. */
 	movable?: boolean;
-	/** Tree.Item.Action entries; without them the item has no menu. */
+	/** Tree.Item.Action entries. Without them the item has no menu. */
 	actions?: ReactNode;
 	disabled?: boolean;
 	/** A row the eye has switched off: its handle and title fade with its body. */
@@ -175,7 +175,7 @@ export interface AplRevealTargetProps {
 
 /**
  * The body of a row or a sequence step, inside its `Tree.Item.Body`. When a cast's click opens an entry
- * through it, it opens its item; when the entry is this one, it scrolls into view and flashes. The
+ * through it, it opens its item. When the entry is this one, it scrolls into view and flashes. The
  * scroll waits a frame, for the tab, the sub-tab and the items above it to have opened.
  */
 export const AplRevealTarget = ({ getItem, children }: AplRevealTargetProps) => {

@@ -13,7 +13,7 @@ func (mage *Mage) registerArmorSpells() {
 	// Frost Warding raises Frost and Ice Armor's armor and resistance.
 	warding := 1 + spellData.FrostWarding.EffectAt(1).FractionAt(mage.Talents.FrostWarding)
 	// Arcane Shielding's effect 2 raises Mage Armor's resistances (effect 1), so that effect is
-	// scaled here; the casting regen (effect 2) is parsed.
+	// scaled here. The casting regen (effect 2) is parsed.
 	shielding := 1 + spellData.ArcaneShielding.EffectAt(2).FractionAt(mage.Talents.ArcaneShielding)
 
 	// Only the highest rank is registered: the mage casts the rank configured here, not every rank
@@ -65,16 +65,12 @@ func (mage *Mage) registerArmor(rank *spelldata.Spell, classMask int64, bonus st
 	aura := mage.RegisterAura(spelldata.AuraConfig(rank, spelldata.RankLabel(rank, &mage.Unit))).AttachStatsBuff(bonus)
 	aura.NewExclusiveEffect("Mage Armor", true, core.ExclusiveEffect{})
 
-	config := spelldata.SpellConfig(&mage.Unit, rank, spelldata.Flags(core.SpellFlagAPL|core.SpellFlagHelpful))
+	config := spelldata.SpellConfig(&mage.Unit, rank,
+		spelldata.Flags(core.SpellFlagAPL|core.SpellFlagHelpful), spelldata.SelfBuff(aura))
 	config.ClassSpellMask = classMask
-	config.RelatedSelfBuff = aura
 
 	config.ExtraCastCondition = func(_ *core.Simulation, _ *core.Unit) bool {
 		return !aura.IsActive()
-	}
-
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		aura.Activate(sim)
 	}
 
 	mage.RegisterSpell(config)

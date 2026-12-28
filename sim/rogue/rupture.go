@@ -8,6 +8,8 @@ import (
 var ruptureRank = spellData.Rupture.Highest()
 var ruptureApScaling = [6]float64{0, 0.01, 0.02, 0.03, 0.03, 0.03}
 
+const ruptureApShareRaise = 1.175 // Build 71309's tick raise at 5 combo points, 68.9/58.65, which the share follows (EV-0086).
+
 func (rogue *Rogue) registerRupture() {
 	tick := ruptureRank.PeriodicEffect()
 	tickBase := tick.Average()
@@ -16,13 +18,13 @@ func (rogue *Rogue) registerRupture() {
 	comboPoints := map[int32]int32{}
 
 	config := spelldata.SpellConfig(&rogue.Unit, ruptureRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
-	config.ExtraCastCondition = rogue.FinisherExtraCastCondition
+	rogue.finisher(&config)
 	config.ClassSpellMask = RogueSpellRupture
 
 	config.Dot = spelldata.DotConfig(ruptureRank, tick)
 	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
 		points := comboPoints[target.UnitIndex]
-		damage := tickBase + tickPerPoint*float64(points) + dot.Spell.MeleeAttackPower(target)*ruptureApScaling[points]
+		damage := tickBase + tickPerPoint*float64(points) + dot.Spell.MeleeAttackPower(target)*ruptureApScaling[points]*ruptureApShareRaise
 		dot.Spell.CalcAndDealPeriodicDamage(sim, target, damage, ruptureRank.TickOutcome(dot))
 	}
 
@@ -41,9 +43,6 @@ func (rogue *Rogue) registerRupture() {
 		}
 		spell.DealOutcome(sim, result)
 	}
-
-	config.MetricSplits = 6
-	config.Cast.ModifyCast = rogue.setFinisherMetricsSplit
 
 	rogue.Rupture = rogue.RegisterSpell(config)
 }

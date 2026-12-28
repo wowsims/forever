@@ -13,11 +13,11 @@ export type ToggleGroupTone = 'accent' | 'neutral';
 export interface ToggleGroupProps<T extends string> {
 	options: ReadonlyArray<ToggleGroupOption<T>>;
 	value: T;
-	/** Called with the clicked option; a click on the option already pressed reports nothing. */
+	/** Called with the clicked option. A click on the option already pressed reports nothing. */
 	onChange: (next: T) => void;
 	'aria-label'?: string;
 	size?: ControlSize;
-	/** `neutral` draws the buttons in grey, for a switch that should not draw the eye. */
+	/** `neutral` draws the buttons as input fields are drawn, for a switch that should not draw the eye. */
 	tone?: ToggleGroupTone;
 	orientation?: ButtonGroupProps['orientation'];
 	disabled?: boolean;
@@ -27,7 +27,7 @@ export interface ToggleGroupProps<T extends string> {
 
 const VARIANTS: Record<ToggleGroupTone, { pressed: ButtonVariant; unpressed: ButtonVariant }> = {
 	accent: { pressed: 'primary', unpressed: 'outline-primary' },
-	neutral: { pressed: 'secondary', unpressed: 'outline-secondary' },
+	neutral: { pressed: 'field', unpressed: 'outline-field' },
 };
 
 export const ToggleGroup = <T extends string>({

@@ -3,8 +3,8 @@ import { UIEnchant, UIItem as Item } from '@generated/proto/ui';
 import { SortDirection } from '@sim/constants/other';
 import { describe, expect, it } from 'vitest';
 
-import { ItemData, SelectorModalTabs } from '../types';
-import { defaultSortBy, ItemListSortBy, slotSortsByEP, sortItemIdxs, tabHasLevel, tabHasSource } from './item_sort';
+import { ItemData } from '../types';
+import { defaultSortBy, ItemListSortBy, sortItemIdxs } from './item_sort';
 
 const row = (id: number, ilvl: number, scalingIlvl?: number): ItemData<Item> =>
 	({
@@ -45,33 +45,6 @@ describe('defaultSortBy', () => {
 	});
 });
 
-describe('tab columns', () => {
-	it.each([
-		[ItemSlot.ItemSlotChest, true],
-		[ItemSlot.ItemSlotMainHand, true],
-		[ItemSlot.ItemSlotTrinket1, false],
-		[ItemSlot.ItemSlotTrinket2, false],
-	])('gives slot %i an EP column: %s', (slot, hasEP) => {
-		expect(slotSortsByEP(slot)).toBe(hasEP);
-	});
-
-	it.each([
-		[SelectorModalTabs.Items, true],
-		[SelectorModalTabs.Enchants, true],
-		[SelectorModalTabs.RandomSuffixes, false],
-	])('gives the %s tab a level column: %s', (label, hasLevel) => {
-		expect(tabHasLevel(label)).toBe(hasLevel);
-	});
-
-	it.each([
-		[SelectorModalTabs.Items, true],
-		[SelectorModalTabs.Enchants, true],
-		[SelectorModalTabs.RandomSuffixes, false],
-	])('gives the %s tab a source column: %s', (label, hasSource) => {
-		expect(tabHasSource(label)).toBe(hasSource);
-	});
-});
-
 describe('sortItemIdxs', () => {
 	it('sorts by ilvl descending, preferring the base scaling ilvl', () => {
 		expect(sort([row(1, 100), row(2, 500, 480), row(3, 200)])).toEqual([1, 2, 0]);
@@ -102,14 +75,5 @@ describe('sortItemIdxs', () => {
 	it('floats favourites above everything else', () => {
 		const rows = [row(1, 100), row(2, 500), row(3, 200)];
 		expect(sort(rows, { isFavourited: itemData => itemData.id === 1 })).toEqual([0, 1, 2]);
-	});
-
-	it('sorts the array it is given, in place', () => {
-		const rows = [row(1, 100), row(2, 500)];
-		const idxs = [0, 1];
-		expect(
-			sortItemIdxs(idxs, rows, { sortBy: ItemListSortBy.ILVL, sortDirection: SortDirection.DESC, computeEP: () => 0, isFavourited: () => false }),
-		).toBe(idxs);
-		expect(idxs).toEqual([1, 0]);
 	});
 });

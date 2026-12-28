@@ -3,14 +3,15 @@
 package forever_test
 
 import (
+	"fmt"
 	"math"
 	"slices"
 	"testing"
 	"time"
 
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -24,9 +25,6 @@ func init() {
 		func(character *core.Character, _ *proto.Player, _ *proto.Raid) core.Agent {
 			return &testDruid{Character: *character}
 		},
-		func(player *proto.Player, spec any) {
-			player.Spec = spec.(*proto.Player_BalanceDruid)
-		},
 	)
 	core.RegisterAgentFactory(
 		proto.Player_Hunter{},
@@ -34,18 +32,12 @@ func init() {
 		func(character *core.Character, _ *proto.Player, _ *proto.Raid) core.Agent {
 			return &testHunter{Character: *character}
 		},
-		func(player *proto.Player, spec any) {
-			player.Spec = spec.(*proto.Player_Hunter)
-		},
 	)
 	core.RegisterAgentFactory(
 		proto.Player_Mage{},
 		proto.Spec_SpecMage,
 		func(character *core.Character, _ *proto.Player, _ *proto.Raid) core.Agent {
 			return &testMage{Character: *character}
-		},
-		func(player *proto.Player, spec any) {
-			player.Spec = spec.(*proto.Player_Mage)
 		},
 	)
 }
@@ -337,15 +329,10 @@ func wearerOf(t *testing.T, items []*proto.ItemSpec, class proto.Class, spec any
 	}
 	core.WithSpec(player, spec)
 
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{Parties: []*proto.Party{{
-			Players: []*proto.Player{player},
-			Buffs:   &proto.PartyBuffs{},
-		}}},
-		Encounter: &proto.Encounter{Targets: targets, Duration: 180},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{
+		Players: []*proto.Player{player},
+		Buffs:   &proto.PartyBuffs{},
+	}}}, &proto.Encounter{Targets: targets, Duration: 180})
 	return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 
@@ -469,7 +456,7 @@ func TestRevelationChannelSpendsTheChargeOnItsFirstTick(t *testing.T) {
 	}
 }
 
-// A channel's first periodic tick uses the charge (EV-0149); the same dot cast with no channel leaves it.
+// A channel's first periodic tick uses the charge (EV-0149). The same dot cast with no channel leaves it.
 func TestRevelationChannelOfPeriodicTicksSpendsTheChargeOnItsFirstTick(t *testing.T) {
 	sim, character := revelationWearer(t, proto.Class_ClassDruid, &proto.Player_BalanceDruid{BalanceDruid: &proto.BalanceDruid{}})
 	druid := sim.Raid.Parties[0].Players[0].(*testDruid)
@@ -683,6 +670,50 @@ func TestRevelationMageSpendsTheChargeAtTheCast(t *testing.T) {
 	}
 }
 
+// A hit at the time of one in an earlier iteration still uses the charge and still rolls.
+func TestRevelationForgetsTheLastIterationsHits(t *testing.T) {
+	const iterations = 200
+	sim, character := revelationWearer(t, proto.Class_ClassMage, &proto.Player_Mage{Mage: &proto.Mage{}})
+	mage := sim.Raid.Parties[0].Players[0].(*testMage)
+	target := character.CurrentTarget
+	buff := character.GetAuraByID(core.ActionID{SpellID: 1248808})
+
+	nextIteration := func() {
+		sim.Cleanup()
+		sim.Reset()
+		withoutSpellCrit(sim, character)
+	}
+
+	kept := 0
+	for range iterations {
+		nextIteration()
+		clear(mage.crits)
+		chargeRevelation(sim, buff)
+		mage.missiles.Cast(sim, target)
+		stepWhile(t, sim, func() bool { return len(mage.crits[mage.missile]) == 0 })
+		stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+		if buff.IsActive() {
+			kept++
+		}
+	}
+	if kept != 0 {
+		t.Errorf("the first missile left the charge up in %d of %d iterations, want none", kept, iterations)
+	}
+
+	procs := 0
+	for range iterations {
+		nextIteration()
+		mage.fireBlast.Cast(sim, target)
+		stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+		if buff.IsActive() {
+			procs++
+		}
+	}
+	if procs < 2 {
+		t.Errorf("Fire Blast at one time in each of %d iterations procced Revelation %d times, want it to roll in each", iterations, procs)
+	}
+}
+
 // A hit event rolls Revelation once however many enemies it strikes (EV-0149).
 func TestRevelationRollsOncePerHitEvent(t *testing.T) {
 	const casts, enemies = 600, 5
@@ -809,15 +840,10 @@ func TestInsightRollsOnNoJudgementOfLightHeal(t *testing.T) {
 		Rotation:  &proto.APLRotation{},
 	}
 	core.WithSpec(player, &proto.Player_Mage{Mage: &proto.Mage{}})
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{
-			Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}},
-			Debuffs: &proto.Debuffs{JudgementOfLight: true},
-		},
-		Encounter: &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 600},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{
+		Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}},
+		Debuffs: &proto.Debuffs{JudgementOfLight: true},
+	}, &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 600})
 	character := sim.Raid.Parties[0].Players[0].GetCharacter()
 	buff := character.GetAuraByID(core.ActionID{SpellID: 1299796})
 	trigger := character.GetAura("Enchant Weapon - Insight")
@@ -1110,14 +1136,38 @@ func TestCrusaderProcsAtItsEntryRate(t *testing.T) {
 	expectEnchantRate(t, sim, character.GetAura("Enchant Weapon - Crusader"), core.ProcMaskMeleeMHAuto, crusader, holyStrength, weapon)
 }
 
-// Enchant Weapon - Fiery Weapon 803 rolls the procs per minute its enchant entry states for its strike
-// 13897 on the enchanted weapon's speed.
-func TestFieryWeaponProcsAtItsEntryRate(t *testing.T) {
-	const fieryWeapon, strike, weapon = 803, 13897, 1613
+// Enchant Weapon - Demonslaying 912 is registered at the rate its enchant entry states.
+func TestDemonslayingProcsAtItsEntryRate(t *testing.T) {
+	const demonslaying, smiteDemon, weapon = 912, 13907, 1613
 	items := weaponSlots(weapon, 0)
-	items[proto.ItemSlot_ItemSlotMainHand].Enchant = fieryWeapon
+	items[proto.ItemSlot_ItemSlotMainHand].Enchant = demonslaying
 	sim, character := itemWearerWithEquipment(t, proto.Class_ClassWarrior, &proto.EquipmentSpec{Items: items})
-	expectEnchantRate(t, sim, character.GetAura("Enchant Weapon - Fiery Weapon"), core.ProcMaskMeleeMHAuto, fieryWeapon, strike, weapon)
+	expectEnchantRate(t, sim, character.GetAura("Enchant Weapon - Demonslaying"), core.ProcMaskMeleeMHAuto, demonslaying, smiteDemon, weapon)
+}
+
+// Enchant Weapon - Icy Chill 1894 rolls the procs per minute its enchant entry states for Chilled 20005
+// on the enchanted weapon's speed, and Chilled slows the target's attacks by its first effect's share.
+func TestIcyChillProcsAtItsEntryRateAndSlowsTheTargetsAttacks(t *testing.T) {
+	const icyChill, chilled, weapon = 1894, 20005, 1613
+	items := weaponSlots(weapon, 0)
+	items[proto.ItemSlot_ItemSlotMainHand].Enchant = icyChill
+	sim, character := itemWearerWithEquipment(t, proto.Class_ClassWarrior, &proto.EquipmentSpec{Items: items})
+	expectEnchantRate(t, sim, character.GetAura("Enchant Weapon - Icy Chill"), core.ProcMaskMeleeMHAuto, icyChill, chilled, weapon)
+
+	row := spelldata.MustFind(chilled)
+	slow := row.FirstAura(dbcenums.A_MOD_MELEE_HASTE_3).Mean()
+	if slow >= 0 {
+		t.Fatalf("%d states no attack slow", chilled)
+	}
+	target := sim.Encounter.ActiveTargetUnits[0]
+	debuff := target.GetAura(fmt.Sprintf("%s %d", row.Name, chilled))
+	if debuff == nil {
+		t.Fatalf("Icy Chill registers no %d on the target", chilled)
+	}
+	debuff.Activate(sim)
+	if got, want := target.PseudoStats.AttackSpeedMultiplier, 1/(1-slow/100); math.Abs(got-want) > 1e-9 {
+		t.Errorf("the target's attack speed multiplier under %d is %v, want %v", chilled, got, want)
+	}
 }
 
 // Fiery Weapon on the off hand alone rolls on that weapon's hits at that weapon's speed, and a hit of

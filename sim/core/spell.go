@@ -57,7 +57,8 @@ type SpellConfig struct {
 
 	BonusBaseDamage       float64 // Certain items can increase the base damage of a spell e.g. https://www.wowhead.com/forever/item=28248/totem-of-the-void
 	BonusCoefficient      float64 // EffectBonusCoefficient in the game files' SpellEffect table, "SP mod" on Wowhead (not necessarily shown there even if > 0)
-	DirectVariance        float64 // EffectVariance of a spell-school hit or a heal: the direct amount, power included, lands within ±DirectVariance/2 of itself.
+	BonusVariance         float64 // EffectVariance of a spell-school hit or a heal: the power it adds lands within ±BonusVariance/2 of itself, rolled apart from the base (EV-0267).
+	WholeHitVariance      float64 // One roll of a hit's whole damage, power included, within ±WholeHitVariance/2 of itself, for a base no effect states (Acid Spit) or a hit whose split is unmeasured (Instant Poison).
 	TakenBonusCoefficient float64 // The coefficient the target's flat school bonus is taken at by a spell that sets no BonusCoefficient because it adds its spell power by hand.
 	VersusBonus           *VersusBonus
 	VersusProc            *VersusProc // The proc that casts the spell, where it fires only or more often against some targets.
@@ -101,7 +102,7 @@ type Spell struct {
 
 	// Decides the base crit multiplier (1.5 for Magic, 2.0 for Melee and Ranged) and which
 	// SpellMods with a DefenseType filter apply. Taken from the game files' SpellCategories table.
-	// A spell left at DefenseTypeNone panics if it ever tries to crit.
+	// If a spell left at DefenseTypeNone crits on any outcome but the two base-crit ones, it panics.
 	DefenseType DefenseType
 
 	// Controls which effects can proc from this spell.
@@ -157,9 +158,10 @@ type Spell struct {
 	hitRanges      []*hitRanges
 	splitHitRanges [][]*hitRanges
 
-	SpellMetrics      []SpellMetrics
-	splitSpellMetrics [][]SpellMetrics // Used to split metrics by some condition.
-	casts             int              // Sum of casts on all targets, for efficient CPM calculation
+	SpellMetrics       []SpellMetrics
+	splitSpellMetrics  [][]SpellMetrics // Used to split metrics by some condition.
+	splitActionMetrics []*ActionMetrics // Each split's entry in the unit's metrics, found on first use.
+	casts              int              // Sum of casts on all targets, for efficient CPM calculation
 
 	// Performs the actions of this spell.
 	ApplyEffects ApplySpellResults
@@ -167,7 +169,7 @@ type Spell struct {
 	// Optional field. Calculates expected average damage.
 	expectedInitialDamageInternal ExpectedDamageCalculator
 	expectedTickDamageInternal    ExpectedDamageCalculator
-	expecting                     bool // While an expected-damage call runs: DirectVariance does not roll.
+	expecting                     bool // While an expected-damage call runs: BonusVariance and WholeHitVariance do not roll.
 
 	// The current or most recent cast data.
 	CurCast Cast
@@ -195,7 +197,8 @@ type Spell struct {
 
 	BonusBaseDamage       float64 // Certain items can increase the base damage of a spell e.g. https://www.wowhead.com/forever/item=28248/totem-of-the-void
 	BonusCoefficient      float64 // EffectBonusCoefficient in the game files' SpellEffect table, "SP mod" on Wowhead (not necessarily shown there even if > 0)
-	DirectVariance        float64 // EffectVariance of a spell-school hit or a heal: the direct amount, power included, lands within ±DirectVariance/2 of itself.
+	BonusVariance         float64 // EffectVariance of a spell-school hit or a heal: the power it adds lands within ±BonusVariance/2 of itself, rolled apart from the base (EV-0267).
+	WholeHitVariance      float64 // One roll of a hit's whole damage, power included, within ±WholeHitVariance/2 of itself, for a base no effect states (Acid Spit) or a hit whose split is unmeasured (Instant Poison).
 	TakenBonusCoefficient float64 // The coefficient the target's flat school bonus is taken at by a spell that sets no BonusCoefficient because it adds its spell power by hand.
 
 	VersusBonus *VersusBonus // Multiplies the base damage, before power and flat bonuses are added, against the targets it names.
@@ -262,7 +265,7 @@ func (unit *Unit) RegisterSpell(config SpellConfig) *Spell {
 		panic(fmt.Sprintf("Over 1000 registered spells when registering %s! There is probably a spell being registered every iteration.", config.ActionID))
 	}
 
-	// Default the other damage multiplier to 1 if only one or the other is set.
+	// If only one of the two damage multipliers is set, default the other to 1.
 	if config.DamageMultiplier != 0 && config.DamageMultiplierAdditive == 0 {
 		config.DamageMultiplierAdditive = 1
 	} else if config.DamageMultiplierAdditive != 0 && config.DamageMultiplier == 0 {
@@ -347,7 +350,8 @@ func (unit *Unit) RegisterSpell(config SpellConfig) *Spell {
 
 		BonusBaseDamage:       config.BonusBaseDamage,
 		BonusCoefficient:      config.BonusCoefficient,
-		DirectVariance:        config.DirectVariance,
+		BonusVariance:         config.BonusVariance,
+		WholeHitVariance:      config.WholeHitVariance,
 		TakenBonusCoefficient: config.TakenBonusCoefficient,
 		VersusBonus:           config.VersusBonus,
 		VersusProc:            config.VersusProc,
@@ -409,7 +413,8 @@ func (unit *Unit) RegisterSpell(config SpellConfig) *Spell {
 	}
 
 	if spell.DefaultCast == emptyCast {
-		if config.ExtraCastCondition == nil && config.Cast.CD.Timer == nil && config.Cast.SharedCD.Timer == nil && !spell.hasCastRequirement {
+		if config.ExtraCastCondition == nil && config.Cast.CD.Timer == nil && config.Cast.SharedCD.Timer == nil && !spell.hasCastRequirement &&
+			!spell.Flags.Matches(SpellFlagInstantResetsSwing) {
 			spell.castFn = spell.makeCastFuncAutosOrProcs()
 		} else {
 			spell.castFn = spell.makeCastFuncSimple()
@@ -534,6 +539,10 @@ func (spell *Spell) AOEHot() *Dot {
 func (spell *Spell) SelfHot() *Dot {
 	return spell.aoeDot
 }
+
+// An ApplyEffects that puts the spell's own hot on its caster.
+func ApplySelfHot(sim *Simulation, _ *Unit, spell *Spell) { spell.SelfHot().Apply(sim) }
+
 func (spell *Spell) Shield(target *Unit) *Shield {
 	if spell.shields == nil {
 		return nil
@@ -617,11 +626,10 @@ func (spell *Spell) finalize() {
 }
 
 func (spell *Spell) reset(sim *Simulation) {
-	for i := range spell.splitSpellMetrics {
-		for j := range spell.SpellMetrics {
-			spell.splitSpellMetrics[i][j] = SpellMetrics{}
-		}
+	for _, splitMetrics := range spell.splitSpellMetrics {
+		clear(splitMetrics)
 	}
+	spell.resultCache.reset()
 	spell.casts = 0
 	spell.creditedEntryPath = ""
 	if spell.rechargeTimer != nil {
@@ -636,16 +644,11 @@ func (spell *Spell) SetMetricsSplit(splitIdx int32) {
 	spell.ActionID.Tag = splitIdx
 
 	// Also set the tag on any dots to have them line up in the timeline
-	if spell.dots != nil {
-		for _, dot := range spell.dots {
-			if dot != nil && dot.ActionID.SameActionIgnoreTag(spell.ActionID) {
-				dot.ActionID.Tag = splitIdx
-			}
+	spell.eachDot(func(dot *Dot) {
+		if dot.ActionID.SameActionIgnoreTag(spell.ActionID) {
+			dot.ActionID.Tag = splitIdx
 		}
-	}
-	if spell.aoeDot != nil && spell.aoeDot.ActionID.SameActionIgnoreTag(spell.ActionID) {
-		spell.aoeDot.ActionID.Tag = splitIdx
-	}
+	})
 }
 
 // Points the spell's metrics at one split and leaves the action id the log records untagged.
@@ -664,12 +667,26 @@ func (spell *Spell) doneIteration() {
 	}
 
 	if len(spell.splitSpellMetrics) == 1 {
-		spell.Unit.Metrics.addSpellMetrics(spell, spell.ActionID, spell.SpellMetrics, spell.hitRanges)
+		spell.addSplitMetrics(0, spell.ActionID, spell.SpellMetrics, spell.hitRanges)
 	} else {
 		for i, spellMetrics := range spell.splitSpellMetrics {
-			spell.Unit.Metrics.addSpellMetrics(spell, spell.ActionID.WithTag(int32(i)), spellMetrics, spell.splitHitRanges[i])
+			spell.addSplitMetrics(i, spell.ActionID.WithTag(int32(i)), spellMetrics, spell.splitHitRanges[i])
 		}
 	}
+}
+
+func (spell *Spell) addSplitMetrics(split int, actionID ActionID, spellMetrics []SpellMetrics, ranges []*hitRanges) {
+	if spell.splitActionMetrics == nil {
+		spell.splitActionMetrics = make([]*ActionMetrics, len(spell.splitSpellMetrics))
+	}
+	am := spell.splitActionMetrics[split]
+	if am == nil {
+		if am = spell.Unit.Metrics.spellActionMetrics(spell, actionID, spellMetrics, ranges); am == nil {
+			return
+		}
+		spell.splitActionMetrics[split] = am
+	}
+	spell.Unit.Metrics.addSpellMetrics(spell, am, spellMetrics)
 }
 
 func (spell *Spell) rangesToRecord(target *Unit, value float64) *hitRanges {
@@ -692,7 +709,8 @@ func (spell *Spell) recordHit(target *Unit, kind proto.HitKind, value float64) {
 	}
 }
 
-// Credits an absorbed or applied amount to the spell's shielding total and its shield range.
+// Credits a shield's whole strength to the spell's shielding total and its shield range, as a heal counts its
+// overhealing, so a shield that replaces an untouched one counts whole too.
 func (spell *Spell) RecordShielding(target *Unit, amount float64) {
 	spell.SpellMetrics[target.UnitIndex].TotalShielding += amount
 	spell.recordHit(target, proto.HitKind_HitKindShield, amount)
@@ -754,7 +772,7 @@ func (spell *Spell) rotationTimeToReady(sim *Simulation) time.Duration {
 }
 
 // How long the cooldown or shared cooldown the spell shares with the running cast keeps it from being ready
-// once that cast lands at the cast end; zero when it shares neither or the cast does not hold the rotation.
+// once that cast lands at the cast end. Zero when it shares neither or the cast does not hold the rotation.
 func (spell *Spell) cooldownAfterLanding(sim *Simulation) time.Duration {
 	hc := &spell.Unit.Hardcast
 	cast := hc.spell
@@ -806,8 +824,8 @@ func (spell *Spell) CanCast(sim *Simulation, target *Unit) bool {
 	return spell.meetsCost(sim, false)
 }
 
-// The checks casting and queueing share ahead of their timer checks. While moving only instant casts
-// are possible.
+// The checks casting and queueing share besides their timer checks. They change no state, so they may run
+// after them. While moving only instant casts are possible.
 func (spell *Spell) canStart(sim *Simulation, target *Unit) bool {
 	return spell != nil && spell.CanCompleteCast(sim, target, false) &&
 		!spell.Flags.Matches(SpellFlagSwapped) &&
@@ -816,8 +834,8 @@ func (spell *Spell) canStart(sim *Simulation, target *Unit) bool {
 }
 
 // The cost check runs after the other checks of its caller. A mana cost failure on a spell castable now
-// marks the rotation pass as waiting on mana; one during the GCD, a cast or the spell's cooldown, of an
-// off-GCD spell or inside the spell queue window, does not.
+// marks the rotation pass as waiting on mana. A mana cost failure during the GCD, a cast or the spell's cooldown, of
+// an off-GCD spell or inside the spell queue window, does not.
 func (spell *Spell) meetsCost(sim *Simulation, logCastFailure bool) bool {
 	if spell.Cost == nil || spell.Cost.MeetsRequirement(sim, spell) {
 		return true
@@ -833,43 +851,33 @@ func (spell *Spell) meetsCost(sim *Simulation, logCastFailure bool) bool {
 	return false
 }
 
+// Returns false, logging the reason where asked to.
+func (spell *Spell) refuseCast(sim *Simulation, logFailure bool, reason string) bool {
+	return logFailure && spell.castFailureHelper(sim, reason)
+}
+
 // Returns whether the spell being cast can be completed, its cost aside: the unit and target may no longer
 // qualify by the end of the cast.
 func (spell *Spell) CanCompleteCast(sim *Simulation, target *Unit, logCastFailure bool) bool {
 	if !spell.Unit.IsEnabled() {
-		if logCastFailure {
-			return spell.castFailureHelper(sim, "unit is disabled")
-		}
-		return false
+		return spell.refuseCast(sim, logCastFailure, "unit is disabled")
 	}
 
 	if spell.Unit.PseudoStats.Incapacitated && !spell.Flags.Matches(SpellFlagCastWhileIncapacitated) {
-		if logCastFailure {
-			return spell.castFailureHelper(sim, "unit is incapacitated")
-		}
-		return false
+		return spell.refuseCast(sim, logCastFailure, "unit is incapacitated")
 	}
 
 	if target == nil {
-		if logCastFailure {
-			return spell.castFailureHelper(sim, "target is not set")
-		}
-		return false
+		return spell.refuseCast(sim, logCastFailure, "target is not set")
 	}
 
 	if !target.IsEnabled() {
-		if logCastFailure {
-			return spell.castFailureHelper(sim, "target is disabled")
-		}
-		return false
+		return spell.refuseCast(sim, logCastFailure, "target is disabled")
 	}
 
 	if spell.hasCastRequirement {
 		if reason, _ := spell.castRequirementFailure(sim, target); reason != "" {
-			if logCastFailure {
-				return spell.castFailureHelper(sim, reason)
-			}
-			return false
+			return spell.refuseCast(sim, logCastFailure, reason)
 		}
 	}
 
@@ -877,10 +885,7 @@ func (spell *Spell) CanCompleteCast(sim *Simulation, target *Unit, logCastFailur
 		//if sim.Log != nil {
 		//	sim.Log("Cant cast because of extra condition")
 		//}
-		if logCastFailure {
-			return spell.castFailureHelper(sim, "extra spell condition")
-		}
-		return false
+		return spell.refuseCast(sim, logCastFailure, "extra spell condition")
 	}
 
 	return true
@@ -984,22 +989,26 @@ func (spell *Spell) ExpectedTickDamageFromCurrentSnapshot(sim *Simulation, targe
 }
 
 // The damage multiplier of a critical strike. The base comes from the DefenseType: spells crit
-// for 150%, melee and ranged attacks for 200%. Multiplicative modifiers (the slaying
-// talents on the attack table, SpellMod_CritMultiplier_Pct) scale that base; additive
-// ones (Ruin, Impale, SpellMod_CritMultiplier_Flat) scale only the bonus part above 100%.
+// for 150%, melee and ranged attacks for 200%. The base-crit outcome gives 200% (EV-0324), the
+// base-crit tick outcome 150% (EV-0326).
+// Multiplicative modifiers (the slaying talents on the attack table, SpellMod_CritMultiplier_Pct)
+// scale that base. Additive ones (Ruin, Impale, SpellMod_CritMultiplier_Flat) scale only the bonus
+// part above 100%.
 // Aura 163 (aura 50 for healing) multiplies PseudoStats.CritDamageMultiplier, so 2% gives 204% melee
 // and 153% spell crits.
 // https://web.archive.org/web/20081014064638/http://elitistjerks.com/f31/t12595-relentless_earthstorm_diamond_-_melee_only/p4/
 func (spell *Spell) CritDamageMultiplier(at *AttackTable) float64 {
-	var base float64
 	switch spell.DefenseType {
 	case DefenseTypeNone:
 		panic(fmt.Sprintf("CritDamageMultiplier() called for %s which has no DefenseType", spell.ActionID))
 	case DefenseTypeMagic:
-		base = 1.5
-	default:
-		base = 2.0
+		return spell.critDamageMultiplier(at, 1.5)
 	}
+	return spell.critDamageMultiplier(at, 2.0)
+}
+
+// Any base: OutcomeBaseSpellCrit passes 2 and OutcomeTickBaseSpellCrit 1.5, whatever the DefenseType.
+func (spell *Spell) critDamageMultiplier(at *AttackTable, base float64) float64 {
 	// Heals roll their crit without an attack table.
 	tableMultiplier := 1.0
 	if at != nil {
@@ -1103,6 +1112,13 @@ func (sc *SpellCost) GetCurrentCost() float64 {
 
 func (spell *Spell) IssueRefund(sim *Simulation) {
 	spell.Cost.IssueRefund(sim, spell)
+}
+
+// Returns the refunded share of the cost where the hit did not land.
+func (spell *Spell) RefundOnMiss(sim *Simulation, result *SpellResult) {
+	if !result.Landed() {
+		spell.IssueRefund(sim)
+	}
 }
 
 func (spell *Spell) ConsumeCharge(sim *Simulation) {

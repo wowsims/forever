@@ -33,10 +33,6 @@ import type { StoreSubscribe } from './state/subscriptions';
 /** Per-stat tooltip content a spec contributes to the reforge panel. */
 export type StatTooltipContent = { [key in Stat]?: () => ReactNode };
 
-export interface EncounterPickerConfig {
-	showExecuteProportion: boolean;
-}
-
 export type InputConfig<ModObject> =
 	| InputHelpers.TypedBooleanPickerConfig<ModObject>
 	| InputHelpers.TypedNumberFieldConfig<ModObject>
@@ -47,25 +43,22 @@ export interface InputSection {
 	inputs: Array<InputConfig<Player<any>>>;
 }
 
-// An extra settings-tab section, declared as data. Core renders it (see
-// `SettingsTab.buildCustomSettingsSections`); a spec never builds DOM.
+// An extra Settings tab section, declared as data. `SettingsTabBody` renders it. A spec never builds DOM.
 export interface CustomSection<SpecType extends Spec> {
-	// Stable identifier. Doubles as the ContentBlock css class when `className`
-	// is not given.
+	// Stable identifier. Without a `className`, it doubles as the ContentBlock css
+	// class.
 	id: string;
 	title: string;
 	tooltip?: string;
 	// Body text under the section title, for a section whose explanation is too long to hide
 	// behind the title's tooltip.
 	description?: string;
-	// Css class for the section's ContentBlock; this is what stylesheets hook on.
+	// Css class for the section's ContentBlock. Stylesheets hook on it.
 	className?: string;
 	// Hides the whole section when this evaluates to false.
 	when?: (player: Player<SpecType>) => boolean;
-	// Icon pickers, rendered into a group container above `inputs`.
+	// Icon inputs, rendered as rows above `inputs`: the ones with several choices as fields, the on/off ones as rows.
 	iconInputs?: Array<IconInputs.IconInputConfig<Player<SpecType>, any>>;
-	// Extra css class for that group container; the layout hook for the icon row.
-	iconGroupClassName?: string;
 	// Non-icon pickers, same shape as `otherInputs.inputs`.
 	inputs?: Array<InputConfig<Player<any>>>;
 }
@@ -75,6 +68,7 @@ export interface OtherDefaults {
 	profession2?: Profession;
 	distanceFromTarget?: number;
 	channelClipDelay?: number;
+	channelClipDelayMax?: number;
 	reactionTime?: number;
 	reactionTimeMax?: number;
 	iterationCount?: number;
@@ -90,21 +84,25 @@ export interface IndividualSimUIConfig<SpecType extends Spec> extends PlayerConf
 	requiredTalentRows?: number[];
 	// Additional css class to add to the root element.
 	className: string;
-	// Used to generate schemed components. E.g. 'shaman', 'druid', 'raid'
-	cssScheme: string;
 
 	knownIssues?: Array<ReactNode>;
 	warnings?: Array<(simUI: IndividualSimHost<SpecType>) => SimWarning>;
 	consumableStats?: Array<Stat>;
+	// Consumables the pickers offer below the minimum level, by item id.
+	consumablesAtAnyLevel?: ReadonlyArray<number>;
 	epStats: Array<Stat>;
 	epPseudoStats?: Array<PseudoStat>;
+	// Seconds between the main-hand swings of the spec's druid form, the speed flat weapon damage counts at.
+	formSwingSpeed?: number;
 	epReferenceStat: Stat;
-	// Reference stat for tank specs' EP; falls back to StatArmor when unset.
+	// Reference stat for tank specs' EP. Without one, StatArmor.
 	tankRefStat?: Stat;
-	// Per-spec override for the default EP ratios; must be exactly Player.numEpRatios long.
+	// Reference stat for the DPS and TPS EP. Without one, epReferenceStat.
+	dpsRefStat?: Stat;
+	// Per-spec override for the default EP ratios. It must be exactly Player.numEpRatios long.
 	epRatios?: Array<number>;
 	displayStats: Array<UnitStat>;
-	// The Key view of the stats panel shows only these groups' weapon skills; unset shows none there.
+	// The Key view of the stats panel shows only these groups' weapon skills. Unset shows none there.
 	displayWeaponSkillGroups?: Array<WeaponSkillGroup>;
 	modifyDisplayStats?: (player: Player<SpecType>) => StatMods;
 	overwriteDisplayStats?: (player: Player<SpecType>) => StatWrites;
@@ -173,10 +171,8 @@ export interface IndividualSimUIConfig<SpecType extends Spec> extends PlayerConf
 	// So enable it only where it is supported.
 	itemSwapSlots?: Array<ItemSlot>;
 
-	// Extra settings-tab sections, as data (e.g. Shaman totems).
+	// Extra Settings tab sections, as data (e.g. the hunter's pet).
 	sections?: Array<CustomSection<SpecType>>;
-
-	encounterPicker: EncounterPickerConfig;
 
 	presets: {
 		epWeights: Array<PresetEpWeights>;
@@ -203,7 +199,7 @@ export interface SpecBehaviors<SpecType extends Spec> {
 	// options that need to call back into it.
 	reforge?: ReforgeOptimizerOptions | ((host: IndividualSimHost<SpecType>) => ReforgeOptimizerOptions);
 	// Whether the player sims incoming healing. Defaults to `isTankSpec ||
-	// isHealingSpec` from the spec's registry entry; set it only to override that.
+	// isHealingSpec` from the spec's registry entry. Set it only to override that.
 	enableHealing?: boolean;
 	derivedSettings?: Array<DerivedSetting<SpecType>>;
 	// Spec-local escape hatch: anything else that needs constructing with the host.
@@ -215,7 +211,7 @@ export interface SpecDefinition<SpecType extends Spec> extends IndividualSimUICo
 	spec: SpecType;
 }
 
-// Identity function; exists purely so `ui/specs/<class>/<spec>/spec.ts` gets the
+// Identity function. It exists purely so `ui/specs/<class>/<spec>/spec.ts` gets the
 // config checked against `SpecDefinition` without an `as` cast or a type
 // annotation that would widen the literal spec type.
 export function defineSpec<SpecType extends Spec>(def: SpecDefinition<SpecType>): SpecDefinition<SpecType> {

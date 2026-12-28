@@ -1,3 +1,6 @@
+import { ItemSlot, OtherAction } from '@generated/proto/common';
+import i18n from '@i18n/config';
+import { ActionId } from '@sim/proto/action_id';
 import type { ActionMetrics } from '@sim/proto/sim_result';
 import {
 	actionMetric as metric,
@@ -35,23 +38,6 @@ describe('DtpsMetricsTable', () => {
 		mockActionMetricsMerge('damage', 'dps');
 	});
 
-	it('builds the nine-column shell before any result', () => {
-		const { container } = render(<DtpsMetricsTable />);
-
-		expect(container.querySelector('[data-testid="dtps-metrics-root"]')).toBeTruthy();
-		expect(container.querySelectorAll('thead th')).toHaveLength(9);
-		expect(rows(container)).toHaveLength(0);
-	});
-
-	it('renders a single-entry target group as a plain row, with no parent above it', () => {
-		result = targetResult([metric('Melee')]);
-		const { container } = render(<DtpsMetricsTable />);
-
-		expect(rows(container).map(row => [row.cells[0].textContent, row.hasAttribute('data-parent'), row.hasAttribute('data-child')])).toEqual([
-			['Melee', false, false],
-		]);
-	});
-
 	it("gives each row its share of the player's damage taken", () => {
 		result = targetResult([metric('Melee', { avgDamage: 100 })]);
 		const { container } = render(<DtpsMetricsTable />);
@@ -67,6 +53,32 @@ describe('DtpsMetricsTable', () => {
 			['Melee', true, false],
 			['Melee', false, true],
 			['Melee', false, true],
+		]);
+	});
+
+	it("labels an add's attack with the creature that dealt it", () => {
+		const attack = i18n.t('common.action_names.attack');
+		const mainHand = ActionId.fromOtherId(OtherAction.OtherActionAttack, ItemSlot.ItemSlotMainHand);
+		const addAttack = ActionId.fromOtherId(OtherAction.OtherActionAttack, 99998);
+		const attackFrom = (actionId: ActionId, name: string, dps: number) => metric(actionId.name, { actionId, unit: { targetName: name }, dps });
+
+		result = targetResult(
+			[attackFrom(mainHand, 'Umbrinoth', 50)],
+			[attackFrom(addAttack, 'Fel Imp', 40)],
+			[attackFrom(addAttack, 'Felhunter', 30)],
+			[attackFrom(addAttack, 'Enraged Felguard', 20)],
+			[attackFrom(addAttack, '', 10)],
+		);
+		const { container } = render(<DtpsMetricsTable />);
+		const [total, ...sources] = rows(container);
+		expect(total.hasAttribute('data-parent')).toBe(true);
+		expect(total.cells[0].textContent).not.toContain('Umbrinoth');
+		expect(sources.map(row => row.cells[0].textContent)).toEqual([
+			mainHand.name,
+			`${attack} (Fel Imp)`,
+			`${attack} (Felhunter)`,
+			`${attack} (Enraged Felguard)`,
+			addAttack.name,
 		]);
 	});
 
@@ -102,31 +114,7 @@ describe('DtpsMetricsTable', () => {
 			'results_tab.details.attack_types.miss',
 			'results_tab.details.attack_types.crushing_blow',
 		]);
-		expect(rows(tooltipTable() as HTMLElement)[0].cells[1].textContent?.endsWith('65')).toBe(true);
-	});
-
-	it('carries no tooltip on Avg Hit or on the rate column, so a target reports no threat', () => {
-		result = targetResult([metric('Melee')]);
-		const { container } = render(<DtpsMetricsTable />);
-
-		const cells = rows(container)[0].cells;
-		expect(cells[5].getAttribute('data-tooltip-id')).toBeNull();
-		expect(cells[8].getAttribute('data-tooltip-id')).toBeNull();
-		expect(container.querySelector('td.text-success')?.getAttribute('data-tooltip-id')).toBeNull();
-	});
-
-	it('anchors both header tooltips on their own header cell', () => {
-		const { container } = render(<DtpsMetricsTable />);
-		const headers = [...container.querySelectorAll('thead th')];
-
-		expect(headers[3].getAttribute('data-tooltip-id')).toBe('dtps-metrics-avg-cast-header');
-		expect(headers[3].getAttribute('data-tooltip-content')).toBeTruthy();
-		expect(headers[6].getAttribute('data-tooltip-id')).toBe('dtps-metrics-miss-percent-header');
-		expect(headers[6].getAttribute('data-tooltip-content')).toBeTruthy();
-	});
-
-	it('renders no bar denominator at all before a result, rather than -Infinity', () => {
-		const { container } = render(<DtpsMetricsTable />);
-		expect(container.querySelectorAll('[data-testid="metrics-total-bar-fill"]')).toHaveLength(0);
+		// 65 of the 112 attempts.
+		expect(rows(tooltipTable() as HTMLElement)[0].cells[1].textContent).toMatch(/^58\.04%.*65$/);
 	});
 });

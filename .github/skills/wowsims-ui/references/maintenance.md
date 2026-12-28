@@ -13,11 +13,12 @@
 | `ui/sim/talents/*.ts`, `ui/features/talents/**`, the broken-talent warning in `default_warnings.ts`                          | `references/talents.md`                                |
 | `ui/features/gear/item_notices.tsx` or the proc rate fields in `proto/ui.proto`                                              | "What to build from" in `SKILL.md`                     |
 
-Then run the shared path check, which fails on any path this skill names that no longer exists and on any reference
+Then run the shared path check. It fails on any path this skill names that no longer exists and on any reference
 that `SKILL.md` does not route to:
 
 ```
 sh .github/skills/check_paths.sh .github/skills/wowsims-ui
 ```
 
-After any edit to this skill, run `npm run skills:install` and commit the refreshed `skills-lock.json` with the change: the agents read the installed copy, and the lockfile records the skill's hash.
+After any edit to this skill, run `npm run skills:install` and commit the refreshed `skills-lock.json` with the change.
+The agents read the installed copy, and the lockfile records the skill's hash.

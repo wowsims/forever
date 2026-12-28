@@ -9,25 +9,16 @@ import (
 // A channel on the caster: each second it fires Hellfire Effect at every enemy nearby, and burns the caster
 // for the same, spell power included. Every effect of the cast spell targets the caster, so the cast lands
 // on no enemy. Cast listeners in EV-0116.
-func (warlock *Warlock) registerHellfire() {
-	rankedSpell := spellData.Hellfire.ByID(11684)
+func (warlock *Warlock) registerHellfireRank(rankedSpell *spelldata.Spell) *core.Spell {
 	channelTick := rankedSpell.PeriodicEffect()
 	selfBurn := rankedSpell.EffectN(2)
 
 	effectRow := rankedSpell.EffectN(1).Trigger()
-	effectHit := effectRow.DamageEffect()
-	cannotCrit := effectRow.CannotCrit()
 
-	// Fired by the channel; hits every enemy in range
+	// The channel fires this spell, which hits every enemy in range
 	effectConfig := spelldata.SpellConfig(&warlock.Unit, effectRow, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered())
 	effectConfig.ClassSpellMask = WarlockSpellHellfire
-	effectConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		outcome := spell.OutcomeMagicHitAndCrit
-		if cannotCrit {
-			outcome = spell.OutcomeMagicHit
-		}
-		spell.CalcAndDealAoeDamage(sim, effectHit.Average(), outcome)
-	}
+	effectConfig.ApplyEffects = spelldata.DealAreaDamage(effectRow)
 	hellfireEffect := warlock.RegisterSpell(effectConfig)
 
 	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Magic(core.ProcMaskSpellDamage))
@@ -55,5 +46,5 @@ func (warlock *Warlock) registerHellfire() {
 		spell.AOEDot().Apply(sim)
 	}
 
-	warlock.Hellfire = warlock.RegisterSpell(config)
+	return warlock.RegisterSpell(config)
 }

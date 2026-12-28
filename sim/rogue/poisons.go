@@ -89,18 +89,21 @@ func (rogue *Rogue) registerPoisonProc(consumable core.Consumable, chance float6
 		DPM: rogue.NewDynamicLegacyProcForTempEnchant(consumable.TemporaryEnchant.EffectID, 0, func(core.ProcMask) float64 {
 			return chance
 		}),
-		Handler: func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			poison.Cast(sim, result.Target)
-		},
+		Handler: core.CastAtTarget(poison),
 	})
 }
+
+const (
+	deadlyPoisonApShareRaise  = 24.0 / 18 // Build 71309's Deadly Poison IV tick raise, taken for every rank, which the share follows (EV-0086).
+	instantPoisonApShareRaise = 1.205     // Build 71309's Instant Poison VI hit raise, 106/88, taken for every rank, which the share follows (EV-0086).
+)
 
 func (rogue *Rogue) registerDeadlyPoisonSpell(deadlyPoisonRank *spelldata.Spell) {
 	config := spelldata.SpellConfig(&rogue.Unit, deadlyPoisonRank, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Triggered(),
 		spelldata.Flags(core.SpellFlagNotCastByWearer))
 	config.ClassSpellMask = RogueSpellDeadlyPoison
 	tick := deadlyPoisonRank.PeriodicEffect()
-	apScaling := 0.009 // Per tick and stack, measured in game (EV-0086).
+	apScaling := 0.0089 * deadlyPoisonApShareRaise // Per tick and stack; share measurement in EV-0086.
 
 	config.Dot = spelldata.DotConfig(deadlyPoisonRank, tick)
 	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
@@ -130,11 +133,14 @@ func (rogue *Rogue) registerDeadlyPoisonSpell(deadlyPoisonRank *spelldata.Spell)
 }
 
 func (rogue *Rogue) registerInstantPoisonSpell(instantPoisonRank *spelldata.Spell) {
-	ipBaseDamage := instantPoisonRank.DamageEffect().Average()
+	ipDamage := instantPoisonRank.DamageEffect()
+	ipBaseDamage := ipDamage.Average()
 	config := spelldata.SpellConfig(&rogue.Unit, instantPoisonRank, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Triggered(),
 		spelldata.Flags(core.SpellFlagNotCastByWearer))
 	config.ClassSpellMask = RogueSpellInstantPoison
-	apScaling := 0.01 // Measured in game (EV-0086).
+	// The base and the attack power share roll together in one roll. How they roll is unmeasured (EV-0267).
+	config.WholeHitVariance = ipDamage.Variance
+	apScaling := 0.0100 * instantPoisonApShareRaise // Share measurement in EV-0086.
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		spell.CalcAndDealDamage(sim, target, ipBaseDamage+apScaling*spell.MeleeAttackPower(target), spell.OutcomeMagicHitAndCrit)

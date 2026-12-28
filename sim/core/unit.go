@@ -61,17 +61,22 @@ type Unit struct {
 
 	MobType        proto.MobType
 	BleedImmune    bool // A bleed misses this unit, and its Dot does not land (SpellFlagBleed).
+	Mounted        bool // An enemy on a mount, which some versus bonuses name. It never loses the mount.
 	StunImmune     bool // A stun misses this unit whole (SpellFlagStun), and stun auras do not land: a raid boss.
 	CreatureFamily proto.CreatureFamily
+	CreatureMana   bool // An enemy with mana to drain, a Paladin-class creature (EV-0303). Its pool never runs dry.
 
 	// Amount of time it takes for the human agent to react to in-game events.
 	ReactionTime    time.Duration
 	reactionTimeMax time.Duration // Above the reaction the settings give, ReactionTime is drawn evenly between the two.
 	reactionTimeMin time.Duration // The reaction the settings give.
 	reactionDrawnAt time.Duration // The instant ReactionTime was drawn at.
+	eventLookAt     time.Duration // The rotation's next look, when an event set it a reaction after the event.
+	eventReaction   time.Duration // The reaction that set it.
 
 	// Amount of time following a post-GCD channel tick, to when the next action can be performed.
-	ChannelClipDelay time.Duration
+	ChannelClipDelay    time.Duration
+	channelClipDelayMax time.Duration // Above ChannelClipDelay, each channel draws its clip delay evenly between the two.
 
 	// How far this unit is from its target(s). Measured in yards.
 	StartDistanceFromTarget float64
@@ -115,6 +120,7 @@ type Unit struct {
 
 	basePhysicalCritPercent float64 // The base physical crit of the class or pet, which no defender suppresses.
 	critPerAgility          float64 // The physical crit per point of Agility, which no defender suppresses.
+	baseSpellCritPercent    float64 // The base spell crit of the class, the whole crit chance of the two base-crit outcomes.
 
 	// Provides aura tracking behavior.
 	auraTracker
@@ -130,13 +136,14 @@ type Unit struct {
 
 	PseudoStats stats.PseudoStats
 
-	// The form the unit is in, by the game files' numbering; the class writes it.
+	// The form the unit is in, by the game files' numbering. The class writes it.
 	ShapeshiftForm dbcenums.ShapeshiftForm
 	// Leaves the current form, for a cast the form refuses but no form allows. Nil: none.
 	AutoUnshift func(sim *Simulation)
 
 	currentPowerBar PowerBarType
 	healthBar
+	healingModelPlan *HealingModelPlan
 	manaBar
 	rageBar
 	energyBar
@@ -181,6 +188,7 @@ type Unit struct {
 
 	AttackTables                 []*AttackTable
 	mobTypeBonuses               map[proto.MobType]*mobTypeBonus
+	statsBelowHealth             []statsBelowHealth
 	versusSources                []*versusSource
 	versusEffects                []*proto.VersusEffect // The versus effects of the unit's sources, for the stats sheet.
 	DynamicDamageTakenModifiers  []DynamicDamageTakenModifier
@@ -228,7 +236,7 @@ type Unit struct {
 	// Data about the most recently queued spell, otherwise nil.
 	QueuedSpell *QueuedSpell
 
-	// The cast the rotation or a major cooldown has in flight; procs never set it.
+	// The cast the rotation or a major cooldown has in flight. Procs never set it.
 	rotationCast rotationCast
 
 	// Used for reacting to mastery stat changes
@@ -291,6 +299,17 @@ func (unit *Unit) GetAllOpponents() []*Unit {
 	}
 }
 
+// One value for each enemy, or for each ally, by UnitIndex, and nil for the others.
+func newUnitArray[T any](caster *Unit, enemies bool, build func(*Unit) *T) []*T {
+	values := make([]*T, len(caster.Env.AllUnits))
+	for _, target := range caster.Env.AllUnits {
+		if (target.Type == EnemyUnit) == enemies {
+			values[target.UnitIndex] = build(target)
+		}
+	}
+	return values
+}
+
 func (unit *Unit) LogLabel() string {
 	return "[" + unit.Label + "]"
 }
@@ -317,30 +336,38 @@ func (unit *Unit) GetHighestStatType(statTypeOptions []stats.Stat) stats.Stat {
 func (unit *Unit) GetStat(stat stats.Stat) float64 {
 	return unit.stats[stat]
 }
-func (unit *Unit) AddStats(stat stats.Stats) {
+
+// Panics with the message once the environment is finalized.
+func (unit *Unit) refuseOnceFinalized(message string) {
 	if unit.Env != nil && unit.Env.IsFinalized() {
-		panic("Already finalized, use AddStatsDynamic instead!")
+		panic(message)
 	}
+}
+
+func (unit *Unit) AddStats(stat stats.Stats) {
+	unit.refuseOnceFinalized("Already finalized, use AddStatsDynamic instead!")
 	unit.stats = unit.stats.Add(stat)
 }
 func (unit *Unit) AddStat(stat stats.Stat, amount float64) {
-	if unit.Env != nil && unit.Env.IsFinalized() {
-		panic("Already finalized, use AddStatDynamic instead!")
-	}
+	unit.refuseOnceFinalized("Already finalized, use AddStatDynamic instead!")
 	unit.stats[stat] += amount
 }
 
 func (unit *Unit) AddDynamicDamageTakenModifier(ddtm DynamicDamageTakenModifier) {
-	if unit.Env != nil && unit.Env.IsFinalized() {
-		panic("Already finalized, cannot add dynamic damage taken modifier!")
-	}
+	unit.refuseOnceFinalized("Already finalized, cannot add dynamic damage taken modifier!")
 	unit.DynamicDamageTakenModifiers = append(unit.DynamicDamageTakenModifiers, ddtm)
 }
 
+// AddDynamicDamageTakenModifier for an effect that keeps a hit from reaching the unit. The modifier runs before those
+// added so far, the absorb shields of items, consumables and the healing model among them, so no shield absorbs any of
+// the hit.
+func (unit *Unit) AddDynamicDamageTakenModifierFirst(ddtm DynamicDamageTakenModifier) {
+	unit.refuseOnceFinalized("Already finalized, cannot add dynamic damage taken modifier!")
+	unit.DynamicDamageTakenModifiers = slices.Insert(unit.DynamicDamageTakenModifiers, 0, ddtm)
+}
+
 func (unit *Unit) AddDynamicHealingTakenModifier(dhtm DynamicHealingTakenModifier) {
-	if unit.Env != nil && unit.Env.IsFinalized() {
-		panic("Already finalized, cannot add dynamic healing taken modifier!")
-	}
+	unit.refuseOnceFinalized("Already finalized, cannot add dynamic healing taken modifier!")
 	unit.DynamicHealingTakenModifiers = append(unit.DynamicHealingTakenModifiers, dhtm)
 }
 
@@ -351,44 +378,32 @@ func (unit *Unit) AddReducedCritTakenPercent(amount float64) {
 }
 
 func (unit *Unit) AddOnMasteryStatChanged(omsc OnMasteryStatChanged) {
-	if unit.Env != nil && unit.Env.IsFinalized() {
-		panic("Already finalized, cannot add on mastery stat changed callback!")
-	}
+	unit.refuseOnceFinalized("Already finalized, cannot add on mastery stat changed callback!")
 	unit.OnMasteryStatChanged = append(unit.OnMasteryStatChanged, omsc)
 }
 
 func (unit *Unit) AddOnCastSpeedChanged(ocsc OnSpeedChanged) {
-	if unit.Env != nil && unit.Env.IsFinalized() {
-		panic("Already finalized, cannot add on casting speed changed callback!")
-	}
+	unit.refuseOnceFinalized("Already finalized, cannot add on casting speed changed callback!")
 	unit.OnCastSpeedChanged = append(unit.OnCastSpeedChanged, ocsc)
 }
 
 func (unit *Unit) AddOnMeleeAttackSpeedChanged(ocsc OnSpeedChanged) {
-	if unit.Env != nil && unit.Env.IsFinalized() {
-		panic("Already finalized, cannot add on melee attack speed changed callback!")
-	}
+	unit.refuseOnceFinalized("Already finalized, cannot add on melee attack speed changed callback!")
 	unit.OnMeleeAttackSpeedChanged = append(unit.OnMeleeAttackSpeedChanged, ocsc)
 }
 
 func (unit *Unit) AddOnRangedAttackSpeedChanged(ocsc OnSpeedChanged) {
-	if unit.Env != nil && unit.Env.IsFinalized() {
-		panic("Already finalized, cannot add on ranged attack speed changed callback!")
-	}
+	unit.refuseOnceFinalized("Already finalized, cannot add on ranged attack speed changed callback!")
 	unit.OnRangedAttackSpeedChanged = append(unit.OnRangedAttackSpeedChanged, ocsc)
 }
 
 func (unit *Unit) AddOnMeleeAndRangedHasteChanged(ocsc OnSpeedChanged) {
-	if unit.Env != nil && unit.Env.IsFinalized() {
-		panic("Already finalized, cannot add on melee and ranged haste changed callback!")
-	}
+	unit.refuseOnceFinalized("Already finalized, cannot add on melee and ranged haste changed callback!")
 	unit.OnMeleeAndRangedHasteChanged = append(unit.OnMeleeAndRangedHasteChanged, ocsc)
 }
 
 func (unit *Unit) AddOnTemporaryStatsChange(otsc OnTemporaryStatsChange) {
-	if unit.Env != nil && unit.Env.IsFinalized() {
-		panic("Already finalized, cannot add on temporary stats change callback!")
-	}
+	unit.refuseOnceFinalized("Already finalized, cannot add on temporary stats change callback!")
 	unit.OnTemporaryStatsChanges = append(unit.OnTemporaryStatsChanges, otsc)
 }
 
@@ -412,6 +427,7 @@ func (unit *Unit) addStatsDynamic(sim *Simulation, bonus *stats.Stats) {
 		*bonus = unit.statsWithoutDeps
 		unit.StatDependencyManager.ApplyStatDependenciesInPlace(bonus)
 		bonus.FloorGameStatsInPlace()
+		unit.creditManaBeforeStatChange(sim, bonus[stats.Mana])
 		for k := range bonus {
 			bonus[k], old[k] = bonus[k]-old[k], bonus[k]
 		}
@@ -459,7 +475,7 @@ func (unit *Unit) processDynamicBonus(sim *Simulation, bonus *stats.Stats) {
 	if bonus[stats.Health] != 0 && unit.HasHealthBar() {
 		unit.currentHealth = unit.followMaxResource(sim, "health", unit.currentHealth, bonus[stats.Health], unit.MaxHealth())
 	}
-	if (bonus[stats.Health] != 0 || bonus[stats.HP5] != 0) && unit.HasHealthBar() {
+	if (bonus[stats.Health] != 0 || bonus[stats.HP5] != 0 || bonus[stats.Spirit] != 0) && unit.HasHealthBar() {
 		unit.wakeHealthRegen(sim)
 	}
 	if bonus[stats.HasteRating] != 0 {
@@ -486,27 +502,31 @@ func (unit *Unit) processDynamicBonus(sim *Simulation, bonus *stats.Stats) {
 	}
 }
 
+// Recomputes the stats from the stats without dependencies and applies the change, which it returns.
+func (unit *Unit) recomputeDynamicStats(sim *Simulation) stats.Stats {
+	newStats := unit.ApplyStatDependencies(unit.statsWithoutDeps).FloorGameStats()
+	unit.creditManaBeforeStatChange(sim, newStats[stats.Mana])
+	change := newStats.Subtract(unit.stats)
+	unit.stats = newStats
+	unit.processDynamicBonus(sim, &change)
+	return change
+}
+
 func (unit *Unit) EnableDynamicStatDep(sim *Simulation, dep *stats.StatDependency) {
 	if unit.StatDependencyManager.EnableDynamicStatDep(dep) {
-		oldStats := unit.stats
-		unit.stats = unit.ApplyStatDependencies(unit.statsWithoutDeps).FloorGameStats()
-		d := unit.stats.Subtract(oldStats)
-		unit.processDynamicBonus(sim, &d)
+		change := unit.recomputeDynamicStats(sim)
 
 		if sim.Log != nil {
-			unit.Log(sim, "Dynamic dep enabled (%s): %s", dep.String(), unit.stats.Subtract(oldStats).FlatString())
+			unit.Log(sim, "Dynamic dep enabled (%s): %s", dep.String(), change.FlatString())
 		}
 	}
 }
 func (unit *Unit) DisableDynamicStatDep(sim *Simulation, dep *stats.StatDependency) {
 	if unit.StatDependencyManager.DisableDynamicStatDep(dep) {
-		oldStats := unit.stats
-		unit.stats = unit.ApplyStatDependencies(unit.statsWithoutDeps).FloorGameStats()
-		d := unit.stats.Subtract(oldStats)
-		unit.processDynamicBonus(sim, &d)
+		change := unit.recomputeDynamicStats(sim)
 
 		if sim.Log != nil {
-			unit.Log(sim, "Dynamic dep disabled (%s): %s", dep.String(), unit.stats.Subtract(oldStats).FlatString())
+			unit.Log(sim, "Dynamic dep disabled (%s): %s", dep.String(), change.FlatString())
 		}
 	}
 }
@@ -515,13 +535,10 @@ func (unit *Unit) UpdateDynamicStatDep(sim *Simulation, dep *stats.StatDependenc
 	dep.UpdateValue(newAmount)
 
 	if unit.Env.IsFinalized() {
-		oldStats := unit.stats
-		unit.stats = unit.ApplyStatDependencies(unit.statsWithoutDeps).FloorGameStats()
-		statsChange := unit.stats.Subtract(oldStats)
-		unit.processDynamicBonus(sim, &statsChange)
+		change := unit.recomputeDynamicStats(sim)
 
 		if sim.Log != nil {
-			unit.Log(sim, "Dynamic dep updated (%s): %s", dep.String(), statsChange.FlatString())
+			unit.Log(sim, "Dynamic dep updated (%s): %s", dep.String(), change.FlatString())
 		}
 	}
 }
@@ -677,11 +694,13 @@ func (unit *Unit) MultiplyMeleeSpeed(sim *Simulation, amount float64) {
 }
 
 // For an attack speed aura that swings the weapon as a faster, lighter one: the swings speed up as
-// melee speed does, and WeaponSpeedMultiplier carries the factor for the procs that read the weapon's
-// speed.
+// melee speed does, and WeaponSpeedMultiplier holds the factor that the melee weapon damage helpers and
+// NewWeaponSpeedPPMManager divide by. A pet that takes its owner's melee speed takes neither.
 func (unit *Unit) MultiplyWeaponSpeed(sim *Simulation, amount float64) {
 	unit.PseudoStats.WeaponSpeedMultiplier *= amount
-	unit.MultiplyMeleeSpeed(sim, amount)
+	unit.PseudoStats.MeleeSpeedMultiplier *= amount
+	unit.updateMeleeAttackSpeed()
+	unit.AutoAttacks.UpdateSwingTimers(sim)
 }
 
 func (unit *Unit) updateRangedAttackSpeed() {
@@ -787,7 +806,7 @@ type RatingConversion struct {
 
 // The melee, ranged and spell percents one rating raises together, as the PseudoStats the character sheet
 // shows, at RatingPerPercent rating per percent point. Where HasPercentStats is set the rating also
-// converts into the back-end PhysicalPercent and SpellPercent; haste has no back-end percent Stat.
+// converts into the back-end PhysicalPercent and SpellPercent. Haste has no back-end percent Stat.
 type RatingChannels struct {
 	Rating                        stats.Stat
 	Melee, Ranged, Spell          proto.PseudoStat
@@ -801,7 +820,7 @@ func (channels RatingChannels) Channels() []proto.PseudoStat {
 }
 
 // The channels of the hit, crit and haste ratings. RATING_CHANNELS in ui/sim/proto/stats.ts is the UI's
-// copy of the same channels; the two are kept in sync by hand.
+// copy of the same channels. The two are kept in sync by hand.
 var RatingChannelTable = []RatingChannels{
 	{
 		Rating:           stats.HitRating,
@@ -832,16 +851,13 @@ var RatingChannelTable = []RatingChannels{
 	},
 }
 
-// The classes whose Ranged Hit % never falls back to hit rating: a warrior's Thunder Clap rolls spell hit, a shaman has
-// no ranged attack, and the paladin specs weigh the ranged hit Judgement of Righteousness, Judgement of Fury and Hammer
-// of Wrath roll as Ranged Hit % of its own. CLASSES_WITHOUT_RANGED_HIT_FALLBACK in ui/sim/proto/stats.ts is the UI's copy; the two are kept in sync
-// by hand.
-var ClassesWithoutRangedHitFallback = []proto.Class{proto.Class_ClassWarrior, proto.Class_ClassPaladin, proto.Class_ClassShaman}
-
-// Whether EP falls back to a rating's weight for a channel percent the weights leave at 0. For a class in
-// ClassesWithoutRangedHitFallback, hit that reaches ranged attacks alone is worth only the Ranged Hit % weight.
-func ChannelHasEPFallback(pseudoStat proto.PseudoStat, class proto.Class) bool {
-	return pseudoStat != proto.PseudoStat_PseudoStatRangedHitPercent || !slices.Contains(ClassesWithoutRangedHitFallback, class)
+// Whether EP falls back to the rating's weight for a channel percent the weights leave at 0: where epChannels, the
+// channel percents the spec shows, list it, or where they list none of the rating's channels. channelHasEPFallback in
+// ui/sim/proto/stats.ts is the UI's copy of the rule. The two are kept in sync by hand.
+func (channels RatingChannels) ChannelHasEPFallback(pseudoStat proto.PseudoStat, epChannels []proto.PseudoStat) bool {
+	return slices.Contains(epChannels, pseudoStat) || !slices.ContainsFunc(channels.Channels(), func(channel proto.PseudoStat) bool {
+		return slices.Contains(epChannels, channel)
+	})
 }
 
 // The channels of a rating, and whether RatingChannelTable lists it.
@@ -856,7 +872,7 @@ func RatingChannelsOf(rating stats.Stat) (RatingChannels, bool) {
 
 // The rating behind a stat and how much of it one unit of the stat costs: a stat is its own rating at 1, a
 // percent pseudo stat costs its rating per percent. hasRating is false for any other pseudo stat, which costs 1.
-// A percent's cost matches UnitStat.convertPercentToRating(1) in the UI; the two are kept in sync by hand.
+// A percent's cost matches UnitStat.convertPercentToRating(1) in the UI, and the two are kept in sync by hand.
 func ratingBehindStat(stat stats.UnitStat) (rating stats.Stat, ratingPerUnit float64, hasRating bool) {
 	if stat.IsStat() {
 		return stats.Stat(stat.StatIdx()), 1, true
@@ -1019,6 +1035,7 @@ func (unit *Unit) reset(sim *Simulation, _ Agent) {
 	if unit.reactionTimeMax > unit.reactionTimeMin {
 		unit.ReactionTime = (unit.reactionTimeMin + unit.reactionTimeMax) / 2
 		unit.reactionDrawnAt = NeverExpires
+		unit.eventLookAt = NeverExpires
 	}
 	unit.engagedBeforePull = false
 	unit.Metrics.reset()
@@ -1081,6 +1098,7 @@ func (unit *Unit) doneIteration(sim *Simulation) {
 	unit.Hardcast = Hardcast{}
 
 	unit.manaBar.doneIteration(sim)
+	unit.energyBar.creditEnergyTicks() // The ticks up to the end of the fight.
 
 	unit.auraTracker.doneIteration(sim)
 	for _, spell := range unit.Spellbook {
@@ -1122,7 +1140,7 @@ func (unit *Unit) metadata(casters ...*Unit) *proto.UnitMetadata {
 		MenuGroupOrder: unit.MenuGroupOrder,
 	}
 
-	// The rank rides on the id so the UI can group a spell's ranks; the tooltips the UI fetches do not
+	// The rank rides on the id so the UI can group a spell's ranks, since the tooltips the UI fetches do not
 	// always state one. An aura takes the rank of the spell sharing its id.
 	ranks := map[ActionID]int32{}
 	rankedID := func(actionID ActionID) *proto.ActionID {

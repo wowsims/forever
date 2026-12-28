@@ -5,7 +5,7 @@ import { Player } from '@sim/player/player';
 
 export type UNIT_SET = 'aura_sources' | 'aura_sources_targets_first' | 'self_and_pets' | 'targets' | 'players';
 
-/** The target dummy slots a healer's rotation offers as heal targets; other specs get none. */
+/** The target dummy slots a healer's rotation offers as heal targets. Other specs get none. */
 export const healTargetSlots = (player: Player<any>): Array<number> => (player.getPlayerSpec().isHealingSpec ? player.sim.raid.getTargetDummySlots() : []);
 
 /** Raid healing files heal targets by group and offers a random friendly target. A dungeon group has no assignment to pick, so it never does. */

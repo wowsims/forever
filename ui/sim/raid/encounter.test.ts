@@ -1,9 +1,18 @@
-import { AreaType, Encounter as EncounterProto, InputType, PresetEncounter, PresetTarget, Target as TargetProto, TargetInput } from '@generated/proto/common';
-import { describe, expect, it } from 'vitest';
+import {
+	AreaType,
+	Encounter as EncounterProto,
+	HealingModel,
+	InputType,
+	PresetEncounter,
+	PresetTarget,
+	Target as TargetProto,
+	TargetInput,
+} from '@generated/proto/common';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { Sim } from '../sim';
 import { createSimStore } from '../state/sim_store';
-import { Encounter } from './encounter';
+import { Encounter, encounterAreaTypes } from './encounter';
 
 const ZONES: Record<number, { id: number; name: string; areaTypes: Array<AreaType> }> = {
 	2677: { id: 2677, name: 'Blackwing Lair', areaTypes: [AreaType.AreaTypeCavernous, AreaType.AreaTypeVolcanic] },
@@ -109,6 +118,27 @@ describe('Encounter', () => {
 			other.fromProto(EncounterProto.create({ targets: [Encounter.defaultTargetProto()] }));
 			expect(other.getAreaTypes()).toEqual([]);
 		});
+
+		it('keeps the time of day, the season and the water through a new zone, and the zone through them', () => {
+			const encounter = makeEncounter();
+			const { store } = encounter.sim;
+			encounter.setZone(44);
+			encounter.setTimeOfDay(AreaType.AreaTypeNight);
+			encounter.setSeason(AreaType.AreaTypeAutumn);
+			encounter.setInWater(true);
+			expect(encounter.getZoneId()).toBe(44);
+
+			encounter.setZone(2677);
+			const inAll = [AreaType.AreaTypeCavernous, AreaType.AreaTypeVolcanic, AreaType.AreaTypeNight, AreaType.AreaTypeWater, AreaType.AreaTypeAutumn];
+			expect(encounterAreaTypes(store.getState().encounter)).toEqual(inAll);
+
+			const other = makeEncounter();
+			other.fromProto(encounter.toProto());
+			expect(encounterAreaTypes(other.sim.store.getState().encounter)).toEqual(inAll);
+
+			other.fromProto(EncounterProto.create({ targets: [Encounter.defaultTargetProto()] }));
+			expect(encounterAreaTypes(other.sim.store.getState().encounter)).toEqual([]);
+		});
 	});
 
 	it('leaves the database preset untouched when a writer edits the applied target in place', () => {
@@ -123,5 +153,18 @@ describe('Encounter', () => {
 
 		expect(dbTarget.level).toBe(93);
 		expect(dbTarget.targetInputs[0].numberValue).toBe(3);
+	});
+
+	it("gives a preset's healing model to the tanks and leaves the other players' alone", () => {
+		const player = (isTankSpec: boolean) => ({ playerSpec: { isTankSpec }, setHealingModel: vi.fn() });
+		const tank = player(true);
+		const dps = player(false);
+		const encounter = new Encounter({ store: createSimStore(), db, raid: { getActivePlayers: () => [tank, dps] } } as unknown as Sim);
+		const healingModel = HealingModel.create({ hps: 1337, cadenceSeconds: 0.39 });
+
+		encounter.applyPreset(PresetEncounter.create({ ...presetEncounter(), healingModel }));
+
+		expect(tank.setHealingModel).toHaveBeenCalledWith(healingModel);
+		expect(dps.setHealingModel).not.toHaveBeenCalled();
 	});
 });

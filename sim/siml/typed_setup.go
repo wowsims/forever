@@ -23,7 +23,7 @@ const (
 	talentsKey       = "talents" // The talents line, which counts as a section where files are put together.
 	talentsCategory  = "t"
 	rotationCategory = "r"
-	categoryOrder    = "gtrcmxeu" // The site's import categories, in its order (SIM_CATEGORY_KEYS).
+	categoryOrder    = "gtrcmxeub" // The site's import categories, in its order (SIM_CATEGORY_KEYS).
 )
 
 // A typed file, before its diagnostics decide whether it yields a proto.
@@ -210,11 +210,7 @@ func typeSpec(t *typer, tree *syntaxTree, kind Kind) *SpecInfo {
 		}
 		info, ok := t.ix.specs[s.spec.text]
 		if !ok {
-			var names []string
-			for name := range t.ix.specs {
-				names = append(names, name)
-			}
-			t.report("unknown-spec", "no spec is named "+s.spec.text+didYouMean(s.spec.text, names), s.spec.span)
+			t.report("unknown-spec", "no spec is named "+s.spec.text+didYouMean(s.spec.text, slices.Collect(maps.Keys(t.ix.specs))), s.spec.span)
 			return nil
 		}
 		return &info
@@ -255,7 +251,7 @@ func (k *keySet) has(key string) bool { return k.set[key] }
 func newKeySet() *keySet { return &keySet{set: map[string]bool{}} }
 
 // The sections a file writes, a group by its name, and talents when it has a talents line. A file's top-level var
-// lines are its apl: section; its def lines write no section.
+// lines are its apl: section. Its def lines write no section.
 func presentSections(ix *schemaIndex, tree *syntaxTree) *keySet {
 	present := newKeySet()
 	for _, s := range tree.sections {
@@ -376,6 +372,11 @@ func (f *typedFile) typeSection(s *section) {
 		} else if isEntry(b) {
 			f.entries[b] = f.typer.entry(b, fields, f.holder, set)
 		}
+		for _, e := range f.entries[b] {
+			if e.placed.flag != nil {
+				f.holder(e.placed).Set(e.placed.flag, protoreflect.ValueOfBool(true))
+			}
+		}
 	}
 	// A max at or under its duration sets no range, on the duration's line or on one of its own (SPEC.md §5.2).
 	for _, b := range s.body {
@@ -463,8 +464,8 @@ func (f *typedFile) slotRow(s *slotRowStmt, slots *placed, taken map[int32]bool)
 	return []entryWrite{{placed: slots, index: int(slot.Number), value: protoreflect.ValueOfMessage(item)}}
 }
 
-// What a present section sets (SPEC.md §5.1): its message, even when its body is empty; the class options of the
-// spec's options; and all of a section's items, a slot not written being empty.
+// What a present section sets (SPEC.md §5.1): its message (even when its body is empty), the class options of the
+// spec's options, and all of a section's items (a slot not written being empty).
 func (f *typedFile) setPresent(key string) {
 	ix := f.typer.ix
 	def := ix.sections[sectionOfKey(key)]
@@ -599,7 +600,7 @@ func (f *typedFile) readUses(u *uses) usedFiles {
 		file := readFile(ix, t.names, sourceText(text), kindOf(path), &uses{path: path, open: u.open, chain: append(slices.Clone(u.chain), path)})
 		f.used[use] = file
 		f.usedPaths[use] = path
-		// The used file's first error stands for all of them; the file itself shows the rest.
+		// The used file's first error stands for all of them. The file itself shows the rest.
 		diags := file.tree.lines.diagnostics(path, file.diags)
 		if i := slices.IndexFunc(diags, func(d Diagnostic) bool { return d.Severity == Error }); i >= 0 {
 			t.report(diags[i].Code, fmt.Sprintf("%s:%d:%d: %s", path, diags[i].Start.Line, diags[i].Start.Col, diags[i].Message), at)
@@ -613,7 +614,7 @@ func (f *typedFile) readUses(u *uses) usedFiles {
 		sources := newKeySet()           // Where the keys already present came from: this file, or the used file that brought one.
 		clashes := map[string][]string{} // The keys of each source.
 		for _, key := range file.present.keys {
-			// Variables of several files go together; only apl: entries such as type clash.
+			// Variables of several files go together. Only apl: entries such as type clash.
 			if key == sectionAPL && !(file.writesAPLEntries() && (f.writesAPLEntries() || aplEntriesFrom != "")) {
 				continue
 			}
@@ -656,7 +657,7 @@ func (f *typedFile) readUses(u *uses) usedFiles {
 			used.withs = append(used.withs, func() {
 				f.withs[use] = f.setVariables(rotation, use.with, path, used.withSet)
 				// A variable an earlier use line brought is brought again by a file both reach, from that file and
-				// with the same value, and is taken in once; any other is declared twice.
+				// with the same value, and is taken in once. Any other is declared twice.
 				declaring := map[string]string{}
 				for _, v := range variablesOf(declaredByFile(file, path)) {
 					declaring[v.name] = cmp.Or(declaring[v.name], v.file)

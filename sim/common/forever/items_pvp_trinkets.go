@@ -48,7 +48,7 @@ func makePvPTrinketEffect(itemID int32) core.ApplyEffect {
 
 		character.AddMajorCooldown(core.MajorCooldown{
 			Spell: spell,
-			// A stun break with no defensive type, so it goes for anyone at any health; it still goes off the GCD.
+			// A stun break with no defensive type, so it goes for anyone at any health. It still goes off the GCD.
 			AllowSpellQueueing: true,
 			ShouldActivate: func(_ *core.Simulation, character *core.Character) bool {
 				return character.PseudoStats.Incapacitated

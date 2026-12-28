@@ -14,7 +14,7 @@ import (
 func init() {
 	// Thunderfury, Blessed Blade of the Windseeker
 	//
-	// No rate in game files; the item's chance-on-hit entry carries it.
+	// No rate in game files. The item's chance-on-hit entry carries it.
 	core.NewItemEffect(19019, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		procActionID := core.ActionID{SpellID: 21992}
@@ -98,10 +98,8 @@ func init() {
 
 // The procs per minute an item's or an enchant's chance-on-hit entry carries for the spell.
 func entryPPM(effects []*proto.ItemEffect, spellID int32) float64 {
-	for _, effect := range effects {
-		if effect.BuffId == spellID && effect.GetProc().GetPpm() > 0 {
-			return effect.GetProc().GetPpm()
-		}
+	if ppm := core.EntryPPM(effects, spellID); ppm > 0 {
+		return ppm
 	}
 	panic(fmt.Sprintf("no entry states procs per minute for spell %d", spellID))
 }

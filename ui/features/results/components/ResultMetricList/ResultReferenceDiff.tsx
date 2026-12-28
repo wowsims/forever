@@ -11,7 +11,7 @@ export interface ResultReferenceDiffProps {
 	hideLabel?: boolean;
 }
 
-/** The delta against the saved reference run. Every layout renders the slot; only the sidebar, and only once a reference is set, fills it in. */
+/** The delta against the saved reference run. Every layout renders the slot, but only the sidebar, and only once a reference is set, fills it in. */
 export const ResultReferenceDiff = ({ diff, tooltipId, hideLabel = false }: ResultReferenceDiffProps) =>
 	diff ? (
 		<Pill tone={diff.tone ?? 'neutral'} className="flex" testId="results-reference">

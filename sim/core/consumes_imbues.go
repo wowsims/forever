@@ -18,7 +18,7 @@ var (
 
 // Puts the temporary enchant each imbue the spec names on its hand, where the enchant takes that
 // hand's weapon. It runs before the weapons are built, and a weapon built from a hand's item takes
-// the enchant's flat weapon damage; the enchant's stats count among the item's equipment stats and
+// the enchant's flat weapon damage. The enchant's stats count among the item's equipment stats and
 // its speed percents among the item's speed auras, so both leave with the weapon on an item swap. The
 // consumable's registered effect then applies the rest of the enchant to the hands carrying it.
 //

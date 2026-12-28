@@ -51,7 +51,7 @@ func (unit *Unit) hardcastRuns(sim *Simulation) bool {
 // At the end of a hardcast that holds the rotation, the rotation due now picks its next cast before the
 // cast lands, so without its outcome, and queues it for after the cast, dropping any cast queued after
 // the hardcast earlier. The pick goes off in the rotation's pass at the cast end, a major cooldown ahead
-// of it; what the rotation would do after it waits for that pass. An interactive sim asks for input instead.
+// of it. What the rotation would do after the pick waits for that pass. An interactive sim asks for input instead.
 func (unit *Unit) pickAtCastEnd(sim *Simulation) {
 	rot := unit.Rotation
 	if rot == nil || rot.inLoop || unit.rotationAction == nil || sim.Options.Interactive ||
@@ -67,6 +67,7 @@ func (unit *Unit) pickAtCastEnd(sim *Simulation) {
 		// the pick.
 		rot.inLoop = true
 		unit.UpdatePosition(sim, false)
+		unit.costBlocked = false
 		for i := 0; !unit.spellQueuedAfterHardcast(); i++ {
 			action := rot.getNextAction(sim)
 			if action == nil {
@@ -107,8 +108,8 @@ func (unit *Unit) SetGCDTimer(sim *Simulation, gcdReadyAt time.Duration) {
 }
 
 // Whether a player's hardcast holds the rotation, the GCD ending with it, so that the rotation picks what
-// follows it at the cast end. After a cast the GCD outlasts, the rotation looks when the GCD ends; after a
-// channel, or a pet's or an enemy's cast, it looks once the cast has landed.
+// follows it at the cast end. After a cast the GCD outlasts, the rotation looks when the GCD ends. After a
+// channel, or a pet's or an enemy's cast, the rotation looks once the cast has landed.
 func (unit *Unit) hardcastHoldsRotation(sim *Simulation) bool {
 	hc := &unit.Hardcast
 	return unit.Type == PlayerUnit && unit.hardcastRuns(sim) && !hc.IsChanneled && unit.GCD.ReadyAt() <= hc.Expires
@@ -120,6 +121,7 @@ func (unit *Unit) SetRotationTimer(sim *Simulation, rotationReadyAt time.Duratio
 	}
 
 	unit.RotationTimer.Set(rotationReadyAt)
+	unit.eventLookAt = NeverExpires
 
 	if !unit.rotationAction.consumed {
 		unit.rotationAction.Cancel(sim)
@@ -133,12 +135,17 @@ func (unit *Unit) SetRotationTimer(sim *Simulation, rotationReadyAt time.Duratio
 // A person reacts a little faster or slower each time, so with a range set each instant the rotation looks at draws
 // its own reaction from it. Every reaction read until the next draw (input_delay, the next look, a swing's reaction)
 // is this one. The events of one instant share a draw, as an Auto Shot's damage and its swing do: with one each, the
-// fastest would set the next look.
+// fastest would set the next look. The look an event set a reaction after it reads that reaction and draws none, so
+// the event reads as seen there, a reaction after it.
 func (unit *Unit) drawReactionTime(sim *Simulation) {
 	if unit.reactionTimeMax <= unit.reactionTimeMin || sim.CurrentTime == unit.reactionDrawnAt {
 		return
 	}
 	unit.reactionDrawnAt = sim.CurrentTime
+	if sim.CurrentTime == unit.eventLookAt {
+		unit.ReactionTime = unit.eventReaction
+		return
+	}
 	unit.ReactionTime = time.Duration(sim.RollWithLabel(float64(unit.reactionTimeMin), float64(unit.reactionTimeMax), "Reaction Time"))
 }
 
@@ -152,7 +159,7 @@ func (unit *Unit) ReactToEvent(sim *Simulation, randomizeReactionTime bool, addR
 	unit.Rotation.DoNextAction(sim)
 
 	// A blocking controlling action (Wait / WaitUntil) has set the rotation timer
-	// to when it wants to wake; don't shrink it based on reaction time.
+	// to when it wants to wake. Don't shrink it based on reaction time.
 	if unit.Rotation.HasBlockingControllingAction() {
 		return
 	}
@@ -169,6 +176,11 @@ func (unit *Unit) ReactToEvent(sim *Simulation, randomizeReactionTime bool, addR
 
 	if unit.NextRotationActionAt() > newEvaluationTime {
 		unit.SetRotationTimer(sim, newEvaluationTime)
+	}
+	// The look a reaction after the event reads that reaction, whoever set it there at the event's instant: the event, a
+	// pass the event ran, or a pass that ran just before it, as an idle rotation does at a swing a Heroic Strike would replace.
+	if addReactionTime && !randomizeReactionTime && unit.NextRotationActionAt() == newEvaluationTime {
+		unit.eventLookAt, unit.eventReaction = newEvaluationTime, unit.ReactionTime
 	}
 }
 

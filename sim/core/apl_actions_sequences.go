@@ -45,7 +45,7 @@ func (rot *APLRotation) newActionSequence(config *proto.APLActionSequence) APLAc
 	}
 }
 func (action *APLActionSequence) GetInnerActions() []*APLAction {
-	return Flatten(MapSlice(action.subactions, func(action *APLAction) []*APLAction { return action.GetAllActions() }))
+	return allActionsOf(action.subactions)
 }
 func (action *APLActionSequence) Finalize(rot *APLRotation) {
 	for _, subaction := range action.subactions {
@@ -95,7 +95,7 @@ func (action *APLActionSequence) Execute(sim *Simulation) {
 	action.unit.Rotation.inSequence = false
 }
 
-// The action of the spell queued at this instant and whether it went off; nil when none was queued.
+// The action of the spell queued at this instant and whether it went off, or nil when none was queued.
 func (action *APLActionSequence) queuedThisInstant(sim *Simulation) (*PendingAction, bool) {
 	if action.unit.CanQueueSpell(sim) {
 		return nil, false
@@ -105,6 +105,16 @@ func (action *APLActionSequence) queuedThisInstant(sim *Simulation) (*PendingAct
 }
 func (action *APLActionSequence) String() string {
 	return "Sequence(" + strings.Join(MapSlice(action.subactions, func(subaction *APLAction) string { return fmt.Sprintf("(%s)", subaction) }), "+") + ")"
+}
+
+// The first sequence of the rotation with the name, nil for none.
+func (rot *APLRotation) findSequence(name string) *APLActionSequence {
+	for _, action := range rot.allAPLActions() {
+		if sequence, ok := action.impl.(*APLActionSequence); ok && sequence.name == name {
+			return sequence
+		}
+	}
+	return nil
 }
 
 type APLActionResetSequence struct {
@@ -123,13 +133,10 @@ func (rot *APLRotation) newActionResetSequence(config *proto.APLActionResetSeque
 	}
 }
 func (action *APLActionResetSequence) Finalize(rot *APLRotation) {
-	for _, otherAction := range rot.allAPLActions() {
-		if sequence, ok := otherAction.impl.(*APLActionSequence); ok && sequence.name == action.name {
-			action.sequence = sequence
-			return
-		}
+	action.sequence = rot.findSequence(action.name)
+	if action.sequence == nil {
+		rot.ValidationMessage(proto.LogLevel_Warning, "No sequence with name: '%s'", action.name)
 	}
-	rot.ValidationMessage(proto.LogLevel_Warning, "No sequence with name: '%s'", action.name)
 }
 func (action *APLActionResetSequence) IsReady(sim *Simulation) bool {
 	return action.sequence != nil && action.sequence.curIdx != 0
@@ -170,7 +177,7 @@ func (rot *APLRotation) newActionStrictSequence(config *proto.APLActionStrictSeq
 	}
 }
 func (action *APLActionStrictSequence) GetInnerActions() []*APLAction {
-	return Flatten(MapSlice(action.subactions, func(action *APLAction) []*APLAction { return action.GetAllActions() }))
+	return allActionsOf(action.subactions)
 }
 func (action *APLActionStrictSequence) Finalize(rot *APLRotation) {
 	for _, subaction := range action.subactions {
@@ -272,12 +279,12 @@ func (action *APLActionStrictSequence) GetNextAction(sim *Simulation) *APLAction
 		} else if _, ok := nextAction.impl.(*APLActionItemSwap); ok {
 			action.advanceSequence()
 		} else {
-			// Do not advance the sequence; the action will be queued if it can be
+			// Do not advance the sequence. The action will be queued if it can be
 		}
 
 		return nextAction
 	} else if !action.unit.CanQueueSpell(sim) && action.unit.QueuedSpell != nil {
-		// The spell was already queued at this timestep; modify it to advance the sequence when it executes.
+		// The spell was already queued at this timestep. Modify it to advance the sequence when it executes.
 		queueAction := action.unit.QueuedSpell.queueAction
 		action.hookQueueAction(queueAction)
 		if !action.unit.QueuedSpell.afterHardcast {
@@ -304,7 +311,7 @@ func (action *APLActionStrictSequence) GetNextAction(sim *Simulation) *APLAction
 	}
 }
 
-// A step queued at the pick, after the hardcast, goes off in the cast-end pass; a major cooldown, the
+// A step queued at the pick, after the hardcast, goes off in the cast-end pass. A major cooldown, the
 // rotation's first ready action, goes ahead of it.
 func (action *APLActionStrictSequence) cooldownAheadOfStep(sim *Simulation) *APLAction {
 	rot := action.unit.Rotation
@@ -325,7 +332,7 @@ func (action *APLActionStrictSequence) cooldownAheadOfStep(sim *Simulation) *APL
 // Must stay idempotent: the rotation can be re-evaluated within a timestep, and a second
 // wrapper would advance twice and strand a stale hook on the queue action, which is reused
 // for later unrelated spells. The wrapper unhooks itself first, so any callback that manages
-// OnAction gets the last word; the guard keeps it off another action's hook.
+// OnAction gets the last word. The guard keeps it off another action's hook.
 func (action *APLActionStrictSequence) hookQueueAction(queueAction *PendingAction) {
 	if action.hookedQueueAction == queueAction {
 		return

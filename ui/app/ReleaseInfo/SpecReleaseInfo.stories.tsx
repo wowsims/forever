@@ -19,7 +19,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The sidebar's line; its info button opens the sim build and the spec's last preset and engine changes. */
+/** The sidebar's line. Its info button opens the sim build and the spec's last preset and engine changes. */
 export const Default: Story = {};
 
 // A build from a shallow clone reads no change for the spec, so the details list only the sim build.

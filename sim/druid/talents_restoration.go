@@ -2,21 +2,23 @@ package druid
 
 import (
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
 func (druid *Druid) registerRestorationTalents() {
 	// Tier 1
-	druid.applyNaturesFocus()
+	// The chance a hit does not push back a hardcast of the spells its class flags name.
+	spelldata.ParseStatic(&druid.Character, spellData.NaturesFocus.Rank(druid.Talents.NaturesFocus))
 	druid.applyHeartOfTheWild()
 
 	// Tier 2
-	druid.applyNaturalist()
-	druid.applyReflection()
-	druid.applyNaturalShapeshifter()
+	spelldata.ParseStatic(&druid.Character, spellData.Naturalist.Rank(druid.Talents.Naturalist))
+	spelldata.ParseStatic(&druid.Character, spellData.Reflection.Rank(druid.Talents.Reflection))
+	spelldata.ParseStatic(&druid.Character, spellData.NaturalShapeshifter.Rank(druid.Talents.NaturalShapeshifter))
 
 	// Tier 3
-	druid.applySubtlety()
+	spelldata.ParseStatic(&druid.Character, spellData.Subtlety.Rank(druid.Talents.Subtlety))
 	druid.applyGiftOfNature()
 	druid.applyBloom()
 
@@ -27,7 +29,7 @@ func (druid *Druid) registerRestorationTalents() {
 
 	// Tier 5
 	druid.applyNaturesSwiftness()
-	druid.applyLivingSpirit()
+	spelldata.ParseStatic(&druid.Character, spellData.LivingSpirit.Rank(druid.Talents.LivingSpirit))
 	druid.applyImprovedTranquility()
 
 	// Tier 6
@@ -42,7 +44,7 @@ func (druid *Druid) applyHeartOfTheWild() {
 		return
 	}
 	// The bear Stamina ($s2) and cat Strength ($s3) are dummies the forms carry.
-	druid.parseTalent(druid.Talents.HeartOfTheWild, spellData.HeartOfTheWild)
+	spelldata.ParseStatic(&druid.Character, spellData.HeartOfTheWild.Rank(druid.Talents.HeartOfTheWild))
 	row := spellData.HeartOfTheWild.Rank(druid.Talents.HeartOfTheWild)
 	strength := druid.NewDynamicMultiplyStat(stats.Strength, 1+row.EffectN(3).Percent())
 	if druid.CatFormAura != nil {
@@ -56,33 +58,10 @@ func (druid *Druid) applyHeartOfTheWild() {
 	}
 }
 
-func (druid *Druid) applyNaturalShapeshifter() {
-	druid.parseTalent(druid.Talents.NaturalShapeshifter, spellData.NaturalShapeshifter)
-}
-
-func (druid *Druid) applyNaturalist() {
-	druid.parseTalent(druid.Talents.Naturalist, spellData.Naturalist)
-}
-
-func (druid *Druid) applySubtlety() {
-	druid.parseTalent(druid.Talents.Subtlety, spellData.Subtlety)
-}
-
-func (druid *Druid) applyLivingSpirit() {
-	druid.parseTalent(druid.Talents.LivingSpirit, spellData.LivingSpirit)
-}
-
-// The chance a hit does not push back a hardcast of the spells its class flags name.
-func (druid *Druid) applyNaturesFocus() {
-	druid.parseTalent(druid.Talents.NaturesFocus, spellData.NaturesFocus)
-}
-
-func (druid *Druid) applyReflection() {
-	druid.parseTalent(druid.Talents.Reflection, spellData.Reflection)
-}
-
 // TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
 // the effect can be modelled.
+//
+// The heals it reaches in EV-0274.
 func (druid *Druid) applyGiftOfNature() {
 	if druid.Talents.GiftOfNature == 0 {
 		return
@@ -91,6 +70,8 @@ func (druid *Druid) applyGiftOfNature() {
 
 // TODO: To be implemented. The heal on a Rejuvenation or Regrowth expiry needs those heals, which
 // the sim does not register.
+//
+// Amount and trigger in EV-0274.
 func (druid *Druid) applyBloom() {
 	if !druid.Talents.Bloom {
 		return
@@ -107,6 +88,8 @@ func (druid *Druid) applyTranquilSpirit() {
 
 // TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
 // the effect can be modelled.
+//
+// Multiplier in EV-0274.
 func (druid *Druid) applyImprovedRejuvenation() {
 	if druid.Talents.ImprovedRejuvenation == 0 {
 		return
@@ -115,6 +98,8 @@ func (druid *Druid) applyImprovedRejuvenation() {
 
 // TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
 // the effect can be modelled.
+//
+// Heal amount and choice in EV-0274.
 func (druid *Druid) applySwiftmend() {
 	if !druid.Talents.Swiftmend {
 		return
@@ -131,6 +116,8 @@ func (druid *Druid) applyImprovedTranquility() {
 
 // TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
 // the effect can be modelled.
+//
+// Crit on the ticks in EV-0274.
 func (druid *Druid) applyImprovedRegrowth() {
 	if druid.Talents.ImprovedRegrowth == 0 {
 		return
@@ -139,6 +126,10 @@ func (druid *Druid) applyImprovedRegrowth() {
 
 // TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
 // the effect can be modelled.
+//
+// Each cast rolls Omen of Clarity once for each target it lands on (EV-0020).
+// The owner rules that this covers every rank.
+// Tick step in EV-0274.
 func (druid *Druid) applyWildGrowth() {
 	if !druid.Talents.WildGrowth {
 		return

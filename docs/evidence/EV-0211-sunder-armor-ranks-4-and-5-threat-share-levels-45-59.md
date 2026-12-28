@@ -10,14 +10,14 @@
 - Pull request: #1236
 - Later count: Sunder Armor Rank 5, §Count of the 2026-11-24 to 2026-11-26 logs
 
-A window is the threat the warrior's threat log gained over one Sunder Armor cast on a mob it was the only one
-engaged with, with exactly one Sunder Armor aura event on that mob. Every other term in the window is a rule already
-measured, and the table keeps only windows whose other terms are small ones: white swings, item procs and Rend damage
-times the stance, and Bloodrage ticks. Each event's threat is rounded to the nearest whole point. What is
-left is the Sunder's own whole-point threat. The stance multiplier is 2.16. The attack power is the cast line's log
-attack power minus the main-hand offset (14 x the average main-hand damage / 2.6, plus the Sharpened weapon enchant's
-bonus while it ran), set against the sheet attack power the stat ledger held at the cast. Windows next to a window edge
-are left out. The base is the row's threat effect, 158 for Rank 4 and 206 for Rank 5.
+A window is the threat the warrior's threat log gained over one Sunder Armor cast. Take a mob the warrior was the only
+one engaged with, with exactly one Sunder Armor aura event on it. Every other term in the window is a rule already
+measured. Keep only windows whose other terms are small ones. Those are white swings, item procs and Rend damage times
+the stance, and Bloodrage ticks. Round each event's threat to the nearest whole point. What is left is the Sunder's own
+whole-point threat. The stance multiplier is 2.16. The attack power is the cast line's log attack power minus the
+main-hand offset. The offset is 14 x the average main-hand damage / 2.6, plus the Sharpened weapon enchant's bonus while
+it ran. Set the result against the sheet attack power the stat ledger held at the cast. Leave out windows next to a
+window edge. The base is the row's threat effect, 158 for Rank 4 and 206 for Rank 5.
 
 | Reading                                                | Rank 4 (11596), 120 windows     |
 | ------------------------------------------------------ | ------------------------------- |
@@ -31,7 +31,7 @@ are left out. The base is the row's threat effect, 158 for Rank 4 and 206 for Ra
 | Slope against sheet AP                                 | 0.0410 [0.0354, 0.0465]         |
 | Slope within levels against sheet AP                   | 0.0350 [0.0292, 0.0408]         |
 
-The slopes use the windows whose residual against the row model is under 7 points. 20 of the Rank 4 windows sit more
+Use the windows whose residual against the row model is under 7 points for the slopes. 20 of the Rank 4 windows sit more
 than 5 points off the row model. The sheet attack power equals the cast line's on 84 of 114 Rank 4
 casts and differs by 42 to 174 on the other 30.
 
@@ -44,8 +44,8 @@ casts and differs by 42 to 174 on the other 30.
 - Date: 2026-11-24 to 2026-11-26
 - Pull request: #1254
 
-The method is EV-0220's, against the cast line's attack power. From 2026-11-26 00:23 the warrior wears Seal of the Dawn,
-which gives 78 attack power against Undead; the windows before it and after it are counted apart.
+Run EV-0220's method against the cast line's attack power. From 2026-11-26 00:23 the warrior wears Seal of the Dawn,
+which gives 78 attack power against Undead. Count the windows before it and after it apart.
 
 | Reading                                                 | Rank 5 (11597)                                                                                                             |
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |

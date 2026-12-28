@@ -14,14 +14,10 @@ func (mage *Mage) registerFireBlastSpell() {
 }
 
 func (mage *Mage) registerFireBlastRank(_ int32, rank *spelldata.Spell) {
-	damage := rank.DamageEffect()
-
 	config := spelldata.SpellConfig(&mage.Unit, rank, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.ClassSpellMask = MageSpellFireBlast
 
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, damage.Average(), spell.OutcomeMagicHitAndCrit)
-	}
+	config.ApplyEffects = spelldata.DealDamage(rank)
 
 	mage.RegisterSpell(config)
 }

@@ -69,7 +69,7 @@ type notNode struct {
 	operand node
 }
 
-// `a and b and c`: one node for the whole run; op is "and" or "or".
+// `a and b and c`: one node for the whole run. The op field is "and" or "or".
 type logicNode struct {
 	span
 	op       string
@@ -172,7 +172,7 @@ type groupStep struct {
 	with []placeholderBind
 }
 
-// The inner step takes no `if`; the row's `if` is the schedule's.
+// The inner step takes no `if`. The row's `if` is the schedule's.
 type scheduleStep struct {
 	span
 	schedule *stringNode
@@ -271,7 +271,7 @@ type slotRowStmt struct {
 	enchant *name
 }
 
-// `name` alone is a flag; `name=value` sets a flag-value enum to another value.
+// `name` alone is a flag. `name=value` sets a flag-value enum to another value.
 type flag struct {
 	span
 	name  name
@@ -393,7 +393,7 @@ type failure struct {
 
 // The tokens of each statement (SPEC.md §3.1). A statement continues while a bracket is open, and, unless it is a
 // header, onto a later line indented deeper than its first, with no blank line between, that does not itself start
-// with a header; comment lines never decide. A when line ends at the first : that ends a line.
+// with a header. Comment lines never decide. A when line ends at the first : that ends a line.
 func statementsOf(tokens []token, blank map[int]bool, lines *lineMap) [][]token {
 	var out [][]token
 	i := 0
@@ -451,7 +451,7 @@ func blankLines(triv []trivia) map[int]bool {
 }
 
 // `name:` or `group "Name":` on the statement's first line. A header-shaped statement is a header wherever it
-// starts; one that does not start at column 1 is indented-header.
+// starts. One that does not start at column 1 is indented-header.
 func headerShape(tokens []token, i int, lines *lineMap) bool {
 	a := tokens[i]
 	if a.kind != tokIdent || a.err != nil {
@@ -540,7 +540,7 @@ type fileParser struct {
 }
 
 // A when line and the column it starts at, whose body is the statements indented deeper. A misplaced when's body is
-// not read; a when line that does not read still holds its body, which is read on its own.
+// not read. A when line that does not read still holds its body, which is read on its own.
 type openBlock struct {
 	indent int
 	when   *whenStmt // Nil for a when line that did not read.
@@ -855,7 +855,7 @@ func (f *fileParser) when(p *parser, here func(stmt, bool) lineRead) lineRead {
 	return here(s, false)
 }
 
-// A row; a hidden row that does not read is bad-hidden-row alone, since a `#` line is most often a comment.
+// A row. A hidden row that does not read is bad-hidden-row alone, since a `#` line is most often a comment.
 func (f *fileParser) row(p *parser, prepull bool) stmt {
 	read := func() stmt { return p.row(prepull) }
 	if !p.isPunct("#", 0) {
@@ -874,7 +874,7 @@ func (f *fileParser) row(p *parser, prepull bool) stmt {
 	return &unparsedStmt{}
 }
 
-// `///` lines directly above a priority or group row are its notes; any other `///` is misplaced-note.
+// `///` lines directly above a priority or group row are its notes. Any other `///` is misplaced-note.
 func (f *fileParser) attachNotes(statement stmt, row bool) {
 	if f.skip {
 		return
@@ -1466,7 +1466,7 @@ func (p *parser) step() node {
 	return p.call(t)
 }
 
-// `group "Name" [with %p = v, …]`; the list goes past a comma only while a `%p =` follows (SPEC.md §4 note 1).
+// `group "Name" [with %p = v, …]`. The list goes past a comma only while a `%p =` follows (SPEC.md §4 note 1).
 func (p *parser) groupStep() node {
 	start := p.take().start
 	s := &groupStep{name: p.string("the group's name in quotes")}
@@ -1721,7 +1721,7 @@ func (p *parser) call(t token) node {
 	return c
 }
 
-// `[unit.]head(subject).prop[(args)]`; the head's parentheses hold the subject and nothing else.
+// `[unit.]head(subject).prop[(args)]`. The head's parentheses hold the subject and nothing else.
 func (p *parser) accessor(unit *name, head name, headArgs *argList, start int) node {
 	for k, a := range headArgs.items {
 		if a.name != nil || k > 0 {
@@ -1796,7 +1796,7 @@ func (p *parser) list() node {
 	return l
 }
 
-// How deep JSON text nests its arrays and objects; the text need not be JSON.
+// How deep JSON text nests its arrays and objects. The text need not be JSON.
 func jsonDepth(text string) int {
 	depth, deepest, inString := 0, 0, false
 	for i := 0; i < len(text); i++ {

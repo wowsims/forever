@@ -18,7 +18,7 @@ func (priest *Priest) registerPrayerOfMending(_ int32, rank *spelldata.Spell) {
 	// The cast row omits DefenseType, but its healing crits use the magic critical multiplier.
 	bounceConfig.DefenseType = core.DefenseTypeMagic
 	bounceConfig.ClassSpellMask = PriestSpellPrayerOfMending
-	// The logged heal carries this flag of its own, which Twin Disciplines hears (EV-0242); no row links it to the cast.
+	// The logged heal carries this flag of its own, which Twin Disciplines hears (EV-0242). No row links it to the cast.
 	bounceConfig.ClassFlags.Mask[3] |= 0x200000 // TODO: Read the heal's class flags off 401863 once the store carries it.
 	bounceConfig.BonusCoefficient = heal.Coeff()
 	bounce := priest.RegisterSpell(bounceConfig)
@@ -50,7 +50,7 @@ func (priest *Priest) registerPrayerOfMending(_ int32, rank *spelldata.Spell) {
 			priest.prayerOfMendingHeal = core.NewDelayedAction(core.DelayedActionOptions{
 				DoAt: sim.CurrentTime + core.DurationFromSeconds(after),
 				OnAction: func(sim *core.Simulation) {
-					bounce.CalcAndDealHealing(sim, healTarget, heal.Average(), bounce.OutcomeHealingCrit)
+					bounce.CalcAndDealHealing(sim, healTarget, heal.Roll(sim), bounce.OutcomeHealingCrit)
 					if remainingJumps <= 0 {
 						return
 					}

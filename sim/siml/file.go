@@ -38,7 +38,7 @@ func KindOf(path string) (Kind, error) {
 	return k, nil
 }
 
-// The kind a path's double extension gives; text with no file name, or one not ending in .siml, is a full setup.
+// The kind a path's double extension gives. Text with no file name, or one not ending in .siml, is a full setup.
 func kindOf(path string) Kind {
 	base := path[strings.LastIndexAny(path, `/\`)+1:]
 	stem, ok := strings.CutSuffix(base, ".siml")
@@ -128,7 +128,7 @@ func SettingsOf(m googleProto.Message) *proto.IndividualSimSettings {
 
 // Parses src, the text of the file at path, whose names mean what names says (SPEC.md §7). The error is Diagnostics
 // when the file has an error, which then holds its warnings too, and the file holds what read. open reads the files
-// that use lines name, at paths read against path; with no open, a use line is use-refused.
+// that use lines name, at paths read against path. With no open, a use line is use-refused.
 func Parse(path string, src []byte, names *Names, open Opener) (*File, error) {
 	return Analyze(path, src, names, open).File()
 }

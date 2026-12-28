@@ -9,6 +9,10 @@
 				@apply h-px rounded-none;
 			}
 		}
+
+		&[data-pulse] .ui-progress-track {
+			@apply animate-pulse motion-reduce:animate-none;
+		}
 	}
 
 	.ui-progress-track {
@@ -16,10 +20,15 @@
 	}
 
 	.ui-progress-indicator {
-		@apply animate-shimmer bg-progress bg-size-[200%_100%] motion-reduce:animate-none;
+		/* Base UI sets the width inline; the transition carries the fill between two reports. */
+		@apply animate-shimmer bg-progress bg-size-[200%_100%] transition-[width] duration-150 ease-linear motion-reduce:animate-none motion-reduce:transition-none;
 
 		&[data-indeterminate] {
 			@apply hidden;
+		}
+
+		&[data-falls] {
+			@apply transition-none;
 		}
 	}
 }

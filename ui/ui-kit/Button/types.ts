@@ -12,6 +12,8 @@ export type ButtonVariant =
 	| 'outline-secondary'
 	| 'outline-light'
 	| 'outline-cancel'
+	| 'field'
+	| 'outline-field'
 	| 'unstyled';
 
 /** `none` has no padding and keeps the button font. */
@@ -22,7 +24,7 @@ interface ButtonCommonProps {
 	variant?: ButtonVariant | null;
 	/** Defaults to the nearest Field's size, else `sm`; an `iconOnly` button has none, and a link takes only its own. */
 	size?: ButtonSize;
-	/** Renders a small spinner before the children, or over them for `iconOnly`, and sets `aria-busy`; it does not disable the button. */
+	/** Renders a small spinner before the children, or over them for `iconOnly`, and sets `aria-busy`. It does not disable the button. */
 	loading?: boolean;
 	className?: string;
 	children?: ReactNode;

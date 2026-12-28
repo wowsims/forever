@@ -40,7 +40,7 @@ export const TalentTreePicker = <TalentsProto,>({ config, graph, points, treeIdx
 
 	const setPoints = (talentIdx: number, newPoints: number) => {
 		const clamped = Math.min(treeConfig.talents[talentIdx].maxPoints, Math.max(0, newPoints));
-		// The change event fires even when the write was rejected; the facade's equality guard
+		// The change event fires even when the write was rejected. The facade's equality guard
 		// turns the unchanged points into a no-op write.
 		const accepted = canSetPoints(config, points, treeIdx, talentIdx, clamped);
 		onChange(accepted ? withTalentPoints(points, treeIdx, talentIdx, clamped) : points);

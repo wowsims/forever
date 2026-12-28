@@ -9,10 +9,12 @@ import {
 	MobType,
 	RangedWeaponType,
 	Stat,
+	UnitStats,
 	WeaponType,
 } from '@generated/proto/common';
-import { DatabaseFilters, FactionFilter, SourceFilterOption, UIItem } from '@generated/proto/ui';
+import { DatabaseFilters, FactionFilter, SourceFilterOption, StatFilters, StatSelection, UIItem, UIZone } from '@generated/proto/ui';
 import { SimHostProvider } from '@sim/context/SimHostContext';
+import { Sim } from '@sim/sim';
 import { storeSource as store } from '@testing/gear';
 import { renderWithHost } from '@testing/react';
 import { fakeHost } from '@testing/sim/fake_host';
@@ -21,6 +23,7 @@ import userEvent from '@testing-library/user-event';
 import { PortalContainerContext } from '@ui-kit/hooks/usePortalContainer';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { filtersMenuRows } from '../../model/active_filters';
 import type { FiltersMenuViewProps } from './FiltersMenu';
 
 vi.mock('@sim/state/subscriptions', async () =>
@@ -30,9 +33,7 @@ vi.mock('@sim/state/subscriptions', async () =>
 const { FiltersMenu, FiltersMenuView } = await import('./FiltersMenu');
 
 interface ClassStub {
-	armorTypes?: ArmorType[];
 	weaponTypes?: WeaponType[];
-	rangedWeaponTypes?: RangedWeaponType[];
 	canDualWield?: boolean;
 }
 
@@ -57,10 +58,7 @@ describe('FiltersMenu', () => {
 	let suffixes: Record<number, ItemRandomSuffix>;
 	let rootElem: HTMLElement;
 
-	const setup = (
-		{ armorTypes = [ArmorType.ArmorTypeMail, ArmorType.ArmorTypePlate], weaponTypes = [], rangedWeaponTypes = [], canDualWield = false }: ClassStub = {},
-		{ slot = ItemSlot.ItemSlotHead, open = true, onOpenChange = vi.fn() } = {},
-	) => {
+	const setup = ({ weaponTypes = [], canDualWield = false }: ClassStub = {}, { slot = ItemSlot.ItemSlotHead, open = true, onOpenChange = vi.fn() } = {}) => {
 		// A fresh root per mount: two mounts in one test compare two class shapes, and React must be
 		// left to unmount its own portal rather than have the container emptied under it.
 		rootElem = document.createElement('div');
@@ -72,9 +70,13 @@ describe('FiltersMenu', () => {
 				sim: {
 					getFilters: () => DatabaseFilters.clone(filters),
 					setFilters,
-					db: { getAllItems: () => items, getRandomSuffixById: (id: number) => suffixes[id] },
+					db: { getAllItems: () => items, getRandomSuffixById: (id: number) => suffixes[id], getRaidDropZones: () => [] },
 				},
-				getPlayerClass: () => ({ armorTypes, weaponTypes: weaponTypes.map(weaponType => ({ weaponType })), rangedWeaponTypes }),
+				getPlayerClass: () => ({
+					armorTypes: [ArmorType.ArmorTypeMail, ArmorType.ArmorTypePlate],
+					weaponTypes: weaponTypes.map(weaponType => ({ weaponType })),
+					rangedWeaponTypes: [],
+				}),
 				getPlayerSpec: () => ({ canDualWield }),
 				getFaction: () => raceFaction,
 			},
@@ -101,20 +103,6 @@ describe('FiltersMenu', () => {
 		setFilters = vi.fn((next: DatabaseFilters) => {
 			filters = next;
 		});
-	});
-
-	it('hands the class weapon types to the weapon type section of a weapon slot', () => {
-		setup({ weaponTypes: [WeaponType.WeaponTypeAxe, WeaponType.WeaponTypeSword] }, { slot: ItemSlot.ItemSlotMainHand });
-
-		expect(pickerIds()).toContain(`filters-weapon-type-${WeaponType.WeaponTypeSword}`);
-	});
-
-	it('hands the class armor and ranged weapon types to their filter sections', () => {
-		setup({ armorTypes: [ArmorType.ArmorTypeMail, ArmorType.ArmorTypePlate] }, { slot: ItemSlot.ItemSlotHead });
-		expect(pickerIds()).toContain(`filters-armor-type-${ArmorType.ArmorTypePlate}`);
-
-		setup({ rangedWeaponTypes: [RangedWeaponType.RangedWeaponTypeBow, RangedWeaponType.RangedWeaponTypeGun] }, { slot: ItemSlot.ItemSlotRanged });
-		expect(sections()).toContain('gear_tab.gear_picker.ranged_weapon_type');
 	});
 
 	it('adds the off hand speed and ranged sections only for a spec that can dual wield and a class with ranged weapons', () => {
@@ -146,17 +134,10 @@ describe('FiltersMenu', () => {
 		];
 		const agility = new Array<number>(Stat.StatAgility + 1).fill(0);
 		agility[Stat.StatAgility] = 5;
-		suffixes = { 7: ItemRandomSuffix.create({ id: 7, stats: agility }) };
+		suffixes = { 7: ItemRandomSuffix.create({ id: 7, unitStats: UnitStats.create({ stats: agility }) }) };
 		setup();
 
 		expect(bonusOptions('filters-item-stats')).toEqual(['StatStrength', 'StatAgility', 'StatStamina']);
-	});
-
-	it('offers uncommon through legendary, whatever qualities the items have', () => {
-		items = [UIItem.create({ id: 1, quality: ItemQuality.ItemQualityCommon }), UIItem.create({ id: 2, quality: ItemQuality.ItemQualityEpic })];
-		setup();
-
-		expect(bonusOptions('filters-item-quality')).toEqual(['ItemQualityUncommon', 'ItemQualityRare', 'ItemQualityEpic', 'ItemQualityLegendary']);
 	});
 
 	it('portals into the sim root for the spec theme, writes a source toggle and a faction pick back through the sim, and closes on its own close button', async () => {
@@ -213,7 +194,7 @@ const renderView = (props: Partial<FiltersMenuViewProps> = {}) => {
 	const onFiltersChange = vi.fn<FiltersMenuViewProps['onFiltersChange']>();
 	renderWithHost(
 		<FiltersMenuView
-			slot={ItemSlot.ItemSlotHead}
+			rows={filtersMenuRows(ItemSlot.ItemSlotHead)}
 			open
 			onOpenChange={vi.fn()}
 			filters={DatabaseFilters.create({})}
@@ -228,6 +209,7 @@ const renderView = (props: Partial<FiltersMenuViewProps> = {}) => {
 			itemQualities={[]}
 			canDualWield={false}
 			raceFaction={Faction.Horde}
+			raidZones={[]}
 			{...props}
 		/>,
 	);
@@ -244,16 +226,6 @@ const viewSections = () => screen.getAllByTestId('menu-section-title').map(node 
 const input = (id: string) => document.getElementById(id) as HTMLInputElement;
 
 describe('FiltersMenuView', () => {
-	it('gives an armor slot the armor type section after the general, source and raid ones', () => {
-		renderView();
-		expect(viewSections()).toEqual([
-			'gear_tab.gear_picker.filters.general',
-			'gear_tab.gear_picker.filters.source',
-			'gear_tab.gear_picker.filters.raids',
-			'gear_tab.gear_picker.armor_type',
-		]);
-	});
-
 	it('puts the bonus row after the raids, shows the picks as chips and writes a pick into its list', () => {
 		const { lastEdit } = renderView({
 			areaTypes: [AreaType.AreaTypeDesert],
@@ -273,6 +245,21 @@ describe('FiltersMenuView', () => {
 
 		pickBonus('filters-bonus-area', 'AreaTypeDesert');
 		expect(lastEdit().areaTypes).toEqual([AreaType.AreaTypeDesert]);
+	});
+
+	it('names a toggle after each raid zone, ticked unless hidden, and writes an untick into the hidden list', () => {
+		const raidZones = [UIZone.create({ id: 1, name: 'Alpha Raid' }), UIZone.create({ id: 2, name: 'Beta Raid' })];
+		const filters = DatabaseFilters.create({ hiddenRaidZoneIds: [2] });
+		const { lastEdit } = renderView({ raidZones, filters });
+		expect(input('filters-raid-1').checked).toBe(true);
+		expect(input('filters-raid-2').checked).toBe(false);
+		expect(screen.getByText('Alpha Raid')).toBeDefined();
+
+		fireEvent.click(input('filters-raid-1'));
+		expect(lastEdit(filters).hiddenRaidZoneIds).toEqual([2, 1]);
+
+		fireEvent.click(input('filters-raid-2'));
+		expect(lastEdit(filters).hiddenRaidZoneIds).toEqual([]);
 	});
 
 	it('keeps a stored pick no item carries on offer, so its chip can remove it', () => {
@@ -335,41 +322,46 @@ describe('FiltersMenuView', () => {
 	});
 
 	it('gives a weapon slot the weapon sections, with off hand speeds for a dual wielder', () => {
-		renderView({ slot: ItemSlot.ItemSlotMainHand, canDualWield: true });
+		renderView({ rows: filtersMenuRows(ItemSlot.ItemSlotMainHand), canDualWield: true });
 		expect(viewSections().slice(3)).toEqual(['gear_tab.gear_picker.weapon_type', 'gear_tab.gear_picker.weapon_speed']);
 		expect(input('filters-min-oh-weapon-speed')).not.toBeNull();
 	});
 
 	it('gives the ranged slot the ranged sections', () => {
-		renderView({ slot: ItemSlot.ItemSlotRanged });
+		renderView({ rows: filtersMenuRows(ItemSlot.ItemSlotRanged) });
 		expect(viewSections().slice(3)).toEqual(['gear_tab.gear_picker.ranged_weapon_type', 'gear_tab.gear_picker.ranged_weapon_speed']);
+	});
+
+	it('shows only the rows it is handed, the armor, weapon and ranged ones together', () => {
+		renderView({
+			rows: ['ilvl', 'stats', 'bonus', 'armor', 'weapons', 'ranged'],
+			itemStats: [Stat.StatStrength],
+			mobTypes: [MobType.MobTypeUndead],
+		});
+
+		expect(viewSections()).toEqual([
+			'gear_tab.gear_picker.filters.general',
+			'gear_tab.gear_picker.filters.stats.title',
+			'gear_tab.gear_picker.filters.bonus.title',
+			'gear_tab.gear_picker.armor_type',
+			'gear_tab.gear_picker.weapon_type',
+			'gear_tab.gear_picker.weapon_speed',
+			'gear_tab.gear_picker.ranged_weapon_type',
+			'gear_tab.gear_picker.ranged_weapon_speed',
+		]);
+		expect(input('filters-min-ilvl')).not.toBeNull();
+		expect(input('filters-required-level')).toBeNull();
+		expect(input('filters-newly-discovered')).toBeNull();
+		expect(screen.queryByText('gear_tab.gear_picker.filters.faction_restrictions')).toBeNull();
 	});
 
 	// One type is no choice at all, so the section is not worth the space.
 	it.each([
 		['armor', { armorTypes: [ArmorType.ArmorTypePlate] }],
-		['ranged', { slot: ItemSlot.ItemSlotRanged, rangedWeaponTypes: [RangedWeaponType.RangedWeaponTypeGun] }],
+		['ranged', { rows: filtersMenuRows(ItemSlot.ItemSlotRanged), rangedWeaponTypes: [RangedWeaponType.RangedWeaponTypeGun] }],
 	] as const)('leaves the %s type section out for a class with a single type', (_kind, props) => {
 		renderView(props);
 		expect(viewSections()).toEqual(['gear_tab.gear_picker.filters.general', 'gear_tab.gear_picker.filters.source', 'gear_tab.gear_picker.filters.raids']);
-	});
-
-	it('shows the filters it is handed', async () => {
-		renderView({
-			filters: DatabaseFilters.create({
-				sources: [SourceFilterOption.SourceCrafting],
-				maxRequiredLevel: 40,
-				minIlvl: 0,
-				maxIlvl: 528,
-				factionFilter: FactionFilter.FactionFilterAny,
-			}),
-		});
-		expect(input(`filters-source-${SourceFilterOption.SourceCrafting}`).checked).toBe(true);
-		expect(input('filters-required-level').value).toBe('40');
-		expect(input('filters-min-ilvl').value).toBe('');
-		expect(input('filters-max-ilvl').value).toBe('528');
-		await userEvent.click(document.getElementById('filters-faction-restriction')!);
-		expect(factionOptions().map(option => option.getAttribute('aria-selected'))).toEqual(['false', 'true']);
 	});
 
 	it('shows the World Drop toggle as on unless the filters hide world drops, and writes it back', () => {
@@ -398,10 +390,80 @@ describe('FiltersMenuView', () => {
 		]);
 	});
 
-	it('writes a faction pick', async () => {
-		const { lastEdit } = renderView({ filters: DatabaseFilters.create({ factionFilter: FactionFilter.FactionFilterAny }) });
-		await userEvent.click(document.getElementById('filters-faction-restriction')!);
-		await userEvent.click(factionOptions()[0]);
-		expect(lastEdit(DatabaseFilters.create({ factionFilter: FactionFilter.FactionFilterAny })).factionFilter).toBe(FactionFilter.FactionFilterRace);
+	it('restores every gear filter on every slot, keeps the settings the menu does not edit and greys out once nothing is left to restore', () => {
+		const kept = {
+			favoriteItems: [19019],
+			favoriteEnchants: ['2564'],
+			favoriteRandomSuffixes: [1203],
+			favoriteReforges: [113],
+			statFilters: StatFilters.create({ ep: StatSelection.create() }),
+			minConsumableLvl: { 1: 50 },
+			showAllFood: true,
+			showAllEnchants: true,
+			oneHandedWeapons: false,
+			twoHandedWeapons: true,
+		};
+		const customised = DatabaseFilters.create({
+			...kept,
+			minIlvl: 40,
+			maxIlvl: 80,
+			maxRequiredLevel: 50,
+			factionFilter: FactionFilter.FactionFilterAny,
+			newlyDiscoveredOnly: true,
+			itemQualities: [ItemQuality.ItemQualityEpic],
+			itemStats: [Stat.StatStrength],
+			sources: [SourceFilterOption.SourceCrafting],
+			hideWorldDrops: true,
+			hiddenRaidZoneIds: [2717],
+			areaTypes: [AreaType.AreaTypeDesert],
+			mobTypes: [MobType.MobTypeUndead],
+			creatureFamilies: [CreatureFamily.CreatureFamilyPlant],
+			armorTypes: [ArmorType.ArmorTypePlate],
+			weaponTypes: [WeaponType.WeaponTypeAxe],
+			rangedWeaponTypes: [RangedWeaponType.RangedWeaponTypeBow],
+			minMhWeaponSpeed: 1.5,
+			maxMhWeaponSpeed: 2.5,
+			minOhWeaponSpeed: 1.4,
+			maxOhWeaponSpeed: 2.6,
+			minRangedWeaponSpeed: 2,
+			maxRangedWeaponSpeed: 3,
+		});
+		const { lastEdit } = renderView({ filters: customised });
+
+		fireEvent.click(screen.getByTestId('filters-reset'));
+		const restored = DatabaseFilters.create({
+			...kept,
+			sources: Sim.ALL_SOURCES.slice(),
+			armorTypes: [ArmorType.ArmorTypeMail, ArmorType.ArmorTypePlate],
+			weaponTypes: Sim.ALL_WEAPON_TYPES.slice(),
+			rangedWeaponTypes: Sim.ALL_RANGED_WEAPON_TYPES.slice(),
+		});
+		expect(lastEdit(customised)).toEqual(restored);
+
+		cleanup();
+		renderView({ filters: restored });
+		expect(screen.getByTestId<HTMLButtonElement>('filters-reset').disabled).toBe(true);
+	});
+
+	it('turns Reset on exactly while a shown row narrows the list, whatever order a type list was ticked back in', () => {
+		const reset = () => screen.getByTestId<HTMLButtonElement>('filters-reset');
+		const atDefaults = DatabaseFilters.create({
+			sources: Sim.ALL_SOURCES.slice(),
+			armorTypes: [ArmorType.ArmorTypePlate, ArmorType.ArmorTypeMail],
+			weaponTypes: Sim.ALL_WEAPON_TYPES.slice(),
+			rangedWeaponTypes: Sim.ALL_RANGED_WEAPON_TYPES.slice(),
+		});
+		const renderWith = (changes: Partial<DatabaseFilters>, rows = filtersMenuRows(ItemSlot.ItemSlotHead)) => {
+			cleanup();
+			renderView({ rows, filters: DatabaseFilters.create({ ...atDefaults, ...changes }) });
+			return reset().disabled;
+		};
+
+		expect(renderWith({})).toBe(true);
+		expect(renderWith({ armorTypes: [ArmorType.ArmorTypeMail] })).toBe(false);
+		expect(renderWith({ factionFilter: FactionFilter.FactionFilterAny })).toBe(false);
+		// The head slot shows no weapon row.
+		expect(renderWith({ maxMhWeaponSpeed: 2.6 })).toBe(true);
+		expect(renderWith({ maxMhWeaponSpeed: 2.6 }, filtersMenuRows(ItemSlot.ItemSlotMainHand))).toBe(false);
 	});
 });

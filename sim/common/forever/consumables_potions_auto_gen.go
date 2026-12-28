@@ -107,11 +107,13 @@ func RegisterPotionsAndConjured() {
 		19011, // Greater Healthstone
 		19012, // Major Healthstone
 		19013, // Major Healthstone
+		20520, // Dark Rune
 
 		// Other on-use consumables
 		4376, // Flame Deflector
 		4386, // Ice Deflector
 		4945, // Faintly Glowing Skull
+		8956, // Oil of Immolation
 	} {
 		shared.NewSpellDataOnUseConsumable(itemID)
 	}

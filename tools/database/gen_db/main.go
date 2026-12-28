@@ -26,12 +26,14 @@ import (
 
 // To do a full re-scrape, delete the previous output file first.
 // go run ./tools/database/gen_db -outDir=assets -gen=atlasloot
-// go run ./tools/database/gen_db -outDir=assets -gen=questie
+// go run ./tools/database/gen_db -outDir=assets -gen=sources -latest
 // go run ./tools/database/gen_db -outDir=assets -gen=db
+// go run ./tools/database/gen_db -outDir=assets -gen=tooltips
 
 var outDir = flag.String("outDir", "assets", "Path to output directory for writing generated .go files.")
-var genAsset = flag.String("gen", "", "Asset to generate. Valid values are 'db', 'atlasloot', 'questie' and 'go-to-ts'")
+var genAsset = flag.String("gen", "", "Asset to generate. Valid values are 'db', 'tooltips', 'atlasloot', 'sources' and 'go-to-ts'")
 var dbPath = flag.String("dbPath", "./tools/database/wowsims.db", "Location of the wowsims.db file produced by tools/db2tool")
+var latest = flag.Bool("latest", false, "With -gen=sources, take the newest QuestieDB release and AllTheThings commit in place of the pinned ones")
 var classes = flag.String("classes", "", "Write the talent files of these classes only (comma-separated package names, all or none, as gen_spelldata -classes); the item database is always written")
 
 func main() {
@@ -60,8 +62,8 @@ func main() {
 		if err := database.GenerateSimTablesTSFile(); err != nil {
 			log.Fatalf("failed to generate sim tables TS file: %v", err)
 		}
-		if err := database.GenerateStatWeightConstantsTSFile(); err != nil {
-			log.Fatalf("failed to generate stat weight constants TS file: %v", err)
+		if err := database.GenerateRoundsConstantsTSFile(); err != nil {
+			log.Fatalf("failed to generate rounds constants TS file: %v", err)
 		}
 		return
 	} else if *genAsset == "atlasloot" {
@@ -74,7 +76,7 @@ func main() {
 		db := database.ReadAtlasLootData(helper)
 		db.WriteJson(fmt.Sprintf("%s/atlasloot_db.json", inputsDir))
 		return
-	} else if *genAsset == "questie" {
+	} else if *genAsset == "sources" {
 		helper, err := database.NewDBHelper()
 		if err != nil {
 			log.Fatalf("failed to initialize database: %v", err)
@@ -85,9 +87,33 @@ func main() {
 		if err != nil {
 			log.Fatalf("failed to load the NPC placement: %v", err)
 		}
-		questieDB, questieQuests := database.ReadQuestieData(placement)
-		questieDB.WriteJson(fmt.Sprintf("%s/questie_db.json", inputsDir))
-		database.WriteQuestieQuests(fmt.Sprintf("%s/questie_quests.json", inputsDir), questieQuests)
+		if err := database.UpdateSources(inputsDir, placement, *latest); err != nil {
+			log.Fatalf("item sources: %v", err)
+		}
+		return
+	} else if *genAsset == "tooltips" {
+		// The tooltips alone, which -gen=db writes too: the parser reads the spells, their effects and the enchants
+		// from the game files database the overrides have run on, and the item sell prices need the price tables.
+		helper, err := database.NewDBHelper()
+		if err != nil {
+			log.Fatalf("failed to initialize database: %v", err)
+		}
+		defer helper.Close()
+		if err := database.RequireItemPriceTables(helper); err != nil {
+			log.Fatalf("%v", err)
+		}
+		if err := database.RunOverrides(helper, "tools/database/overrides"); err != nil {
+			log.Fatalf("failed to run overrides: %v", err)
+		}
+		var g errgroup.Group
+		writeDBCInputs(&g, helper, inputsDir)
+		g.Go(func() error { _, err := database.LoadAndWriteConsumables(helper, inputsDir); return err })
+		if err := g.Wait(); err != nil {
+			log.Fatalf("failed to write the game files tables: %v", err)
+		}
+		db := database.ReadDatabaseFromJson(tools.ReadFile(fmt.Sprintf("%s/db.json", dbDir)))
+		leftovers := database.ReadDatabaseFromJson(tools.ReadFile(fmt.Sprintf("%s/leftover_db.json", dbDir)))
+		writeTooltips(helper, dbc.GetDBC(), dbDir, inputsDir, db.ToUIProto(), leftovers.ToUIProto())
 		return
 	} else if *genAsset != "db" {
 		panic("Invalid gen value")
@@ -111,6 +137,9 @@ func main() {
 	if err := database.RequireCommittedHotfixes(helper, only); err != nil {
 		log.Fatalf("hotfixes: %v", err)
 	}
+	if err := database.RequireItemPriceTables(helper); err != nil {
+		log.Fatalf("%v", err)
+	}
 
 	if err := database.RunOverrides(helper, "tools/database/overrides"); err != nil {
 		log.Fatalf("failed to run overrides: %v", err)
@@ -127,33 +156,21 @@ func main() {
 		factionNames    map[int32]string
 		atlaslootDB     *database.WowDatabase
 		questieDB       *database.WowDatabase
+		allTheThingsDB  *database.WowDatabase
 		questieQuests   map[int32]*database.QuestieQuest
 		raidZoneMaps    map[int32]int32
 		spellReagents   map[int32][]int32
 		spellRecipes    map[int32][]int32
+		learnedSpells   map[int32]int32
 		dungeonZones    map[int32]bool
 		areaNames       map[int32]string
 		setListedItems  map[int32]bool
+		tierTokenPieces map[int32][]int32
 		iconsMap        map[int]string
 		icons           map[int]database.SpellIcon
 	)
 	var g errgroup.Group
-	g.Go(func() error { _, err := database.LoadAndWriteRawRandomSuffixes(helper, inputsDir); return err })
-	g.Go(func() error {
-		_, err := database.LoadAndWriteRawItems(helper, database.SimItemFilter(core.CharacterLevel), inputsDir)
-		return err
-	})
-	g.Go(func() error { _, err := database.LoadAndWriteRandomPropAllocations(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteRawEnchants(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteRawSpellEffects(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteItemDamageTables(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteItemArmorTotal(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteItemArmorQuality(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteItemArmorShield(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteArmorLocation(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteItemEffects(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteItemSetSpells(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteSpells(helper, inputsDir); return err })
+	writeDBCInputs(&g, helper, inputsDir)
 	g.Go(func() (err error) { consumables, err = database.LoadAndWriteConsumables(helper, inputsDir); return })
 	g.Go(func() (err error) {
 		dropSources, names, err = database.LoadAndWriteDropSources(helper, inputsDir)
@@ -168,25 +185,52 @@ func main() {
 		return nil
 	})
 	g.Go(func() error {
-		questieDB = database.ReadDatabaseFromJson(tools.ReadFile(fmt.Sprintf("%s/questie_db.json", inputsDir)))
-		questieQuests = database.ReadQuestieQuests(fmt.Sprintf("%s/questie_quests.json", inputsDir))
+		questieDB = database.ReadDatabaseFromJson(tools.ReadFile(fmt.Sprintf("%s/%s", inputsDir, database.QuestieFile)))
+		questieQuests = database.ReadQuestieQuests(fmt.Sprintf("%s/%s", inputsDir, database.QuestieQuestsFile))
+		return nil
+	})
+	g.Go(func() error {
+		allTheThingsDB = database.ReadDatabaseFromJson(tools.ReadFile(fmt.Sprintf("%s/%s", inputsDir, database.AllTheThingsFile)))
 		return nil
 	})
 	g.Go(func() (err error) { raidZoneMaps, err = database.LoadRaidZoneMaps(helper); return })
 	g.Go(func() (err error) { spellReagents, err = database.LoadSpellReagents(helper); return })
 	g.Go(func() (err error) { spellRecipes, err = database.LoadSpellRecipes(helper); return })
+	g.Go(func() (err error) { learnedSpells, err = database.LoadLearnedSpells(helper); return })
 	g.Go(func() (err error) { dungeonZones, err = database.LoadDungeonZoneIDs(helper); return })
 	g.Go(func() (err error) { areaNames, err = database.LoadAreaTableNames(helper); return })
 	g.Go(func() (err error) { setListedItems, err = database.LoadItemSetListedItems(helper); return })
+	g.Go(func() (err error) { tierTokenPieces, err = database.LoadTierTokenPieces(helper); return })
 	g.Go(func() (err error) { iconsMap, err = database.LoadArtTexturePaths(database.ListfilePath); return })
 	if err := g.Wait(); err != nil {
 		panic(fmt.Sprintf("Error loading DBC data %v", err))
 	}
 
 	raidZones := core.MapMap(raidZoneMaps, func(zone, _ int32) (int32, bool) { return zone, true })
+	raidBossDrops, err := database.ResolveRaidBossDrops(tierTokenPieces)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if err := database.AddRaidBossDrops(atlaslootDB, raidBossDrops); err != nil {
+		log.Fatal(err)
+	}
 	pruneAtlasLootDrops(atlaslootDB, raidZones, areaNames)
-	database.PruneQuestieSources(questieDB, raidZones, dungeonZones, areaNames)
-	database.ApplyQuestZones(questieDB, questieQuests, areaNames)
+	for _, sources := range []*database.WowDatabase{questieDB, allTheThingsDB} {
+		database.PruneZonelessSources(sources, raidZones, dungeonZones, areaNames)
+		database.ApplyQuestZones(sources, questieQuests, areaNames)
+	}
+
+	// The presets carry the tables this binary was built with, so they take the rows just read.
+	expectedStatMods, err := database.LoadExpectedStatMods(helper)
+	if err != nil {
+		log.Fatalf("failed to load the ExpectedStatMod rows: %v", err)
+	}
+	if err := core.RetunePresets(expectedStatMods.Mods, expectedStatMods.MapDifficulty); err != nil {
+		log.Fatalf("failed to tune the preset targets: %v", err)
+	}
+	if err := database.GenerateExpectedStatModsFile(expectedStatMods); err != nil {
+		log.Fatalf("failed to generate the ExpectedStatMod tables: %v", err)
+	}
 
 	db := database.NewWowDatabase()
 	db.Encounters = core.PresetEncounters
@@ -198,7 +242,6 @@ func main() {
 
 	processItems(instance, iconsMap, names, dropSources, craftingSources, repSources, db)
 
-	enchantRecipes := map[database.EnchantDBKey][]int{}
 	for _, enchant := range instance.Enchants {
 		parsed := enchant.ToProto()
 
@@ -208,7 +251,6 @@ func main() {
 		if !enchant.IsLive {
 			nonLiveEnchants[database.EnchantToDBKey(parsed)] = struct{}{}
 		}
-		enchantRecipes[database.EnchantToDBKey(parsed)] = enchant.RecipeItemIds
 		db.MergeEnchant(parsed)
 	}
 
@@ -218,7 +260,26 @@ func main() {
 			db.MergeItem(atlaslootItem)
 		}
 	}
+	// An enchant's formula is no item of the database.
+	enchantItems := map[int32]bool{}
+	for _, enchant := range db.Enchants {
+		enchantItems[enchant.ItemId] = true
+		for _, id := range enchant.RecipeItemIds {
+			enchantItems[id] = true
+		}
+	}
+	for _, boss := range raidBossDrops {
+		for _, id := range boss.Items {
+			if db.Items[id] == nil && !enchantItems[id] {
+				log.Fatalf("overrides.RaidBossDrops: the database holds no item %d, listed under %s in zone %d", id, boss.Name, boss.Zone)
+			}
+		}
+	}
 	database.AppendQuestieSources(db, questieDB)
+	database.FillAllTheThingsSources(db, allTheThingsDB)
+	if err := database.CheckLinksAllTheThingsHolds(db, allTheThingsDB); err != nil {
+		log.Fatal(err)
+	}
 
 	consumableRoutes := map[int]*database.ConsumableRouting{}
 	for _, consumable := range consumables {
@@ -242,30 +303,43 @@ func main() {
 
 	db.MergeItems(database.ItemOverrides)
 	database.ApplyItemSetClasses(db)
-	database.ApplyQuestClasses(db, questieQuests, instance.Items)
+	database.ApplyQuestClasses(db, questieQuests)
 	db.MergeEnchants(database.EnchantOverrides)
 	ApplyGlobalFilters(db)
-	database.DropListedSetPiecesBesideUnlistedOnes(db, setListedItems)
+	database.DropObsoleteDungeonSetPieces(db, setListedItems)
 	database.AddConsumableIcons(db, consumables, instance, iconsMap)
 	// The PvP source follows from the item's name, so the names must be final here.
 	for _, item := range db.Items {
-		database.InferPvpSource(item)
+		database.InferPvpSource(item, allTheThingsDB)
 	}
 	sourceInputs := database.ItemSourceInputs{
-		Crafted: craftingSources,
-		Rep:     repSources,
-		Atlas:   atlaslootDB,
-		Questie: questieDB,
+		Crafted:      craftingSources,
+		Rep:          repSources,
+		Atlas:        atlaslootDB,
+		Questie:      questieDB,
+		AllTheThings: allTheThingsDB,
+		Learned:      learnedSpells,
 	}
-	database.AddEnchantSources(db.Enchants, enchantRecipes, sourceInputs)
-	database.InferPhases(db, database.PhaseInputs{
-		Sources:        database.PhaseSources(sourceInputs),
-		Reagents:       spellReagents,
-		Recipes:        spellRecipes,
-		EnchantRecipes: enchantRecipes,
-		Quests:         questieQuests,
-		RaidMaps:       raidZoneMaps,
+	database.AddEnchantSources(db.Enchants, sourceInputs)
+	if err := database.CheckEnchantTrainers(db.Enchants, sourceInputs); err != nil {
+		log.Fatal(err)
+	}
+	// Only db.json's items and enchants take a stamp, so the rule reads them alone.
+	addedItems, addedEnchants := database.AddedSinceFirstImport(fmt.Sprintf("%s/item_first_seen.json", dbDir), database.FirstSeenSubjects{
+		Items:    core.FilterMap(db.Items, simmableItemFilter),
+		Enchants: core.FilterMap(db.Enchants, simmableEnchantFilter),
 	})
+	database.InferPhases(db, database.PhaseInputs{
+		Sources:       database.PhaseSources(sourceInputs),
+		Reagents:      spellReagents,
+		Recipes:       spellRecipes,
+		Quests:        questieQuests,
+		RaidMaps:      raidZoneMaps,
+		AddedItems:    addedItems,
+		AddedEnchants: addedEnchants,
+	})
+	database.RemoveDropsNotInForever(db)
+	database.RemoveOriginalRankGearVendors(db)
 	leftovers := db.Clone()
 	ApplyNonSimmableFilters(leftovers)
 	applyRepSources(leftovers, factionNames)
@@ -339,7 +413,7 @@ func main() {
 				craftedSpellIds = append(craftedSpellIds, crafted.SpellId)
 
 				// Manual override for epic crafted items with crafting requirement
-				if instance.Items[int(item.Id)].Bonding == dbc.BIND_ON_ACQUIRE && item.Quality == proto.ItemQuality_ItemQualityEpic && item.RequiredProfession == proto.Profession_ProfessionUnknown {
+				if item.BindType == proto.BindType_BindTypeOnPickup && item.Quality == proto.ItemQuality_ItemQualityEpic && item.RequiredProfession == proto.Profession_ProfessionUnknown {
 					item.RequiredProfession = crafted.Profession
 				}
 			}
@@ -347,22 +421,79 @@ func main() {
 	}
 	addSpellIcons(db, craftedSpellIds, icons, iconsMap)
 
+	// An enchant that names no item shows the first spell that applies it.
+	itemlessEnchantSpellIds := []int32{}
+	for _, enchant := range db.Enchants {
+		if enchant.ItemId == 0 && len(enchant.ApplySpellIds) > 0 {
+			itemlessEnchantSpellIds = append(itemlessEnchantSpellIds, enchant.ApplySpellIds[0])
+		}
+	}
+	addSpellIcons(db, itemlessEnchantSpellIds, icons, iconsMap)
+
 	database.LoadAndWriteEnchantDescriptions("assets/enchants/descriptions.json", db, instance)
 
 	atlasDBProto := atlaslootDB.ToUIProto()
 	db.MergeZones(atlasDBProto.Zones)
 	db.MergeNpcs(atlasDBProto.Npcs)
 	// The UI looks up every zone and NPC in db.json, the leftovers' as well.
-	database.AddSourceZonesAndNpcs(db, db, areaNames, questieDB)
-	database.AddSourceZonesAndNpcs(db, leftovers, areaNames, questieDB)
+	database.AddSourceZonesAndNpcs(db, db, areaNames, questieDB, allTheThingsDB)
+	database.AddSourceZonesAndNpcs(db, leftovers, areaNames, questieDB, allTheThingsDB)
 	if err := database.LoadZoneAreas(db, helper); err != nil {
 		log.Fatal(err)
 	}
 	database.AddQuestZones(db, db, areaNames)
 	database.AddQuestZones(db, leftovers, areaNames)
+	if err := database.LoadZoneInstanceTypes(db, helper); err != nil {
+		log.Fatal(err)
+	}
+	if err := database.LoadZoneParents(db, helper); err != nil {
+		log.Fatal(err)
+	}
+	database.InheritZoneAreas(db)
+	database.ExpandZoneStats(db)
 	applyRepSources(db, factionNames)
 	db.WriteBinaryAndJson(fmt.Sprintf("%s/db.bin", dbDir), fmt.Sprintf("%s/db.json", dbDir))
-	database.UpdateItemFirstSeen(fmt.Sprintf("%s/item_first_seen.json", dbDir), db.Items, time.Now().Unix())
+	database.UpdateItemFirstSeen(fmt.Sprintf("%s/item_first_seen.json", dbDir), database.FirstSeenSubjects{Items: db.Items, Enchants: db.Enchants}, time.Now().Unix())
+	writeTooltips(helper, instance, dbDir, inputsDir, db.ToUIProto(), leftovers.ToUIProto())
+}
+
+func writeTooltips(helper *database.DBHelper, instance *dbc.DBC, dbDir string, inputsDir string, databases ...*proto.UIDatabase) {
+	talents, err := database.LoadTalents(helper)
+	if err != nil {
+		log.Fatalf("failed to load the talents: %v", err)
+	}
+	treeTalents := map[int32]int32{}
+	for _, class := range talentClasses {
+		for _, tree := range loadTalentTrees(fmt.Sprintf("%s/%s.json", talentTreesDir, class)) {
+			for _, talent := range tree.Talents {
+				treeTalents[int32(talent.SpellID)] = int32(talent.MaxPoints)
+			}
+		}
+	}
+	if err := database.WriteTooltips(fmt.Sprintf("%s/tooltips.json", dbDir), helper, instance, treeTalents, talents, databases...); err != nil {
+		log.Fatalf("failed to write the spell tooltips: %v", err)
+	}
+}
+
+// The game files tables dbc.GetDBC reads, written under inputsDir/dbc in g. The consumables are not among them:
+// each caller loads those itself.
+func writeDBCInputs(g *errgroup.Group, helper *database.DBHelper, inputsDir string) {
+	g.Go(func() error { _, err := database.LoadAndWriteRawRandomSuffixes(helper, inputsDir); return err })
+	g.Go(func() error {
+		_, err := database.LoadAndWriteRawItems(helper, database.SimItemFilter(core.CharacterLevel), inputsDir)
+		return err
+	})
+	g.Go(func() error { _, err := database.LoadAndWriteRandomPropAllocations(helper, inputsDir); return err })
+	g.Go(func() error { _, err := database.LoadAndWriteRawEnchants(helper, inputsDir); return err })
+	g.Go(func() error { _, err := database.LoadAndWriteRawSpellEffects(helper, inputsDir); return err })
+	g.Go(func() error { _, err := database.LoadAndWriteItemDamageTables(helper, inputsDir); return err })
+	g.Go(func() error { _, err := database.LoadAndWriteItemArmorTotal(helper, inputsDir); return err })
+	g.Go(func() error { _, err := database.LoadAndWriteItemArmorQuality(helper, inputsDir); return err })
+	g.Go(func() error { _, err := database.LoadAndWriteItemArmorShield(helper, inputsDir); return err })
+	g.Go(func() error { _, err := database.LoadAndWriteArmorLocation(helper, inputsDir); return err })
+	g.Go(func() error { _, err := database.LoadAndWriteItemEffects(helper, inputsDir); return err })
+	g.Go(func() error { _, err := database.LoadAndWriteItemSetSpells(helper, inputsDir); return err })
+	g.Go(func() error { _, err := database.LoadAndWriteSpells(helper, inputsDir); return err })
 }
 
 // Drop sources from NPCs that are not in Forever although their zone is.
@@ -372,11 +503,12 @@ var dropNpcsNotInForever = map[int32]bool{
 
 // pruneAtlasLootDrops removes the zones, NPCs and drop sources of AtlasLoot that are not in the game files or
 // are in dropNpcsNotInForever, sets the remaining drops to Raid in a raid zone and Dungeon elsewhere, and
-// removes the exact duplicates this leaves.
+// removes the exact duplicates this leaves. The NPCs of database.DropZonesNotInForever go as well. Their drops stay
+// until the phases are set.
 func pruneAtlasLootDrops(atlas *database.WowDatabase, raidZones map[int32]bool, areaNames map[int32]string) {
 	maps.DeleteFunc(atlas.Zones, func(id int32, _ *proto.UIZone) bool { return areaNames[id] == "" })
 	maps.DeleteFunc(atlas.Npcs, func(id int32, npc *proto.UINPC) bool {
-		return areaNames[npc.ZoneId] == "" || dropNpcsNotInForever[id]
+		return areaNames[npc.ZoneId] == "" || database.DropZonesNotInForever[npc.ZoneId] || dropNpcsNotInForever[id]
 	})
 	for _, item := range atlas.Items {
 		var drops []*proto.DropSource
@@ -430,7 +562,12 @@ func processItems(instance *dbc.DBC,
 	craftingSources map[int][]*proto.CraftedSource,
 	repSources map[int][]*proto.RepSource,
 	db *database.WowDatabase) {
-	sourceMap := make(map[string][]*proto.UIItemSource, len(instance.Items))
+	// Crafted tier pieces share their names with raid pieces and carry their own name description.
+	type itemSourceKey struct {
+		name        string
+		description string
+	}
+	sourceMap := make(map[itemSourceKey][]*proto.UIItemSource, len(instance.Items))
 	parsedItems := make([]*proto.UIItem, 0, len(instance.Items))
 
 	sortedItemKeys := slices.Sorted(maps.Keys(instance.Items))
@@ -462,7 +599,6 @@ func processItems(instance *dbc.DBC,
 				db.MergeNpc(&proto.UINPC{Id: drop.NpcId, Name: drop.OtherName, ZoneId: drop.ZoneId})
 			}
 			parsed.Sources = sources
-			sourceMap[parsed.Name] = sources
 		}
 
 		crafted := craftingSources[int(item.Id)]
@@ -474,7 +610,6 @@ func processItems(instance *dbc.DBC,
 				})
 			}
 			parsed.Sources = sources
-			sourceMap[parsed.Name] = sources
 		}
 
 		rep := repSources[int(item.Id)]
@@ -486,7 +621,9 @@ func processItems(instance *dbc.DBC,
 				})
 			}
 			parsed.Sources = append(parsed.Sources, sources...)
-			sourceMap[parsed.Name] = parsed.Sources
+		}
+		if len(parsed.Sources) > 0 {
+			sourceMap[itemSourceKey{parsed.Name, parsed.NameDescription}] = parsed.Sources
 		}
 
 		parsedItems = append(parsedItems, parsed)
@@ -494,9 +631,7 @@ func processItems(instance *dbc.DBC,
 
 	for _, parsed := range parsedItems {
 		if len(parsed.Sources) == 0 {
-			if fallbacks, ok := sourceMap[parsed.Name]; ok {
-				parsed.Sources = fallbacks
-			}
+			parsed.Sources = sourceMap[itemSourceKey{parsed.Name, parsed.NameDescription}]
 		}
 	}
 	db.MergeItems(parsedItems)
@@ -619,7 +754,8 @@ func simmableItemFilter(_ int32, item *proto.UIItem) bool {
 	if item.ScalingOptions[0].Ilvl == 0 {
 		fmt.Printf("Missing ilvl: %s\n", item.Name)
 	}
-	// A level 60 character wears no green below the item effect floor; rares and epics stay at every level.
+	// A green below the item effect floor is leveling gear, and the ones a level 60 character wears are in
+	// ItemAllowList. Rares and epics stay at every level.
 	if item.Quality < proto.ItemQuality_ItemQualityRare && item.ScalingOptions[0].Ilvl < core.MinEffectItemLevel {
 		return false
 	}
@@ -676,25 +812,17 @@ func rotationTalentsString(class string) string {
 	return database.MaxedTalentsString(loadTalentTrees(fmt.Sprintf("%s/%s.json", talentTreesDir, class)))
 }
 
+// The classes with a talent tree file under talentTreesDir, by file name.
+var talentClasses = []string{"druid", "hunter", "mage", "paladin", "priest", "rogue", "shaman", "warlock", "warrior"}
+
 func GetAllTalentSpellIds(inputsDir *string) map[string][]int32 {
 	talentsDir := talentTreesDir
-	specFiles := []string{
-		"druid.json",
-		"hunter.json",
-		"mage.json",
-		"paladin.json",
-		"priest.json",
-		"rogue.json",
-		"shaman.json",
-		"warlock.json",
-		"warrior.json",
-	}
 
 	ret_db := make(map[string][]int32, 0)
 
-	for _, specFile := range specFiles {
-		specPath := fmt.Sprintf("%s/%s", talentsDir, specFile)
-		ret_db[specFile[:len(specFile)-5]] = getSpellIdsFromTalentJson(&specPath)
+	for _, class := range talentClasses {
+		specPath := fmt.Sprintf("%s/%s.json", talentsDir, class)
+		ret_db[class] = getSpellIdsFromTalentJson(&specPath)
 	}
 
 	return ret_db
@@ -722,104 +850,47 @@ type RotContainer struct {
 	Raid *proto.Raid
 }
 
+// A spec's raid of one ungeared player with every talent of the class.
+func rotationSpec(name string, class proto.Class, talents string, spec any) RotContainer {
+	return RotContainer{Name: name, Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
+		Class:         class,
+		Equipment:     &proto.EquipmentSpec{},
+		TalentsString: rotationTalentsString(talents),
+	}, spec), nil, nil, nil)}
+}
+
 func GetAllRotationSpellIds() map[string][]int32 {
 	sim.RegisterAll()
 
 	rotMapping := []RotContainer{
 		// Druid
-		{Name: "balanceDruid", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassDruid,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("druid"),
-		}, &proto.Player_BalanceDruid{BalanceDruid: &proto.BalanceDruid{Options: &proto.BalanceDruid_Options{ClassOptions: &proto.DruidOptions{}}}}), nil, nil, nil)},
-		{Name: "feralCatDruid", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassDruid,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("druid"),
-		}, &proto.Player_FeralCatDruid{FeralCatDruid: &proto.FeralCatDruid{Options: &proto.FeralCatDruid_Options{ClassOptions: &proto.DruidOptions{}}}}), nil, nil, nil)},
-		{Name: "feralBearDruid", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassDruid,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("druid"),
-		}, &proto.Player_FeralBearDruid{FeralBearDruid: &proto.FeralBearDruid{Options: &proto.FeralBearDruid_Options{ClassOptions: &proto.DruidOptions{}}}}), nil, nil, nil)},
-		{Name: "restorationDruid", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassDruid,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("druid"),
-		}, &proto.Player_RestorationDruid{RestorationDruid: &proto.RestorationDruid{Options: &proto.RestorationDruid_Options{ClassOptions: &proto.DruidOptions{}}}}), nil, nil, nil)},
+		rotationSpec("balanceDruid", proto.Class_ClassDruid, "druid", &proto.Player_BalanceDruid{BalanceDruid: &proto.BalanceDruid{Options: &proto.BalanceDruid_Options{ClassOptions: &proto.DruidOptions{}}}}),
+		rotationSpec("feralCatDruid", proto.Class_ClassDruid, "druid", &proto.Player_FeralCatDruid{FeralCatDruid: &proto.FeralCatDruid{Options: &proto.FeralCatDruid_Options{ClassOptions: &proto.DruidOptions{}}}}),
+		rotationSpec("feralBearDruid", proto.Class_ClassDruid, "druid", &proto.Player_FeralBearDruid{FeralBearDruid: &proto.FeralBearDruid{Options: &proto.FeralBearDruid_Options{ClassOptions: &proto.DruidOptions{}}}}),
+		rotationSpec("restorationDruid", proto.Class_ClassDruid, "druid", &proto.Player_RestorationDruid{RestorationDruid: &proto.RestorationDruid{Options: &proto.RestorationDruid_Options{ClassOptions: &proto.DruidOptions{}}}}),
 
 		// Hunter
-		{Name: "hunter", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassHunter,
-			Race:          proto.Race_RaceTroll,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("hunter"),
-		}, &proto.Player_Hunter{Hunter: &proto.Hunter{Options: &proto.Hunter_Options{ClassOptions: &proto.HunterOptions{}}}}), nil, nil, nil)},
+		rotationSpec("hunter", proto.Class_ClassHunter, "hunter", &proto.Player_Hunter{Hunter: &proto.Hunter{Options: &proto.Hunter_Options{ClassOptions: &proto.HunterOptions{}}}}),
 
 		// Mage
-		{Name: "mage", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassMage,
-			Race:          proto.Race_RaceTroll,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("mage"),
-		}, &proto.Player_Mage{Mage: &proto.Mage{Options: &proto.Mage_Options{ClassOptions: &proto.MageOptions{}}}}), nil, nil, nil)},
+		rotationSpec("mage", proto.Class_ClassMage, "mage", &proto.Player_Mage{Mage: &proto.Mage{Options: &proto.Mage_Options{ClassOptions: &proto.MageOptions{}}}}),
 
 		// Paladin
-		{Name: "holyPaladin", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassPaladin,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("paladin"),
-		}, &proto.Player_HolyPaladin{HolyPaladin: &proto.HolyPaladin{Options: &proto.HolyPaladin_Options{ClassOptions: &proto.PaladinOptions{}}}}), nil, nil, nil)},
-		{Name: "protPaladin", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassPaladin,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("paladin"),
-		}, &proto.Player_ProtectionPaladin{ProtectionPaladin: &proto.ProtectionPaladin{Options: &proto.ProtectionPaladin_Options{ClassOptions: &proto.PaladinOptions{}}}}), nil, nil, nil)},
-		{Name: "retPaladin", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassPaladin,
-			Race:          proto.Race_RaceUndead,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("paladin"),
-		}, &proto.Player_RetributionPaladin{RetributionPaladin: &proto.RetributionPaladin{Options: &proto.RetributionPaladin_Options{ClassOptions: &proto.PaladinOptions{}}}}), nil, nil, nil)},
+		rotationSpec("holyPaladin", proto.Class_ClassPaladin, "paladin", &proto.Player_HolyPaladin{HolyPaladin: &proto.HolyPaladin{Options: &proto.HolyPaladin_Options{ClassOptions: &proto.PaladinOptions{}}}}),
+		rotationSpec("protPaladin", proto.Class_ClassPaladin, "paladin", &proto.Player_ProtectionPaladin{ProtectionPaladin: &proto.ProtectionPaladin{Options: &proto.ProtectionPaladin_Options{ClassOptions: &proto.PaladinOptions{}}}}),
+		rotationSpec("retPaladin", proto.Class_ClassPaladin, "paladin", &proto.Player_RetributionPaladin{RetributionPaladin: &proto.RetributionPaladin{Options: &proto.RetributionPaladin_Options{ClassOptions: &proto.PaladinOptions{}}}}),
 
 		// Priest
-		{Name: "priest", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassPriest,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("priest"),
-		}, &proto.Player_DpsPriest{DpsPriest: &proto.DpsPriest{Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}}}}), nil, nil, nil)},
-		{Name: "healerPriest", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassPriest,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("priest"),
-		}, &proto.Player_HealerPriest{HealerPriest: &proto.HealerPriest{Options: &proto.HealerPriest_Options{ClassOptions: &proto.PriestOptions{}}}}), nil, nil, nil)},
+		rotationSpec("priest", proto.Class_ClassPriest, "priest", &proto.Player_DpsPriest{DpsPriest: &proto.DpsPriest{Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}}}}),
+		rotationSpec("healerPriest", proto.Class_ClassPriest, "priest", &proto.Player_HealerPriest{HealerPriest: &proto.HealerPriest{Options: &proto.HealerPriest_Options{ClassOptions: &proto.PriestOptions{}}}}),
 
 		// Rogue
-		{Name: "rogue", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassRogue,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("rogue"),
-		}, &proto.Player_Rogue{Rogue: &proto.Rogue{Options: &proto.Rogue_Options{ClassOptions: &proto.RogueOptions{}}}}), nil, nil, nil)},
+		rotationSpec("rogue", proto.Class_ClassRogue, "rogue", &proto.Player_Rogue{Rogue: &proto.Rogue{Options: &proto.Rogue_Options{ClassOptions: &proto.RogueOptions{}}}}),
 
 		// Shaman
-		{Name: "elementalShaman", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassShaman,
-			Race:          proto.Race_RaceTroll,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("shaman"),
-		}, &proto.Player_ElementalShaman{ElementalShaman: &proto.ElementalShaman{Options: &proto.ElementalShaman_Options{ClassOptions: &proto.ShamanOptions{}}}}), nil, nil, nil)},
-		{Name: "enhancementShaman", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassShaman,
-			Race:          proto.Race_RaceTroll,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("shaman"),
-		}, &proto.Player_EnhancementShaman{EnhancementShaman: &proto.EnhancementShaman{Options: &proto.EnhancementShaman_Options{ClassOptions: &proto.ShamanOptions{}}}}), nil, nil, nil)},
-		{Name: "restorationShaman", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassShaman,
-			Race:          proto.Race_RaceTroll,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("shaman"),
-		}, &proto.Player_RestorationShaman{RestorationShaman: &proto.RestorationShaman{Options: &proto.RestorationShaman_Options{ClassOptions: &proto.ShamanOptions{}}}}), nil, nil, nil)},
+		rotationSpec("elementalShaman", proto.Class_ClassShaman, "shaman", &proto.Player_ElementalShaman{ElementalShaman: &proto.ElementalShaman{Options: &proto.ElementalShaman_Options{ClassOptions: &proto.ShamanOptions{}}}}),
+		rotationSpec("enhancementShaman", proto.Class_ClassShaman, "shaman", &proto.Player_EnhancementShaman{EnhancementShaman: &proto.EnhancementShaman{Options: &proto.EnhancementShaman_Options{ClassOptions: &proto.ShamanOptions{}}}}),
+		rotationSpec("restorationShaman", proto.Class_ClassShaman, "shaman", &proto.Player_RestorationShaman{RestorationShaman: &proto.RestorationShaman{Options: &proto.RestorationShaman_Options{ClassOptions: &proto.ShamanOptions{}}}}),
 
 		// Warlock
 		{Name: "warlock", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
@@ -830,41 +901,44 @@ func GetAllRotationSpellIds() map[string][]int32 {
 		}, &proto.Player_Warlock{Warlock: &proto.Warlock{Options: &proto.Warlock_Options{ClassOptions: &proto.WarlockOptions{}}}}), nil, nil, nil)},
 
 		// Warrior
-		{Name: "DpsWarrior", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassWarrior,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("warrior"),
-		}, &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{Options: &proto.DpsWarrior_Options{ClassOptions: &proto.WarriorOptions{}}}}), nil, nil, nil)},
-		{Name: "protectionWarrior", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
-			Class:         proto.Class_ClassWarrior,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: rotationTalentsString("warrior"),
-		}, &proto.Player_ProtectionWarrior{ProtectionWarrior: &proto.ProtectionWarrior{Options: &proto.ProtectionWarrior_Options{ClassOptions: &proto.WarriorOptions{}}}}), nil, nil, nil)},
+		rotationSpec("DpsWarrior", proto.Class_ClassWarrior, "warrior", &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{Options: &proto.DpsWarrior_Options{ClassOptions: &proto.WarriorOptions{}}}}),
+		rotationSpec("protectionWarrior", proto.Class_ClassWarrior, "warrior", &proto.Player_ProtectionWarrior{ProtectionWarrior: &proto.ProtectionWarrior{Options: &proto.ProtectionWarrior_Options{ClassOptions: &proto.WarriorOptions{}}}}),
 	}
 
 	ret_db := make(map[string][]int32, 0)
 
 	stubbed := 0
 	for _, r := range rotMapping {
-		agent := CreateTempAgent(r.Raid)
-		if agent == nil {
+		var spells []int32
+		built := false
+		// A class registers some spells for one race only (the priest racials, Shadowmeld), so each spec is
+		// built as every race it can be.
+		for _, race := range core.ClassRaceCapabilities[r.Raid.Parties[0].Players[0].Class] {
+			raid := googleProto.Clone(r.Raid).(*proto.Raid)
+			raid.Parties[0].Players[0].Race = race
+			agent := CreateTempAgent(raid)
+			if agent == nil {
+				fmt.Fprintf(os.Stderr, "[rotation] %s as %s skipped\n", r.Name, race)
+				continue
+			}
+			built = true
+			f := agent.GetCharacter()
+
+			for _, s := range f.Spellbook {
+				if s.SpellID != 0 {
+					spells = append(spells, s.SpellID)
+				}
+			}
+
+			for _, s := range f.GetAuras() {
+				if s.ActionID.SpellID != 0 {
+					spells = append(spells, s.ActionID.SpellID)
+				}
+			}
+		}
+		if !built {
 			stubbed++
 			continue
-		}
-		f := agent.GetCharacter()
-
-		spells := make([]int32, 0, len(f.Spellbook))
-
-		for _, s := range f.Spellbook {
-			if s.SpellID != 0 {
-				spells = append(spells, s.SpellID)
-			}
-		}
-
-		for _, s := range f.GetAuras() {
-			if s.ActionID.SpellID != 0 {
-				spells = append(spells, s.ActionID.SpellID)
-			}
 		}
 
 		ret_db[r.Name] = spells

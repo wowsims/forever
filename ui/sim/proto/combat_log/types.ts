@@ -147,21 +147,25 @@ export interface VersusLog {
 	readonly mobType: MobType;
 	// Only when an entry matched the target by its creature family.
 	readonly creatureFamily?: CreatureFamily;
+	// Whether an entry names mounted targets and the target is one.
+	readonly mounted?: boolean;
 	readonly sources: ReadonlyArray<VersusLogSource>;
 }
 
 export interface DamageLog extends BaseLog {
 	readonly kind: 'damage';
 	readonly outcome: Outcome;
-	// null when the line carries no "for N <effect>" clause at all, which is what a miss, dodge or
-	// parry looks like. isDamage() is false for it, so absence has to stay distinguishable from
-	// damage.
+	// null when the line carries no "for N <effect>" clause at all, which is what a miss, dodge,
+	// parry or channel start looks like. isDamage() is true for these lines too. The log search's
+	// type:damage, type:heal and type:shield filters read this field, so they list none of them.
 	readonly effect: DamageEffect | null;
 	readonly amount: number;
 	readonly resist: PartialResist;
 	// Periodic damage. Orthogonal to `outcome` — a tick can crit, and the display only says
 	// "Tick" when the outcome is a plain hit.
 	readonly tick: boolean;
+	// A channel's start that landed for no damage. The channel's ticks deal its damage.
+	readonly channelStart: boolean;
 	// Absent when the hit took no versus bonus.
 	readonly versus?: VersusLog;
 }
@@ -173,6 +177,18 @@ export interface ResourceLog extends BaseLog {
 	readonly valueAfter: number;
 	readonly isSpend: boolean;
 	readonly total: number;
+	// The stretch a mana or energy regen gain covers.
+	readonly regen?: RegenStretch;
+}
+
+// The sim credits mana and energy regen for a whole stretch at once and logs it with the 100 ms ticks
+// that show it, so the timeline can draw a step per tick. Times are in seconds.
+export interface RegenStretch {
+	readonly from: number;
+	readonly to: number;
+	readonly amount: number; // The gain before the bar's maximum caps it.
+	readonly ticks: number;
+	readonly firstTick: number;
 }
 
 export interface AuraLog extends BaseLog {
@@ -198,7 +214,7 @@ export interface CastBeganLog extends BaseLog {
 	readonly castTime: number;
 	readonly gcd: number;
 	readonly effectiveTime: number;
-	// The rotation entry that launched the cast; null when the Casting line names none.
+	// The rotation entry that launched the cast, or null when the Casting line names none.
 	readonly aplEntryPath: AplEntryPath | null;
 }
 

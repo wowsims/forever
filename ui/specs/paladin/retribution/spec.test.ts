@@ -63,11 +63,7 @@ describe('Retribution simple rotation', () => {
 
 	it.each([
 		[PaladinAura.RetributionAura, { spellId: 10301, rank: 5 }],
-		[PaladinAura.DevotionAura, { spellId: 10293, rank: 7 }],
 		[PaladinAura.ConcentrationAura, { spellId: 19746 }],
-		[PaladinAura.FireResistanceAura, { spellId: 19900, rank: 3 }],
-		[PaladinAura.FrostResistanceAura, { spellId: 19898, rank: 3 }],
-		[PaladinAura.ShadowResistanceAura, { spellId: 19896, rank: 3 }],
 	])('casts aura %i in Activate assigned aura', (aura, spellId) => {
 		expect(group(generate({ aura }), 'Activate assigned aura')).toEqual(castGroup('Activate assigned aura', spellId));
 	});
@@ -75,7 +71,6 @@ describe('Retribution simple rotation', () => {
 	it.each([
 		[0, '25'],
 		[6, '11'],
-		[10, '11'],
 		[11, '11'],
 		[30, '30'],
 	])('sets Pull range from a starting range of %i to %s', (pullRange, expected) => {

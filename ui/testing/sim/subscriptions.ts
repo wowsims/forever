@@ -6,7 +6,7 @@ import { noopSubscribe } from './fake_host';
 type Subscriptions = typeof import('@sim/state/subscriptions');
 
 /**
- * Every `subscribe*` export answered from one source; non-subscription exports stay real.
+ * Every `subscribe*` export answered from one source, and non-subscription exports stay real.
  *
  * `vi.mock` is hoisted above the imports, so the factory has to reach this module lazily.
  */

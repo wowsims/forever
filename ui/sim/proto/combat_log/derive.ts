@@ -1,7 +1,7 @@
 import { ItemSlot, OtherAction } from '@generated/proto/common';
 import { ResourceType } from '@generated/proto/spell';
 
-import { bucket, getEnumValues, stringComparator } from '../../utils/collections';
+import { bucket, getEnumValues, pushTo, stringComparator } from '../../utils/collections';
 import { sum } from '../../utils/math';
 import type { ActionId } from '../action_id';
 import { computeActionIdAsString } from './parse';
@@ -27,6 +27,7 @@ import {
 	isCastCompleted,
 	isDamage,
 	isResource,
+	RegenStretch,
 	ResourceGroupLog,
 	ResourceLog,
 	ThreatLogGroup,
@@ -131,17 +132,41 @@ export function buildThreatGroups(logs: Array<CombatLog>): Array<ThreatLogGroup>
 
 const RESOURCE_TYPES = (getEnumValues(ResourceType) as Array<ResourceType>).filter(val => val != ResourceType.ResourceTypeNone);
 
+const REGEN_TICK = 0.1;
+
+// The log prints its times to the hundredth of a second.
+const logTime = (seconds: number): number => Number(seconds.toFixed(2));
+
+// A regen line as one step per tick of its stretch. Each step but the last shows the regen up to its
+// tick, capped by the value after the whole gain, which is the bar's maximum when the cap cut the gain.
+function regenSteps(log: ResourceLog, regen: RegenStretch): Array<ResourceLog> {
+	const steps: Array<ResourceLog> = [];
+	let valueBefore = log.valueBefore;
+	for (let i = 0; i < regen.ticks; i++) {
+		const tick = regen.firstTick + i * REGEN_TICK;
+		const last = i == regen.ticks - 1;
+		const valueAfter = last ? log.valueAfter : Math.min(log.valueBefore + (regen.amount * (tick - regen.from)) / (regen.to - regen.from), log.valueAfter);
+		steps.push({ ...log, timestamp: last ? Math.min(logTime(tick), log.timestamp) : logTime(tick), valueBefore, valueAfter });
+		valueBefore = valueAfter;
+	}
+	return steps;
+}
+
 export function buildResourceGroups(logs: Array<CombatLog>): Record<ResourceType, Array<ResourceGroupLog>> {
 	// Bucket by resource type in one pass rather than filtering the whole log array once per
 	// resource type.
 	const byResourceType = new Map<ResourceType, Array<ResourceLog>>();
 	for (const log of logs) {
 		if (!isResource(log)) continue;
-		const existing = byResourceType.get(log.resourceType);
-		if (existing) {
-			existing.push(log);
+		let existing = byResourceType.get(log.resourceType);
+		if (!existing) {
+			existing = [];
+			byResourceType.set(log.resourceType, existing);
+		}
+		if (log.regen) {
+			existing.push(...regenSteps(log, log.regen));
 		} else {
-			byResourceType.set(log.resourceType, [log]);
+			existing.push(log);
 		}
 	}
 
@@ -191,7 +216,7 @@ export function buildResourceGroups(logs: Array<CombatLog>): Record<ResourceType
 type UnmatchedGained = { gained: AuraLog; stacks: Array<AuraStacksLog> };
 
 export function buildAuraUptimes(logs: Array<CombatLog>, entity: Entity, encounterDuration: number): Array<AuraUptimeLog> {
-	// openEntries is append-only, in log order; openByKey buckets its indices by equalsIgnoringTag identity so a fade/stacks event
+	// openEntries is append-only, in log order, and openByKey buckets its indices by equalsIgnoringTag identity so a fade/stacks event
 	// finds its match in O(1) instead of rescanning every still-open aura. Within a bucket an
 	// exact-tag match wins over the earliest open instance: the same spell id can be open under
 	// two tags at once (Steady Focus and its counter share 53224), which an
@@ -204,13 +229,7 @@ export function buildAuraUptimes(logs: Array<CombatLog>, entity: Entity, encount
 
 	const pushOpen = (entry: UnmatchedGained) => {
 		const index = openEntries.push(entry) - 1;
-		const key = keyFor(entry.gained.actionId!);
-		const indices = openByKey.get(key);
-		if (indices) {
-			indices.push(index);
-		} else {
-			openByKey.set(key, [index]);
-		}
+		pushTo(openByKey, keyFor(entry.gained.actionId!), index);
 	};
 	const findOpen = (actionId: ActionId): { indices: Array<number>; pos: number } | null => {
 		const indices = openByKey.get(keyFor(actionId));
@@ -482,8 +501,8 @@ export function buildCastLogs(logs: Array<CombatLog>): Array<CastLog> {
 		} else if (actionId.spellId === 27014) {
 			// Raptor Strike should be grouped with regular melee swings
 			return `other-${OtherAction.OtherActionAttack}-${ItemSlot.ItemSlotMainHand}`;
-		} else if (actionId.itemId === 12662) {
-			// Demonic Rune's hit on its user, tag 1, is applied without a cast, so its damage goes on the use.
+		} else if (actionId.itemId === 12662 || actionId.itemId === 20520) {
+			// A Demonic Rune's or Dark Rune's hit on its user, tag 1, is applied without a cast, so its damage goes on the use.
 			return actionId.toStringIgnoringTag();
 		} else {
 			return actionId.toString();
@@ -553,7 +572,7 @@ export function buildCastLogs(logs: Array<CombatLog>): Array<CastLog> {
 				ddLogs.push(...hitsInFlight[ccIdx]);
 				ddLogs.sort((a, b) => a.timestamp - b.timestamp);
 			}
-			// At most one auto-delay log per cast; the next one inside this cast's window.
+			// At most one auto-delay log per cast. It is the next one inside this cast's window.
 			const nextCbLog = abilityCastsBegan[cbIdx + 1];
 			let adLog: AutoDelayLog | null = null;
 			if (

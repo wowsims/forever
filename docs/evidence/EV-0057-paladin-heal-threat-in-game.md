@@ -7,8 +7,13 @@
 - Date: not recorded
 - Pull request: #636
 
-The testing also confirmed rules the sim already followed: overhealing makes no threat, heal threat is split between the
-enemies in combat, Seal of Light and Judgement of Light heals make 0.5 threat a point healed, Righteous Fury (x1.9 with
-the talent) and Salvation (x0.7) reach all four heals, mana potions make 0.5 threat a point of mana restored split
-between enemies, and Touch of the Grave's damage makes normal threat while its heal makes none. Lay on Hands and Holy
-Shock were not tested.
+The testing also confirmed rules the sim already followed:
+
+- Overhealing makes no threat.
+- Heal threat is split between the enemies in combat.
+- Seal of Light and Judgement of Light heals make 0.5 threat a point healed.
+- Righteous Fury (x1.9 with the talent) and Salvation (x0.7) reach all four heals.
+- Mana potions make 0.5 threat a point of mana restored, split between enemies.
+- Touch of the Grave's damage makes normal threat, while its heal makes none.
+
+Lay on Hands and Holy Shock were not tested.

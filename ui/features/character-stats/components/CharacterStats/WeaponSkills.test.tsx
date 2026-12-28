@@ -15,7 +15,7 @@ import { WeaponSkills } from './WeaponSkills';
 
 const KEY = 3;
 
-// The Player's own setters run against a seeded slice; its constructor needs a whole sim behind it.
+// The Player's own setters run against a seeded slice. Its constructor needs a whole sim behind it.
 // Every paladin weapon skill is in the Melee group.
 const renderForClass = (
 	weaponSkills: Array<WeaponSkillValue> = [],
@@ -27,13 +27,13 @@ const renderForClass = (
 	const currentStats = finalSkills ? PlayerStats.create({ weaponSkills: finalSkills }) : undefined;
 	seedKeyed(store, 'players', KEY, { weaponSkills, currentStats, v: zeroVersions(PLAYER_FIELDS) } as unknown as PlayerSlice);
 	const player = Object.assign(Object.create(Player.prototype), { sim: { store }, storeKey: KEY, playerSpec: { classID: playerClass } });
-	const view = renderWithHost(
+	renderWithHost(
 		<Accordion value={['weapon-skill']} onValueChange={() => {}}>
 			<WeaponSkills />
 		</Accordion>,
 		{ player, individualConfig: { displayWeaponSkillGroups } },
 	);
-	return { view, stored: () => store.getState().players[KEY].weaponSkills };
+	return { stored: () => store.getState().players[KEY].weaponSkills };
 };
 
 const shown = (skill: WeaponSkill) => {
@@ -62,12 +62,6 @@ describe('WeaponSkills', () => {
 		renderForClass();
 
 		for (const skill of getClassWeaponSkills(Class.ClassPaladin)) expect(shown(skill)).toEqual({ value: '300', tone: 'neutral' });
-	});
-
-	it('renders nothing when the spec weapon skill groups hold none of the class weapon skills', () => {
-		const { view } = renderForClass([], undefined, [WeaponSkillGroup.Wands]);
-
-		expect(view.queryByTestId('character-stats-group-weapon-skill')).toBeNull();
 	});
 
 	it("shows the sim's full skill once it has computed the stats, the gear's bonus on top of the stated one", () => {

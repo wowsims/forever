@@ -8,66 +8,37 @@ import (
 
 func (hunter *Hunter) registerMarksmanshipTalents() {
 	// Tier 1
-	hunter.registerHawkEye()
+	spelldata.ParseStatic(&hunter.Character, spellData.HawkEye.Rank(hunter.Talents.HawkEye))
 	// Improved Concussive Shot (19407) is a stun chance on a slow the sim does not cast.
-	hunter.registerLethalAttacks()
+	spelldata.ParseStatic(&hunter.Character, spellData.LethalAttacks.Rank(hunter.Talents.LethalAttacks))
 
 	// Tier 2
-	hunter.registerImprovedStings()
-	hunter.registerEfficiency()
+	spelldata.ParseStatic(&hunter.Character, spellData.ImprovedStings.Rank(hunter.Talents.ImprovedStings))
+	spelldata.ParseStatic(&hunter.Character, spellData.Efficiency.Rank(hunter.Talents.Efficiency))
 	hunter.registerCarefulAim()
 
 	// Tier 3
 	hunter.registerRapidKilling()
-	hunter.registerImprovedArcaneShot()
+	spelldata.ParseStatic(&hunter.Character, spellData.ImprovedArcaneShot.Rank(hunter.Talents.ImprovedArcaneShot))
 	hunter.registerLoneWolf()
 
 	// Tier 4
 	// Trueshot Aura: a raid buff, hunter.go
-	hunter.registerMortalShots()
+	spelldata.ParseStatic(&hunter.Character, spellData.MortalShots.Rank(hunter.Talents.MortalShots))
 
 	// Tier 5
 	hunter.registerRapidRecuperation()
-	hunter.registerBarrage()
+	// Effect 2 states the same bonus on the ticks of every hunter spell, with no mask. The tooltip
+	// names Multi-Shot, Volley and Aimed Shot, which effect 1 masks, so effect 2 is left out.
+	spelldata.ParseStatic(&hunter.Character, spellData.Barrage.Rank(hunter.Talents.Barrage), spelldata.Effects(1))
 	// Scatter Shot (19503) is a disorient the sim does not cast.
 
 	// Tier 6
-	hunter.registerRangedWeaponSpecialization()
+	spelldata.ParseStatic(&hunter.Character,
+		spellData.RangedWeaponSpecialization.Rank(hunter.Talents.RangedWeaponSpecialization))
 
 	// Tier 7
 	hunter.registerSniperShot()
-}
-
-func (hunter *Hunter) registerHawkEye() {
-	if hunter.Talents.HawkEye == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character, spellData.HawkEye.Rank(hunter.Talents.HawkEye))
-}
-
-func (hunter *Hunter) registerLethalAttacks() {
-	if hunter.Talents.LethalAttacks == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character, spellData.LethalAttacks.Rank(hunter.Talents.LethalAttacks))
-}
-
-func (hunter *Hunter) registerImprovedStings() {
-	if hunter.Talents.ImprovedStings == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character, spellData.ImprovedStings.Rank(hunter.Talents.ImprovedStings))
-}
-
-func (hunter *Hunter) registerEfficiency() {
-	if hunter.Talents.Efficiency == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character, spellData.Efficiency.Rank(hunter.Talents.Efficiency))
 }
 
 // The two effects are auras the parse table has no row for.
@@ -86,7 +57,7 @@ var rapidKillingBuff = spellData.RapidKillingTriggered.Highest()
 // Effect 2 is the damage bonus 415407 gives the next Shot, where the buff spell states a flat 20, so
 // the amount is scaled by the ranks taken. The talent hears the killing blow, and a credited kill grants
 // the buff. The tooltip also grants it when the enemy dies with the hunter's Serpent Sting on it, which
-// the talent's proc flags do not state; a stung enemy grants it once, whether or not the raid gets the kill.
+// the talent's proc flags do not state. A stung enemy grants it once, whether or not the raid gets the kill.
 //
 // The Shots its damage mod names use its one charge at the cast's result, a miss included.
 func (hunter *Hunter) registerRapidKilling() {
@@ -97,21 +68,12 @@ func (hunter *Hunter) registerRapidKilling() {
 	rank := spellData.RapidKilling.Rank(hunter.Talents.RapidKilling)
 	spelldata.ParseStatic(&hunter.Character, rank, spelldata.Effects(1))
 
-	buff := hunter.RegisterAura(spelldata.AuraConfig(rapidKillingBuff))
-	spelldata.ParseEffects(&hunter.Character, buff, rapidKillingBuff,
+	buff := spelldata.RegisterBuff(&hunter.Character, rapidKillingBuff,
 		spelldata.ScaledByRanks(hunter.Talents.RapidKilling, 2), spelldata.IgnoreStacks())
-	buff.ApplyOnGain(func(aura *core.Aura, sim *core.Simulation) {
-		aura.SetStacks(sim, aura.MaxStacks)
-	})
+	buff.FillStacksOnGain()
 
-	spelldata.AttachChargeSpender(&hunter.Character, buff, rapidKillingBuff, "Rapid Killing - Spend",
+	spelldata.AttachChargeSpender(&hunter.Character, buff, rapidKillingBuff, "Rapid Killing - Spend", spelldata.SpentByAnyResult(),
 		func(_ *core.Character, trigger *core.ProcTrigger) {
-			trigger.Callback = core.CallbackOnCastResult
-			trigger.Outcome = core.OutcomeEmpty
-			trigger.RequireDamageDealt = false
-			trigger.RequireDamageComponent = false
-			trigger.TriggerImmediately = true
-
 			spend := trigger.Handler
 			trigger.Handler = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
 				spend(sim, spell, result)
@@ -119,14 +81,11 @@ func (hunter *Hunter) registerRapidKilling() {
 			}
 		})
 
-	grant := func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-		buff.Activate(sim)
-	}
-	// Serpent Sting registers after the talents. Both checks run while the dying target still carries
-	// its dots.
+	grant := core.ActivateAura(buff)
+	// Both checks run while the dying target still carries its dots.
 	stung := func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
-		return hunter.GetSpell(core.ActionID{SpellID: serpentStingTrainerRank.ID}).Dot(result.Target).IsActive() ||
-			hunter.GetSpell(core.ActionID{SpellID: serpentStingBookRank.ID}).Dot(result.Target).IsActive()
+		sting := result.Target.GetActiveAuraWithTag(hunter.stingTag())
+		return sting != nil && isSerpentSting(sting)
 	}
 
 	trigger := spelldata.ProcTrigger(&hunter.Character, rank, grant)
@@ -144,19 +103,11 @@ func (hunter *Hunter) registerRapidKilling() {
 	})
 }
 
-func (hunter *Hunter) registerImprovedArcaneShot() {
-	if hunter.Talents.ImprovedArcaneShot == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character, spellData.ImprovedArcaneShot.Rank(hunter.Talents.ImprovedArcaneShot))
-}
-
 // Effect 2 is a dummy restating the bonus. The talent states a stack of one, which would keep the
-// parse off a pseudo-stat multiplier. With a pet out the server takes the 20% back off both units,
-// so the hunter nets 1 and the pet, which never had it, is divided by 1.2: a level 30 Cat at 1.3 s
-// and 152 attack power reads 36-48 against the model's 43.7-57.8, where the hidden pet spell's flat
-// -20 (415372) would read 35-46.
+// parse off a pseudo-stat multiplier. With a pet out the server takes the bonus back off both units,
+// so the hunter nets 1 and the pet, which never had it, is divided by it: at 20% a level 30 Cat at
+// 1.3 s and 152 attack power read 36-48 against the model's 43.7-57.8, where the hidden pet spell's
+// flat -20 (415372) would read 35-46.
 func (hunter *Hunter) registerLoneWolf() {
 	if !hunter.Talents.LoneWolf {
 		return
@@ -170,14 +121,6 @@ func (hunter *Hunter) registerLoneWolf() {
 	spelldata.ParseStatic(&hunter.Character, spellData.LoneWolf.Rank(1), spelldata.Effects(1), spelldata.IgnoreStacks())
 }
 
-func (hunter *Hunter) registerMortalShots() {
-	if hunter.Talents.MortalShots == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character, spellData.MortalShots.Rank(hunter.Talents.MortalShots))
-}
-
 var rapidRecuperationBuff = spellData.RapidRecuperationTriggered.Highest()
 
 func (hunter *Hunter) registerRapidRecuperation() {
@@ -185,7 +128,7 @@ func (hunter *Hunter) registerRapidRecuperation() {
 		return
 	}
 
-	// The buff spell states a flat 50; the talent's effects set the share, see gainRapidRecuperation.
+	// The buff spell states a flat 50. The talent's effects set the share, see gainRapidRecuperation.
 	rank := spellData.RapidRecuperation.Rank(hunter.Talents.RapidRecuperation)
 	hit := rank.EffectN(1).Percent()
 	hunter.rapidRecuperationSpend = rank.EffectN(2).Percent()
@@ -224,23 +167,4 @@ func (hunter *Hunter) gainRapidRecuperation(sim *core.Simulation, share float64)
 		hunter.rapidRecuperationShare = share
 	}
 	hunter.rapidRecuperationAura.Activate(sim)
-}
-
-// Effect 2 states the same bonus on the ticks of every hunter spell, with no mask. The tooltip
-// names Multi-Shot, Volley and Aimed Shot, which effect 1 masks, so effect 2 is left out.
-func (hunter *Hunter) registerBarrage() {
-	if hunter.Talents.Barrage == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character, spellData.Barrage.Rank(hunter.Talents.Barrage), spelldata.Effects(1))
-}
-
-func (hunter *Hunter) registerRangedWeaponSpecialization() {
-	if hunter.Talents.RangedWeaponSpecialization == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&hunter.Character,
-		spellData.RangedWeaponSpecialization.Rank(hunter.Talents.RangedWeaponSpecialization))
 }

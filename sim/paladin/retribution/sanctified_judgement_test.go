@@ -6,7 +6,6 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/paladin"
 )
 
@@ -25,12 +24,7 @@ func judgeSealOfRighteousness(t *testing.T, talents string) (baseCost, paid, ref
 		}},
 		Rotation: core.GetAplRotation("../../../ui/specs/paladin/retribution/apls", "default").Rotation,
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
 	pal := sim.Raid.Parties[0].Players[0].(paladin.PaladinAgent).GetPaladin()
 
 	if pal.Talents.SanctifiedJudgement != 3 {
@@ -63,8 +57,8 @@ func TestSanctifiedJudgementReturnsSealMana(t *testing.T) {
 	if math.Abs(paid-baseCost*0.9) > 1e-6 {
 		t.Fatalf("Benediction 5/5 leaves the seal costing %.3f of %.0f, want 90%%", paid, baseCost)
 	}
-	if want := baseCost * 1.1 * 0.6; math.Abs(refund-want) > 1e-6 {
-		t.Errorf("Judgement returned %.3f mana, want %.3f (seal base cost %.0f)", refund, want, baseCost)
+	if want := paid * 0.6; math.Abs(refund-want) > 1e-6 {
+		t.Errorf("Judgement returned %.3f mana, want %.3f, the talent's share of the %.3f the seal cost", refund, want, paid)
 	}
 }
 

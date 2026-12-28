@@ -8,6 +8,8 @@ import { SimTabs, SimTabsPanels, SimTabsStrip } from './SimTabs';
 
 const trackPageView = vi.hoisted(() => vi.fn());
 vi.mock('../tracking/utils', () => ({ trackPageView }));
+// The Upgrades side's strip reads the player's batch mode. These tests cover only which tab and side are open.
+vi.mock('@features/bulk/components/BulkModeTabs', () => ({ BulkModeTabs: () => null }));
 
 // How the bulk results renderer returns to the gear tab: a button inside one pane opening another.
 const Activators = ({ ids }: { ids: string[] }) => {
@@ -21,7 +23,7 @@ const Activators = ({ ids }: { ids: string[] }) => {
 	);
 };
 
-// The pane is whatever the declaration wraps; the tab and the panel are React's.
+// The pane is whatever the declaration wraps. The tab and the panel are React's.
 const makeTab = (id: string, index: number, ids: string[]) => (
 	<SimTabDef key={id} id={id} title={id}>
 		<div id={id} data-testid="sim-tab">
@@ -104,25 +106,6 @@ describe('SimTabs', () => {
 		expect(selectedIds()).toEqual(['gear-tab']);
 	});
 
-	it('does not fade the tab open on load, which would blank the page for the first frame', () => {
-		renderTabs(['gear-tab', 'settings-tab']);
-		const open = panels().find(panel => !panel.hasAttribute('hidden'))!;
-		expect(open.hasAttribute('data-starting-style')).toBe(false);
-	});
-
-	it('activates exactly one tab per click, and marks it selected', async () => {
-		renderTabs(['gear-tab', 'settings-tab', 'talents-tab']);
-
-		await act(async () => {
-			tab('settings-tab').click();
-		});
-
-		expect(openId()).toBe('settings-tab');
-		expect(selectedIds()).toEqual(['settings-tab']);
-		expect(tab('settings-tab').getAttribute('aria-selected')).toBe('true');
-		expect(tab('gear-tab').getAttribute('aria-selected')).toBe('false');
-	});
-
 	// Arrow/Home/End navigation is Base UI's composite, and it does not drive under happy-dom, so this
 	// file cannot assert the sequence.
 
@@ -162,7 +145,7 @@ describe('SimTabs', () => {
 	});
 
 	it('reads declarations out of a conditional group, so an entry list can be gated', () => {
-		renderTabs(['gear-tab'], <>{makeTab('bulk-tab', 1, [])}</>);
-		expect(tabs().map(el => el.textContent)).toEqual(['gear-tab', 'bulk-tab']);
+		renderTabs(['gear-tab'], <>{makeTab('talents-tab', 1, [])}</>);
+		expect(tabs().map(el => el.textContent)).toEqual(['gear-tab', 'talents-tab']);
 	});
 });

@@ -7,15 +7,11 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/paladin"
 )
 
-// A Holy paladin wearing Enchant Weapon - Revelation 8217, with its class's buff 1323419.
-func revelationPaladin(t *testing.T, debuffs *proto.Debuffs) (*core.Simulation, *core.Character, *core.Aura) {
-	t.Helper()
-	gear := core.GetGearSet("../../../ui/specs/paladin/holy/gear_sets", "default").GearSet
-	gear.Items[proto.ItemSlot_ItemSlotMainHand].Enchant = 8217
+// A Holy paladin with the standard talents in the gear.
+func holyPaladin(gear *proto.EquipmentSpec, debuffs *proto.Debuffs) (*core.Simulation, *core.Character) {
 	player := core.WithSpec(&proto.Player{
 		Class:         proto.Class_ClassPaladin,
 		Race:          proto.Race_RaceHuman,
@@ -23,13 +19,16 @@ func revelationPaladin(t *testing.T, debuffs *proto.Debuffs) (*core.Simulation, 
 		TalentsString: StandardTalents,
 		Rotation:      &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
 	}, PlayerOptions)
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, debuffs),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
-	pally := sim.Raid.Parties[0].Players[0].GetCharacter()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, debuffs), core.MakeSingleTargetEncounter(0))
+	return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
+}
+
+// The same wearing Enchant Weapon - Revelation 8217, with its class's buff 1323419.
+func revelationPaladin(t *testing.T, debuffs *proto.Debuffs) (*core.Simulation, *core.Character, *core.Aura) {
+	t.Helper()
+	gear := core.GetGearSet("../../../ui/specs/paladin/holy/gear_sets", "default").GearSet
+	gear.Items[proto.ItemSlot_ItemSlotMainHand].Enchant = 8217
+	sim, pally := holyPaladin(gear, debuffs)
 	buff := pally.GetAuraByID(core.ActionID{SpellID: 1323419})
 	if buff == nil {
 		t.Fatal("no Revelation buff 1323419 on the paladin")
@@ -37,11 +36,9 @@ func revelationPaladin(t *testing.T, debuffs *proto.Debuffs) (*core.Simulation, 
 	return sim, pally, buff
 }
 
-// A proc's handler runs one spell batch window after the hit.
+// A proc's handler runs one spell batch window after the hit, so the step ends just past the window.
 func stepPastBatch(sim *core.Simulation, from time.Duration) {
-	for sim.CurrentTime <= from+core.SpellBatchWindow {
-		sim.Step()
-	}
+	core.StepTo(sim, from+core.SpellBatchWindow+1)
 }
 
 // The buff's crit modifier and charge name Holy Light by its class flags and not Lay on Hands.

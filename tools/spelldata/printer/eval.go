@@ -19,6 +19,7 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/spelldata"
+	"github.com/wowsims/forever/tools/modroot"
 )
 
 // What -expr answers: a row, an effect of it, or a value read off one.
@@ -34,8 +35,8 @@ type chain struct {
 	segments []segment
 }
 
-// Where a chain opens: a ladder, `spellData.<Family>`; a row named by id, `spelldata.MustFind(id)` or
-// `spelldata.Find(id)`, the way item and set-bonus spells are; or a name still to be resolved to one
+// Where a chain opens: a ladder (`spellData.<Family>`), a row named by id (`spelldata.MustFind(id)` or
+// `spelldata.Find(id)`, the way item and set-bonus spells are), or a name still to be resolved to one
 // of those.
 type root struct {
 	family string
@@ -839,7 +840,7 @@ func methodDoc(owner, method string) string {
 }
 
 func scanMethodDocs() {
-	root, err := moduleRoot()
+	root, err := modroot.Find()
 	if err != nil {
 		return
 	}

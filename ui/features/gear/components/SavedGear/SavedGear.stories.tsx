@@ -32,7 +32,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The equipped gear matches the preset, so its chip is the active one; the user's own set sits below. */
+/** The equipped gear matches the preset, so its chip is the active one, and the user's own set sits below. */
 export const Default: Story = {
 	decorators: [
 		withStorage({ [STORAGE_KEY]: JSON.stringify({ Raiding: SavedGearSet.toJson(SavedGearSet.create({ gear: SAVED_GEAR })) }) }),

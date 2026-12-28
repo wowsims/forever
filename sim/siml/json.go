@@ -159,8 +159,8 @@ func writeFloat(b *strings.Builder, f float64, bits int) {
 	}
 }
 
-// The value of fd in m as protojson writes it; false when fd is unset, or holds the default value of a field with no
-// presence. A -0 is the default too, as it is in a JSON number.
+// The value of fd in m as protojson writes it, and false when fd is unset, or holds the default value of a field with
+// no presence. A -0 is the default too, as it is in a JSON number.
 func fieldValue(m protoreflect.Message, fd protoreflect.FieldDescriptor) (protoreflect.Value, bool) {
 	if !m.IsValid() || !m.Has(fd) {
 		return protoreflect.Value{}, false

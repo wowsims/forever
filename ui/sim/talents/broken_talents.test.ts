@@ -18,7 +18,7 @@ const mkTalent = (index: number, overrides: Record<string, unknown> = {}) => ({
 	...overrides,
 });
 
-// Talent 5 (row 1) needs talent 1 full; talent 9 (row 2) needs talent 5 full; talent 7 (row 1) needs talent 6 on its
+// Talent 5 (row 1) needs talent 1 full. Talent 9 (row 2) needs talent 5 full. Talent 7 (row 1) needs talent 6 on its
 // left, and talent 4 (row 1) needs talent 5 on its right.
 const config: TalentsConfig<Fake> = newTalentsConfig<Fake>([
 	{

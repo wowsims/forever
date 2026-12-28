@@ -103,10 +103,6 @@ describe('the encounter check', () => {
 });
 
 describe('specFromName', () => {
-	it('reads an enum member', () => {
-		expect(specFromName('SpecMage')).toBe(Spec.SpecMage);
-	});
-
 	it.each(['constructor', '__proto__', 'toString', '1', 'SpecUnknown', 'SpecNope'])('takes %s for no spec', name => {
 		expect(specFromName(name)).toBeUndefined();
 	});

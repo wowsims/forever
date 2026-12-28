@@ -10,7 +10,7 @@ export interface ConnectedInputProps {
 	config: ConnectedInputConfig<Player<any>>;
 	/**
 	 * Lay the label and the control on one line. The rotation tab's simple-rotation section sets it
-	 * for every input; the settings blocks do not.
+	 * for every input, but the settings blocks do not.
 	 */
 	inline?: boolean;
 }

@@ -73,6 +73,7 @@ var (
 )
 
 func (paladin *Paladin) registerSeals() {
+	paladin.lastJudgements = make(core.AuraArray, len(paladin.Env.AllUnits))
 	SealOfRighteousnessRankMap.Each(paladin.registerSealOfRighteousness)
 	SealOfLightRankMap.Each(paladin.registerSealOfLight)
 	SealOfWisdomRankMap.Each(paladin.registerSealOfWisdom)
@@ -105,7 +106,7 @@ func (paladin *Paladin) registerSealSpell(cfg *sealConfig) *core.Spell {
 
 func (paladin *Paladin) applySeal(sim *core.Simulation, cfg *sealConfig) {
 	paladin.currentSeal = cfg
-	// The seal category drops whatever seal was up; recasting the same seal refreshes it.
+	// The seal category drops whatever seal was up. Recasting the same seal refreshes it.
 	cfg.aura.Activate(sim)
 }
 
@@ -118,20 +119,42 @@ func (paladin *Paladin) activeSeal() *sealConfig {
 }
 
 // A seal's per-hit damage lands a batch window after the swing that fired it, the way the game
-// resolves the proc after the melee hit.
-func dealAfterBatch(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-	afterBatch(sim, core.ActionPriorityLow, func(sim *core.Simulation) {
-		spell.DealDamage(sim, result)
-	})
+// resolves the proc after the melee hit. dealt, if set, runs after the deal.
+func (paladin *Paladin) dealAfterBatch(sim *core.Simulation, spell *core.Spell, result *core.SpellResult, dealt func(*core.Simulation, *core.SpellResult)) {
+	var deal *pendingDeal
+	if n := len(paladin.freeDeals); n > 0 {
+		deal = paladin.freeDeals[n-1]
+		paladin.freeDeals = paladin.freeDeals[:n-1]
+	} else {
+		deal = &pendingDeal{}
+		deal.pa.OnAction = func(sim *core.Simulation) {
+			deal.spell.DealDamage(sim, deal.result)
+			if deal.dealt != nil {
+				deal.dealt(sim, deal.result)
+			}
+			paladin.freeDeals = append(paladin.freeDeals, deal)
+		}
+		deal.cleanUp = func(*core.Simulation) { paladin.freeDeals = append(paladin.freeDeals, deal) }
+	}
+	deal.spell, deal.result, deal.dealt = spell, result, dealt
+	deal.pa.NextActionAt = sim.CurrentTime + core.SpellBatchWindow
+	deal.pa.Priority = core.ActionPriorityLow
+	deal.pa.CleanUp = deal.cleanUp // Cancel clears it.
+	sim.AddPendingAction(&deal.pa)
+}
+
+// A seal hit waiting for its deal.
+type pendingDeal struct {
+	pa      core.PendingAction
+	spell   *core.Spell
+	result  *core.SpellResult
+	dealt   func(*core.Simulation, *core.SpellResult)
+	cleanUp func(*core.Simulation)
 }
 
 // Runs the action a batch window from now.
 func afterBatch(sim *core.Simulation, priority core.ActionPriority, onAction func(*core.Simulation)) {
-	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{
-		DoAt:     sim.CurrentTime + core.SpellBatchWindow,
-		Priority: priority,
-		OnAction: onAction,
-	}))
+	sim.RunAt(sim.CurrentTime+core.SpellBatchWindow, priority, onAction)
 }
 
 // The judgement debuffs Light, Wisdom, Justice and the Crusader put up.
@@ -139,6 +162,30 @@ func (paladin *Paladin) newJudgementAuras(makeAura func(target *core.Unit) *core
 	auras := paladin.NewEnemyAuraArray(makeAura)
 	paladin.JudgementAuras = append(paladin.JudgementAuras, auras)
 	return auras
+}
+
+// A judgement that only puts its debuff up. Its spell is ranged in SpellCategories and Always Hit, so it lands without a
+// roll.
+func (paladin *Paladin) registerJudgementDebuff(row *spelldata.Spell, classMask int64, auras core.AuraArray) *core.Spell {
+	config := spelldata.SpellConfig(&paladin.Unit, row, spelldata.Melee(core.ProcMaskEmpty), spelldata.RemoveFlags(core.SpellFlagAPL))
+	config.ClassSpellMask = classMask
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		spell.CalcAndDealOutcome(sim, target, spell.OutcomeAlwaysHit)
+		paladin.applyJudgement(sim, target, auras)
+	}
+	config.RelatedAuraArrays = auras.ToMap()
+	return paladin.RegisterSpell(config)
+}
+
+// Puts up a judgement debuff on the target. Only one judgement per paladin is active at a time, so
+// the one this paladin last put on the target fades first, even another rank of the same seal.
+func (paladin *Paladin) applyJudgement(sim *core.Simulation, target *core.Unit, judged core.AuraArray) {
+	aura := judged.Get(target)
+	if last := paladin.lastJudgements.Get(target); last != nil && last != aura {
+		last.Deactivate(sim)
+	}
+	paladin.lastJudgements[target.UnitIndex] = aura
+	aura.Activate(sim)
 }
 
 // Refreshes every judgement debuff this paladin has on the target.

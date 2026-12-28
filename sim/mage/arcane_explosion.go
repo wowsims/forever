@@ -13,9 +13,7 @@ func (mage *Mage) registerArcaneExplosionRank(_ int32, rank *spelldata.Spell) {
 	config := spelldata.SpellConfig(&mage.Unit, rank, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.ClassSpellMask = MageSpellArcaneExplosion
 
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, rollDamage(rank.DamageEffect()))
-	}
+	config.ApplyEffects = spelldata.DealAreaDamage(rank)
 
 	mage.RegisterSpell(config)
 }

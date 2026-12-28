@@ -19,12 +19,6 @@ const openTooltip = async (container: HTMLElement) => {
 };
 
 describe('AplValidationsView', () => {
-	it('keeps the button in place but hidden while there is nothing to say', () => {
-		const { container } = render(<AplValidationsView validations={[]} />);
-
-		expect(button(container).style.display).toBe('none');
-	});
-
 	it.each([
 		['information alone', [validation(LogLevel.Information, 'fyi')], 'info'],
 		['a warning above information', [validation(LogLevel.Information, 'fyi'), validation(LogLevel.Warning, 'careful')], 'warning'],

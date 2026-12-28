@@ -23,7 +23,7 @@ const label = (key: string) => i18n.t(`rotation_tab.apl.variablePlaceholder.${ke
  * A freshly created placeholder has no name, and the dialog opens on its own for it — dismissing
  * that dialog deletes the placeholder again, which is the only way out of a nameless one. Renaming
  * an existing placeholder re-points every use of the old name **within its own group**, and the
- * group references that pass a variable of that name; two groups may each have a `target` and they
+ * group references that pass a variable of that name. Two groups may each have a `target` and they
  * are unrelated.
  */
 export const PlaceholderNameField = ({ player, config, getParentValue }: PlaceholderNameFieldProps) => {

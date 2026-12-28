@@ -3,7 +3,6 @@ import * as Consumables from '@features/settings/model/consumables_auto_gen';
 import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
 import { ConsumesSpec, Profession } from '@generated/proto/common';
 import { Mage_Options as MageOptions, MageArmor } from '@generated/proto/mage';
-import { SavedTalents } from '@generated/proto/ui';
 import type { PresetSettings } from '@sim/presets/types';
 
 import { Phase } from '../../../sim/constants/other';
@@ -21,6 +20,14 @@ export const PreRaidArcaneGear = PresetUtils.makePresetGear('Preraid', PreRaidAr
 export const PreRaidFireGear = PresetUtils.makePresetGear('Preraid', PreRaidFireGearJson, { group: 'Fire', phase: Phase.Phase1 });
 export const PreRaidFrostGear = PresetUtils.makePresetGear('Preraid', PreRaidFrostGearJson, { group: 'Frost', phase: Phase.Phase1 });
 
+import RaidArcaneGearJson from './gear_sets/raidArcane.gear.json';
+import RaidFireGearJson from './gear_sets/raidFire.gear.json';
+import RaidFrostGearJson from './gear_sets/raidFrost.gear.json';
+
+export const RaidArcaneGear = PresetUtils.makePresetGear('Raid', RaidArcaneGearJson, { group: 'Arcane', phase: Phase.Phase1 });
+export const RaidFireGear = PresetUtils.makePresetGear('Raid', RaidFireGearJson, { group: 'Fire', phase: Phase.Phase1 });
+export const RaidFrostGear = PresetUtils.makePresetGear('Raid', RaidFrostGearJson, { group: 'Frost', phase: Phase.Phase1 });
+
 //APL
 export const ArcaneAplPreset = PresetUtils.makePresetAPLRotation('Arcane', arcane);
 export const ArcaneFireAplPreset = PresetUtils.makePresetAPLRotation('Arcane Fire', arcaneFire);
@@ -29,21 +36,15 @@ export const FireAplPreset = PresetUtils.makePresetAPLRotation('Fire', deepFire)
 export const FrostAplPreset = PresetUtils.makePresetAPLRotation('Frost', frost);
 
 //TALENTS
-export const ArcaneTalents = PresetUtils.makePresetTalents('Arcane', SavedTalents.create({ talentsString: '050205223101311531-5500003-003' }));
-export const ArcaneFireTalents = PresetUtils.makePresetTalents('Arcane Fire', SavedTalents.create({ talentsString: '050205203100311531-525000012001-003' }));
-export const FFBTalents = PresetUtils.makePresetTalents('FFB', SavedTalents.create({ talentsString: '-5550000123011303-2035010311013002' }));
-export const FireTalents = PresetUtils.makePresetTalents('Fire', SavedTalents.create({ talentsString: '0502052001001-55500001230133031-003' }));
-export const FrostIncinTalents = PresetUtils.makePresetTalents('Frost Incin', SavedTalents.create({ talentsString: '203205-5-053500011121331251' }));
-export const FrostMedTalents = PresetUtils.makePresetTalents('Frost Med', SavedTalents.create({ talentsString: '2032250100003--053500001121331251' }));
+export const ArcaneTalents = PresetUtils.makePresetTalents('Arcane', '050205223101311531-5500003-003');
+export const ArcaneFireTalents = PresetUtils.makePresetTalents('Arcane Fire', '050205203100311531-525000012001-003');
+export const FFBTalents = PresetUtils.makePresetTalents('FFB', '-5550000123011303-2035010311013002');
+export const FireTalents = PresetUtils.makePresetTalents('Fire', '0502052001001-55500001230133031-003');
+export const FrostIncinTalents = PresetUtils.makePresetTalents('Frost Incin', '203205-3-053500031121331251');
+export const FrostMedTalents = PresetUtils.makePresetTalents('Frost Med', '2032250100003--053500001121331251');
 
-export const SkyborneFireLT180Talents = PresetUtils.makePresetTalents(
-	'Fire Skyborne LT 180',
-	SavedTalents.create({ talentsString: '0502052011001-54500001230133031-003' }),
-);
-export const SkyborneFireGT180Talents = PresetUtils.makePresetTalents(
-	'Fire Skyborne GT 180',
-	SavedTalents.create({ talentsString: '0502052001002-54500001230133031-003' }),
-);
+export const SkyborneFireLT180Talents = PresetUtils.makePresetTalents('Fire Skyborne LT 180', '0502052011001-54500001230133031-003');
+export const SkyborneFireGT180Talents = PresetUtils.makePresetTalents('Fire Skyborne GT 180', '0502052001002-54500001230133031-003');
 
 /* export const ArcaneMageSimpleRotation = Mage_Rotation.create({
 	conserveStart: 20,
@@ -61,19 +62,23 @@ export const DefaultOptions = MageOptions.create({
 
 export const OtherDefaults = {
 	channelClipDelay: 100,
+	channelClipDelayMax: 250,
 	distanceFromTarget: 20,
 	profession1: Profession.Engineering,
 	profession2: Profession.Tailoring,
-	reactionTimeMs: 100,
+	reactionTime: 150,
+	reactionTimeMax: 350,
 };
 
 export const DefaultConsumables = ConsumesSpec.create({
 	flaskId: Consumables.FlaskOfSupremePower.id,
-	elixirIds: [Consumables.GreaterArcaneElixir.id, Consumables.ElixirOfTheWhale.id, Consumables.MagebloodElixir.id],
-	foodId: Consumables.BakedSalmon.id,
-	mhImbueId: Consumables.BrilliantWizardOil.id,
+	elixirIds: [Consumables.GreaterArcaneElixir.id, Consumables.ElixirOfTheWhale.id, Consumables.GreaterMagebloodElixir.id, Consumables.ElixirOfThePhalanx.id],
+	foodId: Consumables.LobsterStew.id,
+	mhImbueId: Consumables.WizardOil.id,
+	explosiveId: Consumables.ScrollOfGreaterCryoblast.id,
 	mhWeaponImbueId: Consumables.ScrollOfImbuePrecision.id,
 	resourcePotId: Consumables.MajorManaPotion.id,
+	extraIds: [Consumables.ScrollOfCatFamiliar.id],
 });
 
 export const DefaultRaidBuffs = RaidBuffs.create({
@@ -93,7 +98,6 @@ export const DefaultPartyBuffs = PartyBuffs.create({
 export const DefaultIndividualBuffs = IndividualBuffs.create({
 	greaterBlessingOfKings: true,
 	greaterBlessingOfWisdom: 1,
-	innervates: 1,
 });
 
 export const DefaultDebuffs = Debuffs.create({
@@ -109,39 +113,45 @@ export const DefaultSettings: PresetSettings = {
 	partyBuffs: DefaultPartyBuffs,
 	raidBuffs: DefaultRaidBuffs,
 	debuffs: DefaultDebuffs,
-	playerOptions: { ...OtherDefaults, channelClipDelayMs: OtherDefaults.channelClipDelay },
+	playerOptions: {
+		...OtherDefaults,
+		channelClipDelayMs: OtherDefaults.channelClipDelay,
+		channelClipDelayMaxMs: OtherDefaults.channelClipDelayMax,
+		reactionTimeMs: OtherDefaults.reactionTime,
+		reactionTimeMaxMs: OtherDefaults.reactionTimeMax,
+	},
 };
 
 export const ArcaneBuild = PresetUtils.makePresetBuild('Arcane', {
 	group: 'Arcane',
-	gear: PreRaidArcaneGear,
+	gear: RaidArcaneGear,
 	talents: ArcaneTalents,
 	//rotationType: APLRotationType.TypeAuto,
 	rotation: ArcaneAplPreset,
-	settings: DefaultSettings,
+	settings: { ...DefaultSettings, consumables: { ...DefaultConsumables, mhWeaponImbueId: Consumables.ScrollOfImbuePrecision.id } },
 });
 
 export const ArcaneFireBuild = PresetUtils.makePresetBuild('Arcane Fire', {
 	group: 'Arcane',
-	gear: PreRaidArcaneGear,
+	gear: RaidArcaneGear,
 	talents: ArcaneFireTalents,
 	//rotationType: APLRotationType.TypeAuto,
 	rotation: ArcaneFireAplPreset,
-	settings: DefaultSettings,
+	settings: { ...DefaultSettings, consumables: { ...DefaultConsumables, mhWeaponImbueId: Consumables.ScrollOfImbuePrecision.id } },
 });
 
 export const FFBBuild = PresetUtils.makePresetBuild('FFB', {
 	group: 'FFB',
-	gear: PreRaidFireGear,
+	gear: RaidFireGear,
 	talents: FFBTalents,
 	//rotationType: APLRotationType.TypeAuto,
 	rotation: FFBAplPreset,
-	settings: DefaultSettings,
+	settings: { ...DefaultSettings, consumables: { ...DefaultConsumables, mhWeaponImbueId: Consumables.ScrollOfImbueGreaterFlame.id } },
 });
 
 export const FireBuild = PresetUtils.makePresetBuild('Fire', {
 	group: 'Fire',
-	gear: PreRaidFireGear,
+	gear: RaidFireGear,
 	talents: FireTalents,
 	//rotationType: APLRotationType.TypeAuto,
 	rotation: FireAplPreset,
@@ -157,18 +167,19 @@ export const FrostSettings: PresetSettings = {
 
 export const FrostIncinBuild = PresetUtils.makePresetBuild('Frost Incin', {
 	group: 'Frost',
-	gear: PreRaidFrostGear,
+	gear: RaidFrostGear,
 	talents: FrostIncinTalents,
 	//rotationType: APLRotationType.TypeAuto,
 	rotation: FrostAplPreset,
-	settings: FrostSettings,
+	settings: { ...DefaultSettings, consumables: { ...DefaultConsumables, mhWeaponImbueId: Consumables.ScrollOfImbueGreaterFrost.id } },
 });
 
 export const FrostMedBuild = PresetUtils.makePresetBuild('Frost Med', {
 	group: 'Frost',
-	gear: PreRaidFrostGear,
+	gear: RaidFrostGear,
 	talents: FrostMedTalents,
 	//rotationType: APLRotationType.TypeAuto,
 	rotation: FrostAplPreset,
-	settings: FrostSettings,
+
+	settings: { ...DefaultSettings, consumables: { ...DefaultConsumables, mhWeaponImbueId: Consumables.ScrollOfImbueGreaterFrost.id } },
 });

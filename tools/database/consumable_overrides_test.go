@@ -66,7 +66,7 @@ func TestACustomConsumableTheGameFilesLackIsKept(t *testing.T) {
 	}
 }
 
-// A consumable the catalogue carries takes the game files' icon; one only ConsumableOverrides adds
+// A consumable the catalogue carries takes the game files' icon. One only ConsumableOverrides adds
 // takes the icon it states.
 func TestEveryShippedConsumableGetsAnIcon(t *testing.T) {
 	db := NewWowDatabase()

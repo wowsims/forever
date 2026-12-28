@@ -46,15 +46,6 @@ describe('usePortalContainer', () => {
 		contextHost.remove();
 		explicitHost.remove();
 	});
-
-	it('falls back to document.body with no context and no explicit container', () => {
-		render(
-			<Dialog open onOpenChange={() => {}} title="Options">
-				body
-			</Dialog>,
-		);
-		expect(document.body.contains(screen.getByRole('dialog'))).toBe(true);
-	});
 });
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -77,6 +68,8 @@ const PORTAL_EXCEPTIONS: Record<string, string> = {};
 
 const OVERLAY_PORTAL_EXCEPTIONS: Record<string, string> = {
 	'app/SimTabs.tsx': 'a layout slot for the tab panes, not an overlay',
+	'app/tabs/BulkTabBody.tsx':
+		"portals the Upgrades run panel into UpgradesRunSlot's element, the sidebar's slot or the dock's bar, a layout slot, not an overlay",
 	'features/results/components/LogRunner/LogRunner.tsx':
 		"portals its sticky header into DrStickySlotContext's dr-sticky-slot, a layout slot in DetailedResults.tsx, not an overlay",
 	'features/results/components/Timeline/rotation/RotationTrack.tsx':

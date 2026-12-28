@@ -130,8 +130,8 @@ func runHiGHSLP(lpString string, numVars int, timeout time.Duration, mipRelGap f
 	if err := wasmRuntime.setStringOption(highs, "presolve", "on"); err != nil {
 		return nil, 0, err
 	}
-	// HiGHS rejects a non-positive time_limit; skip it (run unbounded) when the caller's budget is
-	// already spent.
+	// HiGHS rejects a non-positive time_limit. If the caller's budget is already
+	// spent, skip it (run unbounded).
 	if secs := timeout.Seconds(); secs > 0 {
 		if err := wasmRuntime.setDoubleOption(highs, "time_limit", secs); err != nil {
 			return nil, 0, err
@@ -194,11 +194,7 @@ func getHiGHSWasmRuntimeConcurrency() int {
 			return cap
 		}
 	}
-	return defaultHiGHSWasmRuntimeConcurrency(goruntime.NumCPU())
-}
-
-func defaultHiGHSWasmRuntimeConcurrency(numCPU int) int {
-	return max(1, numCPU)
+	return max(1, goruntime.NumCPU())
 }
 
 func acquireHiGHSWasmRuntime() (*highsWasmRuntime, error) {
@@ -251,7 +247,7 @@ func newHiGHSWasmRuntime() (*highsWasmRuntime, error) {
 		return nil, fmt.Errorf("HiGHS wasm export %s is not memory", worker.HighsWASMMemoryExport)
 	}
 
-	// Every name below is emscripten's symbolic one; highsExportedFunc translates it to the name
+	// Every name below is emscripten's symbolic one, and highsExportedFunc translates it to the name
 	// this build of highs.wasm exports it under.
 	var lookupErr error
 	lookup := func(symbol string) api.Function {

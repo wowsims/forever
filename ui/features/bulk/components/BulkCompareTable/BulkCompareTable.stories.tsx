@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { type GainScale, type GainTint, gainTint } from '../../model/results/compare';
+import { formatBulkPct } from '../../model/results/format';
 import {
 	BulkCompareTable,
 	type BulkCompareTableCell,
@@ -45,9 +46,7 @@ const row = ({
 	cells,
 });
 
-const gainLabel = (gainPct: number) => `${gainPct > 0 ? '+' : ''}${gainPct.toFixed(2)}%`;
-
-// The table's props as the dialog builds them; `currentDps` is the current gear's DPS in each column.
+// The table's props as the dialog builds them, where `currentDps` is the current gear's DPS in each column.
 const tableArgs = (columns: BulkCompareTableColumn[], currentDps: number[], rows: StoryRow[]): BulkCompareTableProps => {
 	const scales = columns.map((_, index): GainScale => {
 		const gains = rows.flatMap(line => line.cells[index]?.gainPct ?? []);
@@ -55,7 +54,7 @@ const tableArgs = (columns: BulkCompareTableColumn[], currentDps: number[], rows
 	});
 	const tableCell = ({ gainPct, best }: StoryCell, index: number): BulkCompareTableCell => {
 		const dps = (currentDps[index] * (1 + gainPct / 100)).toFixed(2);
-		const gain = gainLabel(gainPct);
+		const gain = formatBulkPct(gainPct);
 		return { gain, dps, tint: gainTint(gainPct, scales[index]), best, tooltip: `#1 · ${dps} DPS ±12 per fight · ${gain}` };
 	};
 	const tableRows = rows.map(line => ({ ...line, cells: line.cells.map((entry, index) => entry && tableCell(entry, index)) }));
@@ -81,7 +80,7 @@ const COLUMNS = [
 
 const CURRENT_DPS = [1203, 980, 1010, 870, 776, 769, 760, 1100];
 
-// S1 wins most encounters; S2 is missing from two; S3 ranks only twice; S4 loses everywhere it ranks.
+// S1 wins most encounters. S2 is missing from two. S3 ranks only twice. S4 loses everywhere it ranks.
 const ROWS = [
 	row({ key: 'current', label: 'Current', gear: 'Current gear', cells: COLUMNS.map((_, index) => cell(0, index === 3)) }),
 	row({

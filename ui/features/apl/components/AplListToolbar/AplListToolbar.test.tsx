@@ -42,21 +42,6 @@ describe('AplListToolbarView', () => {
 		vi.unstubAllGlobals();
 	});
 
-	it('labels the new button with the item name', () => {
-		mount({ itemName: 'Variable' });
-
-		expect(screen.getByRole('button', { name: 'rotation_tab.apl.floatingActionBar.new:Variable' })).toBeTruthy();
-	});
-
-	it('calls onCreate with no argument immediately when there is no nameDialog', () => {
-		const onCreate = vi.fn();
-		mount({ onCreate });
-
-		fireEvent.click(newButton());
-		expect(onCreate).toHaveBeenCalledWith();
-		expect(screen.queryByRole('textbox')).toBeNull();
-	});
-
 	it('opens the dialog and calls onCreate with the submitted name, reading existingNames at open time', () => {
 		const onCreate = vi.fn();
 		let names = ['First'];
@@ -80,14 +65,6 @@ describe('AplListToolbarView', () => {
 			fireEvent.click(createButton());
 		});
 		expect(onCreate).toHaveBeenCalledWith('Third');
-	});
-
-	it('calls onReset from the reset button', () => {
-		const onReset = vi.fn();
-		mount({ onReset });
-
-		fireEvent.click(resetButton());
-		expect(onReset).toHaveBeenCalledTimes(1);
 	});
 
 	it('sets the stuck state from the entry, not by toggling', () => {

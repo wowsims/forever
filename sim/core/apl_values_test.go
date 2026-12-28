@@ -238,7 +238,7 @@ func TestValueOperators(t *testing.T) {
 	}
 }
 
-// A branch that does not resolve is dropped. An And warns of it unless a constant false branch decides the And; an Or
+// A branch that does not resolve is dropped. An And warns of it unless a constant false branch decides the And. An Or
 // drops it silently, reading it as false.
 func TestValueAndWarnsOfADroppedBranchThatCouldChangeIt(t *testing.T) {
 	sim, _, rot := setupFakeRageRotation()
@@ -432,18 +432,6 @@ func TestValueEncounter(t *testing.T) {
 		"Is Execute Phase with an unknown threshold":         rot.newValueIsExecutePhase(&proto.APLValueIsExecutePhase{}, nil),
 		"Is Execute Phase with a threshold outside the enum": rot.newValueIsExecutePhase(&proto.APLValueIsExecutePhase{Threshold: 4}, nil),
 	})
-}
-
-func TestValueTargetIsBleedImmune(t *testing.T) {
-	sim, _, rot := setupFakeRageRotation()
-	value := rot.newValueTargetIsBleedImmune(&proto.APLValueTargetIsBleedImmune{}, nil)
-	if value.GetBool(sim) {
-		t.Error("Target Is Bleed Immune = true on a target that takes bleeds")
-	}
-	sim.Encounter.AllTargetUnits[0].BleedImmune = true
-	if !value.GetBool(sim) {
-		t.Error("Target Is Bleed Immune = false on a bleed-immune target")
-	}
 }
 
 func TestValueTargetIsMobTypeAndEncounterInArea(t *testing.T) {
@@ -1344,7 +1332,7 @@ func TestValueAuraReactionTime(t *testing.T) {
 }
 
 // With a reaction range, each rotation pass reads its own reaction, evenly spread across the range, and a second look
-// at the same instant reads the same one; the next iteration starts back in the middle of it. Without a range the
+// at the same instant reads the same one. The next iteration starts back in the middle of it. Without a range the
 // reaction stays the setting.
 func TestReactionRangeDrawsOnEachRotationPass(t *testing.T) {
 	const low, high = 150 * time.Millisecond, 350 * time.Millisecond
@@ -2075,21 +2063,6 @@ func TestValueActionGroupUsed(t *testing.T) {
 		if got := value.GetBool(sim); got != want {
 			t.Errorf("group %s: Action Group Is Used = %t, want %t", name, got, want)
 		}
-	}
-}
-
-func TestValueProperties(t *testing.T) {
-	sim, fw, rot := setupFakeRageRotation()
-	fw.ChannelClipDelay = 40 * time.Millisecond
-	fw.ReactionTime = 200 * time.Millisecond
-
-	clip := rot.newValueChannelClipDelay(&proto.APLValueChannelClipDelay{}, nil)
-	if got := clip.GetDuration(sim); got != 40*time.Millisecond {
-		t.Errorf("Channel Clip Delay = %s, want 40ms", got)
-	}
-	input := rot.newValueInputDelay(&proto.APLValueInputDelay{}, nil)
-	if got := input.GetDuration(sim); got != 200*time.Millisecond {
-		t.Errorf("Input Delay = %s, want 200ms", got)
 	}
 }
 

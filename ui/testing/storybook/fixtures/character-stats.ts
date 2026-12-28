@@ -1,6 +1,7 @@
 import type { VersusBonusSet } from '@features/character-stats/components/CharacterStats/VersusBonuses';
 import { type MeleeCritCapInfo, VersusEffectKind } from '@generated/proto/api';
-import { ActionID, AreaType, CreatureFamily, MobType, PseudoStat, RangedWeaponType, Stat, Target } from '@generated/proto/common';
+import { ActionID, AreaStats, AreaType, CreatureFamily, MobType, PseudoStat, RangedWeaponType, Stat, Target } from '@generated/proto/common';
+import { Consumable } from '@generated/proto/db';
 import { UIItem } from '@generated/proto/ui';
 import { type StatAttribution, Stats, type UnitStat } from '@sim/proto/stats';
 
@@ -55,40 +56,67 @@ export const VERSUS_TARGETS = [
 
 export const VERSUS_AREA_TYPES = [AreaType.AreaTypeForestGrassland];
 
+const ZONES: Record<number, { name: string; parentZoneId: number }> = {
+	616: { name: 'Mount Hyjal', parentZoneId: 0 },
+	16597: { name: 'Hyjal Summit', parentZoneId: 0 },
+	16871: { name: 'The Barrow Deeps', parentZoneId: 0 },
+	17185: { name: 'Fungi Forest', parentZoneId: 16871 },
+};
+
+/**
+ * Flask of Natural Aggression in Hyjal Summit, which its zone bonus names beside Mount Hyjal and The Barrow Deeps, with
+ * Fungi Forest inside The Barrow Deeps.
+ */
+export const VERSUS_ZONES = {
+	consumables: [
+		Consumable.create({
+			id: 274274,
+			name: 'Flask of Natural Aggression',
+			zoneStats: [{ zoneIds: [616, 16597, 16871, 17185], unitStats: Stats.fromMap({ [Stat.StatCritRating]: 28 }).toProto() }],
+		}),
+	],
+	zoneId: 16597,
+	zoneOf: (zoneId: number) => ZONES[zoneId] ?? { name: String(zoneId), parentZoneId: 0 },
+};
+
 const itemSource = (itemId: number) => ActionID.create({ rawId: { oneofKind: 'itemId', itemId } });
 const spellSource = (spellId: number) => ActionID.create({ rawId: { oneofKind: 'spellId', spellId } });
-const humanoidStats = { [Stat.StatAttackPower]: 6, [Stat.StatRangedAttackPower]: 6 };
-const undeadStats = { [Stat.StatAttackPower]: 18, [Stat.StatRangedAttackPower]: 18 };
+const humanoidStats = Stats.fromMap({ [Stat.StatAttackPower]: 6, [Stat.StatRangedAttackPower]: 6 }).toProto();
+const undeadStats = Stats.fromMap({ [Stat.StatAttackPower]: 18, [Stat.StatRangedAttackPower]: 18 }).toProto();
 
 /** A Troll hunter with Beast Slaying, The Jaw Breaker and Humanoid Slaying against Humanoids, Gargoyle Slashers against Undead, an area ring, items whose spells deal, restore or last more against some targets, the Chain of the Scarlet Crusade 4-piece's damage against Undead, and area factors: Golden Banana's in Forest and Grassland, Darkmoon Card: Heroism's and the Krol'dok Battlegear 4-piece's in Strongholds and Cities. */
 export const VERSUS_BONUSES: VersusBonusSet = {
 	mobTypeBonuses: [
 		{
 			mobType: MobType.MobTypeBeast,
-			stats: {},
 			damageMultiplier: 1.05,
 			critDamageMultiplier: 1,
-			sources: [{ actionId: spellSource(20557), stats: {}, damageMultiplier: 1.05, critDamageMultiplier: 1 }],
+			sources: [{ actionId: spellSource(20557), damageMultiplier: 1.05, critDamageMultiplier: 1 }],
 		},
 		{
 			mobType: MobType.MobTypeHumanoid,
-			stats: humanoidStats,
+			unitStats: humanoidStats,
 			damageMultiplier: 1.03,
 			critDamageMultiplier: 1.03,
 			sources: [
-				{ actionId: itemSource(22322), stats: humanoidStats, damageMultiplier: 1, critDamageMultiplier: 1 },
-				{ actionId: spellSource(19153), stats: {}, damageMultiplier: 1.03, critDamageMultiplier: 1.03 },
+				{ actionId: itemSource(22322), unitStats: humanoidStats, damageMultiplier: 1, critDamageMultiplier: 1 },
+				{ actionId: spellSource(19153), damageMultiplier: 1.03, critDamageMultiplier: 1.03 },
 			],
 		},
 		{
 			mobType: MobType.MobTypeUndead,
-			stats: undeadStats,
+			unitStats: undeadStats,
 			damageMultiplier: 1,
 			critDamageMultiplier: 1,
-			sources: [{ actionId: itemSource(13957), stats: undeadStats, damageMultiplier: 1, critDamageMultiplier: 1 }],
+			sources: [{ actionId: itemSource(13957), unitStats: undeadStats, damageMultiplier: 1, critDamageMultiplier: 1 }],
 		},
 	],
-	areaStats: [{ areaType: AreaType.AreaTypeForestGrassland, stats: { [Stat.StatAttackPower]: 28, [Stat.StatHitRating]: 10 } }],
+	areaStats: [
+		AreaStats.create({
+			areaType: AreaType.AreaTypeForestGrassland,
+			unitStats: Stats.fromMap({ [Stat.StatAttackPower]: 28, [Stat.StatHitRating]: 10 }).toProto(),
+		}),
+	],
 	versusEffects: [
 		{
 			itemId: 22268,
@@ -100,7 +128,7 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindStats,
 			areaTypes: [],
 			amount: 0,
-			stats: { [Stat.StatSpellDamage]: 35 },
+			unitStats: Stats.fromMap({ [Stat.StatSpellDamage]: 35 }).toProto(),
 		},
 		{
 			itemId: 280032,
@@ -112,7 +140,6 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindDamage,
 			areaTypes: [],
 			amount: 0,
-			stats: {},
 		},
 		{
 			itemId: 274609,
@@ -124,7 +151,6 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindDamage,
 			areaTypes: [],
 			amount: 0,
-			stats: {},
 		},
 		{
 			itemId: 17943,
@@ -136,7 +162,6 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindRestore,
 			areaTypes: [],
 			amount: 0,
-			stats: {},
 		},
 		{
 			itemId: 11815,
@@ -148,7 +173,6 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindProcChance,
 			areaTypes: [],
 			amount: 0,
-			stats: {},
 		},
 		{
 			itemId: 13965,
@@ -160,7 +184,6 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindCritChance,
 			areaTypes: [],
 			amount: 0,
-			stats: {},
 		},
 		{
 			itemId: 10760,
@@ -172,7 +195,6 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindProcOnly,
 			areaTypes: [],
 			amount: 0,
-			stats: {},
 		},
 		{
 			itemId: 9477,
@@ -184,7 +206,6 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindDamage,
 			areaTypes: [],
 			amount: 0,
-			stats: {},
 		},
 		{
 			itemId: 9477,
@@ -196,7 +217,6 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindDuration,
 			areaTypes: [],
 			amount: 0,
-			stats: {},
 		},
 		{
 			itemId: 0,
@@ -208,7 +228,6 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindDamage,
 			areaTypes: [],
 			amount: 0,
-			stats: {},
 		},
 		{
 			itemId: 270226,
@@ -220,7 +239,6 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindEffect,
 			areaTypes: [AreaType.AreaTypeForestGrassland],
 			amount: 0,
-			stats: {},
 		},
 		{
 			itemId: 270226,
@@ -232,7 +250,6 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindDuration,
 			areaTypes: [AreaType.AreaTypeForestGrassland],
 			amount: 0,
-			stats: {},
 		},
 		{
 			itemId: 274760,
@@ -244,7 +261,6 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindHitsNeeded,
 			areaTypes: [AreaType.AreaTypeSnowy],
 			amount: 0,
-			stats: {},
 		},
 		{
 			itemId: 19287,
@@ -256,7 +272,6 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindProcChance,
 			areaTypes: [AreaType.AreaTypeStrongholdsCities],
 			amount: 0,
-			stats: {},
 		},
 		{
 			itemId: 0,
@@ -268,7 +283,6 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindFlatHeal,
 			areaTypes: [AreaType.AreaTypeStrongholdsCities],
 			amount: 44,
-			stats: {},
 		},
 	],
 };

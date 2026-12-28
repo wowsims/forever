@@ -25,7 +25,7 @@ var spellEffectsById = map[int32]*proto.SpellEffect{}
 // These maps are written at request time by AddToDatabase while other requests are
 // mid-flight, and a concurrent map read/write is an unrecoverable fatal error rather than
 // a panic something can recover from. They are unexported so every access has to go
-// through an accessor below that holds dbMu; do not export them.
+// through an accessor below that holds dbMu. Do not export them.
 var dbMu sync.RWMutex
 
 // The only bulk scan of the item map. Runs fn for every item that belongs to a set, under the
@@ -124,10 +124,17 @@ type Consumable struct {
 	TemporaryEnchant        *Enchant
 	WeaponSubclassMask      int32
 	WeaponInventoryTypeMask int32
-	// The exclusive group, of which only the first consumable the spec names applies; empty on
+	// The exclusive group, of which only the first consumable the spec names applies. Empty on
 	// consumables that stack with everything.
 	GroupKey          string
 	CountsWithElixirs bool // Stats that count with the elixirs', though the game files do not type it as one (R-0054).
+	StacksWithElixirs bool // A scroll whose stats count outside the elixirs' and the raid buffs that overwrite those (EV-0329).
+	ZoneStats         []*proto.ZoneStats
+}
+
+// Whether the consumable's zone stats apply in the zone.
+func (consumable Consumable) InZone(zoneID int32) bool {
+	return slices.ContainsFunc(consumable.ZoneStats, func(entry *proto.ZoneStats) bool { return slices.Contains(entry.ZoneIds, zoneID) })
 }
 
 // The item's on-use rows.
@@ -153,7 +160,7 @@ func ConsumableFromProto(consumable *proto.Consumable) Consumable {
 	return Consumable{
 		Id:                      consumable.Id,
 		Type:                    consumable.Type,
-		Stats:                   stats.FromProtoArray(consumable.Stats),
+		Stats:                   stats.FromProtoArray(consumable.GetUnitStats().GetStats()),
 		BuffsMainStat:           consumable.BuffsMainStat,
 		Name:                    consumable.Name,
 		ItemEffects:             consumable.ItemEffects,
@@ -165,6 +172,8 @@ func ConsumableFromProto(consumable *proto.Consumable) Consumable {
 		WeaponInventoryTypeMask: consumable.WeaponInventoryTypeMask,
 		GroupKey:                consumable.GroupKey,
 		CountsWithElixirs:       consumable.CountsWithElixirs,
+		StacksWithElixirs:       consumable.StacksWithElixirs,
+		ZoneStats:               consumable.ZoneStats,
 	}
 }
 
@@ -189,6 +198,7 @@ type Item struct {
 	Quality       proto.ItemQuality
 	Unique        bool
 	LimitCategory int32
+	LimitQuantity int32  // How many items of LimitCategory may be worn at once, or 0 when the item has no category.
 	SetName       string // Empty string if not part of a set.
 	SetID         int32  // 0 if not part of a set.
 
@@ -230,6 +240,7 @@ func ItemFromProto(pData *proto.SimItem) Item {
 		PseudoStats:      pData.PseudoStats,
 		Unique:           pData.Unique,
 		LimitCategory:    pData.LimitCategory,
+		LimitQuantity:    pData.LimitQuantity,
 		SetName:          pData.SetName,
 		SetID:            pData.SetId,
 		ClassAllowlist:   pData.ClassAllowlist,
@@ -238,7 +249,21 @@ func ItemFromProto(pData *proto.SimItem) Item {
 	}
 }
 
+func (item *Item) isRelic() bool {
+	switch item.RangedWeaponType {
+	case proto.RangedWeaponType_RangedWeaponTypeIdol, proto.RangedWeaponType_RangedWeaponTypeLibram,
+		proto.RangedWeaponType_RangedWeaponTypeTotem, proto.RangedWeaponType_RangedWeaponTypeSigil:
+		return true
+	}
+	return false
+}
+
+// Whether the class can use the item. Most relics state no class allowlist, and the effects of some panic on another
+// class.
 func (item *Item) UsableBy(class proto.Class) bool {
+	if item.isRelic() && !slices.Contains(ClassRangedWeaponTypeCapabilities[class], item.RangedWeaponType) {
+		return false
+	}
 	return len(item.ClassAllowlist) == 0 || slices.Contains(item.ClassAllowlist, class)
 }
 
@@ -264,8 +289,8 @@ func RandomSuffixFromProto(pData *proto.ItemRandomSuffix) RandomSuffix {
 	return RandomSuffix{
 		ID:               pData.Id,
 		Name:             pData.Name,
-		Stats:            stats.FromProtoArray(pData.Stats),
-		PseudoStats:      pData.PseudoStats,
+		Stats:            stats.FromProtoArray(pData.GetUnitStats().GetStats()),
+		PseudoStats:      pData.GetUnitStats().GetPseudoStats(),
 		ReducedCasterDps: pData.ReducedCasterDps,
 	}
 }
@@ -286,8 +311,8 @@ type Enchant struct {
 func EnchantFromProto(pData *proto.SimEnchant) Enchant {
 	return Enchant{
 		EffectID:       pData.EffectId,
-		Stats:          stats.FromProtoArray(pData.Stats),
-		PseudoStats:    pData.PseudoStats,
+		Stats:          stats.FromProtoArray(pData.GetUnitStats().GetStats()),
+		PseudoStats:    pData.GetUnitStats().GetPseudoStats(),
 		WeaponDamage:   pData.WeaponDamage,
 		EnchantEffects: pData.EnchantEffects,
 		Name:           pData.Name,
@@ -555,7 +580,7 @@ func ProtoToEquipmentSpec(es *proto.EquipmentSpec) EquipmentSpec {
 }
 
 func NewItem(itemSpec ItemSpec) Item {
-	// The lock is held across the whole function rather than reacquired per lookup; nothing
+	// The lock is held across the whole function rather than reacquired per lookup. Nothing
 	// in here takes dbMu again.
 	dbMu.RLock()
 	defer dbMu.RUnlock()
@@ -624,7 +649,7 @@ func (item *Item) areaStats(encounter *Encounter) stats.Stats {
 	var sum stats.Stats
 	for _, areaStats := range item.ScalingOptions[0].GetAreaStats() {
 		if encounter.InArea(areaStats.AreaType) {
-			sum = sum.Add(stats.FromProtoMap(areaStats.Stats))
+			sum = sum.Add(stats.FromUnitStatsProto(areaStats.UnitStats))
 		}
 	}
 	return sum
@@ -646,12 +671,12 @@ func (equipment Equipment) areaStatsProto() []*proto.AreaStats {
 			continue
 		}
 		for _, areaStats := range item.ScalingOptions[0].GetAreaStats() {
-			byArea[areaStats.AreaType] = byArea[areaStats.AreaType].Add(stats.FromProtoMap(areaStats.Stats))
+			byArea[areaStats.AreaType] = byArea[areaStats.AreaType].Add(stats.FromUnitStatsProto(areaStats.UnitStats))
 		}
 	}
 	var areaStats []*proto.AreaStats
 	for _, areaType := range slices.Sorted(maps.Keys(byArea)) {
-		areaStats = append(areaStats, &proto.AreaStats{AreaType: areaType, Stats: byArea[areaType].ToProtoMap()})
+		areaStats = append(areaStats, &proto.AreaStats{AreaType: areaType, UnitStats: byArea[areaType].ToUnitStatsProto()})
 	}
 	return areaStats
 }
@@ -691,6 +716,16 @@ func (equipment *Equipment) Stats(spec proto.Spec) stats.Stats {
 	}
 
 	return equipStats
+}
+
+func (equipment *Equipment) temporaryEnchantStats() stats.Stats {
+	sum := stats.Stats{}
+	for _, item := range equipment {
+		if item.ID != 0 && item.TempEnchantStats != nil {
+			sum = sum.Add(*item.TempEnchantStats)
+		}
+	}
+	return sum
 }
 
 // Returns the base stats on the equipment. That is all stats without Enchants
@@ -740,37 +775,12 @@ func GetItemByID(id int32) *Item {
 }
 
 func ItemTypeToSlot(it proto.ItemType) proto.ItemSlot {
-	switch it {
-	case proto.ItemType_ItemTypeHead:
-		return proto.ItemSlot_ItemSlotHead
-	case proto.ItemType_ItemTypeNeck:
-		return proto.ItemSlot_ItemSlotNeck
-	case proto.ItemType_ItemTypeShoulder:
-		return proto.ItemSlot_ItemSlotShoulder
-	case proto.ItemType_ItemTypeBack:
-		return proto.ItemSlot_ItemSlotBack
-	case proto.ItemType_ItemTypeChest:
-		return proto.ItemSlot_ItemSlotChest
-	case proto.ItemType_ItemTypeWrist:
-		return proto.ItemSlot_ItemSlotWrist
-	case proto.ItemType_ItemTypeHands:
-		return proto.ItemSlot_ItemSlotHands
-	case proto.ItemType_ItemTypeWaist:
-		return proto.ItemSlot_ItemSlotWaist
-	case proto.ItemType_ItemTypeLegs:
-		return proto.ItemSlot_ItemSlotLegs
-	case proto.ItemType_ItemTypeFeet:
-		return proto.ItemSlot_ItemSlotFeet
-	case proto.ItemType_ItemTypeFinger:
-		return proto.ItemSlot_ItemSlotFinger1
-	case proto.ItemType_ItemTypeTrinket:
-		return proto.ItemSlot_ItemSlotTrinket1
-	case proto.ItemType_ItemTypeWeapon:
-		return proto.ItemSlot_ItemSlotMainHand
-	case proto.ItemType_ItemTypeRanged:
-		return proto.ItemSlot_ItemSlotRanged
+	if slots := itemfit.TypeSlots[it]; len(slots) > 0 {
+		return slots[0]
 	}
-
+	if it == proto.ItemType_ItemTypeWeapon {
+		return proto.ItemSlot_ItemSlotMainHand
+	}
 	return 255
 }
 

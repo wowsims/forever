@@ -42,14 +42,9 @@ func partyItemSheet(t *testing.T, class proto.Class, slot proto.ItemSlot, itemID
 }
 
 func partyItemRaid(class proto.Class, slot proto.ItemSlot, itemID int32, party *proto.PartyBuffs) *proto.Raid {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
-	items[slot].Id = itemID
 	player := &proto.Player{
 		Name: "Wearer", Class: class, Race: proto.Race_RaceTroll,
-		Equipment:   &proto.EquipmentSpec{Items: items},
+		Equipment:   setPieces(map[proto.ItemSlot]int32{slot: itemID}),
 		Consumables: &proto.ConsumesSpec{},
 		Buffs:       &proto.IndividualBuffs{},
 		Rotation:    &proto.APLRotation{},
@@ -138,7 +133,7 @@ func TestDarkspearAndThePartysDarkspearDoNotStack(t *testing.T) {
 	}
 }
 
-// Admiral's Hat 10030 uses 12022; used beside the party's Admiral's Hat it adds nothing more.
+// Admiral's Hat 10030 uses 12022, and used beside the party's Admiral's Hat it adds nothing more.
 func TestAdmiralsHatGrantsItsStaminaOnce(t *testing.T) {
 	const hat = 10030
 	buff := spelldata.MustFind(12022)
@@ -173,7 +168,7 @@ func TestAdmiralsHatGrantsItsStaminaOnce(t *testing.T) {
 	}
 }
 
-// Headmaster's Charge 13937 uses 18264; used beside the party's Headmaster's Charge it adds nothing more.
+// Headmaster's Charge 13937 uses 18264, and used beside the party's Headmaster's Charge it adds nothing more.
 func TestHeadmastersChargeGrantsItsIntellectOnce(t *testing.T) {
 	const staff = 13937
 	buff := spelldata.MustFind(18264)

@@ -5,5 +5,5 @@
 - Pull request: #399
 - Evidence: not needed: the game files state it
 
-A talent's trait curve applies with the sign the game files state, even where base points and tooltip say the opposite;
-no sign override exists.
+Even where base points and tooltip say the opposite, a talent's trait curve applies with the sign the game files
+state. No sign override exists.

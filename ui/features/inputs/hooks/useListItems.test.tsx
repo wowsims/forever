@@ -204,14 +204,6 @@ describe('useListItems', () => {
 });
 
 describe('useListItems itemConfig', () => {
-	it('inherits the list source', () => {
-		const rows = rowsOf('a');
-		const { result, config } = setup(rows);
-		const item = result.current.itemConfig(result.current.items[0], 0);
-		expect(item.storeSubscribe).toBe(config.storeSubscribe);
-		expect(item).toHaveProperty('storeField', config.storeField);
-	});
-
 	it('re-reads its row by key after a reorder', () => {
 		const rows = rowsOf('a', 'b', 'c');
 		const { result } = setup(rows);

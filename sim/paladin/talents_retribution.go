@@ -12,11 +12,15 @@ import (
 
 func (paladin *Paladin) registerRetributionTalents() {
 	// Tier 1
-	paladin.applyDeflection()
-	paladin.applyBenediction()
+	// Deflection - Increases your Parry chance by 1/2/3/4/5%.
+	spelldata.ParseStatic(&paladin.Character, spellData.Deflection.Rank(paladin.Talents.Deflection))
+	// Benediction - Reduces the Mana cost of all instant cast spells and abilities by 2/4/6/8/10%.
+	// TODO: Verify in game that Benediction does not reduce Divine Favor's cost.
+	spelldata.ParseStatic(&paladin.Character, spellData.Benediction.Rank(paladin.Talents.Benediction))
 
 	// Tier 2
-	paladin.applyImprovedJudgement()
+	// Improved Judgement - Decreases the cooldown of your Judgement ability by 1/2 sec.
+	spelldata.ParseStatic(&paladin.Character, spellData.ImprovedJudgement.Rank(paladin.Talents.ImprovedJudgement))
 	paladin.applyConviction()
 	paladin.applySanctifiedJudgement()
 
@@ -29,7 +33,13 @@ func (paladin *Paladin) registerRetributionTalents() {
 	// Tier 4
 	paladin.applyEyeForAnEye()
 	paladin.applySacredArbiter()
-	paladin.applyTwoHandedWeaponSpecialization()
+	// Two-Handed Weapon Specialization - Increases the Physical and Holy damage you deal by 2/4/6%, and
+	// reduces all threat you generate by 7/14/20% while a two-handed melee weapon is equipped.
+	//
+	// The talent's aura reaches beyond its weapon, so the parse gives all Physical and Holy damage the
+	// percent while a two-hander is equipped, magic-defense and ranged-defense Holy spells included
+	// (EV-0022). Healing takes none.
+	spelldata.ParseStatic(&paladin.Character, spellData.TwoHandedWeaponSpecialization.Rank(paladin.Talents.TwoHandedWeaponSpecialization))
 
 	// Tier 5
 	// Turn Evil changes Turn Undead, which the sim does not model.
@@ -37,38 +47,13 @@ func (paladin *Paladin) registerRetributionTalents() {
 	paladin.applyVengeance()
 
 	// Tier 6
-	paladin.applyChampionOfTheLight()
+	// Champion of the Light - Increases your spell damage by up to 12/24/36/48/60% of your Intellect, and
+	// reduces the cast time of your Hammer of Wrath by 0.2/0.4/0.6/0.8/1.0 sec.
+	// Share measurement in EV-0266.
+	spelldata.ParseStatic(&paladin.Character, spellData.ChampionOfTheLight.Rank(paladin.Talents.ChampionOfTheLight))
 
 	// Tier 7
 	paladin.applyUnsealedWrath()
-}
-
-// Deflection - Increases your Parry chance by 1/2/3/4/5%.
-func (paladin *Paladin) applyDeflection() {
-	if paladin.Talents.Deflection == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&paladin.Character, spellData.Deflection.Rank(paladin.Talents.Deflection))
-}
-
-// Benediction - Reduces the Mana cost of all instant cast spells and abilities by 2/4/6/8/10%.
-// TODO: Verify in game that Benediction does not reduce Divine Favor's cost.
-func (paladin *Paladin) applyBenediction() {
-	if paladin.Talents.Benediction == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&paladin.Character, spellData.Benediction.Rank(paladin.Talents.Benediction))
-}
-
-// Improved Judgement - Decreases the cooldown of your Judgement ability by 1/2 sec.
-func (paladin *Paladin) applyImprovedJudgement() {
-	if paladin.Talents.ImprovedJudgement == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&paladin.Character, spellData.ImprovedJudgement.Rank(paladin.Talents.ImprovedJudgement))
 }
 
 // Conviction - Improves your chance to get a critical strike with all spells and attacks by 2/4/6%.
@@ -77,14 +62,34 @@ func (paladin *Paladin) applyConviction() {
 		return
 	}
 
-	spelldata.ParseStatic(&paladin.Character, spellData.Conviction.Rank(paladin.Talents.Conviction))
+	rank := spellData.Conviction.Rank(paladin.Talents.Conviction)
+	spelldata.ParseStatic(&paladin.Character, rank)
+
+	// In game the crit misses the paladin's ranged attacks (EV-0249).
+	// https://github.com/ClassicWoWCommunity/forever-bugs/issues/643
+	// TODO: Remove once that bug is fixed in game.
+	effect := rank.EffectN(1)
+	_, scope := spelldata.WeaponScope(rank, effect)
+	noRangedCrit := paladin.AddDynamicMod(core.SpellModConfig{
+		Kind:       core.SpellMod_BonusCrit_Percent,
+		ClassMask:  SpellMaskHammerOfWrath | SpellMaskJudgementOfRighteousness | SpellMaskJudgementOfFury,
+		FloatValue: -effect.BaseValue(),
+	})
+	// The crit holds only while a melee weapon is equipped, so the mod follows the same weapon.
+	paladin.NewEquipGate(scope.Equip(), func(_ *core.Simulation, level float64) {
+		if level > 0 {
+			noRangedCrit.Activate()
+		} else {
+			noRangedCrit.Deactivate()
+		}
+	}).SetLevel(nil, 1)
 }
 
 // Vindication - Gives your damaging melee attacks a chance to reduce the target's Attack Power by
 // 68/136/204 for 30 sec.
 //
 // No rate in game files. In game it is 5 procs a minute (EV-0062). Melee specials roll the
-// same chance (EV-0156); the talent's proc mask also hears them.
+// same chance (EV-0156). The talent's proc mask also hears them.
 const vindicationPPM = 5
 
 func (paladin *Paladin) applyVindication() {
@@ -112,9 +117,7 @@ func (paladin *Paladin) applyVindication() {
 	debuffConfig.RelatedAuraArrays = targetAuras.ToMap()
 	debuff := paladin.RegisterSpell(debuffConfig)
 
-	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.Vindication.Rank(paladin.Talents.Vindication), func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-		debuff.Cast(sim, result.Target)
-	}, spelldata.WeaponSpeedPPM(vindicationPPM))
+	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.Vindication.Rank(paladin.Talents.Vindication), core.CastAtTarget(debuff), spelldata.WeaponSpeedPPM(vindicationPPM))
 	trigger.Name = "Vindication - Trigger" + paladin.Label
 	paladin.MakeProcTriggerAura(trigger)
 }
@@ -125,7 +128,9 @@ func (paladin *Paladin) applyVindication() {
 // Judgement fires no on-cast callbacks, so the trigger hears the judgement the seal unleashes: one
 // per Judgement, and it refunds whether or not that judgement lands.
 //
-// Refund and the seal's percent cost cut in EV-0063.
+// The refund is the share of what the seal costs after Benediction's cut (EV-0063). Counting the
+// seal's other cost cuts too, and reading the cost at the Judgement instead of at the seal's cast,
+// is the model.
 func (paladin *Paladin) applySanctifiedJudgement() {
 	if paladin.Talents.SanctifiedJudgement == 0 {
 		return
@@ -143,8 +148,7 @@ func (paladin *Paladin) applySanctifiedJudgement() {
 		TriggerImmediately: true,
 		Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 			if seal := paladin.activeSeal(); seal != nil {
-				cost := seal.spell.Cost
-				paladin.AddMana(sim, float64(cost.BaseCost)*(2-cost.PercentModifier)*refund, manaMetrics)
+				paladin.AddMana(sim, seal.spell.Cost.GetCurrentCost()*refund, manaMetrics)
 			}
 		},
 	})
@@ -222,20 +226,6 @@ func (paladin *Paladin) applySacredArbiter() {
 	})
 }
 
-// Two-Handed Weapon Specialization - Increases the Physical and Holy damage you deal by 2/4/6%, and
-// reduces all threat you generate by 7/14/20% while a two-handed melee weapon is equipped.
-//
-// The talent's aura reaches beyond its weapon, so the parse gives all Physical and Holy damage the
-// percent while a two-hander is equipped, magic-defense and ranged-defense Holy spells included
-// (EV-0022). Healing takes none.
-func (paladin *Paladin) applyTwoHandedWeaponSpecialization() {
-	if paladin.Talents.TwoHandedWeaponSpecialization == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&paladin.Character, spellData.TwoHandedWeaponSpecialization.Rank(paladin.Talents.TwoHandedWeaponSpecialization))
-}
-
 // Vengeance - Increases your Physical and Holy damage dealt by 1/2/3% for 30 sec after landing a
 // non-periodic critical strike. Stacks up to 5 times.
 func (paladin *Paladin) applyVengeance() {
@@ -271,29 +261,20 @@ func (paladin *Paladin) applyVengeance() {
 
 	// The stack a crit adds comes after every proc of that same hit: the stack queues behind them from
 	// its own deferred handler. A critical swing's Seal of Righteousness or Seal of Fury hit is priced
-	// on the stacks from before the crit (EV-0224); Seal of Command, a used Echo and Judgement of
+	// on the stacks from before the crit (EV-0224). Seal of Command, a used Echo and Judgement of
 	// Light's heal follow the same order unmeasured.
+	addStack := func(sim *core.Simulation) {
+		vengeance.Activate(sim)
+		vengeance.AddStack(sim)
+	}
 	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.Vengeance.Rank(paladin.Talents.Vengeance), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-		sim.RunAfterCurrentEvent(func(sim *core.Simulation) {
-			vengeance.Activate(sim)
-			vengeance.AddStack(sim)
-		})
+		sim.RunAfterCurrentEvent(addStack)
 	})
 	trigger.Name = "Vengeance - Trigger" + paladin.Label
 	// The talent's harmful-spell bit hears every spell, item spells too, and the sim registers an on-use
 	// item's or an explosive's spell under ProcMaskEmpty, so the listener hears any hit.
 	trigger.ProcMask = core.ProcMaskUnknown
 	paladin.MakeProcTriggerAura(trigger)
-}
-
-// Champion of the Light - Increases your spell damage by up to 12/24/36/48/60% of your Intellect, and
-// reduces the cast time of your Hammer of Wrath by 0.2/0.4/0.6/0.8/1.0 sec.
-func (paladin *Paladin) applyChampionOfTheLight() {
-	if paladin.Talents.ChampionOfTheLight == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&paladin.Character, spellData.ChampionOfTheLight.Rank(paladin.Talents.ChampionOfTheLight))
 }
 
 // Unsealed Wrath - Your melee attacks store a copy of your active Seal for 15 sec, stacking up to 3

@@ -7,7 +7,6 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 	"github.com/wowsims/forever/sim/shaman"
@@ -18,10 +17,7 @@ const imbueTestMainHand = 12784
 
 // A shaman with Arcanite Reaper in the main hand and Windfury Weapon on it from the options.
 func windfuryShaman(rotation *proto.APLRotation) *proto.Player {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand].Id = imbueTestMainHand
 	return &proto.Player{
 		Name:      "Imbue",
@@ -39,12 +35,7 @@ func windfuryShaman(rotation *proto.APLRotation) *proto.Player {
 // starts from the options again.
 func TestImbueCastReplacesTheMainHandImbue(t *testing.T) {
 	player := windfuryShaman(&proto.APLRotation{})
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
 
 	sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
 	windfury := spelldata.MustFind(16362)

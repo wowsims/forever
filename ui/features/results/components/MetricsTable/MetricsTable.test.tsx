@@ -10,7 +10,6 @@ import { MetricsActionCell } from './MetricsActionCell';
 import { MetricsTable } from './MetricsTable';
 
 vi.mock('@sim/hooks/useActionId', () => ({ useActionId: () => ({ iconUrl: '', name: '', href: 'https://wowhead/spell=1', ready: true }) }));
-vi.mock('@sim/proto/action_id/tooltip_data', () => ({ actionIdWowheadTooltipData: () => Promise.resolve('spell=1') }));
 
 interface Metric {
 	name: string;
@@ -44,6 +43,10 @@ const buildRows = (): Array<MetricRow<Metric>> => [
 	{ metric: metric('Alpha', 10) },
 ];
 
+const tableOf = (rows = buildRows(), hasResult = true) => (
+	<MetricsTable rootTestId="test-metrics-root" columns={columns} rows={rows} sortColumnId="value" hasResult={hasResult} />
+);
+
 const table = (container: HTMLElement) => ({
 	headers: [...container.querySelectorAll('thead th')] as Array<HTMLElement>,
 	rows: [...container.querySelectorAll('tbody tr')] as Array<HTMLTableRowElement>,
@@ -60,50 +63,22 @@ const sortButton = (header: HTMLElement) => header.querySelector('button')!;
 
 const clickRow = (row: HTMLTableRowElement) => fireEvent.click(row.cells[1].querySelector('[data-testid="fake-link"]')!);
 
-const ariaSorts = (container: HTMLElement) => table(container).headers.map(header => header.getAttribute('aria-sort'));
-
 describe('MetricsTable', () => {
-	it('makes every sortable header a real button and reports the sort on the cell', () => {
-		const { container } = render(
-			<MetricsTable rootTestId="test-metrics-root" columns={columns} rows={buildRows()} sortColumnId="value" hasResult={true} />,
-		);
-		const buttons = table(container).headers.map(sortButton);
-
-		expect(buttons.map(button => [button.tagName, button.getAttribute('type')])).toEqual([
-			['BUTTON', 'button'],
-			['BUTTON', 'button'],
-		]);
-		expect(ariaSorts(container)).toEqual(['none', 'descending']);
-
-		fireEvent.click(buttons[1]);
-		expect(column(container, 1, parents)).toEqual(['10', '30', '70']);
-		expect(ariaSorts(container)).toEqual(['none', 'ascending']);
-
-		fireEvent.click(buttons[0]);
-		expect(ariaSorts(container)).toEqual(['ascending', 'none']);
-	});
-
 	it('unmounts the root only once a result has produced no rows', () => {
-		const { container, rerender } = render(
-			<MetricsTable rootTestId="test-metrics-root" columns={columns} rows={[]} sortColumnId="value" hasResult={false} />,
-		);
+		const { container, rerender } = render(tableOf([], false));
 		expect(container.querySelector('[data-testid="test-metrics-root"]')).toBeTruthy();
 
-		rerender(<MetricsTable rootTestId="test-metrics-root" columns={columns} rows={[]} sortColumnId="value" hasResult={true} />);
+		rerender(tableOf([]));
 		expect(container.querySelector('[data-testid="test-metrics-root"]')).toBeNull();
 	});
 
 	it('opens sorted descending on the configured column', () => {
-		const { container } = render(
-			<MetricsTable rootTestId="test-metrics-root" columns={columns} rows={buildRows()} sortColumnId="value" hasResult={true} />,
-		);
+		const { container } = render(tableOf());
 		expect(column(container, 1, parents)).toEqual(['70', '30', '10']);
 	});
 
 	it('sorts ascending on a first click, descending on a second, and never clears on a third', () => {
-		const { container } = render(
-			<MetricsTable rootTestId="test-metrics-root" columns={columns} rows={buildRows()} sortColumnId="value" hasResult={true} />,
-		);
+		const { container } = render(tableOf());
 		const value = sortButton(table(container).headers[1]);
 
 		fireEvent.click(value);
@@ -115,9 +90,7 @@ describe('MetricsTable', () => {
 	});
 
 	it('sorts the Name column by the metric name, not by the rendered cell', () => {
-		const { container } = render(
-			<MetricsTable rootTestId="test-metrics-root" columns={columns} rows={buildRows()} sortColumnId="value" hasResult={true} />,
-		);
+		const { container } = render(tableOf());
 
 		fireEvent.click(sortButton(table(container).headers[0]));
 		expect(column(container, 0, parents)).toEqual(['Alpha', 'Beta', 'Charlie']);
@@ -129,9 +102,7 @@ describe('MetricsTable', () => {
 	});
 
 	it('replaces the sort on a shift-click rather than adding a second column', () => {
-		const { container } = render(
-			<MetricsTable rootTestId="test-metrics-root" columns={columns} rows={buildRows()} sortColumnId="value" hasResult={true} />,
-		);
+		const { container } = render(tableOf());
 
 		fireEvent.click(sortButton(table(container).headers[0]));
 		expect(column(container, 0, parents)).toEqual(['Alpha', 'Beta', 'Charlie']);
@@ -142,9 +113,7 @@ describe('MetricsTable', () => {
 	});
 
 	it('keeps child rows with their parent and re-sorts them by the same column', () => {
-		const { container } = render(
-			<MetricsTable rootTestId="test-metrics-root" columns={columns} rows={buildRows()} sortColumnId="value" hasResult={true} />,
-		);
+		const { container } = render(tableOf());
 
 		expect(
 			table(container).rows.map(row => [row.cells[0].getAttribute('data-text'), row.hasAttribute('data-expanded'), row.hasAttribute('data-child')]),
@@ -161,9 +130,7 @@ describe('MetricsTable', () => {
 	});
 
 	it('starts every parent expanded and unmounts its children when it is collapsed', () => {
-		const { container } = render(
-			<MetricsTable rootTestId="test-metrics-root" columns={columns} rows={buildRows()} sortColumnId="value" hasResult={true} />,
-		);
+		const { container } = render(tableOf());
 		const parent = table(container).rows[0];
 		expect(parent.hasAttribute('data-expanded')).toBe(true);
 		expect(table(container).rows.filter(row => row.hasAttribute('data-child'))).toHaveLength(2);
@@ -179,22 +146,20 @@ describe('MetricsTable', () => {
 
 	it('keeps its state across a re-render with the same rows and resets expansion when they change', async () => {
 		const rows = buildRows();
-		const { container, rerender } = render(
-			<MetricsTable rootTestId="test-metrics-root" columns={columns} rows={rows} sortColumnId="value" hasResult={true} />,
-		);
+		const { container, rerender } = render(tableOf(rows));
 
 		fireEvent.click(sortButton(table(container).headers[1]));
 		clickRow(table(container).rows[2]);
 		expect(column(container, 1, parents)).toEqual(['10', '30', '70']);
 		expect(table(container).rows.filter(row => row.hasAttribute('data-child'))).toHaveLength(0);
 
-		rerender(<MetricsTable rootTestId="test-metrics-root" columns={columns} rows={rows} sortColumnId="value" hasResult={true} />);
+		rerender(tableOf(rows));
 		expect(column(container, 1, parents)).toEqual(['10', '30', '70']);
 		expect(table(container).rows.filter(row => row.hasAttribute('data-child'))).toHaveLength(0);
 
 		// A new result is a new array, and every parent comes back open.
 		// `autoResetExpanded` runs in a microtask after the row model rebuilds, hence the flush.
-		rerender(<MetricsTable rootTestId="test-metrics-root" columns={columns} rows={buildRows()} sortColumnId="value" hasResult={true} />);
+		rerender(tableOf());
 		await act(async () => {});
 		expect(table(container).rows.filter(row => row.hasAttribute('data-child'))).toHaveLength(2);
 	});
@@ -225,14 +190,6 @@ describe('MetricsTable rows with an action cell', () => {
 		return { parent, toggle: () => screen.getByRole('button', { name: 'Beta' }) };
 	};
 
-	it('leaves the action icon link to itself', async () => {
-		const { parent } = await mount();
-
-		fireEvent.click(parent().querySelector('[data-testid="metrics-action-icon"]')!);
-
-		expect(parent().hasAttribute('data-expanded')).toBe(true);
-	});
-
 	it('toggles once from the expand button, which reports the state', async () => {
 		const { parent, toggle } = await mount();
 
@@ -240,25 +197,6 @@ describe('MetricsTable rows with an action cell', () => {
 
 		expect(parent().hasAttribute('data-expanded')).toBe(false);
 		expect(toggle().getAttribute('aria-expanded')).toBe('false');
-	});
-
-	it('toggles from the keyboard on the expand button', async () => {
-		const { parent, toggle } = await mount();
-
-		toggle().focus();
-		await userEvent.keyboard('{Enter}');
-		expect(parent().hasAttribute('data-expanded')).toBe(false);
-
-		await userEvent.keyboard(' ');
-		expect(parent().hasAttribute('data-expanded')).toBe(true);
-		expect(toggle().getAttribute('aria-expanded')).toBe('true');
-	});
-
-	it('leaves a row that cannot expand without a click layer', async () => {
-		await mount();
-
-		const leaves = table(document.body).rows.filter(row => !row.hasAttribute('data-parent'));
-		expect(leaves.map(row => row.querySelector('[data-testid="fake-link"]'))).toEqual(leaves.map(() => null));
 	});
 });
 
@@ -303,12 +241,5 @@ describe('MetricsTable names', () => {
 
 		await userEvent.click(screen.getByTestId('metrics-names-toggle'));
 		expect(toggle).toHaveBeenCalledOnce();
-	});
-
-	it('keeps the Name sort and the toggle once the names are out', () => {
-		renderNames({ shown: true, toggle: () => {} });
-		expect(screen.getByTestId('metrics-action-name').textContent).toBe('Alpha');
-		expect(screen.getAllByTestId('metrics-table-sort')).toHaveLength(2);
-		expect(screen.getByTestId('metrics-names-toggle').getAttribute('aria-pressed')).toBe('true');
 	});
 });

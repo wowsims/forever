@@ -2,6 +2,7 @@ import { Class, Profession, Race } from '@generated/proto/common';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { mageTalentsConfig } from '@sim/talents/mage';
 import { fakeHost } from '@testing/sim/fake_host';
+import { toasts } from '@testing/toasts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { importArmoryCharacter, importArmoryFromLink, parseCharacterName } from './armory';
@@ -10,23 +11,13 @@ import type { IndividualImport } from './finish_individual_import';
 const finishIndividualImport = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 vi.mock('./finish_individual_import', () => ({ finishIndividualImport }));
 
-const toasts = vi.hoisted(() => [] as Array<{ variant: string; body: unknown }>);
-vi.mock('@ui-kit/Toast', async importOriginal => ({
-	...(await importOriginal<typeof import('@ui-kit/Toast')>()),
-	toastManager: {
-		add: (options: { variant: string; body: unknown }) => {
-			toasts.push(options);
-			return '';
-		},
-		close: () => {},
-	},
-}));
+vi.mock('@ui-kit/Toast', async importOriginal => (await import('@testing/toasts')).mockToast(importOriginal));
 
 const [arcane, fire] = mageTalentsConfig;
 const [wandSpecialization, arcaneFocus] = arcane.talents;
 const firstFire = fire.talents[0];
 
-// Items 404 and 405 are missing; enchant 2588 fits only item 1, the way the gear lookup reads it.
+// Items 404 and 405 are missing. Enchant 2588 fits only item 1, the way the gear lookup reads it.
 const db = {
 	getItemById: (id: number) => (id == 404 || id == 405 ? undefined : { id }),
 	lookupItemSpec: ({ id, enchant }: { id: number; enchant: number }) => ({ enchant: id == 1 && enchant == 2588 ? { effectId: enchant } : null }),

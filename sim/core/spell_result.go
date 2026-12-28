@@ -70,6 +70,13 @@ func (resultCache SpellResultCache) Get(target *Unit) *SpellResult {
 	return result
 }
 
+// Frees the results an iteration left in use.
+func (resultCache SpellResultCache) reset() {
+	for _, result := range resultCache {
+		result.inUse = false
+	}
+}
+
 func (spell *Spell) NewResult(target *Unit) *SpellResult {
 	result := spell.resultCache.Get(target)
 	result.Target = target
@@ -198,32 +205,38 @@ func (spell *Spell) RangedAttackPower(target *Unit) float64 {
 	return spell.Unit.stats[stats.RangedAttackPower] + target.PseudoStats.BonusRangedAttackPower + spell.VersusStat(target, stats.RangedAttackPower)
 }
 
-// The caster's stat against the target's mob type. A damage spell that adds one by hand reads it here, so
-// the combat log's versus tag names it on the hit.
+// The caster's stat against the target's mob type and low health. A damage spell that adds one by hand reads
+// it here, so the combat log's versus tag names the mob type's share on the hit.
 func (spell *Spell) VersusStat(target *Unit, stat stats.Stat) float64 {
 	return spell.versusStat(spell.Unit.AttackTables[target.UnitIndex], stat)
 }
 
-// The stat the table's attacker has against its defender's mob type, marked on the spell when it is not 0.
+// The stat the table's attacker has against its defender's mob type, marked on the spell when it is not 0,
+// and against its low health.
 func (spell *Spell) versusStat(attackTable *AttackTable, stat stats.Stat) float64 {
 	value := attackTable.VersusStats[stat]
 	if value != 0 {
 		spell.versusRead |= 1 << stat
 	}
-	return value
+	return value + attackTable.statBelowHealth(stat)
 }
 
 // ExpertisePercent is fed by ExpertiseRating through a stat dependency and directly by the
-// flat-percent sources; Forever formats every source as a plain percent, so there is no
+// flat-percent sources. Forever formats every source as a plain percent, so there is no
 // quarter-point rounding.
 func (spell *Spell) DodgeParrySuppression() float64 {
 	return (spell.Unit.stats[stats.ExpertisePercent] + spell.BonusExpertisePercent) / 100
 }
 
 func (spell *Spell) PhysicalHitChance(attackTable *AttackTable) float64 {
+	return spell.physicalHitChance(attackTable, spell.ProcMask.Matches(ProcMaskRanged))
+}
+
+// The physical hit chance, with ranged hit added for a ranged attack whatever the spell's own mask.
+func (spell *Spell) physicalHitChance(attackTable *AttackTable, ranged bool) float64 {
 	hitPercent := spell.Unit.stats[stats.PhysicalHitPercent] + spell.BonusHitPercent - attackTable.Defender.PseudoStats.ReducedPhysicalHitTakenChance
 
-	if spell.ProcMask.Matches(ProcMaskRanged) {
+	if ranged {
 		hitPercent += spell.Unit.stats[stats.RangedHitPercent]
 	}
 
@@ -233,28 +246,29 @@ func (spell *Spell) PhysicalHitCheck(sim *Simulation, attackTable *AttackTable) 
 	return sim.Proc(1.0-spell.GetPhysicalMissChance(attackTable), "Physical Hit Roll")
 }
 func (spell *Spell) PhysicalCritChance(attackTable *AttackTable) float64 {
-	return max(spell.physicalCritChanceUnclamped(attackTable, 0), 0)
+	return max(spell.physicalCritChanceUnclamped(attackTable, attackTable.Hand(spell), 0), 0)
 }
 
-// The crit chance before the floor at 0, with extraCritPercent more crit on the spell.
-func (spell *Spell) physicalCritChanceUnclamped(attackTable *AttackTable, extraCritPercent float64) float64 {
+// The crit chance before the floor at 0 of an attack with the given hand, with extraCritPercent more crit on the spell.
+// The ranged hand adds ranged crit.
+func (spell *Spell) physicalCritChanceUnclamped(attackTable *AttackTable, hand *AttackTableHand, extraCritPercent float64) float64 {
 	critPercent := spell.Unit.stats[stats.PhysicalCritPercent] + spell.BonusCritPercent +
-		attackTable.BonusCritPercent + attackTable.critChanceByCaster(spell) + extraCritPercent
+		attackTable.BonusCritPercent + attackTable.critChanceByCaster(spell) + attackTable.statBelowHealth(stats.PhysicalCritPercent) + extraCritPercent
 
-	if spell.ProcMask.Matches(ProcMaskRanged) {
-		critPercent += spell.Unit.stats[stats.RangedCritPercent]
+	if hand == &attackTable.Ranged {
+		critPercent += spell.Unit.stats[stats.RangedCritPercent] + attackTable.statBelowHealth(stats.RangedCritPercent)
 	}
 
-	return critPercent/100 - attackTable.Defender.PseudoStats.ReducedCritTakenPercent - spell.physicalCritSuppression(attackTable, critPercent)
+	return critPercent/100 - attackTable.Defender.PseudoStats.ReducedCritTakenPercent - spell.physicalCritSuppression(attackTable, hand, critPercent)
 }
 
 // The crit a physical attack with critPercent in total loses to the defender's level: the skill part of
-// the attacking hand, and the aura crit up to AuraCritSuppression. Aura crit is all of critPercent but the
+// the given hand, and the aura crit up to AuraCritSuppression. Aura crit is all of critPercent but the
 // attacker's base and Agility crit.
-func (spell *Spell) physicalCritSuppression(attackTable *AttackTable, critPercent float64) float64 {
+func (spell *Spell) physicalCritSuppression(attackTable *AttackTable, hand *AttackTableHand, critPercent float64) float64 {
 	unit := spell.Unit
 	auraCritPercent := critPercent - unit.basePhysicalCritPercent - unit.stats[stats.Agility]*unit.critPerAgility
-	return attackTable.Hand(spell).MeleeCritSuppression + Clamp(auraCritPercent/100, 0, attackTable.AuraCritSuppression)
+	return hand.MeleeCritSuppression + Clamp(auraCritPercent/100, 0, attackTable.AuraCritSuppression)
 }
 func (spell *Spell) PhysicalCritCheck(sim *Simulation, attackTable *AttackTable) bool {
 	return sim.RandomFloat("Physical Crit Roll") < spell.PhysicalCritChance(attackTable)
@@ -315,19 +329,18 @@ func (spell *Spell) SpellHitChance(target *Unit) float64 {
 	return hitPercent / 100
 }
 func (spell *Spell) SpellChanceToMiss(attackTable *AttackTable) float64 {
-	return spell.spellChanceToMiss(attackTable, attackTable.BaseSpellMissChance)
+	return spell.spellChanceToMiss(attackTable, spell.SpellHitChance(attackTable.Defender))
 }
 
-// The spell miss chance with the given level-based miss in place of the attack table's, e.g. a wand hand's.
-func (spell *Spell) spellChanceToMiss(attackTable *AttackTable, baseMissChance float64) float64 {
-	// hitChance = baseLevelHit * (1 - averageResist) + spellHitBonus, with no miss floor:
-	// Forever has no 1% minimum miss. The spell hit bonus is added after the resistance roll, which
-	// is why spell hit above the level-based miss counteracts resistance for binary spells.
-	baseHitChance := 1 - baseMissChance
+// The spell miss chance with bonusHitChance in place of spell hit.
+func (spell *Spell) spellChanceToMiss(attackTable *AttackTable, bonusHitChance float64) float64 {
+	// No miss floor: Forever has no 1% minimum miss. Spell hit is added after a binary spell's resistance roll, so
+	// spell hit above the level-based miss counteracts resistance.
+	baseHitChance := 1 - attackTable.BaseSpellMissChance
 	if spell.Flags.Matches(SpellFlagBinary) {
-		baseHitChance *= attackTable.GetBinaryHitChance(spell)
+		baseHitChance = attackTable.Defender.binaryHitChance(spell, attackTable.Attacker, attackTable.BaseSpellMissChance)
 	}
-	hitChance := baseHitChance + spell.SpellHitChance(attackTable.Defender)
+	hitChance := baseHitChance + bonusHitChance
 	return math.Max(0, 1-hitChance)
 }
 func (spell *Spell) MagicHitCheck(sim *Simulation, attackTable *AttackTable) bool {
@@ -340,7 +353,8 @@ func (spell *Spell) SpellCritChance(target *Unit) float64 {
 		spell.BonusCritPercent +
 		attackTable.BonusSpellCritPercent +
 		attackTable.BonusCritPercent +
-		attackTable.critChanceByCaster(spell)
+		attackTable.critChanceByCaster(spell) +
+		attackTable.statBelowHealth(stats.SpellCritPercent)
 	// Reduced crit taken, like Defense, lowers the chance to be crit by melee and ranged attacks only.
 	return max(critPercent/100, 0)
 }
@@ -480,17 +494,25 @@ func (spell *Spell) CalcDamage(sim *Simulation, target *Unit, baseDamage float64
 	baseDamage *= spell.VersusBonus.Against(target)
 	// Flat physical damage bonus in EV-0196.
 	if spell.BonusCoefficient > 0 {
-		baseDamage += spell.BonusCoefficient * spell.BonusDamage(attackTable)
+		baseDamage += spell.BonusCoefficient * spell.BonusDamage(attackTable) * spell.BonusRoll(sim)
 	} else if spell.Flags.Matches(SpellFlagPhysicalSchoolDamage) {
 		baseDamage += spell.BonusBaseDamage
 	} else if spell.SpellSchool.Matches(SpellSchoolPhysical) {
 		baseDamage += spell.BonusDamage(attackTable)
 	}
-	// A spell-school hit rolls its whole amount once power is added, not its base alone.
-	if spell.DirectVariance > 0 && !spell.expecting {
-		baseDamage *= sim.RollWithLabel(1-spell.DirectVariance/2, 1+spell.DirectVariance/2, "Damage Roll")
+	if spell.WholeHitVariance > 0 && !spell.expecting {
+		baseDamage *= sim.RollWithLabel(1-spell.WholeHitVariance/2, 1+spell.WholeHitVariance/2, "Damage Roll")
 	}
 	return spell.calcDamageInternal(sim, target, baseDamage, attackerMultiplier*spell.areaShare(), false, outcomeApplier)
+}
+
+// The multiplier on the power a spell-school hit or a heal adds: one roll within ±BonusVariance/2, apart
+// from the base's own roll (EV-0267), and 1 while an expected-damage call runs.
+func (spell *Spell) BonusRoll(sim *Simulation) float64 {
+	if spell.BonusVariance == 0 || spell.expecting {
+		return 1
+	}
+	return sim.RollWithLabel(1-spell.BonusVariance/2, 1+spell.BonusVariance/2, "Bonus Roll")
 }
 
 func (spell *Spell) areaShare() float64 {
@@ -638,7 +660,13 @@ func (spell *Spell) dealDamageInternal(sim *Simulation, isPeriodic bool, result 
 		if isPeriodic {
 			spell.Unit.Log(sim, "%s %s tick %s (SpellSchool: %d). (Threat: %0.3f)%s", result.Target.LogLabel(), spell.ActionID, result.DamageString(), spell.SpellSchool, result.Threat, spell.versusLogTag(result))
 		} else {
-			spell.Unit.Log(sim, "%s %s %s (SpellSchool: %d). (Threat: %0.3f)%s", result.Target.LogLabel(), spell.ActionID, result.DamageString(), spell.SpellSchool, result.Threat, spell.versusLogTag(result))
+			outcome := result.DamageString()
+			if spell.Flags.Matches(SpellFlagChanneled) && result.Landed() && result.PostOutcomeDamage == 0 && result.Damage == 0 {
+				// A channel's start rolls no damage: it opens the channel, and its ticks deal the damage. A hit an absorb takes
+				// whole still rolled its damage, so it stays a hit.
+				outcome = result.Outcome.String() + " (channel start)"
+			}
+			spell.Unit.Log(sim, "%s %s %s (SpellSchool: %d). (Threat: %0.3f)%s", result.Target.LogLabel(), spell.ActionID, outcome, spell.SpellSchool, result.Threat, spell.versusLogTag(result))
 		}
 	}
 
@@ -661,8 +689,8 @@ func (spell *Spell) DealPeriodicDamage(sim *Simulation, result *SpellResult) {
 	spell.dealDamageInternal(sim, true, result)
 }
 
-// Fires the caster's OnCastResult for a direct result, once per result. A missile deals it at its cast;
-// any other direct result as it is dealt. A tick or a heal never deals it.
+// Fires the caster's OnCastResult for a direct result, once per result. A missile deals it at its cast.
+// Any other direct result deals it as it is dealt. A tick never deals it, and a heal only where its spell calls this.
 func (spell *Spell) DealCastResult(sim *Simulation, result *SpellResult) {
 	if result.castResultDealt {
 		return
@@ -687,6 +715,15 @@ func (spell *Spell) CalcAndDealDamage(sim *Simulation, target *Unit, baseDamage 
 	return result
 }
 
+// Rolls a dot's application and puts the dot on the target where it lands, before the outcome is dealt.
+func (spell *Spell) CalcAndApplyDot(sim *Simulation, target *Unit, outcomeApplier OutcomeApplier) {
+	result := spell.CalcOutcome(sim, target, outcomeApplier)
+	if result.Landed() {
+		spell.Dot(target).Apply(sim)
+	}
+	spell.DealOutcome(sim, result)
+}
+
 type BaseDamageCalculator func(*Simulation, *Spell) float64
 type SpellResultIteration func(*Simulation, *Unit, float64, OutcomeApplier) *SpellResult
 
@@ -706,7 +743,7 @@ type StatRead struct {
 // The step that hits a target with its own versus share of the stat in place of the one the base damage
 // read against readTarget, so the hit names the stat only when its own share is not 0.
 func (spell *Spell) ownVersusShare(readTarget *Unit, read StatRead) SpellResultIteration {
-	readShare := spell.Unit.AttackTables[readTarget.UnitIndex].VersusStats[read.Stat]
+	readShare := spell.VersusStat(readTarget, read.Stat)
 	return func(sim *Simulation, target *Unit, baseDamage float64, outcomeApplier OutcomeApplier) *SpellResult {
 		spell.versusRead &^= 1 << read.Stat
 		if own := spell.versusStat(spell.Unit.AttackTables[target.UnitIndex], read.Stat); own != readShare {
@@ -897,10 +934,7 @@ func (spell *Spell) calcHealingInternal(sim *Simulation, target *Unit, baseHeali
 }
 func (spell *Spell) CalcHealing(sim *Simulation, target *Unit, baseHealing float64, outcomeApplier OutcomeApplier) *SpellResult {
 	if spell.BonusCoefficient > 0 {
-		baseHealing += spell.BonusCoefficient * spell.HealingPower(target)
-	}
-	if spell.DirectVariance > 0 && !spell.expecting {
-		baseHealing *= sim.RollWithLabel(1-spell.DirectVariance/2, 1+spell.DirectVariance/2, "Healing Roll")
+		baseHealing += spell.BonusCoefficient * spell.HealingPower(target) * spell.BonusRoll(sim)
 	}
 	return spell.calcHealingInternal(sim, target, baseHealing, spell.CasterHealingMultiplier(), outcomeApplier)
 }
@@ -1003,23 +1037,18 @@ func (spell *Spell) WaitTravelTime(sim *Simulation, callback func(*Simulation)) 
 	spell.RegisterTravelTimeCallback(sim, spell.TravelTime(), callback)
 }
 
-// RegisterTravelTimeCallback is used when there is a need for custom timing on NextActionAt otherwise use WaitTravelTime
+// When NextActionAt needs custom timing, register the callback here. Otherwise use WaitTravelTime.
 func (spell *Spell) RegisterTravelTimeCallback(sim *Simulation, travelTime time.Duration, callback func(*Simulation)) {
-	pa := sim.GetConsumedPendingActionFromPool()
-	pa.NextActionAt = sim.CurrentTime + travelTime
-
 	if spell.Unit.SpellsInFlight == nil {
 		spell.Unit.SpellsInFlight = make(map[*Spell]int32)
 	}
 
 	spell.Unit.SpellsInFlight[spell] += 1
 
-	pa.OnAction = func(sim *Simulation) {
+	sim.RunAt(sim.CurrentTime+travelTime, ActionPriorityGCD, func(sim *Simulation) {
 		spell.Unit.SpellsInFlight[spell] -= 1
 		callback(sim)
-	}
-
-	sim.AddPendingAction(pa)
+	})
 }
 
 // Returns the combined attacker modifiers.

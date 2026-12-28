@@ -314,7 +314,8 @@ func (u *updater) registeredBy() {
 
 // e with its spec lists written from what the builds register: registeredBy, of its specs those whose builds list
 // the aura only as an ICD trigger (icdOnlyBy) and those whose builds list the spell only as a talent
-// (talentOnlyBy); and for a spell no build registers castable, uncastable, which a talent no build casts is too.
+// (talentOnlyBy). For a spell no build registers castable, e also gets uncastable, which a talent no build casts is
+// too.
 func (u *updater) withSpecs(class proto.Class, ns siml.Namespace, e siml.SpellName) siml.SpellName {
 	id := Identity{e.SpellID, e.Tag}
 	reg := u.c.Registered[ns][id]
@@ -356,6 +357,7 @@ type candidate struct {
 	id    int32    // The spell id, item id, effect id or suffix id, which the last qualifier writes.
 	quals []string // The qualifiers that can tell it apart, in order: tag then rank, or the item level; "" where it has none.
 	again string   // What follows _<id> when another thing of the base has the same id: a spell-like entry's tag qualifier.
+	rank  string   // A spell-like entry's rank qualifier, which its tag qualifier can follow; "" for no rank.
 }
 
 func spellKey(id Identity) string { return fmt.Sprintf("spell %d %d", id.SpellID, id.Tag) }
@@ -370,7 +372,7 @@ func tagText(tag int32) string {
 	return "_tag" + strconv.Itoa(int(tag))
 }
 
-// The rank qualifier; none for rank 0, which is no rank.
+// The rank qualifier. Rank 0 is no rank and has none.
 func rankText(rank int32) string {
 	switch {
 	case rank < 0:
@@ -382,8 +384,8 @@ func rankText(rank int32) string {
 }
 
 // The name a game name gives a thing of kind: identifier(game name), with a leading enchant_ dropped from an
-// enchant's when a letter follows; <kind>_<id> when that is empty, <kind>_<base> when it starts with a digit, and
-// <base>_<kind> when it is a reserved word.
+// enchant's when a letter follows. If that name is empty, it is <kind>_<id>. If it starts with a digit, it is
+// <kind>_<base>. If it is a reserved word, it is <base>_<kind>.
 func baseName(game, kind string, id int32) string {
 	base := siml.Identifier(game)
 	if rest, ok := strings.CutPrefix(base, "enchant_"); ok && kind == "enchant" && rest != "" && rest[0] >= 'a' && rest[0] <= 'z' {
@@ -402,10 +404,10 @@ func baseName(game, kind string, id int32) string {
 }
 
 // Names the new candidates, each slice in preference order within its base. holders are the things that already
-// hold names where the candidates are looked up. The first candidate of a base takes it when it is free; every other
+// hold names where the candidates are looked up. The first candidate of a base takes it if it is free. Every other
 // one takes the base with the first of its qualifiers that no other candidate or holder of the base shares, else
-// with _<id> (followed by the tag qualifier when another of them has the same spell id); and _2, _3 … follow while
-// that name is taken.
+// with its rank qualifier, alone or followed by its tag qualifier (qualifier), else with _<id> (followed by the tag
+// qualifier if another of them has the same spell id). _2, _3 … follow while that name is taken.
 func assign(fresh []candidate, holders []candidate, taken conflicts) map[string]string {
 	byBase := map[string][]candidate{}
 	for _, c := range fresh {
@@ -422,7 +424,7 @@ func assign(fresh []candidate, holders []candidate, taken conflicts) map[string]
 		for i, c := range group {
 			name := base
 			if i > 0 || !taken.free(base, c.key) {
-				q := base + qualifier(c, everyone)
+				q := base + qualifier(base, c, group[i+1:], everyone, taken)
 				name = q
 				for k := 2; !taken.free(name, c.key); k++ {
 					name = q + "_" + strconv.Itoa(k)
@@ -435,15 +437,29 @@ func assign(fresh []candidate, holders []candidate, taken conflicts) map[string]
 	return names
 }
 
-// The first qualifier of c that no other of everyone shares, else _<id>, with c.again after it when another has
-// the same id.
-func qualifier(c candidate, everyone []candidate) string {
+// The first qualifier of c that no other of everyone shares. Else, for a thing with a rank, the others of its rank
+// name it as the things of a base do: c.rank alone if every other of the rank comes later among the new things
+// (later) and base+c.rank is free, or c.rank and c.again if no other of the rank shares the tag. Else _<id>, with
+// c.again after it if another has the same id.
+func qualifier(base string, c candidate, later, everyone []candidate, taken conflicts) string {
 	for i, q := range c.quals {
 		if q == "" {
 			continue
 		}
 		if !slices.ContainsFunc(everyone, func(o candidate) bool { return o.key != c.key && i < len(o.quals) && o.quals[i] == q }) {
 			return q
+		}
+	}
+	if c.rank != "" {
+		sameRank := func(o candidate) bool { return o.key != c.key && o.rank == c.rank }
+		isLater := func(o candidate) bool {
+			return slices.ContainsFunc(later, func(l candidate) bool { return l.key == o.key })
+		}
+		if !slices.ContainsFunc(everyone, func(o candidate) bool { return sameRank(o) && !isLater(o) }) && taken.free(base+c.rank, c.key) {
+			return c.rank
+		}
+		if !slices.ContainsFunc(everyone, func(o candidate) bool { return sameRank(o) && o.again == c.again }) {
+			return c.rank + c.again
 		}
 	}
 	id := "_" + strconv.Itoa(int(c.id))
@@ -460,11 +476,13 @@ func (u *updater) spellCandidate(id Identity, rank int32) candidate {
 		id:    id.SpellID,
 		quals: []string{tagText(id.Tag), rankText(rank)},
 		again: tagText(id.Tag),
+		rank:  rankText(rank),
 	}
 }
 
 // Preference among new spell-like entries for one name: castable first in the spell namespace, then tag 0, a rank
-// that is no class book rank, the highest rank and the lowest spell id; the lowest tag last, so the order is total.
+// that is no class book rank, the highest rank and the lowest spell id. The lowest tag comes last, so the order is
+// total.
 func (u *updater) preferSpells(ns siml.Namespace, ids []Identity) {
 	reg := u.c.Registered[ns]
 	slices.SortFunc(ids, func(a, b Identity) int {
@@ -608,7 +626,7 @@ func (u *updater) itemCandidate(it Item) candidate {
 }
 
 // Adds an entry for every item of the database the table does not name. Preference: the highest item level, then
-// the lowest id; the item level is the readable qualifier.
+// the lowest id. The item level is the readable qualifier.
 func (u *updater) items() {
 	taken, holders, named := held(u.t.Items, itemKey, func(id int32) (candidate, bool) {
 		it, ok := u.itemsByID[id]
@@ -636,7 +654,7 @@ func enchantCandidate(row EnchantRow) candidate {
 }
 
 // Adds an entry for every effect id and slots of the database's enchant rows that the table does not name. Rows
-// of one effect id that fit the same slots share one entry, named by the first of them; preference among new
+// of one effect id that fit the same slots share one entry, named by the first of them. Preference among new
 // entries is the lowest effect id, and no qualifier is readable.
 // The items whose effect a spec knows only as an ICD trigger, written again from what the builds list.
 func (u *updater) icdItems() {
@@ -676,7 +694,7 @@ func suffixCandidate(s Suffix) candidate {
 	return candidate{key: suffixKey(s.ID), base: baseName(s.Name, "suffix", s.ID), id: s.ID}
 }
 
-// Adds an entry for every random suffix the table does not name. Preference: the lowest id; no qualifier is
+// Adds an entry for every random suffix the table does not name. Preference: the lowest id. No qualifier is
 // readable.
 func (u *updater) suffixes() {
 	taken, holders, named := held(u.t.Suffixes, suffixKey, func(id int32) (candidate, bool) {

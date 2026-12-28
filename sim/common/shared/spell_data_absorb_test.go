@@ -160,7 +160,7 @@ func TestOnUseAbsorbRollsTheRowsSpread(t *testing.T) {
 	}
 }
 
-// Blazing Emblem 2802's on-use casts 13744, A_SCHOOL_ABSORB of Fire beside A_MOD_RESISTANCE of Fire; the
+// Blazing Emblem 2802's on-use casts 13744, A_SCHOOL_ABSORB of Fire beside A_MOD_RESISTANCE of Fire. The
 // hit that uses the shield up removes it, resistance and all.
 func TestOnUseAbsorbCarriesTheStatsItsEffectStates(t *testing.T) {
 	const itemID, emblemSpell int32 = 991208, 13744
@@ -225,10 +225,7 @@ func TestAbsorbProcShieldsTheWearerOnAMeleeHitTaken(t *testing.T) {
 	registerSpellDataAbsorbProc(SpellDataProc{Name: "Test Absorb Enchant", EnchantID: enchantID,
 		TriggerSpellID: trigger, BuffSpellID: absorb})
 
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotChest+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotChest] = &proto.ItemSpec{Id: chestID, Enchant: enchantID}
 	sim := newTestCasterSim(items, nil)
 	caster := sim.Raid.Parties[0].Players[0].(*testCaster)
@@ -265,7 +262,7 @@ func TestAbsorbProcShieldsTheWearerOnAMeleeHitTaken(t *testing.T) {
 }
 
 // Twin Blades of the Hakkari's equip aura 468256 states one chance on an effect and another in its
-// ProcChance column. A test item's proc on it rolls the column; a class spell stating both, Hack and
+// ProcChance column. A test item's proc on it rolls the column. A class spell stating both, Hack and
 // Slash 13960, is not an item proc and keeps the effect's.
 func TestItemProcRollsTheColumnOverAnEffectsChance(t *testing.T) {
 	_, caster := newOnUseSim(t, NewSpellDataAbsorbOnUse, nil)

@@ -21,7 +21,7 @@ const (
 	offHandOnly
 )
 
-// itemSpecCacheKey identifies the base item; copy counting runs on it, so enchant variants of one
+// itemSpecCacheKey identifies the base item. Copy counting runs on it, so enchant variants of one
 // item count as one copy.
 type itemSpecCacheKey struct {
 	id           int32
@@ -92,7 +92,7 @@ func candidateOptionsShareItem(left bulkSimCandidateOption, right bulkSimCandida
 }
 
 func candidateOptionEqualsItem(option bulkSimCandidateOption, item core.Item) bool {
-	return buildItemSpecKey(option.spec) == buildItemSpecKey(item.ToItemSpecProto())
+	return buildItemSpecKey(option.spec) == itemKeyOf(item)
 }
 
 func candidateOptionEqualsItemPtr(option *bulkSimCandidateOption, item *core.Item) bool {
@@ -100,6 +100,10 @@ func candidateOptionEqualsItemPtr(option *bulkSimCandidateOption, item *core.Ite
 		return option == nil && item == nil
 	}
 	return candidateOptionEqualsItem(*option, *item)
+}
+
+func itemKeyOf(item core.Item) itemSpecCacheKey {
+	return itemSpecCacheKey{id: item.ID, randomSuffix: item.RandomSuffix.ID}
 }
 
 func buildItemSpecKey(itemSpec *proto.ItemSpec) itemSpecCacheKey {

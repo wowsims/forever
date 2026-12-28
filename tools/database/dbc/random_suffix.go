@@ -7,7 +7,7 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// A random suffix is one bonus list of an item's bonus tree; its ID is the bonus list's.
+// A random suffix is one bonus list of an item's bonus tree. Its ID is the bonus list's.
 type RandomSuffix struct {
 	ID               int
 	Name             string
@@ -25,7 +25,7 @@ func (raw RandomSuffix) ToProto() *proto.ItemRandomSuffix {
 	suffix := &proto.ItemRandomSuffix{
 		Name:             raw.Name,
 		Id:               int32(raw.ID),
-		Stats:            stats.Stats{}.ToProtoArray(),
+		UnitStats:        &proto.UnitStats{Stats: stats.Stats{}.ToProtoArray()},
 		ReducedCasterDps: raw.ReducedCasterDps,
 	}
 
@@ -35,7 +35,7 @@ func (raw RandomSuffix) ToProto() *proto.ItemRandomSuffix {
 			continue
 		}
 		for _, s := range mapped {
-			suffix.Stats[s] += float64(stat.Allocation)
+			suffix.UnitStats.Stats[s] += float64(stat.Allocation)
 		}
 	}
 
@@ -46,6 +46,6 @@ func (raw RandomSuffix) ToProto() *proto.ItemRandomSuffix {
 			panic(fmt.Sprintf("random suffix %d: equip spell %d states flat stats", raw.ID, spellID))
 		}
 	}
-	suffix.PseudoStats = NullFloat(pseudoStats)
+	suffix.UnitStats.PseudoStats = NullFloat(pseudoStats)
 	return suffix
 }

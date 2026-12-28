@@ -61,7 +61,7 @@ type formSource struct {
 }
 
 var (
-	categories   = []string{"g", "t", "r", "c", "m", "x", "e", "u"}
+	categories   = []string{"g", "t", "r", "c", "m", "x", "e", "u", "b"}
 	bodyKinds    = []string{"entries", "slot_rows", "rows", "var"}
 	flattenKinds = []string{"", "spec_options", "spec_rotation_json"}
 	refKinds     = []string{"item", "enchant", "suffix", "stat", "number"}
@@ -84,7 +84,7 @@ func readForms() (*forms, error) {
 	return f, nil
 }
 
-// The checks that need no descriptors; the schema builder checks every name against the protos.
+// The checks that need no descriptors. The schema builder checks every name against the protos.
 func (f *forms) check() error {
 	for _, s := range f.Sections {
 		if !slices.Contains(categories, s.Category) {

@@ -81,21 +81,6 @@ func TestDotConfigFromARow(t *testing.T) {
 	}
 }
 
-// The callback is a field, so a caller that needs its own replaces it.
-func TestDotConfigCallerReplacesOnTick(t *testing.T) {
-	withRows(t, resolverRows())
-	bleed := Find(800)
-	config := DotConfig(bleed, bleed.PeriodicEffect())
-
-	ticks := 0
-	config.OnTick = func(*core.Simulation, *core.Unit, *core.Dot) { ticks++ }
-	config.OnTick(nil, nil, nil)
-
-	if ticks != 1 {
-		t.Errorf("the caller's OnTick ran %d times, want once", ticks)
-	}
-}
-
 func TestDotConfigTakesAuraOptions(t *testing.T) {
 	withRows(t, resolverRows())
 	bleed := Find(800)

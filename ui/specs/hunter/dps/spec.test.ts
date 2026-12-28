@@ -2,6 +2,7 @@ import { APLRotation } from '@generated/proto/apl';
 import { Cooldowns, CreatureFamily, MobType, Spec, Target } from '@generated/proto/common';
 import { Hunter_Rotation, Hunter_Rotation_Playstyle as Playstyle } from '@generated/proto/hunter';
 import type { Player } from '@sim/player/player';
+import { count, spellIds } from '@testing/apl/rotation_json';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -36,17 +37,6 @@ describe('the Improved Tracking warning', () => {
 const generate = (simple: Partial<Hunter_Rotation>) =>
 	APLRotation.toJson(spec.simpleRotation!({} as Player<Spec.SpecHunter>, Hunter_Rotation.create(simple), Cooldowns.create()));
 
-// Every spell id the rotation names.
-const spellIds = (json: unknown): Array<number> => {
-	if (Array.isArray(json)) return json.flatMap(spellIds);
-	if (json === null || typeof json !== 'object') return [];
-	const { spellId } = json as { spellId?: unknown };
-	if (typeof spellId === 'number') return [spellId];
-	return Object.values(json).flatMap(spellIds);
-};
-
-const count = (json: unknown, id: number) => spellIds(json).filter(spellId => spellId === id).length;
-
 const serpentStingBook = 25295;
 const serpentStingTrainer = 13555;
 const hawkBook = 25296;
@@ -54,8 +44,8 @@ const hawkTrainer = 14322;
 
 describe.each([
 	['Turret', { playstyle: Playstyle.Turret }, Presets.PlaystyleAPLs[Playstyle.Turret], true],
-	['Turret with hawks', { playstyle: Playstyle.Turret, useHawk: true }, Presets.TurretHawkPlaystyleAPL, true],
 	['Weave', { playstyle: Playstyle.Weave }, Presets.PlaystyleAPLs[Playstyle.Weave], true],
+	['Normal weave', { playstyle: Playstyle.NormalWeave }, Presets.PlaystyleAPLs[Playstyle.NormalWeave], true],
 	['Melee', { playstyle: Playstyle.Melee }, Presets.PlaystyleAPLs[Playstyle.Melee], false],
 ] as const)('%s simple rotation', (_, simple, priorityList, castsHawk) => {
 	it('names the spells the priority list names by default, the trainer ranks', () => {

@@ -32,7 +32,7 @@ func (druid *Druid) awardComboPoints(sim *core.Simulation, target *core.Unit, sp
 	druid.AddComboPoints(sim, target, int32(e.BaseValue()), spell.ComboPointMetrics())
 }
 
-// Uses every combo point. The spell's combo-point cost is the minimum the cast requires; the
+// Uses every combo point. The spell's combo-point cost is the minimum the cast requires. The
 // per-resource damage is priced on the points actually used.
 func (druid *Druid) spendComboPoints(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 	if druid.ComboPoints(target) > 0 {
@@ -47,13 +47,6 @@ func (druid *Druid) requiresComboPoints(rank *spelldata.Spell) core.CanCastCondi
 	}
 	return func(_ *core.Simulation, target *core.Unit) bool {
 		return druid.ComboPoints(target) >= need
-	}
-}
-
-// Issues the spell's miss refund, which SpellConfig set on the cost, when the hit did not land.
-func (druid *Druid) refundOnMiss(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-	if !result.Landed() {
-		spell.IssueRefund(sim)
 	}
 }
 

@@ -30,6 +30,9 @@ func (druid *Druid) registerFeralChargeSpell() {
 		}
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
 			if druid.InForm(Cat) {
+				// Cat Charge ends Prowl in game, even though its row carries ATTR_EX_1_NO_STEALTH_BREAK:
+				// https://github.com/ClassicWoWCommunity/forever-bugs/issues/94#issuecomment-5800438318
+				druid.breakProwl(sim)
 				// Timed movement must not restore the position of an earlier walk.
 				druid.StopMoving(sim)
 				// TODO: Verify the modeled travel speed and landing delay in game.
@@ -39,13 +42,7 @@ func (druid *Druid) registerFeralChargeSpell() {
 				druid.MoveDuration(travel, sim)
 				landingDelay := core.DurationFromSeconds(0.150 + sim.RandomFloat("Cat Charge")*0.6)
 				druid.AutoAttacks.CancelMeleeSwing(sim)
-				sim.AddPendingAction(&core.PendingAction{
-					NextActionAt: sim.CurrentTime + travel + landingDelay,
-					Priority:     core.ActionPriorityDOT,
-					OnAction: func(sim *core.Simulation) {
-						druid.AutoAttacks.EnableMeleeSwing(sim)
-					},
-				})
+				sim.RunAt(sim.CurrentTime+travel+landingDelay, core.ActionPriorityDOT, druid.AutoAttacks.EnableMeleeSwing)
 				return
 			}
 			if !druid.InForm(Bear) {

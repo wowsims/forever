@@ -11,5 +11,6 @@
 | 75                | 68                   | 3                  | 4              |
 
 - The brand's apply or refresh event is logged before Searing Pain's damage event at the same timestamp.
-- The 4 hits without a brand event are each the first event of their fight (3, 8, 12, 15): the application sits just before the fight start.
+- The 4 hits without a brand event are each the first event of their fight (3, 8, 12, 15). The application sits just
+  before the fight start.
 - The brand lands with 6 charges (applydebuffstack 6, consumed 5 to 1), the ladder's value at 3/3.

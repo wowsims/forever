@@ -20,13 +20,13 @@ type Meta struct {
 	// Nil where the spell itself times the buff.
 	Cast *spelldata.Spell
 
-	// The aura's own exclusive category, which is also its Tag; "" for none.
+	// The aura's own exclusive category, which is also its Tag, or "" for none.
 	Category string
 	// A second category the player's own copy joins without an effect of its own.
 	SharedCategory string
 	// The category holds one aura at a time, and the aura bids in it as a whole.
 	SingleAura bool
-	// The elixirs' category the buff's stats overwrite (spelldata.Overwrites); "" for none.
+	// The elixirs' category the buff's stats overwrite (spelldata.Overwrites), or "" for none.
 	ElixirCategory string
 
 	// The improving talent, and the effect of it that prices the buff, counted the way EffectN
@@ -35,7 +35,7 @@ type Meta struct {
 	TalentEffect         int32
 	TalentScalesDuration bool
 	// Prices the buff at talentPoints/TalentDivisor of the spell's amount, for a talent
-	// a tooltip prices by rank; 0 for a talent priced by a spell modifier.
+	// a tooltip prices by rank. It is 0 for a talent priced by a spell modifier.
 	TalentDivisor int32
 
 	// The aura effects the buff leaves out, by aura.
@@ -234,7 +234,7 @@ func newDamageShield(unit *core.Unit, m *Meta, isPlayer bool, talentPoints int32
 const DamageShieldSpellPowerCoefficient = 1.5 / 3.5 / 3 * 0.42
 
 // A damage shield that scales with its caster's spell power. The player's copy reads its own spell
-// power through the proc spell; the external copy cannot see the caster, so externalSpellPower
+// power through the proc spell. The external copy cannot see the caster, so externalSpellPower
 // stands in for it, folded into the damage it bids and deals, and the recipient's own stats stay
 // out of the damage.
 func newSpellPowerDamageShield(unit *core.Unit, m *Meta, isPlayer bool, damage float64, externalSpellPower float64) *core.Aura {

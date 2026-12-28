@@ -33,10 +33,10 @@ func (paladin *Paladin) registerSealOfCommand(_ int32, rank *spelldata.Spell) {
 	// parried or blocked.
 	judgementConfig := spelldata.SpellConfig(&paladin.Unit, judgeRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial), spelldata.RemoveFlags(core.SpellFlagAPL))
 	judgementConfig.ClassSpellMask = SpellMaskJudgementOfCommand
-	// The dummy states no class flags; modifiers find the judgement by the damage spell's.
+	// The dummy states no class flags. Modifiers find the judgement by the damage spell's.
 	judgementConfig.ClassFlags = judgeDamageRank.ClassFlags
 	judgementConfig.BonusCoefficient = judgeDamage.Coeff()
-	judgementConfig.DirectVariance = judgeDamage.DirectVariance()
+	judgementConfig.BonusVariance = judgeDamage.BonusVariance()
 	// The dummy lands on the enemy before the damage it names. Proc rolls in EV-0155, EV-0156. The dummy
 	// carries Suppress Weapon Procs, which spelldata.SpellConfig sets only on a spell that acts itself, so
 	// it is set here.
@@ -48,7 +48,7 @@ func (paladin *Paladin) registerSealOfCommand(_ int32, rank *spelldata.Spell) {
 	dummyLanding := paladin.RegisterSpell(dummyConfig)
 
 	judgementConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		baseDamage := judgeDamage.Average()
+		baseDamage := judgeDamage.Roll(sim)
 		if !target.PseudoStats.Stunned {
 			baseDamage /= 2
 		}
@@ -77,12 +77,12 @@ func (paladin *Paladin) registerSealOfCommand(_ int32, rank *spelldata.Spell) {
 		baseDamage += coefficient * spell.VersusStat(target, stats.SpellDamage)
 
 		result := spell.CalcDamage(sim, target, baseDamage, spell.OutcomeMeleeSpecialHitAndCrit)
-		dealAfterBatch(sim, spell, result)
+		paladin.dealAfterBatch(sim, spell, result, nil)
 	}
 	procSpell := paladin.RegisterSpell(procConfig)
 	echoSpell := paladin.registerEchoHit(procConfig, echoOfCommandID)
 
-	// The Echo rolls the seal's chance ("a chance to activate Seal of Command"); its stored copies ignore
+	// The Echo rolls the seal's chance ("a chance to activate Seal of Command"). The Echo's stored copies ignore
 	// the seal's 1 sec ICD and do not start it.
 	dpm := paladin.NewLegacyPPMManager(7, core.ProcMaskMeleeWhiteHit)
 	icd := core.Cooldown{Timer: paladin.NewTimer(), Duration: time.Second}

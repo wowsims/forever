@@ -31,7 +31,7 @@ func (distMetrics *DistributionMetrics) reset() {
 	distMetrics.Total = 0
 }
 
-// This should be called when a Sim iteration is complete.
+// When a Sim iteration is complete, call this.
 func (distMetrics *DistributionMetrics) doneIteration(sim *Simulation) {
 	dps := distMetrics.Total / sim.Duration.Seconds()
 	distMetrics.add(dps)
@@ -384,7 +384,7 @@ func (tam *TargetedActionMetrics) ToProto() *proto.TargetedActionMetrics {
 		Healing:                tam.Healing,
 		CritHealing:            tam.CritHealing,
 		Shielding:              tam.Shielding,
-		CastTimeMs:             float64(tam.CastTime.Milliseconds()),
+		CastTimeMs:             float64(tam.CastTime) / float64(time.Millisecond), // Not cut to whole milliseconds, so results combine to what one sim of their iterations reports.
 	}
 }
 
@@ -437,7 +437,11 @@ func (resourceMetrics *ResourceMetrics) ActualGainForCurrentIteration() float64 
 }
 
 func (resourceMetrics *ResourceMetrics) AddEvent(gain float64, actualGain float64) {
-	resourceMetrics.Events++
+	resourceMetrics.addEvents(1, gain, actualGain)
+}
+
+func (resourceMetrics *ResourceMetrics) addEvents(events int32, gain float64, actualGain float64) {
+	resourceMetrics.Events += events
 	resourceMetrics.Gain += gain
 	resourceMetrics.ActualGain += actualGain
 }
@@ -475,13 +479,13 @@ func (unit *Unit) NewGenericMetric(actionID ActionID) *ResourceMetrics {
 	return unit.Metrics.NewResourceMetrics(actionID, proto.ResourceType_ResourceTypeGenericResource)
 }
 
-// Adds the results of a spell to the character metrics.
-func (unitMetrics *UnitMetrics) addSpellMetrics(spell *Spell, actionID ActionID, spellMetrics []SpellMetrics, ranges []*hitRanges) {
+// The entry a spell split's results add into, created with its ranges on first use. Nil when the unit has no targets.
+func (unitMetrics *UnitMetrics) spellActionMetrics(spell *Spell, actionID ActionID, spellMetrics []SpellMetrics, ranges []*hitRanges) *ActionMetrics {
 	actionMetrics, ok := unitMetrics.actions[actionID]
 
 	// no targets, nothing to add here
 	if len(spell.Unit.AttackTables) == 0 {
-		return
+		return nil
 	}
 
 	if !ok {
@@ -506,8 +510,17 @@ func (unitMetrics *UnitMetrics) addSpellMetrics(spell *Spell, actionID ActionID,
 	if len(ranges) > 0 && !slices.ContainsFunc(actionMetrics.rangeSources, func(s []*hitRanges) bool { return &s[0] == &ranges[0] }) {
 		actionMetrics.rangeSources = append(actionMetrics.rangeSources, ranges)
 	}
+	return actionMetrics
+}
 
-	for i, spellTargetMetrics := range spellMetrics {
+// Adds the results of a spell to the character metrics.
+func (unitMetrics *UnitMetrics) addSpellMetrics(spell *Spell, actionMetrics *ActionMetrics, spellMetrics []SpellMetrics) {
+	for i := range spellMetrics {
+		spellTargetMetrics := &spellMetrics[i]
+		// Adding an all-zero entry changes no total, as every total starts at +0.
+		if *spellTargetMetrics == (SpellMetrics{}) {
+			continue
+		}
 		tam := &actionMetrics.Targets[i]
 		if !spell.Flags.Matches(SpellFlagPassiveSpell) {
 			tam.Casts += spellTargetMetrics.Casts
@@ -607,7 +620,7 @@ func (unitMetrics *UnitMetrics) reset() {
 	}
 }
 
-// This should be called when a Sim iteration is complete.
+// When a Sim iteration is complete, call this.
 func (unitMetrics *UnitMetrics) doneIteration(unit *Unit, sim *Simulation) {
 	if unit.HasManaBar() {
 		encounterDurationSeconds := sim.Duration.Seconds()
@@ -757,7 +770,8 @@ func (unitMetrics *UnitMetrics) ToProto() *proto.UnitMetrics {
 
 	protoMetrics.Resources = make([]*proto.ResourceMetrics, 0, len(unitMetrics.resources))
 	for _, resource := range unitMetrics.resources {
-		if resource.Events > 0 {
+		// Regen that crosses no tick gains with no event, and a run split into sims adds up only with its row.
+		if resource.Events > 0 || resource.Gain != 0 {
 			protoMetrics.Resources = append(protoMetrics.Resources, resource.ToProto())
 		}
 	}
@@ -782,7 +796,7 @@ func (auraMetrics *AuraMetrics) reset() {
 	auraMetrics.Procs = 0
 }
 
-// This should be called when a Sim iteration is complete.
+// When a Sim iteration is complete, call this.
 func (auraMetrics *AuraMetrics) doneIteration() {
 	auraMetrics.add(auraMetrics.Uptime.Seconds())
 	auraMetrics.procsSum += auraMetrics.Procs

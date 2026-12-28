@@ -8,6 +8,7 @@
 		},
 		"reactionTimeMs": 150,
 		"reactionTimeMaxMs": 350,
-		"channelClipDelayMs": 1500
+		"channelClipDelayMs": 1500,
+		"channelClipDelayMaxMs": 2000
 	}
 }

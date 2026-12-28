@@ -12,14 +12,18 @@ import (
 	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
+	_ "github.com/wowsims/forever/sim/encounters"
 	"github.com/wowsims/forever/sim/shaman"
 	"github.com/wowsims/forever/sim/shaman/elemental"
 	"github.com/wowsims/forever/sim/shaman/enhancement"
+	"github.com/wowsims/forever/sim/shaman/restoration"
+	googleproto "google.golang.org/protobuf/proto"
 )
 
 func init() {
 	elemental.RegisterElementalShaman()
 	enhancement.RegisterEnhancementShaman()
+	restoration.RegisterRestorationShaman()
 	common.RegisterAllEffects()
 }
 
@@ -43,15 +47,16 @@ func enhancementRaid(talents string) *proto.Raid {
 	return core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{})
 }
 
+// The shaman of enhancementRaid, at the start of the encounter.
+func enhancementShaman(t *testing.T, talents string, encounter *proto.Encounter) (*core.Simulation, *shaman.Shaman) {
+	t.Helper()
+	sim := core.NewTestSim(enhancementRaid(talents), encounter)
+	return sim, sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
+}
+
 // A totem's trainer rank grants its own amount and takes the book rank's slot, and the book rank takes it back.
 func TestTrainerTotemRanksBesideBookRanks(t *testing.T) {
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       enhancementRaid(enhancementTalents),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
-	sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
+	sim, sham := enhancementShaman(t, enhancementTalents, core.MakeSingleTargetEncounter(0))
 
 	for _, tc := range []struct {
 		name                                           string
@@ -93,13 +98,7 @@ func TestMeleeCritCapCountsElementalDevastation(t *testing.T) {
 		return info
 	}
 
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       enhancementRaid(enhancementTalents),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
-	sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
+	sim, sham := enhancementShaman(t, enhancementTalents, core.MakeSingleTargetEncounter(0))
 	devastation := sham.GetAuraByID(core.ActionID{SpellID: 30165})
 	if devastation == nil {
 		t.Fatal("Elemental Devastation's buff is not registered")
@@ -135,14 +134,7 @@ func TestMeleeCritCapCountsElementalDevastation(t *testing.T) {
 // Fire Nova's hits are a spell the cast triggers, and the spell lacks Not a Proc, so Elemental
 // Devastation, which cannot proc from procs, never hears their crits.
 func TestFireNovaHitsAreProcs(t *testing.T) {
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       enhancementRaid(enhancementTalents),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
-
-	sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
+	sim, sham := enhancementShaman(t, enhancementTalents, core.MakeSingleTargetEncounter(0))
 	target := sham.CurrentTarget
 	devastation := sham.GetAuraByID(core.ActionID{SpellID: 30165})
 	novaHits := sham.GetSpell(core.ActionID{SpellID: sham.FireNova.ActionID.SpellID, Tag: 1})
@@ -154,15 +146,12 @@ func TestFireNovaHitsAreProcs(t *testing.T) {
 	devastatedByCrit := func(cast *core.Spell, hits *core.Spell) bool {
 		t.Helper()
 		devastation.Deactivate(sim)
-		ended := false
 		casts := 0
-		for casts < 1000 && !ended {
+		for casts < 1000 {
 			crits := hits.SpellMetrics[target.UnitIndex].Crits
 			cast.SkipCastAndApplyEffects(sim, target)
 			casts++
-			for end := sim.CurrentTime + core.SpellBatchWindow; sim.CurrentTime <= end && !ended; {
-				ended = sim.Step()
-			}
+			core.StepFor(t, sim, core.SpellBatchWindow+1)
 			if hits.SpellMetrics[target.UnitIndex].Crits > crits {
 				return devastation.IsActive()
 			}
@@ -179,58 +168,65 @@ func TestFireNovaHitsAreProcs(t *testing.T) {
 	}
 }
 
-// The cast deals no damage, so the results show Fire Nova as its hit's row; no table counts a Fire Nova
-// twice.
+// The cast deals no damage, so the results show Fire Nova as its hit's row. No table counts a Fire Nova
+// twice. A low rank hands its count to the hit row of its own rank, which deals that rank's lower damage.
 func TestFireNovaHitsHoldTheCastsAndCastTime(t *testing.T) {
-	const fireNova, searingTotem = 408345, 10438
+	const searingTotem = 10438
+	perCast := map[int32]float64{}
 	castSpell := func(id int32) *proto.APLListItem {
 		return &proto.APLListItem{Action: &proto.APLAction{Action: &proto.APLAction_CastSpell{CastSpell: &proto.APLActionCastSpell{
 			SpellId: &proto.ActionID{RawId: &proto.ActionID_SpellId{SpellId: id}},
 		}}}}
 	}
-	player := &proto.Player{
-		Name:          "Fire Nova",
-		Race:          proto.Race_RaceOrc,
-		Class:         proto.Class_ClassShaman,
-		Equipment:     &proto.EquipmentSpec{},
-		TalentsString: enhancementTalents,
-		Spec:          &proto.Player_EnhancementShaman{EnhancementShaman: &proto.EnhancementShaman{Options: &proto.EnhancementShaman_Options{ClassOptions: &proto.ShamanOptions{}}}},
-		Rotation:      &proto.APLRotation{PriorityList: []*proto.APLListItem{castSpell(fireNova), castSpell(searingTotem)}},
-	}
-	result := core.RunRaidSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{Iterations: 5, RandomSeed: 1},
-	})
-	if result.Error != nil {
-		t.Fatalf("the sim failed: %s", result.Error.Message)
-	}
+	for _, fireNova := range []int32{408341, 408345} {
+		player := &proto.Player{
+			Name:          "Fire Nova",
+			Race:          proto.Race_RaceOrc,
+			Class:         proto.Class_ClassShaman,
+			Equipment:     &proto.EquipmentSpec{},
+			TalentsString: enhancementTalents,
+			Spec:          &proto.Player_EnhancementShaman{EnhancementShaman: &proto.EnhancementShaman{Options: &proto.EnhancementShaman_Options{ClassOptions: &proto.ShamanOptions{}}}},
+			Rotation:      &proto.APLRotation{PriorityList: []*proto.APLListItem{castSpell(fireNova), castSpell(searingTotem)}},
+		}
+		result := core.RunRaidSim(&proto.RaidSimRequest{
+			Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+			Encounter:  core.MakeSingleTargetEncounter(0),
+			SimOptions: &proto.SimOptions{Iterations: 5, RandomSeed: 1},
+		})
+		if result.Error != nil {
+			t.Fatalf("the sim failed: %s", result.Error.Message)
+		}
 
-	var cast, hits *proto.ActionMetrics
-	for _, action := range result.RaidMetrics.Parties[0].Players[0].Actions {
-		if action.Id.GetSpellId() != fireNova {
-			continue
+		var cast, hits *proto.ActionMetrics
+		for _, action := range result.RaidMetrics.Parties[0].Players[0].Actions {
+			if action.Id.GetSpellId() != fireNova {
+				continue
+			}
+			switch action.Id.Tag {
+			case 0:
+				cast = action
+			case 1:
+				hits = action
+			}
 		}
-		switch action.Id.Tag {
-		case 0:
-			cast = action
-		case 1:
-			hits = action
+		if cast == nil || hits == nil {
+			t.Fatalf("Fire Nova %d's cast %v, its hits %v; want both in the results", fireNova, cast, hits)
 		}
+		if hits.IsPassive {
+			t.Errorf("Fire Nova %d's hits report as passive, so the results show no casts for them", fireNova)
+		}
+		if casts, castTime := cast.Targets[0].Casts, cast.Targets[0].CastTimeMs; casts != 0 || castTime != 0 {
+			t.Errorf("Fire Nova %d's cast row holds %d casts and %v ms of cast time; want none", fireNova, casts, castTime)
+		}
+		// Each Fire Nova is instant and takes a 1.5 s GCD.
+		hitCasts, castTime := hits.Targets[0].Casts, hits.Targets[0].CastTimeMs
+		if hitCasts == 0 || castTime != float64(hitCasts)*1500 {
+			t.Errorf("Fire Nova %d's hits hold %d casts and %v ms of cast time; want 1500 ms a cast, above 0 casts", fireNova, hitCasts, castTime)
+		}
+		perCast[fireNova] = hits.Targets[0].Damage / float64(hitCasts)
 	}
-	if cast == nil || hits == nil {
-		t.Fatalf("Fire Nova's cast %v, its hits %v; want both in the results", cast, hits)
-	}
-	if hits.IsPassive {
-		t.Error("Fire Nova's hits report as passive, so the results show no casts for them")
-	}
-	if casts, castTime := cast.Targets[0].Casts, cast.Targets[0].CastTimeMs; casts != 0 || castTime != 0 {
-		t.Errorf("Fire Nova's cast row holds %d casts and %v ms of cast time; want none", casts, castTime)
-	}
-	// Each Fire Nova is instant and takes a 1.5 s GCD.
-	hitCasts, castTime := hits.Targets[0].Casts, hits.Targets[0].CastTimeMs
-	if hitCasts == 0 || castTime != float64(hitCasts)*1500 {
-		t.Errorf("Fire Nova's hits hold %d casts and %v ms of cast time; want 1500 ms a cast, above 0 casts", hitCasts, castTime)
+	if 2*perCast[408341] >= perCast[408345] {
+		t.Errorf("Fire Nova rank 1 deals %v a cast and rank 5 %v; want rank 1's own hit, under half of rank 5's", perCast[408341], perCast[408345])
 	}
 }
 
@@ -242,12 +238,7 @@ func TestTotemAttacksTakeNoCreatureTypeBonus(t *testing.T) {
 	beast.MobType = proto.MobType_MobTypeBeast
 	encounter := core.MakeSingleTargetEncounter(0)
 	encounter.Targets = append(encounter.Targets, beast)
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       raid,
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(raid, encounter)
 
 	sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
 	other := sham.AttackTables[sim.Encounter.AllTargetUnits[0].UnitIndex]
@@ -278,12 +269,7 @@ func TestWaterShieldSpendsAGlobeOnAHitTakenOrASpellCrit(t *testing.T) {
 		Spec:          &proto.Player_EnhancementShaman{EnhancementShaman: &proto.EnhancementShaman{Options: &proto.EnhancementShaman_Options{ClassOptions: &proto.ShamanOptions{}}}},
 		Rotation:      &proto.APLRotation{},
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
 
 	sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
 	target := sham.CurrentTarget
@@ -300,13 +286,7 @@ func TestWaterShieldSpendsAGlobeOnAHitTakenOrASpellCrit(t *testing.T) {
 	globe := sham.MaxMana() * 0.02
 
 	// A trigger's handler runs a spell batch window after the hit.
-	settle := func() {
-		for end := sim.CurrentTime + core.SpellBatchWindow; sim.CurrentTime <= end; {
-			if sim.Step() {
-				t.Fatal("the encounter ended")
-			}
-		}
-	}
+	settle := func() { core.StepFor(t, sim, core.SpellBatchWindow+1) }
 	// Regen over a batch window is a fraction of a globe, so a used globe is told apart by the
 	// mana it adds.
 	expect := func(when string, hit func(), globes int32, spends bool) {
@@ -343,14 +323,7 @@ func TestWaterShieldSpendsAGlobeOnAHitTakenOrASpellCrit(t *testing.T) {
 // Totemic Recall takes down the shaman's standing totems and returns the spell's share of their base
 // mana costs.
 func TestTotemicRecallReturnsAShareOfTheStandingTotemsBaseCosts(t *testing.T) {
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       enhancementRaid(enhancementTalents),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
-
-	sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
+	sim, sham := enhancementShaman(t, enhancementTalents, core.MakeSingleTargetEncounter(0))
 	recallRow := spelldata.MustFind(36936)
 	recall := sham.GetSpell(core.ActionID{SpellID: recallRow.ID})
 	if recall == nil {
@@ -382,12 +355,7 @@ func TestTotemicRecallReturnsAShareOfTheStandingTotemsBaseCosts(t *testing.T) {
 func TestMaelstromWeaponSkipsTheWindfuryTotemStrike(t *testing.T) {
 	player := windfuryShaman(&proto.APLRotation{})
 	player.TalentsString = enhancementTalents
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{WindfuryTotem: true}, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{WindfuryTotem: true}, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
 
 	sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
 	maelstrom := sham.GetAuraByID(core.ActionID{SpellID: spelldata.MustFind(408505).ID})
@@ -401,17 +369,13 @@ func TestMaelstromWeaponSkipsTheWindfuryTotemStrike(t *testing.T) {
 
 	sham.AutoAttacks.CancelAutoSwing(sim)
 
-	// The stack lands a spell batch window after its hit; a no-op action just past the window stops
-	// each step there.
+	// The stack lands a spell batch window after its hit, so each step ends just past the window.
 	procs := func(spell *core.Spell) int {
 		gains := 0
 		for range 300 {
 			maelstrom.Deactivate(sim)
 			trigger.OnSpellHitDealt(trigger, sim, spell, &core.SpellResult{Target: sham.CurrentTarget, Outcome: core.OutcomeHit, Damage: 100})
-			for at := sim.CurrentTime + core.SpellBatchWindow; sim.CurrentTime <= at; {
-				sim.AddPendingAction(&core.PendingAction{NextActionAt: at + 1, OnAction: func(*core.Simulation) {}})
-				sim.Step()
-			}
+			core.StepTo(sim, sim.CurrentTime+core.SpellBatchWindow+1)
 			if maelstrom.IsActive() {
 				gains++
 			}
@@ -430,12 +394,7 @@ func TestMaelstromWeaponSkipsTheWindfuryTotemStrike(t *testing.T) {
 func TestWindfuryTotemSkipsWindfuryWeaponHits(t *testing.T) {
 	player := windfuryShaman(&proto.APLRotation{})
 	player.TalentsString = enhancementTalents
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{WindfuryTotem: true}, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{WindfuryTotem: true}, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
 
 	sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
 	strike := sham.GetSpell(windfuryWeaponStrike)
@@ -454,10 +413,7 @@ func TestWindfuryTotemSkipsWindfuryWeaponHits(t *testing.T) {
 		hits, before := spell.SpellMetrics[target.UnitIndex], totemStrike.SpellMetrics[target.UnitIndex].Casts
 		for range 300 {
 			spell.SkipCastAndApplyEffects(sim, target)
-			for at := sim.CurrentTime + 150*time.Millisecond; sim.CurrentTime <= at; {
-				sim.AddPendingAction(&core.PendingAction{NextActionAt: at + 1, OnAction: func(*core.Simulation) {}})
-				sim.Step()
-			}
+			core.StepTo(sim, sim.CurrentTime+150*time.Millisecond+1)
 		}
 		after := spell.SpellMetrics[target.UnitIndex]
 		return after.Hits + after.Crits - hits.Hits - hits.Crits, totemStrike.SpellMetrics[target.UnitIndex].Casts - before
@@ -484,12 +440,7 @@ func TestLightningOverloadRollsElementalFocusOnce(t *testing.T) {
 		Spec:          &proto.Player_ElementalShaman{ElementalShaman: &proto.ElementalShaman{Options: &proto.ElementalShaman_Options{ClassOptions: &proto.ShamanOptions{}}}},
 		Rotation:      &proto.APLRotation{},
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
 
 	sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
 	target := sham.CurrentTarget
@@ -573,14 +524,7 @@ func TestLightningOverloadRollsElementalFocusOnce(t *testing.T) {
 // A Lightning Bolt that consumes five Maelstrom Weapon stacks keeps Clearcasting, and so does a
 // Chain Lightning cast while Maelstrom Ready! is up.
 func TestMaelstromWeaponAtFiveStacksKeepsClearcasting(t *testing.T) {
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       enhancementRaid(enhancementTalents),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
-
-	sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
+	sim, sham := enhancementShaman(t, enhancementTalents, core.MakeSingleTargetEncounter(0))
 	target := sham.CurrentTarget
 	clearcasting := sham.GetAuraByID(core.ActionID{SpellID: 16246})
 	maelstrom := sham.GetAuraByID(core.ActionID{SpellID: 408505})
@@ -615,7 +559,7 @@ func TestMaelstromWeaponAtFiveStacksKeepsClearcasting(t *testing.T) {
 		t.Errorf("after a Chain Lightning with Maelstrom Ready! up: Clearcasting up %v, Maelstrom Ready! up %v, %d stacks; want true, false, %d",
 			clearcasting.IsActive(), ready.IsActive(), maelstrom.GetStacks(), maelstrom.MaxStacks)
 	}
-	// The next Chain Lightning uses the charge; its own roll can refresh it, so one use is enough.
+	// The next Chain Lightning uses the charge. Its own roll can refresh it, so one use is enough.
 	spent := false
 	for range 100 {
 		clearcasting.Activate(sim)
@@ -658,12 +602,7 @@ func shamanWearingSpecs(t *testing.T, encounter *proto.Encounter, items []*proto
 		Spec:      &proto.Player_ElementalShaman{ElementalShaman: &proto.ElementalShaman{Options: &proto.ElementalShaman_Options{ClassOptions: &proto.ShamanOptions{}}}},
 		Rotation:  &proto.APLRotation{},
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
 	return sim, sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
 }
 
@@ -738,11 +677,7 @@ func TestStormcallersGarbProcsOnlyOffTheSpellsItsTooltipNames(t *testing.T) {
 		for range casts {
 			wrath.Deactivate(sim)
 			spell.Proc(sim, sham.CurrentTarget)
-			for end := sim.CurrentTime + core.SpellBatchWindow; sim.CurrentTime <= end; {
-				if sim.Step() {
-					t.Fatal("the encounter ended")
-				}
-			}
+			core.StepFor(t, sim, core.SpellBatchWindow+1)
 			if wrath.IsActive() {
 				return true
 			}
@@ -808,36 +743,39 @@ func TestEarthshattererGivesManaWhileLightningShieldIsUp(t *testing.T) {
 	}
 }
 
-// A Magma Totem that stands its full 40 s pulses every 2 s and once more as it ends, 20 pulses.
+// A Magma Totem that stands its full 40 s pulses every 2 s and once more as it ends, 20 pulses. A low rank's totem
+// casts the pulse of its own rank, which deals that rank's lower damage.
 func TestMagmaTotemPulsesAsItEnds(t *testing.T) {
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       enhancementRaid(enhancementTalents),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
-
-	sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
-	target := sham.CurrentTarget
-	pulse := sham.GetSpell(core.ActionID{SpellID: sham.MagmaTotem.ActionID.SpellID, Tag: 1})
-	sham.MagmaTotem.SkipCastAndApplyEffects(sim, target)
-	for sham.MagmaTotem.RelatedSelfBuff.IsActive() {
-		if sim.Step() {
-			t.Fatal("the encounter ended before the totem")
+	perPulse := map[int32]float64{}
+	for _, magmaTotem := range []int32{8190, 10587} {
+		sim, sham := enhancementShaman(t, enhancementTalents, core.MakeSingleTargetEncounter(0))
+		target := sham.CurrentTarget
+		totem := sham.GetSpell(core.ActionID{SpellID: magmaTotem})
+		pulse := sham.GetSpell(core.ActionID{SpellID: magmaTotem, Tag: 1})
+		if totem == nil || pulse == nil {
+			t.Fatalf("Magma Totem %d's cast %v, its pulse %v; want both registered", magmaTotem, totem, pulse)
 		}
+		totem.SkipCastAndApplyEffects(sim, target)
+		for totem.RelatedSelfBuff.IsActive() {
+			if sim.Step() {
+				t.Fatal("the encounter ended before the totem")
+			}
+		}
+		metrics := pulse.SpellMetrics[target.UnitIndex]
+		if metrics.Casts != 20 {
+			t.Errorf("a 40 s Magma Totem %d pulsed %d times, want 20", magmaTotem, metrics.Casts)
+		}
+		perPulse[magmaTotem] = metrics.TotalDamage / float64(metrics.Casts)
 	}
-	if got := pulse.SpellMetrics[target.UnitIndex].Casts; got != 20 {
-		t.Errorf("a 40 s Magma Totem pulsed %d times, want 20", got)
+	if 2*perPulse[8190] >= perPulse[10587] {
+		t.Errorf("Magma Totem rank 1 deals %v a pulse and rank 4 %v; want rank 1's own pulse, under half of rank 4's", perPulse[8190], perPulse[10587])
 	}
 }
 
 // Proc spell hits in R-0051, EV-0149.
 func TestLightningShieldOrbRollsRevelation(t *testing.T) {
 	const hits = 300
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 2244, Enchant: 8217} // Revelation
 	sim, sham := shamanWearingSpecs(t, &proto.Encounter{Duration: hits, Targets: []*proto.Target{core.NewDefaultTarget()}}, items)
 	sham.AutoAttacks.CancelAutoSwing(sim)
@@ -852,7 +790,7 @@ func TestLightningShieldOrbRollsRevelation(t *testing.T) {
 	for range hits {
 		buff.Deactivate(sim)
 		sham.OnSpellHitDealt(sim, orb, &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: 1})
-		stepFor(t, sim, 5*core.SpellBatchWindow)
+		core.StepFor(t, sim, 5*core.SpellBatchWindow)
 		if buff.IsActive() {
 			procs++
 		}
@@ -862,16 +800,345 @@ func TestLightningShieldOrbRollsRevelation(t *testing.T) {
 	}
 }
 
-// Runs the sim for d, failing the test if the encounter ends first. An empty action at the end keeps the queue from
-// running dry.
-func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {
-	t.Helper()
-	end := sim.CurrentTime + d
-	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
-	for sim.CurrentTime < end {
-		if sim.Step() {
-			t.Fatal("the encounter ended early")
+// Guardian Totems' effect 1 raises Stoneskin's and Windwall's amounts, truncated, and effect 2 cuts Grounding's cooldown.
+func TestGuardianTotemsRaisesStoneskinAndWindwallAndShortensGrounding(t *testing.T) {
+	const stoneskinTotem, stoneskin, windwallTotem, windwall, groundingTotem = 10408, 10405, 15112, 15110, 8177
+	talent := spelldata.Talent(16258, 2).Rank(2)
+	raise, shorter := 1+talent.EffectN(1).Percent(), talent.EffectN(2).TimeValue()
+	if raise <= 1 || shorter >= 0 {
+		t.Fatalf("Guardian Totems multiplies the amounts by %v and changes the cooldown by %v, want a raise and a cut", raise, shorter)
+	}
+
+	// The flat physical and ranged damage taken with both totems standing, and Grounding Totem's cooldown.
+	stand := func(talents string) (physical, ranged float64, cooldown time.Duration) {
+		t.Helper()
+		sim, sham := enhancementShaman(t, talents, core.MakeSingleTargetEncounter(0))
+		grounding := sham.GetSpell(core.ActionID{SpellID: groundingTotem})
+		if grounding == nil {
+			t.Fatal("Grounding Totem is not registered")
 		}
+		for _, totem := range []int32{stoneskinTotem, windwallTotem} {
+			spell := sham.GetSpell(core.ActionID{SpellID: totem})
+			if spell == nil {
+				t.Fatalf("totem %d is not registered", totem)
+			}
+			spell.SkipCastAndApplyEffects(sim, &sham.Unit)
+		}
+		return sham.PseudoStats.BonusPhysicalDamageTaken, sham.PseudoStats.BonusRangedDamageTaken, grounding.CD.Duration
+	}
+
+	basePhysical, baseRanged := spelldata.MustFind(stoneskin).EffectN(1).Average(), spelldata.MustFind(windwall).EffectN(1).Average()
+	if basePhysical >= 0 || baseRanged >= 0 {
+		t.Fatalf("Stoneskin states %v and Windwall %v, want both to take damage off", basePhysical, baseRanged)
+	}
+	physical, ranged, cooldown := stand("")
+	if physical != basePhysical || ranged != baseRanged {
+		t.Errorf("untalented, the totems change physical damage taken by %v and ranged by %v, want %v and %v", physical, ranged, basePhysical, baseRanged)
+	}
+
+	// Guardian Totems alone, at rank 2.
+	physical, ranged, shortened := stand("-0002")
+	if want := math.Trunc(basePhysical * raise); physical != want {
+		t.Errorf("with Guardian Totems, Stoneskin Totem changes physical damage taken by %v, want %v", physical, want)
+	}
+	if want := math.Trunc(baseRanged * raise); ranged != want {
+		t.Errorf("with Guardian Totems, Windwall Totem changes ranged damage taken by %v, want %v", ranged, want)
+	}
+	if want := cooldown + shorter; shortened != want {
+		t.Errorf("with Guardian Totems, Grounding Totem's cooldown is %v, want %v", shortened, want)
+	}
+}
+
+// The default boss with its magic spell on.
+func bossWithMagicSpell() *proto.Encounter {
+	boss := googleproto.Clone(core.GetPresetTargetWithPath("Default/Boss").Config).(*proto.Target)
+	for _, input := range boss.TargetInputs {
+		if input.Label == "Has Magic spell" {
+			input.BoolValue = true
+		}
+	}
+	return &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{boss}}
+}
+
+// The magic spell of bossWithMagicSpell.
+func magicSpellOf(target *core.Unit) *core.Spell {
+	for _, spell := range target.Spellbook {
+		if spell.DefenseType == core.DefenseTypeMagic {
+			return spell
+		}
+	}
+	return nil
+}
+
+// Grounding Totem takes one enemy spell and falls, and a melee swing leaves it standing.
+func TestGroundingTotemTakesOneEnemySpell(t *testing.T) {
+	sim, sham := enhancementShaman(t, enhancementTalents, bossWithMagicSpell())
+	target := sim.Encounter.ActiveTargetUnits[0]
+
+	magic := magicSpellOf(target)
+	swing := target.AutoAttacks.MHAuto()
+	grounding := sham.GetSpell(core.ActionID{SpellID: 8177})
+	if magic == nil || swing == nil || grounding == nil {
+		t.Fatal("the boss's magic spell, its swing or Grounding Totem is not registered")
+	}
+	totem := grounding.RelatedSelfBuff
+	// The damage one cast of the spell deals the shaman.
+	taken := func(spell *core.Spell) float64 {
+		before := spell.SpellMetrics[sham.UnitIndex].TotalDamage
+		spell.SkipCastAndApplyEffects(sim, &sham.Unit)
+		return spell.SpellMetrics[sham.UnitIndex].TotalDamage - before
+	}
+
+	grounding.SkipCastAndApplyEffects(sim, &sham.Unit)
+	swung := 0.0
+	for range 50 {
+		swung += taken(swing)
+	}
+	if swung == 0 {
+		t.Fatal("none of 50 swings dealt damage, so the check below proves nothing")
+	}
+	if !totem.IsActive() {
+		t.Fatal("a melee swing took Grounding Totem down")
+	}
+
+	if got := taken(magic); got != 0 || totem.IsActive() {
+		t.Errorf("with Grounding Totem standing, the spell dealt %v and left the totem standing: %v; want no damage and the totem down", got, totem.IsActive())
+	}
+	if got := sham.TotemExpirations[shaman.AirTotem]; got != sim.CurrentTime {
+		t.Errorf("the air totem's slot empties at %v after the totem took a spell, want now, %v", got, sim.CurrentTime)
+	}
+	if got := taken(magic); got <= 0 {
+		t.Errorf("the spell after the one Grounding Totem took dealt %v, want it to land", got)
+	}
+}
+
+// Grounding Totem lets through a magic spell that hits an area: Onyxia's Flame Breath (18435) and Wing Buffet (18500)
+// hit a cone.
+func TestGroundingTotemLetsAnAreaSpellThrough(t *testing.T) {
+	onyxia := core.GetPresetTargetWithPath("Onyxia's Lair/Onyxia").Config
+	sim, sham := enhancementShaman(t, enhancementTalents, &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{onyxia}})
+	boss := sim.Encounter.ActiveTargetUnits[0]
+	grounding := sham.GetSpell(core.ActionID{SpellID: 8177})
+	if grounding == nil {
+		t.Fatal("Grounding Totem is not registered")
+	}
+	totem := grounding.RelatedSelfBuff
+
+	grounding.SkipCastAndApplyEffects(sim, &sham.Unit)
+	for _, id := range []int32{18435, 18500} {
+		spell := boss.GetSpell(core.ActionID{SpellID: id})
+		if spell == nil || spell.DefenseType != core.DefenseTypeMagic {
+			t.Fatalf("Onyxia's spell %d is not registered as a magic spell, so the check below proves nothing", id)
+		}
+		before := spell.SpellMetrics[sham.UnitIndex].TotalDamage
+		for range 20 {
+			spell.SkipCastAndApplyEffects(sim, &sham.Unit)
+		}
+		if dealt := spell.SpellMetrics[sham.UnitIndex].TotalDamage - before; dealt <= 0 || !totem.IsActive() {
+			t.Errorf("with Grounding Totem standing, 20 casts of %d dealt %v and left the totem standing: %v; want damage and the totem up", id, dealt, totem.IsActive())
+		}
+	}
+}
+
+// A spell Grounding Totem takes leaves the shaman's absorb shield as it was, and the next spell lands on the shield.
+func TestGroundingTotemTakesTheSpellAheadOfAShield(t *testing.T) {
+	raid := enhancementRaid(enhancementTalents)
+	// The shaman tanks, and the healing model heals into an absorb shield alone.
+	raid.Parties[0].Players[0].HealingModel = &proto.HealingModel{Hps: 100_000, CadenceSeconds: 1, AbsorbFrac: 1}
+	raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: 0}}
+	sim := core.NewTestSim(raid, bossWithMagicSpell())
+	sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
+	magic := magicSpellOf(sim.Encounter.ActiveTargetUnits[0])
+	grounding := sham.GetSpell(core.ActionID{SpellID: 8177})
+	shield := sham.GetAuraByID(core.ActionID{OtherID: proto.OtherAction_OtherActionHealingModel})
+	if magic == nil || grounding == nil || shield == nil {
+		t.Fatal("the boss's magic spell, Grounding Totem or the healing model's absorb shield is not registered")
+	}
+
+	core.StepFor(t, sim, 5*time.Second)
+	if !shield.IsActive() {
+		t.Fatal("the absorb shield is down, so the check below proves nothing")
+	}
+	grounding.SkipCastAndApplyEffects(sim, &sham.Unit)
+	before := shield.GetStacks()
+	magic.SkipCastAndApplyEffects(sim, &sham.Unit)
+	if got := shield.GetStacks(); got != before || grounding.RelatedSelfBuff.IsActive() {
+		t.Errorf("the spell Grounding Totem took moved the shield from %d to %d and left the totem standing: %v; want the shield unchanged and the totem down", before, got, grounding.RelatedSelfBuff.IsActive())
+	}
+	for range 20 {
+		magic.SkipCastAndApplyEffects(sim, &sham.Unit)
+	}
+	if got := shield.GetStacks(); got >= before {
+		t.Errorf("20 more casts of the spell left the shield at %d of %d, want it to absorb them", got, before)
+	}
+}
+
+// Runs the sim for d, failing the test if the encounter ends first.
+func TestHealingStreamHealsItsPartyUntilReplaced(t *testing.T) {
+	player := core.WithSpec(&proto.Player{Class: proto.Class_ClassShaman, Race: proto.Race_RaceDwarf,
+		Equipment: &proto.EquipmentSpec{}, TalentsString: "--5533523315513151"},
+		&proto.Player_RestorationShaman{RestorationShaman: &proto.RestorationShaman{}})
+	raid := core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{})
+	raid.Parties = append(raid.Parties, &proto.Party{})
+	raid.NumActiveParties = 2
+	raid.TargetDummies = 5
+	sim := core.NewSim(&proto.RaidSimRequest{Raid: raid, Encounter: core.MakeSingleTargetEncounter(14),
+		SimOptions: &proto.SimOptions{RandomSeed: 51}}, simsignals.CreateSignals())
+	shaman := sim.Raid.Parties[0].Players[0].GetCharacter()
+	for _, unit := range sim.Raid.AllPlayerUnits {
+		unit.EnableHealthBar()
+	}
+	sim.Reset()
+	totem := shaman.GetSpell(core.ActionID{SpellID: 10463})
+	heal := shaman.GetSpell(core.ActionID{SpellID: 10461})
+	tide := shaman.GetSpell(core.ActionID{SpellID: 1325256})
+	spring := shaman.GetSpell(core.ActionID{SpellID: 10497})
+	if totem == nil || heal == nil || tide == nil || spring == nil {
+		t.Fatal("water totem spell missing")
+	}
+	shaman.RemoveHealth(sim, 300)
+	for _, target := range sim.Raid.GetTargetDummies() {
+		target.AddStatDynamic(sim, stats.Health, 10000-target.MaxHealth())
+		target.SetCurrentHealthPercent(1)
+		target.RemoveHealth(sim, 300)
+	}
+	totem.SkipCastAndApplyEffects(sim, &shaman.Unit)
+	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: 3 * time.Second, OnAction: func(sim *core.Simulation) {
+		tide.SkipCastAndApplyEffects(sim, &shaman.Unit)
+		if totem.RelatedSelfBuff.IsActive() {
+			t.Fatal("Mana Tide did not replace Healing Stream")
+		}
+	}}))
+	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: 9 * time.Second, OnAction: func(sim *core.Simulation) {
+		totem.SkipCastAndApplyEffects(sim, &shaman.Unit)
+	}}))
+	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: 11*time.Second + time.Millisecond, OnAction: func(sim *core.Simulation) {
+		spring.SkipCastAndApplyEffects(sim, &shaman.Unit)
+		if totem.RelatedSelfBuff.IsActive() {
+			t.Fatal("Mana Spring did not replace Healing Stream")
+		}
+	}}))
+	for !sim.Step() {
+	}
+	for i, party := range sim.Raid.Parties {
+		for _, agent := range party.Players {
+			unit := &agent.GetCharacter().Unit
+			metrics := heal.HealthMetrics(unit)
+			if i == 0 && (metrics.Events != 2 || metrics.ActualGain <= 0) {
+				t.Errorf("%s: got %d ticks for %.2f health, want two effective ticks", unit.Label, metrics.Events, metrics.ActualGain)
+			}
+			if i != 0 && metrics.Events != 0 {
+				t.Errorf("%s: Healing Stream reached another party", unit.Label)
+			}
+		}
+	}
+}
+
+func TestHealingStreamTicksCanCrit(t *testing.T) {
+	healing := func(crit float64) float64 {
+		t.Helper()
+		player := core.WithSpec(&proto.Player{Class: proto.Class_ClassShaman, Race: proto.Race_RaceDwarf,
+			Equipment: &proto.EquipmentSpec{}},
+			&proto.Player_RestorationShaman{RestorationShaman: &proto.RestorationShaman{}})
+		raid := core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{})
+		sim := core.NewSim(&proto.RaidSimRequest{Raid: raid, Encounter: &proto.Encounter{Duration: 3, Targets: core.MakeSingleTargetEncounter(0).Targets},
+			SimOptions: &proto.SimOptions{RandomSeed: 51}}, simsignals.CreateSignals())
+		sim.Reset()
+		sh := sim.Raid.Parties[0].Players[0].GetCharacter()
+		sh.AddStatDynamic(sim, stats.SpellCritPercent, crit)
+		totem := sh.GetSpell(core.ActionID{SpellID: 10463})
+		heal := sh.GetSpell(core.ActionID{SpellID: 10461})
+		if totem == nil || heal == nil {
+			t.Fatal("Healing Stream is not registered")
+		}
+		totem.SkipCastAndApplyEffects(sim, &sh.Unit)
+		for !sim.Step() {
+		}
+		return heal.SpellMetrics[sh.UnitIndex].TotalHealing
+	}
+	ordinary, critical := healing(-100), healing(100)
+	t.Logf("Healing Stream: %.2f without crit, %.2f at full crit", ordinary, critical)
+	if ordinary <= 0 || critical <= ordinary {
+		t.Fatalf("Healing Stream with and without crit: %.2f and %.2f", critical, ordinary)
+	}
+}
+
+func chainHealTargetingFixture(t *testing.T) (*core.Simulation, *core.Character, []*core.TargetDummy) {
+	t.Helper()
+	player := core.WithSpec(&proto.Player{
+		Class: proto.Class_ClassShaman, Race: proto.Race_RaceDwarf,
+		Equipment: &proto.EquipmentSpec{},
+	}, &proto.Player_RestorationShaman{RestorationShaman: &proto.RestorationShaman{
+		Options: &proto.RestorationShaman_Options{ClassOptions: &proto.ShamanOptions{}},
+	}})
+	raid := core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{})
+	raid.TargetDummies = 4
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       raid,
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 51},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	return sim, sim.Raid.Parties[0].Players[0].GetCharacter(), sim.Raid.GetTargetDummies()
+}
+
+func TestChainHealPrefersLargerHealthDeficits(t *testing.T) {
+	const seed = 79
+	sim, sh, targets := chainHealTargetingFixture(t)
+	chain := sh.GetSpell(core.ActionID{SpellID: 10623})
+	if chain == nil {
+		t.Fatal("Chain Heal is not registered")
+	}
+	for i, v := range targets {
+		v.EnableHealthBar()
+		want := 10000.0
+		if i == 1 {
+			want = 5000
+		}
+		v.AddStatDynamic(sim, stats.Health, want-v.MaxHealth())
+		if math.Abs(v.MaxHealth()-want) > .01 {
+			t.Fatalf("dummy %d max health = %g want %g", i, v.MaxHealth(), want)
+		}
+	}
+	// Index 1: 4000/5000 (80%, 1000 missing); index 3 in the first
+	// cast: 8500/10000 (85%, 1500 missing). Absolute and percentage
+	// priorities differ for the second overall hit.
+	cast := func(pct [4]float64, want [4]bool) (raw, effective float64, amounts [4]float64) {
+		t.Helper()
+		var before [4]float64
+		for i, v := range targets {
+			v.SetCurrentHealthPercent(pct[i])
+			before[i] = chain.SpellMetrics[v.UnitIndex].TotalHealing
+		}
+		sim.Reseed(seed)
+		chain.SkipCastAndApplyEffects(sim, &targets[0].Unit)
+		for i, v := range targets {
+			amount := chain.SpellMetrics[v.UnitIndex].TotalHealing - before[i]
+			amounts[i] = amount
+			raw += amount
+			effective += v.CurrentHealth() - pct[i]*v.MaxHealth()
+			if (amount > 0) != want[i] {
+				t.Errorf("dummy %d raw heal = %.2f; want hit %t", i, amount, want[i])
+			}
+		}
+		return
+	}
+	fullRaw, fullEffective, full := cast([4]float64{1, 1, 1, 1}, [4]bool{true, true, true, false})
+	raw, eff, priority := cast([4]float64{.7, .8, 1, .85}, [4]bool{true, true, false, true})
+	if priority[3] <= priority[1] {
+		t.Error("Expected larger-deficit dummy to take the higher second hit")
+	}
+	if math.Abs(raw-fullRaw) > .01 || fullEffective != 0 {
+		t.Fatalf("raw %.2f vs %.2f; full health effective %.2f", raw, fullRaw, fullEffective)
+	}
+	oldEffective := full[0] + math.Min(full[1], 1000)
+	t.Logf("same seed / same cast: raw %.2f, synthetic effective %.2f smart vs %.2f original roster on the same injury profile; all-full effective %.2f", raw, eff, oldEffective, fullEffective)
+	if eff <= oldEffective {
+		t.Fatal("injury-aware route did not improve this synthetic case")
+	}
+	_, _, moved := cast([4]float64{.7, 1, .8, 1}, [4]bool{true, true, true, false})
+	if moved[2] <= moved[1] {
+		t.Error("Expected newly injured dummy before a full-health fallback")
 	}
 }
 
@@ -879,10 +1146,7 @@ func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {
 // hit, at spell level 1, or Lightning Overload's (EV-0161).
 func TestInsightHearsLightningShieldsOrbAndFrostbrand(t *testing.T) {
 	const hits = 200
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 2244, Enchant: 8216} // Insight
 	sim, sham := shamanWearingSpecs(t, &proto.Encounter{Duration: 600, Targets: []*proto.Target{core.NewDefaultTarget()}}, items)
 	sham.AutoAttacks.CancelAutoSwing(sim)
@@ -897,7 +1161,7 @@ func TestInsightHearsLightningShieldsOrbAndFrostbrand(t *testing.T) {
 			buff.Deactivate(sim)
 			trigger.Icd.Reset()
 			sham.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: 1})
-			stepFor(t, sim, 5*core.SpellBatchWindow)
+			core.StepFor(t, sim, 5*core.SpellBatchWindow)
 			if buff.IsActive() {
 				n++
 			}

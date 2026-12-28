@@ -3,7 +3,6 @@ import * as OtherInputs from '@features/settings/model/other_inputs';
 import { APLRotation } from '@generated/proto/apl';
 import { Debuffs, RaidBuffs } from '@generated/proto/buffs';
 import { ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
-import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
 import { Stats, UnitStat } from '@sim/proto/stats';
@@ -18,9 +17,9 @@ export default defineSpec<Spec.SpecProtectionWarrior>({
 	enableHealing: true,
 
 	className: 'protection-warrior-sim-ui',
-	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Warrior),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
+	consumableStats: [Stat.StatSpellDamage, Stat.StatFireDamage],
 
 	epRatios: [0, 0, 0.6, 0, 1.15, 0],
 	// All stats for which EP should be calculated.
@@ -55,7 +54,6 @@ export default defineSpec<Spec.SpecProtectionWarrior>({
 			Stat.StatHP5,
 			Stat.StatArmor,
 			Stat.StatBonusArmor,
-			Stat.StatArmorNoMods,
 			Stat.StatStamina,
 			Stat.StatStrength,
 			Stat.StatAgility,
@@ -82,21 +80,20 @@ export default defineSpec<Spec.SpecProtectionWarrior>({
 	),
 	displayWeaponSkillGroups: [WeaponSkillGroup.Melee],
 
+	defaultBuild: Presets.UmbrinothDefaultBuild,
+
 	defaults: {
 		// Default equipped gear.
-		gear: Presets.PreBiSBalancedGear.gear,
+		gear: Presets.BiSBalancedGear.gear,
 		// Default EP weights for sorting gear in the gear picker.
-		epWeights: Presets.PreBiSBalancedEpWeights.epWeights,
-		statCaps: (() => {
-			const hitCap = new Stats().withPseudoStat(PseudoStat.PseudoStatMeleeHitPercent, 8);
-			const expCap = new Stats().withPseudoStat(PseudoStat.PseudoStatExpertisePercent, 6.5);
-			const critImmunityCap = new Stats().withPseudoStat(PseudoStat.PseudoStatReducedCritTakenPercent, 5.6);
-
-			return hitCap.add(expCap).add(critImmunityCap);
-		})(),
+		epWeights: Presets.BiSBalancedEpWeights.epWeights,
+		statCaps: Stats.fromMap(
+			{},
+			{ [PseudoStat.PseudoStatMeleeHitPercent]: 8, [PseudoStat.PseudoStatExpertisePercent]: 6.5, [PseudoStat.PseudoStatReducedCritTakenPercent]: 5.6 },
+		),
 		other: Presets.OtherDefaults,
 		// Default consumes settings.
-		consumables: Presets.DefaultConsumables,
+		consumables: Presets.BiSConsumables,
 		// Default talents.
 		talents: Presets.BalancedTalents.data,
 		// Default spec-specific settings.
@@ -124,7 +121,7 @@ export default defineSpec<Spec.SpecProtectionWarrior>({
 	// Buff and Debuff inputs to include/exclude, overriding the EP-based defaults.
 	includeBuffDebuffInputs: [],
 	excludeBuffDebuffInputs: [BuffDebuffInputs.AtieshMage],
-	// Inputs to include in the 'Other' section on the settings tab.
+	// Shown in the Character card's Other block, but for the tank inputs, which the Encounter card shows.
 	otherInputs: {
 		inputs: [
 			WarriorInputs.StartingRage(),
@@ -132,32 +129,22 @@ export default defineSpec<Spec.SpecProtectionWarrior>({
 			WarriorInputs.QueueDelay(),
 			OtherInputs.InputDelay,
 			OtherInputs.TankAssignment,
-			OtherInputs.InspirationUptime,
-			OtherInputs.IncomingHps,
-			OtherInputs.HealingCadence,
-			OtherInputs.HealingCadenceVariation,
-			OtherInputs.AbsorbFrac,
-			OtherInputs.BurstWindow,
-			OtherInputs.HpPercentForDefensives,
+			...OtherInputs.TankHealingInputs,
 			OtherInputs.InFrontOfTarget,
 		],
 	},
 	itemSwapSlots: [ItemSlot.ItemSlotTrinket1, ItemSlot.ItemSlotTrinket2, ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand],
 
-	encounterPicker: {
-		// Whether to include 'Execute DuratFion (%)' in the 'Encounter' section of the settings tab.
-		showExecuteProportion: false,
-	},
-
 	presets: {
-		epWeights: [Presets.PreBiSOffensiveEpWeights, Presets.PreBiSBalancedEpWeights],
+		epWeights: [Presets.PreBiSOffensiveEpWeights, Presets.PreBiSBalancedEpWeights, Presets.BiSOffensiveEpWeights, Presets.BiSBalancedEpWeights],
 		// Preset talents that the user can quickly select.
 		talents: [Presets.OffensiveTalents, Presets.BalancedTalents],
 		// Preset rotations that the user can quickly select.
 		rotations: [Presets.ROTATION_DEFAULT],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.PreBiSOffensiveGear, Presets.PreBiSBalancedGear],
-		builds: [Presets.PreBiSOffensiveBuild, Presets.PreBiSBalancedBuild],
+		gear: [Presets.PreBiSOffensiveGear, Presets.PreBiSBalancedGear, Presets.BiSOffensiveGear, Presets.BiSBalancedGear],
+		builds: [Presets.PreBiSOffensiveBuild, Presets.PreBiSBalancedBuild, Presets.BiSOffensiveBuild, Presets.BiSBalancedBuild],
+		encounters: [Presets.UmbrinothEncounter, Presets.OnyxiaEncounter],
 	},
 
 	autoRotation: (_player: Player<Spec.SpecProtectionWarrior>): APLRotation => {

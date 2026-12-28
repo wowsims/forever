@@ -12,27 +12,26 @@ func (priest *Priest) registerPenance(_ int32, rank *spelldata.Spell) {
 	refs := rank.Refs()
 	boltRow := refs[0]
 	healBoltRow := refs[1]
-	bolt := boltRow.DamageEffect()
 	healBolt := healBoltRow.HealEffect()
 	channel := refs[2]
 
 	boltConfig := spelldata.SpellConfig(&priest.Unit, boltRow, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc())
 	boltConfig.ClassSpellMask = PriestSpellPenance
-	boltConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcDamage(sim, target, bolt.Average(), spell.OutcomeMagicHitAndCrit)
-		spell.DealDamageAfterTravel(sim, result)
-	}
+	boltConfig.ApplyEffects = spelldata.DealDamageAfterTravel(boltRow)
+	boltConfig.ExpectedInitialDamage = spelldata.ExpectedHit(boltRow)
 	boltSpell := priest.RegisterSpell(boltConfig)
 
 	healBoltConfig := spelldata.SpellConfig(&priest.Unit, healBoltRow, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc())
 	healBoltConfig.ClassSpellMask = PriestSpellPenance
-	healBoltConfig.BonusCoefficient *= priest.downrankMultiplier(healBoltRow)
+	healBoltConfig.BonusCoefficient *= core.HealCoefficientShare(priest.Level, int32(healBoltRow.MaxLevel))
 	healBoltConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		target = priest.healTarget(target)
 		var result *core.SpellResult
 		priest.withRenewedHopeBolt(target, spell, func() {
-			result = spell.CalcHealing(sim, target, healBolt.Average(), spell.OutcomeHealingCrit)
+			result = spell.CalcHealing(sim, target, healBolt.Roll(sim), spell.OutcomeHealingCrit)
 		})
+		// Heal procs roll a bolt they saw launch.
+		spell.DealCastResult(sim, result)
 		// A bolt on the priest lands at once. The sim has no distance to an ally, so a bolt on one flies
 		// the enemy distance at the spell's speed.
 		if target == &priest.Unit {
@@ -59,9 +58,9 @@ func (priest *Priest) registerPenance(_ int32, rank *spelldata.Spell) {
 	}
 
 	bolts := float64(1 + config.Dot.NumberOfTicks)
-	config.ExpectedInitialDamage = func(sim *core.Simulation, target *core.Unit, _ *core.Spell, _ bool) *core.SpellResult {
-		result := boltSpell.CalcDamage(sim, target, bolt.Average(), boltSpell.OutcomeExpectedMagicCrit)
-		result.Damage *= bolts
+	config.ExpectedInitialDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, _ bool) *core.SpellResult {
+		result := spell.NewResult(target)
+		result.Damage = boltSpell.ExpectedInitialDamage(sim, target) * bolts
 		return result
 	}
 

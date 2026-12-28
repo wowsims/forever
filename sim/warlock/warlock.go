@@ -4,6 +4,7 @@ import (
 	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
@@ -86,7 +87,8 @@ type Warlock struct {
 	SoulShardsAura *core.Aura      // the Soul Shards left this iteration, as its stacks
 	reagentWaivers []reagentWaiver // the effects that lift the reagents of some spells while up
 
-	afflictionDots   []*core.Spell               // Corruption at every rank, Siphon Life and Bane of Agony: what Soul Siphon counts and Wrack adds half points to
+	afflictionDots   []*core.Spell               // Corruption, Siphon Life and Bane of Agony at every rank: what Soul Siphon counts and Wrack adds half points to
+	drainSouls       []*core.Spell               // every registered rank of Drain Soul
 	petActiveAuras   []*core.Aura                // the warlock's effects that last while a demon is out
 	sacrificedDemon  proto.WarlockOptions_Summon // the demon whose Demonic Sacrifice effect is up, NoSummon for none
 	lifeTapPetShare  float64                     // Demonic Energies: the share of Life Tap's mana the demon gains
@@ -108,13 +110,6 @@ func RegisterWarlock() {
 		func(character *core.Character, options *proto.Player, raid *proto.Raid) core.Agent {
 			return NewWarlock(character, options, options.GetWarlock().Options.ClassOptions, raid)
 		},
-		func(player *proto.Player, spec any) {
-			playerSpec, ok := spec.(*proto.Player_Warlock)
-			if !ok {
-				panic("Invalid spec value for Warlock!")
-			}
-			player.Spec = playerSpec
-		},
 	)
 }
 
@@ -123,20 +118,29 @@ func (warlock *Warlock) Initialize() {
 	// Curses
 	warlock.registerCurseOfElements()
 	warlock.registerBaneOfDoom()
-	warlock.registerBaneOfAgony()
+	// Every trainer rank, for downranking, with rank 6 last.
+	warlock.BaneOfAgony = spelldata.RegisterRanks(spellData.BaneOfAgony.Trained(), warlock.registerBaneOfAgonyRank)
 	warlock.registerCurseOfRecklessness()
 	warlock.registerCurseOfWeakness()
 
-	warlock.registerCorruption()
+	// Every trainer rank, for downranking, with rank 6 last. Rank 7 comes from the Grimoire of
+	// Corruption VII book and is not registered.
+	warlock.Corruption = spelldata.RegisterRanks(spellData.Corruption.Trained(), warlock.registerCorruptionRank)
 	warlock.registerDeathCoil()
-	warlock.registerDrainLife()
+	// Every trainer rank, for downranking, with rank 6 last.
+	warlock.DrainLife = spelldata.RegisterRanks(spellData.DrainLife.Trained(), warlock.registerDrainLifeRank)
 	warlock.registerDrainSoul()
-	warlock.registerHellfire()
+	// Every trainer rank, for downranking, with rank 3 last.
+	warlock.Hellfire = spelldata.RegisterRanks(spellData.Hellfire.Trained(), warlock.registerHellfireRank)
 	warlock.registerImmolate()
 	warlock.registerLifeTap()
-	warlock.registerRainOfFire()
-	warlock.registerShadowBolt()
-	warlock.registerSearingPain()
+	// Every trainer rank, for downranking, with rank 4 last.
+	warlock.RainOfFire = spelldata.RegisterRanks(spellData.RainOfFire.Trained(), warlock.registerRainOfFireRank)
+	// Every trainer rank, for downranking, with rank 9 last. Rank 10 comes from the Grimoire of Shadow Bolt X
+	// book and is not registered.
+	warlock.ShadowBolt = spelldata.RegisterRanks(spellData.ShadowBolt.Trained(), warlock.registerShadowBoltRank)
+	// Every trainer rank, for downranking, with rank 6 last.
+	warlock.SearingPain = spelldata.RegisterRanks(spellData.SearingPain.Trained(), warlock.registerSearingPainRank)
 
 	warlock.registerSoulfire()
 	warlock.registerSoulShards()
@@ -195,7 +199,7 @@ func NewWarlock(character *core.Character, options *proto.Player, warlockOptions
 // Settles which demon is sacrificed and which is out:
 //   - Without Demonic Sacrifice, nothing is sacrificed.
 //   - Without Demonic Pact, summoning any demon cancels the effect, so no demon is out.
-//   - With it, the demon out may be another; resummoning the sacrificed one still cancels the effect.
+//   - With it, the demon out may be another. Resummoning the sacrificed one still cancels the effect.
 func (warlock *Warlock) resolveSacrifice() {
 	options := warlock.Options
 	switch {
@@ -210,7 +214,7 @@ func (warlock *Warlock) resolveSacrifice() {
 }
 
 // The number of this warlock's Corruption, Siphon Life and Bane of Agony effects active on the target, the
-// effects Soul Siphon's tooltip counts. One rank of Corruption is up at a time, so the count is at most three.
+// effects Soul Siphon's tooltip counts. One rank of each is up at a time, so the count is at most three.
 func (warlock *Warlock) AfflictionCount(target *core.Unit) float64 {
 	count := 0.0
 	for _, spell := range warlock.afflictionDots {
@@ -231,10 +235,22 @@ func (warlock *Warlock) deactivateOtherCurses(sim *core.Simulation, curse *core.
 	deactivateOthersOnTarget(sim, warlock.Curses, curse, target)
 }
 
-// Takes every spell in the provided group off of the target, except the landing spell.
+// A cast that deals no damage of its own: onLand runs where it lands, before the outcome is dealt.
+func landMagic(onLand core.ApplySpellResults) core.ApplySpellResults {
+	return func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		result := spell.CalcOutcome(sim, target, spell.OutcomeMagicHitNoHitCounter)
+		if result.Landed() {
+			onLand(sim, target, spell)
+		}
+		spell.DealOutcome(sim, result)
+	}
+}
+
+// Takes every spell in the provided group off of the target, except the landing spell and its other ranks, which its
+// dot's rank group settles: a higher rank stays up and a lower one's dot stays off.
 func deactivateOthersOnTarget(sim *core.Simulation, group []*core.Spell, landing *core.Spell, target *core.Unit) {
 	for _, other := range group {
-		if other == landing {
+		if other == landing || (other.ClassSpellMask != 0 && other.ClassSpellMask == landing.ClassSpellMask) {
 			continue
 		}
 		if dot := other.Dot(target); dot != nil {

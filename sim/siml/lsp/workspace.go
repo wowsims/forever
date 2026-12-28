@@ -8,7 +8,7 @@ import (
 )
 
 // The name table every check reads, from the repository the file sits in (`make siml-names`), read again
-// whenever it changes on disk; the schema is the one the server is built with.
+// whenever it changes on disk. The schema is the one the server is built with.
 var tableFile = filepath.Join("sim", "siml", "names.json")
 
 type workspaces struct {

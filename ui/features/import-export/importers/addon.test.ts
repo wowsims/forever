@@ -1,30 +1,23 @@
 // What an import changes: the class is required, and anything missing from the pasted text stays as it was.
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { Profession, Race } from '@generated/proto/common';
+import i18n from '@i18n/config';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+
+import english from '../../../../assets/locales/en/translation.json';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
 // `getWSEVersion()` runs at module evaluation, so importing this module fires a request. Stubbed
 // in `vi.hoisted`, which runs before the imports.
-const fetchStub = vi.hoisted(() => {
-	const stub = vi.fn((_url: string) => Promise.reject(new Error('offline')));
-	(globalThis as unknown as { fetch: unknown }).fetch = stub;
-	return stub;
+vi.hoisted(() => {
+	(globalThis as unknown as { fetch: unknown }).fetch = () => Promise.reject(new Error('offline'));
 });
 
 import { ADDON_IMPORTER } from './addon';
 
-// Vitest's `clearMocks` default empties the stub before each test, so the request is read here, as the module has just sent it.
-const moduleLoadRequests = fetchStub.mock.calls.map(([url]) => url);
-
 describe('ADDON_IMPORTER', () => {
-	// The failure is swallowed by design: no GitHub, no version warning, and the import still runs.
-	it('asks GitHub for the addon version once, at module load', () => {
-		expect(moduleLoadRequests).toEqual(['https://api.github.com/repos/wowsims/exporter/releases/latest']);
-	});
-
 	it('rejects a payload that is not an addon export', async () => {
 		await expect(ADDON_IMPORTER.onImport({} as never, 'not json')).rejects.toThrow('import.addon.error_invalid_export');
 	});
@@ -108,6 +101,25 @@ describe('ADDON_IMPORTER sections', () => {
 		await expect(ADDON_IMPORTER.onImport(host, JSON.stringify(json))).rejects.toThrow(message);
 
 		expect(player.aplRotation.priorityList).toHaveLength(0);
+	});
+
+	// The importer reads English names. An export from a game in another language can carry the names it shows.
+	it('names the profession it cannot read', async () => {
+		const { host } = await startingSim();
+		const json = {
+			class: 'warrior',
+			professions: [
+				{ name: 'Mining', level: 185 },
+				{ name: 'Engenharia', level: 0 },
+			],
+		};
+		// The other cases match message keys, so only this one loads the English text.
+		i18n.addResourceBundle('en', 'translation', english, true, true);
+		try {
+			await expect(ADDON_IMPORTER.onImport(host, JSON.stringify(json))).rejects.toThrow("'Engenharia'");
+		} finally {
+			i18n.removeResourceBundle('en', 'translation');
+		}
 	});
 
 	it.each([

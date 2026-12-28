@@ -1,8 +1,9 @@
+import { resultMetricLabel } from '@features/results/model/sim_results';
 import i18n from '@i18n/config';
 import type { StatSweepMetric } from '@sim/state/sim_store';
 import { Button } from '@ui-kit/Button';
 import { ContentBlock } from '@ui-kit/ContentBlock';
-import { Icon } from '@ui-kit/Icon';
+import { DisclosureChevron, Icon } from '@ui-kit/Icon';
 import { Pill } from '@ui-kit/Pill';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import clsx from 'clsx';
@@ -21,7 +22,7 @@ export interface StatSweepHistoryEntry {
 	overlaid: boolean;
 	/** Set while the run is drawn on the chart. */
 	colorSlot?: number;
-	/** The metric plotted when the run started, which Target ± followed; tagged on the row unless it is DPS. */
+	/** The metric plotted when the run started, which Target ± followed. It is tagged on the row unless it is DPS. */
 	metric: StatSweepMetric;
 }
 
@@ -30,7 +31,7 @@ export interface StatSweepHistoryProps {
 	batches: ReadonlyArray<SweepBatch<StatSweepHistoryEntry>>;
 	onOverlayChange: (ids: string[], overlaid: boolean) => void;
 	onDelete: (ids: string[]) => void;
-	/** Exports the runs the chart shows; unset while it shows none. */
+	/** Exports the runs the chart shows, and is unset while it shows none. */
 	onExportCsv?: () => void;
 }
 
@@ -53,7 +54,7 @@ const RunDetails = ({ createdAt, metric, dateFormat }: Pick<StatSweepHistoryEntr
 		{dateFormat.format(createdAt)}
 		{metric !== 'dps' && (
 			<Pill size="xs" tone="primary" title={t('history.metric')} testId="stat-sweep-history-metric">
-				{i18n.t(`sidebar.results.metrics.${metric}.label`)}
+				{resultMetricLabel(metric)}
 			</Pill>
 		)}
 	</span>
@@ -67,7 +68,7 @@ interface EyeToggleProps {
 	onChange: (overlaid: boolean) => void;
 }
 
-/** The eye that draws or hides the runs it stands for; a click on a mixed group draws them all. */
+/** The eye that draws or hides the runs it stands for. A click on a mixed group draws them all. */
 const EyeToggle = ({ label, drawn, total, onChange }: EyeToggleProps) => {
 	const all = drawn === total;
 	const mixed = drawn > 0 && !all;
@@ -126,7 +127,7 @@ const BatchRow = ({ batch, open, onOpenChange, onOverlayChange, onDelete, dateFo
 				data-batch-id={batch.id}
 				{...tooltipAnchorProps(statsTooltipId)}>
 				<span className="col-span-2 min-w-0 truncate">{title}</span>
-				<Icon name="chevron-down" fixedWidth className={clsx('col-start-5 transition-transform duration-150', !open && '-rotate-90')} />
+				<DisclosureChevron open={open} className="col-start-5" />
 				<RunDetails createdAt={first.createdAt} metric={first.metric} dateFormat={dateFormat} />
 			</Button>
 			<span className="relative z-10 col-span-2 col-start-3 row-start-1 flex items-center gap-x-2">
@@ -154,7 +155,7 @@ export const StatSweepHistory = ({ batches, onOverlayChange, onDelete, onExportC
 	const language = i18n.language;
 	const dateFormat = useMemo(() => new Intl.DateTimeFormat(language, { dateStyle: 'short', timeStyle: 'short' }), [language]);
 	const statsTooltipId = useId();
-	// The newest batch opens and the older ones close each time a newer run arrives; a delete leaves them as they are.
+	// The newest batch opens and the older ones close each time a newer run arrives. A delete leaves them as they are.
 	const [expanded, setExpanded] = useState(() => newestOnly(batches));
 	if (newestAt(batches) > expanded.at) setExpanded(newestOnly(batches));
 	const setOpen = (id: string, open: boolean) =>

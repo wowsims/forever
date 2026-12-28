@@ -1,22 +1,23 @@
 siml 1
 spec protection_paladin
-talents "050050002-05302102213301531-502"
-use "gear_sets/default.gear.siml"
+talents "-05302102313501531-50233000201"
+use "gear_sets/balanced_bis.gear.siml"
 use "apls/default.apl.siml"
 
 settings:
   race human
   profession1 engineering
   profession2 enchanting
-  reaction_time 100ms
+  reaction_time 150ms 350ms
   in_front_of_target
   distance_from_target 5
-  healing_model(hps=2200,
-      cadence_seconds=0.4,
-      cadence_variation=1.2,
-      absorb_frac=0.02,
+  // Every tank spec takes Protection Warrior's healing model.
+  healing_model(hps=550,
+      cadence_seconds=0.63,
+      cadence_variation=1.45,
+      absorb_frac=0.033,
       burst_window=6,
-      inspiration_uptime=0.25)
+      inspiration_uptime=0.53)
   tanks player1
 
 consumables:
@@ -25,7 +26,7 @@ consumables:
   food baked_salmon
   conjured demonic_rune
   explosive ez_thro_dynamite_ii
-  mh_imbue brilliant_wizard_oil
+  mh_imbue wizard_oil
   extra goblin_sapper_charge, juju_might
   elixir elixir_of_holy_power,
       greater_arcane_elixir,
@@ -55,18 +56,3 @@ debuffs:
   demoralizing_shout, insect_swarm
 
 sim: iterations 25000
-
-encounter:
-  duration 180
-  duration_variation 5
-  execute_proportion_20 0.2
-  execute_proportion_35 0.35
-  targets(id=31146,
-      name="Raid Target",
-      level=63,
-      stats(attack_power=320, block_value=54, armor=3731, health=1428900),
-      min_base_damage=2601,
-      damage_spread=0.5,
-      swing_speed=2,
-      parry_haste,
-      can_crush)

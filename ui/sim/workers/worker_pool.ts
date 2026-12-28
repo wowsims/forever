@@ -5,76 +5,110 @@ import {
 	BulkCandidatesResult,
 	BulkCombinationCountRequest,
 	BulkCombinationCountResult,
+	BulkRankingCloseRequest,
+	BulkRankingDecideRequest,
+	BulkRankingDecideResult,
+	BulkRankingOpenRequest,
+	BulkRankingOpenResult,
 	BulkSimRequest,
 	BulkSimResult,
 	ComputeStatsRequest,
 	ComputeStatsResult,
+	PresimResolveResult,
 	ProgressMetrics,
 	RaidSimRequest,
-	RaidSimRequestSplitRequest,
-	RaidSimRequestSplitResult,
 	RaidSimResult,
-	RaidSimResultCombinationRequest,
+	RaidSimResultCombinationAddRequest,
+	RaidSimResultCombinationAddResult,
+	RaidSimResultCombinationCloseRequest,
+	RaidSimResultCombinationOpenRequest,
+	RaidSimResultCombinationOpenResult,
 	ReforgeOptimizeRequest,
 	ReforgeOptimizeResult,
+	RoundDecideRequest,
+	RoundDecideResult,
+	type SimOptions,
+	StatSweepRequest,
+	StatSweepRequestsData,
+	StatSweepResult,
 	StatWeightRequestsData,
 	StatWeightsCalcRequest,
 	StatWeightsRequest,
 	StatWeightsResult,
-	StatWeightsTopUpPlan,
-	StatWeightsTopUpRequest,
 } from '@generated/proto/api';
 import { SimlParseRequest, SimlParseResult, SimlPrintRequest, SimlPrintResult } from '@generated/proto/ui';
 import i18n from '@i18n/config';
+import type { IMessageType } from '@protobuf-ts/runtime';
 import { AsyncSimRequest, SimRequest, WorkerReceiveMessage, WorkerSendMessage } from '@worker/types';
 
+import { countSimCrash, countSimRerun } from '../../tracking/metrics';
 import { REPO_NAME } from '../constants/other';
+import { isPrecisionRun, simMaxIterations } from '../settings/precision';
 import { SimSignals } from '../sim_signal_manager';
 import { isDevMode } from '../utils/env';
-import { noop } from '../utils/misc';
+import { noop, onceUnlessFailed } from '../utils/misc';
 import { WorkerPoolManager } from './concurrent_worker_pool';
+
+// What a whole request books on its worker for load balancing. A Target ± request carries no count, so it books its
+// cap: booked at 0 the worker would read as idle until its first progress message.
+const workAmountOf = (simOptions?: SimOptions) => (simOptions && isPrecisionRun(simOptions) ? simMaxIterations(simOptions) : (simOptions?.iterations ?? 3000));
 
 const SIM_WORKER_URL = `/${REPO_NAME}/sim_worker.js`;
 const SIM_WASM_URL = `/${REPO_NAME}/lib.wasm.gz`;
 
-// lib.wasm ships gzipped (Cloudflare Pages caps files at 25 MiB; the raw module exceeds it)
+// lib.wasm ships gzipped (Cloudflare Pages caps files at 25 MiB, which the raw module exceeds)
 // and is fetched + compiled exactly once here, then shared with every wasm worker as a
 // compiled WebAssembly.Module via structured clone. The magic-byte sniff keeps this working
 // behind servers that set Content-Encoding for .gz files and hand the browser
 // already-decompressed bytes.
-let sharedWasmModule: Promise<WebAssembly.Module> | undefined;
-const getSharedWasmModule = (): Promise<WebAssembly.Module> => {
-	sharedWasmModule ??= (async () => {
-		if (typeof DecompressionStream === 'undefined') {
-			throw new Error(i18n.t('sim.run_errors.browser_unsupported'));
-		}
-		const response = await fetch(SIM_WASM_URL);
-		if (!response.ok || !response.body) {
-			throw new Error(`Failed to fetch sim wasm module: HTTP ${response.status}`);
-		}
-		const [peekStream, bodyStream] = response.body.tee();
-		// Streams guarantee no minimum chunk size, so accumulate until the two magic bytes
-		// are available (or the stream ends) before classifying.
-		const reader = peekStream.getReader();
-		const peeked: number[] = [];
-		while (peeked.length < 2) {
-			const { value, done } = await reader.read();
-			if (done) break;
-			peeked.push(...value.slice(0, 2 - peeked.length));
-		}
-		reader.cancel().catch(() => {});
-		const isGzip = peeked[0] === 0x1f && peeked[1] === 0x8b;
-		const wasmStream = isGzip ? bodyStream.pipeThrough(new DecompressionStream('gzip')) : bodyStream;
-		return WebAssembly.compileStreaming(new Response(wasmStream, { headers: { 'Content-Type': 'application/wasm' } }));
-	})().catch(error => {
-		// Never memoize a failure: a transient fetch error must not brick every current and
-		// future worker for the page lifetime.
-		sharedWasmModule = undefined;
-		throw error;
-	});
-	return sharedWasmModule;
-};
+const getSharedWasmModule = onceUnlessFailed(async (): Promise<WebAssembly.Module> => {
+	if (typeof DecompressionStream === 'undefined') {
+		throw new Error(i18n.t('sim.run_errors.browser_unsupported'));
+	}
+	const response = await fetch(SIM_WASM_URL);
+	if (!response.ok || !response.body) {
+		throw new Error(`Failed to fetch sim wasm module: HTTP ${response.status}`);
+	}
+	const [peekStream, bodyStream] = response.body.tee();
+	// Streams guarantee no minimum chunk size, so accumulate until the two magic bytes
+	// are available (or the stream ends) before classifying.
+	const reader = peekStream.getReader();
+	const peeked: number[] = [];
+	while (peeked.length < 2) {
+		const { value, done } = await reader.read();
+		if (done) break;
+		peeked.push(...value.slice(0, 2 - peeked.length));
+	}
+	reader.cancel().catch(() => {});
+	const isGzip = peeked[0] === 0x1f && peeked[1] === 0x8b;
+	const wasmStream = isGzip ? bodyStream.pipeThrough(new DecompressionStream('gzip')) : bodyStream;
+	return WebAssembly.compileStreaming(new Response(wasmStream, { headers: { 'Content-Type': 'application/wasm' } }));
+});
 export type WorkerProgressCallback = (progressMetrics: ProgressMetrics) => void;
+
+// The worker's sim runtime crashed, so the request may run again on a fresh one.
+class SimCrash extends Error {}
+
+// These need a session their worker holds, which its crash ends.
+const SESSION_CALLS = new Set<SimRequest>([
+	SimRequest.bulkRankingDecide,
+	SimRequest.bulkRankingClose,
+	SimRequest.raidSimResultCombinationAdd,
+	SimRequest.raidSimResultCombinationClose,
+]);
+
+// Runs the request a second time when its worker crashes.
+const retryAfterCrash = async <T>(name: SimRequest, run: () => Promise<T>, signals?: SimSignals): Promise<T> => {
+	try {
+		return await run();
+	} catch (error) {
+		if (!(error instanceof SimCrash) || signals?.abort.isTriggered()) throw error;
+		const result = await run();
+		console.warn(`${name} ran again after a sim crash.`);
+		countSimRerun(name);
+		return result;
+	}
+};
 
 /**
  * Create random id for requests.
@@ -88,10 +122,11 @@ export const generateRequestId = (type: SimRequest) => {
 
 export class WorkerPool {
 	private readonly concurrencyPool: WorkerPoolManager<SimWorker>;
+	private readonly runningRequests = new Map<string, SimWorker>();
 
-	constructor(numWorkers: number) {
+	constructor(numWorkers: number, onWorkerCrash: () => void = noop) {
 		this.concurrencyPool = new WorkerPoolManager<SimWorker>({
-			create: i => new SimWorker(i),
+			create: i => new SimWorker(i, onWorkerCrash),
 			getWorkAmount: worker => worker.getSimTaskWorkAmount(),
 			enable: worker => worker.enable(),
 			disable: worker => worker.disable(),
@@ -111,13 +146,28 @@ export class WorkerPool {
 		return this.concurrencyPool.getLeastBusyWorker();
 	}
 
-	async makeApiCall(requestName: SimRequest, request: Uint8Array): Promise<Uint8Array> {
-		return await this.getLeastBusyWorker().doApiCall(requestName, request, generateRequestId(requestName));
+	private workerAt(workerIndex?: number): SimWorker {
+		return (workerIndex !== undefined && this.concurrencyPool.getWorkers()[workerIndex]) || this.getLeastBusyWorker();
 	}
 
-	async computeStats(request: ComputeStatsRequest): Promise<ComputeStatsResult> {
-		const result = await this.makeApiCall(SimRequest.computeStats, ComputeStatsRequest.toBinary(request));
-		return ComputeStatsResult.fromBinary(result);
+	/** Runs on the worker at workerIndex when given and the pool still has it, else on the least busy worker. */
+	async makeApiCall(requestName: SimRequest, request: Uint8Array, workerIndex?: number): Promise<Uint8Array> {
+		const run = () => this.workerAt(workerIndex).doApiCall(requestName, request, generateRequestId(requestName));
+		return await (SESSION_CALLS.has(requestName) ? run() : retryAfterCrash(requestName, run));
+	}
+
+	private async call<Req extends object, Res extends object>(
+		name: SimRequest,
+		requestType: IMessageType<Req>,
+		resultType: IMessageType<Res>,
+		request: Req,
+		workerIndex?: number,
+	): Promise<Res> {
+		return resultType.fromBinary(await this.makeApiCall(name, requestType.toBinary(request), workerIndex));
+	}
+
+	computeStats(request: ComputeStatsRequest): Promise<ComputeStatsResult> {
+		return this.call(SimRequest.computeStats, ComputeStatsRequest, ComputeStatsResult, request);
 	}
 
 	async reforgeOptimizeAsync(request: ReforgeOptimizeRequest, signals?: SimSignals): Promise<ReforgeOptimizeResult> {
@@ -154,30 +204,43 @@ export class WorkerPool {
 		return result.finalWeightResult!;
 	}
 
-	async statWeightRequests(request: StatWeightsRequest): Promise<StatWeightRequestsData> {
-		const result = await this.makeApiCall(SimRequest.statWeightRequests, StatWeightsRequest.toBinary(request));
-		return StatWeightRequestsData.fromBinary(result);
+	async statSweepAsync(request: StatSweepRequest, onProgress: WorkerProgressCallback, signals: SimSignals): Promise<StatSweepResult> {
+		const worker = this.getLeastBusyWorker();
+		const id = request.baseRequest?.requestId || generateRequestId(SimRequest.statSweepAsync);
+		const iterations = (request.baseRequest?.simOptions?.iterations ?? 1000) * request.bonusStats.length;
+		const result = await this.doAsyncRequest(SimRequest.statSweepAsync, StatSweepRequest.toBinary(request), id, worker, onProgress, iterations, signals);
+		return result.finalSweepResult!;
 	}
 
-	async statWeightCompute(request: StatWeightsCalcRequest): Promise<StatWeightsResult> {
-		const result = await this.makeApiCall(SimRequest.statWeightCompute, StatWeightsCalcRequest.toBinary(request));
-		return StatWeightsResult.fromBinary(result);
+	statSweepRequests(request: StatSweepRequest): Promise<StatSweepRequestsData> {
+		return this.call(SimRequest.statSweepRequests, StatSweepRequest, StatSweepRequestsData, request);
 	}
 
-	async statWeightTopUpPlan(request: StatWeightsTopUpRequest): Promise<StatWeightsTopUpPlan> {
-		const result = await this.makeApiCall(SimRequest.statWeightTopUpPlan, StatWeightsTopUpRequest.toBinary(request));
-		return StatWeightsTopUpPlan.fromBinary(result);
+	statWeightRequests(request: StatWeightsRequest): Promise<StatWeightRequestsData> {
+		return this.call(SimRequest.statWeightRequests, StatWeightsRequest, StatWeightRequestsData, request);
+	}
+
+	statWeightCompute(request: StatWeightsCalcRequest): Promise<StatWeightsResult> {
+		return this.call(SimRequest.statWeightCompute, StatWeightsCalcRequest, StatWeightsResult, request);
+	}
+
+	roundDecide(request: RoundDecideRequest, workerIndex?: number): Promise<RoundDecideResult> {
+		return this.call(SimRequest.roundDecide, RoundDecideRequest, RoundDecideResult, request, workerIndex);
+	}
+
+	resolvePresims(request: RaidSimRequest, workerIndex?: number): Promise<PresimResolveResult> {
+		return this.call(SimRequest.resolvePresims, RaidSimRequest, PresimResolveResult, request, workerIndex);
 	}
 
 	/** Runs on the worker at workerIndex when given and the pool still has it, else on the least busy worker. */
 	async raidSimAsync(request: RaidSimRequest, onProgress: WorkerProgressCallback, signals: SimSignals, workerIndex?: number): Promise<RaidSimResult> {
-		const worker = (workerIndex !== undefined && this.concurrencyPool.getWorkers()[workerIndex]) || this.getLeastBusyWorker();
+		const worker = this.workerAt(workerIndex);
 		// A bulk run issues one of these per candidate, and the request carries the merged
 		// database, so this must stay lazy.
 		worker.log(() => 'Raid sim request: ' + RaidSimRequest.toJsonString(request));
 		const id = request.requestId;
 
-		const iterations = request.simOptions?.iterations ?? 3000;
+		const iterations = workAmountOf(request.simOptions);
 		const result = await this.doAsyncRequest(SimRequest.raidSimAsync, RaidSimRequest.toBinary(request), id, worker, onProgress, iterations, signals);
 
 		worker.log(() => {
@@ -196,7 +259,7 @@ export class WorkerPool {
 		worker.log(`Bulk sim request: candidates=${request.candidates.length}`);
 		const id = request.requestId;
 
-		const iterations = request.baseRequest?.simOptions?.iterations ?? 3000;
+		const iterations = workAmountOf(request.baseRequest?.simOptions);
 		const result = await this.doAsyncRequest(SimRequest.bulkSimAsync, BulkSimRequest.toBinary(request), id, worker, onProgress, iterations, signals);
 
 		const bulkSimResult = result.finalBulkSimResult!;
@@ -204,37 +267,65 @@ export class WorkerPool {
 		return bulkSimResult;
 	}
 
-	async bulkCombinationCount(request: BulkCombinationCountRequest): Promise<BulkCombinationCountResult> {
-		const result = await this.makeApiCall(SimRequest.bulkCombinationCount, BulkCombinationCountRequest.toBinary(request));
-		return BulkCombinationCountResult.fromBinary(result);
+	bulkCombinationCount(request: BulkCombinationCountRequest): Promise<BulkCombinationCountResult> {
+		return this.call(SimRequest.bulkCombinationCount, BulkCombinationCountRequest, BulkCombinationCountResult, request);
 	}
 
-	async bulkCandidates(request: BulkCandidatesRequest): Promise<BulkCandidatesResult> {
-		const result = await this.makeApiCall(SimRequest.bulkCandidates, BulkCandidatesRequest.toBinary(request));
-		return BulkCandidatesResult.fromBinary(result);
+	bulkCandidates(request: BulkCandidatesRequest): Promise<BulkCandidatesResult> {
+		return this.call(SimRequest.bulkCandidates, BulkCandidatesRequest, BulkCandidatesResult, request);
 	}
 
-	/** Each split under its own id when the request has one, as a worker keys its runs by id and may be handed two splits of a sim. */
-	async raidSimRequestSplit(request: RaidSimRequestSplitRequest): Promise<RaidSimRequestSplitResult> {
-		const result = RaidSimRequestSplitResult.fromBinary(
-			await this.makeApiCall(SimRequest.raidSimRequestSplit, RaidSimRequestSplitRequest.toBinary(request)),
+	/** A Batch session lives in the worker at workerIndex, and every call of the run goes to that worker. */
+	bulkRankingOpen(request: BulkRankingOpenRequest, workerIndex: number): Promise<BulkRankingOpenResult> {
+		return this.call(SimRequest.bulkRankingOpen, BulkRankingOpenRequest, BulkRankingOpenResult, request, workerIndex);
+	}
+
+	bulkRankingDecide(request: BulkRankingDecideRequest, workerIndex: number): Promise<BulkRankingDecideResult> {
+		return this.call(SimRequest.bulkRankingDecide, BulkRankingDecideRequest, BulkRankingDecideResult, request, workerIndex);
+	}
+
+	async bulkRankingClose(request: BulkRankingCloseRequest, workerIndex: number): Promise<void> {
+		await this.makeApiCall(SimRequest.bulkRankingClose, BulkRankingCloseRequest.toBinary(request), workerIndex);
+	}
+
+	/** A combination session lives in the worker at workerIndex, and every call of the run goes to that worker. */
+	raidSimResultCombinationOpen(request: RaidSimResultCombinationOpenRequest, workerIndex: number): Promise<RaidSimResultCombinationOpenResult> {
+		return this.call(
+			SimRequest.raidSimResultCombinationOpen,
+			RaidSimResultCombinationOpenRequest,
+			RaidSimResultCombinationOpenResult,
+			request,
+			workerIndex,
 		);
-		const parent = request.request?.requestId;
-		if (parent) result.requests.forEach((split, i) => (split.requestId = `${parent}-${i}`));
-		return result;
 	}
 
-	async raidSimResultCombination(request: RaidSimResultCombinationRequest): Promise<RaidSimResult> {
-		const result = await this.makeApiCall(SimRequest.raidSimResultCombination, RaidSimResultCombinationRequest.toBinary(request));
-		return RaidSimResult.fromBinary(result);
+	raidSimResultCombinationAdd(request: RaidSimResultCombinationAddRequest, workerIndex: number): Promise<RaidSimResultCombinationAddResult> {
+		return this.call(SimRequest.raidSimResultCombinationAdd, RaidSimResultCombinationAddRequest, RaidSimResultCombinationAddResult, request, workerIndex);
 	}
 
-	async simlParse(request: SimlParseRequest): Promise<SimlParseResult> {
-		return SimlParseResult.fromBinary(await this.makeApiCall(SimRequest.simlParse, SimlParseRequest.toBinary(request)));
+	raidSimResultCombinationClose(request: RaidSimResultCombinationCloseRequest, workerIndex: number): Promise<RaidSimResult> {
+		return this.call(SimRequest.raidSimResultCombinationClose, RaidSimResultCombinationCloseRequest, RaidSimResult, request, workerIndex);
 	}
 
-	async simlPrint(request: SimlPrintRequest): Promise<SimlPrintResult> {
-		return SimlPrintResult.fromBinary(await this.makeApiCall(SimRequest.simlPrint, SimlPrintRequest.toBinary(request)));
+	simlParse(request: SimlParseRequest): Promise<SimlParseResult> {
+		return this.call(SimRequest.simlParse, SimlParseRequest, SimlParseResult, request);
+	}
+
+	simlPrint(request: SimlPrintRequest): Promise<SimlPrintResult> {
+		return this.call(SimRequest.simlPrint, SimlPrintRequest, SimlPrintResult, request);
+	}
+
+	/**
+	 * Asks the local server to abort every async request still running on it, with requests that outlive the page. The
+	 * worker's own abort may not reach the server, as the browser stops the worker with the page. A wasm run stops with
+	 * its worker, and a request on a worker still loading has not reached the server, so neither gets one.
+	 */
+	abortOnServer() {
+		for (const [requestId, worker] of this.runningRequests) {
+			if (!worker.runsNative) continue;
+			const body = AbortRequest.toBinary(AbortRequest.create({ requestId })) as BodyInit;
+			fetch(`/${SimRequest.abortById}`, { method: 'POST', body, keepalive: true }).catch(noop);
+		}
 	}
 
 	/**
@@ -253,7 +344,7 @@ export class WorkerPool {
 	 * Start an async request, handling progress and returning the final ProgressMetrics.
 	 * @param totalIterations Used for initial work amount tracking for worker task.
 	 */
-	private async doAsyncRequest(
+	private doAsyncRequest(
 		requestName: AsyncSimRequest,
 		request: Uint8Array,
 		id: string,
@@ -262,13 +353,34 @@ export class WorkerPool {
 		totalIterations: number,
 		signals?: SimSignals,
 	): Promise<ProgressMetrics> {
-		// The abort subscription's lifetime is exactly this request's; leaving callbacks registered
+		const run = () => {
+			// A resize may have taken the crashed worker out of the pool.
+			const runsOn = this.concurrencyPool.getWorkers().includes(worker) ? worker : this.getLeastBusyWorker();
+			return this.runAsyncRequest(requestName, request, id, runsOn, onProgress, totalIterations, signals);
+		};
+		return retryAfterCrash(requestName, run, signals);
+	}
+
+	private async runAsyncRequest(
+		requestName: AsyncSimRequest,
+		request: Uint8Array,
+		id: string,
+		worker: SimWorker,
+		onProgress: WorkerProgressCallback,
+		totalIterations: number,
+		signals?: SimSignals,
+	): Promise<ProgressMetrics> {
+		// The abort subscription's lifetime is exactly this request's. Leaving callbacks registered
 		// would grow the list for the whole run and make a cancel fan out to every request that
 		// finished long ago.
 		const unsubscribeAbort = signals?.abort.onTrigger(async () => {
-			await worker.sendAbortById(id);
+			await worker.sendAbortById(id).catch(error => {
+				// A crash ends the request too.
+				if (!(error instanceof SimCrash)) throw error;
+			});
 		});
 		try {
+			this.runningRequests.set(id, worker);
 			worker.addSimTaskRunning(id, totalIterations);
 			const finalProgress: Promise<ProgressMetrics> = new Promise((resolve, reject) => {
 				// Add handler for the progress events
@@ -290,6 +402,7 @@ export class WorkerPool {
 			});
 			return await Promise.race([finalProgress, apiCallResult]);
 		} finally {
+			this.runningRequests.delete(id);
 			unsubscribeAbort?.();
 			worker.updateSimTask(id, 0);
 			worker.ignoreResultId(this.getProgressName(id));
@@ -298,7 +411,11 @@ export class WorkerPool {
 
 	private isFinalProgress(progress: ProgressMetrics): boolean {
 		return (
-			progress.finalRaidResult != null || progress.finalWeightResult != null || progress.finalBulkSimResult != null || progress.finalReforgeResult != null
+			progress.finalRaidResult != null ||
+			progress.finalWeightResult != null ||
+			progress.finalBulkSimResult != null ||
+			progress.finalReforgeResult != null ||
+			progress.finalSweepResult != null
 		);
 	}
 
@@ -326,6 +443,7 @@ export class WorkerPool {
 
 class SimWorker {
 	readonly workerId: number;
+	private readonly onCrash: () => void;
 	private readonly simTasksRunning: Record<string, { workLeft: number }>;
 	private taskIdsToPromiseFuncs: Record<string, [(result: any) => void, (error: any) => void]>;
 	private readonly ignoredResultIds: Set<string>;
@@ -333,14 +451,17 @@ class SimWorker {
 	private onReady: Promise<void> | undefined;
 	private resolveReady: (() => void) | undefined;
 	private wasmWorker: boolean;
+	private ready: boolean;
 	private shouldDestroy: boolean;
 
-	constructor(id: number) {
+	constructor(id: number, onCrash: () => void) {
 		this.workerId = id;
+		this.onCrash = onCrash;
 		this.simTasksRunning = {};
 		this.taskIdsToPromiseFuncs = {};
 		this.ignoredResultIds = new Set();
 		this.wasmWorker = false;
+		this.ready = false;
 		this.shouldDestroy = false;
 		this.onReady = new Promise((_resolve, _reject) => {
 			this.resolveReady = _resolve;
@@ -351,6 +472,7 @@ class SimWorker {
 
 	private setupWorker() {
 		this.setTaskActive('setup', true); // Make it prefer ready workers.
+		this.ready = false;
 
 		this.onReady = new Promise((_resolve, _reject) => {
 			this.resolveReady = _resolve;
@@ -363,6 +485,7 @@ class SimWorker {
 			switch (msg) {
 				case 'ready':
 					this.wasmWorker = !!outputData && !!outputData[0];
+					this.ready = true;
 					this.postMessage({ msg: 'setID', id: this.workerId.toString() });
 					this.resolveReady!();
 					this.setTaskActive('setup', false);
@@ -404,19 +527,29 @@ class SimWorker {
 					promiseFuncs[0](outputData);
 			}
 		});
+
+		// A crash between messages answers no request. A worker that never became ready failed to load, and a new one
+		// would too.
+		this.worker.addEventListener('error', ({ message }) => {
+			if (!this.ready || !this.wasmWorker) return;
+			console.warn(`Sim worker ${this.workerId} crashed, waiting on ${Object.keys(this.taskIdsToPromiseFuncs).join(', ')}: ${message}`);
+			this.restart(message, SimCrash);
+		});
 	}
 
 	// Terminates the worker and starts a fresh one in its slot, failing every request still waiting on it: a sim
 	// runtime that has stopped answers none of them.
-	private restart(reason: string) {
+	private restart(reason: string, FailedWith: new (message: string) => Error = Error) {
 		const waiting = Object.entries(this.taskIdsToPromiseFuncs);
 		this.taskIdsToPromiseFuncs = {};
 		for (const id of Object.keys(this.simTasksRunning)) delete this.simTasksRunning[id];
 		this.terminateWorker();
+		countSimCrash();
+		this.onCrash();
 		this.log(`Restarted: ${reason}`);
 		if (!this.shouldDestroy) this.setupWorker();
 		for (const [id, [, reject]] of waiting) {
-			reject(new Error(`Worker ${this.workerId} stopped before answering ${id}: ${reason}`));
+			reject(new FailedWith(`Worker ${this.workerId} stopped before answering ${id}: ${reason}`));
 		}
 	}
 
@@ -469,6 +602,11 @@ class SimWorker {
 		if (!this.onReady || this.shouldDestroy) throw new Error('Disabled worker was used!');
 		await this.onReady;
 		return this.wasmWorker;
+	}
+
+	/** False until the worker is ready, as a request on a worker still loading has not reached the server. */
+	get runsNative() {
+		return this.ready && !this.wasmWorker;
 	}
 
 	addPromiseFunc(id: string, callback: (result: Uint8Array) => void, onError: (error: any) => void) {

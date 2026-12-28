@@ -8,21 +8,13 @@ import (
 // The 1 min cooldown is the spell's category cooldown, and the Soul Shard each cast takes is its reagent.
 func (warlock *Warlock) registerSoulfire() {
 	rankedSpell := spellData.SoulFire.ByID(17924)
-	soulFireHit := rankedSpell.DamageEffect()
 
 	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.ClassSpellMask = WarlockSpellSoulFire
 
-	// Roll the damage and to hit, then land it after the travel time
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcDamage(sim, target, soulFireHit.Average(), spell.OutcomeMagicHitAndCrit)
-		spell.DealDamageAfterTravel(sim, result)
-	}
+	config.ApplyEffects = spelldata.DealDamageAfterTravel(rankedSpell)
 
-	// Calculate expected damage from the spell's average hit
-	config.ExpectedInitialDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, _ bool) *core.SpellResult {
-		return spell.CalcDamage(sim, target, soulFireHit.Average(), spell.OutcomeExpectedMagicCrit)
-	}
+	config.ExpectedInitialDamage = spelldata.ExpectedHit(rankedSpell)
 
 	warlock.useReagents(&config, rankedSpell)
 	warlock.Soulfire = warlock.RegisterSpell(config)

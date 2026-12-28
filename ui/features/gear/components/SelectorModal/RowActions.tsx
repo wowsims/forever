@@ -7,7 +7,7 @@ export interface RowActionsProps {
 	favourited: boolean;
 	favouriteTooltipId: string;
 	onToggleFavourite: () => void;
-	/** The batch toggle; the items tab alone offers it. */
+	/** The batch toggle, which the items tab alone offers. */
 	compare?: { inBatch: boolean; tooltipId: string; onToggle: () => void };
 }
 

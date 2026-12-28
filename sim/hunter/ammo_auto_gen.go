@@ -2,17 +2,17 @@
 
 package hunter
 
-// An arrow as the client's items describe it: the damage per second it adds to a bow or crossbow,
-// ItemDamageAmmo's value for its item level and quality rounded down to the half point, as the
-// tooltip reads it.
-type generatedArrow struct {
+// An arrow or bullet as the game files' items describe it: the damage per second it adds to the
+// ranged weapon, ItemDamageAmmo's value for its item level and quality rounded down to the half
+// point, as the tooltip reads it.
+type generatedAmmo struct {
 	Name   string
 	ItemID int32
 	DPS    float64
 }
 
 // Keyed by the arrow's Go identifier, which is what proto.HunterOptions_Ammo names it.
-var arrows = map[string]generatedArrow{
+var arrows = map[string]generatedAmmo{
 	"RoughArrow":         {Name: "Rough Arrow", ItemID: 2512, DPS: 1.5},
 	"SharpArrow":         {Name: "Sharp Arrow", ItemID: 2515, DPS: 3.5},
 	"RazorArrow":         {Name: "Razor Arrow", ItemID: 3030, DPS: 7.5},
@@ -24,6 +24,28 @@ var arrows = map[string]generatedArrow{
 	"ThoriumHeadedArrow": {Name: "Thorium Headed Arrow", ItemID: 18042, DPS: 17.5},
 	"Doomshot":           {Name: "Doomshot", ItemID: 12654, DPS: 20},
 	"SwiftfeatherArrow":  {Name: "Swiftfeather Arrow", ItemID: 274387, DPS: 24.5},
+}
+
+// Keyed by the bullet's Go identifier, which is what proto.HunterOptions_Ammo names it when the
+// options list it.
+var bullets = map[string]generatedAmmo{
+	"LightShot":            {Name: "Light Shot", ItemID: 2516, DPS: 1.5},
+	"CraftedLightShot":     {Name: "Crafted Light Shot", ItemID: 8067, DPS: 2},
+	"FlashPellet":          {Name: "Flash Pellet", ItemID: 4960, DPS: 2},
+	"HeavyShot":            {Name: "Heavy Shot", ItemID: 2519, DPS: 3.5},
+	"SmoothPebble":         {Name: "Smooth Pebble", ItemID: 5568, DPS: 4},
+	"CraftedHeavyShot":     {Name: "Crafted Heavy Shot", ItemID: 8068, DPS: 4.5},
+	"SolidShot":            {Name: "Solid Shot", ItemID: 3033, DPS: 7.5},
+	"CraftedSolidShot":     {Name: "Crafted Solid Shot", ItemID: 8069, DPS: 8.5},
+	"ExplodingShot":        {Name: "Exploding Shot", ItemID: 3465, DPS: 9.5},
+	"HiImpactMithrilSlugs": {Name: "Hi-Impact Mithril Slugs", ItemID: 10512, DPS: 12.5},
+	"AccurateSlugs":        {Name: "Accurate Slugs", ItemID: 11284, DPS: 13},
+	"MithrilGyroShot":      {Name: "Mithril Gyro-Shot", ItemID: 10513, DPS: 15},
+	"IceThreadedBullet":    {Name: "Ice Threaded Bullet", ItemID: 19317, DPS: 16.5},
+	"ThoriumShells":        {Name: "Thorium Shells", ItemID: 15997, DPS: 17.5},
+	"RockshardPellets":     {Name: "Rockshard Pellets", ItemID: 11630, DPS: 18},
+	"MiniatureCannonBalls": {Name: "Miniature Cannon Balls", ItemID: 13377, DPS: 20.5},
+	"SwiftstrikeShot":      {Name: "Swiftstrike Shot", ItemID: 274388, DPS: 24.5},
 }
 
 // A quiver as the client's items describe it: the ranged attack speed, in percent, its equip spell

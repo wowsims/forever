@@ -1,5 +1,6 @@
-import { EnchantType, ItemSlot } from '@generated/proto/common';
-import { DatabaseFilters, UIEnchant } from '@generated/proto/ui';
+import { anchorTarget } from '@features/tooltips/components/AnchorTooltip/AnchorTooltip';
+import { EnchantType, ItemQuality, ItemSlot } from '@generated/proto/common';
+import { ContentPhase, DatabaseFilters, UIEnchant } from '@generated/proto/ui';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import type { Player } from '@sim/player/player';
 import { bulkState } from '@sim/settings/bulk_settings';
@@ -12,23 +13,26 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@sim/hooks/useActionId', () => ({
 	useActionId: () => ({ iconUrl: 'icon.jpg', name: '', href: 'https://www.wowhead.com/classic/spell=1', ready: true }),
 }));
-vi.mock('@sim/hooks/useActionIdWowheadDataset', () => ({ useActionIdWowheadDataset: () => ({}) }));
+vi.mock('@sim/hooks/useActionIdTooltip', () => ({ useActionIdTooltip: () => ({}) }));
 vi.mock('@sim/proto/enchants', () => ({ getEnchantDescription: async (enchant: UIEnchant) => enchant.name }));
 
 const { EnchantPresets } = await import('./EnchantPresets');
 const { saveEnchantPreset } = await import('../../model/enchant_presets');
 
-const AGILITY = UIEnchant.create({ effectId: 849, spellId: 13882, name: 'Lesser Agility', lvl: 45 });
+const AGILITY = UIEnchant.create({ effectId: 849, spellId: 13882, name: 'Lesser Agility', lvl: 45, quality: ItemQuality.ItemQualityUncommon });
 const GREATER_RESISTANCE = UIEnchant.create({ effectId: 1888, itemId: 6, name: 'Greater Resistance', lvl: 45 });
 const LESSER_IMPACT = UIEnchant.create({ effectId: 1897, itemId: 2, name: 'Lesser Impact', lvl: 30 });
 const SUPERIOR_STRIKING = UIEnchant.create({ effectId: 1897, itemId: 3, name: 'Superior Striking', lvl: 60 });
 
 const SHIELD_SPIKE = UIEnchant.create({ effectId: 1704, itemId: 4, name: 'Thorium Shield Spike', enchantType: EnchantType.EnchantTypeShield });
 const HEALING = UIEnchant.create({ effectId: 2566, itemId: 5, name: 'Healing Power' });
+// A later phase's row of Lesser Agility's effect id, and a later phase's enchant of its own.
+const LATER_AGILITY = UIEnchant.create({ effectId: 849, spellId: 1217203, name: 'Unknown Agility', lvl: 45, phase: ContentPhase.ContentPhaseUnknown });
+const SPELL_POWER = UIEnchant.create({ effectId: 7655, spellId: 1217189, name: 'Spell Power', phase: ContentPhase.ContentPhaseUnknown });
 
 // The game database lists every weapon enchant, shield ones included, under both hands.
 const ENCHANTS = new Map<ItemSlot, UIEnchant[]>([
-	[ItemSlot.ItemSlotBack, [AGILITY, HEALING, GREATER_RESISTANCE]],
+	[ItemSlot.ItemSlotBack, [AGILITY, HEALING, GREATER_RESISTANCE, LATER_AGILITY, SPELL_POWER]],
 	[ItemSlot.ItemSlotMainHand, [LESSER_IMPACT, SUPERIOR_STRIKING, SHIELD_SPIKE]],
 	[ItemSlot.ItemSlotOffHand, [LESSER_IMPACT, SUPERIOR_STRIKING, SHIELD_SPIKE]],
 ]);
@@ -41,6 +45,7 @@ const mount = ({ loaded = true } = {}) => {
 			waitForInit: () => (loaded ? Promise.resolve() : new Promise(() => {})),
 			getFilters: () => DatabaseFilters.clone(player.sim.store.getState().sim.filters),
 			setFilters: (filters: DatabaseFilters) => patchSlice(player.sim.store, 'sim', { filters: DatabaseFilters.clone(filters) }),
+			setPhase: (phase: number) => patchSlice(player.sim.store, 'sim', { phase }),
 		},
 		getEnchants: (slot: ItemSlot) => {
 			if (!loaded) throw new TypeError("Cannot read properties of null (reading 'getEnchants')");
@@ -64,6 +69,10 @@ const expandSlots = async () => {
 };
 const searchField = () => screen.getByTestId('bulk-enchant-search');
 const showAllToggle = () => screen.getByRole('checkbox', { name: 'bulk_tab.settings.enchant_presets.show_all' });
+const pickPhase = async (label: string) => {
+	await userEvent.click(screen.getByRole('combobox', { name: 'settings_tab.other.phase_selector.label' }));
+	await userEvent.click(screen.getByRole('option', { name: label }));
+};
 const tileNames = (slot: HTMLElement) =>
 	within(slot)
 		.getAllByRole('checkbox')
@@ -100,6 +109,24 @@ describe('EnchantPresets', () => {
 		await userEvent.click(saveButton());
 
 		expect(bulkState(player).enchantPresets[0].slots).toEqual([{ slot: ItemSlot.ItemSlotMainHand, effectIds: [1897] }]);
+	});
+
+	it('opens the tooltip of the page a tile links, as a row of the gear picker’s Enchants tab does', async () => {
+		mount();
+
+		await openNewPreset();
+		await expandSlots();
+
+		expect(anchorTarget(screen.getByRole('checkbox', { name: /Lesser Agility/ }))).toMatchObject({ kind: 'spell', spellId: 1 });
+	});
+
+	it('colors a tile’s name by the enchant’s quality, as a row of the gear picker’s Enchants tab does', async () => {
+		mount();
+
+		await openNewPreset();
+		await expandSlots();
+
+		expect(within(screen.getByRole('checkbox', { name: /Lesser Agility/ })).getByText('Lesser Agility').className).toContain('text-quality-uncommon');
 	});
 
 	it('opens the slots with ticked enchants when editing, each with its tick count', async () => {
@@ -235,6 +262,33 @@ describe('EnchantPresets', () => {
 		await userEvent.click(await screen.findByRole('button', { name: /enchant_presets\.edit/ }));
 
 		expect(screen.getByRole('checkbox', { name: /Healing Power/ }).getAttribute('aria-checked')).toBe('true');
+	});
+
+	it('hides enchants of a later phase until the phase picked reaches them, which it saves as the gear picker’s phase', async () => {
+		const player = mount();
+
+		await openNewPreset();
+		await expandSlots();
+
+		expect(screen.queryByRole('checkbox', { name: /Unknown Agility/ })).toBeNull();
+		expect(screen.queryByRole('checkbox', { name: /Spell Power/ })).toBeNull();
+
+		await pickPhase('common.phases.unknown');
+
+		expect(screen.getByRole('checkbox', { name: /Unknown Agility/ })).toBeTruthy();
+		expect(screen.getByRole('checkbox', { name: /Spell Power/ })).toBeTruthy();
+		expect(player.sim.store.getState().sim.phase).toBe(ContentPhase.ContentPhaseUnknown);
+	});
+
+	it('keeps a ticked enchant of a later phase listed, but not beside a row of the phase that ticks with it', async () => {
+		const player = mount();
+		saveEnchantPreset(player, { name: 'Agile', slots: [{ slot: ItemSlot.ItemSlotBack, effectIds: [AGILITY.effectId, SPELL_POWER.effectId] }] });
+
+		await userEvent.click(await screen.findByRole('button', { name: /enchant_presets\.edit/ }));
+
+		expect(screen.getByRole('checkbox', { name: /Spell Power/ }).getAttribute('aria-checked')).toBe('true');
+		expect(screen.getByRole('checkbox', { name: /Lesser Agility/ }).getAttribute('aria-checked')).toBe('true');
+		expect(screen.queryByRole('checkbox', { name: /Unknown Agility/ })).toBeNull();
 	});
 
 	it('renders the presets before the game database has loaded', () => {

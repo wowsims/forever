@@ -27,6 +27,8 @@ const meta = {
 		onShowPowerToolsChange: fn(),
 		showQuickSwap: true,
 		onShowQuickSwapChange: fn(),
+		dynamicTooltips: true,
+		onDynamicTooltipsChange: fn(),
 		wasmConcurrency: 4,
 		onWasmConcurrencyChange: fn(),
 		showConcurrency: true,
@@ -50,6 +52,7 @@ const LiveSettingsDialog = (args: ViewProps) => {
 	const [showExperimental, setShowExperimental] = useState(args.showExperimental);
 	const [showPowerTools, setShowPowerTools] = useState(args.showPowerTools);
 	const [showQuickSwap, setShowQuickSwap] = useState(args.showQuickSwap);
+	const [dynamicTooltips, setDynamicTooltips] = useState(args.dynamicTooltips);
 	const [wasmConcurrency, setWasmConcurrency] = useState(args.wasmConcurrency);
 	const relay =
 		<T,>(set: (next: T) => void, report: (next: T) => void) =>
@@ -76,6 +79,8 @@ const LiveSettingsDialog = (args: ViewProps) => {
 			onShowPowerToolsChange={relay(setShowPowerTools, args.onShowPowerToolsChange)}
 			showQuickSwap={showQuickSwap}
 			onShowQuickSwapChange={relay(setShowQuickSwap, args.onShowQuickSwapChange)}
+			dynamicTooltips={dynamicTooltips}
+			onDynamicTooltipsChange={relay(setDynamicTooltips, args.onDynamicTooltipsChange)}
 			wasmConcurrency={wasmConcurrency}
 			onWasmConcurrencyChange={relay(setWasmConcurrency, args.onWasmConcurrencyChange)}
 		/>

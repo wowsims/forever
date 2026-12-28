@@ -1,6 +1,7 @@
 import type { AplRun } from '@features/apl/model/apl_entry';
 import { RaidSimRequest } from '@generated/proto/api';
-import { APLRotation, APLRotation_Type } from '@generated/proto/apl';
+import { APLActionChannelSpell, APLRotation, APLRotation_Type, APLValue } from '@generated/proto/apl';
+import { omitDeep } from '@sim/utils/collections';
 import type { AplTestPlayer } from '@testing/apl/player';
 import { renderWithHost } from '@testing/react';
 import { makeAplStoryPlayer } from '@testing/storybook/fixtures/apl';
@@ -58,7 +59,7 @@ const resultFor = (requestId: string, playerId: string, filter: unknown = {}) =>
 		filter,
 	}) as unknown as SimResultData;
 
-// A run of one player at raid index 0; the request holds its own copy of `rotation`, as a real request does.
+// A run of one player at raid index 0. The request holds its own copy of `rotation`, as a real request does.
 const runOf = (requestId: string, rotation: APLRotation) =>
 	({
 		...resultFor(requestId, 'p1'),
@@ -89,7 +90,7 @@ beforeEach(() => {
 // The APL test player bumps the store's rotation counter on every write, as the real one does.
 const livePlayer = (rotation = APLRotation.create({ type: APLRotation_Type.TypeAPL })): AplTestPlayer => {
 	const player = makeAplStoryPlayer(rotation);
-	player.getResolvedAplRotation = () => player.aplRotation;
+	player.getResolvedAplRotation = (forSimming?: boolean) => (forSimming ? player.aplRotation : omitDeep(player.aplRotation, ['uuid']));
 	return player;
 };
 
@@ -172,15 +173,6 @@ describe('Timeline', () => {
 		expect(state.charted).toBe(1);
 	});
 
-	it('hands the track the rotation an APL run ran, unchanged right after the run', () => {
-		const rotation = APLRotation.create({ type: APLRotation_Type.TypeAPL, priorityList: [{ notes: 'ran' }] });
-		const view = mount(true, livePlayer(APLRotation.clone(rotation)));
-		emit(runOf('a', rotation), view.again);
-
-		expect(lastAplRun()?.rotation.priorityList[0].notes).toBe('ran');
-		expect(lastAplRun()?.changedSinceRun()).toBe(false);
-	});
-
 	it('marks the run changed once the rotation is edited, keeping the rotation as it ran, without drawing the track again', () => {
 		const rotation = APLRotation.create({ type: APLRotation_Type.TypeAPL, priorityList: [{ notes: 'ran' }] });
 		const player = livePlayer(APLRotation.clone(rotation));
@@ -195,6 +187,48 @@ describe('Timeline', () => {
 		expect(lastAplRun()?.rotation.priorityList).toHaveLength(1);
 	});
 
+	it('leaves the run unchanged by the empty value the editor writes into an unset field', () => {
+		const rotation = APLRotation.create({
+			type: APLRotation_Type.TypeAPL,
+			priorityList: [{ action: { action: { oneofKind: 'channelSpell', channelSpell: APLActionChannelSpell.create() } } }],
+		});
+		const player = livePlayer(APLRotation.clone(rotation));
+		const view = mount(true, player);
+		emit(runOf('a', rotation), view.again);
+
+		act(() =>
+			player.modifyAplRotation(live => {
+				const channel = live.priorityList[0].action!.action;
+				if (channel.oneofKind === 'channelSpell') channel.channelSpell.interruptIf = APLValue.create();
+			}),
+		);
+		expect(lastAplRun()?.changedSinceRun()).toBe(false);
+	});
+
+	it('leaves the run unchanged once the same rotation is loaded again, whose values the editor gives new ids', () => {
+		const withId = (id: string) =>
+			APLRotation.create({
+				type: APLRotation_Type.TypeAPL,
+				priorityList: [{ action: { condition: { value: { oneofKind: 'const', const: { val: '1' } }, uuid: { value: id } } } }],
+			});
+		const player = livePlayer(withId('first'));
+		const view = mount(true, player);
+		emit(runOf('a', withId('first')), view.again);
+
+		act(() => player.modifyAplRotation(live => Object.assign(live, withId('second'))));
+		expect(lastAplRun()?.changedSinceRun()).toBe(false);
+	});
+
+	it('marks the run changed once the rotation is Auto, whose page has no rows to open', () => {
+		const rotation = APLRotation.create({ type: APLRotation_Type.TypeAPL, priorityList: [{ notes: 'ran' }] });
+		const player = livePlayer(APLRotation.clone(rotation));
+		const view = mount(true, player);
+		emit(runOf('a', rotation), view.again);
+
+		act(() => player.modifyAplRotation(live => (live.type = APLRotation_Type.TypeAuto)));
+		expect(lastAplRun()?.changedSinceRun()).toBe(true);
+	});
+
 	it('shows the versus marks by default, and hides them without building the rotation again', () => {
 		const view = mount(true);
 		emit(resultFor('a', 'p1'), view.again);
@@ -206,17 +240,5 @@ describe('Timeline', () => {
 		});
 		expect(plot()?.getAttribute('data-versus')).toBe('hidden');
 		expect(state.built).toBe(1);
-	});
-
-	it('mounts only the pane that is showing', () => {
-		const view = mount(true);
-		expect(view.container.querySelector('[data-testid="dps-resources-plot"]')).toBeNull();
-		expect(view.container.querySelector('[data-testid="rotation-plot"]')).toBeTruthy();
-
-		act(() => {
-			fireEvent.click(viewButton(view.container, 'dps'));
-		});
-		expect(view.container.querySelector('[data-testid="dps-resources-plot"]')).toBeTruthy();
-		expect(view.container.querySelector('[data-testid="rotation-plot"]')).toBeNull();
 	});
 });

@@ -41,7 +41,7 @@ type client struct {
 	wake    chan struct{}
 }
 
-// Starts a server with opts and a client of it; the client shuts it down when the test ends.
+// Starts a server with opts and a client of it. The client shuts it down when the test ends.
 func connect(t *testing.T, opts Options) *client {
 	t.Helper()
 	toServer, fromClient := io.Pipe()
@@ -128,7 +128,7 @@ func (c *client) send(method string, params any) response {
 	}
 }
 
-// A request's result, decoded into out when out is not nil; the test fails on an error.
+// A request's result, decoded into out when out is not nil. The test fails on an error.
 func (c *client) request(method string, params any, out ...any) response {
 	c.t.Helper()
 	r := c.send(method, params)

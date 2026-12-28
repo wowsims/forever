@@ -6,4 +6,6 @@
 - Date: not recorded
 - Pull request: #249
 
-The pull request body states the rule (mana regenerates every 100 ms at the current rate, like energy; a channel that costs mana holds regen until it ends, and a free channel such as Shoot never holds it) and records no measurement, log or count.
+The pull request body states the rule. Mana regenerates every 100 ms at the current rate, like energy. A channel that
+costs mana holds regen until it ends. A free channel, such as Shoot, never holds it. The body records no measurement,
+log or count.

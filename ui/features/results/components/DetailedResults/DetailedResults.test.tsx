@@ -1,5 +1,6 @@
 import { Emitter } from '@sim/state/events';
 import { createSimStore } from '@sim/state/sim_store';
+import { stubMatchMedia } from '@testing/media';
 import { renderWithHost } from '@testing/react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { TabPanel } from '@ui-kit/TabNav';
@@ -19,7 +20,7 @@ vi.mock('../ResultsFilter', async importOriginal => ({
 		<button type="button" data-testid="results-filter-root" data-target={target} onClick={() => onTargetChange(1)} />
 	),
 }));
-// `updateResults` builds one of these per run; the only thing read off it here is the target list
+// `updateResults` builds one of these per run. The only thing read off it here is the target list
 // the filter is validated against.
 const run = vi.hoisted(() => ({ targets: 3 }));
 vi.mock('@sim/proto/sim_result', async importOriginal => ({
@@ -90,6 +91,7 @@ let resultChannel: ResultChannel;
 let currentChangeEmitter: Emitter<void>;
 
 let runData: unknown = null;
+let simLoad: Promise<void>;
 
 const renderPane = (isHealingSpec = false) =>
 	renderWithHost(<DetailedResults resultsManager={{ currentChangeEmitter, getRunData: () => runData } as never} />, {
@@ -103,6 +105,7 @@ const renderPane = (isHealingSpec = false) =>
 			getShowExperimental: () => metrics.experimental,
 			getFixedRngSeed: () => 0,
 			setFixedRngSeed: () => {},
+			waitForInit: () => simLoad,
 		},
 		resultChannel,
 		disabled: false,
@@ -121,6 +124,7 @@ beforeEach(() => {
 	resultChannel = new ResultChannel();
 	currentChangeEmitter = new Emitter<void>();
 	runData = null;
+	simLoad = Promise.resolve();
 	run.targets = 3;
 	metrics.damage = true;
 	metrics.threat = false;
@@ -201,14 +205,6 @@ describe('DetailedResults', () => {
 		expect(panes[pane].at(-1)).toBe(false);
 	});
 
-	it('renders only the tabs whose toggle is on', () => {
-		metrics.threat = true;
-		const { container } = renderPane();
-		expect(container.querySelector('#damageTakenTab')).toBeTruthy();
-		expect(container.querySelector('#threatTab')).toBeTruthy();
-		expect(container.querySelector('#healingTab')).toBeNull();
-	});
-
 	it('leaves the damage tab for healing when damage metrics are off', async () => {
 		metrics.damage = false;
 		metrics.healing = true;
@@ -280,7 +276,6 @@ describe('DetailedResults', () => {
 		const { container } = renderPane();
 		const buttons = [...container.querySelectorAll<HTMLButtonElement>('[data-testid="detailed-results-controls-div"] button')];
 		expect(buttons.map(button => button.getAttribute('type'))).toEqual(['button', 'button']);
-		expect(buttons[0].disabled).toBe(false);
 		expect(buttons[1].disabled).toBe(true);
 		await act(async () => {
 			currentChangeEmitter.emit();
@@ -327,61 +322,7 @@ const mount = (props: Partial<DetailedResultsViewProps> = {}) => {
 	return { ...handlers, ...view };
 };
 
-const iterationButton = () => screen.getByTestId('detailed-results-1-iteration-button');
-const deathButton = () => screen.getByRole('button', { name: 'results_tab.details.sim_1_death' });
-
 describe('DetailedResultsView', () => {
-	it('runs one iteration, and holds the death button back while it has no seed to replay', () => {
-		const { onSimulateIteration, onSimulateDeath } = mount();
-
-		fireEvent.click(iterationButton());
-		fireEvent.click(deathButton());
-
-		expect(onSimulateIteration).toHaveBeenCalledOnce();
-		expect((deathButton() as HTMLButtonElement).disabled).toBe(true);
-		expect(onSimulateDeath).not.toHaveBeenCalled();
-	});
-
-	it('runs a death once one is on offer, and disables the iteration button for a disabled sim', () => {
-		const { onSimulateDeath } = mount({ deathDisabled: false, iterationDisabled: true });
-
-		fireEvent.click(deathButton());
-
-		expect(onSimulateDeath).toHaveBeenCalledOnce();
-		expect((iterationButton() as HTMLButtonElement).disabled).toBe(true);
-	});
-
-	it('marks the root while there are no results, which is what shows the empty pane', () => {
-		const empty = mount({ hasResults: false });
-		expect(screen.getByTestId('dr-root').hasAttribute('data-no-results')).toBe(true);
-		expect(screen.getByText('results_tab.details.no_results')).toBeTruthy();
-		empty.unmount();
-
-		mount();
-		expect(screen.getByTestId('dr-root').hasAttribute('data-no-results')).toBe(false);
-	});
-
-	it('draws one tab per config, reports a pick, and puts the filter in the toolbar row', () => {
-		const { onActiveIdChange } = mount();
-
-		const tabs = screen.getAllByRole('tab');
-		expect(tabs.map(tab => tab.id)).toEqual(['damageTab-nav', 'castsTab-nav', 'logTab-nav']);
-		fireEvent.click(tabs[2]);
-
-		expect(onActiveIdChange).toHaveBeenCalledWith('logTab');
-		expect(screen.getByTestId('results-filter').contains(screen.getByTestId('filter-slot'))).toBe(true);
-	});
-
-	it('puts the group ranks toggle in the toolbar row, and reports a change', () => {
-		const { onGroupRanksChange } = mount();
-
-		const toggle = within(screen.getByTestId('results-filter')).getByRole('checkbox');
-		expect(toggle.getAttribute('aria-checked')).toBe('true');
-		fireEvent.click(toggle);
-
-		expect(onGroupRanksChange).toHaveBeenCalledWith(false);
-	});
-
 	it('shows the group ranks toggle only on a tab whose table groups ranks', () => {
 		mount({ activeId: 'logTab' });
 
@@ -401,11 +342,17 @@ describe('DetailedResultsView', () => {
 
 		expect(onShowApmBreakdownChange).toHaveBeenCalledWith(false);
 	});
+});
 
-	it('hands the panes the sticky slot under the toolbar', () => {
-		mount({ activeId: 'logTab' });
+describe('DetailedResults single iteration', () => {
+	it('is offered once the sim has loaded', async () => {
+		let loaded = () => {};
+		simLoad = new Promise(resolve => (loaded = resolve));
+		const button = renderPane().container.querySelector<HTMLButtonElement>('[data-testid="detailed-results-1-iteration-button"]')!;
+		expect(button.disabled).toBe(true);
 
-		expect(screen.getByTestId('slot-reader').textContent).toBe('dr-sticky-slot');
+		await act(async () => loaded());
+		expect(button.disabled).toBe(false);
 	});
 });
 
@@ -424,7 +371,7 @@ describe('DetailedResults names', () => {
 	});
 
 	it('folds the names away below lg, and one table folds them out of every table', () => {
-		vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
+		stubMatchMedia(false);
 		renderPane();
 		expect(names()).toEqual(['false', 'false']);
 

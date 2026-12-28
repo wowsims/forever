@@ -13,13 +13,6 @@ func init() {
 		proto.Player_ProtectionWarrior{},
 		proto.Spec_SpecProtectionWarrior,
 		NewFakeFearWarrior,
-		func(player *proto.Player, spec any) {
-			playerSpec, ok := spec.(*proto.Player_ProtectionWarrior)
-			if !ok {
-				panic("Invalid spec value for Protection Warrior!")
-			}
-			player.Spec = playerSpec
-		},
 	)
 }
 
@@ -211,6 +204,27 @@ func TestIncapacitateDurationMultipliers(t *testing.T) {
 			t.Fatalf("Fear: expected it to expire at %v, got %v", fearTestDuration, fw.Fear.ExpiresAt())
 		}
 	})
+}
+
+// A stun refreshed before it ends holds the swings back until the new end, not the old one.
+func TestStunRefreshPausesSwingsForTheNewDuration(t *testing.T) {
+	sim, fw := setupFakeFearSim()
+
+	ApplyStun(sim, fw.Stun)
+	refreshAt := stunTestDuration / 2
+	sim.CurrentTime = refreshAt
+	ApplyStun(sim, fw.Stun)
+
+	expected := refreshAt + stunTestDuration
+	if fw.Stun.ExpiresAt() != expected {
+		t.Fatalf("Stun: expected it to expire at %v, got %v", expected, fw.Stun.ExpiresAt())
+	}
+	if fw.AutoAttacks.mh.swingAt != expected {
+		t.Fatalf("MH swing: expected it held to the end of the refreshed Stun (%v), got %v", expected, fw.AutoAttacks.mh.swingAt)
+	}
+	if !fw.PseudoStats.Incapacitated {
+		t.Fatalf("the refreshed Stun left the unit able to act")
+	}
 }
 
 // The PseudoStats flags are shared between effects, so an effect ending must not

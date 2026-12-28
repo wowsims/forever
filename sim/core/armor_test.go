@@ -47,7 +47,7 @@ func TestArmorReductionFromLevel60Attacker(t *testing.T) {
 
 // Periodic physical damage ignores armor, meets all of it under SpellFlagApplyArmorReduction, and meets a
 // tenth of what armor penetration leaves under SpellFlagTenthResistance, below the 75% cap that the whole
-// armor reaches; a direct hit of a spell flagged for a tenth meets the whole armor.
+// armor reaches. A direct hit of a spell flagged for a tenth meets the whole armor.
 func TestPeriodicPhysicalDamageMeetsTheArmorItsFlagsName(t *testing.T) {
 	attacker := &Unit{Type: PlayerUnit, Level: 60}
 	attacker.stats[stats.ArmorPenetration] = 1000

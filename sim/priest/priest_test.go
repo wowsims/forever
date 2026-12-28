@@ -3,6 +3,7 @@ package priest
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -10,7 +11,6 @@ import (
 	"github.com/wowsims/forever/sim/common"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 	"github.com/wowsims/forever/sim/siml"
@@ -23,9 +23,6 @@ func init() {
 		proto.Spec_SpecHealerPriest,
 		func(character *core.Character, options *proto.Player, _ *proto.Raid) core.Agent {
 			return &healingPriest{Priest: New(character, SelfBuffs{}, options.TalentsString)}
-		},
-		func(player *proto.Player, spec any) {
-			player.Spec = spec.(*proto.Player_HealerPriest)
 		},
 	)
 	common.RegisterAllEffects()
@@ -60,12 +57,7 @@ func newDiscSim(t *testing.T) (*core.Simulation, *Priest) {
 			},
 		},
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(10),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), core.MakeSingleTargetEncounter(10))
 
 	return sim, sim.Raid.Parties[0].Players[0].(*healingPriest).Priest
 }
@@ -83,25 +75,27 @@ func readDefaultBuild() core.CharacterSuiteConfig {
 	}
 	settings, player := f.Settings, f.Settings.GetPlayer()
 	return core.CharacterSuiteConfig{
-		Class:              proto.Class_ClassPriest,
-		Race:               player.GetRace(),
-		Profession1:        player.GetProfession1(),
-		Profession2:        player.GetProfession2(),
-		GearSet:            core.GearSetCombo{Label: "default", GearSet: f.Equipment()},
-		SpecOptions:        core.SpecOptionsCombo{Label: "Shadow", SpecOptions: player.GetSpec()},
-		Talents:            player.GetTalentsString(),
-		Rotation:           core.RotationCombo{Label: "default", Rotation: f.Rotation()},
-		Encounter:          core.EncounterCombo{Label: "default", Encounter: settings.GetEncounter()},
-		StartingDistance:   player.GetDistanceFromTarget(),
-		ReactionTimeMs:     player.GetReactionTimeMs(),
-		ChannelClipDelayMs: player.GetChannelClipDelayMs(),
-		Consumables:        player.GetConsumables(),
-		IndividualBuffs:    player.GetBuffs(),
-		PartyBuffs:         settings.GetPartyBuffs(),
-		RaidBuffs:          settings.GetRaidBuffs(),
-		Debuffs:            settings.GetDebuffs(),
-		Cooldowns:          player.GetCooldowns(),
-		TargetDummies:      settings.GetTargetDummies(),
+		Class:                 proto.Class_ClassPriest,
+		Race:                  player.GetRace(),
+		Profession1:           player.GetProfession1(),
+		Profession2:           player.GetProfession2(),
+		GearSet:               core.GearSetCombo{Label: "default", GearSet: f.Equipment()},
+		SpecOptions:           core.SpecOptionsCombo{Label: "Shadow", SpecOptions: player.GetSpec()},
+		Talents:               player.GetTalentsString(),
+		Rotation:              core.RotationCombo{Label: "default", Rotation: f.Rotation()},
+		Encounter:             core.EncounterCombo{Label: "default", Encounter: settings.GetEncounter()},
+		StartingDistance:      player.GetDistanceFromTarget(),
+		ReactionTimeMs:        player.GetReactionTimeMs(),
+		ReactionTimeMaxMs:     player.GetReactionTimeMaxMs(),
+		ChannelClipDelayMs:    player.GetChannelClipDelayMs(),
+		ChannelClipDelayMaxMs: player.GetChannelClipDelayMaxMs(),
+		Consumables:           player.GetConsumables(),
+		IndividualBuffs:       player.GetBuffs(),
+		PartyBuffs:            settings.GetPartyBuffs(),
+		RaidBuffs:             settings.GetRaidBuffs(),
+		Debuffs:               settings.GetDebuffs(),
+		Cooldowns:             player.GetCooldowns(),
+		TargetDummies:         settings.GetTargetDummies(),
 	}
 }
 
@@ -119,9 +113,6 @@ func TestShadowPriest(t *testing.T) {
 		RangedWeaponTypes: []proto.RangedWeaponType{
 			proto.RangedWeaponType_RangedWeaponTypeWand,
 		},
-		// Blacklist melee enchants that appear on cloth-relevant slots but
-		// are never used by casters.
-		EnchantBlacklist: []int32{2673, 3225, 3273},
 	}
 	core.RunTestSuite(t, t.Name(), core.FullCharacterTestSuiteGenerator([]core.CharacterSuiteConfig{config}))
 }
@@ -147,12 +138,7 @@ func TestPrayerOfFortitudeCountsOnceWithTheRaidBuff(t *testing.T) {
 			},
 			Rotation: &proto.APLRotation{},
 		}
-		sim := core.NewSim(&proto.RaidSimRequest{
-			Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, raidBuffs, &proto.Debuffs{}),
-			Encounter:  core.MakeSingleTargetEncounter(0),
-			SimOptions: &proto.SimOptions{RandomSeed: 1},
-		}, simsignals.CreateSignals())
-		sim.Reset()
+		sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, raidBuffs, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
 
 		priest := sim.Raid.Parties[0].Players[0].(*Priest)
 		spell := priest.GetSpell(core.ActionID{SpellID: rank.ID})
@@ -254,11 +240,13 @@ func TestDivineAegisMetricsOnlyRecordDirectCriticalHeals(t *testing.T) {
 		for sim.CurrentTime <= until && !sim.Step() {
 		}
 	}
+	// A capped crit counts the whole cap, also over a full shield.
+	maxShield := spellData.DivineAegis.EffectAt(2).ValueAt(priest.Talents.DivineAegis) * float64(priest.Level)
+	before := divineAegis.SpellMetrics[target.UnitIndex].TotalShielding
 	fillShield()
-	capacity := divineAegis.SpellMetrics[target.UnitIndex].TotalShielding
 	fillShield()
-	if got := divineAegis.SpellMetrics[target.UnitIndex].TotalShielding; got != capacity {
-		t.Errorf("refreshing a full Divine Aegis shield changed credited capacity from %v to %v", capacity, got)
+	if got := divineAegis.SpellMetrics[target.UnitIndex].TotalShielding - before; got != 2*maxShield {
+		t.Errorf("two capped critical heals counted %v shielding, want the cap of %v twice", got, maxShield)
 	}
 
 	periodicSim, periodicPriest := newDiscSim(t)
@@ -284,7 +272,8 @@ func TestDivineAegisMetricsOnlyRecordDirectCriticalHeals(t *testing.T) {
 	}
 }
 
-func TestPowerWordShieldRecordsAppliedAbsorbOnce(t *testing.T) {
+// Each Power Word: Shield counts its whole strength, also over a shield no damage has touched.
+func TestPowerWordShieldCountsItsWholeStrength(t *testing.T) {
 	sim, priest := newDiscSim(t)
 	target := &priest.Unit
 	shields := spellsMatching(priest, PriestSpellPowerWordShield)
@@ -303,14 +292,15 @@ func TestPowerWordShieldRecordsAppliedAbsorbOnce(t *testing.T) {
 		t.Errorf("Power Word: Shield recorded %d hits for one applied shield, want 1", metrics.Hits)
 	}
 
+	strength := metrics.TotalShielding
 	spell.SkipCastAndApplyEffects(sim, target)
-	if got := spell.SpellMetrics[target.UnitIndex].TotalShielding; got != metrics.TotalShielding {
-		t.Errorf("replacing an unused shield changed credited capacity from %v to %v", metrics.TotalShielding, got)
+	if got := spell.SpellMetrics[target.UnitIndex].TotalShielding; got != 2*strength {
+		t.Errorf("two shields of %v counted %v shielding, want both whole", strength, got)
 	}
 
 	lowerRank.SkipCastAndApplyEffects(sim, target)
-	if got := lowerRank.SpellMetrics[target.UnitIndex].TotalShielding; got != 0 {
-		t.Errorf("replacing an unused shield with a weaker one credited %v capacity, want 0", got)
+	if got := lowerRank.SpellMetrics[target.UnitIndex].TotalShielding; got <= 0 || got >= strength {
+		t.Errorf("a weaker shield over an untouched one counted %v shielding, want its own strength, under %v", got, strength)
 	}
 }
 
@@ -320,24 +310,19 @@ func TestSpiritTapComesWithAKillingBlowOrAnAfflictedDeath(t *testing.T) {
 		t.Helper()
 		encounter := core.MakeSingleTargetEncounter(0)
 		encounter.Targets = []*proto.Target{core.FreshDefaultTargetConfig()}
-		sim := core.NewSim(&proto.RaidSimRequest{
-			Raid: core.SinglePlayerRaidProto(&proto.Player{
-				Name:          "Spirit Tap",
-				Race:          proto.Race_RaceTroll,
-				Class:         proto.Class_ClassPriest,
-				Equipment:     defaultGear.GearSet,
-				TalentsString: talents,
-				Spec: &proto.Player_DpsPriest{
-					DpsPriest: &proto.DpsPriest{
-						Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}},
-					},
+		sim := core.NewTestSim(core.SinglePlayerRaidProto(&proto.Player{
+			Name:          "Spirit Tap",
+			Race:          proto.Race_RaceTroll,
+			Class:         proto.Class_ClassPriest,
+			Equipment:     defaultGear.GearSet,
+			TalentsString: talents,
+			Spec: &proto.Player_DpsPriest{
+				DpsPriest: &proto.DpsPriest{
+					Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}},
 				},
-				Rotation: &proto.APLRotation{},
-			}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-			Encounter:  encounter,
-			SimOptions: &proto.SimOptions{RandomSeed: 1},
-		}, simsignals.CreateSignals())
-		sim.Reset()
+			},
+			Rotation: &proto.APLRotation{},
+		}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
 
 		priest := sim.Raid.Parties[0].Players[0].(*Priest)
 		if priest.Talents.SpiritTap != points || priest.VampiricEmbrace == nil {
@@ -474,28 +459,29 @@ func TestVampiricEmbraceHealsThePriestMoreThanTheParty(t *testing.T) {
 	}
 }
 
+// Steps to the moment the targets cross 20% health.
+func stepToExecute20(t *testing.T, sim *core.Simulation) {
+	t.Helper()
+	core.StepFor(t, sim, time.Duration((1-sim.Encounter.ExecuteProportion_20)*float64(sim.Duration))-sim.CurrentTime)
+}
+
 // Early Demise reads the health of each Shadow Word: Death's own target.
 func TestEarlyDemiseFollowsTheCastsTarget(t *testing.T) {
 	encounter := core.MakeSingleTargetEncounter(0)
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid: core.SinglePlayerRaidProto(&proto.Player{
-			Name:      "Early Demise",
-			Race:      proto.Race_RaceTroll,
-			Class:     proto.Class_ClassPriest,
-			Equipment: &proto.EquipmentSpec{},
-			// Early Demise 2/2 in the Shadow tree.
-			TalentsString: "--000000000000002",
-			Spec: &proto.Player_DpsPriest{
-				DpsPriest: &proto.DpsPriest{
-					Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}},
-				},
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(&proto.Player{
+		Name:      "Early Demise",
+		Race:      proto.Race_RaceTroll,
+		Class:     proto.Class_ClassPriest,
+		Equipment: &proto.EquipmentSpec{},
+		// Early Demise 2/2 in the Shadow tree.
+		TalentsString: "--000000000000002",
+		Spec: &proto.Player_DpsPriest{
+			DpsPriest: &proto.DpsPriest{
+				Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}},
 			},
-			Rotation: &proto.APLRotation{},
-		}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+		},
+		Rotation: &proto.APLRotation{},
+	}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
 
 	priest := sim.Raid.Parties[0].Players[0].(*Priest)
 	if priest.Talents.EarlyDemise != 2 {
@@ -514,8 +500,7 @@ func TestEarlyDemiseFollowsTheCastsTarget(t *testing.T) {
 	if got := spell.BonusCritPercent - base; math.Abs(got) > 1e-9 {
 		t.Errorf("Shadow Word: Death at a target above 20%% has %v bonus crit, want 0", got)
 	}
-	for !target.IsExecutePhase20() && !sim.Step() {
-	}
+	stepToExecute20(t, sim)
 	spell.SkipCastAndApplyEffects(sim, target)
 	if got := spell.BonusCritPercent - base; math.Abs(got-bonus) > 1e-9 {
 		t.Errorf("Shadow Word: Death at a target below 20%% has %v bonus crit, want %v", got, bonus)
@@ -526,23 +511,18 @@ func TestEarlyDemiseFollowsTheCastsTarget(t *testing.T) {
 func TestStarshardsTicksMeetTheTargetsFullResistance(t *testing.T) {
 	encounter := core.MakeSingleTargetEncounter(0)
 	encounter.Duration = 3600
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid: core.SinglePlayerRaidProto(&proto.Player{
-			Name:      "Starshards",
-			Race:      proto.Race_RaceNightElf,
-			Class:     proto.Class_ClassPriest,
-			Equipment: &proto.EquipmentSpec{},
-			Spec: &proto.Player_DpsPriest{
-				DpsPriest: &proto.DpsPriest{
-					Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}},
-				},
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(&proto.Player{
+		Name:      "Starshards",
+		Race:      proto.Race_RaceNightElf,
+		Class:     proto.Class_ClassPriest,
+		Equipment: &proto.EquipmentSpec{},
+		Spec: &proto.Player_DpsPriest{
+			DpsPriest: &proto.DpsPriest{
+				Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}},
 			},
-			Rotation: &proto.APLRotation{},
-		}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+		},
+		Rotation: &proto.APLRotation{},
+	}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
 
 	priest := sim.Raid.Parties[0].Players[0].(*Priest)
 	target := sim.Encounter.AllTargetUnits[0]
@@ -586,29 +566,21 @@ func TestStarshardsTicksMeetTheTargetsFullResistance(t *testing.T) {
 func TestPenanceHealsCritAndLeaveRevelationsCharge(t *testing.T) {
 	encounter := core.MakeSingleTargetEncounter(0)
 	encounter.Duration = 3600
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
-	for slot := range items {
-		items[slot] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 1613, Enchant: 8217}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid: core.SinglePlayerRaidProto(&proto.Player{
-			Name:          "Penance",
-			Race:          proto.Race_RaceTroll,
-			Class:         proto.Class_ClassPriest,
-			Equipment:     &proto.EquipmentSpec{Items: items},
-			TalentsString: "000000000000001",
-			Spec: &proto.Player_DpsPriest{
-				DpsPriest: &proto.DpsPriest{
-					Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}},
-				},
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(&proto.Player{
+		Name:          "Penance",
+		Race:          proto.Race_RaceTroll,
+		Class:         proto.Class_ClassPriest,
+		Equipment:     &proto.EquipmentSpec{Items: items},
+		TalentsString: "000000000000001",
+		Spec: &proto.Player_DpsPriest{
+			DpsPriest: &proto.DpsPriest{
+				Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}},
 			},
-			Rotation: &proto.APLRotation{},
-		}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+		},
+		Rotation: &proto.APLRotation{},
+	}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
 
 	priest := sim.Raid.Parties[0].Players[0].(*Priest)
 	healBolt := spellData.Penance.Highest().Refs()[1].ID
@@ -639,132 +611,35 @@ func TestPenanceHealsCritAndLeaveRevelationsCharge(t *testing.T) {
 	}
 }
 
-// Insight 8216 rolls on Touch of Weakness's strike and not on Shadowguard's (EV-0161).
-func TestInsightHearsTouchOfWeaknessButNotShadowguard(t *testing.T) {
-	const hits = 200
-	procs := func(race proto.Race, strikeID int32) int {
-		encounter := core.MakeSingleTargetEncounter(0)
-		encounter.Duration = 3600
-		items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
-		for slot := range items {
-			items[slot] = &proto.ItemSpec{}
-		}
-		items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 1613, Enchant: 8216}
-		sim := core.NewSim(&proto.RaidSimRequest{
-			Raid: core.SinglePlayerRaidProto(&proto.Player{
-				Name:      "Insight",
-				Race:      race,
-				Class:     proto.Class_ClassPriest,
-				Equipment: &proto.EquipmentSpec{Items: items},
-				Spec: &proto.Player_DpsPriest{
-					DpsPriest: &proto.DpsPriest{Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}}},
-				},
-				Rotation: &proto.APLRotation{},
-			}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-			Encounter:  encounter,
-			SimOptions: &proto.SimOptions{RandomSeed: 1},
-		}, simsignals.CreateSignals())
-		sim.Reset()
-		priest := sim.Raid.Parties[0].Players[0].(*Priest)
-		priest.AutoAttacks.CancelAutoSwing(sim)
-		target := sim.Encounter.AllTargetUnits[0]
-		buff := priest.GetAuraByID(core.ActionID{SpellID: 1299796})
-		trigger := priest.GetAura("Enchant Weapon - Insight")
-		strike := priest.GetSpell(core.ActionID{SpellID: strikeID})
-		if buff == nil || trigger == nil || trigger.Icd == nil || strike == nil {
-			t.Fatalf("8216 registers no buff or trigger with a cooldown, or the %v priest no strike %d", race, strikeID)
-		}
-		n := 0
-		for range hits {
-			buff.Deactivate(sim)
-			trigger.Icd.Reset()
-			priest.OnSpellHitDealt(sim, strike, &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: 1})
-			stepFor(t, sim, time.Second)
-			if buff.IsActive() {
-				n++
-			}
-		}
-		return n
+// Penance's expected damage is its bolt's times the bolt count and draws no random number.
+func TestPenanceExpectedDamageDrawsNothing(t *testing.T) {
+	rank := spellData.Penance.Highest()
+	boltRow := rank.Refs()[0]
+	original := *boltRow
+	boltRow.Effects = slices.Clone(boltRow.Effects)
+	t.Cleanup(func() { *boltRow = original })
+	for i := range boltRow.Effects {
+		boltRow.Effects[i].Variance = 0.2
 	}
-	if procs(proto.Race_RaceUndead, spellData.TouchOfWeakness.Highest().Refs()[0].ID) == 0 {
-		t.Errorf("%d Touch of Weakness strikes procced Insight none of the time, want some", hits)
-	}
-	if got := procs(proto.Race_RaceTroll, spellData.Shadowguard.Highest().Refs()[0].ID); got != 0 {
-		t.Errorf("%d Shadowguard strikes procced Insight %d times, want none", hits, got)
-	}
-}
 
-// Prayer of Mending's bounces heal through a proc of their own, which rolls Insight 8216 (EV-0161).
-func TestInsightHearsPrayerOfMendingsBounces(t *testing.T) {
-	const heals = 200
-	encounter := core.MakeSingleTargetEncounter(0)
-	encounter.Duration = 3600
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
-	for slot := range items {
-		items[slot] = &proto.ItemSpec{}
-	}
-	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 1613, Enchant: 8216}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid: core.SinglePlayerRaidProto(&proto.Player{
-			Name:          "Insight",
-			Race:          proto.Race_RaceHuman,
-			Class:         proto.Class_ClassPriest,
-			Equipment:     &proto.EquipmentSpec{Items: items},
-			TalentsString: "-00000000000000001",
-			Spec: &proto.Player_DpsPriest{
-				DpsPriest: &proto.DpsPriest{Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}}},
-			},
-			Rotation: &proto.APLRotation{},
-		}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
-	priest := sim.Raid.Parties[0].Players[0].(*Priest)
-	priest.AutoAttacks.CancelAutoSwing(sim)
-	buff := priest.GetAuraByID(core.ActionID{SpellID: 1299796})
-	trigger := priest.GetAura("Enchant Weapon - Insight")
-	rank := spellData.PrayerOfMending.Highest()
+	sim, priest := newDiscSim(t)
 	cast := priest.GetSpell(core.ActionID{SpellID: rank.ID})
-	bounce := priest.GetSpell(core.ActionID{SpellID: rank.ID, Tag: 1})
-	if buff == nil || trigger == nil || trigger.Icd == nil || cast == nil || bounce == nil {
-		t.Fatalf("8216 registers no buff or trigger with a cooldown, or Prayer of Mending %d no cast or bounce", rank.ID)
+	bolt := priest.GetSpell(core.ActionID{SpellID: boltRow.ID})
+	target := sim.Encounter.AllTargetUnits[0]
+	if !priest.Talents.Penance || cast == nil || bolt == nil || bolt.BonusVariance == 0 {
+		t.Fatalf("Penance %v, its cast %v and bolt %v with a bonus roll; want all", priest.Talents.Penance, cast, bolt)
 	}
 
-	priest.AddMana(sim, priest.MaxMana(), priest.NewManaMetrics(core.ActionID{SpellID: 1}))
-	if !cast.Cast(sim, &priest.Unit) {
-		t.Fatal("Prayer of Mending did not cast")
+	sim.Reseed(0)
+	want := sim.RandomFloat("Bonus Roll")
+	sim.Reseed(0)
+	bolts := float64(1 + cast.Dot(target).BaseTickCount)
+	expected := cast.ExpectedInitialDamage(sim, target)
+	if perBolt := bolt.ExpectedInitialDamage(sim, target); math.Abs(expected-perBolt*bolts) > 1e-9 {
+		t.Errorf("Penance's expected damage is %v, want %v bolts of %v", expected, bolts, perBolt)
 	}
-	stepFor(t, sim, 30*time.Second)
-	if bounce.SpellMetrics[priest.UnitIndex].Hits == 0 {
-		t.Fatal("Prayer of Mending's heals landed none through its bounce spell")
-	}
-
-	procs := 0
-	for range heals {
-		buff.Deactivate(sim)
-		trigger.Icd.Reset()
-		priest.OnHealDealt(sim, bounce, &core.SpellResult{Target: &priest.Unit, Outcome: core.OutcomeHit, Damage: 1})
-		stepFor(t, sim, time.Second)
-		if buff.IsActive() {
-			procs++
-		}
-	}
-	if procs == 0 {
-		t.Errorf("%d Prayer of Mending bounces procced Insight none of the time, want some", heals)
-	}
-}
-
-// Runs the sim for d, failing the test if the encounter ends first. An empty action at the end keeps the queue from
-// running dry.
-func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {
-	t.Helper()
-	end := sim.CurrentTime + d
-	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
-	for sim.CurrentTime < end {
-		if sim.Step() {
-			t.Fatal("the encounter ended early")
-		}
+	if got := sim.RandomFloat("Bonus Roll"); got != want {
+		t.Errorf("Penance's expected damage drew random numbers: the next draw is %v, want %v", got, want)
 	}
 }
 
@@ -790,13 +665,8 @@ func newPartySim(t *testing.T, race proto.Race, talents string, members ...strin
 	for _, name := range members {
 		players = append(players, priestPlayer(name, ""))
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid: &proto.Raid{Parties: []*proto.Party{{Players: players, Buffs: &proto.PartyBuffs{}}},
-			Buffs: &proto.RaidBuffs{}, Debuffs: &proto.Debuffs{}},
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{Players: players, Buffs: &proto.PartyBuffs{}}},
+		Buffs: &proto.RaidBuffs{}, Debuffs: &proto.Debuffs{}}, core.MakeSingleTargetEncounter(0))
 	return sim, sim.Raid.Parties[0].Players[0].(*Priest)
 }
 
@@ -838,19 +708,115 @@ func TestPrayerOfMendingRecastEndsTheRunningChain(t *testing.T) {
 		}
 		return n
 	}
-	runFor := func(d time.Duration) {
-		for end := sim.CurrentTime + d; sim.CurrentTime < end && !sim.Step(); {
-		}
-	}
 
 	spell.SkipCastAndApplyEffects(sim, &priest.Unit)
-	runFor(2 * time.Second)
+	core.StepFor(t, sim, 2*time.Second)
 	if got := heals(); got != 1 {
 		t.Fatalf("the first chain healed %d times in its first 2 s, want 1", got)
 	}
 	spell.SkipCastAndApplyEffects(sim, &priest.Unit)
-	runFor(30 * time.Second)
+	core.StepFor(t, sim, 30*time.Second)
 	if got, want := heals(), 1+charges; got != want {
 		t.Errorf("a recast after the first heal left %d heals in all, want the old chain's 1 and the new chain's %d", got, charges)
+	}
+}
+
+// Insight 8216 rolls on Touch of Weakness's strike and not on Shadowguard's (EV-0161).
+func TestInsightHearsTouchOfWeaknessButNotShadowguard(t *testing.T) {
+	const hits = 200
+	procs := func(race proto.Race, strikeID int32) int {
+		encounter := core.MakeSingleTargetEncounter(0)
+		encounter.Duration = 3600
+		items := core.EmptyItemSpecs()
+		items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 1613, Enchant: 8216}
+		sim := core.NewTestSim(core.SinglePlayerRaidProto(&proto.Player{
+			Name:      "Insight",
+			Race:      race,
+			Class:     proto.Class_ClassPriest,
+			Equipment: &proto.EquipmentSpec{Items: items},
+			Spec: &proto.Player_DpsPriest{
+				DpsPriest: &proto.DpsPriest{Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}}},
+			},
+			Rotation: &proto.APLRotation{},
+		}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
+		priest := sim.Raid.Parties[0].Players[0].(*Priest)
+		priest.AutoAttacks.CancelAutoSwing(sim)
+		target := sim.Encounter.AllTargetUnits[0]
+		buff := priest.GetAuraByID(core.ActionID{SpellID: 1299796})
+		trigger := priest.GetAura("Enchant Weapon - Insight")
+		strike := priest.GetSpell(core.ActionID{SpellID: strikeID})
+		if buff == nil || trigger == nil || trigger.Icd == nil || strike == nil {
+			t.Fatalf("8216 registers no buff or trigger with a cooldown, or the %v priest no strike %d", race, strikeID)
+		}
+		n := 0
+		for range hits {
+			buff.Deactivate(sim)
+			trigger.Icd.Reset()
+			priest.OnSpellHitDealt(sim, strike, &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: 1})
+			core.StepFor(t, sim, time.Second)
+			if buff.IsActive() {
+				n++
+			}
+		}
+		return n
+	}
+	if procs(proto.Race_RaceUndead, spellData.TouchOfWeakness.Highest().Refs()[0].ID) == 0 {
+		t.Errorf("%d Touch of Weakness strikes procced Insight none of the time, want some", hits)
+	}
+	if got := procs(proto.Race_RaceTroll, spellData.Shadowguard.Highest().Refs()[0].ID); got != 0 {
+		t.Errorf("%d Shadowguard strikes procced Insight %d times, want none", hits, got)
+	}
+}
+
+// Prayer of Mending's bounces heal through a proc of their own, which rolls Insight 8216 (EV-0161).
+func TestInsightHearsPrayerOfMendingsBounces(t *testing.T) {
+	const heals = 200
+	encounter := core.MakeSingleTargetEncounter(0)
+	encounter.Duration = 3600
+	items := core.EmptyItemSpecs()
+	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 1613, Enchant: 8216}
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(&proto.Player{
+		Name:          "Insight",
+		Race:          proto.Race_RaceHuman,
+		Class:         proto.Class_ClassPriest,
+		Equipment:     &proto.EquipmentSpec{Items: items},
+		TalentsString: "-00000000000000001",
+		Spec: &proto.Player_DpsPriest{
+			DpsPriest: &proto.DpsPriest{Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}}},
+		},
+		Rotation: &proto.APLRotation{},
+	}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
+	priest := sim.Raid.Parties[0].Players[0].(*Priest)
+	priest.AutoAttacks.CancelAutoSwing(sim)
+	buff := priest.GetAuraByID(core.ActionID{SpellID: 1299796})
+	trigger := priest.GetAura("Enchant Weapon - Insight")
+	rank := spellData.PrayerOfMending.Highest()
+	cast := priest.GetSpell(core.ActionID{SpellID: rank.ID})
+	bounce := priest.GetSpell(core.ActionID{SpellID: rank.ID, Tag: 1})
+	if buff == nil || trigger == nil || trigger.Icd == nil || cast == nil || bounce == nil {
+		t.Fatalf("8216 registers no buff or trigger with a cooldown, or Prayer of Mending %d no cast or bounce", rank.ID)
+	}
+
+	priest.AddMana(sim, priest.MaxMana(), priest.NewManaMetrics(core.ActionID{SpellID: 1}))
+	if !cast.Cast(sim, &priest.Unit) {
+		t.Fatal("Prayer of Mending did not cast")
+	}
+	core.StepFor(t, sim, 30*time.Second)
+	if bounce.SpellMetrics[priest.UnitIndex].Hits == 0 {
+		t.Fatal("Prayer of Mending's heals landed none through its bounce spell")
+	}
+
+	procs := 0
+	for range heals {
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		priest.OnHealDealt(sim, bounce, &core.SpellResult{Target: &priest.Unit, Outcome: core.OutcomeHit, Damage: 1})
+		core.StepFor(t, sim, time.Second)
+		if buff.IsActive() {
+			procs++
+		}
+	}
+	if procs == 0 {
+		t.Errorf("%d Prayer of Mending bounces procced Insight none of the time, want some", heals)
 	}
 }

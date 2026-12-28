@@ -5,6 +5,7 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
@@ -26,6 +27,11 @@ type Hunter struct {
 	Pet      *HunterPet
 	Hawks    []*HawkPet
 	nextHawk int // The hawk the next Summon Hawk sends.
+
+	// The weave window of the last Auto Shot: whether it is rolled yet, for which Auto Shot, and whether it is taken.
+	weaveRolled   bool
+	weaveRolledAt time.Duration
+	weaveTaken    bool
 
 	RapidFire         *core.Spell
 	RaptorStrike      *core.Spell
@@ -54,13 +60,6 @@ func RegisterHunter() {
 		func(character *core.Character, options *proto.Player, raid *proto.Raid) core.Agent {
 			return NewHunter(character, options, options.GetHunter().Options.ClassOptions, raid)
 		},
-		func(player *proto.Player, spec any) {
-			playerSpec, ok := spec.(*proto.Player_Hunter)
-			if !ok {
-				panic("Invalid spec value for Hunter!")
-			}
-			player.Spec = playerSpec
-		},
 	)
 }
 
@@ -82,8 +81,12 @@ func NewHunter(character *core.Character, options *proto.Player, hunterOptions *
 
 	hunter.EnableManaBar()
 
-	// A gun is taken to fire arrows too, so no bullets are kept beside them.
-	hunter.PseudoStats.BonusRangedDps += arrows[hunterOptions.Ammo.String()].DPS
+	// Arrows and bullets fit any ranged weapon here.
+	ammo, ok := arrows[hunterOptions.Ammo.String()]
+	if !ok {
+		ammo = bullets[hunterOptions.Ammo.String()]
+	}
+	hunter.PseudoStats.BonusRangedDps += ammo.DPS
 	hunter.PseudoStats.RangedSpeedMultiplier *= core.SymmetricMultiplierFromPercent(quivers[hunterOptions.QuiverBonus.String()].Haste)
 
 	hunter.EnableAutoAttacks(hunter, core.AutoAttackOptions{
@@ -95,7 +98,7 @@ func NewHunter(character *core.Character, options *proto.Player, hunterOptions *
 		AutoSwingMelee:  true,
 	})
 
-	// Auto Shot is spell 75; its class flags put the auto inside the talents that name it.
+	// Auto Shot is spell 75. Its class flags put the auto inside the talents that name it.
 	rangedConfig := hunter.AutoAttacks.RangedConfig()
 	rangedConfig.MinRange = core.MinRangedRange // the spell's 8 yd, counted from both units' reach
 	rangedConfig.MaxRange = float64(autoShotRank.MaxRange)
@@ -160,7 +163,11 @@ func dropOtherSting(sim *core.Simulation, sting *core.Aura) {
 }
 
 func isSerpentSting(aura *core.Aura) bool {
-	return aura.ActionID.SpellID == serpentStingTrainerRank.ID || aura.ActionID.SpellID == serpentStingBookRank.ID
+	isRank := false
+	spellData.SerpentSting.Each(func(_ int32, rank *spelldata.Spell) {
+		isRank = isRank || rank.ID == aura.ActionID.SpellID
+	})
+	return isRank
 }
 
 func (hunter *Hunter) AddRaidBuffs(raidBuffs *proto.RaidBuffs) {
@@ -174,6 +181,21 @@ func (hunter *Hunter) AddPartyBuffs(_ *proto.PartyBuffs) {
 
 func (hunter *Hunter) Reset(_ *core.Simulation) {
 	hunter.nextHawk = 0
+	hunter.weaveRolled = false
+}
+
+// Whether the hunter takes the weave window its last Auto Shot opened: rolled at the first ask after each Auto Shot,
+// so a window missed stays missed until the next Auto Shot.
+func (hunter *Hunter) weaveWindowTaken(sim *core.Simulation) bool {
+	missed := hunter.Options.GetMissedWeaves()
+	if missed <= 0 {
+		return true
+	}
+	if last := hunter.AutoAttacks.PreviousRangedAttack(); !hunter.weaveRolled || last != hunter.weaveRolledAt {
+		hunter.weaveRolled, hunter.weaveRolledAt = true, last
+		hunter.weaveTaken = !sim.Proc(missed, "Missed Weave")
+	}
+	return hunter.weaveTaken
 }
 
 func (hunter *Hunter) OnEncounterStart(sim *core.Simulation) {

@@ -2,6 +2,7 @@ package core
 
 import (
 	"math"
+	"slices"
 	"strconv"
 	"time"
 )
@@ -50,6 +51,8 @@ type Dot struct {
 	onSnapshot OnSnapshot
 	onTick     OnTick
 	tickAction *PendingAction
+	tickFn     func(*Simulation) // periodicTick, bound once for every tick action.
+	spareTick  *PendingAction    // A dropped tick action that nothing holds, for the next one.
 
 	tickPeriod     time.Duration // hasted time between each tick, rounded to full ms
 	BaseTickLength time.Duration // time between each tick
@@ -60,6 +63,7 @@ type Dot struct {
 	BaseTickCount          int32 // base tick count without haste applied
 	remainingTicks         int32
 	ticksDone              int32         // The periodic ticks since the dot was applied.
+	shortTickAt            time.Duration // Where ExtendExpiry left the end between two ticks, NeverExpires for an end on one.
 	BaseDurationMultiplier float64       // Some effects extend the BaseDuration - i.E. 50% - the DoTs will be subject to normal DoT fitting for base duration extend
 	BaseDurationFlat       time.Duration // Added to the BaseDuration; the DoT fits it into whole extra ticks
 
@@ -71,7 +75,8 @@ type Dot struct {
 	affectedByRealHaste  bool // tick length are shortened based on real haste
 	hasteReducesDuration bool // does not gain additional ticks after a haste threshold, HasteAffectsDuration in dbc
 	isChanneled          bool
-	paidMana             bool // The channel paid mana when it started.
+	paidMana             bool          // The channel paid mana when it started.
+	clipDelay            time.Duration // The channel's clip delay, drawn when it starts.
 
 	rankGroup *dotRankGroup
 	rank      int32
@@ -108,7 +113,7 @@ func (dot *Dot) isImmuneBleed() bool {
 // find its own Dot up.
 const BleedAuraTag = "Bleed"
 
-// A rank does not land while a higher rank from the same caster is up on the unit; otherwise it ends
+// A rank does not land while a higher rank from the same caster is up on the unit. Otherwise it ends
 // the other ranks there before it starts.
 func (dot *Dot) replaceOtherRanks(sim *Simulation) bool {
 	if dot.higherRankActive() {
@@ -182,7 +187,7 @@ func (dot *Dot) NextTickAt() time.Duration {
 	if !dot.IsActive() {
 		return 0
 	}
-	return dot.tickAction.NextActionAt
+	return min(dot.tickAction.NextActionAt, dot.shortTickAt)
 }
 
 func (dot *Dot) TimeUntilNextTick(sim *Simulation) time.Duration {
@@ -253,15 +258,36 @@ func (dot *Dot) CopyDotAndApply(sim *Simulation, originaldot *Dot) {
 	dot.Activate(sim)
 
 	// recreate with new period, resetting the next tick.
+	nextTick := originaldot.tickAction.NextActionAt
 	if dot.tickAction != nil {
-		dot.tickAction.Cancel(sim)
+		dot.cancelTick(sim)
 	}
-	pa := &PendingAction{
-		NextActionAt: originaldot.tickAction.NextActionAt,
-		OnAction:     dot.periodicTick,
+	dot.scheduleTick(sim, nextTick)
+}
+
+// Lets a running dot last extendBy longer and leaves its tick timer alone. At most longest is left after it, even
+// on a dot with more than that left. An end between two ticks deals a whole tick (EV-0306). An ended dot stays down.
+func (dot *Dot) ExtendExpiry(sim *Simulation, extendBy time.Duration, longest time.Duration) {
+	if !dot.IsActive() {
+		return
 	}
-	dot.tickAction = pa
-	sim.AddPendingAction(dot.tickAction)
+
+	end := sim.CurrentTime + min(dot.RemainingDuration(sim)+extendBy, longest)
+	afterNext := end - dot.tickAction.NextActionAt
+	// The tick at the end counts as one more when it is short.
+	dot.remainingTicks = int32((afterNext + 2*dot.tickPeriod - 1) / dot.tickPeriod)
+	dot.shortTickAt = TernaryDuration(afterNext%dot.tickPeriod == 0, NeverExpires, end)
+	dot.moveEnd(sim, end)
+}
+
+// Moves a running dot's end, to an earlier time too.
+func (dot *Dot) moveEnd(sim *Simulation, end time.Duration) {
+	dot.UpdateExpires(end)
+	// An aura's end is checked at its unit's earliest one, which a shorter end has to move.
+	if end < dot.Aura.Unit.minExpires {
+		dot.Aura.Unit.minExpires = end
+		sim.rescheduleTracker(end)
+	}
 }
 
 // This is the incredibly cursed way of extending DoT durations.
@@ -293,12 +319,7 @@ func (dot *Dot) durationExtendInternal(sim *Simulation, extendBy time.Duration, 
 	// ensure the tick is at least scheduled for the future ..
 	nextTick := max(previousTick+dot.tickPeriod, sim.CurrentTime+1*time.Millisecond)
 
-	dot.tickAction.Cancel(sim)
-	dot.tickAction = &PendingAction{
-		NextActionAt: nextTick,
-		// Priority:     ActionPriorityDOT,
-		OnAction: dot.periodicTick,
-	}
+	dot.cancelTick(sim)
 
 	// cap the total duration to the amount of hasted ticks a new dot would have
 	extendDuration := min(dot.RemainingDuration(sim)+extendBy,
@@ -306,7 +327,7 @@ func (dot *Dot) durationExtendInternal(sim *Simulation, extendBy time.Duration, 
 	dot.remainingTicks = dot.calculateTickCount(extendDuration-(nextTick-sim.CurrentTime), dot.tickPeriod) + 1
 
 	dot.Duration = nextTick - sim.CurrentTime + time.Duration(dot.remainingTicks-1)*dot.tickPeriod
-	sim.AddPendingAction(dot.tickAction)
+	dot.scheduleTick(sim, nextTick)
 	dot.Refresh(sim)
 }
 
@@ -337,13 +358,31 @@ func (dot *Dot) pushBackChannel(sim *Simulation) time.Duration {
 		return cut
 	}
 	dot.remainingTicks = int32((end-next)/dot.tickPeriod) + 1
-	dot.UpdateExpires(end)
-	// An aura's end is checked at its unit's earliest one, which a shorter end has to move.
-	if end < dot.Aura.Unit.minExpires {
-		dot.Aura.Unit.minExpires = end
-		sim.rescheduleTracker(end)
-	}
+	dot.moveEnd(sim, end)
 	return cut
+}
+
+// Cancels and clears the dot's tick action, and keeps it for the next one only when nothing can reach it
+// again. A Step that popped it (consumed) still reads its cancelled flag after this, and a tick that
+// reapplies its own dot queues the new action twice, which Cancel takes out once.
+func (dot *Dot) cancelTick(sim *Simulation) {
+	pa := dot.tickAction
+	pa.Cancel(sim)
+	dot.tickAction = nil
+	if !pa.consumed && !slices.Contains(sim.pendingActions, pa) {
+		dot.spareTick = pa
+	}
+}
+
+func (dot *Dot) scheduleTick(sim *Simulation, at time.Duration) {
+	pa := dot.spareTick
+	dot.spareTick = nil
+	if pa == nil {
+		pa = &PendingAction{OnAction: dot.tickFn}
+	}
+	pa.NextActionAt = at
+	dot.tickAction = pa
+	sim.AddPendingAction(pa)
 }
 
 func (dot *Dot) periodicTick(sim *Simulation) {
@@ -375,7 +414,7 @@ func (dot *Dot) periodicTick(sim *Simulation) {
 	}
 
 	// Dot might have been disabled in tick. For channeled spells, don't reschedule
-	// once all ticks are consumed; the aura may still be alive filling the GCD.
+	// once all ticks are consumed. The aura may still be alive filling the GCD.
 	if dot.IsActive() && (!dot.isChanneled || dot.remainingTicks > 0) {
 		dot.tickAction.NextActionAt = sim.CurrentTime + dot.tickPeriod
 		sim.AddPendingAction(dot.tickAction)
@@ -383,7 +422,17 @@ func (dot *Dot) periodicTick(sim *Simulation) {
 }
 
 func (dot *Dot) getChannelClipDelay() time.Duration {
-	return dot.Spell.Unit.ChannelClipDelay
+	return dot.clipDelay
+}
+
+// A person moves on after a channel a little sooner or later each time, so with a range set each channel draws its
+// clip delay from it when it starts, and every clip check of that channel reads the draw.
+func (dot *Dot) drawChannelClipDelay(sim *Simulation) {
+	unit := dot.Spell.Unit
+	dot.clipDelay = unit.ChannelClipDelay
+	if unit.channelClipDelayMax > unit.ChannelClipDelay {
+		dot.clipDelay = time.Duration(sim.RollWithLabel(float64(unit.ChannelClipDelay), float64(unit.channelClipDelayMax), "Channel Clip Delay"))
+	}
 }
 func (dot *Dot) ChannelCanBeInterrupted(sim *Simulation) bool {
 	if !dot.isChanneled {
@@ -409,14 +458,11 @@ func newDot(config Dot) *Dot {
 
 	dot.tickPeriod = dot.BaseTickLength
 	dot.Duration = dot.tickPeriod * time.Duration(dot.BaseTickCount)
+	dot.tickFn = dot.periodicTick
 
 	dot.ApplyOnGain(func(aura *Aura, sim *Simulation) {
-		dot.tickAction = &PendingAction{
-			NextActionAt: sim.CurrentTime + dot.tickPeriod,
-			// Priority:     ActionPriorityDOT,
-			OnAction: dot.periodicTick,
-		}
-		sim.AddPendingAction(dot.tickAction)
+		dot.shortTickAt = NeverExpires
+		dot.scheduleTick(sim, sim.CurrentTime+dot.tickPeriod)
 		if dot.isChanneled {
 			// Starting a channel ends the unit's running one with no further tick. That end clears the
 			// channel state and the rotation's interrupt condition, so it runs before this channel takes them.
@@ -424,24 +470,25 @@ func newDot(config Dot) *Dot {
 				running.stopTicking(sim)
 				running.Deactivate(sim)
 			}
+			// The claim credits the regen up to the channel, so it runs before the channel counts as up.
+			dot.paidMana = dot.Spell.Unit.claimChannelPayment(dot)
+			dot.drawChannelClipDelay(sim)
 			dot.Spell.Unit.ChanneledDot = dot
 			if rotation := dot.Spell.Unit.Rotation; rotation != nil {
 				rotation.adoptChannelAction(dot)
 			}
-			dot.paidMana = dot.Spell.Unit.claimChannelPayment(dot)
 		}
 	})
 	dot.ApplyOnExpire(func(aura *Aura, sim *Simulation) {
 		// the core scheduling fails to process ticks first so we need to apply the last tick
 		// A channel whose last tick has run keeps its tick action at that time, as one cut short does.
-		if dot.tickAction.NextActionAt == sim.CurrentTime && !(dot.isChanneled && dot.remainingTicks == 0) {
+		if (dot.tickAction.NextActionAt == sim.CurrentTime || dot.shortTickAt == sim.CurrentTime) && !(dot.isChanneled && dot.remainingTicks == 0) {
 			dot.remainingTicks--
 			dot.ticksDone++
 			dot.TickOnce(sim)
 		}
 
-		dot.tickAction.Cancel(sim)
-		dot.tickAction = nil
+		dot.cancelTick(sim)
 		if dot.isChanneled {
 			channelDelay := dot.getChannelClipDelay()
 			if dot.Spell.Unit.channelPaidMana() {
@@ -475,6 +522,18 @@ type DotArray []*Dot
 
 func (dots DotArray) Get(target *Unit) *Dot {
 	return dots[target.UnitIndex]
+}
+
+// Calls do for each target's dot in unit order, then for the area's.
+func (spell *Spell) eachDot(do func(dot *Dot)) {
+	for _, dot := range spell.dots {
+		if dot != nil {
+			do(dot)
+		}
+	}
+	if spell.aoeDot != nil {
+		do(spell.aoeDot)
+	}
 }
 
 func (spell *Spell) createDots(config DotConfig, isHot bool) {
@@ -610,12 +669,7 @@ func (dot *Dot) RestoreState(state DotState, sim *Simulation) {
 
 	// recreate with new period, resetting the next tick.
 	if dot.tickAction != nil {
-		dot.tickAction.Cancel(sim)
+		dot.cancelTick(sim)
 	}
-	pa := &PendingAction{
-		NextActionAt: sim.CurrentTime + state.NextTickIn,
-		OnAction:     dot.periodicTick,
-	}
-	dot.tickAction = pa
-	sim.AddPendingAction(dot.tickAction)
+	dot.scheduleTick(sim, sim.CurrentTime+state.NextTickIn)
 }

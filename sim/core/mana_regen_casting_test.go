@@ -11,7 +11,6 @@ import (
 func TestSpiritRegenWhileCastingStopsAtAllOfIt(t *testing.T) {
 	unit := &Unit{PseudoStats: stats.NewPseudoStats()}
 	unit.manaRegenMultiplier, unit.innervateManaRegenMultiplier = 1, 1
-	unit.spiritRegenBase, unit.spiritRegenPerSpirit = 7.5, 1.0/10
 	unit.stats[stats.Spirit] = 100
 
 	full := unit.ManaRegenPerSecondWhileNotCasting()

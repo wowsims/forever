@@ -35,7 +35,8 @@ func DefaultItemSetSlots() []proto.ItemSlot {
 	}
 }
 
-// The set id decides where both sides carry one; a Season of Discovery reissue shares a Classic set's name under its own id.
+// The set id decides where both sides carry one. A Season of Discovery reissue shares a Classic set's name under its
+// own id.
 func (set *ItemSet) holds(item Item) bool {
 	if item.SetID > 0 && set.ID > 0 {
 		return item.SetID == set.ID
@@ -79,7 +80,7 @@ func NewItemSet(set ItemSet) *ItemSet {
 
 	if WITH_DB {
 		// A set the sim implements may have no members in the loaded database. Skipping keeps
-		// the bonus around for the day those items return; panicking would stop the sim from
+		// the bonus around for the day those items return. Panicking would stop the sim from
 		// starting over missing content.
 		if !foundID || !foundName || (len(set.AlternativeName) > 0 && !foundAlternativeName) {
 			missingItemSets = append(missingItemSets, set.Name)
@@ -97,7 +98,7 @@ var missingItemSets []string
 // The set names skipped because the loaded database holds none of their items.
 func MissingItemSets() []string { return missingItemSets }
 
-// The registered sets; a set skipped for holding no items in the database is in MissingItemSets instead.
+// The registered sets. A set skipped for holding no items in the database is in MissingItemSets instead.
 func ItemSets() []*ItemSet { return sets }
 
 type SetBonus struct {
@@ -120,13 +121,13 @@ type SetBonus struct {
 
 type SetBonusCollection []SetBonus
 
-// Returns a list describing all active set bonuses.
-func (equipment *Equipment) getSetBonuses() SetBonusCollection {
+// Returns a list describing all active set bonuses. A piece the class cannot use does not count toward its set.
+func (equipment *Equipment) getSetBonuses(class proto.Class) SetBonusCollection {
 	var activeBonuses SetBonusCollection
 
 	setItemCount := make(map[*ItemSet]int32)
 	for _, item := range equipment {
-		if item.SetName == "" {
+		if item.SetName == "" || !item.UsableBy(class) {
 			continue
 		}
 
@@ -169,11 +170,11 @@ func (equipment *Equipment) getSetBonuses() SetBonusCollection {
 }
 
 func (character *Character) getActiveSetBonuses() SetBonusCollection {
-	return character.Equipment.getSetBonuses()
+	return character.Equipment.getSetBonuses(character.Class)
 }
 
 func (character *Character) getUnequippedSetBonuses() SetBonusCollection {
-	return character.ItemSwap.unEquippedItems.getSetBonuses()
+	return character.ItemSwap.unEquippedItems.getSetBonuses(character.Class)
 }
 
 func (collection SetBonusCollection) ContainsBonus(setName string, count int32) bool {
@@ -196,9 +197,7 @@ func (character *Character) hasUnequippedSetBonus(setName string, count int32) b
 }
 
 func (character *Character) CouldHaveSetBonus(set *ItemSet, numItems int32) bool {
-	if character.Env != nil && character.Env.IsFinalized() {
-		panic("CouldHaveSetBonus is very slow and should never be called after finalization. Try caching the value during construction instead!")
-	}
+	character.refuseOnceFinalized("CouldHaveSetBonus is very slow and should never be called after finalization. Try caching the value during construction instead!")
 
 	if _, ok := set.Bonuses[numItems]; !ok {
 		panic(fmt.Sprintf("Item set %s does not have a bonus with %d pieces.", set.Name, numItems))

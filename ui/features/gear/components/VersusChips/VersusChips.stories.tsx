@@ -1,7 +1,9 @@
 import { VersusEffect, VersusEffectKind } from '@generated/proto/api';
 import { AreaStats, AreaType, CreatureFamily, MobType, MobTypeStats, ScalingItemProperties, Stat, Target } from '@generated/proto/common';
+import { Stats } from '@sim/proto/stats';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { makeUIItem } from '@testing/storybook/fixtures/protos';
+import { fn } from 'storybook/test';
 
 import { VersusChipsView } from './VersusChips';
 
@@ -13,8 +15,8 @@ const ITEM = makeUIItem({
 	areaTypes: [AreaType.AreaTypeSnowy],
 	scalingOptions: {
 		0: ScalingItemProperties.create({
-			mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeUndead], stats: { [Stat.StatAttackPower]: 81 } })],
-			areaStats: [AreaStats.create({ areaType: AreaType.AreaTypeSnowy, stats: { [Stat.StatStamina]: 10 } })],
+			mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeUndead], unitStats: Stats.fromMap({ [Stat.StatAttackPower]: 81 }).toProto() })],
+			areaStats: [AreaStats.create({ areaType: AreaType.AreaTypeSnowy, unitStats: Stats.fromMap({ [Stat.StatStamina]: 10 }).toProto() })],
 		}),
 	},
 });
@@ -28,6 +30,7 @@ const meta = {
 		targets: [Target.create({ mobType: MobType.MobTypeUndead }), Target.create({ mobType: MobType.MobTypeHumanoid })],
 		areaTypes: [],
 		versusEffects: [],
+		onToggle: fn(),
 	},
 	argTypes: {
 		item: { control: false },

@@ -1,4 +1,4 @@
-/** The first `minimumItems` rows cannot be removed; every row after them can. */
+/** The first `minimumItems` rows cannot be removed, and every row after them can. */
 export const canDeleteAt = (index: number, minimumItems: number | undefined): boolean => !minimumItems || index + 1 > minimumItems;
 
 /** Moves `from` to `to` in a copy of `list`, with `to` read against the pre-removal positions. */

@@ -8,96 +8,38 @@ import (
 
 func (shaman *Shaman) registerRestorationTalents() {
 	// Tier 1
-	shaman.applyImprovedHealingWave()
-	shaman.applyTidalFocus()
+	spelldata.ParseStatic(&shaman.Character, spellData.ImprovedHealingWave.Rank(shaman.Talents.ImprovedHealingWave))
+	spelldata.ParseStatic(&shaman.Character, spellData.TidalFocus.Rank(shaman.Talents.TidalFocus))
 
 	// Tier 2
-	shaman.applyMindfulness()
-	shaman.applyNaturalGrace()
-	shaman.applyTotemicFocus()
-	shaman.applyImprovedReincarnation()
+	spelldata.ParseStatic(&shaman.Character, spellData.Mindfulness.Rank(shaman.Talents.Mindfulness))
+	spelldata.ParseStatic(&shaman.Character, spellData.NaturalGrace.Rank(shaman.Talents.NaturalGrace))
+	spelldata.ParseStatic(&shaman.Character, spellData.TotemicFocus.Rank(shaman.Talents.TotemicFocus))
+	// Effect 3, the health and mana Reincarnation restores, is skipped by the parse.
+	spelldata.ParseStatic(&shaman.Character, spellData.ImprovedReincarnation.Rank(shaman.Talents.ImprovedReincarnation))
 
 	// Tier 3
 	// Ancestral Healing (16176) raises the healed target's armor through Ancestral Fortitude (16177).
 	//
 	// TODO: To be implemented as a buff on the receiver, the way Inspiration is in core/buffs.
-	shaman.applyHealingFocus()
+
+	// The chance a hit does not push back a hardcast of the healing spells its class flags name.
+	spelldata.ParseStatic(&shaman.Character, spellData.HealingFocus.Rank(shaman.Talents.HealingFocus))
 	// Water Shield (408510): shields.go, registerWaterShieldSpell
 
 	// Tier 4
-	shaman.applyTidalMastery()
-	// Restorative Totems (16187): effect 1, Mana Spring Totem's, is read by its aura in totems.go.
-	//
-	// TODO: Effect 2, Healing Stream Totem's, waits on that totem.
+	spelldata.ParseStatic(&shaman.Character, spellData.TidalMastery.Rank(shaman.Talents.TidalMastery))
 	shaman.applyManaTideTotem()
 
 	// Tier 5
-	shaman.applyHealingWay()
+	spelldata.ParseStatic(&shaman.Character, spellData.HealingWay.Rank(shaman.Talents.HealingWay))
 	shaman.applyNaturesSwiftness()
 
 	// Tier 6
-	shaman.applyPurification()
+	spelldata.ParseStatic(&shaman.Character, spellData.Purification.Rank(shaman.Talents.Purification))
 
 	// Tier 7
 	shaman.applyRiptide()
-}
-
-func (shaman *Shaman) applyImprovedHealingWave() {
-	if shaman.Talents.ImprovedHealingWave == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.ImprovedHealingWave.Rank(shaman.Talents.ImprovedHealingWave))
-}
-
-// The chance a hit does not push back a hardcast of the healing spells its class flags name.
-func (shaman *Shaman) applyHealingFocus() {
-	if shaman.Talents.HealingFocus == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.HealingFocus.Rank(shaman.Talents.HealingFocus))
-}
-
-func (shaman *Shaman) applyTotemicFocus() {
-	if shaman.Talents.TotemicFocus == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.TotemicFocus.Rank(shaman.Talents.TotemicFocus))
-}
-
-func (shaman *Shaman) applyMindfulness() {
-	if shaman.Talents.Mindfulness == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.Mindfulness.Rank(shaman.Talents.Mindfulness))
-}
-
-func (shaman *Shaman) applyNaturalGrace() {
-	if shaman.Talents.NaturalGrace == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.NaturalGrace.Rank(shaman.Talents.NaturalGrace))
-}
-
-func (shaman *Shaman) applyTidalFocus() {
-	if shaman.Talents.TidalFocus == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.TidalFocus.Rank(shaman.Talents.TidalFocus))
-}
-
-// Effect 3, the health and mana Reincarnation restores, is skipped by the parse.
-func (shaman *Shaman) applyImprovedReincarnation() {
-	if shaman.Talents.ImprovedReincarnation == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.ImprovedReincarnation.Rank(shaman.Talents.ImprovedReincarnation))
-}
-
-func (shaman *Shaman) applyTidalMastery() {
-	if shaman.Talents.TidalMastery == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.TidalMastery.Rank(shaman.Talents.TidalMastery))
 }
 
 var manaTideTotemRank = spellData.ManaTideTotem.Highest()
@@ -115,13 +57,6 @@ func (shaman *Shaman) applyManaTideTotem() {
 		Spell: manaTideTotem,
 		Type:  core.CooldownTypeMana,
 	})
-}
-
-func (shaman *Shaman) applyHealingWay() {
-	if shaman.Talents.HealingWay == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.HealingWay.Rank(shaman.Talents.HealingWay))
 }
 
 var naturesSwiftnessRank = spellData.NaturesSwiftness.Highest()
@@ -143,12 +78,7 @@ func (shaman *Shaman) applyNaturesSwiftness() {
 	nsAura := shaman.RegisterAura(config)
 	spelldata.ParseEffects(&shaman.Character, nsAura, naturesSwiftnessRank)
 
-	spellConfig := spelldata.SpellConfig(&shaman.Unit, naturesSwiftnessRank,
-		spelldata.Flags(core.SpellFlagNoOnCastComplete))
-	spellConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		nsAura.Activate(sim)
-	}
-	spellConfig.RelatedSelfBuff = nsAura
+	spellConfig := spelldata.SpellConfig(&shaman.Unit, naturesSwiftnessRank, spelldata.SelfBuff(nsAura))
 
 	shaman.AddMajorCooldown(core.MajorCooldown{
 		Spell: shaman.RegisterSpell(spellConfig),
@@ -156,18 +86,9 @@ func (shaman *Shaman) applyNaturesSwiftness() {
 	})
 }
 
-func (shaman *Shaman) applyPurification() {
-	if shaman.Talents.Purification == 0 {
-		return
-	}
-	spelldata.ParseStatic(&shaman.Character, spellData.Purification.Rank(shaman.Talents.Purification))
-}
-
 // The talent teaches Riptide (408521).
-//
-// TODO: To be implemented with the healing spells.
 func (shaman *Shaman) applyRiptide() {
-	if !shaman.Talents.Riptide {
-		return
+	if shaman.Talents.Riptide {
+		shaman.registerRiptide()
 	}
 }

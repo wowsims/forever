@@ -84,7 +84,7 @@ func diffMaps(path string, fd protoreflect.FieldDescriptor, a, b protoreflect.Ma
 	}
 }
 
-// Compares one value of field fd, an element of it when it is a list; an invalid value is unset.
+// Compares one value of field fd, an element of it when it is a list. An invalid value is unset.
 func diffValues(path string, fd protoreflect.FieldDescriptor, x, y protoreflect.Value, out *[]difference) {
 	switch {
 	case x.IsValid() && y.IsValid() && fd.Message() != nil:

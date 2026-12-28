@@ -172,7 +172,7 @@ func TestElunesLight(t *testing.T) {
 }
 
 // One-bit class flags in family, on the lowest bit that every mask in named sets and no mask in
-// unnamed sets; zero flags where no bit does.
+// unnamed sets, or zero flags if no bit does.
 func oneClassFlagBit(family int32, named, unnamed []ClassFlags) ClassFlags {
 	for word := range 4 {
 		for bit := range 32 {
@@ -505,6 +505,7 @@ func TestSkyborneCastsShareACooldown(t *testing.T) {
 		buffed  float64
 	}{
 		{proto.Race_RaceHighOrderSkyborne, 1259705, "Energized", func(fw *fakeDotWarlock) float64 { return fw.manaRegenMultiplier }, 1.5, 2},
+		{proto.Race_RaceHighOrderSkyborne, 1259705, "Energized", func(fw *fakeDotWarlock) float64 { return fw.PseudoStats.HealthRegenMultiplier }, 1.5, 2},
 		{proto.Race_RaceWindshaperSkyborne, 1259686, "Elemental Blessing", func(fw *fakeDotWarlock) float64 { return fw.PseudoStats.MovementSpeedMultiplier }, 1.15, 1.3},
 	} {
 		for tag, want := range []float64{tc.plain, tc.buffed} {
@@ -574,26 +575,21 @@ func TestInnervateReplacesEnergized(t *testing.T) {
 
 // Blood Fury's multipliers report the stats they add on gain and the stats they remove on expire.
 func TestBloodFuryReportsItsTemporaryStats(t *testing.T) {
-	sim := NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{Parties: []*proto.Party{{
-			Players: []*proto.Player{{
-				Name:      "Orc",
-				Class:     proto.Class_ClassWarrior,
-				Race:      proto.Race_RaceOrc,
-				Buffs:     &proto.IndividualBuffs{},
-				Spec:      &proto.Player_DpsWarrior{},
-				Equipment: &proto.EquipmentSpec{},
-				Rotation:  &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
-			}},
-			Buffs: &proto.PartyBuffs{},
-		}}},
-		Encounter: &proto.Encounter{
-			Targets:  []*proto.Target{{Name: "target", Level: 63, MobType: proto.MobType_MobTypeHumanoid}},
-			Duration: 180,
-		},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := NewTestSim(&proto.Raid{Parties: []*proto.Party{{
+		Players: []*proto.Player{{
+			Name:      "Orc",
+			Class:     proto.Class_ClassWarrior,
+			Race:      proto.Race_RaceOrc,
+			Buffs:     &proto.IndividualBuffs{},
+			Spec:      &proto.Player_DpsWarrior{},
+			Equipment: &proto.EquipmentSpec{},
+			Rotation:  &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
+		}},
+		Buffs: &proto.PartyBuffs{},
+	}}}, &proto.Encounter{
+		Targets:  []*proto.Target{{Name: "target", Level: 63, MobType: proto.MobType_MobTypeHumanoid}},
+		Duration: 180,
+	})
 
 	character := sim.Raid.Parties[0].Players[0].GetCharacter()
 	bloodFury := character.GetAura("Blood Fury")
@@ -647,13 +643,6 @@ func init() {
 		proto.Player_Warlock{},
 		proto.Spec_SpecWarlock,
 		newFakeDotWarlock,
-		func(player *proto.Player, spec any) {
-			playerSpec, ok := spec.(*proto.Player_Warlock)
-			if !ok {
-				panic("Invalid spec value for Warlock!")
-			}
-			player.Spec = playerSpec
-		},
 	)
 }
 
@@ -715,7 +704,7 @@ func (fw *fakeDotWarlock) Initialize() {
 		},
 	})
 
-	// Both on the Eureka! channel mask and on its cost mask; only Drain Life is a channel.
+	// Both on the Eureka! channel mask and on its cost mask. Only Drain Life is a channel.
 	mods := eurekaMods(1259821)
 	onEurekaMasks := oneClassFlagBit(ClassSpellFamilies[proto.Class_ClassWarlock], []ClassFlags{mods.ChannelFlags, mods.CostFlags}, nil)
 	fw.DrainLife = fw.RegisterSpell(fakeWarlockDot(689, "Drain Life", onEurekaMasks, SpellFlagChanneled))
@@ -886,5 +875,46 @@ func TestTouchOfTheGraveIgnoresShadowModifiers(t *testing.T) {
 	}
 	if got := drain.AttackerDamageMultiplier(attackTable, false); got != 1 {
 		t.Errorf("the drain should take no damage done multiplier of the caster, got x%0.2f", got)
+	}
+}
+
+// The drain heals the caster for its leech share of the damage it dealt as a heal of its own, which the
+// caster's healing taken scales. The caster's healing done, healing power and crit chance do not.
+func TestTouchOfTheGraveHealsForTheDamageDealt(t *testing.T) {
+	sim, fw, _ := setupTouchOfTheGraveWarlock(t)
+	target := fw.CurrentTarget
+	drain := fw.GetSpell(ActionID{SpellID: 1260198})
+	heal := fw.GetSpell(ActionID{SpellID: 1260198, Tag: leechHealTag})
+	if heal == nil {
+		t.Fatalf("Touch of the Grave's heal is not registered")
+	}
+	// The fake warlock has no stamina. It gets a 1000 pool, well below full so no heal overheals.
+	fw.AddStatDynamic(sim, stats.Health, 1000-fw.MaxHealth())
+	fw.RemoveHealth(sim, fw.CurrentHealth()-100)
+	fw.AddStatsDynamic(sim, stats.Stats{stats.SpellCritPercent: 100, stats.HealingPower: 1000})
+	fw.PseudoStats.HealingDealtMultiplier = 2
+	fw.PseudoStats.HealingTakenMultiplier = 0.5
+
+	for range 10 {
+		drain.Cast(sim, target)
+	}
+
+	dealt := drain.SpellMetrics[target.UnitIndex].TotalDamage
+	healed := heal.SpellMetrics[fw.UnitIndex]
+	if dealt == 0 {
+		t.Fatalf("the drain dealt no damage, so the test proves nothing")
+	}
+	share := touchOfTheGrave(1260201).HealShare
+	if !WithinToleranceFloat64(dealt*share*0.5, healed.TotalHealing, 1e-6) {
+		t.Errorf("the drain healed %.3f for %.3f damage dealt, want x%.2f of it under x0.5 healing taken", healed.TotalHealing, dealt, share)
+	}
+	if healed.Crits != 0 {
+		t.Errorf("the heal crit %d times, want never", healed.Crits)
+	}
+	if healed.TotalThreat != 0 {
+		t.Errorf("the heal booked %.3f threat on the caster, want it on the enemies", healed.TotalThreat)
+	}
+	if threat := heal.SpellMetrics[target.UnitIndex].TotalThreat; !WithinToleranceFloat64(healed.TotalHealing*ThreatPerHealingDone, threat, 1e-6) {
+		t.Errorf("the heal made %.3f threat on the enemy, want %.3f for the health it restored", threat, healed.TotalHealing*ThreatPerHealingDone)
 	}
 }

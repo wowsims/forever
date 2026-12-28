@@ -2,7 +2,7 @@ import clsx, { type ClassValue } from 'clsx';
 import type { ComponentPropsWithoutRef } from 'react';
 
 export interface TableHeaderCellProps extends Omit<ComponentPropsWithoutRef<'th'>, 'className'> {
-	/** Lets the label wrap; a header cell stays on one line otherwise. */
+	/** Lets the label wrap. A header cell stays on one line otherwise. */
 	wrap?: boolean;
 	className?: ClassValue;
 	testId?: string;

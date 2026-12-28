@@ -82,6 +82,99 @@ func TestAttachMobTypeBonusStatsFollowsTheAura(t *testing.T) {
 	}
 }
 
+// Every bonus on one health percent adds up from that phase on, each percent starts with its own phase,
+// and a bonus taken away is gone.
+func TestStatsBelowHealthAddUpPerHealthPercent(t *testing.T) {
+	sim := executeTestSim(180, 0.2, 0.35, 1)
+	target := sim.Encounter.AllTargets[0]
+	player := &sim.Raid.Parties[0].Players[0].GetCharacter().Unit
+	table := player.AttackTables[target.UnitIndex]
+	swing := &Spell{Unit: player, SpellSchool: SpellSchoolPhysical, ProcMask: ProcMaskMeleeMHAuto}
+	shot := &Spell{Unit: player, SpellSchool: SpellSchoolPhysical, ProcMask: ProcMaskRangedAuto}
+	bolt := &Spell{Unit: player, SpellSchool: SpellSchoolFire, ProcMask: ProcMaskSpellDamage}
+	// Past the aura crit suppression, so every further point of crit counts in full.
+	player.stats[stats.PhysicalCritPercent] += 20
+	read := func() [7]float64 {
+		return [7]float64{
+			swing.MeleeAttackPower(&target.Unit), shot.RangedAttackPower(&target.Unit), swing.BonusDamage(table), bolt.BonusDamage(table),
+			swing.PhysicalCritChance(table) * 100, shot.PhysicalCritChance(table) * 100, bolt.SpellCritChance(&target.Unit) * 100,
+		}
+	}
+	base := read()
+	expect := func(when string, want [7]float64) {
+		t.Helper()
+		for i, got := range read() {
+			if !WithinToleranceFloat64(want[i], got-base[i], 1e-9) {
+				t.Errorf("%s: read %d gains %v, want %v", when, i, got-base[i], want[i])
+			}
+		}
+	}
+
+	player.addStatsBelowHealth(35, stats.Stats{stats.AttackPower: 10})
+	player.addStatsBelowHealth(25, stats.Stats{stats.AttackPower: 100, stats.RangedAttackPower: 50, stats.PhysicalCritPercent: 6, stats.SpellCritPercent: 5})
+	second := stats.Stats{stats.PhysicalDamage: 7, stats.SpellDamage: 30, stats.PhysicalCritPercent: 2, stats.RangedCritPercent: 1}
+	player.addStatsBelowHealth(25, second)
+
+	expect("above 35%", [7]float64{})
+	sim.advance(target.executeAt35)
+	expect("below 35%", [7]float64{10})
+	sim.advance(target.executeAt25)
+	expect("below 25%", [7]float64{110, 50, 7, 30, 8, 9, 5})
+	player.addStatsBelowHealth(25, second.Invert())
+	expect("below 25% with the second bonus gone", [7]float64{110, 50, 0, 0, 6, 6, 5})
+
+	heal := &Spell{Unit: player, SpellSchool: SpellSchoolHoly, ProcMask: ProcMaskSpellHealing}
+	player.SetCurrentHealthPercent(0.26)
+	above := heal.HealingCritChance(player)
+	player.SetCurrentHealthPercent(0.24)
+	if got := (heal.HealingCritChance(player) - above) * 100; !WithinToleranceFloat64(5, got, 1e-9) {
+		t.Errorf("a heal on a friendly unit below 25%% health gains %v crit, want 5", got)
+	}
+}
+
+func TestAttachStatsBelowHealthFollowsTheAura(t *testing.T) {
+	unit, below, above := newVersusTestUnit()
+	below.Defender.executePhase = 25
+	aura := unit.RegisterAura(Aura{Label: "Below Health", Duration: NeverExpires}).
+		AttachStatsBelowHealth(25, stats.Stats{stats.SpellCritPercent: 6})
+
+	aura.OnGain(aura, nil)
+	if low, high := below.statBelowHealth(stats.SpellCritPercent), above.statBelowHealth(stats.SpellCritPercent); low != 6 || high != 0 {
+		t.Errorf("spell crit %v below 25%% and %v above while up, want 6 and 0", low, high)
+	}
+	aura.OnExpire(aura, nil)
+	if got := below.statBelowHealth(stats.SpellCritPercent); got != 0 {
+		t.Errorf("spell crit %v below 25%% after expiry, want 0", got)
+	}
+}
+
+// A cleave adds the low-health share of the attack power its base damage read once, and only to the target
+// below the health percent, whichever target the base damage was read on.
+func TestCleaveReadingAStatTakesEachTargetsOwnLowHealthShare(t *testing.T) {
+	sim := executeTestSim(180, 0.2, 0.35, 2)
+	player := sim.Raid.Parties[0].Players[0].GetCharacter()
+	low, high := &sim.Encounter.AllTargets[0].Unit, &sim.Encounter.AllTargets[1].Unit
+	low.executePhase = 25
+	damage := map[*Unit]float64{}
+	spell := versusTestSpell(player, 101, SpellSchoolHoly, func(sim *Simulation, target *Unit, spell *Spell) {
+		read := StatRead{Stat: stats.AttackPower, PerPoint: 1.0 / 14}
+		for _, result := range spell.CalcCleaveDamageReading(sim, target, 2, attackPowerDamage(spell, target), read, spell.OutcomeAlwaysHitNoHitCounter) {
+			damage[result.Target] = result.Damage
+		}
+		spell.DealBatchedAoeDamage(sim)
+	})
+
+	spell.SkipCastAndApplyEffects(sim, low)
+	base := damage[low]
+	player.addStatsBelowHealth(25, stats.Stats{stats.AttackPower: 140})
+	for _, first := range []*Unit{low, high} {
+		spell.SkipCastAndApplyEffects(sim, first)
+		if !WithinToleranceFloat64(base+10, damage[low], 1e-9) || !WithinToleranceFloat64(base, damage[high], 1e-9) {
+			t.Errorf("read on %s: %v below 25%% and %v above, want %v and %v", first.Label, damage[low], damage[high], base+10, base)
+		}
+	}
+}
+
 type versusLogTest struct {
 	sim    *Simulation
 	unit   *Character
@@ -106,7 +199,7 @@ func versusLogTestOn(sim *Simulation, unit *Character) *versusLogTest {
 	return vt
 }
 
-// Deals 100 damage; the strike adds attack power to it, as a weapon strike does.
+// Deals 100 damage. The strike adds attack power to it, as a weapon strike does.
 func (vt *versusLogTest) deal(spell *Spell, outcome HitOutcome) {
 	baseDamage := 100.0
 	if spell == vt.strike {
@@ -221,6 +314,20 @@ func TestDamageLogNamesTheSpellsOwnVersusBonusAndTheFamily(t *testing.T) {
 	vt.unit.AddMobTypeBonusStats(ActionID{SpellID: 22}, stats.Stats{stats.AttackPower: 81, stats.SpellDamage: 40}, vt.target.MobType)
 
 	if line, want := vt.damageLine(t, bolt, OutcomeHit), "Humanoid (Orc): {SpellID: 101} x3 base; {SpellID: 22} +40 SpellDamage]"; versusTag(line) != want {
+		t.Errorf("line %q, want the tag %q", line, want)
+	}
+}
+
+func TestDamageLogNamesTheMountASpellsOwnBonusMatched(t *testing.T) {
+	vt := newVersusLogTest()
+	strike := versusTestHit(vt.unit, 101, SpellSchoolPhysical, flatDamage)
+	strike.VersusBonus = &VersusBonus{Multiplier: 2, Mounted: true}
+
+	if line := vt.damageLine(t, strike, OutcomeHit); versusTag(line) != "" {
+		t.Errorf("on foot: line %q, want no tag", line)
+	}
+	vt.target.Mounted = true
+	if line, want := vt.damageLine(t, strike, OutcomeHit), "Humanoid, mounted: {SpellID: 101} x2 base]"; versusTag(line) != want {
 		t.Errorf("line %q, want the tag %q", line, want)
 	}
 }
@@ -623,7 +730,7 @@ func TestAreaHitsTakeTheAoECapBeforeTheOutcomeRoll(t *testing.T) {
 func TestDamageLogNamesAnItemsStatsByTheItem(t *testing.T) {
 	vt := newVersusLogTest()
 	item := &Item{ID: 12345, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {MobTypeStats: []*proto.MobTypeStats{
-		{MobTypes: []proto.MobType{vt.target.MobType}, Stats: map[int32]float64{int32(stats.AttackPower): 81}},
+		{MobTypes: []proto.MobType{vt.target.MobType}, UnitStats: stats.Stats{stats.AttackPower: 81}.ToUnitStatsProto()},
 	}}}}
 	vt.unit.addItemMobTypeStats(item, 1)
 
@@ -696,5 +803,45 @@ func TestDamageWithoutALogBuildsNoTag(t *testing.T) {
 
 	if with := testing.AllocsPerRun(100, hit); with != without {
 		t.Errorf("a hit with no log allocates %v times under versus bonuses, %v without", with, without)
+	}
+}
+
+// A channel's start that lands for no damage is marked as the channel start. A miss, a channel's hit that deals
+// damage, a hit an absorb takes whole and a zero-damage hit of a spell that is no channel keep their usual line.
+func TestDamageLogMarksAChannelsStart(t *testing.T) {
+	vt := newVersusLogTest()
+	channel := vt.unit.RegisterSpell(SpellConfig{
+		ActionID:         ActionID{SpellID: 102},
+		SpellSchool:      SpellSchoolArcane,
+		ProcMask:         ProcMaskSpellDamage,
+		Flags:            SpellFlagChanneled,
+		DamageMultiplier: 1,
+		ThreatMultiplier: 1,
+	})
+	// absorbed is the damage the hit rolled before an absorb took it.
+	outcomeOnly := func(spell *Spell, outcome HitOutcome, absorbed float64) func() {
+		return func() {
+			result := spell.CalcOutcome(vt.sim, vt.target, func(_ *Simulation, result *SpellResult, _ *AttackTable) {
+				result.Outcome = outcome
+				result.PostOutcomeDamage = absorbed
+			})
+			spell.DealOutcome(vt.sim, result)
+		}
+	}
+
+	for _, c := range []struct {
+		name string
+		hit  func()
+		want string
+	}{
+		{"channel start", outcomeOnly(channel, OutcomeHit, 0), "{SpellID: 102} Hit (channel start) (SpellSchool: "},
+		{"missed channel start", outcomeOnly(channel, OutcomeMiss, 0), "{SpellID: 102} Miss (SpellSchool: "},
+		{"channel hit an absorb takes whole", outcomeOnly(channel, OutcomeHit, 100), "{SpellID: 102} Hit for 0.000 damage (SpellSchool: "},
+		{"channel hit with damage", func() { vt.deal(channel, OutcomeHit) }, " damage (SpellSchool: "},
+		{"zero-damage hit of no channel", outcomeOnly(vt.strike, OutcomeHit, 0), "{SpellID: 100} Hit for 0.000 damage (SpellSchool: "},
+	} {
+		if line := vt.lineOf(t, c.hit); !strings.Contains(line, c.want) {
+			t.Errorf("%s: line %q, want it to hold %q", c.name, line, c.want)
+		}
 	}
 }

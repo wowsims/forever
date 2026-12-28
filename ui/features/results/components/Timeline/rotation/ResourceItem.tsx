@@ -15,7 +15,7 @@ export interface ResourceItemProps {
 const FILL_CLASSES: Record<string, string> = {
 	mana: 'bottom-0 w-full bg-resource-mana',
 	focus: 'bottom-0 w-2 bg-orange',
-	energy: 'bottom-0 w-2 bg-damage-partial',
+	energy: 'bottom-0 w-full bg-resource-energy',
 	'lunar-energy': 'bottom-0 w-6 bg-resource-lunar-energy',
 	'solar-energy': 'top-0 w-6 bg-resource-solar-energy',
 };

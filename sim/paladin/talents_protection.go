@@ -9,11 +9,13 @@ import (
 
 func (paladin *Paladin) registerProtectionTalents() {
 	// Tier 1
-	paladin.applyDivineIntellect()
+	// Divine Intellect - Increases your total Intellect by 2/4/6/8/10%.
+	spelldata.ParseStatic(&paladin.Character, spellData.DivineIntellect.Rank(paladin.Talents.DivineIntellect))
 	paladin.applyRedoubt()
 
 	// Tier 2
-	paladin.applyPrecision()
+	// Precision - Improves your chance to hit by 1/2/3%.
+	spelldata.ParseStatic(&paladin.Character, spellData.Precision.Rank(paladin.Talents.Precision))
 	// Guardian's Favor changes Blessing of Protection and Blessing of Freedom, which are not modelled.
 	paladin.applySacredDuty()
 
@@ -21,12 +23,14 @@ func (paladin *Paladin) registerProtectionTalents() {
 	// Templar's Bulwark registered in registerTalentSpells
 	// Improved Hammer of Justice shortens a cooldown the sim does not model.
 	paladin.applyShieldSpecialization()
-	paladin.applyToughness()
+	// Toughness - Increases your armor value from items by 2/4/6/8/10%.
+	spelldata.ParseStatic(&paladin.Character, spellData.Toughness.Rank(paladin.Talents.Toughness))
 
 	// Tier 4
 	// Swift Judgement registered in registerTalentSpells
 	paladin.applyImprovedRighteousFury()
-	paladin.applyAnticipation()
+	// Anticipation - Increases your Defense Skill by 4/8/12/16/20.
+	spelldata.ParseStatic(&paladin.Character, spellData.Anticipation.Rank(paladin.Talents.Anticipation))
 
 	// Tier 5
 	// Stoicism shortens Stun and Charm effects, which the sim never suffers.
@@ -38,24 +42,6 @@ func (paladin *Paladin) registerProtectionTalents() {
 
 	// Tier 7
 	paladin.applyShieldsworn()
-}
-
-// Divine Intellect - Increases your total Intellect by 2/4/6/8/10%.
-func (paladin *Paladin) applyDivineIntellect() {
-	if paladin.Talents.DivineIntellect == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&paladin.Character, spellData.DivineIntellect.Rank(paladin.Talents.DivineIntellect))
-}
-
-// Toughness - Increases your armor value from items by 2/4/6/8/10%.
-func (paladin *Paladin) applyToughness() {
-	if paladin.Talents.Toughness == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&paladin.Character, spellData.Toughness.Rank(paladin.Talents.Toughness))
 }
 
 // Redoubt - Damaging melee attacks against you have a 10% chance to increase your chance to block
@@ -96,25 +82,7 @@ func (paladin *Paladin) applyRedoubt() {
 	paladin.MakeProcTriggerAura(trigger)
 }
 
-// Precision - Improves your chance to hit by 1/2/3%.
-func (paladin *Paladin) applyPrecision() {
-	if paladin.Talents.Precision == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&paladin.Character, spellData.Precision.Rank(paladin.Talents.Precision))
-}
-
-// Anticipation - Increases your Defense Skill by 4/8/12/16/20.
-func (paladin *Paladin) applyAnticipation() {
-	if paladin.Talents.Anticipation == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&paladin.Character, spellData.Anticipation.Rank(paladin.Talents.Anticipation))
-}
-
-// Improved Righteous Fury - While Righteous Fury is active, all damage taken is reduced by 3/6/9%.
+// Improved Righteous Fury - While Righteous Fury is active, all damage taken is reduced by 4/8/12%.
 func (paladin *Paladin) applyImprovedRighteousFury() {
 	if paladin.Talents.ImprovedRighteousFury == 0 {
 		return
@@ -285,9 +253,7 @@ func (paladin *Paladin) applyIronCreed() {
 
 	// The talent hears any melee special and names its ability only in the tooltip.
 	// Avoided strikes in EV-0057.
-	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.IronCreed.Rank(paladin.Talents.IronCreed), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-		ironCreed.Activate(sim)
-	})
+	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.IronCreed.Rank(paladin.Talents.IronCreed), core.ActivateAura(ironCreed))
 	trigger.Name = "Iron Creed - Trigger" + paladin.Label
 	trigger.ClassSpellMask = SpellMaskHolyStrike
 	trigger.Outcome = core.OutcomeEmpty
@@ -327,9 +293,7 @@ func (paladin *Paladin) applyShieldsworn() {
 		ClassSpellMask:     SpellMaskHolyStrike,
 		ExtraCondition:     paladin.strikesWithShield,
 		TriggerImmediately: true,
-		Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			spellBlock.Activate(sim)
-		},
+		Handler:            core.ActivateAura(spellBlock),
 	})
 }
 

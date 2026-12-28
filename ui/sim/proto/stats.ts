@@ -1,6 +1,7 @@
 import { StatCapConfig, StatCapType, StatWeightsResult, UIStat as UnitStatProto } from '@generated/proto/api';
 import { Class, PseudoStat, Stat, UnitStats } from '@generated/proto/common';
-import { translatePseudoStat, translateStat } from '@i18n/localization';
+import { translateGivenStat, translatePseudoStat, translateStat } from '@i18n/localization';
+import type { JsonValue } from '@protobuf-ts/runtime';
 
 import * as Mechanics from '../constants/mechanics';
 import { CURRENT_API_VERSION } from '../constants/other';
@@ -198,7 +199,7 @@ export class UnitStat {
 		}
 	}
 
-	// The stored weight of a rating is per rating point and of a percent pseudo-stat per percentage point; a rating
+	// The stored weight of a rating is per rating point and of a percent pseudo-stat per percentage point. A rating
 	// with a percent (hit, crit, haste, expertise, dodge, parry, block) shows per percentage point, so its shown
 	// weight is the stored one times the rating points one percent takes. Every other stat shows as stored.
 	private epShownScale(): number {
@@ -287,6 +288,10 @@ export class UnitStat {
 	static getAll(): Array<UnitStat> {
 		return [UnitStat.getAllStats(), UnitStat.getAllPseudoStats()].flat();
 	}
+	/** The unit stat at an index of the sim's: the stats, then the pseudo stats (UnitStatFromIdx in sim/core/stats/stats.go). */
+	static fromIndex(index: number): UnitStat {
+		return UnitStat.getAll()[index];
+	}
 
 	// Returns the "parent" Stat (such as HitRating) associated with a
 	// "child" PseudoStat (such as PhysicalHitPercent), or null if there is
@@ -307,7 +312,8 @@ export class UnitStat {
 			return Stat.StatBlockValue;
 		} else if (pseudoStatName.includes('Block')) {
 			return Stat.StatBlockRating;
-		} else if (pseudoStatName.includes('SchoolHit')) {
+		} else if (pseudoStatName.includes('SchoolHit') || pseudoStatName.endsWith('AverageHit')) {
+			// A hand's average hit is weapon damage, not a hit chance.
 			return null;
 		} else if (pseudoStatName.includes('Haste')) {
 			return Stat.StatHasteRating;
@@ -343,14 +349,16 @@ const RATING_WEIGHTED_PERCENT_PSEUDO_STATS = new Map<PseudoStat, { root: Stat; p
 
 // The melee, ranged and spell percents one hit, crit or haste rating raises together, at perPercent rating
 // per percent point. Each percent's weight measures its own channel alone: melee attacks, ranged attacks or
-// spells. RatingChannelTable in sim/core/unit.go is the back end's copy of the same channels; the two are
-// kept in sync by hand.
-const RATING_CHANNELS = new Map<Stat, { channels: [PseudoStat, PseudoStat, PseudoStat]; perPercent: number }>([
+// spells. RatingChannelTable in sim/core/unit.go is the back end's copy of the same channels, and the two are
+// kept in sync by hand. A ranged percent with rangedHoldsMelee includes the melee share, as an item states it
+// (PercentPseudoStat.MeleeShare in sim/core/stats/stats.go).
+const RATING_CHANNELS = new Map<Stat, { channels: [PseudoStat, PseudoStat, PseudoStat]; perPercent: number; rangedHoldsMelee: boolean }>([
 	[
 		Stat.StatHitRating,
 		{
 			channels: [PseudoStat.PseudoStatMeleeHitPercent, PseudoStat.PseudoStatRangedHitPercent, PseudoStat.PseudoStatSpellHitPercent],
 			perPercent: Mechanics.HIT_RATING_PER_HIT_PERCENT,
+			rangedHoldsMelee: true,
 		},
 	],
 	[
@@ -358,6 +366,7 @@ const RATING_CHANNELS = new Map<Stat, { channels: [PseudoStat, PseudoStat, Pseud
 		{
 			channels: [PseudoStat.PseudoStatMeleeCritPercent, PseudoStat.PseudoStatRangedCritPercent, PseudoStat.PseudoStatSpellCritPercent],
 			perPercent: Mechanics.CRIT_RATING_PER_CRIT_PERCENT,
+			rangedHoldsMelee: true,
 		},
 	],
 	[
@@ -365,21 +374,30 @@ const RATING_CHANNELS = new Map<Stat, { channels: [PseudoStat, PseudoStat, Pseud
 		{
 			channels: [PseudoStat.PseudoStatMeleeHastePercent, PseudoStat.PseudoStatRangedHastePercent, PseudoStat.PseudoStatSpellHastePercent],
 			perPercent: Mechanics.HASTE_RATING_PER_HASTE_PERCENT,
+			rangedHoldsMelee: false,
 		},
 	],
 ]);
-const CHANNEL_PSEUDO_STATS = new Set([...RATING_CHANNELS.values()].flatMap(({ channels }) => channels));
+const RATING_OF_CHANNEL = new Map([...RATING_CHANNELS].flatMap(([rating, { channels }]) => channels.map(channel => [channel, rating] as const)));
+const CHANNEL_PSEUDO_STATS = new Set(RATING_OF_CHANNEL.keys());
 
-// The classes whose Ranged Hit % never falls back to hit rating, so hit that reaches ranged attacks alone is worth the
-// weight the weights give Ranged Hit % and nothing when they leave it out. A warrior's Thunder Clap rolls spell hit and
-// a shaman has no ranged attack. A paladin's Judgement of Righteousness, Judgement of Fury and Hammer of Wrath roll
-// ranged hit on top of melee hit, a small share of what hit rating is worth, which the paladin specs weigh as Ranged
-// Hit % of its own.
-// ClassesWithoutRangedHitFallback in sim/core/unit.go is the back end's copy; the two are kept in sync by hand.
-const CLASSES_WITHOUT_RANGED_HIT_FALLBACK: ReadonlySet<Class> = new Set([Class.ClassWarrior, Class.ClassPaladin, Class.ClassShaman]);
+// The hit, crit or haste rating whose melee, ranged and spell percents include this one, or undefined for any other.
+export const channelRatingOf = (pseudoStat: PseudoStat): Stat | undefined => RATING_OF_CHANNEL.get(pseudoStat);
 
-const channelHasEPFallback = (pseudoStat: PseudoStat, playerClass: Class): boolean =>
-	pseudoStat !== PseudoStat.PseudoStatRangedHitPercent || !CLASSES_WITHOUT_RANGED_HIT_FALLBACK.has(playerClass);
+// The stats every spec offers beside its own: a row on the character sheet, a row in the EP dialog and the enchants
+// that grant them. Spirit, for its health regen.
+export const EVERY_SPEC_STATS: ReadonlyArray<Stat> = [Stat.StatSpirit];
+
+// The rating channel percents among a spec's display stats: the channels its hit, crit and haste rating weights
+// stand for.
+export const epChannelsOf = (displayStats: ReadonlyArray<UnitStat>): PseudoStat[] =>
+	displayStats.flatMap(stat => (stat.isPseudoStat() && CHANNEL_PSEUDO_STATS.has(stat.getPseudoStat()) ? [stat.getPseudoStat()] : []));
+
+// Whether a channel percent the weights leave at 0 may fall back to its rating's weight: where the spec shows it, or
+// where it shows none of that rating's channels. ChannelHasEPFallback in sim/core/unit.go is the back end's copy, and
+// the two are kept in sync by hand.
+const channelHasEPFallback = (channels: ReadonlyArray<PseudoStat>, pseudoStat: PseudoStat, epChannels: ReadonlyArray<PseudoStat>): boolean =>
+	epChannels.includes(pseudoStat) || !channels.some(channel => epChannels.includes(channel));
 
 const displayStatOrder: Array<UnitStat> = [
 	UnitStat.fromStat(Stat.StatHealth),
@@ -548,10 +566,11 @@ export class Stats {
 	// The part of a rating's melee, ranged and spell percents every channel holds is worth the rating's
 	// weight, or, where the weights leave the rating at 0, the sum of the channel weights they give.
 	// What a channel holds beyond it is worth that percent's own weight. A channel the weights leave at
-	// 0 falls back to what the rating is worth past the channels they weigh, and any other percent to
-	// its rating's weight. The fallbacks of one rating count once, as the largest, since the one rating
-	// raises them all. A class in CLASSES_WITHOUT_RANGED_HIT_FALLBACK gets no fallback for Ranged Hit %.
-	computeEP(epWeights: Stats, playerClass: Class): number {
+	// 0 falls back to what the rating is worth past the channels they weigh where channelHasEPFallback
+	// allows it for epChannels, the channel percents the spec shows (epChannelsOf), and any other percent
+	// to its rating's weight. The fallbacks of one rating count once, as the largest, since the one rating
+	// raises them all.
+	computeEP(epWeights: Stats, epChannels: ReadonlyArray<PseudoStat>): number {
 		let total = 0;
 		this.stats.forEach((stat, idx) => {
 			total += stat * epWeights.stats[idx];
@@ -581,7 +600,7 @@ export class Stats {
 			total += common * (perPercent || weighted);
 			const residual = Math.max(0, perPercent - weighted);
 			channels.forEach((pseudoStat, i) =>
-				addPercent(rating, pseudoStat, values[i] - common, channelHasEPFallback(pseudoStat, playerClass) ? residual : 0),
+				addPercent(rating, pseudoStat, values[i] - common, channelHasEPFallback(channels, pseudoStat, epChannels) ? residual : 0),
 			);
 		});
 
@@ -692,6 +711,22 @@ export class Stats {
 		}
 	}
 }
+
+/**
+ * Stored unit stats JSON in the form `Stats.toProto` writes now: the current proto version, every stat and pseudo stat.
+ * Stats a newer build wrote stay as they are, since this build would cut the pseudo stats it does not know.
+ */
+export const currentUnitStatsJson = (json: JsonValue): JsonValue => {
+	const unitStats = UnitStats.fromJson(json, { ignoreUnknownFields: true });
+	const newer = unitStats.apiVersion > CURRENT_API_VERSION || unitStats.stats.length > STATS_LEN || unitStats.pseudoStats.length > PSEUDOSTATS_LEN;
+	return newer ? json : (Stats.fromProto(unitStats).toJson() as JsonValue);
+};
+
+/** The stats of a database entry's unit stats, indexed by Stat, empty when it holds none. */
+export const statArrayOf = (unitStats: UnitStats | undefined): Array<number> => unitStats?.stats ?? [];
+
+/** The pseudo stats of a database entry's unit stats, indexed by PseudoStat, empty when it holds none. */
+export const pseudoStatArrayOf = (unitStats: UnitStats | undefined): Array<number> => unitStats?.pseudoStats ?? [];
 
 // Folds a stat weights result down to a single EP number, weighted by the
 // player's EP ratios (dps, hps, tps, dtps, tmi, pDeath — in that order).
@@ -880,10 +915,64 @@ export function computeStatAttribution(
 	return { base: baseDelta, gear: gearDelta, talents: talentsDelta, buffs: buffsDelta, consumes: consumesDelta, debuffs: debuffsDelta, final: finalStats };
 }
 
+const signedAmount = (value: number): string => `${value > 0 ? '+' : ''}${Number(value.toFixed(2))}`;
+
+/** A percent bonus as the UI shows it, with its sign and to two decimals, as "+1.5%". */
+export const signedPercent = (percent: number): string => `${signedAmount(percent)}%`;
+
 // A stat bonus as the UI shows it, with its sign. A rating the game shows as a percent reads as that percent.
 export const signedStatAmount = (stat: Stat, value: number): string => {
 	const unitStat = UnitStat.fromStat(stat);
-	const percent = unitStat.isPercentRating();
-	const shown = percent ? unitStat.convertRatingToPercent(value)! : value;
-	return `${shown > 0 ? '+' : ''}${Number(shown.toFixed(2))}${percent ? '%' : ''}`;
+	return unitStat.isPercentRating() ? signedPercent(unitStat.convertRatingToPercent(value)!) : signedAmount(value);
+};
+
+/** The stats unit stats hold, by Stat, leaving out zeros. */
+export const statMapOf = (unitStats: UnitStats | undefined): Record<number, number> =>
+	Object.fromEntries(
+		Stats.fromProto(unitStats)
+			.asProtoArray()
+			.flatMap((value, stat) => (value !== 0 ? [[stat, value]] : [])),
+	);
+
+export interface StatAmount {
+	key: string;
+	stat?: Stat;
+	name: string;
+	/** Signed, as "+35" or "+1%". */
+	amount: string;
+}
+
+/**
+ * Each stat and percent unit stats hold. A percent equal on a rating's three channels reads as one, "+1% Crit". A ranged
+ * hit or crit percent holds the melee share, so one equal to the melee percent is left out. Ranged haste is a channel of
+ * its own and stays.
+ */
+export const unitStatAmounts = (unitStats: UnitStats | undefined): Array<StatAmount> => {
+	const percents = new Map<PseudoStat, number>();
+	unitStats?.pseudoStats.forEach((value, pseudoStat) => value !== 0 && percents.set(pseudoStat, value));
+	const channels: Array<StatAmount> = [];
+	RATING_CHANNELS.forEach(({ channels: [melee, ranged, spell], rangedHoldsMelee }, rating) => {
+		const value = percents.get(melee);
+		if (value === undefined) return;
+		if (percents.get(ranged) === value && percents.get(spell) === value) {
+			percents.delete(melee);
+			percents.delete(ranged);
+			percents.delete(spell);
+			channels.push({ key: `percent-${Stat[rating]}`, name: translateStat(rating), amount: signedPercent(value) });
+		} else if (rangedHoldsMelee && percents.get(ranged) === value) {
+			percents.delete(ranged);
+		}
+	});
+	return [
+		...Object.entries(statMapOf(unitStats)).map(([key, value]) => {
+			const stat = Number(key) as Stat;
+			return { key: `stat-${stat}`, stat, name: translateGivenStat(stat), amount: signedStatAmount(stat, value) };
+		}),
+		...channels,
+		...[...percents].map(([pseudoStat, value]) => ({
+			key: `percent-${PseudoStat[pseudoStat]}`,
+			name: translatePseudoStat(pseudoStat),
+			amount: signedPercent(value),
+		})),
+	];
 };

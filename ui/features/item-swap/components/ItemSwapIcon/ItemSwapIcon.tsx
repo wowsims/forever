@@ -1,37 +1,35 @@
 import { EquippedItemIcon } from '@features/gear/components/ItemCell';
-import { useEquippedItemWowheadDataset } from '@features/gear/hooks/useEquippedItemWowheadDataset';
+import { useEquippedItemIcon } from '@features/gear/hooks/useEquippedItemIcon';
 import { useOpenSelectorModal } from '@features/gear/hooks/useSelectorModal';
 import { SelectorModalTabs } from '@features/gear/types';
 import type { ItemSlot } from '@generated/proto/common';
 import { translateSlotName } from '@i18n/localization';
 import { useSimHost } from '@sim/context/SimHostContext';
-import { useActionId } from '@sim/hooks/useActionId';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
-import type { WowheadDatasetProps } from '@sim/hooks/useWowheadDataset';
 import type { EquippedItem } from '@sim/proto/equipped_item';
-import { useMemo } from 'react';
+import type { TooltipAttributes } from '@sim/proto/tooltips';
 
 import { createItemSwapGearData } from '../../model/gear_data';
 
 export interface ItemSwapIconViewProps {
 	slot: ItemSlot;
-	/** The swap item in the slot; `null` draws the slot's empty art. */
+	/** The swap item in the slot, or `null` to draw the slot's empty art. */
 	item: EquippedItem | null;
 	iconUrl: string;
 	name: string;
 	href: string;
-	/** The swap item's wowhead tooltip, on the icon. */
-	wowhead?: WowheadDatasetProps;
+	/** The swap item's tooltip, on the icon. */
+	tooltip?: TooltipAttributes;
 	onOpen: () => void;
 }
 
-export const ItemSwapIconView = ({ slot, item, iconUrl, name, href, wowhead, onOpen }: ItemSwapIconViewProps) => (
+export const ItemSwapIconView = ({ slot, item, iconUrl, name, href, tooltip, onOpen }: ItemSwapIconViewProps) => (
 	<EquippedItemIcon
 		slot={slot}
 		item={item}
 		iconUrl={iconUrl}
 		href={href}
-		wowhead={wowhead}
+		tooltip={tooltip}
 		onOpen={onOpen}
 		label={name || translateSlotName(slot) || undefined}
 		className="focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-link"
@@ -49,10 +47,7 @@ export const ItemSwapIcon = ({ slot }: ItemSwapIconProps) => {
 
 	const item = usePlayerStore('itemSwapGear').getEquippedItem(slot);
 
-	const actionId = useMemo(() => item?.asActionId(), [item]);
-	const { iconUrl, name, href } = useActionId(actionId);
-
-	const wowheadProps = useEquippedItemWowheadDataset(item);
+	const { iconUrl, name, href, tooltip } = useEquippedItemIcon(item);
 
 	return (
 		<ItemSwapIconView
@@ -61,7 +56,7 @@ export const ItemSwapIcon = ({ slot }: ItemSwapIconProps) => {
 			iconUrl={iconUrl}
 			name={name}
 			href={href}
-			wowhead={wowheadProps}
+			tooltip={tooltip}
 			onOpen={() => openSelectorModal(slot, SelectorModalTabs.Items, createItemSwapGearData(player, slot))}
 		/>
 	);

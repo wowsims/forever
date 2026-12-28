@@ -17,11 +17,14 @@ const lesserImpact = UIEnchant.create({
 	enchantType: EnchantType.EnchantTypeTwoHand,
 });
 const superiorStriking = UIEnchant.create({ effectId: 1897, itemId: 3, name: 'Enchant Weapon - Superior Striking', type: ItemType.ItemTypeWeapon });
+const glovesAgility = UIEnchant.create({ effectId: 2564, spellId: 23794, name: 'Enchant Gloves - Superior Agility', type: ItemType.ItemTypeHands });
+const weaponAgility = UIEnchant.create({ effectId: 2564, spellId: 23794, name: 'Enchant Weapon - Agility', type: ItemType.ItemTypeWeapon });
 
 const db = {
 	lookupItemSpec: () => null,
 	getItemEffectRandPropPoints: () => undefined,
-	getEnchantsByEffectId: (effectId: number) => [cloakAgility, lesserImpact, superiorStriking].filter(enchant => enchant.effectId === effectId),
+	getEnchantsByEffectId: (effectId: number) =>
+		[cloakAgility, lesserImpact, superiorStriking, glovesAgility, weaponAgility].filter(enchant => enchant.effectId === effectId),
 } as unknown as Database;
 
 const shippedRows = (database: { enchants: Array<{ effectId: number; name: string }> }) =>
@@ -48,6 +51,19 @@ describe('makeBulkItemDatabaseFromSpecs', () => {
 		expect(shippedRows(database)).toEqual([
 			[1897, lesserImpact.name],
 			[1897, superiorStriking.name],
+		]);
+	});
+
+	it('ships rows of one effect id that share their spell and have no item', () => {
+		const database = makeBulkItemDatabaseFromSpecs(
+			db,
+			new Gear({}),
+			BulkSettings.create({ enchants: [BulkEnchantSlotOptions.create({ slot: ItemSlot.ItemSlotHands, effectIds: [2564] })] }),
+		);
+
+		expect(shippedRows(database)).toEqual([
+			[2564, glovesAgility.name],
+			[2564, weaponAgility.name],
 		]);
 	});
 

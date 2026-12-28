@@ -13,13 +13,6 @@ func RegisterFeralCatDruid() {
 		func(character *core.Character, options *proto.Player, _ *proto.Raid) core.Agent {
 			return NewFeralCatDruid(character, options)
 		},
-		func(player *proto.Player, spec any) {
-			playerSpec, ok := spec.(*proto.Player_FeralCatDruid)
-			if !ok {
-				panic("Invalid spec value for Feral Druid!")
-			}
-			player.Spec = playerSpec
-		},
 	)
 }
 
@@ -60,21 +53,12 @@ type FeralDruid struct {
 	prepullClearcasting bool
 }
 
-func (cat *FeralDruid) GetDruid() *druid.Druid {
-	return cat.Druid
-}
-
-// Leader of the Pack comes from the druid's own talent.
-func (cat *FeralDruid) AddRaidBuffs(raidBuffs *proto.RaidBuffs) {
-	cat.Druid.AddRaidBuffs(raidBuffs)
-}
-
 func (cat *FeralDruid) AddPartyBuffs(_ *proto.PartyBuffs) {
 }
 
 func (cat *FeralDruid) Initialize() {
 	if cat.prepullClearcasting {
-		// Omen of Clarity procs off any druid spell, so a cat can fish for it out of combat; the
+		// Omen of Clarity procs off any druid spell, so a cat can fish for it out of combat. The
 		// shift back to Cat Form takes a GCD before the pull. The proc started Omen of Clarity's ICD
 		// then at the latest.
 		cat.RegisterPrepullAction(-core.GCDDefault, func(sim *core.Simulation) {
@@ -84,10 +68,6 @@ func (cat *FeralDruid) Initialize() {
 	}
 	cat.Druid.Initialize()
 	cat.RegisterFeralSpells()
-}
-
-func (cat *FeralDruid) ApplyTalents() {
-	cat.Druid.ApplyTalents()
 }
 
 func (cat *FeralDruid) Reset(sim *core.Simulation) {

@@ -1,4 +1,4 @@
-import { Target as TargetProto } from '@generated/proto/common';
+import { InputType, Target as TargetProto, TargetInput } from '@generated/proto/common';
 import type { Encounter } from '@sim/raid/encounter';
 import { createSimStore, patchSlice } from '@sim/state/sim_store';
 
@@ -33,3 +33,17 @@ export const makeStoryEncounter = (targets: Array<TargetProto>, { threat = true 
 	};
 	return encounter as unknown as Encounter;
 };
+
+/** The Dynamic Boss preset's inputs: four add fields, the debuff checkbox and the two fields it shows. */
+export const makeDynamicBossTarget = ({ applyDebuffs = true }: { applyDebuffs?: boolean } = {}): TargetProto =>
+	TargetProto.create({
+		targetInputs: [
+			TargetInput.create({ label: 'Add(s) respawn Time', inputType: InputType.Number, numberValue: 10 }),
+			TargetInput.create({ label: 'Add(s) lifetime', inputType: InputType.Number, numberValue: 20 }),
+			TargetInput.create({ label: 'Add(s) spawn delay', inputType: InputType.Number, numberValue: 10 }),
+			TargetInput.create({ label: 'Kill share %', inputType: InputType.Number, numberValue: 20 }),
+			TargetInput.create({ label: 'Apply debuffs to adds', inputType: InputType.Bool, boolValue: applyDebuffs }),
+			TargetInput.create({ label: 'Debuff delay', inputType: InputType.Number, shownBy: 'Apply debuffs to adds' }),
+			TargetInput.create({ label: 'Debuff jitter', inputType: InputType.Number, shownBy: 'Apply debuffs to adds' }),
+		],
+	});

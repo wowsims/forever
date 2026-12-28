@@ -1,3 +1,5 @@
+import { reportRunDuration } from './metrics';
+
 export const trackPageView = (title: string, slug: string) => {
 	const normalizedSlug = slug.startsWith('/') ? slug.slice(1) : slug;
 	gtag('event', 'page_view', {
@@ -21,4 +23,19 @@ export const trackEvent = ({ action, category, label, value, additionalData }: T
 		event_value: typeof value !== 'undefined' ? String(value) : undefined,
 		...additionalData,
 	});
+};
+
+/** A finished run: the outcome as its label, its whole seconds as the value and as duration_s, an error cut to 100 characters. */
+export const trackSimOutcome = (category: string, label: string, startedAt: number, error?: string, additionalData?: Record<string, string | number>) => {
+	const ms = Date.now() - startedAt;
+	const seconds = Math.ceil(ms / 1000);
+	trackEvent({
+		action: 'sim',
+		category,
+		label,
+		value: seconds,
+		additionalData: { ...additionalData, duration_s: seconds, ...(error !== undefined && { error: error.slice(0, 100) }) },
+	});
+	// A Batch run has the category of the Simulate button and names itself in the label.
+	reportRunDuration(label.startsWith('batch_') ? 'batch' : category, label.replace('batch_', ''), ms);
 };

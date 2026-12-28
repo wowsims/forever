@@ -5,6 +5,6 @@
 - Pull request: none
 - Evidence: pending
 
-DoTs do not snapshot: every tick deals damage on the stats and modifiers of the moment it lands
-(`CalcAndDealPeriodicDamage` in `OnTick`, no `OnSnapshot`), Deep Wounds' rollover pool being the one amount fixed at the
+DoTs do not snapshot. Every tick deals damage on the stats and modifiers of the moment it lands
+(`CalcAndDealPeriodicDamage` in `OnTick`, no `OnSnapshot`). Deep Wounds' rollover pool is the one amount fixed at the
 crit.

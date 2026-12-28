@@ -6,7 +6,6 @@ import { Debuffs } from '@generated/proto/buffs';
 import { PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { PrayerOfHealingMode } from '@generated/proto/priest';
 import i18n from '@i18n/config';
-import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { Stats, UnitStat } from '@sim/proto/stats';
 import { defaultHealerIndividualBuffs, defaultHealerPartyBuffs, defaultHealerRaidBuffs } from '@sim/proto/utils';
@@ -21,12 +20,12 @@ export default defineSpec<Spec.SpecHealerPriest>({
 	spec: Spec.SpecHealerPriest,
 	enableHealing: true,
 	className: 'healer-priest-sim-ui',
-	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Priest),
 
 	// All stats for which EP should be calculated.
 	epStats: [Stat.StatIntellect, Stat.StatSpirit, Stat.StatHealingPower, Stat.StatCritRating, Stat.StatHasteRating, Stat.StatMP5, Stat.StatMana],
-	// Reference stat against which to calculate EP.
+	// Reference stat for the healing EP. dpsRefStat serves the DPS and TPS EP.
 	epReferenceStat: Stat.StatHealingPower,
+	dpsRefStat: Stat.StatSpellDamage,
 	// Which stats to display in the Character Stats section, at the bottom of the left-hand sidebar.
 	displayStats: UnitStat.createDisplayStatArray(
 		[Stat.StatHealth, Stat.StatMana, Stat.StatStamina, Stat.StatIntellect, Stat.StatSpirit, Stat.StatHealingPower, Stat.StatSpellDamage, Stat.StatMP5],
@@ -63,7 +62,6 @@ export default defineSpec<Spec.SpecHealerPriest>({
 	// These encounter buffs do not affect the healer's current spell model.
 	excludeBuffDebuffInputs: [
 		BuffDebuffInputs.Thorns,
-		BuffDebuffInputs.PowerInfusion,
 		BuffDebuffInputs.AtieshDruid,
 		BuffDebuffInputs.AtieshMage,
 		BuffDebuffInputs.AtieshPriest,
@@ -130,10 +128,6 @@ export default defineSpec<Spec.SpecHealerPriest>({
 		},
 	],
 	otherInputs: { inputs: [] },
-	encounterPicker: {
-		// Whether to include 'Execute Duration (%)' in the 'Encounter' section of the settings tab.
-		showExecuteProportion: false,
-	},
 
 	presets: {
 		epWeights: [Presets.DiscRaidHealingEpWeights, Presets.DiscSingleTargetEpWeights, Presets.HolySingleTargetEpWeights, Presets.HolyRaidHealingEpWeights],

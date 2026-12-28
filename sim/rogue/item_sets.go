@@ -50,7 +50,7 @@ func applyBonescytheHeadRush(agent core.Agent, setBonusAura *core.Aura) {
 // critical hit chance for your next Backstab, Sinister Strike, or Hemorrhage."
 //
 // 28815's cooldown does not limit Eviscerate's roll for the buff. The buff's class flags name Shank, Mutilate and
-// the Season of Discovery strikes too; here its crit and its charge cover the tooltip's three spells alone.
+// the Season of Discovery strikes too. Here its crit and its charge cover the tooltip's three spells alone.
 func applyBonescytheRevealedFlaw(agent core.Agent, setBonusAura *core.Aura) {
 	rogue := agent.(RogueAgent).GetRogue()
 	buff := rogue.RegisterAura(spelldata.AuraConfig(revealedFlaw)).AttachSpellMod(core.SpellModConfig{
@@ -58,9 +58,7 @@ func applyBonescytheRevealedFlaw(agent core.Agent, setBonusAura *core.Aura) {
 		ClassMask:  bonescytheStrikes,
 		FloatValue: revealedFlaw.EffectN(1).BaseValue(),
 	})
-	buff.ApplyOnGain(func(aura *core.Aura, sim *core.Simulation) {
-		aura.SetStacks(sim, aura.MaxStacks)
-	})
+	buff.FillStacksOnGain()
 	spelldata.AttachChargeSpender(&rogue.Character, buff, revealedFlaw, "Revealed Flaw - Spend",
 		func(_ *core.Character, trigger *core.ProcTrigger) {
 			trigger.ClassSpellMask = bonescytheStrikes
@@ -88,8 +86,6 @@ func applyBonescytheRevealedFlaw(agent core.Agent, setBonusAura *core.Aura) {
 		ExtraCondition: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) bool {
 			return sim.Proc(chancePerPoint*float64(comboPoints), "Revealed Flaw")
 		},
-		Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			buff.Activate(sim)
-		},
+		Handler: core.ActivateAura(buff),
 	}).ExposeToAPL(bonescytheFlaw.ID)
 }

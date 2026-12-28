@@ -1,4 +1,4 @@
-import { DistributionMetrics } from '@generated/proto/api';
+import { DistributionMetrics, PrecisionMetric } from '@generated/proto/api';
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { ItemSlot, ItemType, Stat } from '@generated/proto/common';
 import { SavedSettings, UIEnchant, UIItem } from '@generated/proto/ui';
@@ -16,7 +16,8 @@ import { type BulkFinishedRequest, rankEncounterResults } from './results';
 const equipped = (id: number, enchant?: UIEnchant) =>
 	new EquippedItem({ item: UIItem.create({ id, name: `Item ${id}`, type: ItemType.ItemTypeHead, scalingOptions: { 0: { ilvl: 60 } } }), enchant });
 
-// A set wearing `head` and, when given, `hands`; two sets built from the same ids are the same set to the gear identity key.
+// A set wearing `head` and, when given, `hands`. Two sets built from the same ids are the same set to the gear identity
+// key.
 const gearSet = (head: number, hands?: EquippedItem) => new Gear({ [ItemSlot.ItemSlotHead]: equipped(head), [ItemSlot.ItemSlotHands]: hands ?? null });
 
 const result = (gear: Gear, avg: number, build: Partial<BulkRankedResult> = {}): BulkRankedResult => ({
@@ -51,7 +52,14 @@ const entry = (
 		isCurrent: false,
 		duration,
 		durationVariation: 5,
-		results: { chains, originalGearResults: base, referenceIsCurrent: true, currentGear: CURRENT, iterations: 100 },
+		results: {
+			metric: PrecisionMetric.PrecisionMetricDps,
+			chains,
+			originalGearResults: base,
+			referenceIsCurrent: true,
+			currentGear: CURRENT,
+			iterations: 100,
+		},
 	};
 };
 
@@ -75,7 +83,7 @@ const rankedEntry = (name: string, duration: number, requests: BulkFinishedReque
 	isCurrent: false,
 	duration,
 	durationVariation: 5,
-	results: rankEncounterResults(requests, CURRENT, topResults),
+	results: rankEncounterResults(requests, CURRENT, topResults, PrecisionMetric.PrecisionMetricDps),
 });
 
 const ENTRIES = [
@@ -222,6 +230,34 @@ describe('compareMatrix', () => {
 		]);
 	});
 
+	it('tints a fall as a gain and marks the lowest value best for a metric that ranks the lowest first', () => {
+		const byDtps = entry('Short', 60, [
+			[A, 900],
+			[B, 1100],
+		]);
+		byDtps.results.metric = PrecisionMetric.PrecisionMetricDtps;
+		byDtps.results.chains.reverse();
+
+		const { rows } = compareMatrix([byDtps]);
+
+		expect(rows.map(row => [row.set?.number ?? null, ...cellsOf(row)])).toEqual([
+			[null, [0, 0, false]],
+			[1, [-10, 5, true]],
+			[2, [10, -5, false]],
+		]);
+	});
+
+	it('gives no percentage and a neutral tint over a reference of 0, and still marks the top value best', () => {
+		const idle = entry('Idle', 60, [
+			[A, 5],
+			[B, 3],
+		]);
+		idle.results.originalGearResults.dpsMetrics = DistributionMetrics.create({ avg: 0, stdev: 1 });
+		idle.results.chains.push(idle.results.chains.shift()!);
+
+		expect(compareMatrix([idle]).rows.map(cellsOf)).toEqual([[[null, 0, false]], [[null, 0, true]], [[null, 0, false]]]);
+	});
+
 	it('marks the current gear best where every set the encounter ranked does worse', () => {
 		const [current, set] = compareMatrix([entry('Solo', 60, [[A, 990]])]).rows;
 
@@ -312,29 +348,28 @@ describe('changedItemLabels', () => {
 		const crusader = UIEnchant.create({ effectId: 1900, name: 'Crusader' });
 		const current = gearSet(1, equipped(7));
 
-		expect(changedItemLabels(gearSet(1, equipped(7)), current, false)).toEqual([]);
-		expect(changedItemLabels(gearSet(2, equipped(7, crusader)), current, false)).toEqual(['Item 2', 'Item 7 (Crusader)']);
+		expect(changedItemLabels(gearSet(1, equipped(7)), current)).toEqual([]);
+		expect(changedItemLabels(gearSet(2, equipped(7, crusader)), current)).toEqual(['Item 2', 'Item 7 (Crusader)']);
 	});
 
 	it.each([
 		['rings', ItemSlot.ItemSlotFinger1, ItemSlot.ItemSlotFinger2],
 		['trinkets', ItemSlot.ItemSlotTrinket1, ItemSlot.ItemSlotTrinket2],
 	])('names nothing where the %s only change places', (_, first, second) => {
-		expect(changedItemLabels(pair(first, second, [11, 10]), pair(first, second, [10, 11]), false)).toEqual([]);
+		expect(changedItemLabels(pair(first, second, [11, 10]), pair(first, second, [10, 11]))).toEqual([]);
 	});
 
 	it('names a new item in a pair', () => {
 		const current = pair(ItemSlot.ItemSlotFinger1, ItemSlot.ItemSlotFinger2, [10, 11]);
 
-		expect(changedItemLabels(pair(ItemSlot.ItemSlotFinger1, ItemSlot.ItemSlotFinger2, [10, 12]), current, false)).toEqual(['Item 12']);
+		expect(changedItemLabels(pair(ItemSlot.ItemSlotFinger1, ItemSlot.ItemSlotFinger2, [10, 12]), current)).toEqual(['Item 12']);
 	});
 
-	it('takes swapped weapons for no change only for a player who can dual wield', () => {
+	it('names both weapons where the hands only change places', () => {
 		const current = pair(ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand, [20, 21]);
 		const swapped = pair(ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand, [21, 20]);
 
-		expect(changedItemLabels(swapped, current, true)).toEqual([]);
-		expect(changedItemLabels(swapped, current, false)).toEqual(['Item 21', 'Item 20']);
+		expect(changedItemLabels(swapped, current)).toEqual(['Item 21', 'Item 20']);
 	});
 });
 

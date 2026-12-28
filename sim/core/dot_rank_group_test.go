@@ -6,16 +6,15 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
 const (
-	shadowWordPain1, shadowWordPain2 int32 = 589, 594
-	holyFire1, holyFire2             int32 = 14914, 15262
-	renew1, renew2                   int32 = 139, 6074
-	mindFlay1, mindFlay2             int32 = 15407, 17311
-	explosiveTrap1, explosiveTrap2   int32 = 13812, 14314
+	shadowWordPain1, shadowWordPain2           int32 = 589, 594
+	holyFire1, holyFire2                       int32 = 14914, 15262
+	renew1, renew2                             int32 = 139, 6074
+	mindFlay1, mindFlay2                       int32 = 15407, 17311
+	explosiveTrapGround1, explosiveTrapGround2 int32 = 1334727, 1334724
 )
 
 // What each test priest registers in Initialize, set by the test before it builds the sim.
@@ -31,9 +30,6 @@ func init() {
 		proto.Spec_SpecHealerPriest,
 		func(character *core.Character, _ *proto.Player, _ *proto.Raid) core.Agent {
 			return &rankCaster{Character: *character}
-		},
-		func(player *proto.Player, spec any) {
-			player.Spec = spec.(*proto.Player_HealerPriest)
 		},
 	)
 }
@@ -60,15 +56,10 @@ func newRankSim(t *testing.T, setup func(c *core.Character), names ...string) (*
 		players[i] = &proto.Player{Name: name, Class: proto.Class_ClassPriest, Race: proto.Race_RaceHuman,
 			Buffs: &proto.IndividualBuffs{}, Spec: &proto.Player_HealerPriest{}, Equipment: &proto.EquipmentSpec{}}
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: players, Buffs: &proto.PartyBuffs{}}}},
-		Encounter: &proto.Encounter{
-			Targets:  []*proto.Target{{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}},
-			Duration: 180,
-		},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{Players: players, Buffs: &proto.PartyBuffs{}}}}, &proto.Encounter{
+		Targets:  []*proto.Target{{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}},
+		Duration: 180,
+	})
 
 	casters := make([]*core.Character, len(names))
 	for i, player := range sim.Raid.Parties[0].Players {
@@ -90,12 +81,8 @@ func newRankPair(t *testing.T, register func(c *core.Character, id int32) *core.
 
 func stepTo(t *testing.T, sim *core.Simulation, until time.Duration) {
 	t.Helper()
-	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: until, OnAction: func(*core.Simulation) {}}))
-	for steps := 0; sim.CurrentTime < until; steps++ {
-		if steps > 10000 {
-			t.Fatalf("the sim did not reach %v", until)
-		}
-		sim.Step()
+	if !core.StepTo(sim, until) {
+		t.Fatalf("the sim did not reach %v", until)
 	}
 }
 
@@ -132,7 +119,7 @@ func TestDotRankHigherReplacesLower(t *testing.T) {
 }
 
 // Shadow Word: Pain's only effect is the periodic, so its lower rank is refused before it uses
-// anything wherever the dot lives; a rank registered with Proc() has no cast requirement and casts,
+// anything wherever the dot lives. A rank registered with Proc() has no cast requirement and casts,
 // with its periodic skipped.
 func TestDotRankLowerPureRankUnderHigher(t *testing.T) {
 	for _, tc := range []struct {
@@ -309,18 +296,18 @@ func TestDotRankGroundEffectReplacedByAnyRank(t *testing.T) {
 	sim, target, _, rank1, rank2 := newRankPair(t, func(c *core.Character, id int32) *core.Spell {
 		row := spelldata.MustFind(id)
 		config := spelldata.SpellConfig(&c.Unit, row, spelldata.Magic(core.ProcMaskSpellDamage))
-		config.Dot = spelldata.DotConfig(row, &row.Effects[1]) // The persistent area aura after the direct damage.
+		config.Dot = spelldata.DotConfig(row, &row.Effects[0])
 		config.Dot.IsAOE = true
 		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 			spell.AOEDot().Apply(sim)
 		}
 		return c.RegisterSpell(config)
-	}, explosiveTrap1, explosiveTrap2)
+	}, explosiveTrapGround1, explosiveTrapGround2)
 
 	rank2.Cast(sim, target)
 	stepTo(t, sim, 2*time.Second)
 	if !rank1.CanCast(sim, target) || !rank1.Cast(sim, target) {
-		t.Fatalf("Explosive Trap Effect Rank 1 was refused while Rank 2's ground effect is down")
+		t.Fatalf("Explosive Trap Rank 1's ground effect was refused while Rank 2's ground effect is down")
 	}
 	if !rank1.AOEDot().IsActive() || rank2.AOEDot().IsActive() {
 		t.Errorf("after Rank 1 over Rank 2: Rank 1 up %v, Rank 2 up %v; want only Rank 1",

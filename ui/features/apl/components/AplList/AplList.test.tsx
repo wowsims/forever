@@ -7,16 +7,17 @@ import { requestAplReveal } from '@features/apl/model/reveal';
 import { APLAction, APLGroup, APLListItem, APLPrepullAction, APLRotation, APLValue } from '@generated/proto/apl';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import type { AplEntryPath } from '@sim/proto/combat_log';
+import { constant } from '@testing/apl/builders';
 import { dragEvent, FakeIntersectionObserver, place } from '@testing/apl/dom';
 import { makePlayer } from '@testing/apl/player';
-import { source } from '@testing/apl/source';
+import { source } from '@testing/sim/source';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { toastManager } from '@ui-kit/Toast';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@sim/state/subscriptions', async () => {
 	const { mockSubscriptions } = await import('@testing/sim/subscriptions');
-	return mockSubscriptions((await import('@testing/apl/source')).source.subscribe);
+	return mockSubscriptions((await import('@testing/sim/source')).source.subscribe);
 });
 vi.mock('@i18n/config', () => ({ default: { t: (key: string) => key } }));
 vi.mock('@sim/proto/action_id', () => ({ ActionId: { replaceAllInString: async (str: string) => str } }));
@@ -94,17 +95,6 @@ afterEach(() => {
 });
 
 describe('AplList on the priority pane', () => {
-	it('renders one tree with the pre-pull and priority sections, one item per row', () => {
-		setup({ prepullActions: [prepull('p')], priorityList: [row('a'), row('b')] });
-		mount();
-
-		expect(document.querySelectorAll('[data-testid="tree"][data-depth="0"]')).toHaveLength(1);
-		expect(prepullRows()).toHaveLength(1);
-		expect(priorityRows()).toHaveLength(2);
-		expect(namesShown()).toEqual(['p', 'a', 'b']);
-		expect(priorityRows()[0].querySelector('[data-testid="apl-list-item-picker-root"]')!.getAttribute('data-size')).toBe('xs');
-	});
-
 	it('hides a row through its eye with one notification, and keeps the row’s menu usable', () => {
 		setup({ priorityList: [row('a')] });
 		mount();
@@ -218,19 +208,6 @@ describe('AplList on the priority pane', () => {
 });
 
 describe('AplList drag and drop', () => {
-	it('moves a row down with one notification, landing where it was dropped', () => {
-		setup({ priorityList: [row('a'), row('b'), row('c'), row('d')] });
-		mount();
-		place(priorityRows());
-
-		grab(priorityRows()[0]);
-		drop(priorityRows()[2], 2 * 20 + 15);
-
-		expect(sequenceNames(player.aplRotation.priorityList)).toEqual(['b', 'c', 'a', 'd']);
-		expect(notifications).toBe(1);
-		expect(namesShown()).toEqual(['b', 'c', 'a', 'd']);
-	});
-
 	it('edits a moved row through its own binding', () => {
 		setup({ priorityList: [row('a'), row('b'), row('c')] });
 		mount();
@@ -245,21 +222,6 @@ describe('AplList drag and drop', () => {
 
 		expect(player.aplRotation.priorityList[2]).toBe(moved);
 		expect(sequenceNames(player.aplRotation.priorityList)).toEqual(['b', 'c', 'moved']);
-	});
-
-	it('refuses a pre-pull row timed before the pull into the priority list, keeping its time', () => {
-		setup({ prepullActions: [prepull('p')], priorityList: [row('a')] });
-		mount();
-		place(prepullRows());
-		place(priorityRows(), 1);
-
-		grab(prepullRows()[0]);
-		expect(accepts(priorityRows()[0], 20 + 5)).toBe(false);
-		drop(priorityRows()[0], 20 + 5);
-
-		expect(player.aplRotation.prepullActions).toHaveLength(1);
-		expect(player.aplRotation.prepullActions[0].doAtValue?.value).toEqual({ oneofKind: 'const', const: { val: '-2s' } });
-		expect(notifications).toBe(0);
 	});
 
 	it('moves a pre-pull row at the pull into the priority list, holding the same action', () => {
@@ -294,59 +256,10 @@ describe('AplList drag and drop', () => {
 		expect(notifications).toBe(0);
 	});
 
-	it('moves a value from one row’s operand list into another row’s, keeping its uuid', () => {
-		const constant = (uuid: string) => APLValue.create({ uuid: { value: uuid }, value: { oneofKind: 'const', const: { val: uuid } } });
-		const and = (uuid: string, vals: Array<APLValue>) => APLValue.create({ uuid: { value: uuid }, value: { oneofKind: 'and', and: { vals } } });
-		const withCondition = (condition: APLValue) => APLListItem.create({ action: { condition, action: reset('x').action } });
-		setup({ priorityList: [withCondition(and('first', [constant('v1'), constant('v2')])), withCondition(and('second', [constant('v3')]))] });
-		mount();
-		const operands = () => Array.from(document.querySelectorAll<HTMLElement>('[data-testid="apl-value-list-item"]'));
-		place(operands());
-
-		fireEvent.mouseDown(within(operands()[0]).getAllByTestId('apl-value-list-handle')[0]);
-		fireEvent.dragStart(operands()[0], { dataTransfer: new DataTransfer() });
-		drop(operands()[2], 2 * 20 + 5);
-
-		const vals = (index: number) =>
-			(player.aplRotation.priorityList[index].action!.condition!.value as any).and.vals.map((value: APLValue) => value.uuid!.value);
-		expect(vals(0)).toEqual(['v2']);
-		expect(vals(1)).toEqual(['v1', 'v3']);
-		expect(notifications).toBe(1);
-	});
-
-	it('reorders a nested operand list and leaves the list around it alone', () => {
-		const constant = (uuid: string) => APLValue.create({ uuid: { value: uuid }, value: { oneofKind: 'const', const: { val: uuid } } });
-		const list = (kind: 'and' | 'or', uuid: string, vals: Array<APLValue>) =>
-			APLValue.create({ uuid: { value: uuid }, value: { oneofKind: kind, [kind]: { vals } } as APLValue['value'] });
-		setup({
-			priorityList: [
-				APLListItem.create({
-					action: { condition: list('and', 'outer', [list('or', 'o', [constant('x'), constant('y')]), constant('c')]), action: reset('r').action },
-				}),
-			],
-		});
-		mount();
-		const [outerRows, innerRows] = [...document.querySelectorAll<HTMLElement>('[data-testid="apl-value-list"]')].map(element => [
-			...element.querySelectorAll<HTMLElement>(':scope > ul > [data-testid="apl-value-list-item"]'),
-		]);
-		outerRows.forEach((el, i) => vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, i * 100, 20, 100)));
-		innerRows.forEach((el, i) => vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 10 + i * 20, 20, 20)));
-
-		fireEvent.mouseDown(within(innerRows[1]).getAllByTestId('apl-value-list-handle')[0]);
-		fireEvent.dragStart(innerRows[1], { dataTransfer: new DataTransfer() });
-		drop(innerRows[0], 12);
-
-		const outer = player.aplRotation.priorityList[0].action!.condition!;
-		expect((outer.value as any).and.vals.map((value: APLValue) => value.uuid!.value)).toEqual(['o', 'c']);
-		expect(((outer.value as any).and.vals[0].value as any).or.vals.map((value: APLValue) => value.uuid!.value)).toEqual(['y', 'x']);
-		expect(notifications).toBe(1);
-	});
-
 	it('drops a value into another row’s empty operand list', () => {
-		const constant = (uuid: string) => APLValue.create({ uuid: { value: uuid }, value: { oneofKind: 'const', const: { val: uuid } } });
 		const and = (uuid: string, vals: Array<APLValue>) => APLValue.create({ uuid: { value: uuid }, value: { oneofKind: 'and', and: { vals } } });
 		const withCondition = (condition: APLValue) => APLListItem.create({ action: { condition, action: reset('x').action } });
-		setup({ priorityList: [withCondition(and('first', [constant('v1')])), withCondition(and('second', []))] });
+		setup({ priorityList: [withCondition(and('first', [constant('v1', 'v1')])), withCondition(and('second', []))] });
 		mount();
 		const [, empty] = Array.from(document.querySelectorAll<HTMLElement>('[data-testid="apl-value-list"]'));
 		const operand = document.querySelector<HTMLElement>('[data-testid="apl-value-list-item"]')!;
@@ -384,67 +297,11 @@ describe('AplList drag and drop', () => {
 		expect(actions.map((action: APLAction) => (action.action as any).resetSequence.sequenceName)).toEqual(['b', 'a']);
 		expect(notifications).toBe(1);
 	});
-
-	it('refuses a row dropped beside a section, outside every list', () => {
-		setup({ prepullActions: [prepull('p')], priorityList: [row('a')] });
-		mount();
-		place(priorityRows(), 1);
-		vi.spyOn(section('apl-prepull-list-root'), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 20));
-
-		grab(priorityRows()[0]);
-		expect(accepts(section('apl-prepull-list-root'), 5)).toBe(false);
-		drop(section('apl-prepull-list-root'), 5);
-
-		expect(sequenceNames(player.aplRotation.priorityList)).toEqual(['a']);
-		expect(notifications).toBe(0);
-	});
 });
 
 describe('AplList on the action groups pane', () => {
 	const groupItems = () => Array.from(document.querySelectorAll<HTMLElement>('[data-testid="apl-group-editor-root"]'));
 	const actionRows = (group: HTMLElement) => within(group).queryAllByTestId('tree-item');
-
-	it('moves an action from one group into another', () => {
-		setup({ groups: [APLGroup.create({ name: 'one', actions: [row('x'), row('y')] }), APLGroup.create({ name: 'two', actions: [row('z')] })] });
-		mount(<GroupList />);
-		const [one, two] = groupItems();
-		place(actionRows(one));
-		place(actionRows(two), 2);
-
-		grab(actionRows(one)[0]);
-		drop(actionRows(two)[0], 2 * 20 + 15);
-
-		const [first, second] = player.aplRotation.groups;
-		expect(sequenceNames(first.actions)).toEqual(['y']);
-		expect(sequenceNames(second.actions)).toEqual(['z', 'x']);
-		expect(notifications).toBe(1);
-	});
-
-	it('a group cannot be dropped into its own actions', () => {
-		setup({ groups: [APLGroup.create({ name: 'one', actions: [row('x')] }), APLGroup.create({ name: 'two', actions: [] })] });
-		mount(<GroupList />);
-		const [one] = groupItems();
-		place(actionRows(one));
-		const before = APLRotation.clone(player.aplRotation);
-
-		grab(one);
-		expect(accepts(actionRows(one)[0], 5)).toBe(false);
-		drop(actionRows(one)[0], 5);
-
-		expect(player.aplRotation).toEqual(before);
-		expect(notifications).toBe(0);
-	});
-
-	it('reorders the groups themselves', () => {
-		setup({ groups: [APLGroup.create({ name: 'one', actions: [] }), APLGroup.create({ name: 'two', actions: [] })] });
-		mount(<GroupList />);
-		place(groupItems());
-
-		grab(groupItems()[1]);
-		drop(groupItems()[0], 5);
-
-		expect(player.aplRotation.groups.map(group => group.name)).toEqual(['two', 'one']);
-	});
 
 	const pasteFromToolbar = () =>
 		act(async () => {

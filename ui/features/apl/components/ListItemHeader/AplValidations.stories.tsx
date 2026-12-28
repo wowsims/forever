@@ -31,7 +31,7 @@ export const Warnings: Story = {
 	},
 };
 
-/** The highest level sets the icon and colour; the tooltip lists every level under its own header. */
+/** The highest level sets the icon and colour, and the tooltip lists every level under its own header. */
 export const Errors: Story = {
 	args: {
 		validations: [

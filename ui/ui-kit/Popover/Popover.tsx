@@ -33,7 +33,7 @@ export interface PopoverProps {
 	side?: PopoverSide;
 	align?: PopoverAlign;
 	sideOffset?: BasePopover.Positioner.Props['sideOffset'];
-	/** Dims the page behind the popup, as a dialog does; a press on it closes the popover. */
+	/** Dims the page behind the popup, as a dialog does, and a press on it closes the popover. */
 	backdrop?: boolean;
 	/**
 	 * A heading at the top of the popup that also names it for screen readers. The popup is then a column, so the

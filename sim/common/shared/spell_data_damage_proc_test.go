@@ -1,11 +1,13 @@
 package shared
 
 import (
+	"math"
 	"slices"
 	"testing"
 	"time"
 
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
@@ -419,8 +421,8 @@ func TestWeaponProcStrikeRollsItsWeaponOnlyOffAMainHandWhiteSwing(t *testing.T) 
 				wantHeard int
 			}{
 				{"a main-hand white swing", whiteSwing, false, 2, 1},
-				{"a main-hand ability", &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, DefenseType: core.DefenseTypeMelee}, false, 1, 0},
-				{"a hit that counts as a swing", &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, DefenseType: core.DefenseTypeMelee,
+				{"a main-hand ability", &core.Spell{Unit: &caster.Unit, ProcMask: core.ProcMaskMeleeMHSpecial, DefenseType: core.DefenseTypeMelee}, false, 1, 0},
+				{"a hit that counts as a swing", &core.Spell{Unit: &caster.Unit, ProcMask: core.ProcMaskMeleeMHSpecial, DefenseType: core.DefenseTypeMelee,
 					Flags: core.SpellFlagCountsAsSwing}, false, 1, 0},
 				{"a paw's white swing", whiteSwing, true, 1, 0},
 			} {
@@ -783,6 +785,252 @@ func TestDamageProcRestoresTheWearersManaLandedOrNot(t *testing.T) {
 			}
 			if events != 1 || gain != want {
 				t.Errorf("the proc restored %v mana over %d gains, want %v once", gain, events, want)
+			}
+		})
+	}
+}
+
+// Demonslaying casts Smite Demon 13907, whose TargetCreatureType names demons: a hit on a demon casts it,
+// a hit on anything else casts nothing.
+func TestDamageProcHitsOnlyTheCreatureTypesItsSpellNames(t *testing.T) {
+	const swordID, enchantID, smiteDemon int32 = 991692, 991693, 13907
+	// Creature type 3, Demon, as the bit 1 << (type - 1).
+	editRow(t, smiteDemon, func(s *spelldata.Spell) { s.TargetCreatureType = 1 << (3 - 1) })
+	core.AddToDatabase(&proto.SimDatabase{
+		Items:    []*proto.SimItem{testOneHander(swordID)},
+		Enchants: []*proto.SimEnchant{{EffectId: enchantID, Name: "Test Demonslaying", Type: proto.ItemType_ItemTypeWeapon}},
+	})
+	registerSpellDataDamageProc(SpellDataProc{Name: "Test Demonslaying", EnchantID: enchantID, TriggerSpellID: smiteDemon,
+		BuffSpellID: smiteDemon, IsWeaponProc: true, Rate: spelldata.Chance(1)})
+
+	for _, tc := range []struct {
+		mobType proto.MobType
+		want    int32
+	}{
+		{proto.MobType_MobTypeDemon, 1},
+		{proto.MobType_MobTypeBeast, 0},
+	} {
+		sim, caster := newWielderSim(testHands(&proto.ItemSpec{Id: swordID, Enchant: enchantID}, &proto.ItemSpec{}))
+		target := sim.Encounter.ActiveTargetUnits[0]
+		target.MobType = tc.mobType
+		landMainHandSwing(sim, caster, target)
+		settleChains(t, sim)
+		if got := mustGetSpell(t, caster, smiteDemon).SpellMetrics[target.UnitIndex].Casts; got != tc.want {
+			t.Errorf("a main-hand swing on a %v cast %d %d times, want %d", tc.mobType, smiteDemon, got, tc.want)
+		}
+	}
+}
+
+// Smite Demon 13907 stuns through an effect, so a stun-immune target takes its hit without the stun. With the
+// stun mechanic on the spell, the hit misses that target whole.
+func TestDamageProcStunsTheTargetsItsHitLandsOn(t *testing.T) {
+	const swordID, enchantID, smiteDemon int32 = 991694, 991695, 13907
+	core.AddToDatabase(&proto.SimDatabase{
+		Items:    []*proto.SimItem{testOneHander(swordID)},
+		Enchants: []*proto.SimEnchant{{EffectId: enchantID, Name: "Test Stunning Enchant", Type: proto.ItemType_ItemTypeWeapon}},
+	})
+	registerSpellDataDamageProc(SpellDataProc{Name: "Test Stunning Enchant", EnchantID: enchantID, TriggerSpellID: smiteDemon,
+		BuffSpellID: smiteDemon, IsWeaponProc: true, Rate: spelldata.Chance(1)})
+	duration := spelldata.MustFind(smiteDemon).Duration()
+
+	for _, tc := range []struct {
+		name                 string
+		spellStun, immune    bool
+		wantDamage, wantStun bool
+	}{
+		{"a stun effect on a target", false, false, true, true},
+		{"a stun effect on a stun-immune target", false, true, true, false},
+		{"a stun spell on a target", true, false, true, true},
+		{"a stun spell on a stun-immune target", true, true, false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			editRow(t, smiteDemon, func(s *spelldata.Spell) {
+				if tc.spellStun {
+					s.Mechanic = dbcenums.MECHANIC_STUN
+				}
+			})
+			sim, caster := newWielderSim(testHands(&proto.ItemSpec{Id: swordID, Enchant: enchantID}, &proto.ItemSpec{}))
+			caster.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100})
+			target := sim.Encounter.ActiveTargetUnits[0]
+			target.MobType = proto.MobType_MobTypeDemon
+			target.StunImmune = tc.immune
+
+			start := sim.CurrentTime
+			landMainHandSwing(sim, caster, target)
+			metrics := mustGetSpell(t, caster, smiteDemon).SpellMetrics[target.UnitIndex]
+			if metrics.Casts != 1 {
+				t.Fatalf("the swing cast %d %d times, want once", smiteDemon, metrics.Casts)
+			}
+			if dealt := metrics.TotalDamage > 0; dealt != tc.wantDamage {
+				t.Errorf("%d dealt %v damage, want damage: %v", smiteDemon, metrics.TotalDamage, tc.wantDamage)
+			}
+			if stunned := target.HasActiveAuraWithTag(core.StunAuraTag); stunned != tc.wantStun {
+				t.Fatalf("the target is stunned: %v, want %v", stunned, tc.wantStun)
+			}
+			if !tc.wantStun {
+				return
+			}
+			stepPast(t, sim, start+duration-time.Millisecond)
+			if !target.HasActiveAuraWithTag(core.StunAuraTag) {
+				t.Errorf("the stun ended before the spell's %v", duration)
+			}
+			stepPast(t, sim, start+duration+time.Millisecond)
+			if target.HasActiveAuraWithTag(core.StunAuraTag) {
+				t.Errorf("the stun outlasted the spell's %v", duration)
+			}
+		})
+	}
+}
+
+// Thorncursed Grips' 1293331 casts 1293333, whose first effect strikes the enemy and whose second strikes its
+// caster. Each proc deals both, the second to the wearer. Storm Gauntlets' 16614 strikes the enemy alone and
+// deals nothing to the wearer.
+func TestDamageProcStrikesItsCasterWhereTheSpellDoes(t *testing.T) {
+	for _, tc := range []struct {
+		name                    string
+		itemID, trigger, damage int32
+		hitsCaster              bool
+	}{
+		{"a spell that strikes its caster", 991901, 1293331, 1293333, true},
+		{"a spell that strikes the enemy alone", 991902, 16615, 16614, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := spelldata.MustFind(tc.damage).CasterDamageEffect() != spelldata.NilEffect; got != tc.hitsCaster {
+				t.Fatalf("%d strikes its caster: %v, want %v", tc.damage, got, tc.hitsCaster)
+			}
+			core.AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{{Id: tc.itemID, Name: "Test Gloves",
+				Type: proto.ItemType_ItemTypeHands, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}}}}})
+			registerSpellDataDamageProc(SpellDataProc{Name: "Test Gloves", ItemID: tc.itemID,
+				TriggerSpellID: tc.trigger, BuffSpellID: tc.damage})
+
+			items := testHands(&proto.ItemSpec{}, &proto.ItemSpec{})
+			items[proto.ItemSlot_ItemSlotHands] = &proto.ItemSpec{Id: tc.itemID}
+			sim := newTestCasterSim(items, nil)
+			caster := sim.Raid.Parties[0].Players[0].(*testCaster)
+			target := sim.Encounter.ActiveTargetUnits[0]
+			caster.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100})
+
+			landMainHandSwing(sim, caster, target)
+			settleChains(t, sim)
+			if got := mustGetSpell(t, caster, tc.damage).SpellMetrics[target.UnitIndex].TotalDamage; got <= 0 {
+				t.Fatalf("the proc dealt %v to the enemy, want some damage", got)
+			}
+			self := caster.GetSpell(core.ActionID{SpellID: tc.damage, Tag: 1})
+			if !tc.hitsCaster {
+				if self != nil {
+					t.Errorf("%d registers a hit on its caster, want none", tc.damage)
+				}
+				return
+			}
+			if self == nil || self.SpellMetrics[caster.UnitIndex].TotalDamage <= 0 {
+				t.Errorf("the proc dealt the wearer no damage, want the second effect's")
+			}
+		})
+	}
+}
+
+// Storm Gauntlets' Lightning Strike 16614 with its defense type taken away: the proc's hit never misses,
+// crits at the caster's class base spell crit however much crit and Intellect it wears, and crits for 200%.
+func TestDamageProcWithNoDefenseTypeCritsAtTheClassBaseSpellCrit(t *testing.T) {
+	const itemID, trigger, strike int32 = 991903, 16615, 16614
+	const casts = 20000
+	editRow(t, strike, func(s *spelldata.Spell) { s.DefenseType = core.DefenseTypeNone })
+	if effect := spelldata.MustFind(strike).ProcDamageEffect(); effect.Type != dbcenums.E_SCHOOL_DAMAGE || effect.Variance != 0 {
+		t.Fatalf("%d deals no fixed E_SCHOOL_DAMAGE hit", strike)
+	}
+	core.AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{{Id: itemID, Name: "Test Gloves",
+		Type: proto.ItemType_ItemTypeHands, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}}}}})
+	registerSpellDataDamageProc(SpellDataProc{Name: "Test Gloves", ItemID: itemID, TriggerSpellID: trigger, BuffSpellID: strike})
+
+	items := testHands(&proto.ItemSpec{}, &proto.ItemSpec{})
+	items[proto.ItemSlot_ItemSlotHands] = &proto.ItemSpec{Id: itemID}
+	sim := newTestCasterSim(items, nil)
+	caster := sim.Raid.Parties[0].Players[0].(*testCaster)
+	target := sim.Encounter.ActiveTargetUnits[0]
+	base := caster.GetBaseStats()[stats.SpellCritPercent]
+	if base <= 0 {
+		t.Fatalf("the caster's class has no base spell crit")
+	}
+	caster.AddStatsDynamic(sim, stats.Stats{stats.SpellCritPercent: 40, stats.Intellect: 2000})
+
+	damage := mustGetSpell(t, caster, strike)
+	for range casts {
+		damage.Cast(sim, target)
+	}
+	settleChains(t, sim)
+	metrics := damage.SpellMetrics[target.UnitIndex]
+	if metrics.Misses != 0 {
+		t.Errorf("the hit missed %d times in %d, want never", metrics.Misses, casts)
+	}
+	if rate := 100 * float64(metrics.Crits) / casts; math.Abs(rate-base) > 0.5 {
+		t.Errorf("the hit crit %.2f%% of the time at %.2f%% spell crit, want the class base %.2f%%", rate, caster.GetStat(stats.SpellCritPercent), base)
+	}
+	hit := (metrics.TotalDamage - metrics.TotalCritDamage) / float64(metrics.Hits)
+	if crit := metrics.TotalCritDamage / float64(metrics.Crits); math.Abs(crit/hit-2) > 1e-9 {
+		t.Errorf("a crit dealt %v× a hit, want 2×", crit/hit)
+	}
+}
+
+// Blaze 16898 with its defense type taken away: the damage over time lands on every cast, and its ticks crit
+// at the caster's class base spell crit for 150% where the spell states Periodic Can Crit, never where it does not.
+func TestDamageProcDamageOverTimeWithNoDefenseTypeLandsAndCritsAtTheClassBaseSpellCrit(t *testing.T) {
+	const blaze int32 = 16898
+	const casts, ticks = 5000, 20000
+	for _, c := range []struct {
+		name    string
+		itemID  int32
+		canCrit bool
+	}{{"periodic can crit", 991904, true}, {"no periodic crit", 991905, false}} {
+		itemID, canCrit := c.itemID, c.canCrit
+		t.Run(c.name, func(t *testing.T) {
+			editRow(t, blaze, func(s *spelldata.Spell) {
+				alwaysProcs(s)
+				s.DefenseType = core.DefenseTypeNone
+				s.Attr[dbcenums.ATTR_INDEX_EX_8] &^= dbcenums.ATTR_EX_8_PERIODIC_CAN_CRIT
+				if canCrit {
+					s.Attr[dbcenums.ATTR_INDEX_EX_8] |= dbcenums.ATTR_EX_8_PERIODIC_CAN_CRIT
+				}
+			})
+			row := spelldata.MustFind(blaze)
+			if row.DamageEffect() != spelldata.NilEffect || row.PeriodicDamageEffect().Variance != 0 {
+				t.Fatalf("%d deals a direct hit or a spread tick", blaze)
+			}
+			sim, caster, target := newSlowProcSim(t, itemID, registerSpellDataDamageProc, blaze, nil)
+			base := caster.GetBaseStats()[stats.SpellCritPercent]
+			if base <= 0 {
+				t.Fatalf("the caster's class has no base spell crit")
+			}
+			caster.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: -caster.GetStat(stats.SpellHitPercent),
+				stats.SpellCritPercent: 40, stats.Intellect: 2000})
+
+			damage := mustGetSpell(t, caster, blaze)
+			for range casts {
+				damage.Cast(sim, target)
+			}
+			dot := damage.Dot(target)
+			if !dot.IsActive() {
+				t.Fatalf("%d casts left no damage over time on the target", casts)
+			}
+			for range ticks {
+				dot.TickOnce(sim)
+			}
+			metrics := damage.SpellMetrics[target.UnitIndex]
+			if metrics.Misses != 0 || metrics.TickMisses != 0 {
+				t.Errorf("%d of %d casts and %d of %d ticks missed, want none", metrics.Misses, casts, metrics.TickMisses, ticks)
+			}
+			rate := 100 * float64(metrics.CritTicks) / ticks
+			if !canCrit {
+				if metrics.CritTicks != 0 {
+					t.Errorf("the ticks crit %.2f%% of the time, want never", rate)
+				}
+				return
+			}
+			if math.Abs(rate-base) > 0.5 {
+				t.Errorf("the ticks crit %.2f%% of the time at %.2f%% spell crit, want the class base %.2f%%", rate, caster.GetStat(stats.SpellCritPercent), base)
+			}
+			tick := (metrics.TotalTickDamage - metrics.TotalCritTickDamage) / float64(metrics.Ticks)
+			if crit := metrics.TotalCritTickDamage / float64(metrics.CritTicks); math.Abs(crit/tick-1.5) > 1e-9 {
+				t.Errorf("a crit tick dealt %v× a tick, want 1.5×", crit/tick)
 			}
 		})
 	}

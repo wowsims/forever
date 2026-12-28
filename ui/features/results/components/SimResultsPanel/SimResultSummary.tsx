@@ -13,17 +13,20 @@ import { useResultFreshness } from '../../hooks/useResultFreshness';
 import { type ReferenceDiffs, referenceDiffs as computeReferenceDiffs } from '../../model/reference_diffs';
 import type { ResultFreshness } from '../../model/result_freshness';
 import type { SimResultsManager } from '../../model/results_manager';
+import { finishedPrecisionLine } from '../../model/target_precision';
 import { type ResultMetric, toplineResultMetrics } from '../../model/topline_metrics';
 import { ResultMetricList } from '../ResultMetricList';
 
 export interface SimResultSummaryViewProps {
 	metrics: Array<ResultMetric>;
-	/** Set exactly while a reference run is saved; each metric's delta against it. */
+	/** Set exactly while a reference run is saved, and holds each metric's delta against it. */
 	referenceDiffs?: ReferenceDiffs;
 	/** Whether the sim's inputs changed since the run that produced these metrics started. */
 	freshness?: ResultFreshness;
 	/** These metrics came in through a swap: they are the reference run's, not the last run's. */
 	swapped?: boolean;
+	/** Set for a Target ± run: the line with the iterations it ran and the ± it reached. */
+	precision?: string;
 	onSetReference: () => void;
 	onSwapReference: () => void;
 	onClearReference: () => void;
@@ -41,6 +44,7 @@ export const SimResultSummaryView = ({
 	referenceDiffs,
 	freshness,
 	swapped = false,
+	precision,
 	onSetReference,
 	onSwapReference,
 	onClearReference,
@@ -68,38 +72,46 @@ export const SimResultSummaryView = ({
 				{primary && <ResultMetricList metrics={[primary]} layout="list" referenceDiffs={referenceDiffs} />}
 				{secondary.length > 0 && <ResultMetricList metrics={secondary} layout="list" size="sm" referenceDiffs={referenceDiffs} />}
 			</div>
+			{precision && (
+				<span className="text-xs text-muted tabular-nums" data-testid="results-sim-precision">
+					{precision}
+				</span>
+			)}
 			<div
 				className="flex flex-wrap items-center justify-between gap-2 font-normal"
 				data-testid="results-sim-reference"
 				data-has-reference={hasReference ? '' : undefined}>
-				<Button
-					variant="outline-primary"
-					size="sm"
-					hidden={hasReference}
-					data-testid="results-sim-set-reference"
-					onClick={onSetReference}
-					{...tooltipAnchorProps(tooltipId, i18n.t('sidebar.results.reference.use_as_reference'))}>
-					<Icon name="map-pin" style="base" />
-					{i18n.t('sidebar.results.reference.save_as_reference')}
-				</Button>
-				<ButtonGroup size="sm" hidden={!hasReference} testId="results-sim-reference-actions">
+				{/* Once its button is hidden, an open tooltip jumps to the window's top left corner, so only the buttons that apply are rendered. */}
+				{hasReference ? (
+					<ButtonGroup size="sm" testId="results-sim-reference-actions">
+						<Button
+							variant="outline-primary"
+							data-testid="results-sim-reference-swap"
+							onClick={onSwapReference}
+							{...tooltipAnchorProps(tooltipId, i18n.t('sidebar.results.reference.swap_reference_with_current'))}>
+							<Icon name="arrows-rotate" />
+							{i18n.t('sidebar.results.reference.swap')}
+						</Button>
+						<Button
+							variant="outline-primary"
+							data-testid="results-sim-reference-delete"
+							onClick={onClearReference}
+							{...tooltipAnchorProps(tooltipId, i18n.t('sidebar.results.reference.remove_reference'))}>
+							<Icon name="xmark" style="base" />
+							{i18n.t('sidebar.results.reference.unset')}
+						</Button>
+					</ButtonGroup>
+				) : (
 					<Button
 						variant="outline-primary"
-						data-testid="results-sim-reference-swap"
-						onClick={onSwapReference}
-						{...tooltipAnchorProps(tooltipId, i18n.t('sidebar.results.reference.swap_reference_with_current'))}>
-						<Icon name="arrows-rotate" />
-						{i18n.t('sidebar.results.reference.swap')}
+						size="sm"
+						data-testid="results-sim-set-reference"
+						onClick={onSetReference}
+						{...tooltipAnchorProps(tooltipId, i18n.t('sidebar.results.reference.use_as_reference'))}>
+						<Icon name="map-pin" style="base" />
+						{i18n.t('sidebar.results.reference.save_as_reference')}
 					</Button>
-					<Button
-						variant="outline-primary"
-						data-testid="results-sim-reference-delete"
-						onClick={onClearReference}
-						{...tooltipAnchorProps(tooltipId, i18n.t('sidebar.results.reference.remove_reference'))}>
-						<Icon name="xmark" style="base" />
-						{i18n.t('sidebar.results.reference.unset')}
-					</Button>
-				</ButtonGroup>
+				)}
 				{onOpenBreakdown && (
 					<Button variant="link" size="sm" data-testid="results-open-breakdown" onClick={onOpenBreakdown}>
 						{i18n.t('results_tab.title')}
@@ -131,6 +143,7 @@ export const SimResultSummary = ({ results, onOpenBreakdown }: SimResultSummaryP
 			referenceDiffs={reference ? computeReferenceDiffs(current.simResult, reference.simResult) : undefined}
 			freshness={freshness}
 			swapped={swapped}
+			precision={finishedPrecisionLine(current.simResult)}
 			onOpenBreakdown={onOpenBreakdown}
 			onSetReference={() => results.setReference()}
 			onSwapReference={() => results.swapReference()}

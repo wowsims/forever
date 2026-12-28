@@ -7,5 +7,5 @@
 - Pull request: #290
 
 The combat log reports the hit under 16368 Flametongue Attack. Flametongue Attack is fire school damage with the magic
-defense type and no bonus coefficient, and 16389 only states the base points, as the override row and the citing comment
+defense type and no bonus coefficient. 16389 only states the base points, as the override row and the citing comment
 state. The logs carry no counts.

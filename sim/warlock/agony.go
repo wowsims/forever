@@ -10,14 +10,13 @@ import (
 // Bane of Agony's base ramps in thirds of its duration by the time since it landed, also under Wrack's added
 // ticks. The spell power share and the damage multipliers are read as each tick lands, and the share does not
 // ramp. Amplify Curse, which a landed cast uses, raises the whole tick, base and share, for the whole of
-// the Bane it landed with. The share read at each tick comes from the Nov 3 patch notes; the game files do
+// the Bane it landed with. The share read at each tick comes from the Nov 3 patch notes. The game files do
 // not state it.
 // TODO: Ingame test needed: confirm on live that each tick reads the spell power of the moment.
-func (warlock *Warlock) registerBaneOfAgony() {
-	rankedSpell := spellData.BaneOfAgony.ByID(11713)
+func (warlock *Warlock) registerBaneOfAgonyRank(rankedSpell *spelldata.Spell) *core.Spell {
 	agonyTick := rankedSpell.PeriodicEffect()
 
-	// The Amplify Curse bonus each target's Bane landed with.
+	// The Amplify Curse bonus each target's Bane of this rank landed with.
 	ampByTarget := map[int32]float64{}
 
 	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Magic(core.ProcMaskSpellDamage))
@@ -59,14 +58,10 @@ func (warlock *Warlock) registerBaneOfAgony() {
 	}
 
 	// Roll to hit and apply as dot in place of any other Bane
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcOutcome(sim, target, spell.OutcomeMagicHitNoHitCounter)
-		if result.Landed() {
-			warlock.deactivateOtherBanes(sim, spell, target)
-			spell.Dot(target).Apply(sim)
-		}
-		spell.DealOutcome(sim, result)
-	}
+	config.ApplyEffects = landMagic(func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		warlock.deactivateOtherBanes(sim, spell, target)
+		spell.Dot(target).Apply(sim)
+	})
 
 	// Calculate expected damage from the average tick, the base at a ramp of one, which is what a tick is worth
 	// over the whole duration. Each tick sets the snapshot again, so setting it here costs a running dot
@@ -81,9 +76,10 @@ func (warlock *Warlock) registerBaneOfAgony() {
 		return dot.CalcSnapshotDamage(sim, target, rankedSpell.ExpectedMagicTickOutcome(spell))
 	}
 
-	warlock.BaneOfAgony = warlock.RegisterSpell(config)
-	warlock.Banes = append(warlock.Banes, warlock.BaneOfAgony)
-	warlock.afflictionDots = append(warlock.afflictionDots, warlock.BaneOfAgony)
+	spell := warlock.RegisterSpell(config)
+	warlock.Banes = append(warlock.Banes, spell)
+	warlock.afflictionDots = append(warlock.afflictionDots, spell)
+	return spell
 }
 
 // The share of the base a tick deals, by the third of the duration its time since the Bane landed falls in. A

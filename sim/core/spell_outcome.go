@@ -8,6 +8,13 @@ import "github.com/wowsims/forever/sim/core/stats"
 //  3. Modify the damage if necessary.
 type OutcomeApplier func(sim *Simulation, result *SpellResult, attackTable *AttackTable)
 
+// The attack does nothing: a miss, dodge or parry, counted in count.
+func (result *SpellResult) avoid(outcome HitOutcome, count *int32) {
+	result.Outcome = outcome
+	result.Damage = 0
+	*count++
+}
+
 func (spell *Spell) OutcomeAlwaysHit(sim *Simulation, result *SpellResult, _ *AttackTable) {
 	spell.SpellMetrics[result.Target.UnitIndex].countHit(result.Outcome)
 	result.Outcome = OutcomeHit
@@ -19,9 +26,7 @@ func (spell *Spell) OutcomeAlwaysHitNoHitCounter(_ *Simulation, result *SpellRes
 }
 
 func (spell *Spell) OutcomeAlwaysMiss(_ *Simulation, result *SpellResult, _ *AttackTable) {
-	result.Outcome = OutcomeMiss
-	result.Damage = 0
-	spell.SpellMetrics[result.Target.UnitIndex].Misses++
+	result.avoid(OutcomeMiss, &spell.SpellMetrics[result.Target.UnitIndex].Misses)
 }
 
 func (dot *Dot) OutcomeTick(sim *Simulation, result *SpellResult, _ *AttackTable) {
@@ -34,9 +39,7 @@ func (dot *Dot) OutcomeTickMagicHit(sim *Simulation, result *SpellResult, attack
 		dot.Spell.SpellMetrics[result.Target.UnitIndex].countTick(result.Outcome)
 		result.Outcome = OutcomeHit
 	} else {
-		result.Outcome = OutcomeMiss
-		result.Damage = 0
-		dot.Spell.SpellMetrics[result.Target.UnitIndex].TickMisses++
+		result.avoid(OutcomeMiss, &dot.Spell.SpellMetrics[result.Target.UnitIndex].TickMisses)
 	}
 }
 
@@ -48,23 +51,9 @@ func (spell *Spell) OutcomeMagicHitAndCritNoHitCounter(sim *Simulation, result *
 }
 func (spell *Spell) outcomeMagicHitAndCrit(sim *Simulation, result *SpellResult, attackTable *AttackTable, countHits bool) {
 	if spell.MagicHitCheck(sim, attackTable) {
-		partial := result.Outcome
-		if spell.MagicCritCheck(sim, result.Target) {
-			result.Outcome = OutcomeCrit
-			result.Damage *= spell.CritDamageMultiplier(attackTable)
-			if countHits {
-				spell.SpellMetrics[result.Target.UnitIndex].countCrit(partial)
-			}
-		} else {
-			result.Outcome = OutcomeHit
-			if countHits {
-				spell.SpellMetrics[result.Target.UnitIndex].countHit(partial)
-			}
-		}
+		spell.outcomeCrit(result, attackTable, spell.MagicCritCheck(sim, result.Target), countHits)
 	} else {
-		result.Outcome = OutcomeMiss
-		result.Damage = 0
-		spell.SpellMetrics[result.Target.UnitIndex].Misses++
+		result.avoid(OutcomeMiss, &spell.SpellMetrics[result.Target.UnitIndex].Misses)
 	}
 }
 
@@ -79,6 +68,18 @@ func (spell *Spell) OutcomeRangedHitAndMagicCrit(sim *Simulation, result *SpellR
 	}
 }
 
+// Rolls the spell table's level-based miss, which physical and ranged hit lower and spell hit does not, then the
+// crit chance a ranged attack of the caster has, for the spell's own crit multiplier.
+func (spell *Spell) OutcomeMagicHitAndRangedCrit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
+	missChance := spell.spellChanceToMiss(attackTable, spell.physicalHitChance(attackTable, true))
+	if !sim.Proc(1-missChance, "Magical Hit Roll") {
+		spell.OutcomeAlwaysMiss(sim, result, attackTable)
+		return
+	}
+	crit := sim.RandomFloat("Physical Crit Roll") < spell.physicalCritChanceUnclamped(attackTable, &attackTable.Ranged, 0)
+	spell.outcomeCrit(result, attackTable, crit, true)
+}
+
 func (spell *Spell) OutcomeMagicCrit(sim *Simulation, result *SpellResult, at *AttackTable) {
 	spell.outcomeMagicCrit(sim, result, at, true)
 }
@@ -86,8 +87,11 @@ func (spell *Spell) OutcomeMagicCritNoHitCounter(sim *Simulation, result *SpellR
 	spell.outcomeMagicCrit(sim, result, at, false)
 }
 func (spell *Spell) outcomeMagicCrit(sim *Simulation, result *SpellResult, attackTable *AttackTable, countHits bool) {
+	spell.outcomeCrit(result, attackTable, spell.MagicCritCheck(sim, result.Target), countHits)
+}
+func (spell *Spell) outcomeCrit(result *SpellResult, attackTable *AttackTable, crit bool, countHits bool) {
 	partial := result.Outcome
-	if spell.MagicCritCheck(sim, result.Target) {
+	if crit {
 		result.Outcome = OutcomeCrit
 		result.Damage *= spell.CritDamageMultiplier(attackTable)
 		if countHits {
@@ -98,6 +102,33 @@ func (spell *Spell) outcomeMagicCrit(sim *Simulation, result *SpellResult, attac
 		if countHits {
 			spell.SpellMetrics[result.Target.UnitIndex].countHit(partial)
 		}
+	}
+}
+
+// Rolls no hit table and crits at the caster's class base spell crit alone, which no gear, buff or talent
+// raises (EV-0324).
+func (spell *Spell) OutcomeBaseSpellCrit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
+	partial := result.Outcome
+	if sim.RandomFloat("Base Spell Crit Roll") < spell.Unit.baseSpellCritPercent/100 {
+		result.Outcome = OutcomeCrit
+		result.Damage *= spell.critDamageMultiplier(attackTable, 2)
+		spell.SpellMetrics[result.Target.UnitIndex].countCrit(partial)
+	} else {
+		result.Outcome = OutcomeHit
+		spell.SpellMetrics[result.Target.UnitIndex].countHit(partial)
+	}
+}
+
+// A tick that rolls no hit and crits at the caster's class base spell crit alone, for 150% (EV-0326).
+func (spell *Spell) OutcomeTickBaseSpellCrit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
+	partial := result.Outcome
+	if sim.RandomFloat("Base Spell Crit Roll") < spell.Unit.baseSpellCritPercent/100 {
+		result.Outcome = OutcomeCrit
+		result.Damage *= spell.critDamageMultiplier(attackTable, 1.5)
+		spell.SpellMetrics[result.Target.UnitIndex].countCritTick(partial)
+	} else {
+		result.Outcome = OutcomeHit
+		spell.SpellMetrics[result.Target.UnitIndex].countTick(partial)
 	}
 }
 
@@ -157,8 +188,11 @@ func (spell *Spell) OutcomeTickPhysicalCrit(sim *Simulation, result *SpellResult
 
 // A tick of a damage over time whose hit was rolled when it was applied: only the spell crit.
 func (spell *Spell) OutcomeTickMagicCrit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
+	spell.outcomeTickCrit(result, attackTable, spell.MagicCritCheck(sim, result.Target))
+}
+func (spell *Spell) outcomeTickCrit(result *SpellResult, attackTable *AttackTable, crit bool) {
 	partial := result.Outcome
-	if spell.MagicCritCheck(sim, result.Target) {
+	if crit {
 		result.Outcome = OutcomeCrit
 		result.Damage *= spell.CritDamageMultiplier(attackTable)
 		spell.SpellMetrics[result.Target.UnitIndex].countCritTick(partial)
@@ -184,9 +218,7 @@ func (spell *Spell) OutcomeTickMagicHitAndCrit(sim *Simulation, result *SpellRes
 	if spell.MagicHitCheck(sim, attackTable) {
 		spell.OutcomeTickMagicCrit(sim, result, attackTable)
 	} else {
-		result.Outcome = OutcomeMiss
-		result.Damage = 0
-		spell.SpellMetrics[result.Target.UnitIndex].TickMisses++
+		result.avoid(OutcomeMiss, &spell.SpellMetrics[result.Target.UnitIndex].TickMisses)
 	}
 }
 
@@ -204,9 +236,7 @@ func (spell *Spell) outcomeMagicHit(sim *Simulation, result *SpellResult, attack
 			spell.SpellMetrics[result.Target.UnitIndex].countHit(partial)
 		}
 	} else {
-		result.Outcome = OutcomeMiss
-		result.Damage = 0
-		spell.SpellMetrics[result.Target.UnitIndex].Misses++
+		result.avoid(OutcomeMiss, &spell.SpellMetrics[result.Target.UnitIndex].Misses)
 	}
 }
 
@@ -266,7 +296,7 @@ func (spell *Spell) outcomeMeleeSpecialHit(sim *Simulation, result *SpellResult,
 
 // The table of a school-damage special (effect 2): block and crit roll separately, so a blocked hit
 // can crit. A weapon-damage special (effects 17, 31, 58, 121) takes the weapon variant, where a block
-// stops the crit as on white hits; the damage effect type picks between them.
+// stops the crit as on white hits. The damage effect type picks between them.
 func (spell *Spell) OutcomeMeleeSpecialHitAndCrit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
 	spell.outcomeMeleeSpecialHitAndCrit(sim, result, attackTable, true)
 }
@@ -282,13 +312,7 @@ func (spell *Spell) outcomeMeleeSpecialHitAndCrit(sim *Simulation, result *Spell
 		if !result.applyAttackTableMissNoDWPenalty(spell, attackTable, roll, &chance) &&
 			!result.applyAttackTableDodge(spell, attackTable, roll, &chance) &&
 			!result.applyAttackTableParry(spell, attackTable, roll, &chance) {
-			if result.applyAttackTableCritSeparateRoll(sim, spell, attackTable, countHits) {
-				result.applyAttackTableBlock(spell, attackTable, roll, &chance, countHits)
-			} else {
-				if !result.applyAttackTableBlock(spell, attackTable, roll, &chance, countHits) {
-					result.applyAttackTableHit(spell, countHits)
-				}
-			}
+			result.applyCritAndBlock(sim, spell, attackTable, roll, &chance, countHits)
 		}
 	} else {
 		if !result.applyAttackTableMissNoDWPenalty(spell, attackTable, roll, &chance) &&
@@ -432,13 +456,7 @@ func (spell *Spell) outcomeRangedHitAndCrit(sim *Simulation, result *SpellResult
 
 	if spell.Unit.PseudoStats.InFrontOfTarget {
 		if !result.applyAttackTableMissNoDWPenalty(spell, attackTable, roll, &chance) {
-			if result.applyAttackTableCritSeparateRoll(sim, spell, attackTable, countHits) {
-				result.applyAttackTableBlock(spell, attackTable, roll, &chance, countHits)
-			} else {
-				if !result.applyAttackTableBlock(spell, attackTable, roll, &chance, countHits) {
-					result.applyAttackTableHit(spell, countHits)
-				}
-			}
+			result.applyCritAndBlock(sim, spell, attackTable, roll, &chance, countHits)
 		}
 	} else {
 		if !result.applyAttackTableMissNoDWPenalty(spell, attackTable, roll, &chance) &&
@@ -476,13 +494,7 @@ func (spell *Spell) outcomeRangedCritOnly(sim *Simulation, result *SpellResult, 
 		roll := sim.RandomFloat("White Hit Table")
 		chance := 0.0
 
-		if result.applyAttackTableCritSeparateRoll(sim, spell, attackTable, countHits) {
-			result.applyAttackTableBlock(spell, attackTable, roll, &chance, countHits)
-		} else {
-			if !result.applyAttackTableBlock(spell, attackTable, roll, &chance, countHits) {
-				result.applyAttackTableHit(spell, countHits)
-			}
-		}
+		result.applyCritAndBlock(sim, spell, attackTable, roll, &chance, countHits)
 	} else {
 		if !result.applyAttackTableCritSeparateRoll(sim, spell, attackTable, countHits) {
 			result.applyAttackTableHit(spell, countHits)
@@ -510,6 +522,20 @@ func (spell *Spell) outcomeEnemyMeleeWhite(sim *Simulation, result *SpellResult,
 	}
 }
 
+// An enemy's melee special: missed, dodged, parried or blocked as a swing is, the dual-wield miss
+// included, and it never crushes or crits (EV-0294).
+func (spell *Spell) OutcomeEnemyMeleeSpecial(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
+	roll := sim.RandomFloat("Enemy Special Hit Table")
+	chance := 0.0
+
+	if !result.applyEnemyAttackTableMiss(spell, attackTable, roll, &chance) &&
+		!result.applyEnemyAttackTableDodge(spell, attackTable, roll, &chance) &&
+		!result.applyEnemyAttackTableParry(spell, attackTable, roll, &chance) &&
+		!result.applyEnemyAttackTableBlock(sim, spell, attackTable, roll, &chance) {
+		result.applyAttackTableHit(spell, true)
+	}
+}
+
 // An enemy's spell that always lands. Spell blocks in EV-0228.
 func (spell *Spell) OutcomeEnemySpellHit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
 	if result.Target.PseudoStats.CanBlockSpells {
@@ -519,6 +545,16 @@ func (spell *Spell) OutcomeEnemySpellHit(sim *Simulation, result *SpellResult, a
 		}
 	}
 	spell.OutcomeAlwaysHit(sim, result, attackTable)
+}
+
+// An enemy's binary spell: the target's resistance resists it in full or not at all, then it lands as
+// OutcomeEnemySpellHit does (EV-0294).
+func (spell *Spell) OutcomeEnemyBinarySpellHit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
+	if !spell.MagicHitCheck(sim, attackTable) {
+		result.avoid(OutcomeMiss, &spell.SpellMetrics[result.Target.UnitIndex].Misses)
+		return
+	}
+	spell.OutcomeEnemySpellHit(sim, result, attackTable)
 }
 
 func (spell *Spell) GetPhysicalMissChance(attackTable *AttackTable) float64 {
@@ -534,9 +570,7 @@ func (spell *Spell) GetPhysicalMissChance(attackTable *AttackTable) float64 {
 func (result *SpellResult) applyAttackTableMiss(spell *Spell, attackTable *AttackTable, roll float64, chance *float64) bool {
 	*chance = spell.GetPhysicalMissChance(attackTable)
 	if roll < *chance {
-		result.Outcome = OutcomeMiss
-		spell.SpellMetrics[result.Target.UnitIndex].Misses++
-		result.Damage = 0
+		result.avoid(OutcomeMiss, &spell.SpellMetrics[result.Target.UnitIndex].Misses)
 		return true
 	}
 	return false
@@ -552,9 +586,7 @@ func (result *SpellResult) applyAttackTableMissNoDWPenalty(spell *Spell, attackT
 	*chance = spell.physicalMissChanceNoDWPenalty(attackTable)
 
 	if roll < *chance {
-		result.Outcome = OutcomeMiss
-		spell.SpellMetrics[result.Target.UnitIndex].Misses++
-		result.Damage = 0
+		result.avoid(OutcomeMiss, &spell.SpellMetrics[result.Target.UnitIndex].Misses)
 		return true
 	}
 	return false
@@ -598,9 +630,7 @@ func (result *SpellResult) applyAttackTableDodge(spell *Spell, attackTable *Atta
 	*chance += result.Target.GetTotalDodgeChanceAsDefender(spell, attackTable)
 
 	if roll < *chance {
-		result.Outcome = OutcomeDodge
-		spell.SpellMetrics[result.Target.UnitIndex].Dodges++
-		result.Damage = 0
+		result.avoid(OutcomeDodge, &spell.SpellMetrics[result.Target.UnitIndex].Dodges)
 		return true
 	}
 	return false
@@ -610,9 +640,7 @@ func (result *SpellResult) applyAttackTableParry(spell *Spell, attackTable *Atta
 	*chance += result.Target.GetTotalParryChanceAsDefender(spell, attackTable)
 
 	if roll < *chance {
-		result.Outcome = OutcomeParry
-		spell.SpellMetrics[result.Target.UnitIndex].Parries++
-		result.Damage = 0
+		result.avoid(OutcomeParry, &spell.SpellMetrics[result.Target.UnitIndex].Parries)
 		return true
 	}
 	return false
@@ -659,6 +687,14 @@ func (result *SpellResult) applyAttackTableCritSeparateRoll(sim *Simulation, spe
 	return false
 }
 
+// Crit and block roll apart, so a blocked hit can crit.
+func (result *SpellResult) applyCritAndBlock(sim *Simulation, spell *Spell, attackTable *AttackTable, roll float64, chance *float64, countHits bool) {
+	crit := result.applyAttackTableCritSeparateRoll(sim, spell, attackTable, countHits)
+	if !result.applyAttackTableBlock(spell, attackTable, roll, chance, countHits) && !crit {
+		result.applyAttackTableHit(spell, countHits)
+	}
+}
+
 func (result *SpellResult) applyAttackTableHit(spell *Spell, countHits bool) {
 	partial := result.Outcome
 	result.Outcome = OutcomeHit
@@ -676,9 +712,7 @@ func (result *SpellResult) applyEnemyAttackTableMiss(spell *Spell, attackTable *
 	*chance += max(0, missChance)
 
 	if roll < *chance {
-		result.Outcome = OutcomeMiss
-		spell.SpellMetrics[result.Target.UnitIndex].Misses++
-		result.Damage = 0
+		result.avoid(OutcomeMiss, &spell.SpellMetrics[result.Target.UnitIndex].Misses)
 		return true
 	}
 	return false
@@ -722,9 +756,7 @@ func (result *SpellResult) applyEnemyAttackTableDodge(spell *Spell, attackTable 
 	*chance += max(result.Target.GetTotalDodgeChanceAsDefender(spell, attackTable), 0.0)
 
 	if roll < *chance {
-		result.Outcome = OutcomeDodge
-		spell.SpellMetrics[result.Target.UnitIndex].Dodges++
-		result.Damage = 0
+		result.avoid(OutcomeDodge, &spell.SpellMetrics[result.Target.UnitIndex].Dodges)
 		return true
 	}
 	return false
@@ -738,9 +770,7 @@ func (result *SpellResult) applyEnemyAttackTableParry(spell *Spell, attackTable 
 	*chance += result.Target.GetTotalParryChanceAsDefender(spell, attackTable)
 
 	if roll < *chance {
-		result.Outcome = OutcomeParry
-		spell.SpellMetrics[result.Target.UnitIndex].Parries++
-		result.Damage = 0
+		result.avoid(OutcomeParry, &spell.SpellMetrics[result.Target.UnitIndex].Parries)
 		return true
 	}
 	return false
@@ -827,7 +857,7 @@ func (spell *Spell) OutcomeExpectedMeleeWhite(_ *Simulation, result *SpellResult
 	result.Damage *= averageMultiplier
 }
 
-// The chances a white melee hit rolls before crit, as fractions; parry and block only from the front.
+// The chances a white melee hit rolls before crit, as fractions. Parry and block only from the front.
 type whiteHitTable struct {
 	miss, dodge, parry, glance, block float64
 }
@@ -851,7 +881,7 @@ func (spell *Spell) OutcomeExpectedMeleeWeaponSpecialHitAndCrit(_ *Simulation, r
 	result.Damage *= averageMultiplier
 }
 
-// The dodge, parry and block chances an expected melee outcome subtracts, as the rolls read them; parry and block
+// The dodge, parry and block chances an expected melee outcome subtracts, as the rolls read them. Parry and block
 // only from the front.
 func (spell *Spell) expectedDodgeParryBlock(target *Unit, attackTable *AttackTable) (dodge, parry, block float64) {
 	dodge = target.GetTotalDodgeChanceAsDefender(spell, attackTable)

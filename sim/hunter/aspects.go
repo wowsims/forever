@@ -5,7 +5,7 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Rank 6 is the last rank the trainer teaches; rank 7 comes from the Guide: Aspect of the Hawk VII book.
+// Rank 6 is the last rank the trainer teaches. Rank 7 comes from the Guide: Aspect of the Hawk VII book.
 var aspectOfTheHawkTrainerRank = spellData.AspectOfTheHawk.Trained().Highest()
 var aspectOfTheHawkBookRank = spellData.AspectOfTheHawk.BookRank()
 var aspectOfTheBeastRank = spellData.AspectOfTheBeast.Highest()
@@ -31,13 +31,7 @@ func (hunter *Hunter) registerAspect(row *spelldata.Spell) *core.Aura {
 	spelldata.ParseEffects(&hunter.Character, aura, row)
 	aura.NewExclusiveEffect("Aspect", true, core.ExclusiveEffect{})
 
-	config := spelldata.SpellConfig(&hunter.Unit, row, spelldata.Flags(core.SpellFlagAPL))
-
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		aura.Activate(sim)
-	}
-
-	config.RelatedSelfBuff = aura
+	config := spelldata.SpellConfig(&hunter.Unit, row, spelldata.Flags(core.SpellFlagAPL), spelldata.SelfBuff(aura))
 
 	hunter.RegisterSpell(config)
 
@@ -61,9 +55,7 @@ func (hunter *Hunter) registerAspectOfTheCheetah() {
 	}
 
 	daze := spelldata.ProcTrigger(&hunter.Character, aspectOfTheCheetahRank,
-		func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			dazed.Activate(sim)
-		})
+		core.ActivateAura(dazed))
 	daze.Name = "Aspect of the Cheetah - Dazed"
 	daze.TriggerImmediately = true
 	aura.AttachProcTrigger(daze)
@@ -79,16 +71,12 @@ func (hunter *Hunter) registerDeadlyAspects(hawkAuras []*core.Aura) {
 		return
 	}
 
-	quickShotsAura := hunter.RegisterAura(spelldata.AuraConfig(quickShots))
-	spelldata.ParseEffects(&hunter.Character, quickShotsAura, quickShots)
+	quickShotsAura := spelldata.RegisterBuff(&hunter.Character, quickShots)
 	hunter.speedPetFocusWith(quickShotsAura, rangedHasteOf(quickShots))
-	quickStrikesAura := hunter.RegisterAura(spelldata.AuraConfig(quickStrikes))
-	spelldata.ParseEffects(&hunter.Character, quickStrikesAura, quickStrikes)
+	quickStrikesAura := spelldata.RegisterBuff(&hunter.Character, quickStrikes)
 
 	hawk := spelldata.ProcTrigger(&hunter.Character, aspectOfTheHawkBookRank,
-		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			quickShotsAura.Activate(sim)
-		},
+		core.ActivateAura(quickShotsAura),
 		spelldata.Chance(spellData.DeadlyAspects.EffectAt(1).FractionAt(rank)))
 	hawk.Name = "Deadly Aspects - Quick Shots"
 	hawk.ProcMask = core.ProcMaskRangedAuto
@@ -102,9 +90,7 @@ func (hunter *Hunter) registerDeadlyAspects(hawkAuras []*core.Aura) {
 	}
 
 	beast := spelldata.ProcTrigger(&hunter.Character, aspectOfTheBeastRank,
-		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			quickStrikesAura.Activate(sim)
-		},
+		core.ActivateAura(quickStrikesAura),
 		spelldata.Chance(spellData.DeadlyAspects.EffectAt(2).FractionAt(rank)))
 	beast.Name = "Deadly Aspects - Quick Strikes"
 	// Totem hit rolls in EV-0136.

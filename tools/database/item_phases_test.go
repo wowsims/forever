@@ -9,7 +9,7 @@ import (
 func TestInferPhases(t *testing.T) {
 	var openRaid, openRaidFaction, unknownFaction int32
 	for _, raid := range raids {
-		if raid.open && raid.mapID != 0 {
+		if raid.open {
 			openRaid = raid.mapID
 		}
 		if len(raid.factions) > 0 {
@@ -21,14 +21,18 @@ func TestInferPhases(t *testing.T) {
 		}
 	}
 	if openRaid == 0 || openRaidFaction == 0 || unknownFaction == 0 {
-		t.Fatal("raids lists no open raid with a map, no open raid with a faction, or no closed raid with a faction")
+		t.Fatal("raids lists no open raid, no open raid with a faction, or no closed raid with a faction")
 	}
-	var unknownQuestZone, unknownItem int32
-	for zone := range unknownQuestZones {
-		unknownQuestZone = zone
-	}
+	var unknownItem, unknownNpc int32
 	for id := range unknownItems {
 		unknownItem = id
+	}
+	for id := range unknownDropNpcs {
+		unknownNpc = id
+	}
+	var unknownEnchantSpell int32
+	for id := range unknownEnchantSpells {
+		unknownEnchantSpell = id
 	}
 	const (
 		openWorld, openRaidZone, unknownRaidZone, unknownRaidSubzone int32 = 10, 11, 12, 13
@@ -36,6 +40,9 @@ func TestInferPhases(t *testing.T) {
 	)
 	drop := func(zone int32) *proto.UIItemSource {
 		return &proto.UIItemSource{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{ZoneId: zone}}}
+	}
+	npcDrop := func(npc int32) *proto.UIItemSource {
+		return &proto.UIItemSource{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{NpcId: npc, ZoneId: openWorld}}}
 	}
 	craft := func(spell int32) *proto.UIItemSource {
 		return &proto.UIItemSource{Source: &proto.UIItemSource_Crafted{Crafted: &proto.CraftedSource{SpellId: spell}}}
@@ -45,6 +52,9 @@ func TestInferPhases(t *testing.T) {
 	}
 	rep := func(faction int32) *proto.UIItemSource {
 		return &proto.UIItemSource{Source: &proto.UIItemSource_Rep{Rep: &proto.RepSource{RepFactionId: faction}}}
+	}
+	pvp := func(rankGear bool) *proto.UIItemSource {
+		return &proto.UIItemSource{Source: &proto.UIItemSource_Pvp{Pvp: &proto.PvpSource{RankGear: rankGear}}}
 	}
 	item := func(id, ilvl, set int32, sources ...*proto.UIItemSource) *proto.UIItem {
 		return &proto.UIItem{Id: id, SetId: set, Sources: sources, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {Ilvl: ilvl}}}
@@ -70,22 +80,34 @@ func TestInferPhases(t *testing.T) {
 		item(115, 1, 0, craft(504)),
 		item(116, 1, 0, drop(openRaidZone)),
 		item(117, phase1MaxIlvl+1, 0, rep(openRaidFaction)),
-		item(118, 1, 0, quest(602)),
 		item(119, 1, 0, quest(603)),
-		item(120, 1, 0, drop(unknownQuestZone)),
 		item(121, phase1MaxIlvl+1, 3, drop(openWorld)),
 		item(122, 1, 3, drop(openWorld)),
 		item(123, phase1MaxIlvl+1, 4, drop(openWorld)),
 		item(124, phase1MaxIlvl+1, 4, drop(openWorld)),
 		item(125, 1, 0, drop(unknownRaidZone)),
+		item(126, 1, 0, npcDrop(unknownNpc)),
+		item(127, 1, 0, npcDrop(unknownNpc), drop(openWorld)),
+		item(128, phase1MaxIlvl+1, 0, drop(unknownRaidZone)),
+		item(129, phase1MaxIlvl+1, 0, pvp(true)),
+		item(130, phase1MaxIlvl+1, 0, pvp(false)),
+		item(unknownItem, 1, 0),
 	} {
 		db.Items[item.Id] = item
 	}
 	enchants := map[int32]*proto.UIEnchant{}
-	for effect, enchantItem := range map[int32]int32{1: 101, 2: 106, 3: 100, 4: 0, 5: 0} {
+	for effect, enchantItem := range map[int32]int32{1: 101, 2: 106, 3: 100, 4: 0, 5: 0, 6: unknownItem} {
 		enchants[effect] = &proto.UIEnchant{EffectId: effect, ItemId: enchantItem}
 		db.Enchants[EnchantToDBKey(enchants[effect])] = enchants[effect]
 	}
+	enchants[7] = &proto.UIEnchant{EffectId: 7, SpellId: unknownEnchantSpell}
+	db.Enchants[EnchantToDBKey(enchants[7])] = enchants[7]
+	enchants[8] = &proto.UIEnchant{EffectId: 8, ItemId: 101}
+	db.Enchants[EnchantToDBKey(enchants[8])] = enchants[8]
+	enchants[9] = &proto.UIEnchant{EffectId: 9, RecipeItemIds: []int32{unknownItem}}
+	db.Enchants[EnchantToDBKey(enchants[9])] = enchants[9]
+	enchants[5].RecipeItemIds = []int32{906}
+	enchants[6].RecipeItemIds = []int32{100}
 
 	InferPhases(db, PhaseInputs{
 		Sources: map[int32][]*proto.UIItemSource{
@@ -98,44 +120,50 @@ func TestInferPhases(t *testing.T) {
 			905: {craft(504)},
 			906: {drop(unknownRaidZone)},
 		},
-		Reagents:       map[int32][]int32{500: {900}, 502: {902}, 503: {903}, 504: {904}, 505: {905}},
-		Recipes:        map[int32][]int32{501: {901}},
-		EnchantRecipes: map[EnchantDBKey][]int{EnchantToDBKey(enchants[5]): {906}},
+		Reagents: map[int32][]int32{500: {900}, 502: {902}, 503: {903}, 504: {904}, 505: {905}},
+		Recipes:  map[int32][]int32{501: {901}},
 		Quests: map[int32]*QuestieQuest{
 			600: {Zone: unknownRaidZone},
 			601: {Zone: openWorld, Items: []int32{101}},
-			602: {Zone: unknownQuestZone},
 			603: {Zone: openWorld, Items: []int32{unknownItem}},
 		},
-		RaidMaps: map[int32]int32{openRaidZone: openRaid, unknownRaidZone: unknownRaid, unknownRaidSubzone: unknownRaid},
+		RaidMaps:   map[int32]int32{openRaidZone: openRaid, unknownRaidZone: unknownRaid, unknownRaidSubzone: unknownRaid},
+		AddedItems: map[int32]bool{128: true, unknownItem: true},
+		AddedEnchants: map[EnchantDBKey]bool{
+			EnchantToDBKey(enchants[6]): true, EnchantToDBKey(enchants[7]): true, EnchantToDBKey(enchants[8]): true, EnchantToDBKey(enchants[9]): true,
+		},
 	})
 
 	for id, want := range map[int32]struct {
 		phase int32
 		why   string
 	}{
-		100: {phase1, "an open-world drop at the item level cap is phase 1"},
-		101: {unknownPhase, "a drop in a raid phase 1 does not open is Unknown"},
-		102: {phase1, "one open source is enough for phase 1"},
-		103: {unknownPhase, "a craft with a reagent from an Unknown raid's subzone is Unknown"},
-		104: {unknownPhase, "a craft whose only recipe needs an Unknown faction's reputation is Unknown"},
-		105: {unknownPhase, "a quest filed under an Unknown raid is Unknown"},
-		106: {unknownPhase, "a quest asking for an Unknown item is Unknown"},
-		107: {unknownPhase, "an item above the item level cap is Unknown"},
-		108: {phase1, "an open raid's drop stays phase 1 above the item level cap"},
-		109: {unknownPhase, "an item with no source takes Unknown from its set when every sourced piece is Unknown"},
-		110: {phase1, "an item with no source stays phase 1 when a sourced piece of its set is phase 1"},
-		113: {unknownPhase, "a craft is Unknown through a crafted reagent whose own reagent is Unknown"},
-		114: {unknownPhase, "an Unknown faction's reputation makes the item Unknown beside an open vendor or drop"},
-		115: {phase1, "reagents that are only crafted from each other are not Unknown"},
-		116: {phase1, "a drop in an open raid is phase 1"},
-		117: {phase1, "an open raid's reputation reward stays phase 1 above the item level cap"},
-		118: {unknownPhase, "a quest filed under a zone whose quests phase 1 does not hold is Unknown"},
-		119: {unknownPhase, "a quest asking for an item of an event phase 1 does not hold is Unknown"},
-		120: {phase1, "a drop in that zone keeps its own phase"},
-		121: {phase1, "a piece above the item level cap follows its set when its other pieces are phase 1"},
-		123: {unknownPhase, "a set whose every piece is above the item level cap stays Unknown"},
-		125: {phase1, "an open source the inputs give and the database item does not show makes it phase 1"},
+		100:         {phase1, "an open-world drop at the item level cap is phase 1"},
+		101:         {unknownPhase, "a drop in a raid phase 1 does not open is Unknown"},
+		102:         {phase1, "one open source is enough for phase 1"},
+		103:         {unknownPhase, "a craft with a reagent from an Unknown raid's subzone is Unknown"},
+		104:         {unknownPhase, "a craft whose only recipe needs an Unknown faction's reputation is Unknown"},
+		105:         {unknownPhase, "a quest filed under an Unknown raid is Unknown"},
+		106:         {unknownPhase, "a quest asking for an Unknown item is Unknown"},
+		107:         {unknownPhase, "an item above the item level cap is Unknown"},
+		108:         {phase1, "an open raid's drop stays phase 1 above the item level cap"},
+		109:         {unknownPhase, "an item with no source takes Unknown from its set when every sourced piece is Unknown"},
+		110:         {phase1, "an item with no source stays phase 1 when a sourced piece of its set is phase 1"},
+		113:         {unknownPhase, "a craft is Unknown through a crafted reagent whose own reagent is Unknown"},
+		114:         {unknownPhase, "an Unknown faction's reputation makes the item Unknown beside an open vendor or drop"},
+		115:         {phase1, "reagents that are only crafted from each other are not Unknown"},
+		116:         {phase1, "a drop in an open raid is phase 1"},
+		117:         {phase1, "an open raid's reputation reward stays phase 1 above the item level cap"},
+		119:         {unknownPhase, "a quest asking for an item of an event phase 1 does not hold is Unknown"},
+		121:         {phase1, "a piece above the item level cap follows its set when its other pieces are phase 1"},
+		123:         {unknownPhase, "a set whose every piece is above the item level cap stays Unknown"},
+		125:         {phase1, "an open source the inputs give and the database item does not show makes it phase 1"},
+		126:         {unknownPhase, "a drop from a boss of an event phase 1 does not hold is Unknown"},
+		127:         {phase1, "an item such a boss drops stays phase 1 beside an open drop"},
+		128:         {phase1, "an item a build or hotfix added is phase 1 above the item level cap and from an Unknown raid"},
+		129:         {phase1, "rank gear is phase 1 above the item level cap"},
+		130:         {unknownPhase, "a PvP item that is not rank gear is Unknown above the item level cap"},
+		unknownItem: {unknownPhase, "an item listed Unknown stays Unknown when a build or hotfix added it"},
 	} {
 		if got := db.Items[id].Phase; got != want.phase {
 			t.Errorf("item %d has phase %d, want %d: %s", id, got, want.phase, want.why)
@@ -150,6 +178,10 @@ func TestInferPhases(t *testing.T) {
 		3: {phase1, "an enchant whose item has an open source is phase 1"},
 		4: {phase1, "an enchant with no item and no recipe is phase 1"},
 		5: {unknownPhase, "an enchant whose only recipe is Unknown is Unknown"},
+		6: {unknownPhase, "an enchant whose item phase 1 does not hold is Unknown beside an open source, added or not"},
+		7: {unknownPhase, "an enchant with no item whose spell phase 1 does not hold is Unknown, added or not"},
+		8: {phase1, "an enchant a build or hotfix added is phase 1 though its item drops in an Unknown raid"},
+		9: {unknownPhase, "an enchant whose recipe phase 1 does not hold is Unknown, added or not"},
 	} {
 		if got := enchants[effect].Phase; got != want.phase {
 			t.Errorf("enchant %d has phase %d, want %d: %s", effect, got, want.phase, want.why)

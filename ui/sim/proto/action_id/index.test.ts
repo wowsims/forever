@@ -61,6 +61,9 @@ describe('ActionId.fill', () => {
 			[ActionId.fromItemId(10646, 1), 'Goblin Sapper Charge', `Goblin Sapper Charge (${tag('self')})`],
 			[ActionId.fromItemId(12662, 1), 'Demonic Rune', `Demonic Rune (${tag('self')})`],
 			[ActionId.fromItemId(250951, 2), 'Caustic Smog Potion', `Caustic Smog Potion (${tag('dot')})`],
+			[ActionId.fromSpellId(11700, 0, 99996), 'Drain Life', `Drain Life (${tag('heal')})`],
+			[ActionId.fromSpellId(19280, 0, 99996), 'Devouring Plague', `Devouring Plague (${tag('heal')})`],
+			[ActionId.fromSpellId(20004, 0, 99996), 'Life Steal', `Life Steal (${tag('heal')})`],
 		];
 		for (const [actionId, baseName, name] of cases) {
 			expect(await filledName(actionId, baseName)).toBe(name);

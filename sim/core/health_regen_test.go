@@ -14,19 +14,24 @@ import (
 
 const healthRegenTick = time.Millisecond * 2020
 
-// The hunter owner with its pets and hp5 HP5 on its sheet, nothing swinging until the pull; prepull
-// holds the rotation's prepull actions.
+// The hunter owner with its pets and hp5 HP5 on its sheet, nothing swinging until the pull. The prepull
+// argument holds the rotation's prepull actions.
 func setupHealthRegenSim(t *testing.T, hp5 float64, prepull ...*proto.APLPrepullAction) (*core.Simulation, *petOwner) {
+	return setupHealthRegenSimAs(t, proto.Race_RaceHuman, proto.Class_ClassHunter, stats.Stats{stats.HP5: hp5}, prepull...)
+}
+
+// The same owner of another race and class, with bonus on its sheet.
+func setupHealthRegenSimAs(t *testing.T, race proto.Race, class proto.Class, bonus stats.Stats, prepull ...*proto.APLPrepullAction) (*core.Simulation, *petOwner) {
 	t.Helper()
 	sim := core.NewSim(&proto.RaidSimRequest{
 		SimOptions: &proto.SimOptions{RandomSeed: 100},
 		Raid: &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{{
 			Name:       "Owner",
-			Race:       proto.Race_RaceHuman,
-			Class:      proto.Class_ClassHunter,
+			Race:       race,
+			Class:      class,
 			Spec:       &proto.Player_Hunter{},
 			Equipment:  &proto.EquipmentSpec{},
-			BonusStats: &proto.UnitStats{Stats: stats.Stats{stats.HP5: hp5}.ToProtoArray()},
+			BonusStats: &proto.UnitStats{Stats: bonus.ToProtoArray()},
 			Rotation:   &proto.APLRotation{PrepullActions: prepull},
 		}}}}},
 		Encounter: &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 180},
@@ -139,7 +144,7 @@ func TestHealthRegenNoneBeforeCombat(t *testing.T) {
 	}
 }
 
-// A tick credits only up to the maximum; the metric records the share that landed.
+// A tick credits only up to the maximum. The metric records the share that landed.
 func TestHealthRegenCapsAtMaxHealth(t *testing.T) {
 	sim, owner := setupHealthRegenSim(t, 10)
 	owner.RemoveHealth(sim, 1)
@@ -166,7 +171,7 @@ func TestHealthRegenStopsAfterDeath(t *testing.T) {
 	}
 }
 
-// HP5 gained at 3 s waits for the 4.04 s tick; the time before it earns nothing.
+// HP5 gained at 3 s waits for the 4.04 s tick. The time before it earns nothing.
 func TestHealthRegenStartsWhenHP5Gained(t *testing.T) {
 	sim, owner, aura := setupHealthRegenSimWithAura(t, 0, "Test HP5", 910700, stats.Stats{stats.HP5: 10})
 	owner.SetCurrentHealthPercent(0.5)
@@ -180,7 +185,7 @@ func TestHealthRegenStartsWhenHP5Gained(t *testing.T) {
 	}
 }
 
-// HP5 lost at 3 s credits nothing at 4.04 s; HP5 regained at 5 s credits from the 6.06 s tick.
+// HP5 lost at 3 s credits nothing at 4.04 s. HP5 regained at 5 s credits from the 6.06 s tick.
 func TestHealthRegenSleepsWhenHP5Lost(t *testing.T) {
 	sim, owner, aura := setupHealthRegenSimWithAura(t, 0, "Test HP5", 910701, stats.Stats{stats.HP5: 10})
 	aura.Activate(sim)
@@ -236,28 +241,22 @@ func TestHealthRegenPetSummonedMidFight(t *testing.T) {
 	}
 }
 
-// At full health the ticks sleep and are no advance point, so with the pets away an aura due at 3 s
-// expires at 10 s, the next thing the sim does.
+// At full health the ticks sleep, so with the pets away the sim stops at no tick time up to 10 s.
 func TestHealthRegenSleepsAtFullHealth(t *testing.T) {
-	var aura *core.Aura
-	expiredAt := time.Duration(-1)
-	ownerSetup = func(owner *petOwner) {
-		aura = owner.RegisterAura(core.Aura{
-			Label:    "Test Expiry",
-			ActionID: core.ActionID{SpellID: 910704},
-			Duration: 3 * time.Second,
-			OnExpire: func(_ *core.Aura, sim *core.Simulation) { expiredAt = sim.CurrentTime },
-		})
-	}
-	defer func() { ownerSetup = nil }()
 	sim, owner := setupHealthRegenSim(t, 10)
 	owner.pet.Disable(sim)
 	owner.guardian.Disable(sim)
-	aura.Activate(sim)
 
-	stepTo(t, sim, 10*time.Second)
-	if expiredAt != 10*time.Second {
-		t.Errorf("the aura due at 3 s expired at %v, want 10 s with no tick in between", expiredAt)
+	end := 10 * time.Second
+	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
+	for steps := 0; sim.CurrentTime < end; steps++ {
+		if steps > 10000 {
+			t.Fatalf("the sim did not reach %v", end)
+		}
+		sim.Step()
+		if sim.CurrentTime > 0 && sim.CurrentTime%healthRegenTick == 0 {
+			t.Errorf("the sim stopped at %v, a health regen tick, at full health", sim.CurrentTime)
+		}
 	}
 	if metrics := otherActionMetrics(&owner.Unit, proto.OtherAction_OtherActionHealthRegen); metrics != nil {
 		t.Errorf("Health Regen metric at full health through 10 s: %v events, want none", metrics.Events)
@@ -370,5 +369,85 @@ func TestTmiCountsHealthRegen(t *testing.T) {
 	without, with := tmi(0), tmi(500)
 	if without <= 0 || with >= without {
 		t.Errorf("TMI %v with 500 HP5, want below %v without", with, without)
+	}
+}
+
+// A Troll keeps 0.2 of its out-of-combat tick in combat, a tick 20% above the table's 1.517 × (0.625 × the first 50
+// Spirit + 0.5 × the rest) for a warrior. Another race with no HP5 regenerates nothing.
+func TestHealthRegenTrollKeepsASpiritShareInCombat(t *testing.T) {
+	gainedBy := func(race proto.Race) (float64, float64) {
+		sim, owner := setupHealthRegenSimAs(t, race, proto.Class_ClassWarrior, stats.Stats{stats.Spirit: 100})
+		owner.RemoveHealth(sim, owner.CurrentHealth()/2)
+		gained := recordHealthGained(sim, &owner.Unit, 2*healthRegenTick)
+		stepTo(t, sim, 5*time.Second)
+		return gained[0], owner.GetStat(stats.Spirit)
+	}
+
+	gained, spirit := gainedBy(proto.Race_RaceTroll)
+	tick := 0.2 * 1.2 * 1.517 * (0.625*min(spirit, 50) + 0.5*max(spirit-50, 0))
+	if spirit <= 50 || !healthGainsMatch([]float64{gained}, []float64{2 * tick}) {
+		t.Errorf("a Troll warrior with %v Spirit gains %v over two ticks, want %v", spirit, gained, 2*tick)
+	}
+	if gained, _ := gainedBy(proto.Race_RaceOrc); gained != 0 {
+		t.Errorf("an Orc warrior with no HP5 gains %v in combat, want none", gained)
+	}
+}
+
+// The sim setupHealthRegenSimAs builds for a Human hunter, with an aura the owner registers in Initialize that adds
+// share to its in-combat Spirit health regen and multiplies that regen by mult.
+func setupSpiritShareSim(t *testing.T, bonus stats.Stats, share float64, mult float64) (*core.Simulation, *petOwner, *core.Aura) {
+	t.Helper()
+	var aura *core.Aura
+	ownerSetup = func(owner *petOwner) {
+		aura = owner.RegisterAura(core.Aura{
+			Label:    "Test Spirit Share",
+			ActionID: core.ActionID{SpellID: 910710},
+			Duration: core.NeverExpires,
+			OnGain: func(_ *core.Aura, sim *core.Simulation) {
+				owner.PseudoStats.HealthRegenInCombatShare += share
+				owner.PseudoStats.HealthRegenMultiplier *= mult
+				owner.WakeHealthRegen(sim)
+			},
+			OnExpire: func(_ *core.Aura, sim *core.Simulation) {
+				owner.PseudoStats.HealthRegenInCombatShare -= share
+				owner.PseudoStats.HealthRegenMultiplier /= mult
+				owner.WakeHealthRegen(sim)
+			},
+		})
+	}
+	defer func() { ownerSetup = nil }()
+	sim, owner := setupHealthRegenSimAs(t, proto.Race_RaceHuman, proto.Class_ClassHunter, bonus)
+	return sim, owner, aura
+}
+
+// A hunter's out-of-combat Spirit tick: 1.517 × (0.2 × the first 50 Spirit + 0.125 × the rest).
+func hunterSpiritTick(spirit float64) float64 {
+	return 1.517 * (0.2*min(spirit, 50) + 0.125*max(spirit-50, 0))
+}
+
+// A share of the Spirit regen gained at 3 s wakes a tick asleep at no regen, and the 4.04 s tick credits it.
+func TestHealthRegenSpiritShareWakesTheTick(t *testing.T) {
+	sim, owner, aura := setupSpiritShareSim(t, stats.Stats{stats.Spirit: 100}, 1, 1)
+	owner.RemoveHealth(sim, owner.CurrentHealth()/2)
+
+	gained := recordHealthGained(sim, &owner.Unit, 3*time.Second, 2*healthRegenTick)
+	stepTo(t, sim, 3*time.Second)
+	aura.Activate(sim)
+	stepTo(t, sim, 5*time.Second)
+	if want := []float64{0, hunterSpiritTick(owner.GetStat(stats.Spirit))}; !healthGainsMatch(gained, want) {
+		t.Errorf("health gained by 3 s and 4.04 s: %v, want %v", gained, want)
+	}
+}
+
+// The health regen multiplier scales the Spirit share and leaves HP5 alone. A share above 1 counts as 1.
+func TestHealthRegenMultiplierScalesOnlyTheSpiritShare(t *testing.T) {
+	sim, owner, aura := setupSpiritShareSim(t, stats.Stats{stats.Spirit: 100, stats.HP5: 10}, 1.5, 1.5)
+	aura.Activate(sim)
+	owner.RemoveHealth(sim, owner.CurrentHealth()/2)
+
+	gained := recordHealthGained(sim, &owner.Unit, 2*healthRegenTick)
+	stepTo(t, sim, 5*time.Second)
+	if want := 2 * (tenHP5Tick + 1.5*hunterSpiritTick(owner.GetStat(stats.Spirit))); !healthGainsMatch(gained, []float64{want}) {
+		t.Errorf("health gained over two ticks: %v, want %v", gained[0], want)
 	}
 }

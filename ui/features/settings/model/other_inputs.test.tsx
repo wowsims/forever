@@ -1,24 +1,32 @@
 import { ConnectedNumberField } from '@features/inputs/components/ConnectedTextField';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import { fakeHost } from '@testing/sim/fake_host';
+import { source } from '@testing/sim/source';
 import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DistanceFromTarget, RetributionAuraSpellPower, ThornsSpellPower } from './other_inputs';
+import {
+	AbsorbFrac,
+	BurstWindow,
+	ChannelClipDelay,
+	DistanceFromTarget,
+	HealingCadence,
+	HealingCadenceVariation,
+	HpPercentForDefensives,
+	IncomingHps,
+	InFrontOfTarget,
+	InputDelay,
+	InspirationUptime,
+	RetributionAuraSpellPower,
+	splitOtherInputs,
+	TankAssignment,
+	ThornsSpellPower,
+} from './other_inputs';
 
-const source = vi.hoisted(() => {
-	const listeners = new Set<() => void>();
-	return {
-		subscribe: (onChange: () => void) => {
-			listeners.add(onChange);
-			return () => listeners.delete(onChange);
-		},
-		notify: () => listeners.forEach(listener => listener()),
-		clear: () => listeners.clear(),
-	};
+vi.mock('@sim/state/subscriptions', async () => {
+	const { mockSubscriptions } = await import('@testing/sim/subscriptions');
+	return mockSubscriptions((await import('@testing/sim/source')).source.subscribe);
 });
-
-vi.mock('@sim/state/subscriptions', async () => (await import('@testing/sim/subscriptions')).mockSubscriptions(source.subscribe));
 vi.mock('@i18n/config', () => ({ default: { t: (key: string) => key } }));
 
 let distance = 0;
@@ -49,20 +57,11 @@ const commit = (text: string) => {
 };
 
 beforeEach(() => {
-	source.clear();
+	source.listeners.clear();
 	distance = 20;
 });
 
 describe('DistanceFromTarget', () => {
-	it('keeps the decimals the user typed', () => {
-		mount();
-		expect(input().value).toBe('20.00');
-
-		commit('5.5');
-		expect(distance).toBe(5.5);
-		expect(input().value).toBe('5.50');
-	});
-
 	// A negative distance is accepted by the sim and then persisted into saved settings and share
 	// links, so the picker is what has to reject it.
 	it('drops the sign on a negative distance', () => {
@@ -75,56 +74,51 @@ describe('DistanceFromTarget', () => {
 
 // The number only means something on a tank that has the aura ticked.
 describe('RetributionAuraSpellPower', () => {
-	const fakePlayer = (isTankSpec: boolean, retributionAura: boolean) => {
-		let buffs = { retributionAura, retributionAuraSpellPower: 0 } as any;
-		return {
-			getPlayerSpec: () => ({ isTankSpec }),
-			getParty: () => ({
-				getBuffs: () => buffs,
-				setBuffs: (next: any) => {
-					buffs = next;
-				},
-			}),
-		} as any;
-	};
+	const fakePlayer = (isTankSpec: boolean, retributionAura: boolean) =>
+		({ getPlayerSpec: () => ({ isTankSpec }), getParty: () => ({ getBuffs: () => ({ retributionAura }) }) }) as any;
 
 	it('shows only for a tank with the aura selected', () => {
 		expect(RetributionAuraSpellPower.showWhen(fakePlayer(true, true))).toBe(true);
 		expect(RetributionAuraSpellPower.showWhen(fakePlayer(true, false))).toBe(false);
 		expect(RetributionAuraSpellPower.showWhen(fakePlayer(false, true))).toBe(false);
 	});
-
-	it('stores the value on the party buffs', () => {
-		const player = fakePlayer(true, true);
-		RetributionAuraSpellPower.setValue(player, 450);
-		expect(player.getParty().getBuffs().retributionAuraSpellPower).toBe(450);
-		expect(RetributionAuraSpellPower.getValue(player)).toBe(450);
-	});
 });
 
 // The same rule for Thorns, whose number lives on the player's own buffs next to the Thorns toggle.
 describe('ThornsSpellPower', () => {
-	const fakePlayer = (isTankSpec: boolean, thorns: boolean) => {
-		let buffs = { thorns, thornsSpellPower: 0 } as any;
-		return {
-			getPlayerSpec: () => ({ isTankSpec }),
-			getBuffs: () => buffs,
-			setBuffs: (next: any) => {
-				buffs = next;
-			},
-		} as any;
-	};
+	const fakePlayer = (isTankSpec: boolean, thorns: boolean) => ({ getPlayerSpec: () => ({ isTankSpec }), getBuffs: () => ({ thorns }) }) as any;
 
 	it('shows only for a tank with Thorns selected', () => {
 		expect(ThornsSpellPower.showWhen(fakePlayer(true, true))).toBe(true);
 		expect(ThornsSpellPower.showWhen(fakePlayer(true, false))).toBe(false);
 		expect(ThornsSpellPower.showWhen(fakePlayer(false, true))).toBe(false);
 	});
+});
 
-	it('stores the value on the individual buffs', () => {
-		const player = fakePlayer(true, true);
-		ThornsSpellPower.setValue(player, 450);
-		expect(player.getBuffs().thornsSpellPower).toBe(450);
-		expect(ThornsSpellPower.getValue(player)).toBe(450);
+describe('splitOtherInputs', () => {
+	const ownInput = { ...DistanceFromTarget, id: 'own-input' };
+
+	it("gives the encounter a protection warrior's tank inputs and keeps the rest, each in the spec's order", () => {
+		const tankInputs = [
+			TankAssignment,
+			InspirationUptime,
+			IncomingHps,
+			HealingCadence,
+			HealingCadenceVariation,
+			AbsorbFrac,
+			BurstWindow,
+			HpPercentForDefensives,
+		];
+		const { other, encounter } = splitOtherInputs([ownInput, InputDelay, ...tankInputs, InFrontOfTarget]);
+
+		expect(other).toEqual([ownInput, InputDelay, InFrontOfTarget]);
+		expect(encounter).toEqual(tankInputs);
+	});
+
+	it("gives the encounter a hunter's Tank Assignment alone", () => {
+		const { other, encounter } = splitOtherInputs([InputDelay, ChannelClipDelay, DistanceFromTarget, ownInput, TankAssignment]);
+
+		expect(other).toEqual([InputDelay, ChannelClipDelay, DistanceFromTarget, ownInput]);
+		expect(encounter).toEqual([TankAssignment]);
 	});
 });

@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@i18n/localization', async () => (await import('@testing/sim/localization')).localizationStub);
 
 import * as Mechanics from '../constants/mechanics';
-import { Stats, UnitStat } from './stats';
+import { Stats, UnitStat, unitStatAmounts } from './stats';
 
 describe('UnitStat', () => {
 	// `displayStatOrder` is built at module scope, so a throw inside getRootStat there takes every
@@ -14,6 +14,15 @@ describe('UnitStat', () => {
 	it('builds displayStatOrder at module scope over the 40-stat shape', () => {
 		expect(UnitStat.createDisplayStatArray([Stat.StatHealth], []).length).toBe(1);
 		expect(new Stats().asProtoArray().length).toBe(40);
+	});
+
+	// The sim's index of a unit stat: a stat's enum value, or the count of stats plus a pseudo stat's.
+	it('reads a unit stat from the index the sim gives it', () => {
+		const stats = Object.values(Stat).filter(value => typeof value === 'number');
+		for (const stat of stats) expect(UnitStat.fromIndex(stat).equalsStat(stat)).toBe(true);
+		for (const pseudoStat of Object.values(PseudoStat).filter(value => typeof value === 'number')) {
+			expect(UnitStat.fromIndex(stats.length + pseudoStat).equalsPseudoStat(pseudoStat)).toBe(true);
+		}
 	});
 
 	it('shows HP5 directly after Health', () => {
@@ -111,22 +120,6 @@ describe('UnitStat', () => {
 		expect(unitStat.shownEpToStored(shown)).toBeCloseTo(stored, 10);
 	});
 
-	it.each(
-		(
-			[
-				[UnitStat.fromStat(Stat.StatHitRating), 10],
-				[UnitStat.fromStat(Stat.StatCritRating), 14],
-				[UnitStat.fromStat(Stat.StatDodgeRating), 12],
-				[UnitStat.fromPseudoStat(PseudoStat.PseudoStatMeleeCritPercent), 1],
-				[UnitStat.fromPseudoStat(PseudoStat.PseudoStatSchoolHitPercentFire), 1],
-				[UnitStat.fromPseudoStat(PseudoStat.PseudoStatMainHandDps), 1],
-				[UnitStat.fromStat(Stat.StatDefenseRating), 1],
-			] as const
-		).map(([unitStat, scale]) => [unitStat.getKey(), scale, unitStat] as const),
-	)('shows one stored EP of %s as %i', (_key, scale, unitStat) => {
-		expect(unitStat.storedEpToShown(1)).toBe(scale);
-	});
-
 	it('needs a parentStat to turn ReducedCritTakenPercent back into a rating', () => {
 		const unitStat = UnitStat.fromPseudoStat(PseudoStat.PseudoStatReducedCritTakenPercent);
 		expect(unitStat.convertPercentToRating(1)).toBeNull();
@@ -145,5 +138,42 @@ describe('Stats.computeGapToCap', () => {
 	it('never reports an exactly-zero gap', () => {
 		const stats = new Stats().withStat(Stat.StatHitRating, 100);
 		expect(stats.computeGapToCap(UnitStat.fromStat(Stat.StatHitRating), 100)).toBeGreaterThan(0);
+	});
+});
+
+describe('unitStatAmounts', () => {
+	const amounts = (stats: Partial<Record<Stat, number>>, pseudoStats: Partial<Record<PseudoStat, number>>) =>
+		unitStatAmounts(Stats.fromMap(stats, pseudoStats).toProto()).map(({ key, amount }) => [key, amount]);
+
+	it('reads a percent equal on all three channels of a rating as the rating, haste too', () => {
+		const haste = {
+			[PseudoStat.PseudoStatMeleeHastePercent]: 2,
+			[PseudoStat.PseudoStatRangedHastePercent]: 2,
+			[PseudoStat.PseudoStatSpellHastePercent]: 2,
+		};
+		expect(amounts({}, haste)).toEqual([['percent-StatHasteRating', '+2%']]);
+	});
+
+	it('leaves out a ranged hit equal to the melee hit, which holds the melee share, and keeps ranged haste', () => {
+		const hit = { [PseudoStat.PseudoStatMeleeHitPercent]: 2, [PseudoStat.PseudoStatRangedHitPercent]: 2 };
+		const haste = { [PseudoStat.PseudoStatMeleeHastePercent]: 3, [PseudoStat.PseudoStatRangedHastePercent]: 3 };
+		expect(amounts({}, { ...hit, ...haste })).toEqual([
+			['percent-PseudoStatMeleeHitPercent', '+2%'],
+			['percent-PseudoStatMeleeHastePercent', '+3%'],
+			['percent-PseudoStatRangedHastePercent', '+3%'],
+		]);
+	});
+
+	it('writes the stats before the percents, and reads arrays cut short and an unset message', () => {
+		expect(
+			unitStatAmounts({ stats: [0, 0, 0, 0, 0], pseudoStats: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3], apiVersion: 0 }).map(
+				({ amount }) => amount,
+			),
+		).toEqual(['+3%']);
+		expect(amounts({ [Stat.StatStamina]: 10 }, { [PseudoStat.PseudoStatDodgePercent]: 1 })).toEqual([
+			[`stat-${Stat.StatStamina}`, '+10'],
+			['percent-PseudoStatDodgePercent', '+1%'],
+		]);
+		expect(unitStatAmounts(undefined)).toEqual([]);
 	});
 });

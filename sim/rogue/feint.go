@@ -5,7 +5,7 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Rank 4 is the last rank the trainer teaches; rank 5 comes from the Handbook of Feint V book.
+// Rank 4 is the last rank the trainer teaches. Rank 5 comes from the Handbook of Feint V book.
 var feintTrainerRank = spellData.Feint.Trained().Highest()
 var feintBookRank = spellData.Feint.BookRank()
 
@@ -23,9 +23,7 @@ func (rogue *Rogue) registerFeintRank(rank *spelldata.Spell) {
 		rogue.BreakStealth(sim)
 		result := spell.CalcAndDealDamage(sim, target, 0, spell.OutcomeMeleeSpecialHit)
 
-		if !result.Landed() {
-			spell.IssueRefund(sim)
-		}
+		spell.RefundOnMiss(sim, result)
 	}
 
 	rogue.RegisterSpell(config)

@@ -7,6 +7,7 @@ import (
 )
 
 type APLValueChannelClipDelay struct {
+	APLDurationValue
 	DefaultAPLValueImpl
 	unit *Unit
 }
@@ -16,17 +17,24 @@ func (rot *APLRotation) newValueChannelClipDelay(config *proto.APLValueChannelCl
 		unit: rot.unit,
 	}
 }
-func (value *APLValueChannelClipDelay) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeDuration
-}
+
+// During a channel, the channel's draw. Outside one, the middle of the range, what the next channel draws on average.
 func (value *APLValueChannelClipDelay) GetDuration(sim *Simulation) time.Duration {
-	return value.unit.ChannelClipDelay
+	unit := value.unit
+	if unit.ChanneledDot != nil {
+		return unit.ChanneledDot.clipDelay
+	}
+	if unit.channelClipDelayMax > unit.ChannelClipDelay {
+		return (unit.ChannelClipDelay + unit.channelClipDelayMax) / 2
+	}
+	return unit.ChannelClipDelay
 }
 func (value *APLValueChannelClipDelay) String() string {
 	return "Channel Clip Delay()"
 }
 
 type APLValueInputDelay struct {
+	APLDurationValue
 	DefaultAPLValueImpl
 	unit *Unit
 }
@@ -36,9 +44,6 @@ func (rot *APLRotation) newValueInputDelay(config *proto.APLValueInputDelay, _ *
 		unit: rot.unit,
 	}
 }
-func (value *APLValueInputDelay) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeDuration
-}
 func (value *APLValueInputDelay) GetDuration(sim *Simulation) time.Duration {
 	return value.unit.ReactionTime
 }
@@ -47,6 +52,7 @@ func (value *APLValueInputDelay) String() string {
 }
 
 type APLValueFrontOfTarget struct {
+	APLBoolValue
 	DefaultAPLValueImpl
 	unit *Unit
 }
@@ -55,9 +61,6 @@ func (rot *APLRotation) newValueFrontOfTarget(config *proto.APLValueFrontOfTarge
 	return &APLValueFrontOfTarget{
 		unit: rot.unit,
 	}
-}
-func (value *APLValueFrontOfTarget) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
 }
 func (value *APLValueFrontOfTarget) GetBool(sim *Simulation) bool {
 	return value.unit.PseudoStats.InFrontOfTarget

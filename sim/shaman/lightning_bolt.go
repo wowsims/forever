@@ -9,7 +9,8 @@ func (shaman *Shaman) registerLightningBoltSpell() {
 	shaman.registerWithOverloads(spellData.LightningBolt, lightningBoltOverloadRanks, shaman.newLightningBoltSpellConfig)
 }
 
-// The cast, with the overload it may trigger; the overload itself, from its own spell, where overload is nil.
+// Builds the cast, with the overload it may trigger. If overload is nil, it builds the overload itself from its own
+// spell.
 func (shaman *Shaman) newLightningBoltSpellConfig(row *spelldata.Spell, overload *core.Spell) core.SpellConfig {
 	config, damage := shaman.newElectricSpellConfig(row, overload == nil)
 	config.ClassSpellMask = SpellMaskLightningBolt
@@ -18,7 +19,7 @@ func (shaman *Shaman) newLightningBoltSpellConfig(row *spelldata.Spell, overload
 	}
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcDamage(sim, target, damage, spell.OutcomeMagicHitAndCrit)
+		result := spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		spell.DealCastResult(sim, result)
 
 		// The bolt lands before its overload is priced, so a debuff charge the bolt uses does

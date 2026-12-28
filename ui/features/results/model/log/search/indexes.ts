@@ -1,6 +1,7 @@
 import type { CombatLog, DamageEffect, LogKind, Outcome, ParsedKind } from '@sim/proto/combat_log/types';
 import { formattedTimestamp } from '@sim/proto/combat_log/types';
 import { spellSchoolNames } from '@sim/proto/names';
+import { pushTo } from '@sim/utils/collections';
 
 import type { ClauseField, SearchGroup } from './query';
 
@@ -21,7 +22,8 @@ type TypeFilter = { kinds: ReadonlyArray<LogKind> } | { effect: DamageEffect } |
 //
 // damage/heal/shield select an effect, not a kind: the 'damage' kind tags every damage-dealt line,
 // heals and shields included, so routing them through the kind index would make type:damage and
-// type:heal overlap instead of partition. A miss has no effect at all and matches neither.
+// type:heal overlap instead of partition. A miss or a channel start has no effect at all and matches
+// neither.
 const TYPE_FILTERS = {
 	damage: { effect: 'damage' },
 	heal: { effect: 'healing' },
@@ -41,10 +43,10 @@ type TypeToken = keyof typeof TYPE_FILTERS;
 export const TYPE_SUGGESTIONS: ReadonlyArray<TypeToken> = Object.keys(TYPE_FILTERS) as Array<TypeToken>;
 
 // Parsed kinds no token reaches, each deliberately:
-//   'plain'       - the parser's fallback for a line it did not recognise; nothing to select on.
+//   'plain'       - the parser's fallback for a line it did not recognise, with nothing to select on.
 //   'damage'      - reached through the effect rows above, never through the kind index.
 //   'aura-stacks' - no token offers it, and filter values are picked rather than typed.
-//   'movement'    - a walk or a stop, which the Movement tab draws; the log keeps it as plain text.
+//   'movement'    - a walk or a stop, which the Movement tab draws, and the log keeps it as plain text.
 // A new ParsedKind that is neither covered by a row above nor listed here stops compiling below,
 // which is the only direction `satisfies` cannot catch on its own.
 type UnfilterableKind = 'plain' | 'damage' | 'aura-stacks' | 'movement';
@@ -54,7 +56,7 @@ type _UncoveredKinds = AssertNever<Exclude<ParsedKind, UnfilterableKind | Filter
 
 type NumericFilter = { min: number; minInclusive: boolean; max: number; maxInclusive: boolean };
 
-// Accepts 'a-b' ranges and '>', '>=', '<', '<=', '=' comparisons; a bare number is exact.
+// Accepts 'a-b' ranges and '>', '>=', '<', '<=', '=' comparisons. A bare number is exact.
 // The range separator and a negative sign are both '-', but the number pattern only stops
 // consuming at a non-digit, so '-5-10' still splits into -5 and 10.
 export function isNumericFilter(value: string): boolean {
@@ -169,15 +171,6 @@ function unionSorted(a: SortedInts, b: SortedInts): Array<number> {
 	while (i < a.length) out.push(a[i++]);
 	while (j < b.length) out.push(b[j++]);
 	return out;
-}
-
-function push<K>(map: Map<K, Array<number>>, key: K, i: number) {
-	let arr = map.get(key);
-	if (!arr) {
-		arr = [];
-		map.set(key, arr);
-	}
-	arr.push(i);
 }
 
 function toInt32Map<K>(map: Map<K, Array<number>>): Map<K, Int32Array> {
@@ -308,35 +301,35 @@ export class LogIndex {
 
 		for (let i = 0; i < this.logs.length; i++) {
 			const log = this.logs[i];
-			push(kind, log.kind, i);
+			pushTo(kind, log.kind, i);
 
 			if (log.kind === 'damage') {
-				if (log.effect) push(effect, log.effect, i);
-				push(outcome, log.outcome, i);
+				if (log.effect) pushTo(effect, log.effect, i);
+				pushTo(outcome, log.outcome, i);
 			}
 
 			if (log.spellSchool != null) {
 				const name = spellSchoolNames.get(log.spellSchool);
 				if (name) {
-					push(school, name.toLowerCase(), i);
+					pushTo(school, name.toLowerCase(), i);
 					this.suggestionSchools.add(name);
 				}
 			}
 
 			if (log.actionId?.name) {
-				push(spell, log.actionId.name.toLowerCase(), i);
+				pushTo(spell, log.actionId.name.toLowerCase(), i);
 				this.suggestionSpells.add(log.actionId.name);
 				if (log.actionId.iconUrl) this.spellIcons.set(log.actionId.name, log.actionId.iconUrl);
 			}
 
 			if (log.source) {
-				push(sourceName, log.source.name.toLowerCase(), i);
-				if (log.source.isTarget) push(sourceNumber, log.source.index + 1, i);
+				pushTo(sourceName, log.source.name.toLowerCase(), i);
+				if (log.source.isTarget) pushTo(sourceNumber, log.source.index + 1, i);
 				this.suggestionUnits.add(log.source.name);
 			}
 			if (log.target) {
-				push(targetName, log.target.name.toLowerCase(), i);
-				if (log.target.isTarget) push(targetNumber, log.target.index + 1, i);
+				pushTo(targetName, log.target.name.toLowerCase(), i);
+				if (log.target.isTarget) pushTo(targetNumber, log.target.index + 1, i);
 				this.suggestionUnits.add(log.target.name);
 			}
 		}

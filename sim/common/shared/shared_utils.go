@@ -26,7 +26,7 @@ type ProcStatBonusEffect struct {
 	RequireDamageComponent bool
 	// The listener's Can Proc From Procs attribute. See core.ProcTrigger.
 	CanProcFromProcs bool
-	// A "Chance on hit" item effect or a combat enchant (core.ProcTrigger); the generator reads it
+	// A "Chance on hit" item effect or a combat enchant (core.ProcTrigger). The generator reads it
 	// from the trigger type.
 	IsWeaponProc bool
 	// The generator sets SpellFlagSuppressWeaponProcs here when the listener's aura is marked Aura Is
@@ -192,7 +192,7 @@ func factory_StatBonusEffect(config ProcStatBonusEffect, extraSpell func(agent c
 				procSpell = extraSpell(agent)
 			}
 
-			triggerAura := character.MakeProcTriggerAura(core.ProcTrigger{
+			triggerAura := source.registerTrigger(character, core.ProcTrigger{
 				ActionID:           triggerActionID,
 				Name:               config.Name,
 				Callback:           config.Callback,
@@ -219,7 +219,6 @@ func factory_StatBonusEffect(config ProcStatBonusEffect, extraSpell func(agent c
 				procAura.Icd = triggerAura.Icd
 			}
 
-			source.registerProc(character, triggerAura, eligibleSlots)
 			source.registerWeaponEnchantBuff(character, procAura)
 			character.AddStatProcBuff(source.id, procAura, source.isEnchant, eligibleSlots)
 		}
@@ -256,7 +255,7 @@ func procHandler(config ProcStatBonusEffect, effect *proto.ItemEffect, procAura 
 	}
 }
 
-// The three shapes a proc buff comes in; only the window shape returns a second aura.
+// The three shapes a proc buff comes in. Only the window shape returns a second aura.
 func buildProcAura(character *core.Character, config ProcStatBonusEffect, effect *proto.ItemEffect) (*core.StatBuffAura, *core.Aura) {
 	label := config.Name + " Proc"
 	action := core.ActionID{SpellID: effect.BuffId}
@@ -320,7 +319,7 @@ func dpmForMask(character *core.Character, source effectSource, ppm float64, mas
 	return character.NewDynamicLegacyProcForWeapon(source.id, ppm, 0)
 }
 
-// Event-driven stacks come from their own trigger, on the container's proc flags; a timer-driven
+// Event-driven stacks come from their own trigger, on the container's proc flags. A timer-driven
 // stacking aura needs none.
 func attachStackTrigger(character *core.Character, config ProcStatBonusEffect, effect *proto.ItemEffect, statAura *core.StatBuffAura, windowAura *core.Aura) {
 	stackProc := effect.GetStackProc()
@@ -328,7 +327,7 @@ func attachStackTrigger(character *core.Character, config ProcStatBonusEffect, e
 		return
 	}
 
-	// The stack trigger follows the opener's proc-ness rules; no stacking item in the database
+	// The stack trigger follows the opener's proc-ness rules. No stacking item in the database
 	// differs between the two.
 	windowAura.AttachProcTriggerCallback(&character.Unit, core.ProcTrigger{
 		Name:              config.Name + " Stack Trigger",
@@ -386,6 +385,8 @@ type SpellDataProc struct {
 	// The buff the proc applies, where the game files make it a spell of its own. Zero where the
 	// trigger itself is the buff.
 	BuffSpellID int32
+	// The spell in place of BuffSpellID where the encounter decides it: Bulwark of Lost Seasons' season.
+	BuffSpellFor func(character *core.Character) *spelldata.Spell
 
 	// A "Chance on hit" item effect or a combat enchant. The game casts those off the hit itself
 	// without consulting a proc mask, so the game files state no listener and the shape is stated here.
@@ -401,12 +402,21 @@ type SpellDataProc struct {
 // Hand-written code fills it from init, so the item's effect stays generated.
 var DamageProcExtras = map[int32]func(character *core.Character, config *core.SpellConfig){}
 
-// What an item changes on the listener its generated proc builds, by item id, before the handler is
-// set: Felstriker's buff goes up in the instant of the hit that procs it. Hand-written code fills it
-// from init, so the item's effect stays generated.
-var ProcTriggerExtras = map[int32]func(trigger *core.ProcTrigger){}
+// The enemies a chain strikes, in order, by spell id, given the first target and the strikes the spell states:
+// Buriza-Do Spike returns to an enemy it struck before. Only a chain whose spell names no creature types reads it.
+// Hand-written code fills it from init.
+var ChainOrders = map[int32]func(sim *core.Simulation, first *core.Unit, strikes int) []*core.Unit{}
 
-// The same for an enchant's generated proc, by enchant id, given the wearer.
+// The outcome a proc's damage rolls in place of its DefenseType's hit table, by spell id: Buriza-Do Spike rolls the
+// spell miss less ranged hit, and the ranged crit. Hand-written code fills it from init.
+var ProcDamageOutcomes = map[int32]OutcomeType{}
+
+// What an item changes on the listener its generated proc builds, by item id, given the wearer, before the
+// handler is set: Felstriker's buff goes up in the instant of the hit that procs it. Hand-written code fills
+// it from init, so the item's effect stays generated.
+var ProcTriggerExtras = map[int32]func(character *core.Character, trigger *core.ProcTrigger){}
+
+// The same for an enchant's generated proc, by enchant id.
 var EnchantProcTriggerExtras = map[int32]func(character *core.Character, trigger *core.ProcTrigger){}
 
 // How much longer than its spells state the buff of an item's generated proc lasts, by item id:
@@ -495,7 +505,7 @@ func spellDataProcListener(character *core.Character, cfg SpellDataProc, source 
 	config.Name = cfg.Name
 	config.ActionID = source.actionID()
 	if extra, ok := ProcTriggerExtras[source.id]; ok && !source.isEnchant {
-		extra(&config)
+		extra(character, &config)
 	}
 	if extra, ok := EnchantProcTriggerExtras[source.id]; ok && source.isEnchant {
 		extra(character, &config)
@@ -504,7 +514,7 @@ func spellDataProcListener(character *core.Character, cfg SpellDataProc, source 
 	return config
 }
 
-// A weapon proc's listener, which the game files do not state; anything else keeps the one its spell
+// A weapon proc's listener, which the game files do not state. Anything else keeps the one its spell
 // decodes to.
 func weaponProcShape(cfg SpellDataProc) spelldata.ProcOpt {
 	if !cfg.IsWeaponProc {
@@ -596,7 +606,7 @@ func spellDataProcAura(character *core.Character, cfg SpellDataProc, trigger *sp
 		return core.MakeStackingAura(character, core.StackingStatAura{Aura: aura, BonusPerStack: buffStats})
 	}
 
-	// Charges are the buff's own; the trigger's, where it has any, count the trigger's fires and are
+	// Charges are the buff's own. The trigger's charges, where it has any, count the trigger's fires and are
 	// not this aura's.
 	aura.MaxStacks = int32(buff.ProcCharges)
 
@@ -604,7 +614,7 @@ func spellDataProcAura(character *core.Character, cfg SpellDataProc, trigger *sp
 		config.MaxStacks = aura.MaxStacks
 	})
 	attachVersusStats(procAura.Aura, buff, cfg.effectSource().versusSource(buff))
-	// The item effect entry carries the buff's stats alone; its speed auras come from the spell
+	// The item effect entry carries the buff's stats alone. Its speed auras come from the spell
 	// (Ragehammer's Enrage 12686 states attack power and melee attack speed).
 	procAura.AttachHastePseudoStats(buff.SpeedPseudoStats())
 	return procAura
@@ -682,10 +692,28 @@ func applySpellDataDamageProc(agent core.Agent, cfg SpellDataProc, source effect
 	if config.ICD == 0 && damage.ProcDamageEffect().Aura != dbcenums.A_PROC_TRIGGER_DAMAGE {
 		config.ICD = damage.Cooldown()
 	}
+	// A proc whose damage spell names the creature types it hits rolls only on hits against them: Demonslaying.
+	creatures := damage.TargetCreatureTypes()
+	if !creatures.IsEmpty() {
+		callback, extra := config.Callback, config.ExtraCondition
+		config.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+			target := procDamageTarget(character, callback, spell, result)
+			return target != nil && creatures.Matches(target) && (extra == nil || extra(sim, spell, result))
+		}
+	}
 	damageConfig := spellDataProcDamageSpell(character, damage, true)
 	damageConfig.VersusBonus = RegisterVersus(character, source.versusSource(trigger), proto.VersusEffectKind_VersusEffectKindDamage, trigger)
+	if !creatures.IsEmpty() {
+		damageConfig.VersusProc = character.RegisterVersusProc(source.versusSource(trigger), creatures)
+	}
 	if extra, ok := DamageProcExtras[source.id]; ok && !source.isEnchant {
 		extra(character, &damageConfig)
+	}
+	// A damage spell that also strikes its caster deals that damage to the wearer with each cast (EV-0322).
+	if self := damage.CasterDamageEffect(); self != spelldata.NilEffect {
+		selfConfig := spelldata.SpellConfig(&character.Unit, damage, spelldata.Magic(core.ProcMaskEmpty), castBy(true))
+		selfConfig.DefenseType = damageConfig.DefenseType
+		withCasterDamage(character, &damageConfig, selfConfig, self)
 	}
 	attachProcDamage(character, &config, damageConfig)
 	// The restore takes the trigger's factor against the hit's target.
@@ -693,6 +721,23 @@ func applySpellDataDamageProc(agent core.Agent, cfg SpellDataProc, source effect
 		return RegisterVersus(character, source.versusSource(trigger), proto.VersusEffectKind_VersusEffectKindRestore, trigger)
 	})
 	source.registerTrigger(character, config)
+}
+
+// Adds effects that run after the config's own.
+func ThenApply(config *core.SpellConfig, after core.ApplySpellResults) {
+	own := config.ApplyEffects
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		own(sim, target, spell)
+		after(sim, target, spell)
+	}
+}
+
+// The config's own effects, then the damage it deals its caster as the self config's spell.
+func withCasterDamage(character *core.Character, config *core.SpellConfig, selfConfig core.SpellConfig, self *spelldata.Effect) {
+	selfSpell := registerCasterDamageSpell(character, selfConfig, self)
+	ThenApply(config, func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
+		selfSpell.ApplyEffects(sim, &character.Unit, selfSpell)
+	})
 }
 
 // The handler followed by the spell's own gain of mana, rage or energy on its caster, which comes with
@@ -725,24 +770,40 @@ func withProcEnergize(character *core.Character, row *spelldata.Spell, handler c
 // cast of its own, and its hits reach the damage listeners as a proc's do. A spell that states Always Hit
 // rolls no miss, dodge or parry (EV-0164), and crits the way damage to its own caster does.
 func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell, asProc bool) core.SpellConfig {
-	config := spelldata.SpellConfig(&character.Unit, damage, damageShape(damage), castBy(asProc))
+	return procDamageSpell(character, damage, asProc, asProc)
+}
 
-	defenseType := damageDefenseType(config.DefenseType, config.SpellSchool, false)
-	config.DefenseType = defenseType
-	outcome := damageOutcome(defenseType, damage.CannotCrit(), OutcomeDefault)
+// With noDefenseRule, a direct hit with no defense type keeps none and rolls no hit table
+// (EV-0324), and a damage over time alone with none lands with no roll (EV-0326). An on-use item's own
+// spell takes the table its school gives.
+func procDamageSpell(character *core.Character, damage *spelldata.Spell, asProc, noDefenseRule bool) core.SpellConfig {
+	config := spelldata.SpellConfig(&character.Unit, damage, damageShape(damage), castBy(asProc))
+	// A spell whose mechanic is stun misses a stun-immune target whole, its damage included (EV-0088).
+	if damage.IsStun() {
+		config.Flags |= core.SpellFlagStun
+	}
+
+	effect, periodic := damage.ProcDamageEffect(), damage.PeriodicDamageEffect()
+	noDefense := noDefenseRule && damage.DefenseTypeCore() == core.DefenseTypeNone
+	baseCrit := noDefense && effect.Type == dbcenums.E_SCHOOL_DAMAGE && periodic == spelldata.NilEffect
+	dotAlone := noDefense && effect == spelldata.NilEffect && periodic != spelldata.NilEffect
+	if !baseCrit {
+		config.DefenseType = damageDefenseType(config.DefenseType, config.SpellSchool, false)
+	}
+	defenseType := config.DefenseType
+	outcome := damageOutcome(defenseType, damage.CannotCrit(), ProcDamageOutcomes[damage.ID])
 	application := damageOutcome(defenseType, true, OutcomeDefault)
 	alwaysHits := damage.AlwaysHits()
-	effect := damage.ProcDamageEffect()
 	// A proc's hit on the magic defense type is a spell hit, so a listener on spell damage that hears
 	// procs hears it. Defense types in EV-0149, EV-0161, a damage over time's in EV-0226.
 	periodicSpell := defenseType == core.DefenseTypeMagic && damage.PeriodicDamageEffect() != spelldata.NilEffect
 	if asProc && (damage.DefenseTypeCore() == core.DefenseTypeMagic || periodicSpell) {
 		config.ProcMask = core.ProcMaskSpellDamage
 	}
-	config.DirectVariance = effect.DirectVariance()
+	config.BonusVariance = effect.BonusVariance()
 	// A split spell rolls once for every target it reaches (calcMultiTargetDamage), not once a hit.
 	if damage.SplitsDamage {
-		config.DirectVariance = 0
+		config.BonusVariance = 0
 	}
 
 	// Bound once per spell: binding the outcomes per cast would allocate.
@@ -753,6 +814,22 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 			return
 		}
 		boundSpell = spell
+		// Proc-trigger damage with no defense type rolls no hit table and never crits (EV-0296).
+		if effect.Aura == dbcenums.A_PROC_TRIGGER_DAMAGE && damage.DefenseTypeCore() == core.DefenseTypeNone {
+			hitOutcome, applicationOutcome = spell.OutcomeAlwaysHit, spell.OutcomeAlwaysHit
+			return
+		}
+		if baseCrit {
+			hitOutcome = spell.OutcomeBaseSpellCrit
+			if damage.CannotCrit() {
+				hitOutcome = spell.OutcomeAlwaysHit
+			}
+			return
+		}
+		if dotAlone {
+			applicationOutcome = spell.OutcomeAlwaysHit
+			return
+		}
 		if alwaysHits {
 			hitOutcome, applicationOutcome = casterDamageOutcome(spell, damage.CannotCrit()), spell.OutcomeAlwaysHit
 			return
@@ -762,8 +839,7 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 
 	single := make(core.SpellResultSlice, 1)
 	creatureTypes := damage.TargetCreatureTypes()
-	onLanding := bothAfter(debuffOnLanding(character, damage), leechOnLanding(character, damage, effect))
-	periodic := damage.PeriodicDamageEffect()
+	onLanding := bothAfter(bothAfter(debuffOnLanding(character, damage), stunOnLanding(character, damage)), leechOnLanding(character, config, effect))
 	if periodic == spelldata.NilEffect {
 		multiTarget := effect.HitsAnArea() || effect.ChainTargets > 1
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
@@ -772,7 +848,7 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 				dealOnArrival(sim, spell, target, calcMultiTargetDamage(sim, spell, target, creatureTypes, damage, effect, hitOutcome), onLanding)
 				return
 			}
-			single[0] = spell.CalcDamage(sim, target, effect.DirectAmount(sim), hitOutcome)
+			single[0] = spell.CalcDamage(sim, target, effect.Roll(sim), hitOutcome)
 			dealOneOnArrival(sim, spell, target, single, onLanding)
 		}
 		return config
@@ -783,6 +859,9 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 	// an area where their own effect covers one, and an enemy only the damage over time reaches rolls
 	// its own application.
 	config.Dot = spelldata.DotConfig(damage, periodic)
+	if dotAlone {
+		config.Dot.OnTick = spelldata.PeriodicDamageTick(periodic, NoDefenseTypeTickOutcome(damage))
+	}
 	areaHit, areaDot := effect.HitsAnArea(), periodic.HitsAnArea()
 	after := bothAfter(applyDotIfLanded(areaDot), onLanding)
 	var rolls core.SpellResultSlice
@@ -798,7 +877,7 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 		case areaDot:
 			rolls = rolls[:0]
 			if effect != spelldata.NilEffect {
-				rolls = append(rolls, spell.CalcDamage(sim, target, effect.DirectAmount(sim), hitOutcome))
+				rolls = append(rolls, spell.CalcDamage(sim, target, effect.Roll(sim), hitOutcome))
 			}
 			reached := sim.Environment.ActiveTargetCount()
 			if damage.MaxTargets > 0 {
@@ -819,7 +898,7 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 		case effect == spelldata.NilEffect:
 			single[0] = spell.CalcOutcome(sim, target, applicationOutcome)
 		default:
-			single[0] = spell.CalcDamage(sim, target, effect.DirectAmount(sim), hitOutcome)
+			single[0] = spell.CalcDamage(sim, target, effect.Roll(sim), hitOutcome)
 		}
 		dealOneOnArrival(sim, spell, target, single, after)
 	}
@@ -829,7 +908,7 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 
 type afterDealt func(sim *core.Simulation, spell *core.Spell, target *core.Unit, results core.SpellResultSlice)
 
-// Runs first, then second; either may be nil.
+// Runs first, then second. Either may be nil.
 func bothAfter(first, second afterDealt) afterDealt {
 	if first == nil {
 		return second
@@ -845,27 +924,35 @@ func bothAfter(first, second afterDealt) afterDealt {
 
 // What an E_HEALTH_LEECH gives its caster for the damage the hits dealt, after armor or resistance.
 // Nil where the effect is no leech.
-func leechOnLanding(character *core.Character, damage *spelldata.Spell, effect *spelldata.Effect) afterDealt {
+func leechOnLanding(character *core.Character, config core.SpellConfig, effect *spelldata.Effect) afterDealt {
 	if effect.Type != dbcenums.E_HEALTH_LEECH {
 		return nil
 	}
-	healthMetrics := character.NewHealthMetrics(core.ActionID{SpellID: damage.ID})
+	heal := LeechHeal(character, config, effect)
 	return func(sim *core.Simulation, _ *core.Spell, _ *core.Unit, results core.SpellResultSlice) {
 		dealt := 0.0
 		for _, result := range results {
 			dealt += result.Damage
 		}
-		GainLeechHealth(sim, character, dealt, effect, healthMetrics)
+		heal(sim, dealt)
 	}
 }
 
-// Health for the damage a leech dealt, an E_HEALTH_LEECH's or an A_PERIODIC_LEECH's: its Amplitude
-// share, times the caster's healing taken multiplier.
-func GainLeechHealth(sim *core.Simulation, character *core.Character, dealt float64, leech *spelldata.Effect, healthMetrics *core.ResourceMetrics) {
-	if dealt <= 0 {
-		return
+// The heal for the damage a leech dealt, an E_HEALTH_LEECH's or an A_PERIODIC_LEECH's: its Amplitude share.
+func LeechHeal(character *core.Character, config core.SpellConfig, leech *spelldata.Effect) func(sim *core.Simulation, dealt float64) {
+	heal, share := character.RegisterLeechHeal(config), float64(leech.Amplitude)
+	return func(sim *core.Simulation, dealt float64) {
+		heal(sim, dealt*share)
 	}
-	character.GainHealth(sim, dealt*float64(leech.Amplitude)*character.PseudoStats.HealingTakenMultiplier, healthMetrics)
+}
+
+// A tick of a damage over time with no defense type rolls no hit. It crits at the class base spell crit only
+// where the spell states Periodic Can Crit (EV-0326).
+func NoDefenseTypeTickOutcome(row *spelldata.Spell) func(*core.Dot) core.OutcomeApplier {
+	if row.PeriodicCanCrit() && !row.CannotCrit() {
+		return func(dot *core.Dot) core.OutcomeApplier { return dot.Spell.OutcomeTickBaseSpellCrit }
+	}
+	return func(dot *core.Dot) core.OutcomeApplier { return dot.OutcomeTick }
 }
 
 // Deals the results the cast calculated, then runs after, once the spell has landed. The flight
@@ -920,7 +1007,7 @@ func dealResults(sim *core.Simulation, spell *core.Spell, target *core.Unit, res
 }
 
 // The damage over time goes on with the roll that carries it: over an area, on every enemy whose roll
-// landed and that is still active when it lands; else on the target alone, where its roll landed.
+// landed and that is still active when it lands, else on the target alone, where its roll landed.
 func applyDotIfLanded(area bool) afterDealt {
 	return func(sim *core.Simulation, spell *core.Spell, target *core.Unit, results core.SpellResultSlice) {
 		for _, result := range results {
@@ -970,7 +1057,7 @@ func calcMultiTargetDamage(sim *core.Simulation, spell *core.Spell, target *core
 	case !effect.HitsAnArea():
 		keep := 1.0
 		return spell.CalcDamageOnEach(sim, units, outcome, func(sim *core.Simulation, _ *core.Spell) float64 {
-			damage := effect.DirectAmount(sim) * keep
+			damage := effect.Roll(sim) * keep
 			keep *= float64(effect.ChainAmp)
 			return damage
 		})
@@ -981,9 +1068,7 @@ func calcMultiTargetDamage(sim *core.Simulation, spell *core.Spell, target *core
 	if row.MaxTargets == 0 {
 		spell.CapAreaDamage(core.AOECapMultiplierOf(len(units)))
 	}
-	results := spell.CalcDamageOnEach(sim, units, outcome, func(sim *core.Simulation, _ *core.Spell) float64 {
-		return effect.DirectAmount(sim)
-	})
+	results := spell.CalcDamageOnEach(sim, units, outcome, effect.RollPerTarget)
 	spell.UncapAreaDamage()
 	return results
 }
@@ -992,17 +1077,19 @@ func calcMultiTargetDamage(sim *core.Simulation, spell *core.Spell, target *core
 // and divides the roll evenly among the targets it reaches. Otherwise each target rolls its own, and an
 // uncapped area takes the encounter's AoE cap.
 func calcMultiTargetDamageOnAll(sim *core.Simulation, spell *core.Spell, target *core.Unit, row *spelldata.Spell, effect *spelldata.Effect, outcome core.OutcomeApplier) core.SpellResultSlice {
-	roll := func(sim *core.Simulation, _ *core.Spell) float64 {
-		return effect.DirectAmount(sim)
-	}
+	roll := effect.RollPerTarget
 
 	if !effect.HitsAnArea() {
 		keep := 1.0
-		return spell.CalcCleaveDamageWithVariance(sim, target, int32(effect.ChainTargets), outcome, func(sim *core.Simulation, spell *core.Spell) float64 {
+		chained := func(sim *core.Simulation, spell *core.Spell) float64 {
 			damage := roll(sim, spell) * keep
 			keep *= float64(effect.ChainAmp)
 			return damage
-		})
+		}
+		if order, ok := ChainOrders[row.ID]; ok {
+			return spell.CalcDamageOnEach(sim, order(sim, target, int(effect.ChainTargets)), outcome, chained)
+		}
+		return spell.CalcCleaveDamageWithVariance(sim, target, int32(effect.ChainTargets), outcome, chained)
 	}
 
 	capped := row.MaxTargets > 0
@@ -1044,11 +1131,7 @@ func procDamageHandler(character *core.Character, damageSpell *core.Spell, callb
 	var cast func(sim *core.Simulation, target *core.Unit, flags core.SpellFlag)
 	cast = func(sim *core.Simulation, target *core.Unit, flags core.SpellFlag) {
 		if casting {
-			pa := sim.GetConsumedPendingActionFromPool()
-			pa.NextActionAt = sim.CurrentTime + core.SpellBatchWindow
-			pa.Priority = core.ActionPriorityDOT
-			pa.OnAction = func(sim *core.Simulation) { cast(sim, target, flags) }
-			sim.AddPendingAction(pa)
+			sim.RunAt(sim.CurrentTime+core.SpellBatchWindow, core.ActionPriorityDOT, func(sim *core.Simulation) { cast(sim, target, flags) })
 			return
 		}
 		casting = true
@@ -1089,7 +1172,7 @@ func attachProcDamage(character *core.Character, trigger *core.ProcTrigger, cfg 
 }
 
 // The mask a proc's damage spell casts with. A weapon proc's spell of melee defense is a weapon's
-// strike, a main-hand special as a triggered melee spell is; one of ranged defense is a ranged
+// strike, a main-hand special as a triggered melee spell is. One of ranged defense is a ranged
 // special. The weapon procs, combat enchants and oils that hear those hits hear it, except where
 // procDamageHandler's cast carries Suppress Weapon Procs. Only a spell flagged as a proc is a
 // strike: any aura on melee specials would hear one without the flag, so it keeps no mask.
@@ -1198,6 +1281,10 @@ func registerSpellDataRowProc(cfg SpellDataProc, refuses func(row *spelldata.Spe
 	}
 
 	source.registerEffect(func(agent core.Agent) {
+		if cfg.BuffSpellFor != nil {
+			apply(agent, source, trigger, cfg.BuffSpellFor(agent.GetCharacter()))
+			return
+		}
 		apply(agent, source, trigger, row)
 	})
 }
@@ -1207,12 +1294,15 @@ func applySpellDataSelfProc(agent core.Agent, cfg SpellDataProc, source effectSo
 	selfSpell := character.RegisterSpell(spellConfig)
 
 	config := spellDataProcListener(character, cfg, source, trigger)
-	config.Handler = func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-		selfSpell.Cast(sim, &character.Unit)
-	}
+	config.Handler = core.CastOnSelf(selfSpell)
 	config.TriggerImmediately = true
 
 	source.registerTrigger(character, config)
+}
+
+// The heal an item or set proc casts, for a proc registered by hand.
+func ProcHealSpell(character *core.Character, heal *spelldata.Spell) core.SpellConfig {
+	return spellDataProcHealSpell(character, heal, true)
 }
 
 // The heal the proc casts, as the spell states it, or a heal over time where the heal is a
@@ -1228,12 +1318,12 @@ func spellDataProcHealSpell(character *core.Character, heal *spelldata.Spell, as
 		return spellDataProcHotSpell(character, heal, effect, config)
 	}
 
-	config.DirectVariance = effect.DirectVariance()
+	config.BonusVariance = effect.BonusVariance()
 	amount := func(sim *core.Simulation, target *core.Unit) float64 {
 		if effect.Type == dbcenums.E_HEAL_PCT {
 			return target.MaxHealth() * effect.Percent()
 		}
-		return effect.DirectAmount(sim)
+		return effect.Roll(sim)
 	}
 
 	cannotCrit := heal.CannotCrit()
@@ -1250,20 +1340,11 @@ func spellDataProcHealSpell(character *core.Character, heal *spelldata.Spell, as
 
 // A heal over time on the wearer. A second proc while it runs starts it over.
 func spellDataProcHotSpell(character *core.Character, heal *spelldata.Spell, effect *spelldata.Effect, config core.SpellConfig) core.SpellConfig {
-	canCrit := heal.PeriodicCanCrit() && !heal.CannotCrit()
 	config.Hot = spelldata.DotConfig(heal, effect, spelldata.Label(heal.Name+" HoT"))
 	config.Hot.SelfOnly = true
-	config.Hot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
-		outcome := dot.OutcomeTick
-		if canCrit {
-			outcome = dot.Spell.OutcomeTickHealingCrit
-		}
-		dot.Spell.CalcAndDealPeriodicHealing(sim, target, effect.Roll(sim), outcome)
-	}
+	config.Hot.OnTick = spelldata.PeriodicHealingTick(heal, effect)
 
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.SelfHot().Apply(sim)
-	}
+	config.ApplyEffects = core.ApplySelfHot
 
 	return config
 }
@@ -1310,9 +1391,7 @@ func attachCarriedProc(character *core.Character, buff *core.Aura, row *spelldat
 		return
 	}
 	heal := character.RegisterSpell(spellDataProcHealSpell(character, row.FiredSpell(), true))
-	trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-		heal.Cast(sim, &character.Unit)
-	}, spelldata.ItemProcChance(row))
+	trigger := spelldata.ProcTrigger(character, row, core.CastOnSelf(heal), spelldata.ItemProcChance(row))
 	trigger.Name = buff.Label + " Proc"
 	// Cast with the hit, the way every generated proc that casts a spell on the wearer is.
 	trigger.TriggerImmediately = true
@@ -1354,26 +1433,34 @@ func spellDataOnUseDamageSpell(character *core.Character, damage *spelldata.Spel
 }
 
 // An on-use item whose spell keeps an A_PERIODIC_TRIGGER_SPELL aura on the wearer, which casts the spell
-// it triggers every period. The label carries the item, since two items may apply the same spell.
+// it triggers every period.
 func NewSpellDataPeriodicDamageOnUse(itemID int32) {
 	registerSpellDataOnUse(itemID, core.CooldownTypeDPS, func(character *core.Character, row *spelldata.Spell) core.SpellConfig {
-		periodic := row.FirstAura(dbcenums.A_PERIODIC_TRIGGER_SPELL)
-		damageConfig := spellDataProcDamageSpell(character, spelldata.MustFind(periodic.TriggerID), true)
-		damageConfig.VersusBonus = RegisterVersus(character, core.ActionID{ItemID: itemID}, proto.VersusEffectKind_VersusEffectKindDamage, row)
-		damage := character.RegisterSpell(damageConfig)
+		return periodicDamageSpell(character, itemID, row)
+	})
+}
 
-		config := spelldata.SpellConfig(&character.Unit, row, castBy(false))
-		config.ProcMask = core.ProcMaskEmpty
-		config.Dot = spelldata.DotConfig(row, periodic, spelldata.Label(fmt.Sprintf("%s %d", row.Name, itemID)))
-		config.Dot.SelfOnly = true
-		config.Dot.OnTick = func(sim *core.Simulation, _ *core.Unit, _ *core.Dot) {
+// The aura the spell keeps on its user, casting the damage spell its A_PERIODIC_TRIGGER_SPELL triggers
+// every period. A second cast restarts the ticks (EV-0308). The label carries the item, since two items may apply
+// the same spell.
+func periodicDamageSpell(character *core.Character, itemID int32, row *spelldata.Spell) core.SpellConfig {
+	periodic := row.FirstAura(dbcenums.A_PERIODIC_TRIGGER_SPELL)
+	damageConfig := procDamageSpell(character, spelldata.MustFind(periodic.TriggerID), true, true)
+	damageConfig.VersusBonus = RegisterVersus(character, core.ActionID{ItemID: itemID}, proto.VersusEffectKind_VersusEffectKindDamage, row)
+	damage := character.RegisterSpell(damageConfig)
+
+	config := spelldata.SpellConfig(&character.Unit, row, castBy(false))
+	config.ProcMask = core.ProcMaskEmpty
+	config.Dot = spelldata.DotConfig(row, periodic, spelldata.Label(fmt.Sprintf("%s %d", row.Name, itemID)))
+	config.Dot.SelfOnly = true
+	// A tick finds no enemy once the user stands past the reach the use has.
+	config.Dot.OnTick = func(sim *core.Simulation, _ *core.Unit, dot *core.Dot) {
+		if dot.Spell.InRange() {
 			damage.Cast(sim, character.CurrentTarget)
 		}
-		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-			spell.SelfHot().Apply(sim)
-		}
-		return config
-	})
+	}
+	config.ApplyEffects = core.ApplySelfHot
+	return config
 }
 
 // An on-use item whose spell heals the wearer, at once or over time, and with the heal restores the
@@ -1385,11 +1472,7 @@ func NewSpellDataHealOnUse(itemID int32) {
 		if !ok {
 			return config
 		}
-		applyEffects := config.ApplyEffects
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			applyEffects(sim, target, spell)
-			restore(sim)
-		}
+		ThenApply(&config, func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) { restore(sim) })
 		return config
 	})
 }
@@ -1480,7 +1563,7 @@ func AbsorbBreakDamage(absorb *spelldata.Spell) (int32, bool) {
 }
 
 // The spells dealing damage that an absorb triggers or its tooltip references. The shield deals
-// only the one AbsorbBreakDamage names; any other is damage the absorb shape does not model.
+// only the one AbsorbBreakDamage names. Any other is damage the absorb shape does not model.
 func AbsorbLinkedDamage(absorb *spelldata.Spell) []int32 {
 	linked := slices.Clone(absorb.RefIDs)
 	for _, e := range absorb.Effects {
@@ -1509,12 +1592,8 @@ func NewSpellDataSpeedOnUse(itemID int32) {
 func spellDataOnUseSpeedSpell(character *core.Character, row *spelldata.Spell) core.SpellConfig {
 	aura := character.RegisterAura(spelldata.AuraConfig(row)).AttachHastePseudoStats(row.SpeedPseudoStats())
 
-	config := spelldata.SpellConfig(&character.Unit, row)
+	config := spelldata.SpellConfig(&character.Unit, row, spelldata.SelfBuff(aura))
 	config.ProcMask = core.ProcMaskEmpty
-	config.RelatedSelfBuff = aura
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		aura.Activate(sim)
-	}
 	return config
 }
 
@@ -1631,7 +1710,7 @@ type StackingStatBonusCD struct {
 }
 
 // Where the stacks live. A database-resolved stacking trinket keeps them on the nested aura, always
-// bounded by the window whatever the config asks; a flat trinket states the count and the per-stack
+// bounded by the window whatever the config asks. A flat trinket states the count and the per-stack
 // stats on the effect.
 type stackingStats struct {
 	actionID      core.ActionID
@@ -1878,6 +1957,7 @@ const (
 	OutcomeRangedCanCrit
 	OutcomeRangedNoCrit
 	OutcomeAlwaysHit
+	OutcomeSpellHitRangedCrit
 )
 
 type ProcDamageEffect struct {
@@ -1918,6 +1998,8 @@ func GetOutcome(spell *core.Spell, outcome OutcomeType) core.OutcomeApplier {
 		return spell.OutcomeRangedHit
 	case OutcomeAlwaysHit:
 		return spell.OutcomeAlwaysHit
+	case OutcomeSpellHitRangedCrit:
+		return spell.OutcomeMagicHitAndRangedCrit
 	default:
 		return spell.OutcomeMagicHitAndCrit
 	}
@@ -2187,10 +2269,47 @@ func (s effectSource) enchantPlacement() enchantPlacement {
 	return enchantElsewhere
 }
 
+// The listener, once for each trinket or ring slot that can hold the item: each worn copy of a
+// non-unique item is an equip spell of its own, which rolls with its own ICD (EV-0115). The first
+// copy's trigger is returned, so the ICD a buff shows is that copy's.
 func (s effectSource) registerTrigger(character *core.Character, config core.ProcTrigger) *core.Aura {
-	triggerAura := character.MakeProcTriggerAura(config)
-	s.registerProc(character, triggerAura, s.eligibleSlots(character))
-	return triggerAura
+	slots := s.eligibleSlots(character)
+	if s.isEnchant || !pairedSlots(slots) {
+		triggerAura := character.MakeProcTriggerAura(config)
+		s.registerProc(character, triggerAura, slots)
+		return triggerAura
+	}
+
+	var first *core.Aura
+	for _, slot := range slots {
+		copyConfig := config
+		if first != nil {
+			// A second trigger under the first one's label would be the first one's aura.
+			copyConfig.Name = fmt.Sprintf("%s %s", config.Name, slot)
+		}
+		triggerAura := character.MakeProcTriggerAura(copyConfig)
+		s.registerProc(character, triggerAura, []proto.ItemSlot{slot})
+		if first == nil {
+			first = triggerAura
+		}
+	}
+	return first
+}
+
+// Whether the slots are the two trinket slots or the two ring slots. A weapon worn in both hands
+// already rolls once per hand.
+func pairedSlots(slots []proto.ItemSlot) bool {
+	if len(slots) != 2 {
+		return false
+	}
+	for _, slot := range slots {
+		switch slot {
+		case proto.ItemSlot_ItemSlotTrinket1, proto.ItemSlot_ItemSlotTrinket2, proto.ItemSlot_ItemSlotFinger1, proto.ItemSlot_ItemSlotFinger2:
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 func (s effectSource) registerProc(character *core.Character, triggerAura *core.Aura, slots []proto.ItemSlot) {

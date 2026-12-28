@@ -12,50 +12,34 @@ func (warrior *Warrior) registerProtectionTalents() {
 	// Tier 1
 	// Improved Bloodrage: bloodrage.go
 	warrior.registerShieldSpecialization()
-	warrior.registerIronWill()
+	spelldata.ParseStatic(&warrior.Character, spellData.IronWill.Rank(warrior.Talents.IronWill))
 
 	// Tier 2
-	warrior.registerAnticipation()
-	warrior.registerImprovedRevenge()
-	warrior.registerImprovedThunderClap()
+	spelldata.ParseStatic(&warrior.Character, spellData.Anticipation.Rank(warrior.Talents.Anticipation))
+	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedRevenge.Rank(warrior.Talents.ImprovedRevenge))
+	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedThunderClap.Rank(warrior.Talents.ImprovedThunderClap))
 
 	// Tier 3
 	warrior.registerLastStand()
 	warrior.registerMasterOfDefense()
-	warrior.registerImprovedDisarm()
+	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedDisarm.Rank(warrior.Talents.ImprovedDisarm))
 	// Defiance: stances.go
 
 	// Tier 4
-	warrior.registerImprovedSunderArmor()
+	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedSunderArmor.Rank(warrior.Talents.ImprovedSunderArmor))
 	// Vanguard: charge.go
 	warrior.registerImprovedShieldBash()
 
 	// Tier 5
-	warrior.registerImprovedShieldWall()
+	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedShieldWall.Rank(warrior.Talents.ImprovedShieldWall))
 	warrior.registerConcussionBlow()
-	warrior.registerFocusedRage()
+	spelldata.ParseStatic(&warrior.Character, spellData.FocusedRage.Rank(warrior.Talents.FocusedRage))
 
 	// Tier 6
 	warrior.registerBastion()
 
 	// Tier 7
 	warrior.registerShieldSlam()
-}
-
-func (warrior *Warrior) registerIronWill() {
-	if warrior.Talents.IronWill == 0 {
-		return
-	}
-	// The talent curve lengthens Stun and Fear by 3-15%, where the tooltip says it reduces them.
-	spelldata.ParseStatic(&warrior.Character, spellData.IronWill.Rank(warrior.Talents.IronWill))
-}
-
-func (warrior *Warrior) registerAnticipation() {
-	if warrior.Talents.Anticipation == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character, spellData.Anticipation.Rank(warrior.Talents.Anticipation))
 }
 
 func (warrior *Warrior) registerShieldSpecialization() {
@@ -65,7 +49,7 @@ func (warrior *Warrior) registerShieldSpecialization() {
 
 	talent := spellData.ShieldSpecialization.Rank(warrior.Talents.ShieldSpecialization)
 
-	// Effect 1 is the block bonus; effect 2 is the proc trigger, which the parse skips.
+	// Effect 1 is the block bonus. Effect 2 is the proc trigger, which the parse skips.
 	spelldata.ParseStatic(&warrior.Character, talent)
 
 	warrior.registerRageOnAvoid(talent, talent.EffectN(2).Trigger(), core.OutcomeBlock, nil)
@@ -107,6 +91,7 @@ func (warrior *Warrior) registerLastStand() {
 		Label:    "Last Stand",
 		ActionID: actionID,
 		Duration: lastStandBuff.Duration(),
+		// The raise is 30% of maximum health at the cast, and Endurance scales it like any flat health (EV-0254).
 		OnGain: func(aura *core.Aura, sim *core.Simulation) {
 			bonusHealth = warrior.MaxHealth() * lastStandBuff.Effect(dbcenums.A_MOD_INCREASE_HEALTH, 0).Percent()
 			warrior.UpdateMaxHealth(sim, bonusHealth, healthMetrics)
@@ -116,13 +101,7 @@ func (warrior *Warrior) registerLastStand() {
 		},
 	})
 
-	config := spelldata.SpellConfig(&warrior.Unit, lastStandRank)
-
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		aura.Activate(sim)
-	}
-
-	config.RelatedSelfBuff = aura
+	config := spelldata.SpellConfig(&warrior.Unit, lastStandRank, spelldata.SelfBuff(aura))
 
 	spell := warrior.RegisterSpell(config)
 
@@ -134,22 +113,6 @@ func (warrior *Warrior) registerLastStand() {
 			BuffedStatTypes: []stats.Stat{stats.Health},
 		},
 	})
-}
-
-func (warrior *Warrior) registerImprovedSunderArmor() {
-	if warrior.Talents.ImprovedSunderArmor == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedSunderArmor.Rank(warrior.Talents.ImprovedSunderArmor))
-}
-
-func (warrior *Warrior) registerImprovedShieldWall() {
-	if warrior.Talents.ImprovedShieldWall == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedShieldWall.Rank(warrior.Talents.ImprovedShieldWall))
 }
 
 var concussionBlowRank = spellData.ConcussionBlow.Highest()
@@ -165,9 +128,7 @@ func (warrior *Warrior) registerConcussionBlow() {
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		result := spell.CalcAndDealOutcome(sim, target, spell.OutcomeMeleeSpecialHit)
 
-		if !result.Landed() {
-			spell.IssueRefund(sim)
-		}
+		spell.RefundOnMiss(sim, result)
 	}
 
 	warrior.RegisterSpell(config)
@@ -189,20 +150,10 @@ func (warrior *Warrior) registerShieldSlam() {
 		baseDamage := shieldSlamRank.DamageEffect().Roll(sim) + 2*warrior.BlockDamageReduction()
 		result := spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeSpecialHitAndCrit)
 
-		if !result.Landed() {
-			spell.IssueRefund(sim)
-		}
+		spell.RefundOnMiss(sim, result)
 	}
 
 	warrior.RegisterSpell(config)
-}
-
-func (warrior *Warrior) registerFocusedRage() {
-	if warrior.Talents.FocusedRage == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character, spellData.FocusedRage.Rank(warrior.Talents.FocusedRage))
 }
 
 func (warrior *Warrior) registerMasterOfDefense() {
@@ -217,22 +168,6 @@ func (warrior *Warrior) registerMasterOfDefense() {
 		func(_ *core.Simulation, _ *core.Spell, _ *core.SpellResult) bool {
 			return warrior.PseudoStats.CanBlock
 		})
-}
-
-func (warrior *Warrior) registerImprovedRevenge() {
-	if warrior.Talents.ImprovedRevenge == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedRevenge.Rank(warrior.Talents.ImprovedRevenge))
-}
-
-func (warrior *Warrior) registerImprovedDisarm() {
-	if warrior.Talents.ImprovedDisarm == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedDisarm.Rank(warrior.Talents.ImprovedDisarm))
 }
 
 func (warrior *Warrior) registerImprovedShieldBash() {
@@ -273,12 +208,4 @@ func (warrior *Warrior) registerBastion() {
 	warrior.RegisterItemSwapCallback([]proto.ItemSlot{proto.ItemSlot_ItemSlotOffHand}, func(sim *core.Simulation, slot proto.ItemSlot) {
 		parsed.Refresh(sim)
 	})
-}
-
-func (warrior *Warrior) registerImprovedThunderClap() {
-	if warrior.Talents.ImprovedThunderClap == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedThunderClap.Rank(warrior.Talents.ImprovedThunderClap))
 }

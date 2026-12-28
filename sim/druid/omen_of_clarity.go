@@ -7,8 +7,7 @@ import (
 
 func (druid *Druid) registerOmenOfClarity() {
 	clearRow := spellData.OmenOfClarityTriggered.Highest()
-	druid.ClearcastingAura = druid.RegisterAura(spelldata.AuraConfig(clearRow))
-	spelldata.ParseEffects(&druid.Character, druid.ClearcastingAura, clearRow)
+	druid.ClearcastingAura = spelldata.RegisterBuff(&druid.Character, clearRow)
 	mask := clearRow.EffectN(1).ClassFlags
 	druid.ClearcastingAura.OnCastComplete = func(aura *core.Aura, sim *core.Simulation, spell *core.Spell) {
 		if mask.Matches(spell.ClassFlags) {
@@ -17,9 +16,7 @@ func (druid *Druid) registerOmenOfClarity() {
 	}
 
 	omen := spellData.OmenOfClarity.Highest()
-	trigger := spelldata.ProcTrigger(&druid.Character, omen, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-		druid.ClearcastingAura.Activate(sim)
-	}, spelldata.Chance(1))
+	trigger := spelldata.ProcTrigger(&druid.Character, omen, core.ActivateAura(druid.ClearcastingAura), spelldata.Chance(1))
 	// A landed caster-form debuff can roll it without dealing damage.
 	trigger.RequireDamageComponent = false
 	roll := func(sim *core.Simulation, spell *core.Spell) bool {
@@ -49,7 +46,7 @@ func (druid *Druid) registerOmenOfClarity() {
 
 	// Hurricane and, in Moonkin Form only, the helpful buffs Thorns and Innervate roll it at the cast, on
 	// the same chance and cooldown. Mark of the Wild and Nature's Grasp roll as those do, and the sim
-	// casts neither; a shapeshift rolls nothing. The buff comes a spell batch later, after the cast has
+	// casts neither. A shapeshift rolls nothing. The buff comes a spell batch later, after the cast has
 	// paid its cost or used Clearcasting, so a proc never makes its own cast free.
 	//
 	// Core gives every trigger a cooldown of its own, and the spell's proc mask hears no helpful cast, so
@@ -83,7 +80,7 @@ func (druid *Druid) registerOmenOfClarity() {
 
 // The speed, in seconds, that turns Omen of Clarity's procs per minute into a chance for this hit.
 // Auto attacks and specials use the swing speed: the paw in Cat and Bear Form, the weapon otherwise.
-// A spell uses its cast time after talent and set reductions, and an instant 1.5 s; haste and cast
+// A spell uses its cast time after talent and set reductions, and an instant 1.5 s. Haste and cast
 // speed such as Nature's Grace do not change it.
 func (druid *Druid) omenSpeed(spell *core.Spell) float64 {
 	switch {

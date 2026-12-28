@@ -7,7 +7,6 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -112,12 +111,7 @@ func newPetSimWearing(talents string, petType proto.HunterOptions_PetType, debuf
 		}}},
 		Rotation: &proto.APLRotation{},
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, debuffs),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, debuffs), core.MakeSingleTargetEncounter(0))
 	return sim, sim.Raid.Parties[0].Players[0].(*Hunter).Pet, sim.Encounter.AllTargetUnits[0]
 }
 
@@ -146,8 +140,8 @@ func TestPetFamiliesMatchTheOptions(t *testing.T) {
 	}
 }
 
-// The generated arrow table and the options enum name the same arrows, and every value is its
-// arrow's item id, which is what the UI lists them by.
+// The options enum names every generated arrow and only generated arrows and bullets, and every
+// value is its item's item id, which is what the UI lists them by.
 func TestArrowsMatchTheOptions(t *testing.T) {
 	for name, arrow := range arrows {
 		if value, ok := proto.HunterOptions_Ammo_value[name]; !ok {
@@ -160,8 +154,13 @@ func TestArrowsMatchTheOptions(t *testing.T) {
 		if value == 0 {
 			continue
 		}
-		if _, ok := arrows[name]; !ok {
-			t.Errorf("HunterOptions.Ammo %s names no generated arrow", name)
+		if _, ok := arrows[name]; ok {
+			continue
+		}
+		if bullet, ok := bullets[name]; !ok {
+			t.Errorf("HunterOptions.Ammo %s names no generated arrow or bullet", name)
+		} else if value != bullet.ItemID {
+			t.Errorf("HunterOptions.Ammo %s is %d, not the bullet's item id %d", name, value, bullet.ItemID)
 		}
 	}
 }
@@ -185,9 +184,10 @@ func TestQuiversMatchTheOptions(t *testing.T) {
 	}
 }
 
-// With a pet out, Lone Wolf divides the pet's damage by 1.2 and gives the hunter nothing; without
-// one, the hunter has the talent's 20%.
+// With a pet out, Lone Wolf divides the pet's damage by the talent's bonus and gives the hunter
+// nothing. Without one, the hunter has the bonus.
 func TestLoneWolfCutsThePetsDamage(t *testing.T) {
+	bonus := spellData.LoneWolf.EffectAt(1).MultiplierAt(1)
 	withoutLoneWolf := strings.Replace(DefaultMMTalents, "25115", "25015", 1)
 	sim, pet, _ := newPetSimWithTalents(withoutLoneWolf, proto.HunterOptions_Cat, nil)
 	hunter := sim.Raid.Parties[0].Players[0].(*Hunter)
@@ -202,8 +202,8 @@ func TestLoneWolfCutsThePetsDamage(t *testing.T) {
 	if !hunter.Talents.LoneWolf {
 		t.Fatalf("talents %s leave out Lone Wolf", DefaultMMTalents)
 	}
-	if got := pet.PseudoStats.DamageDealtMultiplier / petBase; math.Abs(got-1/1.2) > 1e-9 {
-		t.Errorf("Lone Wolf multiplies the pet's damage by %v, want 1/1.2", got)
+	if got := pet.PseudoStats.DamageDealtMultiplier / petBase; math.Abs(got-1/bonus) > 1e-9 {
+		t.Errorf("Lone Wolf multiplies the pet's damage by %v, want 1/%v", got, bonus)
 	}
 	if got := hunter.PseudoStats.DamageDealtMultiplier / hunterBase; got != 1 {
 		t.Errorf("Lone Wolf with a pet out multiplies the hunter's damage by %v, want 1", got)
@@ -211,8 +211,8 @@ func TestLoneWolfCutsThePetsDamage(t *testing.T) {
 
 	sim, _, _ = newPetSimWithTalents(DefaultMMTalents, proto.HunterOptions_PetNone, nil)
 	hunter = sim.Raid.Parties[0].Players[0].(*Hunter)
-	if got := hunter.PseudoStats.DamageDealtMultiplier / hunterBase; math.Abs(got-1.2) > 1e-9 {
-		t.Errorf("Lone Wolf without a pet multiplies the hunter's damage by %v, want 1.2", got)
+	if got := hunter.PseudoStats.DamageDealtMultiplier / hunterBase; math.Abs(got-bonus) > 1e-9 {
+		t.Errorf("Lone Wolf without a pet multiplies the hunter's damage by %v, want %v", got, bonus)
 	}
 }
 
@@ -245,4 +245,41 @@ func TestTrappingsOfTheUnseenPathRaiseThePetsDamage(t *testing.T) {
 	if got := pet.PseudoStats.DamageDealtMultiplier / base; math.Abs(got-want) > 1e-9 {
 		t.Errorf("the returned pet's damage is multiplied by %v, want %v", got, want)
 	}
+}
+
+// The hunter's haste rating reaches the tamed pet's swing, on top of the hunter's melee haste.
+func TestPetTakesTheHuntersHasteRating(t *testing.T) {
+	sim, hunter := newTalentSim("", proto.HunterOptions_Cat)
+	pet := hunter.Pet
+	bare := pet.TotalMeleeHasteMultiplier()
+	hunter.AddStatDynamic(sim, stats.HasteRating, 1.5*core.HasteRatingPerHastePercent)
+	hunter.MultiplyMeleeSpeed(sim, 1.1)
+	core.StepFor(t, sim, core.PetUpdateInterval)
+	if got, want := pet.TotalMeleeHasteMultiplier()/bare, 1.015*1.1; !core.WithinToleranceFloat64(want, got, 1e-9) {
+		t.Errorf("under 1.5%% haste rating and 10%% melee haste the pet swings at x%v its speed, want x%v", got, want)
+	}
+}
+
+// The pet takes the hunter's melee haste, but nothing of MultiplyWeaponSpeed, even when called under it.
+func TestPetTakesNoneOfTheHuntersWeaponSpeed(t *testing.T) {
+	sim, hunter := newTalentSim("", proto.HunterOptions_Cat)
+	pet := hunter.Pet
+	bare := pet.TotalMeleeHasteMultiplier()
+	check := func(when string, want float64) {
+		t.Helper()
+		core.StepFor(t, sim, core.PetUpdateInterval)
+		if got := pet.TotalMeleeHasteMultiplier() / bare; !core.WithinToleranceFloat64(want, got, 1e-9) {
+			t.Errorf("%s the pet swings at x%v its speed, want x%v", when, got, want)
+		}
+	}
+
+	hunter.MultiplyWeaponSpeed(sim, 1.5)
+	check("under the hunter's weapon speed", 1)
+	pet.Disable(sim)
+	pet.Enable(sim, pet)
+	check("called under the hunter's weapon speed", 1)
+	hunter.MultiplyMeleeSpeed(sim, 1.2)
+	check("under both", 1.2)
+	hunter.MultiplyWeaponSpeed(sim, 1/1.5)
+	check("after the weapon speed", 1.2)
 }

@@ -15,13 +15,13 @@ var BaseStats = map[BaseStatsKey]stats.Stats{}
 // The level 60 base attributes of each class: health, the five primary attributes and the flat
 // attack power before any stat converts into it. The game files carry no table for these.
 //
-// Health is the class base; the character adds HealthPerStamina for each Stamina
+// Health is the class base. The character adds HealthPerStamina for each Stamina
 // point beyond the first 20.
 //
 // ClassBaseStats + RaceOffsets hold TRUE pre-racial base attributes: the
 // multiplier racials (The Human Spirit ×1.1 spirit) are NOT included here.
 // A naked character sheet shows floor(base × racial), e.g. human paladin
-// spirit 75 shows as 82; multipliers (racial, Kings, %-stat talents) stack
+// spirit 75 shows as 82. Multipliers (racial, Kings, %-stat talents) stack
 // multiplicatively on the unfloored value with a single floor at the end.
 //
 // The game keeps one attribute row per race and class, but that table is a
@@ -161,7 +161,7 @@ var ClassBaseStats = map[proto.Class]stats.Stats{
 		stats.Stamina:     50,
 		stats.AttackPower: -10,
 	},
-	// A level 60 Dwarf shaman's sheet less the Dwarf offset (EV-0181); how the sheet splits between
+	// A level 60 Dwarf shaman's sheet less the Dwarf offset (EV-0181). How the sheet splits between
 	// this row and the Dwarf offset is an assumption.
 	proto.Class_ClassShaman: {
 		stats.Health:      1280,
@@ -201,7 +201,7 @@ var ClassBaseStats = map[proto.Class]stats.Stats{
 	},
 }
 
-// ClassBaseDodge is each class's dodge chance before Agility; a class missing here has none.
+// ClassBaseDodge is each class's dodge chance before Agility. A class missing here has none.
 var ClassBaseDodge = map[proto.Class]float64{
 	proto.Class_ClassPaladin: 0.007,
 	proto.Class_ClassPriest:  0.03,
@@ -218,26 +218,6 @@ func dodgePerAgility(class proto.Class) float64 {
 		return 2 * CritPerAgiMaxLevel[class]
 	}
 	return CritPerAgiMaxLevel[class]
-}
-
-// The LEVEL 60 rows of GameTables/SpellScaling.txt. Only tools/tooltip reads this, so the sim is
-// unaffected.
-//
-// TODO: these numbers came from a MoP-era copy of that gametable. The checked-in
-// assets/db_inputs/basestats/SpellScaling.txt is now the beta's own extraction, and
-// every class column in it is 0 at every level, so there is no build-native
-// confirmation of these numbers and none is currently obtainable.
-var ClassBaseScaling = map[proto.Class]float64{
-	proto.Class_ClassUnknown: 49.000000,
-	proto.Class_ClassWarrior: 491.949980,
-	proto.Class_ClassPaladin: 332.962490,
-	proto.Class_ClassHunter:  355.055050,
-	proto.Class_ClassRogue:   532.945800,
-	proto.Class_ClassPriest:  336.625000,
-	proto.Class_ClassShaman:  251.970830,
-	proto.Class_ClassMage:    366.620820,
-	proto.Class_ClassWarlock: 308.962490,
-	proto.Class_ClassDruid:   282.633330,
 }
 
 // No game file ships class base crit: ExtraClassBaseStats carries it from the hand-kept tables in

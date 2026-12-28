@@ -6,7 +6,7 @@ import (
 )
 
 // The tooltip's "up to 10 Rage per second". The game files state only the health each point of rage heals,
-// as effect 1's $s1 percent; its periodic trigger names no spell, and the heal spell 22845 states 0.
+// as effect 1's $s1 percent. Its periodic trigger names no spell, and the heal spell 22845 states 0.
 const frenziedRegenerationRagePerTick = 10.0
 
 func (druid *Druid) registerFrenziedRegenerationSpell() {
@@ -29,9 +29,7 @@ func (druid *Druid) registerFrenziedRegenerationSpell() {
 		druid.SpendRage(sim, rage, rageMetrics)
 		dot.Spell.CalcAndDealPeriodicHealing(sim, target, rage*tick.Percent()*druid.MaxHealth(), dot.OutcomeTick)
 	}
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.SelfHot().Apply(sim)
-	}
+	config.ApplyEffects = core.ApplySelfHot
 	druid.FrenziedRegeneration = druid.RegisterSpell(config)
 	druid.FrenziedRegenerationAura = druid.FrenziedRegeneration.SelfHot().Aura
 	druid.FrenziedRegeneration.RelatedSelfBuff = druid.FrenziedRegenerationAura

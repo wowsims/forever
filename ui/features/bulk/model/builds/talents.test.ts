@@ -3,7 +3,7 @@ import type { IndividualSimHost } from '@sim/sim_host';
 import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import { describe, expect, it, vi } from 'vitest';
 
-import { bulkTalentEntries, pickableBulkTalents, talentsLabel } from './talents';
+import { pickableBulkTalents } from './talents';
 
 vi.mock('@i18n/config', () => ({
 	default: { t: (key: string) => key },
@@ -36,17 +36,6 @@ const hostWith = (presets: Array<{ name: string; data: SavedTalents }>, record: 
 	};
 };
 
-describe('bulkTalentEntries', () => {
-	it('lists the presets, then the saved setups, in panel order', () => {
-		expect(
-			bulkTalentEntries([{ name: 'Arms', data: saved(ARMS) }], [{ name: 'Fury', data: saved(FURY) }]).map(e => [e.name, e.ref.preset, e.talentsString]),
-		).toEqual([
-			['Arms', true, ARMS],
-			['Fury', false, FURY],
-		]);
-	});
-});
-
 describe('pickableBulkTalents', () => {
 	it('resolves refs at call time: a deleted setup drops out, an edited one carries its new string', () => {
 		const { player, host } = hostWith([{ name: 'Arms', data: saved(ARMS) }], { Fury: FURY, Arms2: ARMS });
@@ -63,12 +52,5 @@ describe('pickableBulkTalents', () => {
 			['Arms', ARMS],
 			['Arms2', LIVE],
 		]);
-	});
-});
-
-describe('labels', () => {
-	it('labels the current talents and names every other setup', () => {
-		expect(talentsLabel({ isCurrent: true, name: '' })).toBe('bulk_tab.results.current_talents');
-		expect(talentsLabel({ isCurrent: false, name: 'Arms' })).toBe('Arms');
 	});
 });

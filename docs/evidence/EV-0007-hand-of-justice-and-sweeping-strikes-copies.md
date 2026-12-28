@@ -13,7 +13,7 @@
 
 ## Hand of Justice (11815)
 
-Procs over damaging melee hits outside the 2 s cooldown.
+Count procs over damaging melee hits outside the 2 s cooldown.
 
 | Targets                                      | Procs / hits | Rate  | 95% CI         |
 | -------------------------------------------- | ------------ | ----- | -------------- |
@@ -25,7 +25,7 @@ An orc wearer reads 1%, so the wearer's race does not matter. The shortest gap o
 
 ## Sweeping Strikes' copied hit
 
-The weapons counted are Nightblade, Runic Darkblade, Sword of Dismemberment, Rock on Stick and Bigger Rock.
+Count Nightblade, Runic Darkblade, Sword of Dismemberment, Rock on Stick and Bigger Rock.
 
 | Hit                    | Chance-on-hit procs                                         |
 | ---------------------- | ----------------------------------------------------------- |

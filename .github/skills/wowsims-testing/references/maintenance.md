@@ -12,7 +12,8 @@ Re-derive a claim before repeating it, the gates with the print commands in §Th
 
 | You changed…                                                                                                 | Update                                    |
 | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
-| a step in `run_tests.yml`, a make test target, `database_load.go` or a tag                                   | §The gates                                |
+| a step in `run_tests.yml`, a make test target, `database_load.go` or a tag                                   | §The gates, `tools/gates.sh`              |
+| a test that reads a file outside its own package or, in the UI, from disk                                    | the `case` in `tools/gates.sh`            |
 | `test_suite.go`, `test_generators.go` or `proto/test.proto`                                                  | §.results discipline                      |
 | a snapshot list, a `withDBCInputs` test or an ignored input                                                  | `references/stale-inputs.md`              |
 | a pin helper, or where a kind of test lives                                                                  | §What a test asserts, "Where things live" |
@@ -24,4 +25,5 @@ Then run the shared path check:
 sh .github/skills/check_paths.sh .github/skills/wowsims-testing
 ```
 
-After any edit to this skill, run `npm run skills:install` and commit the refreshed `skills-lock.json` with the change: the agents read the installed copy, and the lockfile records the skill's hash.
+After any edit to this skill, run `npm run skills:install` and commit the refreshed `skills-lock.json` with the change.
+The agents read the installed copy, and the lockfile records the skill's hash.

@@ -5,8 +5,8 @@ import { useSimHost } from '@sim/context/SimHostContext';
 import { useActionId } from '@sim/hooks/useActionId';
 import { isIndividualSimHost } from '@sim/sim_host';
 import { FakeLink } from '@ui-kit/FakeLink';
+import { GameAnchor } from '@ui-kit/GameAnchor';
 import { itemQualityClassName } from '@ui-kit/utils/css';
-import { WowheadAnchor } from '@ui-kit/WowheadAnchor';
 import clsx from 'clsx';
 import { type ReactNode, useMemo } from 'react';
 import { useStore } from 'zustand';
@@ -31,16 +31,16 @@ export interface ItemListRowViewProps extends RowActionsProps {
 	nameDescription: string;
 	iconUrl: string;
 	href: string;
-	/** The level column: an item's ilvl on the items tab, an enchant's lvl on the enchants tab; 0 leaves the cell empty. */
+	/** The level column, the items tab's alone. A 0 leaves the cell empty. */
 	ilvl?: number;
 	active: boolean;
 	onEquip: () => void;
-	/** The day an item discovered within the last week was discovered; set, it puts a dot on the icon. */
+	/** The day an item discovered within the last week was discovered. When set, it puts a dot on the icon. */
 	discovered?: string;
 	notice?: ReactNode;
 	/** The chips for the kinds of target and area the item's effects name. */
 	versus?: ReactNode;
-	/** The source column; the items and enchants tabs have one. */
+	/** The source column. The items and enchants tabs have one. */
 	source?: ReactNode;
 	/** Omitted for a slot the list computes no EP for. */
 	ep?: EpCellProps;
@@ -64,23 +64,31 @@ export const ItemListRowView = ({
 }: ItemListRowViewProps) => (
 	<>
 		{ilvl !== undefined && (
-			<div className="w-12 text-center" data-testid="selector-modal-list-item-ilvl-container">
+			// A narrow list shows the level on the icon instead.
+			<div className="w-12 text-center max-md:hidden" data-testid="selector-modal-list-item-ilvl-container">
 				{ilvl || null}
 			</div>
 		)}
 		<div className="ui-selector-modal-list-label-cell" data-testid="selector-modal-list-label-cell" data-active={active ? '' : undefined}>
-			<WowheadAnchor className="ui-selector-modal-list-item-link" testId="selector-modal-list-item-link" href={href || undefined} onActivate={onEquip}>
+			<GameAnchor className="ui-selector-modal-list-item-link" testId="selector-modal-list-item-link" href={href || undefined} onActivate={onEquip}>
 				<img className="ui-selector-modal-list-item-icon" data-testid="selector-modal-list-item-icon" src={iconUrl || undefined} alt="" />
+				{!!ilvl && <span className="ui-selector-modal-list-item-ilvl-badge ui-item-picker-ilvl">{ilvl}</span>}
 				<span
 					className={clsx('ui-selector-modal-list-item-name', itemQualityClassName(quality))}
 					data-testid="selector-modal-list-item-name"
 					data-quality={quality}>
 					{name}
-					{!!nameDescription && <NameDescriptionLabel nameDescription={nameDescription} />}
+					{!!nameDescription && <NameDescriptionLabel className="ml-1" nameDescription={nameDescription} />}
 				</span>
-			</WowheadAnchor>
+			</GameAnchor>
 			<div className="ui-selector-modal-list-item-notice">{notice}</div>
-			<div className="ui-selector-modal-list-item-versus">{versus}</div>
+			<div className="ui-selector-modal-list-item-versus *:flex-nowrap">{versus}</div>
+			{/* The source column has no room on a narrow list, which shows the source under the name instead. */}
+			{source !== undefined && (
+				<div className="ui-selector-modal-list-item-source-inline" data-testid="selector-modal-list-item-source-inline">
+					{source}
+				</div>
+			)}
 			{discovered && (
 				// The icon's box, outside the link, so hovering the dot opens its own tooltip and not the item's.
 				<div className="pointer-events-none absolute top-1/2 left-0 z-1 size-12 -translate-y-1/2">
@@ -109,7 +117,7 @@ export interface ItemListRowProps {
 	compareTooltipId: string;
 	/** The character's side, whose quests and vendors the source column shows. */
 	faction?: Faction;
-	/** The unix second the sim's database first held the item; unset when unknown. */
+	/** The unix second the sim's database first held the item. It is unset when unknown. */
 	firstSeen?: number;
 	onEquip: () => void;
 	onToggleFavourite: () => void;
@@ -135,7 +143,8 @@ export const ItemListRow = ({
 	const item = isItemsTab ? (itemData.item as unknown as Item) : undefined;
 	const level = tabHasLevel(label) ? itemData.ilvl || (item?.ilvl ?? 0) : undefined;
 	const enchant = itemData.item as unknown as Enchant;
-	const sourceItem = item ?? (isEnchantsTab ? { id: enchant.itemId, sources: enchant.sources } : undefined);
+	// An enchant with no item of its own lends its first recipe's id to the links and tooltips that name an item.
+	const sourceItem = item ?? (isEnchantsTab ? { id: enchant.itemId || (enchant.recipeItemIds[0] ?? 0), sources: enchant.sources } : undefined);
 	const hasRandomSuffix = !!item?.randomSuffixOptions?.length;
 	const discovered = isItemsTab && firstSeen !== undefined && isNewlyDiscovered(firstSeen) ? discoveredLabel(firstSeen) : undefined;
 

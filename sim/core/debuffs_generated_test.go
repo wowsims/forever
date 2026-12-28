@@ -85,7 +85,7 @@ func thunderClapSlowPercent(t *testing.T) float64 {
 	return rowAmount(t, 11581, dbcenums.A_MOD_MELEE_HASTE_3)
 }
 
-// The raid config's debuffs are each permanent, so the fight starts with all of them activated; the
+// The raid config's debuffs are each permanent, so the fight starts with all of them activated. The
 // reset that does it in the sim needs a whole environment, which this stands in for.
 func applyGeneratedTestDebuffs(target *core.Unit, debuffs *proto.Debuffs) *core.Simulation {
 	sim := &core.Simulation{}
@@ -224,61 +224,67 @@ func TestGeneratedSunderArmorLandsOutsideTheTargetsArmorMultiplier(t *testing.T)
 	}
 }
 
-// The strongest armor reduction applies and the weaker one stays on the target
-// beside it; when the strongest ends, the weaker one's armor applies.
-func TestGeneratedExposeArmorOutbidsAWeakerSunder(t *testing.T) {
+// A rogue's Expose Armor takes five stacks of Sunder Armor off, and no stack lands under it (EV-0256).
+func TestGeneratedExposeArmorTakesSunderOff(t *testing.T) {
 	target := core.NewGeneratedDebuffTestTarget()
 
 	sim := applyGeneratedTestDebuffs(target, &proto.Debuffs{SunderArmor: true})
 	sunder := target.GetAura("Sunder Armor (External)")
-	sunder.SetStacks(sim, 1)
-	oneStack := armorAmount(t, 11597)
-	if got := target.GetStats()[stats.ArmorNoMods]; got != oneStack {
-		t.Fatalf("one stack of sunder reduced armor by %v, want the game files' %v", got, oneStack)
-	}
+	sunder.SetStacks(sim, sunder.MaxStacks)
 
-	expose := core.MakePermanent(buffs.NewSpellDataExposeArmorAura(target, false, 0))
+	expose := buffs.NewExposeArmorAura(target, true)
 	expose.Activate(sim)
-
-	if got, want := target.GetStats()[stats.ArmorNoMods], min(exposeArmorAtFivePoints(t), oneStack); got != want {
-		t.Errorf("armor is %v, want only the stronger reduction's %v", got, want)
+	if sunder.IsActive() {
+		t.Error("Sunder Armor is on the target after Expose Armor landed, want it taken off")
 	}
-	if !sunder.IsActive() {
-		t.Error("the weaker armor reduction was pushed off the target, want it beside Expose Armor")
+	if got, want := target.GetStats()[stats.ArmorNoMods], exposeArmorAtFivePoints(t); got != want {
+		t.Errorf("armor is %v, want Expose Armor's %v alone", got, want)
+	}
+
+	buffs.AddSunderArmorStack(sim, sunder)
+	if sunder.IsActive() {
+		t.Error("a stack of Sunder Armor landed under Expose Armor, want none")
 	}
 
 	expose.Deactivate(sim)
-	if got := target.GetStats()[stats.ArmorNoMods]; got != oneStack {
-		t.Errorf("with Expose Armor off, armor is %v, want the sunder's %v", got, oneStack)
+	if got := target.GetStats()[stats.ArmorNoMods]; got != 0 {
+		t.Errorf("with Expose Armor off, armor is %v, want no reduction until a sunder lands", got)
+	}
+	buffs.AddSunderArmorStack(sim, sunder)
+	if got, want := target.GetStats()[stats.ArmorNoMods], armorAmount(t, 11597); sunder.GetStacks() != 1 || got != want {
+		t.Errorf("a sunder after Expose Armor left %d stacks and armor %v, want one stack worth %v", sunder.GetStacks(), got, want)
 	}
 }
 
-// With both in the raid config, the sunder's stacks build while Expose Armor holds the category, and
-// apply once Expose Armor ends.
-func TestGeneratedRaidsSunderStacksUnderExposeArmor(t *testing.T) {
-	target := core.NewGeneratedDebuffTestTarget()
-
-	sim := applyGeneratedTestDebuffs(target, &proto.Debuffs{ExposeArmor: true, SunderArmor: true})
+// With both in the raid config, Expose Armor is up from the pull and the raid's Sunder Armor never
+// lands beside it.
+func TestGeneratedRaidsSunderNeverLandsUnderExposeArmor(t *testing.T) {
+	debuffs := &proto.Debuffs{ExposeArmor: true, SunderArmor: true}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		SimOptions: &proto.SimOptions{RandomSeed: 7},
+		Raid:       swingProcDebuffRaid(swingProcDebuff{name: "Expose Armor and Sunder Armor", debuffs: debuffs}, nil),
+		Encounter:  &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 60},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	target := sim.Encounter.AllTargets[0]
 	expose := target.GetAura("Expose Armor (External)")
 	sunder := target.GetAura("Sunder Armor (External)")
-	if !expose.IsActive() || !sunder.IsActive() {
-		t.Fatalf("expose active %v, sunder active %v; want both on the target", expose.IsActive(), sunder.IsActive())
-	}
 
-	sunder.SetStacks(sim, 3)
-	threeStacks := 3 * armorAmount(t, 11597)
-	if got, want := target.GetStats()[stats.ArmorNoMods], min(exposeArmorAtFivePoints(t), threeStacks); got != want {
-		t.Errorf("armor is %v, want the stronger reduction's %v once", got, want)
+	stepChecking(sim, 30*time.Second, func() {
+		if sunder.IsActive() {
+			t.Fatalf("Sunder Armor landed at %v with Expose Armor up, want it kept off", sim.CurrentTime)
+		}
+	})
+	if !expose.IsActive() {
+		t.Fatal("the raid's Expose Armor is not on the target, want it up all fight")
 	}
-
-	expose.Deactivate(sim)
-	if got := target.GetStats()[stats.ArmorNoMods]; got != threeStacks {
-		t.Errorf("with Expose Armor off, armor is %v, want the sunder's three stacks, %v", got, threeStacks)
+	if got, want := target.GetStats()[stats.ArmorNoMods], exposeArmorAtFivePoints(t); got != want {
+		t.Errorf("armor is %v, want Expose Armor's %v", got, want)
 	}
 }
 
 // Every debuff in a shared category is on the target, but only the one holding the stat's slot in it
-// applies its reduction, the strongest; taking that one off hands the reduction to the next.
+// applies its reduction, the strongest. Taking that one off hands the reduction to the next.
 func checkOneReductionApplies(t *testing.T, debuffs *proto.Debuffs, category string, stat stats.Stat, values map[string]float64,
 	prepare ...func(*core.Simulation, *core.Unit)) {
 	t.Helper()
@@ -478,7 +484,7 @@ func hexOfWeakness(t *testing.T) float64 {
 	return rowAmount(t, 19285, dbcenums.A_MOD_ATTACK_POWER)
 }
 
-// The two judgements are bare auras in the game files; what they do to whoever
+// The two judgements are bare auras in the game files, and what they do to whoever
 // strikes the target is the driver's proc trigger.
 func TestGeneratedJudgementsCarryTheDriversProcTriggers(t *testing.T) {
 	target := core.NewGeneratedDebuffTestTarget()
@@ -920,7 +926,7 @@ func TestHuntersMarkOnTheCharacterSheetMatchesTheSim(t *testing.T) {
 	}
 }
 
-// Vindication's talent rank prices it; the raid's copy is the full 3/3 amount.
+// Vindication's talent rank prices it. The raid's copy is the full 3/3 amount.
 func TestGeneratedVindicationScalesWithTheTalentRank(t *testing.T) {
 	full := buffs.VindicationValue(0)
 	if full >= 0 {

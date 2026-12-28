@@ -24,16 +24,18 @@
 | Sunder Armor Rank 3: 117 + 0.05 x sheet attack power      | 125 windows                                                   |
 | Heroic Strike Rank 5 flat threat (2.5 a spell level)      | +80.5 [79.6, 81.5], n 6                                       |
 
-Which ranks this file measures: Rend Ranks 4 and 5, Thunder Clap Rank 4 and Revenge Ranks 3 and 4 for the threat. Rend
-Rank 2 and Thunder Clap Rank 1 come from the levels 13 and 14 logs (EV-0019). Rend Ranks 1, 3 and 6 and Thunder Clap
-Ranks 2, 3, 5 and 6 are in EV-0203, Revenge Rank 5's threat in EV-0204; Rend Rank 7 and Revenge Rank 6 are not measured.
+This file measures the threat of Rend Ranks 4 and 5, Thunder Clap Rank 4 and Revenge Ranks 3 and 4. The other ranks:
+
+- Rend Rank 2 and Thunder Clap Rank 1 come from the levels 13 and 14 logs (EV-0019).
+- Rend Ranks 1, 3 and 6 and Thunder Clap Ranks 2, 3, 5 and 6 are in EV-0203, and Revenge Rank 5's threat in EV-0204.
+- Rend Rank 7 and Revenge Rank 6 are not measured.
 
 ## Rage from damage taken
 
-Rage from damage taken is 2.5 x (1 - A) x damage before armor / c, where A is the armor the game assumes in place of the
-defender's own. Measured k is 2.5 x (1 - A), from the damage each hit implies before armor (the logged amount divided by
-the armor factor), which removes per-mob damage multipliers. k follows the attacker's level, not the defender's: level
-43 mobs read 1.816, 1.811 and 1.811 against the warrior at 43, 44 and 45.
+Rage from damage taken is 2.5 x (1 - A) x damage before armor / c. A is the armor the game assumes in place of the
+defender's own. Measured k is 2.5 x (1 - A), from the damage each hit implies before armor. To get that damage, divide
+the logged amount by the armor factor, which removes per-mob damage multipliers. Measured k follows the attacker's
+level, not the defender's: level 43 mobs read 1.816, 1.811 and 1.811 against the warrior at 43, 44 and 45.
 
 | Attacker level | Measured k                                                                                    | Table that stood before | Table after                        |
 | -------------- | --------------------------------------------------------------------------------------------- | ----------------------- | ---------------------------------- |
@@ -44,9 +46,9 @@ the armor factor), which removes per-mob damage multipliers. k follows the attac
 | 44             | 1.724 [1.715, 1.732]                                                                          | 1.750                   | 1.725 (31%)                        |
 | 45             | 1.662 [1.646, 1.678]                                                                          | 1.675                   | 1.6625 (interpolated)              |
 
-The warrior's pairs are unblocked hits in Defensive Stance. The rows at 46 (36%), 50 (38%) and 63 (40%) stay; they rest
-on a few dozen hits, and level 50 had 3 new hits in this pass. Mana and energy using attackers give about half this rage
-(warrior 0.519 x, bear 0.553 x, energy 0.501 x on one mob).
+Take the warrior's pairs from unblocked hits in Defensive Stance. The rows at 46 (36%), 50 (38%) and 63 (40%) stay.
+These rows rest on a few dozen hits. Level 50 had 3 new hits in this pass. Mana and energy using attackers give about
+half this rage (warrior 0.519 x, bear 0.553 x, energy 0.501 x on one mob).
 
 ## Count of the 2026-11-24 to 2026-11-26 logs
 

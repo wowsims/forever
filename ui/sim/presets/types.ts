@@ -64,6 +64,7 @@ export interface PresetItemSwap extends PresetBase {
 
 export interface PresetEncounter extends PresetBase {
 	encounter?: EncounterProto;
+	presetPath?: string;
 	healingModel?: HealingModel;
 	tanks?: UnitReference[];
 	targetDummies?: number;
@@ -77,6 +78,7 @@ type PresetPlayerOptions = Partial<
 		| 'reactionTimeMs'
 		| 'reactionTimeMaxMs'
 		| 'channelClipDelayMs'
+		| 'channelClipDelayMaxMs'
 		| 'inFrontOfTarget'
 		| 'distanceFromTarget'
 		| 'profession1'

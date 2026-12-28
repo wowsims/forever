@@ -15,11 +15,8 @@ package database
 import (
 	"bytes"
 	"cmp"
-	"errors"
 	"fmt"
 	"go/format"
-	"os"
-	"path/filepath"
 	"reflect"
 	"regexp"
 	"slices"
@@ -287,7 +284,7 @@ func nameBuff(t *spellTables, row *ResolvedBuff) error {
 // shield needs its shield, and every other kind needs an amount.
 func parseBuff(row *ResolvedBuff) {
 	// The value a debuff states per combo point is 0 on the spell itself. The raid config is the
-	// finisher at full combo points; a caster using fewer of them takes its own value through a driver.
+	// finisher at full combo points. A caster using fewer of them takes its own value through a driver.
 	if row.Scope == buffmanifest.ScopeDebuff {
 		row.FullComboPoints = slices.ContainsFunc(row.Spell.Effects, func(e spelldata.Effect) bool {
 			return e.PointsPerResource != 0 && e.Average() == 0
@@ -387,7 +384,7 @@ func (row *ResolvedBuff) hasDamageShield() bool {
 
 // The improving talent the manifest pins, which the store keeps as a ladder of
 // its ranks. The one spell modifier of it whose class mask reaches the buff's
-// spell is the improvement; one that modifies misc 1 scales the duration,
+// spell is the improvement. One that modifies misc 1 scales the duration,
 // anything else the value. Where none reaches it, a tooltip term naming the
 // buff's spell prices the value by rank (see tooltipTalentDivisor), or the
 // buff's own tooltip shows the talent's amount as $<talent>s1, which the buff's
@@ -440,7 +437,7 @@ func resolveTalent(t *spellTables, nodes []traitNode, row *ResolvedBuff) error {
 
 // A talent tooltip term that scales another spell by the talent's rank: ${$m1/-3*$440667m1} is
 // rank/3 of spell 440667's effect 1, and the fraction applies to every amount the spell attaches.
-// The sign only flips the tooltip's wording; the amount keeps the spell's own sign.
+// The sign only flips the tooltip's wording, and the amount keeps the spell's own sign.
 var tooltipRankFraction = regexp.MustCompile(`\$\{\$m1/-?(\d+)\*\$(\d+)m1\}`)
 
 func tooltipTalentDivisor(description string, spellID int32) int32 {
@@ -532,25 +529,6 @@ func clientScope(row ResolvedBuff) (buffmanifest.BuffScope, bool) {
 		}
 	}
 	return buffmanifest.ScopeIndividual, false
-}
-
-// The repository root, found by walking up from the working directory until
-// go.mod appears.
-func repoRoot() (string, error) {
-	dir, err := os.Getwd()
-	if err != nil {
-		return "", err
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
-			return dir, nil
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return "", errors.New("no go.mod above the working directory, so the repository root is unknown")
-		}
-		dir = parent
-	}
 }
 
 // The proto message each scope's fields live on. The generated apply blocks read

@@ -59,7 +59,7 @@ func enchantVariants(option bulkSimCandidateOption, pool []int32) []bulkSimCandi
 }
 
 // Expands a weapon a dual-wielder shares between both hands. Each variant is limited to the
-// hand(s) whose pool holds its enchant; a hand whose pool fits nothing gets the unexpanded option,
+// hand(s) whose pool holds its enchant. A hand whose pool fits nothing gets the unexpanded option,
 // which keeps the carry-over.
 func handWeaponEnchantVariants(option bulkSimCandidateOption, mainHandPool []int32, offHandPool []int32) []bulkSimCandidateOption {
 	canMainHand := option.item.HandType != proto.HandType_HandTypeOffHand
@@ -99,14 +99,20 @@ func handWeaponEnchantVariants(option bulkSimCandidateOption, mainHandPool []int
 	return variants
 }
 
-// Expands every option in a bulk slot with a pool. The frozen weapon keeps its own enchant;
-// frozen rings and trinkets are paired from frozenItems, not from these options. A non-enchanter's
-// rings take no pool, as slotSpec strips their enchants.
-func (generator *bulkSimCandidateGenerator) initEnchantVariants() {
+// The request's pools. A player without Enchanting gets no ring pool, as slotSpec strips their
+// ring enchants.
+func (generator *bulkSimCandidateGenerator) playerEnchantPools() enchantPools {
 	pools := newEnchantPools(generator.settings)
 	if !generator.playerIsEnchanter {
 		delete(pools, proto.ItemSlot_ItemSlotFinger1)
 	}
+	return pools
+}
+
+// Expands every option in a bulk slot with a pool. The frozen weapon keeps its own enchant.
+// Frozen rings and trinkets are paired from frozenItems, not from these options.
+func (generator *bulkSimCandidateGenerator) initEnchantVariants() {
+	pools := generator.playerEnchantPools()
 	if len(pools) == 0 {
 		return
 	}

@@ -486,7 +486,7 @@ type spliceUnit struct {
 	header      *headerStmt // The header whose line it is written on.
 }
 
-// An element of a rotation list, a row or a var line; or a when line, which a list lays out with its rows.
+// An element of a rotation list (a row or a var line), or a when line, which a list lays out with its rows.
 type spliceSlot struct {
 	json   any                   // Its JSON, as the edits leave it.
 	msg    protoreflect.Message  // What json reads as; nil until read.
@@ -800,8 +800,8 @@ func (m *rotationModel) fits(msg protoreflect.Message, blocks []*whenStmt) ([]*p
 	return vals[len(joined):], true
 }
 
-// The conjuncts of blocks' conditions, the outermost first, as a row in them reads them (SPEC.md §6.9); whens holds
-// each block's condition typed alone.
+// The conjuncts of blocks' conditions, the outermost first, as a row in them reads them (SPEC.md §6.9). The map whens
+// holds each block's condition typed alone.
 func blockConjuncts(whens map[*whenStmt]*proto.APLValue, blocks []*whenStmt) []*proto.APLValue {
 	var out []*proto.APLValue
 	for _, b := range blocks {
@@ -898,7 +898,7 @@ func (m *rotationModel) lists() []*spliceList {
 	return out
 }
 
-// Reads each slot's JSON as its message; gives why not when one does not read.
+// Reads each slot's JSON as its message. If one does not read, it gives why not.
 func (m *rotationModel) read() string {
 	for _, list := range m.lists() {
 		for _, s := range list.slots {
@@ -1011,7 +1011,7 @@ func (m *rotationModel) locate(path []any) (spliceTarget, string) {
 }
 
 // Why no edit changes element k of list when it is a variable a used file brings, which the panel's JSON lists after
-// the file's own; "" for any other element.
+// the file's own, or "" for any other element.
 func (m *rotationModel) usedVariable(list *spliceList, k any) string {
 	i, ok := pathIndex(k, len(list.slots)+len(m.used))
 	if list != m.own[0] || !ok || i < len(list.slots) {
@@ -1021,7 +1021,7 @@ func (m *rotationModel) usedVariable(list *spliceList, k any) string {
 	return fmt.Sprintf("%s is declared in %s; edit it there", v.name, v.file)
 }
 
-// Applies one edit; gives why not when its path leads nowhere, or to something other than rows, var lines and groups.
+// Applies one edit. If its path leads nowhere, or to something other than rows, var lines and groups, it gives why not.
 func (m *rotationModel) apply(e AplEdit) string {
 	if handled, problem := m.applyBlocks(e); handled {
 		return problem
@@ -1411,7 +1411,7 @@ func (w *spliceWriter) list(list *spliceList) {
 		block = list.group.block
 	}
 	// A statement written on its section's header line stays there while it stays first and as written, and its group
-	// keeps its name; otherwise it goes on a line of its own.
+	// keeps its name. Otherwise it goes on a line of its own.
 	var onHeader *headerStmt
 	if len(old) > 0 {
 		onHeader = old[0].unit.header
@@ -1688,7 +1688,7 @@ func (w *spliceWriter) inBlocks(s *spliceSlot, p *printer, sc scope, indent int)
 // the end of its last line stays there, and any other goes above it.
 func (w *spliceWriter) render(s *spliceSlot, list *spliceList, p *printer, sc scope) []spliceLine {
 	u := s.unit
-	// A statement that stays in its when blocks keeps its column; any other goes to the column of the blocks it is
+	// A statement that stays in its when blocks keeps its column. Any other goes to the column of the blocks it is
 	// printed in, the comments above it too.
 	indent, moved := list.indent, true
 	switch {

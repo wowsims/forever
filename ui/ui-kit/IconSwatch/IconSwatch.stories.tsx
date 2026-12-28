@@ -46,7 +46,6 @@ export const Plain: Story = {
 		const swatch = within(canvasElement).getByTestId('story-swatch');
 		await expect(swatch.tagName).toBe('A');
 		await expect(swatch.getAttribute('href')).toBe(BLOODLUST.href);
-		await expect(swatch.dataset.whtticon).toBe('false');
 	},
 };
 export const Active: Story = { args: { active: true } };

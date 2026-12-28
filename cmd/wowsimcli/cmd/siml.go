@@ -107,7 +107,7 @@ func specNamed(field string) (siml.SpecInfo, error) {
 }
 
 // The diagnostics of a parse of the file at path that fail its check: every error, and for a file under ui/specs its
-// warnings and raw refs too; and the warnings that do not.
+// warnings and raw refs too. The second result holds the warnings that do not.
 func failures(path string, f *siml.File, err error) (fail, warn siml.Diagnostics, _ error) {
 	var diags siml.Diagnostics
 	switch {
@@ -206,7 +206,7 @@ func loadsAs(f *siml.File) string {
 	return text
 }
 
-const categoryLetters = "gtrcmxeu" // The site's import categories (SPEC.md §5.1).
+const categoryLetters = "gtrcmxeub" // The site's import categories (SPEC.md §5.1).
 
 func simlPrint(out, errOut io.Writer, args []string) error {
 	flags := newFlags("print -kind apl|gear|siml [-spec <field>] [-categories <letters>] <file.json>", errOut)

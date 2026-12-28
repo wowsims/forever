@@ -8,7 +8,7 @@ import (
 )
 
 // An item effect applies only to a class the item's class allowlist names, whether the item is
-// worn or waiting in the item swap set; an item without an allowlist applies to every class.
+// worn or waiting in the item swap set. An item without an allowlist applies to every class.
 func TestItemEffectAppliesOnlyToAllowedClasses(t *testing.T) {
 	const paladinOnlyID, anyClassID int32 = 990801, 990802
 
@@ -27,10 +27,7 @@ func TestItemEffectAppliesOnlyToAllowedClasses(t *testing.T) {
 	}
 
 	trinkets := func(first, second int32) []*proto.ItemSpec {
-		items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotTrinket2+1)
-		for i := range items {
-			items[i] = &proto.ItemSpec{}
-		}
+		items := EmptyItemSpecs()
 		items[proto.ItemSlot_ItemSlotTrinket1] = &proto.ItemSpec{Id: first}
 		items[proto.ItemSlot_ItemSlotTrinket2] = &proto.ItemSpec{Id: second}
 		return items
@@ -73,6 +70,24 @@ func TestItemEffectAppliesOnlyToAllowedClasses(t *testing.T) {
 				t.Errorf("applied effects = %v, want %v", applied, tc.want)
 			}
 		})
+	}
+}
+
+// A relic with no allowlist fits only the class of its relic type.
+func TestRelicIsUsableOnlyByTheClassOfItsType(t *testing.T) {
+	relics := map[proto.RangedWeaponType]proto.Class{
+		proto.RangedWeaponType_RangedWeaponTypeIdol:   proto.Class_ClassDruid,
+		proto.RangedWeaponType_RangedWeaponTypeLibram: proto.Class_ClassPaladin,
+		proto.RangedWeaponType_RangedWeaponTypeTotem:  proto.Class_ClassShaman,
+	}
+	for relicType, owner := range relics {
+		relic := Item{Type: proto.ItemType_ItemTypeRanged, RangedWeaponType: relicType}
+		for value := range proto.Class_name {
+			class := proto.Class(value)
+			if got := relic.UsableBy(class); got != (class == owner) {
+				t.Errorf("%v usable by %v = %v", relicType, class, got)
+			}
+		}
 	}
 }
 

@@ -24,7 +24,7 @@ func readCommitted(t *testing.T) *siml.Names {
 	return names
 }
 
-// Two names that swap their ids pass the up-to-date test, since it regenerates from the table it is given; the
+// Two names that swap their ids pass the up-to-date test, since it regenerates from the table it is given. The
 // check against the base's table catches them.
 func TestChangedCatchesSwappedNames(t *testing.T) {
 	base := readCommitted(t)

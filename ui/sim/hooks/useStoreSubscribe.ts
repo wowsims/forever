@@ -10,8 +10,8 @@ import type { StoreSubscribe } from '../state/subscriptions';
  * because a render brought a new closure. So `read` may only touch live model state. Anything it captures that the
  * store does not carry (a prop, a piece of component state) is answered **one notification late, permanently**:
  * React calls `getSnapshot` synchronously inside the notification, before re-rendering, so the value it caches was
- * computed with the previous render's closure. Holding `read` in a second ref does not help; a ref changes what the
- * read does when it is invoked, not when it is invoked.
+ * computed with the previous render's closure. Holding `read` in a second ref does not help, because a ref changes
+ * what the read does when it is invoked, not when it is invoked.
  *
  * For a value keyed by a prop, use zustand's own `useStore(sim.store, selector)` and derive in the render body.
  */

@@ -1,12 +1,18 @@
 package dbc
 
 import (
+	"fmt"
+	"maps"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
+	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
+	"github.com/wowsims/forever/sim/core/stats"
+	"github.com/wowsims/forever/tools/database/overrides"
 )
 
 // What a spell tooltip calls the creatures an effect counts against, each also read with a plural s.
@@ -44,10 +50,13 @@ var tooltipTargetNames = []struct {
 	{name: "dwarf", family: proto.CreatureFamily_CreatureFamilyDwarf},
 	{name: "dinosaur", family: proto.CreatureFamily_CreatureFamilyDinosaur},
 	{name: "serpentine", family: proto.CreatureFamily_CreatureFamilySerpentine},
+	{name: "elves", family: proto.CreatureFamily_CreatureFamilyElf},
+	{name: "elf", family: proto.CreatureFamily_CreatureFamilyElf},
+	{name: "winged", family: proto.CreatureFamily_CreatureFamilyWinged},
 }
 
 // The words a tooltip puts before the creatures an effect counts against.
-var tooltipTargetLead = regexp.MustCompile(`\b(?:against|damage to|when fighting|versus|there is an?|if attacking an?)\s+`)
+var tooltipTargetLead = regexp.MustCompile(`\b(?:against|damage to|when fighting|versus|there is an?|if attacking an?|when you kill an?)\s+`)
 
 // A sentence that opens with the creatures: "Trolls and Orcs take 2 times as much damage".
 var tooltipTargetSentence = regexp.MustCompile(`(?:^|[.!]\s+)`)
@@ -109,10 +118,11 @@ var tooltipAreaNames = map[string]proto.AreaType{
 
 // "in" and the words after it joined by "and", "or" and commas.
 var tooltipAreaRun = regexp.MustCompile(`\bin ([a-z]+(?:(?:,| and| or) [a-z]+)*)`)
+
 var tooltipAreaWord = regexp.MustCompile(`[a-z]+`)
 
-// The terrain areas a tooltip names an effect in: "This effect is doubled in Snowy areas". The run of
-// area names after "in" ends at the first other word, so "in melee" names none.
+// The areas a tooltip names an effect in: "This effect is doubled in Snowy areas". The run of area names
+// after "in" ends at the first other word, so "in melee" names none.
 func tooltipAreas(tooltip string) []proto.AreaType {
 	var areaTypes []proto.AreaType
 	for _, run := range tooltipAreaRun.FindAllStringSubmatch(strings.ToLower(tooltip), -1) {
@@ -126,6 +136,10 @@ func tooltipAreas(tooltip string) []proto.AreaType {
 			}
 			areaTypes = append(areaTypes, areaType)
 		}
+	}
+	// "Damage range and school change with the Season" names all four.
+	if strings.Contains(tooltip, "with the Season") {
+		areaTypes = append(areaTypes, proto.AreaType_AreaTypeSpring, proto.AreaType_AreaTypeSummer, proto.AreaType_AreaTypeAutumn, proto.AreaType_AreaTypeWinter)
 	}
 	return areaTypes
 }
@@ -150,7 +164,7 @@ func tooltipTargets(tooltip string) (mobTypes []proto.MobType, families []proto.
 	return mobTypes, families
 }
 
-// The terrain areas, mob types and creature groups an item's effects and stats state a bonus in or
+// The areas, mob types and creature groups an item's effects and stats state a bonus in or
 // against, which the gear picker filters by: the areas a spell requires or is stronger in, the mob types
 // a versus aura or a creature type stat counts against. A tooltip states the rest, which no row holds: the
 // creature groups (tooltipTargets), and the areas (tooltipAreas) only of an effect the sim models by hand,
@@ -161,10 +175,9 @@ func ItemEffectTypes(itemID int32, modelledItem bool, modelledSetBonus func(piec
 	var areaTypes []proto.AreaType
 	var mobTypes []proto.MobType
 	var families []proto.CreatureFamily
-	addArea := func(group int32) {
-		if areaType := spelldata.AreaTypeOfGroup(group); areaType != proto.AreaType_AreaTypeUnknown {
-			areaTypes = append(areaTypes, areaType)
-		}
+	addBonusAreas := func(spellID int) {
+		bonus, _ := spelldata.Find(int32(spellID)).AreaBonus()
+		areaTypes = append(areaTypes, bonus.Areas...)
 	}
 
 	w := newChainWalker()
@@ -176,10 +189,10 @@ func ItemEffectTypes(itemID int32, modelledItem bool, modelledSetBonus func(piec
 		effects := w.effects(spellID)
 		spell := dbcInstance.Spells[spellID]
 
-		addArea(spell.RequiredAreasID)
-		for _, group := range spelldata.Find(int32(spellID)).AreaBonusGroups {
-			addArea(group)
+		if areaType := spelldata.AreaTypeOfGroup(spell.RequiredAreasID); areaType != proto.AreaType_AreaTypeUnknown {
+			areaTypes = append(areaTypes, areaType)
 		}
+		addBonusAreas(spellID)
 		if modelledItem {
 			areaTypes = append(areaTypes, tooltipAreas(spell.Description)...)
 		}
@@ -200,6 +213,7 @@ func ItemEffectTypes(itemID int32, modelledItem bool, modelledSetBonus func(piec
 		visit(itemEffect.SpellID)
 	}
 	for _, setSpell := range dbcInstance.ItemSetSpells[dbcInstance.Items[int(itemID)].ItemSetId] {
+		addBonusAreas(setSpell.SpellID)
 		if modelledSetBonus(int32(setSpell.Threshold)) {
 			areaTypes = append(areaTypes, tooltipAreas(dbcInstance.Spells[setSpell.SpellID].Description)...)
 		}
@@ -214,4 +228,85 @@ func ItemEffectTypes(itemID int32, modelledItem bool, modelledSetBonus func(piec
 	slices.Sort(mobTypes)
 	slices.Sort(families)
 	return slices.Compact(areaTypes), slices.Compact(mobTypes), slices.Compact(families)
+}
+
+// The stats an item's effects grant the wearer or an ally, which the gear picker's stat filter counts. Every
+// spell an effect reaches counts, through a trigger whatever its condition, a periodic trigger, a $<id> token
+// in a description, an overrides.HandTriggers link or overrides.EffectStatAuras. An equip spell folded into the
+// item's own stats adds none, unless an area gates it. A debuff, a removed aura and a set bonus add none, and
+// neither does a pseudo stat.
+func ItemEffectStats(item *proto.UIItem) []proto.Stat {
+	granted := map[proto.Stat]bool{}
+	addPositive := func(s map[int32]float64) {
+		for stat, value := range s {
+			if value > 0 {
+				granted[proto.Stat(stat)] = true
+			}
+		}
+	}
+
+	ilvl := int(item.GetScalingOptions()[0].GetIlvl())
+	w := newChainWalker()
+	var visit func(spellID int, collect bool)
+	visit = func(spellID int, collect bool) {
+		if w.visited[spellID] {
+			return
+		}
+		spell := dbcInstance.Spells[spellID]
+		for _, effect := range w.effects(spellID) {
+			if collect {
+				addPositive(effectGrantedStats(effect, spell.ScalesWithItemLevel(), ilvl).ToProtoMap())
+			}
+			if effect.EffectTriggerSpell != 0 && effect.EffectType != dbcenums.E_REMOVE_AURA && effect.EffectType != dbcenums.E_REMOVE_AURA_2 {
+				visit(effect.EffectTriggerSpell, true)
+			}
+		}
+		for _, link := range overrides.HandTriggers {
+			if int(link.Spell) == spellID {
+				visit(int(link.Triggers), true)
+			}
+		}
+		for _, match := range descriptionSpellRef.FindAllStringSubmatch(spell.Description, -1) {
+			referenced, _ := strconv.Atoi(match[1])
+			visit(referenced, true)
+		}
+	}
+	for _, itemEffect := range dbcInstance.ItemEffectsByParentID[int(item.Id)] {
+		collect := true
+		if itemEffect.TriggerType == ITEM_SPELLTRIGGER_ON_EQUIP {
+			if equipStats, _, area, ok := FoldedEquipSpellStats(itemEffect.SpellID); ok {
+				collect = false
+				if area != proto.AreaType_AreaTypeUnknown {
+					addPositive(equipStats.ToProtoMap())
+				}
+			}
+		}
+		visit(itemEffect.SpellID, collect)
+	}
+	if aura, ok := overrides.EffectStatAuras[item.Id]; ok {
+		if w.visited[int(aura)] {
+			panic(fmt.Sprintf("item %d's effects reach %d, so its entry in overrides.EffectStatAuras is stale", item.Id, aura))
+		}
+		visit(int(aura), true)
+	}
+
+	return slices.Sorted(maps.Keys(granted))
+}
+
+// The stats one effect puts on its caster or an ally: an aura, a party or raid aura included. A periodic trigger
+// adds none, so the spell it casts counts only where the walk finds its own targets friendly.
+func effectGrantedStats(effect SpellEffect, scalesWithIlvl bool, ilvl int) stats.Stats {
+	switch effect.EffectType {
+	case dbcenums.E_APPLY_AURA:
+	case dbcenums.E_APPLY_AREA_AURA_PARTY, dbcenums.E_APPLY_AREA_AURA_RAID:
+		// ParseStatEffect reads a main stat, spell power and regen off E_APPLY_AURA alone.
+		effect.EffectType = dbcenums.E_APPLY_AURA
+	default:
+		return stats.Stats{}
+	}
+	if effect.HitsAnEnemy() || effect.EffectAura == dbcenums.A_PERIODIC_TRIGGER_SPELL {
+		return stats.Stats{}
+	}
+	effectStats, _ := effect.ParseStatEffect(scalesWithIlvl, ilvl)
+	return effectStats
 }

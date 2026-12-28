@@ -5,7 +5,11 @@
 - Pull request: #316, #539
 - Evidence: not needed: a repo process rule
 
-A hand-written item effect only one class can use lives in `sim/<class>/item_<kind>.go` (sets, librams, idols, totems,
-trinkets, weapons); class-agnostic items live in `sim/common/forever/items_*.go`. A set the game files open to every
-class is shared, in `sim/common/forever/items_sets.go` with `agent.GetCharacter()`, and so are the dungeon sets;
-Naxxramas tier 3 armor is class-locked through `ItemSetClasses` and coded in the class folders.
+Where a hand-written item effect lives depends on the classes that can use it:
+
+- Put an effect only one class can use in `sim/<class>/item_<kind>.go` (sets, librams, idols, totems, trinkets,
+  weapons).
+- Put class-agnostic items in `sim/common/forever/items_*.go`.
+- If the game files open a set to every class, share it in `sim/common/forever/items_sets.go` with
+  `agent.GetCharacter()`. Put the dungeon sets there too.
+- Naxxramas tier 3 armor is class-locked through `ItemSetClasses`. Code it in the class folders.

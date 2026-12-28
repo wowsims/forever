@@ -5,5 +5,5 @@
 - Pull request: #352
 - Evidence: pending
 
-The hit table decides a strike's mask, not its school (Bow of Searing Arrows is a ranged special); a strike's own
+The hit table decides a strike's mask, not its school (Bow of Searing Arrows is a ranged special). A strike's own
 re-cast during its cast goes one batch later.

@@ -30,9 +30,7 @@ func NewSpellDataEnergizeOnUse(itemID int32) {
 		var triggered []*core.Aura
 		for _, trigger := range WearerAuraTriggers(row) {
 			buff := trigger.Trigger()
-			aura := character.RegisterAura(spelldata.AuraConfig(buff))
-			spelldata.ParseEffects(character, aura, buff)
-			triggered = append(triggered, aura)
+			triggered = append(triggered, spelldata.RegisterBuff(character, buff))
 		}
 		activateTriggered := func(sim *core.Simulation) {
 			for _, aura := range triggered {
@@ -209,7 +207,7 @@ func FiredSpellUnsupported(row *spelldata.Spell) []string {
 
 // What the spell a proc fires does, or nil where the wearer has no bar its gain fills. A
 // cooldown change moves the whole category's timer, which is where a spell whose only recovery is
-// its category's keeps its cooldown; the game files state a reduction as a negative time, Spark's
+// its category's keeps its cooldown. The game files state a reduction as a negative time, Spark's
 // 1306610 -100000.
 func FiredSpellHandler(character *core.Character, actionID core.ActionID, row *spelldata.Spell) core.ProcHandler {
 	return firedSpellHandler(character, actionID, row, nil)

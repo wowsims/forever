@@ -25,7 +25,7 @@ func Ranked(ids ...int32) Ladder {
 }
 
 // A ladder of a trait-tree talent, which is one spell whose per-rank numbers live in a curve. Each
-// rank is a copy of the spell with the curve's value on the effects the curve covers; an effect the
+// rank is a copy of the spell with the curve's value on the effects the curve covers, and an effect the
 // curve has no row for keeps the spell's own base value.
 func Talent(spellID int32, maxRanks int32) Ladder {
 	base := MustFind(spellID)
@@ -98,6 +98,15 @@ func (l Ladder) Each(fn func(rank int32, s *Spell)) {
 	}
 }
 
+// Registers each rank, lowest first, and answers what the top rank registered.
+func RegisterRanks[T any](l Ladder, register func(rank *Spell) T) T {
+	var top T
+	for _, s := range l.ranks {
+		top = register(s)
+	}
+	return top
+}
+
 // The ladder without the ranks book_ranks.go lists as taught by a class book.
 func (l Ladder) Trained() Ladder {
 	return Ladder{ranks: slices.DeleteFunc(slices.Clone(l.ranks), func(s *Spell) bool { return IsBookRank(s.ID) })}
@@ -123,7 +132,7 @@ func (l Ladder) FractionAt(rank int32) float64 {
 	return l.only().FractionAt(rank)
 }
 
-// The sign comes from the data: Improved Righteous Fury states -2/-4/-6, so rank 3 gives 0.94.
+// The sign comes from the data: Improved Righteous Fury states -4/-8/-12, so rank 3 gives 0.88.
 func (l Ladder) MultiplierAt(rank int32) float64 {
 	return l.only().MultiplierAt(rank)
 }

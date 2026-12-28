@@ -8,7 +8,7 @@ export interface CopyToClipboard {
 	copied: boolean;
 }
 
-/** `getContent` is read at click time: one caller lazily re-exports and fires analytics inside it, so a value captured at mount would export stale data. The re-entrancy guard is a ref rather than `copied`, because state has not flushed when a second click lands in the same task. `copied` turns on only once the write lands; a refused write leaves the manual-copy toast and lets the next click try again. */
+/** `getContent` is read at click time: one caller lazily re-exports and fires analytics inside it, so a value captured at mount would export stale data. The re-entrancy guard is a ref rather than `copied`, because state has not flushed when a second click lands in the same task. `copied` turns on only once the write lands, and a refused write leaves the manual-copy toast and lets the next click try again. */
 export const useCopyToClipboard = (getContent: () => string): CopyToClipboard => {
 	const getContentRef = useRef(getContent);
 	getContentRef.current = getContent;

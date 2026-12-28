@@ -13,12 +13,12 @@ import (
 	"github.com/wowsims/forever/tools/database/dbc"
 )
 
-// The hunter's arrows and quivers, from the game files' items: every Projectile - Arrow and Quiver -
-// Quiver item the item generator would not throw out, by the DEPRECATED flag or the name deny-list.
-// Nothing hand-maintained.
+// The hunter's arrows, bullets and quivers, from the game files' items: every Projectile - Arrow,
+// Projectile - Bullet and Quiver - Quiver item the item generator would not throw out, by the
+// DEPRECATED flag or the name deny-list. Nothing hand-maintained.
 //
-// An arrow is the damage per second it adds, which the item row does not state: the game reads it
-// off ItemDamageAmmo by the arrow's item level and quality, and its tooltip rounds that down to the
+// An arrow or bullet is the damage per second it adds, which the item row does not state: the game
+// reads it off ItemDamageAmmo by the item level and quality, and its tooltip rounds that down to the
 // half point: Thorium Headed Arrow's 17.71 reads "Adds 17.5 damage per second", Ice Threaded
 // Arrow's 16.79 reads 16.5, Rough Arrow's 1.82 reads 1.5.
 //
@@ -31,68 +31,70 @@ type ammoItem struct {
 	Name   string
 	Field  string
 	ItemID int32
-	// The arrow's damage per second, or the quiver's ranged attack speed in percent.
+	// The arrow's or bullet's damage per second, or the quiver's ranged attack speed in percent.
 	Value float64
 }
 
 const itemClassProjectile = 6
 const itemSubclassArrow = 2
+const itemSubclassBullet = 3
 const itemClassQuiver = 11
 const itemSubclassQuiver = 2
 
-func discoverArrows(db *sql.DB) ([]ammoItem, []string, error) {
-	rows, err := db.Query(`
+// An ammo item's ItemDamageAmmo value rounded down to the half point, as its tooltip writes it.
+func ammoDPS(value float64) float64 {
+	return math.Floor(value*2) / 2
+}
+
+func discoverAmmo(db *sql.DB, subclass int) ([]ammoItem, []string, error) {
+	var ammo []ammoItem
+	var skipped []string
+	if err := eachRow(db, `
 		SELECT i.ID, s.Display_lang, COALESCE(json_extract(s.Flags, '$[0]'), 0), a.Quality, s.OverallQualityID
 		FROM Item i
 		JOIN ItemSparse s ON s.ID = i.ID
 		LEFT JOIN ItemDamageAmmo a ON a.ItemLevel = s.ItemLevel
 		WHERE i.ClassID = ? AND i.SubclassID = ?
-		ORDER BY s.Display_lang, i.ID`,
-		itemClassProjectile, itemSubclassArrow)
-	if err != nil {
-		return nil, nil, err
-	}
-	defer rows.Close()
-
-	var arrows []ammoItem
-	var skipped []string
-	for rows.Next() {
+		ORDER BY s.Display_lang, i.ID`, func(rows *sql.Rows) error {
 		var id int32
 		var name string
 		var flags int64
 		var qualities sql.NullString
 		var quality int
 		if err := rows.Scan(&id, &name, &flags, &qualities, &quality); err != nil {
-			return nil, nil, err
+			return err
 		}
 		a, ok := ammoItemOf(id, name, flags, &skipped)
 		if !ok {
-			continue
+			return nil
 		}
 		var dps []float64
 		if qualities.Valid {
 			if err := json.Unmarshal([]byte(qualities.String), &dps); err != nil {
-				return nil, nil, fmt.Errorf("%s (%d): ItemDamageAmmo quality row: %w", name, id, err)
+				return fmt.Errorf("%s (%d): ItemDamageAmmo quality row: %w", name, id, err)
 			}
 		}
 		if quality >= len(dps) || dps[quality] <= 0 {
 			skipped = append(skipped, fmt.Sprintf("%s (%d): ItemDamageAmmo states no damage for its item level and quality", name, id))
-			continue
+			return nil
 		}
-		a.Value = math.Floor(dps[quality]*2) / 2
-		arrows = append(arrows, a)
-	}
-	if err := rows.Err(); err != nil {
+		a.Value = ammoDPS(dps[quality])
+		ammo = append(ammo, a)
+		return nil
+	}, itemClassProjectile, subclass); err != nil {
 		return nil, nil, err
 	}
 
-	sort.SliceStable(arrows, func(i, j int) bool { return arrows[i].Value < arrows[j].Value })
-	return arrows, skipped, nil
+	sort.SliceStable(ammo, func(i, j int) bool { return ammo[i].Value < ammo[j].Value })
+	return ammo, skipped, nil
 }
 
 func discoverQuivers(db *sql.DB) ([]ammoItem, []string, error) {
+	var quivers []ammoItem
+	var skipped []string
+	kept := map[float64]bool{}
 	// The highest item level first, so the first quiver seen at a speed is the one kept.
-	rows, err := db.Query(`
+	if err := eachRow(db, `
 		SELECT i.ID, s.Display_lang, COALESCE(json_extract(s.Flags, '$[0]'), 0), se.EffectBasePointsF
 		FROM Item i
 		JOIN ItemSparse s ON s.ID = i.ID
@@ -100,33 +102,23 @@ func discoverQuivers(db *sql.DB) ([]ammoItem, []string, error) {
 		JOIN ItemEffect e ON e.ID = x.ItemEffectID
 		JOIN SpellEffect se ON se.SpellID = e.SpellID AND se.EffectAura = ?
 		WHERE i.ClassID = ? AND i.SubclassID = ?
-		ORDER BY s.ItemLevel DESC, s.OverallQualityID DESC, i.ID`,
-		dbcenums.A_MOD_RANGED_HASTE_QUIVER, itemClassQuiver, itemSubclassQuiver)
-	if err != nil {
-		return nil, nil, err
-	}
-	defer rows.Close()
-
-	var quivers []ammoItem
-	var skipped []string
-	kept := map[float64]bool{}
-	for rows.Next() {
+		ORDER BY s.ItemLevel DESC, s.OverallQualityID DESC, i.ID`, func(rows *sql.Rows) error {
 		var id int32
 		var name string
 		var flags int64
 		var haste float64
 		if err := rows.Scan(&id, &name, &flags, &haste); err != nil {
-			return nil, nil, err
+			return err
 		}
 		q, ok := ammoItemOf(id, name, flags, &skipped)
 		if !ok || haste <= 0 || kept[haste] {
-			continue
+			return nil
 		}
 		kept[haste] = true
 		q.Value = haste
 		quivers = append(quivers, q)
-	}
-	if err := rows.Err(); err != nil {
+		return nil
+	}, dbcenums.A_MOD_RANGED_HASTE_QUIVER, itemClassQuiver, itemSubclassQuiver); err != nil {
 		return nil, nil, err
 	}
 
@@ -153,7 +145,7 @@ func ammoItemOf(id int32, name string, flags int64, skipped *[]string) (ammoItem
 	return ammoItem{Name: name, Field: field, ItemID: id}, true
 }
 
-func renderAmmoFile(arrows, quivers []ammoItem, skipped []string) ([]byte, error) {
+func renderAmmoFile(arrows, bullets, quivers []ammoItem, skipped []string) ([]byte, error) {
 	var b strings.Builder
 	b.WriteString("// Code generated by tools/database/gen_spelldata. DO NOT EDIT.\n\n")
 	b.WriteString("package hunter\n\n")
@@ -167,19 +159,28 @@ func renderAmmoFile(arrows, quivers []ammoItem, skipped []string) ([]byte, error
 		b.WriteString("\n")
 	}
 
-	b.WriteString(`// An arrow as the client's items describe it: the damage per second it adds to a bow or crossbow,
-// ItemDamageAmmo's value for its item level and quality rounded down to the half point, as the
-// tooltip reads it.
-type generatedArrow struct {
+	b.WriteString(`// An arrow or bullet as the game files' items describe it: the damage per second it adds to the
+// ranged weapon, ItemDamageAmmo's value for its item level and quality rounded down to the half
+// point, as the tooltip reads it.
+type generatedAmmo struct {
 	Name   string
 	ItemID int32
 	DPS    float64
 }
 
 // Keyed by the arrow's Go identifier, which is what proto.HunterOptions_Ammo names it.
-var arrows = map[string]generatedArrow{
+var arrows = map[string]generatedAmmo{
 `)
 	for _, a := range arrows {
+		fmt.Fprintf(&b, "\t%q: {Name: %q, ItemID: %d, DPS: %g},\n", a.Field, a.Name, a.ItemID, a.Value)
+	}
+	b.WriteString(`}
+
+// Keyed by the bullet's Go identifier, which is what proto.HunterOptions_Ammo names it when the
+// options list it.
+var bullets = map[string]generatedAmmo{
+`)
+	for _, a := range bullets {
 		fmt.Fprintf(&b, "\t%q: {Name: %q, ItemID: %d, DPS: %g},\n", a.Field, a.Name, a.ItemID, a.Value)
 	}
 	b.WriteString(`}

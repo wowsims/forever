@@ -1,13 +1,17 @@
-import { BulkSimStage, type ProgressMetrics } from '@generated/proto/api';
-import type { BulkSimProgressConfig } from '@sim/bulk/types';
+import { BulkRankingStep, type ProgressMetrics } from '@generated/proto/api';
 import { describe, expect, it } from 'vitest';
 
-import { batchSecondsRemaining, candidateGearProgress, simProgress } from './progress';
+import { batchSecondsRemaining, candidateGearProgress, requestIterationsProgress, simProgress } from './progress';
 
 const metrics = (fields: Partial<ProgressMetrics>) =>
-	({ completedIterations: 0, totalIterations: 0, completedSims: 0, totalSims: 0, bulkStage: BulkSimStage.BulkSimStageUnknown, ...fields }) as ProgressMetrics;
-
-const config = (fields: Partial<BulkSimProgressConfig> = {}): BulkSimProgressConfig => ({ currentRound: 1, totalRounds: 2, ...fields });
+	({
+		completedIterations: 0,
+		totalIterations: 0,
+		completedSims: 0,
+		totalSims: 0,
+		rankingStep: BulkRankingStep.BulkRankingStepUnknown,
+		...fields,
+	}) as ProgressMetrics;
 
 describe('candidateGearProgress', () => {
 	it('reports the stage and title alone until it can be measured', () => {
@@ -27,37 +31,56 @@ describe('candidateGearProgress', () => {
 });
 
 describe('simProgress', () => {
-	it('measures its rounds by the aggregate iteration counts when the caller supplies them', () => {
-		const progress = simProgress(
-			metrics({ totalIterations: 10, completedIterations: 5 }),
-			config({ aggregateCompletedIterations: 400, aggregateTotalIterations: 1000, aggregateStartedAt: 0 }),
-			0,
-			10_000,
-		);
-		expect(progress?.total).toBe(2);
-		expect(progress?.current).toBeCloseTo(0.8);
-		expect(progress?.iterations).toEqual({ completed: 400, total: 1000 });
+	it('reports the run’s title and its iteration counts', () => {
+		const progress = simProgress(metrics({ totalIterations: 100, completedIterations: 50 }), 'Sorting top 5', 0, 1000, true);
+		expect(progress).toMatchObject({ stage: 'sim', title: 'Sorting top 5', iterations: { completed: 50, total: 100 } });
 	});
 
-	it('reports the stage’s own iteration counts without an aggregate', () => {
-		const progress = simProgress(metrics({ totalIterations: 100, completedIterations: 50 }), config(), 0, 1000);
-		expect(progress?.iterations).toEqual({ completed: 50, total: 100 });
+	it('reads a run by its iterations, not by its lanes that left', () => {
+		// The ranking's lanes leave long before its iterations are run: 91 of 97 gone at 15 % of the iterations.
+		const progress = simProgress(
+			metrics({ totalIterations: 100_000, completedIterations: 15_000, totalSims: 97, completedSims: 91 }),
+			'narrow',
+			0,
+			30_000,
+			true,
+		);
+		// 30 s for 15 %, so 170 s for the rest.
+		expect(progress?.secondsRemaining).toBeCloseTo(170);
 	});
 
-	it('switches to sim counts when the caller asks for them', () => {
-		const progress = simProgress(
-			metrics({ totalIterations: 100, completedIterations: 50, totalSims: 8, completedSims: 3 }),
-			config({ useSimCountProgress: true }),
-			0,
-			1000,
-		);
-		expect(progress?.total).toBe(8);
-		expect(progress?.current).toBe(4);
+	it('reads out the ranking’s ± against its target with power tools and the target alone before a ±, and nothing without power tools or with a count', () => {
+		const at = (fields: Partial<ProgressMetrics>, powerTools = true) =>
+			simProgress(
+				metrics({ totalIterations: 100, completedIterations: 50, rankingStep: BulkRankingStep.BulkRankingStepSort, ...fields }),
+				'title',
+				0,
+				1000,
+				powerTools,
+			);
+		// The test i18n stub answers with the key.
+		expect(at({ precisionError: 0.31, precisionTarget: 0.2 })?.precision).toBe('sidebar.precision.running');
+		expect(at({ precisionTarget: 0.2 })?.precision).toBe('sidebar.precision.running_target');
+		expect(at({})?.precision).toBeUndefined();
+
+		// The bar's readout already shows how far the run is.
+		expect(at({ precisionError: 0.31, precisionTarget: 0.2 }, false)?.precision).toBeUndefined();
+		expect(at({}, false)?.precision).toBeUndefined();
+		expect(at({}, false)?.iterations).toBeUndefined();
+		expect(at({})?.iterations).toEqual({ completed: 50, total: 100 });
+	});
+
+	it('reads out the order’s settled pairs in place of the ± once the ranking counts them, and the ± while it counts none', () => {
+		const at = (fields: Partial<ProgressMetrics>, powerTools = true) =>
+			simProgress(metrics({ totalIterations: 100, completedIterations: 50, precisionTarget: 0.2, ...fields }), 'title', 0, 1000, powerTools);
+		expect(at({ precisionError: 0.091, settledPairs: 15, totalPairs: 20 })?.precision).toBe('sidebar.precision.running_order');
+		expect(at({ precisionError: 0.091, settledPairs: 20, totalPairs: 20 })?.precision).toBe('sidebar.precision.running_order');
+		expect(at({ precisionError: 0.31, settledPairs: 0, totalPairs: 0 })?.precision).toBe('sidebar.precision.running');
+		expect(at({ precisionError: 0.091, settledPairs: 15, totalPairs: 20 }, false)?.precision).toBeUndefined();
 	});
 
 	it('returns null on an unusable estimate, so the last frame stays up', () => {
-		const unusable = config({ aggregateCompletedIterations: 50, aggregateTotalIterations: 100, aggregateStartedAt: NaN });
-		expect(simProgress(metrics({ totalIterations: 100, completedIterations: 50 }), unusable, 0, 1000)).toBeNull();
+		expect(simProgress(metrics({ totalIterations: 100, completedIterations: 50 }), 'title', NaN, 1000, true)).toBeNull();
 	});
 });
 
@@ -75,7 +98,7 @@ const replay = (times: readonly number[], groupsPerEncounter: number) => {
 	let elapsed = 0;
 	for (let running = 0; running < times.length; running++) {
 		for (const progress of [0, 0.25, 0.5, 0.75]) {
-			const estimate = batchSecondsRemaining({ groups, weights, seconds: times.slice(0, running), running, progress });
+			const estimate = batchSecondsRemaining({ groups, weights, seconds: times.slice(0, running), running, progress, projectedProgress: progress });
 			points.push({ running, estimate, truth: total - elapsed - times[running] * progress });
 		}
 		elapsed += times[running];
@@ -105,11 +128,28 @@ describe('batch time left', () => {
 	});
 
 	it('scales a bundle group’s measured time by the planned iterations of the step it predicts', () => {
-		expect(batchSecondsRemaining({ groups: [0, 0], weights: [10_000, 30_000], seconds: [4], running: 1, progress: 0.5 })).toBe(6);
+		expect(batchSecondsRemaining({ groups: [0, 0], weights: [10_000, 30_000], seconds: [4], running: 1, progress: 0.5, projectedProgress: 0.5 })).toBe(6);
+	});
+
+	it('reads the running step against its projection, not the fraction the bar holds', () => {
+		// 12 s planned for the step, a quarter of it done against a projection that rose while the bar holds a half.
+		expect(batchSecondsRemaining({ groups: [0, 0], weights: [10_000, 30_000], seconds: [4], running: 1, progress: 0.5, projectedProgress: 0.25 })).toBe(9);
 	});
 
 	it('shows nothing for a single encounter or a Gear-mode batch, where no bundle group finishes before the last step', () => {
 		expect(replay(MEASURED.slice(0, 3), 3).every(point => point.estimate === undefined)).toBe(true);
 		expect(replay([12], 1).every(point => point.estimate === undefined)).toBe(true);
+	});
+});
+
+describe('requestIterationsProgress', () => {
+	it('reads the run’s completed iterations over its total and never falls', () => {
+		const request = { expected: 93_600, fraction: 0 };
+		expect(requestIterationsProgress(request, metrics({ completedIterations: 300, totalIterations: 1200 }))).toBe(0.25);
+		// A total raised to the count, as the runner reports it when the run passes its projection.
+		expect(requestIterationsProgress(request, metrics({ completedIterations: 400, totalIterations: 2000 }))).toBe(0.25);
+		expect(requestIterationsProgress(request, metrics({ completedIterations: 1500, totalIterations: 2000 }))).toBe(0.75);
+		expect(requestIterationsProgress(request, metrics({ totalIterations: 0 }))).toBe(0.75);
+		expect(requestIterationsProgress(request, metrics({ completedIterations: 2000, totalIterations: 2000 }))).toBe(1);
 	});
 });

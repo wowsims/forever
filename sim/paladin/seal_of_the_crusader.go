@@ -30,19 +30,10 @@ func (paladin *Paladin) registerSealOfTheCrusader(_ int32, rank *spelldata.Spell
 		})
 	})
 
-	// Ranged in SpellCategories and Always Hit: the debuff lands without a roll.
-	judgementConfig := spelldata.SpellConfig(&paladin.Unit, judgementRank, spelldata.Melee(core.ProcMaskEmpty), spelldata.RemoveFlags(core.SpellFlagAPL))
-	judgementConfig.ClassSpellMask = SpellMaskJudgementOfTheCrusader
-	judgementConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealOutcome(sim, target, spell.OutcomeAlwaysHit)
-		judgementAuras.Get(target).Activate(sim)
-	}
-	judgementConfig.RelatedAuraArrays = judgementAuras.ToMap()
-	judgement := paladin.RegisterSpell(judgementConfig)
+	judgement := paladin.registerJudgementDebuff(judgementRank, SpellMaskJudgementOfTheCrusader, judgementAuras)
 
 	// The high end of the attack power, which is the number the game shows where the two differ.
 	attackPower := rank.Effect(dbcenums.A_MOD_ATTACK_POWER, 0).Max() + paladin.sealOfTheCrusaderBonusAttackPower
-	speed := 1 + rank.Effect(dbcenums.A_MOD_ATTACKSPEED, 0).Percent()
 
 	aura := paladin.makeSealExclusive(paladin.RegisterAura(core.Aura{
 		Label:    rank.RankedLabel(&paladin.Unit),
@@ -50,12 +41,7 @@ func (paladin *Paladin) registerSealOfTheCrusader(_ int32, rank *spelldata.Spell
 		Duration: sealDuration,
 	}).
 		AttachStatBuff(stats.AttackPower, attackPower).
-		AttachMultiplyWeaponSpeed(speed).
-		AttachSpellMod(core.SpellModConfig{
-			ProcMask:   core.ProcMaskMeleeMHAuto,
-			Kind:       core.SpellMod_DamageDone_Pct,
-			FloatValue: 1/speed - 1,
-		}))
+		AttachMultiplyWeaponSpeed(1 + rank.Effect(dbcenums.A_MOD_ATTACKSPEED, 0).Percent()))
 
 	paladin.registerSealSpell(&sealConfig{
 		rank:      rank,

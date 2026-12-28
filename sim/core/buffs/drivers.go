@@ -15,7 +15,7 @@ import (
 
 // The buff drivers the generator calls by name. A generated apply block for a
 // cooldown, proc, uptime, item-count or manual row, or for a row the manifest
-// marks as driven, calls drive<Go>(unit, scope); declaring that function here
+// marks as driven, calls drive<Go>(unit, scope). Declaring that function here
 // is what makes the row compile. A buff-scope row
 // hands the driver the *Character the buffs are applied to and the message its
 // field lives on, a debuff-scope row the *Unit the debuffs land on plus the
@@ -48,9 +48,7 @@ func applyFixedShoutAura(char *core.Character, aura *core.Aura, category string)
 			}
 
 			playerAura.ApplyOnGain(func(_ *core.Aura, _ *core.Simulation) {
-				pa := sim.GetConsumedPendingActionFromPool()
-				pa.NextActionAt = playerAura.ExpiresAt() + char.ReactionTime
-				pa.OnAction = func(sim *core.Simulation) {
+				sim.RunAt(playerAura.ExpiresAt()+char.ReactionTime, core.ActionPriorityGCD, func(sim *core.Simulation) {
 					aura.Activate(sim)
 
 					core.StartPeriodicAction(sim, core.PeriodicActionOptions{
@@ -60,8 +58,7 @@ func applyFixedShoutAura(char *core.Character, aura *core.Aura, category string)
 							aura.Activate(sim)
 						},
 					})
-				}
-				sim.AddPendingAction(pa)
+				})
 			})
 		}
 	})
@@ -186,7 +183,8 @@ func driveManaTideTotems(char *core.Character, party *proto.PartyBuffs) {
 // The Windfury Totem hit the raid aura procs, the main hand's weapon damage.
 var windfuryTotemStrike = spelldata.MustFind(10610)
 
-// For the procs that hear Windfury Totem hits apart from other main-hand specials, as a paladin's seals do.
+// For the effects that tell Windfury Totem hits apart from other main-hand specials, as a paladin's seals and Death
+// Mark's store do.
 func IsWindfuryTotemStrike(spell *core.Spell) bool {
 	return spell.SpellID == windfuryTotemStrike.ID
 }
@@ -255,7 +253,7 @@ func NewWindfuryTotemProcTrigger(char *core.Character) *core.Aura {
 	strike := newWindfuryTotemStrike(char)
 
 	// An off-hand special the character casts itself, a rogue's Shank, rolls the totem (EV-0155). The
-	// spell's mask names both hands; off-hand swings never roll the totem (EV-0008). The sim holds
+	// spell's mask names both hands. Off-hand swings never roll the totem (EV-0008). The sim holds
 	// Whirlwind's off-hand strike to the same rule (no log measures it).
 	// Ranged attacks and spells never roll it, and neither does the hit of a proc without Not a Proc,
 	// since the spell lacks Can Proc From Procs. An auto attack, another proc's extra swing included,
@@ -263,13 +261,20 @@ func NewWindfuryTotemProcTrigger(char *core.Character) *core.Aura {
 	// The proc rolls off the hit's cast result, and the Windfury Totem hit follows once that hit has
 	// been dealt, in the same instant. It requires a main hand, but it lands inside the 100 ms cooldown
 	// its proc has just started, so it never rolls.
+	// One hit func for each target, so a proc allocates nothing.
+	hitOn := map[*core.Unit]func(*core.Simulation){}
 	trigger := spelldata.ProcTrigger(char, windfuryTotemSpell, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
 		target := result.Target
-		sim.RunAfterCurrentEvent(func(sim *core.Simulation) {
-			if target.IsEnabled() {
-				strike.Cast(sim, target)
+		hit, ok := hitOn[target]
+		if !ok {
+			hit = func(sim *core.Simulation) {
+				if target.IsEnabled() {
+					strike.Cast(sim, target)
+				}
 			}
-		})
+			hitOn[target] = hit
+		}
+		sim.RunAfterCurrentEvent(hit)
 	})
 	trigger.Name = windfuryTotemTriggerLabel
 	trigger.MetricsActionID = core.ActionID{SpellID: windfuryTotemSpell.ID, Tag: -1}
@@ -290,6 +295,7 @@ func NewWindfuryTotemProcTrigger(char *core.Character) *core.Aura {
 			spell.SpellID != windfuryWeaponStrike.ID && !spell.StrikesWithShield()
 	}
 	trigger.ProcMask &= core.ProcMaskMeleeMH | core.ProcMaskMeleeOHSpecial
+	// A melee ability that lands and deals no damage rolls the totem too (EV-0008).
 	trigger.RequireDamageDealt = false
 	return char.MakeProcTriggerAura(trigger)
 }
@@ -379,11 +385,9 @@ func NewFlametongueTotemProcTrigger(char *core.Character) *core.Aura {
 	}
 	strike := char.RegisterSpell(config)
 
-	// The mask names both hands; the main-hand rule the tooltip states is the
+	// The mask names both hands. The main-hand rule the tooltip states is the
 	// server's.
-	trigger := spelldata.ProcTrigger(char, flametongueTotemSpell, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-		strike.Cast(sim, result.Target)
-	})
+	trigger := spelldata.ProcTrigger(char, flametongueTotemSpell, core.CastAtTarget(strike))
 	trigger.Name = flametongueTotemTriggerLabel
 	trigger.Duration = core.NeverExpires
 	trigger.TriggerImmediately = true
@@ -443,7 +447,7 @@ func driveDarkspear(char *core.Character, _ *proto.PartyBuffs) {
 	applyFixedUptimeAura(aura, uptime, swing, 1)
 }
 
-// The judgement the paladin leaves on the target heals whoever strikes it; the
+// The judgement the paladin leaves on the target heals whoever strikes it. The
 // game files' trigger spell 5373 is a dummy, so how much and how often is the
 // driver's. The raid's copy is the top rank the paladin's own judgement states.
 func driveJudgementOfLight(target *core.Unit, _ *proto.Debuffs, _ *proto.Raid) {
@@ -459,10 +463,10 @@ func driveJudgementOfWisdom(target *core.Unit, _ *proto.Debuffs, _ *proto.Raid) 
 
 // A stack of Sunder Armor is worth nothing until it is on the target, so the
 // raid's copy is ramped to five over the first five global cooldowns, which is
-// how long a warrior takes to stack it. The stacks build while a stronger armor
-// reduction holds the category, and the sunder applies once it outbids it or
-// that one ends. With a warrior in the raid the raid's copy is the player's
-// own, which the warrior's Sunder Armor stacks, so the target carries one.
+// how long a warrior takes to stack it. A stack due while Expose Armor is up
+// does not land, and once Expose Armor takes the sunder off, the raid's copy
+// stays off. With a warrior in the raid the raid's copy is the player's own,
+// which the warrior's Sunder Armor stacks, so the target carries one.
 func driveSunderArmor(target *core.Unit, _ *proto.Debuffs, raid *proto.Raid) {
 	aura := core.MakePermanent(NewSpellDataSunderArmorAura(target, raidHasClass(raid, proto.Class_ClassWarrior), 0))
 
@@ -472,10 +476,42 @@ func driveSunderArmor(target *core.Unit, _ *proto.Debuffs, raid *proto.Raid) {
 		TickImmediately: true,
 		Priority:        core.ActionPriorityDOT,
 		OnAction: func(sim *core.Simulation) {
-			aura.Activate(sim)
-			aura.AddStack(sim)
+			AddSunderArmorStack(sim, aura)
 		},
 	})
+}
+
+// A stack of Sunder Armor lands only on a target that carries no Expose Armor (EV-0256).
+func AddSunderArmorStack(sim *core.Simulation, aura *core.Aura) {
+	// Every copy of Expose Armor bids in Sunder Armor's category, which is its tag.
+	for _, other := range aura.Unit.GetAurasWithTag(SunderArmorCategory) {
+		if other.ActionID.SpellID == exposeArmorSpell.ID && other.IsActive() {
+			return
+		}
+	}
+	aura.Activate(sim)
+	aura.AddStack(sim)
+}
+
+// Expose Armor landing takes every copy of Sunder Armor off the target (EV-0256). The rogues share the
+// player's copy, so its rule is attached once.
+func NewExposeArmorAura(target *core.Unit, isPlayer bool) *core.Aura {
+	registered := target.GetAura(exposeArmorMeta.label(isPlayer)) != nil
+	aura := NewSpellDataExposeArmorAura(target, isPlayer, 0)
+	if !registered {
+		aura.ApplyOnGain(func(_ *core.Aura, sim *core.Simulation) {
+			for _, other := range target.GetAurasWithTag(SunderArmorCategory) {
+				if other.ActionID.SpellID == sunderArmorSpell.ID {
+					other.Deactivate(sim)
+				}
+			}
+		})
+	}
+	return aura
+}
+
+func driveExposeArmor(target *core.Unit, _ *proto.Debuffs, _ *proto.Raid) {
+	core.MakePermanent(NewExposeArmorAura(target, false))
 }
 
 func raidHasClass(raid *proto.Raid, class proto.Class) bool {
@@ -542,7 +578,7 @@ const wielderStrikeDodgeChance = 0.065
 // A weapon's proc debuff from one main-hand wielder. Every target the raid's debuffs land on has a
 // wielder of its own, and the player wielding the weapon stacks the same aura. The wielder lands its
 // swings at the item's base speed and wielderOtherHitsPerMinute more hits, each rolling the item's
-// procs per minute; a proc refreshes the aura and adds a stack up to its max. Proc strikes in R-0040.
+// procs per minute. A proc refreshes the aura and adds a stack up to its max. Proc strikes in R-0040.
 func rollWielderHits(aura *core.Aura, itemID int32) {
 	item := core.GetItemByID(itemID)
 	if item == nil {
@@ -582,28 +618,20 @@ func rollWielderHits(aura *core.Aura, itemID int32) {
 
 // The procs per minute the item's chance-on-hit entry for the spell states.
 func itemProcPPM(item *core.Item, spellID int32) float64 {
-	for _, effect := range item.ItemEffects {
-		if effect.BuffId == spellID && effect.GetProc().GetPpm() > 0 {
-			return effect.GetProc().GetPpm()
-		}
+	if ppm := core.EntryPPM(item.ItemEffects, spellID); ppm > 0 {
+		return ppm
 	}
 	panic(fmt.Sprintf("item %d states no procs per minute for spell %d", item.ID, spellID))
 }
 
 // The game files state one stack, so the raid's copy takes it as soon as it lands.
 func driveDustCloud(target *core.Unit, _ *proto.Debuffs, _ *proto.Raid) {
-	holdMaxStacks(core.MakePermanent(NewSpellDataDustCloudAura(target, false, 0)))
-}
-
-func holdMaxStacks(aura *core.Aura) {
-	aura.ApplyOnGain(func(aura *core.Aura, sim *core.Simulation) {
-		aura.SetStacks(sim, aura.MaxStacks)
-	})
+	core.MakePermanent(NewSpellDataDustCloudAura(target, false, 0)).FillStacksOnGain()
 }
 
 var thunderfuryCycloneSpell = spelldata.MustFind(27648)
 
-// The resistance aura is the spell's; the triggered slow is an aura of its own in the attack-speed
+// The resistance aura is the spell's. The triggered slow is an aura of its own in the attack-speed
 // category, so the strongest slow on the target wins without touching the resistance.
 func driveThunderfury(target *core.Unit, _ *proto.Debuffs, _ *proto.Raid) {
 	core.MakePermanent(NewSpellDataThunderfuryAura(target, false, 0))

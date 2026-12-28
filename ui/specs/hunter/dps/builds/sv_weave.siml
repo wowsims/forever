@@ -1,6 +1,6 @@
 siml 1
 spec hunter
-talents "-00530501114-500230230050220151"
+talents "-00530501114-500230230050221051"
 use "../gear_sets/prebis_weave.gear.siml"
 use "../apls/default.apl.siml"
 
@@ -11,4 +11,5 @@ settings:
   quiver_bonus ancient_sinew_wrapped_lamina
   ammo thorium_headed_arrow
   pet_uptime 1
+  missed_weaves 0.1
   pet_attack_speed faster_attack_ii

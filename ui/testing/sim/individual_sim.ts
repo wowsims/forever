@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { defaultRefStats } from '@features/settings/model/apply_defaults';
 import { APLRotation } from '@generated/proto/apl';
 import { Spec } from '@generated/proto/common';
 import { UIDatabase } from '@generated/proto/ui';
@@ -10,6 +11,7 @@ import { PlayerSpecs } from '@sim/player/specs';
 import { Stats } from '@sim/proto/stats';
 import { Sim } from '@sim/sim';
 import type { IndividualSimHost } from '@sim/sim_host';
+import type { IndividualSimUIConfig } from '@sim/spec_config';
 import type { IndividualSettingsHost } from '@sim/state/persistence';
 import { applyIndividualSimSettings, type IndividualSimSerializationContext, individualSimSettingsToProto } from '@sim/state/serialization';
 import { vi } from 'vitest';
@@ -43,7 +45,9 @@ export const makeIndividualSim = async ({ spec = Spec.SpecDpsWarrior, config = B
 	await sim.waitForInit();
 	const player = new Player(PlayerSpecs.fromProto(spec), sim);
 	sim.raid.setPlayer(0, player);
-	const ctx: IndividualSimSerializationContext = { sim, player, defaultEpWeights: new Stats() };
+	// Most tests pass a config with no `defaults`, which the host's config always has.
+	const refStats = defaultRefStats({ defaults: {}, ...config } as IndividualSimUIConfig<any>);
+	const ctx: IndividualSimSerializationContext = { sim, player, defaultEpWeights: new Stats(), defaultRefStats: refStats };
 	const host: IndividualSimHost<any> & IndividualSettingsHost = Object.assign(
 		fakeHost({
 			sim,

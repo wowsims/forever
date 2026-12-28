@@ -11,7 +11,7 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// A pet set on the target before the pull swings from then on; one left alone waits for the pull.
+// A pet set on the target before the pull swings from then on. One left alone waits for the pull.
 func TestPetAttackStartsThePetBeforeThePull(t *testing.T) {
 	prepullAt := func(doAt string, action *proto.APLAction) *proto.APLPrepullAction {
 		return &proto.APLPrepullAction{
@@ -52,9 +52,9 @@ func TestPetAttackStartsThePetBeforeThePull(t *testing.T) {
 	}
 }
 
-// Command raises the damage of an orc hunter's or warlock's pets by 5%, and no other class's.
+// Command raises the damage of an orc hunter's or warlock's pets by 5%, and no other class's. A guardian takes none.
 func TestCommandRaisesHunterAndWarlockPetDamage(t *testing.T) {
-	petDamage := func(class proto.Class, race proto.Race) float64 {
+	owner := func(class proto.Class, race proto.Race) *petOwner {
 		sim := core.NewSim(&proto.RaidSimRequest{
 			SimOptions: &proto.SimOptions{RandomSeed: 100},
 			Raid: &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{{
@@ -67,7 +67,7 @@ func TestCommandRaisesHunterAndWarlockPetDamage(t *testing.T) {
 			Encounter: &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 180},
 		}, simsignals.CreateSignals())
 		sim.Reset()
-		return sim.Raid.Parties[0].Players[0].(*petOwner).pet.PseudoStats.DamageDealtMultiplier
+		return sim.Raid.Parties[0].Players[0].(*petOwner)
 	}
 
 	for class, want := range map[proto.Class]float64{
@@ -75,8 +75,12 @@ func TestCommandRaisesHunterAndWarlockPetDamage(t *testing.T) {
 		proto.Class_ClassWarlock: 1.05,
 		proto.Class_ClassShaman:  1,
 	} {
-		if got := petDamage(class, proto.Race_RaceOrc) / petDamage(class, proto.Race_RaceTroll); !core.WithinToleranceFloat64(want, got, 1e-9) {
+		orc, troll := owner(class, proto.Race_RaceOrc), owner(class, proto.Race_RaceTroll)
+		if got := orc.pet.PseudoStats.DamageDealtMultiplier / troll.pet.PseudoStats.DamageDealtMultiplier; !core.WithinToleranceFloat64(want, got, 1e-9) {
 			t.Errorf("an orc %s's pet deals x%0.4f a troll's damage, want x%v", class, got, want)
+		}
+		if got := orc.guardian.PseudoStats.DamageDealtMultiplier / troll.guardian.PseudoStats.DamageDealtMultiplier; got != 1 {
+			t.Errorf("an orc %s's guardian deals x%0.4f a troll's damage, want the same", class, got)
 		}
 	}
 }
@@ -108,4 +112,33 @@ func TestDynamicPetInheritsFromTheOwnersTotals(t *testing.T) {
 	if got := pet.GetStat(stats.AttackPower); got != start {
 		t.Errorf("with the strength gone the pet has %v attack power, want the %v it started with", got, start)
 	}
+}
+
+// A pet with a versus inheritance holds its share of the owner's stats against a mob type: from before the summon,
+// changed while it is up, and once after a resummon. A pet without one holds none.
+func TestPetInheritsTheOwnersStatsAgainstAMobType(t *testing.T) {
+	sim, owner := setupPetOwnerSim(&proto.RaidBuffs{}, &proto.PartyBuffs{})
+	pet, target := owner.dynamic, sim.Encounter.AllTargetUnits[0]
+	addToOwner := func(attackPower float64) {
+		owner.AddMobTypeBonusStats(core.ActionID{SpellID: 1}, stats.Stats{stats.AttackPower: attackPower}, target.MobType)
+	}
+	check := func(when string, pet *testPet, want float64) {
+		t.Helper()
+		if got := pet.AttackTables[target.UnitIndex].VersusStats[stats.AttackPower]; got != want {
+			t.Errorf("%s: the pet has %v attack power against the target, want %v", when, got, want)
+		}
+	}
+
+	addToOwner(100)
+	pet.Enable(sim, pet)
+	check("bonus before the summon", pet, 50)
+	addToOwner(-40)
+	check("less while the pet is up", pet, 30)
+	pet.Disable(sim)
+	addToOwner(60)
+	pet.Enable(sim, pet)
+	check("more after a resummon", pet, 60)
+
+	owner.pet.RefreshInheritedStats(sim)
+	check("no versus inheritance", owner.pet, 0)
 }

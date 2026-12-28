@@ -1,7 +1,7 @@
 // Persisted gear-optimizer settings.
 // There is no item reforging: "reforge" is only the optimizer's name.
 // Values live in the sim store (`reforge[player.storeKey]`) with per-field
-// version counters; this class is the facade over that slice.
+// version counters. This class is the facade over that slice.
 import { ReforgeSettings as ReforgeSettingsProto } from '@generated/proto/api';
 import { ItemSlot, Stat } from '@generated/proto/common';
 
@@ -19,7 +19,7 @@ export interface ReforgeSettingsDefaults {
 
 export class ReforgeSettings {
 	private readonly defaults: ReforgeSettingsDefaults;
-	// Written into the proto's ep_stats; neither the optimizer nor the enchant options read them,
+	// Written into the proto's ep_stats. Neither the optimizer nor the enchant options read them,
 	// and the cache key leaves them out.
 	private readonly epStats: ReadonlyArray<Stat>;
 	readonly store: SimStore;
@@ -75,7 +75,7 @@ export class ReforgeSettings {
 	get freezeItemSlots(): boolean {
 		return this.slice.freezeItemSlots;
 	}
-	// Snapshot view; mutate through setFrozenItemSlot(s).
+	// Snapshot view. Mutate through setFrozenItemSlot(s).
 	get frozenItemSlots(): Set<ItemSlot> {
 		return new Set(this.slice.frozenItemSlots as ItemSlot[]);
 	}

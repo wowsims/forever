@@ -5,7 +5,7 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Rank 5 is the top rank the trainer teaches; Rank 6 comes from Manual of Revenge VI.
+// Rank 5 is the top rank the trainer teaches. Rank 6 comes from Manual of Revenge VI.
 var revengeTrainerRank = spellData.Revenge.Trained().Highest()
 var revengeBookRank = spellData.Revenge.BookRank()
 
@@ -25,9 +25,7 @@ func (warrior *Warrior) registerRevenge() {
 	})
 
 	trigger := spelldata.ProcTrigger(&warrior.Character, spellData.DefensiveState.Highest(),
-		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			aura.Activate(sim)
-		})
+		core.ActivateAura(aura))
 	trigger.Outcome = core.OutcomeBlock | core.OutcomeDodge | core.OutcomeParry
 	trigger.RequireDamageDealt = false
 	trigger.TriggerImmediately = true
@@ -50,9 +48,7 @@ func (warrior *Warrior) registerRevengeRank(rank *spelldata.Spell, aura *core.Au
 		result := spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeSpecialHitAndCrit)
 		aura.Deactivate(sim)
 
-		if !result.Landed() {
-			spell.IssueRefund(sim)
-		}
+		spell.RefundOnMiss(sim, result)
 	}
 
 	config.RelatedSelfBuff = aura

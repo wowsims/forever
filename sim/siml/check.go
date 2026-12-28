@@ -92,7 +92,7 @@ func (t *typer) checkReferences(declarations []*variableDecl, groups []nameUse, 
 	for _, use := range t.variableUses {
 		t.site = use.site
 		n := use.node
-		// The sim finds a reference among the value variables only; a group's own variables and a reference's
+		// The sim finds a reference among the value variables only. A group's own variables and a reference's
 		// `with` replace one of the same name and declare none (SPEC.md §7.5).
 		res := resolveVariable(n.name, n.braced, declaredIn(visible, scope{}))
 		use.name(n.name)
@@ -228,7 +228,7 @@ func reaches[T comparable](from, to T, next func(T) []T) bool {
 	return false
 }
 
-// Reports ambiguous-variable at v when res holds several names; false when it holds none.
+// If res holds several names, reports ambiguous-variable at v. False when it holds none.
 func (t *typer) reportAmbiguous(v *varNode, res resolution) bool {
 	if len(res.ambiguous) == 0 {
 		return false

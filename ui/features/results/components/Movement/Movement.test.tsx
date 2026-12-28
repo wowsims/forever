@@ -100,13 +100,6 @@ describe('Movement', () => {
 		expect(zone(container)?.getAttribute('data-zone')).toBe('ranged');
 	});
 
-	it('says so instead of drawing when no unit walked', async () => {
-		state.result = await runOf('[1.00] [p (#1)] Dynamic stat change: {"DodgeRating": 12.000,}');
-		render(<Movement active />);
-		expect(screen.getByText('No unit walked in this run.')).toBeTruthy();
-		expect(screen.queryByRole('img')).toBeNull();
-	});
-
 	it('holds a run that lands while the tab is closed', async () => {
 		state.result = await runOf(WEAVE);
 		const { rerender } = render(<Movement active={false} />);

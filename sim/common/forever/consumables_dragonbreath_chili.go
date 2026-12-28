@@ -15,14 +15,9 @@ func init() {
 	core.NewConsumableEffect(12217, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(15851)
-		damage := row.DamageEffect()
 
-		config := procSpellConfigAs(character, row, spelldata.Magic(core.ProcMaskEmpty))
-		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, func(sim *core.Simulation, _ *core.Spell) float64 {
-				return damage.DirectAmount(sim)
-			})
-		}
+		config := procSpellConfig(character, row)
+		config.ApplyEffects = spelldata.DealAreaDamage(row)
 		breath := character.RegisterSpell(config)
 
 		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(15852), func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {

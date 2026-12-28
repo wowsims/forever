@@ -31,8 +31,9 @@ var Raid = []BuffSpec{
 		},
 	},
 	{
-		Field:   "mark_of_the_wild",
-		SpellID: 9885,
+		Field:    "mark_of_the_wild",
+		SpellID:  9885,
+		Category: "MarkOfTheWild",
 		Stats: []proto.Stat{
 			proto.Stat_StatArmor,
 			proto.Stat_StatStrength,
@@ -132,7 +133,7 @@ var Raid = []BuffSpec{
 			proto.Stat_StatAgility,
 		},
 	},
-	// The totem's raid aura procs the Windfury Totem hit 10610 off main-hand hits; the hit is the driver's.
+	// The totem's raid aura procs the Windfury Totem hit 10610 off main-hand hits. The hit is the driver's.
 	{
 		Field:    "windfury_totem",
 		SpellID:  10612,
@@ -144,7 +145,7 @@ var Raid = []BuffSpec{
 			proto.Stat_StatAttackPower,
 		},
 	},
-	// The totem's raid aura procs 16389 on every main-hand auto attack; the fire damage is the driver's.
+	// The totem's raid aura procs 16389 on every main-hand auto attack. The fire damage is the driver's.
 	{
 		Field:    "flametongue_totem",
 		SpellID:  15036,
@@ -158,7 +159,7 @@ var Raid = []BuffSpec{
 	// Four states: off, the row's Rank 6 (the top rank the trainer teaches), Rank 7 from Manual of
 	// Battle Shout VII, and Rank 7 from a warrior wearing three pieces of Battlegear of Wrath, whose
 	// set spell 23563 adds 30 to every effect of the shout. No set spell is resolved, so
-	// driveBattleShout picks the rank and adds the 30; ImpAction keeps 23563 in the store.
+	// driveBattleShout picks the rank and adds the 30. ImpAction keeps 23563 in the store.
 	{
 		Field:      "battle_shout",
 		SpellID:    11551,
@@ -197,7 +198,7 @@ var Raid = []BuffSpec{
 			proto.Stat_StatNatureResistance,
 		},
 	},
-	// Raises all crit, as Moonkin Aura below does; the two share one category, so only one counts.
+	// Raises all crit, as Moonkin Aura and Camp Chair below do. The three share one category, so only one counts.
 	{
 		Field:      "leader_of_the_pack",
 		SpellID:    24932,
@@ -213,6 +214,111 @@ var Raid = []BuffSpec{
 		Field:      "moonkin_aura",
 		SpellID:    24907,
 		TooltipID:  24858,
+		Category:   "RaidCrit",
+		SingleAura: true,
+		Stats: []proto.Stat{
+			proto.Stat_StatAttackPower,
+			proto.Stat_StatSpellDamage,
+		},
+	},
+	// The camp structures: the cast places the structure, and its buff lands on the players around it.
+	// Each buff bids in the category of the raid buff that grants the same stats, so only the stronger
+	// counts. They stack with each other and with every other raid buff.
+	{
+		Field:    "camp_lodestone",
+		SpellID:  1230164,
+		CastID:   1307254,
+		Label:    "Lodestone",
+		Category: "BlessingOfMight",
+		Stats: []proto.Stat{
+			proto.Stat_StatAttackPower,
+		},
+	},
+	{
+		Field:    "camp_sharpening_wheel",
+		SpellID:  1230172,
+		CastID:   1307392,
+		Label:    "Sharpening Wheel",
+		Category: "StrengthOfEarthTotem",
+		Stats: []proto.Stat{
+			proto.Stat_StatStrength,
+		},
+	},
+	{
+		Field:    "camp_first_aid_kit",
+		SpellID:  1230124,
+		CastID:   1307244,
+		Label:    "First Aid Kit",
+		Category: "StatBuff",
+		Stats: []proto.Stat{
+			proto.Stat_StatStamina,
+		},
+	},
+	{
+		Field:    "camp_incense_candle",
+		SpellID:  1229513,
+		CastID:   1307251,
+		Label:    "Incense Candle",
+		Category: "StatBuff",
+		Stats: []proto.Stat{
+			proto.Stat_StatIntellect,
+		},
+	},
+	// The banner is two casts, one per faction, that apply the same buff.
+	{
+		Field:    "camp_faction_banner",
+		SpellID:  1229718,
+		CastID:   1307239,
+		Label:    "Faction Banner",
+		Category: "StatBuff",
+		Stats: []proto.Stat{
+			proto.Stat_StatSpirit,
+		},
+	},
+	{
+		Field:    "camp_enchanted_lute",
+		SpellID:  1230653,
+		CastID:   1307234,
+		Label:    "Enchanted Lute",
+		Category: "MarkOfTheWild",
+		Stats: []proto.Stat{
+			proto.Stat_StatArmor,
+			proto.Stat_StatStrength,
+			proto.Stat_StatAgility,
+			proto.Stat_StatIntellect,
+			proto.Stat_StatSpirit,
+			proto.Stat_StatStamina,
+		},
+	},
+	{
+		Field:    "camp_fish_bowl",
+		SpellID:  1230098,
+		CastID:   1307245,
+		Label:    "Fish Bowl",
+		Category: "BlessingOfKings",
+		Stats: []proto.Stat{
+			proto.Stat_StatAgility,
+			proto.Stat_StatIntellect,
+			proto.Stat_StatSpirit,
+			proto.Stat_StatStamina,
+			proto.Stat_StatStrength,
+		},
+	},
+	{
+		Field:    "camp_mana_well",
+		SpellID:  1230587,
+		CastID:   1307259,
+		Label:    "Mana Well",
+		Category: "BlessingOfWisdom",
+		Stats: []proto.Stat{
+			proto.Stat_StatMP5,
+		},
+	},
+	{
+		Field:      "camp_chair",
+		SpellID:    1229519,
+		CastID:     1307229,
+		Label:      "Camp Chair",
 		Category:   "RaidCrit",
 		SingleAura: true,
 		Stats: []proto.Stat{
@@ -281,7 +387,7 @@ var Party = []BuffSpec{
 		Field:  "retribution_aura_spell_power",
 		Kind:   KindFlag,
 		Proto:  ProtoDouble,
-		Reason: "the Holy spell power of the paladin providing Retribution Aura, which driveRetributionAura scales the damage with; a sim input with no spell source, rendered under Other Inputs.",
+		Reason: "the Holy spell power of the paladin providing Retribution Aura, which driveRetributionAura scales the damage with; a sim input with no spell source, rendered under its own buff.",
 	},
 	{
 		Field:          "concentration_aura",
@@ -398,8 +504,9 @@ var Party = []BuffSpec{
 
 var Individual = []BuffSpec{
 	{
-		Field:   "greater_blessing_of_kings",
-		SpellID: 25898,
+		Field:    "greater_blessing_of_kings",
+		SpellID:  25898,
+		Category: "BlessingOfKings",
 		Stats: []proto.Stat{
 			proto.Stat_StatAgility,
 			proto.Stat_StatIntellect,
@@ -409,17 +516,19 @@ var Individual = []BuffSpec{
 		},
 	},
 	{
-		Field:   "greater_blessing_of_might",
-		SpellID: 25782,
-		Ranks:   []BuffRank{{SpellID: 25782}, {SpellID: 25916}},
+		Field:    "greater_blessing_of_might",
+		SpellID:  25782,
+		Category: "BlessingOfMight",
+		Ranks:    []BuffRank{{SpellID: 25782}, {SpellID: 25916}},
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
 		},
 	},
 	{
-		Field:   "greater_blessing_of_wisdom",
-		SpellID: 25894,
-		Ranks:   []BuffRank{{SpellID: 25894}, {SpellID: 25918}},
+		Field:    "greater_blessing_of_wisdom",
+		SpellID:  25894,
+		Category: "BlessingOfWisdom",
+		Ranks:    []BuffRank{{SpellID: 25894}, {SpellID: 25918}},
 		Stats: []proto.Stat{
 			proto.Stat_StatMP5,
 		},
@@ -475,7 +584,7 @@ var Individual = []BuffSpec{
 		Field:  "thorns_spell_power",
 		Kind:   KindFlag,
 		Proto:  ProtoDouble,
-		Reason: "the Nature spell power of the druid providing Thorns, which driveThorns scales the damage with; a sim input with no spell source, rendered under Other Inputs.",
+		Reason: "the Nature spell power of the druid providing Thorns, which driveThorns scales the damage with; a sim input with no spell source, rendered under its own buff.",
 	},
 }
 
@@ -531,7 +640,7 @@ var Debuffs = []BuffSpec{
 	{
 		Field:    "curse_of_recklessness",
 		SpellID:  11717,
-		Category: "MinorArmorReduction", // TODO: verify in game that Curse of Recklessness, Faerie Fire and Dust Cloud share one slot.
+		Category: "MinorArmorReduction", // Curse of Recklessness and Faerie Fire both stay on the target, and one counts (EV-0256).
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
 		},
@@ -539,17 +648,18 @@ var Debuffs = []BuffSpec{
 	{
 		Field:    "faerie_fire",
 		SpellID:  9907,
-		Category: "MinorArmorReduction", // TODO: verify in game that Curse of Recklessness, Faerie Fire and Dust Cloud share one slot.
+		Category: "MinorArmorReduction", // Curse of Recklessness and Faerie Fire both stay on the target, and one counts (EV-0256).
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
 		},
 	},
 	// The -450 armor is per combo point, so the raid config's debuff is the five-point finisher. A
-	// rogue using fewer needs a driver that prices the aura, and there is none.
+	// rogue using fewer needs the aura priced by its combo points, which nothing does.
 	{
 		Field:    "expose_armor",
 		SpellID:  11198,
 		Category: "MajorArmorReduction",
+		Driver:   true, // Expose Armor landing takes Sunder Armor off the target (EV-0256).
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
 		},
@@ -653,15 +763,15 @@ var Debuffs = []BuffSpec{
 		Field:    "dust_cloud",
 		SpellID:  1265904,
 		CastID:   1265911,
-		Category: "MinorArmorReduction", // TODO: verify in game that Curse of Recklessness, Faerie Fire and Dust Cloud share one slot.
+		Category: "MinorArmorReduction", // TODO: verify the armor while Dust Cloud and Faerie Fire are both up (EV-0256).
 		Driver:   true,
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
 		},
 	},
-	// The raid's copy is one wielder's Annihilator proccing it. In game it never lands while Curse of
-	// Recklessness or Faerie Fire is on the target (EV-0147). It is weaker than either even at full
-	// stacks, so bidding in their slot gives the target the same armor.
+	// The raid's copy is one wielder's Annihilator proccing it. In game it almost never lands while
+	// Curse of Recklessness or Faerie Fire is on the target (EV-0147). It is weaker than either even at
+	// full stacks, so bidding in their slot gives the target the same armor.
 	{
 		Field:    "armor_shatter",
 		SpellID:  16928,
@@ -685,7 +795,7 @@ var Debuffs = []BuffSpec{
 			proto.Stat_StatDefenseRating,
 		},
 	},
-	// The resistance is 21992's own; the slow is its triggered 27648, which the driver bids in the
+	// The resistance is 21992's own. The slow is its triggered 27648, which the driver bids in the
 	// attack-speed category on an aura of its own so that a tie there leaves the resistance up.
 	{
 		Field:   "thunderfury",
@@ -699,8 +809,8 @@ var Debuffs = []BuffSpec{
 	},
 	// The state is the weapon one wielder procs it with: 1 Bashguuder and 2 Rivenspike land 17315,
 	// 3 Vibroblade its own 1293005. The target dodges some of the strikes the proc casts. In game it
-	// never lands while Curse of Recklessness or Faerie Fire is on the target (EV-0147). It is weaker
-	// than either even at full stacks, so bidding in their slot gives the target the same armor.
+	// almost never lands while Curse of Recklessness or Faerie Fire is on the target (EV-0147). It is
+	// weaker than either even at full stacks, so bidding in their slot gives the target the same armor.
 	{
 		Field:    "puncture_armor",
 		SpellID:  17315,

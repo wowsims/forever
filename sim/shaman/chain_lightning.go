@@ -9,8 +9,8 @@ func (shaman *Shaman) registerChainLightningSpell() {
 	shaman.registerWithOverloads(spellData.ChainLightning, chainLightningOverloadRanks, shaman.newChainLightningSpellConfig)
 }
 
-// The cast, with the overload it may trigger; the overload itself, from its own spell, where overload is
-// nil. Both jump alike, so an overload reaches as many targets as the cast, starting on the target that
+// Builds the cast, with the overload it may trigger. If overload is nil, it builds the overload itself from its own
+// spell. Both jump alike, so an overload reaches as many targets as the cast, starting on the target that
 // triggered it.
 func (shaman *Shaman) newChainLightningSpellConfig(row *spelldata.Spell, overload *core.Spell) core.SpellConfig {
 	config, damage := shaman.newElectricSpellConfig(row, overload == nil)
@@ -33,7 +33,7 @@ func (shaman *Shaman) newChainLightningSpellConfig(row *spelldata.Spell, overloa
 		// damage of the next.
 		curTarget := target
 		for hitIndex := range numHits {
-			results[hitIndex] = spell.CalcDamage(sim, curTarget, damage, spell.OutcomeMagicHitAndCrit)
+			results[hitIndex] = spell.CalcDamage(sim, curTarget, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 			curTarget = sim.Environment.NextActiveTargetUnit(curTarget)
 			spell.DamageMultiplier *= bounce
 		}

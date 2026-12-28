@@ -24,6 +24,7 @@ import (
 
 var (
 	ErrDevelopmentBuild = errors.New("a development build does not update itself")
+	ErrDownload         = errors.New("downloading")
 	ErrNotWritable      = errors.New("the folder holding the executable is not writable")
 )
 
@@ -77,7 +78,7 @@ func New(cfg Config) (*Updater, error) {
 	}
 
 	// With a filter set, the library matches assets by the filter alone and skips its own OS and arch check, so the
-	// filter names both; asset names are lowercased before matching.
+	// filter names both. Asset names are lowercased before matching.
 	filter := fmt.Sprintf(`^%s_%s_%s\.zip$`, regexp.QuoteMeta(cfg.Name), runtime.GOOS, runtime.GOARCH)
 	validator := &goselfupdate.ChecksumValidator{UniqueFilename: "checksums.txt"}
 	updater, err := goselfupdate.NewUpdater(goselfupdate.Config{
@@ -121,11 +122,11 @@ func (u *Updater) Apply(ctx context.Context, release *Release) error {
 	rel := release.rel
 	data, err := u.download(ctx, rel, rel.AssetID)
 	if err != nil {
-		return fmt.Errorf("downloading %s: %w", rel.AssetName, err)
+		return fmt.Errorf("%w %s: %w", ErrDownload, rel.AssetName, err)
 	}
 	sums, err := u.download(ctx, rel, rel.ValidationAssetID)
 	if err != nil {
-		return fmt.Errorf("downloading checksums.txt: %w", err)
+		return fmt.Errorf("%w checksums.txt: %w", ErrDownload, err)
 	}
 	if err := u.validator.Validate(rel.AssetName, data, sums); err != nil {
 		return fmt.Errorf("checking %s: %w", rel.AssetName, err)
@@ -164,7 +165,7 @@ func (u *Updater) CanWrite() bool {
 }
 
 // Starts the executable again with args. On Windows it starts as a child with the same console and this process
-// exits at once, so a shell that started the simulator gets its prompt back; the process must not wait, because a
+// exits at once, so a shell that started the simulator gets its prompt back. The process must not wait, because a
 // second update renames the executable onto the .old file it would still run from. Returns only on failure.
 func (u *Updater) Restart(args []string) error {
 	env := append(os.Environ(), restartedFromEnv+"=1")

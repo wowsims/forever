@@ -26,7 +26,7 @@ let live = OWN;
 const fetchVersion = vi.fn(async () => ({ ok: true, json: async () => ({ commit: live }) }));
 const reload = vi.fn();
 const replaceState = vi.fn();
-// Each call adds listeners to the one document every test shares; they come off after each test.
+// Each call adds listeners to the one document every test shares, and they come off after each test.
 const removeListeners: Array<() => void> = [];
 const tracked = (target: EventTarget) => {
 	const add = target.addEventListener.bind(target);
@@ -56,6 +56,7 @@ afterEach(() => {
 	removeListeners.splice(0).forEach(remove => remove());
 	restoreRelease();
 	sessionStorage.clear();
+	document.body.innerHTML = '';
 	toasts.length = 0;
 	vi.clearAllMocks();
 	vi.restoreAllMocks();
@@ -78,6 +79,32 @@ describe('watchForNewBuild', () => {
 		watchForNewBuild();
 		await settle();
 		expect(reload).toHaveBeenCalledTimes(1);
+	});
+
+	it.each(['click', 'keydown', 'input'])('offers the reload when a late answer finds the page in use by a %s', async type => {
+		live = NEWER;
+		document.body.innerHTML = '<div id="root"><button /></div>';
+		watchForNewBuild();
+		document.querySelector('button')!.dispatchEvent(new Event(type, { bubbles: true }));
+		await settle();
+
+		expect(reload).not.toHaveBeenCalled();
+		expect(toasts).toEqual([expect.objectContaining({ title: 'sim.new_build.title' })]);
+
+		await vi.advanceTimersByTimeAsync(TEN_MINUTES);
+		await settle();
+		expect(toasts).toHaveLength(1);
+	});
+
+	it('reloads when the only input came before the app was on screen, where the message could not show', async () => {
+		live = NEWER;
+		document.body.innerHTML = '<div id="root"></div>';
+		watchForNewBuild();
+		document.body.dispatchEvent(new Event('click', { bubbles: true }));
+		await settle();
+
+		expect(reload).toHaveBeenCalledTimes(1);
+		expect(toasts).toEqual([]);
 	});
 
 	it('offers a reload once when a newer build is deployed while the page is open', async () => {

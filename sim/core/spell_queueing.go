@@ -93,7 +93,7 @@ func (unit *Unit) CanQueueSpell(sim *Simulation) bool {
 // game's spell queueing functionality. Assumes the maximum spell queue window of 400ms
 // that the game allows.
 func (spell *Spell) CanQueue(sim *Simulation, target *Unit) bool {
-	if !spell.canStart(sim, target) {
+	if spell == nil {
 		return false
 	}
 
@@ -113,6 +113,10 @@ func (spell *Spell) CanQueue(sim *Simulation, target *Unit) bool {
 	}
 
 	if spell.waitsForCastEnd(sim) {
+		return false
+	}
+
+	if !spell.canStart(sim, target) {
 		return false
 	}
 
@@ -223,7 +227,7 @@ type rotationCast struct {
 	channelAction *APLActionChannelSpell // The channel action that cast it, whose interruptIf and allowRecast the channel it starts takes.
 }
 
-// The path of the APL entry running now, kept only while the sim logs; empty outside one.
+// The path of the APL entry running now, kept only while the sim logs. It is empty when the sim does not log.
 func (unit *Unit) currentEntryPath() string {
 	if unit.Rotation == nil {
 		return ""
@@ -254,7 +258,7 @@ func (spell *Spell) aplEntrySuffix() string {
 
 // A cast by the rotation or a major cooldown: once it completes it restarts the wand's timer. The record
 // outlives the call only while the cast is still running. A press that starts counts one ManualCast on its
-// target; a cast that calls Cast directly (a proc, a swing, a spell another spell casts) counts none.
+// target. A cast that calls Cast directly (a proc, a swing, a spell another spell casts) counts none.
 func (spell *Spell) castForRotation(sim *Simulation, target *Unit, channelAction *APLActionChannelSpell) {
 	unit := spell.Unit
 	unit.rotationCast = rotationCast{spell: spell, channelAction: channelAction}
@@ -285,7 +289,7 @@ func (unit *Unit) endRotationCast() {
 }
 
 // Hands over the channel action of the cast in flight to a channel starting on spell, the action's own
-// or its RelatedDotSpell; nil for any other channel.
+// or its RelatedDotSpell, and returns nil for any other channel.
 func (unit *Unit) takeChannelAction(spell *Spell) *APLActionChannelSpell {
 	action := unit.rotationCast.channelAction
 	if action == nil || (spell != action.spell && spell != action.spell.RelatedDotSpell) {

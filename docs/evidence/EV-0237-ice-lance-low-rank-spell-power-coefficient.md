@@ -10,11 +10,16 @@
 
 ## Method
 
-Each set pairs casts at 0 spell power with casts at a higher spell power, taken back to back. Spell power is the
-caster's on the cast line. Only hits on targets that are not frozen count, and crits are left out. The first Rank 2 log
-ran with Piercing Ice at rank 3, so its hits are divided by 1.06; the second Rank 2 log and the Rank 1 log ran without
-it. The base damage and the coefficient are fitted together by likelihood over the rounded hits, with the base rolled
-and the spell power share added on top.
+Pair each set's casts at 0 spell power with casts at a higher spell power, taken back to back. Take the spell power from
+the caster's cast line.
+
+Count only hits on targets that are not frozen. Leave out crits.
+
+The first Rank 2 log ran with Piercing Ice at rank 3, so divide its hits by 1.06. The second Rank 2 log and the Rank 1
+log ran without it.
+
+Fit the base damage and the coefficient together by likelihood over the rounded hits. The base is rolled, and the spell
+power share is added on top.
 
 ## Counts
 

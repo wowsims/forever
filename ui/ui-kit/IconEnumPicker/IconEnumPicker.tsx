@@ -29,7 +29,7 @@ export interface IconEnumPickerProps<T>
 	onOpenChange?: (open: boolean) => void;
 }
 
-/** Without a label, description or layout the trigger renders bare; with any of them it sits in a `Field` laid out as `icon`, whatever layout the caller passes. */
+/** Without a label, description or layout the trigger renders bare. With any of them it sits in a `Field` laid out as `icon`, whatever layout the caller passes. */
 export const IconEnumPicker = <T,>({
 	options,
 	equals,
@@ -82,7 +82,7 @@ export const IconEnumPicker = <T,>({
 				testId: testId ?? 'icon-enum-picker-root',
 				...(rooted ? { ref: controlRef, 'aria-labelledby': labelId } : {}),
 				...tooltipAnchorProps(tooltip ? tooltipId : undefined, tooltip),
-				...(selectedHidden ? undefined : selected?.wowhead),
+				...(selectedHidden ? undefined : selected?.tooltipProps),
 			}}
 			side={horizontal ? 'right' : 'bottom'}
 			portalProps={{ 'data-testid': 'icon-enum-picker-portal' }}

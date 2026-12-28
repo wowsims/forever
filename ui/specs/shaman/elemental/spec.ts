@@ -1,8 +1,8 @@
+import * as Consumables from '@features/settings/model/consumables_auto_gen';
 import * as OtherInputs from '@features/settings/model/other_inputs';
 import { APLRotation } from '@generated/proto/apl';
 import { ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { Stats, UnitStat } from '@sim/proto/stats';
 import { defineSpec } from '@sim/spec_config';
@@ -15,7 +15,6 @@ export default defineSpec<Spec.SpecElementalShaman>({
 	spec: Spec.SpecElementalShaman,
 
 	className: 'elemental-shaman-sim-ui',
-	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Shaman),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
 	warnings: [
@@ -41,6 +40,8 @@ export default defineSpec<Spec.SpecElementalShaman>({
 	epPseudoStats: [],
 	// Reference stat against which to calculate EP.
 	epReferenceStat: Stat.StatSpellDamage,
+	// The only fire damage elixir is below the default minimum level.
+	consumablesAtAnyLevel: [Consumables.ElixirOfFirePower.id],
 	// Which stats to display in the Character Stats section, at the bottom of the left-hand sidebar.
 	displayStats: UnitStat.createDisplayStatArray(
 		[
@@ -60,33 +61,27 @@ export default defineSpec<Spec.SpecElementalShaman>({
 		...Presets.Defaults,
 		// Default EP weights for sorting gear in the gear picker.
 		epWeights: Presets.DefaultEpWeights.epWeights,
-		statCaps: (() => {
-			return new Stats().withPseudoStat(PseudoStat.PseudoStatSchoolHitPercentNature, 17);
-		})(),
+		statCaps: Stats.fromMap({}, { [PseudoStat.PseudoStatSchoolHitPercentNature]: 17 }),
 	},
 	// IconInputs to include in the 'Player' section on the settings tab.
 	playerIconInputs: [],
 	// Buff and Debuff inputs to include/exclude, overriding the EP-based defaults.
 	includeBuffDebuffInputs: [Stat.StatFireDamage],
 	excludeBuffDebuffInputs: [],
-	// Inputs to include in the 'Other' section on the settings tab.
+	// Shown in the Character card's Other block, but for the tank inputs, which the Encounter card shows.
 	otherInputs: {
 		inputs: [ShamanInputs.ShamanShieldProcrate(), OtherInputs.InputDelay, OtherInputs.TankAssignment, OtherInputs.DistanceFromTarget],
 	},
 	itemSwapSlots: [ItemSlot.ItemSlotTrinket1, ItemSlot.ItemSlotTrinket2, ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand],
-	encounterPicker: {
-		// Whether to include 'Execute Duration (%)' in the 'Encounter' section of the settings tab.
-		showExecuteProportion: false,
-	},
 
 	presets: {
 		epWeights: [Presets.DefaultEpWeights],
 		// Preset talents that the user can quickly select.
-		talents: [Presets.StandardTalents, Presets.ManaTideTalents],
+		talents: [Presets.ManaTideTalents, Presets.ShamanisticFocusTalents],
 		// Preset rotations that the user can quickly select.
 		rotations: [Presets.ROTATION_PRESET_DEFAULT],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.DefaultGear, Presets.BudgetGear],
+		gear: [Presets.Phase1BisGear, Presets.PreRaidGear, Presets.PreRaidBudgetGear],
 		// Preset builds that the user can quickly select.
 		builds: [Presets.DefaultBuild],
 	},

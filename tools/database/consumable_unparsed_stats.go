@@ -1,7 +1,6 @@
 package database
 
 import (
-	"fmt"
 	"slices"
 
 	"github.com/wowsims/forever/sim/common/forever"
@@ -12,15 +11,13 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// The zones the Natural flasks' tooltip names for their bonus; the Barrow Deeps has no AreaTable row.
-var naturalFlaskZones = []int32{616, 3606}
-
 // Adds to the stats, pseudo stats, mob type stats and zone stats db.json lists for a consumable,
 // which the settings offer and order it by, what its on-use grants that the stat parse leaves out:
 // the stats against creature types as mob type stats under the mob types the aura's mask names, or
 // as plain stats where the mask names none, the hit and crit of one channel, an all-channel crit,
-// and a Natural flask's zone bonus as zone stats under naturalFlaskZones, at the rating one percent
-// takes, attack and casting speed as haste.
+// the melee haste of A_MOD_ATTACKSPEED without the weapon damage it costs,
+// and a Natural flask's zone bonus as zone stats under forever.NaturalFlaskZones, its percents as ratingsOf
+// lists them, attack and casting speed as haste.
 func AddUnparsedStats(db *WowDatabase) error {
 	for id, consumable := range db.Consumables {
 		if len(consumable.ItemEffects) == 0 {
@@ -38,14 +35,14 @@ func AddUnparsedStats(db *WowDatabase) error {
 // triggers 1249523, A_MOD_CRIT_PCT 1).
 func addUnparsedStats(id int32, consumable *proto.Consumable, row *spelldata.Spell) error {
 	var versus, percents stats.Stats
-	var allCrit float64
+	var allCrit, meleeHaste float64
 	for _, e := range consumableEffects(row) {
 		if e.Type != dbcenums.E_APPLY_AURA {
 			continue
 		}
 		if bonus := spelldata.VersusAura(e.Aura).Bonus(e.Average()); bonus != (stats.Stats{}) {
 			if mobTypes := spelldata.MobTypes(e.Misc); len(mobTypes) > 0 {
-				consumable.MobTypeStats = append(consumable.MobTypeStats, &proto.MobTypeStats{MobTypes: mobTypes, Stats: bonus.ToProtoMap()})
+				consumable.MobTypeStats = append(consumable.MobTypeStats, &proto.MobTypeStats{MobTypes: mobTypes, UnitStats: bonus.ToUnitStatsProto()})
 			} else {
 				versus = versus.Add(bonus)
 			}
@@ -61,6 +58,8 @@ func addUnparsedStats(id int32, consumable *proto.Consumable, row *spelldata.Spe
 			percents[stats.SpellCritPercent] += e.Average()
 		case dbcenums.A_MOD_CRIT_PCT:
 			allCrit += e.Average()
+		case dbcenums.A_MOD_ATTACKSPEED:
+			meleeHaste += e.Average()
 		}
 	}
 	if slices.Contains(forever.NaturalFlasks, id) {
@@ -70,10 +69,8 @@ func addUnparsedStats(id int32, consumable *proto.Consumable, row *spelldata.Spe
 		}
 		zoneGranted, zonePseudoStats := ratingsOf(bonus.Stats)
 		zoneGranted[stats.HasteRating] += max(bonus.AttackHastePercent, bonus.CastHastePercent) * core.HasteRatingPerHastePercent
-		if slices.ContainsFunc(zonePseudoStats, func(v float64) bool { return v != 0 }) {
-			return fmt.Errorf("%d %s: the zone bonus reaches one channel alone, which zone stats cannot list", id, consumable.Name)
-		}
-		consumable.ZoneStats = append(consumable.ZoneStats, &proto.ZoneStats{ZoneIds: naturalFlaskZones, Stats: zoneGranted.ToProtoMap()})
+		zoneGranted = zoneGranted.Add(stats.FromPseudoStatsProto(zonePseudoStats))
+		consumable.ZoneStats = append(consumable.ZoneStats, &proto.ZoneStats{ZoneIds: forever.NaturalFlaskZones, UnitStats: zoneGranted.ToUnitStatsProto()})
 	}
 	granted, pseudoStats := ratingsOf(percents)
 	granted = granted.Add(versus)
@@ -83,11 +80,16 @@ func addUnparsedStats(id int32, consumable *proto.Consumable, row *spelldata.Spe
 		pseudoStats[proto.PseudoStat_PseudoStatSpellCritPercent] += allCrit
 	}
 
+	pseudoStats[proto.PseudoStat_PseudoStatMeleeHastePercent] += meleeHaste
+
+	if consumable.UnitStats == nil {
+		consumable.UnitStats = &proto.UnitStats{}
+	}
 	if granted != (stats.Stats{}) {
-		consumable.Stats = stats.FromProtoArray(consumable.Stats).Add(granted).ToProtoArray()
+		consumable.UnitStats.Stats = stats.FromProtoArray(consumable.UnitStats.Stats).Add(granted).ToProtoArray()
 	}
 	if slices.ContainsFunc(pseudoStats, func(v float64) bool { return v != 0 }) {
-		consumable.PseudoStats = pseudoStats
+		consumable.UnitStats.PseudoStats = pseudoStats
 	}
 	return nil
 }

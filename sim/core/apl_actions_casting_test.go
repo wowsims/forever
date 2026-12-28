@@ -248,7 +248,7 @@ func TestManualCastsCountTheMovesTheRotationStarts(t *testing.T) {
 	ct := newShootTest()
 	move := ct.rot.newActionMove(&proto.APLActionMove{RangeFromTarget: constValue("20")})
 	moveFor := ct.rot.newActionMoveDuration(&proto.APLActionMoveDuration{Duration: constValue("2s")})
-	// Walks by hand and walks a spell causes record in separate splits of the move; the counts here are their sum.
+	// Walks by hand and walks a spell causes record in separate splits of the move. The counts here are their sum.
 	metrics := func() SpellMetrics {
 		var sum SpellMetrics
 		for _, split := range ct.fw.moveSpell.splitSpellMetrics {

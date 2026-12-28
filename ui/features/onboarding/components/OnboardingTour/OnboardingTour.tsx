@@ -41,7 +41,7 @@ const findTarget = (selector: string): Element | null =>
 	}) ?? null;
 
 const missingHere = (candidate: TourStep<never>, from: TourStep<never>): boolean =>
-	!!candidate.optional && !!candidate.target && candidate.tab === from.tab && !document.querySelector(candidate.press ?? candidate.target);
+	!!candidate.optional && !!candidate.target && candidate.tab === from.tab && !document.querySelector(candidate.target);
 
 const viewport = () => ({ width: window.innerWidth, height: window.innerHeight });
 
@@ -71,7 +71,7 @@ const bringIntoView = (element: Element) => {
  * A guided tour over the page: the page dims except for a ring around the part a card explains, and
  * the card sits beside it. The page cannot be clicked while a card explains it, except on a step that
  * waits for the player to run a simulation. A step whose part the page does not show is passed over in
- * the direction of travel. In the card, the right and left arrows move on and back; Escape leaves. On a
+ * the direction of travel. In the card, the right and left arrows move on and back, and Escape leaves. On a
  * step that waits, the page keeps the focus, so the left arrow goes back from the page too, unless a
  * control the page uses the arrows in has the focus.
  */

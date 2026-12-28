@@ -4,7 +4,8 @@ use "walk_in.apl.siml" with $shoot_spot = max($ranged_range, 11.67)
 use "pull.apl.siml"
 
 // The melee weave as a player plays it: once Auto Shot has gone off, walk in and swing; once I've swung, hit or not,
-// walk back out to the spot and shoot. The player's reactions set the timing.
+// walk back out to the spot and shoot. The player's reactions set the timing, and the Weaves Made setting how many of
+// the windows the player takes.
 var ${Ranged range} = 13.19
 var ${Walk-in range} = 4.99
 var ${Melee spot} = min($walk_in_range, 4.99)
@@ -29,5 +30,5 @@ group "Weave":
   wait kick_wait if kick_soon
   /// I swung since my last Auto Shot: walk out to my spot and shoot.
   move $shoot_spot if not shot_since_swing
-  /// Auto Shot went off since my last swing: walk in and swing.
-  move $melee_spot if shot_since_swing
+  /// Auto Shot went off since my last swing and I take this window: walk in and swing.
+  move $melee_spot if shot_since_swing and hunter_weave_window

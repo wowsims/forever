@@ -9,13 +9,20 @@ import (
 
 func (priest *Priest) registerHolyTalents() {
 	// Tier 1
-	priest.applyTwilightFocus()
-	priest.applyImprovedRenew()
-	priest.applyHolySpecialization()
+	// Gives you a 70% chance to avoid interruption caused by damage while casting any spell.
+	spelldata.ParseStatic(&priest.Character, spellData.TwilightFocus.Rank(priest.Talents.TwilightFocus))
+	// Increases the amount healed by your Renew spell by 5%.
+	// TODO: 1289450 is a second Renew, 35 per tick with a 0 coefficient and no level requirement. Nothing
+	// teaches it, so the Renew ladder leaves it out; verify in game.
+	spelldata.ParseStatic(&priest.Character, spellData.ImprovedRenew.Rank(priest.Talents.ImprovedRenew))
+	// Increases the critical effect chance of your Holy spells by X%.
+	spelldata.ParseStatic(&priest.Character, spellData.HolySpecialization.Rank(priest.Talents.HolySpecialization))
 
 	// Tier 2
-	priest.applySpellWarding()
-	priest.applyDivineFury()
+	// Reduces all spell damage taken by X%
+	spelldata.ParseStatic(&priest.Character, spellData.SpellWarding.Rank(priest.Talents.SpellWarding))
+	// Reduces the casting time of your Smite, Holy Fire, Heal and Greater Heal spells by x sec
+	spelldata.ParseStatic(&priest.Character, spellData.DivineFury.Rank(priest.Talents.DivineFury))
 
 	// Tier 3
 	priest.applyHolyNova()
@@ -23,8 +30,11 @@ func (priest *Priest) registerHolyTalents() {
 	priest.applyInspiration()
 
 	// Tier 4
-	priest.applyHolyReach()
-	priest.applyImprovedHealing()
+	// Increases the range of your Smite and Holy Fire spells and the radius of your Prayer of Healing and Holy Nova spells by X%.
+	// The radius (effect 2) has no spell mod in the sim. Holy Nova already hits every enemy.
+	spelldata.ParseStatic(&priest.Character, spellData.HolyReach.Rank(priest.Talents.HolyReach), spelldata.Effects(1))
+	// Reduces the Mana cost of your Lesser Heal, Heal, Greater Heal, Penance, and Prayer of Mending spells by x%.
+	spelldata.ParseStatic(&priest.Character, spellData.ImprovedHealing.Rank(priest.Talents.ImprovedHealing))
 	priest.applySearingLight()
 	priest.applyHolyBinding()
 
@@ -34,57 +44,11 @@ func (priest *Priest) registerHolyTalents() {
 	priest.applySpiritualGuidance()
 
 	// Tier 6
-	priest.applySpiritualHealing()
+	// Increases the amount healed by your spells by X%.
+	spelldata.ParseStatic(&priest.Character, spellData.SpiritualHealing.Rank(priest.Talents.SpiritualHealing))
 
 	// Tier 7
 	priest.applyPrayerOfMending()
-}
-
-// Gives you a 70% chance to avoid interruption caused by damage while casting any spell.
-func (priest *Priest) applyTwilightFocus() {
-	if priest.Talents.TwilightFocus == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&priest.Character, spellData.TwilightFocus.Rank(priest.Talents.TwilightFocus))
-}
-
-// Increases the amount healed by your Renew spell by 5%.
-// TODO: 1289450 is a second Renew, 35 per tick with a 0 coefficient and no level requirement. Nothing
-// teaches it, so the Renew ladder leaves it out; verify in game.
-func (priest *Priest) applyImprovedRenew() {
-	if priest.Talents.ImprovedRenew == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&priest.Character, spellData.ImprovedRenew.Rank(priest.Talents.ImprovedRenew))
-}
-
-// Increases the critical effect chance of your Holy spells by X%.
-func (priest *Priest) applyHolySpecialization() {
-	if priest.Talents.HolySpecialization == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&priest.Character, spellData.HolySpecialization.Rank(priest.Talents.HolySpecialization))
-}
-
-// Reduces all spell damage taken by X%
-func (priest *Priest) applySpellWarding() {
-	if priest.Talents.SpellWarding == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&priest.Character, spellData.SpellWarding.Rank(priest.Talents.SpellWarding))
-}
-
-// Reduces the casting time of your Smite, Holy Fire, Heal and Greater Heal spells by x sec
-func (priest *Priest) applyDivineFury() {
-	if priest.Talents.DivineFury == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&priest.Character, spellData.DivineFury.Rank(priest.Talents.DivineFury))
 }
 
 // Grants the holy nova spell
@@ -130,25 +94,6 @@ func (priest *Priest) applyInspiration() {
 	})
 }
 
-// Increases the range of your Smite and Holy Fire spells and the radius of your Prayer of Healing and Holy Nova spells by X%.
-// The radius (effect 2) has no spell mod in the sim; Holy Nova already hits every enemy.
-func (priest *Priest) applyHolyReach() {
-	if priest.Talents.HolyReach == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&priest.Character, spellData.HolyReach.Rank(priest.Talents.HolyReach), spelldata.Effects(1))
-}
-
-// Reduces the Mana cost of your Lesser Heal, Heal, Greater Heal, Penance, and Prayer of Mending spells by x%.
-func (priest *Priest) applyImprovedHealing() {
-	if priest.Talents.ImprovedHealing == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&priest.Character, spellData.ImprovedHealing.Rank(priest.Talents.ImprovedHealing))
-}
-
 // Increases your Holy damage done by X%, and gives a Y% chance each time your Holy Fire spell deals periodic damage for your next Holy Nova to cost no Mana.
 func (priest *Priest) applySearingLight() {
 	if priest.Talents.SearingLight == 0 {
@@ -167,15 +112,13 @@ func (priest *Priest) applySearingLight() {
 	holyPurpose := priest.RegisterAura(holyPurposeConfig)
 	spelldata.ParseEffects(&priest.Character, holyPurpose, holyPurposeRow, spelldata.Effects(1))
 
-	// The talent's listener names no spell; the tooltip limits it to Holy Fire's periodic damage.
+	// The talent's listener names no spell. The tooltip limits it to Holy Fire's periodic damage.
 	priest.MakeProcTriggerAura(core.ProcTrigger{
 		Name:           "Searing Light",
 		ClassSpellMask: PriestSpellHolyFire,
 		ProcChance:     spellData.SearingLight.EffectAt(2).FractionAt(priest.Talents.SearingLight),
 		Callback:       core.CallbackOnPeriodicDamageDealt,
-		Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			holyPurpose.Activate(sim)
-		},
+		Handler:        core.ActivateAura(holyPurpose),
 	})
 }
 
@@ -200,7 +143,7 @@ func (priest *Priest) applyHolyBinding() {
 	trigger := spelldata.ProcTrigger(&priest.Character, talent, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
 		selfHeal.CalcAndDealHealing(sim, &priest.Unit, result.Damage*share, selfHeal.OutcomeHealing)
 	})
-	// The talent's listener names no spell; the tooltip limits it to Flash Heal on another target.
+	// The talent's listener names no spell. The tooltip limits it to Flash Heal on another target.
 	trigger.ClassSpellMask = PriestSpellFlashHeal
 	trigger.ExtraCondition = func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
 		return result.Target != &priest.Unit
@@ -264,15 +207,6 @@ func (priest *Priest) applySpiritualGuidance() {
 	healCoeff := spellData.SpiritualGuidance.Effect(dbcenums.A_MOD_SPELL_HEALING_OF_STAT_PERCENT, 4).FractionAt(priest.Talents.SpiritualGuidance)
 	priest.AddStatDependency(stats.Spirit, stats.SpellDamage, dmgCoeff)
 	priest.AddStatDependency(stats.Spirit, stats.HealingPower, healCoeff)
-}
-
-// Increases the amount healed by your spells by X%.
-func (priest *Priest) applySpiritualHealing() {
-	if priest.Talents.SpiritualHealing == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&priest.Character, spellData.SpiritualHealing.Rank(priest.Talents.SpiritualHealing))
 }
 
 // Grants Prayer of Mending.

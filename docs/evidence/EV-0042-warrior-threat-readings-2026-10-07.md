@@ -8,8 +8,8 @@
 - Date: 2026-10-07
 - Pull request: #264
 
-The game logs no threat, so each change in the recorded threat was paired with the combat log. Battle Stance multiplies
-by 0.8 and Defensive Stance by 1.3; white hits in the same fights read exactly those.
+The game logs no threat. Pair each change in the recorded threat with the combat log. Battle Stance multiplies by 0.8
+and Defensive Stance by 1.3. White hits in the same fights read exactly those multipliers.
 
 Sunder Armor Rank 1 (threat effect 34 in the game files), clean updates where Sunder was the only action:
 
@@ -31,6 +31,7 @@ Heroic Strike and Cleave add stance x (damage + k x spell level), with no attack
 | Heroic Strike Rank 4 (spell level 24) | +61                                                                                         | 2.54 |
 | Cleave Rank 2 (spell level 30)        | about +46 on one target, about +23 on each of two: the total splits between the targets hit | 1.53 |
 
-Flat threat proportional to spell level is how the game files state Sunder's own threat (34, 75, 117, 158 and 206 at
-spell levels 10 to 58, 3.4 to 3.55 per level). The bonus damage of Heroic Strike and Cleave follows no such rule. An
-extra threat of about 60 on white crits, whose source is unknown, was left out.
+The game files state Sunder's own threat as flat, proportional to spell level. Its values are 34, 75, 117, 158 and 206
+at spell levels 10 to 58, 3.4 to 3.55 per level. The bonus damage of Heroic Strike and Cleave follows no such rule.
+
+An extra threat of about 60 on white crits was left out. Its source is unknown.

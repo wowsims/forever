@@ -13,7 +13,7 @@ import { DEFINITIONS } from '../ui/ui-kit/Icon/definitions';
 (globalThis as unknown as { gtag: () => void }).gtag = () => {};
 // The Actions panel logs an fn() call as its whole argument list, so a React event arrives unrecognised
 // and its `view` (the window) reaches the channel serialiser, which throws on the window's cycles.
-// Depth 3 stops the serialiser short of them; 5 and deeper throws.
+// Depth 3 stops the serialiser short of them, while 5 and deeper throws.
 configureActions({ depth: 3 });
 
 const preview: Preview = {
@@ -23,7 +23,8 @@ const preview: Preview = {
 		controls: { matchers: { color: /(background|color)$/i } },
 		options: { storySort: { method: 'alphabetical' } },
 	},
-	// A component that declares an `icon` prop picks it from the kit's FontAwesome set; a story whose `icon` is an object opts out with `control: false`.
+	// A component that declares an `icon` prop picks it from the kit's FontAwesome set.
+	// A story whose `icon` is an object opts out with `control: false`.
 	argTypesEnhancers: [
 		context => {
 			const icon = context.argTypes.icon;

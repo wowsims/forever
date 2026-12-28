@@ -3,6 +3,7 @@ import { type DBSchema, type IDBPDatabase, openDB } from 'idb';
 
 import { LOCAL_STORAGE_PREFIX } from '../constants/other';
 import type { StatSweepMetric } from '../state/sim_store';
+import { withDb } from './with_db';
 
 const STAT_SWEEP_DB_NAME = `${LOCAL_STORAGE_PREFIX}_stat-sweep`;
 // Every upgrade drops the stored runs, so a change to the record shape never meets runs saved in the old one.
@@ -21,7 +22,7 @@ export interface StatSweepPoint {
 	offset: number;
 	/** The bonus the step adds to the stat in the unit it stores: `offset` points, or for a percent pseudo stat the percent they give. */
 	bonus: number;
-	/** The swept stat's final total with the step's bonus, as the sim computes it; a step whose total falls below 0 is dropped. Printed only for a stat `sweepHasTotal` holds for. */
+	/** The swept stat's final total with the step's bonus, as the sim computes it. A step whose total falls below 0 is dropped. Printed only for a stat `sweepHasTotal` holds for. */
 	statValue: number;
 	metrics: Record<StatSweepMetric, MetricSummary>;
 }
@@ -43,7 +44,7 @@ export interface StatSweepRecord {
 	points: StatSweepPoint[];
 	/** The step past which more of the stat left every metric unchanged, so the run skipped the steps above the next one. */
 	capped?: Pick<StatSweepPoint, 'offset' | 'bonus'>;
-	/** Shared by every run one sweep saved; a run without one is a batch of its own. */
+	/** Shared by every run one sweep saved. A run without one is a batch of its own. */
 	batchId?: string;
 	/** The sweep's stats in run order with its range, the same on every run of the batch. */
 	batchLabel?: string;
@@ -68,32 +69,21 @@ const openStatSweepDb = (): Promise<IDBPDatabase<StatSweepDb>> =>
 	});
 
 export async function saveRun(run: StatSweepRecord): Promise<void> {
-	const db = await openStatSweepDb();
-	try {
-		await db.put(RUNS_STORE, run);
-	} finally {
-		db.close();
-	}
+	await withDb(openStatSweepDb, db => db.put(RUNS_STORE, run));
 }
 
 /** The spec's saved runs, newest first. */
 export async function listRuns(specId: Spec): Promise<StatSweepRecord[]> {
-	const db = await openStatSweepDb();
-	try {
+	return withDb(openStatSweepDb, async db => {
 		const runs = await db.getAllFromIndex(RUNS_STORE, 'specId', specId);
 		return runs.sort((a, b) => b.createdAt - a.createdAt);
-	} finally {
-		db.close();
-	}
+	});
 }
 
 /** Either every run goes or none does. */
 export async function deleteRuns(ids: readonly string[]): Promise<void> {
-	const db = await openStatSweepDb();
-	try {
+	await withDb(openStatSweepDb, async db => {
 		const tx = db.transaction(RUNS_STORE, 'readwrite');
 		await Promise.all([...ids.map(id => tx.store.delete(id)), tx.done]);
-	} finally {
-		db.close();
-	}
+	});
 }

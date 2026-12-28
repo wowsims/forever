@@ -1,11 +1,14 @@
 package forever
 
 import (
+	"time"
+
 	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
+	"github.com/wowsims/forever/sim/core/stats"
 )
 
 func init() {
@@ -20,7 +23,7 @@ func init() {
 
 		config := procSpellConfig(character, row)
 		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-			for _, result := range spell.CalcAoeDamage(sim, damage.Average(), spell.OutcomeMagicHitAndCrit) {
+			for _, result := range spell.CalcAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, damage.RollPerTarget) {
 				spell.DealCastResult(sim, result)
 			}
 			spell.WaitTravelTime(sim, func(sim *core.Simulation) {
@@ -29,23 +32,28 @@ func init() {
 		}
 		charge := character.RegisterSpell(config)
 
-		// The block is the tooltip's, and full blocks still fire it.
-		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(22618), func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
-			charge.Cast(sim, spell.Unit)
-		})
-		trigger.Name = "Force Reactive Disk"
-		trigger.ActionID = core.ActionID{ItemID: 18168}
+		// The block is the tooltip's. Every block outside the ICD fires it, a full block too (EV-0322).
+		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(22618), core.CastAtAttacker(charge))
 		trigger.Outcome = core.OutcomeBlock
 		trigger.RequireDamageDealt = false
-		character.ItemSwap.RegisterProc(18168, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 18168, "Force Reactive Disk", trigger)
 	})
+
+	// Bulwark of Lost Seasons
+	// https://www.wowhead.com/forever/item=278216/bulwark-of-lost-seasons
+	//
+	// Deals 57 damage whenever you block. Damage range and school change with the Season.
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1306676, BuffSpellFor: bulwarkSeasonSpell},
+		[]shared.ItemVariant{
+			{ItemID: 278216, ItemName: "Bulwark of Lost Seasons"},
+		})
 
 	// Black Grasp of the Destroyer
 	// https://www.wowhead.com/forever/item=22194/black-grasp-of-the-destroyer
 	//
 	// On successful melee or ranged attack gain 8 mana and if possible drain 8 mana from the target.
 	//
-	// 27522 casts a scripted dummy; the gain is 29471's. The drain (27526) takes mana from a target
+	// 27522 casts a scripted dummy, and the gain is 29471's. The drain (27526) takes mana from a target
 	// the sim gives none, so it is not simulated.
 	core.NewItemEffect(22194, func(agent core.Agent) {
 		character := agent.GetCharacter()
@@ -58,9 +66,7 @@ func init() {
 		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(27522), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 			character.AddMana(sim, gain.Average(), metrics)
 		})
-		trigger.Name = "Black Grasp of the Destroyer"
-		trigger.ActionID = core.ActionID{ItemID: 22194}
-		character.ItemSwap.RegisterProc(22194, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 22194, "Black Grasp of the Destroyer", trigger)
 	})
 
 	// Swine Fists
@@ -68,29 +74,36 @@ func init() {
 	//
 	// Spells and attacks against Swine deal 2 Nature damage.
 	//
-	// The spells deal the Nature damage to any target; the tooltip limits it to Swine. The tooltip reads
-	// its amount from Cursed Murloc Eye's 1292675; the damage dealt is 1293782's own.
+	// The spells deal the Nature damage to any target, though the tooltip limits it to Swine. The tooltip reads
+	// its amount from Cursed Murloc Eye's 1292675. The damage dealt is 1293782's own.
+	// Zero-damage landings in EV-0327.
+	// TODO: Casts that land nothing on the target (Slice and Dice, Pick Pocket, Feint) and ProcMaskEmpty spells
+	// (shouts, roars, taunts) roll it in the logs (EV-0327), but none of them reaches an item trigger in the sim.
 	core.NewItemEffect(10760, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(1293782)
-		damage := row.DamageEffect()
 
 		config := procSpellConfig(character, row)
 		swine := core.VersusTargets{Families: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilySwine}}
 		config.VersusProc = character.RegisterVersusProc(core.ActionID{ItemID: 10760}, swine)
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
-		}
+		config.ApplyEffects = spelldata.DealDamage(row)
 		swineFists := character.RegisterSpell(config)
 
-		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1293783), func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			swineFists.Cast(sim, result.Target)
-		}, shared.OnlyAgainst(swine))
-		trigger.Name = "Swine Fists"
-		trigger.ActionID = core.ActionID{ItemID: 10760}
+		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1293783), core.CastAtTarget(swineFists), spelldata.ZeroDamageLandings(), shared.OnlyAgainst(swine))
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(10760, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 10760, "Swine Fists", trigger)
 	})
+
+	// Howling Hide
+	// https://www.wowhead.com/forever/item=284262/howling-hide
+	//
+	// Reduces the target enemy's attack power by 60 for 30s.
+	//
+	// The registration is generated.
+	// Zero-damage landings in EV-0327.
+	// TODO: Charge (immune stuns included), Taunt, Demoralizing Shout, War Stomp and Blackhand's Breadth's on-use
+	// roll it in the logs (EV-0327), but none of them reaches an item trigger in the sim.
+	shared.ProcTriggerExtras[284262] = spelldata.ZeroDamageLandings()
 
 	// Gloves of Holy Might
 	// https://www.wowhead.com/forever/item=867/gloves-of-holy-might
@@ -108,17 +121,13 @@ func init() {
 		// The tooltip's tripling, which the game files do not state, is an override on 1325229.
 		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 867}, proto.VersusEffectKind_VersusEffectKindDamage, row)
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeRangedHitAndCrit)
+			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeRangedHitAndCrit)
 		}
 		smite := character.RegisterSpell(config)
 
-		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1330855), func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			smite.Cast(sim, result.Target)
-		})
-		trigger.Name = "Gloves of Holy Might"
-		trigger.ActionID = core.ActionID{ItemID: 867}
+		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1330855), core.CastAtTarget(smite))
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(867, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 867, "Gloves of Holy Might", trigger)
 	})
 
 	// Thick Obsidian Breastplate
@@ -127,7 +136,7 @@ func init() {
 	// When struck by a non-periodic damage spell you have a 30% chance of getting a 6s spell shield
 	// that absorbs 400 of that school of damage.
 	//
-	// The shield is one row per school; only the Fire one, 27533, is in the spell store, and the other
+	// The shield is one row per school. Only the Fire one, 27533, is in the spell store, and the other
 	// five state the same absorb, roll and duration on their own school.
 	core.NewItemEffect(22196, func(agent core.Agent) {
 		character := agent.GetCharacter()
@@ -180,38 +189,12 @@ func init() {
 			amount = absorb.Roll(sim)
 			shieldFor(spell).Activate(sim)
 		})
-		trigger.Name = "Thick Obsidian Breastplate"
-		trigger.ActionID = core.ActionID{ItemID: 22196}
 		// A Physical spell has no shield, and does not use the chance or the cooldown.
 		trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 			return shieldFor(spell) != nil
 		}
-		character.ItemSwap.RegisterProc(22196, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 22196, "Thick Obsidian Breastplate", trigger)
 	})
-
-	// Depleted Eye of Influence
-	// https://www.wowhead.com/forever/item=275630/depleted-eye-of-influence
-	//
-	// Chance on harmful spell cast to reduce target's attack power by 60 for 30s.
-	//
-	// TODO: waiting for PPM data
-	// core.NewItemEffect(275630, func(agent core.Agent) {
-	// 	character := agent.GetCharacter()
-	// 	row := spelldata.MustFind(1297082)
-	// 	debuffs := character.NewEnemyAuraArray(func(target *core.Unit) *core.Aura {
-	// 		aura := target.RegisterAura(spelldata.AuraConfig(row, spelldata.Label("Depleted Eye of Influence")))
-	// 		spelldata.ParseEffects(nil, aura, row)
-	// 		return aura
-	// 	})
-	//
-	// 	trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1297085), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-	// 		debuffs.Get(character.CurrentTarget).Activate(sim)
-	// 	}, spelldata.Chance(depletedEyeOfInfluenceChance))
-	// 	trigger.Name = "Depleted Eye of Influence"
-	// 	trigger.ActionID = core.ActionID{ItemID: 275630}
-	// 	trigger.TriggerImmediately = true
-	// 	character.ItemSwap.RegisterProc(275630, character.MakeProcTriggerAura(trigger))
-	// })
 
 	// Demon Forged Breastplate
 	// https://www.wowhead.com/forever/item=12628/demon-forged-breastplate
@@ -221,13 +204,9 @@ func init() {
 		character := agent.GetCharacter()
 		drain := registerLeechDrain(character, spelldata.MustFind(16608), "Demon Forged Breastplate")
 
-		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(16611), func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
-			drain.Cast(sim, spell.Unit)
-		})
-		trigger.Name = "Demon Forged Breastplate"
-		trigger.ActionID = core.ActionID{ItemID: 12628}
+		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(16611), core.CastAtAttacker(drain))
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(12628, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 12628, "Demon Forged Breastplate", trigger)
 	})
 
 	// Skullflame Shield
@@ -237,50 +216,40 @@ func init() {
 	// When struck in combat has a 2% chance of dealing 115 Fire damage to all targets around you.
 	//
 	// Both roll on each landed melee hit taken. The sim has no attacker facing, so Drain Life takes the
-	// attacker's life only while the wearer is In Front of Target, an owner ruling; Flamestrike hits every
+	// attacker's life only while the wearer is In Front of Target, an owner ruling. Flamestrike hits every
 	// enemy around the wearer (EV-0227).
 	core.NewItemEffect(1168, func(agent core.Agent) {
 		character := agent.GetCharacter()
 
 		drainRow := spelldata.MustFind(18817)
 		leech := drainRow.DamageEffect()
-		healthMetrics := character.NewHealthMetrics(core.ActionID{SpellID: drainRow.ID})
 		drainConfig := procSpellConfig(character, drainRow)
+		heal := shared.LeechHeal(character, drainConfig, leech)
 		drainConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			result := spell.CalcAndDealDamage(sim, target, leech.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
-			shared.GainLeechHealth(sim, character, result.Damage, leech, healthMetrics)
+			result := spell.CalcAndDealDamage(sim, target, leech.Roll(sim), spell.OutcomeMagicHitAndCrit)
+			heal(sim, result.Damage)
 		}
 		drainLife := character.RegisterSpell(drainConfig)
 
-		drainTrigger := spelldata.ProcTrigger(character, spelldata.MustFind(18815), func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
-			drainLife.Cast(sim, spell.Unit)
-		})
-		drainTrigger.Name = "Skullflame Shield - Drain Life"
-		drainTrigger.ActionID = core.ActionID{ItemID: 1168}
+		drainTrigger := spelldata.ProcTrigger(character, spelldata.MustFind(18815), core.CastAtAttacker(drainLife))
 		drainTrigger.TriggerImmediately = true
 		drainTrigger.ExtraCondition = func(_ *core.Simulation, _ *core.Spell, _ *core.SpellResult) bool {
 			return character.PseudoStats.InFrontOfTarget
 		}
-		character.ItemSwap.RegisterProc(1168, character.MakeProcTriggerAura(drainTrigger))
+		registerItemProc(character, 1168, "Skullflame Shield - Drain Life", drainTrigger)
 
 		flameRow := spelldata.MustFind(18818)
 		flame := flameRow.DamageEffect()
 		flameConfig := procSpellConfig(character, flameRow)
 		flameConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-			spell.CalcAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, func(sim *core.Simulation, _ *core.Spell) float64 {
-				return flame.DirectAmount(sim)
-			})
+			spell.CalcAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, flame.RollPerTarget)
 			spell.DealBatchedAoeDamage(sim)
 		}
 		flamestrike := character.RegisterSpell(flameConfig)
 
-		flameTrigger := spelldata.ProcTrigger(character, spelldata.MustFind(18816), func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
-			flamestrike.Cast(sim, spell.Unit)
-		})
-		flameTrigger.Name = "Skullflame Shield - Flamestrike"
-		flameTrigger.ActionID = core.ActionID{ItemID: 1168}
+		flameTrigger := spelldata.ProcTrigger(character, spelldata.MustFind(18816), core.CastAtAttacker(flamestrike))
 		flameTrigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(1168, character.MakeProcTriggerAura(flameTrigger))
+		registerItemProc(character, 1168, "Skullflame Shield - Flamestrike", flameTrigger)
 	})
 
 	// Stoneform Shoulders
@@ -294,8 +263,7 @@ func init() {
 	core.NewItemEffect(13955, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(1298231)
-		buff := character.RegisterAura(spelldata.AuraConfig(row))
-		spelldata.ParseEffects(character, buff, row)
+		buff := spelldata.RegisterBuff(character, row)
 
 		spend := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 			buff.Deactivate(sim)
@@ -315,6 +283,98 @@ func init() {
 			},
 		}))
 		character.ItemSwap.RegisterProc(13955, equip)
+	})
+
+	// Legwraps of Gathering Flame
+	// https://www.wowhead.com/forever/item=278970/legwraps-of-gathering-flame
+	//
+	// Increases healing done by up to 44 and damage done by up to 15 for all magical spells and effects.
+	// When you have not moved for 5 sec, this effect is doubled.
+	//
+	// The item's stats carry the single bonus. The doubled half is up from the reset, since the player
+	// stands still before the pull. A walk, prepull ones included, takes it off until the third effect's
+	// time has passed without one. The game checks once every 1 sec, and the sim brings it back at the mark.
+	core.NewItemEffect(278970, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		row := spelldata.MustFind(1309241)
+		stillFor := time.Duration(row.EffectN(3).BasePoints) * time.Second
+
+		doubled := character.RegisterAura(core.Aura{
+			Label:    "Legwraps of Gathering Flame - Doubled",
+			ActionID: core.ActionID{SpellID: 1309241},
+			Duration: core.NeverExpires,
+		})
+		spelldata.ParseEffects(character, doubled, row)
+
+		var lastStop time.Duration
+		var gather *core.PendingAction
+		var equip *core.Aura
+		stopGathering := func(sim *core.Simulation) {
+			if gather != nil {
+				gather.Cancel(sim)
+				gather = nil
+			}
+			doubled.Deactivate(sim)
+		}
+		gatherAt := func(sim *core.Simulation, doAt time.Duration) {
+			if doAt <= sim.CurrentTime {
+				doubled.Activate(sim)
+				return
+			}
+			gather = core.NewDelayedAction(core.DelayedActionOptions{
+				DoAt: doAt,
+				OnAction: func(sim *core.Simulation) {
+					gather = nil
+					doubled.Activate(sim)
+				},
+			})
+			sim.AddPendingAction(gather)
+		}
+
+		equip = core.MakePermanent(character.RegisterAura(core.Aura{
+			Label:    "Legwraps of Gathering Flame",
+			ActionID: core.ActionID{ItemID: 278970},
+			OnReset: func(_ *core.Aura, sim *core.Simulation) {
+				lastStop = -core.NeverExpires
+				gather = nil
+			},
+			OnGain: func(_ *core.Aura, sim *core.Simulation) {
+				if !character.Moving {
+					gatherAt(sim, lastStop+stillFor)
+				}
+			},
+			OnExpire: func(_ *core.Aura, sim *core.Simulation) {
+				stopGathering(sim)
+			},
+		}))
+		character.RegisterMovementCallback(func(sim *core.Simulation, _ float64, kind core.MovementUpdateType) {
+			switch kind {
+			case core.MovementStart:
+				stopGathering(sim)
+			case core.MovementEnd:
+				lastStop = sim.CurrentTime
+				if equip.IsActive() {
+					gatherAt(sim, lastStop+stillFor)
+				}
+			}
+		})
+		character.ItemSwap.RegisterProc(278970, equip)
+	})
+
+	// Blackthorne Boots
+	// https://www.wowhead.com/forever/item=278501/blackthorne-boots
+	//
+	// Improves your chance to get a critical strike or heal by 6.0% against targets below 25% Health.
+	core.NewItemEffect(278501, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		effect := spelldata.MustFind(1306900).FirstAura(dbcenums.A_MOD_CRIT_CHANCE_VERSUS_TARGET_HEALTH)
+		crit := effect.Average()
+
+		equip := core.MakePermanent(character.RegisterAura(core.Aura{
+			Label:    "Blackthorne Boots",
+			ActionID: core.ActionID{ItemID: 278501},
+		})).AttachStatsBelowHealth(effect.Misc2, stats.Stats{stats.PhysicalCritPercent: crit, stats.SpellCritPercent: crit})
+		character.ItemSwap.RegisterProc(278501, equip)
 	})
 
 	// Zealot Plate
@@ -349,9 +409,33 @@ func init() {
 		})
 }
 
-// TODO: The game files state no rate for Depleted Eye of Influence's 1297085, and none is measured on
-// Forever.
-// const depletedEyeOfInfluenceChance = 0 // TODO: waiting for PPM data
+// Bulwark of Lost Seasons' damage spell in each season, assumed from the school its tooltip names, which the
+// table notes. Not in game files.
+// TODO: Ingame test needed -- which spells spring, summer and autumn cast.
+var bulwarkSeasons = []struct {
+	season  proto.AreaType
+	spellID int32
+}{
+	{proto.AreaType_AreaTypeSpring, 1306677}, // Nature
+	{proto.AreaType_AreaTypeSummer, 1306675}, // Fire
+	{proto.AreaType_AreaTypeAutumn, 1306678}, // Shadow
+	{proto.AreaType_AreaTypeWinter, 1306679}, // Frost
+}
+
+// The damage spell of the encounter's season, winter's where none is set. Every season's damage is listed on
+// the stats sheet.
+func bulwarkSeasonSpell(character *core.Character) *spelldata.Spell {
+	cast := spelldata.MustFind(1306679)
+	for _, entry := range bulwarkSeasons {
+		row := spelldata.MustFind(entry.spellID)
+		damage := row.DamageEffect()
+		character.RegisterAreaDamage(core.ActionID{ItemID: 278216}, entry.season, row.SpellSchool(), damage.Min(), damage.Max())
+		if character.Env.Encounter.InArea(entry.season) {
+			cast = row
+		}
+	}
+	return cast
+}
 
 // The spell an item proc casts, as the spell states it.
 func procSpellConfig(character *core.Character, row *spelldata.Spell) core.SpellConfig {
@@ -368,22 +452,26 @@ func procDotConfig(character *core.Character, row *spelldata.Spell) core.SpellCo
 	return procSpellConfigAs(character, row, spelldata.Magic(core.ProcMaskSpellDamage))
 }
 
-// A proc's A_PERIODIC_LEECH drain.
+// A proc's A_PERIODIC_LEECH drain. One with no defense type lands with no roll (EV-0326).
 func registerLeechDrain(character *core.Character, row *spelldata.Spell, label string) *core.Spell {
 	leech := row.FirstAura(dbcenums.A_PERIODIC_LEECH)
-	healthMetrics := character.NewHealthMetrics(core.ActionID{SpellID: row.ID})
 	config := procDotConfig(character, row)
+	heal := shared.LeechHeal(character, config, leech)
 	config.Dot = spelldata.DotConfig(row, leech, spelldata.Label(label))
+	tickOutcome, noDefense := row.TickOutcome, row.DefenseTypeCore() == core.DefenseTypeNone
+	if noDefense {
+		tickOutcome = shared.NoDefenseTypeTickOutcome(row)
+	}
 	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
-		result := dot.Spell.CalcAndDealPeriodicDamage(sim, target, leech.Average(), row.TickOutcome(dot))
-		shared.GainLeechHealth(sim, character, result.Damage, leech, healthMetrics)
+		result := dot.Spell.CalcAndDealPeriodicDamage(sim, target, leech.Average(), tickOutcome(dot))
+		heal(sim, result.Damage)
 	}
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcOutcome(sim, target, spell.OutcomeMagicHit)
-		if result.Landed() {
-			spell.Dot(target).Apply(sim)
+		outcome := spell.OutcomeMagicHit
+		if noDefense {
+			outcome = spell.OutcomeAlwaysHit
 		}
-		spell.DealOutcome(sim, result)
+		spell.CalcAndApplyDot(sim, target, outcome)
 	}
 	return character.RegisterSpell(config)
 }

@@ -14,7 +14,7 @@ func (priest *Priest) registerVampiricEmbrace(_ int32, rank *spelldata.Spell) {
 		return target.RegisterAura(spelldata.AuraConfig(rank, spelldata.RankLabel(rank, &priest.Unit)))
 	})
 
-	// The same Shadow spells the trigger below hears; heals, the Vampiric Embrace heal among them, and Vampiric Embrace's
+	// The same Shadow spells the trigger below hears. Heals, the Vampiric Embrace heal among them, and Vampiric Embrace's
 	// own cast deal no damage.
 	accepts := func(sourceSpell *core.Spell) bool {
 		return sourceSpell.SpellSchool.Matches(core.SpellSchoolShadow) && !sourceSpell.ProcMask.Matches(core.ProcMaskWhiteHit) &&

@@ -6,7 +6,6 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/paladin"
 )
@@ -15,9 +14,13 @@ import (
 // land in and the talent's proc cooldown, so the next swing is heard.
 var unsealedWrathSwing = core.ActionID{OtherID: 1}
 
+// Steps until the clock is past the duration from now.
+func stepPast(sim *core.Simulation, d time.Duration) {
+	core.StepTo(sim, sim.CurrentTime+d+1)
+}
+
 func passUnsealedWrathCooldown(sim *core.Simulation) {
-	for end := sim.CurrentTime + spelldata.MustFind(1310735).ICD() + 2*core.SpellBatchWindow; sim.CurrentTime <= end && !sim.Step(); {
-	}
+	stepPast(sim, spelldata.MustFind(1310735).ICD()+2*core.SpellBatchWindow)
 }
 
 // A paladin with Unsealed Wrath and no rotation or auto attacks, a main-hand weapon to swap to, a
@@ -42,12 +45,7 @@ func unsealedWrathPaladinWith(t *testing.T, talents string, raidBuffs *proto.Rai
 		}},
 		Rotation: &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
 	}
-	sim = core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, raidBuffs, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim = core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, raidBuffs, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
 	pal = sim.Raid.Parties[0].Players[0].(paladin.PaladinAgent).GetPaladin()
 	pal.AutoAttacks.CancelAutoSwing(sim)
 	if !pal.Talents.UnsealedWrath {
@@ -127,8 +125,7 @@ func TestSealsHearWindfuryTotemsStrike(t *testing.T) {
 			for range 100 {
 				castSeal(t, sim, pal, c.seal)
 				pal.OnSpellHitDealt(sim, strike, &core.SpellResult{Target: pal.CurrentTarget, Outcome: core.OutcomeHit, Damage: 100})
-				for end := sim.CurrentTime + time.Second + 2*core.SpellBatchWindow; sim.CurrentTime <= end && !sim.Step(); {
-				}
+				stepPast(sim, time.Second+2*core.SpellBatchWindow)
 			}
 			if procs() == 0 {
 				t.Errorf("100 landed Windfury Totem hits under %s procced it none, want some", c.name)

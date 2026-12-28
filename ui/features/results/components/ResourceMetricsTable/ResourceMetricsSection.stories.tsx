@@ -23,7 +23,7 @@ const COLUMNS = helper.columns([
 			/>
 		),
 	}),
-	helper.accessor(row => row.metric.events, { id: 'casts', header: 'Casts', cell: info => info.getValue().toFixed(1) }),
+	helper.accessor(row => row.metric.events, { id: 'events', header: 'Events', cell: info => info.getValue().toFixed(1) }),
 	helper.accessor(row => row.metric.gain, { id: 'gain', header: 'Gain', cell: info => info.getValue().toFixed(1) }),
 	helper.accessor(row => row.metric.wastedGain, { id: 'wasted-gain', header: 'Wasted gain', cell: info => info.getValue().toFixed(1) }),
 ]);

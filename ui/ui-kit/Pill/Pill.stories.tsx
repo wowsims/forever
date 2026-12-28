@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { fn } from 'storybook/test';
 
-import { Pill, type PillSize, type PillTone } from './Pill';
+import { Pill, PillButton, type PillSize, type PillTone } from './Pill';
 
 const TONES: Array<PillTone> = ['neutral', 'positive', 'negative', 'warning', 'primary'];
 const SIZES: Array<PillSize> = ['xs', 'sm', 'md'];
@@ -14,6 +15,7 @@ const meta = {
 		tone: { control: 'select', options: TONES },
 		size: { control: 'select', options: SIZES },
 		rounded: { control: 'select', options: ['full', 'xs'] },
+		count: { control: 'boolean' },
 	},
 } satisfies Meta<typeof Pill>;
 
@@ -38,6 +40,19 @@ export const Squared: Story = {
 	args: { rounded: 'xs' },
 };
 
+// A one-digit count is as wide as it is tall. A longer one grows.
+export const Count: Story = {
+	render: args => (
+		<div className="flex items-center gap-2">
+			{[3, 12, 148].map(count => (
+				<Pill key={count} {...args} size="xs" count>
+					{count}
+				</Pill>
+			))}
+		</div>
+	),
+};
+
 export const Matrix: Story = {
 	render: args => (
 		<div className="grid grid-cols-5 items-center gap-2">
@@ -49,5 +64,14 @@ export const Matrix: Story = {
 				)),
 			)}
 		</div>
+	),
+};
+
+/** `PillButton`, for a pill that toggles something. */
+export const Pressable: Story = {
+	render: ({ tone, size, rounded, children }) => (
+		<PillButton tone={tone} size={size} rounded={rounded} aria-pressed={false} onClick={fn()}>
+			{children}
+		</PillButton>
 	),
 };

@@ -6,21 +6,19 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// A channel over an area: its periodic dummy (effect 3) fires the wave (1282385) at every enemy in it.
+// A channel over an area: its periodic dummy (effect 3) fires its rank's wave at every enemy in it.
 // Both spells carry Rain of Fire's class flags, so the talents naming it reach the waves.
-func (warlock *Warlock) registerRainOfFire() {
-	rankedSpell := spellData.RainOfFire.ByID(11678)
+func (warlock *Warlock) registerRainOfFireRank(rankedSpell *spelldata.Spell) *core.Spell {
 	channelTick := rankedSpell.Effect(dbcenums.A_PERIODIC_DUMMY, 0)
 
 	waveRow := rankedSpell.Refs()[0]
-	waveHit := waveRow.DamageEffect()
 
-	// Fired by the channel; hits every enemy in the area
-	waveConfig := spelldata.SpellConfig(&warlock.Unit, waveRow, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered())
+	// Fired by the channel, hits every enemy in the area. A wave meets a tenth of the target's average
+	// resist and takes no Spell Piercing bonus (EV-0142).
+	waveConfig := spelldata.SpellConfig(&warlock.Unit, waveRow, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered(),
+		spelldata.Flags(core.SpellFlagTenthResistance))
 	waveConfig.ClassSpellMask = WarlockSpellRainOfFire
-	waveConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealAoeDamage(sim, waveHit.Average(), spell.OutcomeMagicHitAndCrit)
-	}
+	waveConfig.ApplyEffects = spelldata.DealAreaDamage(waveRow)
 	wave := warlock.RegisterSpell(waveConfig)
 
 	// The cast lands on every enemy in the area as the channel starts. Judgement of Wisdom on each
@@ -42,5 +40,5 @@ func (warlock *Warlock) registerRainOfFire() {
 		spell.AOEDot().Apply(sim)
 	}
 
-	warlock.RainOfFire = warlock.RegisterSpell(config)
+	return warlock.RegisterSpell(config)
 }

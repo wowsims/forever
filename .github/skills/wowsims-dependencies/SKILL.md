@@ -27,30 +27,32 @@ with the VS Code version.
 
 1. **See what is behind.** `npm outdated`, and `go list -m -u all` for the modules.
 2. **Go toolchain and modules.** `make sim/core/proto/api.pb.go binary_dist/dist.go`, then `go get -u ./...` and
-   `go mod tidy`. `go get -u` also raises `modernc.org/libc`, which `modernc.org/sqlite` needs at the exact version its
-   own `go.mod` names (its package doc, "Fragile modernc.org/libc dependency"), so set it back to that version with
-   `go get modernc.org/libc@<version>`: `go mod graph | grep '^modernc.org/sqlite@.* modernc.org/libc@'` prints it. A
-   new Go runs a stricter `go vet` inside `go test`, so a test package can stop building. Every class suite has to match
-   its `.results` unchanged, and a changed result is a behaviour change to explain.
-3. **Node.** Node 25 and later have a global `localStorage` that hides happy-dom's, and Vitest 5 keeps the test
-   environment's: under Vitest 4 tests fail with `Cannot read properties of undefined (reading 'getItem')`. Vitest 5 also
-   turns `clearMocks` on, so a stub's calls from module load are gone by the time a test runs.
-   The worker build runs on Node's own type stripping; what that asks of the files it loads is at the top of
+   `go mod tidy`. `go get -u` also raises `modernc.org/libc`. `modernc.org/sqlite` needs it at the exact version its
+   own `go.mod` names (its package doc, "Fragile modernc.org/libc dependency"). So set it back to that version with
+   `go get modernc.org/libc@<version>`. To print the version, run
+   `go mod graph | grep '^modernc.org/sqlite@.* modernc.org/libc@'`. A new Go runs a stricter `go vet` inside
+   `go test`, so a test package can stop building. Every class suite has to match its `.results` unchanged. A changed
+   result is a behaviour change to explain.
+3. **Node.** Node 25 and later have a global `localStorage` that hides happy-dom's. Vitest 5 keeps the test
+   environment's. Under Vitest 4 tests fail with `Cannot read properties of undefined (reading 'getItem')`. Vitest 5
+   also turns `clearMocks` on, so a stub's calls from module load are gone by the time a test runs.
+   The worker build runs on Node's own type stripping. What that asks of the files it loads is at the top of
    `vite.build-workers.mts`.
-   After a Go release, `go fix -diff -tags with_db ./sim/... ./cmd/... ./tools/...` lists what its modernizers would
-   rewrite, and `GOOS=js GOARCH=wasm go fix -diff ./sim/wasm/...` the wasm entry point, which only that target builds;
-   apply them with `-embedlit=false`, since `embedlit` turns `ActionID: core.ActionID{SpellID: X}` into `SpellID: X`.
-   A rebase or a merge of `master` carries code `go fix` never saw, so both runs repeat after one.
+   After a Go release, run `go fix -diff -tags with_db ./sim/... ./cmd/... ./tools/...`. It lists what the Go
+   modernizers would rewrite. Run `GOOS=js GOARCH=wasm go fix -diff ./sim/wasm/...` for the wasm entry point, which
+   only that target builds. Apply the fixes with `-embedlit=false`, since `embedlit` turns
+   `ActionID: core.ActionID{SpellID: X}` into `SpellID: X`. A rebase or a merge of `master` carries code `go fix`
+   never saw, so repeat both runs after one.
 4. **Patch and minor npm packages**, then each major on its own. Bump the packages in `dependencies` apart from those in
-   `devDependencies`, so a failure names its group. Check a major is imported at all, since an unused package is removed, and
-   read its deprecation notice, since `@types/*` of a package that ships its own types is a stub.
+   `devDependencies`, so a failure names its group. Check a major is imported at all, since an unused package is
+   removed. Read its deprecation notice, since `@types/*` of a package that ships its own types is a stub.
 5. **Generated code.** Rerun `make ui/generated/proto/api.ts go-to-ts`. A diff under `ui/generated/` is a change to the
    shipped code.
 
 ## Proof
 
 The gates in `wowsims-testing` run first, with `make skills-check`. When one fails, run it on a checkout of `master`
-too: a Windows checkout fails some Go and SIML tests there for reasons of its own (CRLF, a space in the path), and only
+too. A Windows checkout fails some Go and SIML tests there for reasons of its own (CRLF, a space in the path). Only
 a failure `master` does not have belongs to the upgrade.
 
 An upgrade that touches a package the page ships also needs a browser comparison of two builds, `master` against the
@@ -58,7 +60,7 @@ branch. Build `storybook-static` and `dist` in a checkout of each and drive both
 repository:
 
 - **Every story and every tab of every spec page**, shot from both builds with animations off. Retake a shot that
-  differs, to tell an unstable one from a changed one. Every changed shot needs an explanation; antialiasing moves a few
+  differs, to tell an unstable one from a changed one. Every changed shot needs an explanation. Antialiasing moves a few
   dozen pixels by a level or two.
 - **A sim per spec**, twice on `master` and once on the branch. A sim seeds itself at random, so the branch's result is read
   against the gap between the two `master` runs. Wait for the unit on `topline-result-avg`: the number before it is partial.
@@ -66,8 +68,11 @@ repository:
   dev-only gear on that host alone, so production and localhost show a spec without it and its sim means little.
 - **Skip the welcome tour first**: it blocks every click on a first visit.
 
-Once the pull request has a preview, open it too: every spec page opens and switches every tab, its export link opens on
-a new page without a parse warning, and each page with a sim runs one and takes a new rotation action.
+Once the pull request has a preview, open it too and check these:
+
+- Every spec page opens and switches every tab.
+- On every spec page, the export link opens on a new page without a parse warning.
+- Each page with a sim runs one and takes a new rotation action.
 
 ## Held back
 
@@ -79,6 +84,6 @@ a new page without a parse warning, and each page with a sim runs one and takes 
 | `react-tooltip`           | 6.0.9   | 6.0.10 opens a tooltip on visible focus only, so `TooltipAnchor` and `CombinationsCount` tests fail, and it reads `navigator.userAgent`, which the `navigator` stubs in `CopyButton` and `TalentsPicker` tests lack. |
 
 A package leaves this table in a change of its own, with its code adapted and the proof above repeated. `pako` left
-it that way: share links go through the browser's `CompressionStream('deflate')` and `DecompressionStream('deflate')`,
-the zlib-wrapped format every older link has and `wowsimcli decodelink` reads, and `link.test.ts` keeps a link the
+it that way. Share links go through the browser's `CompressionStream('deflate')` and `DecompressionStream('deflate')`,
+the zlib-wrapped format every older link has and `wowsimcli decodelink` reads. `link.test.ts` keeps a link the
 old encoder wrote as the proof that it still decodes.

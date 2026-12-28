@@ -12,7 +12,7 @@ export const LandingHero = () => (
 			</h1>
 			<ReleaseInfo className="text-sm text-white/65 motion-safe:animate-landing-rise-in-slow" />
 		</div>
-		<p id="description" className="ui-landing-hero-blurb">
+		<p id="description" className="ui-landing-hero-blurb" data-nosnippet>
 			<Trans
 				i18n={i18n}
 				i18nKey="landing.home.welcomeDescription"

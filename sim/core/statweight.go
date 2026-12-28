@@ -136,7 +136,7 @@ func isHandWeaponSkill(stat stats.UnitStat) bool {
 }
 
 // Whether the request's gear or enabled item swap puts a weapon in the hand that weapon skill pseudo stat
-// raises, by GetMHWeapon's and GetOHWeapon's rule; without one its runs would repeat the baseline. An item
+// raises, by GetMHWeapon's and GetOHWeapon's rule. Without one its runs would repeat the baseline. An item
 // neither the request's database nor the loaded one knows counts as a weapon.
 func handHoldsWeapon(player *proto.Player, stat stats.UnitStat) bool {
 	slot := proto.ItemSlot_ItemSlotMainHand
@@ -163,11 +163,14 @@ func handHoldsWeapon(player *proto.Player, stat stats.UnitStat) bool {
 }
 
 func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightRequestsData {
+	if err := validateStatWeightsTarget(swr.Target); err != nil {
+		return &proto.StatWeightRequestsData{Error: err}
+	}
 	if swr.Player.BonusStats == nil {
 		swr.Player.BonusStats = &proto.UnitStats{}
 	}
-	if swr.Player.BonusStats.Stats == nil {
-		swr.Player.BonusStats.Stats = make([]float64, stats.ProtoStatsLen)
+	if len(swr.Player.BonusStats.Stats) < stats.ProtoStatsLen {
+		swr.Player.BonusStats.Stats = append(swr.Player.BonusStats.Stats, make([]float64, stats.ProtoStatsLen-len(swr.Player.BonusStats.Stats))...)
 	}
 	if len(swr.Player.BonusStats.PseudoStats) < stats.PseudoStatsLen {
 		swr.Player.BonusStats.PseudoStats = append(swr.Player.BonusStats.PseudoStats, make([]float64, stats.PseudoStatsLen-len(swr.Player.BonusStats.PseudoStats))...)
@@ -176,14 +179,17 @@ func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightReq
 	raidProto := statWeightsRaidProto(swr)
 
 	swr.SimOptions.SaveAllValues = true
+	// The pairing needs every run at its exact count. A browser block goes through dispatchSim, which would run a request
+	// that kept its precision to the target instead.
+	swr.SimOptions.Precision = nil
 
-	if swr.Target != nil {
+	if isStatWeightsPrecisionRun(swr) {
 		swr.SimOptions.Iterations = StatWeightTargetProbeIterations
 	}
 
 	// Cut in half since we're doing above and below separately.
 	// This number needs to be the same for the baseline sim too, so that RNG lines up perfectly.
-	// At least 1, since a sim split across workers fails on 0.
+	// At least 1, since RunLanes refuses a count of 0.
 	swr.SimOptions.Iterations = max(swr.SimOptions.Iterations/2, 1)
 
 	// Make sure an RNG seed is always set because it gives more consistent results.
@@ -253,6 +259,8 @@ func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightReq
 			// points, so the step is 2 points and the weight their average per point. A wider step would average
 			// over breakpoints past what an item reaches.
 			statMod = 2
+		} else if isWeaponSpeedTerm(stat) {
+			continue
 		} else if strings.Contains(statName, "Dps") {
 			statMod *= 0.5
 		} else {
@@ -289,56 +297,127 @@ func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightReq
 			RequestHigh: highSimRequest,
 		})
 	}
+	swBaseResponse.StatSimRequests = append(swBaseResponse.StatSimRequests, weaponSpeedRequests(swr, swBaseResponse.BaseRequest, statMods)...)
+	swBaseResponse.Rule = statWeightRoundRule(swr.Target, swBaseResponse)
 
 	return swBaseResponse
 }
 
-// gen_db -gen=go-to-ts writes these to the UI as STAT_WEIGHT_*, which the stat sweep's Target ± also runs by.
+func isWeaponSpeedTerm(stat stats.UnitStat) bool {
+	return slices.ContainsFunc(weaponHands, func(hand weaponHand) bool { return stat == hand.averageHit || stat == hand.speed })
+}
+
+// The speeds most weapons of the kind come in, in the item database. Wands and thrown weapons take the bow range.
+func weaponSpeedRange(weapon *Item) (float64, float64) {
+	switch {
+	case weapon.RangedWeaponType != proto.RangedWeaponType_RangedWeaponTypeUnknown:
+		return 1.8, 3.3
+	case weapon.HandType == proto.HandType_HandTypeTwoHand:
+		return 2.6, 3.9
+	case weapon.WeaponType == proto.WeaponType_WeaponTypeDagger:
+		return 1.3, 2.0
+	default:
+		return 1.5, 2.9
+	}
+}
+
+// A speed row for each hand whose DPS, average hit and speed the request weighs and that holds a weapon. Its runs change
+// the weapon to the far end of its kind's speeds at the same DPS, and add bonus DPS below and above as the DPS row's do.
+// The speed answer is curved, so a step near the weapon's own speed reads the slope there and misjudges the weapons far
+// from it. solveWeaponSpeedWeights turns the row and the DPS row into the three weights.
+func weaponSpeedRequests(swr *proto.StatWeightsRequest, baseRequest *proto.RaidSimRequest, statMods []float64) []*proto.StatWeightsStatRequestData {
+	weighs := func(stat stats.UnitStat) bool {
+		return slices.Contains(swr.PseudoStatsToWeigh, proto.PseudoStat(stat.PseudoStatIdx()))
+	}
+	if swr.Player.Database != nil {
+		addToDatabase(swr.Player.Database)
+	}
+	equipped := swr.Player.GetEquipment().GetItems()
+	var requests []*proto.StatWeightsStatRequestData
+	for _, hand := range weaponHands {
+		dpsStep := statMods[hand.dps]
+		if dpsStep == 0 || !weighs(hand.averageHit) || !weighs(hand.speed) || int(hand.slot) >= len(equipped) {
+			continue
+		}
+		weapon := GetItemByID(equipped[hand.slot].GetId())
+		if weapon == nil || weapon.SwingSpeed == 0 {
+			continue
+		}
+		low, high := weaponSpeedRange(weapon)
+		otherSpeed := high
+		if weapon.SwingSpeed-low > high-weapon.SwingSpeed {
+			otherSpeed = low
+		}
+		speedBonus := hand.speedValue(otherSpeed) - hand.speedValue(weapon.SwingSpeed)
+		withBonus := func(dps float64) *proto.RaidSimRequest {
+			request := googleProto.Clone(baseRequest).(*proto.RaidSimRequest)
+			bonusStats := request.Raid.Parties[0].Players[0].BonusStats
+			hand.speed.AddToStatsProto(bonusStats, speedBonus)
+			hand.dps.AddToStatsProto(bonusStats, dps)
+			return request
+		}
+		requests = append(requests, &proto.StatWeightsStatRequestData{
+			StatData: &proto.StatWeightsStatData{
+				UnitStat: int32(hand.speed), ModLow: speedBonus, ModHigh: speedBonus,
+				WeaponDps: (weapon.ScalingOptions[0].WeaponDamageMin + weapon.ScalingOptions[0].WeaponDamageMax) / 2 / weapon.SwingSpeed, WeaponSpeed: weapon.SwingSpeed,
+			},
+			RequestLow:  withBonus(-dpsStep),
+			RequestHigh: withBonus(dpsStep),
+		})
+	}
+	return requests
+}
+
+// A hand's weapon is worth a·DPS + b·DPS·S + k·v(S), with S its speed and v the hand's speed pseudo stat: a for its
+// white hits, b for the specials that add a hit's damage, k for the rest the speed brings. At the weapon's speed S0 and
+// DPS D0 and the other speed S1, the DPS row measures a + b·S0. The speed row's two sides differ by twice the DPS row's
+// step times a + b·S1. Their mean is b·D0·(S1 - S0) + k·(v(S1) - v(S0)), which the row's weight holds per step of v.
+func solveWeaponSpeedWeights(result *StatWeightsResult, hand weaponHand, pairs *proto.StatWeightsStatPairs) {
+	data := pairs.StatData
+	dpsStep := result.StepAbove.Get(hand.dps)
+	speedStep := hand.speedValue(hand.speedValue(data.WeaponSpeed)+data.ModHigh) - data.WeaponSpeed
+	// The DPS·S share of the speed row, per point of b.
+	shareOfSpeedRow := data.WeaponDps * speedStep / data.ModHigh
+	set := func(target *UnitStats, stat stats.UnitStat, value float64) {
+		target.AddStat(stat, value-target.Get(stat))
+	}
+	// The DPS slope at the other speed, from the difference of the speed row's sides.
+	slopeAtOther := func(low, high *proto.StatWeightsPairedSums) (float64, float64) {
+		lo, hi := statWeightAggregator(low), statWeightAggregator(high)
+		loMean, loSd := lo.meanAndStdDev()
+		hiMean, hiSd := hi.meanAndStdDev()
+		return (hiMean - loMean) / (2 * dpsStep), math.Hypot(hiSd, loSd) / (2 * dpsStep)
+	}
+	lows, highs := statWeightSideSums(pairs.Low), statWeightSideSums(pairs.High)
+	metrics := []*StatWeightValues{&result.Dps, &result.Hps, &result.Tps, &result.Dtps, &result.Tmi}
+	for metric, values := range append(metrics, &result.PDeath) {
+		var atOther, atOtherSd float64
+		if metric < len(metrics) {
+			atOther, atOtherSd = slopeAtOther(*lows[metric], *highs[metric])
+		} else {
+			atOther = (pairs.High.ChanceOfDeath - pairs.Low.ChanceOfDeath) / (2 * dpsStep)
+		}
+		atSpeed, speed := values.Weights.Get(hand.dps), values.Weights.Get(hand.speed)
+		atSpeedSd, speedSd := values.WeightsStdev.Get(hand.dps), values.WeightsStdev.Get(hand.speed)
+		b := (atOther - atSpeed) / speedStep
+		bSd := math.Hypot(atOtherSd, atSpeedSd) / math.Abs(speedStep)
+		set(&values.Weights, hand.averageHit, b)
+		set(&values.Weights, hand.dps, atSpeed-b*data.WeaponSpeed)
+		set(&values.Weights, hand.speed, speed-b*shareOfSpeedRow)
+		set(&values.WeightsStdev, hand.averageHit, bSd)
+		set(&values.WeightsStdev, hand.dps, math.Hypot(atSpeedSd, bSd*data.WeaponSpeed))
+		set(&values.WeightsStdev, hand.speed, math.Hypot(speedSd, bSd*math.Abs(shareOfSpeedRow)))
+	}
+	set(&result.SampleCounts, hand.averageHit, result.SampleCounts.Get(hand.speed))
+}
+
 const (
-	StatWeightZ90                   = 1.645 // The two-sided 90% interval, the ± shown behind each EP.
-	StatWeightMaxTopUpPasses        = 3     // The first top-up, which sizes from the probe alone, and two that resize from the runs so far.
-	StatWeightTargetProbeIterations = 1000  // The probe's iterations with a target, both sides together; the request's own count plays no part.
+	StatWeightTargetProbeIterations = 1000 // With a target, the iterations every stat runs first, both sides together, and the unit of Max; the request's own count plays no part.
 )
 
-// The first player's per-iteration DPS, HPS, threat, DTPS and TMI of a run.
-type statWeightRunValues [5][]float64
-
-func statWeightValuesOf(run *proto.RaidSimResult) statWeightRunValues {
-	player := run.RaidMetrics.Parties[0].Players[0]
-	return statWeightRunValues{player.Dps.AllValues, player.Hps.AllValues, player.Threat.AllValues, player.Dtps.AllValues, player.Tmi.AllValues}
-}
-
-// The side's sums in statWeightRunValues order.
+// The side's sums in rounds.Metrics order.
 func statWeightSideSums(side *proto.StatWeightsSidePairs) [5]**proto.StatWeightsPairedSums {
 	return [5]**proto.StatWeightsPairedSums{&side.Dps, &side.Hps, &side.Tps, &side.Dtps, &side.Tmi}
-}
-
-func statWeightPairedSums(aggr *aggregator) *proto.StatWeightsPairedSums {
-	return &proto.StatWeightsPairedSums{N: int32(aggr.n), Sum: aggr.sum, SumSq: aggr.sumSq}
-}
-
-// Pairs each iteration of a stat run with the baseline's iteration offset+i, which ran at the same seed.
-func pairStatWeightRun(baseline statWeightRunValues, run *proto.RaidSimResult, offset int) *proto.StatWeightsSidePairs {
-	side := &proto.StatWeightsSidePairs{ChanceOfDeath: run.RaidMetrics.Parties[0].Players[0].ChanceOfDeath}
-	values := statWeightValuesOf(run)
-	for metric, sums := range statWeightSideSums(side) {
-		var aggr aggregator
-		for i, value := range values[metric] {
-			aggr.add(value - baseline[metric][offset+i])
-		}
-		*sums = statWeightPairedSums(&aggr)
-	}
-	return side
-}
-
-// Adds a later pass's pairs to a side's. The chance of death stays the first run's: one number per run
-// cannot pair by iteration, and the first runs of the baseline and of every stat share their iterations.
-func addStatWeightPairs(side *proto.StatWeightsSidePairs, pass *proto.StatWeightsSidePairs) {
-	passSums := statWeightSideSums(pass)
-	for metric, sums := range statWeightSideSums(side) {
-		aggr, passAggr := statWeightAggregator(*sums), statWeightAggregator(*passSums[metric])
-		*sums = statWeightPairedSums(aggr.merge(&passAggr))
-	}
 }
 
 func statWeightAggregator(sums *proto.StatWeightsPairedSums) aggregator {
@@ -360,7 +439,14 @@ func computeStatWeights(swcr *proto.StatWeightsCalcRequest) *proto.StatWeightsRe
 	if err != nil {
 		return &proto.StatWeightsResult{Error: err}
 	}
-	return result.ToProto()
+	// A dropped metric's EPs were not measured, so they read 0. Its weights were, and stay.
+	for _, metric := range swcr.DroppedMetrics {
+		values, _ := statWeightTargetValues(result, swcr.EpReferenceStat, swcr.HpsReferenceStat, metric)
+		values.EpValues, values.EpValuesStdev = NewUnitStats(), NewUnitStats()
+	}
+	weights := result.ToProto()
+	weights.DroppedMetrics = swcr.DroppedMetrics
+	return weights
 }
 
 func calcStatWeights(swcr *proto.StatWeightsCalcRequest) (*StatWeightsResult, *proto.ErrorOutcome) {
@@ -437,19 +523,34 @@ func calcStatWeights(swcr *proto.StatWeightsCalcRequest) (*StatWeightsResult, *p
 		result.PDeath.WeightsStdev.AddStat(stat, 0)
 	}
 
+	// A solved hand's weights can be below 0, as a faster weapon can be worth more.
+	signed := map[stats.UnitStat]bool{}
+	weighed := make([]stats.UnitStat, 0, len(swcr.StatPairs))
+	for _, statPairs := range swcr.StatPairs {
+		stat := stats.UnitStatFromIdx(int(statPairs.StatData.UnitStat))
+		weighed = append(weighed, stat)
+		if i := slices.IndexFunc(weaponHands, func(hand weaponHand) bool { return hand.speed == stat }); i >= 0 {
+			hand := weaponHands[i]
+			solveWeaponSpeedWeights(result, hand, statPairs)
+			weighed = append(weighed, hand.averageHit)
+			signed[hand.dps], signed[hand.averageHit], signed[hand.speed] = true, true, true
+		}
+	}
+
 	referenceStat := stats.Stat(swcr.EpReferenceStat)
 
 	// Compute EP results.
-	for _, statData := range swcr.StatPairs {
-		stat := stats.UnitStatFromIdx(int(statData.StatData.UnitStat))
-
+	for _, stat := range weighed {
 		calcEpResults := func(weightResults *StatWeightValues, refStat stats.Stat) {
 			if weightResults.Weights.Stats[refStat] == 0 {
 				return
 			}
 			mean := weightResults.Weights.Get(stat) / weightResults.Weights.Stats[refStat]
 			stdev := weightResults.WeightsStdev.Get(stat) / math.Abs(weightResults.Weights.Stats[refStat])
-			weightResults.EpValues.AddStat(stat, math.Abs(mean))
+			if !signed[stat] {
+				mean = math.Abs(mean)
+			}
+			weightResults.EpValues.AddStat(stat, mean)
 			weightResults.EpValuesStdev.AddStat(stat, math.Abs(stdev))
 		}
 
@@ -464,257 +565,64 @@ func calcStatWeights(swcr *proto.StatWeightsCalcRequest) (*StatWeightsResult, *p
 	return result, nil
 }
 
-// Per-side iteration totals that bring each stat's shown EP ± down to the target in every targeted
-// metric, sized by the metric that needs the most. A metric is skipped for a stat whose weight or
-// reference weight in it is 0, a stat at or under the target in all of them is left out, and the
-// baseline runs as far as the furthest stat. The sides divide the total because the low and high
-// runs pool their samples. A set multiplier caps each run at that multiple of the first pass's
-// iterations, and the plan is empty once StatWeightMaxTopUpPasses passes have run or without a
-// target above 0.
-func planStatWeightTopUp(request *proto.StatWeightsTopUpRequest) *proto.StatWeightsTopUpPlan {
-	target := request.Target
-	calc := request.Calc
-	plan := &proto.StatWeightsTopUpPlan{
-		BaselineIterations: calc.BaselineIterations,
+// The stat a targeted metric's EP divides by.
+func statWeightReference(epReferenceStat, hpsReferenceStat proto.Stat, metric proto.StatWeightsTargetMetric) stats.Stat {
+	if metric == proto.StatWeightsTargetMetric_StatWeightsTargetMetricHps {
+		return stats.Stat(hpsReferenceStat)
 	}
-	if target == nil || !(target.EpCi > 0) || request.Passes >= StatWeightMaxTopUpPasses {
-		return plan
-	}
-	result, err := calcStatWeights(calc)
-	if err != nil {
-		return plan
-	}
-
-	// Without a multiplier the int32 range still bounds the count, so the conversion below stays defined.
-	maxIterationsPerSide := float64(math.MaxInt32)
-	if target.MaxIterationMultiplier > 0 {
-		maxIterationsPerSide = min(maxIterationsPerSide, float64(calc.ProbeIterations)*float64(target.MaxIterationMultiplier))
-	}
-	targetMetrics := target.Metrics
-	if len(targetMetrics) == 0 {
-		targetMetrics = []proto.StatWeightsTargetMetric{proto.StatWeightsTargetMetric_StatWeightsTargetMetricDps}
-	}
-	metricValues := func(metric proto.StatWeightsTargetMetric) (*StatWeightValues, stats.Stat) {
-		switch metric {
-		case proto.StatWeightsTargetMetric_StatWeightsTargetMetricHps:
-			return &result.Hps, stats.Stat(calc.HpsReferenceStat)
-		case proto.StatWeightsTargetMetric_StatWeightsTargetMetricTps:
-			return &result.Tps, stats.Stat(calc.EpReferenceStat)
-		default:
-			return &result.Dps, stats.Stat(calc.EpReferenceStat)
-		}
-	}
-
-	for _, statPairs := range calc.StatPairs {
-		stat := stats.UnitStatFromIdx(int(statPairs.StatData.UnitStat))
-		samples := result.SampleCounts.Get(stat)
-		epStdev := 0.0
-		for _, metric := range targetMetrics {
-			values, refStat := metricValues(metric)
-			refWeight := values.Weights.Stats[refStat]
-			if values.Weights.Get(stat) == 0 || refWeight == 0 {
-				continue
-			}
-			// Every stat meets the target per rating point, a percent pseudo stat included, so the ± the dialog
-			// shows per 1% is the target times the stat's rating per percent.
-			_, ratingPerUnit, _ := ratingBehindStat(stat)
-			metricEpStdev := values.WeightsStdev.Get(stat) / math.Abs(refWeight) / ratingPerUnit
-			if StatWeightZ90*metricEpStdev/math.Sqrt(samples) > target.EpCi {
-				epStdev = max(epStdev, metricEpStdev)
-			}
-		}
-		if epStdev == 0 {
-			continue
-		}
-
-		sides := 1.0
-		if statPairs.Low != nil {
-			sides = 2
-		}
-		current := statPairs.High.Dps.N
-		needed := int32(math.Min(math.Ceil(math.Pow(StatWeightZ90*epStdev/target.EpCi, 2)/sides), maxIterationsPerSide))
-		if needed <= current {
-			continue
-		}
-
-		plan.Stats = append(plan.Stats, &proto.StatWeightsStatIterations{UnitStat: statPairs.StatData.UnitStat, Iterations: needed})
-		plan.BaselineIterations = max(plan.BaselineIterations, needed)
-	}
-	return plan
+	return stats.Stat(epReferenceStat)
 }
 
-// The iteration counts a progress message carries as int32, both scaled by one factor once the total
-// passes the int32 range, which a plan of up to MaxInt32 iterations per side reaches over two stats.
-func statWeightProgressCounts(done int64, total int64) (int32, int32) {
-	if total <= math.MaxInt32 {
-		return int32(done), int32(total)
+func statWeightTargetValues(result *StatWeightsResult, epReferenceStat, hpsReferenceStat proto.Stat, metric proto.StatWeightsTargetMetric) (*StatWeightValues, stats.Stat) {
+	refStat := statWeightReference(epReferenceStat, hpsReferenceStat, metric)
+	switch metric {
+	case proto.StatWeightsTargetMetric_StatWeightsTargetMetricHps:
+		return &result.Hps, refStat
+	case proto.StatWeightsTargetMetric_StatWeightsTargetMetricTps:
+		return &result.Tps, refStat
+	default:
+		return &result.Dps, refStat
 	}
-	return int32(float64(done) * math.MaxInt32 / float64(total)), math.MaxInt32
 }
 
-// Run stat weight sims and compute weights.
+// The points in one unit of a stat, which the target's ± is per: a percent pseudo stat's rating points, and for a
+// hand's speed the steps weapon speeds come in, 0.1 seconds or 0.01 attacks per second. Weapons of a kind differ by
+// less than a whole second or attack per second, and a ± held per one of those takes millions of iterations.
+func statWeightPointsPerUnit(stat stats.UnitStat) float64 {
+	for _, hand := range weaponHands {
+		if stat == hand.speed {
+			return TernaryFloat64(hand.perAttack, 100, 10)
+		}
+	}
+	_, ratingPerUnit, _ := ratingBehindStat(stat)
+	return ratingPerUnit
+}
+
+// The stdev of a stat's EP in a targeted metric, per point, or 0 when the stat's or the reference's weight in it is 0.
+// Every stat meets the target per point, so the ± the dialog shows per 1%, second or attack per second is the target
+// times the stat's points in one (statWeightPointsPerUnit).
+func statWeightEpStdev(result *StatWeightsResult, epReferenceStat, hpsReferenceStat proto.Stat, metric proto.StatWeightsTargetMetric, stat stats.UnitStat) float64 {
+	values, refStat := statWeightTargetValues(result, epReferenceStat, hpsReferenceStat, metric)
+	refWeight := values.Weights.Stats[refStat]
+	if values.Weights.Get(stat) == 0 || refWeight == 0 {
+		return 0
+	}
+	return values.WeightsStdev.Get(stat) / math.Abs(refWeight) / statWeightPointsPerUnit(stat)
+}
+
+// Runs the baseline and every stat's runs as lanes of one run and computes the weights. With a target each stat runs
+// until its EP ± reaches it (statWeightRule). Without one every lane runs the count buildStatWeightRequests sets.
 func runStatWeights(request *proto.StatWeightsRequest, progress chan *proto.ProgressMetrics, signals simsignals.Signals) *proto.StatWeightsResult {
 	requestData := buildStatWeightRequests(request)
-
-	var iterationsTotal int64 = int64(requestData.BaseRequest.SimOptions.Iterations)
-	var iterationsDone int64 = 0
-	var simsTotal int32 = 1
-	var simsCompleted int32 = 0
-
-	for _, reqData := range requestData.StatSimRequests {
-		if reqData.RequestLow != nil {
-			iterationsTotal += int64(reqData.RequestLow.SimOptions.Iterations)
-			simsTotal += 1
-		}
-		iterationsTotal += int64(reqData.RequestHigh.SimOptions.Iterations)
-		simsTotal += 1
+	if requestData.Error != nil {
+		return &proto.StatWeightsResult{Error: requestData.Error}
 	}
-
-	waitForResult := func(srcProgressChannel chan *proto.ProgressMetrics) *proto.RaidSimResult {
-		var lastCompleted int32 = 0
-		for metrics := range srcProgressChannel {
-			iterationsDone += int64(metrics.CompletedIterations - lastCompleted)
-			lastCompleted = metrics.CompletedIterations
-
-			if progress != nil {
-				completedIterations, totalIterations := statWeightProgressCounts(iterationsDone, iterationsTotal)
-				progress <- &proto.ProgressMetrics{
-					TotalIterations:     totalIterations,
-					CompletedIterations: completedIterations,
-					CompletedSims:       simsCompleted,
-					TotalSims:           simsTotal,
-				}
-			}
-
-			if metrics.FinalRaidResult != nil {
-				simsCompleted++
-				return metrics.FinalRaidResult
-			}
-		}
-		return nil
+	rule := newStatWeightRule(requestData.Rule)
+	err := runRequestsAsLanes(statWeightLaneRequests(requestData), requestData.Rule.MaxIterations, request.SimOptions, rule, isStatWeightsPrecisionRun(request), progress, func(message *proto.ProgressMetrics) {
+		message.PrecisionError, message.PrecisionTarget, message.WeightStats = rule.errorCi, rule.target.GetEpCi(), rule.statProgress
+	}, signals)
+	if err != nil {
+		return &proto.StatWeightsResult{Error: err}
 	}
-
-	simFunc := runSimConcurrent
-	// Don't use go threads in wasm, it just adds more overhead and makes the worker more unresponsive.
-	if IsRunningInWasm() {
-		simFunc = RunSim
-	}
-
-	baseProgress := make(chan *proto.ProgressMetrics, 100)
-	go simFunc(requestData.BaseRequest, baseProgress, signals)
-	baselineResult := waitForResult(baseProgress)
-	if baselineResult.Error != nil {
-		return &proto.StatWeightsResult{Error: baselineResult.Error}
-	}
-
-	// Only the baseline keeps its per-iteration values, for the stat runs of later passes to pair with.
-	baselineValues := statWeightValuesOf(baselineResult)
-	calc := &proto.StatWeightsCalcRequest{
-		EpReferenceStat:    requestData.EpReferenceStat,
-		HpsReferenceStat:   requestData.HpsReferenceStat,
-		ProbeIterations:    int32(len(baselineValues[0])),
-		BaselineIterations: int32(len(baselineValues[0])),
-		BaseChanceOfDeath:  baselineResult.RaidMetrics.Parties[0].Players[0].ChanceOfDeath,
-	}
-
-	// Iteration i runs at seed RandomSeed+i, so a run continued at the seed after its last iteration
-	// repeats what one longer run would have simulated.
-	continueRun := func(simRequest *proto.RaidSimRequest, done int32, iterations int32) *proto.RaidSimResult {
-		simOptions := googleProto.Clone(simRequest.SimOptions).(*proto.SimOptions)
-		simOptions.Iterations = iterations
-		simOptions.RandomSeed += int64(done)
-		continued := &proto.RaidSimRequest{
-			RequestId:  simRequest.RequestId,
-			Raid:       simRequest.Raid,
-			Encounter:  simRequest.Encounter,
-			SimOptions: simOptions,
-			Type:       simRequest.Type,
-		}
-		continuedProgress := make(chan *proto.ProgressMetrics, 100)
-		go simFunc(continued, continuedProgress, signals)
-		return waitForResult(continuedProgress)
-	}
-
-	type statWeightStatRun struct {
-		reqData *proto.StatWeightsStatRequestData
-		pairs   *proto.StatWeightsStatPairs
-	}
-	statRuns := make([]statWeightStatRun, 0, len(requestData.StatSimRequests))
-	statRunOf := func(unitStat int32) statWeightStatRun {
-		return statRuns[slices.IndexFunc(statRuns, func(run statWeightStatRun) bool { return run.reqData.StatData.UnitStat == unitStat })]
-	}
-
-	pairSide := func(simRequest *proto.RaidSimRequest, side **proto.StatWeightsSidePairs, done int32, iterations int32) *proto.ErrorOutcome {
-		result := continueRun(simRequest, done, iterations)
-		if result.Error != nil {
-			return result.Error
-		}
-		pass := pairStatWeightRun(baselineValues, result, int(done))
-		if *side == nil {
-			*side = pass
-		} else {
-			addStatWeightPairs(*side, pass)
-		}
-		return nil
-	}
-	runStat := func(run statWeightStatRun, done int32, iterations int32) *proto.ErrorOutcome {
-		if run.reqData.RequestLow != nil {
-			if err := pairSide(run.reqData.RequestLow, &run.pairs.Low, done, iterations); err != nil {
-				return err
-			}
-		}
-		return pairSide(run.reqData.RequestHigh, &run.pairs.High, done, iterations)
-	}
-
-	for _, reqData := range requestData.StatSimRequests {
-		run := statWeightStatRun{reqData: reqData, pairs: &proto.StatWeightsStatPairs{StatData: reqData.StatData}}
-		if err := runStat(run, 0, reqData.RequestHigh.SimOptions.Iterations); err != nil {
-			return &proto.StatWeightsResult{Error: err}
-		}
-		statRuns = append(statRuns, run)
-		calc.StatPairs = append(calc.StatPairs, run.pairs)
-	}
-
-	if request.Target == nil {
-		return computeStatWeights(calc)
-	}
-
-	for passes := int32(0); ; passes++ {
-		plan := planStatWeightTopUp(&proto.StatWeightsTopUpRequest{Calc: calc, Target: request.Target, Passes: passes})
-		if len(plan.Stats) == 0 {
-			break
-		}
-
-		baselineDelta := plan.BaselineIterations - calc.BaselineIterations
-		if baselineDelta > 0 {
-			iterationsTotal += int64(baselineDelta)
-			simsTotal++
-		}
-		for _, planned := range plan.Stats {
-			run := statRunOf(planned.UnitStat)
-			runs := TernaryInt32(run.reqData.RequestLow != nil, 2, 1)
-			iterationsTotal += int64(runs) * int64(planned.Iterations-run.pairs.High.Dps.N)
-			simsTotal += runs
-		}
-
-		if baselineDelta > 0 {
-			baseRes := continueRun(requestData.BaseRequest, calc.BaselineIterations, baselineDelta)
-			if baseRes.Error != nil {
-				return &proto.StatWeightsResult{Error: baseRes.Error}
-			}
-			for metric, values := range statWeightValuesOf(baseRes) {
-				baselineValues[metric] = append(baselineValues[metric], values...)
-			}
-			calc.BaselineIterations = int32(len(baselineValues[0]))
-		}
-		for _, planned := range plan.Stats {
-			run := statRunOf(planned.UnitStat)
-			done := run.pairs.High.Dps.N
-			if err := runStat(run, done, planned.Iterations-done); err != nil {
-				return &proto.StatWeightsResult{Error: err}
-			}
-		}
-	}
-
-	return computeStatWeights(calc)
+	return computeStatWeights(rule.calc())
 }

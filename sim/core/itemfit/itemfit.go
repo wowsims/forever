@@ -60,7 +60,7 @@ func ItemSlots(item Item) []proto.ItemSlot {
 	return nil
 }
 
-// The slots an enchant row's item types reach; a weapon enchant reaches both hands.
+// The slots an enchant row's item types reach. A weapon enchant reaches both hands.
 func EnchantSlots(enchant Enchant) []proto.ItemSlot {
 	types := append([]proto.ItemType{enchant.Type}, enchant.ExtraTypes...)
 	slots := make([]proto.ItemSlot, 0, len(types)*2)

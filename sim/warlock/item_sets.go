@@ -10,85 +10,69 @@ import (
 // The spells ItemSetSpell names for each set's thresholds. None of them is a warlock class spell, so the
 // generated table carries no reference to them.
 var (
-	pvpSpellDamage    = spelldata.MustFind(14047)   // spell damage
-	pvpImmolateCast   = spelldata.MustFind(23047)   // Immolate's cast time and global cooldown
-	pvpStamina        = spelldata.MustFind(14467)   // Stamina
-	demoniacDamage    = spelldata.MustFind(9417)    // 2pc: spell damage
-	demoniacCorrupt   = spelldata.MustFind(24486)   // 3pc: Corruption's damage
-	demoniacDeathCoil = spelldata.MustFind(24487)   // 5pc: Death Coil's cooldown
-	doomcallerImmo    = spelldata.MustFind(26116)   // 3pc: Immolate's damage
-	doomcallerBolt    = spelldata.MustFind(26117)   // 5pc: Shadow Bolt's cost
-	unspokenPets      = spelldata.MustFind(26118)   // 3pc: the demons' damage
-	demonheartHit     = spelldata.MustFind(1300966) // 2pc: hit
-	demonheartDemons  = spelldata.MustFind(1301094) // 4pc: spell damage against Demons
-	demonheartLifeTap = spelldata.MustFind(1301715) // 5pc: Life Tap's mana
+	pvpSpellDamage       = spelldata.MustFind(14047)   // spell damage
+	pvpImmolateCast      = spelldata.MustFind(23047)   // Immolate's cast time and global cooldown
+	pvpStamina           = spelldata.MustFind(14467)   // Stamina
+	demoniacDamage       = spelldata.MustFind(9417)    // 2pc: spell damage
+	demoniacCorrupt      = spelldata.MustFind(24486)   // 3pc: Corruption's damage
+	demoniacDeathCoil    = spelldata.MustFind(24487)   // 5pc: Death Coil's cooldown
+	doomcallerImmo       = spelldata.MustFind(26116)   // 3pc: Immolate's damage
+	doomcallerBolt       = spelldata.MustFind(26117)   // 5pc: Shadow Bolt's cost
+	unspokenPets         = spelldata.MustFind(26118)   // 3pc: the demons' damage
+	demonheartHit        = spelldata.MustFind(1300966) // 2pc: hit
+	demonheartDemons     = spelldata.MustFind(1301094) // 4pc: spell damage against Demons
+	demonheartSpellPower = spelldata.MustFind(1335846) // 4pc: spell damage and healing
+	demonheartLifeTap    = spelldata.MustFind(1301715) // 5pc: Life Tap's mana
 )
 
-// The six slots of a cloth PvP set, and of Demonheart Raiment.
-var sixPieceSlots = []proto.ItemSlot{
-	proto.ItemSlot_ItemSlotHead,
-	proto.ItemSlot_ItemSlotShoulder,
-	proto.ItemSlot_ItemSlotChest,
-	proto.ItemSlot_ItemSlotHands,
-	proto.ItemSlot_ItemSlotLegs,
-	proto.ItemSlot_ItemSlotFeet,
-}
-
-// A bonus that is the spell's parse and nothing else.
-func parsedSetBonus(row *spelldata.Spell) core.ApplySetBonus {
-	return func(agent core.Agent, setBonusAura *core.Aura) {
-		spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, row)
-	}
-}
-
-// The PvP sets share their three spells; the sets differ only in the piece counts they grant them at.
+// The PvP sets share their three spells. The sets differ only in the piece counts they grant them at.
 func pvpSetBonuses(spellDamageAt, immolateAt, staminaAt int32) map[int32]core.ApplySetBonus {
 	return map[int32]core.ApplySetBonus{
-		spellDamageAt: parsedSetBonus(pvpSpellDamage),
-		immolateAt:    parsedSetBonus(pvpImmolateCast),
-		staminaAt:     parsedSetBonus(pvpStamina),
+		spellDamageAt: shared.ParsedSetBonus(pvpSpellDamage),
+		immolateAt:    shared.ParsedSetBonus(pvpImmolateCast),
+		staminaAt:     shared.ParsedSetBonus(pvpStamina),
 	}
 }
 
 var ItemSetChampionsThreads = core.NewItemSet(core.ItemSet{
 	ID:      345,
 	Name:    "Champion's Threads",
-	Slots:   sixPieceSlots,
+	Slots:   shared.SixPieceSlots,
 	Bonuses: pvpSetBonuses(2, 4, 6),
 })
 
 var ItemSetLieutenantCommandersThreads = core.NewItemSet(core.ItemSet{
 	ID:      346,
 	Name:    "Lieutenant Commander's Threads",
-	Slots:   sixPieceSlots,
+	Slots:   shared.SixPieceSlots,
 	Bonuses: pvpSetBonuses(2, 4, 6),
 })
 
 var ItemSetWarlordsThreads = core.NewItemSet(core.ItemSet{
 	ID:      391,
 	Name:    "Warlord's Threads",
-	Slots:   sixPieceSlots,
+	Slots:   shared.SixPieceSlots,
 	Bonuses: pvpSetBonuses(6, 3, 2),
 })
 
 var ItemSetFieldMarshalsThreads = core.NewItemSet(core.ItemSet{
 	ID:      392,
 	Name:    "Field Marshal's Threads",
-	Slots:   sixPieceSlots,
+	Slots:   shared.SixPieceSlots,
 	Bonuses: pvpSetBonuses(6, 3, 2),
 })
 
 var ItemSetChampionsDreadgear = core.NewItemSet(core.ItemSet{
 	ID:      541,
 	Name:    "Champion's Dreadgear",
-	Slots:   sixPieceSlots,
+	Slots:   shared.SixPieceSlots,
 	Bonuses: pvpSetBonuses(2, 4, 6),
 })
 
 var ItemSetLieutenantCommandersDreadgear = core.NewItemSet(core.ItemSet{
 	ID:      547,
 	Name:    "Lieutenant Commander's Dreadgear",
-	Slots:   sixPieceSlots,
+	Slots:   shared.SixPieceSlots,
 	Bonuses: pvpSetBonuses(2, 4, 6),
 })
 
@@ -105,39 +89,28 @@ var ItemSetDemoniacsThreads = core.NewItemSet(core.ItemSet{
 		proto.ItemSlot_ItemSlotTrinket2,
 	},
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: parsedSetBonus(demoniacDamage),
-		3: parsedSetBonus(demoniacCorrupt),
-		5: parsedSetBonus(demoniacDeathCoil),
+		2: shared.ParsedSetBonus(demoniacDamage),
+		3: shared.ParsedSetBonus(demoniacCorrupt),
+		5: shared.ParsedSetBonus(demoniacDeathCoil),
 	},
 })
 
 // Ahn'Qiraj
 var ItemSetDoomcallersAttire = core.NewItemSet(core.ItemSet{
-	ID:   499,
-	Name: "Doomcaller's Attire",
-	Slots: []proto.ItemSlot{
-		proto.ItemSlot_ItemSlotHead,
-		proto.ItemSlot_ItemSlotShoulder,
-		proto.ItemSlot_ItemSlotChest,
-		proto.ItemSlot_ItemSlotLegs,
-		proto.ItemSlot_ItemSlotFeet,
-	},
+	ID:    499,
+	Name:  "Doomcaller's Attire",
+	Slots: shared.FivePieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		3: parsedSetBonus(doomcallerImmo),
-		5: parsedSetBonus(doomcallerBolt),
+		3: shared.ParsedSetBonus(doomcallerImmo),
+		5: shared.ParsedSetBonus(doomcallerBolt),
 	},
 })
 
 // Ahn'Qiraj
 var ItemSetImplementsOfUnspokenNames = core.NewItemSet(core.ItemSet{
-	ID:   500,
-	Name: "Implements of Unspoken Names",
-	Slots: []proto.ItemSlot{
-		proto.ItemSlot_ItemSlotBack,
-		proto.ItemSlot_ItemSlotFinger1,
-		proto.ItemSlot_ItemSlotFinger2,
-		proto.ItemSlot_ItemSlotMainHand,
-	},
+	ID:    500,
+	Name:  "Implements of Unspoken Names",
+	Slots: shared.CloakRingWeaponSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		// Effect 2 raises the demons' passive, which raises all they deal, by the tooltip's 5%. The store
 		// does not carry the passive, so the share is the demons' damage multiplier.
@@ -173,20 +146,18 @@ var ItemSetPlagueheartRaiment = core.NewItemSet(core.ItemSet{
 })
 
 // Tier 1
-// The ItemSet row lists six pieces, head and chest among them, but the game files ship only the
-// shoulders, hands, legs and feet, so the 5-piece bonus cannot be worn yet. The 3-piece bonus
-// shortens Banish, which the sim does not cast.
 var ItemSetDemonheartRaiment = core.NewItemSet(core.ItemSet{
 	ID:    2100,
 	Name:  "Demonheart Raiment",
-	Slots: sixPieceSlots,
+	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: parsedSetBonus(demonheartHit),
-		4: func(_ core.Agent, setBonusAura *core.Aura) {
-			shared.AttachSpellDamageVersus(setBonusAura, demonheartDemons)
+		2: shared.ParsedSetBonus(demonheartHit),
+		3: shared.ParsedSetBonus(spelldata.MustFind(1301068)), // Reduces the cast time of your Banish spell by 1.5 sec.
+		4: func(agent core.Agent, setBonusAura *core.Aura) {
+			shared.AttachSpellDamageVersus(setBonusAura, demonheartDemons).ExposeToAPL(demonheartDemons.ID)
+			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, demonheartSpellPower)
 		},
-		// "Your Life Tap generates 20% more Mana at no additional Health cost." No test wears it, since only
-		// four of the six pieces ship.
+		// "Your Life Tap generates 20% more Mana at no additional Health cost."
 		// TODO: Ingame test needed -- whether the 20% adds to Improved Life Tap or multiplies with it, and
 		// whether the demon's Demonic Energies share grows with it.
 		5: func(agent core.Agent, setBonusAura *core.Aura) {

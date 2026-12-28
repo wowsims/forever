@@ -398,7 +398,7 @@ func TestCompleteUsePaths(t *testing.T) {
 	}
 }
 
-// The line right under a when line is its first row; under an unfinished condition, the condition goes on (SPEC.md
+// The line right under a when line is its first row. Under an unfinished condition, the condition goes on (SPEC.md
 // §6.9).
 func TestCompleteWhenBody(t *testing.T) {
 	for _, c := range []struct{ source, want string }{

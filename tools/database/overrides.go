@@ -49,8 +49,8 @@ var IgnoreSpellEffectBySpellEffectType = map[dbc.SpellEffectType][]int{
 	dbcenums.E_TELEPORT_UNITS: {},
 }
 
-// Spells that are flavour rather than mechanics, keyed by spell ID so that reporting them as
-// missing effects can be suppressed without hiding anything real.
+// Spells that are flavour, or do nothing the sim models, keyed by spell ID so that reporting them as missing item
+// effects or set bonuses can be suppressed without hiding anything real.
 //
 // Keyed per spell on purpose. The shortcut, treating an effect made only of A_DUMMY auras as noise,
 // does not hold: A_DUMMY is how a whole class of real item effects is encoded, every relic, idol,
@@ -58,9 +58,26 @@ var IgnoreSpellEffectBySpellEffectType = map[dbc.SpellEffectType][]int{
 var IgnoreMissingEffectBySpellID = map[int]string{
 	16372:   "Seal of Ascension - no tooltip and no mechanic",
 	1298517: "Book of the Dead - a dummy aura with no tooltip; whatever it does in game, the skeleton's measured numbers hold it (EV-0217)",
+	1300668: "Cannonball Runner - a dummy aura with no tooltip; the cannon's doubled hits on Undead are 17501's versus override (EV-0288)",
 	1317479: "Gnomish Battle Chicken - a dummy aura with no tooltip; whatever it does in game, the chicken's measured numbers hold it (EV-0241)",
 	1317480: "Gnomish Battle Chicken's Battle Squawk - a dummy aura with no tooltip; whatever it does in game, the chicken's measured numbers hold it (EV-0241)",
+	1318325: "Arcanite Dragonling - a dummy aura with no tooltip; whatever it does in game, the dragonling's measured numbers hold it (EV-0270)",
 	1318846: "Eye of the Beast - no tooltip and no mechanic; the item's crit and its on-use are its other two effects",
+	1302712: "Beast Unleashed (Beaststalker 4pc, Beastmaster 5pc) - removes a root, and nothing roots the player in the sim",
+	1309283: "Inverted Stopwatch - speeds up walking backwards, which the sim never does",
+	1302698: "Shadowcraft and Darkmantle 4pc - removes a snare, and nothing snares the player in the sim",
+	1302721: "Battlegear of Valor and Heroism 4pc - removes a disarm, and nothing disarms the player in the sim",
+	1302718: "The Elements and The Five Thunders 4pc - disarms the attacker, and the sim has no disarm effect",
+	1301126: "The Gladiator 2pc - resists fear, and nothing fears the player in the sim",
+	27733:   "Ironweave Battlesuit 4pc - resists silences and interrupts, and nothing silences or interrupts the player in the sim",
+	17330:   "The Hanging Thread - negates a knockback, and nothing knocks the player back in the sim",
+	1292121: "Silverlaine's Family Seal - movement speed only in Tirisfal Glades, Silverpine Forest and Shadowfang Keep, zones the sim never fights in",
+	1292575: "Nightskulker Ring - movement speed only in Duskwood, a zone the sim never fights in",
+	1293199: "Agamaggan's Clutch - movement speed only in The Barrens, Thousand Needles and Razorfen, zones the sim never fights in",
+	1309369: "Forsaken Greataxe, Gnarled Necromancer's Staff - movement speed only in Silverpine Forest and Hillsbrad Foothills, zones the sim never fights in",
+	1311895: "Rusthowl's Worn Collar - movement speed only in Mount Hyjal, a zone the sim never fights in",
+	1318244: "Blessing of Kalimdor 2pc - movement speed only in The Barrens and Stonetalon Mountains, zones the sim never fights in",
+	1315080: "Rider of the Plaguelands 2pc - mounted speed, and the sim never mounts",
 }
 
 // Absorbs a server script restricts to spells the game files do not list, keyed by spell ID with the
@@ -71,13 +88,24 @@ var UnsupportedAbsorbBySpellID = map[int32]string{}
 // players still wear them.
 var EffectFloorExemptions = map[int32]string{
 	899:    "Venom Web Fang: melee players wear it for the Poison proc (EV-0183)",
+	1482:   "Shadowfang: melee players wear it for the Shadow Bolt proc (EV-0247)",
+	3194:   "Black Malice: melee players wear it for the Shadow Bolt proc (EV-0136)",
 	3336:   "Flesh Piercer: melee players wear it for the Rend proc (EV-0183)",
 	3822:   "Runic Darkblade: melee players wear it for the Shadow Bolt proc (EV-0183)",
 	4449:   "Naraxis' Fang: melee players wear it for the Poison proc (EV-0183)",
 	5752:   "Wyvern Tailspike: melee players wear it for the Poison proc (EV-0153)",
+	6469:   "Venomstrike: hunters wear it for the Venom Shot proc (EV-0136)",
+	6681:   "Thornspike: melee players wear it for the Thornspike proc (EV-0136)",
+	6909:   "Strike of the Hydra: melee players wear it for the Corrosive Poison proc (EV-0136)",
 	7284:   "Red Whelp Gloves: melee players wear them for the Firebolt proc (EV-0177)",
 	9449:   "Manual Crowd Pummeler: a level 60 melee swaps it in for its on-use attack speed",
+	273293: "Bandsaw Wristbands: tanks wear them for the damage on every block (EV-0322)",
+	273840: "Cursed Murloc Eye: players wear it for the Shadow damage on every hit (EV-0226)",
+	273841: "Twilight Maul: melee players wear it for the Lightning Bolt proc (EV-0136)",
+	274159: "Thorncursed Grips: melee players wear them for the Nature damage on every melee hit (EV-0322)",
+	279895: "Ironforge Greathammer: melee players wear it for the Firebolt proc (EV-0136)",
 	282703: "Needletooth's Needletooth: melee players wear it for the Puncture proc (EV-0183)",
+	286982: "Unearthed Barrier: tanks wear it for the damage on every block (EV-0322)",
 }
 
 var OtherItemIdsToFetch = []string{}
@@ -119,6 +147,12 @@ var ItemSetClasses = map[int32]proto.Class{
 	530: proto.Class_ClassHunter,  // Cryptstalker Armor
 }
 
+// Quest rewards every class wears in Forever, which ApplyQuestClasses leaves open whatever their quests' classes,
+// keyed by item id.
+var QuestClassExemptions = map[int32]string{
+	219345: "Infernal Lasso: its quest names hunters and druids, and wearers of all nine classes are seen (EV-0258)",
+}
+
 // NPCs QuestieDB lists as vendors that sell nothing in game, keyed by NPC id.
 var NotVendorNpcs = map[int32]string{
 	230565: "Ironforge Guard",
@@ -136,7 +170,7 @@ func ApplyItemSetClasses(db *WowDatabase) {
 }
 
 // Where two sets with items share a name, a piece of the lower set id ships only when the higher set has no piece of
-// its type, and then joins the higher set and takes the classes its pieces allow; an ItemAllowList item stays. The
+// its type, and then joins the higher set and takes the classes its pieces allow. An ItemAllowList item stays. The
 // Classic pieces allow every class, while their quests and the reissued pieces name one.
 // Reissued set pieces in EV-0144.
 func DropLowerSameNameSets(db *WowDatabase) {
@@ -179,16 +213,39 @@ func DropLowerSameNameSets(db *WowDatabase) {
 	}
 }
 
-// Where a set ships a piece its ItemSet row does not list, a piece the row does list for that slot is dropped.
-// Reissued set pieces in EV-0144.
-func DropListedSetPiecesBesideUnlistedOnes(db *WowDatabase, listed map[int32]bool) {
+// The reissued dungeon sets. Their ItemSet rows list the Classic pieces each reissue replaced (EV-0144). Keyed by
+// item set id.
+var ReissuedDungeonSets = map[int32]string{
+	1667: "Feralheart Raiment",
+	1668: "Beaststalker Armor",
+	1669: "Beastmaster Armor",
+	1670: "Magister's Regalia",
+	1671: "Sorcerer's Regalia",
+	1672: "Lightforge Armor",
+	1673: "Soulforge Armor",
+	1674: "Vestments of the Devout",
+	1675: "Vestments of the Virtuous",
+	1676: "Darkmantle Armor",
+	1677: "Shadowcraft Armor",
+	1678: "The Elements",
+	1679: "The Five Thunders",
+	1680: "Dreadmist Raiment",
+	1681: "Deathmist Raiment",
+	1778: "Battlegear of Heroism",
+}
+
+// Reissued dungeon sets list obsolete pieces in ItemSet (EV-0144). Raid sets can omit wearable crafted pieces.
+func DropObsoleteDungeonSetPieces(db *WowDatabase, listed map[int32]bool) {
 	type setPiece struct {
 		set      int32
 		itemType proto.ItemType
 	}
 	unlisted := map[setPiece]bool{}
 	for id, item := range db.Items {
-		if item.SetId > 0 && !listed[id] {
+		if listed[id] {
+			continue
+		}
+		if _, ok := ReissuedDungeonSets[item.SetId]; ok {
 			unlisted[setPiece{item.SetId, item.Type}] = true
 		}
 	}
@@ -196,7 +253,7 @@ func DropListedSetPiecesBesideUnlistedOnes(db *WowDatabase, listed map[int32]boo
 		if _, ok := ItemAllowList[id]; ok {
 			continue
 		}
-		if item.SetId > 0 && listed[id] && unlisted[setPiece{item.SetId, item.Type}] {
+		if listed[id] && unlisted[setPiece{item.SetId, item.Type}] {
 			delete(db.Items, id)
 		}
 	}
@@ -216,8 +273,11 @@ var ItemAllowList = map[int32]struct{}{
 	8345:   {}, // Wolfshead Helm
 	10725:  {}, // Gnomish Battle Chicken: a common trinket whose Battle Chicken the sim summons (EV-0241)
 	11815:  {}, // Hand of Justice
+	17721:  {}, // Gloves of the Greatfather: an item level 38 craft with more healing and spell damage than its level gives
 	18168:  {}, // Force Reactive Disk
 	19337:  {}, // The Black Book
+	263411: {}, // Idol of Shifting Tides: an item level 16 quest relic druids wear in raids (EV-0284)
+	263412: {}, // Totem of Charged Flames: an item level 10 quest relic shamans wear in raids (EV-0284)
 	282703: {}, // Needletooth's Needletooth
 }
 
@@ -234,7 +294,8 @@ var ItemDenyList = map[int32]struct{}{
 	22736: {},
 	23363: {}, // Titanic Breastplate
 	24265: {},
-	// Season of Discovery items the game files still carry. Forever gives most of what it keeps a new id; SoD ids whose rows Forever re-budgeted itself are not listed.
+	// Season of Discovery items the game files still carry. Forever gives most of what it keeps a new id. SoD ids whose
+	// rows Forever re-budgeted itself, or that Forever players wear (EV-0258), are not listed.
 	202256: {}, // Privateer's Ornate Pistol
 	205218: {}, // Libram of Discovery
 	205420: {}, // Libram of Judgement
@@ -257,7 +318,6 @@ var ItemDenyList = map[int32]struct{}{
 	208851: {}, // Libram of Justice
 	210195: {}, // Unbalanced Idol
 	210534: {}, // Idol of the Wild
-	210781: {}, // Phoenix Bindings
 	211472: {}, // Libram of Banishment
 	211500: {}, // Resilient Cloth Headband
 	211856: {}, // Resilient Mail Coif
@@ -276,13 +336,8 @@ var ItemDenyList = map[int32]struct{}{
 	213594: {}, // Idol of the Heckler
 	215112: {}, // UNUSED - Cloak of Arcane Insulation
 	215113: {}, // UNUSED - Razor-Lined Shoulderpads
-	215365: {}, // Invoker's Mantle
-	215366: {}, // Invoker's Cord
 	217270: {}, // Turtle Scale Gloves
 	217273: {}, // Golden Scale Gauntlets
-	217287: {}, // Greater Mystic Wand
-	217314: {}, // Moonsight Rifle
-	219345: {}, // Infernal Lasso
 	220794: {}, // Knight's Plate Hauberk
 	220795: {}, // Knight-Lieutenant's Plate Pauldrons
 	220796: {}, // Blood Guard's Plate Pauldrons
@@ -1058,7 +1113,9 @@ var ConsumableAllowList = []int32{
 	13452, // Elixir of the Mongoose
 	13454, // Greater Arcane Elixir
 	12662, // Demonic Rune
+	20520, // Dark Rune, a Trade Goods item as Demonic Rune is
 	12217, // Dragonbreath Chili, whose proc sim/common/forever registers by hand
+	12450, // Juju Flurry, a Quest-class item sim/common/forever registers by hand
 	12451, // Juju Power, a Quest-class item
 	12460, // Juju Might, a Quest-class item
 	// The Natural flasks, whose zone bonus sim/common/forever registers by hand
@@ -1104,10 +1161,18 @@ var ConsumableDenyList = []int32{
 	289329, // Elixir of Endless Growth
 	289330, // Scroll of Endless Speed
 	289334, // Elixir of Endless Experience
-	// Mage familiar summons, which the settings leave out
+	// The weaker mage familiars, which Scroll of Cat Familiar replaces (EV-0329)
 	275069, // Scroll of Rat Familiar
 	277483, // Scroll of Frog Familiar
-	277493, // Scroll of Cat Familiar
+	// Scourge Invasion rewards, which phase 1 does not hold
+	23122, // Consecrated Sharpening Stone
+	23123, // Blessed Wizard Oil
+	// Zul'Gurub and Zandalar Tribe rewards, which phase 1 does not hold
+	20004, // Major Troll's Blood Elixir
+	20007, // Mageblood Elixir
+	20079, // Spirit of Zanza
+	20748, // Brilliant Mana Oil
+	20749, // Brilliant Wizard Oil
 	// Season of Discovery consumables the game files still carry
 	206177, // Pine Nut Butter
 	210708, // Elixir of Coalesced Regret
@@ -1120,6 +1185,7 @@ var ConsumableDenyList = []int32{
 	211957, // Scroll of Arcane Power I
 	213564, // Scroll of Minor Evocation
 	215127, // High-Yield Radiation Bomb
+	215168, // Ez-Thro Radiation Bomb
 	217308, // Enchanted Sigil: Innovation
 	217398, // Lesser Arcane Elixir
 	217495, // Scroll of Cryoblast
@@ -1149,6 +1215,15 @@ var ConsumablesCountWithElixirs = []int32{
 	12460, // Juju Might
 }
 
+// The mage familiar the settings offer, whose Intellect stacks with the elixirs' and Arcane Intellect (EV-0329).
+var familiarScrolls = []int32{
+	277493, // Scroll of Cat Familiar
+}
+
+// Scrolls whose stats count outside the elixirs' and the raid buffs that overwrite those. The generator sets
+// their stacks_with_elixirs.
+var ScrollsStackWithElixirs = familiarScrolls
+
 // Exclusive groups the server keeps that the rows do not state: the game files carry no stacking
 // table, the rows group by aura only elixirs and scrolls, and by category only the stat consumables
 // whose category cooldown lasts as long as their buffs. A consumable named here takes this group
@@ -1160,12 +1235,11 @@ var ConsumablesCountWithElixirs = []int32{
 // Midsummer Sausage 23326 (A_MOD_DAMAGE_DONE every school).
 var ConsumableExclusiveGroups = []ConsumableGroup{
 	{Group: ConsumableGroupKey{Key: "Zanza", Name: "Zanza"}, Items: []int32{
-		8410,  // R.O.I.D.S.
-		8411,  // Lung Juice Cocktail
-		8412,  // Ground Scorpok Assay
-		8423,  // Cerebral Cortex Compound
-		8424,  // Gizzard Gum
-		20079, // Spirit of Zanza
+		8410, // R.O.I.D.S.
+		8411, // Lung Juice Cocktail
+		8412, // Ground Scorpok Assay
+		8423, // Cerebral Cortex Compound
+		8424, // Gizzard Gum
 	}},
 	{Group: ConsumableGroupKey{Key: "Rum", Name: "Rum"}, Items: []int32{
 		17048, // Rumsey Rum
@@ -1179,6 +1253,8 @@ var ConsumableExclusiveGroups = []ConsumableGroup{
 		22237, // Dark Desire
 		23327, // Fire-toasted Bun
 	}},
+	// A pick of its own in the scroll row, apart from Scroll of Intellect's.
+	{Group: ConsumableGroupKey{Key: "Familiar", Name: "Familiar"}, Items: familiarScrolls},
 }
 
 // The world events by the ItemSparse.RequiredHoliday ids the items state.
@@ -1390,7 +1466,7 @@ var EnchantAllowList = []int32{
 var EnchantOverrides = []*proto.UIEnchant{
 	// The head/leg resistance kits grant their stats through an equip spell the game
 	// files lack, so they have to be filled in by hand.
-	{EffectId: 2681, ItemId: 22635, SpellId: 28162, Name: "Savage Guard", Stats: stats.Stats{stats.NatureResistance: 10}.ToProtoArray()},
-	{EffectId: 2682, ItemId: 22636, SpellId: 28164, Name: "Ice Guard", Stats: stats.Stats{stats.FrostResistance: 10}.ToProtoArray()},
-	{EffectId: 2683, ItemId: 22638, SpellId: 28166, Name: "Shadow Guard", Stats: stats.Stats{stats.ShadowResistance: 10}.ToProtoArray()},
+	{EffectId: 2681, ItemId: 22635, SpellId: 28162, Name: "Savage Guard", UnitStats: &proto.UnitStats{Stats: stats.Stats{stats.NatureResistance: 10}.ToProtoArray()}},
+	{EffectId: 2682, ItemId: 22636, SpellId: 28164, Name: "Ice Guard", UnitStats: &proto.UnitStats{Stats: stats.Stats{stats.FrostResistance: 10}.ToProtoArray()}},
+	{EffectId: 2683, ItemId: 22638, SpellId: 28166, Name: "Shadow Guard", UnitStats: &proto.UnitStats{Stats: stats.Stats{stats.ShadowResistance: 10}.ToProtoArray()}},
 }

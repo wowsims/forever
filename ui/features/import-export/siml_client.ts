@@ -24,5 +24,5 @@ const answered = <T extends { error: string }>(result: T): T => {
 /** `text` read as the file `path` names, whose double extension gives its kind. A use line is refused. */
 export const parseSiml = async (sim: Sim, path: string, text: string) => answered(await sim.simlParse(SimlParseRequest.create({ path, text })));
 
-/** Settings printed as a file of `section`, or a full setup with none; text that would not read back gives its problems. */
+/** Settings printed as a file of `section`, or a full setup with none. Text that would not read back gives its problems. */
 export const printSiml = async (sim: Sim, request: Partial<SimlPrintRequest>) => answered(await sim.simlPrint(SimlPrintRequest.create(request)));

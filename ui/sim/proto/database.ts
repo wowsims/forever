@@ -1,15 +1,27 @@
 import { EquipmentSpec, ItemRandomSuffix, ItemSlot, ItemSpec, ItemSwap, PresetEncounter, PresetTarget } from '@generated/proto/common';
 import { Consumable, ItemEffectRandPropPoints, SimDatabase } from '@generated/proto/db';
 import { SpellEffect } from '@generated/proto/spell';
-import { IconData, SetBonusProcRate, UIDatabase, UIEnchant as Enchant, UIFaction, UIItem as Item, UINPC as Npc, UIZone as Zone } from '@generated/proto/ui';
+import {
+	IconData,
+	InstanceType,
+	SetBonusProcRate,
+	UIDatabase,
+	UIEnchant as Enchant,
+	UIFaction,
+	UIItem as Item,
+	UINPC as Npc,
+	UIZone as Zone,
+} from '@generated/proto/ui';
 
 import { CacheHandler } from '../cache/cache_handler';
 import { CHARACTER_LEVEL } from '../constants/mechanics';
-import { arrayEquals, distinct } from '../utils/collections';
+import { arrayEquals, distinct, pushTo } from '../utils/collections';
+import { onceUnlessFailed } from '../utils/misc';
 import { EquippedItem } from './equipped_item';
 import { Gear, ItemSwapGear } from './gear';
 import { enchantAppliesToItem, getEligibleEnchantSlots, getEligibleItemSlots } from './items';
 import { Stats } from './stats';
+import { tooltipIconData } from './tooltips';
 import { loadLocalIcons, WOWHEAD_DOMAIN, WOWHEAD_EXPANSION_ENV } from './wowhead';
 
 const dbUrlJson = '/forever/assets/database/db.json';
@@ -24,32 +36,28 @@ const RANK_REGEX = /Rank ([0-9]+)/g;
 const iconRequestCache = new CacheHandler<Promise<IconData>>();
 
 export class Database {
-	private static loadPromise: Promise<Database> | null = null;
 	private static instance: Database | null = null;
 
-	/** Shared by the whole page, so it takes no AbortSignal; retries, and clears the memo on failure. */
+	private static readonly load = onceUnlessFailed(async () => {
+		// The page entries start the local icon manifest first. It is awaited here too, so an icon url built
+		// from the database finds it on every page that loads the database.
+		const [dbData, itemFirstSeen] = await Promise.all([Database.loadWithRetry(), Database.loadItemFirstSeen(), loadLocalIcons()]);
+		const db = new Database(dbData, itemFirstSeen);
+		Database.instance = db;
+		return db;
+	});
+
+	/** Shared by the whole page, so it takes no AbortSignal. It retries, and clears the memo on failure. */
 	static async get(): Promise<Database> {
-		if (!Database.loadPromise) {
-			Database.loadPromise = (async () => {
-				// Every icon url is built after the database loads, so the local icon manifest loads with it.
-				const [dbData, itemFirstSeen] = await Promise.all([Database.loadWithRetry(), Database.loadItemFirstSeen(), loadLocalIcons()]);
-				const db = new Database(dbData, itemFirstSeen);
-				Database.instance = db;
-				return db;
-			})().catch(error => {
-				// Never memoize a failure (cf. getSharedWasmModule): one transient error must not brick every later caller.
-				Database.loadPromise = null;
-				throw error;
-			});
-		}
-		return Database.loadPromise;
+		return Database.load();
 	}
 
 	private static async loadWithRetry(attempts = 3, backoffMs = 250): Promise<UIDatabase> {
 		for (let attempt = 1; ; attempt++) {
 			try {
 				if (READ_JSON) {
-					const resp = await fetch(dbUrlJson);
+					// The browser's cache can hold an older build's file, which this page may not read.
+					const resp = await fetch(dbUrlJson, { cache: attempt > 1 ? 'reload' : 'default' });
 					return UIDatabase.fromJson(await resp.json());
 				}
 				const buf = await fetch(dbUrlBin).then(r => r.arrayBuffer());
@@ -68,8 +76,11 @@ export class Database {
 		try {
 			const response = await fetch(itemFirstSeenUrl);
 			if (!response.ok) throw new Error(`HTTP ${response.status}`);
-			const entries: Array<{ id: number; firstSeen: number }> = await response.json();
-			return new Map(entries.map(({ id, firstSeen }) => [id, firstSeen]));
+			// An enchant's line holds its effect and spell in place of an item id.
+			const entries: Array<{ id?: number; firstSeen: number }> = await response.json();
+			const stamps = new Map<number, number>();
+			for (const { id, firstSeen } of entries) if (id !== undefined) stamps.set(id, firstSeen);
+			return stamps;
 		} catch (error) {
 			console.warn(`Item first-seen stamps failed to load from ${itemFirstSeenUrl}:`, error);
 			return new Map();
@@ -126,6 +137,7 @@ export class Database {
 	private readonly consumables = new Map<number, Consumable>();
 	private readonly spellEffects = new Map<number, SpellEffect>();
 	private readonly setBonusProcRates: SetBonusProcRate[] = [];
+	private raidDropZones: ReadonlyArray<Zone> | null = null;
 
 	private loadedLeftovers = false;
 
@@ -154,9 +166,7 @@ export class Database {
 		db.randomSuffixes.forEach(randomSuffix => this.randomSuffixes.set(randomSuffix.id, randomSuffix));
 		db.itemEffectRandPropPoints.forEach(ieRpp => this.itemEffectRandPropPoints.set(ieRpp.ilvl, ieRpp));
 		db.enchants.forEach(enchant => {
-			const rows = this.enchantsByEffectId.get(enchant.effectId);
-			if (rows) rows.push(enchant);
-			else this.enchantsByEffectId.set(enchant.effectId, [enchant]);
+			pushTo(this.enchantsByEffectId, enchant.effectId, enchant);
 			const slots = getEligibleEnchantSlots(enchant);
 			slots.forEach(slot => {
 				if (!this.enchantsBySlot[slot]) {
@@ -188,6 +198,7 @@ export class Database {
 		db.consumables.forEach(consumable => this.consumables.set(consumable.id, consumable));
 		db.spellEffects.forEach(spellEffect => this.spellEffects.set(spellEffect.id, spellEffect));
 		this.setBonusProcRates.push(...db.setBonusProcRates);
+		this.raidDropZones = null;
 	}
 
 	getAllItems(): Array<Item> {
@@ -206,7 +217,7 @@ export class Database {
 		return this.items.get(id);
 	}
 
-	/** The unix second the sim's database first held the item; undefined when unknown. */
+	/** The unix second the sim's database first held the item. It is undefined when unknown. */
 	getItemFirstSeen(id: number): number | undefined {
 		return this.itemFirstSeen.get(id);
 	}
@@ -258,6 +269,18 @@ export class Database {
 	}
 	getAllZones(): Array<Zone> {
 		return Array.from(this.zones.values());
+	}
+	/** The raid zones some item drops in, sorted by name. */
+	getRaidDropZones(): ReadonlyArray<Zone> {
+		if (!this.raidDropZones) {
+			const dropZoneIds = new Set(
+				this.getAllItems().flatMap(item => item.sources.flatMap(src => (src.source.oneofKind == 'drop' ? [src.source.drop.zoneId] : []))),
+			);
+			this.raidDropZones = this.getAllZones()
+				.filter(zone => zone.instanceType == InstanceType.InstanceTypeRaid && dropZoneIds.has(zone.id))
+				.sort((a, b) => a.name.localeCompare(b.name));
+		}
+		return this.raidDropZones;
 	}
 
 	lookupItemSpec(itemSpec: ItemSpec): EquippedItem | null {
@@ -367,13 +390,13 @@ export class Database {
 		return db.spellIcons[spellId];
 	}
 
-	// Dedupes concurrent lookups for the same id. A request that comes back without an icon is
-	// dropped from the cache so a transient failure isn't remembered as "this id has no icon".
+	// Dedupes concurrent lookups for the same id. A failed request answers no id and
+	// is dropped from the cache, so it isn't remembered as "this id has no icon".
 	private static sharedIconRequest(cacheKey: string, makeRequest: () => Promise<IconData>): Promise<IconData> {
 		let request = iconRequestCache.get(cacheKey);
 		if (!request) {
 			request = makeRequest().then(data => {
-				if (!data.icon) iconRequestCache.delete(cacheKey);
+				if (!data.id) iconRequestCache.delete(cacheKey);
 				return data;
 			});
 			iconRequestCache.set(cacheKey, request);
@@ -387,11 +410,16 @@ export class Database {
 	private static async getWowheadSpellTooltipData(id: number): Promise<IconData> {
 		return Database.getWowheadTooltipData(id, 'spell');
 	}
-	private static async getWowheadTooltipData(id: number, tooltipPostfix: string): Promise<IconData> {
+	// The tooltip files name every spell and every item the database lacks; Wowhead answers the rest.
+	private static async getWowheadTooltipData(id: number, tooltipPostfix: 'item' | 'spell'): Promise<IconData> {
+		const own = await tooltipIconData(tooltipPostfix, id);
+		if (own) return IconData.create({ id, ...own });
 		const params = new URLSearchParams({ lvl: String(CHARACTER_LEVEL), dataEnv: String(WOWHEAD_EXPANSION_ENV) });
 		const url = `https://nether.wowhead.com/${WOWHEAD_DOMAIN}/tooltip/${tooltipPostfix}/${id}?${params}`;
 		try {
 			const response = await fetch(url);
+			// Wowhead has no such spell or item.
+			if (response.status === 404) return IconData.create({ id });
 			const json = await response.json();
 			let reportedRank = 0;
 			if (tooltipPostfix === 'spell') {

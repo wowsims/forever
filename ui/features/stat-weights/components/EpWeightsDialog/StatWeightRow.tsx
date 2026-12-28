@@ -1,8 +1,8 @@
 import type { StatWeightsResult, StatWeightValues } from '@generated/proto/api';
-import type { Stat } from '@generated/proto/common';
 import type { DisplayMetrics } from '@sim/hooks/useDisplayMetrics';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import type { Player } from '@sim/player/player';
+import { exclusionPseudoStat } from '@sim/proto/equipped_item';
 import { scaledEpValue, type Stats, type UnitStat } from '@sim/proto/stats';
 import type { StatWeightActionSettings } from '@sim/settings/stat_weight_settings';
 import { subscribeStatWeightsChange } from '@sim/state/subscriptions';
@@ -14,10 +14,11 @@ import { NumberField } from '@ui-kit/TextField';
 import { TooltipButton } from '@ui-kit/TooltipButton';
 import clsx from 'clsx';
 
+import { EP_METRICS } from '../../model/ep_math';
 import { StatWeightCells } from './StatWeightCells';
 import { statHelpLines } from './utils';
 
-/** One shown metric's pair of cells: the weights it computed (none before a run, or for an excluded stat) and its EP ratio. */
+/** One shown metric's pair of cells: the weights it computed (none before a run, or for a stat the run did not weigh or that is excluded) and its EP ratio. */
 export interface StatWeightRowMetric {
 	ratioIndex: number;
 	statWeights?: StatWeightValues;
@@ -34,13 +35,13 @@ export interface StatWeightRowViewProps {
 	stat: UnitStat;
 	fullName: string;
 	shortName: string;
-	/** The tooltip of the icon next to the stat name, one line each; no icon without any. */
+	/** The tooltip of the icon next to the stat name, one line each, with no icon without any. */
 	helpLines?: string[];
 	metrics: StatWeightRowMetric[];
 	iterations: number;
 	/** The row's weighted EP minus its current EP weight, which colours the EP cells. */
 	epDelta: number;
-	/** The stored EP weight; the Current EP cell shows it per percentage point for a rating with a percent, as stored otherwise. */
+	/** The stored EP weight. The Current EP cell shows it per percentage point for a rating with a percent, as stored otherwise. */
 	currentEp: number;
 	/** Called with the stored unit. */
 	onCurrentEpChange: (value: number) => void;
@@ -125,7 +126,8 @@ export interface StatWeightRowProps {
 	epWeights: Stats;
 	settings: StatWeightActionSettings;
 	player: Player<any>;
-	epReferenceStat: Stat;
+	/** A reference stat counts as included whatever the saved exclusions say, and its toggle is locked. */
+	isReferenceStat: (stat: UnitStat) => boolean;
 	includable: boolean;
 	showThreatMetrics: boolean;
 	displayMetrics: DisplayMetrics;
@@ -140,25 +142,23 @@ export const StatWeightRow = ({
 	epWeights,
 	settings,
 	player,
-	epReferenceStat,
+	isReferenceStat,
 	includable,
 	showThreatMetrics,
 	displayMetrics,
 	showUpdateColumn = true,
 }: StatWeightRowProps) => {
-	const excluded = useStoreSubscribe(subscribeStatWeightsChange(settings), () => settings.isUnitStatExcludedFromCalc(stat));
+	const reference = isReferenceStat(stat);
+	// A row that shares another row's exclusion follows that row's toggle.
+	const followsAnother = !stat.isStat() && exclusionPseudoStat(stat.getPseudoStat()) !== stat.getPseudoStat();
+	const excluded = useStoreSubscribe(subscribeStatWeightsChange(settings), () => settings.isUnitStatExcludedFromCalc(stat)) && !reference;
 	const rowResult = excluded ? null : result;
-	const allMetrics: { statWeights: StatWeightValues | undefined; metric: keyof DisplayMetrics }[] = [
-		{ statWeights: rowResult?.dps, metric: 'damage' },
-		{ statWeights: rowResult?.hps, metric: 'healing' },
-		{ statWeights: rowResult?.tps, metric: 'threat' },
-		{ statWeights: rowResult?.dtps, metric: 'threat' },
-		{ statWeights: rowResult?.tmi, metric: 'threat' },
-		{ statWeights: rowResult?.pDeath, metric: 'threat' },
-	];
-	const metrics = allMetrics
-		.map(({ statWeights, metric }, ratioIndex) => ({ statWeights, metric, ratioIndex, epRatio: epRatios[ratioIndex] }))
-		.filter(entry => displayMetrics[entry.metric]);
+	const metrics = EP_METRICS.map(({ field, metric }, ratioIndex) => ({
+		statWeights: rowResult?.[field],
+		metric,
+		ratioIndex,
+		epRatio: epRatios[ratioIndex],
+	})).filter(entry => displayMetrics[entry.metric]);
 	const currentEp = epWeights.getUnitStat(stat);
 	// A result without per-stat counts falls back to the run's iteration count.
 	const samples = (rowResult?.sampleCounts && stat.getProtoValue(rowResult.sampleCounts)) || iterations;
@@ -178,7 +178,7 @@ export const StatWeightRow = ({
 				includable
 					? {
 							value: !excluded,
-							disabled: stat.isStat() && epReferenceStat === stat.getStat(),
+							disabled: reference || followsAnother,
 							onChange: included => settings.setStatExcluded(stat, !included),
 						}
 					: undefined

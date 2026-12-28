@@ -6,7 +6,11 @@
 - Date: not recorded
 - Pull request: #349
 
-Searing Pain and Shadow Bolt casts that hit gain Decimation in the same millisecond as the cast line (Shadow Bolt 1 ms after, about 1.5 s before its damage). A cast that misses gains nothing. That a full resist grants nothing is an in-game observation with no count recorded.
+Searing Pain and Shadow Bolt casts that hit gain Decimation in the same millisecond as the cast line.
+
+- Shadow Bolt: 1 ms after the cast line, about 1.5 s before its damage.
+- Miss: the cast gains nothing.
+- Full resist: the cast grants nothing. This is an in-game observation with no count recorded.
 
 | Cast                                   | Buff                                   |
 | -------------------------------------- | -------------------------------------- |

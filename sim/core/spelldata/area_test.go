@@ -7,8 +7,8 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 )
 
-func TestAreaBonusReadsAnyOfItsGroups(t *testing.T) {
-	bonus := &Spell{AreaBonusGroups: []int32{9163, 9202}, AreaMultiplier: 2, AreaDurationMultiplier: 1}
+func TestAreaBonusReadsAnyOfItsAreas(t *testing.T) {
+	bonus := &Spell{AreaBonusTypes: []int32{int32(proto.AreaType_AreaTypeWasteland), int32(proto.AreaType_AreaTypeHaunted)}, AreaMultiplier: 2, AreaDurationMultiplier: 1}
 	plain := &Spell{}
 
 	for _, tc := range []struct {
@@ -18,8 +18,8 @@ func TestAreaBonusReadsAnyOfItsGroups(t *testing.T) {
 	}{
 		{"no area", nil, 1, 1},
 		{"another area", []proto.AreaType{proto.AreaType_AreaTypeForestGrassland}, 1, 1},
-		{"the second group", []proto.AreaType{proto.AreaType_AreaTypeSnowy, proto.AreaType_AreaTypeHaunted}, 2, 1},
-		{"the first group", []proto.AreaType{proto.AreaType_AreaTypeWasteland}, 2, 1},
+		{"the second area", []proto.AreaType{proto.AreaType_AreaTypeSnowy, proto.AreaType_AreaTypeHaunted}, 2, 1},
+		{"the first area", []proto.AreaType{proto.AreaType_AreaTypeWasteland}, 2, 1},
 	} {
 		encounter := &core.Encounter{AreaTypes: tc.areas}
 		if amount, length := bonus.AreaBonus(); amount.Factor(encounter) != tc.amount || length.Factor(encounter) != tc.length {

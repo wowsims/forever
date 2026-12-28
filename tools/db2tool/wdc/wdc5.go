@@ -157,7 +157,7 @@ func (c *cursor) u64() (uint64, error) {
 	return binary.LittleEndian.Uint64(b), nil
 }
 
-// ReadFile parses a WDC5 .db2 file. Only WDC5 is supported; anything else
+// ReadFile parses a WDC5 .db2 file. Only WDC5 is supported. Anything else
 // (including WDC6+) fails loud.
 func ReadFile(path string) (*Table, error) {
 	buf, err := os.ReadFile(path)
@@ -238,7 +238,7 @@ func read(buf []byte) (*Table, error) {
 
 	// The empty ItemBonus.db2 ends mid-way through the meta blocks, and the
 	// early return below never consumes them. Tolerate short reads only when
-	// the early return will be taken; otherwise a truncated file is corrupt
+	// the early return will be taken. Otherwise a truncated file is corrupt
 	// and must fail loud.
 	emptyTable := sectionsCount == 0 || t.RecordsCount == 0
 
@@ -329,7 +329,7 @@ func read(buf []byte) (*Table, error) {
 		}
 	}
 
-	// encrypted ID lists (read sequentially; content unused)
+	// encrypted ID lists (read sequentially, content unused)
 	for i := range sectionsCount {
 		if t.Sections[i].TactKeyLookup == 0 {
 			continue

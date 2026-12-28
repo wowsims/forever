@@ -15,7 +15,7 @@ func (priest *Priest) registerHolyNovaSpell(_ int32, rank *spelldata.Spell) {
 
 	healConfig := spelldata.SpellConfig(&priest.Unit, healRow, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc())
 	healConfig.ClassSpellMask = PriestSpellHolyNova
-	healConfig.BonusCoefficient *= priest.downrankMultiplier(healRow)
+	healConfig.BonusCoefficient *= core.HealCoefficientShare(priest.Level, int32(healRow.MaxLevel))
 	healConfig.ThreatMultiplier = 0
 	healSpell := priest.RegisterSpell(healConfig)
 
@@ -24,7 +24,7 @@ func (priest *Priest) registerHolyNovaSpell(_ int32, rank *spelldata.Spell) {
 	config.ClassSpellMask = PriestSpellHolyNova
 
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealAoeDamage(sim, baseDamage.Average(), spell.OutcomeMagicHitAndCrit)
+		spell.CalcAndDealAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, baseDamage.RollPerTarget)
 
 		if priest.Party == nil || priest.HolyNovaHealTargets <= 0 {
 			return
@@ -40,13 +40,11 @@ func (priest *Priest) registerHolyNovaSpell(_ int32, rank *spelldata.Spell) {
 			targets[i], targets[j] = targets[j], targets[i]
 		}
 		for _, target := range targets[:healCount] {
-			healSpell.CalcAndDealHealing(sim, target, heal.Average(), healSpell.OutcomeHealingCrit)
+			healSpell.CalcAndDealHealing(sim, target, heal.Roll(sim), healSpell.OutcomeHealingCrit)
 		}
 	}
 
-	config.ExpectedInitialDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, _ bool) *core.SpellResult {
-		return spell.CalcDamage(sim, target, baseDamage.Average(), spell.OutcomeExpectedMagicCrit)
-	}
+	config.ExpectedInitialDamage = spelldata.ExpectedHit(rank)
 
 	priest.RegisterSpell(config)
 }

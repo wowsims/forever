@@ -31,7 +31,7 @@ func TestHealThreatCountsTheHealthRestoredSplitBetweenTargets(t *testing.T) {
 	sim := setupFakeRageSimFrom(request)
 	fw := sim.Raid.Parties[0].Players[0].(*FakeRageWarrior)
 	heal := fw.GetSpell(fakeHealActionID)
-	// The fake warrior has no stamina and starts below zero health; it gets a 1000 pool at full.
+	// The fake warrior has no stamina and starts below zero health. It gets a 1000 pool at full.
 	fw.AddStatDynamic(sim, stats.Health, 1000-fw.MaxHealth())
 	fw.GainHealth(sim, fw.MaxHealth()-fw.CurrentHealth(), fw.DamageTakenHealthMetrics)
 

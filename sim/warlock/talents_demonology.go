@@ -14,7 +14,8 @@ func (warlock *Warlock) registerDemonologyTalents() {
 	// Tier 1
 	warlock.applyImprovedHealthFunnel()
 	warlock.applyImprovedImp()
-	warlock.applyDemonicEmbrace()
+	// Effect 1 raises total Stamina, as the tooltip says.
+	spelldata.ParseStatic(&warlock.Character, spellData.DemonicEmbrace.Rank(warlock.Talents.DemonicEmbrace), spelldata.Effects(1))
 	warlock.applyUnholyPower()
 
 	// Tier 2
@@ -26,7 +27,8 @@ func (warlock *Warlock) registerDemonologyTalents() {
 	// Tier 3
 	warlock.applyImprovedSayaad()
 	warlock.applyDemonicSacrifice()
-	warlock.applyMasterSummoner()
+	// Shortens the summons' cast (effect 1) and lowers their cost (effect 2).
+	spelldata.ParseStatic(&warlock.Character, spellData.MasterSummoner.Rank(warlock.Talents.MasterSummoner))
 
 	// Tier 4
 	warlock.applyDecimation()
@@ -61,15 +63,6 @@ func (warlock *Warlock) applyImprovedImp() {
 	}
 
 	spelldata.ParseStatic(&warlock.Imp.Character, spellData.ImprovedImp.Rank(warlock.Talents.ImprovedImp), spelldata.Effects(2))
-}
-
-// Effect 1 raises total Stamina, as the tooltip says.
-func (warlock *Warlock) applyDemonicEmbrace() {
-	if warlock.Talents.DemonicEmbrace == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warlock.Character, spellData.DemonicEmbrace.Rank(warlock.Talents.DemonicEmbrace), spelldata.Effects(1))
 }
 
 // The talent's modifier names no spell the sim registers, so it is the pet's own damage multiplier.
@@ -203,15 +196,6 @@ func (warlock *Warlock) applyDemonicSacrifice() {
 	warlock.DemonicSacrifice = warlock.RegisterSpell(config)
 }
 
-// Shortens the summons' cast (effect 1) and lowers their cost (effect 2).
-func (warlock *Warlock) applyMasterSummoner() {
-	if warlock.Talents.MasterSummoner == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warlock.Character, spellData.MasterSummoner.Rank(warlock.Talents.MasterSummoner))
-}
-
 // --- Tier 4 ---
 
 // The tooltip ties effect 4's damage bonus to a target below 35% health, but in game the bonus counts
@@ -231,7 +215,7 @@ func (warlock *Warlock) applyDecimation() {
 		panic(fmt.Sprintf("Decimation %d: effect 3 states a %.0f%% health threshold, but only the 35%% execute phase is tracked", rank.ID, threshold))
 	}
 
-	// The buff spell states the 2/2 value; the talent's effect 1 prices the rank, so the buff takes the
+	// The buff spell states the 2/2 value. The talent's effect 1 prices the rank, so the buff takes the
 	// rank's value.
 	decimationRow := spellData.DecimationTriggered.ByID(440873)
 	decimationAura := warlock.RegisterAura(spelldata.AuraConfig(decimationRow)).AttachSpellMod(core.SpellModConfig{
@@ -254,9 +238,7 @@ func (warlock *Warlock) applyDecimation() {
 		ExtraCondition: func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
 			return result.Target.IsExecutePhase35()
 		},
-		Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			decimationAura.Activate(sim)
-		},
+		Handler: core.ActivateAura(decimationAura),
 	})
 }
 
@@ -279,14 +261,12 @@ func (warlock *Warlock) applyFelDomination() {
 	spelldata.ParseEffects(&warlock.Character, warlock.FelDominationAura, rankedSpell)
 
 	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Flags(core.SpellFlagAPL))
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		warlock.FelDominationAura.Activate(sim)
-	}
+	config.ApplyEffects = warlock.FelDominationAura.ActivateOnCast
 	warlock.RegisterSpell(config)
 }
 
-// Searing Pain brands the target; the demon's next attacks against it each consume a charge (pets.go).
-// The brand spell has no charges of its own; the talent's effect 2 gives them, 6 at 3/3 though the
+// Searing Pain brands the target. The demon's next attacks against it each consume a charge (pets.go).
+// The brand spell has no charges of its own. The talent's effect 2 gives them, 6 at 3/3 though the
 // tooltip reads 3 (EV-0083).
 func (warlock *Warlock) applyDemonicBrand() {
 	if warlock.Talents.DemonicBrand == 0 {
@@ -375,7 +355,7 @@ func (warlock *Warlock) applyDemonicKnowledge() {
 // --- Tier 6 ---
 
 // Grants the warlock and the demon out an effect by demon, its four dummies read by the tooltip. The
-// warlock's share lasts while that demon is out; the demon's own is always on it, as it acts only while out.
+// warlock's share lasts while that demon is out. The demon's own is always on it, as it acts only while out.
 func (warlock *Warlock) applyMasterDemonologist() {
 	if warlock.Talents.MasterDemonologist == 0 {
 		return

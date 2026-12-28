@@ -5,5 +5,6 @@
 - Pull request: #452
 - Evidence: pending
 
-Consecration ticks every second from a tick one second after the cast, each tick rolling its own hit, and Serpent Sting
-is a full ranged ability that reaches Judgement of Wisdom and ranged procs.
+Consecration ticks every second from a tick one second after the cast. Each tick rolls its own hit.
+
+Serpent Sting is a full ranged ability that reaches Judgement of Wisdom and ranged procs.

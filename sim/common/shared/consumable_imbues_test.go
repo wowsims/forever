@@ -37,16 +37,16 @@ var registerSwapTestImbues = sync.OnceFunc(func() {
 		Consumables: []*proto.Consumable{
 			{Id: swapTestOil, Name: "Test Oil", Type: proto.ConsumableType_ConsumableTypeImbue,
 				TemporaryEnchant: &proto.SimEnchant{EffectId: 991541,
-					Stats:       stats.Stats{stats.HealingPower: 36, stats.SpellDamage: 36}.ToProtoArray(),
-					PseudoStats: pseudoStats(proto.PseudoStat_PseudoStatSpellCritPercent, 1)}},
+					UnitStats: &proto.UnitStats{Stats: stats.Stats{stats.HealingPower: 36, stats.SpellDamage: 36}.ToProtoArray(),
+						PseudoStats: pseudoStats(proto.PseudoStat_PseudoStatSpellCritPercent, 1)}}},
 			{Id: swapTestStone, Name: "Test Stone", Type: proto.ConsumableType_ConsumableTypeImbue,
 				TemporaryEnchant: &proto.SimEnchant{EffectId: 991542, WeaponDamage: 8}},
 			{Id: swapTestFirestone, Name: "Test Firestone", Type: proto.ConsumableType_ConsumableTypeWeaponImbue,
-				TemporaryEnchant: &proto.SimEnchant{EffectId: 991543, Stats: stats.Stats{stats.FireDamage: 14}.ToProtoArray()}},
+				TemporaryEnchant: &proto.SimEnchant{EffectId: 991543, UnitStats: &proto.UnitStats{Stats: stats.Stats{stats.FireDamage: 14}.ToProtoArray()}}},
 			{Id: swapTestSpellstone, Name: "Test Spellstone", Type: proto.ConsumableType_ConsumableTypeWeaponImbue,
 				TemporaryEnchant: &proto.SimEnchant{EffectId: 991544,
-					Stats:       stats.Stats{stats.FireDamage: 21, stats.ShadowDamage: 21}.ToProtoArray(),
-					PseudoStats: pseudoStats(proto.PseudoStat_PseudoStatSpellHastePercent, 2)}},
+					UnitStats: &proto.UnitStats{Stats: stats.Stats{stats.FireDamage: 21, stats.ShadowDamage: 21}.ToProtoArray(),
+						PseudoStats: pseudoStats(proto.PseudoStat_PseudoStatSpellHastePercent, 2)}}},
 		},
 	})
 	for _, id := range []int32{swapTestOil, swapTestStone, swapTestFirestone, swapTestSpellstone} {
@@ -61,12 +61,7 @@ func newImbueSwapSim(t *testing.T, consumes *proto.ConsumesSpec, swap bool) (*co
 }
 
 func newImbueSwapSimOf(player *proto.Player) (*core.Simulation, *core.Character) {
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid:       imbueSwapRaid(player),
-		Encounter:  imbueSwapEncounter,
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(imbueSwapRaid(player), imbueSwapEncounter)
 	return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 
@@ -175,8 +170,8 @@ func TestTemporaryEnchantHasteFollowsTheEnchantedHand(t *testing.T) {
 	}
 }
 
-// On the hand from the start, the spellstone is gear on the character sheet.
-func TestTemporaryEnchantSpeedShowsAsGearOnTheSheet(t *testing.T) {
+// On the hand from the start, the spellstone is a consumable on the character sheet.
+func TestTemporaryEnchantShowsAsAConsumableOnTheSheet(t *testing.T) {
 	sheet := func(consumes *proto.ConsumesSpec) *proto.PlayerStats {
 		request := &proto.ComputeStatsRequest{Raid: imbueSwapRaid(imbueSwapPlayer(consumes, false)), Encounter: imbueSwapEncounter}
 		return core.ComputeStats(request).RaidStats.Parties[0].Players[0]
@@ -184,13 +179,18 @@ func TestTemporaryEnchantSpeedShowsAsGearOnTheSheet(t *testing.T) {
 	bare, stoned := sheet(&proto.ConsumesSpec{}), sheet(&proto.ConsumesSpec{MhWeaponImbueId: swapTestSpellstone})
 
 	for _, stat := range []stats.Stat{stats.FireDamage, stats.ShadowDamage} {
-		if got := stoned.GearStats.Stats[stat] - bare.GearStats.Stats[stat]; got != 21 {
-			t.Errorf("%s: the gear column gains %v, want the spellstone's 21", stat.StatName(), got)
+		if got := stoned.GearStats.Stats[stat] - bare.GearStats.Stats[stat]; got != 0 {
+			t.Errorf("%s: the gear column gains %v, want none", stat.StatName(), got)
+		}
+		if got := stoned.ConsumesStats.Stats[stat] - bare.ConsumesStats.Stats[stat]; got != 21 {
+			t.Errorf("%s: the consumes column gains %v, want the spellstone's 21", stat.StatName(), got)
 		}
 	}
 	haste := proto.PseudoStat_PseudoStatSpellHastePercent
+	if got, want := stoned.GearStats.PseudoStats[haste], bare.GearStats.PseudoStats[haste]; !core.WithinToleranceFloat64(want, got, 1e-9) {
+		t.Errorf("the gear column shows %v%% spell haste, want the bare wearer's %v%%", got, want)
+	}
 	for column, sheets := range map[string][2]*proto.UnitStats{
-		"gear":     {bare.GearStats, stoned.GearStats},
 		"consumes": {bare.ConsumesStats, stoned.ConsumesStats},
 		"final":    {bare.FinalStats, stoned.FinalStats},
 	} {
@@ -279,7 +279,7 @@ func TestTemporaryEnchantCombatSpellRegistersAWeaponProc(t *testing.T) {
 	}
 }
 
-// Scroll of Imbue Manablade's enchant 8715 names 1308913, which fires 1306613's mana gain; Scroll of
+// Scroll of Imbue Manablade's enchant 8715 names 1308913, which fires 1306613's mana gain. Scroll of
 // Imbue Spark's 8707 names 1307644, which fires 1306610's reduction of one category's cooldown.
 const (
 	manabladeProc int32 = 1308913
@@ -316,12 +316,7 @@ func newImbuedSim(t *testing.T, player *proto.Player, consumableID, enchantID, p
 	player.Consumables = &proto.ConsumesSpec{MhImbueId: consumableID}
 	player.Rotation = &proto.APLRotation{}
 
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}},
-		Encounter:  &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 600},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}}, &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 600})
 	return sim, sim.Raid.Parties[0].Players[0].(*testCaster)
 }
 
@@ -417,7 +412,7 @@ func TestManabladeRestoresManaOnTheImbuedHandsHits(t *testing.T) {
 }
 
 // A melee hit the wearer takes rolls the chance that takes the fired spell's reduction off its
-// category's cooldown, the one Fire Blast runs on; the wearer's own hits do not, and neither does a
+// category's cooldown, the one Fire Blast runs on. The wearer's own hits do not, and neither does a
 // hit inside the trigger's lockout.
 func TestSparkResetsItsCategoryOnHitsTaken(t *testing.T) {
 	editRow(t, sparkProc, func(s *spelldata.Spell) { s.ICDMs = 4000 })

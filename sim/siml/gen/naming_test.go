@@ -285,6 +285,72 @@ func TestBookRankNames(t *testing.T) {
 	})
 }
 
+// An area spell registers its landing under its own id with tag 1, and each rank lands with a tick of another id.
+func TestRankAndTagNames(t *testing.T) {
+	volley := func(f *fixture, cast, tick, rank int32) *fixture {
+		return f.spell(hunter, "hunter", siml.NamespaceSpell, "Volley", cast, 0, rank, true).
+			spell(hunter, "hunter", siml.NamespaceSpell, "Volley", cast, 1, rank, false).
+			spell(hunter, "hunter", siml.NamespaceSpell, "Volley", tick, 0, rank, false)
+	}
+	top, _ := update(t, nil, volley(newFixture(), 14295, 900003, 3).c, nil)
+	want(t, "top rank", spellNames(top, hunter, siml.NamespaceSpell), []string{
+		"volley=14295/0",
+		"volley_900003=900003/0",
+		"volley_tag1=14295/1",
+	})
+	names, _ := update(t, top, volley(volley(volley(newFixture(), 14295, 900003, 3), 14294, 900002, 2), 1510, 900001, 1).c, nil)
+	want(t, "lower ranks", spellNames(names, hunter, siml.NamespaceSpell), []string{
+		"volley=14295/0",
+		"volley_900001=900001/0", // Its rank's cast comes first and shares its tag.
+		"volley_900002=900002/0",
+		"volley_900003=900003/0",
+		"volley_rank1=1510/0",      // Neither tag nor rank alone tells it apart: the first of its rank takes the rank,
+		"volley_rank1_tag1=1510/1", // and the tag tells the others of the rank apart.
+		"volley_rank2=14294/0",
+		"volley_rank2_tag1=14294/1",
+		"volley_tag1=14295/1",
+	})
+
+	fresh, _ := update(t, nil, volley(volley(volley(newFixture(), 14295, 900003, 3), 14294, 900002, 2), 1510, 900001, 1).c, nil)
+	want(t, "all new", spellNames(fresh, hunter, siml.NamespaceSpell), []string{
+		"volley=14295/0",
+		"volley_900001=900001/0",
+		"volley_900002=900002/0",
+		"volley_900003=900003/0",
+		"volley_rank1=1510/0",
+		"volley_rank1_tag1=1510/1",
+		"volley_rank2=14294/0",
+		"volley_rank2_tag1=14294/1",
+		"volley_rank3_tag1=14295/1", // Three things share the tag, and the plain name holds the rank's first.
+	})
+
+	// When another thing holds the rank name, the rank's first takes the rank and its tag.
+	other, _ := update(t, nil, newFixture().spell(hunter, "hunter", siml.NamespaceSpell, "Volley Rank1", 7, 0, 0, true).c, nil)
+	f := newFixture().
+		spell(hunter, "hunter", siml.NamespaceSpell, "Volley", 14295, 0, 3, true).
+		spell(hunter, "hunter", siml.NamespaceSpell, "Volley", 14295, 1, 3, false).
+		spell(hunter, "hunter", siml.NamespaceSpell, "Volley", 1510, 0, 1, true).
+		spell(hunter, "hunter", siml.NamespaceSpell, "Volley", 1510, 1, 1, false)
+	f.c.SpellNames[7] = "Volley Rank1"
+	names, _ = update(t, other, f.c, nil)
+	want(t, "rank name taken", spellNames(names, hunter, siml.NamespaceSpell), []string{
+		"volley=14295/0",
+		"volley_rank1=7/0",
+		"volley_rank1_tag0=1510/0",
+		"volley_rank1_tag1=1510/1",
+		"volley_rank3_tag1=14295/1",
+	})
+
+	// A named thing of the rank keeps the rank from a new one.
+	tick, _ := update(t, nil, newFixture().spell(hunter, "hunter", siml.NamespaceSpell, "Volley", 900001, 0, 1, false).c, nil)
+	names, _ = update(t, tick, volley(newFixture(), 1510, 900001, 1).c, nil)
+	want(t, "tick named first", spellNames(names, hunter, siml.NamespaceSpell), []string{
+		"volley=900001/0",
+		"volley_1510_tag0=1510/0",
+		"volley_tag1=1510/1",
+	})
+}
+
 func TestDeterministic(t *testing.T) {
 	build := func() *Collection {
 		f := newFixture()

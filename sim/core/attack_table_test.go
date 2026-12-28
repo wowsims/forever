@@ -156,7 +156,7 @@ func TestWeaponSkillSettingSetsTheSwordHandsTableAgainstALevel63Target(t *testin
 	}
 }
 
-// Weapon skill above the target's defense lowers its block by 0.1% a point; skill below it leaves block at 5%.
+// Weapon skill above the target's defense lowers its block by 0.1% a point. Skill below it leaves block at 5%.
 func TestWeaponSkillAboveTheTargetsDefenseLowersItsBlock(t *testing.T) {
 	sword := &Item{WeaponType: proto.WeaponType_WeaponTypeSword, HandType: proto.HandType_HandTypeOneHand}
 	for _, tc := range []struct {
@@ -251,6 +251,23 @@ func TestFeralCombatSkillReplacesTheWeaponsSkillInAForm(t *testing.T) {
 		if got := GetWeaponSkill(unit, tc.weapon, proto.ItemSlot_ItemSlotMainHand); got != tc.weaponSkill {
 			t.Errorf("%s: weapon skill %v, want %v", tc.name, got, tc.weaponSkill)
 		}
+	}
+}
+
+// A caller of the API can leave out the stats, and the pseudo stats at the end of their list.
+func TestBonusStatsCanEndEarly(t *testing.T) {
+	character := NewCharacter(&Party{}, 0, &proto.Player{
+		Class:      proto.Class_ClassWarrior,
+		Race:       proto.Race_RaceUndead,
+		Spec:       &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{}},
+		Equipment:  &proto.EquipmentSpec{},
+		BonusStats: &proto.UnitStats{PseudoStats: []float64{proto.PseudoStat_PseudoStatMainHandDps: 5, proto.PseudoStat_PseudoStatBlockPercent: 3}},
+	})
+	if got := character.bonusStats[stats.BlockPercent]; got != 3 {
+		t.Errorf("block bonus %v, want 3", got)
+	}
+	if got := character.PseudoStats.BonusMHDps; got != 5 {
+		t.Errorf("main hand DPS bonus %v, want 5", got)
 	}
 }
 
@@ -490,8 +507,8 @@ func TestGearMobTypeStatsFollowTheItem(t *testing.T) {
 	AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{
 		{Id: humanoidRingID, Name: "Test Humanoid Slaying Ring", Type: proto.ItemType_ItemTypeFinger, ScalingOptions: map[int32]*proto.ScalingItemProperties{
 			0: {MobTypeStats: []*proto.MobTypeStats{{
-				MobTypes: []proto.MobType{proto.MobType_MobTypeHumanoid},
-				Stats:    map[int32]float64{int32(stats.AttackPower): ringAttackPower},
+				MobTypes:  []proto.MobType{proto.MobType_MobTypeHumanoid},
+				UnitStats: stats.Stats{stats.AttackPower: ringAttackPower}.ToUnitStatsProto(),
 			}}},
 		}},
 		{Id: plainRingID, Name: "Test Ring", Type: proto.ItemType_ItemTypeFinger, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}}},
@@ -842,6 +859,23 @@ func TestFeralSkillBonusAddsToSavedSkillOnlyForDruids(t *testing.T) {
 		}
 		if got := character.GetPseudoStatsProto()[proto.PseudoStat_PseudoStatFeralCombatSkill]; got != want {
 			t.Errorf("character sheet skill %v, want %v", got, want)
+		}
+	}
+}
+
+func TestEnemyWeaponDamageAttackPowerShare(t *testing.T) {
+	sim := &Simulation{rand: NewSplitMix(1)}
+	weapon := &Weapon{BaseDamageMin: 1000}
+	for _, tc := range []struct {
+		name string
+		mod  float64
+		want float64
+	}{
+		{"no mod", 0, 1000 * (1 + 300*EnemyAutoAttackAPCoefficient)},
+		{"mod 1.05", 1.05, 1000 * (1 + 300*CreatureAutoAttackAPCoefficient/1.05)},
+	} {
+		if got := weapon.EnemyWeaponDamage(sim, 300, 0, tc.mod); math.Abs(got-tc.want) > 1e-9 {
+			t.Errorf("%s: lowest roll %v, want %v", tc.name, got, tc.want)
 		}
 	}
 }

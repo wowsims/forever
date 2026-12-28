@@ -10,26 +10,21 @@ func (warlock *Warlock) registerDeathCoil() {
 	rankedSpell := spellData.DeathCoil.ByID(17926)
 	deathCoilHit := rankedSpell.EffectN(1)
 
-	healthMetrics := warlock.NewHealthMetrics(core.ActionID{SpellID: rankedSpell.ID})
-
 	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.ClassSpellMask = WarlockSpellDeathCoil
+	heal := warlock.RegisterLeechHeal(config)
 
 	// Roll the damage and to hit, then land it after the travel time and heal for what it dealt
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcDamage(sim, target, deathCoilHit.Average(), spell.OutcomeMagicHitAndCrit)
+		result := spell.CalcDamage(sim, target, deathCoilHit.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		spell.DealCastResult(sim, result)
 		spell.WaitTravelTime(sim, func(sim *core.Simulation) {
 			spell.DealDamage(sim, result)
-			heal := result.Damage * warlock.PseudoStats.SelfHealingMultiplier * warlock.PseudoStats.HealingTakenMultiplier
-			warlock.GainHealth(sim, heal, healthMetrics)
+			heal(sim, result.Damage*warlock.PseudoStats.SelfHealingMultiplier)
 		})
 	}
 
-	// Calculate expected damage from the spell's average hit
-	config.ExpectedInitialDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, _ bool) *core.SpellResult {
-		return spell.CalcDamage(sim, target, deathCoilHit.Average(), spell.OutcomeExpectedMagicCrit)
-	}
+	config.ExpectedInitialDamage = spelldata.ExpectedHit(rankedSpell)
 
 	warlock.RegisterSpell(config)
 }

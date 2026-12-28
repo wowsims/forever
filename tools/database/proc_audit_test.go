@@ -1,7 +1,7 @@
 package database
 
 // Every proc an item, an enchant or a set bonus can reach, and what the sim makes of it. A proc the
-// rows state enough for is registered; one they do not is named in unsupported_procs.txt with the
+// rows state enough for is registered. One they do not is named in unsupported_procs.txt with the
 // reason, so the list of what the sim cannot model is reviewed rather than discovered. That file is a
 // local baseline, not tracked: a checkout without it writes it on the first run.
 //

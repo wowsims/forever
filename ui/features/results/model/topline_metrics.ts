@@ -1,14 +1,13 @@
 // The topline metric list, as data. Both layouts that draw it, the sidebar's column and the detailed
-// results' one-row table, live in `components/ResultMetricList`.
+// results' wrapping row, live in `components/ResultMetricList`.
 import { Spec } from '@generated/proto/common';
-import i18n from '@i18n/config';
 import { Rogue } from '@sim/player/classes/rogue';
 import { Warrior } from '@sim/player/classes/warrior';
 import { PlayerSpecs } from '@sim/player/specs/index';
 import { ActionMetrics, type SimResult, type SimResultFilter } from '@sim/proto/sim_result';
 import { DANGER_TEXT } from '@ui-kit/utils/colors';
 
-import { resultMetricCategories, type ResultMetrics } from './sim_results';
+import { resultMetricCategories, resultMetricLabel, type ResultMetrics } from './sim_results';
 
 export type ResultMetricUnit = 'percentage' | 'number' | 'seconds' | undefined;
 
@@ -40,7 +39,7 @@ const column = (
 	options: { stdev?: number; unit?: ResultMetricUnit; extraClass?: string } = {},
 ): ResultMetric => ({
 	metric,
-	name: i18n.t(`sidebar.results.metrics.${metric}.label`),
+	name: resultMetricLabel(metric),
 	average,
 	stdev: options.stdev,
 	extraClass: options.extraClass,
@@ -127,7 +126,7 @@ export const toplineResultMetrics = (simResult: SimResult, filter?: SimResultFil
 
 	return displayMetrics
 		? resultColumns.filter(({ metric }) => {
-				// Threat per second and actions per minute are the metrics every spec shows; the rest follow the setting.
+				// Threat per second and actions per minute are the metrics every spec shows. The rest follow the setting.
 				if (metric === 'tps' || metric === 'apm') return true;
 				const category = resultMetricCategories[metric];
 				return category !== 'damage' && category !== 'threat' && category !== 'healing' ? true : displayMetrics[category];

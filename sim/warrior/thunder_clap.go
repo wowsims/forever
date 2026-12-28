@@ -23,7 +23,7 @@ func (warrior *Warrior) registerThunderClap() {
 	auras := warrior.NewEnemyAuraArray(func(target *core.Unit) *core.Aura {
 		// The clap bids its whole slow in the attack-speed category, so the strongest single slow
 		// on the target is the only one applied. The generated aura holds the category at the
-		// game files' amount; the clap sets its bid before it lands.
+		// game files' amount. The clap sets its bid before it lands.
 		aura := buffs.NewSpellDataThunderClapAura(target, true, 0)
 		speed := 1.0
 		bid := aura.ExclusiveEffects[0]

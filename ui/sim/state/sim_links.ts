@@ -7,7 +7,9 @@ import { SIM_CATEGORY_OF_KEY, SimSettingCategories } from '../constants/sim_sett
 import { getEnumValues } from '../utils/collections';
 
 export const LINK_CATEGORY_PARAM = 'i';
-export const LINK_DEFAULT_CATEGORIES = getEnumValues(SimSettingCategories).filter(c => c != SimSettingCategories.UISettings) as Array<SimSettingCategories>;
+export const LINK_DEFAULT_CATEGORIES = getEnumValues(SimSettingCategories).filter(
+	c => c != SimSettingCategories.UISettings && c != SimSettingCategories.Batch,
+) as Array<SimSettingCategories>;
 
 export interface UrlParseData {
 	settings: IndividualSimSettings;
@@ -62,7 +64,9 @@ export async function tryParseUrlLocation(loc: UrlLocation): Promise<UrlParseDat
 	const urlParams = new URLSearchParams(loc.search);
 	if (urlParams.has(LINK_CATEGORY_PARAM)) {
 		const categoryChars = urlParams.get(LINK_CATEGORY_PARAM)!.split('');
-		exportCategories = categoryChars.map(char => SIM_CATEGORY_OF_KEY.get(char)).filter((c): c is SimSettingCategories => c !== undefined);
+		const named = categoryChars.map(char => SIM_CATEGORY_OF_KEY.get(char)).filter((c): c is SimSettingCategories => c !== undefined);
+		// A parameter that names no known category loads what a link without one does.
+		if (named.length) exportCategories = named;
 	}
 
 	return {

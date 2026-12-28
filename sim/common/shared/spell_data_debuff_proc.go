@@ -7,6 +7,7 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/buffs"
+	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
@@ -82,8 +83,8 @@ func applyDebuff(sim *core.Simulation, aura *core.Aura) {
 
 // Proc debuffs that bid in a raid debuff's category though no raid debuff reads their spell. Vibroblade's
 // Puncture Armor 1293005 is here for when its wielder proc is registered, which no item does yet. In
-// game it never lands while Curse of Recklessness or Faerie Fire is on the target (EV-0147). It is weaker
-// than either, so bidding in their slot gives the target the same armor. Bashguuder and Rivenspike's
+// game it almost never lands while Curse of Recklessness or Faerie Fire is on the target (EV-0147). It is
+// weaker than either, so bidding in their slot gives the target the same armor. Bashguuder and Rivenspike's
 // 17315 is the raid's Puncture Armor spell, whose player copy bids there already.
 var debuffProcCategories = map[int32]string{
 	1293005: buffs.FaerieFireCategory,
@@ -149,6 +150,26 @@ func debuffOnLanding(character *core.Character, row *spelldata.Spell) afterDealt
 		for _, result := range results {
 			if result.Landed() {
 				applyDebuff(sim, debuffs.Get(result.Target))
+			}
+		}
+	}
+}
+
+// The stun a proc's damage spell puts on each enemy its hit lands on, or nil where the spell states none.
+// A stun-immune enemy refuses it (EV-0279). Freeze 18798's freeze mechanic is treated as a stun, unmeasured.
+func stunOnLanding(character *core.Character, row *spelldata.Spell) afterDealt {
+	if row.FirstAura(dbcenums.A_MOD_STUN).AuraTarget() != spelldata.AuraOnEnemy {
+		return nil
+	}
+
+	label := fmt.Sprintf("%s %d Stun", row.Name, row.ID)
+	stuns := character.NewEnemyAuraArray(func(target *core.Unit) *core.Aura {
+		return target.GetOrRegisterStunAura(label, core.ActionID{SpellID: row.ID}, row.Duration())
+	})
+	return func(sim *core.Simulation, _ *core.Spell, _ *core.Unit, results core.SpellResultSlice) {
+		for _, result := range results {
+			if result.Landed() {
+				core.ApplyStun(sim, stuns.Get(result.Target))
 			}
 		}
 	}

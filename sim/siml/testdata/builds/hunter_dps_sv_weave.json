@@ -94,9 +94,9 @@
 			"foodId": 250072,
 			"conjuredId": 12662,
 			"explosiveId": 18588,
-			"mhImbueId": 18262,
-			"extraIds": [10646, 10310, 12460, 12217, 8412],
-			"elixirIds": [13452, 250341],
+			"mhImbueId": 12404,
+			"extraIds": [10646, 12460, 12217, 8412],
+			"elixirIds": [13452, 9206, 250341],
 			"resourcePotId": 13444,
 			"offensivePotId": 250943
 		},
@@ -111,11 +111,12 @@
 					"quiverBonus": "AncientSinewWrappedLamina",
 					"ammo": "ThoriumHeadedArrow",
 					"petUptime": 1,
-					"petAttackSpeed": "FasterAttackII"
+					"petAttackSpeed": "FasterAttackII",
+					"missedWeaves": 0.1
 				}
 			}
 		},
-		"talentsString": "-00530501114-500230230050220151",
+		"talentsString": "-00530501114-500230230050221051",
 		"profession1": "Engineering",
 		"profession2": "Blacksmithing",
 		"rotation": {
@@ -182,7 +183,7 @@
 			],
 			"priorityList": [
 				{
-					"notes": "Rapid Fire at range: from the pull, or like the other cooldowns after the first 5 s.",
+					"notes": "Rapid Fire at range: from the pull, or after the first 5 s. The other cooldowns go out at range from the pull.",
 					"action": {
 						"condition": {
 							"and": {
@@ -241,39 +242,20 @@
 				{
 					"action": {
 						"condition": {
-							"and": {
-								"vals": [
-									{
-										"cmp": {
-											"op": "OpGe",
-											"lhs": {
-												"currentTime": {}
-											},
-											"rhs": {
-												"const": {
-													"val": "5s"
-												}
-											}
-										}
-									},
-									{
-										"cmp": {
-											"op": "OpGt",
-											"lhs": {
-												"unitDistance": {
-													"sourceUnit": {
-														"type": "Self"
-													}
-												}
-											},
-											"rhs": {
-												"const": {
-													"val": "5"
-												}
-											}
+							"cmp": {
+								"op": "OpGt",
+								"lhs": {
+									"unitDistance": {
+										"sourceUnit": {
+											"type": "Self"
 										}
 									}
-								]
+								},
+								"rhs": {
+									"const": {
+										"val": "5"
+									}
+								}
 							}
 						},
 						"autocastOtherCooldowns": {}
@@ -299,6 +281,77 @@
 							"spellId": {
 								"spellId": 14325,
 								"rank": 4
+							}
+						}
+					}
+				},
+				{
+					"notes": "Two or more targets and I'm in melee: Explosive Trap at my feet.",
+					"action": {
+						"condition": {
+							"and": {
+								"vals": [
+									{
+										"cmp": {
+											"op": "OpGe",
+											"lhs": {
+												"numberTargets": {}
+											},
+											"rhs": {
+												"const": {
+													"val": "2"
+												}
+											}
+										}
+									},
+									{
+										"cmp": {
+											"op": "OpLe",
+											"lhs": {
+												"unitDistance": {
+													"sourceUnit": {
+														"type": "Self"
+													}
+												}
+											},
+											"rhs": {
+												"const": {
+													"val": "5"
+												}
+											}
+										}
+									}
+								]
+							}
+						},
+						"castSpell": {
+							"spellId": {
+								"spellId": 14317,
+								"rank": 3
+							}
+						}
+					}
+				},
+				{
+					"notes": "Five or more targets: Volley.",
+					"action": {
+						"condition": {
+							"cmp": {
+								"op": "OpGe",
+								"lhs": {
+									"numberTargets": {}
+								},
+								"rhs": {
+									"const": {
+										"val": "5"
+									}
+								}
+							}
+						},
+						"channelSpell": {
+							"spellId": {
+								"spellId": 14295,
+								"rank": 3
 							}
 						}
 					}
@@ -407,6 +460,29 @@
 					}
 				},
 				{
+					"notes": "Two or more targets: Multi-Shot first.",
+					"action": {
+						"condition": {
+							"cmp": {
+								"op": "OpGe",
+								"lhs": {
+									"numberTargets": {}
+								},
+								"rhs": {
+									"const": {
+										"val": "2"
+									}
+								}
+							}
+						},
+						"castSpell": {
+							"spellId": {
+								"spellId": 2643
+							}
+						}
+					}
+				},
+				{
 					"action": {
 						"condition": {
 							"not": {
@@ -424,6 +500,36 @@
 							"spellId": {
 								"spellId": 13555,
 								"rank": 8
+							}
+						}
+					}
+				},
+				{
+					"notes": "Serpent Sting on up to three targets while I have mana to spare.",
+					"action": {
+						"condition": {
+							"cmp": {
+								"op": "OpGt",
+								"lhs": {
+									"currentManaPercent": {}
+								},
+								"rhs": {
+									"const": {
+										"val": "50%"
+									}
+								}
+							}
+						},
+						"multidot": {
+							"spellId": {
+								"spellId": 13555,
+								"rank": 8
+							},
+							"maxDots": 3,
+							"maxOverlap": {
+								"const": {
+									"val": "0ms"
+								}
 							}
 						}
 					}
@@ -572,10 +678,25 @@
 					}
 				},
 				{
+					"notes": "Raptor Strike ready: the instant Multi-Shot, so the walk in waits for nothing. Otherwise Aimed Shot, which shares its cooldown.",
 					"action": {
 						"condition": {
-							"variableRef": {
-								"name": "Use Multi-Shot"
+							"and": {
+								"vals": [
+									{
+										"variableRef": {
+											"name": "Use Multi-Shot"
+										}
+									},
+									{
+										"spellIsReady": {
+											"spellId": {
+												"spellId": 14266,
+												"rank": 8
+											}
+										}
+									}
+								]
 							}
 						},
 						"castSpell": {
@@ -588,63 +709,28 @@
 				{
 					"action": {
 						"condition": {
-							"and": {
-								"vals": [
-									{
-										"variableRef": {
-											"name": "Use Aimed Shot"
-										}
-									},
-									{
-										"or": {
-											"vals": [
-												{
-													"cmp": {
-														"op": "OpLe",
-														"lhs": {
-															"math": {
-																"op": "OpAdd",
-																"lhs": {
-																	"spellCastTime": {
-																		"spellId": {
-																			"spellId": 20904,
-																			"rank": 6
-																		}
-																	}
-																},
-																"rhs": {
-																	"variableRef": {
-																		"name": "Time to melee"
-																	}
-																}
-															}
-														},
-														"rhs": {
-															"autoTimeToNext": {
-																"autoType": "MainHandAuto"
-															}
-														}
-													}
-												},
-												{
-													"not": {
-														"val": {
-															"variableRef": {
-																"name": "Melee weave"
-															}
-														}
-													}
-												}
-											]
-										}
-									}
-								]
+							"variableRef": {
+								"name": "Use Aimed Shot"
 							}
 						},
 						"castSpell": {
 							"spellId": {
 								"spellId": 20904,
 								"rank": 6
+							}
+						}
+					}
+				},
+				{
+					"action": {
+						"condition": {
+							"variableRef": {
+								"name": "Use Multi-Shot"
+							}
+						},
+						"castSpell": {
+							"spellId": {
+								"spellId": 2643
 							}
 						}
 					}
@@ -945,21 +1031,30 @@
 							}
 						},
 						{
-							"notes": "Auto Shot went off since my last swing: walk in and swing.",
+							"notes": "Auto Shot went off since my last swing and I take this window: walk in and swing.",
 							"action": {
 								"condition": {
-									"cmp": {
-										"op": "OpLe",
-										"lhs": {
-											"autoTimeSinceLast": {
-												"autoType": "RangedAuto"
+									"and": {
+										"vals": [
+											{
+												"cmp": {
+													"op": "OpLe",
+													"lhs": {
+														"autoTimeSinceLast": {
+															"autoType": "RangedAuto"
+														}
+													},
+													"rhs": {
+														"autoTimeSinceLast": {
+															"autoType": "MainHandAuto"
+														}
+													}
+												}
+											},
+											{
+												"hunterWeaveWindow": {}
 											}
-										},
-										"rhs": {
-											"autoTimeSinceLast": {
-												"autoType": "MainHandAuto"
-											}
-										}
+										]
 									}
 								},
 								"move": {
@@ -1117,7 +1212,7 @@
 					"name": "Use Aimed Shot",
 					"value": {
 						"const": {
-							"val": "false"
+							"val": "true"
 						}
 					}
 				},
@@ -1158,48 +1253,6 @@
 					"value": {
 						"const": {
 							"val": "true"
-						}
-					}
-				},
-				{
-					"name": "Time to melee",
-					"value": {
-						"math": {
-							"op": "OpMul",
-							"lhs": {
-								"const": {
-									"val": "1s"
-								}
-							},
-							"rhs": {
-								"math": {
-									"op": "OpDiv",
-									"lhs": {
-										"math": {
-											"op": "OpSub",
-											"lhs": {
-												"unitDistance": {
-													"sourceUnit": {
-														"type": "Self"
-													}
-												}
-											},
-											"rhs": {
-												"variableRef": {
-													"name": "Melee spot"
-												}
-											}
-										}
-									},
-									"rhs": {
-										"unitMovementSpeed": {
-											"sourceUnit": {
-												"type": "Self"
-											}
-										}
-									}
-								}
-							}
 						}
 					}
 				},
@@ -1349,6 +1402,7 @@
 		"reactionTimeMs": 150,
 		"reactionTimeMaxMs": 350,
 		"channelClipDelayMs": 100,
+		"channelClipDelayMaxMs": 250,
 		"distanceFromTarget": 12
 	},
 	"encounter": {
@@ -1369,6 +1423,8 @@
 				"parryHaste": true,
 				"canCrush": true
 			}
-		]
+		],
+		"areaTypes": ["AreaTypeForestGrassland", "AreaTypeMountainous"],
+		"zoneId": 16597
 	}
 }

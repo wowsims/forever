@@ -33,6 +33,7 @@
 		<meta name="twitter:image" content="https://www.wowsims.com/forever/assets/img/WoW-Simulator-Icon.png" />
 
 		<link rel="preload" href="/forever/assets/database/db.json" as="fetch" crossorigin="anonymous" />
+		<link rel="preload" href="/forever/assets/icons/manifest.json" as="fetch" crossorigin="anonymous" />
 		<link rel="stylesheet" href="/styles/style.css" />
 
 		<script src="/app/spec_entry.tsx" type="module"></script>
@@ -51,11 +52,6 @@
 
 	<body>
 		<div id="root"></div>
-		<!-- Load wowhead scripts after done loading everything else -->
-		<script>
-			const whTooltips = { colorLinks: true };
-		</script>
-		<script defer src="https://wow.zamimg.com/js/tooltips.js"></script>
 		<script type="module">
 			import { initLocalization } from '/i18n/localization.ts';
 			initLocalization();

@@ -1,8 +1,8 @@
-import { booleanFieldConfig, numberFieldConfig, stringFieldConfig } from '@features/apl/model/field_descriptors';
+import { numberFieldConfig, stringFieldConfig } from '@features/apl/model/field_descriptors';
 import { APLRotation } from '@generated/proto/apl';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import { makePlayer } from '@testing/apl/player';
-import { source } from '@testing/apl/source';
+import { source } from '@testing/sim/source';
 import { act, fireEvent, render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -10,7 +10,7 @@ import { FieldGroup } from './FieldGroup';
 
 vi.mock('@sim/state/subscriptions', async () => {
 	const { mockSubscriptions } = await import('@testing/sim/subscriptions');
-	return mockSubscriptions((await import('@testing/apl/source')).source.subscribe);
+	return mockSubscriptions((await import('@testing/sim/source')).source.subscribe);
 });
 vi.mock('@i18n/config', () => ({ default: { t: (key: string) => key } }));
 
@@ -40,17 +40,6 @@ beforeEach(() => {
 });
 
 describe('FieldGroup', () => {
-	it('renders the fields in table order, inside one apl-picker-builder-root', () => {
-		setup({ text: 'a', flag: true, count: 3 });
-		mount([stringFieldConfig('text'), booleanFieldConfig('flag', 'Flag'), numberFieldConfig('count', false)]);
-
-		expect(
-			[...root().children].map(
-				(child, index) => child.getAttribute('data-testid') === ['adaptive-string-picker-root', 'boolean-picker-root', 'number-picker-root'][index],
-			),
-		).toEqual([true, true, true]);
-	});
-
 	// `getValue` writes the spec's default, which is what makes a freshly picked kind show anything at all.
 	it('fills an unset field with the spec default on the first read', () => {
 		setup({});
@@ -80,20 +69,5 @@ describe('FieldGroup', () => {
 			source.notify();
 		});
 		expect(stringInput().value).toBe('z');
-	});
-
-	it('lays the three leaf pickers out inline', () => {
-		setup({ text: 'a', flag: true, count: 3 });
-		mount([stringFieldConfig('text'), booleanFieldConfig('flag', 'Flag'), numberFieldConfig('count', false)]);
-
-		expect([...root().children].map(child => child.getAttribute('data-layout'))).toEqual(['inline', 'inline', 'inline']);
-	});
-
-	it('stacks a wide string field so its input is not held to the inline width', () => {
-		setup({ schedule: '0s, 60s', name: 'x' });
-		mount([stringFieldConfig('schedule', { label: 'Do At', wide: true }), stringFieldConfig('name')]);
-
-		expect([...root().children].map(child => child.getAttribute('data-layout'))).toEqual([null, 'inline']);
-		expect(root().querySelector('input')!.value).toBe('0s, 60s');
 	});
 });

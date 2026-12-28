@@ -11,7 +11,6 @@ import (
 	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -105,7 +104,7 @@ func expectSpeeds(t *testing.T, when string, target *core.Unit, melee float64, c
 	}
 }
 
-// Frostguard's Chilled 16927: a hit slows the target's attacks by the spell's share; a second hit halfway
+// Frostguard's Chilled 16927: a hit slows the target's attacks by the spell's share. A second hit halfway
 // through runs the slow for the spell's duration from then rather than slowing it twice.
 func TestFrostguardSlowsTheTargetsMeleeAttacks(t *testing.T) {
 	editRow(t, frostguardChilled, alwaysProcs)
@@ -187,7 +186,7 @@ func TestLobotomizersSlowSharesSlowsSlot(t *testing.T) {
 }
 
 // Annihilator's Armor Shatter 16928: each proc takes the spell's armor off the target up to its stack count
-// and leaves the wearer's armor untouched; a further proc keeps the full stacks and runs the spell's
+// and leaves the wearer's armor untouched. A further proc keeps the full stacks and runs the spell's
 // duration from itself.
 func TestAnnihilatorShattersTheTargetsArmor(t *testing.T) {
 	const armorShatter int32 = 16928
@@ -230,6 +229,30 @@ func TestAnnihilatorShattersTheTargetsArmor(t *testing.T) {
 	expectArmor("past the refreshed duration", targetArmor)
 }
 
+// A reset sim of a shaman holding the weapon against one demon under the debuffs, with no swing running.
+func newDemonWielderSim(weaponID int32, debuffs *proto.Debuffs) (*core.Simulation, *testCaster) {
+	sim := core.NewTestSim(&proto.Raid{
+		Parties: []*proto.Party{{
+			Players: []*proto.Player{{
+				Name:      "Caster",
+				Class:     proto.Class_ClassShaman,
+				Race:      proto.Race_RaceTroll,
+				Buffs:     &proto.IndividualBuffs{},
+				Spec:      &proto.Player_EnhancementShaman{},
+				Equipment: &proto.EquipmentSpec{Items: testHands(&proto.ItemSpec{Id: weaponID}, &proto.ItemSpec{})},
+			}},
+			Buffs: &proto.PartyBuffs{},
+		}},
+		Debuffs: debuffs,
+	}, &proto.Encounter{
+		Targets:  []*proto.Target{{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}},
+		Duration: 180,
+	})
+	caster := sim.Raid.Parties[0].Players[0].(*testCaster)
+	caster.AutoAttacks.CancelAutoSwing(sim)
+	return sim, caster
+}
+
 // A sim whose one player wields the real weapon, under the raid's debuffs given. The raid's driver finds
 // the wielder by the weapon's id.
 func newRaidWielderSim(t *testing.T, weaponID, debuff int32, debuffs *proto.Debuffs) (*core.Simulation, *testCaster, *core.Unit) {
@@ -243,30 +266,7 @@ func newRaidWielderSim(t *testing.T, weaponID, debuff int32, debuffs *proto.Debu
 		registerSpellDataDebuffProc(SpellDataProc{Name: "Test Wielder", ItemID: weaponID, TriggerSpellID: debuff,
 			BuffSpellID: debuff, IsWeaponProc: true, Rate: func(*core.Character, *core.ProcTrigger) {}})
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{
-			Parties: []*proto.Party{{
-				Players: []*proto.Player{{
-					Name:      "Caster",
-					Class:     proto.Class_ClassShaman,
-					Race:      proto.Race_RaceTroll,
-					Buffs:     &proto.IndividualBuffs{},
-					Spec:      &proto.Player_EnhancementShaman{},
-					Equipment: &proto.EquipmentSpec{Items: testHands(&proto.ItemSpec{Id: weaponID}, &proto.ItemSpec{})},
-				}},
-				Buffs: &proto.PartyBuffs{},
-			}},
-			Debuffs: debuffs,
-		},
-		Encounter: &proto.Encounter{
-			Targets:  []*proto.Target{{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}},
-			Duration: 180,
-		},
-	}, simsignals.CreateSignals())
-	sim.Reset()
-	caster := sim.Raid.Parties[0].Players[0].(*testCaster)
-	caster.AutoAttacks.CancelAutoSwing(sim)
+	sim, caster := newDemonWielderSim(weaponID, debuffs)
 	return sim, caster, sim.Encounter.ActiveTargetUnits[0]
 }
 
@@ -377,30 +377,7 @@ func TestPunctureArmorSharesFaerieFiresSlot(t *testing.T) {
 
 			run := func(debuffs *proto.Debuffs, raidLabel string) (*core.Simulation, *testCaster, *core.Unit, *core.Aura) {
 				t.Helper()
-				sim := core.NewSim(&proto.RaidSimRequest{
-					SimOptions: &proto.SimOptions{RandomSeed: 1},
-					Raid: &proto.Raid{
-						Parties: []*proto.Party{{
-							Players: []*proto.Player{{
-								Name:      "Caster",
-								Class:     proto.Class_ClassShaman,
-								Race:      proto.Race_RaceTroll,
-								Buffs:     &proto.IndividualBuffs{},
-								Spec:      &proto.Player_EnhancementShaman{},
-								Equipment: &proto.EquipmentSpec{Items: testHands(&proto.ItemSpec{Id: weaponID}, &proto.ItemSpec{})},
-							}},
-							Buffs: &proto.PartyBuffs{},
-						}},
-						Debuffs: debuffs,
-					},
-					Encounter: &proto.Encounter{
-						Targets:  []*proto.Target{{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}},
-						Duration: 180,
-					},
-				}, simsignals.CreateSignals())
-				sim.Reset()
-				caster := sim.Raid.Parties[0].Players[0].(*testCaster)
-				caster.AutoAttacks.CancelAutoSwing(sim)
+				sim, caster := newDemonWielderSim(weaponID, debuffs)
 				target := sim.Encounter.ActiveTargetUnits[0]
 				// The raid's Sunder Armor builds its stacks a global cooldown apart.
 				stepPast(t, sim, 10*time.Second)
@@ -448,12 +425,14 @@ func TestPunctureArmorSharesFaerieFiresSlot(t *testing.T) {
 }
 
 // Eye of Influence 1297082 states A_MOD_ATTACK_POWER and A_MOD_RANGED_ATTACK_POWER on the enemy, off the
-// harmful spells its wearer casts. Its trigger states no rate, so the test hands it a 100% chance.
+// harmful spells its wearer casts. The item's own code prices its rate on cast time, so the test hands the
+// trigger a 100% chance and no procs per minute.
 func TestEyeOfInfluenceLowersTheTargetsAttackPower(t *testing.T) {
 	const itemID, trigger, debuff int32 = 991408, 1297085, 1297082
 	core.AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{{Id: itemID, Name: "Test Eye",
 		Type: proto.ItemType_ItemTypeNeck, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}}}}})
 	everyHit(t, trigger)
+	editRow(t, trigger, func(s *spelldata.Spell) { s.RPPM = 0 })
 	registerSpellDataDebuffProc(SpellDataProc{Name: "Test Eye", ItemID: itemID, TriggerSpellID: trigger,
 		BuffSpellID: debuff})
 

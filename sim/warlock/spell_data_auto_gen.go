@@ -10,6 +10,7 @@ import (
 //   Metamorphosis : Demon Charge: Season of Discovery rune ability
 //   Shadow Cleave: Season of Discovery rune ability
 //   Tamed Pet Passive (DND): ambiguous rank 1 between spells 18727, 18728, 18729, 18730, 18735, 18736, 18737, 18738, 18739, 18740, 18741, 18742, 19007, 412729
+//   Warlock Pet Scaling: ambiguous rank 1 between spells 1337545, 416189
 
 // Generated with an effect held at its base points, the talent tree stating no rank value for it:
 //   Decimation: effect 2 of spell 440870 has no rank curve and is held at its base points
@@ -164,7 +165,6 @@ type generatedSpellData struct {
 	Torment                     spelldata.Ladder
 	UnendingBreath              spelldata.Ladder
 	UnholyPower                 spelldata.Ladder
-	WarlockPetScaling           spelldata.Ladder
 	Wrack                       spelldata.Ladder
 }
 
@@ -316,6 +316,5 @@ var spellData = generatedSpellData{
 	Torment:                     spelldata.Ranked(3716, 7809, 7810, 7811, 11774, 11775),
 	UnendingBreath:              spelldata.Ranked(5697),
 	UnholyPower:                 spelldata.Talent(18769, 5),
-	WarlockPetScaling:           spelldata.Ranked(416189),
 	Wrack:                       spelldata.Ranked(1316697),
 }

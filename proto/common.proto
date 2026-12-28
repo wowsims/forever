@@ -28,7 +28,7 @@ message ProtoVersion {
 	// The version the UI stamps every api_version field with. TestProtoVersioning
 	// fails a breaking proto change that does not raise it. A raise comes with
 	// a UI migration for payloads saved under the older number (AGENTS.md).
-	option (current_version_number) = 3;
+	option (current_version_number) = 5;
 
 	// The actual field value is only used within unit tests.
 	int32 saved_version_number = 1;
@@ -66,19 +66,25 @@ message ReducedCasterWeaponDamage {
 
 message AreaStats {
 	AreaType area_type = 1;
-	map<int32, double> stats = 2; // keys are the numeric values of Stat
+	reserved 2;
+	reserved "stats";
+	UnitStats unit_stats = 3; // Pseudo stats as an item states them: ranged hit and crit include the melee share.
 }
 
 // Stats that only apply against a target of one of these mob types.
 message MobTypeStats {
 	repeated MobType mob_types = 1;
-	map<int32, double> stats = 2; // keys are the numeric values of Stat
+	reserved 2;
+	reserved "stats";
+	UnitStats unit_stats = 3; // Pseudo stats as an item states them: ranged hit and crit include the melee share.
 }
 
 // Stats that only apply while the encounter is in one of these zones, by AreaTable id.
 message ZoneStats {
 	repeated int32 zone_ids = 1;
-	map<int32, double> stats = 2; // keys are the numeric values of Stat
+	reserved 2;
+	reserved "stats";
+	UnitStats unit_stats = 3; // Pseudo stats as an item states them: ranged hit and crit include the melee share.
 }
 
 enum Spec {
@@ -361,6 +367,17 @@ enum PseudoStat {
 	// form ignores them. Only stat weights set them, to weigh weapon skill per hand.
 	PseudoStatMainHandWeaponSkill = 38;
 	PseudoStatOffHandWeaponSkill = 39;
+
+	// What EP weighs beside a hand's weapon DPS: its damage per hit (DPS times speed), and its speed, in seconds for
+	// a melee hand and in attacks per second for the ranged one. The sim never reads the average hit. A speed bonus
+	// changes the hand's weapon speed by that much at the same DPS, and only stat weights and the stat sweep set one.
+	// Final stats carry each hand's speed, the main hand's being the form's for a druid in Cat or Bear Form.
+	PseudoStatMainHandAverageHit = 40;
+	PseudoStatOffHandAverageHit = 41;
+	PseudoStatRangedAverageHit = 42;
+	PseudoStatMainHandWeaponSpeed = 43;
+	PseudoStatOffHandWeaponSpeed = 44;
+	PseudoStatRangedAttacksPerSecond = 45;
 }
 
 message UnitStats {
@@ -577,9 +594,12 @@ enum CreatureFamily {
 	CreatureFamilyDwarf = 16;
 	CreatureFamilyDinosaur = 17;
 	CreatureFamilySerpentine = 18;
+	CreatureFamilyElf = 19;
+	CreatureFamilyWinged = 20;
 }
 
-// The game files' terrain area groups (SpellCastingRequirements.RequiredAreasID).
+// Where and when an effect is stronger: the game files' terrain area groups (SpellCastingRequirements.RequiredAreasID),
+// then the time of day, the water and the season, which only tooltips name.
 enum AreaType {
 	AreaTypeUnknown = 0;
 	AreaTypeForestGrassland = 1;
@@ -592,6 +612,13 @@ enum AreaType {
 	AreaTypeCavernous = 8;
 	AreaTypeVolcanic = 9;
 	AreaTypeStrongholdsCities = 10;
+	AreaTypeDay = 11;
+	AreaTypeNight = 12;
+	AreaTypeWater = 13;
+	AreaTypeSpring = 14;
+	AreaTypeSummer = 15;
+	AreaTypeAutumn = 16;
+	AreaTypeWinter = 17;
 }
 
 enum InputType {
@@ -635,7 +662,11 @@ message Target {
         bool suppress_dodge = 16; // Sunwell Radiance
         bool can_crush = 17; // Whether this enemy can land Crushing Blows. Defaults on for level 63 targets.
         bool bleed_immune = 21; // Whether bleeds fail to land on this enemy.
+        bool mounted = 24; // Whether this enemy rides a mount, for the attacks that deal more to a mounted target.
         SpellSchool spell_school = 13; // Allows elemental attacks.
+        // The creature's class: ClassWarrior (the default when unset, no mana) or ClassPaladin (mana). The UI sets the
+        // armor stat from it. The sim reads only whether the target has mana.
+        Class unit_class = 23;
 
         // Index in Raid.tanks indicating the player tanking this mob at the
         // start of each pull.
@@ -650,6 +681,10 @@ message Target {
 
         // Custom Target AI parameters
         repeated TargetInput target_inputs = 18;
+
+        // The content's creature melee damage mod (ExpectedStatMod.CreatureAutoAttackDPSMod) that min_base_damage and
+        // the attack power already include. 0 means the swing takes the attack power share of a target with no stated mod.
+        double creature_melee_damage_mod = 22;
 }
 
 message Encounter {
@@ -677,11 +712,17 @@ message Encounter {
 	// If type != Simple or Custom, then this may be empty.
 	repeated Target targets = 6;
 
-	// Every kind of area the fight is in; a zone can count as several. Empty is none.
+	// Every kind of terrain the fight is in; a zone can count as several. Empty is none.
 	repeated AreaType area_types = 11;
 
-	// The zone the area set came from, for the UI only; 0 once edited by hand.
+	// The zone the area set came from, by AreaTable id; 0 once edited by hand. Effects that name a zone read it.
 	int32 zone_id = 12;
+
+	// Beside the terrain, so a new zone leaves them alone. Unknown is not set: nothing doubles, and Bulwark of Lost
+	// Seasons casts winter's spell.
+	AreaType time_of_day = 13; // AreaTypeDay or AreaTypeNight.
+	AreaType season = 14; // AreaTypeSpring to AreaTypeWinter.
+	bool in_water = 15; // The player fights in or on water.
 }
 
 message PresetTarget {
@@ -691,14 +732,17 @@ message PresetTarget {
 message PresetEncounter {
 	string path = 1;
 	repeated PresetTarget targets = 2;
+	HealingModel healing_model = 3; // The healing a tank receives in the encounter, which applying the preset gives a tank.
 }
 
 message ItemRandomSuffix {
 	int32 id = 1;
 	string name = 2;
-	repeated double stats = 3;
-	repeated double pseudo_stats = 4; // Indexed by PseudoStat; flat, not scaled by the item's random property points.
+	reserved 3, 4;
+	reserved "stats", "pseudo_stats";
 	bool reduced_caster_dps = 5; // A weapon with the suffix deals the reduced_caster_weapon_damage of its scaling options.
+	// The allocations per 10000 of the item's random property points, and the pseudo stats, flat and not scaled by them.
+	UnitStats unit_stats = 6;
 }
 
 message ItemSpec {
@@ -867,6 +911,8 @@ message HealingModel {
 	int32 burst_window = 3;
 	// % Inspiration buff uptime
 	double inspiration_uptime = 6;
+	// Hps is the presim's outcome, 0 included: a sim applies the model as it stands and runs no presim.
+	bool presimmed = 7;
 }
 
 message CustomRotation {

@@ -11,14 +11,16 @@ import (
 
 func (warrior *Warrior) registerArmsTalents() {
 	// Tier 1
-	warrior.registerImprovedHeroicStrike()
-	warrior.registerDeflection()
-	warrior.registerImprovedRend()
+	spelldata.ParseStatic(&warrior.Character,
+		spellData.ImprovedHeroicStrike.Rank(warrior.Talents.ImprovedHeroicStrike))
+	spelldata.ParseStatic(&warrior.Character, spellData.Deflection.Rank(warrior.Talents.Deflection))
+	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedRend.Rank(warrior.Talents.ImprovedRend))
 
 	// Tier 2
 	// Improved Charge: charge.go
 	// Improved Tactical Mastery: stances.go
-	warrior.registerImprovedOverpower()
+	spelldata.ParseStatic(&warrior.Character,
+		spellData.ImprovedOverpower.Rank(warrior.Talents.ImprovedOverpower))
 
 	// Tier 3
 	warrior.registerAngerManagement()
@@ -26,8 +28,9 @@ func (warrior *Warrior) registerArmsTalents() {
 
 	// Tier 4
 	warrior.registerSpearingStrike()
-	warrior.registerTwoHandedWeaponSpecialization()
-	warrior.registerImpale()
+	spelldata.ParseStatic(&warrior.Character,
+		spellData.TwoHandedWeaponSpecialization.Rank(warrior.Talents.TwoHandedWeaponSpecialization))
+	spelldata.ParseStatic(&warrior.Character, spellData.Impale.Rank(warrior.Talents.Impale))
 
 	// Tier 5
 	warrior.registerBloodthrill()
@@ -35,7 +38,8 @@ func (warrior *Warrior) registerArmsTalents() {
 	warrior.registerWeaponmaster()
 
 	// Tier 6
-	warrior.registerImprovedSlam()
+	// The talent's five rank-swap effects have no sim kind and are reported as skipped.
+	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedSlam.Rank(warrior.Talents.ImprovedSlam))
 	warrior.registerImprovedHamstring()
 
 	// Tier 7
@@ -45,39 +49,6 @@ func (warrior *Warrior) registerArmsTalents() {
 /*
  * Arms
  */
-func (warrior *Warrior) registerImprovedHeroicStrike() {
-	if warrior.Talents.ImprovedHeroicStrike == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character,
-		spellData.ImprovedHeroicStrike.Rank(warrior.Talents.ImprovedHeroicStrike))
-}
-func (warrior *Warrior) registerDeflection() {
-	if warrior.Talents.Deflection == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character, spellData.Deflection.Rank(warrior.Talents.Deflection))
-}
-
-func (warrior *Warrior) registerImprovedRend() {
-	if warrior.Talents.ImprovedRend == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedRend.Rank(warrior.Talents.ImprovedRend))
-}
-
-func (warrior *Warrior) registerImprovedOverpower() {
-	if warrior.Talents.ImprovedOverpower == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character,
-		spellData.ImprovedOverpower.Rank(warrior.Talents.ImprovedOverpower))
-}
-
 var angerManagementRank = spellData.AngerManagement.Highest()
 
 // The rage regen aura on effect 1 states its amount on the rage bar's tenths, per five seconds as every
@@ -140,7 +111,7 @@ func (warrior *Warrior) registerDeepWounds() {
 	var application float64
 
 	// A crit while the bleed is up adds the unticked damage to the new application and spreads the sum
-	// over a full set of ticks; the ticks keep the first application's timer.
+	// over a full set of ticks. The ticks keep the first application's timer.
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		spell.CalcAndDealOutcome(sim, target, spell.OutcomeAlwaysHitNoHitCounter)
 		dot := spell.Dot(target)
@@ -174,23 +145,6 @@ func (warrior *Warrior) registerDeepWounds() {
 	warrior.MakeProcTriggerAura(trigger)
 }
 
-func (warrior *Warrior) registerTwoHandedWeaponSpecialization() {
-	if warrior.Talents.TwoHandedWeaponSpecialization == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character,
-		spellData.TwoHandedWeaponSpecialization.Rank(warrior.Talents.TwoHandedWeaponSpecialization))
-}
-
-func (warrior *Warrior) registerImpale() {
-	if warrior.Talents.Impale == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character, spellData.Impale.Rank(warrior.Talents.Impale))
-}
-
 var mortalStrikeRank = spellData.MortalStrike.Highest()
 
 func (warrior *Warrior) registerMortalStrike() {
@@ -204,9 +158,7 @@ func (warrior *Warrior) registerMortalStrike() {
 		baseDamage := mortalStrikeRank.WeaponStrike(sim, spell, spell.Unit.MHNormalizedWeaponDamage(sim, spell.MeleeAttackPower(target)), 0)
 		result := spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeWeaponSpecialHitAndCrit)
 
-		if !result.Landed() {
-			spell.IssueRefund(sim)
-		}
+		spell.RefundOnMiss(sim, result)
 	}
 
 	warrior.MortalStrike = warrior.RegisterSpell(config)
@@ -214,8 +166,9 @@ func (warrior *Warrior) registerMortalStrike() {
 
 var spearingStrikeRank = spellData.SpearingStrike.Highest()
 
-// The tooltip reads "deals $s2% weapon damage" and "an additional ${$s2*$s3}%" against Giants and
-// Dragonkin, and the effects share an aura and misc value, so both are taken by effect index.
+// The tooltip reads "deals $s2% weapon damage" and "an additional ${$s2*$s3}%" against Giants,
+// Dragonkin and mounted targets, and the effects share an aura and misc value, so both are taken by effect index.
+// The sim leaves out the tooltip's last case, a target with an active Physical absorb effect.
 var spearingStrikeWeaponShare = spearingStrikeRank.EffectN(2).Percent()
 var spearingStrikeGiantMultiplier = 1 + spearingStrikeRank.EffectN(3).Average()
 
@@ -224,17 +177,21 @@ func (warrior *Warrior) registerSpearingStrike() {
 		return
 	}
 
+	// The cast gains the rage whether the strike lands or not (EV-0305).
+	rageGained := spearingStrikeRank.EnergizeEffect().Tenths()
+	rageMetrics := warrior.NewRageMetrics(core.ActionID{SpellID: spearingStrikeRank.ID})
+
 	config := spelldata.SpellConfig(&warrior.Unit, spearingStrikeRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
-	config.VersusBonus = &core.VersusBonus{Multiplier: spearingStrikeGiantMultiplier, MobTypes: []proto.MobType{proto.MobType_MobTypeGiant, proto.MobType_MobTypeDragonkin}}
+	// An enemy that starts mounted takes the bonus from every strike: none ends it (EV-0335).
+	config.VersusBonus = &core.VersusBonus{Multiplier: spearingStrikeGiantMultiplier, Mounted: true,
+		MobTypes: []proto.MobType{proto.MobType_MobTypeGiant, proto.MobType_MobTypeDragonkin}}
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		warrior.AddRage(sim, rageGained, rageMetrics)
+
 		baseDamage := spearingStrikeWeaponShare * spell.Unit.MHNormalizedWeaponDamage(sim, spell.MeleeAttackPower(target))
 
-		result := spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeWeaponSpecialHitAndCrit)
-
-		if !result.Landed() {
-			spell.IssueRefund(sim)
-		}
+		spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeWeaponSpecialHitAndCrit)
 	}
 
 	warrior.RegisterSpell(config)
@@ -248,6 +205,7 @@ func (warrior *Warrior) registerBloodthrill() {
 	talent := spellData.Bloodthrill.Rank(warrior.Talents.Bloodthrill)
 
 	// Hits that proc in EV-0056. Main-hand white swings include extra attacks.
+	// The Overpower aura registers after the talents, so it is read at the proc.
 	trigger := spelldata.ProcTrigger(&warrior.Character, talent,
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
 			warrior.OverpowerAura.Activate(sim)
@@ -315,8 +273,8 @@ func (warrior *Warrior) registerWeaponmaster() {
 	}
 
 	// 1290261 states no proc flags at all, so the shape, the mask and the rate's effect are the caller's.
-	// Hits that roll in EV-0002, EV-0054. Cleave rolls it once a cast, on its first landed hit; no log
-	// measures Cleave. Swings other procs grant (Hand of Justice) roll it as well.
+	// Hits that roll in EV-0002, EV-0054, Execute's cast attack in EV-0272. Cleave rolls it once a cast, on its
+	// first landed hit. No log measures Cleave. Swings other procs grant (Hand of Justice) roll it as well.
 	firstCleaveHit, resetFirstCleaveHit := core.OncePerCast()
 	firstWhirlwindGrant, resetFirstWhirlwindGrant := core.OncePerCast()
 	swordTrigger := core.ProcTrigger{
@@ -398,15 +356,6 @@ func (warrior *Warrior) registerImprovedHamstring() {
 	warrior.MakeProcTriggerAura(trigger)
 }
 
-func (warrior *Warrior) registerImprovedSlam() {
-	if warrior.Talents.ImprovedSlam == 0 {
-		return
-	}
-
-	// The talent's five rank-swap effects have no sim kind and are reported as skipped.
-	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedSlam.Rank(warrior.Talents.ImprovedSlam))
-}
-
 var sweepingStrikesRank = spellData.SweepingStrikes.Highest()
 
 // The strike both of Sweeping Strikes' hits report under.
@@ -422,7 +371,7 @@ func (warrior *Warrior) registerSweepingStrikes() {
 	var copyDamage float64
 	// The copy takes the hit's damage with the attacker's damage bonuses already in it, and those bonuses
 	// apply to it again, except one that needs a weapon equipped (EV-0182). The logs measure Enrage and
-	// Two-Handed Weapon Specialization; that every other bonus follows the same rule, Death Wish among
+	// Two-Handed Weapon Specialization. That every other bonus follows the same rule, Death Wish among
 	// them, is an owner decision.
 	twoHandSpec := 1.0
 	var twoHandSpecWeapon core.EquipRequirement

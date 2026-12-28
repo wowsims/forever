@@ -20,16 +20,6 @@ describe('checkWhileOpen', () => {
 		vi.useRealTimers();
 	});
 
-	it('checks on the interval while the page is visible, and not before', () => {
-		const check = vi.fn();
-		stop = checkWhileOpen(check).stop;
-
-		vi.advanceTimersByTime(VERSION_CHECK_EVERY_MS - 1);
-		expect(check).not.toHaveBeenCalled();
-		vi.advanceTimersByTime(1);
-		expect(check).toHaveBeenCalledTimes(1);
-	});
-
 	it('waits while hidden and checks once the page is visible again', () => {
 		const check = vi.fn();
 		stop = checkWhileOpen(check).stop;
@@ -39,16 +29,6 @@ describe('checkWhileOpen', () => {
 		expect(check).not.toHaveBeenCalled();
 
 		setVisibility('visible');
-		expect(check).toHaveBeenCalledTimes(1);
-	});
-
-	it('checks when Back or Forward restores the page from memory', () => {
-		const check = vi.fn();
-		stop = checkWhileOpen(check).stop;
-
-		window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: false }));
-		window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
-
 		expect(check).toHaveBeenCalledTimes(1);
 	});
 

@@ -7,7 +7,7 @@ import (
 
 var counterspellRank = spellData.Counterspell.Highest()
 
-// Rank 4 is the last rank the trainer teaches; rank 5 comes from the Tome of Frost Ward V book.
+// Rank 4 is the last rank the trainer teaches. Rank 5 comes from the Tome of Frost Ward V book.
 var frostWardTrainerRank = spellData.FrostWard.Trained().Highest()
 var frostWardBookRank = spellData.FrostWard.BookRank()
 
@@ -66,7 +66,7 @@ func (mage *Mage) registerWardSpell(rank *spelldata.Spell, absorbAt func() float
 }
 
 // Mana Shield: "Absorbs $s1 physical damage, at the cost of 2 mana per damage absorbed. Lasts 1 min."
-// The mana per point is effect 1's amplitude. The shield breaks once the mana runs out; the hit that
+// The mana per point is effect 1's amplitude. The shield breaks once the mana runs out. The hit that
 // empties it is still absorbed whole.
 func (mage *Mage) registerManaShieldSpell(_ int32, rank *spelldata.Spell) {
 	manaPerPoint := float64(rank.EffectN(1).Amplitude) * (1 + spellData.ArcaneShielding.EffectAt(1).FractionAt(mage.Talents.ArcaneShielding))
@@ -85,7 +85,7 @@ func (mage *Mage) registerManaShieldSpell(_ int32, rank *spelldata.Spell) {
 }
 
 // The sim has no enemy cast to stop, so the spell takes its mana, global cooldown and cooldown and
-// rolls to hit; a landing is what a listener for landed harmful spells hears.
+// rolls to hit. A landing is what a listener for landed harmful spells hears.
 func (mage *Mage) registerCounterspellSpell() {
 	config := spelldata.SpellConfig(&mage.Unit, counterspellRank, spelldata.Magic(core.ProcMaskEmpty))
 

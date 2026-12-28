@@ -4,7 +4,7 @@ import { roundSecondsRemaining, smoothSecondsRemaining } from '@sim/utils/math';
 import { useEffect, useRef, useState } from 'react';
 
 export interface TimeLeftProps {
-	/** The raw estimate, read once a second; undefined while there is none. */
+	/** The raw estimate, read once a second, or undefined while there is none. */
 	secondsRemaining: () => number | undefined;
 }
 

@@ -24,15 +24,19 @@ type Paladin struct {
 	// The seal the paladin is under, and the ranks it has cast so far this iteration.
 	currentSeal *sealConfig
 
+	freeDeals []*pendingDeal // dealAfterBatch's records not queued.
+
 	// The judgement effects this paladin can put on enemies.
 	JudgementAuras []core.AuraArray
+	// The judgement debuff this paladin last put on each enemy.
+	lastJudgements core.AuraArray
 
 	// Unsealed Wrath: one Echo per seal that leaves one.
 	echoes []*sealEcho
 
 	// The mark Consecration lays on its bonus targets, one aura per enemy, which carries Consecrated Ground.
 	consecrationMarks core.AuraArray
-	// Consecrated Ground: the talent rank's points for the mark's damage from caster mod; nil without it.
+	// Consecrated Ground: the talent rank's points for the mark's damage from caster mod, nil without it.
 	consecratedGroundPoints *spelldata.Effect
 
 	// Light's Vigil: one entry per rank, so Holy Shock can find the vigil it consumes.
@@ -41,7 +45,7 @@ type Paladin struct {
 	oathOfLight *oathOfLight
 
 	// Shieldsworn's strike, one spell for every Holy Shield rank, and the damage of the rank whose
-	// shield is up; nil without the talent.
+	// shield is up, nil without the talent.
 	shieldswornStrike       *core.Spell
 	shieldswornStrikeDamage float64
 
@@ -128,7 +132,6 @@ func NewPaladin(character *core.Character, talentsStr string, _ *proto.PaladinOp
 
 	paladin.AddStatDependency(stats.Strength, stats.AttackPower, 2)
 	paladin.AddStatDependency(stats.Agility, stats.PhysicalCritPercent, core.CritPerAgiMaxLevel[character.Class])
-	paladin.AddStatDependency(stats.BonusArmor, stats.Armor, 1)
 
 	return paladin
 }

@@ -104,7 +104,7 @@ func RegisterAllSetBonuses() {
 		//
 		// Grants your melee attacks a chance to inflict Dream Venom, stunning the target for 1s.
 		// https://www.wowhead.com/forever/spell=1291807
-		// unsupported: states no rate, effect 1 A_MOD_STUN misc 0 is not parsed on an enemy, 1291806 puts auras on an enemy
+		// unsupported: effect 1 A_MOD_STUN misc 0 is not parsed on an enemy, 1291806 puts auras on an enemy
 		// 5: {1291807},
 	})
 
@@ -114,6 +114,34 @@ func RegisterAllSetBonuses() {
 		// Improves your chance to get a critical strike with melee attacks by 1.0%.
 		// https://www.wowhead.com/forever/spell=7597
 		6: {7597},
+	})
+
+	// Scale of the Gods
+	// https://www.wowhead.com/forever/item-set=241
+	shared.NewParsedItemSet(241, "Scale of the Gods", []proto.ItemSlot{proto.ItemSlot_ItemSlotTrinket1, proto.ItemSlot_ItemSlotTrinket2}, map[int32][]int32{
+		// +10 All Resistances.
+		// https://www.wowhead.com/forever/spell=18681
+		// Increases damage done to Dragonkin by magical spells and effects by up to 53.
+		// https://www.wowhead.com/forever/spell=1308237
+		2: {18681, 1308237},
+	})
+
+	// Spirit of Eskhandar
+	// https://www.wowhead.com/forever/item-set=261
+	shared.NewParsedItemSet(261, "Spirit of Eskhandar", []proto.ItemSlot{proto.ItemSlot_ItemSlotNeck, proto.ItemSlot_ItemSlotBack, proto.ItemSlot_ItemSlotMainHand, proto.ItemSlot_ItemSlotOffHand}, map[int32][]int32{
+		// +30 Attack Power against Humanoids.
+		// https://www.wowhead.com/forever/spell=1298478
+		2: {1298478},
+		// Improves your chance to get a critical strike by 1.0%. This effect is doubled at Night.
+		// https://www.wowhead.com/forever/spell=1314828
+		3: {1314828},
+
+		// TODO: Manual implementation required
+		//
+		// 1% chance on a melee hit to call forth the spirit of Eskhandar to protect you in battle for 2min.
+		// https://www.wowhead.com/forever/spell=22648
+		// unsupported: 22648 fires 22649, which neither deals damage at once, fills a bar nor only applies auras
+		// 4: {22648},
 	})
 
 	// Champion's Battlegear
@@ -856,35 +884,6 @@ func RegisterAllSetBonuses() {
 		6: {14467},
 	})
 
-	// Redemption Armor
-	// https://www.wowhead.com/forever/item-set=528
-	shared.NewParsedItemSet(528, "Redemption Armor", []proto.ItemSlot{proto.ItemSlot_ItemSlotHead, proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotChest, proto.ItemSlot_ItemSlotWrist, proto.ItemSlot_ItemSlotHands, proto.ItemSlot_ItemSlotWaist, proto.ItemSlot_ItemSlotLegs, proto.ItemSlot_ItemSlotFeet, proto.ItemSlot_ItemSlotFinger1, proto.ItemSlot_ItemSlotFinger2}, map[int32][]int32{
-		// TODO: Manual implementation required
-		//
-		// Increases the amount healed by your Judgement of Light by 20.
-		// https://www.wowhead.com/forever/spell=28775
-		// unsupported: effect 1 A_DUMMY misc 0 is not parsed
-		// 2: {28775},
-
-		// Reduces cooldown on your Lay on Hands by 12.0 min.
-		// https://www.wowhead.com/forever/spell=28774
-		4: {28774},
-
-		// TODO: Manual implementation required
-		//
-		// Your Flash of Light and Holy Light spells have a chance to imbue your target with Holy Power.
-		// https://www.wowhead.com/forever/spell=28789
-		// unsupported: effect 1 A_DUMMY misc 0 is not parsed
-		// 6: {28789},
-
-		// TODO: Manual implementation required
-		//
-		// Your Cleanse spell also heals the target for 200.
-		// https://www.wowhead.com/forever/spell=28787
-		// unsupported: effect 1 A_ADD_TARGET_TRIGGER misc 0 is not parsed
-		// 8: {28787},
-	})
-
 	// Battlegear of Undead Slaying
 	// https://www.wowhead.com/forever/item-set=533
 	shared.NewParsedItemSet(533, "Battlegear of Undead Slaying", []proto.ItemSlot{proto.ItemSlot_ItemSlotHands}, map[int32][]int32{
@@ -1281,67 +1280,30 @@ func RegisterAllSetBonuses() {
 
 	// Grimstitch Armor
 	// https://www.wowhead.com/forever/item-set=2099
-	shared.NewParsedItemSet(2099, "Grimstitch Armor", []proto.ItemSlot{proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotHands, proto.ItemSlot_ItemSlotLegs, proto.ItemSlot_ItemSlotFeet}, map[int32][]int32{
+	shared.NewParsedItemSet(2099, "Grimstitch Armor", []proto.ItemSlot{proto.ItemSlot_ItemSlotHead, proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotChest, proto.ItemSlot_ItemSlotHands, proto.ItemSlot_ItemSlotLegs, proto.ItemSlot_ItemSlotFeet}, map[int32][]int32{
 		// Improves your chance to hit by 1.0%.
 		// https://www.wowhead.com/forever/spell=1300956
 		2: {1300956},
 		// Reduces the cooldown of your Kidney Shot ability by 3 sec.
 		// https://www.wowhead.com/forever/spell=1301047
 		3: {1301047},
-		// +36 Attack Power against Humanoids.
+		// Increases Attack Power against Humanoids by 36.
 		// https://www.wowhead.com/forever/spell=1301088
-		4: {1301088},
+		// +24 Attack Power.
+		// https://www.wowhead.com/forever/spell=1335843
+		4: {1301088, 1335843},
 		// Reduces the cost of your Eviscerate and Death Mark abilities by 5 Energy.
 		// https://www.wowhead.com/forever/spell=1301708
 		5: {1301708},
 	})
 
-	// The Spiritcaller
-	// https://www.wowhead.com/forever/item-set=2109
-	shared.NewParsedItemSet(2109, "The Spiritcaller", []proto.ItemSlot{proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotHands, proto.ItemSlot_ItemSlotLegs, proto.ItemSlot_ItemSlotFeet}, map[int32][]int32{
-		// Increased Spirit +10
-		// https://www.wowhead.com/forever/spell=1300960
-		2: {1300960},
-
-		// TODO: Manual implementation required
-		//
-		// Increases the radius of effect of your beneficial Fire and Water totems by 10 yds.
-		// https://www.wowhead.com/forever/spell=1301059
-		// unsupported: effect 1 A_ADD_FLAT_MODIFIER misc 6 is not parsed
-		// 3: {1301059},
-
-		// Increases healing done by up to 26 and damage done by up to 9 for all magical spells and effects.
-		// https://www.wowhead.com/forever/spell=1301093
-		4: {1301093},
-		// Reduces the cooldown of your Riptide spell by 1 sec.
-		// https://www.wowhead.com/forever/spell=1301713
-		5: {1301713},
-	})
-
-	// The Spiritcaller's Storm
-	// https://www.wowhead.com/forever/item-set=2111
-	shared.NewParsedItemSet(2111, "The Spiritcaller's Storm", []proto.ItemSlot{proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotHands, proto.ItemSlot_ItemSlotLegs, proto.ItemSlot_ItemSlotFeet}, map[int32][]int32{
-		// Improves your chance to hit by 1.0%.
-		// https://www.wowhead.com/forever/spell=1300959
-		2: {1300959},
-		// Reduces the cooldown of your Earthbind Totem spell by 2 sec.
-		// https://www.wowhead.com/forever/spell=1301053
-		3: {1301053},
-		// Increases damage done by your spells and effects by up to 21 when fighting Elementals.
-		// https://www.wowhead.com/forever/spell=1301092
-		4: {1301092},
-		// Reduces the cooldown of your Lava Burst spell by 1 sec.
-		// https://www.wowhead.com/forever/spell=1301711
-		5: {1301711},
-	})
-
 	// Grovekeeper Raiment
 	// https://www.wowhead.com/forever/item-set=2112
-	shared.NewParsedItemSet(2112, "Grovekeeper Raiment", []proto.ItemSlot{proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotHands, proto.ItemSlot_ItemSlotLegs, proto.ItemSlot_ItemSlotFeet}, map[int32][]int32{
-		// Increased Spirit +10
+	shared.NewParsedItemSet(2112, "Grovekeeper Raiment", []proto.ItemSlot{proto.ItemSlot_ItemSlotHead, proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotChest, proto.ItemSlot_ItemSlotHands, proto.ItemSlot_ItemSlotLegs, proto.ItemSlot_ItemSlotFeet}, map[int32][]int32{
+		// Increases Spirit by 10.
 		// https://www.wowhead.com/forever/spell=1300943
 		2: {1300943},
-		// Reduces the cooldown of your Barkskin spell by 10 sec.
+		// Increases the range of your Rebirth spell by 15 yards and reduces its Mana cost by 50%.
 		// https://www.wowhead.com/forever/spell=1301006
 		3: {1301006},
 		// Increases healing done by up to 26 and damage done by up to 9 for all magical spells and effects.

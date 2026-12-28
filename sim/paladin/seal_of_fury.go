@@ -10,11 +10,11 @@ import (
 // Seal of Fury
 // https://www.wowhead.com/forever/spell=20423
 //
-// Fills the Paladin with divine fury for 30 sec, causing melee attacks to deal an additional 35 Holy
-// damage. While a shield is equipped, each attack also grants an absorb shield equal to 50% of the
+// Fills the Paladin with divine fury for 30 sec, causing melee attacks to deal an additional 29 Holy
+// damage. While a shield is equipped, each attack also grants an absorb shield equal to 100% of the
 // Holy damage dealt. Only one Seal can be active on the Paladin at any one time.
 //
-// Unleashing this Seal's energy causes 168 to 182 Holy damage to an enemy and taunts the target to
+// Unleashing this Seal's energy causes 126 to 137 Holy damage to an enemy and taunts the target to
 // attack you for 3 sec.
 func (paladin *Paladin) registerSealOfFury(_ int32, rank *spelldata.Spell) {
 	judgementRank := spellData.SealOfFuryTriggered.ByID(int32(rank.EffectN(3).BaseValue()))
@@ -37,6 +37,8 @@ func (paladin *Paladin) registerSealOfFury(_ int32, rank *spelldata.Spell) {
 			if result.Landed() {
 				tauntAuras.Get(target).Activate(sim)
 			}
+			// The outcome is never dealt, so the result goes back to the spell here.
+			spell.DisposeResult(result)
 		}
 
 		paladin.sealOfFuryTaunt = paladin.RegisterSpell(tauntSpellConfig)
@@ -45,14 +47,15 @@ func (paladin *Paladin) registerSealOfFury(_ int32, rank *spelldata.Spell) {
 	// Ranged in SpellCategories with No Active Defense: hit and crit on the ranged table, never
 	// blocked, and a ranged attack to procs. The seal's hit and the judgement set no BonusCoefficient:
 	// they take no spell damage against the target's creature type (EV-0143), so they add their
-	// spell power by hand.
+	// spell power by hand. Base and spell power in EV-0262.
 	judgementCoefficient := judgementDamage.Coeff()
 	judgementConfig := spelldata.SpellConfig(&paladin.Unit, judgementRank, spelldata.Melee(core.ProcMaskRangedSpecial), spelldata.RemoveFlags(core.SpellFlagAPL))
 	judgementConfig.ClassSpellMask = SpellMaskJudgementOfFury
 	judgementConfig.TakenBonusCoefficient = judgementCoefficient
-	judgementConfig.DirectVariance = judgementDamage.DirectVariance()
+	judgementConfig.BonusVariance = judgementDamage.BonusVariance()
 	judgementConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, judgementDamage.Average()+judgementCoefficient*spell.SpellDamage(target), spell.OutcomeRangedHitAndCrit)
+		spellPower := judgementCoefficient * spell.SpellDamage(target) * spell.BonusRoll(sim)
+		spell.CalcAndDealDamage(sim, target, judgementDamage.Roll(sim)+spellPower, spell.OutcomeRangedHitAndCrit)
 		paladin.sealOfFuryTaunt.Cast(sim, target)
 	}
 	judgement := paladin.RegisterSpell(judgementConfig)
@@ -80,19 +83,15 @@ func (paladin *Paladin) registerSealOfFury(_ int32, rank *spelldata.Spell) {
 	procConfig := spelldata.SpellConfig(&paladin.Unit, procRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial), spelldata.Proc(), spelldata.Flags(core.SpellFlagProc))
 	procConfig.ClassSpellMask = SpellMaskSealOfFuryProc
 	procConfig.TakenBonusCoefficient = procCoefficient
+	shieldFromHit := func(sim *core.Simulation, result *core.SpellResult) {
+		if paladin.PseudoStats.CanBlock && result.Damage > 0 {
+			pendingShield = result.Damage * shieldShare
+			shield.Activate(sim)
+		}
+	}
 	procConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		result := spell.CalcDamage(sim, target, damage+procCoefficient*spell.SpellDamage(target), spell.OutcomeMeleeSpecialCritOnly)
-		sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{
-			DoAt:     sim.CurrentTime + core.SpellBatchWindow,
-			Priority: core.ActionPriorityLow,
-			OnAction: func(sim *core.Simulation) {
-				spell.DealDamage(sim, result)
-				if paladin.PseudoStats.CanBlock && result.Damage > 0 {
-					pendingShield = result.Damage * shieldShare
-					shield.Activate(sim)
-				}
-			},
-		}))
+		paladin.dealAfterBatch(sim, spell, result, shieldFromHit)
 	}
 	procSpell := paladin.RegisterSpell(procConfig)
 	echoSpell := paladin.registerEchoHit(procConfig, echoOfFuryID)
@@ -106,9 +105,7 @@ func (paladin *Paladin) registerSealOfFury(_ int32, rank *spelldata.Spell) {
 		ProcMask:        swingMask,
 		Outcome:         core.OutcomeLanded,
 		ExtraCondition:  hearsSwing,
-		Handler: func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			procSpell.Cast(sim, result.Target)
-		},
+		Handler:         core.CastAtTarget(procSpell),
 	}))
 
 	paladin.registerSealSpell(&sealConfig{

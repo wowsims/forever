@@ -3,7 +3,8 @@
 - Claim: a tamed pet's white swings took none of the crit it inherits from its owner until the hotfix of about 02:10
   UTC on 2026-11-24 and take all of it since, while its abilities take all of it; a tamed pet takes its 10% of the ranged attack power alone, without the weapon part of the attack power a
   hunter's log shows; Predator's Edge reaches Raptor Strike's crit damage bonus twice, compounded; Explosive Trap's
-  first hit rolls its base once and its attack power share not at all.
+  first hit rolls its base once a target, over rank 3's base points 229 ± 28, and its attack power share
+  not at all.
 - Sources: Warcraft Logs, the reports of the hunters on the Forever servers that the sections below name; all fights
 - Game build: 1.60.1.70888 for the reports from 2026-11-10 to 2026-11-12 and 1.60.1.70938 for those from 2026-11-13 to
   2026-11-16, as in EV-0131; the build of the reports from 2026-11-05 to 2026-11-09 is not recorded. The hotfix each
@@ -11,28 +12,30 @@
 - Date: 2026-11-05 to 2026-11-16
 - Pull request: #1060
 - Later count: the white swings after the 2026-11-24 hotfix, §Count of 2026-11-23 to 2026-11-24
+- Later count: Explosive Trap's base roll width, §Count of the 2026-11-10 to 2026-12-05 reports
 
 ## Method
 
-The reports were found through the hunters on the 20 Forever servers and each one's recent reports. A hunter counts in
-a report only when every combatant snapshot of theirs in it shows one set of talents, read from its trait tree; their
-level is the talent points plus 9.
+Find the reports through the hunters on the 20 Forever servers and each one's recent reports. Count a hunter in a report
+only when every combatant snapshot of theirs in it shows one set of talents. Read the set from the snapshot's trait
+tree. Take their level as the talent points plus 9.
 
-A crit share is crits over landed hits and crits; misses, dodges, parries, glancing and blocked hits are left out. The
-owner's crit is their Auto Shot crit share in the same report, so it meets the same targets. A slope on the owner's
-crit is divided by the share of the spread in the reports' owner crit that is not the binomial noise of their Auto
-Shots (about 0.87), and its interval comes from 2,000 draws of whole reports, as does every "95%, reports" column.
+A crit share is crits over landed hits and crits. Leave out misses, dodges, parries, glancing and blocked hits. The
+owner's crit is their Auto Shot crit share in the same report, so it meets the same targets. The share of the spread in
+the reports' owner crit that is not the binomial noise of their Auto Shots is about 0.87. Divide a slope on the owner's
+crit by that share. Take a slope's interval from 2,000 draws of whole reports, as for every "95%, reports" column.
 
-Damage before armor is the logged `unmitigatedAmount`. On a crit that field is also before the crit, so a crit
-multiplier is the crit's amount over its `unmitigatedAmount` times the target's armor factor, the amount over
-`unmitigatedAmount` of the same hunter's nearest normal physical hit on the same target within 10 s.
+Damage before armor is the logged `unmitigatedAmount`. On a crit that field is also before the crit. So take a crit
+multiplier as the crit's amount over its `unmitigatedAmount` times the target's armor factor. Take the armor factor from
+the same hunter's nearest normal physical hit on the same target within 10 s. It is that hit's amount over its
+`unmitigatedAmount`.
 
 ## Tamed pet crit
 
 - Count: §Count of 2026-11-23 to 2026-11-24, for the white swings after the 2026-11-24 hotfix
 
-Pet damage credited from a paladin's Retribution Aura is left out. Abilities are every pet hit other than the white
-swing: Claw, Bite, Bloody Screech, Swipe, Lightning Breath and the periodic Savage Rend and Scorpid Poison.
+Leave out pet damage credited from a paladin's Retribution Aura. Abilities are every pet hit other than the white swing:
+Claw, Bite, Bloody Screech, Swipe, Lightning Breath and the periodic Savage Rend and Scorpid Poison.
 
 | Ferocity | White swings: reports, crits / landed | Crit  | 95%, hits    | 95%, reports | Slope on owner crit (95%) |
 | -------- | ------------------------------------- | ----- | ------------ | ------------ | ------------------------- |
@@ -52,8 +55,9 @@ swing: Claw, Bite, Bloody Screech, Swipe, Lightning Breath and the periodic Sava
 | 4        | 13, 1,115 / 7,265                  | 15.3% | 14.5 to 16.2 | 13.7 to 17.0 |                           |
 | 5        | 126, 18,487 / 94,198               | 19.6% | 19.4 to 19.9 | 18.8 to 20.5 | 0.92 (0.77 to 1.09)       |
 
-The ranks between have too little spread in owner crit for a slope. Across every rank, with Ferocity's 2% a rank taken off, the abilities' slope is 0.93 (0.85 to 1.02, 386 reports) and
-the white swings' 0.13 (0.08 to 0.18, 486 reports), the latter from the white swings gaining a little over 2% a rank.
+The ranks between have too little spread in owner crit for a slope. Across every rank, with Ferocity's 2% a rank taken
+off, the abilities' slope is 0.93 (0.85 to 1.02, 386 reports). The white swings' slope is 0.13 (0.08 to 0.18, 486
+reports). The white swings' slope comes from them gaining a little over 2% a rank.
 
 Reports (429):
 
@@ -132,10 +136,10 @@ zWZgvGc8ByFV2qwN, zmDY4LVX7N8vh9aR, zpbwQnT2387xJYdr
 
 ## The pet's share of the owner's attack power
 
-The pet takes its 10% of the ranged attack power alone. Over 102 summons of 23 level-60 hunters, the pet's attack
-power less 0.1 x the logged attack power falls by 0.100 a point of 14 x the main hand's dps; less 0.1 x the logged
-attack power without the weapon part (EV-0073), it is flat (slope 0.000) at a median of 258.9, the pet's own 0.3 x 14 x the
-creature dps of 253.9 and its talents.
+The pet takes its 10% of the ranged attack power alone. The reading covers 102 summons of 23 level-60 hunters. Less 0.1
+x the logged attack power, the pet's attack power falls by 0.100 a point of 14 x the main hand's dps. Less 0.1 x the
+logged attack power without the weapon part (EV-0073), the pet's attack power is flat (slope 0.000) at a median of
+258.9. That median is the pet's own 0.3 x 14 x the creature dps of 253.9 plus its talents.
 
 Reports (72):
 
@@ -154,9 +158,9 @@ vpFrJRb71fNAatmL, vwCXzhMQ2drgpRxD, yAYRmxqgXkTwr6Bz, z2BJcmAP6frjMV8w, z9XbfMRh
 
 ## Crit multipliers of melee abilities
 
-Two readings of each crit. Method A: the crit's amount over its `unmitigatedAmount` times the target's armor factor
-(above). Method B: the mean crit over the mean normal hit of the same ability on the same target within 60 s, both as
-dealt, with neither `unmitigatedAmount` nor an armor factor. Predator's Edge's share is 6% a rank.
+Read each crit two ways. Method A: take the crit's amount over its `unmitigatedAmount` times the target's armor factor
+(above). Method B: take the mean crit over the mean normal hit of the same ability on the same target within 60 s. Take
+both means as dealt, with neither `unmitigatedAmount` nor an armor factor. Predator's Edge's share is 6% a rank.
 
 | Ability       | Predator's Edge | Savage Strikes | Reports | Crits | A, median | A, 95% reports | B crits | B     | Once | Twice |
 | ------------- | --------------- | -------------- | ------- | ----- | --------- | -------------- | ------- | ----- | ---- | ----- |
@@ -174,8 +178,8 @@ dealt, with neither `unmitigatedAmount` nor an armor factor. Predator's Edge's s
 
 "Once" is 2 plus the share, "twice" 1 + (1 + share)². The same hunters' Mongoose Bite and Strider Kick read once and
 their Raptor Strike twice, at Predator's Edge 3, 4 and 5. Every Predator's Edge hunter in these reports took Savage
-Strikes 2/2, which reaches the same three abilities, and without Predator's Edge it leaves Raptor Strike at 2.00. Wing
-Clip hits for so little that rounding spreads its multiplier from 1.9 to 3.0, so it is left out.
+Strikes 2/2, which reaches the same three abilities. Without Predator's Edge, Savage Strikes leaves Raptor Strike at
+2.00. Leave out Wing Clip, since it hits for so little that rounding spreads its multiplier from 1.9 to 3.0.
 
 Reports (278):
 
@@ -229,11 +233,13 @@ zmDY4LVX7N8vh9aR, ztamxJTvkp82GK6h
 
 ## Explosive Trap first hit
 
+- Count: §Count of the 2026-11-10 to 2026-12-05 reports, for the base roll's width
+
 Level 60 only. The first hits are grouped by hunter and by the attack power logged at the hit, so each group shares one
-attack power share: 42 groups of 30 hits or more, 2,369 hits, means 239 to 604. The median group spans 0.186 of its
-mean from lowest to highest hit and 0.150 from the 5th to the 95th percentile. The base rolls 208 to 265, 0.24 of its
-average, which over hits of 239 to 604 spans 0.09 to 0.24 of the hit; a second roll of 0.2445 on the whole hit would
-widen every group by about 0.24 more.
+attack power share. The 42 groups of 30 hits or more hold 2,369 hits, and their means run 239 to 604. The median group
+spans 0.186 of its mean from lowest to highest hit and 0.150 from the 5th to the 95th percentile. The base rolls 208 to
+265, 0.24 of its average, which over hits of 239 to 604 spans 0.09 to 0.24 of the hit. A second roll of 0.2445 on the
+whole hit would widen every group by about 0.24 more.
 
 Reports (21):
 
@@ -248,12 +254,17 @@ vwCXzhMQ2drgpRxD, yGhgd9Zp6WQMaKkf, z9XbfMRh21Fg7QjN
 - Pull request: #1201
 
 The reports of 2026-11-23 and 2026-11-24 of the level 60 hunters found as in §Method. Over every hunter's tamed pet in
-them, every level and Ferocity rank, white swings crit 9.8% of 219,798 landed from 00:00 UTC on 2026-11-23 to 02:00 UTC
-on 2026-11-24, and 24.5% of 118,216 from 04:00 UTC on 2026-11-24. The share climbs from 02:10 UTC; some pets change
-mid-session and some only in a later report, as if a relog or a new summon brings the change.
+them, every level and Ferocity rank, white swings crit:
 
-The table counts from 04:00 UTC on 2026-11-24 on, as §Tamed pet crit does, with at least 100 landed white swings and
-100 Auto Shots a hunter; a report uploaded more than once counts once. Abilities here leave the periodic ticks out.
+- 9.8% of 219,798 landed from 00:00 UTC on 2026-11-23 to 02:00 UTC on 2026-11-24.
+- 24.5% of 118,216 from 04:00 UTC on 2026-11-24.
+
+The share climbs from 02:10 UTC. Some pets change mid-session and some only in a later report, as if a relog or a new
+summon brings the change.
+
+The table counts from 04:00 UTC on 2026-11-24 on, as §Tamed pet crit does. It counts a hunter with at least 100 landed
+white swings and 100 Auto Shots. A report uploaded more than once counts once. Abilities here leave the periodic ticks
+out.
 
 | Ferocity | Reports | White swings: crits / landed | Crit  | Abilities: crits / landed | Crit  | Owner Auto Shot crit |
 | -------- | ------- | ---------------------------- | ----- | ------------------------- | ----- | -------------------- |
@@ -271,3 +282,21 @@ KPYX2t4Mz3HAx6pk, LAH7KPWxNp34nd6a, LTGbja6krzZYxcg1, NRkpzQVnYtrjmZaT, PvTg8dk2
 RMNaKxZDTdy6WqnH, RgX8kbhG1CdWmYKv, TkxDmPpnjzh3MJ1H, V8WGckYjRq6z74MD, W6AkTfMNjYXxqra9, a9Z32rABdTN6Vmqf,
 ab9tnkPM3D2HvpVh, ghZWPwF4Vbx1HrGd, hFd38mrtGvzTXMWV, kjGgzv6mnQxRw9WF, kpGFAabzQhXyd7vn, rTcFgPqB2RktaQbL,
 t1yGxzP7L3Aa6CQr, vHJNh3nMzypAxG97, xhzFqGmY3P4Nr2QR
+
+## Count of the 2026-11-10 to 2026-12-05 reports
+
+- Sources: Warcraft Logs, zone 3000: the hunters' Explosive Trap hits in the reports from 2026-11-10
+  to 2026-12-05
+- Game build: 1.60.1.70862 to 1.60.1.71309; the hotfix push each player ran is not recorded
+- Date: 2026-11-10 to 2026-12-05
+- Pull request: #1423
+
+Each target of one Explosive Trap rank 3 explosion (14315) rolls its own base while all share the hunter's ranged
+attack power, so the spread of first hits within one explosion and one NPC id, each scaled by its multiplier from the
+ticks, is the base roll's width. About 90% of targets' ticks carry a 1.02 step that the first hit does not take, so
+those groups' multipliers are divided by 1.020 first. Over 554 characters, 7,390 groups and 20,232 hits the width then
+reads 56.9 [56.5, 57.3], 95% over characters; without the step taken out, over 564 characters, 7,662 groups and 20,976
+hits, it reads 55.9 [55.4, 56.3]. 392 groups of talent-pure targets read 57.2. Rank 3's base points 229 ± 28, rounded to
+the nearest whole number, land on 201 to 257 with each end at half a share, the spread of a 56-wide roll; the 57 whole
+numbers each as likely have that of a 57-wide one. Which the count reads turns on the 1.020 step, so it does not tell
+the two apart (EV-0267).

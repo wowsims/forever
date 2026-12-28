@@ -271,7 +271,7 @@ func runLSP(in io.Reader, out io.Writer) error {
 }
 
 // What the chain answered, then the row it was read off. A pick states the call as the caller wrote it,
-// since nothing in it was substituted; a longer chain states the trail, which is that call with every
+// since nothing in it was substituted. A longer chain states the trail, which is that call with every
 // name resolved to the number it stands for.
 func writeExprText(out io.Writer, result *exprResult, expr, doc string) {
 	c := result.card()

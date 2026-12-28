@@ -10,7 +10,6 @@ import (
 	"github.com/wowsims/forever/sim/common" // imported to get item effects included.
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 	goproto "google.golang.org/protobuf/proto"
@@ -131,7 +130,7 @@ func TestBookRanksBesideTrainerRanks(t *testing.T) {
 	}
 }
 
-// An Arcane Missiles that Missile Barrage pays for keeps Clearcasting up; one it does not pay for uses it.
+// An Arcane Missiles that Missile Barrage pays for keeps Clearcasting up. One it does not pay for uses it.
 func TestMissileBarrageArcaneMissilesKeepsClearcasting(t *testing.T) {
 	for _, withBarrage := range []bool{true, false} {
 		sim, mage := newMageSim(ArcaneTalents)
@@ -178,7 +177,7 @@ func TestArcaneBlastHitsWithTheChargeItAdds(t *testing.T) {
 		if !arcaneBlast.Cast(sim, target) {
 			t.Fatalf("Arcane Blast did not cast at %v", sim.CurrentTime)
 		}
-		stepFor(sim, arcaneBlast.CurCast.CastTime)
+		core.StepFor(t, sim, arcaneBlast.CurCast.CastTime)
 		if hits == 0 {
 			continue
 		}
@@ -238,14 +237,14 @@ func TestArcaneMissilesChannelStartProcsClearcasting(t *testing.T) {
 		if !channel.Cast(sim, target) {
 			t.Fatalf("Arcane Missiles did not cast at %v", sim.CurrentTime)
 		}
-		stepFor(sim, 100*time.Millisecond)
+		core.StepFor(t, sim, 100*time.Millisecond)
 		dot := channel.Dot(target)
 		dot.Deactivate(sim)
 		if dot.TickCount() != 0 {
 			t.Fatal("a missile flew before the channel was ended")
 		}
 		mage.ClearCasting.Deactivate(sim)
-		stepFor(sim, 1400*time.Millisecond)
+		core.StepFor(t, sim, 1400*time.Millisecond)
 	}
 
 	if rate, want := float64(gains)/channels, chance/6; rate < want/2 || rate > want*3/2 {
@@ -280,7 +279,7 @@ func TestArcaneMissilesMeetTheTargetsFullResistance(t *testing.T) {
 		if !channel.Cast(sim, target) {
 			t.Fatalf("Arcane Missiles did not cast at %v", sim.CurrentTime)
 		}
-		stepFor(sim, 6*time.Second)
+		core.StepFor(t, sim, 6*time.Second)
 	}
 
 	if landed < 100 || unresisted != 0 {
@@ -299,7 +298,7 @@ func TestFlamestrikeGroundTickProcsClearcastingOnce(t *testing.T) {
 	const ticks = 2000
 	for range ticks {
 		burn.AOEDot().TickOnce(sim)
-		stepFor(sim, 1100*time.Millisecond)
+		core.StepFor(t, sim, 1100*time.Millisecond)
 		mage.ClearCasting.Deactivate(sim)
 	}
 
@@ -329,7 +328,7 @@ func TestBlizzardTickRollsArcaneConcentrationAsTheRowsAllow(t *testing.T) {
 
 	for range 500 {
 		tick.Cast(sim, mage.CurrentTarget)
-		stepFor(sim, 1100*time.Millisecond)
+		core.StepFor(t, sim, 1100*time.Millisecond)
 		mage.ClearCasting.Deactivate(sim)
 	}
 
@@ -355,13 +354,13 @@ func TestBlizzardCastRollsArcaneConcentrationOncePerCast(t *testing.T) {
 			if !blizzard.Cast(sim, mage.CurrentTarget) {
 				t.Fatalf("Blizzard did not cast at %v", sim.CurrentTime)
 			}
-			stepFor(sim, 50*time.Millisecond)
+			core.StepFor(t, sim, 50*time.Millisecond)
 			if mage.ClearCasting.IsActive() {
 				regains++
 			}
 			blizzard.AOEDot().Deactivate(sim)
 			mage.ClearCasting.Deactivate(sim)
-			stepFor(sim, 1500*time.Millisecond)
+			core.StepFor(t, sim, 1500*time.Millisecond)
 		}
 		return regains
 	}
@@ -391,13 +390,13 @@ func TestBlizzardCastRollsNothingOffARankFarUnderTheMage(t *testing.T) {
 			if !blizzard.Cast(sim, mage.CurrentTarget) {
 				t.Fatalf("Blizzard %d did not cast at %v", rank.ID, sim.CurrentTime)
 			}
-			stepFor(sim, 50*time.Millisecond)
+			core.StepFor(t, sim, 50*time.Millisecond)
 			if mage.ClearCasting.IsActive() {
 				gains++
 			}
 			blizzard.AOEDot().Deactivate(sim)
 			mage.ClearCasting.Deactivate(sim)
-			stepFor(sim, 1500*time.Millisecond)
+			core.StepFor(t, sim, 1500*time.Millisecond)
 		}
 		return gains
 	}
@@ -413,10 +412,7 @@ func TestBlizzardCastRollsNothingOffARankFarUnderTheMage(t *testing.T) {
 // Rolls per enemy in EV-0115.
 func TestBlizzardCastRollsDraconicInfusedEmblemPerEnemy(t *testing.T) {
 	const casts, enemies = 2000, 5
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotTrinket1+1)
-	for slot := range items {
-		items[slot] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotTrinket1].Id = 22268
 	encounter := longEncounter(enemies)
 	encounter.Duration = casts * 9
@@ -498,7 +494,7 @@ func TestFlamestrikeGroundTickKeepsClearcastingAndRevelation(t *testing.T) {
 		t.Fatal("the Flamestrike burn did not cast")
 	}
 	for tickCount := range int32(4) {
-		stepFor(sim, 2100*time.Millisecond)
+		core.StepFor(t, sim, 2100*time.Millisecond)
 		if ticks := burn.AOEDot().TickCount(); ticks <= tickCount {
 			t.Fatalf("the burn ticked %d times by %v", ticks, sim.CurrentTime)
 		}
@@ -541,11 +537,11 @@ func TestRevelationCritsTheDirectHitOfFireballPyroblastAndFrostfireBolt(t *testi
 			if !spell.Cast(sim, target) {
 				t.Fatalf("%s did not cast", test.name)
 			}
-			stepFor(sim, spell.CurCast.CastTime)
+			core.StepFor(t, sim, spell.CurCast.CastTime)
 			if buff.IsActive() {
 				t.Errorf("%s was cast and Revelation's charge is still up", test.name)
 			}
-			stepFor(sim, 3*time.Second)
+			core.StepFor(t, sim, 3*time.Second)
 			buff.Deactivate(sim)
 		}
 		if metrics.Crits != 1 {
@@ -583,7 +579,7 @@ func TestArcaneMissilesGiveRevelationsChargeToTheNextMissileLaunched(t *testing.
 		if !cast.Cast(sim, target) {
 			t.Fatal("Arcane Missiles did not cast")
 		}
-		stepFor(sim, tick+tick/2)
+		core.StepFor(t, sim, tick+tick/2)
 		if critsInFlight {
 			missile.BonusCritPercent -= 100
 		}
@@ -594,7 +590,7 @@ func TestArcaneMissilesGiveRevelationsChargeToTheNextMissileLaunched(t *testing.
 		buff.SetStacks(sim, buff.MaxStacks)
 
 		// The first missile has landed and the second launched.
-		stepFor(sim, missile.TravelTime()-tick/2+2*core.SpellBatchWindow)
+		core.StepFor(t, sim, missile.TravelTime()-tick/2+2*core.SpellBatchWindow)
 		if critsInFlight {
 			if buff.IsActive() {
 				t.Error("the missile in flight at the gain landed with its own crit and Revelation's charge is still up")
@@ -607,7 +603,7 @@ func TestArcaneMissilesGiveRevelationsChargeToTheNextMissileLaunched(t *testing.
 		if metrics.Crits != 1 {
 			t.Fatalf("the missile launched after the gain launched %d crits, want it to crit", metrics.Crits)
 		}
-		stepFor(sim, tick)
+		core.StepFor(t, sim, tick)
 		if buff.IsActive() {
 			t.Error("the missile launched after the gain landed with a crit and Revelation's charge is still up")
 		}
@@ -663,12 +659,7 @@ func newMageSimWearing(talents string, encounter *proto.Encounter, equipment *pr
 		TalentsString: talents,
 		Rotation:      &proto.APLRotation{},
 	}, suite.SpecOptions.SpecOptions)
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
 	return sim, sim.Raid.Parties[0].Players[0].(*Mage)
 }
 
@@ -707,10 +698,7 @@ func flamestrikeTick(t *testing.T, mage *Mage) *core.Spell {
 // A mage with no gear but a staff enchanted with Revelation, and the mage's Revelation buff.
 func newRevelationMage(t *testing.T, talents string, targets int) (*core.Simulation, *Mage, *core.Aura) {
 	const staff = 1613
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
-	for slot := range items {
-		items[slot] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: staff, Enchant: revelationEnchant}
 	sim, mage := newMageSimWearing(talents, longEncounter(targets), &proto.EquipmentSpec{Items: items})
 	buff := mage.GetAura("Revelation")
@@ -728,7 +716,7 @@ func flamestrikeTickRevelations(t *testing.T, targets, ticks int) (revelations i
 
 	for range ticks {
 		burn.AOEDot().TickOnce(sim)
-		stepFor(sim, 1100*time.Millisecond)
+		core.StepFor(t, sim, 1100*time.Millisecond)
 		buff.Deactivate(sim)
 	}
 	return revelations
@@ -736,11 +724,6 @@ func flamestrikeTickRevelations(t *testing.T, targets, ticks int) (revelations i
 
 func arcaneConcentrationChance(mage *Mage) float64 {
 	return spellData.ArcaneConcentration.Rank(mage.Talents.ArcaneConcentration).StatedChance()
-}
-
-func stepFor(sim *core.Simulation, d time.Duration) {
-	for end := sim.CurrentTime + d; sim.CurrentTime < end && !sim.Step(); {
-	}
 }
 
 // The suite's mage in its gear, casting the spells in priority order against one target.
@@ -832,7 +815,6 @@ func mageSuite(talents string, apl string) core.CharacterSuiteConfig {
 			RangedWeaponTypes: []proto.RangedWeaponType{
 				proto.RangedWeaponType_RangedWeaponTypeWand,
 			},
-			EnchantBlacklist: []int32{2673, 3225, 3273},
 		},
 	}
 }
@@ -850,18 +832,16 @@ var DefaultConsumables = &proto.ConsumesSpec{
 		250348, // Elixir of the Whale
 		250341, // Greater Mageblood Elixir
 	},
-	MhImbueId:       20749,  // Brilliant Wizard Oil
-	MhWeaponImbueId: 277502, // Scroll of Imbue Precision
-	ResourcePotId:   13444,  // Major Mana Potion
+	MhImbueId:       20750,           // Wizard Oil
+	MhWeaponImbueId: 277502,          // Scroll of Imbue Precision
+	ResourcePotId:   13444,           // Major Mana Potion
+	ExtraIds:        []int32{277493}, // Scroll of Cat Familiar
 }
 
 // A Counterspell that lands deals its outcome, so a listener for landed harmful spells hears it:
 // Blade of Eternal Darkness 17780 procs off it.
 func TestCounterspellLandingIsHeard(t *testing.T) {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand].Id = 17780
 	encounter := core.MakeSingleTargetEncounter(0)
 	encounter.Duration = 36000
@@ -872,16 +852,137 @@ func TestCounterspellLandingIsHeard(t *testing.T) {
 	mage.AddDynamicMod(core.SpellModConfig{Kind: core.SpellMod_PowerCost_Pct, FloatValue: -1}).Activate()
 
 	for range 1000 {
-		stepFor(sim, max(counterspell.TimeToReady(sim), mage.GCD.TimeToReady(sim), core.SpellBatchWindow))
+		core.StepFor(t, sim, max(counterspell.TimeToReady(sim), mage.GCD.TimeToReady(sim), core.SpellBatchWindow))
 		counterspell.Cast(sim, target)
 	}
-	stepFor(sim, core.SpellBatchWindow)
+	core.StepFor(t, sim, core.SpellBatchWindow)
 
 	if casts := counterspell.SpellMetrics[target.UnitIndex].Casts; casts != 1000 {
 		t.Fatalf("%d Counterspells cast, want 1000", casts)
 	}
 	if shadows == nil || shadows.SpellMetrics[target.UnitIndex].Casts == 0 {
 		t.Error("no landed Counterspell procced Blade of Eternal Darkness")
+	}
+}
+
+// A lower Frostbolt rank rolls Winter's Chill at its cast time's share of the top rank's.
+func TestWintersChillRollsLowerFrostboltRanksByCastTime(t *testing.T) {
+	const casts = 1500
+	encounter := longEncounter(1)
+	encounter.Duration = 36000
+	sim, mage := newMageSimAgainst(FrostTalents, encounter)
+	if mage.Talents.WintersChill != 5 || mage.Talents.ImprovedFrostbolt == 0 {
+		t.Fatalf("the talents give Winter's Chill %d and Improved Frostbolt %d points, want 5 and some",
+			mage.Talents.WintersChill, mage.Talents.ImprovedFrostbolt)
+	}
+	target := sim.Encounter.ActiveTargetUnits[0]
+	mage.AddStatDynamic(sim, stats.SpellHitPercent, 100)
+	mage.AddDynamicMod(core.SpellModConfig{Kind: core.SpellMod_PowerCost_Pct, FloatValue: -1}).Activate()
+	chill := mage.WintersChillAuras.Get(target)
+
+	stacksOf := func(rank *spelldata.Spell) (stacks int) {
+		frostbolt := mage.GetSpell(core.ActionID{SpellID: rank.ID})
+		for range casts {
+			chill.Deactivate(sim)
+			if !frostbolt.Cast(sim, target) {
+				t.Fatalf("Frostbolt %d did not cast at %v", rank.ID, sim.CurrentTime)
+			}
+			core.StepFor(t, sim, 5*time.Second)
+			stacks += int(chill.GetStacks())
+		}
+		return stacks
+	}
+
+	low, high := spellData.Frostbolt.Rank(1), spellData.Frostbolt.Highest()
+	reduction := -spellData.ImprovedFrostbolt.Rank(mage.Talents.ImprovedFrostbolt).EffectN(1).TimeValue()
+	want := float64(low.CastTime()-reduction) / float64(high.CastTime()-reduction)
+	lowStacks, highStacks := stacksOf(low), stacksOf(high)
+	if highStacks != casts {
+		t.Fatalf("the top rank applied %d stacks in %d landed casts, want one each", highStacks, casts)
+	}
+	if got := float64(lowStacks) / casts; math.Abs(got-want) > 0.05 {
+		t.Errorf("rank 1 applied Winter's Chill on %.3f of its casts, want %.3f", got, want)
+	}
+}
+
+// Channel start roll in EV-0219.
+func TestArcaneMissilesChannelStartRollsKindlingStave(t *testing.T) {
+	items := core.EmptyItemSpecs()
+	items[proto.ItemSlot_ItemSlotMainHand].Id = 11750
+	encounter := longEncounter(1)
+	encounter.Duration = 5 * 3600
+	sim, mage := newMageSimWearing(ArcaneTalents, encounter, &proto.EquipmentSpec{Items: items})
+	target := mage.CurrentTarget
+	channel := mage.GetSpell(core.ActionID{SpellID: arcaneMissilesBookRank.ID})
+	ignition := mage.GetSpell(core.ActionID{SpellID: 1300782})
+	if ignition == nil {
+		t.Fatal("11750 registers no 1300782")
+	}
+	mage.AddDynamicMod(core.SpellModConfig{Kind: core.SpellMod_PowerCost_Pct, FloatValue: -1}).Activate()
+
+	const channels = 10000
+	for range channels {
+		if !channel.Cast(sim, target) {
+			t.Fatalf("Arcane Missiles did not cast at %v", sim.CurrentTime)
+		}
+		core.StepFor(t, sim, 100*time.Millisecond)
+		channel.Dot(target).Deactivate(sim)
+		core.StepFor(t, sim, 1400*time.Millisecond)
+	}
+
+	chance := core.CastTimePPMChance(float64(spelldata.MustFind(1300781).RPPM), 0)
+	if chance <= 0 || chance >= 1 {
+		t.Fatalf("1300781 gives a chance of %v, want one between none and certain", chance)
+	}
+	procs := float64(ignition.SpellMetrics[target.UnitIndex].Casts)
+	if mean, deviation := chance*channels, math.Sqrt(chance*(1-chance)*channels); math.Abs(procs-mean) > 4*deviation {
+		t.Errorf("%d channel starts procced it %.0f times, want about %.0f", channels, procs, mean)
+	}
+}
+
+// Insight on Arcane Missiles in EV-0229.
+func TestInsightRollsOnArcaneMissilesStartAndOnItsMissiles(t *testing.T) {
+	const staff = 1613
+	items := core.EmptyItemSpecs()
+	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: staff, Enchant: 8216}
+	sim, mage := newMageSimWearing(ArcaneTalents, longEncounter(1), &proto.EquipmentSpec{Items: items})
+	buff := mage.GetAuraByID(core.ActionID{SpellID: 1299796})
+	trigger := mage.GetAura("Enchant Weapon - Insight")
+	if buff == nil || trigger == nil || trigger.Icd == nil {
+		t.Fatal("8216 registers no buff 1299796 or no trigger with a cooldown")
+	}
+	target := mage.CurrentTarget
+	channel := mage.GetSpell(core.ActionID{SpellID: arcaneMissilesBookRank.ID})
+	mage.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100})
+	mage.AddDynamicMod(core.SpellModConfig{Kind: core.SpellMod_PowerCost_Pct, FloatValue: -1}).Activate()
+
+	const channels = 500
+	starts, missiles := 0, 0
+	for range channels {
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		if !channel.Cast(sim, target) {
+			t.Fatalf("Arcane Missiles did not cast at %v", sim.CurrentTime)
+		}
+		core.StepFor(t, sim, 100*time.Millisecond)
+		if buff.IsActive() {
+			starts++
+		}
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		core.StepFor(t, sim, 6*time.Second)
+		if buff.IsActive() {
+			missiles++
+		}
+	}
+
+	chance := spelldata.MustFind(1248758).StatedChance()
+	if mean, deviation := chance*channels, math.Sqrt(chance*(1-chance)*channels); math.Abs(float64(starts)-mean) > 4*deviation {
+		t.Errorf("%d channel starts procced Insight %d times, want about %.0f", channels, starts, mean)
+	}
+	perMissile := 1 - math.Pow(1-chance, float64(arcaneMissilesBookRank.Duration()/arcaneMissilesBookRank.PeriodicEffect().Period()))
+	if mean, deviation := perMissile*channels, math.Sqrt(perMissile*(1-perMissile)*channels); math.Abs(float64(missiles)-mean) > 4*deviation {
+		t.Errorf("the missiles of %d channels procced Insight after %d of them, want about %.0f", channels, missiles, mean)
 	}
 }
 
@@ -900,9 +1001,9 @@ func TestFrostfireBoltTicksTakeTheSpellPiercingBonus(t *testing.T) {
 	mage.AddDynamicMod(core.SpellModConfig{Kind: core.SpellMod_PowerCost_Pct, FloatValue: -1}).Activate()
 
 	for range 100 {
-		stepFor(sim, max(bolt.TimeToReady(sim), mage.GCD.TimeToReady(sim), core.SpellBatchWindow))
+		core.StepFor(t, sim, max(bolt.TimeToReady(sim), mage.GCD.TimeToReady(sim), core.SpellBatchWindow))
 		bolt.Cast(sim, target)
-		stepFor(sim, bolt.CurCast.CastTime+15*time.Second)
+		core.StepFor(t, sim, bolt.CurCast.CastTime+15*time.Second)
 	}
 
 	metrics := dot.SpellMetrics[target.UnitIndex]
@@ -936,5 +1037,24 @@ func TestCombustionCountsEachFlamestrikeTickHit(t *testing.T) {
 	}
 	if charges.GetStacks() != int32(3-crits) {
 		t.Errorf("a tick that crit %d enemies left %d of Combustion's charges, want %d", crits, charges.GetStacks(), 3-crits)
+	}
+}
+
+// A Goblin Sapper Charge deals Fire damage to its caster, which can crit. Only the crit on an enemy ignites.
+func TestIgniteLeavesTheMagesOwnHitAlone(t *testing.T) {
+	sim, mage := newMageSim(FireTalents)
+	mage.AddStatsDynamic(sim, stats.Stats{stats.SpellCritPercent: 100})
+	fireBlast := mage.GetSpell(core.ActionID{SpellID: spellData.FireBlast.Highest().ID})
+	burn := mage.Ignite.Dot(mage.CurrentTarget)
+
+	if result := fireBlast.CalcAndDealDamage(sim, &mage.Unit, 100, fireBlast.OutcomeMagicCrit); !result.DidCrit() {
+		t.Fatal("the hit on the mage did not crit")
+	}
+	if burn.IsActive() {
+		t.Error("a crit on the mage ignited the enemy")
+	}
+	fireBlast.CalcAndDealDamage(sim, mage.CurrentTarget, 100, fireBlast.OutcomeMagicCrit)
+	if !burn.IsActive() {
+		t.Error("a crit on the enemy did not ignite it")
 	}
 }

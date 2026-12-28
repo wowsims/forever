@@ -73,18 +73,22 @@ func (unit *Unit) versusSource(source ActionID, mobType proto.MobType) *versusSo
 	return share
 }
 
-// Adds stats the unit has against every defender of the mob types; a negative bonus takes them away.
+// Adds stats the unit has against every defender of the mob types. A negative bonus takes them away.
 // The source is the item or spell the combat log names for them.
 func (unit *Unit) AddMobTypeBonusStats(source ActionID, bonus stats.Stats, mobTypes ...proto.MobType) {
 	unit.changeVersus(source, mobTypes,
 		func(at *AttackTable) { at.VersusStats = at.VersusStats.Add(bonus) },
 		func(versus *mobTypeBonus) { versus.stats = versus.stats.Add(bonus) })
+	// At once: a bonus that changes no plain stat queues no refresh for the next pet heartbeat.
+	for _, pet := range unit.DynamicStatsPets {
+		pet.inheritVersusStats()
+	}
 }
 
-// An item's stats against mob types, every copy worn counting; sign -1 takes them off.
+// An item's stats against mob types, every copy worn counting. A sign of -1 takes them off.
 func (character *Character) addItemMobTypeStats(item *Item, sign float64) {
 	for _, versus := range item.ScalingOptions[0].GetMobTypeStats() {
-		character.AddMobTypeBonusStats(ActionID{ItemID: item.ID}, stats.FromProtoMap(versus.Stats).Multiply(sign), versus.MobTypes...)
+		character.AddMobTypeBonusStats(ActionID{ItemID: item.ID}, stats.FromUnitStatsProto(versus.UnitStats).Multiply(sign), versus.MobTypes...)
 	}
 }
 
@@ -97,7 +101,7 @@ func (unit *Unit) MultiplyDamageVersus(source ActionID, mult float64, mobTypes .
 }
 
 // Multiplies the crit damage the unit deals to every defender of the mob types on top of the damage
-// multiplier; 1/mult takes it back off. The source is the item or spell the combat log names for it.
+// multiplier. Passing 1/mult takes it back off. The source is the item or spell the combat log names for it.
 func (unit *Unit) MultiplyCritDamageVersus(source ActionID, mult float64, mobTypes ...proto.MobType) {
 	unit.changeVersus(source, mobTypes,
 		func(at *AttackTable) { at.CritMultiplier *= mult },
@@ -130,7 +134,35 @@ func (unit *Unit) AddCritChanceVersus(source ActionID, target *Unit, percent flo
 	at.versusCritChances = append(at.versusCritChances, &versusCritChance{source: source, percent: percent * mult, byFamily: versus.namesFamilyOf(target)})
 }
 
-// Adds to the share of every defender's armor the unit's attacks ignore; a negative delta takes it away.
+// What the unit has against every target below one health percent.
+type statsBelowHealth struct {
+	healthPercent int32
+	stats         stats.Stats
+}
+
+// Adds to the one entry every bonus on the health percent shares. A negative bonus takes the stats away.
+func (unit *Unit) addStatsBelowHealth(healthPercent int32, bonus stats.Stats) {
+	for i := range unit.statsBelowHealth {
+		if below := &unit.statsBelowHealth[i]; below.healthPercent == healthPercent {
+			below.stats.AddInplace(&bonus)
+			return
+		}
+	}
+	unit.statsBelowHealth = append(unit.statsBelowHealth, statsBelowHealth{healthPercent, bonus})
+}
+
+func (attackTable *AttackTable) statBelowHealth(stat stats.Stat) float64 {
+	total := 0.0
+	below := attackTable.Attacker.statsBelowHealth
+	for i := range below {
+		if value := below[i].stats[stat]; value != 0 && attackTable.Defender.isBelowHealth(below[i].healthPercent) {
+			total += value
+		}
+	}
+	return total
+}
+
+// Adds to the share of every defender's armor the unit's attacks ignore. A negative delta takes it away.
 func (unit *Unit) AddArmorIgnoreFactor(delta float64) {
 	for _, at := range unit.AttackTables {
 		at.ArmorIgnoreFactor += delta
@@ -142,37 +174,44 @@ func (unit *Unit) AddArmorIgnoreFactor(delta float64) {
 // Returns parent aura for chaining
 func (parentAura *Aura) AttachMobTypeBonusStats(source ActionID, bonus stats.Stats, mobTypes ...proto.MobType) *Aura {
 	parentAura.RegisterVersusStats(source, bonus, mobTypes)
-	parentAura.ApplyOnGain(func(aura *Aura, _ *Simulation) {
-		aura.Unit.AddMobTypeBonusStats(source, bonus, mobTypes...)
+	return parentAura.attachChange(func(unit *Unit) {
+		unit.AddMobTypeBonusStats(source, bonus, mobTypes...)
+	}, func(unit *Unit) {
+		unit.AddMobTypeBonusStats(source, bonus.Invert(), mobTypes...)
 	})
+}
 
-	parentAura.ApplyOnExpire(func(aura *Aura, _ *Simulation) {
-		aura.Unit.AddMobTypeBonusStats(source, bonus.Invert(), mobTypes...)
+// The stats against targets below the health percent (35, 25 or 20, the execute phases) while the aura is up.
+// Only the stats an attack, spell or heal reads against its target count: crit percent, attack power,
+// physical damage and spell damage.
+// Returns parent aura for chaining
+func (parentAura *Aura) AttachStatsBelowHealth(healthPercent int32, bonus stats.Stats) *Aura {
+	return parentAura.attachChange(func(unit *Unit) {
+		unit.addStatsBelowHealth(healthPercent, bonus)
+	}, func(unit *Unit) {
+		unit.addStatsBelowHealth(healthPercent, bonus.Invert())
 	})
-
-	if parentAura.IsActive() {
-		parentAura.Unit.AddMobTypeBonusStats(source, bonus, mobTypes...)
-	}
-
-	return parentAura
 }
 
 // A bonus taken back off can leave a rounding error, which counts as none.
 const versusEpsilon = 1e-9
 
-// The stats as a proto map, leaving out any that only a rounding error left behind.
-func versusStatMap(bonus stats.Stats) map[int32]float64 {
-	statMap := map[int32]float64{}
-	for stat, value := range bonus[:stats.ProtoStatsLen] {
-		if math.Abs(value) > versusEpsilon {
-			statMap[int32(stat)] = value
+// The stats as unit stats, leaving out any that only a rounding error left behind, or nil when none is left.
+func versusUnitStats(bonus stats.Stats) *proto.UnitStats {
+	for stat, value := range bonus {
+		if math.Abs(value) <= versusEpsilon {
+			bonus[stat] = 0
 		}
 	}
-	return statMap
+	unitStats := bonus.ToUnitStatsProto()
+	if len(unitStats.Stats) == 0 && len(unitStats.PseudoStats) == 0 {
+		return nil
+	}
+	return unitStats
 }
 
-func (bonus *mobTypeBonus) isNone(statMap map[int32]float64) bool {
-	return len(statMap) == 0 && math.Abs(bonus.damageMultiplier-1) <= versusEpsilon && math.Abs(bonus.critMultiplier-1) <= versusEpsilon
+func (bonus *mobTypeBonus) isNone(unitStats *proto.UnitStats) bool {
+	return unitStats == nil && math.Abs(bonus.damageMultiplier-1) <= versusEpsilon && math.Abs(bonus.critMultiplier-1) <= versusEpsilon
 }
 
 // The unit's bonuses against each mob type, leaving out a mob type with none. Each lists its sources'
@@ -181,8 +220,8 @@ func (unit *Unit) mobTypeBonusesProto() []*proto.MobTypeBonus {
 	var bonuses []*proto.MobTypeBonus
 	for _, mobType := range slices.Sorted(maps.Keys(unit.mobTypeBonuses)) {
 		bonus := unit.mobTypeBonuses[mobType]
-		statMap := versusStatMap(bonus.stats)
-		if bonus.isNone(statMap) {
+		unitStats := versusUnitStats(bonus.stats)
+		if bonus.isNone(unitStats) {
 			continue
 		}
 		var sources []*proto.MobTypeBonusSource
@@ -190,10 +229,10 @@ func (unit *Unit) mobTypeBonusesProto() []*proto.MobTypeBonus {
 			if share.mobType != mobType {
 				continue
 			}
-			if shareStats := versusStatMap(share.stats); !share.isNone(shareStats) {
+			if shareStats := versusUnitStats(share.stats); !share.isNone(shareStats) {
 				sources = append(sources, &proto.MobTypeBonusSource{
 					ActionId:             share.source.ToProto(),
-					Stats:                shareStats,
+					UnitStats:            shareStats,
 					DamageMultiplier:     share.damageMultiplier,
 					CritDamageMultiplier: share.critMultiplier,
 				})
@@ -201,7 +240,7 @@ func (unit *Unit) mobTypeBonusesProto() []*proto.MobTypeBonus {
 		}
 		bonuses = append(bonuses, &proto.MobTypeBonus{
 			MobType:              mobType,
-			Stats:                statMap,
+			UnitStats:            unitStats,
 			DamageMultiplier:     bonus.damageMultiplier,
 			CritDamageMultiplier: bonus.critMultiplier,
 			Sources:              sources,
@@ -216,7 +255,8 @@ func (unit *Unit) mobTypeBonusesProto() []*proto.MobTypeBonus {
 //	[Versus Undead: {ItemID: 12345} x1.05; {SpellID: 17670} x2 base; {ItemID: 12345} +81 AttackPower]
 //
 // The tag opens with a space and "[Versus ", then the target's mob type, then " (<creature family>)"
-// when an entry matched the target by its family, then ": ". The entries follow, separated by "; ",
+// when an entry matched the target by its family, then ", mounted" when the spell's own
+// VersusBonus names mounted targets and the target is one, then ": ". The entries follow, separated by "; ",
 // each an ActionID in the log's {SpellID: n} or {ItemID: n} form, a space, and one effect:
 //   - "x<m>": a damage multiplier against the mob type, unless the spell ignores attacker modifiers
 //     or damage versus creature types;
@@ -229,7 +269,7 @@ func (unit *Unit) mobTypeBonusesProto() []*proto.MobTypeBonus {
 //   - "proc only": the proc that cast the spell fires only against targets such as this one;
 //   - "+<n> <stat>" or "-<n> <stat>": a stat against the mob type the hit's damage read (VersusStat).
 //
-// A bonus an item grants, from its stats, its equip spell, its proc or its on-use, names the item; one
+// A bonus an item grants, from its stats, its equip spell, its proc or its on-use, names the item. One
 // from an enchant, a set bonus, a consumable, a talent or a racial names its spell. The kinds come in
 // that order, each in the order the sources were added, and one source's stats in the order of the stat
 // enum. Mob types and families are their enum names without the prefix, numbers are rounded to 4
@@ -255,7 +295,7 @@ func (spell *Spell) versusLogTag(result *SpellResult) string {
 			}
 		}
 	}
-	byFamily := false
+	byFamily, byMount := false, false
 	for _, share := range spell.Unit.AttackTables[target.UnitIndex].versusCritChances {
 		if math.Abs(share.percent) > versusEpsilon {
 			entries = append(entries, share.source.String()+" "+signedVersusNumber(share.percent)+"% crit chance")
@@ -265,6 +305,7 @@ func (spell *Spell) versusLogTag(result *SpellResult) string {
 	if mult := spell.VersusBonus.Against(target); mult != 1 {
 		entries = append(entries, spell.ActionID.String()+" x"+versusNumber(mult)+" base")
 		byFamily = byFamily || spell.VersusBonus.namesFamilyOf(target)
+		byMount = spell.VersusBonus.Mounted && target.Mounted
 	}
 	if proc := spell.VersusProc; proc != nil {
 		if mult := proc.Against(target); mult == 0 {
@@ -292,7 +333,11 @@ func (spell *Spell) versusLogTag(result *SpellResult) string {
 	if byFamily {
 		family = " (" + strings.TrimPrefix(target.CreatureFamily.String(), "CreatureFamily") + ")"
 	}
-	return " [Versus " + strings.TrimPrefix(target.MobType.String(), "MobType") + family + ": " + strings.Join(entries, "; ") + "]"
+	mounted := ""
+	if byMount {
+		mounted = ", mounted"
+	}
+	return " [Versus " + strings.TrimPrefix(target.MobType.String(), "MobType") + family + mounted + ": " + strings.Join(entries, "; ") + "]"
 }
 
 func versusNumber(v float64) string {

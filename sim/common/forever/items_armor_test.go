@@ -4,6 +4,7 @@ package forever_test
 
 import (
 	"fmt"
+	"maps"
 	"math"
 	"slices"
 	"strings"
@@ -14,7 +15,6 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 	"github.com/wowsims/forever/sim/core/testagent"
@@ -24,9 +24,7 @@ func init() {
 	forever.RegisterAllProcs()
 	forever.RegisterAllEnchants()
 	forever.RegisterAllOnUseCds()
-	testagent.Register(proto.Player_HolyPaladin{}, proto.Spec_SpecHolyPaladin, func(player *proto.Player, spec any) {
-		player.Spec = spec.(*proto.Player_HolyPaladin)
-	}, func(agent *testagent.Agent) {
+	testagent.Register(proto.Player_HolyPaladin{}, proto.Spec_SpecHolyPaladin, func(agent *testagent.Agent) {
 		agent.EnableManaBar()
 	})
 }
@@ -47,10 +45,7 @@ func itemSpecWearer(t *testing.T, class proto.Class, slot proto.ItemSlot, item *
 
 // Equipment of one item in the slot and nothing else.
 func equipping(slot proto.ItemSlot, item *proto.ItemSpec) *proto.EquipmentSpec {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[slot] = item
 	return &proto.EquipmentSpec{Items: items}
 }
@@ -101,12 +96,7 @@ func itemWearerInEncounter(t *testing.T, class proto.Class, equipment *proto.Equ
 	default:
 		core.WithSpec(player, &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{}})
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}},
-		Encounter:  encounter,
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}}, encounter)
 	return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 
@@ -308,28 +298,18 @@ func TestSwineFistsDealDamageOnlyToSwine(t *testing.T) {
 	if spelldata.MustFind(1293782).DamageEffect().Average() <= 0 {
 		t.Fatal("1293782 states no damage")
 	}
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
-	items[proto.ItemSlot_ItemSlotHands].Id = 10760
 	player := &proto.Player{
 		Name: "Wearer", Class: proto.Class_ClassWarrior, Race: proto.Race_RaceHuman,
-		Equipment:   &proto.EquipmentSpec{Items: items},
+		Equipment:   setPieces(map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotHands: 10760}),
 		Consumables: &proto.ConsumesSpec{},
 		Buffs:       &proto.IndividualBuffs{},
 		Rotation:    &proto.APLRotation{},
 	}
 	core.WithSpec(player, &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{}})
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}},
-		Encounter: &proto.Encounter{Duration: 180, Targets: []*proto.Target{
-			{Name: "swine", Level: 60, MobType: proto.MobType_MobTypeBeast, CreatureFamily: proto.CreatureFamily_CreatureFamilySwine},
-			{Name: "aquatic", Level: 60, MobType: proto.MobType_MobTypeBeast, CreatureFamily: proto.CreatureFamily_CreatureFamilyAquatic},
-		}},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}}, &proto.Encounter{Duration: 180, Targets: []*proto.Target{
+		{Name: "swine", Level: 60, MobType: proto.MobType_MobTypeBeast, CreatureFamily: proto.CreatureFamily_CreatureFamilySwine},
+		{Name: "aquatic", Level: 60, MobType: proto.MobType_MobTypeBeast, CreatureFamily: proto.CreatureFamily_CreatureFamilyAquatic},
+	}})
 	character := sim.Raid.Parties[0].Players[0].GetCharacter()
 	character.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100})
 	swine, aquatic := sim.Encounter.ActiveTargetUnits[0], sim.Encounter.ActiveTargetUnits[1]
@@ -358,6 +338,54 @@ func TestSwineFistsDealDamageOnlyToSwine(t *testing.T) {
 	}
 	if got := damage.SpellMetrics[aquatic.UnitIndex]; got.Casts != 0 || got.TotalDamage != 0 {
 		t.Errorf("a hit on the Aquatic target cast the damage %d times for %v, want none", got.Casts, got.TotalDamage)
+	}
+}
+
+// Howling Hide 284262 and Swine Fists 10760 roll on a landed special that deals no damage, and Cursed Murloc Eye
+// 273840, whose mask is theirs, does not. None rolls on an avoided special or on a hit of another cast's.
+func TestZeroDamageLandingsRollOnlyTheItemsThatHearThem(t *testing.T) {
+	for _, id := range []int32{1330916, 1293783, 1292674} {
+		editSpellRow(t, id, func(s *spelldata.Spell) { s.ProcChance, s.ICDMs = 100, 0 })
+	}
+	equipment := equipping(proto.ItemSlot_ItemSlotBack, &proto.ItemSpec{Id: 284262})
+	equipment.Items[proto.ItemSlot_ItemSlotHands].Id = 10760
+	equipment.Items[proto.ItemSlot_ItemSlotTrinket1].Id = 273840
+	sim, character := itemWearerAgainst(t, proto.Class_ClassWarrior, equipment,
+		&proto.Target{Name: "swine", Level: 60, MobType: proto.MobType_MobTypeBeast, CreatureFamily: proto.CreatureFamily_CreatureFamilySwine})
+	character.AutoAttacks.CancelAutoSwing(sim)
+	enemy := character.CurrentTarget
+	howl := enemy.GetAuraByID(core.ActionID{SpellID: 1315767})
+	swine := character.GetSpell(core.ActionID{SpellID: 1293782})
+	murloc := character.GetSpell(core.ActionID{SpellID: 1292675})
+	if howl == nil || swine == nil || murloc == nil {
+		t.Fatal("284262 registers no debuff, or 10760 or 273840 no damage spell")
+	}
+
+	sunder := &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, SpellSchool: core.SpellSchoolPhysical, Unit: &character.Unit}
+	castAttack := &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, SpellSchool: core.SpellSchoolPhysical, Unit: &character.Unit,
+		Flags: core.SpellFlagPassiveSpell}
+	for _, c := range []struct {
+		name                string
+		spell               *core.Spell
+		outcome             core.HitOutcome
+		damage              float64
+		howl, swine, murloc bool
+	}{
+		{"landed special that deals no damage", sunder, core.OutcomeHit, 0, true, true, false},
+		{"dodged special", sunder, core.OutcomeDodge, 0, false, false, false},
+		{"hit that deals no damage as part of another cast", castAttack, core.OutcomeHit, 0, false, false, false},
+		{"landed swing", meleeSwing(&character.Unit), core.OutcomeHit, 100, true, true, true},
+	} {
+		howl.Deactivate(sim)
+		swineCasts, murlocCasts := swine.SpellMetrics[enemy.UnitIndex].Casts, murloc.SpellMetrics[enemy.UnitIndex].Casts
+		character.OnSpellHitDealt(sim, c.spell, &core.SpellResult{Target: enemy, Outcome: c.outcome, Damage: c.damage})
+		stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+		swined := swine.SpellMetrics[enemy.UnitIndex].Casts > swineCasts
+		murloced := murloc.SpellMetrics[enemy.UnitIndex].Casts > murlocCasts
+		if howl.IsActive() != c.howl || swined != c.swine || murloced != c.murloc {
+			t.Errorf("a %s rolled Howling Hide %t, Swine Fists %t and Cursed Murloc Eye %t, want %t, %t and %t",
+				c.name, howl.IsActive(), swined, murloced, c.howl, c.swine, c.murloc)
+		}
 	}
 }
 
@@ -528,7 +556,7 @@ func TestMawOfMinlothLeechesTheAttacker(t *testing.T) {
 	icd := spelldata.MustFind(1295064).ICD()
 
 	// The hit takeHit deals removes health, so every hit starts at half health and a hit that casts
-	// nothing shows what it costs; a cast's heal is what the wearer ends above that.
+	// nothing shows what it costs. A cast's heal is what the wearer ends above that.
 	struck := -1.0
 	landed, avoided := 0, 0
 	for hits := 0; hits < 5000 && (landed == 0 || avoided == 0); hits++ {
@@ -573,10 +601,7 @@ func TestArathiLeatherBonusesActivateAtTheirPieceCounts(t *testing.T) {
 	}{{"The Defiler's Purpose", []int32{20194, 20190, 20186}},
 		{"The Highlander's Purpose", []int32{20059, 20045, 20052}}} {
 		for count := 1; count <= 3; count++ {
-			items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-			for i := range items {
-				items[i] = &proto.ItemSpec{}
-			}
+			items := core.EmptyItemSpecs()
 			for i, slot := range []proto.ItemSlot{proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotWaist, proto.ItemSlot_ItemSlotFeet} {
 				if i < count {
 					items[slot].Id = set.ids[i]
@@ -611,8 +636,7 @@ func TestArathiLeatherBonusesActivateAtTheirPieceCounts(t *testing.T) {
 
 // A spell that deals its damage off its own trigger, read from the generated registrations: the
 // A_PROC_TRIGGER_DAMAGE roll lands on the attacker of every melee hit the wearer blocks, whatever
-// RecoveryTime the spell states. Aegis of the Scarlet Commander 7726's 1293539 is Holy and rolls on the
-// spell table.
+// RecoveryTime the spell states, and is a plain hit every time, even from in front of the target (EV-0296).
 func TestBlockedHitsDealTheRowsDamageToTheAttacker(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
@@ -626,10 +650,7 @@ func TestBlockedHitsDealTheRowsDamageToTheAttacker(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			sim, character := itemSpecWearer(t, proto.Class_ClassWarrior, tc.slot, tc.equip)
-			character.AddStatsDynamic(sim, stats.Stats{
-				stats.PhysicalHitPercent: 100, stats.PhysicalCritPercent: -character.GetStat(stats.PhysicalCritPercent),
-				stats.SpellHitPercent: 100, stats.SpellCritPercent: -character.GetStat(stats.SpellCritPercent),
-			})
+			character.PseudoStats.InFrontOfTarget = true
 			enemy := sim.Encounter.ActiveTargetUnits[0]
 			spike := character.GetSpell(core.ActionID{SpellID: tc.spellID})
 			if spike == nil {
@@ -658,6 +679,16 @@ func TestBlockedHitsDealTheRowsDamageToTheAttacker(t *testing.T) {
 			block()
 			if got := spike.SpellMetrics[enemy.UnitIndex].Casts; got != 2 {
 				t.Errorf("a second block right after cast the damage %d times in all, want 2", got)
+			}
+
+			const blocks = 1000
+			for range blocks - 2 {
+				block()
+			}
+			m := spike.SpellMetrics[enemy.UnitIndex]
+			if m.Hits != blocks || m.Misses+m.Dodges+m.Parries+m.Blocks+m.Crits+m.Glances != 0 {
+				t.Errorf("%d blocks gave %d hits, %d misses, %d dodges, %d parries, %d blocks, %d crits, %d glances; want %d hits and nothing else",
+					blocks, m.Hits, m.Misses, m.Dodges, m.Parries, m.Blocks, m.Crits, m.Glances, blocks)
 			}
 		})
 	}
@@ -730,5 +761,178 @@ func TestSkullflameShieldDrainsOnlyInFrontAndBurnsEveryEnemy(t *testing.T) {
 	takeHits()
 	if got := drainLife.SpellMetrics[attacker.UnitIndex].Casts; got == 0 {
 		t.Error("in front of its target the wearer cast no Drain Life")
+	}
+}
+
+// Bulwark of Lost Seasons 278216 deals 1306679's damage to the attacker of every hit the wearer blocks,
+// a full block included.
+func TestBulwarkOfLostSeasonsAnswersEveryBlock(t *testing.T) {
+	sim, character := itemWearer(t, proto.Class_ClassWarrior, proto.ItemSlot_ItemSlotOffHand, 278216)
+	character.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100, stats.SpellCritPercent: -character.GetStat(stats.SpellCritPercent)})
+	enemy := sim.Encounter.ActiveTargetUnits[0]
+	season := character.GetSpell(core.ActionID{SpellID: 1306679})
+	if season == nil {
+		t.Fatal("278216 registers no damage spell")
+	}
+	casts := func() int32 { return season.SpellMetrics[enemy.UnitIndex].Casts }
+
+	takeHit(t, sim, character, meleeSwing(enemy))
+	if casts() != 0 {
+		t.Errorf("a hit not blocked cast the damage %d times, want none", casts())
+	}
+	takeOutcome(t, sim, character, meleeSwing(enemy), core.OutcomeHit|core.OutcomeBlock, 50)
+	if casts() != 1 {
+		t.Errorf("a block cast the damage %d times, want once", casts())
+	}
+	takeOutcome(t, sim, character, meleeSwing(enemy), core.OutcomeHit|core.OutcomeBlock, 0)
+	if casts() != 2 || season.SpellMetrics[enemy.UnitIndex].TotalDamage <= 0 {
+		t.Errorf("after a full block the damage was cast %d times for %v, want 2 casts with damage", casts(), season.SpellMetrics[enemy.UnitIndex].TotalDamage)
+	}
+}
+
+// Moonwoven Leggings 278203, Dawnbloom Bracers 278545 and Stillwater Striders 278930 give their equip spell's
+// amounts once more at night, by day and in water, and the stats sheet lists that share whatever is set.
+func TestEquipStatsDoubleAtTheTimeOrInTheWaterTheirTooltipsName(t *testing.T) {
+	healingThenDamage := func(spellID int32) stats.Stats {
+		row := spelldata.MustFind(spellID)
+		return stats.Stats{stats.HealingPower: row.EffectN(1).BasePoints, stats.SpellDamage: row.EffectN(2).BasePoints}
+	}
+	crit := stats.Stats{stats.CritRating: spelldata.MustFind(1308816).EffectN(1).BasePoints}
+	for _, tc := range []struct {
+		name            string
+		slot            proto.ItemSlot
+		itemID          int32
+		bonus           stats.Stats
+		area, elsewhere proto.AreaType
+	}{
+		{"Moonwoven Leggings", proto.ItemSlot_ItemSlotLegs, 278203, healingThenDamage(1306158), proto.AreaType_AreaTypeNight, proto.AreaType_AreaTypeDay},
+		{"Dawnbloom Bracers", proto.ItemSlot_ItemSlotWrist, 278545, healingThenDamage(1308023), proto.AreaType_AreaTypeDay, proto.AreaType_AreaTypeNight},
+		{"Stillwater Striders", proto.ItemSlot_ItemSlotFeet, 278930, crit, proto.AreaType_AreaTypeWater, proto.AreaType_AreaTypeNight},
+	} {
+		wearerIn := func(areas ...proto.AreaType) *core.Character {
+			_, character := itemWearerIn(t, proto.Class_ClassPaladin, equipping(tc.slot, &proto.ItemSpec{Id: tc.itemID}), areas...)
+			return character
+		}
+		unset, other, doubled := wearerIn(), wearerIn(tc.elsewhere), wearerIn(tc.area)
+		for stat, amount := range tc.bonus {
+			if amount == 0 {
+				continue
+			}
+			if got := unset.GetStat(stats.Stat(stat)); got < amount || other.GetStat(stats.Stat(stat)) != got {
+				t.Errorf("%s: %v reads %v with nothing set and %v elsewhere, want the single amount of at least %v in both",
+					tc.name, stats.Stat(stat).StatName(), got, other.GetStat(stats.Stat(stat)), amount)
+			}
+			if got := doubled.GetStat(stats.Stat(stat)) - unset.GetStat(stats.Stat(stat)); got != amount {
+				t.Errorf("%s: %v gains %v in %v, want the spell's %v once more", tc.name, stats.Stat(stat).StatName(), got, tc.area, amount)
+			}
+		}
+		for _, character := range []*core.Character{unset, doubled} {
+			playerStats := &proto.PlayerStats{}
+			character.FillPlayerStats(playerStats)
+			if sheet := playerStats.AreaStats; len(sheet) != 1 || sheet[0].AreaType != tc.area || stats.FromUnitStatsProto(sheet[0].UnitStats) != tc.bonus {
+				t.Errorf("%s: the stats sheet lists %v, want %v in %v", tc.name, sheet, tc.bonus, tc.area)
+			}
+		}
+	}
+}
+
+// Bulwark of Lost Seasons 278216 casts another spell in each season, winter's with none set. The stats sheet
+// lists every season's damage, and the set season's is the damage of the spell cast.
+func TestBulwarkOfLostSeasonsCastsItsSeasonsSpell(t *testing.T) {
+	seasons := []proto.AreaType{proto.AreaType_AreaTypeSpring, proto.AreaType_AreaTypeSummer, proto.AreaType_AreaTypeAutumn, proto.AreaType_AreaTypeWinter}
+	castIn := map[proto.AreaType]int32{}
+	for _, season := range append([]proto.AreaType{proto.AreaType_AreaTypeUnknown}, seasons...) {
+		sim, character := itemWearerIn(t, proto.Class_ClassWarrior, equipping(proto.ItemSlot_ItemSlotOffHand, &proto.ItemSpec{Id: 278216}), season)
+		enemy := sim.Encounter.ActiveTargetUnits[0]
+		takeOutcome(t, sim, character, meleeSwing(enemy), core.OutcomeHit|core.OutcomeBlock, 50)
+
+		for _, id := range []int32{1306675, 1306677, 1306678, 1306679} {
+			spell := character.GetSpell(core.ActionID{SpellID: id})
+			if spell == nil || spell.SpellMetrics[enemy.UnitIndex].Casts == 0 {
+				continue
+			}
+			castIn[season] = id
+			if row := spelldata.MustFind(id); spell.SpellSchool != row.SpellSchool() || spell.BonusVariance != row.DamageEffect().BonusVariance() {
+				t.Errorf("%v: %d deals school %v with variance %v, want its spell's %v and %v", season, id,
+					spell.SpellSchool, spell.BonusVariance, row.SpellSchool(), row.DamageEffect().BonusVariance())
+			}
+		}
+		if castIn[season] == 0 {
+			t.Fatalf("%v: a block cast none of the seasons' spells", season)
+		}
+
+		playerStats := &proto.PlayerStats{}
+		character.FillPlayerStats(playerStats)
+		var listed []proto.AreaType
+		for _, sheet := range playerStats.VersusEffects {
+			listed = append(listed, sheet.AreaTypes...)
+			row := spelldata.MustFind(castIn[season])
+			if damage := sheet.SchoolDamage; slices.Contains(sheet.AreaTypes, season) && (sheet.ItemId != 278216 ||
+				core.SpellSchoolFromProto(damage.School) != row.SpellSchool() || damage.Min != row.DamageEffect().Min() || damage.Max != row.DamageEffect().Max()) {
+				t.Errorf("%v: the stats sheet lists %v, and the block cast %d", season, sheet, row.ID)
+			}
+		}
+		if !slices.Equal(listed, seasons) {
+			t.Errorf("%v: the stats sheet lists the damage of %v, want every season's", season, listed)
+		}
+	}
+	if castIn[proto.AreaType_AreaTypeUnknown] != castIn[proto.AreaType_AreaTypeWinter] {
+		t.Errorf("with no season set a block cast %d, want winter's %d", castIn[proto.AreaType_AreaTypeUnknown], castIn[proto.AreaType_AreaTypeWinter])
+	}
+	if distinct := slices.Compact(slices.Sorted(maps.Values(castIn))); len(distinct) != len(seasons) {
+		t.Errorf("the seasons cast %v, want a spell each", castIn)
+	}
+}
+
+// Legwraps of Gathering Flame 278970 give 1309241's bonuses again while still: from the reset, off for a walk, back after its effect 3 time.
+func TestLegwrapsOfGatheringFlameDoubleWhileStandingStill(t *testing.T) {
+	row := spelldata.MustFind(1309241)
+	healing, damage := row.EffectN(1).BasePoints, row.EffectN(2).BasePoints
+	stillFor := time.Duration(row.EffectN(3).BasePoints) * time.Second
+	if healing <= 0 || damage <= 0 || stillFor <= 0 {
+		t.Fatalf("1309241 states %v healing, %v damage and %v standing still, want each above 0", healing, damage, stillFor)
+	}
+	sim, character := itemWearer(t, proto.Class_ClassPaladin, proto.ItemSlot_ItemSlotLegs, 278970)
+	stillHealing, stillDamage := character.GetStat(stats.HealingPower), character.GetStat(stats.SpellDamage)
+	check := func(when string, wantHealing, wantDamage float64) {
+		t.Helper()
+		if gotHealing, gotDamage := character.GetStat(stats.HealingPower), character.GetStat(stats.SpellDamage); gotHealing != wantHealing || gotDamage != wantDamage {
+			t.Errorf("%s reads %v healing and %v damage, want %v and %v", when, gotHealing, gotDamage, wantHealing, wantDamage)
+		}
+	}
+
+	walk := 2 * time.Second
+	character.MoveDurationByHand(walk, sim)
+	check("a walk", stillHealing-healing, stillDamage-damage)
+	stepTo(t, sim, walk+stillFor-100*time.Millisecond)
+	check("just short of standing still long enough", stillHealing-healing, stillDamage-damage)
+	stepTo(t, sim, walk+stillFor)
+	check("standing still long enough", stillHealing, stillDamage)
+}
+
+// Blackthorne Boots 278501 add 1306900's crit chance to attacks and spells on an enemy past its 25% crossing.
+func TestBlackthorneBootsCritMoreBelowTheirHealth(t *testing.T) {
+	want := spelldata.MustFind(1306900).FirstAura(dbcenums.A_MOD_CRIT_CHANCE_VERSUS_TARGET_HEALTH).Average() / 100
+	if want <= 0 {
+		t.Fatal("1306900 states no crit chance")
+	}
+	// Below 35% from the start and 20% only at the end: the target crosses 25% two thirds of the way.
+	sim, character := itemWearerInEncounter(t, proto.Class_ClassPaladin, equipping(proto.ItemSlot_ItemSlotFeet, &proto.ItemSpec{Id: 278501}),
+		&proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 180, ExecuteProportion_35: 1})
+	enemy := character.CurrentTarget
+	swing, spell := meleeSwing(&character.Unit), &core.Spell{ProcMask: core.ProcMaskSpellDamage, SpellSchool: core.SpellSchoolHoly, Unit: &character.Unit}
+	enemyCrit := func() (float64, float64) {
+		return swing.PhysicalCritChance(character.AttackTables[enemy.UnitIndex]), spell.SpellCritChance(enemy)
+	}
+
+	stepTo(t, sim, 119*time.Second)
+	swingAbove, spellAbove := enemyCrit()
+	stepTo(t, sim, 121*time.Second)
+	swingBelow, spellBelow := enemyCrit()
+	if got := swingBelow - swingAbove; !statNear(got, want) {
+		t.Errorf("a swing gains %v crit chance below 25%%, want %v", got, want)
+	}
+	if got := spellBelow - spellAbove; !statNear(got, want) {
+		t.Errorf("a spell gains %v crit chance below 25%%, want %v", got, want)
 	}
 }

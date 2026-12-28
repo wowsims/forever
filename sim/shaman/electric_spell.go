@@ -24,9 +24,9 @@ func (shaman *Shaman) registerWithOverloads(ranks, overloads spelldata.Ladder, n
 }
 
 // Lightning Bolt and Chain Lightning, and the copy of either that Lightning Overload casts, with the
-// average damage of one hit. The copy lacks Not a Proc, so only listeners that can proc from
+// effect of one hit. The copy lacks Not a Proc, so only listeners that can proc from
 // procs hear its hits.
-func (shaman *Shaman) newElectricSpellConfig(row *spelldata.Spell, isOverload bool) (core.SpellConfig, float64) {
+func (shaman *Shaman) newElectricSpellConfig(row *spelldata.Spell, isOverload bool) (core.SpellConfig, *spelldata.Effect) {
 	opts := []spelldata.SpellOpt{
 		spelldata.Magic(core.ProcMaskSpellDamage),
 		spelldata.Flags(SpellFlagShamanSpell | SpellFlagFocusable),
@@ -36,5 +36,5 @@ func (shaman *Shaman) newElectricSpellConfig(row *spelldata.Spell, isOverload bo
 		opts = append(opts, spelldata.Proc(), spelldata.Flags(core.SpellFlagProc|core.SpellFlagNotCastByWearer))
 	}
 
-	return spelldata.SpellConfig(&shaman.Unit, row, opts...), row.DamageEffect().Average()
+	return spelldata.SpellConfig(&shaman.Unit, row, opts...), row.DamageEffect()
 }

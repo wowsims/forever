@@ -19,12 +19,14 @@ const okResponse = () => ({ json: () => Promise.resolve({}) });
 
 const FIRST_SEEN_URL = '/forever/assets/database/item_first_seen.json';
 const ICON_MANIFEST_URL = '/forever/assets/icons/manifest.json';
-// `Database.get` fetches the first-seen stamps beside db.json and the local icon manifest; this answers
+// `Database.get` fetches the first-seen stamps beside db.json and the local icon manifest, and this answers
 // both with no entries so the inner mock sees and counts the db.json requests alone.
-const withFirstSeen = (respond: (url: string) => Promise<unknown>) =>
-	vi.fn((url: string) => (url === FIRST_SEEN_URL || url === ICON_MANIFEST_URL ? Promise.resolve(Response.json([])) : respond(url)));
+const withFirstSeen = (respond: (url: string, init?: RequestInit) => Promise<unknown>) =>
+	vi.fn((url: string, ...init: [RequestInit?]) =>
+		url === FIRST_SEEN_URL || url === ICON_MANIFEST_URL ? Promise.resolve(Response.json([])) : respond(url, ...init),
+	);
 
-// `runAllTimersAsync` drains what is scheduled when it is called; the retry schedules its next
+// `runAllTimersAsync` drains what is scheduled when it is called. The retry schedules its next
 // backoff from inside a rejection handler, so under load the third attempt can be scheduled after
 // the drain has already finished. Advancing until the call count settles is deterministic.
 const drainRetries = async (fetchMock: { mock: { calls: unknown[] } }, until: number) => {
@@ -47,6 +49,19 @@ describe('Database.get', () => {
 		await loaded;
 
 		expect(fetchMock).toHaveBeenCalledTimes(3);
+	}, 30000);
+
+	it("skips the browser cache on a retry, so an older build's file does not fail every attempt", async () => {
+		const staleFile = { json: () => Promise.resolve({ fieldOfAnOlderBuild: 1 }) };
+		const fetchMock = vi.fn((_url: string, init?: RequestInit) => Promise.resolve(init?.cache === 'reload' ? okResponse() : staleFile));
+		vi.stubGlobal('fetch', withFirstSeen(fetchMock));
+
+		const Database = await freshDatabase();
+		const loaded = expect(Database.get()).resolves.toBeDefined();
+		await drainRetries(fetchMock, 2);
+		await loaded;
+
+		expect(fetchMock).toHaveBeenCalledTimes(2);
 	}, 30000);
 
 	// A memo that held the rejected promise for the page lifetime would make every later caller
@@ -99,10 +114,13 @@ describe('Database.get', () => {
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 	}, 30000);
 
-	it('reads the first-seen stamps beside db.json', async () => {
+	it('reads the first-seen stamps beside db.json and skips the enchant lines', async () => {
 		const bodies: Record<string, unknown> = {
 			'/forever/assets/database/db.json': {},
-			[FIRST_SEEN_URL]: [{ id: 7, firstSeen: 1700000000 }],
+			[FIRST_SEEN_URL]: [
+				{ id: 7, firstSeen: 1700000000 },
+				{ effect: 8, spell: 9, firstSeen: 1700000001 },
+			],
 			[ICON_MANIFEST_URL]: [],
 		};
 		vi.stubGlobal(
@@ -153,6 +171,53 @@ describe('Database.get', () => {
 
 		expect(db.getEnchantsByEffectId(1897).map(enchant => enchant.name)).toEqual([enchants[0].name, enchants[1].name]);
 	}, 30000);
+
+	it('lists the raid zones some item drops in, by name', async () => {
+		const drop = (zoneId: number) => ({ drop: { zoneId } });
+		const body = {
+			zones: [
+				{ id: 1, name: 'Zeta Raid', instanceType: 'InstanceTypeRaid' },
+				{ id: 2, name: 'Alpha Raid', instanceType: 'InstanceTypeRaid' },
+				{ id: 3, name: 'Empty Raid', instanceType: 'InstanceTypeRaid' },
+				{ id: 4, name: 'A Dungeon', instanceType: 'InstanceTypeDungeon' },
+			],
+			items: [
+				{ id: 10, scalingOptions: { 0: {} }, sources: [drop(1), drop(4)] },
+				{ id: 11, scalingOptions: { 0: {} }, sources: [drop(2)] },
+			],
+		};
+		vi.stubGlobal('fetch', withFirstSeen(vi.fn().mockResolvedValue({ json: () => Promise.resolve(body) })));
+
+		const Database = await freshDatabase();
+		const db = await Database.get();
+
+		expect(db.getRaidDropZones().map(zone => zone.id)).toEqual([2, 1]);
+	}, 30000);
+});
+
+describe('Database.getSpellIconData', () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	it('asks Wowhead once for a spell it does not have, and logs no error', async () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+		let requests = 0;
+		vi.stubGlobal(
+			'fetch',
+			withFirstSeen(async url => {
+				if (!url.includes('nether.wowhead.com')) return Response.json({});
+				requests++;
+				return Response.json({ error: 'Entity not found' }, { status: 404 });
+			}),
+		);
+
+		const Database = await freshDatabase();
+		vi.useRealTimers();
+		expect((await Database.getSpellIconData(22482)).name).toBe('');
+		await Database.getSpellIconData(22482);
+		expect(requests).toBe(1);
+		expect(logged).not.toHaveBeenCalled();
+		logged.mockRestore();
+	});
 });
 
 describe('Database.mergeSimDatabases', () => {

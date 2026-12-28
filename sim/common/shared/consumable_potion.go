@@ -17,8 +17,8 @@ const alchemistsStoneSpellID int32 = 17619
 
 // A consumable whose on-use spell the potion builder runs on the user, or whose damage it deals to
 // enemies, on the item's cooldown and the category it shares. A potion is a major cooldown only while
-// the consumes pick it for an APL potion placeholder, the other potions are the rotation's; a conjured
-// item is one only while it is the spec's chosen one; any other is one whenever the spec names it.
+// the consumes pick it for an APL potion placeholder. The other potions are the rotation's. A conjured
+// item is one only while it is the spec's chosen one. Any other is one whenever the spec names it.
 func NewSpellDataOnUseConsumable(itemID int32) {
 	registerSpellDataConsumable(itemID)
 }
@@ -62,8 +62,9 @@ func consumablePartsOf(row *spelldata.Spell) (consumableParts, []string) {
 	if ConsumableDamages(row) {
 		parts.damage = true
 		unsupported = DamageConsumableUnsupported(row)
+		ticking := row.DamageTickAura()
 		for i := range row.Effects {
-			if LandsOnTheUser(&row.Effects[i]) {
+			if &row.Effects[i] != ticking && LandsOnTheUser(&row.Effects[i]) {
 				unsupported = append(unsupported, fmt.Sprintf("%s lands on the user beside the damage", row.Effects[i].Type))
 			}
 		}
@@ -161,14 +162,12 @@ func registerSpellDataConsumable(itemID int32) {
 		config.Flags |= core.SpellFlagNoOnCastComplete | core.SpellFlagAPL
 		switch consumable.Type {
 		case proto.ConsumableType_ConsumableTypePotion:
-			// Encounter-only, so a prepull potion is one of the potion placeholders and the rotation
-			// cannot name one the consumes do not.
-			config.Flags |= core.SpellFlagEncounterOnly | core.SpellFlagPotion
+			config.Flags |= core.SpellFlagPotion
 		case proto.ConsumableType_ConsumableTypeConjured:
 			config.Flags |= core.SpellFlagConjured
 		}
 
-		config.Cast = consumableCast(character, itemEffect, row)
+		config.Cast = ConsumableCast(character, itemEffect, row)
 		sharedCD := config.Cast.SharedCD.Duration
 
 		cdType := core.CooldownTypeUnknown
@@ -216,7 +215,6 @@ func registerSpellDataConsumable(itemID int32) {
 			selfConfig := spelldata.SpellConfig(&character.Unit, row, spelldata.Magic(core.ProcMaskEmpty), spelldata.Proc())
 			selfConfig.ActionID = actionID
 			selfConfig.Flags &^= core.SpellFlagHelpful
-			selfConfig.DefenseType = damageDefenseType(selfConfig.DefenseType, selfConfig.SpellSchool, false)
 			selfDamage = registerCasterDamageSpell(character, selfConfig, parts.selfDamage)
 		}
 
@@ -248,6 +246,13 @@ func registerSpellDataConsumable(itemID int32) {
 
 		consumables := character.Consumables
 		mcd := core.MajorCooldown{Spell: spell, Type: cdType}
+		// A second use restarts the ticks and uses another item, so the manager waits for the aura to drop (EV-0308).
+		if row.DamageTickAura() != spelldata.NilEffect {
+			ticking := spell.SelfHot()
+			mcd.ShouldActivate = func(_ *core.Simulation, _ *core.Character) bool {
+				return !ticking.IsActive()
+			}
+		}
 		if parts.gainsOnly() {
 			mcd.ShouldActivate = func(sim *core.Simulation, character *core.Character) bool {
 				for i := range gains {
@@ -304,7 +309,7 @@ func (c consumableCooldowns) longest() time.Duration {
 }
 
 // The cast the spell states, on the item's cooldown and the category cooldown it shares.
-func consumableCast(character *core.Character, itemEffect *proto.ItemEffect, row *spelldata.Spell) core.CastConfig {
+func ConsumableCast(character *core.Character, itemEffect *proto.ItemEffect, row *spelldata.Spell) core.CastConfig {
 	c := consumableCooldownsOf(itemEffect, row)
 	cast := spelldata.Cast(row)
 	if c.cooldownMs > 0 {

@@ -5,6 +5,7 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
@@ -28,7 +29,6 @@ func NewShaman(character *core.Character, talents string, selfBuffs SelfBuffs) *
 	shaman.FillTalentsProto(shaman.Talents.ProtoReflect(), talents, TalentTreeSizes)
 
 	// Add Shaman stat dependencies
-	shaman.AddStatDependency(stats.BonusArmor, stats.Armor, 1)
 	shaman.AddStatDependency(stats.Agility, stats.PhysicalCritPercent, core.CritPerAgiMaxLevel[shaman.Class])
 	shaman.EnableManaBarWithModifier()
 
@@ -89,6 +89,7 @@ type Shaman struct {
 	TotemExpirations [4]time.Duration
 
 	Stormstrike *core.Spell
+	riptides    []riptideRank
 
 	LightningShield     *core.Spell
 	LightningShieldAura *core.Aura
@@ -111,7 +112,7 @@ type Shaman struct {
 	// Always nil: its registrar is commented out in totems.go, upstream of the fork.
 	HealingStreamTotem *core.Spell
 
-	// The cast that stood the totem in each element's slot, indexed like TotemExpirations; its aura is RelatedSelfBuff.
+	// The cast that stood the totem in each element's slot, indexed like TotemExpirations. Its aura is RelatedSelfBuff.
 	TotemSpells [4]*core.Spell
 }
 
@@ -127,17 +128,23 @@ func (shaman *Shaman) GetCharacter() *core.Character {
 	return &shaman.Character
 }
 
+func (shaman *Shaman) GetShaman() *Shaman {
+	return shaman
+}
+
 func (shaman *Shaman) AddRaidBuffs(raidBuffs *proto.RaidBuffs) {
 }
 
-// The shocks, Lightning Bolt and Chain Lightning register every rank: a low rank takes no level penalty on its
-// spell power coefficient at level 60 (EV-0246), which Chain Lightning is taken to share unmeasured. The two
-// totems with a book rank register it beside the trainer's, and the other spells their highest rank.
+// The shocks, Lightning Bolt, Chain Lightning, Fire Nova and Magma Totem register every rank: a low rank takes no
+// level penalty on its spell power coefficient at level 60 (EV-0246), which Chain Lightning, Fire Nova and Magma Totem
+// are taken to share unmeasured. The two totems with a book rank register it beside the trainer's, and the other
+// spells their highest rank.
 func (shaman *Shaman) Initialize() {
 	shaman.registerChainLightningSpell()
 	shaman.registerLightningBoltSpell()
 	shaman.registerShieldsSpells()
-	shaman.registerMagmaTotemSpell()
+	// Every rank, for downranking, with rank 4 last.
+	shaman.MagmaTotem = spelldata.RegisterRanks(spellData.MagmaTotem, shaman.registerMagmaTotemRank)
 	shaman.registerSearingTotemSpell()
 	shaman.registerFireNovaSpell()
 	shaman.registerWindfuryTotemSpell()
@@ -146,6 +153,10 @@ func (shaman *Shaman) Initialize() {
 	shaman.registerStrengthOfEarthTotemSpell()
 	shaman.registerGraceOfAirTotemSpell()
 	shaman.registerManaSpringTotemSpell()
+	shaman.registerHealingStreamTotemSpell()
+	shaman.registerStoneskinTotemSpell()
+	shaman.registerWindwallTotemSpell()
+	shaman.registerGroundingTotemSpell()
 	shaman.registerTotemicRecallSpell()
 	shaman.registerShocks()
 
@@ -173,7 +184,7 @@ func (shaman *Shaman) OnEncounterStart(sim *core.Simulation) {
 	shaman.startShieldProcPeriodicAction(sim)
 }
 
-// The chance is the talent's ranked dummy; the effect's base points, 30, are what the talent's ranks
+// The chance is the talent's ranked dummy. The effect's base points, 30, are what the talent's ranks
 // replace. Rank fit in EV-0137.
 func (shaman *Shaman) GetOverloadChance() float64 {
 	return spellData.LightningOverload.FractionAt(shaman.Talents.LightningOverload)
@@ -210,3 +221,20 @@ const (
 	SpellMaskFireTotem  = SpellMaskMagmaTotem | SpellMaskSearingTotem
 	SpellMaskTotem      = SpellMaskFireTotem | SpellMaskBasicTotem
 )
+
+func (shaman *Shaman) healConfig(row *spelldata.Spell) core.SpellConfig {
+	config := spelldata.SpellConfig(&shaman.Unit, row, spelldata.Magic(core.ProcMaskSpellHealing))
+	config.ExtraCastCondition = func(_ *core.Simulation, target *core.Unit) bool {
+		return target != nil && target.Type != core.EnemyUnit
+	}
+	return config
+}
+
+func (shaman *Shaman) directHealSpellConfig(row *spelldata.Spell) core.SpellConfig {
+	heal := row.HealEffect()
+	config := shaman.healConfig(row)
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		spell.CalcAndDealHealing(sim, target, heal.Average(), spell.OutcomeHealingCrit)
+	}
+	return config
+}

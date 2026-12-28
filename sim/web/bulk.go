@@ -1,11 +1,10 @@
 package main
 
 import (
-	"fmt"
 	"log"
-	"runtime/debug"
 	"time"
 
+	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/bulk"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/simsignals"
@@ -18,17 +17,17 @@ func BulkSimAsync(request *proto.BulkSimRequest, progress chan *proto.ProgressMe
 }
 
 // Terminal outcome: publishes the result and closes the progress channel.
-func finishBulkSim(progress chan *proto.ProgressMetrics, stage proto.BulkSimStage, result *proto.BulkSimResult) {
-	progress <- &proto.ProgressMetrics{BulkStage: stage, FinalBulkSimResult: result}
+func finishBulkSim(progress chan *proto.ProgressMetrics, step proto.BulkRankingStep, result *proto.BulkSimResult) {
+	progress <- &proto.ProgressMetrics{RankingStep: step, FinalBulkSimResult: result}
 	close(progress)
 }
 
 func runBulkSimAsync(request *proto.BulkSimRequest, progress chan *proto.ProgressMetrics, requestId string) {
 	defer func() {
 		if err := recover(); err != nil {
-			errStr := fmt.Sprint(err) + "\nStack Trace:\n" + string(debug.Stack())
+			errStr := core.RecoveredError(err).Message
 			log.Printf("[ERROR] Bulk sim panicked: %s", errStr)
-			finishBulkSim(progress, proto.BulkSimStage_BulkSimStageError, &proto.BulkSimResult{
+			finishBulkSim(progress, proto.BulkRankingStep_BulkRankingStepError, &proto.BulkSimResult{
 				Error: &proto.ErrorOutcome{Message: errStr},
 			})
 		}
@@ -39,7 +38,7 @@ func runBulkSimAsync(request *proto.BulkSimRequest, progress chan *proto.Progres
 	// is handed back before delegating to it.
 	signals, err := simsignals.RegisterWithId(requestId)
 	if err != nil {
-		finishBulkSim(progress, proto.BulkSimStage_BulkSimStageError, &proto.BulkSimResult{
+		finishBulkSim(progress, proto.BulkRankingStep_BulkRankingStepError, &proto.BulkSimResult{
 			Error: &proto.ErrorOutcome{Message: "Couldn't register for signal API: " + err.Error()},
 		})
 		return
@@ -56,7 +55,7 @@ func runBulkSimAsync(request *proto.BulkSimRequest, progress chan *proto.Progres
 	generatesCandidates := request.GetBulkSettings() != nil && len(request.GetCandidates()) == 0
 	generationStartedAt := time.Now()
 	if err := bulk.EnsureBulkSimCandidatesGenerated(request); err != nil {
-		finishBulkSim(progress, proto.BulkSimStage_BulkSimStageError, &proto.BulkSimResult{
+		finishBulkSim(progress, proto.BulkRankingStep_BulkRankingStepError, &proto.BulkSimResult{
 			Error: &proto.ErrorOutcome{Message: err.Error()},
 		})
 		return
@@ -66,7 +65,7 @@ func runBulkSimAsync(request *proto.BulkSimRequest, progress chan *proto.Progres
 	}
 	if signals.Abort.IsTriggered() {
 		log.Printf("[Bulk Sim] Cancelled during candidate generation")
-		finishBulkSim(progress, proto.BulkSimStage_BulkSimStageError, &proto.BulkSimResult{
+		finishBulkSim(progress, proto.BulkRankingStep_BulkRankingStepError, &proto.BulkSimResult{
 			Error: &proto.ErrorOutcome{Type: proto.ErrorOutcomeType_ErrorOutcomeAborted},
 		})
 		return

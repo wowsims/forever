@@ -10,13 +10,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { BulkEnchantPick } from './enchant_picks';
 import type { BulkGearSetPick } from './gear_sets';
-import { bulkGearSetups, gearSetupLabel, gearSetupsSentWith } from './gear_setups';
+import { bulkGearSetups, gearSetupsSentWith } from './gear_setups';
 
-vi.mock('@i18n/config', () => ({
-	default: {
-		t: (key: string) => ({ 'bulk_tab.results.current_gear': 'Current gear' } as Record<string, string>)[key] ?? key,
-	},
-}));
+vi.mock('@i18n/config', () => ({ default: { t: (key: string) => key } }));
 
 const enchant = (effectId: number, type: ItemType, overrides: Partial<UIEnchant> = {}) =>
 	makeUIEnchant({ effectId, name: `Enchant ${effectId}`, type, ...overrides });
@@ -309,15 +305,5 @@ describe('gearSetupsSentWith', () => {
 		const rings = [ItemSlot.ItemSlotFinger1, ItemSlot.ItemSlotFinger2].map(slot => sent.gear.getEquippedItem(slot));
 		expect(rings.map(ring => ring?.item.id)).toEqual([RING_A.id, RING_B.id]);
 		expect(rings.map(ring => ring?.enchant ?? null)).toEqual([null, null]);
-	});
-});
-
-describe('gearSetupLabel', () => {
-	it('names a setup by its gear set, and the current gear’s as the current gear', () => {
-		const sets = [currentSet(gearOf([[ItemSlot.ItemSlotBack, CLOAK]])), savedSet('Pre-BiS', gearOf([[ItemSlot.ItemSlotChest, CHEST]]))];
-
-		const setups = bulkGearSetups(makePlayer(), sets, [AGILITY]);
-
-		expect(setups.map(gearSetupLabel)).toEqual(['Current gear', 'Current gear', 'Pre-BiS']);
 	});
 });

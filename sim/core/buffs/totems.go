@@ -16,7 +16,7 @@ func NewSpellDataGraceOfAirTotemRankAura(unit *core.Unit, rank *spelldata.Spell)
 }
 
 // A totem stands for the fight, and a true pet stands under each of its owner's totems whose aura a
-// pet may carry; a guardian stands under none. The pet's copy is the same aura built on the pet's
+// pet may carry. A guardian stands under none. The pet's copy is the same aura built on the pet's
 // own unit, so it bids in the same categories there as the owner's copy does on the owner.
 func standTotem(char *core.Character, spell *spelldata.Spell, build func(unit *core.Unit, isPlayer bool, talentPoints int32) *core.Aura, talentPoints int32) {
 	totem := core.MakePermanent(build(&char.Unit, false, talentPoints))

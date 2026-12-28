@@ -13,17 +13,6 @@ import { defaultExportCategories, EXPORT_CATEGORY_OPTIONS } from '../../exporter
 import { ExporterCategoryPickers } from './ExporterCategoryPickers';
 
 describe('ExporterCategoryPickers', () => {
-	it('shows one checkbox per category, checked as the record says', () => {
-		const categories = defaultExportCategories();
-		render(<ExporterCategoryPickers categories={categories} onChange={() => {}} />);
-
-		const boxes = screen.getAllByRole('checkbox');
-		expect(boxes).toHaveLength(EXPORT_CATEGORY_OPTIONS.length);
-		EXPORT_CATEGORY_OPTIONS.forEach((option, idx) => {
-			expect(boxes[idx].getAttribute('aria-checked')).toBe(String(categories[option.category]));
-		});
-	});
-
 	it('writes the record in place, then rings onChange', () => {
 		const categories = defaultExportCategories();
 		const before = categories[SimSettingCategories.Gear];

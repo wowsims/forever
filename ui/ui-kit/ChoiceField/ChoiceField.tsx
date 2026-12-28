@@ -2,17 +2,17 @@ import { Select } from '@base-ui/react/select';
 import { Field, hasFieldFrame, useControlSize } from '@ui-kit/Field';
 import { FieldContext } from '@ui-kit/Field/context/FieldContext';
 import { usePortalContainer } from '@ui-kit/hooks/usePortalContainer';
-import { LocaleHtml, Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import clsx from 'clsx';
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { ChoiceMenu } from './ChoiceMenu';
 import { OptionContent } from './OptionContent';
+import { OptionTooltip } from './OptionTooltip';
 import type { ChoiceFieldProps, ChoiceOption } from './types';
-import { flattenChoices, hasSubmenus } from './utils';
+import { flattenChoices, hasSubmenus, optionAnchorProps } from './utils';
 
 /**
- * One choice among options, on Base UI's `Select`; options filed under submenus open as a menu.
+ * One choice among options, on Base UI's `Select`. Options filed under submenus open as a menu.
  *
  * The select and the menu compare an option's position in the flat list, never its value: `equals`
  * alone decides which option `value` selects, so a number enum and a message compare alike, and an
@@ -29,6 +29,8 @@ export const ChoiceField = <V,>({
 	invalid,
 	placeholder,
 	renderValue,
+	renderOptionTooltip,
+	footer,
 	ariaLabel,
 	'aria-describedby': describedBy,
 	side,
@@ -38,6 +40,19 @@ export const ChoiceField = <V,>({
 	...frameProps
 }: ChoiceFieldProps<V>) => {
 	const [open, setOpen] = useState(false);
+	// A select opens on the press and focuses the picked option, and a tooltip opens on focus. That tooltip would show
+	// until the release closes it, so the options' tooltip mounts once the press that opened the list is over.
+	const [pressed, setPressed] = useState(false);
+	useEffect(() => {
+		if (!pressed) return;
+		const release = () => setPressed(false);
+		window.addEventListener('pointerup', release);
+		window.addEventListener('pointercancel', release);
+		return () => {
+			window.removeEventListener('pointerup', release);
+			window.removeEventListener('pointercancel', release);
+		};
+	}, [pressed]);
 	const tooltipId = `${useId()}-option`;
 	const portalContainer = usePortalContainer();
 	const size = useControlSize(frameProps.size);
@@ -46,7 +61,12 @@ export const ChoiceField = <V,>({
 	const selectedIndex = flat.findIndex(option => equals(option.value, value));
 	const selected: ChoiceOption<V> | undefined = flat[selectedIndex];
 	const select = (index: number) => onChange(flat[index].value);
-	// Without a placeholder, the select look shows its first option while nothing matches; nothing is written back.
+	// As its list gets shorter, the select writes the option it mounted with back, before this effect runs.
+	const listed = useRef(flat.length);
+	useLayoutEffect(() => {
+		listed.current = flat.length;
+	}, [flat.length]);
+	// Without a placeholder, the select look shows its first option while nothing matches. Nothing is written back.
 	const shown = selected ?? (variant === 'select' && placeholder === undefined ? flat[0] : undefined);
 
 	const rooted = hasFieldFrame(frameProps);
@@ -75,18 +95,20 @@ export const ChoiceField = <V,>({
 				trigger={trigger}
 				triggerProps={triggerProps}
 				tooltipId={tooltipId}
+				renderOptionTooltip={renderOptionTooltip}
+				footer={footer}
 				side={side}
 				positionMethod={positionMethod}
 			/>
 		) : (
 			<Select.Root<number>
 				value={selectedIndex === -1 ? null : selectedIndex}
-				onValueChange={index => index !== null && select(index)}
+				onValueChange={index => index !== null && listed.current === flat.length && select(index)}
 				open={open}
 				onOpenChange={setOpen}
 				disabled={disabled}
 				modal={false}>
-				<Select.Trigger {...triggerProps}>
+				<Select.Trigger {...triggerProps} onPointerDown={() => setPressed(true)}>
 					<Select.Value className="flex min-w-0 items-center overflow-hidden">{trigger}</Select.Value>
 				</Select.Trigger>
 				{/* Out of any Field the trigger sits in, so the popup's contents take no size from that field. */}
@@ -100,50 +122,34 @@ export const ChoiceField = <V,>({
 							sideOffset={2}
 							className="ui-menu-positioner"
 							data-testid="choice-field-positioner">
-							<Select.Popup className="ui-popup-surface ui-menu">
+							{/* A footer takes its height from the list's, so a long list scrolls above it. */}
+							<Select.Popup className={clsx('ui-popup-surface ui-menu', footer && 'flex max-h-(--available-height) flex-col')}>
 								<Select.List className="ui-choice-field-list">
 									{flat.map((option, index) => (
 										<Select.Item
 											key={index}
 											value={index}
 											className={clsx('ui-menu-item', 'ui-menu-item-row', 'ui-choice-field-option', option.className)}
-											{...tooltipAnchorProps(option.tooltip === undefined ? undefined : tooltipId, option.tooltip)}>
+											{...optionAnchorProps(tooltipId, option, renderOptionTooltip ? index : undefined)}>
 											<OptionContent option={option} />
 										</Select.Item>
 									))}
 								</Select.List>
+								{footer}
 							</Select.Popup>
 						</Select.Positioner>
 					</Select.Portal>
 				</FieldContext.Provider>
+				{/* The options exist only while the list is open, and so does the one tooltip they share. ChoiceMenu renders the menu's. */}
+				{open && !pressed && <OptionTooltip id={tooltipId} flat={flat} renderOptionTooltip={renderOptionTooltip} />}
 			</Select.Root>
 		);
 
-	// The options exist only while the list is open, and so does the one tooltip they share.
-	const tooltip = open && flat.some(option => option.tooltip !== undefined) && (
-		<Tooltip
-			id={tooltipId}
-			maxWidth="max-w-tooltip-dropdown"
-			align="start"
-			render={({ activeAnchor }) => {
-				const content = activeAnchor?.getAttribute('data-tooltip-content');
-				return content ? <LocaleHtml html={content} /> : null;
-			}}
-		/>
-	);
-
-	if (!rooted)
-		return (
-			<>
-				{control}
-				{tooltip}
-			</>
-		);
+	if (!rooted) return control;
 
 	return (
 		<Field {...frameProps} className={className} testId={testId} disabled={disabled}>
 			{control}
-			{tooltip}
 		</Field>
 	);
 };

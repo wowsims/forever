@@ -37,6 +37,38 @@ func createSelectedItem(option bulkSimCandidateOption) core.Item {
 	})
 }
 
+// Unique-Equipped: two copies of a unique item cannot be worn together, nor two items of a limit category that allows
+// one.
+func excludesEachOther(item core.Item, other core.Item) bool {
+	return (item.Unique && item.ID == other.ID) ||
+		(item.LimitCategory != 0 && item.LimitCategory == other.LimitCategory && item.LimitQuantity <= 1)
+}
+
+// Whether the gear, which wears the item, holds more items of the item's limit category than the category allows. A
+// category with no quantity allows one.
+func exceedsLimitQuantity(gear core.EquipmentSpec, item core.Item) bool {
+	if item.LimitCategory == 0 {
+		return false
+	}
+	worn := int32(0)
+	for _, spec := range gear {
+		if spec.ID == 0 {
+			continue
+		}
+		if wornItem := core.GetItemByID(spec.ID); wornItem != nil && wornItem.LimitCategory == item.LimitCategory {
+			worn++
+		}
+	}
+	return worn > max(item.LimitQuantity, 1)
+}
+
+// The slots an item fits that the player can equip it in, in EligibleSlotsForItem's order.
+func (generator *bulkSimCandidateGenerator) equippableSlots(item core.Item) []proto.ItemSlot {
+	return core.FilterSlice(core.EligibleSlotsForItem(&item), func(slot proto.ItemSlot) bool {
+		return canEquipItem(item, generator.playerClass, generator.playerSpec, slot)
+	})
+}
+
 func canEquipItem(item core.Item, playerClass proto.Class, playerSpec proto.Spec, slot proto.ItemSlot) bool {
 	if item.Type == proto.ItemType_ItemTypeFinger || item.Type == proto.ItemType_ItemTypeTrinket {
 		return true

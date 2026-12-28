@@ -46,7 +46,7 @@ type APLRotation struct {
 	// Action currently controlling this rotation (only used for certain actions, such as StrictSequence).
 	controllingActions []APLActionImpl
 
-	// The conditions of the Group References whose group is executing; a Strict Multidot started there re-checks them.
+	// The conditions of the Group References whose group is executing. A Strict Multidot started there re-checks them.
 	groupConditions []APLValue
 
 	// Value that should evaluate to 'true' if the current channel is to be interrupted.
@@ -66,7 +66,7 @@ type APLRotation struct {
 	// wait, and a Change Target to the current target is a step that does nothing.
 	inSequence bool
 
-	// The path of the entry whose action is running, kept only while the sim logs; empty outside one.
+	// The path of the entry whose action is running, kept only while the sim logs. It is empty outside one.
 	runningEntryPath string
 
 	// The priority list line a look is at, or -1 while a controlling action decides the look.
@@ -79,6 +79,9 @@ type APLRotation struct {
 	priorityListValidations [][]*proto.APLValidation
 	groupListValidations    [][][]*proto.APLValidation
 	uuidValidations         map[*proto.UUID][]*proto.APLValidation
+
+	// The warnings of the prepull action that ran last, or nil before the first one runs.
+	lastPrepullWarnings *[]*proto.APLValidation
 
 	// Maps indices in filtered sim lists to indices in configs.
 	prepullIdxMap      []int
@@ -96,7 +99,18 @@ type APLGroup struct {
 	actions      []*APLAction
 	variables    map[string]*proto.APLValue
 	referencedBy *APLActionGroupReference
-	configIdx    int // The group's index in the config's groups, shared by its copies.
+	holder       *APLGroup // The group that reference sits in, nil for one in the prepull or priority list.
+	configIdx    int       // The group's index in the config's groups, shared by its copies.
+}
+
+// Whether the group, or one it sits in, has the name. False for no group.
+func (group *APLGroup) sitsIn(name string) bool {
+	for ; group != nil; group = group.holder {
+		if group.name == name {
+			return true
+		}
+	}
+	return false
 }
 
 type APLValueVariable struct {
@@ -122,6 +136,17 @@ func (rot *APLRotation) ValidationMessageByUUID(uuid *proto.UUID, log_level prot
 	}
 }
 
+// A cast that fails before the pull warns on the prepull action that ran last. A queued spell or the end of a
+// hardcast that fails warns there too, no matter which action queued or started it.
+func (rot *APLRotation) warnOnLastPrepullAction(message string, vals ...any) {
+	if rot.lastPrepullWarnings != nil {
+		*rot.lastPrepullWarnings = append(*rot.lastPrepullWarnings, &proto.APLValidation{
+			LogLevel:   proto.LogLevel_Warning,
+			Validation: fmt.Sprintf(message, vals...),
+		})
+	}
+}
+
 // Invokes the fn function, and attributes all warnings generated during its invocation
 // to the provided warningsList.
 func (rot *APLRotation) doAndRecordWarnings(warningsList *[]*proto.APLValidation, isPrepull bool, fn func()) {
@@ -132,6 +157,22 @@ func (rot *APLRotation) doAndRecordWarnings(warningsList *[]*proto.APLValidation
 	}
 	rot.curValidations = nil
 	rot.parsingPrepull = false
+}
+
+// Runs fn on every prepull action, group action and priority list line, in that order, each with its warnings
+// recorded on its own row.
+func (rot *APLRotation) forEachEntry(fn func(action *APLAction)) {
+	for i, action := range rot.prepullActions {
+		rot.doAndRecordWarnings(&rot.prepullValidations[rot.prepullIdxMap[i]], true, func() { fn(action) })
+	}
+	for groupIdx, group := range rot.groups {
+		for i, action := range group.actions {
+			rot.doAndRecordWarnings(&rot.groupListValidations[groupIdx][rot.groupListIdxMap[groupIdx][i]], false, func() { fn(action) })
+		}
+	}
+	for i, action := range rot.priorityList {
+		rot.doAndRecordWarnings(&rot.priorityListValidations[rot.priorityListIdxMap[i]], false, func() { fn(action) })
+	}
 }
 
 func (unit *Unit) newCustomRotation() *APLRotation {
@@ -148,7 +189,7 @@ func (unit *Unit) newCustomRotation() *APLRotation {
 }
 
 // Read before the encounter starts, with a nil sim. A value that reads the encounter (the current time, a
-// unit's health) panics then, and the time is unknown; the panic comes back as err.
+// unit's health) panics then, and the time is unknown. The panic comes back as err.
 func prepullTime(value APLValue) (doAt time.Duration, err any) {
 	defer func() { err = recover() }()
 	return value.GetDuration(nil), nil
@@ -159,14 +200,12 @@ func (unit *Unit) newAPLRotation(config *proto.APLRotation) *APLRotation {
 		return nil
 	}
 
-	groupsConfig := config.Groups
 	rotation := &APLRotation{
 		unit:                    unit,
 		variableCaches:          make(map[string]*variableCache),
 		evalGeneration:          1, // Start at 1 so zero-value generation fields never match
 		prepullValidations:      make([][]*proto.APLValidation, len(config.PrepullActions)),
 		priorityListValidations: make([][]*proto.APLValidation, len(config.PriorityList)),
-		groupListValidations:    make([][][]*proto.APLValidation, len(groupsConfig)),
 		uuidValidations:         make(map[*proto.UUID][]*proto.APLValidation),
 	}
 
@@ -200,16 +239,14 @@ func (unit *Unit) newAPLRotation(config *proto.APLRotation) *APLRotation {
 							rotation.prepullDoAt = append(rotation.prepullDoAt, doAt)
 							unit.RegisterPrepullAction(doAt, func(sim *Simulation) {
 								// A prepull action at a cast's last instant runs before the cast's own
-								// completion; the cast completes first.
+								// completion. The cast completes first.
 								unit.completeDueHardcast(sim)
 
-								// Warnings for prepull cast failure are detected by running a fake prepull,
-								// so this action.Execute needs to record warnings.
-								rotation.doAndRecordWarnings(&rotation.prepullValidations[prepullIdx], true, func() {
-									if action.condition == nil || action.condition.GetBool(sim) {
-										action.Execute(sim)
-									}
-								})
+								rotation.evalGeneration++ // The condition's variables read the state at this action, not at an earlier one.
+								if action.condition == nil || action.condition.GetBool(sim) {
+									rotation.lastPrepullWarnings = &rotation.prepullValidations[prepullIdx]
+									action.Execute(sim)
+								}
 							})
 						}
 					}
@@ -232,8 +269,7 @@ func (unit *Unit) newAPLRotation(config *proto.APLRotation) *APLRotation {
 	}
 
 	// Parse groups
-	for groupIdx := 0; groupIdx < len(groupsConfig); groupIdx++ {
-		groupConfig := groupsConfig[groupIdx]
+	parseGroup := func(groupConfig *proto.APLGroup) *APLGroup {
 		group := &APLGroup{
 			name:      groupConfig.Name,
 			variables: make(map[string]*proto.APLValue),
@@ -244,85 +280,80 @@ func (unit *Unit) newAPLRotation(config *proto.APLRotation) *APLRotation {
 			group.variables[varConfig.Name] = varConfig.Value
 		}
 
-		if rotation.groupListValidations[groupIdx] == nil {
-			rotation.groupListValidations[groupIdx] = make([][]*proto.APLValidation, len(groupConfig.Actions))
-			rotation.groupListIdxMap = append(rotation.groupListIdxMap, []int{})
-		}
+		validations := make([][]*proto.APLValidation, len(groupConfig.Actions))
+		var idxMap []int
 
 		// Parse actions in the group
 		for i, aplItem := range groupConfig.Actions {
-			rotation.doAndRecordWarnings(&rotation.groupListValidations[groupIdx][i], false, func() {
+			rotation.doAndRecordWarnings(&validations[i], false, func() {
 				if !aplItem.Hide {
 					// Don't pass group.variables here - placeholders should remain as placeholders
 					// until the group is actually referenced with specific variable values
 					action := rotation.newAPLActionWithGroupVars(aplItem.Action, nil)
 					if action != nil {
 						group.actions = append(group.actions, action)
-						rotation.groupListIdxMap[groupIdx] = append(rotation.groupListIdxMap[groupIdx], i)
+						idxMap = append(idxMap, i)
 					}
 				}
 			})
 		}
 
 		rotation.groups = append(rotation.groups, group)
+		rotation.groupListValidations = append(rotation.groupListValidations, validations)
+		rotation.groupListIdxMap = append(rotation.groupListIdxMap, idxMap)
+		return group
+	}
+	for _, groupConfig := range config.Groups {
+		parseGroup(groupConfig)
+	}
 
-		// Each reference runs its own copy of the group: the group is duplicated for every reference past the first
-		// in the prepull and priority lists, and for every reference in another group's actions. A reference inside
-		// a sequence counts too.
-		foundReference := false
-
-		for _, entry := range slices.Concat(rotation.prepullActions, rotation.priorityList) {
+	// Each reference runs a group of its own: the one parsed above, or a copy when another reference has that one. The
+	// prepull and priority lists' references come first, then those in the groups they run, those inside sequences
+	// included. One to a group it sits in gets none, as a copy would hold the same reference again, and is not found.
+	type groupUse struct {
+		reference *APLActionGroupReference
+		holder    *APLGroup // The group the reference sits in, nil for the lists.
+	}
+	var uses []groupUse
+	addUses := func(entries []*APLAction, holder *APLGroup) {
+		for _, entry := range entries {
 			for _, action := range entry.GetAllActions() {
-				if groupReferenceAction, ok := action.impl.(*APLActionGroupReference); ok {
-					if (groupReferenceAction.groupName == group.name) && !groupReferenceAction.matched {
-						if foundReference {
-							groupsConfig = append(groupsConfig, groupConfig)
-							rotation.groupListValidations = append(rotation.groupListValidations, nil)
-						}
-
-						foundReference = true
-						groupReferenceAction.matched = true
-						group.referencedBy = groupReferenceAction
-					}
-				}
-			}
-		}
-
-		for _, entry := range group.actions {
-			for _, action := range entry.GetAllActions() {
-				if groupReferenceAction, ok := action.impl.(*APLActionGroupReference); ok {
-					for _, groupConfig := range groupsConfig {
-						if (groupReferenceAction.groupName == groupConfig.Name) && !groupReferenceAction.matched {
-							groupsConfig = append(groupsConfig, groupConfig)
-							rotation.groupListValidations = append(rotation.groupListValidations, nil)
-							groupReferenceAction.matched = true
-						}
-					}
+				if reference, ok := action.impl.(*APLActionGroupReference); ok {
+					uses = append(uses, groupUse{reference, holder})
 				}
 			}
 		}
 	}
-
-	// Finalize
-	for i, action := range rotation.prepullActions {
-		rotation.doAndRecordWarnings(&rotation.prepullValidations[rotation.prepullIdxMap[i]], true, func() {
-			action.Finalize(rotation)
-		})
+	walked := map[*APLGroup]bool{} // The groups no reference had when their own references were given groups.
+	assignGroups := func() {
+		for ; len(uses) > 0; uses = uses[1:] {
+			reference, holder := uses[0].reference, uses[0].holder
+			i := slices.IndexFunc(config.Groups, func(group *proto.APLGroup) bool { return group.Name == reference.groupName })
+			if i < 0 || holder.sitsIn(reference.groupName) {
+				continue
+			}
+			group := rotation.groups[i]
+			if group.referencedBy != nil {
+				group = parseGroup(config.Groups[i])
+			}
+			group.referencedBy, group.holder, reference.group = reference, holder, group
+			if !walked[group] {
+				addUses(group.actions, group)
+			}
+		}
 	}
-
-	for groupIdx, group := range rotation.groups {
-		for actionIdx, action := range group.actions {
-			rotation.doAndRecordWarnings(&rotation.groupListValidations[groupIdx][rotation.groupListIdxMap[groupIdx][actionIdx]], false, func() {
-				action.Finalize(rotation)
-			})
+	addUses(rotation.prepullActions, nil)
+	addUses(rotation.priorityList, nil)
+	assignGroups()
+	for _, group := range rotation.groups[:len(config.Groups)] {
+		if group.referencedBy == nil {
+			walked[group] = true
+			addUses(group.actions, group)
+			assignGroups()
 		}
 	}
 
-	for i, action := range rotation.priorityList {
-		rotation.doAndRecordWarnings(&rotation.priorityListValidations[rotation.priorityListIdxMap[i]], false, func() {
-			action.Finalize(rotation)
-		})
-	}
+	rotation.forEachEntry(func(action *APLAction) { action.Finalize(rotation) })
 
 	// Finalize orphaned values from compile-time constant folding.
 	for _, value := range rotation.orphanedValues {
@@ -350,29 +381,16 @@ func (unit *Unit) newAPLRotation(config *proto.APLRotation) *APLRotation {
 	return rotation
 }
 
+// The warnings of each prepull action as they stand: the fake prepull adds to them after getStats.
+func (rot *APLRotation) prepullStats() []*proto.APLActionStats {
+	return MapSlice(rot.prepullValidations, func(validations []*proto.APLValidation) *proto.APLActionStats {
+		return &proto.APLActionStats{Validations: validations}
+	})
+}
+
 func (rot *APLRotation) getStats() *proto.APLStats {
 	// Perform one final round of validation after post-finalize effects.
-	for i, action := range rot.prepullActions {
-		rot.doAndRecordWarnings(&rot.prepullValidations[rot.prepullIdxMap[i]], true, func() {
-			rot.postFinalize(action)
-		})
-	}
-
-	// Parse groups
-	for groupIdx, group := range rot.groups {
-		// Parse actions in the group
-		for actionIdx, action := range group.actions {
-			rot.doAndRecordWarnings(&rot.groupListValidations[groupIdx][rot.groupListIdxMap[groupIdx][actionIdx]], false, func() {
-				rot.postFinalize(action)
-			})
-		}
-	}
-
-	for i, action := range rot.priorityList {
-		rot.doAndRecordWarnings(&rot.priorityListValidations[rot.priorityListIdxMap[i]], false, func() {
-			rot.postFinalize(action)
-		})
-	}
+	rot.forEachEntry(rot.postFinalize)
 
 	uuidValidationsArr := make([]*proto.UUIDValidations, len(rot.uuidValidations))
 	i := 0
@@ -385,9 +403,7 @@ func (rot *APLRotation) getStats() *proto.APLStats {
 	}
 
 	return &proto.APLStats{
-		PrepullActions: MapSlice(rot.prepullValidations, func(validations []*proto.APLValidation) *proto.APLActionStats {
-			return &proto.APLActionStats{Validations: validations}
-		}),
+		PrepullActions: rot.prepullStats(),
 		PriorityList: MapSlice(rot.priorityListValidations, func(validations []*proto.APLValidation) *proto.APLActionStats {
 			return &proto.APLActionStats{Validations: validations}
 		}),
@@ -400,26 +416,17 @@ func (rot *APLRotation) getStats() *proto.APLStats {
 	}
 }
 
-func getAllActionsSafe(action *APLAction) []*APLAction {
-	// Check if action is nil before calling GetAllActions
-	if action == nil {
-		return []*APLAction{}
-	}
-	return action.GetAllActions()
-}
-
 func (rot *APLRotation) allAPLActions() []*APLAction {
 	if rot == nil || rot.priorityList == nil {
 		return []*APLAction{}
 	}
 
-	actions := Flatten(MapSlice(rot.priorityList, getAllActionsSafe))
+	actions := allActionsOf(rot.priorityList)
 
 	//Grab rot.groups actions as well
 	if rot.groups != nil {
 		for _, group := range rot.groups {
-			groupActions := Flatten(MapSlice(group.actions, getAllActionsSafe))
-			actions = append(actions, groupActions...)
+			actions = append(actions, allActionsOf(group.actions)...)
 		}
 	}
 
@@ -438,11 +445,11 @@ func (rot *APLRotation) hasMove() bool {
 	return rot.hasMoveValue
 }
 
-// A set swapped in before the pull stays on into the fight until an Item Swap: Main runs. A prepull swap away from
-// the main set warns when no Item Swap: Main follows it in the prepull or sits in the rotation.
+// A set swapped in before the pull stays on into the fight until an Item Swap: Main runs. When no Item Swap: Main
+// follows it in the prepull or sits in the rotation, a prepull swap away from the main set warns.
 func (rot *APLRotation) warnOnPrepullSwapWithoutMain() {
 	swapsTo := func(action *APLAction, main bool) bool {
-		return slices.ContainsFunc(getAllActionsSafe(action), func(inner *APLAction) bool {
+		return slices.ContainsFunc(action.GetAllActions(), func(inner *APLAction) bool {
 			swap, ok := inner.impl.(*APLActionItemSwap)
 			return ok && (swap.swapSet == proto.APLActionItemSwap_Main) == main
 		})
@@ -479,7 +486,7 @@ func (rot *APLRotation) warnOnPrepullSwapWithoutMain() {
 
 // Returns all action objects from the prepull as an unstructured list. Used for easily finding specific actions.
 func (rot *APLRotation) allPrepullActions() []*APLAction {
-	return Flatten(MapSlice(rot.prepullActions, func(action *APLAction) []*APLAction { return action.GetAllActions() }))
+	return allActionsOf(rot.prepullActions)
 }
 
 func (rot *APLRotation) reset(sim *Simulation) {
@@ -488,6 +495,7 @@ func (rot *APLRotation) reset(sim *Simulation) {
 	rot.runningEntryPath = ""
 	rot.interruptChannelIf = nil
 	rot.allowChannelRecastOnInterrupt = false
+	rot.lastPrepullWarnings = nil
 	rot.evalGeneration++ // Invalidate any variable caches from previous iteration or initialization
 	if rot.resetActions == nil {
 		rot.resetActions = rot.allAPLActions()
@@ -511,10 +519,17 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 	apl.unit.drawReactionTime(sim)
 
 	// An event at a cast's last instant, such as a rage tick, wakes the rotation before the cast's
-	// own completion runs; the cast completes first.
+	// own completion runs. The cast completes first.
 	apl.unit.completeDueHardcast(sim)
 
 	if apl.unit.IsChanneling() {
+		// The ticks and the channel's end look again only with the GCD ready, so a pass that leaves no look
+		// pending leaves one at the GCD's end.
+		defer func() {
+			if apl.unit.RotationTimer.IsReady(sim) && !apl.unit.GCD.IsReady(sim) {
+				apl.unit.SetRotationTimer(sim, apl.unit.GCD.ReadyAt())
+			}
+		}()
 		dot := apl.unit.ChanneledDot
 		// All ticks consumed but aura not yet expired (lazy expiry). Deactivate now so
 		// the caster doesn't idle between GCD-ready and the lazy aura expiry time.
@@ -525,8 +540,9 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 		// Increment evalGeneration so variable refs re-evaluate with current game state,
 		// not the cached values from the previous getNextAction call.
 		apl.evalGeneration++
-		// Also evaluate interruptIf when the GCD fires, not only on each tick.
-		if apl.shouldInterruptChannel(sim) {
+		// Also evaluate interruptIf when the GCD fires, not only on each tick. A cut inside the queue window waits
+		// for the look at the GCD's end, as a tick's does.
+		if apl.shouldInterruptChannel(sim) && (apl.unit.GCD.IsReady(sim) || apl.unit.GCD.TimeToReady(sim) > MaxSpellQueueWindow) {
 			clipDelay := dot.getChannelClipDelay()
 			dot.stopTicking(sim)
 			dot.Deactivate(sim)
@@ -552,14 +568,17 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 		}
 	}
 	free := apl.unit.GCD.IsReady(sim) && apl.unit.Hardcast.Expires <= sim.CurrentTime
-	apl.unit.costBlocked = false
+	// The pass that fires the pick made at a cast end looks at few spells, so it decides on the pick's mark.
+	if !apl.unit.pickPending(sim) {
+		apl.unit.costBlocked = false
+	}
 	for nextAction := apl.firstAction(sim); ; i, nextAction = i+1, apl.getNextAction(sim) {
 		if i > 1000 {
 			panic(fmt.Sprintf("[USER_ERROR] Infinite loop detected, current action:\n%s", nextAction))
 		}
 
 		// The spell queued after the hardcast that just ended goes off first in this pass, a major cooldown
-		// alone ahead of it; what the rotation puts after the GCD it starts, such as an explosive, still goes now.
+		// alone ahead of it. What the rotation puts after the GCD it starts, such as an explosive, still goes now.
 		if apl.unit.queuedSpellDue(sim) && (nextAction == nil || !apl.isMajorCooldown(sim, nextAction)) {
 			apl.unit.castDueQueuedSpell(sim)
 		} else if nextAction != nil {
@@ -567,7 +586,7 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 		} else {
 			break
 		}
-		// Shoot has no GCD to end the pass; any later cast would cut it.
+		// Shoot has no GCD to end the pass. Any later cast would cut it.
 		if apl.unit.Wand.wanding() {
 			i++
 			break
@@ -576,7 +595,7 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 	apl.inLoop = false
 
 	// OOM from the first pass that skips a spell for its mana cost to the first that skips none, counting
-	// only passes the unit starts free to act; a pass during the GCD or a cast sees the costs of few spells.
+	// only passes the unit starts free to act. A pass during the GCD or a cast sees the costs of few spells.
 	if free {
 		if apl.unit.costBlocked {
 			apl.unit.StartOOMEvent(sim)
@@ -595,13 +614,14 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 	}
 
 	// Schedule the next rotation evaluation based on either the GCD or reaction time
-	if apl.unit.RotationTimer.IsReady(sim) {
+	if apl.unit.RotationTimer.IsReady(sim) || apl.looksThroughGCD(sim) {
 		nextEvaluation := sim.CurrentTime + apl.unit.ReactionTime
 
-		// A rotation that moves keeps looking through the GCD, so a walk timed to a swing timer starts
-		// when its condition turns true, as a player watching the timer starts it.
-		if !apl.unit.Moving && !apl.hasMove() {
-			nextEvaluation = max(nextEvaluation, apl.unit.NextGCDAt())
+		// A look during the GCD goes to its end, where the major cooldowns go ahead of the spell queued for 1 ns
+		// later. A rotation that moves looks every reaction time until then, so a walk timed to a swing timer
+		// starts when its condition turns true, as a player watching the timer starts it.
+		if gcdEnd := apl.unit.NextGCDAt(); gcdEnd > sim.CurrentTime && (gcdEnd < nextEvaluation || !apl.unit.Moving && !apl.hasMove()) {
+			nextEvaluation = gcdEnd
 		}
 
 		// Under a hardcast that holds the rotation, the next look is at its end, where the pick is made.
@@ -615,6 +635,15 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 			apl.unit.WaitUntil(sim, nextEvaluation)
 		}
 	}
+}
+
+// Whether the pass left the next look of a unit that moves or whose rotation has a Move line at the GCD's end, as an
+// instant it casts, a GCD it extends (an item swap, Feral Charge) or a wand's wait at its channel end does. Such a
+// unit keeps looking every reaction time through the GCD, as after a queued instant.
+func (apl *APLRotation) looksThroughGCD(sim *Simulation) bool {
+	unit := apl.unit
+	return (unit.Moving || apl.hasMove()) && len(apl.controllingActions) == 0 && unit.Hardcast.Expires <= sim.CurrentTime &&
+		!unit.IsChanneling() && unit.NextGCDAt() > sim.CurrentTime && unit.NextRotationActionAt() == unit.NextGCDAt()
 }
 
 func (apl *APLRotation) getNextAction(sim *Simulation) *APLAction {
@@ -696,7 +725,7 @@ func canBeMajorCooldown(action *APLAction) bool {
 	return false
 }
 
-// A major cooldown, a group whose first ready action is one, or a sequence whose next step is one; a Strict
+// A major cooldown, a group whose first ready action is one, or a sequence whose next step is one. A Strict
 // Sequence asked here has not started, so its next step is its first. canBeMajorCooldown must accept every
 // action this accepts.
 func (apl *APLRotation) isMajorCooldown(sim *Simulation, action *APLAction) bool {
@@ -761,7 +790,7 @@ func (apl *APLRotation) firstActionRecasts(sim *Simulation, channeled *Spell) bo
 }
 
 // The current step of the strict sequence that controls the rotation, read without moving the sequence
-// on; nil under any other controlling action, which runs on its own. controlled says one controls it.
+// on. The step is nil under any other controlling action, which runs on its own. controlled says one controls it.
 func (apl *APLRotation) controlledStep() (step *APLAction, controlled bool) {
 	n := len(apl.controllingActions)
 	if n == 0 {
@@ -776,7 +805,7 @@ func (apl *APLRotation) controlledStep() (step *APLAction, controlled bool) {
 // Walks actions as the rotation would, a referenced group's actions in the reference's place and a
 // sequence's current step in the sequence's, to the first one that would run: found says there is one,
 // recasts that it casts the channel's spell. A cast or channel is read with CanCast rather than
-// CanCastOrQueue, so a spell queued for the GCD's end does not end the channel before then; it fires
+// CanCastOrQueue, so a spell queued for the GCD's end does not end the channel before then. The spell fires
 // after the channel's next tick. Autocast Other Cooldowns fires its cooldowns beside the rotation and is
 // passed over.
 func (apl *APLRotation) firstActionIn(sim *Simulation, actions []*APLAction, channeled *Spell) (found, recasts bool) {
@@ -853,9 +882,11 @@ func (apl *APLRotation) shouldInterruptChannel(sim *Simulation) bool {
 
 // Runs evaluate as if the channel had ended, with no ChanneledDot and the channel's aura read as down,
 // which it restores after. A variable read while the channel was up reads again. A sequence asked
-// whether it is ready marks the rotation as in a sequence; nothing asked here runs, so the mark is put
+// whether it is ready marks the rotation as in a sequence. Nothing asked here runs, so the mark is put
 // back.
 func (apl *APLRotation) withChannelEnded(evaluate func()) {
+	// The regen up to the last tick counts with the channel up, so a mana read in the lookahead credits nothing more.
+	apl.unit.creditManaTicks()
 	dot, inSequence := apl.unit.ChanneledDot, apl.inSequence
 	apl.unit.ChanneledDot = nil
 	apl.unit.endedChannel = dot

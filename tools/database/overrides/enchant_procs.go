@@ -35,7 +35,7 @@ var EnchantProcs = []EnchantProc{
 		EnchantID: 803,
 		SpellID:   13897,
 		Kind:      RatePPM,
-		Value:     6, // TODO: Measure on a one-hander and in the off hand; EV-0130 has two two-handers.
+		Value:     6,
 		Reason:    "Fiery Weapon: 13897 states no proc chance, and the tooltip says 'often'",
 		Source:    "EV-0130",
 	},
@@ -54,6 +54,24 @@ var EnchantProcs = []EnchantProc{
 		Value:     4,
 		Reason: "Lifestealing: 20004 states no proc chance, and the tooltip says 'often'; fitted over all hits of " +
 			"one paladin, the seal hits rolling as the sim's do; a log fit not yet validated (EV-0228)",
+		Source: "observed",
+	},
+	{
+		EnchantID: 912,
+		SpellID:   13907,
+		Kind:      RatePPM,
+		Value:     1.2, // TODO: Tell procs per minute from a flat chance per hit; EV-0277's weapons from 1.8 s to 2.7 s fit both.
+		Reason: "Demonslaying: 13907 states no proc chance; fitted over the landed melee hits on demons of six " +
+			"wearers, each demon counted from after its first proc; a log fit not yet validated (EV-0277)",
+		Source: "observed",
+	},
+	{
+		EnchantID: 1894,
+		SpellID:   20005,
+		Kind:      RatePPM,
+		Value:     1, // TODO: Tell procs per minute from a flat chance per hit; EV-0250's weapons from 1.6 s to 3.7 s fit both.
+		Reason: "Icy Chill: 20005 states no proc chance, and the tooltip says 'often'; fitted over all hits of " +
+			"24 wearers, the seal hits rolling as the sim's do; a log fit not yet validated (EV-0250)",
 		Source: "observed",
 	},
 	{

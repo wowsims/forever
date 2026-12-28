@@ -1,12 +1,11 @@
 import * as BuffDebuffInputs from '@features/settings/model/buffs_debuffs';
 import * as other_inputs from '@features/settings/model/other_inputs';
 import { StatCapType } from '@generated/proto/api';
-import { APLListItem, APLRotation, APLValueVariable } from '@generated/proto/apl';
+import { APLRotation } from '@generated/proto/apl';
 import { Cooldowns, HandType, ItemSlot, MobType, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { Hunter_Rotation_Playstyle as Playstyle } from '@generated/proto/hunter';
 import i18n from '@i18n/config';
 import { translateMobType } from '@i18n/localization';
-import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
 import * as AplUtils from '@sim/proto/apl_utils';
@@ -23,7 +22,6 @@ export default defineSpec<Spec.SpecHunter>({
 	spec: Spec.SpecHunter,
 
 	className: 'hunter-sim-ui',
-	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Hunter),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
 	warnings: [
@@ -47,6 +45,7 @@ export default defineSpec<Spec.SpecHunter>({
 		Stat.StatAgility,
 		Stat.StatStrength,
 		Stat.StatIntellect,
+		Stat.StatSpirit,
 		Stat.StatMP5,
 		Stat.StatAttackPower,
 		Stat.StatRangedAttackPower,
@@ -63,8 +62,15 @@ export default defineSpec<Spec.SpecHunter>({
 		PseudoStat.PseudoStatMainHandDps,
 		PseudoStat.PseudoStatOffHandDps,
 		PseudoStat.PseudoStatRangedDps,
+		PseudoStat.PseudoStatMainHandAverageHit,
+		PseudoStat.PseudoStatOffHandAverageHit,
+		PseudoStat.PseudoStatRangedAverageHit,
+		PseudoStat.PseudoStatMainHandWeaponSpeed,
+		PseudoStat.PseudoStatOffHandWeaponSpeed,
+		PseudoStat.PseudoStatRangedAttacksPerSecond,
 	],
-	consumableStats: [Stat.StatStamina, Stat.StatHealth, Stat.StatMana],
+	// Serpent Sting scales with spell power, so the spell power consumables show too.
+	consumableStats: [Stat.StatStamina, Stat.StatHealth, Stat.StatMana, Stat.StatSpellDamage, Stat.StatShadowDamage, Stat.StatFrostDamage, Stat.StatFireDamage],
 	// Reference stat against which to calculate EP.
 	epReferenceStat: Stat.StatAgility,
 	// Which stats to display in the Character Stats section, at the bottom of the left-hand sidebar.
@@ -76,6 +82,7 @@ export default defineSpec<Spec.SpecHunter>({
 			Stat.StatStrength,
 			Stat.StatAgility,
 			Stat.StatIntellect,
+			Stat.StatSpirit,
 			Stat.StatMP5,
 			Stat.StatAttackPower,
 			Stat.StatRangedAttackPower,
@@ -110,7 +117,7 @@ export default defineSpec<Spec.SpecHunter>({
 	playerIconInputs: [HunterInputs.QuiverInput(), HunterInputs.AmmoInput()],
 	sections: [HunterInputs.PetSection],
 	// Buff and Debuff inputs to include/exclude, overriding the EP-based defaults.
-	includeBuffDebuffInputs: [Stat.StatSpirit, Stat.StatCritRating, Stat.StatSpellDamage],
+	includeBuffDebuffInputs: [Stat.StatSpellDamage],
 	// Rows that never move hunter DPS: stamina, threat, caster and party-only buffs and the debuffs only a tank wants.
 	excludeBuffDebuffInputs: [
 		BuffDebuffInputs.AdmiralsHat,
@@ -130,17 +137,19 @@ export default defineSpec<Spec.SpecHunter>({
 		BuffDebuffInputs.Thunderfury,
 	],
 	rotationInputs: HunterInputs.RotationInputs,
-	// Inputs to include in the 'Other' section on the settings tab.
+	// Shown in the Character card's Other block, but for the tank inputs, which the Encounter card shows.
 	otherInputs: {
-		inputs: [other_inputs.InputDelay, other_inputs.ChannelClipDelay, other_inputs.DistanceFromTarget, other_inputs.TankAssignment],
-	},
-	encounterPicker: {
-		// Whether to include 'Execute Duration (%)' in the 'Encounter' section of the settings tab.
-		showExecuteProportion: false,
+		inputs: [
+			other_inputs.InputDelay,
+			other_inputs.ChannelClipDelay,
+			other_inputs.DistanceFromTarget,
+			HunterInputs.WeavesMade(),
+			other_inputs.TankAssignment,
+		],
 	},
 
 	presets: {
-		epWeights: [Presets.WeaveEpWeights, Presets.TurretEpWeights, Presets.MeleeEpWeights],
+		epWeights: [Presets.WeaveEpWeights, Presets.TurretEpWeights, Presets.TurretNoPetEpWeights, Presets.MeleeEpWeights],
 		// Preset talents that the user can quickly select.
 		talents: Presets.BuildTalents,
 		// Preset rotations that the user can quickly select.
@@ -156,17 +165,20 @@ export default defineSpec<Spec.SpecHunter>({
 		],
 		// Preset gear configurations that the user can quickly select.
 		gear: [
+			Presets.BisWeaveGear,
 			Presets.PreBisWeaveGear,
 			Presets.PreBisWeaveCheapGear,
+			Presets.BisTurretGear,
 			Presets.PreBisTurretGear,
 			Presets.PreBisTurretCheapGear,
+			Presets.BisMeleeGear,
 			Presets.PreBisMeleeGear,
 			Presets.PreBisMeleeCheapGear,
 		],
 		builds: Presets.Builds,
 	},
 
-	// With a two-hander in the main hand the hunter weaves it in; with anything else it stays at range.
+	// With a two-hander in the main hand the hunter weaves it in. With anything else it stays at range.
 	autoRotation: (player: Player<Spec.SpecHunter>): APLRotation => {
 		const twoHander = player.getGear().getEquippedItem(ItemSlot.ItemSlotMainHand)?.item.handType === HandType.HandTypeTwoHand;
 		return APLRotation.fromJson(Presets.PlaystyleAPLs[twoHander ? Playstyle.Weave : Playstyle.Turret]);
@@ -175,30 +187,22 @@ export default defineSpec<Spec.SpecHunter>({
 	// A rank toggle turned on casts the book rank in place of the trainer's top rank.
 	simpleRotation: (_player: Player<Spec.SpecHunter>, simple: SpecRotation<Spec.SpecHunter>, cooldowns: Cooldowns): APLRotation => {
 		const actions = AplUtils.simpleCooldownActions(cooldowns);
-		const hawksAtRange = simple.playstyle === Playstyle.Turret && simple.useHawk;
 		const bookRanks = new Map<number, number>();
 		if (simple.useSerpentStingRank9) bookRanks.set(13555, 25295);
 		if (simple.useAspectOfTheHawkRank7) bookRanks.set(14322, 25296);
-		const rotation = AplUtils.withSpellIds(
-			APLRotation.fromJson(hawksAtRange ? Presets.TurretHawkPlaystyleAPL : Presets.PlaystyleAPLs[simple.playstyle]),
-			bookRanks,
-		);
+		const rotation = AplUtils.withSpellIds(APLRotation.fromJson(Presets.PlaystyleAPLs[simple.playstyle]), bookRanks);
 
 		const values: Record<string, string> = {
 			'Pull range': String(simple.pullRange || 25),
-			'Use Aimed Shot': String(simple.useAimed),
-			'Use Multi-Shot': String(simple.useMulti),
-			'Use Arcane Shot': String(simple.useArcane),
-			'Use Sniper Shot': String(simple.useSniper),
-			'Use Summon Hawk': String(simple.useHawk),
+			...Object.fromEntries(
+				Object.entries(Presets.ToggleVariables).map(([field, name]) => [name, String(simple[field as keyof typeof Presets.ToggleVariables])]),
+			),
 		};
-		rotation.valueVariables = rotation.valueVariables.map(variable =>
-			variable.name in values ? APLValueVariable.fromJson({ name: variable.name, value: { const: { val: values[variable.name] } } }) : variable,
-		);
+		rotation.valueVariables = AplUtils.withConstVariables(rotation.valueVariables, values);
 
 		return APLRotation.create({
 			prepullActions: rotation.prepullActions,
-			priorityList: [...actions.map(action => APLListItem.create({ action })), ...rotation.priorityList],
+			priorityList: AplUtils.withActionsFirst(actions, rotation),
 			groups: rotation.groups,
 			valueVariables: rotation.valueVariables,
 		});

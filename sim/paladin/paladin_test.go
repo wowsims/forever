@@ -7,8 +7,8 @@ import (
 
 	"github.com/wowsims/forever/sim/common"
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 	"github.com/wowsims/forever/sim/paladin"
@@ -73,6 +73,12 @@ func paladinWearing(t *testing.T, worn map[proto.ItemSlot]int32) (*core.Simulati
 // The same paladin of the race against the encounter's targets.
 func paladinWearingAgainst(t *testing.T, worn map[proto.ItemSlot]int32, encounter *proto.Encounter, race proto.Race) (*core.Simulation, *paladin.Paladin, *core.Unit) {
 	t.Helper()
+	return paladinUnder(t, worn, encounter, race, &proto.Debuffs{})
+}
+
+// The same paladin with the raid's debuffs on the target.
+func paladinUnder(t *testing.T, worn map[proto.ItemSlot]int32, encounter *proto.Encounter, race proto.Race, debuffs *proto.Debuffs) (*core.Simulation, *paladin.Paladin, *core.Unit) {
+	t.Helper()
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
 	for slot := range items {
 		items[slot] = &proto.ItemSpec{Id: worn[proto.ItemSlot(slot)]}
@@ -88,12 +94,7 @@ func paladinWearingAgainst(t *testing.T, worn map[proto.ItemSlot]int32, encounte
 		}},
 		Rotation: &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, debuffs), encounter)
 	pal := sim.Raid.Parties[0].Players[0].(paladin.PaladinAgent).GetPaladin()
 	pal.AutoAttacks.CancelAutoSwing(sim)
 	return sim, pal, pal.CurrentTarget
@@ -139,6 +140,145 @@ func TestJudgementOfCommandRollsAWeaponProcOnce(t *testing.T) {
 	}
 }
 
+// The paladin's top-rank Judgement of Wisdom or Light rolls in place of the raid's copy, which rolls again once it is gone.
+func TestPaladinsJudgementDoesNotStackWithTheRaids(t *testing.T) {
+	const strikes = 300
+
+	cases := []struct {
+		name  string
+		seal  *spelldata.Spell
+		count func(pal *paladin.Paladin) int32
+	}{
+		{"Judgement of Wisdom", paladin.SealOfWisdomRankMap.Highest(), func(pal *paladin.Paladin) int32 {
+			if pal.JowManaMetrics == nil {
+				return 0
+			}
+			return pal.JowManaMetrics.Events
+		}},
+		{"Judgement of Light", paladin.SealOfLightRankMap.Highest(), func(pal *paladin.Paladin) int32 {
+			var casts int32
+			for _, m := range pal.GetSpell(core.ActionID{SpellID: buffs.JudgementOfLightMaxRank.HealID}).SpellMetrics {
+				casts += m.Casts
+			}
+			return casts
+		}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			sim, pal, target := paladinUnder(t, nil, core.MakeSingleTargetEncounter(0), proto.Race_RaceHuman,
+				&proto.Debuffs{JudgementOfWisdom: true, JudgementOfLight: true})
+
+			pal.GetSpell(core.ActionID{SpellID: c.seal.ID}).SkipCastAndApplyEffects(sim, target)
+			if !pal.Judgement.Cast(sim, target) {
+				t.Fatal("Judgement did not cast")
+			}
+			judged := 0
+			for _, aura := range target.GetAurasWithTag(buffs.JudgementAuraTag) {
+				if aura.IsActive() {
+					judged++
+					if !aura.ExclusiveEffects[0].IsActive() {
+						t.Errorf("the raid's copy rolls over the paladin's %s", aura.Label)
+					}
+				}
+			}
+			if judged != 1 {
+				t.Fatalf("%d of the paladin's judgements are up on the target, want 1", judged)
+			}
+
+			strike := pal.RegisterSpell(core.SpellConfig{
+				ActionID:         core.ActionID{SpellID: 100},
+				SpellSchool:      core.SpellSchoolPhysical,
+				DefenseType:      core.DefenseTypeMelee,
+				ProcMask:         core.ProcMaskMeleeMHAuto,
+				DamageMultiplier: 1,
+				ApplyEffects: func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+					spell.CalcAndDealDamage(sim, target, 100, spell.OutcomeAlwaysHit)
+				},
+			})
+			payouts := func(t *testing.T) {
+				t.Helper()
+				paid, twice := 0, 0
+				for range strikes {
+					before := c.count(pal)
+					strike.SkipCastAndApplyEffects(sim, target)
+					core.StepFor(t, sim, 2*core.SpellBatchWindow)
+					switch c.count(pal) - before {
+					case 0:
+					case 1:
+						paid++
+					default:
+						twice++
+					}
+				}
+				if twice != 0 {
+					t.Errorf("%d of %d strikes paid more than once", twice, strikes)
+				}
+				if paid == 0 {
+					t.Errorf("none of %d strikes paid", strikes)
+				}
+			}
+			payouts(t)
+
+			// The raid's copy pays again once the paladin's judgement is gone.
+			for _, aura := range target.GetAurasWithTag(buffs.JudgementAuraTag) {
+				aura.Deactivate(sim)
+			}
+			payouts(t)
+		})
+	}
+}
+
+// A judgement takes the paladin's earlier one off the target and leaves the raid's Judgement of the Crusader up.
+func TestJudgingAnotherSealRemovesThePaladinsPreviousJudgement(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		raidJC proto.TristateEffect
+	}{
+		{"with no raid judgements", proto.TristateEffect_TristateEffectMissing},
+		{"under the raid's Judgement of the Crusader", proto.TristateEffect_TristateEffectRegular},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			sim, pal, target := paladinUnder(t, nil, core.MakeSingleTargetEncounter(0), proto.Race_RaceHuman,
+				&proto.Debuffs{JudgementOfTheCrusader: c.raidJC})
+			holyBonus := func() float64 { return target.PseudoStats.SchoolBonusSpellDamage[stats.SchoolIndexHoly] }
+			activeJudgements := func() (active []string) {
+				for _, auras := range pal.JudgementAuras {
+					if aura := auras.Get(target); aura.IsActive() {
+						active = append(active, aura.Label)
+					}
+				}
+				return active
+			}
+			judge := func(seal *spelldata.Spell) {
+				pal.GetSpell(core.ActionID{SpellID: seal.ID}).SkipCastAndApplyEffects(sim, target)
+				pal.Judgement.SkipCastAndApplyEffects(sim, target)
+			}
+			before := holyBonus()
+
+			judge(paladin.SealOfTheCrusaderRankMap.Highest())
+			crusader := activeJudgements()
+			if len(crusader) != 1 {
+				t.Fatalf("Judgement of the Crusader left %d of the paladin's judgements on the target, want 1", len(crusader))
+			}
+			// The paladin's top rank ties the raid's copy, so the bonus does not rise under it.
+			if c.raidJC == proto.TristateEffect_TristateEffectMissing && holyBonus() <= before {
+				t.Fatalf("Judgement of the Crusader left the target's Holy bonus at %v", holyBonus())
+			}
+
+			judge(paladin.SealOfWisdomRankMap.Highest())
+			if active := activeJudgements(); len(active) != 1 || active[0] == crusader[0] {
+				t.Errorf("after Judgement of Wisdom the paladin has %q up on the target, want Judgement of Wisdom alone", active)
+			}
+			if holyBonus() != before {
+				t.Errorf("the target's Holy bonus is %v after Judgement of Wisdom, want %v", holyBonus(), before)
+			}
+			if c.raidJC != proto.TristateEffect_TristateEffectMissing && !target.GetAura("Judgement of the Crusader").IsActive() {
+				t.Error("the paladin's Judgement of Wisdom took off the raid's Judgement of the Crusader")
+			}
+		})
+	}
+}
+
 // Battlegear of Eternal Justice's 3-piece bonus restores the mana of its spell 26975 on its
 // share of Judgement casts, once a cast at most.
 func TestBattlegearOfEternalJusticeRestoresManaOnJudgement(t *testing.T) {
@@ -168,7 +308,7 @@ func TestBattlegearOfEternalJusticeRestoresManaOnJudgement(t *testing.T) {
 				t.Fatal("Judgement did not cast")
 			}
 			before := pal.CurrentMana()
-			stepFor(t, sim, 5*core.SpellBatchWindow)
+			core.StepFor(t, sim, 5*core.SpellBatchWindow)
 			switch regained := pal.CurrentMana() - before; {
 			case regained >= 2*gain-1e-6:
 				more++
@@ -244,7 +384,7 @@ func TestSealOfRighteousnessHitIsPricedOnVengeanceBeforeTheCrit(t *testing.T) {
 			if !swing.Cast(sim, target) {
 				t.Fatal("the white swing did not cast")
 			}
-			stepFor(t, sim, 5*core.SpellBatchWindow)
+			core.StepFor(t, sim, 5*core.SpellBatchWindow)
 
 			hit := dealt() - before
 			critted := swing.SpellMetrics[target.UnitIndex].Crits > crits
@@ -401,7 +541,7 @@ func TestConsecrationSetsOffNoBoltsChargedEyeball(t *testing.T) {
 				t.Fatal("the encounter ended before the casts did")
 			}
 		}
-		stepFor(t, sim, 4*time.Second) // past the trinket's 3 s cooldown, so every landing and tick could roll
+		core.StepFor(t, sim, 4*time.Second) // past the trinket's 3 s cooldown, so every landing and tick could roll
 	}
 	if got := shocks(); got != 0 {
 		t.Errorf("%d Consecration casts on %d enemies cast %d shocks, want none", casts, enemies, got)
@@ -410,7 +550,7 @@ func TestConsecrationSetsOffNoBoltsChargedEyeball(t *testing.T) {
 	swing := pal.AutoAttacks.MHAuto()
 	for range swings {
 		pal.OnSpellHitDealt(sim, swing, &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: 1})
-		stepFor(t, sim, 4*time.Second) // past the trinket's 3 s cooldown
+		core.StepFor(t, sim, 4*time.Second) // past the trinket's 3 s cooldown
 	}
 	if shocks() == 0 {
 		t.Errorf("%d landed white hits cast no shock, want some", swings)
@@ -442,48 +582,65 @@ func TestConsecrationCritGivesNoVengeance(t *testing.T) {
 	}
 
 	pal.OnSpellHitDealt(sim, pal.AutoAttacks.MHAuto(), &core.SpellResult{Target: target, Outcome: core.OutcomeCrit, Damage: 1})
-	stepFor(t, sim, 5*core.SpellBatchWindow)
+	core.StepFor(t, sim, 5*core.SpellBatchWindow)
 	if !vengeance.IsActive() {
 		t.Error("a white swing that crit gave no Vengeance")
 	}
 }
 
-// Runs the sim for d, failing the test if the encounter ends first. An empty action at the end keeps the queue from
-// running dry.
-func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {
-	t.Helper()
-	end := sim.CurrentTime + d
-	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
-	for sim.CurrentTime < end {
-		if sim.Step() {
-			t.Fatal("the encounter ended early")
+// Libram of the Wild Sky 278278: a Judgement cast at a Beast takes 1306786's time off the cooldown every
+// rank of Holy Strike shares.
+func TestLibramOfTheWildSkyCutsHolyStrike(t *testing.T) {
+	sim, pal, target := paladinWearing(t, map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotRanged: 278278})
+	cut := spelldata.MustFind(1306786).EffectN(1).TimeValue()
+	if cut >= 0 {
+		t.Fatalf("1306786 states %v, want a cut", cut)
+	}
+	seal := pal.GetSpell(core.ActionID{SpellID: paladin.SealOfRighteousnessRankMap.Highest().ID})
+	var strikes []*core.Spell
+	for _, spell := range pal.Spellbook {
+		if spell.Matches(paladin.SpellMaskHolyStrike) {
+			strikes = append(strikes, spell)
+		}
+	}
+	if len(strikes) < 2 {
+		t.Fatalf("the paladin has %d ranks of Holy Strike, want several", len(strikes))
+	}
+	for _, tc := range []struct {
+		mobType proto.MobType
+		want    time.Duration
+	}{{proto.MobType_MobTypeUndead, 0}, {proto.MobType_MobTypeBeast, cut}} {
+		target.MobType = tc.mobType
+		seal.SkipCastAndApplyEffects(sim, &pal.Unit)
+		ready := sim.CurrentTime + time.Hour
+		strikes[0].CD.Set(ready)
+		pal.Judgement.SkipCastAndApplyEffects(sim, target)
+		core.StepFor(t, sim, core.SpellBatchWindow)
+		for _, strike := range strikes {
+			if got := strike.CD.ReadyAt() - ready; got != tc.want {
+				t.Errorf("Judgement at %v moved %v by %v, want %v", tc.mobType, strike.ActionID, got, tc.want)
+			}
 		}
 	}
 }
 
+// Runs the sim for d, failing the test if the encounter ends first.
+
 // Insight 8216 rolls on a Holy Strike that lands and not on one that misses (EV-0161).
 func TestInsightRollsOnHolyStrikesLanding(t *testing.T) {
 	const strikes = 300
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for slot := range items {
-		items[slot] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 1613, Enchant: 8216}
 	encounter := core.MakeSingleTargetEncounter(0)
 	encounter.Duration = 3600
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid: core.SinglePlayerRaidProto(&proto.Player{
-			Name: "Paladin", Race: proto.Race_RaceHuman, Class: proto.Class_ClassPaladin,
-			Equipment: &proto.EquipmentSpec{Items: items}, TalentsString: retributionTalents,
-			Spec: &proto.Player_RetributionPaladin{RetributionPaladin: &proto.RetributionPaladin{
-				Options: &proto.RetributionPaladin_Options{ClassOptions: &proto.PaladinOptions{}},
-			}},
-			Rotation: &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
-		}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(&proto.Player{
+		Name: "Paladin", Race: proto.Race_RaceHuman, Class: proto.Class_ClassPaladin,
+		Equipment: &proto.EquipmentSpec{Items: items}, TalentsString: retributionTalents,
+		Spec: &proto.Player_RetributionPaladin{RetributionPaladin: &proto.RetributionPaladin{
+			Options: &proto.RetributionPaladin_Options{ClassOptions: &proto.PaladinOptions{}},
+		}},
+		Rotation: &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
+	}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
 	pal := sim.Raid.Parties[0].Players[0].(paladin.PaladinAgent).GetPaladin()
 	pal.AutoAttacks.CancelAutoSwing(sim)
 	buff := pal.GetAuraByID(core.ActionID{SpellID: 1299796})
@@ -497,7 +654,7 @@ func TestInsightRollsOnHolyStrikesLanding(t *testing.T) {
 			buff.Deactivate(sim)
 			trigger.Icd.Reset()
 			pal.OnSpellHitDealt(sim, strike, &core.SpellResult{Target: pal.CurrentTarget, Outcome: outcome, Damage: 1})
-			stepFor(t, sim, time.Second)
+			core.StepFor(t, sim, time.Second)
 			if buff.IsActive() {
 				n++
 			}

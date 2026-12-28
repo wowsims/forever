@@ -17,6 +17,7 @@ import {
 	faArrowRotateLeft,
 	faArrowsRotate,
 	faArrowUp,
+	faArrowUpRightFromSquare,
 	faBan,
 	faBars,
 	faBook,
@@ -26,6 +27,7 @@ import {
 	faCalculator,
 	faCaretDown,
 	faCaretRight,
+	faCartPlus,
 	faCheck,
 	faChessPawn,
 	faChevronDown,
@@ -54,9 +56,11 @@ import {
 	faLink,
 	faListCheck,
 	faLock,
+	faMagnifyingGlass,
 	faMagnifyingGlassMinus,
 	faMagnifyingGlassPlus,
 	faMapPin,
+	faMinus,
 	faPaste,
 	faPause,
 	faPaw,
@@ -102,6 +106,7 @@ export const DEFINITIONS = {
 	'arrow-right-from-bracket': faArrowRightFromBracket,
 	'arrow-rotate-left': faArrowRotateLeft,
 	'arrow-up': faArrowUp,
+	'arrow-up-right-from-square': faArrowUpRightFromSquare,
 	'arrows-rotate': faArrowsRotate,
 	ban: faBan,
 	'battle-net': faBattleNet,
@@ -113,6 +118,7 @@ export const DEFINITIONS = {
 	calculator: faCalculator,
 	'caret-down': faCaretDown,
 	'caret-right': faCaretRight,
+	'cart-plus': faCartPlus,
 	check: faCheck,
 	'chess-pawn': faChessPawn,
 	'chevron-down': faChevronDown,
@@ -143,9 +149,11 @@ export const DEFINITIONS = {
 	'list-check': faListCheck,
 	link: faLink,
 	lock: faLock,
+	'magnifying-glass': faMagnifyingGlass,
 	'magnifying-glass-minus': faMagnifyingGlassMinus,
 	'magnifying-glass-plus': faMagnifyingGlassPlus,
 	'map-pin': faMapPin,
+	minus: faMinus,
 	paste: faPaste,
 	patreon: faPatreon,
 	pause: faPause,
@@ -182,6 +190,9 @@ const REGULAR_DEFINITIONS: Partial<Record<keyof typeof DEFINITIONS, IconDefiniti
 
 export const hasRegularDefinition = (name: keyof typeof DEFINITIONS): boolean => name in REGULAR_DEFINITIONS;
 
-/** A name FontAwesome Free does not ship in regular renders solid; brands and base read the solid map, which holds the brand glyphs. */
+/**
+ * A name FontAwesome Free does not ship in regular renders solid. Brands and base read the solid map, which holds the
+ * brand glyphs.
+ */
 export const iconDefinition = (name: keyof typeof DEFINITIONS, style: IconStyle): IconDefinition =>
 	(style === 'regular' && REGULAR_DEFINITIONS[name]) || DEFINITIONS[name];

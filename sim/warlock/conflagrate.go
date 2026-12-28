@@ -7,8 +7,7 @@ import (
 
 // Granted by the Conflagrate talent: ignites the warlock's own Immolate and consumes it, unless Shadow and
 // Flame keeps it burning.
-func (warlock *Warlock) registerConflagrate() {
-	rankedSpell := spellData.Conflagrate.ByID(18932)
+func (warlock *Warlock) registerConflagrateRank(rankedSpell *spelldata.Spell) *core.Spell {
 	conflagrateHit := rankedSpell.DamageEffect()
 
 	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Magic(core.ProcMaskSpellDamage))
@@ -21,16 +20,13 @@ func (warlock *Warlock) registerConflagrate() {
 
 	// Roll the damage and to hit, then consume the Immolate unless Shadow and Flame keeps it
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcAndDealDamage(sim, target, conflagrateHit.Average(), spell.OutcomeMagicHitAndCrit)
+		result := spell.CalcAndDealDamage(sim, target, conflagrateHit.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		if result.Landed() && !sim.Proc(warlock.conflagrateKeepsImmolate, "Shadow and Flame") {
 			warlock.activeImmolate(target).Deactivate(sim)
 		}
 	}
 
-	// Calculate expected damage from the spell's average hit
-	config.ExpectedInitialDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, _ bool) *core.SpellResult {
-		return spell.CalcDamage(sim, target, conflagrateHit.Average(), spell.OutcomeExpectedMagicCrit)
-	}
+	config.ExpectedInitialDamage = spelldata.ExpectedHit(rankedSpell)
 
-	warlock.Conflagrate = warlock.RegisterSpell(config)
+	return warlock.RegisterSpell(config)
 }

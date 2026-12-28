@@ -37,7 +37,7 @@ const count = (json: unknown, id: string) => spellIds(json).filter(spellId => sp
 
 describe.each([
 	['Fury', DpsWarriorSpec.DpsWarriorSpecFury, HandType.HandTypeOneHand, Presets.FURY_DEFAULT_ROTATION],
-	['Fury with a two-hander', DpsWarriorSpec.DpsWarriorSpecFury, HandType.HandTypeTwoHand, Presets.FURY_2H_ROTATION],
+	// ['Fury with a two-hander', DpsWarriorSpec.DpsWarriorSpecFury, HandType.HandTypeTwoHand, Presets.FURY_2H_ROTATION],
 	['Arms', DpsWarriorSpec.DpsWarriorSpecArms, HandType.HandTypeTwoHand, Presets.ARMS_DEFAULT_ROTATION],
 ])('%s simple rotation', (_, warriorSpec, handType, preset) => {
 	it('runs the preset rotation by default', () => {

@@ -86,3 +86,59 @@ func applyZoneAreas(zones map[int32]*proto.UIZone, members []areaGroupMember, ar
 		}
 	}
 }
+
+// Sets each zone's parent from the game files' AreaTable, when the parent is a zone too.
+func LoadZoneParents(db *WowDatabase, dbHelper *DBHelper) error {
+	parents, err := loadIDMap(dbHelper, `SELECT ID, ParentAreaID FROM AreaTable WHERE ParentAreaID != 0`, "area parents")
+	if err != nil {
+		return err
+	}
+	for id, zone := range db.Zones {
+		if _, listed := db.Zones[parents[id]]; listed {
+			zone.ParentZoneId = parents[id]
+		}
+	}
+	return nil
+}
+
+// Adds to each zone's areas those of every zone it lies in, since a sub-zone counts in game as each zone around it
+// too (EV-0315). Runs after LoadZoneParents.
+func InheritZoneAreas(db *WowDatabase) {
+	for id, zone := range db.Zones {
+		seen := map[int32]bool{id: true}
+		for parent := db.Zones[zone.ParentZoneId]; parent != nil && !seen[parent.Id]; parent = db.Zones[parent.ParentZoneId] {
+			seen[parent.Id] = true
+			zone.AreaTypes = append(zone.AreaTypes, parent.AreaTypes...)
+		}
+		slices.Sort(zone.AreaTypes)
+		zone.AreaTypes = slices.Compact(zone.AreaTypes)
+	}
+}
+
+// Adds to each consumable's zone stats the zones that lie in one they name, since a zone's bonus holds anywhere inside
+// it. Runs after LoadZoneParents.
+func ExpandZoneStats(db *WowDatabase) {
+	for _, consumable := range db.Consumables {
+		for _, entry := range consumable.ZoneStats {
+			named := slices.Clone(entry.ZoneIds)
+			for id, zone := range db.Zones {
+				if slices.Contains(named, zone.ParentZoneId) && !slices.Contains(entry.ZoneIds, id) {
+					entry.ZoneIds = append(entry.ZoneIds, id)
+				}
+			}
+			slices.Sort(entry.ZoneIds)
+		}
+	}
+}
+
+// Sets each zone's instance type from the game files' Map table.
+func LoadZoneInstanceTypes(db *WowDatabase, dbHelper *DBHelper) error {
+	types, err := LoadAreaInstanceTypes(dbHelper)
+	if err != nil {
+		return err
+	}
+	for id, zone := range db.Zones {
+		zone.InstanceType = proto.InstanceType(types[id])
+	}
+	return nil
+}

@@ -2,7 +2,6 @@ import * as PresetUtils from '@app/preset_utils';
 import * as Consumables from '@features/settings/model/consumables_auto_gen';
 import { ConsumesSpec, Profession, Race } from '@generated/proto/common';
 import { FeralCatDruid_Options as FeralDruidOptions } from '@generated/proto/druid';
-import { SavedTalents } from '@generated/proto/ui';
 import { Encounter } from '@sim/raid/encounter';
 
 import { CatEp, HybridEp } from '../feral_ep';
@@ -46,7 +45,8 @@ export const OtherDefaults = {
 	profession1: Profession.Engineering,
 	profession2: Profession.Enchanting,
 	race: Race.RaceTauren,
-	reactionTime: 250,
+	reactionTime: 150,
+	reactionTimeMax: 350,
 };
 
 export const DefaultEp = CatEp;
@@ -58,8 +58,8 @@ export const JVMES_APL = {
 	...PresetUtils.makePresetAPLRotation('Adaptive Cat', AdaptiveApl),
 	tooltip: 'Maintains Faerie Fire and bleeds, and uses optional consumables and racials. Supports an MCP opener from the weapon swap slot.',
 };
-export const CatTalents = PresetUtils.makePresetTalents('Cat', SavedTalents.create({ talentsString: '050021-53200032123012125001-055' }));
-export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', SavedTalents.create({ talentsString: '050012-50230302123110125011-055' }));
+export const CatTalents = PresetUtils.makePresetTalents('Cat', '050021-53200032123012125001-055');
+export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', '050012-50230302123110125011-055');
 
 export const CatGear = PresetUtils.makePresetGear('Cat', RoleGearSet);
 export const HybridGear = PresetUtils.makePresetGear('Hybrid', HybridGearSet, {

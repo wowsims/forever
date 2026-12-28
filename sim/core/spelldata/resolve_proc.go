@@ -63,14 +63,6 @@ func ProcTrigger(character *core.Character, s *Spell, handler core.ProcHandler, 
 
 	settleProcRate(character, s, &trigger)
 
-	// A main-hand trigger that fires on every hit with no roll hears a landed hit that deals no damage,
-	// as Iceblade Hacker's and Dreadfrost Saber's do (EV-0195).
-	// TODO: Ingame test needed -- whether Death Mark, which lands for no damage and suppresses weapon procs,
-	// casts these triggers' Frost. The sim lets it.
-	if s.ProcFlags[1]&dbcenums.PROC_FLAG_2_MAIN_HAND_ONLY != 0 && trigger.DPM == nil && trigger.ProcChance >= 1 {
-		trigger.RequireDamageDealt = false
-	}
-
 	return trigger
 }
 
@@ -85,8 +77,8 @@ func PPM(ppm float64) ProcOpt {
 	}
 }
 
-// A hand-supplied rate on the main hand's speed as Seal of the Crusader leaves it. Like PPM, it
-// reads the trigger's proc mask.
+// A hand-supplied rate on the main hand's speed as WeaponSpeedMultiplier (Seal of the Crusader, Juju Flurry)
+// leaves it. Like PPM, it reads the trigger's proc mask.
 func WeaponSpeedPPM(ppm float64) ProcOpt {
 	return func(character *core.Character, trigger *core.ProcTrigger) {
 		trigger.ProcChance = 0
@@ -115,6 +107,22 @@ func WeaponProc() ProcOpt {
 		trigger.CanProcFromProcs = false
 		trigger.SpellFlagsExclude &^= core.SpellFlagSuppressWeaponProcs
 		trigger.IsWeaponProc = true
+	}
+}
+
+// A landed hit that deals no damage rolls the proc, which the decoder keeps from a mask with melee or ranged
+// bits. Items with the same proc fields answer such landings apart, so it is the item's to choose (EV-0327).
+// A melee or ranged hit that deals no damage as part of another cast, as Execute's cast attack does, still
+// rolls nothing, so the cast rolls once, on its own hit (EV-0155).
+func ZeroDamageLandings() ProcOpt {
+	return func(_ *core.Character, trigger *core.ProcTrigger) {
+		trigger.RequireDamageDealt = false
+		condition := trigger.ExtraCondition
+		trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+			partOfAnotherCast := result.Damage == 0 && spell.ProcMask.Matches(core.ProcMaskMeleeOrRanged) &&
+				spell.Flags.Matches(core.SpellFlagPassiveSpell)
+			return !partOfAnotherCast && (condition == nil || condition(sim, spell, result))
+		}
 	}
 }
 

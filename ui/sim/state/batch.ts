@@ -1,7 +1,7 @@
 // Store-level batching for direct store subscribers.
 //
 // While a batch is open, listeners registered through subscribeGated() are
-// deferred; when the outermost batch closes each pending listener fires once,
+// deferred. When the outermost batch closes each pending listener fires once,
 // seeing final state.
 //
 // No imports here on purpose: this module sits at the bottom of the graph.
@@ -49,7 +49,7 @@ type SubscribeWithSelector<S> = <U>(
 	options?: { equalityFn?: (a: U, b: U) => boolean },
 ) => () => void;
 
-// Subscribes to selector(state) changes; the listener is deferred to the end
+// Subscribes to selector(state) changes. The listener is deferred to the end
 // of the enclosing batch (once), or fires immediately when no batch is open.
 export function subscribeGated<S, U>(
 	subscribe: SubscribeWithSelector<S>,

@@ -3,7 +3,6 @@ package warrior
 import (
 	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
-	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -78,8 +77,7 @@ var ItemSetBattlegearOfWrath = core.NewItemSet(core.ItemSet{
 			// states none.
 			discounted := wrathDiscountBuff.EffectN(1).ClassFlags
 
-			buff := warrior.RegisterAura(spelldata.AuraConfig(wrathDiscountBuff))
-			spelldata.ParseEffects(&warrior.Character, buff, wrathDiscountBuff)
+			buff := spelldata.RegisterBuff(&warrior.Character, wrathDiscountBuff)
 
 			// The discount is used at cast, so the buff goes when an ability is cast rather than
 			// when one lands, which is what the spell's proc flags state.
@@ -95,9 +93,7 @@ var ItemSetBattlegearOfWrath = core.NewItemSet(core.ItemSet{
 
 			// The rate is the proc chance column, which the tooltip's $h% says is a real roll.
 			trigger := spelldata.ProcTrigger(&warrior.Character, wrathDiscountProc,
-				func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-					buff.Activate(sim)
-				})
+				core.ActivateAura(buff))
 			trigger.Name = "Battlegear of Wrath - 5PC"
 			trigger.ClassFlags = discounted
 
@@ -123,12 +119,10 @@ var ItemSetBattlegearOfWrath = core.NewItemSet(core.ItemSet{
 			consume.TriggerImmediately = true
 			parry.AttachProcTrigger(consume)
 
-			// The rate is the proc chance column, which the tooltip's $h% says is a real roll; the
+			// The rate is the proc chance column, which the tooltip's $h% says is a real roll. The
 			// block it fires on is the spell's.
 			trigger := spelldata.ProcTrigger(&warrior.Character, wrathParryProc,
-				func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-					parry.Activate(sim)
-				})
+				core.ActivateAura(parry))
 			trigger.Name = "Battlegear of Wrath - 8PC"
 
 			setBonusAura.AttachProcTrigger(trigger)
@@ -145,17 +139,16 @@ var ItemSetConquerorsBattlegear = core.NewItemSet(core.ItemSet{
 	Name: "Conqueror's Battlegear",
 	ID:   496,
 	Bonuses: map[int32]core.ApplySetBonus{
-		3: func(agent core.Agent, setBonusAura *core.Aura) {
-			warrior := agent.(WarriorAgent).GetWarrior()
-			spelldata.ParseEffects(&warrior.Character, setBonusAura, conquerorShoutCost)
-		},
+		3: shared.ParsedSetBonus(conquerorShoutCost),
 		5: func(agent core.Agent, setBonusAura *core.Aura) {
 			warrior := agent.(WarriorAgent).GetWarrior()
 			spelldata.ParseEffects(&warrior.Character, setBonusAura, conquerorThunderClap)
 
 			// The one amount the spell states raises the slow the tooltip names alongside the
 			// damage, which thunder_clap.go reads.
-			setBonusAura.AttachAdditivePseudoStatBuff(&warrior.thunderClapEffectBonus, conquerorThunderClap.EffectN(1).Percent())
+			setBonusAura.
+				AttachAdditivePseudoStatBuff(&warrior.thunderClapEffectBonus, conquerorThunderClap.EffectN(1).Percent()).
+				ExposeToAPL(conquerorThunderClap.ID)
 		},
 	},
 })
@@ -192,13 +185,10 @@ var ItemSetDreadnaughtsBattlegear = core.NewItemSet(core.ItemSet{
 			// unit casts take it.
 			character := agent.GetCharacter()
 
-			cheatDeath := character.RegisterAura(spelldata.AuraConfig(dreadnaughtCheatDeathBuff))
-			spelldata.ParseEffects(character, cheatDeath, dreadnaughtCheatDeathBuff)
+			cheatDeath := spelldata.RegisterBuff(character, dreadnaughtCheatDeathBuff)
 
 			trigger := spelldata.ProcTrigger(character, dreadnaughtCheatDeath,
-				func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-					cheatDeath.Activate(sim)
-				})
+				core.ActivateAura(cheatDeath))
 			trigger.Name = "Cheat Death - Trigger"
 			// The health threshold is the whole of the tooltip's condition and the game files state none
 			// of it.
@@ -211,62 +201,43 @@ var ItemSetDreadnaughtsBattlegear = core.NewItemSet(core.ItemSet{
 	},
 })
 
-// The six pieces the Tier 1 ItemSet rows list.
-// TODO: only the shoulders, hands, legs and feet have ItemSparse rows in the game files, so the
-// 5-piece bonuses cannot be worn yet.
-var tierOneSlots = []proto.ItemSlot{
-	proto.ItemSlot_ItemSlotHead,
-	proto.ItemSlot_ItemSlotShoulder,
-	proto.ItemSlot_ItemSlotChest,
-	proto.ItemSlot_ItemSlotHands,
-	proto.ItemSlot_ItemSlotLegs,
-	proto.ItemSlot_ItemSlotFeet,
-}
-
-// Every aura the Tier 1 spells state has a row in the parse table, so each bonus is its spell parsed.
-func parsedSetBonus(row *spelldata.Spell) core.ApplySetBonus {
-	return func(agent core.Agent, setBonusAura *core.Aura) {
-		spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, row)
-	}
-}
-
 var (
-	battlegearGloryHaste          = spelldata.MustFind(1300968) // 2pc: attack speed, and cast speed, which no physical ability takes
-	battlegearGloryShoutCooldown  = spelldata.MustFind(1301069) // 3pc: Intimidating Shout's cooldown
-	battlegearGloryHumanoidPower  = spelldata.MustFind(1301095) // 4pc: attack power against Humanoids
-	battlegearGloryRecklessnessCD = spelldata.MustFind(1301721) // 5pc: Recklessness's cooldown
+	battlegearGloryHaste         = spelldata.MustFind(1300968) // 2pc: attack speed, and cast speed, which no physical ability takes
+	battlegearGloryShoutCooldown = spelldata.MustFind(1301069) // 3pc: Intimidating Shout's cooldown
+	battlegearGloryHumanoidPower = spelldata.MustFind(1301095) // 4pc: attack power against Humanoids
+	battlegearGloryAttackPower   = spelldata.MustFind(1335843) // 4pc: attack power
+	battlegearGloryBloodrageCD   = spelldata.MustFind(1301721) // 5pc: Bloodrage's cooldown
 )
 
 // Tier 1 - Arms/Fury
 var ItemSetBattlegearOfGlory = core.NewItemSet(core.ItemSet{
 	Name:  "Battlegear of Glory",
 	ID:    2102,
-	Slots: tierOneSlots,
+	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: parsedSetBonus(battlegearGloryHaste),
-		3: parsedSetBonus(battlegearGloryShoutCooldown),
-		4: parsedSetBonus(battlegearGloryHumanoidPower),
-		5: parsedSetBonus(battlegearGloryRecklessnessCD),
+		2: shared.ParsedSetBonus(battlegearGloryHaste),
+		3: shared.ParsedSetBonus(battlegearGloryShoutCooldown),
+		4: shared.ParsedSetBonus(battlegearGloryHumanoidPower, battlegearGloryAttackPower),
+		5: shared.ParsedSetBonus(battlegearGloryBloodrageCD),
 	},
 })
 
 var (
-	battleplateGloryDefense      = spelldata.MustFind(1300970) // 2pc: Defense skill
-	battleplateGloryIntervene    = spelldata.MustFind(1301071) // 3pc: Intervene's cooldown
-	battleplateGloryExpertise    = spelldata.MustFind(1301096) // 4pc: expertise rating
-	battleplateGloryShieldWallCD = spelldata.MustFind(1301722) // 5pc: Shield Wall's cooldown
+	battleplateGloryDefense            = spelldata.MustFind(1300970) // 2pc: Defense skill
+	battleplateGloryChallengingShoutCD = spelldata.MustFind(1301071) // 3pc: Challenging Shout's cooldown
+	battleplateGloryExpertise          = spelldata.MustFind(1301096) // 4pc: expertise rating
+	battleplateGloryLastStandCD        = spelldata.MustFind(1301722) // 5pc: Last Stand's cooldown
 )
 
 // Tier 1 - Protection
 var ItemSetBattleplateOfGlory = core.NewItemSet(core.ItemSet{
 	Name:  "Battleplate of Glory",
 	ID:    2103,
-	Slots: tierOneSlots,
+	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: parsedSetBonus(battleplateGloryDefense),
-		// TODO: the sim does not cast Intervene, so the cooldown the spell takes off it reaches no spell.
-		3: parsedSetBonus(battleplateGloryIntervene),
-		4: parsedSetBonus(battleplateGloryExpertise),
-		5: parsedSetBonus(battleplateGloryShieldWallCD),
+		2: shared.ParsedSetBonus(battleplateGloryDefense),
+		3: shared.ParsedSetBonus(battleplateGloryChallengingShoutCD),
+		4: shared.ParsedSetBonus(battleplateGloryExpertise),
+		5: shared.ParsedSetBonus(battleplateGloryLastStandCD),
 	},
 })

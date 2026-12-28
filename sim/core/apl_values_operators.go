@@ -240,6 +240,14 @@ func (rot *APLRotation) coerceTo(value APLValue, newType proto.APLValueType) APL
 	}
 }
 
+// The duration a field holds, or a constant 0 for an empty field or a value no duration can read.
+func (rot *APLRotation) newDurationOrZero(config *proto.APLValue) APLValue {
+	if value := rot.coerceTo(rot.newAPLValue(config), proto.APLValueType_ValueTypeDuration); value != nil {
+		return value
+	}
+	return rot.newValueConst(&proto.APLValueConst{Val: "0ms"}, nil)
+}
+
 // Types that come later in the list are higher 'priority'.
 var aplValueTypeOrder = []proto.APLValueType{
 	proto.APLValueType_ValueTypeUnknown, // Add Unknown as lowest priority
@@ -313,20 +321,28 @@ func getConstAPLFloatValue(value APLValue) float64 {
 }
 
 type APLValueCompare struct {
+	APLBoolValue
 	DefaultAPLValueImpl
-	op  proto.APLValueCompare_ComparisonOperator
-	lhs APLValue
-	rhs APLValue
+	op      proto.APLValueCompare_ComparisonOperator
+	lhs     APLValue
+	rhs     APLValue
+	lhsType proto.APLValueType
 }
 
 func (value *APLValueCompare) GetInnerValues() []APLValue {
 	return []APLValue{value.lhs, value.rhs}
 }
-func (value *APLValueCompare) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
+func (value *APLValueCompare) Finalize(*APLRotation) {
+	if value.lhs != nil {
+		value.lhsType = value.lhs.Type()
+	}
 }
 func (value *APLValueCompare) GetBool(sim *Simulation) bool {
-	switch value.lhs.Type() {
+	lhsType := value.lhsType
+	if lhsType == proto.APLValueType_ValueTypeUnknown {
+		lhsType = value.lhs.Type()
+	}
+	switch lhsType {
 	case proto.APLValueType_ValueTypeBool:
 		switch value.op {
 		case proto.APLValueCompare_OpEq:
@@ -612,15 +628,13 @@ func (value *APLValueMin) String() string {
 }
 
 type APLValueAnd struct {
+	APLBoolValue
 	DefaultAPLValueImpl
 	vals []APLValue
 }
 
 func (value *APLValueAnd) GetInnerValues() []APLValue {
 	return value.vals
-}
-func (value *APLValueAnd) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
 }
 func (value *APLValueAnd) GetBool(sim *Simulation) bool {
 	for _, val := range value.vals {
@@ -635,15 +649,13 @@ func (value *APLValueAnd) String() string {
 }
 
 type APLValueOr struct {
+	APLBoolValue
 	DefaultAPLValueImpl
 	vals []APLValue
 }
 
 func (value *APLValueOr) GetInnerValues() []APLValue {
 	return value.vals
-}
-func (value *APLValueOr) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
 }
 func (value *APLValueOr) GetBool(sim *Simulation) bool {
 	for _, val := range value.vals {
@@ -658,15 +670,13 @@ func (value *APLValueOr) String() string {
 }
 
 type APLValueNot struct {
+	APLBoolValue
 	DefaultAPLValueImpl
 	val APLValue
 }
 
 func (value *APLValueNot) GetInnerValues() []APLValue {
 	return []APLValue{value.val}
-}
-func (value *APLValueNot) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeBool
 }
 func (value *APLValueNot) GetBool(sim *Simulation) bool {
 	return !value.val.GetBool(sim)

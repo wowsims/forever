@@ -1,37 +1,49 @@
 import {
+	AbortRequest,
 	ComputeStatsRequest,
 	ComputeStatsResult,
 	ProgressMetrics,
 	RaidSimRequest,
-	RaidSimRequestSplitRequest,
-	RaidSimRequestSplitResult,
 	RaidSimResult,
+	RaidSimResultCombinationCloseRequest,
 	SimOptions,
 } from '@generated/proto/api';
+import { metrics } from '@sentry/react';
 import type { WorkerReceiveMessage, WorkerSendMessage } from '@worker/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { SimSignals } from '../sim_signal_manager';
+import { newSignals } from '../sim_signal_manager';
 import { noop } from '../utils/misc';
 import { WorkerPool } from './worker_pool';
 
-// A sim worker that is ready at once and answers every raid sim with its final result, or every request the
-// way `answer` says.
+// A sim worker that is ready at once, unless `readyAtOnce` is off, and answers every raid sim with its final result,
+// or every request the way `answer` says.
 class FakeWorker {
 	static instances: FakeWorker[] = [];
 	static answerRaidSims = true;
+	static readyAtOnce = true;
+	static wasm = true;
 	static answer: (message: WorkerReceiveMessage) => WorkerSendMessage | undefined = () => undefined;
 	readonly posted: WorkerReceiveMessage[] = [];
 	terminated = false;
 	private listener: (event: { data: WorkerSendMessage }) => void = noop;
+	private errorListener: (event: { message: string }) => void = noop;
 
 	constructor() {
 		FakeWorker.instances.push(this);
 	}
 
-	addEventListener(_type: 'message', listener: (event: { data: WorkerSendMessage }) => void) {
+	addEventListener(type: 'message' | 'error', listener: (event: any) => void) {
+		if (type === 'error') {
+			this.errorListener = listener;
+			return;
+		}
 		this.listener = listener;
-		queueMicrotask(() => listener({ data: { msg: 'ready', outputData: new Uint8Array([1]) } as WorkerSendMessage }));
+		if (FakeWorker.readyAtOnce) queueMicrotask(() => this.becomeReady());
+	}
+
+	becomeReady() {
+		this.listener({ data: { msg: 'ready', outputData: new Uint8Array([+FakeWorker.wasm]) } as WorkerSendMessage });
 	}
 
 	postMessage(message: WorkerReceiveMessage) {
@@ -46,12 +58,16 @@ class FakeWorker {
 		queueMicrotask(() => this.listener({ data: { msg: 'raidSimAsync', id: message.id, outputData } as WorkerSendMessage }));
 	}
 
+	crash() {
+		this.errorListener({ message: 'Uncaught RuntimeError: null function' });
+	}
+
 	terminate() {
 		this.terminated = true;
 	}
 }
 
-const signals = { abort: { onTrigger: () => noop } } as unknown as SimSignals;
+const signals = newSignals();
 
 const raidSimsPosted = () => FakeWorker.instances.map(worker => worker.posted.filter(message => message.msg === 'raidSimAsync').length);
 
@@ -60,6 +76,8 @@ const request = (requestId: string) => RaidSimRequest.create({ requestId, simOpt
 beforeEach(() => {
 	FakeWorker.instances = [];
 	FakeWorker.answerRaidSims = true;
+	FakeWorker.readyAtOnce = true;
+	FakeWorker.wasm = true;
 	FakeWorker.answer = () => undefined;
 	vi.stubGlobal('Worker', FakeWorker);
 });
@@ -85,26 +103,6 @@ describe('WorkerPool.raidSimAsync', () => {
 		await pool.raidSimAsync(request('dropped'), noop, signals, 2);
 
 		expect(raidSimsPosted()).toEqual([1, 0, 0]);
-	});
-});
-
-describe('WorkerPool.raidSimRequestSplit', () => {
-	const splitOf = async (requestId: string) => {
-		const pool = new WorkerPool(1);
-		// The sim clones the request into each split, its id included.
-		const split = request(requestId);
-		const splits = RaidSimRequestSplitResult.create({ splitsDone: 2, requests: [split, RaidSimRequest.clone(split)] });
-		vi.spyOn(pool, 'makeApiCall').mockResolvedValue(RaidSimRequestSplitResult.toBinary(splits));
-		const result = await pool.raidSimRequestSplit(RaidSimRequestSplitRequest.create({ splitCount: 2, request: split }));
-		return result.requests.map(split => split.requestId);
-	};
-
-	it('gives each split its own id, as one worker can be handed two splits of a sim', async () => {
-		expect(await splitOf('raidSimAsync-1')).toEqual(['raidSimAsync-1-0', 'raidSimAsync-1-1']);
-	});
-
-	it('leaves the splits of a request with no id without one', async () => {
-		expect(await splitOf('')).toEqual(['', '']);
 	});
 });
 
@@ -147,5 +145,159 @@ describe('WorkerPool on a worker whose sim runtime has stopped', () => {
 
 		await expect(pool.computeStats(ComputeStatsRequest.create())).rejects.toThrow('stopped');
 		await expect(raidSim).rejects.toThrow('stopped before answering');
+	});
+});
+
+describe('WorkerPool on a worker that crashes', () => {
+	const posted = async (worker: number, msg: string) =>
+		vi.waitFor(() => expect(FakeWorker.instances[worker]?.posted.some(message => message.msg === msg)).toBe(true));
+
+	beforeEach(() => {
+		vi.spyOn(console, 'warn').mockImplementation(noop);
+		FakeWorker.answerRaidSims = false;
+	});
+
+	it('runs the sim again on a fresh worker', async () => {
+		// The wasm worker answers the request itself with no payload, and its progress carries the result.
+		FakeWorker.answer = message =>
+			message.msg === 'raidSimAsync' && !FakeWorker.answerRaidSims
+				? ({ msg: 'raidSimAsync', id: message.id, outputData: new Uint8Array() } as WorkerSendMessage)
+				: undefined;
+		const count = vi.spyOn(metrics, 'count');
+		const pool = new WorkerPool(1);
+		const raidSim = pool.raidSimAsync(request('crashed'), noop, signals);
+		await posted(0, 'raidSimAsync');
+
+		FakeWorker.answerRaidSims = true;
+		FakeWorker.instances[0].crash();
+
+		expect((await raidSim).iterationsDone).toBe(1);
+		expect(FakeWorker.instances[0].terminated).toBe(true);
+		expect(raidSimsPosted()).toEqual([1, 1]);
+		expect(count.mock.calls.map(([name]) => name)).toEqual(['sim.crash', 'sim.rerun']);
+	});
+
+	it('fails the sim when its second worker crashes too, and tells its owner of both', async () => {
+		const onWorkerCrash = vi.fn();
+		const pool = new WorkerPool(1, onWorkerCrash);
+		const raidSim = pool.raidSimAsync(request('crashed twice'), noop, signals);
+		await posted(0, 'raidSimAsync');
+		FakeWorker.instances[0].crash();
+		await posted(1, 'raidSimAsync');
+		FakeWorker.instances[1].crash();
+
+		await expect(raidSim).rejects.toThrow('null function');
+		expect(raidSimsPosted()).toEqual([1, 1, 0]);
+		expect(onWorkerCrash).toHaveBeenCalledTimes(2);
+	});
+
+	it('fails a sim the user has stopped', async () => {
+		const pool = new WorkerPool(1);
+		const stopped = newSignals();
+		const raidSim = pool.raidSimAsync(request('stopped'), noop, stopped);
+		await posted(0, 'raidSimAsync');
+		const abort = stopped.abort.trigger();
+		await posted(0, 'abortById');
+		FakeWorker.instances[0].crash();
+
+		await expect(raidSim).rejects.toThrow('null function');
+		await expect(abort).resolves.toBeDefined();
+		expect(raidSimsPosted()).toEqual([1, 0]);
+	});
+
+	it('runs every request waiting on the worker again', async () => {
+		const pool = new WorkerPool(1);
+		const raidSims = Promise.all(['one', 'two'].map(id => pool.raidSimAsync(request(id), noop, signals)));
+		await vi.waitFor(() => expect(raidSimsPosted()).toEqual([2]));
+
+		FakeWorker.answerRaidSims = true;
+		FakeWorker.instances[0].crash();
+
+		await raidSims;
+		expect(raidSimsPosted()).toEqual([2, 2]);
+	});
+
+	it('runs the sim again on another worker when the pool has dropped its own', async () => {
+		const pool = new WorkerPool(2);
+		const raidSim = pool.raidSimAsync(request('dropped'), noop, signals, 1);
+		await posted(1, 'raidSimAsync');
+		pool.setNumWorkers(1);
+
+		FakeWorker.answerRaidSims = true;
+		FakeWorker.instances[1].crash();
+
+		expect((await raidSim).iterationsDone).toBe(1);
+		expect(raidSimsPosted()).toEqual([1, 1]);
+	});
+
+	it('leaves a worker of the local server alone', async () => {
+		FakeWorker.wasm = false;
+		const pool = new WorkerPool(1);
+		await pool.isWasm();
+
+		FakeWorker.instances[0].crash();
+
+		expect(FakeWorker.instances).toHaveLength(1);
+	});
+
+	it('fails a call to a session, which the crash ended', async () => {
+		const pool = new WorkerPool(1);
+		const close = pool.raidSimResultCombinationClose(RaidSimResultCombinationCloseRequest.create(), 0);
+		await posted(0, 'raidSimResultCombinationClose');
+		FakeWorker.instances[0].crash();
+
+		await expect(close).rejects.toThrow('null function');
+	});
+
+	it('leaves a worker that fails to load alone', () => {
+		FakeWorker.readyAtOnce = false;
+		new WorkerPool(1);
+
+		FakeWorker.instances[0].crash();
+
+		expect(FakeWorker.instances).toHaveLength(1);
+	});
+});
+
+describe('WorkerPool.abortOnServer', () => {
+	const abortsAfter = async (wasm: boolean) => {
+		FakeWorker.wasm = wasm;
+		const fetch = vi.fn((_url: string, _init: RequestInit) => Promise.resolve(new Response()));
+		vi.stubGlobal('fetch', fetch);
+		const pool = new WorkerPool(1);
+		await pool.raidSimAsync(request('finished'), noop, signals);
+		FakeWorker.answerRaidSims = false;
+		void pool.raidSimAsync(request('running'), noop, signals);
+		await vi.waitFor(() => expect(raidSimsPosted()).toEqual([2]));
+
+		pool.abortOnServer();
+
+		return fetch.mock.calls;
+	};
+
+	it('sends the server an abort that outlives the page for each request still running', async () => {
+		const [[url, init], ...rest] = await abortsAfter(false);
+		expect([url, init.method, init.keepalive, rest]).toEqual(['/abortById', 'POST', true, []]);
+		expect(AbortRequest.fromBinary(init.body as Uint8Array).requestId).toBe('running');
+	});
+
+	it('sends nothing for a wasm run, which stops with its worker', async () => {
+		expect(await abortsAfter(true)).toEqual([]);
+	});
+
+	it('sends nothing for a request on a worker still loading, which has not reached the server', async () => {
+		FakeWorker.wasm = false;
+		FakeWorker.readyAtOnce = false;
+		const fetch = vi.fn((_url: string, _init: RequestInit) => Promise.resolve(new Response()));
+		vi.stubGlobal('fetch', fetch);
+		const pool = new WorkerPool(1);
+		const raidSim = pool.raidSimAsync(request('loading'), noop, signals);
+		await new Promise(resolve => setTimeout(resolve));
+
+		pool.abortOnServer();
+		FakeWorker.instances[0].becomeReady();
+
+		await raidSim;
+		expect(fetch).not.toHaveBeenCalled();
 	});
 });

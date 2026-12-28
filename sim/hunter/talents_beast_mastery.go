@@ -82,15 +82,14 @@ func (hunter *Hunter) registerFerocity() {
 }
 
 // Effect 1 is the chance of Tamed Pet Passive (20784), which states 0, to cast Frenzy (19615) off
-// a crit. 20784 is not in the store; its ProcTypeMask is every direct hit dealt.
+// a crit. 20784 is not in the store. Its ProcTypeMask is every direct hit dealt.
 func (hunter *Hunter) registerFrenzy() {
 	if hunter.Talents.Frenzy == 0 || hunter.Pet == nil {
 		return
 	}
 
 	rank := spellData.FrenzyTriggered.Highest()
-	buff := hunter.Pet.RegisterAura(spelldata.AuraConfig(rank))
-	spelldata.ParseEffects(&hunter.Pet.Character, buff, rank)
+	buff := spelldata.RegisterBuff(&hunter.Pet.Character, rank)
 
 	decoded := core.DecodeProcTypeMask([2]uint32{dbcenums.PROC_FLAG_ANY_DIRECT_DEALT}, core.ProcHintCrit)
 	hunter.Pet.MakeProcTriggerAura(core.ProcTrigger{
@@ -101,9 +100,7 @@ func (hunter *Hunter) registerFrenzy() {
 		Outcome:            decoded.Outcome,
 		RequireDamageDealt: decoded.RequireDamageDealt,
 		ProcChance:         spellData.Frenzy.FractionAt(hunter.Talents.Frenzy),
-		Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			buff.Activate(sim)
-		},
+		Handler:            core.ActivateAura(buff),
 	})
 }
 
@@ -125,16 +122,13 @@ func (hunter *Hunter) registerBestialWrath() {
 // A buff on the pet and the hunter's spell that puts it up.
 func (hunter *Hunter) registerPetBuff(rank *spelldata.Spell) (*core.Aura, *core.Spell) {
 	pet := hunter.Pet
-	aura := pet.RegisterAura(spelldata.AuraConfig(rank))
-	spelldata.ParseEffects(&pet.Character, aura, rank, spelldata.Effects(2))
+	aura := spelldata.RegisterBuff(&pet.Character, rank, spelldata.Effects(2))
 
 	config := spelldata.SpellConfig(&hunter.Unit, rank, spelldata.Flags(core.SpellFlagAPL))
 	config.ExtraCastCondition = func(sim *core.Simulation, _ *core.Unit) bool {
 		return pet.IsEnabled()
 	}
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		aura.Activate(sim)
-	}
+	config.ApplyEffects = aura.ActivateOnCast
 
 	return aura, hunter.RegisterSpell(config)
 }
@@ -160,9 +154,7 @@ func (hunter *Hunter) registerIntimidation() {
 	}
 
 	aura, _ := hunter.registerPetBuff(intimidationRank)
-	aura.ApplyOnGain(func(aura *core.Aura, sim *core.Simulation) {
-		aura.SetStacks(sim, aura.MaxStacks)
-	})
+	aura.FillStacksOnGain()
 	spelldata.AttachChargeSpender(&hunter.Pet.Character, aura, intimidationRank, "Intimidation - Spend")
 }
 

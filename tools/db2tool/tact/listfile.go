@@ -16,7 +16,7 @@ import (
 
 const defaultListfileURL = "https://github.com/wowdev/wow-listfile/releases/latest/download/community-listfile.csv"
 
-// headClient bounds the freshness probe; downloadClient bounds connect and
+// headClient bounds the freshness probe, and downloadClient bounds connect and
 // response-header time but NOT the transfer, since the listfile is ~150 MB and
 // a slow-but-progressing download must not be cut off.
 var (
@@ -29,7 +29,7 @@ var (
 )
 
 // Listfile manages the community listfile.csv with download-if-stale
-// semantics: HEAD + Last-Modified vs local mtime; a failed freshness check
+// semantics: HEAD + Last-Modified vs local mtime. A failed freshness check
 // triggers a re-download, and a failed download falls back to the existing
 // file when one exists.
 type Listfile struct {

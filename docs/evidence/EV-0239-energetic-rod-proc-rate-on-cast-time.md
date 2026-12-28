@@ -1,10 +1,10 @@
 # EV-0239: Energetic Rod proc rate on cast time
 
 - Claim: Energetic Rod 18321's Demonic Energy 1302190 rolls once for each enemy a harmful spell the wearer casts lands
-  on first, a debuff that deals no damage included, at 2 procs per minute on the cast time of the cast behind the
-  landing, at least 1.5 s, with no ICD; periodic ticks, area pulses, melee hits, damage shields, auras and heals roll
+  on first, a debuff that deals no damage included, at 2.05 procs per minute on the cast time of the cast behind
+  the landing, at least 1.5 s, with no ICD; periodic ticks, area pulses, melee hits, damage shields, auras and heals roll
   nothing. An area channel's cast landing on each enemy is priced on 1 s, as EV-0115 measures for Moonshadow Stave on
-  Hurricane. The rate is observed: the spells that read apart from it are open.
+  Hurricane. The rate is measured.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every wearer stream of the item in the report index and
   its meta database as of 2026-11-30, listed with the fights each wearer had it on under §Reports; 59 reports, 38
   players (20 others: 9 shamans, 6 druids, 5 priests; 18 paladins)
@@ -14,46 +14,40 @@
   2, 71139 19. The hotfix each player ran is not recorded
 - Date: 2026-11-11 to 2026-11-30
 - Pull request: #1314
+- Later count: the rate, §Count of the 2026-12-01 to 2026-12-19 reports
 
 The proc is 1302191's energize, 48 mana to the wearer, logged 0 to 40 ms after the landing that rolled it. The game
-files state no rate: the spell's ProcChance reads 100 with no procs per minute row, and the tooltip reads "Chance on
+files state no rate. The spell's ProcChance reads 100 with no procs per minute row. The tooltip reads "Chance on
 landing a damaging spell to restore 48 mana to you."
 
 ## Method
 
-A roll is a landing on an enemy by an ability the wearer casts: direct damage or a debuff apply or refresh. One
-ability's landings on one target within 100 ms count once. Periodic ticks and hits logged as missed, dodged, parried or
-immune are left out, and so are the abilities the lone-unit pass below shows never rolling it. A cast's time runs from
-its begincast to its cast event, an instant's and a channel's is 0, and the chance is priced on the longer of that time
-and 1.5 s. Each proc is matched to the latest unmatched roll of the wearer in the 80 ms before it. A player logged in
-two reports starting within 2 minutes keeps one copy. Each interval is 2,000 bootstrap draws over players.
+A roll is a landing on an enemy by an ability the wearer casts: direct damage or a debuff apply or refresh. Count one
+ability's landings on one target within 100 ms once. Leave out periodic ticks and hits logged as missed, dodged, parried
+or immune. Leave out too the abilities the lone-unit pass below shows never rolling it. A cast's time runs from its
+begincast to its cast event. An instant's and a channel's is 0. Price the chance on the longer of that time and 1.5 s.
+Match each proc to the latest unmatched roll of the wearer in the 80 ms before it. Keep one copy of a player logged in
+two reports starting within 2 minutes. Take each interval from 2,000 bootstrap draws over players.
 
-Scripts and inputs are in `forever-energetic-rod-1130`: `rod3d.py` counts the rolls per landing into `rod_rolls2.json`,
+Scripts and inputs are in `forever-energetic-rod-1130`. `rod3d.py` counts the rolls per landing into `rod_rolls2.json`,
 `rod2.py` the lone units, `rod5b.py` the area casts, and `ppm_fit_out.txt` holds the fit.
 
 ## Rate
 
-Players other than paladins, per landing:
+§Count of the 2026-12-01 to 2026-12-19 reports gives the rate. The paladin reads below and §Per spell come from this
+file's first count.
 
-| Model                                                | Fit                      | Log-likelihood |
-| ---------------------------------------------------- | ------------------------ | -------------: |
-| Procs per minute on cast time                        | 1.86 (95 %: 1.62–2.05)   |        −4025.3 |
-| Flat chance per landing                              | 5.18 % (95 %: 4.53–5.85) |        −4047.1 |
-| Procs per minute on the time since the previous roll | 1.08                     |        −5784.5 |
+Leave paladins out of the fit. Hammer of Justice and Judgement of Fury read as the other classes do:
 
-19,847 landings, 1,029 procs; the fit on cast time is 1.8589 a minute. Cast time beats the flat chance by 3.3 to 40.7
-in log-likelihood (95 %), and pricing on the time since the previous roll fits far worse. Leaving out Mind Blast,
-Devouring Plague and Faerie Fire, which read low below, the fit is 2.0002 a minute (95 %: 1.78–2.16) over 17,386
-landings and 984 procs, which rounds to 2.0 at the nearest 0.05. The rate the sim takes is 2.0, the fit without the
-three low spells, which sits inside the all-landings interval; the owner chose it.
+- Hammer of Justice: 1.95.
+- Judgement of Fury: 5.3 % a landing, 2.1 a minute on the 1.5 s floor.
 
-Paladins are left out of the fit. Hammer of Justice (1.95) and Judgement of Fury (5.3 % a landing, 2.1 a minute on the
-1.5 s floor) read as the other classes do; Exorcism and Holy Wrath read apart (§Per spell), and Holy Strike, most of
+Exorcism and Holy Wrath read apart (§Per spell), and Holy Strike, most of
 their landings, almost never rolls it.
 
 ## Per spell
 
-Cast time is the median measured from each cast's start; an instant or a channel prices at 1.5 s.
+Take cast time as the median measured from each cast's start. An instant or a channel prices at 1.5 s.
 
 | Spell                       | Cast time | Landings | Procs | Chance | Procs per minute |
 | --------------------------- | --------- | -------: | ----: | -----: | ---------------: |
@@ -83,7 +77,7 @@ damage. Chain Lightning and Holy Nova roll once for each target. Several procs l
 hits several targets, so the proc has no ICD. The paladins' Judgement of Fury rolls it at 5.3 % a landing (374 of
 7,068).
 
-Open: Earth Shock and Flame Shock read 9.0 % as instants, and Exorcism 2.66 a minute; Devouring Plague, Mind Blast,
+Open: Earth Shock and Flame Shock read 9.0 % as instants, and Exorcism 2.66 a minute. Devouring Plague, Mind Blast,
 Holy Wrath and Faerie Fire read low. None of them is explained.
 
 ## What never rolls
@@ -104,7 +98,7 @@ Per cast, area casts read high: Hurricane 17.8 % (145 of 828) and Consecration 1
 number of targets hit. This is open.
 
 The automated sweep of 2026-11-29 (analyzer version 19) read 12.03 % per cast spell hit on 14 wearers and marked the
-read unreliable: it divides by damage hits alone, while debuff landings roll too.
+read unreliable. It divides by damage hits alone, while debuff landings roll too.
 
 ## Reports
 
@@ -123,3 +117,41 @@ bdmJVrhK126gwfBa/11-13,20,22-23,32,35-37,43, rhKbtwNGmfvBjY1a/1, jrzv4GRTAdfa9Zn
 RjKZgWQXzCDy96fB/4,13,18, jhFx2XRzg9t7bnqN/1, WT8YRBAVQw3dPqny/1, CgXZva489G1HVtFz/2, zHtQycNGmXfrT2Lj/2,
 h87tzkpH3ZgxGWFJ/2, bd3tB1H8JQmrVL6z/2, yMY2rXFwz7xaG9fT/1, mhayJtWNcDjBTGrY/2, K69r1BQNYgdpvFaA/1,
 BNqap3DvXVn7jczb/2,6, Cpw8vMH4YzAGNJ3F/2, v2ZN96JqYj1DynTf/1, 9Ym4dWatnApTJDPb/1, TmW13yRJV8vFn9hd/2
+
+## Count of the 2026-12-01 to 2026-12-19 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3005), every report on disk whose gear snapshots show
+  a wearer; 76 reports, of 641 for the count
+- Game build: 1.60.1.71139 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
+  dates them; the build line below gives the reports' builds. The reports are other players', so the hotfix each player
+  ran is not recorded
+- Date: 2026-12-01 to 2026-12-18
+- Pull request: #1720
+
+The count is EV-0321 §Method, run on this item. Paladins stay out of the fit.
+
+2,831 procs on 49,403 rolls of 71 casters (druids, priests and shamans): 2.061 [1.983, 2.141] procs per minute on cast
+time.
+
+- Rate: 2.05, measured, on cast time, which the lone casters agree with. The flat chance fits as well. The rate stays
+  on cast time, as for the other harmful-spell triggers (EV-0219, EV-0297).
+- Lone casters: 2.122 [2.004, 2.246], 1,430 procs on 24,542 lone units, 71 wearers.
+- Flat chance: 5.73% [5.52, 5.93] a roll. Neither fits clearly better: the flat chance leads cast time by 11.6 [-4.5,
+  29.2] in log-likelihood.
+- All wearers: 2.049 [1.963, 2.128], 2,912 procs on 51,149 rolls, 76 wearers, with the hybrids and paladins.
+- Window: [-20, 100] ms. After a lone landing the proc logs a median 18 ms later, 98th percentile 70 ms (53 procs).
+- Landings with no cast of their own, lone units: Lightning Bolt 0 of 4,116, Retribution Aura 0 of 490, Hurricane 0 of
+  304, Lightning Shield 0 of 166, Fire Nova 0 of 75 and Flame Shock 0 of 68.
+- Game build: 1.60.1.71139 in 1 report, 71346 in 38, 71427 in 31 and 71542 in 6.
+
+| Class         | Wearers |  Rolls | Procs |  PPM |
+| ------------- | ------: | -----: | ----: | ---: |
+| Shaman        |      30 | 28,458 | 1,702 | 2.07 |
+| Druid         |      22 | 11,973 |   708 | 2.16 |
+| Priest        |      19 |  8,972 |   421 | 1.88 |
+| Hybrid shaman |       2 |  1,354 |    77 | 2.03 |
+| Paladin       |       3 |    392 |     4 | 0.40 |
+
+76 reports from 2026-12-01 to 2026-12-18. The 10 with the most proc events: CGfTgDML9qFvJVkH; G8CRyqPd9WJ1X3vA;
+qNTvKZ3aPrAWRtHj; hdH7YMmBpNDyAVka; 7AVgdrMaKpNkHY3q; 2GtDHpkcRqKT94vm; QA2LbMxd6y1qWRhB; 8ckWNdLaf3wbCRrx;
+CXQ7N2hV43GDRcH8; pXZKm1nqgj8V7BMr.

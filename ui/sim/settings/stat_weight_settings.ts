@@ -3,42 +3,44 @@ import { SavedStatWeightSettings } from '@generated/proto/ui';
 
 import { CURRENT_API_VERSION } from '../constants/other';
 import type { Player } from '../player/player';
-import { UnitStat } from '../proto/stats';
+import { MELEE_HANDS } from '../player/weapon_skill_groups';
+import { exclusionPseudoStat } from '../proto/equipped_item';
+import { EVERY_SPEC_STATS, UnitStat } from '../proto/stats';
 import type { Env } from '../state/env';
 import { patchKeyed, seedKeyed, SimStore, StatWeightsSlice } from '../state/sim_store';
 import { subscribeStatWeightsChange } from '../state/subscriptions';
-import { isUnchangedPatch } from '../utils/collections';
-import { precisionModeFromProto, precisionModeToProto, type PrecisionSettings } from './precision';
+import { distinct, isUnchangedPatch } from '../utils/collections';
+import { precisionFromProto, type PrecisionSettings, precisionToProto } from './precision';
 
-const PRECISION_DEFAULTS: PrecisionSettings = { precisionMode: 'iterations', iterations: 0, targetCi: 0.05, maxIterationMultiplier: 0 };
+export const STAT_WEIGHTS_PRECISION_DEFAULTS: PrecisionSettings = { precisionMode: 'target', iterations: 0, target: 0.1, maxIterationMultiplier: 0 };
 
-// Proto3 cannot tell an unset field from 0, so a zero target reads as the default.
-const precisionFromProto = (saved: SavedStatWeightSettings): PrecisionSettings => ({
-	precisionMode: precisionModeFromProto(saved.precisionMode),
-	iterations: saved.iterations,
-	targetCi: saved.targetCi || PRECISION_DEFAULTS.targetCi,
-	maxIterationMultiplier: saved.maxIterationMultiplier,
-});
+// Raised when the default exclusions change, so settings saved before gain the new ones once.
+const DEFAULT_EXCLUSIONS_VERSION = 1;
 
 // Stat-weight modal settings. Values live in the sim store
-// (`statWeights[player.storeKey]`) with a version counter; persists itself to
+// (`statWeights[player.storeKey]`) with a version counter. The class persists itself to
 // localStorage on every change.
 export class StatWeightActionSettings {
 	private readonly storageKey: string;
 	private readonly env: Env;
 	readonly store: SimStore;
 	readonly storeKey: number;
+	// The rows left out until checked: a stat of every spec's that the spec does not weigh, and the weapon skill rows, as in
+	// Target ± mode each costs more iterations than any other row.
+	private readonly defaultExcludedStats: Stat[];
+	private readonly defaultExcludedPseudoStats: PseudoStat[] = MELEE_HANDS.map(hand => hand.weaponSkill);
 
-	constructor(player: Player<any>, storageKey: string) {
+	constructor(player: Player<any>, storageKey: string, epStats: Stat[]) {
 		this.storageKey = storageKey;
 		this.env = player.sim.env;
 		this.store = player.sim.store;
 		this.storeKey = player.storeKey;
+		this.defaultExcludedStats = EVERY_SPEC_STATS.filter(stat => !epStats.includes(stat));
 
 		seedKeyed(this.store, 'statWeights', this.storeKey, {
-			excludedStats: [],
-			excludedPseudoStats: [],
-			...PRECISION_DEFAULTS,
+			excludedStats: this.defaultExcludedStats.slice(),
+			excludedPseudoStats: this.defaultExcludedPseudoStats.slice(),
+			...STAT_WEIGHTS_PRECISION_DEFAULTS,
 			v: { settings: 0 },
 		});
 		subscribeStatWeightsChange(this)(() => {
@@ -64,8 +66,8 @@ export class StatWeightActionSettings {
 	}
 
 	get precision(): PrecisionSettings {
-		const { precisionMode, iterations, targetCi, maxIterationMultiplier } = this.slice;
-		return { precisionMode, iterations, targetCi, maxIterationMultiplier };
+		const { precisionMode, iterations, target, maxIterationMultiplier } = this.slice;
+		return { precisionMode, iterations, target, maxIterationMultiplier };
 	}
 
 	setPrecision(patch: Partial<PrecisionSettings>) {
@@ -73,31 +75,35 @@ export class StatWeightActionSettings {
 	}
 
 	applyDefaults() {
-		this.write({ excludedStats: [], excludedPseudoStats: [], ...PRECISION_DEFAULTS });
+		this.write({
+			excludedStats: this.defaultExcludedStats.slice(),
+			excludedPseudoStats: this.defaultExcludedPseudoStats.slice(),
+			...STAT_WEIGHTS_PRECISION_DEFAULTS,
+		});
 	}
 
 	load() {
 		const storageValue = this.env.storage.getItem(this.storageKey);
 		if (storageValue) {
 			const settingsProto = SavedStatWeightSettings.fromJsonString(storageValue, { ignoreUnknownFields: true });
+			const behind = settingsProto.defaultExclusionsVersion < DEFAULT_EXCLUSIONS_VERSION;
+			const excludedStats = settingsProto.excludedStats || [];
+			const excludedPseudoStats = settingsProto.excludedPseudoStats || [];
 			this.write({
-				excludedStats: settingsProto.excludedStats || [],
-				excludedPseudoStats: settingsProto.excludedPseudoStats || [],
-				...precisionFromProto(settingsProto),
+				excludedStats: behind ? distinct([...excludedStats, ...this.defaultExcludedStats]) : excludedStats,
+				excludedPseudoStats: behind ? distinct([...excludedPseudoStats, ...this.defaultExcludedPseudoStats]) : excludedPseudoStats,
+				...precisionFromProto(settingsProto, STAT_WEIGHTS_PRECISION_DEFAULTS),
 			});
 		}
 	}
 
 	toProto(): SavedStatWeightSettings {
-		const { precisionMode, iterations, targetCi, maxIterationMultiplier } = this.precision;
 		return SavedStatWeightSettings.create({
 			apiVersion: CURRENT_API_VERSION,
 			excludedStats: this.excludedStats,
 			excludedPseudoStats: this.excludedPseudoStats,
-			precisionMode: precisionModeToProto(precisionMode),
-			iterations,
-			targetCi,
-			maxIterationMultiplier,
+			...precisionToProto(this.precision),
+			defaultExclusionsVersion: DEFAULT_EXCLUSIONS_VERSION,
 		});
 	}
 
@@ -116,7 +122,7 @@ export class StatWeightActionSettings {
 	 * @returns true if pseudostat should be excluded.
 	 */
 	isPseudoStatExcludedFromCalc(pseudoStat: PseudoStat): boolean {
-		return !!this.excludedPseudoStats.includes(pseudoStat);
+		return !!this.excludedPseudoStats.includes(exclusionPseudoStat(pseudoStat));
 	}
 
 	/**

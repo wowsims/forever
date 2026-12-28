@@ -5,10 +5,10 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 )
 
-// Terrain area groups, each citing a tooltip; any other group is a single zone.
+// Terrain area groups, each citing a tooltip. Any other group is a single zone.
 var areaTypeByGroup = map[int32]proto.AreaType{
 	9161: proto.AreaType_AreaTypeForestGrassland,   // "in Forest and Grassland areas", Grovewalker 1306076
-	9165: proto.AreaType_AreaTypeMountainous,       // "in Mountainous areas", Might of Bedrock 1308764
+	9165: proto.AreaType_AreaTypeMountainous,       // "in Mountainous areas", Pauldrons of Shattered Summits 1308764
 	9164: proto.AreaType_AreaTypeSnowy,             // "in Snowy areas", Bitter Cold 1308511
 	9097: proto.AreaType_AreaTypeDesert,            // "in Desert areas", The Desert Rose 1294646
 	9162: proto.AreaType_AreaTypeSwamp,             // "in Swamp areas", Sporebloom 1306672
@@ -32,8 +32,8 @@ func (s *Spell) AreaType() proto.AreaType {
 // neither names an area where the row has no bonus.
 func (s *Spell) AreaBonus() (amount, duration core.AreaBonus) {
 	var areas core.AreaTargets
-	for _, group := range s.AreaBonusGroups {
-		areas.Areas = append(areas.Areas, AreaTypeOfGroup(group))
+	for _, areaType := range s.AreaBonusTypes {
+		areas.Areas = append(areas.Areas, proto.AreaType(areaType))
 	}
 	return core.AreaBonus{AreaTargets: areas, Multiplier: float64(s.AreaMultiplier)},
 		core.AreaBonus{AreaTargets: areas, Multiplier: float64(s.AreaDurationMultiplier)}

@@ -1,14 +1,17 @@
 // The Results pane over a real Sim and Player, with the real rows, for one finished Builds encounter. No i18n mock: with
 // no locale loaded every string is its key.
-import { DistributionMetrics } from '@generated/proto/api';
+import { DistributionMetrics, PrecisionMetric } from '@generated/proto/api';
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
-import { ItemSlot, Race, Stat } from '@generated/proto/common';
-import { SavedSettings, UIEnchant } from '@generated/proto/ui';
+import { HandType, ItemSlot, ItemType, Race, Stat, WeaponType } from '@generated/proto/common';
+import { SavedSettings, UIEnchant, UIItem } from '@generated/proto/ui';
+import i18n from '@i18n/config';
 import type { BulkEncounterResults, BulkGearSetup, BulkPlayerSettingsSetup, BulkRankedResult } from '@sim/bulk/types';
+import { EquippedItem } from '@sim/proto/equipped_item';
 import { Gear } from '@sim/proto/gear';
 import { Stats } from '@sim/proto/stats';
 import { patchBulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
 import { subscribeGated } from '@sim/state/batch';
+import { patchSlice } from '@sim/state/sim_store';
 import { classTalentsConfig } from '@sim/talents/factory';
 import { parseTalentsString, treePointTotal } from '@sim/talents/talents_string';
 import { renderWithHost } from '@testing/react';
@@ -18,6 +21,7 @@ import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { toastManager } from '@ui-kit/Toast';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { BulkEncounterResults as BulkEncounterList } from '../BulkEncounterResults';
 import { BulkResults } from './BulkResults';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
@@ -68,6 +72,7 @@ const entry = (settings: BulkPlayerSettingsSetup, build: Partial<Build> = {}): B
 		results: {
 			chains: [[raid], [currentGear], [base]],
 			originalGearResults: base,
+			metric: PrecisionMetric.PrecisionMetricDps,
 			referenceIsCurrent: true,
 			currentGear: compareGearSet(1),
 			iterations: 100,
@@ -78,7 +83,7 @@ const entry = (settings: BulkPlayerSettingsSetup, build: Partial<Build> = {}): B
 const mount = async (shown: BulkEncounterResults) => {
 	const { sim, player } = await makeIndividualSim();
 	seedBulkSettings(player);
-	patchBulkState(player, { gearStarted: true, gearResults: [shown] });
+	patchBulkState(player, { mode: 'gear', gearResults: [shown] });
 	const onActivateTab = vi.fn();
 	renderWithHost(<BulkResults onActivateTab={onActivateTab} selected={0} />, { sim, player });
 	return { sim, player, onActivateTab };
@@ -180,6 +185,46 @@ describe('BulkResults in Builds', () => {
 		expect(tooltip.textContent).toBe('bulk_tab.results.gearRaidbulk_tab.results.talentsArmsbulk_tab.results.rotationOpenerbulk_tab.results.settingsHealer');
 	});
 
+	it('names the metric the batch ranked by on every row and counts a fall as the gain for one that ranks lower values first', async () => {
+		const shown = entry(CURRENT_SETTINGS_SETUP);
+		const [[raid], [currentGear], [base]] = shown.results.chains;
+		raid.dpsMetrics = DistributionMetrics.create({ avg: 700, stdev: 10 });
+		currentGear.dpsMetrics = DistributionMetrics.create({ avg: 1300, stdev: 10 });
+		const { sim } = await mount({
+			...shown,
+			results: { ...shown.results, metric: PrecisionMetric.PrecisionMetricDtps, chains: [[raid], [base], [currentGear]] },
+		});
+
+		const [lower, , higher] = rows();
+		const delta = (row: HTMLElement) => within(row).getByTestId('results-reference-diff');
+		expect(rows().map(row => within(row).getByTestId('results-sim-dps').textContent)).toEqual(
+			rows().map(() => expect.stringContaining('sidebar.results.metrics.dtps.label')),
+		);
+		expect([delta(lower).textContent, delta(lower).getAttribute('data-sign')]).toEqual(['-300.00 (30.00%)', 'positive']);
+		expect([delta(higher).textContent, delta(higher).getAttribute('data-sign')]).toEqual(['+300.00 (30.00%)', 'negative']);
+
+		act(() => patchSlice(sim.store, 'ui', { showDamageMetrics: false }));
+		expect(rows().map(row => within(row).queryByTestId('results-sim-dps') !== null)).toEqual([true, true, true]);
+	});
+
+	it('names the metric the batch ranked by in the encounter list caption, not DPS', async () => {
+		const shown = entry(CURRENT_SETTINGS_SETUP);
+		const { sim, player } = await makeIndividualSim();
+		seedBulkSettings(player);
+		patchBulkState(player, {
+			mode: 'gear',
+			gearResults: [{ ...shown, results: { ...shown.results, metric: PrecisionMetric.PrecisionMetricDtps } }],
+		});
+		const translate = vi.spyOn(i18n, 't');
+
+		renderWithHost(<BulkEncounterList selected={0} onSelect={vi.fn()} />, { sim, player });
+
+		const captions = (translate.mock.calls as unknown[][]).filter(([key]) => key === 'bulk_tab.results.encounters_caption');
+		translate.mockRestore();
+		expect(captions.length).toBeGreaterThan(0);
+		expect(captions.map(([, options]) => options)).toEqual(captions.map(() => ({ metric: 'sidebar.results.metrics.dtps.label' })));
+	});
+
 	it('shows no talents, rotation or settings pill on a Gear-mode row', async () => {
 		const gearMode = { talents: CURRENT_TALENT_SETUP, rotation: CURRENT_ROTATION_SETUP, gearSetup: null, settings: null };
 		const base = ranked(1000, { gear: compareGearSet(1), ...gearMode });
@@ -191,6 +236,7 @@ describe('BulkResults in Builds', () => {
 			results: {
 				chains: [[ranked(1100, { gear: RAID.gear, ...gearMode })], [base]],
 				originalGearResults: base,
+				metric: PrecisionMetric.PrecisionMetricDps,
 				referenceIsCurrent: true,
 				currentGear: compareGearSet(1),
 				iterations: 100,
@@ -198,6 +244,31 @@ describe('BulkResults in Builds', () => {
 		});
 
 		expect(rows().map(buildLine)).toEqual([null, null]);
+	});
+
+	it('colours a Gear-mode delta by the paired test: a gap inside the means’ error reads as a gain when its paired error is small', async () => {
+		const gearMode = { talents: CURRENT_TALENT_SETUP, rotation: CURRENT_ROTATION_SETUP, gearSetup: null, settings: null };
+		const base = ranked(1000, { gear: compareGearSet(1), ...gearMode });
+		// Unpaired z = 2 / √(10²/100 · 2) ≈ 1.41, paired z = 2 / 0.5 = 4.
+		const upgrade = { ...ranked(1002, { gear: RAID.gear, ...gearMode }), pairedDiffToBaseline: 2, pairedErrorToBaseline: 0.5 };
+		await mount({
+			name: '',
+			isCurrent: true,
+			duration: 180,
+			durationVariation: 5,
+			results: {
+				chains: [[upgrade], [base]],
+				originalGearResults: base,
+				metric: PrecisionMetric.PrecisionMetricDps,
+				referenceIsCurrent: true,
+				currentGear: compareGearSet(1),
+				iterations: 100,
+			},
+		});
+
+		const diff = within(rows()[0]).getByTestId('results-reference-diff');
+		expect(diff.getAttribute('data-sign')).toBe('positive');
+		expect(diff.textContent).toBe('+2.00 (0.20%)');
 	});
 
 	it('lists the talents that hold points under their trees in the talent pill’s tooltip, each with its rank', async () => {
@@ -238,7 +309,14 @@ describe('BulkResults in Builds', () => {
 		});
 		await mount({
 			...entry(CURRENT_SETTINGS_SETUP),
-			results: { chains: [[arms], [base]], originalGearResults: base, referenceIsCurrent: true, currentGear: compareGearSet(1), iterations: 100 },
+			results: {
+				chains: [[arms], [base]],
+				originalGearResults: base,
+				metric: PrecisionMetric.PrecisionMetricDps,
+				referenceIsCurrent: true,
+				currentGear: compareGearSet(1),
+				iterations: 100,
+			},
 		});
 
 		const [armsRow, reference] = rows();
@@ -253,7 +331,14 @@ describe('BulkResults in Builds', () => {
 		const enchanted = ranked(71.17, { gear: CURRENT_ENCHANTED.gear, ...current, gearSetup: CURRENT_ENCHANTED });
 		await mount({
 			...entry(CURRENT_SETTINGS_SETUP),
-			results: { chains: [[raid], [enchanted]], originalGearResults: raid, referenceIsCurrent: false, currentGear: compareGearSet(1), iterations: 100 },
+			results: {
+				chains: [[raid], [enchanted]],
+				originalGearResults: raid,
+				metric: PrecisionMetric.PrecisionMetricDps,
+				referenceIsCurrent: false,
+				currentGear: compareGearSet(1),
+				iterations: 100,
+			},
 		});
 
 		const [best, other] = rows();
@@ -265,6 +350,62 @@ describe('BulkResults in Builds', () => {
 		// In percent of the best set's DPS, as Compare gives it, not of the row's own (119.83%).
 		expect(within(other).getByTestId('results-reference-diff').textContent).toBe('-85.28 (54.51%)');
 		expect(within(other).getByTestId('bulk-equip-btn').hasAttribute('data-hidden')).toBe(false);
+	});
+
+	it('draws a cell with its slot name for each slot that changed and none for the others, an emptied slot, an enchant change and one ring of the pair included', async () => {
+		const shown = entry(CURRENT_SETTINGS_SETUP);
+		const [[raid], [enchanted], [base]] = shown.results.chains;
+		const emptied = { ...raid, gear: new Gear({}) };
+		await mount({ ...shown, results: { ...shown.results, chains: [[raid], [enchanted], [emptied], [base]] } });
+
+		const [swapped, reenchanted, dropped, reference] = rows();
+		for (const row of [swapped, reenchanted, dropped]) {
+			const cells = within(row).getAllByTestId('bulk-result-item');
+			expect(cells).toHaveLength(1);
+			expect(cells[0].nextElementSibling?.textContent).toBe('slots.head');
+		}
+		expect(within(reference).queryAllByTestId('bulk-result-item')).toEqual([]);
+
+		cleanup();
+		const ring = (id: number) =>
+			new EquippedItem({ item: UIItem.create({ id, name: `Ring ${id}`, type: ItemType.ItemTypeFinger, scalingOptions: { 0: { ilvl: 60 } } }) });
+		const worn = new Gear({ [ItemSlot.ItemSlotFinger1]: ring(11), [ItemSlot.ItemSlotFinger2]: ring(12) });
+		const ringed = { ...base, gear: worn };
+		const upgraded = { ...raid, gear: new Gear({ [ItemSlot.ItemSlotFinger1]: ring(13), [ItemSlot.ItemSlotFinger2]: ring(12) }) };
+		await mount({ ...shown, results: { ...shown.results, chains: [[upgraded], [ringed]], originalGearResults: ringed, currentGear: worn } });
+
+		const cells = within(rows()[0]).getAllByTestId('bulk-result-item');
+		expect(cells.map(cell => cell.nextElementSibling?.textContent)).toEqual(['slots.finger_1']);
+	});
+
+	it('draws both weapons with their slot names where the hands change places, and no ring where the rings do', async () => {
+		const shown = entry(CURRENT_SETTINGS_SETUP);
+		const [[raid], , [base]] = shown.results.chains;
+		const item = (id: number, type: ItemType) =>
+			new EquippedItem({
+				item: UIItem.create({
+					id,
+					name: `Item ${id}`,
+					type,
+					handType: HandType.HandTypeOneHand,
+					weaponType: WeaponType.WeaponTypeSword,
+					scalingOptions: { 0: { ilvl: 60 } },
+				}),
+			});
+		const wearing = (mainHand: number, offHand: number, finger1: number, finger2: number) =>
+			new Gear({
+				[ItemSlot.ItemSlotMainHand]: item(mainHand, ItemType.ItemTypeWeapon),
+				[ItemSlot.ItemSlotOffHand]: item(offHand, ItemType.ItemTypeWeapon),
+				[ItemSlot.ItemSlotFinger1]: item(finger1, ItemType.ItemTypeFinger),
+				[ItemSlot.ItemSlotFinger2]: item(finger2, ItemType.ItemTypeFinger),
+			});
+		const worn = wearing(20, 21, 11, 12);
+		const current = { ...base, gear: worn };
+		const swapped = { ...raid, gear: wearing(21, 20, 12, 11) };
+		await mount({ ...shown, results: { ...shown.results, chains: [[swapped], [current]], originalGearResults: current, currentGear: worn } });
+
+		const cells = within(rows()[0]).getAllByTestId('bulk-result-item');
+		expect(cells.map(cell => cell.nextElementSibling?.textContent)).toEqual(['slots.main_hand', 'slots.off_hand']);
 	});
 
 	it('equips the row’s gear setup, talents, rotation and settings with one build toast', async () => {
@@ -292,19 +433,5 @@ describe('BulkResults in Builds', () => {
 		expect(toast).toHaveBeenCalledOnce();
 		expect(toast).toHaveBeenCalledWith({ variant: 'success', body: 'bulk_tab.results.build_equipped' });
 		expect(onActivateTab).toHaveBeenCalledWith('gear-tab');
-	});
-
-	it('leaves the settings alone when the row ran under the current settings', async () => {
-		const { player } = await mount(entry(HEALER, { talents: ARMS, rotation: OPENER, settings: CURRENT_SETTINGS_SETUP }));
-		player.setRace(Race.RaceOrc);
-		const toast = vi.spyOn(toastManager, 'add').mockReturnValue('toast');
-
-		act(() => {
-			fireEvent.click(within(rows()[0]).getByTestId('bulk-equip-btn'));
-		});
-
-		expect(player.getGear().equals(RAID.gear)).toBe(true);
-		expect(player.getRace()).toBe(Race.RaceOrc);
-		expect(toast).toHaveBeenCalledWith({ variant: 'success', body: 'bulk_tab.results.build_equipped' });
 	});
 });

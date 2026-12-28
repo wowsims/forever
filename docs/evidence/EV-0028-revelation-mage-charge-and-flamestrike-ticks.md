@@ -10,16 +10,16 @@
 ## The mage charge
 
 81 of 84 mage charges go in the same millisecond as the buffed cast's success and the other 3 expire. Every
-enemy of the spending area cast crits (79 of 79), and one charge covers one cast. Both buffed Pyroblasts in the log spend
-the charge and crit, though the row's crit modifier names neither Pyroblast nor Fireball.
+enemy of the area cast that uses the charge crits (79 of 79), and one charge covers one cast. Both buffed Pyroblasts in
+the log use the charge and crit, though the row's crit modifier names neither Pyroblast nor Fireball.
 
 ## Flamestrike's ground ticks
 
 - Count: §Count of the 2026-11-19 to 2026-11-21 reports
 
-Each Flamestrike ground tick is a hit of the tick spell 1279990 on every enemy in the area. Revelation rolls on
-20 of 230 non-crit tick hits (8.7% a hit; per tick it would be 22.5%), so it rolls per enemy. Other listeners against the
-ticks:
+Each Flamestrike ground tick is a hit of the tick spell 1279990 on every enemy in the area. Revelation rolls on 20 of
+230 non-crit tick hits (8.7% a hit, and per tick it would be 22.5%), so Revelation rolls per enemy. Other listeners
+against the ticks:
 
 | Listener                       | Log                                                                     |
 | ------------------------------ | ----------------------------------------------------------------------- |
@@ -29,10 +29,9 @@ ticks:
 | Master of Elements, Heating Up | 0 of 41 tick crits                                                      |
 | Revelation's crit and charge   | ticks under the buff crit 16 of 76, as without it; no tick spends it    |
 
-Ticks roll their partial resist against a tenth of the target's share: on pairs of caster and mob with a share of 0.1 or
-more, 90 of 390 ticks show one, and they resist 0.10 of the share. In the sim, a
-Flamestrike-only rotation on 5 targets (60 s) goes from 3.0 to 8.6 Revelation procs a fight once the ticks hit each
-enemy.
+Ticks roll their partial resist against a tenth of the target's share. On pairs of caster and mob with a share of 0.1
+or more, 90 of 390 ticks show one. The ticks resist 0.10 of the share. Once the ticks hit each enemy, the sim's
+Flamestrike-only rotation on 5 targets (60 s) goes from 3.0 to 8.6 Revelation procs a fight.
 
 ## Count of the 2026-11-19 to 2026-11-21 reports
 
@@ -43,5 +42,6 @@ enemy.
 - Date: 2026-11-19 23:00 to 2026-11-21 UTC
 - Pull request: #1155
 
-A tick's share is its resisted damage over the damage before the resist, set against the caster's own share a on the
-same mob and school from control nukes in the same report, on pairs with a of 0.1 or more: EV-0142's Method.
+Run EV-0142's Method. A tick's share is its resisted damage over the damage before the resist. Set it against the
+caster's own share a from control nukes. Take those in the same report, on the same mob and school. Use only pairs with
+a of 0.1 or more.

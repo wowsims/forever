@@ -342,25 +342,12 @@ func TestSimReadsAFullSetup(t *testing.T) {
 	}
 }
 
-func TestSimLoadsAPresetBuildOverItsSpecDefaults(t *testing.T) {
-	t.Chdir(root)
-	const build, defaults = "ui/specs/hunter/dps/builds/sv.siml", "ui/specs/hunter/dps/defaults.siml"
-	request, warnings, err := readSimRequest(build)
-	if err != nil {
+// A sim setup may hold a batch: section, which the sim does not read.
+func TestSimReadsASetupWithABatch(t *testing.T) {
+	setup := "siml 1\nspec hunter\n\nsettings: race orc\n\ngear:\n\nsim: fixed_rng_seed 7\n\npriority:\n  cast arcane_shot\n\nbatch:\n  drops(sources=[\"drop:2017:10440\"])\n  combinations(items(id=badge_of_the_swarmguard))\n"
+	dir := writeFiles(t, map[string]string{"batch.siml": setup})
+	if _, _, err := readSimRequest(filepath.Join(dir, "batch.siml")); err != nil {
 		t.Fatal(err)
-	}
-	if !slices.Contains(warnings, build+" is a preset build: simmed over "+defaults) {
-		t.Errorf("warnings %q", warnings)
-	}
-	player := request.Raid.Parties[0].Players[0]
-	if player.Race != proto.Race_RaceOrc || player.TalentsString != "3-00510503113-52225303000021004" || player.DistanceFromTarget != 12 ||
-		player.Consumables.GetResourcePotId() == 0 || len(player.Rotation.GetPriorityList()) == 0 {
-		t.Errorf("race %v, talents %q, distance %v, consumables %v, %d priority rows, want the defaults' race and consumables under the build's talents, distance and rotation",
-			player.Race, player.TalentsString, player.DistanceFromTarget, player.Consumables, len(player.Rotation.GetPriorityList()))
-	}
-	request.SimOptions.Iterations = 20
-	if res := core.RunRaidSim(request); res.Error != nil || res.RaidMetrics.Dps.Avg <= 0 {
-		t.Errorf("the sim gives %v (%v)", res.GetRaidMetrics().GetDps(), res.Error)
 	}
 }
 

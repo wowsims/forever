@@ -36,7 +36,7 @@ export const SavedDataTransfer = <T,>({ type, label, storage, presets }: SavedDa
 	const menuLabel = i18n.t('saved_data_transfer.menu_label');
 	const typeName = i18n.t(`saved_data_transfer.types.${type}`);
 	const nothingSaved = storage.entries.length === 0;
-	// The item stays, off, and says why on hover and to a screen reader; a disabled menu item keeps its pointer events.
+	// The item stays, off, and says why on hover and to a screen reader. A disabled menu item keeps its pointer events.
 	const exportEmpty = i18n.t('saved_data_transfer.export_empty', { type: typeName });
 
 	return (

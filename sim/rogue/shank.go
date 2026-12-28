@@ -14,22 +14,31 @@ func (rogue *Rogue) registerShank() {
 	config := spelldata.SpellConfig(&rogue.Unit, shankRank, spelldata.Melee(core.ProcMaskMeleeOHSpecial))
 	config.DamageMultiplier = shankRank.DamageEffect().Percent()
 
-	// Flash of Steel's SPELLMOD_EFFECT2 raises the energy of the second effect; the parse would read it as
+	// Flash of Steel's SPELLMOD_EFFECT2 raises the energy of the second effect. The parse would read it as
 	// damage, so it is added here.
 	energy := shankRank.EffectN(2).Average() + spellData.FlashOfSteel.EffectAt(1).ValueAt(rogue.Talents.FlashOfSteel)
 
 	var venomAura *core.Aura
 	if rogue.Talents.Venom {
-		venomAura = rogue.RegisterAura(spelldata.AuraConfig(venomBuff))
-		spelldata.ParseEffects(&rogue.Character, venomAura, venomBuff)
+		venomAura = spelldata.RegisterBuff(&rogue.Character, venomBuff)
 	}
 
 	// Boot Knife's proc names no class flags, so a trigger built from it would hear every melee special, while its
 	// tooltip gives the points to Shank alone.
 	bootKnifeChance := spellData.BootKnife.EffectAt(1).FractionAt(rogue.Talents.BootKnife)
 	var bootKnifeMetrics *core.ResourceMetrics
+	var bootKnifeAura *core.Aura
 	if rogue.Talents.BootKnife > 0 {
 		bootKnifeMetrics = rogue.NewComboPointMetrics(core.ActionID{SpellID: bootKnifePoints.ID})
+		bootKnifeAura = spelldata.RegisterBuff(&rogue.Character, bootKnifePoints)
+		bootKnifeAura.FillStacksOnGain()
+		// The discount reaches Slice and Dice, which hits nothing, so a finisher uses the charge as its cast
+		// completes, landed or not (EV-0263).
+		spelldata.AttachChargeSpender(&rogue.Character, bootKnifeAura, bootKnifePoints, "Boot Knife - Spend",
+			func(_ *core.Character, trigger *core.ProcTrigger) {
+				trigger.Callback = core.CallbackOnCastComplete
+				trigger.ProcMask = core.ProcMaskUnknown
+			})
 	}
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
@@ -46,6 +55,7 @@ func (rogue *Rogue) registerShank() {
 
 		if bootKnifeMetrics != nil && sim.Proc(bootKnifeChance, "Boot Knife") {
 			rogue.AddComboPoints(sim, target, int32(bootKnifePoints.ProcEnergizeEffect().Average()), bootKnifeMetrics)
+			bootKnifeAura.Activate(sim)
 		}
 	}
 

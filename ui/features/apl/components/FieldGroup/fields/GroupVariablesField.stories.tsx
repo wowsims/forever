@@ -9,7 +9,7 @@ const placeholder = (name: string) =>
 		action: APLAction.create({ condition: APLValue.create({ value: { oneofKind: 'variablePlaceholder', variablePlaceholder: { name } } }) }),
 	});
 
-/** A reference to group `g1`, which declares the placeholders `names`; the rotation offers two variables. */
+/** A reference to group `g1`, which declares the placeholders `names`. The rotation offers two variables. */
 const referenceTo = (names: Array<string>) => {
 	const player = makeAplStoryPlayer(
 		APLRotation.create({

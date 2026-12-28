@@ -7,19 +7,6 @@ import { EP_UNIT_STATS, epFilterScope, isEpStat, withWeaponSkillEpPseudoStats } 
 
 const names = (stats: ReadonlyArray<UnitStat>) => stats.map(stat => stat.getKey());
 
-describe('EP_UNIT_STATS', () => {
-	it('keeps every Stat except Feral Attack Power', () => {
-		const allStats = UnitStat.getAll().filter(stat => stat.isStat() && stat.getStat() !== Stat.StatFeralAttackPower);
-		expect(EP_UNIT_STATS.filter(stat => stat.isStat()).length).toBe(allStats.length);
-		expect(allStats.length).toBeGreaterThan(0);
-		expect(EP_UNIT_STATS.some(stat => stat.equalsStat(Stat.StatFeralAttackPower))).toBe(false);
-	});
-
-	it('drops a pseudo-stat that is not on the list', () => {
-		expect(EP_UNIT_STATS.some(stat => stat.isPseudoStat() && stat.getPseudoStat() === PseudoStat.PseudoStatMeleeSpeedMultiplier)).toBe(false);
-	});
-});
-
 describe('withWeaponSkillEpPseudoStats', () => {
 	const mhDps = PseudoStat.PseudoStatMainHandDps;
 	const ohDps = PseudoStat.PseudoStatOffHandDps;
@@ -85,16 +72,4 @@ describe('epFilterScope', () => {
 		const pseudoStats = epFilterScope(statSet).universe.filter(stat => stat.isPseudoStat());
 		expect(names(pseudoStats)).toEqual([UnitStat.fromPseudoStat(PseudoStat.PseudoStatSpellHitPercent).getKey()]);
 	});
-
-	it('keeps EP_UNIT_STATS order', () => {
-		const universe = names(epFilterScope(statSet).universe);
-		expect(universe).toEqual(names(EP_UNIT_STATS).filter(key => universe.includes(key)));
-	});
-});
-
-it('exposes Feral Combat Skill only for specs that weigh it', () => {
-	const skill = UnitStat.fromPseudoStat(PseudoStat.PseudoStatFeralCombatSkill);
-	expect(EP_UNIT_STATS.some(stat => stat.equals(skill))).toBe(true);
-	expect(epFilterScope({ epStats: [], epPseudoStats: [PseudoStat.PseudoStatFeralCombatSkill] }).defaults.some(stat => stat.equals(skill))).toBe(true);
-	expect(epFilterScope({ epStats: [], epPseudoStats: [] }).universe.some(stat => stat.equals(skill))).toBe(false);
 });

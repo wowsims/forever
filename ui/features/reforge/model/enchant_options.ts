@@ -1,10 +1,10 @@
 import { ENCHANT_PRESET_SLOTS, enchantPresetPoolSlot } from '@features/enchant-presets/model/enchant_presets';
 import { BulkEnchantSlotOptions } from '@generated/proto/api';
-import { Class, EnchantProcKind, ItemSlot } from '@generated/proto/common';
+import { EnchantProcKind, ItemSlot, PseudoStat } from '@generated/proto/common';
 import type { UIEnchant as Enchant } from '@generated/proto/ui';
 import { MISSING_ENCHANT_EFFECTS } from '@sim/constants/missing_effects_auto_gen';
 import type { Player } from '@sim/player/player';
-import { enchantEP, type EquippedItem, getWeaponDpsStatsBySlot } from '@sim/proto/equipped_item';
+import { enchantEP, type EquippedItem, weaponDamageStatsBySlot } from '@sim/proto/equipped_item';
 import type { Gear } from '@sim/proto/gear';
 import { enchantAppliesToItem, isStaticEnchant } from '@sim/proto/items';
 import type { Stats } from '@sim/proto/stats';
@@ -52,15 +52,19 @@ export const skippedEnchantSlots = (slots: readonly EnchantSlot[]): SkippedEncha
 
 // The static enchants the gear optimizer may pick per slot: those worth more than 0 EP, or from a preset pool, every
 // listed one whatever its EP.
-export const buildEnchantOptions = (slots: readonly EnchantSlot[], weights: Stats, playerClass: Class, fromPresetPool: boolean): BulkEnchantSlotOptions[] =>
+export const buildEnchantOptions = (
+	slots: readonly EnchantSlot[],
+	weights: Stats,
+	epChannels: ReadonlyArray<PseudoStat>,
+	fromPresetPool: boolean,
+): BulkEnchantSlotOptions[] =>
 	slots.flatMap(entry => {
 		if ('reason' in entry) return [];
 		const { slot, equipped, fitting } = entry;
-		const weaponSpeed = equipped.item.weaponSpeed;
-		const epPerWeaponDps = weaponSpeed ? getWeaponDpsStatsBySlot(1, slot).computeEP(weights, playerClass) : 0;
+		const epPerWeaponDamage = weaponDamageStatsBySlot(1, equipped.item.weaponSpeed, slot).computeEP(weights, epChannels);
 		const effectIds = fitting
 			.filter(isStaticEnchant)
-			.filter(enchant => fromPresetPool || enchantEP(enchant, weights, playerClass, weaponSpeed, epPerWeaponDps) > 0)
+			.filter(enchant => fromPresetPool || enchantEP(enchant, weights, epChannels, epPerWeaponDamage) > 0)
 			.map(enchant => enchant.effectId);
 		return effectIds.length ? [BulkEnchantSlotOptions.create({ slot, effectIds: [...new Set(effectIds)].sort((a, b) => a - b) })] : [];
 	});

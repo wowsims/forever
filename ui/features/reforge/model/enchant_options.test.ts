@@ -1,6 +1,6 @@
 import { enchantPresetPool, saveEnchantPreset, setEnchantPresetChecked } from '@features/enchant-presets/model/enchant_presets';
 import { BulkEnchantSlotOptions } from '@generated/proto/api';
-import { Class, EnchantProcKind, HandType, ItemSlot, ItemType, PseudoStat, RangedWeaponType, Stat, WeaponType } from '@generated/proto/common';
+import { EnchantProcKind, HandType, ItemSlot, ItemType, PseudoStat, RangedWeaponType, Stat, UnitStats, WeaponType } from '@generated/proto/common';
 import type { UIEnchant, UIItem } from '@generated/proto/ui';
 import type { Player } from '@sim/player/player';
 import { Gear } from '@sim/proto/gear';
@@ -28,17 +28,27 @@ const WAND: Partial<UIItem> = { ...BOW, rangedWeaponType: RangedWeaponType.Range
 
 const enchant = (effectId: number, name: string, type: ItemType, overrides: Partial<UIEnchant> = {}) => makeUIEnchant({ effectId, name, type, ...overrides });
 
-const WRIST_STRENGTH = enchant(1885, 'Enchant Bracer - Superior Strength', ItemType.ItemTypeWrist, { stats: stats(Stat.StatStrength, 9) });
-const WRIST_AGILITY = enchant(247, 'Enchant Bracer - Minor Agility', ItemType.ItemTypeWrist, { stats: stats(Stat.StatAgility, 1) });
-const WRIST_SPIRIT = enchant(1883, 'Enchant Bracer - Superior Spirit', ItemType.ItemTypeWrist, { stats: stats(Stat.StatSpirit, 9) });
+const WRIST_STRENGTH = enchant(1885, 'Enchant Bracer - Superior Strength', ItemType.ItemTypeWrist, {
+	unitStats: UnitStats.create({ stats: stats(Stat.StatStrength, 9) }),
+});
+const WRIST_AGILITY = enchant(247, 'Enchant Bracer - Minor Agility', ItemType.ItemTypeWrist, {
+	unitStats: UnitStats.create({ stats: stats(Stat.StatAgility, 1) }),
+});
+const WRIST_SPIRIT = enchant(1883, 'Enchant Bracer - Superior Spirit', ItemType.ItemTypeWrist, {
+	unitStats: UnitStats.create({ stats: stats(Stat.StatSpirit, 9) }),
+});
 const CRUSADER = makeUIEnchant({ procKind: EnchantProcKind.EnchantProcKindCombat });
-const WEAPON_AGILITY = enchant(2564, 'Enchant Weapon - Agility', ItemType.ItemTypeWeapon, { stats: stats(Stat.StatAgility, 15) });
+const WEAPON_AGILITY = enchant(2564, 'Enchant Weapon - Agility', ItemType.ItemTypeWeapon, {
+	unitStats: UnitStats.create({ stats: stats(Stat.StatAgility, 15) }),
+});
 const CHEST_ABSORPTION = enchant(63, 'Enchant Chest - Lesser Absorption', ItemType.ItemTypeChest, { procKind: EnchantProcKind.EnchantProcKindSurvival });
 const CHEST_STATS = enchant(1891, 'Enchant Chest - Greater Stats', ItemType.ItemTypeChest, {
-	stats: new Stats().withStat(Stat.StatStrength, 4).withStat(Stat.StatAgility, 4).asProtoArray(),
+	unitStats: UnitStats.create({ stats: new Stats().withStat(Stat.StatStrength, 4).withStat(Stat.StatAgility, 4).asProtoArray() }),
 });
 const BACK_THREAT = enchant(2613, 'Enchant Cloak - Subtlety', ItemType.ItemTypeBack);
-const BACK_AGILITY = enchant(849, 'Enchant Cloak - Lesser Agility', ItemType.ItemTypeBack, { stats: stats(Stat.StatAgility, 3) });
+const BACK_AGILITY = enchant(849, 'Enchant Cloak - Lesser Agility', ItemType.ItemTypeBack, {
+	unitStats: UnitStats.create({ stats: stats(Stat.StatAgility, 3) }),
+});
 const SCOPE = enchant(664, 'Sniper Scope', ItemType.ItemTypeRanged, { weaponDamage: 7 });
 
 const ALL_ENCHANTS = [WRIST_STRENGTH, WRIST_AGILITY, WRIST_SPIRIT, CRUSADER, WEAPON_AGILITY, CHEST_ABSORPTION, CHEST_STATS, BACK_THREAT, BACK_AGILITY, SCOPE];
@@ -50,7 +60,7 @@ const makePlayer = ({ isTankSpec = false, enchants = ALL_ENCHANTS }: { isTankSpe
 const makeGear = (items: Partial<Record<ItemSlot, Partial<UIItem>>>) =>
 	new Gear(Object.fromEntries(Object.entries(items).map(([slot, item]) => [slot, makeEquippedItem({ item })])));
 
-const RING_STAMINA = enchant(7301, 'Enchant Ring - Stamina', ItemType.ItemTypeFinger, { stats: stats(Stat.StatStamina, 4) });
+const RING_STAMINA = enchant(7301, 'Enchant Ring - Stamina', ItemType.ItemTypeFinger, { unitStats: UnitStats.create({ stats: stats(Stat.StatStamina, 4) }) });
 const CHEST_UNIMPLEMENTED = enchant(7223, 'Enchant Chest - Retricutioner', ItemType.ItemTypeChest, { procKind: EnchantProcKind.EnchantProcKindCombat });
 
 type PresetSlots = Array<[ItemSlot, number[]]>;
@@ -68,7 +78,7 @@ const makePresetPlayer = (checked: Record<string, PresetSlots>, { enchants = ALL
 
 const optimize = (player: Player<any>, gear: Gear, frozenSlots: ItemSlot[], weights: Stats, presetPool?: BulkEnchantSlotOptions[]) => {
 	const slots = classifyEnchantSlots(player, gear, frozenSlots, presetPool);
-	return { options: buildEnchantOptions(slots, weights, Class.ClassWarrior, !!presetPool), skipped: skippedEnchantSlots(slots) };
+	return { options: buildEnchantOptions(slots, weights, [], !!presetPool), skipped: skippedEnchantSlots(slots) };
 };
 
 const fromPresets = (player: Player<any>, gear: Gear) => optimize(player, gear, [], WEIGHTS, enchantPresetPool(player));
@@ -161,15 +171,6 @@ describe('buildEnchantOptions and skippedEnchantSlots from the checked enchant p
 		const player = makePresetPlayer({ Raid: [[ItemSlot.ItemSlotRanged, [SCOPE.effectId]]] });
 
 		expect(fromPresets(player, makeGear({ [ItemSlot.ItemSlotRanged]: WAND }))).toEqual({ options: [], skipped: [] });
-	});
-
-	it('reports a slot that takes enchants when the presets list none of them', () => {
-		const player = makePresetPlayer({ Raid: [[ItemSlot.ItemSlotWrist, [WRIST_STRENGTH.effectId]]] });
-
-		expect(fromPresets(player, makeGear({ [ItemSlot.ItemSlotRanged]: BOW }))).toEqual({
-			options: [],
-			skipped: [{ slot: ItemSlot.ItemSlotRanged, reason: 'unlisted' }],
-		});
 	});
 
 	it('leaves a slot to the sim when a preset lists an implemented proc beside static enchants', () => {

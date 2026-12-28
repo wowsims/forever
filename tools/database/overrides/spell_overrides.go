@@ -17,8 +17,8 @@ import (
 type Field uint8
 
 const (
-	// Procs per minute, onto Spell.RPPM. Fails when SpellAuraOptions.SpellProcsPerMinuteID stops
-	// being zero on the row.
+	// Procs per minute, onto Spell.RPPM. Fails when the spell names a SpellProcsPerMinute rate
+	// (SpellAuraOptions.SpellProcsPerMinuteID).
 	PPM Field = iota + 1
 
 	// A flat threat bonus, onto Spell.FlatThreat. Fails when the spell gains an E_THREAT or
@@ -113,10 +113,10 @@ type Override struct {
 	Source  string // "EV-<n>" (docs/evidence), "tbc-carryover", "vanilla-carryover", "observed", "tooltip", "owner decision", "estimate"
 }
 
-// Tooltip-only area bonuses ("doubled in X areas"). Groups are AreaGroup ids; any counts.
+// Tooltip-only area bonuses ("doubled in X areas", "doubled at Night"). Any of the areas counts.
 type AreaBonus struct {
 	SpellID            int32
-	Groups             []int32
+	Areas              []proto.AreaType
 	Multiplier         float64
 	DurationMultiplier float64
 	Reason             string
@@ -126,7 +126,7 @@ type AreaBonus struct {
 var AreaBonuses = []AreaBonus{
 	{
 		SpellID:            1249113,
-		Groups:             []int32{9203},
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeVolcanic},
 		Multiplier:         2,
 		DurationMultiplier: 1,
 		Reason:             "Molten Fury: 'This effect is doubled in Volcanic areas'; no companion row, and 9203 is the Blackrock group no spell requires",
@@ -134,7 +134,7 @@ var AreaBonuses = []AreaBonus{
 	},
 	{
 		SpellID:            1249110,
-		Groups:             []int32{9164},
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeSnowy},
 		Multiplier:         2,
 		DurationMultiplier: 1,
 		Reason:             "Chthonic Power: 'This effect is doubled in Snowy areas'; no companion row",
@@ -142,7 +142,7 @@ var AreaBonuses = []AreaBonus{
 	},
 	{
 		SpellID:            1287571,
-		Groups:             []int32{9161},
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeForestGrassland},
 		Multiplier:         2,
 		DurationMultiplier: 2,
 		Reason:             "Monkey Business: 'Effect and duration are doubled in Forest and Grassland areas'; no companion row",
@@ -150,7 +150,7 @@ var AreaBonuses = []AreaBonus{
 	},
 	{
 		SpellID:            1291105,
-		Groups:             []int32{9326},
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeStrongholdsCities},
 		Multiplier:         2,
 		DurationMultiplier: 1,
 		Reason:             "Stabilized: 'This effect is doubled in Strongholds and Cities'; no companion row",
@@ -158,7 +158,7 @@ var AreaBonuses = []AreaBonus{
 	},
 	{
 		SpellID:            1293820,
-		Groups:             []int32{9326},
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeStrongholdsCities},
 		Multiplier:         2,
 		DurationMultiplier: 1,
 		Reason:             "Toy Soldier: 'This effect is doubled in Strongholds and Cities'; no companion row",
@@ -166,7 +166,7 @@ var AreaBonuses = []AreaBonus{
 	},
 	{
 		SpellID:            1321558,
-		Groups:             []int32{9163, 9202},
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeWasteland, proto.AreaType_AreaTypeHaunted},
 		Multiplier:         2,
 		DurationMultiplier: 1,
 		Reason:             "Siphon the Grave (Rotmender's Raiment 4pc): 'Restores twice as much Mana in Haunted and Wasteland areas'; no companion row",
@@ -174,7 +174,7 @@ var AreaBonuses = []AreaBonus{
 	},
 	{
 		SpellID:            15604,
-		Groups:             []int32{9165},
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeMountainous},
 		Multiplier:         2,
 		DurationMultiplier: 1,
 		Reason:             "Second Wind: 'This effect is doubled in Mountainous areas'; no companion row",
@@ -182,7 +182,7 @@ var AreaBonuses = []AreaBonus{
 	},
 	{
 		SpellID:            24865,
-		Groups:             []int32{9163, 9202},
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeWasteland, proto.AreaType_AreaTypeHaunted},
 		Multiplier:         2,
 		DurationMultiplier: 1,
 		Reason:             "Sanctified Orb: 'This effect is doubled in Wasteland and Haunted areas'; no companion row",
@@ -190,10 +190,42 @@ var AreaBonuses = []AreaBonus{
 	},
 	{
 		SpellID:            1287842,
-		Groups:             []int32{9326},
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeStrongholdsCities},
 		Multiplier:         2,
 		DurationMultiplier: 1,
 		Reason:             "Bastion of Tyranny (Mark of Tyranny): 'This effect is doubled in Strongholds and Cities'; no companion row",
+		Source:             "tooltip",
+	},
+	{
+		SpellID:            1306158,
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeNight},
+		Multiplier:         2,
+		DurationMultiplier: 1,
+		Reason:             "Moonwoven (Moonwoven Leggings): 'This effect is doubled at Night'; 1306160 states the amounts once more, and no row links it or states the time",
+		Source:             "tooltip",
+	},
+	{
+		SpellID:            1308023,
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeDay},
+		Multiplier:         2,
+		DurationMultiplier: 1,
+		Reason:             "Dawnbloom (Dawnbloom Bracers): 'This effect is doubled during the Day'; 1308024 states the amounts once more, and no row links it or states the time",
+		Source:             "tooltip",
+	},
+	{
+		SpellID:            1314828,
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeNight},
+		Multiplier:         2,
+		DurationMultiplier: 1,
+		Reason:             "Spirit of Eskhandar 3pc: 'This effect is doubled at Night'; 1314829 states the crit once more, and no row links it or states the time",
+		Source:             "tooltip",
+	},
+	{
+		SpellID:            1308816,
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeWater},
+		Multiplier:         2,
+		DurationMultiplier: 1,
+		Reason:             "Stillwater Striders: 'This effect is doubled while in or on Water'; 1308817 states the rating once more, and no row links it or states the water",
 		Source:             "tooltip",
 	},
 }
@@ -285,6 +317,13 @@ var VersusBonuses = []VersusBonus{
 		Source:      "tooltip",
 	},
 	{
+		SpellID:     1302354,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyPlant},
+		Reason:      "Treant Slayer (Treant's Bane): 'Deals $s2 times as much damage to Plants'",
+		Source:      "tooltip",
+	},
+	{
 		SpellID:     1302166,
 		EffectIndex: 1,
 		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyAquatic},
@@ -311,6 +350,44 @@ var VersusBonuses = []VersusBonus{
 		MobTypes:    []proto.MobType{proto.MobType_MobTypeUndead},
 		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilySwine},
 		Reason:      "Holy Cleaver (X'caliboar): 'Deals $s2 times as much damage to Undead and Swine'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1306622,
+		EffectIndex: 1,
+		MobTypes:    []proto.MobType{proto.MobType_MobTypeUndead},
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyPlant},
+		Reason:      "Rotcleaver: 'Deals $s2 times as much damage to Plants and Undead'",
+		Source:      "tooltip",
+	},
+	// In game an Undead or a Demon takes three times the damage (EV-0286).
+	{
+		SpellID:     1307940,
+		EffectIndex: 1,
+		MobTypes:    []proto.MobType{proto.MobType_MobTypeUndead, proto.MobType_MobTypeDemon},
+		Reason:      "Light in the Dark (Abysswalker Greathammer): 'Deals $s2 times as much damage to Undead and Demons'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1307288,
+		EffectIndex: 1,
+		MobTypes:    []proto.MobType{proto.MobType_MobTypeUndead},
+		Reason:      "Soulrip Staff: 'Deals $s2 times as much damage to Undead'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1308128,
+		EffectIndex: 0,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyElf},
+		Reason:      "Prism of Duality: 'Deals $s1 times as much damage to Elves'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1307696,
+		EffectIndex: 1,
+		MobTypes:    []proto.MobType{proto.MobType_MobTypeDragonkin},
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyWinged},
+		Reason:      "Secare'alas: 'Deals $s2 times as much damage to Dragonkin and Winged enemies'",
 		Source:      "tooltip",
 	},
 	{
@@ -362,6 +439,13 @@ var VersusBonuses = []VersusBonus{
 		MobTypes:   []proto.MobType{proto.MobType_MobTypeUndead},
 		Reason:     "Gloves of Holy Might: 'Damage is tripled against Undead'; neither 1325229 nor 1330855 states the 3",
 		Source:     "tooltip",
+	},
+	{
+		SpellID:    17501,
+		Multiplier: 2,
+		MobTypes:   []proto.MobType{proto.MobType_MobTypeUndead},
+		Reason:     "Cannonball Runner: 'This effect deals 2 times as much damage to Undead enemies'; neither 17501 nor 1300668 states the 2",
+		Source:     "EV-0288",
 	},
 	{
 		SpellID:     27656,
@@ -449,6 +533,13 @@ var VersusBonuses = []VersusBonus{
 		Source:      "tooltip",
 	},
 	{
+		SpellID:     1292674,
+		EffectIndex: 0,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyMurloc},
+		Reason:      "Cursed Murloc Eye: 'Deals $s1 times as much damage to Murlocs'",
+		Source:      "tooltip",
+	},
+	{
 		SpellID:    1318944,
 		Multiplier: 2,
 		Families:   []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyOrc, proto.CreatureFamily_CreatureFamilyOgre},
@@ -467,7 +558,7 @@ var Spells = []Override{
 		Field:   PPM,
 		Value:   1,
 		Reason:  "Darkmoon Card: Maelstrom: column reads 100, tooltip says 'Chance to strike'",
-		Source:  "tbc-carryover",
+		Source:  "EV-0283",
 	},
 	{
 		SpellID: 26480,
@@ -832,15 +923,22 @@ var Spells = []Override{
 	{
 		SpellID: 1318323,
 		Field:   PPM,
-		Value:   1.2,
-		Reason:  "Scented Runewood Brooch: 1.2 procs per minute on landed hits against Furbolg, a log fit not yet validated (EV-0136); the game files state none",
+		Value:   1.6,
+		Reason:  "Scented Runewood Brooch: 1.6 procs per minute on landed hits against Furbolg, a log fit not yet validated (EV-0136); the game files state none",
+		Source:  "observed",
+	},
+	{
+		SpellID: 1309322,
+		Field:   PPM,
+		Value:   1.75, // TODO: Count more wearers, on weapons of other speeds.
+		Reason:  "Right Tusk of Umbrinoth: 1.75 procs per minute on landed melee and ranged hits against Demons, a log fit not yet validated (EV-0337); the game files state none",
 		Source:  "observed",
 	},
 	{
 		SpellID: 1309550,
 		Field:   PPM,
-		Value:   1.35,
-		Reason:  "Claymore of Two Moons: 1.35 procs per minute on landed melee hits, read off paladins alone (EV-0163); the game files state none",
+		Value:   1.95,
+		Reason:  "Claymore of Two Moons: 1.95 procs per minute on landed melee hits; the game files state none; a log fit not yet validated (EV-0163)",
 		Source:  "observed",
 	},
 	{
@@ -893,6 +991,20 @@ var Spells = []Override{
 		Source:  "EV-0169",
 	},
 	{
+		SpellID: 1291807,
+		Field:   PPM,
+		Value:   0.95,
+		Reason:  "Embrace of the Viper 5-piece: 0.95 procs per minute on landed white swings, priced on the weapon or the form's paw; the game files state none",
+		Source:  "EV-0340",
+	},
+	{
+		SpellID: 1321587,
+		Field:   PPM,
+		Value:   1.6,
+		Reason:  "Rotmender's Raiment 5-piece: 1.6 procs per minute on each healing cast, priced on the spell's cast time in the game files with instants at 1.5 s; the game files state none",
+		Source:  "EV-0341",
+	},
+	{
 		SpellID: 1324684,
 		Field:   PPM,
 		Value:   1,
@@ -923,9 +1035,58 @@ var Spells = []Override{
 	{
 		SpellID: 1302190,
 		Field:   PPM,
+		Value:   2.05,
+		Reason:  "Energetic Rod: 2.05 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s, and on 1 s for an area channel's cast landing on each enemy; column reads 100, tooltip says 'Chance on landing a damaging spell'",
+		Source:  "EV-0239",
+	},
+	{
+		SpellID: 1307315,
+		Field:   PPM,
 		Value:   2,
-		Reason:  "Energetic Rod: 2 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s, and on 1 s for an area channel's cast landing on each enemy; column reads 100, tooltip says 'Chance on landing a damaging spell', a log fit not yet validated (EV-0239)",
+		Reason:  "Soulrip Staff: 2 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast'",
+		Source:  "EV-0297",
+	},
+	{
+		SpellID: 1308128,
+		Field:   PPM,
+		Value:   2.6,
+		Reason:  "Prism of Duality: 2.6 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s, and nothing on an area channel's landings; column reads 100, tooltip says 'Chance on harmful spellcast'",
+		Source:  "EV-0297",
+	},
+	{
+		SpellID: 1299948,
+		Field:   PPM,
+		Value:   1.85,
+		Reason:  "Spire of Hakkar: 1.85 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Harmful spell casts have a chance'",
+		Source:  "EV-0321",
+	},
+	{
+		SpellID: 1294644,
+		Field:   PPM,
+		Value:   1.75,
+		Reason:  "Farraki Kris: 1.75 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast'",
+		Source:  "EV-0321",
+	},
+	{
+		SpellID: 1293980,
+		Field:   PPM,
+		Value:   2,
+		Reason:  "Galgann's Firehammer: 2 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast'",
+		Source:  "EV-0321",
+	},
+	{
+		SpellID: 1297085,
+		Field:   PPM,
+		Value:   0.9,
+		Reason:  "Depleted Eye of Influence: 0.9 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast', a log fit not yet validated (EV-0321)",
 		Source:  "observed",
+	},
+	{
+		SpellID: 1305732,
+		Field:   PPM,
+		Value:   4.65,
+		Reason:  "Matron's Call: 4.65 procs per minute on each target a healing spell lands on, a heal over time's application included, each Penance heal bolt and the start of its channel, priced on the cast time with instants at 1.5 s; the game files state none",
+		Source:  "EV-0307",
 	},
 	{
 		SpellID: 1079,
@@ -1207,9 +1368,9 @@ var Spells = []Override{
 		Source:  "EV-0211",
 	},
 
-	// Flat threat in EV-0042, EV-0043, EV-0045, EV-0048, EV-0050, EV-0174. Heroic Strike Ranks 7 and 9
-	// carry 2.5 a level. Each rank's bonus is a whole number: a measured bonus rounds to the nearest one, and
-	// each share times its spell level is whole.
+	// Flat threat in EV-0042, EV-0043, EV-0045, EV-0048, EV-0050, EV-0174, EV-0248.
+	// Each rank's bonus is a whole number: a measured bonus rounds to the nearest one, and each share times its spell
+	// level is whole.
 	{
 		SpellID: 78,
 		Field:   FlatThreat,
@@ -1255,9 +1416,9 @@ var Spells = []Override{
 	{
 		SpellID: 11566,
 		Field:   ThreatPerSpellLevel,
-		Value:   2.5, // TODO: Measure Heroic Strike Rank 7 in game.
-		Reason:  "Heroic Strike Rank 7: Rank 4's measured share per spell level",
-		Source:  "EV-0004",
+		Value:   2.5,
+		Reason:  "Heroic Strike Rank 7: Rank 4's share per spell level, measured",
+		Source:  "EV-0248",
 	},
 	{
 		SpellID: 11567,

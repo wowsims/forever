@@ -141,7 +141,7 @@ func TestSpliceDefLines(t *testing.T) {
 	if !strings.Contains(got, "def fits(x) = spell(x).cast_time < 3s\n") {
 		t.Errorf("defSet wrote:\n%s", got)
 	}
-	// The panel shows a def's value without the comments in it and sends it back as it shows it; the comments go above
+	// The panel shows a def's value without the comments in it and sends it back as it shows it. The comments go above
 	// the def.
 	commented := strings.Replace(spliceBlocks, "< 2s or not $a", "< 2s // short casts\n    or not $a", 1)
 	d := Analyze(splicePath, []byte(commented), corpusNames(t), nil)

@@ -132,7 +132,7 @@ export const RotationTrack = memo(({ model, active, aplRun }: RotationTrackProps
 	const frameRef = useRef<RotationFrame>(EMPTY_FRAME);
 	// The rotation's own scroller measures zero while the chart view holds the pane hidden. A frame
 	// already windowed against this order stays, as emptying it would hand the shared scroller a
-	// shorter document to clamp against; a rebuild landing while hidden waits for the pane to come back.
+	// shorter document to clamp against. A rebuild landing while hidden waits for the pane to come back.
 	const held = frameRef.current.order === order ? frameRef.current : EMPTY_FRAME;
 	const frame = measurable ? nextFrame(frameRef.current, rowWindow, pps, order, rowFor) : held;
 	frameRef.current = frame;
@@ -171,7 +171,7 @@ export const RotationTrack = memo(({ model, active, aplRun }: RotationTrackProps
 	// Resolved on the first frame rather than at mount: a walk up from a node the browser has not
 	// laid out yet would cache the wrong scrollport. A non-`visible` overflow on either axis makes an
 	// element a scrollport for both, so the first ancestor that clips vertically is the one the rows
-	// are windowed against; the timeline's own scroller carries only the horizontal axis. Nothing
+	// are windowed against. The timeline's own scroller carries only the horizontal axis. Nothing
 	// listens to it for scroll here: that axis is the virtualizer's, and it subscribes itself.
 	const attachOuter = useCallback(() => {
 		const root = rootRef.current;
@@ -275,7 +275,7 @@ export const RotationTrack = memo(({ model, active, aplRun }: RotationTrackProps
 
 	const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
 		shownAtTouch.current = event.pointerType === 'touch' ? (hover ? `${hover.rowKey}:${hover.index}` : '') : null;
-		// Touch already pans both axes natively; taking the pointer would fight it.
+		// Touch already pans both axes natively. Taking the pointer would fight it.
 		if (pan.current || event.button !== 0 || event.pointerType === 'touch') return;
 		// Leave the eye toggles, the wowhead links and anything else interactive alone.
 		if ((event.target as Element).closest('button, a, input, select, textarea')) return;
@@ -312,7 +312,7 @@ export const RotationTrack = memo(({ model, active, aplRun }: RotationTrackProps
 		setPanning(false);
 	};
 
-	// The ruler sits outside the scroller, so a finger dragged along it pans the rows from here; it is `touch-pan-y`, so a
+	// The ruler sits outside the scroller, so a finger dragged along it pans the rows from here. It is `touch-pan-y`, so a
 	// vertical swipe on it still scrolls the page.
 	const rulerPan = useRef<{ pointerId: number; x: number; scrollLeft: number } | null>(null);
 	const onRulerPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {

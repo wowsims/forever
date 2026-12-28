@@ -4,17 +4,17 @@ import { describe, expect, it } from 'vitest';
 import { TargetPickerView } from './TargetPicker';
 
 describe('TargetPickerView', () => {
-	it('lays the identity, stat and threat fields out as three sections', () => {
-		const { getAllByTestId, queryByTestId } = render(
-			<TargetPickerView identity={<span>npc</span>} stats={<span>armor</span>} threat={<span>swing speed</span>} />,
+	it('leaves the Attacks group out without threat fields', () => {
+		const { getAllByTestId } = render(
+			<TargetPickerView
+				identity={<span>npc</span>}
+				identityFlags={<span>bleed</span>}
+				defenses={<span>armor</span>}
+				resistances={<span>fire</span>}
+				attackFlags={<span>parry</span>}
+			/>,
 		);
-		expect(getAllByTestId('target-picker-section').map(section => section.textContent)).toEqual(['npc', 'armor', 'swing speed']);
-		expect(queryByTestId('target-picker-section-placeholder')).toBeNull();
-	});
 
-	it('holds the third column with a hidden placeholder without threat fields', () => {
-		const { getAllByTestId, getByTestId } = render(<TargetPickerView identity={<span>npc</span>} stats={<span>armor</span>} threat={false} />);
 		expect(getAllByTestId('target-picker-section')).toHaveLength(2);
-		expect(getByTestId('target-picker-section-placeholder').getAttribute('aria-hidden')).toBe('true');
 	});
 });

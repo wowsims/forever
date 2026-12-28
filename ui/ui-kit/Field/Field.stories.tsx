@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
 import { Button } from '@ui-kit/Button';
 import { Input } from '@ui-kit/FormControl';
+import { InfoCard } from '@ui-kit/InfoCard';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { Field } from './Field';
@@ -18,7 +19,6 @@ const meta = {
 	argTypes: {
 		layout: { control: 'select', options: [undefined, 'inline', 'split', 'icon'] },
 		disabled: { control: 'boolean' },
-		grow: { control: 'boolean' },
 		className: { control: 'text' },
 		children: { control: false },
 		leading: { control: false },
@@ -34,6 +34,17 @@ type Story = StoryObj<typeof meta>;
 export const Inline: Story = { args: { layout: 'inline' } };
 export const Split: Story = { args: { layout: 'split' } };
 export const WithTooltip: Story = { args: { labelTooltip: 'Seconds of <b>human</b> reaction time before each cast.' } };
+export const WithFramedTooltip: Story = {
+	args: {
+		labelTooltip: (
+			<InfoCard>
+				<InfoCard.Header title="Cast Delay" />
+				<InfoCard.Section>Seconds of human reaction time before each cast.</InfoCard.Section>
+			</InfoCard>
+		),
+		hasFramedLabelTooltip: true,
+	},
+};
 export const WithDescription: Story = { args: { description: 'Delay before the first cast.' } };
 export const IconField: Story = {
 	args: { layout: 'icon', leading: <span className="ui-icon-picker-swatch" />, children: undefined },
@@ -127,7 +138,7 @@ export const Sizes: Story = {
 };
 export const PartsLeadingAndClear: Story = {
 	render: () => (
-		<Field.Root id="field-parts-search" grow={false}>
+		<Field.Root id="field-parts-search">
 			<Field.Leading>
 				<span className="ui-icon-picker-swatch" />
 			</Field.Leading>

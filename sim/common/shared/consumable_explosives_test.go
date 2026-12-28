@@ -7,7 +7,6 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -26,6 +25,7 @@ const (
 	testCrystalID      int32 = 991203
 	testUnskilledSapID int32 = 991204
 	testHolyWaterID    int32 = 991205
+	testGrenadeID      int32 = 991206
 )
 
 func init() {
@@ -40,14 +40,15 @@ func init() {
 		explosive(testCrystalID, 15239, 0, proto.Profession_ProfessionUnknown),
 		explosive(testUnskilledSapID, 13241, 300000, proto.Profession_Engineering),
 		explosive(testHolyWaterID, 17291, 0, proto.Profession_ProfessionUnknown),
+		explosive(testGrenadeID, 4068, 0, proto.Profession_ProfessionUnknown),
 	}})
-	for _, id := range []int32{goblinSapperID, testDynamiteID, testCrystalID, testUnskilledSapID, testHolyWaterID} {
+	for _, id := range []int32{goblinSapperID, testDynamiteID, testCrystalID, testUnskilledSapID, testHolyWaterID, testGrenadeID} {
 		NewSpellDataExplosive(id)
 	}
 }
 
 // A caster with the given profession carrying the consumables, against the given number of level 60
-// targets, its spells certain to hit and never to crit.
+// targets, its spells certain to hit. Only a spell with no defense type crits, at the class base spell crit.
 func newExplosiveSim(t *testing.T, consumes *proto.ConsumesSpec, profession proto.Profession, targetCount int) (*core.Simulation, *testCaster) {
 	t.Helper()
 	return newExplosiveSimAt(t, consumes, profession, targetCount, 60)
@@ -60,25 +61,20 @@ func newExplosiveSimAt(t *testing.T, consumes *proto.ConsumesSpec, profession pr
 		targets[i] = &proto.Target{Name: "target", Level: level, MobType: proto.MobType_MobTypeDemon}
 	}
 
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{Parties: []*proto.Party{{
-			Players: []*proto.Player{{
-				Name:        "Caster",
-				Class:       proto.Class_ClassShaman,
-				Race:        proto.Race_RaceTroll,
-				Buffs:       &proto.IndividualBuffs{},
-				Spec:        &proto.Player_ElementalShaman{},
-				Equipment:   &proto.EquipmentSpec{},
-				Consumables: consumes,
-				Profession1: profession,
-				Rotation:    &proto.APLRotation{},
-			}},
-			Buffs: &proto.PartyBuffs{},
-		}}},
-		Encounter: &proto.Encounter{Targets: targets, Duration: 180},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{
+		Players: []*proto.Player{{
+			Name:        "Caster",
+			Class:       proto.Class_ClassShaman,
+			Race:        proto.Race_RaceTroll,
+			Buffs:       &proto.IndividualBuffs{},
+			Spec:        &proto.Player_ElementalShaman{},
+			Equipment:   &proto.EquipmentSpec{},
+			Consumables: consumes,
+			Profession1: profession,
+			Rotation:    &proto.APLRotation{},
+		}},
+		Buffs: &proto.PartyBuffs{},
+	}}}, &proto.Encounter{Targets: targets, Duration: 180})
 
 	caster := sim.Raid.Parties[0].Players[0].(*testCaster)
 	caster.AddStatsDynamic(sim, stats.Stats{
@@ -174,7 +170,11 @@ func TestAnAreaExplosivesCapCountsOnlyTheCreatureTypesItsRowNames(t *testing.T) 
 	}
 	sim.Step()
 
-	if got, low, high := water.SpellMetrics[hit.UnitIndex].TotalDamage, effect.Min(), effect.Max(); got < low || got > high {
+	metrics, low, high := water.SpellMetrics[hit.UnitIndex], effect.Min(), effect.Max()
+	if metrics.Crits > 0 {
+		low, high = 2*low, 2*high
+	}
+	if got := metrics.TotalDamage; got < low || got > high {
 		t.Errorf("the %v enemy took %v, want one whole roll of %v to %v", named[0], got, low, high)
 	}
 	for _, other := range sim.Encounter.ActiveTargetUnits {
@@ -277,6 +277,27 @@ func TestStunExplosiveMissesAStunImmuneTarget(t *testing.T) {
 	}
 }
 
+// Iron Grenade 4068 stuns every target its area hits, and a stun-immune target takes no stun.
+func TestStunExplosiveStunsEveryTargetItHits(t *testing.T) {
+	for _, c := range []struct {
+		level   int32
+		stunned bool
+	}{{60, true}, {63, false}} {
+		sim, caster := newExplosiveSimAt(t, &proto.ConsumesSpec{ExplosiveId: testGrenadeID}, proto.Profession_ProfessionUnknown, 3, c.level)
+		grenade := onUseSpell(t, caster, testGrenadeID)
+		landed := sim.CurrentTime + grenade.DefaultCast.CastTime + time.Millisecond
+		if !grenade.Cast(sim, sim.Encounter.ActiveTargetUnits[0]) {
+			t.Fatalf("the grenade could not be thrown at the level %d targets", c.level)
+		}
+		stepPast(t, sim, landed)
+		for _, target := range sim.Encounter.ActiveTargetUnits {
+			if got := target.HasActiveAuraWithTag(core.StunAuraTag); got != c.stunned {
+				t.Errorf("level %d target %d is stunned: %v, want %v", c.level, target.UnitIndex, got, c.stunned)
+			}
+		}
+	}
+}
+
 // Throwing the dynamite half a second before a swing is due leaves the swing timer running: the swing
 // lands on time inside the cast, and the one after it a swing later.
 func TestDynamiteLeavesTheSwingTimerRunning(t *testing.T) {
@@ -331,13 +352,6 @@ func TestCrystalChargeLandsAfterItsFlight(t *testing.T) {
 	stepPast(t, sim, start+time.Second+time.Millisecond)
 	if charge.SpellMetrics[target.UnitIndex].TotalDamage == 0 {
 		t.Errorf("the charge had dealt nothing 1 s after it was used")
-	}
-}
-
-func TestSapperAllowsShapeshiftedUse(t *testing.T) {
-	_, caster := newExplosiveSim(t, &proto.ConsumesSpec{ExtraIds: []int32{goblinSapperID}}, proto.Profession_Engineering, 1)
-	if sapper := onUseSpell(t, caster, goblinSapperID); sapper.CastRequirement.NotShapeshifted {
-		t.Error("Sapper requires leaving form")
 	}
 }
 

@@ -10,7 +10,7 @@ const devGear: PresetGear = { name: 'Dev', gear: gearOf(1), devOnly: true };
 const releasedGear: PresetGear = { name: 'Released', gear: gearOf(2) };
 const talents = { name: 'Talents', data: SavedTalents.create({ talentsString: '1' }) };
 
-// Only the fields `withoutDevOnlyGear` reads; the rest of a spec does not matter here.
+// Only the fields `withoutDevOnlyGear` reads. The rest of a spec does not matter here.
 const spec = (defaultGear: EquipmentSpec) =>
 	({
 		defaults: { gear: defaultGear },

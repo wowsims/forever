@@ -19,7 +19,7 @@ export interface BonusStatsPickerProps {
 export const BonusStatsPicker = ({ unitStat, label, onCommit }: BonusStatsPickerProps) => {
 	const player = usePlayer();
 	const rootStat = unitStat.hasRootStat() ? unitStat.getRootStat() : undefined;
-	// A rating stat is stored as the rating its percent costs; a school hit row is stored as the percent itself.
+	// A rating stat is stored as the rating its percent costs. A school hit row is stored as the percent itself.
 	const storedAsRating = unitStat.isPercentRating();
 	const percentInput = storedAsRating || unitStat.isRatingBackedPercent();
 

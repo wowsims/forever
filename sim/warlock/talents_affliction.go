@@ -8,19 +8,22 @@ import (
 func (warlock *Warlock) registerAfflictionTalents() {
 	// Tier 1
 	// Improved Life Tap implemented in lifetap.go
-	warlock.applySuppression()
-	warlock.applyImprovedCorruption()
+	spelldata.ParseStatic(&warlock.Character, spellData.Suppression.Rank(warlock.Talents.Suppression))
+	spelldata.ParseStatic(&warlock.Character, spellData.ImprovedCorruption.Rank(warlock.Talents.ImprovedCorruption))
 
 	// Tier 2
-	warlock.applyGrimReach()
+	// Grim Reach raises the range of the Affliction spells by 10/20%, read from the talent.
+	spelldata.ParseStatic(&warlock.Character, spellData.GrimReach.Rank(warlock.Talents.GrimReach))
 	warlock.applySoulHarvest()
-	warlock.applyImprovedDrains()
+	spelldata.ParseStatic(&warlock.Character, spellData.ImprovedDrains.Rank(warlock.Talents.ImprovedDrains))
 
 	// Tier 3
-	warlock.applyImprovedBaneOfAgony()
-	warlock.applyFelConcentration()
+	spelldata.ParseStatic(&warlock.Character, spellData.ImprovedBaneOfAgony.Rank(warlock.Talents.ImprovedBaneOfAgony))
+	// The chance a hit does not push back the drains and Wrack. The mod lands on the spells the class flags
+	// name, but a channel runs as a dot and no hit shortens it, so it changes nothing.
+	spelldata.ParseStatic(&warlock.Character, spellData.FelConcentration.Rank(warlock.Talents.FelConcentration))
 	warlock.registerAmplifyCurse()
-	warlock.applyPandemic()
+	spelldata.ParseStatic(&warlock.Character, spellData.Pandemic.Rank(warlock.Talents.Pandemic))
 
 	// Tier 4
 	warlock.applyMalevolence()
@@ -32,42 +35,18 @@ func (warlock *Warlock) registerAfflictionTalents() {
 	// Soul Siphon implemented via helper functions that calculate the multiplier, and are called by the affected spells.
 
 	// Tier 6
-	warlock.applyShadowMastery()
+	// Effect 1 raises direct damage and effect 2 periodic damage.
+	// Effect 1's class flags include Corruption, which has no direct damage.
+	spelldata.ParseStatic(&warlock.Character, spellData.ShadowMastery.Rank(warlock.Talents.ShadowMastery))
 
 	// Tier 7
 	warlock.applyWrack()
 }
 
-// --- Tier 1 ---
-
-func (warlock *Warlock) applySuppression() {
-	if warlock.Talents.Suppression == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warlock.Character, spellData.Suppression.Rank(warlock.Talents.Suppression))
-}
-
-func (warlock *Warlock) applyImprovedCorruption() {
-	if warlock.Talents.ImprovedCorruption == 0 {
-		return
-	}
-	spelldata.ParseStatic(&warlock.Character, spellData.ImprovedCorruption.Rank(warlock.Talents.ImprovedCorruption))
-}
-
 // --- Tier 2 ---
 
-// Grim Reach raises the range of the Affliction spells by 10/20%, read from the talent.
-func (warlock *Warlock) applyGrimReach() {
-	if warlock.Talents.GrimReach == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warlock.Character, spellData.GrimReach.Rank(warlock.Talents.GrimReach))
-}
-
 // Soul Harvest's talent states no proc, so the trigger is the kill Drain Soul's PROC_FLAG_KILL hears:
-// the raid's kill roll decides it. The buff spell states the 2/2 value; the talent's dummies price it at each
+// the raid's kill roll decides it. The buff spell states the 2/2 value, and the talent's dummies price it at each
 // rank.
 func (warlock *Warlock) applySoulHarvest() {
 	if warlock.Talents.SoulHarvest == 0 {
@@ -75,49 +54,20 @@ func (warlock *Warlock) applySoulHarvest() {
 	}
 
 	buffRow := spellData.SoulHarvestTriggered.ByID(1242853)
-	buff := warlock.RegisterAura(spelldata.AuraConfig(buffRow))
-	spelldata.ParseEffects(&warlock.Character, buff, buffRow,
+	buff := spelldata.RegisterBuff(&warlock.Character, buffRow,
 		spelldata.ScaledByRanks(warlock.Talents.SoulHarvest, spellData.SoulHarvest.Len()))
 
 	warlock.MakeProcTriggerAura(core.ProcTrigger{
 		Name:     "Soul Harvest - Trigger",
 		Callback: core.CallbackOnKill,
 		ExtraCondition: func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
-			return warlock.DrainSoul.Dot(result.Target).IsActive()
+			return anyActiveOn(warlock.drainSouls, result.Target)
 		},
-		Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			buff.Activate(sim)
-		},
+		Handler: core.ActivateAura(buff),
 	})
 }
 
-func (warlock *Warlock) applyImprovedDrains() {
-	if warlock.Talents.ImprovedDrains == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warlock.Character, spellData.ImprovedDrains.Rank(warlock.Talents.ImprovedDrains))
-}
-
 // --- Tier 3 ---
-func (warlock *Warlock) applyImprovedBaneOfAgony() {
-	if warlock.Talents.ImprovedBaneOfAgony == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warlock.Character, spellData.ImprovedBaneOfAgony.Rank(warlock.Talents.ImprovedBaneOfAgony))
-}
-
-// The chance a hit does not push back the drains and Wrack. The mod lands on the spells the class flags
-// name, but a channel runs as a dot and no hit shortens it, so it changes nothing.
-func (warlock *Warlock) applyFelConcentration() {
-	if warlock.Talents.FelConcentration == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warlock.Character, spellData.FelConcentration.Rank(warlock.Talents.FelConcentration))
-}
-
 func (warlock *Warlock) registerAmplifyCurse() {
 	if !warlock.Talents.AmplifyCurse {
 		return
@@ -143,9 +93,7 @@ func (warlock *Warlock) registerAmplifyCurse() {
 	warlock.AmplifyCurseAura = warlock.RegisterAura(auraConfig)
 
 	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Flags(core.SpellFlagAPL))
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		warlock.AmplifyCurseAura.Activate(sim)
-	}
+	config.ApplyEffects = warlock.AmplifyCurseAura.ActivateOnCast
 	warlock.AmplifyCurse = warlock.RegisterSpell(config)
 
 	// Never cast on its own: the APL decides which curse takes the amp.
@@ -154,14 +102,6 @@ func (warlock *Warlock) registerAmplifyCurse() {
 		Type:            core.CooldownTypeDPS,
 		DisableAutocast: true,
 	})
-}
-
-func (warlock *Warlock) applyPandemic() {
-	if warlock.Talents.Pandemic == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warlock.Character, spellData.Pandemic.Rank(warlock.Talents.Pandemic))
 }
 
 // --- Tier 4 ---
@@ -199,9 +139,7 @@ func (warlock *Warlock) applyNightfall() {
 	spelldata.ParseEffects(&warlock.Character, warlock.NightfallProcAura, shadowTrance)
 
 	trigger := spelldata.ProcTrigger(&warlock.Character, spellData.Nightfall.Rank(warlock.Talents.Nightfall),
-		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			warlock.NightfallProcAura.Activate(sim)
-		})
+		core.ActivateAura(warlock.NightfallProcAura))
 	// The talent names no spells, so the trigger takes the class flags of each triggering spell.
 	trigger.ClassFlags = combineClassFlags(
 		spellData.Corruption.Highest().ClassFlags,
@@ -228,7 +166,8 @@ func (warlock *Warlock) applySiphonLife() {
 		return
 	}
 
-	warlock.registerSiphonLifeSpell()
+	// Every rank, for downranking, with rank 4 last. Rank 1 is the talent's own spell.
+	warlock.SiphonLife = spelldata.RegisterRanks(spellData.SiphonLife.Trained(), warlock.registerSiphonLifeRank)
 }
 
 func (warlock *Warlock) soulSiphonPerEffect() float64 {
@@ -266,13 +205,8 @@ func (warlock *Warlock) soulSiphonChannelConfig(rankedSpell *spelldata.Spell, ti
 		}
 	}
 
-	// Roll to hit and apply as dot
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcOutcome(sim, target, spell.OutcomeMagicHitNoHitCounter)
-		if result.Landed() {
-			spell.Dot(target).Apply(sim)
-		}
-		spell.DealOutcome(sim, result)
+		spell.CalcAndApplyDot(sim, target, spell.OutcomeMagicHitNoHitCounter)
 	}
 
 	// Calculate expected damage, scaled by Soul Siphon multiplier.
@@ -283,17 +217,6 @@ func (warlock *Warlock) soulSiphonChannelConfig(rankedSpell *spelldata.Spell, ti
 	}
 
 	return config
-}
-
-// --- Tier 6 ---
-func (warlock *Warlock) applyShadowMastery() {
-	if warlock.Talents.ShadowMastery == 0 {
-		return
-	}
-
-	// Effect 1 raises direct damage and effect 2 periodic damage.
-	// Effect 1's class flags include Corruption, which has no direct damage.
-	spelldata.ParseStatic(&warlock.Character, spellData.ShadowMastery.Rank(warlock.Talents.ShadowMastery))
 }
 
 // --- Tier 7 ---

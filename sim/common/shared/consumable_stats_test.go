@@ -9,7 +9,6 @@ import (
 	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -42,18 +41,13 @@ func newConsumablesSim(consumes *proto.ConsumesSpec, raidBuffs *proto.RaidBuffs)
 		Consumables: consumes,
 	}
 
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{
-			Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}},
-			Buffs:   raidBuffs,
-		},
-		Encounter: &proto.Encounter{
-			Targets:  []*proto.Target{{Name: "target", Level: 60}},
-			Duration: 180,
-		},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{
+		Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}},
+		Buffs:   raidBuffs,
+	}, &proto.Encounter{
+		Targets:  []*proto.Target{{Name: "target", Level: 60}},
+		Duration: 180,
+	})
 	return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 
@@ -105,7 +99,7 @@ func TestWellFedTakesTheValueItsTriggerHandsOver(t *testing.T) {
 	}
 }
 
-// 17538 states Agility and critical strike chance for its duration; the flat stats the catalogue
+// 17538 states Agility and critical strike chance for its duration. The flat stats the catalogue
 // carries name only the Agility.
 func TestElixirTakesEveryEffectAndTheDurationOfItsRow(t *testing.T) {
 	registerStatConsumable(t, elixirOfTheMongooseID)
@@ -161,11 +155,10 @@ func TestShortBuffIsUsedOnItsCooldown(t *testing.T) {
 	}
 }
 
-// The Zanza group holds Spirit of Zanza 20079 and the Blasted Lands buffs: only the first the spec
-// names is up.
+// The Zanza group holds the Blasted Lands buffs: only the first the spec names is up.
 func TestOnlyTheFirstOfTheZanzaGroupApplies(t *testing.T) {
-	const roids, scorpok, zanza int32 = 8410, 8412, 20079
-	for _, id := range []int32{roids, scorpok, zanza} {
+	const roids, scorpok, cortex int32 = 8410, 8412, 8423
+	for _, id := range []int32{roids, scorpok, cortex} {
 		registerStatConsumable(t, id)
 	}
 
@@ -175,8 +168,8 @@ func TestOnlyTheFirstOfTheZanzaGroupApplies(t *testing.T) {
 	}{
 		{"R.O.I.D.S. then Ground Scorpok Assay", []int32{roids, scorpok}},
 		{"Ground Scorpok Assay then R.O.I.D.S.", []int32{scorpok, roids}},
-		{"Spirit of Zanza then R.O.I.D.S.", []int32{zanza, roids}},
-		{"R.O.I.D.S. then Spirit of Zanza", []int32{roids, zanza}},
+		{"Cerebral Cortex Compound then R.O.I.D.S.", []int32{cortex, roids}},
+		{"R.O.I.D.S. then Cerebral Cortex Compound", []int32{roids, cortex}},
 	} {
 		gain := statGain(&proto.ConsumesSpec{ExtraIds: tc.ids}, &proto.RaidBuffs{})
 		if first := soloGain(tc.ids[0]); !gain.EqualsWithTolerance(first, 1e-9) {
@@ -392,6 +385,28 @@ func TestTheRaidBuffsOverwriteTheIntellectSpiritAndStaminaOfTheElixirsAndScrolls
 	}
 }
 
+// Scroll of Cat Familiar 277493 adds its Intellect under Arcane Intellect and beside Elixir of Greater
+// Intellect 9179 (EV-0329).
+func TestCatFamiliarStacksWithTheIntellectBuffs(t *testing.T) {
+	const catFamiliar, greaterIntellect int32 = 277493, 9179
+	for _, id := range []int32{catFamiliar, greaterIntellect} {
+		registerStatConsumable(t, id)
+	}
+	cat := soloGain(catFamiliar)[stats.Intellect]
+	if cat <= 0 {
+		t.Fatalf("Scroll of Cat Familiar adds %v Intellect, want some", cat)
+	}
+	if gain := statGain(&proto.ConsumesSpec{ExtraIds: []int32{catFamiliar}}, &proto.RaidBuffs{ArcaneIntellect: true}); gain[stats.Intellect] != cat {
+		t.Errorf("under Arcane Intellect, Scroll of Cat Familiar adds %v Intellect, want its own %v", gain[stats.Intellect], cat)
+	}
+	elixir := soloGain(greaterIntellect)[stats.Intellect]
+	both := statGain(&proto.ConsumesSpec{ElixirIds: []int32{greaterIntellect}, ExtraIds: []int32{catFamiliar}}, &proto.RaidBuffs{})
+	if both[stats.Intellect] != elixir+cat {
+		t.Errorf("beside Elixir of Greater Intellect, Scroll of Cat Familiar brings %v Intellect, want the elixir's %v and its own %v",
+			both[stats.Intellect], elixir, cat)
+	}
+}
+
 // Elixir of the Mongoose's 13452 crit stacks with Moonkin Aura's and Leader of the Pack's.
 func TestTheElixirCritStacksWithTheRaidCrit(t *testing.T) {
 	registerStatConsumable(t, elixirOfTheMongooseID)
@@ -436,8 +451,7 @@ func TestNoElixirOrScrollOutbidsTheRaidBuffOfItsStat(t *testing.T) {
 	}
 	checked := 0
 	for _, consumable := range database.Load().Consumables {
-		if consumable.Type != proto.ConsumableType_ConsumableTypeElixir && consumable.Type != proto.ConsumableType_ConsumableTypeScroll &&
-			!consumable.CountsWithElixirs || len(consumable.ItemEffects) == 0 {
+		if !countsWithElixirs(core.ConsumableFromProto(consumable)) || len(consumable.ItemEffects) == 0 {
 			continue
 		}
 		for _, buff := range consumableBuffs(spelldata.Find(consumable.ItemEffects[0].BuffId)) {

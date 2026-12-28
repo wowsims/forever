@@ -7,7 +7,6 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -23,21 +22,21 @@ func mindtapOnUse() *proto.ItemEffect   { return testOnUse(1302205, 180000, 0, 0
 func init() {
 	registerBarTester(proto.Player_Rogue{}, proto.Spec_SpecRogue, func(c *testCaster) {
 		c.EnableEnergyBar(core.EnergyBarOptions{MaxEnergy: 100, MaxComboPoints: 5, UnitClass: proto.Class_ClassRogue})
-	}, func(player *proto.Player, spec any) { player.Spec = spec.(*proto.Player_Rogue) })
+	})
 	registerBarTester(proto.Player_DpsWarrior{}, proto.Spec_SpecDpsWarrior, func(c *testCaster) {
 		c.EnableRageBar(core.RageBarOptions{MaxRage: 100, BaseRageMultiplier: 1})
-	}, func(player *proto.Player, spec any) { player.Spec = spec.(*proto.Player_DpsWarrior) })
+	})
 	registerBarTester(proto.Player_Mage{}, proto.Spec_SpecMage, func(c *testCaster) {
 		c.EnableManaBar()
-	}, func(player *proto.Player, spec any) { player.Spec = spec.(*proto.Player_Mage) })
+	})
 }
 
-func registerBarTester(options any, spec proto.Spec, enable func(*testCaster), setSpec func(*proto.Player, any)) {
+func registerBarTester(options any, spec proto.Spec, enable func(*testCaster)) {
 	core.RegisterAgentFactory(options, spec, func(character *core.Character, _ *proto.Player, _ *proto.Raid) core.Agent {
 		c := &testCaster{Character: *character}
 		enable(c)
 		return c
-	}, setSpec)
+	})
 }
 
 func testRogue() *proto.Player {
@@ -67,10 +66,7 @@ func newBarSim(t *testing.T, player *proto.Player, trinkets ...testTrinket) (*co
 // newBarSim in an encounter in the areas given.
 func newBarSimIn(t *testing.T, areas []proto.AreaType, player *proto.Player, trinkets ...testTrinket) (*core.Simulation, *testCaster) {
 	t.Helper()
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotTrinket2+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	for i, trinket := range trinkets {
 		core.AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{{Id: trinket.id, Name: "Test Trinket",
 			Type: proto.ItemType_ItemTypeTrinket, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}},
@@ -84,19 +80,14 @@ func newBarSimIn(t *testing.T, areas []proto.AreaType, player *proto.Player, tri
 	player.Equipment = &proto.EquipmentSpec{Items: items}
 	player.Rotation = &proto.APLRotation{}
 
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{Parties: []*proto.Party{{
-			Players: []*proto.Player{player},
-			Buffs:   &proto.PartyBuffs{},
-		}}},
-		Encounter: &proto.Encounter{
-			Targets:   []*proto.Target{{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}},
-			Duration:  600,
-			AreaTypes: areas,
-		},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{
+		Players: []*proto.Player{player},
+		Buffs:   &proto.PartyBuffs{},
+	}}}, &proto.Encounter{
+		Targets:   []*proto.Target{{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}},
+		Duration:  600,
+		AreaTypes: areas,
+	})
 	return sim, sim.Raid.Parties[0].Players[0].(*testCaster)
 }
 
@@ -190,7 +181,7 @@ func TestOnUseEnergizeGivesAWarriorTheTooltipsRage(t *testing.T) {
 	}
 }
 
-// Warmth of Forgiveness 23027 casts 28760, E_ENERGIZE mana; Robe of the Archmage 14152 casts 18385,
+// Warmth of Forgiveness 23027 casts 28760, E_ENERGIZE mana. Robe of the Archmage 14152 casts 18385,
 // a mana gain rolled over a spread.
 func TestOnUseEnergizeRestoresAManaUsersMana(t *testing.T) {
 	const warmthID, robeID int32 = 991304, 991305

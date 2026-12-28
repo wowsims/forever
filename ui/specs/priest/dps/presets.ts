@@ -3,18 +3,21 @@ import { Spec, Stat } from '@generated/proto/common';
 import { Stats } from '@sim/proto/stats';
 
 import DefaultsJson from './defaults.siml';
+import PreRaidGearJson from './gear_sets/pre_raid.gear.siml';
 
 // The spec's defaults, from defaults.siml.
 export const Defaults = PresetUtils.specDefaultsFromSettings(Spec.SpecDpsPriest, DefaultsJson);
 
 export const ROTATION_PRESET_DEFAULT = PresetUtils.makePresetAPLRotation('Default', DefaultsJson.player.rotation);
 
-export const ShadowGear = PresetUtils.makePresetGear('Shadow', DefaultsJson.player.equipment);
+export const Phase1BisGear = PresetUtils.makePresetGear('Phase 1 BiS', DefaultsJson.player.equipment);
+
+export const PreRaidGear = PresetUtils.makePresetGear('Pre-Raid BiS', PreRaidGearJson);
 
 export const StandardTalents = PresetUtils.makePresetTalents('Standard', Defaults.talents);
-export const ShadowBuild = PresetUtils.makePresetBuildFromSiml('Shadow', Spec.SpecDpsPriest, DefaultsJson, { gear: ShadowGear });
+export const ShadowBuild = PresetUtils.makePresetBuildFromSiml('Shadow', Spec.SpecDpsPriest, DefaultsJson, { gear: Phase1BisGear });
 
-// Measured with the sim's stat weights on the defaults.siml build. Haste rating loses damage on it.
+// Measured with the sim's stat weights on the defaults.siml build in the Pre-Raid BiS gear. Haste rating loses damage on it.
 export const ShadowEpWeights = PresetUtils.makePresetEpWeights(
 	'Shadow',
 	Stats.fromMap({

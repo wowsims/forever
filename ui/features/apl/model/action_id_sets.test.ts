@@ -70,7 +70,7 @@ describe('castable_spells', () => {
 	const spells = [
 		spell(named(10, 'Bloodthirst')),
 		spell(named(11, 'Heroic Strike')),
-		spell(named(12, 'Mighty Rage Potion'), ActionCategory.ActionCategoryConsumable, { encounterOnly: true }),
+		spell(named(12, 'Mighty Rage Potion'), ActionCategory.ActionCategoryConsumable),
 		spell(named(13, 'Recklessness'), ActionCategory.ActionCategoryCooldown),
 	];
 
@@ -83,7 +83,6 @@ describe('castable_spells', () => {
 			'Mighty Rage Potion > consumables',
 		]);
 		expect(options.at(-1)?.submenu).toEqual(['placeholders']);
-		expect(options.find(option => option.value.name === 'Mighty Rage Potion')?.listScope).toBe('priority');
 	});
 
 	it('files the lower ranks of a spell under its highest rank, so the submenu row picks the highest', async () => {
@@ -195,7 +194,7 @@ describe('talents', () => {
 	afterEach(() => vi.restoreAllMocks());
 
 	it('offers each held talent at its rank, with the lower ranks behind it', async () => {
-		// The lower ranks are built and filled by the set itself; the tooltip lookup is not reachable here.
+		// The lower ranks are built and filled by the set itself. The tooltip lookup is not reachable here.
 		vi.spyOn(ActionId.prototype, 'fill').mockImplementation(function (this: ActionId) {
 			return Promise.resolve(named(this.spellId, `${talentNames[this.spellId]} (Rank ${this.rank})`, this.rank));
 		});

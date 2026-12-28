@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -75,6 +76,10 @@ func (warrior *Warrior) GetCharacter() *core.Character {
 	return &warrior.Character
 }
 
+func (warrior *Warrior) GetWarrior() *Warrior {
+	return warrior
+}
+
 func (warrior *Warrior) AddRaidBuffs(raidBuffs *proto.RaidBuffs) {
 }
 
@@ -111,6 +116,7 @@ func (warrior *Warrior) Initialize() {
 	warrior.registerVictoryRush()
 
 	warrior.registerStances()
+	warrior.ShapeshiftForm = warrior.defaultStanceForm()
 	warrior.registerBattleShout()
 	warrior.registerDemoralizingShout()
 	warrior.registerChallengingShout()
@@ -122,14 +128,22 @@ func (warrior *Warrior) Reset(_ *core.Simulation) {
 	warrior.curQueuedAutoSpell = nil
 	warrior.pendingQueue = nil
 
+	if form := warrior.defaultStanceForm(); form != 0 {
+		warrior.ShapeshiftForm = form
+	}
+}
+
+// The form of the stance the warrior starts each fight in, which the character sheet states too; 0 for none.
+func (warrior *Warrior) defaultStanceForm() dbcenums.ShapeshiftForm {
 	switch warrior.DefaultStance {
 	case proto.WarriorStance_WarriorStanceBattle:
-		warrior.ShapeshiftForm = battleStanceRank.ShapeshiftForm()
+		return battleStanceRank.ShapeshiftForm()
 	case proto.WarriorStance_WarriorStanceDefensive:
-		warrior.ShapeshiftForm = defensiveStanceRank.ShapeshiftForm()
+		return defensiveStanceRank.ShapeshiftForm()
 	case proto.WarriorStance_WarriorStanceBerserker:
-		warrior.ShapeshiftForm = berserkerStanceRank.ShapeshiftForm()
+		return berserkerStanceRank.ShapeshiftForm()
 	}
+	return 0
 }
 
 func (warrior *Warrior) OnEncounterStart(sim *core.Simulation) {}
@@ -170,7 +184,6 @@ func NewWarrior(character *core.Character, options *proto.WarriorOptions, talent
 
 	warrior.AddStatDependency(stats.Strength, stats.AttackPower, 2)
 	warrior.AddStatDependency(stats.Agility, stats.PhysicalCritPercent, core.CritPerAgiMaxLevel[character.Class])
-	warrior.AddStatDependency(stats.BonusArmor, stats.Armor, 1)
 
 	// Without a delay the sim re-queues Heroic Strike faster than a player can, which lands
 	// back-to-back hits around extra attacks.

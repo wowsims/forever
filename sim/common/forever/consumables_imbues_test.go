@@ -8,7 +8,6 @@ import (
 	"github.com/wowsims/forever/sim/common/forever"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -25,23 +24,12 @@ const (
 )
 
 func weaponSlots(mainHand, offHand int32) []*proto.ItemSpec {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotOffHand+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
-	items[proto.ItemSlot_ItemSlotMainHand].Id = mainHand
-	items[proto.ItemSlot_ItemSlotOffHand].Id = offHand
-	return items
+	return setPieces(map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotMainHand: mainHand, proto.ItemSlot_ItemSlotOffHand: offHand}).Items
 }
 
 func stonedWarrior(t *testing.T, consumes *proto.ConsumesSpec, swapped []*proto.ItemSpec) (*core.Simulation, *core.Character) {
 	t.Helper()
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid:       stonedRaid(consumes, swapped),
-		Encounter:  stonedEncounter,
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(stonedRaid(consumes, swapped), stonedEncounter)
 	return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 
@@ -75,19 +63,19 @@ func stoneCrit(t *testing.T) float64 {
 	return crit
 }
 
-// Each weapon carries its own copy of Elemental Sharpening Stone 18262's 22755, and its crit reaches the
-// attacks made with the hand the stone is on, and no other attack.
-func TestElementalSharpeningStoneCritReachesItsOwnHand(t *testing.T) {
+// Each weapon carries its own copy of Elemental Sharpening Stone 18262's 22755, and each copy's crit
+// reaches the attacks of both hands and no other attack (EV-0310).
+func TestElementalSharpeningStoneCritReachesBothHands(t *testing.T) {
 	_, bare := stonedWarrior(t, &proto.ConsumesSpec{}, nil)
 	crit := stoneCrit(t)
 	for _, tc := range []struct {
 		name                 string
 		mhImbueId, ohImbueId int32
-		mhStones, ohStones   float64
+		stones               float64
 	}{
-		{"main hand", elementalSharpener, 0, 1, 0},
-		{"off hand", 0, elementalSharpener, 0, 1},
-		{"both hands", elementalSharpener, elementalSharpener, 1, 1},
+		{"main hand", elementalSharpener, 0, 1},
+		{"off hand", 0, elementalSharpener, 1},
+		{"both hands", elementalSharpener, elementalSharpener, 2},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, stoned := stonedWarrior(t, &proto.ConsumesSpec{MhImbueId: tc.mhImbueId, OhImbueId: tc.ohImbueId}, nil)
@@ -95,32 +83,46 @@ func TestElementalSharpeningStoneCritReachesItsOwnHand(t *testing.T) {
 			if delta := stoned.GetStat(stats.PhysicalCritPercent) - bare.GetStat(stats.PhysicalCritPercent); delta != 0 {
 				t.Errorf("the stone adds %v%% crit to every attack, want none", delta)
 			}
-			wantMH, wantOH := crit*tc.mhStones, crit*tc.ohStones
+			want := crit * tc.stones
 			mh := stoned.AutoAttacks.MHAuto().BonusCritPercent - bare.AutoAttacks.MHAuto().BonusCritPercent
 			oh := stoned.AutoAttacks.OHAuto().BonusCritPercent - bare.AutoAttacks.OHAuto().BonusCritPercent
-			if mh != wantMH || oh != wantOH {
-				t.Errorf("the stone adds %v%% main-hand and %v%% off-hand crit, want %v and %v", mh, oh, wantMH, wantOH)
+			if mh != want || oh != want {
+				t.Errorf("the stones add %v%% main-hand and %v%% off-hand crit, want %v on each", mh, oh, want)
 			}
 		})
 	}
 }
 
-// The stone's crit on the main hand shows on the character sheet as a consumable.
+// A stone on either hand shows on the sheet's main-hand and off-hand crit as a consumable (EV-0310).
 func TestElementalSharpeningStoneCritShowsAsAConsumableOnTheSheet(t *testing.T) {
 	sheet := func(consumes *proto.ConsumesSpec) *proto.PlayerStats {
 		request := &proto.ComputeStatsRequest{Raid: stonedRaid(consumes, nil), Encounter: stonedEncounter}
 		return core.ComputeStats(request).RaidStats.Parties[0].Players[0]
 	}
-	bare, stoned := sheet(&proto.ConsumesSpec{}), sheet(&proto.ConsumesSpec{MhImbueId: elementalSharpener})
-
-	crit := proto.PseudoStat_PseudoStatMeleeCritPercent
-	if got, want := stoned.GearStats.PseudoStats[crit], bare.GearStats.PseudoStats[crit]; got != want {
-		t.Errorf("the gear column shows %v%% main-hand crit, want the bare warrior's %v%%", got, want)
-	}
-	gained := (stoned.ConsumesStats.PseudoStats[crit] - stoned.BuffsStats.PseudoStats[crit]) -
-		(bare.ConsumesStats.PseudoStats[crit] - bare.BuffsStats.PseudoStats[crit])
-	if want := stoneCrit(t); !core.WithinToleranceFloat64(want, gained, 1e-9) {
-		t.Errorf("the consumes column gains %v%% main-hand crit from the stone, want %v%%", gained, want)
+	bare := sheet(&proto.ConsumesSpec{})
+	crit := stoneCrit(t)
+	for _, tc := range []struct {
+		name     string
+		consumes *proto.ConsumesSpec
+		stones   float64
+	}{
+		{"main hand", &proto.ConsumesSpec{MhImbueId: elementalSharpener}, 1},
+		{"off hand", &proto.ConsumesSpec{OhImbueId: elementalSharpener}, 1},
+		{"both hands", &proto.ConsumesSpec{MhImbueId: elementalSharpener, OhImbueId: elementalSharpener}, 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			stoned := sheet(tc.consumes)
+			for _, ps := range []proto.PseudoStat{proto.PseudoStat_PseudoStatMeleeCritPercent, proto.PseudoStat_PseudoStatOffHandCritPercent} {
+				if got, want := stoned.GearStats.PseudoStats[ps], bare.GearStats.PseudoStats[ps]; got != want {
+					t.Errorf("the gear column shows %v%% %v, want the bare warrior's %v%%", got, ps, want)
+				}
+				gained := (stoned.ConsumesStats.PseudoStats[ps] - stoned.BuffsStats.PseudoStats[ps]) -
+					(bare.ConsumesStats.PseudoStats[ps] - bare.BuffsStats.PseudoStats[ps])
+				if want := crit * tc.stones; !core.WithinToleranceFloat64(want, gained, 1e-9) {
+					t.Errorf("the consumes column gains %v%% %v, want %v%%", gained, ps, want)
+				}
+			}
+		})
 	}
 }
 
@@ -152,21 +154,21 @@ func TestElementalSharpeningStoneTurnsOffWhenTheStonedWeaponSwapsAway(t *testing
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			sim, character := stonedWarrior(t, &proto.ConsumesSpec{MhImbueId: elementalSharpener}, tc.swapped)
-			mhAuto := character.AutoAttacks.MHAuto()
-			if want := stoneCrit(t); mhAuto.BonusCritPercent != want {
-				t.Fatalf("the main-hand auto gains %v%% crit before the swap, want %v", mhAuto.BonusCritPercent, want)
+			mhAuto, ohAuto := character.AutoAttacks.MHAuto(), character.AutoAttacks.OHAuto()
+			if want := stoneCrit(t); mhAuto.BonusCritPercent != want || ohAuto.BonusCritPercent != want {
+				t.Fatalf("the autos gain %v%% and %v%% crit before the swap, want %v on each", mhAuto.BonusCritPercent, ohAuto.BonusCritPercent, want)
 			}
 
 			character.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Swap1, false)
 
-			if mhAuto.BonusCritPercent != 0 {
-				t.Errorf("the main-hand auto keeps %v%% crit once the stoned weapon is swapped away, want none", mhAuto.BonusCritPercent)
+			if mhAuto.BonusCritPercent != 0 || ohAuto.BonusCritPercent != 0 {
+				t.Errorf("the autos keep %v%% and %v%% crit once the stoned weapon is swapped away, want none", mhAuto.BonusCritPercent, ohAuto.BonusCritPercent)
 			}
 		})
 	}
 }
 
-// A stone the spec names for the item swap set's main hand reaches the main-hand attacks while that
+// A stone the spec names for the item swap set's main hand reaches the attacks of both hands while that
 // weapon is worn, and no attack of the main set's.
 func TestElementalSharpeningStoneOnTheSwapWeaponTurnsOnWhenSwappedIn(t *testing.T) {
 	sim, character := stonedWarrior(t, &proto.ConsumesSpec{SwapMhImbueId: elementalSharpener}, weaponSlots(northernShortsword, warKnife))
@@ -176,14 +178,14 @@ func TestElementalSharpeningStoneOnTheSwapWeaponTurnsOnWhenSwappedIn(t *testing.
 	}
 
 	character.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Swap1, false)
-	if want := stoneCrit(t); mhAuto.BonusCritPercent != want || ohAuto.BonusCritPercent != 0 {
-		t.Errorf("with the stoned swap weapon worn the autos gain %v%% and %v%% crit, want %v on the main hand alone",
+	if want := stoneCrit(t); mhAuto.BonusCritPercent != want || ohAuto.BonusCritPercent != want {
+		t.Errorf("with the stoned swap weapon worn the autos gain %v%% and %v%% crit, want %v on each",
 			mhAuto.BonusCritPercent, ohAuto.BonusCritPercent, want)
 	}
 
 	character.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Main, false)
-	if mhAuto.BonusCritPercent != 0 {
-		t.Errorf("the main-hand auto keeps %v%% crit once the main set is worn again, want none", mhAuto.BonusCritPercent)
+	if mhAuto.BonusCritPercent != 0 || ohAuto.BonusCritPercent != 0 {
+		t.Errorf("the autos keep %v%% and %v%% crit once the main set is worn again, want none", mhAuto.BonusCritPercent, ohAuto.BonusCritPercent)
 	}
 }
 
@@ -206,7 +208,7 @@ func TestBaleImbuesPierceOneSchool(t *testing.T) {
 		{277487, true, false},
 		{277496, false, true},
 	} {
-		_, character := warriorWithConsumes(t, &proto.ConsumesSpec{MhImbueId: c.imbue}, staff, 0, proto.MobType_MobTypeUnknown)
+		_, character := warriorWithConsumes(t, &proto.ConsumesSpec{MhImbueId: c.imbue}, staff, proto.MobType_MobTypeUnknown)
 
 		piercing := character.PseudoStats.SchoolSpellPiercing
 		fire, frost := piercing[stats.SchoolIndexFire], piercing[stats.SchoolIndexFrost]
@@ -220,8 +222,8 @@ func TestBaleImbuesPierceOneSchool(t *testing.T) {
 	}
 }
 
-// Scroll of Imbue Spark 277489's listener registers on any wearer; Scroll of Imbue Manablade 277498's
-// only on a wearer with a mana bar, which a warrior lacks.
+// Scroll of Imbue Spark 277489's listener registers on any wearer. Scroll of Imbue Manablade 277498's
+// listener registers only on a wearer with a mana bar, which a warrior lacks.
 func TestProcImbuesRegisterTheirListeners(t *testing.T) {
 	for _, c := range []struct {
 		imbue, weapon int32
@@ -231,7 +233,7 @@ func TestProcImbuesRegisterTheirListeners(t *testing.T) {
 		{277489, northernShortsword, "Scroll of Imbue Spark", true},
 		{277498, warKnife, "Scroll of Imbue Manablade", false},
 	} {
-		_, character := warriorWithConsumes(t, &proto.ConsumesSpec{MhWeaponImbueId: c.imbue}, c.weapon, 0, proto.MobType_MobTypeUnknown)
+		_, character := warriorWithConsumes(t, &proto.ConsumesSpec{MhWeaponImbueId: c.imbue}, c.weapon, proto.MobType_MobTypeUnknown)
 
 		enchant := core.GetConsumableByID(c.imbue).TemporaryEnchant
 		if enchant == nil {

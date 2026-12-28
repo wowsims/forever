@@ -39,7 +39,7 @@ var topLines = [][3]string{ // label, insert, detail
 	{"def", "def ", "def name(p, …) = <value>: a value each call reads as, its parameters replaced"},
 }
 
-// The item fields of ConsumesSpec, by proto name, and the consumable types each offers; a field not listed offers
+// The item fields of ConsumesSpec, by proto name, and the consumable types each offers. A field not listed offers
 // every consumable.
 var consumableTypes = map[string][]proto.ConsumableType{
 	"resource_pot_id":    {proto.ConsumableType_ConsumableTypePotion},
@@ -94,7 +94,7 @@ func (d *Doc) complete(at Position, c *DatabaseCatalog) []Completion {
 }
 
 // The file's variables, groups, sequences and placeholders. A bracket left open, as one is while its call is typed,
-// joins every line below it into its statement; the file is then read without the lines that open one, as often as a
+// joins every line below it into its statement. The file is then read without the lines that open one, as often as a
 // continuation line left behind opens another.
 func (b *completer) definitions() []occurrence {
 	if b.read {
@@ -294,12 +294,7 @@ func (b *completer) line(column0 bool) {
 
 // The action kinds in APLAction's declaration order.
 func (ix *schemaIndex) actionKindList() []*aplKind {
-	out := make([]*aplKind, 0, len(ix.actionKinds))
-	for _, k := range ix.actionKinds {
-		out = append(out, k)
-	}
-	slices.SortFunc(out, func(a, b *aplKind) int { return a.field.Index() - b.field.Index() })
-	return out
+	return slices.SortedFunc(maps.Values(ix.actionKinds), func(a, b *aplKind) int { return a.field.Index() - b.field.Index() })
 }
 
 func (b *completer) steps(when bool) {
@@ -438,7 +433,7 @@ func (b *completer) variables() {
 	}
 }
 
-// The unit words; as prefixes, each followed by its dot.
+// The unit words. As prefixes, each is followed by its dot.
 func (b *completer) units(prefixes bool) {
 	for _, word := range slices.Concat(b.d.ix.unitWordList(), indexedUnits) {
 		if prefixes {
@@ -782,7 +777,7 @@ func (b *completer) enchants(slot, itemName, before string) {
 	if itemName != "" {
 		item, found = b.catalogItem(itemName)
 	}
-	for _, name := range sortedKeys(b.d.names.Enchants) {
+	for _, name := range slices.Sorted(maps.Keys(b.d.names.Enchants)) {
 		entry := b.d.names.Enchants[name]
 		if v == nil || !slices.Contains(entry.Slots, proto.ItemSlot(v.Number)) {
 			continue

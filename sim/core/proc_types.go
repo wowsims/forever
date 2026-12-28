@@ -25,7 +25,7 @@ const procFlagAnyAttackDealt = dbcenums.PROC_FLAG_DEAL_MELEE_SWING |
 const procFlagAnyDirectDealt = procFlagAnyAttackDealt | dbcenums.PROC_FLAG_DEAL_HARMFUL_SPELL
 
 // What the mask alone cannot say, read off the spell's tooltip by the caller. The mask states
-// which hits reach the listener; the wording around it states the trigger condition and, for the
+// which hits reach the listener. The wording around it states the trigger condition and, for the
 // helpful bits, whether they mean anything at all.
 type ProcHint uint16
 
@@ -73,7 +73,7 @@ type ProcTypeInfo struct {
 	HearsCountedSwings bool
 	Outcome            HitOutcome
 	RequireDamageDealt bool
-	// The hit must deal damage or come from a spell with a DoT; see ProcTrigger.
+	// The hit must deal damage or come from a spell with a DoT. See ProcTrigger.
 	RequireDamageComponent bool
 	Unsupported            []string // named bits the decoder does not model, empty when supported
 }
@@ -82,7 +82,7 @@ type ProcTypeInfo struct {
 //
 // ProcHintNamedAbility is decoded past: a trigger restricted to one named ability is a shape no
 // ProcTypeMask can state, so the caller refuses those spells rather than the decoder. Which
-// outcome ProcHintOutcomeTaken names is the caller's too, for the same reason; all the decode
+// outcome ProcHintOutcomeTaken names is the caller's too, for the same reason. All the decode
 // takes from that hint is that the trigger is an outcome carrying no damage.
 func DecodeProcTypeMask(mask [2]uint32, hint ProcHint) ProcTypeInfo {
 	info := ProcTypeInfo{RequireDamageDealt: true}
@@ -154,10 +154,10 @@ func DecodeProcTypeMask(mask [2]uint32, hint ProcHint) ProcTypeInfo {
 	spellCastMask := castWord != 0 &&
 		castWord&^(dbcenums.PROC_FLAG_DEAL_HARMFUL_SPELL|dbcenums.PROC_FLAG_DEAL_HELPFUL_SPELL) == 0
 
-	// Whether the cast itself is the trigger. A mask of only the harmful-spell bit does not care
-	// whether the spell landed. Any other spell-bit mask is a cast on the tooltip's word alone. Cast
-	// triggers in EV-0094.
-	castOnly := spellCastMask && (castWord == dbcenums.PROC_FLAG_DEAL_HARMFUL_SPELL || hint.Matches(ProcHintCastTrigger))
+	// Whether the cast itself is the trigger, which a spell-bit mask is on the tooltip's word alone.
+	// The harmful-spell bit alone listens to the landing, so a missed spell rolls nothing (EV-0094,
+	// EV-0328).
+	castOnly := spellCastMask && hint.Matches(ProcHintCastTrigger)
 
 	// A tooltip naming an outcome is the exception to all of it: a crit is only known once the
 	// hit resolves, so those stay on hit-dealt.
@@ -277,7 +277,7 @@ func DecodeProcTypeMask(mask [2]uint32, hint ProcHint) ProcTypeInfo {
 		info.Callback &= ^CallbackOnPeriodicDamageDealt
 	}
 
-	// The kill bit is the killing blow, which the kill roll credits; the target-dies bit is any enemy
+	// The kill bit is the killing blow, which the kill roll credits. The target-dies bit is any enemy
 	// dying. In game these are two events, so a mask carrying both fires twice on a credited kill.
 	if word&dbcenums.PROC_FLAG_KILL != 0 {
 		info.Callback |= CallbackOnKill

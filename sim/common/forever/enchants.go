@@ -10,7 +10,6 @@ import (
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
-	"github.com/wowsims/forever/sim/core/stats"
 )
 
 // Revelation's buff per class. No warrior or rogue gains one in the logs (EV-0149).
@@ -88,193 +87,30 @@ func init() {
 		IsWeaponProc:   true,
 	}, nil)
 
-	// Felsteel Shield Spike
-	// EffectID: 2714, Proc SpellID: 29455
-	// Permanently attaches a felsteel spike to your shield that deals 26 to 38 damage to attackers whose melee attacks you block.
-	// https://www.wowhead.com/forever/spell=29455
-	shared.NewProcDamageEffect(shared.ProcDamageEffect{
-		EnchantID: 2714,
-		SpellID:   29455,
-		School:    core.SpellSchoolPhysical,
-		MinDmg:    26,
-		MaxDmg:    38,
-		IsMelee:   true,
-		Flags:     core.SpellFlagNoOnCastComplete | core.SpellFlagPassiveSpell | core.SpellFlagNoOnDamageDealt,
-		Trigger: core.ProcTrigger{
-			Name:       "Felsteel Shield Spike",
-			Callback:   core.CallbackOnSpellHitTaken,
-			ProcMask:   core.ProcMaskMelee,
-			Outcome:    core.OutcomeBlock,
-			ProcChance: 1,
-		},
-	})
+	// Enchant Weapon - Demonslaying
+	// EffectID: 912, Proc SpellID: 13907
+	// Permanently enchant a melee weapon to have a chance of stunning and doing heavy damage to demons.
+	// https://www.wowhead.com/forever/spell=13915
+	// Observed PPM in EV-0277.
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{
+		Name:           "Enchant Weapon - Demonslaying",
+		EnchantID:      912,
+		TriggerSpellID: 13907,
+		BuffSpellID:    13907,
+		IsWeaponProc:   true,
+	}, nil)
 
-	// Mongoose
-	// EffectID: 2673, Proc SpellID: 28093
-	// Permanently enchant a Melee Weapon to occasionally increase Agility by 120 and attack speed slightly (2%).
-	core.NewEnchantEffect(2673, func(agent core.Agent) {
-		character := agent.GetCharacter()
-		duration := time.Second * 15
-
-		createMongooseAuras := func(slot proto.ItemSlot) *core.StatBuffAura {
-			labelSuffix := core.Ternary(slot == proto.ItemSlot_ItemSlotMainHand, " (MH)", " (OH)")
-			aura := character.NewTemporaryStatsAuraWrapped(
-				"Lightning Speed"+labelSuffix,
-				core.ActionID{SpellID: 28093}.WithHand(slot),
-				stats.Stats{stats.Agility: 120},
-				duration,
-				func(aura *core.Aura) {
-					aura.ApplyOnGain(func(aura *core.Aura, sim *core.Simulation) {
-						character.MultiplyAttackSpeed(sim, 1.02)
-					})
-					aura.ApplyOnExpire(func(aura *core.Aura, sim *core.Simulation) {
-						character.MultiplyAttackSpeed(sim, 1/1.02)
-					})
-				},
-			)
-			character.AddStatProcBuff(2673, aura, true, []proto.ItemSlot{slot})
-			character.ItemSwap.RegisterWeaponEnchantBuff(aura.Aura, 2673)
-			return aura
-		}
-
-		mhAuras := createMongooseAuras(proto.ItemSlot_ItemSlotMainHand)
-		ohAuras := createMongooseAuras(proto.ItemSlot_ItemSlotOffHand)
-
-		character.MakeProcTriggerAura(core.ProcTrigger{
-			Name:         "Enchant Weapon - Mongoose",
-			Callback:     core.CallbackOnSpellHitDealt,
-			ActionID:     core.ActionID{SpellID: 28093},
-			IsWeaponProc: true,
-			DPM:          character.NewDynamicLegacyProcForEnchant(2673, 1.0, 0),
-			Outcome:      core.OutcomeLanded,
-			Handler: func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
-				core.Ternary(spell.IsOH(), ohAuras, mhAuras).Activate(sim)
-			},
-		})
-	})
-
-	// Executioner
-	// EffectID: 3225, Proc SpellID: 42976
-	// PPM: ?, ICD: 0
-	// Permanently enchant a Melee Weapon to occasionally ignore 840 of your enemy's armor.  Requires a level 60 or higher item.
-	core.NewEnchantEffect(3225, func(agent core.Agent) {
-		character := agent.GetCharacter()
-		duration := time.Second * 15
-
-		aura := character.NewTemporaryStatsAura(
-			"Executioner",
-			core.ActionID{SpellID: 42976},
-			stats.Stats{stats.ArmorPenetration: 840},
-			duration,
-		)
-		character.AddStatProcBuff(3225, aura, true, core.AllMeleeWeaponSlots())
-		character.ItemSwap.RegisterWeaponEnchantBuff(aura.Aura, 3225)
-
-		character.MakeProcTriggerAura(core.ProcTrigger{
-			Name:         "Enchant Weapon - Executioner",
-			Callback:     core.CallbackOnSpellHitDealt,
-			ActionID:     core.ActionID{SpellID: 28093},
-			IsWeaponProc: true,
-			DPM:          character.NewDynamicLegacyProcForEnchant(3225, 1.0, 0),
-			Outcome:      core.OutcomeLanded,
-			Handler: func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-				aura.Activate(sim)
-			},
-		})
-	})
-
-	// Deathfrost
-	// EffectID: 3273, Proc SpellID: 46579, Damage SpellID: 46579, Debuff SpellID: 46629
-	// Permanently enchant a weapon so your damaging spells and melee weapon hits occasionally inflict an additional 150 Frost damage
-	// and reduce the target's melee, ranged, and casting speed by 15% for 8 sec.  Requires a level 60 or higher item.
-	core.NewEnchantEffect(3273, func(agent core.Agent) {
-		character := agent.GetCharacter()
-		duration := time.Second * 8
-		effect := 0.85
-
-		debuffArray := character.NewEnemyAuraArray(func(target *core.Unit) *core.Aura {
-			return target.GetOrRegisterAura(core.Aura{
-				Label:    "Deathfrost",
-				Duration: duration,
-				ActionID: core.ActionID{SpellID: 46629},
-				OnGain: func(aura *core.Aura, sim *core.Simulation) {
-					aura.Unit.MultiplyAttackSpeed(sim, effect)
-					aura.Unit.MultiplyRangedSpeed(sim, effect)
-					aura.Unit.MultiplyCastSpeed(sim, effect)
-				},
-				OnExpire: func(aura *core.Aura, sim *core.Simulation) {
-					aura.Unit.MultiplyAttackSpeed(sim, 1/effect)
-					aura.Unit.MultiplyRangedSpeed(sim, 1/effect)
-					aura.Unit.MultiplyCastSpeed(sim, 1/effect)
-				},
-			})
-		})
-
-		dfSpell := character.RegisterSpell(core.SpellConfig{
-			ActionID:    core.ActionID{SpellID: 46579},
-			SpellSchool: core.SpellSchoolFrost,
-			DefenseType: core.DefenseTypeMagic,
-			Flags:       core.SpellFlagNoOnCastComplete | core.SpellFlagPassiveSpell | core.SpellFlagProc,
-			ProcMask:    core.ProcMaskSpellDamage,
-
-			DamageMultiplier: 1,
-			ThreatMultiplier: 1,
-
-			ApplyEffects: func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-				spell.CalcAndDealDamage(sim, target, 150, spell.OutcomeMagicCrit)
-			},
-		})
-
-		// Enchant 3273 has two halves that both cast 46579, a combat spell and the Equip aura 46662. The
-		// 25 s lockout is 46662's proc recovery; the combat half has none in the game files, so the two
-		// halves share one.
-		// The roll and the lockout are taken in ExtraCondition: the handler runs a batch window later,
-		// and hits landing on the same timestamp would all pass a lockout consumed there.
-		lockout := core.Cooldown{
-			Timer:    character.NewTimer(),
-			Duration: time.Second * 25,
-		}
-		meleeDPM := character.NewDynamicLegacyProcForEnchant(3273, 0, 0.5)
-		handler := func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			debuffArray.Get(result.Target).Activate(sim)
-			dfSpell.Cast(sim, result.Target)
-		}
-
-		character.MakeProcTriggerAura(core.ProcTrigger{
-			Name:         "Enchant Weapon - Deathfrost (Melee)",
-			Callback:     core.CallbackOnSpellHitDealt,
-			ActionID:     core.ActionID{SpellID: 46579},
-			IsWeaponProc: true,
-			Outcome:      core.OutcomeLanded,
-			ExtraCondition: func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
-				if !lockout.IsReady(sim) || !meleeDPM.Proc(sim, spell.ProcMask, "Deathfrost (Melee)") {
-					return false
-				}
-				lockout.Use(sim)
-				return true
-			},
-			Handler: handler,
-		})
-
-		character.MakeProcTriggerAura(core.ProcTrigger{
-			Name:     "Enchant Weapon - Deathfrost (Spell)",
-			Callback: core.CallbackOnSpellHitDealt | core.CallbackOnPeriodicDamageDealt,
-			ActionID: core.ActionID{SpellID: 46662},
-			ProcMask: core.ProcMaskSpellDamage,
-			Outcome:  core.OutcomeLanded,
-
-			RequireDamageComponent: true,
-
-			ExtraCondition: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) bool {
-				if !lockout.IsReady(sim) || !sim.Proc(0.5, "Deathfrost (Spell)") {
-					return false
-				}
-				lockout.Use(sim)
-				return true
-			},
-			Handler: handler,
-		})
-	})
+	// Enchant Weapon - Icy Chill
+	// EffectID: 1894, Proc SpellID: 20005
+	// Permanently enchant a melee weapon to often chill the target reducing their movement and attack speed.
+	// https://www.wowhead.com/forever/spell=20029
+	// Observed PPM in EV-0250.
+	shared.NewSpellDataDebuffProc(shared.SpellDataProc{
+		Name:           "Enchant Weapon - Icy Chill",
+		EnchantID:      1894,
+		TriggerSpellID: 20005,
+		IsWeaponProc:   true,
+	}, nil)
 
 	// Enchant Weapon - Insight
 	// https://www.wowhead.com/forever/spell=1248757
@@ -312,7 +148,7 @@ func init() {
 	// Enchant Weapon - Revelation
 	// EffectID: 8217, Proc SpellID: 1248806
 	// The proc spell names no buff: each class with spells to crit has a Revelation of its own, and the
-	// wearer gets its class's, with that spell's class flags and charge. No rate in game files; the
+	// wearer gets its class's, with that spell's class flags and charge. No rate in game files. The
 	// enchant's effect entry carries the chance.
 	core.NewEnchantEffect(8217, func(agent core.Agent) {
 		character := agent.GetCharacter()
@@ -322,8 +158,7 @@ func init() {
 		}
 
 		row := spelldata.MustFind(buffID)
-		buff := character.RegisterAura(spelldata.AuraConfig(row))
-		spelldata.ParseEffects(character, buff, row)
+		buff := spelldata.RegisterBuff(character, row)
 		character.ItemSwap.RegisterWeaponEnchantBuff(buff, 8217)
 		crit := row.Effect(dbcenums.A_ADD_FLAT_MODIFIER, int32(dbcenums.SPELLMOD_CRITICAL_CHANCE)).BaseValue()
 		if heals, ok := revelationUncrittedHeals[character.Class]; ok {
@@ -354,7 +189,8 @@ func init() {
 		}
 
 		// Channel crit ticks in EV-0149.
-		firstTickHit, _ := core.OncePerCast()
+		firstTickHit, resetFirstTickHit := core.OncePerCast()
+		character.RegisterResetEffect(func(_ *core.Simulation) { resetFirstTickHit() })
 		buff.AttachProcTriggerCallback(&character.Unit, core.ProcTrigger{
 			Name:               "Revelation Charge - Channel Tick",
 			Callback:           core.CallbackOnSpellHitDealt | core.CallbackOnHealDealt,
@@ -423,6 +259,7 @@ func init() {
 		shares := map[*core.Spell]float64{}
 		var lastSpell *core.Spell
 		var lastAt time.Duration
+		character.RegisterResetEffect(func(_ *core.Simulation) { lastSpell = nil })
 		trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
 			if isAttack(spell) {
 				return false
@@ -445,39 +282,24 @@ func init() {
 		character.ItemSwap.RegisterEnchantProc(8217, character.MakeProcTriggerAura(trigger))
 	})
 
-	// Scopes
-	core.NewEnchantEffect(2722, func(agent core.Agent) {
-		character := agent.GetCharacter()
-		ranged := character.AutoAttacks.Ranged()
-		ranged.BaseDamageMin += 10
-		ranged.BaseDamageMax += 10
-	})
-
-	core.NewEnchantEffect(2723, func(agent core.Agent) {
-		character := agent.GetCharacter()
-		ranged := character.AutoAttacks.Ranged()
-		ranged.BaseDamageMin += 12
-		ranged.BaseDamageMax += 12
-	})
-
-	movementSpeedEnchants := []int32{
-		911,  // Enchant Boots - Minor Speed
-		2939, // Enchant Boots - Cat's Swiftness
-		2940, // Enchant Boots - Boar's Speed
+	// Each run speed enchant and the spell that states its speed.
+	movementSpeedEnchants := []struct{ enchantID, spellID int32 }{
+		{911, 13889},    // Enchant Boots - Minor Speed
+		{8737, 1328947}, // Enchant Boots - Speed
 	}
 
-	for _, enchantID := range movementSpeedEnchants {
-		core.NewEnchantEffect(enchantID, func(agent core.Agent) {
+	for _, e := range movementSpeedEnchants {
+		core.NewEnchantEffect(e.enchantID, func(agent core.Agent) {
 			character := agent.GetCharacter()
 			// The game files state the run speed as A_MOD_INCREASE_SPEED, and only the highest of those
 			// counts, so it bids in the active category.
 			aura := core.MakePermanent(character.GetOrRegisterAura(core.Aura{
-				Label:    "Minor Run Speed",
-				ActionID: core.ActionID{SpellID: 13889},
+				Label:    core.GetEnchantByEffectID(e.enchantID).Name,
+				ActionID: core.ActionID{SpellID: e.spellID},
 			}))
-			aura.NewActiveMovementSpeedEffect(spelldata.MustFind(13889).EffectN(1).Percent())
+			aura.NewActiveMovementSpeedEffect(spelldata.MustFind(e.spellID).EffectN(1).Percent())
 
-			character.ItemSwap.RegisterEnchantProc(enchantID, aura)
+			character.ItemSwap.RegisterEnchantProc(e.enchantID, aura)
 		})
 	}
 }

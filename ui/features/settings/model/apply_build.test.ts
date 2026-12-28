@@ -20,6 +20,7 @@ const fromProto = vi.fn();
 const setReactionTime = vi.fn();
 const setReactionTimeMax = vi.fn();
 const setChannelClipDelay = vi.fn();
+const setChannelClipDelayMax = vi.fn();
 
 let live: APLRotation;
 
@@ -32,6 +33,7 @@ const host = () => {
 	setReactionTime.mockClear();
 	setReactionTimeMax.mockClear();
 	setChannelClipDelay.mockClear();
+	setChannelClipDelayMax.mockClear();
 	return {
 		player: {
 			setAplRotation,
@@ -39,6 +41,7 @@ const host = () => {
 			setReactionTime,
 			setReactionTimeMax,
 			setChannelClipDelay,
+			setChannelClipDelayMax,
 			setRace: vi.fn(),
 			itemSwapSettings: { setEnableItemSwap: vi.fn() },
 		},
@@ -89,29 +92,39 @@ describe('applyBuild player timings', () => {
 	});
 
 	it('applies the ones it does state', () => {
-		applyBuild({ name: 'x', settings: { name: 'x', playerOptions: { reactionTimeMs: 250, channelClipDelayMs: 50 } } } as any, host());
+		applyBuild(
+			{ name: 'x', settings: { name: 'x', playerOptions: { reactionTimeMs: 250, channelClipDelayMs: 50, channelClipDelayMaxMs: 200 } } } as any,
+			host(),
+		);
 
 		expect(setReactionTime).toHaveBeenCalledWith(250);
 		expect(setChannelClipDelay).toHaveBeenCalledWith(50);
+		expect(setChannelClipDelayMax).toHaveBeenCalledWith(200);
 	});
 
-	// A preset that means zero can say so; only `makePresetSettingsHelper` decides what "stated" is.
+	// A preset that means zero can say so. Only `makePresetSettingsHelper` decides what "stated" is.
 	it('applies a stated zero', () => {
 		applyBuild({ name: 'x', settings: { name: 'x', playerOptions: { reactionTimeMs: 0 } } } as any, host());
 
 		expect(setReactionTime).toHaveBeenCalledWith(0);
 	});
 
-	// The TS builds state a reaction with no top; one left from an earlier build or the page would make it a range.
+	// The TS builds state a reaction with no top. One left from an earlier build or the page would make it a range.
 	it('makes a reaction stated without a top a fixed one', () => {
 		applyBuild({ name: 'x', settings: { name: 'x', playerOptions: { reactionTimeMs: 100 } } } as any, host());
 
 		expect(setReactionTimeMax).toHaveBeenCalledWith(0);
 	});
+
+	it('makes a clip delay stated without a top a fixed one', () => {
+		applyBuild({ name: 'x', settings: { name: 'x', playerOptions: { channelClipDelayMs: 100 } } } as any, host());
+
+		expect(setChannelClipDelayMax).toHaveBeenCalledWith(0);
+	});
 });
 
 describe('applyBuild reforge settings', () => {
-	// Preset builds carry a partial; fromProto is the full-replace deserialization path.
+	// Preset builds carry a partial, and fromProto is the full-replace deserialization path.
 	it('merges the preset instead of replacing every field', () => {
 		const reforgeSettings = ReforgeSettingsProto.create({ useCustomEpValues: true });
 

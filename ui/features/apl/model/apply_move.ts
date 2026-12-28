@@ -1,6 +1,7 @@
 import { carryId, hasId, keyFor, moveItem } from '@features/inputs/list_ids';
 import { type APLAction, APLListItem, APLPrepullAction, type APLRotation, type APLValue } from '@generated/proto/apl';
-import { randomUUID } from '@sim/utils/misc';
+
+import { constantOf, newAplValue } from './values';
 
 /** The priority pane's tree: two section items, `PREPULL` and `PRIORITY`, each holding its rows. */
 export const APL_ROWS = 'apl';
@@ -33,7 +34,7 @@ export const valueListGroup = (owner: APLValue): string => `${VALUES}${owner.uui
 export const actionListGroup = (owner: APLAction): string => `${ACTIONS}${keyFor(owner, 0)}`;
 
 interface Slot {
-	/** Lists of one family exchange items; `prepull` and `priority` convert theirs on the way. */
+	/** Lists of one family exchange items, and `prepull` and `priority` convert theirs on the way. */
 	family: string;
 	list: Array<any>;
 	/** The list its owner holds now, which is `list` for as long as the slot is current. */
@@ -42,7 +43,10 @@ interface Slot {
 	owner?: object;
 }
 
-/** A drag's source list, resolved once per drag; `canApplyMove` takes it so a dragover walks the rotation for the target only. */
+/**
+ * A drag's source list, resolved once per drag. `canApplyMove` takes it so a dragover walks the rotation for the
+ * target only.
+ */
 export type MoveSource = Slot;
 
 const slot = (family: string, read: () => Array<any> | undefined, write: (next: Array<any>) => void, owner?: object): Slot | undefined => {
@@ -146,7 +150,7 @@ const convert = (item: any, from: Slot, to: Slot): any => {
 			? APLListItem.create({ hide: item.hide })
 			: APLPrepullAction.create({
 					hide: item.hide,
-					doAtValue: { uuid: { value: randomUUID() }, value: { oneofKind: 'const', const: { val: AT_PULL } } },
+					doAtValue: newAplValue(constantOf(AT_PULL)),
 				});
 	next.action = item.action;
 	carryId(item, next);

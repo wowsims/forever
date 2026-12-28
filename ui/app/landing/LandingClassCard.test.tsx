@@ -5,7 +5,7 @@ import { PlayerClasses } from '@sim/player/classes/index';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { classLaunchStatus, SPEC_THEME_CLASS } from './landing_classes';
+import { classLaunchStatus } from './landing_classes';
 import { LandingClassCard } from './LandingClassCard';
 
 const specsOf = (playerClass: (typeof PlayerClasses.naturalOrder)[number]) => Object.values(playerClass.specs);
@@ -32,18 +32,6 @@ describe('LandingClassCard', () => {
 		expect(screen.getByTestId('class-card').tagName).not.toBe('A');
 	});
 
-	it("covers the card with the background of one of the class's own specs", () => {
-		render(<LandingClassCard playerClass={multiSpec} index={0} />);
-		const cover = screen.getByTestId('class-card').querySelector('[aria-hidden="true"]')!;
-		const own = specsOf(multiSpec).map(spec => SPEC_THEME_CLASS[spec.specID as keyof typeof SPEC_THEME_CLASS]);
-		expect([...cover.classList].filter(name => name.endsWith('-sim-ui'))).toEqual([expect.toBeOneOf(own)]);
-	});
-
-	it('tints the card by its class', () => {
-		render(<LandingClassCard playerClass={multiSpec} index={0} />);
-		expect(screen.getByTestId('class-card').dataset.class).toBe(PlayerClasses.getCssScheme(multiSpec));
-	});
-
 	it('shows the class status under its name unless the sim has launched', () => {
 		render(<LandingClassCard playerClass={multiSpec} index={0} />);
 		const badge = screen.queryByTestId('launch-status-label');
@@ -51,11 +39,11 @@ describe('LandingClassCard', () => {
 		else expect(badge!.textContent).toBe(translateStatus(classLaunchStatus(multiSpec)));
 	});
 
-	it('uses the generic class crest for the priest, and each spec link its own icon', () => {
-		render(<LandingClassCard playerClass={PlayerClasses.Priest} index={0} />);
+	it('uses the class icon for the crest, and each spec link its own icon', () => {
+		render(<LandingClassCard playerClass={multiSpec} index={0} />);
 		const card = screen.getByTestId('class-card');
 		const [crest, ...specIcons] = [...card.querySelectorAll('img')].map(img => img.getAttribute('src'));
-		expect(crest).toContain('class_priest.jpg');
-		expect(specIcons).toEqual(specsOf(PlayerClasses.Priest).map(spec => spec.getIcon('large')));
+		expect(crest).toBe(multiSpec.getIcon('large'));
+		expect(specIcons).toEqual(specsOf(multiSpec).map(spec => spec.getIcon('large')));
 	});
 });

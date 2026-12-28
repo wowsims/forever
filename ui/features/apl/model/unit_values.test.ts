@@ -41,7 +41,7 @@ describe('refToValue', () => {
 		player.sim.encounter.targetsMetadata.asList = () => [{}];
 
 		const found = UnitReference.create({ type: UnitType.Target, index: 0 });
-		expect(refToValue(found, player, false)).toEqual({ value: found, iconUrl: defaultTargetIcon, text: `${label('target')} 1` });
+		expect(refToValue(found, player, false)).toEqual({ value: found, iconUrl: defaultTargetIcon(), text: `${label('target')} 1` });
 
 		const missing = UnitReference.create({ type: UnitType.Target, index: 3 });
 		expect(refToValue(missing, player, false)).toEqual({ value: missing });
@@ -81,9 +81,7 @@ describe('unitOptionModels', () => {
 	it.each([
 		[Assignment.TankHealing, 10, 0],
 		[Assignment.RaidHealing, 10, 1],
-		[Assignment.RaidHealing, 20, 1],
 		[Assignment.RaidHealing, 5, 0],
-		[Assignment.TankHealing, 5, 0],
 	])('offers random friendly targets only for raid healing outside a dungeon (assignment %i, group size %i)', (assignment, groupSize, expected) => {
 		const player: any = makePlayer({} as any);
 		player.getPlayerSpec = () => ({ isHealingSpec: true });

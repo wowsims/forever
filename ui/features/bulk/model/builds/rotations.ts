@@ -36,7 +36,7 @@ export const pickableBulkRotations = (host: IndividualSimHost<any>): BulkRotatio
 		storedSavedData(host, host.getSavedRotationStorageKey(), SavedRotation).map(({ name, data }) => ({ name, data: omitDeep(data, ['uuid']) })),
 	);
 
-// The current rotation runs unnamed; every view calls it "Current rotation".
+// The current rotation runs unnamed. Every view calls it "Current rotation".
 export const rotationLabel = ({ isCurrent, name }: Pick<BulkRotationSetup, 'isCurrent' | 'name'>): string =>
 	isCurrent ? i18n.t('bulk_tab.results.current_rotation') : name;
 

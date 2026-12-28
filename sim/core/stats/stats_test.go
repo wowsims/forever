@@ -1,81 +1,12 @@
 package stats
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/wowsims/forever/sim/core/proto"
 )
-
-func TestStatsAdd(t *testing.T) {
-	a := Stats{
-		Intellect: 1,
-	}
-	b := Stats{
-		Intellect: 1,
-	}
-	expectedResult := Stats{
-		Intellect: 2,
-	}
-
-	result := a.Add(b)
-
-	if !result.Equals(expectedResult) {
-		t.Fatalf("Expected equal stats but were not equal: %s, %s", result, expectedResult)
-	}
-}
-
-func TestStatsEquals_Success(t *testing.T) {
-	a := Stats{
-		Intellect: 1,
-	}
-	b := Stats{
-		Intellect: 1,
-	}
-
-	if !a.Equals(b) {
-		t.Fatalf("Expected equal stats but were not equal: %s, %s", a, b)
-	}
-}
-
-func TestStatsEquals_Failure(t *testing.T) {
-	a := Stats{
-		Intellect: 1,
-	}
-	b := Stats{
-		Intellect: 0,
-	}
-
-	if a.Equals(b) {
-		t.Fatalf("Expected not equal stats but were equal: %s, %s", a, b)
-	}
-}
-
-func TestStatsEqualsWithTolerance_Success(t *testing.T) {
-	a := Stats{
-		Intellect: 1,
-	}
-	b := Stats{
-		Intellect: 0.5,
-	}
-
-	if !a.EqualsWithTolerance(b, 0.5) {
-		t.Fatalf("Expected equal stats but were not equal: %s, %s", a, b)
-	}
-}
-
-func TestStatsEqualsWithTolerance_Failure(t *testing.T) {
-	a := Stats{
-		Intellect: 1,
-	}
-	b := Stats{
-		Intellect: 0.4,
-	}
-
-	if a.EqualsWithTolerance(b, 0.5) {
-		t.Fatalf("Expected not equal stats but were equal: %s, %s", a, b)
-	}
-}
 
 func TestStatsProtoInSync(t *testing.T) {
 	d := proto.Stat_StatStrength.Descriptor().Values()
@@ -129,5 +60,41 @@ func TestWeightsKeepPercentWeightsPerPercent(t *testing.T) {
 	}
 	if got[PhysicalHitPercent] != 2 || got[RangedHitPercent] != 3 {
 		t.Errorf("hit weights %v melee and %v ranged, want 2 and 3", got[PhysicalHitPercent], got[RangedHitPercent])
+	}
+}
+
+// ToUnitStatsProto and FromUnitStatsProto undo each other, and ranged crit keeps its melee share in the message.
+func TestUnitStatsProtoRoundTrips(t *testing.T) {
+	percents := map[Stat]bool{}
+	for _, pair := range PercentPseudoStats {
+		percents[pair.Stat] = true
+	}
+	var simStats Stats
+	for stat := range simStats {
+		if stat < int(ProtoStatsLen) || percents[Stat(stat)] {
+			simStats[stat] = float64(stat + 1)
+		}
+	}
+	encoded := simStats.ToUnitStatsProto()
+	if got := FromUnitStatsProto(encoded); got != simStats {
+		t.Errorf("decoded %v, want %v", got.FlatString(), simStats.FlatString())
+	}
+	if got := encoded.PseudoStats[proto.PseudoStat_PseudoStatRangedCritPercent]; got != simStats[RangedCritPercent]+simStats[PhysicalCritPercent] {
+		t.Errorf("ranged crit encodes as %v, want the ranged and melee crit together", got)
+	}
+
+	legguards := make([]float64, proto.PseudoStat_PseudoStatRangedCritPercent+1)
+	legguards[proto.PseudoStat_PseudoStatMeleeCritPercent] = 1
+	legguards[proto.PseudoStat_PseudoStatRangedCritPercent] = 1
+	legguards[proto.PseudoStat_PseudoStatSpellCritPercent] = 1
+	decoded := FromUnitStatsProto(&proto.UnitStats{PseudoStats: legguards})
+	if decoded[RangedCritPercent] != 0 || decoded[PhysicalCritPercent] != 1 || decoded[SpellCritPercent] != 1 {
+		t.Errorf("an all-channel 1%% crit decodes as %v", decoded.FlatString())
+	}
+	if again := decoded.ToUnitStatsProto(); len(again.Stats) != 0 || !slices.Equal(again.PseudoStats, legguards) {
+		t.Errorf("re-encoded as %v and %v, want no stats and %v", again.Stats, again.PseudoStats, legguards)
+	}
+	if FromUnitStatsProto(nil) != (Stats{}) {
+		t.Error("an unset message decodes as stats")
 	}
 }

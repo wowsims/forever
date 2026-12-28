@@ -69,7 +69,7 @@ func renderStoreFile(rows []storeSpell, curves map[int32][][]float64, hand map[i
 
 // One row per line, with its effects and powers under it: a field the game files leave at zero is left
 // out, so what the row states is what the game files state. The fields are the mirror's, in the order
-// it declares them; spelldata_mirror_test.go holds their names to the store's own.
+// it declares them, and spelldata_mirror_test.go holds their names to the store's own.
 func formatStoreRow(s storeSpell, namer *rankEnumNamer) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "{%s", storeFields(reflect.ValueOf(s), namer))
@@ -90,7 +90,7 @@ func formatStoreRow(s storeSpell, namer *rankEnumNamer) string {
 	return b.String()
 }
 
-// A list of small rows on one line under the row, as "Powers: []Power{{...}, {...}}"; nothing for none.
+// A list of small rows on one line under the row, as "Powers: []Power{{...}, {...}}". Nothing for none.
 func writeInlineRows[T any](b *strings.Builder, field, storeType string, rows []T, namer *rankEnumNamer) {
 	if len(rows) == 0 {
 		return
@@ -169,7 +169,7 @@ func storeValue(v reflect.Value, store reflect.Type, namer *rankEnumNamer) strin
 }
 
 // The family is the namespace the mask words are read in, so a mask alone is never emitted without
-// one; the game files state the mask in decimal, which is how the sim's talent code names it.
+// one. The game files state the mask in decimal, which is how the sim's talent code names it.
 func formatClassFlags(f core.ClassFlags) string {
 	var words []string
 	for i, word := range f.Mask {
@@ -378,7 +378,7 @@ func storeCurves(t *spellTables, nodes []traitNode, points map[int32]map[int32]m
 		}
 
 		// Two definitions can price the same spell. traitNodes leaves out the retired twins the
-		// game files park off the canvas; for any other pair the lowest definition id within the
+		// game files park off the canvas. For any other pair the lowest definition id within the
 		// first tree by id is the one kept, which is what the class tables generate from.
 		if seen, ok := pricedBy[node.SpellID]; ok {
 			if !slices.EqualFunc(pricedRows[node.SpellID], rows, slices.Equal) {

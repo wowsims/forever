@@ -105,9 +105,9 @@ func (sd StatDependency) String() string {
 	}
 }
 
-// Updates the "amount" field for a previously defined dep. Note that if this is
-// called after the stats measurement phase, then ApplyStatDependencies() must
-// be immediately called afterwards!
+// Updates the "amount" field for a previously defined dep. If this is
+// called after the stats measurement phase, call ApplyStatDependencies()
+// immediately afterwards!
 func (dep *StatDependency) UpdateValue(newAmount float64) {
 	dep.amount = newAmount
 }

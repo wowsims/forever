@@ -56,35 +56,14 @@ func (mage *Mage) registerCombustionSpell() {
 
 	chargesAura := mage.RegisterAura(chargesConfig)
 
-	// Manaflare Regalia's 5pc: Frostfire Bolt gains effect 2's crit while Combustion is active.
-	if mage.manaflareAura != nil {
-		frostfireCrit := mage.AddDynamicMod(core.SpellModConfig{
-			Kind:       core.SpellMod_BonusCrit_Percent,
-			ClassMask:  MageSpellFrostfireBolt,
-			FloatValue: manaflareFrostfireBolt.EffectN(2).BaseValue(),
-		})
-		chargesAura.ApplyOnGain(func(_ *core.Aura, _ *core.Simulation) {
-			if mage.manaflareAura.IsActive() {
-				frostfireCrit.Activate()
-			}
-		}).ApplyOnExpire(func(_ *core.Aura, _ *core.Simulation) {
-			frostfireCrit.Deactivate()
-		})
-	}
-
 	// An off-GCD cast of its own.
-	config := spelldata.SpellConfig(&mage.Unit, combustionRank, spelldata.Flags(core.SpellFlagAPL|core.SpellFlagNoOnCastComplete))
+	config := spelldata.SpellConfig(&mage.Unit, combustionRank,
+		spelldata.Flags(core.SpellFlagAPL|core.SpellFlagNoOnCastComplete), spelldata.SelfBuff(chargesAura))
 	config.ClassSpellMask = MageSpellCombustion
 
 	config.ExtraCastCondition = func(sim *core.Simulation, target *core.Unit) bool {
 		return !chargesAura.IsActive()
 	}
-
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		chargesAura.Activate(sim)
-	}
-
-	config.RelatedSelfBuff = chargesAura
 
 	combustionSpell = mage.RegisterSpell(config)
 

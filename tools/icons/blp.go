@@ -84,7 +84,7 @@ func decodePalette(img *image.NRGBA, mip, palette []byte, alphaSize uint8) error
 	return nil
 }
 
-// DXT1 for 0 or 1 alpha bits; with 8, alpha type 7 is DXT5 and any other DXT3.
+// DXT1 for 0 or 1 alpha bits. With 8, alpha type 7 is DXT5 and any other DXT3.
 func decodeDXT(img *image.NRGBA, mip []byte, alphaSize, alphaType uint8) error {
 	w, h := img.Rect.Dx(), img.Rect.Dy()
 	blockSize := 16
@@ -153,7 +153,7 @@ func rgb565(c uint16) [4]uint8 {
 	return [4]uint8{r<<3 | r>>2, g<<2 | g>>4, b<<3 | b>>2, 255}
 }
 
-// Two alpha endpoints and 3-bit indices; the first endpoint not above the second leaves room for 0 and 255.
+// Two alpha endpoints and 3-bit indices. The first endpoint not above the second leaves room for 0 and 255.
 func decodeDXT5Alpha(block []byte, px *[16][4]uint8) {
 	a0, a1 := int(block[0]), int(block[1])
 	alphas := [8]int{a0, a1}

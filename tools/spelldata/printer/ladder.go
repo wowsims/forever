@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"github.com/wowsims/forever/sim/core/spelldata"
+	"github.com/wowsims/forever/tools/modroot"
 )
 
 // Where a spell id sits in a class file's ladders: the package, the field name the generator gave the
@@ -70,7 +71,7 @@ func ladderFamilies() map[string]*ladderFamily {
 // Every `spelldata.Ranked(...)` and `spelldata.Talent(...)` in the generated class files, read as
 // source rather than through an import: tools/spelldata must not depend on a class package.
 func scanLadders() {
-	root, err := moduleRoot()
+	root, err := modroot.Find()
 	if err != nil {
 		return
 	}
@@ -162,7 +163,7 @@ func buildLadder(build func() spelldata.Ladder) (ladder spelldata.Ladder, err er
 }
 
 // How a class file names each of the ladder's ids. A rank below the top is named by its own id rather
-// than by position; a talent's ranks are one spell, named by rank number.
+// than by position. A talent's ranks are one spell, named by rank number.
 func (f *ladderFamily) refs() map[int32]string {
 	if f.talent {
 		return map[int32]string{f.ids[0]: fmt.Sprintf("Rank(n), n up to %d", f.ladder.Len())}

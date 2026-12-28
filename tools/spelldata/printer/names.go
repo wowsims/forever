@@ -3,8 +3,6 @@ package printer
 import (
 	"fmt"
 	"math/bits"
-	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/wowsims/forever/sim/core"
@@ -43,24 +41,6 @@ func setBits(mask uint64, name func(bit uint64) (string, bool)) []string {
 		}
 	}
 	return out
-}
-
-// The repository the tool is reading, found by walking up from the working directory.
-func moduleRoot() (string, error) {
-	dir, err := os.Getwd()
-	if err != nil {
-		return "", err
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
-			return dir, nil
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return "", fmt.Errorf("no go.mod above %s", dir)
-		}
-		dir = parent
-	}
 }
 
 // One ImplicitTarget value: what the effect reaches, and whether the value names a place rather than
@@ -396,7 +376,7 @@ func statName(misc int32) string {
 }
 
 // A_MOD_TOTAL_STAT_PERCENTAGE states its stats as a mask of stat indexes in its second misc value,
-// where it has one; 31 is all five.
+// where it has one, and 31 is all five.
 func statMaskName(mask int32) string {
 	if mask == 31 {
 		return statName(-1)

@@ -28,10 +28,11 @@ export const IconEnumOptionItem = <T,>({ option, tooltipId, onSelect }: IconEnum
 						onActivate={onSelect}
 						overwrittenTooltip={option.overwrittenTooltip}
 						overwrittenPartly={option.overwrittenPartly}
-						{...option.wowhead}
+						{...option.tooltipProps}
 					/>
 				}
 				{...tooltipAnchorProps(option.tooltip ? tooltipId : undefined, option.tooltip)}
+				aria-label={option.icon?.name || undefined}
 			/>
 		</li>
 	);

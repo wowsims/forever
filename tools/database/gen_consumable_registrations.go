@@ -22,7 +22,7 @@ type consumableRegistration struct {
 	args []int32
 	// The spell penetration the imbue states on one school as a stat.
 	piercing shared.SchoolPiercing
-	// Why the builder refuses the consumable; its table entry is then written commented out beneath it.
+	// Why the builder refuses the consumable. Its table entry is then written commented out beneath it.
 	unsupported []string
 }
 
@@ -168,7 +168,7 @@ func parsedEquipSpells(enchant dbc.TemporaryEnchant) []int32 {
 		alone.Effects[0], alone.Points[0], alone.Args[0] = effect, enchant.Points[slot], enchant.Args[slot]
 		fields := alone.ToProto()
 		row := spelldata.Find(spellID)
-		if slices.ContainsFunc(fields.Stats, isNonZero) || slices.ContainsFunc(fields.PseudoStats, isNonZero) ||
+		if slices.ContainsFunc(fields.GetUnitStats().GetStats(), isNonZero) || slices.ContainsFunc(fields.GetUnitStats().GetPseudoStats(), isNonZero) ||
 			fields.WeaponDamage != 0 || len(fields.EnchantEffects) > 0 || row == spelldata.Nil {
 			continue
 		}

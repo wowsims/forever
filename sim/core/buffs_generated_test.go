@@ -234,7 +234,7 @@ func TestGeneratedGreaterBlessingOfKingsMultipliesEveryStat(t *testing.T) {
 }
 
 // Two sources of shadow resistance compete for the school, so the stronger one
-// holds it alone, while everything else Mark of the Wild grants is applied outright.
+// holds it alone, while Mark of the Wild keeps everything else it grants.
 func TestGeneratedResistancesCompeteAcrossBuffs(t *testing.T) {
 	measure := func(raid *proto.RaidBuffs) (*core.Character, stats.Stats) {
 		char := core.NewGeneratedBuffTestCharacter()
@@ -472,7 +472,7 @@ func TestGeneratedTrueshotAuraGivesTheTopRanksRangedAttackPower(t *testing.T) {
 }
 
 // The build phase enables a multiplying dependency without recomputing the
-// unit's stats; applyAllEffects measures them afterwards, and so does this.
+// unit's stats. The applyAllEffects function measures them afterwards, and so does this one.
 func measureGeneratedBuffStats(char *core.Character) {
 	char.ApplyBuildPhaseAuras(core.CharacterBuildPhaseBuffs)
 	char.SetStats(char.SortAndApplyStatDependencies(char.GetStats()).FloorGameStats())
@@ -610,7 +610,7 @@ func requestItem(t *testing.T, itemID int32) *proto.SimItem {
 	return nil
 }
 
-// Without the full item database the sim knows only the items the request carries; the party's
+// Without the full item database the sim knows only the items the request carries. The party's
 // Darkspear then stops on a message that names the item the request is missing.
 func TestPartyDarkspearNamesTheItemTheRequestMustCarry(t *testing.T) {
 	restore := core.KeepOnlyItems(nil)
@@ -943,10 +943,7 @@ func TestGeneratedFlametongueTotemStrikesOnMainHandHits(t *testing.T) {
 func TestGeneratedFlametongueTotemStaysThroughAMainHandSwap(t *testing.T) {
 	const arcaniteReaper, whirlwindAxe = 12784, 6975
 	withMainHand := func(id int32) []*proto.ItemSpec {
-		items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
-		for i := range items {
-			items[i] = &proto.ItemSpec{}
-		}
+		items := core.EmptyItemSpecs()
 		items[proto.ItemSlot_ItemSlotMainHand].Id = id
 		return items
 	}
@@ -1032,9 +1029,6 @@ func init() {
 		proto.Spec_SpecEnhancementShaman,
 		func(character *core.Character, _ *proto.Player, _ *proto.Raid) core.Agent {
 			return &totemShaman{Character: *character}
-		},
-		func(player *proto.Player, spec any) {
-			player.Spec = spec.(*proto.Player_EnhancementShaman)
 		},
 	)
 }
@@ -1373,6 +1367,74 @@ func setupFakeSimWithBuffs(raid *proto.RaidBuffs, party *proto.PartyBuffs, indiv
 	return sim
 }
 
+// Mana Spring's and Blessing of Wisdom's ticks go to their own rows and leave the regen row as it is.
+func TestEnergizeBuffsReportTheirOwnManaRows(t *testing.T) {
+	const seconds = 180
+	regenRows := func(party *proto.PartyBuffs, individual *proto.IndividualBuffs) map[string]float64 {
+		t.Helper()
+		result := core.RunRaidSim(&proto.RaidSimRequest{
+			SimOptions: &proto.SimOptions{Iterations: 1, RandomSeed: 100},
+			Raid: &proto.Raid{
+				Parties: []*proto.Party{{
+					Players: []*proto.Player{{
+						Name:      "Priest",
+						Class:     proto.Class_ClassPriest,
+						Race:      proto.Race_RaceTroll,
+						Buffs:     individual,
+						Equipment: &proto.EquipmentSpec{},
+						Spec: &proto.Player_DpsPriest{DpsPriest: &proto.DpsPriest{
+							Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}}}},
+					}},
+					Buffs: party,
+				}},
+			},
+			Encounter: &proto.Encounter{
+				Targets:  []*proto.Target{{Name: "target", Level: 60}},
+				Duration: seconds,
+			},
+		})
+		if result.Error != nil {
+			t.Fatalf("the sim fails: %v", result.Error.Message)
+		}
+		rows := map[string]float64{}
+		for _, resource := range result.RaidMetrics.Parties[0].Players[0].Resources {
+			if resource.Type == proto.ResourceType_ResourceTypeMana {
+				rows[core.ProtoToActionID(resource.Id).String()] += resource.Gain
+			}
+		}
+		return rows
+	}
+
+	unbuffed := regenRows(&proto.PartyBuffs{}, &proto.IndividualBuffs{})
+	buffed := regenRows(&proto.PartyBuffs{ManaSpringTotem: proto.TristateEffect_TristateEffectRegular},
+		&proto.IndividualBuffs{GreaterBlessingOfWisdom: 1})
+
+	regen := core.ActionID{OtherID: proto.OtherAction_OtherActionManaRegen, Tag: 2}.String()
+	if unbuffed[regen] == 0 {
+		t.Fatal("the priest regenerates no mana")
+	}
+	if got, want := buffed[regen], unbuffed[regen]; math.Abs(got-want) > 1e-6 {
+		t.Errorf("the regen row reports %v mana with the buffs, want the %v it reports without them", got, want)
+	}
+	for _, c := range []struct {
+		name    string
+		spellID int32
+	}{
+		{"Mana Spring", 10494},
+		{"Greater Blessing of Wisdom", 25894},
+	} {
+		tick := rowEffect(t, c.spellID, dbcenums.A_PERIODIC_ENERGIZE)
+		want := tick.Average() * seconds / tick.Period().Seconds()
+		if want == 0 {
+			t.Fatalf("%s restores no mana", c.name)
+		}
+		row := core.ActionID{SpellID: c.spellID, Tag: 99997}.String()
+		if got := buffed[row]; math.Abs(got-want) > 1e-6 {
+			t.Errorf("the %s row reports %v mana over %d s, want %v", c.name, got, seconds, want)
+		}
+	}
+}
+
 // Two druids innervating one character take turns: the second waits for the
 // first one's aura to fall off, and a third cast waits for the cooldown the
 // game files state.
@@ -1473,7 +1535,7 @@ func TestGeneratedPowerInfusionRaisesDamageAndHealingDone(t *testing.T) {
 }
 
 // Mana Tide's aura states mana per tick, which reaches the sim as the mana per
-// 5 seconds it is worth; the totem cast states how long it stands.
+// 5 seconds it is worth. The totem cast states how long it stands.
 func TestGeneratedManaTideTotemRestoresItsMana(t *testing.T) {
 	sim := setupFakeSimWithBuffs(&proto.RaidBuffs{}, &proto.PartyBuffs{ManaTideTotems: 1}, &proto.IndividualBuffs{})
 	char := sim.Raid.Parties[0].Players[0].GetCharacter()
@@ -1584,6 +1646,104 @@ func TestGeneratedFuriousHowlDoesNotStackWithBattleShout(t *testing.T) {
 	}
 }
 
+// The stats a character with 100 of each primary stat ends up with under the buffs each set ticks.
+func campBuffStats(sets ...func(raid *proto.RaidBuffs, individual *proto.IndividualBuffs)) stats.Stats {
+	raid, individual := &proto.RaidBuffs{}, &proto.IndividualBuffs{}
+	for _, set := range sets {
+		set(raid, individual)
+	}
+	char := core.NewGeneratedBuffTestCharacter()
+	char.SetStats(stats.Stats{
+		stats.Strength: 100, stats.Agility: 100, stats.Stamina: 100, stats.Intellect: 100, stats.Spirit: 100,
+	})
+	core.ApplyBuffEffects(char, raid, &proto.PartyBuffs{}, individual)
+	measureGeneratedBuffStats(char)
+	return char.GetStats()
+}
+
+// Each camp buff and the raid buff granting the same stats count once: the stronger of the two.
+func TestCampBuffsDoNotStackWithTheRaidBuffOfTheirStats(t *testing.T) {
+	primary := []stats.Stat{stats.Strength, stats.Agility, stats.Stamina, stats.Intellect, stats.Spirit}
+	for _, tc := range []struct {
+		name       string
+		camp, raid func(raid *proto.RaidBuffs, individual *proto.IndividualBuffs)
+		stats      []stats.Stat
+	}{
+		{
+			name:  "Lodestone and Greater Blessing of Might",
+			camp:  func(r *proto.RaidBuffs, _ *proto.IndividualBuffs) { r.CampLodestone = true },
+			raid:  func(_ *proto.RaidBuffs, i *proto.IndividualBuffs) { i.GreaterBlessingOfMight = 1 },
+			stats: []stats.Stat{stats.AttackPower},
+		},
+		{
+			name:  "First Aid Kit and Power Word: Fortitude",
+			camp:  func(r *proto.RaidBuffs, _ *proto.IndividualBuffs) { r.CampFirstAidKit = true },
+			raid:  func(r *proto.RaidBuffs, _ *proto.IndividualBuffs) { r.PowerWordFortitude = true },
+			stats: []stats.Stat{stats.Stamina},
+		},
+		{
+			name:  "Enchanted Lute and Mark of the Wild",
+			camp:  func(r *proto.RaidBuffs, _ *proto.IndividualBuffs) { r.CampEnchantedLute = true },
+			raid:  func(r *proto.RaidBuffs, _ *proto.IndividualBuffs) { r.MarkOfTheWild = true },
+			stats: append([]stats.Stat{stats.ArmorNoMods, stats.FireResistance}, primary...),
+		},
+		{
+			name:  "Fish Bowl and Greater Blessing of Kings",
+			camp:  func(r *proto.RaidBuffs, _ *proto.IndividualBuffs) { r.CampFishBowl = true },
+			raid:  func(_ *proto.RaidBuffs, i *proto.IndividualBuffs) { i.GreaterBlessingOfKings = true },
+			stats: primary,
+		},
+		{
+			name:  "Mana Well and Greater Blessing of Wisdom",
+			camp:  func(r *proto.RaidBuffs, _ *proto.IndividualBuffs) { r.CampManaWell = true },
+			raid:  func(_ *proto.RaidBuffs, i *proto.IndividualBuffs) { i.GreaterBlessingOfWisdom = 1 },
+			stats: []stats.Stat{stats.MP5},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			none, camp, raid, both := campBuffStats(), campBuffStats(tc.camp), campBuffStats(tc.raid), campBuffStats(tc.camp, tc.raid)
+			for _, stat := range tc.stats {
+				if camp[stat] == none[stat] || raid[stat] == none[stat] {
+					t.Fatalf("%s is %v with no buff, %v under the camp buff and %v under the raid buff, want both to raise it",
+						stat.StatName(), none[stat], camp[stat], raid[stat])
+				}
+				if got, want := both[stat], max(camp[stat], raid[stat]); got != want {
+					t.Errorf("%s is %v under both, want the stronger buff's %v alone (camp %v, raid %v)",
+						stat.StatName(), got, want, camp[stat], raid[stat])
+				}
+			}
+		})
+	}
+}
+
+// A camp buff stacks with an unpaired raid buff and with another camp buff granting the same stat.
+func TestCampBuffsStackWithUnpairedBuffs(t *testing.T) {
+	firstAidKit := func(r *proto.RaidBuffs, _ *proto.IndividualBuffs) { r.CampFirstAidKit = true }
+	none := campBuffStats()[stats.Stamina]
+	kit := campBuffStats(firstAidKit)[stats.Stamina] - none
+	if kit <= 0 {
+		t.Fatalf("First Aid Kit applied %v stamina, want some", kit)
+	}
+
+	for _, tc := range []struct {
+		name  string
+		other func(raid *proto.RaidBuffs, individual *proto.IndividualBuffs)
+	}{
+		{"Mark of the Wild", func(r *proto.RaidBuffs, _ *proto.IndividualBuffs) { r.MarkOfTheWild = true }},
+		{"Enchanted Lute", func(r *proto.RaidBuffs, _ *proto.IndividualBuffs) { r.CampEnchantedLute = true }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			other := campBuffStats(tc.other)[stats.Stamina] - none
+			if other <= 0 {
+				t.Fatalf("%s applied %v stamina, want some", tc.name, other)
+			}
+			if got, want := campBuffStats(firstAidKit, tc.other)[stats.Stamina]-none, kit+other; got != want {
+				t.Errorf("First Aid Kit and %s applied %v stamina, want both added up, %v", tc.name, got, want)
+			}
+		})
+	}
+}
+
 // An owner with one true pet and one guardian, both meleeing and summoned at the pull, and a dynamic
 // pet that stays away until a test enables it.
 type petOwner struct {
@@ -1614,6 +1774,9 @@ func init() {
 				StatInheritance: func(ownerStats stats.Stats) stats.Stats {
 					return stats.Stats{stats.AttackPower: max(ownerStats[stats.Strength], ownerStats[stats.Agility])}
 				},
+				VersusInheritance: func(versus stats.Stats) stats.Stats {
+					return stats.Stats{stats.AttackPower: versus[stats.AttackPower] / 2}
+				},
 				IsDynamic: true,
 			})}
 			owner.AddPet(owner.dynamic)
@@ -1622,9 +1785,6 @@ func init() {
 				AutoSwingMelee: true,
 			})
 			return owner
-		},
-		func(player *proto.Player, spec any) {
-			player.Spec = spec.(*proto.Player_Hunter)
 		},
 	)
 }
@@ -1788,7 +1948,7 @@ func TestTruePetsStandUnderTheOwnersManaTide(t *testing.T) {
 }
 
 // The party's Dark Inspiration is the buff's amount at the talent's rank the field states, up for the
-// fight; rank 0 puts nothing on the character.
+// fight. Rank 0 puts nothing on the character.
 func TestGeneratedDarkInspirationTakesTheTalentsRank(t *testing.T) {
 	for rank := int32(0); rank <= 5; rank++ {
 		char := core.NewGeneratedBuffTestCharacter()

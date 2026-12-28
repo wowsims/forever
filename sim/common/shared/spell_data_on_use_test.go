@@ -41,10 +41,7 @@ func newOnUseSimWearing(t *testing.T, register func(int32), trinkets map[int32]*
 
 func newOnUseSimAgainst(t *testing.T, register func(int32), trinkets map[int32]*proto.ItemEffect, neck *proto.ItemSpec, targetCount int, playerOpts ...func(*proto.Player)) (*core.Simulation, *testCaster) {
 	t.Helper()
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotTrinket2+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotNeck] = neck
 
 	slot := proto.ItemSlot_ItemSlotTrinket1
@@ -231,7 +228,8 @@ func TestOnUseHealsTheWearer(t *testing.T) {
 // its duration.
 func TestOnUseHotHealsTheWearerOverTime(t *testing.T) {
 	const itemID int32 = 991006
-	sim, caster := newOnUseSim(t, NewSpellDataHealOnUse, map[int32]*proto.ItemEffect{itemID: testOnUse(20631, 1200000, 0, 0)})
+	sim, caster := newOnUseSimAgainst(t, NewSpellDataHealOnUse, map[int32]*proto.ItemEffect{itemID: testOnUse(20631, 1200000, 0, 0)},
+		&proto.ItemSpec{}, 1, notATroll)
 	spell := onUseSpell(t, caster, itemID)
 	per, period, ticks := ticksOf(t, spelldata.MustFind(20631))
 

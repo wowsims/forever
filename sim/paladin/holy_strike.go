@@ -18,6 +18,8 @@ var HolyStrikeRankMap = spellData.HolyStrike
 // The spell power coefficient sits on the flat effect, but the paladin's own spell power goes
 // through the weapon percent. Creature type damage in EV-0189.
 // Judgement of the Crusader is taken at the full coefficient after the done multipliers.
+// Seal of the Crusader cuts the weapon damage alone and leaves the flat part whole (EV-0273).
+// TODO: the spell power share stays whole, which the logs favour but do not settle (EV-0273).
 func (paladin *Paladin) registerHolyStrike(_ int32, rank *spelldata.Spell) {
 	coefficient := rank.DamageEffect().Coeff()
 

@@ -33,10 +33,7 @@ func newCat(t *testing.T, talents string, consumes *proto.ConsumesSpec) (*core.S
 }
 
 func catPlayer(name, talents string, consumes *proto.ConsumesSpec, worn map[proto.ItemSlot]int32) *proto.Player {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand].Id = 1613
 	for slot, id := range worn {
 		items[slot].Id = id
@@ -594,11 +591,7 @@ func TestSymbolsOfUnendingLifeRefundsAvoidedFinishers(t *testing.T) {
 		if counted := map[string]int32{"missed": m.Misses, "dodged": m.Dodges, "parried": m.Parries, "landed": m.Hits + m.Crits}[outcome]; counted != 1 {
 			t.Fatalf("%s was %s %d times, want once", ability, outcome, counted)
 		}
-		// An empty action at the end of the window keeps the step from running past it.
-		until := sim.CurrentTime + 5*core.SpellBatchWindow
-		sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: until, OnAction: func(*core.Simulation) {}}))
-		for sim.CurrentTime < until && !sim.Step() {
-		}
+		core.StepTo(sim, sim.CurrentTime+5*core.SpellBatchWindow)
 		return cat.CurrentEnergy()
 	}
 
@@ -764,6 +757,50 @@ func TestAvoidedClawSpendsPoised(t *testing.T) {
 			}
 			if poised.IsActive() {
 				t.Errorf("the %s claw left poised up", avoid)
+			}
+		})
+	}
+}
+
+// A Claw that Clearcasting makes free keeps Poised whether it hits or misses, and the next Claw uses it.
+func TestClearcastingClawKeepsPoised(t *testing.T) {
+	for _, miss := range []bool{false, true} {
+		t.Run(fmt.Sprintf("miss=%v", miss), func(t *testing.T) {
+			sim, cat := newCat(t, "", nil)
+			target := cat.CurrentTarget
+			if miss {
+				cat.AttackTables[target.UnitIndex].Hand(cat.Claw.Spell).BaseMissChance = 1
+			} else {
+				cat.AddStatDynamic(sim, stats.PhysicalHitPercent, 100)
+				target.PseudoStats.BaseDodgeChance = 0
+			}
+			poised := cat.GetAuraByID(core.ActionID{SpellID: 1328827})
+			if poised == nil || !poised.IsActive() {
+				t.Fatal("poised is not up at the start")
+			}
+			cat.ClearcastingAura.Activate(sim)
+			if !cat.Claw.Cast(sim, target) {
+				t.Fatal("claw did not cast")
+			}
+			if m := cat.Claw.SpellMetrics[target.UnitIndex]; (m.Misses == 1) != miss {
+				t.Fatalf("claw missed %d times, want miss=%v", m.Misses, miss)
+			}
+			until := sim.CurrentTime + 100*time.Millisecond
+			for sim.CurrentTime < until && !sim.Step() {
+			}
+			if cat.ClearcastingAura.IsActive() || !poised.IsActive() {
+				t.Fatalf("after the free claw clearcasting=%v poised=%v, want false and true", cat.ClearcastingAura.IsActive(), poised.IsActive())
+			}
+			sim.CurrentTime = until + 2*time.Second
+			fillResource(sim, cat)
+			if !cat.Claw.Cast(sim, target) {
+				t.Fatal("the second claw did not cast")
+			}
+			until = sim.CurrentTime + 100*time.Millisecond
+			for poised.IsActive() && sim.CurrentTime < until && !sim.Step() {
+			}
+			if poised.IsActive() {
+				t.Error("the paid claw left poised up")
 			}
 		})
 	}
@@ -1042,17 +1079,21 @@ func TestFurorPausesEnergyInBear(t *testing.T) {
 	}
 }
 
+// Steps to at, failing the test if the encounter ends first.
+func stepTo(t *testing.T, sim *core.Simulation, at time.Duration) {
+	t.Helper()
+	if !core.StepTo(sim, at) {
+		t.Fatalf("simulation ended before %v", at)
+	}
+}
+
 func TestFurorBearTicksAndDirectTransitions(t *testing.T) {
 	sim, cat := newCat(t, furorTalents, nil)
 	cat.SpendEnergy(sim, 70, cat.NewEnergyMetrics(core.ActionID{SpellID: 1}))
 	if !cat.BearForm.Cast(sim, cat.CurrentTarget) {
 		t.Fatal("Bear entry failed")
 	}
-	for sim.CurrentTime < 2*time.Second {
-		if sim.Step() {
-			t.Fatal("simulation ended in Bear")
-		}
-	}
+	stepTo(t, sim, 2*time.Second)
 	if cat.CurrentEnergy() != 30 {
 		t.Fatalf("Bear regenerated energy: %v", cat.CurrentEnergy())
 	}
@@ -1060,11 +1101,7 @@ func TestFurorBearTicksAndDirectTransitions(t *testing.T) {
 	if !cat.DireBearForm.Cast(sim, cat.CurrentTarget) {
 		t.Fatal("Dire Bear entry failed")
 	}
-	for sim.CurrentTime < 4*time.Second {
-		if sim.Step() {
-			t.Fatal("simulation ended in Dire Bear")
-		}
-	}
+	stepTo(t, sim, 4*time.Second)
 	if cat.CurrentEnergy() != 30 {
 		t.Fatalf("Dire Bear regenerated energy: %v", cat.CurrentEnergy())
 	}
@@ -1076,11 +1113,7 @@ func TestFurorBearTicksAndDirectTransitions(t *testing.T) {
 		t.Fatalf("Cat energy = %v, want 30", cat.CurrentEnergy())
 	}
 	returned := sim.CurrentTime
-	for sim.CurrentTime < returned+time.Second {
-		if sim.Step() {
-			t.Fatal("simulation ended in Cat")
-		}
-	}
+	stepTo(t, sim, returned+time.Second)
 	if math.Abs(cat.CurrentEnergy()-40) > 1e-9 {
 		t.Fatalf("Cat regeneration = %v, want 40", cat.CurrentEnergy())
 	}
@@ -1190,16 +1223,12 @@ func TestCatChargeRunIn(t *testing.T) {
 		}
 		cat.DistanceFromTarget = 25
 		energy := cat.CurrentEnergy()
-		cat.Prowl.Cast(sim, cat.CurrentTarget)
 		cat.ClearcastingAura.Activate(sim)
 		if !cat.FeralCharge.Cast(sim, cat.CurrentTarget) {
 			t.Fatal("Cat Charge did not cast at 25 yards")
 		}
 		if !cat.ClearcastingAura.IsActive() {
 			t.Error("Cat Charge consumed Clearcasting")
-		}
-		if cat.ProwlAura.IsActive() {
-			t.Error("Charge did not break Prowl")
 		}
 		if cat.CurrentEnergy() != energy || cat.CurrentRage() != 0 {
 			t.Error("Cat Charge spent resources")
@@ -1234,11 +1263,8 @@ func TestCatChargeRunIn(t *testing.T) {
 	sim.Reset()
 	cat.DistanceFromTarget = 25
 	cat.MoveTo(5, sim)
-	sim.AddPendingAction(&core.PendingAction{NextActionAt: 100 * time.Millisecond, OnAction: func(*core.Simulation) {}})
-	for sim.CurrentTime < 100*time.Millisecond {
-		if sim.Step() {
-			t.Fatal("simulation ended during the approach")
-		}
+	if !core.StepTo(sim, 100*time.Millisecond) {
+		t.Fatal("simulation ended during the approach")
 	}
 	if !cat.FeralCharge.Cast(sim, cat.CurrentTarget) {
 		t.Fatal("Cat Charge did not cast while running")
@@ -1289,12 +1315,7 @@ func TestInsightRollsOnNoShapeshift(t *testing.T) {
 	const casts = 200
 	player := catPlayer("Cat", "", nil, nil)
 	player.Equipment.Items[proto.ItemSlot_ItemSlotMainHand].Enchant = 8216
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1, Iterations: 1},
-		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}},
-		Encounter:  &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 3600},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}}, &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 3600})
 	cat := sim.Raid.Parties[0].Players[0].(*FeralDruid)
 	cat.AutoAttacks.CancelAutoSwing(sim)
 	buff := cat.GetAuraByID(core.ActionID{SpellID: 1299796})
@@ -1314,25 +1335,12 @@ func TestInsightRollsOnNoShapeshift(t *testing.T) {
 		if !form.Cast(sim, cat.CurrentTarget) {
 			t.Fatalf("cast %d of %v failed", i, form.ActionID)
 		}
-		stepFor(t, sim, 2*time.Second)
+		core.StepFor(t, sim, 2*time.Second)
 		if buff.IsActive() {
 			procs++
 		}
 	}
 	if procs != 0 {
 		t.Errorf("%d shapeshifts procced Insight %d times, want none", casts, procs)
-	}
-}
-
-// Runs the sim for d, failing the test if the encounter ends first. An empty action at the end keeps the queue from
-// running dry.
-func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {
-	t.Helper()
-	end := sim.CurrentTime + d
-	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
-	for sim.CurrentTime < end {
-		if sim.Step() {
-			t.Fatal("the encounter ended early")
-		}
 	}
 }

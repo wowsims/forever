@@ -12,14 +12,10 @@ var ExorcismRankMap = spellData.Exorcism
 //
 // Causes 491 to 545 Holy damage to an Undead or Demon target.
 func (paladin *Paladin) registerExorcism(_ int32, rank *spelldata.Spell) {
-	damage := rank.DamageEffect()
-
 	config := spelldata.SpellConfig(&paladin.Unit, rank, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.ClassSpellMask = SpellMaskExorcism
 
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, damage.Average(), spell.OutcomeMagicHitAndCrit)
-	}
+	config.ApplyEffects = spelldata.DealDamage(rank)
 
 	paladin.RegisterSpell(config)
 }
