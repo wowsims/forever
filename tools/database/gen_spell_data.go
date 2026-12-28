@@ -641,7 +641,14 @@ func discoverTraitLadders(db *sql.DB, treeID int) (map[string]traitLadder, map[s
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	rows, err := db.Query(`
+	type traitDef struct {
+		ID       int32
+		SpellID  int32
+		MaxRanks int32
+		Name     string
+	}
+	var defs []traitDef
+	if err := eachRow(db, `
 		SELECT DISTINCT d.ID, COALESCE(d.SpellID, 0), e.MaxRanks,
 		       COALESCE(NULLIF(sn.Name_lang, ''), d.OverrideName_lang, '')
 		FROM TraitNode tn
@@ -650,27 +657,14 @@ func discoverTraitLadders(db *sql.DB, treeID int) (map[string]traitLadder, map[s
 		JOIN TraitDefinition d ON d.ID = e.TraitDefinitionID
 		LEFT JOIN SpellName sn ON sn.ID = d.SpellID
 		WHERE tn.TraitTreeID = ? AND `+unparked+`
-		ORDER BY d.ID`, treeID)
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	defer rows.Close()
-
-	type traitDef struct {
-		ID       int32
-		SpellID  int32
-		MaxRanks int32
-		Name     string
-	}
-	var defs []traitDef
-	for rows.Next() {
+		ORDER BY d.ID`, func(rows *sql.Rows) error {
 		var d traitDef
 		if err := rows.Scan(&d.ID, &d.SpellID, &d.MaxRanks, &d.Name); err != nil {
-			return nil, nil, nil, err
+			return err
 		}
 		defs = append(defs, d)
-	}
-	if err := rows.Err(); err != nil {
+		return nil
+	}, treeID); err != nil {
 		return nil, nil, nil, err
 	}
 

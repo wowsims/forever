@@ -90,10 +90,10 @@ func discoverAmmo(db *sql.DB, subclass int) ([]ammoItem, []string, error) {
 }
 
 func discoverQuivers(db *sql.DB) ([]ammoItem, []string, error) {
-	// The highest item level first, so the first quiver seen at a speed is the one kept.
 	var quivers []ammoItem
 	var skipped []string
 	kept := map[float64]bool{}
+	// The highest item level first, so the first quiver seen at a speed is the one kept.
 	if err := eachRow(db, `
 		SELECT i.ID, s.Display_lang, COALESCE(json_extract(s.Flags, '$[0]'), 0), se.EffectBasePointsF
 		FROM Item i
