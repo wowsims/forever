@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { useShowApmBreakdown } from '../../context/ShowApmBreakdownContext';
 import { useActionRows } from '../../hooks/useActionRows';
 import type { SimResultData } from '../../model/result_data';
-import { createMetricsColumnHelper, MetricsActionCell, MetricsTable } from '../MetricsTable';
+import { createMetricsColumnHelper, MetricsTable, nameColumn } from '../MetricsTable';
 
 const helper = createMetricsColumnHelper<ActionMetrics>();
 
@@ -45,19 +45,7 @@ export const CastMetricsTable = () => {
 	const columns = useMemo(
 		() =>
 			helper.columns([
-				helper.accessor(row => row.metric.name, {
-					id: 'name',
-					header: i18n.t('results_tab.details.columns.name'),
-					cell: info => (
-						<MetricsActionCell
-							name={info.row.original.metric.name}
-							actionId={info.row.original.metric.actionId}
-							expandable={info.row.getCanExpand()}
-							expanded={info.row.getIsExpanded()}
-							onToggle={info.row.getToggleExpandedHandler()}
-						/>
-					),
-				}),
+				nameColumn<ActionMetrics>(),
 				helper.accessor(row => mode.count(row.metric), {
 					id: 'casts',
 					header: i18n.t('results_tab.details.columns.casts'),

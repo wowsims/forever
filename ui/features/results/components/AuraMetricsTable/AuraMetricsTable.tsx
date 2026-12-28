@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { useSimResult } from '../../hooks/useSimResult';
 import { buildMetricRows, type MetricGrouping, type MetricRow } from '../../model/grouping';
 import type { SimResultData } from '../../model/result_data';
-import { createMetricsColumnHelper, MetricsActionCell, MetricsTable } from '../MetricsTable';
+import { createMetricsColumnHelper, MetricsTable, nameColumn } from '../MetricsTable';
 
 const helper = createMetricsColumnHelper<AuraMetrics>();
 
@@ -39,20 +39,7 @@ export const AuraMetricsTable = ({ useDebuffs }: AuraMetricsTableProps) => {
 	const columns = useMemo(
 		() =>
 			helper.columns([
-				helper.accessor(row => row.metric.name, {
-					id: 'name',
-					header: i18n.t('results_tab.details.columns.name'),
-					cell: info => (
-						<MetricsActionCell
-							name={info.row.original.metric.name}
-							actionId={info.row.original.metric.actionId}
-							useBuffAura
-							expandable={info.row.getCanExpand()}
-							expanded={info.row.getIsExpanded()}
-							onToggle={info.row.getToggleExpandedHandler()}
-						/>
-					),
-				}),
+				nameColumn<AuraMetrics>({ useBuffAura: true }),
 				helper.accessor(row => row.metric.averageProcs, {
 					id: 'procs',
 					header: i18n.t('results_tab.details.columns.procs'),
