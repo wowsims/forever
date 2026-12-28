@@ -2,6 +2,7 @@ import { APLRotation } from '@generated/proto/apl';
 import { Cooldowns, EquipmentSpec, Spec } from '@generated/proto/common';
 import { Warlock_Rotation, WarlockRotation } from '@generated/proto/warlock';
 import type { Player } from '@sim/player/player';
+import { count } from '@testing/apl/rotation_json';
 import { describe, expect, it } from 'vitest';
 
 import AffWrackBuildJson from './builds/aff_wrack.build.json';
@@ -25,14 +26,6 @@ const generate = (simple: Partial<Warlock_Rotation>) =>
 const gearOf = (json: unknown) => EquipmentSpec.fromJson(json as any);
 
 const buildRotation = (json: { player: { rotation: unknown } }) => APLRotation.toJson(APLRotation.fromJson(json.player.rotation as any));
-
-const spellIds = (json: unknown): Array<number> => {
-	if (Array.isArray(json)) return json.flatMap(spellIds);
-	if (json === null || typeof json !== 'object') return [];
-	return Object.entries(json).flatMap(([key, value]) => (key === 'spellId' && typeof value === 'number' ? [value] : spellIds(value)));
-};
-
-const count = (json: unknown, id: number) => spellIds(json).filter(spellId => spellId === id).length;
 
 const ranksOf = (json: unknown, id: number): Array<number> => {
 	if (Array.isArray(json)) return json.flatMap(value => ranksOf(value, id));

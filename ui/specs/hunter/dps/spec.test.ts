@@ -3,6 +3,7 @@ import { Cooldowns, CreatureFamily, MobType, Spec, Target } from '@generated/pro
 import { Hunter_Rotation, Hunter_Rotation_Playstyle as Playstyle } from '@generated/proto/hunter';
 import type { Player } from '@sim/player/player';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
+import { count, spellIds } from '@testing/apl/rotation_json';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import * as Presets from './presets';
@@ -35,17 +36,6 @@ describe('the Improved Tracking warning', () => {
 
 const generate = (simple: Partial<Hunter_Rotation>) =>
 	APLRotation.toJson(spec.simpleRotation!({} as Player<Spec.SpecHunter>, Hunter_Rotation.create(simple), Cooldowns.create()));
-
-// Every spell id the rotation names.
-const spellIds = (json: unknown): Array<number> => {
-	if (Array.isArray(json)) return json.flatMap(spellIds);
-	if (json === null || typeof json !== 'object') return [];
-	const { spellId } = json as { spellId?: unknown };
-	if (typeof spellId === 'number') return [spellId];
-	return Object.values(json).flatMap(spellIds);
-};
-
-const count = (json: unknown, id: number) => spellIds(json).filter(spellId => spellId === id).length;
 
 const serpentStingBook = 25295;
 const serpentStingTrainer = 13555;
