@@ -127,7 +127,6 @@ interface SimProps {
 }
 
 export type RunSimOptions = {
-	silent?: boolean; // If true, don't emit the simResultEmitter event.
 	debug?: boolean;
 	singleIteration?: boolean; // If true, only run a single iteration (for testing purposes).
 	iterations?: number;
@@ -425,9 +424,7 @@ export class Sim {
 			if (result.error) return result.error;
 
 			const simResult = await SimResult.makeNew(request, result);
-			if (!options.silent) {
-				this.simResultEmitter.emit(simResult);
-			}
+			this.simResultEmitter.emit(simResult);
 			return simResult;
 		});
 	}
