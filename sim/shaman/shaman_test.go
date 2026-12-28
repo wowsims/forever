@@ -151,7 +151,7 @@ func TestFireNovaHitsAreProcs(t *testing.T) {
 			crits := hits.SpellMetrics[target.UnitIndex].Crits
 			cast.SkipCastAndApplyEffects(sim, target)
 			casts++
-			stepFor(t, sim, core.SpellBatchWindow+1)
+			core.StepFor(t, sim, core.SpellBatchWindow+1)
 			if hits.SpellMetrics[target.UnitIndex].Crits > crits {
 				return devastation.IsActive()
 			}
@@ -286,7 +286,7 @@ func TestWaterShieldSpendsAGlobeOnAHitTakenOrASpellCrit(t *testing.T) {
 	globe := sham.MaxMana() * 0.02
 
 	// A trigger's handler runs a spell batch window after the hit.
-	settle := func() { stepFor(t, sim, core.SpellBatchWindow+1) }
+	settle := func() { core.StepFor(t, sim, core.SpellBatchWindow+1) }
 	// Regen over a batch window is a fraction of a globe, so a used globe is told apart by the
 	// mana it adds.
 	expect := func(when string, hit func(), globes int32, spends bool) {
@@ -677,7 +677,7 @@ func TestStormcallersGarbProcsOnlyOffTheSpellsItsTooltipNames(t *testing.T) {
 		for range casts {
 			wrath.Deactivate(sim)
 			spell.Proc(sim, sham.CurrentTarget)
-			stepFor(t, sim, core.SpellBatchWindow+1)
+			core.StepFor(t, sim, core.SpellBatchWindow+1)
 			if wrath.IsActive() {
 				return true
 			}
@@ -790,7 +790,7 @@ func TestLightningShieldOrbRollsRevelation(t *testing.T) {
 	for range hits {
 		buff.Deactivate(sim)
 		sham.OnSpellHitDealt(sim, orb, &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: 1})
-		stepFor(t, sim, 5*core.SpellBatchWindow)
+		core.StepFor(t, sim, 5*core.SpellBatchWindow)
 		if buff.IsActive() {
 			procs++
 		}
@@ -955,7 +955,7 @@ func TestGroundingTotemTakesTheSpellAheadOfAShield(t *testing.T) {
 		t.Fatal("the boss's magic spell, Grounding Totem or the healing model's absorb shield is not registered")
 	}
 
-	stepFor(t, sim, 5*time.Second)
+	core.StepFor(t, sim, 5*time.Second)
 	if !shield.IsActive() {
 		t.Fatal("the absorb shield is down, so the check below proves nothing")
 	}
@@ -974,13 +974,6 @@ func TestGroundingTotemTakesTheSpellAheadOfAShield(t *testing.T) {
 }
 
 // Runs the sim for d, failing the test if the encounter ends first.
-func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {
-	t.Helper()
-	if !core.StepTo(sim, sim.CurrentTime+d) {
-		t.Fatal("the encounter ended early")
-	}
-}
-
 func TestHealingStreamHealsItsPartyUntilReplaced(t *testing.T) {
 	player := core.WithSpec(&proto.Player{Class: proto.Class_ClassShaman, Race: proto.Race_RaceDwarf,
 		Equipment: &proto.EquipmentSpec{}, TalentsString: "--5533523315513151"},

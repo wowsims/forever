@@ -209,6 +209,14 @@ func StepTo(sim *Simulation, at time.Duration) bool {
 	return true
 }
 
+// Steps the sim on by d, and fails the test if the encounter ends first.
+func StepFor(t testing.TB, sim *Simulation, d time.Duration) {
+	t.Helper()
+	if !StepTo(sim, sim.CurrentTime+d) {
+		t.Fatalf("the encounter ended within %s", d)
+	}
+}
+
 // One empty item spec per slot, for a test to fill in.
 func EmptyItemSpecs() []*proto.ItemSpec {
 	items := make([]*proto.ItemSpec, NumItemSlots)

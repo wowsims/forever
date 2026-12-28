@@ -120,6 +120,7 @@ every run writes `<Suite>.results.tmp`, which git ignores. Its presence means no
 - **Builders that the tests of several packages share live in `sim/core/test_utils.go`.** They are the exception to the
   rule above. A helper that one package needs stays in that package's `_test.go`.
     - `NewTestSim` gives a reset sim on seed 1.
+    - `StepFor` steps it on by a duration and fails the test if the encounter ends first.
     - `StepTo` steps it to a time. If it returns false, the encounter ended first, so fail the test.
     - `EmptyItemSpecs` gives gear for a test to fill in.
 - **`DynamicProcManager.Chance` stays exported for the shared tests, which read an exact proc chance through it.**

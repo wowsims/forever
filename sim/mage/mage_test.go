@@ -177,7 +177,7 @@ func TestArcaneBlastHitsWithTheChargeItAdds(t *testing.T) {
 		if !arcaneBlast.Cast(sim, target) {
 			t.Fatalf("Arcane Blast did not cast at %v", sim.CurrentTime)
 		}
-		stepFor(sim, arcaneBlast.CurCast.CastTime)
+		core.StepFor(t, sim, arcaneBlast.CurCast.CastTime)
 		if hits == 0 {
 			continue
 		}
@@ -237,14 +237,14 @@ func TestArcaneMissilesChannelStartProcsClearcasting(t *testing.T) {
 		if !channel.Cast(sim, target) {
 			t.Fatalf("Arcane Missiles did not cast at %v", sim.CurrentTime)
 		}
-		stepFor(sim, 100*time.Millisecond)
+		core.StepFor(t, sim, 100*time.Millisecond)
 		dot := channel.Dot(target)
 		dot.Deactivate(sim)
 		if dot.TickCount() != 0 {
 			t.Fatal("a missile flew before the channel was ended")
 		}
 		mage.ClearCasting.Deactivate(sim)
-		stepFor(sim, 1400*time.Millisecond)
+		core.StepFor(t, sim, 1400*time.Millisecond)
 	}
 
 	if rate, want := float64(gains)/channels, chance/6; rate < want/2 || rate > want*3/2 {
@@ -279,7 +279,7 @@ func TestArcaneMissilesMeetTheTargetsFullResistance(t *testing.T) {
 		if !channel.Cast(sim, target) {
 			t.Fatalf("Arcane Missiles did not cast at %v", sim.CurrentTime)
 		}
-		stepFor(sim, 6*time.Second)
+		core.StepFor(t, sim, 6*time.Second)
 	}
 
 	if landed < 100 || unresisted != 0 {
@@ -298,7 +298,7 @@ func TestFlamestrikeGroundTickProcsClearcastingOnce(t *testing.T) {
 	const ticks = 2000
 	for range ticks {
 		burn.AOEDot().TickOnce(sim)
-		stepFor(sim, 1100*time.Millisecond)
+		core.StepFor(t, sim, 1100*time.Millisecond)
 		mage.ClearCasting.Deactivate(sim)
 	}
 
@@ -328,7 +328,7 @@ func TestBlizzardTickRollsArcaneConcentrationAsTheRowsAllow(t *testing.T) {
 
 	for range 500 {
 		tick.Cast(sim, mage.CurrentTarget)
-		stepFor(sim, 1100*time.Millisecond)
+		core.StepFor(t, sim, 1100*time.Millisecond)
 		mage.ClearCasting.Deactivate(sim)
 	}
 
@@ -354,13 +354,13 @@ func TestBlizzardCastRollsArcaneConcentrationOncePerCast(t *testing.T) {
 			if !blizzard.Cast(sim, mage.CurrentTarget) {
 				t.Fatalf("Blizzard did not cast at %v", sim.CurrentTime)
 			}
-			stepFor(sim, 50*time.Millisecond)
+			core.StepFor(t, sim, 50*time.Millisecond)
 			if mage.ClearCasting.IsActive() {
 				regains++
 			}
 			blizzard.AOEDot().Deactivate(sim)
 			mage.ClearCasting.Deactivate(sim)
-			stepFor(sim, 1500*time.Millisecond)
+			core.StepFor(t, sim, 1500*time.Millisecond)
 		}
 		return regains
 	}
@@ -390,13 +390,13 @@ func TestBlizzardCastRollsNothingOffARankFarUnderTheMage(t *testing.T) {
 			if !blizzard.Cast(sim, mage.CurrentTarget) {
 				t.Fatalf("Blizzard %d did not cast at %v", rank.ID, sim.CurrentTime)
 			}
-			stepFor(sim, 50*time.Millisecond)
+			core.StepFor(t, sim, 50*time.Millisecond)
 			if mage.ClearCasting.IsActive() {
 				gains++
 			}
 			blizzard.AOEDot().Deactivate(sim)
 			mage.ClearCasting.Deactivate(sim)
-			stepFor(sim, 1500*time.Millisecond)
+			core.StepFor(t, sim, 1500*time.Millisecond)
 		}
 		return gains
 	}
@@ -494,7 +494,7 @@ func TestFlamestrikeGroundTickKeepsClearcastingAndRevelation(t *testing.T) {
 		t.Fatal("the Flamestrike burn did not cast")
 	}
 	for tickCount := range int32(4) {
-		stepFor(sim, 2100*time.Millisecond)
+		core.StepFor(t, sim, 2100*time.Millisecond)
 		if ticks := burn.AOEDot().TickCount(); ticks <= tickCount {
 			t.Fatalf("the burn ticked %d times by %v", ticks, sim.CurrentTime)
 		}
@@ -537,11 +537,11 @@ func TestRevelationCritsTheDirectHitOfFireballPyroblastAndFrostfireBolt(t *testi
 			if !spell.Cast(sim, target) {
 				t.Fatalf("%s did not cast", test.name)
 			}
-			stepFor(sim, spell.CurCast.CastTime)
+			core.StepFor(t, sim, spell.CurCast.CastTime)
 			if buff.IsActive() {
 				t.Errorf("%s was cast and Revelation's charge is still up", test.name)
 			}
-			stepFor(sim, 3*time.Second)
+			core.StepFor(t, sim, 3*time.Second)
 			buff.Deactivate(sim)
 		}
 		if metrics.Crits != 1 {
@@ -579,7 +579,7 @@ func TestArcaneMissilesGiveRevelationsChargeToTheNextMissileLaunched(t *testing.
 		if !cast.Cast(sim, target) {
 			t.Fatal("Arcane Missiles did not cast")
 		}
-		stepFor(sim, tick+tick/2)
+		core.StepFor(t, sim, tick+tick/2)
 		if critsInFlight {
 			missile.BonusCritPercent -= 100
 		}
@@ -590,7 +590,7 @@ func TestArcaneMissilesGiveRevelationsChargeToTheNextMissileLaunched(t *testing.
 		buff.SetStacks(sim, buff.MaxStacks)
 
 		// The first missile has landed and the second launched.
-		stepFor(sim, missile.TravelTime()-tick/2+2*core.SpellBatchWindow)
+		core.StepFor(t, sim, missile.TravelTime()-tick/2+2*core.SpellBatchWindow)
 		if critsInFlight {
 			if buff.IsActive() {
 				t.Error("the missile in flight at the gain landed with its own crit and Revelation's charge is still up")
@@ -603,7 +603,7 @@ func TestArcaneMissilesGiveRevelationsChargeToTheNextMissileLaunched(t *testing.
 		if metrics.Crits != 1 {
 			t.Fatalf("the missile launched after the gain launched %d crits, want it to crit", metrics.Crits)
 		}
-		stepFor(sim, tick)
+		core.StepFor(t, sim, tick)
 		if buff.IsActive() {
 			t.Error("the missile launched after the gain landed with a crit and Revelation's charge is still up")
 		}
@@ -716,7 +716,7 @@ func flamestrikeTickRevelations(t *testing.T, targets, ticks int) (revelations i
 
 	for range ticks {
 		burn.AOEDot().TickOnce(sim)
-		stepFor(sim, 1100*time.Millisecond)
+		core.StepFor(t, sim, 1100*time.Millisecond)
 		buff.Deactivate(sim)
 	}
 	return revelations
@@ -724,10 +724,6 @@ func flamestrikeTickRevelations(t *testing.T, targets, ticks int) (revelations i
 
 func arcaneConcentrationChance(mage *Mage) float64 {
 	return spellData.ArcaneConcentration.Rank(mage.Talents.ArcaneConcentration).StatedChance()
-}
-
-func stepFor(sim *core.Simulation, d time.Duration) {
-	core.StepTo(sim, sim.CurrentTime+d)
 }
 
 // The suite's mage in its gear, casting the spells in priority order against one target.
@@ -856,10 +852,10 @@ func TestCounterspellLandingIsHeard(t *testing.T) {
 	mage.AddDynamicMod(core.SpellModConfig{Kind: core.SpellMod_PowerCost_Pct, FloatValue: -1}).Activate()
 
 	for range 1000 {
-		stepFor(sim, max(counterspell.TimeToReady(sim), mage.GCD.TimeToReady(sim), core.SpellBatchWindow))
+		core.StepFor(t, sim, max(counterspell.TimeToReady(sim), mage.GCD.TimeToReady(sim), core.SpellBatchWindow))
 		counterspell.Cast(sim, target)
 	}
-	stepFor(sim, core.SpellBatchWindow)
+	core.StepFor(t, sim, core.SpellBatchWindow)
 
 	if casts := counterspell.SpellMetrics[target.UnitIndex].Casts; casts != 1000 {
 		t.Fatalf("%d Counterspells cast, want 1000", casts)
@@ -891,7 +887,7 @@ func TestWintersChillRollsLowerFrostboltRanksByCastTime(t *testing.T) {
 			if !frostbolt.Cast(sim, target) {
 				t.Fatalf("Frostbolt %d did not cast at %v", rank.ID, sim.CurrentTime)
 			}
-			stepFor(sim, 5*time.Second)
+			core.StepFor(t, sim, 5*time.Second)
 			stacks += int(chill.GetStacks())
 		}
 		return stacks
@@ -929,9 +925,9 @@ func TestArcaneMissilesChannelStartRollsKindlingStave(t *testing.T) {
 		if !channel.Cast(sim, target) {
 			t.Fatalf("Arcane Missiles did not cast at %v", sim.CurrentTime)
 		}
-		stepFor(sim, 100*time.Millisecond)
+		core.StepFor(t, sim, 100*time.Millisecond)
 		channel.Dot(target).Deactivate(sim)
-		stepFor(sim, 1400*time.Millisecond)
+		core.StepFor(t, sim, 1400*time.Millisecond)
 	}
 
 	chance := core.CastTimePPMChance(float64(spelldata.MustFind(1300781).RPPM), 0)
@@ -968,13 +964,13 @@ func TestInsightRollsOnArcaneMissilesStartAndOnItsMissiles(t *testing.T) {
 		if !channel.Cast(sim, target) {
 			t.Fatalf("Arcane Missiles did not cast at %v", sim.CurrentTime)
 		}
-		stepFor(sim, 100*time.Millisecond)
+		core.StepFor(t, sim, 100*time.Millisecond)
 		if buff.IsActive() {
 			starts++
 		}
 		buff.Deactivate(sim)
 		trigger.Icd.Reset()
-		stepFor(sim, 6*time.Second)
+		core.StepFor(t, sim, 6*time.Second)
 		if buff.IsActive() {
 			missiles++
 		}
@@ -1005,9 +1001,9 @@ func TestFrostfireBoltTicksTakeTheSpellPiercingBonus(t *testing.T) {
 	mage.AddDynamicMod(core.SpellModConfig{Kind: core.SpellMod_PowerCost_Pct, FloatValue: -1}).Activate()
 
 	for range 100 {
-		stepFor(sim, max(bolt.TimeToReady(sim), mage.GCD.TimeToReady(sim), core.SpellBatchWindow))
+		core.StepFor(t, sim, max(bolt.TimeToReady(sim), mage.GCD.TimeToReady(sim), core.SpellBatchWindow))
 		bolt.Cast(sim, target)
-		stepFor(sim, bolt.CurCast.CastTime+15*time.Second)
+		core.StepFor(t, sim, bolt.CurCast.CastTime+15*time.Second)
 	}
 
 	metrics := dot.SpellMetrics[target.UnitIndex]

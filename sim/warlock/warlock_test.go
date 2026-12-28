@@ -89,14 +89,11 @@ func warlockPlayer(name string, talents string, options *proto.WarlockOptions) *
 	}
 }
 
-func stepFor(sim *core.Simulation, d time.Duration) {
-	core.StepTo(sim, sim.CurrentTime+d)
-}
-
 // Steps to the moment the targets cross 35% health, at least one millisecond on.
-func stepToExecute35(sim *core.Simulation) {
+func stepToExecute35(t *testing.T, sim *core.Simulation) {
+	t.Helper()
 	at := time.Duration((1 - sim.Encounter.ExecuteProportion_35) * float64(sim.Duration))
-	stepFor(sim, max(at-sim.CurrentTime, time.Millisecond))
+	core.StepFor(t, sim, max(at-sim.CurrentTime, time.Millisecond))
 }
 
 // Soul Fire takes the Soul Shard its spell states, and none while Decimation's buff (440873) is up.
@@ -151,7 +148,7 @@ func TestDemonCritIsTheWarlocksSpellCrit(t *testing.T) {
 	}
 	check("at the start")
 	warlock.AddStatsDynamic(sim, stats.Stats{stats.SpellCritPercent: 5})
-	stepFor(sim, core.PetUpdateInterval)
+	core.StepFor(t, sim, core.PetUpdateInterval)
 	check("a pet update after +5% spell crit")
 }
 
@@ -179,12 +176,12 @@ func TestDemonTakesTheWarlocksBerserking(t *testing.T) {
 
 		berserking := warlock.GetAura("Berserking")
 		berserking.Activate(sim)
-		stepFor(sim, core.PetUpdateInterval)
+		core.StepFor(t, sim, core.PetUpdateInterval)
 		check("under Berserking")
 		// A resummon before the next pet update takes the change once.
 		berserking.Deactivate(sim)
 		warlock.summonDemon(sim, demon)
-		stepFor(sim, core.PetUpdateInterval)
+		core.StepFor(t, sim, core.PetUpdateInterval)
 		check("after Berserking and a resummon")
 	}
 }
@@ -197,7 +194,7 @@ func TestDemonTakesTheWarlocksHasteRating(t *testing.T) {
 		swing, cast := demon.TotalMeleeHasteMultiplier(), demon.TotalSpellHasteMultiplier()
 		check := func(when string, want float64) {
 			t.Helper()
-			stepFor(sim, core.PetUpdateInterval)
+			core.StepFor(t, sim, core.PetUpdateInterval)
 			if got := demon.TotalMeleeHasteMultiplier() / swing; math.Abs(got-want) > 1e-9 {
 				t.Errorf("%v %s: demon attack speed x%.4f, want x%.4f", summon, when, got, want)
 			}
@@ -250,7 +247,7 @@ func TestDemonicBrandCountsFlatSchoolDamageTakenAsSpellPower(t *testing.T) {
 		brand := warlock.DemonicBrandAuras.Get(target)
 		brand.Activate(sim)
 		brand.SetStacks(sim, brand.MaxStacks)
-		stepFor(sim, 30*time.Second)
+		core.StepFor(t, sim, 30*time.Second)
 		metrics := brandHit.SpellMetrics[target.UnitIndex]
 		if metrics.Hits+metrics.Crits == 0 {
 			t.Fatalf("the Imp's brand landed no hit in 30 s on a branded target")
@@ -281,7 +278,7 @@ func TestDecimationGrantedOnLandedCast(t *testing.T) {
 	encounter.Duration = 3600
 	encounter.ExecuteProportion_35 = 1
 	sim, warlock := newWarlockSim("-000000000002", &proto.WarlockOptions{}, encounter)
-	stepToExecute35(sim)
+	stepToExecute35(t, sim)
 	warlock.DistanceFromTarget = 30
 	target := sim.Encounter.AllTargetUnits[0]
 	decimation := warlock.GetAuraByID(core.ActionID{SpellID: 440873})
@@ -308,7 +305,7 @@ func TestDecimationGrantedOnLandedCast(t *testing.T) {
 			missed++
 		}
 		decimation.Deactivate(sim)
-		stepFor(sim, warlock.ShadowBolt.TravelTime()+core.SpellBatchWindow)
+		core.StepFor(t, sim, warlock.ShadowBolt.TravelTime()+core.SpellBatchWindow)
 		if decimation.IsActive() {
 			t.Fatalf("%s's impact at %v granted Decimation, want it granted at the cast only", spell.ActionID, sim.CurrentTime)
 		}
@@ -630,7 +627,7 @@ func TestDrainSoulShardWhenTheChannelledTargetDies(t *testing.T) {
 		sim, warlock, first, _ := newTwoTargetWarlockSim("", &proto.WarlockOptions{})
 		warlock.GetSpell(core.ActionID{SpellID: rank.ID}).Dot(&first.Unit).Apply(sim)
 		first.Die(sim, 0)
-		stepFor(sim, 2*core.SpellBatchWindow)
+		core.StepFor(t, sim, 2*core.SpellBatchWindow)
 		if got := warlock.SoulShardsAura.GetStacks(); got != 1 {
 			t.Errorf("%d Soul Shards after the target channelled by %s died with no kill credit, want 1", got, rank.RankedName())
 		}
@@ -639,7 +636,7 @@ func TestDrainSoulShardWhenTheChannelledTargetDies(t *testing.T) {
 	sim, warlock, first, second := newTwoTargetWarlockSim("", &proto.WarlockOptions{})
 	warlock.DrainSoul.Dot(&second.Unit).Apply(sim)
 	first.Die(sim, 1)
-	stepFor(sim, 2*core.SpellBatchWindow)
+	core.StepFor(t, sim, 2*core.SpellBatchWindow)
 	if got := warlock.SoulShardsAura.GetStacks(); got != 0 {
 		t.Errorf("%d Soul Shards after a kill with the channel on the other target, want 0", got)
 	}
@@ -654,7 +651,7 @@ func TestSoulShardsCapAt32(t *testing.T) {
 	}
 	warlock.DrainSoul.Dot(&first.Unit).Apply(sim)
 	first.Die(sim, 0)
-	stepFor(sim, 2*core.SpellBatchWindow)
+	core.StepFor(t, sim, 2*core.SpellBatchWindow)
 	if got := warlock.SoulShardsAura.GetStacks(); got != 32 {
 		t.Errorf("%d Soul Shards after a shard returned at 32, want 32", got)
 	}
@@ -675,26 +672,26 @@ func TestShadowburnShardWhenTheTargetDiesInTheWindow(t *testing.T) {
 	}
 
 	sim, warlock, first := shadowburnOn()
-	stepFor(sim, time.Second)
+	core.StepFor(t, sim, time.Second)
 	first.Die(sim, 0)
-	stepFor(sim, 2*core.SpellBatchWindow)
+	core.StepFor(t, sim, 2*core.SpellBatchWindow)
 	if got := warlock.SoulShardsAura.GetStacks(); got != 1 {
 		t.Errorf("%d Soul Shards after the target died 1 sec after Shadowburn with no kill credit, want 1", got)
 	}
 
 	// The target comes back inside the first window and dies with no Shadowburn of its own.
 	first.Enable(sim)
-	stepFor(sim, time.Second)
+	core.StepFor(t, sim, time.Second)
 	first.Die(sim, 0)
-	stepFor(sim, 2*core.SpellBatchWindow)
+	core.StepFor(t, sim, 2*core.SpellBatchWindow)
 	if got := warlock.SoulShardsAura.GetStacks(); got != 1 {
 		t.Errorf("%d Soul Shards after the target enabled again died within the window of its first life's Shadowburn, want 1", got)
 	}
 
 	sim, warlock, first = shadowburnOn()
-	stepFor(sim, spellData.Shadowburn.ByID(18871).Duration()+time.Second)
+	core.StepFor(t, sim, spellData.Shadowburn.ByID(18871).Duration()+time.Second)
 	first.Die(sim, 1)
-	stepFor(sim, 2*core.SpellBatchWindow)
+	core.StepFor(t, sim, 2*core.SpellBatchWindow)
 	if got := warlock.SoulShardsAura.GetStacks(); got != 0 {
 		t.Errorf("%d Soul Shards after a kill past Shadowburn's window, want 0", got)
 	}
@@ -710,7 +707,7 @@ func TestSoulHarvestOnADrainSoulKill(t *testing.T) {
 			warlock.GetSpell(core.ActionID{SpellID: spellData.DrainSoul.Rank(1).ID}).Dot(&first.Unit).Apply(sim)
 		}
 		first.Die(sim, killShare)
-		stepFor(sim, 2*core.SpellBatchWindow)
+		core.StepFor(t, sim, 2*core.SpellBatchWindow)
 		return warlock, warlock.GetAuraByID(core.ActionID{SpellID: 1242853})
 	}
 
@@ -773,8 +770,8 @@ func TestDecimationBonusAtAnyHealthBuffBelow35(t *testing.T) {
 	if buffFromLandedCast() {
 		t.Errorf("a Searing Pain that landed on a target above 35%% granted Decimation's buff")
 	}
-	stepToExecute35(sim)
-	stepToExecute35(plainSim)
+	stepToExecute35(t, sim)
+	stepToExecute35(t, plainSim)
 	checkBonus("below 35%")
 	if !buffFromLandedCast() {
 		t.Errorf("a Searing Pain that landed on a target below 35%% granted no Decimation buff")
@@ -1037,7 +1034,7 @@ func newWrackOnCorruption(t *testing.T) (*core.Simulation, *Warlock, *core.Dot, 
 	corruption, wrack := warlock.Corruption.Dot(target), warlock.Wrack.Dot(target)
 	// Applied off the warlock's mana ticks, every 0.1 s, so at Corruption's ticks nothing else is due.
 	sim.AddPendingAction(&core.PendingAction{NextActionAt: 137 * time.Millisecond, OnAction: corruption.Apply})
-	stepFor(sim, 137*time.Millisecond)
+	core.StepFor(t, sim, 137*time.Millisecond)
 	start := sim.CurrentTime
 	if corruption.TickPeriod() != 3*time.Second || corruption.ExpiresAt()-start != 18*time.Second || wrack.Duration != 6*time.Second {
 		t.Fatalf("Corruption ticks every %v for %v and Wrack runs %v, the cases are written for 3 s, 18 s and 6 s",
@@ -1270,7 +1267,7 @@ func TestWrackLeavesAnEffectThatIsNotUpAlone(t *testing.T) {
 	target := corruption.Unit
 	queueWrackEvents(sim, wrack, start, []wrackEvent{{at: 3.2, start: true}, {at: 5}, {at: 20, start: true}, {at: 23}})
 	ticks := recordDotTicks(sim, corruption)[0]
-	stepFor(sim, 10*time.Second)
+	core.StepFor(t, sim, 10*time.Second)
 	sim.Cleanup()
 
 	checkFullTicks(t, ticks, start, []float64{3, 4.5, 6, 9, 12, 15, 18})
@@ -1358,7 +1355,7 @@ func TestTimeToHalfTick(t *testing.T) {
 			dot := c.spell(warlock).Dot(target)
 			// Applied off the warlock's mana ticks, every 0.1 s, so nothing else is due at a read.
 			sim.AddPendingAction(&core.PendingAction{NextActionAt: 137 * time.Millisecond, OnAction: dot.Apply})
-			stepFor(sim, 137*time.Millisecond)
+			core.StepFor(t, sim, 137*time.Millisecond)
 			start := sim.CurrentTime
 			if c.wrack > 0 {
 				sim.AddPendingAction(&core.PendingAction{NextActionAt: start + seconds(c.wrack), OnAction: warlock.Wrack.Dot(target).Apply})
@@ -1368,7 +1365,7 @@ func TestTimeToHalfTick(t *testing.T) {
 				sim.AddPendingAction(&core.PendingAction{NextActionAt: start + seconds(r.at), Priority: core.ActionPriorityLow,
 					OnAction: func(sim *core.Simulation) { got[i] = value.GetDuration(sim) }})
 			}
-			stepFor(sim, seconds(c.reads[len(c.reads)-1].at)+time.Millisecond)
+			core.StepFor(t, sim, seconds(c.reads[len(c.reads)-1].at)+time.Millisecond)
 			for i, r := range c.reads {
 				if got[i] != seconds(r.want) {
 					t.Errorf("read %v at %vs, want %vs", got[i], r.at, r.want)
@@ -1489,7 +1486,7 @@ func TestChannelEffectsReturnJudgementOfWisdomManaAsTheirRowsAllow(t *testing.T)
 		}
 		for range 100 {
 			spell.SkipCastAndApplyEffects(sim, target)
-			stepFor(sim, 100*time.Millisecond)
+			core.StepFor(t, sim, 100*time.Millisecond)
 		}
 		if warlock.JowManaMetrics == nil {
 			return 0
@@ -1531,13 +1528,6 @@ func TestRainOfFireCastReturnsJudgementOfWisdomManaFromEachEnemy(t *testing.T) {
 	warlock := sim.Raid.Parties[0].Players[0].(*Warlock)
 	target := sim.Encounter.ActiveTargetUnits[0]
 
-	step := func(d time.Duration) {
-		t.Helper()
-		if !core.StepTo(sim, sim.CurrentTime+d) {
-			t.Fatal("the encounter ended before the casts did")
-		}
-	}
-
 	// The most payments one cast returned, each channel ended before its first tick.
 	mostPerCast := func(channel *core.Spell) (most int32) {
 		for range 100 {
@@ -1546,12 +1536,12 @@ func TestRainOfFireCastReturnsJudgementOfWisdomManaFromEachEnemy(t *testing.T) {
 				before = warlock.JowManaMetrics.Events
 			}
 			channel.SkipCastAndApplyEffects(sim, target)
-			step(100 * time.Millisecond)
+			core.StepFor(t, sim, 100*time.Millisecond)
 			channel.AOEDot().Deactivate(sim)
 			if warlock.JowManaMetrics != nil {
 				most = max(most, warlock.JowManaMetrics.Events-before)
 			}
-			step(time.Second)
+			core.StepFor(t, sim, time.Second)
 		}
 		return most
 	}
@@ -1638,11 +1628,11 @@ func TestChannelCastsDrainNoTouchOfTheGrave(t *testing.T) {
 		before := drain.SpellMetrics[target.UnitIndex].Casts
 		for range 40 {
 			spell.SkipCastAndApplyEffects(sim, target)
-			stepFor(sim, 100*time.Millisecond)
+			core.StepFor(t, sim, 100*time.Millisecond)
 			if spell.AOEDot() != nil {
 				spell.AOEDot().Deactivate(sim)
 			}
-			stepFor(sim, 16*time.Second)
+			core.StepFor(t, sim, 16*time.Second)
 		}
 		return drain.SpellMetrics[target.UnitIndex].Casts - before
 	}
