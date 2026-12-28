@@ -2,6 +2,7 @@ import * as PresetUtils from '@app/preset_utils';
 import * as Consumables from '@features/settings/model/consumables_auto_gen';
 import { ConsumesSpec, Profession, Spec, Stat } from '@generated/proto/common';
 import { HealerPriest_Options as HealerPriestOptions, PriestOptions_Armor } from '@generated/proto/priest';
+import { SavedTalents } from '@generated/proto/ui';
 import { Stats } from '@sim/proto/stats';
 
 import DiscTestingBuildJson from './builds/disc_testing.build.json';
@@ -36,8 +37,8 @@ export const ROTATION_HOLY_DEFAULT = PresetUtils.makePresetAPLRotation('Holy Tes
 export const DiscTestingBuild = PresetUtils.makePresetBuildFromJSON('Disc Testing', Spec.SpecHealerPriest, DiscTestingBuildJson);
 export const HolyTestingBuild = PresetUtils.makePresetBuildFromJSON('Holy Testing', Spec.SpecHealerPriest, HolyTestingBuildJson);
 
-export const DiscTalents = PresetUtils.makePresetTalents('Disc', '005005031330011531-335020030301');
-export const HolyTalents = PresetUtils.makePresetTalents('Holy', '00500502103-33505003030121531');
+export const DiscTalents = PresetUtils.makePresetTalents('Disc', SavedTalents.create({ talentsString: '005005031330011531-335020030301' }));
+export const HolyTalents = PresetUtils.makePresetTalents('Holy', SavedTalents.create({ talentsString: '00500502103-33505003030121531' }));
 
 export const PreRaidGear = PresetUtils.makePresetGear('Pre-raid', PreraidGearJson, { devOnly: true });
 

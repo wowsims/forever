@@ -255,7 +255,16 @@ export const ThornsSpellPower = {
 export const TankHealingInputs = [InspirationUptime, IncomingHps, HealingCadence, HealingCadenceVariation, AbsorbFrac, BurstWindow, HpPercentForDefensives];
 
 /** The inputs that say what the fight does to a tank, which show with the encounter. */
-const ENCOUNTER_INPUTS: ReadonlySet<unknown> = new Set([TankAssignment, ...TankHealingInputs]);
+const ENCOUNTER_INPUTS: ReadonlySet<unknown> = new Set([
+	TankAssignment,
+	InspirationUptime,
+	IncomingHps,
+	HealingCadence,
+	HealingCadenceVariation,
+	AbsorbFrac,
+	BurstWindow,
+	HpPercentForDefensives,
+]);
 
 type Input = InputConfig<Player<any>>;
 

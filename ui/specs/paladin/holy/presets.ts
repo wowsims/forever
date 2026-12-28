@@ -2,6 +2,7 @@ import * as PresetUtils from '@app/preset_utils';
 import * as Consumables from '@features/settings/model/consumables_auto_gen';
 import { ConsumesSpec, Profession, Spec } from '@generated/proto/common';
 import { HolyPaladin_Options as HolyPaladinOptions } from '@generated/proto/paladin';
+import { SavedTalents } from '@generated/proto/ui';
 
 import HolyTestingBuildJson from './builds/holy_testing.build.json';
 import DefaultGear from './gear_sets/default.gear.json';
@@ -31,4 +32,4 @@ export const ROTATION_HOLY_DEFAULT = PresetUtils.makePresetAPLRotation('Holy Tes
 
 export const HolyTestingBuild = PresetUtils.makePresetBuildFromJSON('Holy Testing', Spec.SpecHolyPaladin, HolyTestingBuildJson);
 
-export const HolyTalents = PresetUtils.makePresetTalents('Holy', '55320015022101251-503020005001');
+export const HolyTalents = PresetUtils.makePresetTalents('Holy', SavedTalents.create({ talentsString: '55320015022101251-503020005001' }));
