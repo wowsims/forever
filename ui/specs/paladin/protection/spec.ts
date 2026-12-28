@@ -104,7 +104,18 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 	excludeBuffDebuffInputs: [],
 	// Shown in the Character card's Other block, but for the tank inputs, which the Encounter card shows.
 	otherInputs: {
-		inputs: [OtherInputs.InputDelay, OtherInputs.TankAssignment, ...OtherInputs.TankHealingInputs, OtherInputs.InFrontOfTarget],
+		inputs: [
+			OtherInputs.InputDelay,
+			OtherInputs.TankAssignment,
+			OtherInputs.InspirationUptime,
+			OtherInputs.IncomingHps,
+			OtherInputs.HealingCadence,
+			OtherInputs.HealingCadenceVariation,
+			OtherInputs.AbsorbFrac,
+			OtherInputs.BurstWindow,
+			OtherInputs.HpPercentForDefensives,
+			OtherInputs.InFrontOfTarget,
+		],
 	},
 	itemSwapSlots: [ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand],
 

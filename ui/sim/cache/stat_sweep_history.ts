@@ -3,7 +3,7 @@ import { type DBSchema, type IDBPDatabase, openDB } from 'idb';
 
 import { LOCAL_STORAGE_PREFIX } from '../constants/other';
 import type { StatSweepMetric } from '../state/sim_store';
-import { withDb } from './idb_lru';
+import { withDb } from './with_db';
 
 const STAT_SWEEP_DB_NAME = `${LOCAL_STORAGE_PREFIX}_stat-sweep`;
 // Every upgrade drops the stored runs, so a change to the record shape never meets runs saved in the old one.

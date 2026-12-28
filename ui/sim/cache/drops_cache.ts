@@ -6,7 +6,8 @@ import { BUILD_INFO } from '../constants/build_info';
 import { CURRENT_API_VERSION, LOCAL_STORAGE_PREFIX } from '../constants/other';
 import { omitDeep } from '../utils/collections';
 import { hashString } from '../utils/misc';
-import { deleteOldest, withDb } from './idb_lru';
+import { deleteOldest } from './idb_lru';
+import { withDb } from './with_db';
 
 const DROPS_CACHE_DB_NAME = `${LOCAL_STORAGE_PREFIX}_drops-cache`;
 const DROPS_CACHE_DB_VERSION = 1;

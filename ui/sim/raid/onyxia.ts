@@ -1,8 +1,7 @@
 import { AreaType, Encounter as EncounterProto } from '@generated/proto/common';
 
 import { CURRENT_API_VERSION } from '../constants/other';
-import type { PresetEncounter } from '../presets/types';
-import { ONYXIA_HEALING_MODEL, onyxiaTargetProto } from '../proto/sim_tables_auto_gen';
+import { onyxiaTargetProto } from '../proto/sim_tables_auto_gen';
 
 // The database's "Onyxia's Lair/Onyxia" preset (sim/encounters/onyxia_ai.go) for the tank specs' preset lists, which
 // are built before the database loads. Her first ground phase lasts 145 s, ±23 s, and ends at 65% health, so no
@@ -18,9 +17,3 @@ export const onyxiaEncounterProto = (): EncounterProto =>
 		targets: [onyxiaTargetProto()],
 		apiVersion: CURRENT_API_VERSION,
 	});
-
-export const onyxiaPresetEncounter = (): PresetEncounter => ({
-	name: 'Onyxia - P1',
-	encounter: onyxiaEncounterProto(),
-	healingModel: ONYXIA_HEALING_MODEL,
-});
