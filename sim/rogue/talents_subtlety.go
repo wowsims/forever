@@ -10,21 +10,26 @@ func (rogue *Rogue) registerSubtletyTalents() {
 	// Tier 1
 	rogue.registerSetup()
 	// Master of Deception NYI
-	rogue.registerOpportunity()
+	spelldata.ParseStatic(&rogue.Character,
+		spellData.Opportunity.Rank(rogue.Talents.Opportunity))
 
 	// Tier 2
-	rogue.registerDirtyDeeds()
+	spelldata.ParseStatic(&rogue.Character,
+		spellData.DirtyDeeds.Rank(rogue.Talents.DirtyDeeds))
 	// Camouflage NYI
-	rogue.registerImprovedAmbush()
+	spelldata.ParseStatic(&rogue.Character,
+		spellData.ImprovedAmbush.Rank(rogue.Talents.ImprovedAmbush))
 	// Dirty Tricks NYI
 
 	// Tier 3
 	rogue.registerInitiative()
 	rogue.registerPremeditation()
-	rogue.registerSerratedBlades()
+	spelldata.ParseStatic(&rogue.Character,
+		spellData.SerratedBlades.Rank(rogue.Talents.SerratedBlades))
 
 	// Tier 4
-	rogue.registerElusiveness()
+	spelldata.ParseStatic(&rogue.Character,
+		spellData.Elusiveness.Rank(rogue.Talents.Elusiveness))
 	rogue.registerGhostlyStrike()
 	// Quick Getaway NYI
 
@@ -38,15 +43,6 @@ func (rogue *Rogue) registerSubtletyTalents() {
 
 	// Tier 7
 	rogue.registerDeathMark()
-}
-
-func (rogue *Rogue) registerOpportunity() {
-	if rogue.Talents.Opportunity == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&rogue.Character,
-		spellData.Opportunity.Rank(rogue.Talents.Opportunity))
 }
 
 func (rogue *Rogue) registerInitiative() {
@@ -132,33 +128,6 @@ func (rogue *Rogue) registerGhostlyStrike() {
 	})
 }
 
-func (rogue *Rogue) registerImprovedAmbush() {
-	if rogue.Talents.ImprovedAmbush == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&rogue.Character,
-		spellData.ImprovedAmbush.Rank(rogue.Talents.ImprovedAmbush))
-}
-
-func (rogue *Rogue) registerElusiveness() {
-	if rogue.Talents.Elusiveness == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&rogue.Character,
-		spellData.Elusiveness.Rank(rogue.Talents.Elusiveness))
-}
-
-func (rogue *Rogue) registerSerratedBlades() {
-	if rogue.Talents.SerratedBlades == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&rogue.Character,
-		spellData.SerratedBlades.Rank(rogue.Talents.SerratedBlades))
-}
-
 func (rogue *Rogue) registerPreparation() {
 	if !rogue.Talents.Preparation {
 		return
@@ -201,15 +170,6 @@ func (rogue *Rogue) registerPreparation() {
 		Spell: rogue.Preparation,
 		Type:  core.CooldownTypeDPS,
 	})
-}
-
-func (rogue *Rogue) registerDirtyDeeds() {
-	if rogue.Talents.DirtyDeeds == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&rogue.Character,
-		spellData.DirtyDeeds.Rank(rogue.Talents.DirtyDeeds))
 }
 
 var hemorrhageRank = spellData.Hemorrhage.Highest()

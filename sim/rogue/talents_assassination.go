@@ -10,22 +10,27 @@ func (rogue *Rogue) registerAssassinationTalents() {
 	// Tier 1
 	// Gouge NYI
 	rogue.registerRemorselessAttacks()
-	rogue.registerMalice()
+	spelldata.ParseStatic(&rogue.Character,
+		spellData.Malice.Rank(rogue.Talents.Malice))
 
 	// Tier 2
 	// Ruthlessness modeled in rogue.go ApplyFinisher
-	rogue.registerImprovedExposeArmor()
+	spelldata.ParseStatic(&rogue.Character,
+		spellData.ImprovedExposeArmor.Rank(rogue.Talents.ImprovedExposeArmor))
 	// Improved Slice modeled in Slice and Dice directly
 
 	// Tier 3
 	// Vigor modeled in rogue.go during initialization
 	rogue.registerBloodSplatter()
-	rogue.registerLethality()
+	spelldata.ParseStatic(&rogue.Character,
+		spellData.Lethality.Rank(rogue.Talents.Lethality))
 
 	// Tier 4
-	rogue.registerVilePoisons()
+	spelldata.ParseStatic(&rogue.Character,
+		spellData.VilePoisons.Rank(rogue.Talents.VilePoisons))
 	rogue.registerColdBlood()
-	rogue.registerImprovedPoisons()
+	spelldata.ParseStatic(&rogue.Character,
+		spellData.ImprovedPoisons.Rank(rogue.Talents.ImprovedPoisons))
 
 	// Tier 5
 	// Relentless Strikes modeled in rogue.go ApplyFinisher
@@ -37,16 +42,6 @@ func (rogue *Rogue) registerAssassinationTalents() {
 
 	// Tier 7
 	rogue.registerMutilate()
-}
-
-func (rogue *Rogue) registerCoupDeGrace() {
-	if rogue.Talents.CoupDeGrace == 0 {
-		return
-	}
-
-	// Effect 2, on Death Mark, is read in death_mark.go.
-	spelldata.ParseStatic(&rogue.Character,
-		spellData.CoupDeGrace.Rank(rogue.Talents.CoupDeGrace), spelldata.Effects(1))
 }
 
 var remorselessRank = spellData.RemorselessAttacksTriggered.Highest()
@@ -81,15 +76,6 @@ func (rogue *Rogue) registerRemorselessAttacks() {
 		}))
 }
 
-func (rogue *Rogue) registerMalice() {
-	if rogue.Talents.Malice == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&rogue.Character,
-		spellData.Malice.Rank(rogue.Talents.Malice))
-}
-
 func (rogue *Rogue) registerBloodSplatter() {
 	if !rogue.Talents.BloodSplatter {
 		return
@@ -97,33 +83,6 @@ func (rogue *Rogue) registerBloodSplatter() {
 
 	spelldata.ParseStatic(&rogue.Character,
 		spellData.BloodSplatter.Rank(1))
-}
-
-func (rogue *Rogue) registerImprovedExposeArmor() {
-	if rogue.Talents.ImprovedExposeArmor == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&rogue.Character,
-		spellData.ImprovedExposeArmor.Rank(rogue.Talents.ImprovedExposeArmor))
-}
-
-func (rogue *Rogue) registerLethality() {
-	if rogue.Talents.Lethality == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&rogue.Character,
-		spellData.Lethality.Rank(rogue.Talents.Lethality))
-}
-
-func (rogue *Rogue) registerVilePoisons() {
-	if rogue.Talents.VilePoisons == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&rogue.Character,
-		spellData.VilePoisons.Rank(rogue.Talents.VilePoisons))
 }
 
 var coldBloodRank = spellData.ColdBlood.Highest()
@@ -155,15 +114,6 @@ func (rogue *Rogue) registerColdBlood() {
 		Spell: rogue.ColdBlood,
 		Type:  core.CooldownTypeDPS,
 	})
-}
-
-func (rogue *Rogue) registerImprovedPoisons() {
-	if rogue.Talents.ImprovedPoisons == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&rogue.Character,
-		spellData.ImprovedPoisons.Rank(rogue.Talents.ImprovedPoisons))
 }
 
 func (rogue *Rogue) registerSealFate() {

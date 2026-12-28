@@ -9,22 +9,35 @@ import (
 
 func (paladin *Paladin) registerHolyTalents() {
 	// Tier 1
-	paladin.applySpiritualFocus()
-	paladin.applyDivineStrength()
+	// Spiritual Focus - Gives your Flash of Light, Holy Light, and Light's Vigil spells a 14/28/42/56/70% chance
+	// to not lose casting time when you take damage.
+	spelldata.ParseStatic(&paladin.Character, spellData.SpiritualFocus.Rank(paladin.Talents.SpiritualFocus))
+	// Divine Strength - Increases your Strength by 2/4/6/8/10%.
+	spelldata.ParseStatic(&paladin.Character, spellData.DivineStrength.Rank(paladin.Talents.DivineStrength))
 
 	// Tier 2
-	paladin.applyHealingLight()
-	paladin.applyReverence()
+	// Healing Light - Increases the amount healed by your Holy Light, Flash of Light, and Holy Shock
+	// spells by 4/8/12%.
+	spelldata.ParseStatic(&paladin.Character, spellData.HealingLight.Rank(paladin.Talents.HealingLight))
+	// Reverence - Allows 15/30% of your Mana regeneration to continue while casting.
+	spelldata.ParseStatic(&paladin.Character, spellData.Reverence.Rank(paladin.Talents.Reverence))
 	paladin.applyImprovedSeals()
-	paladin.applyPurifyingPower()
+	// Purifying Power - Reduces the mana cost of your Cleanse and Purify spells by 10/20% and reduces
+	// the cooldown of your Exorcism and Holy Wrath spells by 17/33%.
+	spelldata.ParseStatic(&paladin.Character, spellData.PurifyingPower.Rank(paladin.Talents.PurifyingPower))
 
 	// Tier 3
 	// Divine Favor registered in registerTalentSpells
 	paladin.applyIllumination()
-	paladin.applyHolyConduit()
+	// Holy Conduit - Reduces the mana cost of your Consecration, Holy Wrath, Exorcism, and Hammer of
+	// Wrath spells by 20/40%.
+	spelldata.ParseStatic(&paladin.Character, spellData.HolyConduit.Rank(paladin.Talents.HolyConduit))
 
 	// Tier 4
-	paladin.applyDivinePrecision()
+	// Divine Precision - Improves your chance to hit with Holy spells by 4/8%, and reduces the duration of
+	// Silence effects on you by 10/20%. The sim never silences the paladin, so only the hit is read.
+	spelldata.ParseStatic(&paladin.Character, spellData.DivinePrecision.Rank(paladin.Talents.DivinePrecision),
+		spelldata.Effects(1), spelldata.ShowAsSchoolHit(core.SpellSchoolHoly))
 	paladin.applyInfusionOfLight()
 	// Oath of Light registered in registerTalentSpells
 
@@ -34,39 +47,11 @@ func (paladin *Paladin) registerHolyTalents() {
 	// Boundless Light is read by the Holy Shock heal, see registerHolyShockRank.
 
 	// Tier 6
-	paladin.applyHolyPower()
+	// Holy Power - Increases the critical strike healing bonus of your Holy spells by 10/20/30/40/50%.
+	spelldata.ParseStatic(&paladin.Character, spellData.HolyPower.Rank(paladin.Talents.HolyPower))
 
 	// Tier 7
 	// Light's Vigil registered in registerTalentSpells
-}
-
-// Divine Strength - Increases your Strength by 2/4/6/8/10%.
-func (paladin *Paladin) applyDivineStrength() {
-	if paladin.Talents.DivineStrength == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&paladin.Character, spellData.DivineStrength.Rank(paladin.Talents.DivineStrength))
-}
-
-// Healing Light - Increases the amount healed by your Holy Light, Flash of Light, and Holy Shock
-// spells by 4/8/12%.
-func (paladin *Paladin) applyHealingLight() {
-	if paladin.Talents.HealingLight == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&paladin.Character, spellData.HealingLight.Rank(paladin.Talents.HealingLight))
-}
-
-// Spiritual Focus - Gives your Flash of Light, Holy Light, and Light's Vigil spells a 14/28/42/56/70% chance
-// to not lose casting time when you take damage.
-func (paladin *Paladin) applySpiritualFocus() {
-	if paladin.Talents.SpiritualFocus == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&paladin.Character, spellData.SpiritualFocus.Rank(paladin.Talents.SpiritualFocus))
 }
 
 // Improved Seals - Increases the damage done by your Seals and Judgements by 3/6/9/12/15%.
@@ -83,25 +68,6 @@ func (paladin *Paladin) applyImprovedSeals() {
 		Kind:       core.SpellMod_DirectDamageDone_Pct,
 		FloatValue: spellData.ImprovedSeals.FractionAt(paladin.Talents.ImprovedSeals),
 	})
-}
-
-// Reverence - Allows 15/30% of your Mana regeneration to continue while casting.
-func (paladin *Paladin) applyReverence() {
-	if paladin.Talents.Reverence == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&paladin.Character, spellData.Reverence.Rank(paladin.Talents.Reverence))
-}
-
-// Purifying Power - Reduces the mana cost of your Cleanse and Purify spells by 10/20% and reduces
-// the cooldown of your Exorcism and Holy Wrath spells by 17/33%.
-func (paladin *Paladin) applyPurifyingPower() {
-	if paladin.Talents.PurifyingPower == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&paladin.Character, spellData.PurifyingPower.Rank(paladin.Talents.PurifyingPower))
 }
 
 // Infusion of Light - Your Holy Shock and Flash of Light critical hits reduce the cast time of your
@@ -155,27 +121,6 @@ func (paladin *Paladin) applyIllumination() {
 	paladin.MakeProcTriggerAura(trigger)
 }
 
-// Holy Conduit - Reduces the mana cost of your Consecration, Holy Wrath, Exorcism, and Hammer of
-// Wrath spells by 20/40%.
-func (paladin *Paladin) applyHolyConduit() {
-	if paladin.Talents.HolyConduit == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&paladin.Character, spellData.HolyConduit.Rank(paladin.Talents.HolyConduit))
-}
-
-// Divine Precision - Improves your chance to hit with Holy spells by 4/8%, and reduces the duration of
-// Silence effects on you by 10/20%. The sim never silences the paladin, so only the hit is read.
-func (paladin *Paladin) applyDivinePrecision() {
-	if paladin.Talents.DivinePrecision == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&paladin.Character, spellData.DivinePrecision.Rank(paladin.Talents.DivinePrecision),
-		spelldata.Effects(1), spelldata.ShowAsSchoolHit(core.SpellSchoolHoly))
-}
-
 // Consecrated Ground - Gives your Holy spells 5/10% increased damage against the first 4 enemies
 // that enter your Consecration.
 //
@@ -188,13 +133,4 @@ func (paladin *Paladin) applyConsecratedGround() {
 	}
 
 	paladin.consecratedGroundPoints = spellData.ConsecratedGround.Rank(paladin.Talents.ConsecratedGround).EffectN(1)
-}
-
-// Holy Power - Increases the critical strike healing bonus of your Holy spells by 10/20/30/40/50%.
-func (paladin *Paladin) applyHolyPower() {
-	if paladin.Talents.HolyPower == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&paladin.Character, spellData.HolyPower.Rank(paladin.Talents.HolyPower))
 }

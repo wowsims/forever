@@ -9,14 +9,20 @@ import (
 
 func (rogue *Rogue) registerCombatTalents() {
 	// Tier 1
-	rogue.registerCoupDeGrace()
-	rogue.registerEfficientStrikes()
-	rogue.registerLightningReflexes()
+	// Effect 2, on Death Mark, is read in death_mark.go.
+	spelldata.ParseStatic(&rogue.Character,
+		spellData.CoupDeGrace.Rank(rogue.Talents.CoupDeGrace), spelldata.Effects(1))
+	spelldata.ParseStatic(&rogue.Character,
+		spellData.EfficientStrikes.Rank(rogue.Talents.EfficientStrikes))
+	spelldata.ParseStatic(&rogue.Character,
+		spellData.LightningReflexes.Rank(rogue.Talents.LightningReflexes))
 
 	// Tier 2
 	rogue.registerPuncturingWounds()
-	rogue.registerDeflection()
-	rogue.registerPrecision()
+	spelldata.ParseStatic(&rogue.Character,
+		spellData.Deflection.Rank(rogue.Talents.Deflection))
+	spelldata.ParseStatic(&rogue.Character,
+		spellData.Precision.Rank(rogue.Talents.Precision))
 
 	// Tier 3
 	rogue.registerRiposte()
@@ -26,36 +32,23 @@ func (rogue *Rogue) registerCombatTalents() {
 	// Improved Kick NYI
 	rogue.registerFlawlessExecution()
 	rogue.registerWeaponExpertise()
-	rogue.registerAggression()
+	spelldata.ParseStatic(&rogue.Character,
+		spellData.Aggression.Rank(rogue.Talents.Aggression))
 
 	// Tier 5
-	rogue.registerDualWieldSpecialization()
+	// Off-hand damage share in EV-0261.
+	spelldata.ParseStatic(&rogue.Character,
+		spellData.DualWieldSpecialization.Rank(rogue.Talents.DualWieldSpecialization))
 	rogue.registerBladeFlurry()
 	rogue.registerHackAndSlash()
 
 	// Tier 6
-	rogue.registerFlashOfSteel()
+	// The cooldown only: the energy is Shank's second effect, which shank.go raises.
+	spelldata.ParseStatic(&rogue.Character,
+		spellData.FlashOfSteel.Rank(rogue.Talents.FlashOfSteel), spelldata.Effects(2))
 
 	// Tier 7
 	rogue.registerAdrenalineRush()
-}
-
-func (rogue *Rogue) registerEfficientStrikes() {
-	if rogue.Talents.EfficientStrikes == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&rogue.Character,
-		spellData.EfficientStrikes.Rank(rogue.Talents.EfficientStrikes))
-}
-
-func (rogue *Rogue) registerLightningReflexes() {
-	if rogue.Talents.LightningReflexes == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&rogue.Character,
-		spellData.LightningReflexes.Rank(rogue.Talents.LightningReflexes))
 }
 
 func (rogue *Rogue) registerPuncturingWounds() {
@@ -67,24 +60,6 @@ func (rogue *Rogue) registerPuncturingWounds() {
 		spellData.PuncturingWounds.Rank(rogue.Talents.PuncturingWounds))
 
 	rogue.puncturingWoundsComboPointMetrics = rogue.NewComboPointMetrics(core.ActionID{SpellID: spellData.PuncturingWounds.Rank(rogue.Talents.PuncturingWounds).ID})
-}
-
-func (rogue *Rogue) registerDeflection() {
-	if rogue.Talents.Deflection == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&rogue.Character,
-		spellData.Deflection.Rank(rogue.Talents.Deflection))
-}
-
-func (rogue *Rogue) registerPrecision() {
-	if rogue.Talents.Precision == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&rogue.Character,
-		spellData.Precision.Rank(rogue.Talents.Precision))
 }
 
 var riposteRank = spellData.Riposte.Highest()
@@ -137,26 +112,6 @@ func (rogue *Rogue) registerFlawlessExecution() {
 
 	spelldata.ParseStatic(&rogue.Character,
 		spellData.FlawlessExecution.Rank(1))
-}
-
-// The cooldown only: the energy is Shank's second effect, which shank.go raises.
-func (rogue *Rogue) registerFlashOfSteel() {
-	if rogue.Talents.FlashOfSteel == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&rogue.Character,
-		spellData.FlashOfSteel.Rank(rogue.Talents.FlashOfSteel), spelldata.Effects(2))
-}
-
-func (rogue *Rogue) registerDualWieldSpecialization() {
-	if rogue.Talents.DualWieldSpecialization == 0 {
-		return
-	}
-
-	// Off-hand damage share in EV-0261.
-	spelldata.ParseStatic(&rogue.Character,
-		spellData.DualWieldSpecialization.Rank(rogue.Talents.DualWieldSpecialization))
 }
 
 var bladeFlurryRank = spellData.BladeFlurry.Highest()
@@ -325,15 +280,6 @@ func (rogue *Rogue) registerWeaponExpertise() {
 	}
 
 	rogue.AddStat(stats.ExpertisePercent, spellData.WeaponExpertise.ValueAt(rogue.Talents.WeaponExpertise))
-}
-
-func (rogue *Rogue) registerAggression() {
-	if rogue.Talents.Aggression == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&rogue.Character,
-		spellData.Aggression.Rank(rogue.Talents.Aggression))
 }
 
 var adrenalineRushRank = spellData.AdrenalineRush.Highest()
