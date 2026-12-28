@@ -117,7 +117,7 @@ export function autoSwingTypeFieldConfig(field: string): Descriptor<'autoSwingTy
 	return { type: 'autoSwingType', field };
 }
 
-export function statTypeFieldConfig(field: string): Descriptor<'statType'> {
+function statTypeFieldConfig(field: string): Descriptor<'statType'> {
 	return { type: 'statType', field };
 }
 

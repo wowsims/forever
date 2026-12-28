@@ -52,8 +52,8 @@ import {
 	unitFieldConfig,
 	valueFieldConfig,
 } from './field_descriptors';
-import { inCombat, onlyPrepull } from './kind_conditions';
-import { constant } from './values';
+import { inCombat, inCombatFor, onlyPrepull } from './kind_conditions';
+import { constantOf } from './values';
 
 export type APLActionKind = APLAction['action']['oneofKind'];
 export type APLActionImplStruct<F extends APLActionKind> = Extract<APLAction['action'], { oneofKind: F }>;
@@ -96,7 +96,7 @@ export const actionKinds: { [f in NonNullable<APLActionKind>]: ActionKindModel<A
 		submenu: ['casting'],
 		shortDescription: i18n.t('rotation_tab.apl.actions.multi_dot.tooltip'),
 		includeIf: inCombat,
-		newValue: () => APLActionMultidot.create({ maxDots: 3, maxOverlap: { value: constant('0ms') } }),
+		newValue: () => APLActionMultidot.create({ maxDots: 3, maxOverlap: { value: constantOf('0ms') } }),
 		fields: [
 			actionIdFieldConfig('spellId', 'castable_dot_spells', ''),
 			numberFieldConfig('maxDots', false, {
@@ -114,7 +114,7 @@ export const actionKinds: { [f in NonNullable<APLActionKind>]: ActionKindModel<A
 		submenu: ['casting'],
 		shortDescription: i18n.t('rotation_tab.apl.actions.strict_multi_dot.tooltip'),
 		includeIf: inCombat,
-		newValue: () => APLActionStrictMultidot.create({ maxDots: 3, maxOverlap: { value: constant('0ms') } }),
+		newValue: () => APLActionStrictMultidot.create({ maxDots: 3, maxOverlap: { value: constantOf('0ms') } }),
 		fields: [
 			actionIdFieldConfig('spellId', 'castable_dot_spells', ''),
 			numberFieldConfig('maxDots', false, {
@@ -131,8 +131,8 @@ export const actionKinds: { [f in NonNullable<APLActionKind>]: ActionKindModel<A
 		label: i18n.t('rotation_tab.apl.actions.multi_shield.label'),
 		submenu: ['casting'],
 		shortDescription: i18n.t('rotation_tab.apl.actions.multi_shield.tooltip'),
-		includeIf: (player: Player<any>, isPrepull: boolean) => !isPrepull && player.getSpec().isHealingSpec,
-		newValue: () => APLActionMultishield.create({ maxShields: 3, maxOverlap: { value: constant('0ms') } }),
+		includeIf: inCombatFor(player => player.getSpec().isHealingSpec),
+		newValue: () => APLActionMultishield.create({ maxShields: 3, maxOverlap: { value: constantOf('0ms') } }),
 		fields: [
 			actionIdFieldConfig('spellId', 'shield_spells', ''),
 			numberFieldConfig('maxShields', false, {
@@ -193,7 +193,7 @@ export const actionKinds: { [f in NonNullable<APLActionKind>]: ActionKindModel<A
 		submenu: ['timing'],
 		shortDescription: i18n.t('rotation_tab.apl.actions.wait.tooltip'),
 		includeIf: inCombat,
-		newValue: () => APLActionWait.create({ duration: { value: constant('1000ms') } }),
+		newValue: () => APLActionWait.create({ duration: { value: constantOf('1000ms') } }),
 		fields: [valueFieldConfig('duration')],
 	}),
 	['waitUntil']: inputBuilder({

@@ -5,7 +5,7 @@ import { AplProvider } from '@features/apl/context/AplContext';
 import { aplItemId, PREPULL } from '@features/apl/model/apply_move';
 import { freshUuids } from '@features/apl/model/fresh_uuids';
 import type { AplRevealRequest } from '@features/apl/model/reveal';
-import { constant, newAplValue } from '@features/apl/model/values';
+import { constantOf, newAplValue } from '@features/apl/model/values';
 import { rotationSource } from '@features/apl/utils';
 import { useListItems } from '@features/inputs/hooks/useListItems';
 import { APLPrepullAction, type APLValue } from '@generated/proto/apl';
@@ -16,7 +16,7 @@ import { Tree } from '@ui-kit/Tree';
 
 import { doAtConfig } from './do_at';
 
-const AT_PULL = () => newAplValue(constant('-1s'));
+const AT_PULL = () => newAplValue(constantOf('-1s'));
 const inPrepullList = (request: AplRevealRequest) => request.kind === 'prepull';
 
 /** The actions taken before the pull, each with the time it happens at: a section of the priority pane's tree. */
@@ -29,7 +29,7 @@ export const PrePullList = () => {
 			subject.modifyAplRotation(rotation => {
 				rotation.prepullActions = next;
 			}),
-		newItem: () => APLPrepullAction.create({ action: {}, doAtValue: { value: constant('-1s') } }),
+		newItem: () => APLPrepullAction.create({ action: {}, doAtValue: { value: constantOf('-1s') } }),
 		copyItem: item => freshUuids(APLPrepullAction.clone(item)),
 	});
 	const header = i18n.t('rotation_tab.apl.prePullActions.header');

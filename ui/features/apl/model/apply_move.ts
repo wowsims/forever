@@ -1,7 +1,7 @@
 import { carryId, hasId, keyFor, moveItem } from '@features/inputs/list_ids';
 import { type APLAction, APLListItem, APLPrepullAction, type APLRotation, type APLValue } from '@generated/proto/apl';
 
-import { constant, newAplValue } from './values';
+import { constantOf, newAplValue } from './values';
 
 /** The priority pane's tree: two section items, `PREPULL` and `PRIORITY`, each holding its rows. */
 export const APL_ROWS = 'apl';
@@ -150,7 +150,7 @@ const convert = (item: any, from: Slot, to: Slot): any => {
 			? APLListItem.create({ hide: item.hide })
 			: APLPrepullAction.create({
 					hide: item.hide,
-					doAtValue: newAplValue(constant(AT_PULL)),
+					doAtValue: newAplValue(constantOf(AT_PULL)),
 				});
 	next.action = item.action;
 	carryId(item, next);

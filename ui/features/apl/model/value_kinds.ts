@@ -169,7 +169,7 @@ import {
 	isWarlockInCombat,
 	usesAutoAttacksInCombat,
 } from './kind_conditions';
-import { constant } from './values';
+import { constantOf } from './values';
 
 type APLValue_Value = APLValue['value'];
 export type APLValueKind = APLValue_Value['oneofKind'];
@@ -877,7 +877,7 @@ export const valueKinds: { [f in ValidAPLValueKind]: ValueKindModel<APLValueImpl
 		submenu: ['aura'],
 		shortDescription: i18n.t('rotation_tab.apl.values.aura_should_refresh.tooltip'),
 		fullDescription: i18n.t('rotation_tab.apl.values.aura_should_refresh.full_description'),
-		newValue: () => APLValueAuraShouldRefresh.create({ maxOverlap: { value: constant('0ms') } }),
+		newValue: () => APLValueAuraShouldRefresh.create({ maxOverlap: { value: constantOf('0ms') } }),
 		includeIf: inCombat,
 		fields: [
 			unitFieldConfig('sourceUnit', 'aura_sources_targets_first'),
@@ -1210,7 +1210,7 @@ export const valueKinds: { [f in ValidAPLValueKind]: ValueKindModel<APLValueImpl
 		label: i18n.t('rotation_tab.apl.values.active_item_swap_set.label'),
 		submenu: ['misc'],
 		shortDescription: i18n.t('rotation_tab.apl.values.active_item_swap_set.tooltip'),
-		includeIf: (player: Player<any>, isPrepull: boolean) => !isPrepull && itemSwapEnabledSpecs.includes(player.getSpec()),
+		includeIf: inCombatFor(player => itemSwapEnabledSpecs.includes(player.getSpec())),
 		newValue: APLValueActiveItemSwapSet.create,
 		fields: [itemSwapSetFieldConfig('swapSet')],
 	}),
@@ -1232,7 +1232,7 @@ export const valueKinds: { [f in ValidAPLValueKind]: ValueKindModel<APLValueImpl
 		label: i18n.t('rotation_tab.apl.values.multiple_cd_usages.label'),
 		submenu: ['misc'],
 		shortDescription: i18n.t('rotation_tab.apl.values.multiple_cd_usages.tooltip'),
-		newValue: () => APLValueMultipleCdUsages.create({ offset: { value: constant('0ms') } }),
+		newValue: () => APLValueMultipleCdUsages.create({ offset: { value: constantOf('0ms') } }),
 		includeIf: inCombat,
 		fields: [
 			actionIdFieldConfig('baseSpellId', 'castable_spells', '', undefined, {

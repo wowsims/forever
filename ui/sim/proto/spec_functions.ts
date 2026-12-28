@@ -73,13 +73,19 @@ import { UnknownRotation, UnknownSpecOptions, UnknownTalents } from './spec_type
 
 type KnownSpec = Exclude<Spec, Spec.SpecUnknown>;
 
-interface SpecMessages<SpecType extends Spec> {
-	kind: Exclude<Player['spec']['oneofKind'], undefined>;
-	player: IMessageType<any>;
+type SpecArm = Exclude<Player['spec'], { oneofKind: undefined }>;
+
+// `kind` and `player` are checked as a pair, by the message's fields: two specs whose messages have the same shape pass for each other.
+type SpecMessages<SpecType extends Spec> = {
 	rotation: IMessageType<SpecRotation<SpecType>>;
 	talents: IMessageType<SpecTalents<SpecType>>;
 	options: IMessageType<SpecOptions<SpecType>>;
-}
+} & {
+	[Kind in SpecArm['oneofKind']]: {
+		kind: Kind;
+		player: IMessageType<Extract<SpecArm, { oneofKind: Kind }> extends Record<Kind, infer Message extends object> ? Message : never>;
+	};
+}[SpecArm['oneofKind']];
 
 const SPEC_MESSAGES: { [SpecType in KnownSpec]: SpecMessages<SpecType> } = {
 	// Druid
