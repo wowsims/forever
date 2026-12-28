@@ -119,12 +119,8 @@ func setupSwingResetSim(t *testing.T) (*Simulation, *FakeSwingCaster) {
 
 func stepSwingSim(t *testing.T, sim *Simulation, until time.Duration) {
 	t.Helper()
-	sim.AddPendingAction(NewDelayedAction(DelayedActionOptions{DoAt: until, OnAction: func(*Simulation) {}}))
-	for steps := 0; sim.CurrentTime < until; steps++ {
-		if steps > 10000 {
-			t.Fatalf("the sim did not reach %v", until)
-		}
-		sim.Step()
+	if !StepTo(sim, until) {
+		t.Fatalf("the sim did not reach %v", until)
 	}
 }
 

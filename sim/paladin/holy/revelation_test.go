@@ -7,7 +7,6 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/paladin"
 )
 
@@ -20,12 +19,7 @@ func holyPaladin(gear *proto.EquipmentSpec, debuffs *proto.Debuffs) (*core.Simul
 		TalentsString: StandardTalents,
 		Rotation:      &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
 	}, PlayerOptions)
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, debuffs),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, debuffs), core.MakeSingleTargetEncounter(0))
 	return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 
@@ -42,13 +36,9 @@ func revelationPaladin(t *testing.T, debuffs *proto.Debuffs) (*core.Simulation, 
 	return sim, pally, buff
 }
 
-// A proc's handler runs one spell batch window after the hit. The step queues a wake of its own just past
-// that window, since nothing else may keep the clock moving.
+// A proc's handler runs one spell batch window after the hit, so the step ends just past the window.
 func stepPastBatch(sim *core.Simulation, from time.Duration) {
-	end := from + core.SpellBatchWindow
-	sim.AddPendingAction(&core.PendingAction{NextActionAt: end + 1, OnAction: func(*core.Simulation) {}})
-	for sim.CurrentTime <= end && !sim.Step() {
-	}
+	core.StepTo(sim, from+core.SpellBatchWindow+1)
 }
 
 // The buff's crit modifier and charge name Holy Light by its class flags and not Lay on Hands.

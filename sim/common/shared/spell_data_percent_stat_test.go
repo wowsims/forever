@@ -6,7 +6,6 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -52,10 +51,7 @@ func (c *testCaster) Initialize() {
 }
 
 func testHands(mainHand, offHand *proto.ItemSpec) []*proto.ItemSpec {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotOffHand+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand] = mainHand
 	items[proto.ItemSlot_ItemSlotOffHand] = offHand
 	return items
@@ -87,18 +83,13 @@ func newTestCasterSimAgainst(equipped, swapped []*proto.ItemSpec, targetCount in
 		opt(player)
 	}
 
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{Parties: []*proto.Party{{
-			Players: []*proto.Player{player},
-			Buffs:   &proto.PartyBuffs{},
-		}}},
-		Encounter: &proto.Encounter{
-			Targets:  targets,
-			Duration: 180,
-		},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{
+		Players: []*proto.Player{player},
+		Buffs:   &proto.PartyBuffs{},
+	}}}, &proto.Encounter{
+		Targets:  targets,
+		Duration: 180,
+	})
 	return sim
 }
 

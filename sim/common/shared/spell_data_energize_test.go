@@ -7,7 +7,6 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -67,10 +66,7 @@ func newBarSim(t *testing.T, player *proto.Player, trinkets ...testTrinket) (*co
 // newBarSim in an encounter in the areas given.
 func newBarSimIn(t *testing.T, areas []proto.AreaType, player *proto.Player, trinkets ...testTrinket) (*core.Simulation, *testCaster) {
 	t.Helper()
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotTrinket2+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	for i, trinket := range trinkets {
 		core.AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{{Id: trinket.id, Name: "Test Trinket",
 			Type: proto.ItemType_ItemTypeTrinket, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}},
@@ -84,19 +80,14 @@ func newBarSimIn(t *testing.T, areas []proto.AreaType, player *proto.Player, tri
 	player.Equipment = &proto.EquipmentSpec{Items: items}
 	player.Rotation = &proto.APLRotation{}
 
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{Parties: []*proto.Party{{
-			Players: []*proto.Player{player},
-			Buffs:   &proto.PartyBuffs{},
-		}}},
-		Encounter: &proto.Encounter{
-			Targets:   []*proto.Target{{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}},
-			Duration:  600,
-			AreaTypes: areas,
-		},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{
+		Players: []*proto.Player{player},
+		Buffs:   &proto.PartyBuffs{},
+	}}}, &proto.Encounter{
+		Targets:   []*proto.Target{{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}},
+		Duration:  600,
+		AreaTypes: areas,
+	})
 	return sim, sim.Raid.Parties[0].Players[0].(*testCaster)
 }
 

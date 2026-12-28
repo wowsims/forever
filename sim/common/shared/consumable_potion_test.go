@@ -10,7 +10,6 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -76,10 +75,7 @@ func newConsumableSimAgainst(t *testing.T, player *proto.Player, consumes *proto
 		NewSpellDataOnUseConsumable(c.id)
 	}
 
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotTrinket2+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	if trinket != 0 {
 		core.AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{{Id: trinket, Name: "Test Trinket",
 			Type: proto.ItemType_ItemTypeTrinket, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}}}}})
@@ -97,18 +93,13 @@ func newConsumableSimAgainst(t *testing.T, player *proto.Player, consumes *proto
 	for i := range targets {
 		targets[i] = &proto.Target{Name: "target", Level: 60}
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{Parties: []*proto.Party{{
-			Players: []*proto.Player{player},
-			Buffs:   &proto.PartyBuffs{},
-		}}},
-		Encounter: &proto.Encounter{
-			Targets:  targets,
-			Duration: 600,
-		},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{
+		Players: []*proto.Player{player},
+		Buffs:   &proto.PartyBuffs{},
+	}}}, &proto.Encounter{
+		Targets:  targets,
+		Duration: 600,
+	})
 
 	caster := sim.Raid.Parties[0].Players[0].(*testCaster)
 	caster.AddStatsDynamic(sim, stats.Stats{

@@ -8,7 +8,6 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 	_ "github.com/wowsims/forever/sim/encounters"
@@ -298,12 +297,7 @@ func TestWindfuryTotemSkipsShieldswornHolyStrikes(t *testing.T) {
 			TalentsString: talents,
 			Rotation:      &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
 		}, DefaultOptions)
-		sim := core.NewSim(&proto.RaidSimRequest{
-			Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{WindfuryTotem: true}, &proto.Debuffs{}),
-			Encounter:  core.MakeSingleTargetEncounter(0),
-			SimOptions: &proto.SimOptions{RandomSeed: 1},
-		}, simsignals.CreateSignals())
-		sim.Reset()
+		sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{WindfuryTotem: true}, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
 		pally := sim.Raid.Parties[0].Players[0].(paladin.PaladinAgent).GetPaladin()
 		target := sim.Encounter.ActiveTargetUnits[0]
 
@@ -321,10 +315,7 @@ func TestWindfuryTotemSkipsShieldswornHolyStrikes(t *testing.T) {
 		// Each strike steps past the totem's 100 ms ICD, so every one of them rolls.
 		for range 300 {
 			holyStrike.SkipCastAndApplyEffects(sim, target)
-			for at := sim.CurrentTime + 150*time.Millisecond; sim.CurrentTime <= at; {
-				sim.AddPendingAction(&core.PendingAction{NextActionAt: at + 1, OnAction: func(*core.Simulation) {}})
-				sim.Step()
-			}
+			core.StepTo(sim, sim.CurrentTime+150*time.Millisecond+1)
 		}
 		metrics := holyStrike.SpellMetrics[target.UnitIndex]
 		return metrics.Hits + metrics.Crits, totemStrike.SpellMetrics[target.UnitIndex].Casts
@@ -371,12 +362,7 @@ func TestShieldswornHolyStrikeFollowsTheOffHand(t *testing.T) {
 				TalentsString:  DefaultProtectionTalents,
 				Rotation:       &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
 			}, DefaultOptions)
-			sim := core.NewSim(&proto.RaidSimRequest{
-				Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{WindfuryTotem: true}, &proto.Debuffs{}),
-				Encounter:  core.MakeSingleTargetEncounter(0),
-				SimOptions: &proto.SimOptions{RandomSeed: 1},
-			}, simsignals.CreateSignals())
-			sim.Reset()
+			sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{WindfuryTotem: true}, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
 			pally := sim.Raid.Parties[0].Players[0].(paladin.PaladinAgent).GetPaladin()
 			target := sim.Encounter.ActiveTargetUnits[0]
 
@@ -388,11 +374,7 @@ func TestShieldswornHolyStrikeFollowsTheOffHand(t *testing.T) {
 					holyStrike, totemStrike, holyStrength, pally.Talents.Shieldsworn)
 			}
 			wait := func(d time.Duration) {
-				at := sim.CurrentTime + d
-				sim.AddPendingAction(&core.PendingAction{NextActionAt: at + 1, OnAction: func(*core.Simulation) {}})
-				for sim.CurrentTime <= at {
-					sim.Step()
-				}
+				core.StepTo(sim, sim.CurrentTime+d+1)
 			}
 			landEveryStrike := func() {
 				pally.AddStatDynamic(sim, stats.PhysicalHitPercent, 100)
@@ -462,11 +444,6 @@ func shieldswornPaladin(gear *proto.EquipmentSpec, encounter *proto.Encounter) (
 		TalentsString: DefaultProtectionTalents,
 		Rotation:      &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
 	}, DefaultOptions)
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
 	return sim, sim.Raid.Parties[0].Players[0].(paladin.PaladinAgent).GetPaladin(), sim.Encounter.ActiveTargetUnits[0]
 }

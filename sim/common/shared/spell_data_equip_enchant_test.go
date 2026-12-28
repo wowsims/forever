@@ -6,7 +6,6 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
@@ -65,25 +64,20 @@ func TestWeaponScopedEnchantReachesTheWeaponItNames(t *testing.T) {
 			if tc.enchanted {
 				offHand.Enchant = enchantID
 			}
-			sim := core.NewSim(&proto.RaidSimRequest{
-				SimOptions: &proto.SimOptions{RandomSeed: 1},
-				Raid: &proto.Raid{Parties: []*proto.Party{{
-					Players: []*proto.Player{{
-						Name:      "Wielder",
-						Class:     proto.Class_ClassShaman,
-						Race:      proto.Race_RaceTroll,
-						Buffs:     &proto.IndividualBuffs{},
-						Spec:      &proto.Player_EnhancementShaman{},
-						Equipment: &proto.EquipmentSpec{Items: testHands(&proto.ItemSpec{Id: tc.mainHand}, offHand)},
-					}},
-					Buffs: &proto.PartyBuffs{},
-				}}},
-				Encounter: &proto.Encounter{
-					Targets:  []*proto.Target{{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}},
-					Duration: 180,
-				},
-			}, simsignals.CreateSignals())
-			sim.Reset()
+			sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{
+				Players: []*proto.Player{{
+					Name:      "Wielder",
+					Class:     proto.Class_ClassShaman,
+					Race:      proto.Race_RaceTroll,
+					Buffs:     &proto.IndividualBuffs{},
+					Spec:      &proto.Player_EnhancementShaman{},
+					Equipment: &proto.EquipmentSpec{Items: testHands(&proto.ItemSpec{Id: tc.mainHand}, offHand)},
+				}},
+				Buffs: &proto.PartyBuffs{},
+			}}}, &proto.Encounter{
+				Targets:  []*proto.Target{{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}},
+				Duration: 180,
+			})
 			wielder := sim.Raid.Parties[0].Players[0].(*testCaster)
 
 			if !wielder.AutoAttacks.IsDualWielding {

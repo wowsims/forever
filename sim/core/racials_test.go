@@ -575,26 +575,21 @@ func TestInnervateReplacesEnergized(t *testing.T) {
 
 // Blood Fury's multipliers report the stats they add on gain and the stats they remove on expire.
 func TestBloodFuryReportsItsTemporaryStats(t *testing.T) {
-	sim := NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{Parties: []*proto.Party{{
-			Players: []*proto.Player{{
-				Name:      "Orc",
-				Class:     proto.Class_ClassWarrior,
-				Race:      proto.Race_RaceOrc,
-				Buffs:     &proto.IndividualBuffs{},
-				Spec:      &proto.Player_DpsWarrior{},
-				Equipment: &proto.EquipmentSpec{},
-				Rotation:  &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
-			}},
-			Buffs: &proto.PartyBuffs{},
-		}}},
-		Encounter: &proto.Encounter{
-			Targets:  []*proto.Target{{Name: "target", Level: 63, MobType: proto.MobType_MobTypeHumanoid}},
-			Duration: 180,
-		},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := NewTestSim(&proto.Raid{Parties: []*proto.Party{{
+		Players: []*proto.Player{{
+			Name:      "Orc",
+			Class:     proto.Class_ClassWarrior,
+			Race:      proto.Race_RaceOrc,
+			Buffs:     &proto.IndividualBuffs{},
+			Spec:      &proto.Player_DpsWarrior{},
+			Equipment: &proto.EquipmentSpec{},
+			Rotation:  &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
+		}},
+		Buffs: &proto.PartyBuffs{},
+	}}}, &proto.Encounter{
+		Targets:  []*proto.Target{{Name: "target", Level: 63, MobType: proto.MobType_MobTypeHumanoid}},
+		Duration: 180,
+	})
 
 	character := sim.Raid.Parties[0].Players[0].GetCharacter()
 	bloodFury := character.GetAura("Blood Fury")

@@ -95,17 +95,11 @@ type wandSimOptions struct {
 // skills.
 func newSwapWandSim(t *testing.T, o wandSimOptions) (*core.Simulation, *wandCaster) {
 	t.Helper()
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotRanged] = o.ranged
 	var swapItems []*proto.ItemSpec
 	if o.swapped != nil {
-		swapItems = make([]*proto.ItemSpec, len(items))
-		for i := range swapItems {
-			swapItems[i] = &proto.ItemSpec{}
-		}
+		swapItems = core.EmptyItemSpecs()
 		swapItems[proto.ItemSlot_ItemSlotRanged] = o.swapped
 	}
 

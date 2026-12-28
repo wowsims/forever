@@ -6,7 +6,6 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
@@ -57,15 +56,10 @@ func newRankSim(t *testing.T, setup func(c *core.Character), names ...string) (*
 		players[i] = &proto.Player{Name: name, Class: proto.Class_ClassPriest, Race: proto.Race_RaceHuman,
 			Buffs: &proto.IndividualBuffs{}, Spec: &proto.Player_HealerPriest{}, Equipment: &proto.EquipmentSpec{}}
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: players, Buffs: &proto.PartyBuffs{}}}},
-		Encounter: &proto.Encounter{
-			Targets:  []*proto.Target{{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}},
-			Duration: 180,
-		},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{Players: players, Buffs: &proto.PartyBuffs{}}}}, &proto.Encounter{
+		Targets:  []*proto.Target{{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}},
+		Duration: 180,
+	})
 
 	casters := make([]*core.Character, len(names))
 	for i, player := range sim.Raid.Parties[0].Players {
@@ -87,12 +81,8 @@ func newRankPair(t *testing.T, register func(c *core.Character, id int32) *core.
 
 func stepTo(t *testing.T, sim *core.Simulation, until time.Duration) {
 	t.Helper()
-	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: until, OnAction: func(*core.Simulation) {}}))
-	for steps := 0; sim.CurrentTime < until; steps++ {
-		if steps > 10000 {
-			t.Fatalf("the sim did not reach %v", until)
-		}
-		sim.Step()
+	if !core.StepTo(sim, until) {
+		t.Fatalf("the sim did not reach %v", until)
 	}
 }
 

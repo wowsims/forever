@@ -7,7 +7,6 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -62,25 +61,20 @@ func newExplosiveSimAt(t *testing.T, consumes *proto.ConsumesSpec, profession pr
 		targets[i] = &proto.Target{Name: "target", Level: level, MobType: proto.MobType_MobTypeDemon}
 	}
 
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{Parties: []*proto.Party{{
-			Players: []*proto.Player{{
-				Name:        "Caster",
-				Class:       proto.Class_ClassShaman,
-				Race:        proto.Race_RaceTroll,
-				Buffs:       &proto.IndividualBuffs{},
-				Spec:        &proto.Player_ElementalShaman{},
-				Equipment:   &proto.EquipmentSpec{},
-				Consumables: consumes,
-				Profession1: profession,
-				Rotation:    &proto.APLRotation{},
-			}},
-			Buffs: &proto.PartyBuffs{},
-		}}},
-		Encounter: &proto.Encounter{Targets: targets, Duration: 180},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{
+		Players: []*proto.Player{{
+			Name:        "Caster",
+			Class:       proto.Class_ClassShaman,
+			Race:        proto.Race_RaceTroll,
+			Buffs:       &proto.IndividualBuffs{},
+			Spec:        &proto.Player_ElementalShaman{},
+			Equipment:   &proto.EquipmentSpec{},
+			Consumables: consumes,
+			Profession1: profession,
+			Rotation:    &proto.APLRotation{},
+		}},
+		Buffs: &proto.PartyBuffs{},
+	}}}, &proto.Encounter{Targets: targets, Duration: 180})
 
 	caster := sim.Raid.Parties[0].Players[0].(*testCaster)
 	caster.AddStatsDynamic(sim, stats.Stats{

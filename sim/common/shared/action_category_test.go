@@ -70,10 +70,7 @@ func registerCategoryTrinket() {
 
 // Each aura and spell is filed by the phase that registered it, unless it names its own source.
 func TestActionCategories(t *testing.T) {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotTrinket1+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	core.AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{{Id: categoryTrinketID, Name: "Category Trinket",
 		Type: proto.ItemType_ItemTypeTrinket, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}}}}})
 	registerCategoryTrinket()

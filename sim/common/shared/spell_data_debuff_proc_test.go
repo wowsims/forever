@@ -11,7 +11,6 @@ import (
 	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -232,28 +231,23 @@ func TestAnnihilatorShattersTheTargetsArmor(t *testing.T) {
 
 // A reset sim of a shaman holding the weapon against one demon under the debuffs, with no swing running.
 func newDemonWielderSim(weaponID int32, debuffs *proto.Debuffs) (*core.Simulation, *testCaster) {
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{
-			Parties: []*proto.Party{{
-				Players: []*proto.Player{{
-					Name:      "Caster",
-					Class:     proto.Class_ClassShaman,
-					Race:      proto.Race_RaceTroll,
-					Buffs:     &proto.IndividualBuffs{},
-					Spec:      &proto.Player_EnhancementShaman{},
-					Equipment: &proto.EquipmentSpec{Items: testHands(&proto.ItemSpec{Id: weaponID}, &proto.ItemSpec{})},
-				}},
-				Buffs: &proto.PartyBuffs{},
+	sim := core.NewTestSim(&proto.Raid{
+		Parties: []*proto.Party{{
+			Players: []*proto.Player{{
+				Name:      "Caster",
+				Class:     proto.Class_ClassShaman,
+				Race:      proto.Race_RaceTroll,
+				Buffs:     &proto.IndividualBuffs{},
+				Spec:      &proto.Player_EnhancementShaman{},
+				Equipment: &proto.EquipmentSpec{Items: testHands(&proto.ItemSpec{Id: weaponID}, &proto.ItemSpec{})},
 			}},
-			Debuffs: debuffs,
-		},
-		Encounter: &proto.Encounter{
-			Targets:  []*proto.Target{{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}},
-			Duration: 180,
-		},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+			Buffs: &proto.PartyBuffs{},
+		}},
+		Debuffs: debuffs,
+	}, &proto.Encounter{
+		Targets:  []*proto.Target{{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}},
+		Duration: 180,
+	})
 	caster := sim.Raid.Parties[0].Players[0].(*testCaster)
 	caster.AutoAttacks.CancelAutoSwing(sim)
 	return sim, caster
