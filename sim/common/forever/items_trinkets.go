@@ -404,7 +404,7 @@ func init() {
 		row := spelldata.MustFind(1300240)
 		tick := row.FirstAura(dbcenums.A_PERIODIC_DAMAGE)
 
-		config := procSpellConfig(character, row)
+		config := procDotConfig(character, row)
 		config.DefenseType = core.DefenseTypeMagic
 		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 10455}, proto.VersusEffectKind_VersusEffectKindDamage, row)
 		config.Dot = core.DotConfig{
@@ -642,12 +642,11 @@ func itemOnUseEffect(itemID int32) *proto.ItemEffect {
 	return effects[i]
 }
 
-// The item's use as a major cooldown, on the cooldowns its on-use effect states. The use completes no
-// cast, so a buff that counts casts does not count the use that applied it.
+// The item's use as a major cooldown, on the cooldowns its on-use effect states. The use completes a cast,
+// which Insight hears (EV-0161); a buff that counts spell casts does not, as the use carries no spell mask.
 func registerItemOnUse(character *core.Character, itemID int32, cdType core.CooldownType, buff *core.StatBuffAura, apply core.ApplySpellResults) {
 	config := core.SpellConfig{
 		ActionID:     core.ActionID{ItemID: itemID},
-		Flags:        core.SpellFlagNoOnCastComplete,
 		Cast:         shared.OnUseCast(character, itemOnUseEffect(itemID)),
 		ApplyEffects: apply,
 	}

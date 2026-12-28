@@ -583,8 +583,8 @@ dps_results: {
 dps_results: {
  key: "TestFFB-AllItems-EnchantWeapon-Insight-8216"
  value: {
-  dps: 878.77199
-  tps: 906.9989
+  dps: 879.0314
+  tps: 907.25317
  }
 }
 dps_results: {

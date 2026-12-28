@@ -99,7 +99,8 @@ const (
 )
 
 func (rogue *Rogue) registerDeadlyPoisonSpell(deadlyPoisonRank *spelldata.Spell) {
-	config := spelldata.SpellConfig(&rogue.Unit, deadlyPoisonRank, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Triggered())
+	config := spelldata.SpellConfig(&rogue.Unit, deadlyPoisonRank, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Triggered(),
+		spelldata.Flags(core.SpellFlagNotCastByWearer))
 	config.ClassSpellMask = RogueSpellDeadlyPoison
 	tick := deadlyPoisonRank.PeriodicEffect()
 	apScaling := 0.0089 * deadlyPoisonApShareRaise // Per tick and stack; share measurement in EV-0086.
@@ -134,7 +135,8 @@ func (rogue *Rogue) registerDeadlyPoisonSpell(deadlyPoisonRank *spelldata.Spell)
 func (rogue *Rogue) registerInstantPoisonSpell(instantPoisonRank *spelldata.Spell) {
 	ipDamage := instantPoisonRank.DamageEffect()
 	ipBaseDamage := ipDamage.Average()
-	config := spelldata.SpellConfig(&rogue.Unit, instantPoisonRank, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Triggered())
+	config := spelldata.SpellConfig(&rogue.Unit, instantPoisonRank, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Triggered(),
+		spelldata.Flags(core.SpellFlagNotCastByWearer))
 	config.ClassSpellMask = RogueSpellInstantPoison
 	// The base and the attack power share roll together in one roll. How they roll is unmeasured (EV-0267).
 	config.WholeHitVariance = ipDamage.Variance

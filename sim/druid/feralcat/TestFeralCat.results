@@ -650,7 +650,7 @@ dps_results: {
  key: "TestFeralCat-AllItems-EnchantWeapon-Insight-8216"
  value: {
   dps: 849.22618
-  tps: 626.68412
+  tps: 626.76264
   hps: 44.97056
  }
 }

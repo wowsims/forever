@@ -110,8 +110,7 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
 - **A chance that falls with the spell's level takes `core.SpellLevelShare(level, spellLevel)`** of it. The share is
   all of it to 12 levels under the caster and none from 32 under (EV-0149). Revelation and Insight take it on each
   spell (EV-0229). Arcane Concentration takes it on Blizzard's cast alone, since a direct spell keeps its full chance
-  at any rank (EV-0116). Revelation rolls nothing on a spell with no SpellLevels row (EV-0149), and Insight its full
-  chance.
+  at any rank (EV-0116). Neither Revelation nor Insight rolls on a spell with no SpellLevels row (EV-0149, R-0051).
 
 ## Item and enchant procs
 
@@ -261,6 +260,10 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
   `core.SpellFlagProc` off, so every trigger hears it. If the game triggers a spell (a channel's tick, a wave, an
   item's bolt, a poison's hit), add the flag from its row with `spelldata.Triggered()`. Volley's waves, Hellfire
   Effect, Blizzard's tick and Consecration's pulses use it. A spell built on the player's own cast row leaves it off.
+- **What the game casts for something other than the wearer carries `core.SpellFlagNotCastByWearer`:** a totem's
+  attack, a trap, a poison's hit, Judgement of Light's heal and Lightning Overload's copy. An item's, a set bonus's and
+  a weapon enchantment's or imbue's proc is the wearer's and goes without it (EV-0161). Insight's listener skips it
+  (R-0051).
 - **A dot's tick is no cast, but a tick its aura casts is.** A listener that cannot proc from procs hears every dot's
   ticks, a proc's dot's included (Deadly Poison, Wound, Immolation Trap). It does not hear a tick that is the hit of
   a spell the aura casts each period. Two cases (EV-0226):

@@ -65,7 +65,7 @@ func (hunter *Hunter) registerImmolationTrap(trapRank *spelldata.Spell, effectRa
 
 	config := spelldata.SpellConfig(&hunter.Unit, effectRank,
 		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.RemoveFlags(core.SpellFlagAPL),
-		spelldata.Flags(core.SpellFlagNoOnCastComplete|core.SpellFlagPassiveSpell), spelldata.Triggered())
+		spelldata.Flags(core.SpellFlagNoOnCastComplete|core.SpellFlagPassiveSpell|core.SpellFlagNotCastByWearer), spelldata.Triggered())
 	// Reports as the placement tagged 1, so the results show the trap and its burn in one row.
 	config.ActionID = core.ActionID{SpellID: trapRank.ID, Tag: 1}
 	config.DamageMultiplier = 1
@@ -102,7 +102,7 @@ func (hunter *Hunter) registerExplosiveTrap(trapRank *spelldata.Spell, effectRan
 
 	config := spelldata.SpellConfig(&hunter.Unit, effectRank,
 		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.RemoveFlags(core.SpellFlagAPL),
-		spelldata.Flags(core.SpellFlagNoOnCastComplete|core.SpellFlagPassiveSpell))
+		spelldata.Flags(core.SpellFlagNoOnCastComplete|core.SpellFlagPassiveSpell|core.SpellFlagNotCastByWearer))
 	// Reports as the placement tagged 1, so the results show the trap, its hit and its ground effect in one row.
 	config.ActionID = core.ActionID{SpellID: trapRank.ID, Tag: 1}
 	config.DamageMultiplier = 1

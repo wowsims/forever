@@ -416,7 +416,7 @@ var ProcDamageOutcomes = map[int32]OutcomeType{}
 // it from init, so the item's effect stays generated.
 var ProcTriggerExtras = map[int32]func(character *core.Character, trigger *core.ProcTrigger){}
 
-// The same for an enchant's generated proc, by enchant id: Insight rolls once per cast.
+// The same for an enchant's generated proc, by enchant id.
 var EnchantProcTriggerExtras = map[int32]func(character *core.Character, trigger *core.ProcTrigger){}
 
 // How much longer than its spells state the buff of an item's generated proc lasts, by item id:
@@ -795,8 +795,9 @@ func procDamageSpell(character *core.Character, damage *spelldata.Spell, asProc,
 	application := damageOutcome(defenseType, true, OutcomeDefault)
 	alwaysHits := damage.AlwaysHits()
 	// A proc's hit on the magic defense type is a spell hit, so a listener on spell damage that hears
-	// procs hears it. Defense types in EV-0149, EV-0161.
-	if asProc && damage.DefenseTypeCore() == core.DefenseTypeMagic {
+	// procs hears it. Defense types in EV-0149, EV-0161, a damage over time's in EV-0226.
+	periodicSpell := defenseType == core.DefenseTypeMagic && damage.PeriodicDamageEffect() != spelldata.NilEffect
+	if asProc && (damage.DefenseTypeCore() == core.DefenseTypeMagic || periodicSpell) {
 		config.ProcMask = core.ProcMaskSpellDamage
 	}
 	config.BonusVariance = effect.BonusVariance()
@@ -1827,7 +1828,6 @@ func NewStackingStatBonusCD(config StackingStatBonusCD) {
 
 			spell := character.RegisterSpell(core.SpellConfig{
 				ActionID: core.ActionID{ItemID: config.ID},
-				Flags:    core.SpellFlagNoOnCastComplete,
 
 				Cast: core.CastConfig{
 					CD: core.Cooldown{

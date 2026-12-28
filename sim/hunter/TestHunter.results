@@ -1155,9 +1155,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-EnchantWeapon-Insight-8216"
  value: {
-  dps: 809.61808
-  tps: 832.21495
-  dtps: 8.91553
+  dps: 809.61597
+  tps: 832.21813
+  dtps: 8.95642
   hps: 14.82639
  }
 }

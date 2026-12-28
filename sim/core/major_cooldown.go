@@ -420,7 +420,6 @@ func RegisterTemporaryStatsOnUseCD(character *Character, auraLabel string, tempS
 		aura.Icd = &config.Cast.CD
 	}
 
-	config.Flags |= SpellFlagNoOnCastComplete
 	config.ApplyEffects = aura.ActivateOnCast
 
 	spell := character.RegisterSpell(config)
