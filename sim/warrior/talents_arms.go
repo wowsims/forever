@@ -158,9 +158,7 @@ func (warrior *Warrior) registerMortalStrike() {
 		baseDamage := mortalStrikeRank.WeaponStrike(sim, spell, spell.Unit.MHNormalizedWeaponDamage(sim, spell.MeleeAttackPower(target)), 0)
 		result := spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeWeaponSpecialHitAndCrit)
 
-		if !result.Landed() {
-			spell.IssueRefund(sim)
-		}
+		spell.RefundOnMiss(sim, result)
 	}
 
 	warrior.MortalStrike = warrior.RegisterSpell(config)

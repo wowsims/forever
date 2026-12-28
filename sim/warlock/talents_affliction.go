@@ -54,8 +54,7 @@ func (warlock *Warlock) applySoulHarvest() {
 	}
 
 	buffRow := spellData.SoulHarvestTriggered.ByID(1242853)
-	buff := warlock.RegisterAura(spelldata.AuraConfig(buffRow))
-	spelldata.ParseEffects(&warlock.Character, buff, buffRow,
+	buff := spelldata.RegisterBuff(&warlock.Character, buffRow,
 		spelldata.ScaledByRanks(warlock.Talents.SoulHarvest, spellData.SoulHarvest.Len()))
 
 	warlock.MakeProcTriggerAura(core.ProcTrigger{
@@ -64,9 +63,7 @@ func (warlock *Warlock) applySoulHarvest() {
 		ExtraCondition: func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
 			return anyActiveOn(warlock.drainSouls, result.Target)
 		},
-		Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			buff.Activate(sim)
-		},
+		Handler: core.ActivateAura(buff),
 	})
 }
 
@@ -96,9 +93,7 @@ func (warlock *Warlock) registerAmplifyCurse() {
 	warlock.AmplifyCurseAura = warlock.RegisterAura(auraConfig)
 
 	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Flags(core.SpellFlagAPL))
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		warlock.AmplifyCurseAura.Activate(sim)
-	}
+	config.ApplyEffects = warlock.AmplifyCurseAura.ActivateOnCast
 	warlock.AmplifyCurse = warlock.RegisterSpell(config)
 
 	// Never cast on its own: the APL decides which curse takes the amp.
@@ -144,9 +139,7 @@ func (warlock *Warlock) applyNightfall() {
 	spelldata.ParseEffects(&warlock.Character, warlock.NightfallProcAura, shadowTrance)
 
 	trigger := spelldata.ProcTrigger(&warlock.Character, spellData.Nightfall.Rank(warlock.Talents.Nightfall),
-		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			warlock.NightfallProcAura.Activate(sim)
-		})
+		core.ActivateAura(warlock.NightfallProcAura))
 	// The talent names no spells, so the trigger takes the class flags of each triggering spell.
 	trigger.ClassFlags = combineClassFlags(
 		spellData.Corruption.Highest().ClassFlags,
@@ -173,7 +166,8 @@ func (warlock *Warlock) applySiphonLife() {
 		return
 	}
 
-	warlock.registerSiphonLifeSpell()
+	// Every rank, for downranking, with rank 4 last. Rank 1 is the talent's own spell.
+	warlock.SiphonLife = spelldata.RegisterRanks(spellData.SiphonLife.Trained(), warlock.registerSiphonLifeRank)
 }
 
 func (warlock *Warlock) soulSiphonPerEffect() float64 {
@@ -211,13 +205,8 @@ func (warlock *Warlock) soulSiphonChannelConfig(rankedSpell *spelldata.Spell, ti
 		}
 	}
 
-	// Roll to hit and apply as dot
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcOutcome(sim, target, spell.OutcomeMagicHitNoHitCounter)
-		if result.Landed() {
-			spell.Dot(target).Apply(sim)
-		}
-		spell.DealOutcome(sim, result)
+		spell.CalcAndApplyDot(sim, target, spell.OutcomeMagicHitNoHitCounter)
 	}
 
 	// Calculate expected damage, scaled by Soul Siphon multiplier.

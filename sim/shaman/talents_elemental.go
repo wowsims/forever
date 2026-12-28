@@ -56,9 +56,7 @@ func (shaman *Shaman) applyElementalDevastation() {
 
 	// The talent hears harmful spells with no roll, and the tooltip makes the crit the outcome.
 	trigger := spelldata.ProcTrigger(&shaman.Character, spellData.ElementalDevastation.Rank(shaman.Talents.ElementalDevastation),
-		func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			critAura.Activate(sim)
-		})
+		core.ActivateAura(critAura))
 	trigger.Name = "Elemental Devastation - Trigger"
 
 	shaman.MakeProcTriggerAura(trigger)
@@ -161,15 +159,10 @@ func (shaman *Shaman) applyLightningMastery() {
 		return
 	}
 
-	lmAura := shaman.RegisterAura(spelldata.AuraConfig(lightningMasteryRank))
-	spelldata.ParseEffects(&shaman.Character, lmAura, lightningMasteryRank)
+	lmAura := spelldata.RegisterBuff(&shaman.Character, lightningMasteryRank)
 
-	config := spelldata.SpellConfig(&shaman.Unit, lightningMasteryRank)
+	config := spelldata.SpellConfig(&shaman.Unit, lightningMasteryRank, spelldata.SelfBuff(lmAura))
 	config.ClassSpellMask = SpellMaskLightningMastery
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		lmAura.Activate(sim)
-	}
-	config.RelatedSelfBuff = lmAura
 
 	shaman.AddMajorCooldown(core.MajorCooldown{
 		Spell: shaman.RegisterSpell(config),

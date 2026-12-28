@@ -155,8 +155,7 @@ func (shaman *Shaman) applyImprovedStormstrike() {
 
 	// The tooltip's $m1 is the chance on a Stormstrike to gain the regen and $m2 the chance a dodge
 	// or parry resets the cooldown. Effect 3, a flat 20 the tooltip does not name, is unused.
-	regenAura := shaman.RegisterAura(spelldata.AuraConfig(improvedStormstrikeBuff))
-	spelldata.ParseEffects(&shaman.Character, regenAura, improvedStormstrikeBuff)
+	regenAura := spelldata.RegisterBuff(&shaman.Character, improvedStormstrikeBuff)
 
 	shaman.MakeProcTriggerAura(core.ProcTrigger{
 		Name:       "Improved Stormstrike - Regen Trigger",
@@ -164,9 +163,7 @@ func (shaman *Shaman) applyImprovedStormstrike() {
 		Callback:   core.CallbackOnCastComplete,
 		ClassFlags: spellData.Stormstrike.Highest().ClassFlags,
 		ProcChance: rank.EffectN(1).Percent(),
-		Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			regenAura.Activate(sim)
-		},
+		Handler:    core.ActivateAura(regenAura),
 	})
 
 	// The talent hears melee attacks taken. The dodge or parry is the outcome, which no ProcTypeMask
@@ -292,11 +289,7 @@ func (shaman *Shaman) applyRageOfTheFarseer() {
 	rageAura := shaman.RegisterAura(spelldata.AuraConfig(rageOfTheFarseerRank)).
 		AttachMultiplyAttackSpeed(1 + rageOfTheFarseerRank.EffectN(1).Percent())
 
-	config := spelldata.SpellConfig(&shaman.Unit, rageOfTheFarseerRank)
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		rageAura.Activate(sim)
-	}
-	config.RelatedSelfBuff = rageAura
+	config := spelldata.SpellConfig(&shaman.Unit, rageOfTheFarseerRank, spelldata.SelfBuff(rageAura))
 
 	shaman.AddMajorCooldown(core.MajorCooldown{
 		Spell: shaman.RegisterSpell(config),

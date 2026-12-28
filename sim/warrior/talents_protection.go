@@ -101,13 +101,7 @@ func (warrior *Warrior) registerLastStand() {
 		},
 	})
 
-	config := spelldata.SpellConfig(&warrior.Unit, lastStandRank)
-
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		aura.Activate(sim)
-	}
-
-	config.RelatedSelfBuff = aura
+	config := spelldata.SpellConfig(&warrior.Unit, lastStandRank, spelldata.SelfBuff(aura))
 
 	spell := warrior.RegisterSpell(config)
 
@@ -134,9 +128,7 @@ func (warrior *Warrior) registerConcussionBlow() {
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		result := spell.CalcAndDealOutcome(sim, target, spell.OutcomeMeleeSpecialHit)
 
-		if !result.Landed() {
-			spell.IssueRefund(sim)
-		}
+		spell.RefundOnMiss(sim, result)
 	}
 
 	warrior.RegisterSpell(config)
@@ -158,9 +150,7 @@ func (warrior *Warrior) registerShieldSlam() {
 		baseDamage := shieldSlamRank.DamageEffect().Roll(sim) + 2*warrior.BlockDamageReduction()
 		result := spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeSpecialHitAndCrit)
 
-		if !result.Landed() {
-			spell.IssueRefund(sim)
-		}
+		spell.RefundOnMiss(sim, result)
 	}
 
 	warrior.RegisterSpell(config)

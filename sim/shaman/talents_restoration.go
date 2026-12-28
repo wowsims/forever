@@ -77,11 +77,7 @@ func (shaman *Shaman) applyNaturesSwiftness() {
 	nsAura := shaman.RegisterAura(config)
 	spelldata.ParseEffects(&shaman.Character, nsAura, naturesSwiftnessRank)
 
-	spellConfig := spelldata.SpellConfig(&shaman.Unit, naturesSwiftnessRank)
-	spellConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		nsAura.Activate(sim)
-	}
-	spellConfig.RelatedSelfBuff = nsAura
+	spellConfig := spelldata.SpellConfig(&shaman.Unit, naturesSwiftnessRank, spelldata.SelfBuff(nsAura))
 
 	shaman.AddMajorCooldown(core.MajorCooldown{
 		Spell: shaman.RegisterSpell(spellConfig),

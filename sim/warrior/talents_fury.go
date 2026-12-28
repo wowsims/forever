@@ -294,9 +294,7 @@ func (warrior *Warrior) registerBloodthirst() {
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		baseDamage := spell.MeleeAttackPower(target)*apShare + bloodthirstRank.DamageEffect().Roll(sim)
 		result := spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeSpecialHitAndCrit)
-		if !result.Landed() {
-			spell.IssueRefund(sim)
-		}
+		spell.RefundOnMiss(sim, result)
 	}
 
 	warrior.RegisterSpell(config)
@@ -413,21 +411,14 @@ func (warrior *Warrior) registerDeathWish() {
 		return
 	}
 
-	deathWishAura := warrior.RegisterAura(spelldata.AuraConfig(deathWishRank))
-	spelldata.ParseEffects(&warrior.Character, deathWishAura, deathWishRank)
+	deathWishAura := spelldata.RegisterBuff(&warrior.Character, deathWishRank)
 
 	// Grants immunity to Fear effects, which the spell states as A_MECHANIC_IMMUNITY and the parse
 	// skips.
 	deathWishAura.AttachFearImmunity()
 
 	config := spelldata.SpellConfig(&warrior.Unit, deathWishRank,
-		spelldata.Flags(core.SpellFlagCastWhileIncapacitated))
-
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		deathWishAura.Activate(sim)
-	}
-
-	config.RelatedSelfBuff = deathWishAura
+		spelldata.Flags(core.SpellFlagCastWhileIncapacitated), spelldata.SelfBuff(deathWishAura))
 
 	deathWishSpell := warrior.RegisterSpell(config)
 

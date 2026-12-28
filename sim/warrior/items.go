@@ -3,7 +3,6 @@ package warrior
 import (
 	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
-	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -78,8 +77,7 @@ var ItemSetBattlegearOfWrath = core.NewItemSet(core.ItemSet{
 			// states none.
 			discounted := wrathDiscountBuff.EffectN(1).ClassFlags
 
-			buff := warrior.RegisterAura(spelldata.AuraConfig(wrathDiscountBuff))
-			spelldata.ParseEffects(&warrior.Character, buff, wrathDiscountBuff)
+			buff := spelldata.RegisterBuff(&warrior.Character, wrathDiscountBuff)
 
 			// The discount is used at cast, so the buff goes when an ability is cast rather than
 			// when one lands, which is what the spell's proc flags state.
@@ -95,9 +93,7 @@ var ItemSetBattlegearOfWrath = core.NewItemSet(core.ItemSet{
 
 			// The rate is the proc chance column, which the tooltip's $h% says is a real roll.
 			trigger := spelldata.ProcTrigger(&warrior.Character, wrathDiscountProc,
-				func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-					buff.Activate(sim)
-				})
+				core.ActivateAura(buff))
 			trigger.Name = "Battlegear of Wrath - 5PC"
 			trigger.ClassFlags = discounted
 
@@ -126,9 +122,7 @@ var ItemSetBattlegearOfWrath = core.NewItemSet(core.ItemSet{
 			// The rate is the proc chance column, which the tooltip's $h% says is a real roll. The
 			// block it fires on is the spell's.
 			trigger := spelldata.ProcTrigger(&warrior.Character, wrathParryProc,
-				func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-					parry.Activate(sim)
-				})
+				core.ActivateAura(parry))
 			trigger.Name = "Battlegear of Wrath - 8PC"
 
 			setBonusAura.AttachProcTrigger(trigger)
@@ -192,13 +186,10 @@ var ItemSetDreadnaughtsBattlegear = core.NewItemSet(core.ItemSet{
 			// unit casts take it.
 			character := agent.GetCharacter()
 
-			cheatDeath := character.RegisterAura(spelldata.AuraConfig(dreadnaughtCheatDeathBuff))
-			spelldata.ParseEffects(character, cheatDeath, dreadnaughtCheatDeathBuff)
+			cheatDeath := spelldata.RegisterBuff(character, dreadnaughtCheatDeathBuff)
 
 			trigger := spelldata.ProcTrigger(character, dreadnaughtCheatDeath,
-				func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-					cheatDeath.Activate(sim)
-				})
+				core.ActivateAura(cheatDeath))
 			trigger.Name = "Cheat Death - Trigger"
 			// The health threshold is the whole of the tooltip's condition and the game files state none
 			// of it.
@@ -210,16 +201,6 @@ var ItemSetDreadnaughtsBattlegear = core.NewItemSet(core.ItemSet{
 		},
 	},
 })
-
-// The six pieces the Tier 1 ItemSet rows list.
-var tierOneSlots = []proto.ItemSlot{
-	proto.ItemSlot_ItemSlotHead,
-	proto.ItemSlot_ItemSlotShoulder,
-	proto.ItemSlot_ItemSlotChest,
-	proto.ItemSlot_ItemSlotHands,
-	proto.ItemSlot_ItemSlotLegs,
-	proto.ItemSlot_ItemSlotFeet,
-}
 
 // Every aura the Tier 1 spells state has a row in the parse table, so each bonus is its spells parsed.
 func parsedSetBonus(rows ...*spelldata.Spell) core.ApplySetBonus {
@@ -242,7 +223,7 @@ var (
 var ItemSetBattlegearOfGlory = core.NewItemSet(core.ItemSet{
 	Name:  "Battlegear of Glory",
 	ID:    2102,
-	Slots: tierOneSlots,
+	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: parsedSetBonus(battlegearGloryHaste),
 		3: parsedSetBonus(battlegearGloryShoutCooldown),
@@ -262,7 +243,7 @@ var (
 var ItemSetBattleplateOfGlory = core.NewItemSet(core.ItemSet{
 	Name:  "Battleplate of Glory",
 	ID:    2103,
-	Slots: tierOneSlots,
+	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: parsedSetBonus(battleplateGloryDefense),
 		3: parsedSetBonus(battleplateGloryChallengingShoutCD),

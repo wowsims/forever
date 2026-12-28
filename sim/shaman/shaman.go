@@ -139,7 +139,8 @@ func (shaman *Shaman) Initialize() {
 	shaman.registerChainLightningSpell()
 	shaman.registerLightningBoltSpell()
 	shaman.registerShieldsSpells()
-	shaman.registerMagmaTotemSpell()
+	// Every rank, for downranking, with rank 4 last.
+	shaman.MagmaTotem = spelldata.RegisterRanks(spellData.MagmaTotem, shaman.registerMagmaTotemRank)
 	shaman.registerSearingTotemSpell()
 	shaman.registerFireNovaSpell()
 	shaman.registerWindfuryTotemSpell()

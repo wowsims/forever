@@ -8,16 +8,9 @@ import (
 var shieldWallRank = spellData.ShieldWall.Highest()
 
 func (warrior *Warrior) registerShieldWall() {
-	aura := warrior.RegisterAura(spelldata.AuraConfig(shieldWallRank))
-	spelldata.ParseEffects(&warrior.Character, aura, shieldWallRank)
+	aura := spelldata.RegisterBuff(&warrior.Character, shieldWallRank)
 
-	config := spelldata.SpellConfig(&warrior.Unit, shieldWallRank)
-
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		aura.Activate(sim)
-	}
-
-	config.RelatedSelfBuff = aura
+	config := spelldata.SpellConfig(&warrior.Unit, shieldWallRank, spelldata.SelfBuff(aura))
 
 	spell := warrior.RegisterSpell(config)
 

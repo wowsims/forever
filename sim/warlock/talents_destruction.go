@@ -95,7 +95,8 @@ func (warlock *Warlock) applyConflagrate() {
 		return
 	}
 
-	warlock.registerConflagrate()
+	// Every rank, for downranking, with rank 6 last. Rank 1 is the talent's own spell.
+	warlock.Conflagrate = spelldata.RegisterRanks(spellData.Conflagrate.Trained(), warlock.registerConflagrateRank)
 }
 
 // --- Tier 5 ---
@@ -152,9 +153,7 @@ func (warlock *Warlock) applyShadowAndFlame() {
 			ExtraCondition: func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 				return hitBy.Contains(spell)
 			},
-			Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-				buff.Activate(sim)
-			},
+			Handler: core.ActivateAura(buff),
 		})
 	}
 	buffOnHit(spellData.ShadowAndFlameTriggered.ByID(1293816), rank.EffectN(3), spellData.Conflagrate)
@@ -168,5 +167,6 @@ func (warlock *Warlock) applyIncinerate() {
 		return
 	}
 
-	warlock.registerIncinerate()
+	// Every rank, for downranking, with rank 3 last. Rank 1 is the talent's own spell.
+	warlock.Incinerate = spelldata.RegisterRanks(spellData.Incinerate.Trained(), warlock.registerIncinerateRank)
 }

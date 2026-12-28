@@ -238,9 +238,7 @@ func (warlock *Warlock) applyDecimation() {
 		ExtraCondition: func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
 			return result.Target.IsExecutePhase35()
 		},
-		Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			decimationAura.Activate(sim)
-		},
+		Handler: core.ActivateAura(decimationAura),
 	})
 }
 
@@ -263,9 +261,7 @@ func (warlock *Warlock) applyFelDomination() {
 	spelldata.ParseEffects(&warlock.Character, warlock.FelDominationAura, rankedSpell)
 
 	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Flags(core.SpellFlagAPL))
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		warlock.FelDominationAura.Activate(sim)
-	}
+	config.ApplyEffects = warlock.FelDominationAura.ActivateOnCast
 	warlock.RegisterSpell(config)
 }
 
