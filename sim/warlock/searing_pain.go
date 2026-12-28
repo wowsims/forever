@@ -6,7 +6,6 @@ import (
 )
 
 func (warlock *Warlock) registerSearingPainRank(rankedSpell *spelldata.Spell) *core.Spell {
-
 	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.ClassSpellMask = WarlockSpellSearingPain
 	// The tooltip's "Causes a high amount of threat" states no number and the spell has no threat effect.
