@@ -86,7 +86,8 @@ const makePresetGearHelper = (name: string, gear: EquipmentSpec, options: Preset
 	};
 };
 
-export const makePresetTalents = (name: string, data: SavedTalents, options?: PresetTalentsOptions): PresetTalents => {
+export const makePresetTalents = (name: string, talents: string | SavedTalents, options?: PresetTalentsOptions): PresetTalents => {
+	const data = typeof talents === 'string' ? SavedTalents.create({ talentsString: talents }) : talents;
 	const conditions: Array<(player: Player<any>) => boolean> = [];
 	if (options && options.customCondition) {
 		conditions.push(options.customCondition);
@@ -316,7 +317,7 @@ export const makePresetBuildFromJSON = (
 		}
 
 		if (simSettings.player?.talentsString) {
-			buildConfig.talents = makePresetTalents(name, SavedTalents.create({ talentsString: simSettings.player?.talentsString }), options);
+			buildConfig.talents = makePresetTalents(name, simSettings.player.talentsString, options);
 		}
 
 		if (simSettings.player?.rotation?.type === APLRotationType.TypeAuto) {
