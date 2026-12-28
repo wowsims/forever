@@ -9,6 +9,28 @@ import * as InputHelpers from './input_helpers';
 
 export type IconInputConfig<ModObject, T> = InputHelpers.TypedIconPickerConfig<ModObject, T> | InputHelpers.TypedIconEnumPickerConfig<ModObject, T>;
 
+// Where each buff message is read and written. The race is a source beside the message because `ofFaction` reads it.
+const RAID_BUFFS = {
+	getModObject: (player: Player<any>) => player,
+	getValue: (player: Player<any>) => player.getRaid()!.getBuffs(),
+	setValue: (player: Player<any>, newVal: RaidBuffs) => player.getRaid()!.setBuffs(newVal),
+	storeField: ['raid:buffs', 'race'] as const,
+};
+const PLAYER_BUFFS = {
+	getModObject: (player: Player<any>) => player,
+	getValue: (player: Player<any>) => player.getBuffs(),
+	setValue: (player: Player<any>, newVal: IndividualBuffs) => player.setBuffs(newVal),
+	storeField: ['buffs', 'race'] as const,
+};
+const PARTY_BUFFS = {
+	getModObject: (player: Player<any>) => player.getParty()!,
+	getValue: (party: Party) => party.getBuffs(),
+	setValue: (party: Party, newVal: PartyBuffs) => party.setBuffs(newVal),
+	storeField: 'raid:partyBuffs' as const,
+};
+
+const ofFaction = (faction?: Faction) => (player: Player<any>) => !faction || faction == player.getFaction();
+
 interface BooleanInputConfig<T> {
 	actionId: ActionId;
 	fieldName: keyof T;
@@ -26,11 +48,8 @@ export const makeBooleanRaidBuffInput = <SpecType extends Spec>(
 ): InputHelpers.TypedIconPickerConfig<Player<SpecType>, boolean> => {
 	return InputHelpers.makeBooleanIconInput<any, RaidBuffs, Player<SpecType>>(
 		{
-			getModObject: (player: Player<SpecType>) => player,
-			showWhen: (player: Player<SpecType>) => !config.faction || config.faction == player.getFaction(),
-			getValue: (player: Player<SpecType>) => player.getRaid()!.getBuffs(),
-			setValue: (player: Player<SpecType>, newVal: RaidBuffs) => player.getRaid()!.setBuffs(newVal),
-			storeField: ['raid:buffs', 'race'],
+			...RAID_BUFFS,
+			showWhen: ofFaction(config.faction),
 			enableWhen: config.enableWhen,
 		},
 		config.actionId,
@@ -44,11 +63,8 @@ export const makeBooleanIndividualBuffInput = <SpecType extends Spec>(
 ): InputHelpers.TypedIconPickerConfig<Player<SpecType>, boolean> => {
 	return InputHelpers.makeBooleanIconInput<any, IndividualBuffs, Player<SpecType>>(
 		{
-			getModObject: (player: Player<SpecType>) => player,
-			showWhen: (player: Player<SpecType>) => (!config.faction || config.faction == player.getFaction()) && (!config.showWhen || config.showWhen(player)),
-			getValue: (player: Player<SpecType>) => player.getBuffs(),
-			setValue: (player: Player<SpecType>, newVal: IndividualBuffs) => player.setBuffs(newVal),
-			storeField: ['buffs', 'race'],
+			...PLAYER_BUFFS,
+			showWhen: (player: Player<SpecType>) => ofFaction(config.faction)(player) && (!config.showWhen || config.showWhen(player)),
 			enableWhen: config.enableWhen,
 		},
 		config.actionId,
@@ -66,12 +82,9 @@ export const makeBooleanPartyBuffInput = <SpecType extends Spec>(
 ): InputHelpers.TypedIconPickerConfig<Player<SpecType>, boolean> => {
 	return InputHelpers.makeBooleanIconInput<any, PartyBuffs, Party>(
 		{
-			getModObject: (player: Player<SpecType>) => player.getParty()!,
+			...PARTY_BUFFS,
 			showWhen: config.showWhen,
 			enableWhen: config.enableWhen,
-			getValue: (party: Party) => party.getBuffs(),
-			setValue: (party: Party, newVal: PartyBuffs) => party.setBuffs(newVal),
-			storeField: ['raid:partyBuffs'],
 		},
 		config.actionId,
 		config.fieldName,
@@ -113,11 +126,8 @@ export const makeTristateRaidBuffInput = <SpecType extends Spec>(
 ): InputHelpers.TypedIconPickerConfig<Player<SpecType>, number> => {
 	return InputHelpers.makeTristateIconInput<any, RaidBuffs, Player<SpecType>>(
 		{
-			getModObject: (player: Player<SpecType>) => player,
-			showWhen: (player: Player<SpecType>) => !config.faction || config.faction == player.getFaction(),
-			getValue: (player: Player<SpecType>) => player.getRaid()!.getBuffs(),
-			setValue: (player: Player<SpecType>, newVal: RaidBuffs) => player.getRaid()!.setBuffs(newVal),
-			storeField: ['raid:buffs', 'race'],
+			...RAID_BUFFS,
+			showWhen: ofFaction(config.faction),
 			enableWhen: config.enableWhen,
 		},
 		config.actionId,
@@ -132,11 +142,8 @@ export const makeTristateIndividualBuffInput = <SpecType extends Spec>(
 ): InputHelpers.TypedIconPickerConfig<Player<SpecType>, number> => {
 	return InputHelpers.makeTristateIconInput<any, IndividualBuffs, Player<SpecType>>(
 		{
-			getModObject: (player: Player<SpecType>) => player,
-			showWhen: (player: Player<SpecType>) => !config.faction || config.faction == player.getFaction(),
-			getValue: (player: Player<SpecType>) => player.getBuffs(),
-			setValue: (player: Player<SpecType>, newVal: IndividualBuffs) => player.setBuffs(newVal),
-			storeField: ['buffs', 'race'],
+			...PLAYER_BUFFS,
+			showWhen: ofFaction(config.faction),
 			enableWhen: config.enableWhen,
 		},
 		config.actionId,
@@ -151,10 +158,7 @@ export const makeTristatePartyBuffInput = <SpecType extends Spec>(
 ): InputHelpers.TypedIconPickerConfig<Player<SpecType>, number> => {
 	return InputHelpers.makeTristateIconInput<any, PartyBuffs, Party>(
 		{
-			getModObject: (player: Player<SpecType>) => player.getParty()!,
-			getValue: (party: Party) => party.getBuffs(),
-			setValue: (party: Party, newVal: PartyBuffs) => party.setBuffs(newVal),
-			storeField: 'raid:partyBuffs',
+			...PARTY_BUFFS,
 			enableWhen: config.enableWhen,
 		},
 		config.actionId,
@@ -197,11 +201,8 @@ export const makeMultistateRaidBuffInput = <SpecType extends Spec>(
 ): InputHelpers.TypedIconPickerConfig<Player<SpecType>, number> => {
 	return InputHelpers.makeMultistateIconInput<any, RaidBuffs, Player<SpecType>>(
 		{
-			getModObject: (player: Player<SpecType>) => player,
-			showWhen: (player: Player<SpecType>) => !config.faction || config.faction == player.getFaction(),
-			getValue: (player: Player<SpecType>) => player.getRaid()!.getBuffs(),
-			setValue: (player: Player<SpecType>, newVal: RaidBuffs) => player.getRaid()!.setBuffs(newVal),
-			storeField: ['raid:buffs', 'race'],
+			...RAID_BUFFS,
+			showWhen: ofFaction(config.faction),
 		},
 		config.actionId,
 		config.numStates,
@@ -215,11 +216,8 @@ export const makeMultistateIndividualBuffInput = <SpecType extends Spec>(
 ): InputHelpers.TypedIconPickerConfig<Player<SpecType>, number> => {
 	return InputHelpers.makeMultistateIconInput<any, IndividualBuffs, Player<SpecType>>(
 		{
-			getModObject: (player: Player<SpecType>) => player,
-			showWhen: (player: Player<SpecType>) => !config.faction || config.faction == player.getFaction(),
-			getValue: (player: Player<SpecType>) => player.getBuffs(),
-			setValue: (player: Player<SpecType>, newVal: IndividualBuffs) => player.setBuffs(newVal),
-			storeField: ['buffs', 'race'],
+			...PLAYER_BUFFS,
+			showWhen: ofFaction(config.faction),
 		},
 		config.actionId,
 		config.numStates,
@@ -233,12 +231,7 @@ export const makeMultistatePartyBuffInput = <SpecType extends Spec>(
 	config: Omit<MultiStateInputConfig<PartyBuffs>, 'faction'>,
 ): InputHelpers.TypedIconPickerConfig<Player<SpecType>, number> => {
 	return InputHelpers.makeMultistateIconInput<any, PartyBuffs, Party>(
-		{
-			getModObject: (player: Player<SpecType>) => player.getParty()!,
-			getValue: (party: Party) => party.getBuffs(),
-			setValue: (party: Party, newVal: PartyBuffs) => party.setBuffs(newVal),
-			storeField: 'raid:partyBuffs',
-		},
+		PARTY_BUFFS,
 		config.actionId,
 		config.numStates,
 		config.fieldName,
