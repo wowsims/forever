@@ -5,14 +5,6 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Every trainer rank, for downranking, with rank 6 last. Rank 7 comes from the Grimoire of
-// Corruption VII book and is not registered.
-func (warlock *Warlock) registerCorruption() {
-	spellData.Corruption.Trained().Each(func(_ int32, rankedSpell *spelldata.Spell) {
-		warlock.Corruption = warlock.registerCorruptionRank(rankedSpell)
-	})
-}
-
 func (warlock *Warlock) registerCorruptionRank(rankedSpell *spelldata.Spell) *core.Spell {
 	corruptionTick := rankedSpell.PeriodicEffect()
 
@@ -21,21 +13,12 @@ func (warlock *Warlock) registerCorruptionRank(rankedSpell *spelldata.Spell) *co
 
 	// Tick the spell's average, rolling only the crit: the hit was rolled when the dot landed
 	config.Dot = spelldata.DotConfig(rankedSpell, corruptionTick)
-	config.Dot.OnTick = spelldata.PeriodicDamageTick(corruptionTick, rankedSpell.TickOutcome)
 
-	// Roll to hit and apply as dot
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcOutcome(sim, target, spell.OutcomeMagicHitNoHitCounter)
-		if result.Landed() {
-			spell.Dot(target).Apply(sim)
-		}
-		spell.DealOutcome(sim, result)
+		spell.CalcAndApplyDot(sim, target, spell.OutcomeMagicHitNoHitCounter)
 	}
 
-	// Calculate expected damage from the spell's average tick
-	config.ExpectedTickDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, _ bool) *core.SpellResult {
-		return spell.CalcPeriodicDamage(sim, target, corruptionTick.Average(), rankedSpell.ExpectedMagicTickOutcome(spell))
-	}
+	config.ExpectedTickDamage = spelldata.ExpectedTick(rankedSpell, corruptionTick)
 
 	spell := warlock.RegisterSpell(config)
 	warlock.afflictionDots = append(warlock.afflictionDots, spell)

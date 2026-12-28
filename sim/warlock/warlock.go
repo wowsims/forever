@@ -4,6 +4,7 @@ import (
 	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
@@ -117,20 +118,29 @@ func (warlock *Warlock) Initialize() {
 	// Curses
 	warlock.registerCurseOfElements()
 	warlock.registerBaneOfDoom()
-	warlock.registerBaneOfAgony()
+	// Every trainer rank, for downranking, with rank 6 last.
+	warlock.BaneOfAgony = spelldata.RegisterRanks(spellData.BaneOfAgony.Trained(), warlock.registerBaneOfAgonyRank)
 	warlock.registerCurseOfRecklessness()
 	warlock.registerCurseOfWeakness()
 
-	warlock.registerCorruption()
+	// Every trainer rank, for downranking, with rank 6 last. Rank 7 comes from the Grimoire of
+	// Corruption VII book and is not registered.
+	warlock.Corruption = spelldata.RegisterRanks(spellData.Corruption.Trained(), warlock.registerCorruptionRank)
 	warlock.registerDeathCoil()
-	warlock.registerDrainLife()
+	// Every trainer rank, for downranking, with rank 6 last.
+	warlock.DrainLife = spelldata.RegisterRanks(spellData.DrainLife.Trained(), warlock.registerDrainLifeRank)
 	warlock.registerDrainSoul()
-	warlock.registerHellfire()
+	// Every trainer rank, for downranking, with rank 3 last.
+	warlock.Hellfire = spelldata.RegisterRanks(spellData.Hellfire.Trained(), warlock.registerHellfireRank)
 	warlock.registerImmolate()
 	warlock.registerLifeTap()
-	warlock.registerRainOfFire()
-	warlock.registerShadowBolt()
-	warlock.registerSearingPain()
+	// Every trainer rank, for downranking, with rank 4 last.
+	warlock.RainOfFire = spelldata.RegisterRanks(spellData.RainOfFire.Trained(), warlock.registerRainOfFireRank)
+	// Every trainer rank, for downranking, with rank 9 last. Rank 10 comes from the Grimoire of Shadow Bolt X
+	// book and is not registered.
+	warlock.ShadowBolt = spelldata.RegisterRanks(spellData.ShadowBolt.Trained(), warlock.registerShadowBoltRank)
+	// Every trainer rank, for downranking, with rank 6 last.
+	warlock.SearingPain = spelldata.RegisterRanks(spellData.SearingPain.Trained(), warlock.registerSearingPainRank)
 
 	warlock.registerSoulfire()
 	warlock.registerSoulShards()
@@ -223,6 +233,17 @@ func (warlock *Warlock) deactivateOtherBanes(sim *core.Simulation, bane *core.Sp
 // Only one Curse per Warlock can be active on any one target, so a Curse landing takes the others off it.
 func (warlock *Warlock) deactivateOtherCurses(sim *core.Simulation, curse *core.Spell, target *core.Unit) {
 	deactivateOthersOnTarget(sim, warlock.Curses, curse, target)
+}
+
+// A cast that deals no damage of its own: onLand runs where it lands, before the outcome is dealt.
+func landMagic(onLand core.ApplySpellResults) core.ApplySpellResults {
+	return func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		result := spell.CalcOutcome(sim, target, spell.OutcomeMagicHitNoHitCounter)
+		if result.Landed() {
+			onLand(sim, target, spell)
+		}
+		spell.DealOutcome(sim, result)
+	}
 }
 
 // Takes every spell in the provided group off of the target, except the landing spell and its other ranks, which its

@@ -11,14 +11,16 @@ import (
 
 func (warrior *Warrior) registerArmsTalents() {
 	// Tier 1
-	warrior.registerImprovedHeroicStrike()
-	warrior.registerDeflection()
-	warrior.registerImprovedRend()
+	spelldata.ParseStatic(&warrior.Character,
+		spellData.ImprovedHeroicStrike.Rank(warrior.Talents.ImprovedHeroicStrike))
+	spelldata.ParseStatic(&warrior.Character, spellData.Deflection.Rank(warrior.Talents.Deflection))
+	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedRend.Rank(warrior.Talents.ImprovedRend))
 
 	// Tier 2
 	// Improved Charge: charge.go
 	// Improved Tactical Mastery: stances.go
-	warrior.registerImprovedOverpower()
+	spelldata.ParseStatic(&warrior.Character,
+		spellData.ImprovedOverpower.Rank(warrior.Talents.ImprovedOverpower))
 
 	// Tier 3
 	warrior.registerAngerManagement()
@@ -26,8 +28,9 @@ func (warrior *Warrior) registerArmsTalents() {
 
 	// Tier 4
 	warrior.registerSpearingStrike()
-	warrior.registerTwoHandedWeaponSpecialization()
-	warrior.registerImpale()
+	spelldata.ParseStatic(&warrior.Character,
+		spellData.TwoHandedWeaponSpecialization.Rank(warrior.Talents.TwoHandedWeaponSpecialization))
+	spelldata.ParseStatic(&warrior.Character, spellData.Impale.Rank(warrior.Talents.Impale))
 
 	// Tier 5
 	warrior.registerBloodthrill()
@@ -35,7 +38,8 @@ func (warrior *Warrior) registerArmsTalents() {
 	warrior.registerWeaponmaster()
 
 	// Tier 6
-	warrior.registerImprovedSlam()
+	// The talent's five rank-swap effects have no sim kind and are reported as skipped.
+	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedSlam.Rank(warrior.Talents.ImprovedSlam))
 	warrior.registerImprovedHamstring()
 
 	// Tier 7
@@ -45,39 +49,6 @@ func (warrior *Warrior) registerArmsTalents() {
 /*
  * Arms
  */
-func (warrior *Warrior) registerImprovedHeroicStrike() {
-	if warrior.Talents.ImprovedHeroicStrike == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character,
-		spellData.ImprovedHeroicStrike.Rank(warrior.Talents.ImprovedHeroicStrike))
-}
-func (warrior *Warrior) registerDeflection() {
-	if warrior.Talents.Deflection == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character, spellData.Deflection.Rank(warrior.Talents.Deflection))
-}
-
-func (warrior *Warrior) registerImprovedRend() {
-	if warrior.Talents.ImprovedRend == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedRend.Rank(warrior.Talents.ImprovedRend))
-}
-
-func (warrior *Warrior) registerImprovedOverpower() {
-	if warrior.Talents.ImprovedOverpower == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character,
-		spellData.ImprovedOverpower.Rank(warrior.Talents.ImprovedOverpower))
-}
-
 var angerManagementRank = spellData.AngerManagement.Highest()
 
 // The rage regen aura on effect 1 states its amount on the rage bar's tenths, per five seconds as every
@@ -174,23 +145,6 @@ func (warrior *Warrior) registerDeepWounds() {
 	warrior.MakeProcTriggerAura(trigger)
 }
 
-func (warrior *Warrior) registerTwoHandedWeaponSpecialization() {
-	if warrior.Talents.TwoHandedWeaponSpecialization == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character,
-		spellData.TwoHandedWeaponSpecialization.Rank(warrior.Talents.TwoHandedWeaponSpecialization))
-}
-
-func (warrior *Warrior) registerImpale() {
-	if warrior.Talents.Impale == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character, spellData.Impale.Rank(warrior.Talents.Impale))
-}
-
 var mortalStrikeRank = spellData.MortalStrike.Highest()
 
 func (warrior *Warrior) registerMortalStrike() {
@@ -204,9 +158,7 @@ func (warrior *Warrior) registerMortalStrike() {
 		baseDamage := mortalStrikeRank.WeaponStrike(sim, spell, spell.Unit.MHNormalizedWeaponDamage(sim, spell.MeleeAttackPower(target)), 0)
 		result := spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeWeaponSpecialHitAndCrit)
 
-		if !result.Landed() {
-			spell.IssueRefund(sim)
-		}
+		spell.RefundOnMiss(sim, result)
 	}
 
 	warrior.MortalStrike = warrior.RegisterSpell(config)
@@ -401,15 +353,6 @@ func (warrior *Warrior) registerImprovedHamstring() {
 	}
 
 	warrior.MakeProcTriggerAura(trigger)
-}
-
-func (warrior *Warrior) registerImprovedSlam() {
-	if warrior.Talents.ImprovedSlam == 0 {
-		return
-	}
-
-	// The talent's five rank-swap effects have no sim kind and are reported as skipped.
-	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedSlam.Rank(warrior.Talents.ImprovedSlam))
 }
 
 var sweepingStrikesRank = spellData.SweepingStrikes.Highest()

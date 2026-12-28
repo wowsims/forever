@@ -25,16 +25,6 @@ var (
 	demonheartLifeTap    = spelldata.MustFind(1301715) // 5pc: Life Tap's mana
 )
 
-// The six slots of a cloth PvP set, and of Demonheart Raiment.
-var sixPieceSlots = []proto.ItemSlot{
-	proto.ItemSlot_ItemSlotHead,
-	proto.ItemSlot_ItemSlotShoulder,
-	proto.ItemSlot_ItemSlotChest,
-	proto.ItemSlot_ItemSlotHands,
-	proto.ItemSlot_ItemSlotLegs,
-	proto.ItemSlot_ItemSlotFeet,
-}
-
 // A bonus that is the spell's parse and nothing else.
 func parsedSetBonus(row *spelldata.Spell) core.ApplySetBonus {
 	return func(agent core.Agent, setBonusAura *core.Aura) {
@@ -54,42 +44,42 @@ func pvpSetBonuses(spellDamageAt, immolateAt, staminaAt int32) map[int32]core.Ap
 var ItemSetChampionsThreads = core.NewItemSet(core.ItemSet{
 	ID:      345,
 	Name:    "Champion's Threads",
-	Slots:   sixPieceSlots,
+	Slots:   shared.SixPieceSlots,
 	Bonuses: pvpSetBonuses(2, 4, 6),
 })
 
 var ItemSetLieutenantCommandersThreads = core.NewItemSet(core.ItemSet{
 	ID:      346,
 	Name:    "Lieutenant Commander's Threads",
-	Slots:   sixPieceSlots,
+	Slots:   shared.SixPieceSlots,
 	Bonuses: pvpSetBonuses(2, 4, 6),
 })
 
 var ItemSetWarlordsThreads = core.NewItemSet(core.ItemSet{
 	ID:      391,
 	Name:    "Warlord's Threads",
-	Slots:   sixPieceSlots,
+	Slots:   shared.SixPieceSlots,
 	Bonuses: pvpSetBonuses(6, 3, 2),
 })
 
 var ItemSetFieldMarshalsThreads = core.NewItemSet(core.ItemSet{
 	ID:      392,
 	Name:    "Field Marshal's Threads",
-	Slots:   sixPieceSlots,
+	Slots:   shared.SixPieceSlots,
 	Bonuses: pvpSetBonuses(6, 3, 2),
 })
 
 var ItemSetChampionsDreadgear = core.NewItemSet(core.ItemSet{
 	ID:      541,
 	Name:    "Champion's Dreadgear",
-	Slots:   sixPieceSlots,
+	Slots:   shared.SixPieceSlots,
 	Bonuses: pvpSetBonuses(2, 4, 6),
 })
 
 var ItemSetLieutenantCommandersDreadgear = core.NewItemSet(core.ItemSet{
 	ID:      547,
 	Name:    "Lieutenant Commander's Dreadgear",
-	Slots:   sixPieceSlots,
+	Slots:   shared.SixPieceSlots,
 	Bonuses: pvpSetBonuses(2, 4, 6),
 })
 
@@ -114,15 +104,9 @@ var ItemSetDemoniacsThreads = core.NewItemSet(core.ItemSet{
 
 // Ahn'Qiraj
 var ItemSetDoomcallersAttire = core.NewItemSet(core.ItemSet{
-	ID:   499,
-	Name: "Doomcaller's Attire",
-	Slots: []proto.ItemSlot{
-		proto.ItemSlot_ItemSlotHead,
-		proto.ItemSlot_ItemSlotShoulder,
-		proto.ItemSlot_ItemSlotChest,
-		proto.ItemSlot_ItemSlotLegs,
-		proto.ItemSlot_ItemSlotFeet,
-	},
+	ID:    499,
+	Name:  "Doomcaller's Attire",
+	Slots: shared.FivePieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		3: parsedSetBonus(doomcallerImmo),
 		5: parsedSetBonus(doomcallerBolt),
@@ -131,14 +115,9 @@ var ItemSetDoomcallersAttire = core.NewItemSet(core.ItemSet{
 
 // Ahn'Qiraj
 var ItemSetImplementsOfUnspokenNames = core.NewItemSet(core.ItemSet{
-	ID:   500,
-	Name: "Implements of Unspoken Names",
-	Slots: []proto.ItemSlot{
-		proto.ItemSlot_ItemSlotBack,
-		proto.ItemSlot_ItemSlotFinger1,
-		proto.ItemSlot_ItemSlotFinger2,
-		proto.ItemSlot_ItemSlotMainHand,
-	},
+	ID:    500,
+	Name:  "Implements of Unspoken Names",
+	Slots: shared.CloakRingWeaponSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		// Effect 2 raises the demons' passive, which raises all they deal, by the tooltip's 5%. The store
 		// does not carry the passive, so the share is the demons' damage multiplier.
@@ -177,7 +156,7 @@ var ItemSetPlagueheartRaiment = core.NewItemSet(core.ItemSet{
 var ItemSetDemonheartRaiment = core.NewItemSet(core.ItemSet{
 	ID:    2100,
 	Name:  "Demonheart Raiment",
-	Slots: sixPieceSlots,
+	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: parsedSetBonus(demonheartHit),
 		3: shared.ParsedSetBonus(spelldata.MustFind(1301068)), // Reduces the cast time of your Banish spell by 1.5 sec.
