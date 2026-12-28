@@ -27,6 +27,7 @@ import type { EquippedItem } from '../proto/equipped_item';
 import type { Gear } from '../proto/gear';
 import { EVERY_SPEC_STATS, pseudoStatArrayOf, statArrayOf, Stats, type StatSets, type UnitStat, unitStatsOf } from '../proto/stats';
 import { targetMobType } from '../proto/target';
+import { pushTo } from '../utils/collections';
 import { memoLast } from '../utils/misc';
 
 export enum ConsumableSlot {
@@ -288,9 +289,7 @@ const rankLadders = (consumables: ReadonlyArray<Consumable>): Array<Array<{ cons
 	const ladders = new Map<string, Array<{ consumable: Consumable; rank: number }>>();
 	for (const consumable of consumables) {
 		const { base, rank } = rankOf(consumable);
-		const ladder = ladders.get(base);
-		if (ladder) ladder.push({ consumable, rank });
-		else ladders.set(base, [{ consumable, rank }]);
+		pushTo(ladders, base, { consumable, rank });
 	}
 	return [...ladders.values()];
 };

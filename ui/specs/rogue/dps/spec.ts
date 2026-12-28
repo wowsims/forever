@@ -2,7 +2,7 @@ import * as InputHelpers from '@features/inputs/input_helpers';
 import * as BuffDebuffInputs from '@features/settings/model/buffs_debuffs';
 import * as OtherInputs from '@features/settings/model/other_inputs';
 import { StatCapType } from '@generated/proto/api';
-import { APLListItem, APLRotation, APLRotation_Type, APLValueVariable } from '@generated/proto/apl';
+import { APLRotation, APLRotation_Type } from '@generated/proto/apl';
 import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
 import { Cooldowns, ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import i18n from '@i18n/config';
@@ -66,19 +66,14 @@ export default defineSpec<Spec.SpecRogue>({
 		gear: Presets.SINISTER_GEAR.gear,
 		// Default EP weights for sorting gear in the gear picker.
 		epWeights: Presets.EP_PRESET_COMBAT_SINISTER.epWeights,
-		statCaps: (() => {
-			const expCap = new Stats().withPseudoStat(PseudoStat.PseudoStatExpertisePercent, 6.5);
-			return expCap;
-		})(),
-		softCapBreakpoints: (() => {
-			const meleeHitSoftCapConfig = StatCap.fromPseudoStat(PseudoStat.PseudoStatMeleeHitPercent, {
+		statCaps: Stats.fromMap({}, { [PseudoStat.PseudoStatExpertisePercent]: 6.5 }),
+		softCapBreakpoints: [
+			StatCap.fromPseudoStat(PseudoStat.PseudoStatMeleeHitPercent, {
 				breakpoints: [8, 27],
 				capType: StatCapType.TypeSoftCap,
 				postCapEPs: [3.06 * Mechanics.HIT_RATING_PER_HIT_PERCENT, 0],
-			});
-
-			return [meleeHitSoftCapConfig];
-		})(),
+			}),
+		],
 		rotationType: APLRotation_Type.TypeSimple,
 		simpleRotation: Presets.DEFAULT_SIMPLE_ROTATION,
 		other: Presets.OtherDefaults,
@@ -214,10 +209,8 @@ export default defineSpec<Spec.SpecRogue>({
 			'Use Backstab': String(simple.useBackstab),
 			'Use Expose Armor': String(simple.useExposeArmor),
 		};
-		rotation.valueVariables = rotation.valueVariables.map(variable =>
-			variable.name in values ? APLValueVariable.fromJson({ name: variable.name, value: { const: { val: values[variable.name] } } }) : variable,
-		);
-		rotation.priorityList = [...actions.map(action => APLListItem.create({ action })), ...rotation.priorityList];
+		rotation.valueVariables = AplUtils.withConstVariables(rotation.valueVariables, values);
+		rotation.priorityList = AplUtils.withActionsFirst(actions, rotation);
 
 		return rotation;
 	},

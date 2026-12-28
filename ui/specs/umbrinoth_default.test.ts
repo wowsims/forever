@@ -8,15 +8,20 @@ import { makeIndividualSim, serveRealDatabase } from '@testing/sim/individual_si
 import { loadSettings } from '@testing/sim/stat_filters';
 import { beforeAll, expect, it, vi } from 'vitest';
 
-import { UmbrinothDefaultBuild } from './presets';
-import config from './spec';
+import * as PaladinPresets from './paladin/protection/presets';
+import paladinConfig from './paladin/protection/spec';
+import * as WarriorPresets from './warrior/protection/presets';
+import warriorConfig from './warrior/protection/spec';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
 beforeAll(serveRealDatabase);
 
-it('loads Umbrinoth and its healing model on a fresh session and on Restore Defaults', async () => {
-	const { sim, player, host } = await makeIndividualSim({ spec: Spec.SpecProtectionPaladin, config });
+it.each([
+	['Protection paladin', Spec.SpecProtectionPaladin, paladinConfig, PaladinPresets.UmbrinothDefaultBuild],
+	['Protection warrior', Spec.SpecProtectionWarrior, warriorConfig, WarriorPresets.UmbrinothDefaultBuild],
+])('%s loads Umbrinoth and its healing model on a fresh session and on Restore Defaults', async (_, spec, config, UmbrinothDefaultBuild) => {
+	const { sim, player, host } = await makeIndividualSim({ spec, config });
 	const defaultsHost = Object.assign(host, {
 		statWeightActionSettings: new StatWeightActionSettings(player, 'weights', config.epStats),
 		statSweepSettings: new StatSweepSettings(player, 'sweep'),

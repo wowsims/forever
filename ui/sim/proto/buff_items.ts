@@ -34,3 +34,8 @@ export const addPartyBuffItems = (database: SimDatabase, db: Database, partyBuff
 	addItems(PARTY_BUFF_ITEM_IDS, database, db, partyBuffs);
 
 export const addDebuffItems = (database: SimDatabase, db: Database, debuffs: Debuffs | undefined) => addItems(DEBUFF_ITEM_IDS, database, db, debuffs);
+
+export const addRaidBuffItems = (database: SimDatabase, db: Database, partyBuffs: PartyBuffs | undefined, debuffs: Debuffs | undefined) => {
+	addPartyBuffItems(database, db, partyBuffs);
+	addDebuffItems(database, db, debuffs);
+};

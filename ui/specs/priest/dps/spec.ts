@@ -65,9 +65,7 @@ export default defineSpec<Spec.SpecDpsPriest>({
 		...Presets.Defaults,
 		// Default EP weights for sorting gear in the gear picker.
 		epWeights: Presets.ShadowEpWeights.epWeights,
-		statCaps: (() => {
-			return new Stats().withPseudoStat(PseudoStat.PseudoStatSchoolHitPercentShadow, 17).withPseudoStat(PseudoStat.PseudoStatSchoolHitPercentHoly, 17);
-		})(),
+		statCaps: Stats.fromMap({}, { [PseudoStat.PseudoStatSchoolHitPercentShadow]: 17, [PseudoStat.PseudoStatSchoolHitPercentHoly]: 17 }),
 		// defaults.siml's rotation would make the page start on the APL. Instead it starts on Auto, which runs the same APL.
 		rotationType: APLRotation_Type.TypeAuto,
 	},
