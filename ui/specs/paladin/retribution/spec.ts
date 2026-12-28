@@ -1,6 +1,6 @@
 import * as BuffDebuffInputs from '@features/settings/model/buffs_debuffs';
 import * as OtherInputs from '@features/settings/model/other_inputs';
-import { APLGroup, APLListItem, APLRotation, APLValueVariable } from '@generated/proto/apl';
+import { APLGroup, APLRotation } from '@generated/proto/apl';
 import { Cooldowns, ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { PaladinSeal, PaladinSealTwist } from '@generated/proto/paladin';
 import { PlayerClasses } from '@sim/player/classes';
@@ -158,9 +158,7 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 		values['Use Seal of Command'] = String(sealOfCommand && (unsealedWrath || seal === PaladinSeal.SealOfCommand));
 		values['Use Seal of Righteousness'] = String(unsealedWrath || seal === PaladinSeal.SealOfRighteousness);
 
-		rotation.valueVariables = rotation.valueVariables.map(variable =>
-			variable.name in values ? APLValueVariable.fromJson({ name: variable.name, value: { const: { val: values[variable.name] } } }) : variable,
-		);
+		rotation.valueVariables = AplUtils.withConstVariables(rotation.valueVariables, values);
 
 		const groups: Record<string, APLGroup> = {};
 		if (aura) groups['Activate assigned aura'] = castGroup('Activate assigned aura', aura);
@@ -169,7 +167,7 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 
 		return APLRotation.create({
 			prepullActions: rotation.prepullActions,
-			priorityList: [...actions.map(action => APLListItem.create({ action })), ...rotation.priorityList],
+			priorityList: AplUtils.withActionsFirst(actions, rotation),
 			groups: rotation.groups,
 			valueVariables: rotation.valueVariables,
 		});
