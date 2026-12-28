@@ -29,9 +29,7 @@ func (druid *Druid) registerFrenziedRegenerationSpell() {
 		druid.SpendRage(sim, rage, rageMetrics)
 		dot.Spell.CalcAndDealPeriodicHealing(sim, target, rage*tick.Percent()*druid.MaxHealth(), dot.OutcomeTick)
 	}
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.SelfHot().Apply(sim)
-	}
+	config.ApplyEffects = core.ApplySelfHot
 	druid.FrenziedRegeneration = druid.RegisterSpell(config)
 	druid.FrenziedRegenerationAura = druid.FrenziedRegeneration.SelfHot().Aura
 	druid.FrenziedRegeneration.RelatedSelfBuff = druid.FrenziedRegenerationAura

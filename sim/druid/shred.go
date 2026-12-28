@@ -17,7 +17,7 @@ func (druid *Druid) registerShredSpell() {
 		if result.Landed() {
 			druid.awardComboPoints(sim, target, spell, rank)
 		}
-		druid.refundOnMiss(sim, spell, result)
+		spell.RefundOnMiss(sim, result)
 	}
 	druid.Shred = druid.RegisterSpell(config)
 }

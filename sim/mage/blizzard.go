@@ -14,17 +14,10 @@ func (mage *Mage) registerBlizzardSpell() {
 // only an area trigger, so the two pair by rank.
 func (mage *Mage) registerBlizzardRank(rank int32, castRank *spelldata.Spell) {
 	tickRank := spellData.BlizzardTriggered.Rank(rank)
-	cannotCrit := tickRank.CannotCrit()
 
 	tickConfig := spelldata.SpellConfig(&mage.Unit, tickRank, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered())
 	tickConfig.ClassSpellMask = MageSpellBlizzard
-	tickConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		outcome := spell.OutcomeMagicHitAndCrit
-		if cannotCrit {
-			outcome = spell.OutcomeMagicHit
-		}
-		spell.CalcAndDealAoeDamageWithVariance(sim, outcome, tickRank.DamageEffect().RollPerTarget)
-	}
+	tickConfig.ApplyEffects = spelldata.DealAreaDamage(tickRank)
 	tickSpell := mage.RegisterSpell(tickConfig)
 
 	// The cast lands on every enemy in the area as the channel starts. Arcane Concentration's roll at
