@@ -299,6 +299,17 @@ func (unit *Unit) GetAllOpponents() []*Unit {
 	}
 }
 
+// One value for each enemy, or for each ally, by UnitIndex, and nil for the others.
+func newUnitArray[T any](caster *Unit, enemies bool, build func(*Unit) *T) []*T {
+	values := make([]*T, len(caster.Env.AllUnits))
+	for _, target := range caster.Env.AllUnits {
+		if (target.Type == EnemyUnit) == enemies {
+			values[target.UnitIndex] = build(target)
+		}
+	}
+	return values
+}
+
 func (unit *Unit) LogLabel() string {
 	return "[" + unit.Label + "]"
 }

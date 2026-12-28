@@ -286,42 +286,31 @@ func (aura *Aura) ExpiresAt() time.Duration {
 	return aura.expires
 }
 
+// Both handlers in turn, or the added one alone where there is none yet.
+func chainHandlers(current, added func(*Aura, *Simulation)) func(*Aura, *Simulation) {
+	if current == nil {
+		return added
+	}
+	return func(aura *Aura, sim *Simulation) {
+		current(aura, sim)
+		added(aura, sim)
+	}
+}
+
 // Adds a handler to be called OnInit, in addition to any current handlers.
 // We then return the Aura for chaining
 func (aura *Aura) ApplyOnInit(newOnInit OnInit) *Aura {
-	if aura == nil {
-		return nil
+	if aura != nil {
+		aura.OnInit = chainHandlers(aura.OnInit, newOnInit)
 	}
-
-	oldOnInit := aura.OnInit
-	if oldOnInit == nil {
-		aura.OnInit = newOnInit
-	} else {
-		aura.OnInit = func(aura *Aura, sim *Simulation) {
-			oldOnInit(aura, sim)
-			newOnInit(aura, sim)
-		}
-	}
-
 	return aura
 }
 
 // Adds a handler to be called OnGain, in addition to any current handlers.
 func (aura *Aura) ApplyOnGain(newOnGain OnGain) *Aura {
-	if aura == nil {
-		return nil
+	if aura != nil {
+		aura.OnGain = chainHandlers(aura.OnGain, newOnGain)
 	}
-
-	oldOnGain := aura.OnGain
-	if oldOnGain == nil {
-		aura.OnGain = newOnGain
-	} else {
-		aura.OnGain = func(aura *Aura, sim *Simulation) {
-			oldOnGain(aura, sim)
-			newOnGain(aura, sim)
-		}
-	}
-
 	return aura
 }
 
@@ -345,39 +334,17 @@ func (aura *Aura) AttachDependentAura(sibling *Aura) *Aura {
 
 // Adds a handler to be called OnExpire, in addition to any current handlers.
 func (aura *Aura) ApplyOnExpire(newOnExpire OnExpire) *Aura {
-	if aura == nil {
-		return nil
+	if aura != nil {
+		aura.OnExpire = chainHandlers(aura.OnExpire, newOnExpire)
 	}
-
-	oldOnExpire := aura.OnExpire
-	if oldOnExpire == nil {
-		aura.OnExpire = newOnExpire
-	} else {
-		aura.OnExpire = func(aura *Aura, sim *Simulation) {
-			oldOnExpire(aura, sim)
-			newOnExpire(aura, sim)
-		}
-	}
-
 	return aura
 }
 
 // Adds a handler to be called OnReset, in addition to any current handlers.
 func (aura *Aura) ApplyOnReset(newOnReset OnReset) *Aura {
-	if aura == nil {
-		return nil
+	if aura != nil {
+		aura.OnReset = chainHandlers(aura.OnReset, newOnReset)
 	}
-
-	oldOnReset := aura.OnReset
-	if oldOnReset == nil {
-		aura.OnReset = newOnReset
-	} else {
-		aura.OnReset = func(aura *Aura, sim *Simulation) {
-			oldOnReset(aura, sim)
-			newOnReset(aura, sim)
-		}
-	}
-
 	return aura
 }
 
@@ -402,18 +369,8 @@ func (aura *Aura) ApplyOnStacksChange(newOnStacksChange OnStacksChange) *Aura {
 }
 
 func (aura *Aura) ApplyOnEncounterStart(newOnEncounterStart OnEncounterStart) *Aura {
-	if aura == nil {
-		return nil
-	}
-
-	oldOnEncounterStart := aura.OnEncounterStart
-	if oldOnEncounterStart == nil {
-		aura.OnEncounterStart = newOnEncounterStart
-	} else {
-		aura.OnEncounterStart = func(aura *Aura, sim *Simulation) {
-			oldOnEncounterStart(aura, sim)
-			newOnEncounterStart(aura, sim)
-		}
+	if aura != nil {
+		aura.OnEncounterStart = chainHandlers(aura.OnEncounterStart, newOnEncounterStart)
 	}
 	return aura
 }
@@ -1099,13 +1056,7 @@ func (auras AuraArray) ApplyOnExpire(onExpire OnExpire) {
 // raid area aura (paladin auras, shaman totems) reaches only the caster. The party and raid buff
 // settings stand in for the others.
 func (caster *Unit) NewAllyAuraArray(makeAura func(*Unit) *Aura) AuraArray {
-	auras := make([]*Aura, len(caster.Env.AllUnits))
-	for _, target := range caster.Env.AllUnits {
-		if target.Type != EnemyUnit {
-			auras[target.UnitIndex] = makeAura(target)
-		}
-	}
-	return auras
+	return newUnitArray(caster, false, makeAura)
 }
 
 // An aura on each player in the caster's party, the caster among them, and none on their pets.
@@ -1119,13 +1070,7 @@ func (caster *Character) NewPartyAuraArray(makeAura func(*Character) *Aura) Aura
 }
 
 func (caster *Unit) NewEnemyAuraArray(makeAura func(*Unit) *Aura) AuraArray {
-	auras := make([]*Aura, len(caster.Env.AllUnits))
-	for _, target := range caster.Env.AllUnits {
-		if target.Type == EnemyUnit {
-			auras[target.UnitIndex] = makeAura(target)
-		}
-	}
-	return auras
+	return newUnitArray(caster, true, makeAura)
 }
 
 type LabeledAuraArrays map[string]AuraArray
