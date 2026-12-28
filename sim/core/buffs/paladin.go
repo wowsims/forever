@@ -103,6 +103,10 @@ const (
 // Judgement effects on the target" can find them.
 const JudgementAuraTag = "JudgementAura"
 
+// Every seal aura a paladin puts up joins the category, so one seal drops the other, and an effect that
+// hears a seal go on or off can find them.
+const SealCategory = "PaladinSeal"
+
 // The chance a judgement states for the heal or mana it grants attackers. The game files keep
 // it outside the spell data, so it is an override, and a judgement with none would otherwise fire on every
 // hit.
