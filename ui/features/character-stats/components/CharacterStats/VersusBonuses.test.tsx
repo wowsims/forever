@@ -15,7 +15,7 @@ vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/work
 
 beforeAll(() => serveDatabase());
 
-it('toggles the condition of a group from its state pill, which stays in view and keeps the focus', async () => {
+const renderAtNight = async () => {
 	const { sim, player, host } = await makeIndividualSim();
 	sim.encounter.setTimeOfDay(AreaType.AreaTypeNight);
 	act(() =>
@@ -32,6 +32,11 @@ it('toggles the condition of a group from its state pill, which stays in view an
 			</Accordion>
 		</SimHostProvider>,
 	);
+	return sim;
+};
+
+it('toggles the condition of a group from its state pill, which stays in view and keeps the focus', async () => {
+	const sim = await renderAtNight();
 	const pill = screen.getByRole('button', { name: new RegExp(`^${translateAreaType(AreaType.AreaTypeNight)}`) });
 	expect(pill.getAttribute('aria-pressed')).toBe('true');
 
@@ -47,22 +52,7 @@ it('toggles the condition of a group from its state pill, which stays in view an
 });
 
 it('moves a clicked group between the halves once the pointer leaves the table', async () => {
-	const { sim, player, host } = await makeIndividualSim();
-	sim.encounter.setTimeOfDay(AreaType.AreaTypeNight);
-	act(() =>
-		player.setCurrentStats(
-			PlayerStats.create({
-				areaStats: [AreaStats.create({ areaType: AreaType.AreaTypeNight, unitStats: Stats.fromMap({ [Stat.StatStamina]: 7 }).toProto() })],
-			}),
-		),
-	);
-	render(
-		<SimHostProvider host={host}>
-			<Accordion value={['versus']} onValueChange={() => {}}>
-				<VersusBonuses />
-			</Accordion>
-		</SimHostProvider>,
-	);
+	await renderAtNight();
 	const pill = screen.getByTestId('character-stats-versus-state');
 	const inactiveHeader = () => screen.queryByRole('button', { expanded: true, name: /inactive/ });
 
