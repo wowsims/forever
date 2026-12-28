@@ -685,4 +685,29 @@ func TestHealsAimedAtTheEnemyHealThePaladin(t *testing.T) {
 	}
 }
 
+// The mana of Lay on Hands counts for the paladin who gets it. The caster's own entry holds the mana the cast drains.
+func TestLayOnHandsManaCountsForItsTarget(t *testing.T) {
+	rank := paladin.LayOnHandsRankMap.Highest()
+	mana := rank.EnergizeEffect().Average()
+	if mana == 0 {
+		t.Fatalf("Lay on Hands (%d) states no mana", rank.ID)
+	}
+	players := paladinsCasting(t, rank.ID, `, "target": {"type": "Player", "index": 1}`)
+	entry := func(player *proto.UnitMetrics) (events int32, gain float64) {
+		for _, resource := range player.Resources {
+			if resource.Id.GetSpellId() == rank.ID && resource.Type == proto.ResourceType_ResourceTypeMana {
+				events += resource.Events
+				gain += resource.Gain
+			}
+		}
+		return events, gain
+	}
+	if events, gain := entry(players[0]); events != 1 || gain >= 0 {
+		t.Errorf("the caster has %d mana events for %v, want the drain alone", events, gain)
+	}
+	if events, gain := entry(players[1]); events != 1 || gain != mana {
+		t.Errorf("the target has %d mana events for %v, want one for %v", events, gain, mana)
+	}
+}
+
 // Runs the sim for d, failing the test if the encounter ends first.
