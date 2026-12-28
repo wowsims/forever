@@ -33,6 +33,16 @@ func ParsedSetBonus(rows ...*spelldata.Spell) core.ApplySetBonus {
 	}
 }
 
+// A bonus that is its spells' parse and nothing else. The APL does not see it under the spell's id, as it sees a
+// ParsedSetBonus.
+func UnlistedSetBonus(rows ...*spelldata.Spell) core.ApplySetBonus {
+	return func(agent core.Agent, setBonusAura *core.Aura) {
+		for _, row := range rows {
+			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, row)
+		}
+	}
+}
+
 // A bonus the parse cannot state whose effect the sim does not model, such as a totem's radius or a rule for
 // a spell it never casts. Its aura has no effect, and the APL sees it under the spell's id. A bonus whose
 // spell parses whole is a ParsedSetBonus, even when it reaches only spells the sim does not cast.
@@ -225,7 +235,7 @@ var SixPieceSlots = []proto.ItemSlot{
 	proto.ItemSlot_ItemSlotFeet,
 }
 
-// An Ahn'Qiraj class set: head, shoulder, chest, legs and feet.
+// Head, shoulder, chest, legs and feet.
 var FivePieceSlots = []proto.ItemSlot{
 	proto.ItemSlot_ItemSlotHead,
 	proto.ItemSlot_ItemSlotShoulder,

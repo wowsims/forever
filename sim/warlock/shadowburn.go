@@ -46,7 +46,7 @@ func (warlock *Warlock) registerShadowburnRank(rankedSpell *spelldata.Spell, dea
 		}
 	}
 
-	config.ExpectedInitialDamage = spelldata.ExpectedHit(shadowburnHit)
+	config.ExpectedInitialDamage = spelldata.ExpectedHit(rankedSpell)
 
 	warlock.useReagents(&config, rankedSpell)
 	return warlock.RegisterSpell(config)

@@ -6,7 +6,6 @@ import (
 )
 
 func (warlock *Warlock) registerSearingPainRank(rankedSpell *spelldata.Spell) *core.Spell {
-	searingPainHit := rankedSpell.DamageEffect()
 
 	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.ClassSpellMask = WarlockSpellSearingPain
@@ -15,7 +14,7 @@ func (warlock *Warlock) registerSearingPainRank(rankedSpell *spelldata.Spell) *c
 
 	config.ApplyEffects = spelldata.DealDamage(rankedSpell)
 
-	config.ExpectedInitialDamage = spelldata.ExpectedHit(searingPainHit)
+	config.ExpectedInitialDamage = spelldata.ExpectedHit(rankedSpell)
 
 	return warlock.RegisterSpell(config)
 }

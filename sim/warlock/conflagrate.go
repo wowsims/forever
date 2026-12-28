@@ -26,7 +26,7 @@ func (warlock *Warlock) registerConflagrateRank(rankedSpell *spelldata.Spell) *c
 		}
 	}
 
-	config.ExpectedInitialDamage = spelldata.ExpectedHit(conflagrateHit)
+	config.ExpectedInitialDamage = spelldata.ExpectedHit(rankedSpell)
 
 	return warlock.RegisterSpell(config)
 }

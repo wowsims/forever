@@ -205,6 +205,7 @@ func (warrior *Warrior) registerBloodthrill() {
 	talent := spellData.Bloodthrill.Rank(warrior.Talents.Bloodthrill)
 
 	// Hits that proc in EV-0056. Main-hand white swings include extra attacks.
+	// The Overpower aura registers after the talents, so it is read at the proc.
 	trigger := spelldata.ProcTrigger(&warrior.Character, talent,
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
 			warrior.OverpowerAura.Activate(sim)

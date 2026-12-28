@@ -1586,12 +1586,8 @@ func NewSpellDataSpeedOnUse(itemID int32) {
 func spellDataOnUseSpeedSpell(character *core.Character, row *spelldata.Spell) core.SpellConfig {
 	aura := character.RegisterAura(spelldata.AuraConfig(row)).AttachHastePseudoStats(row.SpeedPseudoStats())
 
-	config := spelldata.SpellConfig(&character.Unit, row)
+	config := spelldata.SpellConfig(&character.Unit, row, spelldata.SelfBuff(aura))
 	config.ProcMask = core.ProcMaskEmpty
-	config.RelatedSelfBuff = aura
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		aura.Activate(sim)
-	}
 	return config
 }
 

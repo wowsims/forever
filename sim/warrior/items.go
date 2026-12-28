@@ -139,10 +139,7 @@ var ItemSetConquerorsBattlegear = core.NewItemSet(core.ItemSet{
 	Name: "Conqueror's Battlegear",
 	ID:   496,
 	Bonuses: map[int32]core.ApplySetBonus{
-		3: func(agent core.Agent, setBonusAura *core.Aura) {
-			warrior := agent.(WarriorAgent).GetWarrior()
-			spelldata.ParseEffects(&warrior.Character, setBonusAura, conquerorShoutCost)
-		},
+		3: shared.UnlistedSetBonus(conquerorShoutCost),
 		5: func(agent core.Agent, setBonusAura *core.Aura) {
 			warrior := agent.(WarriorAgent).GetWarrior()
 			spelldata.ParseEffects(&warrior.Character, setBonusAura, conquerorThunderClap)
@@ -202,15 +199,6 @@ var ItemSetDreadnaughtsBattlegear = core.NewItemSet(core.ItemSet{
 	},
 })
 
-// Every aura the Tier 1 spells state has a row in the parse table, so each bonus is its spells parsed.
-func parsedSetBonus(rows ...*spelldata.Spell) core.ApplySetBonus {
-	return func(agent core.Agent, setBonusAura *core.Aura) {
-		for _, row := range rows {
-			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, row)
-		}
-	}
-}
-
 var (
 	battlegearGloryHaste         = spelldata.MustFind(1300968) // 2pc: attack speed, and cast speed, which no physical ability takes
 	battlegearGloryShoutCooldown = spelldata.MustFind(1301069) // 3pc: Intimidating Shout's cooldown
@@ -225,10 +213,10 @@ var ItemSetBattlegearOfGlory = core.NewItemSet(core.ItemSet{
 	ID:    2102,
 	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: parsedSetBonus(battlegearGloryHaste),
-		3: parsedSetBonus(battlegearGloryShoutCooldown),
-		4: parsedSetBonus(battlegearGloryHumanoidPower, battlegearGloryAttackPower),
-		5: parsedSetBonus(battlegearGloryBloodrageCD),
+		2: shared.UnlistedSetBonus(battlegearGloryHaste),
+		3: shared.UnlistedSetBonus(battlegearGloryShoutCooldown),
+		4: shared.UnlistedSetBonus(battlegearGloryHumanoidPower, battlegearGloryAttackPower),
+		5: shared.UnlistedSetBonus(battlegearGloryBloodrageCD),
 	},
 })
 
@@ -245,9 +233,9 @@ var ItemSetBattleplateOfGlory = core.NewItemSet(core.ItemSet{
 	ID:    2103,
 	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: parsedSetBonus(battleplateGloryDefense),
-		3: parsedSetBonus(battleplateGloryChallengingShoutCD),
-		4: parsedSetBonus(battleplateGloryExpertise),
-		5: parsedSetBonus(battleplateGloryLastStandCD),
+		2: shared.UnlistedSetBonus(battleplateGloryDefense),
+		3: shared.UnlistedSetBonus(battleplateGloryChallengingShoutCD),
+		4: shared.UnlistedSetBonus(battleplateGloryExpertise),
+		5: shared.UnlistedSetBonus(battleplateGloryLastStandCD),
 	},
 })

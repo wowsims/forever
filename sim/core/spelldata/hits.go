@@ -34,10 +34,14 @@ func DealAreaDamage(s *Spell) core.ApplySpellResults {
 	}
 }
 
-// What a direct magic hit of the effect is expected to deal.
-func ExpectedHit(e *Effect) core.ExpectedDamageCalculator {
+// What a direct magic hit of the spell's damage effect is expected to deal.
+func ExpectedHit(s *Spell) core.ExpectedDamageCalculator {
+	damage, cannotCrit := s.DamageEffect(), s.CannotCrit()
 	return func(sim *core.Simulation, target *core.Unit, spell *core.Spell, _ bool) *core.SpellResult {
-		return spell.CalcDamage(sim, target, e.Average(), spell.OutcomeExpectedMagicCrit)
+		if cannotCrit {
+			return spell.CalcDamage(sim, target, damage.Average(), spell.OutcomeExpectedMagicAlwaysHit)
+		}
+		return spell.CalcDamage(sim, target, damage.Average(), spell.OutcomeExpectedMagicCrit)
 	}
 }
 

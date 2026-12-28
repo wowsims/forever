@@ -410,9 +410,7 @@ func (ai *umbrinothAI) registerPhases() {
 		ActionID: mightID,
 		Duration: core.NeverExpires,
 	}).AttachMultiplyMeleeSpeed(1.15)
-	ai.might = ai.registerTrigger(mightID.SpellID, func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		mightAura.Activate(sim)
-	})
+	ai.might = ai.registerTrigger(mightID.SpellID, mightAura.ActivateOnCast)
 
 	caveID := core.ActionID{SpellID: 1295983}
 	stuns := ai.boss.NewAllyAuraArray(func(unit *core.Unit) *core.Aura {
@@ -437,9 +435,7 @@ func (ai *umbrinothAI) registerBerserk() {
 		Duration: core.NeverExpires,
 	}).AttachMultiplyMeleeSpeed(2.5).
 		AttachMultiplicativePseudoStatBuff(physicalDamage, 6) // Berserk damage multiplier in EV-0317.
-	ai.berserk = ai.registerTrigger(id.SpellID, func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		ai.berserkAura.Activate(sim)
-	})
+	ai.berserk = ai.registerTrigger(id.SpellID, ai.berserkAura.ActivateOnCast)
 }
 
 func (ai *umbrinothAI) Reset(sim *core.Simulation) {

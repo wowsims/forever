@@ -51,9 +51,7 @@ func registerPartyItemUse(itemID, spellID int32, newAura func(*core.Unit, bool, 
 			ProcMask:        core.ProcMaskEmpty,
 			Cast:            spelldata.Cast(row),
 			RelatedSelfBuff: buff,
-			ApplyEffects: func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-				buff.Activate(sim)
-			},
+			ApplyEffects:    buff.ActivateOnCast,
 		}
 		for _, effect := range core.GetItemByID(itemID).ItemEffects {
 			if effect.GetOnUse() != nil {

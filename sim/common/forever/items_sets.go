@@ -1001,10 +1001,9 @@ const roarOfTheCrowdChance = 0.072
 // The wearer always has an ally within 20 yd, so the chance never doubles. The 2-piece bonus lowers the
 // hit chance of Fear effects, which has no place in the sim.
 var ItemSetTheGladiator = core.NewItemSet(core.ItemSet{
-	ID:   1,
-	Name: "The Gladiator",
-	Slots: []proto.ItemSlot{proto.ItemSlot_ItemSlotHead, proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotChest,
-		proto.ItemSlot_ItemSlotHands, proto.ItemSlot_ItemSlotLegs, proto.ItemSlot_ItemSlotFeet},
+	ID:    1,
+	Name:  "The Gladiator",
+	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		3: shared.ParsedSetBonus(spelldata.MustFind(9331)), // +20 attack power
 		4: roarOfTheCrowdHaste,
@@ -1205,10 +1204,9 @@ var (
 //
 // The game files name the main hand alone, but off-hand swings proc it as often (EV-0170).
 var ItemSetDefiasEnforcersGarb = core.NewItemSet(core.ItemSet{
-	ID:   2136,
-	Name: "Defias Enforcer's Garb",
-	Slots: []proto.ItemSlot{proto.ItemSlot_ItemSlotHead, proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotChest,
-		proto.ItemSlot_ItemSlotLegs, proto.ItemSlot_ItemSlotFeet},
+	ID:    2136,
+	Name:  "Defias Enforcer's Garb",
+	Slots: shared.FivePieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: shared.ParsedSetBonus(spelldata.MustFind(1324673)), // +10 Fire Resistance
 		3: shared.ParsedSetBonus(spelldata.MustFind(1324674)), // +15 Stamina

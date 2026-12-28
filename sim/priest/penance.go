@@ -12,14 +12,13 @@ func (priest *Priest) registerPenance(_ int32, rank *spelldata.Spell) {
 	refs := rank.Refs()
 	boltRow := refs[0]
 	healBoltRow := refs[1]
-	bolt := boltRow.DamageEffect()
 	healBolt := healBoltRow.HealEffect()
 	channel := refs[2]
 
 	boltConfig := spelldata.SpellConfig(&priest.Unit, boltRow, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc())
 	boltConfig.ClassSpellMask = PriestSpellPenance
 	boltConfig.ApplyEffects = spelldata.DealDamageAfterTravel(boltRow)
-	boltConfig.ExpectedInitialDamage = spelldata.ExpectedHit(bolt)
+	boltConfig.ExpectedInitialDamage = spelldata.ExpectedHit(boltRow)
 	boltSpell := priest.RegisterSpell(boltConfig)
 
 	healBoltConfig := spelldata.SpellConfig(&priest.Unit, healBoltRow, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc())

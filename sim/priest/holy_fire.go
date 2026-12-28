@@ -17,7 +17,7 @@ func (priest *Priest) registerHolyFireSpell(_ int32, rank *spelldata.Spell) {
 		}
 	}
 
-	config.ExpectedInitialDamage = spelldata.ExpectedHit(holyFireHit)
+	config.ExpectedInitialDamage = spelldata.ExpectedHit(rank)
 
 	priest.RegisterSpell(config)
 }

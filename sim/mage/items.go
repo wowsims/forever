@@ -165,15 +165,9 @@ var ItemSetIllusionistsAttire = core.NewItemSet(core.ItemSet{
 	Name: "Illusionist's Attire",
 	ID:   482,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: func(agent core.Agent, setBonusAura *core.Aura) {
-			mage := agent.(MageAgent).GetMage()
-			spelldata.ParseEffects(&mage.Character, setBonusAura, illusionistSpellDamage)
-		},
+		2: shared.UnlistedSetBonus(illusionistSpellDamage),
 		3: shared.ParsedSetBonus(spelldata.MustFind(24489)), // Decreases the mana cost of Arcane Intellect and Arcane Brilliance by 5%.
-		5: func(agent core.Agent, setBonusAura *core.Aura) {
-			mage := agent.(MageAgent).GetMage()
-			spelldata.ParseEffects(&mage.Character, setBonusAura, illusionistFlamestrike)
-		},
+		5: shared.UnlistedSetBonus(illusionistFlamestrike),
 	},
 })
 
@@ -217,18 +211,9 @@ var ItemSetArcanistRegalia = core.NewItemSet(core.ItemSet{
 	Name: "Arcanist Regalia",
 	ID:   201,
 	Bonuses: map[int32]core.ApplySetBonus{
-		3: func(agent core.Agent, setBonusAura *core.Aura) {
-			mage := agent.(MageAgent).GetMage()
-			spelldata.ParseEffects(&mage.Character, setBonusAura, arcanistSpellDamage)
-		},
-		5: func(agent core.Agent, setBonusAura *core.Aura) {
-			mage := agent.(MageAgent).GetMage()
-			spelldata.ParseEffects(&mage.Character, setBonusAura, arcanistPiercing)
-		},
-		8: func(agent core.Agent, setBonusAura *core.Aura) {
-			mage := agent.(MageAgent).GetMage()
-			spelldata.ParseEffects(&mage.Character, setBonusAura, arcanistThreat)
-		},
+		3: shared.UnlistedSetBonus(arcanistSpellDamage),
+		5: shared.UnlistedSetBonus(arcanistPiercing),
+		8: shared.UnlistedSetBonus(arcanistThreat),
 	},
 })
 
@@ -297,10 +282,6 @@ var ItemSetZanzilsConcentration = core.NewItemSet(core.ItemSet{
 	Name: "Zanzil's Concentration",
 	ID:   462,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: func(agent core.Agent, setBonusAura *core.Aura) {
-			mage := agent.(MageAgent).GetMage()
-			spelldata.ParseEffects(&mage.Character, setBonusAura, zanzilSpellHit)
-			spelldata.ParseEffects(&mage.Character, setBonusAura, zanzilSpellDamage)
-		},
+		2: shared.UnlistedSetBonus(zanzilSpellHit, zanzilSpellDamage),
 	},
 })

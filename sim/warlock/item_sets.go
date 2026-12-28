@@ -25,19 +25,12 @@ var (
 	demonheartLifeTap    = spelldata.MustFind(1301715) // 5pc: Life Tap's mana
 )
 
-// A bonus that is the spell's parse and nothing else.
-func parsedSetBonus(row *spelldata.Spell) core.ApplySetBonus {
-	return func(agent core.Agent, setBonusAura *core.Aura) {
-		spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, row)
-	}
-}
-
 // The PvP sets share their three spells. The sets differ only in the piece counts they grant them at.
 func pvpSetBonuses(spellDamageAt, immolateAt, staminaAt int32) map[int32]core.ApplySetBonus {
 	return map[int32]core.ApplySetBonus{
-		spellDamageAt: parsedSetBonus(pvpSpellDamage),
-		immolateAt:    parsedSetBonus(pvpImmolateCast),
-		staminaAt:     parsedSetBonus(pvpStamina),
+		spellDamageAt: shared.UnlistedSetBonus(pvpSpellDamage),
+		immolateAt:    shared.UnlistedSetBonus(pvpImmolateCast),
+		staminaAt:     shared.UnlistedSetBonus(pvpStamina),
 	}
 }
 
@@ -96,9 +89,9 @@ var ItemSetDemoniacsThreads = core.NewItemSet(core.ItemSet{
 		proto.ItemSlot_ItemSlotTrinket2,
 	},
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: parsedSetBonus(demoniacDamage),
-		3: parsedSetBonus(demoniacCorrupt),
-		5: parsedSetBonus(demoniacDeathCoil),
+		2: shared.UnlistedSetBonus(demoniacDamage),
+		3: shared.UnlistedSetBonus(demoniacCorrupt),
+		5: shared.UnlistedSetBonus(demoniacDeathCoil),
 	},
 })
 
@@ -108,8 +101,8 @@ var ItemSetDoomcallersAttire = core.NewItemSet(core.ItemSet{
 	Name:  "Doomcaller's Attire",
 	Slots: shared.FivePieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		3: parsedSetBonus(doomcallerImmo),
-		5: parsedSetBonus(doomcallerBolt),
+		3: shared.UnlistedSetBonus(doomcallerImmo),
+		5: shared.UnlistedSetBonus(doomcallerBolt),
 	},
 })
 
@@ -158,7 +151,7 @@ var ItemSetDemonheartRaiment = core.NewItemSet(core.ItemSet{
 	Name:  "Demonheart Raiment",
 	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: parsedSetBonus(demonheartHit),
+		2: shared.UnlistedSetBonus(demonheartHit),
 		3: shared.ParsedSetBonus(spelldata.MustFind(1301068)), // Reduces the cast time of your Banish spell by 1.5 sec.
 		4: func(agent core.Agent, setBonusAura *core.Aura) {
 			shared.AttachSpellDamageVersus(setBonusAura, demonheartDemons)

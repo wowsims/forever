@@ -71,9 +71,7 @@ func init() {
 					Duration: duration,
 				},
 			},
-			ApplyEffects: func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-				jomGabbarAura.Activate(sim)
-			},
+			ApplyEffects: jomGabbarAura.ActivateOnCast,
 		})
 		character.ItemSwap.RegisterActiveSpell(23570, spell)
 
@@ -107,9 +105,7 @@ func init() {
 		})
 
 		buff := &core.StatBuffAura{Aura: aura, BuffedStatTypes: []stats.Stat{stats.Health}}
-		registerItemOnUse(character, 19341, core.CooldownTypeSurvival, buff, func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-			aura.Activate(sim)
-		})
+		registerItemOnUse(character, 19341, core.CooldownTypeSurvival, buff, aura.ActivateOnCast)
 	})
 
 	// Each of the four buffs below takes its trigger and duration from the on-use spell. The stacks are a

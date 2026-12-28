@@ -141,14 +141,12 @@ func (priest *Priest) periodicDamageSpellConfig(rank *spelldata.Spell, classSpel
 }
 
 func (priest *Priest) directDamageSpellConfig(rank *spelldata.Spell, classSpellMask int64) core.SpellConfig {
-	baseDamage := rank.DamageEffect()
-
 	config := spelldata.SpellConfig(&priest.Unit, rank, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.ClassSpellMask = classSpellMask
 
 	config.ApplyEffects = spelldata.DealDamage(rank)
 
-	config.ExpectedInitialDamage = spelldata.ExpectedHit(baseDamage)
+	config.ExpectedInitialDamage = spelldata.ExpectedHit(rank)
 
 	return config
 }

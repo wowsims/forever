@@ -24,7 +24,7 @@ func (warlock *Warlock) registerDeathCoil() {
 		})
 	}
 
-	config.ExpectedInitialDamage = spelldata.ExpectedHit(deathCoilHit)
+	config.ExpectedInitialDamage = spelldata.ExpectedHit(rankedSpell)
 
 	warlock.RegisterSpell(config)
 }

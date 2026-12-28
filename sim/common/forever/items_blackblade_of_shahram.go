@@ -92,12 +92,9 @@ func shahramSpellConfig(character *core.Character, row *spelldata.Spell) core.Sp
 // Crit rolls in EV-0125.
 func registerFlamesOfShahram(character *core.Character) *core.Spell {
 	row := spelldata.MustFind(16596)
-	damage := row.DamageEffect()
 	config := shahramSpellConfig(character, row)
 	config.Flags |= core.SpellFlagIgnoreAttackerModifiers
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, damage.RollPerTarget)
-	}
+	config.ApplyEffects = spelldata.DealAreaDamage(row)
 	return character.RegisterSpell(config)
 }
 
@@ -221,8 +218,6 @@ func registerFistOfShahram(character *core.Character) *core.Spell {
 	aura := spelldata.RegisterBuff(character, row)
 	config := shahramSpellConfig(character, row)
 	config.RelatedSelfBuff = aura
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		aura.Activate(sim)
-	}
+	config.ApplyEffects = aura.ActivateOnCast
 	return character.RegisterSpell(config)
 }

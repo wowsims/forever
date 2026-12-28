@@ -46,7 +46,7 @@ func (warlock *Warlock) registerImmolateRank(rankedSpell *spelldata.Spell) *core
 		}
 	}
 
-	config.ExpectedInitialDamage = spelldata.ExpectedHit(immolateHit)
+	config.ExpectedInitialDamage = spelldata.ExpectedHit(rankedSpell)
 	config.ExpectedTickDamage = spelldata.ExpectedTick(rankedSpell, immolateTick)
 
 	return warlock.RegisterSpell(config)

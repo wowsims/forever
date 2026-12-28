@@ -30,9 +30,7 @@ func init() {
 		parsed := spelldata.ParseEffects(character, buff, row)
 
 		statBuff := &core.StatBuffAura{Aura: buff, BuffedStatTypes: parsed.Stats()}
-		registerItemOnUse(character, 284042, statBuff.InferCDType(), statBuff, func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-			buff.Activate(sim)
-		})
+		registerItemOnUse(character, 284042, statBuff.InferCDType(), statBuff, buff.ActivateOnCast)
 	})
 
 	// Ravager
