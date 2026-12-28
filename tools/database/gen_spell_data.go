@@ -1143,30 +1143,25 @@ func teacherOf(db *sql.DB, ids map[int32]bool) (int32, error) {
 func supersedeChain(db *sql.DB, ids map[int32]bool) ([]int32, error) {
 	supersedes := map[int32]int32{}
 	for id := range ids {
-		rows, err := db.Query(`SELECT DISTINCT SupercedesSpell FROM SkillLineAbility WHERE Spell = ? AND SupercedesSpell != 0`, id)
+		branches := false
+		err := eachRow(db, `SELECT DISTINCT SupercedesSpell FROM SkillLineAbility WHERE Spell = ? AND SupercedesSpell != 0`, func(rows *sql.Rows) error {
+			var prev int32
+			if err := rows.Scan(&prev); err != nil {
+				return err
+			}
+			if ids[prev] {
+				_, seen := supersedes[id]
+				branches = branches || seen
+				supersedes[id] = prev
+			}
+			return nil
+		}, id)
 		if err != nil {
 			return nil, err
 		}
-		for rows.Next() {
-			var prev int32
-			if err := rows.Scan(&prev); err != nil {
-				rows.Close()
-				return nil, err
-			}
-			if !ids[prev] {
-				continue
-			}
-			if _, seen := supersedes[id]; seen {
-				rows.Close()
-				return nil, nil
-			}
-			supersedes[id] = prev
+		if branches {
+			return nil, nil
 		}
-		if err := rows.Err(); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		rows.Close()
 	}
 	if len(supersedes) != len(ids)-1 {
 		return nil, nil

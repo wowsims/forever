@@ -189,7 +189,7 @@ type EffectAmount struct {
 // An effect the spell does not have reads 0.
 func (d DBCTooltipDataProvider) GetEffectAmount(spellId int64, effectIdx int64) EffectAmount {
 	spell, ok := d.DBC.Spells[int(spellId)]
-	effect := GetEffectByIndex(d.DBC.SpellEffects[int(spellId)], int(effectIdx))
+	effect := d.effect(spellId, effectIdx)
 	if !ok || effect == nil {
 		return EffectAmount{}
 	}
@@ -246,7 +246,7 @@ func rowAmount(spell dbc.Spell, effect *dbc.SpellEffect) (base, low, high float6
 }
 
 func (d DBCTooltipDataProvider) GetEffectBonusCoefficient(spellId int64, effectIdx int64) float64 {
-	effect := GetEffectByIndex(d.DBC.SpellEffects[int(spellId)], int(effectIdx))
+	effect := d.effect(spellId, effectIdx)
 	if effect == nil {
 		return 0
 	}
@@ -342,7 +342,7 @@ func (d DBCTooltipDataProvider) GetSpellMaxStacks(spellId int64) int64 {
 
 // $q: an effect's first misc value, such as the mana Resurrection gives back.
 func (d DBCTooltipDataProvider) GetEffectMiscValue(spellId int64, effectIdx int64) float64 {
-	effect := GetEffectByIndex(d.DBC.SpellEffects[int(spellId)], int(effectIdx))
+	effect := d.effect(spellId, effectIdx)
 	if effect == nil || len(effect.EffectMiscValues) == 0 {
 		return 0
 	}

@@ -17,9 +17,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"go/format"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -524,7 +526,7 @@ func renderNamesFile(names *highsNames) ([]byte, error) {
 	out.WriteString("// HighsWASMExports maps each emscripten export symbol to the minified name highs.wasm\n")
 	out.WriteString("// exports it under.\n")
 	out.WriteString("var HighsWASMExports = map[string]string{\n")
-	for _, symbol := range sortedKeys(names.Exports) {
+	for _, symbol := range slices.Sorted(maps.Keys(names.Exports)) {
 		fmt.Fprintf(&out, "\t%q: %q,\n", symbol, names.Exports[symbol])
 	}
 	out.WriteString("}\n")
@@ -545,13 +547,4 @@ func renderValueTypes(valueTypes []byte) string {
 		rendered = append(rendered, fmt.Sprintf("0x%02x", valueType))
 	}
 	return "[]byte{" + strings.Join(rendered, ", ") + "}"
-}
-
-func sortedKeys(values map[string]string) []string {
-	keys := make([]string, 0, len(values))
-	for key := range values {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	return keys
 }
